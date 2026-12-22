@@ -1,11 +1,12 @@
 module
 
 public import Mathlib.FieldTheory.Finite.Basic
-public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+public import PaperLib.FieldTheory.Finite.PlanarFunction.DicksonMatrix
 
 import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.FieldTheory.Finiteness
+import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import Mathlib.LinearAlgebra.Matrix.Adjugate
 import TauCeti.FieldTheory.Finite.Frobenius
 
@@ -14,22 +15,23 @@ import TauCeti.FieldTheory.Finite.Frobenius
 
 This module develops the operator-algebraic correspondence between $q$-linearized coefficient
 tuples, $F$-linear endomorphisms of a finite field extension $E / F$, and Dickson ($q$-circulant)
-matrices $D(c) = \bigl(c_{j - i}^{q^i}\bigr)_{i, j}$:
+matrices `PaperLib.FiniteField.dicksonMatrix (Nat.card F) c`:
 
 1. **Evaluation linear map and $E$-linear equivalence (`FiniteField.qLinearizedEvalLinearMap`,
    `FiniteField.qLinearizedFinEquiv`)**: for a finite extension $E / F$ of degree
    $h = [E : F]$ with $q = |F|$, the map sending $c : \mathrm{Fin}\, h \to E$ to
-   $x \mapsto \sum_{i = 0}^{h - 1} c_i x^{q^i}$ is an $E$-linear isomorphism
-   $(\mathrm{Fin}\, h \to E) \simeq_E \mathrm{End}_F(E)$, with explicit coefficient recovery for
-   $\mathrm{id}_E$ and $E$-scalar multiples.
+   $x \mapsto \sum_{i = 0}^{h - 1} c_i x^{q^i}$ (factored via
+   `PaperLib.Polynomial.qLinearizedFin` and `Polynomial.IsQLinearized.evalLinearMap`) is an
+   $E$-linear isomorphism $(\mathrm{Fin}\, h \to E) \simeq_E \mathrm{End}_F(E)$, with explicit
+   coefficient recovery for $\mathrm{id}_E$ and $E$-scalar multiples.
 2. **Composition of $q$-linearized tuples and Dickson matrix multiplicativity
    (`FiniteField.qLinearizedComp`, `FiniteField.dicksonMatrix_qLinearizedComp`,
    `FiniteField.dicksonMatrix_submatrix_zero_det_ne_zero`)**: operator composition corresponds
-   to twisted convolution $(c * d)_t = \sum_{r = 0}^{h - 1} c_r d_{t - r}^{q^r}$, making the
-   Dickson matrix map $c \mapsto \bigl(c_{j - i}^{q^i}\bigr)_{i, j}$ a ring homomorphism into
-   $M_h(E)$. For $f \in \mathrm{GL}_F(E)$, $D(c)$ is invertible, $D(c)^{\mathsf{T}} d = e_0$, and
-   when $c_0 \neq 0$ the $(0, 0)$-minor of $D(d)^{\mathsf{T}}$ is nonzero via the adjugate
-   identity $\det(D(d)^{\mathsf{T}}_{\succ, \succ}) = \det D(d) \cdot c_0$.
+   to twisted convolution $(c * d)_t = \sum_{r = 0}^{h - 1} c_r d_{t - r}^{q^r}$, making
+   `PaperLib.FiniteField.dicksonMatrix` multiplicative into $M_h(E)$. For
+   $f \in \mathrm{GL}_F(E)$, $D(c)$ is invertible, $D(c)^{\mathsf{T}} d = e_0$, and when
+   $c_0 \neq 0$ the $(0, 0)$-minor of $D(d)^{\mathsf{T}}$ is nonzero via the adjugate identity
+   $\det(D(d)^{\mathsf{T}}_{\succ, \succ}) = \det D(d) \cdot c_0$.
 3. **Frobenius right-composition shift (`FiniteField.qFrobPowLinearEquiv`,
    `FiniteField.qLinearizedFinEquiv_symm_comp_qFrobPow`,
    `FiniteField.exists_comp_qFrobPow_coeff_zero_ne_zero`)**: composing $f \in \mathrm{End}_F(E)$ on
@@ -51,12 +53,12 @@ matrices $D(c) = \bigl(c_{j - i}^{q^i}\bigr)_{i, j}$:
   `FiniteField.qLinearizedComp_apply`, `FiniteField.qLinearizedEvalLinearMap_comp`,
   `FiniteField.qLinearizedFinEquiv_symm_comp`, `FiniteField.dicksonMatrix_qLinearizedComp`,
   `FiniteField.dicksonMatrix_single_zero`: twisted convolution of $q$-linearized coefficient
-  vectors and multiplicativity of Dickson ($q$-circulant) matrices.
+  vectors and multiplicativity of `PaperLib.FiniteField.dicksonMatrix`.
 * `FiniteField.dicksonMatrix_mul_symm`, `FiniteField.dicksonMatrix_symm_mul`,
   `FiniteField.det_dicksonMatrix_ne_zero_of_linearEquiv`,
   `FiniteField.dicksonMatrix_transpose_mulVec_symm`,
   `FiniteField.dicksonMatrix_submatrix_zero_det`,
-  `FiniteField.dicksonMatrix_submatrix_zero_det_ne_zero`: Dickson ($q$-circulant) matrix
+  `FiniteField.dicksonMatrix_submatrix_zero_det_ne_zero`: `PaperLib.FiniteField.dicksonMatrix`
   identities for $F$-linear automorphisms of $E$ and nonvanishing of the principal $(0, 0)$-minor
   of the inverse.
 * `FiniteField.qFrobPowLinearEquiv`, `FiniteField.qFrobPowLinearEquiv_def`,
@@ -117,21 +119,13 @@ $F$-linear endomorphism $x \mapsto \sum_{i = 0}^{h - 1} c_i x^{|F|^i}$ of $E$. -
 @[expose] noncomputable def qLinearizedEvalLinearMap (F E : Type*) [Field F] [Finite F]
     [Field E] [Algebra F E] (h : ℕ) : (Fin h → E) →ₗ[E] (E →ₗ[F] E) where
   toFun c :=
-    { toFun := fun x ↦ ∑ i : Fin h, c i * x ^ (Nat.card F ^ (i : ℕ))
-      map_add' := fun x y ↦ by
-        let _ := Fintype.ofFinite F
-        simp_rw [← TauCeti.FiniteField.frobeniusAlgHom_pow_apply F E, map_add, mul_add,
-          Finset.sum_add_distrib]
-      map_smul' := fun r x ↦ by
-        let _ := Fintype.ofFinite F
-        simp_rw [RingHom.id_apply, ← TauCeti.FiniteField.frobeniusAlgHom_pow_apply F E,
-          map_smul, mul_smul_comm, ← Finset.smul_sum] }
+    (PaperLib.Polynomial.isQLinearized_qLinearizedFin (Nat.card F) c).evalLinearMap
   map_add' c d := by
     ext x
-    simp [Finset.sum_add_distrib, add_mul]
+    simp [PaperLib.Polynomial.eval_qLinearizedFin, Finset.sum_add_distrib, add_mul]
   map_smul' a c := by
     ext x
-    simp [Finset.mul_sum, mul_assoc]
+    simp [PaperLib.Polynomial.eval_qLinearizedFin, Finset.mul_sum, mul_assoc]
 
 /-- Definitional unfolding of `FiniteField.qLinearizedEvalLinearMap`. -/
 theorem qLinearizedEvalLinearMap_def (F E : Type*) [Field F] [Finite F]
@@ -148,16 +142,17 @@ theorem qLinearizedEvalLinearMap_def (F E : Type*) [Field F] [Finite F]
               simp_rw [RingHom.id_apply, ← TauCeti.FiniteField.frobeniusAlgHom_pow_apply F E,
                 map_smul, mul_smul_comm, ← Finset.smul_sum] }
         map_add' := fun c d ↦ by ext x; simp [Finset.sum_add_distrib, add_mul]
-        map_smul' := fun a c ↦ by ext x; simp [Finset.mul_sum, mul_assoc] } :=
-  rfl
+        map_smul' := fun a c ↦ by ext x; simp [Finset.mul_sum, mul_assoc] } := by
+  ext c x
+  simp [qLinearizedEvalLinearMap, PaperLib.Polynomial.eval_qLinearizedFin]
 
 /-- Applying `FiniteField.qLinearizedEvalLinearMap F E h c` to $x \in E$ yields
 $\sum_{i = 0}^{h - 1} c_i x^{|F|^i}$. -/
 @[simp, grind =]
 theorem qLinearizedEvalLinearMap_apply {F E : Type*} [Field F] [Finite F]
     [Field E] [Algebra F E] {h : ℕ} (c : Fin h → E) (x : E) :
-    (qLinearizedEvalLinearMap F E h c) x = ∑ i : Fin h, c i * x ^ (Nat.card F ^ (i : ℕ)) :=
-  rfl
+    (qLinearizedEvalLinearMap F E h c) x = ∑ i : Fin h, c i * x ^ (Nat.card F ^ (i : ℕ)) := by
+  simp [qLinearizedEvalLinearMap, PaperLib.Polynomial.eval_qLinearizedFin]
 
 /-- When $h = [E : F]$, `FiniteField.qLinearizedEvalLinearMap F E h` is injective because any
 nonzero polynomial of degree $< |F|^h = |E|$ has strictly fewer than $|E|$ roots in $E$. -/
@@ -166,15 +161,14 @@ theorem qLinearizedEvalLinearMap_injective {F E : Type*} [Field F] [Finite F]
     Function.Injective (qLinearizedEvalLinearMap F E h) := by
   rw [injective_iff_map_eq_zero]
   intro c hc
-  let P : Polynomial E := ∑ i : Fin h, Polynomial.C (c i) * Polynomial.X ^ (Nat.card F ^ (i : ℕ))
-  have hPeval : ∀ x : E, P.eval x = (qLinearizedEvalLinearMap F E h c) x := fun x ↦ by
-    simp [P, Polynomial.eval_finsetSum]
+  let P : Polynomial E := PaperLib.Polynomial.qLinearizedFin (Nat.card F) c
   have hP0 : P = 0 := by
     classical
     let _ := Fintype.ofFinite E
     by_contra hne
     have hroots : ∀ x : E, x ∈ P.roots := fun x ↦ by
-      rw [Polynomial.mem_roots hne, Polynomial.IsRoot.def, hPeval, hc, LinearMap.zero_apply]
+      rw [Polynomial.mem_roots hne, Polynomial.IsRoot.def, PaperLib.Polynomial.eval_qLinearizedFin]
+      simpa [qLinearizedEvalLinearMap_apply] using LinearMap.congr_fun hc x
     have hcard_le : Fintype.card E ≤ P.natDegree := by
       calc
         Fintype.card E = (Finset.univ : Finset E).card := Finset.card_univ.symm
@@ -182,34 +176,29 @@ theorem qLinearizedEvalLinearMap_injective {F E : Type*} [Field F] [Finite F]
           Finset.card_le_card fun x _ ↦ Multiset.mem_toFinset.mpr (hroots x)
         _ ≤ P.roots.card := Multiset.toFinset_card_le _
         _ ≤ P.natDegree := Polynomial.card_roots' _
+    let f : Polynomial E := ∑ i : Fin h, Polynomial.C (c i) * Polynomial.X ^ (i : ℕ)
+    have hPf : P = Polynomial.qLinearizedMap E (Nat.card F) f :=
+      PaperLib.Polynomial.qLinearizedFin_eq_qLinearizedMap (Nat.card F) c
+    have hq : 1 < Nat.card F := Finite.one_lt_card
+    have hfne : f ≠ 0 := fun hf0 ↦ hne (by rw [hPf, hf0, map_zero])
+    have hfdeg : f.natDegree < h := by
+      rcases Nat.eq_zero_or_pos h with rfl | hhpos
+      · simp [f] at hfne
+      · refine (Polynomial.natDegree_sum_le _ _).trans_lt ?_
+        rw [Finset.fold_max_lt]
+        refine ⟨hhpos, fun i _ ↦ ?_⟩
+        exact (Polynomial.natDegree_C_mul_X_pow_le _ _).trans_lt i.isLt
     have hdeg_lt : P.natDegree < Nat.card F ^ h := by
-      have hpos : 0 < Nat.card F ^ h := pow_pos Nat.card_pos h
-      have hdeg_le : P.natDegree ≤ Nat.card F ^ h - 1 := by
-        rw [Polynomial.natDegree_le_iff_coeff_eq_zero]
-        intro n hn
-        have hge : Nat.card F ^ h ≤ n := by omega
-        simp only [P, Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul_X_pow]
-        refine Finset.sum_eq_zero fun i _ ↦ ?_
-        have hlt : Nat.card F ^ (i : ℕ) < Nat.card F ^ h :=
-          Nat.pow_lt_pow_right (Finite.one_lt_card (α := F)) i.isLt
-        exact ite_eq_right_iff.mpr fun heq ↦
-          False.elim (Nat.lt_irrefl _ (hlt.trans_le (heq ▸ hge)))
-      omega
+      rw [hPf, Polynomial.natDegree_qLinearizedMap hq hfne]
+      exact Nat.pow_lt_pow_right hq hfdeg
     have hcardE : Fintype.card E = Nat.card F ^ h := by
       rw [← Nat.card_eq_fintype_card, Module.natCard_eq_pow_finrank (K := F) (V := E), hh]
     omega
   ext i
-  have hcoeff : P.coeff (Nat.card F ^ (i : ℕ)) = c i := by
-    simp only [P, Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul_X_pow]
-    rw [Finset.sum_eq_single i]
-    · simp
-    · intro j _ hj
-      refine ite_eq_right_iff.mpr fun heq ↦ ?_
-      have hinj := Nat.pow_right_injective (Finite.one_lt_card (α := F)) heq.symm
-      exact False.elim (hj (Fin.ext hinj))
-    · intro hi
-      exact False.elim (hi (Finset.mem_univ _))
-  rw [← hcoeff, hP0, Polynomial.coeff_zero]
+  have hcoeff := PaperLib.Polynomial.coeff_qLinearizedFin_pow
+    (Finite.one_lt_card (α := F)) c i
+  rw [← hcoeff, show PaperLib.Polynomial.qLinearizedFin (Nat.card F) c = P from rfl,
+    hP0, Polynomial.coeff_zero]
   rfl
 
 /-- The $E$-linear isomorphism $(\mathrm{Fin}\, h \to E) \simeq_E (E \to_F E)$ identifying each
@@ -230,7 +219,7 @@ tuple $c$ with $x \mapsto \sum_{i = 0}^{h - 1} c_i x^{|F|^i}$ when $h = [E : F]$
 theorem qLinearizedFinEquiv_def (F E : Type*) [Field F] [Finite F]
     [Field E] [Finite E] [Algebra F E] {h : ℕ} (hh : Module.finrank F E = h) :
     (qLinearizedFinEquiv F E hh : (Fin h → E) →ₗ[E] (E →ₗ[F] E)) =
-      qLinearizedEvalLinearMap F E h :=
+      qLinearizedEvalLinearMap F E h := by
   rfl
 
 /-- Applying `FiniteField.qLinearizedFinEquiv F E hh c` to $x \in E$ yields
@@ -358,14 +347,13 @@ multiplication. -/
 theorem dicksonMatrix_qLinearizedComp {F E : Type*} [Field F] [Finite F]
     [Field E] [Finite E] [Algebra F E] {h : ℕ} (hh : Module.finrank F E = h)
     (c d : Fin h → E) :
-    (Matrix.of fun i j : Fin h ↦
-        qLinearizedComp (Nat.card F) c d (j - i) ^ (Nat.card F ^ (i : ℕ))) =
-      (Matrix.of fun i j : Fin h ↦ c (j - i) ^ (Nat.card F ^ (i : ℕ))) *
-        (Matrix.of fun i j : Fin h ↦ d (j - i) ^ (Nat.card F ^ (i : ℕ))) := by
+    PaperLib.FiniteField.dicksonMatrix (Nat.card F) (qLinearizedComp (Nat.card F) c d) =
+      PaperLib.FiniteField.dicksonMatrix (Nat.card F) c *
+        PaperLib.FiniteField.dicksonMatrix (Nat.card F) d := by
   let _ := Fintype.ofFinite F
   let _ : NeZero h := ⟨(hh ▸ Module.finrank_pos (R := F) (M := E)).ne'⟩
   ext i j
-  rw [Matrix.of_apply, qLinearizedComp_apply, Matrix.mul_apply,
+  rw [PaperLib.FiniteField.dicksonMatrix_apply, qLinearizedComp_apply, Matrix.mul_apply,
     ← TauCeti.FiniteField.frobeniusAlgHom_pow_apply F E (i : ℕ), map_sum]
   have hterm : ∀ r : Fin h,
       ((FiniteField.frobeniusAlgHom F E) ^ (i : ℕ))
@@ -377,7 +365,7 @@ theorem dicksonMatrix_qLinearizedComp {F E : Type*} [Field F] [Finite F]
       pow_natCard_pow_add_fin hh]
   simp_rw [hterm]
   refine Fintype.sum_equiv (Equiv.addRight i) _ _ fun r ↦ ?_
-  simp only [Equiv.coe_addRight, Matrix.of_apply, add_sub_cancel_right]
+  simp only [Equiv.coe_addRight, PaperLib.FiniteField.dicksonMatrix_apply, add_sub_cancel_right]
   rw [add_comm r i, sub_add_eq_sub_sub]
 
 /-- The Dickson ($q$-circulant) matrix of the identity coefficient tuple `Pi.single (0 : Fin h) 1`
@@ -385,10 +373,9 @@ is the identity matrix whenever `q ≠ 0`. -/
 @[simp]
 theorem dicksonMatrix_single_zero {q : ℕ} [NeZero q] {E : Type*} [Semiring E]
     {h : ℕ} [NeZero h] :
-    (Matrix.of fun i j : Fin h ↦
-        (Pi.single (0 : Fin h) (1 : E) : Fin h → E) (j - i) ^ (q ^ (i : ℕ))) = 1 := by
+    PaperLib.FiniteField.dicksonMatrix q (Pi.single (0 : Fin h) (1 : E)) = 1 := by
   ext i j
-  simp only [Matrix.of_apply, Matrix.one_apply]
+  simp only [PaperLib.FiniteField.dicksonMatrix_apply, Matrix.one_apply]
   by_cases hij : i = j
   · subst hij
     simp
@@ -402,11 +389,10 @@ $f^{-1}$ multiply to $1$ on the right. -/
 theorem dicksonMatrix_mul_symm {F E : Type*} [Field F] [Finite F]
     [Field E] [Finite E] [Algebra F E] {h : ℕ} (hh : Module.finrank F E = h)
     (f : E ≃ₗ[F] E) :
-    (Matrix.of fun i j : Fin h ↦
-        (qLinearizedFinEquiv F E hh).symm f.toLinearMap (j - i) ^ (Nat.card F ^ (i : ℕ))) *
-      (Matrix.of fun i j : Fin h ↦
-        (qLinearizedFinEquiv F E hh).symm f.symm.toLinearMap (j - i) ^ (Nat.card F ^ (i : ℕ))) =
-        1 := by
+    PaperLib.FiniteField.dicksonMatrix (Nat.card F)
+        ((qLinearizedFinEquiv F E hh).symm f.toLinearMap) *
+      PaperLib.FiniteField.dicksonMatrix (Nat.card F)
+        ((qLinearizedFinEquiv F E hh).symm f.symm.toLinearMap) = 1 := by
   have : NeZero h := ⟨(hh ▸ Module.finrank_pos (R := F) (M := E)).ne'⟩
   have : NeZero (Nat.card F) := ⟨Nat.card_pos.ne'⟩
   rw [← dicksonMatrix_qLinearizedComp hh, ← qLinearizedFinEquiv_symm_comp hh, f.comp_symm,
@@ -419,10 +405,10 @@ $f$ multiply to $1$ on the left. -/
 theorem dicksonMatrix_symm_mul {F E : Type*} [Field F] [Finite F]
     [Field E] [Finite E] [Algebra F E] {h : ℕ} (hh : Module.finrank F E = h)
     (f : E ≃ₗ[F] E) :
-    (Matrix.of fun i j : Fin h ↦
-        (qLinearizedFinEquiv F E hh).symm f.symm.toLinearMap (j - i) ^ (Nat.card F ^ (i : ℕ))) *
-      (Matrix.of fun i j : Fin h ↦
-        (qLinearizedFinEquiv F E hh).symm f.toLinearMap (j - i) ^ (Nat.card F ^ (i : ℕ))) = 1 :=
+    PaperLib.FiniteField.dicksonMatrix (Nat.card F)
+        ((qLinearizedFinEquiv F E hh).symm f.symm.toLinearMap) *
+      PaperLib.FiniteField.dicksonMatrix (Nat.card F)
+        ((qLinearizedFinEquiv F E hh).symm f.toLinearMap) = 1 :=
   dicksonMatrix_mul_symm hh f.symm
 
 /-- For every $F$-linear automorphism $f : E \simeq_F E$, the Dickson matrix of $f$ has
@@ -430,15 +416,13 @@ nonzero determinant. -/
 theorem det_dicksonMatrix_ne_zero_of_linearEquiv {F E : Type*} [Field F] [Finite F]
     [Field E] [Finite E] [Algebra F E] {h : ℕ} (hh : Module.finrank F E = h)
     (f : E ≃ₗ[F] E) :
-    (Matrix.of fun i j : Fin h ↦
-        (qLinearizedFinEquiv F E hh).symm f.toLinearMap (j - i) ^ (Nat.card F ^ (i : ℕ))).det ≠
-      0 := by
+    (PaperLib.FiniteField.dicksonMatrix (Nat.card F)
+      ((qLinearizedFinEquiv F E hh).symm f.toLinearMap)).det ≠ 0 := by
   have hmul :
-      (Matrix.of fun i j : Fin h ↦
-          (qLinearizedFinEquiv F E hh).symm f.toLinearMap (j - i) ^ (Nat.card F ^ (i : ℕ))).det *
-        (Matrix.of fun i j : Fin h ↦
-          (qLinearizedFinEquiv F E hh).symm f.symm.toLinearMap (j - i) ^
-            (Nat.card F ^ (i : ℕ))).det = 1 := by
+      (PaperLib.FiniteField.dicksonMatrix (Nat.card F)
+          ((qLinearizedFinEquiv F E hh).symm f.toLinearMap)).det *
+        (PaperLib.FiniteField.dicksonMatrix (Nat.card F)
+          ((qLinearizedFinEquiv F E hh).symm f.symm.toLinearMap)).det = 1 := by
     rw [← Matrix.det_mul, dicksonMatrix_mul_symm hh f, Matrix.det_one]
   exact left_ne_zero_of_mul_eq_one hmul
 
@@ -447,9 +431,8 @@ Dickson matrix of $f$ by the coefficient vector of $f^{-1}$ yields `Pi.single �
 theorem dicksonMatrix_transpose_mulVec_symm {F E : Type*} [Field F] [Finite F]
     [Field E] [Finite E] [Algebra F E] {h : ℕ} (hh : Module.finrank F E = h)
     (f : E ≃ₗ[F] E) :
-    (Matrix.of fun i j : Fin h ↦
-        (qLinearizedFinEquiv F E hh).symm f.toLinearMap (j - i) ^
-          (Nat.card F ^ (i : ℕ)))ᵀ.mulVec
+    (PaperLib.FiniteField.dicksonMatrix (Nat.card F)
+      ((qLinearizedFinEquiv F E hh).symm f.toLinearMap))ᵀ.mulVec
       ((qLinearizedFinEquiv F E hh).symm f.symm.toLinearMap) =
       Pi.single ⟨0, hh ▸ Module.finrank_pos⟩ 1 := by
   have hcomp :
@@ -462,7 +445,7 @@ theorem dicksonMatrix_transpose_mulVec_symm {F E : Type*} [Field F] [Finite F]
   ext t
   rw [Matrix.mulVec, dotProduct, qLinearizedComp_apply]
   refine Finset.sum_congr rfl fun r _ ↦ ?_
-  rw [Matrix.transpose_apply, Matrix.of_apply, mul_comm]
+  rw [Matrix.transpose_apply, PaperLib.FiniteField.dicksonMatrix_apply, mul_comm]
 
 /-- Exact cofactor formula for the $(0, 0)$-minor of the transpose of the Dickson matrix of
 $f^{-1}$: when $h = m + 1$,
@@ -470,19 +453,18 @@ $\det(D(f^{-1})^{\mathsf{T}}_{\succ, \succ}) = \det D(f^{-1}) \cdot c_0(f)$. -/
 theorem dicksonMatrix_submatrix_zero_det {F E : Type*} [Field F] [Finite F]
     [Field E] [Finite E] [Algebra F E] {m : ℕ} (hh : Module.finrank F E = m + 1)
     (f : E ≃ₗ[F] E) :
-    ((Matrix.of fun i j : Fin (m + 1) ↦
-      (qLinearizedFinEquiv F E hh).symm f.symm.toLinearMap (j - i) ^
-        (Nat.card F ^ (i : ℕ)))ᵀ.submatrix Fin.succ Fin.succ).det =
-      (Matrix.of fun i j : Fin (m + 1) ↦
-        (qLinearizedFinEquiv F E hh).symm f.symm.toLinearMap (j - i) ^
-          (Nat.card F ^ (i : ℕ))).det *
+    ((PaperLib.FiniteField.dicksonMatrix (Nat.card F)
+        ((qLinearizedFinEquiv F E hh).symm f.symm.toLinearMap))ᵀ.submatrix
+        Fin.succ Fin.succ).det =
+      (PaperLib.FiniteField.dicksonMatrix (Nat.card F)
+        ((qLinearizedFinEquiv F E hh).symm f.symm.toLinearMap)).det *
           (qLinearizedFinEquiv F E hh).symm f.toLinearMap 0 := by
   set B : Matrix (Fin (m + 1)) (Fin (m + 1)) E :=
-    (Matrix.of fun i j : Fin (m + 1) ↦
-      (qLinearizedFinEquiv F E hh).symm f.symm.toLinearMap (j - i) ^ (Nat.card F ^ (i : ℕ)))ᵀ
+    (PaperLib.FiniteField.dicksonMatrix (Nat.card F)
+      ((qLinearizedFinEquiv F E hh).symm f.symm.toLinearMap))ᵀ
   set A : Matrix (Fin (m + 1)) (Fin (m + 1)) E :=
-    (Matrix.of fun i j : Fin (m + 1) ↦
-      (qLinearizedFinEquiv F E hh).symm f.toLinearMap (j - i) ^ (Nat.card F ^ (i : ℕ)))ᵀ
+    (PaperLib.FiniteField.dicksonMatrix (Nat.card F)
+      ((qLinearizedFinEquiv F E hh).symm f.toLinearMap))ᵀ
   have hBA : B * A = 1 := by
     rw [← Matrix.transpose_mul, dicksonMatrix_mul_symm hh f, Matrix.transpose_one]
   have hadj : B.adjugate = B.det • A := by
@@ -506,11 +488,10 @@ theorem dicksonMatrix_submatrix_zero_det {F E : Type*} [Field F] [Finite F]
     · intro h0
       exact False.elim (h0 (Finset.mem_univ 0))
   have hA00 : A 0 0 = (qLinearizedFinEquiv F E hh).symm f.toLinearMap 0 := by
-    simp [A, Function.swap]
+    simp [A, PaperLib.FiniteField.dicksonMatrix_apply]
   have hBdet : B.det =
-      (Matrix.of fun i j : Fin (m + 1) ↦
-        (qLinearizedFinEquiv F E hh).symm f.symm.toLinearMap (j - i) ^
-          (Nat.card F ^ (i : ℕ))).det :=
+      (PaperLib.FiniteField.dicksonMatrix (Nat.card F)
+        ((qLinearizedFinEquiv F E hh).symm f.symm.toLinearMap)).det :=
     Matrix.det_transpose _
   rw [← hB_minor, hadj00, hBdet, hA00]
 
@@ -520,9 +501,9 @@ theorem dicksonMatrix_submatrix_zero_det_ne_zero {F E : Type*} [Field F] [Finite
     [Field E] [Finite E] [Algebra F E] {m : ℕ} (hh : Module.finrank F E = m + 1)
     (f : E ≃ₗ[F] E)
     (hf0 : (qLinearizedFinEquiv F E hh).symm f.toLinearMap 0 ≠ 0) :
-    ((Matrix.of fun i j : Fin (m + 1) ↦
-      (qLinearizedFinEquiv F E hh).symm f.symm.toLinearMap (j - i) ^
-        (Nat.card F ^ (i : ℕ)))ᵀ.submatrix Fin.succ Fin.succ).det ≠ 0 := by
+    ((PaperLib.FiniteField.dicksonMatrix (Nat.card F)
+        ((qLinearizedFinEquiv F E hh).symm f.symm.toLinearMap))ᵀ.submatrix
+        Fin.succ Fin.succ).det ≠ 0 := by
   rw [dicksonMatrix_submatrix_zero_det hh f]
   exact mul_ne_zero (det_dicksonMatrix_ne_zero_of_linearEquiv hh f.symm) hf0
 
@@ -548,7 +529,7 @@ theorem qFrobPowLinearEquiv_def (F E : Type*) [Field F] [Finite F]
     [Field E] [Finite E] [Algebra F E] (r : ℕ) :
     let _ := Fintype.ofFinite F
     (qFrobPowLinearEquiv F E r : E →ₗ[F] E) =
-      ((FiniteField.frobeniusAlgHom F E) ^ r).toLinearMap :=
+      ((FiniteField.frobeniusAlgHom F E) ^ r).toLinearMap := by
   rfl
 
 /-- Applying `FiniteField.qFrobPowLinearEquiv F E r` sends $x \in E$ to $x^{|F|^r}$. -/
@@ -585,7 +566,7 @@ theorem qLinearizedFinEquiv_symm_comp_qFrobPow_fin {F E : Type*} [Field F] [Fini
   have : NeZero h := ⟨(hh ▸ Module.finrank_pos (R := F) (M := E)).ne'⟩
   rw [qLinearizedFinEquiv_symm_eq_iff]
   intro x
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, qFrobPowLinearEquiv_apply]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, qFrobPowLinearEquiv_apply]
   rw [← qLinearizedFinEquiv_symm_eval hh f (x ^ (Nat.card F ^ (r : ℕ)))]
   have hterm : ∀ j : Fin h,
       (qLinearizedFinEquiv F E hh).symm f j *
@@ -609,7 +590,7 @@ theorem qLinearizedFinEquiv_symm_comp_qFrobPow {F E : Type*} [Field F] [Finite F
   have : NeZero h := ⟨(hh ▸ Module.finrank_pos (R := F) (M := E)).ne'⟩
   rw [qLinearizedFinEquiv_symm_eq_iff]
   intro x
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, qFrobPowLinearEquiv_apply]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, qFrobPowLinearEquiv_apply]
   rw [← qLinearizedFinEquiv_symm_eval hh f (x ^ (Nat.card F ^ r))]
   set r₀ : Fin h := ⟨r % h, Nat.mod_lt r (hh ▸ Module.finrank_pos)⟩
   have hterm : ∀ j : Fin h,
@@ -658,10 +639,10 @@ theorem natCard_zero_coeff_qLinearizedFinEquiv_symm_comp_qFrobPow {F E : Type*} 
   rw [qLinearizedFinEquiv_symm_comp_qFrobPow hh f r]
   set r₀ : Fin h := ⟨r % h, Nat.mod_lt r (hh ▸ Module.finrank_pos)⟩
   refine Nat.card_congr
-    { toFun := fun i ↦ ⟨i.1 - r₀, i.2⟩
-      invFun := fun j ↦ ⟨j.1 + r₀, by simpa using j.2⟩
-      left_inv := fun i ↦ Subtype.ext (sub_add_cancel i.1 r₀)
-      right_inv := fun j ↦ Subtype.ext (add_sub_cancel_right j.1 r₀) }
+    { toFun := fun i ↦ ⟨i.val - r₀, i.property⟩
+      invFun := fun j ↦ ⟨j.val + r₀, by simpa using j.property⟩
+      left_inv := fun i ↦ Subtype.ext (sub_add_cancel i.val r₀)
+      right_inv := fun j ↦ Subtype.ext (add_sub_cancel_right j.val r₀) }
 
 /-- For every nonzero $F$-linear endomorphism $f : E \to_F E$, there exists $r : \mathbb{N}$ such
 that the zeroth $q$-linearized coefficient of `f.comp (qFrobPowLinearEquiv F E r).toLinearMap` is

@@ -25,6 +25,12 @@ simple open B-spline hierarchies on `EuclideanSpace ℝ (Fin n)`:
   `BSpline.truncBasis`, `BSpline.truncBasis_at_top`, `BSpline.truncBasis_nonneg`,
   `BSpline.truncBasis_le_basis`, `BSpline.truncBasis_eq_zero_of_notMem_closedSupport`,
   `BSpline.truncBasis_eq_tensorBasisOn_of_notMem`
+
+## References
+
+* S. C. Divi, C. V. Verhoosel, F. Auricchio, A. Reali, E. H. van Brummelen, *Topology-preserving
+  Scan-based Immersed Isogeometric Analysis*, arXiv:2106.12347 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

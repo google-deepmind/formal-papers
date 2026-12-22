@@ -37,6 +37,11 @@ and uniform disjoint unions of cliques.
 ## Implementation Notes
 
 All results hold under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
+
+## References
+
+* Saeed Shaebani, *Concerning FAT Colorings of Graphs*, arXiv:2512.11153 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

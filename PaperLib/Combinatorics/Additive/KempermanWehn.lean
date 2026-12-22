@@ -58,6 +58,11 @@ with the Kemperman--DeVos `e`-transform pair `Finset.mulETransformLeft` and
   witness in `Equiv.Perm (Fin 3)`.
 - `ZMod.exists_add_card_gt_card_add_add_addConvolution_of_notMem`: sharpness of `g ∈ A + B` in
   `ZMod 4`.
+
+## References
+
+* Vsevolod F. Lev, *Quotient sets in nonabelian groups*, arXiv:2404.06887 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

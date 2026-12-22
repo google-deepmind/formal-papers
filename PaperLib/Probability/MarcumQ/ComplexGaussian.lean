@@ -32,6 +32,11 @@ squared-modulus tails $\mathbb{P}(\|Z_i\|^2 > T)$ in terms of `ProbabilityTheory
 * `ProbabilityTheory.properComplexGaussian_finTwo_tail_witness`:
   concrete two-dimensional proper complex Gaussian witness evaluating the tail probability at
   $Q_1(\sqrt{2}, 1)$ and verifying the strict lower bound $\exp(-1 / 2) < Q_1(\sqrt{2}, 1)$.
+
+## References
+
+* Menghuai Xu, Jiang Zhu, Jun Fang, Ning Zhang, Zhiwei Xu, *CFAR based NOMP for Line Spectral
+  Estimation and Detection*, arXiv:2210.10302 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

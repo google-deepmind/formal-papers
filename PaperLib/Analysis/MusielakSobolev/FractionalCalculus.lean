@@ -15,14 +15,14 @@ import TauCeti.MeasureTheory.Integral.NormRpow
 
 Calculus and compactness infrastructure for `FractionalMusielakSobolev d s G Ω`:
 
-1. **Compactly supported Lipschitz and `C^n` membership (`\label{prop:ms-fc-lipschitz}`)**:
+1. **Compactly supported Lipschitz and `C^n` membership**:
    every compactly supported Lipschitz (or `C^n`, `n ≠ 0`) function lies in
    `FractionalMusielakSobolev d s G Ω` under uniform scaling `(0 < ℓ ≤ m)` and `(ℬ_f)`.
 2. **Interior `L¹` precompactness and slow-growth Vitali convergence
-   (`\label{prop:ms-fc-compact}`)**: extraction of `L¹`-convergent subsequences from bounded
+**: extraction of `L¹`-convergent subsequences from bounded
    families in `FractionalMusielakSobolev d s G Ω` on bounded open sets, and strong
    Musielak--Orlicz norm convergence under `EssentialSlowGrowthOn`.
-3. **Global `C¹` regularity and unconditional `(S_+)` convergence (`\label{thm:ms-fc-c1-splus}`)**:
+3. **Global `C¹` regularity and unconditional `(S_+)` convergence**:
    `ContDiff ℝ 1` differentiability of `fracGagliardoIntegral` and `jointModular` with derivatives
    `fracGagliardoFDeriv` and `jointModularFDeriv`, unconditional `(S_+)` seminorm convergence, and
    unconditional `(S_+)` strong convergence for `jointModularFDeriv`.
@@ -30,6 +30,12 @@ Calculus and compactness infrastructure for `FractionalMusielakSobolev d s G Ω`
 ##
 (Harjulehto--Hästö, Springer LNM 2236, 2019; Fernández Bonder--Salort, *J. Funct. Anal.* 277,
 2019; Albuquerque--Assis--Carvalho--Salort, *J. Geom. Anal.* 33, 2023).
+
+## References
+
+* Anouar Bahrouni, Hlel Missaoui, Hichem Ounaies, *On the fractional Musielak-Sobolev spaces in
+  R d : Embedding results & applications*, arXiv:2302.09073 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 namespace MeasureTheory
@@ -635,7 +641,8 @@ theorem FractionalMusielakSobolev.exists_subseq_tendsto_L1 {d : ℕ} {s ℓ m C�
   have heLp_le : ∀ n, eLpNorm (fn n) (ENNReal.ofReal ℓ) (volume.restrict Ω) ≤
       ENNReal.ofReal M_lp := fun n ↦ l1_precompact_diag_bound hℓ hℓm hsc hb hbdd hR_nn (u n) (hR n)
   have hu_lp : ∀ n, MemLp (fn n) (ENNReal.ofReal ℓ) (volume.restrict Ω) := fun n ↦
-    (heLp_le n).trans_lt ENNReal.ofReal_lt_top
+    (memLp_iff_eLpNorm_of_pos (ENNReal.ofReal_pos.2 hℓ0)).2
+      ((heLp_le n).trans_lt ENNReal.ofReal_lt_top)
   have hC_gag_ex : ∃ C_gag : ℝ, 0 ≤ C_gag ∧ ∀ n, ∫⁻ q in Ω ×ˢ Ω,
       ‖fn n q.1 - fn n q.2‖ₑ ^ ℓ / edist q.1 q.2 ^ ((d : ℝ) + (s / 2) * ℓ)
         ∂(volume.prod volume) ≤ ENNReal.ofReal C_gag := by
@@ -1190,9 +1197,9 @@ theorem tendsto_of_weak_tendsto_of_limsup_jointModularFDeriv_le_zero
   let Λ₀ := jointModularFDeriv ha hℓ hℓm hsim u₀
   have hΛ₀_cont : Continuous (fun w :
       WeakSpace ℝ (FractionalMusielakSobolev d s (twoPointNFunctionOfDensity a) Ω) ↦
-      (topDualPairing ℝ (FractionalMusielakSobolev d s (twoPointNFunctionOfDensity a) Ω)).flip
+      WeakSpace.pairing ℝ (FractionalMusielakSobolev d s (twoPointNFunctionOfDensity a) Ω)
         w Λ₀) :=
-    WeakBilin.eval_continuous _ Λ₀
+    LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℝ _) Λ₀
   have hΛ₀_tend : Tendsto (fun n ↦ Λ₀ (u n - u₀)) atTop (𝓝 0) := by
     have h1 : Tendsto (fun n ↦ Λ₀ (u n)) atTop (𝓝 (Λ₀ u₀)) :=
       (hΛ₀_cont.tendsto (toWeakSpace ℝ _ u₀)).comp hw

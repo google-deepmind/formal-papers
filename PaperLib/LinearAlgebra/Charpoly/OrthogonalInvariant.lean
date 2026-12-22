@@ -2,6 +2,7 @@ module
 
 public import PaperLib.LinearAlgebra.End.Cyclic
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
+public import Mathlib.LinearAlgebra.Matrix.Dual
 
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
@@ -66,6 +67,12 @@ are proved unconditionally under standard Lean axioms (`propext`, `Classical.cho
   `PaperLib.Matrix.invtMinpoly_mul_invtMinpoly_transpose_dvd_charpoly`.
 - `PaperLib.Matrix.exists_invtMinpoly_mul_not_dvd_minpoly`,
   `PaperLib.Matrix.exists_areDotOrthogonal_and_not_areDotOrthogonal`.
+
+## References
+
+* Abhijit Biswas, David Ketcheson, Benjamin Seibold, David Shirokoff, *Algebraic Structure of
+  the Weak Stage Order Conditions for Runge-Kutta Methods*, arXiv:2204.03603 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -92,7 +99,7 @@ theorem aeval_mulVecLin_eq (A : Matrix n n R) (p : R[X]) :
     refine LinearMap.ext fun v ↦ ?_
     rw [aeval_monomial, aeval_monomial, Algebra.algebraMap_eq_smul_one,
       Algebra.algebraMap_eq_smul_one, smul_mul_assoc, one_mul, smul_mul_assoc, one_mul,
-      LinearMap.smul_apply, mulVecLin_apply, ← toLin'_apply', ← toLin'_pow, toLin'_apply,
+      LinearMap.smul_apply, mulVecLin_apply, ← mulVecLin_pow, mulVecLin_apply,
       smul_mulVec]
 
 /-- Pointwise evaluation of `aeval A.mulVecLin p` on $v \in R^n$ equals `(aeval A p) *ᵥ v`. -/
@@ -204,8 +211,8 @@ theorem invtMinpoly_top (A : Matrix n n K)
       fun _ _ ↦ Submodule.mem_top) :
     invtMinpoly A ⊤ htop = minpoly K A := by
   let e : (⊤ : Submodule K (n → K)) ≃ₗ[K] (n → K) := Submodule.topEquiv
-  have hconj : e.conj (A.mulVecLin.restrict htop) = toLin' A := by ext; rfl
-  rw [invtMinpoly_def, ← minpoly_toLin' A, ← hconj]
+  have hconj : e.conj (A.mulVecLin.restrict htop) = A.mulVecLin := by ext; rfl
+  rw [invtMinpoly_def, ← minpoly_mulVecLin A, ← hconj]
   exact (minpoly.algEquiv_eq (e.conjAlgEquiv K) (A.mulVecLin.restrict htop)).symm
 
 /-- `invtMinpoly A U hU` annihilates every vector $u \in U$ under $A$. -/
@@ -395,7 +402,7 @@ variable {n K : Type*} [Fintype n] [DecidableEq n] [Field K]
 
 private lemma mulVecLin_pow_apply (A : Matrix n n K) (j : ℕ) (v : n → K) :
     ((A.mulVecLin : Module.End K (n → K)) ^ j) v = (A ^ j) *ᵥ v := by
-  rw [← toLin'_apply', ← toLin'_pow, toLin'_apply]
+  rw [← mulVecLin_pow, mulVecLin_apply]
 
 /-- A polynomial $p \in K[X]$ annihilates the Krylov subspace $K_A(v)$ if and only if
 `(aeval A p) *ᵥ v = 0`. -/
@@ -607,13 +614,13 @@ linearly with `Module.Dual R ((n → R) ⧸ U)` via `w ↦ ([x] ↦ w ⬝ᵥ x)`
 def dotOrthogonalEquivDualQuot (U : Submodule R (n → R)) :
     dotOrthogonal U ≃ₗ[R] Module.Dual R ((n → R) ⧸ U) :=
   LinearEquiv.ofLinearMap
-    { toFun := fun w ↦ U.liftQ (dotProductEquiv R n w.1) fun u hu ↦ w.2 u hu
+    { toFun := fun w ↦ U.liftQ (dotProductEquiv R n w.val) fun u hu ↦ w.property u hu
       map_add' := fun w₁ w₂ ↦ LinearMap.ext fun q ↦ by
         obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective U q
-        exact add_dotProduct w₁.1 w₂.1 x
+        exact add_dotProduct w₁.val w₂.val x
       map_smul' := fun c w ↦ LinearMap.ext fun q ↦ by
         obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective U q
-        exact smul_dotProduct c w.1 x }
+        exact smul_dotProduct c w.val x }
     { toFun := fun φ ↦ ⟨(dotProductEquiv R n).symm (φ ∘ₗ U.mkQ), fun u hu ↦ by
         have h := LinearMap.congr_fun
           ((dotProductEquiv R n).apply_symm_apply (φ ∘ₗ U.mkQ)) u
@@ -632,17 +639,17 @@ def dotOrthogonalEquivDualQuot (U : Submodule R (n → R)) :
       obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective U q
       exact LinearMap.congr_fun ((dotProductEquiv R n).apply_symm_apply (φ ∘ₗ U.mkQ)) x)
     (LinearMap.ext fun w ↦ Subtype.ext <| funext fun i ↦ by
-      have h : U.liftQ (dotProductEquiv R n w.1) (fun u hu ↦ w.2 u hu) ∘ₗ U.mkQ =
-          dotProductEquiv R n w.1 := U.liftQ_mkQ _ _
+      have h : U.liftQ (dotProductEquiv R n w.val) (fun u hu ↦ w.property u hu) ∘ₗ U.mkQ =
+          dotProductEquiv R n w.val := U.liftQ_mkQ _ _
       change ((dotProductEquiv R n).symm
-        (U.liftQ (dotProductEquiv R n w.1) (fun u hu ↦ w.2 u hu) ∘ₗ U.mkQ)) i = w.1 i
+        (U.liftQ (dotProductEquiv R n w.val) (fun u hu ↦ w.property u hu) ∘ₗ U.mkQ)) i = w.val i
       rw [h, LinearEquiv.symm_apply_apply])
 
 /-- Definitional evaluation of `PaperLib.Matrix.dotOrthogonalEquivDualQuot` on `[x]`. -/
 @[simp, grind =]
 theorem dotOrthogonalEquivDualQuot_apply (U : Submodule R (n → R)) (w : dotOrthogonal U)
     (x : n → R) :
-    dotOrthogonalEquivDualQuot U w (Submodule.Quotient.mk x) = w.1 ⬝ᵥ x := by rfl
+    dotOrthogonalEquivDualQuot U w (Submodule.Quotient.mk x) = w.val ⬝ᵥ x := by rfl
 
 /-- Evaluating `(dotOrthogonalEquivDualQuot U).symm φ` at coordinate `i` equals
 `φ (Submodule.Quotient.mk (Pi.single i 1))`. -/
@@ -651,7 +658,7 @@ theorem coe_dotOrthogonalEquivDualQuot_symm_apply (U : Submodule R (n → R))
     (φ : Module.Dual R ((n → R) ⧸ U)) (i : n) :
     ((dotOrthogonalEquivDualQuot U).symm φ : n → R) i =
       φ (Submodule.Quotient.mk (Pi.single i 1)) := by
-  simp [dotOrthogonalEquivDualQuot, LinearMap.single_apply]
+  simp [dotOrthogonalEquivDualQuot]
 
 /-- `dotOrthogonalEquivDualQuot U` intertwines `Aᵀ.mulVecLin.restrict` on `dotOrthogonal U` with
 `(U.mapQ U A.mulVecLin hU).dualMap`. -/
@@ -662,7 +669,7 @@ theorem dotOrthogonalEquivDualQuot_comp_restrict_transpose (A : Matrix n n R)
       (U.mapQ U A.mulVecLin hU).dualMap ∘ₗ (dotOrthogonalEquivDualQuot U).toLinearMap := by
   refine LinearMap.ext fun w ↦ LinearMap.ext fun q ↦ ?_
   obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective U q
-  change (Aᵀ *ᵥ w.1) ⬝ᵥ x = w.1 ⬝ᵥ (A *ᵥ x)
+  change (Aᵀ *ᵥ w.val) ⬝ᵥ x = w.val ⬝ᵥ (A *ᵥ x)
   rw [mulVec_transpose, ← dotProduct_mulVec]
 
 /-- Conjugating `Aᵀ.mulVecLin.restrict` along `dotOrthogonalEquivDualQuot U` recovers
@@ -753,9 +760,10 @@ theorem charpoly_restrict_mul_charpoly_restrict_transpose_dvd_charpoly (A : Matr
   have hUperp := dotOrthogonal_mem_invtSubmodule_transpose A hU
   have hVle : V ≤ dotOrthogonal U := le_dotOrthogonal_iff_areDotOrthogonal.mpr horth
   let V' : Submodule K (dotOrthogonal U) := V.comap (dotOrthogonal U).subtype
-  have hV'_inv : V' ≤ V'.comap (Aᵀ.mulVecLin.restrict hUperp) := fun w hw ↦ hV w.1 hw
+  have hV'_inv : V' ≤ V'.comap (Aᵀ.mulVecLin.restrict hUperp) := fun w hw ↦ hV w.val hw
   let eV : V ≃ₗ[K] V' :=
-    { toFun := fun v ↦ ⟨⟨v.1, hVle v.2⟩, v.2⟩, invFun := fun w ↦ ⟨w.1.1, w.2⟩,
+    { toFun := fun v ↦ ⟨⟨v.val, hVle v.property⟩, v.property⟩, invFun :=
+        fun w ↦ ⟨w.val.val, w.property⟩,
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl,
       map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
   have hconjV : eV.conj (Aᵀ.mulVecLin.restrict hV) =

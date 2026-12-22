@@ -38,6 +38,12 @@ non-vacuity and sharpness witnesses.
   `SimpleGraph.not_top_fin_three_toHypergraph_isTreeLike`,
   `TauCeti.UniformHypergraph.not_complete_two_fin_three_isTreeLike`: non-vacuity and sharpness
   witnesses.
+
+## References
+
+* Rebekah Herrman, Lorna Treffert, James Ostrowski, Phillip C. Lotshaw, Travis S. Humble, et
+  al., *Globally optimizing QAOA circuit depth for constrained optimization problems*,
+  arXiv:2108.03281 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -130,14 +136,14 @@ variable {V W : Type*}
 subhypergraph of `H` induced on the suffix `{e j | i ≤ j}`. -/
 def IsTreeLikeOrdering (H : Hypergraph V) (s : ℕ) {n : ℕ} (e : Fin n ≃ V(H)) : Prop :=
   1 ≤ s ∧ H.IsBounded s ∧
-    ∀ i : Fin n, i.1 + s ≤ n →
+    ∀ i : Fin n, i.val + s ≤ n →
       (H.induce {v : V | ∃ j : Fin n, i ≤ j ∧ (e j : V) = v}).degree (e i : V) = 1
 
 /-- Definitional unfolding of `Hypergraph.IsTreeLikeOrdering`. -/
 lemma isTreeLikeOrdering_def (H : Hypergraph V) (s : ℕ) {n : ℕ} (e : Fin n ≃ V(H)) :
     H.IsTreeLikeOrdering s e ↔
       1 ≤ s ∧ H.IsBounded s ∧
-        ∀ i : Fin n, i.1 + s ≤ n →
+        ∀ i : Fin n, i.val + s ≤ n →
           (H.induce {v : V | ∃ j : Fin n, i ≤ j ∧ (e j : V) = v}).degree (e i : V) = 1 :=
   Iff.rfl
 
@@ -145,7 +151,7 @@ lemma isTreeLikeOrdering_def (H : Hypergraph V) (s : ℕ) {n : ℕ} (e : Fin n �
 theorem isTreeLikeOrdering_iff {H : Hypergraph V} {s n : ℕ} {e : Fin n ≃ V(H)} :
     H.IsTreeLikeOrdering s e ↔
       1 ≤ s ∧ H.IsBounded s ∧
-        ∀ i : Fin n, i.1 + s ≤ n →
+        ∀ i : Fin n, i.val + s ≤ n →
           (H.induce {v : V | ∃ j : Fin n, i ≤ j ∧ (e j : V) = v}).degree (e i : V) = 1 :=
   Iff.rfl
 
@@ -161,7 +167,7 @@ theorem IsTreeLikeOrdering.isBounded {H : Hypergraph V} {s n : ℕ} {e : Fin n �
 
 /-- The suffix degree-`1` condition of an `s`-tree-like ordering. -/
 theorem IsTreeLikeOrdering.degree_induce_eq_one {H : Hypergraph V} {s n : ℕ} {e : Fin n ≃ V(H)}
-    (h : H.IsTreeLikeOrdering s e) {i : Fin n} (hi : i.1 + s ≤ n) :
+    (h : H.IsTreeLikeOrdering s e) {i : Fin n} (hi : i.val + s ≤ n) :
     (H.induce {v : V | ∃ j : Fin n, i ≤ j ∧ (e j : V) = v}).degree (e i : V) = 1 :=
   h.2.2 i hi
 
@@ -251,22 +257,22 @@ theorem IsTreeLike.image_of_injOn {H : Hypergraph V} {s : ℕ} (hH : H.IsTreeLik
     (hf : Set.InjOn f V(H)) : (H.image f).IsTreeLike s := by
   rcases hH with ⟨hs, hb, hV, n, e, hord⟩
   let e' : Fin n ≃ V(H.image f) :=
-    { toFun := fun j ↦ ⟨f (e j : V), Set.mem_image_of_mem f (e j).2⟩
-      invFun := fun w ↦ e.symm ⟨Classical.choose w.2, (Classical.choose_spec w.2).1⟩
+    { toFun := fun j ↦ ⟨f (e j : V), Set.mem_image_of_mem f (e j).property⟩
+      invFun := fun w ↦ e.symm ⟨Classical.choose w.property, (Classical.choose_spec w.property).1⟩
       left_inv := fun j ↦ by
-        have hmem : Classical.choose (Set.mem_image_of_mem f (e j).2) = (e j : V) :=
-          hf (Classical.choose_spec (Set.mem_image_of_mem f (e j).2)).1 (e j).2
-            (Classical.choose_spec (Set.mem_image_of_mem f (e j).2)).2
+        have hmem : Classical.choose (Set.mem_image_of_mem f (e j).property) = (e j : V) :=
+          hf (Classical.choose_spec (Set.mem_image_of_mem f (e j).property)).1 (e j).property
+            (Classical.choose_spec (Set.mem_image_of_mem f (e j).property)).2
         exact e.symm_apply_eq.mpr (Subtype.ext hmem)
       right_inv := fun w ↦ by
         apply Subtype.ext
         dsimp
         simp only [Equiv.apply_symm_apply]
-        exact (Classical.choose_spec w.2).2 }
+        exact (Classical.choose_spec w.property).2 }
   refine ⟨hs, hb.image f, hV.image f, n, e', hs, hb.image f, fun i hi ↦ ?_⟩
   have hS_sub : {v : V | ∃ j : Fin n, i ≤ j ∧ (e j : V) = v} ⊆ V(H) := by
     rintro v ⟨j, -, rfl⟩
-    exact (e j).2
+    exact (e j).property
   have himg : {w : W | ∃ j : Fin n, i ≤ j ∧ (e' j : W) = w} =
       f '' {v : V | ∃ j : Fin n, i ≤ j ∧ (e j : V) = v} := by
     ext w
@@ -285,7 +291,7 @@ theorem IsTreeLike.image_of_injOn {H : Hypergraph V} {s : ℕ} (hH : H.IsTreeLik
       have haV : a ⊆ V(H) := H.subset_vertexSet_of_mem_edgeSet ha
       have haS' : a ⊆ {v : V | ∃ j : Fin n, i ≤ j ∧ (e j : V) = v} :=
         (hf.image_subset_image_iff haV hS_sub).mp haS
-      have hei : (e i : V) ∈ a := (hf.mem_image_iff haV (e i).2).mp hfa
+      have hei : (e i : V) ∈ a := (hf.mem_image_iff haV (e i).property).mp hfa
       exact ⟨a, ⟨⟨ha, haS'⟩, hei⟩, rfl⟩
     · rintro ⟨a, ⟨⟨ha, haS⟩, hei⟩, rfl⟩
       exact ⟨⟨⟨a, ha, rfl⟩, Set.image_mono haS⟩, Set.mem_image_of_mem f hei⟩
@@ -345,15 +351,15 @@ theorem IsTreeLike.insertVertexEdge {H : Hypergraph V} {s : ℕ} (hH : H.IsTreeL
     · exact hb f hf
   let ord' : Fin (n + 1) ≃ V(H.insertVertexEdge y e heV) :=
     { toFun := Fin.cases ⟨y, Set.mem_insert y V(H)⟩
-        fun k ↦ ⟨(ord k : V), Set.mem_insert_of_mem y (ord k).2⟩
+        fun k ↦ ⟨(ord k : V), Set.mem_insert_of_mem y (ord k).property⟩
       invFun := fun v ↦
         if hv : (v : V) = y then 0
-        else (ord.symm ⟨v.1, (Set.mem_insert_iff.mp v.2).resolve_left hv⟩).succ
+        else (ord.symm ⟨v.val, (Set.mem_insert_iff.mp v.property).resolve_left hv⟩).succ
       left_inv := fun j ↦ by
         refine Fin.cases ?_ ?_ j
         · simp
         · intro k
-          have hne : (ord k : V) ≠ y := fun h ↦ hyV (h ▸ (ord k).2)
+          have hne : (ord k : V) ≠ y := fun h ↦ hyV (h ▸ (ord k).property)
           simp [hne]
       right_inv := fun v ↦ by
         ext
@@ -369,7 +375,7 @@ theorem IsTreeLike.insertVertexEdge {H : Hypergraph V} {s : ℕ} (hH : H.IsTreeL
       simp only [Set.mem_ofPred_eq, Fin.zero_le, true_and]
       constructor
       · rintro ⟨j, rfl⟩
-        exact (ord' j).2
+        exact (ord' j).property
       · intro hv
         exact ⟨ord'.symm ⟨v, hv⟩, congrArg Subtype.val (ord'.apply_symm_apply ⟨v, hv⟩)⟩
     have hinc :
@@ -388,7 +394,7 @@ theorem IsTreeLike.insertVertexEdge {H : Hypergraph V} {s : ℕ} (hH : H.IsTreeL
         exact ⟨⟨Or.inl rfl, heV⟩, hye⟩
     rw [degree_def, hinc, Set.ncard_singleton]
   | succ k =>
-    have hk' : k.1 + s ≤ n := by rw [Fin.val_succ] at hi; omega
+    have hk' : k.val + s ≤ n := by rw [Fin.val_succ] at hi; omega
     have hSk : {v : V | ∃ j : Fin (n + 1), k.succ ≤ j ∧ (ord' j : V) = v} =
         {v : V | ∃ j' : Fin n, k ≤ j' ∧ (ord j' : V) = v} := by
       ext v
@@ -396,15 +402,15 @@ theorem IsTreeLike.insertVertexEdge {H : Hypergraph V} {s : ℕ} (hH : H.IsTreeL
       constructor
       · rintro ⟨j, hj, hjv⟩
         obtain ⟨j', rfl⟩ : ∃ j' : Fin n, j = j'.succ := by
-          refine ⟨⟨j.1 - 1, by omega⟩, Fin.ext (by
-            have h0 : 0 < j.1 := lt_of_le_of_lt (Nat.zero_le k.1) hj
+          refine ⟨⟨j.val - 1, by omega⟩, Fin.ext (by
+            have h0 : 0 < j.val := lt_of_le_of_lt (Nat.zero_le k.val) hj
             simp; omega)⟩
         exact ⟨j', Fin.succ_le_succ_iff.mp hj, hjv⟩
       · rintro ⟨j', hj', hjv⟩
         exact ⟨j'.succ, Fin.succ_le_succ_iff.mpr hj', hjv⟩
     have hySk : y ∉ {v : V | ∃ j' : Fin n, k ≤ j' ∧ (ord j' : V) = v} := by
       rintro ⟨j', -, hj'⟩
-      exact hyV (hj' ▸ (ord j').2)
+      exact hyV (hj' ▸ (ord j').property)
     have hinc :
         ((H.insertVertexEdge y e heV).induce
             {v : V | ∃ j : Fin (n + 1), k.succ ≤ j ∧ (ord' j : V) = v}).incEdges
@@ -636,8 +642,8 @@ private lemma isTree_induce_sdiff_singleton {T : SimpleGraph U} {S : Set U}
   have hacyc : ((T.induce S).induce ({(⟨x, hxS⟩ : ↥S)}ᶜ)).IsAcyclic :=
     hTS.isAcyclic.induce _
   let iso : T.induce (S \ {x}) ≃g (T.induce S).induce ({(⟨x, hxS⟩ : ↥S)}ᶜ) :=
-    { toFun := fun y ↦ ⟨⟨y.1, y.2.1⟩, fun h ↦ y.2.2 (congrArg Subtype.val h)⟩
-      invFun := fun z ↦ ⟨z.1.1, z.1.2, fun h ↦ z.2 (Subtype.ext h)⟩
+    { toFun := fun y ↦ ⟨⟨y.val, y.property.1⟩, fun h ↦ y.property.2 (congrArg Subtype.val h)⟩
+      invFun := fun z ↦ ⟨z.val.val, z.val.property, fun h ↦ z.property (Subtype.ext h)⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_rel_iff' := Iff.rfl }
@@ -648,7 +654,7 @@ private lemma exists_ordering_induce_isTree_last {T : SimpleGraph U} :
       (T.induce S).IsTree → ∀ r : U, r ∈ S →
       ∃ e : Fin n ≃ S,
         (e ⟨n - 1, Nat.sub_lt hn Nat.one_pos⟩ : U) = r ∧
-        ∀ i : Fin n, i.1 + 2 ≤ n →
+        ∀ i : Fin n, i.val + 2 ≤ n →
           (T.toHypergraph.induce {v : U | ∃ j : Fin n, i ≤ j ∧ (e j : U) = v}).degree (e i : U) = 1
   | 0, hn, _, _, _, _, _, _ => by omega
   | 1, _, S, hS, hcard, _, r, hrS => by
@@ -659,7 +665,7 @@ private lemma exists_ordering_induce_isTree_last {T : SimpleGraph U} :
       rw [Set.ncard_pair (Ne.symm hzr), hcard] at h2
       omega⟩
     refine ⟨⟨fun _ ↦ ⟨r, hrS⟩, fun _ ↦ 0, fun i ↦ Fin.ext (by omega), fun x ↦ by
-      ext; exact (Set.mem_singleton_iff.mp (hSr ▸ x.2)).symm⟩, rfl, fun i hi ↦ by omega⟩
+      ext; exact (Set.mem_singleton_iff.mp (hSr ▸ x.property)).symm⟩, rfl, fun i hi ↦ by omega⟩
   | m + 2, _, S, hS, hcard, hTS, r, hrS => by
     classical
     have : Fintype ↥S := hS.fintype
@@ -667,8 +673,8 @@ private lemma exists_ordering_induce_isTree_last {T : SimpleGraph U} :
       have hc : Fintype.card ↥S = S.ncard := by simp [Set.ncard_def]
       omega)
     obtain ⟨u, v, huv, hu, hv⟩ := hTS.exists_ne_and_degree_eq_one
-    obtain ⟨⟨x, hxS⟩, hxr, hxdeg⟩ : ∃ w : ↥S, w.1 ≠ r ∧ (T.induce S).degree w = 1 := by
-      by_cases hur : u.1 = r
+    obtain ⟨⟨x, hxS⟩, hxr, hxdeg⟩ : ∃ w : ↥S, w.val ≠ r ∧ (T.induce S).degree w = 1 := by
+      by_cases hur : u.val = r
       · exact ⟨v, fun hvr ↦ huv (Subtype.ext (hur.trans hvr.symm)), hv⟩
       · exact ⟨u, hur, hu⟩
     have hS' : (S \ {x}).Finite := hS.sdiff
@@ -680,15 +686,15 @@ private lemma exists_ordering_induce_isTree_last {T : SimpleGraph U} :
     obtain ⟨e', he'r, he'deg⟩ :=
       exists_ordering_induce_isTree_last (m + 1) (by omega) (S \ {x}) hS' hcard' hTS' r hrS'
     let e : Fin (m + 2) ≃ S :=
-      { toFun := Fin.cons ⟨x, hxS⟩ fun j ↦ ⟨(e' j).1, (e' j).2.1⟩
+      { toFun := Fin.cons ⟨x, hxS⟩ fun j ↦ ⟨(e' j).val, (e' j).property.1⟩
         invFun := fun w ↦
           if hw : (w : U) = x then 0
-          else (e'.symm ⟨w.1, w.2, hw⟩).succ
+          else (e'.symm ⟨w.val, w.property, hw⟩).succ
         left_inv := fun j ↦ by
           refine Fin.cases ?_ ?_ j
           · simp
           · intro k
-            have hne : (e' k : U) ≠ x := (e' k).2.2
+            have hne : (e' k : U) ≠ x := (e' k).property.2
             simp [hne]
         right_inv := fun w ↦ by
           ext
@@ -703,14 +709,14 @@ private lemma exists_ordering_induce_isTree_last {T : SimpleGraph U} :
         have hS0 : {v : U | ∃ j : Fin (m + 2), (0 : Fin (m + 2)) ≤ j ∧ (e j : U) = v} = S := by
           ext w
           simp only [Set.mem_ofPred_eq, Fin.zero_le, true_and]
-          exact ⟨fun ⟨j, hj⟩ ↦ hj ▸ (e j).2,
+          exact ⟨fun ⟨j, hj⟩ ↦ hj ▸ (e j).property,
             fun hw ↦ ⟨e.symm ⟨w, hw⟩, congrArg Subtype.val (e.apply_symm_apply ⟨w, hw⟩)⟩⟩
         rw [hS0]
         change (T.toHypergraph.induce S).degree x = 1
         rw [degree_induce_toHypergraph_eq hxS]
         exact hxdeg
       | succ k =>
-        have hk : k.1 + 2 ≤ m + 1 := by simpa using hi
+        have hk : k.val + 2 ≤ m + 1 := by simpa using hi
         have hSk : {v : U | ∃ j : Fin (m + 2), k.succ ≤ j ∧ (e j : U) = v} =
             {v : U | ∃ j' : Fin (m + 1), k ≤ j' ∧ (e' j' : U) = v} := by
           ext w
@@ -718,8 +724,8 @@ private lemma exists_ordering_induce_isTree_last {T : SimpleGraph U} :
           constructor
           · rintro ⟨j, hj, hjw⟩
             obtain ⟨j', rfl⟩ : ∃ j' : Fin (m + 1), j = j'.succ := by
-              refine ⟨⟨j.1 - 1, by omega⟩, Fin.ext (by
-                have h0 : 0 < j.1 := lt_of_le_of_lt (Nat.zero_le k.1) hj
+              refine ⟨⟨j.val - 1, by omega⟩, Fin.ext (by
+                have h0 : 0 < j.val := lt_of_le_of_lt (Nat.zero_le k.val) hj
                 simp; omega)⟩
             exact ⟨j', Fin.succ_le_succ_iff.mp hj, hjw⟩
           · rintro ⟨j', hj', hjw⟩
@@ -737,7 +743,7 @@ theorem IsTree.exists_isTreeLikeOrdering_last [Finite U] {T : SimpleGraph U} (hT
   have hnpos : 1 ≤ (Set.univ : Set U).ncard :=
     Nat.succ_le_of_lt ((Set.ncard_pos hUfin).mpr ⟨r, Set.mem_univ r⟩)
   let iso : T.induce (Set.univ : Set U) ≃g T :=
-    { toFun := fun v ↦ v.1
+    { toFun := fun v ↦ v.val
       invFun := fun v ↦ ⟨v, Set.mem_univ v⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
@@ -747,10 +753,10 @@ theorem IsTree.exists_isTreeLikeOrdering_last [Finite U] {T : SimpleGraph U} (hT
     Set.univ hUfin rfl hTunv r (Set.mem_univ r)
   let e' : Fin (Set.univ : Set U).ncard ≃ V(T.toHypergraph) :=
     { toFun := fun j ↦ ⟨(e j : U), by rw [toHypergraph_vertexSet]; exact Set.mem_univ _⟩
-      invFun := fun v ↦ e.symm ⟨v.1, Set.mem_univ _⟩
+      invFun := fun v ↦ e.symm ⟨v.val, Set.mem_univ _⟩
       left_inv := fun j ↦ e.symm_apply_apply j
       right_inv := fun v ↦
-        Subtype.ext (congrArg Subtype.val (e.apply_symm_apply ⟨v.1, Set.mem_univ _⟩)) }
+        Subtype.ext (congrArg Subtype.val (e.apply_symm_apply ⟨v.val, Set.mem_univ _⟩)) }
   refine ⟨(Set.univ : Set U).ncard, hnpos, e',
     ⟨by decide, T.toHypergraph_isUniform.isBounded, fun i hi ↦ hedeg i hi⟩, her⟩
 
@@ -787,13 +793,13 @@ variable {U V : Type*}
 private lemma isTreeLike_attach_ordering {H : Hypergraph V} {s : ℕ} (hH : H.IsTreeLike s)
     (hs2 : 2 ≤ s) {T : SimpleGraph U} {n : ℕ} {e : Fin n ≃ V(T.toHypergraph)}
     (hord : T.toHypergraph.IsTreeLikeOrdering 2 e) {φ : U ↪ V}
-    (hdisj : ∀ j : Fin n, j.1 + 1 < n → φ (e j : U) ∉ V(H))
+    (hdisj : ∀ j : Fin n, j.val + 1 < n → φ (e j : U) ∉ V(H))
     (hlast : ∀ hn : 0 < n, φ (e ⟨n - 1, Nat.sub_lt hn Nat.one_pos⟩ : U) ∈ V(H)) :
     ∀ k : ℕ, k ≤ n →
       ∃ Hk : Hypergraph V,
-        V(Hk) = V(H) ∪ {v : V | ∃ j : Fin n, n - k ≤ j.1 ∧ j.1 + 1 < n ∧ φ (e j : U) = v} ∧
+        V(Hk) = V(H) ∪ {v : V | ∃ j : Fin n, n - k ≤ j.val ∧ j.val + 1 < n ∧ φ (e j : U) = v} ∧
         E(Hk) = E(H) ∪ {f : Set V | ∃ (j : Fin n) (m : Fin n),
-          n - k ≤ j.1 ∧ j < m ∧ T.Adj (e j : U) (e m : U) ∧
+          n - k ≤ j.val ∧ j < m ∧ T.Adj (e j : U) (e m : U) ∧
             {φ (e j : U), φ (e m : U)} = f} ∧
         Hk.IsTreeLike s
   | 0, _ => by
@@ -821,7 +827,7 @@ private lemma isTreeLike_attach_ordering {H : Hypergraph V} {s : ℕ} (hH : H.Is
           exact ⟨j, m, by omega, hjm, hadj, rfl⟩
     · obtain ⟨Hk, hVk, hEk, hTk⟩ := isTreeLike_attach_ordering hH hs2 hord hdisj hlast k (by omega)
       let i : Fin n := ⟨n - (k + 1), by omega⟩
-      have hi2 : i.1 + 2 ≤ n := by dsimp [i]; omega
+      have hi2 : i.val + 2 ≤ n := by dsimp [i]; omega
       have hdeg1 := hord.degree_induce_eq_one hi2
       set S_i : Set U := {u : U | ∃ j : Fin n, i ≤ j ∧ (e j : U) = u}
       have hVfin : V(T.toHypergraph).Finite :=
@@ -853,14 +859,14 @@ private lemma isTreeLike_attach_ordering {H : Hypergraph V} {s : ℕ} (hH : H.Is
         rintro (hmem | ⟨j, hj1, hj2, hjv⟩)
         · exact hdisj i (by dsimp [i]; omega) hmem
         · have hij : i = j := e.injective (Subtype.ext (φ.injective hjv.symm))
-          have : i.1 = j.1 := congrArg Fin.val hij
+          have : i.val = j.val := congrArg Fin.val hij
           dsimp [i] at this
           omega
       have hm_mem_Vk : φ (e m : U) ∈ V(Hk) := by
         rw [hVk]
-        by_cases hmlast : m.1 + 1 < n
+        by_cases hmlast : m.val + 1 < n
         · right
-          refine ⟨m, by have : i.1 < m.1 := him; dsimp [i] at this; omega, hmlast, rfl⟩
+          refine ⟨m, by have : i.val < m.val := him; dsimp [i] at this; omega, hmlast, rfl⟩
         · left
           have hm_eq_last : m = ⟨n - 1, Nat.sub_lt (by omega) Nat.one_pos⟩ :=
             Fin.ext (by dsimp; omega)
@@ -886,7 +892,7 @@ private lemma isTreeLike_attach_ordering {H : Hypergraph V} {s : ℕ} (hH : H.Is
           · exact Or.inr (Or.inl hv)
           · by_cases hji : j = i
             · left; rw [hji]
-            · have : i.1 < j.1 :=
+            · have : i.val < j.val :=
                 lt_of_le_of_ne (by dsimp [i]; omega) (fun h ↦ hji (Fin.ext h.symm))
               exact Or.inr (Or.inr ⟨j, by dsimp [i] at this; omega, hj2, rfl⟩)
       · rw [insertVertexEdge_edgeSet, hEk]
@@ -916,7 +922,7 @@ private lemma isTreeLike_attach_ordering {H : Hypergraph V} {s : ℕ} (hH : H.Is
                 · exact hpm
               left
               rw [hp_eq]
-            · have : i.1 < j.1 :=
+            · have : i.val < j.val :=
                 lt_of_le_of_ne (by dsimp [i]; omega) (fun h ↦ hji (Fin.ext h.symm))
               exact Or.inr (Or.inr ⟨j, p, by dsimp [i] at this; omega, hjp, hadj, rfl⟩)
 
@@ -934,13 +940,13 @@ theorem IsTreeLike.attachTree {H : Hypergraph V} {s : ℕ} (hH : H.IsTreeLike s)
          · exact ((SimpleGraph.toHypergraphMap T φ).subset_vertexSet_of_mem_edgeSet hf).trans
              Set.subset_union_right } : Hypergraph V).IsTreeLike s := by
   obtain ⟨n, hn, e, hord, her⟩ := hT.exists_isTreeLikeOrdering_last r
-  have hdisj' : ∀ j : Fin n, j.1 + 1 < n → φ (e j : U) ∉ V(H) := by
+  have hdisj' : ∀ j : Fin n, j.val + 1 < n → φ (e j : U) ∉ V(H) := by
     intro j hj
     apply hdisj (e j : U)
     intro heq
     have h1 : e j = e ⟨n - 1, Nat.sub_lt hn Nat.one_pos⟩ := Subtype.ext (heq.trans her.symm)
     have h2 : j = ⟨n - 1, Nat.sub_lt hn Nat.one_pos⟩ := e.injective h1
-    have h3 : j.1 = n - 1 := congrArg Fin.val h2
+    have h3 : j.val = n - 1 := congrArg Fin.val h2
     omega
   have hlast' : ∀ hn0 : 0 < n, φ (e ⟨n - 1, Nat.sub_lt hn0 Nat.one_pos⟩ : U) ∈ V(H) := by
     intro hn0
@@ -967,7 +973,7 @@ theorem IsTreeLike.attachTree {H : Hypergraph V} {s : ℕ} (hH : H.IsTreeLike s)
       · rintro (hx | ⟨u, rfl⟩)
         · exact Or.inl hx
         · let j := e.symm ⟨u, he_mem u⟩
-          by_cases hj : j.1 + 1 < n
+          by_cases hj : j.val + 1 < n
           · exact Or.inr ⟨j, hj, by rw [he_symm]⟩
           · left
             have hj_eq : j = ⟨n - 1, Nat.sub_lt hn Nat.one_pos⟩ := Fin.ext (by dsimp; omega)
@@ -1020,7 +1026,7 @@ theorem tightPath_isTreeLike {r l : ℕ} (hr : 1 ≤ r) :
   · have hrl : r ≤ l := Nat.le_of_not_lt hlr
     let e : Fin l ≃ V((tightPath r l).toHypergraph) :=
       { toFun := fun j ↦ ⟨j, by rw [toHypergraph_vertexSet]; exact Set.mem_univ j⟩
-        invFun := fun v ↦ v.1
+        invFun := fun v ↦ v.val
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     refine ⟨hr, (tightPath r l).isUniform_toHypergraph.isBounded,
@@ -1029,29 +1035,29 @@ theorem tightPath_isTreeLike {r l : ℕ} (hr : 1 ≤ r) :
     have hinc :
         ((tightPath r l).toHypergraph.induce
             {v : Fin l | ∃ j : Fin l, i ≤ j ∧ (e j : Fin l) = v}).incEdges (e i : Fin l) =
-          {(tightPathEdge r l i.1 : Set (Fin l))} := by
+          {(tightPathEdge r l i.val : Set (Fin l))} := by
       ext f
       simp only [Hypergraph.mem_incEdges_iff, Hypergraph.mem_induce_edgeSet_iff,
         toHypergraph_edgeSet, Set.mem_ofPred_eq, mem_tightPath_edges_iff, Set.mem_singleton_iff]
       constructor
       · rintro ⟨⟨⟨g, ⟨k, hk, rfl⟩, rfl⟩, hsub⟩, hik⟩
-        have hki : k ≤ i.1 := (mem_tightPathEdge_iff.mp (Finset.mem_coe.mp hik)).1
+        have hki : k ≤ i.val := (mem_tightPathEdge_iff.mp (Finset.mem_coe.mp hik)).1
         have hk_mem : (⟨k, by omega⟩ : Fin l) ∈ tightPathEdge r l k :=
           mem_tightPathEdge_iff.mpr ⟨le_rfl, by dsimp; omega⟩
         obtain ⟨j, hij, hj_eq⟩ := hsub (Finset.mem_coe.mpr hk_mem)
-        have hik_le : i.1 ≤ k := by
+        have hik_le : i.val ≤ k := by
           have : (e j : Fin l) = j := rfl
           rw [this] at hj_eq
-          have hjk : j.1 = k := congrArg Fin.val hj_eq
+          have hjk : j.val = k := congrArg Fin.val hj_eq
           exact hjk ▸ hij
-        have hkeq : k = i.1 := le_antisymm hki hik_le
+        have hkeq : k = i.val := le_antisymm hki hik_le
         rw [hkeq]
       · rintro rfl
-        refine ⟨⟨⟨tightPathEdge r l i.1, ⟨i.1, hi, rfl⟩, rfl⟩, fun v hv ↦ ?_⟩, ?_⟩
+        refine ⟨⟨⟨tightPathEdge r l i.val, ⟨i.val, hi, rfl⟩, rfl⟩, fun v hv ↦ ?_⟩, ?_⟩
         · have hv' := mem_tightPathEdge_iff.mp (Finset.mem_coe.mp hv)
           exact ⟨v, hv'.1, rfl⟩
         · exact Finset.mem_coe.mpr (mem_tightPathEdge_iff.mpr (by
-            change i.1 ≤ i.1 ∧ i.1 < i.1 + r
+            change i.val ≤ i.val ∧ i.val < i.val + r
             omega))
     rw [Hypergraph.degree_def, hinc, Set.ncard_singleton]
 

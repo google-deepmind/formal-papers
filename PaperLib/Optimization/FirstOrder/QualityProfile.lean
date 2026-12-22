@@ -27,6 +27,11 @@ solver-set-independence, logarithmic-accuracy, and area-under-curve properties.
   `Optimization.scaledQualityProfile_le_iff_of_Icc`, `Optimization.qualityProfile_solver_indep`,
   `Optimization.log10_gap_ratio_le`, `Optimization.qualityProfileArea_one_one_eq`,
   `Optimization.qualityProfile_fin2_witness`.
+
+## References
+
+* G. Fasano, C. Piermarini, M. Roma, *Benchmarking Optimization Algorithms with Quality Profiles
+  and Test Set Profiles*, arXiv:2607.16798 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

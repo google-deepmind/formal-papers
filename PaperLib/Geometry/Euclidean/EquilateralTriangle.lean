@@ -17,7 +17,7 @@ equilateral triangles over real affine spaces and Euclidean affine torsors:
   simplex centroid satisfies $G = \frac{n}{n + 1}(F_i -_{\mathrm{v}} p_i) +_{\mathrm{v}} p_i$, and
   $G$ lies strictly between $p_i$ and $F_i$. Specializing to triangles ($n = 2$), $F_i$ coincides
   with the opposite-side midpoint $M_{jk}$, so $G$ divides $[p_i, M_{jk}]$ strictly in ratio
-  $2 : 1$. In normed affine torsors, distinct simplex vertices have strictly positive distance and
+  $2: 1$. In normed affine torsors, distinct simplex vertices have strictly positive distance and
   equilateral $n$-simplices ($n \ge 1$) have a common positive edge length.
 * **Equiangular $\pi / 3$ characterizations**: a Euclidean triangle is equilateral if and only if
   two (equivalently all three, or all ordered triples of distinct) interior angles equal $\pi / 3$.
@@ -58,8 +58,8 @@ equilateral triangles over real affine spaces and Euclidean affine torsors:
 
 ## Source correspondence
 
-* Subsection `\label{subsec:eucl-equilateral}`:
-  - Proposition `\label{prop:eucl-equilateral-median-betweenness}`:
+* Subsection:
+  - Proposition:
     `Affine.Simplex.point_ne_faceOppositeCentroid`,
     `Affine.Simplex.faceOppositeCentroid_ne_point`,
     `Affine.Simplex.centroid_eq_div_smul_faceOppositeCentroid_vsub_point_vadd`,
@@ -69,13 +69,13 @@ equilateral triangles over real affine spaces and Euclidean affine torsors:
     `Affine.Triangle.sbtw_point_centroid_midpoint`,
     `Affine.Simplex.dist_points_pos`,
     `Affine.Simplex.Equilateral.exists_pos_dist_eq`.
-  - Theorem `\label{thm:eucl-equilateral-angle-tfae}`:
+  - Theorem:
     `Affine.Simplex.Equilateral.angle_eq_pi_div_three` (from `Mathlib.Geometry.Euclidean.Simplex`),
     `Affine.Triangle.equilateral_of_angle_eq_pi_div_three`,
     `Affine.Triangle.equilateral_iff_angles_eq_pi_div_three`,
     `Affine.Triangle.equilateral_iff_forall_angle_eq_pi_div_three`,
     `Affine.Triangle.equilateral_tfae`.
-  - Theorem `\label{thm:eucl-equilateral-circumcenter-centroid}`:
+  - Theorem:
     `Affine.Simplex.circumcenter_mem_perpBisector`,
     `Affine.Triangle.dist_point_centroid_eq_two_thirds_dist_midpoint`,
     `Affine.Triangle.dist_centroid_midpoint_eq_one_third_dist_midpoint`,
@@ -93,7 +93,7 @@ equilateral triangles over real affine spaces and Euclidean affine torsors:
     `Affine.Simplex.Equilateral.angle_circumcenter_midpoint_point`,
     `Affine.Simplex.Equilateral.angle_point_point_midpoint`,
     `Affine.Simplex.Equilateral.angle_point_point_circumcenter`.
-  - Proposition `\label{prop:eucl-equilateral-model-witnesses}`:
+  - Proposition:
     `EuclideanGeometry.modelEquilateralVertices`,
     `EuclideanGeometry.modelEquilateralVertices_def`,
     `EuclideanGeometry.modelEquilateralVertices_zero`,

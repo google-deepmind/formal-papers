@@ -150,35 +150,35 @@ variable (A) in
 /-- Canonical group isomorphism `supportedIn A F ≃* (↥F → A)` restricting to `F` and extending by
 `1` outside `F`. -/
 noncomputable def supportedInEquivPi (F : Finset I) : supportedIn A F ≃* (↥F → A) where
-  toFun f j := (f.1 : I → A) j.1
+  toFun f j := (f.val : I → A) j.val
   invFun g := ⟨extendFromFinset F g, fun _ hi ↦ extendFromFinset_apply_notMem F g hi⟩
   left_inv f := by
     apply Subtype.ext
     apply RestrictedBase.ext
     intro i
-    change (extendFromFinset F (fun j : ↥F ↦ (f.1 : I → A) j.1) : I → A) i = (f.1 : I → A) i
+    change (extendFromFinset F (fun j : ↥F ↦ (f.val : I → A) j.val) : I → A) i = (f.val : I → A) i
     by_cases hi : i ∈ F
-    · exact extendFromFinset_apply_mem F (fun j : ↥F ↦ (f.1 : I → A) j.1) hi
-    · exact (extendFromFinset_apply_notMem F (fun j : ↥F ↦ (f.1 : I → A) j.1) hi).trans
-        (mem_supportedIn.1 f.2 i hi).symm
+    · exact extendFromFinset_apply_mem F (fun j : ↥F ↦ (f.val : I → A) j.val) hi
+    · exact (extendFromFinset_apply_notMem F (fun j : ↥F ↦ (f.val : I → A) j.val) hi).trans
+        (mem_supportedIn.1 f.property i hi).symm
   right_inv g := funext fun ⟨j, hj⟩ ↦ extendFromFinset_apply_mem F g hj
   map_mul' _ _ := rfl
 
 /-- Evaluation of `supportedInEquivPi A F` at `j : ↥F`. -/
 @[simp, grind =]
 theorem supportedInEquivPi_apply (F : Finset I) (f : supportedIn A F) (j : ↥F) :
-    supportedInEquivPi A F f j = (f.1 : I → A) j.1 := by rfl
+    supportedInEquivPi A F f j = (f.val : I → A) j.val := by rfl
 
 /-- Coordinate evaluation of `(supportedInEquivPi A F).symm g` at `i ∈ F`. -/
 @[simp]
 theorem supportedInEquivPi_symm_apply_mem (F : Finset I) (g : ↥F → A) {i : I} (hi : i ∈ F) :
-    (((supportedInEquivPi A F).symm g).1 : I → A) i = g ⟨i, hi⟩ :=
+    (((supportedInEquivPi A F).symm g).val : I → A) i = g ⟨i, hi⟩ :=
   extendFromFinset_apply_mem F g hi
 
 /-- Coordinate evaluation of `(supportedInEquivPi A F).symm g` at `i ∉ F`. -/
 @[simp]
 theorem supportedInEquivPi_symm_apply_notMem (F : Finset I) (g : ↥F → A) {i : I} (hi : i ∉ F) :
-    (((supportedInEquivPi A F).symm g).1 : I → A) i = 1 :=
+    (((supportedInEquivPi A F).symm g).val : I → A) i = 1 :=
   extendFromFinset_apply_notMem F g hi
 
 end SupportedIn

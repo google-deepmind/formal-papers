@@ -4,6 +4,7 @@ public import PaperLib.Analysis.RadonTransform.HyperplaneSlice
 public import PaperLib.Analysis.RadonTransform.PaleyWiener
 
 import Mathlib.Analysis.Fourier.FourierTransformDeriv
+import Mathlib.MeasureTheory.Group.Integral
 
 /-!
 # Complex-Attenuated Euclidean Hyperplane-Ray Fourier Slices and Curl-Radial Equations
@@ -194,7 +195,7 @@ theorem integral_orthogonalHyperplane_attenuatedRaySlice {n : ℕ}
         attenuatedRaySlice η f₀ f₁ v y) =
       angularFourierEuclidean f₀ ((ξp : EuclideanSpace ℝ (Fin n)) - η • v) +
         angularVectorFourierEuclidean f₁ ((ξp : EuclideanSpace ℝ (Fin n)) - η • v) v := by
-  let ξ : EuclideanSpace ℝ (Fin n) := ξp.1 - η • v
+  let ξ : EuclideanSpace ℝ (Fin n) := ξp.val - η • v
   have hf₁v : Integrable (fun x ↦ f₁ x v) volume :=
     (ContinuousLinearMap.apply ℝ ℂ v).integrable_comp hf₁
   let G : EuclideanSpace ℝ (Fin n) → ℂ := fun x ↦
@@ -210,24 +211,24 @@ theorem integral_orthogonalHyperplane_attenuatedRaySlice {n : ℕ}
       ← integral_add (integrable_mul_exp_neg_I_inner hf₀ ξ) (integrable_mul_exp_neg_I_inner hf₁v ξ)]
     congr 1 with x; dsimp only [G]; ring
   rw [h_rhs, integral_comp_orthogonalSlice v hv hG]
-  have h_prod_eq : (∫ s : ℝ, ∫ y : ↥(orthogonalHyperplane v), G (s • v + y.1)) =
-      ∫ y : ↥(orthogonalHyperplane v), ∫ s : ℝ, G (s • v + y.1) :=
+  have h_prod_eq : (∫ s : ℝ, ∫ y : ↥(orthogonalHyperplane v), G (s • v + y.val)) =
+      ∫ y : ↥(orthogonalHyperplane v), ∫ s : ℝ, G (s • v + y.val) :=
     (integral_prod (G ∘ orthogonalSliceMeasurableEquiv v hv) hG_prod).symm.trans
       (integral_prod_symm (G ∘ orthogonalSliceMeasurableEquiv v hv) hG_prod)
   rw [h_prod_eq]; congr 1 with y
   rw [attenuatedRaySlice_apply, ← integral_const_mul]; congr 1 with s
   dsimp only [G, ξ]
-  have h_in : ⟪s • v + y.1, ξp.1 - η • v⟫_ℝ = ⟪ξp.1, y.1⟫_ℝ - η * s := by
-    have hy0 : ⟪y.1, v⟫_ℝ = 0 := (mem_orthogonalHyperplane_iff v y.1).mp y.2
-    have hξ0 : ⟪v, ξp.1⟫_ℝ = 0 := by
-      rw [real_inner_comm]; exact (mem_orthogonalHyperplane_iff v ξp.1).mp ξp.2
+  have h_in : ⟪s • v + y.val, ξp.val - η • v⟫_ℝ = ⟪ξp.val, y.val⟫_ℝ - η * s := by
+    have hy0 : ⟪y.val, v⟫_ℝ = 0 := (mem_orthogonalHyperplane_iff v y.val).mp y.property
+    have hξ0 : ⟪v, ξp.val⟫_ℝ = 0 := by
+      rw [real_inner_comm]; exact (mem_orthogonalHyperplane_iff v ξp.val).mp ξp.property
     have hvv : ⟪v, v⟫_ℝ = 1 := by rw [real_inner_self_eq_norm_sq, hv, one_pow]
     rw [inner_add_left, inner_sub_right, inner_sub_right, inner_smul_left, inner_smul_left,
-      inner_smul_right, inner_smul_right, RCLike.conj_to_real, hy0, hξ0, hvv, real_inner_comm y.1]
+      inner_smul_right, inner_smul_right, RCLike.conj_to_real, hy0, hξ0, hvv, real_inner_comm y.val]
     ring
-  rw [add_comm y.1 (s • v), h_in]
-  have hexp : Complex.exp (-Complex.I * ((⟪ξp.1, y.1⟫_ℝ - η * s : ℝ) : ℂ)) =
-      Complex.exp (-Complex.I * ⟪ξp.1, y.1⟫_ℝ) * Complex.exp (Complex.I * η * s) := by
+  rw [add_comm y.val (s • v), h_in]
+  have hexp : Complex.exp (-Complex.I * ((⟪ξp.val, y.val⟫_ℝ - η * s : ℝ) : ℂ)) =
+      Complex.exp (-Complex.I * ⟪ξp.val, y.val⟫_ℝ) * Complex.exp (Complex.I * η * s) := by
     rw [← Complex.exp_add]; congr 1; push_cast; ring
   rw [hexp]; ring
 
@@ -247,9 +248,9 @@ theorem integral_orthogonalHyperplane_attenuatedRaySlice_proj {n : ℕ}
     ⟨ζ - ⟪ζ, v⟫_ℝ • v, sub_inner_smul_mem_orthogonalHyperplane v hv ζ⟩
   rw [← integral_orthogonalHyperplane_attenuatedRaySlice v hv η hf₀ hf₁ ξp]
   congr 1 with y
-  have hvy : ⟪v, y.1⟫_ℝ = 0 := by
-    rw [real_inner_comm]; exact (mem_orthogonalHyperplane_iff v y.1).mp y.2
-  have hin : ⟪(ξp : EuclideanSpace ℝ (Fin n)), y.1⟫_ℝ = ⟪ζ, y.1⟫_ℝ := by
+  have hvy : ⟪v, y.val⟫_ℝ = 0 := by
+    rw [real_inner_comm]; exact (mem_orthogonalHyperplane_iff v y.val).mp y.property
+  have hin : ⟪(ξp : EuclideanSpace ℝ (Fin n)), y.val⟫_ℝ = ⟪ζ, y.val⟫_ℝ := by
     dsimp only [ξp]
     rw [inner_sub_left, inner_smul_left, RCLike.conj_to_real, hvy, mul_zero, sub_zero]
   rw [hin]
@@ -295,15 +296,15 @@ private lemma radonTransform_eq_zero_of_support_closedBall_of_notMem_Icc {n : �
     {s : ℝ} (hs : s ∉ Set.Icc (-R) R) :
     radonTransform g u0 s = 0 := by
   rw [radonTransform_apply]
-  have hzero : (fun y : ↥(orthogonalHyperplane u0) ↦ g (s • u0 + y.1)) = fun _ ↦ (0 : ℂ) := by
+  have hzero : (fun y : ↥(orthogonalHyperplane u0) ↦ g (s • u0 + y.val)) = fun _ ↦ (0 : ℂ) := by
     ext y; refine hg_supp _ ?_
     rw [Metric.mem_closedBall, dist_zero_right, add_comm]
     intro hle
-    have hnsq := norm_sq_orthogonal_add_smul hu0 y.2 s
-    have hle2 : ‖y.1 + s • u0‖ ^ 2 ≤ R ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hle 2
+    have hnsq := norm_sq_orthogonal_add_smul hu0 y.property s
+    have hle2 : ‖y.val + s • u0‖ ^ 2 ≤ R ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hle 2
     have habs : R < |s| := not_le.mp fun h ↦ hs (abs_le.mp (by simpa [abs_of_nonneg hR] using h))
     have hs2 : R ^ 2 < s ^ 2 := by simpa [sq_abs] using pow_lt_pow_left₀ habs hR two_ne_zero
-    nlinarith [sq_nonneg ‖y.1‖]
+    nlinarith [sq_nonneg ‖y.val‖]
   rw [hzero, integral_zero]
 
 /-- Exterior-cone Fourier slice relation ($|\eta| < \|\xi\|$): if $(g_0, g_1)$ has vanishing
@@ -350,11 +351,11 @@ theorem attenuated_fourier_pair_eq_zero_of_abs_lt_norm {n : ℕ} {η : ℝ}
   let ξp : ↥(orthogonalHyperplane v) := ⟨ξ + η • v, hξp_mem⟩
   have hid := integral_orthogonalHyperplane_attenuatedRaySlice v hv_norm η hg₀ hg₁ ξp
   have h_zero_lhs : (∫ y : ↥(orthogonalHyperplane v),
-      Complex.exp (-Complex.I * ⟪ξp.1, y.1⟫_ℝ) * attenuatedRaySlice η g₀ g₁ v y) = 0 := by
+      Complex.exp (-Complex.I * ⟪ξp.val, y.val⟫_ℝ) * attenuatedRaySlice η g₀ g₁ v y) = 0 := by
     have h0 : (fun y : ↥(orthogonalHyperplane v) ↦
-        Complex.exp (-Complex.I * ⟪ξp.1, y.1⟫_ℝ) * attenuatedRaySlice η g₀ g₁ v y) =
+        Complex.exp (-Complex.I * ⟪ξp.val, y.val⟫_ℝ) * attenuatedRaySlice η g₀ g₁ v y) =
         fun _ ↦ (0 : ℂ) := by
-      ext y; rw [hslice v hv_norm y.1 y.2, mul_zero]
+      ext y; rw [hslice v hv_norm y.val y.property, mul_zero]
     rw [h0, integral_zero]
   rw [h_zero_lhs, add_sub_cancel_right ξ (η • v)] at hid
   exact hid.symm

@@ -1043,31 +1043,31 @@ private lemma peetreMaximalENorm_comp_smul_le {n : ℕ} (lam : ℝ)
     peetreMaximalENorm lam (fun z ↦ F (t • z)) (t⁻¹ • x) ≤ peetreMaximalENorm lam F x := by
   rw [peetreMaximalENorm_def, peetreMaximalENorm_def]
   refine iSup_le fun s ↦ iSup_le fun y ↦ ?_
-  have hts : 0 < t * s.1 := mul_pos ht s.2
-  have hP : contPoissonExt (fun z ↦ F (t • z)) s.1 y = contPoissonExt F (t * s.1) (t • y) := by
+  have hts : 0 < t * s.val := mul_pos ht s.property
+  have hP : contPoissonExt (fun z ↦ F (t • z)) s.val y = contPoissonExt F (t * s.val) (t • y) := by
     rw [contPoissonExt_def, contPoissonExt_def]
     have hsc := Measure.integral_comp_inv_smul_of_nonneg (μ := volume)
       (fun z : EuclideanSpace ℝ (Fin n) ↦
-        (contPoissonKernel n s.1 (y - z) : ℂ) * F (t • z)) (R := t) ht.le
+        (contPoissonKernel n s.val (y - z) : ℂ) * F (t • z)) (R := t) ht.le
     have hmul : ∫ w : EuclideanSpace ℝ (Fin n),
-        (contPoissonKernel n (t * s.1) (t • y - w) : ℂ) * F w =
+        (contPoissonKernel n (t * s.val) (t • y - w) : ℂ) * F w =
         ((t ^ (-(n : ℝ)) : ℝ) : ℂ) * ∫ w : EuclideanSpace ℝ (Fin n),
-          (contPoissonKernel n s.1 (y - t⁻¹ • w) : ℂ) * F (t • (t⁻¹ • w)) := by
+          (contPoissonKernel n s.val (y - t⁻¹ • w) : ℂ) * F (t • (t⁻¹ • w)) := by
       rw [← integral_const_mul]
       refine integral_congr_ae (Filter.Eventually.of_forall fun w ↦ ?_)
       dsimp only; rw [smul_inv_smul₀ ht.ne', ← mul_assoc, ← Complex.ofReal_mul]
       congr 2
-      have hd := dilateKernel_contPoissonKernel n ht s.2 (t • y - w)
+      have hd := dilateKernel_contPoissonKernel n ht s.property (t • y - w)
       rw [← hd, dilateKernel, smul_sub, inv_smul_smul₀ ht.ne']
     rw [hmul, hsc, Complex.real_smul, finrank_euclideanSpace_fin, ← mul_assoc,
       ← Complex.ofReal_mul, ← Real.rpow_natCast t n, ← Real.rpow_add ht, neg_add_cancel,
       Real.rpow_zero, Complex.ofReal_one, one_mul]
-  have hdist : ‖t⁻¹ • x - y‖ / s.1 = ‖x - t • y‖ / (t * s.1) := by
+  have hdist : ‖t⁻¹ • x - y‖ / s.val = ‖x - t • y‖ / (t * s.val) := by
     have hsub : t⁻¹ • x - y = t⁻¹ • (x - t • y) := by
       rw [smul_sub, inv_smul_smul₀ ht.ne']
     rw [hsub, norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr ht), inv_mul_eq_div, div_div]
   rw [hP, hdist]
-  exact le_iSup_of_le ⟨t * s.1, hts⟩ (le_iSup_of_le (t • y) le_rfl)
+  exact le_iSup_of_le ⟨t * s.val, hts⟩ (le_iSup_of_le (t • y) le_rfl)
 
 /-- Pointwise Peetre-to-grand-maximal bound at all scales `t > 0`. -/
 private lemma exists_grandMaximalENorm_le_peetre (n : ℕ) {lam : ℝ} (hlam : 0 < lam)
@@ -1079,35 +1079,35 @@ private lemma exists_grandMaximalENorm_le_peetre (n : ℕ) {lam : ℝ} (hlam : 0
   refine ⟨ENNReal.ofReal C, ENNReal.ofReal_ne_top, fun F B hF_cont hF_bdd x ↦ ?_⟩
   rw [grandMaximalENorm_def]
   refine iSup_le fun φ ↦ iSup_le fun t ↦ ?_
-  have ht : 0 < t.1 := t.2
+  have ht : 0 < t.val := t.property
   have hscale : (∫ y : EuclideanSpace ℝ (Fin n),
-      ((t.1 ^ (-(n : ℝ)) * φ.1 (t.1⁻¹ • (x - y)) : ℝ) : ℂ) * F y) =
-      convReal φ.1 (fun z ↦ F (t.1 • z)) (t.1⁻¹ • x) := by
+      ((t.val ^ (-(n : ℝ)) * φ.val (t.val⁻¹ • (x - y)) : ℝ) : ℂ) * F y) =
+      convReal φ.val (fun z ↦ F (t.val • z)) (t.val⁻¹ • x) := by
     rw [convReal]
     have h1 := integral_sub_left_eq_self (μ := volume)
       (fun u : EuclideanSpace ℝ (Fin n) ↦
-        ((t.1 ^ (-(n : ℝ)) * φ.1 (t.1⁻¹ • u) : ℝ) : ℂ) * F (x - u)) x
+        ((t.val ^ (-(n : ℝ)) * φ.val (t.val⁻¹ • u) : ℝ) : ℂ) * F (x - u)) x
     simp only [sub_sub_cancel] at h1
     rw [h1]
     have hsc := Measure.integral_comp_inv_smul_of_nonneg (μ := volume)
       (fun u : EuclideanSpace ℝ (Fin n) ↦
-        (φ.1 u : ℂ) * F (t.1 • (t.1⁻¹ • x - u))) (R := t.1) ht.le
+        (φ.val u : ℂ) * F (t.val • (t.val⁻¹ • x - u))) (R := t.val) ht.le
     have heq : (fun u : EuclideanSpace ℝ (Fin n) ↦
-        ((t.1 ^ (-(n : ℝ)) * φ.1 (t.1⁻¹ • u) : ℝ) : ℂ) * F (x - u)) =
-        fun u ↦ ((t.1 ^ (-(n : ℝ)) : ℝ) : ℂ) *
-          ((φ.1 (t.1⁻¹ • u) : ℂ) * F (t.1 • (t.1⁻¹ • x - t.1⁻¹ • u))) := by
+        ((t.val ^ (-(n : ℝ)) * φ.val (t.val⁻¹ • u) : ℝ) : ℂ) * F (x - u)) =
+        fun u ↦ ((t.val ^ (-(n : ℝ)) : ℝ) : ℂ) *
+          ((φ.val (t.val⁻¹ • u) : ℂ) * F (t.val • (t.val⁻¹ • x - t.val⁻¹ • u))) := by
       funext u
       rw [smul_sub, smul_inv_smul₀ ht.ne', smul_inv_smul₀ ht.ne', Complex.ofReal_mul]; ring
     rw [heq, integral_const_mul, hsc, Complex.real_smul, finrank_euclideanSpace_fin,
-      ← mul_assoc, ← Complex.ofReal_mul, ← Real.rpow_natCast t.1 n, ← Real.rpow_add ht,
+      ← mul_assoc, ← Complex.ofReal_mul, ← Real.rpow_natCast t.val n, ← Real.rpow_add ht,
       neg_add_cancel, Real.rpow_zero, Complex.ofReal_one, one_mul]
   rw [hscale]
-  have hFt_cont : Continuous (fun z : EuclideanSpace ℝ (Fin n) ↦ F (t.1 • z)) := by fun_prop
-  have hFt_bdd : ∀ z, ‖F (t.1 • z)‖ ≤ B := fun z ↦ hF_bdd _
+  have hFt_cont : Continuous (fun z : EuclideanSpace ℝ (Fin n) ↦ F (t.val • z)) := by fun_prop
+  have hFt_bdd : ∀ z, ‖F (t.val • z)‖ ≤ B := fun z ↦ hF_bdd _
   calc
-    ‖convReal φ.1 (fun z ↦ F (t.1 • z)) (t.1⁻¹ • x)‖ₑ
-      ≤ ENNReal.ofReal C * peetreMaximalENorm lam (fun z ↦ F (t.1 • z)) (t.1⁻¹ • x) :=
-        hconv _ B hFt_cont hFt_bdd φ.1 φ.2 (t.1⁻¹ • x)
+    ‖convReal φ.val (fun z ↦ F (t.val • z)) (t.val⁻¹ • x)‖ₑ
+      ≤ ENNReal.ofReal C * peetreMaximalENorm lam (fun z ↦ F (t.val • z)) (t.val⁻¹ • x) :=
+        hconv _ B hFt_cont hFt_bdd φ.val φ.property (t.val⁻¹ • x)
     _ ≤ ENNReal.ofReal C * peetreMaximalENorm lam F x := by
         gcongr; exact peetreMaximalENorm_comp_smul_le lam F ht x
 

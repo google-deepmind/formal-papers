@@ -57,6 +57,11 @@ domain `Ω ⊆ E`:
   nontrivial finite-dimensional inner product spaces.
 * `TauCeti.mongeAmpereMeasure_ite_add_le`: superadditivity `MA_u + MA_v ≤ MA_{u + v}` of the
   unweighted Aleksandrov Monge–Ampère measure on open domains.
+
+## References
+
+* Fernanda M. Baêta, Monika Ludwig, *On the Semicontinuity of Functionals on Function Spaces*,
+  arXiv:2509.17426 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -409,7 +414,7 @@ theorem vague_tendsto_locallyFinite_tfae {Ω : Set E} (hΩ : IsOpen Ω)
         (tsupport_mul_subset_left (f := χ) (g := f.toContinuousMap)).trans hχsupp
       simpa only [μs, μ₀, FiniteMeasure.toMeasure_mk, hint, g,
         CompactlySupportedContinuousMap.coe_mk,
-        ContinuousMap.mul_apply, BoundedContinuousFunction.coe_toContinuousMap] using h1 g hgΩ
+        mul_apply, BoundedContinuousFunction.coe_toContinuousMap] using h1 g hgΩ
     have heq (ρ : Measure E) : ρ.withDensity w B = ρ B := by
       rw [withDensity_apply _ hBm]
       calc ∫⁻ x in B, w x ∂ρ = ∫⁻ _ in B, 1 ∂ρ :=
@@ -839,18 +844,14 @@ private theorem mongeAmpereMeasure_ite_ball_add_le [Nontrivial E] {x₀ : E} {r 
         (fun k ↦ (φk k).normed volume ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] B₂.indicator f₀)
         f₀ atTop B := by
     intro f₀ hf₀
-    have hr2 : 0 < 2 * r := by positivity
-    have hcont₂ : ContinuousOn f₀ B₂ :=
-      (hf₀.continuousOn isOpen_ball).mono (ball_subset_ball (by linarith))
-    have hunif := ContDiffBump.tendstoUniformlyOn_convolution_indicator_ball
-      (μ := volume) hr2 hcont₂ (ContDiffBump.tendsto_rOut_shrinking hr)
-    have hflip : (fun k ↦ B₂.indicator f₀ ⋆[(ContinuousLinearMap.lsmul ℝ ℝ).flip, volume]
-        (φk k).normed volume) =
-        fun k ↦ (φk k).normed volume ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] B₂.indicator f₀ := by
-      ext k x
-      exact congrFun (convolution_flip (ContinuousLinearMap.lsmul ℝ ℝ)) x
-    rw [hflip, show 2 * r / 2 = r by ring] at hunif
-    exact (hunif.congr_right fun x hx ↦ indicator_of_mem
+    have hcont₂ : ContinuousOn (B₂.indicator f₀) B₂ :=
+      ((hf₀.continuousOn isOpen_ball).mono (ball_subset_ball (by linarith))).congr
+        fun x hx ↦ indicator_of_mem hx f₀
+    have hunif := ContDiffBump.tendstoUniformlyOn_normed_convolution_of_continuousOn
+      (μ := volume) (ContDiffBump.tendsto_rOut_shrinking hr)
+      (isCompact_closedBall x₀ r)
+      (isOpen_ball.mem_nhdsSet.2 (closedBall_subset_ball (by linarith))) hcont₂
+    exact ((hunif.mono ball_subset_closedBall).congr_right fun x hx ↦ indicator_of_mem
       (ball_subset_ball (by linarith) hx) f₀).tendstoLocallyUniformlyOn
   have hfin_ball : ∀ {f₀ : E → ℝ}, ConvexOn ℝ B₃ f₀ →
       IsFiniteMeasure
@@ -930,7 +931,7 @@ theorem mongeAmpereMeasure_ite_add_le [Nontrivial E] {Ω : Set E} [DecidablePred
   choose r hr_pos hrΩ using hrad
   obtain ⟨T, hTc, hT_cov⟩ := TopologicalSpace.isOpen_iUnion_countable
     (fun x : Ω ↦ ball (x : E) (r x)) (fun _ ↦ isOpen_ball)
-  have hΩ_eq : Ω = ⋃ x : T, ball (x.1 : E) (r x.1) := by
+  have hΩ_eq : Ω = ⋃ x : T, ball (x.val : E) (r x.val) := by
     rw [biUnion_eq_iUnion] at hT_cov
     rw [hT_cov]
     exact Subset.antisymm (fun x hx ↦ mem_iUnion.2 ⟨⟨x, hx⟩, mem_ball_self (hr_pos ⟨x, hx⟩)⟩)
@@ -942,16 +943,16 @@ theorem mongeAmpereMeasure_ite_add_le [Nontrivial E] {Ω : Set E} [DecidablePred
     exact bot_le
   have : Countable T := hTc.to_subtype
   obtain ⟨e, he_surj⟩ := exists_surjective_nat T
-  set B : ℕ → Set E := fun n ↦ ball ((e n).1 : E) (r (e n).1)
+  set B : ℕ → Set E := fun n ↦ ball ((e n).val : E) (r (e n).val)
   have hΩ_B : Ω = ⋃ n, B n := by
     rw [hΩ_eq]
-    exact (he_surj.iUnion_comp (fun x : T ↦ ball (x.1 : E) (r x.1))).symm
+    exact (he_surj.iUnion_comp (fun x : T ↦ ball (x.val : E) (r x.val))).symm
   have hB_le : ∀ n, μ₁.restrict (B n) ≤ μ₂.restrict (B n) := by
     intro n
     classical
     have hsub₁ : B n ⊆ Ω :=
-      (ball_subset_ball (by linarith [hr_pos (e n).1])).trans (hrΩ (e n).1)
-    have hsub₃ : ball ((e n).1 : E) (3 * r (e n).1) ⊆ Ω := hrΩ (e n).1
+      (ball_subset_ball (by linarith [hr_pos (e n).val])).trans (hrΩ (e n).val)
+    have hsub₃ : ball ((e n).val : E) (3 * r (e n).val) ⊆ Ω := hrΩ (e n).val
     have hrest_uv : mongeAmpereMeasure volume
         (fun x ↦ if x ∈ B n then ((u x + v x : ℝ) : EReal) else ⊤) = μ₂.restrict (B n) :=
       mongeAmpereMeasure_ite_eq_restrict volume isOpen_ball (convex_ball _ _) hsub₁ (hu.add hv)
@@ -959,7 +960,7 @@ theorem mongeAmpereMeasure_ite_add_le [Nontrivial E] {Ω : Set E} [DecidablePred
       ← mongeAmpereMeasure_ite_eq_restrict volume isOpen_ball (convex_ball _ _) hsub₁ hu,
       ← mongeAmpereMeasure_ite_eq_restrict volume isOpen_ball (convex_ball _ _) hsub₁ hv,
       ← hrest_uv]
-    exact mongeAmpereMeasure_ite_ball_add_le (hr_pos (e n).1)
+    exact mongeAmpereMeasure_ite_ball_add_le (hr_pos (e n).val)
       (hu.subset hsub₃ (convex_ball _ _)) (hv.subset hsub₃ (convex_ball _ _))
   rw [Measure.le_iff]
   intro s hs

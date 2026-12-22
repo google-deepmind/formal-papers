@@ -38,6 +38,11 @@ seminorm families, polynormable spaces, and Fréchet spaces:
 - `Dynamics.halfIdCLE`, `Dynamics.halfIdCLE_apply`, `Dynamics.halfIdCLE_symm_apply`,
   `Dynamics.hasLinearShadowing_halfIdCLE`, `Dynamics.not_hasLinearShadowing_refl_real`: positive
   and negative linear shadowing witnesses on `ℝ`.
+
+## References
+
+* Xinxing Wu, Guting Wang, *Shadowing and metric expansivity on Fréchet spaces*,
+  arXiv:2607.28705 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

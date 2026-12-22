@@ -5,7 +5,16 @@ public import TauCeti.Analysis.Complex.Conformal.Jordan.Schoenflies
 
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.Topology.Instances.AddCircle.Real
-import TauCeti.Analysis.Complex.Circle
+import TauCeti.Analysis.Complex.Circle.Basic
+import TauCeti.Analysis.Complex.Circle.BigOperators
+import TauCeti.Analysis.Complex.Circle.CharacterExtension
+import TauCeti.Analysis.Complex.Circle.Conj
+import TauCeti.Analysis.Complex.Circle.HalfAngle
+import TauCeti.Analysis.Complex.Circle.Path
+import TauCeti.Analysis.Complex.Circle.PolarCurve
+import TauCeti.Analysis.Complex.Circle.PowerRecurrence
+import TauCeti.Analysis.Complex.Circle.Rotation
+import TauCeti.Analysis.Complex.Circle.Torsion
 import TauCeti.Analysis.Complex.PlaneSeparation.Inside
 import TauCeti.Topology.Circle.AddCircle
 
@@ -627,7 +636,7 @@ noncomputable def hexCycleCurve (D : Finset (ℤ × ℤ)) (e : HexDirEdge) : Set
   hexCycleParam D e '' Icc 0 (bdryOrbitLen D e : ℝ)
 
 theorem hexCycleCurve_eq_biUnion {D : Finset (ℤ × ℤ)} {e : HexDirEdge} (he : e ∈ bdryEdges D) :
-    hexCycleCurve D e = ⋃ k : Fin (bdryOrbitLen D e), dualSeg ((bdryNext D)^[k.1] e) := by
+    hexCycleCurve D e = ⋃ k : Fin (bdryOrbitLen D e), dualSeg ((bdryNext D)^[k.val] e) := by
   ext z
   simp only [hexCycleCurve, mem_image, mem_Icc, mem_iUnion]
   constructor
@@ -680,9 +689,9 @@ noncomputable def hexCycleAddCircleHomeo {D : Finset (ℤ × ℤ)} {e : HexDirEd
   have hg_inj : Function.Injective g := by
     intro x y hxy
     have hx : (AddCircle.equivIco N 0 x : ℝ) ∈ Ico 0 N := by
-      simpa using (AddCircle.equivIco N 0 x).2
+      simpa using (AddCircle.equivIco N 0 x).property
     have hy : (AddCircle.equivIco N 0 y : ℝ) ∈ Ico 0 N := by
-      simpa using (AddCircle.equivIco N 0 y).2
+      simpa using (AddCircle.equivIco N 0 y).property
     have heq : hexCycleParam D e (AddCircle.equivIco N 0 x : ℝ) =
         hexCycleParam D e (AddCircle.equivIco N 0 y : ℝ) := hxy
     have hval := injOn_hexCycleParam he hx hy heq
@@ -692,7 +701,7 @@ noncomputable def hexCycleAddCircleHomeo {D : Finset (ℤ × ℤ)} {e : HexDirEd
     constructor
     · rintro ⟨x, rfl⟩
       have hx : (AddCircle.equivIco N 0 x : ℝ) ∈ Ico 0 N := by
-        simpa using (AddCircle.equivIco N 0 x).2
+        simpa using (AddCircle.equivIco N 0 x).property
       exact ⟨(AddCircle.equivIco N 0 x : ℝ), ⟨hx.1, hx.2.le⟩, rfl⟩
     · rintro ⟨t, ⟨ht0, htN⟩, rfl⟩
       rcases htN.eq_or_lt with rfl | hlt
@@ -858,7 +867,7 @@ theorem bdryEdges_single_cycle {D : Finset (ℤ × ℤ)} (hD : IsHexJordanDomain
     (∀ v ∉ D, triangularEmbed v ∈ (TauCeti.filledHull (hexCycleCurve D e₀))ᶜ) := by
   set J := hexCycleCurve D e₀
   have hJ : TauCeti.IsJordanCurve J := isJordanCurve_hexCycleCurve he₀
-  have hJ_eq : J = ⋃ k : Fin (bdryOrbitLen D e₀), dualSeg ((bdryNext D)^[k.1] e₀) :=
+  have hJ_eq : J = ⋃ k : Fin (bdryOrbitLen D e₀), dualSeg ((bdryNext D)^[k.val] e₀) :=
     hexCycleCurve_eq_biUnion he₀
   -- Step 1: No lattice center `triangularEmbed v` lies on `J`.
   have hcenter_notJ : ∀ v : ℤ × ℤ, triangularEmbed v ∉ J := by
@@ -868,7 +877,7 @@ theorem bdryEdges_single_cycle {D : Finset (ℤ × ℤ)} (hD : IsHexJordanDomain
     have hmem := convex_toward_center_notMem_dualSeg
       (left_mem_segment ℝ (triangularEmbed v) (triangularEmbed v) |> fun _ ↦
         (by intro w; simp [dist_eq_norm] : triangularEmbed v ∈ triangularVoronoiCell 1 v))
-      (⟨by norm_num, le_rfl⟩ : (1 : ℝ) ∈ Ioc 0 1) ((bdryNext D)^[k.1] e₀)
+      (⟨by norm_num, le_rfl⟩ : (1 : ℝ) ∈ Ioc 0 1) ((bdryNext D)^[k.val] e₀)
     simp only [sub_self, zero_smul, zero_add, one_smul] at hmem
     exact hmem hk
   -- Step 2: Any point `p ∈ V₁(v) \ J` is in the same component of `Jᶜ` as `triangularEmbed v`.
@@ -897,13 +906,13 @@ theorem bdryEdges_single_cycle {D : Finset (ℤ × ℤ)} (hD : IsHexJordanDomain
       intro q hq hqJ
       rw [hJ_eq, mem_iUnion] at hqJ
       obtain ⟨k, hk⟩ := hqJ
-      have hkm := mem_bdryEdges_iff.mp (bdryNext_iterate_mem he₀ k.1)
-      have hne : ({hexLeft ((bdryNext D)^[k.1] e₀), hexRight ((bdryNext D)^[k.1] e₀)} :
+      have hkm := mem_bdryEdges_iff.mp (bdryNext_iterate_mem he₀ k.val)
+      have hne : ({hexLeft ((bdryNext D)^[k.val] e₀), hexRight ((bdryNext D)^[k.val] e₀)} :
           Set (ℤ × ℤ)) ≠ {u, v} := by
         intro heq
-        have hL : hexLeft ((bdryNext D)^[k.1] e₀) ∈ ({u, v} : Set (ℤ × ℤ)) :=
+        have hL : hexLeft ((bdryNext D)^[k.val] e₀) ∈ ({u, v} : Set (ℤ × ℤ)) :=
           heq ▸ mem_insert _ _
-        have hR : hexRight ((bdryNext D)^[k.1] e₀) ∈ ({u, v} : Set (ℤ × ℤ)) :=
+        have hR : hexRight ((bdryNext D)^[k.val] e₀) ∈ ({u, v} : Set (ℤ × ℤ)) :=
           heq ▸ mem_insert_of_mem _ rfl
         rcases hboth with ⟨hu, hv⟩ | ⟨hu, hv⟩
         · rcases hR with hR | hR <;> simp_all

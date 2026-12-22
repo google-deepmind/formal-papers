@@ -76,7 +76,7 @@ theorem evalComplexConj_circlePhaseEquiv {m j k : ℕ} {P : MvPolynomial (Fin m 
   simp only [evalComplexConj, aeval_monomial, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
     Fintype.prod_sum_type, Sum.elim_inl, Sum.elim_inr, circlePhaseEquiv_apply, PiLp.smul_apply,
     smul_eq_mul, star_mul', Complex.star_def, ← Complex.exp_conj, map_mul, Complex.conj_ofReal,
-    Complex.conj_I, mul_neg, mul_pow, Finset.prod_mul_distrib, ← Complex.exp_nat_mul,
+    Complex.conj_I, mul_neg, mul_pow, Finset.prod_mul_distrib, ← Complex.exp_natCast_mul,
     ← Complex.exp_sum]
   have h1 : ∑ r : Fin m, (s (Sum.inl r) : ℂ) * ((θ : ℂ) * Complex.I) =
       (j : ℂ) * ((θ : ℂ) * Complex.I) := by
@@ -101,19 +101,19 @@ theorem evalComplexConj_circlePhaseEquiv {m j k : ℕ} {P : MvPolynomial (Fin m 
 def complexSphereEval (m : ℕ) :
     MvPolynomial (Fin m ⊕ Fin m) ℂ →ₐ[ℂ] C(sphere (0 : EuclideanSpace ℂ (Fin m)) 1, ℂ) :=
   aeval (Sum.elim
-    (fun r ↦ ⟨fun ζ ↦ ζ.1 r, (EuclideanSpace.proj r).continuous.comp continuous_subtype_val⟩)
-    (fun r ↦ ⟨fun ζ ↦ star (ζ.1 r),
-      continuous_star.comp ((EuclideanSpace.proj r).continuous.comp continuous_subtype_val)⟩))
+    (fun r ↦ ⟨fun ζ ↦ ζ.val r, (EuclideanSpace.proj r).continuous.comp continuous_subtypeVal⟩)
+    (fun r ↦ ⟨fun ζ ↦ star (ζ.val r),
+      continuous_star.comp ((EuclideanSpace.proj r).continuous.comp continuous_subtypeVal)⟩))
 
 @[simp, grind =]
 theorem complexSphereEval_apply {m : ℕ} (P : MvPolynomial (Fin m ⊕ Fin m) ℂ)
     (ζ : sphere (0 : EuclideanSpace ℂ (Fin m)) 1) :
-    complexSphereEval m P ζ = evalComplexConj ζ.1 P := by
+    complexSphereEval m P ζ = evalComplexConj ζ.val P := by
   induction P using MvPolynomial.induction_on with
   | C c => simp [complexSphereEval, evalComplexConj]
   | add A B hA hB => simp [hA, hB]
   | mul_X A s hA =>
-    rw [map_mul, ContinuousMap.mul_apply, hA, map_mul]; congr 1
+    rw [map_mul, mul_apply, hA, map_mul]; congr 1
     cases s with
     | inl r =>
       rw [complexSphereEval, aeval_X, Sum.elim_inl, evalComplexConj_X_inl]; rfl
@@ -339,13 +339,13 @@ private def imPoly {σ : Type*} (P : MvPolynomial σ ℂ) : MvPolynomial σ ℝ 
 private lemma coeff_rePoly {σ : Type*} (P : MvPolynomial σ ℂ) (t : σ →₀ ℕ) :
     (rePoly P).coeff t = (P.coeff t).re := by
   classical
-  simp only [rePoly, coeff_sum, coeff_monomial, Finset.sum_ite_eq', mem_support_iff, ne_eq, ite_not]
+  simp only [rePoly, coeff_sum, coeff_monomial, Finset.sum_ite_eq, mem_support_iff, ne_eq, ite_not]
   split_ifs with h <;> [rw [h, Complex.zero_re]; rfl]
 
 private lemma coeff_imPoly {σ : Type*} (P : MvPolynomial σ ℂ) (t : σ →₀ ℕ) :
     (imPoly P).coeff t = (P.coeff t).im := by
   classical
-  simp only [imPoly, coeff_sum, coeff_monomial, Finset.sum_ite_eq', mem_support_iff, ne_eq, ite_not]
+  simp only [imPoly, coeff_sum, coeff_monomial, Finset.sum_ite_eq, mem_support_iff, ne_eq, ite_not]
   split_ifs with h <;> [rw [h, Complex.zero_im]; rfl]
 
 private lemma eq_map_rePoly_add_I_mul_imPoly {σ : Type*} (P : MvPolynomial σ ℂ) :
@@ -406,7 +406,7 @@ theorem IsHomogeneous.eq_zero_of_complexSphereEval_eq_zero {m d : ℕ} [NeZero m
       (sphereEval (rePoly (toRealCoords m P)) u : ℂ) +
         (sphereEval (imPoly (toRealCoords m P)) u : ℂ) * Complex.I = 0 := by
     have h0 := congrArg (fun f ↦ f ((complexToRealSphereHomeomorph m).symm u)) h
-    rw [complexSphereEval_apply, ContinuousMap.zero_apply,
+    rw [complexSphereEval_apply, zero_apply,
       ← eval_toRealCoords_complexToRealEuclidean, coe_complexToRealSphereHomeomorph_symm_apply,
       LinearIsometryEquiv.apply_symm_apply, eval_ofReal_eq_rePoly_add_I_imPoly] at h0
     simpa [sphereEval_apply] using h0
@@ -502,8 +502,9 @@ theorem integral_star_complexSphereEval_mul_toSphere_eq_zero_of_ne {m j k j' k' 
         (((f1 u + f2 u : ℝ) : ℂ) + ((g1 u - g2 u : ℝ) : ℂ) * Complex.I) := by
       simp only [complexSphereEval_apply, ← eval_toRealCoords_complexToRealEuclidean,
         coe_complexToRealSphereHomeomorph_symm_apply, LinearIsometryEquiv.apply_symm_apply,
-        eval_ofReal_eq_rePoly_add_I_imPoly, sphereEval_apply, Complex.star_def, map_add, map_mul,
-        Complex.conj_ofReal, Complex.conj_I, f1, f2, g1, g2]
+        eval_ofReal_eq_rePoly_add_I_imPoly, sphereEval_apply, Algebra.algebraMap_self,
+        RingHom.id_apply, Complex.star_def, map_add, map_mul, Complex.conj_ofReal, Complex.conj_I,
+        f1, f2, g1, g2]
       push_cast; ring_nf; rw [Complex.I_sq]; ring
     simp_rw [hpt]
     have hint (A B : MvPolynomial (Fin m ⊕ Fin m) ℝ) :
@@ -539,14 +540,14 @@ def reComplexSphereEval (m : ℕ) :
     Complex.continuous_re.comp (complexSphereEval m P).continuous⟩
   map_add' P Q := by ext ζ; simp
   map_smul' c P := by
-    ext ζ; dsimp only [ContinuousMap.coe_mk, RingHom.id_apply, ContinuousMap.smul_apply,
+    ext ζ; dsimp only [ContinuousMap.coe_mk, RingHom.id_apply, smul_apply,
       smul_eq_mul]
     rw [← algebraMap_smul ℂ c P, map_smul]; simp
 
 @[simp, grind =]
 theorem reComplexSphereEval_apply {m : ℕ} (P : MvPolynomial (Fin m ⊕ Fin m) ℂ)
     (ζ : sphere (0 : EuclideanSpace ℂ (Fin m)) 1) :
-    reComplexSphereEval m P ζ = (evalComplexConj ζ.1 P).re := by simp [reComplexSphereEval]
+    reComplexSphereEval m P ζ = (evalComplexConj ζ.val P).re := by simp [reComplexSphereEval]
 
 @[simp]
 theorem reComplexSphereEval_conjPoly {m : ℕ} (P : MvPolynomial (Fin m ⊕ Fin m) ℂ) :
@@ -556,20 +557,20 @@ theorem reComplexSphereEval_conjPoly {m : ℕ} (P : MvPolynomial (Fin m ⊕ Fin 
 `C(S^{2m-1}, ℝ)`. -/
 def realFoldedBiharmonicSubmodule (m : ℕ) (p : {q : ℕ × ℕ // q.1 ≤ q.2}) :
     Submodule ℝ C(sphere (0 : EuclideanSpace ℂ (Fin m)) 1, ℝ) :=
-  ((biharmonicSubmodule m p.1.1 p.1.2).restrictScalars ℝ).map (reComplexSphereEval m)
+  ((biharmonicSubmodule m p.val.1 p.val.2).restrictScalars ℝ).map (reComplexSphereEval m)
 
 theorem mem_realFoldedBiharmonicSubmodule_iff {m : ℕ} {p : {q : ℕ × ℕ // q.1 ≤ q.2}}
     {f : C(sphere (0 : EuclideanSpace ℂ (Fin m)) 1, ℝ)} :
     f ∈ realFoldedBiharmonicSubmodule m p ↔
-      ∃ P ∈ biharmonicSubmodule m p.1.1 p.1.2, reComplexSphereEval m P = f := Iff.rfl
+      ∃ P ∈ biharmonicSubmodule m p.val.1 p.val.2, reComplexSphereEval m P = f := Iff.rfl
 
 instance instFiniteDimensionalRealFoldedBiharmonicSubmodule (m : ℕ)
     (p : {q : ℕ × ℕ // q.1 ≤ q.2}) :
     FiniteDimensional ℝ (realFoldedBiharmonicSubmodule m p) := by
-  have : FiniteDimensional ℝ ((biharmonicSubmodule m p.1.1 p.1.2).restrictScalars ℝ) :=
-    FiniteDimensional.trans ℝ ℂ (biharmonicSubmodule m p.1.1 p.1.2)
+  have : FiniteDimensional ℝ ((biharmonicSubmodule m p.val.1 p.val.2).restrictScalars ℝ) :=
+    FiniteDimensional.trans ℝ ℂ (biharmonicSubmodule m p.val.1 p.val.2)
   rw [show realFoldedBiharmonicSubmodule m p = LinearMap.range ((reComplexSphereEval m).comp
-      ((biharmonicSubmodule m p.1.1 p.1.2).restrictScalars ℝ).subtype) by
+      ((biharmonicSubmodule m p.val.1 p.val.2).restrictScalars ℝ).subtype) by
     ext; simp [realFoldedBiharmonicSubmodule]]
   exact LinearMap.finiteDimensional_range _
 
@@ -605,16 +606,16 @@ instance instCompleteSpaceRealFoldedBiharmonicLpSubmodule (m : ℕ)
 theorem finrank_realFoldedBiharmonicSubmodule {m : ℕ} [NeZero m]
     (p : {q : ℕ × ℕ // q.1 ≤ q.2}) :
     Module.finrank ℝ (realFoldedBiharmonicSubmodule m p) =
-      if p.1.1 = p.1.2 then Module.finrank ℂ (biharmonicSubmodule m p.1.1 p.1.2)
-      else 2 * Module.finrank ℂ (biharmonicSubmodule m p.1.1 p.1.2) := by
+      if p.val.1 = p.val.2 then Module.finrank ℂ (biharmonicSubmodule m p.val.1 p.val.2)
+      else 2 * Module.finrank ℂ (biharmonicSubmodule m p.val.1 p.val.2) := by
   have hfr2 (a b : ℕ) : Module.finrank ℝ ((biharmonicSubmodule m a b).restrictScalars ℝ) =
       2 * Module.finrank ℂ (biharmonicSubmodule m a b) := by
     change Module.finrank ℝ (biharmonicSubmodule m a b) = _
     rw [← Module.finrank_mul_finrank ℝ ℂ (biharmonicSubmodule m a b),
       Complex.finrank_real_complex]
-  set f : ((biharmonicSubmodule m p.1.1 p.1.2).restrictScalars ℝ) →ₗ[ℝ]
+  set f : ((biharmonicSubmodule m p.val.1 p.val.2).restrictScalars ℝ) →ₗ[ℝ]
       C(sphere (0 : EuclideanSpace ℂ (Fin m)) 1, ℝ) :=
-    (reComplexSphereEval m).comp ((biharmonicSubmodule m p.1.1 p.1.2).restrictScalars ℝ).subtype
+    (reComplexSphereEval m).comp ((biharmonicSubmodule m p.val.1 p.val.2).restrictScalars ℝ).subtype
   have hrange : LinearMap.range f = realFoldedBiharmonicSubmodule m p := by
     ext g; simp [f, realFoldedBiharmonicSubmodule]
   split_ifs with heq
@@ -623,48 +624,51 @@ theorem finrank_realFoldedBiharmonicSubmodule {m : ℕ} [NeZero m]
       FiniteDimensional.trans ℝ ℂ (biharmonicSubmodule m j j)
     let mulI : ((biharmonicSubmodule m j j).restrictScalars ℝ) →ₗ[ℝ]
         ((biharmonicSubmodule m j j).restrictScalars ℝ) :=
-      { toFun := fun P ↦ ⟨Complex.I • P.1, Submodule.smul_mem (biharmonicSubmodule m j j) _ P.2⟩
+      { toFun := fun P ↦ ⟨Complex.I • P.val, Submodule.smul_mem
+          (biharmonicSubmodule m j j) _ P.property⟩
         map_add' := fun _ _ ↦ Subtype.ext (smul_add _ _ _)
         map_smul' := fun _ _ ↦ Subtype.ext (smul_comm _ _ _) }
     have hbij :
         Function.Bijective (f.rangeRestrict.comp (mulI.comp (LinearMap.ker f).subtype)) := by
       refine ⟨fun ⟨P, hP⟩ ⟨Q, hQ⟩ h ↦ Subtype.ext <| Subtype.ext <| sub_eq_zero.mp ?_,
         fun ⟨g, P, hP⟩ ↦ ?_⟩
-      · have h1 : reComplexSphereEval m (P.1 - Q.1) = 0 := by
+      · have h1 : reComplexSphereEval m (P.val - Q.val) = 0 := by
           have hker := LinearMap.mem_ker.mp (Submodule.sub_mem _ hP hQ)
           rw [map_sub] at hker; simpa [f] using hker
-        have h2 : reComplexSphereEval m (Complex.I • (P.1 - Q.1)) = 0 := by
+        have h2 : reComplexSphereEval m (Complex.I • (P.val - Q.val)) = 0 := by
           have hv := congrArg Subtype.val h
-          change reComplexSphereEval m (Complex.I • P.1) =
-            reComplexSphereEval m (Complex.I • Q.1) at hv
+          change reComplexSphereEval m (Complex.I • P.val) =
+            reComplexSphereEval m (Complex.I • Q.val) at hv
           rw [smul_sub, map_sub, hv, sub_self]
-        have hcs : complexSphereEval m (P.1 - Q.1) = 0 := by
+        have hcs : complexSphereEval m (P.val - Q.val) = 0 := by
           ext ζ; have hr := congrArg (· ζ) h1; have hi := congrArg (· ζ) h2
           simp only [reComplexSphereEval_apply, map_smul, smul_eq_mul, Complex.mul_re,
             Complex.I_re, zero_mul, Complex.I_im, one_mul, zero_sub, neg_eq_zero,
-            ContinuousMap.zero_apply] at hr hi
+            zero_apply] at hr hi
           exact Complex.ext (by simpa using hr) (by simpa using hi)
         exact (mem_biharmonicSubmodule_iff.mp
-          (Submodule.sub_mem _ P.2 Q.2)).1.isHomogeneous.eq_zero_of_complexSphereEval_eq_zero hcs
+          (Submodule.sub_mem _ P.property
+              Q.property)).1.isHomogeneous.eq_zero_of_complexSphereEval_eq_zero hcs
       · subst hP
-        set R : MvPolynomial (Fin m ⊕ Fin m) ℂ := (2⁻¹ : ℂ) • (P.1 + conjPoly m P.1)
+        set R : MvPolynomial (Fin m ⊕ Fin m) ℂ := (2⁻¹ : ℂ) • (P.val + conjPoly m P.val)
         have hRmem : R ∈ biharmonicSubmodule m j j :=
-          Submodule.smul_mem _ _ (Submodule.add_mem _ P.2 (conjPoly_mem_biharmonicSubmodule P.2))
+          Submodule.smul_mem _ _ (Submodule.add_mem _ P.property
+              (conjPoly_mem_biharmonicSubmodule P.property))
         set S : MvPolynomial (Fin m ⊕ Fin m) ℂ := (-Complex.I) • R
         have hSmem : S ∈ (biharmonicSubmodule m j j).restrictScalars ℝ :=
           Submodule.smul_mem (biharmonicSubmodule m j j) _ hRmem
         have hSker : ⟨S, hSmem⟩ ∈ LinearMap.ker f := by
           rw [LinearMap.mem_ker]; ext ζ; simp only [f, LinearMap.comp_apply, Submodule.coe_subtype,
-            reComplexSphereEval_apply, ContinuousMap.zero_apply, S, R, map_smul, map_add,
+            reComplexSphereEval_apply, zero_apply, S, R, map_smul, map_add,
             evalComplexConj_conjPoly, Complex.star_def, smul_eq_mul, Complex.add_conj]
           simp [Complex.mul_re]
         refine ⟨⟨⟨S, hSmem⟩, hSker⟩, Subtype.ext ?_⟩
         ext ζ; have hIS : Complex.I • S = R := by simp [S, smul_smul]
-        change reComplexSphereEval m (Complex.I • S) ζ = reComplexSphereEval m P.1 ζ
+        change reComplexSphereEval m (Complex.I • S) ζ = reComplexSphereEval m P.val ζ
         simp only [reComplexSphereEval_apply, hIS, R, map_smul, map_add, evalComplexConj_conjPoly,
           Complex.star_def, smul_eq_mul, Complex.add_conj]
-        have h2 : (2⁻¹ : ℂ) * ((2 * (evalComplexConj ζ.1 P.1).re : ℝ) : ℂ) =
-            ((evalComplexConj ζ.1 P.1).re : ℂ) := by push_cast; ring
+        have h2 : (2⁻¹ : ℂ) * ((2 * (evalComplexConj ζ.val P.val).re : ℝ) : ℂ) =
+            ((evalComplexConj ζ.val P.val).re : ℂ) := by push_cast; ring
         rw [h2, Complex.ofReal_re]
     have hker := (LinearEquiv.ofBijective _ hbij).finrank_eq
     have hrank := LinearMap.finrank_range_add_finrank_ker f
@@ -675,46 +679,47 @@ theorem finrank_realFoldedBiharmonicSubmodule {m : ℕ} [NeZero m]
     rw [hk] at hrank; omega
   · have hinj : Function.Injective f := (injective_iff_map_eq_zero f).mpr fun P hP ↦ by
       have heq0 (ζ : sphere (0 : EuclideanSpace ℂ (Fin m)) 1) :
-          complexSphereEval m P.1 ζ = -complexSphereEval m (conjPoly m P.1) ζ := by
-        have hζ : (evalComplexConj ζ.1 P.1).re = 0 := by simpa [f] using congrArg (· ζ) hP
+          complexSphereEval m P.val ζ = -complexSphereEval m (conjPoly m P.val) ζ := by
+        have hζ : (evalComplexConj ζ.val P.val).re = 0 := by simpa [f] using congrArg (· ζ) hP
         apply eq_neg_of_add_eq_zero_left
         simp only [complexSphereEval_apply, evalComplexConj_conjPoly, Complex.star_def]
         rw [Complex.add_conj, hζ]; simp
-      have horth := integral_star_complexSphereEval_mul_toSphere_eq_zero_of_ne P.2
-        (conjPoly_mem_biharmonicSubmodule P.2) (fun h ↦ heq (congrArg Prod.fst h))
+      have horth := integral_star_complexSphereEval_mul_toSphere_eq_zero_of_ne P.property
+        (conjPoly_mem_biharmonicSubmodule P.property) (fun h ↦ heq (congrArg Prod.fst h))
       have hint : ∫ ζ : sphere (0 : EuclideanSpace ℂ (Fin m)) 1,
-          star (complexSphereEval m P.1 ζ) * complexSphereEval m P.1 ζ
+          star (complexSphereEval m P.val ζ) * complexSphereEval m P.val ζ
           ∂(volume : Measure (EuclideanSpace ℂ (Fin m))).toSphere = 0 := by
         calc _ = ∫ ζ : sphere (0 : EuclideanSpace ℂ (Fin m)) 1,
-              -(star (complexSphereEval m P.1 ζ) * complexSphereEval m (conjPoly m P.1) ζ)
+              -(star (complexSphereEval m P.val ζ) * complexSphereEval m (conjPoly m P.val) ζ)
               ∂(volume : Measure (EuclideanSpace ℂ (Fin m))).toSphere :=
                 integral_congr_ae (Filter.Eventually.of_forall fun ζ ↦ by
                   dsimp only; rw [heq0 ζ, mul_neg])
           _ = 0 := by rw [integral_neg, horth, neg_zero]
       have hnorm0 : ∫ ζ : sphere (0 : EuclideanSpace ℂ (Fin m)) 1,
-          ‖complexSphereEval m P.1 ζ‖ ^ 2
+          ‖complexSphereEval m P.val ζ‖ ^ 2
           ∂(volume : Measure (EuclideanSpace ℂ (Fin m))).toSphere = 0 := by
         have hre := integral_re
           (μ := (volume : Measure (EuclideanSpace ℂ (Fin m))).toSphere)
-          (((continuous_star.comp (complexSphereEval m P.1).continuous).mul
-            (complexSphereEval m P.1).continuous).integrable_of_hasCompactSupport
+          (((continuous_star.comp (complexSphereEval m P.val).continuous).mul
+            (complexSphereEval m P.val).continuous).integrable_of_hasCompactSupport
               (HasCompactSupport.of_compactSpace _))
         simp only [Function.comp_apply, Pi.mul_apply, RCLike.re_eq_complex_re] at hre
         rw [hint, Complex.zero_re] at hre
         simpa [Complex.star_def, Complex.conj_mul', ← Complex.ofReal_pow] using hre
       have hae : (fun ζ : sphere (0 : EuclideanSpace ℂ (Fin m)) 1 ↦
-            ‖complexSphereEval m P.1 ζ‖ ^ 2)
+            ‖complexSphereEval m P.val ζ‖ ^ 2)
           =ᵐ[(volume : Measure (EuclideanSpace ℂ (Fin m))).toSphere] 0 :=
         (integral_eq_zero_iff_of_nonneg (fun _ ↦ sq_nonneg _)
-          (((complexSphereEval m P.1).continuous.norm.pow 2).integrable_of_hasCompactSupport
+          (((complexSphereEval m P.val).continuous.norm.pow 2).integrable_of_hasCompactSupport
             (HasCompactSupport.of_compactSpace _))).mp hnorm0
-      have hcs : complexSphereEval m P.1 = 0 := by
+      have hcs : complexSphereEval m P.val = 0 := by
         ext ζ; exact norm_eq_zero.mp (sq_eq_zero_iff.mp (congrFun
-          (((complexSphereEval m P.1).continuous.norm.pow 2).ae_eq_iff_eq
+          (((complexSphereEval m P.val).continuous.norm.pow 2).ae_eq_iff_eq
             (volume : Measure (EuclideanSpace ℂ (Fin m))).toSphere continuous_const |>.mp hae)
           ζ))
       exact Subtype.ext
-        ((mem_biharmonicSubmodule_iff.mp P.2).1.isHomogeneous.eq_zero_of_complexSphereEval_eq_zero
+        ((mem_biharmonicSubmodule_iff.mp
+            P.property).1.isHomogeneous.eq_zero_of_complexSphereEval_eq_zero
           hcs)
     rw [← hrange, LinearMap.finrank_range_of_inj hinj, hfr2]
 
@@ -730,13 +735,13 @@ theorem orthogonalFamily_realFoldedBiharmonicLpSubmodule (m : ℕ) :
     OrthogonalFamily ℝ (fun p : {q : ℕ × ℕ // q.1 ≤ q.2} ↦ realFoldedBiharmonicLpSubmodule m p)
       (fun p ↦ (realFoldedBiharmonicLpSubmodule m p).subtypeₗᵢ) := by
   intro p q hpq f g
-  rcases f.2 with ⟨_, ⟨P, hP, rfl⟩, hPf⟩
-  rcases g.2 with ⟨_, ⟨Q, hQ, rfl⟩, hQg⟩
+  rcases f.property with ⟨_, ⟨P, hP, rfl⟩, hPf⟩
+  rcases g.property with ⟨_, ⟨Q, hQ, rfl⟩, hQg⟩
   change ⟪(f : Lp ℝ 2 (volume : Measure (EuclideanSpace ℂ (Fin m))).toSphere),
     (g : Lp ℝ 2 (volume : Measure (EuclideanSpace ℂ (Fin m))).toSphere)⟫ = 0
   rw [← hPf, ← hQg, L2.inner_def]
-  have hneq1 : (p.1.1, p.1.2) ≠ (q.1.1, q.1.2) := fun h ↦ hpq (Subtype.ext h)
-  have hneq2 : (p.1.1, p.1.2) ≠ (q.1.2, q.1.1) := fun h ↦ hpq (Subtype.ext <|
+  have hneq1 : (p.val.1, p.val.2) ≠ (q.val.1, q.val.2) := fun h ↦ hpq (Subtype.ext h)
+  have hneq2 : (p.val.1, p.val.2) ≠ (q.val.2, q.val.1) := fun h ↦ hpq (Subtype.ext <|
     Prod.ext (by have := congrArg Prod.fst h; have := congrArg Prod.snd h; omega)
       (by have := congrArg Prod.fst h; have := congrArg Prod.snd h; omega))
   have hint1 : Integrable (fun ζ ↦ star (complexSphereEval m P ζ) * complexSphereEval m Q ζ)
@@ -888,14 +893,14 @@ theorem orthogonal_iSup_realFoldedBiharmonicLpSubmodule_eq_bot {m : ℕ} [NeZero
           reComplexSphereEval m (bihomogeneousComponent p.1 p.2 P) := by
       ext ζ
       simp only [ContinuousMap.comp_apply, φ, ContinuousMap.coe_mk, sphereEval_apply,
-        coe_complexToRealSphereHomeomorph_apply, ContinuousMap.coe_sum, Finset.sum_apply,
+        coe_complexToRealSphereHomeomorph_apply, FunLike.coe_sum, Finset.sum_apply,
         reComplexSphereEval_apply]
-      have hev : (eval (fun i ↦ complexToRealEuclidean m ζ.1 i) h : ℂ) =
-          evalComplexConj ζ.1 P := by
+      have hev : (eval (fun i ↦ complexToRealEuclidean m ζ.val i) h : ℂ) =
+          evalComplexConj ζ.val P := by
         rw [← eval_toRealCoords_complexToRealEuclidean, AlgEquiv.apply_symm_apply, eval_ofReal_map]
-      calc eval (fun i ↦ complexToRealEuclidean m ζ.1 i) h
-        _ = (evalComplexConj ζ.1 P).re := by rw [← Complex.ofReal_re (eval _ h), hev]
-        _ = (evalComplexConj ζ.1
+      calc eval (fun i ↦ complexToRealEuclidean m ζ.val i) h
+        _ = (evalComplexConj ζ.val P).re := by rw [← Complex.ofReal_re (eval _ h), hev]
+        _ = (evalComplexConj ζ.val
               (∑ p ∈ Finset.antidiagonal d, bihomogeneousComponent p.1 p.2 P)).re := by
             rw [sum_bihomogeneousComponent_eq_of_isHomogeneous hPhom]
         _ = _ := by rw [map_sum, Complex.re_sum]
@@ -939,7 +944,7 @@ def realBiharmonicHilbertBasis (m : ℕ) [NeZero m] :
           ⨆ p : {q : ℕ × ℕ // q.1 ≤ q.2}, realFoldedBiharmonicLpSubmodule m p := by
         refine le_antisymm (Submodule.span_le.mpr ?_) (iSup_le fun p f hf ↦ ?_)
         · rintro _ ⟨⟨p, i⟩, rfl⟩
-          exact Submodule.mem_iSup_of_mem p (stdOrthonormalBasis ℝ _ i).2
+          exact Submodule.mem_iSup_of_mem p (stdOrthonormalBasis ℝ _ i).property
         · have hval := congrArg Subtype.val
             ((stdOrthonormalBasis ℝ (realFoldedBiharmonicLpSubmodule m p)).sum_repr' ⟨f, hf⟩)
           simp only [Submodule.coe_sum, Submodule.coe_smul_of_tower] at hval
@@ -952,7 +957,7 @@ theorem realBiharmonicHilbertBasis_mem {m : ℕ} [NeZero m]
       Fin (Module.finrank ℝ (realFoldedBiharmonicLpSubmodule m p))) :
     realBiharmonicHilbertBasis m idx ∈ realFoldedBiharmonicLpSubmodule m idx.1 := by
   rw [realBiharmonicHilbertBasis, HilbertBasis.coe_mkOfOrthogonalEqBot]
-  exact (stdOrthonormalBasis ℝ (realFoldedBiharmonicLpSubmodule m idx.1) idx.2).2
+  exact (stdOrthonormalBasis ℝ (realFoldedBiharmonicLpSubmodule m idx.1) idx.2).property
 
 /-- Explicit `(0, 0)` folded mode: constant functions `ℝ ∙ 1`. -/
 theorem realFoldedBiharmonicSubmodule_zero_zero (m : ℕ) :
@@ -977,13 +982,13 @@ theorem realFoldedBiharmonicSubmodule_zero_one (m : ℕ) :
     realFoldedBiharmonicSubmodule m ⟨(0, 1), Nat.zero_le 1⟩ =
       Submodule.span ℝ
         (Set.range (fun r : Fin m ↦
-          (⟨fun ζ ↦ (ζ.1 r).re,
+          (⟨fun ζ ↦ (ζ.val r).re,
             Complex.continuous_re.comp ((EuclideanSpace.proj r).continuous.comp
-              continuous_subtype_val)⟩ : C(sphere (0 : EuclideanSpace ℂ (Fin m)) 1, ℝ))) ∪
+              continuous_subtypeVal)⟩ : C(sphere (0 : EuclideanSpace ℂ (Fin m)) 1, ℝ))) ∪
          Set.range (fun r : Fin m ↦
-          (⟨fun ζ ↦ (ζ.1 r).im,
+          (⟨fun ζ ↦ (ζ.val r).im,
             Complex.continuous_im.comp ((EuclideanSpace.proj r).continuous.comp
-              continuous_subtype_val)⟩ : C(sphere (0 : EuclideanSpace ℂ (Fin m)) 1, ℝ)))) := by
+              continuous_subtypeVal)⟩ : C(sphere (0 : EuclideanSpace ℂ (Fin m)) 1, ℝ)))) := by
   refine le_antisymm ?_ (Submodule.span_le.mpr ?_)
   · rintro _ ⟨P, hP, rfl⟩
     rw [P.as_sum, map_sum]; refine Submodule.sum_mem _ fun s hs ↦ ?_
@@ -1011,14 +1016,14 @@ theorem realFoldedBiharmonicSubmodule_zero_one (m : ℕ) :
     rcases hex with ⟨r, rfl⟩
     have hsplit : reComplexSphereEval m (monomial (Finsupp.single (Sum.inr r) 1)
         (P.coeff (Finsupp.single (Sum.inr r) 1))) =
-        (P.coeff (Finsupp.single (Sum.inr r) 1)).re • ⟨fun ζ ↦ (ζ.1 r).re,
+        (P.coeff (Finsupp.single (Sum.inr r) 1)).re • ⟨fun ζ ↦ (ζ.val r).re,
           Complex.continuous_re.comp ((EuclideanSpace.proj r).continuous.comp
-            continuous_subtype_val)⟩ +
-        (P.coeff (Finsupp.single (Sum.inr r) 1)).im • ⟨fun ζ ↦ (ζ.1 r).im,
+            continuous_subtypeVal)⟩ +
+        (P.coeff (Finsupp.single (Sum.inr r) 1)).im • ⟨fun ζ ↦ (ζ.val r).im,
           Complex.continuous_im.comp ((EuclideanSpace.proj r).continuous.comp
-            continuous_subtype_val)⟩ := by
-      ext ζ; simp only [reComplexSphereEval_apply, ContinuousMap.add_apply,
-        ContinuousMap.smul_apply, ContinuousMap.coe_mk, smul_eq_mul]
+            continuous_subtypeVal)⟩ := by
+      ext ζ; simp only [reComplexSphereEval_apply, add_apply,
+        smul_apply, ContinuousMap.coe_mk, smul_eq_mul]
       rw [← C_mul_X_eq_monomial]; simp [Complex.mul_re]
     rw [hsplit]
     exact Submodule.add_mem _
@@ -1050,20 +1055,20 @@ private lemma basisVec0_mem_sphere {m : ℕ} [NeZero m] :
 /-- Non-vacuity witness in `(0, 2)` mode (`m ≥ 1`): `ζ ↦ ((ζ 0)^2).re` is nonzero in
 `ℋ_{0,2}^{ℝ}`. -/
 theorem re_sq_coord_zero_mem_realFoldedBiharmonicSubmodule_zero_two {m : ℕ} [NeZero m] :
-    (⟨fun ζ ↦ ((ζ.1 (0 : Fin m)) ^ 2).re,
+    (⟨fun ζ ↦ ((ζ.val (0 : Fin m)) ^ 2).re,
       Complex.continuous_re.comp (((EuclideanSpace.proj (0 : Fin m)).continuous.comp
-        continuous_subtype_val).pow 2)⟩ : C(sphere (0 : EuclideanSpace ℂ (Fin m)) 1, ℝ)) ∈
+        continuous_subtypeVal).pow 2)⟩ : C(sphere (0 : EuclideanSpace ℂ (Fin m)) 1, ℝ)) ∈
       realFoldedBiharmonicSubmodule m ⟨(0, 2), Nat.zero_le 2⟩ ∧
-    (⟨fun ζ ↦ ((ζ.1 (0 : Fin m)) ^ 2).re,
+    (⟨fun ζ ↦ ((ζ.val (0 : Fin m)) ^ 2).re,
       Complex.continuous_re.comp (((EuclideanSpace.proj (0 : Fin m)).continuous.comp
-        continuous_subtype_val).pow 2)⟩ : C(sphere (0 : EuclideanSpace ℂ (Fin m)) 1, ℝ)) ≠ 0 := by
+        continuous_subtypeVal).pow 2)⟩ : C(sphere (0 : EuclideanSpace ℂ (Fin m)) 1, ℝ)) ≠ 0 := by
   have hbi : IsBihomogeneous 0 2 (X (Sum.inr (0 : Fin m)) ^ 2 :
       MvPolynomial (Fin m ⊕ Fin m) ℂ) := by
     simpa [sq] using (isBihomogeneous_X_inr (0 : Fin m)).mul (isBihomogeneous_X_inr (0 : Fin m))
   refine ⟨⟨X (Sum.inr (0 : Fin m)) ^ 2,
     mem_biharmonicSubmodule_iff.mpr ⟨hbi, hbi.complexLaplacian_eq_zero_of_left_zero⟩,
     by
-      ext ζ; rw [reComplexSphereEval_apply]; change _ = ((ζ.1 (0 : Fin m)) ^ 2).re
+      ext ζ; rw [reComplexSphereEval_apply]; change _ = ((ζ.val (0 : Fin m)) ^ 2).re
       rw [map_pow, evalComplexConj_X_inr, Complex.star_def, ← map_pow, Complex.conj_re]⟩, ?_⟩
   intro h0
   have h1 := congrArg (fun g ↦ g ⟨_, basisVec0_mem_sphere (m := m)⟩) h0

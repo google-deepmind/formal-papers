@@ -7,10 +7,12 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.GroupTheory.QuotientGroup.MulAut
 
 import Mathlib.Algebra.Field.ZMod
+import Mathlib.GroupTheory.IndexNormal
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import TauCeti.Algebra.Module.ZMod.Dual
 import TauCeti.Algebra.Module.ZMod.MulAut
-import TauCeti.GroupTheory.ExponentPrime
+import TauCeti.GroupTheory.ExponentPrime.Automorphisms
+import TauCeti.GroupTheory.ExponentPrime.Basic
 import TauCeti.GroupTheory.Frattini
 
 /-!
@@ -288,9 +290,10 @@ private lemma exists_subset_closure_eq_top_natCard_quotient_eq_pow (hG : IsPGrou
   obtain ⟨B, hBS, hBcl, hBcard⟩ := TauCeti.exists_finset_subset_closure_eq_natCard_eq_pow
     (Fact.out : p.Prime) hG.exponent_quotient_frattini_dvd (π '' (S : Set G))
   rw [hπS] at hBcl hBcard
-  let liftFn (b : B) : G := Classical.choose (hBS b.2)
-  have hlift_mem (b : B) : liftFn b ∈ S := Finset.mem_coe.mp (Classical.choose_spec (hBS b.2)).1
-  have hlift_eq (b : B) : π (liftFn b) = b.1 := (Classical.choose_spec (hBS b.2)).2
+  let liftFn (b : B) : G := Classical.choose (hBS b.property)
+  have hlift_mem (b : B) : liftFn b ∈ S :=
+    Finset.mem_coe.mp (Classical.choose_spec (hBS b.property)).1
+  have hlift_eq (b : B) : π (liftFn b) = b.val := (Classical.choose_spec (hBS b.property)).2
   have hlift_inj : Function.Injective liftFn := fun b₁ b₂ h ↦
     Subtype.ext (by rw [← hlift_eq b₁, ← hlift_eq b₂, h])
   let T : Finset G := B.attach.image liftFn
@@ -298,7 +301,8 @@ private lemma exists_subset_closure_eq_top_natCard_quotient_eq_pow (hG : IsPGrou
     ext q
     simp only [T, Finset.coe_image, Finset.coe_attach, Set.image_univ, Set.mem_image,
       Set.mem_range, exists_exists_eq_and, Finset.mem_coe]
-    exact ⟨fun ⟨b, hb⟩ ↦ by rw [← hb, hlift_eq]; exact b.2, fun hq ↦ ⟨⟨q, hq⟩, hlift_eq ⟨q, hq⟩⟩⟩
+    exact ⟨fun ⟨b, hb⟩ ↦ by rw [← hb, hlift_eq]; exact b.property, fun hq ↦ ⟨⟨q, hq⟩, hlift_eq ⟨q,
+      hq⟩⟩⟩
   refine ⟨T, Finset.image_subset_iff.mpr fun b _ ↦ hlift_mem b,
     (Subgroup.closure_eq_top_iff_quotient_frattini (G := G)).mpr (hπT ▸ hBcl), ?_⟩
   rw [← Subgroup.card_top (G := G ⧸ frattini G), hBcard,
@@ -396,7 +400,7 @@ private def quotientHomEquiv (N : Subgroup G) [N.Normal] {A : Type*} [Group A] :
   toFun ψ := ⟨ψ.comp (QuotientGroup.mk' N), fun x hx ↦ by
     rw [MonoidHom.mem_ker, MonoidHom.comp_apply, QuotientGroup.mk'_apply,
       (QuotientGroup.eq_one_iff x).mpr hx, map_one]⟩
-  invFun φ := QuotientGroup.lift N φ.1 φ.2
+  invFun φ := QuotientGroup.lift N φ.val φ.property
   left_inv ψ := MonoidHom.ext fun q ↦ by obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective q; rfl
   right_inv φ := Subtype.ext (MonoidHom.ext fun _ ↦ rfl)
 
@@ -435,7 +439,7 @@ theorem pred_prime_mul_natCard_isCoatom_add_one (hG : IsPGroup p G) :
     · rw [hp']; exact hp
   let X := {φ : G →* Multiplicative (ZMod p) // φ ≠ 1}
   let Y := {M : Subgroup G | IsCoatom M}
-  let kerMap : X → Y := fun φ ↦ ⟨φ.1.ker, hker_coatom φ.1 φ.2⟩
+  let kerMap : X → Y := fun φ ↦ ⟨φ.val.ker, hker_coatom φ.val φ.property⟩
   have hfiber : ∀ M : Y, Fintype.card {φ : X // kerMap φ = M} = p - 1 := by
     intro ⟨M, hM⟩
     obtain ⟨hMnorm, hMidx⟩ := hG.normal_and_index_eq_prime_of_isCoatom hM
@@ -445,15 +449,16 @@ theorem pred_prime_mul_natCard_isCoatom_add_one (hG : IsPGroup p G) :
     let fibEquiv : {ψ : (G ⧸ M) →* Multiplicative (ZMod p) // ψ ≠ 1} ≃
         {φ : X // kerMap φ = ⟨M, hM⟩} :=
       { toFun := fun ψ ↦
-          have hne : (quotientHomEquiv M ψ.1).1 ≠ 1 := fun h1 ↦
-            ψ.2 ((quotientHomEquiv M).injective (Subtype.ext h1))
-          have hker : (quotientHomEquiv M ψ.1).1.ker = M :=
-            (hM.le_iff.mp (quotientHomEquiv M ψ.1).2).resolve_left fun htop ↦
+          have hne : (quotientHomEquiv M ψ.val).val ≠ 1 := fun h1 ↦
+            ψ.property ((quotientHomEquiv M).injective (Subtype.ext h1))
+          have hker : (quotientHomEquiv M ψ.val).val.ker = M :=
+            (hM.le_iff.mp (quotientHomEquiv M ψ.val).property).resolve_left fun htop ↦
               hne (MonoidHom.ext fun x ↦ MonoidHom.mem_ker.mp (htop.symm ▸ Subgroup.mem_top x))
-          ⟨⟨(quotientHomEquiv M ψ.1).1, hne⟩, Subtype.ext hker⟩
-        invFun := fun φ ↦ ⟨(quotientHomEquiv M).symm ⟨φ.1.1, (congrArg Subtype.val φ.2).symm.le⟩,
-          fun h1 ↦ φ.1.2 (congrArg Subtype.val ((quotientHomEquiv M).symm_apply_eq.mp h1))⟩
-        left_inv := fun ψ ↦ Subtype.ext ((quotientHomEquiv M).left_inv ψ.1)
+          ⟨⟨(quotientHomEquiv M ψ.val).val, hne⟩, Subtype.ext hker⟩
+        invFun := fun φ ↦ ⟨(quotientHomEquiv M).symm ⟨φ.val.val,
+          (congrArg Subtype.val φ.property).symm.le⟩,
+          fun h1 ↦ φ.val.property (congrArg Subtype.val ((quotientHomEquiv M).symm_apply_eq.mp h1))⟩
+        left_inv := fun ψ ↦ Subtype.ext ((quotientHomEquiv M).left_inv ψ.val)
         right_inv := fun φ ↦ Subtype.ext (Subtype.ext (MonoidHom.ext fun _ ↦ rfl)) }
     have hcardQM_hom : Nat.card ((G ⧸ M) →* Multiplicative (ZMod p)) = p := by
       rw [natCard_hom_multiplicative_zmod (fun q ↦ hcardQM ▸ pow_card_eq_one' (x := q)), hcardQM]

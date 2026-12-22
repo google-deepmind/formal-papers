@@ -39,6 +39,11 @@ and arbitrary finite-dimensional real normed spaces `E`:
   `ito_formula_contDiff_finiteDim_predictable`, `ito_formula_contDiff_finiteDim_all_time`,
   `ito_formula_contDiffOn_finiteDim`, `ito_formula_contDiffOn_finiteDim_predictable`.
 * `ProbabilityTheory`: `exists_multidim_ito_squared_norm_witness`.
+
+## References
+
+* Kevin Kamm, Stefano Pagliarani, Andrea Pascucci, *On the Stochastic Magnus Expansion and Its
+  Application to SPDEs*, arXiv:2001.01098 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1368,7 +1373,7 @@ theorem exists_multidim_ito_squared_norm_witness :
     isFilteredIndepPreBrownian_piGluedWienerProcess (Fin 2)
   refine ⟨inferInstance, ℱ, hB, ?_⟩
   have hc (i : Fin 2) : ∀ᵐ ω ∂P, Continuous (fun t ↦ B i t ω) :=
-    (isIndepBrownian_piGluedWienerProcess (Fin 2)).ae_continuous i
+    (isBrownianVector_piGluedWienerProcess (Fin 2)).ae_continuous i
   have hX_ad (a : Fin 2) : Adapted ℱ (B a) := hB.2.2.1 a
   let σ : Fin 2 → Fin 2 → ℝ≥0 → Ω → ℝ := fun a i _ _ ↦ if a = i then 1 else 0
   have hσ_loc (a i : Fin 2) : LocallyBrownianIntegrable ℱ P (σ a i) :=

@@ -1,9 +1,10 @@
 module
 
+public import PaperLib.Combinatorics.LatticePath.ExcursionArea
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Data.Fintype.Pi
-public import Mathlib.Data.Fintype.Sigma
 
+import Mathlib.Data.Fintype.Sigma
 import Mathlib.Tactic.FinCases
 
 /-!
@@ -14,17 +15,20 @@ lattice paths in the first quadrant $\mathbb{N} \times \mathbb{N}$, together wit
 step-label fibers following Flajolet (1980), *Discrete Math.* 32, 125--161, and Viennot (1983),
 *Une théorie combinatoire des polynômes orthogonaux*:
 
-1. **Step alphabets and lattice paths** (`\label{def:wlp-steps-paths}`):
+1. **Step alphabets and lattice paths**:
    `PaperLib.WeightedLatticePath.MotzkinStep`, `PaperLib.WeightedLatticePath.DyckStep`,
    `PaperLib.WeightedLatticePath.SchroderStep`, `PaperLib.WeightedLatticePath.MotzkinPath`,
    `PaperLib.WeightedLatticePath.DyckPath` (embedding and level-free subtype equivalence into
    `MotzkinPath (2 * n)`), `PaperLib.WeightedLatticePath.SchroderPath`, and
-   `PaperLib.WeightedLatticePath.ZeroSchroderPath`.
-2. **Parity invariant** (`\label{lem:wlp-schroder-parity}`):
+   `PaperLib.WeightedLatticePath.ZeroSchroderPath`, together with canonical equivalences to
+   `Combinatorics.MotzkinStep`, `Combinatorics.MotzkinPath`, `Combinatorics.DyckPath`,
+   `Combinatorics.MotzkinStepSeq`, `Combinatorics.DyckStepSeq`, and Mathlib's `DyckStep` /
+   `DyckWord`.
+2. **Parity invariant**:
    `PaperLib.WeightedLatticePath.SchroderPath.abscissaBefore_mod_two_eq_heightBefore_mod_two` and
    its corollary `PaperLib.WeightedLatticePath.SchroderPath.even_abscissaBefore_of_isZeroSchroder`
    for long level steps of $0$-Schröder paths.
-3. **Labelled lattice paths** (`\label{def:wlp-labelled}`):
+3. **Labelled lattice paths**:
    `PaperLib.WeightedLatticePath.LabelledMotzkinPath`,
    `PaperLib.WeightedLatticePath.LabelledDyckPath`,
    `PaperLib.WeightedLatticePath.LabelledSchroderPath`, and
@@ -35,8 +39,15 @@ step-label fibers following Flajolet (1980), *Discrete Math.* 32, 125--161, and 
 
 - `PaperLib.WeightedLatticePath.MotzkinStep`, `PaperLib.WeightedLatticePath.DyckStep`,
   `PaperLib.WeightedLatticePath.SchroderStep`
+- `PaperLib.WeightedLatticePath.MotzkinStep.equivCombinatorics`,
+  `PaperLib.WeightedLatticePath.DyckStep.equivMathlib`
 - `PaperLib.WeightedLatticePath.MotzkinPath`, `PaperLib.WeightedLatticePath.DyckPath`,
   `PaperLib.WeightedLatticePath.SchroderPath`, `PaperLib.WeightedLatticePath.ZeroSchroderPath`
+- `PaperLib.WeightedLatticePath.MotzkinPath.equivCombinatorics`,
+  `PaperLib.WeightedLatticePath.MotzkinPath.equivStepSeq`,
+  `PaperLib.WeightedLatticePath.DyckPath.equivCombinatorics`,
+  `PaperLib.WeightedLatticePath.DyckPath.equivStepSeq`,
+  `PaperLib.WeightedLatticePath.DyckPath.equivDyckWord`
 - `PaperLib.WeightedLatticePath.DyckPath.toMotzkinPath`,
   `PaperLib.WeightedLatticePath.DyckPath.motzkinSubtypeEquiv`
 - `PaperLib.WeightedLatticePath.LabelledMotzkinPath`,
@@ -65,6 +76,8 @@ step-label fibers following Flajolet (1980), *Discrete Math.* 32, 125--161, and 
   DOI: 10.1017/CBO9780511609589.
 - P. Flajolet and R. Sedgewick, *Analytic Combinatorics*, Cambridge University Press, 2009,
   DOI: 10.1017/CBO9780511801655.
+* Bishal Deb, *Cyclic sieving phenomena via combinatorics of continued fractions*,
+  arXiv:2508.13709 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -90,6 +103,38 @@ instance instFintypeMotzkinStep : Fintype MotzkinStep where
   elems := {.rise, .fall, .level}
   complete s := by cases s <;> simp
 
+/-- Canonical equivalence between `MotzkinStep` and `Combinatorics.MotzkinStep`. -/
+@[expose]
+def MotzkinStep.equivCombinatorics : MotzkinStep ≃ Combinatorics.MotzkinStep where
+  toFun
+    | .rise => .up
+    | .fall => .down
+    | .level => .level
+  invFun
+    | .up => .rise
+    | .down => .fall
+    | .level => .level
+  left_inv s := by cases s <;> rfl
+  right_inv s := by cases s <;> rfl
+
+@[simp] theorem MotzkinStep.equivCombinatorics_rise :
+    MotzkinStep.rise.equivCombinatorics = .up := rfl
+
+@[simp] theorem MotzkinStep.equivCombinatorics_fall :
+    MotzkinStep.fall.equivCombinatorics = .down := rfl
+
+@[simp] theorem MotzkinStep.equivCombinatorics_level :
+    MotzkinStep.level.equivCombinatorics = .level := rfl
+
+@[simp] theorem MotzkinStep.equivCombinatorics_symm_up :
+    MotzkinStep.equivCombinatorics.symm .up = .rise := rfl
+
+@[simp] theorem MotzkinStep.equivCombinatorics_symm_down :
+    MotzkinStep.equivCombinatorics.symm .down = .fall := rfl
+
+@[simp] theorem MotzkinStep.equivCombinatorics_symm_level :
+    MotzkinStep.equivCombinatorics.symm .level = .level := rfl
+
 /-- The Dyck step alphabet: rise `(1, 1)` and fall `(1, -1)`. -/
 inductive DyckStep : Type
   /-- Upward diagonal step `(1, 1)`. -/
@@ -102,6 +147,30 @@ inductive DyckStep : Type
 instance instFintypeDyckStep : Fintype DyckStep where
   elems := {.rise, .fall}
   complete s := by cases s <;> simp
+
+/-- Canonical equivalence between `DyckStep` and Mathlib's `_root_.DyckStep`. -/
+@[expose]
+def DyckStep.equivMathlib : DyckStep ≃ _root_.DyckStep where
+  toFun
+    | .rise => .U
+    | .fall => .D
+  invFun
+    | .U => .rise
+    | .D => .fall
+  left_inv s := by cases s <;> rfl
+  right_inv s := by cases s <;> rfl
+
+@[simp] theorem DyckStep.equivMathlib_rise :
+    DyckStep.rise.equivMathlib = .U := rfl
+
+@[simp] theorem DyckStep.equivMathlib_fall :
+    DyckStep.fall.equivMathlib = .D := rfl
+
+@[simp] theorem DyckStep.equivMathlib_symm_U :
+    DyckStep.equivMathlib.symm .U = .rise := rfl
+
+@[simp] theorem DyckStep.equivMathlib_symm_D :
+    DyckStep.equivMathlib.symm .D = .fall := rfl
 
 /-- Natural embedding of a `DyckStep` into `MotzkinStep`. -/
 @[expose]
@@ -446,7 +515,8 @@ def boundedEquiv (n : ℕ) :
         Nat.lt_succ_of_le (le_trans (ω.height_le_idx i) (Nat.le_of_lt_succ i.isLt))⟩,
       Fin.ext ω.height_zero, Fin.ext ω.height_last, fun i ↦ ω.step_valid i⟩
   invFun g :=
-    ⟨fun i ↦ (g.1 i).val, congrArg Fin.val g.2.1, congrArg Fin.val g.2.2.1, fun i ↦ g.2.2.2 i⟩
+    ⟨fun i ↦ (g.val i).val, congrArg Fin.val g.property.1, congrArg Fin.val g.property.2.1, fun i
+        ↦ g.property.2.2 i⟩
   left_inv ω := by ext i; rfl
   right_inv g := by ext i; rfl
 
@@ -458,6 +528,149 @@ instance instFintype (n : ℕ) : Fintype (MotzkinPath n) :=
 instance instUniqueZero : Unique (MotzkinPath 0) where
   default := ⟨fun _ ↦ 0, rfl, rfl, fun i ↦ Fin.elim0 i⟩
   uniq ω := by ext i; fin_cases i; exact ω.height_zero
+
+private lemma sum_filter_lt_equiv_delta {n : ℕ} (ω : MotzkinPath n) :
+    ∀ (k : ℕ) (hk : k ≤ n),
+      ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.val < k),
+        (ω.step i).equivCombinatorics.delta =
+        (ω.height ⟨k, Nat.lt_succ_of_le hk⟩ : ℤ)
+  | 0, hk => by
+    have hf : Finset.univ.filter (fun i : Fin n ↦ i.val < 0) = ∅ := by ext i; simp
+    rw [hf, Finset.sum_empty]
+    change (0 : ℤ) = (ω.height 0 : ℤ)
+    rw [ω.height_zero]; rfl
+  | k + 1, hk => by
+    have hk' : k ≤ n := Nat.le_of_lt hk
+    have ih := sum_filter_lt_equiv_delta ω k hk'
+    have hsplit : Finset.univ.filter (fun i : Fin n ↦ i.val < k + 1) =
+        insert ⟨k, hk⟩ (Finset.univ.filter (fun i : Fin n ↦ i.val < k)) := by
+      ext i
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.ext_iff]
+      omega
+    have hnotmem : (⟨k, hk⟩ : Fin n) ∉ Finset.univ.filter (fun i : Fin n ↦ i.val < k) := by
+      simp
+    rw [hsplit, Finset.sum_insert hnotmem, ih]
+    have hc : ω.height (⟨k, hk⟩ : Fin n).castSucc = ω.height ⟨k, Nat.lt_succ_of_le hk'⟩ := rfl
+    have hs : ω.height (⟨k, hk⟩ : Fin n).succ = ω.height ⟨k + 1, Nat.lt_succ_of_le hk⟩ := rfl
+    rcases hst : ω.step ⟨k, hk⟩ with _ | _ | _
+    · have h1 := ω.height_succ_of_step_rise hst
+      rw [ω.heightBefore_def, hc, hs] at h1
+      simp only [MotzkinStep.equivCombinatorics_rise, Combinatorics.MotzkinStep.delta_up]
+      omega
+    · have h1 := ω.height_succ_of_step_fall hst
+      rw [ω.heightBefore_def, hc, hs] at h1
+      simp only [MotzkinStep.equivCombinatorics_fall, Combinatorics.MotzkinStep.delta_down]
+      omega
+    · have h1 := ω.height_succ_of_step_level hst
+      rw [ω.heightBefore_def, hc, hs] at h1
+      simp only [MotzkinStep.equivCombinatorics_level, Combinatorics.MotzkinStep.delta_level]
+      omega
+
+/-- Canonical equivalence between `MotzkinPath n` and `Combinatorics.MotzkinPath n 0 0`. -/
+@[expose]
+def equivCombinatorics (n : ℕ) : MotzkinPath n ≃ Combinatorics.MotzkinPath n 0 0 where
+  toFun ω :=
+    (Combinatorics.motzkinPathEquivStepSeq n).symm
+      ⟨fun i ↦ (ω.step i).equivCombinatorics.delta,
+        fun i ↦ (ω.step i).equivCombinatorics.delta_mem_values,
+        by
+          have h := sum_filter_lt_equiv_delta ω n le_rfl
+          have hall : Finset.univ.filter (fun i : Fin n ↦ i.val < n) = Finset.univ := by
+            ext i; simp
+          rw [hall] at h
+          have hlast : (⟨n, Nat.lt_succ_self n⟩ : Fin (n + 1)) = Fin.last n := rfl
+          rw [hlast, ω.height_last] at h
+          exact h,
+        fun k hk ↦ by
+          rw [sum_filter_lt_equiv_delta ω k hk]
+          exact Int.natCast_nonneg _⟩
+  invFun η :=
+    ⟨η.height, η.height_zero, η.height_last, fun i ↦ by
+      have hd := η.height_succ_eq_add_delta i
+      rcases (η.step i).delta_mem_values with h | h | h <;> rw [h] at hd <;> omega⟩
+  left_inv ω := by
+    ext t
+    let s : Combinatorics.MotzkinStepSeq n :=
+      ⟨fun i ↦ (ω.step i).equivCombinatorics.delta,
+        fun i ↦ (ω.step i).equivCombinatorics.delta_mem_values,
+        by
+          have h := sum_filter_lt_equiv_delta ω n le_rfl
+          have hall : Finset.univ.filter (fun i : Fin n ↦ i.val < n) = Finset.univ := by
+            ext i; simp
+          rw [hall] at h
+          have hlast : (⟨n, Nat.lt_succ_self n⟩ : Fin (n + 1)) = Fin.last n := rfl
+          rw [hlast, ω.height_last] at h
+          exact h,
+        fun k hk ↦ by
+          rw [sum_filter_lt_equiv_delta ω k hk]
+          exact Int.natCast_nonneg _⟩
+    have h' := (Combinatorics.MotzkinPath.ofStepSeq s).height_eq_add_sum_delta t
+    simp only [Nat.cast_zero, zero_add, Combinatorics.MotzkinPath.delta_step_ofStepSeq] at h'
+    have hsum := sum_filter_lt_equiv_delta ω t.val (Nat.le_of_lt_succ t.isLt)
+    apply Int.ofNat.inj
+    change ((Combinatorics.MotzkinPath.ofStepSeq s).height t : ℤ) = (ω.height t : ℤ)
+    rw [h', hsum]
+  right_inv η := by
+    refine Combinatorics.MotzkinPath.step_injective (funext fun i ↦ ?_)
+    refine Combinatorics.MotzkinStep.delta_injective ?_
+    change ((Combinatorics.MotzkinPath.ofStepSeq _).step i).delta = (η.step i).delta
+    rw [Combinatorics.MotzkinPath.delta_step_ofStepSeq]
+    dsimp only
+    let ω' : MotzkinPath n :=
+      ⟨η.height, η.height_zero, η.height_last, fun j ↦ by
+        have hd := η.height_succ_eq_add_delta j
+        rcases (η.step j).delta_mem_values with h | h | h <;> rw [h] at hd <;> omega⟩
+    have hstep : ω'.step i = MotzkinStep.equivCombinatorics.symm (η.step i) := by
+      have hd := η.height_succ_eq_add_delta i
+      cases hs : η.step i with
+      | up =>
+        rw [hs, Combinatorics.MotzkinStep.delta_up] at hd
+        rw [MotzkinStep.equivCombinatorics_symm_up, step_eq_rise_iff]
+        dsimp only [ω']; omega
+      | down =>
+        rw [hs, Combinatorics.MotzkinStep.delta_down] at hd
+        rw [MotzkinStep.equivCombinatorics_symm_down, step_eq_fall_iff]
+        dsimp only [ω']; omega
+      | level =>
+        rw [hs, Combinatorics.MotzkinStep.delta_level] at hd
+        rw [MotzkinStep.equivCombinatorics_symm_level, step_eq_level_iff]
+        dsimp only [ω']; omega
+    change (ω'.step i).equivCombinatorics.delta = (η.step i).delta
+    rw [hstep, Equiv.apply_symm_apply]
+
+@[simp] theorem step_equivCombinatorics {n : ℕ} (ω : MotzkinPath n) (i : Fin n) :
+    (equivCombinatorics n ω).step i = (ω.step i).equivCombinatorics := by
+  refine Combinatorics.MotzkinStep.delta_injective ?_
+  change ((Combinatorics.MotzkinPath.ofStepSeq _).step i).delta = _
+  rw [Combinatorics.MotzkinPath.delta_step_ofStepSeq]
+
+@[simp] theorem height_equivCombinatorics {n : ℕ} (ω : MotzkinPath n) (t : Fin (n + 1)) :
+    (equivCombinatorics n ω).height t = ω.height t := by
+  have h := (equivCombinatorics n ω).height_eq_add_sum_delta t
+  simp only [Nat.cast_zero, zero_add, step_equivCombinatorics] at h
+  have hsum := sum_filter_lt_equiv_delta ω t.val (Nat.le_of_lt_succ t.isLt)
+  rw [hsum] at h
+  exact Int.ofNat.inj h
+
+@[simp] theorem height_equivCombinatorics_symm {n : ℕ} (η : Combinatorics.MotzkinPath n 0 0)
+    (t : Fin (n + 1)) : ((equivCombinatorics n).symm η).height t = η.height t := rfl
+
+@[simp] theorem heightBefore_equivCombinatorics_symm {n : ℕ}
+    (η : Combinatorics.MotzkinPath n 0 0) (i : Fin n) :
+    ((equivCombinatorics n).symm η).heightBefore i = η.height i.castSucc := rfl
+
+@[simp] theorem step_equivCombinatorics_symm {n : ℕ} (η : Combinatorics.MotzkinPath n 0 0)
+    (i : Fin n) :
+    ((equivCombinatorics n).symm η).step i = MotzkinStep.equivCombinatorics.symm (η.step i) := by
+  have h := (equivCombinatorics n).apply_symm_apply η
+  have hs := congrArg (fun p : Combinatorics.MotzkinPath n 0 0 ↦ p.step i) h
+  rw [step_equivCombinatorics] at hs
+  exact MotzkinStep.equivCombinatorics.injective (by simpa using hs)
+
+/-- Canonical equivalence between `MotzkinPath n` and `Combinatorics.MotzkinStepSeq n`. -/
+@[expose]
+def equivStepSeq (n : ℕ) : MotzkinPath n ≃ Combinatorics.MotzkinStepSeq n :=
+  (equivCombinatorics n).trans (Combinatorics.motzkinPathEquivStepSeq n)
 
 end MotzkinPath
 
@@ -569,16 +782,16 @@ def motzkinSubtypeEquiv (n : ℕ) :
     DyckPath n ≃ { ω : MotzkinPath (2 * n) // ∀ i : Fin (2 * n), ω.step i ≠ .level } where
   toFun ω := ⟨toMotzkinPath n ω, step_toMotzkinPath_ne_level ω⟩
   invFun p :=
-    ⟨p.1.height, p.1.height_zero, p.1.height_last, fun i ↦ by
-      rcases p.1.step_valid i with h | h | h
+    ⟨p.val.height, p.val.height_zero, p.val.height_last, fun i ↦ by
+      rcases p.val.step_valid i with h | h | h
       · exact Or.inl h
       · exact Or.inr h
-      · exact False.elim (p.2 i ((p.1.step_eq_level_iff i).mpr h))⟩
+      · exact False.elim (p.property i ((p.val.step_eq_level_iff i).mpr h))⟩
   left_inv ω := by ext i; rfl
   right_inv p := by ext i; rfl
 
 @[simp] theorem coe_motzkinSubtypeEquiv {n : ℕ} (ω : DyckPath n) :
-    ((motzkinSubtypeEquiv n) ω).1 = toMotzkinPath n ω := rfl
+    ((motzkinSubtypeEquiv n) ω).val = toMotzkinPath n ω := rfl
 
 /-- `Fintype` instance for `DyckPath n`. -/
 instance instFintype (n : ℕ) : Fintype (DyckPath n) :=
@@ -588,6 +801,68 @@ instance instFintype (n : ℕ) : Fintype (DyckPath n) :=
 instance instUniqueZero : Unique (DyckPath 0) where
   default := ⟨fun _ ↦ 0, rfl, rfl, fun i ↦ Fin.elim0 i⟩
   uniq ω := by ext i; fin_cases i; exact ω.height_zero
+
+/-- Canonical equivalence between `DyckPath n` and `Combinatorics.DyckPath (2 * n) 0 0`. -/
+@[expose]
+def equivCombinatorics (n : ℕ) : DyckPath n ≃ Combinatorics.DyckPath (2 * n) 0 0 :=
+  (motzkinSubtypeEquiv n).trans
+    (Equiv.subtypeEquiv (MotzkinPath.equivCombinatorics (2 * n)) fun ω ↦ by
+      simp only [Combinatorics.MotzkinPath.isDyck_iff, MotzkinPath.step_equivCombinatorics]
+      refine ⟨fun h i heq ↦ h i ?_, fun h i heq ↦ h i ?_⟩
+      · exact MotzkinStep.equivCombinatorics.injective (by simpa using heq)
+      · simp [heq])
+
+@[simp] theorem val_equivCombinatorics {n : ℕ} (ω : DyckPath n) :
+    (equivCombinatorics n ω).val =
+      MotzkinPath.equivCombinatorics (2 * n) (toMotzkinPath n ω) := rfl
+
+theorem height_equivCombinatorics {n : ℕ} (ω : DyckPath n) (t : Fin (2 * n + 1)) :
+    (equivCombinatorics n ω).val.height t = ω.height t := by
+  simp
+
+theorem step_equivCombinatorics {n : ℕ} (ω : DyckPath n) (i : Fin (2 * n)) :
+    (equivCombinatorics n ω).val.step i = (ω.step i).toMotzkinStep.equivCombinatorics := by
+  simp
+
+@[simp] theorem toMotzkinPath_equivCombinatorics_symm {n : ℕ}
+    (η : Combinatorics.DyckPath (2 * n) 0 0) :
+    toMotzkinPath n ((equivCombinatorics n).symm η) =
+      (MotzkinPath.equivCombinatorics (2 * n)).symm η.val := by
+  ext t
+  rfl
+
+@[simp] theorem height_equivCombinatorics_symm {n : ℕ}
+    (η : Combinatorics.DyckPath (2 * n) 0 0) (t : Fin (2 * n + 1)) :
+    ((equivCombinatorics n).symm η).height t = η.val.height t := rfl
+
+@[simp] theorem heightBefore_equivCombinatorics_symm {n : ℕ}
+    (η : Combinatorics.DyckPath (2 * n) 0 0) (i : Fin (2 * n)) :
+    ((equivCombinatorics n).symm η).heightBefore i = η.val.height i.castSucc := rfl
+
+@[simp] theorem toMotzkinStep_step_equivCombinatorics_symm {n : ℕ}
+    (η : Combinatorics.DyckPath (2 * n) 0 0) (i : Fin (2 * n)) :
+    (((equivCombinatorics n).symm η).step i).toMotzkinStep =
+      MotzkinStep.equivCombinatorics.symm (η.val.step i) := by
+  rw [← step_toMotzkinPath, toMotzkinPath_equivCombinatorics_symm,
+    MotzkinPath.step_equivCombinatorics_symm]
+
+/-- Canonical equivalence between `DyckPath n` and `Combinatorics.DyckStepSeq n`. -/
+@[expose]
+def equivStepSeq (n : ℕ) : DyckPath n ≃ Combinatorics.DyckStepSeq n :=
+  (equivCombinatorics n).trans (Combinatorics.dyckPathEquivStepSeq n)
+
+/-- Canonical equivalence between `DyckPath n` and Mathlib's `DyckWord` of semilength `n`. -/
+@[expose]
+def equivDyckWord (n : ℕ) : DyckPath n ≃ { p : _root_.DyckWord // p.semilength = n } :=
+  (equivCombinatorics n).trans (Combinatorics.dyckPathEquivDyckWord n)
+
+@[simp] theorem toList_equivDyckWord {n : ℕ} (ω : DyckPath n) :
+    (equivDyckWord n ω).val.toList = List.ofFn (fun i : Fin (2 * n) ↦ (ω.step i).equivMathlib) := by
+  change (Combinatorics.dyckPathToDyckWord (equivCombinatorics n ω)).val.toList = _
+  rw [Combinatorics.toList_dyckPathToDyckWord]
+  refine List.ext_getElem (by simp) fun i hi _ ↦ ?_
+  simp only [List.getElem_ofFn, step_equivCombinatorics]
+  cases ω.step ⟨i, by simpa using hi⟩ <;> rfl
 
 end DyckPath
 
@@ -702,16 +977,16 @@ def candidateLists (n : ℕ) : Finset (List SchroderStep) :=
 def subtypeEquiv (n : ℕ) :
     SchroderPath n ≃ { l : List SchroderStep // l ∈ candidateLists n } where
   toFun ω := ⟨ω.steps, mem_candidateLists.mpr ⟨ω.horizLen_eq, ω.valid_height⟩⟩
-  invFun p := ⟨p.1, (mem_candidateLists.mp p.2).1, (mem_candidateLists.mp p.2).2⟩
+  invFun p := ⟨p.val, (mem_candidateLists.mp p.property).1, (mem_candidateLists.mp p.property).2⟩
   left_inv ω := by ext; rfl
   right_inv p := by ext; rfl
 
 @[simp] theorem coe_subtypeEquiv {n : ℕ} (ω : SchroderPath n) :
-    ((subtypeEquiv n) ω).1 = ω.steps := rfl
+    ((subtypeEquiv n) ω).val = ω.steps := rfl
 
 @[simp] theorem steps_subtypeEquiv_symm {n : ℕ}
     (p : { l : List SchroderStep // l ∈ candidateLists n }) :
-    ((subtypeEquiv n).symm p).steps = p.1 := rfl
+    ((subtypeEquiv n).symm p).steps = p.val := rfl
 
 /-- `Fintype` instance for `SchroderPath n`. -/
 instance instFintype (n : ℕ) : Fintype (SchroderPath n) :=
@@ -732,7 +1007,7 @@ instance instUniqueZero : Unique (SchroderPath 0) where
 
 /-! ### 3. Parity invariant and 0-Schröder paths -/
 
-/-- Parity invariant (`\label{lem:wlp-schroder-parity}`): at every step index `j` of a Schröder
+/-- Parity invariant: at every step index `j` of a Schröder
 path `ω`, `ω.abscissaBefore j % 2 = ω.heightBefore j % 2`. -/
 theorem abscissaBefore_mod_two_eq_heightBefore_mod_two {n : ℕ} (ω : SchroderPath n)
     (j : Fin ω.steps.length) : ω.abscissaBefore j % 2 = ω.heightBefore j % 2 := by
@@ -783,7 +1058,7 @@ abbrev ZeroSchroderPath (n : ℕ) : Type := {ω : SchroderPath n // ω.IsZeroSch
 instance instUniqueZeroSchroderPathZero : Unique (ZeroSchroderPath 0) where
   default := ⟨default, fun j ↦
     Fin.elim0 (Fin.cast (congrArg List.length SchroderPath.steps_default_zero) j)⟩
-  uniq ω := Subtype.ext (Subsingleton.elim ω.1 default)
+  uniq ω := Subtype.ext (Subsingleton.elim ω.val default)
 
 /-! ### 4. Labelled lattice paths -/
 
@@ -1066,33 +1341,33 @@ structure LabelledZeroSchroderPath (A : ℕ → Type u₁) (B : ℕ → Type u�
   /-- Underlying `0`-Schröder path. -/
   path : ZeroSchroderPath n
   /-- Step label at each step index `j`. -/
-  label : ∀ j : Fin path.1.steps.length,
-    SchroderStep.Label A B (fun _ ↦ C0) (path.1.heightBefore j) path.1.steps[j]
+  label : ∀ j : Fin path.val.steps.length,
+    SchroderStep.Label A B (fun _ ↦ C0) (path.val.heightBefore j) path.val.steps[j]
 
 namespace LabelledZeroSchroderPath
 
 /-- Rise label at step `j`. -/
 @[expose]
 def riseLabel {A : ℕ → Type u₁} {B : ℕ → Type u₂} {C0 : Type u₃} {n : ℕ}
-    (L : LabelledZeroSchroderPath A B C0 n) (j : Fin L.path.1.steps.length)
-    (h : L.path.1.steps[j] = .rise) : A (L.path.1.heightBefore j) :=
-  (cast (congrArg (SchroderStep.Label A B (fun _ ↦ C0) (L.path.1.heightBefore j)) h)
+    (L : LabelledZeroSchroderPath A B C0 n) (j : Fin L.path.val.steps.length)
+    (h : L.path.val.steps[j] = .rise) : A (L.path.val.heightBefore j) :=
+  (cast (congrArg (SchroderStep.Label A B (fun _ ↦ C0) (L.path.val.heightBefore j)) h)
     (L.label j)).down
 
 /-- Fall label at step `j`. -/
 @[expose]
 def fallLabel {A : ℕ → Type u₁} {B : ℕ → Type u₂} {C0 : Type u₃} {n : ℕ}
-    (L : LabelledZeroSchroderPath A B C0 n) (j : Fin L.path.1.steps.length)
-    (h : L.path.1.steps[j] = .fall) : B (L.path.1.heightBefore j) :=
-  (cast (congrArg (SchroderStep.Label A B (fun _ ↦ C0) (L.path.1.heightBefore j)) h)
+    (L : LabelledZeroSchroderPath A B C0 n) (j : Fin L.path.val.steps.length)
+    (h : L.path.val.steps[j] = .fall) : B (L.path.val.heightBefore j) :=
+  (cast (congrArg (SchroderStep.Label A B (fun _ ↦ C0) (L.path.val.heightBefore j)) h)
     (L.label j)).down
 
 /-- Long-level label at step `j`. -/
 @[expose]
 def levelLabel {A : ℕ → Type u₁} {B : ℕ → Type u₂} {C0 : Type u₃} {n : ℕ}
-    (L : LabelledZeroSchroderPath A B C0 n) (j : Fin L.path.1.steps.length)
-    (h : L.path.1.steps[j] = .longLevel) : C0 :=
-  (cast (congrArg (SchroderStep.Label A B (fun _ ↦ C0) (L.path.1.heightBefore j)) h)
+    (L : LabelledZeroSchroderPath A B C0 n) (j : Fin L.path.val.steps.length)
+    (h : L.path.val.steps[j] = .longLevel) : C0 :=
+  (cast (congrArg (SchroderStep.Label A B (fun _ ↦ C0) (L.path.val.heightBefore j)) h)
     (L.label j)).down
 
 /-- Equivalence to the dependent sigma type over `ZeroSchroderPath n`. -/
@@ -1100,20 +1375,20 @@ def levelLabel {A : ℕ → Type u₁} {B : ℕ → Type u₂} {C0 : Type u₃} 
 def sigmaEquiv (A : ℕ → Type u₁) (B : ℕ → Type u₂) (C0 : Type u₃) (n : ℕ) :
     LabelledZeroSchroderPath A B C0 n ≃
       Σ ω : ZeroSchroderPath n,
-        ∀ j : Fin ω.1.steps.length,
-          SchroderStep.Label A B (fun _ ↦ C0) (ω.1.heightBefore j) ω.1.steps[j] where
+        ∀ j : Fin ω.val.steps.length,
+          SchroderStep.Label A B (fun _ ↦ C0) (ω.val.heightBefore j) ω.val.steps[j] where
   toFun L := ⟨L.path, L.label⟩; invFun p := ⟨p.1, p.2⟩; left_inv _ := rfl; right_inv _ := rfl
 
 @[simp] theorem path_sigmaEquiv_symm {A : ℕ → Type u₁} {B : ℕ → Type u₂} {C0 : Type u₃} {n : ℕ}
     (p : Σ ω : ZeroSchroderPath n,
-      ∀ j : Fin ω.1.steps.length,
-        SchroderStep.Label A B (fun _ ↦ C0) (ω.1.heightBefore j) ω.1.steps[j]) :
+      ∀ j : Fin ω.val.steps.length,
+        SchroderStep.Label A B (fun _ ↦ C0) (ω.val.heightBefore j) ω.val.steps[j]) :
     ((sigmaEquiv A B C0 n).symm p).path = p.1 := rfl
 
 @[simp] theorem label_sigmaEquiv_symm {A : ℕ → Type u₁} {B : ℕ → Type u₂} {C0 : Type u₃} {n : ℕ}
     (p : Σ ω : ZeroSchroderPath n,
-      ∀ j : Fin ω.1.steps.length,
-        SchroderStep.Label A B (fun _ ↦ C0) (ω.1.heightBefore j) ω.1.steps[j]) :
+      ∀ j : Fin ω.val.steps.length,
+        SchroderStep.Label A B (fun _ ↦ C0) (ω.val.heightBefore j) ω.val.steps[j]) :
     ((sigmaEquiv A B C0 n).symm p).label = p.2 := rfl
 
 /-- `Fintype` instance for `LabelledZeroSchroderPath`. -/
@@ -1121,8 +1396,8 @@ instance instFintype {A : ℕ → Type u₁} {B : ℕ → Type u₂} {C0 : Type 
     [∀ h, Fintype (A h)] [∀ h, Fintype (B h)] [Fintype C0] (n : ℕ) :
     Fintype (LabelledZeroSchroderPath A B C0 n) :=
   @Fintype.ofEquiv _ _ (@Sigma.instFintype (ZeroSchroderPath n) _
-    (fun ω ↦ @Pi.instFintype (Fin ω.1.steps.length) _ inferInstance inferInstance
-      (fun j ↦ instFintypeSchroderStepLabel (ω.1.heightBefore j) ω.1.steps[j])) inferInstance)
+    (fun ω ↦ @Pi.instFintype (Fin ω.val.steps.length) _ inferInstance inferInstance
+      (fun j ↦ instFintypeSchroderStepLabel (ω.val.heightBefore j) ω.val.steps[j])) inferInstance)
     (sigmaEquiv A B C0 n).symm
 
 /-- `DecidableEq` instance for `LabelledZeroSchroderPath`. -/
@@ -1131,8 +1406,8 @@ instance instDecidableEq {A : ℕ → Type u₁} {B : ℕ → Type u₂} {C0 : T
     DecidableEq (LabelledZeroSchroderPath A B C0 n) :=
   @Equiv.decidableEq _ _ (sigmaEquiv A B C0 n)
     (@instDecidableEqSigma (ZeroSchroderPath n) _ inferInstance
-      (fun ω ↦ @Fintype.decidablePiFintype (Fin ω.1.steps.length) _
-        (fun j ↦ instDecidableEqSchroderStepLabel (ω.1.heightBefore j) ω.1.steps[j])
+      (fun ω ↦ @Fintype.decidablePiFintype (Fin ω.val.steps.length) _
+        (fun j ↦ instDecidableEqSchroderStepLabel (ω.val.heightBefore j) ω.val.steps[j])
         inferInstance))
 
 end LabelledZeroSchroderPath

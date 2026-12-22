@@ -8,7 +8,9 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.Analysis.Matrix.Spectrum
-public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius
+public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Basic
+public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.ProjectionBounds
+public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Trace
 public import TauCeti.Analysis.Matrix.EuclideanLin
 public import TauCeti.Analysis.Matrix.Frobenius
 public import TauCeti.Analysis.Matrix.L2OpNorm
@@ -35,7 +37,7 @@ types, bridged directly to the scoped Mathlib and TauCeti Frobenius structures a
 * `Matrix.frobInnerProd_eq_frobenius_inner`, `Matrix.frobNormOf_eq_frobenius_norm`,
   `Matrix.frobNormSqOf_eq_frobenius_norm_sq`: exact bridges to the scoped Frobenius inner product
   and norm.
-* `Matrix.re_trace_conjTranspose_mul_self`, `Matrix.trace_transpose_mul_self_eq_frobNormSqOf`,
+* `Matrix.trace_transpose_mul_self_eq_frobNormSqOf`,
   `Matrix.trace_mul_transpose_self_eq_frobNormSqOf`: trace formulas for the squared Frobenius norm.
 * `Matrix.frobNormOf_add_le`, `Matrix.norm_frobInnerProd_le`, `Matrix.frobNormOf_mul_le`:
   triangle inequality, Cauchy–Schwarz inequality, and rectangular submultiplicativity.
@@ -51,6 +53,8 @@ types, bridged directly to the scoped Mathlib and TauCeti Frobenius structures a
 * R. A. Horn and C. R. Johnson, *Matrix Analysis*, 2nd ed., Cambridge University Press, 2013,
   Section 5.6.
 * R. Bhatia, *Matrix Analysis*, Graduate Texts in Mathematics 169, Springer, 1997, Section IV.2.
+* Sifat Munim, Aditya Ramamoorthy, *Communication-Efficient Approximate Gradient Coding*,
+  arXiv:2603.22514 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -163,19 +167,16 @@ theorem frobInnerProd_self (A : Matrix m n 𝕜) :
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [RCLike.conj_mul, RCLike.ofReal_pow]
 
-/-- Trace formula `Re tr(Aᴴ A) = ‖A‖_F²` over any `[RCLike 𝕜]`. -/
-theorem re_trace_conjTranspose_mul_self (A : Matrix m n 𝕜) :
-    RCLike.re (Aᴴ * A).trace = frobNormSqOf A := by
-  rw [← frobInnerProd_def, frobInnerProd_self, RCLike.ofReal_re]
-
 /-- Trace formula `Re tr(A Aᴴ) = ‖A‖_F²` over any `[RCLike 𝕜]`. -/
 theorem re_trace_mul_conjTranspose_self_frobenius_api (A : Matrix m n 𝕜) :
     RCLike.re (A * Aᴴ).trace = frobNormSqOf A := by
-  rw [trace_mul_comm, re_trace_conjTranspose_mul_self]
+  rw [re_trace_mul_conjTranspose_self, frobNormSqOf_def]
 
 /-- Real trace formula `tr(Aᵀ A) = ‖A‖_F²`. -/
 theorem trace_transpose_mul_self_eq_frobNormSqOf (A : Matrix m n ℝ) :
     (Aᵀ * A).trace = frobNormSqOf A := by
+  open scoped Matrix.Norms.Frobenius in
+  rw [frobNormSqOf_eq_frobenius_norm_sq]
   simpa [conjTranspose_eq_transpose_of_trivial] using re_trace_conjTranspose_mul_self A
 
 /-- Real trace formula `tr(A Aᵀ) = ‖A‖_F²`. -/
@@ -462,7 +463,9 @@ theorem frobNormOf_mul_le_mul_l2OpNorm [DecidableEq l] [Fintype l]
 theorem frobNormSqOf_mul_eq_of_conjTranspose_mul_self [Fintype l] [DecidableEq m]
     {U : Matrix l m 𝕜} (hU : Uᴴ * U = 1) (A : Matrix m n 𝕜) :
     frobNormSqOf (U * A) = frobNormSqOf A := by
-  rw [← re_trace_conjTranspose_mul_self, ← re_trace_conjTranspose_mul_self, conjTranspose_mul,
+  open scoped Matrix.Norms.Frobenius in
+  rw [frobNormSqOf_eq_frobenius_norm_sq, frobNormSqOf_eq_frobenius_norm_sq,
+    ← re_trace_conjTranspose_mul_self, ← re_trace_conjTranspose_mul_self, conjTranspose_mul,
     Matrix.mul_assoc, ← Matrix.mul_assoc Uᴴ U A, hU, Matrix.one_mul]
 
 /-- Right multiplication by a row-orthonormal matrix preserves `Matrix.frobNormSqOf`. -/

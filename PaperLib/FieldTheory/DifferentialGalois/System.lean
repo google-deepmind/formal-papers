@@ -438,7 +438,7 @@ theorem gaugeTransform_def (D : Derivation C R R) (P : Matrix.GeneralLinearGroup
 
 /-- Gauge transforming `A` by the identity matrix `1` leaves `A` unchanged. -/
 @[simp] theorem gaugeTransform_one (D : Derivation C R R) (A : Matrix ι ι R) :
-    D.gaugeTransform 1 A = A := by simp [gaugeTransform_def, map_one_matrix]
+    D.gaugeTransform 1 A = A := by simp [gaugeTransform_def]
 
 /-- Right-action cocycle law for gauge transformations:
 `D.gaugeTransform (P * Q) A = D.gaugeTransform Q (D.gaugeTransform P A)`. -/
@@ -606,7 +606,7 @@ theorem linearIndependent_of_solutionSubmodule {Λ : Type*} (D : Derivation C E 
     {A : Matrix ι ι E} {v : Λ → D.solutionSubmodule A} (hv : LinearIndependent C v) :
     LinearIndependent E (fun l ↦ (v l : ι → E)) := by
   classical
-  rw [linearIndependent_iff_finset_linearIndependent]
+  rw [linearIndependent_iff_linearIndepOn_finset]
   intro s
   let e : Fin (Fintype.card s) ≃ s := (Fintype.equivFin s).symm
   have hfin : LinearIndependent C (fun k : Fin (Fintype.card s) ↦ v (e k)) :=

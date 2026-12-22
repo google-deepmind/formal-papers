@@ -55,6 +55,12 @@ distortion constraint $\mathbb{E}[d(X, Y)] \le D$.
   `PaperLib.InformationTheory.primalPrivacyFunnel_mix_le`,
   `PaperLib.InformationTheory.convexOn_primalPrivacyFunnel`,
   `PaperLib.InformationTheory.exists_primalPrivacyFunnel_pos_and_zero`.
+
+## References
+
+* Qihong Wu, Jinchuan Tang, Shuping Dang, Gaojie Chen, *Data Privacy and Utility Trade-Off Based
+  on Mutual Information Neural Estimator*, arXiv:2112.09651 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -711,12 +717,12 @@ theorem convexOn_primalPrivacyFunnel [Finite S] [Fintype X] [Fintype Y]
   · rintro D₁ ⟨W₁, hW₁⟩ D₂ ⟨W₂, hW₂⟩ a b ha hb hab
     let a' : ℝ≥0 := ⟨a, ha⟩
     let b' : ℝ≥0 := ⟨b, hb⟩
-    have hab' : a' + b' = 1 := Subtype.ext hab
+    have hab' : a' + b' = 1 := NNReal.eq hab
     exact ⟨channelMix hab' W₁ W₂, channelMix_mem_rdFeasibleChannels hab' hW₁ hW₂⟩
   · rintro D₁ hne₁ D₂ hne₂ a b ha hb hab
     let a' : ℝ≥0 := ⟨a, ha⟩
     let b' : ℝ≥0 := ⟨b, hb⟩
-    have hab' : a' + b' = 1 := Subtype.ext hab
+    have hab' : a' + b' = 1 := NNReal.eq hab
     exact primalPrivacyFunnel_mix_le pSX d hne₁ hne₂ hab'
 
 private theorem rateDistortion_hamming_bool_zero_eq (p : PMF Bool) :

@@ -42,6 +42,12 @@ under standard Lean axioms.
   asking whether $m\text{-index}(B(T_{k,n})) = n - k$ for all $1 \le k \le \lfloor n/2 \rfloor$.
 - `Matroid.minimalMatroid_witnesses`: explicit non-vacuity and sharpness witnesses on $T_{1,3}$ and
   $T_{2,3}$.
+
+## References
+
+* Jiaxuan Chen, Chance Crigler, Shengtao Ding, Dana Paquin, Julian Schennach, *On the magic
+  positivity of the Ehrhart polynomials of dilated base polytope of minimal matroid*,
+  arXiv:2610.32050 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -59,9 +65,9 @@ private lemma ncard_lt_eq_min (k n : ℕ) :
     ({i : Fin n | i.val < k} : Set (Fin n)).ncard = min k n := by
   let S : Set (Fin n) := {i : Fin n | i.val < k}
   let e : S ≃ Fin (min k n) :=
-    { toFun := fun x ↦ ⟨x.1.1, lt_min x.2 x.1.2⟩
+    { toFun := fun x ↦ ⟨x.val.val, lt_min x.property x.val.isLt⟩
       invFun := fun j ↦
-        ⟨⟨j.1, lt_of_lt_of_le j.2 (min_le_right k n)⟩, lt_of_lt_of_le j.2 (min_le_left k n)⟩
+        ⟨⟨j.val, lt_of_lt_of_le j.isLt (min_le_right k n)⟩, lt_of_lt_of_le j.isLt (min_le_left k n)⟩
       left_inv := fun x ↦ Subtype.ext (Fin.ext rfl)
       right_inv := fun j ↦ Fin.ext rfl }
   rw [← Nat.card_coe_set_eq, Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_fin]
@@ -70,13 +76,13 @@ private lemma ncard_ge_eq_sub (k n : ℕ) :
     ({i : Fin n | k ≤ i.val} : Set (Fin n)).ncard = n - k := by
   let S : Set (Fin n) := {i : Fin n | k ≤ i.val}
   let e : S ≃ Fin (n - k) :=
-    { toFun := fun x ↦ ⟨x.1.1 - k, by
-        have hx1 := x.1.2
-        have hx2 : k ≤ x.1.1 := x.2
+    { toFun := fun x ↦ ⟨x.val.val - k, by
+        have hx1 := x.val.isLt
+        have hx2 : k ≤ x.val.val := x.property
         omega⟩
-      invFun := fun j ↦ ⟨⟨k + j.1, by omega⟩, Nat.le_add_right k j.1⟩
+      invFun := fun j ↦ ⟨⟨k + j.val, by omega⟩, Nat.le_add_right k j.val⟩
       left_inv := fun x ↦ Subtype.ext (Fin.ext (by
-        have hx2 : k ≤ x.1.1 := x.2
+        have hx2 : k ≤ x.val.val := x.property
         simp; omega))
       right_inv := fun j ↦ Fin.ext (by simp) }
   rw [← Nat.card_coe_set_eq, Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_fin]
@@ -336,137 +342,142 @@ theorem minimalMatroid_card_bases {k n : ℕ} (hk : k ≤ n) :
     {B : Set (Fin n) | (minimalMatroid k n).IsBase B ∧ (B ∩ A₀).ncard = 1}
   let e : (B₀ × A₀) ≃ S₁ :=
     { toFun := fun p ↦
-        ⟨insert p.2.1 (B₀ \ {p.1.1}), by
-          have hp2B : p.2.1 ∉ B₀ := fun h ↦ by
-            have h1 := h; have h2 := p.2.2
+        ⟨insert p.2.val (B₀ \ {p.1.val}), by
+          have hp2B : p.2.val ∉ B₀ := fun h ↦ by
+            have h1 := h; have h2 := p.2.property
             simp only [B₀, A₀, mem_ofPred_eq] at h2 h1; omega
-          have hp2not : p.2.1 ∉ B₀ \ {p.1.1} := fun h ↦ hp2B h.1
-          have hsubcard : (B₀ \ {p.1.1}).ncard = k - 1 := by
-            rw [ncard_sdiff (singleton_subset_iff.mpr p.1.2), hB₀card, ncard_singleton]
-          have hcard : (insert p.2.1 (B₀ \ {p.1.1})).ncard = k := by
-            rw [ncard_insert_of_notMem hp2not (B₀ \ {p.1.1}).toFinite, hsubcard]
+          have hp2not : p.2.val ∉ B₀ \ {p.1.val} := fun h ↦ hp2B h.1
+          have hsubcard : (B₀ \ {p.1.val}).ncard = k - 1 := by
+            rw [ncard_sdiff (singleton_subset_iff.mpr p.1.property), hB₀card, ncard_singleton]
+          have hcard : (insert p.2.val (B₀ \ {p.1.val})).ncard = k := by
+            rw [ncard_insert_of_notMem hp2not (B₀ \ {p.1.val}).toFinite, hsubcard]
             have h1k : 1 ≤ k := by
-              have h1 := p.1.1.2; have h2 := p.1.2; simp only [B₀, mem_ofPred_eq] at *; omega
+              have h1 := p.1.val.isLt; have h2 :=
+                  p.1.property; simp only [B₀, mem_ofPred_eq] at *; omega
             omega
-          have hA : insert p.2.1 (B₀ \ {p.1.1}) ∩ A₀ = {p.2.1} := by
+          have hA : insert p.2.val (B₀ \ {p.1.val}) ∩ A₀ = {p.2.val} := by
             ext i; simp only [mem_inter_iff, mem_insert_iff, mem_sdiff, mem_singleton_iff, B₀, A₀,
               mem_ofPred_eq]
             exact ⟨fun ⟨hi, hiA⟩ ↦ hi.elim (fun h ↦ h) (fun ⟨hiB, _⟩ ↦ by omega),
-              by rintro rfl; exact ⟨Or.inl rfl, p.2.2⟩⟩
+              by rintro rfl; exact ⟨Or.inl rfl, p.2.property⟩⟩
           refine ⟨(minimalMatroid_isBase_iff hk).mpr ⟨hcard, ?_⟩, ?_⟩
           · rw [show {i : Fin n | k ≤ i.val} = A₀ from rfl, hA, ncard_singleton]
           · rw [hA, ncard_singleton]⟩
       invFun := fun B ↦ by
-        have hB := B.2
-        have hB₀_sing : (B₀ \ B.1).ncard = 1 := by
+        have hB := B.property
+        have hB₀_sing : (B₀ \ B.val).ncard = 1 := by
           have h1 := (minimalMatroid_isBase_iff hk).mp hB.1
-          have hpartB : B.1 = (B.1 ∩ B₀) ∪ (B.1 ∩ A₀) := by
+          have hpartB : B.val = (B.val ∩ B₀) ∪ (B.val ∩ A₀) := by
             ext i; simp only [B₀, A₀, mem_union, mem_inter_iff, mem_ofPred_eq]
             exact ⟨fun hi ↦ (lt_or_ge i.val k).imp (fun h ↦ ⟨hi, h⟩) (fun h ↦ ⟨hi, h⟩),
               by rintro (⟨hi, _⟩ | ⟨hi, _⟩) <;> exact hi⟩
-          have hdisjB : Disjoint (B.1 ∩ B₀) (B.1 ∩ A₀) := Set.disjoint_left.mpr fun i h1 h2 ↦ by
+          have hdisjB : Disjoint (B.val ∩ B₀) (B.val ∩ A₀) := Set.disjoint_left.mpr fun i h1 h2 ↦ by
             simp only [B₀, A₀, mem_inter_iff, mem_ofPred_eq] at h1 h2; omega
-          have hBB₀ : (B.1 ∩ B₀).ncard = k - 1 := by
-            have := ncard_union_eq hdisjB (B.1 ∩ B₀).toFinite (B.1 ∩ A₀).toFinite
+          have hBB₀ : (B.val ∩ B₀).ncard = k - 1 := by
+            have := ncard_union_eq hdisjB (B.val ∩ B₀).toFinite (B.val ∩ A₀).toFinite
             rw [← hpartB, h1.1, hB.2] at this
             omega
-          have hsub_eq : B₀ \ B.1 = B₀ \ (B.1 ∩ B₀) := by ext i; simp
+          have hsub_eq : B₀ \ B.val = B₀ \ (B.val ∩ B₀) := by ext i; simp
           rw [hsub_eq, ncard_sdiff inter_subset_right, hB₀card, hBB₀]
           have hposk : 1 ≤ k := by
             have := h1.1; have := hB.2
-            have hle : (B.1 ∩ A₀).ncard ≤ B.1.ncard := ncard_le_ncard inter_subset_left B.1.toFinite
+            have hle : (B.val ∩ A₀).ncard ≤ B.val.ncard :=
+                ncard_le_ncard inter_subset_left B.val.toFinite
             omega
           omega
         let a : Fin n := Classical.choose (ncard_eq_one.mp hB.2)
-        have ha : B.1 ∩ A₀ = {a} := Classical.choose_spec (ncard_eq_one.mp hB.2)
+        have ha : B.val ∩ A₀ = {a} := Classical.choose_spec (ncard_eq_one.mp hB.2)
         let b : Fin n := Classical.choose (ncard_eq_one.mp hB₀_sing)
-        have hb : B₀ \ B.1 = {b} := Classical.choose_spec (ncard_eq_one.mp hB₀_sing)
-        have hbB₀ : b ∈ B₀ := (show b ∈ B₀ \ B.1 from hb ▸ mem_singleton b).1
-        have haA₀ : a ∈ A₀ := (show a ∈ B.1 ∩ A₀ from ha ▸ mem_singleton a).2
+        have hb : B₀ \ B.val = {b} := Classical.choose_spec (ncard_eq_one.mp hB₀_sing)
+        have hbB₀ : b ∈ B₀ := (show b ∈ B₀ \ B.val from hb ▸ mem_singleton b).1
+        have haA₀ : a ∈ A₀ := (show a ∈ B.val ∩ A₀ from ha ▸ mem_singleton a).2
         exact (⟨b, hbB₀⟩, ⟨a, haA₀⟩)
       left_inv := fun p ↦ by
         ext1
         · apply Subtype.ext
-          have hp2B : p.2.1 ∉ B₀ := fun h ↦ by
-            have h1 := h; have h2 := p.2.2; simp only [B₀, A₀, mem_ofPred_eq] at h2 h1; omega
-          have hdiff : B₀ \ insert p.2.1 (B₀ \ {p.1.1}) = {p.1.1} := by
+          have hp2B : p.2.val ∉ B₀ := fun h ↦ by
+            have h1 := h; have h2 := p.2.property; simp only [B₀, A₀, mem_ofPred_eq] at h2 h1; omega
+          have hdiff : B₀ \ insert p.2.val (B₀ \ {p.1.val}) = {p.1.val} := by
             ext i; simp only [mem_sdiff, mem_insert_iff, mem_singleton_iff]
             constructor
             · rintro ⟨hiB₀, hnot⟩
               by_contra hip
               exact hnot (Or.inr ⟨hiB₀, hip⟩)
             · rintro rfl
-              refine ⟨p.1.2, ?_⟩
+              refine ⟨p.1.property, ?_⟩
               rintro (h21 | ⟨_, hnot⟩)
-              · exact hp2B (h21 ▸ p.1.2)
+              · exact hp2B (h21 ▸ p.1.property)
               · exact hnot rfl
           set invB := Classical.choose
-            (ncard_eq_one.mp (show (B₀ \ insert p.2.1 (B₀ \ {p.1.1})).ncard = 1 by
+            (ncard_eq_one.mp (show (B₀ \ insert p.2.val (B₀ \ {p.1.val})).ncard = 1 by
               rw [hdiff, ncard_singleton]))
-          have hspec : B₀ \ insert p.2.1 (B₀ \ {p.1.1}) = {invB} :=
+          have hspec : B₀ \ insert p.2.val (B₀ \ {p.1.val}) = {invB} :=
             Classical.choose_spec (ncard_eq_one.mp
-              (show (B₀ \ insert p.2.1 (B₀ \ {p.1.1})).ncard = 1 by rw [hdiff, ncard_singleton]))
+              (show (B₀ \ insert p.2.val (B₀ \ {p.1.val})).ncard =
+                  1 by rw [hdiff, ncard_singleton]))
           rw [hdiff] at hspec
           exact (singleton_eq_singleton_iff.mp hspec).symm
         · apply Subtype.ext
-          have hinter : insert p.2.1 (B₀ \ {p.1.1}) ∩ A₀ = {p.2.1} := by
+          have hinter : insert p.2.val (B₀ \ {p.1.val}) ∩ A₀ = {p.2.val} := by
             ext i; simp only [mem_inter_iff, mem_insert_iff, mem_sdiff, mem_singleton_iff, B₀, A₀,
               mem_ofPred_eq]
             exact ⟨fun ⟨hi, hiA⟩ ↦ hi.elim (fun h ↦ h) (fun ⟨hiB, _⟩ ↦ by omega),
-              by rintro rfl; exact ⟨Or.inl rfl, p.2.2⟩⟩
+              by rintro rfl; exact ⟨Or.inl rfl, p.2.property⟩⟩
           set invA := Classical.choose
-            (ncard_eq_one.mp (show (insert p.2.1 (B₀ \ {p.1.1}) ∩ A₀).ncard = 1 by
+            (ncard_eq_one.mp (show (insert p.2.val (B₀ \ {p.1.val}) ∩ A₀).ncard = 1 by
               rw [hinter, ncard_singleton]))
-          have hspec : insert p.2.1 (B₀ \ {p.1.1}) ∩ A₀ = {invA} :=
+          have hspec : insert p.2.val (B₀ \ {p.1.val}) ∩ A₀ = {invA} :=
             Classical.choose_spec (ncard_eq_one.mp
-              (show (insert p.2.1 (B₀ \ {p.1.1}) ∩ A₀).ncard = 1 by rw [hinter, ncard_singleton]))
+              (show (insert p.2.val (B₀ \ {p.1.val}) ∩ A₀).ncard =
+                  1 by rw [hinter, ncard_singleton]))
           rw [hinter] at hspec
           exact (singleton_eq_singleton_iff.mp hspec).symm
       right_inv := fun B ↦ by
         apply Subtype.ext
-        have hB := B.2
-        have hB₀_sing : (B₀ \ B.1).ncard = 1 := by
+        have hB := B.property
+        have hB₀_sing : (B₀ \ B.val).ncard = 1 := by
           have h1 := (minimalMatroid_isBase_iff hk).mp hB.1
-          have hpartB : B.1 = (B.1 ∩ B₀) ∪ (B.1 ∩ A₀) := by
+          have hpartB : B.val = (B.val ∩ B₀) ∪ (B.val ∩ A₀) := by
             ext i; simp only [B₀, A₀, mem_union, mem_inter_iff, mem_ofPred_eq]
             exact ⟨fun hi ↦ (lt_or_ge i.val k).imp (fun h ↦ ⟨hi, h⟩) (fun h ↦ ⟨hi, h⟩),
               by rintro (⟨hi, _⟩ | ⟨hi, _⟩) <;> exact hi⟩
-          have hdisjB : Disjoint (B.1 ∩ B₀) (B.1 ∩ A₀) := Set.disjoint_left.mpr fun i h1 h2 ↦ by
+          have hdisjB : Disjoint (B.val ∩ B₀) (B.val ∩ A₀) := Set.disjoint_left.mpr fun i h1 h2 ↦ by
             simp only [B₀, A₀, mem_inter_iff, mem_ofPred_eq] at h1 h2; omega
-          have hBB₀ : (B.1 ∩ B₀).ncard = k - 1 := by
-            have := ncard_union_eq hdisjB (B.1 ∩ B₀).toFinite (B.1 ∩ A₀).toFinite
+          have hBB₀ : (B.val ∩ B₀).ncard = k - 1 := by
+            have := ncard_union_eq hdisjB (B.val ∩ B₀).toFinite (B.val ∩ A₀).toFinite
             rw [← hpartB, h1.1, hB.2] at this
             omega
-          have hsub_eq : B₀ \ B.1 = B₀ \ (B.1 ∩ B₀) := by ext i; simp
+          have hsub_eq : B₀ \ B.val = B₀ \ (B.val ∩ B₀) := by ext i; simp
           rw [hsub_eq, ncard_sdiff inter_subset_right, hB₀card, hBB₀]
           have hposk : 1 ≤ k := by
             have := h1.1; have := hB.2
-            have hle : (B.1 ∩ A₀).ncard ≤ B.1.ncard := ncard_le_ncard inter_subset_left B.1.toFinite
+            have hle : (B.val ∩ A₀).ncard ≤ B.val.ncard :=
+                ncard_le_ncard inter_subset_left B.val.toFinite
             omega
           omega
         set a := Classical.choose (ncard_eq_one.mp hB.2)
-        have ha : B.1 ∩ A₀ = {a} := Classical.choose_spec (ncard_eq_one.mp hB.2)
+        have ha : B.val ∩ A₀ = {a} := Classical.choose_spec (ncard_eq_one.mp hB.2)
         set b := Classical.choose (ncard_eq_one.mp hB₀_sing)
-        have hb : B₀ \ B.1 = {b} := Classical.choose_spec (ncard_eq_one.mp hB₀_sing)
+        have hb : B₀ \ B.val = {b} := Classical.choose_spec (ncard_eq_one.mp hB₀_sing)
         ext i
         simp only [mem_insert_iff, mem_sdiff, mem_singleton_iff]
         constructor
         · rintro (rfl | ⟨hiB₀, hib⟩)
-          · exact (show a ∈ B.1 ∩ A₀ from ha ▸ mem_singleton a).1
+          · exact (show a ∈ B.val ∩ A₀ from ha ▸ mem_singleton a).1
           · by_contra hiB
-            have hmem : i ∈ B₀ \ B.1 := ⟨hiB₀, hiB⟩
+            have hmem : i ∈ B₀ \ B.val := ⟨hiB₀, hiB⟩
             rw [hb, mem_singleton_iff] at hmem
             exact hib hmem
         · intro hiB
           by_cases hiA : i ∈ A₀
           · left
-            have hmem : i ∈ B.1 ∩ A₀ := ⟨hiB, hiA⟩
+            have hmem : i ∈ B.val ∩ A₀ := ⟨hiB, hiA⟩
             rw [ha, mem_singleton_iff] at hmem
             exact hmem
           · right
             have hiB₀ : i ∈ B₀ := by simp only [B₀, A₀, mem_ofPred_eq] at hiA ⊢; omega
             refine ⟨hiB₀, fun hib ↦ ?_⟩
-            have hmem : i ∈ B₀ \ B.1 := by
+            have hmem : i ∈ B₀ \ B.val := by
               rw [hb, mem_singleton_iff]
               exact hib
             exact hmem.2 hiB }
@@ -594,15 +605,15 @@ private lemma sym_card_eq_choose_add (m s : ℕ) (hm : 1 ≤ m) :
     {u : Fin m → ℕ | ∑ i : Fin m, u i = s}.ncard = (s + (m - 1)).choose (m - 1) := by
   let S : Set (Fin m → ℕ) := {u | ∑ i : Fin m, u i = s}
   let e : Sym (Fin m) s ≃ S :=
-    { toFun := fun σ ↦ ⟨fun i ↦ Multiset.count i σ.1, by
-        change ∑ i : Fin m, Multiset.count i σ.1 = s
-        have hsub : σ.1.toFinset ⊆ Finset.univ := Finset.subset_univ _
+    { toFun := fun σ ↦ ⟨fun i ↦ Multiset.count i σ.val, by
+        change ∑ i : Fin m, Multiset.count i σ.val = s
+        have hsub : σ.val.toFinset ⊆ Finset.univ := Finset.subset_univ _
         rw [← Finset.sum_subset hsub (fun x _ hx ↦ Multiset.count_eq_zero.mpr (by simpa using hx)),
-          Multiset.toFinset_sum_count_eq, σ.2]⟩
-      invFun := fun u ↦ ⟨Finset.univ.sum fun i : Fin m ↦ Multiset.replicate (u.1 i) i, by
+          Multiset.toFinset_sum_count_eq, σ.property]⟩
+      invFun := fun u ↦ ⟨Finset.univ.sum fun i : Fin m ↦ Multiset.replicate (u.val i) i, by
         rw [Multiset.card_sum]
         simp only [Multiset.card_replicate]
-        exact u.2⟩
+        exact u.property⟩
       left_inv := fun σ ↦ Subtype.ext <| by
         ext i; simp only [Multiset.count_sum', Multiset.count_replicate]
         rw [Finset.sum_eq_single i (fun _ _ hyi ↦ by simp [hyi])
@@ -716,13 +727,13 @@ theorem ehrhartCount_minimalMatroid {k n : ℕ} (hk : 1 ≤ k) (hkn : k < n) (t 
           Finset.sum_empty, add_zero]
         nlinarith
   let Fib : Fin (t + 1) → Type := fun s ↦
-    {u : Fin (n - k) → ℕ // ∑ j, u j = s.1} × {v : Fin k → ℕ // ∑ j, v j = s.1}
+    {u : Fin (n - k) → ℕ // ∑ j, u j = s.val} × {v : Fin k → ℕ // ∑ j, v j = s.val}
   have hsumA_bij : ∀ f : Fin n → ℤ,
-      ∑ j : Fin (n - k), f ⟨k + j.1, by omega⟩ = ∑ i ∈ A₀f, f i := fun f ↦ by
+      ∑ j : Fin (n - k), f ⟨k + j.val, by omega⟩ = ∑ i ∈ A₀f, f i := fun f ↦ by
     symm
     refine Finset.sum_nbij'
-      (fun i : Fin n ↦ ⟨i.1 - k, by have := i.isLt; omega⟩)
-      (fun j : Fin (n - k) ↦ ⟨k + j.1, by omega⟩)
+      (fun i : Fin n ↦ ⟨i.val - k, by have := i.isLt; omega⟩)
+      (fun j : Fin (n - k) ↦ ⟨k + j.val, by omega⟩)
       (fun _ _ ↦ Finset.mem_univ _)
       (fun j _ ↦ by simp [A₀f])
       (fun i hi ↦ Fin.ext (by
@@ -733,10 +744,10 @@ theorem ehrhartCount_minimalMatroid {k n : ℕ} (hk : 1 ≤ k) (hkn : k < n) (t 
         simp only [A₀f, Finset.mem_filter, Finset.mem_univ, true_and] at hi
         congr 1; exact Fin.ext (by dsimp only; omega))
   have hsumB_bij : ∀ f : Fin n → ℤ,
-      ∑ i ∈ B₀f, f i = ∑ j : Fin k, f ⟨j.1, by omega⟩ := fun f ↦
+      ∑ i ∈ B₀f, f i = ∑ j : Fin k, f ⟨j.val, by omega⟩ := fun f ↦
     Finset.sum_nbij'
-      (fun i : Fin n ↦ if h : i.1 < k then (⟨i.1, h⟩ : Fin k) else ⟨0, hk⟩)
-      (fun j : Fin k ↦ ⟨j.1, by omega⟩)
+      (fun i : Fin n ↦ if h : i.val < k then (⟨i.val, h⟩ : Fin k) else ⟨0, hk⟩)
+      (fun j : Fin k ↦ ⟨j.val, by omega⟩)
       (fun _ _ ↦ Finset.mem_univ _)
       (fun j _ ↦ by simp [B₀f])
       (fun i hi ↦ Fin.ext (by
@@ -753,46 +764,47 @@ theorem ehrhartCount_minimalMatroid {k n : ℕ} (hk : 1 ≤ k) (hkn : k < n) (t 
   have hdisjBA : Disjoint B₀f A₀f := Finset.disjoint_left.mpr fun i h1 h2 ↦ by
     simp only [B₀f, A₀f, Finset.mem_filter] at h1 h2; omega
   have hsigma_ext : ∀ {s₁ s₂ : Fin (t + 1)}
-      {u₁ : {u : Fin (n - k) → ℕ // ∑ j, u j = s₁.1}}
-      {v₁ : {v : Fin k → ℕ // ∑ j, v j = s₁.1}}
-      {u₂ : {u : Fin (n - k) → ℕ // ∑ j, u j = s₂.1}}
-      {v₂ : {v : Fin k → ℕ // ∑ j, v j = s₂.1}},
-      s₁ = s₂ → (∀ j, u₁.1 j = u₂.1 j) → (∀ j, v₁.1 j = v₂.1 j) →
+      {u₁ : {u : Fin (n - k) → ℕ // ∑ j, u j = s₁.val}}
+      {v₁ : {v : Fin k → ℕ // ∑ j, v j = s₁.val}}
+      {u₂ : {u : Fin (n - k) → ℕ // ∑ j, u j = s₂.val}}
+      {v₂ : {v : Fin k → ℕ // ∑ j, v j = s₂.val}},
+      s₁ = s₂ → (∀ j, u₁.val j = u₂.val j) → (∀ j, v₁.val j = v₂.val j) →
       (⟨s₁, u₁, v₁⟩ : (s : Fin (t + 1)) × Fib s) = ⟨s₂, u₂, v₂⟩ := by
     rintro s₁ s₂ ⟨u₁, hu₁⟩ ⟨v₁, hv₁⟩ ⟨u₂, hu₂⟩ ⟨v₂, hv₂⟩ rfl h1 h2
     congr 1
     exact Prod.ext (Subtype.ext (funext h1)) (Subtype.ext (funext h2))
   let e : S' ≃ (s : Fin (t + 1)) × Fib s :=
     { toFun := fun z ↦ by
-        have hz := z.2
-        have hAsum0 : 0 ≤ ∑ i ∈ A₀f, z.1 i := Finset.sum_nonneg fun i _ ↦ hz.1 i
-        let sNat : ℕ := (∑ i ∈ A₀f, z.1 i).toNat
+        have hz := z.property
+        have hAsum0 : 0 ≤ ∑ i ∈ A₀f, z.val i := Finset.sum_nonneg fun i _ ↦ hz.1 i
+        let sNat : ℕ := (∑ i ∈ A₀f, z.val i).toNat
         have hs_le : sNat ≤ t := by
           have := hz.2.2.2
           omega
         refine ⟨⟨sNat, Nat.lt_succ_of_le hs_le⟩,
-          ⟨fun j ↦ (z.1 ⟨k + j.1, by omega⟩).toNat, ?_⟩,
-          ⟨fun j ↦ (t : ℤ).toNat - (z.1 ⟨j.1, by omega⟩).toNat, ?_⟩⟩
-        · have hA_int : (∑ j : Fin (n - k), ((z.1 ⟨k + j.1, by omega⟩).toNat : ℤ)) =
-              ∑ i ∈ A₀f, z.1 i := by
-            rw [← hsumA_bij z.1]
+          ⟨fun j ↦ (z.val ⟨k + j.val, by omega⟩).toNat, ?_⟩,
+          ⟨fun j ↦ (t : ℤ).toNat - (z.val ⟨j.val, by omega⟩).toNat, ?_⟩⟩
+        · have hA_int : (∑ j : Fin (n - k), ((z.val ⟨k + j.val, by omega⟩).toNat : ℤ)) =
+              ∑ i ∈ A₀f, z.val i := by
+            rw [← hsumA_bij z.val]
             refine Finset.sum_congr rfl fun j _ ↦ Int.toNat_of_nonneg (hz.1 _)
           exact Nat.cast_injective (R := ℤ) (by
             dsimp only [sNat]
             rw [Nat.cast_sum, hA_int, Int.toNat_of_nonneg hAsum0])
-        · have hB_int : ∑ j : Fin k, z.1 ⟨j.1, by omega⟩ = (k * t : ℤ) - ∑ i ∈ A₀f, z.1 i := by
-            have htot : ∑ i : Fin n, z.1 i =
-                ∑ j : Fin k, z.1 ⟨j.1, by omega⟩ + ∑ i ∈ A₀f, z.1 i := by
+        · have hB_int : ∑ j : Fin k, z.val ⟨j.val, by omega⟩ =
+            (k * t : ℤ) - ∑ i ∈ A₀f, z.val i := by
+            have htot : ∑ i : Fin n, z.val i =
+                ∑ j : Fin k, z.val ⟨j.val, by omega⟩ + ∑ i ∈ A₀f, z.val i := by
               rw [hpartBA, Finset.sum_union hdisjBA, hsumB_bij]
             have := hz.2.2.1
             linarith
-          have hB_nat : ∑ j : Fin k, (t - (z.1 ⟨j.1, by omega⟩).toNat) = sNat := by
-            have hle_j : ∀ j : Fin k, (z.1 ⟨j.1, by omega⟩).toNat ≤ t := fun j ↦ by
-              have := hz.2.1 ⟨j.1, by omega⟩ j.2
-              have := hz.1 ⟨j.1, by omega⟩
+          have hB_nat : ∑ j : Fin k, (t - (z.val ⟨j.val, by omega⟩).toNat) = sNat := by
+            have hle_j : ∀ j : Fin k, (z.val ⟨j.val, by omega⟩).toNat ≤ t := fun j ↦ by
+              have := hz.2.1 ⟨j.val, by omega⟩ j.isLt
+              have := hz.1 ⟨j.val, by omega⟩
               omega
-            have hcast : ∀ j : Fin k, ((t - (z.1 ⟨j.1, by omega⟩).toNat : ℕ) : ℤ) =
-                (t : ℤ) - z.1 ⟨j.1, by omega⟩ := fun j ↦ by
+            have hcast : ∀ j : Fin k, ((t - (z.val ⟨j.val, by omega⟩).toNat : ℕ) : ℤ) =
+                (t : ℤ) - z.val ⟨j.val, by omega⟩ := fun j ↦ by
               rw [Nat.cast_sub (hle_j j), Int.toNat_of_nonneg (hz.1 _)]
             exact Nat.cast_injective (R := ℤ) (by
               dsimp only [sNat]
@@ -802,60 +814,61 @@ theorem ehrhartCount_minimalMatroid {k n : ℕ} (hk : 1 ≤ k) (hkn : k < n) (t 
               ring)
           simpa using hB_nat
       invFun := fun ⟨s, u, v⟩ ↦
-        ⟨fun i ↦ if hi : i.val < k then (t : ℤ) - (v.1 ⟨i.val, hi⟩ : ℤ)
-          else (u.1 ⟨i.val - k, by have := i.isLt; omega⟩ : ℤ), by
+        ⟨fun i ↦ if hi : i.val < k then (t : ℤ) - (v.val ⟨i.val, hi⟩ : ℤ)
+          else (u.val ⟨i.val - k, by have := i.isLt; omega⟩ : ℤ), by
           refine ⟨fun i ↦ ?_, fun i hi ↦ ?_, ?_, ?_⟩
           · by_cases hi : i.val < k
-            · have hv : v.1 ⟨i.val, hi⟩ ≤ s.1 :=
-                (Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ _)).trans_eq v.2
-              have hst : s.1 ≤ t := Nat.lt_succ_iff.mp s.isLt
+            · have hv : v.val ⟨i.val, hi⟩ ≤ s.val :=
+                (Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _)
+                    (Finset.mem_univ _)).trans_eq v.property
+              have hst : s.val ≤ t := Nat.lt_succ_iff.mp s.isLt
               simp only [hi, ↓reduceDIte]
               omega
             · simp [hi]
           · simp only [hi, ↓reduceDIte]
             omega
           · rw [hpartBA, Finset.sum_union hdisjBA]
-            have hsumB : ∑ i ∈ B₀f, (if hi : i.val < k then (t : ℤ) - (v.1 ⟨i.val, hi⟩ : ℤ)
-                else (u.1 ⟨i.val - k, by have := i.isLt; omega⟩ : ℤ)) =
-                (k * t : ℤ) - (s.1 : ℤ) := by
+            have hsumB : ∑ i ∈ B₀f, (if hi : i.val < k then (t : ℤ) - (v.val ⟨i.val, hi⟩ : ℤ)
+                else (u.val ⟨i.val - k, by have := i.isLt; omega⟩ : ℤ)) =
+                (k * t : ℤ) - (s.val : ℤ) := by
               rw [hsumB_bij]
-              have hB1 : ∑ j : Fin k, (if hi : (⟨j.1, by omega⟩ : Fin n).val < k then
-                  (t : ℤ) - (v.1 ⟨(⟨j.1, by omega⟩ : Fin n).val, hi⟩ : ℤ)
-                  else (u.1 ⟨(⟨j.1, by omega⟩ : Fin n).val - k, by omega⟩ : ℤ)) =
-                  ∑ j : Fin k, ((t : ℤ) - (v.1 j : ℤ)) := by
+              have hB1 : ∑ j : Fin k, (if hi : (⟨j.val, by omega⟩ : Fin n).val < k then
+                  (t : ℤ) - (v.val ⟨(⟨j.val, by omega⟩ : Fin n).val, hi⟩ : ℤ)
+                  else (u.val ⟨(⟨j.val, by omega⟩ : Fin n).val - k, by omega⟩ : ℤ)) =
+                  ∑ j : Fin k, ((t : ℤ) - (v.val j : ℤ)) := by
                 refine Finset.sum_congr rfl fun j _ ↦ ?_
                 simp [j.isLt]
               rw [hB1, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_fin, nsmul_eq_mul,
-                ← Nat.cast_sum, v.2]
-            have hsumA : ∑ i ∈ A₀f, (if hi : i.val < k then (t : ℤ) - (v.1 ⟨i.val, hi⟩ : ℤ)
-                else (u.1 ⟨i.val - k, by have := i.isLt; omega⟩ : ℤ)) = (s.1 : ℤ) := by
+                ← Nat.cast_sum, v.property]
+            have hsumA : ∑ i ∈ A₀f, (if hi : i.val < k then (t : ℤ) - (v.val ⟨i.val, hi⟩ : ℤ)
+                else (u.val ⟨i.val - k, by have := i.isLt; omega⟩ : ℤ)) = (s.val : ℤ) := by
               rw [← hsumA_bij]
-              have hA1 : ∑ j : Fin (n - k), (if hi : (⟨k + j.1, by omega⟩ : Fin n).val < k then
-                  (t : ℤ) - (v.1 ⟨(⟨k + j.1, by omega⟩ : Fin n).val, hi⟩ : ℤ)
-                  else (u.1 ⟨(⟨k + j.1, by omega⟩ : Fin n).val - k, by omega⟩ : ℤ)) =
-                  ∑ j : Fin (n - k), (u.1 j : ℤ) := by
+              have hA1 : ∑ j : Fin (n - k), (if hi : (⟨k + j.val, by omega⟩ : Fin n).val < k then
+                  (t : ℤ) - (v.val ⟨(⟨k + j.val, by omega⟩ : Fin n).val, hi⟩ : ℤ)
+                  else (u.val ⟨(⟨k + j.val, by omega⟩ : Fin n).val - k, by omega⟩ : ℤ)) =
+                  ∑ j : Fin (n - k), (u.val j : ℤ) := by
                 refine Finset.sum_congr rfl fun j _ ↦ ?_
-                have hnot : ¬ (k + j.1 < k) := by omega
+                have hnot : ¬ (k + j.val < k) := by omega
                 simp [hnot]
-              rw [hA1, ← Nat.cast_sum, u.2]
+              rw [hA1, ← Nat.cast_sum, u.property]
             rw [hsumB, hsumA]; ring
           · rw [← hsumA_bij]
-            have hA1 : ∑ j : Fin (n - k), (if hi : (⟨k + j.1, by omega⟩ : Fin n).val < k then
-                (t : ℤ) - (v.1 ⟨(⟨k + j.1, by omega⟩ : Fin n).val, hi⟩ : ℤ)
-                else (u.1 ⟨(⟨k + j.1, by omega⟩ : Fin n).val - k, by omega⟩ : ℤ)) =
-                ∑ j : Fin (n - k), (u.1 j : ℤ) := by
+            have hA1 : ∑ j : Fin (n - k), (if hi : (⟨k + j.val, by omega⟩ : Fin n).val < k then
+                (t : ℤ) - (v.val ⟨(⟨k + j.val, by omega⟩ : Fin n).val, hi⟩ : ℤ)
+                else (u.val ⟨(⟨k + j.val, by omega⟩ : Fin n).val - k, by omega⟩ : ℤ)) =
+                ∑ j : Fin (n - k), (u.val j : ℤ) := by
               refine Finset.sum_congr rfl fun j _ ↦ ?_
-              have hnot : ¬ (k + j.1 < k) := by omega
+              have hnot : ¬ (k + j.val < k) := by omega
               simp [hnot]
-            rw [hA1, ← Nat.cast_sum, u.2]
+            rw [hA1, ← Nat.cast_sum, u.property]
             exact_mod_cast Nat.lt_succ_iff.mp s.isLt⟩
       left_inv := fun z ↦ Subtype.ext <| funext fun i ↦ by
-        have hz := z.2
+        have hz := z.property
         by_cases hi : i.val < k
         · simp only [hi, ↓reduceDIte]
           have heq : (⟨(⟨i.val, hi⟩ : Fin k).val, by omega⟩ : Fin n) = i := Fin.ext rfl
           rw [heq]
-          have hv : (t : ℤ) - z.1 i ≥ 0 := by have := hz.2.1 i hi; omega
+          have hv : (t : ℤ) - z.val i ≥ 0 := by have := hz.2.1 i hi; omega
           have h1 := hz.1 i
           omega
         · simp only [hi, ↓reduceDIte]
@@ -864,26 +877,26 @@ theorem ehrhartCount_minimalMatroid {k n : ℕ} (hk : 1 ≤ k) (hkn : k < n) (t 
           exact Int.toNat_of_nonneg (hz.1 i)
       right_inv := fun ⟨s, u, v⟩ ↦ by
         have hAsum : ∑ i ∈ A₀f,
-            (if hi : i.val < k then (t : ℤ) - (v.1 ⟨i.val, hi⟩ : ℤ)
-              else (u.1 ⟨i.val - k, by have := i.isLt; omega⟩ : ℤ)) = (s.1 : ℤ) := by
+            (if hi : i.val < k then (t : ℤ) - (v.val ⟨i.val, hi⟩ : ℤ)
+              else (u.val ⟨i.val - k, by have := i.isLt; omega⟩ : ℤ)) = (s.val : ℤ) := by
           rw [← hsumA_bij]
-          have hA2 : ∑ j : Fin (n - k), (if hi : (⟨k + j.1, by omega⟩ : Fin n).val < k then
-              (t : ℤ) - (v.1 ⟨(⟨k + j.1, by omega⟩ : Fin n).val, hi⟩ : ℤ)
-              else (u.1 ⟨(⟨k + j.1, by omega⟩ : Fin n).val - k, by omega⟩ : ℤ)) =
-              ∑ j : Fin (n - k), (u.1 j : ℤ) := by
+          have hA2 : ∑ j : Fin (n - k), (if hi : (⟨k + j.val, by omega⟩ : Fin n).val < k then
+              (t : ℤ) - (v.val ⟨(⟨k + j.val, by omega⟩ : Fin n).val, hi⟩ : ℤ)
+              else (u.val ⟨(⟨k + j.val, by omega⟩ : Fin n).val - k, by omega⟩ : ℤ)) =
+              ∑ j : Fin (n - k), (u.val j : ℤ) := by
             refine Finset.sum_congr rfl fun j _ ↦ ?_
-            have hnot : ¬ (k + j.1 < k) := by omega
+            have hnot : ¬ (k + j.val < k) := by omega
             simp [hnot]
-          rw [hA2, ← Nat.cast_sum, u.2]
-        have hs_eq : (∑ i ∈ A₀f, (if hi : i.val < k then (t : ℤ) - (v.1 ⟨i.val, hi⟩ : ℤ)
-            else (u.1 ⟨i.val - k, by have := i.isLt; omega⟩ : ℤ))).toNat = s.1 := by
+          rw [hA2, ← Nat.cast_sum, u.property]
+        have hs_eq : (∑ i ∈ A₀f, (if hi : i.val < k then (t : ℤ) - (v.val ⟨i.val, hi⟩ : ℤ)
+            else (u.val ⟨i.val - k, by have := i.isLt; omega⟩ : ℤ))).toNat = s.val := by
           rw [hAsum]; simp
         refine hsigma_ext (Fin.ext hs_eq) (fun j ↦ ?_) (fun j ↦ ?_)
-        · have hnot : ¬ (k + j.1 < k) := by omega
+        · have hnot : ¬ (k + j.val < k) := by omega
           simp [hnot, Int.toNat_natCast]
-        · have hv : v.1 j ≤ t :=
-            ((Finset.single_le_sum (f := v.1) (fun _ _ ↦ Nat.zero_le _)
-              (Finset.mem_univ j)).trans_eq v.2).trans (Nat.lt_succ_iff.mp s.isLt)
+        · have hv : v.val j ≤ t :=
+            ((Finset.single_le_sum (f := v.val) (fun _ _ ↦ Nat.zero_le _)
+              (Finset.mem_univ j)).trans_eq v.property).trans (Nat.lt_succ_iff.mp s.isLt)
           simp; omega }
   have hncard_S : S'.ncard =
       ∑ s ∈ Finset.range (t + 1),
@@ -899,14 +912,14 @@ theorem ehrhartCount_minimalMatroid {k n : ℕ} (hk : 1 ≤ k) (hkn : k < n) (t 
       rw [sym_card_eq_choose_add k s hk]
       exact (Nat.choose_pos (by omega)).ne'
     have hfinFib : ∀ s : Fin (t + 1), Finite (Fib s) := fun s ↦ by
-      have : Finite {u : Fin (n - k) → ℕ // ∑ j, u j = s.1} := hfinU s.1
-      have : Finite {v : Fin k → ℕ // ∑ j, v j = s.1} := hfinV s.1
+      have : Finite {u : Fin (n - k) → ℕ // ∑ j, u j = s.val} := hfinU s.val
+      have : Finite {v : Fin k → ℕ // ∑ j, v j = s.val} := hfinV s.val
       dsimp only [Fib]
       infer_instance
     rw [← Nat.card_coe_set_eq, Nat.card_congr e, @Nat.card_sigma _ Fib _ hfinFib]
     have hprod_card : ∀ s : Fin (t + 1), Nat.card (Fib s) =
-        Nat.card {u : Fin (n - k) → ℕ // ∑ j, u j = s.1} *
-          Nat.card {v : Fin k → ℕ // ∑ j, v j = s.1} := fun s ↦ Nat.card_prod _ _
+        Nat.card {u : Fin (n - k) → ℕ // ∑ j, u j = s.val} *
+          Nat.card {v : Fin k → ℕ // ∑ j, v j = s.val} := fun s ↦ Nat.card_prod _ _
     simp_rw [hprod_card]
     rw [Fin.sum_univ_eq_sum_range (fun s ↦
       Nat.card {u : Fin (n - k) → ℕ // ∑ j, u j = s} *

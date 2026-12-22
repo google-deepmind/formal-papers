@@ -41,6 +41,11 @@ Steiner segments via the sixth root of unity `ζ₆ = exp (iπ / 3)`:
   `EuclideanGeometry.fermatObj_torricelliFermatPoint_eq_norm`,
   `EuclideanGeometry.arg_torricelliFermatPoint_sub_eq_arg`,
   `EuclideanGeometry.fermatObj_le_of_allAnglesLeTwoPiDivThree`.
+
+## References
+
+* Jayadev S. Athreya, David Aulicino, Harry Richman, *Counting Tripods on the Torus*,
+  arXiv:2111.01891 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -891,7 +896,7 @@ theorem arg_torricelliFermatPoint_sub_eq_arg {A B C : ℂ}
   have hAng' : InnerProductGeometry.angle (B - A) (C - A) < 2 * π / 3 := hAngleA
   have hpos := (angle_lt_two_pi_div_three_iff_torricelliExpr hABC).mp hAng'
   rw [torricelliFermatPoint_sub_self]
-  exact Complex.arg_real_mul _ (div_pos hpos hu2pos)
+  exact Complex.arg_ofReal_mul (div_pos hpos hu2pos) _
 
 /-- Specialization of `arg_torricelliFermatPoint_sub_eq_arg` when all three angles are strictly
 less than `2π / 3`. -/

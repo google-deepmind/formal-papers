@@ -283,8 +283,8 @@ lemma exists_entire_div_oneSubInvX {g : ℕ → ℂ_[p]} (hg : IsPadicEntire p g
 def IsPadicEntire.toTateDisk {g : ℕ → ℂ_[p]} (hg : IsPadicEntire p g) (r : PosReal) :
     TateDisk p r :=
   TateDisk.ofFun g <| by
-    obtain ⟨C, hCnn, hC⟩ := hg (2 * r.1) (mul_pos (by norm_num) r.2)
-    refine squeeze_zero (fun k => mul_nonneg (norm_nonneg _) (pow_nonneg r.2.le k))
+    obtain ⟨C, hCnn, hC⟩ := hg (2 * r.val) (mul_pos (by norm_num) r.property)
+    refine squeeze_zero (fun k => mul_nonneg (norm_nonneg _) (pow_nonneg r.property.le k))
       (fun k => ?_)
       (show Tendsto (fun k : ℕ => C * (1 / 2 : ℝ) ^ k) atTop (nhds 0) by
         simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num : (0 : ℝ) ≤ 1 / 2)
@@ -292,7 +292,7 @@ def IsPadicEntire.toTateDisk {g : ℕ → ℂ_[p]} (hg : IsPadicEntire p g) (r :
     have h1 := hC k
     rw [mul_pow] at h1
     calc
-      ‖g k‖ * r.1 ^ k = (‖g k‖ * (2 ^ k * r.1 ^ k)) * (1 / 2 : ℝ) ^ k := by
+      ‖g k‖ * r.val ^ k = (‖g k‖ * (2 ^ k * r.val ^ k)) * (1 / 2 : ℝ) ^ k := by
         rw [one_div, inv_pow]; field_simp
       _ ≤ C * (1 / 2 : ℝ) ^ k := mul_le_mul_of_nonneg_right h1 (by positivity)
 

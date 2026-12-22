@@ -42,6 +42,11 @@ on $Q(t)$ and $P(t) = Q(t)^{-1}$ under persistence of excitation and signal boun
 * **Witnesses**: `Matrix.planarHarmonicSig`, `Matrix.constUnitSig`,
   `Matrix.isContinuousPersistentlyExciting_cos_sin`, and
   `Matrix.not_isContinuousPersistentlyExciting_const`.
+
+## References
+
+* Nursefa Zengin, Baris Fidan, Ladan Khoshnevisan, *Lyapunov Analysis of Least Squares Based
+  Direct Adaptive Control*, arXiv:2007.08578 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

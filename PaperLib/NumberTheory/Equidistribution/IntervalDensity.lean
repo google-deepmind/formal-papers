@@ -68,6 +68,11 @@ multiples of nonconstant integer polynomials:
   `Real.setAsymptoticDensity_fract_mul_intPolynomial_eval_iUnion`,
   `Real.not_hasAsymptoticDensity_fract_mul_const_intPolynomial`: integer-polynomial Weyl--Lawton
   theorems, interval-union density specializations, and degree sharpness.
+
+## References
+
+* Yuchen Ding, Huixi Li, Zihan Zhang, *Note on a conjecture of Sárközy on special sequences*,
+  arXiv:2509.25025 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

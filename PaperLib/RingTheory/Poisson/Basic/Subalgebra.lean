@@ -266,7 +266,7 @@ theorem isPoissonSubalgebra_iff (B : P →ₗ[R] P →ₗ[R] P) (S : Subalgebra 
 def restrictSubalgebra (B : P →ₗ[R] P →ₗ[R] P)
     (S : Subalgebra R P) (hS : B.IsPoissonSubalgebra S) : S →ₗ[R] S →ₗ[R] S where
   toFun f :=
-    { toFun := fun g ↦ ⟨B f.1 g.1, hS f.1 f.2 g.1 g.2⟩
+    { toFun := fun g ↦ ⟨B f.val g.val, hS f.val f.property g.val g.property⟩
       map_add' := fun g₁ g₂ ↦ Subtype.ext (by simp)
       map_smul' := fun r g ↦ Subtype.ext (by simp) }
   map_add' f₁ f₂ := by ext g; simp
@@ -276,7 +276,8 @@ def restrictSubalgebra (B : P →ₗ[R] P →ₗ[R] P)
 theorem restrictSubalgebra_def (B : P →ₗ[R] P →ₗ[R] P)
     (S : Subalgebra R P) (hS : B.IsPoissonSubalgebra S) (f g : S) :
     B.restrictSubalgebra S hS f g =
-      ⟨B f.1 g.1, (isPoissonSubalgebra_iff B S).mp hS f.1 f.2 g.1 g.2⟩ := by rfl
+      ⟨B f.val g.val, (isPoissonSubalgebra_iff B S).mp hS f.val f.property g.val g.property⟩ :=
+          by rfl
 
 /-- Coercion of `B.restrictSubalgebra S hS f g` to `P` equals `B f g`. -/
 @[simp, grind =]
@@ -289,10 +290,10 @@ theorem IsPoissonBracket.isPoissonBracket_restrictSubalgebra {B : P →ₗ[R] P 
     (hB : B.IsPoissonBracket) (S : Subalgebra R P) (hS : B.IsPoissonSubalgebra S) :
     (B.restrictSubalgebra S hS).IsPoissonBracket := by
   rw [isPoissonBracket_iff]
-  refine ⟨fun f ↦ Subtype.ext (hB.apply_self f.1),
+  refine ⟨fun f ↦ Subtype.ext (hB.apply_self f.val),
     fun f g h ↦ Subtype.ext ?_, fun f g h ↦ Subtype.ext ?_⟩
-  · simpa using hB.jacobi f.1 g.1 h.1
-  · simpa using hB.leibniz_right f.1 g.1 h.1
+  · simpa using hB.jacobi f.val g.val h.val
+  · simpa using hB.leibniz_right f.val g.val h.val
 
 /-- The canonical inclusion `S.val : S →ₐ[R] P` of a Poisson subalgebra is a Poisson algebra
 morphism. -/
@@ -364,7 +365,7 @@ theorem IsPoissonBracket.restrictSubalgebra_poissonCenter {B : P →ₗ[R] P →
     (hB : B.IsPoissonBracket) :
     B.restrictSubalgebra hB.poissonCenter hB.isPoissonSubalgebra_poissonCenter = 0 := by
   ext f g
-  exact hB.mem_poissonCenter_iff.mp f.2 g.1
+  exact hB.mem_poissonCenter_iff.mp f.property g.val
 
 /-- The Poisson idealizer `hB.poissonIdealizer I` of any ideal `I : Ideal P` is a Poisson
 subalgebra. -/

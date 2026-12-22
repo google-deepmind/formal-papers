@@ -63,6 +63,12 @@ Diophantine frequency vectors and linear homological equations in Hamiltonian pe
   `Dynamics.eq_laplaceResolvent_of_bounded_hasDerivAt`,
   `Dynamics.hyperbolic_normal_homological_resolvent`: Laplace resolvent solution and uniqueness for
   hyperbolic normal homological equations.
+
+## References
+
+* Álvaro Fernández-Mora, Àlex Haro, Rafael de la Llave, Josep-Maria Mondelo, *Simultaneous
+  computation of whiskered tori and their whiskers in Hamiltonian systems using flow maps*,
+  arXiv:2507.06123 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -745,7 +751,7 @@ private lemma norm_homologicalFourierSol_mul_exp_le {ω : ι → ℝ} {γ τ s �
     have hexp_split :
         Real.exp (-s * intL1Norm k) * Real.exp ((s - σ) * intL1Norm k) =
           Real.exp (-(σ / 2) * intL1Norm k) * (Real.exp (-(σ / 2))) ^ intL1Norm k := by
-      rw [← Real.exp_add, ← Real.exp_nat_mul, ← Real.exp_add]
+      rw [← Real.exp_add, ← Real.exp_natCast_mul, ← Real.exp_add]
       congr 1
       ring
     calc

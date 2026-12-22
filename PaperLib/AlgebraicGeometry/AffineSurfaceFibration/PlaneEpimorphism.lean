@@ -281,7 +281,7 @@ private theorem fin_val_dvd_card {m a b : ℕ} (hab : a * b = m) (ha : 0 < a) :
     (Finset.univ.filter (fun k : Fin m ↦ a ∣ (k : ℕ))).card = b := by
   let f : Fin b ↪ Fin m :=
     ⟨fun r ↦ ⟨a * (r : ℕ), by
-        have hlt : a * (r : ℕ) < a * b := Nat.mul_lt_mul_of_pos_left r.2 ha
+        have hlt : a * (r : ℕ) < a * b := Nat.mul_lt_mul_of_pos_left r.isLt ha
         omega⟩,
       fun r₁ r₂ h ↦ Fin.ext (Nat.eq_of_mul_eq_mul_left ha (congrArg Fin.val h))⟩
   have hmap : Finset.univ.map f = Finset.univ.filter (fun k : Fin m ↦ a ∣ (k : ℕ)) := by
@@ -292,7 +292,7 @@ private theorem fin_val_dvd_card {m a b : ℕ} (hab : a * b = m) (ha : 0 < a) :
       exact ⟨r, rfl⟩
     · rintro ⟨r, hr⟩
       have hrb : r < b := by
-        have hk : a * r < a * b := by rw [← hr, hab]; exact k.2
+        have hk : a * r < a * b := by rw [← hr, hab]; exact k.isLt
         exact Nat.lt_of_mul_lt_mul_left hk
       exact ⟨⟨r, hrb⟩, Fin.ext hr.symm⟩
   rw [← hmap, Finset.card_map, Finset.card_fin]
@@ -460,7 +460,7 @@ private theorem cluster_approxRoot_val {F : Type*} [Field F] [CharZero F]
     have hk_pos : 0 < k_nat := by
       by_cases hji : (j : ℕ) ≤ (i : ℕ) <;> simp only [k_nat, hji, ↓reduceIte] <;> omega
     have hk_lt_q : k_nat < q := by
-      have hi := i.2; have hj := j.2
+      have hi := i.isLt; have hj := j.isLt
       by_cases hji : (j : ℕ) ≤ (i : ℕ) <;> simp only [k_nat, hji, ↓reduceIte] <;> omega
     have hk_lt_m : k_nat < m := lt_of_lt_of_le hk_lt_q (by nlinarith)
     have hk_ndvd_q : ¬ (q ∣ k_nat) := fun h ↦
@@ -572,7 +572,7 @@ private theorem cluster_approxRoot_val {F : Type*} [Field F] [CharZero F]
         have h2 := Int.emod_add_mul_ediv ((j₂ : ℤ) - (i : ℤ)) (q : ℤ)
         refine ⟨((j₁ : ℤ) - (i : ℤ)) / (q : ℤ) - ((j₂ : ℤ) - (i : ℤ)) / (q : ℤ), ?_⟩
         linarith
-      have hj₁ := j₁.2; have hj₂ := j₂.2
+      have hj₁ := j₁.isLt; have hj₂ := j₂.isLt
       obtain ⟨c, hc⟩ := hdvd
       have hc0 : c = 0 := by nlinarith
       rw [hc0, mul_zero] at hc
@@ -604,13 +604,13 @@ private theorem cluster_approxRoot_val {F : Type*} [Field F] [CharZero F]
     · intro j _; exact hrot_val j
   let idxEquiv : Fin q × Fin d ≃ Fin m :=
     { toFun := fun p ↦ ⟨(p.1 : ℕ) + q * (p.2 : ℕ), by
-        have h1 := p.1.2; have h2 := p.2.2; nlinarith [hdq]⟩
+        have h1 := p.1.isLt; have h2 := p.2.isLt; nlinarith [hdq]⟩
       invFun := fun k ↦ (⟨(k : ℕ) % q, Nat.mod_lt _ hq_pos⟩,
-        ⟨(k : ℕ) / q, Nat.div_lt_of_lt_mul (by rw [mul_comm, hdq]; exact k.2)⟩)
+        ⟨(k : ℕ) / q, Nat.div_lt_of_lt_mul (by rw [mul_comm, hdq]; exact k.isLt)⟩)
       left_inv := fun ⟨i, r⟩ ↦ by
         ext
-        · simp [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt i.2]
-        · simp [Nat.add_mul_div_left _ _ hq_pos, Nat.div_eq_of_lt i.2]
+        · simp [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt i.isLt]
+        · simp [Nat.add_mul_div_left _ _ hq_pos, Nat.div_eq_of_lt i.isLt]
       right_inv := fun k ↦ Fin.ext (by simp [Nat.mod_add_div]) }
   have hΦ_prod_eq : Φ.map evX = ∏ i : Fin q, ∏ r : Fin d, (X - C (g_arr i r)) := by
     rw [hfac, ← Fintype.prod_prod_type']
@@ -714,7 +714,7 @@ private theorem cluster_approxRoot_val {F : Type*} [Field F] [CharZero F]
         Valued.v (g₀ - g_arr ⟨0, hq_pos⟩ r) = ε := by
       intro r hr
       have hr0 : r ≠ ⟨0, hd_pos⟩ := (Finset.mem_erase.mp hr).1
-      have hlt_qr : q * (r : ℕ) < m := by nlinarith [r.2, hdq]
+      have hlt_qr : q * (r : ℕ) < m := by nlinarith [r.isLt, hdq]
       set k : Fin m := ⟨q * (r : ℕ), hlt_qr⟩
       have hk0 : k ≠ ⟨0, hmpos⟩ := fun h ↦ hr0 (Fin.ext (by
         have hv := congrArg Fin.val h
@@ -909,7 +909,7 @@ private theorem not_adjoin_eq_top_of_lt_not_dvd {F : Type*} [Field F] [IsAlgClos
       refine Finset.prod_congr rfl fun k hk ↦ hval_not_dvd_e₁ k ?_
       rw [he₁_eq1, Nat.div_one]
       intro hmk
-      have hk0 : (k : ℕ) = 0 := Nat.eq_zero_of_dvd_of_lt hmk k.2
+      have hk0 : (k : ℕ) = 0 := Nat.eq_zero_of_dvd_of_lt hmk k.isLt
       exact (Finset.mem_erase.mp hk).1 (Fin.ext hk0)
     rw [← exp_sum_eq_prod, Finset.sum_const, Finset.card_erase_of_mem (Finset.mem_univ _),
       Finset.card_fin, nsmul_eq_mul] at hprod_eq
@@ -956,7 +956,7 @@ private theorem not_adjoin_eq_top_of_lt_not_dvd {F : Type*} [Field F] [IsAlgClos
         by_contra h0
         have hr0 : r = 0 := by omega
         exact hk0 (Fin.ext (by simp [hr, hr0]))
-      have hr_lt_d : r < d := by nlinarith [k.2, hdq]
+      have hr_lt_d : r < d := by nlinarith [k.isLt, hdq]
       have hcoeff_qh : diff.coeff q_h ≠ 0 := by
         rw [coeff_sub_rescale]
         refine mul_ne_zero (fun h0 ↦ ?_) hq_coeff
@@ -1258,7 +1258,7 @@ theorem exists_common_root_deriv_or_double_point {K : Type*} [Field K] [IsAlgClo
     · rintro ⟨a, rfl⟩
       change (a : K[X]) * 1 ∈ A
       rw [mul_one]
-      exact a.2
+      exact a.property
     · intro hp
       exact ⟨⟨p, hp⟩, by change p * 1 = p; ring⟩
   let M := K[X] ⧸ A_sub
@@ -1270,7 +1270,7 @@ theorem exists_common_root_deriv_or_double_point {K : Type*} [Field K] [IsAlgClo
       smul_mem' := fun c {a} ha p ↦ by
         change ((c : K[X]) * (a : K[X])) * p ∈ A
         rw [mul_assoc]
-        exact Subalgebra.mul_mem A c.2 (ha p) }
+        exact Subalgebra.mul_mem A c.property (ha p) }
   have hI_ann_ne_top : I_ann ≠ ⊤ := by
     intro htop
     have h1 : (1 : A) ∈ I_ann := by rw [htop]; trivial

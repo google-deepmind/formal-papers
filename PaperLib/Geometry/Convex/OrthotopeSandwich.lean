@@ -49,6 +49,11 @@ orthotope sandwich for every nonempty, bounded, open convex domain `Ω : Opens (
   `Convex.exists_affineIsometryEquiv_orthotopeOpen_sandwich`: rigid affine-isometric orthotope
   sandwiching for compact convex bodies with nonempty interior and for nonempty bounded open convex
   domains in `EuclideanSpace ℝ (Fin n)` (`1 ≤ n`).
+
+## References
+
+* Kei Funano, *A note on the distribution of Neumann eigenvalues of the Laplacian on a Euclidean
+  convex domain*, arXiv:2603.16135 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

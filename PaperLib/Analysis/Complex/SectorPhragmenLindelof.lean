@@ -60,6 +60,12 @@ rigidity theorems from exterior boundedness and polynomial growth along splittin
   `Complex.exp_bounded_outside_rightHalfPlane_not_isConst`,
   `Complex.id_bounded_outside_overwide_polarSector_not_isConst`: non-vacuity and sharpness
   witnesses.
+
+## References
+
+* Sergey Tumanov, *Completeness theorem for the system of eigenfunctions of the complex
+  Schr\"odinger operator $\mathscr{L}_c=-d^2/dx^2+cx^\alpha$*, arXiv:2101.01680 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1351,7 +1357,7 @@ theorem exp_sq_unbounded_on_quarterPlane_polarSector :
   · intro r _
     have hpow : ((r : ℂ) * exp ((-(Real.pi / 4 : ℝ) : ℂ) * I)) ^ 2 =
         ((r ^ 2 : ℝ) : ℂ) * exp (((-(Real.pi / 2) : ℝ) : ℂ) * I) := by
-      rw [mul_pow, ← exp_nat_mul, Nat.cast_ofNat, ← ofReal_pow]
+      rw [mul_pow, ← exp_natCast_mul, Nat.cast_ofNat, ← ofReal_pow]
       congr 2
       push_cast
       ring
@@ -1361,7 +1367,7 @@ theorem exp_sq_unbounded_on_quarterPlane_polarSector :
   · intro r _
     have hpow : ((r : ℂ) * exp (((Real.pi / 4 : ℝ) : ℂ) * I)) ^ 2 =
         ((r ^ 2 : ℝ) : ℂ) * exp (((Real.pi / 2 : ℝ) : ℂ) * I) := by
-      rw [mul_pow, ← exp_nat_mul, Nat.cast_ofNat, ← ofReal_pow]
+      rw [mul_pow, ← exp_natCast_mul, Nat.cast_ofNat, ← ofReal_pow]
       congr 2
       push_cast
       ring

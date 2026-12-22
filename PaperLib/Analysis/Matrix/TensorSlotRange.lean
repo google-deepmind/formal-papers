@@ -41,6 +41,11 @@ numerical ranges under standard Lean axioms.
   `Matrix.convex_jointNumericalRange_toEuclideanCLM_blockDiagonal'`,
   `Matrix.jointNumericalRange_toEuclideanCLM_blockDiagonal'_of_convex`: unitary conjugation and
   reindexing invariance, plus block-diagonal convexity and convex-hull characterization.
+
+## References
+
+* Priyanka Grover, Sushil Singla, *A distance formula for tuples of operators*, arXiv:2206.01503
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -71,7 +76,7 @@ private lemma exists_common_eigenvector_fin :
       ext x; exact DFunLike.congr_fun (hcomm i.succ j.succ) (x : V)
     obtain ⟨w, hw_ne, hw_eig⟩ := exists_common_eigenvector_fin m T' hcomm'
     refine ⟨(w : V), Submodule.coe_eq_zero.not.mpr hw_ne, Fin.cases
-      ⟨μ₀, Module.End.mem_eigenspace_iff.mp w.2⟩ fun j ↦ ?_⟩
+      ⟨μ₀, Module.End.mem_eigenspace_iff.mp w.property⟩ fun j ↦ ?_⟩
     obtain ⟨μ, hμ⟩ := hw_eig j
     exact ⟨μ, congrArg Subtype.val hμ⟩
 

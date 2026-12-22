@@ -52,19 +52,19 @@ variable {V : Type*} [DecidableEq V]
 `H : SimpleGraph B`, assigning a weight to every simple path between the canonical endpoints of
 each demand edge `e : H.edgeFinset`. -/
 abbrev BoundaryFlow (G : SimpleGraph V) (B : Finset V) (H : SimpleGraph B) [Fintype H.edgeSet] :=
-  ∀ e : H.edgeFinset, G.Path (e.1.out.1 : V) (e.1.out.2 : V) → ℝ
+  ∀ e : H.edgeFinset, G.Path (e.val.out.1 : V) (e.val.out.2 : V) → ℝ
 
 /-- The integral boundary flow determined by selecting one simple path `choice e` for each demand
 edge `e : H.edgeFinset`. -/
 noncomputable def indicatorBoundaryFlow (G : SimpleGraph V) (B : Finset V) (H : SimpleGraph B)
-    [Fintype H.edgeSet] (choice : ∀ e : H.edgeFinset, G.Path (e.1.out.1 : V) (e.1.out.2 : V)) :
+    [Fintype H.edgeSet] (choice : ∀ e : H.edgeFinset, G.Path (e.val.out.1 : V) (e.val.out.2 : V)) :
     BoundaryFlow G B H :=
   fun e p ↦ if p = choice e then 1 else 0
 
 @[simp]
 lemma indicatorBoundaryFlow_apply (G : SimpleGraph V) (B : Finset V) (H : SimpleGraph B)
-    [Fintype H.edgeSet] (choice : ∀ e : H.edgeFinset, G.Path (e.1.out.1 : V) (e.1.out.2 : V))
-    (e : H.edgeFinset) (p : G.Path (e.1.out.1 : V) (e.1.out.2 : V)) :
+    [Fintype H.edgeSet] (choice : ∀ e : H.edgeFinset, G.Path (e.val.out.1 : V) (e.val.out.2 : V))
+    (e : H.edgeFinset) (p : G.Path (e.val.out.1 : V) (e.val.out.2 : V)) :
     indicatorBoundaryFlow G B H choice e p = if p = choice e then 1 else 0 := rfl
 
 end BoundaryFlowsDef
@@ -77,13 +77,14 @@ variable {V : Type*} [Fintype V] [DecidableEq V]
 of a boundary flow `F` at a vertex `v : V`. -/
 noncomputable def vertexCongestion (G : SimpleGraph V) [DecidableRel G.Adj]
     (B : Finset V) (H : SimpleGraph B) [Fintype H.edgeSet] (F : BoundaryFlow G B H) (v : V) : ℝ :=
-  ∑ e : H.edgeFinset, ∑ p : G.Path (e.1.out.1 : V) (e.1.out.2 : V),
-    if v ∈ p.1.support then F e p else 0
+  ∑ e : H.edgeFinset, ∑ p : G.Path (e.val.out.1 : V) (e.val.out.2 : V),
+    if v ∈ p.val.support then F e p else 0
 
 lemma vertexCongestion_def (G : SimpleGraph V) [DecidableRel G.Adj] (B : Finset V)
     (H : SimpleGraph B) [Fintype H.edgeSet] (F : BoundaryFlow G B H) (v : V) :
     vertexCongestion G B H F v = ∑ e : H.edgeFinset,
-      ∑ p : G.Path (e.1.out.1 : V) (e.1.out.2 : V), if v ∈ p.1.support then F e p else 0 := rfl
+      ∑ p : G.Path (e.val.out.1 : V) (e.val.out.2 : V), if v ∈ p.val.support then F e p else 0 :=
+        rfl
 
 /-- The vertex $1$-congestion $\mathrm{con}_1(F) = \sum_{v \in V} C_F(v)$. -/
 noncomputable def flowCongestionOne (G : SimpleGraph V) [DecidableRel G.Adj]
@@ -163,7 +164,7 @@ lemma isIntegralCompleteBoundaryFlow_iff (G : SimpleGraph V) [DecidableRel G.Adj
 
 lemma isIntegralHBoundaryFlow_indicatorBoundaryFlow (G : SimpleGraph V) [DecidableRel G.Adj]
     (B : Finset V) (H : SimpleGraph B) [Fintype H.edgeSet]
-    (choice : ∀ e : H.edgeFinset, G.Path (e.1.out.1 : V) (e.1.out.2 : V)) :
+    (choice : ∀ e : H.edgeFinset, G.Path (e.val.out.1 : V) (e.val.out.2 : V)) :
     IsIntegralHBoundaryFlow G B H (indicatorBoundaryFlow G B H choice) :=
   ⟨⟨fun _ _ ↦ by simp [indicatorBoundaryFlow]; split_ifs <;> norm_num,
     fun _ ↦ by simp [indicatorBoundaryFlow]⟩,
@@ -171,9 +172,9 @@ lemma isIntegralHBoundaryFlow_indicatorBoundaryFlow (G : SimpleGraph V) [Decidab
 
 lemma vertexCongestion_indicatorBoundaryFlow (G : SimpleGraph V) [DecidableRel G.Adj]
     (B : Finset V) (H : SimpleGraph B) [Fintype H.edgeSet]
-    (choice : ∀ e : H.edgeFinset, G.Path (e.1.out.1 : V) (e.1.out.2 : V)) (v : V) :
+    (choice : ∀ e : H.edgeFinset, G.Path (e.val.out.1 : V) (e.val.out.2 : V)) (v : V) :
     vertexCongestion G B H (indicatorBoundaryFlow G B H choice) v =
-      ∑ e : H.edgeFinset, if v ∈ (choice e).1.support then (1 : ℝ) else 0 := by
+      ∑ e : H.edgeFinset, if v ∈ (choice e).val.support then (1 : ℝ) else 0 := by
   rw [vertexCongestion_def]; refine Finset.sum_congr rfl fun e _ ↦ ?_
   rw [Finset.sum_eq_single (choice e)]
   · simp [indicatorBoundaryFlow_apply]
@@ -184,7 +185,7 @@ lemma vertexCongestion_indicatorBoundaryFlow (G : SimpleGraph V) [DecidableRel G
 theorem isIntegralHBoundaryFlow_iff_exists_choice (G : SimpleGraph V) [DecidableRel G.Adj]
     (B : Finset V) (H : SimpleGraph B) [Fintype H.edgeSet] (F : BoundaryFlow G B H) :
     IsIntegralHBoundaryFlow G B H F ↔
-      ∃ choice : ∀ e : H.edgeFinset, G.Path (e.1.out.1 : V) (e.1.out.2 : V),
+      ∃ choice : ∀ e : H.edgeFinset, G.Path (e.val.out.1 : V) (e.val.out.2 : V),
         F = indicatorBoundaryFlow G B H choice := by
   refine ⟨fun ⟨⟨hnn, hsum⟩, hint⟩ ↦ ?_, fun ⟨c, hc⟩ ↦ hc ▸
     isIntegralHBoundaryFlow_indicatorBoundaryFlow G B H c⟩
@@ -243,9 +244,10 @@ theorem exists_isIntegralCompleteBoundaryFlow_and_not_fin2 :
       ¬ IsUnitCompleteBoundaryFlow (⊤ : SimpleGraph (Fin 2)) Finset.univ F) := by
   refine ⟨?_, ⟨fun _ _ ↦ 0, fun h ↦ ?_⟩⟩
   · have hpath : ∀ e : (⊤ : SimpleGraph (Finset.univ : Finset (Fin 2))).edgeFinset,
-        (⊤ : SimpleGraph (Fin 2)).Path (e.1.out.1 : Fin 2) (e.1.out.2 : Fin 2) := fun e ↦ by
-      have hmem := mem_edgeFinset.mp e.2; rw [← Sym2.mk_fst_out_snd_out e.1, mem_edgeSet] at hmem
-      have hadj : (⊤ : SimpleGraph (Fin 2)).Adj (e.1.out.1 : Fin 2) (e.1.out.2 : Fin 2) :=
+        (⊤ : SimpleGraph (Fin 2)).Path (e.val.out.1 : Fin 2) (e.val.out.2 : Fin 2) := fun e ↦ by
+      have hmem := mem_edgeFinset.mp e.property; rw [← Sym2.mk_fst_out_snd_out e.val,
+        mem_edgeSet] at hmem
+      have hadj : (⊤ : SimpleGraph (Fin 2)).Adj (e.val.out.1 : Fin 2) (e.val.out.2 : Fin 2) :=
         fun h ↦ hmem (Subtype.ext h)
       exact ⟨Walk.cons hadj Walk.nil, Walk.IsPath.cons Walk.IsPath.nil (by simp [hadj.ne])⟩
     exact ⟨indicatorBoundaryFlow _ _ _ hpath,
@@ -265,7 +267,7 @@ variable {V : Type*} [Fintype V] [DecidableEq V]
 
 private lemma sum_prod_choice_eq_one {G : SimpleGraph V} [DecidableRel G.Adj] {B : Finset V}
     {H : SimpleGraph B} [Fintype H.edgeSet] {F : BoundaryFlow G B H} (hsum : ∀ e, ∑ p, F e p = 1) :
-    (∑ c : ∀ e : H.edgeFinset, G.Path (e.1.out.1 : V) (e.1.out.2 : V),
+    (∑ c : ∀ e : H.edgeFinset, G.Path (e.val.out.1 : V) (e.val.out.2 : V),
       ∏ e : H.edgeFinset, F e (c e)) = 1 := by
   simpa only [hsum, Finset.prod_const_one] using
     (Fintype.prod_sum (fun (e : H.edgeFinset) p ↦ F e p)).symm
@@ -273,16 +275,16 @@ private lemma sum_prod_choice_eq_one {G : SimpleGraph V} [DecidableRel G.Adj] {B
 private lemma sum_prod_choice_indicator_single {G : SimpleGraph V} [DecidableRel G.Adj]
     {B : Finset V} {H : SimpleGraph B} [Fintype H.edgeSet] {F : BoundaryFlow G B H}
     (hsum : ∀ e, ∑ p, F e p = 1) (e₀ : H.edgeFinset) (v : V) :
-    (∑ c : ∀ e : H.edgeFinset, G.Path (e.1.out.1 : V) (e.1.out.2 : V),
-      (∏ e : H.edgeFinset, F e (c e)) * (if v ∈ (c e₀).1.support then (1 : ℝ) else 0)) =
-      ∑ p : G.Path (e₀.1.out.1 : V) (e₀.1.out.2 : V),
-        if v ∈ p.1.support then F e₀ p else 0 := by
-  let g : ∀ e : H.edgeFinset, G.Path (e.1.out.1 : V) (e.1.out.2 : V) → ℝ :=
-    fun e p ↦ if e = e₀ then (if v ∈ p.1.support then F e p else 0) else F e p
+    (∑ c : ∀ e : H.edgeFinset, G.Path (e.val.out.1 : V) (e.val.out.2 : V),
+      (∏ e : H.edgeFinset, F e (c e)) * (if v ∈ (c e₀).val.support then (1 : ℝ) else 0)) =
+      ∑ p : G.Path (e₀.val.out.1 : V) (e₀.val.out.2 : V),
+        if v ∈ p.val.support then F e₀ p else 0 := by
+  let g : ∀ e : H.edgeFinset, G.Path (e.val.out.1 : V) (e.val.out.2 : V) → ℝ :=
+    fun e p ↦ if e = e₀ then (if v ∈ p.val.support then F e p else 0) else F e p
   have hne_g : ∀ {e : H.edgeFinset} (he : e ≠ e₀) p, g e p = F e p :=
     fun he p ↦ ite_eq_right_iff.mpr fun h ↦ (he h).elim
-  have hpoint : ∀ c : ∀ e : H.edgeFinset, G.Path (e.1.out.1 : V) (e.1.out.2 : V),
-      (∏ e : H.edgeFinset, F e (c e)) * (if v ∈ (c e₀).1.support then (1 : ℝ) else 0) =
+  have hpoint : ∀ c : ∀ e : H.edgeFinset, G.Path (e.val.out.1 : V) (e.val.out.2 : V),
+      (∏ e : H.edgeFinset, F e (c e)) * (if v ∈ (c e₀).val.support then (1 : ℝ) else 0) =
         ∏ e : H.edgeFinset, g e (c e) := fun c ↦ by
     have hprod_eq : ∏ e ∈ Finset.univ.erase e₀, F e (c e) =
         ∏ e ∈ Finset.univ.erase e₀, g e (c e) :=
@@ -298,19 +300,20 @@ private lemma sum_prod_choice_indicator_single {G : SimpleGraph V} [DecidableRel
 private lemma sum_prod_choice_indicator_pair {G : SimpleGraph V} [DecidableRel G.Adj]
     {B : Finset V} {H : SimpleGraph B} [Fintype H.edgeSet] {F : BoundaryFlow G B H}
     (hsum : ∀ e, ∑ p, F e p = 1) {e₁ e₂ : H.edgeFinset} (hne : e₁ ≠ e₂) (v : V) :
-    (∑ c : ∀ e : H.edgeFinset, G.Path (e.1.out.1 : V) (e.1.out.2 : V),
-      (∏ e : H.edgeFinset, F e (c e)) * ((if v ∈ (c e₁).1.support then (1 : ℝ) else 0) *
-        (if v ∈ (c e₂).1.support then (1 : ℝ) else 0))) =
-      (∑ p, if v ∈ p.1.support then F e₁ p else 0) *
-        (∑ p, if v ∈ p.1.support then F e₂ p else 0) := by
-  let g : ∀ e : H.edgeFinset, G.Path (e.1.out.1 : V) (e.1.out.2 : V) → ℝ :=
-    fun e p ↦ if e = e₁ ∨ e = e₂ then (if v ∈ p.1.support then F e p else 0) else F e p
+    (∑ c : ∀ e : H.edgeFinset, G.Path (e.val.out.1 : V) (e.val.out.2 : V),
+      (∏ e : H.edgeFinset, F e (c e)) * ((if v ∈ (c e₁).val.support then (1 : ℝ) else 0) *
+        (if v ∈ (c e₂).val.support then (1 : ℝ) else 0))) =
+      (∑ p, if v ∈ p.val.support then F e₁ p else 0) *
+        (∑ p, if v ∈ p.val.support then F e₂ p else 0) := by
+  let g : ∀ e : H.edgeFinset, G.Path (e.val.out.1 : V) (e.val.out.2 : V) → ℝ :=
+    fun e p ↦ if e = e₁ ∨ e = e₂ then (if v ∈ p.val.support then F e p else 0) else F e p
   have hne_g : ∀ {e : H.edgeFinset} (h1 : e ≠ e₁) (h2 : e ≠ e₂) p, g e p = F e p :=
     fun h1 h2 p ↦ ite_eq_right_iff.mpr fun h ↦ (h.elim h1 h2).elim
   have he₂_mem : e₂ ∈ Finset.univ.erase e₁ := Finset.mem_erase.mpr ⟨hne.symm, Finset.mem_univ _⟩
-  have hpoint : ∀ c : ∀ e : H.edgeFinset, G.Path (e.1.out.1 : V) (e.1.out.2 : V),
-      (∏ e : H.edgeFinset, F e (c e)) * ((if v ∈ (c e₁).1.support then (1 : ℝ) else 0) *
-        (if v ∈ (c e₂).1.support then (1 : ℝ) else 0)) = ∏ e : H.edgeFinset, g e (c e) := fun c ↦ by
+  have hpoint : ∀ c : ∀ e : H.edgeFinset, G.Path (e.val.out.1 : V) (e.val.out.2 : V),
+      (∏ e : H.edgeFinset, F e (c e)) * ((if v ∈ (c e₁).val.support then (1 : ℝ) else 0) *
+        (if v ∈ (c e₂).val.support then (1 : ℝ) else 0)) = ∏ e : H.edgeFinset, g e (c e) :=
+          fun c ↦ by
     have hprod_eq : ∏ e ∈ (Finset.univ.erase e₁).erase e₂, F e (c e) =
         ∏ e ∈ (Finset.univ.erase e₁).erase e₂, g e (c e) :=
       Finset.prod_congr rfl fun e he ↦ (hne_g (Finset.mem_erase.mp (Finset.mem_erase.mp he).2).1
@@ -339,16 +342,16 @@ theorem exists_isIntegralHBoundaryFlow_flowCongestionTwo_le (G : SimpleGraph V)
       flowCongestionTwo G B H Fstar ≤
         flowCongestionTwo G B H F + Real.sqrt (flowCongestionOne G B H F) := by
   obtain ⟨hnn, hsum⟩ := hF
-  let w : (∀ e : H.edgeFinset, G.Path (e.1.out.1 : V) (e.1.out.2 : V)) → ℝ :=
+  let w : (∀ e : H.edgeFinset, G.Path (e.val.out.1 : V) (e.val.out.2 : V)) → ℝ :=
     fun c ↦ ∏ e : H.edgeFinset, F e (c e)
   have hw_nn : ∀ c, 0 ≤ w c := fun c ↦ Finset.prod_nonneg fun e _ ↦ hnn e (c e)
   have hw_sum : ∑ c, w c = 1 := sum_prod_choice_eq_one hsum
   have hexp_v : ∀ v : V,
       (∑ c, w c * vertexCongestion G B H (indicatorBoundaryFlow G B H c) v ^ 2) ≤
         vertexCongestion G B H F v + vertexCongestion G B H F v ^ 2 := fun v ↦ by
-    let ind : (∀ e : H.edgeFinset, G.Path (e.1.out.1 : V) (e.1.out.2 : V)) →
-        H.edgeFinset → ℝ := fun c e ↦ if v ∈ (c e).1.support then 1 else 0
-    let fv : H.edgeFinset → ℝ := fun e ↦ ∑ p, if v ∈ p.1.support then F e p else 0
+    let ind : (∀ e : H.edgeFinset, G.Path (e.val.out.1 : V) (e.val.out.2 : V)) →
+        H.edgeFinset → ℝ := fun c e ↦ if v ∈ (c e).val.support then 1 else 0
+    let fv : H.edgeFinset → ℝ := fun e ↦ ∑ p, if v ∈ p.val.support then F e p else 0
     have hfv_nn : ∀ e, 0 ≤ fv e := fun e ↦ Finset.sum_nonneg fun p _ ↦ by
       split_ifs <;> [exact hnn e p; exact le_rfl]
     have hexpand : (∑ c, w c * vertexCongestion G B H (indicatorBoundaryFlow G B H c) v ^ 2) =
@@ -458,15 +461,15 @@ variable {V : Type*} [DecidableEq V]
 
 /-- The vertex weight $\sum_{x \in p} s(x)$ of a simple path `p : G.Path u v` under `s : V → ℝ`. -/
 def pathWeight {G : SimpleGraph V} (s : V → ℝ) {u v : V} (p : G.Path u v) : ℝ :=
-  ∑ x ∈ p.1.support.toFinset, s x
+  ∑ x ∈ p.val.support.toFinset, s x
 
 /-- Definitional expansion of `SimpleGraph.pathWeight`. -/
 lemma pathWeight_def {G : SimpleGraph V} (s : V → ℝ) {u v : V} (p : G.Path u v) :
-    pathWeight s p = ∑ x ∈ p.1.support.toFinset, s x := rfl
+    pathWeight s p = ∑ x ∈ p.val.support.toFinset, s x := rfl
 
 lemma pathWeight_eq_sum_map {G : SimpleGraph V} (s : V → ℝ) {u v : V} (p : G.Path u v) :
-    pathWeight s p = (p.1.support.map s).sum := by
-  rw [pathWeight_def, List.sum_toFinset _ p.2.support_nodup]
+    pathWeight s p = (p.val.support.map s).sum := by
+  rw [pathWeight_def, List.sum_toFinset _ p.property.support_nodup]
 
 lemma pathWeight_nonneg {G : SimpleGraph V} {s : V → ℝ} (hs : ∀ v, 0 ≤ s v)
     {u v : V} (p : G.Path u v) : 0 ≤ pathWeight s p :=
@@ -484,7 +487,7 @@ section VertexWeightDuality
 variable {V : Type*} [Fintype V] [DecidableEq V]
 
 lemma pathWeight_eq_sum_univ {G : SimpleGraph V} (s : V → ℝ) {u v : V} (p : G.Path u v) :
-    pathWeight s p = ∑ x : V, if x ∈ p.1.support then s x else 0 := by
+    pathWeight s p = ∑ x : V, if x ∈ p.val.support then s x else 0 := by
   rw [pathWeight_def, ← Finset.sum_filter]; congr 1; ext x; simp
 
 /-- The vertex-weight shortest-path pseudometric $d_s(u, v)$, equal to `0` on the diagonal `u = v`
@@ -533,11 +536,12 @@ lemma vertexWeightDist_symm (G : SimpleGraph V) (s : V → ℝ) (u v : V) :
   by_cases hne : Nonempty (G.Path u v)
   · have hne' : Nonempty (G.Path v u) := let ⟨p⟩ := hne; ⟨p.reverse⟩
     refine le_antisymm ?_ ?_
-    · obtain ⟨q, hq⟩ := exists_path_pathWeight_eq_vertexWeightDist G s hvu (let ⟨p⟩ := hne'; ⟨p.1⟩)
+    · obtain ⟨q, hq⟩ := exists_path_pathWeight_eq_vertexWeightDist G s hvu (let ⟨p⟩ :=
+      hne'; ⟨p.val⟩)
       rw [← hq, ← pathWeight_reverse]; unfold vertexWeightDist
       simp only [huv, ↓reduceIte, hne, ↓reduceDIte]
       exact Finset.inf'_le (pathWeight s) (Finset.mem_univ q.reverse)
-    · obtain ⟨p, hp⟩ := exists_path_pathWeight_eq_vertexWeightDist G s huv (let ⟨p⟩ := hne; ⟨p.1⟩)
+    · obtain ⟨p, hp⟩ := exists_path_pathWeight_eq_vertexWeightDist G s huv (let ⟨p⟩ := hne; ⟨p.val⟩)
       rw [← hp, ← pathWeight_reverse]; unfold vertexWeightDist
       simp only [hvu, ↓reduceIte, hne', ↓reduceDIte]
       exact Finset.inf'_le (pathWeight s) (Finset.mem_univ p.reverse)
@@ -556,17 +560,17 @@ theorem vertexWeightDist_triangle (G : SimpleGraph V) {s : V → ℝ} (hs : ∀ 
   by_cases hvw_eq : v = w; · subst hvw_eq; simp
   obtain ⟨p₁, hp₁⟩ := exists_path_pathWeight_eq_vertexWeightDist G s huv_eq huv
   obtain ⟨p₂, hp₂⟩ := exists_path_pathWeight_eq_vertexWeightDist G s hvw_eq hvw
-  let q : G.Path u w := ⟨(p₁.1.append p₂.1).bypass, (p₁.1.append p₂.1).bypass_isPath⟩
+  let q : G.Path u w := ⟨(p₁.val.append p₂.val).bypass, (p₁.val.append p₂.val).bypass_isPath⟩
   calc G.vertexWeightDist s u w ≤ pathWeight s q := G.vertexWeightDist_le_pathWeight hs q
     _ ≤ pathWeight s p₁ + pathWeight s p₂ := by
         rw [pathWeight_def, pathWeight_def, pathWeight_def]
-        have hsub : q.1.support.toFinset ⊆ p₁.1.support.toFinset ∪ p₂.1.support.toFinset := by
+        have hsub : q.val.support.toFinset ⊆ p₁.val.support.toFinset ∪ p₂.val.support.toFinset := by
           intro x hx; rw [List.mem_toFinset] at hx
-          have hx' := (p₁.1.append p₂.1).support_bypass_subset_support hx
+          have hx' := (p₁.val.append p₂.val).support_bypass_subset_support hx
           rw [Walk.mem_support_append_iff] at hx'; simp [List.mem_toFinset, hx']
-        linarith [Finset.sum_nonneg (s := p₁.1.support.toFinset ∩ p₂.1.support.toFinset)
-          fun x _ ↦ hs x, Finset.sum_union_inter (s₁ := p₁.1.support.toFinset)
-          (s₂ := p₂.1.support.toFinset) (f := s),
+        linarith [Finset.sum_nonneg (s := p₁.val.support.toFinset ∩ p₂.val.support.toFinset)
+          fun x _ ↦ hs x, Finset.sum_union_inter (s₁ := p₁.val.support.toFinset)
+          (s₂ := p₂.val.support.toFinset) (f := s),
           Finset.sum_le_sum_of_subset_of_nonneg hsub fun x _ _ ↦ hs x]
     _ = G.vertexWeightDist s u v + G.vertexWeightDist s v w := by rw [hp₁, hp₂]
 
@@ -576,7 +580,7 @@ theorem vertexWeightDist_le_of_adj (G : SimpleGraph V) {s : V → ℝ} (hs : ∀
   let p : G.Path u v :=
     ⟨Walk.cons hadj Walk.nil, Walk.IsPath.cons Walk.IsPath.nil (by simp [hadj.ne])⟩
   refine (G.vertexWeightDist_le_pathWeight hs p).trans ?_
-  rw [pathWeight_def, show p.1.support.toFinset = {u, v} by ext x; simp [p],
+  rw [pathWeight_def, show p.val.support.toFinset = {u, v} by ext x; simp [p],
     Finset.sum_pair hadj.ne]
 
 /-- Scaling invariance of `vertexWeightDist` for nonnegative scalars `c ≥ 0`. -/
@@ -586,7 +590,7 @@ lemma vertexWeightDist_smul (G : SimpleGraph V) {s : V → ℝ} (hs : ∀ x, 0 �
   classical
   by_cases huv : u = v; · subst huv; simp
   by_cases hne : Nonempty (G.Path u v)
-  · have hreach : G.Reachable u v := let ⟨p⟩ := hne; ⟨p.1⟩
+  · have hreach : G.Reachable u v := let ⟨p⟩ := hne; ⟨p.val⟩
     have hpw : ∀ p : G.Path u v, pathWeight (fun x ↦ c * s x) p = c * pathWeight s p := fun p ↦ by
       rw [pathWeight_def, pathWeight_def, Finset.mul_sum]
     refine le_antisymm ?_ ?_
@@ -601,18 +605,19 @@ $\Lambda_s(G, B) = \frac{\sum_{\{u, v\} \in \binom{B}{2}} d_s(u, v)}{\sqrt{\sum_
 summed over unordered pairs of distinct boundary vertices. -/
 noncomputable def lambdaRatio (G : SimpleGraph V) (B : Finset V) (s : V → ℝ) : ℝ :=
   (∑ e : (⊤ : SimpleGraph B).edgeFinset,
-    G.vertexWeightDist s (e.1.out.1 : V) (e.1.out.2 : V)) / Real.sqrt (∑ v : V, s v ^ 2)
+    G.vertexWeightDist s (e.val.out.1 : V) (e.val.out.2 : V)) / Real.sqrt (∑ v : V, s v ^ 2)
 
 lemma lambdaRatio_def (G : SimpleGraph V) (B : Finset V) (s : V → ℝ) :
     G.lambdaRatio B s = (∑ e : (⊤ : SimpleGraph B).edgeFinset,
-      G.vertexWeightDist s (e.1.out.1 : V) (e.1.out.2 : V)) / Real.sqrt (∑ v : V, s v ^ 2) := rfl
+      G.vertexWeightDist s (e.val.out.1 : V) (e.val.out.2 : V)) / Real.sqrt (∑ v : V, s v ^ 2) :=
+        rfl
 
 /-- Ordered-vs-unordered boundary distance identity: summing $d_s(u, v)$ over all ordered pairs
 $(u, v) \in B \times B$ equals twice the sum over unordered pairs $e \in E(K_B)$. -/
 theorem sum_boundary_vertexWeightDist_eq_two_mul (G : SimpleGraph V) (B : Finset V) (s : V → ℝ) :
     (∑ u ∈ B, ∑ v ∈ B, G.vertexWeightDist s u v) =
       2 * ∑ e : (⊤ : SimpleGraph B).edgeFinset,
-        G.vertexWeightDist s (e.1.out.1 : V) (e.1.out.2 : V) := by
+        G.vertexWeightDist s (e.val.out.1 : V) (e.val.out.2 : V) := by
   let offDiag : Finset (B × B) := Finset.univ.filter (fun x : B × B ↦ x.1 ≠ x.2)
   have h1 : (∑ u ∈ B, ∑ v ∈ B, G.vertexWeightDist s u v) =
       ∑ x ∈ offDiag, G.vertexWeightDist s (x.1 : V) (x.2 : V) := by
@@ -630,11 +635,11 @@ theorem sum_boundary_vertexWeightDist_eq_two_mul (G : SimpleGraph V) (B : Finset
       rw [mem_edgeFinset, mem_edgeSet]; exact (Finset.mem_filter.mp hx).2),
     Finset.mul_sum, ← Finset.sum_coe_sort (⊤ : SimpleGraph B).edgeFinset]
   refine Finset.sum_congr rfl fun e _ ↦ ?_
-  let a : B := e.1.out.1; let b : B := e.1.out.2
-  have hab_edge : s(a, b) = e.1 := Sym2.mk_fst_out_snd_out e.1
+  let a : B := e.val.out.1; let b : B := e.val.out.2
+  have hab_edge : s(a, b) = e.val := Sym2.mk_fst_out_snd_out e.val
   have hab_ne : a ≠ b := by
-    have hmem := mem_edgeFinset.mp e.2; rw [← hab_edge, mem_edgeSet] at hmem; exact hmem
-  have hfib : offDiag.filter (fun x : B × B ↦ s(x.1, x.2) = e.1) = {(a, b), (b, a)} := by
+    have hmem := mem_edgeFinset.mp e.property; rw [← hab_edge, mem_edgeSet] at hmem; exact hmem
+  have hfib : offDiag.filter (fun x : B × B ↦ s(x.1, x.2) = e.val) = {(a, b), (b, a)} := by
     ext ⟨x₁, x₂⟩
     simp only [offDiag, Finset.mem_filter, Finset.mem_univ, true_and, ← hab_edge, Sym2.eq_iff,
       Finset.mem_insert, Finset.mem_singleton, Prod.mk.injEq]
@@ -643,7 +648,7 @@ theorem sum_boundary_vertexWeightDist_eq_two_mul (G : SimpleGraph V) (B : Finset
       by rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> [exact ⟨hab_ne, Or.inl ⟨rfl, rfl⟩⟩;
       exact ⟨hab_ne.symm, Or.inr ⟨rfl, rfl⟩⟩]⟩
   rw [hfib, Finset.sum_pair (fun h ↦ hab_ne (Prod.mk.inj h).1)]
-  dsimp only [a, b]; rw [G.vertexWeightDist_symm s (e.1.out.2 : V) (e.1.out.1 : V)]; ring
+  dsimp only [a, b]; rw [G.vertexWeightDist_symm s (e.val.out.2 : V) (e.val.out.1 : V)]; ring
 
 /-- **Weak flow–metric duality.** For every unit $K_{|B|}$-boundary flow `F` and nonnegative
 vertex weight `s`, $\Lambda_s(G, B) \le \mathrm{con}_2(F)$. -/
@@ -656,23 +661,23 @@ theorem lambdaRatio_le_flowCongestionTwo (G : SimpleGraph V) [DecidableRel G.Adj
   · rw [hnorm, div_zero]; exact flowCongestionTwo_nonneg G B ⊤ F
   rw [div_le_iff₀ (lt_of_le_of_ne (Real.sqrt_nonneg _) (Ne.symm hnorm))]
   have hedge_le : ∀ e : (⊤ : SimpleGraph B).edgeFinset,
-      G.vertexWeightDist s (e.1.out.1 : V) (e.1.out.2 : V) ≤
-        ∑ p : G.Path (e.1.out.1 : V) (e.1.out.2 : V), F e p * pathWeight s p := fun e ↦ by
-    calc G.vertexWeightDist s (e.1.out.1 : V) (e.1.out.2 : V)
-      _ = ∑ p, F e p * G.vertexWeightDist s (e.1.out.1 : V) (e.1.out.2 : V) := by
+      G.vertexWeightDist s (e.val.out.1 : V) (e.val.out.2 : V) ≤
+        ∑ p : G.Path (e.val.out.1 : V) (e.val.out.2 : V), F e p * pathWeight s p := fun e ↦ by
+    calc G.vertexWeightDist s (e.val.out.1 : V) (e.val.out.2 : V)
+      _ = ∑ p, F e p * G.vertexWeightDist s (e.val.out.1 : V) (e.val.out.2 : V) := by
           rw [← Finset.sum_mul, hsum e, one_mul]
       _ ≤ ∑ p, F e p * pathWeight s p := Finset.sum_le_sum fun p _ ↦
           mul_le_mul_of_nonneg_left (G.vertexWeightDist_le_pathWeight hs p) (hnn e p)
   have hbilin : (∑ e : (⊤ : SimpleGraph B).edgeFinset,
-      ∑ p : G.Path (e.1.out.1 : V) (e.1.out.2 : V), F e p * pathWeight s p) =
+      ∑ p : G.Path (e.val.out.1 : V) (e.val.out.2 : V), F e p * pathWeight s p) =
         ∑ v : V, vertexCongestion G B ⊤ F v * s v := by
     calc (∑ e, ∑ p, F e p * pathWeight s p)
-      _ = ∑ e, ∑ p, ∑ v : V, (if v ∈ p.1.support then F e p else 0) * s v :=
+      _ = ∑ e, ∑ p, ∑ v : V, (if v ∈ p.val.support then F e p else 0) * s v :=
           Finset.sum_congr rfl fun e _ ↦ Finset.sum_congr rfl fun p _ ↦ by
             rw [pathWeight_eq_sum_univ, Finset.mul_sum]
             exact Finset.sum_congr rfl fun v _ ↦ by split_ifs <;> ring
-      _ = ∑ v : V, ∑ e, ∑ p, (if v ∈ p.1.support then F e p else 0) * s v := by
-          trans (∑ e, ∑ v : V, ∑ p, (if v ∈ p.1.support then F e p else 0) * s v)
+      _ = ∑ v : V, ∑ e, ∑ p, (if v ∈ p.val.support then F e p else 0) * s v := by
+          trans (∑ e, ∑ v : V, ∑ p, (if v ∈ p.val.support then F e p else 0) * s v)
           · exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm
           · exact Finset.sum_comm
       _ = ∑ v : V, vertexCongestion G B ⊤ F v * s v := Finset.sum_congr rfl fun v _ ↦ by
@@ -719,7 +724,7 @@ theorem exists_optimal_flow_and_weight_eq (G : SimpleGraph V) [DecidableRel G.Ad
     have := Finset.single_le_sum (fun q _ ↦ hF.1 e q) (Finset.mem_univ p); linarith [hF.2 e]⟩
   have hS_closed : IsClosed S := by
     have hS_eq : S =
-        (⋂ (e : (⊤ : SimpleGraph B).edgeFinset) (p : G.Path (e.1.out.1 : V) (e.1.out.2 : V)),
+        (⋂ (e : (⊤ : SimpleGraph B).edgeFinset) (p : G.Path (e.val.out.1 : V) (e.val.out.2 : V)),
           {F : BoundaryFlow G B ⊤ | 0 ≤ F e p}) ∩
         (⋂ e : (⊤ : SimpleGraph B).edgeFinset, {F : BoundaryFlow G B ⊤ | ∑ p, F e p = 1}) := by
       ext F; simp [S, IsUnitCompleteBoundaryFlow, IsUnitHBoundaryFlow]
@@ -733,15 +738,16 @@ theorem exists_optimal_flow_and_weight_eq (G : SimpleGraph V) [DecidableRel G.Ad
     (isCompact_univ_pi fun _ ↦ isCompact_univ_pi fun _ ↦ isCompact_Icc).of_isClosed_subset
       hS_closed hS_sub
   have hpath_ex : ∀ e : (⊤ : SimpleGraph B).edgeFinset,
-      ∃ p : G.Path (e.1.out.1 : V) (e.1.out.2 : V), True := fun e ↦
-    let ⟨w⟩ := hreach _ e.1.out.1.2 _ e.1.out.2.2; ⟨⟨w.bypass, w.bypass_isPath⟩, trivial⟩
+      ∃ p : G.Path (e.val.out.1 : V) (e.val.out.2 : V), True := fun e ↦
+    let ⟨w⟩ := hreach _ e.val.out.1.property _ e.val.out.2.property; ⟨⟨w.bypass, w.bypass_isPath⟩,
+      trivial⟩
   choose c₀ _ using hpath_ex
   have hS_ne : S.Nonempty := ⟨indicatorBoundaryFlow G B ⊤ c₀,
     (isIntegralHBoundaryFlow_indicatorBoundaryFlow G B ⊤ c₀).1⟩
   let Φ : BoundaryFlow G B ⊤ → ℝ := fun F ↦ ∑ v : V, vertexCongestion G B ⊤ F v ^ 2
   have hΦ_cont : Continuous Φ := continuous_finsetSum_real _ _ fun v _ ↦ Continuous.pow
     (continuous_finsetSum_real _ _ fun e _ ↦ continuous_finsetSum_real _ _ fun p _ ↦ by
-      by_cases hv : v ∈ p.1.support <;> simp only [hv, ↓reduceIte]
+      by_cases hv : v ∈ p.val.support <;> simp only [hv, ↓reduceIte]
       · exact (continuous_apply p).comp (continuous_apply e)
       · exact continuous_const) 2
   obtain ⟨Fstar, hFstar_S, hmin⟩ := hS_comp.exists_isMinOn hS_ne hΦ_cont.continuousOn
@@ -749,7 +755,7 @@ theorem exists_optimal_flow_and_weight_eq (G : SimpleGraph V) [DecidableRel G.Ad
   let sstar : V → ℝ := vertexCongestion G B ⊤ Fstar
   have hsstar_nn : ∀ v, 0 ≤ sstar v := vertexCongestion_nonneg hFstar.1
   have hdir : ∀ (e₀ : (⊤ : SimpleGraph B).edgeFinset)
-      (q₀ : G.Path (e₀.1.out.1 : V) (e₀.1.out.2 : V)),
+      (q₀ : G.Path (e₀.val.out.1 : V) (e₀.val.out.2 : V)),
       (∑ p, Fstar e₀ p * pathWeight sstar p) ≤ pathWeight sstar q₀ := fun e₀ q₀ ↦ by
     let F₁ : BoundaryFlow G B ⊤ := fun e p ↦
       if h : e = e₀ then (if p = h ▸ q₀ then 1 else 0) else Fstar e p
@@ -761,8 +767,8 @@ theorem exists_optimal_flow_and_weight_eq (G : SimpleGraph V) [DecidableRel G.Ad
     let d : V → ℝ := fun v ↦ vertexCongestion G B ⊤ F₁ v - sstar v
     have hsum_d : ∑ v : V, sstar v * d v =
         pathWeight sstar q₀ - ∑ p, Fstar e₀ p * pathWeight sstar p := by
-      have hd_eq : ∀ v : V, d v = (if v ∈ q₀.1.support then (1 : ℝ) else 0) -
-          ∑ p, if v ∈ p.1.support then Fstar e₀ p else 0 := fun v ↦ by
+      have hd_eq : ∀ v : V, d v = (if v ∈ q₀.val.support then (1 : ℝ) else 0) -
+          ∑ p, if v ∈ p.val.support then Fstar e₀ p else 0 := fun v ↦ by
         dsimp only [d, sstar]
         rw [vertexCongestion_def, vertexCongestion_def, ← Finset.sum_sub_distrib,
           Finset.sum_eq_single e₀]
@@ -774,8 +780,8 @@ theorem exists_optimal_flow_and_weight_eq (G : SimpleGraph V) [DecidableRel G.Ad
         · intro e _ hne; simp [F₁, hne]
         · intro h; exact (h (Finset.mem_univ _)).elim
       calc ∑ v : V, sstar v * d v
-        _ = (∑ v : V, if v ∈ q₀.1.support then sstar v else 0) -
-              ∑ v : V, ∑ p, (if v ∈ p.1.support then Fstar e₀ p else 0) * sstar v := by
+        _ = (∑ v : V, if v ∈ q₀.val.support then sstar v else 0) -
+              ∑ v : V, ∑ p, (if v ∈ p.val.support then Fstar e₀ p else 0) * sstar v := by
             simp_rw [hd_eq, mul_sub, Finset.sum_sub_distrib]; congr 1
             · exact Finset.sum_congr rfl fun v _ ↦ by split_ifs <;> ring
             · refine Finset.sum_congr rfl fun v _ ↦ ?_; rw [Finset.mul_sum]
@@ -799,9 +805,9 @@ theorem exists_optimal_flow_and_weight_eq (G : SimpleGraph V) [DecidableRel G.Ad
     have hFt_cong : ∀ v : V, vertexCongestion G B ⊤ Ft v = sstar v + t * d v := fun v ↦ by
       dsimp only [Ft, d, sstar]
       rw [vertexCongestion_def, vertexCongestion_def, vertexCongestion_def]
-      calc ∑ e, ∑ p, (if v ∈ p.1.support then (1 - t) * Fstar e p + t * F₁ e p else 0)
-        _ = (1 - t) * (∑ e, ∑ p, if v ∈ p.1.support then Fstar e p else 0) +
-              t * (∑ e, ∑ p, if v ∈ p.1.support then F₁ e p else 0) := by
+      calc ∑ e, ∑ p, (if v ∈ p.val.support then (1 - t) * Fstar e p + t * F₁ e p else 0)
+        _ = (1 - t) * (∑ e, ∑ p, if v ∈ p.val.support then Fstar e p else 0) +
+              t * (∑ e, ∑ p, if v ∈ p.val.support then F₁ e p else 0) := by
             simp_rw [Finset.mul_sum, ← Finset.sum_add_distrib]
             exact Finset.sum_congr rfl fun e _ ↦ Finset.sum_congr rfl fun p _ ↦ by
               split_ifs <;> ring
@@ -826,19 +832,19 @@ theorem exists_optimal_flow_and_weight_eq (G : SimpleGraph V) [DecidableRel G.Ad
     have hsum1 : 0 < ∑ v : V, sstar v := by
       calc (0 : ℝ) < 1 := zero_lt_one
         _ = ∑ p, Fstar e_wit p := (hFstar.2 e_wit).symm
-        _ ≤ ∑ p, ∑ v : V, if v ∈ p.1.support then Fstar e_wit p else 0 :=
+        _ ≤ ∑ p, ∑ v : V, if v ∈ p.val.support then Fstar e_wit p else 0 :=
             Finset.sum_le_sum fun p _ ↦ by
-              have hmem_u : (e_wit.1.out.1 : V) ∈ p.1.support := Walk.start_mem_support p.1
+              have hmem_u : (e_wit.val.out.1 : V) ∈ p.val.support := Walk.start_mem_support p.val
               simpa [hmem_u] using Finset.single_le_sum
-                (f := fun v : V ↦ if v ∈ p.1.support then Fstar e_wit p else 0)
+                (f := fun v : V ↦ if v ∈ p.val.support then Fstar e_wit p else 0)
                 (fun v _ ↦ by split_ifs <;> [exact hFstar.1 e_wit p; exact le_rfl])
-                (Finset.mem_univ (e_wit.1.out.1 : V))
-        _ = ∑ v : V, ∑ p, if v ∈ p.1.support then Fstar e_wit p else 0 := Finset.sum_comm
+                (Finset.mem_univ (e_wit.val.out.1 : V))
+        _ = ∑ v : V, ∑ p, if v ∈ p.val.support then Fstar e_wit p else 0 := Finset.sum_comm
         _ ≤ ∑ v : V, sstar v := Finset.sum_le_sum fun v _ ↦ by
             dsimp only [sstar]; rw [vertexCongestion_def]
             exact Finset.single_le_sum
               (f := fun e : (⊤ : SimpleGraph B).edgeFinset ↦
-                ∑ p, if v ∈ p.1.support then Fstar e p else 0)
+                ∑ p, if v ∈ p.val.support then Fstar e p else 0)
               (fun e _ ↦ Finset.sum_nonneg fun p _ ↦ by
                 split_ifs <;> [exact hFstar.1 e p; exact le_rfl]) (Finset.mem_univ e_wit)
     by_contra hle; push Not at hle
@@ -854,18 +860,19 @@ theorem exists_optimal_flow_and_weight_eq (G : SimpleGraph V) [DecidableRel G.Ad
       Real.mul_self_sqrt (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)]
     have hedge_eq : ∀ e : (⊤ : SimpleGraph B).edgeFinset,
         (∑ p, Fstar e p * pathWeight sstar p) ≤
-          G.vertexWeightDist sstar (e.1.out.1 : V) (e.1.out.2 : V) := fun e ↦ by
-      have hm := mem_edgeFinset.mp e.2; rw [← Sym2.mk_fst_out_snd_out e.1, mem_edgeSet] at hm
+          G.vertexWeightDist sstar (e.val.out.1 : V) (e.val.out.2 : V) := fun e ↦ by
+      have hm := mem_edgeFinset.mp e.property; rw [← Sym2.mk_fst_out_snd_out e.val,
+        mem_edgeSet] at hm
       obtain ⟨q, hq⟩ := exists_path_pathWeight_eq_vertexWeightDist G sstar
-        (fun h ↦ hm (Subtype.ext h)) (hreach _ e.1.out.1.2 _ e.1.out.2.2)
+        (fun h ↦ hm (Subtype.ext h)) (hreach _ e.val.out.1.property _ e.val.out.2.property)
       rw [← hq]; exact hdir e q
     have hbilin : ∑ v : V, sstar v ^ 2 =
         ∑ e : (⊤ : SimpleGraph B).edgeFinset, ∑ p, Fstar e p * pathWeight sstar p := by
       calc ∑ v : V, sstar v ^ 2
-        _ = ∑ v : V, (∑ e, ∑ p, if v ∈ p.1.support then Fstar e p else 0) * sstar v :=
+        _ = ∑ v : V, (∑ e, ∑ p, if v ∈ p.val.support then Fstar e p else 0) * sstar v :=
             Finset.sum_congr rfl fun v _ ↦ by rw [sq]; rfl
-        _ = ∑ e, ∑ p, ∑ v : V, (if v ∈ p.1.support then Fstar e p else 0) * sstar v := by
-            trans (∑ v : V, ∑ e, ∑ p, (if v ∈ p.1.support then Fstar e p else 0) * sstar v)
+        _ = ∑ e, ∑ p, ∑ v : V, (if v ∈ p.val.support then Fstar e p else 0) * sstar v := by
+            trans (∑ v : V, ∑ e, ∑ p, (if v ∈ p.val.support then Fstar e p else 0) * sstar v)
             · refine Finset.sum_congr rfl fun v _ ↦ ?_; rw [Finset.sum_mul]
               exact Finset.sum_congr rfl fun e _ ↦ Finset.sum_mul _ _ _
             · rw [Finset.sum_comm]; exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm
@@ -910,52 +917,53 @@ theorem card_sub_one_le_vertexCongestion {G : SimpleGraph V} [DecidableRel G.Adj
     {B : Finset V} {F : BoundaryFlow G B ⊤} (hF : IsUnitCompleteBoundaryFlow G B F)
     {b : V} (hb : b ∈ B) : ((B.card : ℝ) - 1) ≤ vertexCongestion G B ⊤ F b := by
   classical
-  have hmem : ∀ e : (⊤ : SimpleGraph B).edgeFinset, (⟨b, hb⟩ : B) ∈ e.1 →
-      (∑ p : G.Path (e.1.out.1 : V) (e.1.out.2 : V), if b ∈ p.1.support then F e p else 0) = 1 := by
+  have hmem : ∀ e : (⊤ : SimpleGraph B).edgeFinset, (⟨b, hb⟩ : B) ∈ e.val →
+      (∑ p : G.Path (e.val.out.1 : V) (e.val.out.2 : V), if b ∈ p.val.support then F e p else 0) =
+        1 := by
     intro e hbe
-    have hpt : ∀ p : G.Path (e.1.out.1 : V) (e.1.out.2 : V), b ∈ p.1.support := fun p ↦ by
-      have hsub : (⟨b, hb⟩ : B) = e.1.out.1 ∨ (⟨b, hb⟩ : B) = e.1.out.2 := by
-        have h' : (⟨b, hb⟩ : B) ∈ s(e.1.out.1, e.1.out.2) := by rwa [Sym2.mk_fst_out_snd_out]
+    have hpt : ∀ p : G.Path (e.val.out.1 : V) (e.val.out.2 : V), b ∈ p.val.support := fun p ↦ by
+      have hsub : (⟨b, hb⟩ : B) = e.val.out.1 ∨ (⟨b, hb⟩ : B) = e.val.out.2 := by
+        have h' : (⟨b, hb⟩ : B) ∈ s(e.val.out.1, e.val.out.2) := by rwa [Sym2.mk_fst_out_snd_out]
         exact Sym2.mem_iff.mp h'
       rcases hsub with h1 | h2
-      · have h1' : b = (e.1.out.1 : V) := congrArg Subtype.val h1
-        rw [h1']; exact p.1.start_mem_support
-      · have h2' : b = (e.1.out.2 : V) := congrArg Subtype.val h2
-        rw [h2']; exact p.1.end_mem_support
-    calc (∑ p : G.Path (e.1.out.1 : V) (e.1.out.2 : V), if b ∈ p.1.support then F e p else 0)
-      _ = ∑ p : G.Path (e.1.out.1 : V) (e.1.out.2 : V), F e p :=
+      · have h1' : b = (e.val.out.1 : V) := congrArg Subtype.val h1
+        rw [h1']; exact p.val.start_mem_support
+      · have h2' : b = (e.val.out.2 : V) := congrArg Subtype.val h2
+        rw [h2']; exact p.val.end_mem_support
+    calc (∑ p : G.Path (e.val.out.1 : V) (e.val.out.2 : V), if b ∈ p.val.support then F e p else 0)
+      _ = ∑ p : G.Path (e.val.out.1 : V) (e.val.out.2 : V), F e p :=
           Finset.sum_congr rfl fun p _ ↦ by simp [hpt p]
       _ = 1 := hF.2 e
   let inc : Finset (⊤ : SimpleGraph B).edgeFinset :=
-    Finset.univ.filter fun e ↦ (⟨b, hb⟩ : B) ∈ e.1
+    Finset.univ.filter fun e ↦ (⟨b, hb⟩ : B) ∈ e.val
   have hge : (inc.card : ℝ) ≤ vertexCongestion G B ⊤ F b := by
     rw [vertexCongestion_def]
     calc (inc.card : ℝ)
       _ = ∑ _e ∈ inc, (1 : ℝ) := by simp
-      _ = ∑ e ∈ inc, ∑ p : G.Path (e.1.out.1 : V) (e.1.out.2 : V),
-            if b ∈ p.1.support then F e p else 0 :=
+      _ = ∑ e ∈ inc, ∑ p : G.Path (e.val.out.1 : V) (e.val.out.2 : V),
+            if b ∈ p.val.support then F e p else 0 :=
           Finset.sum_congr rfl fun e he ↦ (hmem e (Finset.mem_filter.mp he).2).symm
       _ ≤ ∑ e : (⊤ : SimpleGraph B).edgeFinset,
-            ∑ p : G.Path (e.1.out.1 : V) (e.1.out.2 : V),
-              if b ∈ p.1.support then F e p else 0 :=
+            ∑ p : G.Path (e.val.out.1 : V) (e.val.out.2 : V),
+              if b ∈ p.val.support then F e p else 0 :=
           Finset.sum_le_univ_sum_of_nonneg fun e ↦
             Finset.sum_nonneg fun p _ ↦ by split_ifs; exacts [hF.1 e p, le_rfl]
   have hinc_card : inc.card = B.card - 1 := by
     let f : {x : B // x ≠ ⟨b, hb⟩} → inc := fun x ↦
-      ⟨⟨s(⟨b, hb⟩, x.1), mem_edgeFinset.mpr x.2.symm⟩,
+      ⟨⟨s(⟨b, hb⟩, x.val), mem_edgeFinset.mpr x.property.symm⟩,
         Finset.mem_filter.mpr ⟨Finset.mem_univ _, Sym2.mem_mk_left _ _⟩⟩
     have hbij : Function.Bijective f := ⟨fun x y hxy ↦ Subtype.ext (by
-        have heq : s((⟨b, hb⟩ : B), x.1) = s((⟨b, hb⟩ : B), y.1) :=
-          congrArg (fun z : inc ↦ z.1.1) hxy
+        have heq : s((⟨b, hb⟩ : B), x.val) = s((⟨b, hb⟩ : B), y.val) :=
+          congrArg (fun z : inc ↦ z.val.val) hxy
         rcases Sym2.eq_iff.mp heq with ⟨_, h⟩ | ⟨h, _⟩
         · exact h
-        · exact (y.2 h.symm).elim), fun z ↦ by
+        · exact (y.property h.symm).elim), fun z ↦ by
         obtain ⟨e, he_in⟩ := z
-        have hbe : (⟨b, hb⟩ : B) ∈ e.1 := (Finset.mem_filter.mp he_in).2
+        have hbe : (⟨b, hb⟩ : B) ∈ e.val := (Finset.mem_filter.mp he_in).2
         obtain ⟨y, hy⟩ := Sym2.mem_iff_exists.mp hbe
         have hne : y ≠ ⟨b, hb⟩ := fun h ↦ by
           have hadj : (⊤ : SimpleGraph B).Adj ⟨b, hb⟩ y := by
-            have := mem_edgeFinset.mp e.2; rwa [hy] at this
+            have := mem_edgeFinset.mp e.property; rwa [hy] at this
           exact hadj h.symm
         refine ⟨⟨y, hne⟩, Subtype.ext (Subtype.ext hy.symm)⟩⟩
     have hc1 := Fintype.card_of_bijective hbij

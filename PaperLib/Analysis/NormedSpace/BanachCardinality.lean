@@ -32,6 +32,12 @@ topological density, and concrete witnesses on `ℝ` and `Fin 0 → ℝ`.
   density have equal cardinality.
 * `NormedSpace.topologicalDensity_real_eq_aleph0`, `NormedSpace.card_real_eq_continuum`,
   `NormedSpace.topologicalDensity_fin_zero_eq_one`: witnesses on `ℝ` and `Fin 0 → ℝ`.
+
+## References
+
+* S. A. Bogatyi, E. A. Reznichenko, A. A. Tuzhilin, *Surjective Mappings in the Hyers--Ulam
+  Theorem and the Gromov--Hausdorff Distance*, arXiv:2512.22776 (2025) (source licensed under
+  CC0 1.0).
 -/
 
 @[expose] public section
@@ -55,7 +61,7 @@ theorem aleph0_le_topologicalDensity_of_normedSpace {X : Type*}
   obtain ⟨D, hDdense, hDcard⟩ := exists_dense_card_eq_topologicalDensity X
   rw [← hDcard]
   by_contra! hlt
-  have hDfin : D.Finite := Cardinal.lt_aleph0_iff_set_finite.mp hlt
+  have hDfin : D.Finite := Cardinal.mk_set_lt_aleph0_iff.mp hlt
   have huniv : D = univ := by
     rw [← hDfin.isClosed.closure_eq, hDdense.closure_eq]
   have hfinX : Finite X := finite_univ_iff.mp (huniv ▸ hDfin)
@@ -153,19 +159,20 @@ private lemma sepStep_exists {X : Type*} [NormedAddCommGroup X] (n : ℕ)
       T ⊆ closedBall (0 : X) 1 ∧
       T.Pairwise (fun a b ↦ 1 / ((n : ℝ) + 1) ≤ dist a b)}) :
     ∃ T' : Set X,
-      T.1 ⊆ T' ∧
+      T.val ⊆ T' ∧
       T' ⊆ closedBall (0 : X) 1 ∧
       T'.Pairwise (fun a b ↦ 1 / (((n + 1 : ℕ) : ℝ) + 1) ≤ dist a b) ∧
       ∀ b ∈ closedBall (0 : X) 1, ∃ s ∈ T', dist b s < 1 / (((n + 1 : ℕ) : ℝ) + 1) := by
-  have hsep_next : T.1.Pairwise (fun a b ↦ 1 / (((n + 1 : ℕ) : ℝ) + 1) ≤ dist a b) := by
-    refine T.2.2.mono' fun a b hab ↦ le_trans ?_ hab
+  have hsep_next : T.val.Pairwise (fun a b ↦ 1 / (((n + 1 : ℕ) : ℝ) + 1) ≤ dist a b) := by
+    refine T.property.2.mono' fun a b hab ↦ le_trans ?_ hab
     have hpos : (0 : ℝ) < (n : ℝ) + 1 := by positivity
     have hle : (n : ℝ) + 1 ≤ ((n + 1 : ℕ) : ℝ) + 1 := by
       push_cast
       linarith
     exact one_div_le_one_div_of_le hpos hle
   obtain ⟨T', hsub, hball, hsep, hnear⟩ :=
-    exists_maximal_separated_closedBall_superset T.1 T.2.1 (1 / (((n + 1 : ℕ) : ℝ) + 1)) hsep_next
+    exists_maximal_separated_closedBall_superset T.val T.property.1 (1 / (((n + 1 : ℕ) : ℝ) +
+        1)) hsep_next
   exact ⟨T', hsub, hball, hsep, hnear (by positivity)⟩
 
 private noncomputable def sepStep {X : Type*} [NormedAddCommGroup X] (n : ℕ)
@@ -187,11 +194,11 @@ private noncomputable def sepSeq {X : Type*} [NormedAddCommGroup X] :
   | n + 1 => sepStep n (sepSeq n)
 
 private lemma sepSeq_subset_succ {X : Type*} [NormedAddCommGroup X] (n : ℕ) :
-    (sepSeq (X := X) n).1 ⊆ (sepSeq (X := X) (n + 1)).1 :=
+    (sepSeq (X := X) n).val ⊆ (sepSeq (X := X) (n + 1)).val :=
   (sepStep_exists n (sepSeq (X := X) n)).choose_spec.1
 
 private lemma sepSeq_mono {X : Type*} [NormedAddCommGroup X] {m n : ℕ} (hmn : m ≤ n) :
-    (sepSeq (X := X) m).1 ⊆ (sepSeq (X := X) n).1 := by
+    (sepSeq (X := X) m).val ⊆ (sepSeq (X := X) n).val := by
   induction n with
   | zero =>
     obtain rfl : m = 0 := Nat.le_zero.mp hmn
@@ -202,20 +209,20 @@ private lemma sepSeq_mono {X : Type*} [NormedAddCommGroup X] {m n : ℕ} (hmn : 
     · exact (ih (Nat.lt_succ_iff.mp hlt)).trans (sepSeq_subset_succ n)
 
 private lemma zero_mem_sepSeq {X : Type*} [NormedAddCommGroup X] (n : ℕ) :
-    (0 : X) ∈ (sepSeq (X := X) n).1 := by
+    (0 : X) ∈ (sepSeq (X := X) n).val := by
   apply sepSeq_mono (Nat.zero_le n)
   simp [sepSeq]
 
 private lemma exists_dist_lt_sepSeq_succ {X : Type*} [NormedAddCommGroup X] (n : ℕ)
     {b : X} (hb : b ∈ closedBall (0 : X) 1) :
-    ∃ s ∈ (sepSeq (X := X) (n + 1)).1, dist b s < 1 / ((n : ℝ) + 2) := by
+    ∃ s ∈ (sepSeq (X := X) (n + 1)).val, dist b s < 1 / ((n : ℝ) + 2) := by
   obtain ⟨s, hs, hdist⟩ := (sepStep_exists n (sepSeq (X := X) n)).choose_spec.2.2.2 b hb
   refine ⟨s, hs, hdist.trans_eq ?_⟩
   push_cast
   ring
 
 private lemma dense_iUnion_smul_sepSeq {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] :
-    Dense (⋃ p : ℕ × ℕ, (fun x : X ↦ ((p.1 : ℝ) + 1) • x) '' (sepSeq (X := X) p.2).1) := by
+    Dense (⋃ p : ℕ × ℕ, (fun x : X ↦ ((p.1 : ℝ) + 1) • x) '' (sepSeq (X := X) p.2).val) := by
   rw [Metric.dense_iff]
   intro x r hr
   obtain ⟨m, hm⟩ := exists_nat_ge ‖x‖
@@ -246,7 +253,7 @@ private lemma dense_iUnion_smul_sepSeq {X : Type*} [NormedAddCommGroup X] [Norme
 
 private lemma two_le_card_sepSeq_one {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
     [Nontrivial X] :
-    2 ≤ #((sepSeq (X := X) 1).1) := by
+    2 ≤ #((sepSeq (X := X) 1).val) := by
   obtain ⟨v, hv⟩ := exists_ne (0 : X)
   let u : X := ‖v‖⁻¹ • v
   have hu : ‖u‖ = 1 := by simp [u, norm_smul, hv]
@@ -256,8 +263,8 @@ private lemma two_le_card_sepSeq_one {X : Type*} [NormedAddCommGroup X] [NormedS
     rintro rfl
     rw [dist_zero_right, hu] at hdist
     norm_num at hdist
-  have h01 : (0 : X) ∈ (sepSeq (X := X) 1).1 := zero_mem_sepSeq 1
-  have hpair : ({(0 : X), y} : Set X) ⊆ (sepSeq (X := X) 1).1 := by
+  have h01 : (0 : X) ∈ (sepSeq (X := X) 1).val := zero_mem_sepSeq 1
+  have hpair : ({(0 : X), y} : Set X) ⊆ (sepSeq (X := X) 1).val := by
     rintro z (rfl | rfl)
     · exact h01
     · exact hy1
@@ -268,11 +275,11 @@ private lemma two_le_card_sepSeq_one {X : Type*} [NormedAddCommGroup X] [NormedS
 
 private lemma aleph0_le_iSup_card_sepSeq {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
     [Nontrivial X] :
-    ℵ₀ ≤ ⨆ n : ℕ, #((sepSeq (X := X) n).1) := by
+    ℵ₀ ≤ ⨆ n : ℕ, #((sepSeq (X := X) n).val) := by
   obtain ⟨v, hv⟩ := exists_ne (0 : X)
   let u : X := ‖v‖⁻¹ • v
   have hu : ‖u‖ = 1 := by simp [u, norm_smul, hv]
-  have hbdd : BddAbove (range fun n : ℕ ↦ #((sepSeq (X := X) n).1)) := by
+  have hbdd : BddAbove (range fun n : ℕ ↦ #((sepSeq (X := X) n).val)) := by
     refine ⟨#X, ?_⟩
     rintro κ ⟨n, rfl⟩
     exact Cardinal.mk_set_le _
@@ -288,7 +295,7 @@ private lemma aleph0_le_iSup_card_sepSeq {X : Type*} [NormedAddCommGroup X] [Nor
       exact le_trans (Nat.cast_le.mpr k.isLt.le) (by linarith)
     simpa [x, mem_closedBall_zero_iff, norm_smul, Real.norm_of_nonneg hk_nonneg, hu] using hk_le
   have hchoose : ∀ k : Fin N,
-      ∃ s : (sepSeq (X := X) (M + 1)).1, dist (x k) (s : X) < 1 / ((M : ℝ) + 2) := by
+      ∃ s : (sepSeq (X := X) (M + 1)).val, dist (x k) (s : X) < 1 / ((M : ℝ) + 2) := by
     intro k
     obtain ⟨s, hs, hdist⟩ := exists_dist_lt_sepSeq_succ M (hx_ball k)
     exact ⟨⟨s, hs⟩, hdist⟩
@@ -323,7 +330,7 @@ private lemma aleph0_le_iSup_card_sepSeq {X : Type*} [NormedAddCommGroup X] [Nor
       have hM : (M : ℝ) = 2 * (N : ℝ) + 1 := by push_cast [M]; ring
       linarith
     linarith
-  have hN_le : (N : Cardinal) ≤ #((sepSeq (X := X) (M + 1)).1) := by
+  have hN_le : (N : Cardinal) ≤ #((sepSeq (X := X) (M + 1)).val) := by
     simpa using Cardinal.lift_mk_le_lift_mk_of_injective hfinj
   exact hN_le.trans (le_ciSup hbdd (M + 1))
 
@@ -336,7 +343,7 @@ private lemma iSup_pow_aleph0_le_prod.{u} {X : Type u} (S : ℕ → Set X)
   have hcont_le_P : Cardinal.continuum ≤ P := by
     let ψ : (ℕ → S 1) → (∀ n : ℕ, S n) := fun g n ↦ match n with
       | 0 => ⟨h0.some, h0.some_mem⟩
-      | n + 1 => ⟨(g n).1, hmono (Nat.succ_pos n) (g n).2⟩
+      | n + 1 => ⟨(g n).val, hmono (Nat.succ_pos n) (g n).property⟩
     have hψ_inj : Function.Injective ψ := by
       intro g₁ g₂ h
       ext n
@@ -360,7 +367,7 @@ private lemma iSup_pow_aleph0_le_prod.{u} {X : Type u} (S : ℕ → Set X)
     rw [hP_eq]
     let Φ : (∀ k : ℕ, S (m k)) → (∀ n : ℕ, S n) := fun g n ↦
       if h : n.unpair.1 = m n.unpair.2 then
-        ⟨(g n.unpair.2).1, hmono (h ▸ Nat.unpair_left_le n) (g n.unpair.2).2⟩
+        ⟨(g n.unpair.2).val, hmono (h ▸ Nat.unpair_left_le n) (g n.unpair.2).property⟩
       else
         ⟨h0.some, hmono (Nat.zero_le n) h0.some_mem⟩
     have hΦ_inj : Function.Injective Φ := by
@@ -464,14 +471,14 @@ private lemma tsum_two_mul_sepWeight_tail_le (n₀ : ℕ) :
 
 private lemma prod_card_sepSeq_le_card {X : Type*}
     [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X] :
-    Cardinal.prod (fun n : ℕ ↦ #((sepSeq (X := X) n).1)) ≤ #X := by
-  let Φ : (∀ n : ℕ, (sepSeq (X := X) n).1) → X := fun s ↦ ∑' n : ℕ, sepWeight n • (s n : X)
-  have hΦ_summable : ∀ s : ∀ n : ℕ, (sepSeq (X := X) n).1,
+    Cardinal.prod (fun n : ℕ ↦ #((sepSeq (X := X) n).val)) ≤ #X := by
+  let Φ : (∀ n : ℕ, (sepSeq (X := X) n).val) → X := fun s ↦ ∑' n : ℕ, sepWeight n • (s n : X)
+  have hΦ_summable : ∀ s : ∀ n : ℕ, (sepSeq (X := X) n).val,
       Summable fun n : ℕ ↦ sepWeight n • (s n : X) := by
     intro s
     refine Summable.of_norm_bounded
       (summable_geometric_of_lt_one (r := (5⁻¹ : ℝ)) (by norm_num) (by norm_num)) fun n ↦ ?_
-    have hmem : (s n : X) ∈ closedBall (0 : X) 1 := (sepSeq (X := X) n).2.1 (s n).2
+    have hmem : (s n : X) ∈ closedBall (0 : X) 1 := (sepSeq (X := X) n).property.1 (s n).property
     rw [mem_closedBall_zero_iff] at hmem
     rw [norm_smul, Real.norm_of_nonneg (sepWeight_pos n).le]
     exact (mul_le_of_le_one_right (sepWeight_pos n).le hmem).trans (sepWeight_le_pow n)
@@ -504,9 +511,11 @@ private lemma prod_card_sepSeq_le_card {X : Type*}
       intro j
       have hidx : j + (n₀ + 1) = n₀ + (j + 1) := by omega
       have hs1 : ‖(s (j + (n₀ + 1)) : X)‖ ≤ 1 := by
-        simpa [mem_closedBall_zero_iff] using (sepSeq (X := X) (j + (n₀ + 1))).2.1 (s _).2
+        simpa [mem_closedBall_zero_iff] using (sepSeq (X :=
+            X) (j + (n₀ + 1))).property.1 (s _).property
       have hs2 : ‖(s' (j + (n₀ + 1)) : X)‖ ≤ 1 := by
-        simpa [mem_closedBall_zero_iff] using (sepSeq (X := X) (j + (n₀ + 1))).2.1 (s' _).2
+        simpa [mem_closedBall_zero_iff] using (sepSeq (X :=
+            X) (j + (n₀ + 1))).property.1 (s' _).property
       have hnorm_diff : ‖(s (j + (n₀ + 1)) : X) - (s' (j + (n₀ + 1)) : X)‖ ≤ 2 := by
         calc
           ‖(s (j + (n₀ + 1)) : X) - (s' (j + (n₀ + 1)) : X)‖
@@ -533,7 +542,7 @@ private lemma prod_card_sepSeq_le_card {X : Type*}
       linarith
     have hlower : sepWeight n₀ / ((n₀ : ℝ) + 1) ≤ ‖f n₀‖ := by
       have hcoe_ne : (s n₀ : X) ≠ (s' n₀ : X) := Subtype.coe_ne_coe.mpr hn₀
-      have hsep := (sepSeq (X := X) n₀).2.2 (s n₀).2 (s' n₀).2 hcoe_ne
+      have hsep := (sepSeq (X := X) n₀).property.2 (s n₀).property (s' n₀).property hcoe_ne
       dsimp only at hsep
       rw [dist_eq_norm] at hsep
       have hfn₀ : f n₀ = sepWeight n₀ • ((s n₀ : X) - (s' n₀ : X)) := by simp [f, smul_sub]
@@ -544,7 +553,7 @@ private lemma prod_card_sepSeq_le_card {X : Type*}
           mul_le_mul_of_nonneg_left hsep (sepWeight_pos n₀).le
     exact not_lt_of_ge hlower hupper
   calc
-    Cardinal.prod (fun n : ℕ ↦ #((sepSeq (X := X) n).1)) = #(∀ n : ℕ, (sepSeq (X := X) n).1) :=
+    Cardinal.prod (fun n : ℕ ↦ #((sepSeq (X := X) n).val)) = #(∀ n : ℕ, (sepSeq (X := X) n).val) :=
       (Cardinal.mk_pi _).symm
     _ ≤ #X := Cardinal.mk_le_of_injective hΦ_inj
 
@@ -553,7 +562,7 @@ private lemma prod_card_sepSeq_le_card {X : Type*}
 theorem topologicalDensity_pow_aleph0_le_card {X : Type*}
     [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X] [Nontrivial X] :
     (TopologicalSpace.topologicalDensity X) ^ ℵ₀ ≤ #X := by
-  let S : ℕ → Set X := fun n ↦ (sepSeq (X := X) n).1
+  let S : ℕ → Set X := fun n ↦ (sepSeq (X := X) n).val
   let D : Set X := ⋃ p : ℕ × ℕ, (fun x : X ↦ ((p.1 : ℝ) + 1) • x) '' S p.2
   have hS_iSup : ℵ₀ ≤ ⨆ n : ℕ, #(S n) := aleph0_le_iSup_card_sepSeq
   have hD_le : #D ≤ ⨆ n : ℕ, #(S n) := by

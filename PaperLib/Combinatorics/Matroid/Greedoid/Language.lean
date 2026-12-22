@@ -45,6 +45,11 @@ A *language greedoid* (`PaperLib.Greedoid.LanguageGreedoid α`) over a ground al
   `PaperLib.Greedoid.LanguageGreedoid.isLocalPoset_iff_isInterval_and_isLocalInter`: equivalence
   of the local poset property with the interval and local intersection properties, plus closure of
   both properties under contraction minors.
+
+## References
+
+* Robert P. Streit, Vijay K. Garg, *The Polymatroid Representation of a Greedoid, and Associated
+  Galois Connections*, arXiv:2411.15363 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

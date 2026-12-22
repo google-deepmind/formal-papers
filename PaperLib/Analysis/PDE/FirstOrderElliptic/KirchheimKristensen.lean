@@ -85,7 +85,7 @@ private def IsTestOnCube {n : ℕ} {V : Type*} [NormedAddCommGroup V] [NormedSpa
 private def kthJet {n k : ℕ} {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
     (φ : EuclideanSpace ℝ (Fin n) → V) (x : EuclideanSpace ℝ (Fin n)) :
     {α : Fin n → ℕ // ∑ i, α i = k} → V :=
-  fun α ↦ seqDeriv (multiIndexList α.1) φ x
+  fun α ↦ seqDeriv (multiIndexList α.val) φ x
 
 private theorem isTestOnCube_zero {n : ℕ} {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] :
     IsTestOnCube (0 : EuclideanSpace ℝ (Fin n) → V) :=
@@ -123,16 +123,16 @@ private theorem kthJet_eq_zero_of_notMem_unitCube {n k : ℕ} {V : Type*}
     {x : EuclideanSpace ℝ (Fin n)} (hx : x ∉ unitCube n) :
     kthJet (k := k) φ x = 0 := by
   ext α
-  have hnot : x ∉ tsupport (seqDeriv (multiIndexList α.1) φ) :=
+  have hnot : x ∉ tsupport (seqDeriv (multiIndexList α.val) φ) :=
     fun h ↦ hx (hφ.2.2 (tsupport_seqDeriv_subset _ _ h))
-  change seqDeriv (multiIndexList α.1) φ x = 0
+  change seqDeriv (multiIndexList α.val) φ x = 0
   exact image_eq_zero_of_notMem_tsupport hnot
 
 private theorem continuous_kthJet {n k : ℕ} {V : Type*}
     [NormedAddCommGroup V] [NormedSpace ℝ V]
     {φ : EuclideanSpace ℝ (Fin n) → V} (hφ : ContDiff ℝ ∞ φ) :
     Continuous (kthJet (k := k) φ) :=
-  continuous_pi fun α ↦ (contDiff_seqDeriv (multiIndexList α.1) hφ).continuous
+  continuous_pi fun α ↦ (contDiff_seqDeriv (multiIndexList α.val) hφ).continuous
 
 /-- The `k`-th order quasiconvex envelope of `f` over smooth test fields on `(0, 1)^n`. -/
 private def quasiconvexEnv {n k : ℕ} {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
@@ -327,9 +327,9 @@ private theorem quasiconvexEnv_subavg {n' k : ℕ} {V : Type*}
         exact image_eq_zero_of_notMem_tsupport hnot
       · intro h; exact absurd (Finset.mem_univ p) h
     ext α
-    have hloc := (seqDeriv_congr_nhds (multiIndexList α.1) hev).self_of_nhds
+    have hloc := (seqDeriv_congr_nhds (multiIndexList α.val) hev).self_of_nhds
     simp only [kthJet, hloc]
-    have hcomp := seqDeriv_comp_smul_add (multiIndexList α.1) (hψ_test p).1 (m : ℝ) (-bp p)
+    have hcomp := seqDeriv_comp_smul_add (multiIndexList α.val) (hψ_test p).1 (m : ℝ) (-bp p)
     have haff_cd : ContDiff ℝ ∞
         (fun z : EuclideanSpace ℝ (Fin (n' + 1)) ↦ (m : ℝ) • z + (-bp p)) :=
       (((m : ℝ) • ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin (n' + 1)))).contDiff).add
@@ -337,13 +337,13 @@ private theorem quasiconvexEnv_subavg {n' k : ℕ} {V : Type*}
     have hcomp_cd : ContDiff ℝ ∞
         (fun z : EuclideanSpace ℝ (Fin (n' + 1)) ↦ ψ p ((m : ℝ) • z + (-bp p))) :=
       (hψ_test p).1.comp haff_cd
-    have hsm := seqDeriv_smul (multiIndexList α.1) ((m : ℝ)⁻¹ ^ k) hcomp_cd
+    have hsm := seqDeriv_smul (multiIndexList α.val) ((m : ℝ)⁻¹ ^ k) hcomp_cd
     have hpeq : piece p = fun y ↦ ((m : ℝ)⁻¹ ^ k) • (fun z ↦ ψ p ((m : ℝ) • z + (-bp p))) y := by
       ext y; simp [piece, sub_eq_add_neg]
     rw [hpeq]
     have h1 := congrFun hsm x
     have h2 := congrFun hcomp x
-    rw [h1, h2, length_multiIndexList, α.2, smul_smul, ← mul_pow, inv_mul_cancel₀ hm_pos.ne',
+    rw [h1, h2, length_multiIndexList, α.property, smul_smul, ← mul_pow, inv_mul_cancel₀ hm_pos.ne',
       one_pow, one_smul, ← sub_eq_add_neg]
   have hsplit_union {F : EuclideanSpace ℝ (Fin (n' + 1)) → ℝ}
       (hF : IntegrableOn F (unitCube (n' + 1)) volume) :
@@ -408,9 +408,9 @@ private theorem quasiconvexEnv_subavg {n' k : ℕ} {V : Type*}
           have hjet_add : kthJet (k := k) (fun y ↦ φ y + Φ y) x =
               kthJet (k := k) φ x + kthJet (k := k) (ψ p) ((m : ℝ) • x - bp p) := by
             ext α
-            have hadd := congrFun (seqDeriv_add (multiIndexList α.1) hφ.1 hΦ_test.1) x
-            have hΦx : seqDeriv (multiIndexList α.1) Φ x =
-                seqDeriv (multiIndexList α.1) (ψ p) ((m : ℝ) • x - bp p) :=
+            have hadd := congrFun (seqDeriv_add (multiIndexList α.val) hφ.1 hΦ_test.1) x
+            have hΦx : seqDeriv (multiIndexList α.val) Φ x =
+                seqDeriv (multiIndexList α.val) (ψ p) ((m : ℝ) • x - bp p) :=
               congrFun (hΦ_jet_sub p hx) α
             simp only [kthJet, Pi.add_apply]
             rw [hadd, hΦx]
@@ -537,12 +537,12 @@ private theorem rankOne_midpoint_le_of_subavg {n' k : ℕ} {V : Type*}
         Q M ≤ (1 - 2 * ε) ^ (n' + 1) * (∫ u in (0 : ℝ)..1, F u) +
           BQ * (1 - (1 - 2 * ε) ^ (n' + 1)) := by
       obtain ⟨η, hη_test, hη_bounds, hη_one⟩ := exists_cube_cutoff (n := n' + 1) hε0 hε4
-      have hex_coeff (α : I) := exists_wave_leibniz_expansion (multiIndexList α.1) hη_test.1 ξ
+      have hex_coeff (α : I) := exists_wave_leibniz_expansion (multiIndexList α.val) hη_test.1 ξ
       choose coeff hcoeff_cd hcoeff_supp hcoeff_last hcoeff_eq using hex_coeff
       have hex_wbd (m : ℕ) :=
         exists_bound_of_continuous_periodic (hw_cd m).continuous (hw_per m)
       choose Wbd hWbd0 hWbd using hex_wbd
-      have hex_cbd (α : I) (j : Fin ((multiIndexList α.1).length + 1)) :
+      have hex_cbd (α : I) (j : Fin ((multiIndexList α.val).length + 1)) :
           ∃ C : ℝ, 0 ≤ C ∧ ∀ x ∈ closedBox (n' + 1) 0 1, |coeff α j x| ≤ C := by
         obtain ⟨C, hC⟩ := (isCompact_closedBox (n' + 1) 0 1).exists_bound_of_continuousOn
           (hcoeff_cd α j).continuous.continuousOn
@@ -550,7 +550,7 @@ private theorem rankOne_midpoint_le_of_subavg {n' k : ℕ} {V : Type*}
           (Real.norm_eq_abs _ ▸ hC x hx).trans (le_max_left _ _)⟩
       choose Cbd hCbd0 hCbd using hex_cbd
       let Cerr : ℝ :=
-        (∑ α : I, ∑ j : Fin (multiIndexList α.1).length,
+        (∑ α : I, ∑ j : Fin (multiIndexList α.val).length,
           Cbd α j.castSucc * Wbd (k - (j : ℕ))) * ‖v‖
       have hCerr0 : 0 ≤ Cerr :=
         mul_nonneg (Finset.sum_nonneg fun α _ ↦ Finset.sum_nonneg fun j _ ↦
@@ -586,25 +586,25 @@ private theorem rankOne_midpoint_le_of_subavg {n' k : ℕ} {V : Type*}
             ⟨(mem_unitCube.mp hx i).1.le, (mem_unitCube.mp hx i).2.le⟩
           rw [pi_norm_le_iff_of_nonneg (div_nonneg hCerr0 hNpos.le)]
           intro α
-          have hlen : (multiIndexList α.1).length = k := by rw [length_multiIndexList, α.2]
+          have hlen : (multiIndexList α.val).length = k := by rw [length_multiIndexList, α.property]
           have hscv_cd : ContDiff ℝ ∞ (fun y ↦ scN y • v) := hscN_cd.smul contDiff_const
-          have hsm1 := congrFun (seqDeriv_smul (multiIndexList α.1) ((N : ℝ)⁻¹ ^ k) hscv_cd) x
-          have hsm2 := congrFun (seqDeriv_smul_const (multiIndexList α.1) hscN_cd v) x
+          have hsm1 := congrFun (seqDeriv_smul (multiIndexList α.val) ((N : ℝ)⁻¹ ^ k) hscv_cd) x
+          have hsm2 := congrFun (seqDeriv_smul_const (multiIndexList α.val) hscN_cd v) x
           have hexp := hcoeff_eq α (N : ℝ) (w k) (hw_cd k) x
           have hval : kthJet (k := k) φN x α =
-              (∑ j : Fin ((multiIndexList α.1).length + 1),
+              (∑ j : Fin ((multiIndexList α.val).length + 1),
                 ((N : ℝ)⁻¹ ^ k * (N : ℝ) ^ (j : ℕ)) * coeff α j x *
                   iteratedDeriv (j : ℕ) (w k) ((N : ℝ) * ⟪x, ξ⟫_ℝ)) • v := by
-            change seqDeriv (multiIndexList α.1)
+            change seqDeriv (multiIndexList α.val)
               (fun y ↦ ((N : ℝ)⁻¹ ^ k) • (scN y • v)) x = _
             rw [hsm1, hsm2, hexp, smul_smul, Finset.mul_sum]
             congr 1
             refine Finset.sum_congr rfl fun j _ ↦ by ring
           rw [Pi.sub_apply, hval, Fin.sum_univ_castSucc]
           have hlast_term :
-              (((N : ℝ)⁻¹ ^ k * (N : ℝ) ^ ((Fin.last (multiIndexList α.1).length : ℕ))) *
-                coeff α (Fin.last (multiIndexList α.1).length) x *
-                iteratedDeriv ((Fin.last (multiIndexList α.1).length : ℕ)) (w k)
+              (((N : ℝ)⁻¹ ^ k * (N : ℝ) ^ ((Fin.last (multiIndexList α.val).length : ℕ))) *
+                coeff α (Fin.last (multiIndexList α.val).length) x *
+                iteratedDeriv ((Fin.last (multiIndexList α.val).length : ℕ)) (w k)
                   ((N : ℝ) * ⟪x, ξ⟫_ℝ)) • v =
                 ((η x * w 0 ((N : ℝ) * ⟪x, ξ⟫_ℝ)) • R) α := by
             have hcl := congrFun (hcoeff_last α) x
@@ -614,19 +614,19 @@ private theorem rankOne_midpoint_le_of_subavg {n' k : ℕ} {V : Type*}
             congr 1; ring
           rw [add_smul, hlast_term, add_sub_cancel_right, norm_smul, Real.norm_eq_abs]
           have hsum_le :
-              |∑ j : Fin (multiIndexList α.1).length,
+              |∑ j : Fin (multiIndexList α.val).length,
                   ((N : ℝ)⁻¹ ^ k * (N : ℝ) ^ (j : ℕ)) * coeff α j.castSucc x *
                     iteratedDeriv (j : ℕ) (w k) ((N : ℝ) * ⟪x, ξ⟫_ℝ)| ≤
-                (∑ j : Fin (multiIndexList α.1).length,
+                (∑ j : Fin (multiIndexList α.val).length,
                   Cbd α j.castSucc * Wbd (k - (j : ℕ))) / (N : ℝ) := by
-            calc |∑ j : Fin (multiIndexList α.1).length,
+            calc |∑ j : Fin (multiIndexList α.val).length,
                     ((N : ℝ)⁻¹ ^ k * (N : ℝ) ^ (j : ℕ)) * coeff α j.castSucc x *
                       iteratedDeriv (j : ℕ) (w k) ((N : ℝ) * ⟪x, ξ⟫_ℝ)|
-                ≤ ∑ j : Fin (multiIndexList α.1).length,
+                ≤ ∑ j : Fin (multiIndexList α.val).length,
                     |((N : ℝ)⁻¹ ^ k * (N : ℝ) ^ (j : ℕ)) * coeff α j.castSucc x *
                       iteratedDeriv (j : ℕ) (w k) ((N : ℝ) * ⟪x, ξ⟫_ℝ)| :=
                   Finset.abs_sum_le_sum_abs _ _
-              _ ≤ ∑ j : Fin (multiIndexList α.1).length,
+              _ ≤ ∑ j : Fin (multiIndexList α.val).length,
                     (N : ℝ)⁻¹ * (Cbd α j.castSucc * Wbd (k - (j : ℕ))) := by
                   refine Finset.sum_le_sum fun j _ ↦ ?_
                   have hjlt : (j : ℕ) < k := by have := j.isLt; omega
@@ -668,13 +668,13 @@ private theorem rankOne_midpoint_le_of_subavg {n' k : ℕ} {V : Type*}
                             (abs_nonneg _) (hCbd0 α j.castSucc))
                           (mul_nonneg (abs_nonneg _) (abs_nonneg _))
                           (inv_nonneg.mpr hNpos.le)
-              _ = (∑ j : Fin (multiIndexList α.1).length,
+              _ = (∑ j : Fin (multiIndexList α.val).length,
                     Cbd α j.castSucc * Wbd (k - (j : ℕ))) / (N : ℝ) := by
                   rw [← Finset.mul_sum, div_eq_inv_mul]
-          calc |∑ j : Fin (multiIndexList α.1).length,
+          calc |∑ j : Fin (multiIndexList α.val).length,
                   ((N : ℝ)⁻¹ ^ k * (N : ℝ) ^ (j : ℕ)) * coeff α j.castSucc x *
                     iteratedDeriv (j : ℕ) (w k) ((N : ℝ) * ⟪x, ξ⟫_ℝ)| * ‖v‖
-              ≤ ((∑ j : Fin (multiIndexList α.1).length,
+              ≤ ((∑ j : Fin (multiIndexList α.val).length,
                   Cbd α j.castSucc * Wbd (k - (j : ℕ))) / (N : ℝ)) * ‖v‖ :=
                 mul_le_mul_of_nonneg_right hsum_le (norm_nonneg v)
             _ ≤ Cerr / (N : ℝ) := by
@@ -682,7 +682,7 @@ private theorem rankOne_midpoint_le_of_subavg {n' k : ℕ} {V : Type*}
                 refine div_le_div_of_nonneg_right ?_ hNpos.le
                 refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg v)
                 exact Finset.single_le_sum
-                  (f := fun β : I ↦ ∑ j : Fin (multiIndexList β.1).length,
+                  (f := fun β : I ↦ ∑ j : Fin (multiIndexList β.val).length,
                     Cbd β j.castSucc * Wbd (k - (j : ℕ)))
                   (fun β _ ↦ Finset.sum_nonneg fun j _ ↦
                     mul_nonneg (hCbd0 β j.castSucc) (hWbd0 _))
@@ -947,14 +947,14 @@ theorem const_kthOrder_norm_le_of_l1_estimate {n k : ℕ} (hn : 1 ≤ n)
       HasCompactSupport.of_support_subset_isCompact hφ.2.1.isCompact fun x hx ↦ by
         by_contra hnot
         have hzero : kthJet (k := k) φ x = 0 := by
-          ext α; change seqDeriv (multiIndexList α.1) φ x = 0
+          ext α; change seqDeriv (multiIndexList α.val) φ x = 0
           exact image_eq_zero_of_notMem_tsupport (fun h ↦ hnot (tsupport_seqDeriv_subset _ _ h))
         exact hx (by simp [hzero])
     have h2_supp : HasCompactSupport (fun x ↦ ‖L₂clm (kthJet (k := k) φ x)‖) :=
       HasCompactSupport.of_support_subset_isCompact hφ.2.1.isCompact fun x hx ↦ by
         by_contra hnot
         have hzero : kthJet (k := k) φ x = 0 := by
-          ext α; change seqDeriv (multiIndexList α.1) φ x = 0
+          ext α; change seqDeriv (multiIndexList α.val) φ x = 0
           exact image_eq_zero_of_notMem_tsupport (fun h ↦ hnot (tsupport_seqDeriv_subset _ _ h))
         exact hx (by simp [hzero])
     have h1_int : Integrable (fun x ↦ ‖L₁clm (kthJet (k := k) φ x)‖) volume :=
@@ -978,8 +978,8 @@ theorem const_kthOrder_norm_le_of_l1_estimate {n k : ℕ} (hn : 1 ≤ n)
     have hle := hEst φ hφ.1 hφ.2.1
     simp_rw [iterPartial_eq_seqDeriv] at hle
     simp_rw [hL₁_apply, hL₂_apply]
-    change 0 ≤ c * (∫ x, ‖∑ α : I, B₁ α (seqDeriv (multiIndexList α.1) φ x)‖) -
-      ∫ x, ‖∑ α : I, B₂ α (seqDeriv (multiIndexList α.1) φ x)‖
+    change 0 ≤ c * (∫ x, ‖∑ α : I, B₁ α (seqDeriv (multiIndexList α.val) φ x)‖) -
+      ∫ x, ‖∑ α : I, B₂ α (seqDeriv (multiIndexList α.val) φ x)‖
     linarith
   let Q := quasiconvexEnv f
   have hQ_intOn (M : I → V) {φ : EuclideanSpace ℝ (Fin (n' + 1)) → V} (hφ : IsTestOnCube φ) :
@@ -1066,7 +1066,7 @@ theorem const_kthOrder_norm_le_of_l1_estimate {n k : ℕ} (hn : 1 ≤ n)
           have hjet (x : EuclideanSpace ℝ (Fin (n' + 1))) :
               t • M + kthJet (k := k) (fun y ↦ t • φ y) x = t • (M + kthJet (k := k) φ x) := by
             ext α
-            have hsm := congrFun (seqDeriv_smul (multiIndexList α.1) t hφ.1) x
+            have hsm := congrFun (seqDeriv_smul (multiIndexList α.val) t hφ.1) x
             simpa only [kthJet, Pi.add_apply, Pi.smul_apply, smul_add] using
               congrArg (fun z ↦ t • M α + z) hsm
           simp_rw [hjet, hf_hom ht] at h1
@@ -1081,7 +1081,7 @@ theorem const_kthOrder_norm_le_of_l1_estimate {n k : ℕ} (hn : 1 ≤ n)
         have hjet (x : EuclideanSpace ℝ (Fin (n' + 1))) :
             M + kthJet (k := k) (fun y ↦ t⁻¹ • φ y) x = t⁻¹ • (t • M + kthJet (k := k) φ x) := by
           ext α
-          have hsm := congrFun (seqDeriv_smul (multiIndexList α.1) t⁻¹ hφ.1) x
+          have hsm := congrFun (seqDeriv_smul (multiIndexList α.val) t⁻¹ hφ.1) x
           simp only [kthJet, Pi.add_apply, Pi.smul_apply, hsm, smul_add, inv_smul_smul₀ ht_pos.ne']
         simp_rw [hjet, hf_hom (inv_nonneg.mpr ht)] at h1
         rw [integral_const_mul] at h1
@@ -1095,7 +1095,7 @@ theorem const_kthOrder_norm_le_of_l1_estimate {n k : ℕ} (hn : 1 ≤ n)
       have hjet (x : EuclideanSpace ℝ (Fin (n' + 1))) :
           -A + kthJet (k := k) (fun y ↦ (-1 : ℝ) • φ y) x = -(A + kthJet (k := k) φ x) := by
         ext α
-        have hsm := congrFun (seqDeriv_smul (multiIndexList α.1) (-1) hφ.1) x
+        have hsm := congrFun (seqDeriv_smul (multiIndexList α.val) (-1) hφ.1) x
         simp only [kthJet, Pi.add_apply, Pi.neg_apply]
         rw [hsm, neg_one_smul, neg_add]
       simp_rw [hjet, hf_even] at h1
@@ -1182,9 +1182,9 @@ private theorem lebesgue_point_blowup_const_est {n' k : ℕ} {V W X : Type*}
     (hEst_bochner : ∀ φ : EuclideanSpace ℝ (Fin (n' + 1)) → V,
       ContDiff ℝ ∞ φ → HasCompactSupport φ →
         (∫ x, ‖∑ α : {α : Fin (n' + 1) → ℕ // ∑ i, α i = k},
-          A₂ α x (seqDeriv (multiIndexList α.1) φ x)‖) ≤
+          A₂ α x (seqDeriv (multiIndexList α.val) φ x)‖) ≤
         c * ∫ x, ‖∑ α : {α : Fin (n' + 1) → ℕ // ∑ i, α i = k},
-          A₁ α x (seqDeriv (multiIndexList α.1) φ x)‖)
+          A₁ α x (seqDeriv (multiIndexList α.val) φ x)‖)
     {x₀ : EuclideanSpace ℝ (Fin (n' + 1))}
     (hx₀₁ : ∀ α (δ : ℕ → ℝ), Tendsto δ atTop (𝓝[>] 0) →
       (∀ᶠ m in atTop, x₀ ∈ closedBall x₀ (1 * δ m)) →
@@ -1196,10 +1196,10 @@ private theorem lebesgue_point_blowup_const_est {n' k : ℕ} {V W X : Type*}
     (hφ_cd : ContDiff ℝ ∞ φ) (hφ_supp : HasCompactSupport φ) :
     (∫ y, ‖∑ α : {α : Fin (n' + 1) → ℕ // ∑ i, α i = k},
         A₂ α x₀ ((List.finRange (n' + 1)).foldr
-          (fun i f ↦ (fun g z ↦ fderiv ℝ g z (EuclideanSpace.single i 1))^[α.1 i] f) φ y)‖) ≤
+          (fun i f ↦ (fun g z ↦ fderiv ℝ g z (EuclideanSpace.single i 1))^[α.val i] f) φ y)‖) ≤
       c * ∫ y, ‖∑ α : {α : Fin (n' + 1) → ℕ // ∑ i, α i = k},
         A₁ α x₀ ((List.finRange (n' + 1)).foldr
-          (fun i f ↦ (fun g z ↦ fderiv ℝ g z (EuclideanSpace.single i 1))^[α.1 i] f) φ y)‖ := by
+          (fun i f ↦ (fun g z ↦ fderiv ℝ g z (EuclideanSpace.single i 1))^[α.val i] f) φ y)‖ := by
   let I := {α : Fin (n' + 1) → ℕ // ∑ i, α i = k}
   simp_rw [iterPartial_eq_seqDeriv]
   obtain ⟨R₀, hR₀⟩ := hφ_supp.isBounded.subset_closedBall (0 : EuclideanSpace ℝ (Fin (n' + 1)))
@@ -1207,13 +1207,13 @@ private theorem lebesgue_point_blowup_const_est {n' k : ℕ} {V W X : Type*}
   have hR_pos : 0 < R := lt_of_lt_of_le zero_lt_one (le_max_right _ _)
   have hsuppR : tsupport φ ⊆ closedBall 0 R :=
     hR₀.trans (closedBall_subset_closedBall (le_max_left _ _))
-  have hex_M (α : I) : ∃ M : ℝ, 0 ≤ M ∧ ∀ y, ‖seqDeriv (multiIndexList α.1) φ y‖ ≤ M := by
+  have hex_M (α : I) : ∃ M : ℝ, 0 ≤ M ∧ ∀ y, ‖seqDeriv (multiIndexList α.val) φ y‖ ≤ M := by
     obtain ⟨M₀, hM₀⟩ := hφ_supp.exists_bound_of_continuousOn
-      (contDiff_seqDeriv (multiIndexList α.1) hφ_cd).continuous.continuousOn
+      (contDiff_seqDeriv (multiIndexList α.val) hφ_cd).continuous.continuousOn
     refine ⟨max M₀ 0, le_max_right _ _, fun y ↦ ?_⟩
     by_cases hy : y ∈ tsupport φ
     · exact (hM₀ y hy).trans (le_max_left _ _)
-    · have hnot : y ∉ tsupport (seqDeriv (multiIndexList α.1) φ) :=
+    · have hnot : y ∉ tsupport (seqDeriv (multiIndexList α.val) φ) :=
         fun h ↦ hy (tsupport_seqDeriv_subset _ _ h)
       rw [image_eq_zero_of_notMem_tsupport hnot, norm_zero]
       exact le_max_right _ _
@@ -1258,8 +1258,8 @@ private theorem lebesgue_point_blowup_const_est {n' k : ℕ} {V W X : Type*}
     rw [setAverage_eq, smul_eq_mul, hvol_ball m]
     have hrm_ne : (r m) ^ (n' + 1) ≠ 0 := (pow_pos (hr_pos m) _).ne'
     field_simp [hrm_ne, hC_ne]
-  let I₁ : ℝ := ∫ y, ‖∑ α : I, A₁ α x₀ (seqDeriv (multiIndexList α.1) φ y)‖
-  let I₂ : ℝ := ∫ y, ‖∑ α : I, A₂ α x₀ (seqDeriv (multiIndexList α.1) φ y)‖
+  let I₁ : ℝ := ∫ y, ‖∑ α : I, A₁ α x₀ (seqDeriv (multiIndexList α.val) φ y)‖
+  let I₂ : ℝ := ∫ y, ‖∑ α : I, A₂ α x₀ (seqDeriv (multiIndexList α.val) φ y)‖
   let E₁ : ℕ → ℝ := fun m ↦ ∑ α : I,
     Mφ α * Cvol * ⨍ x in closedBall x₀ (δ m), ‖A₁ α x - A₁ α x₀‖
   let E₂ : ℕ → ℝ := fun m ↦ ∑ α : I,
@@ -1362,26 +1362,26 @@ theorem kirchheim_kristensen_l1_factorization
   let I := {α : Fin n → ℕ // ∑ i, α i = k}
   have hEst_bochner (φ : EuclideanSpace ℝ (Fin n) → V)
       (hφ_cd : ContDiff ℝ ∞ φ) (hφ_supp : HasCompactSupport φ) :
-      (∫ x, ‖∑ α : I, A₂ α x (seqDeriv (multiIndexList α.1) φ x)‖) ≤
-        c * ∫ x, ‖∑ α : I, A₁ α x (seqDeriv (multiIndexList α.1) φ x)‖ := by
+      (∫ x, ‖∑ α : I, A₂ α x (seqDeriv (multiIndexList α.val) φ x)‖) ≤
+        c * ∫ x, ‖∑ α : I, A₁ α x (seqDeriv (multiIndexList α.val) φ x)‖ := by
     let φt : 𝓓((⊤ : Opens (EuclideanSpace ℝ (Fin n))), V) :=
       ⟨φ, hφ_cd, hφ_supp, subset_univ _⟩
     have h1 := hEst φt
     have heq₁ : (fun x ↦ ∑ α : I, A₁ α x ((List.finRange n).foldr
-        (fun i f ↦ (fun g y ↦ fderiv ℝ g y (EuclideanSpace.single i 1))^[α.1 i] f) φ x)) =
-        fun x ↦ ∑ α : I, A₁ α x (seqDeriv (multiIndexList α.1) φ x) := by
+        (fun i f ↦ (fun g y ↦ fderiv ℝ g y (EuclideanSpace.single i 1))^[α.val i] f) φ x)) =
+        fun x ↦ ∑ α : I, A₁ α x (seqDeriv (multiIndexList α.val) φ x) := by
       ext x; refine Finset.sum_congr rfl fun α _ ↦ ?_
       rw [iterPartial_eq_seqDeriv]
     have heq₂ : (fun x ↦ ∑ α : I, A₂ α x ((List.finRange n).foldr
-        (fun i f ↦ (fun g y ↦ fderiv ℝ g y (EuclideanSpace.single i 1))^[α.1 i] f) φ x)) =
-        fun x ↦ ∑ α : I, A₂ α x (seqDeriv (multiIndexList α.1) φ x) := by
+        (fun i f ↦ (fun g y ↦ fderiv ℝ g y (EuclideanSpace.single i 1))^[α.val i] f) φ x)) =
+        fun x ↦ ∑ α : I, A₂ α x (seqDeriv (multiIndexList α.val) φ x) := by
       ext x; refine Finset.sum_congr rfl fun α _ ↦ ?_
       rw [iterPartial_eq_seqDeriv]
     change eLpNorm (fun x ↦ ∑ α : I, A₂ α x ((List.finRange n).foldr
-        (fun i f ↦ (fun g y ↦ fderiv ℝ g y (EuclideanSpace.single i 1))^[α.1 i] f) φ x))
+        (fun i f ↦ (fun g y ↦ fderiv ℝ g y (EuclideanSpace.single i 1))^[α.val i] f) φ x))
         1 volume ≤
       ENNReal.ofReal c * eLpNorm (fun x ↦ ∑ α : I, A₁ α x ((List.finRange n).foldr
-        (fun i f ↦ (fun g y ↦ fderiv ℝ g y (EuclideanSpace.single i 1))^[α.1 i] f) φ x))
+        (fun i f ↦ (fun g y ↦ fderiv ℝ g y (EuclideanSpace.single i 1))^[α.val i] f) φ x))
         1 volume at h1
     rw [heq₁, heq₂] at h1
     have hint₁ := integrable_locInt_kthOrder hA₁ hφ_cd hφ_supp
@@ -1429,15 +1429,15 @@ theorem kirchheim_kristensen_l1_factorization
           have huniv : (Set.univ : Set (EuclideanSpace ℝ (Fin 0))) = unitCube 0 := by
             ext y; simp [mem_unitCube]
           rw [Measure.real, huniv, volume_unitCube 0, ENNReal.toReal_one]
-        have hnil : multiIndexList α₀.1 = [] :=
-          List.eq_nil_of_length_eq_zero (by rw [length_multiIndexList, α₀.2])
+        have hnil : multiIndexList α₀.val = [] :=
+          List.eq_nil_of_length_eq_zero (by rw [length_multiIndexList, α₀.property])
         have hseq (α : I) (y : EuclideanSpace ℝ (Fin 0)) :
-            seqDeriv (multiIndexList α.1) φ y = M α := by
+            seqDeriv (multiIndexList α.val) φ y = M α := by
           rw [huniq α, hnil, seqDeriv_nil]
         simp_rw [hseq, hx0, ← hL₁_apply, ← hL₂_apply] at hboch
         rw [integral_const, integral_const, hvol0, one_smul, one_smul] at hboch
         exact hboch
-      · have hemp : IsEmpty I := ⟨fun α ↦ hk (by simpa using α.2.symm)⟩
+      · have hemp : IsEmpty I := ⟨fun α ↦ hk (by simpa using α.property.symm)⟩
         have h0 : L₂ x M = 0 := by rw [hL₂_apply]; simp
         rw [h0, norm_zero]
         exact mul_nonneg hc0 (norm_nonneg _)

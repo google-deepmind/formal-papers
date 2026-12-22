@@ -72,26 +72,28 @@ noncomputable def schwarzSymm :
     (ball (0 : ℂ) 1 →ᵇ ℂ) ≃A[ℝ] (ball (0 : ℂ) 1 →ᵇ ℂ) := by
   let F : (ball (0 : ℂ) 1 →ᵇ ℂ) → (ball (0 : ℂ) 1 →ᵇ ℂ) := fun f ↦
     BoundedContinuousFunction.ofNormedAddCommGroup
-      (fun z : ball (0 : ℂ) 1 ↦ conj (f ⟨conj z.1, conj_mem_ball_zero_one z.2⟩))
+      (fun z : ball (0 : ℂ) 1 ↦ conj (f ⟨conj z.val, conj_mem_ball_zero_one z.property⟩))
       (Complex.continuous_conj.comp
-        (f.continuous.comp ((Complex.continuous_conj.comp continuous_subtype_val).subtype_mk _)))
+        (f.continuous.comp ((Complex.continuous_conj.comp continuous_subtypeVal).subtype_mk _)))
       ‖f‖
       (fun z : ball (0 : ℂ) 1 ↦ by
         rw [norm_conj]
-        exact BoundedContinuousFunction.norm_coe_le_norm f ⟨conj z.1, conj_mem_ball_zero_one z.2⟩)
+        exact BoundedContinuousFunction.norm_coe_le_norm f ⟨conj z.val, conj_mem_ball_zero_one
+            z.property⟩)
   have hF_apply : ∀ (f : ball (0 : ℂ) 1 →ᵇ ℂ) (z : ball (0 : ℂ) 1),
-      F f z = conj (f ⟨conj z.1, conj_mem_ball_zero_one z.2⟩) := fun _ _ ↦ rfl
+      F f z = conj (f ⟨conj z.val, conj_mem_ball_zero_one z.property⟩) := fun _ _ ↦ rfl
   have hF_inv : Function.Involutive F := fun f ↦ by ext z; simp [hF_apply]
   have hF_norm : ∀ f : ball (0 : ℂ) 1 →ᵇ ℂ, ‖F f‖ = ‖f‖ := fun f ↦ by
     apply le_antisymm
     · exact (BoundedContinuousFunction.norm_le (norm_nonneg f)).mpr fun z ↦ by
         rw [hF_apply, norm_conj]
-        exact BoundedContinuousFunction.norm_coe_le_norm f ⟨conj z.1, conj_mem_ball_zero_one z.2⟩
+        exact BoundedContinuousFunction.norm_coe_le_norm f ⟨conj z.val, conj_mem_ball_zero_one
+            z.property⟩
     · conv_lhs => rw [← hF_inv f]
       exact (BoundedContinuousFunction.norm_le (norm_nonneg (F f))).mpr fun z ↦ by
         rw [hF_apply, norm_conj]
         exact BoundedContinuousFunction.norm_coe_le_norm (F f)
-          ⟨conj z.1, conj_mem_ball_zero_one z.2⟩
+          ⟨conj z.val, conj_mem_ball_zero_one z.property⟩
   have hF_cont : Continuous F :=
     (AddMonoidHomClass.isometry_of_norm
       ({ toFun := F
@@ -106,19 +108,19 @@ noncomputable def schwarzSymm :
       right_inv := hF_inv
       map_mul' := fun f g ↦ by ext z; simp [hF_apply]
       map_add' := fun f g ↦ by ext z; simp [hF_apply]
-      commutes' := fun r ↦ by ext z; simp [hF_apply, Algebra.algebraMap_eq_smul_one]
+      map_smul' := fun r f ↦ by ext z; simp [hF_apply]
       continuous_toFun := hF_cont
       continuous_invFun := hF_cont }
 
 /-- Definitional unfolding of `Complex.schwarzSymm` as a function on $B(0, 1)$. -/
 lemma schwarzSymm_def (f : ball (0 : ℂ) 1 →ᵇ ℂ) :
     (schwarzSymm f : ball (0 : ℂ) 1 → ℂ) =
-      fun z ↦ conj (f ⟨conj z.1, conj_mem_ball_zero_one z.2⟩) := rfl
+      fun z ↦ conj (f ⟨conj z.val, conj_mem_ball_zero_one z.property⟩) := rfl
 
 /-- Pointwise evaluation of `Complex.schwarzSymm`. -/
 @[simp, grind =]
 lemma schwarzSymm_apply (f : ball (0 : ℂ) 1 →ᵇ ℂ) (z : ball (0 : ℂ) 1) :
-    schwarzSymm f z = conj (f ⟨conj z.1, conj_mem_ball_zero_one z.2⟩) := rfl
+    schwarzSymm f z = conj (f ⟨conj z.val, conj_mem_ball_zero_one z.property⟩) := rfl
 
 /-- The inverse of `Complex.schwarzSymm` equals `Complex.schwarzSymm`. -/
 @[simp, grind =]
@@ -142,12 +144,13 @@ theorem norm_schwarzSymm (f : ball (0 : ℂ) 1 →ᵇ ℂ) :
   apply le_antisymm
   · exact (BoundedContinuousFunction.norm_le (norm_nonneg f)).mpr fun z ↦ by
       rw [schwarzSymm_apply, norm_conj]
-      exact BoundedContinuousFunction.norm_coe_le_norm f ⟨conj z.1, conj_mem_ball_zero_one z.2⟩
+      exact BoundedContinuousFunction.norm_coe_le_norm f ⟨conj z.val, conj_mem_ball_zero_one
+          z.property⟩
   · conv_lhs => rw [← schwarzSymm_schwarzSymm f]
     exact (BoundedContinuousFunction.norm_le (norm_nonneg (schwarzSymm f))).mpr fun z ↦ by
       rw [schwarzSymm_apply, norm_conj]
       exact BoundedContinuousFunction.norm_coe_le_norm (schwarzSymm f)
-        ⟨conj z.1, conj_mem_ball_zero_one z.2⟩
+        ⟨conj z.val, conj_mem_ball_zero_one z.property⟩
 
 /-- `Complex.schwarzSymm` is an isometry on $C_b(B(0, 1), \mathbb{C})$. -/
 theorem isometry_schwarzSymm :
@@ -182,25 +185,26 @@ theorem schwarzSymm_mem_HInftyBanachAlg {f : ball (0 : ℂ) 1 →ᵇ ℂ}
 isometric continuous unital $\mathbb{R}$-algebra automorphism. -/
 noncomputable def schwarzSymmHInfty :
     HInftyBanachAlg (ball (0 : ℂ) 1) ≃A[ℝ] HInftyBanachAlg (ball (0 : ℂ) 1) where
-  toFun f := ⟨schwarzSymm f.1, schwarzSymm_mem_HInftyBanachAlg f.2⟩
-  invFun f := ⟨schwarzSymm f.1, schwarzSymm_mem_HInftyBanachAlg f.2⟩
-  left_inv f := Subtype.ext (schwarzSymm_schwarzSymm f.1)
-  right_inv f := Subtype.ext (schwarzSymm_schwarzSymm f.1)
-  map_mul' f g := Subtype.ext (map_mul schwarzSymm f.1 g.1)
-  map_add' f g := Subtype.ext (map_add schwarzSymm f.1 g.1)
-  commutes' r := Subtype.ext (AlgEquivClass.commutes schwarzSymm r)
-  continuous_toFun := (schwarzSymm.continuous.comp continuous_subtype_val).subtype_mk _
-  continuous_invFun := (schwarzSymm.continuous.comp continuous_subtype_val).subtype_mk _
+  toFun f := ⟨schwarzSymm f.val, schwarzSymm_mem_HInftyBanachAlg f.property⟩
+  invFun f := ⟨schwarzSymm f.val, schwarzSymm_mem_HInftyBanachAlg f.property⟩
+  left_inv f := Subtype.ext (schwarzSymm_schwarzSymm f.val)
+  right_inv f := Subtype.ext (schwarzSymm_schwarzSymm f.val)
+  map_mul' f g := Subtype.ext (map_mul schwarzSymm f.val g.val)
+  map_add' f g := Subtype.ext (map_add schwarzSymm f.val g.val)
+  map_smul' r f := Subtype.ext (map_smul schwarzSymm r f.val)
+  continuous_toFun := (schwarzSymm.continuous.comp continuous_subtypeVal).subtype_mk _
+  continuous_invFun := (schwarzSymm.continuous.comp continuous_subtypeVal).subtype_mk _
 
 /-- Underlying bounded continuous function of `Complex.schwarzSymmHInfty`. -/
 lemma schwarzSymmHInfty_def (f : HInftyBanachAlg (ball (0 : ℂ) 1)) :
-    (schwarzSymmHInfty f).1 = schwarzSymm f.1 := rfl
+    (schwarzSymmHInfty f).val = schwarzSymm f.val := rfl
 
 /-- Pointwise evaluation of `Complex.schwarzSymmHInfty` on $B(0, 1)$. -/
 @[simp, grind =]
 lemma coe_schwarzSymmHInfty_apply (f : HInftyBanachAlg (ball (0 : ℂ) 1))
     (z : ball (0 : ℂ) 1) :
-    (schwarzSymmHInfty f).1 z = conj (f.1 ⟨conj z.1, conj_mem_ball_zero_one z.2⟩) := rfl
+    (schwarzSymmHInfty f).val z =
+        conj (f.val ⟨conj z.val, conj_mem_ball_zero_one z.property⟩) := rfl
 
 /-- The inverse of `Complex.schwarzSymmHInfty` equals `Complex.schwarzSymmHInfty`. -/
 @[simp, grind =]
@@ -211,7 +215,7 @@ lemma coe_schwarzSymmHInfty_symm_apply (f : HInftyBanachAlg (ball (0 : ℂ) 1)) 
 @[simp]
 lemma schwarzSymmHInfty_schwarzSymmHInfty (f : HInftyBanachAlg (ball (0 : ℂ) 1)) :
     schwarzSymmHInfty (schwarzSymmHInfty f) = f :=
-  Subtype.ext (schwarzSymm_schwarzSymm f.1)
+  Subtype.ext (schwarzSymm_schwarzSymm f.val)
 
 /-- Function-level involutivity of `Complex.schwarzSymmHInfty`. -/
 theorem schwarzSymmHInfty_involutive :
@@ -224,7 +228,7 @@ theorem schwarzSymmHInfty_involutive :
 @[simp]
 lemma norm_coe_schwarzSymmHInfty (f : HInftyBanachAlg (ball (0 : ℂ) 1)) :
     ‖(schwarzSymmHInfty f : ball (0 : ℂ) 1 →ᵇ ℂ)‖ = ‖(f : ball (0 : ℂ) 1 →ᵇ ℂ)‖ :=
-  norm_schwarzSymm f.1
+  norm_schwarzSymm f.val
 
 /-- `Complex.schwarzSymmHInfty` preserves the supremum norm on $H^\infty_b(B(0, 1))$. -/
 theorem norm_schwarzSymmHInfty (f : HInftyBanachAlg (ball (0 : ℂ) 1)) :
@@ -255,14 +259,14 @@ theorem not_isSchwarzSymmetric_I_smul_one :
   rw [isSchwarzSymmetric_iff]
   intro h
   have hz0 : (0 : ℂ) ∈ ball (0 : ℂ) 1 := mem_ball_self zero_lt_one
-  have hz := congrArg (fun g : HInftyBanachAlg (ball (0 : ℂ) 1) ↦ (g.1 ⟨0, hz0⟩).im) h
-  change ((schwarzSymmHInfty ((I : ℂ) • 1)).1 ⟨0, hz0⟩).im =
-    (((I : ℂ) • (1 : HInftyBanachAlg (ball (0 : ℂ) 1))).1 ⟨0, hz0⟩).im at hz
+  have hz := congrArg (fun g : HInftyBanachAlg (ball (0 : ℂ) 1) ↦ (g.val ⟨0, hz0⟩).im) h
+  change ((schwarzSymmHInfty ((I : ℂ) • 1)).val ⟨0, hz0⟩).im =
+    (((I : ℂ) • (1 : HInftyBanachAlg (ball (0 : ℂ) 1))).val ⟨0, hz0⟩).im at hz
   rw [coe_schwarzSymmHInfty_apply] at hz
   have hi_apply : ∀ z : ball (0 : ℂ) 1,
-      ((I : ℂ) • (1 : HInftyBanachAlg (ball (0 : ℂ) 1))).1 z = I := fun z ↦ by
-    rw [← bcfZeroExtend_of_mem _ z.2, bcfZeroExtend_smul_of_mem _ _ z.2,
-      bcfZeroExtend_one_of_mem z.2, mul_one]
+      ((I : ℂ) • (1 : HInftyBanachAlg (ball (0 : ℂ) 1))).val z = I := fun z ↦ by
+    rw [← bcfZeroExtend_of_mem _ z.property, bcfZeroExtend_smul_of_mem _ _ z.property,
+      bcfZeroExtend_one_of_mem z.property, mul_one]
   rw [hi_apply, hi_apply, conj_I, neg_im, I_im] at hz
   linarith
 
@@ -276,7 +280,7 @@ noncomputable def HInftyRealSubalg : Subalgebra ℝ (HInftyBanachAlg (ball (0 : 
   zero_mem' := by rw [Set.mem_ofPred_eq, isSchwarzSymmetric_iff, map_zero]
   algebraMap_mem' r := by
     rw [Set.mem_ofPred_eq, isSchwarzSymmetric_iff]
-    exact AlgEquivClass.commutes schwarzSymmHInfty r
+    exact AlgHomClass.commutes schwarzSymmHInfty r
 
 /-- Underlying carrier set of `Complex.HInftyRealSubalg`. -/
 lemma hInftyRealSubalg_def :
@@ -303,32 +307,32 @@ if either $\mathrm{Re}\, f_1(x) > 0$ for every $x \in (-1, 1)$ with $f_2(x) = 0$
 $\mathrm{Re}\, f_1(x) < 0$ for every $x \in (-1, 1)$ with $f_2(x) = 0$. -/
 def HasConstantSignOnRealZeros (f₁ f₂ : HInftyBanachAlg (ball (0 : ℂ) 1)) : Prop :=
   (∀ x : ℝ, (hx : x ∈ Ioo (-1 : ℝ) 1) →
-    f₂.1 ⟨(x : ℂ), ofReal_mem_ball_of_mem_Ioo hx⟩ = 0 →
-    0 < (f₁.1 ⟨(x : ℂ), ofReal_mem_ball_of_mem_Ioo hx⟩).re) ∨
+    f₂.val ⟨(x : ℂ), ofReal_mem_ball_of_mem_Ioo hx⟩ = 0 →
+    0 < (f₁.val ⟨(x : ℂ), ofReal_mem_ball_of_mem_Ioo hx⟩).re) ∨
   (∀ x : ℝ, (hx : x ∈ Ioo (-1 : ℝ) 1) →
-    f₂.1 ⟨(x : ℂ), ofReal_mem_ball_of_mem_Ioo hx⟩ = 0 →
-    (f₁.1 ⟨(x : ℂ), ofReal_mem_ball_of_mem_Ioo hx⟩).re < 0)
+    f₂.val ⟨(x : ℂ), ofReal_mem_ball_of_mem_Ioo hx⟩ = 0 →
+    (f₁.val ⟨(x : ℂ), ofReal_mem_ball_of_mem_Ioo hx⟩).re < 0)
 
 /-- Definitional unfolding of `Complex.HasConstantSignOnRealZeros`. -/
 lemma hasConstantSignOnRealZeros_def (f₁ f₂ : HInftyBanachAlg (ball (0 : ℂ) 1)) :
     HasConstantSignOnRealZeros f₁ f₂ =
       ((∀ x : ℝ, (hx : x ∈ Ioo (-1 : ℝ) 1) →
-        f₂.1 ⟨(x : ℂ), ofReal_mem_ball_of_mem_Ioo hx⟩ = 0 →
-        0 < (f₁.1 ⟨(x : ℂ), ofReal_mem_ball_of_mem_Ioo hx⟩).re) ∨
+        f₂.val ⟨(x : ℂ), ofReal_mem_ball_of_mem_Ioo hx⟩ = 0 →
+        0 < (f₁.val ⟨(x : ℂ), ofReal_mem_ball_of_mem_Ioo hx⟩).re) ∨
       (∀ x : ℝ, (hx : x ∈ Ioo (-1 : ℝ) 1) →
-        f₂.1 ⟨(x : ℂ), ofReal_mem_ball_of_mem_Ioo hx⟩ = 0 →
-        (f₁.1 ⟨(x : ℂ), ofReal_mem_ball_of_mem_Ioo hx⟩).re < 0)) := rfl
+        f₂.val ⟨(x : ℂ), ofReal_mem_ball_of_mem_Ioo hx⟩ = 0 →
+        (f₁.val ⟨(x : ℂ), ofReal_mem_ball_of_mem_Ioo hx⟩).re < 0)) := rfl
 
 /-- Characterization of `Complex.HasConstantSignOnRealZeros`. -/
 @[simp, grind =]
 lemma hasConstantSignOnRealZeros_iff {f₁ f₂ : HInftyBanachAlg (ball (0 : ℂ) 1)} :
     HasConstantSignOnRealZeros f₁ f₂ ↔
       (∀ x : ℝ, (hx : x ∈ Ioo (-1 : ℝ) 1) →
-        f₂.1 ⟨(x : ℂ), ofReal_mem_ball_of_mem_Ioo hx⟩ = 0 →
-        0 < (f₁.1 ⟨(x : ℂ), ofReal_mem_ball_of_mem_Ioo hx⟩).re) ∨
+        f₂.val ⟨(x : ℂ), ofReal_mem_ball_of_mem_Ioo hx⟩ = 0 →
+        0 < (f₁.val ⟨(x : ℂ), ofReal_mem_ball_of_mem_Ioo hx⟩).re) ∨
       (∀ x : ℝ, (hx : x ∈ Ioo (-1 : ℝ) 1) →
-        f₂.1 ⟨(x : ℂ), ofReal_mem_ball_of_mem_Ioo hx⟩ = 0 →
-        (f₁.1 ⟨(x : ℂ), ofReal_mem_ball_of_mem_Ioo hx⟩).re < 0) := Iff.rfl
+        f₂.val ⟨(x : ℂ), ofReal_mem_ball_of_mem_Ioo hx⟩ = 0 →
+        (f₁.val ⟨(x : ℂ), ofReal_mem_ball_of_mem_Ioo hx⟩).re < 0) := Iff.rfl
 
 /-- Positive non-vacuity witness for `HasConstantSignOnRealZeros`: $(1, z_{B(0, 1)})$. -/
 theorem hasConstantSignOnRealZeros_one_hInftyCoord :
@@ -341,32 +345,32 @@ zeros of $f_2$* if either $\mathrm{Re}\, f_1(x) > 0$ for every $x \in (-1, 1)$ w
 $\|f_2(x)\| < \varepsilon$, or $\mathrm{Re}\, f_1(x) < 0$ for every such $x$. -/
 def HasConstantSignOnApproxRealZeros (ε : ℝ) (f₁ f₂ : HInftyBanachAlg (ball (0 : ℂ) 1)) : Prop :=
   (∀ x : ℝ, (hx : x ∈ Ioo (-1 : ℝ) 1) →
-    ‖f₂.1 ⟨(x : ℂ), ofReal_mem_ball_of_mem_Ioo hx⟩‖ < ε →
-    0 < (f₁.1 ⟨(x : ℂ), ofReal_mem_ball_of_mem_Ioo hx⟩).re) ∨
+    ‖f₂.val ⟨(x : ℂ), ofReal_mem_ball_of_mem_Ioo hx⟩‖ < ε →
+    0 < (f₁.val ⟨(x : ℂ), ofReal_mem_ball_of_mem_Ioo hx⟩).re) ∨
   (∀ x : ℝ, (hx : x ∈ Ioo (-1 : ℝ) 1) →
-    ‖f₂.1 ⟨(x : ℂ), ofReal_mem_ball_of_mem_Ioo hx⟩‖ < ε →
-    (f₁.1 ⟨(x : ℂ), ofReal_mem_ball_of_mem_Ioo hx⟩).re < 0)
+    ‖f₂.val ⟨(x : ℂ), ofReal_mem_ball_of_mem_Ioo hx⟩‖ < ε →
+    (f₁.val ⟨(x : ℂ), ofReal_mem_ball_of_mem_Ioo hx⟩).re < 0)
 
 /-- Definitional unfolding of `Complex.HasConstantSignOnApproxRealZeros`. -/
 lemma hasConstantSignOnApproxRealZeros_def (ε : ℝ) (f₁ f₂ : HInftyBanachAlg (ball (0 : ℂ) 1)) :
     HasConstantSignOnApproxRealZeros ε f₁ f₂ =
       ((∀ x : ℝ, (hx : x ∈ Ioo (-1 : ℝ) 1) →
-        ‖f₂.1 ⟨(x : ℂ), ofReal_mem_ball_of_mem_Ioo hx⟩‖ < ε →
-        0 < (f₁.1 ⟨(x : ℂ), ofReal_mem_ball_of_mem_Ioo hx⟩).re) ∨
+        ‖f₂.val ⟨(x : ℂ), ofReal_mem_ball_of_mem_Ioo hx⟩‖ < ε →
+        0 < (f₁.val ⟨(x : ℂ), ofReal_mem_ball_of_mem_Ioo hx⟩).re) ∨
       (∀ x : ℝ, (hx : x ∈ Ioo (-1 : ℝ) 1) →
-        ‖f₂.1 ⟨(x : ℂ), ofReal_mem_ball_of_mem_Ioo hx⟩‖ < ε →
-        (f₁.1 ⟨(x : ℂ), ofReal_mem_ball_of_mem_Ioo hx⟩).re < 0)) := rfl
+        ‖f₂.val ⟨(x : ℂ), ofReal_mem_ball_of_mem_Ioo hx⟩‖ < ε →
+        (f₁.val ⟨(x : ℂ), ofReal_mem_ball_of_mem_Ioo hx⟩).re < 0)) := rfl
 
 /-- Characterization of `Complex.HasConstantSignOnApproxRealZeros`. -/
 @[simp, grind =]
 lemma hasConstantSignOnApproxRealZeros_iff {ε : ℝ} {f₁ f₂ : HInftyBanachAlg (ball (0 : ℂ) 1)} :
     HasConstantSignOnApproxRealZeros ε f₁ f₂ ↔
       (∀ x : ℝ, (hx : x ∈ Ioo (-1 : ℝ) 1) →
-        ‖f₂.1 ⟨(x : ℂ), ofReal_mem_ball_of_mem_Ioo hx⟩‖ < ε →
-        0 < (f₁.1 ⟨(x : ℂ), ofReal_mem_ball_of_mem_Ioo hx⟩).re) ∨
+        ‖f₂.val ⟨(x : ℂ), ofReal_mem_ball_of_mem_Ioo hx⟩‖ < ε →
+        0 < (f₁.val ⟨(x : ℂ), ofReal_mem_ball_of_mem_Ioo hx⟩).re) ∨
       (∀ x : ℝ, (hx : x ∈ Ioo (-1 : ℝ) 1) →
-        ‖f₂.1 ⟨(x : ℂ), ofReal_mem_ball_of_mem_Ioo hx⟩‖ < ε →
-        (f₁.1 ⟨(x : ℂ), ofReal_mem_ball_of_mem_Ioo hx⟩).re < 0) := Iff.rfl
+        ‖f₂.val ⟨(x : ℂ), ofReal_mem_ball_of_mem_Ioo hx⟩‖ < ε →
+        (f₁.val ⟨(x : ℂ), ofReal_mem_ball_of_mem_Ioo hx⟩).re < 0) := Iff.rfl
 
 /-- Antitonicity of `HasConstantSignOnApproxRealZeros` in the threshold $\varepsilon$. -/
 theorem HasConstantSignOnApproxRealZeros.mono {ε₁ ε₂ : ℝ} {f₁ f₂ : HInftyBanachAlg (ball (0 : ℂ) 1)}
@@ -388,10 +392,10 @@ theorem hasConstantSignOnApproxRealZeros_smul_pos {c ε : ℝ} (hc : 0 < c)
     {f₁ f₂ : HInftyBanachAlg (ball (0 : ℂ) 1)} (h : HasConstantSignOnApproxRealZeros ε f₁ f₂) :
     HasConstantSignOnApproxRealZeros (c * ε) (c • f₁) (c • f₂) := by
   have hre : ∀ (g : HInftyBanachAlg (ball (0 : ℂ) 1)) (z : ball (0 : ℂ) 1),
-      ((c • g).1 z).re = c * (g.1 z).re := fun g z ↦ by
-    change (c • g.1 z).re = c * (g.1 z).re; simp
-  have hnorm : ∀ z : ball (0 : ℂ) 1, ‖(c • f₂).1 z‖ = c * ‖f₂.1 z‖ := fun z ↦ by
-    change ‖c • f₂.1 z‖ = c * ‖f₂.1 z‖; rw [norm_smul, Real.norm_of_nonneg hc.le]
+      ((c • g).val z).re = c * (g.val z).re := fun g z ↦ by
+    change (c • g.val z).re = c * (g.val z).re; simp
+  have hnorm : ∀ z : ball (0 : ℂ) 1, ‖(c • f₂).val z‖ = c * ‖f₂.val z‖ := fun z ↦ by
+    change ‖c • f₂.val z‖ = c * ‖f₂.val z‖; rw [norm_smul, Real.norm_of_nonneg hc.le]
   refine h.imp (fun hpos x hx hlt ↦ ?_) (fun hneg x hx hlt ↦ ?_)
   · rw [hre]
     exact mul_pos hc (hpos x hx (lt_of_mul_lt_mul_left (by rwa [← hnorm]) hc.le))
@@ -401,11 +405,12 @@ theorem hasConstantSignOnApproxRealZeros_smul_pos {c ε : ℝ} (hc : 0 < c)
 /-- Pointwise modulus-sum infimum $\inf_{z \in B(0, 1)} (\|f_1(z)\| + \|f_2(z)\|)$ of a pair
 $f_1, f_2 \in H^\infty_b(B(0, 1))$. -/
 noncomputable def coronaPairInf (f₁ f₂ : HInftyBanachAlg (ball (0 : ℂ) 1)) : ℝ :=
-  sInf ((fun z : ball (0 : ℂ) 1 ↦ ‖f₁.1 z‖ + ‖f₂.1 z‖) '' Set.univ)
+  sInf ((fun z : ball (0 : ℂ) 1 ↦ ‖f₁.val z‖ + ‖f₂.val z‖) '' Set.univ)
 
 /-- Definitional unfolding of `Complex.coronaPairInf`. -/
 lemma coronaPairInf_def (f₁ f₂ : HInftyBanachAlg (ball (0 : ℂ) 1)) :
-    coronaPairInf f₁ f₂ = sInf ((fun z : ball (0 : ℂ) 1 ↦ ‖f₁.1 z‖ + ‖f₂.1 z‖) '' Set.univ) := rfl
+    coronaPairInf f₁ f₂ =
+        sInf ((fun z : ball (0 : ℂ) 1 ↦ ‖f₁.val z‖ + ‖f₂.val z‖) '' Set.univ) := rfl
 
 /-- Nonnegativity of `Complex.coronaPairInf`. -/
 theorem coronaPairInf_nonneg (f₁ f₂ : HInftyBanachAlg (ball (0 : ℂ) 1)) :
@@ -415,12 +420,12 @@ theorem coronaPairInf_nonneg (f₁ f₂ : HInftyBanachAlg (ball (0 : ℂ) 1)) :
 /-- Pointwise upper bound $\mathrm{coronaPairInf}(f_1, f_2) \le \|f_1(z)\| + \|f_2(z)\|$ on
 $B(0, 1)$. -/
 theorem coronaPairInf_le_apply (f₁ f₂ : HInftyBanachAlg (ball (0 : ℂ) 1)) (z : ball (0 : ℂ) 1) :
-    coronaPairInf f₁ f₂ ≤ ‖f₁.1 z‖ + ‖f₂.1 z‖ := by
+    coronaPairInf f₁ f₂ ≤ ‖f₁.val z‖ + ‖f₂.val z‖ := by
   refine csInf_le ⟨0, ?_⟩ ⟨z, trivial, rfl⟩; rintro _ ⟨_, _, rfl⟩; positivity
 
 /-- Greatest-lower-bound characterization of `Complex.coronaPairInf`. -/
 theorem le_coronaPairInf_iff {f₁ f₂ : HInftyBanachAlg (ball (0 : ℂ) 1)} {δ : ℝ} :
-    δ ≤ coronaPairInf f₁ f₂ ↔ ∀ z : ball (0 : ℂ) 1, δ ≤ ‖f₁.1 z‖ + ‖f₂.1 z‖ := by
+    δ ≤ coronaPairInf f₁ f₂ ↔ ∀ z : ball (0 : ℂ) 1, δ ≤ ‖f₁.val z‖ + ‖f₂.val z‖ := by
   refine ⟨fun h z ↦ h.trans (coronaPairInf_le_apply f₁ f₂ z), fun h ↦ ?_⟩
   refine le_csInf ⟨_, ⟨⟨0, mem_ball_self zero_lt_one⟩, trivial, rfl⟩⟩ ?_
   rintro _ ⟨z, _, rfl⟩; exact h z
@@ -429,8 +434,8 @@ theorem le_coronaPairInf_iff {f₁ f₂ : HInftyBanachAlg (ball (0 : ℂ) 1)} {�
 theorem coronaPairInf_le_add_norm (f₁ f₂ : HInftyBanachAlg (ball (0 : ℂ) 1)) :
     coronaPairInf f₁ f₂ ≤ ‖f₁‖ + ‖f₂‖ :=
   (coronaPairInf_le_apply f₁ f₂ ⟨0, mem_ball_self zero_lt_one⟩).trans
-    (add_le_add (BoundedContinuousFunction.norm_coe_le_norm f₁.1 _)
-      (BoundedContinuousFunction.norm_coe_le_norm f₂.1 _))
+    (add_le_add (BoundedContinuousFunction.norm_coe_le_norm f₁.val _)
+      (BoundedContinuousFunction.norm_coe_le_norm f₂.val _))
 
 /-- Positive homogeneity of `Complex.coronaPairInf` under nonnegative real scaling. -/
 theorem coronaPairInf_smul_of_nonneg {c : ℝ} (hc : 0 ≤ c)
@@ -445,14 +450,14 @@ theorem coronaPairInf_smul_of_nonneg {c : ℝ} (hc : 0 ≤ c)
     · rw [← div_le_iff₀' hc_pos, le_coronaPairInf_iff]
       intro z; rw [div_le_iff₀' hc_pos]
       have hle := coronaPairInf_le_apply (c • f₁) (c • f₂) z
-      have hpt : ‖(c • f₁).1 z‖ + ‖(c • f₂).1 z‖ = c * (‖f₁.1 z‖ + ‖f₂.1 z‖) := by
-        change ‖c • f₁.1 z‖ + ‖c • f₂.1 z‖ = c * (‖f₁.1 z‖ + ‖f₂.1 z‖)
+      have hpt : ‖(c • f₁).val z‖ + ‖(c • f₂).val z‖ = c * (‖f₁.val z‖ + ‖f₂.val z‖) := by
+        change ‖c • f₁.val z‖ + ‖c • f₂.val z‖ = c * (‖f₁.val z‖ + ‖f₂.val z‖)
         rw [norm_smul, norm_smul, Real.norm_of_nonneg hc_pos.le, mul_add]
       linarith
     · rw [le_coronaPairInf_iff]
       intro z
-      have hpt : ‖(c • f₁).1 z‖ + ‖(c • f₂).1 z‖ = c * (‖f₁.1 z‖ + ‖f₂.1 z‖) := by
-        change ‖c • f₁.1 z‖ + ‖c • f₂.1 z‖ = c * (‖f₁.1 z‖ + ‖f₂.1 z‖)
+      have hpt : ‖(c • f₁).val z‖ + ‖(c • f₂).val z‖ = c * (‖f₁.val z‖ + ‖f₂.val z‖) := by
+        change ‖c • f₁.val z‖ + ‖c • f₂.val z‖ = c * (‖f₁.val z‖ + ‖f₂.val z‖)
         rw [norm_smul, norm_smul, Real.norm_of_nonneg hc_pos.le, mul_add]
       rw [hpt]
       exact mul_le_mul_of_nonneg_left (coronaPairInf_le_apply f₁ f₂ z) hc_pos.le
@@ -504,8 +509,8 @@ strict sign of $\mathrm{Re}\, f_1$ on $\{x \in (-1, 1) : \|f_2(x)\| < \varepsilo
 def WickRealStabilizationTheorem : Prop :=
   ∀ δ : ℝ, 0 < δ → ∀ ε : ℝ, 0 < ε → ∃ C : ℝ, 0 ≤ C ∧
     ∀ f₁ f₂ : HInftyRealSubalg,
-      ‖f₁‖ ≤ 1 → ‖f₂‖ ≤ 1 → coronaPairInf f₁.1 f₂.1 = δ →
-      HasConstantSignOnApproxRealZeros ε f₁.1 f₂.1 →
+      ‖f₁‖ ≤ 1 → ‖f₂‖ ≤ 1 → coronaPairInf f₁.val f₂.val = δ →
+      HasConstantSignOnApproxRealZeros ε f₁.val f₂.val →
       HasBoundedUnitBezoutSolution C f₁ f₂
 
 /-- Definitional unfolding of `Complex.WickRealStabilizationTheorem`. -/
@@ -513,8 +518,8 @@ lemma wickRealStabilizationTheorem_def :
     WickRealStabilizationTheorem =
       (∀ δ : ℝ, 0 < δ → ∀ ε : ℝ, 0 < ε → ∃ C : ℝ, 0 ≤ C ∧
         ∀ f₁ f₂ : HInftyRealSubalg,
-          ‖f₁‖ ≤ 1 → ‖f₂‖ ≤ 1 → coronaPairInf f₁.1 f₂.1 = δ →
-          HasConstantSignOnApproxRealZeros ε f₁.1 f₂.1 →
+          ‖f₁‖ ≤ 1 → ‖f₂‖ ≤ 1 → coronaPairInf f₁.val f₂.val = δ →
+          HasConstantSignOnApproxRealZeros ε f₁.val f₂.val →
           HasBoundedUnitBezoutSolution C f₁ f₂) := rfl
 
 /-- Characterization of `Complex.WickRealStabilizationTheorem`. -/
@@ -523,8 +528,8 @@ lemma wickRealStabilizationTheorem_iff :
     WickRealStabilizationTheorem ↔
       ∀ δ : ℝ, 0 < δ → ∀ ε : ℝ, 0 < ε → ∃ C : ℝ, 0 ≤ C ∧
         ∀ f₁ f₂ : HInftyRealSubalg,
-          ‖f₁‖ ≤ 1 → ‖f₂‖ ≤ 1 → coronaPairInf f₁.1 f₂.1 = δ →
-          HasConstantSignOnApproxRealZeros ε f₁.1 f₂.1 →
+          ‖f₁‖ ≤ 1 → ‖f₂‖ ≤ 1 → coronaPairInf f₁.val f₂.val = δ →
+          HasConstantSignOnApproxRealZeros ε f₁.val f₂.val →
           HasBoundedUnitBezoutSolution C f₁ f₂ := Iff.rfl
 
 end SchwarzReflectionAndRealHInfty

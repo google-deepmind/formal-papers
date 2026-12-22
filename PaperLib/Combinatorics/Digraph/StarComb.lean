@@ -15,6 +15,11 @@ arbitrary universe-polymorphic vertex types, building on
   center `c` and infinite leaf set `L ⊆ U`.
 - **`Digraph.exists_inComb_or_subdividedInStar`**: The converse dual statement obtained by arc
   reversal (`D.reverse`).
+
+## References
+
+* Matthias Hamann, Karl Heuer, *An End Degree for Digraphs*, arXiv:2412.01514 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -43,39 +48,41 @@ private lemma transGen_of_step_reflTransGen {r : V → V → Prop} {a b c : V}
 
 private lemma paramDipath_reflTransGen (p : ParamDipath D) {a b : Fin (p.len + 1)} (hab : a ≤ b) :
     ReflTransGen p.toSubgraph.Adj (p.toFun a) (p.toFun b) := by
-  obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le (show a.1 ≤ b.1 from hab)
+  obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le (show a.val ≤ b.val from hab)
   induction d generalizing b with
   | zero => have heq : a = b := Fin.ext (by omega); subst heq; exact .refl
   | succ d ih =>
-    let prev : Fin (p.len + 1) := ⟨a.1 + d, by omega⟩
+    let prev : Fin (p.len + 1) := ⟨a.val + d, by omega⟩
     have hstep : p.toSubgraph.Adj (p.toFun prev) (p.toFun b) :=
-      ⟨⟨a.1 + d, by omega⟩, rfl, congrArg p.toFun (Fin.ext (by dsimp; omega))⟩
-    exact (ih (b := prev) (by change a.1 ≤ a.1 + d; omega) rfl).tail hstep
+      ⟨⟨a.val + d, by omega⟩, rfl, congrArg p.toFun (Fin.ext (by dsimp; omega))⟩
+    exact (ih (b := prev) (by change a.val ≤ a.val + d; omega) rfl).tail hstep
 
 private def ParamDipath.drop (p : ParamDipath D) (k : Fin (p.len + 1)) : ParamDipath D where
-  len := p.len - k.1
-  toFun i := p.toFun ⟨k.1 + i.1, by omega⟩
+  len := p.len - k.val
+  toFun i := p.toFun ⟨k.val + i.val, by omega⟩
   injective' i j hij := by
     have := congrArg Fin.val (p.injective' hij); dsimp at this; exact Fin.ext (by omega)
   adj' i := by
-    have hk : k.1 ≤ p.len := Nat.lt_succ_iff.mp k.2; have hi : i.1 < p.len - k.1 := i.2
-    have hstep := p.adj' ⟨k.1 + i.1, by omega⟩
+    have hk : k.val ≤ p.len := Nat.lt_succ_iff.mp k.isLt; have hi : i.val < p.len - k.val := i.isLt
+    have hstep := p.adj' ⟨k.val + i.val, by omega⟩
     congr 1
 
 private lemma ParamDipath.drop_toSubgraph_le (p : ParamDipath D) (k : Fin (p.len + 1)) :
     (p.drop k).toSubgraph ≤ p.toSubgraph := by
-  have hk : k.1 ≤ p.len := Nat.lt_succ_iff.mp k.2
+  have hk : k.val ≤ p.len := Nat.lt_succ_iff.mp k.isLt
   refine ⟨?_, ?_⟩
-  · rintro _ ⟨i, rfl⟩; have hi : i.1 < p.len - k.1 + 1 := i.2; exact ⟨⟨k.1 + i.1, by omega⟩, rfl⟩
-  · rintro _ _ ⟨i, rfl, rfl⟩; have hi : i.1 < p.len - k.1 := i.2
-    refine ⟨⟨k.1 + i.1, by omega⟩, ?_, ?_⟩
-    · exact congrArg p.toFun (Fin.ext (by change k.1 + i.1 = k.1 + i.castSucc.1; simp))
-    · exact congrArg p.toFun (Fin.ext (by change k.1 + (i.1 + 1) = k.1 + i.succ.1; simp))
+  · rintro _ ⟨i, rfl⟩
+    have hi : i.val < p.len - k.val + 1 := i.isLt
+    exact ⟨⟨k.val + i.val, by omega⟩, rfl⟩
+  · rintro _ _ ⟨i, rfl, rfl⟩; have hi : i.val < p.len - k.val := i.isLt
+    refine ⟨⟨k.val + i.val, by omega⟩, ?_, ?_⟩
+    · exact congrArg p.toFun (Fin.ext (by change k.val + i.val = k.val + i.castSucc.val; simp))
+    · exact congrArg p.toFun (Fin.ext (by change k.val + (i.val + 1) = k.val + i.succ.val; simp))
 
 private lemma exists_tail_dipath_of_mem_notMem (p : ParamDipath D) {S : Set V}
     (h0 : p.startVertex ∈ S) (hend : p.endVertex ∉ S) :
     ∃ (k : Fin (p.len + 1)) (q : ParamDipath D),
-      q = p.drop k ∧ k.1 < p.len ∧ q.toSubgraph ≤ p.toSubgraph ∧
+      q = p.drop k ∧ k.val < p.len ∧ q.toSubgraph ≤ p.toSubgraph ∧
       q.startVertex ∈ S ∧ q.endVertex = p.endVertex ∧
       q.toSubgraph.verts ∩ S = {q.startVertex} ∧ q.toSubgraph.IsABDipath S {p.endVertex} := by
   classical
@@ -83,24 +90,24 @@ private lemma exists_tail_dipath_of_mem_notMem (p : ParamDipath D) {S : Set V}
   have hs : s.Nonempty := ⟨0, Finset.mem_filter.mpr ⟨Finset.mem_univ _, h0⟩⟩
   let k := s.max' hs
   have hk_mem : p.toFun k ∈ S := (Finset.mem_filter.mp (Finset.max'_mem s hs)).2
-  have hk_lt : k.1 < p.len := by
+  have hk_lt : k.val < p.len := by
     have hne : k ≠ Fin.last p.len := fun h ↦ hend (by
       change p.toFun (Fin.last p.len) ∈ S; rw [← h]; exact hk_mem)
-    exact Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp k.2) (fun h ↦ hne (Fin.ext h))
+    exact Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp k.isLt) (fun h ↦ hne (Fin.ext h))
   have hafter : ∀ i : Fin (p.len + 1), k < i → p.toFun i ∉ S := fun i hki hiS ↦
     not_lt_of_ge (Finset.le_max' s i (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hiS⟩)) hki
   let q := p.drop k
   have hq_start : q.startVertex = p.toFun k :=
-    congrArg p.toFun (Fin.ext (Nat.add_zero k.1))
+    congrArg p.toFun (Fin.ext (Nat.add_zero k.val))
   have hq_end : q.endVertex = p.endVertex := by
     rw [paramDipath_endVertex_eq, paramDipath_endVertex_eq]
     exact congrArg p.toFun (Fin.ext (by dsimp [q, ParamDipath.drop]; omega))
   have hq_notMem : ∀ i : Fin (q.len + 1), i ≠ 0 → q.toFun i ∉ S := by
     intro i hi0
-    have hi_le : i.1 ≤ p.len - k.1 :=
-      Nat.lt_succ_iff.mp (show i.1 < (p.drop k).len + 1 from i.2)
-    have hi_pos : 0 < i.1 := Nat.pos_of_ne_zero fun h ↦ hi0 (Fin.ext h)
-    exact hafter ⟨k.1 + i.1, by omega⟩ (show k.1 < k.1 + i.1 by omega)
+    have hi_le : i.val ≤ p.len - k.val :=
+      Nat.lt_succ_iff.mp (show i.val < (p.drop k).len + 1 from i.isLt)
+    have hi_pos : 0 < i.val := Nat.pos_of_ne_zero fun h ↦ hi0 (Fin.ext h)
+    exact hafter ⟨k.val + i.val, by omega⟩ (show k.val < k.val + i.val by omega)
   refine ⟨k, q, rfl, hk_lt, p.drop_toSubgraph_le k, hq_start ▸ hk_mem, hq_end, ?_, ?_⟩
   · ext v
     simp only [ParamDipath.toSubgraph_verts, mem_inter_iff, Set.mem_range, mem_singleton_iff]
@@ -139,27 +146,27 @@ private lemma exists_maximal_prunedOutArb (D : Digraph V) {x : V} {U : Set V}
       intro y hy; rcases mem_iUnion₂.mp hy with ⟨T, hTc, hyT⟩
       exact reflTransGen_mono (fun _ _ h ↦ (le_sSup hTc).2 h) ((hc_sub hTc).1.2.2 y hyT)
     let liftG (T : Subgraph D) : SimpleGraph Tstar.verts :=
-      { Adj := fun u v ↦ u ≠ v ∧ (T.Adj u.1 v.1 ∨ T.Adj v.1 u.1)
+      { Adj := fun u v ↦ u ≠ v ∧ (T.Adj u.val v.val ∨ T.Adj v.val u.val)
         symm := ⟨fun _ _ h ↦ ⟨h.1.symm, h.2.symm⟩⟩
         loopless := ⟨fun _ h ↦ h.1 rfl⟩ }
     have hacyc_lift : ∀ T ∈ c, (liftG T).IsAcyclic := by
       intro T hTc v p hp
-      have hvT : v.1 ∈ T.verts := (p.adj_snd hp.not_nil).2.elim
+      have hvT : v.val ∈ T.verts := (p.adj_snd hp.not_nil).2.elim
         (fun h ↦ (T.adj_verts h).1) (fun h ↦ (T.adj_verts h).2)
-      let embV : T.verts → Tstar.verts := fun u ↦ ⟨u.1, (le_sSup hTc).1 u.2⟩
-      have hwalk_T : ∀ {a b : Tstar.verts} (w : (liftG T).Walk a b) (ha : a.1 ∈ T.verts),
-          ∃ (hb : b.1 ∈ T.verts) (q : T.underlyingGraph.Walk ⟨a.1, ha⟩ ⟨b.1, hb⟩),
+      let embV : T.verts → Tstar.verts := fun u ↦ ⟨u.val, (le_sSup hTc).1 u.property⟩
+      have hwalk_T : ∀ {a b : Tstar.verts} (w : (liftG T).Walk a b) (ha : a.val ∈ T.verts),
+          ∃ (hb : b.val ∈ T.verts) (q : T.underlyingGraph.Walk ⟨a.val, ha⟩ ⟨b.val, hb⟩),
             q.support.map Subtype.val = w.support.map Subtype.val ∧
             q.edges.map (Sym2.map embV) = w.edges := by
         intro a b w; induction w with
         | nil => intro ha; exact ⟨ha, .nil, rfl, rfl⟩
         | @cons a b' z hstep w' ih =>
           intro ha
-          have hb' : b'.1 ∈ T.verts :=
+          have hb' : b'.val ∈ T.verts :=
             hstep.2.elim (fun h ↦ (T.adj_verts h).2) (fun h ↦ (T.adj_verts h).1)
           obtain ⟨hz, q', hsupp', hedges'⟩ := ih hb'
-          have hadj' : T.underlyingGraph.Adj ⟨a.1, ha⟩ ⟨b'.1, hb'⟩ :=
-            (T.underlyingGraph_adj ⟨a.1, ha⟩ ⟨b'.1, hb'⟩).mpr
+          have hadj' : T.underlyingGraph.Adj ⟨a.val, ha⟩ ⟨b'.val, hb'⟩ :=
+            (T.underlyingGraph_adj ⟨a.val, ha⟩ ⟨b'.val, hb'⟩).mpr
               ⟨fun h ↦ hstep.1 (Subtype.ext (congrArg (Subtype.val : T.verts → V) h)), hstep.2⟩
           refine ⟨hz, q'.cons hadj', by simp [hsupp'], by simp [hedges', embV]⟩
       obtain ⟨_, q, hsupp, hedges⟩ := hwalk_T p hvT
@@ -253,24 +260,25 @@ private lemma exists_ray_in_set {T : Subgraph D} {x v₀ : V} {S : Set V}
     (hstep : ∀ v ∈ S, ∃ w ∈ T.outNeighborSet v, w ∈ S) :
     ∃ r : ParamRay D, r 0 = v₀ ∧ r.toSubgraph ≤ T ∧ ∀ n : ℕ, r n ∈ S := by
   let f : ℕ → S := Nat.rec ⟨v₀, hv₀⟩ fun _ cur ↦
-    ⟨Classical.choose (hstep cur.1 cur.2), (Classical.choose_spec (hstep cur.1 cur.2)).2⟩
-  have hf_adj : ∀ n : ℕ, T.Adj (f n).1 (f (n + 1)).1 := fun n ↦
-    (Classical.choose_spec (hstep (f n).1 (f n).2)).1
-  have hf_trans : ∀ {m n : ℕ}, m < n → TransGen T.Adj (f m).1 (f n).1 := by
+    ⟨Classical.choose (hstep cur.val cur.property),
+      (Classical.choose_spec (hstep cur.val cur.property)).2⟩
+  have hf_adj : ∀ n : ℕ, T.Adj (f n).val (f (n + 1)).val := fun n ↦
+    (Classical.choose_spec (hstep (f n).val (f n).property)).1
+  have hf_trans : ∀ {m n : ℕ}, m < n → TransGen T.Adj (f m).val (f n).val := by
     intro m n hmn; obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le (Nat.succ_le_of_lt hmn)
     induction d with | zero => exact .single (hf_adj m) | succ d ih =>
       have heq : m + 1 + (d + 1) = (m + 1 + d) + 1 := by omega
       rw [heq]; exact (ih (by omega)).tail (hf_adj (m + 1 + d))
-  have hf_inj : Function.Injective (fun n ↦ (f n).1) := by
+  have hf_inj : Function.Injective (fun n ↦ (f n).val) := by
     intro m n hmn; dsimp at hmn; rcases lt_trichotomy m n with hlt | rfl | hgt
     · have htr := hf_trans hlt; rw [hmn] at htr
-      exact (hT.not_transGen_self (f n).1 htr).elim
+      exact (hT.not_transGen_self (f n).val htr).elim
     · rfl
     · have htr := hf_trans hgt; rw [← hmn] at htr
-      exact (hT.not_transGen_self (f m).1 htr).elim
-  let r : ParamRay D := ⟨fun n ↦ (f n).1, hf_inj, fun n ↦ T.adj_sub (hf_adj n)⟩
-  exact ⟨r, rfl, ⟨by rintro _ ⟨n, rfl⟩; exact hS_sub (f n).2,
-    by rintro _ _ ⟨n, rfl, rfl⟩; exact hf_adj n⟩, fun n ↦ (f n).2⟩
+      exact (hT.not_transGen_self (f m).val htr).elim
+  let r : ParamRay D := ⟨fun n ↦ (f n).val, hf_inj, fun n ↦ T.adj_sub (hf_adj n)⟩
+  exact ⟨r, rfl, ⟨by rintro _ ⟨n, rfl⟩; exact hS_sub (f n).property,
+    by rintro _ _ ⟨n, rfl, rfl⟩; exact hf_adj n⟩, fun n ↦ (f n).property⟩
 
 private def prependArcToParamDipath {c w : V} (hadj : D.Adj c w) (p : ParamDipath D)
     (hpw : p.startVertex = w) (hc_not : c ∉ p.toSubgraph.verts) : ParamDipath D where
@@ -309,38 +317,38 @@ private def concatParamDipath (p₁ p₂ : ParamDipath D) (hmid : p₁.endVertex
     (hdisj : ∀ i : Fin (p₂.len + 1), i ≠ 0 → p₂.toFun i ∉ p₁.toSubgraph.verts) :
     ParamDipath D where
   len := p₁.len + p₂.len
-  toFun i := if h : i.1 ≤ p₁.len then p₁.toFun ⟨i.1, Nat.lt_succ_of_le h⟩
-    else p₂.toFun ⟨i.1 - p₁.len, by omega⟩
+  toFun i := if h : i.val ≤ p₁.len then p₁.toFun ⟨i.val, Nat.lt_succ_of_le h⟩
+    else p₂.toFun ⟨i.val - p₁.len, by omega⟩
   injective' := by
     intro a b hab; dsimp at hab; split_ifs at hab with ha hb hb
     · have hfin := congrArg Fin.val (p₁.injective' hab); dsimp at hfin; exact Fin.ext hfin
-    · exfalso; have hne0 : (⟨b.1 - p₁.len, by omega⟩ : Fin (p₂.len + 1)) ≠ 0 := fun h ↦ by
+    · exfalso; have hne0 : (⟨b.val - p₁.len, by omega⟩ : Fin (p₂.len + 1)) ≠ 0 := fun h ↦ by
         have := congrArg Fin.val h; dsimp at this; omega
-      exact hdisj _ hne0 ⟨⟨a.1, Nat.lt_succ_of_le ha⟩, hab⟩
-    · exfalso; have hne0 : (⟨a.1 - p₁.len, by omega⟩ : Fin (p₂.len + 1)) ≠ 0 := fun h ↦ by
+      exact hdisj _ hne0 ⟨⟨a.val, Nat.lt_succ_of_le ha⟩, hab⟩
+    · exfalso; have hne0 : (⟨a.val - p₁.len, by omega⟩ : Fin (p₂.len + 1)) ≠ 0 := fun h ↦ by
         have := congrArg Fin.val h; dsimp at this; omega
-      exact hdisj _ hne0 ⟨⟨b.1, Nat.lt_succ_of_le hb⟩, hab.symm⟩
+      exact hdisj _ hne0 ⟨⟨b.val, Nat.lt_succ_of_le hb⟩, hab.symm⟩
     · have := congrArg Fin.val (p₂.injective' hab); dsimp at this; exact Fin.ext (by omega)
   adj' := by
-    intro i; have hi_lt : i.1 < p₁.len + p₂.len := i.2
-    change D.Adj (if h : i.1 ≤ p₁.len then p₁.toFun ⟨i.1, Nat.lt_succ_of_le h⟩
-        else p₂.toFun ⟨i.1 - p₁.len, by omega⟩)
-      (if h : i.1 + 1 ≤ p₁.len then p₁.toFun ⟨i.1 + 1, Nat.lt_succ_of_le h⟩
-        else p₂.toFun ⟨i.1 + 1 - p₁.len, by omega⟩)
+    intro i; have hi_lt : i.val < p₁.len + p₂.len := i.isLt
+    change D.Adj (if h : i.val ≤ p₁.len then p₁.toFun ⟨i.val, Nat.lt_succ_of_le h⟩
+        else p₂.toFun ⟨i.val - p₁.len, by omega⟩)
+      (if h : i.val + 1 ≤ p₁.len then p₁.toFun ⟨i.val + 1, Nat.lt_succ_of_le h⟩
+        else p₂.toFun ⟨i.val + 1 - p₁.len, by omega⟩)
     split_ifs with h1 h2
-    · exact p₁.adj' ⟨i.1, by omega⟩
-    · have hi_eq : i.1 = p₁.len := by omega
-      have hsub : (⟨i.1 + 1 - p₁.len, by omega⟩ : Fin (p₂.len + 1)) =
+    · exact p₁.adj' ⟨i.val, by omega⟩
+    · have hi_eq : i.val = p₁.len := by omega
+      have hsub : (⟨i.val + 1 - p₁.len, by omega⟩ : Fin (p₂.len + 1)) =
           (⟨0, by omega⟩ : Fin p₂.len).succ := Fin.ext (by dsimp; omega)
-      have hleft : p₁.toFun ⟨i.1, Nat.lt_succ_of_le h1⟩ = p₁.endVertex := by
+      have hleft : p₁.toFun ⟨i.val, Nat.lt_succ_of_le h1⟩ = p₁.endVertex := by
         rw [paramDipath_endVertex_eq]
         exact congrArg p₁.toFun (Fin.ext (by dsimp; omega))
       rw [hleft, hmid, hsub]; exact p₂.adj' ⟨0, by omega⟩
     · omega
-    · have hi_ge : p₁.len < i.1 := by omega
-      have hfin : (⟨i.1 - p₁.len, by omega⟩ : Fin p₂.len).succ =
-          ⟨i.1 + 1 - p₁.len, by omega⟩ := Fin.ext (by dsimp; omega)
-      rw [← hfin]; exact p₂.adj' ⟨i.1 - p₁.len, by omega⟩
+    · have hi_ge : p₁.len < i.val := by omega
+      have hfin : (⟨i.val - p₁.len, by omega⟩ : Fin p₂.len).succ =
+          ⟨i.val + 1 - p₁.len, by omega⟩ := Fin.ext (by dsimp; omega)
+      rw [← hfin]; exact p₂.adj' ⟨i.val - p₁.len, by omega⟩
 
 private lemma exists_concat_paramDipath_in_tree {T : Subgraph D} {x : V}
     (hT : T.IsOutArborescence x) {p₁ p₂ : ParamDipath D}
@@ -349,9 +357,9 @@ private lemma exists_concat_paramDipath_in_tree {T : Subgraph D} {x : V}
       p.toSubgraph ≤ T ∧ p.startVertex = p₁.startVertex ∧
       p.endVertex = p₂.endVertex ∧ p.len = p₁.len + p₂.len ∧
       ∀ (hlen : p.len = p₁.len + p₂.len) (k : Fin (p.len + 1)), p.toFun k =
-        if h : k.1 ≤ p₁.len then p₁.toFun ⟨k.1, Nat.lt_succ_of_le h⟩
-        else p₂.toFun ⟨k.1 - p₁.len, by
-          have _hk_lt : k.1 < p.len + 1 := k.2; omega⟩ := by
+        if h : k.val ≤ p₁.len then p₁.toFun ⟨k.val, Nat.lt_succ_of_le h⟩
+        else p₂.toFun ⟨k.val - p₁.len, by
+          have _hk_lt : k.val < p.len + 1 := k.isLt; omega⟩ := by
   have hdisj : ∀ i : Fin (p₂.len + 1), i ≠ 0 → p₂.toFun i ∉ p₁.toSubgraph.verts := by
     rintro i hi0 ⟨j, hj⟩
     have hreach1 : ReflTransGen T.Adj p₂.startVertex (p₂.toFun i) :=
@@ -366,31 +374,31 @@ private lemma exists_concat_paramDipath_in_tree {T : Subgraph D} {x : V}
         (transGen_of_step_reflTransGen ha1 (ha2.trans hreach2))
   let p := concatParamDipath p₁ p₂ hmid hdisj
   refine ⟨p, ⟨?_, ?_⟩, ?_, ?_, rfl, fun _ _ ↦ rfl⟩
-  · rintro _ ⟨i, rfl⟩; have hi_le : i.1 ≤ p₁.len + p₂.len := Nat.lt_succ_iff.mp i.2
-    change (if h : i.1 ≤ p₁.len then p₁.toFun ⟨i.1, Nat.lt_succ_of_le h⟩
-      else p₂.toFun ⟨i.1 - p₁.len, by omega⟩) ∈ T.verts
+  · rintro _ ⟨i, rfl⟩; have hi_le : i.val ≤ p₁.len + p₂.len := Nat.lt_succ_iff.mp i.isLt
+    change (if h : i.val ≤ p₁.len then p₁.toFun ⟨i.val, Nat.lt_succ_of_le h⟩
+      else p₂.toFun ⟨i.val - p₁.len, by omega⟩) ∈ T.verts
     split_ifs with h
-    · change i.1 ≤ p₁.len at h; exact hp₁.1 ⟨_, rfl⟩
+    · change i.val ≤ p₁.len at h; exact hp₁.1 ⟨_, rfl⟩
     · exact hp₂.1 ⟨_, rfl⟩
-  · rintro _ _ ⟨i, rfl, rfl⟩; have hi_lt : i.1 < p₁.len + p₂.len := i.2
-    change T.Adj (if h : i.1 ≤ p₁.len then p₁.toFun ⟨i.1, Nat.lt_succ_of_le h⟩
-        else p₂.toFun ⟨i.1 - p₁.len, by omega⟩)
-      (if h : i.1 + 1 ≤ p₁.len then p₁.toFun ⟨i.1 + 1, Nat.lt_succ_of_le h⟩
-        else p₂.toFun ⟨i.1 + 1 - p₁.len, by omega⟩)
+  · rintro _ _ ⟨i, rfl, rfl⟩; have hi_lt : i.val < p₁.len + p₂.len := i.isLt
+    change T.Adj (if h : i.val ≤ p₁.len then p₁.toFun ⟨i.val, Nat.lt_succ_of_le h⟩
+        else p₂.toFun ⟨i.val - p₁.len, by omega⟩)
+      (if h : i.val + 1 ≤ p₁.len then p₁.toFun ⟨i.val + 1, Nat.lt_succ_of_le h⟩
+        else p₂.toFun ⟨i.val + 1 - p₁.len, by omega⟩)
     split_ifs with h1 h2
-    · exact hp₁.2 ⟨⟨i.1, by omega⟩, rfl, rfl⟩
-    · have hi_eq : i.1 = p₁.len := by omega
-      have hsub : (⟨i.1 + 1 - p₁.len, by omega⟩ : Fin (p₂.len + 1)) =
+    · exact hp₁.2 ⟨⟨i.val, by omega⟩, rfl, rfl⟩
+    · have hi_eq : i.val = p₁.len := by omega
+      have hsub : (⟨i.val + 1 - p₁.len, by omega⟩ : Fin (p₂.len + 1)) =
           (⟨0, by omega⟩ : Fin p₂.len).succ := Fin.ext (by dsimp; omega)
-      have hleft : p₁.toFun ⟨i.1, Nat.lt_succ_of_le h1⟩ = p₁.endVertex := by
+      have hleft : p₁.toFun ⟨i.val, Nat.lt_succ_of_le h1⟩ = p₁.endVertex := by
         rw [paramDipath_endVertex_eq]
         exact congrArg p₁.toFun (Fin.ext (by dsimp; omega))
       rw [hleft, hmid, hsub]; exact hp₂.2 ⟨⟨0, by omega⟩, rfl, rfl⟩
     · omega
-    · have hi_ge : p₁.len < i.1 := by omega
-      have hfin : (⟨i.1 - p₁.len, by omega⟩ : Fin p₂.len).succ =
-          ⟨i.1 + 1 - p₁.len, by omega⟩ := Fin.ext (by dsimp; omega)
-      rw [← hfin]; exact hp₂.2 ⟨⟨i.1 - p₁.len, by omega⟩, rfl, rfl⟩
+    · have hi_ge : p₁.len < i.val := by omega
+      have hfin : (⟨i.val - p₁.len, by omega⟩ : Fin p₂.len).succ =
+          ⟨i.val + 1 - p₁.len, by omega⟩ := Fin.ext (by dsimp; omega)
+      rw [← hfin]; exact hp₂.2 ⟨⟨i.val - p₁.len, by omega⟩, rfl, rfl⟩
   · change (if h : 0 ≤ p₁.len then p₁.toFun ⟨0, Nat.lt_succ_of_le h⟩
       else p₂.toFun ⟨0 - p₁.len, by omega⟩) = p₁.startVertex
     split_ifs with h
@@ -432,12 +440,12 @@ theorem exists_outComb_or_subdividedOutStar (D : Digraph V) {x : V} {U : Set V}
   by_cases hinf_deg : ∃ c ∈ T.verts, (T.outNeighborSet c).Infinite
   · -- Case 1: Some vertex `c ∈ T.verts` has infinitely many out-neighbors in `T`.
     right; obtain ⟨c, _, hc_inf⟩ := hinf_deg; let W := T.outNeighborSet c
-    have hex_u : ∀ w : W, ∃ u ∈ U, ReflTransGen T.Adj w.1 u := fun w ↦ by
-      obtain ⟨u, ⟨_, huU⟩, hwu⟩ := hmax.1.2 w.1 (T.adj_verts w.2).2; exact ⟨u, huU, hwu⟩
+    have hex_u : ∀ w : W, ∃ u ∈ U, ReflTransGen T.Adj w.val u := fun w ↦ by
+      obtain ⟨u, ⟨_, huU⟩, hwu⟩ := hmax.1.2 w.val (T.adj_verts w.property).2; exact ⟨u, huU, hwu⟩
     choose uFn huFn_U huFn_reach using hex_u
     have huFn_inj : Function.Injective uFn := by
       intro w₁ w₂ heq; by_contra hne
-      exact hT.not_reflTransGen_and_of_adj_ne w₁.2 w₂.2
+      exact hT.not_reflTransGen_and_of_adj_ne w₁.property w₂.property
         (fun h ↦ hne (Subtype.ext h)) (uFn w₁) ⟨huFn_reach w₁, heq ▸ huFn_reach w₂⟩
     let L : Set V := range uFn
     have hL_sub : L ⊆ U := by rintro _ ⟨w, rfl⟩; exact huFn_U w
@@ -447,23 +455,23 @@ theorem exists_outComb_or_subdividedOutStar (D : Digraph V) {x : V} {U : Set V}
         (Set.infinite_univ_iff.mpr (Set.infinite_coe_iff.mpr hc_inf))
     have hc_not_L : c ∉ L := by
       rintro ⟨w, hwc⟩; exact hT.not_transGen_self c
-        (transGen_of_step_reflTransGen w.2 (hwc ▸ huFn_reach w))
-    choose wOf hwOf_eq using fun ℓ : L ↦ ℓ.2
+        (transGen_of_step_reflTransGen w.property (hwc ▸ huFn_reach w))
+    choose wOf hwOf_eq using fun ℓ : L ↦ ℓ.property
     choose qOf hqOf_T hqOf_s hqOf_e using fun ℓ : L ↦
-      Subgraph.exists_paramDipath_of_reflTransGen (T.adj_verts (wOf ℓ).2).2
+      Subgraph.exists_paramDipath_of_reflTransGen (T.adj_verts (wOf ℓ).property).2
         (hwOf_eq ℓ ▸ huFn_reach (wOf ℓ))
     have hc_not_q : ∀ ℓ : L, c ∉ (qOf ℓ).toSubgraph.verts := by
       intro ℓ ⟨i, hi⟩
-      have hreach_c : ReflTransGen T.Adj (wOf ℓ).1 c := by
+      have hreach_c : ReflTransGen T.Adj (wOf ℓ).val c := by
         rw [← hqOf_s ℓ, ← hi]; exact reflTransGen_mono (fun _ _ h ↦ (hqOf_T ℓ).2 h)
           (paramDipath_reflTransGen (qOf ℓ) (Fin.zero_le i))
-      exact hT.not_transGen_self c (transGen_of_step_reflTransGen (wOf ℓ).2 hreach_c)
+      exact hT.not_transGen_self c (transGen_of_step_reflTransGen (wOf ℓ).property hreach_c)
     let pOf : L → ParamDipath D := fun ℓ ↦
-      prependArcToParamDipath (T.adj_sub (wOf ℓ).2) (qOf ℓ) (hqOf_s ℓ) (hc_not_q ℓ)
+      prependArcToParamDipath (T.adj_sub (wOf ℓ).property) (qOf ℓ) (hqOf_s ℓ) (hc_not_q ℓ)
     let P : L → Subgraph D := fun ℓ ↦ (pOf ℓ).toSubgraph
     refine ⟨⨆ ℓ : L, P ℓ, c, L, hL_sub, hL_inf, hc_not_L, P, rfl, ?_, ?_⟩
     · intro ℓ; refine ⟨pOf ℓ, rfl, mem_singleton _, ?_, ?_⟩
-      · change Fin.cases c (qOf ℓ).toFun (Fin.last ((qOf ℓ).len + 1)) ∈ ({ℓ.1} : Set V)
+      · change Fin.cases c (qOf ℓ).toFun (Fin.last ((qOf ℓ).len + 1)) ∈ ({ℓ.val} : Set V)
         rw [← Fin.succ_last, Fin.cases_succ, mem_singleton_iff]; exact hqOf_e ℓ
       · intro i; refine Fin.cases (fun hi0 _ ↦ (hi0 rfl).elim) (fun j _ hil ↦ ?_) i
         refine ⟨fun h ↦ hc_not_q ℓ ⟨j, mem_singleton_iff.mp h⟩, ?_⟩
@@ -484,15 +492,15 @@ theorem exists_outComb_or_subdividedOutStar (D : Digraph V) {x : V} {U : Set V}
         | zero => simp only [Fin.cases_zero, Fin.cases_succ] at hi₂; exact hi₂.symm
         | succ j₂ =>
           simp only [Fin.cases_succ] at hi₂ ⊢
-          have hz1 : ReflTransGen T.Adj (wOf ℓ₁).1 ((qOf ℓ₁).toFun j₁) := by
+          have hz1 : ReflTransGen T.Adj (wOf ℓ₁).val ((qOf ℓ₁).toFun j₁) := by
             rw [← hqOf_s ℓ₁]; exact reflTransGen_mono (fun _ _ h ↦ (hqOf_T ℓ₁).2 h)
               (paramDipath_reflTransGen (qOf ℓ₁) (Fin.zero_le j₁))
-          have hz2 : ReflTransGen T.Adj (wOf ℓ₂).1 ((qOf ℓ₁).toFun j₁) := by
+          have hz2 : ReflTransGen T.Adj (wOf ℓ₂).val ((qOf ℓ₁).toFun j₁) := by
             rw [← hqOf_s ℓ₂, ← hi₂]; exact reflTransGen_mono (fun _ _ h ↦ (hqOf_T ℓ₂).2 h)
               (paramDipath_reflTransGen (qOf ℓ₂) (Fin.zero_le j₂))
-          have hw_ne : (wOf ℓ₁).1 ≠ (wOf ℓ₂).1 := fun hw_eq ↦ hne (Subtype.ext
+          have hw_ne : (wOf ℓ₁).val ≠ (wOf ℓ₂).val := fun hw_eq ↦ hne (Subtype.ext
             ((hwOf_eq ℓ₁).symm.trans ((congrArg uFn (Subtype.ext hw_eq)).trans (hwOf_eq ℓ₂))))
-          exact (hT.not_reflTransGen_and_of_adj_ne (wOf ℓ₁).2 (wOf ℓ₂).2 hw_ne
+          exact (hT.not_reflTransGen_and_of_adj_ne (wOf ℓ₁).property (wOf ℓ₂).property hw_ne
             ((qOf ℓ₁).toFun j₁) ⟨hz1, hz2⟩).elim
   · -- Case 2: Every vertex `v ∈ T.verts` has finite out-neighborhood in `T`.
     left; push Not at hinf_deg
@@ -543,18 +551,18 @@ theorem exists_outComb_or_subdividedOutStar (D : Digraph V) {x : V} {U : Set V}
               obtain ⟨q1, hq1T, hq1s, hq1e⟩ :=
                 Subgraph.exists_paramDipath_of_reflTransGen (hrT.1 ⟨N + j + 1, rfl⟩) hwm
               let r_pref : ParamDipath D :=
-                { len := j + 1, toFun := fun i ↦ r (N + i.1),
+                { len := j + 1, toFun := fun i ↦ r (N + i.val),
                   injective' := fun a b hab ↦ Fin.ext (by have := r.injective' hab; omega),
                   adj' := fun i ↦ by
-                    have hidx : N + (i.1 + 1) = N + i.1 + 1 := by omega
-                    change D.Adj (r (N + i.1)) (r (N + (i.1 + 1)))
-                    rw [hidx]; exact r.adj' (N + i.1) }
+                    have hidx : N + (i.val + 1) = N + i.val + 1 := by omega
+                    change D.Adj (r (N + i.val)) (r (N + (i.val + 1)))
+                    rw [hidx]; exact r.adj' (N + i.val) }
               have hr_pref_T : r_pref.toSubgraph ≤ T := by
-                refine ⟨by rintro _ ⟨i, rfl⟩; exact hrT.1 ⟨N + i.1, rfl⟩, ?_⟩
+                refine ⟨by rintro _ ⟨i, rfl⟩; exact hrT.1 ⟨N + i.val, rfl⟩, ?_⟩
                 rintro _ _ ⟨i, rfl, rfl⟩
-                have hidx : N + (i.1 + 1) = (N + i.1) + 1 := by omega
-                change T.Adj (r (N + i.1)) (r (N + (i.1 + 1)))
-                rw [hidx]; exact hrT.2 ⟨N + i.1, rfl, rfl⟩
+                have hidx : N + (i.val + 1) = (N + i.val) + 1 := by omega
+                change T.Adj (r (N + i.val)) (r (N + (i.val + 1)))
+                rw [hidx]; exact hrT.2 ⟨N + i.val, rfl, rfl⟩
               have hr_pref_e : r_pref.endVertex = q1.startVertex := by
                 rw [paramDipath_endVertex_eq, hq1s]; exact congrArg r (by dsimp [r_pref]; omega)
               obtain ⟨p_cat, hp_cat_T, hp_cat_s, hp_cat_e, hp_cat_len, _⟩ :=
@@ -572,9 +580,9 @@ theorem exists_outComb_or_subdividedOutStar (D : Digraph V) {x : V} {U : Set V}
             exact hnotM j ⟨(hrB' (N + j)).1, r (N + j + 1), hrT.2 ⟨N + j, rfl, by ring_nf⟩,
               w, hw_adj, hw_ne.symm, (hrB' (N + j + 1)).1, hwB⟩
         exact Set.not_infinite.mpr (Set.finite_empty.subset hsub_M) (hrB' N).2
-      have hex_child : ∀ n : I, ∃ w ∈ T.outNeighborSet (r n.1), w ≠ r (n.1 + 1) ∧ w ∈ B := by
-        intro n; obtain ⟨_, w₁, hw₁, w₂, hw₂, hne, hw₁B, hw₂B⟩ := n.2
-        by_cases h1 : w₁ = r (n.1 + 1)
+      have hex_child : ∀ n : I, ∃ w ∈ T.outNeighborSet (r n.val), w ≠ r (n.val + 1) ∧ w ∈ B := by
+        intro n; obtain ⟨_, w₁, hw₁, w₂, hw₂, hne, hw₁B, hw₂B⟩ := n.property
+        by_cases h1 : w₁ = r (n.val + 1)
         · exact ⟨w₂, hw₂, fun h ↦ hne (h1.trans h.symm), hw₂B⟩
         · exact ⟨w₁, hw₁, h1, hw₁B⟩
       choose wChild hwChild_adj hwChild_ne hwChild_B using hex_child
@@ -583,16 +591,16 @@ theorem exists_outComb_or_subdividedOutStar (D : Digraph V) {x : V} {U : Set V}
       choose uTooth huTooth_U huTooth_reach using hex_tooth
       have huTooth_inj : Function.Injective uTooth := by
         intro n₁ n₂ heq; by_contra hne
-        have hne' : n₁.1 ≠ n₂.1 := fun h ↦ hne (Subtype.ext h)
-        rcases lt_trichotomy n₁.1 n₂.1 with hlt | heq' | hgt
+        have hne' : n₁.val ≠ n₂.val := fun h ↦ hne (Subtype.ext h)
+        rcases lt_trichotomy n₁.val n₂.val with hlt | heq' | hgt
         · exact hT.not_reflTransGen_and_of_adj_ne
-            (hwChild_adj n₁) (hrT.2 ⟨n₁.1, rfl, by ring_nf⟩) (hwChild_ne n₁) (uTooth n₁)
+            (hwChild_adj n₁) (hrT.2 ⟨n₁.val, rfl, by ring_nf⟩) (hwChild_ne n₁) (uTooth n₁)
             ⟨huTooth_reach n₁,
               heq ▸ (paramRay_reflTransGen_of_le r hrT (Nat.succ_le_of_lt hlt)).trans
                 ((huTooth_reach n₂).head (hwChild_adj n₂))⟩
         · exact hne' heq'
         · exact hT.not_reflTransGen_and_of_adj_ne
-            (hwChild_adj n₂) (hrT.2 ⟨n₂.1, rfl, by ring_nf⟩) (hwChild_ne n₂) (uTooth n₂)
+            (hwChild_adj n₂) (hrT.2 ⟨n₂.val, rfl, by ring_nf⟩) (hwChild_ne n₂) (uTooth n₂)
             ⟨huTooth_reach n₂,
               heq.symm ▸ (paramRay_reflTransGen_of_le r hrT (Nat.succ_le_of_lt hgt)).trans
                 ((huTooth_reach n₁).head (hwChild_adj n₁))⟩
@@ -602,16 +610,16 @@ theorem exists_outComb_or_subdividedOutStar (D : Digraph V) {x : V} {U : Set V}
         rw [show T_teeth = (fun n : I ↦ uTooth n) '' univ by rw [Set.image_univ]]
         exact Set.Infinite.image huTooth_inj.injOn
           (Set.infinite_univ_iff.mpr (Set.infinite_coe_iff.mpr hI_inf))
-      choose nOf hnOf_eq using fun t : T_teeth ↦ t.2
+      choose nOf hnOf_eq using fun t : T_teeth ↦ t.property
       choose qOf hqOf_T hqOf_s hqOf_e using fun t : T_teeth ↦
         Subgraph.exists_paramDipath_of_reflTransGen (T.adj_verts (hwChild_adj (nOf t))).2
           (hnOf_eq t ▸ huTooth_reach (nOf t))
-      have hr_not_q : ∀ t : T_teeth, r (nOf t).1 ∉ (qOf t).toSubgraph.verts := by
+      have hr_not_q : ∀ t : T_teeth, r (nOf t).val ∉ (qOf t).toSubgraph.verts := by
         intro t ⟨i, hi⟩
-        have hreach_r : ReflTransGen T.Adj (wChild (nOf t)) (r (nOf t).1) := by
+        have hreach_r : ReflTransGen T.Adj (wChild (nOf t)) (r (nOf t).val) := by
           rw [← hqOf_s t, ← hi]; exact reflTransGen_mono (fun _ _ h ↦ (hqOf_T t).2 h)
             (paramDipath_reflTransGen (qOf t) (Fin.zero_le i))
-        exact hT.not_transGen_self (r (nOf t).1)
+        exact hT.not_transGen_self (r (nOf t).val)
           (transGen_of_step_reflTransGen (hwChild_adj (nOf t)) hreach_r)
       let pOf : T_teeth → ParamDipath D := fun t ↦
         prependArcToParamDipath (T.adj_sub (hwChild_adj (nOf t))) (qOf t) (hqOf_s t) (hr_not_q t)
@@ -622,30 +630,30 @@ theorem exists_outComb_or_subdividedOutStar (D : Digraph V) {x : V} {U : Set V}
         have hw_reach_rk : ReflTransGen T.Adj (wChild (nOf t)) (r k) := by
           rw [← hqOf_s t, hk]; exact reflTransGen_mono (fun _ _ h ↦ (hqOf_T t).2 h)
             (paramDipath_reflTransGen (qOf t) (Fin.zero_le i))
-        rcases le_or_gt k (nOf t).1 with hle | hgt
-        · exact hT.not_transGen_self (r (nOf t).1)
+        rcases le_or_gt k (nOf t).val with hle | hgt
+        · exact hT.not_transGen_self (r (nOf t).val)
             (transGen_of_step_reflTransGen (hwChild_adj (nOf t))
               (hw_reach_rk.trans (paramRay_reflTransGen_of_le r hrT hle)))
         · exact hT.not_reflTransGen_and_of_adj_ne
-            (hwChild_adj (nOf t)) (hrT.2 ⟨(nOf t).1, rfl, by ring_nf⟩) (hwChild_ne (nOf t)) (r k)
+            (hwChild_adj (nOf t)) (hrT.2 ⟨(nOf t).val, rfl, by ring_nf⟩) (hwChild_ne (nOf t)) (r k)
             ⟨hw_reach_rk, paramRay_reflTransGen_of_le r hrT (Nat.succ_le_of_lt hgt)⟩
       refine ⟨R ⊔ ⨆ t : T_teeth, (pOf t).toSubgraph, T_teeth, hT_sub,
         Subgraph.IsOutComb.of_ray_and_teeth hT r hr0 hrT T_teeth hT_inf
           (fun t ↦ (pOf t).toSubgraph) hpOf_T (fun t ↦ ?_) (fun t₁ t₂ hne ↦ ?_)⟩
-      · refine ⟨pOf t, rfl, ⟨(nOf t).1, rfl⟩, ?_, ?_⟩
-        · change Fin.cases (r (nOf t).1) (qOf t).toFun (Fin.last ((qOf t).len + 1)) ∈
-            ({t.1} : Set V)
+      · refine ⟨pOf t, rfl, ⟨(nOf t).val, rfl⟩, ?_, ?_⟩
+        · change Fin.cases (r (nOf t).val) (qOf t).toFun (Fin.last ((qOf t).len + 1)) ∈
+            ({t.val} : Set V)
           rw [← Fin.succ_last, Fin.cases_succ, mem_singleton_iff]; exact hqOf_e t
         · intro i; refine Fin.cases (fun hi0 _ ↦ (hi0 rfl).elim) (fun j _ hil ↦ ?_) i
           refine ⟨hq_not_R t j, ?_⟩
           rw [mem_singleton_iff, ← hqOf_e t]
           have hend_eq : (pOf t).endVertex = (qOf t).endVertex := by
-            change Fin.cases (r (nOf t).1) (qOf t).toFun (Fin.last ((qOf t).len + 1)) =
+            change Fin.cases (r (nOf t).val) (qOf t).toFun (Fin.last ((qOf t).len + 1)) =
               (qOf t).endVertex
             rw [← Fin.succ_last, Fin.cases_succ]; rfl
           rw [← hend_eq]; exact fun h ↦ hil ((pOf t).injective' h)
       · dsimp only; rw [Set.disjoint_left]; rintro z ⟨i₁, hz₁⟩ ⟨i₂, hi₂⟩; subst hz₁
-        have hn_ne : (nOf t₁).1 ≠ (nOf t₂).1 := fun h ↦ hne (Subtype.ext
+        have hn_ne : (nOf t₁).val ≠ (nOf t₂).val := fun h ↦ hne (Subtype.ext
           ((hnOf_eq t₁).symm.trans ((congrArg uTooth (Subtype.ext h)).trans (hnOf_eq t₂))))
         dsimp [pOf, prependArcToParamDipath] at i₁ i₂ hi₂ ⊢
         cases i₁ using Fin.cases with
@@ -653,11 +661,11 @@ theorem exists_outComb_or_subdividedOutStar (D : Digraph V) {x : V} {U : Set V}
           cases i₂ using Fin.cases with
           | zero => simp only [Fin.cases_zero] at hi₂; exact hn_ne (r.injective' hi₂).symm
           | succ j₂ => simp only [Fin.cases_zero, Fin.cases_succ] at hi₂
-                       exact hq_not_R t₂ j₂ ⟨(nOf t₁).1, hi₂.symm⟩
+                       exact hq_not_R t₂ j₂ ⟨(nOf t₁).val, hi₂.symm⟩
         | succ j₁ =>
           cases i₂ using Fin.cases with
           | zero => simp only [Fin.cases_zero, Fin.cases_succ] at hi₂
-                    exact hq_not_R t₁ j₁ ⟨(nOf t₂).1, hi₂⟩
+                    exact hq_not_R t₁ j₁ ⟨(nOf t₂).val, hi₂⟩
           | succ j₂ =>
             simp only [Fin.cases_succ] at hi₂ ⊢
             have hz1 : ReflTransGen T.Adj (wChild (nOf t₁)) ((qOf t₁).toFun j₁) := by
@@ -666,15 +674,15 @@ theorem exists_outComb_or_subdividedOutStar (D : Digraph V) {x : V} {U : Set V}
             have hz2 : ReflTransGen T.Adj (wChild (nOf t₂)) ((qOf t₁).toFun j₁) := by
               rw [← hqOf_s t₂, ← hi₂]; exact reflTransGen_mono (fun _ _ h ↦ (hqOf_T t₂).2 h)
                 (paramDipath_reflTransGen (qOf t₂) (Fin.zero_le j₂))
-            rcases lt_trichotomy (nOf t₁).1 (nOf t₂).1 with hlt | heq | hgt
+            rcases lt_trichotomy (nOf t₁).val (nOf t₂).val with hlt | heq | hgt
             · exact hT.not_reflTransGen_and_of_adj_ne
-                (hwChild_adj (nOf t₁)) (hrT.2 ⟨(nOf t₁).1, rfl, by ring_nf⟩) (hwChild_ne (nOf t₁))
+                (hwChild_adj (nOf t₁)) (hrT.2 ⟨(nOf t₁).val, rfl, by ring_nf⟩) (hwChild_ne (nOf t₁))
                 ((qOf t₁).toFun j₁)
                 ⟨hz1, (paramRay_reflTransGen_of_le r hrT (Nat.succ_le_of_lt hlt)).trans
                   (hz2.head (hwChild_adj (nOf t₂)))⟩
             · exact hn_ne heq
             · exact hT.not_reflTransGen_and_of_adj_ne
-                (hwChild_adj (nOf t₂)) (hrT.2 ⟨(nOf t₂).1, rfl, by ring_nf⟩) (hwChild_ne (nOf t₂))
+                (hwChild_adj (nOf t₂)) (hrT.2 ⟨(nOf t₂).val, rfl, by ring_nf⟩) (hwChild_ne (nOf t₂))
                 ((qOf t₁).toFun j₁)
                 ⟨hz2, (paramRay_reflTransGen_of_le r hrT (Nat.succ_le_of_lt hgt)).trans
                   (hz1.head (hwChild_adj (nOf t₁)))⟩
@@ -811,14 +819,14 @@ theorem exists_outComb_or_subdividedOutStar (D : Digraph V) {x : V} {U : Set V}
       · -- Easy subcase: infinitely many teeth already lie on the spine `R`.
         let T_teeth := R.verts ∩ Ustar
         let pTriv : T_teeth → ParamDipath D := fun t ↦
-          { len := 0, toFun := fun _ ↦ t.1,
-            injective' := fun a b _ ↦ Fin.ext (by have := a.2; have := b.2; omega),
+          { len := 0, toFun := fun _ ↦ t.val,
+            injective' := fun a b _ ↦ Fin.ext (by have := a.isLt; have := b.isLt; omega),
             adj' := fun i ↦ i.elim0 }
         have hpTriv_T : ∀ t : T_teeth, (pTriv t).toSubgraph ≤ T := fun t ↦
-          ⟨by rintro _ ⟨_, rfl⟩; exact hrT.1 t.2.1, by rintro _ _ ⟨i, _⟩; exact i.elim0⟩
-        have hpTriv_ab : ∀ t : T_teeth, (pTriv t).toSubgraph.IsABDipath R.verts {t.1} := by
-          intro t; refine ⟨pTriv t, rfl, t.2.1, mem_singleton _, fun i hi0 _ ↦ ?_⟩
-          have hi0' : i = 0 := Fin.ext (Nat.lt_one_iff.mp i.2)
+          ⟨by rintro _ ⟨_, rfl⟩; exact hrT.1 t.property.1, by rintro _ _ ⟨i, _⟩; exact i.elim0⟩
+        have hpTriv_ab : ∀ t : T_teeth, (pTriv t).toSubgraph.IsABDipath R.verts {t.val} := by
+          intro t; refine ⟨pTriv t, rfl, t.property.1, mem_singleton _, fun i hi0 _ ↦ ?_⟩
+          have hi0' : i = 0 := Fin.ext (Nat.lt_one_iff.mp i.isLt)
           exact (hi0 hi0').elim
         have hpTriv_disj : Pairwise fun t₁ t₂ ↦
             Disjoint (pTriv t₁).toSubgraph.verts (pTriv t₂).toSubgraph.verts := by
@@ -836,32 +844,32 @@ theorem exists_outComb_or_subdividedOutStar (D : Digraph V) {x : V} {U : Set V}
             ext z; simp only [Set.mem_sdiff, Set.mem_inter_iff]; tauto
           rw [show U' = Ustar \ R.verts from rfl, heq]; exact hUstar_inf.sdiff hRU_fin
         have hex_tail : ∀ u : U', ∃ (j : ℕ) (q : ParamDipath D),
-            q.toSubgraph ≤ T ∧ q.startVertex = r (pxw.len + j) ∧ q.endVertex = u.1 ∧
+            q.toSubgraph ≤ T ∧ q.startVertex = r (pxw.len + j) ∧ q.endVertex = u.val ∧
             1 ≤ q.len ∧ q.toSubgraph.verts ∩ R.verts = {r (pxw.len + j)} ∧
-            q.toSubgraph.IsABDipath R.verts {u.1} := by
+            q.toSubgraph.IsABDipath R.verts {u.val} := by
           intro u
           obtain ⟨pwu, hpwuT, hpwus, hpwue⟩ :=
-            Subgraph.exists_paramDipath_of_reflTransGen (hB_sub_T hwstarB) u.2.1.1.2
+            Subgraph.exists_paramDipath_of_reflTransGen (hB_sub_T hwstarB) u.property.1.1.2
           obtain ⟨pxu, hpxu_T, hpxu_s, hpxu_e, hpxu_len, hpxu_fun⟩ :=
             exists_concat_paramDipath_in_tree hT hpxwT hpwuT (hpxwe.trans hpwus.symm)
           obtain ⟨k, q, rfl, hk_lt, hq_le, hqs, hqe, hinter, hab⟩ :=
             exists_tail_dipath_of_mem_notMem pxu
-              ((hpxu_s.trans hpxws).symm ▸ ⟨0, hr0⟩) ((hpxu_e.trans hpwue).symm ▸ u.2.2)
+              ((hpxu_s.trans hpxws).symm ▸ ⟨0, hr0⟩) ((hpxu_e.trans hpwue).symm ▸ u.property.2)
           rcases hqs with ⟨m, hm⟩
           have hm_ge : pxw.len ≤ m := by
             by_contra hlt
             have hreach_mw : ReflTransGen T.Adj (r m) wstar :=
               hrd ▸ paramRay_reflTransGen_of_le r hrT (by omega)
-            have hk_ge_d : pxw.len ≤ k.1 := by
+            have hk_ge_d : pxw.len ≤ k.val := by
               by_contra hk_lt_d
-              have hdrop_len : (pxu.drop k).len = pxu.len - k.1 := rfl
+              have hdrop_len : (pxu.drop k).len = pxu.len - k.val := rfl
               have hpxu_len' : pxu.len = pxw.len + pwu.len := hpxu_len
               have hk_le_w : pxw.len ≤ pxu.len := by omega
-              let idx_w : Fin ((pxu.drop k).len + 1) := ⟨pxw.len - k.1, by omega⟩
+              let idx_w : Fin ((pxu.drop k).len + 1) := ⟨pxw.len - k.val, by omega⟩
               have hidx_w_eq : (pxu.drop k).toFun idx_w = wstar := by
-                have hfin_eq : (⟨k.1 + idx_w.1, by omega⟩ : Fin (pxu.len + 1)) =
+                have hfin_eq : (⟨k.val + idx_w.val, by omega⟩ : Fin (pxu.len + 1)) =
                     ⟨pxw.len, Nat.lt_succ_of_le hk_le_w⟩ := Fin.ext (by dsimp [idx_w]; omega)
-                change pxu.toFun ⟨k.1 + idx_w.1, by omega⟩ = wstar
+                change pxu.toFun ⟨k.val + idx_w.val, by omega⟩ = wstar
                 rw [hfin_eq, hpxu_fun hpxu_len]; split_ifs with h
                 · exact hpxwe
                 · exact (h le_rfl).elim
@@ -872,12 +880,12 @@ theorem exists_outComb_or_subdividedOutStar (D : Digraph V) {x : V} {U : Set V}
               have hval_0 := congrArg Fin.val hidx_0
               dsimp [idx_w] at hval_0; omega
             have hreach_wm : ReflTransGen T.Adj wstar (r m) := by
-              have hsub_idx : (pxu.drop k).startVertex = pwu.toFun ⟨k.1 - pxw.len, by omega⟩ := by
+              have hsub_idx : (pxu.drop k).startVertex = pwu.toFun ⟨k.val - pxw.len, by omega⟩ := by
                 rw [paramDipath_startVertex_eq]; dsimp [ParamDipath.drop]
                 rw [hpxu_fun hpxu_len]; split_ifs with h
-                · change k.1 ≤ pxw.len at h
-                  have hk_eq : k.1 = pxw.len := by omega
-                  have h1 : pxw.toFun ⟨k.1, Nat.lt_succ_of_le h⟩ = pxw.endVertex := by
+                · change k.val ≤ pxw.len at h
+                  have hk_eq : k.val = pxw.len := by omega
+                  have h1 : pxw.toFun ⟨k.val, Nat.lt_succ_of_le h⟩ = pxw.endVertex := by
                     rw [paramDipath_endVertex_eq]
                     exact congrArg pxw.toFun (Fin.ext (by dsimp; omega))
                   rw [h1, hpxwe, ← hpwus, paramDipath_startVertex_eq]
@@ -917,8 +925,8 @@ theorem exists_outComb_or_subdividedOutStar (D : Digraph V) {x : V} {U : Set V}
               (mem_singleton_iff.mp ((Set.ext_iff.mp (hqOf_inter u) b).mp
                 ⟨⟨⟨1, by omega⟩, rfl⟩, hbR⟩)).symm
             have hb_off : b ∈ offChildren := ⟨hadj_b, fun h ↦ hb_notR ⟨pxw.len + jOf u + 1, h.symm⟩⟩
-            have hu_sub : u.1 ∈ subtreeVerts T b ∩ U := by
-              refine ⟨⟨hUT u.2.1.2, ?_⟩, u.2.1.2⟩
+            have hu_sub : u.val ∈ subtreeVerts T b ∩ U := by
+              refine ⟨⟨hUT u.property.1.2, ?_⟩, u.property.1.2⟩
               rw [← hqOf_e u]; exact reflTransGen_mono (fun _ _ h ↦ (hqOf_T u).2 h)
                 (paramDipath_reflTransGen (qOf u)
                   (show (⟨1, by omega⟩ : Fin ((qOf u).len + 1)) ≤ Fin.last (qOf u).len from by
@@ -936,17 +944,17 @@ theorem exists_outComb_or_subdividedOutStar (D : Digraph V) {x : V} {U : Set V}
             rw [huniv_eq]; exact (Set.not_infinite.mp hJ_fin).biUnion fun j _ ↦ hfiber_fin j
           have : Infinite U' := Set.infinite_coe_iff.mpr hU'_inf
           exact Set.not_infinite.mpr hfin_U' Set.infinite_univ
-        choose uOfJ huOfJ_eq using fun m : range jOf ↦ m.2
-        have huOfJ_inj : Function.Injective (fun m : range jOf ↦ (uOfJ m).1) := by
+        choose uOfJ huOfJ_eq using fun m : range jOf ↦ m.property
+        have huOfJ_inj : Function.Injective (fun m : range jOf ↦ (uOfJ m).val) := by
           intro m₁ m₂ heq; apply Subtype.ext
           rw [← huOfJ_eq m₁, ← huOfJ_eq m₂]; exact congrArg jOf (Subtype.ext heq)
-        let T_teeth : Set V := range (fun m : range jOf ↦ (uOfJ m).1)
-        have hT_sub : T_teeth ⊆ U := by rintro _ ⟨m, rfl⟩; exact (uOfJ m).2.1.2
+        let T_teeth : Set V := range (fun m : range jOf ↦ (uOfJ m).val)
+        have hT_sub : T_teeth ⊆ U := by rintro _ ⟨m, rfl⟩; exact (uOfJ m).property.1.2
         have hT_inf : T_teeth.Infinite := by
-          rw [show T_teeth = (fun m : range jOf ↦ (uOfJ m).1) '' univ by rw [Set.image_univ]]
+          rw [show T_teeth = (fun m : range jOf ↦ (uOfJ m).val) '' univ by rw [Set.image_univ]]
           exact Set.Infinite.image huOfJ_inj.injOn
             (Set.infinite_univ_iff.mpr (Set.infinite_coe_iff.mpr hJ_inf))
-        choose mOf hmOf_eq using fun t : T_teeth ↦ t.2
+        choose mOf hmOf_eq using fun t : T_teeth ↦ t.property
         let uToothOf : T_teeth → U' := fun t ↦ uOfJ (mOf t)
         refine ⟨R ⊔ ⨆ t : T_teeth, (qOf (uToothOf t)).toSubgraph, T_teeth, hT_sub,
           Subgraph.IsOutComb.of_ray_and_teeth hT r hr0 hrT T_teeth hT_inf
@@ -957,7 +965,7 @@ theorem exists_outComb_or_subdividedOutStar (D : Digraph V) {x : V} {U : Set V}
         have hj_ne : jOf (uToothOf t₁) ≠ jOf (uToothOf t₂) := by
           rw [huOfJ_eq (mOf t₁), huOfJ_eq (mOf t₂)]; intro hm_eq
           exact hne (Subtype.ext ((hmOf_eq t₁).symm.trans
-            ((congrArg (fun m ↦ (uOfJ m).1) (Subtype.ext hm_eq)).trans (hmOf_eq t₂))))
+            ((congrArg (fun m ↦ (uOfJ m).val) (Subtype.ext hm_eq)).trans (hmOf_eq t₂))))
         have ha_ne : r (pxw.len + jOf (uToothOf t₁)) ≠ r (pxw.len + jOf (uToothOf t₂)) := fun h ↦
           hj_ne (by have := r.injective' h; omega)
         have hz_notR : z ∉ R.verts := fun hzR ↦ ha_ne
@@ -980,9 +988,9 @@ theorem exists_outComb_or_subdividedOutStar (D : Digraph V) {x : V} {U : Set V}
           ((Set.ext_iff.mp (hqOf_inter _) b₂).mp ⟨⟨⟨1, by omega⟩, rfl⟩, hbR⟩)).symm
         have hb₁_z : ReflTransGen T.Adj b₁ z := by
           rcases hz₁ with ⟨i, hz₁_eq⟩
-          have hi_ge : 1 ≤ i.1 := by
+          have hi_ge : 1 ≤ i.val := by
             by_contra h0
-            have hi0 : i.1 = 0 := Nat.eq_zero_of_not_pos h0
+            have hi0 : i.val = 0 := Nat.eq_zero_of_not_pos h0
             have hi_eq : i = 0 := Fin.ext hi0
             rw [hi_eq] at hz₁_eq
             exact hz_notR ⟨pxw.len + jOf (uToothOf t₁), (hqOf_s _).symm.trans hz₁_eq⟩
@@ -991,9 +999,9 @@ theorem exists_outComb_or_subdividedOutStar (D : Digraph V) {x : V} {U : Set V}
             (paramDipath_reflTransGen (qOf (uToothOf t₁)) (Fin.le_def.mpr hi_ge))
         have hb₂_z : ReflTransGen T.Adj b₂ z := by
           rcases hz₂ with ⟨i, hz₂_eq⟩
-          have hi_ge : 1 ≤ i.1 := by
+          have hi_ge : 1 ≤ i.val := by
             by_contra h0
-            have hi0 : i.1 = 0 := Nat.eq_zero_of_not_pos h0
+            have hi0 : i.val = 0 := Nat.eq_zero_of_not_pos h0
             have hi_eq : i = 0 := Fin.ext hi0
             rw [hi_eq] at hz₂_eq
             exact hz_notR ⟨pxw.len + jOf (uToothOf t₂), (hqOf_s _).symm.trans hz₂_eq⟩

@@ -41,6 +41,11 @@ separation witnesses for differential graded subalgebras over any nontrivial com
 - `TauCeti.exists_homogeneous_not_isDGSubalgebra`,
   `TauCeti.exists_proper_nontrivial_isDGSubalgebra_isQuasiIso`: nontrivial separation witnesses over
   any nontrivial commutative ring `R`.
+
+## References
+
+* Michael Wemyss, *The taming of 3-fold flops*, arXiv:2610.31079 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -100,8 +105,8 @@ def goodTruncation (hA : IsDGAlgebra 𝒜 d) : Subalgebra R A where
     refine sum_mem fun j _ ↦ ?_
     let u : A := (DirectSum.decompose 𝒜 x i : A)
     let v : A := (DirectSum.decompose 𝒜 y j : A)
-    have hu : u ∈ 𝒜 i := (DirectSum.decompose 𝒜 x i).2
-    have hv : v ∈ 𝒜 j := (DirectSum.decompose 𝒜 y j).2
+    have hu : u ∈ 𝒜 i := (DirectSum.decompose 𝒜 x i).property
+    have hv : v ∈ 𝒜 j := (DirectSum.decompose 𝒜 y j).property
     rcases lt_or_ge 0 i with hi | hi
     · have hu0 : u = 0 := by
         simpa [u, GradedRing.proj_apply, DirectSum.decompose_of_mem_same 𝒜 hu] using hx.2 i hi
@@ -149,7 +154,7 @@ theorem isDGSubalgebra_goodTruncation (hA : IsDGAlgebra 𝒜 d) :
     IsDGSubalgebra 𝒜 d hA.goodTruncation where
   isHomogeneous q x hx := by
     rw [mem_goodTruncation_iff] at hx ⊢
-    have hxq : (DirectSum.decompose 𝒜 x q : A) ∈ 𝒜 q := (DirectSum.decompose 𝒜 x q).2
+    have hxq : (DirectSum.decompose 𝒜 x q : A) ∈ 𝒜 q := (DirectSum.decompose 𝒜 x q).property
     refine ⟨?_, fun p hp ↦ ?_⟩
     · rcases eq_or_ne q 0 with rfl | hq0
       · rw [GradedRing.proj_apply, DirectSum.decompose_of_mem_same 𝒜 hxq]
@@ -230,7 +235,7 @@ theorem grading_goodTruncation_eq_bot_of_pos (hA : IsDGAlgebra 𝒜 d) {p : ℤ}
   intro x hx
   apply Subtype.ext
   have hx_mem : (x : A) ∈ 𝒜 p := Subalgebra.mem_grading_iff _ _ |>.mp hx
-  have hproj := (hA.mem_goodTruncation_iff.mp x.2).2 p hp
+  have hproj := (hA.mem_goodTruncation_iff.mp x.property).2 p hp
   rwa [GradedRing.proj_apply, DirectSum.decompose_of_mem_same 𝒜 hx_mem] at hproj
 
 /-- The canonical differential graded subalgebra inclusion
@@ -270,7 +275,7 @@ theorem cohomologyGrading_goodTruncation_eq_bot_of_pos (hA : IsDGAlgebra 𝒜 d)
   intro c hc
   obtain ⟨z, hz, rfl⟩ := hA.isDGAlgebra_goodTruncation.mem_cohomologyGrading.mp hc
   have hz0 : (z : hA.goodTruncation) = 0 :=
-    (Submodule.eq_bot_iff _).mp (hA.grading_goodTruncation_eq_bot_of_pos hp) z.1 hz
+    (Submodule.eq_bot_iff _).mp (hA.grading_goodTruncation_eq_bot_of_pos hp) z.val hz
   have hzc0 : z = 0 := Subtype.ext hz0
   rw [hzc0, map_zero]
 
@@ -283,14 +288,14 @@ theorem cohomologyMap_goodTruncationIncl_injective (hA : IsDGAlgebra 𝒜 d) :
   obtain ⟨z, rfl⟩ := Ideal.Quotient.mk_surjective c
   rw [DGAlgHom.cohomologyMap_mk, hA.quotientMk_eq_zero_iff, hA.mem_boundaries] at hc
   obtain ⟨a, ha⟩ := hc
-  have hz_eq : d a = (z.1 : A) := by simpa using ha
+  have hz_eq : d a = (z.val : A) := by simpa using ha
   let s := (DirectSum.decompose 𝒜 a).support.filter (· < 0)
   let b : A := ∑ q ∈ s, (DirectSum.decompose 𝒜 a q : A)
   have hb_mem : b ∈ hA.goodTruncation := by
     refine Subalgebra.sum_mem hA.goodTruncation fun q hq ↦ ?_
     exact hA.mem_goodTruncation_of_mem_of_neg (Finset.mem_filter.mp hq).2
-      (DirectSum.decompose 𝒜 a q).2
-  have hdb : d b = (z.1 : A) := by
+      (DirectSum.decompose 𝒜 a q).property
+  have hdb : d b = (z.val : A) := by
     apply (DirectSum.decompose 𝒜).injective
     ext r : 1
     apply Subtype.ext
@@ -309,9 +314,9 @@ theorem cohomologyMap_goodTruncationIncl_injective (hA : IsDGAlgebra 𝒜 d) :
         by_cases hmem : r - 1 ∈ (DirectSum.decompose 𝒜 a).support
         · have hs_mem : r - 1 ∈ s := Finset.mem_filter.mpr ⟨hmem, hr1⟩
           rw [Finset.sum_eq_single (r - 1)]
-          · exact DirectSum.decompose_of_mem_same 𝒜 (DirectSum.decompose 𝒜 a (r - 1)).2
+          · exact DirectSum.decompose_of_mem_same 𝒜 (DirectSum.decompose 𝒜 a (r - 1)).property
           · intro q _ hqr
-            exact DirectSum.decompose_of_mem_ne 𝒜 (DirectSum.decompose 𝒜 a q).2 hqr
+            exact DirectSum.decompose_of_mem_ne 𝒜 (DirectSum.decompose 𝒜 a q).property hqr
           · intro hnot; exact absurd hs_mem hnot
         · rw [Finset.sum_eq_zero]
           · have hzero : DirectSum.decompose 𝒜 a (r - 1) = 0 :=
@@ -319,7 +324,7 @@ theorem cohomologyMap_goodTruncationIncl_injective (hA : IsDGAlgebra 𝒜 d) :
             rw [hzero, Submodule.coe_zero]
           · intro q hq
             have hqr : q ≠ r - 1 := fun h_eq ↦ hmem (h_eq ▸ (Finset.mem_filter.mp hq).1)
-            exact DirectSum.decompose_of_mem_ne 𝒜 (DirectSum.decompose 𝒜 a q).2 hqr
+            exact DirectSum.decompose_of_mem_ne 𝒜 (DirectSum.decompose 𝒜 a q).property hqr
       rw [hsum]
       have hda : d (DirectSum.decompose 𝒜 a (r - 1) : A) =
           (DirectSum.decompose 𝒜 (d a) r : A) := by
@@ -330,10 +335,10 @@ theorem cohomologyMap_goodTruncationIncl_injective (hA : IsDGAlgebra 𝒜 d) :
           0 := by
         refine Finset.sum_eq_zero fun q hq ↦ ?_
         have hq_lt : q < 0 := (Finset.mem_filter.mp hq).2
-        exact DirectSum.decompose_of_mem_ne 𝒜 (DirectSum.decompose 𝒜 a q).2 (by omega)
+        exact DirectSum.decompose_of_mem_ne 𝒜 (DirectSum.decompose 𝒜 a q).property (by omega)
       rw [hsum0, map_zero]
-      have hz_pos : (DirectSum.decompose 𝒜 (z.1 : A) r : A) = 0 := by
-        simpa [GradedRing.proj_apply] using (mem_goodTruncation_iff hA |>.mp z.1.2).2 r hr
+      have hz_pos : (DirectSum.decompose 𝒜 (z.val : A) r : A) = 0 := by
+        simpa [GradedRing.proj_apply] using (mem_goodTruncation_iff hA |>.mp z.val.property).2 r hr
       exact hz_pos.symm
   rw [hA.isDGAlgebra_goodTruncation.quotientMk_eq_zero_iff,
     hA.isDGAlgebra_goodTruncation.mem_boundaries]
@@ -348,7 +353,7 @@ theorem cohomologyGrading_le_map_goodTruncationIncl_of_nonpos (hA : IsDGAlgebra 
         hA.goodTruncationIncl.cohomologyMap.toAlgHom.toLinearMap := by
   intro x hx
   obtain ⟨z, hz_deg, rfl⟩ := hA.mem_cohomologyGrading.mp hx
-  have hdz : d (z : A) = 0 := hA.mem_cycles.mp z.2
+  have hdz : d (z : A) = 0 := hA.mem_cycles.mp z.property
   have hz_trunc : (z : A) ∈ hA.goodTruncation := by
     rcases lt_or_eq_of_le hp with hp_lt | rfl
     · exact hA.mem_goodTruncation_of_mem_of_neg hp_lt hz_deg
@@ -389,7 +394,7 @@ theorem isQuasiIso_goodTruncationIncl_iff (hA : IsDGAlgebra 𝒜 d) :
           hA.goodTruncationIncl.cohomologyMap x := by
         rw [map_directSumDecompose, DirectSum.decompose_of_mem_same _ hy]
       rw [← hbij.1 hdecomp]
-      exact (DirectSum.decompose hA.isDGAlgebra_goodTruncation.cohomologyGrading x p).2
+      exact (DirectSum.decompose hA.isDGAlgebra_goodTruncation.cohomologyGrading x p).property
     have hx0 : x = 0 :=
       (Submodule.eq_bot_iff _).mp (hA.cohomologyGrading_goodTruncation_eq_bot_of_pos hp) x hx_deg
     rw [hx0, map_zero]
@@ -401,9 +406,10 @@ theorem isQuasiIso_goodTruncationIncl_iff (hA : IsDGAlgebra 𝒜 d) :
         rename_i p
         rcases le_or_gt p 0 with hp | hp
         · obtain ⟨x, _, hx⟩ :=
-            hA.cohomologyGrading_le_map_goodTruncationIncl_of_nonpos hp c.2
+            hA.cohomologyGrading_le_map_goodTruncationIncl_of_nonpos hp c.property
           exact ⟨x, hx⟩
-        · have hc0 : (c : hA.Cohomology) = 0 := (Submodule.eq_bot_iff _).mp (hpos p hp) c.1 c.2
+        · have hc0 : (c : hA.Cohomology) = 0 :=
+            (Submodule.eq_bot_iff _).mp (hpos p hp) c.val c.property
           rw [hc0]
           exact zero_mem _
       | add y₁ y₂ hy₁ hy₂ => exact add_mem hy₁ hy₂
@@ -427,7 +433,7 @@ theorem isQuasiIso_goodTruncationIncl_iff_mem_range (hA : IsDGAlgebra 𝒜 d) :
     intro c hc
     obtain ⟨zc, hzc_deg, rfl⟩ := hA.mem_cohomologyGrading.mp hc
     exact hA.quotientMk_eq_zero_iff.mpr
-      (hA.mem_boundaries.mpr (h hp hzc_deg (hA.mem_cycles.mp zc.2)))
+      (hA.mem_boundaries.mpr (h hp hzc_deg (hA.mem_cycles.mp zc.property)))
 
 end IsDGAlgebra
 
@@ -570,36 +576,36 @@ private noncomputable def gradedAlgebraPosWitnessPiece (R : Type*) [CommRing R] 
     | add x y hx hy => simp [map_add, hx, hy]
     | of k x =>
       rcases eq_or_ne k (-1) with rfl | hkm1
-      · obtain ⟨hx1, hx2⟩ := (mem_posWitnessPiece_neg_one R).mp x.2
-        have hx21 : x.1.snd.1.1 = 0 := congrArg Prod.fst hx2
-        have hx22 : x.1.snd.1.2 = 0 := congrArg Prod.snd hx2
-        have hpm1 : posWitnessProjNegOne R x.1 = x := by
+      · obtain ⟨hx1, hx2⟩ := (mem_posWitnessPiece_neg_one R).mp x.property
+        have hx21 : x.val.snd.1.1 = 0 := congrArg Prod.fst hx2
+        have hx22 : x.val.snd.1.2 = 0 := congrArg Prod.snd hx2
+        have hpm1 : posWitnessProjNegOne R x.val = x := by
           apply Subtype.ext; ext <;> simp [posWitnessProjNegOne, hx1, hx21, hx22]
-        have hp0 : posWitnessProjZero R x.1 = 0 := by
+        have hp0 : posWitnessProjZero R x.val = 0 := by
           apply Subtype.ext; ext <;> simp [posWitnessProjZero, hx1, hx21]
-        have hp1 : posWitnessProjOne R x.1 = 0 := by
+        have hp1 : posWitnessProjOne R x.val = 0 := by
           apply Subtype.ext; ext <;> simp [posWitnessProjOne, hx22]
         simp [dec, DirectSum.lof_eq_of, hpm1, hp0, hp1]
       · rcases eq_or_ne k 0 with rfl | hk0
-        · obtain ⟨hx1, hx2⟩ := (mem_posWitnessPiece_zero R).mp x.2
-          have hpm1 : posWitnessProjNegOne R x.1 = 0 := by
+        · obtain ⟨hx1, hx2⟩ := (mem_posWitnessPiece_zero R).mp x.property
+          have hpm1 : posWitnessProjNegOne R x.val = 0 := by
             apply Subtype.ext; ext <;> simp [posWitnessProjNegOne, hx2]
-          have hp0 : posWitnessProjZero R x.1 = x := by
+          have hp0 : posWitnessProjZero R x.val = x := by
             apply Subtype.ext; ext <;> simp [posWitnessProjZero, hx1, hx2]
-          have hp1 : posWitnessProjOne R x.1 = 0 := by
+          have hp1 : posWitnessProjOne R x.val = 0 := by
             apply Subtype.ext; ext <;> simp [posWitnessProjOne, hx1]
           simp [dec, DirectSum.lof_eq_of, hpm1, hp0, hp1]
         · rcases eq_or_ne k 1 with rfl | hk1
-          · obtain ⟨⟨hx1, hx2⟩, hx3⟩ := (mem_posWitnessPiece_one R).mp x.2
-            have hpm1 : posWitnessProjNegOne R x.1 = 0 := by
+          · obtain ⟨⟨hx1, hx2⟩, hx3⟩ := (mem_posWitnessPiece_one R).mp x.property
+            have hpm1 : posWitnessProjNegOne R x.val = 0 := by
               apply Subtype.ext; ext <;> simp [posWitnessProjNegOne, hx3]
-            have hp0 : posWitnessProjZero R x.1 = 0 := by
+            have hp0 : posWitnessProjZero R x.val = 0 := by
               apply Subtype.ext; ext <;> simp [posWitnessProjZero, hx1, hx2]
-            have hp1 : posWitnessProjOne R x.1 = x := by
+            have hp1 : posWitnessProjOne R x.val = x := by
               apply Subtype.ext; ext <;> simp [posWitnessProjOne, hx1, hx2, hx3]
             simp [dec, DirectSum.lof_eq_of, hpm1, hp0, hp1]
           · have hx_bot : x = 0 := Subtype.ext
-              ((Submodule.eq_bot_iff _).mp (posWitnessPiece_eq_bot R hkm1 hk0 hk1) x.1 x.2)
+              ((Submodule.eq_bot_iff _).mp (posWitnessPiece_eq_bot R hkm1 hk0 hk1) x.val x.property)
             subst hx_bot; simp
 
 private def posWitnessDiff (R : Type*) [CommRing R] :

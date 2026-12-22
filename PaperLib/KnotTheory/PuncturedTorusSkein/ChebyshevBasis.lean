@@ -32,6 +32,11 @@ degree-decreasing $R$-linear exact division operator `divEta`.
   `KnotTheory.PuncturedTorusSkein.divEta_mem_coordSpan`:
   canonical exact division by $\eta$, $\eta$-regularity, surjectivity and kernel of
   puncture-filling, and degree-decreasing coordinate bounds.
+
+## References
+
+* Siki Wang, Helen Wong, *Fast Algorithm for Multiplication on the Skein Algebra of One-hole
+  Torus*, arXiv:2405.20159 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -97,7 +102,7 @@ private lemma mtBasisElem_linearIndependent (A : Rˣ) :
         have hmem := (mem_pbwSpan_iff A (pbwDeg' m₀ - 1) _).mp hu₀ m₀
           (Finsupp.mem_support_iff.mpr hnz)
         dsimp [pbwDeg'] at hdeg_pos hmem; omega
-      rw [map_sub, map_smul, Finsupp.sub_apply, Finsupp.smul_apply, pbwBasis_repr_pbwMonomial,
+      rw [map_sub, map_smul, sub_apply, smul_apply, pbwBasis_repr_pbwMonomial,
         Finsupp.single_eq_same, smul_eq_mul, mul_one, sub_eq_zero] at hzero
       exact hzero
   obtain ⟨u₀, hu₀⟩ := hlead
@@ -122,13 +127,13 @@ private lemma mtBasisElem_linearIndependent (A : Rˣ) :
             have hmem := (mem_pbwSpan_iff A (pbwDeg' (mtIndexEquiv i) - 1) _).mp hui m₀
               (Finsupp.mem_support_iff.mpr hnz)
             dsimp [pbwDeg'] at hle hdeg_pos hmem; omega
-          rw [map_sub, map_smul, Finsupp.sub_apply, Finsupp.smul_apply, pbwBasis_repr_pbwMonomial,
+          rw [map_sub, map_smul, sub_apply, smul_apply, pbwBasis_repr_pbwMonomial,
             Finsupp.single_eq_of_ne hm_ne.symm, smul_zero, sub_zero] at hrem0
           exact hrem0
       rw [hcoord0, mul_zero]
   have heval := congr_arg (fun v ↦ ((pbwBasis R A).repr v) m₀) hsum
-  rw [map_sum, finsupp_finset_sum_apply, map_zero, Finsupp.zero_apply] at heval
-  simp only [map_smul, Finsupp.smul_apply, smul_eq_mul] at heval
+  rw [map_sum, finsupp_finset_sum_apply, map_zero, zero_apply] at heval
+  simp only [map_smul, smul_apply, smul_eq_mul] at heval
   rw [Finset.sum_eq_single i₀
     (fun i hi hne ↦ hzero_other i hi hne)
     (fun hni ↦ absurd (Finset.mem_filter.mp hi₀_S).1 hni), hu₀] at heval
@@ -238,7 +243,7 @@ theorem mem_coordSpan_mtBasis_iff (A : Rˣ) (a b : ℕ) (u : PuncturedTorusSkein
           have hmem := (mem_pbwSpan_iff A (pbwDeg' m₀ - 1) _).mp hu₀ m₀
             (Finsupp.mem_support_iff.mpr hnz)
           dsimp [pbwDeg'] at hdeg_pos hmem; omega
-        rw [map_sub, map_smul, Finsupp.sub_apply, Finsupp.smul_apply, pbwBasis_repr_pbwMonomial,
+        rw [map_sub, map_smul, sub_apply, smul_apply, pbwBasis_repr_pbwMonomial,
           Finsupp.single_eq_same, smul_eq_mul, mul_one, sub_eq_zero] at hz
         exact hz
       have hother : ∀ i ∈ f.support, i ≠ i₀ →
@@ -265,13 +270,13 @@ theorem mem_coordSpan_mtBasis_iff (A : Rˣ) (a b : ℕ) (u : PuncturedTorusSkein
             have hmem := (mem_pbwSpan_iff A (pbwDeg' (mtIndexEquiv i) - 1) _).mp hui m₀
               (Finsupp.mem_support_iff.mpr hnz)
             dsimp [pbwDeg'] at hdeg_le hdeg_i hmem; omega
-          rw [map_sub, map_smul, Finsupp.sub_apply, Finsupp.smul_apply, pbwBasis_repr_pbwMonomial,
+          rw [map_sub, map_smul, sub_apply, smul_apply, pbwBasis_repr_pbwMonomial,
             Finsupp.single_eq_of_ne hm_ne.symm, smul_zero, sub_zero] at hz
           exact hz
       have hcoord : ((pbwBasis R A).repr u) m₀ = f i₀ * u₀.val := by
         conv_lhs => rw [hu_sum]
         rw [map_sum, finsupp_finset_sum_apply]
-        simp only [map_smul, Finsupp.smul_apply, smul_eq_mul]
+        simp only [map_smul, smul_apply, smul_eq_mul]
         rw [Finset.sum_eq_single i₀
           (fun i hi hne ↦ by rw [hother i hi hne, mul_zero])
           (fun hni ↦ absurd hi₀_s hni), hlead]
@@ -410,8 +415,8 @@ theorem eta_mul_divEta (A : Rˣ) {u : PuncturedTorusSkein R A}
     rw [map_zero, ← (mtBasis (R := R) A).linearCombination_repr u, Finsupp.linearCombination_apply,
       Finsupp.sum, map_sum, map_sum] at hcomp
     have heval := congr_arg (fun g : HalfPlane →₀ R ↦ g s) hcomp
-    rw [finsupp_finset_sum_apply, Finsupp.zero_apply] at heval
-    simp only [map_smul, mtBasis_apply, Finsupp.smul_apply, smul_eq_mul] at heval
+    rw [finsupp_finset_sum_apply, zero_apply] at heval
+    simp only [map_smul, mtBasis_apply, smul_apply, smul_eq_mul] at heval
     have hsum_eq :
         ∑ x ∈ f.support,
           f x * (torusSkeinToHalfPlane (R := R) A (fillPunctureAlgHom A (mtBasisElem A x))) s =

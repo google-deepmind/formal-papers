@@ -49,6 +49,12 @@ stability, and the Berger--Wang equality $\hat{\rho}(\mathcal{S}) = \rho(\mathca
   `Matrix.isAbsolutelyStable_iff_forall_prefix_repeat`.
 * `Matrix.switchedJointSpectralRadius_eq_generalizedSpectralRadius`,
   `Matrix.isAbsolutelyStable_iff_generalizedSpectralRadius_lt_one`.
+
+## References
+
+* Xiongping Dai, Yu Huang, Mingqing Xiao, *Stability Criteria via Common Non-strict Lyapunov
+  Matrix for Discrete-time Linear Switched Systems*, arXiv:1108.0239 (2011) (source licensed
+  under CC BY 3.0).
 -/
 
 public section
@@ -739,7 +745,7 @@ theorem exists_conj_units_fromBlocks_of_isCommonInvariantSubmodule {κ : Type*} 
       rw [← hmv, Matrix.mul_assoc, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, hU_mv,
         hφ_single i, hUinv_mv]
     rw [hentry]
-    let y : V := ⟨S k *ᵥ (b₁ i : Fin d → ℝ), hV k _ (b₁ i).2⟩
+    let y : V := ⟨S k *ᵥ (b₁ i : Fin d → ℝ), hV k _ (b₁ i).property⟩
     have hy_sum : (y : Fin d → ℝ) =
         ∑ t : Fin d₁, b₁.repr y t • φ (Pi.single (e (Sum.inl t)) 1) := by
       have hrep := congrArg (V.subtype : V →ₗ[ℝ] (Fin d → ℝ)) (b₁.sum_repr y).symm
@@ -878,16 +884,17 @@ private lemma exists_convergent_normalized_seminorm_seq {ι : Type*} [Fintype ι
   let B : Type _ := Metric.closedBall (0 : ι → ℝ) 1
   let _ : CompactSpace B := isCompact_iff_compactSpace.mp (isCompact_closedBall (0 : ι → ℝ) 1)
   let F : ℕ → B →ᵇ ℝ := fun m ↦ BoundedContinuousFunction.mkOfCompact
-    ⟨fun x : B ↦ f m x.1, (f m).continuous_of_fintype.comp continuous_subtype_val⟩
+    ⟨fun x : B ↦ f m x.val, (f m).continuous_of_fintype.comp continuous_subtypeVal⟩
   have hF_in : ∀ (g : B →ᵇ ℝ) (x : B), g ∈ Set.range F → g x ∈ Set.Icc (0 : ℝ) 1 := by
     rintro _ x ⟨m, rfl⟩
-    have hx1 : ‖x.1‖ ≤ 1 := by have hx := Metric.mem_closedBall.mp x.2; rwa [dist_zero_right] at hx
-    exact ⟨apply_nonneg (f m) x.1, (hf_le m x.1).trans hx1⟩
+    have hx1 : ‖x.val‖ ≤ 1 := by
+        have hx := Metric.mem_closedBall.mp x.property; rwa [dist_zero_right] at hx
+    exact ⟨apply_nonneg (f m) x.val, (hf_le m x.val).trans hx1⟩
   have hF_equi : Equicontinuous ((↑) : Set.range F → B → ℝ) := fun x₀ ↦
     Metric.equicontinuousAt_iff_pair.mpr fun ε hε ↦
       ⟨Metric.ball x₀ (ε / 2), Metric.ball_mem_nhds x₀ (half_pos hε), by
         rintro y hy z hz ⟨_, m, rfl⟩; rw [Real.dist_eq]
-        exact (hf_lip m y.1 z.1).trans_lt ((Subtype.dist_eq y z).symm.trans_lt
+        exact (hf_lip m y.val z.val).trans_lt ((Subtype.dist_eq y z).symm.trans_lt
           ((dist_triangle y x₀ z).trans_lt ((add_lt_add (Metric.mem_ball.mp hy)
             (Metric.mem_ball'.mp hz)).trans_eq (add_halves ε))))⟩
   have hcpt_cl := BoundedContinuousFunction.arzela_ascoli (Set.Icc (0 : ℝ) 1) isCompact_Icc

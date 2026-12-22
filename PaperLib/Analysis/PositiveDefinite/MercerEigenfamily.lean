@@ -219,7 +219,7 @@ private theorem hilbertSchmidtIntegralCLM_eigenfunction_toLp {K : C(X × X, ℝ)
   rw [← toLp_integral_kernel_mul K ((φ i).toLp 2 μ ℝ), ← map_smul]
   congr 1
   ext x
-  rw [ContinuousMap.coe_mk, ContinuousMap.smul_apply, smul_eq_mul, ← heig i x]
+  rw [ContinuousMap.coe_mk, smul_apply, smul_eq_mul, ← heig i x]
   refine integral_congr_ae ?_
   filter_upwards [(φ i).coeFn_toLp (p := 2) (μ := μ) (𝕜 := ℝ)] with y hy
   rw [hy]
@@ -269,8 +269,8 @@ theorem isPositive_hilbertSchmidtIntegralCLM_mercer_remainder {K : C(X × X, ℝ
     simpa [Matrix.conjTranspose_apply] using congrFun (congrFun (hK_psd 2 ![x, y]).1 1) 0
   set R_F : C(X × X, ℝ) := K - ∑ i ∈ F, ν i • mercerRankOneKernel (φ i) (φ i)
   have hRF_symm : ∀ x y, R_F (x, y) = R_F (y, x) := fun x y ↦ by
-    simp only [R_F, ContinuousMap.sub_apply, ContinuousMap.coe_sum, Finset.sum_apply,
-      ContinuousMap.smul_apply, smul_eq_mul, mercerRankOneKernel_apply, hK_symm x y]
+    simp only [R_F, sub_apply, FunLike.coe_sum, Finset.sum_apply,
+      smul_apply, smul_eq_mul, mercerRankOneKernel_apply, hK_symm x y]
     congr 1
     exact Finset.sum_congr rfl fun _ _ ↦ by ring
   have hTK_pos : (hilbertSchmidtIntegralCLM (K.toLp 2 (μ.prod μ) ℝ)).IsPositive :=
@@ -338,8 +338,8 @@ theorem posSemidef_mercer_remainder [μ.IsOpenPosMeasure] {K : C(X × X, ℝ)}
   have hRF_symm : ∀ a b,
       (K - ∑ i ∈ F, ν i • mercerRankOneKernel (φ i) (φ i)) (a, b) =
         (K - ∑ i ∈ F, ν i • mercerRankOneKernel (φ i) (φ i)) (b, a) := fun a b ↦ by
-    simp only [ContinuousMap.sub_apply, ContinuousMap.coe_sum, Finset.sum_apply,
-      ContinuousMap.smul_apply, smul_eq_mul, mercerRankOneKernel_apply, hK_symm a b]
+    simp only [sub_apply, FunLike.coe_sum, Finset.sum_apply,
+      smul_apply, smul_eq_mul, mercerRankOneKernel_apply, hK_symm a b]
     congr 1
     exact Finset.sum_congr rfl fun _ _ ↦ by ring
   exact posSemidef_of_isPositive_hilbertSchmidtIntegralCLM hRF_symm
@@ -356,7 +356,7 @@ theorem sum_eigenvalue_mul_sq_le_diag [μ.IsOpenPosMeasure] {K : C(X × X, ℝ)}
   have h0 := (posSemidef_mercer_remainder hK_psd horth heig F 1 ![x]).dotProduct_mulVec_nonneg ![1]
   simp only [dotProduct, Matrix.mulVec, Matrix.of_apply, Fin.sum_univ_one, Fin.isValue,
     Matrix.cons_val_zero, Pi.star_apply, RCLike.star_def, conj_trivial, one_mul, mul_one,
-    ContinuousMap.sub_apply, ContinuousMap.coe_sum, Finset.sum_apply, ContinuousMap.smul_apply,
+    sub_apply, FunLike.coe_sum, Finset.sum_apply, smul_apply,
     smul_eq_mul, mercerRankOneKernel_apply, ← sq] at h0
   linarith
 
@@ -466,7 +466,7 @@ private theorem summable_section_mercer [μ.IsOpenPosMeasure] {K : C(X × X, ℝ
   have hle : ‖∑ i ∈ G, (ν i * φ i x) • φ i‖ ≤ δ := by
     rw [ContinuousMap.norm_le _ hδ.le]
     intro y
-    simp only [ContinuousMap.coe_sum, Finset.sum_apply, ContinuousMap.smul_apply, smul_eq_mul,
+    simp only [FunLike.coe_sum, Finset.sum_apply, smul_apply, smul_eq_mul,
       Real.norm_eq_abs]
     have hcs := Finset.sum_mul_sq_le_sq_mul_sq G
       (fun i ↦ Real.sqrt (ν i) * φ i x) (fun i ↦ Real.sqrt (ν i) * φ i y)
@@ -571,11 +571,11 @@ theorem hasSum_mercer_pointwise [μ.IsOpenPosMeasure] {K : C(X × X, ℝ)}
     rwa [map_sub]
   have hxy_eq : S_x y = K (x, y) := by
     have h0 := eq_zero_of_toLp_eq_zero hsub_toLp y
-    rw [ContinuousMap.sub_apply] at h0
+    rw [sub_apply] at h0
     exact (sub_eq_zero.1 h0).symm
   have hev := hSx_hasSum.map (ContinuousMap.evalCLM ℝ y) (ContinuousMap.evalCLM ℝ y).continuous
   rw [ContinuousMap.evalCLM_apply, hxy_eq] at hev
-  simpa only [Function.comp_def, ContinuousMap.evalCLM_apply, ContinuousMap.smul_apply,
+  simpa only [Function.comp_def, ContinuousMap.evalCLM_apply, smul_apply,
     smul_eq_mul, mul_assoc] using hev
 
 /-- Pointwise `tsum` Mercer expansion `∑' i, ν i * φ i x * φ i y = K (x, y)`. -/
@@ -656,8 +656,8 @@ theorem hasSum_continuousMap_mercer [μ.IsOpenPosMeasure] {K : C(X × X, ℝ)}
   filter_upwards [hdiag_unif] with F hF
   rw [dist_eq_norm, norm_sub_rev]
   refine (ContinuousMap.norm_le _ hδ.le).2 (fun p ↦ ?_) |>.trans_lt (half_lt_self hε)
-  simp only [ContinuousMap.sub_apply, ContinuousMap.coe_sum, Finset.sum_apply,
-    ContinuousMap.smul_apply, smul_eq_mul, mercerRankOneKernel_apply, Real.norm_eq_abs]
+  simp only [sub_apply, FunLike.coe_sum, Finset.sum_apply,
+    smul_apply, smul_eq_mul, mercerRankOneKernel_apply, Real.norm_eq_abs]
   have hrem_x_nn : 0 ≤ K (p.1, p.1) - ∑ i ∈ F, ν i * (φ i p.1) ^ 2 :=
     sub_nonneg.2 (sum_eigenvalue_mul_sq_le_diag hK_psd horth heig F p.1)
   have hrem_y_nn : 0 ≤ K (p.2, p.2) - ∑ i ∈ F, ν i * (φ i p.2) ^ 2 :=
@@ -694,8 +694,8 @@ theorem tendstoUniformly_mercer [μ.IsOpenPosMeasure] {K : C(X × X, ℝ)}
   rw [dist_eq_norm, norm_sub_rev] at hF
   have hp := (ContinuousMap.norm_coe_le_norm
     (K - ∑ i ∈ F, ν i • mercerRankOneKernel (φ i) (φ i)) p).trans_lt hF
-  simpa only [Real.dist_eq, Real.norm_eq_abs, ContinuousMap.sub_apply, ContinuousMap.coe_sum,
-    Finset.sum_apply, ContinuousMap.smul_apply, smul_eq_mul, mercerRankOneKernel_apply,
+  simpa only [Real.dist_eq, Real.norm_eq_abs, sub_apply, FunLike.coe_sum,
+    Finset.sum_apply, smul_apply, smul_eq_mul, mercerRankOneKernel_apply,
     mul_assoc] using hp
 
 /-- **Custom-eigenfamily Mercer trace identity**: under spectral completeness `hspan`, `ν` sums
@@ -825,26 +825,26 @@ theorem exists_countable_mercer_expansion {K : C(X × X, ℝ)}
     rwa [hTe, inner_smul_right, real_inner_self_eq_norm_sq, e.orthonormal.1 j, one_pow, mul_one]
       at hpos
   let ι : Type u := {j : s // 0 < nu j}
-  let ν : ι → ℝ := fun i ↦ nu i.1
+  let ν : ι → ℝ := fun i ↦ nu i.val
   let φ : ι → C(X, ℝ) := fun i ↦
-    ⟨fun x ↦ (nu i.1)⁻¹ * ∫ y, K (x, y) * (e i.1) y ∂μ,
-      continuous_const.mul (continuous_integral_kernel_mul K (e i.1))⟩
-  have hφ_toLp (i : ι) : (φ i).toLp 2 μ ℝ = e i.1 := by
-    have h1 : (φ i).toLp 2 μ ℝ = (nu i.1)⁻¹ • T_K (e i.1) := by
-      rw [← toLp_integral_kernel_mul K (e i.1), ← map_smul]
+    ⟨fun x ↦ (nu i.val)⁻¹ * ∫ y, K (x, y) * (e i.val) y ∂μ,
+      continuous_const.mul (continuous_integral_kernel_mul K (e i.val))⟩
+  have hφ_toLp (i : ι) : (φ i).toLp 2 μ ℝ = e i.val := by
+    have h1 : (φ i).toLp 2 μ ℝ = (nu i.val)⁻¹ • T_K (e i.val) := by
+      rw [← toLp_integral_kernel_mul K (e i.val), ← map_smul]
       rfl
-    rw [h1, hTe i.1, smul_smul, inv_mul_cancel₀ i.2.ne', one_smul]
+    rw [h1, hTe i.val, smul_smul, inv_mul_cancel₀ i.property.ne', one_smul]
   have horth : Orthonormal ℝ (fun i : ι ↦ (φ i).toLp 2 μ ℝ) := by
     simp_rw [hφ_toLp]
     exact e.orthonormal.comp Subtype.val Subtype.val_injective
   have heig (i : ι) (x : X) : ∫ y, K (x, y) * φ i y ∂μ = ν i * φ i x := by
-    have hint_eq : ∫ y, K (x, y) * φ i y ∂μ = ∫ y, K (x, y) * (e i.1) y ∂μ := by
+    have hint_eq : ∫ y, K (x, y) * φ i y ∂μ = ∫ y, K (x, y) * (e i.val) y ∂μ := by
       refine integral_congr_ae ?_
       filter_upwards [(φ i).coeFn_toLp (p := 2) (μ := μ) (𝕜 := ℝ)] with y hy
       rw [← hy, hφ_toLp i]
     rw [hint_eq]
     dsimp only [ν, φ, ContinuousMap.coe_mk]
-    rw [← mul_assoc, mul_inv_cancel₀ i.2.ne', one_mul]
+    rw [← mul_assoc, mul_inv_cancel₀ i.property.ne', one_mul]
   have hspan (u : Lp ℝ 2 μ) (hu : ∀ i : ι, ⟪(φ i).toLp 2 μ ℝ, u⟫_ℝ = 0) : T_K u = 0 := by
     have hspec := ContinuousLinearMap.hasSum_smul_repr_of_apply_eq_smul T_K e nu hTe u
     have hzero_term (j : s) : nu j • e.repr u j • e j = 0 := by
@@ -859,9 +859,9 @@ theorem exists_countable_mercer_expansion {K : C(X × X, ℝ)}
   have hν_sum : Summable ν := summable_mercer_eigenvalue hK_psd horth heig
   have hcount : Countable ι := by
     have hsupp : Function.support ν = Set.univ :=
-      Set.eq_univ_of_forall fun i ↦ i.2.ne'
+      Set.eq_univ_of_forall fun i ↦ i.property.ne'
     exact Set.countable_univ_iff.1 (hsupp ▸ hν_sum.countable_support)
-  exact ⟨ι, hcount, ν, φ, fun i ↦ i.2, horth, heig, hspan,
+  exact ⟨ι, hcount, ν, φ, fun i ↦ i.property, horth, heig, hspan,
     hasSum_mercer_trace hK_psd horth heig hspan,
     hasSum_continuousMap_mercer hK_psd horth heig hspan,
     tendstoUniformly_mercer hK_psd horth heig hspan,

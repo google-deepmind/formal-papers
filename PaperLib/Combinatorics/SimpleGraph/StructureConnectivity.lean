@@ -57,6 +57,11 @@ graphs, built on `SimpleGraph.IsVertexCut`, `SimpleGraph.vertexConnectivity`, an
   `SimpleGraph.extraVertexConnectivity_cycleGraph_four_one`,
   `SimpleGraph.structureConnectivity_cycleGraph_four_pathGraph_two`,
   `SimpleGraph.substructureConnectivity_cycleGraph_four_pathGraph_two`.
+
+## References
+
+* Lina Ba, Heping Zhang, *The structure connectivity of Data Center Networks*, arXiv:2212.13003
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -265,21 +270,21 @@ theorem substructureConnectivity_anti_right {H' : SimpleGraph U} (hHH' : H ⊑ H
 
 private def subgraphMapIso {G' : SimpleGraph U} (e : G ≃g G') (T : G.Subgraph) :
     T.coe ≃g (T.map e.toHom).coe where
-  toFun x := ⟨e x.1, Set.mem_image_of_mem e x.2⟩
-  invFun y := ⟨e.symm y.1, by
-    rcases y.2 with ⟨v, hv, hve⟩
+  toFun x := ⟨e x.val, Set.mem_image_of_mem e x.property⟩
+  invFun y := ⟨e.symm y.val, by
+    rcases y.property with ⟨v, hv, hve⟩
     simpa [← hve] using hv⟩
-  left_inv x := Subtype.ext (e.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (e.apply_symm_apply y.1)
+  left_inv x := Subtype.ext (e.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (e.apply_symm_apply y.val)
   map_rel_iff' := by
     intro a b
     constructor
     · rintro ⟨u, v, huv, hua, hvb⟩
-      have ha : u = a.1 := e.injective hua
-      have hb : v = b.1 := e.injective hvb
+      have ha : u = a.val := e.injective hua
+      have hb : v = b.val := e.injective hvb
       simpa [ha, hb] using huv
     · intro hab
-      exact ⟨a.1, b.1, hab, rfl, rfl⟩
+      exact ⟨a.val, b.val, hab, rfl, rfl⟩
 
 private theorem subgraphMap_injective {G' : SimpleGraph U} (e : G ≃g G') :
     Function.Injective (Subgraph.map e.toHom : G.Subgraph → G'.Subgraph) := by
@@ -445,7 +450,7 @@ theorem IsExtraVertexCut.compl_nonempty {g : ℕ} {S : Set V} (h : G.IsExtraVert
   apply h.1
   intro a
   exfalso
-  have ha : a.1 ∈ (∅ : Set V) := by simpa [hemp] using a.2
+  have ha : a.val ∈ (∅ : Set V) := by simpa [hemp] using a.property
   exact ha
 
 /-- The **`g`-extra vertex connectivity** `κ_g(G)` of `G`, defined as the minimum cardinality in
@@ -490,10 +495,10 @@ theorem extraVertexConnectivity_zero_eq_vertexConnectivity [Finite V] (hne : G �
 
 private def isoInduceComplLocal {G' : SimpleGraph U} (e : G ≃g G') (S : Set V) :
     G.induce Sᶜ ≃g G'.induce (e '' S)ᶜ where
-  toFun x := ⟨e x.1, fun ⟨_, hu, hux⟩ ↦ x.2 (e.injective hux ▸ hu)⟩
-  invFun y := ⟨e.symm y.1, fun h ↦ y.2 ⟨e.symm y.1, h, e.apply_symm_apply y.1⟩⟩
-  left_inv x := Subtype.ext (e.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (e.apply_symm_apply y.1)
+  toFun x := ⟨e x.val, fun ⟨_, hu, hux⟩ ↦ x.property (e.injective hux ▸ hu)⟩
+  invFun y := ⟨e.symm y.val, fun h ↦ y.property ⟨e.symm y.val, h, e.apply_symm_apply y.val⟩⟩
+  left_inv x := Subtype.ext (e.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (e.apply_symm_apply y.val)
   map_rel_iff' := e.map_adj_iff
 
 private theorem supp_map_iso_eq {G₁ : SimpleGraph V} {G₂ : SimpleGraph U} (φ : G₁ ≃g G₂)
@@ -569,7 +574,7 @@ theorem exists_neighborSet_subset_of_isVertexCut_of_lt_extraVertexConnectivity {
       exact Order.le_of_lt_add_one (by simpa [one_add_one_eq_two] using h2)
     have hCsub : C.supp.Subsingleton := Set.encard_le_one_iff_subsingleton.1 hCle
     obtain ⟨x, hxC⟩ := C.nonempty_supp
-    refine ⟨x.1, x.2, fun v hv ↦ ?_⟩
+    refine ⟨x.val, x.property, fun v hv ↦ ?_⟩
     by_contra hv'
     have hadj : (G.induce Sᶜ).Adj x ⟨v, hv'⟩ := hv
     have hreach : (G.induce Sᶜ).Reachable x ⟨v, hv'⟩ := hadj.reachable
@@ -693,7 +698,7 @@ theorem encard_inter_le_one_of_isIndepSet_of_connected_of_encard_le_two {A : Set
   cases w with
   | nil => exact huv rfl
   | @cons _ x _ hux _ =>
-    have hxmem : x.1 ∈ ({u, v} : Set V) := heq.symm ▸ x.2
+    have hxmem : x.val ∈ ({u, v} : Set V) := heq.symm ▸ x.property
     rcases hxmem with hxu | hxv
     · exact hux.ne (Subtype.ext hxu.symm)
     · have hadj : G.Adj u v := hxv ▸ T.adj_sub hux
@@ -758,7 +763,7 @@ theorem extraVertexConnectivity_cycleGraph_four_one :
   have hSemp : S = ∅ := Set.encard_eq_zero.1 hS0
   apply hS.1
   intro x y
-  obtain ⟨w⟩ := preconnected_cycleGraph (n := 4) x.1 y.1
+  obtain ⟨w⟩ := preconnected_cycleGraph (n := 4) x.val y.val
   exact ⟨w.induce Sᶜ fun z _ ↦ by simp [hSemp]⟩
 
 private theorem not_isVertexCut_pair_of_adj_cycleGraph_four {u v : Fin 4}
@@ -777,10 +782,10 @@ private theorem not_isVertexCut_pair_of_adj_cycleGraph_four {u v : Fin 4}
   push Not
   refine ⟨⟨fun a b ↦ ?_, ⟨⟨u + 2, hmem_u2⟩⟩⟩,
     ⟨⟨u + 2, hmem_u2⟩, ⟨v + 2, hmem_v2⟩, fun h ↦ hne2 (congrArg Subtype.val h)⟩⟩
-  rcases hcases a.1 a.2 with ha | ha <;> rcases hcases b.1 b.2 with hb | hb
+  rcases hcases a.val a.property with ha | ha <;> rcases hcases b.val b.property with hb | hb
   · exact Subtype.ext (ha.trans hb.symm) ▸ Reachable.refl a
-  · exact Adj.reachable (show (cycleGraph 4).Adj a.1 b.1 by rw [ha, hb]; exact hadj2)
-  · exact Adj.reachable (show (cycleGraph 4).Adj a.1 b.1 by rw [ha, hb]; exact hadj2.symm)
+  · exact Adj.reachable (show (cycleGraph 4).Adj a.val b.val by rw [ha, hb]; exact hadj2)
+  · exact Adj.reachable (show (cycleGraph 4).Adj a.val b.val by rw [ha, hb]; exact hadj2.symm)
   · exact Subtype.ext (ha.trans hb.symm) ▸ Reachable.refl a
 
 private theorem two_le_substructureConnectivity_cycleGraph_four_pathGraph_two :
@@ -811,7 +816,7 @@ private theorem two_le_substructureConnectivity_cycleGraph_four_pathGraph_two :
       cases w with
       | nil => exact (huv rfl).elim
       | @cons _ x _ hux _ =>
-        have hxmem : x.1 ∈ ({u, v} : Set (Fin 4)) := hTverts ▸ x.2
+        have hxmem : x.val ∈ ({u, v} : Set (Fin 4)) := hTverts ▸ x.property
         rcases hxmem with hxu | hxv
         · exact (hux.ne (Subtype.ext hxu.symm)).elim
         · exact hxv ▸ T.adj_sub hux
@@ -821,10 +826,10 @@ private theorem two_le_substructureConnectivity_cycleGraph_four_pathGraph_two :
 
 private def subgraphOfAdjIsoPathTwo [DecidableEq V] {u v : V} (hadj : G.Adj u v) :
     (G.subgraphOfAdj hadj).coe ≃g pathGraph 2 where
-  toFun x := if x.1 = u then 0 else 1
+  toFun x := if x.val = u then 0 else 1
   invFun i := if i = 0 then ⟨u, by simp⟩ else ⟨v, by simp⟩
   left_inv x := by
-    rcases (show x.1 = u ∨ x.1 = v by simpa using x.2) with hx | hx
+    rcases (show x.val = u ∨ x.val = v by simpa using x.property) with hx | hx
     · ext; simp [hx]
     · ext; simp [hx, hadj.ne.symm]
   right_inv i := by
@@ -834,8 +839,8 @@ private def subgraphOfAdjIsoPathTwo [DecidableEq V] {u v : V} (hadj : G.Adj u v)
   map_rel_iff' := by
     intro a b
     have hne : u ≠ v := hadj.ne
-    rcases (show a.1 = u ∨ a.1 = v by simpa using a.2) with ha | ha <;>
-      rcases (show b.1 = u ∨ b.1 = v by simpa using b.2) with hb | hb
+    rcases (show a.val = u ∨ a.val = v by simpa using a.property) with ha | ha <;>
+      rcases (show b.val = u ∨ b.val = v by simpa using b.property) with hb | hb
     · simp [ha, hb, hne.symm]
     · simp [ha, hb, hne.symm, pathGraph_adj, subgraphOfAdj_adj]
     · simp [ha, hb, hne, hne.symm, pathGraph_adj, subgraphOfAdj_adj]
@@ -860,7 +865,8 @@ theorem structureConnectivity_cycleGraph_four_pathGraph_two :
       · rw [isVertexCut_iff_not_preconnected_or_subsingleton, hverts]
         have h3 : ∀ z : Fin 4, z ∈ ({0, 1, 2} : Set (Fin 4))ᶜ → z = 3 := by
           intro z; fin_cases z <;> decide
-        exact Or.inr ⟨fun a b ↦ Subtype.ext ((h3 a.1 a.2).trans (h3 b.1 b.2).symm)⟩
+        exact Or.inr ⟨fun a b ↦ Subtype.ext ((h3 a.val a.property).trans
+            (h3 b.val b.property).symm)⟩
       · rintro T (rfl | rfl)
         · exact ⟨subgraphOfAdjIsoPathTwo h01⟩
         · exact ⟨subgraphOfAdjIsoPathTwo h12⟩

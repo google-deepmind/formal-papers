@@ -28,6 +28,11 @@ Saem–Zamani inequality
   monomial ideals over a field.
 - `MvPolynomial.isFreimanIdeal_witness`, `MvPolynomial.not_isFreimanIdeal_witness`: positive and
   negative witnesses in `ℚ[x₀, x₁]`.
+
+## References
+
+* Guangjun Zhu, Yakun Zhao, Yijun Cui, *Freiman $t$-spread principal Borel ideals*,
+  arXiv:2107.05435 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -44,10 +49,10 @@ private lemma exists_strict_max_linearFunctional {n : ℕ} {A : Finset (Fin n �
     ∃ (ℓ : (Fin n → ℚ) →ₗ[ℚ] ℚ) (x : Fin n → ℚ), x ∈ A ∧ ∀ y ∈ A.erase x, ℓ y < ℓ x := by
   classical
   let polyDiff (a b : Fin n → ℚ) : Polynomial ℚ :=
-    ∑ i : Fin n, Polynomial.C (a i - b i) * Polynomial.X ^ i.1
+    ∑ i : Fin n, Polynomial.C (a i - b i) * Polynomial.X ^ i.val
   have hpoly_ne (a b : Fin n → ℚ) (hab : a ≠ b) : polyDiff a b ≠ 0 := by
     obtain ⟨i₀, hi₀⟩ := not_forall.mp fun h ↦ hab (funext h); intro h0
-    have hc := congrArg (fun q : Polynomial ℚ ↦ q.coeff i₀.1) h0
+    have hc := congrArg (fun q : Polynomial ℚ ↦ q.coeff i₀.val) h0
     dsimp only [polyDiff] at hc; rw [← Polynomial.lcoeff_apply, map_sum] at hc
     simp only [Polynomial.lcoeff_apply, Polynomial.coeff_C_mul_X_pow] at hc
     rw [Finset.sum_eq_single i₀ (fun j _ hji ↦ ite_eq_right fun hval ↦ hji (Fin.ext hval.symm))
@@ -57,7 +62,7 @@ private lemma exists_strict_max_linearFunctional {n : ℕ} {A : Finset (Fin n �
   have hP0 : P ≠ 0 :=
     Finset.prod_ne_zero_iff.mpr fun p hp ↦ hpoly_ne p.1 p.2 (Finset.mem_filter.mp hp).2
   obtain ⟨t, ht⟩ := Infinite.exists_notMem_finset P.roots.toFinset; let ℓ : (Fin n → ℚ) →ₗ[ℚ] ℚ :=
-    { toFun := fun v ↦ ∑ i : Fin n, t ^ i.1 * v i
+    { toFun := fun v ↦ ∑ i : Fin n, t ^ i.val * v i
       map_add' := fun u v ↦ by simp_rw [Pi.add_apply, mul_add, Finset.sum_add_distrib]
       map_smul' := fun c u ↦ by
         simp_rw [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, ← mul_assoc, mul_comm _ c,
@@ -69,7 +74,8 @@ private lemma exists_strict_max_linearFunctional {n : ℕ} {A : Finset (Fin n �
       (Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨ha, hb⟩, hne⟩) ?_
     dsimp only [polyDiff]; rw [← Polynomial.coe_evalRingHom, map_sum]
     simp_rw [Polynomial.coe_evalRingHom]
-    have heq : ∑ i : Fin n, (Polynomial.C (a i - b i) * Polynomial.X ^ i.1).eval t = ℓ a - ℓ b := by
+    have heq : ∑ i : Fin n, (Polynomial.C (a i - b i) * Polynomial.X ^ i.val).eval t =
+        ℓ a - ℓ b := by
       simp only [Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_pow, Polynomial.eval_X,
         ℓ, LinearMap.coe_mk, AddHom.coe_mk, ← Finset.sum_sub_distrib]
       exact Finset.sum_congr rfl fun i _ ↦ by ring
@@ -87,7 +93,7 @@ private lemma exists_functional_vanishing_on_pos {n : ℕ} {A' : Finset (Fin n �
   classical
   let W := Submodule.span ℚ (S : Set (Fin n → ℚ))
   let U := vectorSpan ℚ (insert x (A' : Set (Fin n → ℚ)))
-  obtain ⟨u, huU, huW⟩ := IsConcreteLE.exists_of_lt
+  obtain ⟨u, huU, huW⟩ := exists_mem_notMem_of_lt
     (lt_of_le_of_ne (Submodule.span_le.mpr fun v hv ↦ hS v hv) fun heq ↦ by
       change Submodule.span ℚ (S : Set (Fin n → ℚ)) =
         vectorSpan ℚ (insert x (A' : Set (Fin n → ℚ))) at heq
@@ -350,7 +356,7 @@ theorem freiman_inequality {n : ℕ} {I : Ideal (MvPolynomial (Fin n) K)} (hI : 
       change Ideal.span ((fun α : Fin n →₀ ℕ ↦ monomial α (1 : K)) '' (B : Set _)) = ⊥
       rw [hB_empty, Finset.coe_empty, Set.image_empty, Ideal.span_empty]
     subst hI_bot; simp
-  · obtain ⟨α₀, hα₀⟩ := Finset.nonempty_iff_ne_empty.mpr hB_empty
+  · obtain ⟨α₀, hα₀⟩ := Finset.ne_empty_iff_nonempty.mp hB_empty
     rcases Nat.eq_zero_or_pos d with rfl | hd_pos
     · have hα0_eq : α₀ = 0 := by
         ext i; have h0 := Finset.sum_eq_zero_iff.mp (hdeg α₀ (mem_minimalMonomialFinset_iff.mp hα₀))

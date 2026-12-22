@@ -23,6 +23,12 @@ path-power graphs on `SimpleGraph`:
   relative to `(pathGraph n).graphPower k`, with `bw ≤ k` implication, monotonicity, and
   isomorphism invariance.
 * Nontrivial witnesses on `pathGraph 4` evaluating bandwidth and effective minimum degrees.
+
+## References
+
+* Alberto Espuny Díaz, Pranshu Gupta, Domenico Mergoni Cecchelli, Olaf Parczyk, Amedeo Sgueglia,
+  *Dirac's theorem for graphs of bounded bandwidth*, arXiv:2407.05889 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

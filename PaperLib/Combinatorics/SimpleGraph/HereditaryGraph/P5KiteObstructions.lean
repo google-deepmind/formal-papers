@@ -42,6 +42,8 @@ and the homogeneous-attachment mixed edge/non-edge obstruction lemma used for pr
   Birkhäuser (2021), 311–317, doi:10.1007/978-3-030-83823-2_49.
 - J. L. Fouquet, *A strengthening of Ben Rebea's lemma*, J. Combin. Theory Ser. B **59** (1993),
   35–40, doi:10.1006/jctb.1993.1051.
+* Shenwei Huang, Yiao Ju, T. Karthick, *Coloring ($P_5$, kite)-free graphs*, arXiv:2204.08631
+  (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -281,20 +283,20 @@ theorem exists_walk_sep_compl_of_isPrimeGraph {V : Type*} {G : _root_.SimpleGrap
   obtain ⟨x, hxS, u, huS, v, hvS, hsep⟩ := exists_sep_compl_of_isPrimeGraph hP hSn hSu
   obtain ⟨w⟩ := hConn ⟨u, huS⟩ ⟨v, hvS⟩
   have walk_sep : ∀ {s t : ↥S}, (Hsub.induce S).Walk s t →
-      ¬ (Gᶜ.Adj x s.1 ↔ Gᶜ.Adj x t.1) →
-      ∃ a b : ↥S, (Hsub.induce S).Adj a b ∧ ¬ (Gᶜ.Adj x a.1 ↔ Gᶜ.Adj x b.1) := by
+      ¬ (Gᶜ.Adj x s.val ↔ Gᶜ.Adj x t.val) →
+      ∃ a b : ↥S, (Hsub.induce S).Adj a b ∧ ¬ (Gᶜ.Adj x a.val ↔ Gᶜ.Adj x b.val) := by
     intro s t wk hst
     induction wk with
     | nil => exact (hst Iff.rfl).elim
     | @cons y z _ hyz _rest ih =>
-      by_cases hyz_sep : Gᶜ.Adj x y.1 ↔ Gᶜ.Adj x z.1
+      by_cases hyz_sep : Gᶜ.Adj x y.val ↔ Gᶜ.Adj x z.val
       · exact ih fun h ↦ hst (hyz_sep.trans h)
       · exact ⟨y, z, hyz, hyz_sep⟩
   obtain ⟨a, b, hab, hnot⟩ := walk_sep w hsep
-  by_cases ha : Gᶜ.Adj x a.1 <;> by_cases hb : Gᶜ.Adj x b.1
+  by_cases ha : Gᶜ.Adj x a.val <;> by_cases hb : Gᶜ.Adj x b.val
   · exact (hnot ⟨fun _ ↦ hb, fun _ ↦ ha⟩).elim
-  · exact ⟨x, hxS, a.1, a.2, b.1, b.2, hab, ha, hb⟩
-  · exact ⟨x, hxS, b.1, b.2, a.1, a.2, hab.symm, hb, ha⟩
+  · exact ⟨x, hxS, a.val, a.property, b.val, b.property, hab, ha, hb⟩
+  · exact ⟨x, hxS, b.val, b.property, a.val, a.property, hab.symm, hb, ha⟩
   · exact (hnot ⟨fun h ↦ (ha h).elim, fun h ↦ (hb h).elim⟩).elim
 
 /-- The connected component of `m0` in `Hsub.induce M` induces a connected subgraph. -/
@@ -309,15 +311,16 @@ theorem connected_induce_connectedComponentMk {V : Type*} (Hsub : _root_.SimpleG
   obtain ⟨wk⟩ := ConnectedComponent.exact (haC.trans hbC.symm)
   have hlift : ∀ {s t : ↥M} (w : (Hsub.induce M).Walk s t)
       (hs : (Hsub.induce M).connectedComponentMk s = c₀),
-      (Hsub.induce C).Reachable ⟨s.1, s.2, hs⟩
-        ⟨t.1, t.2, ((ConnectedComponent.eq.mpr w.reachable).symm.trans hs)⟩ := by
+      (Hsub.induce C).Reachable ⟨s.val, s.property, hs⟩
+        ⟨t.val, t.property, ((ConnectedComponent.eq.mpr w.reachable).symm.trans hs)⟩ := by
     intro s t w hs
     induction w with
     | nil => exact Reachable.refl _
     | @cons p q _ hpq rest ih =>
       have hq : (Hsub.induce M).connectedComponentMk q = c₀ :=
         (ConnectedComponent.eq.mpr hpq.reachable).symm.trans hs
-      exact (show (Hsub.induce C).Adj ⟨p.1, p.2, hs⟩ ⟨q.1, q.2, hq⟩ from hpq).reachable.trans
+      exact (show (Hsub.induce C).Adj ⟨p.val, p.property, hs⟩ ⟨q.val, q.property, hq⟩ from
+          hpq).reachable.trans
         (ih hq)
   exact hlift wk haC
 
@@ -589,8 +592,8 @@ theorem c4_no_T_edge_and_nonedge_compl {V : Type*} {G : _root_.SimpleGraph V}
     obtain ⟨w, hwT, hwC1⟩ : ∃ w ∈ T, w ∉ C1 := by
       by_contra! hall
       exact hnc (Connected.mk fun a b ↦ by
-        have ha : a.1 ∈ C1 := hall a.1 a.2
-        have hb : b.1 ∈ C1 := hall b.1 b.2
+        have ha : a.val ∈ C1 := hall a.val a.property
+        have hb : b.val ∈ C1 := hall b.val b.property
         exact ConnectedComponent.exact (ha.2.trans hb.2.symm))
     obtain ⟨y, hyC1, a, haC1, b, hbC1, hab, hya, hnyb⟩ :=
       exists_walk_sep_compl_of_isPrimeGraph hP hC1n hC1u hC1_conn
@@ -704,8 +707,8 @@ theorem c4_no_T_edge_and_nonedge_compl {V : Type*} {G : _root_.SimpleGraph V}
     obtain ⟨w, hwT, hwC0⟩ : ∃ w ∈ T, w ∉ C0 := by
       by_contra! hall
       exact hnc (Connected.mk fun a b ↦ by
-        have ha : a.1 ∈ C0 := hall a.1 a.2
-        have hb : b.1 ∈ C0 := hall b.1 b.2
+        have ha : a.val ∈ C0 := hall a.val a.property
+        have hb : b.val ∈ C0 := hall b.val b.property
         exact ConnectedComponent.exact (ha.2.trans hb.2.symm))
     obtain ⟨y, hyC0, a, haC0, b, hbC0, hab, hya, hnyb⟩ :=
       exists_walk_sep_compl_of_isPrimeGraph hP hC0n hC0u hC0_conn
@@ -813,24 +816,24 @@ theorem c4_no_T_edge_and_nonedge_compl {V : Type*} {G : _root_.SimpleGraph V}
     hnuv hxu hxnv ha₂T.1 ha₂T.2.1 ha₂T.2.2 hb₂T.1 hb₂T.2.1 hb₂T.2.2 ha₂b₂.2 hy₂a₂ hny₂b₂ hy₂T
   obtain ⟨wk⟩ := hT_Hconn ⟨a₂, ha₂T⟩ ⟨b₂, hb₂T⟩
   have walk_sep_T : ∀ {s t : ↥T}, (Gᶜ.induce T).Walk s t →
-      Gᶜ.Adj y₂ s.1 → ¬ Gᶜ.Adj y₂ t.1 →
-      ∃ q p : ↥T, (Gᶜ.induce T).Adj q p ∧ Gᶜ.Adj y₂ q.1 ∧ ¬ Gᶜ.Adj y₂ p.1 := by
+      Gᶜ.Adj y₂ s.val → ¬ Gᶜ.Adj y₂ t.val →
+      ∃ q p : ↥T, (Gᶜ.induce T).Adj q p ∧ Gᶜ.Adj y₂ q.val ∧ ¬ Gᶜ.Adj y₂ p.val := by
     intro s t w hs ht
     induction w with
     | nil => exact (ht hs).elim
     | @cons c d _ hcd _rest ih =>
-      by_cases hd : Gᶜ.Adj y₂ d.1
+      by_cases hd : Gᶜ.Adj y₂ d.val
       · exact ih hd ht
       · exact ⟨c, d, hcd, hs, hd⟩
   obtain ⟨q, p, hqp, hyq, hnyp⟩ := walk_sep_T wk hy₂a₂ hny₂b₂
   exact not_house_compl_of_pathGraphFive hP5
     (fun h ↦ hy2_uvx.1 h.symm)
     hnyp
-    p.2.2.2
-    (fun h ↦ q.2.2.2 h.symm)
-    p.2.1.symm
+    p.property.2.2
+    (fun h ↦ q.property.2.2 h.symm)
+    p.property.1.symm
     hxu.symm
-    q.2.1.symm
+    q.property.1.symm
     hy2_uvx.2.2
     hyq
     hqp.symm

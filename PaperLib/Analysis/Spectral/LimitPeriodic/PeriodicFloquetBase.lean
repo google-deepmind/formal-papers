@@ -39,6 +39,12 @@ $\ell^2(\mathbb{Z}; \mathbb{C})$:
   `JacobiOperator.finite_floquetDiscriminant_sq_sub_four_eq_zero`
 - `JacobiOperator.exists_contracting_floquet_eigenvalue`,
   `JacobiOperator.inner_single_zero_resolvent_discreteSchrodinger_of_periodic`
+
+## References
+
+* Moacir Aloisio, Silas L. Carvalho, César R. de Oliveira, Genilson Santana, *Slow dynamics for
+  self-adjoint semigroups and unitary evolution groups*, arXiv:2105.07534 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -214,7 +220,7 @@ theorem ker_discreteSchrodinger_sub_eq_bot_of_periodic_complex {p : ℕ} {V : �
         smul_smul, pow_succ]
   have hconst_norm : ∀ k : ℕ, ‖v (n₀ + (k : ℤ) * (p : ℤ))‖ = ‖v n₀‖ := fun k ↦ by
     have hk : (Sp ^ k) v n₀ = c ^ k * v n₀ := by
-      simpa [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul] using congr($(hpow k) n₀)
+      simpa [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul] using congr($(hpow k) n₀)
     have hidx : (Sp ^ k) v n₀ = v (n₀ + (k : ℤ) * (p : ℤ)) := by
       rw [show Sp ^ k = bilateralShift ^ ((k : ℤ) * (p : ℤ)) by
         dsimp only [Sp]; rw [← zpow_natCast, ← zpow_mul, mul_comm]]
@@ -320,7 +326,7 @@ private lemma transferProdPoly_degree_props (V : ℤ → ℝ) :
     refine ⟨fun k hk ↦ ?_, ?_, fun k hk ↦ ?_, fun k hk ↦ ?_, fun k _ ↦ ?_⟩
     · rw [h1]; simp only [transferStepPoly, Matrix.of_apply, Matrix.cons_val_zero, coeff_sub,
         coeff_X, coeff_C]
-      simp [show 1 ≠ k by omega, show k ≠ 0 by omega]
+      simp [show k ≠ 1 by omega, show k ≠ 0 by omega]
     · rw [h1]; simp [transferStepPoly]
     · rw [h1]; simp only [transferStepPoly, Matrix.of_apply, Matrix.cons_val_zero,
         Matrix.cons_val_one, Matrix.cons_val_fin_one, coeff_neg, coeff_one]
@@ -494,7 +500,8 @@ theorem schrodingerScalarMeasure_floquetDiscriminant_sq_sub_four_eq_zero {p : �
       ⋃ x : ↥{E : ℝ | (floquetDiscriminant p V).eval E ^ 2 - 4 = 0}, ({(x : ℝ)} : Set ℝ) := by
     ext; simp
   rw [hcov]
-  exact measure_iUnion_null fun x ↦ schrodingerScalarMeasure_singleton_eq_zero_of_periodic hV ψ x.1
+  exact measure_iUnion_null fun x ↦ schrodingerScalarMeasure_singleton_eq_zero_of_periodic hV ψ
+      x.val
 
 /-! ### 4. Two-Sided $\mathrm{SL}(2, \mathbb{C})$ Floquet Cocycle and Contracting Eigenvalues -/
 
@@ -608,7 +615,7 @@ lemma exists_eigenvector_sl2 (M : SL2ℂ) (μ : ℂ)
     ∃ v : Fin 2 → ℂ, v ≠ 0 ∧ (M : Mat2ℂ).mulVec v = μ • v := by
   let N : Mat2ℂ := (M : Mat2ℂ) - μ • (1 : Mat2ℂ)
   have hNdet : N.det = 0 := by
-    have hMdet : (M : Mat2ℂ).det = 1 := M.2
+    have hMdet : (M : Mat2ℂ).det = 1 := M.property
     rw [Matrix.det_fin_two] at hMdet ⊢; rw [Matrix.trace_fin_two] at hroot
     simp only [N, Matrix.sub_apply, Matrix.smul_apply, Matrix.one_apply_eq, smul_eq_mul, mul_one,
       Fin.isValue, ne_eq, zero_ne_one, not_false_eq_true, Matrix.one_apply_ne, mul_zero, sub_zero,
@@ -997,7 +1004,7 @@ theorem inner_single_zero_resolvent_discreteSchrodinger_of_periodic {p : ℕ} {V
     have hL : ((algebraMap ℂ (ℓ²ℤ →L[ℂ] ℓ²ℤ) z - discreteSchrodinger V) φL2) n =
         z * φ n - (φ (n + 1) + (V n : ℂ) * φ n + φ (n - 1)) := by
       change ((algebraMap ℂ (ℓ²ℤ →L[ℂ] ℓ²ℤ) z) φL2 - discreteSchrodinger V φL2) n = _
-      rw [lp.coeFn_sub, Pi.sub_apply, discreteSchrodinger_apply]
+      rw [FunLike.coe_sub, Pi.sub_apply, discreteSchrodinger_apply]
       rfl
     rw [hL]
     change _ = -lp.single (E := fun _ : ℤ ↦ ℂ) 2 (0 : ℤ) (1 : ℂ) n

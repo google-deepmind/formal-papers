@@ -3,6 +3,7 @@ module
 public import PaperLib.AlgebraicTopology.SimplicialComplex.FewVertexSphere.ManifoldSimplex
 
 import PaperLib.AlgebraicTopology.SimplicialComplex.CombinatorialSphere
+import TauCeti.AlgebraicTopology.SimplicialComplex.Collapse.Map
 import TauCeti.AlgebraicTopology.SimplicialComplex.CombinatorialManifold.Pure
 import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Stellar.Link
 import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Stellar.Manifold
@@ -75,8 +76,7 @@ theorem link_ballBoundary_pair {κ : Type*} [DecidableEq κ]
     open PaperLib.PreAbstractSimplicialComplex.IsCombinatorialManifold
       (mem_pseudomanifoldBoundary_iff_isCombinatorialBall_link) in
     have hiff := mem_pseudomanifoldBoundary_iff_isCombinatorialBall_link
-      (PaperLib.PreAbstractSimplicialComplex.IsCombinatorialBall.isCombinatorialManifold hD)
-      hm1 hxy_D (by omega)
+      hD.isCombinatorialManifold hm1 hxy_D (by omega)
     simpa [hcard_xy] using hiff.mp hmem_bdry
   refine ⟨hm2, hball_lk, ?_⟩
   rw [ballBoundary_of_ne_zero D hm0]
@@ -124,21 +124,6 @@ private lemma map_sup_sc {α β : Type*} [DecidableEq β]
   simp only [mem_sup, mem_map_iff]
   exact ⟨fun ⟨σ, hσ, hEq⟩ ↦ hσ.elim (fun h ↦ Or.inl ⟨σ, h, hEq⟩) (fun h ↦ Or.inr ⟨σ, h, hEq⟩),
     fun h ↦ h.elim (fun ⟨σ, h, hEq⟩ ↦ ⟨σ, Or.inl h, hEq⟩) (fun ⟨σ, h, hEq⟩ ↦ ⟨σ, Or.inr h, hEq⟩)⟩
-
-private lemma map_point_sc {α β : Type*} [DecidableEq β] (a : α) (f : α → β) :
-    (point a).map f = point (f a) := by
-  refine SetLike.ext fun τ ↦ ?_
-  simp only [mem_map_iff, mem_point]
-  exact ⟨fun ⟨σ, hσ, hEq⟩ ↦ by rw [← hEq, hσ, image_singleton],
-    fun hτ ↦ ⟨{a}, rfl, by rw [hτ, image_singleton]⟩⟩
-
-private lemma map_eq_of_eqOn_sc {α β : Type*} [DecidableEq β]
-    {K : PreAbstractSimplicialComplex α} {f g : α → β}
-    (h : ∀ v : α, ({v} : Finset α) ∈ K → f v = g v) : K.map f = K.map g :=
-  SetLike.ext fun _ ↦ by
-    rw [mem_map_iff, mem_map_iff]
-    exact exists_congr fun _ ↦ and_congr_right fun hσ ↦ by
-      rw [image_congr fun x hx ↦ h x (singleton_mem_of_mem hσ hx)]
 
 private lemma map_ballBoundary_sc {α β : Type*} [DecidableEq β]
     (D : PreAbstractSimplicialComplex α) (m : ℕ) {f : α → β} (hf : Function.Injective f) :
@@ -321,13 +306,13 @@ private lemma sideCollarProp_map_equiv {κ : Type*} [DecidableEq κ] {m : ℕ}
       obtain ⟨ρ, hρ, hEq⟩ := mem_map_iff.mp hres
       exact image_injective e.injective hEq ▸ hρ
   have hse := (h (Fixed.map e.symm) (K₁.map e.symm) (e.symm w) (e.symm q)
-    ((finite_faces_map_iff_of_injective _ e.symm.injective).mpr hFf)
-    ((finite_faces_map_iff_of_injective _ e.symm.injective).mpr hK₁f)
+    ((finite_faces_map_iff_of_injOn _ e.symm.injective.injOn).mpr hFf)
+    ((finite_faces_map_iff_of_injOn _ e.symm.injective.injOn).mpr hK₁f)
     hsub' hK₁D' hw' hq' (e.symm.injective.ne hwq) hw_bdry').map e e.injective
   have hpair : ({e.symm q, e.symm w} : Finset κ).image e = {q, w} := by
     ext x
     simp [e.apply_symm_apply]
-  simpa only [sideLHS, sideRHS, map_sup_sc, map_disjJoin, map_point_sc,
+  simpa only [sideLHS, sideRHS, map_sup_sc, map_disjJoin, map_point,
     map_simplex, hpair, e.apply_symm_apply, hmap_fwd, map_ballBoundary_sc D m e.injective]
     using hse
 
@@ -388,7 +373,7 @@ private lemma sideCollarProp_of_stellarSubdivision {κ : Type*} [DecidableEq κ]
     rw [map_stellarSubdivision (Equiv.swap z z') (Equiv.swap z z').injective,
       Equiv.swap_apply_left,
       show D.map (Equiv.swap z z') = D from
-        (map_eq_of_eqOn_sc (g := id) fun x hx ↦ Equiv.swap_apply_of_ne_of_ne
+        (map_congr (g := id) fun x hx ↦ Equiv.swap_apply_of_ne_of_ne
           (fun e : x = z ↦ hz (e ▸ hx)) (fun e : x = z' ↦ hz'D (e ▸ hx))).trans map_id,
       show τ.image (Equiv.swap z z') = τ from
         (image_congr (g := id) fun x hx ↦ Equiv.swap_apply_of_ne_of_ne

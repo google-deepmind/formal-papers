@@ -29,6 +29,12 @@ agreement, Fréchet symplecticity and 2D cubic counterexamples, and `IsVolumePre
   `isVolumePreservingMap_forceGradientIntegrator`, `isVolumePreservingMap_hessianFreeIntegrator`,
   `not_isSymplecticFDerivAt_hessianFreeStep_euclid2Cubic`,
   `not_coordSymplectic_hessianFreeStep_fin2`.
+
+## References
+
+* Kevin Schäfers, Jacob Finkenrath, Michael Günther, Francesco Knechtli, *Numerical stability of
+  force-gradient integrators and their Hessian-free variants in lattice QCD simulations*,
+  arXiv:2506.08813 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -442,35 +448,35 @@ lemma isConsistentStages_def (stages : List ForceGradientStage) :
 def IsVelocitySymmetric (stages : List ForceGradientStage) : Prop :=
   (∀ h0 : 0 < stages.length, stages[0].a = 0) ∧
     (∀ (i : ℕ) (hi : i + 1 < stages.length), stages[i + 1].a = stages[stages.length - 1 - i].a) ∧
-    (∀ i : Fin stages.length, stages[i].b = stages[stages.length - 1 - i.1].b ∧
-      stages[i].c = stages[stages.length - 1 - i.1].c)
+    (∀ i : Fin stages.length, stages[i].b = stages[stages.length - 1 - i.val].b ∧
+      stages[i].c = stages[stages.length - 1 - i.val].c)
 lemma isVelocitySymmetric_def (stages : List ForceGradientStage) :
     IsVelocitySymmetric stages = ((∀ h0 : 0 < stages.length, stages[0].a = 0) ∧
       (∀ (i : ℕ) (hi : i + 1 < stages.length), stages[i + 1].a = stages[stages.length - 1 - i].a) ∧
-      (∀ i : Fin stages.length, stages[i].b = stages[stages.length - 1 - i.1].b ∧
-        stages[i].c = stages[stages.length - 1 - i.1].c)) := rfl
+      (∀ i : Fin stages.length, stages[i].b = stages[stages.length - 1 - i.val].b ∧
+        stages[i].c = stages[stages.length - 1 - i.val].c)) := rfl
 @[simp, grind =] lemma isVelocitySymmetric_iff {stages : List ForceGradientStage} :
     IsVelocitySymmetric stages ↔ (∀ h0 : 0 < stages.length, stages[0].a = 0) ∧
       (∀ (i : ℕ) (hi : i + 1 < stages.length), stages[i + 1].a = stages[stages.length - 1 - i].a) ∧
-      (∀ i : Fin stages.length, stages[i].b = stages[stages.length - 1 - i.1].b ∧
-        stages[i].c = stages[stages.length - 1 - i.1].c) := Iff.rfl
+      (∀ i : Fin stages.length, stages[i].b = stages[stages.length - 1 - i.val].b ∧
+        stages[i].c = stages[stages.length - 1 - i.val].c) := Iff.rfl
 /-- Position-symmetric (drift-first / drift-last) palindromic condition on `stages`. -/
 def IsPositionSymmetric (stages : List ForceGradientStage) : Prop :=
   (∀ h0 : 0 < stages.length, stages[stages.length - 1].b = 0 ∧ stages[stages.length - 1].c = 0) ∧
-    (∀ i : Fin stages.length, stages[i].a = stages[stages.length - 1 - i.1].a) ∧
+    (∀ i : Fin stages.length, stages[i].a = stages[stages.length - 1 - i.val].a) ∧
     (∀ (i : ℕ) (hi : i + 1 < stages.length),
       stages[i].b = stages[stages.length - 2 - i].b ∧
         stages[i].c = stages[stages.length - 2 - i].c)
 lemma isPositionSymmetric_def (stages : List ForceGradientStage) :
     IsPositionSymmetric stages = ((∀ h0 : 0 < stages.length,
       stages[stages.length - 1].b = 0 ∧ stages[stages.length - 1].c = 0) ∧
-      (∀ i : Fin stages.length, stages[i].a = stages[stages.length - 1 - i.1].a) ∧
+      (∀ i : Fin stages.length, stages[i].a = stages[stages.length - 1 - i.val].a) ∧
       (∀ (i : ℕ) (hi : i + 1 < stages.length), stages[i].b = stages[stages.length - 2 - i].b ∧
         stages[i].c = stages[stages.length - 2 - i].c)) := rfl
 @[simp, grind =] lemma isPositionSymmetric_iff {stages : List ForceGradientStage} :
     IsPositionSymmetric stages ↔ (∀ h0 : 0 < stages.length,
       stages[stages.length - 1].b = 0 ∧ stages[stages.length - 1].c = 0) ∧
-      (∀ i : Fin stages.length, stages[i].a = stages[stages.length - 1 - i.1].a) ∧
+      (∀ i : Fin stages.length, stages[i].a = stages[stages.length - 1 - i.val].a) ∧
       (∀ (i : ℕ) (hi : i + 1 < stages.length), stages[i].b = stages[stages.length - 2 - i].b ∧
         stages[i].c = stages[stages.length - 2 - i].c) := Iff.rfl
 /-- Self-adjoint (time-symmetric) force-gradient stage list: velocity- or position-symmetric. -/

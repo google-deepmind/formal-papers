@@ -68,6 +68,12 @@ spaces, finite product boxes `ι → ℝ`, and convex sets:
   `VariationalAnalysis.posTangentConeAt_eq_closure_cone_of_convex`,
   `VariationalAnalysis.posTangentConeAt_image_linear_of_convex`,
   `VariationalAnalysis.posTangentConeAt_inter_submodule_of_convex`.
+
+## References
+
+* Ewa M. Bednarczuk, Krzysztof W. Leśniewski, Krzysztof E. Rutkowski, *Abadie condition for
+  infinite programming problems under Relaxed Constant Rank Constraint Qualification Plus*,
+  arXiv:2112.07460 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

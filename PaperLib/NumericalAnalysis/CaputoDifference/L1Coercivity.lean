@@ -34,6 +34,12 @@ real inner product spaces:
   `NumericalAnalysis.CaputoL1.sum_inner_caputoL1Diff_ge`,
   `NumericalAnalysis.CaputoL1.not_forall_caputoL1_coercivity_gt_half`: lower-triangular
   symmetrization, L1 memory coercivity, and uniform sharpness of $\frac{1}{2}$.
+
+## References
+
+* Wenyuan Li, Anatoly Alikhanov, Yalchin Efendiev, Wing Tat Leung, *Partially Explicit Time
+  Discretization for Nonlinear Time Fractional Diffusion Equations*, arXiv:2110.13248 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -215,15 +221,15 @@ theorem posDef_expToeplitzMatrix {τ : ℝ} (hτ : 0 < τ) (n : ℕ) :
         push Not at h
         exact hx (funext h)
       obtain ⟨i, hi⟩ := hex
-      refine ⟨i.1, Finset.mem_range.mpr i.2, ?_⟩
-      simp only [w, i.2, ↓reduceDIte]
+      refine ⟨i.val, Finset.mem_range.mpr i.isLt, ?_⟩
+      simp only [w, i.isLt, ↓reduceDIte]
       exact hi
     have hr : |Real.exp (-τ)| < 1 := by
       rw [abs_of_pos (Real.exp_pos _)]
       exact Real.exp_lt_one_iff.mpr (by linarith)
     have hpos := sum_pow_natDist_inner_pos_of_exists_ne_zero (H := ℝ) hr w N hw
     have hxw : ∀ i : Fin (N + 1), x i = w (i : ℕ) := fun i ↦ by
-      simp only [w, i.2, ↓reduceDIte, Fin.eta]
+      simp only [w, i.isLt, ↓reduceDIte, Fin.eta]
     have heq : star x ⬝ᵥ (expToeplitzMatrix τ (N + 1) *ᵥ x) =
         ∑ k ∈ Finset.range (N + 1), ∑ j ∈ Finset.range (N + 1),
           (Real.exp (-τ)) ^ Nat.dist k j * ⟪w j, w k⟫_ℝ := by
@@ -235,7 +241,7 @@ theorem posDef_expToeplitzMatrix {τ : ℝ} (hτ : 0 < τ) (n : ℕ) :
       rw [Fin.sum_univ_eq_sum_range (fun j ↦
         w k * (Real.exp (-(Nat.dist k j : ℝ) * τ) * w j))]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      simp only [RCLike.inner_apply, conj_trivial, ← Real.exp_nat_mul]
+      simp only [RCLike.inner_apply, conj_trivial, ← Real.exp_natCast_mul]
       have hexp : -(Nat.dist k j : ℝ) * τ = (Nat.dist k j : ℝ) * (-τ) := by ring
       rw [hexp]
       ring
@@ -289,7 +295,7 @@ theorem sum_caputoL1Weight_natDist_inner_eq_integral {α : ℝ} (hα0 : 0 < α) 
   congr 1
   refine integral_congr_ae (Eventually.of_forall fun τ ↦ ?_)
   dsimp only
-  rw [← Real.exp_nat_mul]
+  rw [← Real.exp_natCast_mul]
   congr 1
   ring
 

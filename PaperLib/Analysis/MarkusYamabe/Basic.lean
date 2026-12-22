@@ -17,6 +17,7 @@ import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
+import TauCeti.Analysis.ODE.Gronwall
 
 /-!
 # The Markus–Yamabe Global Stability Problem: One-Dimensional, Coercive, and Sharpness Theory
@@ -80,6 +81,11 @@ problem on real normed and inner product spaces:
   `ODE.re_eq_zero_of_aeval_charpoly_fderiv_planarCenterField`, `ODE.planarCenterOrbit`,
   `ODE.isGlobalForwardODESol_planarCenterOrbit`, `ODE.norm_planarCenterOrbit`,
   `ODE.not_isGloballyAsymptoticallyStableIn_planarCenterField`.
+
+## References
+
+* Cheng Zhao, Lei Guo, *Towards a Theoretical Foundation of PID Control for Uncertain Nonlinear
+  Systems*, arXiv:2010.06864 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -424,7 +430,7 @@ theorem markus_yamabe_real {f : ℝ → ℝ} {x_star : ℝ}
         (Eventually.of_forall fun _ ↦ sq_nonneg _) ?_
       filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht
       simpa only [Function.comp_apply, V, sub_zero, neg_mul] using
-        le_mul_exp_of_hasDerivWithinAt_le_neg_mul hV_cont hV_deriv hV_dec ht
+        TauCeti.le_mul_exp_of_hasDerivWithinAt_le_neg_mul hV_cont hV_deriv hV_dec ht
     rw [tendsto_iff_norm_sub_tendsto_zero]
     simpa only [Function.comp_def, Real.norm_eq_abs, ← Real.sqrt_sq_eq_abs, Real.sqrt_zero] using
       (Real.continuous_sqrt.tendsto 0).comp hlim_sq
@@ -558,13 +564,13 @@ theorem norm_sub_le_exp_mul_of_inner_fderiv_le_neg
     have hmon := inner_sub_apply_le_neg_mul_norm_sq hf hcoerc (x s) x_star
     rw [hf_eq, sub_zero] at hmon
     dsimp [W]; linarith
-  have hle := le_mul_exp_of_hasDerivWithinAt_le_neg_mul hW_cont hW_deriv hW_ineq ht
+  have hle := TauCeti.le_mul_exp_of_hasDerivWithinAt_le_neg_mul hW_cont hW_deriv hW_ineq ht
   rw [sub_zero] at hle
   have hsq : ‖x t - x_star‖ ^ 2 ≤ (Real.exp (-c * t) * ‖x 0 - x_star‖) ^ 2 := by
     refine hle.trans_eq ?_
     dsimp [W]
-    rw [mul_pow, ← Real.exp_nat_mul, show (2 : ℕ) * (-c * t) = -(2 * c) * t by push_cast; ring,
-      mul_comm]
+    rw [mul_pow, ← Real.exp_natCast_mul,
+      show (2 : ℕ) * (-c * t) = -((2 * c) * t) by push_cast; ring, mul_comm]
   have hrhs_nn : 0 ≤ Real.exp (-c * t) * ‖x 0 - x_star‖ := by positivity
   simpa only [Real.sqrt_sq (norm_nonneg _), Real.sqrt_sq hrhs_nn] using Real.sqrt_le_sqrt hsq
 

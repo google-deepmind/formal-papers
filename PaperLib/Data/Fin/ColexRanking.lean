@@ -49,6 +49,11 @@ multi-index simplices $I_N^d = \{\alpha \in \mathbb{N}_0^d \mid |\alpha| \le N\}
   `MultiIndex.val_colexRank_snocZeroIndex`, `MultiIndex.val_colexRank_lt_choose_iff_last_eq_zero`,
   `MultiIndex.colexUnrank_eq_snocZeroIndex_of_lt`: canonical colexicographical simplex ranking and
   unranking maps, predecessor-counting formula, and dimension-stepping rank invariance.
+
+## References
+
+* Ryeongkyung Yoon, Harish S. Bhat, Braxton Osting, *A non-autonomous equation discovery method
+  for time signal classification*, arXiv:2011.11096 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -215,13 +220,13 @@ theorem degreeLeEquivFinsupp_def (d N : ℕ) :
 /-- Forward underlying `Finsupp` evaluation of `MultiIndex.degreeLeEquivFinsupp`. -/
 @[simp, grind =]
 theorem coe_degreeLeEquivFinsupp_apply (d N : ℕ) (α : DegreeLeIndex d N) :
-    (degreeLeEquivFinsupp d N α : Fin d →₀ ℕ) = equivFinsupp α.1 := rfl
+    (degreeLeEquivFinsupp d N α : Fin d →₀ ℕ) = equivFinsupp α.val := rfl
 
 /-- Inverse underlying `MultiIndex` evaluation of `MultiIndex.degreeLeEquivFinsupp`. -/
 @[simp, grind =]
 theorem coe_degreeLeEquivFinsupp_symm_apply (d N : ℕ)
     (s : {s : Fin d →₀ ℕ // s.degree ≤ N}) :
-    ((degreeLeEquivFinsupp d N).symm s : MultiIndex d) = equivFinsupp.symm s.1 := rfl
+    ((degreeLeEquivFinsupp d N).symm s : MultiIndex d) = equivFinsupp.symm s.val := rfl
 
 private lemma prod_range_add_succ_eq_prod_Icc {M : Type*} [CommMonoid M] (d : ℕ) (f : ℕ → M) :
     ∏ k ∈ range d, f (k + 1) = ∏ k ∈ Icc 1 d, f k := by
@@ -394,16 +399,16 @@ theorem snocZero_mem_degreeLeFinset_iff {N : ℕ} {ℓ : MultiIndex d} :
 /-- Zero-extension on bounded-degree multi-indices `MultiIndex.DegreeLeIndex`, mapping
 $\ell \in I_N^d$ to `MultiIndex.snocZero ℓ` in $I_N^{d+1}$. -/
 def snocZeroIndex {N : ℕ} (ℓ : DegreeLeIndex d N) : DegreeLeIndex (d + 1) N :=
-  ⟨snocZero ℓ.1, snocZero_mem_degreeLeFinset_iff.mpr ℓ.2⟩
+  ⟨snocZero ℓ.val, snocZero_mem_degreeLeFinset_iff.mpr ℓ.property⟩
 
 /-- Defining formula for `MultiIndex.snocZeroIndex`. -/
 theorem snocZeroIndex_def {N : ℕ} (ℓ : DegreeLeIndex d N) :
-    snocZeroIndex ℓ = ⟨snocZero ℓ.1, snocZero_mem_degreeLeFinset_iff.mpr ℓ.2⟩ := rfl
+    snocZeroIndex ℓ = ⟨snocZero ℓ.val, snocZero_mem_degreeLeFinset_iff.mpr ℓ.property⟩ := rfl
 
 /-- Underlying multi-index of `MultiIndex.snocZeroIndex`. -/
 @[simp, grind =]
 theorem coe_snocZeroIndex {N : ℕ} (ℓ : DegreeLeIndex d N) :
-    (snocZeroIndex ℓ : MultiIndex (d + 1)) = snocZero ℓ.1 := rfl
+    (snocZeroIndex ℓ : MultiIndex (d + 1)) = snocZero ℓ.val := rfl
 
 /-- Zero-extension maps `MultiIndex.zeroDegreeLe d N` to `MultiIndex.zeroDegreeLe (d + 1) N`. -/
 @[simp, grind =]
@@ -609,13 +614,13 @@ theorem degreeLeEquivColexSubtype_def (d N : ℕ) :
 /-- Forward underlying colexicographical element of `MultiIndex.degreeLeEquivColexSubtype`. -/
 @[simp, grind =]
 theorem val_degreeLeEquivColexSubtype_apply (d N : ℕ) (ℓ : DegreeLeIndex d N) :
-    (degreeLeEquivColexSubtype d N ℓ).1 = toColex ℓ.1 := rfl
+    (degreeLeEquivColexSubtype d N ℓ).val = toColex ℓ.val := rfl
 
 /-- Inverse underlying multi-index of `MultiIndex.degreeLeEquivColexSubtype`. -/
 @[simp, grind =]
 theorem val_degreeLeEquivColexSubtype_symm_apply (d N : ℕ)
     (x : {x : Colex (MultiIndex d) // x ∈ colexSimplexFinset d N}) :
-    ((degreeLeEquivColexSubtype d N).symm x).1 = ofColex x.1 := rfl
+    ((degreeLeEquivColexSubtype d N).symm x).val = ofColex x.val := rfl
 
 end ColexOrder
 
@@ -702,7 +707,7 @@ theorem colexRank_colexUnrank (d N : ℕ) (k : Fin (Nat.choose (N + d) d)) :
 if $\ell <_{\mathrm{colex}} m$. -/
 @[simp, grind =]
 theorem colexRank_lt_colexRank_iff {d N : ℕ} {ℓ m : DegreeLeIndex d N} :
-    colexRank ℓ < colexRank m ↔ toColex ℓ.1 < toColex m.1 := by
+    colexRank ℓ < colexRank m ↔ toColex ℓ.val < toColex m.val := by
   rw [colexRank_def, colexRank_def, colexRankEquiv_def]
   exact (colexRankOrderIso d N).lt_iff_lt
 
@@ -710,7 +715,7 @@ theorem colexRank_lt_colexRank_iff {d N : ℕ} {ℓ m : DegreeLeIndex d N} :
 if $\ell \le_{\mathrm{colex}} m$. -/
 @[simp, grind =]
 theorem colexRank_le_colexRank_iff {d N : ℕ} {ℓ m : DegreeLeIndex d N} :
-    colexRank ℓ ≤ colexRank m ↔ toColex ℓ.1 ≤ toColex m.1 := by
+    colexRank ℓ ≤ colexRank m ↔ toColex ℓ.val ≤ toColex m.val := by
   rw [colexRank_def, colexRank_def, colexRankEquiv_def]
   exact (colexRankOrderIso d N).le_iff_le
 
@@ -735,7 +740,7 @@ $(\ell_N^d(\ell)).\mathrm{val}$ equals the number of multi-indices $m \in I_N^d$
 $\ell$ in the colexicographical order (tested via `MultiIndex.colexLtBool`). -/
 theorem val_colexRank_eq_card_filter {d N : ℕ} (ℓ : DegreeLeIndex d N) :
     (colexRank ℓ).val =
-      ((degreeLeFinset d N).filter (fun m ↦ colexLtBool m ℓ.1 = true)).card := by
+      ((degreeLeFinset d N).filter (fun m ↦ colexLtBool m ℓ.val = true)).card := by
   have hcard := val_orderIsoOfFin_symm_eq_card_attach (colexSimplexFinset d N)
     (card_colexSimplexFinset d N) (degreeLeEquivColexSubtype d N ℓ)
   have hr : (colexRank ℓ).val =
@@ -745,7 +750,7 @@ theorem val_colexRank_eq_card_filter {d N : ℕ} (ℓ : DegreeLeIndex d N) :
   refine card_bij (fun x _ ↦ ofColex x.val) ?_ ?_ ?_
   · intro x hx
     rw [mem_filter] at hx ⊢
-    exact ⟨mem_colexSimplexFinset_iff.mp x.2, colexLtBool_eq_true_iff.mpr hx.2⟩
+    exact ⟨mem_colexSimplexFinset_iff.mp x.property, colexLtBool_eq_true_iff.mpr hx.2⟩
   · intro x₁ _ x₂ _ h
     exact Subtype.ext (ofColex_inj.mp h)
   · intro m hm
@@ -783,8 +788,8 @@ colexicographical rank $\ell_N^{d+1}(\ell, 0) = \ell_N^d(\ell)$. -/
 theorem val_colexRank_snocZeroIndex {d N : ℕ} (ℓ : DegreeLeIndex d N) :
     (colexRank (snocZeroIndex ℓ)).val = (colexRank ℓ).val := by
   rw [val_colexRank_eq_card_filter, val_colexRank_eq_card_filter]
-  have himg : (degreeLeFinset (d + 1) N).filter (fun α ↦ colexLtBool α (snocZero ℓ.1) = true) =
-      ((degreeLeFinset d N).filter (fun m ↦ colexLtBool m ℓ.1 = true)).map
+  have himg : (degreeLeFinset (d + 1) N).filter (fun α ↦ colexLtBool α (snocZero ℓ.val) = true) =
+      ((degreeLeFinset d N).filter (fun m ↦ colexLtBool m ℓ.val = true)).map
         ⟨snocZero, snocZero_injective⟩ := by
     ext α
     simp only [mem_filter, mem_map, Function.Embedding.coeFn_mk,
@@ -806,13 +811,13 @@ theorem val_colexRank_snocZeroIndex {d N : ℕ} (ℓ : DegreeLeIndex d N) :
 $\alpha \in I_N^{d+1}$ has numerical colexicographical rank strictly below $\binom{N + d}{d}$ if
 and only if its last coordinate $\alpha_d$ vanishes. -/
 theorem val_colexRank_lt_choose_iff_last_eq_zero {d N : ℕ} (α : DegreeLeIndex (d + 1) N) :
-    (colexRank α).val < Nat.choose (N + d) d ↔ α.1 (Fin.last d) = 0 := by
+    (colexRank α).val < Nat.choose (N + d) d ↔ α.val (Fin.last d) = 0 := by
   constructor
   · intro hlt
     by_contra hne
-    have hpos : 0 < α.1 (Fin.last d) := Nat.pos_of_ne_zero hne
+    have hpos : 0 < α.val (Fin.last d) := Nat.pos_of_ne_zero hne
     have hsub : ((degreeLeFinset d N).map ⟨snocZero, snocZero_injective⟩) ⊆
-        (degreeLeFinset (d + 1) N).filter (fun β ↦ colexLtBool β α.1 = true) := by
+        (degreeLeFinset (d + 1) N).filter (fun β ↦ colexLtBool β α.val = true) := by
       intro β hβ
       rcases mem_map.mp hβ with ⟨m, hm, rfl⟩
       rw [mem_filter, colexLtBool_eq_true_iff]
@@ -822,18 +827,18 @@ theorem val_colexRank_lt_choose_iff_last_eq_zero {d N : ℕ} (α : DegreeLeIndex
     exact not_lt_of_ge hcard hlt
   · intro hlast
     have hsnoc := snocZero_init_of_last_eq_zero hlast
-    have hmem : Fin.init α.1 ∈ degreeLeFinset d N :=
-      snocZero_mem_degreeLeFinset_iff.mp (hsnoc.symm ▸ α.2)
-    have hα : α = snocZeroIndex ⟨Fin.init α.1, hmem⟩ := Subtype.ext hsnoc.symm
+    have hmem : Fin.init α.val ∈ degreeLeFinset d N :=
+      snocZero_mem_degreeLeFinset_iff.mp (hsnoc.symm ▸ α.property)
+    have hα : α = snocZeroIndex ⟨Fin.init α.val, hmem⟩ := Subtype.ext hsnoc.symm
     rw [hα, val_colexRank_snocZeroIndex]
-    exact (colexRank ⟨Fin.init α.1, hmem⟩).isLt
+    exact (colexRank ⟨Fin.init α.val, hmem⟩).isLt
 
 /-- Unranking characterization of the initial segment $\{0, \dots, \binom{N + d}{d} - 1\}$ in
 $I_N^{d+1}$: for any $k \in \mathrm{Fin}\binom{N + (d + 1)}{d + 1}$, the unranked multi-index has
 last coordinate $0$ if and only if $k < \binom{N + d}{d}$. -/
 theorem colexUnrank_lt_choose_iff_last_eq_zero {d N : ℕ}
     (k : Fin (Nat.choose (N + (d + 1)) (d + 1))) :
-    k.val < Nat.choose (N + d) d ↔ (colexUnrank (d + 1) N k).1 (Fin.last d) = 0 := by
+    k.val < Nat.choose (N + d) d ↔ (colexUnrank (d + 1) N k).val (Fin.last d) = 0 := by
   have hk := val_colexRank_lt_choose_iff_last_eq_zero (colexUnrank (d + 1) N k)
   rwa [colexRank_colexUnrank] at hk
 

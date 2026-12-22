@@ -43,6 +43,11 @@ generalized reaction-diffusion-convection (G-RDC) equations
   `EvolutionSymmetry.isSecondOrderPdeSymmetryOn_grdcDelta_iff`.
 * `EvolutionSymmetry.IsRestrictedGrdcDeterminingAt`,
   `EvolutionSymmetry.isSecondOrderPdeSymmetryOn_grdcDelta_of_restricted`.
+
+## References
+
+* Mehdi Nadjafikhah, Saeed Dodangeh, *Group analysis for generalized reaction-diffusion
+  convection equation*, arXiv:1007.1113 (2010) (source licensed under CC BY 3.0).
 -/
 
 public section

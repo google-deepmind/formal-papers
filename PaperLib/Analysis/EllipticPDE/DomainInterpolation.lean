@@ -461,11 +461,11 @@ theorem exists_holderOnWith_of_norm_le_of_norm_fderiv_le_on_c2alphaDomain.{u}
       calc dist (g z₁) (g z₂) ≤ M_c * B * dist (Φ z₁) (Φ z₂) := h1
         _ ≤ M_c * B * (M_c * dist z₁ z₂) := mul_le_mul_of_nonneg_left h2 (by positivity)
         _ = M_c ^ 2 * B * dist z₁ z₂ := by ring
-  choose O M hO_open hO_mem hM1 hO_lip using fun p : closure Ω => hloc p.1 p.2
+  choose O M hO_open hO_mem hM1 hO_lip using fun p : closure Ω => hloc p.val p.property
   obtain ⟨s, hs⟩ := hΩ.isCompact_closure.elim_finite_subcover O hO_open
     (fun x hx => mem_iUnion.2 ⟨⟨x, hx⟩, hO_mem ⟨x, hx⟩⟩)
   obtain ⟨δ, hδ_pos, hleb⟩ := lebesgue_number_lemma_of_metric hΩ.isCompact_closure
-    (c := fun i : s => O i.1) (fun i => hO_open i.1) (by
+    (c := fun i : s => O i.val) (fun i => hO_open i.val) (by
       intro x hx
       obtain ⟨i, hi, hxi⟩ := mem_iUnion₂.1 (hs hx)
       exact mem_iUnion.2 ⟨⟨i, hi⟩, hxi⟩)
@@ -486,13 +486,13 @@ theorem exists_holderOnWith_of_norm_le_of_norm_fderiv_le_on_c2alphaDomain.{u}
     intro x hx y hy hxy
     rw [Real.coe_toNNReal _ hδ_pos.le] at hxy
     obtain ⟨i, hi_sub⟩ := hleb x (subset_closure hx)
-    have hxO : x ∈ O i.1 ∩ Ω := ⟨hi_sub (mem_ball_self hδ_pos), hx⟩
-    have hyO : y ∈ O i.1 ∩ Ω := ⟨hi_sub (by rwa [mem_ball, dist_comm]), hy⟩
-    have h1 := (hO_lip i.1 hB hg hB_b).dist_le_mul x hxO y hyO
-    rw [Real.coe_toNNReal _ (by have := hM1 i.1; positivity)] at h1
+    have hxO : x ∈ O i.val ∩ Ω := ⟨hi_sub (mem_ball_self hδ_pos), hx⟩
+    have hyO : y ∈ O i.val ∩ Ω := ⟨hi_sub (by rwa [mem_ball, dist_comm]), hy⟩
+    have h1 := (hO_lip i.val hB hg hB_b).dist_le_mul x hxO y hyO
+    rw [Real.coe_toNNReal _ (by have := hM1 i.val; positivity)] at h1
     rw [Real.coe_toNNReal _ (by positivity), NNReal.coe_one, Real.rpow_one]
     exact h1.trans (mul_le_mul_of_nonneg_right
-      (mul_le_mul_of_nonneg_right (hM_le i.1 i.2) hB) dist_nonneg)
+      (mul_le_mul_of_nonneg_right (hM_le i.val i.property) hB) dist_nonneg)
   have hdiam : ∀ x ∈ Ω, ∀ y ∈ Ω, dist (g x) (g y) ≤ ((2 * A).toNNReal : ℝ) := fun x hx y hy => by
     rw [dist_eq_norm, Real.coe_toNNReal _ (by positivity)]
     exact (norm_sub_le _ _).trans (by linarith [hA_b x hx, hA_b y hy])
@@ -796,7 +796,7 @@ theorem exists_norm_fderiv_and_iteratedFDeriv_two_le_on_c2alphaDomain
           exact mul_le_mul_of_nonneg_right (le_max_left _ _) hM₀
         linarith
       exact ⟨hD1_x, hD2_x⟩
-  choose O C_p hO_open hO_mem hC_pos hO_est using fun p : closure Ω => hloc p.1 p.2
+  choose O C_p hO_open hO_mem hC_pos hO_est using fun p : closure Ω => hloc p.val p.property
   obtain ⟨s, hs⟩ := hΩ.isCompact_closure.elim_finite_subcover O hO_open
     (fun x hx => mem_iUnion.2 ⟨⟨x, hx⟩, hO_mem ⟨x, hx⟩⟩)
   let C_ε : ℝ := 1 + ∑ i ∈ s, C_p i

@@ -8,11 +8,12 @@ module
 public import PaperLib.LinearAlgebra.LinearIndependent.LinearPMap.Comp
 public import Mathlib.Analysis.InnerProductSpace.LinearPMap
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
 public import TauCeti.LinearAlgebra.LinearPMap.Restrict
+public import TauCeti.Topology.Algebra.Module.LinearPMap.Basic
 
 import PaperLib.Analysis.UnboundedOperator.EssentialSelfAdjoint
 import Mathlib.Analysis.Normed.Operator.Banach
-import TauCeti.Analysis.InnerProductSpace.LinearPMap.SubmoduleAdjoint
 
 /-!
 # Closed-Range Adjoint Criterion, Product Operators, and Subspace-Restriction Adjoints
@@ -23,11 +24,11 @@ intertwining for unbounded linear operators (`LinearPMap`) between general `RCLi
 
 ## Main declarations
 
-* `LinearPMap.isClosed_ker`, `LinearPMap.ker_adjoint_eq_orthogonal_range`,
-  `LinearPMap.topologicalClosure_range_eq_orthogonal_ker_adjoint`,
-  `LinearPMap.ker_eq_orthogonal_range_adjoint`, `LinearPMap.HasCore.dense_of_dense`,
-  `LinearPMap.HasCore.adjoint_domRestrict`: kernel–range orthogonality and core–adjoint
-  preliminaries for two-space unbounded operators.
+* `LinearPMap.HasCore.dense_of_dense`, `LinearPMap.HasCore.adjoint_domRestrict`: core–density and
+  core–adjoint preliminaries for two-space unbounded operators (building on `TauCeti`'s
+  `LinearPMap.IsClosed.isClosed_ker`, `LinearPMap.orthogonal_range_eq_ker_adjoint`,
+  `LinearPMap.topologicalClosure_range_eq_orthogonal_ker_adjoint`, and
+  `LinearPMap.orthogonal_range_adjoint_eq_ker`).
 * `LinearPMap.exists_apply_eq_and_norm_le_of_adjoint_bound`,
   `LinearPMap.range_eq_of_adjoint_bound`,
   `LinearPMap.exists_apply_eq_and_norm_le_of_range_eq`,
@@ -35,14 +36,13 @@ intertwining for unbounded linear operators (`LinearPMap`) between general `RCLi
   `LinearPMap.range_eq_iff_exists_adjoint_bound`: Hörmander's closed-range adjoint criterion
   characterizing `T.range = V` by an a priori estimate `‖g‖ ≤ C * ‖T† g‖` on `V ∩ D(T†)`.
 * `LinearPMap.piLp2`, `LinearPMap.mem_piLp2_domain`, `LinearPMap.piLp2_apply`,
-  `LinearPMap.mem_graph_piLp2_iff`, `LinearPMap.mem_ker_piLp2_iff`,
-  `LinearPMap.mem_range_piLp2_iff`, `LinearPMap.dense_domain_piLp2_iff`,
-  `LinearPMap.dense_domain_piLp2`, `LinearPMap.isClosed_piLp2_iff`,
-  `LinearPMap.isClosed_piLp2`, `LinearPMap.mem_adjoint_piLp2_domain_iff`,
+  `LinearPMap.mem_ker_piLp2_iff`, `LinearPMap.mem_range_piLp2_iff`,
+  `LinearPMap.mem_graph_piLp2_iff`, `LinearPMap.dense_domain_piLp2_iff`,
+  `LinearPMap.isClosed_piLp2_iff`, `LinearPMap.mem_adjoint_piLp2_domain_iff`,
   `LinearPMap.adjoint_piLp2_apply`, `LinearPMap.adjoint_piLp2`,
-  `LinearPMap.norm_le_of_forall_adjoint_bound_piLp2`,
-  `LinearPMap.exists_adjoint_bound_piLp2`: finite `PiLp 2` products of closed densely defined
-  operators, their componentwise adjoints, and uniform adjoint-bound transfer.
+  `LinearPMap.norm_le_of_forall_adjoint_bound_piLp2`, `LinearPMap.exists_adjoint_bound_piLp2`:
+  finite `PiLp 2` products of unbounded operators, their domains, kernels, ranges, graphs,
+  closedness, componentwise adjoints, and uniform adjoint-bound transfer.
 * `LinearPMap.mem_adjoint_domain_of_intertwine`, `LinearPMap.adjoint_intertwine_apply`: adjoint
   intertwining under bounded operators with bounded additive perturbations.
 * `LinearPMap.mem_adjoint_restrict_domain_of_mem_adjoint_domain`,
@@ -75,24 +75,13 @@ open scoped InnerProductSpace LinearPMap
 
 namespace LinearPMap
 
-/-! ### Two-space kernel, range, and core preliminaries -/
+/-! ### Two-space core preliminaries -/
 
 section TopologicalPreliminaries
 
 variable {R E F : Type*} [CommRing R] [AddCommGroup E] [AddCommGroup F]
   [Module R E] [Module R F] [TopologicalSpace E] [TopologicalSpace F]
-
-/-- The kernel of a closed partial linear map is a closed submodule of the domain space. -/
-theorem isClosed_ker {T : E →ₗ.[R] F} (hT : T.IsClosed) :
-    _root_.IsClosed (T.ker : Set E) := by
-  have hpre : (T.ker : Set E) = (fun x : E ↦ (x, (0 : F))) ⁻¹' (T.graph : Set (E × F)) := by
-    ext x
-    simp only [SetLike.mem_coe, Set.mem_preimage, mem_ker_iff, mem_graph_iff]
-    exact ⟨fun ⟨y, h1, h2⟩ ↦ ⟨y, h1.symm, h2⟩, fun ⟨y, h1, h2⟩ ↦ ⟨y, h1.symm, h2⟩⟩
-  rw [hpre]
-  exact hT.preimage (continuous_id.prodMk continuous_const)
-
-variable [ContinuousAdd E] [ContinuousAdd F] [TopologicalSpace R]
+  [ContinuousAdd E] [ContinuousAdd F] [TopologicalSpace R]
   [ContinuousSMul R E] [ContinuousSMul R F]
 
 /-- Every core of a closed densely defined operator is dense in the ambient space. -/
@@ -117,43 +106,11 @@ theorem HasCore.dense_of_dense {T : E →ₗ.[R] F} {S : Submodule R E}
 
 end TopologicalPreliminaries
 
-section OrthogonalityPreliminaries
+section CoreAdjoint
 
 variable {𝕜 E F : Type*} [RCLike 𝕜]
   [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
   [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
-
-/-- For a densely defined operator `T : E →ₗ.[𝕜] F` with complete domain space, the kernel of the
-adjoint equals the orthogonal complement of the range of `T`. -/
-theorem ker_adjoint_eq_orthogonal_range [CompleteSpace E] {T : E →ₗ.[𝕜] F}
-    (hT : Dense (T.domain : Set E)) : T†.ker = (PaperLib.LinearPMap.range T)ᗮ := by
-  ext y
-  rw [mem_ker_iff, Submodule.mem_orthogonal]
-  constructor
-  · rintro ⟨w, rfl, hw⟩ z hz
-    obtain ⟨x, rfl⟩ := PaperLib.LinearPMap.mem_range.mp hz
-    rw [(adjoint_isFormalAdjoint hT).symm x w, hw, inner_zero_right]
-  · intro hy
-    have hpair : ∀ x : T.domain, ⟪(0 : E), (x : E)⟫_𝕜 = ⟪y, T x⟫_𝕜 := fun x ↦ by
-      rw [inner_zero_left, ← inner_conj_symm,
-        hy (T x) (PaperLib.LinearPMap.apply_mem_range T x), _root_.map_zero]
-    have hyD : y ∈ T†.domain := mem_adjoint_domain_of_exists y ⟨0, hpair⟩
-    exact ⟨⟨y, hyD⟩, rfl, adjoint_apply_eq hT ⟨y, hyD⟩ hpair⟩
-
-/-- For a densely defined operator between Hilbert spaces, the closure of the range equals the
-orthogonal complement of the kernel of the adjoint. -/
-theorem topologicalClosure_range_eq_orthogonal_ker_adjoint [CompleteSpace E] [CompleteSpace F]
-    {T : E →ₗ.[𝕜] F} (hT : Dense (T.domain : Set E)) :
-    (PaperLib.LinearPMap.range T).topologicalClosure = T†.kerᗮ := by
-  rw [ker_adjoint_eq_orthogonal_range hT, Submodule.orthogonal_orthogonal_eq_closure]
-
-/-- For a closed densely defined operator between Hilbert spaces, the kernel equals the orthogonal
-complement of the range of the adjoint. -/
-theorem ker_eq_orthogonal_range_adjoint [CompleteSpace E] [CompleteSpace F] {T : E →ₗ.[𝕜] F}
-    (hcl : T.IsClosed) (hT : Dense (T.domain : Set E)) :
-    T.ker = (PaperLib.LinearPMap.range T†)ᗮ := by
-  have h := ker_adjoint_eq_orthogonal_range (dense_adjoint_domain hcl.isClosable)
-  rwa [hcl.adjoint_adjoint hT] at h
 
 /-- Restricting a closed densely defined operator to a core does not change its adjoint. -/
 theorem HasCore.adjoint_domRestrict [CompleteSpace E] {T : E →ₗ.[𝕜] F} {S : Submodule 𝕜 E}
@@ -165,7 +122,7 @@ theorem HasCore.adjoint_domRestrict [CompleteSpace E] {T : E →ₗ.[𝕜] F} {S
     exact hcore.dense_of_dense hcl hT
   rw [← hclos.adjoint_closure hdenseS, hcore.closure_eq]
 
-end OrthogonalityPreliminaries
+end CoreAdjoint
 
 /-! ### Hörmander's closed-range adjoint criterion -/
 
@@ -183,7 +140,7 @@ private theorem norm_inner_le_of_adjoint_bound {T : E →ₗ.[𝕜] F}
     ‖⟪f, (g : F)⟫_𝕜‖ ≤ (C * ‖f‖) * ‖T† g‖ := by
   have : CompleteSpace V := hV.completeSpace_coe
   have hVperp : Vᗮ ≤ T†.ker := by
-    rw [ker_adjoint_eq_orthogonal_range hT]
+    rw [← orthogonal_range_eq_ker_adjoint hT, ← PaperLib.LinearPMap.range_def]
     exact Submodule.orthogonal_le hTV
   let g₁ : F := V.starProjection (g : F)
   let g₂ : F := (g : F) - g₁
@@ -193,7 +150,7 @@ private theorem norm_inner_le_of_adjoint_bound {T : E →ₗ.[𝕜] F}
   have hg₂D : g₂ ∈ T†.domain := ker_le_domain hg₂ker
   have hg₂val : T† ⟨g₂, hg₂D⟩ = 0 := coe_mem_ker_iff.mp hg₂ker
   have hg₁D : g₁ ∈ T†.domain := by
-    simpa only [g₂, sub_sub_cancel] using T†.domain.sub_mem g.2 hg₂D
+    simpa only [g₂, sub_sub_cancel] using T†.domain.sub_mem g.property hg₂D
   have hTadj_eq : T† ⟨g₁, hg₁D⟩ = T† g := by
     have hsplit : g = ⟨g₁, hg₁D⟩ + ⟨g₂, hg₂D⟩ :=
       Subtype.ext (by simp only [Submodule.coe_add, g₂, add_sub_cancel])
@@ -229,27 +186,27 @@ theorem exists_apply_eq_and_norm_le_of_adjoint_bound {T : E →ₗ.[𝕜] F}
     rwa [inner_sub_right, sub_eq_zero] at hsub
   let M : Submodule 𝕜 E := PaperLib.LinearPMap.range T†
   let φLin : M →ₗ[𝕜] 𝕜 :=
-    { toFun := fun w ↦ ⟪f, ((PaperLib.LinearPMap.mem_range.mp w.2).choose : F)⟫_𝕜
+    { toFun := fun w ↦ ⟪f, ((PaperLib.LinearPMap.mem_range.mp w.property).choose : F)⟫_𝕜
       map_add' := fun w₁ w₂ ↦ by
-        have hsum : T† ((PaperLib.LinearPMap.mem_range.mp (w₁ + w₂).2).choose) =
-            T† ((PaperLib.LinearPMap.mem_range.mp w₁.2).choose +
-              (PaperLib.LinearPMap.mem_range.mp w₂.2).choose) := by
-          rw [map_add, (PaperLib.LinearPMap.mem_range.mp w₁.2).choose_spec,
-            (PaperLib.LinearPMap.mem_range.mp w₂.2).choose_spec,
-            (PaperLib.LinearPMap.mem_range.mp (w₁ + w₂).2).choose_spec]; rfl
+        have hsum : T† ((PaperLib.LinearPMap.mem_range.mp (w₁ + w₂).property).choose) =
+            T† ((PaperLib.LinearPMap.mem_range.mp w₁.property).choose +
+              (PaperLib.LinearPMap.mem_range.mp w₂.property).choose) := by
+          rw [map_add, (PaperLib.LinearPMap.mem_range.mp w₁.property).choose_spec,
+            (PaperLib.LinearPMap.mem_range.mp w₂.property).choose_spec,
+            (PaperLib.LinearPMap.mem_range.mp (w₁ + w₂).property).choose_spec]; rfl
         rw [hwd _ _ hsum, Submodule.coe_add, inner_add_right]
       map_smul' := fun c w ↦ by
-        have hsmul : T† ((PaperLib.LinearPMap.mem_range.mp (c • w).2).choose) =
-            T† (c • (PaperLib.LinearPMap.mem_range.mp w.2).choose) := by
-          rw [map_smul, (PaperLib.LinearPMap.mem_range.mp w.2).choose_spec,
-            (PaperLib.LinearPMap.mem_range.mp (c • w).2).choose_spec]; rfl
+        have hsmul : T† ((PaperLib.LinearPMap.mem_range.mp (c • w).property).choose) =
+            T† (c • (PaperLib.LinearPMap.mem_range.mp w.property).choose) := by
+          rw [map_smul, (PaperLib.LinearPMap.mem_range.mp w.property).choose_spec,
+            (PaperLib.LinearPMap.mem_range.mp (c • w).property).choose_spec]; rfl
         rw [hwd _ _ hsmul, Submodule.coe_smul, inner_smul_right, RingHom.id_apply, smul_eq_mul] }
   have hφ_apply : ∀ g : T†.domain,
       φLin ⟨T† g, PaperLib.LinearPMap.apply_mem_range T† g⟩ = ⟪f, (g : F)⟫_𝕜 := fun g ↦
     hwd _ g
       (PaperLib.LinearPMap.mem_range.mp (PaperLib.LinearPMap.apply_mem_range T† g)).choose_spec
   have hφ_bound : ∀ w : M, ‖φLin w‖ ≤ (C * ‖f‖) * ‖w‖ := fun w ↦ by
-    obtain ⟨g, hg⟩ := PaperLib.LinearPMap.mem_range.mp w.2
+    obtain ⟨g, hg⟩ := PaperLib.LinearPMap.mem_range.mp w.property
     rw [show w = ⟨T† g, PaperLib.LinearPMap.apply_mem_range T† g⟩ from Subtype.ext hg.symm,
       hφ_apply g]
     exact hkey g
@@ -257,13 +214,13 @@ theorem exists_apply_eq_and_norm_le_of_adjoint_bound {T : E →ₗ.[𝕜] F}
   let K : Submodule 𝕜 E := M.topologicalClosure
   have : CompleteSpace K := M.isClosed_topologicalClosure.completeSpace_coe
   let ι : M →L[𝕜] K :=
-    ⟨M.subtype.codRestrict K fun w ↦ M.le_topologicalClosure w.2,
-      continuous_subtype_val.subtype_mk _⟩
+    ⟨M.subtype.codRestrict K fun w ↦ M.le_topologicalClosure w.property,
+      continuous_subtypeVal.subtype_mk _⟩
   have hι_iso : Isometry ι := fun _ _ ↦ rfl
   have hι_dense : DenseRange ι := by
     rw [Metric.denseRange_iff]
     intro z r hr
-    obtain ⟨y, hyM, hyr⟩ := Metric.mem_closure_iff.mp z.2 r hr
+    obtain ⟨y, hyM, hyr⟩ := Metric.mem_closure_iff.mp z.property r hr
     exact ⟨⟨y, hyM⟩, hyr⟩
   let φK : StrongDual 𝕜 K := φL.extend ι
   have hφK_eq : ∀ w : M, φK (ι w) = φL w :=
@@ -286,7 +243,7 @@ theorem exists_apply_eq_and_norm_le_of_adjoint_bound {T : E →ₗ.[𝕜] F}
   have hx₀_adj : (x₀ : E) ∈ (T†)†.domain := mem_adjoint_domain_of_exists (x₀ : E) ⟨f, hpair⟩
   have hx₀_val : (T†)† ⟨(x₀ : E), hx₀_adj⟩ = f :=
     adjoint_apply_eq (dense_adjoint_domain hcl.isClosable) ⟨(x₀ : E), hx₀_adj⟩ hpair
-  have hTT : (T†)† = T := hcl.adjoint_adjoint hT
+  have hTT : (T†)† = T := adjoint_adjoint hcl hT
   have hx₀_dom : (x₀ : E) ∈ T.domain := hTT ▸ hx₀_adj
   refine ⟨⟨(x₀ : E), hx₀_dom⟩, ?_, hx₀_norm⟩
   rw [← hx₀_val]
@@ -317,17 +274,17 @@ theorem exists_apply_eq_and_norm_le_of_range_eq {T : E →ₗ.[𝕜] F}
   let πLin : T.graph →ₗ[𝕜] V :=
     ((LinearMap.snd 𝕜 E F).comp T.graph.subtype).codRestrict V fun p ↦ by
       rw [← hTV]
-      obtain ⟨x, _, hx2⟩ := T.mem_graph_iff.mp p.2
+      obtain ⟨x, _, hx2⟩ := T.mem_graph_iff.mp p.property
       exact PaperLib.LinearPMap.mem_range.mpr ⟨x, hx2⟩
-  let π : T.graph →L[𝕜] V := ⟨πLin, (continuous_snd.comp continuous_subtype_val).subtype_mk _⟩
+  let π : T.graph →L[𝕜] V := ⟨πLin, (continuous_snd.comp continuous_subtypeVal).subtype_mk _⟩
   have hπ_surj : Function.Surjective π := fun v ↦ by
-    have hv : (v : F) ∈ PaperLib.LinearPMap.range T := by rw [hTV]; exact v.2
+    have hv : (v : F) ∈ PaperLib.LinearPMap.range T := by rw [hTV]; exact v.property
     obtain ⟨x, hx⟩ := PaperLib.LinearPMap.mem_range.mp hv
     exact ⟨⟨((x : E), T x), T.mem_graph x⟩, Subtype.ext hx⟩
   obtain ⟨C, hC, hpre⟩ := π.exists_preimage_norm_le hπ_surj
   refine ⟨C, hC, fun f hf ↦ ?_⟩
   obtain ⟨p, hp_eq, hp_norm⟩ := hpre ⟨f, hf⟩
-  obtain ⟨x, hx1, hx2⟩ := T.mem_graph_iff.mp p.2
+  obtain ⟨x, hx1, hx2⟩ := T.mem_graph_iff.mp p.property
   refine ⟨x, hx2.trans (congrArg Subtype.val hp_eq), ?_⟩
   calc ‖(x : E)‖ = ‖(p : E × F).1‖ := by rw [hx1]
     _ ≤ ‖(p : E × F)‖ := norm_fst_le (p : E × F)
@@ -391,15 +348,16 @@ def piLp2 (T : ∀ i, E i →ₗ.[𝕜] F i) : PiLp 2 E →ₗ.[𝕜] PiLp 2 F w
   domain := (Submodule.pi Set.univ fun i ↦ (T i).domain).comap
     (WithLp.linearEquiv 2 𝕜 (∀ i, E i)).toLinearMap
   toFun :=
-    { toFun := fun x ↦ WithLp.toLp 2 fun i ↦ T i ⟨(x : PiLp 2 E) i, x.2 i trivial⟩
+    { toFun := fun x ↦ WithLp.toLp 2 fun i ↦ T i ⟨(x : PiLp 2 E) i, x.property i trivial⟩
       map_add' := fun x y ↦ by
         ext i
         change T i ⟨(x : PiLp 2 E) i + (y : PiLp 2 E) i, _⟩ =
-          T i ⟨(x : PiLp 2 E) i, x.2 i trivial⟩ + T i ⟨(y : PiLp 2 E) i, y.2 i trivial⟩
+          T i ⟨(x : PiLp 2 E) i, x.property i trivial⟩ +
+              T i ⟨(y : PiLp 2 E) i, y.property i trivial⟩
         rw [← map_add]; rfl
       map_smul' := fun c x ↦ by
         ext i
-        change T i ⟨c • (x : PiLp 2 E) i, _⟩ = c • T i ⟨(x : PiLp 2 E) i, x.2 i trivial⟩
+        change T i ⟨c • (x : PiLp 2 E) i, _⟩ = c • T i ⟨(x : PiLp 2 E) i, x.property i trivial⟩
         rw [← map_smul]; rfl }
 
 /-- Definitional formula for the domain of `piLp2 T`. -/
@@ -418,13 +376,13 @@ theorem mem_piLp2_domain {T : ∀ i, E i →ₗ.[𝕜] F i} {x : PiLp 2 E} :
 /-- Evaluation of `piLp2 T` at coordinate `i` equals `T i` applied to coordinate `i`. -/
 @[simp]
 theorem piLp2_apply (T : ∀ i, E i →ₗ.[𝕜] F i) (x : (piLp2 T).domain) (i : ι) :
-    (piLp2 T x) i = T i ⟨(x : PiLp 2 E) i, mem_piLp2_domain.mp x.2 i⟩ :=
+    (piLp2 T x) i = T i ⟨(x : PiLp 2 E) i, mem_piLp2_domain.mp x.property i⟩ :=
   rfl
 
 /-- A family of domain vectors assembles into a vector in `(piLp2 T).domain`. -/
 theorem toLp_mem_piLp2_domain (T : ∀ i, E i →ₗ.[𝕜] F i) (x : ∀ i, (T i).domain) :
     WithLp.toLp 2 (fun i ↦ (x i : E i)) ∈ (piLp2 T).domain :=
-  mem_piLp2_domain.mpr fun i ↦ (x i).2
+  mem_piLp2_domain.mpr fun i ↦ (x i).property
 
 /-- Evaluation of `piLp2 T` on `WithLp.toLp 2`. -/
 theorem piLp2_apply_toLp (T : ∀ i, E i →ₗ.[𝕜] F i) (x : ∀ i, (T i).domain) :
@@ -439,13 +397,13 @@ theorem mem_ker_piLp2_iff {T : ∀ i, E i →ₗ.[𝕜] F i} {x : PiLp 2 E} :
   constructor
   · rintro ⟨y, rfl, hy⟩ i
     rw [mem_ker_iff]
-    refine ⟨⟨(y : PiLp 2 E) i, mem_piLp2_domain.mp y.2 i⟩, rfl, ?_⟩
+    refine ⟨⟨(y : PiLp 2 E) i, mem_piLp2_domain.mp y.property i⟩, rfl, ?_⟩
     exact congrArg (fun z : PiLp 2 F ↦ z i) hy
   · intro h
     have h' : ∀ i, ∃ y : (T i).domain, x i = (y : E i) ∧ T i y = 0 := fun i ↦
       mem_ker_iff.mp (h i)
     choose y hy1 hy2 using h'
-    have hx : x ∈ (piLp2 T).domain := mem_piLp2_domain.mpr fun i ↦ hy1 i ▸ (y i).2
+    have hx : x ∈ (piLp2 T).domain := mem_piLp2_domain.mpr fun i ↦ hy1 i ▸ (y i).property
     refine ⟨⟨x, hx⟩, rfl, ?_⟩
     ext i
     change T i ⟨x i, mem_piLp2_domain.mp hx i⟩ = 0
@@ -459,7 +417,7 @@ theorem mem_range_piLp2_iff {T : ∀ i, E i →ₗ.[𝕜] F i} {y : PiLp 2 F} :
   constructor
   · rintro ⟨x, rfl⟩ i
     exact PaperLib.LinearPMap.mem_range.mpr
-      ⟨⟨(x : PiLp 2 E) i, mem_piLp2_domain.mp x.2 i⟩, rfl⟩
+      ⟨⟨(x : PiLp 2 E) i, mem_piLp2_domain.mp x.property i⟩, rfl⟩
   · intro h
     have h' : ∀ i, ∃ x : (T i).domain, T i x = y i := fun i ↦
       PaperLib.LinearPMap.mem_range.mp (h i)
@@ -483,12 +441,12 @@ theorem mem_graph_piLp2_iff {T : ∀ i, E i →ₗ.[𝕜] F i} {z : PiLp 2 E × 
   rw [mem_graph_iff]
   constructor
   · rintro ⟨x, rfl, rfl⟩ i
-    exact (T i).mem_graph_iff.mpr ⟨⟨(x : PiLp 2 E) i, mem_piLp2_domain.mp x.2 i⟩, rfl, rfl⟩
+    exact (T i).mem_graph_iff.mpr ⟨⟨(x : PiLp 2 E) i, mem_piLp2_domain.mp x.property i⟩, rfl, rfl⟩
   · intro h
     have h' : ∀ i, ∃ x : (T i).domain, (x : E i) = u i ∧ T i x = v i := fun i ↦
       (T i).mem_graph_iff.mp (h i)
     choose x hx1 hx2 using h'
-    have hu : u ∈ (piLp2 T).domain := mem_piLp2_domain.mpr fun i ↦ hx1 i ▸ (x i).2
+    have hu : u ∈ (piLp2 T).domain := mem_piLp2_domain.mpr fun i ↦ hx1 i ▸ (x i).property
     refine ⟨⟨u, hu⟩, rfl, ?_⟩
     ext i
     rw [piLp2_apply, ← hx2 i]
@@ -598,7 +556,7 @@ theorem mem_adjoint_piLp2_domain_iff [∀ i, CompleteSpace (E i)]
     let ιDom : (T i).domain → (piLp2 T).domain := fun x ↦
       ⟨PiLp.single 2 i (x : E i), mem_piLp2_domain.mpr fun j ↦ by
         by_cases hji : j = i
-        · subst hji; rw [PiLp.single_eq_same]; exact x.2
+        · subst hji; rw [PiLp.single_eq_same]; exact x.property
         · rw [PiLp.single_eq_of_ne 2 hji]; exact (T j).domain.zero_mem⟩
     have hι_cont : Continuous ιDom := by
       refine Continuous.subtype_mk ?_ _
@@ -613,7 +571,7 @@ theorem mem_adjoint_piLp2_domain_iff [∀ i, CompleteSpace (E i)]
         · have heq : (fun a : E i ↦ (PiLp.homeomorph 2 E (PiLp.single 2 i a)) j) = fun _ ↦ 0 :=
             funext fun a ↦ PiLp.single_eq_of_ne 2 hji a
           rw [heq]; exact continuous_const
-      exact hsingle.comp continuous_subtype_val
+      exact hsingle.comp continuous_subtypeVal
     have hcomp : ((innerₛₗ 𝕜 (g i)).comp (T i).toFun : (T i).domain → 𝕜) =
         ((innerₛₗ 𝕜 g).comp (piLp2 T).toFun) ∘ ιDom := by
       funext x
@@ -623,7 +581,8 @@ theorem mem_adjoint_piLp2_domain_iff [∀ i, CompleteSpace (E i)]
       · congr 1
         exact congrArg (T i) (Subtype.ext (PiLp.single_eq_same 2 i (x : E i)).symm)
       · intro j _ hji
-        have h0 : (⟨(ιDom x : PiLp 2 E) j, mem_piLp2_domain.mp (ιDom x).2 j⟩ : (T j).domain) = 0 :=
+        have h0 : (⟨(ιDom x : PiLp 2 E) j, mem_piLp2_domain.mp (ιDom x).property j⟩ :
+            (T j).domain) = 0 :=
           Subtype.ext (PiLp.single_eq_of_ne 2 hji (x : E i))
         rw [h0, map_zero, inner_zero_right]
       · intro hi; exact absurd (Finset.mem_univ i) hi
@@ -633,39 +592,41 @@ theorem mem_adjoint_piLp2_domain_iff [∀ i, CompleteSpace (E i)]
     rw [mem_adjoint_domain_iff]
     have hfun : ((innerₛₗ 𝕜 g).comp (piLp2 T).toFun : (piLp2 T).domain → 𝕜) =
         fun x : (piLp2 T).domain ↦ ∑ i : ι, ((innerₛₗ 𝕜 (g i)).comp (T i).toFun)
-          ⟨(x : PiLp 2 E) i, mem_piLp2_domain.mp x.2 i⟩ := by
+          ⟨(x : PiLp 2 E) i, mem_piLp2_domain.mp x.property i⟩ := by
       funext x
       simp only [LinearMap.comp_apply, LinearPMap.toFun_eq_coe, innerₛₗ_apply_apply,
         PiLp.inner_apply, piLp2_apply]
     rw [hfun]
     suffices ∀ s : Finset ι, Continuous (fun x : (piLp2 T).domain ↦
         ∑ i ∈ s, ((innerₛₗ 𝕜 (g i)).comp (T i).toFun)
-          ⟨(x : PiLp 2 E) i, mem_piLp2_domain.mp x.2 i⟩) from this Finset.univ
+          ⟨(x : PiLp 2 E) i, mem_piLp2_domain.mp x.property i⟩) from this Finset.univ
     intro s
     induction s using Finset.cons_induction with
     | empty => simpa only [Finset.sum_empty] using continuous_const
     | cons a s _ ih =>
       simp only [Finset.sum_cons]
       have ha : Continuous (fun x : (piLp2 T).domain ↦
-          ((innerₛₗ 𝕜 (g a)).comp (T a).toFun) ⟨(x : PiLp 2 E) a, mem_piLp2_domain.mp x.2 a⟩) :=
+          ((innerₛₗ 𝕜 (g a)).comp
+              (T a).toFun) ⟨(x : PiLp 2 E) a, mem_piLp2_domain.mp x.property a⟩) :=
         ((mem_adjoint_domain_iff (T a) (g a)).mp (hg a)).comp
-          (((PiLp.proj (𝕜 := 𝕜) 2 E a).continuous.comp continuous_subtype_val).subtype_mk _)
+          (((PiLp.proj (𝕜 := 𝕜) 2 E a).continuous.comp continuous_subtypeVal).subtype_mk _)
       exact ha.add ih
 
 /-- On a densely defined `PiLp 2` product, the adjoint acts coordinatewise. -/
 theorem adjoint_piLp2_apply [∀ i, CompleteSpace (E i)]
     {T : ∀ i, E i →ₗ.[𝕜] F i} (hT : ∀ i, Dense ((T i).domain : Set (E i)))
     (g : (piLp2 T)†.domain) (i : ι) :
-    ((piLp2 T)† g) i = (T i)† ⟨(g : PiLp 2 F) i, (mem_adjoint_piLp2_domain_iff T).mp g.2 i⟩ := by
+    ((piLp2 T)† g) i =
+        (T i)† ⟨(g : PiLp 2 F) i, (mem_adjoint_piLp2_domain_iff T).mp g.property i⟩ := by
   let w : PiLp 2 E := WithLp.toLp 2 fun j ↦
-    (T j)† ⟨(g : PiLp 2 F) j, (mem_adjoint_piLp2_domain_iff T).mp g.2 j⟩
+    (T j)† ⟨(g : PiLp 2 F) j, (mem_adjoint_piLp2_domain_iff T).mp g.property j⟩
   have heq : (piLp2 T)† g = w := by
     refine adjoint_apply_eq (dense_domain_piLp2 T hT) g fun x ↦ ?_
     simp only [PiLp.inner_apply, piLp2_apply, w]
     refine Finset.sum_congr rfl fun j _ ↦
       adjoint_isFormalAdjoint (hT j)
-        ⟨(g : PiLp 2 F) j, (mem_adjoint_piLp2_domain_iff T).mp g.2 j⟩
-        ⟨(x : PiLp 2 E) j, mem_piLp2_domain.mp x.2 j⟩
+        ⟨(g : PiLp 2 F) j, (mem_adjoint_piLp2_domain_iff T).mp g.property j⟩
+        ⟨(x : PiLp 2 E) j, mem_piLp2_domain.mp x.property j⟩
   exact congrArg (fun z : PiLp 2 E ↦ z i) heq
 
 /-- The adjoint of a finite `PiLp 2` product of densely defined operators equals the `PiLp 2`
@@ -692,7 +653,7 @@ theorem norm_le_of_forall_adjoint_bound_piLp2 [∀ i, CompleteSpace (E i)]
   rw [PiLp.norm_sq_eq_of_L2, mul_pow, PiLp.norm_sq_eq_of_L2, Finset.mul_sum]
   refine Finset.sum_le_sum fun i _ ↦ ?_
   rw [adjoint_piLp2_apply hT g i, ← mul_pow]
-  have hi := hbound i ⟨(g : PiLp 2 F) i, (mem_adjoint_piLp2_domain_iff T).mp g.2 i⟩ (hgV i)
+  have hi := hbound i ⟨(g : PiLp 2 F) i, (mem_adjoint_piLp2_domain_iff T).mp g.property i⟩ (hgV i)
   exact (sq_le_sq₀ (norm_nonneg _) (mul_nonneg hC (norm_nonneg _))).mpr hi
 
 /-- Existence form of adjoint-bound transfer across a finite `PiLp 2` product: coordinatewise
@@ -786,9 +747,10 @@ private theorem inner_restrict_eq {T : E →ₗ.[𝕜] F} (hT : Dense (T.domain 
       = ⟪H₁.starProjection (T† ⟨(g : F), hg⟩), ((v : H₁) : E)⟫_𝕜 := rfl
     _ = ⟪T† ⟨(g : F), hg⟩, ((v : H₁) : E)⟫_𝕜 := by
         rw [Submodule.inner_starProjection_left_eq_right,
-          Submodule.starProjection_eq_self_iff.mpr (v : H₁).2]
-    _ = ⟪(g : F), T ⟨((v : H₁) : E), (mem_restrict_domain hH).mp v.2⟩⟫_𝕜 :=
-        adjoint_isFormalAdjoint hT ⟨(g : F), hg⟩ ⟨((v : H₁) : E), (mem_restrict_domain hH).mp v.2⟩
+          Submodule.starProjection_eq_self_iff.mpr (v : H₁).property]
+    _ = ⟪(g : F), T ⟨((v : H₁) : E), (mem_restrict_domain hH).mp v.property⟩⟫_𝕜 :=
+        adjoint_isFormalAdjoint hT ⟨(g : F), hg⟩ ⟨((v : H₁) : E),
+            (mem_restrict_domain hH).mp v.property⟩
     _ = ⟪g, T.restrict hH v⟫_𝕜 := by rw [Submodule.coe_inner, coe_restrict_apply]
 
 omit [CompleteSpace F] in
@@ -892,8 +854,8 @@ theorem coe_mem_adjoint_domain_of_mem_adjoint_restrict_domain (g : (T.restrict h
   let C' : ℝ := ‖(T.restrict hH)† g‖ + ‖((g : H₂) : F)‖ * ‖R‖ * α
   refine (((innerₛₗ 𝕜 ((g : H₂) : F)).comp (T.domRestrict D₀).toFun).mkContinuous C' fun v ↦ ?_)
     |>.continuous
-  have hvD₀ : (v : E) ∈ D₀ := (Submodule.mem_inf.mp v.2).1
-  have hvT : (v : E) ∈ T.domain := (Submodule.mem_inf.mp v.2).2
+  have hvD₀ : (v : E) ∈ D₀ := (Submodule.mem_inf.mp v.property).1
+  have hvT : (v : E) ∈ T.domain := (Submodule.mem_inf.mp v.property).2
   obtain ⟨w, hw, z, hz, hwz⟩ := Submodule.mem_sup.mp hvD₀
   obtain ⟨hwT, hwH₁⟩ := Submodule.mem_inf.mp hw
   obtain ⟨u, hu, rfl⟩ := Submodule.mem_map.mp hz
@@ -906,7 +868,8 @@ theorem coe_mem_adjoint_domain_of_mem_adjoint_restrict_domain (g : (T.restrict h
     have h := (adjoint_isFormalAdjoint hTH g ⟨⟨w, hwH₁⟩, (mem_restrict_domain hH).mpr hwT⟩).symm
     rwa [Submodule.coe_inner, coe_restrict_apply] at h
   have hinner_L₂ : ⟪((g : H₂) : F), L₂.adjoint (T_G ⟨u, hu⟩)⟫_𝕜 = 0 := by
-    rw [ContinuousLinearMap.adjoint_inner_right, show L₂ ((g : H₂) : F) = 0 from hH₂ (g : H₂).2,
+    rw [ContinuousLinearMap.adjoint_inner_right, show L₂ ((g : H₂) : F) =
+        0 from hH₂ (g : H₂).property,
       inner_zero_left]
   have hinner_split : ((innerₛₗ 𝕜 ((g : H₂) : F)).comp (T.domRestrict D₀).toFun) v =
       ⟪(T.restrict hH)† g, (⟨w, hwH₁⟩ : H₁)⟫_𝕜 + ⟪((g : H₂) : F), R u⟫_𝕜 := by
@@ -967,7 +930,7 @@ theorem coe_adjoint_restrict_eq_adjoint_of_perturbation_zero
     hL₁_bound hN hint hcore g
   have hL₁_zero : L₁ (T† ⟨((g : H₂) : F), hgT⟩) = 0 := by
     rw [map_adjoint_eq_adjoint_perturbation_of_intertwine hT hTG hN hint ⟨((g : H₂) : F), hgT⟩
-      (hH₂ (g : H₂).2), hRg]
+      (hH₂ (g : H₂).property), hRg]
   have hmemH₁ : T† ⟨((g : H₂) : F), hgT⟩ ∈ H₁ :=
     hH₁.symm ▸ (show T† ⟨((g : H₂) : F), hgT⟩ ∈ L₁.ker from hL₁_zero)
   rw [adjoint_restrict_apply hcl hT hH hTH hH₁ hH₂ hα hL₁_bound hN hint hcore g]
@@ -994,7 +957,7 @@ theorem norm_adjoint_le_norm_adjoint_restrict_add (hTG : Dense (T_G.domain : Set
   have hu' : L₁.adjoint u = z := hu
   have hL₁y : L₁ y = R.adjoint ((g : H₂) : F) :=
     map_adjoint_eq_adjoint_perturbation_of_intertwine hT hTG hN hint ⟨((g : H₂) : F), hgT⟩
-      (hH₂ (g : H₂).2)
+      (hH₂ (g : H₂).property)
   have hz_bound : ‖z‖ ≤ α * ‖R‖ * ‖(g : H₂)‖ := by
     by_cases hz0 : ‖z‖ = 0
     · rw [hz0]; positivity

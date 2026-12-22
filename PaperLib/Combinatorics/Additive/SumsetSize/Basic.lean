@@ -41,6 +41,11 @@ This module develops the core theory of sumset-size sets `Finset.nsmulSumsetSize
   `Finset.sumsetSizeSet_int_eq_rat`, `Finset.sumsetSizeSet_int_subset_real`,
   `Finset.sumsetSizeSet_pi_nat_eq_int`, `Finset.sumsetSizeSet_pi_int_eq_rat`,
   `Finset.sumsetSizeSet_pi_int_subset_real`.
+
+## References
+
+* Melvyn B. Nathanson, *Compression and complexity for sumset sizes in additive number theory*,
+  arXiv:2505.20998 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -113,7 +118,7 @@ theorem iff_fin_sum_eq {X Y : Type*} [AddCommMonoid X] [AddCommMonoid Y]
       subst hu
       let l := u.toList
       have hl : l.length = Multiset.card u := Multiset.length_toList u
-      let a : Fin (Multiset.card u) → X := fun i ↦ l[i.1]'(hl.symm ▸ i.2)
+      let a : Fin (Multiset.card u) → X := fun i ↦ l[i.val]'(hl.symm ▸ i.isLt)
       refine ⟨a, ?_⟩
       have hlist : (List.finRange (Multiset.card u)).map a = l := by
         apply List.ext_getElem
@@ -276,11 +281,11 @@ theorem image_finsuppAntidiag_sum_eq_nsmul {X : Type*} [AddCommMonoid X] [Decida
       have hsn : ∑ x ∈ A, (Finsupp.single a 1 : X →₀ ℕ) x • x = a := by
         rw [Finset.sum_eq_single a (fun _ _ hxa ↦ by simp [Ne.symm hxa]) (absurd haA)]
         simp
-      refine ⟨f, mem_finsuppAntidiag.mpr ⟨by simp only [f, Finsupp.coe_add, Pi.add_apply,
+      refine ⟨f, mem_finsuppAntidiag.mpr ⟨by simp only [f, FunLike.coe_add, Pi.add_apply,
         Finset.sum_add_distrib, hg.1, hss], fun x hx ↦ (Finset.mem_union.mp
           (Finsupp.support_add hx)).elim (fun h1 ↦ hg.2 h1)
           (fun h2 ↦ (by simpa using Finsupp.support_single_subset h2 : x = a) ▸ haA)⟩,
-        by simp only [f, Finsupp.coe_add, Pi.add_apply, add_nsmul, Finset.sum_add_distrib, hsn]⟩
+        by simp only [f, FunLike.coe_add, Pi.add_apply, add_nsmul, Finset.sum_add_distrib, hsn]⟩
 
 /-- Stars-and-bars upper bound `#(h • A) ≤ (#A + h - 1).choose h`. -/
 theorem card_nsmul_le_choose_add_sub_one {X : Type*} [AddCommMonoid X] [DecidableEq X]

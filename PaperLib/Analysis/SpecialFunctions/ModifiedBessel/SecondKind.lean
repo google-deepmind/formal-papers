@@ -33,6 +33,11 @@ modified Bessel differential equation, and complete monotonicity on `(0, ∞)`.
   `Real.deriv_besselK`, `Real.sq_mul_deriv_deriv_besselK_sub`,
   `Real.isCompletelyMonotoneOnIoi_besselK`: derivatives, `C^∞` smoothness, contiguous recurrence,
   modified Bessel differential equation, and complete monotonicity on `(0, ∞)`.
+
+## References
+
+* Zoran Hadzi-Velkov, Nikola Zlatanov, *Outage rates and outage durations of opportunistic
+  relaying systems*, arXiv:1005.0732 (2010) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -372,7 +377,8 @@ private lemma contDiffOn_nat_besselK_Ioi (k : ℕ) :
     intro μ x (hx : 0 < x)
     refine (contDiffAt_succ_iff_hasFDerivAt.mpr ?_).contDiffWithinAt
     let g : ℝ → ℝ := fun y ↦ -(besselK (μ - 1) y + besselK (μ + 1) y) / 2
-    let L : ℝ →L[ℝ] ℝ →L[ℝ] ℝ := ContinuousLinearMap.smulRightL ℝ ℝ ℝ 1
+    let L : ℝ →L[ℝ] ℝ →L[ℝ] ℝ :=
+      (ContinuousLinearMap.toSpanSingletonLIE ℝ ℝ).toContinuousLinearMap
     have hg : ContDiffAt ℝ k g x :=
       ((((ih (μ - 1)).contDiffAt (isOpen_Ioi.mem_nhds hx)).add
         ((ih (μ + 1)).contDiffAt (isOpen_Ioi.mem_nhds hx))).neg).div_const 2

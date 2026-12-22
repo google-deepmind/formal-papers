@@ -8,6 +8,7 @@ module
 public import PaperLib.NumericalAnalysis.Approximation.ExpRationalOrder
 public import PaperLib.NumericalAnalysis.TimeIntegration.DeferredCorrection
 
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import PaperLib.Analysis.SeveralComplexVariables.HurwitzZeroFree
@@ -61,6 +62,9 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
 * G. A. Baker Jr. and P. Graves-Morris, *Padé Approximants*, 2nd ed., Encyclopedia of Mathematics
   and its Applications **59**, Cambridge University Press, 1996, doi:10.1017/cbo9780511530074,
   ISBN 978-0-521-45007-2.
+* Chongmin Song, Xiaoran Zhang, Sascha Eisenträger, Ankit Ankit, *High-order implicit time
+  integration scheme with controllable numerical dissipation based on mixed-order Padé
+  expansions*, arXiv:2206.04183 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -557,8 +561,8 @@ theorem mixedPadeExpDenom_mul_comp_sub {L M : ℕ} (hM : 1 ≤ M) (hML : M - 2 �
       rw [show 2 * M = M + M by omega, coeff_mul_add_eq_of_natDegree_le hPdeg hPcdeg,
         coeff_comp_neg_X, coeff_M_mixedPadeExpNum_of_lt hLM α]
       ring
-    dsimp [D]
-    rw [hQtop, hPtop]
+    dsimp only [D]
+    rw [coeff_sub, hQtop, hPtop]
     ring
   ext n
   rw [coeff_C_mul_X_pow]
@@ -737,7 +741,7 @@ theorem aeval_mixedPadeExpDenom_ne_zero {L M : ℕ} (hM : 1 ≤ M) (hML : M - 2 
     exact aeval_scaledPadeExpDenom_diag_ne_zero M hz
   obtain ⟨B, _, hB⟩ := mixedPadeExpDenom_uniform_root_bound (L := L) hM
   let S : Set (Set.Icc (0 : ℝ) 1) :=
-    {a | ∀ w : ℂ, w.re ≤ 0 → aeval w (mixedPadeExpDenom L M a.1) ≠ 0}
+    {a | ∀ w : ℂ, w.re ≤ 0 → aeval w (mixedPadeExpDenom L M a.val) ≠ 0}
   have h1_mem : (⟨1, Set.right_mem_Icc.mpr zero_le_one⟩ : Set.Icc (0 : ℝ) 1) ∈ S :=
     fun _ hw ↦ by rw [mixedPadeExpDenom_one]; exact aeval_scaledPadeExpDenom_diag_ne_zero M hw
   let C : Set ℂ := {w : ℂ | w.re ≤ 0 ∧ ‖w‖ ≤ B}
@@ -792,8 +796,8 @@ theorem aeval_mixedPadeExpDenom_ne_zero {L M : ℕ} (hM : 1 ≤ M) (hML : M - 2 
         rw [zero_mul, zero_add, hb1, one_mul]
         exact hy'
     have hconv : ∀ K ⊆ Ω, IsCompact K →
-        TendstoUniformlyOn (fun n w ↦ aeval w (mixedPadeExpDenom L M (s n).1))
-          (fun w ↦ aeval w (mixedPadeExpDenom L M l.1)) Filter.atTop K := by
+        TendstoUniformlyOn (fun n w ↦ aeval w (mixedPadeExpDenom L M (s n).val))
+          (fun w ↦ aeval w (mixedPadeExpDenom L M l.val)) Filter.atTop K := by
       intro K _ hK
       have hD_bdd : ∃ C_d ≥ 0, ∀ w ∈ K, ‖aeval w (mixedPadeExpDenomDiff L M)‖ ≤ C_d := by
         rcases K.eq_empty_or_nonempty with rfl | hKne
@@ -804,29 +808,30 @@ theorem aeval_mixedPadeExpDenom_ne_zero {L M : ℕ} (hM : 1 ≤ M) (hML : M - 2 
       obtain ⟨C_d, hCd_nn, hCd⟩ := hD_bdd
       rw [Metric.tendstoUniformlyOn_iff]
       intro ε hε
-      obtain ⟨N, hN⟩ := Metric.tendsto_atTop.mp (continuous_subtype_val.continuousAt.tendsto.comp
+      obtain ⟨N, hN⟩ := Metric.tendsto_atTop.mp (continuous_subtypeVal.continuousAt.tendsto.comp
         ha_lim) (ε / (C_d + 1)) (div_pos hε (by positivity))
       refine Filter.eventually_atTop.mpr ⟨N, fun n hn w hw ↦ ?_⟩
-      have hdist : |(s n).1 - l.1| < ε / (C_d + 1) := by
+      have hdist : |(s n).val - l.val| < ε / (C_d + 1) := by
         simpa [Real.dist_eq] using hN n hn
       rw [abs_sub_comm] at hdist
       rw [dist_eq_norm]
       exact norm_aeval_mixedPadeExpDenom_sub_lt hdist hCd_nn (hCd w hw)
     have hdiff_F : ∀ᶠ n in Filter.atTop, DifferentiableOn ℂ
-        (fun w ↦ aeval w (mixedPadeExpDenom L M (s n).1)) Ω :=
+        (fun w ↦ aeval w (mixedPadeExpDenom L M (s n).val)) Ω :=
       Filter.Eventually.of_forall fun n ↦
-        ((mixedPadeExpDenom L M (s n).1).map (algebraMap ℝ ℂ)).differentiable.differentiableOn.congr
+        ((mixedPadeExpDenom L M (s n).val).map
+          (algebraMap ℝ ℂ)).differentiable.differentiableOn.congr
           fun w _ ↦ by simp [aeval_def, eval_map]
     have hfreq : ∃ᶠ n in Filter.atTop, ∀ w ∈ Ω,
-        aeval w (mixedPadeExpDenom L M (s n).1) ≠ 0 :=
+        aeval w (mixedPadeExpDenom L M (s n).val) ≠ 0 :=
       Filter.Frequently.of_forall fun n w hw ↦ hs n w hw.le
     have hhur := Complex.hurwitz_of_tendstoUniformlyOn_isCompact hΩ_open hΩ_conv.isPreconnected
       hdiff_F hconv hfreq
-    have hl_neg : ∀ w ∈ Ω, aeval w (mixedPadeExpDenom L M l.1) ≠ 0 := by
+    have hl_neg : ∀ w ∈ Ω, aeval w (mixedPadeExpDenom L M l.val) ≠ 0 := by
       refine hhur.resolve_right fun hzero ↦ ?_
       have htend : Filter.Tendsto (fun n : ℕ ↦
-          aeval ((-((1 : ℝ) / ((n : ℝ) + 1)) : ℝ) : ℂ) (mixedPadeExpDenom L M l.1))
-          Filter.atTop (𝓝 (aeval 0 (mixedPadeExpDenom L M l.1))) := by
+          aeval ((-((1 : ℝ) / ((n : ℝ) + 1)) : ℝ) : ℂ) (mixedPadeExpDenom L M l.val))
+          Filter.atTop (𝓝 (aeval 0 (mixedPadeExpDenom L M l.val))) := by
         have hinv_r : Filter.Tendsto (fun n : ℕ ↦ -((1 : ℝ) / ((n : ℝ) + 1)))
             Filter.atTop (𝓝 (0 : ℝ)) := by
           simpa using (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).neg
@@ -835,41 +840,41 @@ theorem aeval_mixedPadeExpDenom_ne_zero {L M : ℕ} (hM : 1 ≤ M) (hML : M - 2 
           simpa only [Function.comp_def, Complex.ofReal_zero] using
             Complex.continuous_ofReal.continuousAt.tendsto.comp hinv_r
         exact (Polynomial.continuous_aeval (R := ℝ) (A := ℂ)
-          (mixedPadeExpDenom L M l.1)).continuousAt.tendsto.comp hinv
+          (mixedPadeExpDenom L M l.val)).continuousAt.tendsto.comp hinv
       have h0seq : ∀ n : ℕ,
-          aeval ((-((1 : ℝ) / ((n : ℝ) + 1)) : ℝ) : ℂ) (mixedPadeExpDenom L M l.1) = 0 :=
+          aeval ((-((1 : ℝ) / ((n : ℝ) + 1)) : ℝ) : ℂ) (mixedPadeExpDenom L M l.val) = 0 :=
         fun n ↦ hzero _ (by
           change (((-((1 : ℝ) / ((n : ℝ) + 1)) : ℝ) : ℂ)).re < 0
           rw [Complex.ofReal_re]
           exact neg_lt_zero.mpr (by positivity))
-      have haev0 : aeval (0 : ℂ) (mixedPadeExpDenom L M l.1) = 0 :=
+      have haev0 : aeval (0 : ℂ) (mixedPadeExpDenom L M l.val) = 0 :=
         tendsto_nhds_unique htend (Filter.Tendsto.congr' (Filter.Eventually.of_forall fun n ↦
           (h0seq n).symm) tendsto_const_nhds)
       rw [aeval_def, eval₂_at_zero, map_eq_zero] at haev0
-      exact (eval_zero_mixedPadeExpDenom_pos L M l.2.1 l.2.2).ne'
-        ((coeff_zero_eq_eval_zero (mixedPadeExpDenom L M l.1)).symm.trans haev0)
+      exact (eval_zero_mixedPadeExpDenom_pos L M l.property.1 l.property.2).ne'
+        ((coeff_zero_eq_eval_zero (mixedPadeExpDenom L M l.val)).symm.trans haev0)
     intro w hw
     rcases lt_or_eq_of_le hw with hlt' | heq
     · exact hl_neg w hlt'
-    · by_cases hl1 : l.1 = 1
+    · by_cases hl1 : l.val = 1
       · rw [hl1, mixedPadeExpDenom_one]
         exact aeval_scaledPadeExpDenom_diag_ne_zero M hw
-      · have hl1_lt : l.1 < 1 := lt_of_le_of_ne l.2.2 hl1
+      · have hl1_lt : l.val < 1 := lt_of_le_of_ne l.property.2 hl1
         have hw_im : w = w.im * Complex.I := by apply Complex.ext <;> simp [heq]
         rw [hw_im]
         by_cases hy0 : w.im = 0
         · simp only [hy0, Complex.ofReal_zero, zero_mul]
           simpa [aeval_def, eval₂_at_zero, Complex.ofReal_eq_zero, coeff_zero_eq_eval_zero] using
-            (eval_zero_mixedPadeExpDenom_pos L M l.2.1 l.2.2).ne'
+            (eval_zero_mixedPadeExpDenom_pos L M l.property.1 l.property.2).ne'
         · have henergy := Polynomial.norm_sq_aeval_imag_mixedPadeExpDenom_sub hM hML hlt
-            (eval_zero_mixedPadeExpDenom_pos L M l.2.1 l.2.2).ne' w.im
-          have hpos : 0 < (1 - l.1 ^ 2) * w.im ^ (2 * M) := by
-            have h1l : 0 < 1 - l.1 ^ 2 := by nlinarith [l.2.1, hl1_lt]
+            (eval_zero_mixedPadeExpDenom_pos L M l.property.1 l.property.2).ne' w.im
+          have hpos : 0 < (1 - l.val ^ 2) * w.im ^ (2 * M) := by
+            have h1l : 0 < 1 - l.val ^ 2 := by nlinarith [l.property.1, hl1_lt]
             have hyp : 0 < w.im ^ (2 * M) := by
               rw [pow_mul]; exact pow_pos (sq_pos_of_ne_zero hy0) M
             exact mul_pos h1l hyp
-          have hnorm_pos : 0 < ‖aeval (w.im * Complex.I) (mixedPadeExpDenom L M l.1)‖ ^ 2 := by
-            linarith [sq_nonneg ‖aeval (w.im * Complex.I) (mixedPadeExpNum L M l.1)‖]
+          have hnorm_pos : 0 < ‖aeval (w.im * Complex.I) (mixedPadeExpDenom L M l.val)‖ ^ 2 := by
+            linarith [sq_nonneg ‖aeval (w.im * Complex.I) (mixedPadeExpNum L M l.val)‖]
           intro hq0
           rw [hq0, norm_zero, sq, mul_zero] at hnorm_pos
           exact lt_irrefl 0 hnorm_pos

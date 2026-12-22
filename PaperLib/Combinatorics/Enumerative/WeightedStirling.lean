@@ -37,6 +37,12 @@ factorial-binomial Stirling sums, and formal and complex exponential generating 
   `Complex.hasSum_weightedStirlingSecond_add_div_factorial`,
   `Real.hasSum_weightedStirlingSecond_div_factorial`: formal, complex, and real exponential
   generating series.
+
+## References
+
+* Mohamed Amine Boutiche, Mohamed Mechacha, Mourad Rahmani, *Recurrences for values of the
+  Hurwitz type poly-Bernoulli numbers and polynomials*, arXiv:2310.02762 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 open Finset
@@ -714,7 +720,7 @@ theorem hasSum_weightedStirlingSecond_div_factorial (i : ℕ) (x z : ℂ) :
         (-1 : ℂ) ^ (i - j) * (i.choose j : ℂ) * Complex.exp ((x + (j : ℂ)) * z) =
       Complex.exp (x * z) * (Complex.exp z - 1) ^ i := by
     symm; rw [sub_eq_add_neg, add_pow, Finset.mul_sum]
-    exact Finset.sum_congr rfl fun j _ ↦ by rw [add_mul, Complex.exp_add, Complex.exp_nat_mul]; ring
+    exact Finset.sum_congr rfl fun j _ ↦ by rw [add_mul, Complex.exp_add, exp_natCast_mul]; ring
   rw [hsum_exp, mul_assoc]
 
 /-- Shifted complex exponential generating series

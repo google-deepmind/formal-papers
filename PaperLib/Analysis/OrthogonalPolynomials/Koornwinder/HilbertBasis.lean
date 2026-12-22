@@ -82,6 +82,11 @@ Koornwinder polynomials `Polynomial.koornwinderReal`:
   `Polynomial.rescaledKoornwinderHilbertBasis`,
   `Polynomial.rescaledKoornwinderHilbertBasis_apply`,
   `Polynomial.dense_span_rescaledKoornwinderAugmented`.
+
+## References
+
+* Mickaël D. Chekroun, Honghu Liu, *Galerkin-Koornwinder approximations of delay differential
+  equations for physicists*, arXiv:2304.02228 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

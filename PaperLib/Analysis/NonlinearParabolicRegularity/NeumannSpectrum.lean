@@ -60,18 +60,18 @@ compact operator. -/
 theorem isCompactOperator_valueL_smoothDomain {n : ℕ} (hn : 2 ≤ n)
     {Ω : Opens (EuclideanSpace ℝ (Fin n))}
     (hΩ : IsSmoothBoundedDomain (Ω : Set (EuclideanSpace ℝ (Fin n)))) :
-    IsCompactOperator (W1p.valueL (mu := (volume : Measure (EuclideanSpace ℝ (Fin n))))
+    IsCompactOperator (W1p.value (mu := (volume : Measure (EuclideanSpace ℝ (Fin n))))
       (Omega := Ω) (p := 2)) := by
   obtain ⟨E, hres, _⟩ := exists_smoothDomainSeeleyExtension hn hΩ
   let E1 : W1p (volume : Measure (EuclideanSpace ℝ (Fin n))) Ω 2 →L[ℝ]
       W1p (volume : Measure (EuclideanSpace ℝ (Fin n))) ⊤ 2 := E 1
   have hK : IsCompactOperator
-      ((W1p.valueL (mu := (volume : Measure (EuclideanSpace ℝ (Fin n)))) (Omega := Ω) (p := 2)).comp
+      ((W1p.value (mu := (volume : Measure (EuclideanSpace ℝ (Fin n)))) (Omega := Ω) (p := 2)).comp
         (W1p.restrictL (le_top : Ω ≤ ⊤))) :=
-    W1p.isCompactOperator_valueL_restrictL hΩ.isCompact_closure (subset_univ _)
-  have heq : (W1p.valueL (mu := (volume : Measure (EuclideanSpace ℝ (Fin n))))
+    W1p.isCompactOperator_value_restrictL hΩ.isCompact_closure (subset_univ _)
+  have heq : (W1p.value (mu := (volume : Measure (EuclideanSpace ℝ (Fin n))))
         (Omega := Ω) (p := 2)) =
-      ((W1p.valueL (mu := (volume : Measure (EuclideanSpace ℝ (Fin n))))
+      ((W1p.value (mu := (volume : Measure (EuclideanSpace ℝ (Fin n))))
         (Omega := Ω) (p := 2)).comp (W1p.restrictL (le_top : Ω ≤ ⊤))).comp E1 := by
     refine ContinuousLinearMap.ext fun u ↦ ?_
     rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply]
@@ -88,12 +88,12 @@ theorem isCompactOperator_valueL_smoothDomain {n : ℕ} (hn : 2 ≤ n)
 
 /-- The embedding `W^{1,2}(Ω) → L²(Ω)` has dense range. -/
 theorem denseRange_valueL_smoothDomain {n : ℕ} {Ω : Opens (EuclideanSpace ℝ (Fin n))} :
-    DenseRange (W1p.valueL (mu := (volume : Measure (EuclideanSpace ℝ (Fin n))))
+    DenseRange (W1p.value (mu := (volume : Measure (EuclideanSpace ℝ (Fin n))))
       (Omega := Ω) (p := 2)) := by
   refine (W1p0.denseRange_valueL_two (mu := (volume : Measure (EuclideanSpace ℝ (Fin n))))
     (Omega := Ω)).mono ?_
   rintro _ ⟨⟨u, _⟩, rfl⟩
-  exact ⟨u, by rw [W1p0.valueL_apply, W1p.valueL_apply]⟩
+  exact ⟨u, by rw [W1p0.valueL_apply]⟩
 
 /-- **Poincaré–Wirtinger inequality on smooth connected domains**: there exists `C ≥ 0` such that
 every `u ∈ W^{1,2}(Ω)` satisfies `‖u - ⨍_Ω u‖_{L²(Ω)} ≤ C ‖∇u‖_{L²(Ω)}`. -/
@@ -151,8 +151,8 @@ theorem neumannForm_eq_integrals {n : ℕ} (Ω : Opens (EuclideanSpace ℝ (Fin 
       (∫ x in (Ω : Set (EuclideanSpace ℝ (Fin n))), W1p.value u x * W1p.value v x) +
       (∫ x in (Ω : Set (EuclideanSpace ℝ (Fin n))),
         ⟪W1p.gradient u x, W1p.gradient v x⟫_ℝ) := by
-  rw [shiftedNeumannForm_apply, w1p_inner_eq_value_add_gradient, W1p.inner_value_eq_setIntegral,
-    L2.inner_def]
+  rw [shiftedNeumannForm_apply, W1p.inner_eq_inner_value_add_inner_gradient,
+    W1p.inner_value_eq_setIntegral, L2.inner_def]
 
 theorem isCoercive_shiftedNeumannForm {n : ℕ} (Ω : Opens (EuclideanSpace ℝ (Fin n))) :
     IsCoercive (shiftedNeumannForm Ω) :=
@@ -168,19 +168,19 @@ theorem shiftedNeumannForm_symm {n : ℕ} (Ω : Opens (EuclideanSpace ℝ (Fin n
 def neumannResolventMap {n : ℕ} (Ω : Opens (EuclideanSpace ℝ (Fin n))) :
     Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin n)))) →L[ℝ]
       W1p (volume : Measure (EuclideanSpace ℝ (Fin n))) Ω 2 :=
-  (isCoercive_shiftedNeumannForm Ω).formSolutionMap W1p.valueL
+  (isCoercive_shiftedNeumannForm Ω).formSolutionMap W1p.value
 
 /-- The Neumann resolvent operator `(-Δ_N + I)⁻¹ : L²(Ω) →L[ℝ] L²(Ω)`. -/
 def neumannResolventOp {n : ℕ} (Ω : Opens (EuclideanSpace ℝ (Fin n))) :
     Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin n)))) →L[ℝ]
       Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin n)))) :=
-  (isCoercive_shiftedNeumannForm Ω).formSolutionOperator W1p.valueL
+  (isCoercive_shiftedNeumannForm Ω).formSolutionOperator W1p.value
 
 theorem neumannResolventOp_apply {n : ℕ} (Ω : Opens (EuclideanSpace ℝ (Fin n)))
     (h : Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin n))))) :
     neumannResolventOp Ω h = W1p.value (neumannResolventMap Ω h) := by
   rw [neumannResolventOp, neumannResolventMap,
-    (isCoercive_shiftedNeumannForm Ω).formSolutionOperator_apply, W1p.valueL_apply]
+    (isCoercive_shiftedNeumannForm Ω).formSolutionOperator_apply]
 
 theorem neumannResolventMap_weak {n : ℕ} (Ω : Opens (EuclideanSpace ℝ (Fin n)))
     (h : Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin n)))))
@@ -188,8 +188,7 @@ theorem neumannResolventMap_weak {n : ℕ} (Ω : Opens (EuclideanSpace ℝ (Fin 
     (∫ x in (Ω : Set _), ⟪W1p.gradient (neumannResolventMap Ω h) x, W1p.gradient v x⟫_ℝ) +
       (∫ x in (Ω : Set _), W1p.value (neumannResolventMap Ω h) x * W1p.value v x) =
       ∫ x in (Ω : Set _), h x * W1p.value v x := by
-  have h1 := (isCoercive_shiftedNeumannForm Ω).apply_formSolutionMap W1p.valueL h v
-  rw [W1p.valueL_apply] at h1
+  have h1 := (isCoercive_shiftedNeumannForm Ω).apply_formSolutionMap W1p.value h v
   change shiftedNeumannForm Ω (neumannResolventMap Ω h) v = ⟪h, W1p.value v⟫_ℝ at h1
   rw [neumannForm_eq_integrals, add_comm] at h1
   rw [h1, L2.inner_def]
@@ -271,7 +270,7 @@ private theorem exists_neumannResolvent_wkp {n : ℕ} (hn : 2 ≤ n)
         filter_upwards
           [Lp.coeFn_zero ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin n))))] with x hx
         have h0 : W1p.value (Wkp.firstOrder (k + 1) (0 : Wkp volume Ω 2 (k + 2))) = 0 := by
-          simp [← Wkp.firstOrderL_apply, ← W1p.valueL_apply]
+          simp [← Wkp.firstOrderL_apply]
         rw [h0, hx, Pi.zero_apply, zero_mul]
       simp_rw [hG0, Finset.sum_const_zero, add_zero]
       have hint1 : IntegrableOn (fun x ↦ Wkp.value (k + 1) f x * W1p.value v x) (Ω : Set _) :=
@@ -317,7 +316,7 @@ theorem exists_neumannResolventLift {n : ℕ} (hn : 2 ≤ n)
             rw [← Wkp.valueL_apply, map_add, Wkp.valueL_apply, Wkp.valueL_apply]
           rw [ha, ← Wkp.value_firstOrder (k + 1), ← Wkp.value_firstOrder (k + 1)]
         rw [hv1, hlift f₁, hlift f₂]
-        simp only [← Wkp.valueL_apply, ← W1p.valueL_apply, map_add]
+        simp only [← Wkp.valueL_apply, map_add]
       map_smul' := fun c f ↦ Wkp.ext (k + 2) <| by
         rw [RingHom.id_apply, ← Wkp.value_firstOrder (k + 1), hlift (c • f)]
         have hv1 : Wkp.value (k + 2) (c • lift f) =
@@ -326,7 +325,7 @@ theorem exists_neumannResolventLift {n : ℕ} (hn : 2 ≤ n)
             rw [← Wkp.valueL_apply, map_smul, Wkp.valueL_apply]
           rw [hs, ← Wkp.value_firstOrder (k + 1)]
         rw [hv1, hlift f]
-        simp only [← Wkp.valueL_apply, ← W1p.valueL_apply, map_smul] }
+        simp only [← Wkp.valueL_apply, map_smul] }
   let R : Wkp (volume : Measure (EuclideanSpace ℝ (Fin n))) Ω 2 k →L[ℝ]
       Wkp (volume : Measure (EuclideanSpace ℝ (Fin n))) Ω 2 (k + 2) :=
     ContinuousLinearMap.ofSeqClosedGraph (g := g) fun seq x y hx hy ↦ by
@@ -342,18 +341,18 @@ theorem exists_neumannResolventLift {n : ℕ} (hn : 2 ≤ n)
       have hval2 : Tendsto (fun m ↦ Wkp.value (k + 2) (g (seq m))) atTop
           (𝓝 (Wkp.value (k + 2) (g x))) := by
         have hcomp : (fun m ↦ Wkp.value (k + 2) (g (seq m))) =
-            fun m ↦ (W1p.valueL.comp ((neumannResolventMap Ω).comp (Wkp.valueL k))) (seq m) := by
+            fun m ↦ (W1p.value.comp ((neumannResolventMap Ω).comp (Wkp.valueL k))) (seq m) := by
           funext m
-          simp only [ContinuousLinearMap.comp_apply, W1p.valueL_apply, Wkp.valueL_apply]
+          simp only [ContinuousLinearMap.comp_apply, Wkp.valueL_apply]
           rw [← Wkp.value_firstOrder (k + 1)]
           exact congrArg W1p.value (hlift (seq m))
         have hgx : Wkp.value (k + 2) (g x) =
-            (W1p.valueL.comp ((neumannResolventMap Ω).comp (Wkp.valueL k))) x := by
-          simp only [ContinuousLinearMap.comp_apply, W1p.valueL_apply, Wkp.valueL_apply]
+            (W1p.value.comp ((neumannResolventMap Ω).comp (Wkp.valueL k))) x := by
+          simp only [ContinuousLinearMap.comp_apply, Wkp.valueL_apply]
           rw [← Wkp.value_firstOrder (k + 1)]
           exact congrArg W1p.value (hlift x)
         rw [hcomp, hgx]
-        exact ((W1p.valueL.comp ((neumannResolventMap Ω).comp (Wkp.valueL k))).continuous.tendsto
+        exact ((W1p.value.comp ((neumannResolventMap Ω).comp (Wkp.valueL k))).continuous.tendsto
           x).comp hx
       exact Wkp.ext (k + 2) (tendsto_nhds_unique hval1 hval2)
   refine ⟨R, fun f ↦ ?_⟩
@@ -1063,10 +1062,10 @@ private theorem neumannResolventOp_eq_smul_of_weak {n : ℕ}
         lam * ∫ x in (Ω : Set _), W1p.value u x * W1p.value v x) :
     neumannResolventOp Ω (W1p.value u) = (1 + lam)⁻¹ • W1p.value u := by
   have hpos1 : (0 : ℝ) < 1 + lam := by linarith
-  have hgs : W1p.gradient ((1 + lam)⁻¹ • u) = (1 + lam)⁻¹ • W1p.gradient u := by
-    simpa only [W1p.gradientL_apply] using W1p.gradientL.map_smul (1 + lam)⁻¹ u
-  have hvs : W1p.value ((1 + lam)⁻¹ • u) = (1 + lam)⁻¹ • W1p.value u := by
-    simpa only [W1p.valueL_apply] using W1p.valueL.map_smul (1 + lam)⁻¹ u
+  have hgs : W1p.gradient ((1 + lam)⁻¹ • u) = (1 + lam)⁻¹ • W1p.gradient u :=
+    W1p.gradient.map_smul (1 + lam)⁻¹ u
+  have hvs : W1p.value ((1 + lam)⁻¹ • u) = (1 + lam)⁻¹ • W1p.value u :=
+    W1p.value.map_smul (1 + lam)⁻¹ u
   have h1 : (1 + lam)⁻¹ • u = neumannResolventMap Ω (W1p.value u) := by
     refine eq_neumannResolventMap_of_weak Ω fun v ↦ ?_
     have hg : ∫ x in (Ω : Set _), ⟪W1p.gradient ((1 + lam)⁻¹ • u) x, W1p.gradient v x⟫_ℝ =
@@ -1102,20 +1101,21 @@ private theorem exists_neumann_hilbertBasis {n : ℕ} (hn : 2 ≤ n)
       (∀ i, neumannResolventOp Ω (b i) = (1 + lam i)⁻¹ • b i) := by
   obtain ⟨s, b, kappa, u, hb_coe, _, _, hJu, hBu, _⟩ :=
     (isCoercive_shiftedNeumannForm Ω).exists_hilbertBasis_forall_apply_eq_smul_inner
+      (J := W1p.value (mu := (volume : Measure (EuclideanSpace ℝ (Fin n)))) (Omega := Ω) (p := 2))
       (isCompactOperator_valueL_smoothDomain hn hΩb)
       denseRange_valueL_smoothDomain
       (shiftedNeumannForm_symm Ω)
   have hval_u : ∀ i : s, W1p.value (u i) = b i := fun i ↦ by
-    rw [← W1p.valueL_apply, hb_coe]; exact hJu i
+    rw [hb_coe]; exact hJu i
   let lam : s → ℝ := fun i ↦ kappa i - 1
   have hweak_eig : ∀ (i : s) (v : W1p volume Ω 2),
       ∫ x in (Ω : Set _), ⟪W1p.gradient (u i) x, W1p.gradient v x⟫_ℝ =
         lam i * ∫ x in (Ω : Set _), b i x * W1p.value v x := fun i v ↦ by
     have h1 := hBu i v
-    rw [neumannForm_eq_integrals, W1p.valueL_apply, W1p.valueL_apply, hval_u i, L2.inner_def] at h1
+    rw [neumannForm_eq_integrals, hval_u i, L2.inner_def] at h1
     have h2 : ∫ x in (Ω : Set _), ⟪b i x, W1p.value v x⟫_ℝ =
         ∫ x in (Ω : Set _), b i x * W1p.value v x :=
-      integral_congr_ae (Eventually.of_forall fun x ↦ by simp [RCLike.inner_apply, mul_comm])
+      integral_congr_ae (Eventually.of_forall fun x ↦ Real.inner_apply (b i x) (W1p.value v x))
     rw [h2] at h1
     dsimp only [lam]; linarith
   have hlam_eq_grad : ∀ i : s, lam i = ‖W1p.gradient (u i)‖ ^ 2 := fun i ↦ by
@@ -1127,7 +1127,7 @@ private theorem exists_neumann_hilbertBasis {n : ℕ} (hn : 2 ≤ n)
       have hsq : ⟪b i, b i⟫_ℝ = ∫ x in (Ω : Set _), ⟪b i x, b i x⟫_ℝ := L2.inner_def (b i) (b i)
       rw [real_inner_self_eq_norm_sq, b.orthonormal.1 i, one_pow] at hsq
       rw [hsq]
-      exact integral_congr_ae (Eventually.of_forall fun x ↦ by simp [sq])
+      exact integral_congr_ae (Eventually.of_forall fun x ↦ (Real.inner_apply (b i x) (b i x)).symm)
     rw [hbi_sq, mul_one] at h1
     exact h1.symm
   have hlam_nn : ∀ i : s, 0 ≤ lam i := fun i ↦ by rw [hlam_eq_grad i]; positivity

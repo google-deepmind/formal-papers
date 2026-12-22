@@ -85,6 +85,8 @@ All results are proved unconditionally under standard Lean axioms.
 * T. Cazenave and P. L. Lions, *Orbital stability of standing waves for some nonlinear Schrödinger
   equations* (1982), Communications in Mathematical Physics 85(4), 549–561,
   doi:10.1007/bf01403504.
+* Supriya Chatterjee, Pranab Sarkar, Benoy Talukdar, *Travelling-wave solutions and solitons of
+  KdV, mKdV and NLS equations*, arXiv:2508.18994 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 

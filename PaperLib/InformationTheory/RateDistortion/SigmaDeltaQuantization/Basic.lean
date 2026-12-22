@@ -55,6 +55,8 @@ real inner product spaces.
   DOI: `10.1007/978-0-8176-8224-8`.
 - S. F. D. Waldron, *An Introduction to Finite Tight Frames*, Birkhäuser, 2018.
   DOI: `10.1007/978-0-8176-4815-2`.
+* Wojciech Czaja, Sanghoon Na, *Frame Quantization of Neural Networks*, arXiv:2404.08131 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

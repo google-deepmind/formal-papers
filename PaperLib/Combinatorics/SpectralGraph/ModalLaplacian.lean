@@ -23,12 +23,10 @@ and Kronecker modal actions for networked multi-agent systems:
      orthonormal eigenbasis and antitone disagreement eigenvalues
      $\lambda_0(G) \ge \dots \ge \lambda_{|V|-2}(G)$
      (`SimpleGraph.antitone_laplacianDisagreeEigenvalues`), identifying the largest disagreement
-     eigenvalue with `SimpleGraph.maxLapEigenvalue`
-     (`SimpleGraph.laplacianDisagreeEigenvalues_zero_eq_maxLapEigenvalue`) and establishing
+     eigenvalue with `SimpleGraph.largestLapEigenvalue`
+     (`SimpleGraph.laplacianDisagreeEigenvalues_zero_eq_largestLapEigenvalue`) and establishing
      spectral enclosure `SimpleGraph.mem_Icc_laplacianDisagreeEigenvalues` in
      $[a(G), \lambda_{\max}(G)]$.
-   - `SimpleGraph.lapMatrix_completeGraph_eq`: explicit formula
-     $L(K_V) = |V| I - \mathbf{1}\mathbf{1}^\top$ for the complete graph.
 2. **Vector-valued modal projections, Parseval identities, and Kronecker actions**:
    - `SimpleGraph.agreeAvg`, `SimpleGraph.agreeModalCoord`, `SimpleGraph.disagreeModalCoord`, and
      `SimpleGraph.disagreePart` for node-indexed state arrays `x : V → d → ℝ`.
@@ -49,14 +47,20 @@ and Kronecker modal actions for networked multi-agent systems:
   `SimpleGraph.sum_laplacianDisagreeBasis_eq_zero`,
   `SimpleGraph.algebraicConnectivity_le_laplacianDisagreeEigenvalues`,
   `SimpleGraph.laplacianDisagreeEigenvalues_le_max`,
-  `SimpleGraph.laplacianDisagreeEigenvalues_zero_eq_maxLapEigenvalue`,
-  `SimpleGraph.mem_Icc_laplacianDisagreeEigenvalues`, `SimpleGraph.lapMatrix_completeGraph_eq`.
+  `SimpleGraph.laplacianDisagreeEigenvalues_zero_eq_largestLapEigenvalue`,
+  `SimpleGraph.mem_Icc_laplacianDisagreeEigenvalues`.
 - `SimpleGraph.agreeAvg`, `SimpleGraph.agreeModalCoord`, `SimpleGraph.disagreeModalCoord`,
   `SimpleGraph.disagreePart`, `SimpleGraph.sum_sq_eq_agree_add_sum_disagree`,
   `SimpleGraph.sum_sq_disagreePart_eq`, `SimpleGraph.sum_sq_agreeAvg_eq`,
   `SimpleGraph.agreeModalCoord_mulVec`, `SimpleGraph.disagreeModalCoord_mulVec`,
   `SimpleGraph.agreeModalCoord_lapMulVec`, `SimpleGraph.disagreeModalCoord_lapMulVec`,
   `SimpleGraph.agreeAvg_lapMulVec`.
+
+## References
+
+* Gerald Gebhardt, Hamideh Saadabadi, Herbert Werner, *Event-Triggered l2-Optimal Formation
+  Control with State-Estimation for Agents Modeled as LPV Systems*, arXiv:2209.01888 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -216,7 +220,7 @@ theorem lapMatrix_mulVec_laplacianDisagreeBasis {V : Type*} [Fintype V] [Decidab
 theorem sum_laplacianDisagreeBasis_eq_zero {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] (i : Fin (laplacianDisagreeDim V)) :
     ∑ v : V, (G.laplacianDisagreeBasis i : EuclideanSpace ℝ V) v = 0 :=
-  mem_disagreeSubmodule_iff.mp (G.laplacianDisagreeBasis i).2
+  mem_disagreeSubmodule_iff.mp (G.laplacianDisagreeBasis i).property
 
 /-- Every disagreement eigenvalue is bounded below by `G.algebraicConnectivity`. -/
 theorem algebraicConnectivity_le_laplacianDisagreeEigenvalues {V : Type*} [Fintype V]
@@ -233,11 +237,11 @@ theorem algebraicConnectivity_le_laplacianDisagreeEigenvalues {V : Type*} [Finty
   exact algebraicConnectivity_le_of_eigenvector G hu_ne
     (G.sum_laplacianDisagreeBasis_eq_zero i) (G.lapMatrix_mulVec_laplacianDisagreeBasis i)
 
-/-- Every disagreement eigenvalue is bounded above by `G.maxLapEigenvalue`. -/
-theorem laplacianDisagreeEigenvalues_le_max {V : Type*} [Fintype V]
+/-- Every disagreement eigenvalue is bounded above by `G.largestLapEigenvalue`. -/
+theorem laplacianDisagreeEigenvalues_le_max {V : Type*} [Fintype V] [Nonempty V]
     [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
     (i : Fin (laplacianDisagreeDim V)) :
-    G.laplacianDisagreeEigenvalues i ≤ G.maxLapEigenvalue := by
+    G.laplacianDisagreeEigenvalues i ≤ G.largestLapEigenvalue := by
   have hu_sq : ∑ v : V, ((G.laplacianDisagreeBasis i : EuclideanSpace ℝ V) v) ^ 2 = 1 := by
     rw [← norm_sq_euclideanSpace_eq_sum_sq (G.laplacianDisagreeBasis i : EuclideanSpace ℝ V)]
     change ‖G.laplacianDisagreeBasis i‖ ^ 2 = 1
@@ -245,16 +249,16 @@ theorem laplacianDisagreeEigenvalues_le_max {V : Type*} [Fintype V]
   have hu_ne : (⇑(G.laplacianDisagreeBasis i : EuclideanSpace ℝ V) : V → ℝ) ≠ 0 := by
     intro h0
     simp [h0] at hu_sq
-  exact G.le_maxLapEigenvalue_of_eigenvector hu_ne (G.lapMatrix_mulVec_laplacianDisagreeBasis i)
+  exact G.le_largestLapEigenvalue_of_eigenvector hu_ne (G.lapMatrix_mulVec_laplacianDisagreeBasis i)
 
 /-- On any nontrivial finite vertex type, the largest disagreement eigenvalue coincides with
-`G.maxLapEigenvalue`. -/
-theorem laplacianDisagreeEigenvalues_zero_eq_maxLapEigenvalue {V : Type*} [Fintype V]
+`G.largestLapEigenvalue`. -/
+theorem laplacianDisagreeEigenvalues_zero_eq_largestLapEigenvalue {V : Type*} [Fintype V]
     [Nontrivial V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj] :
-    G.laplacianDisagreeEigenvalues ⟨0, pos_laplacianDisagreeDim V⟩ = G.maxLapEigenvalue := by
+    G.laplacianDisagreeEigenvalues ⟨0, pos_laplacianDisagreeDim V⟩ = G.largestLapEigenvalue := by
   let idx₀ : Fin (laplacianDisagreeDim V) := ⟨0, pos_laplacianDisagreeDim V⟩
   apply le_antisymm (G.laplacianDisagreeEigenvalues_le_max idx₀)
-  rcases eq_or_lt_of_le G.maxLapEigenvalue_nonneg with hzero | hpos_max
+  rcases eq_or_lt_of_le G.largestLapEigenvalue_nonneg with hzero | hpos_max
   · rw [← hzero]
     exact G.algebraicConnectivity_nonneg.trans
       (G.algebraicConnectivity_le_laplacianDisagreeEigenvalues idx₀)
@@ -263,11 +267,11 @@ theorem laplacianDisagreeEigenvalues_zero_eq_maxLapEigenvalue {V : Type*} [Finty
     let e := Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card V))
     let i₀ : V := e ⟨0, hcard⟩
     let u : EuclideanSpace ℝ V := hH.eigenvectorBasis i₀
-    have hu_eig : G.lapMatrix ℝ *ᵥ ⇑u = G.maxLapEigenvalue • ⇑u := by
+    have hu_eig : G.lapMatrix ℝ *ᵥ ⇑u = G.largestLapEigenvalue • ⇑u := by
       have h1 := hH.mulVec_eigenvectorBasis i₀
-      have h2 : hH.eigenvalues i₀ = G.maxLapEigenvalue := by
-        rw [maxLapEigenvalue_def]
-        simp [hcard, Matrix.IsHermitian.eigenvalues, i₀, e]
+      have h2 : hH.eigenvalues i₀ = G.largestLapEigenvalue := by
+        rw [largestLapEigenvalue_def, lapEigenvalues_def]
+        simp [Matrix.IsHermitian.eigenvalues, i₀, e]
       rwa [h2] at h1
     have hu_mem : u ∈ disagreeSubmodule V := by
       rw [mem_disagreeSubmodule_iff]
@@ -290,7 +294,7 @@ theorem laplacianDisagreeEigenvalues_zero_eq_maxLapEigenvalue {V : Type*} [Finty
           = ‖b.repr w‖ ^ 2 := by rw [EuclideanSpace.norm_sq_eq]; simp [Real.norm_eq_abs, sq_abs]
         _ = ‖w‖ ^ 2 := by rw [LinearIsometryEquiv.norm_map]
         _ = 1 := hw_sq
-    have hLw : disagreeLaplacianMap G w = G.maxLapEigenvalue • w := by
+    have hLw : disagreeLaplacianMap G w = G.largestLapEigenvalue • w := by
       apply Subtype.ext
       apply PiLp.ext
       intro x
@@ -303,7 +307,7 @@ theorem laplacianDisagreeEigenvalues_zero_eq_maxLapEigenvalue {V : Type*} [Finty
         (isSymmetric_disagreeLaplacianMap G).apply_eigenvectorBasis (finrank_disagreeSubmodule V) i
       rw [← isSymmetric_disagreeLaplacianMap G (b i) w, hbi,
         inner_smul_left, starRingEnd_apply, star_trivial]
-    have hquad1 : ⟪w, disagreeLaplacianMap G w⟫_ℝ = G.maxLapEigenvalue := by
+    have hquad1 : ⟪w, disagreeLaplacianMap G w⟫_ℝ = G.largestLapEigenvalue := by
       rw [hLw, inner_smul_right, real_inner_self_eq_norm_sq, hw_sq, mul_one]
     have hquad2 : ⟪w, disagreeLaplacianMap G w⟫_ℝ =
         ∑ i : Fin (laplacianDisagreeDim V),
@@ -315,7 +319,7 @@ theorem laplacianDisagreeEigenvalues_zero_eq_maxLapEigenvalue {V : Type*} [Finty
     have hanti : ∀ i : Fin (laplacianDisagreeDim V),
         G.laplacianDisagreeEigenvalues i ≤ G.laplacianDisagreeEigenvalues idx₀ := fun i ↦
       G.antitone_laplacianDisagreeEigenvalues (by simp only [idx₀, Fin.le_def]; omega)
-    calc G.maxLapEigenvalue
+    calc G.largestLapEigenvalue
         = ∑ i : Fin (laplacianDisagreeDim V),
             G.laplacianDisagreeEigenvalues i * (b.repr w i) ^ 2 := hquad1.symm.trans hquad2
       _ ≤ ∑ i : Fin (laplacianDisagreeDim V),
@@ -325,24 +329,14 @@ theorem laplacianDisagreeEigenvalues_zero_eq_maxLapEigenvalue {V : Type*} [Finty
             ∑ i : Fin (laplacianDisagreeDim V), (b.repr w i) ^ 2 := (Finset.mul_sum ..).symm
       _ = G.laplacianDisagreeEigenvalues idx₀ := by rw [hnorm, mul_one]
 
-/-- Every disagreement eigenvalue lies in `[G.algebraicConnectivity, G.maxLapEigenvalue]`. -/
-theorem mem_Icc_laplacianDisagreeEigenvalues {V : Type*} [Fintype V]
+/-- Every disagreement eigenvalue lies in `[G.algebraicConnectivity, G.largestLapEigenvalue]`. -/
+theorem mem_Icc_laplacianDisagreeEigenvalues {V : Type*} [Fintype V] [Nonempty V]
     [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
     (i : Fin (laplacianDisagreeDim V)) :
     G.laplacianDisagreeEigenvalues i ∈
-      Set.Icc G.algebraicConnectivity G.maxLapEigenvalue :=
+      Set.Icc G.algebraicConnectivity G.largestLapEigenvalue :=
   ⟨G.algebraicConnectivity_le_laplacianDisagreeEigenvalues i,
     G.laplacianDisagreeEigenvalues_le_max i⟩
-
-/-- Explicit Laplacian matrix identity $L(K_V) = |V| I - \mathbf{1}\mathbf{1}^\top$ for the
-complete graph `⊤`. -/
-theorem lapMatrix_completeGraph_eq {V : Type*} [Fintype V] [DecidableEq V] :
-    (⊤ : SimpleGraph V).lapMatrix ℝ =
-      (Fintype.card V : ℝ) • (1 : Matrix V V ℝ) - Matrix.of (fun _ _ ↦ 1) := by
-  ext i j
-  rcases eq_or_ne i j with rfl | h
-  · simp [Matrix.natCast_apply]
-  · simp [Matrix.natCast_apply, h]
 
 end DisagreementSpectrum
 

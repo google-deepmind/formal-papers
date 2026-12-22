@@ -36,6 +36,12 @@ of which is a sum of two `p`-th powers via bordering `A₀` and adding a rank-1 
 * `Matrix.tfae_mem_powerSumAddSubmonoid_richman_prime`,
   `Matrix.mem_powerSumAddSubmonoid_iff_mem_wittGhostSubring_of_prime`: Richman's theorem for prime
   exponents `p ≤ n`.
+
+## References
+
+* Rakesh Barai, Anuradha S. Garge, *Trace and discriminant criteria for a matrix to be a sum of
+  sixth and eighth powers of matrices*, arXiv:2012.13855 (2020) (source licensed under CC BY
+  4.0).
 -/
 
 public section

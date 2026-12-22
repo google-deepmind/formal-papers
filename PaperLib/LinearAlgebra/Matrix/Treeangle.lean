@@ -45,6 +45,11 @@ Moore–Penrose pseudoinverse `Matrix.pinv`.
   Klein's converse theorem for nonsingular treediagonal matrices.
 * `Matrix.pinv_fromBlocks_diag`, `Matrix.pinv_submatrix_bijective`: block-diagonal and
   permutation equivariance of `Matrix.pinv`.
+
+## References
+
+* A. M. Encinas, K. Kranthi Priya, K. C. Sivakumar, *Graphs of Moore-Penrose inverse of matrices
+  possessing the treeangle property*, arXiv:2609.25983 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -493,7 +498,7 @@ theorem HasTriangleProperty.det_eq_zero_of_minor_eq_zero [Field R] {n : ℕ}
         · rcases lt_trichotomy j i₁ with hj_lt' | rfl | hj_gt'
           · exfalso; have : (j : ℕ) < i₁ := hj_lt'; have : (i₀ : ℕ) < j := hj_gt; omega
           · rw [sub_eq_zero, mul_comm (A j i₀)]; exact hmul_eq
-          · exfalso; have : (j : ℕ) < n := j.2; omega
+          · exfalso; have : (j : ℕ) < n := j.isLt; omega
       have hv_ne : v ≠ 0 := fun h ↦ hdiag (by simpa [v, hne.symm] using congrFun h i₁)
       have hv_zero : v = 0 := hinj (by simpa using hv0)
       exact hv_ne hv_zero
@@ -1054,14 +1059,14 @@ theorem IsWeaklyTreediagonal.hasTreeangle_inv [Field R] [Fintype V] [DecidableEq
     obtain ⟨q⟩ := hw
     let f : H →g Γ := (Embedding.induce (G := Γ) ({k}ᶜ : Set V)).toHom
     let qPath := q.toPath
-    let r : Γ.Walk (f i') (f ⟨j, hwk⟩) := qPath.1.map f
-    have hr : r.IsPath := qPath.2.map (Embedding.induce (G := Γ) ({k}ᶜ : Set V)).injective
+    let r : Γ.Walk (f i') (f ⟨j, hwk⟩) := qPath.val.map f
+    have hr : r.IsPath := qPath.property.map (Embedding.induce (G := Γ) ({k}ᶜ : Set V)).injective
     have hr_eq : r = p := (hΓ.uniquePath_eq_of_isPath hr).trans (hΓ.uniquePath_eq_of_isPath hp).symm
     have hk_r : k ∈ r.support := hr_eq ▸ hk
-    rw [show r.support = qPath.1.support.map f from Walk.support_map f qPath.1, List.mem_map]
+    rw [show r.support = qPath.val.support.map f from Walk.support_map f qPath.val, List.mem_map]
       at hk_r
     obtain ⟨z, -, hzk⟩ := hk_r
-    exact z.2 hzk
+    exact z.property hzk
   have hcut : ∀ u ∈ S, ∀ v : V, v ∉ insert k S → A u v = 0 := by
     intro u hu v hv
     have hvk : v ≠ k := fun h ↦ hv (h ▸ Finset.mem_insert_self k S)
@@ -1078,15 +1083,15 @@ theorem IsWeaklyTreediagonal.hasTreeangle_inv [Field R] [Fintype V] [DecidableEq
     intro b
     let b' : V → R := fun w ↦ if hw : w ∈ S then b ⟨w, hw⟩ else 0
     let z : V → R := A⁻¹ *ᵥ b'
-    refine ⟨fun v ↦ z v.1, funext fun ⟨u, hu⟩ ↦ ?_⟩
+    refine ⟨fun v ↦ z v.val, funext fun ⟨u, hu⟩ ↦ ?_⟩
     have hAz : (A *ᵥ z) u = b' u := by
       rw [mulVec_mulVec, A.mul_nonsing_inv ((isUnit_iff_isUnit_det A).mp hUnit), one_mulVec]
-    have hsum : ∑ v : ↥(insert k S), A u v.1 * z v.1 = ∑ v : V, A u v * z v := by
+    have hsum : ∑ v : ↥(insert k S), A u v.val * z v.val = ∑ v : V, A u v * z v := by
       rw [Finset.sum_coe_sort (insert k S) (fun v ↦ A u v * z v)]
       exact Finset.sum_subset (Finset.subset_univ _)
         (f := fun v ↦ A u v * z v) fun v _ hv ↦ by rw [hcut u hu v hv, zero_mul]
-    calc M (fun v ↦ z v.1) ⟨u, hu⟩
-        = ∑ v : ↥(insert k S), A u v.1 * z v.1 := rfl
+    calc M (fun v ↦ z v.val) ⟨u, hu⟩
+        = ∑ v : ↥(insert k S), A u v.val * z v.val := rfl
       _ = ∑ v : V, A u v * z v := hsum
       _ = (A *ᵥ z) u := rfl
       _ = b' u := hAz
@@ -1098,13 +1103,13 @@ theorem IsWeaklyTreediagonal.hasTreeangle_inv [Field R] [Fintype V] [DecidableEq
       rw [Module.finrank_pi, Fintype.card_coe, Finset.card_insert_of_notMem hk_not_S]
     have hrank := M.finrank_range_add_finrank_ker
     omega
-  let x : ↥(insert k S) → R := fun v ↦ A⁻¹ v.1 j
-  let y : ↥(insert k S) → R := fun v ↦ A⁻¹ v.1 k
+  let x : ↥(insert k S) → R := fun v ↦ A⁻¹ v.val j
+  let y : ↥(insert k S) → R := fun v ↦ A⁻¹ v.val k
   have hx : x ∈ LinearMap.ker M := by
     rw [LinearMap.mem_ker]
     ext ⟨u, hu⟩
     simp only [M, mulVecLin_apply, mulVec, dotProduct, submatrix_apply, Pi.zero_apply, x]
-    have hsum : ∑ v : ↥(insert k S), A u v.1 * A⁻¹ v.1 j = ∑ v : V, A u v * A⁻¹ v j := by
+    have hsum : ∑ v : ↥(insert k S), A u v.val * A⁻¹ v.val j = ∑ v : V, A u v * A⁻¹ v j := by
       rw [Finset.sum_coe_sort (insert k S) (fun v ↦ A u v * A⁻¹ v j)]
       exact Finset.sum_subset (Finset.subset_univ _)
         (f := fun v ↦ A u v * A⁻¹ v j) fun v _ hv ↦ by rw [hcut u hu v hv, zero_mul]
@@ -1114,7 +1119,7 @@ theorem IsWeaklyTreediagonal.hasTreeangle_inv [Field R] [Fintype V] [DecidableEq
     rw [LinearMap.mem_ker]
     ext ⟨u, hu⟩
     simp only [M, mulVecLin_apply, mulVec, dotProduct, submatrix_apply, Pi.zero_apply, y]
-    have hsum : ∑ v : ↥(insert k S), A u v.1 * A⁻¹ v.1 k = ∑ v : V, A u v * A⁻¹ v k := by
+    have hsum : ∑ v : ↥(insert k S), A u v.val * A⁻¹ v.val k = ∑ v : V, A u v * A⁻¹ v k := by
       rw [Finset.sum_coe_sort (insert k S) (fun v ↦ A u v * A⁻¹ v k)]
       exact Finset.sum_subset (Finset.subset_univ _)
         (f := fun v ↦ A u v * A⁻¹ v k) fun v _ hv ↦ by rw [hcut u hu v hv, zero_mul]

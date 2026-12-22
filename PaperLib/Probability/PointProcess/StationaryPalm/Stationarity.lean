@@ -39,6 +39,11 @@ witnesses on `ℝ` and `ℝ × ℝ`.
   `TauCeti.Probability.exists_and_not_isStationaryMarkedMeasureLaw_real`,
   `TauCeti.Probability.not_isStationaryMarkedRandomMeasure_dirac_dirac_real`: positive and
   negative stationarity witnesses on `ℝ` and `ℝ × ℝ`.
+
+## References
+
+* Yan Ru Pei, *Uniform displacement bounds and Gibbs limits for periodic one-dimensional Riesz
+  gases*, arXiv:2609.28503 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

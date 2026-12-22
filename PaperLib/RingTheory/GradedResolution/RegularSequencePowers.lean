@@ -314,7 +314,7 @@ theorem polyBettiSeries_biprod [Finite V] (M N : GradedModuleCat.{u} (mvPolynomi
     [Module.Finite (MvPolynomial V k) M] [Module.Finite (MvPolynomial V k) N] :
     polyBettiSeries (M ⊞ N) = polyBettiSeries M + polyBettiSeries N := by
   ext ⟨m, j⟩
-  rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_polyBettiSeries, coeff_polyBettiSeries,
+  rw [AddMonoidAlgebra.coeff_add, add_apply, coeff_polyBettiSeries, coeff_polyBettiSeries,
     coeff_polyBettiSeries]
   split_ifs with hm
   · exact polyBetti_biprod M N m.toNat j
@@ -379,7 +379,7 @@ noncomputable abbrev mayerVietorisIdealShortComplex {A B : Ideal (MvPolynomial V
     (by
       rw [biprod.lift_desc, Preadditive.neg_comp]
       refine GradedModuleCat.hom_ext <| LinearMap.ext fun x ↦ ?_
-      change (⟨x.1, _⟩ : ↥(A ⊔ B)) + -(⟨x.1, _⟩ : ↥(A ⊔ B)) = 0
+      change (⟨x.val, _⟩ : ↥(A ⊔ B)) + -(⟨x.val, _⟩ : ↥(A ⊔ B)) = 0
       exact add_neg_cancel _)
 
 /-- The Mayer–Vietoris ideal short complex `0 → A ⊓ B → A ⊞ B → A ⊔ B → 0` is short exact. -/
@@ -392,7 +392,8 @@ theorem mayerVietorisIdealShortComplex_shortExact {A B : Ideal (MvPolynomial V k
   let MB := ofIdealObj V k B hB
   let e : ↥(MA ⊞ MB) ≃ₗ[MvPolynomial V k] ↥A × ↥B := biprodLinearEquivProd MA MB
   have he_f : ∀ x : ↥(A ⊓ B), e (S.f.hom x) =
-      (⟨x.1, (Submodule.mem_inf.mp x.2).1⟩, -⟨x.1, (Submodule.mem_inf.mp x.2).2⟩) := by
+      (⟨x.val, (Submodule.mem_inf.mp x.property).1⟩, -⟨x.val,
+          (Submodule.mem_inf.mp x.property).2⟩) := by
     intro x
     have hf1 : S.f ≫ biprod.fst = ofIdealInclusion (inf_le_left : A ⊓ B ≤ A) (hA.inf hB) hA :=
       biprod.lift_fst _ _
@@ -402,7 +403,8 @@ theorem mayerVietorisIdealShortComplex_shortExact {A B : Ideal (MvPolynomial V k
       (LinearMap.congr_fun (congrArg GradedModuleCat.Hom.hom hf1) x)
       (LinearMap.congr_fun (congrArg GradedModuleCat.Hom.hom hf2) x)
   have he_g : ∀ y : ↥(MA ⊞ MB),
-      S.g.hom y = ⟨(e y).1.1 + (e y).2.1, Submodule.add_mem_sup (e y).1.2 (e y).2.2⟩ := by
+      S.g.hom y = ⟨(e y).1.val +
+          (e y).2.val, Submodule.add_mem_sup (e y).1.property (e y).2.property⟩ := by
     intro y
     have hsum : y = (biprod.inl : MA ⟶ MA ⊞ MB).hom (e y).1 +
         (biprod.inr : MB ⟶ MA ⊞ MB).hom (e y).2 :=
@@ -425,20 +427,20 @@ theorem mayerVietorisIdealShortComplex_shortExact {A B : Ideal (MvPolynomial V k
       mono_f := (GradedModuleCat.mono_iff_injective S.f).mpr fun x₁ x₂ h ↦ ?_
       epi_g := (GradedModuleCat.epi_iff_surjective S.g).mpr fun z ↦ ?_ }
   · rw [he_g y, Subtype.ext_iff]
-    change (e y).1.1 + (e y).2.1 = 0 ↔ ∃ x : ↥(A ⊓ B), S.f.hom x = y
+    change (e y).1.val + (e y).2.val = 0 ↔ ∃ x : ↥(A ⊓ B), S.f.hom x = y
     refine ⟨fun hsum ↦ ?_, fun ⟨x, hx⟩ ↦ ?_⟩
-    · have hy2 : (e y).2.1 = -(e y).1.1 := eq_neg_of_add_eq_zero_right hsum
-      have hmemB : (e y).1.1 ∈ B := by simpa [hy2] using B.neg_mem (e y).2.2
-      refine ⟨⟨(e y).1.1, Submodule.mem_inf.mpr ⟨(e y).1.2, hmemB⟩⟩, ?_⟩
+    · have hy2 : (e y).2.val = -(e y).1.val := eq_neg_of_add_eq_zero_right hsum
+      have hmemB : (e y).1.val ∈ B := by simpa [hy2] using B.neg_mem (e y).2.property
+      refine ⟨⟨(e y).1.val, Submodule.mem_inf.mpr ⟨(e y).1.property, hmemB⟩⟩, ?_⟩
       apply e.injective
       rw [he_f]
       exact Prod.ext (Subtype.ext rfl) (Subtype.ext hy2.symm)
     · rw [← hx, he_f]
-      exact add_neg_cancel x.1
+      exact add_neg_cancel x.val
   · have h' := congrArg e h
     rw [he_f, he_f] at h'
-    exact Subtype.ext (congrArg (fun p : ↥A × ↥B ↦ p.1.1) h')
-  · obtain ⟨a, haA, b, hbB, hab⟩ := Submodule.mem_sup.mp z.2
+    exact Subtype.ext (congrArg (fun p : ↥A × ↥B ↦ p.1.val) h')
+  · obtain ⟨a, haA, b, hbB, hab⟩ := Submodule.mem_sup.mp z.property
     refine ⟨e.symm (⟨a, haA⟩, ⟨b, hbB⟩), ?_⟩
     rw [he_g, e.apply_symm_apply]
     exact Subtype.ext hab

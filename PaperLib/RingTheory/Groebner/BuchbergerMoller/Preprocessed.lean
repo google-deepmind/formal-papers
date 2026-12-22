@@ -31,6 +31,11 @@ monomial escalier, and a unitriangular Newton basis of `MvPolynomial.escalierSub
   `MonomialOrder.bmStep_of_border_eq_empty`, `MonomialOrder.iterate_bmStep_of_border_eq_empty`,
   `MonomialOrder.bmStep_of_border_nonempty_zero`, `MonomialOrder.bmStep_of_border_nonempty_nonzero`.
 * `MonomialOrder.bmStep_measure_lt_of_preprocessed`, `MonomialOrder.bmRun_preprocessed_correct`.
+
+## References
+
+* Xiaoying Wang, Shugong Zhang, Tian Dong, *A Bivariate Preprocessing Paradigm for
+  Buchberger-Möller Algorithm*, arXiv:1001.1186 (2010) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -227,9 +232,9 @@ private structure bmPreprocessedInv {σ K : Type*} [Field K] (m : MonomialOrder 
   len_newton : S.pivots.length = S.newton.length
   newton_prefix : Q₀ <+: S.newton
   unitri : ∀ i j : Fin S.pivots.length, i ≤ j →
-    aeval S.pivots[i.1] (S.newton[j.1]'(len_newton ▸ j.2)) = if i = j then 1 else 0
+    aeval S.pivots[i.val] (S.newton[j.val]'(len_newton ▸ j.isLt)) = if i = j then 1 else 0
   newton_supp : ∀ j : Fin S.newton.length,
-    S.newton[j.1] ∈ restrictSupport K (S.escalier : Set (σ →₀ ℕ))
+    S.newton[j.val] ∈ restrictSupport K (S.escalier : Set (σ →₀ ℕ))
   tail_ne_zero : ∀ s : ℕ, (hs : pivots₀.length + s < S.newton.length) →
     S.newton[pivots₀.length + s] ≠ 0
   tail_deg_notMem : ∀ s : ℕ, (hs : pivots₀.length + s < S.newton.length) →
@@ -256,13 +261,14 @@ private lemma bmPreprocessedInv_span_newton {σ K : Type*} [Field K] {m : Monomi
     Submodule.span K {q | q ∈ S.newton} = restrictSupport K (S.escalier : Set (σ →₀ ℕ)) := by
   classical
   have hli : LinearIndependent K
-      (fun j : Fin S.pivots.length ↦ S.newton[j.1]'(hinv.len_newton ▸ j.2)) :=
+      (fun j : Fin S.pivots.length ↦ S.newton[j.val]'(hinv.len_newton ▸ j.isLt)) :=
     (isNewtonBasis_of_unitriangular hinv.len_newton hinv.unitri
       (Ξ := S.pivots.toFinset) (fun _ ↦ List.mem_toFinset.symm)).linearIndependent
-  have hrange : Set.range (fun j : Fin S.pivots.length ↦ S.newton[j.1]'(hinv.len_newton ▸ j.2)) =
+  have hrange : Set.range (fun j : Fin S.pivots.length ↦
+      S.newton[j.val]'(hinv.len_newton ▸ j.isLt)) =
       {q | q ∈ S.newton} := by
     ext p; simp only [Set.mem_range, Set.mem_ofPred_eq, List.mem_iff_getElem]
-    exact ⟨fun ⟨j, hj⟩ ↦ ⟨j.1, hinv.len_newton ▸ j.2, hj⟩,
+    exact ⟨fun ⟨j, hj⟩ ↦ ⟨j.val, hinv.len_newton ▸ j.isLt, hj⟩,
       fun ⟨k, hk, hkp⟩ ↦ ⟨⟨k, hinv.len_newton.symm ▸ hk⟩, hkp⟩⟩
   have hle : Submodule.span K {q | q ∈ S.newton} ≤
       restrictSupport K (S.escalier : Set (σ →₀ ℕ)) :=
@@ -283,29 +289,29 @@ private lemma bmPreprocessedInv_escalier_eq_union_tail {σ K : Type*} [Decidable
     (hinv : bmPreprocessedInv m Ξ N₀ pivots₀ Q₀ S) (hcard₀ : N₀.card = pivots₀.length) :
     let tail : Finset (σ →₀ ℕ) :=
       (Finset.univ : Finset (Fin (S.newton.length - pivots₀.length))).image
-        (fun s ↦ m.degree (S.newton[pivots₀.length + s.1]'(by
+        (fun s ↦ m.degree (S.newton[pivots₀.length + s.val]'(by
           have := hinv.pivots_prefix.length_le; have := hinv.len_newton; omega)))
     Disjoint N₀ tail ∧ S.escalier = N₀ ∪ tail := by
   have hpiv_le : pivots₀.length ≤ S.newton.length :=
     hinv.len_newton ▸ hinv.pivots_prefix.length_le
   set tail : Finset (σ →₀ ℕ) :=
     (Finset.univ : Finset (Fin (S.newton.length - pivots₀.length))).image
-      (fun s ↦ m.degree (S.newton[pivots₀.length + s.1]'(by omega)))
+      (fun s ↦ m.degree (S.newton[pivots₀.length + s.val]'(by omega)))
   have hdisj : Disjoint N₀ tail := Finset.disjoint_right.2 fun α hα hαN₀ ↦ by
     obtain ⟨s, -, rfl⟩ := Finset.mem_image.1 hα
-    exact hinv.tail_deg_notMem s.1 (by omega) hαN₀
+    exact hinv.tail_deg_notMem s.val (by omega) hαN₀
   refine ⟨hdisj, ?_⟩
   have hsub : N₀ ∪ tail ⊆ S.escalier := Finset.union_subset_iff.2 ⟨hinv.init_sub, fun α hα ↦ by
     obtain ⟨s, -, rfl⟩ := Finset.mem_image.1 hα
-    exact ((mem_restrictSupport_iff K).1 (hinv.newton_supp ⟨pivots₀.length + s.1, by omega⟩))
-      (m.degree_mem_support (hinv.tail_ne_zero s.1 (by omega)))⟩
+    exact ((mem_restrictSupport_iff K).1 (hinv.newton_supp ⟨pivots₀.length + s.val, by omega⟩))
+      (m.degree_mem_support (hinv.tail_ne_zero s.val (by omega)))⟩
   have hinj : Function.Injective
       (fun s : Fin (S.newton.length - pivots₀.length) ↦
-        m.degree (S.newton[pivots₀.length + s.1]'(by omega))) := fun s₁ s₂ heq ↦ by
+        m.degree (S.newton[pivots₀.length + s.val]'(by omega))) := fun s₁ s₂ heq ↦ by
     by_contra hne
     rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hgt
-    · exact (hinv.tail_strictMono s₁.1 s₂.1 hlt (by omega)).ne (congrArg m.toSyn heq)
-    · exact (hinv.tail_strictMono s₂.1 s₁.1 hgt (by omega)).ne (congrArg m.toSyn heq.symm)
+    · exact (hinv.tail_strictMono s₁.val s₂.val hlt (by omega)).ne (congrArg m.toSyn heq)
+    · exact (hinv.tail_strictMono s₂.val s₁.val hgt (by omega)).ne (congrArg m.toSyn heq.symm)
   have hcard : S.escalier.card ≤ (N₀ ∪ tail).card := by
     rw [Finset.card_union_of_disjoint hdisj, Finset.card_image_of_injective _ hinj,
       Finset.card_fin, hcard₀, hinv.card_esc, hinv.len_newton]; omega
@@ -317,9 +323,9 @@ private lemma bmPreprocessedInv_init {σ K : Type*} [Fintype σ] [Field K] {m : 
     (hpiv_mem : ∀ x, x ∈ pivots₀ ↔ x ∈ Ξ')
     (hN₀ : IsDegreeReducingSpace m Ξ' (restrictSupport K (N₀ : Set (σ →₀ ℕ))))
     (hlen₀ : pivots₀.length = Q₀.length)
-    (hQ₀_supp : ∀ j : Fin Q₀.length, Q₀[j.1] ∈ restrictSupport K (N₀ : Set (σ →₀ ℕ)))
+    (hQ₀_supp : ∀ j : Fin Q₀.length, Q₀[j.val] ∈ restrictSupport K (N₀ : Set (σ →₀ ℕ)))
     (hQ₀_tri : ∀ i j : Fin pivots₀.length, i ≤ j →
-      aeval pivots₀[i.1] (Q₀[j.1]'(hlen₀ ▸ j.2)) = if i = j then 1 else 0) :
+      aeval pivots₀[i.val] (Q₀[j.val]'(hlen₀ ▸ j.isLt)) = if i = j then 1 else 0) :
     bmPreprocessedInv m Ξ N₀ pivots₀ Q₀ (bmPreprocessedInit N₀ pivots₀ Q₀) := by
   classical
   have hN₀_span : IsDegreeReducingSpace m Ξ'
@@ -365,9 +371,9 @@ private lemma bmPreprocessedInv_prelim {σ K : Type*} [DecidableEq σ]
     (hpiv_mem : ∀ x, x ∈ pivots₀ ↔ x ∈ Ξ')
     (hN₀ : IsDegreeReducingSpace m Ξ' (restrictSupport K (N₀ : Set (σ →₀ ℕ))))
     (hlen₀ : pivots₀.length = Q₀.length)
-    (hQ₀_supp : ∀ j : Fin Q₀.length, Q₀[j.1] ∈ restrictSupport K (N₀ : Set (σ →₀ ℕ)))
+    (hQ₀_supp : ∀ j : Fin Q₀.length, Q₀[j.val] ∈ restrictSupport K (N₀ : Set (σ →₀ ℕ)))
     (hQ₀_tri : ∀ i j : Fin pivots₀.length, i ≤ j →
-      aeval pivots₀[i.1] (Q₀[j.1]'(hlen₀ ▸ j.2)) = if i = j then 1 else 0)
+      aeval pivots₀[i.val] (Q₀[j.val]'(hlen₀ ▸ j.isLt)) = if i = j then 1 else 0)
     (hinv : bmPreprocessedInv m Ξ N₀ pivots₀ Q₀ S) (hL : S.border.Nonempty) :
     let t := m.toSyn.symm ((S.border.image m.toSyn).min' (hL.image m.toSyn))
     let p := bmNewtonInterpolant S.pivots S.newton (monomial t 1)
@@ -450,19 +456,19 @@ private lemma bmPreprocessedInv_prelim {σ K : Type*} [DecidableEq σ]
   have hp_plus_supp : ∀ α ∈ p_plus.support, α ∈ S.escalier ∧ α ≺[m] t := fun α hα ↦ by
     dsimp only [p_plus] at hα; rw [bmNewtonInterpolant_eq_sum_fin] at hα
     obtain ⟨s, -, hαs⟩ := Finset.mem_biUnion.1 (support_sum hα)
-    have hs_q : s.1 < Q_tail.length := lt_of_lt_of_le s.2 (Nat.min_le_right _ _)
-    have hidx : pivots₀.length + s.1 < S.newton.length := by
+    have hs_q : s.val < Q_tail.length := lt_of_lt_of_le s.isLt (Nat.min_le_right _ _)
+    have hidx : pivots₀.length + s.val < S.newton.length := by
       rw [← hQ_app, List.length_append, ← hlen₀]; omega
-    have hget_eq : Q_tail[s.1] = S.newton[pivots₀.length + s.1]'hidx := by
-      have hget : (Q₀ ++ Q_tail)[Q₀.length + s.1]'(by simp [hs_q]) = Q_tail[s.1] := by simp
+    have hget_eq : Q_tail[s.val] = S.newton[pivots₀.length + s.val]'hidx := by
+      have hget : (Q₀ ++ Q_tail)[Q₀.length + s.val]'(by simp [hs_q]) = Q_tail[s.val] := by simp
       simpa [hQ_app, ← hlen₀] using hget.symm
-    have hα_qs : α ∈ (S.newton[pivots₀.length + s.1]'hidx).support := by
+    have hα_qs : α ∈ (S.newton[pivots₀.length + s.val]'hidx).support := by
       rw [hget_eq, ← smul_eq_C_mul] at hαs; exact support_smul hαs
     have hα_esc := ((mem_restrictSupport_iff K).1 (hinv.newton_supp ⟨_, hidx⟩)) hα_qs
     have hdeg_esc := ((mem_restrictSupport_iff K).1 (hinv.newton_supp ⟨_, hidx⟩))
-      (m.degree_mem_support (hinv.tail_ne_zero s.1 hidx))
+      (m.degree_mem_support (hinv.tail_ne_zero s.val hidx))
     exact ⟨hα_esc, (m.le_degree hα_qs).trans_lt
-      (hinv.tail_lt_border _ hdeg_esc (hinv.tail_deg_notMem s.1 hidx) t ht_mem)⟩
+      (hinv.tail_lt_border _ hdeg_esc (hinv.tail_deg_notMem s.val hidx) t ht_mem)⟩
   have hp_supp : ∀ α ∈ p.support, α ∈ S.escalier ∧ α ≺[m] t := fun α hα ↦ by
     rw [hp_split] at hα
     rcases Finset.mem_union.1 (support_add hα) with hα0 | hα1
@@ -471,7 +477,8 @@ private lemma bmPreprocessedInv_prelim {σ K : Type*} [DecidableEq σ]
   have hu_eq : u = monomial t 1 - p := bmNewtonReduce_eq_sub_bmNewtonInterpolant _ _ _
   have ht_not_p : t ∉ p.support := fun htp ↦ (hp_supp t htp).2.ne rfl
   have hu_coeff_t : u.coeff t = 1 := by
-    rw [hu_eq, coeff_sub, coeff_monomial, ite_eq_left rfl, notMem_support_iff.1 ht_not_p, sub_zero]
+    rw [hu_eq, AddMonoidAlgebra.coeff_sub, sub_apply, coeff_monomial, ite_eq_left rfl,
+      notMem_support_iff.1 ht_not_p, sub_zero]
   have hu_deg : m.degree u = t := m.toSyn.injective (le_antisymm
     (m.degree_le_iff.2 fun α hα ↦ by
       rw [hu_eq] at hα
@@ -491,9 +498,9 @@ private lemma bmPreprocessedInv_step {σ K : Type*} [Fintype σ] [Field K] {m : 
     (henum : ∀ x, x ∈ enumΞ ↔ x ∈ Ξ) (hpiv_mem : ∀ x, x ∈ pivots₀ ↔ x ∈ Ξ')
     (hN₀ : IsDegreeReducingSpace m Ξ' (restrictSupport K (N₀ : Set (σ →₀ ℕ))))
     (hlen₀ : pivots₀.length = Q₀.length)
-    (hQ₀_supp : ∀ j : Fin Q₀.length, Q₀[j.1] ∈ restrictSupport K (N₀ : Set (σ →₀ ℕ)))
+    (hQ₀_supp : ∀ j : Fin Q₀.length, Q₀[j.val] ∈ restrictSupport K (N₀ : Set (σ →₀ ℕ)))
     (hQ₀_tri : ∀ i j : Fin pivots₀.length, i ≤ j →
-      aeval pivots₀[i.1] (Q₀[j.1]'(hlen₀ ▸ j.2)) = if i = j then 1 else 0)
+      aeval pivots₀[i.val] (Q₀[j.val]'(hlen₀ ▸ j.isLt)) = if i = j then 1 else 0)
     (hinv : bmPreprocessedInv m Ξ N₀ pivots₀ Q₀ S) (hL : S.border.Nonempty) :
     bmPreprocessedInv m Ξ N₀ pivots₀ Q₀ (m.bmStep enumΞ S) ∧
       Prod.Lex (· < ·) (· < ·)
@@ -673,41 +680,42 @@ private lemma bmPreprocessedInv_step {σ K : Type*} [Fintype σ] [Field K] {m : 
           newton_prefix := hinv.newton_prefix.trans (List.prefix_append _ _),
           unitri := fun i j hij ↦ by
             dsimp only at i j ⊢
-            have hi_bound : i.1 < S.pivots.length + 1 := by simpa using i.2
-            have hj_bound : j.1 < S.pivots.length + 1 := by simpa using j.2
-            have hj_new : j.1 < (S.newton ++ [q_next]).length := by
+            have hi_bound : i.val < S.pivots.length + 1 := by simpa using i.isLt
+            have hj_bound : j.val < S.pivots.length + 1 := by simpa using j.isLt
+            have hj_new : j.val < (S.newton ++ [q_next]).length := by
               simp [← hinv.len_newton, hj_bound]
-            by_cases hj : j.1 < S.pivots.length
-            · have hi : i.1 < S.pivots.length := lt_of_le_of_lt hij hj
+            by_cases hj : j.val < S.pivots.length
+            · have hi : i.val < S.pivots.length := lt_of_le_of_lt hij hj
               rw [List.getElem_append_left hi,
-                show (S.newton ++ [q_next])[j.1]'hj_new = S.newton[j.1]'(hinv.len_newton ▸ hj) from
+                show (S.newton ++ [q_next])[j.val]'hj_new =
+                    S.newton[j.val]'(hinv.len_newton ▸ hj) from
                   List.getElem_append_left (hinv.len_newton ▸ hj)]
-              have heq_iff : (i = j) ↔ ((⟨i.1, hi⟩ : Fin S.pivots.length) = ⟨j.1, hj⟩) := by
+              have heq_iff : (i = j) ↔ ((⟨i.val, hi⟩ : Fin S.pivots.length) = ⟨j.val, hj⟩) := by
                 simp [Fin.ext_iff]
-              simpa [heq_iff] using hinv.unitri ⟨i.1, hi⟩ ⟨j.1, hj⟩ hij
-            · have hj_eq : j.1 = S.pivots.length := by omega
-              have hnj : (S.newton ++ [q_next])[j.1]'hj_new = q_next := by
-                have hj_n : j.1 = S.newton.length := hj_eq.trans hinv.len_newton; simp [hj_n]
+              simpa [heq_iff] using hinv.unitri ⟨i.val, hi⟩ ⟨j.val, hj⟩ hij
+            · have hj_eq : j.val = S.pivots.length := by omega
+              have hnj : (S.newton ++ [q_next])[j.val]'hj_new = q_next := by
+                have hj_n : j.val = S.newton.length := hj_eq.trans hinv.len_newton; simp [hj_n]
               rw [hnj]
-              by_cases hi : i.1 < S.pivots.length
+              by_cases hi : i.val < S.pivots.length
               · have hne : i ≠ j := fun h ↦ by subst h; omega
                 rw [ite_eq_right hne, List.getElem_append_left hi]; dsimp only [q_next]
                 rw [map_mul, aeval_bmNewtonReduce_eq_zero hinv.len_newton hinv.unitri _
                   (List.getElem_mem hi), mul_zero]
-              · have hi_eq : i.1 = S.pivots.length := by omega
+              · have hi_eq : i.val = S.pivots.length := by omega
                 rw [ite_eq_left (Fin.ext (hi_eq.trans hj_eq.symm)),
-                  show (S.pivots ++ [ξ_next])[i.1] = ξ_next by simp [hi_eq]]
+                  show (S.pivots ++ [ξ_next])[i.val] = ξ_next by simp [hi_eq]]
                 dsimp only [q_next]
                 rw [map_mul, aeval_C, Algebra.algebraMap_self, RingHom.id_apply,
                   inv_mul_cancel₀ hu_ξ_ne],
           newton_supp := fun j ↦ by
             dsimp only at j ⊢
-            by_cases hj : j.1 < S.newton.length
+            by_cases hj : j.val < S.newton.length
             · rw [List.getElem_append_left hj]
               exact restrictSupport_mono K
                 (Finset.coe_subset.2 (Finset.subset_insert t S.escalier))
-                (hinv.newton_supp ⟨j.1, hj⟩)
-            · have hj_eq : j.1 = S.newton.length := by have := j.2; simp at this; omega
+                (hinv.newton_supp ⟨j.val, hj⟩)
+            · have hj_eq : j.val = S.newton.length := by have := j.isLt; simp at this; omega
               simpa [hj_eq] using hq_supp_ins,
           tail_ne_zero := fun s hs ↦ by
             dsimp only at hs ⊢
@@ -755,7 +763,7 @@ private lemma bmPreprocessedInv_step {σ K : Type*} [Fintype σ] [Field K] {m : 
                   hγ_ne_t (le_antisymm (tsub_eq_zero_iff_le.1 hsub) hwγ)
                 have hshift_le : t + Finsupp.single i₀ 1 ≤ γ := fun j ↦ by
                   rcases eq_or_ne j i₀ with rfl | hji
-                  · simp only [Finsupp.add_apply, Finsupp.single_eq_same]
+                  · simp only [add_apply, Finsupp.single_eq_same]
                     have hsub_i : (γ - t) j ≠ 0 := by simpa using hi₀
                     have := hwγ j; rw [Finsupp.tsub_apply] at hsub_i; omega
                   · simp [hji, hwγ j]
@@ -857,9 +865,9 @@ private lemma bmPreprocessedInv_iterate_eventually_empty {σ K : Type*} [Fintype
     (hpiv_mem : ∀ x, x ∈ pivots₀ ↔ x ∈ Ξ')
     (hN₀ : IsDegreeReducingSpace m Ξ' (restrictSupport K (N₀ : Set (σ →₀ ℕ))))
     (hlen₀ : pivots₀.length = Q₀.length)
-    (hQ₀_supp : ∀ j : Fin Q₀.length, Q₀[j.1] ∈ restrictSupport K (N₀ : Set (σ →₀ ℕ)))
+    (hQ₀_supp : ∀ j : Fin Q₀.length, Q₀[j.val] ∈ restrictSupport K (N₀ : Set (σ →₀ ℕ)))
     (hQ₀_tri : ∀ i j : Fin pivots₀.length, i ≤ j →
-      aeval pivots₀[i.1] (Q₀[j.1]'(hlen₀ ▸ j.2)) = if i = j then 1 else 0) :
+      aeval pivots₀[i.val] (Q₀[j.val]'(hlen₀ ▸ j.isLt)) = if i = j then 1 else 0) :
     ∀ B : ℕ, ∀ S : BuchbergerMollerState σ K,
       bmPreprocessedInv m Ξ N₀ pivots₀ Q₀ S → bmStepBound σ Ξ S ≤ B →
         bmPreprocessedInv m Ξ N₀ pivots₀ Q₀ ((m.bmStep enumΞ)^[B] S) ∧
@@ -893,9 +901,9 @@ theorem bmStep_measure_lt_of_preprocessed {σ K : Type*} [Fintype σ] [Field K]
     (hpiv_mem : ∀ x, x ∈ pivots₀ ↔ x ∈ Ξ')
     (hN₀ : IsDegreeReducingSpace m Ξ' (restrictSupport K (N₀ : Set (σ →₀ ℕ))))
     (hlen₀ : pivots₀.length = Q₀.length)
-    (hQ₀_supp : ∀ j : Fin Q₀.length, Q₀[j.1] ∈ restrictSupport K (N₀ : Set (σ →₀ ℕ)))
+    (hQ₀_supp : ∀ j : Fin Q₀.length, Q₀[j.val] ∈ restrictSupport K (N₀ : Set (σ →₀ ℕ)))
     (hQ₀_tri : ∀ i j : Fin pivots₀.length, i ≤ j →
-      aeval pivots₀[i.1] (Q₀[j.1]'(hlen₀ ▸ j.2)) = if i = j then 1 else 0)
+      aeval pivots₀[i.val] (Q₀[j.val]'(hlen₀ ▸ j.isLt)) = if i = j then 1 else 0)
     (k : ℕ)
     (hL : (((m.bmStep enumΞ)^[k] (bmPreprocessedInit N₀ pivots₀ Q₀)).border).Nonempty) :
     let S_k := (m.bmStep enumΞ)^[k] (bmPreprocessedInit N₀ pivots₀ Q₀)
@@ -922,16 +930,16 @@ theorem bmStep_measure_lt_of_preprocessed {σ K : Type*} [Fintype σ] [Field K]
   exact ⟨hstep.2.1, hstep.2.2⟩
 
 /-- **Preprocessed Buchberger--Möller Correctness Theorem**
-(`\label{thm:bm-pre-correctness}`). When `bmRun` is executed from
+. When `bmRun` is executed from
 `bmPreprocessedInit N₀ pivots₀ Q₀` on an enumeration `enumΞ` of `Ξ` seeded from a nonempty subset
 `Ξ' ⊆ Ξ`:
 1. The loop halts (`border = ∅`) by `bmRun`.
-2. `(bmRun ...).groebner` is the unique reduced monic `m`-Gröbner basis of `vanishingIdeal K Ξ`,
+2. `(bmRun...).groebner` is the unique reduced monic `m`-Gröbner basis of `vanishingIdeal K Ξ`,
    with pairwise incomparable leading exponents.
-3. `(bmRun ...).escalier = m.standardMonomialsFinset Ξ`, decomposing as `N₀` disjointly union the
+3. `(bmRun...).escalier = m.standardMonomialsFinset Ξ`, decomposing as `N₀` disjointly union the
    strictly `m`-increasing tail leading exponents `m.degree Q[r₀ + s]`.
-4. `(bmRun ...).pivots` is a duplicate-free enumeration of `Ξ` extending `pivots₀`, and
-   `(bmRun ...).newton` extends `Q₀` to an upper-unitriangular `K`-basis of `escalierSubmodule m Ξ`
+4. `(bmRun...).pivots` is a duplicate-free enumeration of `Ξ` extending `pivots₀`, and
+   `(bmRun...).newton` extends `Q₀` to an upper-unitriangular `K`-basis of `escalierSubmodule m Ξ`
    (bundled as `MvPolynomial.IsNewtonBasis`). -/
 theorem bmRun_preprocessed_correct {σ K : Type*} [Fintype σ] [DecidableEq (σ →₀ ℕ)] [Field K]
     (m : MonomialOrder σ) {Ξ Ξ' : Finset (σ → K)} {enumΞ : List (σ → K)}
@@ -940,9 +948,9 @@ theorem bmRun_preprocessed_correct {σ K : Type*} [Fintype σ] [DecidableEq (σ 
     (hpiv_mem : ∀ x, x ∈ pivots₀ ↔ x ∈ Ξ')
     (hN₀ : IsDegreeReducingSpace m Ξ' (restrictSupport K (N₀ : Set (σ →₀ ℕ))))
     (hlen₀ : pivots₀.length = Q₀.length)
-    (hQ₀_supp : ∀ j : Fin Q₀.length, Q₀[j.1] ∈ restrictSupport K (N₀ : Set (σ →₀ ℕ)))
+    (hQ₀_supp : ∀ j : Fin Q₀.length, Q₀[j.val] ∈ restrictSupport K (N₀ : Set (σ →₀ ℕ)))
     (hQ₀_tri : ∀ i j : Fin pivots₀.length, i ≤ j →
-      aeval pivots₀[i.1] (Q₀[j.1]'(hlen₀ ▸ j.2)) = if i = j then 1 else 0) :
+      aeval pivots₀[i.val] (Q₀[j.val]'(hlen₀ ▸ j.isLt)) = if i = j then 1 else 0) :
     let S_out := m.bmRun enumΞ (bmPreprocessedInit N₀ pivots₀ Q₀)
     S_out.border = ∅ ∧
     m.IsReducedGroebnerBasis (S_out.groebner : Set (MvPolynomial σ K))
@@ -959,10 +967,10 @@ theorem bmRun_preprocessed_correct {σ K : Type*} [Fintype σ] [DecidableEq (σ 
       (hnodup : S_out.pivots.Nodup) (hmem : ∀ x, x ∈ S_out.pivots ↔ x ∈ Ξ)
       (hpiv_le : pivots₀.length ≤ S_out.newton.length),
       IsNewtonBasis Ξ (escalierSubmodule m Ξ)
-        (fun j : Fin S_out.pivots.length ↦ S_out.newton[j.1]'(hlen ▸ j.2))
+        (fun j : Fin S_out.pivots.length ↦ S_out.newton[j.val]'(hlen ▸ j.isLt))
         (pivotsEquivOfNodup hnodup hmem) ∧
       (∀ i j : Fin S_out.pivots.length, i ≤ j →
-        aeval S_out.pivots[i.1] (S_out.newton[j.1]'(hlen ▸ j.2)) = if i = j then 1 else 0) ∧
+        aeval S_out.pivots[i.val] (S_out.newton[j.val]'(hlen ▸ j.isLt)) = if i = j then 1 else 0) ∧
       (∀ s₁ s₂ : ℕ, (hlt : s₁ < s₂) → (hs₂ : pivots₀.length + s₂ < S_out.newton.length) →
         m.degree (S_out.newton[pivots₀.length + s₁]'(lt_trans (Nat.add_lt_add_left hlt _) hs₂)) ≺[m]
           m.degree S_out.newton[pivots₀.length + s₂]) ∧
@@ -971,10 +979,10 @@ theorem bmRun_preprocessed_correct {σ K : Type*} [Fintype σ] [DecidableEq (σ 
           m.degree S_out.newton[pivots₀.length + s] ∈ m.standardMonomialsFinset Ξ) ∧
       Disjoint N₀
         ((Finset.univ : Finset (Fin (S_out.newton.length - pivots₀.length))).image
-          (fun s ↦ m.degree (S_out.newton[pivots₀.length + s.1]'(by omega)))) ∧
+          (fun s ↦ m.degree (S_out.newton[pivots₀.length + s.val]'(by omega)))) ∧
       m.standardMonomialsFinset Ξ = N₀ ∪
         ((Finset.univ : Finset (Fin (S_out.newton.length - pivots₀.length))).image
-          (fun s ↦ m.degree (S_out.newton[pivots₀.length + s.1]'(by omega)))) := by
+          (fun s ↦ m.degree (S_out.newton[pivots₀.length + s.val]'(by omega)))) := by
   classical
   have hinv₀ := bmPreprocessedInv_init hΞ' hne hpiv_mem hN₀ hlen₀ hQ₀_supp hQ₀_tri
   have heq_Ξ : enumΞ.toFinset = Ξ := by ext x; simp [henum]

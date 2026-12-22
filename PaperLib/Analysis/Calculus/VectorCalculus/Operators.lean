@@ -58,6 +58,12 @@ Laplacian—on both `EuclideanSpace ℝ (Fin n)` (in `namespace EuclideanSpace`)
   all five operators, and concrete non-vacuity computations on `ℝ²`.
 
 All results are proved under the standard Lean axioms.
+
+## References
+
+* Yuhang Wang, Guiyu Cao, Liang Pan, *Multiple-GPU accelerated high-order gas-kinetic scheme for
+  direct numerical simulation of compressible turbulence*, arXiv:2207.01173 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

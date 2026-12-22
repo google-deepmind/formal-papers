@@ -36,6 +36,11 @@ and derives Gauss-series formulas and quantitative bounds for the real and imagi
   `Complex.digamma_im_lt_pi_div_two_add_inv_two_mul`, `Complex.digamma_ne_zero_of_re_pos_of_im_pos`:
   real and imaginary parts of `Complex.digamma` from Gauss's series, yielding strict positivity of
   both parts on `Complex.gammaQuadrant` and the uniform bound `Im ψ(x + iy) < π / 2 + 1 / (2x)`.
+
+## References
+
+* Sebastian Eterović, Adele Padgett, *Some equations involving the gamma function*,
+  arXiv:2310.01658 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

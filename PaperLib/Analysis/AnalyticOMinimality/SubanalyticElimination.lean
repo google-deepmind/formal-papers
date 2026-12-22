@@ -123,8 +123,8 @@ private lemma exists_fin_box_cover_of_isCompact {n : ℕ} {K : Set (Fin n → �
     hK.elim_finite_subcover_image (fun p _ ↦ Metric.isOpen_ball) hcov
   let s : Finset (Fin n → ℝ) := ht_fin.toFinset
   let eqv : Fin (Fintype.card s) ≃ s := (Fintype.equivFin s).symm
-  refine ⟨Fintype.card s, fun i ↦ (eqv i).1,
-    fun i ↦ ht_sub (ht_fin.mem_toFinset.mp (eqv i).2), fun p hp ↦ ?_⟩
+  refine ⟨Fintype.card s, fun i ↦ (eqv i).val,
+    fun i ↦ ht_sub (ht_fin.mem_toFinset.mp (eqv i).property), fun p hp ↦ ?_⟩
   rcases Set.mem_iUnion₂.mp (ht_cov hp) with ⟨q, hqt, hpq⟩
   have hqs : q ∈ s := ht_fin.mem_toFinset.mpr hqt
   refine Set.mem_iUnion.mpr ⟨eqv.symm ⟨q, hqs⟩, ?_⟩

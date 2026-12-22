@@ -62,6 +62,11 @@ separation witnesses.
   `PaperLib.Group.mem_abelian_and_not_mem_torsionFree_zmod_two`,
   `PaperLib.Group.not_mem_abelian_perm_fin_three`,
   `PaperLib.Group.classExtension_abelian_perm_fin_three`: `[Nontrivial]` separation witnesses.
+
+## References
+
+* Anton A. Klyachko, Mikhail A. Mikheenko, Vitaly A. Roman'kov, *Equations over solvable
+  groups*, arXiv:2303.13240 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -405,7 +410,7 @@ private lemma exists_partial_hom_of_mem_qvar {K : ∀ (G : Type u) [Group G], Pr
   classical
   let n : ℕ := S.card
   let eqv : S ≃ Fin n := S.equivFin
-  let valOf : Fin n → G := fun k ↦ (eqv.symm k).1
+  let valOf : Fin n → G := fun k ↦ (eqv.symm k).val
   let idxOf : ∀ x, x ∈ S → Fin n := fun x hx ↦ eqv ⟨x, hx⟩
   have hvalOf (x : G) (hx : x ∈ S) : valOf (idxOf x hx) = x := by
     simp [valOf, idxOf]
@@ -451,7 +456,7 @@ private lemma exists_separating_hom_of_mem_qvar {K : ∀ (G : Type u) [Group G],
     ∃ (M : Type u) (_ : Group M), K M ∧ ∃ ψ : G →* M, ψ g₀ ≠ 1 := by
   classical
   let J : Type u := {S : Finset G // g₀ ∈ S}
-  have hpart (S : J) := exists_partial_hom_of_mem_qvar hG hg₀ S.1 S.2
+  have hpart (S : J) := exists_partial_hom_of_mem_qvar hG hg₀ S.val S.property
   choose H instH hKH f hf_ne hf_mul using hpart
   let : ∀ S : J, Group (H S) := instH
   let M : Type u := (Filter.atTop : Filter J).Product H
@@ -463,7 +468,7 @@ private lemma exists_separating_hom_of_mem_qvar {K : ∀ (G : Type u) [Group G],
         rw [Filter.Product.mkMonoidHom_eq_one_iff]
         let S₀ : J := ⟨{g₀, 1}, by simp⟩
         refine (Filter.eventually_ge_atTop S₀).mono fun S hS ↦ ?_
-        have h1S : (1 : G) ∈ S.1 := hS (by simp [S₀])
+        have h1S : (1 : G) ∈ S.val := hS (by simp [S₀])
         have h11 : f S 1 * f S 1 = f S 1 := by
           simpa using hf_mul S 1 1 h1S h1S (by simpa using h1S)
         exact mul_right_cancel (h11.trans (one_mul (f S 1)).symm)
@@ -471,14 +476,14 @@ private lemma exists_separating_hom_of_mem_qvar {K : ∀ (G : Type u) [Group G],
         rw [← map_mul mkP, Filter.Product.mkMonoidHom_eq_iff]
         let S₀ : J := ⟨{g₀, x, y, x * y}, by simp⟩
         refine (Filter.eventually_ge_atTop S₀).mono fun S hS ↦ ?_
-        have hxS : x ∈ S.1 := hS (by simp [S₀])
-        have hyS : y ∈ S.1 := hS (by simp [S₀])
-        have hxyS : x * y ∈ S.1 := hS (by simp [S₀])
+        have hxS : x ∈ S.val := hS (by simp [S₀])
+        have hyS : y ∈ S.val := hS (by simp [S₀])
+        have hxyS : x * y ∈ S.val := hS (by simp [S₀])
         exact (hf_mul S x y hxS hyS hxyS).symm }
   have hneJ : (Filter.atTop : Filter J).NeBot :=
     Filter.atTop_neBot_iff.mpr
       ⟨⟨⟨{g₀}, Finset.mem_singleton_self g₀⟩⟩,
-        ⟨fun a b ↦ ⟨⟨a.1 ∪ b.1, Finset.mem_union_left _ a.2⟩,
+        ⟨fun a b ↦ ⟨⟨a.val ∪ b.val, Finset.mem_union_left _ a.property⟩,
           Finset.subset_union_left, Finset.subset_union_right⟩⟩⟩
   refine ⟨M, inferInstance, hKM, ψ, fun hψ ↦ ?_⟩
   have hev : ∀ᶠ S : J in Filter.atTop, f S g₀ = 1 :=
@@ -502,7 +507,7 @@ theorem isQuasivariety_iff_closed {K : ∀ (G : Type u) [Group G], Prop} :
     · exact mem_of_injective_of_closed hiso hsub hG₀ (1 : G →* G₀)
         fun _ _ _ ↦ Subsingleton.elim _ _
     · let I : Type u := {g : G // g ≠ 1}
-      have hsep (g : I) := exists_separating_hom_of_mem_qvar hred hG g.2
+      have hsep (g : I) := exists_separating_hom_of_mem_qvar hred hG g.property
       choose M instM hKM ψ hψ using hsep
       let : ∀ g : I, Group (M g) := instM
       let P : Type u := (⊤ : Filter I).Product M
@@ -605,7 +610,7 @@ private lemma isSubgroupClosed_classExtension {K₁ K₂ : ∀ (G : Type u) [Gro
   rintro G _ ⟨N, hN, hN₁, hQ₂⟩ H
   let N' : Subgroup H := N.subgroupOf H
   let ι₁ : N' →* N :=
-    { toFun := fun x ↦ ⟨x.1.1, x.2⟩
+    { toFun := fun x ↦ ⟨x.val.val, x.property⟩
       map_one' := rfl
       map_mul' := fun _ _ ↦ rfl }
   have hι₁_inj : Function.Injective ι₁ :=
@@ -649,7 +654,8 @@ private lemma isReducedProductClosed_classExtension {K₁ K₂ : ∀ (G : Type u
       rw [MonoidHom.mem_ker, ← hp]
       change π (ιN (Filter.Product.mkMonoidHom F _ y)) = 1
       rw [mapProduct_mkMonoidHom, mapProduct_mkMonoidHom, Filter.Product.mkMonoidHom_eq_one_iff]
-      exact Filter.Eventually.of_forall fun i ↦ (QuotientGroup.eq_one_iff (y i : G i)).mpr (y i).2
+      exact Filter.Eventually.of_forall fun i ↦ (QuotientGroup.eq_one_iff (y i : G i)).mpr
+          (y i).property
     · intro hker
       rw [MonoidHom.mem_ker] at hker
       change π (Filter.Product.mkMonoidHom F G x) = 1 at hker
@@ -845,7 +851,7 @@ theorem classExtension_abelian_perm_fin_three :
     have hcomm : ∀ x y : Equiv.Perm (Fin 3),
         Equiv.Perm.sign x = 1 → Equiv.Perm.sign y = 1 → x * y = y * x := by
       decide
-    exact ⟨⟨fun a b ↦ Subtype.ext (hcomm a.1 b.1 a.2 b.2)⟩⟩
+    exact ⟨⟨fun a b ↦ Subtype.ext (hcomm a.val b.val a.property b.property)⟩⟩
   · exact ((Quasivariety.mem_abelian_iff ℤˣ).mpr inferInstance).of_injective
       (QuotientGroup.kerLift Equiv.Perm.sign)
       (QuotientGroup.kerLift_injective Equiv.Perm.sign)

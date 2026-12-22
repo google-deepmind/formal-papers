@@ -49,6 +49,8 @@ This module extends `PaperLib.Computability.Complexity.BinaryArith.PolyTime` wit
   MIT Press (2009), ISBN 978-0-262-03384-8, Zbl 1187.68679.
 * S. Arora and B. Barak, *Computational Complexity: A Modern Approach*,
   Cambridge University Press (2009), ISBN 978-0-521-42426-4, Zbl 1193.68112.
+* Riley Brown, Istvan Miklos, *Fixed-Parameter Tractability of $t$-Uniform Hypergraphicality*,
+  arXiv:2606.08523 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 

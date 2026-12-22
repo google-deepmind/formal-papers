@@ -46,6 +46,8 @@ invariants under definitional equivalence across arbitrary signature universes (
 - Wilfrid Hodges (1993), *Model Theory*, Encyclopedia of Mathematics and its Applications 42,
   Cambridge University Press, `doi:10.1017/cbo9780511551574`.
 - Wilfrid Hodges (1997), *A Shorter Model Theory*, Cambridge University Press, ISBN 0-521-58713-1.
+* Patrick Lutz, James Walsh, *A theory satisfying a strong version of Tennenbaum's theorem*,
+  arXiv:2309.11598 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

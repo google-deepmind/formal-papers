@@ -18,7 +18,8 @@ import Mathlib.Probability.ConditionalExpectation
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.Probability.BrownianMotion.Martingale
 import TauCeti.Probability.Finance.SimpleStrategy.Approximation
-import TauCeti.Probability.Moments.Covariance
+import TauCeti.Probability.Moments.Covariance.Basic
+import TauCeti.Probability.Moments.Covariance.InfiniteMeasure
 
 /-!
 # Correlated Planar Brownian Motion and Orthogonal Decorrelation
@@ -50,7 +51,7 @@ characterization, Itô integral cross-covariation, and predictable indicator Lé
   `PaperLib.ProbabilityTheory.IsFilteredCorrelatedBrownian`,
   `PaperLib.ProbabilityTheory.IsFilteredCorrelatedBrownian.cov_eq`,
   `PaperLib.ProbabilityTheory.IsCorrelatedPreBrownian.ae_eq_of_one`,
-  `PaperLib.ProbabilityTheory.IsIndepBrownian.isCorrelatedBrownian_zero`,
+  `PaperLib.ProbabilityTheory.IsBrownianVector.isCorrelatedBrownian_zero`,
   `PaperLib.ProbabilityTheory.IsFilteredIndepPreBrownian.isFilteredCorrelatedBrownian_zero`.
 - `PaperLib.ProbabilityTheory.correlatedBMCoord`,
   `PaperLib.ProbabilityTheory.decorrelatedBMCoord`,
@@ -74,6 +75,8 @@ characterization, Itô integral cross-covariation, and predictable indicator Lé
 - O. Kallenberg, *Foundations of Modern Probability*, 3rd ed., Probability Theory and Stochastic
   Modelling 99, Springer Nature Switzerland, Cham, 2021, DOI `10.1007/978-3-030-61871-1`,
   ISBN `978-3-030-61871-1`.
+* Jacopo Borga, *The skew Brownian permuton: a new universality class for random constrained
+  permutations*, arXiv:2112.00156 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -401,18 +404,18 @@ theorem IsFilteredCorrelatedBrownian.indist_of_one
   (indist_iff_forall_ae_eq h.ae_continuous_fst h.ae_continuous_snd).mpr h.ae_eq_of_one
 
 /-- An independent planar pre-Brownian motion gives an uncorrelated (`ρ = 0`) pair `(W 0, W 1)`. -/
-theorem IsIndepPreBrownian.isCorrelatedPreBrownian_zero {W : Fin 2 → ℝ≥0 → Ω → ℝ}
-    (hW : IsIndepPreBrownian W P) : IsCorrelatedPreBrownian 0 (W 0) (W 1) P :=
-  ⟨by norm_num, hW.isProbabilityMeasure, hW.coord 0, hW.coord 1,
-    hW.isGaussianProcess_uncurry.comp_right
+theorem IsPreBrownianVector.isCorrelatedPreBrownian_zero {W : Fin 2 → ℝ≥0 → Ω → ℝ}
+    (hW : IsPreBrownianVector W P) : IsCorrelatedPreBrownian 0 (W 0) (W 1) P :=
+  ⟨by norm_num, hW.isProbabilityMeasure, hW.isPreBrownianReal 0, hW.isPreBrownianReal 1,
+    hW.isGaussianProcess.comp_right
       (fun p : Bool × ℝ≥0 ↦ (if p.1 then (0 : Fin 2) else 1, p.2)) |>.congr fun p ↦
       Eventually.of_forall fun _ ↦ by cases h1 : p.1 <;> simp [h1],
-    fun t s ↦ by rw [hW.covariance_eval_of_ne (show (0 : Fin 2) ≠ 1 by decide) t s, zero_mul]⟩
+    fun t s ↦ by rw [hW.covariance_eval (0 : Fin 2) 1 t s]; simp⟩
 
 /-- An independent planar Brownian motion gives an uncorrelated (`ρ = 0`) pair `(W 0, W 1)`. -/
-theorem IsIndepBrownian.isCorrelatedBrownian_zero {W : Fin 2 → ℝ≥0 → Ω → ℝ}
-    (hW : IsIndepBrownian W P) : IsCorrelatedBrownian 0 (W 0) (W 1) P :=
-  ⟨IsIndepPreBrownian.isCorrelatedPreBrownian_zero hW.toIsIndepPreBrownian,
+theorem IsBrownianVector.isCorrelatedBrownian_zero {W : Fin 2 → ℝ≥0 → Ω → ℝ}
+    (hW : IsBrownianVector W P) : IsCorrelatedBrownian 0 (W 0) (W 1) P :=
+  ⟨IsPreBrownianVector.isCorrelatedPreBrownian_zero hW.toIsPreBrownianVector,
     hW.ae_continuous 0, hW.ae_continuous 1⟩
 
 /-- A filtered independent planar pre-Brownian motion with continuous paths gives a filtered
@@ -467,29 +470,31 @@ private lemma one_sub_sq_nonneg_of_mem_Icc {ρ : ℝ} (hρ : ρ ∈ Set.Icc (-1 
 private lemma one_sub_sq_pos_of_mem_Ioo {ρ : ℝ} (hρ : ρ ∈ Set.Ioo (-1 : ℝ) 1) :
     0 < 1 - ρ ^ 2 := by nlinarith [hρ.1, hρ.2]
 
-/-- For any `ρ ∈ [-1, 1]`, `correlatedBMCoord ρ W` is pre-Brownian under `IsIndepPreBrownian`. -/
-theorem IsIndepPreBrownian.isPreBrownianReal_correlatedBMCoord {W : Fin 2 → ℝ≥0 → Ω → ℝ}
-    (hW : IsIndepPreBrownian W P) {ρ : ℝ} (hρ : ρ ∈ Set.Icc (-1 : ℝ) 1) :
+/-- For any `ρ ∈ [-1, 1]`, `correlatedBMCoord ρ W` is pre-Brownian under `IsPreBrownianVector`. -/
+theorem IsPreBrownianVector.isPreBrownianReal_correlatedBMCoord {W : Fin 2 → ℝ≥0 → Ω → ℝ}
+    (hW : IsPreBrownianVector W P) {ρ : ℝ} (hρ : ρ ∈ Set.Icc (-1 : ℝ) 1) :
     IsPreBrownianReal (correlatedBMCoord ρ W) P := by
-  let u : EuclideanSpace ℝ (Fin 2) := WithLp.toLp 2 ![ρ, Real.sqrt (1 - ρ ^ 2)]
-  have hu : ‖u‖ = 1 := by
-    have hsq : ‖u‖ ^ 2 = 1 := by
-      rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two]
-      simp [u, Real.norm_eq_abs, sq_abs, Real.sq_sqrt (one_sub_sq_nonneg_of_mem_Icc hρ)]
-    nlinarith [norm_nonneg u]
-  rw [show correlatedBMCoord ρ W = directionalBrownianProj u W by
-    ext t ω; simp [directionalBrownianProj_apply, Fin.sum_univ_two, u]]
-  exact hW.isPreBrownianReal_directionalBrownianProj hu
+  let A : Matrix (Fin 1) (Fin 2) ℝ := Matrix.of ![![ρ, Real.sqrt (1 - ρ ^ 2)]]
+  have hA : A * A.transpose = 1 := by
+    ext i j
+    fin_cases i; fin_cases j
+    simp only [Matrix.mul_apply, Matrix.transpose_apply, Matrix.one_apply_eq, Fin.sum_univ_two, A,
+      Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
+    rw [← sq, ← sq, Real.sq_sqrt (one_sub_sq_nonneg_of_mem_Icc hρ)]; ring
+  have hproc : (fun t ω ↦ A.mulVec (W · t ω) 0) = correlatedBMCoord ρ W := by
+    ext t ω
+    simp [A, Matrix.mulVec, dotProduct, Fin.sum_univ_two, correlatedBMCoord_apply]
+  exact hproc ▸ (hW.mulVec_of_mul_transpose_eq_one hA).isPreBrownianReal 0
 
 /-- **Cholesky correlated pre-Brownian construction**: for all `ρ ∈ [-1, 1]`,
 `(W 0, correlatedBMCoord ρ W)` is `IsCorrelatedPreBrownian ρ`. -/
-theorem IsIndepPreBrownian.isCorrelatedPreBrownian_correlatedBMCoord {W : Fin 2 → ℝ≥0 → Ω → ℝ}
-    (hW : IsIndepPreBrownian W P) {ρ : ℝ} (hρ : ρ ∈ Set.Icc (-1 : ℝ) 1) :
+theorem IsPreBrownianVector.isCorrelatedPreBrownian_correlatedBMCoord {W : Fin 2 → ℝ≥0 → Ω → ℝ}
+    (hW : IsPreBrownianVector W P) {ρ : ℝ} (hρ : ρ ∈ Set.Icc (-1 : ℝ) 1) :
     IsCorrelatedPreBrownian ρ (W 0) (correlatedBMCoord ρ W) P := by
   have := hW.isProbabilityMeasure
-  refine ⟨hρ, this, hW.coord 0,
-    IsIndepPreBrownian.isPreBrownianReal_correlatedBMCoord hW hρ, ?_, fun t s ↦ ?_⟩
-  · refine hW.isGaussianProcess_uncurry.of_isGaussianProcess fun p ↦ ?_
+  refine ⟨hρ, this, hW.isPreBrownianReal 0,
+    IsPreBrownianVector.isPreBrownianReal_correlatedBMCoord hW hρ, ?_, fun t s ↦ ?_⟩
+  · refine hW.isGaussianProcess.of_isGaussianProcess fun p ↦ ?_
     cases p.1 with
     | true => exact ⟨{(0, p.2)},
         { toFun z := z ⟨(0, p.2), by simp⟩
@@ -506,11 +511,13 @@ theorem IsIndepPreBrownian.isCorrelatedPreBrownian_correlatedBMCoord {W : Fin 2 
   · simp only [correlatedBMCoord_def]
     rw [show (fun ω ↦ ρ * W 0 s ω + Real.sqrt (1 - ρ ^ 2) * W 1 s ω) =
         (fun ω ↦ ρ * W 0 s ω) + (fun ω ↦ Real.sqrt (1 - ρ ^ 2) * W 1 s ω) from rfl,
-      covariance_add_right ((hW.coord 0).memLp_eval t (by simp))
-        (((hW.coord 0).memLp_eval s (by simp)).const_mul ρ)
-        (((hW.coord 1).memLp_eval s (by simp)).const_mul _),
-      covariance_const_mul_right, covariance_const_mul_right, (hW.coord 0).covariance_eval,
-      hW.covariance_eval_of_ne (show (0 : Fin 2) ≠ 1 by decide), mul_zero, add_zero, NNReal.coe_min]
+      covariance_add_right (hW.memLp_two_eval 0 t)
+        ((hW.memLp_two_eval 0 s).const_mul ρ)
+        ((hW.memLp_two_eval 1 s).const_mul _),
+      covariance_const_mul_right, covariance_const_mul_right,
+      (hW.isPreBrownianReal 0).covariance_eval,
+      show cov[W 0 t, W 1 s; P] = 0 by simpa using hW.covariance_eval (0 : Fin 2) 1 t s,
+      mul_zero, add_zero, NNReal.coe_min]
 
 private lemma ae_continuous_linearComb {X Y : ℝ≥0 → Ω → ℝ} {a b : ℝ}
     (hX : ∀ᵐ ω ∂P, Continuous (X · ω)) (hY : ∀ᵐ ω ∂P, Continuous (Y · ω)) :
@@ -520,10 +527,10 @@ private lemma ae_continuous_linearComb {X Y : ℝ≥0 → Ω → ℝ} {a b : ℝ
 
 /-- **Cholesky correlated Brownian construction**: for all `ρ ∈ [-1, 1]`,
 `(W 0, correlatedBMCoord ρ W)` is `IsCorrelatedBrownian ρ`. -/
-theorem IsIndepBrownian.isCorrelatedBrownian_correlatedBMCoord {W : Fin 2 → ℝ≥0 → Ω → ℝ}
-    (hW : IsIndepBrownian W P) {ρ : ℝ} (hρ : ρ ∈ Set.Icc (-1 : ℝ) 1) :
+theorem IsBrownianVector.isCorrelatedBrownian_correlatedBMCoord {W : Fin 2 → ℝ≥0 → Ω → ℝ}
+    (hW : IsBrownianVector W P) {ρ : ℝ} (hρ : ρ ∈ Set.Icc (-1 : ℝ) 1) :
     IsCorrelatedBrownian ρ (W 0) (correlatedBMCoord ρ W) P :=
-  ⟨IsIndepPreBrownian.isCorrelatedPreBrownian_correlatedBMCoord hW.toIsIndepPreBrownian hρ,
+  ⟨IsPreBrownianVector.isCorrelatedPreBrownian_correlatedBMCoord hW.toIsPreBrownianVector hρ,
     hW.ae_continuous 0, ae_continuous_linearComb (hW.ae_continuous 0) (hW.ae_continuous 1)⟩
 
 /-- For filtered independent `W` and `i ≠ j`, `ρ * W i + √(1 - ρ²) * W j` is filtered
@@ -536,27 +543,25 @@ theorem IsFilteredIndepPreBrownian.isFilteredPreBrownianReal_pair {ι : Type*}
   let Z : ℝ≥0 → Ω → ℝ := fun t ω ↦ ρ * W i t ω + Real.sqrt (1 - ρ ^ 2) * W j t ω
   have hi := hW.coord_isFilteredPreBrownianReal i; have hj := hW.coord_isFilteredPreBrownianReal j
   have hadp : Adapted ℱ Z := fun t ↦ ((hi.adapted t).const_mul ρ).add ((hj.adapted t).const_mul _)
-  have h0 : ∀ᵐ ω ∂P, Z 0 ω = 0 := by
-    filter_upwards [hi.eval_zero_ae_eq_zero, hj.eval_zero_ae_eq_zero] with ω h0i h0j
-    simp [Z, h0i, h0j]
-  have hlaw : ∀ ⦃s t : ℝ≥0⦄, s ≤ t → HasLaw (Z t - Z s) (gaussianReal 0 (t - s)) P :=
-    fun s t hst ↦ by
-      have hind_ij : IndepFun (fun ω ↦ ρ * (W i t ω - W i s ω))
-          (fun ω ↦ Real.sqrt (1 - ρ ^ 2) * (W j t ω - W j s ω)) P :=
-        ((hW.2.2.2 hst).1.indepFun hij).comp (measurable_const.mul measurable_id)
-          (measurable_const.mul measurable_id)
-      have hsum_law := gaussianReal_add_gaussianReal_of_indepFun hind_ij
-        (gaussianReal_const_mul (hi.hasLaw_sub_of_le hst) ρ)
-        (gaussianReal_const_mul (hj.hasLaw_sub_of_le hst) (Real.sqrt (1 - ρ ^ 2)))
-      have hvar : (NNReal.mk (ρ ^ 2) (sq_nonneg ρ)) * (t - s) +
-          (NNReal.mk ((Real.sqrt (1 - ρ ^ 2)) ^ 2) (sq_nonneg _)) * (t - s) = t - s := by
-        ext; push_cast; rw [Real.sq_sqrt (one_sub_sq_nonneg_of_mem_Icc hρ)]; ring
-      have heq_sub : Z t - Z s = (fun ω ↦ ρ * (W i t ω - W i s ω)) +
-          fun ω ↦ Real.sqrt (1 - ρ ^ 2) * (W j t ω - W j s ω) := by
-        ext ω; simp only [Z, Pi.sub_apply, Pi.add_apply]; ring
-      refine ⟨Measurable.aemeasurable
-        (Measurable.sub ((hadp t).mono (ℱ.le t) le_rfl) ((hadp s).mono (ℱ.le s) le_rfl)), ?_⟩
-      simp only [mul_zero, add_zero] at hsum_law; rw [heq_sub, hsum_law, hvar]
+  have hlaw : ∀ t : ℝ≥0, HasLaw (Z t) (gaussianReal 0 t) P := fun t ↦ by
+    have h0t : (0 : ℝ≥0) ≤ t := zero_le
+    have hind_ij : IndepFun (fun ω ↦ ρ * (W i t ω - W i 0 ω))
+        (fun ω ↦ Real.sqrt (1 - ρ ^ 2) * (W j t ω - W j 0 ω)) P :=
+      ((hW.2.2.2 h0t).1.indepFun hij).comp (measurable_const.mul measurable_id)
+        (measurable_const.mul measurable_id)
+    have hsum_law := gaussianReal_add_gaussianReal_of_indepFun hind_ij
+      (gaussianReal_const_mul (hi.hasLaw_sub_of_le h0t) ρ)
+      (gaussianReal_const_mul (hj.hasLaw_sub_of_le h0t) (Real.sqrt (1 - ρ ^ 2)))
+    have hvar : (NNReal.mk (ρ ^ 2) (sq_nonneg ρ)) * t +
+        (NNReal.mk ((Real.sqrt (1 - ρ ^ 2)) ^ 2) (sq_nonneg _)) * t = t := by
+      ext; push_cast; rw [Real.sq_sqrt (one_sub_sq_nonneg_of_mem_Icc hρ)]; ring
+    have heq_ae : Z t =ᵐ[P] (fun ω ↦ ρ * (W i t ω - W i 0 ω)) +
+        fun ω ↦ Real.sqrt (1 - ρ ^ 2) * (W j t ω - W j 0 ω) := by
+      filter_upwards [hi.eval_zero_ae_eq_zero, hj.eval_zero_ae_eq_zero] with ω h0i h0j
+      simp [Z, h0i, h0j]
+    refine ⟨Measurable.aemeasurable ((hadp t).mono (ℱ.le t) le_rfl), ?_⟩
+    simp only [tsub_zero, mul_zero, add_zero] at hsum_law
+    rw [Measure.map_congr heq_ae, hsum_law, hvar]
   have hind : ∀ ⦃s t : ℝ≥0⦄, s ≤ t → Indep (MeasurableSpace.comap (Z t - Z s) inferInstance)
       (ℱ s) P := fun s t hst ↦ by
     rw [show Z t - Z s = (fun v : ι → ℝ ↦ ρ * v i + Real.sqrt (1 - ρ ^ 2) * v j) ∘
@@ -564,7 +569,7 @@ theorem IsFilteredIndepPreBrownian.isFilteredPreBrownianReal_pair {ι : Type*}
     exact indep_of_indep_of_le_left (hW.2.2.2 hst).2 (MeasurableSpace.comap_mono
       (Measurable.comap_le (f := fun v : ι → ℝ ↦ ρ * v i + Real.sqrt (1 - ρ ^ 2) * v j)
         (by fun_prop)))
-  exact hadp.isFilteredPreBrownianReal h0 hlaw hind
+  exact hadp.isFilteredPreBrownianReal hlaw hind
 
 /-- **Filtered Cholesky correlated Brownian construction**: for all `ρ ∈ [-1, 1]`,
 `(W 0, correlatedBMCoord ρ W)` is `IsFilteredCorrelatedBrownian ℱ ρ`. -/
@@ -644,7 +649,7 @@ theorem IsFilteredCorrelatedBrownian.isFilteredCorrelatedBrownian_decorrelatedBM
   have hX := hXY.isFilteredPreBrownianReal_fst
   have hB := hXY.isFilteredPreBrownianReal_decorrelatedBMCoord hρ
   exact ⟨by norm_num, hXY.isProbabilityMeasure, hX, hB, hXY.ae_continuous_fst,
-    (hXY.isBrownianReal_decorrelatedBMCoord hρ).2,
+    (hXY.isBrownianReal_decorrelatedBMCoord hρ).cont,
     ((hXY.martingale_mul_sub.sub (hX.martingale_sq_sub.smul ρ)).smul
       (Real.sqrt (1 - ρ ^ 2))⁻¹).congr
       (fun t ↦ (((hX.adapted t).mul (hB.adapted t)).sub measurable_const).stronglyMeasurable)
@@ -719,7 +724,7 @@ theorem brownianIntegrable_of_isStronglyPredictable_bdd [IsFiniteMeasure P]
     {H : ℝ≥0 → Ω → ℝ} (hH : IsStronglyPredictable ℱ H) (C : ℝ)
     (hb : ∀ t ω, ‖H t ω‖ ≤ C) : BrownianIntegrable ℱ P H := by
   refine ⟨hH, fun T ↦ ?_⟩
-  rw [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def]
+  rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← timeMeasure_def]
   exact MemLp.of_bound (hH.mono ℱ.predictable_le_prod).aestronglyMeasurable C
     (.of_forall fun p ↦ hb p.1 p.2)
 
@@ -1038,7 +1043,7 @@ theorem IsFilteredCorrelatedBrownian.martingale_itoIntegral_mul_of_zero {B₁ B�
   have hc₁ := hB.ae_continuous_fst; have hc₂ := hB.ae_continuous_snd
   let M₁ := hB₁.itoIntegral H; let M₂ := hB₂.itoIntegral K
   have hM₁ := hB₁.martingale_itoIntegral hc₁ hH; have hM₂ := hB₂.martingale_itoIntegral hc₂ hK
-  refine ⟨fun t ↦ (hM₁.stronglyAdapted t).mul (hM₂.stronglyAdapted t), fun s t hst ↦ ?_⟩
+  refine ⟨fun t ↦ (hM₁.stronglyAdapted t).mul (hM₂.stronglyAdapted t), fun {s t} hst ↦ ?_⟩
   have hL2_1 (u : ℝ≥0) : MemLp (M₁ u) 2 P := hB₁.memLp_itoIntegral hc₁ hH u
   have hL2_2 (u : ℝ≥0) : MemLp (M₂ u) 2 P := hB₂.memLp_itoIntegral hc₂ hK u
   have hD₁ := (hL2_1 t).sub (hL2_1 s); have hD₂ := (hL2_2 t).sub (hL2_2 s)
@@ -1370,9 +1375,9 @@ theorem exists_nontrivial_isFilteredCorrelatedBrownian {ρ : ℝ} (hρ : ρ ∈ 
     correlatedBMCoord ρ (piGluedWienerProcess (Fin 2)), inferInstance,
     IsFilteredIndepPreBrownian.isFilteredCorrelatedBrownian_correlatedBMCoord
       (isFilteredIndepPreBrownian_piGluedWienerProcess (Fin 2))
-      (fun i ↦ (isIndepBrownian_piGluedWienerProcess (Fin 2)).ae_continuous i) hρ,
-    IsIndepBrownian.isCorrelatedBrownian_correlatedBMCoord
-      (isIndepBrownian_piGluedWienerProcess (Fin 2)) hρ⟩
+      (fun i ↦ (isBrownianVector_piGluedWienerProcess (Fin 2)).ae_continuous i) hρ,
+    IsBrownianVector.isCorrelatedBrownian_correlatedBMCoord
+      (isBrownianVector_piGluedWienerProcess (Fin 2)) hρ⟩
 
 /-- **Sharpness at `ρ = 1`**: independent planar Brownian coordinates `(W 0, W 1)` on the
 canonical glued Wiener space cannot have correlation `1`. -/
@@ -1382,8 +1387,8 @@ theorem not_isCorrelatedPreBrownian_one_piGluedWiener :
         (piGluedWienerProcess (Fin 2) 1) (piGluedWienerMeasure (Fin 2)) := by
   refine ⟨inferInstance, fun h ↦ ?_⟩
   have hcov := h.cov_eq 1 1
-  rw [(isIndepPreBrownian_piGluedWienerProcess (Fin 2)).covariance_eval_of_ne
-    (show (0 : Fin 2) ≠ 1 by decide) 1 1] at hcov; norm_num at hcov
+  rw [(isPreBrownianVector_piGluedWienerProcess (Fin 2)).covariance_eval (0 : Fin 2) 1 1 1] at hcov
+  norm_num at hcov
 
 end WienerRealizations
 

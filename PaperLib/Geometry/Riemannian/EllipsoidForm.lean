@@ -19,7 +19,14 @@ import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Measure
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 
-/-! # Ellipsoid Volume Density, Form Pullbacks, Perturbation Bounds, and Harmonic Formula -/
+/-! # Ellipsoid Volume Density, Form Pullbacks, Perturbation Bounds, and Harmonic Formula
+
+## References
+
+* Anandateertha Mangasuli, Aditya Tiwari, *On the eigenvalues of the Laplacian on ellipsoids
+  obtained as perturbation of unit sphere*, arXiv:2201.07015 (2022) (source licensed under CC0
+  1.0).
+-/
 @[expose] public section
 noncomputable section
 open Bundle FiberBundle Function LinearMap Manifold MeasureTheory Metric Module Set Topology
@@ -41,12 +48,12 @@ local notation "M0" => closedMassBilinForm (𝓡 2) UnitSphereTwo
 local notation "D0" => closedDirichletBilinForm (𝓡 2) UnitSphereTwo
 private theorem unitSphereTwo_coord_sq_sum (u : UnitSphereTwo) :
     ιS u 0 ^ 2 + ιS u 1 ^ 2 + ιS u 2 ^ 2 = 1 := by
-  have hnorm : ‖ιS u‖ ^ 2 = 1 := by rw [mem_sphere_zero_iff_norm.mp u.2, one_pow]
+  have hnorm : ‖ιS u‖ ^ 2 = 1 := by rw [mem_sphere_zero_iff_norm.mp u.property, one_pow]
   rw [EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_three] at hnorm
   simpa only [Real.norm_eq_abs, sq_abs, add_assoc] using hnorm
 
 private theorem continuous_sphere_coord (i : Fin 3) : Continuous fun u : UnitSphereTwo ↦ ιS u i :=
-  (EuclideanSpace.proj i).continuous.comp continuous_subtype_val
+  (EuclideanSpace.proj i).continuous.comp continuous_subtypeVal
 
 /-- Surface area Jacobian density `√((B C u₀)² + (A C u₁)² + (A B u₂)²)` of `E_{A,B,C}` on `S²`. -/
 def ellipsoidDensity (A B C : ℝ) (u : UnitSphereTwo) : ℝ :=
@@ -1129,7 +1136,7 @@ private theorem integral_sphereEval_eq_of_gauss_eq {d : ℕ} {R₁ R₂ : MvPoly
       c * ((3 + (d : ℝ)) / 2) * ∫ u : UnitSphereTwo, sphereEval R₂ u ∂unifS := by
   have hp1 := integral_eval_mul_eval_mul_exp_neg_norm_sq hR₁ (isHomogeneous_one (Fin 3) ℝ)
   have hp2 := integral_eval_mul_eval_mul_exp_neg_norm_sq hR₂ (isHomogeneous_one (Fin 3) ℝ)
-  simp only [map_one, mul_one, ContinuousMap.one_apply, Fintype.card_fin, Nat.cast_ofNat,
+  simp only [map_one, mul_one, one_apply, Fintype.card_fin, Nat.cast_ofNat,
     Nat.cast_zero, add_zero] at hp1 hp2
   let S_meas := (volume : Measure EllipsoidAmbient).toSphere
   have hS_pos : 0 < (S_meas Set.univ).toReal := ENNReal.toReal_pos
@@ -1265,7 +1272,8 @@ private theorem euler_sphereEval_sum {l : ℕ} {R : MvPolynomial (Fin 3) ℝ} (h
     ∑ i : Fin 3, ιS u i * sphereEval (pderiv i R) u = (l : ℝ) * sphereEval R u := by
   have heu := congrArg (fun F ↦ sphereEval F u) hR.sum_X_mul_pderiv
   rw [sphereEval_apply, sphereEval_apply] at heu
-  simpa only [map_sum, map_mul, nsmul_eq_mul, map_natCast, eval_X, ← sphereEval_apply] using heu
+  simp only [map_sum, map_mul, nsmul_eq_mul, map_natCast, eval_X, ← sphereEval_apply] at heu
+  simpa only [Algebra.algebraMap_self, RingHom.id_apply] using heu
 
 private theorem ambGrad_smoothSpherePoly_coord {l : ℕ} {P : MvPolynomial (Fin 3) ℝ}
     (hPhom : P.IsHomogeneous l) (u : UnitSphereTwo) (k : Fin 3) :
@@ -1357,14 +1365,14 @@ theorem ellipsoidRayleighPert_sphereEval (α β γ : ℝ) {l : ℕ} {P Q : MvPol
         (inner_mgradient_sphereEval (d := 2) P Q u)
       rw [euler_sphereEval_sum hPhom u, euler_sphereEval_sum hQhom u] at h1
       exact h1.trans (by
-        simp only [A_P, map_sum, map_mul, ContinuousMap.sum_apply, ContinuousMap.mul_apply]
+        simp only [A_P, map_sum, map_mul, sum_apply, mul_apply]
         ring)
     dsimp only [dirPertIntegrand, massPertWeight]
     rw [hinner, smoothSpherePoly_apply, smoothSpherePoly_apply]
     simp only [ambGrad_smoothSpherePoly_coord hPhom u, ambGrad_smoothSpherePoly_coord hQhom u,
       G_P, D_P, hBP, U2_P, map_sum, map_sub, map_add, map_smul, map_mul, map_pow,
-      ContinuousMap.sum_apply, ContinuousMap.sub_apply, ContinuousMap.add_apply,
-      ContinuousMap.smul_apply, ContinuousMap.mul_apply, ContinuousMap.pow_apply, smul_eq_mul,
+      sum_apply, sub_apply, add_apply,
+      smul_apply, mul_apply, pow_apply, smul_eq_mul,
       hX_app]
     rw [Fin.sum_univ_three, Fin.sum_univ_three, Fin.sum_univ_three]
     simp only [ellipsoidWeight_zero, ellipsoidWeight_one, ellipsoidWeight_two]
@@ -1381,8 +1389,8 @@ theorem ellipsoidRayleighPert_sphereEval (α β γ : ℝ) {l : ℕ} {P Q : MvPol
         spherePolyIntegral (H_P k) by
       rw [spherePolyIntegral_apply]
       exact integral_congr_ae (ae_of_all _ fun _ ↦ by
-        simp only [H_P, U2_P, map_sub, map_smul, map_mul, map_pow, ContinuousMap.sub_apply,
-          ContinuousMap.smul_apply, ContinuousMap.mul_apply, ContinuousMap.pow_apply, smul_eq_mul,
+        simp only [H_P, U2_P, map_sub, map_smul, map_mul, map_pow, sub_apply,
+          smul_apply, mul_apply, pow_apply, smul_eq_mul,
           hX_app]
         ring)]
     simp only [G_P, H_P, map_sub, map_add, map_smul, smul_eq_mul]
@@ -1411,12 +1419,12 @@ theorem ground_producers_self (p : Ellipsoid one_pos one_pos one_pos) :
     ellipsoidDensityOne = 1 ∧ ellipsoidPullOne p = 1 ∧
       massPertOne + dirPertOne = 2 * riemannianTotalVolume (𝓡 2) UnitSphereTwo := by
   have hconst : (smoothSpherePoly 1 : UnitSphereTwo → ℝ) = fun _ ↦ (1 : ℝ) :=
-    funext fun _ ↦ by rw [smoothSpherePoly_apply, map_one, ContinuousMap.one_apply]
+    funext fun _ ↦ by rw [smoothSpherePoly_apply, map_one, one_apply]
   have hm : massPertOne = 2 * riemannianTotalVolume (𝓡 2) UnitSphereTwo := by
     rw [massPertOne, smoothSphereOne, ellipsoidMassPert_apply, integral_congr_ae (ae_of_all _
       fun u ↦ show ((1 + 1 + 1) - ∑ k : Fin 3, eW 1 1 1 k * ιS u k ^ 2) *
         smoothSpherePoly 1 u * smoothSpherePoly 1 u = 2 by
-      rw [smoothSpherePoly_apply, map_one, ContinuousMap.one_apply, Fin.sum_univ_three,
+      rw [smoothSpherePoly_apply, map_one, one_apply, Fin.sum_univ_three,
         ellipsoidWeight_zero, ellipsoidWeight_one, ellipsoidWeight_two]
       linarith [unitSphereTwo_coord_sq_sum u]), integral_const, smul_eq_mul,
       ← riemannianTotalVolume_def, mul_comm]

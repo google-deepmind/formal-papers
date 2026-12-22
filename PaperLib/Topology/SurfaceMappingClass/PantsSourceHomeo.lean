@@ -57,11 +57,11 @@ private theorem mkGlued_eq_of_seam_pair (γF : Γ) (q : ι) (k : Fin 3) (u₁ u�
     have hx1_L : (x₁ : ℍ) ∈ closure (leftHalfPlane M) := by
       rw [show M = geodesicBetween ((P.hex q).vertex (seamSide k))
         ((P.hex q).vertex (seamSide k + 1)) from P.sideLine_def q (seamSide k)]
-      exact ((P.hex q).mem_carrier_iff x₁).1 x₁.2 (seamSide k)
+      exact ((P.hex q).mem_carrier_iff x₁).1 x₁.property (seamSide k)
     have hx2_L : (x₂ : ℍ) ∈ closure (leftHalfPlane M) := by
       rw [show M = geodesicBetween ((P.hex q).vertex (seamSide k))
         ((P.hex q).vertex (seamSide k + 1)) from P.sideLine_def q (seamSide k)]
-      exact ((P.hex q).mem_carrier_iff x₂).1 x₂.2 (seamSide k)
+      exact ((P.hex q).mem_carrier_iff x₂).1 x₂.property (seamSide k)
     have hx1_R : (x₁ : ℍ) ∈ closure (rightHalfPlane M) := by
       rw [← geodesicReflection_mem_closure_leftHalfPlane_iff, hx12,
         geodesicReflection_geodesicReflection]
@@ -69,7 +69,7 @@ private theorem mkGlued_eq_of_seam_pair (γF : Γ) (q : ι) (k : Fin 3) (u₁ u�
     have hx1_on : (x₁ : ℍ) ∈ Set.range (geodesicLine M) := by
       rw [← closure_leftHalfPlane_inter_closure_rightHalfPlane]; exact ⟨hx1_L, hx1_R⟩
     have hx1_side : (x₁ : ℍ) ∈ (P.hex q).side (seamSide k) :=
-      mem_side_of_mem_carrier_and_range (P.hex q) (seamSide k) x₁.2
+      mem_side_of_mem_carrier_and_range (P.hex q) (seamSide k) x₁.property
         (by rwa [← P.sideLine_def q (seamSide k)])
     have hx_eq : x₁ = x₂ := Subtype.ext (by
       have hfix := (geodesicReflection_apply_eq_self_iff M x₁).2 hx1_on
@@ -495,9 +495,9 @@ def sourceTileRealization : TileRealization P (MulEquiv.refl Γ) where
   tileMap p b x := if b = false then (x : ℍ) else geodesicReflection (P.seam p) (x : ℍ)
   continuous_tileMap p b := by
     cases b
-    · simpa using continuous_subtype_val
+    · simpa using continuous_subtypeVal
     · change Continuous (fun x : (P.hex p).carrier ↦ geodesicReflection (P.seam p) (x : ℍ))
-      exact (geodesicReflection (P.seam p)).continuous.comp continuous_subtype_val
+      exact (geodesicReflection (P.seam p)).continuous.comp continuous_subtypeVal
   respects_tileStep {t₁ t₂} h := by
     have hsm : ∀ t : P.Tile, (t.1 : PSL(2, ℝ)) •
         (if t.2.2.1 = false then (t.2.2.2 : ℍ)
@@ -591,7 +591,7 @@ def sourceTileRealization : TileRealization P (MulEquiv.refl Γ) where
         · obtain ⟨u, huS, huw⟩ := hcov₂ ρ hρ (hρr.trans (min_le_right _ _)) w
             ⟨by rwa [hz2] at hw, by rwa [hclL']⟩
           exact ⟨u, ⟨by rw [hstar]; exact Or.inr huS, by rwa [huw]⟩, huw⟩
-    rcases mem_carrier_six_trichotomy (P.hex p) x.2 with hint | ⟨s, hcs⟩ | ⟨k, hss⟩
+    rcases mem_carrier_six_trichotomy (P.hex p) x.property with hint | ⟨s, hcs⟩ | ⟨k, hss⟩
     · have hstar := (P.starTiles_interior γ p b x hint).1
       obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.1 isOpen_interior (x : ℍ) hint
       refine ⟨r, hr, ?_, ?_⟩
@@ -959,7 +959,7 @@ theorem exists_pos_collar_sep [DiscreteTopology Γ] :
     classical
     choose d hd_pos hd_le using hγ_pos
     let vals : Finset ℝ := insert 1 (hS_fin.toFinset.attach.image fun x ↦
-      d x.1 (hS_fin.mem_toFinset.1 x.2))
+      d x.val (hS_fin.mem_toFinset.1 x.property))
     have hvals_ne : vals.Nonempty := Finset.insert_nonempty _ _
     set δ : ℝ := vals.inf' hvals_ne id
     have hδ_pos : 0 < δ := by
@@ -968,7 +968,7 @@ theorem exists_pos_collar_sep [DiscreteTopology Γ] :
       rcases Finset.mem_insert.1 hy with rfl | hy'
       · norm_num
       · obtain ⟨x, _, rfl⟩ := Finset.mem_image.1 hy'
-        exact hd_pos x.1 (hS_fin.mem_toFinset.1 x.2)
+        exact hd_pos x.val (hS_fin.mem_toFinset.1 x.property)
     have hδ_le1 : δ ≤ 1 := Finset.inf'_le id (Finset.mem_insert_self 1 _)
     refine ⟨δ, hδ_pos, fun γ hdisj z₁ hz₁ z₂ hz₂ ↦ ?_⟩
     by_cases hle1 : dist z₁ z₂ ≤ 1

@@ -3,7 +3,7 @@ module
 public import PaperLib.Analysis.SpecialFunctions.MeijerG.ContourShift
 public import PaperLib.Analysis.SpecialFunctions.Racah
 
-import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Sector
 
 /-!
 # Mellin–Barnes Contour Representations of Generalized Hypergeometric Functions
@@ -43,6 +43,12 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
 * `Hypergeometric.generalized_succ_eq_holomorphicMellinInv_of_sum_lt`
 * `Hypergeometric.holomorphicMellinInv_meijerGKernel_one_one_half`
 * `Hypergeometric.not_generalized_eq_holomorphicMellinInv_zero_one`
+
+## References
+
+* K. A. Penson, K. Górska, A. Horzela, G. H. E. Duchamp, *Hausdorff moment problem for
+  combinatorial numbers of Brown and Tutte: exact solution*, arXiv:2209.06574 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -142,12 +148,17 @@ private lemma norm_Gamma_of_one_le_re_bounds {s : ℂ} (hs1 : 1 ≤ s.re) :
   have hs_pos : 0 < s.re := by linarith
   have hs0 : s ≠ 0 := fun h ↦ by simp [h] at hs_pos
   have hnorm1 : 1 ≤ ‖s‖ := hs1.trans ((le_abs_self s.re).trans (Complex.abs_re_le_norm s))
-  have hst := TauCeti.abs_log_norm_Gamma_sub_stirling_le (s := s) (δ := Real.pi / 2)
-    (by positivity) (by linarith [Real.pi_pos])
-    (by linarith [abs_arg_le_pi_div_two_of_re_pos hs_pos]) hs0
-  rw [Real.cos_pi_div_two, sub_zero, one_pow, one_mul] at hst
-  have herr : 2 / ‖s‖ ≤ 2 := div_le_self zero_le_two hnorm1
-  have ⟨hlo, hhi⟩ := abs_le.mp hst
+  have hst := TauCeti.abs_log_norm_Gamma_sub_stirling_lt (s := s) (δ := Real.pi / 2)
+    (by positivity) (by linarith [abs_arg_le_pi_div_two_of_re_pos hs_pos]) hs0
+  have hsin : Real.sin (Real.pi / 2 / 2) ^ 2 = 1 / 2 := by
+    rw [show Real.pi / 2 / 2 = Real.pi / 4 by ring, Real.sin_pi_div_four, div_pow,
+      Real.sq_sqrt zero_le_two]
+    norm_num
+  rw [hsin] at hst
+  have herr : 1 / (12 * (1 / 2) * ‖s‖) ≤ 2 := by
+    have : (1 : ℝ) ≤ 12 * (1 / 2) * ‖s‖ := by linarith
+    exact (div_le_one (by linarith)).mpr this |>.trans (by norm_num)
+  have ⟨hlo, hhi⟩ := abs_le.mp hst.le
   have hgn_pos : 0 < ‖Complex.Gamma s‖ := norm_pos_iff.mpr (Complex.Gamma_ne_zero_of_re_pos hs_pos)
   have hsqrt : Real.exp (Real.log (2 * Real.pi) / 2) = Real.sqrt (2 * Real.pi) := by
     rw [Real.sqrt_eq_rpow, Real.rpow_def_of_pos (by positivity : (0 : ℝ) < 2 * Real.pi), mul_comm,
@@ -588,7 +599,7 @@ private lemma meijerGKernel_one_p_residue_eq_generalizedCoeff {p q : ℕ}
       ((∏ i : Fin p, Complex.Gamma (a i)) / (∏ j : Fin q, Complex.Gamma (b j))) *
         generalizedCoeff a b z k := by
   have hexp : Complex.exp (-(-(k : ℂ)) * Complex.log (-z)) = (-1 : ℂ) ^ k * z ^ k := by
-    rw [neg_neg, Complex.exp_nat_mul, Complex.exp_log hnegz_ne, neg_eq_neg_one_mul, mul_pow]
+    rw [neg_neg, exp_natCast_mul, Complex.exp_log hnegz_ne, neg_eq_neg_one_mul, mul_pow]
   have hnum : (∏ i : Fin p, Complex.Gamma (a i - (-(k : ℂ)))) =
       (∏ i : Fin p, Complex.Gamma (a i)) * (∏ i : Fin p, (ascPochhammer ℂ k).eval (a i)) := by
     rw [← Finset.prod_mul_distrib]
@@ -706,7 +717,7 @@ private lemma norm_meijerGKernel_one_p_left_master {p q : ℕ} (hpq : p ≤ q + 
           simp only [Finset.prod_mul_distrib,
             ← Real.rpow_sum_of_pos (by linarith : (0 : ℝ) < (N : ℝ) + 2),
             ← Real.rpow_sum_of_pos (by linarith [abs_nonneg t] : (0 : ℝ) < |t| + 2),
-            Finset.prod_const, Finset.card_fin, ← Real.exp_nat_mul, B]
+            Finset.prod_const, Finset.card_fin, ← Real.exp_natCast_mul, B]
   have hexp_comb :
       Real.exp (-Real.pi * |t|) * Real.exp ((d : ℝ) * (Real.pi * |t| / 2)) =
         Real.exp (-Real.pi / 2 * (1 + (p : ℝ) - (q : ℝ)) * |t|) := by

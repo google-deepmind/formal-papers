@@ -68,6 +68,12 @@ bilinear form on parametrized planar curves in `EuclideanSpace ℝ (Fin 2)`:
   `BoundaryElement.twoPanelSingleLayerMatrix`, `BoundaryElement.twoPanelSingleLayerMatrix_posDef`,
   `BoundaryElement.dotProduct_mulVec_twoPanelLogMatrix_neg`,
   `BoundaryElement.not_posSemidef_twoPanelLogMatrix`.
+
+## References
+
+* Antonella Falini, Carlotta Giannelli, Tadej Kanduc, Maria Lucia Sampoli, Alessandra Sestini,
+  *An adaptive IGA-BEM with hierarchical B-splines based on quasi-interpolation quadrature
+  schemes*, arXiv:1807.03563 (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -933,7 +939,8 @@ theorem integral_log_norm_circleMap_sub_mul_cos {ζ : ℂ} (hζ : ‖ζ‖ ≤ 1
         Real.continuous_cos).aestronglyMeasurable
     have hbound_int : Integrable bound μ := (integrableOn_const (hs := measure_Ioc_lt_top.ne)).add
       ((intervalIntegrable_iff_integrableOn_Ioc_of_le Real.two_pi_pos.le).mp
-        ((circleIntegrable_def _ _ _).mp (circleIntegrable_log_norm_sub_const 1)).abs)
+        ((circleIntegrable_def _ _ _).mp
+          (by fun_prop : CircleIntegrable (fun x ↦ Real.log ‖x - ζ‖) 0 1)).abs)
     have hae_ne := ae_circleMap_ne_of_sphere ζ
     have h_bound (n : ℕ) : ∀ᵐ θ ∂μ, ‖F n θ‖ ≤ bound θ := by
       filter_upwards [hae_ne] with θ hne
@@ -1072,10 +1079,12 @@ theorem integral_log_abs_sub_mul_div_sqrt_one_sub_sq
     linarith [congrArg (· * Real.cos θ) hlog]
   have hi₁ : IntervalIntegrable (fun θ ↦ Real.log ‖circleMap 0 1 θ - ζ₁‖ * Real.cos θ)
       volume 0 (2 * Real.pi) := ((circleIntegrable_def _ _ _).mp
-    (circleIntegrable_log_norm_sub_const 1)).mul_continuousOn Real.continuous_cos.continuousOn
+    (by fun_prop : CircleIntegrable (fun x ↦ Real.log ‖x - ζ₁‖) 0 1)).mul_continuousOn
+      Real.continuous_cos.continuousOn
   have hi₂ : IntervalIntegrable (fun θ ↦ Real.log ‖circleMap 0 1 θ - ζ₂‖ * Real.cos θ)
       volume 0 (2 * Real.pi) := ((circleIntegrable_def _ _ _).mp
-    (circleIntegrable_log_norm_sub_const 1)).mul_continuousOn Real.continuous_cos.continuousOn
+    (by fun_prop : CircleIntegrable (fun x ↦ Real.log ‖x - ζ₂‖) 0 1)).mul_continuousOn
+      Real.continuous_cos.continuousOn
   have hi₃ : IntervalIntegrable (fun θ ↦ Real.log 2 * Real.cos θ) volume 0 (2 * Real.pi) :=
     (continuous_const.mul Real.continuous_cos).intervalIntegrable _ _
   have hi_cos := ((hi₁.add hi₂).sub hi₃).congr_codiscreteWithin heq_cod.symm

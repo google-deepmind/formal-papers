@@ -54,6 +54,12 @@ unconditional signed, directed, and reversed walk formulas for effective resista
   `ElectricalNetwork.toMultigraph_effectiveResistance_eq_sum_pinv_directedWalk`,
   `ElectricalNetwork.toMultigraph_effectiveResistance_eq_sum_pinv_reversedWalk`.
 - **Non-vacuity witness**: `ElectricalNetwork.triangle_incidence_pinv_witness`.
+
+## References
+
+* Ali Azimi, Mohammad Farrokhi Derakhshandeh Ghouchan, *Explicit formulas for matrices
+  associated to ladder, circular ladder, and Mobius ladder graphs*, arXiv:2306.10497 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -75,41 +81,41 @@ private def Iso.restrictEquiv {α α' β β' : Type*} {G : Graph α β} {H : Gra
       (e.vertexEquiv.trans (Equiv.subtypeEquivRight (by simp)))
   edgeEquiv :=
     { toFun := fun a ↦
-        ⟨(e.edgeEquiv ⟨a.1, a.2.1⟩).1,
-          ⟨(e.edgeEquiv ⟨a.1, a.2.1⟩).2, by simpa using a.2.2⟩⟩
+        ⟨(e.edgeEquiv ⟨a.val, a.property.1⟩).val,
+          ⟨(e.edgeEquiv ⟨a.val, a.property.1⟩).property, by simpa using a.property.2⟩⟩
       invFun := fun b ↦
-        ⟨(e.edgeEquiv.symm ⟨b.1, b.2.1⟩).1,
-          ⟨(e.edgeEquiv.symm ⟨b.1, b.2.1⟩).2,
-            (e.mem_mapEdgeSet_iff T ⟨b.1, b.2.1⟩).mp b.2.2⟩⟩
+        ⟨(e.edgeEquiv.symm ⟨b.val, b.property.1⟩).val,
+          ⟨(e.edgeEquiv.symm ⟨b.val, b.property.1⟩).property,
+            (e.mem_mapEdgeSet_iff T ⟨b.val, b.property.1⟩).mp b.property.2⟩⟩
       left_inv := fun a ↦ Subtype.ext <| by simp
       right_inv := fun b ↦ Subtype.ext <| by simp }
   map_isLink_iff a x y := by
     simp only [Equiv.coe_fn_mk, Equiv.trans_apply, Equiv.subtypeEquivRight_apply,
       restrict_isLink]
-    have hmem : (e.edgeEquiv ⟨a.1, a.2.1⟩ : β') ∈ e.mapEdgeSet T ↔ a.1 ∈ T := by
+    have hmem : (e.edgeEquiv ⟨a.val, a.property.1⟩ : β') ∈ e.mapEdgeSet T ↔ a.val ∈ T := by
       simp [e.mem_mapEdgeSet_iff]
     have hlink :
-        H.IsLink (e.edgeEquiv ⟨a.1, a.2.1⟩ : β') (e.vertexEquiv ⟨x.1, x.2⟩ : α')
-            (e.vertexEquiv ⟨y.1, y.2⟩ : α') ↔
-          G.IsLink a.1 x.1 y.1 :=
-      e.map_isLink_iff ⟨a.1, a.2.1⟩ ⟨x.1, x.2⟩ ⟨y.1, y.2⟩
+        H.IsLink (e.edgeEquiv ⟨a.val, a.property.1⟩ : β') (e.vertexEquiv ⟨x.val, x.property⟩ : α')
+            (e.vertexEquiv ⟨y.val, y.property⟩ : α') ↔
+          G.IsLink a.val x.val y.val :=
+      e.map_isLink_iff ⟨a.val, a.property.1⟩ ⟨x.val, x.property⟩ ⟨y.val, y.property⟩
     exact and_congr hmem hlink
 
 private def Iso.spanningTreeSetsEquiv {α α' β β' : Type*} {G : Graph α β} {H : Graph α' β'}
     (e : G.Iso H) : G.spanningTreeSets ≃ H.spanningTreeSets where
   toFun T :=
-    ⟨e.mapEdgeSet T.1, e.mapEdgeSet_subset_edgeSet T.1,
+    ⟨e.mapEdgeSet T.val, e.mapEdgeSet_subset_edgeSet T.val,
       (isSpanningTree_def _ _).mpr
         ⟨H.restrict_isSpanningSubgraph _,
-          (e.restrictEquiv T.1).isTree_iff.mp T.2.2.isTree⟩⟩
+          (e.restrictEquiv T.val).isTree_iff.mp T.property.2.isTree⟩⟩
   invFun S :=
-    ⟨e.symm.mapEdgeSet S.1, e.symm.mapEdgeSet_subset_edgeSet S.1,
+    ⟨e.symm.mapEdgeSet S.val, e.symm.mapEdgeSet_subset_edgeSet S.val,
       (isSpanningTree_def _ _).mpr
         ⟨G.restrict_isSpanningSubgraph _,
-          (e.symm.restrictEquiv S.1).isTree_iff.mp S.2.2.isTree⟩⟩
-  left_inv T := Subtype.ext (e.symm_mapEdgeSet_mapEdgeSet T.2.1)
+          (e.symm.restrictEquiv S.val).isTree_iff.mp S.property.2.isTree⟩⟩
+  left_inv T := Subtype.ext (e.symm_mapEdgeSet_mapEdgeSet T.property.1)
   right_inv S := Subtype.ext (by
-    have h := e.symm.symm_mapEdgeSet_mapEdgeSet S.2.1
+    have h := e.symm.symm_mapEdgeSet_mapEdgeSet S.property.1
     simpa using h)
 
 /-- Isomorphic multigraphs have the same number of spanning trees. -/
@@ -122,7 +128,7 @@ theorem Iso.spanningTreeCount_eq {α α' β β' : Type*} {G : Graph α β} {H : 
 agrees entrywise with `G.lapMatrix ℝ`. -/
 theorem ofSimpleGraph_weightedLaplacian {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] (u v : V(ofSimpleGraph G)) :
-    (ofSimpleGraph G).weightedLaplacian (fun _ ↦ (1 : ℝ)) u v = G.lapMatrix ℝ u.1 v.1 := by
+    (ofSimpleGraph G).weightedLaplacian (fun _ ↦ (1 : ℝ)) u v = G.lapMatrix ℝ u.val v.val := by
   classical
   have hEfin : E(ofSimpleGraph G).Finite := Set.toFinite _
   by_cases huv : u = v
@@ -130,54 +136,54 @@ theorem ofSimpleGraph_weightedLaplacian {V : Type*} [Fintype V] [DecidableEq V]
     rw [weightedLaplacian_apply_self, finsum_mem_eq_finite_toFinset_sum _ hEfin]
     have hsum :
         ∑ e ∈ hEfin.toFinset,
-          @ite ℝ ((ofSimpleGraph G).IsNonloopAt e u.1) (Classical.propDecidable _) 1 0 =
-          ((hEfin.toFinset.filter (fun e ↦ (ofSimpleGraph G).IsNonloopAt e u.1)).card : ℝ) := by
+          @ite ℝ ((ofSimpleGraph G).IsNonloopAt e u.val) (Classical.propDecidable _) 1 0 =
+          ((hEfin.toFinset.filter (fun e ↦ (ofSimpleGraph G).IsNonloopAt e u.val)).card : ℝ) := by
       rw [Finset.card_filter, Nat.cast_sum]
       exact Finset.sum_congr rfl fun e _ ↦ by split_ifs <;> simp
     have hcard :
-        (hEfin.toFinset.filter (fun e ↦ (ofSimpleGraph G).IsNonloopAt e u.1)).card =
-          (G.neighborFinset u.1).card := by
-      refine (Finset.card_bij (fun w _ ↦ s(u.1, w)) (fun w hw ↦ ?_)
+        (hEfin.toFinset.filter (fun e ↦ (ofSimpleGraph G).IsNonloopAt e u.val)).card =
+          (G.neighborFinset u.val).card := by
+      refine (Finset.card_bij (fun w _ ↦ s(u.val, w)) (fun w hw ↦ ?_)
         (fun w₁ hw₁ w₂ hw₂ h ↦ ?_) (fun e he ↦ ?_)).symm
-      · have hadj : G.Adj u.1 w := (G.mem_neighborFinset u.1 w).mp hw
+      · have hadj : G.Adj u.val w := (G.mem_neighborFinset u.val w).mp hw
         refine Finset.mem_filter.mpr ⟨hEfin.mem_toFinset.mpr ?_, ?_⟩
         · simpa [edgeSet_ofSimpleGraph] using hadj
         · refine ⟨w, hadj.ne.symm, ?_⟩
           simpa [ofSimpleGraph_isLink] using hadj
-      · have hne₂ : w₂ ≠ u.1 := ((G.mem_neighborFinset u.1 w₂).mp hw₂).ne.symm
+      · have hne₂ : w₂ ≠ u.val := ((G.mem_neighborFinset u.val w₂).mp hw₂).ne.symm
         rcases Sym2.eq_iff.mp h with ⟨_, hw⟩ | ⟨hbad, _⟩
         · exact hw
         · exact absurd hbad.symm hne₂
       · obtain ⟨_, w, _, hlink⟩ := Finset.mem_filter.mp he
         simp only [ofSimpleGraph_isLink] at hlink
-        have hadj : G.Adj u.1 w := by
+        have hadj : G.Adj u.val w := by
           rw [← SimpleGraph.mem_edgeSet, ← hlink.1]
           exact hlink.2
-        exact ⟨w, (G.mem_neighborFinset u.1 w).mpr hadj, hlink.1.symm⟩
+        exact ⟨w, (G.mem_neighborFinset u.val w).mpr hadj, hlink.1.symm⟩
     rw [hsum, hcard, G.card_neighborFinset_eq_degree, SimpleGraph.lapMatrix, Matrix.sub_apply,
       SimpleGraph.degMatrix, Matrix.diagonal_apply_eq, SimpleGraph.adjMatrix_apply]
     simp
-  · have huv1 : u.1 ≠ v.1 := fun h ↦ huv (Subtype.ext h)
+  · have huv1 : u.val ≠ v.val := fun h ↦ huv (Subtype.ext h)
     rw [weightedLaplacian_apply_of_ne (ofSimpleGraph G) _ huv,
       finsum_mem_eq_finite_toFinset_sum _ hEfin, SimpleGraph.lapMatrix, Matrix.sub_apply,
       SimpleGraph.degMatrix, Matrix.diagonal_apply_ne _ huv1, SimpleGraph.adjMatrix_apply,
       zero_sub]
-    by_cases hadj : G.Adj u.1 v.1
-    · have hmem : s(u.1, v.1) ∈ hEfin.toFinset :=
+    by_cases hadj : G.Adj u.val v.val
+    · have hmem : s(u.val, v.val) ∈ hEfin.toFinset :=
         hEfin.mem_toFinset.mpr (by simpa [edgeSet_ofSimpleGraph] using hadj)
-      rw [Finset.sum_eq_single s(u.1, v.1) (fun e _ he ↦ ?_) (fun h ↦ absurd hmem h)]
-      · have hlk : (ofSimpleGraph G).IsLink s(u.1, v.1) u.1 v.1 := by
+      rw [Finset.sum_eq_single s(u.val, v.val) (fun e _ he ↦ ?_) (fun h ↦ absurd hmem h)]
+      · have hlk : (ofSimpleGraph G).IsLink s(u.val, v.val) u.val v.val := by
           simpa [ofSimpleGraph_isLink] using hadj
         simp only [hlk, ↓reduceIte]
         simp [hadj]
-      · have hnlk : ¬ (ofSimpleGraph G).IsLink e u.1 v.1 := fun h ↦ by
+      · have hnlk : ¬ (ofSimpleGraph G).IsLink e u.val v.val := fun h ↦ by
           rw [ofSimpleGraph_isLink] at h
           exact he h.1
         simp only [hnlk, ↓reduceIte]
     · have h0 : ∑ e ∈ hEfin.toFinset,
-          @ite ℝ ((ofSimpleGraph G).IsLink e u.1 v.1) (Classical.propDecidable _) 1 0 = 0 :=
+          @ite ℝ ((ofSimpleGraph G).IsLink e u.val v.val) (Classical.propDecidable _) 1 0 = 0 :=
         Finset.sum_eq_zero fun e _ ↦ by
-          have hnlk : ¬ (ofSimpleGraph G).IsLink e u.1 v.1 := fun h ↦ by
+          have hnlk : ¬ (ofSimpleGraph G).IsLink e u.val v.val := fun h ↦ by
             rw [ofSimpleGraph_isLink] at h
             exact hadj (by rw [← SimpleGraph.mem_edgeSet, ← h.1]; exact h.2)
           simp only [hnlk, ↓reduceIte]
@@ -191,9 +197,9 @@ private lemma det_updateRow_single_self {n R : Type*} [Fintype n] [DecidableEq n
   let m := Fintype.card {x : n // x ≠ v}
   let e' : Fin m ≃ {x : n // x ≠ v} := (Fintype.equivFin {x : n // x ≠ v}).symm
   let e : Fin (m + 1) ≃ n :=
-    ⟨Fin.cases v fun i ↦ (e' i).1,
+    ⟨Fin.cases v fun i ↦ (e' i).val,
      fun x ↦ if hx : x = v then 0 else (e'.symm ⟨x, hx⟩).succ,
-     fun i ↦ Fin.cases (by simp) (fun j ↦ by simp [(e' j).2]) i,
+     fun i ↦ Fin.cases (by simp) (fun j ↦ by simp [(e' j).property]) i,
      fun x ↦ by by_cases hx : x = v <;> simp [hx]⟩
   let B : Matrix (Fin (m + 1)) (Fin (m + 1)) R :=
     (A.updateRow v (Pi.single v 1)).submatrix e e
@@ -207,7 +213,7 @@ private lemma det_updateRow_single_self {n R : Type*} [Fintype n] [DecidableEq n
     show B 0 0 = 1 by simp [B, e],
     show B.submatrix Fin.succ (Fin.succAbove 0) =
       (A.submatrix (Subtype.val : {x : n // x ≠ v} → n) Subtype.val).submatrix e' e' from
-      Matrix.ext fun i j ↦ by simp [B, e, Matrix.updateRow_ne (e' i).2],
+      Matrix.ext fun i j ↦ by simp [B, e, Matrix.updateRow_ne (e' i).property],
     Matrix.det_submatrix_equiv_self e']
   simp
 
@@ -222,8 +228,8 @@ theorem spanningTreeCount_ofSimpleGraph {V : Type*} [Finite V] (G : SimpleGraph 
     let v₀' : V(ofSimpleGraph G) := ⟨v₀, Set.mem_univ v₀⟩
     have hEfin : Finite E(ofSimpleGraph G) := Set.Finite.to_subtype (Set.toFinite _)
     let eSub : {x : V(ofSimpleGraph G) // x ≠ v₀'} ≃ {x : V // x ≠ v₀} :=
-      { toFun := fun x ↦ ⟨x.1.1, fun h ↦ x.2 (Subtype.ext h)⟩
-        invFun := fun y ↦ ⟨⟨y.1, Set.mem_univ _⟩, fun h ↦ y.2 (congrArg Subtype.val h)⟩
+      { toFun := fun x ↦ ⟨x.val.val, fun h ↦ x.property (Subtype.ext h)⟩
+        invFun := fun y ↦ ⟨⟨y.val, Set.mem_univ _⟩, fun h ↦ y.property (congrArg Subtype.val h)⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     have hsub :
@@ -232,7 +238,7 @@ theorem spanningTreeCount_ofSimpleGraph {V : Type*} [Finite V] (G : SimpleGraph 
             eSub eSub := by
       ext x y
       simp only [reducedLaplacian_apply, Matrix.submatrix_apply]
-      exact ofSimpleGraph_weightedLaplacian G x.1 y.1
+      exact ofSimpleGraph_weightedLaplacian G x.val y.val
     have hdet :
         ((ofSimpleGraph G).spanningTreeCount : ℝ) = (G.spanningTreeCount : ℝ) := by
       rw [← (ofSimpleGraph G).det_reducedLaplacian_one (R := ℝ) v₀', hsub,
@@ -251,7 +257,7 @@ resistances. -/
 theorem Iso.effectiveResistance_eq {α α' β β' : Type*} {G : Graph α β} {H : Graph α' β'}
     [Fintype V(G)] [Fintype V(H)] (e : G.Iso H) (cG : β → ℝ) (cH : β' → ℝ)
     (hcG : ∀ x ∈ E(G), 0 ≤ cG x) (hcH : ∀ y ∈ E(H), 0 ≤ cH y)
-    (hc : ∀ x : E(G), cH (e.edgeEquiv x).1 = cG x.1) (u v : V(G)) :
+    (hc : ∀ x : E(G), cH (e.edgeEquiv x).val = cG x.val) (u v : V(G)) :
     H.effectiveResistance cH hcH (e.vertexEquiv u) (e.vertexEquiv v) =
       G.effectiveResistance cG hcG u v := by
   classical
@@ -269,14 +275,14 @@ theorem Iso.effectiveResistance_eq {α α' β β' : Type*} {G : Graph α β} {H 
         ← finsum_comp_equiv e.edgeEquiv]
       refine finsum_congr fun a ↦ ?_
       have hlink :
-          H.IsLink (e.edgeEquiv a : β') x.1 y.1 ↔
+          H.IsLink (e.edgeEquiv a : β') x.val y.val ↔
             G.IsLink (a : β) (e.vertexEquiv.symm x : α) (e.vertexEquiv.symm y : α) := by
         have hm := e.map_isLink_iff a (e.vertexEquiv.symm x) (e.vertexEquiv.symm y)
         simpa [e.vertexEquiv.apply_symm_apply] using hm
       by_cases ha : G.IsLink (a : β) (e.vertexEquiv.symm x : α) (e.vertexEquiv.symm y : α)
-      · have hb : H.IsLink (e.edgeEquiv a : β') x.1 y.1 := hlink.mpr ha
+      · have hb : H.IsLink (e.edgeEquiv a : β') x.val y.val := hlink.mpr ha
         simp only [hb, ha, ↓reduceIte, hc a]
-      · have hb : ¬ H.IsLink (e.edgeEquiv a : β') x.1 y.1 := fun h ↦ ha (hlink.mp h)
+      · have hb : ¬ H.IsLink (e.edgeEquiv a : β') x.val y.val := fun h ↦ ha (hlink.mp h)
         simp only [hb, ha, ↓reduceIte]
   rw [effectiveResistance_def, effectiveResistance_def, hnet,
     ElectricalNetwork.ResistorNetwork.effectiveResistance_map]
@@ -286,7 +292,7 @@ theorem Iso.effectiveResistance_eq {α α' β β' : Type*} {G : Graph α β} {H 
 theorem ofSimpleGraph_effectiveResistance_eq {V : Type*} [Fintype V] (G : SimpleGraph V)
     (u v : V(ofSimpleGraph G)) :
     (ofSimpleGraph G).effectiveResistance (fun _ ↦ 1) (fun _ _ ↦ zero_le_one) u v =
-      G.effectiveResistance 1 u.1 v.1 := by
+      G.effectiveResistance 1 u.val v.val := by
   classical
   let e : V(ofSimpleGraph G) ≃ V :=
     { toFun := Subtype.val
@@ -332,7 +338,7 @@ theorem ofSimpleGraph_effectiveResistance_eq {V : Type*} [Fintype V] (G : Simple
         rw [h0]
         simp [hadj]
   rw [effectiveResistance_def, SimpleGraph.effectiveResistance_def, ← hnet,
-    show u.1 = e u from rfl, show v.1 = e v from rfl,
+    show u.val = e u from rfl, show v.val = e v from rfl,
     ElectricalNetwork.ResistorNetwork.effectiveResistance_map e]
 
 end IsoAndSimple
@@ -426,20 +432,20 @@ private lemma toMultigraph_resistorNetwork_map_eq [Fintype E] [DecidableEq V]
     refine Finset.sum_congr rfl fun e _ ↦ ?_
     have hlk :
         (toMultigraph fromNode toNode).IsLink e
-            ((toMultigraphVertexEquiv fromNode toNode).symm u).1
-            ((toMultigraphVertexEquiv fromNode toNode).symm v).1 ↔
+            ((toMultigraphVertexEquiv fromNode toNode).symm u).val
+            ((toMultigraphVertexEquiv fromNode toNode).symm v).val ↔
           (fromNode e = u ∧ toNode e = v) ∨ (fromNode e = v ∧ toNode e = u) :=
       Iff.rfl
     by_cases h : (fromNode e = u ∧ toNode e = v) ∨ (fromNode e = v ∧ toNode e = u)
     · have h' :
           (toMultigraph fromNode toNode).IsLink e
-            ((toMultigraphVertexEquiv fromNode toNode).symm u).1
-            ((toMultigraphVertexEquiv fromNode toNode).symm v).1 := hlk.mpr h
+            ((toMultigraphVertexEquiv fromNode toNode).symm u).val
+            ((toMultigraphVertexEquiv fromNode toNode).symm v).val := hlk.mpr h
       simp only [h', h, ↓reduceIte]
     · have h' :
           ¬ (toMultigraph fromNode toNode).IsLink e
-            ((toMultigraphVertexEquiv fromNode toNode).symm u).1
-            ((toMultigraphVertexEquiv fromNode toNode).symm v).1 := fun h0 ↦ h (hlk.mp h0)
+            ((toMultigraphVertexEquiv fromNode toNode).symm u).val
+            ((toMultigraphVertexEquiv fromNode toNode).symm v).val := fun h0 ↦ h (hlk.mp h0)
       simp only [h', h, ↓reduceIte]
 
 /-- `toResistorNetwork fromNode toNode` is connected if and only if `toMultigraph fromNode toNode`

@@ -52,6 +52,11 @@ This module develops the topological and étale groupoid theory of subgroupoids
   `CStarAlgebra.EtaleGroupoid.isClosed_arrowSet_invariantSubgroupoid`,
   `CStarAlgebra.EtaleGroupoid.isClopenSubgroupoid_invariantSubgroupoid`,
   `CStarAlgebra.EtaleGroupoid.isEtaleGroupoid_invariantSubgroupoid`.
+
+## References
+
+* Adam H. Fuller, Pradyut Karmakar, *Fourier coefficients and rapid decay in reduced groupoid
+  C*-algebras*, arXiv:2412.05410 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -104,7 +109,7 @@ theorem range_mapTotal_hom (H : Subgroupoid G) :
   refine ⟨?_, fun hf ↦ ⟨⟨⟨x, H.mem_objs_of_src hf⟩, ⟨y, H.mem_objs_of_tgt hf⟩, ⟨f, hf⟩⟩, rfl⟩⟩
   rintro ⟨⟨⟨a, ha⟩, ⟨b, hb⟩, g⟩, h⟩
   simp only [Prefunctor.mapTotal_mk, hom, Quiver.Total.mk.injEq] at h
-  obtain ⟨rfl, rfl, h⟩ := h; obtain rfl := eq_of_heq h; exact g.2
+  obtain ⟨rfl, rfl, h⟩ := h; obtain rfl := eq_of_heq h; exact g.property
 
 /-- The total arrow set of `Subgroupoid.discrete` is `unitSpace G`. -/
 @[simp] theorem arrowSet_discrete :
@@ -167,7 +172,7 @@ noncomputable def subgroupoidTotalHomeomorph (H : CategoryTheory.Subgroupoid G) 
 /-- Forward application of `subgroupoidTotalHomeomorph`. -/
 @[simp] theorem subgroupoidTotalHomeomorph_apply (H : CategoryTheory.Subgroupoid G)
     (γ : Quiver.Total H.objs) :
-    (subgroupoidTotalHomeomorph H γ).1 = H.hom.toPrefunctor.mapTotal γ := rfl
+    (subgroupoidTotalHomeomorph H γ).val = H.hom.toPrefunctor.mapTotal γ := rfl
 
 /-- A subgroupoid `H` is **open** if `H.arrowSet` is open in `Quiver.Total G`. -/
 def IsOpenSubgroupoid (H : CategoryTheory.Subgroupoid G) : Prop := IsOpen H.arrowSet
@@ -240,7 +245,7 @@ scoped instance instIsTopologicalGroupoidSubgroupoid (H : CategoryTheory.Subgrou
   continuous_target := IsEmbedding.subtypeVal.continuous_iff.mpr
     (continuous_target.comp (isEmbedding_mapTotal_subgroupoid H).continuous)
   continuous_unit := (isEmbedding_mapTotal_subgroupoid H).continuous_iff.mpr
-    (continuous_gunit.comp continuous_subtype_val)
+    (continuous_gunit.comp continuous_subtypeVal)
   continuous_inverse := by
     refine (isEmbedding_mapTotal_subgroupoid H).continuous_iff.mpr ?_
     convert continuous_ginv.comp (isEmbedding_mapTotal_subgroupoid H).continuous using 1
@@ -250,23 +255,23 @@ scoped instance instIsTopologicalGroupoidSubgroupoid (H : CategoryTheory.Subgrou
     refine (isEmbedding_mapTotal_subgroupoid H).continuous_iff.mpr ?_
     let lift : {p : Quiver.Total H.objs × Quiver.Total H.objs // p.1.right = p.2.left} →
         {p : Quiver.Total G × Quiver.Total G // p.1.right = p.2.left} :=
-      fun p ↦ ⟨(H.hom.toPrefunctor.mapTotal p.1.1, H.hom.toPrefunctor.mapTotal p.1.2),
-        congrArg Subtype.val p.2⟩
+      fun p ↦ ⟨(H.hom.toPrefunctor.mapTotal p.val.1, H.hom.toPrefunctor.mapTotal p.val.2),
+        congrArg Subtype.val p.property⟩
     have hι : Continuous H.hom.toPrefunctor.mapTotal :=
       (isEmbedding_mapTotal_subgroupoid H).continuous
-    have hlift : Continuous lift := ((hι.comp (continuous_fst.comp continuous_subtype_val)).prodMk
-      (hι.comp (continuous_snd.comp continuous_subtype_val))).subtype_mk _
+    have hlift : Continuous lift := ((hι.comp (continuous_fst.comp continuous_subtypeVal)).prodMk
+      (hι.comp (continuous_snd.comp continuous_subtypeVal))).subtype_mk _
     have hcomm : H.hom.toPrefunctor.mapTotal ∘
         (fun p : {p : Quiver.Total H.objs × Quiver.Total H.objs // p.1.right = p.2.left} ↦
-          p.1.1.comp p.1.2 p.2) =
+          p.val.1.comp p.val.2 p.property) =
         (fun p : {p : Quiver.Total G × Quiver.Total G // p.1.right = p.2.left} ↦
-          p.1.1.comp p.1.2 p.2) ∘ lift := by
+          p.val.1.comp p.val.2 p.property) ∘ lift := by
       funext ⟨⟨⟨x, y, f⟩, ⟨y', z, g⟩⟩, h⟩
       dsimp only at h; subst h
       have h1 : (⟨x, y, f⟩ : Quiver.Total H.objs).comp ⟨y, z, g⟩ rfl = ⟨x, z, f ≫ g⟩ := by
         simp [Quiver.Total.comp_def]
-      have h2 : (⟨x.1, y.1, f.1⟩ : Quiver.Total G).comp ⟨y.1, z.1, g.1⟩ rfl =
-          ⟨x.1, z.1, f.1 ≫ g.1⟩ := by
+      have h2 : (⟨x.val, y.val, f.val⟩ : Quiver.Total G).comp ⟨y.val, z.val, g.val⟩ rfl =
+          ⟨x.val, z.val, f.val ≫ g.val⟩ := by
         simp [Quiver.Total.comp_def]
       exact (congrArg H.hom.toPrefunctor.mapTotal h1).trans h2.symm
     rw [hcomm]

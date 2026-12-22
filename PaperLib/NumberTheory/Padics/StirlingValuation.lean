@@ -78,6 +78,8 @@ All results are proved unconditionally under standard Lean axioms:
   Oxford University Press, 2008, ISBN 978-0-19-921986-5.
 - T. Amdeberhan, D. Manna, and V. H. Moll, *The 2-adic valuation of Stirling numbers*,
   Experiment. Math. **17** (2008), no. 1, 69--82.
+* Shubham, *The 2-adic valuation of the general degree 2 polynomial in 2 variables*,
+  arXiv:2203.02197 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 

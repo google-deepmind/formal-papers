@@ -47,6 +47,12 @@ developed in `PaperLib.Probability.Distributions.RubenQuadraticForm`.
 * `ProbabilityTheory.summable_abs_rubenA_mul_gammaPDFReal`,
   `ProbabilityTheory.continuousOn_rubenPDFReal`, `ProbabilityTheory.measurable_rubenPDFReal`,
   `ProbabilityTheory.measurable_rubenPDF`.
+
+## References
+
+* Ruyi Teng, Dan Wang, Wei Chen, Yulong Gao, *Quadratic Truncated Random Return in
+  Distributional LQR: Positive Definiteness, Density, and Log-Concavity*, arXiv:2510.23332
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -123,7 +129,7 @@ $a_{k+1} = \frac{1}{2(k+1)} \sum_{l=0}^k b_{k+1-l} a_l$. -/
 def rubenA (β : ℝ) (lam η : ι → ℝ) : ℕ → ℝ
   | 0 => rubenA0 β lam η
   | k + 1 =>
-    (2 * (k + 1 : ℝ))⁻¹ * ∑ l : Fin (k + 1), rubenB β lam η (k + 1 - l.1) * rubenA β lam η l.1
+    (2 * (k + 1 : ℝ))⁻¹ * ∑ l : Fin (k + 1), rubenB β lam η (k + 1 - l.val) * rubenA β lam η l.val
 
 /-- At index `0`, `rubenA` equals `rubenA0`. -/
 @[simp]
@@ -1046,7 +1052,7 @@ theorem continuousOn_rubenPDFReal {β : ℝ} {lam : ι → ℝ} (η : ι → ℝ
     ContinuousOn (rubenPDFReal β lam η) (Set.Ioi 0) := by
   rw [continuousOn_iff_continuous_domRestrict]
   refine continuous_iff_continuousAt.mpr fun x₀ ↦ ?_
-  have hx₀ : 0 < (x₀ : ℝ) := x₀.2
+  have hx₀ : 0 < (x₀ : ℝ) := x₀.property
   let a : ℝ := (x₀ : ℝ) / 2
   let b : ℝ := (x₀ : ℝ) + 1
   have ha : 0 < a := by dsimp [a]; linarith
@@ -1056,7 +1062,7 @@ theorem continuousOn_rubenPDFReal {β : ℝ} {lam : ι → ℝ} (η : ι → ℝ
   have hIoo_mem : Set.Ioo a b ∈ 𝓝 (x₀ : ℝ) := isOpen_Ioo.mem_nhds hxb
   have hcont_at : ContinuousAt (rubenPDFReal β lam η) (x₀ : ℝ) :=
     hcont_Icc.continuousAt (Filter.mem_of_superset hIoo_mem Set.Ioo_subset_Icc_self)
-  exact hcont_at.comp continuous_subtype_val.continuousAt
+  exact hcont_at.comp continuous_subtypeVal.continuousAt
 
 private lemma measurable_tsum_real {α : Type*} [MeasurableSpace α]
     (g : ℕ → α → ℝ) (hg : ∀ k : ℕ, Measurable (g k)) :

@@ -1,5 +1,6 @@
 module
 
+public import TauCeti.Analysis.Matrix.Exponential.Spectrum
 public import PaperLib.LinearAlgebra.KalmanObservability.Decomposition
 public import PaperLib.NumericalAnalysis.FiniteDifference.DirichletLaplacian
 public import PaperLib.Probability.MarkovProcess.MatrixUniformization
@@ -36,12 +37,10 @@ open intervals, and Kalman–Ho–Narendra small-step sampled-time observability
    `Matrix.IsObservable` and `Matrix.IsControllable` over algebraically closed fields
    (`Matrix.isObservable_iff_pbh`, `Matrix.isControllable_iff_pbh`) and over $\mathbb{R}$ via
    complexification (`Matrix.isObservable_real_iff_pbh`, `Matrix.isControllable_real_iff_pbh`).
-4. **Matrix exponential complexification and Kronecker-difference calculus**: entrywise
-   real-to-complex exponential compatibility `Matrix.exp_map_ofReal`, Kronecker-difference
-   propagator factorization `Matrix.exp_smul_kronecker_sub` (complementing
-   `Matrix.exp_kronecker_one`, `Matrix.exp_one_kronecker`, `Matrix.exp_kroneckerSum`, and
-   `Matrix.exp_smul_kroneckerSum`), and right-derivative orientation
-   `Matrix.hasDerivAt_exp_smul_right`.
+4. **Matrix exponential Kronecker-difference calculus**: Kronecker-difference propagator
+   factorization `Matrix.exp_smul_kronecker_sub` (complementing `Matrix.exp_kronecker_one`,
+   `Matrix.exp_one_kronecker`, `Matrix.exp_kroneckerSum`, and `Matrix.exp_smul_kroneckerSum`) and
+   right-derivative orientation `Matrix.hasDerivAt_exp_smul_right`.
 5. **Continuous-time exponential observability/controllability and sampled observability**:
    vanishing-output uniqueness on open intervals `(a, b)` for observable and controllable pairs
    (`Matrix.eq_zero_of_exp_smul_mulVec_eq_zero_on_Ioo`,
@@ -63,14 +62,19 @@ open intervals, and Kalman–Ho–Narendra small-step sampled-time observability
   `Matrix.isControllable_add_mul_mul_iff`, `Matrix.isObservable_add_mul_mul_iff`.
 - `Matrix.isObservable_iff_pbh`, `Matrix.isControllable_iff_pbh`,
   `Matrix.isObservable_real_iff_pbh`, `Matrix.isControllable_real_iff_pbh`.
-- `Matrix.exp_map_ofReal`, `Matrix.exp_smul_kronecker_sub`,
-  `Matrix.hasDerivAt_exp_smul_right`.
+- `Matrix.exp_smul_kronecker_sub`, `Matrix.hasDerivAt_exp_smul_right`.
 - `Matrix.eq_zero_of_exp_smul_mulVec_eq_zero_on_Ioo`,
   `Matrix.eq_zero_of_transpose_mulVec_exp_smul_eq_zero_on_Ioo`,
   `Matrix.eq_zero_of_vecMul_exp_smul_mul_eq_zero_on_Ioo`,
   `Matrix.exists_pos_forall_isObservable_exp_neg_smul`.
 - `Matrix.exists_pbh_observable_and_not_fin_two`,
   `Matrix.exists_pbh_controllable_and_not_fin_two`.
+
+## References
+
+* Kang-Kang Zhang, Emilia Fridman, *Using delays for prescribed-time static output feedback
+  stabilization of LTI controllable and observable systems*, arXiv:2610.38417 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -330,23 +334,9 @@ end RealPBH
 
 end PBH
 
-/-! ### 4. Matrix exponential complexification and Kronecker-difference calculus -/
+/-! ### 4. Matrix exponential Kronecker-difference calculus -/
 
 section MatrixExponentialCalculus
-
-/-- Entrywise complexification via `algebraMap ℝ ℂ` commutes with the matrix exponential:
-`(exp A).map (algebraMap ℝ ℂ) = exp (A.map (algebraMap ℝ ℂ))`. -/
-theorem exp_map_ofReal {n : Type*} [Fintype n] [DecidableEq n] (A : Matrix n n ℝ) :
-    (NormedSpace.exp A).map (algebraMap ℝ ℂ) = NormedSpace.exp (A.map (algebraMap ℝ ℂ)) := by
-  open scoped Matrix.Norms.Operator in
-  let _ : NormedAlgebra ℚ (Matrix n n ℝ) := TauCeti.normedAlgebraRatOfReal
-  open scoped Matrix.Norms.Operator in
-  let _ : NormedAlgebra ℚ (Matrix n n ℂ) := TauCeti.normedAlgebraRatOfReal
-  let φ : Matrix n n ℝ →+* Matrix n n ℂ := (algebraMap ℝ ℂ).mapMatrix
-  have hcont : Continuous φ := by
-    refine continuous_pi fun i ↦ continuous_pi fun j ↦ ?_
-    exact (continuous_algebraMap ℝ ℂ).comp ((continuous_apply j).comp (continuous_apply i))
-  exact NormedSpace.map_exp φ hcont A
 
 /-- Matrix exponential of a scaled Kronecker difference:
 `exp (t • (A ⊗ₖ 1 - 1 ⊗ₖ B)) = exp (t • A) ⊗ₖ exp ((-t) • B)`. -/
@@ -580,7 +570,7 @@ theorem exists_pos_forall_isObservable_exp_neg_smul {n p : Type*} [Fintype n] [D
     simp [Aℂ]
   have hexp_map :
       (NormedSpace.exp ((-d) • A)).map (algebraMap ℝ ℂ) = NormedSpace.exp ((-d) • Aℂ) := by
-    rw [exp_map_ofReal, hsmul_map]
+    rw [← hsmul_map, Complex.coe_algebraMap, ← exp_map_ofReal]
   rw [hexp_map] at heig
   obtain ⟨η, hη⟩ := mulVec_log_eq_smul_of_mulVec_eq_smul heig hnorm_lt
   rw [hlog_eq] at hη

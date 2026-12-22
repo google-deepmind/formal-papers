@@ -41,7 +41,7 @@ def toConstantSubring (D : Derivation k R R) : Derivation D.constantSubring R R 
   leibniz' := D.leibniz
   map_smul' c x := by
     change D ((c : R) * x) = (c : R) • D x
-    rw [D.leibniz, mem_constantSubring_iff.mp c.2, smul_zero, add_zero]
+    rw [D.leibniz, mem_constantSubring_iff.mp c.property, smul_zero, add_zero]
 
 /-- Evaluating `D.toConstantSubring` agrees with `D`. -/
 @[simp, grind =] theorem toConstantSubring_apply (D : Derivation k R R) (x : R) :
@@ -103,7 +103,7 @@ def constantRingHom {D_F : Derivation k F F} {D_R : Derivation k R R}
     D_F.constantSubfield →+* D_R.constantSubring :=
   ((algebraMap F R).comp D_F.constantSubfield.subtype).codRestrict D_R.constantSubring fun c ↦ by
     rw [mem_constantSubring_iff, RingHom.comp_apply, Subfield.coe_subtype, h_ext,
-      mem_constantSubfield_iff.mp c.2, map_zero]
+      mem_constantSubfield_iff.mp c.property, map_zero]
 
 /-- Coercion of `constantRingHom h_ext c` to `R` equals `algebraMap F R (c : F)`. -/
 @[simp, grind =] theorem coe_constantRingHom_apply {D_F : Derivation k F F} {D_R : Derivation k R R}
@@ -123,7 +123,7 @@ def constantToRingLinearMap {D_F : Derivation k F F} {D_R : Derivation k R R}
     D_R.constantSubring →ₗ[D_F.constantSubfield] R :=
   let _ : Algebra D_F.constantSubfield D_R.constantSubring := constantAlgebra h_ext
   { toFun := Subtype.val, map_add' := fun _ _ ↦ rfl, map_smul' := fun c₀ x ↦ by
-      change (constantRingHom h_ext c₀ * x : D_R.constantSubring).1 = (c₀ : F) • (x : R)
+      change (constantRingHom h_ext c₀ * x : D_R.constantSubring).val = (c₀ : F) • (x : R)
       rw [Subring.coe_mul, coe_constantRingHom_apply, Algebra.smul_def] }
 
 /-- Applying `constantToRingLinearMap h_ext` to `c` returns `(c : R)`. -/
@@ -176,10 +176,10 @@ theorem linearIndependent_constants_of_extends
         simpa only [smul_smul] using hmul
       have hder : ∑ i ∈ s, D_F ((g i₀)⁻¹ * g i) • (c i : R) = 0 := by
         have hd := congrArg D_R hnorm
-        rw [map_add, mem_constantSubring_iff.mp (c i₀).2, zero_add, map_sum, map_zero] at hd
+        rw [map_add, mem_constantSubring_iff.mp (c i₀).property, zero_add, map_sum, map_zero] at hd
         have hterm : ∀ i ∈ s,
             D_R (((g i₀)⁻¹ * g i) • (c i : R)) = D_F ((g i₀)⁻¹ * g i) • (c i : R) := fun i _ ↦ by
-          rw [Algebra.smul_def, D_R.leibniz, mem_constantSubring_iff.mp (c i).2, smul_zero,
+          rw [Algebra.smul_def, D_R.leibniz, mem_constantSubring_iff.mp (c i).property, smul_zero,
             zero_add, h_ext, smul_eq_mul, mul_comm, ← Algebra.smul_def]
         rwa [Finset.sum_congr rfl hterm] at hd
       have hd0 : ∀ i ∈ s, D_F ((g i₀)⁻¹ * g i) = 0 := ih _ hder
@@ -188,14 +188,14 @@ theorem linearIndependent_constants_of_extends
         else if h : i ∈ s then ⟨(g i₀)⁻¹ * g i, mem_constantSubfield_iff.mpr (hd0 i h)⟩ else 0
       have hf_sum : ∑ i ∈ insert i₀ s, f i • c i = 0 := by
         apply Subtype.ext; push_cast; rw [Finset.sum_insert hi₀]
-        have hf0 : (f i₀ • c i₀ : D_R.constantSubring).1 = (c i₀ : R) := by simp [f]
-        have hfs : ∀ i ∈ s, (f i • c i : D_R.constantSubring).1 =
+        have hf0 : (f i₀ • c i₀ : D_R.constantSubring).val = (c i₀ : R) := by simp [f]
+        have hfs : ∀ i ∈ s, (f i • c i : D_R.constantSubring).val =
             ((g i₀)⁻¹ * g i) • (c i : R) := fun i his ↦ by
           have hne : i ≠ i₀ := fun h ↦ hi₀ (h ▸ his)
           have his' := mem_constantSubfield_iff.mpr (hd0 i his)
           have hfi : f i = ⟨(g i₀)⁻¹ * g i, his'⟩ := by simp [f, hne, his]
           rw [hfi]
-          change (constantRingHom h_ext ⟨(g i₀)⁻¹ * g i, his'⟩ * c i : D_R.constantSubring).1
+          change (constantRingHom h_ext ⟨(g i₀)⁻¹ * g i, his'⟩ * c i : D_R.constantSubring).val
             = ((g i₀)⁻¹ * g i) • (c i : R)
           rw [Subring.coe_mul, coe_constantRingHom_apply, Algebra.smul_def]
         simpa [hf0, Finset.sum_congr rfl hfs] using hnorm
@@ -262,7 +262,7 @@ private lemma isAlgebraic_of_forall_sub_isUnit {F R : Type*} [Field F] [CommRing
     refine ⟨LocalizedModule.mk 1 1, 0, fun h0 ↦ ?_⟩
     rw [← LocalizedModule.zero_mk 1, LocalizedModule.mk_eq] at h0; obtain ⟨s, hs_zero⟩ := h0
     simp only [Submonoid.smul_def, one_smul, smul_zero, hsmul_eq, mul_one] at hs_zero
-    exact s.2 (hφ_inj (hs_zero.trans (map_zero φ).symm) ▸ p.zero_mem)
+    exact s.property (hφ_inj (hs_zero.trans (map_zero φ).symm) ▸ p.zero_mem)
   let b := Module.Free.chooseBasis (Localization.AtPrime p) (LocalizedModule p.primeCompl R)
   obtain ⟨i₀⟩ := b.index_nonempty
   obtain ⟨u, hu⟩ := hunit α fun hsub ↦ hp_irr.ne_zero
@@ -302,7 +302,8 @@ theorem IsSimpleDifferentialRing.mem_range_constantSubfield_of_finiteType {k F R
   have hunit : ∀ α : D_F.constantSubfield,
       c - algebraMap F R (α : F) ≠ 0 → IsUnit (c - algebraMap F R (α : F)) := fun α hne ↦ by
     refine hsimp.isUnit_of_apply_eq_zero ?_ hne
-    rw [map_sub, mem_constantSubring_iff.mp hc, h_ext, mem_constantSubfield_iff.mp α.2, map_zero,
+    rw [map_sub, mem_constantSubring_iff.mp hc, h_ext, mem_constantSubfield_iff.mp α.property,
+        map_zero,
       sub_self]
   have hc_int : IsIntegral F c := (isAlgebraic_of_forall_sub_isUnit hunit).isIntegral
   have hc_const : D_R c = 0 := mem_constantSubring_iff.mp hc
@@ -356,7 +357,7 @@ theorem IsSimpleDifferentialRing.mem_range_constantSubfield_of_finiteType {k F R
     have hev := hr_map; rw [hlin, eval_add, eval_X, eval_C] at hev
     rw [hlin, eq_neg_of_add_eq_zero_right hev, map_neg, sub_eq_add_neg]
   have haev := hP_aeval; rw [hP_lin, map_sub, aeval_X, aeval_C, sub_eq_zero] at haev
-  exact ⟨(r : F), r.2, haev.symm⟩
+  exact ⟨(r : F), r.property, haev.symm⟩
 
 end ConstantRigidity
 

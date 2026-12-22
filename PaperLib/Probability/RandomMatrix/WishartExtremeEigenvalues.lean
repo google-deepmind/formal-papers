@@ -80,6 +80,11 @@ and `wishartMaxEigenvalue` API:
 * `ProbabilityTheory.map_smul_nonsingularWishartMeasure`,
   `ProbabilityTheory.nonsingularWishartMeasure_smul_one`,
   `ProbabilityTheory.exists_wishartExtremeEigenvalues_witness_finOne`.
+
+## References
+
+* Shi Jie Yu, *Lower bounds for trace estimation via Block Krylov and other methods*,
+  arXiv:2506.22701 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -130,7 +135,7 @@ theorem continuous_wishartMaxEigenvalue (k : ℕ) : Continuous (wishartMaxEigenv
   | zero => exact continuous_const
   | succ m =>
       exact (continuous_apply _).comp (Matrix.continuous_eigenvalues₀.comp
-        (continuous_subtype_val.subtype_mk fun W ↦ selfAdjoint.isHermitian_coe W))
+        (continuous_subtypeVal.subtype_mk fun W ↦ selfAdjoint.isHermitian_coe W))
 
 /-- `wishartMaxEigenvalue` is Borel measurable on the symmetric subspace. -/
 @[fun_prop]
@@ -476,7 +481,7 @@ private lemma posDef_sub_smul_and_one_sub_trace_inv_le_det_div {m : ℕ} {lam : 
   let hH := selfAdjoint.isHermitian_coe B
   let U : Mat m := (hH.eigenvectorUnitary : Mat m)
   let β : Fin m → ℝ := hH.eigenvalues
-  have hU_mem := Unitary.mem_iff.mp hH.eigenvectorUnitary.2
+  have hU_mem := Unitary.mem_iff.mp hH.eigenvectorUnitary.property
   have hUU : U * Uᴴ = 1 := by simpa [U, star_eq_conjTranspose] using hU_mem.2
   have hUU' : Uᴴ * U = 1 := by simpa [U, star_eq_conjTranspose] using hU_mem.1
   have hspec : (B : Mat m) = U * Matrix.diagonal β * Uᴴ := by
@@ -757,7 +762,7 @@ theorem le_measureReal_wishartMinEigenvalue_lt_nonsingularWishartMeasure
       have hle14 : lam / 2 ≤ 1 / 4 := by linarith [hlam.2]
       have hexp14 : Real.exp (1 / 4 : ℝ) ≤ 2 := by
         have hpow4 : (Real.exp (1 / 4 : ℝ)) ^ 4 ≤ (2 : ℝ) ^ 4 := by
-          rw [← Real.exp_nat_mul]
+          rw [← exp_natCast_mul]
           norm_num
           exact Real.exp_one_lt_d9.le.trans (by norm_num)
         by_contra hlt

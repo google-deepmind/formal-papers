@@ -89,6 +89,11 @@ Problem (TSP) polytope on finite simple graphs `G : SimpleGraph V` with real edg
   `Optimization.TspPolytope.edgeWeightSum_eq_bipartiteCutWeight`,
   `Optimization.TspPolytope.bipartiteCutWeight_singleton_left_le_weightedDeg`,
   `Optimization.TspPolytope.bipartiteCutWeight_singleton_right_le_weightedDeg`.
+
+## References
+
+* Gergely Kovács, Zsolt Tuza, Béla Vizvári, Hajie K. Jabbari, *A Note on the Polytope of
+  Bipartite TSP*, arXiv:1703.10821 (2017) (source licensed under CC BY 4.0).
 -/
 
 public section

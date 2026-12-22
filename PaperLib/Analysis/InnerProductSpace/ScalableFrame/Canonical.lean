@@ -47,6 +47,11 @@ concrete non-vacuity and sharpness witnesses on `EuclideanSpace ℝ (Fin 2)` and
   `FiniteFrame.not_isScalable_acuteTripleFinTwo`,
   `FiniteFrame.complexMaximalMinimalFinTwo`,
   `FiniteFrame.isMinimalScalable_complexMaximalMinimalFinTwo`.
+
+## References
+
+* Peter G. Casazza, Laura De Carli, Tin T. Tran, *Piecewise scalable frames*, arXiv:2203.12678
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -475,10 +480,10 @@ theorem not_isMinimalScalable_augmentedUnitAxisFinTwo :
     ¬ IsMinimalScalable ℝ augmentedUnitAxisFinTwo := by
   intro h
   let s : Finset (Fin 3) := {0, 1}
-  have hs : IsScalable ℝ (fun i : s ↦ augmentedUnitAxisFinTwo i.1) := by
+  have hs : IsScalable ℝ (fun i : s ↦ augmentedUnitAxisFinTwo i.val) := by
     refine ⟨fun _ ↦ 1, fun _ ↦ zero_le_one, fun x ↦ ?_⟩
     simp_rw [RCLike.ofReal_one]
-    have hsum : ∑ i : s, ‖⟪(1 : ℝ) • augmentedUnitAxisFinTwo i.1, x⟫_ℝ‖ ^ 2 =
+    have hsum : ∑ i : s, ‖⟪(1 : ℝ) • augmentedUnitAxisFinTwo i.val, x⟫_ℝ‖ ^ 2 =
         ‖⟪augmentedUnitAxisFinTwo 0, x⟫_ℝ‖ ^ 2 + ‖⟪augmentedUnitAxisFinTwo 1, x⟫_ℝ‖ ^ 2 := by
       rw [Finset.sum_coe_sort s fun i ↦ ‖⟪(1 : ℝ) • augmentedUnitAxisFinTwo i, x⟫_ℝ‖ ^ 2,
         Finset.sum_pair (by decide)]

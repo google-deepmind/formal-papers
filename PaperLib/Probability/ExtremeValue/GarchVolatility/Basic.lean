@@ -45,6 +45,11 @@ logarithmic drift, strict stationarity, existence and uniqueness of the Kesten e
 
 Developed for the one-dimensional GARCH(1,1) volatility theory of Kesten (1973), Goldie (1991),
 Basrak–Davis–Mikosch (2002), and Mikosch–Rezapour (2013) (`sec:garch-basic`).
+
+## References
+
+* Mads Stehr, Anders Rønn-Nielsen, *Extremes of regularly varying stochastic volatility fields*,
+  arXiv:2301.10113 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -319,7 +324,7 @@ theorem ae_summable_garchSqTerms_of_integral_log_neg {P : Measure Ω}
   rw [hprod_eq]
   refine (Real.exp_le_exp.mpr hsum_le).trans_eq ?_
   have heq_r : r ^ (k + K + 1) = Real.exp (((k + K + 1 : ℕ) : ℝ) * (μ / 2)) := by
-    dsimp only [r]; rw [Real.exp_nat_mul]
+    dsimp only [r]; rw [Real.exp_natCast_mul]
   exact heq_r.symm
 
 /-- Almost-sure causal GARCH(1,1) volatility recurrence
@@ -740,40 +745,40 @@ theorem garchBlock_apply (α₀ α₁ β₁ : ℝ) (ξ : ℤ → Ω → ℝ) (m 
 `R^m = (1, √A_{-m}, ..., √(A_{-m} ⋯ A_{m-1}))` indexed by `Fin (2 * m + 1)`. -/
 def garchScaleVec (α₁ β₁ : ℝ) (ξ : ℤ → Ω → ℝ) (m : ℕ) (ω : Ω)
     (k : Fin (2 * m + 1)) : ℝ :=
-  Real.sqrt (∏ j ∈ Finset.range k.1, garchFactor α₁ β₁ ξ (-(m : ℤ) + j) ω)
+  Real.sqrt (∏ j ∈ Finset.range k.val, garchFactor α₁ β₁ ξ (-(m : ℤ) + j) ω)
 
 /-- Definitional unfolding of `ProbabilityTheory.garchScaleVec`. -/
 theorem garchScaleVec_def (α₁ β₁ : ℝ) (ξ : ℤ → Ω → ℝ) (m : ℕ) (ω : Ω)
     (k : Fin (2 * m + 1)) :
     garchScaleVec α₁ β₁ ξ m ω k =
-      Real.sqrt (∏ j ∈ Finset.range k.1, garchFactor α₁ β₁ ξ (-(m : ℤ) + j) ω) := rfl
+      Real.sqrt (∏ j ∈ Finset.range k.val, garchFactor α₁ β₁ ξ (-(m : ℤ) + j) ω) := rfl
 
 /-- Pointwise evaluation of `ProbabilityTheory.garchScaleVec`. -/
 @[simp, grind =]
 theorem garchScaleVec_apply (α₁ β₁ : ℝ) (ξ : ℤ → Ω → ℝ) (m : ℕ) (ω : Ω)
     (k : Fin (2 * m + 1)) :
     garchScaleVec α₁ β₁ ξ m ω k =
-      Real.sqrt (∏ j ∈ Finset.range k.1, garchFactor α₁ β₁ ξ (-(m : ℤ) + j) ω) := rfl
+      Real.sqrt (∏ j ∈ Finset.range k.val, garchFactor α₁ β₁ ξ (-(m : ℤ) + j) ω) := rfl
 
 /-- Residual additive block `W^m` in the unrolled squared-volatility recurrence
 `Z_{-m + k}^2 = (R_k^m)^2 Z_{-m}^2 + W_k^m`. -/
 def garchResidVec (α₀ α₁ β₁ : ℝ) (ξ : ℤ → Ω → ℝ) (m : ℕ) (ω : Ω)
     (k : Fin (2 * m + 1)) : ℝ :=
-  α₀ * ∑ r ∈ Finset.range k.1,
-    ∏ j ∈ Finset.Ico (r + 1) k.1, garchFactor α₁ β₁ ξ (-(m : ℤ) + j) ω
+  α₀ * ∑ r ∈ Finset.range k.val,
+    ∏ j ∈ Finset.Ico (r + 1) k.val, garchFactor α₁ β₁ ξ (-(m : ℤ) + j) ω
 
 /-- Definitional unfolding of `ProbabilityTheory.garchResidVec`. -/
 theorem garchResidVec_def (α₀ α₁ β₁ : ℝ) (ξ : ℤ → Ω → ℝ) (m : ℕ) (ω : Ω)
     (k : Fin (2 * m + 1)) :
-    garchResidVec α₀ α₁ β₁ ξ m ω k = α₀ * ∑ r ∈ Finset.range k.1,
-      ∏ j ∈ Finset.Ico (r + 1) k.1, garchFactor α₁ β₁ ξ (-(m : ℤ) + j) ω := rfl
+    garchResidVec α₀ α₁ β₁ ξ m ω k = α₀ * ∑ r ∈ Finset.range k.val,
+      ∏ j ∈ Finset.Ico (r + 1) k.val, garchFactor α₁ β₁ ξ (-(m : ℤ) + j) ω := rfl
 
 /-- Pointwise evaluation of `ProbabilityTheory.garchResidVec`. -/
 @[simp, grind =]
 theorem garchResidVec_apply (α₀ α₁ β₁ : ℝ) (ξ : ℤ → Ω → ℝ) (m : ℕ) (ω : Ω)
     (k : Fin (2 * m + 1)) :
-    garchResidVec α₀ α₁ β₁ ξ m ω k = α₀ * ∑ r ∈ Finset.range k.1,
-      ∏ j ∈ Finset.Ico (r + 1) k.1, garchFactor α₁ β₁ ξ (-(m : ℤ) + j) ω := rfl
+    garchResidVec α₀ α₁ β₁ ξ m ω k = α₀ * ∑ r ∈ Finset.range k.val,
+      ∏ j ∈ Finset.Ico (r + 1) k.val, garchFactor α₁ β₁ ξ (-(m : ℤ) + j) ω := rfl
 
 /-- Spectral probability measure of the GARCH(1,1) block `(Z_{-m}, ..., Z_m)`:
 `Θ^m(·) = E[‖R^m‖ ^ (2 * α) * 1_{R^m / ‖R^m‖ ∈ ·}] / E[‖R^m‖ ^ (2 * α)]`. -/
@@ -859,11 +864,11 @@ theorem ae_garchBlock_sq_eq {P : Measure Ω} {α₀ α₁ β₁ : ℝ}
         garchResidVec α₀ α₁ β₁ ξ m ω k := by
   filter_upwards [haesum] with ω hω k
   have hsq : garchScaleVec α₁ β₁ ξ m ω k ^ 2 =
-      ∏ j ∈ Finset.range k.1, garchFactor α₁ β₁ ξ (-(m : ℤ) + j) ω := by
+      ∏ j ∈ Finset.range k.val, garchFactor α₁ β₁ ξ (-(m : ℤ) + j) ω := by
     rw [garchScaleVec_apply]
     exact Real.sq_sqrt (Finset.prod_nonneg fun _ _ ↦ add_nonneg (mul_nonneg hα₁ (sq_nonneg _)) hβ₁)
-  rw [garchBlock_apply, garchVol_sq hα₀ hα₁ hβ₁, show (k : ℤ) - m = -(m : ℤ) + (k.1 : ℤ) by ring,
-    garchSqSeries_unroll_nat hω m k.1, mul_pow, hsq, garchVol_sq hα₀ hα₁ hβ₁, garchResidVec_apply]
+  rw [garchBlock_apply, garchVol_sq hα₀ hα₁ hβ₁, show (k : ℤ) - m = -(m : ℤ) + (k.val : ℤ) by ring,
+    garchSqSeries_unroll_nat hω m k.val, mul_pow, hsq, garchVol_sq hα₀ hα₁ hβ₁, garchResidVec_apply]
 
 /-- Almost-sure block perturbation bound `‖Z^m - Z_{-m} • R^m‖ ≤ ‖fun k ↦ √(W^m k)‖`. -/
 theorem ae_norm_garchBlock_sub_smul_le {P : Measure Ω} {α₀ α₁ β₁ : ℝ}
@@ -1022,16 +1027,16 @@ theorem integrable_norm_garchScale_and_resid_rpow {P : Measure Ω} (α₀ : ℝ)
   have hscale_k (k : Fin (2 * m + 1)) :
       Integrable (fun ω ↦ (garchScaleVec α₁ β₁ ξ m ω k) ^ (2 * κ₀)) P := by
     have heq : (fun ω ↦ (garchScaleVec α₁ β₁ ξ m ω k) ^ (2 * κ₀)) =
-        fun ω ↦ (∏ u ∈ (Finset.range k.1).image (fun j : ℕ ↦ -(m : ℤ) + j), A u ω) ^ κ₀ := by
+        fun ω ↦ (∏ u ∈ (Finset.range k.val).image (fun j : ℕ ↦ -(m : ℤ) + j), A u ω) ^ κ₀ := by
       ext ω; rw [garchScaleVec_apply, Real.sqrt_eq_rpow, ← Real.rpow_mul (Finset.prod_nonneg
         fun _ _ ↦ (hA_pos _ ω).le), show (1 / 2 : ℝ) * (2 * κ₀) = κ₀ by ring,
         Finset.prod_image (fun a _ b _ h ↦ by omega)]
     rw [heq]; exact hIco_int _
   have hresid_k (k : Fin (2 * m + 1)) :
       Integrable (fun ω ↦ (Real.sqrt (garchResidVec α₀ α₁ β₁ ξ m ω k)) ^ (2 * κ₀)) P := by
-    refine ((integrable_finsetSum (Finset.range k.1) fun r _ ↦ hIco_int
-      ((Finset.Ico (r + 1) k.1).image (fun j : ℕ ↦ -(m : ℤ) + j))).const_mul
-      (α₀ ^ κ₀ * (max k.1 1 : ℝ) ^ κ₀)).mono'
+    refine ((integrable_finsetSum (Finset.range k.val) fun r _ ↦ hIco_int
+      ((Finset.Ico (r + 1) k.val).image (fun j : ℕ ↦ -(m : ℤ) + j))).const_mul
+      (α₀ ^ κ₀ * (max k.val 1 : ℝ) ^ κ₀)).mono'
       ((((measurable_pi_iff.mp (measurable_garchResidVec α₀ α₁ β₁ hξ_meas m)) k).sqrt.pow_const
         _).aestronglyMeasurable)
       (ae_of_all P fun ω ↦ ?_)
@@ -1040,8 +1045,8 @@ theorem integrable_norm_garchScale_and_resid_rpow {P : Measure Ω} (α₀ : ℝ)
     rw [Real.norm_of_nonneg (Real.rpow_nonneg (Real.sqrt_nonneg _) _), Real.sqrt_eq_rpow,
       ← Real.rpow_mul hres_nn, show (1 / 2 : ℝ) * (2 * κ₀) = κ₀ by ring, garchResidVec_apply,
       Real.mul_rpow hα₀ (Finset.sum_nonneg fun _ _ ↦ Finset.prod_nonneg fun _ _ ↦ (hA_pos _ ω).le)]
-    have hbd := rpow_finset_sum_le (Finset.range k.1)
-      (f := fun r ↦ ∏ j ∈ Finset.Ico (r + 1) k.1, A (-(m : ℤ) + j) ω)
+    have hbd := rpow_finset_sum_le (Finset.range k.val)
+      (f := fun r ↦ ∏ j ∈ Finset.Ico (r + 1) k.val, A (-(m : ℤ) + j) ω)
       (fun r ↦ Finset.prod_nonneg fun _ _ ↦ (hA_pos _ ω).le) hκ₀
     rw [Finset.card_range] at hbd
     refine (mul_le_mul_of_nonneg_left hbd (Real.rpow_nonneg hα₀ κ₀)).trans_eq ?_

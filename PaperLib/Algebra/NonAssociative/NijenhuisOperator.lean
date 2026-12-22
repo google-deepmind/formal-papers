@@ -92,6 +92,8 @@ multiplications, and characteristic-free polynomial operator hierarchies:
   ISBN 978-3-642-30361-6, doi:10.1007/978-3-642-30362-3.
 - T. Y. Lam, *Lectures on Modules and Rings* (1999), Springer,
   ISBN 0-387-98428-3, doi:10.1007/978-1-4612-0525-8.
+* Sylvain Attan, *Representations and O-operators of Hom-(pre)-Jacobi-Jordan algebras*,
+  arXiv:2105.14650 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -775,12 +777,12 @@ theorem nijenhuisProdFst_ne_smul_id (c : ℤ) :
 /-- Coordinate-swap $\mathbb{Z}$-algebra automorphism $(x, y) \mapsto (y, x)$ on
 $\mathbb{Z} \times \mathbb{Z}$. -/
 def nijenhuisProdSwapAlgEquiv : (ℤ × ℤ) ≃ₐ[ℤ] ℤ × ℤ :=
-  _root_.AlgEquiv.ofRingEquiv (f := RingEquiv.prodComm) fun _ ↦ rfl
+  AlgEquiv.ofCommutes (e := RingEquiv.prodComm) fun _ ↦ rfl
 
 /-- Definitional equality for `PaperLib.LinearMap.nijenhuisProdSwapAlgEquiv`. -/
 lemma nijenhuisProdSwapAlgEquiv_def :
     nijenhuisProdSwapAlgEquiv =
-      _root_.AlgEquiv.ofRingEquiv (f := RingEquiv.prodComm) fun _ ↦ rfl := by
+      AlgEquiv.ofCommutes (e := RingEquiv.prodComm) fun _ ↦ rfl := by
   rfl
 
 /-- Evaluation of `PaperLib.LinearMap.nijenhuisProdSwapAlgEquiv` on

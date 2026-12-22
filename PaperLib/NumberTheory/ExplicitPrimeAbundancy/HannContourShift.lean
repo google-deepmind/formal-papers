@@ -5,19 +5,24 @@ public import PaperLib.NumberTheory.ExplicitPrimeAbundancy.ZetaZeroCount
 
 import PaperLib.NumberTheory.ExplicitPrimeAbundancy.ZetaBlaschke
 import PaperLib.NumberTheory.ExplicitPrimeAbundancy.ZetaGrowthBounds
-import Mathlib.Analysis.Calculus.Deriv.Star
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Analysis.Real.Pi.Bounds
+import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import Mathlib.Analysis.SpecialFunctions.Gamma.Digamma
+import Mathlib.NumberTheory.LSeries.RiemannZeta
+import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Contour.Curve.Rectangle
 import TauCeti.Analysis.Contour.Residue.Cycle
 import TauCeti.Analysis.Contour.Residue.LogDeriv
 import TauCeti.Analysis.Contour.Residue.SimplePole
 import TauCeti.Analysis.Contour.Winding.Number.Rectangle
+import TauCeti.Analysis.SpecialFunctions.Gamma.SectorialDigamma
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Basic
-import TauCeti.NumberTheory.LSeries.CompletedRiemannZeta
-import TauCeti.NumberTheory.LSeries.RiemannZeta
+import TauCeti.NumberTheory.LFunctions.Data.RiemannZeta
+import TauCeti.NumberTheory.LFunctions.Zeros.Completion.Basic
+import TauCeti.NumberTheory.LFunctions.Zeros.Completion.RiemannZeta.Basic
+import TauCeti.NumberTheory.LSeries.RiemannZeta.Meromorphic
 
 /-!
 # Contour Shift and Good Horizontal Heights for the Hann Explicit Formula
@@ -43,69 +48,21 @@ theorem hannIntegrand_def (L x : ℝ) (s : ℂ) :
   rw [hannIntegrand]
 
 theorem analyticAt_ofReal_cpow {x : ℝ} (hx : 0 < x) (s : ℂ) :
-    AnalyticAt ℂ (fun z : ℂ ↦ (x : ℂ) ^ z) s := by
-  have heq : (fun z : ℂ ↦ (x : ℂ) ^ z) =
-      fun z : ℂ ↦ Complex.exp (Complex.log (x : ℂ) * z) := by
-    ext z
-    exact Complex.cpow_def_of_ne_zero (Complex.ofReal_ne_zero.mpr hx.ne') z
-  rw [heq]
-  exact (analyticAt_const.mul analyticAt_id).cexp
+    AnalyticAt ℂ (fun z : ℂ ↦ (x : ℂ) ^ z) s :=
+  analyticAt_const.cpow analyticAt_id (Or.inl (by simpa using hx))
 
 theorem riemannZeta_ne_zero_of_neg_three_quarters_le_re_of_le_zero {s : ℂ}
     (hlo : -(3 / 4 : ℝ) ≤ s.re) (hhi : s.re ≤ 0) : riemannZeta s ≠ 0 := by
-  by_cases hs0 : s = 0
-  · rw [hs0, riemannZeta_zero]; norm_num
-  · have h1s_re : 1 ≤ (1 - s).re := by simp; linarith
-    have hζ1s : riemannZeta (1 - s) ≠ 0 := riemannZeta_ne_zero_of_one_le_re h1s_re
-    have hG1s : Gammaℝ (1 - s) ≠ 0 := Complex.Gammaℝ_ne_zero_of_re_pos (by linarith)
-    have h1s_ne0 : 1 - s ≠ 0 := fun h ↦ by
-      have := congrArg Complex.re h; simp at this; linarith
-    have hcomp1s : completedRiemannZeta (1 - s) ≠ 0 := by
-      have hmul := mul_ne_zero hζ1s hG1s
-      rwa [riemannZeta_def_of_ne_zero h1s_ne0, div_mul_cancel₀ _ hG1s] at hmul
-    have hcomps : completedRiemannZeta s ≠ 0 := by
-      rwa [← completedRiemannZeta_one_sub]
-    have hGs : Gammaℝ s ≠ 0 := by
-      rw [Gammaℝ_def]
-      refine mul_ne_zero ?_ (Complex.Gamma_ne_zero fun m hm ↦ ?_)
-      · rw [Complex.cpow_def_of_ne_zero (Complex.ofReal_ne_zero.mpr Real.pi_pos.ne')]
-        exact Complex.exp_ne_zero _
-      · rcases m with _ | m
-        · simp only [Nat.cast_zero, neg_zero, div_eq_zero_iff, OfNat.ofNat_ne_zero,
-            or_false] at hm
-          exact hs0 hm
-        · have hre := congrArg Complex.re hm
-          simp only [Complex.div_ofNat_re, Complex.neg_re, Nat.cast_succ,
-            Complex.add_re, Complex.natCast_re, Complex.one_re] at hre
-          have hm_nn : (0 : ℝ) ≤ (m : ℝ) := Nat.cast_nonneg m
-          linarith
-    rw [riemannZeta_def_of_ne_zero hs0]
-    exact div_ne_zero hcomps hGs
-
-private lemma analyticAt_Gammaℝ_of_re_pos {s : ℂ} (hs : 0 < s.re) :
-    AnalyticAt ℂ Gammaℝ s := by
-  have hopen : IsOpen {z : ℂ | 0 < z.re} := isOpen_lt continuous_const Complex.continuous_re
-  have hdiff : DifferentiableOn ℂ Gammaℝ {z : ℂ | 0 < z.re} := by
-    intro z hz
-    have h1 : DifferentiableAt ℂ (fun w : ℂ ↦ (π : ℂ) ^ (-w / 2)) z := by
-      have heq : (fun w : ℂ ↦ (π : ℂ) ^ (-w / 2)) =
-          fun w : ℂ ↦ Complex.exp (Complex.log (π : ℂ) * (-w / 2)) := by
-        ext w; exact Complex.cpow_def_of_ne_zero (Complex.ofReal_ne_zero.mpr Real.pi_pos.ne') _
-      rw [heq]
-      exact (differentiableAt_const _ |>.mul (differentiableAt_id.neg.div_const 2)).cexp
-    have h2 : DifferentiableAt ℂ (fun w : ℂ ↦ Complex.Gamma (w / 2)) z := by
-      refine (Complex.differentiableAt_Gamma (z / 2) fun m hm ↦ ?_).comp z
-        (differentiableAt_id.div_const 2)
-      have hre := congrArg Complex.re hm
-      simp only [Complex.div_ofNat_re, Complex.neg_re, Complex.natCast_re] at hre
-      have hz' : 0 < z.re := hz
-      have hm_nn : (0 : ℝ) ≤ (m : ℝ) := Nat.cast_nonneg m
-      linarith
-    have heq : Gammaℝ = fun w : ℂ ↦ (π : ℂ) ^ (-w / 2) * Complex.Gamma (w / 2) := by
-      ext w; exact Gammaℝ_def w
-    rw [heq]
-    exact (h1.mul h2).differentiableWithinAt
-  exact hdiff.analyticOnNhd hopen s hs
+  intro h0
+  have hntriv : ¬∃ n : ℕ, s = -2 * ((n : ℂ) + 1) := by
+    rintro ⟨n, rfl⟩
+    have hn : (0 : ℝ) ≤ (n : ℝ) := Nat.cast_nonneg n
+    simp only [Complex.mul_re, Complex.neg_re, Complex.re_ofNat, Complex.add_re,
+      Complex.natCast_re, Complex.one_re, Complex.neg_im, Complex.im_ofNat, neg_zero,
+      zero_mul, sub_zero] at hlo
+    linarith
+  have hmem := TauCeti.re_mem_Ioo_of_riemannZeta_eq_zero h0 hntriv
+  linarith [hmem.1]
 
 private lemma zetaEntireCompletion_analyticOrderAt_ne_top_aux (s : ℂ) :
     analyticOrderAt TauCeti.LFunctions.zetaEntireCompletion s ≠ ⊤ := by
@@ -123,101 +80,25 @@ private lemma zetaEntireCompletion_analyticOrderAt_ne_top_aux (s : ℂ) :
 theorem analyticOrderNatAt_zetaEntireCompletion_conj_aux (s : ℂ) :
     analyticOrderNatAt TauCeti.LFunctions.zetaEntireCompletion (conj s) =
       analyticOrderNatAt TauCeti.LFunctions.zetaEntireCompletion s := by
-  set ξ := TauCeti.LFunctions.zetaEntireCompletion
-  have hfa : AnalyticAt ℂ ξ s :=
-    TauCeti.LFunctions.differentiable_zetaEntireCompletion.analyticAt s
-  have hfca : AnalyticAt ℂ ξ (conj s) :=
-    TauCeti.LFunctions.differentiable_zetaEntireCompletion.analyticAt (conj s)
-  obtain ⟨g, hg, hg0, hfg⟩ :=
-    hfa.analyticOrderAt_ne_top.mp (zetaEntireCompletion_analyticOrderAt_ne_top_aux s)
-  obtain ⟨r, hr, hgr⟩ := Metric.eventually_nhds_iff.mp hg.eventually_analyticAt
-  have hhd : DifferentiableOn ℂ (fun z ↦ conj (g (conj z))) (Metric.ball (conj s) r) := by
-    intro z hz
-    have hcz : conj z ∈ Metric.ball s r := by
-      rw [Metric.mem_ball, dist_eq_norm] at hz ⊢
-      have hnorm : ‖conj z - s‖ = ‖z - conj s‖ := by
-        rw [← Complex.norm_conj (z - conj s), map_sub, Complex.conj_conj]
-      rwa [hnorm]
-    have hd : DifferentiableAt ℂ (fun w ↦ conj (g (conj w))) (conj (conj z)) :=
-      (hgr hcz).differentiableAt.conj_conj
-    rw [Complex.conj_conj] at hd
-    exact hd.differentiableWithinAt
-  have hha : AnalyticAt ℂ (fun z ↦ conj (g (conj z))) (conj s) :=
-    hhd.analyticOnNhd Metric.isOpen_ball (conj s) (Metric.mem_ball_self hr)
-  rw [hfca.analyticOrderNatAt_eq_iff (zetaEntireCompletion_analyticOrderAt_ne_top_aux (conj s))]
-  refine ⟨fun z ↦ conj (g (conj z)), hha, ?_, ?_⟩
-  · dsimp only
-    rw [Complex.conj_conj]
-    intro h0; exact hg0 (by simpa using congrArg conj h0)
-  · have hmap : Tendsto (fun z : ℂ ↦ conj z) (𝓝 (conj s)) (𝓝 s) := by
-      have h1 := (Complex.continuous_conj.continuousAt (x := conj s)).tendsto
-      rwa [Complex.conj_conj] at h1
-    filter_upwards [hmap.eventually hfg] with z hz
-    have h1 : ξ z = conj (ξ (conj z)) := by
-      simp only [ξ, zetaEntireCompletion_conj, Complex.conj_conj]
-    rw [h1, hz, smul_eq_mul, smul_eq_mul, map_mul, map_pow, map_sub, Complex.conj_conj]
+  have h := TauCeti.LFunctions.riemannZetaData_hasMeromorphicContinuation
+    |>.analyticOrderNatAt_dual_entireCompletion_conj s
+  simpa only [TauCeti.LFunctions.riemannZetaData_dual,
+    TauCeti.LFunctions.riemannZetaData_entireCompletion] using h
 
 theorem zetaEntireCompletion_ne_zero_of_im_eq_zero_aux {s : ℂ} (hs : s.im = 0) :
-    TauCeti.LFunctions.zetaEntireCompletion s ≠ 0 := by
-  intro h0
-  obtain ⟨hre0, hre1, hζ0⟩ := zero_strip_of_zetaEntireCompletion_eq_zero h0
-  have hsr : s = (s.re : ℂ) := Complex.ext (by simp) (by simp [hs])
-  have hlt := TauCeti.riemannZeta_lt_zero hre0 hre1
-  rw [← hsr, hζ0] at hlt
-  exact lt_irrefl _ hlt
-
-private lemma meromorphicOrderAt_eq_zero_of_analyticAt {f : ℂ → ℂ} {z : ℂ}
-    (hf : AnalyticAt ℂ f z) (hnez : f z ≠ 0) :
-    meromorphicOrderAt f z = (0 : WithTop ℤ) := by
-  rw [hf.meromorphicOrderAt_eq, hf.analyticOrderAt_eq_zero.mpr hnez]
-  rfl
-
-private lemma meromorphicOrderAt_riemannZeta_one :
-    meromorphicOrderAt riemannZeta 1 = ((-1 : ℤ) : WithTop ℤ) := by
-  have hgerm : riemannZeta =ᶠ[𝓝[≠] (1 : ℂ)]
-      completedRiemannZeta * (fun z : ℂ ↦ (Gammaℝ z)⁻¹) := by
-    filter_upwards [nhdsWithin_le_nhds (eventually_ne_nhds (one_ne_zero : (1 : ℂ) ≠ 0))] with z hz
-    simp only [Pi.mul_apply, riemannZeta_def_of_ne_zero hz, div_eq_mul_inv]
-  have hG1_ne : Gammaℝ (1 : ℂ) ≠ 0 := by rw [Gammaℝ_one]; exact one_ne_zero
-  have hGinv_an : AnalyticAt ℂ (fun z : ℂ ↦ (Gammaℝ z)⁻¹) 1 :=
-    (analyticAt_Gammaℝ_of_re_pos (by simp)).inv hG1_ne
-  have hGinv_ord : meromorphicOrderAt (fun z : ℂ ↦ (Gammaℝ z)⁻¹) 1 = (0 : WithTop ℤ) :=
-    meromorphicOrderAt_eq_zero_of_analyticAt hGinv_an (inv_ne_zero hG1_ne)
-  rw [meromorphicOrderAt_congr hgerm,
-    meromorphicOrderAt_mul (TauCeti.meromorphic_completedRiemannZeta 1) hGinv_an.meromorphicAt,
-    TauCeti.meromorphicOrderAt_completedRiemannZeta_one, hGinv_ord, add_zero]
+    TauCeti.LFunctions.zetaEntireCompletion s ≠ 0 :=
+  TauCeti.LFunctions.zetaEntireCompletion_ne_zero_of_im_eq_zero hs
 
 private lemma meromorphicOrderAt_riemannZeta_eq_xi {ρ : ℂ} (h0 : 0 < ρ.re) (h1 : ρ.re < 1) :
     meromorphicOrderAt riemannZeta ρ =
       ((analyticOrderNatAt TauCeti.LFunctions.zetaEntireCompletion ρ : ℤ) : WithTop ℤ) := by
-  set ξ := TauCeti.LFunctions.zetaEntireCompletion
-  set P : ℂ → ℂ := fun z ↦ z * (z - 1) * Gammaℝ z
-  have hρ0 : ρ ≠ 0 := fun h ↦ by rw [h, Complex.zero_re] at h0; exact lt_irrefl _ h0
   have hρ1 : ρ ≠ 1 := fun h ↦ by rw [h, Complex.one_re] at h1; exact lt_irrefl _ h1
-  have hP_an : AnalyticAt ℂ P ρ :=
-    (analyticAt_id.mul (analyticAt_id.sub analyticAt_const)).mul (analyticAt_Gammaℝ_of_re_pos h0)
-  have hP_ne : P ρ ≠ 0 :=
-    mul_ne_zero (mul_ne_zero hρ0 (sub_ne_zero.mpr hρ1)) (Complex.Gammaℝ_ne_zero_of_re_pos h0)
-  have hU : IsOpen {z : ℂ | 0 < z.re ∧ z.re < 1} :=
-    (isOpen_lt continuous_const Complex.continuous_re).inter
-      (isOpen_lt Complex.continuous_re continuous_const)
-  have hgerm : ξ =ᶠ[𝓝[≠] ρ] P * riemannZeta := by
-    filter_upwards [nhdsWithin_le_nhds (hU.mem_nhds ⟨h0, h1⟩)] with z ⟨hz0, hz1⟩
-    have hz0' : z ≠ 0 := fun h ↦ by rw [h, Complex.zero_re] at hz0; exact lt_irrefl _ hz0
-    have hz1' : z ≠ 1 := fun h ↦ by rw [h, Complex.one_re] at hz1; exact lt_irrefl _ hz1
-    have hGz : Gammaℝ z ≠ 0 := Complex.Gammaℝ_ne_zero_of_re_pos hz0
-    simp only [ξ, P, Pi.mul_apply, TauCeti.LFunctions.zetaEntireCompletion_eq_mul hz0' hz1',
-      riemannZeta_def_of_ne_zero hz0']
-    field_simp [hGz]
-  have hξ_ord_eq : meromorphicOrderAt ξ ρ = meromorphicOrderAt riemannZeta ρ := by
-    rw [meromorphicOrderAt_congr hgerm,
-      meromorphicOrderAt_mul hP_an.meromorphicAt (TauCeti.meromorphic_riemannZeta ρ),
-      meromorphicOrderAt_eq_zero_of_analyticAt hP_an hP_ne, zero_add]
-  have hξ_an : AnalyticAt ℂ ξ ρ :=
-    TauCeti.LFunctions.differentiable_zetaEntireCompletion.analyticAt ρ
+  have hζ_an : AnalyticAt ℂ riemannZeta ρ := analyticOn_riemannZeta ρ hρ1
   have hξ_ne_top := zetaEntireCompletion_analyticOrderAt_ne_top_aux ρ
-  rw [← hξ_ord_eq, hξ_an.meromorphicOrderAt_eq, ← Nat.cast_analyticOrderNatAt hξ_ne_top]
-  simp [ξ]
+  rw [hζ_an.meromorphicOrderAt_eq,
+    ← TauCeti.LFunctions.analyticOrderAt_zetaEntireCompletion_eq_riemannZeta h0,
+    ← Nat.cast_analyticOrderNatAt hξ_ne_top]
+  simp
 
 private lemma residue_mul_neg_logDeriv {f h : ℂ → ℂ} {z₀ : ℂ} {n : ℤ}
     (hf : MeromorphicAt f z₀) (hn : meromorphicOrderAt f z₀ = (n : WithTop ℤ))
@@ -260,7 +141,7 @@ private lemma residue_hannIntegrand_one {L x : ℝ} (hL : 0 < L) (hx : 0 < x) :
       fun z : ℂ ↦ ((x : ℂ) ^ z * (hannLaplace L z / z)) * (-logDeriv riemannZeta z) := by
     ext z; unfold hannIntegrand; ring
   rw [heq, residue_mul_neg_logDeriv (TauCeti.meromorphic_riemannZeta 1)
-    meromorphicOrderAt_riemannZeta_one hh]
+    (n := -1) TauCeti.meromorphicOrderAt_riemannZeta_one hh]
   simp
 
 private lemma residue_hannIntegrand_zero {L x : ℝ} (hL : 0 < L) (hx : 0 < x) :
@@ -311,20 +192,6 @@ private lemma residue_hannIntegrand_zero_xi {L x : ℝ} (hL : 0 < L) (hx : 0 < x
   rw [heq, residue_mul_neg_logDeriv (TauCeti.meromorphic_riemannZeta ρ)
     (meromorphicOrderAt_riemannZeta_eq_xi hre0 hre1) hh]
   simp
-
-private lemma meromorphicAt_hannIntegrand_of_order {L x : ℝ} (hL : 0 < L) (hx : 0 < x)
-    {s : ℂ} {n : ℤ} (hn : meromorphicOrderAt riemannZeta s = (n : WithTop ℤ)) :
-    MeromorphicAt (hannIntegrand L x) s := by
-  have hm := TauCeti.meromorphic_riemannZeta s
-  obtain ⟨g, hg_an, hg_ne, hgerm⟩ := TauCeti.Contour.logDeriv_eventuallyEq_principalPart hm hn
-  have hld : MeromorphicAt (logDeriv riemannZeta) s :=
-    (((analyticAt_const (v := (n : ℂ))).meromorphicAt.mul
-      (TauCeti.Contour.meromorphicAt_sub_inv s)).add
-      (AnalyticAt.logDeriv hg_an hg_ne).meromorphicAt).congr
-      hgerm.symm
-  unfold hannIntegrand
-  exact ((analyticAt_ofReal_cpow hx s).meromorphicAt.mul hld.neg).mul
-    (((differentiable_hannLaplace hL).analyticAt s).meromorphicAt.div analyticAt_id.meromorphicAt)
 
 /-- Finite-rectangle residue formula for `hannIntegrand` on `[-1/2, 2] × [-T, T]`. -/
 theorem finite_rect_explicit_formula {L x T : ℝ} (hL : 0 < L) (hx : 0 < x) (hT : 1 ≤ T)
@@ -397,21 +264,8 @@ theorem finite_rect_explicit_formula {L x T : ℝ} (hL : 0 < L) (hx : 0 < x) (hT
     unfold hannIntegrand
     exact (((analyticAt_ofReal_cpow hx s).differentiableAt.mul hld.neg).mul
       (((differentiable_hannLaplace hL) s).div differentiableAt_id hs0)).differentiableWithinAt
-  have hmero : ∀ s ∈ S, s ∈ U → MeromorphicAt (hannIntegrand L x) s := by
-    intro s hs _
-    rcases Finset.mem_insert.mp hs with rfl | hs'
-    · have hζ0_an : AnalyticAt ℂ riemannZeta 0 := analyticOn_riemannZeta 0 zero_ne_one
-      have hζ0_ne : riemannZeta 0 ≠ 0 := by rw [riemannZeta_zero]; norm_num
-      exact meromorphicAt_hannIntegrand_of_order hL hx
-        (meromorphicOrderAt_eq_zero_of_analyticAt hζ0_an hζ0_ne)
-    · rcases Finset.mem_insert.mp hs' with rfl | hs''
-      · exact meromorphicAt_hannIntegrand_of_order hL hx meromorphicOrderAt_riemannZeta_one
-      · have hξ0 : ξ s = 0 := (hfinU.mem_toFinset.mp hs'').1
-        obtain ⟨hre0, hre1, _⟩ := zero_strip_of_zetaEntireCompletion_eq_zero hξ0
-        exact meromorphicAt_hannIntegrand_of_order hL hx
-          (meromorphicOrderAt_riemannZeta_eq_xi hre0 hre1)
-  have hres := TauCeti.Contour.classicalResidueTheorem_nullHomologous hU hdiff hmero
-    (Complex.isPiecewiseC1On_rectBoundary z₀ w₀)
+  have hres := TauCeti.Contour.classicalResidueTheorem_nullHomologous hU hdiff
+    (Complex.isPiecewiseC1On_rectBoundary z₀ w₀).absolutelyContinuousOnInterval
     (fun t _ ↦ hRU (Complex.rectBoundary_mem_rectangle t))
     (by simp)
     (fun t _ hmem ↦ hS_avoid _ (Finset.mem_coe.mp hmem) (Complex.rectBoundary_mem_frontier t))
@@ -624,11 +478,6 @@ private lemma norm_xiPrefactorDerivAux_le {s : ℂ} (hre_lo : -(1 / 2 : ℝ) ≤
     set w : ℂ := z + 1
     have hw_re : 3 / 4 ≤ w.re := by simp [w, z]; linarith
     have hw_re_pos : 0 < w.re := by linarith
-    have hw_arg_half : |w.arg| ≤ π / 2 := Complex.abs_arg_le_pi_div_two_iff.mpr hw_re_pos.le
-    have hw_arg : |w.arg| ≤ π - π / 2 := by linarith
-    have hdg := Complex.norm_digamma_sub_log_add_inv_two_mul_le_of_abs_arg_le
-      (half_pos Real.pi_pos) (half_lt_self Real.pi_pos) hw_arg
-    rw [Real.cos_pi_div_two, sub_zero, one_pow, one_mul] at hdg
     have hnw_lo : 2 ≤ ‖w‖ := by
       have hw_im : |w.im| = |s.im| / 2 := by simp [w, z, abs_div]
       have := Complex.abs_im_le_norm w
@@ -640,30 +489,10 @@ private lemma norm_xiPrefactorDerivAux_le {s : ℂ} (hre_lo : -(1 / 2 : ℝ) ≤
         linarith
       have hw_im : |w.im| = |s.im| / 2 := by simp [w, z, abs_div]
       linarith
-    have hlog_w : ‖Complex.log w‖ ≤ ‖w‖ + π / 2 := by
-      have h1' : ‖Complex.log w‖ ≤ |Real.log ‖w‖| + |w.arg| := by
-        simpa [Complex.log_re, Complex.log_im] using
-          Complex.norm_le_abs_re_add_abs_im (Complex.log w)
-      have hnn : 0 ≤ Real.log ‖w‖ := Real.log_nonneg (by linarith)
-      rw [abs_of_nonneg hnn] at h1'
-      have hle : Real.log ‖w‖ ≤ ‖w‖ :=
-        (Real.log_le_sub_one_of_pos (by linarith)).trans (by linarith)
-      linarith
-    have hinv_w : ‖(2 * w)⁻¹‖ ≤ 1 := by
-      rw [norm_inv, norm_mul, Complex.norm_ofNat, inv_eq_one_div]
-      exact (div_le_one (by positivity)).mpr (by linarith)
-    have h2div : 2 / ‖w‖ ^ 2 ≤ 1 := by
-      rw [div_le_one (by positivity)]; nlinarith
-    have hdg_w : ‖Complex.digamma w‖ ≤ |s.im| / 2 + 6 := by
-      set d : ℂ := Complex.digamma w - Complex.log w + (2 * w)⁻¹
-      have hrew : Complex.digamma w = d + Complex.log w - (2 * w)⁻¹ := by
-        simp only [d]; ring
-      calc ‖Complex.digamma w‖
-          ≤ ‖d + Complex.log w‖ + ‖(2 * w)⁻¹‖ := by rw [hrew]; exact norm_sub_le _ _
-        _ ≤ ‖d‖ + ‖Complex.log w‖ + ‖(2 * w)⁻¹‖ := by linarith [norm_add_le d (Complex.log w)]
-        _ ≤ 2 / ‖w‖ ^ 2 + (‖w‖ + π / 2) + 1 := by linarith
-        _ ≤ 1 + (|s.im| / 2 + 2 + 2) + 1 := by linarith [Real.pi_lt_four]
-        _ = |s.im| / 2 + 6 := by ring
+    have hdg_w : ‖Complex.digamma w‖ ≤ |s.im| / 2 + 8 := by
+      have hdg := Complex.norm_digamma_le_log_norm_add_const hw_re_pos.le (by linarith)
+      have hlog : Real.log ‖w‖ ≤ ‖w‖ - 1 := Real.log_le_sub_one_of_pos (by linarith)
+      linarith [Real.pi_lt_four]
     have hz_inv : ‖z⁻¹‖ ≤ 1 := by
       rw [norm_inv, inv_eq_one_div]
       have hnz : 2 ≤ ‖z‖ := by
@@ -671,7 +500,7 @@ private lemma norm_xiPrefactorDerivAux_le {s : ℂ} (hre_lo : -(1 / 2 : ℝ) ≤
       exact (div_le_one (by linarith)).mpr (by linarith)
     rw [hdig_eq]
     calc ‖Complex.digamma w - z⁻¹‖ ≤ ‖Complex.digamma w‖ + ‖z⁻¹‖ := norm_sub_le _ _
-      _ ≤ (|s.im| / 2 + 6) + 1 := add_le_add hdg_w hz_inv
+      _ ≤ (|s.im| / 2 + 8) + 1 := add_le_add hdg_w hz_inv
       _ ≤ |s.im| + 15 := by linarith
   unfold xiPrefactorDerivAux
   have hhalf : ‖(1 / 2 : ℂ) * Complex.digamma (s / 2)‖ ≤ (|s.im| + 15) / 2 := by

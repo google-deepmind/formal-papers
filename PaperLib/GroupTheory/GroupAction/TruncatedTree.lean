@@ -45,6 +45,11 @@ Layer 2 permutation wreath products (`TauCeti.WreathProduct`):
   `TruncatedTreeAut.wreathMulEquiv`, `TruncatedTreeAut.wreathMulEquiv_truncHom`,
   `TruncatedTreeAut.card_zero`, `TruncatedTreeAut.card_one_eq_card_perm`,
   `TruncatedTreeAut.card_one`, `TruncatedTreeAut.card_succ`
+
+## References
+
+* Ruslan Skuratovskii, *Normal subgroups of iterated wreath products of symmetric groups and
+  alternating with symmetric groups*, arXiv:2108.03752 (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -57,29 +62,29 @@ section TruncatedTreeAutomorphisms
 is a depth-$d$ truncated tree automorphism if it preserves the prefix relation across all levels
 $0 \le i, j \le d$. -/
 def IsTruncatedTreeAut {X : Type*} {d : ℕ}
-    (p : ∀ k : Fin (d + 1), Equiv.Perm (List.Vector X k.1)) : Prop :=
-  ∀ ⦃i j : Fin (d + 1)⦄ ⦃v : List.Vector X i.1⦄ ⦃w : List.Vector X j.1⦄,
+    (p : ∀ k : Fin (d + 1), Equiv.Perm (List.Vector X k.val)) : Prop :=
+  ∀ ⦃i j : Fin (d + 1)⦄ ⦃v : List.Vector X i.val⦄ ⦃w : List.Vector X j.val⦄,
     v.toList <+: w.toList → (p i v).toList <+: (p j w).toList
 
 /-- Definitional unfolding of `IsTruncatedTreeAut p`. -/
 theorem isTruncatedTreeAut_def {X : Type*} {d : ℕ}
-    (p : ∀ k : Fin (d + 1), Equiv.Perm (List.Vector X k.1)) :
+    (p : ∀ k : Fin (d + 1), Equiv.Perm (List.Vector X k.val)) :
     IsTruncatedTreeAut p =
-      ∀ ⦃i j : Fin (d + 1)⦄ ⦃v : List.Vector X i.1⦄ ⦃w : List.Vector X j.1⦄,
+      ∀ ⦃i j : Fin (d + 1)⦄ ⦃v : List.Vector X i.val⦄ ⦃w : List.Vector X j.val⦄,
         v.toList <+: w.toList → (p i v).toList <+: (p j w).toList := rfl
 
 /-- `IsTruncatedTreeAut p` holds iff the level permutations `p` preserve prefix
 inclusions. -/
 @[grind =]
 theorem isTruncatedTreeAut_iff {X : Type*} {d : ℕ}
-    {p : ∀ k : Fin (d + 1), Equiv.Perm (List.Vector X k.1)} :
+    {p : ∀ k : Fin (d + 1), Equiv.Perm (List.Vector X k.val)} :
     IsTruncatedTreeAut p ↔
-      ∀ ⦃i j : Fin (d + 1)⦄ ⦃v : List.Vector X i.1⦄ ⦃w : List.Vector X j.1⦄,
+      ∀ ⦃i j : Fin (d + 1)⦄ ⦃v : List.Vector X i.val⦄ ⦃w : List.Vector X j.val⦄,
         v.toList <+: w.toList → (p i v).toList <+: (p j w).toList := Iff.rfl
 
 /-- The identity family of level permutations is a depth-$d$ truncated tree automorphism. -/
 theorem isTruncatedTreeAut_one {X : Type*} {d : ℕ} :
-    IsTruncatedTreeAut (1 : ∀ k : Fin (d + 1), Equiv.Perm (List.Vector X k.1)) :=
+    IsTruncatedTreeAut (1 : ∀ k : Fin (d + 1), Equiv.Perm (List.Vector X k.val)) :=
   fun _ _ _ _ hvw ↦ hvw
 
 /-- On the binary tree of depth $2$, fixing level $1$ while swapping $[0, 0]$ and $[1, 0]$ on
@@ -103,28 +108,28 @@ theorem not_isTruncatedTreeAut_swap_fin2 :
 /-- Subgroup $\mathrm{Aut}(X^{[d]}) \le \prod_{k=0}^d \mathrm{Sym}(X^k)$ of prefix-preserving
 families of level permutations up to depth $d$. -/
 def truncatedTreeAutSubgroup (X : Type*) (d : ℕ) :
-    Subgroup (∀ k : Fin (d + 1), Equiv.Perm (List.Vector X k.1)) where
+    Subgroup (∀ k : Fin (d + 1), Equiv.Perm (List.Vector X k.val)) where
   carrier := {p | IsTruncatedTreeAut p}
   one_mem' := isTruncatedTreeAut_one
   mul_mem' hp hq _ _ _ _ hvw := hp (hq hvw)
   inv_mem' {p} hp i j v w hvw := by
-    have hij : i.1 ≤ j.1 := by simpa [v.toList_length, w.toList_length] using hvw.length_le
-    let u : List.Vector X i.1 :=
-      ⟨(p⁻¹ j w).toList.take i.1,
+    have hij : i.val ≤ j.val := by simpa [v.toList_length, w.toList_length] using hvw.length_le
+    let u : List.Vector X i.val :=
+      ⟨(p⁻¹ j w).toList.take i.val,
         by rw [List.length_take, (p⁻¹ j w).toList_length, Nat.min_eq_left hij]⟩
     have hpu_pref : (p i u).toList <+: w.toList := by
-      simpa using hp (v := u) (w := p⁻¹ j w) (List.take_prefix i.1 (p⁻¹ j w).toList)
+      simpa using hp (v := u) (w := p⁻¹ j w) (List.take_prefix i.val (p⁻¹ j w).toList)
     have hpu_eq : p i u = v := List.Vector.eq _ _ <| by
       rw [List.prefix_iff_eq_take, v.toList_length] at hvw
       rw [List.prefix_iff_eq_take, (p i u).toList_length] at hpu_pref
       exact hpu_pref.trans hvw.symm
     have hu_eq : u = p⁻¹ i v := (p i).injective (by simp [hpu_eq])
-    exact hu_eq ▸ List.take_prefix i.1 (p⁻¹ j w).toList
+    exact hu_eq ▸ List.take_prefix i.val (p⁻¹ j w).toList
 
 /-- Membership in `truncatedTreeAutSubgroup X d` holds iff `IsTruncatedTreeAut p`. -/
 @[simp, grind =]
 theorem mem_truncatedTreeAutSubgroup_iff {X : Type*} {d : ℕ}
-    {p : ∀ k : Fin (d + 1), Equiv.Perm (List.Vector X k.1)} :
+    {p : ∀ k : Fin (d + 1), Equiv.Perm (List.Vector X k.val)} :
     p ∈ truncatedTreeAutSubgroup X d ↔ IsTruncatedTreeAut p := Iff.rfl
 
 /-- Group $\mathrm{Aut}(X^{[d]})$ of automorphisms of the finite-depth rooted tree
@@ -148,19 +153,19 @@ instance instFinite [Finite X] (d : ℕ) : Finite (TruncatedTreeAut X d) := Subt
 /-- Level-$k$ evaluation homomorphism $\mathrm{Aut}(X^{[d]}) \to \mathrm{Sym}(X^k)$ for
 $k \in \{0, \dots, d\}$. -/
 def levelHom {d : ℕ} (k : Fin (d + 1)) :
-    TruncatedTreeAut X d →* Equiv.Perm (List.Vector X k.1) where
-  toFun p := p.1 k
+    TruncatedTreeAut X d →* Equiv.Perm (List.Vector X k.val) where
+  toFun p := p.val k
   map_one' := rfl
   map_mul' _ _ := rfl
 
 /-- Definitional unfolding of `levelHom k p` as `p.1 k`. -/
 theorem levelHom_def {d : ℕ} (k : Fin (d + 1)) (p : TruncatedTreeAut X d) :
-    levelHom k p = p.1 k := rfl
+    levelHom k p = p.val k := rfl
 
 /-- Extensionality for `TruncatedTreeAut X d` via levelwise equality. -/
 @[ext]
 theorem ext {d : ℕ} {p q : TruncatedTreeAut X d}
-    (h : ∀ (k : Fin (d + 1)) (v : List.Vector X k.1), levelHom k p v = levelHom k q v) :
+    (h : ∀ (k : Fin (d + 1)) (v : List.Vector X k.val), levelHom k p v = levelHom k q v) :
     p = q :=
   Subtype.ext <| funext fun k ↦ Equiv.ext (h k)
 
@@ -174,8 +179,8 @@ instance instUniqueZero : Unique (TruncatedTreeAut X 0) :=
 
 /-- Every truncated tree automorphism preserves the prefix relation across levels. -/
 theorem isPrefix_apply {d : ℕ} (p : TruncatedTreeAut X d) {i j : Fin (d + 1)}
-    {v : List.Vector X i.1} {w : List.Vector X j.1} (h : v.toList <+: w.toList) :
-    (levelHom i p v).toList <+: (levelHom j p w).toList := p.2 h
+    {v : List.Vector X i.val} {w : List.Vector X j.val} (h : v.toList <+: w.toList) :
+    (levelHom i p v).toList <+: (levelHom j p w).toList := p.property h
 
 /-- Level-$k$ permutation induced by $p \in \mathrm{Aut}(X^{[d]})$ for $k \le d$. -/
 def levelPerm {d k : ℕ} (hk : k ≤ d) (p : TruncatedTreeAut X d) :
@@ -349,7 +354,7 @@ end TruncatedTreeAut
 /-- Depth-$d$ truncation homomorphism $\mathrm{res}_d : \mathrm{Aut}(X^*) \to \mathrm{Aut}(X^{[d]})$
 restricting a full rooted tree automorphism to levels $0 \le k \le d$. -/
 def TreeAut.truncHom {X : Type*} (d : ℕ) : TreeAut X →* TruncatedTreeAut X d where
-  toFun g := ⟨fun k ↦ TreeAut.levelHom k.1 g, fun _ _ _ _ hvw ↦ g.isPrefix_apply hvw⟩
+  toFun g := ⟨fun k ↦ TreeAut.levelHom k.val g, fun _ _ _ _ hvw ↦ g.isPrefix_apply hvw⟩
   map_one' := rfl
   map_mul' _ _ := rfl
 
@@ -360,7 +365,7 @@ variable {X : Type*}
 /-- Level-`k` action of `truncHom d g` agrees with `TreeAut.levelHom k.1 g`. -/
 @[simp, grind =]
 theorem levelHom_truncHom {d : ℕ} (k : Fin (d + 1)) (g : TreeAut X) :
-    levelHom k (TreeAut.truncHom d g) = TreeAut.levelHom k.1 g := rfl
+    levelHom k (TreeAut.truncHom d g) = TreeAut.levelHom k.val g := rfl
 
 /-- `levelPerm hk` of `truncHom d g` agrees with `TreeAut.levelHom k g`. -/
 @[simp, grind =]
@@ -645,11 +650,11 @@ instance instNontrivial [Nontrivial X] (d : ℕ) [NeZero d] : Nontrivial (Trunca
 /-- Over a nontrivial alphabet $X$ and depth $d \ge 1$, there exists a non-identity family
 satisfying `IsTruncatedTreeAut`. -/
 theorem exists_ne_one_isTruncatedTreeAut [Nontrivial X] {d : ℕ} (hd : 1 ≤ d) :
-    ∃ p : ∀ k : Fin (d + 1), Equiv.Perm (List.Vector X k.1),
+    ∃ p : ∀ k : Fin (d + 1), Equiv.Perm (List.Vector X k.val),
       p ≠ 1 ∧ IsTruncatedTreeAut p := by
   have := nontrivial_of_one_le (X := X) hd
   obtain ⟨q, hq⟩ := exists_ne (1 : TruncatedTreeAut X d)
-  exact ⟨q.1, Subtype.coe_ne_coe.mpr hq, q.2⟩
+  exact ⟨q.val, Subtype.coe_ne_coe.mpr hq, q.property⟩
 
 /-! ### 3. Truncated Sections, Iterated Wreath Products, and Cardinalities -/
 

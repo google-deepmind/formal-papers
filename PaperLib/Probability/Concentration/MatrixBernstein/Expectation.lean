@@ -51,6 +51,12 @@ for both independent sums and sampling without replacement:
 * `Matrix.matrixBernstein_expectation_witness_fin_two`,
   `Matrix.matrixBernstein_expectation_withoutReplacement_witness_fin_two`,
   `Matrix.matrixBernstein_expectation_zero_witness_fin_two`
+
+## References
+
+* Dimitrios G. Patsatzis, Alessandro Della Pia, Lucia Russo, Constantinos Siettos, *RANDSMAPs:
+  Random-Feature/multi-Scale Neural Decoders with Mass Preservation*, arXiv:2601.14794 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

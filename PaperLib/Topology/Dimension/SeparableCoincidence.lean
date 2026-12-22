@@ -7,6 +7,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 import PaperLib.Topology.Dimension.EuclideanDimension
 import PaperLib.Topology.Dimension.MetricCompactification
 import PaperLib.Topology.Dimension.ZeroDimensional
+import Mathlib.Topology.Baire.CompleteMetrizable
 import Mathlib.Topology.Metrizable.Urysohn
 
 /-!
@@ -42,6 +43,11 @@ normal spaces:
   `smallInductiveDimension_eq_max_zero_of_isClosed_isDiscrete_compl`,
   `largeInductiveDimension_eq_max_zero_of_isClosed_isDiscrete_compl`,
   `coveringDim_eq_max_zero_of_isClosed_isDiscrete_compl`.
+
+## References
+
+* Vitalij A. Chatyrko, *On a modification of finite-dimensional Niemytzki spaces*,
+  arXiv:2405.02708 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -56,10 +62,10 @@ section ClosedSubsetLargeInductive
 variable {X : Type*} [TopologicalSpace X]
 
 private lemma isClosedEmbedding_subtype_codRestrict {F M : Set X} (hF : IsClosed F) (hFM : F ⊆ M) :
-    IsClosedEmbedding (Set.codRestrict (Subtype.val : F → X) M fun x ↦ hFM x.2) :=
-  ⟨IsEmbedding.subtypeVal.codRestrict M fun x ↦ hFM x.2,
-    (show range (Set.codRestrict (Subtype.val : F → X) M fun x ↦ hFM x.2) =
-        (Subtype.val : M → X) ⁻¹' F by ext ⟨x, _⟩; simp) ▸ hF.preimage continuous_subtype_val⟩
+    IsClosedEmbedding (Set.codRestrict (Subtype.val : F → X) M fun x ↦ hFM x.property) :=
+  ⟨IsEmbedding.subtypeVal.codRestrict M fun x ↦ hFM x.property,
+    (show range (Set.codRestrict (Subtype.val : F → X) M fun x ↦ hFM x.property) =
+        (Subtype.val : M → X) ⁻¹' F by ext ⟨x, _⟩; simp) ▸ hF.preimage continuous_subtypeVal⟩
 
 /-- Closed subsets $F \subseteq M \subseteq X$ inherit `HasLargeInductiveDimensionLT` from $M$. -/
 theorem IsClosed.hasLargeInductiveDimensionLT_of_subset {F M : Set X} (hF : IsClosed F)
@@ -125,7 +131,7 @@ private lemma smirnov_hasLargeInductiveDimensionLT_succ {X : Type} [TopologicalS
   have ht_ne : t.Nonempty := let ⟨y, hy, _⟩ := mem_iUnion₂.mp (ht_cov (mem_univ hX.some)); ⟨y, hy⟩
   let _ : Countable t := ht_cnt.to_subtype; let _ : Nonempty t := ht_ne.to_subtype
   obtain ⟨c, hc⟩ := exists_surjective_nat t
-  let xk (k : ℕ) : X := (c k).1
+  let xk (k : ℕ) : X := (c k).val
   have hVcov (x : X) : ∃ k : ℕ, x ∈ V (xk k) := by
     obtain ⟨y, hy, hxVy⟩ := mem_iUnion₂.mp (ht_cov (mem_univ x))
     obtain ⟨k, hk⟩ := hc ⟨y, hy⟩; exact ⟨k, by simpa [xk, hk] using hxVy⟩
@@ -181,10 +187,10 @@ private lemma smirnov_hasLargeInductiveDimensionLT_succ {X : Type} [TopologicalS
   refine ⟨G, hGo, hEG, Set.disjoint_left.mpr fun x hxcl hxF ↦ hclG_H hxcl (hFH hxF), ?_⟩
   let K (k : ℕ) : Set (frontier G) := (Subtype.val : frontier G → X) ⁻¹' frontier (V (xk k))
   have hK_cov : (⋃ k : ℕ, K k) = univ := eq_univ_of_forall fun z ↦
-    let ⟨k, hzk⟩ := mem_iUnion.mp (hfrG_sub z.2); mem_iUnion.mpr ⟨k, hzk⟩
+    let ⟨k, hzk⟩ := mem_iUnion.mp (hfrG_sub z.property); mem_iUnion.mpr ⟨k, hzk⟩
   have hdim_frG : HasCoveringDimLT (frontier G) (d + 1) :=
     hasCoveringDimLT_of_countable_isClosed_cover
-      (fun k ↦ isClosed_frontier.preimage continuous_subtype_val) hK_cov fun k ↦ by
+      (fun k ↦ isClosed_frontier.preimage continuous_subtypeVal) hK_cov fun k ↦ by
         have himg_cl : IsClosed ((Subtype.val : frontier G → X) '' K k) := by
           rw [Subtype.image_preimage_coe]; exact isClosed_frontier.inter isClosed_frontier
         exact ((Set.subtypeImageHomeomorph (K k)).hasCoveringDimLT (d + 1)).mpr
@@ -198,25 +204,26 @@ private lemma isOpen_baireCutSet {M : Type} [MetricSpace M] [CompactSpace M]
     IsOpen {f : {f : M →ᵇ ℝ | f x₀ = 0 ∧ ∀ y ∈ Oᶜ, f y = 1} |
       ∃ (s : ℕ) (U : Fin s → Set M), (∀ i, IsOpen (U i)) ∧
         (∀ i, ∀ x ∈ U i, ∀ y ∈ U i, dist x y < 1 / ((r : ℝ) + 1)) ∧
-        f.1 ⁻¹' {1 / 2} ⊆ ⋃ i, U i ∧ ∀ z : M, {i : Fin s | z ∈ U i}.ncard ≤ d + 1} := by
+        f.val ⁻¹' {1 / 2} ⊆ ⋃ i, U i ∧ ∀ z : M, {i : Fin s | z ∈ U i}.ncard ≤ d + 1} := by
   rw [Metric.isOpen_iff]; rintro f ⟨s, U, hUo, hUdist, hUcov, hUcard⟩
   let W : Set M := ⋃ i, U i
   have hKc : IsClosed Wᶜ := (isOpen_iUnion hUo).isClosed_compl
   rcases Wᶜ.eq_empty_or_nonempty with hK_emp | hK_ne
   · refine ⟨1, zero_lt_one, fun g _ ↦ ⟨s, U, hUo, hUdist, ?_, hUcard⟩⟩
-    change g.1 ⁻¹' {1 / 2} ⊆ W; rw [compl_empty_iff.mp hK_emp]; exact subset_univ _
+    change g.val ⁻¹' {1 / 2} ⊆ W; rw [compl_empty_iff.mp hK_emp]; exact subset_univ _
   · obtain ⟨z₀, hz₀K, hmin⟩ := hKc.isCompact.exists_isMinOn hK_ne
-      (f.1.continuous.sub continuous_const).abs.continuousOn
-    let ε : ℝ := |f.1 z₀ - 1 / 2|
+      (f.val.continuous.sub continuous_const).abs.continuousOn
+    let ε : ℝ := |f.val z₀ - 1 / 2|
     have hε_pos : 0 < ε := abs_pos.mpr (sub_ne_zero.mpr fun h ↦ hz₀K (hUcov h))
     refine ⟨ε / 2, half_pos hε_pos, fun g hg ↦ ⟨s, U, hUo, hUdist, fun z hz ↦ ?_, hUcard⟩⟩
     by_contra hzW
-    have hmin_z : ε ≤ |f.1 z - 1 / 2| := hmin hzW
-    have hdgf : dist g.1 f.1 < ε / 2 := by simpa [Subtype.dist_eq] using Metric.mem_ball.mp hg
-    have hdpt : |g.1 z - f.1 z| < ε / 2 :=
-      Real.dist_eq (g.1 z) (f.1 z) ▸ (BoundedContinuousFunction.dist_coe_le_dist z).trans_lt hdgf
-    have hgz : g.1 z = 1 / 2 := hz
-    have habs : |f.1 z - 1 / 2| = |g.1 z - f.1 z| := by rw [hgz, abs_sub_comm]
+    have hmin_z : ε ≤ |f.val z - 1 / 2| := hmin hzW
+    have hdgf : dist g.val f.val < ε / 2 := by simpa [Subtype.dist_eq] using Metric.mem_ball.mp hg
+    have hdpt : |g.val z - f.val z| < ε / 2 :=
+      Real.dist_eq (g.val z) (f.val z) ▸
+          (BoundedContinuousFunction.dist_coe_le_dist z).trans_lt hdgf
+    have hgz : g.val z = 1 / 2 := hz
+    have habs : |f.val z - 1 / 2| = |g.val z - f.val z| := by rw [hgz, abs_sub_comm]
     linarith
 
 private lemma exists_baireCut_vertex_values {M : Type} [MetricSpace M] {x₀ : M} {O : Set M}
@@ -260,7 +267,7 @@ private lemma dense_baireCutSet {M : Type} [MetricSpace M] [CompactSpace M]
     Dense {f : {f : M →ᵇ ℝ | f x₀ = 0 ∧ ∀ y ∈ Oᶜ, f y = 1} |
       ∃ (s : ℕ) (U : Fin s → Set M), (∀ i, IsOpen (U i)) ∧
         (∀ i, ∀ x ∈ U i, ∀ y ∈ U i, dist x y < 1 / ((r : ℝ) + 1)) ∧
-        f.1 ⁻¹' {1 / 2} ⊆ ⋃ i, U i ∧ ∀ z : M, {i : Fin s | z ∈ U i}.ncard ≤ d + 1} := by
+        f.val ⁻¹' {1 / 2} ⊆ ⋃ i, U i ∧ ∀ z : M, {i : Fin s | z ∈ U i}.ncard ≤ d + 1} := by
   classical
   rw [Metric.dense_iff]; intro f₀ η hη
   have hρ₀_pos : 0 < Metric.infDist x₀ Oᶜ :=
@@ -269,7 +276,7 @@ private lemma dense_baireCutSet {M : Type} [MetricSpace M] [CompactSpace M]
   let η' : ℝ := min (η / 2) (1 / 4)
   have hη'_pos : 0 < η' := lt_min (half_pos hη) (by norm_num)
   obtain ⟨δ_f, hδ_f_pos, hosc⟩ := Metric.uniformContinuous_iff.mp
-    (CompactSpace.uniformContinuous_of_continuous f₀.1.continuous) (η' / 2) (half_pos hη'_pos)
+    (CompactSpace.uniformContinuous_of_continuous f₀.val.continuous) (η' / 2) (half_pos hη'_pos)
   let δ : ℝ := min δ_f (min (Metric.infDist x₀ Oᶜ / 2) (1 / (2 * ((r : ℝ) + 1))))
   have hδ_pos : 0 < δ := lt_min hδ_f_pos (lt_min (half_pos hρ₀_pos) (by positivity))
   have hδ_r : δ < 1 / ((r : ℝ) + 1) :=
@@ -277,7 +284,8 @@ private lemma dense_baireCutSet {M : Type} [MetricSpace M] [CompactSpace M]
       rw [one_div, one_div, inv_lt_inv₀ (by positivity) (by positivity)]; linarith
   obtain ⟨N, V, hVo, hVc, hVcard, hVdist⟩ :=
     Metric.hasCoveringDimLT_iff_forall_pos_exists_isOpen_cover.mp hM_dim δ hδ_pos
-  obtain ⟨y, hy_ne, hy_x0, hy_Oc, hy_approx⟩ := exists_baireCut_vertex_values f₀.2.1 f₀.2.2 hη'_pos
+  obtain ⟨y, hy_ne, hy_x0, hy_Oc, hy_approx⟩ :=
+      exists_baireCut_vertex_values f₀.property.1 f₀.property.2 hη'_pos
     (min_le_left _ _) ((min_le_right _ _).trans (min_le_left _ _)) hρ₀_pos hosc hVdist
   let φ := Metric.openCoverPartition V
   have hφ0 (j : Fin N) {z : M} (hj : z ∉ V j) : φ j z = 0 :=
@@ -302,9 +310,10 @@ private lemma dense_baireCutSet {M : Type} [MetricSpace M] [CompactSpace M]
     refine ((BoundedContinuousFunction.dist_le hη'_pos.le).mpr fun z ↦ ?_).trans_lt
       ((min_le_left _ _).trans_lt (half_lt_self hη))
     rw [Real.dist_eq]
-    have hdiff : g_bcf z - f₀.1 z = ∑ j : Fin N, φ j z * (y j - f₀.1 z) := by
-      change (∑ j : Fin N, φ j z * y j) - f₀.1 z = _
-      have hf1 : f₀.1 z = ∑ j : Fin N, φ j z * f₀.1 z := by rw [← Finset.sum_mul, hφ_sum z, one_mul]
+    have hdiff : g_bcf z - f₀.val z = ∑ j : Fin N, φ j z * (y j - f₀.val z) := by
+      change (∑ j : Fin N, φ j z * y j) - f₀.val z = _
+      have hf1 : f₀.val z = ∑ j : Fin N, φ j z * f₀.val z := by
+          rw [← Finset.sum_mul, hφ_sum z, one_mul]
       nth_rw 1 [hf1]; rw [← Finset.sum_sub_distrib]
       exact Finset.sum_congr rfl fun _ _ ↦ (mul_sub _ _ _).symm
     rw [hdiff]; refine (Finset.abs_sum_le_sum_abs _ _).trans <|
@@ -317,7 +326,7 @@ private lemma dense_baireCutSet {M : Type} [MetricSpace M] [CompactSpace M]
   let J_pos : Finset (Fin N) := Finset.univ.filter fun j ↦ 1 / 2 < y j
   let J_neg : Finset (Fin N) := Finset.univ.filter fun j ↦ y j < 1 / 2
   let eqv := J_pos.equivFin
-  let U (i : Fin J_pos.card) : Set M := V (eqv.symm i).1 ∩ ⋃ k ∈ J_neg, V k
+  let U (i : Fin J_pos.card) : Set M := V (eqv.symm i).val ∩ ⋃ k ∈ J_neg, V k
   refine ⟨J_pos.card, U, fun i ↦ (hVo _).inter (isOpen_biUnion fun k _ ↦ hVo k),
     fun i x₁ hx₁ x₂ hx₂ ↦ (hVdist _ x₁ hx₁.1 x₂ hx₂.1).trans hδ_r, fun z hz ↦ ?_, fun z ↦ ?_⟩
   · have hgz : ∑ j : Fin N, φ j z * y j = 1 / 2 := hz
@@ -354,10 +363,10 @@ private lemma dense_baireCutSet {M : Type} [MetricSpace M] [CompactSpace M]
     · obtain ⟨k₀, hk₀_neg, hzVk₀⟩ := mem_iUnion₂.mp hi₀.2
       have hk₀_not_pos : k₀ ∉ J_pos := fun hk₀_pos ↦ by
         linarith [(Finset.mem_filter.mp hk₀_pos).2, (Finset.mem_filter.mp hk₀_neg).2]
-      let ι (i : Fin J_pos.card) : Fin N := (eqv.symm i).1
+      let ι (i : Fin J_pos.card) : Fin N := (eqv.symm i).val
       have hι_inj : Injective ι := Subtype.val_injective.comp eqv.symm.injective
       have hk₀_not_img : k₀ ∉ ι '' {i : Fin J_pos.card | z ∈ U i} := by
-        rintro ⟨i, -, rfl⟩; exact hk₀_not_pos (eqv.symm i).2
+        rintro ⟨i, -, rfl⟩; exact hk₀_not_pos (eqv.symm i).property
       have hins_sub : insert k₀ (ι '' {i : Fin J_pos.card | z ∈ U i}) ⊆
           {j : Fin N | z ∈ V j} := fun j hj ↦ by
         rcases mem_insert_iff.mp hj with rfl | ⟨i, hi, rfl⟩ <;> [exact hzVk₀; exact hi.1]
@@ -378,32 +387,36 @@ private lemma exists_isOpen_hasCoveringDimLT_frontier_of_compactMetric {M : Type
     (isClosed_eq (continuous_eval_const x₀) continuous_const).inter
       (isClosed_biInter fun y _ ↦ isClosed_eq (continuous_eval_const y) continuous_const)
   let _ : CompleteSpace ℱ := hℱ_closed.completeSpace_coe
+  have : BaireSpace ℱ :=
+    have := PseudoMetricSpace.toIsCompletelyPseudoMetrizableSpace (X := ℱ)
+    BaireSpace.of_completelyPseudoMetrizable
   obtain ⟨u₀, hu₀_0, hu₀_1, -⟩ := exists_continuous_zero_one_of_isClosed
     (isClosed_singleton (x := x₀)) hO.isClosed_compl
     (disjoint_singleton_left.mpr (notMem_compl_iff.mpr hx₀O))
   have : Nonempty ℱ := ⟨⟨BoundedContinuousFunction.mkOfCompact u₀, hu₀_0 rfl, fun y hy ↦ hu₀_1 hy⟩⟩
   obtain ⟨f, hf_mem⟩ := (dense_iInter_of_isOpen (fun r : ℕ ↦ isOpen_baireCutSet d r)
     (fun r : ℕ ↦ dense_baireCutSet hO hx₀O hO_univ hM_dim r)).nonempty
-  let L : Set M := f.1 ⁻¹' {1 / 2}
+  let L : Set M := f.val ⁻¹' {1 / 2}
   have : CompactSpace L :=
-    isCompact_iff_compactSpace.mp (isClosed_singleton.preimage f.1.continuous).isCompact
+    isCompact_iff_compactSpace.mp (isClosed_singleton.preimage f.val.continuous).isCompact
   have hL_dim : HasCoveringDimLT L (d + 1) :=
     Metric.hasCoveringDimLT_iff_forall_pos_exists_isOpen_cover.mpr fun δ hδ ↦ by
       obtain ⟨r, hr⟩ := exists_nat_one_div_lt hδ
       obtain ⟨s, U, hUo, hUdist, hUcov, hUcard⟩ := mem_iInter.mp hf_mem r
       exact ⟨s, fun i ↦ (Subtype.val : L → M) ⁻¹' U i,
-        fun i ↦ (hUo i).preimage continuous_subtype_val, eq_univ_of_forall fun z ↦
-          let ⟨i, hzi⟩ := mem_iUnion.mp (hUcov z.2); mem_iUnion.mpr ⟨i, hzi⟩,
-        fun z ↦ hUcard z.1, fun i z₁ hz₁ z₂ hz₂ ↦ (hUdist i z₁.1 hz₁ z₂.1 hz₂).trans hr⟩
-  let G : Set M := {z : M | f.1 z < 1 / 2}
-  have hGo : IsOpen G := isOpen_lt f.1.continuous continuous_const
-  have hx₀G : x₀ ∈ G := by change f.1 x₀ < 1 / 2; rw [f.2.1]; norm_num
+        fun i ↦ (hUo i).preimage continuous_subtypeVal, eq_univ_of_forall fun z ↦
+          let ⟨i, hzi⟩ := mem_iUnion.mp (hUcov z.property); mem_iUnion.mpr ⟨i, hzi⟩,
+        fun z ↦ hUcard z.val, fun i z₁ hz₁ z₂ hz₂ ↦ (hUdist i z₁.val hz₁ z₂.val hz₂).trans hr⟩
+  let G : Set M := {z : M | f.val z < 1 / 2}
+  have hGo : IsOpen G := isOpen_lt f.val.continuous continuous_const
+  have hx₀G : x₀ ∈ G := by change f.val x₀ < 1 / 2; rw [f.property.1]; norm_num
   have hGO : G ⊆ O := fun z hz ↦ by
-    by_contra hzO; change f.1 z < 1 / 2 at hz; linarith [f.2.2 z hzO]
+    by_contra hzO; change f.val z < 1 / 2 at hz; linarith [f.property.2 z hzO]
   have hfrG_L : frontier G ⊆ L := fun z hz ↦ by
     rw [hGo.frontier_eq] at hz
     exact le_antisymm
-      (closure_minimal (fun _ hw ↦ le_of_lt hw) (isClosed_le f.1.continuous continuous_const) hz.1)
+      (closure_minimal (fun _ hw ↦ le_of_lt hw)
+        (isClosed_le f.val.continuous continuous_const) hz.1)
       (not_lt.mp hz.2)
   exact ⟨G, hGo, hx₀G, hGO, isClosed_frontier.hasCoveringDimLT_of_subset hfrG_L hL_dim⟩
 
@@ -637,7 +650,7 @@ theorem hasLargeInductiveDimensionLE_of_isClosed_isDiscrete_compl {Y : Type*}
   refine hasLargeInductiveDimensionLT_succ_iff.mpr fun E F hE hF hEF ↦ ?_
   let ι : A → Y := Subtype.val
   obtain ⟨WA, hWAo, hEWA, hWAclF, hfWA⟩ := hasLargeInductiveDimensionLT_succ_iff.mp hdim
-    (hE.preimage continuous_subtype_val) (hF.preimage continuous_subtype_val) (hEF.preimage ι)
+    (hE.preimage continuous_subtypeVal) (hF.preimage continuous_subtypeVal) (hEF.preimage ι)
   obtain ⟨UW, hUWo, hUW_pre⟩ := isOpen_induced_iff.mp hWAo
   let W : Set Y := ι '' WA
   let C : Set Y := ι '' closure WA
@@ -645,7 +658,7 @@ theorem hasLargeInductiveDimensionLE_of_isClosed_isDiscrete_compl {Y : Type*}
   have hCc : IsClosed C := hA.isClosedEmbedding_subtypeVal.isClosedMap _ isClosed_closure
   have hclW_C : closure W ⊆ C := closure_minimal (image_mono subset_closure) hCc
   have hW_UW : W ⊆ UW := by rintro _ ⟨a, ha, rfl⟩; rwa [← hUW_pre] at ha
-  have hD_A : D ⊆ A := by rintro _ ⟨a, -, rfl⟩; exact a.2
+  have hD_A : D ⊆ A := by rintro _ ⟨a, -, rfl⟩; exact a.property
   have hD_UWc : D ⊆ UWᶜ := by
     rintro _ ⟨a, ha_not, rfl⟩ haUW; exact ha_not (subset_closure (hUW_pre ▸ haUW))
   have hclD_sub : closure D ⊆ A ∩ UWᶜ :=

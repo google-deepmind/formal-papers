@@ -55,6 +55,11 @@ This module develops the binary Thue–Morse sequence `TauCeti.thueMorse : ℕ �
   `TauCeti.sum_filter_not_thueMorse_add_pow_eq`, `TauCeti.sum_filter_not_thueMorse_pow_eq`,
   `TauCeti.sum_thueMorseSign_mul_pow_self`,
   `TauCeti.sum_thueMorseSign_mul_pow_self_ne_zero`: Prouhet–Thue–Morse identities and sharpness.
+
+## References
+
+* Zhi-Xiong Wen, Wen Wu, Jie-Meng Zhang, *On the regular sum-free sets*, arXiv:1405.6493 (2014)
+  (source licensed under CC BY 3.0).
 -/
 
 public section

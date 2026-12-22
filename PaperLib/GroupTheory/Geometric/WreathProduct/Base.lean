@@ -78,7 +78,7 @@ theorem ext {f₁ f₂ : RestrictedBase A I} (h : ∀ i : I, (f₁ : I → A) i 
 /-- Every element of `RestrictedBase A I` has finite multiplicative support. -/
 theorem mulSupport_finite (f : RestrictedBase A I) :
     (Function.mulSupport (f : I → A)).Finite :=
-  f.2
+  f.property
 
 /-- The finite multiplicative support `{i : I | f i ≠ 1}` of `f : RestrictedBase A I`. -/
 noncomputable def support (f : RestrictedBase A I) : Finset I :=
@@ -356,10 +356,10 @@ def shiftHom (A Γ I : Type*) [Group A] [Group Γ] [MulAction Γ I] :
     Γ →* MulAut (RestrictedBase A I) where
   toFun γ :=
     { toFun := fun f ↦ ⟨fun i ↦ (f : I → A) (γ⁻¹ • i), by
-        rw [Subgroup.mem_restrictedPi, mulSupport_shift_eq]; exact f.2.image _⟩
+        rw [Subgroup.mem_restrictedPi, mulSupport_shift_eq]; exact f.property.image _⟩
       invFun := fun f ↦ ⟨fun i ↦ (f : I → A) (γ • i), by
         have h := mulSupport_shift_eq (γ := γ⁻¹) (f : I → A)
-        rw [inv_inv] at h; rw [Subgroup.mem_restrictedPi, h]; exact f.2.image _⟩
+        rw [inv_inv] at h; rw [Subgroup.mem_restrictedPi, h]; exact f.property.image _⟩
       left_inv := fun f ↦ ext fun i ↦ by simp [inv_smul_smul]
       right_inv := fun f ↦ ext fun i ↦ by simp [smul_inv_smul]
       map_mul' := fun _ _ ↦ ext fun _ ↦ rfl }
@@ -449,7 +449,7 @@ theorem nontrivial_iff : Nontrivial (RestrictedBase A I) ↔ Nontrivial A ∧ No
 
 /-- Over a finite index type `I`, `RestrictedBase A I` is canonically isomorphic to `I → A`. -/
 def equivFun [Finite I] : RestrictedBase A I ≃* (I → A) where
-  toFun f := f.1
+  toFun f := f.val
   invFun g := ⟨g, Set.toFinite _⟩
   left_inv _ := rfl
   right_inv _ := rfl

@@ -71,6 +71,9 @@ graphs, and open vs. closed temporal connected components:
 * A. Casteigts, P. Flocchini, W. Quattrociocchi, and N. Santoro, *Time-varying graphs and dynamic
   networks*, International Journal of Parallel, Emergent and Distributed Systems **27** (2012),
   no. 5, 387–408, doi:10.1080/17445760.2012.668546.
+* Arnaud Casteigts, Nils Morawietz, Petra Wolf, *Distance to Transitivity: New Parameters for
+  Taming Reachability in Temporal Graphs*, arXiv:2406.19514 (2024) (source licensed under CC BY
+  4.0).
 
 ## Tags
 
@@ -611,8 +614,8 @@ theorem ReachesIn.of_strict {𝒢 : DirectedTemporalGraph V} {C : Set V} {u v : 
 and every incoming arc to `v` (`u ≠ v`) occurs at or before `t_max`, then `u` cannot reach `v`. -/
 theorem not_reaches_of_out_gt_in {𝒢 : DirectedTemporalGraph V} {strict : Bool} {u v : V}
     (hne : u ≠ v) (t_bound : ℕ)
-    (hout : ∀ (t : Fin 𝒢.lifetime) (w : V), (𝒢.snapshot t).Adj u w → t_bound < t.1)
-    (hin : ∀ (t : Fin 𝒢.lifetime) (w : V), (𝒢.snapshot t).Adj w v → t.1 ≤ t_bound) :
+    (hout : ∀ (t : Fin 𝒢.lifetime) (w : V), (𝒢.snapshot t).Adj u w → t_bound < t.val)
+    (hin : ∀ (t : Fin 𝒢.lifetime) (w : V), (𝒢.snapshot t).Adj w v → t.val ≤ t_bound) :
     ¬𝒢.Reaches strict u v := by
   rintro ⟨p⟩
   have hpv := p.length_verts
@@ -638,7 +641,7 @@ theorem not_reaches_of_out_gt_in {𝒢 : DirectedTemporalGraph V} {strict : Bool
   simp only [hidx, hvr] at hlast_step
   have ht1 := hout p.times[0] _ hfirst
   have ht2 := hin p.times[p.times.length - 1] _ hlast_step
-  have hle : p.times[0].1 ≤ p.times[p.times.length - 1].1 :=
+  have hle : p.times[0].val ≤ p.times[p.times.length - 1].val :=
     p.time_le_of_le (Nat.zero_le _) (by omega)
   omega
 
@@ -896,7 +899,7 @@ end Basic
 private def twoStepLine : TemporalGraph (Fin 3) where
   lifetime := 2
   snapshot t :=
-    if t.1 = 0 then SimpleGraph.fromRel (fun a b ↦ a = 0 ∧ b = 1)
+    if t.val = 0 then SimpleGraph.fromRel (fun a b ↦ a = 0 ∧ b = 1)
     else SimpleGraph.fromRel (fun a b ↦ a = 1 ∧ b = 2)
 
 private example :
@@ -916,11 +919,11 @@ private example :
       (fun _ _ ↦ by simp [DirectedTemporalGraph.TimeRel])⟩
   · apply DirectedTemporalGraph.not_reaches_of_out_gt_in (by decide) 0
     · intro t w hadj
-      change (twoStepLine.snapshot ⟨t.1, t.2⟩).Adj 2 w at hadj
+      change (twoStepLine.snapshot ⟨t.val, t.isLt⟩).Adj 2 w at hadj
       dsimp only [twoStepLine] at hadj
       split_ifs at hadj with ht <;> simp only [SimpleGraph.fromRel_adj] at hadj <;> omega
     · intro t w hadj
-      change (twoStepLine.snapshot ⟨t.1, t.2⟩).Adj w 0 at hadj
+      change (twoStepLine.snapshot ⟨t.val, t.isLt⟩).Adj w 0 at hadj
       dsimp only [twoStepLine] at hadj
       split_ifs at hadj with ht <;> simp only [SimpleGraph.fromRel_adj] at hadj <;> omega
 

@@ -7,10 +7,17 @@ public import Mathlib.CategoryTheory.Subobject.ArtinianObject
 public import Mathlib.CategoryTheory.Subobject.NoetherianObject
 public import Mathlib.RingTheory.Artinian.Defs
 public import Mathlib.RingTheory.Noetherian.Defs
+public import TauCeti.Algebra.Category.ModuleCat.Noetherian
+public import TauCeti.CategoryTheory.Abelian.SerreClass.Noetherian
+public import TauCeti.CategoryTheory.ObjectProperty.Extensions
+public import TauCeti.CategoryTheory.Subobject.Equivalence
 
-import PaperLib.GroupTheory.Torsion.CoHopfian
+import Mathlib.Algebra.EuclideanDomain.Int
 import Mathlib.CategoryTheory.Abelian.Subobject
-import TauCeti.CategoryTheory.Subobject.Equivalence
+import Mathlib.Data.ZMod.Basic
+import Mathlib.RingTheory.Artinian.Module
+import Mathlib.RingTheory.Noetherian.Basic
+import Mathlib.RingTheory.PrincipalIdealDomain
 import TauCeti.CategoryTheory.Subobject.Image
 
 /-!
@@ -34,18 +41,17 @@ module-theoretic characterization and separating witnesses in `ModuleCat R` and 
   attainment of `⊤` by nonempty upward-directed families in posets with `WellFoundedGT`.
 - `CategoryTheory.Subobject.imageSubobject_pullback_arrow_comp_of_epi`,
   `CategoryTheory.Subobject.pullback_obj_injective_of_epi`,
-  `CategoryTheory.isNoetherianObject_of_epi`, `CategoryTheory.isArtinianObject_of_epi`,
+  `CategoryTheory.isArtinianObject_of_epi`,
   `CategoryTheory.isNoetherianObject_iff_of_iso`, `CategoryTheory.isArtinianObject_iff_of_iso`,
-  `CategoryTheory.Equivalence.isNoetherianObject_functor_obj_iff`,
   `CategoryTheory.Equivalence.isArtinianObject_functor_obj_iff`: epimorphic pullback injectivity
-  and quotient, isomorphism, and equivalence permanence of Noetherian and Artinian objects.
+  and quotient, isomorphism, and equivalence permanence of Noetherian and Artinian objects
+  (supplementing the Noetherian results from `TauCeti`).
 - `CategoryTheory.ShortComplex.subobject`, `CategoryTheory.ShortComplex.subobjectHomOfLE`,
   `CategoryTheory.ShortComplex.ShortExact.subobject`,
   `CategoryTheory.ShortComplex.ShortExact.eq_of_le_of_pullback_eq_of_imageSubobject_eq`: induced
   subobject short exact sequences and five-lemma rigidity.
 - `CategoryTheory.ShortComplex.ShortExact.isNoetherianObject_X₂_iff`,
   `CategoryTheory.ShortComplex.ShortExact.isArtinianObject_X₂_iff`,
-  `CategoryTheory.instIsSerreClassIsNoetherianObject`,
   `CategoryTheory.instIsSerreClassIsArtinianObject`,
   `CategoryTheory.isNoetherianObject_biprod`, `CategoryTheory.isArtinianObject_biprod`,
   `CategoryTheory.isNoetherianObject_biproduct`, `CategoryTheory.isArtinianObject_biproduct`,
@@ -57,18 +63,18 @@ module-theoretic characterization and separating witnesses in `ModuleCat R` and 
   `CategoryTheory.Subobject.isNoetherianObject_finsetSup`,
   `CategoryTheory.Subobject.isArtinianObject_finsetSup`,
   `CategoryTheory.Subobject.isNoetherianObject_iSup`,
-  `CategoryTheory.Subobject.isArtinianObject_iSup`: Serre subcategory instances, finite biproduct
-  and coproduct closure, and finite subobject supremum closure.
+  `CategoryTheory.Subobject.isArtinianObject_iSup`: Artinian Serre subcategory instance, finite
+  biproduct and coproduct closure, and finite subobject supremum closure.
 - `CategoryTheory.Subobject.kernelSubobject_cokernel_π`,
   `CategoryTheory.Subobject.imageSubobject_sup_arrow_comp_cokernel_π`: cokernel–kernel identity
   and supremum image criterion.
-- `ModuleCat.isNoetherianObject_iff`, `ModuleCat.isArtinianObject_iff`,
-  `ModuleCat.isNoetherianObject_of`, `ModuleCat.isArtinianObject_of`,
-  `ModuleCat.isNoetherianObject_self`, `ModuleCat.isArtinianObject_self`,
-  `ModuleCat.not_isArtinianObject_int`, `ModuleCat.isArtinianObject_pruferGroup`,
-  `ModuleCat.not_isNoetherianObject_pruferGroup`, `ModuleCat.not_isNoetherianObject_finsupp_nat`,
-  `ModuleCat.not_isArtinianObject_finsupp_nat`: characterizations and concrete separating
-  witnesses in `ModuleCat R` and `ModuleCat ℤ`.
+- `ModuleCat.isArtinianObject_iff`, `ModuleCat.isNoetherianObject_of`,
+  `ModuleCat.isArtinianObject_of`, `ModuleCat.isNoetherianObject_self`,
+  `ModuleCat.isArtinianObject_self`, `ModuleCat.not_isArtinianObject_int`,
+  `ModuleCat.isArtinianObject_pruferGroup`, `ModuleCat.not_isNoetherianObject_pruferGroup`,
+  `ModuleCat.not_isNoetherianObject_finsupp_nat`, `ModuleCat.not_isArtinianObject_finsupp_nat`:
+  module-category characterizations, corollaries, and concrete separating witnesses in `ModuleCat R`
+  and `ModuleCat ℤ`.
 -/
 
 @[expose] public section
@@ -218,14 +224,6 @@ theorem isArtinianObject_iff_of_iso {X Y : C} (e : X ≅ Y) :
     IsArtinianObject X ↔ IsArtinianObject Y :=
   ⟨fun _ ↦ isArtinianObject_of_mono e.inv, fun _ ↦ isArtinianObject_of_mono e.hom⟩
 
-/-- An equivalence of categories `e : C ≌ D` preserves and reflects Noetherian objects. -/
-@[simp, grind =]
-theorem Equivalence.isNoetherianObject_functor_obj_iff (e : C ≌ D) (X : C) :
-    IsNoetherianObject (e.functor.obj X) ↔ IsNoetherianObject X := by
-  simp only [IsNoetherianObject, ObjectProperty.is_iff, isNoetherianObject]
-  exact ⟨fun _ ↦ (e.subobjectOrderIso X).strictMono.wellFoundedGT,
-    fun _ ↦ (e.subobjectOrderIso X).symm.strictMono.wellFoundedGT⟩
-
 /-- An equivalence of categories `e : C ≌ D` preserves and reflects Artinian objects. -/
 @[simp, grind =]
 theorem Equivalence.isArtinianObject_functor_obj_iff (e : C ≌ D) (X : C) :
@@ -255,16 +253,6 @@ theorem Subobject.pullback_obj_injective_of_epi {X Y : A} (f : X ⟶ Y) [Epi f] 
   rw [← Subobject.imageSubobject_pullback_arrow_comp_of_epi f S₁,
     ← Subobject.imageSubobject_pullback_arrow_comp_of_epi f S₂, h]
 
-/-- In an abelian category, an epimorphic quotient of a Noetherian object is Noetherian. -/
-theorem isNoetherianObject_of_epi {X Y : A} (f : X ⟶ Y) [Epi f] [IsNoetherianObject X] :
-    IsNoetherianObject Y := by
-  rw [isNoetherianObject_iff_monotone_chain_condition]
-  intro c
-  obtain ⟨n, hn⟩ := monotone_chain_condition_of_isNoetherianObject
-    ⟨fun k ↦ (Subobject.pullback f).obj (c k),
-      fun _ _ h ↦ leOfHom ((Subobject.pullback f).map (homOfLE (c.monotone h)))⟩
-  exact ⟨n, fun m hm ↦ Subobject.pullback_obj_injective_of_epi f (hn m hm)⟩
-
 /-- In an abelian category, an epimorphic quotient of an Artinian object is Artinian. -/
 theorem isArtinianObject_of_epi {X Y : A} (f : X ⟶ Y) [Epi f] [IsArtinianObject X] :
     IsArtinianObject Y := by
@@ -275,13 +263,6 @@ theorem isArtinianObject_of_epi {X Y : A} (f : X ⟶ Y) [Epi f] [IsArtinianObjec
       fun _ _ h ↦ leOfHom ((Subobject.pullback f).map (homOfLE (c.monotone h)))⟩
   exact ⟨n, fun m hm ↦ OrderDual.toDual.injective <| congrArg OrderDual.toDual <|
     Subobject.pullback_obj_injective_of_epi f (OrderDual.toDual.injective (hn m hm))⟩
-
-/-- `isNoetherianObject` is closed under quotients in an abelian category. -/
-instance instIsClosedUnderQuotientsIsNoetherianObject :
-    (isNoetherianObject (C := A)).IsClosedUnderQuotients where
-  prop_of_epi f _ hX := by
-    rw [← isNoetherianObject.is_iff] at hX ⊢
-    exact isNoetherianObject_of_epi f
 
 /-- `isArtinianObject` is closed under quotients in an abelian category. -/
 instance instIsClosedUnderQuotientsIsArtinianObject :
@@ -400,28 +381,6 @@ theorem ShortComplex.ShortExact.eq_of_le_of_pullback_eq_of_imageSubobject_eq {S 
       (hS.subobject T₁) (hS.subobject T₂)
   exact le_antisymm hle (Subobject.le_of_comm (inv (Subobject.ofLE T₁ T₂ hle)) (by simp))
 
-/-- Extension closure for Noetherian objects along a short exact sequence in an abelian
-category. -/
-theorem ShortComplex.ShortExact.isNoetherianObject_X₂ {S : ShortComplex A} (hS : S.ShortExact)
-    [IsNoetherianObject S.X₁] [IsNoetherianObject S.X₃] : IsNoetherianObject S.X₂ := by
-  rw [isNoetherianObject_iff_monotone_chain_condition]
-  intro c
-  obtain ⟨n₁, hn₁⟩ := monotone_chain_condition_of_isNoetherianObject
-    ⟨fun k ↦ (Subobject.pullback S.f).obj (c k),
-      fun _ _ h ↦ leOfHom ((Subobject.pullback S.f).map (homOfLE (c.monotone h)))⟩
-  obtain ⟨n₂, hn₂⟩ := monotone_chain_condition_of_isNoetherianObject
-    ⟨fun k ↦ imageSubobject ((c k).arrow ≫ S.g),
-      fun i j h ↦ by
-        simpa only [Subobject.ofLE_arrow_assoc] using
-          imageSubobject_comp_le (Subobject.ofLE (c i) (c j) (c.monotone h))
-            ((c j).arrow ≫ S.g)⟩
-  refine ⟨max n₁ n₂, fun m hm ↦
-    hS.eq_of_le_of_pullback_eq_of_imageSubobject_eq (c.monotone hm) ?_ ?_⟩
-  · exact (hn₁ (max n₁ n₂) (le_max_left _ _)).symm.trans
-      (hn₁ m ((le_max_left _ _).trans hm))
-  · exact (hn₂ (max n₁ n₂) (le_max_right _ _)).symm.trans
-      (hn₂ m ((le_max_right _ _).trans hm))
-
 /-- Extension closure for Artinian objects along a short exact sequence in an abelian category. -/
 theorem ShortComplex.ShortExact.isArtinianObject_X₂ {S : ShortComplex A} (hS : S.ShortExact)
     [IsArtinianObject S.X₁] [IsArtinianObject S.X₃] : IsArtinianObject S.X₂ := by
@@ -447,22 +406,12 @@ theorem ShortComplex.ShortExact.isArtinianObject_X₂ {S : ShortComplex A} (hS :
   · exact OrderDual.toDual.injective
       ((hn₂ m ((le_max_right _ _).trans hm)).symm.trans (hn₂ (max n₁ n₂) (le_max_right _ _)))
 
-/-- `isNoetherianObject` is closed under extensions in an abelian category. -/
-instance instIsClosedUnderExtensionsIsNoetherianObject :
-    (isNoetherianObject (C := A)).IsClosedUnderExtensions where
-  prop_X₂_of_shortExact hS h₁ h₃ := by
-    rw [← isNoetherianObject.is_iff] at h₁ h₃ ⊢
-    exact hS.isNoetherianObject_X₂
-
 /-- `isArtinianObject` is closed under extensions in an abelian category. -/
 instance instIsClosedUnderExtensionsIsArtinianObject :
     (isArtinianObject (C := A)).IsClosedUnderExtensions where
   prop_X₂_of_shortExact hS h₁ h₃ := by
     rw [← isArtinianObject.is_iff] at h₁ h₃ ⊢
     exact hS.isArtinianObject_X₂
-
-/-- The Noetherian objects in an abelian category form a Serre class (`IsSerreClass`). -/
-instance instIsSerreClassIsNoetherianObject : (isNoetherianObject (C := A)).IsSerreClass where
 
 /-- The Artinian objects in an abelian category form a Serre class (`IsSerreClass`). -/
 instance instIsSerreClassIsArtinianObject : (isArtinianObject (C := A)).IsSerreClass where
@@ -486,32 +435,13 @@ theorem ShortComplex.ShortExact.isArtinianObject_X₂_iff {S : ShortComplex A}
 /-- Every Serre class in an abelian category is closed under binary coproducts. -/
 instance instIsClosedUnderBinaryCoproductsOfIsSerreClass (P : ObjectProperty A)
     [P.IsSerreClass] : P.IsClosedUnderBinaryCoproducts :=
-  ObjectProperty.IsClosedUnderColimitsOfShape.mk' <| by
-    rintro _ ⟨F, hF⟩
-    exact P.prop_of_iso
-      ((biprod.isoCoprod (F.obj ⟨WalkingPair.left⟩) (F.obj ⟨WalkingPair.right⟩)) ≪≫
-        (HasColimit.isoOfNatIso (diagramIsoPair F)).symm)
-      (P.prop_biprod (hF ⟨WalkingPair.left⟩) (hF ⟨WalkingPair.right⟩))
+  P.isClosedUnderBinaryCoproducts_of_isClosedUnderExtensions
 
 /-- Every Serre class in an abelian category is closed under finite coproducts. -/
 instance instIsClosedUnderFiniteCoproductsOfIsSerreClass (P : ObjectProperty A)
     [P.IsSerreClass] : P.IsClosedUnderFiniteCoproducts :=
-  ObjectProperty.IsClosedUnderFiniteCoproducts.mk'
-
-/-- Every Serre class in an abelian category is closed under binary products. -/
-instance instIsClosedUnderBinaryProductsOfIsSerreClass (P : ObjectProperty A)
-    [P.IsSerreClass] : P.IsClosedUnderBinaryProducts :=
-  ObjectProperty.IsClosedUnderLimitsOfShape.mk' <| by
-    rintro _ ⟨F, hF⟩
-    exact P.prop_of_iso
-      ((biprod.isoProd (F.obj ⟨WalkingPair.left⟩) (F.obj ⟨WalkingPair.right⟩)) ≪≫
-        (HasLimit.isoOfNatIso (diagramIsoPair F)).symm)
-      (P.prop_biprod (hF ⟨WalkingPair.left⟩) (hF ⟨WalkingPair.right⟩))
-
-/-- Every Serre class in an abelian category is closed under finite products. -/
-instance instIsClosedUnderFiniteProductsOfIsSerreClass (P : ObjectProperty A)
-    [P.IsSerreClass] : P.IsClosedUnderFiniteProducts :=
-  ObjectProperty.IsClosedUnderFiniteProducts.mk'
+  have := Abelian.hasFiniteBiproducts (C := A)
+  P.isClosedUnderFiniteCoproducts_of_isClosedUnderExtensions
 
 /-- Binary biproducts of Noetherian objects in an abelian category are Noetherian. -/
 instance isNoetherianObject_biprod (X Y : A) [IsNoetherianObject X] [IsNoetherianObject Y] :
@@ -725,15 +655,6 @@ section Ring
 
 variable {R : Type*} [Ring R]
 
-/-- An object `M : ModuleCat R` is Noetherian if and only if `M` is a left Noetherian `R`-module
-(`IsNoetherian R M`). -/
-@[simp, grind =]
-theorem isNoetherianObject_iff (M : ModuleCat R) :
-    IsNoetherianObject M ↔ IsNoetherian R M := by
-  simp only [IsNoetherianObject, ObjectProperty.is_iff, isNoetherianObject, isNoetherian_iff]
-  exact ⟨fun _ ↦ (ModuleCat.subobjectModule M).symm.strictMono.wellFoundedGT,
-    fun _ ↦ (ModuleCat.subobjectModule M).strictMono.wellFoundedGT⟩
-
 /-- An object `M : ModuleCat R` is Artinian if and only if `M` is a left Artinian `R`-module
 (`IsArtinian R M`). -/
 @[simp, grind =]
@@ -800,6 +721,134 @@ theorem not_isArtinianObject_int : ¬ IsArtinianObject (ModuleCat.of ℤ ℤ) :=
     have h₁ : (1 : ℤ) = 2 * c := mul_left_cancel₀ hpow (by simpa [pow_succ, mul_assoc] using hc)
     omega
 
+private def pruferElem {p : ℕ} (hp : p.Prime) (k : ℕ) : Rat.PruferGroup p :=
+  Rat.pruferQuotientMk p ⟨((p : ℚ) ^ k)⁻¹, Rat.inv_natCast_pow_mem_addSubgroupInvPrime hp k⟩
+
+private lemma pow_nsmul_pruferElem {p : ℕ} (hp : p.Prime) (k : ℕ) :
+    (p ^ k) • pruferElem hp k = 0 := by
+  rw [pruferElem, ← map_nsmul, Rat.pruferQuotientMk_eq_zero_iff, Rat.mem_intSubgroupInInvPrimes,
+    AddSubgroup.mem_zmultiples_iff]
+  have hpk : ((p : ℚ) ^ k) ≠ 0 := pow_ne_zero k (Nat.cast_ne_zero.mpr hp.ne_zero)
+  exact ⟨1, by rw [one_zsmul, AddSubmonoidClass.coe_nsmul, nsmul_eq_mul, Nat.cast_pow,
+    mul_inv_cancel₀ hpk]⟩
+
+private lemma p_nsmul_pruferElem_succ {p : ℕ} (hp : p.Prime) (k : ℕ) :
+    p • pruferElem hp (k + 1) = pruferElem hp k := by
+  rw [pruferElem, pruferElem, ← map_nsmul]
+  congr 1
+  apply Subtype.ext
+  change (p : ℚ) * ((p : ℚ) ^ (k + 1))⁻¹ = ((p : ℚ) ^ k)⁻¹
+  rw [pow_succ', mul_inv, ← mul_assoc, mul_inv_cancel₀ (Nat.cast_ne_zero.mpr hp.ne_zero), one_mul]
+
+private lemma pow_nsmul_pruferElem_add {p : ℕ} (hp : p.Prime) (k d : ℕ) :
+    (p ^ d) • pruferElem hp (k + d) = pruferElem hp k := by
+  induction d with
+  | zero => simp
+  | succ d ih => rw [pow_succ, mul_nsmul', ← Nat.add_assoc, p_nsmul_pruferElem_succ hp, ih]
+
+private lemma pruferElem_one_ne_zero {p : ℕ} (hp : p.Prime) : pruferElem hp 1 ≠ 0 := by
+  rw [pruferElem, Ne, Rat.pruferQuotientMk_eq_zero_iff, Rat.mem_intSubgroupInInvPrimes,
+    AddSubgroup.mem_zmultiples_iff]
+  rintro ⟨m, hm⟩
+  have hm' : (m : ℚ) = (p : ℚ)⁻¹ := by simpa using hm
+  have hp0 : (p : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hp.ne_zero
+  have hpm : m * (p : ℤ) = 1 := by
+    exact_mod_cast (by rw [hm', inv_mul_cancel₀ hp0] : (m : ℚ) * p = 1)
+  have habs : (p : ℤ).natAbs = 1 :=
+    Int.natAbs_eq_of_dvd_dvd ⟨m, by rw [mul_comm]; exact hpm.symm⟩ (one_dvd _)
+  rw [Int.natAbs_natCast] at habs
+  exact hp.ne_one habs
+
+private lemma exists_nsmul_pruferElem_of_pow_nsmul_eq_zero {p : ℕ} (hp : p.Prime) {k : ℕ}
+    {x : Rat.PruferGroup p} (hx : (p ^ k) • x = 0) :
+    ∃ r : Fin (p ^ k), x = r.val • pruferElem hp k := by
+  obtain ⟨⟨q, hq⟩, rfl⟩ := Rat.pruferQuotientMk_surjective p x
+  rw [← map_nsmul, Rat.pruferQuotientMk_eq_zero_iff, Rat.mem_intSubgroupInInvPrimes,
+    AddSubgroup.mem_zmultiples_iff] at hx
+  obtain ⟨a, ha⟩ := hx
+  have ha_rat : (a : ℚ) = ((p : ℚ) ^ k) * q := by
+    simpa [zsmul_one, AddSubmonoidClass.coe_nsmul, nsmul_eq_mul] using ha
+  have hpk0 : ((p : ℚ) ^ k) ≠ 0 := pow_ne_zero k (Nat.cast_ne_zero.mpr hp.ne_zero)
+  have hq_eq : q = (a : ℚ) * ((p : ℚ) ^ k)⁻¹ := by
+    rw [ha_rat, mul_right_comm, mul_inv_cancel₀ hpk0, one_mul]
+  have hx_zsmul : Rat.pruferQuotientMk p ⟨q, hq⟩ = a • pruferElem hp k := by
+    rw [pruferElem, ← map_zsmul]
+    congr 1
+    apply Subtype.ext
+    simpa [zsmul_eq_mul] using hq_eq
+  have hpk_pos : 0 < p ^ k := pow_pos hp.pos k
+  let r : ℕ := (a % (p ^ k : ℕ)).toNat
+  have hr_nonneg : 0 ≤ a % (p ^ k : ℕ) := Int.emod_nonneg a (Nat.cast_ne_zero.mpr hpk_pos.ne')
+  have hr_lt : r < p ^ k :=
+    (Int.toNat_lt hr_nonneg).mpr (Int.emod_lt_of_pos a (Nat.cast_pos.mpr hpk_pos))
+  refine ⟨⟨r, hr_lt⟩, ?_⟩
+  rw [hx_zsmul, ← Int.emod_add_mul_ediv a (p ^ k : ℕ), add_zsmul, mul_comm, mul_zsmul,
+    natCast_zsmul, pow_nsmul_pruferElem, zsmul_zero, add_zero]
+  change (a % (p ^ k : ℕ)) • pruferElem hp k = r • pruferElem hp k
+  rw [← Int.toNat_of_nonneg hr_nonneg, natCast_zsmul]
+
+private lemma pruferGroup_eq_top_or_finite_addSubgroup {p : ℕ} (hp : p.Prime)
+    (H : AddSubgroup (Rat.PruferGroup p)) : H = ⊤ ∨ Finite H := by
+  by_cases h_all : ∀ k : ℕ, pruferElem hp k ∈ H
+  · left
+    rw [AddSubgroup.eq_top_iff']
+    intro x
+    obtain ⟨k, hk⟩ := Rat.PruferGroup.exists_pow_smul_eq_zero hp x
+    obtain ⟨r, rfl⟩ := exists_nsmul_pruferElem_of_pow_nsmul_eq_zero hp hk
+    exact H.nsmul_mem (h_all k) r.val
+  · right
+    push Not at h_all
+    obtain ⟨K, hK⟩ := h_all
+    have hbound : ∀ x : H, (p ^ K) • (x : Rat.PruferGroup p) = 0 := by
+      rintro ⟨x, hxH⟩
+      obtain ⟨r, hr⟩ := Rat.PruferGroup.exists_pow_smul_eq_zero hp x
+      have hkill : ∀ s : ℕ, ∀ y ∈ H, (p ^ (K + s)) • y = 0 → (p ^ K) • y = 0 := by
+        intro s
+        induction s with
+        | zero =>
+          intro y _ hy
+          simpa using hy
+        | succ s ih =>
+          intro y hyH hy0
+          obtain ⟨⟨m, _⟩, rfl⟩ := exists_nsmul_pruferElem_of_pow_nsmul_eq_zero hp hy0
+          change (p ^ K) • (m • pruferElem hp (K + s + 1)) = 0
+          by_cases hdvd : p ∣ m
+          · obtain ⟨q, hq⟩ := hdvd
+            have hstep : m • pruferElem hp (K + s + 1) = q • pruferElem hp (K + s) := by
+              rw [hq, mul_comm, mul_nsmul', p_nsmul_pruferElem_succ hp]
+            rw [hstep]
+            exact ih _ (hstep ▸ hyH)
+              (by rw [nsmul_left_comm, pow_nsmul_pruferElem, nsmul_zero])
+          · exfalso
+            have hmem_mK : m • pruferElem hp K ∈ H := by
+              have hscale :
+                  (p ^ (s + 1)) • (m • pruferElem hp (K + (s + 1))) = m • pruferElem hp K := by
+                rw [nsmul_left_comm, pow_nsmul_pruferElem_add hp K (s + 1)]
+              exact hscale ▸ H.nsmul_mem hyH (p ^ (s + 1))
+            obtain ⟨a, b, hab⟩ := (((hp.coprime_iff_not_dvd.mpr hdvd).symm).pow_right K).isCoprime
+            have hmem_K : pruferElem hp K ∈ H := by
+              have hcomb : pruferElem hp K = a • (m • pruferElem hp K) := by
+                calc pruferElem hp K
+                    = (1 : ℤ) • pruferElem hp K := (one_zsmul _).symm
+                  _ = (a * (m : ℤ) + b * ((p ^ K : ℕ) : ℤ)) • pruferElem hp K := by rw [hab]
+                  _ = a • (m • pruferElem hp K) + b • ((p ^ K) • pruferElem hp K) := by
+                        rw [add_zsmul, mul_zsmul, mul_zsmul, natCast_zsmul, natCast_zsmul]
+                  _ = a • (m • pruferElem hp K) := by
+                        rw [pow_nsmul_pruferElem, zsmul_zero, add_zero]
+              rw [hcomb]
+              exact H.zsmul_mem hmem_mK a
+            exact hK hmem_K
+      rcases le_or_gt r K with hle | hgt
+      · obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hle
+        rw [pow_add, mul_comm, mul_nsmul', hr, nsmul_zero]
+      · exact hkill (r - K) x hxH (by rwa [Nat.add_sub_of_le hgt.le])
+    let f : H → Fin (p ^ K) := fun x ↦
+      Classical.choose (exists_nsmul_pruferElem_of_pow_nsmul_eq_zero hp (hbound x))
+    refine Finite.of_injective f fun x y hxy ↦ Subtype.ext ?_
+    have hx := Classical.choose_spec (exists_nsmul_pruferElem_of_pow_nsmul_eq_zero hp (hbound x))
+    have hy := Classical.choose_spec (exists_nsmul_pruferElem_of_pow_nsmul_eq_zero hp (hbound y))
+    exact hx.trans ((congrArg (fun r : Fin (p ^ K) ↦ r.val • pruferElem hp K) hxy).trans hy.symm)
+
 private lemma isArtinian_pruferGroup {p : ℕ} (hp : p.Prime) :
     IsArtinian ℤ (Rat.PruferGroup p) := by
   change WellFoundedLT (Submodule ℤ (Rat.PruferGroup p))
@@ -811,13 +860,13 @@ private lemma isArtinian_pruferGroup {p : ℕ} (hp : p.Prime) :
     hlt01.ne <| Submodule.ext fun x ↦
       ⟨fun hx ↦ hlt01.le hx, fun _ ↦ (AddSubgroup.eq_top_iff' _).mp htop x⟩
   have : Finite (f 1) :=
-    (Rat.PruferGroup.eq_top_or_finite_addSubgroup hp (f 1).toAddSubgroup).resolve_left hne_top
+    (pruferGroup_eq_top_or_finite_addSubgroup hp (f 1).toAddSubgroup).resolve_left hne_top
   let g : ℕ → Submodule ℤ (f 1) := fun n ↦ (f (n + 1)).comap (f 1).subtype
   have hg_anti : StrictAnti g := strictAnti_nat_of_succ_lt fun n ↦ by
     have hlt : f (n + 2) < f (n + 1) := hf_anti (Nat.lt_succ_self (n + 1))
     have hle1 : f (n + 1) ≤ f 1 := hf_anti.antitone (Nat.succ_le_succ (Nat.zero_le n))
     refine lt_of_le_of_ne (Submodule.comap_mono hlt.le) fun heq ↦ hlt.ne ?_
-    obtain ⟨x, hx1, hx2⟩ := IsConcreteLE.exists_of_lt hlt
+    obtain ⟨x, hx1, hx2⟩ := exists_mem_notMem_of_lt hlt
     have hx_mem : (⟨x, hle1 hx1⟩ : f 1) ∈ g n := hx1
     rw [← heq] at hx_mem
     exact (hx2 hx_mem).elim
@@ -830,7 +879,7 @@ private lemma not_isNoetherian_pruferGroup {p : ℕ} (hp : p.Prime) :
   have hfg : (⊤ : Submodule ℤ (Rat.PruferGroup p)).FG := hN.noetherian ⊤
   rcases Submodule.fg_def.mp hfg with ⟨S, hSfin, hSpan⟩
   lift S to Finset (Rat.PruferGroup p) using hSfin
-  choose k hk using fun x : S ↦ Rat.PruferGroup.exists_pow_smul_eq_zero hp x.1
+  choose k hk using fun x : S ↦ Rat.PruferGroup.exists_pow_smul_eq_zero hp x.val
   let K := S.attach.sup k
   have hkill_gen : ∀ x ∈ (S : Set (Rat.PruferGroup p)), (p ^ K) • x = 0 := by
     intro x hx
@@ -847,12 +896,9 @@ private lemma not_isNoetherian_pruferGroup {p : ℕ} (hp : p.Prime) :
       rw [nsmul_add, ha, hb, add_zero]
     · intro c a _ ha
       rw [← natCast_zsmul, smul_comm, natCast_zsmul, ha, smul_zero]
-  have hord := Rat.addOrderOf_pruferGen hp (K + 1)
-  have hdvd : addOrderOf (Rat.pruferGen p (K + 1)) ∣ p ^ K :=
-    addOrderOf_dvd_of_nsmul_eq_zero (hkill_all (Rat.pruferGen p (K + 1)))
-  rw [hord] at hdvd
-  exact absurd (Nat.le_of_dvd (pow_pos hp.pos K) hdvd)
-    (Nat.not_le_of_gt (Nat.pow_lt_pow_right hp.one_lt (Nat.lt_succ_self K)))
+  have h0 := hkill_all (pruferElem hp (1 + K))
+  rw [pow_nsmul_pruferElem_add hp 1 K] at h0
+  exact pruferElem_one_ne_zero hp h0
 
 /-- For any prime `p`, the Prüfer `p`-group `ModuleCat.of ℤ (Rat.PruferGroup p)` is an Artinian
 object of `ModuleCat ℤ`. -/

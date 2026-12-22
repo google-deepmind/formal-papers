@@ -16,7 +16,7 @@ public import Mathlib.Topology.ContinuousMap.Compact
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import TauCeti.Analysis.ODE.Gronwall
+import TauCeti.Analysis.ODE.Gronwall.Integrable
 
 /-!
 # Linear History Spaces, Delay Solution Predicates, and Grönwall Bounds
@@ -41,6 +41,12 @@ Chapters 2 and 6).
   `ODE.integral_eq_sub_of_isNonhomDelaySolOn`, `ODE.norm_historySlice_le_of_integral_bound`,
   `ODE.norm_historySlice_le_of_isNonhomDelaySolOn`, `ODE.eqOn_of_isNonhomDelaySolOn`,
   `ODE.norm_sub_historySlice_le_of_isNonhomDelaySolOn`.
+
+## References
+
+* Lucas Backes, Davor Dragičević, Mihály Pituk, *Shadowing, Hyers--Ulam stability and
+  hyperbolicity for nonautonomous linear delay differential equations*, arXiv:2401.10764 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 open BoundedContinuousFunction Filter MeasureTheory Set Topology
@@ -81,56 +87,41 @@ lemma historySlice_congr {r t : ℝ} {x y : ℝ → E}
   by_cases hx : ContinuousOn x (Set.Icc (t - r) t)
   · ext θ
     rw [historySlice_apply hx, historySlice_apply (hiff.mp hx)]
-    exact hxy (t + θ) ⟨by linarith [θ.2.1], by linarith [θ.2.2]⟩
+    exact hxy (t + θ) ⟨by linarith [θ.property.1], by linarith [θ.property.2]⟩
   · have hy : ¬ ContinuousOn y (Set.Icc (t - r) t) := mt hiff.mpr hx
     simp [historySlice_def, hx, hy]
 
 lemma historySlice_add {r t : ℝ} {x y : ℝ → E}
     (hx : ContinuousOn x (Set.Icc (t - r) t)) (hy : ContinuousOn y (Set.Icc (t - r) t)) :
-    historySlice r (x + y) t = historySlice r x t + historySlice r y t := by
-  ext θ
-  rw [historySlice_apply (hx.add hy), ContinuousMap.add_apply, historySlice_apply hx,
-    historySlice_apply hy]
-  rfl
+    historySlice r (x + y) t = historySlice r x t + historySlice r y t :=
+  historySlice_add_of_continuousOn hx hy
 
 lemma historySlice_sub {r t : ℝ} {x y : ℝ → E}
     (hx : ContinuousOn x (Set.Icc (t - r) t)) (hy : ContinuousOn y (Set.Icc (t - r) t)) :
-    historySlice r (x - y) t = historySlice r x t - historySlice r y t := by
-  ext θ
-  rw [historySlice_apply (hx.sub hy), ContinuousMap.sub_apply, historySlice_apply hx,
-    historySlice_apply hy]
-  rfl
+    historySlice r (x - y) t = historySlice r x t - historySlice r y t :=
+  historySlice_sub_of_continuousOn hx hy
 
 lemma historySlice_neg {r t : ℝ} {x : ℝ → E} (hx : ContinuousOn x (Set.Icc (t - r) t)) :
     historySlice r (-x) t = -historySlice r x t := by
   ext θ
-  rw [historySlice_apply hx.neg, ContinuousMap.neg_apply, historySlice_apply hx]
+  rw [historySlice_apply hx.neg, neg_apply, historySlice_apply hx]
   rfl
 
 lemma historySlice_smul [NormedSpace ℝ E] {r t : ℝ} (c : ℝ) {x : ℝ → E}
     (hx : ContinuousOn x (Set.Icc (t - r) t)) :
-    historySlice r (c • x) t = c • historySlice r x t := by
-  ext θ
-  rw [historySlice_apply (hx.const_smul c), ContinuousMap.smul_apply, historySlice_apply hx]
-  rfl
+    historySlice r (c • x) t = c • historySlice r x t :=
+  historySlice_smul_of_continuousOn c hx
 
 lemma norm_historySlice_le {r t M : ℝ} {x : ℝ → E} (hM : 0 ≤ M)
-    (hx : ContinuousOn x (Set.Icc (t - r) t)) (hbdd : ∀ τ ∈ Set.Icc (t - r) t, ‖x τ‖ ≤ M) :
-    ‖historySlice r x t‖ ≤ M := by
-  rw [ContinuousMap.norm_le _ hM]
-  intro θ
-  rw [historySlice_apply hx]
-  exact hbdd (t + θ) ⟨by linarith [θ.2.1], by linarith [θ.2.2]⟩
+    (hx : ContinuousOn x (Set.Icc (t - r) t))
+    (hbdd : ∀ τ ∈ Set.Icc (t - r) t, ‖x τ‖ ≤ M) :
+    ‖historySlice r x t‖ ≤ M :=
+  norm_historySlice_le_of_continuousOn hM hx hbdd
 
 lemma norm_eval_le_norm_historySlice {r t : ℝ} (hr : 0 ≤ r) {x : ℝ → E}
     (hx : ContinuousOn x (Set.Icc (t - r) t)) :
-    ‖x t‖ ≤ ‖historySlice r x t‖ := by
-  let θ0 : Set.Icc (-r) (0 : ℝ) := ⟨0, neg_nonpos.mpr hr, le_rfl⟩
-  have heq : x t = historySlice r x t θ0 := by
-    rw [historySlice_apply hx]
-    simp [θ0]
-  rw [heq]
-  exact ContinuousMap.norm_coe_le_norm _ θ0
+    ‖x t‖ ≤ ‖historySlice r x t‖ :=
+  norm_le_norm_historySlice hr hx
 
 lemma norm_mem_Icc_le_norm_historySlice {r t τ : ℝ} {x : ℝ → E}
     (hx : ContinuousOn x (Set.Icc (t - r) t)) (hτ : τ ∈ Set.Icc (t - r) t) :
@@ -142,60 +133,18 @@ lemma norm_mem_Icc_le_norm_historySlice {r t τ : ℝ} {x : ℝ → E}
   rw [heq]
   exact ContinuousMap.norm_coe_le_norm _ θ
 
-private lemma historySlice_dist_le_of_Icc {r t₁ t₂ a b δ ε : ℝ} {x : ℝ → E}
-    (hx : ContinuousOn x (Set.Icc (a - r) b))
-    (ha₁ : a ≤ t₁) (hb₁ : t₁ ≤ b) (ha₂ : a ≤ t₂) (hb₂ : t₂ ≤ b)
-    (hunif : ∀ u v : ℝ, u ∈ Set.Icc (a - r) b → v ∈ Set.Icc (a - r) b →
-      dist u v < δ → dist (x u) (x v) ≤ ε)
-    (hε : 0 ≤ ε) (hdist : dist t₁ t₂ < δ) :
-    dist (historySlice r x t₁) (historySlice r x t₂) ≤ ε := by
-  rw [ContinuousMap.dist_le hε]
-  intro θ
-  have hx₁ : ContinuousOn x (Set.Icc (t₁ - r) t₁) :=
-    hx.mono (Set.Icc_subset_Icc (by linarith) hb₁)
-  have hx₂ : ContinuousOn x (Set.Icc (t₂ - r) t₂) :=
-    hx.mono (Set.Icc_subset_Icc (by linarith) hb₂)
-  rw [historySlice_apply hx₁, historySlice_apply hx₂]
-  refine hunif (t₁ + θ) (t₂ + θ) ⟨by linarith [θ.2.1], by linarith [θ.2.2]⟩
-    ⟨by linarith [θ.2.1], by linarith [θ.2.2]⟩ ?_
-  simpa [Real.dist_eq] using hdist
-
 /-- Continuity of the history trajectory $t \mapsto x_t \in C([-r, 0], E)$ on $[s, \infty)$ for any
 function $x$ continuous on $[a, \infty)$ with $a \le s - r$. -/
 theorem historySlice_continuousOn {r a s : ℝ} {x : ℝ → E}
     (hx : ContinuousOn x (Set.Ici a)) (has : a ≤ s - r) :
-    ContinuousOn (fun t ↦ historySlice r x t) (Set.Ici s) := by
-  intro t ht
-  rw [Metric.continuousWithinAt_iff]
-  intro ε hε
-  let b := t + 1
-  have hcomp : IsCompact (Set.Icc (s - r) b) := isCompact_Icc
-  have hxIcc : ContinuousOn x (Set.Icc (s - r) b) :=
-    hx.mono (Set.Icc_subset_Ici_self.trans (Set.Ici_subset_Ici.mpr has))
-  have hunif := Metric.uniformContinuousOn_iff.mp (hcomp.uniformContinuousOn_of_continuous hxIcc)
-    (ε / 2) (half_pos hε)
-  rcases hunif with ⟨δ, hδ_pos, hδ⟩
-  refine ⟨min δ 1, lt_min hδ_pos zero_lt_one, fun u hu hdu ↦ ?_⟩
-  have hu_le : u ≤ b := by
-    have hlt : dist u t < 1 := lt_of_lt_of_le hdu (min_le_right _ _)
-    rw [Real.dist_eq, abs_lt] at hlt
-    linarith
-  have hdu_lt : dist u t < δ := lt_of_lt_of_le hdu (min_le_left _ _)
-  have hdist : dist (historySlice r x u) (historySlice r x t) ≤ ε / 2 :=
-    historySlice_dist_le_of_Icc hxIcc hu hu_le ht (by dsimp [b]; linarith)
-      (fun u' v' hu' hv' huv ↦ le_of_lt (hδ u' hu' v' hv' huv))
-      (half_pos hε).le hdu_lt
-  linarith
+    ContinuousOn (fun t ↦ historySlice r x t) (Set.Ici s) :=
+  continuousOn_historySlice_Ici (hx.mono (Set.Ici_subset_Ici.mpr has))
 
 /-- Continuity of $t \mapsto x_t$ on $\mathbb{R}$ when $x : \mathbb{R} \to E$ is globally
 continuous. -/
 theorem historySlice_continuous (r : ℝ) {x : ℝ → E} (hx : Continuous x) :
-    Continuous (fun t ↦ historySlice r x t) := by
-  rw [continuous_iff_continuousAt]
-  intro t
-  have hc : ContinuousOn (fun τ ↦ historySlice r x τ) (Set.Ici (t - 1)) :=
-    historySlice_continuousOn (a := t - 1 - r) hx.continuousOn le_rfl
-  exact hc.continuousAt (Ici_mem_nhds (by linarith))
+    Continuous (fun t ↦ historySlice r x t) :=
+  continuous_historySlice hx
 
 variable [NormedSpace ℝ E]
 
@@ -206,10 +155,10 @@ def historySliceBCF (r : ℝ) (a t : ℝ) (hat : a ≤ t - r) :
   LinearMap.mkContinuous
     { toFun := fun (x : Set.Ici a →ᵇ E) ↦
         { toFun := fun θ : Set.Icc (-r) (0 : ℝ) ↦
-            x ⟨t + θ, le_trans hat (by linarith [θ.2.1])⟩
+            x ⟨t + θ, le_trans hat (by linarith [θ.property.1])⟩
           continuous_toFun :=
             x.continuous.comp (Continuous.subtype_mk (continuous_const.add
-              continuous_subtype_val) _) }
+              continuous_subtypeVal) _) }
       map_add' := fun x y ↦ by ext θ; rfl
       map_smul' := fun c x ↦ by ext θ; rfl }
     1
@@ -221,7 +170,7 @@ def historySliceBCF (r : ℝ) (a t : ℝ) (hat : a ≤ t - r) :
 @[simp]
 lemma historySliceBCF_apply (r a t : ℝ) (hat : a ≤ t - r)
     (x : Set.Ici a →ᵇ E) (θ : Set.Icc (-r) (0 : ℝ)) :
-    historySliceBCF r a t hat x θ = x ⟨t + θ, le_trans hat (by linarith [θ.2.1])⟩ := by
+    historySliceBCF r a t hat x θ = x ⟨t + θ, le_trans hat (by linarith [θ.property.1])⟩ := by
   unfold historySliceBCF
   rw [LinearMap.mkContinuous_apply]
   rfl
@@ -242,20 +191,23 @@ variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E]
 $x'(t) = L(t) x_t + z(t)$ within `[s, ∞)` (right-hand derivative at `s` and two-sided derivative
 for `t > s`). -/
 @[expose] def IsNonhomDelaySolOn (r : ℝ)
-    (L : ℝ → C(Set.Icc (-r) (0 : ℝ), E) →L[ℝ] E) (z : ℝ → E) (s : ℝ) (x : ℝ → E) : Prop :=
+    (L : ℝ → C(Set.Icc (-r) (0 : ℝ), E) →L[ℝ] E)
+    (z : ℝ → E) (s : ℝ) (x : ℝ → E) : Prop :=
   ContinuousOn x (Set.Ici (s - r)) ∧
     ∀ t ≥ s, HasDerivWithinAt x (L t (historySlice r x t) + z t) (Set.Ici s) t
 
 lemma isNonhomDelaySolOn_def (r : ℝ)
-    (L : ℝ → C(Set.Icc (-r) (0 : ℝ), E) →L[ℝ] E) (z : ℝ → E) (s : ℝ) (x : ℝ → E) :
+    (L : ℝ → C(Set.Icc (-r) (0 : ℝ), E) →L[ℝ] E)
+    (z : ℝ → E) (s : ℝ) (x : ℝ → E) :
     IsNonhomDelaySolOn r L z s x =
       (ContinuousOn x (Set.Ici (s - r)) ∧
         ∀ t ≥ s, HasDerivWithinAt x (L t (historySlice r x t) + z t) (Set.Ici s) t) :=
   rfl
 
-@[simp, grind =]
+@[grind =]
 lemma isNonhomDelaySolOn_iff {r : ℝ}
-    {L : ℝ → C(Set.Icc (-r) (0 : ℝ), E) →L[ℝ] E} {z : ℝ → E} {s : ℝ} {x : ℝ → E} :
+    {L : ℝ → C(Set.Icc (-r) (0 : ℝ), E) →L[ℝ] E}
+    {z : ℝ → E} {s : ℝ} {x : ℝ → E} :
     IsNonhomDelaySolOn r L z s x ↔
       ContinuousOn x (Set.Ici (s - r)) ∧
         ∀ t ≥ s, HasDerivWithinAt x (L t (historySlice r x t) + z t) (Set.Ici s) t :=
@@ -277,10 +229,11 @@ lemma isHomDelaySolOn_iff {r : ℝ}
     IsHomDelaySolOn r L s x ↔ IsNonhomDelaySolOn r L 0 s x :=
   Iff.rfl
 
-/-- Equivalence between `IsNonhomDelaySolOn` and differentiability within `[s, ∞)` together with the
-pointwise `derivWithin` equation. -/
+/-- Equivalence between `IsNonhomDelaySolOn` and differentiability within `[s, ∞)` together with
+the pointwise `derivWithin` equation. -/
 theorem isNonhomDelaySolOn_iff_differentiableOn {r : ℝ}
-    {L : ℝ → C(Set.Icc (-r) (0 : ℝ), E) →L[ℝ] E} {z : ℝ → E} {s : ℝ} {x : ℝ → E} :
+    {L : ℝ → C(Set.Icc (-r) (0 : ℝ), E) →L[ℝ] E}
+    {z : ℝ → E} {s : ℝ} {x : ℝ → E} :
     IsNonhomDelaySolOn r L z s x ↔
       ContinuousOn x (Set.Ici (s - r)) ∧ DifferentiableOn ℝ x (Set.Ici s) ∧
         ∀ t ≥ s, derivWithin x (Set.Ici s) t = L t (historySlice r x t) + z t := by
@@ -312,7 +265,8 @@ lemma IsHomDelaySolOn.hasDerivAt {r : ℝ}
   (hx.hasDerivWithinAt ht.le).hasDerivAt (Ici_mem_nhds ht)
 
 lemma IsNonhomDelaySolOn.mono {r : ℝ}
-    {L : ℝ → C(Set.Icc (-r) (0 : ℝ), E) →L[ℝ] E} {z : ℝ → E} {s s' : ℝ} {x : ℝ → E}
+    {L : ℝ → C(Set.Icc (-r) (0 : ℝ), E) →L[ℝ] E}
+    {z : ℝ → E} {s s' : ℝ} {x : ℝ → E}
     (hx : IsNonhomDelaySolOn r L z s x) (hss' : s ≤ s') :
     IsNonhomDelaySolOn r L z s' x :=
   ⟨hx.1.mono (Set.Ici_subset_Ici.mpr (by linarith)),
@@ -333,7 +287,8 @@ lemma isHomDelaySolOn_zero (r : ℝ)
   exact hasDerivWithinAt_const t (Set.Ici s) (0 : E)
 
 lemma IsNonhomDelaySolOn.add {r : ℝ}
-    {L : ℝ → C(Set.Icc (-r) (0 : ℝ), E) →L[ℝ] E} {z₁ z₂ : ℝ → E} {s : ℝ} {x₁ x₂ : ℝ → E}
+    {L : ℝ → C(Set.Icc (-r) (0 : ℝ), E) →L[ℝ] E}
+    {z₁ z₂ : ℝ → E} {s : ℝ} {x₁ x₂ : ℝ → E}
     (h₁ : IsNonhomDelaySolOn r L z₁ s x₁) (h₂ : IsNonhomDelaySolOn r L z₂ s x₂) :
     IsNonhomDelaySolOn r L (z₁ + z₂) s (x₁ + x₂) := by
   refine ⟨h₁.1.add h₂.1, fun t ht ↦ ?_⟩
@@ -350,7 +305,8 @@ lemma IsNonhomDelaySolOn.add {r : ℝ}
   rwa [← heq]
 
 lemma IsNonhomDelaySolOn.sub {r : ℝ}
-    {L : ℝ → C(Set.Icc (-r) (0 : ℝ), E) →L[ℝ] E} {z₁ z₂ : ℝ → E} {s : ℝ} {x₁ x₂ : ℝ → E}
+    {L : ℝ → C(Set.Icc (-r) (0 : ℝ), E) →L[ℝ] E}
+    {z₁ z₂ : ℝ → E} {s : ℝ} {x₁ x₂ : ℝ → E}
     (h₁ : IsNonhomDelaySolOn r L z₁ s x₁) (h₂ : IsNonhomDelaySolOn r L z₂ s x₂) :
     IsNonhomDelaySolOn r L (z₁ - z₂) s (x₁ - x₂) := by
   refine ⟨h₁.1.sub h₂.1, fun t ht ↦ ?_⟩
@@ -367,7 +323,8 @@ lemma IsNonhomDelaySolOn.sub {r : ℝ}
   rwa [← heq]
 
 lemma IsNonhomDelaySolOn.smul {r : ℝ}
-    {L : ℝ → C(Set.Icc (-r) (0 : ℝ), E) →L[ℝ] E} {z : ℝ → E} {s : ℝ} (c : ℝ) {x : ℝ → E}
+    {L : ℝ → C(Set.Icc (-r) (0 : ℝ), E) →L[ℝ] E}
+    {z : ℝ → E} {s : ℝ} (c : ℝ) {x : ℝ → E}
     (hx : IsNonhomDelaySolOn r L z s x) :
     IsNonhomDelaySolOn r L (c • z) s (c • x) := by
   refine ⟨hx.1.const_smul c, fun t ht ↦ ?_⟩
@@ -396,7 +353,8 @@ lemma IsHomDelaySolOn.smul {r : ℝ}
   simpa using IsNonhomDelaySolOn.smul c hx
 
 lemma IsNonhomDelaySolOn.congr_eqOn {r : ℝ} (hr : 0 ≤ r)
-    {L : ℝ → C(Set.Icc (-r) (0 : ℝ), E) →L[ℝ] E} {z₁ z₂ : ℝ → E} {s : ℝ} {x₁ x₂ : ℝ → E}
+    {L : ℝ → C(Set.Icc (-r) (0 : ℝ), E) →L[ℝ] E}
+    {z₁ z₂ : ℝ → E} {s : ℝ} {x₁ x₂ : ℝ → E}
     (hx : IsNonhomDelaySolOn r L z₁ s x₁)
     (heq : EqOn x₁ x₂ (Set.Ici (s - r))) (hz : EqOn z₁ z₂ (Set.Ici s)) :
     IsNonhomDelaySolOn r L z₂ s x₂ := by
@@ -425,9 +383,9 @@ lemma continuousOn_historySlice_Icc {r s b : ℝ} (hr : 0 ≤ r) (hsb : s ≤ b)
   have hsr : s - r ≤ b := by linarith
   let xExt : ℝ → E := fun τ ↦ x (Set.projIcc (s - r) b hsr τ)
   have hxExt : Continuous xExt :=
-    hx.comp_continuous (continuous_subtype_val.comp continuous_projIcc)
-      fun τ ↦ (Set.projIcc (s - r) b hsr τ).2
-  have hc : Continuous (fun τ ↦ historySlice r xExt τ) := historySlice_continuous r hxExt
+    hx.comp_continuous (continuous_subtypeVal.comp continuous_projIcc)
+      fun τ ↦ (Set.projIcc (s - r) b hsr τ).property
+  have hc : Continuous (fun τ ↦ historySlice r xExt τ) := continuous_historySlice hxExt
   refine hc.continuousOn.congr fun τ hτ ↦ ?_
   refine historySlice_congr fun u hu ↦ ?_
   have hum : u ∈ Set.Icc (s - r) b := ⟨by linarith [hu.1, hτ.1], by linarith [hu.2, hτ.2]⟩
@@ -445,7 +403,8 @@ variable [NormedSpace ℝ E]
 
 /-- Integral identity for any solution of $x'(t) = L(t) x_t + z(t)$ on $[s, \infty)$. -/
 theorem integral_eq_sub_of_isNonhomDelaySolOn [CompleteSpace E] {r s t : ℝ} (hr : 0 ≤ r)
-    (hst : s ≤ t) {L : ℝ → C(Set.Icc (-r) (0 : ℝ), E) →L[ℝ] E} {z : ℝ → E} {x : ℝ → E}
+    (hst : s ≤ t) {L : ℝ → C(Set.Icc (-r) (0 : ℝ), E) →L[ℝ] E}
+    {z : ℝ → E} {x : ℝ → E}
     (hL : ContinuousOn L (Set.Ici s)) (hz : ContinuousOn z (Set.Ici s))
     (hx : IsNonhomDelaySolOn r L z s x) :
     ∫ τ in s..t, (L τ (historySlice r x τ) + z τ) = x t - x s := by
@@ -477,9 +436,11 @@ theorem norm_historySlice_le_of_integral_bound {r s b M : ℝ} (hr : 0 ≤ r) (h
   have hbdd : ∀ t ∈ Set.Icc s b, BddAbove (g '' Set.Icc (s - r) t) := fun t ht ↦
     ((isCompact_Icc (a := s - r) (b := t)).image_of_continuousOn
       (hg.mono (Set.Icc_subset_Icc le_rfl ht.2))).bddAbove
-  have hg_le_W : ∀ {t ξ : ℝ}, t ∈ Set.Icc s b → ξ ∈ Set.Icc (s - r) t → ‖x ξ‖ ≤ W t :=
+  have hg_le_W :
+      ∀ {t ξ : ℝ}, t ∈ Set.Icc s b → ξ ∈ Set.Icc (s - r) t → ‖x ξ‖ ≤ W t :=
     fun {t ξ} ht hξ ↦ le_csSup (hbdd t ht) ⟨ξ, hξ, rfl⟩
-  have hW_mono : ∀ {t₁ t₂ : ℝ}, t₁ ∈ Set.Icc s b → t₂ ∈ Set.Icc s b → t₁ ≤ t₂ → W t₁ ≤ W t₂ :=
+  have hW_mono : ∀ {t₁ t₂ : ℝ},
+      t₁ ∈ Set.Icc s b → t₂ ∈ Set.Icc s b → t₁ ≤ t₂ → W t₁ ≤ W t₂ :=
     fun {t₁ t₂} ht₁ ht₂ hle ↦ csSup_le (hne t₁ ht₁) fun _ ⟨ξ, hξ, hy⟩ ↦
       hy ▸ hg_le_W ht₂ ⟨hξ.1, le_trans hξ.2 hle⟩
   have hW_cont : ContinuousOn W (Set.Icc s b) := by
@@ -536,7 +497,8 @@ theorem norm_historySlice_le_of_integral_bound {r s b M : ℝ} (hr : 0 ≤ r) (h
       nlinarith
     · have hξIcc : ξ ∈ Set.Icc s b := ⟨hξs.le, le_trans hξ.2 ht.2⟩
       have heqξ := heq ξ hξIcc
-      have h_int_sub : ContinuousOn (fun τ ↦ L τ (historySlice r x τ) + z τ) (Set.Icc s ξ) :=
+      have h_int_sub :
+          ContinuousOn (fun τ ↦ L τ (historySlice r x τ) + z τ) (Set.Icc s ξ) :=
         hint.mono (Set.Icc_subset_Icc le_rfl hξIcc.2)
       have hnorm_sub :
           ‖∫ τ in s..ξ, (L τ (historySlice r x τ) + z τ)‖ ≤
@@ -601,12 +563,16 @@ theorem norm_historySlice_le_of_integral_bound {r s b M : ℝ} (hr : 0 ≤ r) (h
         norm_eval_le_norm_historySlice hr (hx.mono (Set.Icc_subset_Icc le_rfl hsb))
       calc g ξ = ‖x ξ‖ := rfl
         _ = ‖x s + ∫ τ in s..ξ, (L τ (historySlice r x τ) + z τ)‖ := by rw [heqξ]
-        _ ≤ ‖x s‖ + ‖∫ τ in s..ξ, (L τ (historySlice r x τ) + z τ)‖ := norm_add_le _ _
-        _ ≤ ‖historySlice r x s‖ + (M * ∫ τ in s..ξ, W τ) + ∫ τ in s..ξ, ‖z τ‖ := by
+        _ ≤ ‖x s‖ + ‖∫ τ in s..ξ, (L τ (historySlice r x τ) + z τ)‖ :=
+            norm_add_le _ _
+        _ ≤ ‖historySlice r x s‖ + (M * ∫ τ in s..ξ, W τ) +
+              ∫ τ in s..ξ, ‖z τ‖ := by
             linarith [hxs_le, hnorm_sub, hint_mono, hint_add]
         _ ≤ C + M * ∫ τ in s..t, W τ := by
             nlinarith [h_sub_W, h_sub_z]
-  have hgron := TauCeti.le_mul_exp_of_le_add_mul_integral hW_cont hM h_gron
+  have hgron : ∀ t ∈ Set.Icc s b, W t ≤ C * Real.exp (M * (t - s)) := fun t ht ↦
+    TauCeti.le_mul_exp_of_le_add_mul_integral hW_cont.integrableOn_Icc hM
+      ((ae_restrict_mem measurableSet_Icc).mono h_gron) ht (h_gron t ht)
   intro t ht
   refine le_trans (norm_historySlice_le ?_
     (hx.mono (Set.Icc_subset_Icc (by linarith [ht.1]) ht.2))
@@ -618,11 +584,14 @@ history norm $\|x_t\|$ of a solution to $x'(t) = L(t) x_t + z(t)$ satisfies
 $$\|x_t\| \le \bigl(\|x_s\| + \int_s^b \|z(\tau)\|\,d\tau\bigr) e^{M (t - s)},$$
 where $M \ge 0$ bounds $\|L(\tau)\|$ on $[s, b]$. -/
 theorem norm_historySlice_le_of_isNonhomDelaySolOn [CompleteSpace E] {r s b M : ℝ} (hr : 0 ≤ r)
-    (hsb : s ≤ b) {L : ℝ → C(Set.Icc (-r) (0 : ℝ), E) →L[ℝ] E} {z : ℝ → E} {x : ℝ → E}
+    (hsb : s ≤ b) {L : ℝ → C(Set.Icc (-r) (0 : ℝ), E) →L[ℝ] E}
+    {z : ℝ → E} {x : ℝ → E}
     (hL : ContinuousOn L (Set.Ici s)) (hz : ContinuousOn z (Set.Ici s))
-    (hx : IsNonhomDelaySolOn r L z s x) (hM : 0 ≤ M) (hLM : ∀ τ ∈ Set.Icc s b, ‖L τ‖ ≤ M) :
+    (hx : IsNonhomDelaySolOn r L z s x) (hM : 0 ≤ M)
+    (hLM : ∀ τ ∈ Set.Icc s b, ‖L τ‖ ≤ M) :
     ∀ t ∈ Set.Icc s b,
-      ‖historySlice r x t‖ ≤ (‖historySlice r x s‖ + ∫ τ in s..b, ‖z τ‖) * Real.exp (M * (t - s)) :=
+      ‖historySlice r x t‖ ≤
+        (‖historySlice r x s‖ + ∫ τ in s..b, ‖z τ‖) * Real.exp (M * (t - s)) :=
   norm_historySlice_le_of_integral_bound hr hsb hM hLM
     (hx.1.mono Set.Icc_subset_Ici_self) (hz.mono Set.Icc_subset_Ici_self)
     (continuousOn_delayForcing_Icc hr hsb (hL.mono Set.Icc_subset_Ici_self)
@@ -658,7 +627,8 @@ theorem eqOn_of_isNonhomDelaySolOn [CompleteSpace E] {r s : ℝ} (hr : 0 ≤ r)
       isCompact_Icc.image_of_continuousOn hLc
     obtain ⟨M_val, _, hM_max⟩ := hcomp.exists_isMaxOn
       ⟨‖L s‖, s, ⟨le_rfl, hst.le⟩, rfl⟩ continuousOn_id
-    have hLM : ∀ τ ∈ Set.Icc s t, ‖L τ‖ ≤ M_val := fun τ hτ ↦ hM_max ⟨τ, hτ, rfl⟩
+    have hLM : ∀ τ ∈ Set.Icc s t, ‖L τ‖ ≤ M_val :=
+      fun τ hτ ↦ hM_max ⟨τ, hτ, rfl⟩
     have hM0 : 0 ≤ M_val := le_trans (norm_nonneg (L s)) (hLM s ⟨le_rfl, hst.le⟩)
     have hinit_sub : historySlice r (x₁ - x₂) s = 0 := by
       rw [historySlice_sub (hx₁.1.mono Set.Icc_subset_Ici_self)
@@ -677,17 +647,19 @@ theorem eqOn_of_isNonhomDelaySolOn [CompleteSpace E] {r s : ℝ} (hr : 0 ≤ r)
 nonhomogeneity $z$ over $[s, b]$. -/
 theorem norm_sub_historySlice_le_of_isNonhomDelaySolOn [CompleteSpace E] {r s b M : ℝ}
     (hr : 0 ≤ r) (hsb : s ≤ b) {L : ℝ → C(Set.Icc (-r) (0 : ℝ), E) →L[ℝ] E}
-    {z₁ z₂ x₁ x₂ : ℝ → E} (hL : ContinuousOn L (Set.Ici s)) (hz₁ : ContinuousOn z₁ (Set.Ici s))
+    {z₁ z₂ x₁ x₂ : ℝ → E} (hL : ContinuousOn L (Set.Ici s))
+    (hz₁ : ContinuousOn z₁ (Set.Ici s))
     (hz₂ : ContinuousOn z₂ (Set.Ici s)) (hx₁ : IsNonhomDelaySolOn r L z₁ s x₁)
     (hx₂ : IsNonhomDelaySolOn r L z₂ s x₂) (hM : 0 ≤ M)
     (hLM : ∀ τ ∈ Set.Icc s b, ‖L τ‖ ≤ M) :
     ∀ t ∈ Set.Icc s b,
       ‖historySlice r x₁ t - historySlice r x₂ t‖ ≤
-        (‖historySlice r x₁ s - historySlice r x₂ s‖ + ∫ τ in s..b, ‖z₁ τ - z₂ τ‖) *
+        (‖historySlice r x₁ s - historySlice r x₂ s‖ +
+            ∫ τ in s..b, ‖z₁ τ - z₂ τ‖) *
           Real.exp (M * (t - s)) := by
   intro t ht
-  have hdiff := norm_historySlice_le_of_isNonhomDelaySolOn hr hsb hL (hz₁.sub hz₂) (hx₁.sub hx₂)
-    hM hLM t ht
+  have hdiff := norm_historySlice_le_of_isNonhomDelaySolOn hr hsb hL (hz₁.sub hz₂)
+    (hx₁.sub hx₂) hM hLM t ht
   have h1c : ContinuousOn x₁ (Set.Icc (t - r) t) :=
     hx₁.1.mono (Set.Icc_subset_Ici_self.trans (Set.Ici_subset_Ici.mpr (by linarith [ht.1])))
   have h2c : ContinuousOn x₂ (Set.Icc (t - r) t) :=

@@ -12,7 +12,12 @@ import Mathlib.RingTheory.UniqueFactorizationDomain.Basic
 import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.RingTheory.KrullDimension.FiniteType
 import TauCeti.RingTheory.MvPolynomial.Finrank
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Expand
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.LinearForm
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.PDeriv
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.ProjectiveNullstellensatz
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Saturation
 
 /-!
 # Hurwitz–van der Waerden Inertia Forms and Multivariate Resultants
@@ -39,12 +44,18 @@ D. A. Cox, J. Little, D. O'Shea, *Using Algebraic Geometry*, 2nd ed., Ch. 3.
 - `MvPolynomial.inertiaFormIdeal_ne_bot`, `MvPolynomial.exists_ne_zero_span_eq_inertiaFormIdeal`,
   `MvPolynomial.isPrincipal_inertiaFormIdeal`, `MvPolynomial.genericMultivariateResultant`,
   `MvPolynomial.homogeneousResultant`, `MvPolynomial.homogeneousResultant_eq_zero_iff`.
-- `MvPolynomial.leadingForm`, `MvPolynomial.aeval_cons_zero_projHomogenize`,
+- `MvPolynomial.aeval_cons_zero_projHomogenize`,
   `MvPolynomial.affineMultivariateResultant`,
   `MvPolynomial.affineMultivariateResultant_eq_zero_iff`,
   `MvPolynomial.affineMultivariateResultant_linear_fin_one_eq_or_neg`,
   `MvPolynomial.affineMultivariateResultant_linear_parallel_eq_zero`,
   `MvPolynomial.affineMultivariateResultant_linear_intersecting_ne_zero`.
+
+## References
+
+* James H. Davenport, Matthew England, Scott McCallum, Ali K. Uncu, *Iterated Resultants and
+  Rational Functions in Real Quantifier Elimination*, arXiv:2312.16210 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -70,18 +81,19 @@ abbrev GenericHomogeneousIdx {r : ℕ} (n : ℕ) (d : Fin r → ℕ) : Type :=
 over `MvPolynomial (GenericHomogeneousIdx n d) ℤ`. -/
 noncomputable def genericHomogeneousPoly {r : ℕ} (n : ℕ) (d : Fin r → ℕ) (k : Fin r) :
     MvPolynomial (Fin n) (MvPolynomial (GenericHomogeneousIdx n d) ℤ) :=
-  ∑ α : {α : Fin n →₀ ℕ // α.degree = d k}, C (X ⟨k, α⟩) * monomial α.1 1
+  ∑ α : {α : Fin n →₀ ℕ // α.degree = d k}, C (X ⟨k, α⟩) * monomial α.val 1
 
 theorem genericHomogeneousPoly_def {r : ℕ} (n : ℕ) (d : Fin r → ℕ) (k : Fin r) :
     genericHomogeneousPoly n d k =
-      ∑ α : {α : Fin n →₀ ℕ // α.degree = d k}, C (X ⟨k, α⟩) * monomial α.1 1 := by
+      ∑ α : {α : Fin n →₀ ℕ // α.degree = d k}, C (X ⟨k, α⟩) * monomial α.val 1 := by
   rw [genericHomogeneousPoly]
 
 /-- Every generic form `genericHomogeneousPoly n d k` is homogeneous of degree `d k`. -/
 theorem isHomogeneous_genericHomogeneousPoly {r : ℕ} (n : ℕ) (d : Fin r → ℕ) (k : Fin r) :
     (genericHomogeneousPoly n d k).IsHomogeneous (d k) := by
   rw [genericHomogeneousPoly_def]; refine IsHomogeneous.sum _ _ _ fun α _ ↦ ?_
-  rw [C_mul_monomial, mul_one]; exact isHomogeneous_monomial _ (Finsupp.degree_apply α.1 ▸ α.2)
+  rw [C_mul_monomial, mul_one]; exact isHomogeneous_monomial _
+      (Finsupp.degree_apply α.val ▸ α.property)
 
 /-- A polynomial `T` in the generic coefficients is an *inertia form* for degrees `d` if
 `X i ^ τ * C T` lies in `Ideal.span (Set.range (genericHomogeneousPoly n d))` for some `i, τ`. -/
@@ -97,7 +109,7 @@ theorem isInertiaForm_iff {r n : ℕ} (d : Fin r → ℕ)
   rw [IsInertiaForm]
 
 private abbrev CoeffOther {r : ℕ} (n : ℕ) (d : Fin r → ℕ) (i : Fin n) : Type :=
-  {idx : GenericHomogeneousIdx n d // idx.2.1 ≠ Finsupp.single i (d idx.1)}
+  {idx : GenericHomogeneousIdx n d // idx.2.val ≠ Finsupp.single i (d idx.1)}
 
 private abbrev VarOther (n : ℕ) (i : Fin n) : Type := {j : Fin n // j ≠ i}
 
@@ -109,10 +121,10 @@ private noncomputable abbrev pureIdx {r n : ℕ} (d : Fin r → ℕ) (i : Fin n)
 
 private noncomputable def ψCoeffVal (R : Type*) [CommRing R] {r n : ℕ} (d : Fin r → ℕ)
     (i : Fin n) (idx : GenericHomogeneousIdx n d) : MvPolynomial (SpecVar n d i) R :=
-  if h : idx.2.1 = Finsupp.single i (d idx.1) then
+  if h : idx.2.val = Finsupp.single i (d idx.1) then
     - ∑ α : {α : Fin n →₀ ℕ // α.degree = d idx.1},
-        if hα : α.1 = Finsupp.single i (d idx.1) then 0
-        else X (Sum.inl ⟨⟨idx.1, α⟩, hα⟩) * ∏ j : VarOther n i, X (Sum.inr j) ^ (α.1 j.1)
+        if hα : α.val = Finsupp.single i (d idx.1) then 0
+        else X (Sum.inl ⟨⟨idx.1, α⟩, hα⟩) * ∏ j : VarOther n i, X (Sum.inr j) ^ (α.val j.val)
   else X (Sum.inl ⟨idx, h⟩)
 
 private noncomputable def ψCoeff (R : Type*) [CommRing R] {r n : ℕ} (d : Fin r → ℕ) (i : Fin n) :
@@ -125,38 +137,38 @@ private noncomputable def ψFull {r n : ℕ} (d : Fin r → ℕ) (i : Fin n) :
   eval₂Hom (ψCoeff ℤ d i).toRingHom fun j ↦ if hj : j = i then 1 else X (Sum.inr ⟨j, hj⟩)
 
 private lemma prod_fin_eq_prod_varOther {M : Type*} [CommMonoid M] {n : ℕ} (i : Fin n)
-    (g : Fin n → M) (hi : g i = 1) : (∏ j : Fin n, g j) = ∏ j : VarOther n i, g j.1 := by
+    (g : Fin n → M) (hi : g i = 1) : (∏ j : Fin n, g j) = ∏ j : VarOther n i, g j.val := by
   rw [← Finset.prod_erase_mul _ _ (Finset.mem_univ i), hi, mul_one]
   exact Finset.prod_bij (fun j hj ↦ ⟨j, Finset.ne_of_mem_erase hj⟩) (fun _ _ ↦ Finset.mem_univ _)
     (fun _ _ _ _ h ↦ congrArg Subtype.val h)
     (fun ⟨j, hj⟩ _ ↦ ⟨j, Finset.mem_erase.mpr ⟨hj, Finset.mem_univ j⟩, rfl⟩) fun _ _ ↦ rfl
 
 private lemma ψFull_monomial_one {r n : ℕ} (d : Fin r → ℕ) (i : Fin n) (α : Fin n →₀ ℕ) :
-    ψFull d i (monomial α 1) = ∏ j : VarOther n i, X (Sum.inr j) ^ (α j.1) := by
+    ψFull d i (monomial α 1) = ∏ j : VarOther n i, X (Sum.inr j) ^ (α j.val) := by
   rw [ψFull, eval₂Hom_monomial, map_one, one_mul,
     Finsupp.prod_of_support_subset _ (Finset.subset_univ _) _ (fun _ _ ↦ pow_zero _),
     prod_fin_eq_prod_varOther i _ (by simp)]
-  exact Finset.prod_congr rfl fun j _ ↦ by simp [j.2]
+  exact Finset.prod_congr rfl fun j _ ↦ by simp [j.property]
 
 private lemma ψFull_genericHomogeneousPoly {r n : ℕ} (d : Fin r → ℕ) (i : Fin n) (k : Fin r) :
     ψFull d i (genericHomogeneousPoly n d k) = 0 := by
   rw [genericHomogeneousPoly_def, map_sum]
   let α₀ : {α : Fin n →₀ ℕ // α.degree = d k} := ⟨Finsupp.single i (d k), by simp⟩
   rw [← Finset.add_sum_erase _ _ (Finset.mem_univ α₀), map_mul, ψFull_monomial_one,
-    Finset.prod_eq_one fun j _ ↦ by rw [Finsupp.single_eq_of_ne j.2, pow_zero], mul_one,
+    Finset.prod_eq_one fun j _ ↦ by rw [Finsupp.single_eq_of_ne j.property, pow_zero], mul_one,
     ψFull, eval₂Hom_C, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, ψCoeff, aeval_X]
   simp only [ψCoeffVal, α₀, ↓reduceDIte]
   rw [← Finset.add_sum_erase _ _ (Finset.mem_univ α₀)]
   simp only [α₀, ↓reduceDIte, zero_add]
   refine neg_add_eq_zero.mpr (Finset.sum_congr rfl fun α hα ↦ ?_)
-  have hne : α.1 ≠ Finsupp.single i (d k) := fun h ↦ Finset.ne_of_mem_erase hα (Subtype.ext h)
+  have hne : α.val ≠ Finsupp.single i (d k) := fun h ↦ Finset.ne_of_mem_erase hα (Subtype.ext h)
   have hC : ψFull d i (C (X ⟨k, α⟩)) = X (Sum.inl ⟨⟨k, α⟩, hne⟩) := by
     rw [ψFull, eval₂Hom_C, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, ψCoeff, aeval_X]
     simp only [ψCoeffVal, hne, ↓reduceDIte]
-  have hM := ψFull_monomial_one d i α.1
-  rw [show (if h : α.1 = Finsupp.single i (d k) then (0 : MvPolynomial (SpecVar n d i) ℤ)
-      else X (Sum.inl ⟨⟨k, α⟩, h⟩) * ∏ j : VarOther n i, X (Sum.inr j) ^ (α.1 j.1)) =
-      X (Sum.inl ⟨⟨k, α⟩, hne⟩) * ∏ j : VarOther n i, X (Sum.inr j) ^ (α.1 j.1) by
+  have hM := ψFull_monomial_one d i α.val
+  rw [show (if h : α.val = Finsupp.single i (d k) then (0 : MvPolynomial (SpecVar n d i) ℤ)
+      else X (Sum.inl ⟨⟨k, α⟩, h⟩) * ∏ j : VarOther n i, X (Sum.inr j) ^ (α.val j.val)) =
+      X (Sum.inl ⟨⟨k, α⟩, hne⟩) * ∏ j : VarOther n i, X (Sum.inr j) ^ (α.val j.val) by
     split_ifs with h <;> [exact absurd h hne; rfl], ← hC, ← hM, ← map_mul]; rfl
 
 private lemma ψFull_eq_zero_of_mem_span {r n : ℕ} {d : Fin r → ℕ} (i : Fin n)
@@ -179,10 +191,11 @@ private lemma exists_pow_mul_mem_iff_ψCoeff_eq_zero {r n : ℕ} (d : Fin r → 
     rw [← map_mul, IsLocalization.Away.mul_invSelf, map_one]
   let Φ : MvPolynomial (SpecVar n d i) ℤ →+* (Li ⧸ J) :=
     eval₂Hom (Int.castRingHom (Li ⧸ J)) fun v ↦ Sum.casesOn v
-      (fun c ↦ π (algebraMap S Li (C (X c.1)))) (fun j ↦ π (algebraMap S Li (X j.1)) * π uInv)
+      (fun c ↦ π (algebraMap S Li (C (X c.val)))) (fun j ↦ π (algebraMap S Li (X j.val)) * π uInv)
   have hmon : ∀ (m : ℕ) (α : Fin n →₀ ℕ), α.degree = m →
       π (algebraMap S Li (monomial α 1)) * (π uInv) ^ m =
-        ∏ j : VarOther n i, (π (algebraMap S Li (X j.1)) * π uInv) ^ (α j.1) := fun m α hdeg ↦ by
+        ∏ j : VarOther n i, (π (algebraMap S Li (X j.val)) * π uInv) ^ (α j.val) :=
+            fun m α hdeg ↦ by
     have hm : m = ∑ j : Fin n, α j := by rw [← hdeg, Finsupp.degree_eq_sum]
     have h1 : monomial α (1 : MvPolynomial (GenericHomogeneousIdx n d) ℤ) =
         ∏ j : Fin n, (X j : S) ^ (α j) := by
@@ -194,7 +207,7 @@ private lemma exists_pow_mul_mem_iff_ψCoeff_eq_zero {r n : ℕ} (d : Fin r → 
     refine ringHom_ext' (RingHom.ext_int _ _) fun idx ↦ ?_
     simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, ψCoeff, aeval_X,
       ψCoeffVal]
-    by_cases h : idx.2.1 = Finsupp.single i (d idx.1)
+    by_cases h : idx.2.val = Finsupp.single i (d idx.1)
     · simp only [h, ↓reduceDIte, map_neg, map_sum]
       rcases idx with ⟨k, α_idx⟩; dsimp only at h
       let α₀ : {α : Fin n →₀ ℕ // α.degree = d k} := ⟨Finsupp.single i (d k), by simp⟩
@@ -204,19 +217,20 @@ private lemma exists_pow_mul_mem_iff_ψCoeff_eq_zero {r n : ℕ} (d : Fin r → 
           (Ideal.mem_map_of_mem _ (Ideal.subset_span (Set.mem_range_self k))), zero_mul]
       rw [genericHomogeneousPoly_def, map_sum, map_sum, Finset.sum_mul,
         ← Finset.add_sum_erase _ _ (Finset.mem_univ α₀)] at hmul0
-      have h0term : π (algebraMap S Li (C (X ⟨k, α₀⟩) * monomial α₀.1 1)) * (π uInv) ^ (d k) =
+      have h0term : π (algebraMap S Li (C (X ⟨k, α₀⟩) * monomial α₀.val 1)) * (π uInv) ^ (d k) =
           π (algebraMap S Li (C (X ⟨k, α₀⟩))) := by
-        rw [map_mul, map_mul, mul_assoc, hmon (d k) α₀.1 α₀.2,
-          Finset.prod_eq_one fun j _ ↦ by rw [Finsupp.single_eq_of_ne j.2, pow_zero], mul_one]
+        rw [map_mul, map_mul, mul_assoc, hmon (d k) α₀.val α₀.property,
+          Finset.prod_eq_one fun j _ ↦ by rw [Finsupp.single_eq_of_ne j.property, pow_zero],
+              mul_one]
       rw [h0term] at hmul0
       rw [(neg_eq_of_add_eq_zero_left hmul0).symm, neg_inj,
         ← Finset.add_sum_erase _ _ (Finset.mem_univ α₀)]
       simp only [α₀, ↓reduceDIte, map_zero, zero_add]
       refine Finset.sum_congr rfl fun a ha ↦ ?_
-      have hne : a.1 ≠ Finsupp.single i (d k) :=
+      have hne : a.val ≠ Finsupp.single i (d k) :=
         fun he ↦ Finset.ne_of_mem_erase ha (Subtype.ext he)
       simp only [hne, ↓reduceDIte, Φ, map_mul, map_prod, map_pow, eval₂Hom_X']
-      rw [mul_assoc, hmon (d k) a.1 a.2]
+      rw [mul_assoc, hmon (d k) a.val a.property]
     · simp [h, Φ]
   have hmemJ : algebraMap S Li (C T) ∈ J := by
     rw [← Ideal.Quotient.eq_zero_iff_mem]
@@ -229,10 +243,10 @@ private lemma exists_pow_mul_mem_iff_ψCoeff_eq_zero {r n : ℕ} (d : Fin r → 
   obtain ⟨⟨_, τ', rfl⟩, hc⟩ :=
     (IsLocalization.eq_iff_exists (Submonoid.powers (X i : S)) Li).mp hy
   refine ⟨τ' + τ, ?_⟩
-  have hmul : (X i : S) ^ (τ' + τ) * C T = (X i : S) ^ τ' * y.1 :=
+  have hmul : (X i : S) ^ (τ' + τ) * C T = (X i : S) ^ τ' * y.val :=
     (by rw [pow_add]; ring : (X i : S) ^ (τ' + τ) * C T = (X i : S) ^ τ' * (C T * (X i : S) ^ τ))
       |>.trans hc
-  exact hmul ▸ IF.mul_mem_left _ y.2
+  exact hmul ▸ IF.mul_mem_left _ y.property
 
 private lemma ψCoeff_eq_zero_of_ψCoeff_eq_zero {r n : ℕ} {d : Fin r → ℕ} {i j : Fin n}
     {T : MvPolynomial (GenericHomogeneousIdx n d) ℤ} (h : ψCoeff ℤ d i T = 0) :
@@ -284,18 +298,18 @@ theorem isPrime_inertiaFormIdeal {r n : ℕ} (d : Fin r → ℕ) (hn : 0 < n) :
 noncomputable def specializeHomogeneousCoeff {R : Type*} [CommRing R] {r n : ℕ}
     (d : Fin r → ℕ) (F : Fin r → MvPolynomial (Fin n) R) :
     MvPolynomial (GenericHomogeneousIdx n d) ℤ →+* R :=
-  eval₂Hom (Int.castRingHom R) fun idx ↦ (F idx.1).coeff idx.2.1
+  eval₂Hom (Int.castRingHom R) fun idx ↦ (F idx.1).coeff idx.2.val
 
 theorem specializeHomogeneousCoeff_def {R : Type*} [CommRing R] {r n : ℕ}
     (d : Fin r → ℕ) (F : Fin r → MvPolynomial (Fin n) R) :
     specializeHomogeneousCoeff d F =
-      eval₂Hom (Int.castRingHom R) fun idx ↦ (F idx.1).coeff idx.2.1 := by
+      eval₂Hom (Int.castRingHom R) fun idx ↦ (F idx.1).coeff idx.2.val := by
   rw [specializeHomogeneousCoeff]
 
 @[simp]
 theorem specializeHomogeneousCoeff_X {R : Type*} [CommRing R] {r n : ℕ}
     (d : Fin r → ℕ) (F : Fin r → MvPolynomial (Fin n) R) (idx : GenericHomogeneousIdx n d) :
-    specializeHomogeneousCoeff d F (X idx) = (F idx.1).coeff idx.2.1 := by
+    specializeHomogeneousCoeff d F (X idx) = (F idx.1).coeff idx.2.val := by
   rw [specializeHomogeneousCoeff_def, eval₂Hom_X']
 
 /-- Naturality of `specializeHomogeneousCoeff` under ring homomorphisms `φ : R →+* S`. -/
@@ -307,11 +321,11 @@ theorem comp_specializeHomogeneousCoeff {R S : Type*} [CommRing R] [CommRing S] 
 
 private lemma as_sum_of_isHomogeneous {R : Type*} [CommRing R] {n m : ℕ}
     {p : MvPolynomial (Fin n) R} (hp : p.IsHomogeneous m) :
-    p = ∑ β : {β : Fin n →₀ ℕ // β.degree = m}, C (p.coeff β.1) * monomial β.1 1 := by
+    p = ∑ β : {β : Fin n →₀ ℕ // β.degree = m}, C (p.coeff β.val) * monomial β.val 1 := by
   ext s; rw [coeff_sum]
   by_cases hs : s.degree = m
   · rw [Finset.sum_eq_single ⟨s, hs⟩ (fun β _ hne ↦ by
-      have : β.1 ≠ s := fun h ↦ hne (Subtype.ext h); simp [this])
+      have : s ≠ β.val := fun h ↦ hne (Subtype.ext h.symm); simp [this])
       (fun h ↦ (h (Finset.mem_univ _)).elim)]
     simp
   · have h0 : p.coeff s = 0 := by
@@ -320,7 +334,7 @@ private lemma as_sum_of_isHomogeneous {R : Type*} [CommRing R] {n m : ℕ}
         (hp.degree_eq_sum_deg_support (mem_support_iff.mpr hc)).symm)
     rw [h0]
     exact (Finset.sum_eq_zero fun β _ ↦ by
-      have : β.1 ≠ s := fun h ↦ hs (h ▸ β.2); simp [this]).symm
+      have : s ≠ β.val := fun h ↦ hs (h.symm ▸ β.property); simp [this]).symm
 
 /-- Mapping `genericHomogeneousPoly n d k` along `specializeHomogeneousCoeff d F` recovers `F k`
 whenever `F k` is homogeneous of degree `d k`. -/
@@ -380,34 +394,34 @@ theorem forall_specialize_inertiaForm_eq_zero_iff {K L : Type*} [Field K] [Field
     let RowIdx := {β : Fin n →₀ ℕ // β.degree = τ}
     let ColIdx := Σ k : Fin r, {γ : Fin n →₀ ℕ // γ.degree = τ - d k}
     let Pgen : ColIdx → MvPolynomial (Fin n) (MvPolynomial (GenericHomogeneousIdx n d) ℤ) :=
-      fun c ↦ monomial c.2.1 1 * genericHomogeneousPoly n d c.1
+      fun c ↦ monomial c.2.val 1 * genericHomogeneousPoly n d c.1
     have hPgen_hom : ∀ c : ColIdx, (Pgen c).IsHomogeneous τ := fun c ↦ by
-      have hm : (monomial c.2.1 (1 : MvPolynomial (GenericHomogeneousIdx n d) ℤ)).IsHomogeneous
-          (τ - d c.1) := isHomogeneous_monomial _ (Finsupp.degree_apply c.2.1 ▸ c.2.2)
+      have hm : (monomial c.2.val (1 : MvPolynomial (GenericHomogeneousIdx n d) ℤ)).IsHomogeneous
+          (τ - d c.1) := isHomogeneous_monomial _ (Finsupp.degree_apply c.2.val ▸ c.2.property)
       simpa [Pgen, Nat.sub_add_cancel (hdτ c.1)] using
         hm.mul (isHomogeneous_genericHomogeneousPoly n d c.1)
     let Mgen : Matrix RowIdx ColIdx (MvPolynomial (GenericHomogeneousIdx n d) ℤ) :=
-      fun β c ↦ (Pgen c).coeff β.1
+      fun β c ↦ (Pgen c).coeff β.val
     let φ := specializeHomogeneousCoeff d F
     have hMK_entry : ∀ (β : RowIdx) (c : ColIdx),
-        (Mgen.map φ) β c = (monomial c.2.1 (1 : K) * F c.1).coeff β.1 := fun β c ↦ by
-      change φ ((Pgen c).coeff β.1) = _; rw [← coeff_map, map_mul, map_monomial, map_one,
+        (Mgen.map φ) β c = (monomial c.2.val (1 : K) * F c.1).coeff β.val := fun β c ↦ by
+      change φ ((Pgen c).coeff β.val) = _; rw [← coeff_map, map_mul, map_monomial, map_one,
         map_specializeHomogeneousCoeff_genericHomogeneousPoly (hF c.1)]
     have hexW : ∀ β : RowIdx, ∃ w : ColIdx → K, ∀ β' : RowIdx,
         ∑ c : ColIdx, (Mgen.map φ) β' c * w c = if β' = β then 1 else 0 := fun β ↦ by
       obtain ⟨q, hq⟩ := Ideal.mem_span_range_iff_exists_fun.mp
-        (hN τ hτN (monomial β.1 (1 : K))
-          (isHomogeneous_monomial _ (Finsupp.degree_apply β.1 ▸ β.2)))
+        (hN τ hτN (monomial β.val (1 : K))
+          (isHomogeneous_monomial _ (Finsupp.degree_apply β.val ▸ β.property)))
       have hcomp := congrArg (homogeneousComponent τ) hq
       rw [homogeneousComponent_eq_self
-          (isHomogeneous_monomial _ (Finsupp.degree_apply β.1 ▸ β.2)), map_sum] at hcomp
-      refine ⟨fun c ↦ (homogeneousComponent (τ - d c.1) (q c.1)).coeff c.2.1, fun β' ↦ ?_⟩
-      have hcoeff := congrArg (fun p ↦ p.coeff β'.1) hcomp.symm
+          (isHomogeneous_monomial _ (Finsupp.degree_apply β.val ▸ β.property)), map_sum] at hcomp
+      refine ⟨fun c ↦ (homogeneousComponent (τ - d c.1) (q c.1)).coeff c.2.val, fun β' ↦ ?_⟩
+      have hcoeff := congrArg (fun p ↦ p.coeff β'.val) hcomp.symm
       rw [coeff_monomial] at hcoeff
-      have hite : (if β.1 = β'.1 then (1 : K) else 0) = if β' = β then 1 else 0 := by
+      have hite : (if β'.val = β.val then (1 : K) else 0) = if β' = β then 1 else 0 := by
         by_cases h : β' = β
         · subst h; simp
-        · have hne : β.1 ≠ β'.1 := fun he ↦ h (Subtype.ext he.symm); simp [h, hne]
+        · have hne : β'.val ≠ β.val := fun he ↦ h (Subtype.ext he); simp [h, hne]
       dsimp only [ColIdx]; rw [Fintype.sum_sigma, ← hite, hcoeff, coeff_sum]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
       simp only [hMK_entry]
@@ -416,9 +430,7 @@ theorem forall_specialize_inertiaForm_eq_zero_iff {K L : Type*} [Field K] [Field
         Finset.sum_mul, coeff_sum]
       refine Finset.sum_congr rfl fun γ _ ↦ ?_
       rw [← as_sum_of_isHomogeneous (homogeneousComponent_isHomogeneous (τ - d k) (q k))]
-      rw [mul_comm, ← smul_eq_mul, ← coeff_smul]
-      exact congrArg (fun p : MvPolynomial (Fin n) K ↦ p.coeff β'.1)
-        (by rw [smul_eq_C_mul, mul_assoc])
+      rw [mul_assoc, coeff_C_mul, mul_comm]
     choose w hw using hexW
     let W : Matrix ColIdx RowIdx K := Matrix.of fun c β ↦ w β c
     have hMW : Mgen.map φ * W = 1 := by
@@ -429,7 +441,7 @@ theorem forall_specialize_inertiaForm_eq_zero_iff {K L : Type*} [Field K] [Field
       by rwa [RingHom.map_det]⟩
     let i₀ : Fin n := ⟨0, hn⟩
     let β₀ : RowIdx := ⟨Finsupp.single i₀ τ, by simp⟩
-    have hcol : ∀ b : RowIdx, (∑ β : RowIdx, C (Msub β b) * monomial β.1 1) = Pgen (ι b) :=
+    have hcol : ∀ b : RowIdx, (∑ β : RowIdx, C (Msub β b) * monomial β.val 1) = Pgen (ι b) :=
       fun b ↦ (as_sum_of_isHomogeneous (hPgen_hom (ι b))).symm
     have hmem_sum : (∑ b : RowIdx, Pgen (ι b) * C (Msub.adjugate b β₀)) ∈
         Ideal.span (Set.range (genericHomogeneousPoly n d)) :=
@@ -438,9 +450,9 @@ theorem forall_specialize_inertiaForm_eq_zero_iff {K L : Type*} [Field K] [Field
     have hcalc : (∑ b : RowIdx, Pgen (ι b) * C (Msub.adjugate b β₀)) = X i₀ ^ τ * C Msub.det := by
       simp_rw [← hcol, Finset.sum_mul]; rw [Finset.sum_comm]
       have hinner : ∀ β : RowIdx,
-          (∑ b : RowIdx, C (Msub β b) * monomial β.1 1 * C (Msub.adjugate b β₀)) =
-            C ((Msub * Msub.adjugate) β β₀) * monomial β.1 1 := fun β ↦ by
-        simp_rw [mul_right_comm (C (Msub β _)) (monomial β.1 1), ← C.map_mul, ← Finset.sum_mul,
+          (∑ b : RowIdx, C (Msub β b) * monomial β.val 1 * C (Msub.adjugate b β₀)) =
+            C ((Msub * Msub.adjugate) β β₀) * monomial β.val 1 := fun β ↦ by
+        simp_rw [mul_right_comm (C (Msub β _)) (monomial β.val 1), ← C.map_mul, ← Finset.sum_mul,
           ← map_sum]
         rfl
       simp_rw [hinner, Matrix.mul_adjugate, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul,
@@ -501,10 +513,10 @@ private lemma mem_inertiaFormIdeal_iff_mem_ker_rat {r n : ℕ} {d : Fin r → �
     refine ringHom_ext' (RingHom.ext_int _ _) fun idx ↦ ?_
     simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, map_X, ψCoeff,
       aeval_X, ψCoeffVal]
-    by_cases h : idx.2.1 = Finsupp.single ⟨0, hn⟩ (d idx.1)
+    by_cases h : idx.2.val = Finsupp.single ⟨0, hn⟩ (d idx.1)
     · simp only [h, ↓reduceDIte, map_neg, map_sum, neg_inj]
       refine Finset.sum_congr rfl fun α _ ↦ ?_
-      by_cases hα : α.1 = Finsupp.single ⟨0, hn⟩ (d idx.1) <;> simp [hα]
+      by_cases hα : α.val = Finsupp.single ⟨0, hn⟩ (d idx.1) <;> simp [hα]
     · simp [h]
   have hmap := RingHom.congr_fun hcomp T
   simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe] at hmap
@@ -515,7 +527,7 @@ private lemma mem_inertiaFormIdeal_iff_mem_ker_rat {r n : ℕ} {d : Fin r → �
 private noncomputable def jacGen {n : ℕ} (hn : 0 < n) (d : Fin n → ℕ) :
     SpecVar n d ⟨0, hn⟩ → MvPolynomial (SpecVar n d ⟨0, hn⟩) ℚ
   | Sum.inl c => X (Sum.inl c)
-  | Sum.inr k => ψCoeff ℚ d ⟨0, hn⟩ (X (pureIdx d ⟨0, hn⟩ k.1))
+  | Sum.inr k => ψCoeff ℚ d ⟨0, hn⟩ (X (pureIdx d ⟨0, hn⟩ k.val))
 
 private lemma jacGen_inl {n : ℕ} (hn : 0 < n) (d : Fin n → ℕ) (c : CoeffOther n d ⟨0, hn⟩) :
     jacGen hn d (Sum.inl c) = X (Sum.inl c) := rfl
@@ -528,58 +540,58 @@ private lemma det_jacMatrix_ne_zero {n : ℕ} (hn : 0 < n) {d : Fin n → ℕ} (
     (jacMatrix hn d).det ≠ 0 := by
   let i₀ : Fin n := ⟨0, hn⟩
   let αMix : VarOther n i₀ → Fin n →₀ ℕ :=
-    fun k ↦ Finsupp.single i₀ (d k.1 - 1) + Finsupp.single k.1 1
-  have hαdeg : ∀ k : VarOther n i₀, (αMix k).degree = d k.1 := fun k ↦ by
-    have := hd k.1; simp only [αMix, map_add, Finsupp.degree_single]; omega
-  have hαne : ∀ k : VarOther n i₀, αMix k ≠ Finsupp.single i₀ (d k.1) := fun k h ↦ by
-    have := congrArg (fun f : Fin n →₀ ℕ ↦ f k.1) h
-    rw [Finsupp.coe_add, Pi.add_apply, Finsupp.single_eq_of_ne k.2, Finsupp.single_eq_same,
-      Finsupp.single_eq_of_ne k.2] at this
+    fun k ↦ Finsupp.single i₀ (d k.val - 1) + Finsupp.single k.val 1
+  have hαdeg : ∀ k : VarOther n i₀, (αMix k).degree = d k.val := fun k ↦ by
+    have := hd k.val; simp only [αMix, map_add, Finsupp.degree_single]; omega
+  have hαne : ∀ k : VarOther n i₀, αMix k ≠ Finsupp.single i₀ (d k.val) := fun k h ↦ by
+    have := congrArg (fun f : Fin n →₀ ℕ ↦ f k.val) h
+    rw [FunLike.coe_add, Pi.add_apply, Finsupp.single_eq_of_ne k.property, Finsupp.single_eq_same,
+      Finsupp.single_eq_of_ne k.property] at this
     omega
-  let cMix : VarOther n i₀ → CoeffOther n d i₀ := fun k ↦ ⟨⟨k.1, ⟨αMix k, hαdeg k⟩⟩, hαne k⟩
+  let cMix : VarOther n i₀ → CoeffOther n d i₀ := fun k ↦ ⟨⟨k.val, ⟨αMix k, hαdeg k⟩⟩, hαne k⟩
   let pt : SpecVar n d i₀ → ℚ := fun v ↦
     Sum.casesOn v (fun c ↦ if c ∈ Set.range cMix then -1 else 0) (fun _ ↦ 0)
   have heval_entry : ∀ k j : VarOther n i₀,
       eval pt (jacMatrix hn d k j) = if k = j then 1 else 0 := fun k j ↦ by
-    change eval pt (pderiv (Sum.inr j) (ψCoeff ℚ d i₀ (X (pureIdx d i₀ k.1)))) = _
+    change eval pt (pderiv (Sum.inr j) (ψCoeff ℚ d i₀ (X (pureIdx d i₀ k.val)))) = _
     rw [ψCoeff, aeval_X]; simp only [ψCoeffVal, pureIdx, ↓reduceDIte, map_neg, map_sum]
     rw [Finset.sum_eq_single ⟨αMix k, hαdeg k⟩]
     · simp only [hαne k, ↓reduceDIte]
       have hprod : (∏ m : VarOther n i₀,
-          (X (Sum.inr m) : MvPolynomial (SpecVar n d i₀) ℚ) ^ (αMix k m.1)) = X (Sum.inr k) := by
+          (X (Sum.inr m) : MvPolynomial (SpecVar n d i₀) ℚ) ^ (αMix k m.val)) = X (Sum.inr k) := by
         rw [Finset.prod_eq_single k (fun m _ hmk ↦ by
-          have hmk' : m.1 ≠ k.1 := fun h ↦ hmk (Subtype.ext h)
-          rw [Finsupp.coe_add, Pi.add_apply, Finsupp.single_eq_of_ne m.2,
+          have hmk' : m.val ≠ k.val := fun h ↦ hmk (Subtype.ext h)
+          rw [FunLike.coe_add, Pi.add_apply, Finsupp.single_eq_of_ne m.property,
             Finsupp.single_eq_of_ne hmk', zero_add, pow_zero])
           (fun h ↦ (h (Finset.mem_univ _)).elim),
-          Finsupp.coe_add, Pi.add_apply, Finsupp.single_eq_of_ne k.2, Finsupp.single_eq_same,
+          FunLike.coe_add, Pi.add_apply, Finsupp.single_eq_of_ne k.property, Finsupp.single_eq_same,
           zero_add, pow_one]
       rw [hprod]
-      have hmem : (⟨⟨k.1, ⟨αMix k, hαdeg k⟩⟩, hαne k⟩ : CoeffOther n d i₀) ∈ Set.range cMix :=
+      have hmem : (⟨⟨k.val, ⟨αMix k, hαdeg k⟩⟩, hαne k⟩ : CoeffOther n d i₀) ∈ Set.range cMix :=
         ⟨k, rfl⟩
       have hp0 : (pderiv (Sum.inr j))
-          (X (Sum.inl ⟨⟨k.1, ⟨αMix k, hαdeg k⟩⟩, hαne k⟩) :
+          (X (Sum.inl ⟨⟨k.val, ⟨αMix k, hαdeg k⟩⟩, hαne k⟩) :
             MvPolynomial (SpecVar n d i₀) ℚ) = 0 := by
         rw [pderiv_X, Pi.single_eq_of_ne (by simp)]
-      have hpt : eval pt (X (Sum.inl ⟨⟨k.1, ⟨αMix k, hαdeg k⟩⟩, hαne k⟩) :
+      have hpt : eval pt (X (Sum.inl ⟨⟨k.val, ⟨αMix k, hαdeg k⟩⟩, hαne k⟩) :
           MvPolynomial (SpecVar n d i₀) ℚ) = -1 := by
         rw [eval_X]; change (if _ ∈ Set.range cMix then -1 else 0) = -1; simp [hmem]
       rw [Derivation.leibniz, hp0, smul_zero, add_zero, smul_eq_mul, pderiv_X, Pi.single_apply,
         map_mul, hpt]
       by_cases hkj : k = j <;> simp [hkj]
     · intro α _ hne
-      by_cases hα : α.1 = Finsupp.single i₀ (d k.1)
+      by_cases hα : α.val = Finsupp.single i₀ (d k.val)
       · simp [hα]
       · simp only [hα, ↓reduceDIte]
-        have hnotmem : (⟨⟨k.1, α⟩, hα⟩ : CoeffOther n d i₀) ∉ Set.range cMix := by
+        have hnotmem : (⟨⟨k.val, α⟩, hα⟩ : CoeffOther n d i₀) ∉ Set.range cMix := by
           rintro ⟨k', hk'⟩
-          have hk_eq : k' = k := Subtype.ext (congrArg (fun c : CoeffOther n d i₀ ↦ c.1.1) hk')
+          have hk_eq : k' = k := Subtype.ext (congrArg (fun c : CoeffOther n d i₀ ↦ c.val.1) hk')
           subst hk_eq
           exact hne (by simpa [cMix] using hk'.symm)
         have hp0 : (pderiv (Sum.inr j))
-            (X (Sum.inl ⟨⟨k.1, α⟩, hα⟩) : MvPolynomial (SpecVar n d i₀) ℚ) = 0 := by
+            (X (Sum.inl ⟨⟨k.val, α⟩, hα⟩) : MvPolynomial (SpecVar n d i₀) ℚ) = 0 := by
           rw [pderiv_X, Pi.single_eq_of_ne (by simp)]
-        have hpt0 : eval pt (X (Sum.inl ⟨⟨k.1, α⟩, hα⟩) : MvPolynomial (SpecVar n d i₀) ℚ) =
+        have hpt0 : eval pt (X (Sum.inl ⟨⟨k.val, α⟩, hα⟩) : MvPolynomial (SpecVar n d i₀) ℚ) =
             0 := by
           rw [eval_X]; change (if _ ∈ Set.range cMix then -1 else 0) = 0; simp [hnotmem]
         rw [Derivation.leibniz, hp0, smul_zero, add_zero, smul_eq_mul, map_mul, hpt0, zero_mul]
@@ -594,7 +606,7 @@ private lemma det_jacMatrix_ne_zero {n : ℕ} (hn : 0 < n) {d : Fin n → ℕ} (
 
 private lemma injective_aeval_jacGen {n : ℕ} (hn : 0 < n) {d : Fin n → ℕ} (hd : ∀ k, 0 < d k) :
     Function.Injective (aeval (R := ℚ) (jacGen hn d)) := by
-  rw [RingHom.injective_iff_ker_eq_bot, Submodule.eq_bot_iff]
+  rw [injective_iff_map_eq_zero]
   intro P₀ hP₀; by_contra hne0
   let Pred : ℕ → Prop := fun m ↦
     ∃ P : MvPolynomial (SpecVar n d ⟨0, hn⟩) ℚ, P ≠ 0 ∧ P.totalDegree = m ∧
@@ -665,16 +677,16 @@ private lemma card_genericHomogeneousIdx_eq_succ {n : ℕ} (hn : 0 < n) (d : Fin
     Fintype.card (GenericHomogeneousIdx n d) = Fintype.card (SpecVar n d ⟨0, hn⟩) + 1 := by
   let i₀ : Fin n := ⟨0, hn⟩
   let eA : GenericHomogeneousIdx n d ≃ CoeffOther n d i₀ ⊕ Fin n :=
-    { toFun := fun idx ↦ if h : idx.2.1 = Finsupp.single i₀ (d idx.1) then Sum.inr idx.1
+    { toFun := fun idx ↦ if h : idx.2.val = Finsupp.single i₀ (d idx.1) then Sum.inr idx.1
         else Sum.inl ⟨idx, h⟩
       invFun := Sum.elim Subtype.val (pureIdx d i₀)
       left_inv := fun ⟨k, α⟩ ↦ by
-        by_cases h : α.1 = Finsupp.single i₀ (d k)
+        by_cases h : α.val = Finsupp.single i₀ (d k)
         · simp only [h, ↓reduceDIte]; exact Sigma.ext rfl (heq_of_eq (Subtype.ext h.symm))
         · simp [h]
       right_inv := fun x ↦ by
         rcases x with c | k
-        · simp only [Sum.elim_inl, c.2, ↓reduceDIte]
+        · simp only [Sum.elim_inl, c.property, ↓reduceDIte]
         · simp only [Sum.elim_inr, pureIdx, ↓reduceDIte] }
   let eFin : Fin n ≃ Option (VarOther n i₀) :=
     { toFun := fun j ↦ if hj : j = i₀ then none else some ⟨j, hj⟩
@@ -696,8 +708,8 @@ private lemma height_ker_ψCoeff_rat_le_one {n : ℕ} (hn : 0 < n) {d : Fin n �
   have : PQ.IsPrime := RingHom.ker_isPrime _
   let Qring := MvPolynomial (GenericHomogeneousIdx n d) ℚ ⧸ PQ
   let embed : SpecVar n d i₀ → GenericHomogeneousIdx n d
-    | Sum.inl c => c.1
-    | Sum.inr k => pureIdx d i₀ k.1
+    | Sum.inl c => c.val
+    | Sum.inr k => pureIdx d i₀ k.val
   let gQ : SpecVar n d i₀ → Qring := fun u ↦ Ideal.Quotient.mk PQ (X (embed u))
   let liftHom : Qring →ₐ[ℚ] MvPolynomial (SpecVar n d i₀) ℚ :=
     Ideal.Quotient.liftₐ PQ (ψCoeff ℚ d i₀) fun _ h ↦ h
@@ -705,7 +717,7 @@ private lemma height_ker_ψCoeff_rat_le_one {n : ℕ} (hn : 0 < n) {d : Fin n �
     simp only [AlgHom.comp_apply, aeval_X, gQ]
     change ψCoeff ℚ d i₀ (X (embed u)) = jacGen hn d u
     rcases u with c | k
-    · rw [ψCoeff, aeval_X]; simp only [embed, jacGen, ψCoeffVal, c.2, ↓reduceDIte]
+    · rw [ψCoeff, aeval_X]; simp only [embed, jacGen, ψCoeffVal, c.property, ↓reduceDIte]
     · rfl
   have hinjQ : Function.Injective (aeval (R := ℚ) gQ) := fun p q hpq ↦
     injective_aeval_jacGen hn hd (by simpa [← hcomp_alg] using congrArg liftHom hpq)
@@ -739,7 +751,7 @@ private lemma exists_int_mul_eq_map_int {σ : Type*} (P : MvPolynomial σ ℚ) :
     ∑ s ∈ P.support, monomial s ((P.coeff s).num * ↑(m / (P.coeff s).den)), ?_⟩
   ext s; rw [coeff_C_mul, coeff_map, coeff_sum]
   by_cases hs : s ∈ P.support
-  · rw [Finset.sum_eq_single s (fun t _ hts ↦ by simp [coeff_monomial, hts])
+  · rw [Finset.sum_eq_single s (fun t _ hts ↦ by simp [coeff_monomial, hts.symm])
       (fun h ↦ (h hs).elim), coeff_monomial]
     simp only [↓reduceIte]
     obtain ⟨q, hq⟩ := Finset.dvd_prod_of_mem (fun t ↦ (P.coeff t).den) hs
@@ -750,7 +762,7 @@ private lemma exists_int_mul_eq_map_int {σ : Type*} (P : MvPolynomial σ ℚ) :
       _ = (P.coeff s).num * q := mul_comm _ _
   · have hPs0 : P.coeff s = 0 := Classical.not_not.mp (mt mem_support_iff.mpr hs)
     rw [hPs0, mul_zero, Finset.sum_eq_zero fun t ht ↦ by
-      simp [coeff_monomial, ne_of_mem_of_not_mem ht hs], map_zero]
+      simp [coeff_monomial, (ne_of_mem_of_not_mem ht hs).symm], map_zero]
 
 /-- **Principality of the equidimensional inertia form ideal**: for `n > 0` and positive degrees
 `d : Fin n → ℕ`, there exists a nonzero polynomial `R` over `ℤ` generating
@@ -922,35 +934,15 @@ theorem homogeneousResultant_eq_zero_iff {K L : Type*} [Field K] [Field L] [Alge
   obtain ⟨Q, rfl⟩ := Ideal.mem_span_singleton.mp (span_genericMultivariateResultant hn d hd ▸ hT)
   rw [homogeneousResultant_def] at h0; rw [map_mul, h0, zero_mul]
 
-/-! ### 4. Leading Forms and the Affine/Infinity Multivariate Resultant -/
-
-/-- The formal degree-`d` **leading form** of `f`, equal to `homogeneousComponent d f`. -/
-noncomputable def leadingForm {σ R : Type*} [CommSemiring R] (d : ℕ) (f : MvPolynomial σ R) :
-    MvPolynomial σ R := homogeneousComponent d f
-
-theorem leadingForm_def {σ R : Type*} [CommSemiring R] (d : ℕ) (f : MvPolynomial σ R) :
-    leadingForm d f = homogeneousComponent d f := by
-  rw [leadingForm]
-
-/-- `leadingForm d f` is homogeneous of degree `d`. -/
-theorem isHomogeneous_leadingForm {σ R : Type*} [CommSemiring R] (d : ℕ) (f : MvPolynomial σ R) :
-    (leadingForm d f).IsHomogeneous d := by
-  rw [leadingForm_def]; exact homogeneousComponent_isHomogeneous d f
-
-/-- Base-change compatibility of `leadingForm`. -/
-theorem map_leadingForm {σ R S : Type*} [CommSemiring R] [CommSemiring S] (φ : R →+* S)
-    (d : ℕ) (f : MvPolynomial σ R) :
-    map φ (leadingForm d f) = leadingForm d (map φ f) := by
-  ext s; simp [leadingForm_def, coeff_homogeneousComponent, coeff_map, apply_ite φ]
+/-! ### 4. Homogeneous Components and the Affine/Infinity Multivariate Resultant -/
 
 /-- Evaluating `projHomogenize m d f` on the hyperplane at infinity `Fin.cons 0 x` evaluates the
-formal degree-`d` leading form `leadingForm d f` at `x`. -/
+formal degree-`d` homogeneous component `homogeneousComponent d f` at `x`. -/
 theorem aeval_cons_zero_projHomogenize {R S : Type*} [CommSemiring R] [CommSemiring S]
     [Algebra R S] {m : ℕ} (d : ℕ) (f : MvPolynomial (Fin m) R) (x : Fin m → S) :
-    aeval (Fin.cons (0 : S) x) (projHomogenize m d f) = aeval x (leadingForm d f) := by
+    aeval (Fin.cons (0 : S) x) (projHomogenize m d f) = aeval x (homogeneousComponent d f) := by
   rw [projHomogenize_def, map_sum, Finset.sum_eq_single d]
-  · rw [Nat.sub_self, pow_zero, mul_one, ← rename_homogeneousComponent, aeval_rename,
-      leadingForm_def]
+  · rw [Nat.sub_self, pow_zero, mul_one, ← rename_homogeneousComponent, aeval_rename]
     rfl
   · intro j hj hjd; simp [zero_pow (by have := Finset.mem_range.mp hj; omega : d - j ≠ 0)]
   · intro h; exact (h (Finset.mem_range.mpr (Nat.lt_succ_self d))).elim
@@ -958,7 +950,7 @@ theorem aeval_cons_zero_projHomogenize {R S : Type*} [CommSemiring R] [CommSemir
 /-- Scalar evaluation version of `aeval_cons_zero_projHomogenize`. -/
 theorem eval_cons_zero_projHomogenize {R : Type*} [CommSemiring R] {m : ℕ} (d : ℕ)
     (f : MvPolynomial (Fin m) R) (x : Fin m → R) :
-    eval (Fin.cons (0 : R) x) (projHomogenize m d f) = eval x (leadingForm d f) :=
+    eval (Fin.cons (0 : R) x) (projHomogenize m d f) = eval x (homogeneousComponent d f) :=
   aeval_cons_zero_projHomogenize d f x
 
 private lemma map_projHomogenize {R S : Type*} [CommSemiring R] [CommSemiring S] (φ : R →+* S)
@@ -966,8 +958,7 @@ private lemma map_projHomogenize {R S : Type*} [CommSemiring R] [CommSemiring S]
     map φ (projHomogenize m d p) = projHomogenize m d (map φ p) := by
   rw [projHomogenize_def, projHomogenize_def, map_sum]
   exact Finset.sum_congr rfl fun j _ ↦ by
-    rw [map_mul, map_pow, map_X, ← leadingForm_def, ← leadingForm_def,
-      map_leadingForm, map_rename]
+    rw [map_mul, map_pow, map_X, map_homogeneousComponent, map_rename]
 
 private lemma totalDegree_map_le {σ R S : Type*} [CommSemiring R] [CommSemiring S]
     (φ : R →+* S) (p : MvPolynomial σ R) : (map φ p).totalDegree ≤ p.totalDegree := by
@@ -1000,14 +991,14 @@ theorem map_affineMultivariateResultant {R S : Type*} [CommRing R] [CommRing S] 
 
 /-- **Affine/Infinity Multivariate Resultant Vanishing Theorem**: for an algebraically closed
 extension `L / K` and `m + 1` polynomials `f k` in `m` variables of total degrees `≤ d k`
-(`d k > 0`), `affineMultivariateResultant d hd f = 0` if and only if either the formal leading
-forms `leadingForm (d k) (f k)` share a nonzero zero in `Fin m → L` or the polynomials `f k` share
-an affine zero in `Fin m → L`. -/
+(`d k > 0`), `affineMultivariateResultant d hd f = 0` if and only if either the formal degree-`d k`
+homogeneous components `homogeneousComponent (d k) (f k)` share a nonzero zero in `Fin m → L` or
+the polynomials `f k` share an affine zero in `Fin m → L`. -/
 theorem affineMultivariateResultant_eq_zero_iff {K L : Type*} [Field K] [Field L] [Algebra K L]
     [IsAlgClosed L] {m : ℕ} {d : Fin (m + 1) → ℕ} (hd : ∀ k, 0 < d k)
     {f : Fin (m + 1) → MvPolynomial (Fin m) K} (hf : ∀ k, (f k).totalDegree ≤ d k) :
     affineMultivariateResultant d hd f = 0 ↔
-      (∃ x : Fin m → L, x ≠ 0 ∧ ∀ k, aeval x (leadingForm (d k) (f k)) = 0) ∨
+      (∃ x : Fin m → L, x ≠ 0 ∧ ∀ k, aeval x (homogeneousComponent (d k) (f k)) = 0) ∨
         (∃ x : Fin m → L, ∀ k, aeval x (f k) = 0) := by
   rw [affineMultivariateResultant_def,
     homogeneousResultant_eq_zero_iff (L := L) (Nat.succ_pos m) hd
@@ -1061,9 +1052,9 @@ private lemma eq_linIdx_of_mem {k : Fin 2}
     (α : {α : Fin 2 →₀ ℕ // α.degree = (![1, 1] : _ → ℕ) k}) :
     (⟨k, α⟩ : GenericHomogeneousIdx 2 ![1, 1]) = linIdx k 0 ∨
       (⟨k, α⟩ : GenericHomogeneousIdx 2 ![1, 1]) = linIdx k 1 := by
-  have hsum : α.1 0 + α.1 1 = 1 := by
-    fin_cases k <;> simpa [Finsupp.degree_eq_sum, Fin.sum_univ_two] using α.2
-  rcases (by omega : α.1 0 = 1 ∧ α.1 1 = 0 ∨ α.1 0 = 0 ∧ α.1 1 = 1) with ⟨h0, h1⟩ | ⟨h0, h1⟩
+  have hsum : α.val 0 + α.val 1 = 1 := by
+    fin_cases k <;> simpa [Finsupp.degree_eq_sum, Fin.sum_univ_two] using α.property
+  rcases (by omega : α.val 0 = 1 ∧ α.val 1 = 0 ∨ α.val 0 = 0 ∧ α.val 1 = 1) with ⟨h0, h1⟩ | ⟨h0, h1⟩
   · left; refine Sigma.ext rfl (heq_of_eq (Subtype.ext ?_)); ext j; fin_cases j <;> simp [h0, h1]
   · right; refine Sigma.ext rfl (heq_of_eq (Subtype.ext ?_)); ext j; fin_cases j <;> simp [h0, h1]
 
@@ -1078,7 +1069,7 @@ private lemma genericHomogeneousPoly_fin_two_one (k : Fin 2) :
       exact eq_of_heq (Sigma.ext_iff.mp h).2
   rw [genericHomogeneousPoly_def, heq, Finset.sum_pair]
   · dsimp only; rw [← X_pow_eq_monomial, ← X_pow_eq_monomial, pow_one, pow_one]
-  · intro h; have := congrArg (fun x : {α : Fin 2 →₀ ℕ // _} ↦ x.1 0) h; simp at this
+  · intro h; have := congrArg (fun x : {α : Fin 2 →₀ ℕ // _} ↦ x.val 0) h; simp at this
 
 private lemma detLinGeneric_mem_inertiaFormIdeal :
     detLinGeneric ∈ inertiaFormIdeal 2 ![1, 1] (by decide) := by
@@ -1103,13 +1094,13 @@ private lemma genericMultivariateResultant_fin_two_one_eq_or_neg :
   change detLinGeneric = R * Q at hQ
   have hR0 : R ≠ 0 := genericMultivariateResultant_ne_zero (by decide) ![1, 1] (by decide)
   have hne01 : linIdx 0 0 ≠ linIdx 0 1 := fun h ↦ by
-    have := congrArg (fun x ↦ x.2.1 0) h; simp at this
+    have := congrArg (fun x ↦ x.2.val 0) h; simp at this
   have hne01' : linIdx 0 0 ≠ linIdx 1 0 := fun h ↦ by
     have := congrArg Sigma.fst h; simp at this
   have hne11 : linIdx 1 1 ≠ linIdx 0 1 := fun h ↦ by
     have := congrArg Sigma.fst h; simp at this
   have hne11' : linIdx 1 1 ≠ linIdx 1 0 := fun h ↦ by
-    have := congrArg (fun x ↦ x.2.1 0) h; simp at this
+    have := congrArg (fun x ↦ x.2.val 0) h; simp at this
   let π₂ : MvPolynomial (GenericHomogeneousIdx 2 ![1, 1]) ℤ →+* Polynomial ℤ :=
     eval₂Hom Polynomial.C fun idx ↦
       if idx = linIdx 0 1 ∨ idx = linIdx 1 0 then Polynomial.X else 1

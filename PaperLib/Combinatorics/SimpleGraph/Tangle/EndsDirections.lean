@@ -51,6 +51,11 @@ finite edge cut via infinitely many edge-disjoint paths.
   `SimpleGraph.exists_walk_avoiding_of_same_side_finite_cut`,
   `SimpleGraph.exists_edge_disjoint_paths_of_same_side_finite_cut`,
   `SimpleGraph.exists_edge_disjoint_paths_iff_same_side_finite_cut`
+
+## References
+
+* Violeta Mar, Gustavo Boska, *Describing ends and tangles (and their edge variants) through
+  Boolean algebras and functors*, arXiv:2606.17201 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -83,7 +88,7 @@ theorem ComponentCompl.connected_induce_supp {K : Set V} (C : G.ComponentCompl K
   | cons hadj q ih =>
     rename_i x y z
     intro hx hz
-    have hy : (y : V) ∈ C := ComponentCompl.mem_of_adj x.1 y.1 hx y.2 hadj
+    have hy : (y : V) ∈ C := ComponentCompl.mem_of_adj x.val y.val hx y.property hadj
     exact (Adj.reachable (show (G.induce (C : Set V)).Adj ⟨x, hx⟩ ⟨y, hy⟩ from hadj)).trans
       (ih hy hz)
 
@@ -113,7 +118,7 @@ theorem ComponentCompl.exists_path_mem {K : Set V} {C : G.ComponentCompl K} {u v
     ∃ p : G.Walk u v, p.IsPath ∧ ∀ x ∈ p.support, x ∈ C := by
   classical
   obtain ⟨p, hp⟩ := C.exists_walk_mem hu hv
-  exact ⟨p.toPath, p.toPath.2, fun x hx ↦ hp x (Walk.support_toPath_subset_support p hx)⟩
+  exact ⟨p.toPath, p.toPath.property, fun x hx ↦ hp x (Walk.support_toPath_subset_support p hx)⟩
 
 /-- Reachability in `G.induce Kᶜ` preserves membership in a component of $G - K$. -/
 theorem ComponentCompl.mem_of_reachable_induce {K : Set V} {C : G.ComponentCompl K} {u v : V}
@@ -145,17 +150,17 @@ theorem ComponentCompl.eq_of_cofinite_supp {K : Set V} {C D : G.ComponentCompl K
 /-- The connected component of $G - X$ chosen by a direction `d : G.end` at a finite vertex
 set $X$. -/
 def «end».component (d : G.end) (X : Finset V) : G.ComponentCompl (X : Set V) :=
-  d.1 (.op X)
+  d.val (.op X)
 
 /-- Definitional expansion of `SimpleGraph.«end».component`. -/
 lemma «end».component_def (d : G.end) (X : Finset V) :
-    «end».component d X = d.1 (.op X) := rfl
+    «end».component d X = d.val (.op X) := rfl
 
 /-- Monotonicity of a direction under inclusion of finite vertex sets: the bonding map sends
 `«end».component d Y` to `«end».component d X` whenever `X ⊆ Y`. -/
 theorem «end».hom_component (d : G.end) {X Y : Finset V} (h : X ⊆ Y) :
     («end».component d Y).hom (Finset.coe_subset.mpr h) = «end».component d X :=
-  d.2 (CategoryTheory.opHomOfLE h)
+  d.property (CategoryTheory.opHomOfLE h)
 
 /-- Inclusion of component supports chosen by a direction: if `X ⊆ Y`, then
 `«end».component d Y ⊆ «end».component d X`. -/
@@ -235,11 +240,11 @@ noncomputable def GraphEnd.toEnd (ω : G.GraphEnd) : G.end :=
       rw [ComponentCompl.hom_eq_iff_not_disjoint, Set.not_disjoint_iff]
       obtain ⟨N₁, hN₁⟩ := r.eventually_mem_endComponent L.unop.finite_toSet
       obtain ⟨N₂, hN₂⟩ := r.eventually_mem_endComponent K.unop.finite_toSet
-      exact ⟨r.1 (max N₁ N₂), hN₁ _ (le_max_left _ _), hN₂ _ (le_max_right _ _)⟩⟩
+      exact ⟨r.val (max N₁ N₂), hN₁ _ (le_max_left _ _), hN₂ _ (le_max_right _ _)⟩⟩
 
 /-- Definitional expansion of `SimpleGraph.GraphEnd.toEnd`. -/
 lemma GraphEnd.toEnd_def (ω : G.GraphEnd) (K : (Finset V)ᵒᵖ) :
-    ω.toEnd.1 K = ω.endComponent K.unop.finite_toSet := rfl
+    ω.toEnd.val K = ω.endComponent K.unop.finite_toSet := rfl
 
 @[simp, grind =] lemma GraphEnd.toEnd_component (ω : G.GraphEnd) (X : Finset V) :
     «end».component ω.toEnd X = ω.endComponent X.finite_toSet := rfl
@@ -267,8 +272,8 @@ private lemma exists_ray_of_pathChain {w : ℕ → V} (Q : ∀ n, G.Walk (w 0) (
     (hpath : ∀ n, (Q n).IsPath) (hlen : ∀ n, n ≤ (Q n).length)
     (hext : ∀ n i, i ≤ (Q n).length → (Q (n + 1)).getVert i = (Q n).getVert i) :
     ∃ r : G.Ray,
-      (∀ n i, i ≤ (Q n).length → r.1 i = (Q n).getVert i) ∧
-      (∀ n, r.1 (Q n).length = w n) := by
+      (∀ n i, i ≤ (Q n).length → r.val i = (Q n).getVert i) ∧
+      (∀ n, r.val (Q n).length = w n) := by
   have hlen_le : ∀ k, (Q k).length ≤ (Q (k + 1)).length := by
     intro k
     by_contra hlt
@@ -386,8 +391,8 @@ private lemma toEnd_surjective_of_infinite_dominating (d : G.end)
   let State := { s : Σ v : V, G.Walk w0 v //
     s.1 ∈ directionDominating d ∧ s.2.IsPath }
   have hstep : ∀ s : State, ∃ s' : State,
-      s.1.2.length + 1 ≤ s'.1.2.length ∧
-      ∀ i, i ≤ s.1.2.length → s'.1.2.getVert i = s.1.2.getVert i := by
+      s.val.2.length + 1 ≤ s'.val.2.length ∧
+      ∀ i, i ≤ s.val.2.length → s'.val.2.getVert i = s.val.2.getVert i := by
     rintro ⟨⟨v, Q⟩, hv, hQ⟩
     let S : Finset V := Q.support.toFinset
     obtain ⟨v', hv', hv'S⟩ := (hinf.sdiff S.finite_toSet).nonempty
@@ -419,26 +424,26 @@ private lemma toEnd_surjective_of_infinite_dominating (d : G.end)
       rw [Walk.getVert_append']
       simp [hi]
   let seq : ℕ → State := Nat.rec ⟨⟨w0, .nil⟩, hw0, .nil⟩ (fun _ s ↦ (hstep s).choose)
-  have hlen : ∀ n, n ≤ (seq n).1.2.length := by
+  have hlen : ∀ n, n ≤ (seq n).val.2.length := by
     intro n
     induction n with
     | zero => exact le_rfl
     | succ n ih => exact (Nat.add_le_add_right ih 1).trans (hstep (seq n)).choose_spec.1
-  have hext : ∀ n i, i ≤ (seq n).1.2.length →
-      (seq (n + 1)).1.2.getVert i = (seq n).1.2.getVert i :=
+  have hext : ∀ n i, i ≤ (seq n).val.2.length →
+      (seq (n + 1)).val.2.getVert i = (seq n).val.2.getVert i :=
     fun n i hi ↦ (hstep (seq n)).choose_spec.2 i hi
-  obtain ⟨r, -, hr_end⟩ := exists_ray_of_pathChain (w := fun n ↦ (seq n).1.1)
-    (fun n ↦ (seq n).1.2) (fun n ↦ (seq n).2.2) hlen hext
+  obtain ⟨r, -, hr_end⟩ := exists_ray_of_pathChain (w := fun n ↦ (seq n).val.1)
+    (fun n ↦ (seq n).val.2) (fun n ↦ (seq n).property.2) hlen hext
   refine ⟨r, «end».ext fun K ↦ ?_⟩
   rw [GraphEnd.toEnd_component, GraphEnd.endComponent_toEnd]
   obtain ⟨N, hN⟩ := r.eventually_mem_endComponent K.finite_toSet
-  have hmem1 : (seq N).1.1 ∈ r.endComponent K.finite_toSet := by
+  have hmem1 : (seq N).val.1 ∈ r.endComponent K.finite_toSet := by
     rw [← hr_end N]
     exact hN _ (hlen N)
-  have hnotK : (seq N).1.1 ∉ (K : Set V) :=
+  have hnotK : (seq N).val.1 ∉ (K : Set V) :=
     (r.endComponent K.finite_toSet).notMem_of_mem hmem1
-  have hmem2 : (seq N).1.1 ∈ «end».component d K := by
-    rcases (seq N).2.1 K with hK | hC
+  have hmem2 : (seq N).val.1 ∈ «end».component d K := by
+    rcases (seq N).property.1 K with hK | hC
     · exact absurd hK hnotK
     · exact hC
   exact ComponentCompl.pairwise_disjoint.eq (Set.not_disjoint_iff.mpr ⟨_, hmem1, hmem2⟩)
@@ -527,11 +532,11 @@ private lemma toEnd_surjective_of_finite_dominating (d : G.end)
   let State := { s : Σ (m : ℕ) (x : V), G.Walk x₀ x //
     s.2.1 ∈ «end».component d (Xseq s.1) ∧ s.2.2.IsPath ∧
     (∀ y ∈ s.2.2.support, y ∈ «end».component d (Xseq s.1) → y = s.2.1) }
-  have hstep : ∀ s : State, ∃ s' : State, s.1.1 < s'.1.1 ∧
-      s.1.2.2.length + 1 ≤ s'.1.2.2.length ∧
-      (∀ i, i ≤ s.1.2.2.length → s'.1.2.2.getVert i = s.1.2.2.getVert i) ∧
-      (∀ i, s.1.2.2.length ≤ i → i ≤ s'.1.2.2.length →
-        s'.1.2.2.getVert i ∈ «end».component d (Xseq s.1.1)) := by
+  have hstep : ∀ s : State, ∃ s' : State, s.val.1 < s'.val.1 ∧
+      s.val.2.2.length + 1 ≤ s'.val.2.2.length ∧
+      (∀ i, i ≤ s.val.2.2.length → s'.val.2.2.getVert i = s.val.2.2.getVert i) ∧
+      (∀ i, s.val.2.2.length ≤ i → i ≤ s'.val.2.2.length →
+        s'.val.2.2.getVert i ∈ «end».component d (Xseq s.val.1)) := by
     rintro ⟨⟨m, x, Q⟩, hx, hQ, hinter⟩
     let m' : ℕ := max (m + 1) (hinter_empty x).choose
     have hm_lt : m < m' := lt_of_lt_of_le (Nat.lt_succ_self m) (le_max_left _ _)
@@ -566,42 +571,42 @@ private lemma toEnd_surjective_of_finite_dominating (d : G.end)
       · exact hP_sub _ (Walk.getVert_mem_support P (i - Q.length))
   let seq : ℕ → State := Nat.rec ⟨⟨0, x₀, .nil⟩, hv₀, .nil, fun _ hy _ ↦ by simpa using hy⟩
     (fun _ s ↦ (hstep s).choose)
-  have hm_mono : ∀ n, (seq n).1.1 < (seq (n + 1)).1.1 := fun n ↦ (hstep (seq n)).choose_spec.1
-  have hm_ge : ∀ n, n ≤ (seq n).1.1 := Nat.rec le_rfl
+  have hm_mono : ∀ n, (seq n).val.1 < (seq (n + 1)).val.1 := fun n ↦ (hstep (seq n)).choose_spec.1
+  have hm_ge : ∀ n, n ≤ (seq n).val.1 := Nat.rec le_rfl
     fun n ih ↦ Nat.succ_le_of_lt (lt_of_le_of_lt ih (hm_mono n))
-  have hm_le : ∀ {a b}, a ≤ b → (seq a).1.1 ≤ (seq b).1.1 := fun {a b} hab ↦ by
+  have hm_le : ∀ {a b}, a ≤ b → (seq a).val.1 ≤ (seq b).val.1 := fun {a b} hab ↦ by
     obtain ⟨t, rfl⟩ := Nat.exists_eq_add_of_le hab; clear hab
     induction t with
     | zero => exact le_rfl
     | succ t ih => exact ih.trans (le_of_lt (hm_mono (a + t)))
-  have hlen : ∀ n, n ≤ (seq n).1.2.2.length := Nat.rec le_rfl
+  have hlen : ∀ n, n ≤ (seq n).val.2.2.length := Nat.rec le_rfl
     fun n ih ↦ (Nat.add_le_add_right ih 1).trans (hstep (seq n)).choose_spec.2.1
-  have hext : ∀ n i, i ≤ (seq n).1.2.2.length →
-      (seq (n + 1)).1.2.2.getVert i = (seq n).1.2.2.getVert i :=
+  have hext : ∀ n i, i ≤ (seq n).val.2.2.length →
+      (seq (n + 1)).val.2.2.getVert i = (seq n).val.2.2.getVert i :=
     fun n i hi ↦ (hstep (seq n)).choose_spec.2.2.1 i hi
-  have htail : ∀ k n i, k ≤ n → (seq k).1.2.2.length ≤ i → i ≤ (seq n).1.2.2.length →
-      (seq n).1.2.2.getVert i ∈ «end».component d (Xseq (seq k).1.1) := by
+  have htail : ∀ k n i, k ≤ n → (seq k).val.2.2.length ≤ i → i ≤ (seq n).val.2.2.length →
+      (seq n).val.2.2.getVert i ∈ «end».component d (Xseq (seq k).val.1) := by
     intro k n i hkn; obtain ⟨t, rfl⟩ := Nat.exists_eq_add_of_le hkn; clear hkn
     induction t generalizing i with
     | zero =>
       intro hle hge
-      have hi_eq : i = (seq k).1.2.2.length := le_antisymm hge hle; subst hi_eq
-      change (seq k).1.2.2.getVert (seq k).1.2.2.length ∈ «end».component d (Xseq (seq k).1.1)
-      rw [Walk.getVert_length]; exact (seq k).2.1
+      have hi_eq : i = (seq k).val.2.2.length := le_antisymm hge hle; subst hi_eq
+      change (seq k).val.2.2.getVert (seq k).val.2.2.length ∈ «end».component d (Xseq (seq k).val.1)
+      rw [Walk.getVert_length]; exact (seq k).property.1
     | succ t ih =>
       intro hle hge; rw [← Nat.add_assoc] at hge ⊢
-      by_cases hi_prev : i ≤ (seq (k + t)).1.2.2.length
+      by_cases hi_prev : i ≤ (seq (k + t)).val.2.2.length
       · rw [hext (k + t) i hi_prev]; exact ih i hle hi_prev
       · push Not at hi_prev
         exact hcomp_anti (hm_le (Nat.le_add_right k t))
           ((hstep (seq (k + t))).choose_spec.2.2.2 i (le_of_lt hi_prev) hge)
-  obtain ⟨r, hr_eq, -⟩ := exists_ray_of_pathChain (w := fun n ↦ (seq n).1.2.1)
-    (fun n ↦ (seq n).1.2.2) (fun n ↦ (seq n).2.2.1) hlen hext
+  obtain ⟨r, hr_eq, -⟩ := exists_ray_of_pathChain (w := fun n ↦ (seq n).val.2.1)
+    (fun n ↦ (seq n).val.2.2) (fun n ↦ (seq n).property.2.1) hlen hext
   refine ⟨r, «end».ext fun K ↦ ?_⟩
   rw [GraphEnd.toEnd_component, GraphEnd.endComponent_toEnd, Ray.endComponent_eq_iff]
   obtain ⟨N, hN⟩ := hcofinal K
-  refine ⟨(seq N).1.2.2.length, fun i hi ↦ ?_⟩
-  have hin : i ≤ (seq (max N i)).1.2.2.length := (le_max_right N i).trans (hlen (max N i))
+  refine ⟨(seq N).val.2.2.length, fun i hi ↦ ?_⟩
+  have hin : i ≤ (seq (max N i)).val.2.2.length := (le_max_right N i).trans (hlen (max N i))
   rw [hr_eq (max N i) i hin]
   exact hN (hcomp_anti (hm_ge N) (htail N (max N i) i (le_max_left N i) hi hin))
 
@@ -777,14 +782,14 @@ variable {V : Type u} (G : SimpleGraph V)
 
 /-- The set of edges of $G$ having one endpoint in $V_1$ and the other in $V_2$. -/
 def cutEdgeSet (V₁ V₂ : Set V) : Set G.edgeSet :=
-  {e : G.edgeSet | ∃ u ∈ V₁, ∃ v ∈ V₂, e.1 = s(u, v)}
+  {e : G.edgeSet | ∃ u ∈ V₁, ∃ v ∈ V₂, e.val = s(u, v)}
 
 /-- Definitional expansion of `SimpleGraph.cutEdgeSet`. -/
 lemma cutEdgeSet_def (V₁ V₂ : Set V) :
-    G.cutEdgeSet V₁ V₂ = {e : G.edgeSet | ∃ u ∈ V₁, ∃ v ∈ V₂, e.1 = s(u, v)} := rfl
+    G.cutEdgeSet V₁ V₂ = {e : G.edgeSet | ∃ u ∈ V₁, ∃ v ∈ V₂, e.val = s(u, v)} := rfl
 
 @[simp, grind =] lemma mem_cutEdgeSet_iff {V₁ V₂ : Set V} {e : G.edgeSet} :
-    e ∈ G.cutEdgeSet V₁ V₂ ↔ ∃ u ∈ V₁, ∃ v ∈ V₂, e.1 = s(u, v) := Iff.rfl
+    e ∈ G.cutEdgeSet V₁ V₂ ↔ ∃ u ∈ V₁, ∃ v ∈ V₂, e.val = s(u, v) := Iff.rfl
 
 /-- The cut edge set is symmetric in the two sides $V_1$ and $V_2$. -/
 theorem cutEdgeSet_comm (V₁ V₂ : Set V) : G.cutEdgeSet V₁ V₂ = G.cutEdgeSet V₂ V₁ := by
@@ -832,7 +837,7 @@ theorem IsCut.mem_right_iff_notMem_left {F : Set G.edgeSet} {V₁ V₂ : Set V}
 /-- Every walk crossing from one side of a cut to the other uses at least one edge of the cut. -/
 theorem IsCut.exists_mem_of_walk {F : Set G.edgeSet} {V₁ V₂ : Set V} (h : G.IsCut F V₁ V₂)
     {u v : V} (hu : u ∈ V₁) (hv : v ∈ V₂) (p : G.Walk u v) :
-    ∃ e ∈ F, e.1 ∈ p.edges := by
+    ∃ e ∈ F, e.val ∈ p.edges := by
   obtain ⟨d, hd_darts, hd_fst, hd_snd⟩ :=
     p.exists_boundary_dart V₁ hu ((h.mem_right_iff_notMem_left v).mp hv)
   have hd_snd2 : d.snd ∈ V₂ := (h.mem_right_iff_notMem_left d.snd).mpr hd_snd
@@ -877,7 +882,7 @@ theorem exists_walk_avoiding_of_same_side_finite_cut {u v : V}
     (hcut : ∀ (F : Set G.edgeSet) (V₁ V₂ : Set V),
       G.IsCut F V₁ V₂ → F.Finite → (u ∈ V₁ ↔ v ∈ V₁))
     {E₀ : Set G.edgeSet} (hE₀ : E₀.Finite) :
-    ∃ p : G.Walk u v, ∀ e ∈ E₀, e.1 ∉ p.edges := by
+    ∃ p : G.Walk u v, ∀ e ∈ E₀, e.val ∉ p.edges := by
   let S : Set (Sym2 V) := Subtype.val '' E₀
   let H : SimpleGraph V := G.deleteEdges S
   let V₁ : Set V := {w : V | H.Reachable u w}
@@ -888,7 +893,7 @@ theorem exists_walk_avoiding_of_same_side_finite_cut {u v : V}
     intro e he
     obtain ⟨x, hx1, y, hy2, hxy⟩ := he
     have hadjG : G.Adj x y := by
-      have he2 : s(x, y) ∈ G.edgeSet := hxy ▸ e.2
+      have he2 : s(x, y) ∈ G.edgeSet := hxy ▸ e.property
       simpa using he2
     by_contra he_not
     have hnotS : s(x, y) ∉ S := by
@@ -903,8 +908,8 @@ theorem exists_walk_avoiding_of_same_side_finite_cut {u v : V}
   refine ⟨q.map (Hom.ofLE (G.deleteEdges_le S)), fun e he hmem ↦ ?_⟩
   rw [Walk.edges_map, List.mem_map] at hmem
   obtain ⟨e', he'_mem, he'_eq⟩ := hmem
-  have he'_eq' : e' = e.1 := by simpa [Hom.ofLE] using he'_eq
-  have he_edgeH : e.1 ∈ H.edgeSet := he'_eq' ▸ Walk.edges_subset_edgeSet q he'_mem
+  have he'_eq' : e' = e.val := by simpa [Hom.ofLE] using he'_eq
+  have he_edgeH : e.val ∈ H.edgeSet := he'_eq' ▸ Walk.edges_subset_edgeSet q he'_mem
   rw [edgeSet_deleteEdges] at he_edgeH
   exact he_edgeH.2 ⟨e, he, rfl⟩
 
@@ -919,11 +924,11 @@ theorem exists_edge_disjoint_paths_of_same_side_finite_cut {u v : V}
   have hnext : ∀ S : Finset (Sym2 V),
       ∃ p : G.Walk u v, p.IsPath ∧ ∀ e ∈ p.edges, e ∉ S := by
     intro S
-    let E₀ : Set G.edgeSet := {e : G.edgeSet | e.1 ∈ S}
+    let E₀ : Set G.edgeSet := {e : G.edgeSet | e.val ∈ S}
     have hE₀ : E₀.Finite :=
       S.finite_toSet.preimage Subtype.val_injective.injOn
     obtain ⟨q, hq⟩ := exists_walk_avoiding_of_same_side_finite_cut hcut hE₀
-    refine ⟨q.toPath, q.toPath.2, fun e he heS ↦ ?_⟩
+    refine ⟨q.toPath, q.toPath.property, fun e he heS ↦ ?_⟩
     have heq : e ∈ q.edges := Walk.edges_toPath_subset_edges q he
     have heG : e ∈ G.edgeSet := Walk.edges_subset_edgeSet q heq
     exact hq ⟨e, heG⟩ heS heq
@@ -959,15 +964,15 @@ theorem exists_edge_disjoint_paths_iff_same_side_finite_cut {u v : V} :
     exists_edge_disjoint_paths_of_same_side_finite_cut⟩
   have hsep : ∀ {A B : Set V}, G.IsCut F A B → u ∈ A → v ∈ B → False := by
     intro A B hc huA hvB
-    have hpick : ∀ n : ℕ, ∃ e : F, e.1.1 ∈ (P n).edges := fun n ↦ by
+    have hpick : ∀ n : ℕ, ∃ e : F, e.val.val ∈ (P n).edges := fun n ↦ by
       obtain ⟨e, heF, hep⟩ := hc.exists_mem_of_walk huA hvB (P n)
       exact ⟨⟨e, heF⟩, hep⟩
     let f : ℕ → F := fun n ↦ (hpick n).choose
     have hf : Function.Injective f := by
       intro i j hij
       by_contra hne
-      have hi : (f i).1.1 ∈ (P i).edges := (hpick i).choose_spec
-      have hj : (f i).1.1 ∈ (P j).edges := hij ▸ (hpick j).choose_spec
+      have hi : (f i).val.val ∈ (P i).edges := (hpick i).choose_spec
+      have hj : (f i).val.val ∈ (P j).edges := hij ▸ (hpick j).choose_spec
       exact Set.disjoint_left.mp (hdisj i j hne) hi hj
     have : Finite F := hF.to_subtype
     have : Finite ℕ := Finite.of_injective f hf

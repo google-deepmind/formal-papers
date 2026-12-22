@@ -7,6 +7,7 @@ public import TauCeti.CategoryTheory.Monoidal.Pivotal.Ribbon.OfSpherical
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Basic
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Preadditive
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Simple
+import TauCeti.CategoryTheory.Linear.Biproduct
 
 /-!
 # Order-Two Boson Frobenius Algebras and Negative-Character Condensation
@@ -66,15 +67,6 @@ private lemma finiteDimensional_hom_unit_simple (S : C) [Simple S] :
       rw [hex x]
       exact Submodule.zero_mem _⟩⟩
 
-private noncomputable def biproductHomLinearEquiv {ι : Type*} (W : C) (f : ι → C)
-    [HasBiproduct f] : (W ⟶ ⨁ f) ≃ₗ[𝕜] ∀ a : ι, (W ⟶ f a) where
-  toFun g a := g ≫ biproduct.π f a
-  invFun h := biproduct.lift h
-  map_add' g₁ g₂ := by ext a; exact Preadditive.add_comp _ _ _ _ _ _
-  map_smul' c g := by ext a; exact Linear.smul_comp _ _ _ _ _ _
-  left_inv g := by apply biproduct.hom_ext; intro a; simp
-  right_inv h := by ext a; simp
-
 omit [MonoidalPreadditive C] [MonoidalLinear 𝕜 C] [RigidCategory C] in
 /-- Every morphism space `𝟙_ C ⟶ Z` in a `𝕜`-linear finite semisimple category with simple
 unit and finite-dimensional `End (𝟙_ C)` is finite-dimensional. -/
@@ -86,9 +78,8 @@ theorem finiteDimensional_hom_unit (Z : C) : FiniteDimensional 𝕜 (𝟙_ C ⟶
   let _ := hbf
   have _ : ∀ a : ι, FiniteDimensional 𝕜 (𝟙_ C ⟶ f a) := fun a ↦
     finiteDimensional_hom_unit_simple (𝕜 := 𝕜) (f a)
-  exact Module.Finite.equiv
-    ((biproductHomLinearEquiv (𝕜 := 𝕜) (𝟙_ C) f).symm.trans
-      (Linear.homCongr 𝕜 (Iso.refl (𝟙_ C)) d.symm))
+  have _ : Module.Finite 𝕜 (𝟙_ C ⟶ ⨁ f) := TauCeti.moduleFinite_homTo_biproduct 𝕜 f (𝟙_ C)
+  exact Module.Finite.equiv (Linear.homCongr 𝕜 (Iso.refl (𝟙_ C)) d.symm)
 
 /-- Every morphism space `X ⟶ Y` in a `𝕜`-linear finite semisimple rigid category with simple
 unit and finite-dimensional `End (𝟙_ C)` is finite-dimensional. -/
@@ -113,41 +104,14 @@ theorem iso_of_simpleMultiplicities_single (e : I ≃ TauCeti.SimpleClasses C)
     (X : C) (k : I)
     (hk : ∀ j : I, TauCeti.simpleMultiplicities X (e j) = if j = k then 1 else 0) :
     Nonempty (X ≅ (e k).repr) := by
-  obtain ⟨ι, hι, f, hf, hbf, ⟨d⟩⟩ :=
-    TauCeti.IsFiniteSemisimpleCategory.exists_biproduct_simples X
-  let _ := hι
-  let _ := hf
-  let _ := hbf
-  have hclass (a : ι) : TauCeti.SimpleClasses.classOf (f a) = e k := by
-    let j := e.symm (TauCeti.SimpleClasses.classOf (f a))
-    have hmul : TauCeti.simpleMultiplicities X (e j) ≠ 0 := by
-      rw [Equiv.apply_symm_apply, TauCeti.simpleMultiplicities_apply_classOf_ne_zero_iff]
-      exact ⟨biproduct.ι f a ≫ d.inv, TauCeti.biproduct_ι_comp_inv_ne_zero d a⟩
-    rw [hk j] at hmul
-    have hjk : j = k := by by_contra hne; simp [hne] at hmul
-    simpa [j] using congrArg e hjk
-  have hcard : Fintype.card ι = 1 := by
-    classical
-    have hm := TauCeti.simpleMultiplicities_apply_eq_card f d (e k)
-    simp only [hk k, ↓reduceIte] at hm
-    rw [Nat.card_eq_fintype_card, Fintype.card_subtype] at hm
-    have hall : Finset.univ.filter (fun a : ι ↦ TauCeti.SimpleClasses.classOf (f a) = e k) =
-        Finset.univ := Finset.filter_true_of_mem fun a _ ↦ hclass a
-    rw [hall, Finset.card_univ] at hm
-    exact hm.symm
-  obtain ⟨a₀, ha₀⟩ := Fintype.card_eq_one_iff.mp hcard
-  let eBip : f a₀ ≅ ⨁ f :=
-    { hom := biproduct.ι f a₀
-      inv := biproduct.π f a₀
-      hom_inv_id := biproduct.ι_π_self f a₀
-      inv_hom_id := by
-        apply biproduct.hom_ext
-        intro a
-        rw [ha₀ a, Category.assoc, biproduct.ι_π_self, Category.comp_id, Category.id_comp] }
-  let eRep : f a₀ ≅ (e k).repr :=
-    (TauCeti.SimpleClasses.classOfReprIso (f a₀)).symm ≪≫
-      eqToIso (congrArg TauCeti.SimpleClasses.repr (hclass a₀))
-  exact ⟨d ≪≫ eBip.symm ≪≫ eRep⟩
+  rw [TauCeti.nonempty_iso_iff_simpleMultiplicities_eq,
+    TauCeti.simpleMultiplicities_simple (e k).repr, TauCeti.SimpleClasses.classOf_repr]
+  ext c
+  obtain ⟨j, rfl⟩ := e.surjective c
+  rw [hk j]
+  split_ifs with hjk
+  · subst hjk; exact Finsupp.single_eq_same.symm
+  · symm; exact Finsupp.single_eq_of_ne (e.injective.ne hjk)
 
 end SingleSimpleIso
 
@@ -201,10 +165,11 @@ theorem pivTwist_isRibbon (𝕜 : Type w) [Field 𝕜] [IsAlgClosed 𝕜]
     [MonoidalPreadditive C] [MonoidalLinear 𝕜 C] [TauCeti.SphericalCategory C]
     [Simple (𝟙_ C)] [FiniteDimensional 𝕜 (𝟙_ C ⟶ 𝟙_ C)] :
     @TauCeti.RibbonCategory C _ _ _ _ (TauCeti.balancedOfBraidedPivotal C) := by
-  have hfin : ∀ (Y : C) [Simple Y], FiniteDimensional 𝕜 (Y ⟶ Y) :=
-    fun Y _ ↦ finiteDimensional_hom_of_simple_unit Y Y
+  have hR : ∀ (S : C) [Simple S], Function.Surjective (algebraMap 𝕜 (End S)) := fun S _ ↦ by
+    have _ : FiniteDimensional 𝕜 (S ⟶ S) := finiteDimensional_hom_of_simple_unit S S
+    exact (TauCeti.bijective_algebraMap_end_of_simple 𝕜 S).surjective
   let _ := TauCeti.balancedOfBraidedPivotal C
-  exact TauCeti.ribbonCategory_of_sphericalCategory (C := C) (hfin := hfin) 𝕜
+  exact TauCeti.ribbonCategory_of_sphericalCategory (R := 𝕜) (C := C) hR
 
 theorem pivTwist_rightDual (𝕜 : Type w) [Field 𝕜] [IsAlgClosed 𝕜]
     [Abelian C] [Linear 𝕜 C] [TauCeti.IsFiniteSemisimpleCategory C]
@@ -934,20 +899,20 @@ theorem dyslectic_condensation_of_neg_char {M : ModularFusionRing I}
     rw [← hp.union_eq]; exact Finset.mem_union_left _ (Finset.mem_union_left _ hu)
   let toJ : DyslecticCore orb fix → {i // i ∈ J}
     | Sum.inl u =>
-        if hχu : χ u.1 = 1 then
-          ⟨u.1, Finset.mem_filter.mpr ⟨horb_sub_dys u.1 u.2, hχu⟩⟩
+        if hχu : χ u.val = 1 then
+          ⟨u.val, Finset.mem_filter.mpr ⟨horb_sub_dys u.val u.property, hχu⟩⟩
         else
-          ⟨hb.act u.1, Finset.mem_filter.mpr
-            ⟨(act_mem_dyslecticLocus_iff hb u.1).mpr (horb_sub_dys u.1 u.2), by
-              have hneg : χ u.1 = -1 := (hχ_pm u.1).resolve_left hχu
-              rw [hχ_act u.1, hneg]; ring⟩⟩
-    | Sum.inr p => (by exfalso; rw [hfix_empty] at p; exact Finset.notMem_empty _ p.1.2)
+          ⟨hb.act u.val, Finset.mem_filter.mpr
+            ⟨(act_mem_dyslecticLocus_iff hb u.val).mpr (horb_sub_dys u.val u.property), by
+              have hneg : χ u.val = -1 := (hχ_pm u.val).resolve_left hχu
+              rw [hχ_act u.val, hneg]; ring⟩⟩
+    | Sum.inr p => (by exfalso; rw [hfix_empty] at p; exact Finset.notMem_empty _ p.1.property)
   let fromJ (x : {i // i ∈ J}) : DyslecticCore orb fix :=
-    if hx : x.1 ∈ orb then Sum.inl ⟨x.1, hx⟩
-    else Sum.inl ⟨hb.act x.1, by
-      have hd : x.1 ∈ M.dyslecticLocus b := (Finset.mem_filter.mp x.2).1
+    if hx : x.val ∈ orb then Sum.inl ⟨x.val, hx⟩
+    else Sum.inl ⟨hb.act x.val, by
+      have hd : x.val ∈ M.dyslecticLocus b := (Finset.mem_filter.mp x.property).1
       rw [← hp.union_eq, hfix_empty, Finset.union_empty, Finset.mem_union] at hd
-      have himg : x.1 ∈ orb.image hb.act := hd.resolve_left hx
+      have himg : x.val ∈ orb.image hb.act := hd.resolve_left hx
       rcases Finset.mem_image.mp himg with ⟨u, hu, hux⟩
       rw [← hux, hb.act_act]; exact hu⟩
   let eJ : DyslecticCore orb fix ≃ {i // i ∈ J} :=
@@ -955,21 +920,21 @@ theorem dyslectic_condensation_of_neg_char {M : ModularFusionRing I}
       invFun := fromJ
       left_inv := fun y ↦ by
         rcases y with u | p
-        · by_cases hχu : χ u.1 = 1
-          · simp only [toJ, fromJ, hχu, ↓reduceDIte, u.2]
-          · have hnot : hb.act u.1 ∉ orb := fun hmem ↦
+        · by_cases hχu : χ u.val = 1
+          · simp only [toJ, fromJ, hχu, ↓reduceDIte, u.property]
+          · have hnot : hb.act u.val ∉ orb := fun hmem ↦
               Finset.disjoint_left.mp hp.disjoint_orb_image hmem
-                (Finset.mem_image.mpr ⟨u.1, u.2, rfl⟩)
+                (Finset.mem_image.mpr ⟨u.val, u.property, rfl⟩)
             simp only [toJ, fromJ, hχu, ↓reduceDIte, hnot, hb.act_act]
-        · exfalso; rw [hfix_empty] at p; exact Finset.notMem_empty _ p.1.2
+        · exfalso; rw [hfix_empty] at p; exact Finset.notMem_empty _ p.1.property
       right_inv := fun x ↦ by
-        have hχx : χ x.1 = 1 := (Finset.mem_filter.mp x.2).2
-        by_cases hmem : x.1 ∈ orb
+        have hχx : χ x.val = 1 := (Finset.mem_filter.mp x.property).2
+        by_cases hmem : x.val ∈ orb
         · simp only [fromJ, toJ, hmem, ↓reduceDIte, hχx]
-        · have hχact : χ (hb.act x.1) ≠ 1 := by
-            rw [hχ_act x.1, hχx]; norm_num
+        · have hχact : χ (hb.act x.val) ≠ 1 := by
+            rw [hχ_act x.val, hχx]; norm_num
           simp only [fromJ, toJ, hmem, ↓reduceDIte, hχact]
-          exact Subtype.ext (hb.act_act x.1) }
+          exact Subtype.ext (hb.act_act x.val) }
   let M_sub := M.restrict J hunitJ hdualJ hfusionJ horthogJ
   let M_cond := M_sub.reindex eJ.symm
   refine ⟨M_cond, ?_, (hM.restrict hunitJ hdualJ hfusionJ horthogJ).of_equiv
@@ -981,27 +946,27 @@ theorem dyslectic_condensation_of_neg_char {M : ModularFusionRing I}
     change toJ (Sum.inl ⟨M.unit, hunit⟩) = ⟨M.unit, hunitJ⟩
     simp only [toJ, hχ_unit, ↓reduceDIte]
   · rcases y with u | p
-    · change M.qdim (toJ (Sum.inl u)).1 = M.qdim u.1
+    · change M.qdim (toJ (Sum.inl u)).val = M.qdim u.val
       dsimp only [toJ]; split_ifs <;> simp [hb.qdim_act]
-    · exfalso; rw [hfix_empty] at p; exact Finset.notMem_empty _ p.1.2
+    · exfalso; rw [hfix_empty] at p; exact Finset.notMem_empty _ p.1.property
   · rcases y with u | p
-    · change M.twist (toJ (Sum.inl u)).1 = M.twist u.1
+    · change M.twist (toJ (Sum.inl u)).val = M.twist u.val
       dsimp only [toJ]; split_ifs
       · rfl
-      · exact (mem_dyslecticLocus_iff_twist_act hb u.1).mp (horb_sub_dys u.1 u.2)
-    · exfalso; rw [hfix_empty] at p; exact Finset.notMem_empty _ p.1.2
-  · change M.sMatrix (toJ (Sum.inl u)).1 (toJ (Sum.inl v)).1 = M.sMatrix u.1 v.1
-    have hu_dys : u.1 ∈ M.dyslecticLocus b := horb_sub_dys u.1 u.2
-    have hv_dys : v.1 ∈ M.dyslecticLocus b := horb_sub_dys v.1 v.2
+      · exact (mem_dyslecticLocus_iff_twist_act hb u.val).mp (horb_sub_dys u.val u.property)
+    · exfalso; rw [hfix_empty] at p; exact Finset.notMem_empty _ p.1.property
+  · change M.sMatrix (toJ (Sum.inl u)).val (toJ (Sum.inl v)).val = M.sMatrix u.val v.val
+    have hu_dys : u.val ∈ M.dyslecticLocus b := horb_sub_dys u.val u.property
+    have hv_dys : v.val ∈ M.dyslecticLocus b := horb_sub_dys v.val v.property
     dsimp only [toJ]
     split_ifs
     · rfl
-    · exact hb.sMatrix_act_right hu_dys v.1
-    · exact hb.sMatrix_act_left u.1 hv_dys
-    · rw [hb.sMatrix_act_left u.1 ((act_mem_dyslecticLocus_iff hb v.1).mpr hv_dys),
-        hb.sMatrix_act_right hu_dys v.1]
-  · exfalso; rw [hfix_empty] at p; exact Finset.notMem_empty _ p.1.2
-  · exfalso; rw [hfix_empty] at p; exact Finset.notMem_empty _ p.1.2
+    · exact hb.sMatrix_act_right hu_dys v.val
+    · exact hb.sMatrix_act_left u.val hv_dys
+    · rw [hb.sMatrix_act_left u.val ((act_mem_dyslecticLocus_iff hb v.val).mpr hv_dys),
+        hb.sMatrix_act_right hu_dys v.val]
+  · exfalso; rw [hfix_empty] at p; exact Finset.notMem_empty _ p.1.property
+  · exfalso; rw [hfix_empty] at p; exact Finset.notMem_empty _ p.1.property
 
 end BosonGrading
 

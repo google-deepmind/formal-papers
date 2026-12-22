@@ -1,12 +1,14 @@
 module
 
 public import Mathlib.LinearAlgebra.Unimodular
+public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.Localization.LocalizationLocalization
 
 import Mathlib.RingTheory.Flat.Localization
 import Mathlib.RingTheory.Ideal.Int
 import TauCeti.Algebra.Module.Projective.Complement
 import TauCeti.LinearAlgebra.Matrix.IdealEntries
+import TauCeti.RingTheory.LocalRing.Module
 import TauCeti.RingTheory.LocalRing.Residue
 
 /-!
@@ -15,8 +17,7 @@ import TauCeti.RingTheory.LocalRing.Residue
 This module develops block Schur-complement invertibility of identity perturbations over the
 Jacobson radical of an arbitrary (not necessarily commutative) ring, the projective Nakayama lemma
 without finite-generation hypotheses, the flat non-projective counterexample of $\mathbb{Q}$ over
-$\mathbb{Z}_{(2)}$, and the residue criterion for unimodular elements of projective modules over
-local rings.
+$\mathbb{Z}_{(2)}$, and concrete witnesses plus rank-one splitting for unimodular elements.
 
 ## Main declarations
 
@@ -48,11 +49,11 @@ local rings.
   `Module.Projective.not_projective_rat_localization_atPrime_span_two_int`,
   `Module.Projective.flat_and_jacobson_smul_top_eq_top_and_not_projective_rat`: sharpness of
   projectivity in the projective Nakayama lemma witnessed by $\mathbb{Q}$ over $\mathbb{Z}_{(2)}$.
-- `Module.Projective.isUnimodular_iff_notMem_jacobson_smul_top`,
-  `Module.Projective.isUnimodular_iff_notMem_maximalIdeal_smul_top`,
+- `Module.Projective.notMem_jacobson_smul_top_of_isUnimodular`,
   `Module.Projective.isUnimodular_one_two_localization_atPrime_span_two_int`,
-  `Module.Projective.not_isUnimodular_two_two_localization_atPrime_span_two_int`: residue
-  criterion and concrete separating witnesses for unimodular elements over local rings.
+  `Module.Projective.not_isUnimodular_two_two_localization_atPrime_span_two_int`: noncommutative
+  unimodular exclusion from `Ring.jacobson R • ⊤` and concrete separating witnesses over
+  $\mathbb{Z}_{(2)}$ (using `TauCeti`'s `Module.isUnimodular_iff_notMem_maximalIdeal_smul_top`).
 - `Module.Projective.spanSingletonEquivOfApplyEqOne`,
   `Module.Projective.free_span_singleton_of_apply_eq_one`,
   `Module.Projective.isCompl_span_singleton_ker_of_apply_eq_one`,
@@ -285,24 +286,24 @@ theorem subsingleton_of_smul_top_eq_top [Module.Projective R P] {I : Ideal R}
       rw [hIP]
       exact Submodule.mem_top
     refine Submodule.smul_induction_on hu (fun a ha p _ ↦ ?_) (fun x y hx hy ↦ ?_)
-    · rw [map_smul, Finsupp.smul_apply, smul_eq_mul]
+    · rw [map_smul, smul_apply, smul_eq_mul]
       exact hI_right a ha (Φ p v)
-    · rw [map_add, Finsupp.add_apply]
+    · rw [map_add, add_apply]
       exact I.add_mem hx hy
   refine subsingleton_iff_forall_eq 0 |>.mpr fun x ↦ ?_
   let S : Finset P := (Φ x).support
   have hsum : ∑ u ∈ S, Φ x u • u = x := by
     simpa [S, Finsupp.linearCombination_apply, Finsupp.sum] using hΦ x
   have hΦ_eq : ∀ v ∈ S, ∑ u ∈ S, Φ x u * Φ u v = Φ x v := fun v _ ↦ by
-    have h1 := congrArg ((Finsupp.lapply v).comp Φ) hsum
+    have h1 := congrArg ((FunLike.evalLinearMap R (P →₀ R) v).comp Φ) hsum
     simpa [map_sum, smul_eq_mul] using h1
-  let A : Matrix S S R := Matrix.of fun u v ↦ Φ u.1 v.1
-  let r : S → R := fun u ↦ Φ x u.1
-  have hA : ∀ u v : S, A u v ∈ Ring.jacobson R := fun u v ↦ hI (hΦI u.1 v.1)
+  let A : Matrix S S R := Matrix.of fun u v ↦ Φ u.val v.val
+  let r : S → R := fun u ↦ Φ x u.val
+  have hA : ∀ u v : S, A u v ∈ Ring.jacobson R := fun u v ↦ hI (hΦI u.val v.val)
   have hr : ∀ v : S, ∑ u : S, r u * A u v = r v := fun v ↦ by
-    change ∑ u ∈ S.attach, Φ x u.1 * Φ u.1 v.1 = Φ x v.1
-    rw [Finset.sum_attach S (fun u ↦ Φ x u * Φ u v.1)]
-    exact hΦ_eq v.1 v.2
+    change ∑ u ∈ S.attach, Φ x u.val * Φ u.val v.val = Φ x v.val
+    rw [Finset.sum_attach S (fun u ↦ Φ x u * Φ u v.val)]
+    exact hΦ_eq v.val v.property
   have hr0 : r = 0 := Matrix.eq_zero_of_vecMul_eq_self_of_mem_jacobson hA hr
   have hΦx0 : Φ x = 0 := by
     ext u
@@ -467,7 +468,7 @@ theorem flat_and_jacobson_smul_top_eq_top_and_not_projective_rat :
 end FlatCounterexample
 
 /-!
-### 4. Residue Criterion for Unimodular Elements and Rank-One Splitting
+### 4. Unimodular Elements and Rank-One Splitting
 -/
 
 section Unimodular
@@ -492,29 +493,6 @@ theorem notMem_jacobson_smul_top_of_isUnimodular [Nontrivial R] {x : P}
   have h1 : (1 : R) ∈ Ring.jacobson R := hφ ▸ hφ_mem x hmem
   exact (Ring.jacobson_lt_top R).ne ((Ring.jacobson R).eq_top_iff_one.mpr h1)
 
-/-- **Residue criterion for unimodular elements over a (not necessarily commutative) local ring**:
-in a projective left `R`-module `P` over a local ring `R`, an element `x : P` is unimodular if and
-only if `x ∉ Ring.jacobson R • ⊤`. -/
-theorem isUnimodular_iff_notMem_jacobson_smul_top [IsLocalRing R] [Module.Projective R P]
-    (x : P) :
-    Module.IsUnimodular R x ↔ x ∉ Ring.jacobson R • (⊤ : Submodule R P) := by
-  refine ⟨notMem_jacobson_smul_top_of_isUnimodular, fun hx ↦ ?_⟩
-  obtain ⟨Φ, hΦ⟩ := Module.Projective.out (R := R) (P := P)
-  have hex : ∃ q₀ : P, Φ x q₀ ∉ Ring.jacobson R := by
-    by_contra! hall
-    refine hx ?_
-    have hsum : ∑ q ∈ (Φ x).support, Φ x q • q = x := by
-      simpa [Finsupp.linearCombination_apply, Finsupp.sum] using hΦ x
-    rw [← hsum]
-    exact Submodule.sum_mem _ fun q _ ↦ Submodule.smul_mem_smul (hall q) Submodule.mem_top
-  obtain ⟨q₀, hq₀⟩ := hex
-  have hu_unit : IsUnit (Φ x q₀) :=
-    not_not.mp (mt TauCeti.IsLocalRing.mem_jacobson_iff_not_isUnit.mpr hq₀)
-  obtain ⟨u, hu⟩ := hu_unit
-  let φ : P →ₗ[R] R :=
-    (LinearMap.toSpanSingleton R R (↑u⁻¹ : R)).comp ((Finsupp.lapply q₀).comp Φ)
-  exact Module.isUnimodular_iff.mpr ⟨φ, by simp [φ, ← hu]⟩
-
 /-- Whenever a linear functional `φ : P →ₗ[R] R` satisfies `φ x = 1`, scalar multiplication
 `r ↦ r • x` defines an explicit `R`-linear equivalence `R ≃ₗ[R] Submodule.span R {x}` with inverse
 `y ↦ φ y`. -/
@@ -523,11 +501,11 @@ def spanSingletonEquivOfApplyEqOne {x : P} {φ : P →ₗ[R] R} (hφ : φ x = 1)
   toFun r := ⟨r • x, Submodule.mem_span_singleton.mpr ⟨r, rfl⟩⟩
   map_add' r s := by ext; exact add_smul r s x
   map_smul' r s := by ext; exact mul_smul r s x
-  invFun y := φ y.1
+  invFun y := φ y.val
   left_inv r := by simp [hφ]
   right_inv y := by
     ext
-    obtain ⟨r, hr⟩ := Submodule.mem_span_singleton.mp y.2
+    obtain ⟨r, hr⟩ := Submodule.mem_span_singleton.mp y.property
     simp [← hr, hφ]
 
 /-- Definitional characterization of `spanSingletonEquivOfApplyEqOne` on scalars. -/
@@ -545,7 +523,7 @@ theorem coe_spanSingletonEquivOfApplyEqOne_apply {x : P} {φ : P →ₗ[R] R} (h
 @[simp]
 theorem spanSingletonEquivOfApplyEqOne_symm_apply {x : P} {φ : P →ₗ[R] R} (hφ : φ x = 1)
     (y : Submodule.span R {x}) :
-    (spanSingletonEquivOfApplyEqOne hφ).symm y = φ y.1 := by
+    (spanSingletonEquivOfApplyEqOne hφ).symm y = φ y.val := by
   rfl
 
 /-- Whenever `φ : P →ₗ[R] R` satisfies `φ x = 1`, the cyclic submodule `Submodule.span R {x}` is
@@ -578,14 +556,6 @@ end Unimodular
 
 section UnimodularCommLocal
 
-/-- **Residue criterion for unimodular elements over a commutative local ring**: in a projective
-`R`-module `P` over a commutative local ring `R`, an element `x : P` is unimodular if and only if
-`x ∉ IsLocalRing.maximalIdeal R • ⊤`. -/
-theorem isUnimodular_iff_notMem_maximalIdeal_smul_top {R : Type*} [CommRing R] [IsLocalRing R]
-    {P : Type*} [AddCommGroup P] [Module R P] [Module.Projective R P] (x : P) :
-    Module.IsUnimodular R x ↔ x ∉ IsLocalRing.maximalIdeal R • (⊤ : Submodule R P) := by
-  rw [← IsLocalRing.ringJacobson_eq_maximalIdeal R, isUnimodular_iff_notMem_jacobson_smul_top]
-
 /-- Positive unimodular witness over the local ring `R₂ = ℤ_{(2)}`: `(1, 2) ∈ R₂ × R₂` is
 unimodular. -/
 theorem isUnimodular_one_two_localization_atPrime_span_two_int :
@@ -602,7 +572,7 @@ theorem not_isUnimodular_two_two_localization_atPrime_span_two_int :
         Localization.AtPrime (Ideal.span {(2 : ℤ)})) := by
   let p2 : Ideal ℤ := Ideal.span {(2 : ℤ)}
   let R₂ := Localization.AtPrime p2
-  rw [isUnimodular_iff_notMem_maximalIdeal_smul_top, not_not]
+  rw [Module.isUnimodular_iff_notMem_maximalIdeal_smul_top, not_not]
   have h2m : algebraMap ℤ R₂ 2 ∈ IsLocalRing.maximalIdeal R₂ :=
     (IsLocalization.AtPrime.to_map_mem_maximal_iff R₂ p2 2).mpr (Ideal.mem_span_singleton_self 2)
   have heq : (algebraMap ℤ R₂ 2) • ((1, 1) : R₂ × R₂) = (2, 2) := by

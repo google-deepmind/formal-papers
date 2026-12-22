@@ -53,6 +53,11 @@ uniqueness for `MeasureTheory.Measure.quantileCoupling` on the real line:
   Remark 2.19; F. Santambrogio, *Optimal Transport for Applied Mathematicians*, Birkhäuser (2015),
   §2.2, Theorem 2.9; F. Maggi, *Optimal Mass Transport on Euclidean Spaces*, Cambridge University
   Press (2023), Theorem 16.1.
+
+## References
+
+* Xinran Liu, Rocío Díaz Martín, Yikun Bai, Ashkan Shahbazi, Matthew Thorpe, et al., *Expected
+  Sliced Transport Plans*, arXiv:2410.12176 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

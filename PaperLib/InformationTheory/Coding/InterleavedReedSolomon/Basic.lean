@@ -31,6 +31,12 @@ canonical error-locator solution `Coding.sprErrorLocatorSolution`.
   `Coding.sprErrorLocatorSolution_mem_ker`,
   `Coding.one_le_finrank_ker_sprKeyEquationMatrix_of_isSPRInstance`,
   `Coding.finrank_ker_sprKeyEquationMatrix_eq_one_of_empty`.
+
+## References
+
+* E. Guerrini, R. Lebreton, I. Zappatore, *Polynomial Linear System Solving with Errors by
+  Simultaneous Polynomial Reconstruction of Interleaved Reed-Solomon Codes*, arXiv:1907.04401
+  (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -106,8 +112,8 @@ theorem finrank_interleavedReedSolomonCode [Fintype ι] {α : ι → F}
     (hα : Function.Injective α) (r : ℕ) {k : ℕ} (hk : k ≤ Fintype.card ι) :
     Module.finrank F (interleavedReedSolomonCode α r k) = r * k := by
   let e : interleavedReedSolomonCode α r k ≃ₗ[F] (Fin r → reedSolomonCode α k) :=
-    { toFun := fun C i ↦ ⟨C.1.row i, mem_interleavedReedSolomonCode.mp C.2 i⟩
-      invFun := fun g ↦ ⟨Matrix.of fun i j ↦ (g i).1 j, fun i ↦ (g i).2⟩
+    { toFun := fun C i ↦ ⟨C.val.row i, mem_interleavedReedSolomonCode.mp C.property i⟩
+      invFun := fun g ↦ ⟨Matrix.of fun i j ↦ (g i).val j, fun i ↦ (g i).property⟩
       left_inv := fun ⟨_, _⟩ ↦ by ext i j; rfl
       right_inv := fun _ ↦ by ext i j; rfl
       map_add' := fun _ _ ↦ by ext i j; rfl
@@ -286,8 +292,8 @@ theorem mem_ker_sprKeyEquationMatrix_iff (α : ι → F) (r k e : ℕ) (y : Matr
     (v : ((Fin r × Fin (k + e)) ⊕ Fin (e + 1)) → F) :
     v ∈ LinearMap.ker (sprKeyEquationMatrix α r k e y).mulVecLin ↔
       ∀ (i : Fin r) (j : ι),
-        ((Polynomial.degreeLTEquiv F (k + e)).symm (fun d ↦ v (Sum.inl (i, d)))).1.eval (α j) =
-          y i j * ((Polynomial.degreeLTEquiv F (e + 1)).symm (fun d ↦ v (Sum.inr d))).1.eval
+        ((Polynomial.degreeLTEquiv F (k + e)).symm (fun d ↦ v (Sum.inl (i, d)))).val.eval (α j) =
+          y i j * ((Polynomial.degreeLTEquiv F (e + 1)).symm (fun d ↦ v (Sum.inr d))).val.eval
             (α j) := by
   rw [LinearMap.mem_ker, Matrix.mulVecLin_apply, funext_iff]
   simp only [Pi.zero_apply, Prod.forall, Matrix.mulVec_apply, dotProduct, Matrix.row_apply,
@@ -295,10 +301,10 @@ theorem mem_ker_sprKeyEquationMatrix_iff (α : ι → F) (r k e : ℕ) (y : Matr
   refine forall₂_congr fun i j ↦ ?_
   have hleft : (∑ x : Fin r, ∑ d : Fin (k + e),
       sprKeyEquationMatrix α r k e y (i, j) (Sum.inl (x, d)) * v (Sum.inl (x, d))) =
-      ((Polynomial.degreeLTEquiv F (k + e)).symm (fun d ↦ v (Sum.inl (i, d)))).1.eval (α j) := by
+      ((Polynomial.degreeLTEquiv F (k + e)).symm (fun d ↦ v (Sum.inl (i, d)))).val.eval (α j) := by
     rw [Finset.sum_eq_single i]
     · rw [Polynomial.eval_eq_sum_degreeLTEquiv
-        ((Polynomial.degreeLTEquiv F (k + e)).symm (fun d ↦ v (Sum.inl (i, d)))).2,
+        ((Polynomial.degreeLTEquiv F (k + e)).symm (fun d ↦ v (Sum.inl (i, d)))).property,
         LinearEquiv.apply_symm_apply]
       refine Finset.sum_congr rfl fun d _ ↦ ?_
       simp [mul_comm]
@@ -308,10 +314,10 @@ theorem mem_ker_sprKeyEquationMatrix_iff (α : ι → F) (r k e : ℕ) (y : Matr
     · simp
   have hright : (∑ d : Fin (e + 1),
       sprKeyEquationMatrix α r k e y (i, j) (Sum.inr d) * v (Sum.inr d)) =
-      -(y i j * ((Polynomial.degreeLTEquiv F (e + 1)).symm (fun d ↦ v (Sum.inr d))).1.eval
+      -(y i j * ((Polynomial.degreeLTEquiv F (e + 1)).symm (fun d ↦ v (Sum.inr d))).val.eval
         (α j)) := by
     rw [Polynomial.eval_eq_sum_degreeLTEquiv
-      ((Polynomial.degreeLTEquiv F (e + 1)).symm (fun d ↦ v (Sum.inr d))).2,
+      ((Polynomial.degreeLTEquiv F (e + 1)).symm (fun d ↦ v (Sum.inr d))).property,
       LinearEquiv.apply_symm_apply, Finset.mul_sum, ← Finset.sum_neg_distrib]
     refine Finset.sum_congr rfl fun d _ ↦ ?_
     simp only [sprKeyEquationMatrix_apply_inr]
@@ -322,7 +328,7 @@ theorem mem_ker_sprKeyEquationMatrix_iff (α : ι → F) (r k e : ℕ) (y : Matr
 solving the homogeneous SPR key equation `m_i(α_j) = y_{ij} Λ(α_j)`. -/
 def sprKeyEquationPolyKer (α : ι → F) (r k e : ℕ) (y : Matrix (Fin r) ι F) :
     Submodule F ((Fin r → Polynomial.degreeLT F (k + e)) × Polynomial.degreeLT F (e + 1)) where
-  carrier := {p | ∀ (i : Fin r) (j : ι), (p.1 i).1.eval (α j) = y i j * p.2.1.eval (α j)}
+  carrier := {p | ∀ (i : Fin r) (j : ι), (p.1 i).val.eval (α j) = y i j * p.2.val.eval (α j)}
   zero_mem' _ _ := by simp
   add_mem' ha hb i j := by
     simp only [Prod.fst_add, Pi.add_apply, Submodule.coe_add, Polynomial.eval_add, Prod.snd_add,
@@ -337,7 +343,7 @@ def sprKeyEquationPolyKer (α : ι → F) (r k e : ℕ) (y : Matrix (Fin r) ι F
 theorem mem_sprKeyEquationPolyKer {α : ι → F} {r k e : ℕ} {y : Matrix (Fin r) ι F}
     {p : (Fin r → Polynomial.degreeLT F (k + e)) × Polynomial.degreeLT F (e + 1)} :
     p ∈ sprKeyEquationPolyKer α r k e y ↔
-      ∀ (i : Fin r) (j : ι), (p.1 i).1.eval (α j) = y i j * p.2.1.eval (α j) := Iff.rfl
+      ∀ (i : Fin r) (j : ι), (p.1 i).val.eval (α j) = y i j * p.2.val.eval (α j) := Iff.rfl
 
 /-- Canonical `F`-linear isomorphism identifying the kernel of `sprKeyEquationMatrix` with the
 polynomial-tuple kernel `sprKeyEquationPolyKer`. -/
@@ -470,13 +476,13 @@ theorem eq_smul_sprErrorLocator_of_eval_eq_zero {α : ι → F} (hα : Function.
     ∃ c : F, Λ = c • sprErrorLocator α E := by
   by_cases hΛ0 : Λ = 0
   · exact ⟨0, by simp [hΛ0]⟩
-  have hle : E.1.map α ≤ Λ.roots := by
+  have hle : E.val.map α ≤ Λ.roots := by
     refine (Multiset.le_iff_subset (E.nodup.map hα)).mpr fun x hx ↦ ?_
     rw [Multiset.mem_map] at hx
     obtain ⟨j, hj, rfl⟩ := hx
     exact (Polynomial.mem_roots hΛ0).mpr (hΛroot j (Finset.mem_def.mpr hj))
   have hdvd : sprErrorLocator α E ∣ Λ := by
-    have hprod : ((E.1.map α).map fun a ↦ Polynomial.X - Polynomial.C a).prod =
+    have hprod : ((E.val.map α).map fun a ↦ Polynomial.X - Polynomial.C a).prod =
         sprErrorLocator α E := by rw [Multiset.map_map]; rfl
     rw [← hprod]
     exact (Multiset.prod_dvd_prod_of_le (Multiset.map_le_map hle)).trans
@@ -507,25 +513,26 @@ theorem finrank_ker_sprKeyEquationMatrix_eq_one_of_empty [Fintype ι] [Decidable
     ⟨(fun i ↦ ⟨f i, by simpa using hf i⟩, Λ₀), fun i j ↦ by simp [Λ₀]⟩
   have hgen0 : gen ≠ 0 := by
     intro h0
-    have h1 := congrArg (fun p ↦ (p.1.2 : F[X])) h0
+    have h1 := congrArg (fun p ↦ (p.val.2 : F[X])) h0
     simp [gen, Λ₀] at h1
   have hspan : (⊤ : Submodule F (sprKeyEquationPolyKer α r k 0 (sprSpliceY α ∅ f yE))) =
       Submodule.span F {gen} := by
     refine (Submodule.eq_top_iff'.mpr fun ⟨⟨m, Λ⟩, hm⟩ ↦ ?_).symm
-    have hΛdeg : Λ.1 ∈ Polynomial.degreeLT F ((∅ : Finset ι).card + 1) := Λ.2
+    have hΛdeg : Λ.val ∈ Polynomial.degreeLT F ((∅ : Finset ι).card + 1) := Λ.property
     obtain ⟨c, hc⟩ := eq_smul_sprErrorLocator_of_eval_eq_zero hα hΛdeg (fun _ h ↦ by simp at h)
-    have hΛc : Λ.1 = Polynomial.C c := by
+    have hΛc : Λ.val = Polynomial.C c := by
       simpa [sprErrorLocator_def, Polynomial.smul_eq_C_mul] using hc
-    have hm_eq : ∀ i, (m i).1 = c • f i := fun i ↦ by
-      have hdiff : (m i).1 - c • f i ∈ Polynomial.degreeLT F k :=
-        (Polynomial.degreeLT F k).sub_mem (m i).2 ((Polynomial.degreeLT F k).smul_mem c (hf i))
-      have hroots : ∀ j ∈ (Finset.univ : Finset ι), ((m i).1 - c • f i).eval (α j) = 0 := by
+    have hm_eq : ∀ i, (m i).val = c • f i := fun i ↦ by
+      have hdiff : (m i).val - c • f i ∈ Polynomial.degreeLT F k :=
+        (Polynomial.degreeLT F k).sub_mem (m i).property ((Polynomial.degreeLT F k).smul_mem c
+            (hf i))
+      have hroots : ∀ j ∈ (Finset.univ : Finset ι), ((m i).val - c • f i).eval (α j) = 0 := by
         intro j _
         have hij := hm i j
         rw [sprSpliceY_apply_notMem α f yE i (Finset.notMem_empty j), hΛc,
           Polynomial.eval_C] at hij
         simp [hij, Polynomial.smul_eq_C_mul, mul_comm]
-      have hlt : ((m i).1 - c • f i).degree < ↑(Finset.univ : Finset ι).card := by
+      have hlt : ((m i).val - c • f i).degree < ↑(Finset.univ : Finset ι).card := by
         rw [Finset.card_univ]
         exact (Polynomial.mem_degreeLT.mp hdiff).trans_le (Nat.cast_le.mpr hk)
       exact sub_eq_zero.mp

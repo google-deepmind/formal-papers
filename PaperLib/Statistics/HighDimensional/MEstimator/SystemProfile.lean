@@ -30,6 +30,11 @@ for normalized convex `1`-Lipschitz losses `ρ` uniquely minimized at `0`, estab
 ## Formalization notes
 
 None.
+
+## References
+
+* Pierre C. Bellec, Takuya Koriyama, *Error estimation and adaptive tuning for unregularized
+  robust M-estimator*, arXiv:2312.13257 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -402,12 +407,12 @@ theorem hasDerivAt_mEstimatorProfile {ρ : ℝ → ℝ} (hconv : ConvexOn ℝ un
           t⁻¹ * (mEstimatorProfile ρ F γ (α + t) - mEstimatorProfile ρ F γ α) := by
         have := mul_le_mul_of_nonpos_left (by linarith :
           mEstimatorProfile ρ F γ (α + t) - mEstimatorProfile ρ F γ α ≤ t * D (α + t))
-          (inv_neg''.2 hneg).le
+          (inv_neg_iff.2 hneg).le
         rwa [← mul_assoc, inv_mul_cancel₀ ht_ne, one_mul] at this
       have hb : t⁻¹ * (mEstimatorProfile ρ F γ (α + t) - mEstimatorProfile ρ F γ α) ≤ D α := by
         have := mul_le_mul_of_nonpos_left (by linarith :
           t * D α ≤ mEstimatorProfile ρ F γ (α + t) - mEstimatorProfile ρ F γ α)
-          (inv_neg''.2 hneg).le
+          (inv_neg_iff.2 hneg).le
         rwa [← mul_assoc, inv_mul_cancel₀ ht_ne, one_mul] at this
       first | exact (min_le_right _ _).trans ha | exact hb.trans (le_max_left _ _)
     · have ha : D α ≤ t⁻¹ * (mEstimatorProfile ρ F γ (α + t) - mEstimatorProfile ρ F γ α) := by

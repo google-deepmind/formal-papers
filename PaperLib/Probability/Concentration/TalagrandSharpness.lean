@@ -106,7 +106,7 @@ private lemma exp_neg_sq_div_four_lt_eighth {t : ℝ} (ht : 3 ≤ t) :
     simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial] at hsum
     norm_num at hsum; linarith
   have h2 : (8 : ℝ) < Real.exp (9 / 4) := by
-    rw [← show (Real.exp (3 / 4)) ^ 3 = Real.exp (9 / 4) by rw [← Real.exp_nat_mul]; norm_num]
+    rw [← show (Real.exp (3 / 4)) ^ 3 = Real.exp (9 / 4) by rw [← Real.exp_natCast_mul]; norm_num]
     nlinarith [sq_nonneg (Real.exp (3 / 4) - 2), Real.exp_pos (3 / 4)]
   rw [show Real.exp (-(t ^ 2) / 4) = (Real.exp (t ^ 2 / 4))⁻¹ by
     rw [← Real.exp_neg]; congr 1; ring, one_div]

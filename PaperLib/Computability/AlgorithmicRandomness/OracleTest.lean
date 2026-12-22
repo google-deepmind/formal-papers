@@ -54,6 +54,11 @@ This module develops c.e. and oracle-c.e. open subsets and uniform families on b
   `Computability.subset_universalOracleMLTest_of_isOracleMartinLofTest`,
   `Computability.isOracleMartinLofRandom_iff_not_mem_universalOracleMLTest`: stage-trimmed
   universal oracle Martin-Löf test and single-test characterization of oracle randomness.
+
+## References
+
+* Antonio Montalban, Theodore A. Slaman, *K-trivials are NCR*, arXiv:0812.1600 (2008) (source
+  licensed under CC-PDDC).
 -/
 
 public section

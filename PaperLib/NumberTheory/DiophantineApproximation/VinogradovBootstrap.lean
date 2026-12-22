@@ -32,6 +32,11 @@ circle method:
   `Real.volume_real_setOf_exists_distInt_mul_le`,
   `Real.volume_real_setOf_mem_Ico_exists_distInt_mul_le`: union major-arc Lebesgue measure bounds
   over $1 \le q \le Q$ on $[0, 1]$ and $[0, 1)$.
+
+## References
+
+* Ben Green, *Waring's problem with restricted digits*, arXiv:2309.09383 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

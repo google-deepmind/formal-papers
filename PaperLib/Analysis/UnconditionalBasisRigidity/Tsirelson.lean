@@ -646,10 +646,10 @@ private lemma tendsto_tail_zero (x : TsirelsonConvexified 𝕜 p) :
   have hreal (k : ℕ) (hk : 1 ≤ k) : (1 / 2 : ℝ) * (k : ℝ) * (ε / 2) ^ p ≤ ‖x‖ ^ p := by
     let seq : ℕ → ℕ := Nat.rec k (fun _ prev ↦ nextM prev)
     have hseq_mono : StrictMono seq := strictMono_nat_of_lt_succ fun j ↦ hnextM_gt (seq j)
-    let E : Fin k → Finset ℕ := fun i ↦ Finset.Ico (seq i.1) (seq (i.1 + 1))
+    let E : Fin k → Finset ℕ := fun i ↦ Finset.Ico (seq i.val) (seq (i.val + 1))
     have hE : Tsirelson.IsAdmissible E :=
-      ⟨hk, fun i ↦ Finset.nonempty_Ico.2 (hnextM_gt (seq i.1)),
-        fun i n hn ↦ (hseq_mono.monotone (Nat.zero_le i.1)).trans (Finset.mem_Ico.1 hn).1,
+      ⟨hk, fun i ↦ Finset.nonempty_Ico.2 (hnextM_gt (seq i.val)),
+        fun i n hn ↦ (hseq_mono.monotone (Nat.zero_le i.val)).trans (Finset.mem_Ico.1 hn).1,
         fun hij a ha b hb ↦ (Finset.mem_Ico.1 ha).2.trans_le
           ((hseq_mono.monotone (Nat.succ_le_of_lt hij)).trans (Finset.mem_Ico.1 hb).1)⟩
     have hbound : ((1 / 2 : ℝ≥0∞) * (k : ℝ≥0∞) * (ENNReal.ofReal (ε / 2)) ^ p) ^ (1 / p) ≤
@@ -660,7 +660,7 @@ private lemma tendsto_tail_zero (x : TsirelsonConvexified 𝕜 p) :
         rw [show (1 / 2 : ℝ≥0∞) * (k : ℝ≥0∞) * (ENNReal.ofReal (ε / 2)) ^ p =
           (1 / 2 : ℝ≥0∞) * ∑ _ : Fin k, (ENNReal.ofReal (ε / 2)) ^ p by simp [mul_assoc]]
         exact ENNReal.rpow_le_rpow (mul_le_mul_right (Finset.sum_le_sum fun i _ ↦
-          ENNReal.rpow_le_rpow (hnextM_norm (seq i.1)) hp0.le) _) (one_div_pos.2 hp0).le
+          ENNReal.rpow_le_rpow (hnextM_norm (seq i.val)) hp0.le) _) (one_div_pos.2 hp0).le
       refine h1.trans ?_
       rw [Tsirelson.convexENorm_eq (p := p) x]
       exact le_max_of_le_right <| le_iSup_of_le k <| le_iSup_of_le E <| le_iSup_of_le hE le_rfl
@@ -1302,11 +1302,11 @@ private lemma exists_tail_finset_l1_ratio_gt (L : ℕ) (M : ℝ) :
       add_mem' := fun hx hy i hi ↦ by simp [hx i hi, hy i hi]
       smul_mem' := fun _ _ hx i hi ↦ by simp [hx i hi] }
   have hS_closed : IsClosed (S : Set (TsirelsonSpace ℝ)) := by
-    rw [show (S : Set (TsirelsonSpace ℝ)) = ⋂ i : Fin L, (coordCLM ℝ 1 i.1) ⁻¹' {0} by
+    rw [show (S : Set (TsirelsonSpace ℝ)) = ⋂ i : Fin L, (coordCLM ℝ 1 i.val) ⁻¹' {0} by
       ext x; simp only [SetLike.mem_coe, Set.mem_iInter, Set.mem_preimage, Set.mem_singleton_iff,
         coordCLM_apply]
-      exact ⟨fun h i ↦ h i.1 i.2, fun h i hi ↦ h ⟨i, hi⟩⟩]
-    exact isClosed_iInter fun i ↦ isClosed_singleton.preimage (coordCLM ℝ 1 i.1).continuous
+      exact ⟨fun h i ↦ h i.val i.isLt, fun h i hi ↦ h ⟨i, hi⟩⟩]
+    exact isClosed_iInter fun i ↦ isClosed_singleton.preimage (coordCLM ℝ 1 i.val).continuous
   have hshift_enorm (a : ℓ^1(ℕ, ℝ)) :
       Tsirelson.convexENorm 1 (fun n ↦ if L ≤ n then a (n - L) else 0) ≤ ENNReal.ofReal ‖a‖ := by
     have hle := Tsirelson.convexENorm_le_lp (p := 1) (fun n ↦ if L ≤ n then a (n - L) else 0)
@@ -1325,10 +1325,10 @@ private lemma exists_tail_finset_l1_ratio_gt (L : ℕ) (M : ℝ) :
     { toFun := fun a ↦ ⟨⟨fun n ↦ if L ≤ n then a (n - L) else 0,
           lt_of_le_of_lt (hshift_enorm a) ENNReal.ofReal_lt_top⟩, fun i hi ↦ by simp [not_le.2 hi]⟩
       map_add' := fun a b ↦ by
-        ext n; simp only [Submodule.coe_add, add_apply, lp.coeFn_add, Pi.add_apply]
+        ext n; simp only [Submodule.coe_add, add_apply, FunLike.coe_add, Pi.add_apply]
         by_cases h : L ≤ n <;> simp [h]
       map_smul' := fun c a ↦ by
-        ext n; simp only [Submodule.coe_smul_of_tower, smul_apply, lp.coeFn_smul, Pi.smul_apply,
+        ext n; simp only [Submodule.coe_smul_of_tower, smul_apply, FunLike.coe_smul, Pi.smul_apply,
           smul_eq_mul, RingHom.id_apply]
         by_cases h : L ≤ n <;> simp [h] }
     1 (fun a ↦ by
@@ -1337,14 +1337,15 @@ private lemma exists_tail_finset_l1_ratio_gt (L : ℕ) (M : ℝ) :
         lt_of_le_of_lt (hshift_enorm a) ENNReal.ofReal_lt_top⟩ : TsirelsonSpace ℝ)‖ ≤ ‖a‖
       exact (ENNReal.toReal_mono ENNReal.ofReal_ne_top (hshift_enorm a)).trans_eq
         (ENNReal.toReal_ofReal (norm_nonneg a)))
-  have hmem_l1 (x : S) : Memℓp (fun k ↦ x.1 (k + L)) 1 ∧ ∑' k, ‖x.1 (k + L)‖ ≤ C * ‖x‖ := by
-    have hpartial (N : ℕ) : ∑ k ∈ Finset.range N, ‖x.1 (k + L)‖ ≤ C * ‖x‖ := by
+  have hmem_l1 (x : S) : Memℓp (fun k ↦ x.val (k + L)) 1 ∧ ∑' k, ‖x.val (k + L)‖ ≤ C * ‖x‖ := by
+    have hpartial (N : ℕ) : ∑ k ∈ Finset.range N, ‖x.val (k + L)‖ ≤ C * ‖x‖ := by
       let emb : ℕ ↪ ℕ := ⟨fun k ↦ k + L, fun _ _ (h : _ + L = _ + L) ↦ by omega⟩
       have hs : ∀ i ∈ (Finset.range N).map emb, L ≤ i := fun i hi ↦ by
         obtain ⟨k, _, rfl⟩ := Finset.mem_map.1 hi; exact Nat.le_add_left L k
-      rw [show ∑ k ∈ Finset.range N, ‖x.1 (k + L)‖ = ∑ i ∈ (Finset.range N).map emb, ‖x.1 i‖ from
-        (Finset.sum_map (Finset.range N) emb fun i ↦ ‖x.1 i‖).symm]
-      refine (hdom _ hs x.1).trans (mul_le_mul_of_nonneg_left
+      rw [show ∑ k ∈ Finset.range N, ‖x.val (k + L)‖ =
+          ∑ i ∈ (Finset.range N).map emb, ‖x.val i‖ from
+        (Finset.sum_map (Finset.range N) emb fun i ↦ ‖x.val i‖).symm]
+      refine (hdom _ hs x.val).trans (mul_le_mul_of_nonneg_left
         (norm_le_of_norm_coord_le (p := 1) fun n ↦ by
           rw [finset_sum_smul_basisVec_apply, Tsirelson.restrict_apply]; split_ifs <;> simp)
         (le_trans zero_le_one (le_max_right _ _)))
@@ -1352,21 +1353,22 @@ private lemma exists_tail_finset_l1_ratio_gt (L : ℕ) (M : ℝ) :
     exact ⟨(memℓp_gen_iff (by norm_num)).2 (by simpa using hsum),
       Real.tsum_le_of_sum_range_le (fun _ ↦ norm_nonneg _) hpartial⟩
   let bwd : S →L[ℝ] ℓ^1(ℕ, ℝ) := LinearMap.mkContinuous
-    { toFun := fun x ↦ ⟨fun k ↦ x.1 (k + L), (hmem_l1 x).1⟩
+    { toFun := fun x ↦ ⟨fun k ↦ x.val (k + L), (hmem_l1 x).1⟩
       map_add' := fun _ _ ↦ by ext k; rfl
       map_smul' := fun _ _ ↦ by ext k; rfl }
     C (fun x ↦ by
-      have hnorm : ‖(⟨fun k ↦ x.1 (k + L), (hmem_l1 x).1⟩ : ℓ^1(ℕ, ℝ))‖ = ∑' k, ‖x.1 (k + L)‖ := by
+      have hnorm : ‖(⟨fun k ↦ x.val (k + L), (hmem_l1 x).1⟩ : ℓ^1(ℕ, ℝ))‖ =
+          ∑' k, ‖x.val (k + L)‖ := by
         simpa using lp.norm_eq_tsum_rpow (by norm_num : (0 : ℝ) < (1 : ℝ≥0∞).toReal)
-          (⟨fun k ↦ x.1 (k + L), (hmem_l1 x).1⟩ : ℓ^1(ℕ, ℝ))
+          (⟨fun k ↦ x.val (k + L), (hmem_l1 x).1⟩ : ℓ^1(ℕ, ℝ))
       exact hnorm.le.trans (hmem_l1 x).2)
-  let e : ℓ^1(ℕ, ℝ) ≃L[ℝ] S := ContinuousLinearEquiv.equivOfInverse fwd bwd
-    (fun a ↦ by ext k; change (if L ≤ k + L then a (k + L - L) else 0) = a k; simp)
-    (fun x ↦ by
-      ext n; change (if L ≤ n then x.1 (n - L + L) else 0) = x.1 n
+  let e : ℓ^1(ℕ, ℝ) ≃L[ℝ] S := ContinuousLinearEquiv.ofContinuousLinearMap fwd bwd
+    (by
+      ext x n; change (if L ≤ n then x.val (n - L + L) else 0) = x.val n
       split_ifs with hLn
       · rw [Nat.sub_add_cancel hLn]
-      · exact (x.2 n (not_le.1 hLn)).symm)
+      · exact (x.property n (not_le.1 hLn)).symm)
+    (by ext a k; change (if L ≤ k + L then a (k + L - L) else 0) = a k; simp)
   exact lp.not_surjective_inclusionInDoubleDual_one (𝕜 := ℝ) (ι := ℕ)
     ((ContinuousLinearEquiv.surjective_inclusionInDoubleDual_iff e).2
       (S.surjective_inclusionInDoubleDual hS_closed (surjective_inclusionInDoubleDual ℝ 1)))
@@ -1434,13 +1436,13 @@ theorem exists_strictMono_not_dominated (𝕜 : Type*) (p : ℝ) [RCLike 𝕜] [
     exact hto
   have hw_pow : (1 / 2 : ℝ) * ∑ i ∈ s, z i ≤ ‖w‖ ^ p := by
     set k := s.card; let e : Fin k ≃o s := s.orderIsoOfFin rfl
-    let E (j : Fin k) : Finset ℕ := {φ (e j).1}
+    let E (j : Fin k) : Finset ℕ := {φ (e j).val}
     have hE : Tsirelson.IsAdmissible E :=
       ⟨(hseq_nonempty m).card_pos, fun _ ↦ Finset.singleton_nonempty _,
         fun j n hn ↦ by
           rw [Finset.mem_singleton] at hn; rw [hn]
-          have hmi : m ≤ (e j).1 := (hL_ge m).trans (hseq_ge m (e j).1 (e j).2)
-          have hcard_le : k ≤ ∑ r ∈ Finset.range ((e j).1 + 1), (seq r).2.1.card :=
+          have hmi : m ≤ (e j).val := (hL_ge m).trans (hseq_ge m (e j).val (e j).property)
+          have hcard_le : k ≤ ∑ r ∈ Finset.range ((e j).val + 1), (seq r).2.1.card :=
             Finset.single_le_sum (f := fun r ↦ (seq r).2.1.card) (fun _ _ ↦ Nat.zero_le _)
               (Finset.mem_range.2 (by omega))
           dsimp [φ]; omega,
@@ -1458,18 +1460,18 @@ theorem exists_strictMono_not_dominated (𝕜 : Type*) (p : ℝ) [RCLike 𝕜] [
       exact le_max_of_le_right <| le_iSup_of_le k <| le_iSup_of_le E <| le_iSup_of_le hE le_rfl
     have hpow := ENNReal.rpow_le_rpow hle hp0.le
     rw [show (1 / p : ℝ) = p⁻¹ from one_div p, ENNReal.rpow_inv_rpow hp0.ne'] at hpow
-    have henorm : (1 / 2 : ℝ≥0∞) * ∑ j : Fin k, ‖a (e j).1‖ₑ ^ p ≤ ‖w‖ₑ ^ p :=
+    have henorm : (1 / 2 : ℝ≥0∞) * ∑ j : Fin k, ‖a (e j).val‖ₑ ^ p ≤ ‖w‖ₑ ^ p :=
       (mul_le_mul_right (Finset.sum_le_sum fun j _ ↦ ENNReal.rpow_le_rpow
-        ((by simp [E, Tsirelson.restrict_apply, hw_apply (e j).1 (e j).2] :
-          ‖a (e j).1‖ₑ = ‖Tsirelson.restrict (E j) w (φ (e j).1)‖ₑ).trans_le
+        ((by simp [E, Tsirelson.restrict_apply, hw_apply (e j).val (e j).property] :
+          ‖a (e j).val‖ₑ = ‖Tsirelson.restrict (E j) w (φ (e j).val)‖ₑ).trans_le
           (Tsirelson.enorm_coord_le_convexENorm _ _)) hp0.le) _).trans hpow
     have hto := ENNReal.toReal_mono (ENNReal.rpow_ne_top_of_nonneg hp0.le eNorm_ne_top) henorm
     rw [ENNReal.toReal_mul, ← ENNReal.toReal_rpow, toReal_eNorm,
       show ((1 / 2 : ℝ≥0∞).toReal) = (1 / 2 : ℝ) by norm_num,
       ENNReal.toReal_sum (fun j _ ↦ ENNReal.rpow_ne_top_of_nonneg hp0.le eNorm_ne_top)] at hto
-    have hsum_eq : ∑ j : Fin k, (‖a (e j).1‖ₑ ^ p).toReal = ∑ i ∈ s, z i := by
-      simp_rw [← ENNReal.toReal_rpow, toReal_eNorm, fun j ↦ ha_pow (e j).1 (e j).2]
-      rw [← Finset.sum_attach s]; exact Equiv.sum_comp e.toEquiv (fun x : s ↦ z x.1)
+    have hsum_eq : ∑ j : Fin k, (‖a (e j).val‖ₑ ^ p).toReal = ∑ i ∈ s, z i := by
+      simp_rw [← ENNReal.toReal_rpow, toReal_eNorm, fun j ↦ ha_pow (e j).val (e j).property]
+      rw [← Finset.sum_attach s]; exact Equiv.sum_comp e.toEquiv (fun x : s ↦ z x.val)
     exact hsum_eq ▸ hto
   have hdom_pow : ‖w‖ ^ p ≤ ((m : ℝ) + 1) ^ p * ‖v‖ ^ p :=
     (Real.rpow_le_rpow (norm_nonneg _)

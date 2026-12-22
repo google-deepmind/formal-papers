@@ -72,6 +72,11 @@ and cyclic-submodule characterizations of the module socle:
   `Module.socle_eq_sInf_isEssential`,
   `Module.isEssential_socle_iff_forall_span_singleton_exists_simple`: cyclic essentiality criterion,
   infimum-of-essentials formula for `TauCeti.socle`, and cyclic essential-socle characterization.
+
+## References
+
+* Rameez Raja, Shariefuddin Pirzada, *Essential ideals represented by mod-annihilators of
+  modules*, arXiv:2203.02463 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -430,12 +435,12 @@ theorem Module.socle_eq_sInf_isEssential :
       exact Subtype.ext ((Submodule.mem_bot R).mp (hC.prop ▸ hx0))
     · rw [eq_top_iff]
       intro x _
-      have hx_mem : (x : M) ∈ K.map L.subtype ⊔ C := hL_le x.2
+      have hx_mem : (x : M) ∈ K.map L.subtype ⊔ C := hL_le x.property
       rcases Submodule.mem_sup.mp hx_mem with ⟨y, ⟨k, hkK, rfl⟩, c, hcC, hyc⟩
       have hcL : c ∈ L := by
         have hck : c = (x : M) - (k : M) := eq_sub_of_add_eq' hyc
         rw [hck]
-        exact sub_mem x.2 k.2
+        exact sub_mem x.property k.property
       have hxeq : x = k + ⟨c, hcL⟩ := Subtype.ext hyc.symm
       rw [hxeq]
       exact Submodule.add_mem_sup hkK hcC

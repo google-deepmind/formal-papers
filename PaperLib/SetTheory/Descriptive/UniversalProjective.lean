@@ -172,7 +172,8 @@ lemma isOpen_countableBasisEnum (k : ℕ) : IsOpen (countableBasisEnum Z k) := b
     rw [countableBasisEnum_succ_def]
     classical
     split_ifs with h
-    · exact isOpen_of_mem_countableBasis ((exists_surjective_nat (countableBasis Z)).choose m).2
+    · exact isOpen_of_mem_countableBasis ((exists_surjective_nat
+        (countableBasis Z)).choose m).property
     · exact isOpen_empty
 
 /-- Every basis element in `countableBasis Z` appears in `countableBasisEnum Z`. -/

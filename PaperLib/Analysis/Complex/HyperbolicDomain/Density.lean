@@ -64,6 +64,11 @@ including Möbius invariance, finite-puncture monotonicity, and Hille's upper bo
   `Complex.injOn_of_schwarzianNorm_lt_innerRadius`, `Complex.innerRadius_congr_moebius`,
   `Complex.innerRadius_sdiff_le`, `Complex.innerRadius_ball_zero_one_le_two`: inner radius of
   univalence and Hille's upper bound `σ(𝔻) ≤ 2`.
+
+## References
+
+* Iason Efraimidis, Rodrigo Hernández, *Harmonic mappings, univalence criteria and a theorem of
+  Lehtinen*, arXiv:2604.00269 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -111,7 +116,7 @@ theorem isConnected_sdiff_finset {Ω : Set ℂ} (hΩo : IsOpen Ω) (hΩc : IsCon
 
 private lemma mdifferentiableAt_subtypeVal_opens (U : TopologicalSpace.Opens ℂ) (x : U) :
     MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (Subtype.val : U → ℂ) x :=
-  ((contMDiff_subtype_val (n := ω) (U := U)).of_le
+  ((contMDiff_subtypeVal (n := ω) (U := U)).of_le
     (by simp : (1 : ℕ∞ω) ≤ ω)).mdifferentiable one_ne_zero x
 
 /-- **Twice-punctured plane hyperbolicity criterion**: any connected open subset `W ⊆ ℂ` omitting
@@ -141,14 +146,14 @@ theorem isHyperbolicDomain_of_omits_two_points {W : Set ℂ} (hWo : IsOpen W) (h
         rw [Set.image_univ, hcov.surjective.range_eq, Set.image_univ]
         exact Subtype.range_coe
       rw [← him]
-      exact (isCompact_univ.image hcov.continuous).image continuous_subtype_val
+      exact (isCompact_univ.image hcov.continuous).image continuous_subtypeVal
     have hW_univ : W = Set.univ := IsClopen.eq_univ ⟨hW_comp.isClosed, hWo⟩ hWc.nonempty
     exact ha (hW_univ ▸ Set.mem_univ a)
   rcases Complex.noncompact_uniformization_complex_or_upperHalfPlane U hU_sc hU_nc with
       hC | hH
   · obtain ⟨eC⟩ := hC
     exfalso
-    let g : ℂ → ℂ := fun z ↦ (TauCeti.UniversalCover.proj (eC.symm z)).1
+    let g : ℂ → ℂ := fun z ↦ (TauCeti.UniversalCover.proj (eC.symm z)).val
     have hg_diff : Differentiable ℂ g := fun z ↦ by
       have hproj : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ)
           (TauCeti.UniversalCover.proj (x₀ := w₀)) (eC.symm z) :=
@@ -174,10 +179,10 @@ theorem isHyperbolicDomain_of_omits_two_points {W : Set ℂ} (hWo : IsOpen W) (h
     have hsub := Complex.subsingleton_compl_range_of_differentiable hg_diff hg_nc
     have ha_om : a ∈ (Set.range g)ᶜ := by
       rintro ⟨z, hz⟩
-      exact ha (hz ▸ (TauCeti.UniversalCover.proj (eC.symm z)).2)
+      exact ha (hz ▸ (TauCeti.UniversalCover.proj (eC.symm z)).property)
     have hb_om : b ∈ (Set.range g)ᶜ := by
       rintro ⟨z, hz⟩
-      exact hb (hz ▸ (TauCeti.UniversalCover.proj (eC.symm z)).2)
+      exact hb (hz ▸ (TauCeti.UniversalCover.proj (eC.symm z)).property)
     exact hab (hsub ha_om hb_om)
   · classical
     obtain ⟨eU⟩ := hH
@@ -187,7 +192,7 @@ theorem isHyperbolicDomain_of_omits_two_points {W : Set ℂ} (hWo : IsOpen W) (h
       else 0
     have hmaps : MapsTo p (ball (0 : ℂ) 1) W := fun z hz ↦ by
       simp only [p, hz, ↓reduceDIte]
-      exact (TauCeti.UniversalCover.proj (e.symm ⟨z, hz⟩)).2
+      exact (TauCeti.UniversalCover.proj (e.symm ⟨z, hz⟩)).property
     have hdiff : DifferentiableOn ℂ p (ball (0 : ℂ) 1) := by
       have : Nonempty (ball (0 : ℂ) 1) := ⟨⟨0, mem_ball_self one_pos⟩⟩
       let hopen := (Metric.isOpen_ball : IsOpen (ball (0 : ℂ) 1)).isOpenEmbedding_subtypeVal
@@ -201,7 +206,7 @@ theorem isHyperbolicDomain_of_omits_two_points {W : Set ℂ} (hWo : IsOpen W) (h
             (hopen.toOpenPartialHomeomorph (Subtype.val : ball (0 : ℂ) 1 → ℂ)).symm)
           (ball (0 : ℂ) 1) :=
         contMDiffOn_iff_contDiffOn.mp
-          ((((contMDiff_subtype_val (n := ω) (U := W_open)).comp
+          ((((contMDiff_subtypeVal (n := ω) (U := W_open)).comp
             (TauCeti.UniversalCover.contMDiff_proj (I := 𝓘(ℂ)) (n := ω) w₀)).comp
               e.symm.contMDiff).comp_contMDiffOn hsymm_cm)
       refine (hcomp_cd.differentiableOn (by simp)).congr fun w hw ↦ ?_
@@ -239,8 +244,8 @@ private lemma covering_deriv_ne_zero {Ω : Set ℂ} {p : ℂ → ℂ}
     {u : ℂ} (hu : u ∈ ball (0 : ℂ) 1) : deriv p u ≠ 0 := by
   obtain ⟨V, hVo, huV, hVinj⟩ := hcov.isLocalHomeomorph.isLocallyInjective ⟨u, hu⟩
   let U : Set ℂ := Subtype.val '' V
-  have hUo : IsOpen U := isOpen_ball.isOpenMap_subtype_val V hVo
-  have hUsub : U ⊆ ball (0 : ℂ) 1 := by rintro _ ⟨a, -, rfl⟩; exact a.2
+  have hUo : IsOpen U := isOpen_ball.isOpenMap_subtypeVal V hVo
+  have hUsub : U ⊆ ball (0 : ℂ) 1 := by rintro _ ⟨a, -, rfl⟩; exact a.property
   have hUinj : InjOn p U := by
     rintro _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩ hab
     exact congrArg Subtype.val (hVinj ha hb (Subtype.ext hab))
@@ -264,11 +269,11 @@ private lemma exists_discLift_eq_zero_of_covering {Ω : Set ℂ} {p₁ p₂ : �
     exists_holomorphic_lift_ball_of_isCoveringMap isOpen_ball hdiff₂ hmaps₂ Subset.rfl
       hmaps₁ hdiff₁ hcov₁ h0 h0 (hp₂0.trans hp₁0.symm)
   let Φ : C(ball (0 : ℂ) 1, ball (0 : ℂ) 1) :=
-    ⟨fun z ↦ ⟨φ z.1, hφ_maps z.2⟩, Continuous.subtype_mk
-      (hφ_diff.continuousOn.comp_continuous continuous_subtype_val fun z ↦ z.2) _⟩
+    ⟨fun z ↦ ⟨φ z.val, hφ_maps z.property⟩, Continuous.subtype_mk
+      (hφ_diff.continuousOn.comp_continuous continuous_subtypeVal fun z ↦ z.property) _⟩
   let Ψ : C(ball (0 : ℂ) 1, ball (0 : ℂ) 1) :=
-    ⟨fun z ↦ ⟨ψ z.1, hψ_maps z.2⟩, Continuous.subtype_mk
-      (hψ_diff.continuousOn.comp_continuous continuous_subtype_val fun z ↦ z.2) _⟩
+    ⟨fun z ↦ ⟨ψ z.val, hψ_maps z.property⟩, Continuous.subtype_mk
+      (hψ_diff.continuousOn.comp_continuous continuous_subtypeVal fun z ↦ z.property) _⟩
   have hcomp_eq : hmaps₁.restrict p₁ (ball (0 : ℂ) 1) Ω ∘ (Ψ ∘ Φ) =
       hmaps₁.restrict p₁ (ball (0 : ℂ) 1) Ω ∘ ContinuousMap.id _ := by
     ext ⟨z, hz⟩
@@ -346,28 +351,28 @@ theorem hyperbolicDensity_nonneg (Ω : Set ℂ) (w : ℂ) : 0 ≤ hyperbolicDens
 private noncomputable def ballMoebiusNegHomeomorph (a : ℂ) (ha : a ∈ ball (0 : ℂ) 1) :
     ball (0 : ℂ) 1 ≃ₜ ball (0 : ℂ) 1 where
   toFun u :=
-    ⟨(u.1 - (-a)) / (1 - starRingEnd ℂ (-a) * u.1),
+    ⟨(u.val - (-a)) / (1 - starRingEnd ℂ (-a) * u.val),
       TauCeti.mapsTo_ball_unitDiscMoebiusFormula_of_norm_lt_one
-        (by simpa [mem_ball_zero_iff] using ha) u.2⟩
+        (by simpa [mem_ball_zero_iff] using ha) u.property⟩
   invFun v :=
-    ⟨(v.1 - a) / (1 - starRingEnd ℂ a * v.1),
+    ⟨(v.val - a) / (1 - starRingEnd ℂ a * v.val),
       TauCeti.mapsTo_ball_unitDiscMoebiusFormula_of_norm_lt_one
-        (mem_ball_zero_iff.mp ha) v.2⟩
+        (mem_ball_zero_iff.mp ha) v.property⟩
   left_inv u := Subtype.ext <| by
     simpa [sub_neg_eq_add, map_neg, neg_mul] using
       TauCeti.leftInvOn_unitDiscMoebiusFormula_of_norm_lt_one
-        (a := -a) (by simpa [mem_ball_zero_iff] using ha) u.2
+        (a := -a) (by simpa [mem_ball_zero_iff] using ha) u.property
   right_inv v := Subtype.ext <|
     TauCeti.leftInvOn_unitDiscMoebiusFormula_of_norm_lt_one (a := a)
-      (mem_ball_zero_iff.mp ha) v.2
+      (mem_ball_zero_iff.mp ha) v.property
   continuous_toFun := Continuous.subtype_mk
     ((TauCeti.differentiableOn_unitDiscMoebiusFormula_of_norm_lt_one (a := -a)
       (by simpa [mem_ball_zero_iff] using ha)).continuousOn.comp_continuous
-      continuous_subtype_val fun u ↦ u.2) _
+      continuous_subtypeVal fun u ↦ u.property) _
   continuous_invFun := Continuous.subtype_mk
     ((TauCeti.differentiableOn_unitDiscMoebiusFormula_of_norm_lt_one (a := a)
       (mem_ball_zero_iff.mp ha)).continuousOn.comp_continuous
-      continuous_subtype_val fun v ↦ v.2) _
+      continuous_subtypeVal fun v ↦ v.property) _
 
 /-- **Fundamental pullback identity**: for any holomorphic covering map
 `p : Metric.ball (0 : ℂ) 1 → Ω` onto a hyperbolic domain `Ω` and any `u ∈ Metric.ball (0 : ℂ) 1`,
@@ -525,7 +530,8 @@ theorem isHyperbolicDomain_of_bijOn {Ω Ω' : Set ℂ} (hΩ : IsHyperbolicDomain
         e ∘ hmaps.restrict p (ball (0 : ℂ) 1) Ω := by
       ext u
       simp only [MapsTo.restrict, Subtype.map, Function.comp_apply, Subtype.coe_mk, e]
-      exact (DifferentiableOn.toHomeomorphOfBijOn_apply hf_diff hΩo hbij ⟨p u.1, hmaps u.2⟩).symm
+      exact (DifferentiableOn.toHomeomorphOfBijOn_apply hf_diff hΩo hbij ⟨p u.val, hmaps
+          u.property⟩).symm
     rw [heq]
     exact hp_cov.homeomorph_comp e
   exact ⟨hΩ'o, hΩ'c, f ∘ p, hmaps', hdiff', hcov'⟩

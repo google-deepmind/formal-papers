@@ -74,6 +74,8 @@ code specialization (Nogin 1996), all under standard Lean axioms (`propext`, `Cl
   (Luminy, 1993), de Gruyter, 1996, pp. 145–154.
 * M. Tsfasman, S. Vlăduț, and D. Nogin, *Algebraic Geometric Codes: Basic Notions*,
   Mathematical Surveys and Monographs 139, Amer. Math. Soc., 2007, doi:10.1090/surv/139.
+* Mrinmoy Datta, Tiasa Dutta, Trygve Johnsen, *Towards the characterization of minimum weight
+  codewords of Schubert codes*, arXiv:2603.14247 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -104,29 +106,29 @@ private lemma rep_mem_pluckerSchubertSubspace {ℓ m : ℕ} (b : Module.Basis (F
 `L : schubertSubvariety b α`. -/
 noncomputable def schubertPluckerRep {ℓ m : ℕ} (b : Module.Basis (Fin m) K V)
     (α : Fin ℓ ↪o Fin m) (L : schubertSubvariety b α) : pluckerSchubertSubspace b α :=
-  ⟨(pluckerEmbedding L.1).rep, rep_mem_pluckerSchubertSubspace b α L.2⟩
+  ⟨(pluckerEmbedding L.val).rep, rep_mem_pluckerSchubertSubspace b α L.property⟩
 
 /-- Coercion of `schubertPluckerRep b α L` to `⋀[K]^ℓ V`. -/
 @[simp]
 theorem coe_schubertPluckerRep {ℓ m : ℕ} (b : Module.Basis (Fin m) K V) (α : Fin ℓ ↪o Fin m)
     (L : schubertSubvariety b α) :
-    (schubertPluckerRep b α L : ⋀[K]^ℓ V) = (pluckerEmbedding L.1).rep := by rfl
+    (schubertPluckerRep b α L : ⋀[K]^ℓ V) = (pluckerEmbedding L.val).rep := by rfl
 
 /-- `schubertPluckerRep b α L` is nonzero in `⋀[K]^ℓ V`. -/
 theorem schubertPluckerRep_ne_zero {ℓ m : ℕ} (b : Module.Basis (Fin m) K V)
     (α : Fin ℓ ↪o Fin m) (L : schubertSubvariety b α) :
     (schubertPluckerRep b α L : ⋀[K]^ℓ V) ≠ 0 := by
   rw [coe_schubertPluckerRep]
-  exact (pluckerEmbedding L.1).rep_ne_zero
+  exact (pluckerEmbedding L.val).rep_ne_zero
 
 /-- Projectivizing `schubertPluckerRep b α L` recovers `pluckerEmbedding L.1`. -/
 theorem mk_schubertPluckerRep {ℓ m : ℕ} (b : Module.Basis (Fin m) K V) (α : Fin ℓ ↪o Fin m)
     (L : schubertSubvariety b α) :
     Projectivization.mk K (schubertPluckerRep b α L : ⋀[K]^ℓ V)
         (schubertPluckerRep_ne_zero b α L) =
-      pluckerEmbedding L.1 := by
+      pluckerEmbedding L.val := by
   simp only [coe_schubertPluckerRep]
-  exact (pluckerEmbedding L.1).mk_rep
+  exact (pluckerEmbedding L.val).mk_rep
 
 /-- Evaluation linear map from `Module.Dual K (pluckerSchubertSubspace b α)` to functions on
 `schubertSubvariety b α`, defining the projective system code of `Ω_α(b)`. -/
@@ -145,7 +147,7 @@ theorem schubertCodeEval_apply {ℓ m : ℕ} (b : Module.Basis (Fin m) K V) (α 
 
 private lemma exists_extend_dual {E : Type*} [AddCommGroup E] [Module K E]
     (W : Submodule K E) (φ : Module.Dual K W) :
-    ∃ ψ : Module.Dual K E, ∀ y : W, ψ y.1 = φ y := by
+    ∃ ψ : Module.Dual K E, ∀ y : W, ψ y.val = φ y := by
   obtain ⟨g, hg⟩ := W.subtype.exists_leftInverse_of_injective (Submodule.ker_subtype W)
   refine ⟨φ.comp g, fun y ↦ ?_⟩
   rw [LinearMap.comp_apply]
@@ -227,7 +229,7 @@ theorem schubertHyperplaneOfDual_def {ℓ m : ℕ} (b : Module.Basis (Fin m) K V
 
 private lemma dualAnnihilatorHyperplane_inf_eq {ℓ m : ℕ} (b : Module.Basis (Fin m) K V)
     (α : Fin ℓ ↪o Fin m) {φ : Module.Dual K (pluckerSchubertSubspace b α)}
-    {ψ : Module.Dual K (⋀[K]^ℓ V)} (hψ : ∀ y, ψ y.1 = φ y) :
+    {ψ : Module.Dual K (⋀[K]^ℓ V)} (hψ : ∀ y, ψ y.val = φ y) :
     dualAnnihilatorHyperplane ψ ⊓ (pluckerSchubertSubspace b α).projectivization =
       schubertHyperplaneOfDual b α φ := by
   refine Projectivization.Subspace.submodule.injective (Submodule.ext fun x ↦ ?_)
@@ -242,10 +244,10 @@ lying in `schubertHyperplaneOfDual b α φ`. -/
 theorem pluckerEmbedding_mem_schubertHyperplaneOfDual_iff {ℓ m : ℕ}
     (b : Module.Basis (Fin m) K V) (α : Fin ℓ ↪o Fin m)
     (φ : Module.Dual K (pluckerSchubertSubspace b α)) (L : schubertSubvariety b α) :
-    pluckerEmbedding L.1 ∈ schubertHyperplaneOfDual b α φ ↔
+    pluckerEmbedding L.val ∈ schubertHyperplaneOfDual b α φ ↔
       schubertCodeEval b α φ L = 0 := by
-  rw [← (pluckerEmbedding L.1).mk_rep, schubertHyperplaneOfDual_def,
-    ← Projectivization.Subspace.mem_submodule_iff _ (pluckerEmbedding L.1).rep_ne_zero,
+  rw [← (pluckerEmbedding L.val).mk_rep, schubertHyperplaneOfDual_def,
+    ← Projectivization.Subspace.mem_submodule_iff _ (pluckerEmbedding L.val).rep_ne_zero,
     Projectivization.Subspace.submodule.apply_symm_apply, Submodule.mem_map]
   constructor
   · rintro ⟨y, hy, hyx⟩
@@ -267,7 +269,7 @@ theorem isSchubertHyperplane_schubertHyperplaneOfDual {ℓ m : ℕ}
     intro hle
     apply hφ
     ext y
-    have hy : (y : ⋀[K]^ℓ V) ∈ LinearMap.ker ψ := hle y.2
+    have hy : (y : ⋀[K]^ℓ V) ∈ LinearMap.ker ψ := hle y.property
     rw [LinearMap.mem_ker] at hy
     exact (hψ y).symm.trans hy
   have hP := isSchubertHyperplane_dualAnnihilatorHyperplane_inf b α ψ hnot
@@ -311,7 +313,9 @@ theorem hammingNorm_schubertCodeEval [DecidableEq K]
     simp_rw [not_ne_iff, ← pluckerEmbedding_mem_schubertHyperplaneOfDual_iff b α φ]
     rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card]
     exact Nat.card_congr
-      ⟨fun L ↦ ⟨L.1.1, L.1.2, L.2⟩, fun L ↦ ⟨⟨L.1, L.2.1⟩, L.2.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+      ⟨fun L ↦ ⟨L.val.val, L.val.property, L.property⟩,
+       fun L ↦ ⟨⟨L.val, L.property.1⟩, L.property.2⟩,
+       fun _ ↦ rfl, fun _ ↦ rfl⟩
   rw [Finset.card_univ, ← Nat.card_eq_fintype_card, ← hnorm, hzero] at hsplit
   omega
 

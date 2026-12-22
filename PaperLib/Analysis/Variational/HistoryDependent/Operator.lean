@@ -5,7 +5,7 @@ public import Mathlib.Analysis.InnerProductSpace.Defs
 
 import Mathlib.Analysis.InnerProductSpace.LaxMilgram
 import Mathlib.Topology.MetricSpace.Contracting
-import TauCeti.Analysis.ODE.Gronwall
+import TauCeti.Analysis.ODE.Gronwall.Integrable
 
 /-!
 # History-Dependent Operators, Banach–Bielecki Contraction, and Sofonea–Migórski Inversion
@@ -54,6 +54,8 @@ theorem for coercive-plus-history-dependent operators $A + \mathcal{S}$ on real 
   Society for Industrial and Applied Mathematics (2006), DOI `10.1137/1.9780898718782`.
 * H. Brezis, *Functional Analysis, Sobolev Spaces and Partial Differential Equations*,
   Springer (2010), DOI `10.1007/978-0-387-70914-7`.
+* Piotr Bartman, Anna Ochal, Mircea Sofonea, *Duality Arguments in the Analysis of a
+  Viscoelastic Contact Problem*, arXiv:2309.04356 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -111,7 +113,7 @@ theorem integral_projIcc_eq_setIntegral_Icc (hT : 0 ≤ T)
     (u v : C(Icc (0 : ℝ) T, X)) (t : Icc (0 : ℝ) T) :
     (∫ s in (0 : ℝ)..(t : ℝ), ‖u (projIcc 0 T hT s) - v (projIcc 0 T hT s)‖) =
       ∫ s in Icc (0 : ℝ) (t : ℝ), ‖u (projIcc 0 T hT s) - v (projIcc 0 T hT s)‖ := by
-  rw [intervalIntegral.integral_of_le t.2.1, integral_Icc_eq_integral_Ioc]
+  rw [intervalIntegral.integral_of_le t.property.1, integral_Icc_eq_integral_Ioc]
 
 /-- Characterization of `PaperLib.ContinuousMap.IsHistoryDependentWith` via set integrals over
 $[0, t]$. -/
@@ -125,7 +127,7 @@ theorem isHistoryDependentWith_iff_setIntegral_Icc (hT : 0 ≤ T) (L : ℝ)
 private theorem integral_norm_projIcc_sub_nonneg (hT : 0 ≤ T)
     (u v : C(Icc (0 : ℝ) T, X)) (t : Icc (0 : ℝ) T) :
     0 ≤ ∫ s in (0 : ℝ)..(t : ℝ), ‖u (projIcc 0 T hT s) - v (projIcc 0 T hT s)‖ :=
-  intervalIntegral.integral_nonneg t.2.1 fun _ _ ↦ norm_nonneg _
+  intervalIntegral.integral_nonneg t.property.1 fun _ _ ↦ norm_nonneg _
 
 private theorem intervalIntegrable_norm_projIcc_sub (hT : 0 ≤ T)
     (u v : C(Icc (0 : ℝ) T, X)) (a b : ℝ) :
@@ -150,14 +152,14 @@ theorem IsHistoryDependentWith.norm_sub_le {L : ℝ} (hL : 0 ≤ L)
   refine (ContinuousMap.norm_le _ (by positivity)).mpr fun t ↦ ?_
   have hle : ∫ s in (0 : ℝ)..(t : ℝ), ‖u (projIcc 0 T hT s) - v (projIcc 0 T hT s)‖ ≤
       (t : ℝ) * ‖u - v‖ :=
-    (intervalIntegral.integral_mono_on t.2.1 (intervalIntegrable_norm_projIcc_sub hT u v 0 t)
+    (intervalIntegral.integral_mono_on t.property.1 (intervalIntegrable_norm_projIcc_sub hT u v 0 t)
       intervalIntegrable_const fun s _ ↦ (u - v).norm_coe_le_norm (projIcc 0 T hT s)).trans_eq
       (by simp)
   calc ‖(S u - S v) t‖ ≤ L * ((t : ℝ) * ‖u - v‖) :=
         (hS u v t).trans (mul_le_mul_of_nonneg_left hle hL)
     _ ≤ (L * T) * ‖u - v‖ := by
         rw [← mul_assoc]
-        exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left t.2.2 hL) (norm_nonneg _)
+        exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left t.property.2 hL) (norm_nonneg _)
 
 /-- Global $L T$-Lipschitz continuity on $C([0, T], X)$ when $L \ge 0$. -/
 theorem IsHistoryDependentWith.lipschitzWith {L : ℝ} (hL : 0 ≤ L)
@@ -272,7 +274,7 @@ theorem IsHistoryDependentWith.postcomp_lipschitzWith {K : ℝ≥0} {F : X → X
   calc ‖F (S u t) - F (S v t)‖ ≤ (K : ℝ) * ‖S u t - S v t‖ := hF.norm_sub_le (S u t) (S v t)
     _ ≤ ((K : ℝ) * L) *
           ∫ s in (0 : ℝ)..(t : ℝ), ‖u (projIcc 0 T hT s) - v (projIcc 0 T hT s)‖ := by
-        rw [mul_assoc]; exact mul_le_mul_of_nonneg_left (hS u v t) K.2
+        rw [mul_assoc]; exact mul_le_mul_of_nonneg_left (hS u v t) K.val_nonneg
 
 /-- Post-composition with a Lipschitz map $F \colon X \to X$ preserves history-dependence. -/
 theorem IsHistoryDependent.postcomp_lipschitzWith {K : ℝ≥0} {F : X → X} (hF : LipschitzWith K F)
@@ -302,7 +304,7 @@ theorem IsHistoryDependentWith.precomp_lipschitzWith {K : ℝ≥0} {G : X → X}
       ‖(G'.comp u) (projIcc 0 T hT s) - (G'.comp v) (projIcc 0 T hT s)‖ ≤
         (K : ℝ) * ∫ s in (0 : ℝ)..(t : ℝ), ‖u (projIcc 0 T hT s) - v (projIcc 0 T hT s)‖ := by
     rw [← intervalIntegral.integral_const_mul]
-    exact intervalIntegral.integral_mono_on t.2.1
+    exact intervalIntegral.integral_mono_on t.property.1
       (intervalIntegrable_norm_projIcc_sub hT (G'.comp u) (G'.comp v) 0 t)
       ((intervalIntegrable_norm_projIcc_sub hT u v 0 t).const_mul _) fun s _ ↦
         hG.norm_sub_le (u (projIcc 0 T hT s)) (v (projIcc 0 T hT s))
@@ -341,7 +343,7 @@ noncomputable def volterraOperator (u : C(Icc (0 : ℝ) T, X)) : C(Icc (0 : ℝ)
   toFun t := ∫ s in (0 : ℝ)..(t : ℝ), K t s (u (projIcc 0 T hT s))
   continuous_toFun := by
     refine intervalIntegral.continuous_parametric_intervalIntegral_of_continuous ?_
-      continuous_subtype_val
+      continuous_subtypeVal
     exact hK.comp (by fun_prop : Continuous fun q : Icc (0 : ℝ) T × ℝ ↦
       (q.1, q.2, u (projIcc 0 T hT q.2)))
 
@@ -366,9 +368,9 @@ theorem isHistoryDependentWith_volterraOperator {L : ℝ≥0}
     ← intervalIntegral.integral_sub (hint u) (hint v)]
   calc ‖∫ s in (0 : ℝ)..(t : ℝ), (K t s (u (projIcc 0 T hT s)) - K t s (v (projIcc 0 T hT s)))‖
     _ ≤ ∫ s in (0 : ℝ)..(t : ℝ), ‖K t s (u (projIcc 0 T hT s)) - K t s (v (projIcc 0 T hT s))‖ :=
-        intervalIntegral.norm_integral_le_integral_norm t.2.1
+        intervalIntegral.norm_integral_le_integral_norm t.property.1
     _ ≤ ∫ s in (0 : ℝ)..(t : ℝ), (L : ℝ) * ‖u (projIcc 0 T hT s) - v (projIcc 0 T hT s)‖ :=
-        intervalIntegral.integral_mono_on t.2.1 ((hint u).sub (hint v)).norm
+        intervalIntegral.integral_mono_on t.property.1 ((hint u).sub (hint v)).norm
           ((intervalIntegrable_norm_projIcc_sub hT u v 0 t).const_mul _) fun s hs ↦
             (hLip t s hs).norm_sub_le _ _
     _ = (L : ℝ) * ∫ s in (0 : ℝ)..(t : ℝ), ‖u (projIcc 0 T hT s) - v (projIcc 0 T hT s)‖ :=
@@ -409,7 +411,8 @@ theorem IsHistoryDependentWith.norm_sub_apply_le_of_fixedPoint {L : ℝ} (hL : 0
       _ ≤ ‖S₁ u₂ - S₂ u₂‖ + L * ∫ τ in (0 : ℝ)..s, φ τ := (norm_add_le _ _).trans
           (add_le_add ((S₁ u₂ - S₂ u₂).norm_coe_le_norm s') (hS₁ u₁ u₂ s'))
   simpa [φ, projIcc_val hT t, sub_zero, mul_comm] using
-    TauCeti.le_mul_exp_of_le_add_mul_integral hφ hL hstep (t : ℝ) t.2
+    TauCeti.le_mul_exp_of_le_add_mul_integral hφ.integrableOn_Icc hL
+      (ae_restrict_of_forall_mem measurableSet_Icc hstep) t.property (hstep (t : ℝ) t.property)
 
 /-- Supremum-norm Grönwall bound between fixed points $S_1 u_1 = u_1$ and $S_2 u_2 = u_2$. -/
 theorem IsHistoryDependentWith.norm_sub_le_of_fixedPoint {L : ℝ} (hL : 0 ≤ L)
@@ -417,7 +420,7 @@ theorem IsHistoryDependentWith.norm_sub_le_of_fixedPoint {L : ℝ} (hL : 0 ≤ L
     ‖u₁ - u₂‖ ≤ exp (L * T) * ‖S₁ u₂ - S₂ u₂‖ :=
   (ContinuousMap.norm_le _ (by positivity)).mpr fun t ↦
     (hS₁.norm_sub_apply_le_of_fixedPoint hL hu₁ hu₂ t).trans
-      (mul_le_mul_of_nonneg_right (exp_le_exp.mpr (mul_le_mul_of_nonneg_left t.2.2 hL))
+      (mul_le_mul_of_nonneg_right (exp_le_exp.mpr (mul_le_mul_of_nonneg_left t.property.2 hL))
         (norm_nonneg _))
 
 end GronwallFixedPoint
@@ -443,9 +446,9 @@ theorem IsHistoryDependentWith.bieleckiNorm_sub_le {L β : ℝ} (hL : 0 < L) (h�
       ‖u (projIcc 0 T hT s) - v (projIcc 0 T hT s)‖ ≤ (exp (β * (t : ℝ)) / β) * B := by
     calc ∫ s in (0 : ℝ)..(t : ℝ), ‖u (projIcc 0 T hT s) - v (projIcc 0 T hT s)‖
       _ ≤ ∫ s in (0 : ℝ)..(t : ℝ), exp (β * s) * B := by
-          refine intervalIntegral.integral_mono_on t.2.1
+          refine intervalIntegral.integral_mono_on t.property.1
             (intervalIntegrable_norm_projIcc_sub hT u v 0 t) hint₂ fun s hs ↦ ?_
-          have hsT : s ∈ Icc (0 : ℝ) T := ⟨hs.1, hs.2.trans t.2.2⟩
+          have hsT : s ∈ Icc (0 : ℝ) T := ⟨hs.1, hs.2.trans t.property.2⟩
           rw [projIcc_of_mem hT hsT]
           exact ProbabilityTheory.norm_apply_le_exp_mul_bieleckiNorm β T (u - v) ⟨s, hsT⟩
       _ = ((exp (β * (t : ℝ)) - 1) / β) * B := by
@@ -735,7 +738,7 @@ theorem isHistoryDependentWith_historyDependentResolvent
           (add_le_add (norm_coerciveLinearEquiv_symm_apply_le hm hm_pos hA _) le_rfl)
   have hstep : ∀ s ∈ Icc (0 : ℝ) (t : ℝ), φ s ≤ c + (L / m) * ∫ τ in (0 : ℝ)..s, φ τ := by
     intro s hs
-    have hsT : s ∈ Icc (0 : ℝ) T := ⟨hs.1, hs.2.trans t.2.2⟩
+    have hsT : s ∈ Icc (0 : ℝ) T := ⟨hs.1, hs.2.trans t.property.2⟩
     let s' : Icc (0 : ℝ) T := ⟨s, hsT⟩
     have hR_le : φ s ≤
         (L / m) * ∫ τ in (0 : ℝ)..s, ‖u₁ (projIcc 0 T hT τ) - u₂ (projIcc 0 T hT τ)‖ := by
@@ -767,12 +770,13 @@ theorem isHistoryDependentWith_historyDependentResolvent
       _ = (L / m ^ 2) * (∫ τ in (0 : ℝ)..s, ψ τ) + (L / m) * ∫ τ in (0 : ℝ)..s, φ τ := by ring
       _ ≤ c + (L / m) * ∫ τ in (0 : ℝ)..s, φ τ :=
           add_le_add (mul_le_mul_of_nonneg_left hψ_mono (by positivity)) le_rfl
-  have hgr := TauCeti.le_mul_exp_of_le_add_mul_integral hφ_cont.continuousOn (by positivity)
-    hstep (t : ℝ) ⟨t.2.1, le_rfl⟩
+  have hgr := TauCeti.le_mul_exp_of_le_add_mul_integral hφ_cont.continuousOn.integrableOn_Icc
+    (by positivity) (ae_restrict_of_forall_mem measurableSet_Icc hstep)
+    ⟨t.property.1, le_rfl⟩ (hstep (t : ℝ) ⟨t.property.1, le_rfl⟩)
   have hexp : exp ((L / m) * ((t : ℝ) - 0)) ≤ exp (L * T / m) := by
     rw [sub_zero, div_mul_eq_mul_div]
     exact exp_le_exp.mpr
-      (div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left t.2.2 hL_pos.le) hm_pos.le)
+      (div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left t.property.2 hL_pos.le) hm_pos.le)
   have hc_nonneg : 0 ≤ c :=
     mul_nonneg (by positivity) (integral_norm_projIcc_sub_nonneg hT w₁ w₂ t)
   calc ‖R w₁ t - R w₂ t‖ = φ (t : ℝ) := by simp [φ, projIcc_val hT t]

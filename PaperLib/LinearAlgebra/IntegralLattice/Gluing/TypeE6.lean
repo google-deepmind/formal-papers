@@ -57,6 +57,8 @@ attain the minimal nonzero coset norm `4/3`.
 * J. H. Conway and N. J. A. Sloane, *Sphere Packings, Lattices and Groups*, Chapter 4, §8.
 * V. V. Nikulin, *Integral symmetric bilinear forms and some of their applications*, §1.4.
 * N. Bourbaki, *Lie Groups and Lie Algebras, Chapters 4--6*, Plate V.
+* Alexander Belavin, Sergej Parkhomenko, *Conformal bootstrap and Heterotic string Gepner
+  models*, arXiv:2406.15144 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -345,7 +347,7 @@ section SimpleRootsAndIsometry
 `α₃ = (e₂ - e₃, 0)`, `α₄ = (e₁ - e₂, 0)`, `α₅ = (e₀ - e₁, 0)`. -/
 def typeE₆GluedSimpleRoot (i : Fin 6) : (Fin 5 → ℚ) × ℚ :=
   Fin.cases (fun j ↦ if (j : ℕ) = 4 then 1 / 2 else -(1 / 2), 1 / 4)
-    (fun k ↦ (checkerboardSimpleRoot 5 (by decide) k.rev, 0)) i
+    (fun k ↦ (checkerboardSimpleRoot 5 (by decide) k, 0)) i
 
 @[simp]
 theorem typeE₆GluedSimpleRoot_zero :
@@ -355,7 +357,7 @@ theorem typeE₆GluedSimpleRoot_zero :
 
 @[simp]
 theorem typeE₆GluedSimpleRoot_succ (k : Fin 5) :
-    typeE₆GluedSimpleRoot k.succ = (checkerboardSimpleRoot 5 (by decide) k.rev, 0) := by
+    typeE₆GluedSimpleRoot k.succ = (checkerboardSimpleRoot 5 (by decide) k, 0) := by
   rw [typeE₆GluedSimpleRoot, Fin.cases_succ]
 
 private theorem typeE₆GluedSimpleRoot_zero_fst_sub_spinor :
@@ -384,7 +386,7 @@ theorem typeE₆GluedSimpleRoot_mem_typeE₆GluedLattice (i : Fin 6) :
     rw [hdiff, mem_typeE₆GluedLattice_left_iff, checkerboardLattice_carrier]
     exact typeE₆GluedSimpleRoot_zero_fst_sub_spinor
   · rw [typeE₆GluedSimpleRoot_succ, mem_typeE₆GluedLattice_left_iff, checkerboardLattice_carrier]
-    exact checkerboardSimpleRoot_mem_checkerboardCarrier (by decide) k.rev
+    exact checkerboardSimpleRoot_mem_checkerboardCarrier (by decide) k
 
 private theorem typeE₆GluedSimpleRoot_zero_form_succ (k : Fin 5) :
     typeE₆GluedLattice.form (typeE₆GluedSimpleRoot 0) (typeE₆GluedSimpleRoot k.succ) =
@@ -392,10 +394,14 @@ private theorem typeE₆GluedSimpleRoot_zero_form_succ (k : Fin 5) :
   rw [typeE₆GluedLattice_form_apply, typeE₆GluedSimpleRoot_zero, typeE₆GluedSimpleRoot_succ]
   dsimp only
   rw [mul_zero, add_zero, Fin.sum_univ_five]
-  fin_cases k <;>
-    simp [checkerboardSimpleRoot_apply, TauCeti.DynkinType.typeDSimpleRoot_of_add_one_lt,
-      TauCeti.DynkinType.typeDSimpleRoot_of_not_add_one_lt, CartanMatrix.E]
-  norm_num
+  refine Fin.cases ?_ (fun k ↦ ?_) k
+  · have h0 : TauCeti.DynkinType.typeDSimpleRoot 5 (by decide) 0 = _ :=
+      TauCeti.DynkinType.typeDSimpleRoot_zero (n := 5) (by decide)
+    simp [checkerboardSimpleRoot_apply, h0, CartanMatrix.E]
+  · fin_cases k <;>
+      simp [checkerboardSimpleRoot_apply, TauCeti.DynkinType.typeDSimpleRoot_of_pos,
+        CartanMatrix.E]
+    norm_num
 
 /-- **Gram matrix of `typeE₆GluedSimpleRoot`**: the ambient form on `typeE₆GluedSimpleRoot`
 matches `CartanMatrix.E 6`. -/
@@ -414,8 +420,8 @@ theorem form_typeE₆GluedSimpleRoot_typeE₆GluedSimpleRoot (i j : Fin 6) :
     dsimp only
     rw [mul_zero, add_zero, ← checkerboardLattice_form_apply,
       checkerboardLattice_form_checkerboardSimpleRoot_checkerboardSimpleRoot (by decide)]
-    have hmat : CartanMatrix.D 5 k₁.rev k₂.rev = CartanMatrix.E 6 k₁.succ k₂.succ := by
-      revert k₁ k₂; decide
+    have hmat : CartanMatrix.D 5 k₁ k₂ = CartanMatrix.E 6 k₁.succ k₂.succ := by
+      fin_cases k₁ <;> fin_cases k₂ <;> simp [CartanMatrix.D, CartanMatrix.E]
     exact_mod_cast hmat
 
 private theorem exists_zsmul_quarter_of_mem_typeE₆GluedLattice {u : Fin 5 → ℚ} {x : ℚ}
@@ -425,7 +431,7 @@ private theorem exists_zsmul_quarter_of_mem_typeE₆GluedLattice {u : Fin 5 → 
   have hxmem : (Submodule.Quotient.mk ⟨x, hx⟩ : (rankOne 12).DiscriminantGroup) ∈
       typeE₆RankOneGlueSubgroup := by
     rw [← hγ]
-    exact (typeE₆GlueEquiv _).2
+    exact (typeE₆GlueEquiv _).property
   obtain ⟨c, hc⟩ := (mem_typeE₆RankOneGlueSubgroup_iff _).mp hxmem
   have hcmem : (c : ℚ) * (1 / 4) ∈ (rankOne 12).dualCarrier :=
     (mem_rankOne_dualCarrier_iff 12 _).mpr ⟨3 * c, by push_cast; ring⟩
@@ -471,8 +477,8 @@ theorem span_range_typeE₆GluedSimpleRoot :
           Submodule.span ℤ (Set.range typeE₆GluedSimpleRoot) := by
       rw [Submodule.map_span, Submodule.span_le]
       rintro _ ⟨_, ⟨j, rfl⟩, rfl⟩
-      refine Submodule.subset_span ⟨j.rev.succ, ?_⟩
-      rw [typeE₆GluedSimpleRoot_succ, Fin.rev_rev]
+      refine Submodule.subset_span ⟨j.succ, ?_⟩
+      rw [typeE₆GluedSimpleRoot_succ]
       rfl
     have hinl : (u - r • (typeE₆GluedSimpleRoot 0).1, (0 : ℚ)) ∈
         Submodule.span ℤ (Set.range typeE₆GluedSimpleRoot) :=
@@ -505,15 +511,13 @@ theorem linearIndependent_typeE₆GluedSimpleRoot :
     have h := congrArg (LinearMap.fst ℤ (Fin 5 → ℚ) ℚ) hg
     simp only [map_sum, map_zsmul, map_zero, LinearMap.fst_apply] at h
     rwa [Fin.sum_univ_succ, hg0, zero_smul, zero_add] at h
-  have hfst' : ∑ j : Fin 5, g j.rev.succ • checkerboardSimpleRoot 5 (by decide) j = 0 := by
-    rw [← hfst]
-    refine (Fintype.sum_equiv Fin.revPerm _ _ fun k ↦ ?_).symm
-    simp [typeE₆GluedSimpleRoot_succ]
+  have hfst' : ∑ j : Fin 5, g j.succ • checkerboardSimpleRoot 5 (by decide) j = 0 := by
+    simpa [typeE₆GluedSimpleRoot_succ] using hfst
   have hlin := (Fintype.linearIndependent_iff.mp
     (linearIndependent_checkerboardSimpleRoot (n := 5) (by decide))) _ hfst'
   intro i
   refine Fin.cases hg0 (fun k ↦ ?_) i
-  simpa using hlin k.rev
+  exact hlin k
 
 /-- **Simple-root `ℤ`-basis of `typeE₆GluedLattice`**. -/
 noncomputable def typeE₆GluedBasis : Module.Basis (Fin 6) ℤ typeE₆GluedLattice :=

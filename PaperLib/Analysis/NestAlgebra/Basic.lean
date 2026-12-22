@@ -450,10 +450,10 @@ theorem exists_lt_norm_sub_proj_lt (hL : IsNest L) (hbot : ⊥ < P) (hpred : pre
   have : Nonempty S := ⟨⟨⊥, hL.isSubspaceLattice.bot_mem, hbot⟩⟩
   have : IsDirectedOrder S := ⟨fun ⟨A, hA⟩ ⟨B, hB⟩ ↦
     (hL.total hA.1 hB.1).elim (fun h ↦ ⟨⟨B, hB⟩, h, le_rfl⟩) fun h ↦ ⟨⟨A, hA⟩, le_rfl, h⟩⟩
-  have hsup : ⨆ q : S, q.1 = P := by rw [← hpred, predProj_def, sSup_eq_iSup']
-  have htend : Tendsto (fun q : S ↦ q.1.proj x) atTop (𝓝 (P.proj x)) := by
+  have hsup : ⨆ q : S, q.val = P := by rw [← hpred, predProj_def, sSup_eq_iSup']
+  have htend : Tendsto (fun q : S ↦ q.val.proj x) atTop (𝓝 (P.proj x)) := by
     simpa only [hsup] using
-      ClosedSubmodule.tendsto_proj_iSup_of_directed (P := fun q : S ↦ q.1) (fun _ _ h ↦ h) x
+      ClosedSubmodule.tendsto_proj_iSup_of_directed (P := fun q : S ↦ q.val) (fun _ _ h ↦ h) x
   obtain ⟨⟨Q, hQL, hQP⟩, hdist⟩ := ((Metric.tendsto_nhds.mp htend) ε hε).exists
   exact ⟨Q, hQL, hQP, by rwa [dist_comm, dist_eq_norm] at hdist⟩
 

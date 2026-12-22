@@ -46,6 +46,13 @@ Defines the `k`-uniform expansion `G.uniformExpansion k` of a finite simple grap
   `SimpleGraph.singleTuranDensity_uniformExpansion_top_four_three`,
   `SimpleGraph.singleTuranDensity_uniformExpansion_top_three_three`,
   `SimpleGraph.singleTuranDensity_uniformExpansion_top_three_one_ne`
+- Shadow-graph clique-freeness (`PaperLib.Combinatorics.Hypergraph`):
+  `exists_cliqueFree_shadowGraph_of_not_embeds_uniformExpansion_top`
+
+## References
+
+* David Conlon, Bjarne Schülke, *Hypergraphs accumulate infinitely often*, arXiv:2506.03080
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -63,13 +70,13 @@ section UniformExpansion
 private def expansionEdge {U : Type*} [Fintype U] [DecidableEq U]
     {G : SimpleGraph U} [DecidableRel G.Adj] (k : ℕ) (e : ↥G.edgeFinset) :
     Finset (U ⊕ (↥G.edgeFinset × Fin (k - 2))) :=
-  e.1.toFinset.image Sum.inl ∪
+  e.val.toFinset.image Sum.inl ∪
     (Finset.univ : Finset (Fin (k - 2))).image (fun i ↦ Sum.inr (e, i))
 
 private lemma card_expansionEdge {U : Type*} [Fintype U] [DecidableEq U]
     {G : SimpleGraph U} [DecidableRel G.Adj] {k : ℕ} (hk : 2 ≤ k) (e : ↥G.edgeFinset) :
     #(expansionEdge k e) = k := by
-  have hdisj : Disjoint (e.1.toFinset.image (Sum.inl : U → U ⊕ (↥G.edgeFinset × Fin (k - 2))))
+  have hdisj : Disjoint (e.val.toFinset.image (Sum.inl : U → U ⊕ (↥G.edgeFinset × Fin (k - 2))))
       ((Finset.univ : Finset (Fin (k - 2))).image (fun i ↦ Sum.inr (e, i))) :=
     Finset.disjoint_left.mpr fun _ hx₁ hx₂ ↦ by
       rcases Finset.mem_image.mp hx₁ with ⟨_, _, rfl⟩
@@ -97,7 +104,7 @@ def uniformExpansion {U : Type*} [Fintype U] [DecidableEq U]
     (G : SimpleGraph U) [DecidableRel G.Adj] (k : ℕ) :
     UniformHypergraph k (U ⊕ (↥G.edgeFinset × Fin (k - 2))) where
   edges := if 2 ≤ k then (Finset.univ : Finset ↥G.edgeFinset).image fun e ↦
-    e.1.toFinset.image Sum.inl ∪
+    e.val.toFinset.image Sum.inl ∪
       (Finset.univ : Finset (Fin (k - 2))).image (fun i ↦ Sum.inr (e, i))
     else ∅
   edge_card _ hf := by
@@ -111,7 +118,7 @@ lemma uniformExpansion_def {U : Type*} [Fintype U] [DecidableEq U]
     (G : SimpleGraph U) [DecidableRel G.Adj] (k : ℕ) :
     G.uniformExpansion k =
       ⟨if 2 ≤ k then (Finset.univ : Finset ↥G.edgeFinset).image fun e ↦
-        e.1.toFinset.image Sum.inl ∪
+        e.val.toFinset.image Sum.inl ∪
           (Finset.univ : Finset (Fin (k - 2))).image (fun i ↦ Sum.inr (e, i))
         else ∅,
         fun _ hf ↦ by
@@ -126,7 +133,7 @@ lemma uniformExpansion_def {U : Type*} [Fintype U] [DecidableEq U]
     {f : Finset (U ⊕ (↥G.edgeFinset × Fin (k - 2)))} :
     f ∈ (G.uniformExpansion k).edges ↔
       2 ≤ k ∧ ∃ e : ↥G.edgeFinset,
-        e.1.toFinset.image Sum.inl ∪
+        e.val.toFinset.image Sum.inl ∪
           (Finset.univ : Finset (Fin (k - 2))).image (fun i ↦ Sum.inr (e, i)) = f := by
   rw [uniformExpansion_def]; by_cases hk : 2 ≤ k <;> simp [hk]
 
@@ -155,11 +162,11 @@ theorem uniformExpansion_two_iso {U : Type*} [Fintype U] [DecidableEq U]
   have hfin0 : (Finset.univ : Finset (Fin (2 - 2))) = ∅ := by ext i; exact absurd i.isLt (by omega)
   rw [mem_edges_uniformExpansion_iff]
   refine ⟨fun ⟨_, ed, hed⟩ ↦ ?_, fun heG ↦ ?_⟩
-  · have ⟨u, v, huvEq⟩ : ∃ u v : U, ed.1 = s(u, v) := Sym2.ind (fun u v ↦ ⟨u, v, rfl⟩) ed.1
+  · have ⟨u, v, huvEq⟩ : ∃ u v : U, ed.val = s(u, v) := Sym2.ind (fun u v ↦ ⟨u, v, rfl⟩) ed.val
     have he_eq : e = {Sum.inl u, Sum.inl v} := by
       rw [← hed, hfin0, Finset.image_empty, Finset.union_empty, huvEq]; ext x; simp [eq_comm]
     have hmap : e.map φ.toEmbedding = {u, v} := by rw [he_eq]; ext w; simp [φ]
-    rw [hmap, insert_mem_toUniformHypergraph_edges]; exact G.mem_edgeFinset.mp (huvEq ▸ ed.2)
+    rw [hmap, insert_mem_toUniformHypergraph_edges]; exact G.mem_edgeFinset.mp (huvEq ▸ ed.property)
   · rcases Finset.card_eq_two.mp he with ⟨x, y, _, rfl⟩
     rcases x with u | p; swap; · exact absurd p.2.isLt (by omega)
     rcases y with v | p; swap; · exact absurd p.2.isLt (by omega)
@@ -189,7 +196,7 @@ private lemma not_embeds_uniformExpansion_cliqueHypergraph_turan {U : Type*} [Fi
   rcases TauCeti.UniformHypergraph.isEmbed_iff.mp hf with ⟨hfinj, hfhom⟩
   let m := Fintype.card U - 1
   have hm_pos : 0 < m := by omega
-  let c : U → Fin m := fun u ↦ ⟨(f (Sum.inl u)).1 % m, Nat.mod_lt _ hm_pos⟩
+  let c : U → Fin m := fun u ↦ ⟨(f (Sum.inl u)).val % m, Nat.mod_lt _ hm_pos⟩
   obtain ⟨u, v, huv, hcuv⟩ := Fintype.exists_ne_map_eq_of_card_lt c
     (by rw [Fintype.card_fin]; omega : Fintype.card (Fin m) < Fintype.card U)
   let ed : ↥(⊤ : SimpleGraph U).edgeFinset :=
@@ -208,10 +215,10 @@ private lemma card_edges_cliqueHypergraph_turan_mul {m k : ℕ} (hm : 0 < m) (t 
     #(cliqueHypergraph k (turanGraph (m * t) m)).edges = m.choose k * t ^ k := by
   change #((turanGraph (m * t) m).cliqueFinset k) = m.choose k * t ^ k
   rw [PaperLib.SimpleGraph.card_cliqueFinset_turanGraph hm k]
-  have hterm : ∀ i : Fin m, (m * t + i.1) / m = t := fun i ↦ by
+  have hterm : ∀ i : Fin m, (m * t + i.val) / m = t := fun i ↦ by
     rw [Nat.mul_add_div hm, Nat.div_eq_of_lt i.isLt, add_zero]
   have hprod : ∀ S ∈ (Finset.univ : Finset (Fin m)).powersetCard k,
-      ∏ i ∈ S, ((m * t + i.1) / m) = t ^ k := fun S hS ↦ by
+      ∏ i ∈ S, ((m * t + i.val) / m) = t ^ k := fun S hS ↦ by
     rw [Finset.prod_congr rfl (fun i _ ↦ hterm i), Finset.prod_const,
       (Finset.mem_powersetCard.mp hS).2]
   rw [Finset.sum_congr rfl hprod, Finset.sum_const, Finset.card_powersetCard, Finset.card_univ,
@@ -285,14 +292,14 @@ private lemma cliqueFree_toSimpleGraph_of_not_embeds {U V : Type*} [Fintype U] [
   classical
   intro K hK
   let φ : U ≃ ↥K := (Fintype.equivFin U).trans (K.equivFinOfCardEq hK.card_eq).symm
-  let f : U → V := fun u ↦ (φ u).1
+  let f : U → V := fun u ↦ (φ u).val
   have hfinj : Function.Injective f := Subtype.val_injective.comp φ.injective
   have hfhom : (⊤ : SimpleGraph U).toUniformHypergraph.IsHom H f :=
     TauCeti.UniformHypergraph.isHom_iff.mpr fun e he ↦ by
       rw [mem_toUniformHypergraph_edges, isNClique_iff] at he
       rcases Finset.card_eq_two.mp he.2 with ⟨u, v, huv, rfl⟩
       rw [Finset.image_insert, Finset.image_singleton]
-      exact (hK.isClique (φ u).2 (φ v).2 (hfinj.ne huv)).2
+      exact (hK.isClique (φ u).property (φ v).property (hfinj.ne huv)).2
   rcases TauCeti.UniformHypergraph.isIso_iff.mp
       (uniformExpansion_two_iso (⊤ : SimpleGraph U)) with ⟨ψ⟩
   exact hfree (TauCeti.UniformHypergraph.embeds_iff.mpr
@@ -370,13 +377,13 @@ private lemma greedy_expansion_embedding {U V : Type*} [Fintype U] [DecidableEq 
     (f₀ : U → V) (hf₀_inj : Function.Injective f₀)
     (hf₀_dense : ∀ e : ↥(⊤ : SimpleGraph U).edgeFinset,
       Fintype.card (U ⊕ (↥(⊤ : SimpleGraph U).edgeFinset × Fin (k - 2))) *
-        (Fintype.card V - 2).choose (k - 3) < H'.codegree (e.1.toFinset.image f₀))
+        (Fintype.card V - 2).choose (k - 3) < H'.codegree (e.val.toFinset.image f₀))
     (E : Finset ↥(⊤ : SimpleGraph U).edgeFinset) :
     ∃ g : ↥(⊤ : SimpleGraph U).edgeFinset → Fin (k - 2) → V,
       (∀ e ∈ E, Function.Injective (g e)) ∧
       (∀ e₁ ∈ E, ∀ e₂ ∈ E, e₁ ≠ e₂ → ∀ i₁ i₂, g e₁ i₁ ≠ g e₂ i₂) ∧
       (∀ e ∈ E, ∀ i : Fin (k - 2), ∀ u : U, g e i ≠ f₀ u) ∧
-      (∀ e ∈ E, e.1.toFinset.image f₀ ∪ (Finset.univ : Finset (Fin (k - 2))).image (g e) ∈
+      (∀ e ∈ E, e.val.toFinset.image f₀ ∪ (Finset.univ : Finset (Fin (k - 2))).image (g e) ∈
         H'.edges) := by
   classical
   let M := Fintype.card (U ⊕ (↥(⊤ : SimpleGraph U).edgeFinset × Fin (k - 2)))
@@ -389,7 +396,7 @@ private lemma greedy_expansion_embedding {U V : Type*} [Fintype U] [DecidableEq 
     rcases ih with ⟨g, hg_inj, hg_disj, hg_core, hg_edge⟩
     let used : Finset V := (Finset.univ.image f₀) ∪
       (E.biUnion fun e' ↦ (Finset.univ : Finset (Fin (k - 2))).image (g e'))
-    let P : Finset V := e.1.toFinset.image f₀
+    let P : Finset V := e.val.toFinset.image f₀
     have hPcard : #P = 2 := by
       rw [Finset.card_image_of_injective _ hf₀_inj,
         (⊤ : SimpleGraph U).card_toFinset_mem_edgeFinset]
@@ -456,12 +463,12 @@ private lemma greedy_expansion_embedding {U V : Type*} [Fintype U] [DecidableEq 
         Finset.mem_filter.mpr ⟨hh_edges, Finset.insert_subset_iff.mpr ⟨hzh', hPh⟩⟩⟩)
     let ψ : Fin (k - 2) ≃ ↥(h \ P) := (Finset.equivFinOfCardEq hdiff_card).symm
     let g' : ↥(⊤ : SimpleGraph U).edgeFinset → Fin (k - 2) → V :=
-      fun e' i ↦ if e' = e then (ψ i).1 else g e' i
-    have hg'_e : ∀ i, g' e i = (ψ i).1 := fun i ↦ ite_eq_left_iff.mpr fun hne ↦ absurd rfl hne
+      fun e' i ↦ if e' = e then (ψ i).val else g e' i
+    have hg'_e : ∀ i, g' e i = (ψ i).val := fun i ↦ ite_eq_left_iff.mpr fun hne ↦ absurd rfl hne
     have hg'_ne : ∀ {e'}, e' ≠ e → ∀ i, g' e' i = g e' i :=
       fun hne i ↦ ite_eq_right_iff.mpr fun hEq ↦ absurd hEq hne
-    have hdisj_used : ∀ i {v}, v ∈ used → (ψ i).1 ≠ v :=
-      fun i _ hv hEq ↦ Finset.disjoint_left.mp hdiff_disj (ψ i).2 (hEq ▸ hv)
+    have hdisj_used : ∀ i {v}, v ∈ used → (ψ i).val ≠ v :=
+      fun i _ hv hEq ↦ Finset.disjoint_left.mp hdiff_disj (ψ i).property (hEq ▸ hv)
     refine ⟨g', fun e' he' ↦ ?_, fun e₁ he₁ e₂ he₂ hne i₁ i₂ ↦ ?_, fun e' he' i u ↦ ?_,
       fun e' he' ↦ ?_⟩
     · rcases Finset.mem_insert.mp he' with he'eq | he'E
@@ -486,7 +493,7 @@ private lemma greedy_expansion_embedding {U V : Type*} [Fintype U] [DecidableEq 
       · subst he'eq
         have himg : (Finset.univ : Finset (Fin (k - 2))).image (g' e') = h \ P := by
           ext z; simp only [Finset.mem_image, Finset.mem_univ, true_and]
-          exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (hg'_e i ▸ (ψ i).2), fun hz ↦
+          exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (hg'_e i ▸ (ψ i).property), fun hz ↦
             ⟨ψ.symm ⟨z, hz⟩, (hg'_e _).trans (congrArg Subtype.val (ψ.apply_symm_apply ⟨z, hz⟩))⟩⟩
         change P ∪ (Finset.univ : Finset (Fin (k - 2))).image (g' e') ∈ H'.edges
         rwa [himg, Finset.union_sdiff_of_subset hPh]
@@ -503,14 +510,14 @@ private lemma cliqueFree_shadowGraph_of_dense {U V : Type*} [Fintype U] [Decidab
   classical
   intro K hK
   let φ : U ≃ ↥K := (Fintype.equivFin U).trans (K.equivFinOfCardEq hK.card_eq).symm
-  let f₀ : U → V := fun u ↦ (φ u).1
+  let f₀ : U → V := fun u ↦ (φ u).val
   have hf₀_inj : Function.Injective f₀ := Subtype.val_injective.comp φ.injective
   have hf₀_dense : ∀ e : ↥(⊤ : SimpleGraph U).edgeFinset,
       Fintype.card (U ⊕ (↥(⊤ : SimpleGraph U).edgeFinset × Fin (k - 2))) *
-        (Fintype.card V - 2).choose (k - 3) < H'.codegree (e.1.toFinset.image f₀) := fun e ↦ by
+        (Fintype.card V - 2).choose (k - 3) < H'.codegree (e.val.toFinset.image f₀) := fun e ↦ by
     rcases Finset.card_eq_two.mp ((⊤ : SimpleGraph U).card_toFinset_mem_edgeFinset e) with
       ⟨u, v, huv, huvEq⟩
-    rcases hK.isClique (φ u).2 (φ v).2 (hf₀_inj.ne huv) with ⟨hne, e₀, he₀, hsub⟩
+    rcases hK.isClique (φ u).property (φ v).property (hf₀_inj.ne huv) with ⟨hne, e₀, he₀, hsub⟩
     rw [huvEq, Finset.image_insert, Finset.image_singleton]
     exact hdense e₀ he₀ (f₀ u) (hsub (Finset.mem_insert_self _ _))
       (f₀ v) (hsub (Finset.mem_insert_of_mem (Finset.mem_singleton_self _))) hne
@@ -713,19 +720,20 @@ theorem singleTuranDensity_uniformExpansion_top_three_three :
     IsPartite ((⊤ : SimpleGraph (Fin 3)).uniformExpansion 3) ∧
       singleTuranDensity ((⊤ : SimpleGraph (Fin 3)).uniformExpansion 3) = 0 := by
   let c : (Fin 3 ⊕ (↥(⊤ : SimpleGraph (Fin 3)).edgeFinset × Fin (3 - 2))) → Fin 3 :=
-    Sum.elim id fun p ↦ Sym2.lift ⟨fun u v ↦ -(u + v), fun _ _ ↦ by dsimp only; rw [add_comm]⟩ p.1.1
+    Sum.elim id fun p ↦ Sym2.lift ⟨fun u v ↦ -(u +
+        v), fun _ _ ↦ by dsimp only; rw [add_comm]⟩ p.1.val
   have hc : IsPartite ((⊤ : SimpleGraph (Fin 3)).uniformExpansion 3) := by
     rw [TauCeti.UniformHypergraph.isPartite_iff]
     refine ⟨c, fun f hf ↦ ?_⟩
     rcases (mem_edges_uniformExpansion_iff.mp hf).2 with ⟨ed, rfl⟩
-    have ⟨u, v, huvEq⟩ : ∃ u v : Fin 3, ed.1 = s(u, v) := Sym2.ind (fun u v ↦ ⟨u, v, rfl⟩) ed.1
+    have ⟨u, v, huvEq⟩ : ∃ u v : Fin 3, ed.val = s(u, v) := Sym2.ind (fun u v ↦ ⟨u, v, rfl⟩) ed.val
     have huve : u ≠ v :=
-      (top_adj u v).mp ((⊤ : SimpleGraph (Fin 3)).mem_edgeFinset.mp (huvEq ▸ ed.2))
-    have hto : ed.1.toFinset = {u, v} := by rw [huvEq]; ext w; simp
+      (top_adj u v).mp ((⊤ : SimpleGraph (Fin 3)).mem_edgeFinset.mp (huvEq ▸ ed.property))
+    have hto : ed.val.toFinset = {u, v} := by rw [huvEq]; ext w; simp
     have hc_ed : c (Sum.inr (ed, 0)) = -(u + v) := by simp [c, huvEq]
     have hu_ne : u ≠ -(u + v) := (by decide : ∀ a b : Fin 3, a ≠ b → a ≠ -(a + b)) u v huve
     have hv_ne : v ≠ -(u + v) := (by decide : ∀ a b : Fin 3, a ≠ b → b ≠ -(a + b)) u v huve
-    have hmem : ∀ x ∈ (ed.1.toFinset.image Sum.inl ∪
+    have hmem : ∀ x ∈ (ed.val.toFinset.image Sum.inl ∪
         (Finset.univ : Finset (Fin (3 - 2))).image (fun i ↦ Sum.inr (ed, i))),
         x = Sum.inl u ∨ x = Sum.inl v ∨ x = Sum.inr (ed, 0) := fun x hx ↦ by
       simp only [Finset.mem_union, Finset.mem_image, Finset.mem_univ, true_and, hto,
@@ -762,3 +770,51 @@ theorem singleTuranDensity_uniformExpansion_top_three_one_ne :
 end Witnesses
 
 end SimpleGraph
+
+namespace PaperLib.Combinatorics.Hypergraph
+
+/-- For `k ≥ 3` and any `k`-uniform hypergraph `H` on a finite vertex set `V` avoiding
+`(⊤ : SimpleGraph U).uniformExpansion k`, iterative light-pair deletion produces a dense
+subhypergraph `H' ⊆ H` and a `K_{|U|}`-free `2`-shadow graph `G` on `V` satisfying
+`#H.edges ≤ #H'.edges + |V(⊤.uniformExpansion k)| * |V| ^ (k - 1)`,
+`#H'.edges ≤ #(G.cliqueFinset k)`, and `G.Adj u v ↔ u ≠ v ∧ ∃ e ∈ H'.edges, {u, v} ⊆ e`. -/
+theorem exists_cliqueFree_shadowGraph_of_not_embeds_uniformExpansion_top
+    {U V : Type*} [Fintype U] [DecidableEq U] [Fintype V] [DecidableEq V]
+    {k : ℕ} (hk : 3 ≤ k) {H : UniformHypergraph k V}
+    (hfree : ¬ ((⊤ : SimpleGraph U).uniformExpansion k).Embeds H) :
+    ∃ (G : SimpleGraph V) (_ : DecidableRel G.Adj) (H' : UniformHypergraph k V),
+      H'.edges ⊆ H.edges ∧
+      #H.edges ≤ #H'.edges +
+        Fintype.card (U ⊕ (↥(⊤ : SimpleGraph U).edgeFinset × Fin (k - 2))) *
+          Fintype.card V ^ (k - 1) ∧
+      #H'.edges ≤ #(G.cliqueFinset k) ∧
+      G.CliqueFree (Fintype.card U) ∧
+      ∀ ⦃u v : V⦄, G.Adj u v ↔ u ≠ v ∧ ∃ e ∈ H'.edges, ({u, v} : Finset V) ⊆ e := by
+  classical
+  let M := Fintype.card (U ⊕ (↥(⊤ : SimpleGraph U).edgeFinset × Fin (k - 2)))
+  rcases SimpleGraph.exists_dense_core_aux (M * (Fintype.card V - 2).choose (k - 3))
+      (#H.edges) H rfl with ⟨H', hH'sub, hH'card, hH'dense⟩
+  have hH'free : ¬ ((⊤ : SimpleGraph U).uniformExpansion k).Embeds H' := fun hemb ↦ by
+    rcases TauCeti.UniformHypergraph.embeds_iff.mp hemb with ⟨f, hf⟩
+    rcases TauCeti.UniformHypergraph.isEmbed_iff.mp hf with ⟨hfinj, hfhom⟩
+    exact hfree (TauCeti.UniformHypergraph.embeds_iff.mpr ⟨f,
+      TauCeti.UniformHypergraph.isEmbed_iff.mpr ⟨hfinj, hfhom.mono_right hH'sub⟩⟩)
+  refine ⟨SimpleGraph.shadowGraph H', inferInstance, H', hH'sub, ?_,
+    SimpleGraph.card_edges_le_cliqueFinset_shadowGraph H',
+    SimpleGraph.cliqueFree_shadowGraph_of_dense hH'dense hH'free, fun _ _ ↦ Iff.rfl⟩
+  have hp1 : #(SimpleGraph.activePairs H) ≤ Fintype.card V ^ 2 :=
+    (SimpleGraph.card_activePairs_le H).trans (Nat.choose_le_pow (Fintype.card V) 2)
+  have hp2 : (Fintype.card V - 2).choose (k - 3) ≤ Fintype.card V ^ (k - 3) :=
+    (Nat.choose_le_pow (Fintype.card V - 2) (k - 3)).trans
+      (Nat.pow_le_pow_left (Nat.sub_le (Fintype.card V) 2) _)
+  have hpow : Fintype.card V ^ 2 * Fintype.card V ^ (k - 3) = Fintype.card V ^ (k - 1) := by
+    rw [← pow_add]; congr 1; omega
+  calc #H.edges
+      ≤ #H'.edges + #(SimpleGraph.activePairs H) * (M * (Fintype.card V - 2).choose (k - 3)) :=
+        hH'card
+    _ ≤ #H'.edges + Fintype.card V ^ 2 * (M * Fintype.card V ^ (k - 3)) :=
+        Nat.add_le_add_left (Nat.mul_le_mul hp1 (Nat.mul_le_mul_left M hp2)) _
+    _ = #H'.edges + M * Fintype.card V ^ (k - 1) := by
+        rw [← hpow]; ring
+
+end PaperLib.Combinatorics.Hypergraph

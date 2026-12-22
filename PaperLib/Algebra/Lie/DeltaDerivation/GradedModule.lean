@@ -79,6 +79,8 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   York, 1972, doi:10.1007/978-1-4612-6398-2.
 * C. A. Weibel, *An Introduction to Homological Algebra*, Cambridge University Press, 1994,
   doi:10.1017/cbo9781139644136.
+* Arezoo Zohrabi, Pasha Zusmanovich, *A $\delta$-first Whitehead Lemma*, arXiv:2211.06645 (2022)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -134,14 +136,14 @@ theorem homogeneousComponent_mem_of_mem (D : L →ₗ[R] V) (α : G)
     {β : G} {x : L} (hx : x ∈ ℒ β) :
     homogeneousComponent ℒ ℳ D α x ∈ ℳ (β + α) := by
   rw [homogeneousComponent_apply_of_mem ℒ ℳ D α hx]
-  exact (DirectSum.decompose ℳ (D x) (β + α)).2
+  exact (DirectSum.decompose ℳ (D x) (β + α)).property
 
 /-- The homogeneous component of the zero map is zero. -/
 @[simp]
 theorem homogeneousComponent_zero (α : G) :
     homogeneousComponent ℒ ℳ (0 : L →ₗ[R] V) α = 0 := by
   refine DirectSum.decompose_lhom_ext ℒ fun β ↦ LinearMap.ext fun x ↦ ?_
-  simp [homogeneousComponent_apply_of_mem ℒ ℳ _ α x.2]
+  simp [homogeneousComponent_apply_of_mem ℒ ℳ _ α x.property]
 
 /-- Taking a homogeneous component is additive in `D`. -/
 @[simp]
@@ -149,7 +151,7 @@ theorem homogeneousComponent_add (D₁ D₂ : L →ₗ[R] V) (α : G) :
     homogeneousComponent ℒ ℳ (D₁ + D₂) α =
       homogeneousComponent ℒ ℳ D₁ α + homogeneousComponent ℒ ℳ D₂ α := by
   refine DirectSum.decompose_lhom_ext ℒ fun β ↦ LinearMap.ext fun x ↦ ?_
-  simp [homogeneousComponent_apply_of_mem ℒ ℳ _ α x.2]
+  simp [homogeneousComponent_apply_of_mem ℒ ℳ _ α x.property]
 
 /-- Taking a homogeneous component commutes with subtraction. -/
 @[simp]
@@ -157,7 +159,7 @@ theorem homogeneousComponent_sub (D₁ D₂ : L →ₗ[R] V) (α : G) :
     homogeneousComponent ℒ ℳ (D₁ - D₂) α =
       homogeneousComponent ℒ ℳ D₁ α - homogeneousComponent ℒ ℳ D₂ α := by
   refine DirectSum.decompose_lhom_ext ℒ fun β ↦ LinearMap.ext fun x ↦ ?_
-  simp [homogeneousComponent_apply_of_mem ℒ ℳ _ α x.2, DirectSum.sub_apply]
+  simp [homogeneousComponent_apply_of_mem ℒ ℳ _ α x.property, DirectSum.sub_apply]
 
 /-- Taking a homogeneous component commutes with negation. -/
 @[simp]
@@ -170,7 +172,7 @@ theorem homogeneousComponent_neg (D : L →ₗ[R] V) (α : G) :
 theorem homogeneousComponent_smul (r : R) (D : L →ₗ[R] V) (α : G) :
     homogeneousComponent ℒ ℳ (r • D) α = r • homogeneousComponent ℒ ℳ D α := by
   refine DirectSum.decompose_lhom_ext ℒ fun β ↦ LinearMap.ext fun x ↦ ?_
-  simp [homogeneousComponent_apply_of_mem ℒ ℳ _ α x.2, DirectSum.smul_apply]
+  simp [homogeneousComponent_apply_of_mem ℒ ℳ _ α x.property, DirectSum.smul_apply]
 
 /-- Taking a homogeneous component commutes with finite sums. -/
 theorem homogeneousComponent_sum {ι : Type*} (s : Finset ι) (f : ι → L →ₗ[R] V) (α : G) :
@@ -188,8 +190,8 @@ theorem homogeneousComponent_eq_self_of_homogeneous {D : L →ₗ[R] V} {γ : G}
     homogeneousComponent ℒ ℳ D γ = D := by
   refine DirectSum.decompose_lhom_ext ℒ fun β ↦ LinearMap.ext fun x ↦ ?_
   simp only [LinearMap.comp_apply, Submodule.coe_subtype,
-    homogeneousComponent_apply_of_mem ℒ ℳ D γ x.2]
-  exact DirectSum.decompose_of_mem_same ℳ (hD β x.1 x.2)
+    homogeneousComponent_apply_of_mem ℒ ℳ D γ x.property]
+  exact DirectSum.decompose_of_mem_same ℳ (hD β x.val x.property)
 
 /-- For `α ≠ γ`, the degree-`α` homogeneous component of a degree-`γ` homogeneous map vanishes. -/
 theorem homogeneousComponent_eq_zero_of_homogeneous_of_ne {D : L →ₗ[R] V} {α γ : G}
@@ -197,8 +199,8 @@ theorem homogeneousComponent_eq_zero_of_homogeneous_of_ne {D : L →ₗ[R] V} {�
     homogeneousComponent ℒ ℳ D α = 0 := by
   refine DirectSum.decompose_lhom_ext ℒ fun β ↦ LinearMap.ext fun x ↦ ?_
   simp only [LinearMap.comp_apply, Submodule.coe_subtype, LinearMap.zero_apply,
-    homogeneousComponent_apply_of_mem ℒ ℳ D α x.2]
-  exact DirectSum.decompose_of_mem_ne ℳ (hD β x.1 x.2)
+    homogeneousComponent_apply_of_mem ℒ ℳ D α x.property]
+  exact DirectSum.decompose_of_mem_ne ℳ (hD β x.val x.property)
     fun h ↦ hne (add_left_cancel h).symm
 
 /-- Taking the degree-`α` homogeneous component is idempotent. -/
@@ -223,7 +225,7 @@ theorem exists_homogeneousComponent_ne_zero {D : L →ₗ[R] V} (hD : D ≠ 0) :
   have hex : ∃ β : G, ∃ x ∈ ℒ β, D x ≠ 0 := by
     by_contra h
     push Not at h
-    exact hD (DirectSum.decompose_lhom_ext ℒ fun β ↦ LinearMap.ext fun x ↦ h β x.1 x.2)
+    exact hD (DirectSum.decompose_lhom_ext ℒ fun β ↦ LinearMap.ext fun x ↦ h β x.val x.property)
   obtain ⟨β, x, hx, hDx⟩ := hex
   have hdec : DirectSum.decompose ℳ (D x) ≠ 0 := by
     intro h0
@@ -259,7 +261,7 @@ theorem exists_finset_sum_homogeneousComponent_eq [Module.Finite R L] (D : L →
     rw [← DirectSum.sum_support_decompose ℒ x, map_sum, map_sum]
     refine Finset.sum_congr rfl fun β hβ ↦ ?_
     set xβ : L := (DirectSum.decompose ℒ x β : L)
-    have hxβ : xβ ∈ ℒ β := (DirectSum.decompose ℒ x β).2
+    have hxβ : xβ ∈ ℒ β := (DirectSum.decompose ℒ x β).property
     rw [LinearMap.sum_apply]
     simp_rw [homogeneousComponent_apply_of_mem ℒ ℳ D _ hxβ]
     have hsub :
@@ -314,7 +316,7 @@ variable (R L V) in
 @[expose]
 def homogeneousDeltaDerivationSubmodule (δ : R) (α : G) :
     Submodule R (deltaDerivationSubmodule R L V δ) where
-  carrier := {D | ∀ β : G, ∀ x ∈ ℒ β, D.1 x ∈ ℳ (β + α)}
+  carrier := {D | ∀ β : G, ∀ x ∈ ℒ β, D.val x ∈ ℳ (β + α)}
   zero_mem' := fun _ _ _ ↦ by simp
   add_mem' h₁ h₂ β x hx := (ℳ (β + α)).add_mem (h₁ β x hx) (h₂ β x hx)
   smul_mem' r _ h β x hx := (ℳ (β + α)).smul_mem r (h β x hx)
@@ -323,21 +325,21 @@ variable (R L V) in
 /-- Carrier set definition of `LieModule.homogeneousDeltaDerivationSubmodule`. -/
 theorem homogeneousDeltaDerivationSubmodule_def (δ : R) (α : G) :
     (homogeneousDeltaDerivationSubmodule R L V ℒ ℳ δ α : Set (deltaDerivationSubmodule R L V δ)) =
-      {D | ∀ β : G, ∀ x ∈ ℒ β, D.1 x ∈ ℳ (β + α)} := rfl
+      {D | ∀ β : G, ∀ x ∈ ℒ β, D.val x ∈ ℳ (β + α)} := rfl
 
 /-- Membership characterization for `LieModule.homogeneousDeltaDerivationSubmodule`. -/
 @[simp, grind =]
 theorem mem_homogeneousDeltaDerivationSubmodule_iff {δ : R} {α : G}
     {D : deltaDerivationSubmodule R L V δ} :
     D ∈ homogeneousDeltaDerivationSubmodule R L V ℒ ℳ δ α ↔
-      ∀ β : G, ∀ x ∈ ℒ β, D.1 x ∈ ℳ (β + α) := Iff.rfl
+      ∀ β : G, ∀ x ∈ ℒ β, D.val x ∈ ℳ (β + α) := Iff.rfl
 
 /-- Weight-`α` convention: membership in `homogeneousDeltaDerivationSubmodule R L V ℒ ℳ δ (-α)`
 means mapping `ℒ β` into `ℳ (β - α)` for every `β : G`. -/
 theorem mem_homogeneousDeltaDerivationSubmodule_neg_iff {δ : R} {α : G}
     {D : deltaDerivationSubmodule R L V δ} :
     D ∈ homogeneousDeltaDerivationSubmodule R L V ℒ ℳ δ (-α) ↔
-      ∀ β : G, ∀ x ∈ ℒ β, D.1 x ∈ ℳ (β - α) := by
+      ∀ β : G, ∀ x ∈ ℒ β, D.val x ∈ ℳ (β - α) := by
   simp only [mem_homogeneousDeltaDerivationSubmodule_iff, ← sub_eq_add_neg]
 
 end GradedDeltaDerivationSubmodule
@@ -359,12 +361,13 @@ private lemma decompose_bracket_of_mem {β : G} {x : L} (hx : x ∈ ℒ β) (v :
   | homogeneous w =>
     rename_i ν
     have hmem : ⁅x, (w : V)⁆ ∈ ℳ (β + ν) := by
-      simpa only [vadd_eq_add] using SetLike.GradedBracket.bracket_mem (ℒ := ℒ) (ℳ := ℳ) hx w.2
+      simpa only [vadd_eq_add] using SetLike.GradedBracket.bracket_mem (ℒ := ℒ) (ℳ :=
+          ℳ) hx w.property
     by_cases hν : ν = μ
     · subst hν
-      rw [DirectSum.decompose_of_mem_same ℳ hmem, DirectSum.decompose_of_mem_same ℳ w.2]
+      rw [DirectSum.decompose_of_mem_same ℳ hmem, DirectSum.decompose_of_mem_same ℳ w.property]
     · rw [DirectSum.decompose_of_mem_ne ℳ hmem (fun h ↦ hν (add_left_cancel h)),
-        DirectSum.decompose_of_mem_ne ℳ w.2 hν, lie_zero]
+        DirectSum.decompose_of_mem_ne ℳ w.property hν, lie_zero]
   | add v₁ v₂ ih₁ ih₂ =>
     simp only [lie_add, DirectSum.decompose_add, DirectSum.add_apply, Submodule.coe_add, ih₁, ih₂]
 
@@ -392,19 +395,20 @@ theorem IsDeltaDerivation.homogeneousComponent {δ : R} {D : L →ₗ[R] V}
     | homogeneous y =>
       rename_i γ
       have hxy : ⁅(x : L), (y : L)⁆ ∈ ℒ (β + γ) := by
-        simpa only [vadd_eq_add] using SetLike.GradedBracket.bracket_mem (ℒ := ℒ) (ℳ := ℒ) x.2 y.2
-      rw [homogeneousComponent_apply_of_mem ℒ ℳ D α hxy, hD x.1 y.1,
+        simpa only [vadd_eq_add] using SetLike.GradedBracket.bracket_mem (ℒ := ℒ) (ℳ :=
+            ℒ) x.property y.property
+      rw [homogeneousComponent_apply_of_mem ℒ ℳ D α hxy, hD x.val y.val,
         DirectSum.decompose_smul, DirectSum.decompose_sub, DirectSum.smul_apply,
         DirectSum.sub_apply, Submodule.coe_smul_of_tower, Submodule.coe_sub]
-      have h1 : (DirectSum.decompose ℳ ⁅(x : L), D y.1⁆ ((β + γ) + α) : V) =
-          ⁅(x : L), LieModule.homogeneousComponent ℒ ℳ D α y.1⁆ := by
-        rw [add_assoc, decompose_bracket_of_mem ℒ ℳ x.2 (D y.1) (γ + α),
-          homogeneousComponent_apply_of_mem ℒ ℳ D α y.2]
-      have h2 : (DirectSum.decompose ℳ ⁅(y : L), D x.1⁆ ((β + γ) + α) : V) =
-          ⁅(y : L), LieModule.homogeneousComponent ℒ ℳ D α x.1⁆ := by
+      have h1 : (DirectSum.decompose ℳ ⁅(x : L), D y.val⁆ ((β + γ) + α) : V) =
+          ⁅(x : L), LieModule.homogeneousComponent ℒ ℳ D α y.val⁆ := by
+        rw [add_assoc, decompose_bracket_of_mem ℒ ℳ x.property (D y.val) (γ + α),
+          homogeneousComponent_apply_of_mem ℒ ℳ D α y.property]
+      have h2 : (DirectSum.decompose ℳ ⁅(y : L), D x.val⁆ ((β + γ) + α) : V) =
+          ⁅(y : L), LieModule.homogeneousComponent ℒ ℳ D α x.val⁆ := by
         rw [show (β + γ) + α = γ + (β + α) by abel,
-          decompose_bracket_of_mem ℒ ℳ y.2 (D x.1) (β + α),
-          homogeneousComponent_apply_of_mem ℒ ℳ D α x.2]
+          decompose_bracket_of_mem ℒ ℳ y.property (D x.val) (β + α),
+          homogeneousComponent_apply_of_mem ℒ ℳ D α x.property]
       rw [h1, h2]
 
 /-- Projection of `LieModule.deltaDerivationSubmodule R L V δ` onto its degree-`α` homogeneous
@@ -412,15 +416,15 @@ component. -/
 @[expose]
 def homogeneousComponentSubmodule (δ : R) (α : G) :
     deltaDerivationSubmodule R L V δ →ₗ[R] deltaDerivationSubmodule R L V δ where
-  toFun D := ⟨homogeneousComponent ℒ ℳ D.1 α, D.2.homogeneousComponent ℒ ℳ α⟩
-  map_add' D₁ D₂ := Subtype.ext (homogeneousComponent_add ℒ ℳ D₁.1 D₂.1 α)
-  map_smul' r D := Subtype.ext (homogeneousComponent_smul ℒ ℳ r D.1 α)
+  toFun D := ⟨homogeneousComponent ℒ ℳ D.val α, D.property.homogeneousComponent ℒ ℳ α⟩
+  map_add' D₁ D₂ := Subtype.ext (homogeneousComponent_add ℒ ℳ D₁.val D₂.val α)
+  map_smul' r D := Subtype.ext (homogeneousComponent_smul ℒ ℳ r D.val α)
 
 /-- Underlying linear map of `LieModule.homogeneousComponentSubmodule`. -/
 @[simp, grind =]
 theorem homogeneousComponentSubmodule_apply (δ : R) (α : G)
     (D : deltaDerivationSubmodule R L V δ) :
-    (homogeneousComponentSubmodule ℒ ℳ δ α D : L →ₗ[R] V) = homogeneousComponent ℒ ℳ D.1 α := rfl
+    (homogeneousComponentSubmodule ℒ ℳ δ α D : L →ₗ[R] V) = homogeneousComponent ℒ ℳ D.val α := rfl
 
 /-- The degree-`α` homogeneous component of any `δ`-derivation lies in
 `LieModule.homogeneousDeltaDerivationSubmodule R L V ℒ ℳ δ α`. -/
@@ -428,7 +432,7 @@ theorem homogeneousComponentSubmodule_mem (δ : R) (α : G)
     (D : deltaDerivationSubmodule R L V δ) :
     homogeneousComponentSubmodule ℒ ℳ δ α D ∈
       homogeneousDeltaDerivationSubmodule R L V ℒ ℳ δ α :=
-  fun _ _ hx ↦ homogeneousComponent_mem_of_mem ℒ ℳ D.1 α hx
+  fun _ _ hx ↦ homogeneousComponent_mem_of_mem ℒ ℳ D.val α hx
 
 omit [LieModule R L V] in
 /-- Finiteness-free nonvanishing for graded `δ`-derivations: if `D ≠ 0` is a `δ`-derivation, then
@@ -468,7 +472,7 @@ theorem iSup_homogeneousDeltaDerivationSubmodule_eq_top [Module.Finite R L] (δ 
     ⨆ α : G, homogeneousDeltaDerivationSubmodule R L V ℒ ℳ δ α = ⊤ := by
   rw [eq_top_iff]
   intro D _
-  obtain ⟨F, hF⟩ := exists_finset_sum_homogeneousComponent_eq ℒ ℳ D.1
+  obtain ⟨F, hF⟩ := exists_finset_sum_homogeneousComponent_eq ℒ ℳ D.val
   have hsum : ∑ α ∈ F, homogeneousComponentSubmodule ℒ ℳ δ α D = D := by
     apply Subtype.ext
     simpa only [Submodule.coe_sum, homogeneousComponentSubmodule_apply] using hF
@@ -518,7 +522,7 @@ summand returns that summand. -/
 theorem decomposeDeltaDerivationEquiv_symm_of [Module.Finite R L] (δ : R) (α : G)
     (D : homogeneousDeltaDerivationSubmodule R L V ℒ ℳ δ α) :
     (decomposeDeltaDerivationEquiv R L V ℒ ℳ δ).symm
-      (DirectSum.of (fun γ : G ↦ homogeneousDeltaDerivationSubmodule R L V ℒ ℳ δ γ) α D) = D.1 :=
+      (DirectSum.of (fun γ : G ↦ homogeneousDeltaDerivationSubmodule R L V ℒ ℳ δ γ) α D) = D.val :=
   DirectSum.coeLinearMap_of _ α D
 
 /-- The `α`-th coordinate of `LieModule.decomposeDeltaDerivationEquiv` is the degree-`α`
@@ -553,10 +557,10 @@ theorem decomposeDeltaDerivationEquiv_apply_coe [Module.Finite R L] (δ : R)
   rw [hcomp]
   by_cases hα : α ∈ f.support
   · rw [Finset.sum_eq_single α]
-    · exact (Subtype.ext (homogeneousComponent_eq_self_of_homogeneous ℒ ℳ (f α).2)).symm
+    · exact (Subtype.ext (homogeneousComponent_eq_self_of_homogeneous ℒ ℳ (f α).property)).symm
     · intro γ _ hγα
       exact Subtype.ext
-        (homogeneousComponent_eq_zero_of_homogeneous_of_ne ℒ ℳ (f γ).2 (Ne.symm hγα))
+        (homogeneousComponent_eq_zero_of_homogeneous_of_ne ℒ ℳ (f γ).property (Ne.symm hγα))
     · intro hnot
       exact absurd hα hnot
   · have hfα : f α = 0 := DFinsupp.notMem_support_iff.mp hα
@@ -564,7 +568,7 @@ theorem decomposeDeltaDerivationEquiv_apply_coe [Module.Finite R L] (δ : R)
     symm
     refine Finset.sum_eq_zero fun γ hγ ↦ ?_
     have hγα : α ≠ γ := fun h ↦ hα (h ▸ hγ)
-    exact Subtype.ext (homogeneousComponent_eq_zero_of_homogeneous_of_ne ℒ ℳ (f γ).2 hγα)
+    exact Subtype.ext (homogeneousComponent_eq_zero_of_homogeneous_of_ne ℒ ℳ (f γ).property hγα)
 
 end GradedDeltaDerivation
 

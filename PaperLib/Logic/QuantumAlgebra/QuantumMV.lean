@@ -1,39 +1,45 @@
 module
 
 public import PaperLib.Logic.NonClassical.OrthomodularLattice
+public import PaperLib.Logic.QuantumAlgebra.QuantumMVAlgebra
 public import PaperLib.Logic.QuantumAlgebra.QuantumWajsberg
 
 /-!
 # Giuntini's Quantum-MV Algebras and Orthomodular Lattices
 
-This module formalizes Giuntini's quantum-MV (QMV) algebras (`QuantumMVAlgebra`), proves their
-definitional equivalence with Ciungu's quantum-Wajsberg algebras
-(`QuantumMVAlgebra.equivQuantumWajsbergAlgebra`), and establishes the Dvurečenskij–Pulmannová
+This module consolidates Giuntini's quantum-MV (QMV) algebras (`QuantumMVAlgebra`, an
+abbreviation for `RightQuantumMVAlgebra` from `PaperLib.Logic.QuantumAlgebra.QuantumMVAlgebra`)
+with the seven-axiom Giuntini constructor (`QuantumMVAlgebra.mk`), factors the equivalence with
+Ciungu's quantum-Wajsberg algebras (`QuantumMVAlgebra.equivQuantumWajsbergAlgebra`) through
+`QuantumWajsbergAlgebra.equivRightQuantumMVAlgebra`, and establishes the Dvurečenskij–Pulmannová
 characterization connecting orthomodular lattices and quantum-MV algebras, together with Boolean,
 Hilbert-subspace, and six-element benzene ortholattice witnesses.
 
 It establishes:
-- Giuntini's equational axiomatization of `QuantumMVAlgebra` in signature `(⊕, *, 0, 1)`, together
-  with derived operations `qmvMul` ($x \odot y$), `qmvCap` ($x \sqcap_{\mathrm{QMV}} y$), and
-  `qmvCup` ($x \sqcup_{\mathrm{QMV}} y$), and the derivation of $1 \oplus x = 1$ and
-  $x \oplus 1 = 1$ directly from Giuntini's seven axioms.
-- Exact bundled equivalence `QuantumMVAlgebra.equivQuantumWajsbergAlgebra` via
-  $x \to y := x^* \oplus y$ and $x \oplus y := x^* \to y$, identifying `qmvMul` with `odot`,
-  `qmvCap` with `cap`, `qmvCup` with `cup`, and `qmvCompl` with `bCompl`.
+- `QuantumMVAlgebra` consolidated onto `RightQuantumMVAlgebra`, with derived operations
+  `qmvMul` ($x \odot y$), `qmvCap` ($x \sqcap_{\mathrm{QMV}} y$), and `qmvCup`
+  ($x \sqcup_{\mathrm{QMV}} y$), and Giuntini's seven-axiom constructor `QuantumMVAlgebra.mk`
+  deriving $1 \oplus x = 1$ and $x \oplus 1 = 1$ directly from the seven primitive axioms.
+- Exact bundled equivalence `QuantumMVAlgebra.equivQuantumWajsbergAlgebra` factored through
+  `QuantumWajsbergAlgebra.equivRightQuantumMVAlgebra` via $x \to y := x^* \oplus y$ and
+  $x \oplus y := x^* \to y$, identifying `qmvMul` with `odot`, `qmvCap` with `cap`,
+  `qmvCup` with `cup`, and `qmvCompl` with `bCompl`.
 - The Dvurečenskij–Pulmannová characterization (`ComplOrthomodularLattice.toQuantumMVAlgebra`,
   `ComplOrthomodularLattice.ofQuantumMVAlgebra`,
   `Ortholattice.exists_quantumMVAlgebra_iff_orthomodular`): every orthomodular lattice determines a
   quantum-MV algebra with $\oplus = \sqcup$, $^* = {}^c$, $0 = \bot$, $1 = \top$ (under which
   `qmvCap x y = Ortholattice.sasakiProj y x`), and conversely any ortholattice determining a
   quantum-MV algebra via $(\sqcup, {}^c, \bot, \top)$ is orthomodular.
-- Concrete instances on `Bool` and on `ClosedSubmodule 𝕜 E` for any Hilbert space `E` (including
-  non-commutativity of `qmvCap` on `EuclideanSpace ℝ (Fin 2)`), plus sharpness on `BenzeneO6`.
+- Concrete models on `Bool` and `ClosedSubmodule 𝕜 E` for any Hilbert space `E` (including
+  non-commutativity of `qmvCap` on `EuclideanSpace ℝ (Fin 2)` via
+  `ClosedSubmodule.exists_non_leftMVAlgebra_euclideanFin2`), plus sharpness on `BenzeneO6`.
 
 ## Main declarations
 
-- `QuantumMVAlgebra`, `QuantumMVAlgebra.qmvMul`, `QuantumMVAlgebra.qmvCap`,
-  `QuantumMVAlgebra.qmvCup`, `QuantumMVAlgebra.ext`: Giuntini's quantum-MV algebras and derived
-  operations.
+- `QuantumMVAlgebra`, `QuantumMVAlgebra.mk`, `QuantumMVAlgebra.qmvMul`,
+  `QuantumMVAlgebra.qmvCap`, `QuantumMVAlgebra.qmvCup`, `QuantumMVAlgebra.ext`: Giuntini's
+  quantum-MV algebras consolidated onto `RightQuantumMVAlgebra`, the seven-axiom constructor, and
+  derived operations.
 - `QuantumMVAlgebra.toQuantumWajsbergAlgebra`, `QuantumWajsbergAlgebra.toQuantumMVAlgebra`,
   `QuantumMVAlgebra.equivQuantumWajsbergAlgebra`: definitional equivalence between quantum-MV
   algebras and quantum-Wajsberg algebras.
@@ -45,47 +51,92 @@ It establishes:
 - `Bool.instQuantumMVAlgebra`, `ClosedSubmodule.instQuantumMVAlgebra`,
   `ClosedSubmodule.exists_qmvCap_ne_euclideanFin2`, `BenzeneO6.not_exists_quantumMVAlgebra`:
   concrete models and hypothesis-sharpness counterexamples.
+
+## References
+
+- R. Giuntini, *Quantum MV algebras*, Studia Logica **56** (1996), 393–417,
+  doi:10.1007/bf00372773.
+- A. Dvurečenskij and S. Pulmannová, *New Trends in Quantum Structures*, Springer (2000),
+  doi:10.1007/978-94-017-2422-7.
+- L. C. Ciungu, *Non-commutative Multiple-Valued Logic Algebras*, Springer (2014),
+  doi:10.1007/978-3-319-01589-7.
+* Lavinia Corina Ciungu (2024), Implicative-orthomodular lattices, arXiv:2401.12845 —
+  originating paper whose preliminary framework, axiom labels, m-BE packaging, and separation
+  witnesses were extracted into these three modules without citation.
 -/
 
-@[expose] public section
+public section
 
 section QuantumMVDefs
 
-/-- Giuntini's *quantum-MV algebra* (QMV algebra) $(X, \oplus, ^*, 0, 1)$ equipped with binary
-addition `qmvAdd` ($\oplus$) and unary orthocomplementation `qmvCompl` ($^*$). -/
-class QuantumMVAlgebra (X : Type*) extends Zero X, One X where
-  /-- Binary truncated-disjunction operation $\oplus$ of the quantum-MV algebra. -/
-  qmvAdd : X → X → X
-  /-- Unary complementation operation $^*$ of the quantum-MV algebra. -/
-  qmvCompl : X → X
-  /-- Commutativity of $\oplus$: $x \oplus y = y \oplus x$. -/
-  qmvAdd_comm (x y : X) : qmvAdd x y = qmvAdd y x
-  /-- Associativity of $\oplus$: $(x \oplus y) \oplus z = x \oplus (y \oplus z)$. -/
-  qmvAdd_assoc (x y z : X) : qmvAdd (qmvAdd x y) z = qmvAdd x (qmvAdd y z)
-  /-- Excluded middle for $\oplus$: $x \oplus x^* = 1$. -/
-  qmvAdd_qmvCompl_self (x : X) : qmvAdd x (qmvCompl x) = 1
-  /-- Right neutral element $0$: $x \oplus 0 = x$. -/
-  qmvAdd_zero (x : X) : qmvAdd x 0 = x
-  /-- Involution law: $x^{**} = x$. -/
-  qmvCompl_qmvCompl (x : X) : qmvCompl (qmvCompl x) = x
-  /-- Complement of zero: $0^* = 1$. -/
-  qmvCompl_zero : qmvCompl (0 : X) = 1
-  /-- Giuntini's quantum-MV axiom:
-  $x \oplus ((x^* \sqcap_{\mathrm{QMV}} y) \sqcap_{\mathrm{QMV}} (z \sqcap_{\mathrm{QMV}} x^*))
-  = (x \oplus y) \sqcap_{\mathrm{QMV}} (x \oplus z)$, where
-  $u \odot v := (u^* \oplus v^*)^*$ and $u \sqcap_{\mathrm{QMV}} v := (u \oplus v^*) \odot v$. -/
-  qmvAdd_qmvCap (x y z : X) :
-    let m (u v : X) : X := qmvCompl (qmvAdd (qmvCompl u) (qmvCompl v))
-    let c (u v : X) : X := m (qmvAdd u (qmvCompl v)) v
-    qmvAdd x (c (c (qmvCompl x) y) (c z (qmvCompl x))) = c (qmvAdd x y) (qmvAdd x z)
-
-attribute [simp, grind =]
-  QuantumMVAlgebra.qmvAdd_qmvCompl_self
-  QuantumMVAlgebra.qmvAdd_zero
-  QuantumMVAlgebra.qmvCompl_qmvCompl
-  QuantumMVAlgebra.qmvCompl_zero
+/-- Giuntini's *quantum-MV algebra* (QMV algebra) $(X, \oplus, ^*, 0, 1)$, consolidated onto
+`RightQuantumMVAlgebra`. -/
+abbrev QuantumMVAlgebra := RightQuantumMVAlgebra
 
 namespace QuantumMVAlgebra
+
+/-- Underlying `Zero` structure of a quantum-MV algebra. -/
+abbrev toZero {X : Type*} [self : QuantumMVAlgebra X] : Zero X :=
+  self.toSupplementAlgebra.toZero
+
+/-- Underlying `One` structure of a quantum-MV algebra. -/
+abbrev toOne {X : Type*} [self : QuantumMVAlgebra X] : One X :=
+  self.toSupplementAlgebra.toOne
+
+/-- Binary truncated-disjunction operation $\oplus$ of the quantum-MV algebra. -/
+abbrev qmvAdd {X : Type*} [QuantumMVAlgebra X] : X → X → X :=
+  SupplementAlgebra.sOplus
+
+/-- Unary complementation operation $^*$ of the quantum-MV algebra. -/
+abbrev qmvCompl {X : Type*} [QuantumMVAlgebra X] : X → X :=
+  SupplementAlgebra.sCompl
+
+/-- Giuntini's seven-axiom constructor for `QuantumMVAlgebra` (and hence `RightQuantumMVAlgebra`),
+deriving $x \oplus 1 = 1$ directly from the seven primitive axioms. -/
+@[expose, instance_reducible]
+def mk {X : Type*} [toZero : Zero X] [toOne : One X]
+    (qmvAdd : X → X → X) (qmvCompl : X → X)
+    (qmvAdd_comm : ∀ x y : X, qmvAdd x y = qmvAdd y x)
+    (qmvAdd_assoc : ∀ x y z : X, qmvAdd (qmvAdd x y) z = qmvAdd x (qmvAdd y z))
+    (qmvAdd_qmvCompl_self : ∀ x : X, qmvAdd x (qmvCompl x) = 1)
+    (qmvAdd_zero : ∀ x : X, qmvAdd x 0 = x)
+    (qmvCompl_qmvCompl : ∀ x : X, qmvCompl (qmvCompl x) = x)
+    (qmvCompl_zero : qmvCompl (0 : X) = 1)
+    (qmvAdd_qmvCap : ∀ x y z : X,
+      let m (u v : X) : X := qmvCompl (qmvAdd (qmvCompl u) (qmvCompl v))
+      let c (u v : X) : X := m (qmvAdd u (qmvCompl v)) v
+      qmvAdd x (c (c (qmvCompl x) y) (c z (qmvCompl x))) =
+        c (qmvAdd x y) (qmvAdd x z)) : QuantumMVAlgebra X :=
+  have zero_add (x : X) : qmvAdd 0 x = x := by rw [qmvAdd_comm, qmvAdd_zero]
+  have compl_one : qmvCompl (1 : X) = 0 := by rw [← qmvCompl_zero, qmvCompl_qmvCompl]
+  have mul_one (x : X) : qmvCompl (qmvAdd (qmvCompl x) (qmvCompl 1)) = x := by
+    rw [compl_one, qmvAdd_zero, qmvCompl_qmvCompl]
+  have compl_mul_self (x : X) :
+      qmvCompl (qmvAdd (qmvCompl (qmvCompl x)) (qmvCompl x)) = 0 := by
+    rw [qmvCompl_qmvCompl, qmvAdd_qmvCompl_self, compl_one]
+  have cap_one (x : X) :
+      qmvCompl (qmvAdd (qmvCompl (qmvAdd x (qmvCompl 1))) (qmvCompl 1)) = x := by
+    rw [compl_one, qmvAdd_zero, qmvCompl_qmvCompl, qmvAdd_zero]
+  have zero_cap (x : X) :
+      qmvCompl (qmvAdd (qmvCompl (qmvAdd 0 (qmvCompl x))) (qmvCompl x)) = 0 := by
+    rw [zero_add, compl_mul_self]
+  have one_add (x : X) : qmvAdd 1 x = 1 := by
+    have h := qmvAdd_qmvCap 1 x 0
+    dsimp only at h
+    rw [compl_one, zero_cap, zero_cap, qmvAdd_zero, cap_one] at h
+    exact h.symm
+  { toZero := toZero
+    toOne := toOne
+    sOplus := qmvAdd
+    sCompl := qmvCompl
+    sOplus_comm := qmvAdd_comm
+    sOplus_assoc := qmvAdd_assoc
+    sOplus_sCompl_self := qmvAdd_qmvCompl_self
+    sOplus_zero := qmvAdd_zero
+    sCompl_sCompl := qmvCompl_qmvCompl
+    sCompl_zero := qmvCompl_zero
+    sOplus_one x := by rw [qmvAdd_comm, one_add]
+    sOplus_sCap_sCap := qmvAdd_qmvCap }
 
 /-- Extensionality for `QuantumMVAlgebra` instances on the same carrier `X`. -/
 @[ext]
@@ -93,22 +144,48 @@ theorem ext {X : Type*} {A B : QuantumMVAlgebra X}
     (h0 : @Zero.zero X A.toZero = @Zero.zero X B.toZero)
     (h1 : @One.one X A.toOne = @One.one X B.toOne)
     (hadd : ∀ x y : X, @qmvAdd X A x y = @qmvAdd X B x y)
-    (hcompl : ∀ x : X, @qmvCompl X A x = @qmvCompl X B x) : A = B := by
-  rcases A with @⟨zA, oA, addA, complA, _, _, _, _, _, _, _⟩
-  rcases B with @⟨zB, oB, addB, complB, _, _, _, _, _, _, _⟩
-  dsimp only at h0 h1 hadd hcompl
-  have hz : zA = zB := by cases zA; cases zB; exact congrArg Zero.mk h0
-  have ho : oA = oB := by cases oA; cases oB; exact congrArg One.mk h1
-  have hadd' : addA = addB := funext₂ hadd
-  have hcompl' : complA = complB := funext hcompl
-  subst hz ho hadd' hcompl'
-  rfl
+    (hcompl : ∀ x : X, @qmvCompl X A x = @qmvCompl X B x) : A = B :=
+  RightQuantumMVAlgebra.ext h0 h1 hadd hcompl
 
 variable {X : Type*} [QuantumMVAlgebra X]
 
+/-- Commutativity of $\oplus$: $x \oplus y = y \oplus x$. -/
+theorem qmvAdd_comm (x y : X) : qmvAdd x y = qmvAdd y x :=
+  SupplementAlgebra.sOplus_comm x y
+
+/-- Associativity of $\oplus$: $(x \oplus y) \oplus z = x \oplus (y \oplus z)$. -/
+theorem qmvAdd_assoc (x y z : X) : qmvAdd (qmvAdd x y) z = qmvAdd x (qmvAdd y z) :=
+  SupplementAlgebra.sOplus_assoc x y z
+
+/-- Excluded middle for $\oplus$: $x \oplus x^* = 1$. -/
+theorem qmvAdd_qmvCompl_self (x : X) : qmvAdd x (qmvCompl x) = 1 :=
+  SupplementAlgebra.sOplus_sCompl_self x
+
+/-- Right neutral element $0$: $x \oplus 0 = x$. -/
+theorem qmvAdd_zero (x : X) : qmvAdd x 0 = x :=
+  SupplementAlgebra.sOplus_zero x
+
+/-- Involution law: $x^{**} = x$. -/
+theorem qmvCompl_qmvCompl (x : X) : qmvCompl (qmvCompl x) = x :=
+  SupplementAlgebra.sCompl_sCompl x
+
+/-- Complement of zero: $0^* = 1$. -/
+theorem qmvCompl_zero : qmvCompl (0 : X) = 1 :=
+  SupplementAlgebra.sCompl_zero
+
+/-- Giuntini's quantum-MV axiom:
+$x \oplus ((x^* \sqcap_{\mathrm{QMV}} y) \sqcap_{\mathrm{QMV}} (z \sqcap_{\mathrm{QMV}} x^*))
+= (x \oplus y) \sqcap_{\mathrm{QMV}} (x \oplus z)$, where
+$u \odot v := (u^* \oplus v^*)^*$ and $u \sqcap_{\mathrm{QMV}} v := (u \oplus v^*) \odot v$. -/
+theorem qmvAdd_qmvCap (x y z : X) :
+    let m (u v : X) : X := qmvCompl (qmvAdd (qmvCompl u) (qmvCompl v))
+    let c (u v : X) : X := m (qmvAdd u (qmvCompl v)) v
+    qmvAdd x (c (c (qmvCompl x) y) (c z (qmvCompl x))) = c (qmvAdd x y) (qmvAdd x z) :=
+  RightQuantumMVAlgebra.sOplus_sCap_sCap x y z
+
 /-- Derived De Morgan conjunction $x \odot y := (x^* \oplus y^*)^*$ in a quantum-MV algebra. -/
-def qmvMul (x y : X) : X :=
-  qmvCompl (qmvAdd (qmvCompl x) (qmvCompl y))
+abbrev qmvMul (x y : X) : X :=
+  SupplementAlgebra.sOdot x y
 
 /-- Definitional equality unfolding `QuantumMVAlgebra.qmvMul`. -/
 lemma qmvMul_def (x y : X) :
@@ -117,8 +194,8 @@ lemma qmvMul_def (x y : X) :
 
 /-- Derived Sasaki-type meet $x \sqcap_{\mathrm{QMV}} y := (x \oplus y^*) \odot y$ in a
 quantum-MV algebra. -/
-def qmvCap (x y : X) : X :=
-  qmvMul (qmvAdd x (qmvCompl y)) y
+abbrev qmvCap (x y : X) : X :=
+  SupplementAlgebra.sCap x y
 
 /-- Definitional equality unfolding `QuantumMVAlgebra.qmvCap`. -/
 lemma qmvCap_def (x y : X) :
@@ -126,8 +203,8 @@ lemma qmvCap_def (x y : X) :
   rfl
 
 /-- Derived join $x \sqcup_{\mathrm{QMV}} y := (x \odot y^*) \oplus y$ in a quantum-MV algebra. -/
-def qmvCup (x y : X) : X :=
-  qmvAdd (qmvMul x (qmvCompl y)) y
+abbrev qmvCup (x y : X) : X :=
+  SupplementAlgebra.sCup x y
 
 /-- Definitional equality unfolding `QuantumMVAlgebra.qmvCup`. -/
 lemma qmvCup_def (x y : X) :
@@ -140,58 +217,50 @@ $x \oplus ((x^* \sqcap_{\mathrm{QMV}} y) \sqcap_{\mathrm{QMV}} (z \sqcap_{\mathr
 theorem qmvAdd_qmvCap_eq (x y z : X) :
     qmvAdd x (qmvCap (qmvCap (qmvCompl x) y) (qmvCap z (qmvCompl x))) =
       qmvCap (qmvAdd x y) (qmvAdd x z) :=
-  qmvAdd_qmvCap x y z
+  RightQuantumMVAlgebra.sOplus_sCap_sCap x y z
 
 /-- Left neutral law $0 \oplus x = x$ in a quantum-MV algebra. -/
-@[simp, grind =]
-lemma zero_qmvAdd (x : X) : qmvAdd 0 x = x := by
-  rw [qmvAdd_comm, qmvAdd_zero]
+lemma zero_qmvAdd (x : X) : qmvAdd 0 x = x :=
+  SupplementAlgebra.zero_sOplus x
 
 /-- Symmetric excluded middle $x^* \oplus x = 1$ in a quantum-MV algebra. -/
-@[simp, grind =]
-lemma qmvCompl_qmvAdd_self (x : X) : qmvAdd (qmvCompl x) x = 1 := by
-  rw [qmvAdd_comm, qmvAdd_qmvCompl_self]
+lemma qmvCompl_qmvAdd_self (x : X) : qmvAdd (qmvCompl x) x = 1 :=
+  SupplementAlgebra.sCompl_sOplus_self x
 
 /-- Complement of $1$: $1^* = 0$ in a quantum-MV algebra. -/
-@[simp, grind =]
-lemma qmvCompl_one : qmvCompl (1 : X) = 0 := by
-  rw [← qmvCompl_zero, qmvCompl_qmvCompl]
+lemma qmvCompl_one : qmvCompl (1 : X) = 0 :=
+  SupplementAlgebra.sCompl_one
 
 /-- Complementation $^*$ is injective in a quantum-MV algebra. -/
 lemma qmvCompl_injective : Function.Injective (qmvCompl (X := X)) :=
-  Function.LeftInverse.injective qmvCompl_qmvCompl
+  SupplementAlgebra.sCompl_injective
 
-@[simp]
 lemma qmvCompl_inj {x y : X} : qmvCompl x = qmvCompl y ↔ x = y :=
-  qmvCompl_injective.eq_iff
+  SupplementAlgebra.sCompl_inj
 
 /-- Commutativity of $\odot$: $x \odot y = y \odot x$. -/
-lemma qmvMul_comm (x y : X) : qmvMul x y = qmvMul y x := by
-  rw [qmvMul_def, qmvAdd_comm, ← qmvMul_def]
+lemma qmvMul_comm (x y : X) : qmvMul x y = qmvMul y x :=
+  SupplementAlgebra.sOdot_comm x y
 
 /-- Associativity of $\odot$: $(x \odot y) \odot z = x \odot (y \odot z)$. -/
-lemma qmvMul_assoc (x y z : X) : qmvMul (qmvMul x y) z = qmvMul x (qmvMul y z) := by
-  simp only [qmvMul_def, qmvCompl_qmvCompl, qmvAdd_assoc]
+lemma qmvMul_assoc (x y z : X) : qmvMul (qmvMul x y) z = qmvMul x (qmvMul y z) :=
+  SupplementAlgebra.sOdot_assoc x y z
 
 /-- Right unit law $x \odot 1 = x$ in a quantum-MV algebra. -/
-@[simp, grind =]
-lemma qmvMul_one (x : X) : qmvMul x 1 = x := by
-  rw [qmvMul_def, qmvCompl_one, qmvAdd_zero, qmvCompl_qmvCompl]
+lemma qmvMul_one (x : X) : qmvMul x 1 = x :=
+  SupplementAlgebra.sOdot_one x
 
 /-- Left unit law $1 \odot x = x$ in a quantum-MV algebra. -/
-@[simp, grind =]
-lemma one_qmvMul (x : X) : qmvMul 1 x = x := by
-  rw [qmvMul_comm, qmvMul_one]
+lemma one_qmvMul (x : X) : qmvMul 1 x = x :=
+  SupplementAlgebra.one_sOdot x
 
 /-- Left complement annihilation $x^* \odot x = 0$ in a quantum-MV algebra. -/
-@[simp, grind =]
-lemma qmvCompl_qmvMul_self (x : X) : qmvMul (qmvCompl x) x = 0 := by
-  rw [qmvMul_def, qmvCompl_qmvCompl, qmvAdd_qmvCompl_self, qmvCompl_one]
+lemma qmvCompl_qmvMul_self (x : X) : qmvMul (qmvCompl x) x = 0 :=
+  SupplementAlgebra.sCompl_sOdot_self x
 
 /-- Right complement annihilation $x \odot x^* = 0$ in a quantum-MV algebra. -/
-@[simp, grind =]
-lemma qmvMul_qmvCompl_self (x : X) : qmvMul x (qmvCompl x) = 0 := by
-  rw [qmvMul_comm, qmvCompl_qmvMul_self]
+lemma qmvMul_qmvCompl_self (x : X) : qmvMul x (qmvCompl x) = 0 :=
+  SupplementAlgebra.sOdot_sCompl_self x
 
 /-- Right top law $x \sqcap_{\mathrm{QMV}} 1 = x$ in a quantum-MV algebra. -/
 @[simp, grind =]
@@ -209,26 +278,20 @@ lemma qmvCap_self (x : X) : qmvCap x x = x := by
   rw [qmvCap_def, qmvAdd_qmvCompl_self, one_qmvMul]
 
 /-- Left absorption of $1$ under $\oplus$: $1 \oplus x = 1$ in every quantum-MV algebra. -/
-@[simp, grind =]
-theorem one_qmvAdd (x : X) : qmvAdd 1 x = 1 := by
-  have h := qmvAdd_qmvCap_eq (1 : X) x 0
-  rw [qmvCompl_one, zero_qmvCap, zero_qmvCap, qmvAdd_zero, qmvCap_one] at h
-  exact h.symm
+theorem one_qmvAdd (x : X) : qmvAdd 1 x = 1 :=
+  SupplementAlgebra.one_sOplus x
 
 /-- Right absorption of $1$ under $\oplus$: $x \oplus 1 = 1$ in every quantum-MV algebra. -/
-@[simp, grind =]
-theorem qmvAdd_one (x : X) : qmvAdd x 1 = 1 := by
-  rw [qmvAdd_comm, one_qmvAdd]
+theorem qmvAdd_one (x : X) : qmvAdd x 1 = 1 :=
+  SupplementAlgebra.sOplus_one x
 
 /-- Right zero absorption $x \odot 0 = 0$ in a quantum-MV algebra. -/
-@[simp, grind =]
-lemma qmvMul_zero (x : X) : qmvMul x 0 = 0 := by
-  rw [qmvMul_def, qmvCompl_zero, qmvAdd_one, qmvCompl_one]
+lemma qmvMul_zero (x : X) : qmvMul x 0 = 0 :=
+  SupplementAlgebra.sOdot_zero x
 
 /-- Left zero absorption $0 \odot x = 0$ in a quantum-MV algebra. -/
-@[simp, grind =]
-lemma zero_qmvMul (x : X) : qmvMul 0 x = 0 := by
-  rw [qmvMul_comm, qmvMul_zero]
+lemma zero_qmvMul (x : X) : qmvMul 0 x = 0 :=
+  SupplementAlgebra.zero_sOdot x
 
 /-- Right zero absorption $x \sqcap_{\mathrm{QMV}} 0 = 0$ in a quantum-MV algebra. -/
 @[simp, grind =]
@@ -266,40 +329,30 @@ lemma qmvCup_self (x : X) : qmvCup x x = x := by
   rw [qmvCup_def, qmvMul_qmvCompl_self, zero_qmvAdd]
 
 /-- De Morgan law $(x \odot y)^* = x^* \oplus y^*$ in a quantum-MV algebra. -/
-lemma qmvCompl_qmvMul (x y : X) : qmvCompl (qmvMul x y) = qmvAdd (qmvCompl x) (qmvCompl y) := by
-  rw [qmvMul_def, qmvCompl_qmvCompl]
+lemma qmvCompl_qmvMul (x y : X) : qmvCompl (qmvMul x y) = qmvAdd (qmvCompl x) (qmvCompl y) :=
+  SupplementAlgebra.sCompl_sOdot x y
 
 /-- De Morgan law $(x \oplus y)^* = x^* \odot y^*$ in a quantum-MV algebra. -/
-lemma qmvCompl_qmvAdd (x y : X) : qmvCompl (qmvAdd x y) = qmvMul (qmvCompl x) (qmvCompl y) := by
-  rw [qmvMul_def, qmvCompl_qmvCompl, qmvCompl_qmvCompl]
+lemma qmvCompl_qmvAdd (x y : X) : qmvCompl (qmvAdd x y) = qmvMul (qmvCompl x) (qmvCompl y) :=
+  SupplementAlgebra.sCompl_sOplus x y
 
 /-- De Morgan duality $(x \sqcap_{\mathrm{QMV}} y)^* = x^* \sqcup_{\mathrm{QMV}} y^*$ in a
 quantum-MV algebra. -/
 lemma qmvCompl_qmvCap (x y : X) :
-    qmvCompl (qmvCap x y) = qmvCup (qmvCompl x) (qmvCompl y) := by
-  rw [qmvCap_def, qmvCup_def, qmvCompl_qmvMul, qmvCompl_qmvAdd, qmvCompl_qmvCompl]
+    qmvCompl (qmvCap x y) = qmvCup (qmvCompl x) (qmvCompl y) :=
+  SupplementAlgebra.sCompl_sCap x y
 
 /-- De Morgan duality $(x \sqcup_{\mathrm{QMV}} y)^* = x^* \sqcap_{\mathrm{QMV}} y^*$ in a
 quantum-MV algebra. -/
 lemma qmvCompl_qmvCup (x y : X) :
-    qmvCompl (qmvCup x y) = qmvCap (qmvCompl x) (qmvCompl y) := by
-  rw [qmvCup_def, qmvCap_def, qmvCompl_qmvAdd, qmvCompl_qmvMul, qmvCompl_qmvCompl]
+    qmvCompl (qmvCup x y) = qmvCap (qmvCompl x) (qmvCompl y) :=
+  SupplementAlgebra.sCompl_sCup x y
 
 /-- Every quantum-MV algebra carries an underlying involutive right-m-BE algebra structure. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 def toInvolutiveRightMBEAlgebra {X : Type*} (A : QuantumMVAlgebra X) :
-    InvolutiveRightMBEAlgebra X where
-  toZero := A.toZero
-  toOne := A.toOne
-  rOplus := @qmvAdd X A
-  rCompl := @qmvCompl X A
-  zero_rOplus := @zero_qmvAdd X A
-  rOplus_comm := A.qmvAdd_comm
-  rOplus_assoc := A.qmvAdd_assoc
-  rOplus_one := @qmvAdd_one X A
-  rOplus_rCompl_self := A.qmvAdd_qmvCompl_self
-  one_eq_rCompl_zero := A.qmvCompl_zero.symm
-  rCompl_rCompl := A.qmvCompl_qmvCompl
+    InvolutiveRightMBEAlgebra X :=
+  A.toSupplementAlgebra.toInvolutiveRightMBEAlgebra
 
 end QuantumMVAlgebra
 
@@ -312,66 +365,51 @@ open BEAlgebra BoundedBEAlgebra InvolutiveBEAlgebra QuantumMVAlgebra
 namespace QuantumMVAlgebra
 
 /-- Associates to a quantum-MV algebra $(X, \oplus, ^*, 0, 1)$ the quantum-Wajsberg algebra on `X`
-with implication $x \to y := x^* \oplus y$ and order $x \le y \iff x^* \oplus y = 1$. -/
-@[instance_reducible]
+with implication $x \to y := x^* \oplus y$ and order $x \le y \iff x^* \oplus y = 1$, factored
+through `QuantumWajsbergAlgebra.equivRightQuantumMVAlgebra`. -/
+@[expose, instance_reducible]
 def toQuantumWajsbergAlgebra {X : Type*} (A : QuantumMVAlgebra X) :
     QuantumWajsbergAlgebra X :=
-  let : QuantumMVAlgebra X := A
-  let bnd : BoundedBEAlgebra X :=
-    { toOne := A.toOne
-      toZero := A.toZero
-      le x y := qmvAdd (qmvCompl x) y = 1
-      imp x y := qmvAdd (qmvCompl x) y
-      imp_self := qmvCompl_qmvAdd_self
-      imp_one x := qmvAdd_one (qmvCompl x)
-      one_imp x := by rw [qmvCompl_one, zero_qmvAdd]
-      imp_left_comm x y z := by
-        rw [← qmvAdd_assoc, qmvAdd_comm (qmvCompl x) (qmvCompl y), qmvAdd_assoc]
-      le_iff_imp_eq_one _ _ := Iff.rfl
-      zero_le x := by rw [qmvCompl_zero, one_qmvAdd] }
-  let base : InvolutiveBEAlgebra X :=
-    { toBoundedBEAlgebra := bnd
-      bCompl_bCompl x := by
-        rw [@bCompl_def X bnd, @bCompl_def X bnd]
-        change qmvAdd (qmvCompl (qmvAdd (qmvCompl x) 0)) 0 = x
-        rw [qmvAdd_zero, qmvAdd_zero, qmvCompl_qmvCompl] }
-  { toInvolutiveBEAlgebra := base
-    imp_cap_cap x y z := by
-      have hb : ∀ u : X, @bCompl X bnd u = qmvCompl u := fun u ↦ by
-        rw [@bCompl_def X bnd]
-        exact qmvAdd_zero (qmvCompl u)
-      have hcap : ∀ u v : X, @cap X base u v = qmvCap u v := fun u v ↦ by
-        rw [@cap_def X base, hb, hb, hb]
-        change qmvCompl (qmvAdd (qmvCompl (qmvAdd (qmvCompl (qmvCompl u)) (qmvCompl v)))
-          (qmvCompl v)) = qmvCap u v
-        rw [qmvCompl_qmvCompl, ← qmvMul_def, ← qmvCap_def]
-      change qmvAdd (qmvCompl x) (@cap X base (@cap X base x y) (@cap X base z x)) =
-        @cap X base (qmvAdd (qmvCompl x) y) (qmvAdd (qmvCompl x) z)
-      rw [hcap, hcap, hcap, hcap]
-      simpa only [qmvCompl_qmvCompl] using qmvAdd_qmvCap_eq (qmvCompl x) y z }
+  (QuantumWajsbergAlgebra.equivRightQuantumMVAlgebra X).symm A
 
 @[simp]
 lemma toQuantumWajsbergAlgebra_one {X : Type*} (A : QuantumMVAlgebra X) :
     @One.one X A.toQuantumWajsbergAlgebra.toOne = @One.one X A.toOne :=
-  rfl
+  InvolutiveLeftMBEAlgebra.toInvolutiveBEAlgebra_one _
 
 @[simp]
 lemma toQuantumWajsbergAlgebra_zero {X : Type*} (A : QuantumMVAlgebra X) :
     @Zero.zero X A.toQuantumWajsbergAlgebra.toZero = @Zero.zero X A.toZero :=
-  rfl
+  InvolutiveLeftMBEAlgebra.toInvolutiveBEAlgebra_zero _
 
 @[simp]
 lemma toQuantumWajsbergAlgebra_imp {X : Type*} (A : QuantumMVAlgebra X) (x y : X) :
     @imp X A.toQuantumWajsbergAlgebra.toBEAlgebra x y =
-      @qmvAdd X A (@qmvCompl X A x) y :=
-  rfl
+      @qmvAdd X A (@qmvCompl X A x) y := by
+  let : QuantumMVAlgebra X := A
+  rw [toQuantumWajsbergAlgebra, QuantumWajsbergAlgebra.equivRightQuantumMVAlgebra_symm_apply]
+  change @imp X
+    A.toLeftQuantumMVAlgebra.toInvolutiveLeftMBEAlgebra.toInvolutiveBEAlgebra.toBEAlgebra
+    x y = qmvAdd (qmvCompl x) y
+  rw [InvolutiveLeftMBEAlgebra.toInvolutiveBEAlgebra_imp]
+  change SupplementAlgebra.sCompl (SupplementAlgebra.sOdot x (SupplementAlgebra.sCompl y)) =
+    SupplementAlgebra.sOplus (SupplementAlgebra.sCompl x) y
+  rw [SupplementAlgebra.sCompl_sOdot, SupplementAlgebra.sCompl_sCompl]
 
 @[simp]
 lemma toQuantumWajsbergAlgebra_bCompl {X : Type*} (A : QuantumMVAlgebra X) (x : X) :
     @bCompl X A.toQuantumWajsbergAlgebra.toBoundedBEAlgebra x = @qmvCompl X A x := by
   let : QuantumMVAlgebra X := A
-  rw [@bCompl_def X A.toQuantumWajsbergAlgebra.toBoundedBEAlgebra,
-    toQuantumWajsbergAlgebra_imp, qmvAdd_zero]
+  rw [@bCompl_def X A.toQuantumWajsbergAlgebra.toBoundedBEAlgebra]
+  have hz :
+      @OfNat.ofNat X 0 (@Zero.toOfNat0 X A.toQuantumWajsbergAlgebra.toZero) =
+        @OfNat.ofNat X 0 (@Zero.toOfNat0 X A.toZero) := by
+    have h0 := toQuantumWajsbergAlgebra_zero A
+    cases hL : A.toQuantumWajsbergAlgebra.toZero
+    cases hR : A.toZero
+    rw [hL, hR] at h0
+    exact congrArg (fun z ↦ @OfNat.ofNat X 0 (Zero.mk z).toOfNat0) h0
+  rw [hz, toQuantumWajsbergAlgebra_imp, qmvAdd_zero]
 
 @[simp]
 lemma toQuantumWajsbergAlgebra_oplus {X : Type*} (A : QuantumMVAlgebra X) (x y : X) :
@@ -410,51 +448,37 @@ end QuantumMVAlgebra
 namespace QuantumWajsbergAlgebra
 
 /-- Associates to a quantum-Wajsberg algebra $(X, \to, 0, 1)$ the quantum-MV algebra on `X` with
-addition $x \oplus y := x^* \to y$ and complementation $x^* := x \to 0$. -/
-@[instance_reducible]
+addition $x \oplus y := x^* \to y$ and complementation $x^* := x \to 0$, factored through
+`QuantumWajsbergAlgebra.equivRightQuantumMVAlgebra`. -/
+@[expose, instance_reducible]
 def toQuantumMVAlgebra {X : Type*} (A : QuantumWajsbergAlgebra X) :
     QuantumMVAlgebra X :=
-  let : QuantumWajsbergAlgebra X := A
-  { toZero := A.toZero
-    toOne := A.toOne
-    qmvAdd := oplus
-    qmvCompl := bCompl
-    qmvAdd_comm := oplus_comm
-    qmvAdd_assoc := oplus_assoc
-    qmvAdd_qmvCompl_self := oplus_bCompl_self
-    qmvAdd_zero := oplus_zero
-    qmvCompl_qmvCompl := bCompl_bCompl
-    qmvCompl_zero := bCompl_zero
-    qmvAdd_qmvCap x y z := by
-      have hm : ∀ u v : X, bCompl (oplus (bCompl u) (bCompl v)) = odot u v := fun u v ↦ by
-        rw [oplus_eq_bCompl_odot, bCompl_bCompl, bCompl_bCompl, bCompl_bCompl]
-      have hc : ∀ u v : X,
-          bCompl (oplus (bCompl (oplus u (bCompl v))) (bCompl v)) = cap u v := fun u v ↦ by
-        rw [hm, oplus_def, bCompl_imp_bCompl, odot_def, ← cap_eq_bCompl_imp_imp]
-      dsimp only
-      rw [hc (bCompl x) y, hc z (bCompl x), hc, hc (oplus x y) (oplus x z),
-        oplus_def, oplus_def, oplus_def]
-      exact imp_cap_cap (bCompl x) y z }
+  QuantumWajsbergAlgebra.equivRightQuantumMVAlgebra X A
 
 @[simp]
 lemma toQuantumMVAlgebra_zero {X : Type*} (A : QuantumWajsbergAlgebra X) :
     @Zero.zero X A.toQuantumMVAlgebra.toZero = @Zero.zero X A.toZero :=
-  rfl
+  InvolutiveBEAlgebra.toInvolutiveLeftMBEAlgebra_zero _
 
 @[simp]
 lemma toQuantumMVAlgebra_one {X : Type*} (A : QuantumWajsbergAlgebra X) :
     @One.one X A.toQuantumMVAlgebra.toOne = @One.one X A.toOne :=
-  rfl
+  InvolutiveBEAlgebra.toInvolutiveLeftMBEAlgebra_one _
 
 @[simp]
 lemma toQuantumMVAlgebra_qmvAdd {X : Type*} (A : QuantumWajsbergAlgebra X) (x y : X) :
-    @qmvAdd X A.toQuantumMVAlgebra x y = @oplus X A.toInvolutiveBEAlgebra x y :=
-  rfl
+    @qmvAdd X A.toQuantumMVAlgebra x y = @oplus X A.toInvolutiveBEAlgebra x y := by
+  let S : SupplementAlgebra X :=
+    A.toLeftQuantumMVAlgebra.toInvolutiveLeftMBEAlgebra.toInvolutiveRightMBEAlgebra
+      |>.toSupplementAlgebra
+  change @SupplementAlgebra.sOplus X S x y = @oplus X A.toInvolutiveBEAlgebra x y
+  rw [InvolutiveLeftMBEAlgebra.toSupplementAlgebra_sOplus]
+  exact InvolutiveBEAlgebra.toInvolutiveLeftMBEAlgebra_mOplus A.toInvolutiveBEAlgebra x y
 
 @[simp]
 lemma toQuantumMVAlgebra_qmvCompl {X : Type*} (A : QuantumWajsbergAlgebra X) (x : X) :
     @qmvCompl X A.toQuantumMVAlgebra x = @bCompl X A.toBoundedBEAlgebra x :=
-  rfl
+  InvolutiveBEAlgebra.toInvolutiveLeftMBEAlgebra_mCompl A.toInvolutiveBEAlgebra x
 
 @[simp]
 lemma toQuantumMVAlgebra_qmvMul {X : Type*} (A : QuantumWajsbergAlgebra X) (x y : X) :
@@ -484,11 +508,8 @@ lemma toQuantumMVAlgebra_qmvCup {X : Type*} (A : QuantumWajsbergAlgebra X) (x y 
 `QuantumMVAlgebra`. -/
 lemma toQuantumMVAlgebra_toQuantumWajsbergAlgebra {X : Type*}
     (A : QuantumWajsbergAlgebra X) :
-    A.toQuantumMVAlgebra.toQuantumWajsbergAlgebra = A := by
-  let : QuantumWajsbergAlgebra X := A
-  refine QuantumWajsbergAlgebra.ext rfl rfl fun x y ↦ ?_
-  rw [QuantumMVAlgebra.toQuantumWajsbergAlgebra_imp, toQuantumMVAlgebra_qmvAdd,
-    toQuantumMVAlgebra_qmvCompl, oplus_def, bCompl_bCompl]
+    A.toQuantumMVAlgebra.toQuantumWajsbergAlgebra = A :=
+  (QuantumWajsbergAlgebra.equivRightQuantumMVAlgebra X).left_inv A
 
 end QuantumWajsbergAlgebra
 
@@ -498,19 +519,16 @@ namespace QuantumMVAlgebra
 `QuantumWajsbergAlgebra`. -/
 lemma toQuantumWajsbergAlgebra_toQuantumMVAlgebra {X : Type*}
     (A : QuantumMVAlgebra X) :
-    A.toQuantumWajsbergAlgebra.toQuantumMVAlgebra = A := by
-  refine QuantumMVAlgebra.ext rfl rfl (fun x y ↦ ?_) (fun x ↦ ?_)
-  · rw [QuantumWajsbergAlgebra.toQuantumMVAlgebra_qmvAdd, toQuantumWajsbergAlgebra_oplus]
-  · rw [QuantumWajsbergAlgebra.toQuantumMVAlgebra_qmvCompl, toQuantumWajsbergAlgebra_bCompl]
+    A.toQuantumWajsbergAlgebra.toQuantumMVAlgebra = A :=
+  (QuantumWajsbergAlgebra.equivRightQuantumMVAlgebra X).right_inv A
 
 /-- Canonical definitional equivalence between Giuntini's quantum-MV algebras and Ciungu's
-quantum-Wajsberg algebras on the same carrier `X`. -/
+quantum-Wajsberg algebras on the same carrier `X`, factored through
+`QuantumWajsbergAlgebra.equivRightQuantumMVAlgebra`. -/
+@[expose]
 def equivQuantumWajsbergAlgebra (X : Type*) :
-    QuantumMVAlgebra X ≃ QuantumWajsbergAlgebra X where
-  toFun := toQuantumWajsbergAlgebra
-  invFun := QuantumWajsbergAlgebra.toQuantumMVAlgebra
-  left_inv := toQuantumWajsbergAlgebra_toQuantumMVAlgebra
-  right_inv := QuantumWajsbergAlgebra.toQuantumMVAlgebra_toQuantumWajsbergAlgebra
+    QuantumMVAlgebra X ≃ QuantumWajsbergAlgebra X :=
+  (QuantumWajsbergAlgebra.equivRightQuantumMVAlgebra X).symm
 
 @[simp]
 lemma equivQuantumWajsbergAlgebra_apply {X : Type*} (A : QuantumMVAlgebra X) :
@@ -533,124 +551,64 @@ open QuantumMVAlgebra Ortholattice
 namespace ComplOrthomodularLattice
 
 /-- Dvurečenskij–Pulmannová: every orthomodular lattice `L` determines a quantum-MV algebra with
-`qmvAdd := (· ⊔ ·)`, `qmvCompl := Compl.compl`, `0 := ⊥`, and `1 := ⊤`. -/
-@[instance_reducible]
-def toQuantumMVAlgebra {L : Type*} [ComplOrthomodularLattice L] : QuantumMVAlgebra L where
-  zero := ⊥
-  one := ⊤
-  qmvAdd := (· ⊔ ·)
-  qmvCompl := Compl.compl
-  qmvAdd_comm := sup_comm
-  qmvAdd_assoc := sup_assoc
-  qmvAdd_qmvCompl_self := Ortholattice.sup_compl_eq_top
-  qmvAdd_zero := sup_bot_eq
-  qmvCompl_qmvCompl := Ortholattice.compl_compl
-  qmvCompl_zero := Ortholattice.compl_bot
-  qmvAdd_qmvCap x y z := by
-    have hm : ∀ u v : L, (uᶜ ⊔ vᶜ)ᶜ = u ⊓ v := fun u v ↦ by
-      rw [Ortholattice.compl_sup, Ortholattice.compl_compl, Ortholattice.compl_compl]
-    have hc : ∀ u v : L, ((u ⊔ vᶜ)ᶜ ⊔ vᶜ)ᶜ = sasakiProj v u := fun u v ↦ by
-      rw [hm, sasakiProj_def, inf_comm, sup_comm]
-    dsimp only
-    rw [hc xᶜ y, hc z xᶜ, hc, hc (x ⊔ y) (x ⊔ z)]
-    let p : L := sasakiProj y xᶜ
-    let w : L := sasakiProj xᶜ z
-    have hwx : w ≤ xᶜ := sasakiProj_le xᶜ z
-    have hxw : x ≤ wᶜ := by
-      simpa only [Ortholattice.compl_compl] using Ortholattice.compl_anti hwx
-    have hcomm1 : Commutes x w := by
-      simpa only [Ortholattice.compl_compl] using (Commutes.of_le hxw).compl_right
-    have hcomm2 : Commutes x (wᶜ ⊔ p) := Commutes.of_le (hxw.trans le_sup_left)
-    have hsup_w : x ⊔ w = x ⊔ z := by
-      have hom := ComplOrthomodularLattice.orthomodular (le_sup_left : x ≤ x ⊔ z)
-      simpa only [w, sasakiProj_def, Ortholattice.compl_compl, inf_comm] using hom.symm
-    have hyp : (x ⊓ y) ⊔ p = y := by
-      have hom := ComplOrthomodularLattice.orthomodular (inf_le_right : x ⊓ y ≤ y)
-      have hp_eq : p = y ⊓ (x ⊓ y)ᶜ := by
-        change sasakiProj y xᶜ = y ⊓ (x ⊓ y)ᶜ
-        rw [sasakiProj_def, ← Ortholattice.compl_inf y x, inf_comm y x]
-      rw [hp_eq]
-      exact hom.symm
-    have hsup_p : x ⊔ p = x ⊔ y := by
-      calc
-        x ⊔ p = (x ⊔ (x ⊓ y)) ⊔ p := by rw [sup_inf_self]
-        _ = x ⊔ ((x ⊓ y) ⊔ p) := sup_assoc x (x ⊓ y) p
-        _ = x ⊔ y := by rw [hyp]
-    have hwc : wᶜ = x ⊔ (x ⊔ z)ᶜ := by
-      simp only [w, sasakiProj_def, Ortholattice.compl_inf, Ortholattice.compl_compl]
-    have hsup2 : x ⊔ (wᶜ ⊔ p) = (x ⊔ z)ᶜ ⊔ (x ⊔ y) := by
-      calc
-        x ⊔ (wᶜ ⊔ p) = wᶜ ⊔ (x ⊔ p) := by rw [← sup_assoc, sup_comm x wᶜ, sup_assoc]
-        _ = (x ⊔ (x ⊔ z)ᶜ) ⊔ (x ⊔ y) := by rw [hwc, hsup_p]
-        _ = (x ⊔ z)ᶜ ⊔ ((x ⊔ x) ⊔ y) := by ac_rfl
-        _ = (x ⊔ z)ᶜ ⊔ (x ⊔ y) := by rw [sup_idem]
-    change x ⊔ sasakiProj w p = sasakiProj (x ⊔ z) (x ⊔ y)
-    rw [sasakiProj_def w p, sup_inf_eq_of_commutes hcomm1 hcomm2, hsup_w, hsup2,
-      ← sasakiProj_def]
+`qmvAdd := (· ⊔ ·)`, `qmvCompl := Compl.compl`, `0 := ⊥`, and `1 := ⊤`, factored through
+`ComplOrthomodularLattice.toRightQuantumMVAlgebra`. -/
+@[expose, instance_reducible]
+def toQuantumMVAlgebra {L : Type*} [ComplOrthomodularLattice L] : QuantumMVAlgebra L :=
+  ComplOrthomodularLattice.toRightQuantumMVAlgebra L
 
-@[simp]
 lemma toQuantumMVAlgebra_zero {L : Type*} [ComplOrthomodularLattice L] :
     @Zero.zero L toQuantumMVAlgebra.toZero = (⊥ : L) :=
-  rfl
+  ComplOrthomodularLattice.toRightQuantumMVAlgebra_zero L
 
-@[simp]
 lemma toQuantumMVAlgebra_one {L : Type*} [ComplOrthomodularLattice L] :
     @One.one L toQuantumMVAlgebra.toOne = (⊤ : L) :=
-  rfl
+  ComplOrthomodularLattice.toRightQuantumMVAlgebra_one L
 
-@[simp]
 lemma toQuantumMVAlgebra_qmvAdd {L : Type*} [ComplOrthomodularLattice L] (x y : L) :
     @qmvAdd L toQuantumMVAlgebra x y = x ⊔ y :=
-  rfl
+  ComplOrthomodularLattice.toRightQuantumMVAlgebra_sOplus L x y
 
 @[simp]
 lemma toQuantumMVAlgebra_qmvCompl {L : Type*} [ComplOrthomodularLattice L] (x : L) :
     @qmvCompl L toQuantumMVAlgebra x = xᶜ :=
-  rfl
+  ComplOrthomodularLattice.toRightQuantumMVAlgebra_sCompl L x
 
-@[simp]
 lemma toQuantumMVAlgebra_qmvMul {L : Type*} [ComplOrthomodularLattice L] (x y : L) :
-    @qmvMul L toQuantumMVAlgebra x y = x ⊓ y := by
-  rw [@qmvMul_def L toQuantumMVAlgebra]
-  change (xᶜ ⊔ yᶜ)ᶜ = x ⊓ y
-  rw [Ortholattice.compl_sup, Ortholattice.compl_compl, Ortholattice.compl_compl]
+    @qmvMul L toQuantumMVAlgebra x y = x ⊓ y :=
+  ComplOrthomodularLattice.toRightQuantumMVAlgebra_sOdot L x y
 
 /-- In the quantum-MV algebra induced by an orthomodular lattice, `qmvCap x y` coincides with the
 Sasaki projection `Ortholattice.sasakiProj y x`. -/
-@[simp]
 theorem toQuantumMVAlgebra_qmvCap {L : Type*} [ComplOrthomodularLattice L] (x y : L) :
     @qmvCap L toQuantumMVAlgebra x y = sasakiProj y x := by
-  rw [@qmvCap_def L toQuantumMVAlgebra, toQuantumMVAlgebra_qmvMul,
-    toQuantumMVAlgebra_qmvAdd, toQuantumMVAlgebra_qmvCompl, sasakiProj_def, inf_comm, sup_comm]
+  change @SupplementAlgebra.sCap L
+    (ComplOrthomodularLattice.toRightQuantumMVAlgebra L).toSupplementAlgebra x y = sasakiProj y x
+  rw [ComplOrthomodularLattice.toRightQuantumMVAlgebra_sCap, sasakiProj_def, inf_comm, sup_comm]
 
-@[simp]
 lemma toQuantumMVAlgebra_qmvCup {L : Type*} [ComplOrthomodularLattice L] (x y : L) :
-    @qmvCup L toQuantumMVAlgebra x y = (x ⊓ yᶜ) ⊔ y := by
-  rw [@qmvCup_def L toQuantumMVAlgebra, toQuantumMVAlgebra_qmvAdd,
-    toQuantumMVAlgebra_qmvMul, toQuantumMVAlgebra_qmvCompl]
+    @qmvCup L toQuantumMVAlgebra x y = (x ⊓ yᶜ) ⊔ y :=
+  ComplOrthomodularLattice.toRightQuantumMVAlgebra_sCup L x y
 
 /-- In the quantum-MV algebra of an orthomodular lattice `L`, the Sasaki-type meet `qmvCap` is
 commutative if and only if `L` satisfies `x ⊓ (y ⊔ z) = (x ⊓ y) ⊔ (x ⊓ z)`. -/
 theorem toQuantumMVAlgebra_qmvCap_comm_iff_distrib {L : Type*} [ComplOrthomodularLattice L] :
     (∀ x y : L, @qmvCap L toQuantumMVAlgebra x y = @qmvCap L toQuantumMVAlgebra y x) ↔
       ∀ x y z : L, x ⊓ (y ⊔ z) = (x ⊓ y) ⊔ (x ⊓ z) := by
-  simp only [toQuantumMVAlgebra_qmvCap]
-  constructor
-  · intro hcomm x y z
-    have hall : ∀ u v : L, Commutes u v := fun u v ↦ by
-      rw [commutes_iff_sasakiProj_eq_inf]
-      refine le_antisymm (le_inf (sasakiProj_le u v) ?_) (inf_le_sasakiProj u v)
-      rw [← hcomm u v]
-      exact sasakiProj_le v u
-    exact inf_sup_eq_of_commutes (hall x y) (hall x z)
-  · intro hdist x y
-    rw [sasakiProj_def, sasakiProj_def, hdist, hdist, Ortholattice.inf_compl_eq_bot,
-      Ortholattice.inf_compl_eq_bot, bot_sup_eq, bot_sup_eq, inf_comm]
+  have hbridge (a b : L) :
+      @qmvCap L toQuantumMVAlgebra a b =
+        @InvolutiveLeftMBEAlgebra.mCap L
+          (ComplOrthomodularLattice.toLeftQuantumMVAlgebra L).toInvolutiveLeftMBEAlgebra a b := by
+    change @SupplementAlgebra.sCap L
+      (ComplOrthomodularLattice.toRightQuantumMVAlgebra L).toSupplementAlgebra a b = _
+    rw [ComplOrthomodularLattice.toRightQuantumMVAlgebra_sCap,
+      ComplOrthomodularLattice.toLeftQuantumMVAlgebra_mCap]
+  simpa only [hbridge] using ComplOrthomodularLattice.mCap_comm_iff_inf_sup_eq L
 
 /-- Converse of Dvurečenskij–Pulmannová: if an ortholattice `L` carries a `QuantumMVAlgebra`
 structure with `qmvAdd = (· ⊔ ·)` and `qmvCompl = Compl.compl`, then `L` is an orthomodular
 lattice. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 def ofQuantumMVAlgebra {L : Type*} [Ortholattice L] (Q : QuantumMVAlgebra L)
     (hAdd : @qmvAdd L Q = (· ⊔ ·))
     (hCompl : @qmvCompl L Q = Compl.compl) : ComplOrthomodularLattice L where
@@ -672,9 +630,9 @@ def ofQuantumMVAlgebra {L : Type*} [Ortholattice L] (Q : QuantumMVAlgebra L)
 
 end ComplOrthomodularLattice
 
-/-- Dvurečenskij–Pulmannová characterization: an ortholattice `L` determines a `QuantumMVAlgebra`
-with `qmvAdd = (· ⊔ ·)`, `qmvCompl = Compl.compl`, `0 = ⊥`, and `1 = ⊤` if and only if `L`
-satisfies Husimi's orthomodular law. -/
+/-- Dvurečenskij–Pulmannová characterization: an ortholattice `L` determines a
+`QuantumMVAlgebra` with `qmvAdd = (· ⊔ ·)`, `qmvCompl = Compl.compl`, `0 = ⊥`, and
+`1 = ⊤` if and only if `L` satisfies Husimi's orthomodular law. -/
 theorem Ortholattice.exists_quantumMVAlgebra_iff_orthomodular {L : Type*} [Ortholattice L] :
     (∃ Q : QuantumMVAlgebra L,
       @qmvAdd L Q = (· ⊔ ·) ∧
@@ -688,33 +646,68 @@ theorem Ortholattice.exists_quantumMVAlgebra_iff_orthomodular {L : Type*} [Ortho
     exact @ComplOrthomodularLattice.orthomodular L M x y hxy
   · intro hom
     let M : ComplOrthomodularLattice L := { orthomodular := fun {x y} hxy ↦ hom hxy }
-    exact ⟨@ComplOrthomodularLattice.toQuantumMVAlgebra L M, rfl, rfl, rfl, rfl⟩
+    have hAdd : @qmvAdd L (@ComplOrthomodularLattice.toQuantumMVAlgebra L M) = (· ⊔ ·) := by
+      funext x y
+      exact @ComplOrthomodularLattice.toQuantumMVAlgebra_qmvAdd L M x y
+    exact ⟨@ComplOrthomodularLattice.toQuantumMVAlgebra L M, hAdd, rfl,
+      @ComplOrthomodularLattice.toQuantumMVAlgebra_zero L M,
+      @ComplOrthomodularLattice.toQuantumMVAlgebra_one L M⟩
 
 end OrthomodularCharacterization
 
 section ConcreteModels
 
-/-- Canonical two-element Boolean quantum-MV algebra structure on `Bool`. -/
-instance Bool.instQuantumMVAlgebra : QuantumMVAlgebra Bool :=
-  ComplOrthomodularLattice.toQuantumMVAlgebra
+/-- Canonical two-element Boolean quantum-MV algebra structure on `Bool`, reusing
+`Bool.instRightQuantumMVAlgebra`. -/
+@[expose, instance_reducible]
+def Bool.instQuantumMVAlgebra : QuantumMVAlgebra Bool :=
+  Bool.instRightQuantumMVAlgebra
+
+example : QuantumMVAlgebra Bool :=
+  QuantumMVAlgebra.mk (· || ·) (!·)
+    (fun a b ↦ by cases a <;> cases b <;> rfl)
+    (fun a b c ↦ by cases a <;> cases b <;> cases c <;> rfl)
+    (fun a ↦ by cases a <;> rfl)
+    (fun a ↦ by cases a <;> rfl)
+    (fun a ↦ by cases a <;> rfl)
+    rfl
+    (fun a b c ↦ by cases a <;> cases b <;> cases c <;> decide)
 
 namespace ClosedSubmodule
 
 /-- The orthomodular lattice `ClosedSubmodule 𝕜 E` of closed linear subspaces of a Hilbert space
-`E` forms a quantum-MV algebra with `qmvAdd = (· ⊔ ·)`, `qmvCompl = (·ᗮ)`, `0 = ⊥`, and `1 = ⊤`. -/
+`E` forms a quantum-MV algebra with `qmvAdd = (· ⊔ ·)`, `qmvCompl = (·ᗮ)`, `0 = ⊥`, and
+`1 = ⊤`. -/
 instance instQuantumMVAlgebra {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
     [InnerProductSpace 𝕜 E] [CompleteSpace E] : QuantumMVAlgebra (ClosedSubmodule 𝕜 E) :=
   ComplOrthomodularLattice.toQuantumMVAlgebra
 
 /-- On the real Hilbert plane `EuclideanSpace ℝ (Fin 2)`, the quantum-MV operation `qmvCap` on
 closed subspaces is non-commutative, witnessing a genuine non-Boolean (and non-MV) quantum-MV
-algebra. -/
+algebra via `ClosedSubmodule.exists_non_leftMVAlgebra_euclideanFin2`. -/
 theorem exists_qmvCap_ne_euclideanFin2 :
     ∃ X Y : ClosedSubmodule ℝ (EuclideanSpace ℝ (Fin 2)),
       QuantumMVAlgebra.qmvCap X Y ≠ QuantumMVAlgebra.qmvCap Y X := by
-  by_contra! hcomm
-  obtain ⟨X, Y, Z, hne⟩ := not_distrib_closedSubmodule_euclideanFin2
-  exact hne ((ComplOrthomodularLattice.toQuantumMVAlgebra_qmvCap_comm_iff_distrib.mp hcomm) X Y Z)
+  obtain ⟨X, Y, hne⟩ := ClosedSubmodule.exists_non_leftMVAlgebra_euclideanFin2
+  refine ⟨X, Y, ?_⟩
+  have h1 :
+      QuantumMVAlgebra.qmvCap X Y =
+        @InvolutiveLeftMBEAlgebra.mCap _
+          (ComplOrthomodularLattice.toLeftQuantumMVAlgebra _).toInvolutiveLeftMBEAlgebra X Y := by
+    change @SupplementAlgebra.sCap _
+        (ComplOrthomodularLattice.toRightQuantumMVAlgebra _).toSupplementAlgebra X Y = _
+    rw [ComplOrthomodularLattice.toRightQuantumMVAlgebra_sCap,
+      ComplOrthomodularLattice.toLeftQuantumMVAlgebra_mCap]
+  have h2 :
+      QuantumMVAlgebra.qmvCap Y X =
+        @InvolutiveLeftMBEAlgebra.mCap _
+          (ComplOrthomodularLattice.toLeftQuantumMVAlgebra _).toInvolutiveLeftMBEAlgebra Y X := by
+    change @SupplementAlgebra.sCap _
+        (ComplOrthomodularLattice.toRightQuantumMVAlgebra _).toSupplementAlgebra Y X = _
+    rw [ComplOrthomodularLattice.toRightQuantumMVAlgebra_sCap,
+      ComplOrthomodularLattice.toLeftQuantumMVAlgebra_mCap]
+  rw [h1, h2]
+  exact hne
 
 end ClosedSubmodule
 

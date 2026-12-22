@@ -53,6 +53,11 @@ counted with multiplicity (with empty product `1`, and extended by `0` off Hermi
   `Matrix.exists_spectralPseudoDet_submatrix_gt_of_rank_lt_fin_two`,
   `Matrix.exists_not_spectralPseudoDet_rpow_add_le_of_range_ne_fin_two`,
   `Matrix.exists_spectralPseudoDet_congruence_fin_three`.
+
+## References
+
+* Ernesto Araya, Hemant Tyagi, *Matching correlated VAR time series*, arXiv:2511.18553 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -635,7 +640,8 @@ private lemma mulVec_injective_of_conjTranspose_mul_self [DecidableEq m] {Q : Ma
 
 private lemma rank_eq_card_of_conjTranspose_mul_self [DecidableEq m] {Q : Matrix n m 𝕜}
     (hQ : Qᴴ * Q = 1) : Q.rank = Fintype.card m := by
-  rw [Matrix.rank, LinearMap.finrank_range_of_inj (mulVec_injective_of_conjTranspose_mul_self hQ),
+  rw [← Matrix.finrank_range_mulVecLin,
+    LinearMap.finrank_range_of_inj (mulVec_injective_of_conjTranspose_mul_self hQ),
     Module.finrank_fintype_fun_eq_card]
 
 /-- If `Q : Matrix n m 𝕜` has orthonormal columns (`Qᴴ * Q = 1`) and `A : Matrix n n 𝕜` is
@@ -727,7 +733,7 @@ theorem IsHermitian.range_mulVecLin_eq_iff_ker_conjTranspose_eq [DecidableEq m]
     have hk2 := LinearMap.finrank_range_add_finrank_ker Qᴴ.mulVecLin
     rw [hker] at hk2
     have hrank : Qᴴ.rank = Q.rank := Q.rank_conjTranspose_of_field
-    rw [Matrix.rank, Matrix.rank] at hrank; omega
+    rw [← Matrix.finrank_range_mulVecLin, ← Matrix.finrank_range_mulVecLin] at hrank; omega
 
 /-- If `A` is positive semidefinite and `Q` has orthonormal columns inside `range A`, then
 `Qᴴ * A * Q` is positive definite. -/
@@ -807,7 +813,8 @@ theorem PosSemidef.spectralPseudoDet_eq_det_of_eq_mul_mul_transpose [DecidableEq
   have hrange : LinearMap.range Q.mulVecLin = LinearMap.range A.mulVecLin := by
     refine (Submodule.eq_of_le_of_finrank_le ?_ ?_).symm
     · rw [hAS, Matrix.mul_assoc, Matrix.mulVecLin_mul]; exact LinearMap.range_comp_le_range _ _
-    · rw [← Matrix.rank, ← Matrix.rank, rank_eq_card_of_conjTranspose_mul_self (𝕜 := ℝ) hQ, hcard]
+    · rw [Matrix.finrank_range_mulVecLin, Matrix.finrank_range_mulVecLin,
+        rank_eq_card_of_conjTranspose_mul_self (𝕜 := ℝ) hQ, hcard]
   obtain ⟨hpd, hdet, _⟩ := PosSemidef.spectralPseudoDet_eq_det_transpose_mul_mul hA hQ hrange
   rw [← hS] at hpd hdet; exact ⟨hS, hpd, hrange, hdet⟩
 
@@ -826,19 +833,19 @@ theorem PosSemidef.exists_orthonormal_factor {A : Matrix n n 𝕜} (hA : A.PosSe
     rw [hA.isHermitian.rank_eq_card_non_zero_eigs, Fintype.card_subtype]
   let e : Fin A.rank ≃ s := (Finset.equivFinOfCardEq hs).symm
   let U : Matrix n n 𝕜 := (hA.isHermitian.eigenvectorUnitary : Matrix n n 𝕜)
-  let Q : Matrix n (Fin A.rank) 𝕜 := U.submatrix id (fun j ↦ (e j).1)
+  let Q : Matrix n (Fin A.rank) 𝕜 := U.submatrix id (fun j ↦ (e j).val)
   have hU : Uᴴ * U = 1 := Unitary.coe_star_mul_self hA.isHermitian.eigenvectorUnitary
   have hQ : Qᴴ * Q = 1 := by
     ext a b
     simpa [Q, Matrix.mul_apply, Matrix.one_apply, Subtype.val_inj, e.injective.eq_iff] using
-      congrFun₂ hU (e a).1 (e b).1
+      congrFun₂ hU (e a).val (e b).val
   have hrange : LinearMap.range Q.mulVecLin = LinearMap.range A.mulVecLin := by
     refine (Submodule.eq_of_le_of_finrank_le ?_ ?_).symm
     · rintro _ ⟨v, rfl⟩
       have hspec := hA.isHermitian.spectral_theorem
       rw [Unitary.conjStarAlgAut_apply] at hspec
       let w : n → 𝕜 := Uᴴ *ᵥ v
-      refine ⟨fun j ↦ (hA.isHermitian.eigenvalues (e j).1 : 𝕜) * w (e j).1, ?_⟩
+      refine ⟨fun j ↦ (hA.isHermitian.eigenvalues (e j).val : 𝕜) * w (e j).val, ?_⟩
       change Q *ᵥ _ = A *ᵥ v
       have hUx : U *ᵥ (fun i ↦ if i ∈ s then (hA.isHermitian.eigenvalues i : 𝕜) * w i else 0) =
           A *ᵥ v := by
@@ -851,13 +858,13 @@ theorem PosSemidef.exists_orthonormal_factor {A : Matrix n n 𝕜} (hA : A.PosSe
       rw [← hUx]; ext row
       simp only [Q, mulVec, dotProduct, submatrix_apply, id_eq]; simp_rw [mul_ite, mul_zero]
       rw [← Finset.sum_filter (p := fun i ↦ i ∈ s) (s := Finset.univ)]
-      exact Finset.sum_bij (fun j _ ↦ (e j).1)
-        (fun j _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, (e j).2⟩)
+      exact Finset.sum_bij (fun j _ ↦ (e j).val)
+        (fun j _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, (e j).property⟩)
         (fun _ _ _ _ hab ↦ e.injective (Subtype.ext hab))
         (fun i hi ↦ ⟨e.symm ⟨i, (Finset.mem_filter.mp hi).2⟩, Finset.mem_univ _, by simp⟩)
         (fun _ _ ↦ rfl)
-    · rw [← Matrix.rank, ← Matrix.rank, rank_eq_card_of_conjTranspose_mul_self (𝕜 := 𝕜) hQ,
-        Fintype.card_fin]
+    · rw [Matrix.finrank_range_mulVecLin, Matrix.finrank_range_mulVecLin,
+        rank_eq_card_of_conjTranspose_mul_self (𝕜 := 𝕜) hQ, Fintype.card_fin]
   obtain ⟨-, -, hfac⟩ :=
     hA.isHermitian.eq_mul_conjTranspose_mul_mul_conjTranspose_of_range_le hQ hrange.ge
   obtain ⟨hpd, hpdet, -⟩ :=
@@ -923,8 +930,7 @@ theorem PosSemidef.rank_mul_eq_rank_iff_ker_eq {q' : Type*} {Z : Matrix n n 𝕜
     rw [← mulVec_mulVec, hx, mulVec_zero]
   have h1 := LinearMap.finrank_range_add_finrank_ker Z.mulVecLin
   have h2 := LinearMap.finrank_range_add_finrank_ker (W * Z).mulVecLin
-  rw [Module.finrank_fintype_fun_eq_card] at h1 h2
-  change Z.rank + _ = _ at h1; change (W * Z).rank + _ = _ at h2
+  rw [Module.finrank_fintype_fun_eq_card, Matrix.finrank_range_mulVecLin] at h1 h2
   refine ⟨fun h ↦ (Submodule.eq_of_le_of_finrank_le hker_le (by omega)).symm,
     fun h ↦ by rw [h] at h2; omega⟩
 
@@ -937,8 +943,9 @@ theorem PosSemidef.rank_mul_eq_rank_iff_range_mul_transpose_eq {q' : Type*} [Fin
     rw [Matrix.mulVecLin_mul]; exact LinearMap.range_comp_le_range _ _
   have hsym : (W * Z)ᵀ = Z * Wᵀ := by rw [transpose_mul, hZ.isHermitian.isSymm.eq]
   rw [← rank_transpose (W * Z), hsym]
-  exact ⟨fun h ↦ Submodule.eq_of_le_of_finrank_le hle (by rw [← Matrix.rank, ← Matrix.rank, h]),
-    fun h ↦ by rw [Matrix.rank, Matrix.rank, h]⟩
+  exact ⟨fun h ↦ Submodule.eq_of_le_of_finrank_le hle
+      (by rw [Matrix.finrank_range_mulVecLin, Matrix.finrank_range_mulVecLin, h]),
+    fun h ↦ by rw [← Matrix.finrank_range_mulVecLin, ← Matrix.finrank_range_mulVecLin, h]⟩
 
 private lemma mul_conjTranspose_mul_mul_conjTranspose_of_range_le {mA mB : Type*}
     [Fintype mA] [Fintype mB] [DecidableEq mB]
@@ -1000,7 +1007,8 @@ theorem PosSemidef.spectralPseudoDet_mul_mul_conjTranspose_eq_det_mul_spectralPs
     hZ.isHermitian.eq_mul_conjTranspose_mul_mul_conjTranspose_of_range_le hQ hrange.ge
   set S : Matrix m m 𝕜 := Qᴴ * Z * Q
   have hmZ : Fintype.card m = Z.rank := by
-    rw [← rank_eq_card_of_conjTranspose_mul_self (𝕜 := 𝕜) hQ, Matrix.rank, Matrix.rank, hrange]
+    rw [← rank_eq_card_of_conjTranspose_mul_self (𝕜 := 𝕜) hQ, ← Matrix.finrank_range_mulVecLin,
+      ← Matrix.finrank_range_mulVecLin, hrange]
   have hG_rank : ((W * Q)ᴴ * (W * Q)).rank = Fintype.card m := by
     rw [rank_conjTranspose_mul_self, ← PosSemidef.rank_mul_eq_rank_mul_of_range_eq hZ hQ hrange W,
       hrank, hmZ]
@@ -1073,7 +1081,8 @@ theorem PosSemidef.spectralPseudoDet_mul_mul_transpose_eq_of_orthonormal [Decida
     (W * Z * Wᵀ).spectralPseudoDet = Z.spectralPseudoDet := by
   classical
   have hmZ : Fintype.card m = Z.rank := by
-    rw [← rank_eq_card_of_conjTranspose_mul_self (𝕜 := ℝ) hQ, Matrix.rank, Matrix.rank, hrange]
+    rw [← rank_eq_card_of_conjTranspose_mul_self (𝕜 := ℝ) hQ, ← Matrix.finrank_range_mulVecLin,
+      ← Matrix.finrank_range_mulVecLin, hrange]
   have hWQr : (W * Q).rank = Fintype.card m :=
     rank_eq_card_of_conjTranspose_mul_self (𝕜 := ℝ)
       (by simpa only [conjTranspose_eq_transpose_of_trivial] using hWQ)
@@ -1143,7 +1152,8 @@ theorem PosSemidef.det_mul_mul_transpose_eq_sq_det_mul_spectralPseudoDet [Decida
       (W * Z * Wᵀ).det = (W * Q).det ^ 2 * Z.spectralPseudoDet ∧
       (W * Z * Wᵀ).det = (W * (Q * Qᵀ) * Wᵀ).det * Z.spectralPseudoDet := by
   have hmZ : Fintype.card m = Z.rank := by
-    rw [← rank_eq_card_of_conjTranspose_mul_self (𝕜 := ℝ) hQ, Matrix.rank, Matrix.rank, hrange]
+    rw [← rank_eq_card_of_conjTranspose_mul_self (𝕜 := ℝ) hQ, ← Matrix.finrank_range_mulVecLin,
+      ← Matrix.finrank_range_mulVecLin, hrange]
   obtain ⟨hpd, -, hpdet, hdetP, -⟩ :=
     hZ.posDef_mul_mul_transpose_of_rank_eq hQ hrange hmZ hrank
   have hdet_sq : (W * (Q * Qᵀ) * Wᵀ).det = (W * Q).det ^ 2 := by
@@ -1159,23 +1169,6 @@ section CauchyInterlacing
 
 variable {𝕜 m n : Type*} [RCLike 𝕜] [Fintype m] [Fintype n]
 
-/-- For a positive-semidefinite matrix `A`, `0 < eigenvalues₀ i` holds if and only if
-`(i : ℕ) < A.rank`. -/
-private theorem PosSemidef.eigenvalues₀_pos_iff_lt_rank [DecidableEq n] {A : Matrix n n 𝕜}
-    (hA : A.PosSemidef) (i : Fin (Fintype.card n)) :
-    0 < hA.isHermitian.eigenvalues₀ i ↔ (i : ℕ) < A.rank := by
-  have hiff := hA.rank_le_iff_eigenvalues₀_eq_zero (i : ℕ)
-  constructor
-  · intro hpos; by_contra! hle
-    exact hpos.ne' (hA.eigenvalues₀_eq_zero_of_rank_le hle i le_rfl)
-  · intro hlt
-    refine (hA.eigenvalues₀_nonneg i).lt_of_ne' fun h0 ↦ ?_
-    have hge : ∀ j : Fin (Fintype.card n), (i : ℕ) ≤ j → hA.isHermitian.eigenvalues₀ j = 0 :=
-      fun j hj ↦ le_antisymm ((hA.isHermitian.eigenvalues₀_antitone hj).trans h0.le)
-        (hA.eigenvalues₀_nonneg j)
-    have hrank_le : A.rank ≤ (i : ℕ) := hiff.mpr hge
-    omega
-
 /-- For PSD `A`, `A.spectralPseudoDet` equals the product of the first `A.rank` sorted
 eigenvalues `hA.isHermitian.eigenvalues₀`. -/
 theorem PosSemidef.spectralPseudoDet_eq_prod_eigenvalues₀_lt_rank [DecidableEq n] {A : Matrix n n 𝕜}
@@ -1186,13 +1179,13 @@ theorem PosSemidef.spectralPseudoDet_eq_prod_eigenvalues₀_lt_rank [DecidableEq
   have hfilt : Finset.univ.filter (fun i : Fin (Fintype.card n) ↦ hA.isHermitian.eigenvalues₀ i ≠ 0)
       = Finset.univ.filter (fun i : Fin (Fintype.card n) ↦ (i : ℕ) < A.rank) := by
     ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-    rw [← hA.eigenvalues₀_pos_iff_lt_rank i]
+    rw [← hA.eigenvalues₀_pos_iff i]
     exact ⟨fun hne ↦ (hA.eigenvalues₀_nonneg i).lt_of_ne' hne, ne_of_gt⟩
   rw [hfilt]
   refine (Finset.prod_bij (fun i _ ↦ Fin.castLE A.rank_le_card_height i)
-    (fun i _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.2⟩)
+    (fun i _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.isLt⟩)
     (fun _ _ _ _ h ↦ Fin.castLE_injective A.rank_le_card_height h)
-    (fun j hj ↦ ⟨⟨j.1, (Finset.mem_filter.mp hj).2⟩, Finset.mem_univ _, rfl⟩)
+    (fun j hj ↦ ⟨⟨j.val, (Finset.mem_filter.mp hj).2⟩, Finset.mem_univ _, rfl⟩)
     (fun _ _ ↦ rfl)).symm
 
 /-- For a positive-semidefinite matrix `A` and a principal submatrix `B = A.submatrix f f` of
@@ -1435,7 +1428,7 @@ theorem exists_spectralPseudoDet_congruence_fin_three :
         (W * Q).det ^ 2 * Z.spectralPseudoDet = 24 ∧
         (W * (Q * Qᵀ) * Wᵀ).spectralPseudoDet * Z.spectralPseudoDet = 24 := by
   let Z : Matrix (Fin 3) (Fin 3) ℝ := diagonal ![2, 3, 0]
-  let Q : Matrix (Fin 3) (Fin 2) ℝ := Matrix.of fun i j ↦ if i.1 = j.1 then 1 else 0
+  let Q : Matrix (Fin 3) (Fin 2) ℝ := Matrix.of fun i j ↦ if i.val = j.val then 1 else 0
   let W : Matrix (Fin 2) (Fin 3) ℝ := Matrix.of fun i j ↦
     if i = 0 then (if j = 2 then 0 else 1) else (if j = 0 then 0 else if j = 1 then 2 else 1)
   have hZ : Z.PosSemidef := PosSemidef.diagonal fun i ↦ by fin_cases i <;> norm_num
@@ -1451,7 +1444,7 @@ theorem exists_spectralPseudoDet_congruence_fin_three :
       ext i; fin_cases i <;> simp [Z, Q, mulVec, dotProduct, Fin.sum_univ_two, Fin.sum_univ_three]
     · have hQ_rank : Q.rank = 2 :=
         (rank_eq_card_of_conjTranspose_mul_self (𝕜 := ℝ) hQ).trans (Fintype.card_fin 2)
-      change Q.rank ≤ Z.rank; rw [hQ_rank, hZ_rank]
+      rw [Matrix.finrank_range_mulVecLin, Matrix.finrank_range_mulVecLin, hQ_rank, hZ_rank]
   have hWQ : W * Q = Matrix.of fun i j : Fin 2 ↦ if i = 0 then 1 else if j = 0 then 0 else 2 := by
     ext i j; fin_cases i <;> fin_cases j <;> simp [W, Q, Matrix.mul_apply, Fin.sum_univ_three]
   have hWQ_det : (W * Q).det = 2 := by rw [hWQ, det_fin_two]; norm_num

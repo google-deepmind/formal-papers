@@ -8,7 +8,7 @@ public import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Frontier
 import Mathlib.Analysis.Convex.Topology
 import TauCeti.Analysis.Normed.Lp.ProdLp
 import TauCeti.Analysis.Sobolev.LipschitzDomain.RellichKondrachov
-import TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure
+import TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure.Basic
 import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.W1p
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.Const
@@ -74,6 +74,9 @@ Complete Electrode Model (CEM) on bounded Lipschitz domains
 
 * E. Somersalo, M. Cheney, and D. Isaacson, *"Existence and uniqueness for electrode models for
   electric current computed tomography"*, SIAM J. Appl. Math. 52(4), 1023--1040 (1992).
+* Yizhuang Song, Yanying Wang, Dong Liu, *A nonlinear weighted anisotropic total variation
+  regularization for electrical impedance tomography*, arXiv:2203.00250 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -157,19 +160,12 @@ theorem isFiniteMeasure_frontierMeasure
     (hΩ : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzDomainWith L)
     (hb : IsBounded (Ω : Set (WithLp 2 (ℝ × E)))) :
     IsFiniteMeasure (frontierMeasure Ω) := by
-  rw [frontierMeasure_def]
-  refine isFiniteMeasure_restrict.2 (ne_of_lt ?_)
-  obtain ⟨t, e, φ, a, b, hchart, hcover⟩ := hΩ.exists_finset_isLipschitzChartWith_cover hb
-  have hsub : frontier (Ω : Set (WithLp 2 (ℝ × E))) ⊆
-      ⋃ x ∈ t, frontier (Ω : Set (WithLp 2 (ℝ × E))) ∩ e x ⁻¹' normalCylinder (a x) (b x) :=
-    fun y hy ↦ let ⟨x, hxt, hyC⟩ := mem_iUnion₂.1 (hcover hy); mem_iUnion₂.2 ⟨x, hxt, hy, hyC⟩
-  refine (measure_mono hsub).trans_lt ((measure_biUnion_finset_le t _).trans_lt ?_)
-  refine ENNReal.sum_lt_top.2 fun x hxt ↦
-    (hchart x hxt).2.2.euclideanHausdorffMeasure_frontier_inter_le.trans_lt ?_
-  have hball : normalGraphEmbedding (φ x) ⁻¹' normalCylinder (a x) (b x) ⊆ ball (0 : E) (b x) :=
-    fun z hz ↦ by simpa [mem_ball, dist_zero_right] using (mem_normalCylinder.1 hz).2.2
-  exact ENNReal.mul_lt_top (by finiteness)
-    ((measure_mono hball).trans_lt (measure_ball_lt_top (μ := (volume : Measure E))))
+  rw [frontierMeasure_def, isFiniteMeasure_restrict]
+  have hlt := hΩ.isLipschitzDomain.euclideanHausdorffMeasure_frontier_lt_top hb
+  have hdim : finrank ℝ (WithLp 2 (ℝ × E)) - 1 = finrank ℝ E := by
+    rw [WithLp.finrank_prod, Module.finrank_self]; omega
+  rw [hdim] at hlt
+  exact hlt.ne
 
 theorem frontierMeasure_lt_top
     (hΩ : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzDomainWith L)
@@ -194,31 +190,10 @@ theorem frontierMeasure_ball_pos
     {p : WithLp 2 (ℝ × E)} (hp : p ∈ frontier (Ω : Set (WithLp 2 (ℝ × E))))
     {δ : ℝ} (hδ : 0 < δ) :
     0 < frontierMeasure Ω (ball p δ) := by
-  obtain ⟨e, φ, a, b, hep, hc⟩ := (Set.isLipschitzDomainAtWith_iff ..).1
-    (((Set.isLipschitzDomainWith_iff ..).1 hΩ).2 p hp)
-  set a' : ℝ := min a (δ / 2)
-  set b' : ℝ := min b (δ / 2)
-  have ha' : 0 < a' := lt_min hc.toIsLipschitzChart.height_pos (half_pos hδ)
-  have hb' : 0 < b' := lt_min hc.toIsLipschitzChart.radius_pos (half_pos hδ)
-  have hc' := hc.mono_radii ha' hb' (min_le_left _ _) (min_le_left _ _)
-  have hsub_ball : e ⁻¹' normalCylinder a' b' ⊆ ball p δ := fun x hx ↦ by
-    have hcyl := mem_normalCylinder.mp hx
-    have hfst : |(e x).fst| < δ / 2 := (abs_lt.mpr ⟨hcyl.1, hcyl.2.1⟩).trans_le (min_le_right _ _)
-    have hsnd : ‖(e x).snd‖ < δ / 2 := hcyl.2.2.trans_le (min_le_right _ _)
-    rw [mem_ball, ← e.isometry.dist_eq x p, hep, dist_zero_right]
-    calc
-      ‖e x‖ ≤ ‖(e x).fst‖ + ‖(e x).snd‖ := WithLp.prod_norm_le_norm_fst_add_norm_snd (e x)
-      _ = |(e x).fst| + ‖(e x).snd‖ := by rw [Real.norm_eq_abs]
-      _ < δ / 2 + δ / 2 := add_lt_add hfst hsnd
-      _ = δ := add_halves δ
-  have hUopen : IsOpen (normalGraphEmbedding φ ⁻¹' normalCylinder a' b') :=
-    (isOpen_normalCylinder a' b').preimage hc'.lipschitzWith.normalGraphEmbedding.continuous
-  have h0U : (0 : E) ∈ normalGraphEmbedding φ ⁻¹' normalCylinder a' b' := by
-    change normalGraphEmbedding φ 0 ∈ normalCylinder a' b'; simp [hc'.apply_zero, ha', hb']
-  rw [frontierMeasure_def, Measure.restrict_apply' isClosed_frontier.measurableSet]
-  refine (hUopen.measure_pos volume ⟨0, h0U⟩).trans_le
-    (hc'.volume_le_euclideanHausdorffMeasure_frontier_inter.trans ?_)
-  exact measure_mono fun x hx ↦ ⟨hsub_ball hx.2, hx.1⟩
+  rw [frontierMeasure_def, Measure.restrict_apply' isClosed_frontier.measurableSet,
+    inter_comm, pos_iff_ne_zero]
+  have hat := ((Set.isLipschitzDomainWith_iff ..).1 hΩ).2 p hp
+  exact hat.euclideanHausdorffMeasure_frontier_inter_ne_zero (ball_mem_nhds p hδ)
 
 /-- Every open boundary cap `\partial\Omega \cap B(p, \delta)` centred at `p \in \partial\Omega`
 with `\delta > 0` has strictly positive `frontierMeasure Ω`. -/
@@ -259,7 +234,7 @@ theorem mem_meanZeroSubmodule_iff {ι : Type v} [Fintype ι] {W : EuclideanSpace
 
 @[simp]
 theorem sum_coe_meanZeroSubmodule {ι : Type v} [Fintype ι] (W : meanZeroSubmodule ι) :
-    ∑ i : ι, (W : EuclideanSpace ℝ ι) i = 0 := W.2
+    ∑ i : ι, (W : EuclideanSpace ℝ ι) i = 0 := W.property
 
 /-- `meanZeroSubmodule ι` is closed in `EuclideanSpace ℝ ι`. -/
 theorem isClosed_meanZeroSubmodule (ι : Type v) [Fintype ι] :
@@ -352,51 +327,6 @@ end AmbientSpace
 
 /-! ### Electrode trace gap and Somersalo--Cheney--Isaacson bilinear form -/
 
-private def lpRestrictSetCLM {α : Type*} [MeasurableSpace α] (μ : Measure α) (s : Set α) :
-    Lp ℝ 2 μ →L[ℝ] Lp ℝ 2 (μ.restrict s) :=
-  LinearMap.mkContinuous
-    { toFun := fun f ↦ ((Lp.memLp f).mono_measure Measure.restrict_le_self).toLp f
-      map_add' := fun f g ↦ by
-        rw [Lp.ext_iff]
-        exact Filter.EventuallyEq.trans (MemLp.coeFn_toLp _)
-          (Filter.EventuallyEq.trans (ae_mono Measure.restrict_le_self (Lp.coeFn_add f g))
-            (Filter.EventuallyEq.trans
-              ((MemLp.coeFn_toLp _).add (MemLp.coeFn_toLp _)).symm (Lp.coeFn_add _ _).symm))
-      map_smul' := fun c f ↦ by
-        rw [Lp.ext_iff, RingHom.id_apply]
-        exact Filter.EventuallyEq.trans (MemLp.coeFn_toLp _)
-          (Filter.EventuallyEq.trans (ae_mono Measure.restrict_le_self (Lp.coeFn_smul c f))
-            (Filter.EventuallyEq.trans
-              ((MemLp.coeFn_toLp _).const_smul c).symm (Lp.coeFn_smul _ _).symm)) }
-    1 fun f ↦ by
-      dsimp only [LinearMap.coe_mk, AddHom.coe_mk]
-      rw [one_mul, Lp.norm_toLp, Lp.norm_def]
-      exact ENNReal.toReal_mono (Lp.eLpNorm_ne_top f)
-        (eLpNorm_mono_measure f Measure.restrict_le_self)
-
-private lemma lpRestrictSetCLM_ae_eq {α : Type*} [MeasurableSpace α] (μ : Measure α) (s : Set α)
-    (f : Lp ℝ 2 μ) : lpRestrictSetCLM μ s f =ᵐ[μ.restrict s] f :=
-  MemLp.coeFn_toLp ((Lp.memLp f).mono_measure Measure.restrict_le_self)
-
-private def lpConstCLM {α : Type*} [MeasurableSpace α] (μ : Measure α) [IsFiniteMeasure μ] :
-    ℝ →L[ℝ] Lp ℝ 2 μ :=
-  LinearMap.mkContinuous
-    { toFun := fun c ↦ Lp.const 2 μ c
-      map_add' := fun a b ↦ by
-        rw [Lp.ext_iff]
-        exact (Lp.coeFn_const 2 μ (a + b)).trans
-          (((Lp.coeFn_const 2 μ a).add (Lp.coeFn_const 2 μ b)).symm.trans (Lp.coeFn_add _ _).symm)
-      map_smul' := fun c a ↦ by
-        rw [Lp.ext_iff, RingHom.id_apply]
-        exact (Lp.coeFn_const 2 μ (c • a)).trans
-          (((Lp.coeFn_const 2 μ a).const_smul c).symm.trans (Lp.coeFn_smul _ _).symm) }
-    ((μ univ).toReal ^ (1 / 2 : ℝ))
-    fun c ↦ by
-      dsimp only [LinearMap.coe_mk, AddHom.coe_mk]
-      rcases eq_zero_or_neZero μ with rfl | hμ
-      · rw [Lp.norm_def, eLpNorm_measure_zero, ENNReal.toReal_zero]; positivity
-      · rw [Lp.norm_const, Real.norm_eq_abs, mul_comm] <;> [rfl; exact two_ne_zero]
-
 section ElectrodeGap
 
 variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
@@ -411,9 +341,9 @@ def electrodeGapL
     (elec : ι → Set (WithLp 2 (ℝ × E))) (i : ι) :
     CemSpace Ω ι →L[ℝ] Lp ℝ 2 ((frontierMeasure Ω).restrict (elec i)) :=
   have : IsFiniteMeasure (frontierMeasure Ω) := isFiniteMeasure_frontierMeasure hΩ hb
-  (lpRestrictSetCLM (frontierMeasure Ω) (elec i)).comp
+  (LpToLpRestrictCLM (WithLp 2 (ℝ × E)) ℝ ℝ (frontierMeasure Ω) 2 (elec i)).comp
       ((W1p.frontierTrace (p := 2) ENNReal.ofNat_ne_top hΩ hb).comp potentialProj) -
-    (lpConstCLM ((frontierMeasure Ω).restrict (elec i))).comp
+    (Lp.constL 2 ((frontierMeasure Ω).restrict (elec i)) ℝ).comp
       ((EuclideanSpace.proj i).comp electrodeVecProj)
 
 theorem electrodeGapL_ae_eq
@@ -425,13 +355,16 @@ theorem electrodeGapL_ae_eq
         W1p.frontierTrace (p := 2) ENNReal.ofNat_ne_top hΩ hb p.fst x -
           (p.snd : EuclideanSpace ℝ ι) i := by
   have : IsFiniteMeasure (frontierMeasure Ω) := isFiniteMeasure_frontierMeasure hΩ hb
+  have hconst : (Lp.constL 2 ((frontierMeasure Ω).restrict (elec i)) ℝ)
+      ((p.snd : EuclideanSpace ℝ ι) i) =ᵐ[(frontierMeasure Ω).restrict (elec i)]
+      fun _ ↦ (p.snd : EuclideanSpace ℝ ι) i := by
+    rw [Lp.constL_apply]
+    exact Lp.coeFn_const 2 ((frontierMeasure Ω).restrict (elec i))
+      ((p.snd : EuclideanSpace ℝ ι) i)
   have hae : electrodeGapL hΩ hb elec i p =ᵐ[(frontierMeasure Ω).restrict (elec i)]
       fun x ↦ W1p.frontierTrace (p := 2) ENNReal.ofNat_ne_top hΩ hb p.fst x -
         (p.snd : EuclideanSpace ℝ ι) i :=
-    (Lp.coeFn_sub _ _).trans
-      ((lpRestrictSetCLM_ae_eq (frontierMeasure Ω) (elec i) _).sub
-        (Lp.coeFn_const 2 ((frontierMeasure Ω).restrict (elec i))
-          ((p.snd : EuclideanSpace ℝ ι) i)))
+    (Lp.coeFn_sub _ _).trans ((LpToLpRestrictCLM_coeFn ℝ (elec i) _).sub hconst)
   exact hae.mono fun _ hx ↦ hx
 
 theorem inner_electrodeGapL_eq
@@ -518,8 +451,8 @@ private lemma abs_integral_weighted_inner_gradient_le
     _ = M * ‖W1p.gradient u‖ * ‖W1p.gradient v‖ := (mul_assoc _ _ _).symm
 
 private lemma gradient_smul_w1p (c : ℝ) (u : W1p volume Ω 2) :
-    W1p.gradient (c • u) = c • W1p.gradient u := by
-  rw [← W1p.gradientL_apply, map_smul, W1p.gradientL_apply]
+    W1p.gradient (c • u) = c • W1p.gradient u :=
+  map_smul W1p.gradient c u
 
 private lemma norm_fst_le_cemSpace (p : CemSpace Ω ι) : ‖p.fst‖ ≤ ‖p‖ := by
   have hsq : ‖p.fst‖ ^ 2 ≤ ‖p‖ ^ 2 := by
@@ -547,7 +480,7 @@ private lemma cemRawVal_add_right
       cemRawVal hΩ hb elec z σ p q₁ + cemRawVal hΩ hb elec z σ p q₂ := by
   dsimp only [cemRawVal]
   have hfst : W1p.gradient (q₁ + q₂).fst = W1p.gradient q₁.fst + W1p.gradient q₂.fst :=
-    W1p.gradient_add q₁.fst q₂.fst
+    map_add W1p.gradient q₁.fst q₂.fst
   have hint : (∫ x in (Ω : Set (WithLp 2 (ℝ × E))),
       σ x * ⟪W1p.gradient p.fst x, W1p.gradient (q₁ + q₂).fst x⟫_ℝ) =
       (∫ x in (Ω : Set (WithLp 2 (ℝ × E))),
@@ -1053,14 +986,14 @@ private lemma eq_zero_of_cemBilinForm_self_eq_zero [Nonempty ι]
       ENNReal.toReal_pos (helec i).ne' (frontierMeasure_lt_top hΩ hb (elec i)).ne
     linarith [sq_eq_zero_iff.mp ((mul_eq_zero.mp hgap0).resolve_left hm_pos.ne')]
   have hc0 : c = 0 := by
-    have hsum0 : ∑ i : ι, (p.snd : EuclideanSpace ℝ ι) i = 0 := p.snd.2
+    have hsum0 : ∑ i : ι, (p.snd : EuclideanSpace ℝ ι) i = 0 := p.snd.property
     simp only [hUi_eq_c, Finset.sum_const, Finset.card_univ, nsmul_eq_mul] at hsum0
     exact (mul_eq_zero.mp hsum0).resolve_left (Nat.cast_pos.mpr (Fintype.card_pos (α := ι))).ne'
   have hsnd0 : p.snd = 0 := by ext i; simp [hUi_eq_c i, hc0]
   have hfst0 : p.fst = 0 := by
     rw [hu_const, hc0]; refine W1p.ext_value ?_
-    rw [W1p.value_const, ← W1p.valueL_apply, W1p.valueL.map_zero, Lp.ext_iff]
-    exact Filter.EventuallyEq.trans (Lp.coeFn_const 2 _ 0) (Lp.coeFn_zero ℝ 2 _).symm
+    rw [Lp.ext_iff]
+    exact (W1p.value_const_ae 0).trans W1p.value_zero_ae.symm
   exact (WithLp.equiv 2 _).injective (Prod.ext hfst0 hsnd0)
 
 private lemma exists_subseq_tendsto_cemSpace_of_grad_tendsto_zero
@@ -1071,9 +1004,9 @@ private lemma exists_subseq_tendsto_cemSpace_of_grad_tendsto_zero
     ∃ (q₀ : CemSpace Ω ι) (ψ : ℕ → ℕ), StrictMono ψ ∧ Tendsto (fun k ↦ q (ψ k)) atTop (𝓝 q₀) := by
   have hu_bdd : IsBounded (range fun n ↦ (q n).fst) := isBounded_iff_forall_norm_le.mpr ⟨1, by
     rintro _ ⟨n, rfl⟩; exact (norm_fst_le_cemSpace (q n)).trans_eq (hq_norm n)⟩
-  have hcomp_val := W1p.isCompactOperator_valueL_of_isLipschitzDomainWith (p := 2) hΩ hb
+  have hcomp_val := W1p.isCompactOperator_value_of_isLipschitzDomainWith (p := 2) hΩ hb
   obtain ⟨v₀, _, φ₁, hφ₁, hv₀⟩ := (IsCompactOperator.isCompact_closure_image_of_bounded (𝕜₁ := ℝ)
-      (f := (W1p.valueL (mu := volume) (Omega := Ω) (p := 2)).toLinearMap) hcomp_val
+      (f := (W1p.value (mu := volume) (Omega := Ω) (p := 2)).toLinearMap) hcomp_val
       hu_bdd).tendsto_subseq fun n ↦ subset_closure (mem_image_of_mem _ (mem_range_self n))
   have hU_bdd : ∀ k : ℕ, (q (φ₁ k)).snd ∈ closedBall (0 : meanZeroSubmodule ι) 1 := fun k ↦ by
     rw [mem_closedBall_zero_iff, ← Submodule.norm_coe]
@@ -1086,7 +1019,7 @@ private lemma exists_subseq_tendsto_cemSpace_of_grad_tendsto_zero
   set ψ : ℕ → ℕ := φ₁ ∘ φ₂
   have hψ : StrictMono ψ := hφ₁.comp hφ₂
   have hv_sub : Tendsto (fun k ↦ W1p.value (q (ψ k)).fst) atTop (𝓝 v₀) :=
-    (hv₀.comp hφ₂.tendsto_atTop).congr fun k ↦ W1p.valueL_apply (q (ψ k)).fst
+    hv₀.comp hφ₂.tendsto_atTop
   have hg_sub : Tendsto (fun k ↦ W1p.gradient (q (ψ k)).fst) atTop (𝓝 0) :=
     hgrad_tendsto.comp hψ.tendsto_atTop
   have hu_cauchy : CauchySeq (fun k ↦ (q (ψ k)).fst) := by
@@ -1100,8 +1033,7 @@ private lemma exists_subseq_tendsto_cemSpace_of_grad_tendsto_zero
           W1p.norm_le_norm_value_add_norm_gradient _
       _ = dist (W1p.value (q (ψ m)).fst) (W1p.value (q (ψ n)).fst) +
           dist (W1p.gradient (q (ψ m)).fst) (W1p.gradient (q (ψ n)).fst) := by
-          rw [← W1p.valueL_apply, map_sub, W1p.valueL_apply, W1p.valueL_apply, ← dist_eq_norm,
-            W1p.gradient_sub, ← dist_eq_norm]
+          rw [map_sub, ← dist_eq_norm, map_sub, ← dist_eq_norm]
       _ < ε / 2 + ε / 2 := add_lt_add
           (hN₁ m ((le_max_left _ _).trans hm) n ((le_max_left _ _).trans hn))
           (hN₂ m ((le_max_right _ _).trans hm) n ((le_max_right _ _).trans hn))

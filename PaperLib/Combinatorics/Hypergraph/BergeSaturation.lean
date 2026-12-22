@@ -51,6 +51,11 @@ saturation theorems `sat_k(n, Berge-F) = O(n)`:
   `TauCeti.UniformHypergraph.bergeSaturationNumber_isBigO_of_exists_acyclic_support_component`,
   `TauCeti.UniformHypergraph.bergeSaturationNumber_isBigO_of_vertexCoverNum_ge`,
   `TauCeti.UniformHypergraph.exists_nontrivial_bergeSaturation_witnesses`
+
+## References
+
+* Tianying Xie, *A linear upper bound for Berge saturation numbers*, arXiv:2610.11409 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -83,8 +88,8 @@ theorem isAcyclic_of_forall_adj_eq_left {V : Type*} {G : SimpleGraph V} {x₀ : 
   · have hx0 : p.getVert 0 = x₀ := h01.resolve_right hx1
     have hx2 : p.getVert 2 = x₀ := h12.resolve_left hx1
     have h02eq : (0 : ℕ) = 2 :=
-      hinj0 (show (0 : ℕ) ≤ p.length - 1 by omega)
-        (show (2 : ℕ) ≤ p.length - 1 by omega) (hx0.trans hx2.symm)
+      hinj0 (show (0 : ℕ) < p.length by omega)
+        (show (2 : ℕ) < p.length by omega) (hx0.trans hx2.symm)
     omega
 
 end StarAcyclic
@@ -109,21 +114,21 @@ theorem containsBerge_two_iff_not_free {V W : Type*} [DecidableEq V]
     refine (h (b.toVert u) (b.toVert v)).mpr ⟨?_, ?_⟩
     · exact fun hEq ↦ F.ne_of_adj huv (b.toVert.injective hEq)
     · let e : F.edgeSet := ⟨s(u, v), F.mem_edgeSet.mpr huv⟩
-      have hecard : #(b.toEdge e).1 = 2 := H.edge_card _ (b.toEdge e).2
-      have hmemu : b.toVert u ∈ (b.toEdge e).1 := b.mem_toEdge e (by simp [e])
-      have hmemv : b.toVert v ∈ (b.toEdge e).1 := b.mem_toEdge e (by simp [e])
+      have hecard : #(b.toEdge e).val = 2 := H.edge_card _ (b.toEdge e).property
+      have hmemu : b.toVert u ∈ (b.toEdge e).val := b.mem_toEdge e (by simp [e])
+      have hmemv : b.toVert v ∈ (b.toEdge e).val := b.mem_toEdge e (by simp [e])
       have hne : b.toVert u ≠ b.toVert v := fun hEq ↦ F.ne_of_adj huv (b.toVert.injective hEq)
-      have hsub : {b.toVert u, b.toVert v} ⊆ (b.toEdge e).1 := by
+      have hsub : {b.toVert u, b.toVert v} ⊆ (b.toEdge e).val := by
         intro x hx; rcases mem_insert.mp hx with rfl | hx'
         · exact hmemu
         · rw [mem_singleton.mp hx']; exact hmemv
-      have hEq : {b.toVert u, b.toVert v} = (b.toEdge e).1 :=
+      have hEq : {b.toVert u, b.toVert v} = (b.toEdge e).val :=
         eq_of_subset_of_card_le hsub (by rw [card_pair hne, hecard])
       rw [hEq]
-      exact (b.toEdge e).2
+      exact (b.toEdge e).property
   · rintro ⟨c⟩
     refine ⟨{ toVert := c.toEmbedding
-              toEdge := ⟨fun e ↦ ⟨e.1.toFinset.map c.toEmbedding, ?_⟩, ?_⟩
+              toEdge := ⟨fun e ↦ ⟨e.val.toFinset.map c.toEmbedding, ?_⟩, ?_⟩
               mem_toEdge := fun e w hw ↦ mem_map.mpr ⟨w, Sym2.mem_toFinset.mpr hw, rfl⟩ }⟩
     · rcases e with ⟨e, he⟩
       refine Sym2.ind (fun u v huv ↦ ?_) e he
@@ -132,7 +137,7 @@ theorem containsBerge_two_iff_not_free {V W : Type*} [DecidableEq V]
       rw [Sym2.toFinset_mk_eq, map_insert, map_singleton]
       exact hpair
     · intro e₁ e₂ hEq
-      have h1 : e₁.1.toFinset = e₂.1.toFinset :=
+      have h1 : e₁.val.toFinset = e₂.val.toFinset :=
         Finset.map_injective c.toEmbedding (Subtype.mk.inj hEq)
       rcases e₁ with ⟨e₁, he₁⟩
       rcases e₂ with ⟨e₂, he₂⟩
@@ -347,7 +352,7 @@ theorem saturationNumber_isBigO {W : Type*} [Finite W] {F : SimpleGraph W} (hF :
     have hI_univ : F.IsIndepSet (Set.univ : Set W) := by simpa [hEq] using hI_indep
     exact F.isIndepSet_iff.mp hI_univ (Set.mem_univ a) (Set.mem_univ b) (F.ne_of_adj hab) hab
   have hcompl_ne : (univ \ I).Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
+    rw [← Finset.ne_empty_iff_nonempty]
     intro hemp
     apply hI_ne_univ
     refine eq_univ_iff_forall.mpr fun w ↦ by_contra fun hw ↦ ?_
@@ -392,11 +397,11 @@ theorem saturationNumber_isBigO {W : Type*} [Finite W] {F : SimpleGraph W} (hF :
   have hud₀_le : u + d₀ ≤ Fintype.card W := by omega
   refine Asymptotics.IsBigO.of_bound (Fintype.card W : ℝ) ?_
   filter_upwards [Filter.eventually_ge_atTop (Fintype.card W)] with n hn
-  let U : Finset (Fin n) := univ.filter (fun v : Fin n ↦ v.1 < u)
+  let U : Finset (Fin n) := univ.filter (fun v : Fin n ↦ v.val < u)
   let R : Finset (Fin n) := univ \ U
   have hU_card : #U = u := by
     refine card_eq_of_bijective (fun i hi ↦ ⟨i, by omega⟩) ?_ ?_ ?_
-    · intro a ha; exact ⟨a.1, (mem_filter.mp ha).2, Fin.ext rfl⟩
+    · intro a ha; exact ⟨a.val, (mem_filter.mp ha).2, Fin.ext rfl⟩
     · intro i hi; exact mem_filter.mpr ⟨mem_univ _, hi⟩
     · intro i j _ _ hEq; exact congrArg Fin.val hEq
   have hR_card : #R = n - u := by
@@ -462,21 +467,21 @@ theorem saturationNumber_isBigO {W : Type*} [Finite W] {F : SimpleGraph W} (hF :
       simpa [hI₀_eq] using hB_card
     obtain ⟨fI⟩ := Function.Embedding.nonempty_of_card_le hI₀_card
     let φFun : W → Fin n := fun w ↦
-      if hwU : w ∈ U₀ then (fU ⟨w, hwU⟩).1
+      if hwU : w ∈ U₀ then (fU ⟨w, hwU⟩).val
       else if w = x₀ then r
-      else if hwN : w ∈ N₀ then (fN ⟨w, hwN⟩).1
-      else if hwI : w ∈ I₀ then (fI ⟨w, hwI⟩).1
+      else if hwN : w ∈ N₀ then (fN ⟨w, hwN⟩).val
+      else if hwI : w ∈ I₀ then (fI ⟨w, hwI⟩).val
       else r
-    have hφ_U : ∀ {w} (hw : w ∈ U₀), φFun w = (fU ⟨w, hw⟩).1 := fun hw ↦ by
+    have hφ_U : ∀ {w} (hw : w ∈ U₀), φFun w = (fU ⟨w, hw⟩).val := fun hw ↦ by
       dsimp [φFun]; split_ifs; rfl
     have hφ_x0 : φFun x₀ = r := by
       have hx₀U : x₀ ∉ U₀ := fun h ↦ (mem_erase.mp h).1 rfl
       dsimp [φFun]; split_ifs with hx <;> first | rfl | exact absurd rfl hx
     have hφ_N : ∀ {w} (hwU : w ∉ U₀) (hwx : w ≠ x₀) (hwN : w ∈ N₀),
-        φFun w = (fN ⟨w, hwN⟩).1 := fun hwU hwx hwN ↦ by
+        φFun w = (fN ⟨w, hwN⟩).val := fun hwU hwx hwN ↦ by
       dsimp [φFun]; split_ifs; rfl
     have hφ_I : ∀ {w} (hwU : w ∉ U₀) (hwx : w ≠ x₀) (hwN : w ∉ N₀) (hwI : w ∈ I₀),
-        φFun w = (fI ⟨w, hwI⟩).1 := fun hwU hwx hwN hwI ↦ by
+        φFun w = (fI ⟨w, hwI⟩).val := fun hwU hwx hwN hwI ↦ by
       dsimp [φFun]; split_ifs; rfl
     have hmem_of_not : ∀ {w : W}, w ∉ U₀ → w ≠ x₀ → w ∉ N₀ → w ∈ I₀ := by
       intro w hwU hwx hwN
@@ -485,16 +490,16 @@ theorem saturationNumber_isBigO {W : Type*} [Finite W] {F : SimpleGraph W} (hF :
         exact hwU (mem_erase.mpr ⟨hwx, mem_sdiff.mpr ⟨mem_univ _, hnotI⟩⟩)
       exact mem_sdiff.mpr ⟨hwI, fun hnb ↦ hwN (mem_inter.mpr ⟨hnb, hwI⟩)⟩
     have hpiece_U : ∀ {w} (hw : w ∈ U₀), φFun w ∈ U := fun hw ↦ by
-      rw [hφ_U hw]; exact (fU _).2
+      rw [hφ_U hw]; exact (fU _).property
     have hpiece_R : ∀ {w}, w ∉ U₀ → φFun w ∈ R := by
       intro w hwU
       by_cases hwx : w = x₀
       · subst hwx; rw [hφ_x0]; exact hr
       · by_cases hwN : w ∈ N₀
-        · rw [hφ_N hwU hwx hwN]; exact hA_subR (fN _).2
+        · rw [hφ_N hwU hwx hwN]; exact hA_subR (fN _).property
         · have hwI := hmem_of_not hwU hwx hwN
           rw [hφ_I hwU hwx hwN hwI]
-          exact (mem_sdiff.mp (fI _).2).1
+          exact (mem_sdiff.mp (fI _).property).1
     have hφ_inj : Function.Injective φFun := by
       intro w₁ w₂ hEq
       by_cases h1U : w₁ ∈ U₀ <;> by_cases h2U : w₂ ∈ U₀
@@ -514,31 +519,31 @@ theorem saturationNumber_isBigO {W : Type*} [Finite W] {F : SimpleGraph W} (hF :
           rw [h1x, hφ_x0] at hEq
           by_cases h2N : w₂ ∈ N₀
           · rw [hφ_N h2U h2x h2N] at hEq
-            exact hr_notA (hEq ▸ (fN _).2)
+            exact hr_notA (hEq ▸ (fN _).property)
           · have h2I := hmem_of_not h2U h2x h2N
             rw [hφ_I h2U h2x h2N h2I] at hEq
-            exact (mem_sdiff.mp (fI ⟨w₂, h2I⟩).2).2 (hEq ▸ mem_insert_self r A)
+            exact (mem_sdiff.mp (fI ⟨w₂, h2I⟩).property).2 (hEq ▸ mem_insert_self r A)
         · exfalso
           rw [h2x, hφ_x0] at hEq
           by_cases h1N : w₁ ∈ N₀
           · rw [hφ_N h1U h1x h1N] at hEq
-            exact hr_notA (hEq.symm ▸ (fN _).2)
+            exact hr_notA (hEq.symm ▸ (fN _).property)
           · have h1I := hmem_of_not h1U h1x h1N
             rw [hφ_I h1U h1x h1N h1I] at hEq
-            exact (mem_sdiff.mp (fI ⟨w₁, h1I⟩).2).2 (hEq.symm ▸ mem_insert_self r A)
+            exact (mem_sdiff.mp (fI ⟨w₁, h1I⟩).property).2 (hEq.symm ▸ mem_insert_self r A)
         · by_cases h1N : w₁ ∈ N₀ <;> by_cases h2N : w₂ ∈ N₀
           · rw [hφ_N h1U h1x h1N, hφ_N h2U h2x h2N] at hEq
             exact congrArg Subtype.val (fN.injective (Subtype.ext hEq))
           · exfalso
             have h2I := hmem_of_not h2U h2x h2N
             rw [hφ_N h1U h1x h1N, hφ_I h2U h2x h2N h2I] at hEq
-            exact (mem_sdiff.mp (fI ⟨w₂, h2I⟩).2).2
-              (mem_insert_of_mem (hEq ▸ (fN ⟨w₁, h1N⟩).2))
+            exact (mem_sdiff.mp (fI ⟨w₂, h2I⟩).property).2
+              (mem_insert_of_mem (hEq ▸ (fN ⟨w₁, h1N⟩).property))
           · exfalso
             have h1I := hmem_of_not h1U h1x h1N
             rw [hφ_I h1U h1x h1N h1I, hφ_N h2U h2x h2N] at hEq
-            exact (mem_sdiff.mp (fI ⟨w₁, h1I⟩).2).2
-              (mem_insert_of_mem (hEq.symm ▸ (fN ⟨w₂, h2N⟩).2))
+            exact (mem_sdiff.mp (fI ⟨w₁, h1I⟩).property).2
+              (mem_insert_of_mem (hEq.symm ▸ (fN ⟨w₂, h2N⟩).property))
           · have h1I := hmem_of_not h1U h1x h1N
             have h2I := hmem_of_not h2U h2x h2N
             rw [hφ_I h1U h1x h1N h1I, hφ_I h2U h2x h2N h2I] at hEq
@@ -564,10 +569,11 @@ theorem saturationNumber_isBigO {W : Type*} [Finite W] {F : SimpleGraph W} (hF :
           · exact (F.ne_of_adj hadj rfl).elim
           · have h2N : w₂ ∈ N₀ := mem_inter.mpr ⟨(F.mem_neighborFinset w₁ w₂).mpr hadj, h2I⟩
             rw [hφ_x0, hφ_N h2U (F.ne_of_adj hadj.symm) h2N]
-            exact (G.mem_neighborFinset r _).mp (mem_inter.mp (hA_sub (fN ⟨w₂, h2N⟩).2)).1
+            exact (G.mem_neighborFinset r _).mp (mem_inter.mp (hA_sub (fN ⟨w₂, h2N⟩).property)).1
           · have h1N : w₁ ∈ N₀ := mem_inter.mpr ⟨(F.mem_neighborFinset w₂ w₁).mpr hadj.symm, h1I⟩
             rw [hφ_N h1U (F.ne_of_adj hadj) h1N, hφ_x0]
-            exact ((G.mem_neighborFinset r _).mp (mem_inter.mp (hA_sub (fN ⟨w₁, h1N⟩).2)).1).symm
+            exact ((G.mem_neighborFinset r _).mp (mem_inter.mp (hA_sub
+                (fN ⟨w₁, h1N⟩).property)).1).symm
           · exact (hI_indep h1I h2I (F.ne_of_adj hadj) hadj).elim
     exact hG_free ⟨⟨⟨φFun, fun {_ _} h ↦ hφ_hom h⟩, hφ_inj⟩⟩
   have hG_edges : G.edgeSet.ncard ≤ Fintype.card W * n := by
@@ -678,17 +684,17 @@ theorem bergeSaturationNumber_isBigO_of_exists_tree_component {k : ℕ} {W : Typ
     ext a b
     simp [hno a b]
   obtain ⟨u₀, v₀, huv₀⟩ := hC_edge
-  have hF_adj₀ : F.Adj u₀.1 v₀.1 := (C.toSimpleGraph_adj u₀.2 v₀.2).mp huv₀
+  have hF_adj₀ : F.Adj u₀.val v₀.val := (C.toSimpleGraph_adj u₀.property v₀.property).mp huv₀
   have hlt_edges : Fintype.card F₀.edgeSet < Fintype.card F.edgeSet := by
     let fE : F₀.edgeSet ↪ F.edgeSet := (SimpleGraph.Copy.induce F S₀).mapEdgeSet
-    let e₀ : F.edgeSet := ⟨s(u₀.1, v₀.1), F.mem_edgeSet.mpr hF_adj₀⟩
+    let e₀ : F.edgeSet := ⟨s(u₀.val, v₀.val), F.mem_edgeSet.mpr hF_adj₀⟩
     have hnot : e₀ ∉ Set.range fE := by
       rintro ⟨⟨e', he'⟩, hEq⟩
-      have hmem : u₀.1 ∈ (fE ⟨e', he'⟩ : Sym2 W) :=
-        (congrArg Subtype.val hEq) ▸ Sym2.mem_mk_left u₀.1 v₀.1
-      change u₀.1 ∈ e'.map (Subtype.val : S₀ → W) at hmem
+      have hmem : u₀.val ∈ (fE ⟨e', he'⟩ : Sym2 W) :=
+        (congrArg Subtype.val hEq) ▸ Sym2.mem_mk_left u₀.val v₀.val
+      change u₀.val ∈ e'.map (Subtype.val : S₀ → W) at hmem
       rcases Sym2.mem_map.mp hmem with ⟨x, _, hx⟩
-      exact x.2 (hx ▸ u₀.2)
+      exact x.property (hx ▸ u₀.property)
     exact Fintype.card_lt_of_injective_of_notMem fE fE.injective hnot
   let N₀ : ℕ := Fintype.card (↥S₀ ⊕ F₀.edgeSet × Fin (k - 2))
   let C₁ : ℕ := Fintype.card F₀.edgeSet
@@ -699,11 +705,11 @@ theorem bergeSaturationNumber_isBigO_of_exists_tree_component {k : ℕ} {W : Typ
     simpa [N₀] using hn
   obtain ⟨ι₀⟩ := Function.Embedding.nonempty_of_card_le hcard_le
   let E₀ := expansionHypergraph F₀ k hk
-  let H₀ : UniformHypergraph k (Fin n) := E₀.mapEmb ι₀
+  let H₀ : UniformHypergraph k (Fin n) := E₀.map ι₀
   let Z : Finset (Fin n) := univ.map ι₀
   have hZ_card : #Z = N₀ := by rw [card_map, card_univ]
   have hH₀_card : #H₀.edges = C₁ := by
-    rw [card_edges_mapEmb, card_edges_expansionHypergraph]
+    rw [card_edges_map, card_edges_expansionHypergraph]
   have hH₀_free : H₀.IsBergeFree F := by
     rw [isBergeFree_iff, containsBerge_iff]
     rintro ⟨b⟩
@@ -717,8 +723,8 @@ theorem bergeSaturationNumber_isBigO_of_exists_tree_component {k : ℕ} {W : Typ
     obtain ⟨b₀, _⟩ := isExactBerge_iff.mp (isExactBerge_expansionHypergraph F₀ k hk)
     let b₀' : BergeCopy F₀ H₀ :=
       { toVert := b₀.toVert.trans ι₀
-        toEdge := ⟨fun e ↦ ⟨(b₀.toEdge e).1.map ι₀,
-            mem_mapEmb_edges_iff.mpr ⟨_, (b₀.toEdge e).2, rfl⟩⟩,
+        toEdge := ⟨fun e ↦ ⟨(b₀.toEdge e).val.map ι₀,
+            map_mem_map_edges.mpr (b₀.toEdge e).property⟩,
           fun _ _ hEq ↦ b₀.toEdge.injective
             (Subtype.ext (Finset.map_injective ι₀ (Subtype.mk.inj hEq)))⟩
         mem_toEdge := fun e _ hw ↦ mem_map.mpr ⟨b₀.toVert _, b₀.mem_toEdge e hw, rfl⟩ }
@@ -750,8 +756,8 @@ theorem bergeSaturationNumber_isBigO_of_exists_tree_component {k : ℕ} {W : Typ
       rcases Sym2.mem_iff.mp hw' with rfl | rfl
       · exact hnot' fun z hz ↦ (Sym2.mem_iff.mp hz).elim (· ▸ hwC) (· ▸ hiff.mp hwC)
       · exact hnot' fun z hz ↦ (Sym2.mem_iff.mp hz).elim (· ▸ hiff.mpr hwC) (· ▸ hwC)
-    let toEdgeC (e : F.edgeSet) (hc : ∀ w ∈ e.1, w ∈ C) : C.toSimpleGraph.edgeSet :=
-      ⟨e.1.map projC, by
+    let toEdgeC (e : F.edgeSet) (hc : ∀ w ∈ e.val, w ∈ C) : C.toSimpleGraph.edgeSet :=
+      ⟨e.val.map projC, by
         rcases e with ⟨e', he'⟩
         refine Sym2.ind (fun a b hab hc' ↦ ?_) e' he' hc
         have haC : a ∈ C := hc' a (by simp)
@@ -759,10 +765,10 @@ theorem bergeSaturationNumber_isBigO_of_exists_tree_component {k : ℕ} {W : Typ
         change C.toSimpleGraph.Adj (projC a) (projC b)
         dsimp [projC]; split_ifs
         exact (C.toSimpleGraph_adj haC hbC).mpr (F.mem_edgeSet.mp hab)⟩
-    let toEdgeS₀ (e : F.edgeSet) (hnot : ¬ ∀ w ∈ e.1, w ∈ C) : F₀.edgeSet :=
-      let hw₀ : ∃ w, w ∈ e.1 ∧ w ∉ C := by push Not at hnot; exact hnot
+    let toEdgeS₀ (e : F.edgeSet) (hnot : ¬ ∀ w ∈ e.val, w ∈ C) : F₀.edgeSet :=
+      let hw₀ : ∃ w, w ∈ e.val ∧ w ∉ C := by push Not at hnot; exact hnot
       let w₀ : S₀ := ⟨hw₀.choose, hw₀.choose_spec.2⟩
-      ⟨e.1.map (fun w ↦ if hw : w ∉ C then ⟨w, hw⟩ else w₀), by
+      ⟨e.val.map (fun w ↦ if hw : w ∉ C then ⟨w, hw⟩ else w₀), by
         rcases e with ⟨e', he'⟩
         refine Sym2.ind (fun a b hab hnot' ↦ ?_) e' he' hnot
         have haS : a ∉ C := hmem_of_not_all hab hnot' a (by simp)
@@ -772,23 +778,24 @@ theorem bergeSaturationNumber_isBigO_of_exists_tree_component {k : ℕ} {W : Typ
         split_ifs
         exact F.mem_edgeSet.mp hab⟩
     let toEdgeFun : F.edgeSet → H.edges := fun e ↦
-      if hc : ∀ w ∈ e.1, w ∈ C then
-        ⟨(b.toEdge (toEdgeC e hc)).1, (mem_sdiff_edges_iff.mp (b.toEdge (toEdgeC e hc)).2).1⟩
+      if hc : ∀ w ∈ e.val, w ∈ C then
+        ⟨(b.toEdge (toEdgeC e hc)).val, (mem_sdiff_edges_iff.mp (b.toEdge
+            (toEdgeC e hc)).property).1⟩
       else
-        ⟨(b₀'.toEdge (toEdgeS₀ e hc)).1, hsub (b₀'.toEdge (toEdgeS₀ e hc)).2⟩
-    have htoEdge_pos : ∀ {e} (hc : ∀ w ∈ e.1, w ∈ C),
-        (toEdgeFun e).1 = (b.toEdge (toEdgeC e hc)).1 := fun hc ↦ by
+        ⟨(b₀'.toEdge (toEdgeS₀ e hc)).val, hsub (b₀'.toEdge (toEdgeS₀ e hc)).property⟩
+    have htoEdge_pos : ∀ {e} (hc : ∀ w ∈ e.val, w ∈ C),
+        (toEdgeFun e).val = (b.toEdge (toEdgeC e hc)).val := fun hc ↦ by
       dsimp [toEdgeFun]; split_ifs; rfl
-    have htoEdge_neg : ∀ {e} (hc : ¬ ∀ w ∈ e.1, w ∈ C),
-        (toEdgeFun e).1 = (b₀'.toEdge (toEdgeS₀ e hc)).1 := fun hc ↦ by
+    have htoEdge_neg : ∀ {e} (hc : ¬ ∀ w ∈ e.val, w ∈ C),
+        (toEdgeFun e).val = (b₀'.toEdge (toEdgeS₀ e hc)).val := fun hc ↦ by
       dsimp [toEdgeFun]; split_ifs; rfl
-    have hmapC_val : ∀ (e : F.edgeSet) (hc : ∀ w ∈ e.1, w ∈ C),
-        (toEdgeC e hc).1.map Subtype.val = e.1 := by
+    have hmapC_val : ∀ (e : F.edgeSet) (hc : ∀ w ∈ e.val, w ∈ C),
+        (toEdgeC e hc).val.map Subtype.val = e.val := by
       intro ⟨e', he'⟩ hc
       refine Sym2.ind (fun a b _ hc' ↦ ?_) e' he' hc
       simp [toEdgeC, projC, hc' a (by simp), hc' b (by simp)]
-    have hmapS₀_val : ∀ (e : F.edgeSet) (hc : ¬ ∀ w ∈ e.1, w ∈ C),
-        (toEdgeS₀ e hc).1.map Subtype.val = e.1 := by
+    have hmapS₀_val : ∀ (e : F.edgeSet) (hc : ¬ ∀ w ∈ e.val, w ∈ C),
+        (toEdgeS₀ e hc).val.map Subtype.val = e.val := by
       intro ⟨e', he'⟩ hc
       refine Sym2.ind (fun a b hab hc' ↦ ?_) e' he' hc
       have haS := hmem_of_not_all hab hc' a (by simp)
@@ -796,8 +803,8 @@ theorem bergeSaturationNumber_isBigO_of_exists_tree_component {k : ℕ} {W : Typ
       simp [toEdgeS₀, haS, hbS]
     have htoEdge_inj : Function.Injective toEdgeFun := by
       intro e₁ e₂ hEq
-      have hEq' : (toEdgeFun e₁).1 = (toEdgeFun e₂).1 := Subtype.mk.inj hEq
-      by_cases hc1 : ∀ w ∈ e₁.1, w ∈ C <;> by_cases hc2 : ∀ w ∈ e₂.1, w ∈ C
+      have hEq' : (toEdgeFun e₁).val = (toEdgeFun e₂).val := Subtype.mk.inj hEq
+      by_cases hc1 : ∀ w ∈ e₁.val, w ∈ C <;> by_cases hc2 : ∀ w ∈ e₂.val, w ∈ C
       · rw [htoEdge_pos hc1, htoEdge_pos hc2] at hEq'
         have hEqb := b.toEdge.injective (Subtype.ext hEq')
         have hmap := congrArg (Sym2.map Subtype.val) (Subtype.mk.inj hEqb)
@@ -805,25 +812,25 @@ theorem bergeSaturationNumber_isBigO_of_exists_tree_component {k : ℕ} {W : Typ
         exact Subtype.ext hmap
       · exfalso
         rw [htoEdge_pos hc1, htoEdge_neg hc2] at hEq'
-        exact (mem_sdiff_edges_iff.mp (b.toEdge (toEdgeC e₁ hc1)).2).2
-          (hEq' ▸ (b₀'.toEdge (toEdgeS₀ e₂ hc2)).2)
+        exact (mem_sdiff_edges_iff.mp (b.toEdge (toEdgeC e₁ hc1)).property).2
+          (hEq' ▸ (b₀'.toEdge (toEdgeS₀ e₂ hc2)).property)
       · exfalso
         rw [htoEdge_neg hc1, htoEdge_pos hc2] at hEq'
-        exact (mem_sdiff_edges_iff.mp (b.toEdge (toEdgeC e₂ hc2)).2).2
-          (hEq'.symm ▸ (b₀'.toEdge (toEdgeS₀ e₁ hc1)).2)
+        exact (mem_sdiff_edges_iff.mp (b.toEdge (toEdgeC e₂ hc2)).property).2
+          (hEq'.symm ▸ (b₀'.toEdge (toEdgeS₀ e₁ hc1)).property)
       · rw [htoEdge_neg hc1, htoEdge_neg hc2] at hEq'
         have hEqb := b₀'.toEdge.injective (Subtype.ext hEq')
         have hmap := congrArg (Sym2.map Subtype.val) (Subtype.mk.inj hEqb)
         rw [hmapS₀_val e₁ hc1, hmapS₀_val e₂ hc2] at hmap
         exact Subtype.ext hmap
-    have hmem_toEdge : ∀ (e : F.edgeSet) {w : W}, w ∈ e.1 → toVertFun w ∈ (toEdgeFun e).1 := by
+    have hmem_toEdge : ∀ (e : F.edgeSet) {w : W}, w ∈ e.val → toVertFun w ∈ (toEdgeFun e).val := by
       intro e w hw
-      by_cases hc : ∀ z ∈ e.1, z ∈ C
+      by_cases hc : ∀ z ∈ e.val, z ∈ C
       · have hwC : w ∈ C := hc w hw
         rw [htoVert_pos hwC, htoEdge_pos hc]
         refine b.mem_toEdge _ (Sym2.mem_map.mpr ⟨w, hw, ?_⟩)
         dsimp [projC]; split_ifs; rfl
-      · have hwS : w ∉ C := hmem_of_not_all e.2 hc w hw
+      · have hwS : w ∉ C := hmem_of_not_all e.property hc w hw
         rw [htoVert_neg hwS, htoEdge_neg hc]
         refine b₀'.mem_toEdge _ (Sym2.mem_map.mpr ⟨w, hw, ?_⟩)
         simp [hwS]
@@ -850,7 +857,7 @@ theorem bergeSaturationNumber_isBigO_of_exists_acyclic_support_component {k : �
   · rw [bergeSaturationNumber_isBigO_induce_support_iff k F]
     have hC_ne : C.toSimpleGraph ≠ ⊥ := by
       obtain ⟨v, hv⟩ := C.nonempty_supp
-      obtain ⟨w, hw⟩ := F.mem_support.mp v.2
+      obtain ⟨w, hw⟩ := F.mem_support.mp v.property
       let w' : F.support := ⟨w, hw.mem_support_right⟩
       have hwC : w' ∈ C := C.mem_supp_of_adj_mem_supp hv hw
       intro hbot
@@ -866,13 +873,13 @@ end TreeComponentLinear
 section VertexCoverLinear
 
 private def cycInterval (m L : ℕ) (hm : 0 < m) (j : Fin m) : Finset (Fin m) :=
-  (range L).image (fun t : ℕ ↦ (⟨(j.1 + t) % m, Nat.mod_lt _ hm⟩ : Fin m))
+  (range L).image (fun t : ℕ ↦ (⟨(j.val + t) % m, Nat.mod_lt _ hm⟩ : Fin m))
 
 private lemma mem_cycInterval_self {m L : ℕ} (hm : 0 < m) (hL : 1 ≤ L) (j : Fin m) :
     j ∈ cycInterval m L hm j := by
   refine mem_image.mpr ⟨0, mem_range.mpr hL, ?_⟩
   ext
-  simp [Nat.mod_eq_of_lt j.2]
+  simp [Nat.mod_eq_of_lt j.isLt]
 
 private lemma card_cycInterval {m L : ℕ} (hm : 0 < m) (hLm : L ≤ m) (j : Fin m) :
     #(cycInterval m L hm j) = L := by
@@ -880,11 +887,11 @@ private lemma card_cycInterval {m L : ℕ} (hm : 0 < m) (hLm : L ≤ m) (j : Fin
   intro t₁ ht₁ t₂ ht₂ hEq
   have h1 : t₁ < m := lt_of_lt_of_le (mem_range.mp ht₁) hLm
   have h2 : t₂ < m := lt_of_lt_of_le (mem_range.mp ht₂) hLm
-  have hmod : (j.1 + t₁) % m = (j.1 + t₂) % m := Fin.mk.inj hEq
-  have hadd := congrArg (fun x ↦ (x + (m - j.1)) % m) hmod
+  have hmod : (j.val + t₁) % m = (j.val + t₂) % m := Fin.mk.inj hEq
+  have hadd := congrArg (fun x ↦ (x + (m - j.val)) % m) hmod
   rw [Nat.mod_add_mod, Nat.mod_add_mod] at hadd
-  have hL1 : j.1 + t₁ + (m - j.1) = t₁ + m := by have := j.2; omega
-  have hL2 : j.1 + t₂ + (m - j.1) = t₂ + m := by have := j.2; omega
+  have hL1 : j.val + t₁ + (m - j.val) = t₁ + m := by have := j.isLt; omega
+  have hL2 : j.val + t₂ + (m - j.val) = t₂ + m := by have := j.isLt; omega
   rw [hL1, hL2, Nat.add_mod_right, Nat.add_mod_right,
     Nat.mod_eq_of_lt h1, Nat.mod_eq_of_lt h2] at hadd
   exact hadd
@@ -892,31 +899,31 @@ private lemma card_cycInterval {m L : ℕ} (hm : 0 < m) (hLm : L ≤ m) (j : Fin
 private lemma cycInterval_injective {m L : ℕ} (hm : 0 < m) (hL1 : 1 ≤ L) (hLm : L < m) :
     Function.Injective (cycInterval m L hm) := by
   intro j₁ j₂ hEq
-  let pred : Fin m := ⟨(j₁.1 + (m - 1)) % m, Nat.mod_lt _ hm⟩
+  let pred : Fin m := ⟨(j₁.val + (m - 1)) % m, Nat.mod_lt _ hm⟩
   have hnot : pred ∉ cycInterval m L hm j₁ := by
     intro hmem
     rcases mem_image.mp hmem with ⟨t, ht, hpt⟩
     have htm : t < L := mem_range.mp ht
-    have hmod : (j₁.1 + t) % m = (j₁.1 + (m - 1)) % m := Fin.mk.inj hpt
-    have hadd := congrArg (fun x ↦ (x + (m - j₁.1)) % m) hmod
+    have hmod : (j₁.val + t) % m = (j₁.val + (m - 1)) % m := Fin.mk.inj hpt
+    have hadd := congrArg (fun x ↦ (x + (m - j₁.val)) % m) hmod
     rw [Nat.mod_add_mod, Nat.mod_add_mod] at hadd
-    have hL1' : j₁.1 + t + (m - j₁.1) = t + m := by have := j₁.2; omega
-    have hL2' : j₁.1 + (m - 1) + (m - j₁.1) = (m - 1) + m := by have := j₁.2; omega
+    have hL1' : j₁.val + t + (m - j₁.val) = t + m := by have := j₁.isLt; omega
+    have hL2' : j₁.val + (m - 1) + (m - j₁.val) = (m - 1) + m := by have := j₁.isLt; omega
     rw [hL1', hL2', Nat.add_mod_right, Nat.add_mod_right,
       Nat.mod_eq_of_lt (lt_trans htm hLm), Nat.mod_eq_of_lt (by omega : m - 1 < m)] at hadd
     omega
   have hj1_mem : j₁ ∈ cycInterval m L hm j₂ := hEq ▸ mem_cycInterval_self hm hL1 j₁
   rcases mem_image.mp hj1_mem with ⟨t, ht, hjt⟩
   have htm : t < L := mem_range.mp ht
-  have hj1_val : j₁.1 = (j₂.1 + t) % m := congrArg Fin.val hjt.symm
+  have hj1_val : j₁.val = (j₂.val + t) % m := congrArg Fin.val hjt.symm
   rcases Nat.eq_zero_or_pos t with rfl | htpos
-  · exact Fin.ext (hj1_val.trans (by simpa using Nat.mod_eq_of_lt j₂.2))
+  · exact Fin.ext (hj1_val.trans (by simpa using Nat.mod_eq_of_lt j₂.isLt))
   · exfalso
     have hpred_mem : pred ∈ cycInterval m L hm j₂ := by
       refine mem_image.mpr ⟨t - 1, mem_range.mpr (by omega), Fin.ext ?_⟩
       dsimp [pred]
       rw [hj1_val, Nat.mod_add_mod]
-      have heq_num : j₂.1 + t + (m - 1) = j₂.1 + (t - 1) + m := by omega
+      have heq_num : j₂.val + t + (m - 1) = j₂.val + (t - 1) + m := by omega
       rw [heq_num, Nat.add_mod_right]
     exact hnot (hEq ▸ hpred_mem)
 
@@ -953,11 +960,11 @@ theorem bergeSaturationNumber_isBigO_of_vertexCoverNum_ge {k : ℕ} {W : Type*} 
       (x₀ := ⟨x₀, mem_insert_self x₀ (univ \ K)⟩) fun u v huv ↦ ?_
     rcases hK_cov' huv with huK | hvK
     · left; apply Subtype.ext
-      rcases mem_insert.mp u.2 with hu0 | hu_compl
+      rcases mem_insert.mp u.property with hu0 | hu_compl
       · exact hu0
       · exact absurd huK (mem_sdiff.mp hu_compl).2
     · right; apply Subtype.ext
-      rcases mem_insert.mp v.2 with hv0 | hv_compl
+      rcases mem_insert.mp v.property with hv0 | hv_compl
       · exact hv0
       · exact absurd hvK (mem_sdiff.mp hv_compl).2
   have hm_pos : 0 < β - 1 := by omega
@@ -971,11 +978,11 @@ theorem bergeSaturationNumber_isBigO_of_vertexCoverNum_ge {k : ℕ} {W : Type*} 
   let γ : ℕ := (N₀ + 1 * Fintype.card T_verts).choose (k - 1) + Fintype.card T_verts
   refine bergeSaturationNumber_isBigO_of_extension_degeneracy (by omega : 1 ≤ k) F N₀ C₀ 0 γ
     fun n hn ↦ ?_
-  let S : Finset (Fin n) := univ.filter (fun v : Fin n ↦ v.1 < β - 1)
+  let S : Finset (Fin n) := univ.filter (fun v : Fin n ↦ v.val < β - 1)
   let R : Finset (Fin n) := univ \ S
   have hS_card : #S = β - 1 := by
     refine card_eq_of_bijective (fun i hi ↦ ⟨i, by omega⟩) ?_ ?_ ?_
-    · intro a ha; exact ⟨a.1, (mem_filter.mp ha).2, Fin.ext rfl⟩
+    · intro a ha; exact ⟨a.val, (mem_filter.mp ha).2, Fin.ext rfl⟩
     · intro i hi; exact mem_filter.mpr ⟨mem_univ _, hi⟩
     · intro i j _ _ hEq; exact congrArg Fin.val hEq
   have hR_card : #R = n - (β - 1) := by
@@ -983,9 +990,9 @@ theorem bergeSaturationNumber_isBigO_of_vertexCoverNum_ge {k : ℕ} {W : Type*} 
   have hR_ge : Fintype.card F_K.edgeSet ≤ Fintype.card R := by
     simpa [Fintype.card_coe, hR_card] using (by omega : Fintype.card F_K.edgeSet ≤ n - (β - 1))
   obtain ⟨rOf⟩ := Function.Embedding.nonempty_of_card_le hR_ge
-  let R₂ : Finset (Fin n) := univ.image (fun e : F_K.edgeSet ↦ (rOf e).1)
+  let R₂ : Finset (Fin n) := univ.image (fun e : F_K.edgeSet ↦ (rOf e).val)
   have hR₂_sub : R₂ ⊆ R := by
-    intro v hv; rcases mem_image.mp hv with ⟨e, _, rfl⟩; exact (rOf e).2
+    intro v hv; rcases mem_image.mp hv with ⟨e, _, rfl⟩; exact (rOf e).property
   have hR₂_card : #R₂ = Fintype.card F_K.edgeSet := by
     rw [card_image_of_injective _ fun _ _ hEq ↦ rOf.injective (Subtype.ext hEq), card_univ]
   let Z : Finset (Fin n) := S ∪ R₂
@@ -993,14 +1000,14 @@ theorem bergeSaturationNumber_isBigO_of_vertexCoverNum_ge {k : ℕ} {W : Type*} 
   have hZ_card : #Z = N₀ := by
     rw [card_union_of_disjoint hSR₂_disj, hS_card, hR₂_card]
   let s : Fin (β - 1) ≃ S :=
-    { toFun := fun j ↦ ⟨⟨j.1, by omega⟩, mem_filter.mpr ⟨mem_univ _, j.2⟩⟩
-      invFun := fun v ↦ ⟨v.1.1, (mem_filter.mp v.2).2⟩
+    { toFun := fun j ↦ ⟨⟨j.val, by omega⟩, mem_filter.mpr ⟨mem_univ _, j.isLt⟩⟩
+      invFun := fun v ↦ ⟨v.val.val, (mem_filter.mp v.property).2⟩
       left_inv := fun _ ↦ Fin.ext rfl
       right_inv := fun _ ↦ Subtype.ext (Fin.ext rfl) }
-  let s_K : K' → Fin n := fun u ↦ (s (φ_K u)).1
+  let s_K : K' → Fin n := fun u ↦ (s (φ_K u)).val
   have hsK_inj : Function.Injective s_K :=
     fun _ _ hEq ↦ φ_K.injective (s.injective (Subtype.ext hEq))
-  have hsK_mem : ∀ u : K', s_K u ∈ S := fun u ↦ (s (φ_K u)).2
+  have hsK_mem : ∀ u : K', s_K u ∈ S := fun u ↦ (s (φ_K u)).property
   let H₀ : UniformHypergraph k (Fin n) :=
     { edges := R.biUnion (fun r ↦ (S.powersetCard (k - 1)).image (fun P ↦ insert r P))
       edge_card := fun e he ↦ by
@@ -1026,7 +1033,7 @@ theorem bergeSaturationNumber_isBigO_of_vertexCoverNum_ge {k : ℕ} {W : Type*} 
     have hC_cov : F.IsVertexCover (C : Set W) := by
       intro u v huv
       let e : F.edgeSet := ⟨s(u, v), F.mem_edgeSet.mpr huv⟩
-      rcases mem_biUnion.mp (b.toEdge e).2 with ⟨r, _, he'⟩
+      rcases mem_biUnion.mp (b.toEdge e).property with ⟨r, _, he'⟩
       rcases mem_image.mp he' with ⟨P, hP, hEq⟩
       have hPS : P ⊆ S := (mem_powersetCard.mp hP).1
       have hu_mem : b.toVert u ∈ insert r P := hEq ▸ b.mem_toEdge e (by simp [e])
@@ -1084,8 +1091,8 @@ theorem bergeSaturationNumber_isBigO_of_vertexCoverNum_ge {k : ℕ} {W : Type*} 
         exact congrArg Subtype.val (hsK_inj hEq)
     let projT : W → T_verts := fun w ↦ if hw : w ∈ T_verts then ⟨w, hw⟩ else x₀'
     let projK : W → K' := fun w ↦ if hw : w ∈ K' then ⟨w, hw⟩ else k₀
-    have hcross_uniq : ∀ (e : F.edgeSet), ¬ (∀ w ∈ e.1, w ∈ T_verts) → ¬ (∀ w ∈ e.1, w ∈ K') →
-        (∃! u : K', u.1 ∈ e.1) ∧ (∃! v : T_verts, v.1 ∈ e.1) := by
+    have hcross_uniq : ∀ (e : F.edgeSet), ¬ (∀ w ∈ e.val, w ∈ T_verts) → ¬ (∀ w ∈ e.val, w ∈ K') →
+        (∃! u : K', u.val ∈ e.val) ∧ (∃! v : T_verts, v.val ∈ e.val) := by
       intro ⟨e, he⟩ hnotT hnotK
       refine Sym2.ind (fun a' b' _ hnotT' hnotK' ↦ ?_) e he hnotT hnotK
       have ha_cases : (a' ∈ T_verts ∧ b' ∈ K') ∨ (a' ∈ K' ∧ b' ∈ T_verts) := by
@@ -1104,21 +1111,21 @@ theorem bergeSaturationNumber_isBigO_of_vertexCoverNum_ge {k : ℕ} {W : Type*} 
       · refine ⟨⟨⟨b', hbK⟩, by simp, fun u hu ↦ Subtype.ext ?_⟩,
           ⟨⟨a', haT⟩, by simp, fun v hv ↦ Subtype.ext ?_⟩⟩
         · rcases Sym2.mem_iff.mp hu with hua | hub
-          · exact ((hpart_disj _).mp (hua ▸ haT) u.2).elim
+          · exact ((hpart_disj _).mp (hua ▸ haT) u.property).elim
           · exact hub
         · rcases Sym2.mem_iff.mp hv with hva | hvb
           · exact hva
-          · exact ((hpart_disj _).mp (hvb ▸ v.2) hbK).elim
+          · exact ((hpart_disj _).mp (hvb ▸ v.property) hbK).elim
       · refine ⟨⟨⟨a', haK⟩, by simp, fun u hu ↦ Subtype.ext ?_⟩,
           ⟨⟨b', hbT⟩, by simp, fun v hv ↦ Subtype.ext ?_⟩⟩
         · rcases Sym2.mem_iff.mp hu with hua | hub
           · exact hua
-          · exact ((hpart_disj _).mp (hub ▸ hbT) u.2).elim
+          · exact ((hpart_disj _).mp (hub ▸ hbT) u.property).elim
         · rcases Sym2.mem_iff.mp hv with hva | hvb
-          · exact ((hpart_disj _).mp (hva ▸ v.2) haK).elim
+          · exact ((hpart_disj _).mp (hva ▸ v.property) haK).elim
           · exact hvb
-    let edgeT (e : F.edgeSet) (hT : ∀ w ∈ e.1, w ∈ T_verts) : Tstar.edgeSet :=
-      ⟨e.1.map projT, by
+    let edgeT (e : F.edgeSet) (hT : ∀ w ∈ e.val, w ∈ T_verts) : Tstar.edgeSet :=
+      ⟨e.val.map projT, by
         rcases e with ⟨e, he⟩
         refine Sym2.ind (fun a b hab hT' ↦ ?_) e he hT
         have ha := hT' a (by simp)
@@ -1126,8 +1133,8 @@ theorem bergeSaturationNumber_isBigO_of_vertexCoverNum_ge {k : ℕ} {W : Type*} 
         change Tstar.Adj (projT a) (projT b)
         dsimp [projT]; split_ifs
         exact F.mem_edgeSet.mp hab⟩
-    let edgeK (e : F.edgeSet) (hK : ∀ w ∈ e.1, w ∈ K') : F_K.edgeSet :=
-      ⟨e.1.map projK, by
+    let edgeK (e : F.edgeSet) (hK : ∀ w ∈ e.val, w ∈ K') : F_K.edgeSet :=
+      ⟨e.val.map projK, by
         rcases e with ⟨e, he⟩
         refine Sym2.ind (fun a b hab hK' ↦ ?_) e he hK
         have ha := hK' a (by simp)
@@ -1135,7 +1142,7 @@ theorem bergeSaturationNumber_isBigO_of_vertexCoverNum_ge {k : ℕ} {W : Type*} 
         change F_K.Adj (projK a) (projK b)
         dsimp [projK]; split_ifs
         exact F.mem_edgeSet.mp hab⟩
-    let endpts (eK : F_K.edgeSet) : Finset (Fin n) := eK.1.toFinset.image s_K
+    let endpts (eK : F_K.edgeSet) : Finset (Fin n) := eK.val.toFinset.image s_K
     have hendpts_sub : ∀ eK, endpts eK ⊆ S := fun eK _ hx ↦ by
       rcases mem_image.mp hx with ⟨u, _, rfl⟩; exact hsK_mem u
     have hendpts_card : ∀ eK, #(endpts eK) = 2 := fun eK ↦ by
@@ -1156,50 +1163,50 @@ theorem bergeSaturationNumber_isBigO_of_vertexCoverNum_ge {k : ℕ} {W : Type*} 
         disjoint_sdiff_self_right.mono_right hspec.1
       rw [card_union_of_disjoint hdisj, hendpts_card eK, hspec.2]; omega
     let P_cross (u : K') : Finset (Fin n) :=
-      (cycInterval (β - 1) (k - 1) hm_pos (φ_K u)).image (fun i ↦ (s i).1)
+      (cycInterval (β - 1) (k - 1) hm_pos (φ_K u)).image (fun i ↦ (s i).val)
     have hP_cross_sub : ∀ u, P_cross u ⊆ S := fun u _ hx ↦ by
-      rcases mem_image.mp hx with ⟨i, _, rfl⟩; exact (s i).2
+      rcases mem_image.mp hx with ⟨i, _, rfl⟩; exact (s i).property
     have hP_cross_card : ∀ u, #(P_cross u) = k - 1 := fun u ↦ by
       rw [card_image_of_injective _ (fun _ _ hEq ↦ s.injective (Subtype.ext hEq)),
         card_cycInterval hm_pos (by omega : k - 1 ≤ β - 1)]
     have hbR : ∀ v : T_verts, b.toVert v ∈ R := fun v ↦
       mem_sdiff.mpr ⟨mem_univ _, fun hvS ↦ hbZ v (mem_union_left R₂ hvS)⟩
     let edgePack : F.edgeSet → H.edges := fun e ↦
-      if hT : ∀ w ∈ e.1, w ∈ T_verts then
-        ⟨(b.toEdge (edgeT e hT)).1, (mem_sdiff_edges_iff.mp (b.toEdge (edgeT e hT)).2).1⟩
-      else if hK : ∀ w ∈ e.1, w ∈ K' then
+      if hT : ∀ w ∈ e.val, w ∈ T_verts then
+        ⟨(b.toEdge (edgeT e hT)).val, (mem_sdiff_edges_iff.mp (b.toEdge (edgeT e hT)).property).1⟩
+      else if hK : ∀ w ∈ e.val, w ∈ K' then
         let eK := edgeK e hK
-        ⟨insert (rOf eK).1 (P_K eK),
-          hsub (hH₀_mem (rOf eK).2 (mem_powersetCard.mpr ⟨hP_K_sub eK, hP_K_card eK⟩))⟩
+        ⟨insert (rOf eK).val (P_K eK),
+          hsub (hH₀_mem (rOf eK).property (mem_powersetCard.mpr ⟨hP_K_sub eK, hP_K_card eK⟩))⟩
       else
         let u := (hcross_uniq e hT hK).1.choose
         let v := (hcross_uniq e hT hK).2.choose
         ⟨insert (b.toVert v) (P_cross u),
           hsub (hH₀_mem (hbR v) (mem_powersetCard.mpr ⟨hP_cross_sub u, hP_cross_card u⟩))⟩
-    have hedgePack_T : ∀ {e} (hT : ∀ w ∈ e.1, w ∈ T_verts),
-        (edgePack e).1 = (b.toEdge (edgeT e hT)).1 := fun hT ↦ by
+    have hedgePack_T : ∀ {e} (hT : ∀ w ∈ e.val, w ∈ T_verts),
+        (edgePack e).val = (b.toEdge (edgeT e hT)).val := fun hT ↦ by
       dsimp [edgePack]; split_ifs; rfl
-    have hedgePack_K : ∀ {e} (hT : ¬ ∀ w ∈ e.1, w ∈ T_verts) (hK : ∀ w ∈ e.1, w ∈ K'),
-        (edgePack e).1 = insert (rOf (edgeK e hK)).1 (P_K (edgeK e hK)) := fun hT hK ↦ by
+    have hedgePack_K : ∀ {e} (hT : ¬ ∀ w ∈ e.val, w ∈ T_verts) (hK : ∀ w ∈ e.val, w ∈ K'),
+        (edgePack e).val = insert (rOf (edgeK e hK)).val (P_K (edgeK e hK)) := fun hT hK ↦ by
       dsimp [edgePack]; split_ifs; rfl
-    have hedgePack_cross : ∀ {e} (hT : ¬ ∀ w ∈ e.1, w ∈ T_verts) (hK : ¬ ∀ w ∈ e.1, w ∈ K'),
-        (edgePack e).1 = insert (b.toVert (hcross_uniq e hT hK).2.choose)
+    have hedgePack_cross : ∀ {e} (hT : ¬ ∀ w ∈ e.val, w ∈ T_verts) (hK : ¬ ∀ w ∈ e.val, w ∈ K'),
+        (edgePack e).val = insert (b.toVert (hcross_uniq e hT hK).2.choose)
           (P_cross (hcross_uniq e hT hK).1.choose) := fun hT hK ↦ by
       dsimp [edgePack]; split_ifs; rfl
-    have hedgePack_mem_H0 : ∀ {e}, (¬ ∀ w ∈ e.1, w ∈ T_verts) → (edgePack e).1 ∈ H₀.edges := by
+    have hedgePack_mem_H0 : ∀ {e}, (¬ ∀ w ∈ e.val, w ∈ T_verts) → (edgePack e).val ∈ H₀.edges := by
       intro e hT
-      by_cases hK : ∀ w ∈ e.1, w ∈ K'
+      by_cases hK : ∀ w ∈ e.val, w ∈ K'
       · rw [hedgePack_K hT hK]
-        exact hH₀_mem (rOf _).2 (mem_powersetCard.mpr ⟨hP_K_sub _, hP_K_card _⟩)
+        exact hH₀_mem (rOf _).property (mem_powersetCard.mpr ⟨hP_K_sub _, hP_K_card _⟩)
       · rw [hedgePack_cross hT hK]
         exact hH₀_mem (hbR _) (mem_powersetCard.mpr ⟨hP_cross_sub _, hP_cross_card _⟩)
-    have hmapT_val : ∀ (e : F.edgeSet) (hT : ∀ w ∈ e.1, w ∈ T_verts),
-        (edgeT e hT).1.map Subtype.val = e.1 := by
+    have hmapT_val : ∀ (e : F.edgeSet) (hT : ∀ w ∈ e.val, w ∈ T_verts),
+        (edgeT e hT).val.map Subtype.val = e.val := by
       intro ⟨e, he⟩ hT
       refine Sym2.ind (fun a b _ hT' ↦ ?_) e he hT
       simp [edgeT, projT, hT' a (by simp), hT' b (by simp)]
-    have hmapK_val : ∀ (e : F.edgeSet) (hK : ∀ w ∈ e.1, w ∈ K'),
-        (edgeK e hK).1.map Subtype.val = e.1 := by
+    have hmapK_val : ∀ (e : F.edgeSet) (hK : ∀ w ∈ e.val, w ∈ K'),
+        (edgeK e hK).val.map Subtype.val = e.val := by
       intro ⟨e, he⟩ hK
       refine Sym2.ind (fun a b _ hK' ↦ ?_) e he hK
       simp [edgeK, projK, hK' a (by simp), hK' b (by simp)]
@@ -1215,14 +1222,14 @@ theorem bergeSaturationNumber_isBigO_of_vertexCoverNum_ge {k : ℕ} {W : Type*} 
       ext x; simp only [mem_inter, mem_insert]
       exact ⟨by rintro ⟨rfl | hxP, hxS⟩; exacts [absurd hxS (mem_sdiff.mp hr).2, hxP],
         fun hxP ↦ ⟨Or.inr hxP, hPS hxP⟩⟩
-    have he_pair : ∀ (e : F.edgeSet) (hT : ¬ ∀ w ∈ e.1, w ∈ T_verts) (hK : ¬ ∀ w ∈ e.1, w ∈ K'),
-        e.1 = s((hcross_uniq e hT hK).1.choose.1, (hcross_uniq e hT hK).2.choose.1) := by
+    have he_pair : ∀ (e : F.edgeSet) (hT : ¬ ∀ w ∈ e.val, w ∈ T_verts) (hK : ¬ ∀ w ∈ e.val, w ∈ K'),
+        e.val = s((hcross_uniq e hT hK).1.choose.val, (hcross_uniq e hT hK).2.choose.val) := by
       intro e hT hK
       let u := (hcross_uniq e hT hK).1.choose
       let v := (hcross_uniq e hT hK).2.choose
       have hu := (hcross_uniq e hT hK).1.choose_spec.1
       have hv := (hcross_uniq e hT hK).2.choose_spec.1
-      have hne_uv : u.1 ≠ v.1 := fun hEq' ↦ (hpart_disj _).mp v.2 (hEq' ▸ u.2)
+      have hne_uv : u.val ≠ v.val := fun hEq' ↦ (hpart_disj _).mp v.property (hEq' ▸ u.property)
       have hsym : ∀ (x : Sym2 W) (u₀ v₀ : W), u₀ ∈ x → v₀ ∈ x → u₀ ≠ v₀ → x = s(u₀, v₀) := by
         intro x u₀ v₀ hu₀ hv₀ hne
         refine Sym2.ind (fun a' b' ha hb ↦ ?_) x hu₀ hv₀
@@ -1232,25 +1239,25 @@ theorem bergeSaturationNumber_isBigO_of_vertexCoverNum_ge {k : ℕ} {W : Type*} 
         · exact Or.inl ⟨ha1.symm, hb1.symm⟩
         · exact Or.inr ⟨hb1.symm, ha1.symm⟩
         · exact (hne (ha1.trans hb1.symm)).elim
-      exact hsym e.1 u.1 v.1 hu hv hne_uv
+      exact hsym e.val u.val v.val hu hv hne_uv
     have hedgePack_inj : Function.Injective edgePack := by
       intro e₁ e₂ hEq
-      have hEq' : (edgePack e₁).1 = (edgePack e₂).1 := Subtype.mk.inj hEq
-      by_cases hT1 : ∀ w ∈ e₁.1, w ∈ T_verts <;> by_cases hT2 : ∀ w ∈ e₂.1, w ∈ T_verts
+      have hEq' : (edgePack e₁).val = (edgePack e₂).val := Subtype.mk.inj hEq
+      by_cases hT1 : ∀ w ∈ e₁.val, w ∈ T_verts <;> by_cases hT2 : ∀ w ∈ e₂.val, w ∈ T_verts
       · rw [hedgePack_T hT1, hedgePack_T hT2] at hEq'
         have hEqb := b.toEdge.injective (Subtype.ext hEq')
         have hmap := congrArg (Sym2.map Subtype.val) (Subtype.mk.inj hEqb)
         rw [hmapT_val e₁ hT1, hmapT_val e₂ hT2] at hmap
         exact Subtype.ext hmap
       · exfalso; rw [hedgePack_T hT1] at hEq'
-        exact (mem_sdiff_edges_iff.mp (b.toEdge _).2).2 (hEq' ▸ hedgePack_mem_H0 hT2)
+        exact (mem_sdiff_edges_iff.mp (b.toEdge _).property).2 (hEq' ▸ hedgePack_mem_H0 hT2)
       · exfalso; rw [hedgePack_T hT2] at hEq'
-        exact (mem_sdiff_edges_iff.mp (b.toEdge _).2).2 (hEq'.symm ▸ hedgePack_mem_H0 hT1)
-      · by_cases hK1 : ∀ w ∈ e₁.1, w ∈ K' <;> by_cases hK2 : ∀ w ∈ e₂.1, w ∈ K'
+        exact (mem_sdiff_edges_iff.mp (b.toEdge _).property).2 (hEq'.symm ▸ hedgePack_mem_H0 hT1)
+      · by_cases hK1 : ∀ w ∈ e₁.val, w ∈ K' <;> by_cases hK2 : ∀ w ∈ e₂.val, w ∈ K'
         · rw [hedgePack_K hT1 hK1, hedgePack_K hT2 hK2] at hEq'
           have hR := congrArg (· ∩ R) hEq'
-          rw [hinter_R_insert (rOf _).2 (hP_K_sub _),
-            hinter_R_insert (rOf _).2 (hP_K_sub _)] at hR
+          rw [hinter_R_insert (rOf _).property (hP_K_sub _),
+            hinter_R_insert (rOf _).property (hP_K_sub _)] at hR
           have heK := rOf.injective (Subtype.ext (singleton_injective hR))
           have hmap := congrArg (Sym2.map Subtype.val) (Subtype.mk.inj heK)
           rw [hmapK_val e₁ hK1, hmapK_val e₂ hK2] at hmap
@@ -1258,17 +1265,17 @@ theorem bergeSaturationNumber_isBigO_of_vertexCoverNum_ge {k : ℕ} {W : Type*} 
         · exfalso
           rw [hedgePack_K hT1 hK1, hedgePack_cross hT2 hK2] at hEq'
           have hR := congrArg (· ∩ R) hEq'
-          rw [hinter_R_insert (rOf _).2 (hP_K_sub _),
+          rw [hinter_R_insert (rOf _).property (hP_K_sub _),
             hinter_R_insert (hbR _) (hP_cross_sub _)] at hR
-          have hmemR2 : (rOf (edgeK e₁ hK1)).1 ∈ R₂ :=
+          have hmemR2 : (rOf (edgeK e₁ hK1)).val ∈ R₂ :=
             mem_image.mpr ⟨edgeK e₁ hK1, mem_univ _, rfl⟩
           exact hbZ _ (mem_union_right S ((singleton_injective hR) ▸ hmemR2))
         · exfalso
           rw [hedgePack_cross hT1 hK1, hedgePack_K hT2 hK2] at hEq'
           have hR := congrArg (· ∩ R) hEq'
           rw [hinter_R_insert (hbR _) (hP_cross_sub _),
-            hinter_R_insert (rOf _).2 (hP_K_sub _)] at hR
-          have hmemR2 : (rOf (edgeK e₂ hK2)).1 ∈ R₂ :=
+            hinter_R_insert (rOf _).property (hP_K_sub _)] at hR
+          have hmemR2 : (rOf (edgeK e₂ hK2)).val ∈ R₂ :=
             mem_image.mpr ⟨edgeK e₂ hK2, mem_univ _, rfl⟩
           exact hbZ _ (mem_union_right S ((singleton_injective hR).symm ▸ hmemR2))
         · rw [hedgePack_cross hT1 hK1, hedgePack_cross hT2 hK2] at hEq'
@@ -1287,14 +1294,14 @@ theorem bergeSaturationNumber_isBigO_of_vertexCoverNum_ge {k : ℕ} {W : Type*} 
               (by omega : k - 1 < β - 1) hCycEq)
           exact Subtype.ext ((he_pair e₁ hT1 hK1).trans
             (by rw [huEq, hvEq]; exact (he_pair e₂ hT2 hK2).symm))
-    have hmem_edgePack : ∀ (e : F.edgeSet) {w : W}, w ∈ e.1 → toVertFun w ∈ (edgePack e).1 := by
+    have hmem_edgePack : ∀ (e : F.edgeSet) {w : W}, w ∈ e.val → toVertFun w ∈ (edgePack e).val := by
       intro e w hw
-      by_cases hT : ∀ z ∈ e.1, z ∈ T_verts
+      by_cases hT : ∀ z ∈ e.val, z ∈ T_verts
       · have hwT : w ∈ T_verts := hT w hw
         rw [htoVert_T hwT, hedgePack_T hT]
         refine b.mem_toEdge _ (Sym2.mem_map.mpr ⟨w, hw, ?_⟩)
         dsimp [projT]; split_ifs; rfl
-      · by_cases hK : ∀ z ∈ e.1, z ∈ K'
+      · by_cases hK : ∀ z ∈ e.val, z ∈ K'
         · have hwK : w ∈ K' := hK w hw
           have hwT : w ∉ T_verts := fun h ↦ (hpart_disj w).mp h hwK
           rw [htoVert_K hwT, hedgePack_K hT hK]
@@ -1370,7 +1377,7 @@ theorem exists_nontrivial_bergeSaturation_witnesses :
     SimpleGraph.isAcyclic_of_forall_adj_eq_left
       (x₀ := ⟨1, SimpleGraph.ConnectedComponent.mem_supp_iff C 1 |>.mpr rfl⟩)
       fun u v huv ↦ by
-        have hF := (C.toSimpleGraph_adj u.2 v.2).mp huv
+        have hF := (C.toSimpleGraph_adj u.property v.property).mp huv
         rw [SimpleGraph.pathGraph_adj] at hF
         rcases u with ⟨u, hu⟩
         rcases v with ⟨v, hv⟩

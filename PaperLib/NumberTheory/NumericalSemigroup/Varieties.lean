@@ -57,6 +57,11 @@ reusing `PaperLib.Combinatorics.Digraph.InTree` and
 - `AddSubmonoid.isFrobeniusVariety_numericalSemigroups`, `AddSubmonoid.isCovariety_fixedFrobenius`,
   `AddSubmonoid.isFrobeniusPseudoVariety_fixedMultiplicity`,
   `AddSubmonoid.isRatioCovariety_fixedMultiplicity_fixedFrobenius`.
+
+## References
+
+* Mario Casas, José A. Madrid, J. C. Rosales, *Internal numerical semigroups*, arXiv:2608.19984
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -284,43 +289,44 @@ theorem IsFrobeniusVariety.top_mem {𝒱 : Set (AddSubmonoid ℕ)} (h𝒱 : IsFr
 whenever `T` (embedded in `ℤ`) equals `S` with `S.numericalFrobenius` adjoined. -/
 def frobeniusVarietyDigraph (𝒱 : Set (AddSubmonoid ℕ)) : Digraph {S : AddSubmonoid ℕ // S ∈ 𝒱} where
   Adj S T :=
-    (Nat.cast '' (T.1 : Set ℕ) : Set ℤ) = insert S.1.numericalFrobenius (Nat.cast '' (S.1 : Set ℕ))
+    (Nat.cast '' (T.val : Set ℕ) : Set ℤ) =
+        insert S.val.numericalFrobenius (Nat.cast '' (S.val : Set ℕ))
 
 /-- Definitional unfolding of `AddSubmonoid.frobeniusVarietyDigraph`. -/
 lemma frobeniusVarietyDigraph_def (𝒱 : Set (AddSubmonoid ℕ)) :
     frobeniusVarietyDigraph 𝒱 = ⟨fun S T ↦
-      (Nat.cast '' (T.1 : Set ℕ) : Set ℤ) =
-        insert S.1.numericalFrobenius (Nat.cast '' (S.1 : Set ℕ))⟩ := rfl
+      (Nat.cast '' (T.val : Set ℕ) : Set ℤ) =
+        insert S.val.numericalFrobenius (Nat.cast '' (S.val : Set ℕ))⟩ := rfl
 
 /-- Adjacency characterization for `AddSubmonoid.frobeniusVarietyDigraph`. -/
 @[simp, grind =]
 theorem frobeniusVarietyDigraph_adj {𝒱 : Set (AddSubmonoid ℕ)}
     (S T : {S : AddSubmonoid ℕ // S ∈ 𝒱}) :
     (frobeniusVarietyDigraph 𝒱).Adj S T ↔
-      (Nat.cast '' (T.1 : Set ℕ) : Set ℤ) =
-        insert S.1.numericalFrobenius (Nat.cast '' (S.1 : Set ℕ)) := .rfl
+      (Nat.cast '' (T.val : Set ℕ) : Set ℤ) =
+        insert S.val.numericalFrobenius (Nat.cast '' (S.val : Set ℕ)) := .rfl
 
 /-- In a Frobenius variety `𝒱`, `(frobeniusVarietyDigraph 𝒱).Adj S T` holds if and only if
 `S.1 ≠ ⊤` and `T.1 = S.1.insertFrobenius`. -/
 theorem frobeniusVarietyDigraph_adj_iff {𝒱 : Set (AddSubmonoid ℕ)} (h𝒱 : IsFrobeniusVariety 𝒱)
     {S T : {S : AddSubmonoid ℕ // S ∈ 𝒱}} :
-    (frobeniusVarietyDigraph 𝒱).Adj S T ↔ S.1 ≠ ⊤ ∧ T.1 = S.1.insertFrobenius := by
+    (frobeniusVarietyDigraph 𝒱).Adj S T ↔ S.val ≠ ⊤ ∧ T.val = S.val.insertFrobenius := by
   rw [frobeniusVarietyDigraph_adj]
-  exact natCast_image_eq_insert_numericalFrobenius_iff (h𝒱.1 S.1 S.2)
+  exact natCast_image_eq_insert_numericalFrobenius_iff (h𝒱.1 S.val S.property)
 
 private lemma frobenius_inTree {𝒱 : Set (AddSubmonoid ℕ)} (h𝒱 : IsFrobeniusVariety 𝒱) :
     (frobeniusVarietyDigraph 𝒱).IsStrictRootedInTree ⟨⊤, h𝒱.top_mem⟩ ∧
       ∀ S : {S // S ∈ 𝒱}, (frobeniusVarietyDigraph 𝒱).inTreeDepth ⟨⊤, h𝒱.top_mem⟩ S =
-        S.1.numericalGenus :=
+        S.val.numericalGenus :=
   inTree_of_next (frobeniusVarietyDigraph 𝒱) ⟨⊤, h𝒱.top_mem⟩
-    (fun S hne ↦ ⟨S.1.insertFrobenius, h𝒱.2.2.2 S.1 S.2 fun h ↦ hne (Subtype.ext h)⟩)
-    (fun S ↦ S.1.numericalGenus)
+    (fun S hne ↦ ⟨S.val.insertFrobenius, h𝒱.2.2.2 S.val S.property fun h ↦ hne (Subtype.ext h)⟩)
+    (fun S ↦ S.val.numericalGenus)
     (fun S hne T ↦ by
       rw [frobeniusVarietyDigraph_adj_iff h𝒱, Subtype.ext_iff]
-      have htop : S.1 ≠ ⊤ := fun h ↦ hne (Subtype.ext h)
+      have htop : S.val ≠ ⊤ := fun h ↦ hne (Subtype.ext h)
       exact ⟨fun h ↦ h.2, fun h ↦ ⟨htop, h⟩⟩)
     (fun T h ↦ ((frobeniusVarietyDigraph_adj_iff h𝒱).mp h).1 rfl) numericalGenus_top
-    fun S hne ↦ numericalGenus_insertFrobenius (h𝒱.1 S.1 S.2) fun h ↦ hne (Subtype.ext h)
+    fun S hne ↦ numericalGenus_insertFrobenius (h𝒱.1 S.val S.property) fun h ↦ hne (Subtype.ext h)
 
 /-- For any Frobenius variety `𝒱`, `frobeniusVarietyDigraph 𝒱` is a strict rooted in-tree at `⊤`.
 -/
@@ -347,14 +353,14 @@ theorem IsFrobeniusVariety.isTree_toSimpleGraphInclusive {𝒱 : Set (AddSubmono
 /-- In `frobeniusVarietyDigraph 𝒱`, the in-tree depth of `S` relative to `⊤` is `g(S)`. -/
 theorem IsFrobeniusVariety.inTreeDepth_eq_numericalGenus {𝒱 : Set (AddSubmonoid ℕ)}
     (h𝒱 : IsFrobeniusVariety 𝒱) (S : {S : AddSubmonoid ℕ // S ∈ 𝒱}) :
-    (frobeniusVarietyDigraph 𝒱).inTreeDepth ⟨⊤, h𝒱.top_mem⟩ S = S.1.numericalGenus :=
+    (frobeniusVarietyDigraph 𝒱).inTreeDepth ⟨⊤, h𝒱.top_mem⟩ S = S.val.numericalGenus :=
   (frobenius_inTree h𝒱).2 S
 
 /-- In `frobeniusVarietyDigraph 𝒱`, `S` lies in depth level `k` relative to `⊤` iff `g(S) = k`.
 -/
 theorem IsFrobeniusVariety.mem_inTreeLevel_iff {𝒱 : Set (AddSubmonoid ℕ)}
     (h𝒱 : IsFrobeniusVariety 𝒱) {S : {S : AddSubmonoid ℕ // S ∈ 𝒱}} {k : ℕ} :
-    S ∈ (frobeniusVarietyDigraph 𝒱).inTreeLevel ⟨⊤, h𝒱.top_mem⟩ k ↔ S.1.numericalGenus = k := by
+    S ∈ (frobeniusVarietyDigraph 𝒱).inTreeLevel ⟨⊤, h𝒱.top_mem⟩ k ↔ S.val.numericalGenus = k := by
   rw [Digraph.mem_inTreeLevel_iff, h𝒱.inTreeDepth_eq_numericalGenus S]
 
 /-- In `frobeniusVarietyDigraph 𝒱`, `Q` is a child of `S` if and only if `Q.1 = S.1.eraseMinGen x`
@@ -362,11 +368,11 @@ for some minimal generator `x > F(S)` with `S.1.eraseMinGen x ∈ 𝒱`. -/
 theorem IsFrobeniusVariety.mem_childrenSet_iff {𝒱 : Set (AddSubmonoid ℕ)}
     (h𝒱 : IsFrobeniusVariety 𝒱) {S Q : {S : AddSubmonoid ℕ // S ∈ 𝒱}} :
     Q ∈ (frobeniusVarietyDigraph 𝒱).childrenSet S ↔
-      ∃ x ∈ S.1.minimalGenerators, S.1.numericalFrobenius < (x : ℤ) ∧
-        S.1.eraseMinGen x ∈ 𝒱 ∧ Q.1 = S.1.eraseMinGen x := by
+      ∃ x ∈ S.val.minimalGenerators, S.val.numericalFrobenius < (x : ℤ) ∧
+        S.val.eraseMinGen x ∈ 𝒱 ∧ Q.val = S.val.eraseMinGen x := by
   rw [Digraph.mem_childrenSet_iff, frobeniusVarietyDigraph_adj_iff h𝒱,
-    insertFrobenius_eq_iff_exists_eraseMinGen (h𝒱.1 S.1 S.2) (h𝒱.1 Q.1 Q.2)]
-  exact ⟨fun ⟨x, hx, hgt, hQ⟩ ↦ ⟨x, hx, hgt, hQ ▸ Q.2, hQ⟩,
+    insertFrobenius_eq_iff_exists_eraseMinGen (h𝒱.1 S.val S.property) (h𝒱.1 Q.val Q.property)]
+  exact ⟨fun ⟨x, hx, hgt, hQ⟩ ↦ ⟨x, hx, hgt, hQ ▸ Q.property, hQ⟩,
     fun ⟨x, hx, hgt, _, hQ⟩ ↦ ⟨x, hx, hgt, hQ⟩⟩
 
 end FrobeniusVarieties
@@ -406,48 +412,49 @@ theorem IsCovariety.numericalGenus_le {𝒞 : Set (AddSubmonoid ℕ)} (h𝒞 : I
 /-- The parent-oriented digraph on a family `𝒞` of additive submonoids, with an arc `S → T`
 whenever `T = S \ {m(S)}`. -/
 def covarietyDigraph (𝒞 : Set (AddSubmonoid ℕ)) : Digraph {S : AddSubmonoid ℕ // S ∈ 𝒞} where
-  Adj S T := (T.1 : Set ℕ) = (S.1 : Set ℕ) \ {S.1.numericalMultiplicity}
+  Adj S T := (T.val : Set ℕ) = (S.val : Set ℕ) \ {S.val.numericalMultiplicity}
 
 /-- Definitional unfolding of `AddSubmonoid.covarietyDigraph`. -/
 lemma covarietyDigraph_def (𝒞 : Set (AddSubmonoid ℕ)) :
     covarietyDigraph 𝒞 =
-      ⟨fun S T ↦ (T.1 : Set ℕ) = (S.1 : Set ℕ) \ {S.1.numericalMultiplicity}⟩ := rfl
+      ⟨fun S T ↦ (T.val : Set ℕ) = (S.val : Set ℕ) \ {S.val.numericalMultiplicity}⟩ := rfl
 
 /-- Adjacency characterization for `AddSubmonoid.covarietyDigraph`. -/
 @[simp, grind =]
 theorem covarietyDigraph_adj {𝒞 : Set (AddSubmonoid ℕ)} (S T : {S : AddSubmonoid ℕ // S ∈ 𝒞}) :
     (covarietyDigraph 𝒞).Adj S T ↔
-      (T.1 : Set ℕ) = (S.1 : Set ℕ) \ {S.1.numericalMultiplicity} := .rfl
+      (T.val : Set ℕ) = (S.val : Set ℕ) \ {S.val.numericalMultiplicity} := .rfl
 
 /-- In a covariety `𝒞` with minimum `M`, `(covarietyDigraph 𝒞).Adj S T` holds if and only if
 `S.1 ≠ M` and `T.1 = S.1.eraseMultiplicity`. -/
 theorem IsCovariety.adj_iff {𝒞 : Set (AddSubmonoid ℕ)} (h𝒞 : IsCovariety 𝒞) {M : AddSubmonoid ℕ}
     (hM : IsLeast 𝒞 M) {S T : {S : AddSubmonoid ℕ // S ∈ 𝒞}} :
-    (covarietyDigraph 𝒞).Adj S T ↔ S.1 ≠ M ∧ T.1 = S.1.eraseMultiplicity := by
-  have hS := h𝒞.1 S.1 S.2
+    (covarietyDigraph 𝒞).Adj S T ↔ S.val ≠ M ∧ T.val = S.val.eraseMultiplicity := by
+  have hS := h𝒞.1 S.val S.property
   rw [covarietyDigraph_adj, ← coe_eraseMultiplicity hS, SetLike.coe_set_eq]
   refine ⟨fun hT ↦ ⟨fun hSM ↦ ?_, hT⟩, fun h ↦ h.2⟩
   have hM_ns := h𝒞.1 M hM.1
-  have hm_mem : M.numericalMultiplicity ∈ T.1 := hM.2 T.2 (numericalMultiplicity_mem hM_ns)
+  have hm_mem : M.numericalMultiplicity ∈ T.val := hM.2 T.property (numericalMultiplicity_mem hM_ns)
   rw [hT, hSM, mem_eraseMultiplicity_iff hM_ns] at hm_mem; exact hm_mem.2 rfl
 
 private lemma covariety_inTree {𝒞 : Set (AddSubmonoid ℕ)} (h𝒞 : IsCovariety 𝒞)
     {M : AddSubmonoid ℕ} (hM : IsLeast 𝒞 M) :
     (covarietyDigraph 𝒞).IsStrictRootedInTree ⟨M, hM.1⟩ ∧
       ∀ S : {S // S ∈ 𝒞}, (covarietyDigraph 𝒞).inTreeDepth ⟨M, hM.1⟩ S =
-        M.numericalGenus - S.1.numericalGenus :=
+        M.numericalGenus - S.val.numericalGenus :=
   inTree_of_next (covarietyDigraph 𝒞) ⟨M, hM.1⟩
-    (fun S hne ↦ ⟨S.1.eraseMultiplicity, h𝒞.2.2.2 S.1 S.2 M hM fun h ↦ hne (Subtype.ext h)⟩)
-    (fun S ↦ M.numericalGenus - S.1.numericalGenus)
+    (fun S hne ↦ ⟨S.val.eraseMultiplicity, h𝒞.2.2.2 S.val S.property M hM fun h ↦ hne
+        (Subtype.ext h)⟩)
+    (fun S ↦ M.numericalGenus - S.val.numericalGenus)
     (fun S hne T ↦ by
       rw [h𝒞.adj_iff hM, Subtype.ext_iff]
-      have hSM : S.1 ≠ M := fun h ↦ hne (Subtype.ext h)
+      have hSM : S.val ≠ M := fun h ↦ hne (Subtype.ext h)
       exact ⟨fun h ↦ h.2, fun h ↦ ⟨hSM, h⟩⟩)
     (fun T h ↦ ((h𝒞.adj_iff hM).mp h).1 rfl) (Nat.sub_self _)
     fun S hne ↦ by
-      have hSM : S.1 ≠ M := fun h ↦ hne (Subtype.ext h)
-      have hgen := numericalGenus_eraseMultiplicity (h𝒞.1 S.1 S.2)
-      have hle := h𝒞.numericalGenus_le hM (h𝒞.2.2.2 S.1 S.2 M hM hSM); dsimp only; omega
+      have hSM : S.val ≠ M := fun h ↦ hne (Subtype.ext h)
+      have hgen := numericalGenus_eraseMultiplicity (h𝒞.1 S.val S.property)
+      have hle := h𝒞.numericalGenus_le hM (h𝒞.2.2.2 S.val S.property M hM hSM); dsimp only; omega
 
 /-- For any covariety `𝒞` with minimum `M`, `covarietyDigraph 𝒞` is a strict rooted in-tree at `M`.
 -/
@@ -473,7 +480,7 @@ theorem IsCovariety.isTree_toSimpleGraphInclusive {𝒞 : Set (AddSubmonoid ℕ)
 /-- In `covarietyDigraph 𝒞`, the in-tree depth of `S` relative to `M` is `g(M) - g(S)`. -/
 theorem IsCovariety.inTreeDepth_eq {𝒞 : Set (AddSubmonoid ℕ)} (h𝒞 : IsCovariety 𝒞)
     {M : AddSubmonoid ℕ} (hM : IsLeast 𝒞 M) (S : {S : AddSubmonoid ℕ // S ∈ 𝒞}) :
-    (covarietyDigraph 𝒞).inTreeDepth ⟨M, hM.1⟩ S = M.numericalGenus - S.1.numericalGenus :=
+    (covarietyDigraph 𝒞).inTreeDepth ⟨M, hM.1⟩ S = M.numericalGenus - S.val.numericalGenus :=
   (covariety_inTree h𝒞 hM).2 S
 
 /-- In `covarietyDigraph 𝒞`, `S` lies in depth level `k` relative to `M` iff `g(M) - g(S) = k`.
@@ -481,7 +488,7 @@ theorem IsCovariety.inTreeDepth_eq {𝒞 : Set (AddSubmonoid ℕ)} (h𝒞 : IsCo
 theorem IsCovariety.mem_inTreeLevel_iff {𝒞 : Set (AddSubmonoid ℕ)} (h𝒞 : IsCovariety 𝒞)
     {M : AddSubmonoid ℕ} (hM : IsLeast 𝒞 M) {S : {S : AddSubmonoid ℕ // S ∈ 𝒞}} {k : ℕ} :
     S ∈ (covarietyDigraph 𝒞).inTreeLevel ⟨M, hM.1⟩ k ↔
-      M.numericalGenus - S.1.numericalGenus = k := by
+      M.numericalGenus - S.val.numericalGenus = k := by
   rw [Digraph.mem_inTreeLevel_iff, h𝒞.inTreeDepth_eq hM S]
 
 /-- In `covarietyDigraph 𝒞`, `Q` is a child of `S` if and only if `Q.1 = S.1.insertSpecialGap x`
@@ -489,25 +496,25 @@ for some special gap `x < m(S)` with `S.1.insertSpecialGap x ∈ 𝒞`. -/
 theorem IsCovariety.mem_childrenSet_iff {𝒞 : Set (AddSubmonoid ℕ)} (h𝒞 : IsCovariety 𝒞)
     {S Q : {S : AddSubmonoid ℕ // S ∈ 𝒞}} :
     Q ∈ (covarietyDigraph 𝒞).childrenSet S ↔
-      ∃ x ∈ S.1.specialGaps, x < S.1.numericalMultiplicity ∧
-        S.1.insertSpecialGap x ∈ 𝒞 ∧ Q.1 = S.1.insertSpecialGap x := by
+      ∃ x ∈ S.val.specialGaps, x < S.val.numericalMultiplicity ∧
+        S.val.insertSpecialGap x ∈ 𝒞 ∧ Q.val = S.val.insertSpecialGap x := by
   rw [Digraph.mem_childrenSet_iff, covarietyDigraph_adj]
-  have hS := h𝒞.1 S.1 S.2; have hQ := h𝒞.1 Q.1 Q.2
+  have hS := h𝒞.1 S.val S.property; have hQ := h𝒞.1 Q.val Q.property
   constructor
   · intro hcoe
-    let x := Q.1.numericalMultiplicity
-    have hx_not : x ∉ S.1 := by rw [← SetLike.mem_coe, hcoe]; exact fun h ↦ h.2 rfl
-    have hQ_ins : (Q.1 : Set ℕ) = insert x (S.1 : Set ℕ) := by
+    let x := Q.val.numericalMultiplicity
+    have hx_not : x ∉ S.val := by rw [← SetLike.mem_coe, hcoe]; exact fun h ↦ h.2 rfl
+    have hQ_ins : (Q.val : Set ℕ) = insert x (S.val : Set ℕ) := by
       rw [hcoe, Set.insert_sdiff_singleton, Set.insert_eq_of_mem (numericalMultiplicity_mem hQ)]
-    have hx_sg : x ∈ S.1.specialGaps := mem_specialGaps_iff.mpr ⟨hx_not, Q.1, hQ, hQ_ins⟩
-    have hx_lt : x < S.1.numericalMultiplicity := by
-      have hm_in_Q : S.1.numericalMultiplicity ∈ (Q.1 : Set ℕ) := by
+    have hx_sg : x ∈ S.val.specialGaps := mem_specialGaps_iff.mpr ⟨hx_not, Q.val, hQ, hQ_ins⟩
+    have hx_lt : x < S.val.numericalMultiplicity := by
+      have hm_in_Q : S.val.numericalMultiplicity ∈ (Q.val : Set ℕ) := by
         rw [hQ_ins]; exact Set.mem_insert_of_mem _ (numericalMultiplicity_mem hS)
       have hle := numericalMultiplicity_le hm_in_Q (numericalMultiplicity_pos hS)
       exact lt_of_le_of_ne hle fun heq ↦ hx_not (heq ▸ numericalMultiplicity_mem hS)
-    have hQ_eq : Q.1 = S.1.insertSpecialGap x :=
+    have hQ_eq : Q.val = S.val.insertSpecialGap x :=
       SetLike.coe_injective (by rw [coe_insertSpecialGap hx_sg, hQ_ins])
-    exact ⟨x, hx_sg, hx_lt, hQ_eq ▸ Q.2, hQ_eq⟩
+    exact ⟨x, hx_sg, hx_lt, hQ_eq ▸ Q.property, hQ_eq⟩
   · rintro ⟨x, hx_sg, hx_lt, _, hQ_eq⟩
     rw [hQ_eq, numericalMultiplicity_insertSpecialGap_of_lt hS hx_sg hx_lt,
       coe_insertSpecialGap hx_sg, Set.insert_sdiff_self_of_notMem hx_sg.1]
@@ -561,21 +568,22 @@ whenever `T` (embedded in `ℤ`) equals `S` with `S.numericalFrobenius` adjoined
 def frobeniusPseudoVarietyDigraph (P : Set (AddSubmonoid ℕ)) :
     Digraph {S : AddSubmonoid ℕ // S ∈ P} where
   Adj S T :=
-    (Nat.cast '' (T.1 : Set ℕ) : Set ℤ) = insert S.1.numericalFrobenius (Nat.cast '' (S.1 : Set ℕ))
+    (Nat.cast '' (T.val : Set ℕ) : Set ℤ) =
+        insert S.val.numericalFrobenius (Nat.cast '' (S.val : Set ℕ))
 
 /-- Definitional unfolding of `AddSubmonoid.frobeniusPseudoVarietyDigraph`. -/
 lemma frobeniusPseudoVarietyDigraph_def (P : Set (AddSubmonoid ℕ)) :
     frobeniusPseudoVarietyDigraph P = ⟨fun S T ↦
-      (Nat.cast '' (T.1 : Set ℕ) : Set ℤ) =
-        insert S.1.numericalFrobenius (Nat.cast '' (S.1 : Set ℕ))⟩ := rfl
+      (Nat.cast '' (T.val : Set ℕ) : Set ℤ) =
+        insert S.val.numericalFrobenius (Nat.cast '' (S.val : Set ℕ))⟩ := rfl
 
 /-- Adjacency characterization for `AddSubmonoid.frobeniusPseudoVarietyDigraph`. -/
 @[simp, grind =]
 theorem frobeniusPseudoVarietyDigraph_adj {P : Set (AddSubmonoid ℕ)}
     (S T : {S : AddSubmonoid ℕ // S ∈ P}) :
     (frobeniusPseudoVarietyDigraph P).Adj S T ↔
-      (Nat.cast '' (T.1 : Set ℕ) : Set ℤ) =
-        insert S.1.numericalFrobenius (Nat.cast '' (S.1 : Set ℕ)) := .rfl
+      (Nat.cast '' (T.val : Set ℕ) : Set ℤ) =
+        insert S.val.numericalFrobenius (Nat.cast '' (S.val : Set ℕ)) := .rfl
 
 private lemma pseudo_ne_top_of_ne_greatest {P : Set (AddSubmonoid ℕ)} {M : AddSubmonoid ℕ}
     (hM : IsGreatest P M) {S : AddSubmonoid ℕ} (hS : S ∈ P) (hne : S ≠ M) : S ≠ ⊤ :=
@@ -586,34 +594,35 @@ holds if and only if `S.1 ≠ M` and `T.1 = S.1.insertFrobenius`. -/
 theorem IsFrobeniusPseudoVariety.adj_iff {P : Set (AddSubmonoid ℕ)}
     (hP : IsFrobeniusPseudoVariety P) {M : AddSubmonoid ℕ} (hM : IsGreatest P M)
     {S T : {S : AddSubmonoid ℕ // S ∈ P}} :
-    (frobeniusPseudoVarietyDigraph P).Adj S T ↔ S.1 ≠ M ∧ T.1 = S.1.insertFrobenius := by
-  have hS := hP.1 S.1 S.2
+    (frobeniusPseudoVarietyDigraph P).Adj S T ↔ S.val ≠ M ∧ T.val = S.val.insertFrobenius := by
+  have hS := hP.1 S.val S.property
   rw [frobeniusPseudoVarietyDigraph_adj, natCast_image_eq_insert_numericalFrobenius_iff hS]
   refine ⟨fun ⟨hne_top, hT⟩ ↦ ⟨fun hSM ↦ ?_, hT⟩,
-    fun ⟨hne_M, hT⟩ ↦ ⟨pseudo_ne_top_of_ne_greatest hM S.2 hne_M, hT⟩⟩
+    fun ⟨hne_M, hT⟩ ↦ ⟨pseudo_ne_top_of_ne_greatest hM S.property hne_M, hT⟩⟩
   have hM_ns := hP.1 M hM.1; have hMne : M ≠ ⊤ := hSM ▸ hne_top
-  have hf_mem : M.numericalFrobenius.toNat ∈ T.1 := by
+  have hf_mem : M.numericalFrobenius.toNat ∈ T.val := by
     rw [hT, hSM, mem_insertFrobenius_iff hM_ns hMne]; exact Or.inl rfl
-  exact numericalFrobenius_toNat_notMem hM_ns hMne (hM.2 T.2 hf_mem)
+  exact numericalFrobenius_toNat_notMem hM_ns hMne (hM.2 T.property hf_mem)
 
 private lemma pseudo_inTree {P : Set (AddSubmonoid ℕ)} (hP : IsFrobeniusPseudoVariety P)
     {M : AddSubmonoid ℕ} (hM : IsGreatest P M) :
     (frobeniusPseudoVarietyDigraph P).IsStrictRootedInTree ⟨M, hM.1⟩ ∧
       ∀ S : {S // S ∈ P}, (frobeniusPseudoVarietyDigraph P).inTreeDepth ⟨M, hM.1⟩ S =
-        S.1.numericalGenus - M.numericalGenus :=
+        S.val.numericalGenus - M.numericalGenus :=
   inTree_of_next (frobeniusPseudoVarietyDigraph P) ⟨M, hM.1⟩
-    (fun S hne ↦ ⟨S.1.insertFrobenius, hP.2.2.2 S.1 S.2 M hM fun h ↦ hne (Subtype.ext h)⟩)
-    (fun S ↦ S.1.numericalGenus - M.numericalGenus)
+    (fun S hne ↦ ⟨S.val.insertFrobenius, hP.2.2.2 S.val S.property M hM fun h ↦ hne
+        (Subtype.ext h)⟩)
+    (fun S ↦ S.val.numericalGenus - M.numericalGenus)
     (fun S hne T ↦ by
       rw [hP.adj_iff hM, Subtype.ext_iff]
-      have hSM : S.1 ≠ M := fun h ↦ hne (Subtype.ext h)
+      have hSM : S.val ≠ M := fun h ↦ hne (Subtype.ext h)
       exact ⟨fun h ↦ h.2, fun h ↦ ⟨hSM, h⟩⟩)
     (fun T h ↦ ((hP.adj_iff hM).mp h).1 rfl) (Nat.sub_self _)
     fun S hne ↦ by
-      have hSM : S.1 ≠ M := fun h ↦ hne (Subtype.ext h)
-      have htop := pseudo_ne_top_of_ne_greatest hM S.2 hSM
-      have hgen := numericalGenus_insertFrobenius (hP.1 S.1 S.2) htop
-      have hle := hP.numericalGenus_le hM (hP.2.2.2 S.1 S.2 M hM hSM); dsimp only; omega
+      have hSM : S.val ≠ M := fun h ↦ hne (Subtype.ext h)
+      have htop := pseudo_ne_top_of_ne_greatest hM S.property hSM
+      have hgen := numericalGenus_insertFrobenius (hP.1 S.val S.property) htop
+      have hle := hP.numericalGenus_le hM (hP.2.2.2 S.val S.property M hM hSM); dsimp only; omega
 
 /-- For any Frobenius pseudo-variety `P` with maximum `M`, `frobeniusPseudoVarietyDigraph P` is a
 strict rooted in-tree at `⟨M, hM.1⟩`. -/
@@ -645,7 +654,7 @@ theorem IsFrobeniusPseudoVariety.inTreeDepth_eq {P : Set (AddSubmonoid ℕ)}
     (hP : IsFrobeniusPseudoVariety P) {M : AddSubmonoid ℕ} (hM : IsGreatest P M)
     (S : {S : AddSubmonoid ℕ // S ∈ P}) :
     (frobeniusPseudoVarietyDigraph P).inTreeDepth ⟨M, hM.1⟩ S =
-      S.1.numericalGenus - M.numericalGenus :=
+      S.val.numericalGenus - M.numericalGenus :=
   (pseudo_inTree hP hM).2 S
 
 /-- In `frobeniusPseudoVarietyDigraph P`, `S` lies in level `k` relative to `M` iff
@@ -654,7 +663,7 @@ theorem IsFrobeniusPseudoVariety.mem_inTreeLevel_iff {P : Set (AddSubmonoid ℕ)
     (hP : IsFrobeniusPseudoVariety P) {M : AddSubmonoid ℕ} (hM : IsGreatest P M)
     {S : {S : AddSubmonoid ℕ // S ∈ P}} {k : ℕ} :
     S ∈ (frobeniusPseudoVarietyDigraph P).inTreeLevel ⟨M, hM.1⟩ k ↔
-      S.1.numericalGenus - M.numericalGenus = k := by
+      S.val.numericalGenus - M.numericalGenus = k := by
   rw [Digraph.mem_inTreeLevel_iff, hP.inTreeDepth_eq hM S]
 
 /-- In `frobeniusPseudoVarietyDigraph P`, `Q` is a child of `S` if and only if
@@ -662,12 +671,12 @@ theorem IsFrobeniusPseudoVariety.mem_inTreeLevel_iff {P : Set (AddSubmonoid ℕ)
 theorem IsFrobeniusPseudoVariety.mem_childrenSet_iff {P : Set (AddSubmonoid ℕ)}
     (hP : IsFrobeniusPseudoVariety P) {S Q : {S : AddSubmonoid ℕ // S ∈ P}} :
     Q ∈ (frobeniusPseudoVarietyDigraph P).childrenSet S ↔
-      ∃ x ∈ S.1.minimalGenerators, S.1.numericalFrobenius < (x : ℤ) ∧
-        S.1.eraseMinGen x ∈ P ∧ Q.1 = S.1.eraseMinGen x := by
+      ∃ x ∈ S.val.minimalGenerators, S.val.numericalFrobenius < (x : ℤ) ∧
+        S.val.eraseMinGen x ∈ P ∧ Q.val = S.val.eraseMinGen x := by
   rw [Digraph.mem_childrenSet_iff, frobeniusPseudoVarietyDigraph_adj,
-    natCast_image_eq_insert_numericalFrobenius_iff (hP.1 Q.1 Q.2),
-    insertFrobenius_eq_iff_exists_eraseMinGen (hP.1 S.1 S.2) (hP.1 Q.1 Q.2)]
-  exact ⟨fun ⟨x, hx, hgt, hQ⟩ ↦ ⟨x, hx, hgt, hQ ▸ Q.2, hQ⟩,
+    natCast_image_eq_insert_numericalFrobenius_iff (hP.1 Q.val Q.property),
+    insertFrobenius_eq_iff_exists_eraseMinGen (hP.1 S.val S.property) (hP.1 Q.val Q.property)]
+  exact ⟨fun ⟨x, hx, hgt, hQ⟩ ↦ ⟨x, hx, hgt, hQ ▸ Q.property, hQ⟩,
     fun ⟨x, hx, hgt, _, hQ⟩ ↦ ⟨x, hx, hgt, hQ⟩⟩
 
 end FrobeniusPseudoVarieties
@@ -707,52 +716,52 @@ theorem IsRatioCovariety.numericalGenus_le {ℛ : Set (AddSubmonoid ℕ)} (hℛ 
 /-- The parent-oriented digraph on a family `ℛ` of additive submonoids, with an arc `S → T`
 whenever `T = S \ {r(S)}`. -/
 def ratioCovarietyDigraph (ℛ : Set (AddSubmonoid ℕ)) : Digraph {S : AddSubmonoid ℕ // S ∈ ℛ} where
-  Adj S T := (T.1 : Set ℕ) = (S.1 : Set ℕ) \ {S.1.numericalRatio}
+  Adj S T := (T.val : Set ℕ) = (S.val : Set ℕ) \ {S.val.numericalRatio}
 
 /-- Definitional unfolding of `AddSubmonoid.ratioCovarietyDigraph`. -/
 lemma ratioCovarietyDigraph_def (ℛ : Set (AddSubmonoid ℕ)) :
     ratioCovarietyDigraph ℛ =
-      ⟨fun S T ↦ (T.1 : Set ℕ) = (S.1 : Set ℕ) \ {S.1.numericalRatio}⟩ := rfl
+      ⟨fun S T ↦ (T.val : Set ℕ) = (S.val : Set ℕ) \ {S.val.numericalRatio}⟩ := rfl
 
 /-- Adjacency characterization for `AddSubmonoid.ratioCovarietyDigraph`. -/
 @[simp, grind =]
 theorem ratioCovarietyDigraph_adj {ℛ : Set (AddSubmonoid ℕ)}
     (S T : {S : AddSubmonoid ℕ // S ∈ ℛ}) :
     (ratioCovarietyDigraph ℛ).Adj S T ↔
-      (T.1 : Set ℕ) = (S.1 : Set ℕ) \ {S.1.numericalRatio} := .rfl
+      (T.val : Set ℕ) = (S.val : Set ℕ) \ {S.val.numericalRatio} := .rfl
 
 /-- In a ratio-covariety `ℛ` with minimum `M`, `(ratioCovarietyDigraph ℛ).Adj S T` holds if and
 only if `S.1 ≠ M` and `T.1 = S.1.eraseRatio`. -/
 theorem IsRatioCovariety.adj_iff {ℛ : Set (AddSubmonoid ℕ)} (hℛ : IsRatioCovariety ℛ)
     {M : AddSubmonoid ℕ} (hM : IsLeast ℛ M) {S T : {S : AddSubmonoid ℕ // S ∈ ℛ}} :
-    (ratioCovarietyDigraph ℛ).Adj S T ↔ S.1 ≠ M ∧ T.1 = S.1.eraseRatio := by
-  have ⟨hS, hSne⟩ := hℛ.1 S.1 S.2
+    (ratioCovarietyDigraph ℛ).Adj S T ↔ S.val ≠ M ∧ T.val = S.val.eraseRatio := by
+  have ⟨hS, hSne⟩ := hℛ.1 S.val S.property
   rw [ratioCovarietyDigraph_adj, ← coe_eraseRatio hS hSne, SetLike.coe_set_eq]
   refine ⟨fun hT ↦ ⟨fun hSM ↦ ?_, hT⟩, fun h ↦ h.2⟩
   have ⟨hM_ns, hMne⟩ := hℛ.1 M hM.1
-  have hr_mem : M.numericalRatio ∈ T.1 := hM.2 T.2 (numericalRatio_mem hM_ns hMne)
+  have hr_mem : M.numericalRatio ∈ T.val := hM.2 T.property (numericalRatio_mem hM_ns hMne)
   rw [hT, hSM, mem_eraseRatio_iff hM_ns hMne] at hr_mem; exact hr_mem.2 rfl
 
 private lemma ratio_inTree {ℛ : Set (AddSubmonoid ℕ)} (hℛ : IsRatioCovariety ℛ)
     {M : AddSubmonoid ℕ} (hM : IsLeast ℛ M) :
     (ratioCovarietyDigraph ℛ).IsStrictRootedInTree ⟨M, hM.1⟩ ∧
       ∀ S : {S // S ∈ ℛ}, (ratioCovarietyDigraph ℛ).inTreeDepth ⟨M, hM.1⟩ S =
-        M.numericalGenus - S.1.numericalGenus :=
+        M.numericalGenus - S.val.numericalGenus :=
   inTree_of_next (ratioCovarietyDigraph ℛ) ⟨M, hM.1⟩
-    (fun S hne ↦ ⟨S.1.eraseRatio, hℛ.2.2.2 S.1 S.2 M hM fun h ↦ hne (Subtype.ext h)⟩)
-    (fun S ↦ M.numericalGenus - S.1.numericalGenus)
+    (fun S hne ↦ ⟨S.val.eraseRatio, hℛ.2.2.2 S.val S.property M hM fun h ↦ hne (Subtype.ext h)⟩)
+    (fun S ↦ M.numericalGenus - S.val.numericalGenus)
     (fun S hne T ↦ by
       rw [hℛ.adj_iff hM, Subtype.ext_iff]
-      have hSM : S.1 ≠ M := fun h ↦ hne (Subtype.ext h)
+      have hSM : S.val ≠ M := fun h ↦ hne (Subtype.ext h)
       exact ⟨fun h ↦ h.2, fun h ↦ ⟨hSM, h⟩⟩)
     (fun T h ↦ ((hℛ.adj_iff hM).mp h).1 rfl) (Nat.sub_self _)
     fun S hne ↦ by
-      have hSM : S.1 ≠ M := fun h ↦ hne (Subtype.ext h)
-      have ⟨hS, hSne⟩ := hℛ.1 S.1 S.2
-      have hgen : S.1.eraseRatio.numericalGenus = S.1.numericalGenus + 1 := by
+      have hSM : S.val ≠ M := fun h ↦ hne (Subtype.ext h)
+      have ⟨hS, hSne⟩ := hℛ.1 S.val S.property
+      have hgen : S.val.eraseRatio.numericalGenus = S.val.numericalGenus + 1 := by
         rw [eraseRatio_def]
         exact numericalGenus_eraseMinGen hS (numericalRatio_mem_minimalGenerators hS hSne)
-      have hle := hℛ.numericalGenus_le hM (hℛ.2.2.2 S.1 S.2 M hM hSM); dsimp only; omega
+      have hle := hℛ.numericalGenus_le hM (hℛ.2.2.2 S.val S.property M hM hSM); dsimp only; omega
 
 /-- For any ratio-covariety `ℛ` with minimum `M`, `ratioCovarietyDigraph ℛ` is a strict rooted
 in-tree at `⟨M, hM.1⟩`. -/
@@ -781,14 +790,14 @@ theorem IsRatioCovariety.isTree_toSimpleGraphInclusive {ℛ : Set (AddSubmonoid 
 /-- In `ratioCovarietyDigraph ℛ`, the in-tree depth of `S` relative to `M` is `g(M) - g(S)`. -/
 theorem IsRatioCovariety.inTreeDepth_eq {ℛ : Set (AddSubmonoid ℕ)} (hℛ : IsRatioCovariety ℛ)
     {M : AddSubmonoid ℕ} (hM : IsLeast ℛ M) (S : {S : AddSubmonoid ℕ // S ∈ ℛ}) :
-    (ratioCovarietyDigraph ℛ).inTreeDepth ⟨M, hM.1⟩ S = M.numericalGenus - S.1.numericalGenus :=
+    (ratioCovarietyDigraph ℛ).inTreeDepth ⟨M, hM.1⟩ S = M.numericalGenus - S.val.numericalGenus :=
   (ratio_inTree hℛ hM).2 S
 
 /-- In `ratioCovarietyDigraph ℛ`, `S` lies in level `k` relative to `M` iff `g(M) - g(S) = k`. -/
 theorem IsRatioCovariety.mem_inTreeLevel_iff {ℛ : Set (AddSubmonoid ℕ)} (hℛ : IsRatioCovariety ℛ)
     {M : AddSubmonoid ℕ} (hM : IsLeast ℛ M) {S : {S : AddSubmonoid ℕ // S ∈ ℛ}} {k : ℕ} :
     S ∈ (ratioCovarietyDigraph ℛ).inTreeLevel ⟨M, hM.1⟩ k ↔
-      M.numericalGenus - S.1.numericalGenus = k := by
+      M.numericalGenus - S.val.numericalGenus = k := by
   rw [Digraph.mem_inTreeLevel_iff, hℛ.inTreeDepth_eq hM S]
 
 /-- In `ratioCovarietyDigraph ℛ`, `Q` is a child of `S` if and only if `Q.1 = S.1.insertSpecialGap
@@ -796,27 +805,27 @@ x` for some special gap `x` satisfying `m(S) < x < r(S)` and `S.1.insertSpecialG
 theorem IsRatioCovariety.mem_childrenSet_iff {ℛ : Set (AddSubmonoid ℕ)} (hℛ : IsRatioCovariety ℛ)
     {S Q : {S : AddSubmonoid ℕ // S ∈ ℛ}} :
     Q ∈ (ratioCovarietyDigraph ℛ).childrenSet S ↔
-      ∃ x ∈ S.1.specialGaps, S.1.numericalMultiplicity < x ∧ x < S.1.numericalRatio ∧
-        S.1.insertSpecialGap x ∈ ℛ ∧ Q.1 = S.1.insertSpecialGap x := by
+      ∃ x ∈ S.val.specialGaps, S.val.numericalMultiplicity < x ∧ x < S.val.numericalRatio ∧
+        S.val.insertSpecialGap x ∈ ℛ ∧ Q.val = S.val.insertSpecialGap x := by
   rw [Digraph.mem_childrenSet_iff, ratioCovarietyDigraph_adj]
-  have ⟨hS, hSne⟩ := hℛ.1 S.1 S.2; have ⟨hQ, hQne⟩ := hℛ.1 Q.1 Q.2
+  have ⟨hS, hSne⟩ := hℛ.1 S.val S.property; have ⟨hQ, hQne⟩ := hℛ.1 Q.val Q.property
   constructor
   · intro hcoe
-    let x := Q.1.numericalRatio
-    have hS_er : S.1 = Q.1.eraseRatio :=
+    let x := Q.val.numericalRatio
+    have hS_er : S.val = Q.val.eraseRatio :=
       SetLike.coe_injective (by rw [coe_eraseRatio hQ hQne, hcoe])
-    have hx_not : x ∉ S.1 := by rw [← SetLike.mem_coe, hcoe]; exact fun h ↦ h.2 rfl
-    have hQ_ins : (Q.1 : Set ℕ) = insert x (S.1 : Set ℕ) := by
+    have hx_not : x ∉ S.val := by rw [← SetLike.mem_coe, hcoe]; exact fun h ↦ h.2 rfl
+    have hQ_ins : (Q.val : Set ℕ) = insert x (S.val : Set ℕ) := by
       rw [hcoe, Set.insert_sdiff_singleton, Set.insert_eq_of_mem (numericalRatio_mem hQ hQne)]
-    have hx_sg : x ∈ S.1.specialGaps := mem_specialGaps_iff.mpr ⟨hx_not, Q.1, hQ, hQ_ins⟩
-    have hm_lt : S.1.numericalMultiplicity < x := by
+    have hx_sg : x ∈ S.val.specialGaps := mem_specialGaps_iff.mpr ⟨hx_not, Q.val, hQ, hQ_ins⟩
+    have hm_lt : S.val.numericalMultiplicity < x := by
       rw [hS_er, numericalMultiplicity_eraseRatio hQ hQne]
       exact numericalMultiplicity_lt_numericalRatio hQ hQne
-    have hr_lt : x < S.1.numericalRatio := by
+    have hr_lt : x < S.val.numericalRatio := by
       rw [hS_er]; exact numericalRatio_lt_eraseRatio hQ hQne
-    have hQ_eq : Q.1 = S.1.insertSpecialGap x :=
+    have hQ_eq : Q.val = S.val.insertSpecialGap x :=
       SetLike.coe_injective (by rw [coe_insertSpecialGap hx_sg, hQ_ins])
-    exact ⟨x, hx_sg, hm_lt, hr_lt, hQ_eq ▸ Q.2, hQ_eq⟩
+    exact ⟨x, hx_sg, hm_lt, hr_lt, hQ_eq ▸ Q.property, hQ_eq⟩
   · rintro ⟨x, hx_sg, hm_lt, hr_lt, _, hQ_eq⟩
     rw [← eraseRatio_insertSpecialGap hS hx_sg hm_lt hr_lt, ← hQ_eq, coe_eraseRatio hQ hQne]
 
@@ -1026,7 +1035,7 @@ private lemma numericalGenus_closure_two_five :
 `⟨2, 5⟩` is a child of the root `deltaSemigroup 1` via minimal-generator erasure at `3`. -/
 theorem mem_childrenSet_fixedMultiplicity_two_five :
     let P := {S : AddSubmonoid ℕ | S.IsNumericalSemigroup ∧ S.numericalMultiplicity = 2}
-    ∃ (S R : {S // S ∈ P}), S.1 = closure ({2, 5} : Set ℕ) ∧ R.1 = deltaSemigroup 1 ∧
+    ∃ (S R : {S // S ∈ P}), S.val = closure ({2, 5} : Set ℕ) ∧ R.val = deltaSemigroup 1 ∧
       S ∈ (frobeniusPseudoVarietyDigraph P).childrenSet R := by
   intro P
   have hP := isFrobeniusPseudoVariety_fixedMultiplicity (m := 2) le_rfl
@@ -1048,13 +1057,13 @@ theorem mem_childrenSet_fixedMultiplicity_two_five :
     apply SetLike.coe_injective; ext n
     rw [SetLike.mem_coe, SetLike.mem_coe, mem_eraseMinGen_iff h3, mem_deltaSemigroup_iff,
       mem_closure_two_five_iff]; omega
-  exact ⟨3, h3, h3_gt, herase ▸ S.2, herase.symm⟩
+  exact ⟨3, h3, h3_gt, herase ▸ S.property, herase.symm⟩
 
 /-- Concrete covariety depth witness: in the covariety of Frobenius number `3`, `⟨2, 5⟩` has
 in-tree depth `1` relative to the minimum `deltaSemigroup 3`. -/
 theorem inTreeDepth_fixedFrobenius_three_two_five :
     let 𝒞 := {S : AddSubmonoid ℕ | S.IsNumericalSemigroup ∧ S.numericalFrobenius = (3 : ℕ)}
-    ∃ (S R : {S // S ∈ 𝒞}), S.1 = closure ({2, 5} : Set ℕ) ∧ R.1 = deltaSemigroup 3 ∧
+    ∃ (S R : {S // S ∈ 𝒞}), S.val = closure ({2, 5} : Set ℕ) ∧ R.val = deltaSemigroup 3 ∧
       (covarietyDigraph 𝒞).inTreeDepth R S = 1 := by
   intro 𝒞
   have h𝒞 := isCovariety_fixedFrobenius (F := 3) (by decide)
@@ -1073,7 +1082,7 @@ insertion at `5`. -/
 theorem mem_childrenSet_fixedMultiplicity_fixedFrobenius_three_five :
     let ℛ := {S : AddSubmonoid ℕ |
       S.IsNumericalSemigroup ∧ S.numericalMultiplicity = 3 ∧ S.numericalFrobenius = (7 : ℕ)}
-    ∃ (S R : {S // S ∈ ℛ}), S.1 = closure ({3, 5} : Set ℕ) ∧ R.1 = mulFrobMinSemigroup 3 7 ∧
+    ∃ (S R : {S // S ∈ ℛ}), S.val = closure ({3, 5} : Set ℕ) ∧ R.val = mulFrobMinSemigroup 3 7 ∧
       S ∈ (ratioCovarietyDigraph ℛ).childrenSet R := by
   intro ℛ
   have hℛ := isRatioCovariety_fixedMultiplicity_fixedFrobenius (m := 3) (F := 7)
@@ -1127,7 +1136,7 @@ theorem mem_childrenSet_fixedMultiplicity_fixedFrobenius_three_five :
         · simpa using nsmul_mem (subset_closure (by simp : (5 : ℕ) ∈ ({3, 5} : Set ℕ))) 2
     · intro x hx; rcases hx with rfl | rfl <;> simp [mem_insertSpecialGap_iff h5_sg]
   dsimp only [R, S]; rw [hM_m]
-  exact ⟨5, h5_sg, by omega, h5_lt_r, hins ▸ S.2, hins.symm⟩
+  exact ⟨5, h5_sg, by omega, h5_lt_r, hins ▸ S.property, hins.symm⟩
 
 end AmbientExamplesAndWitnesses
 

@@ -34,6 +34,11 @@ with continuous spatially $1$-periodic potential $V$ and continuous $1$-periodic
 * `PDE.periodicSchrodingerEvolution_duhamel`, `PDE.periodicSchrodingerEvolution_eq_of_duhamel`.
 * `PDE.periodicSchrodingerEvolution_add`, `PDE.periodicSchrodingerEvolution_smul`.
 * `PDE.periodicSchrodingerEvolution_restart`.
+
+## References
+
+* Quansen Jiu, Yuhan Cao, *Periodic Solutions to the Steady Viscous Burgers Equation: A
+  Constructive Example*, arXiv:2608.05677 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -141,18 +146,18 @@ private theorem exists_slabDuhamelSolution {V : ℝ → ℝ → ℝ} {g : ℝ �
     Real.exp (lam * (cl s : ℝ)) * V (cl s : ℝ) z * w (cl s, z)
   have hfw_cont : ∀ w : Icc (0 : ℝ) T × ℝ →ᵇ ℝ, Continuous (Function.uncurry (fw w)) := fun w ↦ by
     have hcl : Continuous fun p : ℝ × ℝ ↦ (cl p.1 : ℝ) :=
-      continuous_subtype_val.comp (continuous_projIcc.comp continuous_fst)
+      continuous_subtypeVal.comp (continuous_projIcc.comp continuous_fst)
     exact ((Real.continuous_exp.comp (continuous_const.mul hcl)).mul
       (hV_cont.comp (hcl.prodMk continuous_snd))).mul
       (w.continuous.comp ((continuous_projIcc.comp continuous_fst).prodMk continuous_snd))
   have hfw_bd : ∀ (w : Icc (0 : ℝ) T × ℝ →ᵇ ℝ) (s z : ℝ),
       |fw w s z| ≤ Real.exp (lam * T) * B * ‖w‖ := fun w s z ↦ by
-    have hsT : (cl s : ℝ) ≤ T := (cl s).2.2
+    have hsT : (cl s : ℝ) ≤ T := (cl s).property.2
     have hexp : Real.exp (lam * (cl s : ℝ)) ≤ Real.exp (lam * T) :=
       Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left hsT hlam_pos.le)
     simp only [fw, abs_mul, abs_of_pos (Real.exp_pos _)]
     have hwz : |w (cl s, z)| ≤ ‖w‖ := by simpa [Real.norm_eq_abs] using w.norm_coe_le_norm (cl s, z)
-    exact mul_le_mul (mul_le_mul hexp (hB _ (cl s).2 z) (abs_nonneg _) (Real.exp_pos _).le)
+    exact mul_le_mul (mul_le_mul hexp (hB _ (cl s).property z) (abs_nonneg _) (Real.exp_pos _).le)
       hwz (abs_nonneg _) (by positivity)
   let Φ_raw : (Icc (0 : ℝ) T × ℝ →ᵇ ℝ) → Icc (0 : ℝ) T × ℝ → ℝ := fun w p ↦
     Real.exp (-lam * (p.1 : ℝ)) *
@@ -163,19 +168,19 @@ private theorem exists_slabDuhamelSolution {V : ℝ → ℝ → ℝ} {g : ℝ �
         TauCeti.heatCauchyPotential g (p.1 : ℝ) p.2 :=
       (TauCeti.continuous_heatCauchyPotential hg_cont
         (fun y ↦ by simpa [Real.norm_eq_abs] using hMg y)).comp
-        ((continuous_subtype_val.comp continuous_fst).prodMk continuous_snd)
+        ((continuous_subtypeVal.comp continuous_fst).prodMk continuous_snd)
     have hc2 : Continuous fun p : Icc (0 : ℝ) T × ℝ ↦
         TauCeti.heatDuhamelPotential (fw w) (p.1 : ℝ) p.2 :=
       (continuousOn_heatDuhamelPotential (hfw_cont w) (hfw_bd w)).comp_continuous
-        ((continuous_subtype_val.comp continuous_fst).prodMk continuous_snd)
-        fun p ↦ ⟨p.1.2.1, trivial⟩
+        ((continuous_subtypeVal.comp continuous_fst).prodMk continuous_snd)
+        fun p ↦ ⟨p.1.property.1, trivial⟩
     exact (Real.continuous_exp.comp
-      (continuous_const.mul (continuous_subtype_val.comp continuous_fst))).mul (hc1.sub hc2)
+      (continuous_const.mul (continuous_subtypeVal.comp continuous_fst))).mul (hc1.sub hc2)
   have hΦ_bd : ∀ (w : Icc (0 : ℝ) T × ℝ →ᵇ ℝ) (p : Icc (0 : ℝ) T × ℝ),
       ‖Φ_raw w p‖ ≤ Mg + Real.exp (lam * T) * B * ‖w‖ * T := fun w p ↦ by
     rw [Real.norm_eq_abs, abs_mul, abs_of_pos (Real.exp_pos _)]
     have hexp1 : Real.exp (-lam * (p.1 : ℝ)) ≤ 1 :=
-      Real.exp_le_one_iff.mpr (by nlinarith [p.1.2.1, hlam_pos])
+      Real.exp_le_one_iff.mpr (by nlinarith [p.1.property.1, hlam_pos])
     have hb1 : |TauCeti.heatCauchyPotential g (p.1 : ℝ) p.2| ≤ Mg := by
       rw [← Real.norm_eq_abs]
       exact TauCeti.norm_heatCauchyPotential_le
@@ -185,11 +190,11 @@ private theorem exists_slabDuhamelSolution {V : ℝ → ℝ → ℝ} {g : ℝ �
       have h1 : |TauCeti.heatDuhamelPotential (fw w) (p.1 : ℝ) p.2| ≤
           (Real.exp (lam * T) * B * ‖w‖) * (p.1 : ℝ) := by
         rw [← Real.norm_eq_abs]
-        exact TauCeti.norm_heatDuhamelPotential_le p.1.2.1
+        exact TauCeti.norm_heatDuhamelPotential_le p.1.property.1
           (ae_of_all _ fun s ↦ ae_of_all _ fun z ↦ by
             rw [Real.norm_eq_abs]
             exact hfw_bd w s z) p.2
-      exact h1.trans (mul_le_mul_of_nonneg_left p.1.2.2 (by positivity))
+      exact h1.trans (mul_le_mul_of_nonneg_left p.1.property.2 (by positivity))
     calc Real.exp (-lam * (p.1 : ℝ)) *
           |TauCeti.heatCauchyPotential g (p.1 : ℝ) p.2 -
             TauCeti.heatDuhamelPotential (fw w) (p.1 : ℝ) p.2|
@@ -200,74 +205,75 @@ private theorem exists_slabDuhamelSolution {V : ℝ → ℝ → ℝ} {g : ℝ �
   have hcomplete : CompleteSpace ↥(SlabPeriodicSet T) := hclosed.completeSpace_coe
   have hnonempty : Nonempty ↥(SlabPeriodicSet T) := ⟨⟨0, fun _ _ ↦ rfl⟩⟩
   let Φ : ↥(SlabPeriodicSet T) → ↥(SlabPeriodicSet T) := fun w ↦
-    ⟨BoundedContinuousFunction.ofNormedAddCommGroup (Φ_raw w.1) (hΦ_cont w.1)
-      (Mg + Real.exp (lam * T) * B * ‖w.1‖ * T) (hΦ_bd w.1), fun τ y ↦ by
-      change Φ_raw w.1 (τ, y + 1) = Φ_raw w.1 (τ, y)
-      have hfw_per : ∀ s : ℝ, Function.Periodic (fw w.1 s) 1 := fun s z ↦ by
-        simp [fw, hV_per (cl s : ℝ) z, w.2 (cl s) z]
+    ⟨BoundedContinuousFunction.ofNormedAddCommGroup (Φ_raw w.val) (hΦ_cont w.val)
+      (Mg + Real.exp (lam * T) * B * ‖w.val‖ * T) (hΦ_bd w.val), fun τ y ↦ by
+      change Φ_raw w.val (τ, y + 1) = Φ_raw w.val (τ, y)
+      have hfw_per : ∀ s : ℝ, Function.Periodic (fw w.val s) 1 := fun s z ↦ by
+        simp [fw, hV_per (cl s : ℝ) z, w.property (cl s) z]
       dsimp only [Φ_raw]
       rw [periodic_heatCauchyPotential hg_per (τ : ℝ) y,
-        periodic_heatDuhamelPotential hfw_per (τ : ℝ) τ.2.1 y]⟩
+        periodic_heatDuhamelPotential hfw_per (τ : ℝ) τ.property.1 y]⟩
   have hcontract : ContractingWith (1 / 2 : ℝ≥0) Φ := by
     refine ⟨by norm_num, lipschitzWith_iff_dist_le_mul.mpr fun w₁ w₂ ↦ ?_⟩
     rw [Subtype.dist_eq, dist_eq_norm]
     refine (BoundedContinuousFunction.norm_le (by positivity)).mpr fun p ↦ ?_
-    have hdiff_eq : (Φ w₁).1 p - (Φ w₂).1 p =
+    have hdiff_eq : (Φ w₁).val p - (Φ w₂).val p =
         -Real.exp (-lam * (p.1 : ℝ)) *
-          TauCeti.heatDuhamelPotential (fw (w₁.1 - w₂.1)) (p.1 : ℝ) p.2 := by
-      change Φ_raw w₁.1 p - Φ_raw w₂.1 p = _
+          TauCeti.heatDuhamelPotential (fw (w₁.val - w₂.val)) (p.1 : ℝ) p.2 := by
+      change Φ_raw w₁.val p - Φ_raw w₂.val p = _
       dsimp only [Φ_raw]
-      have hfw_sub : fw w₂.1 + fw (w₁.1 - w₂.1) = fw w₁.1 := by
+      have hfw_sub : fw w₂.val + fw (w₁.val - w₂.val) = fw w₁.val := by
         ext s z
         simp only [Pi.add_apply, fw, sub_apply]
         ring
       have hadd := TauCeti.heatDuhamelPotential_add
-        (hfw_cont w₂.1).stronglyMeasurable
+        (hfw_cont w₂.val).stronglyMeasurable
         (ae_of_all _ fun s ↦ ae_of_all _ fun z ↦
-          by rw [Real.norm_eq_abs]; exact hfw_bd w₂.1 s z)
-        (hfw_cont (w₁.1 - w₂.1)).stronglyMeasurable
+          by rw [Real.norm_eq_abs]; exact hfw_bd w₂.val s z)
+        (hfw_cont (w₁.val - w₂.val)).stronglyMeasurable
         (ae_of_all _ fun s ↦ ae_of_all _ fun z ↦
-          by rw [Real.norm_eq_abs]; exact hfw_bd (w₁.1 - w₂.1) s z)
-        p.1.2.1 p.2
+          by rw [Real.norm_eq_abs]; exact hfw_bd (w₁.val - w₂.val) s z)
+        p.1.property.1 p.2
       rw [hfw_sub] at hadd
       rw [hadd]
       ring
     rw [sub_apply, hdiff_eq, Real.norm_eq_abs, abs_mul, abs_neg,
       abs_of_pos (Real.exp_pos _)]
-    rcases p.1.2.1.eq_or_lt with hτ0 | hτ_pos
+    rcases p.1.property.1.eq_or_lt with hτ0 | hτ_pos
     · have h0 : (p.1 : ℝ) = 0 := hτ0.symm
       rw [h0]
       simp [dist_nonneg]
-    have hduh_le : |TauCeti.heatDuhamelPotential (fw (w₁.1 - w₂.1)) (p.1 : ℝ) p.2| ≤
-        ∫ s in (0 : ℝ)..(p.1 : ℝ), Real.exp (lam * s) * B * ‖w₁.1 - w₂.1‖ := by
+    have hduh_le : |TauCeti.heatDuhamelPotential (fw (w₁.val - w₂.val)) (p.1 : ℝ) p.2| ≤
+        ∫ s in (0 : ℝ)..(p.1 : ℝ), Real.exp (lam * s) * B * ‖w₁.val - w₂.val‖ := by
       rw [TauCeti.heatDuhamelPotential_eq_integral_heatCauchyPotential hτ_pos.le]
       refine (intervalIntegral.abs_integral_le_integral_abs hτ_pos.le).trans ?_
       refine intervalIntegral.integral_mono_on hτ_pos.le
         ((TauCeti.intervalIntegrable_heatDuhamelPotential_integrand
-          (hfw_cont (w₁.1 - w₂.1)).stronglyMeasurable
-          (fun r _ z ↦ by simpa [Real.norm_eq_abs] using hfw_bd (w₁.1 - w₂.1) r z)
+          (hfw_cont (w₁.val - w₂.val)).stronglyMeasurable
+          (fun r _ z ↦ by simpa [Real.norm_eq_abs] using hfw_bd (w₁.val - w₂.val) r z)
           ⟨hτ_pos.le, le_rfl⟩ (p.1 : ℝ) p.2).abs)
         (((Real.continuous_exp.comp (continuous_const.mul continuous_id)).mul
           continuous_const).mul continuous_const |>.intervalIntegrable 0 (p.1 : ℝ))
         fun s hs ↦ ?_
       have hs_cl : (cl s : ℝ) = s := by
-        simp [cl, projIcc_of_mem hT.le ⟨hs.1, hs.2.trans p.1.2.2⟩]
-      have hpt : ∀ z : ℝ, ‖fw (w₁.1 - w₂.1) s z‖ ≤ Real.exp (lam * s) * B * ‖w₁.1 - w₂.1‖ := by
+        simp [cl, projIcc_of_mem hT.le ⟨hs.1, hs.2.trans p.1.property.2⟩]
+      have hpt : ∀ z : ℝ, ‖fw (w₁.val - w₂.val) s z‖ ≤
+          Real.exp (lam * s) * B * ‖w₁.val - w₂.val‖ := by
         intro z
         rw [Real.norm_eq_abs]
         simp only [fw, abs_mul, abs_of_pos (Real.exp_pos _), hs_cl]
         exact mul_le_mul
-          (mul_le_mul_of_nonneg_left (hB s ⟨hs.1, hs.2.trans p.1.2.2⟩ z) (Real.exp_pos _).le)
-          (by simpa [Real.norm_eq_abs] using (w₁.1 - w₂.1).norm_coe_le_norm (cl s, z))
+          (mul_le_mul_of_nonneg_left (hB s ⟨hs.1, hs.2.trans p.1.property.2⟩ z) (Real.exp_pos _).le)
+          (by simpa [Real.norm_eq_abs] using (w₁.val - w₂.val).norm_coe_le_norm (cl s, z))
           (abs_nonneg _) (by positivity)
       simpa [Real.norm_eq_abs] using TauCeti.norm_heatCauchyPotential_le hpt ((p.1 : ℝ) - s) p.2
-    have hint_exp : (∫ s in (0 : ℝ)..(p.1 : ℝ), Real.exp (lam * s) * B * ‖w₁.1 - w₂.1‖) =
-        ((Real.exp (lam * (p.1 : ℝ)) - 1) / lam) * B * ‖w₁.1 - w₂.1‖ := by
+    have hint_exp : (∫ s in (0 : ℝ)..(p.1 : ℝ), Real.exp (lam * s) * B * ‖w₁.val - w₂.val‖) =
+        ((Real.exp (lam * (p.1 : ℝ)) - 1) / lam) * B * ‖w₁.val - w₂.val‖ := by
       have hd : ∀ s : ℝ, HasDerivAt
-          (fun r ↦ (Real.exp (lam * r) / lam) * B * ‖w₁.1 - w₂.1‖)
-          (Real.exp (lam * s) * B * ‖w₁.1 - w₂.1‖) s := fun s ↦ by
+          (fun r ↦ (Real.exp (lam * r) / lam) * B * ‖w₁.val - w₂.val‖)
+          (Real.exp (lam * s) * B * ‖w₁.val - w₂.val‖) s := fun s ↦ by
         have h1 := (((hasDerivAt_id s).const_mul lam).exp.div_const lam).mul_const B
-          |>.mul_const ‖w₁.1 - w₂.1‖
+          |>.mul_const ‖w₁.val - w₂.val‖
         exact h1.congr_deriv (by dsimp only [id]; field_simp [hlam_pos.ne'])
       rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun s _ ↦ hd s)
         ((((Real.continuous_exp.comp (continuous_const.mul continuous_id)).mul
@@ -276,8 +282,8 @@ private theorem exists_slabDuhamelSolution {V : ℝ → ℝ → ℝ} {g : ℝ �
       ring
     rw [hint_exp] at hduh_le
     have hprod_le : Real.exp (-lam * (p.1 : ℝ)) *
-        (((Real.exp (lam * (p.1 : ℝ)) - 1) / lam) * B * ‖w₁.1 - w₂.1‖) ≤
-        (1 / 2 : ℝ) * ‖w₁.1 - w₂.1‖ := by
+        (((Real.exp (lam * (p.1 : ℝ)) - 1) / lam) * B * ‖w₁.val - w₂.val‖) ≤
+        (1 / 2 : ℝ) * ‖w₁.val - w₂.val‖ := by
       have hexp_prod : Real.exp (-lam * (p.1 : ℝ)) * Real.exp (lam * (p.1 : ℝ)) = 1 := by
         rw [← Real.exp_add]
         simp
@@ -288,31 +294,31 @@ private theorem exists_slabDuhamelSolution {V : ℝ → ℝ → ℝ} {g : ℝ �
         rw [div_le_div_iff₀ hlam_pos zero_lt_two]
         linarith
       calc Real.exp (-lam * (p.1 : ℝ)) *
-            (((Real.exp (lam * (p.1 : ℝ)) - 1) / lam) * B * ‖w₁.1 - w₂.1‖)
+            (((Real.exp (lam * (p.1 : ℝ)) - 1) / lam) * B * ‖w₁.val - w₂.val‖)
           = (Real.exp (-lam * (p.1 : ℝ)) * (Real.exp (lam * (p.1 : ℝ)) - 1)) *
-              (B / lam) * ‖w₁.1 - w₂.1‖ := by ring
-        _ ≤ 1 * (1 / 2) * ‖w₁.1 - w₂.1‖ :=
+              (B / lam) * ‖w₁.val - w₂.val‖ := by ring
+        _ ≤ 1 * (1 / 2) * ‖w₁.val - w₂.val‖ :=
             mul_le_mul_of_nonneg_right
               (mul_le_mul h1 h2 (div_nonneg hB_nn hlam_pos.le) zero_le_one) (norm_nonneg _)
-        _ = (1 / 2 : ℝ) * ‖w₁.1 - w₂.1‖ := by ring
+        _ = (1 / 2 : ℝ) * ‖w₁.val - w₂.val‖ := by ring
     calc Real.exp (-lam * (p.1 : ℝ)) *
-          |TauCeti.heatDuhamelPotential (fw (w₁.1 - w₂.1)) (p.1 : ℝ) p.2|
+          |TauCeti.heatDuhamelPotential (fw (w₁.val - w₂.val)) (p.1 : ℝ) p.2|
         ≤ Real.exp (-lam * (p.1 : ℝ)) *
-            (((Real.exp (lam * (p.1 : ℝ)) - 1) / lam) * B * ‖w₁.1 - w₂.1‖) :=
+            (((Real.exp (lam * (p.1 : ℝ)) - 1) / lam) * B * ‖w₁.val - w₂.val‖) :=
           mul_le_mul_of_nonneg_left hduh_le (Real.exp_pos _).le
-      _ ≤ (1 / 2 : ℝ) * ‖w₁.1 - w₂.1‖ := hprod_le
+      _ ≤ (1 / 2 : ℝ) * ‖w₁.val - w₂.val‖ := hprod_le
       _ = ↑(1 / 2 : ℝ≥0) * dist w₁ w₂ := by simp [Subtype.dist_eq, dist_eq_norm]
   let w_fp : ↥(SlabPeriodicSet T) :=
     @ContractingWith.fixedPoint _ _ (1 / 2) Φ hcontract hnonempty hcomplete
   have hw_fp : Φ w_fp = w_fp :=
     @ContractingWith.fixedPoint_isFixedPt _ _ (1 / 2) Φ hcontract hnonempty hcomplete
-  let u : Icc (0 : ℝ) T × ℝ → ℝ := fun p ↦ Real.exp (lam * (p.1 : ℝ)) * w_fp.1 p
+  let u : Icc (0 : ℝ) T × ℝ → ℝ := fun p ↦ Real.exp (lam * (p.1 : ℝ)) * w_fp.val p
   have hu_cont : Continuous u :=
     (Real.continuous_exp.comp (continuous_const.mul
-      (continuous_subtype_val.comp continuous_fst))).mul w_fp.1.continuous
+      (continuous_subtypeVal.comp continuous_fst))).mul w_fp.val.continuous
   have hu_per : ∀ (τ : Icc (0 : ℝ) T) (y : ℝ), u (τ, y + 1) = u (τ, y) := fun τ y ↦ by
-    simp [u, w_fp.2 τ y]
-  have hfw_u : fw w_fp.1 = fun s z ↦ V (cl s : ℝ) z * u (cl s, z) := by
+    simp [u, w_fp.property τ y]
+  have hfw_u : fw w_fp.val = fun s z ↦ V (cl s : ℝ) z * u (cl s, z) := by
     ext s z
     simp only [fw, u]
     ring
@@ -320,13 +326,13 @@ private theorem exists_slabDuhamelSolution {V : ℝ → ℝ → ℝ} {g : ℝ �
       u (τ, y) = TauCeti.heatCauchyPotential g (τ : ℝ) y -
         TauCeti.heatDuhamelPotential (fun s z ↦ V (cl s : ℝ) z * u (cl s, z)) (τ : ℝ) y := by
     intro τ y
-    have hpt : (Φ w_fp).1 (τ, y) = w_fp.1 (τ, y) :=
-      congrFun (congrArg (fun q : ↥(SlabPeriodicSet T) ↦ (q.1 : Icc (0 : ℝ) T × ℝ → ℝ)) hw_fp)
+    have hpt : (Φ w_fp).val (τ, y) = w_fp.val (τ, y) :=
+      congrFun (congrArg (fun q : ↥(SlabPeriodicSet T) ↦ (q.val : Icc (0 : ℝ) T × ℝ → ℝ)) hw_fp)
         (τ, y)
-    change Φ_raw w_fp.1 (τ, y) = w_fp.1 (τ, y) at hpt
+    change Φ_raw w_fp.val (τ, y) = w_fp.val (τ, y) at hpt
     dsimp only [Φ_raw] at hpt
     rw [hfw_u] at hpt
-    change Real.exp (lam * (τ : ℝ)) * w_fp.1 (τ, y) = _
+    change Real.exp (lam * (τ : ℝ)) * w_fp.val (τ, y) = _
     rw [← hpt, ← mul_assoc, ← Real.exp_add]
     simp
   refine ⟨u, hu_cont, hu_per, hu_duh, ?_⟩
@@ -341,23 +347,23 @@ private theorem exists_slabDuhamelSolution {V : ℝ → ℝ → ℝ} {g : ℝ �
     have hv_per' : Function.Periodic (fun z ↦ v (τ, z)) 1 := hv_per τ
     have hy : Int.fract y ∈ Icc (0 : ℝ) 1 := ⟨Int.fract_nonneg y, (Int.fract_lt_one y).le⟩
     rw [← periodic_fract_eq hv_per' y]
-    have hval : v_unb (τ.1, Int.fract y) = v (τ, Int.fract y) := by
-      simp [v_unb, projIcc_of_mem hT.le τ.2]
+    have hval : v_unb (τ.val, Int.fract y) = v (τ, Int.fract y) := by
+      simp [v_unb, projIcc_of_mem hT.le τ.property]
     rw [← hval, ← Real.norm_eq_abs]
-    exact (hBv (τ.1, Int.fract y) ⟨τ.2, hy⟩).trans (le_max_left _ _)
+    exact (hBv (τ.val, Int.fract y) ⟨τ.property, hy⟩).trans (le_max_left _ _)
   let wv_raw : Icc (0 : ℝ) T × ℝ → ℝ := fun p ↦ Real.exp (-lam * (p.1 : ℝ)) * v p
   have hwv_cont : Continuous wv_raw :=
     (Real.continuous_exp.comp (continuous_const.mul
-      (continuous_subtype_val.comp continuous_fst))).mul hv_cont
+      (continuous_subtypeVal.comp continuous_fst))).mul hv_cont
   have hwv_bd : ∀ p : Icc (0 : ℝ) T × ℝ, ‖wv_raw p‖ ≤ Mv := fun p ↦ by
     rw [Real.norm_eq_abs, abs_mul, abs_of_pos (Real.exp_pos _)]
     have hexp1 : Real.exp (-lam * (p.1 : ℝ)) ≤ 1 :=
-      Real.exp_le_one_iff.mpr (by nlinarith [p.1.2.1, hlam_pos])
+      Real.exp_le_one_iff.mpr (by nlinarith [p.1.property.1, hlam_pos])
     exact (mul_le_mul hexp1 (hMv p) (abs_nonneg _) zero_le_one).trans_eq (one_mul _)
   let wv : ↥(SlabPeriodicSet T) :=
     ⟨BoundedContinuousFunction.ofNormedAddCommGroup wv_raw hwv_cont Mv hwv_bd,
       fun τ y ↦ by change wv_raw (τ, y + 1) = wv_raw (τ, y); simp [wv_raw, hv_per τ y]⟩
-  have hfw_v : fw wv.1 = fun s z ↦ V (cl s : ℝ) z * v (cl s, z) := by
+  have hfw_v : fw wv.val = fun s z ↦ V (cl s : ℝ) z * v (cl s, z) := by
     ext s z
     change Real.exp (lam * (cl s : ℝ)) * V (cl s : ℝ) z * wv_raw (cl s, z) = _
     dsimp only [wv_raw]
@@ -371,16 +377,16 @@ private theorem exists_slabDuhamelSolution {V : ℝ → ℝ → ℝ} {g : ℝ �
   have hwv_fixed : Φ wv = wv := by
     apply Subtype.ext
     ext ⟨τ, y⟩
-    change Φ_raw wv.1 (τ, y) = wv_raw (τ, y)
+    change Φ_raw wv.val (τ, y) = wv_raw (τ, y)
     dsimp only [Φ_raw, wv_raw]
     rw [hfw_v, ← hv_duh τ y]
   have hwv_eq : wv = w_fp :=
     @ContractingWith.fixedPoint_unique _ _ (1 / 2) Φ hcontract hnonempty hcomplete wv hwv_fixed
   ext ⟨τ, y⟩
-  have hpt : wv.1 (τ, y) = w_fp.1 (τ, y) :=
-    congrFun (congrArg (fun q : ↥(SlabPeriodicSet T) ↦ (q.1 : Icc (0 : ℝ) T × ℝ → ℝ)) hwv_eq)
+  have hpt : wv.val (τ, y) = w_fp.val (τ, y) :=
+    congrFun (congrArg (fun q : ↥(SlabPeriodicSet T) ↦ (q.val : Icc (0 : ℝ) T × ℝ → ℝ)) hwv_eq)
       (τ, y)
-  change Real.exp (-lam * (τ : ℝ)) * v (τ, y) = w_fp.1 (τ, y) at hpt
+  change Real.exp (-lam * (τ : ℝ)) * v (τ, y) = w_fp.val (τ, y) at hpt
   dsimp only [u]
   rw [← hpt, ← mul_assoc, ← Real.exp_add]
   simp
@@ -409,44 +415,44 @@ private def slabDuhamelSolution {V : ℝ → ℝ → ℝ} {g : ℝ → ℝ}
 private lemma slabDuhamelSolution_compat {V : ℝ → ℝ → ℝ} {g : ℝ → ℝ}
     (hd : IsPeriodicSchrodingerData V g) {M N : ℕ} (hMN : M ≤ N)
     (τ : ℝ) (hτ : τ ∈ Icc (0 : ℝ) ((M : ℝ) + 1)) (y : ℝ) :
-    (slabDuhamelSolution hd N).1
+    (slabDuhamelSolution hd N).val
         (⟨τ, ⟨hτ.1, hτ.2.trans (by exact_mod_cast Nat.succ_le_succ hMN)⟩⟩, y) =
-      (slabDuhamelSolution hd M).1 (⟨τ, hτ⟩, y) := by
+      (slabDuhamelSolution hd M).val (⟨τ, hτ⟩, y) := by
   have hle_real : (M : ℝ) + 1 ≤ (N : ℝ) + 1 := by exact_mod_cast Nat.succ_le_succ hMN
   let emb : Icc (0 : ℝ) ((M : ℝ) + 1) → Icc (0 : ℝ) ((N : ℝ) + 1) :=
-    fun s ↦ ⟨s.1, ⟨s.2.1, s.2.2.trans hle_real⟩⟩
-  let v : Icc (0 : ℝ) ((M : ℝ) + 1) × ℝ → ℝ := fun p ↦ (slabDuhamelSolution hd N).1 (emb p.1, p.2)
+    fun s ↦ ⟨s.val, ⟨s.property.1, s.property.2.trans hle_real⟩⟩
+  let v : Icc (0 : ℝ) ((M : ℝ) + 1) × ℝ → ℝ := fun p ↦ (slabDuhamelSolution hd N).val (emb p.1, p.2)
   have hv_cont : Continuous v :=
-    (slabDuhamelSolution hd N).2.1.comp
-      ((Continuous.subtype_mk (continuous_subtype_val.comp continuous_fst) _).prodMk
+    (slabDuhamelSolution hd N).property.1.comp
+      ((Continuous.subtype_mk (continuous_subtypeVal.comp continuous_fst) _).prodMk
         continuous_snd)
   have hv_per : ∀ (s : Icc (0 : ℝ) ((M : ℝ) + 1)) (z : ℝ), v (s, z + 1) = v (s, z) :=
-    fun s z ↦ (slabDuhamelSolution hd N).2.2.1 (emb s) z
+    fun s z ↦ (slabDuhamelSolution hd N).property.2.1 (emb s) z
   have hv_duh : ∀ (s : Icc (0 : ℝ) ((M : ℝ) + 1)) (z : ℝ),
       v (s, z) = TauCeti.heatCauchyPotential g (s : ℝ) z -
         TauCeti.heatDuhamelPotential
           (fun r w ↦ V (projIcc (0 : ℝ) ((M : ℝ) + 1) (by positivity) r : ℝ) w *
             v (projIcc (0 : ℝ) ((M : ℝ) + 1) (by positivity) r, w)) (s : ℝ) z := by
     intro s z
-    have hN := (slabDuhamelSolution hd N).2.2.2.1 (emb s) z
+    have hN := (slabDuhamelSolution hd N).property.2.2.1 (emb s) z
     change v (s, z) = _ at hN
     rw [hN]
     dsimp only [emb]
     congr 1
-    rw [TauCeti.heatDuhamelPotential_eq_integral_heatCauchyPotential s.2.1,
-      TauCeti.heatDuhamelPotential_eq_integral_heatCauchyPotential s.2.1]
+    rw [TauCeti.heatDuhamelPotential_eq_integral_heatCauchyPotential s.property.1,
+      TauCeti.heatDuhamelPotential_eq_integral_heatCauchyPotential s.property.1]
     refine intervalIntegral.integral_congr fun r hr ↦ ?_
-    rw [uIcc_of_le s.2.1] at hr
-    have hrM : r ∈ Icc (0 : ℝ) ((M : ℝ) + 1) := ⟨hr.1, hr.2.trans s.2.2⟩
+    rw [uIcc_of_le s.property.1] at hr
+    have hrM : r ∈ Icc (0 : ℝ) ((M : ℝ) + 1) := ⟨hr.1, hr.2.trans s.property.2⟩
     have hrN : r ∈ Icc (0 : ℝ) ((N : ℝ) + 1) := ⟨hr.1, hrM.2.trans hle_real⟩
     have hfn : (fun w ↦ V (projIcc (0 : ℝ) ((N : ℝ) + 1) (by positivity) r : ℝ) w *
-        (slabDuhamelSolution hd N).1 (projIcc (0 : ℝ) ((N : ℝ) + 1) (by positivity) r, w)) =
+        (slabDuhamelSolution hd N).val (projIcc (0 : ℝ) ((N : ℝ) + 1) (by positivity) r, w)) =
         fun w ↦ V (projIcc (0 : ℝ) ((M : ℝ) + 1) (by positivity) r : ℝ) w *
           v (projIcc (0 : ℝ) ((M : ℝ) + 1) (by positivity) r, w) := by
       ext w
       simp [v, emb, projIcc_of_mem _ hrM, projIcc_of_mem _ hrN]
     rw [hfn]
-  have hv_eq := (slabDuhamelSolution hd M).2.2.2.2 v hv_cont hv_per hv_duh
+  have hv_eq := (slabDuhamelSolution hd M).property.2.2.2 v hv_cont hv_per hv_duh
   exact congrFun hv_eq (⟨τ, hτ⟩, y)
 
 /-- **Global $1$-periodic Duhamel mild evolution** `periodicSchrodingerEvolution V g` for
@@ -458,7 +464,7 @@ def periodicSchrodingerEvolution (V : ℝ → ℝ → ℝ) (g : ℝ → ℝ) : �
     if hd : IsPeriodicSchrodingerData V g then
       fun τ y ↦
         if hτ : 0 ≤ τ then
-          (slabDuhamelSolution hd ⌊τ⌋₊).1
+          (slabDuhamelSolution hd ⌊τ⌋₊).val
             (⟨τ, ⟨hτ, (Nat.lt_floor_add_one τ).le⟩⟩, y)
         else g y
     else fun _ _ ↦ 0
@@ -466,7 +472,7 @@ def periodicSchrodingerEvolution (V : ℝ → ℝ → ℝ) (g : ℝ → ℝ) : �
 private lemma periodicSchrodingerEvolution_eq_slab {V : ℝ → ℝ → ℝ} {g : ℝ → ℝ}
     (hd : IsPeriodicSchrodingerData V g) (N : ℕ) {τ : ℝ}
     (hτ : τ ∈ Icc (0 : ℝ) ((N : ℝ) + 1)) (y : ℝ) :
-    periodicSchrodingerEvolution V g τ y = (slabDuhamelSolution hd N).1 (⟨τ, hτ⟩, y) := by
+    periodicSchrodingerEvolution V g τ y = (slabDuhamelSolution hd N).val (⟨τ, hτ⟩, y) := by
   classical
   simp only [periodicSchrodingerEvolution, hd, ↓reduceDIte, hτ.1]
   rcases le_total ⌊τ⌋₊ N with hle | hge
@@ -485,7 +491,7 @@ theorem periodicSchrodingerEvolution_of_nonpos {V : ℝ → ℝ → ℝ} {g : �
   rcases hτ.lt_or_eq with hlt | rfl
   · simp [periodicSchrodingerEvolution, hd, not_le.mpr hlt]
   · rw [periodicSchrodingerEvolution_eq_slab hd 0 ⟨le_rfl, by positivity⟩ y]
-    have h0 := (slabDuhamelSolution hd 0).2.2.2.1 ⟨0, ⟨le_rfl, by positivity⟩⟩ y
+    have h0 := (slabDuhamelSolution hd 0).property.2.2.1 ⟨0, ⟨le_rfl, by positivity⟩⟩ y
     simpa using h0
 
 /-- Initial trace at $\tau = 0$: `PDE.periodicSchrodingerEvolution V g 0 = g`. -/
@@ -515,8 +521,8 @@ theorem continuous_periodicSchrodingerEvolution {V : ℝ → ℝ → ℝ} {g : �
       push_cast
       linarith [Nat.lt_floor_add_one p₀.1]
     have hslab_cont : Continuous fun p : ℝ × ℝ ↦
-        (slabDuhamelSolution hd N).1 (projIcc (0 : ℝ) ((N : ℝ) + 1) (by positivity) p.1, p.2) :=
-      (slabDuhamelSolution hd N).2.1.comp
+        (slabDuhamelSolution hd N).val (projIcc (0 : ℝ) ((N : ℝ) + 1) (by positivity) p.1, p.2) :=
+      (slabDuhamelSolution hd N).property.1.comp
         ((continuous_projIcc.comp continuous_fst).prodMk continuous_snd)
     refine hslab_cont.continuousAt.continuousWithinAt.congr_of_eventuallyEq ?_ ?_
     · have hmem : {p : ℝ × ℝ | 0 ≤ p.1 ∧ p.1 ≤ (N : ℝ) + 1} ∈
@@ -551,7 +557,7 @@ theorem periodic_periodicSchrodingerEvolution {V : ℝ → ℝ → ℝ} {g : ℝ
       periodicSchrodingerEvolution_of_nonpos hV_cont hV_per hg_cont hg_per hτ, hg_per y]
   · rw [periodicSchrodingerEvolution_eq_slab hd ⌊τ⌋₊ ⟨hτ.le, (Nat.lt_floor_add_one τ).le⟩,
       periodicSchrodingerEvolution_eq_slab hd ⌊τ⌋₊ ⟨hτ.le, (Nat.lt_floor_add_one τ).le⟩]
-    exact (slabDuhamelSolution hd ⌊τ⌋₊).2.2.1 _ y
+    exact (slabDuhamelSolution hd ⌊τ⌋₊).property.2.1 _ y
 
 /-- **Global Duhamel integral equation:** for every $\tau \ge 0$ and $y \in \mathbb{R}$,
 `u = periodicSchrodingerEvolution V g` satisfies
@@ -568,7 +574,7 @@ theorem periodicSchrodingerEvolution_duhamel {V : ℝ → ℝ → ℝ} {g : ℝ 
   set N : ℕ := ⌊τ⌋₊
   have hτ_mem : τ ∈ Icc (0 : ℝ) ((N : ℝ) + 1) := ⟨hτ, (Nat.lt_floor_add_one τ).le⟩
   rw [periodicSchrodingerEvolution_eq_slab hd N hτ_mem y,
-    (slabDuhamelSolution hd N).2.2.2.1 ⟨τ, hτ_mem⟩ y]
+    (slabDuhamelSolution hd N).property.2.2.1 ⟨τ, hτ_mem⟩ y]
   dsimp only
   congr 1
   rw [TauCeti.heatDuhamelPotential_eq_integral_heatCauchyPotential hτ,
@@ -577,7 +583,7 @@ theorem periodicSchrodingerEvolution_duhamel {V : ℝ → ℝ → ℝ} {g : ℝ 
   rw [uIcc_of_le hτ] at hs
   have hs_mem : s ∈ Icc (0 : ℝ) ((N : ℝ) + 1) := ⟨hs.1, hs.2.trans hτ_mem.2⟩
   have hfn : (fun z ↦ V (projIcc (0 : ℝ) ((N : ℝ) + 1) (by positivity) s : ℝ) z *
-      (slabDuhamelSolution hd N).1 (projIcc (0 : ℝ) ((N : ℝ) + 1) (by positivity) s, z)) =
+      (slabDuhamelSolution hd N).val (projIcc (0 : ℝ) ((N : ℝ) + 1) (by positivity) s, z)) =
       fun z ↦ V s z * periodicSchrodingerEvolution V g s z := by
     ext z
     simp only [projIcc_of_mem _ hs_mem]
@@ -647,10 +653,10 @@ theorem periodicSchrodingerEvolution_eq_of_duhamel {V : ℝ → ℝ → ℝ} {g 
         have hvc_cont : Continuous (Function.uncurry vc) := by
           let map_cl : ℝ × ℝ → ℝ × ℝ := fun p ↦ ((cl p.1 : ℝ), p.2)
           have hmap_cl : Continuous map_cl :=
-            (continuous_subtype_val.comp (continuous_projIcc.comp continuous_fst)).prodMk
+            (continuous_subtypeVal.comp (continuous_projIcc.comp continuous_fst)).prodMk
               continuous_snd
           rw [← continuousOn_univ]
-          exact (hv_cont.comp hmap_cl.continuousOn fun p _ ↦ ⟨(cl p.1).2, trivial⟩).congr
+          exact (hv_cont.comp hmap_cl.continuousOn fun p _ ↦ ⟨(cl p.1).property, trivial⟩).congr
             fun _ _ ↦ rfl
         have hduh_vc : TauCeti.heatDuhamelPotential (fun s z ↦ V s z * v s z) τ_m y_m =
             TauCeti.heatDuhamelPotential (fun s z ↦ V s z * vc s z) τ_m y_m := by
@@ -665,7 +671,7 @@ theorem periodicSchrodingerEvolution_eq_of_duhamel {V : ℝ → ℝ → ℝ} {g 
         obtain ⟨Bu, _, hBu⟩ := periodic_slab_exists_bound hu_cont
           (periodic_periodicSchrodingerEvolution hV_cont hV_per hg_cont hg_per) 0 T
         obtain ⟨Bvc, _, hBvc⟩ := periodic_slab_exists_bound hvc_cont
-          (fun s ↦ hv_per (cl s : ℝ) (cl s).2) 0 T
+          (fun s ↦ hv_per (cl s : ℝ) (cl s).property) 0 T
         have hd_eq : d τ_m y_m =
             -TauCeti.heatDuhamelPotential (fun s z ↦ V s z * (vc s z - u s z)) τ_m y_m := by
           dsimp only [d, u]
@@ -703,7 +709,7 @@ theorem periodicSchrodingerEvolution_eq_of_duhamel {V : ℝ → ℝ → ℝ} {g 
             V (cl_m s : ℝ) z * (vc (cl_m s : ℝ) z - u (cl_m s : ℝ) z)
           have hf_sub_cont : Continuous (Function.uncurry f_sub) := by
             have hclm : Continuous fun p : ℝ × ℝ ↦ ((cl_m p.1 : ℝ), p.2) :=
-              (continuous_subtype_val.comp (continuous_projIcc.comp continuous_fst)).prodMk
+              (continuous_subtypeVal.comp (continuous_projIcc.comp continuous_fst)).prodMk
                 continuous_snd
             exact (hV_cont.comp hclm).mul ((hvc_cont.sub hu_cont).comp hclm)
           have hcongr : ∫ s in (0 : ℝ)..τ_m,
@@ -721,7 +727,7 @@ theorem periodicSchrodingerEvolution_eq_of_duhamel {V : ℝ → ℝ → ℝ} {g 
               hf_sub_cont.stronglyMeasurable
               (fun r _ z ↦ by
                 have hrT : (cl_m r : ℝ) ∈ Icc (0 : ℝ) T :=
-                  ⟨(cl_m r).2.1, (cl_m r).2.2.trans hmem_m.1.2⟩
+                  ⟨(cl_m r).property.1, (cl_m r).property.2.trans hmem_m.1.2⟩
                 rw [Real.norm_eq_abs]
                 dsimp only [f_sub]
                 rw [abs_mul]
@@ -1023,10 +1029,10 @@ theorem periodicSchrodingerEvolution_restart {V : ℝ → ℝ → ℝ} {g : ℝ 
     have hfc_cont : Continuous (Function.uncurry fc) := by
       have hmap : Continuous fun p : ℝ × ℝ ↦
           ((projIcc 0 (δ + σ) (add_nonneg hδ hσ) p.1 : ℝ), p.2) :=
-        (continuous_subtype_val.comp (continuous_projIcc.comp continuous_fst)).prodMk continuous_snd
+        (continuous_subtypeVal.comp (continuous_projIcc.comp continuous_fst)).prodMk continuous_snd
       exact (hf_cont.comp hmap).congr fun _ ↦ rfl
     have hc := (continuousOn_heatDuhamelPotential hfc_cont
-      (fun s z ↦ hMf _ (projIcc 0 (δ + σ) (add_nonneg hδ hσ) s).2 z)).comp_continuous
+      (fun s z ↦ hMf _ (projIcc 0 (δ + σ) (add_nonneg hδ hσ) s).property z)).comp_continuous
       (continuous_const.prodMk continuous_id) fun z ↦ ⟨hδ, trivial⟩
     have heq : TauCeti.heatDuhamelPotential f δ = TauCeti.heatDuhamelPotential fc δ := by
       ext z

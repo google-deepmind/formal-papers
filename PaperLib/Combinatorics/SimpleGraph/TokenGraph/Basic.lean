@@ -70,7 +70,7 @@ variable {V W U : Type*}
 `symmDiff (P.1 : Set V) (Q.1 : Set V) = {u, v}` for an edge `G.Adj u v`. -/
 @[expose]
 def kTokenGraph (G : SimpleGraph V) (k : ℕ) : SimpleGraph {s : Finset V // s.card = k} where
-  Adj P Q := ∃ u v : V, G.Adj u v ∧ symmDiff (P.1 : Set V) (Q.1 : Set V) = ({u, v} : Set V)
+  Adj P Q := ∃ u v : V, G.Adj u v ∧ symmDiff (P.val : Set V) (Q.val : Set V) = ({u, v} : Set V)
   symm := ⟨fun _ _ ⟨u, v, huv, h⟩ ↦ ⟨u, v, huv, by rwa [symmDiff_comm]⟩⟩
   loopless := ⟨fun _ ⟨u, _, _, h⟩ ↦ by
     rw [symmDiff_self, Set.bot_eq_empty] at h; exact h.symm.subset (Set.mem_insert u _)⟩
@@ -78,22 +78,23 @@ def kTokenGraph (G : SimpleGraph V) (k : ℕ) : SimpleGraph {s : Finset V // s.c
 /-- Definitional unfolding of `SimpleGraph.kTokenGraph` adjacency. -/
 theorem kTokenGraph_def (G : SimpleGraph V) (k : ℕ) :
     (G.kTokenGraph k).Adj = fun P Q ↦
-      ∃ u v : V, G.Adj u v ∧ symmDiff (P.1 : Set V) (Q.1 : Set V) = ({u, v} : Set V) := rfl
+      ∃ u v : V, G.Adj u v ∧ symmDiff (P.val : Set V) (Q.val : Set V) = ({u, v} : Set V) := rfl
 
 /-- Two `k`-subsets are adjacent in `G.kTokenGraph k` iff their set-theoretic symmetric difference
 is `{u, v}` for an edge `G.Adj u v`. -/
 @[grind =]
 theorem kTokenGraph_adj (G : SimpleGraph V) (k : ℕ) (P Q : {s : Finset V // s.card = k}) :
     (G.kTokenGraph k).Adj P Q ↔
-      ∃ u v : V, G.Adj u v ∧ symmDiff (P.1 : Set V) (Q.1 : Set V) = ({u, v} : Set V) := Iff.rfl
+      ∃ u v : V, G.Adj u v ∧ symmDiff (P.val : Set V) (Q.val : Set V) = ({u, v} : Set V) := Iff.rfl
 
 private lemma finset_symmDiff_eq_pair [DecidableEq V] {P Q : Finset V} {u v : V}
     (h : symmDiff (P : Set V) (Q : Set V) = ({u, v} : Set V)) : symmDiff P Q = {u, v} :=
   Finset.coe_injective (by rw [Finset.coe_symmDiff, h, Finset.coe_insert, Finset.coe_singleton])
 
-/-- When `[DecidableEq V]` is available, `G.kTokenGraph k` equals `SimpleGraph.tokenGraph G k`. -/
-theorem kTokenGraph_eq_tokenGraph [DecidableEq V] (G : SimpleGraph V) (k : ℕ) :
+/-- `G.kTokenGraph k` equals `SimpleGraph.tokenGraph G k`. -/
+theorem kTokenGraph_eq_tokenGraph (G : SimpleGraph V) (k : ℕ) :
     G.kTokenGraph k = G.tokenGraph k := by
+  classical
   ext P Q
   rw [kTokenGraph_adj, tokenGraph_adj]
   refine exists_congr fun u ↦ exists_congr fun v ↦ and_congr_right fun _ ↦ ?_
@@ -118,18 +119,18 @@ private lemma card_sdiff_eq_of_symmDiff [DecidableEq V] {P Q : Finset V} {u v : 
 theorem tokenGraph_adj_iff_exists_sdiff (G : SimpleGraph V) (k : ℕ)
     {P Q : {s : Finset V // s.card = k}} :
     (G.kTokenGraph k).Adj P Q ↔
-      ∃ u v : V, G.Adj u v ∧ (P.1 : Set V) \ Q.1 = {u} ∧ (Q.1 : Set V) \ P.1 = {v} := by
+      ∃ u v : V, G.Adj u v ∧ (P.val : Set V) \ Q.val = {u} ∧ (Q.val : Set V) \ P.val = {v} := by
   classical
   constructor
   · rintro ⟨u, v, huv, heq⟩
-    obtain ⟨hcP, hcQ, _⟩ := card_sdiff_eq_of_symmDiff (P.2.trans Q.2.symm) huv.ne heq
+    obtain ⟨hcP, hcQ, _⟩ := card_sdiff_eq_of_symmDiff (P.property.trans Q.property.symm) huv.ne heq
     obtain ⟨a, ha⟩ := Finset.card_eq_one.mp hcP; obtain ⟨b, hb⟩ := Finset.card_eq_one.mp hcQ
     have hab : a ≠ b := fun h ↦ (Finset.mem_sdiff.mp (h ▸ hb ▸ Finset.mem_singleton_self b)).2
       (Finset.mem_sdiff.mp (ha ▸ Finset.mem_singleton_self a)).1
     have hpair : ({a, b} : Finset V) = {u, v} := by
       change ({a} ∪ {b} : Finset V) = {u, v} at *
-      calc ({a} ∪ {b} : Finset V) = (P.1 \ Q.1) ∪ (Q.1 \ P.1) := by rw [ha, hb]
-        _ = symmDiff P.1 Q.1 := rfl
+      calc ({a} ∪ {b} : Finset V) = (P.val \ Q.val) ∪ (Q.val \ P.val) := by rw [ha, hb]
+        _ = symmDiff P.val Q.val := rfl
         _ = {u, v} := finset_symmDiff_eq_pair heq
     have ha_m : a ∈ ({u, v} : Finset V) := hpair ▸ Finset.mem_insert_self a {b}
     have hb_m : b ∈ ({u, v} : Finset V) :=
@@ -147,7 +148,7 @@ theorem tokenGraph_adj_iff_exists_sdiff (G : SimpleGraph V) (k : ℕ)
 theorem tokenGraph_adj_iff_exists_insert_sdiff (G : SimpleGraph V) (k : ℕ)
     {P Q : {s : Finset V // s.card = k}} :
     (G.kTokenGraph k).Adj P Q ↔
-      ∃ u ∈ P.1, ∃ v ∉ P.1, G.Adj u v ∧ (Q.1 : Set V) = insert v ((P.1 : Set V) \ {u}) := by
+      ∃ u ∈ P.val, ∃ v ∉ P.val, G.Adj u v ∧ (Q.val : Set V) = insert v ((P.val : Set V) \ {u}) := by
   rw [tokenGraph_adj_iff_exists_sdiff]
   constructor
   · rintro ⟨u, v, huv, hPQ, hQP⟩
@@ -165,8 +166,8 @@ theorem tokenGraph_adj_iff_exists_insert_sdiff (G : SimpleGraph V) (k : ℕ)
 /-- Functorial graph isomorphism `G.kTokenGraph k ≃g H.kTokenGraph k` induced by `σ : G ≃g H`. -/
 @[expose] def Iso.tokenGraph {G : SimpleGraph V} {H : SimpleGraph W} (σ : G ≃g H) (k : ℕ) :
     G.kTokenGraph k ≃g H.kTokenGraph k where
-  toFun P := ⟨P.1.map σ.toEquiv.toEmbedding, by simp [P.2]⟩
-  invFun Q := ⟨Q.1.map σ.symm.toEquiv.toEmbedding, by simp [Q.2]⟩
+  toFun P := ⟨P.val.map σ.toEquiv.toEmbedding, by simp [P.property]⟩
+  invFun Q := ⟨Q.val.map σ.symm.toEquiv.toEmbedding, by simp [Q.property]⟩
   left_inv P := Subtype.ext <| Finset.ext fun x ↦ by
     simp only [Finset.mem_map, Equiv.coe_toEmbedding, RelIso.coe_fn_toEquiv]
     exact ⟨fun ⟨_, ⟨a, ha, rfl⟩, h⟩ ↦ by rw [σ.symm_apply_apply] at h; exact h ▸ ha,
@@ -177,9 +178,9 @@ theorem tokenGraph_adj_iff_exists_insert_sdiff (G : SimpleGraph V) (k : ℕ)
       fun hy ↦ ⟨σ.symm y, ⟨y, hy, rfl⟩, σ.apply_symm_apply y⟩⟩
   map_rel_iff' {P Q} := by
     change (∃ a b : W, H.Adj a b ∧
-        symmDiff ((P.1.map σ.toEquiv.toEmbedding : Finset W) : Set W)
-          ((Q.1.map σ.toEquiv.toEmbedding : Finset W) : Set W) = ({a, b} : Set W)) ↔
-      (∃ u v : V, G.Adj u v ∧ symmDiff (P.1 : Set V) (Q.1 : Set V) = ({u, v} : Set V))
+        symmDiff ((P.val.map σ.toEquiv.toEmbedding : Finset W) : Set W)
+          ((Q.val.map σ.toEquiv.toEmbedding : Finset W) : Set W) = ({a, b} : Set W)) ↔
+      (∃ u v : V, G.Adj u v ∧ symmDiff (P.val : Set V) (Q.val : Set V) = ({u, v} : Set V))
     constructor
     · rintro ⟨a, b, hab, heq⟩
       refine ⟨σ.symm a, σ.symm b, σ.symm.map_adj_iff.mpr hab, ?_⟩
@@ -193,12 +194,12 @@ theorem tokenGraph_adj_iff_exists_insert_sdiff (G : SimpleGraph V) (k : ℕ)
 @[simp, grind =]
 theorem Iso.tokenGraph_apply_val {G : SimpleGraph V} {H : SimpleGraph W} (σ : G ≃g H)
     (k : ℕ) (P : {s : Finset V // s.card = k}) :
-    (σ.tokenGraph k P).1 = P.1.map σ.toEquiv.toEmbedding := rfl
+    (σ.tokenGraph k P).val = P.val.map σ.toEquiv.toEmbedding := rfl
 
 @[simp, grind =]
 theorem Iso.tokenGraph_symm_apply_val {G : SimpleGraph V} {H : SimpleGraph W} (σ : G ≃g H)
     (k : ℕ) (Q : {s : Finset W // s.card = k}) :
-    ((σ.tokenGraph k).symm Q).1 = Q.1.map σ.symm.toEquiv.toEmbedding := rfl
+    ((σ.tokenGraph k).symm Q).val = Q.val.map σ.symm.toEquiv.toEmbedding := rfl
 
 /-- The functorial token-graph map sends the identity isomorphism to the identity. -/
 theorem Iso.tokenGraph_refl (G : SimpleGraph V) (k : ℕ) :
@@ -232,17 +233,18 @@ theorem tokenGraphAutHom_apply (G : SimpleGraph V) (k : ℕ) (σ : G ≃g G) :
 
 /-- Canonical isomorphism `G.kTokenGraph 1 ≃g G`. -/
 @[expose] noncomputable def kTokenGraphOneIso (G : SimpleGraph V) : G.kTokenGraph 1 ≃g G where
-  toFun s := (Finset.card_eq_one.mp s.2).choose
+  toFun s := (Finset.card_eq_one.mp s.property).choose
   invFun v := ⟨{v}, Finset.card_singleton v⟩
-  left_inv s := Subtype.ext (Finset.card_eq_one.mp s.2).choose_spec.symm
+  left_inv s := Subtype.ext (Finset.card_eq_one.mp s.property).choose_spec.symm
   right_inv v := Finset.singleton_injective
     (Finset.card_eq_one.mp (Finset.card_singleton v)).choose_spec.symm
   map_rel_iff' {s t} := by
-    have hs := (Finset.card_eq_one.mp s.2).choose_spec
-    have ht := (Finset.card_eq_one.mp t.2).choose_spec
-    let a := (Finset.card_eq_one.mp s.2).choose; let b := (Finset.card_eq_one.mp t.2).choose
+    have hs := (Finset.card_eq_one.mp s.property).choose_spec
+    have ht := (Finset.card_eq_one.mp t.property).choose_spec
+    let a := (Finset.card_eq_one.mp s.property).choose;
+    let b := (Finset.card_eq_one.mp t.property).choose
     change G.Adj a b ↔
-      ∃ u v : V, G.Adj u v ∧ symmDiff (s.1 : Set V) (t.1 : Set V) = ({u, v} : Set V)
+      ∃ u v : V, G.Adj u v ∧ symmDiff (s.val : Set V) (t.val : Set V) = ({u, v} : Set V)
     rw [hs, ht, Finset.coe_singleton, Finset.coe_singleton]; constructor
     · intro hab; exact ⟨a, b, hab, Set.ext fun z ↦ by grind⟩
     · rintro ⟨u, v, huv, heq⟩
@@ -267,28 +269,29 @@ theorem tokenGraphAutHom_apply (G : SimpleGraph V) (k : ℕ) (σ : G ≃g G) :
     (hk : k ≤ Nat.card V) : G.kTokenGraph k ≃g G.kTokenGraph (Nat.card V - k) :=
   let _ : Fintype V := Fintype.ofFinite V
   let _ : DecidableEq V := Classical.decEq V
-  { toFun := fun P ↦ ⟨P.1ᶜ, by rw [Finset.card_compl, Nat.card_eq_fintype_card, P.2]⟩
-    invFun := fun Q ↦ ⟨Q.1ᶜ, by rw [Finset.card_compl, ← Nat.card_eq_fintype_card, Q.2]; omega⟩
-    left_inv := fun P ↦ Subtype.ext (compl_compl P.1)
-    right_inv := fun Q ↦ Subtype.ext (compl_compl Q.1)
+  { toFun := fun P ↦ ⟨P.valᶜ, by rw [Finset.card_compl, Nat.card_eq_fintype_card, P.property]⟩
+    invFun := fun Q ↦ ⟨Q.valᶜ, by
+        rw [Finset.card_compl, ← Nat.card_eq_fintype_card, Q.property]; omega⟩
+    left_inv := fun P ↦ Subtype.ext (compl_compl P.val)
+    right_inv := fun Q ↦ Subtype.ext (compl_compl Q.val)
     map_rel_iff' := fun {P Q} ↦ by
       change (∃ u v : V, G.Adj u v ∧
-          symmDiff ((P.1ᶜ : Finset V) : Set V) ((Q.1ᶜ : Finset V) : Set V) =
+          symmDiff ((P.valᶜ : Finset V) : Set V) ((Q.valᶜ : Finset V) : Set V) =
             ({u, v} : Set V)) ↔
-        (∃ u v : V, G.Adj u v ∧ symmDiff (P.1 : Set V) (Q.1 : Set V) = ({u, v} : Set V))
+        (∃ u v : V, G.Adj u v ∧ symmDiff (P.val : Set V) (Q.val : Set V) = ({u, v} : Set V))
       simp only [Finset.coe_compl, compl_symmDiff_compl] }
 
 @[simp]
 theorem coe_tokenGraphComplIsoNatCard_apply_val [Finite V] (G : SimpleGraph V) (k : ℕ)
     (hk : k ≤ Nat.card V) (P : {s : Finset V // s.card = k}) :
-    ((G.tokenGraphComplIsoNatCard k hk P).1 : Set V) = (P.1 : Set V)ᶜ := by
+    ((G.tokenGraphComplIsoNatCard k hk P).val : Set V) = (P.val : Set V)ᶜ := by
   let _ : Fintype V := Fintype.ofFinite V; let _ : DecidableEq V := Classical.decEq V
-  change ((P.1ᶜ : Finset V) : Set V) = (P.1 : Set V)ᶜ; exact Finset.coe_compl P.1
+  change ((P.valᶜ : Finset V) : Set V) = (P.val : Set V)ᶜ; exact Finset.coe_compl P.val
 
 /-- Membership characterization for `SimpleGraph.tokenGraphComplIsoNatCard`. -/
 theorem mem_tokenGraphComplIsoNatCard_iff [Finite V] (G : SimpleGraph V) (k : ℕ)
     (hk : k ≤ Nat.card V) (P : {s : Finset V // s.card = k}) (x : V) :
-    x ∈ (G.tokenGraphComplIsoNatCard k hk P).1 ↔ x ∉ P.1 := by
+    x ∈ (G.tokenGraphComplIsoNatCard k hk P).val ↔ x ∉ P.val := by
   rw [← Finset.mem_coe, coe_tokenGraphComplIsoNatCard_apply_val, Set.mem_compl_iff, Finset.mem_coe]
 
 end GeneralTokenGraph
@@ -309,23 +312,23 @@ abbrev twoTokenGraph (G : SimpleGraph V) : SimpleGraph {s : Finset V // s.card =
 
 /-- Definitional characterization of the underlying multiset of `SimpleGraph.tokenPair`. -/
 theorem tokenPair_def {x y : V} (hxy : x ≠ y) :
-    (tokenPair hxy).1.val = (s(x, y) : Sym2 V).toMultiset := rfl
+    (tokenPair hxy).val.val = (s(x, y) : Sym2 V).toMultiset := rfl
 
 /-- Order symmetry of `SimpleGraph.tokenPair`. -/
 theorem tokenPair_comm {x y : V} (hxy : x ≠ y) : tokenPair hxy = tokenPair hxy.symm :=
   Subtype.ext <| Finset.eq_of_veq <| congrArg Sym2.toMultiset Sym2.eq_swap
 
 @[simp, grind =] theorem mem_tokenPair_iff {x y z : V} (hxy : x ≠ y) :
-    z ∈ (tokenPair hxy).1 ↔ z = x ∨ z = y := by
+    z ∈ (tokenPair hxy).val ↔ z = x ∨ z = y := by
   change z ∈ (s(x, y) : Sym2 V).toMultiset ↔ z = x ∨ z = y; simp [Sym2.mem_toMultiset]
 
 /-- Set coercion of `SimpleGraph.tokenPair hxy`. -/
-theorem coe_tokenPair {x y : V} (hxy : x ≠ y) : ((tokenPair hxy).1 : Set V) = {x, y} := by
+theorem coe_tokenPair {x y : V} (hxy : x ≠ y) : ((tokenPair hxy).val : Set V) = {x, y} := by
   ext z; simp [mem_tokenPair_iff]
 
 /-- Finset identity `(tokenPair hxy).1 = {x, y}` when `[DecidableEq V]`. -/
 theorem val_tokenPair [DecidableEq V] {x y : V} (hxy : x ≠ y) :
-    (tokenPair hxy).1 = {x, y} := by ext z; simp [mem_tokenPair_iff]
+    (tokenPair hxy).val = {x, y} := by ext z; simp [mem_tokenPair_iff]
 
 /-- Equality criterion for unordered pairs constructed with `SimpleGraph.tokenPair`. -/
 theorem tokenPair_eq_iff {x y z w : V} (hxy : x ≠ y) (hzw : z ≠ w) :
@@ -351,7 +354,7 @@ private lemma tokenPair_ne_of_notMem_right {a b c d : V} (hab : a ≠ b) (hcd : 
   rw [tokenPair_comm hab]; exact tokenPair_ne_of_notMem hab.symm hcd hbc hbd
 
 private lemma sym2_equivMultiset_mk (x y : V) :
-    (Sym2.equivMultiset V s(x, y)).1 = Multiset.ofList [x, y] := by
+    (Sym2.equivMultiset V s(x, y)).val = Multiset.ofList [x, y] := by
   have h : s(x, y) = (Sym2.equivMultiset V).symm ⟨Multiset.ofList [x, y], rfl⟩ := rfl
   exact congrArg Subtype.val ((Sym2.equivMultiset V).eq_symm_apply.mp h)
 
@@ -359,41 +362,41 @@ private lemma sym2_equivMultiset_mk (x y : V) :
 theorem exists_tokenPair_eq (P : {s : Finset V // s.card = 2}) :
     ∃ (x y : V) (hxy : x ≠ y), P = tokenPair hxy := by
   classical
-  obtain ⟨x, y, hxy, hP⟩ := Finset.card_eq_two.mp P.2
+  obtain ⟨x, y, hxy, hP⟩ := Finset.card_eq_two.mp P.property
   exact ⟨x, y, hxy, Subtype.ext (by rw [hP, val_tokenPair hxy])⟩
 
 /-- Canonical equivalence `{z : Sym2 V // ¬ z.IsDiag} ≃ {s : Finset V // s.card = 2}`. -/
 @[expose] def offDiagSym2EquivTokenTwo (V : Type*) :
     {z : Sym2 V // ¬ z.IsDiag} ≃ {s : Finset V // s.card = 2} where
-  toFun z := ⟨⟨z.1.toMultiset, by
+  toFun z := ⟨⟨z.val.toMultiset, by
     rcases z with ⟨zval, hz⟩; induction zval using Sym2.ind with | _ x y =>
     have h1 : (s(x, y) : Sym2 V).toMultiset = Multiset.ofList [x, y] := by simp [Sym2.toMultiset]
-    rw [h1, Multiset.coe_nodup]; simpa [Sym2.mk_isDiag_iff] using hz⟩, Sym2.card_toMultiset z.1⟩
-  invFun s := ⟨(Sym2.equivMultiset V).symm ⟨s.1.val, s.2⟩, by
+    rw [h1, Multiset.coe_nodup]; simpa [Sym2.mk_isDiag_iff] using hz⟩, Sym2.card_toMultiset z.val⟩
+  invFun s := ⟨(Sym2.equivMultiset V).symm ⟨s.val.val, s.property⟩, by
     intro hdiag
-    obtain ⟨x, y, hxy⟩ := Sym2.exists.mp ⟨(Sym2.equivMultiset V).symm ⟨s.1.val, s.2⟩, rfl⟩
-    have hss : Sym2.equivMultiset V s(x, y) = ⟨s.1.val, s.2⟩ := by
+    obtain ⟨x, y, hxy⟩ := Sym2.exists.mp ⟨(Sym2.equivMultiset V).symm ⟨s.val.val, s.property⟩, rfl⟩
+    have hss : Sym2.equivMultiset V s(x, y) = ⟨s.val.val, s.property⟩ := by
       rw [← hxy, (Sym2.equivMultiset V).apply_symm_apply]
     rw [hxy, Sym2.mk_isDiag_iff] at hdiag; subst hdiag
     have h0 : s(x, x) = (Sym2.equivMultiset V).symm ⟨Multiset.ofList [x, x], rfl⟩ := rfl
-    have h1 : (Sym2.equivMultiset V s(x, x)).1 = Multiset.ofList [x, x] :=
+    have h1 : (Sym2.equivMultiset V s(x, x)).val = Multiset.ofList [x, x] :=
       congrArg Subtype.val ((Sym2.equivMultiset V).eq_symm_apply.mp h0)
-    have hs_eq : s.1.val = Multiset.ofList [x, x] := (congrArg Subtype.val hss).symm.trans h1
-    have hnd := s.1.nodup; rw [hs_eq, Multiset.coe_nodup] at hnd; simp at hnd⟩
+    have hs_eq : s.val.val = Multiset.ofList [x, x] := (congrArg Subtype.val hss).symm.trans h1
+    have hnd := s.val.nodup; rw [hs_eq, Multiset.coe_nodup] at hnd; simp at hnd⟩
   left_inv z := by
     obtain ⟨zval, _⟩ := z; refine Subtype.ext ?_
     induction zval using Sym2.ind with | _ x y =>
     apply (Sym2.equivMultiset V).injective; apply Subtype.ext
     have h1 : (s(x, y) : Sym2 V).toMultiset = Multiset.ofList [x, y] := by simp [Sym2.toMultiset]
-    change (Sym2.equivMultiset V ((Sym2.equivMultiset V).symm ⟨_, _⟩)).1 = _
+    change (Sym2.equivMultiset V ((Sym2.equivMultiset V).symm ⟨_, _⟩)).val = _
     rw [(Sym2.equivMultiset V).apply_symm_apply]; exact h1.trans (sym2_equivMultiset_mk x y).symm
   right_inv s := by
     refine Subtype.ext (Finset.eq_of_veq ?_)
-    obtain ⟨x, y, hxy⟩ := Sym2.exists.mp ⟨(Sym2.equivMultiset V).symm ⟨s.1.val, s.2⟩, rfl⟩
-    have hss : Sym2.equivMultiset V s(x, y) = ⟨s.1.val, s.2⟩ := by
+    obtain ⟨x, y, hxy⟩ := Sym2.exists.mp ⟨(Sym2.equivMultiset V).symm ⟨s.val.val, s.property⟩, rfl⟩
+    have hss : Sym2.equivMultiset V s(x, y) = ⟨s.val.val, s.property⟩ := by
       rw [← hxy, (Sym2.equivMultiset V).apply_symm_apply]
     have h1 : (s(x, y) : Sym2 V).toMultiset = Multiset.ofList [x, y] := by simp [Sym2.toMultiset]
-    change ((Sym2.equivMultiset V).symm ⟨s.1.val, s.2⟩).toMultiset = s.1.val
+    change ((Sym2.equivMultiset V).symm ⟨s.val.val, s.property⟩).toMultiset = s.val.val
     rw [hxy]; exact (h1.trans (sym2_equivMultiset_mk x y).symm).trans (congrArg Subtype.val hss)
 
 @[simp] theorem offDiagSym2EquivTokenTwo_apply_mk {x y : V} (hxy : x ≠ y) :
@@ -414,7 +417,7 @@ theorem tokenGraph_two_adj_tokenPair_left (G : SimpleGraph V) {x y z : V}
     have hyz : y ≠ z := fun h ↦ by
       subst h; rw [symmDiff_self, Set.bot_eq_empty] at heq
       exact heq.symm.subset (Set.mem_insert u {v})
-    have hsd : symmDiff ((tokenPair hxy).1 : Set V) ((tokenPair hxz).1 : Set V) = {y, z} := by
+    have hsd : symmDiff ((tokenPair hxy).val : Set V) ((tokenPair hxz).val : Set V) = {y, z} := by
       ext w; simp only [Set.mem_symmDiff, Finset.mem_coe, mem_tokenPair_iff, Set.mem_insert_iff,
         Set.mem_singleton_iff]; grind
     rw [hsd] at heq
@@ -434,18 +437,18 @@ theorem tokenGraph_two_adj_tokenPair_right (G : SimpleGraph V) {x y z : V}
 
 /-- Disjoint `2`-subsets cannot be adjacent in `G.twoTokenGraph`. -/
 theorem not_twoTokenGraph_adj_of_disjoint (G : SimpleGraph V)
-    {P Q : {s : Finset V // s.card = 2}} (hdisj : Disjoint P.1 Q.1) :
+    {P Q : {s : Finset V // s.card = 2}} (hdisj : Disjoint P.val Q.val) :
     ¬ (G.kTokenGraph 2).Adj P Q := by
   classical
   rintro ⟨u, v, _, heq⟩
   have hfin := finset_symmDiff_eq_pair heq
-  have hcard : (symmDiff P.1 Q.1).card = 4 := by
-    rw [Finset.symmDiff_eq_union hdisj, Finset.card_union_of_disjoint hdisj, P.2, Q.2]
+  have hcard : (symmDiff P.val Q.val).card = 4 := by
+    rw [Finset.symmDiff_eq_union hdisj, Finset.card_union_of_disjoint hdisj, P.property, Q.property]
   rw [hfin] at hcard; have hle : ({u, v} : Finset V).card ≤ 2 := Finset.card_le_two; omega
 
 /-- Disjoint `tokenPair` configurations cannot be adjacent in `G.twoTokenGraph`. -/
 theorem not_adj_tokenPair_of_disjoint (G : SimpleGraph V) {a b c d : V}
-    (hab : a ≠ b) (hcd : c ≠ d) (hdisj : Disjoint (tokenPair hab).1 (tokenPair hcd).1) :
+    (hab : a ≠ b) (hcd : c ≠ d) (hdisj : Disjoint (tokenPair hab).val (tokenPair hcd).val) :
     ¬ (G.kTokenGraph 2).Adj (tokenPair hab) (tokenPair hcd) :=
   not_twoTokenGraph_adj_of_disjoint G hdisj
 
@@ -466,21 +469,21 @@ theorem twoTokenGraph_adj_iff (G : SimpleGraph V) {P Q : {s : Finset V // s.card
   · intro hadj
     classical
     obtain ⟨y, z, hyz, hPQ, hQP⟩ := (tokenGraph_adj_iff_exists_sdiff G 2).mp hadj
-    have hyP : y ∈ P.1 := ((Set.ext_iff.mp hPQ y).mpr rfl).1
-    have hzP : z ∉ P.1 := ((Set.ext_iff.mp hQP z).mpr rfl).2
-    have hzQ : z ∈ Q.1 := ((Set.ext_iff.mp hQP z).mpr rfl).1
-    obtain ⟨x, hx⟩ := Finset.card_eq_one.mp (by rw [Finset.card_erase_of_mem hyP, P.2])
-    have hx_er : x ∈ P.1.erase y := hx ▸ Finset.mem_singleton_self x
+    have hyP : y ∈ P.val := ((Set.ext_iff.mp hPQ y).mpr rfl).1
+    have hzP : z ∉ P.val := ((Set.ext_iff.mp hQP z).mpr rfl).2
+    have hzQ : z ∈ Q.val := ((Set.ext_iff.mp hQP z).mpr rfl).1
+    obtain ⟨x, hx⟩ := Finset.card_eq_one.mp (by rw [Finset.card_erase_of_mem hyP, P.property])
+    have hx_er : x ∈ P.val.erase y := hx ▸ Finset.mem_singleton_self x
     have hxy : x ≠ y := (Finset.mem_erase.mp hx_er).1
-    have hxP : x ∈ P.1 := (Finset.mem_erase.mp hx_er).2
+    have hxP : x ∈ P.val := (Finset.mem_erase.mp hx_er).2
     have hxz : x ≠ z := fun h ↦ hzP (h ▸ hxP)
-    have hxQ : x ∈ Q.1 := by_contra fun hn ↦ hxy ((Set.ext_iff.mp hPQ x).mp ⟨hxP, hn⟩)
+    have hxQ : x ∈ Q.val := by_contra fun hn ↦ hxy ((Set.ext_iff.mp hPQ x).mp ⟨hxP, hn⟩)
     refine ⟨x, y, z, hxy, hxz, hyz, Subtype.ext ?_, Subtype.ext ?_⟩
     · rw [val_tokenPair hxy, ← Finset.insert_erase hyP, hx, Finset.pair_comm]
     · rw [val_tokenPair hxz]
       exact (Finset.eq_of_subset_of_card_le (fun w hw ↦ by
         simp only [Finset.mem_insert, Finset.mem_singleton] at hw
-        rcases hw with rfl | rfl <;> assumption) (by rw [Finset.card_pair hxz, Q.2])).symm
+        rcases hw with rfl | rfl <;> assumption) (by rw [Finset.card_pair hxz, Q.property])).symm
   · rintro ⟨x, y, z, hxy, hxz, hyz, rfl, rfl⟩
     exact (tokenGraph_two_adj_tokenPair_left G hxy hxz).mpr hyz
 
@@ -504,7 +507,7 @@ theorem tokenGraph_two_apply_tokenPair {G : SimpleGraph V} {H : SimpleGraph W} (
 /-- Intersection of images of two incident pairs under `σ.twoToken` isolates `σ v`. -/
 theorem coe_twoToken_inter_eq_singleton {G : SimpleGraph V} {H : SimpleGraph W} (σ : G ≃g H)
     {v x y : V} (hvx : v ≠ x) (hvy : v ≠ y) (hxy : x ≠ y) :
-    (((σ.twoToken (tokenPair hvx)).1 : Set W) ∩ ((σ.twoToken (tokenPair hvy)).1 : Set W)) =
+    (((σ.twoToken (tokenPair hvx)).val : Set W) ∩ ((σ.twoToken (tokenPair hvy)).val : Set W)) =
       {σ v} := by
   rw [Iso.twoToken, tokenGraph_two_apply_tokenPair, tokenGraph_two_apply_tokenPair,
     coe_tokenPair, coe_tokenPair]
@@ -558,17 +561,18 @@ theorem tokenEdgeSet_def (G : SimpleGraph V) :
 
 /-- Canonical equivalence `G.edgeSet ≃ G.tokenEdgeSet`, requiring no `[DecidableEq V]`. -/
 @[expose] def tokenEdgeEquiv (G : SimpleGraph V) : G.edgeSet ≃ G.tokenEdgeSet where
-  toFun e := ⟨offDiagSym2EquivTokenTwo V ⟨e.1, G.not_isDiag_of_mem_edgeSet e.2⟩, by
+  toFun e := ⟨offDiagSym2EquivTokenTwo V ⟨e.val, G.not_isDiag_of_mem_edgeSet e.property⟩, by
     rcases e with ⟨e_val, he⟩; induction e_val using Sym2.ind with | _ x y =>
     exact ⟨x, y, he, (offDiagSym2EquivTokenTwo_apply_mk (G.adj_symm he).ne.symm).symm⟩⟩
-  invFun P := ⟨((offDiagSym2EquivTokenTwo V).symm P.1).1, by
+  invFun P := ⟨((offDiagSym2EquivTokenTwo V).symm P.val).val, by
     obtain ⟨_, ⟨x, y, hadj, rfl⟩⟩ := P; simpa [mem_edgeSet] using hadj⟩
   left_inv e := by
-    have h := (offDiagSym2EquivTokenTwo V).symm_apply_apply ⟨e.1, G.not_isDiag_of_mem_edgeSet e.2⟩
-    exact Subtype.ext (congrArg (fun x : {z : Sym2 V // ¬ z.IsDiag} ↦ x.1) h)
+    have h := (offDiagSym2EquivTokenTwo V).symm_apply_apply ⟨e.val,
+        G.not_isDiag_of_mem_edgeSet e.property⟩
+    exact Subtype.ext (congrArg (fun x : {z : Sym2 V // ¬ z.IsDiag} ↦ x.val) h)
   right_inv P := by
     dsimp only
-    exact Subtype.ext <| (offDiagSym2EquivTokenTwo V).apply_symm_apply P.1
+    exact Subtype.ext <| (offDiagSym2EquivTokenTwo V).apply_symm_apply P.val
 
 /-- The **edge star** `δ_G(v)` of vertex `v` inside `{s : Finset V // s.card = 2}`. -/
 @[expose] def tokenEdgeStar (G : SimpleGraph V) (v : V) : Set {s : Finset V // s.card = 2} :=
@@ -580,7 +584,7 @@ theorem tokenEdgeStar_def (G : SimpleGraph V) (v : V) :
 
 /-- Membership characterization for `SimpleGraph.tokenEdgeStar`. -/
 theorem mem_tokenEdgeStar_iff (G : SimpleGraph V) (v : V) (P : {s : Finset V // s.card = 2}) :
-    P ∈ G.tokenEdgeStar v ↔ v ∈ P.1 ∧ P ∈ G.tokenEdgeSet := by
+    P ∈ G.tokenEdgeStar v ↔ v ∈ P.val ∧ P ∈ G.tokenEdgeSet := by
   constructor
   · rintro ⟨x, h, rfl⟩
     exact ⟨(mem_tokenPair_iff h.ne).mpr (Or.inl rfl), x, v, h.symm, tokenPair_comm h.ne⟩
@@ -911,11 +915,12 @@ theorem natCard_edgeSet_twoTokenGraph [Finite V] (G : SimpleGraph V) :
   classical
   have hfV : Fintype V := Fintype.ofFinite V
   have hfE : Fintype G.edgeSet := Fintype.ofFinite G.edgeSet
-  have hout_adj : ∀ e : G.edgeSet, G.Adj e.1.out.1 e.1.out.2 := fun e ↦ by
-    have h : s(e.1.out.1, e.1.out.2) = e.1 := e.1.out_eq; exact (G.mem_edgeSet).mp (h.symm ▸ e.2)
-  let f : (Σ e : G.edgeSet, {x : V // x ∉ e.1}) → G.twoTokenGraph.edgeSet := fun ⟨e, x⟩ ↦
-    have hxu : x.1 ≠ e.1.out.1 := fun h ↦ x.2 (h ▸ Sym2.out_fst_mem e.1)
-    have hxv : x.1 ≠ e.1.out.2 := fun h ↦ x.2 (h ▸ Sym2.out_snd_mem e.1)
+  have hout_adj : ∀ e : G.edgeSet, G.Adj e.val.out.1 e.val.out.2 := fun e ↦ by
+    have h : s(e.val.out.1, e.val.out.2) = e.val := e.val.out_eq;
+    exact (G.mem_edgeSet).mp (h.symm ▸ e.property)
+  let f : (Σ e : G.edgeSet, {x : V // x ∉ e.val}) → G.twoTokenGraph.edgeSet := fun ⟨e, x⟩ ↦
+    have hxu : x.val ≠ e.val.out.1 := fun h ↦ x.property (h ▸ Sym2.out_fst_mem e.val)
+    have hxv : x.val ≠ e.val.out.2 := fun h ↦ x.property (h ▸ Sym2.out_snd_mem e.val)
     ⟨s(tokenPair hxu, tokenPair hxv),
       (tokenGraph_two_adj_tokenPair_left G hxu hxv).mpr (hout_adj e)⟩
   have hbij : Function.Bijective f := by
@@ -940,7 +945,7 @@ theorem natCard_edgeSet_twoTokenGraph [Finite V] (G : SimpleGraph V) :
       obtain ⟨x, u, v, hxu, hxv, hadj, rfl, rfl⟩ := (twoTokenGraph_adj_iff G).mp hE
       refine ⟨⟨⟨s(u, v), hadj⟩, ⟨x, by simp [Sym2.mem_iff, hxu, hxv]⟩⟩, Subtype.ext ?_⟩
       exact sym2_tokenPair_congr hxu hxv _ _ (Sym2.eq_iff.mp (s(u, v) : Sym2 V).out_eq)
-  have hfib (e : G.edgeSet) : Nat.card {x : V // x ∉ e.1} = Nat.card V - 2 := by
+  have hfib (e : G.edgeSet) : Nat.card {x : V // x ∉ e.val} = Nat.card V - 2 := by
     obtain ⟨e_val, he⟩ := e; induction e_val using Sym2.ind with | _ u v =>
     have huv : u ≠ v := (he : G.Adj u v).ne
     have heq : {x : V // x ∉ s(u, v)} ≃ ({u, v}ᶜ : Finset V) :=
@@ -949,7 +954,7 @@ theorem natCard_edgeSet_twoTokenGraph [Finite V] (G : SimpleGraph V) :
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
     rw [Nat.card_congr heq, Nat.card_eq_fintype_card, Fintype.card_coe, Finset.card_compl,
       Finset.card_pair huv, Nat.card_eq_fintype_card]
-  have hf_sub : ∀ e : G.edgeSet, Fintype {x : V // x ∉ e.1} := fun _ ↦ Fintype.ofFinite _
+  have hf_sub : ∀ e : G.edgeSet, Fintype {x : V // x ∉ e.val} := fun _ ↦ Fintype.ofFinite _
   rw [← Nat.card_congr (Equiv.ofBijective f hbij), Nat.card_eq_fintype_card, Fintype.card_sigma]
   simp_rw [← Nat.card_eq_fintype_card, hfib, Finset.sum_const, Finset.card_univ,
     ← Nat.card_eq_fintype_card, smul_eq_mul, mul_comm]
@@ -1026,13 +1031,13 @@ theorem Connected.one_le_dist_add_dist {G : SimpleGraph V} (hG : G.Connected) {x
   · have := hG.pos_dist_of_ne hxt; omega
 
 private lemma sum_dist_tokenPair {G : SimpleGraph V} {x y : V} (hxy : x ≠ y) (t : V) :
-    (∑ v ∈ (tokenPair hxy).1, G.dist v t) = G.dist x t + G.dist y t := by
+    (∑ v ∈ (tokenPair hxy).val, G.dist v t) = G.dist x t + G.dist y t := by
   classical
   rw [val_tokenPair hxy, Finset.sum_pair hxy]
 
 private lemma sum_dist_le_add_length {G : SimpleGraph V} (hG : G.Connected) (t : V)
     {P Q : {s : Finset V // s.card = 2}} (p : G.twoTokenGraph.Walk P Q) :
-    (∑ v ∈ P.1, G.dist v t) ≤ (∑ v ∈ Q.1, G.dist v t) + p.length := by
+    (∑ v ∈ P.val, G.dist v t) ≤ (∑ v ∈ Q.val, G.dist v t) + p.length := by
   induction p with
   | nil => omega
   | @cons A B C hadj _ ih =>
@@ -1163,7 +1168,7 @@ theorem Connected.sInf_dist_tokenPair_tokenEdgeStar {G : SimpleGraph V} (hG : G.
     dist_comm (u := s) (v := t), dist_eq_one_iff_adj.mpr hts, zero_add, hql] at hle; omega
 
 private lemma tokenPair_multiset_val {x y : V} (hxy : x ≠ y) :
-    (tokenPair hxy).1.val = Multiset.ofList [x, y] := by
+    (tokenPair hxy).val.val = Multiset.ofList [x, y] := by
   simp [tokenPair_def, Sym2.toMultiset]
 
 /-- On any vertex type with at least three distinct vertices, `G.twoTokenGraph` is connected iff
@@ -1183,13 +1188,13 @@ theorem twoTokenGraph_connected_iff_of_exists_ne (G : SimpleGraph V)
       · push Not at hau; exact ⟨a, hau⟩
     obtain ⟨w, hwu, hwv⟩ := hw; obtain ⟨p⟩ := hconn (tokenPair hwu.symm) (tokenPair hwv.symm)
     have hinv : ∀ {P Q : {s : Finset V // s.card = 2}}, G.twoTokenGraph.Walk P Q →
-        P.1.val.map G.connectedComponentMk = Q.1.val.map G.connectedComponentMk := by
+        P.val.val.map G.connectedComponentMk = Q.val.val.map G.connectedComponentMk := by
       intro P Q q; induction q with
       | nil => rfl
       | @cons _ _ _ hadj _ ih =>
         obtain ⟨z, x, y, hzx, hzy, hxy, rfl, rfl⟩ := (twoTokenGraph_adj_iff G).mp hadj
-        have hmap : (tokenPair hzx).1.val.map G.connectedComponentMk =
-            (tokenPair hzy).1.val.map G.connectedComponentMk := by
+        have hmap : (tokenPair hzx).val.val.map G.connectedComponentMk =
+            (tokenPair hzy).val.val.map G.connectedComponentMk := by
           rw [tokenPair_multiset_val hzx, tokenPair_multiset_val hzy]
           simp [ConnectedComponent.connectedComponentMk_eq_of_adj hxy]
         exact hmap.trans ih
@@ -1265,7 +1270,7 @@ theorem twoTokenGraph_fourCycle_dichotomy (G : SimpleGraph V)
     (h₂₃ : G.twoTokenGraph.Adj P₂ P₃) (h₃₀ : G.twoTokenGraph.Adj P₃ P₀)
     (hc₀₂ : (G.twoTokenGraph.commonNeighbors P₀ P₂).ncard = 2)
     (hc₁₃ : (G.twoTokenGraph.commonNeighbors P₁ P₃).ncard = 2) :
-    (∃ r : V, r ∈ P₀.1 ∧ r ∈ P₁.1 ∧ r ∈ P₂.1 ∧ r ∈ P₃.1) ∨
+    (∃ r : V, r ∈ P₀.val ∧ r ∈ P₁.val ∧ r ∈ P₂.val ∧ r ∈ P₃.val) ∨
       (∃ (x y r s : V) (hxr : x ≠ r) (hxs : x ≠ s) (hyr : y ≠ r) (hys : y ≠ s),
         x ≠ y ∧ r ≠ s ∧ G.Adj x y ∧ G.Adj r s ∧
           P₀ = tokenPair hxr ∧ P₁ = tokenPair hxs ∧
@@ -1273,19 +1278,19 @@ theorem twoTokenGraph_fourCycle_dichotomy (G : SimpleGraph V)
   classical
   have hmem₁ : P₁ ∈ G.twoTokenGraph.commonNeighbors P₀ P₂ := ⟨h₀₁, h₁₂.symm⟩
   have hmem₃ : P₃ ∈ G.twoTokenGraph.commonNeighbors P₀ P₂ := ⟨h₃₀.symm, h₂₃⟩
-  have hcard_inter_le : (P₀.1 ∩ P₂.1).card ≤ 2 :=
-    (Finset.card_le_card Finset.inter_subset_left).trans_eq P₀.2
-  have hcard_inter_ne_two : (P₀.1 ∩ P₂.1).card ≠ 2 := fun h2 ↦
+  have hcard_inter_le : (P₀.val ∩ P₂.val).card ≤ 2 :=
+    (Finset.card_le_card Finset.inter_subset_left).trans_eq P₀.property
+  have hcard_inter_ne_two : (P₀.val ∩ P₂.val).card ≠ 2 := fun h2 ↦
     h₀₂ (Subtype.ext ((Finset.eq_of_subset_of_card_le
-      (Finset.inter_subset_left (s₁ := P₀.1) (s₂ := P₂.1)) (by rw [h2, P₀.2])).symm.trans
+      (Finset.inter_subset_left (s₁ := P₀.val) (s₂ := P₂.val)) (by rw [h2, P₀.property])).symm.trans
       (Finset.eq_of_subset_of_card_le
-        (Finset.inter_subset_right (s₁ := P₀.1) (s₂ := P₂.1)) (by rw [h2, P₂.2]))))
-  rcases Nat.eq_zero_or_pos (P₀.1 ∩ P₂.1).card with hzero | hpos
+        (Finset.inter_subset_right (s₁ := P₀.val) (s₂ := P₂.val)) (by rw [h2, P₂.property]))))
+  rcases Nat.eq_zero_or_pos (P₀.val ∩ P₂.val).card with hzero | hpos
   · obtain ⟨a, b, hab, rfl⟩ := exists_tokenPair_eq P₀
     obtain ⟨c, d, hcd, rfl⟩ := exists_tokenPair_eq P₂
-    have hdisj : Disjoint (tokenPair hab).1 (tokenPair hcd).1 :=
+    have hdisj : Disjoint (tokenPair hab).val (tokenPair hcd).val :=
       Finset.disjoint_iff_inter_eq_empty.mpr (Finset.card_eq_zero.mp hzero)
-    have hne_of : ∀ {u v : V}, u ∈ (tokenPair hab).1 → v ∈ (tokenPair hcd).1 → u ≠ v :=
+    have hne_of : ∀ {u v : V}, u ∈ (tokenPair hab).val → v ∈ (tokenPair hcd).val → u ≠ v :=
       fun hu hv heq ↦ Finset.disjoint_left.mp hdisj hu (heq ▸ hv)
     have hac := hne_of ((mem_tokenPair_iff hab).mpr (Or.inl rfl))
       ((mem_tokenPair_iff hcd).mpr (Or.inl rfl))
@@ -1306,11 +1311,11 @@ theorem twoTokenGraph_fourCycle_dichotomy (G : SimpleGraph V)
       exact Or.inr (fourCycle_disjoint_branch hab hcd.symm had hac hbd hbc h₁₃ had_adj hbc_adj
         (hmem₁.elim (fun h ↦ (hn ⟨h.1, h.2.1⟩).elim) (fun h ↦ h.2.2))
         (hmem₃.elim (fun h ↦ (hn ⟨h.1, h.2.1⟩).elim) (fun h ↦ h.2.2)))
-  · obtain ⟨r, hr⟩ := Finset.card_eq_one.mp (by omega : (P₀.1 ∩ P₂.1).card = 1)
-    have hr0 : r ∈ P₀.1 := (Finset.mem_inter.mp (hr ▸ Finset.mem_singleton_self r)).1
-    have hr2 : r ∈ P₂.1 := (Finset.mem_inter.mp (hr ▸ Finset.mem_singleton_self r)).2
-    obtain ⟨x, hx⟩ := Finset.card_eq_one.mp (by rw [Finset.card_erase_of_mem hr0, P₀.2])
-    obtain ⟨y, hy⟩ := Finset.card_eq_one.mp (by rw [Finset.card_erase_of_mem hr2, P₂.2])
+  · obtain ⟨r, hr⟩ := Finset.card_eq_one.mp (by omega : (P₀.val ∩ P₂.val).card = 1)
+    have hr0 : r ∈ P₀.val := (Finset.mem_inter.mp (hr ▸ Finset.mem_singleton_self r)).1
+    have hr2 : r ∈ P₂.val := (Finset.mem_inter.mp (hr ▸ Finset.mem_singleton_self r)).2
+    obtain ⟨x, hx⟩ := Finset.card_eq_one.mp (by rw [Finset.card_erase_of_mem hr0, P₀.property])
+    obtain ⟨y, hy⟩ := Finset.card_eq_one.mp (by rw [Finset.card_erase_of_mem hr2, P₂.property])
     have hrx : r ≠ x := (Finset.mem_erase.mp (hx ▸ Finset.mem_singleton_self x)).1.symm
     have hry : r ≠ y := (Finset.mem_erase.mp (hy ▸ Finset.mem_singleton_self y)).1.symm
     obtain rfl : P₀ = tokenPair hrx :=
@@ -1318,7 +1323,7 @@ theorem twoTokenGraph_fourCycle_dichotomy (G : SimpleGraph V)
     obtain rfl : P₂ = tokenPair hry :=
       Subtype.ext (by rw [val_tokenPair hry, ← Finset.insert_erase hr2, hy])
     have hxy : x ≠ y := fun h ↦ h₀₂ (by subst h; rfl)
-    by_cases h13r : r ∈ P₁.1 ∧ r ∈ P₃.1
+    by_cases h13r : r ∈ P₁.val ∧ r ∈ P₃.val
     · exact Or.inl ⟨r, (mem_tokenPair_iff hrx).mpr (Or.inl rfl), h13r.1,
         (mem_tokenPair_iff hry).mpr (Or.inl rfl), h13r.2⟩
     · exfalso

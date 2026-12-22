@@ -61,7 +61,7 @@ private lemma log_le_two_mul_sqrt {h : ℕ} (hh : 1 ≤ h) : Real.log (h : ℝ) 
 
 private lemma pow_eq_exp_mul_log {x : ℝ} (hx : 0 < x) (a : ℕ) :
     x ^ a = Real.exp ((a : ℝ) * Real.log x) := by
-  rw [Real.exp_nat_mul, Real.exp_log hx]
+  rw [Real.exp_natCast_mul, Real.exp_log hx]
 
 private lemma inv_three_le_exp_neg_one : (1 : ℝ) / 3 ≤ Real.exp (-1) := by
   have hexp3 : Real.exp 1 < 3 := Real.exp_one_lt_d9.trans (by norm_num)
@@ -413,7 +413,7 @@ private lemma baker_extrap_analytic_bound {n Jmax J h sσ : ℕ} {H B Binv C_P P
         ≤ (Real.exp (-1)) ^ (h ^ (J + 1) * (2 ^ (Jmax - (J + 1)) * h ^ (2 * n + 5))) :=
           pow_le_pow_left₀ (by norm_num) inv_three_le_exp_neg_one _
       _ = Real.exp (-((h ^ (J + 1) * (2 ^ (Jmax - (J + 1)) * h ^ (2 * n + 5)) : ℕ) : ℝ)) := by
-          rw [← Real.exp_nat_mul]; ring_nf
+          rw [← Real.exp_natCast_mul]; ring_nf
       _ ≤ Real.exp (-((h : ℝ) ^ (2 * n + J + 6))) := by
           refine Real.exp_le_exp.mpr ?_
           have hle_r : (h : ℝ) ^ (2 * n + J + 6) ≤
@@ -539,7 +539,7 @@ private lemma baker_liouville_eq_zero {K : Type*} [Field K] [NumberField K] (φ 
     calc NumberField.house x ^ (d - 1)
         ≤ (Real.exp (C_alg * Ebase)) ^ (d - 1) :=
           pow_le_pow_left₀ (NumberField.house_nonneg _) hhouse _
-      _ = Real.exp (((d - 1 : ℕ) : ℝ) * (C_alg * Ebase)) := (Real.exp_nat_mul _ _).symm
+      _ = Real.exp (((d - 1 : ℕ) : ℝ) * (C_alg * Ebase)) := (Real.exp_natCast_mul _ _).symm
   have hprod_lt : ‖φ x‖ * NumberField.house x ^ (d - 1) < 1 := by
     calc ‖φ x‖ * NumberField.house x ^ (d - 1)
         ≤ Real.exp (C_an * Ebase - (h : ℝ) ^ (2 * n + J + 6)) *

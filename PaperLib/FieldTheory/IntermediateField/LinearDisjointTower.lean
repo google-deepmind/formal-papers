@@ -43,9 +43,8 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`):
   `IntermediateField.LinearDisjoint.of_extendScalars_sup_left`,
   `IntermediateField.linearDisjoint_iff_linearDisjoint_extendScalars`: Jacobson's tower
   characterization of linear disjointness for arbitrary intermediate field extensions.
-- `IntermediateField.LinearDisjoint.inf_sup_eq_of_le`,
-  `IntermediateField.LinearDisjoint.extendScalars_adjoin_of_fieldRange_le`: intersection identity
-  and scalar-extension transfer along field embeddings.
+- `IntermediateField.LinearDisjoint.extendScalars_adjoin_of_fieldRange_le`: scalar-extension
+  transfer along field embeddings.
 - `IntermediateField.adjoin_simple_smul_eq`,
   `IntermediateField.exists_ne_zero_add_smul_adjoin_pair_eq`,
   `IntermediateField.exists_ne_zero_add_smul_adjoin_eq_sup`: nonzero primitive-sum generation for
@@ -62,6 +61,8 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`):
 - N. Bourbaki, *Algebra II, Chapters 4–7*, Springer, Berlin, 1990. ISBN `3-540-19375-8`.
 - S. Lang, *Algebra*, 3rd ed., Graduate Texts in Mathematics, Springer, New York, 2002.
   DOI: `10.1007/978-1-4613-0041-0`.
+* M Krithika, P Vanchinathan, *An Elementary Problem in Galois Theory about the Roots of
+  Irreducible Polynomials*, arXiv:2310.13880 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -133,7 +134,7 @@ theorem LinearDisjoint.extendScalars_sup_left_of_le {E₁ E₂ K₁ : Intermedia
           have hmap := Submodule.mem_map_of_mem (f := E₂.val.toLinearMap) (b.mem_span ⟨x, hx⟩)
           rw [Submodule.map_span, ← Set.range_comp] at hmap
           exact Submodule.span_le_restrictScalars F K₁ _ hmap
-        exact Submodule.span_le.mpr hsp (hS_sub (g j).2)
+        exact Submodule.span_le.mpr hsp (hS_sub (g j).property)
       obtain ⟨c, hc⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp hmem
       exact ⟨c, by
         simpa [Finsupp.linearCombination_apply, Finsupp.sum, Algebra.smul_def] using hc.symm⟩
@@ -150,7 +151,7 @@ theorem LinearDisjoint.extendScalars_sup_left_of_le {E₁ E₂ K₁ : Intermedia
     have hcoeff_k : ∀ k ∈ t, ∑ j ∈ s, (c j k : E) * ((a j : extendScalars hK) : E) = 0 := by
       rw [linearIndependent_iff'] at hE1_li
       have hsum_E1 : ∑ k ∈ t, (⟨∑ j ∈ s, (c j k : E) * ((a j : extendScalars hK) : E),
-          sum_mem fun j _ ↦ E₁.mul_mem (hK (c j k).2) (a j).2⟩ : E₁) •
+          sum_mem fun j _ ↦ E₁.mul_mem (hK (c j k).property) (a j).property⟩ : E₁) •
           ((E₂.val ∘ b) k) = 0 := by
         simpa [Algebra.smul_def] using hsum
       intro k hk
@@ -189,7 +190,7 @@ theorem LinearDisjoint.of_extendScalars_sup_left {E₁ E₂ K₁ : IntermediateF
   have hgE : ∑ k ∈ s, (e k : E) * (b k : E) = 0 := hg
   have hex (k : _) : ∃ c : _ →₀ K₁,
       (e k : E) = ∑ i ∈ c.support, (c i : E) * ((a i : extendScalars hK) : E) := by
-    have hmem : (⟨(e k : E), (e k).2⟩ : extendScalars hK) ∈
+    have hmem : (⟨(e k : E), (e k).property⟩ : extendScalars hK) ∈
         Submodule.span K₁ (Set.range a) := a.mem_span _
     obtain ⟨c, hc⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp hmem
     refine ⟨c, ?_⟩
@@ -209,8 +210,8 @@ theorem LinearDisjoint.of_extendScalars_sup_left {E₁ E₂ K₁ : IntermediateF
     let L := extendScalars (le_sup_left : K₁ ≤ K₁ ⊔ E₂)
     have hsum_L : ∑ i ∈ t, (⟨∑ k ∈ s, (c k i : E) * (b k : E),
         sum_mem fun k _ ↦ (K₁ ⊔ E₂).mul_mem
-          (le_sup_left (a := K₁) (b := E₂) (c k i).2)
-          (le_sup_right (a := K₁) (b := E₂) (b k).2)⟩ : L) •
+          (le_sup_left (a := K₁) (b := E₂) (c k i).property)
+          (le_sup_right (a := K₁) (b := E₂) (b k).property)⟩ : L) •
         (((extendScalars hK).val ∘ a) i) = 0 := by
       simpa [Algebra.smul_def] using hsum
     intro i hi
@@ -234,17 +235,6 @@ theorem linearDisjoint_iff_linearDisjoint_extendScalars {E₁ E₂ K₁ : Interm
         (extendScalars hK).LinearDisjoint (extendScalars (le_sup_left : K₁ ≤ K₁ ⊔ E₂)) :=
   ⟨fun h ↦ ⟨h.of_le_left hK, h.extendScalars_sup_left_of_le hK⟩,
    fun ⟨h₁, h₂⟩ ↦ LinearDisjoint.of_extendScalars_sup_left hK h₁ h₂⟩
-
-/-- If `E₁` and `E₂` are linearly disjoint over `F` and `K₁ ≤ E₁`, then
-`E₁ ⊓ (K₁ ⊔ E₂) = K₁`. -/
-theorem LinearDisjoint.inf_sup_eq_of_le {E₁ E₂ K₁ : IntermediateField F E}
-    (h : E₁.LinearDisjoint E₂) (hK : K₁ ≤ E₁) :
-    E₁ ⊓ (K₁ ⊔ E₂) = K₁ := by
-  have hbot : (extendScalars hK) ⊓ (extendScalars (le_sup_left : K₁ ≤ K₁ ⊔ E₂)) = ⊥ :=
-    (h.extendScalars_sup_left_of_le hK).inf_eq_bot
-  rw [extendScalars_inf] at hbot
-  have hres := congrArg (restrictScalars F) hbot
-  simpa only [extendScalars_restrictScalars, restrictScalars_bot_eq_self] using hres
 
 /-- Scalar-extension transfer of linear disjointness along a field embedding `K →+* F` inside
 `E`: if `E₁` and `E₂` are linearly disjoint over `K` and the image of `F` lies in `E₁`, then
@@ -302,34 +292,34 @@ theorem exists_ne_zero_add_smul_adjoin_pair_eq [Infinite F]
   let S : Set F := Set.univ \ {0}
   have hinf_nz : Infinite S :=
     Set.infinite_coe_iff.mpr (Set.infinite_univ.sdiff (Set.finite_singleton 0))
-  let g : S → IntermediateField F ↥F⟮α, β⟯ := fun c ↦ F⟮α' + c.1 • β'⟯
+  let g : S → IntermediateField F ↥F⟮α, β⟯ := fun c ↦ F⟮α' + c.val • β'⟯
   obtain ⟨x, y, hxy, heq⟩ := Finite.exists_ne_map_eq_of_infinite g
-  have hx0 : x.1 ≠ 0 := x.2.2
-  have hne : x.1 ≠ y.1 := fun h ↦ hxy (Subtype.ext h)
+  have hx0 : x.val ≠ 0 := x.property.2
+  have hne : x.val ≠ y.val := fun h ↦ hxy (Subtype.ext h)
   -- Step 3: Recover `β` and `α` inside `F⟮α + x • β⟯` from the difference `(x - y) • β`.
-  refine ⟨x.1, hx0, ?_⟩
-  have hmem_x : α' + x.1 • β' ∈ F⟮α' + x.1 • β'⟯ := mem_adjoin_simple_self F _
-  have hmem_y : α' + y.1 • β' ∈ F⟮α' + x.1 • β'⟯ := by
-    change F⟮α' + x.1 • β'⟯ = F⟮α' + y.1 • β'⟯ at heq
+  refine ⟨x.val, hx0, ?_⟩
+  have hmem_x : α' + x.val • β' ∈ F⟮α' + x.val • β'⟯ := mem_adjoin_simple_self F _
+  have hmem_y : α' + y.val • β' ∈ F⟮α' + x.val • β'⟯ := by
+    change F⟮α' + x.val • β'⟯ = F⟮α' + y.val • β'⟯ at heq
     rw [heq]
     exact mem_adjoin_simple_self F _
-  have hdiff : (x.1 - y.1) • β' ∈ F⟮α' + x.1 • β'⟯ := by
+  have hdiff : (x.val - y.val) • β' ∈ F⟮α' + x.val • β'⟯ := by
     have hsub := sub_mem hmem_x hmem_y
-    rwa [show (α' + x.1 • β') - (α' + y.1 • β') = (x.1 - y.1) • β' by
+    rwa [show (α' + x.val • β') - (α' + y.val • β') = (x.val - y.val) • β' by
       rw [sub_smul]; abel1] at hsub
-  have hβ'_mem : β' ∈ F⟮α' + x.1 • β'⟯ := by
-    have hsm := F⟮α' + x.1 • β'⟯.smul_mem hdiff (x := (x.1 - y.1)⁻¹)
+  have hβ'_mem : β' ∈ F⟮α' + x.val • β'⟯ := by
+    have hsm := F⟮α' + x.val • β'⟯.smul_mem hdiff (x := (x.val - y.val)⁻¹)
     rwa [smul_smul, inv_mul_cancel₀ (sub_ne_zero.mpr hne), one_smul] at hsm
-  have hα'_mem : α' ∈ F⟮α' + x.1 • β'⟯ := by
-    have hsub := sub_mem hmem_x (F⟮α' + x.1 • β'⟯.smul_mem hβ'_mem (x := x.1))
+  have hα'_mem : α' ∈ F⟮α' + x.val • β'⟯ := by
+    have hsub := sub_mem hmem_x (F⟮α' + x.val • β'⟯.smul_mem hβ'_mem (x := x.val))
     rwa [add_sub_cancel_right] at hsub
-  have hle_comap : F⟮α' + x.1 • β'⟯ ≤ (F⟮α + x.1 • β⟯).comap F⟮α, β⟯.val := by
+  have hle_comap : F⟮α' + x.val • β'⟯ ≤ (F⟮α + x.val • β⟯).comap F⟮α, β⟯.val := by
     rw [adjoin_simple_le_iff]
-    change F⟮α, β⟯.val (α' + x.1 • β') ∈ F⟮α + x.1 • β⟯
+    change F⟮α, β⟯.val (α' + x.val • β') ∈ F⟮α + x.val • β⟯
     rw [map_add, map_smul]
     exact mem_adjoin_simple_self F _
-  have hα_mem : α ∈ F⟮α + x.1 • β⟯ := hle_comap hα'_mem
-  have hβ_mem : β ∈ F⟮α + x.1 • β⟯ := hle_comap hβ'_mem
+  have hα_mem : α ∈ F⟮α + x.val • β⟯ := hle_comap hα'_mem
+  have hβ_mem : β ∈ F⟮α + x.val • β⟯ := hle_comap hβ'_mem
   apply le_antisymm
   · rw [adjoin_le_iff]
     intro z hz
@@ -338,7 +328,7 @@ theorem exists_ne_zero_add_smul_adjoin_pair_eq [Infinite F]
     · rw [Set.mem_singleton_iff.mp hzb]
       exact hβ_mem
   · rw [adjoin_simple_le_iff]
-    exact F⟮α, β⟯.add_mem α'.2 (F⟮α, β⟯.smul_mem β'.2)
+    exact F⟮α, β⟯.add_mem α'.property (F⟮α, β⟯.smul_mem β'.property)
 
 /-- Over an infinite field `F`, the compositum `F⟮α⟯ ⊔ F⟮β⟯` of two separable simple extensions is
 generated by `α + c • β` for some nonzero `c : F`. -/

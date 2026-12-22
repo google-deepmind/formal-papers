@@ -148,7 +148,7 @@ theorem koszulDifferential_wedge_add_eq_zero (b : Module.Basis (Fin r) R M)
   have hd : contractLeft (Q := (0 : QuadraticForm R M)) φ ((ω : ExteriorAlgebra R M) * η) = 0 := by
     rw [hmul, map_zero]
   rw [CliffordAlgebra.contractLeft_mul,
-    TauCeti.ExteriorAlgebra.involute_of_mem_exteriorPower ω.2, smul_mul_assoc] at hd
+    TauCeti.ExteriorAlgebra.involute_of_mem_exteriorPower ω.property, smul_mul_assoc] at hd
   apply Subtype.ext
   simpa [coe_koszulWedgeToTop_apply, coe_koszulDifferential_apply] using hd
 
@@ -423,16 +423,16 @@ private def shortComplexHomologyEquiv
     (hker : ∀ x : S₁.X₂, x ∈ LinearMap.ker S₁.g.hom ↔ e₂ x ∈ LinearMap.ker S₂.g.hom)
     (hrange : ∀ z : LinearMap.ker S₁.g.hom,
       z ∈ LinearMap.range S₁.moduleCatToCycles ↔
-        (⟨e₂ z.1, (hker z.1).mp z.2⟩ : LinearMap.ker S₂.g.hom) ∈
+        (⟨e₂ z.val, (hker z.val).mp z.property⟩ : LinearMap.ker S₂.g.hom) ∈
           LinearMap.range S₂.moduleCatToCycles) :
     S₁.homology ≃ₗ[R] S₂.homology := by
   let eKer : LinearMap.ker S₁.g.hom ≃ₗ[R] LinearMap.ker S₂.g.hom :=
-    { toFun z := ⟨e₂ z.1, (hker z.1).mp z.2⟩
-      invFun w := ⟨e₂.symm w.1, (hker (e₂.symm w.1)).mpr (by simp)⟩
-      left_inv z := Subtype.ext (e₂.symm_apply_apply z.1)
-      right_inv w := Subtype.ext (e₂.apply_symm_apply w.1)
-      map_add' z₁ z₂ := Subtype.ext (map_add e₂ z₁.1 z₂.1)
-      map_smul' c z := Subtype.ext (map_smul e₂ c z.1) }
+    { toFun z := ⟨e₂ z.val, (hker z.val).mp z.property⟩
+      invFun w := ⟨e₂.symm w.val, (hker (e₂.symm w.val)).mpr (by simp)⟩
+      left_inv z := Subtype.ext (e₂.symm_apply_apply z.val)
+      right_inv w := Subtype.ext (e₂.apply_symm_apply w.val)
+      map_add' z₁ z₂ := Subtype.ext (map_add e₂ z₁.val z₂.val)
+      map_smul' c z := Subtype.ext (map_smul e₂ c z.val) }
   have hmap : (LinearMap.range S₁.moduleCatToCycles).map eKer.toLinearMap =
       LinearMap.range S₂.moduleCatToCycles := by
     ext w
@@ -442,7 +442,7 @@ private def shortComplexHomologyEquiv
       exact (hrange z).mp hz
     · intro hw
       refine ⟨eKer.symm w, ?_, eKer.apply_symm_apply w⟩
-      have hsymm : (⟨e₂ (eKer.symm w).1, (hker (eKer.symm w).1).mp (eKer.symm w).2⟩ :
+      have hsymm : (⟨e₂ (eKer.symm w).val, (hker (eKer.symm w).val).mp (eKer.symm w).property⟩ :
           LinearMap.ker S₂.g.hom) = w := eKer.apply_symm_apply w
       rw [hrange, hsymm]
       exact hw
@@ -566,11 +566,11 @@ private def koszulPoincareHomologyEquivZero (b : Module.Basis (Fin r) R M)
     exact ⟨fun _ ↦ hsubC.elim _ 0, fun _ ↦ by simp [hg₁]⟩
   have hrange : ∀ z : LinearMap.ker S₁.g.hom,
       z ∈ LinearMap.range S₁.moduleCatToCycles ↔
-        (⟨e₂ z.1, (hker z.1).mp z.2⟩ : LinearMap.ker S₂.g.hom) ∈
+        (⟨e₂ z.val, (hker z.val).mp z.property⟩ : LinearMap.ker S₂.g.hom) ∈
           LinearMap.range S₂.moduleCatToCycles := fun z ↦ by
     rw [LinearMap.mem_range, LinearMap.mem_range]
     simp only [Subtype.ext_iff]
-    exact range_iff_of_poincare b φ N (Nat.zero_add q) z.1
+    exact range_iff_of_poincare b φ N (Nat.zero_add q) z.val
   exact (K.homologyIsoSc' 1 0 0 (by simp) (by simp)).toLinearEquiv ≪≫ₗ
     shortComplexHomologyEquiv S₁ S₂ e₂ hker hrange ≪≫ₗ
     (C.homologyIsoSc' ((ComplexShape.up ℕ).prev q) q (q + 1) rfl (by simp)).symm.toLinearEquiv
@@ -594,11 +594,11 @@ private def koszulPoincareHomologyEquivSucc (b : Module.Basis (Fin r) R M)
     rw [← (koszulPoincareXEquiv b φ N (by omega : p' + (q + 1) = r)).map_eq_zero_iff, hd]
   have hrange : ∀ z : LinearMap.ker S₁.g.hom,
       z ∈ LinearMap.range S₁.moduleCatToCycles ↔
-        (⟨e₂ z.1, (hker z.1).mp z.2⟩ : LinearMap.ker S₂.g.hom) ∈
+        (⟨e₂ z.val, (hker z.val).mp z.property⟩ : LinearMap.ker S₂.g.hom) ∈
           LinearMap.range S₂.moduleCatToCycles := fun z ↦ by
     rw [LinearMap.mem_range, LinearMap.mem_range]
     simp only [Subtype.ext_iff]
-    exact range_iff_of_poincare b φ N hpq z.1
+    exact range_iff_of_poincare b φ N hpq z.val
   exact (K.homologyIsoSc' (p' + 2) (p' + 1) p' (by simp) (by simp)).toLinearEquiv ≪≫ₗ
     shortComplexHomologyEquiv S₁ S₂ e₂ hker hrange ≪≫ₗ
     (C.homologyIsoSc' ((ComplexShape.up ℕ).prev q) q (q + 1) rfl (by simp)).symm.toLinearEquiv
@@ -673,8 +673,8 @@ private def koszulCohomologyZeroCyclesEquiv (φ : Module.Dual R M)
           0 1 c)⟩
   invFun y :=
     ((koszulComplex φ).linearYonedaObj R (ModuleCat.of R N)).moduleCatCyclesMk
-      ((koszulCohomologyZeroEvalEquiv φ N).symm y.1) 1 (by simp)
-      ((mem_torsionBySet_iff_d_eq_zero φ N y.1).mp y.2)
+      ((koszulCohomologyZeroEvalEquiv φ N).symm y.val) 1 (by simp)
+      ((mem_torsionBySet_iff_d_eq_zero φ N y.val).mp y.property)
   left_inv c := by
     apply ((koszulComplex φ).linearYonedaObj R (ModuleCat.of R N)).moduleCat_iCycles_injective 0
     rw [HomologicalComplex.iCycles_moduleCatCyclesMk, LinearEquiv.symm_apply_apply]
@@ -772,8 +772,8 @@ theorem koszulModuleComplex.subsingleton_homology_two_int_two_three :
   refine ⟨fun a b ↦ Subtype.ext ?_⟩
   have hmem : (2 : ℤ) ∈ Ideal.span (Set.range (![2, 3] : Fin 2 → ℤ)) :=
     Ideal.subset_span ⟨0, rfl⟩
-  have ha : (2 : ℤ) • a.1 = 0 := (Submodule.mem_torsionBySet_iff _ _).mp a.2 ⟨2, hmem⟩
-  have hb : (2 : ℤ) • b.1 = 0 := (Submodule.mem_torsionBySet_iff _ _).mp b.2 ⟨2, hmem⟩
+  have ha : (2 : ℤ) • a.val = 0 := (Submodule.mem_torsionBySet_iff _ _).mp a.property ⟨2, hmem⟩
+  have hb : (2 : ℤ) • b.val = 0 := (Submodule.mem_torsionBySet_iff _ _).mp b.property ⟨2, hmem⟩
   rw [smul_eq_mul] at ha hb
   omega
 

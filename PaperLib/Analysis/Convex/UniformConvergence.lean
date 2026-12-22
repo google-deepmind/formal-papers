@@ -73,6 +73,11 @@ and antitone sequences on compact intervals:
 * Witnesses and counterexamples: `Convex.tendstoUniformlyOn_euclideanSpace_fin2_witness`,
   `Convex.not_tendstoUniformlyOn_univ_inv_mul_sq_witness`,
   `Convex.not_tendstoUniformlyOn_Icc_missing_endpoint_witness`
+
+## References
+
+* Jeffrey W. Miller, *Asymptotic normality, concentration, and coverage of generalized
+  posteriors*, arXiv:1907.09611 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section

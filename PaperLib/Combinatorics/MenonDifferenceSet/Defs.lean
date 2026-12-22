@@ -44,6 +44,11 @@ multiplicity decompositions, and explicit small-order constructions ($n = 1, 2, 
   `Finset.menon16AddSet`, `Finset.menon16MulSet`, `Finset.isDifferenceSet_menon16AddSet`,
   `Finset.isMenonDifferenceSet_menon16MulSet`, `Finset.menon36AddSet`, `Finset.menon36MulSet`,
   `Finset.isDifferenceSet_menon36AddSet`, `Finset.isMenonDifferenceSet_menon36MulSet`.
+
+## References
+
+* Stephen P. Humphries, Nathan L. Nicholson, *Difference sets disjoint from a subgroup II:
+  groups of order $4p^2$*, arXiv:2103.09892 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

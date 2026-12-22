@@ -27,6 +27,11 @@ Chernoff bound, together with concatenation bounds over prefixes of `Nat.concatS
   upper bounds comparing `List.overlapCount (List.ofFn E)` on the prefix of length
   `Nat.concatBlockStart g a N` of `Nat.concatSeqDigits g a` with the sum of within-block counts
   over `n ∈ [1, N)`.
+
+## References
+
+* John M. Campbell, *The prime-counting Copeland-Erdős constant*, arXiv:2309.13520 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -209,7 +214,7 @@ private lemma card_bernoulli_dev_le {A : Type*} [Fintype A] [DecidableEq A]
               (Real.exp_pos _).le
     rw [mgf_bernoulli_sum_eq, hbase_id, mul_pow] at hsum_ge
     have hexp_eq : Real.exp (t₀ * (p + δ) * (m : ℝ)) = (Real.exp (t₀ * (p + δ))) ^ m := by
-      rw [← Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul]
       ring_nf
     rw [hexp_eq] at hsum_ge
     have hdiv := (le_div_iff₀ (pow_pos (Real.exp_pos _) m)).mpr hsum_ge
@@ -234,7 +239,7 @@ private lemma card_bernoulli_dev_le {A : Type*} [Fintype A] [DecidableEq A]
               (Real.exp_pos _).le
     rw [mgf_bernoulli_sum_eq, hbase_id_s, mul_pow] at hsum_ge
     have hexp_eq : Real.exp (s₀ * (p - δ) * (m : ℝ)) = (Real.exp (s₀ * (p - δ))) ^ m := by
-      rw [← Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul]
       ring_nf
     rw [hexp_eq] at hsum_ge
     have hdiv := (le_div_iff₀ (pow_pos (Real.exp_pos _) m)).mpr hsum_ge

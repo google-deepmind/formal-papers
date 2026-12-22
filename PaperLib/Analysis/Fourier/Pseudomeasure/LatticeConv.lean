@@ -9,7 +9,7 @@ public import PaperLib.Analysis.Fourier.Pseudomeasure.Defs
 
 import Mathlib.MeasureTheory.Function.Holder
 import TauCeti.Algebra.Module.ZLattice.Summable
-import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreservingEquiv
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
 /-!
@@ -43,6 +43,12 @@ divergence-free convective Leray bilinear operators on $PM^2_0(\mathbb{T}^3; \ma
   coordinate projections, bilinear $PM^2_0 \times PM^2_0$ product distributions, and the
   convective Leray operator $\mathbb{P}\,\mathrm{div}(F \otimes G)$ with Fourier symbol, reality
   preservation, divergence-freeness, and Euclidean mode bounds.
+
+## References
+
+* David M. Ambrose, Milton C. Lopes Filho, Helena J. Nussenzveig Lopes, *Improved regularity and
+  analyticity of Cannone-Karch solutions of the three-dimensional Navier-Stokes equations on the
+  torus*, arXiv:2402.01038 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -55,19 +61,19 @@ open scoped ComplexConjugate ENNReal InnerProductSpace NNReal Real
 namespace Fourier
 
 private def subtypeSetEquiv {α : Type*} (p : α → Prop) : {x : α // p x} ≃ ↑{x : α | p x} :=
-  ⟨fun x ↦ ⟨x.1, x.2⟩, fun x ↦ ⟨x.1, x.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+  ⟨fun x ↦ ⟨x.val, x.property⟩, fun x ↦ ⟨x.val, x.property⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
 
 private theorem summable_subtype_iff_ite {α β : Type*} [AddCommMonoid β] [TopologicalSpace β]
     (p : α → Prop) [DecidablePred p] (f : α → β) :
-    (Summable fun x : {x : α // p x} ↦ f x.1) ↔ Summable fun x : α ↦ if p x then f x else 0 :=
-  ((subtypeSetEquiv p).summable_iff (f := fun y : ↑{x | p x} ↦ f y.1)).symm.trans <|
+    (Summable fun x : {x : α // p x} ↦ f x.val) ↔ Summable fun x : α ↦ if p x then f x else 0 :=
+  ((subtypeSetEquiv p).summable_iff (f := fun y : ↑{x | p x} ↦ f y.val)).symm.trans <|
     summable_subtype_iff_indicator.trans <|
       summable_congr fun x ↦ by by_cases hx : p x <;> simp [hx]
 
 private theorem tsum_subtype_eq_tsum_ite {α β : Type*} [AddCommMonoid β] [TopologicalSpace β]
     (p : α → Prop) [DecidablePred p] (f : α → β) :
-    (∑' x : {x : α // p x}, f x.1) = ∑' x : α, if p x then f x else 0 :=
-  (((subtypeSetEquiv p).tsum_eq (fun y : ↑{x : α | p x} ↦ f y.1)).symm).trans <|
+    (∑' x : {x : α // p x}, f x.val) = ∑' x : α, if p x then f x else 0 :=
+  (((subtypeSetEquiv p).tsum_eq (fun y : ↑{x : α | p x} ↦ f y.val)).symm).trans <|
     (tsum_subtype {x : α | p x} f).trans <| tsum_congr fun x ↦ by by_cases hx : p x <;> simp [hx]
 
 /-! ### 1. Three-Dimensional $\ell^\infty$-Shells, Prefix Balls, and Fourth-Power Tail Bounds -/
@@ -288,12 +294,12 @@ theorem summable_inv_norm_intVec_pow_four : Summable fun j : Fin 3 → ℤ ↦ 1
 
 /-- Summability of $j \mapsto |j|^{-4}$ over $\mathbb{Z}^3 \setminus \{0\}$. -/
 theorem summable_subtype_inv_norm_intVec_pow_four :
-    Summable fun j : {j : Fin 3 → ℤ // j ≠ 0} ↦ 1 / ‖intVec j.1‖ ^ 4 :=
+    Summable fun j : {j : Fin 3 → ℤ // j ≠ 0} ↦ 1 / ‖intVec j.val‖ ^ 4 :=
   summable_inv_norm_intVec_pow_four.subtype _
 
 /-- Fourth-power lattice sum bound $\sum_{j \in \mathbb{Z}^3 \setminus \{0\}} |j|^{-4} \le 52$. -/
 theorem tsum_inv_norm_intVec_pow_four_le :
-    (∑' j : {j : Fin 3 → ℤ // j ≠ 0}, 1 / ‖intVec j.1‖ ^ 4) ≤ 52 := by
+    (∑' j : {j : Fin 3 → ℤ // j ≠ 0}, 1 / ‖intVec j.val‖ ^ 4) ≤ 52 := by
   refine Real.tsum_le_of_sum_le (fun _ ↦ by positivity) fun s ↦ ?_
   let emb : {j : Fin 3 → ℤ // j ≠ 0} ↪ (Fin 3 → ℤ) := ⟨Subtype.val, Subtype.val_injective⟩
   exact ((Finset.sum_map s emb fun j : Fin 3 → ℤ ↦ 1 / ‖intVec j‖ ^ 4).symm).trans_le
@@ -301,19 +307,19 @@ theorem tsum_inv_norm_intVec_pow_four_le :
 
 /-- Summability of the fourth-power lattice tail over $\{j \in \mathbb{Z}^3 : |j| > \rho\}$. -/
 theorem summable_inv_norm_intVec_pow_four_gt (ρ : ℝ) :
-    Summable fun j : {j : Fin 3 → ℤ // ρ < ‖intVec j‖} ↦ 1 / ‖intVec j.1‖ ^ 4 :=
+    Summable fun j : {j : Fin 3 → ℤ // ρ < ‖intVec j‖} ↦ 1 / ‖intVec j.val‖ ^ 4 :=
   summable_inv_norm_intVec_pow_four.subtype _
 
 /-- Fourth-power lattice tail bound $\sum_{|j| > \rho} |j|^{-4} \le 208 / \rho$ for $\rho > 0$. -/
 theorem tsum_inv_norm_intVec_pow_four_gt_le {ρ : ℝ} (hρ : 0 < ρ) :
-    (∑' j : {j : Fin 3 → ℤ // ρ < ‖intVec j‖}, 1 / ‖intVec j.1‖ ^ 4) ≤ 208 / ρ := by
+    (∑' j : {j : Fin 3 → ℤ // ρ < ‖intVec j‖}, 1 / ‖intVec j.val‖ ^ 4) ≤ 208 / ρ := by
   by_cases hρ4 : ρ ≤ 4
   · have hmaj (j : Fin 3 → ℤ) :
         (if ρ < ‖intVec j‖ then 1 / ‖intVec j‖ ^ 4 else 0) ≤ 1 / ‖intVec j‖ ^ 4 := by
       split_ifs
       · exact le_rfl
       · positivity
-    calc (∑' j : {j : Fin 3 → ℤ // ρ < ‖intVec j‖}, 1 / ‖intVec j.1‖ ^ 4)
+    calc (∑' j : {j : Fin 3 → ℤ // ρ < ‖intVec j‖}, 1 / ‖intVec j.val‖ ^ 4)
         ≤ ∑' j : Fin 3 → ℤ, 1 / ‖intVec j‖ ^ 4 := by
           rw [tsum_subtype_eq_tsum_ite (fun j : Fin 3 → ℤ ↦ ρ < ‖intVec j‖)
             (fun j ↦ 1 / ‖intVec j‖ ^ 4)]
@@ -338,7 +344,7 @@ theorem tsum_inv_norm_intVec_pow_four_gt_le {ρ : ℝ} (hρ : 0 < ρ) :
           (cast_natSupThree_eq_norm j ▸ mul_le_mul_of_nonneg_right hsqrt3.le (Nat.cast_nonneg _))
       exact_mod_cast (by linarith [Nat.floor_le (by positivity : 0 ≤ ρ / 2)] :
         (M : ℝ) < (natSupThree j : ℝ))
-    calc ∑ j ∈ s, 1 / ‖intVec j.1‖ ^ 4
+    calc ∑ j ∈ s, 1 / ‖intVec j.val‖ ^ 4
         = ∑ j ∈ s.map valEmb, 1 / ‖intVec j‖ ^ 4 :=
           (Finset.sum_map s valEmb fun j : Fin 3 → ℤ ↦ 1 / ‖intVec j‖ ^ 4).symm
       _ ≤ 26 / (M : ℝ) := sum_inv_norm_intVec_pow_four_le_of_lb hM1 hlb
@@ -375,7 +381,7 @@ theorem summable_ite_inv_norm_intVec_sq_mul_sub_sq (k : Fin 3 → ℤ) :
 /-- Subtype summability of $|j|^{-2} |k - j|^{-2}$ over $\mathbb{Z}^3 \setminus \{0, k\}$. -/
 theorem summable_inv_norm_intVec_sq_mul_sub_sq (k : Fin 3 → ℤ) :
     Summable fun j : {j : Fin 3 → ℤ // j ≠ 0 ∧ j ≠ k} ↦
-      1 / (‖intVec j.1‖ ^ 2 * ‖intVec (k - j.1)‖ ^ 2) :=
+      1 / (‖intVec j.val‖ ^ 2 * ‖intVec (k - j.val)‖ ^ 2) :=
   (summable_subtype_iff_ite (fun j : Fin 3 → ℤ ↦ j ≠ 0 ∧ j ≠ k)
     (fun j ↦ 1 / (‖intVec j‖ ^ 2 * ‖intVec (k - j)‖ ^ 2))).2
     (summable_ite_inv_norm_intVec_sq_mul_sub_sq k)
@@ -384,7 +390,7 @@ theorem summable_inv_norm_intVec_sq_mul_sub_sq (k : Fin 3 → ℤ) :
 $\mathbb{Z}^3 \setminus \{0, k\}$. -/
 theorem tsum_subtype_eq_tsum_ite_inv_norm_intVec_sq (k : Fin 3 → ℤ) :
     (∑' j : {j : Fin 3 → ℤ // j ≠ 0 ∧ j ≠ k},
-      1 / (‖intVec j.1‖ ^ 2 * ‖intVec (k - j.1)‖ ^ 2)) =
+      1 / (‖intVec j.val‖ ^ 2 * ‖intVec (k - j.val)‖ ^ 2)) =
     ∑' j : Fin 3 → ℤ,
       if j ≠ 0 ∧ j ≠ k then 1 / (‖intVec j‖ ^ 2 * ‖intVec (k - j)‖ ^ 2) else 0 :=
   tsum_subtype_eq_tsum_ite (fun j : Fin 3 → ℤ ↦ j ≠ 0 ∧ j ≠ k)
@@ -507,7 +513,7 @@ theorem tsum_ite_inv_norm_intVec_sq_mul_sub_sq_le {k : Fin 3 → ℤ} (hk : k �
 /-- **Three-Dimensional Lattice Convolution Decay** (subtype form). -/
 theorem tsum_inv_norm_intVec_sq_mul_sub_sq_le {k : Fin 3 → ℤ} (hk : k ≠ 0) :
     (∑' j : {j : Fin 3 → ℤ // j ≠ 0 ∧ j ≠ k},
-      1 / (‖intVec j.1‖ ^ 2 * ‖intVec (k - j.1)‖ ^ 2)) ≤
+      1 / (‖intVec j.val‖ ^ 2 * ‖intVec (k - j.val)‖ ^ 2)) ≤
     latticeConvThreeConst / ‖intVec k‖ :=
   (tsum_subtype_eq_tsum_ite_inv_norm_intVec_sq k).trans_le
     (tsum_ite_inv_norm_intVec_sq_mul_sub_sq_le hk)
@@ -516,7 +522,7 @@ theorem tsum_inv_norm_intVec_sq_mul_sub_sq_le {k : Fin 3 → ℤ} (hk : k ≠ 0)
 theorem exists_tsum_inv_norm_intVec_sq_mul_sub_sq_le :
     ∃ c : ℝ, 0 < c ∧ ∀ k : Fin 3 → ℤ, k ≠ 0 →
       (∑' j : {j : Fin 3 → ℤ // j ≠ 0 ∧ j ≠ k},
-        1 / (‖intVec j.1‖ ^ 2 * ‖intVec (k - j.1)‖ ^ 2)) ≤ c / ‖intVec k‖ :=
+        1 / (‖intVec j.val‖ ^ 2 * ‖intVec (k - j.val)‖ ^ 2)) ≤ c / ‖intVec k‖ :=
   ⟨latticeConvThreeConst, latticeConvThreeConst_pos,
     fun _ hk ↦ tsum_inv_norm_intVec_sq_mul_sub_sq_le hk⟩
 
@@ -675,24 +681,24 @@ theorem Pseudomeasure.summable_norm_fourierCoeff_sq {E : Type*} [NormedAddCommGr
 theorem Pseudomeasure.tsum_norm_fourierCoeff_sq_le {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℂ E] (f : Pseudomeasure 3 E 2) :
     (∑' k : Fin 3 → ℤ, ‖fourierCoeffDist f.toDist k‖ ^ 2) ≤
-      (1 + ∑' k : {k : Fin 3 → ℤ // k ≠ 0}, 1 / ‖intVec k.1‖ ^ 4) * ‖f‖ ^ 2 := by
+      (1 + ∑' k : {k : Fin 3 → ℤ // k ≠ 0}, 1 / ‖intVec k.val‖ ^ 4) * ‖f‖ ^ 2 := by
   classical
   have hsplit := f.summable_norm_fourierCoeff_sq.tsum_eq_add_tsum_ite (0 : Fin 3 → ℤ)
   have h0 := pow_le_pow_left₀ (norm_nonneg _) (Pseudomeasure.norm_fourierCoeff_zero_le_norm f) 2
   have hne_eq : (∑' k : Fin 3 → ℤ, if k = 0 then 0 else ‖fourierCoeffDist f.toDist k‖ ^ 2) =
-      ∑' k : {k : Fin 3 → ℤ // k ≠ 0}, ‖fourierCoeffDist f.toDist k.1‖ ^ 2 := by
+      ∑' k : {k : Fin 3 → ℤ // k ≠ 0}, ‖fourierCoeffDist f.toDist k.val‖ ^ 2 := by
     rw [tsum_subtype_eq_tsum_ite (fun k : Fin 3 → ℤ ↦ k ≠ 0)
       (fun k ↦ ‖fourierCoeffDist f.toDist k‖ ^ 2)]
     exact tsum_congr fun k ↦ by by_cases hk : k = 0 <;> simp [hk]
-  have hne_le : (∑' k : {k : Fin 3 → ℤ // k ≠ 0}, ‖fourierCoeffDist f.toDist k.1‖ ^ 2) ≤
-      (∑' k : {k : Fin 3 → ℤ // k ≠ 0}, 1 / ‖intVec k.1‖ ^ 4) * ‖f‖ ^ 2 := by
+  have hne_le : (∑' k : {k : Fin 3 → ℤ // k ≠ 0}, ‖fourierCoeffDist f.toDist k.val‖ ^ 2) ≤
+      (∑' k : {k : Fin 3 → ℤ // k ≠ 0}, 1 / ‖intVec k.val‖ ^ 4) * ‖f‖ ^ 2 := by
     rw [← tsum_mul_right]
     refine Summable.tsum_le_tsum (fun k ↦ ?_) (f.summable_norm_fourierCoeff_sq.subtype _)
       (summable_subtype_inv_norm_intVec_pow_four.mul_right (‖f‖ ^ 2))
-    have hpos : 0 < ‖intVec k.1‖ := norm_intVec_pos_of_ne_zero k.2
-    have hpt : ‖fourierCoeffDist f.toDist k.1‖ ≤ ‖f‖ / ‖intVec k.1‖ ^ 2 := by
+    have hpos : 0 < ‖intVec k.val‖ := norm_intVec_pos_of_ne_zero k.property
+    have hpt : ‖fourierCoeffDist f.toDist k.val‖ ≤ ‖f‖ / ‖intVec k.val‖ ^ 2 := by
       rw [le_div_iff₀ (sq_pos_of_pos hpos), mul_comm]
-      simpa [Real.rpow_two] using Pseudomeasure.mul_norm_fourierCoeff_le_norm f k.1
+      simpa [Real.rpow_two] using Pseudomeasure.mul_norm_fourierCoeff_le_norm f k.val
     exact (pow_le_pow_left₀ (norm_nonneg _) hpt 2).trans_eq (by field_simp [hpos.ne'])
   rw [hsplit, hne_eq, add_mul, one_mul]; exact add_le_add h0 hne_le
 
@@ -883,7 +889,7 @@ theorem pmTwoProductDist_sub_right (f g₁ g₂ : ZeroMeanPM 3 ℂ 2) :
 /-- Absolute summability of the punctured convolution series for `f, g : ZeroMeanPM 3 ℂ 2`. -/
 theorem summable_norm_fourierCoeffDist_mul_sub_subtype (f g : ZeroMeanPM 3 ℂ 2) (k : Fin 3 → ℤ) :
     Summable fun ℓ : {ℓ : Fin 3 → ℤ // ℓ ≠ 0 ∧ ℓ ≠ k} ↦
-      ‖fourierCoeffDist f.toDist ℓ.1‖ * ‖fourierCoeffDist g.toDist (k - ℓ.1)‖ :=
+      ‖fourierCoeffDist f.toDist ℓ.val‖ * ‖fourierCoeffDist g.toDist (k - ℓ.val)‖ :=
   (f.toPseudomeasure.summable_norm_fourierCoeffDist_mul_sub g.toPseudomeasure k).subtype _
 
 /-- Punctured discrete convolution formula for `fourierCoeffDist (pmTwoProductDist f g) k`. -/
@@ -891,7 +897,7 @@ theorem fourierCoeffDist_pmTwoProductDist_eq_tsum_subtype (f g : ZeroMeanPM 3 �
     (k : Fin 3 → ℤ) :
     fourierCoeffDist (pmTwoProductDist f g) k =
       ∑' ℓ : {ℓ : Fin 3 → ℤ // ℓ ≠ 0 ∧ ℓ ≠ k},
-        fourierCoeffDist f.toDist ℓ.1 * fourierCoeffDist g.toDist (k - ℓ.1) := by
+        fourierCoeffDist f.toDist ℓ.val * fourierCoeffDist g.toDist (k - ℓ.val) := by
   rw [fourierCoeffDist_pmTwoProductDist, tsum_subtype_eq_tsum_ite
     (fun ℓ : Fin 3 → ℤ ↦ ℓ ≠ 0 ∧ ℓ ≠ k)
     (fun ℓ ↦ fourierCoeffDist f.toDist ℓ * fourierCoeffDist g.toDist (k - ℓ))]
@@ -905,25 +911,26 @@ theorem fourierCoeffDist_pmTwoProductDist_eq_tsum_subtype (f g : ZeroMeanPM 3 �
 private theorem norm_pmTwoProductDist_le_tsum (f g : ZeroMeanPM 3 ℂ 2) (k : Fin 3 → ℤ) :
     ‖fourierCoeffDist (pmTwoProductDist f g) k‖ ≤
       ∑' ℓ : {ℓ : Fin 3 → ℤ // ℓ ≠ 0 ∧ ℓ ≠ k},
-        ‖fourierCoeffDist f.toDist ℓ.1‖ * ‖fourierCoeffDist g.toDist (k - ℓ.1)‖ := by
+        ‖fourierCoeffDist f.toDist ℓ.val‖ * ‖fourierCoeffDist g.toDist (k - ℓ.val)‖ := by
   rw [fourierCoeffDist_pmTwoProductDist_eq_tsum_subtype]
   have hsn : Summable fun ℓ : {ℓ : Fin 3 → ℤ // ℓ ≠ 0 ∧ ℓ ≠ k} ↦
-      ‖fourierCoeffDist f.toDist ℓ.1 * fourierCoeffDist g.toDist (k - ℓ.1)‖ :=
+      ‖fourierCoeffDist f.toDist ℓ.val * fourierCoeffDist g.toDist (k - ℓ.val)‖ :=
     (summable_norm_fourierCoeffDist_mul_sub_subtype f g k).congr fun _ ↦ (norm_mul _ _).symm
   exact (norm_tsum_le_tsum_norm hsn).trans_eq (tsum_congr fun _ ↦ norm_mul _ _)
 
 private theorem tsum_norm_fourierCoeffDist_mul_sub_subtype_le (f g : ZeroMeanPM 3 ℂ 2)
     {k : Fin 3 → ℤ} (hk : k ≠ 0) :
     (∑' ℓ : {ℓ : Fin 3 → ℤ // ℓ ≠ 0 ∧ ℓ ≠ k},
-      ‖fourierCoeffDist f.toDist ℓ.1‖ * ‖fourierCoeffDist g.toDist (k - ℓ.1)‖) ≤
+      ‖fourierCoeffDist f.toDist ℓ.val‖ * ‖fourierCoeffDist g.toDist (k - ℓ.val)‖) ≤
     latticeConvThreeConst / ‖intVec k‖ * ‖f‖ * ‖g‖ := by
   have hle := Summable.tsum_le_tsum (fun ℓ ↦ by
-      have hℓ0 : ℓ.1 ≠ 0 := ℓ.2.1; have hkℓ0 : k - ℓ.1 ≠ 0 := sub_ne_zero.2 ℓ.2.2.symm
-      have hp1 : 0 < ‖intVec ℓ.1‖ ^ 2 := sq_pos_of_pos (norm_intVec_pos_of_ne_zero hℓ0)
-      have hp2 : 0 < ‖intVec (k - ℓ.1)‖ ^ 2 := sq_pos_of_pos (norm_intVec_pos_of_ne_zero hkℓ0)
-      have hfℓ : ‖fourierCoeffDist f.toDist ℓ.1‖ ≤ ‖f‖ / ‖intVec ℓ.1‖ ^ 2 := by
+      have hℓ0 : ℓ.val ≠ 0 := ℓ.property.1
+      have hkℓ0 : k - ℓ.val ≠ 0 := sub_ne_zero.2 ℓ.property.2.symm
+      have hp1 : 0 < ‖intVec ℓ.val‖ ^ 2 := sq_pos_of_pos (norm_intVec_pos_of_ne_zero hℓ0)
+      have hp2 : 0 < ‖intVec (k - ℓ.val)‖ ^ 2 := sq_pos_of_pos (norm_intVec_pos_of_ne_zero hkℓ0)
+      have hfℓ : ‖fourierCoeffDist f.toDist ℓ.val‖ ≤ ‖f‖ / ‖intVec ℓ.val‖ ^ 2 := by
         rw [le_div_iff₀ hp1, mul_comm, ← Real.rpow_two]; exact mul_norm_fourierCoeff_le_norm f hℓ0
-      have hgℓ : ‖fourierCoeffDist g.toDist (k - ℓ.1)‖ ≤ ‖g‖ / ‖intVec (k - ℓ.1)‖ ^ 2 := by
+      have hgℓ : ‖fourierCoeffDist g.toDist (k - ℓ.val)‖ ≤ ‖g‖ / ‖intVec (k - ℓ.val)‖ ^ 2 := by
         rw [le_div_iff₀ hp2, mul_comm, ← Real.rpow_two]; exact mul_norm_fourierCoeff_le_norm g hkℓ0
       exact (mul_le_mul hfℓ hgℓ (norm_nonneg _) (by positivity)).trans_eq (by ring))
     (summable_norm_fourierCoeffDist_mul_sub_subtype f g k)
@@ -1119,8 +1126,8 @@ for `F, G : ZeroMeanPM 3 (CVec 3) 2`. -/
 theorem summable_norm_ofLp_fourierCoeffDist_mul_sub (F G : ZeroMeanPM 3 (CVec 3) 2)
     (i j : Fin 3) (k : Fin 3 → ℤ) :
     Summable fun ℓ : {ℓ : Fin 3 → ℤ // ℓ ≠ 0 ∧ ℓ ≠ k} ↦
-      ‖(fourierCoeffDist F.toDist ℓ.1).ofLp i‖ *
-        ‖(fourierCoeffDist G.toDist (k - ℓ.1)).ofLp j‖ :=
+      ‖(fourierCoeffDist F.toDist ℓ.val).ofLp i‖ *
+        ‖(fourierCoeffDist G.toDist (k - ℓ.val)).ofLp j‖ :=
   summable_norm_fourierCoeffDist_mul_sub_subtype (zeroMeanPMCoord i F) (zeroMeanPMCoord j G) k
 
 /-- **Pointwise Euclidean mode bound for `pmTwoConvectiveLeray`** in terms of the punctured
@@ -1130,8 +1137,8 @@ theorem norm_fourierCoeffDist_pmTwoConvectiveLeray_le (F G : ZeroMeanPM 3 (CVec 
     ‖fourierCoeffDist (pmTwoConvectiveLeray F G) k‖ ≤
       2 * ‖intVec k‖ * ∑ i : Fin 3, ∑ j : Fin 3,
         ∑' ℓ : {ℓ : Fin 3 → ℤ // ℓ ≠ 0 ∧ ℓ ≠ k},
-          ‖(fourierCoeffDist F.toDist ℓ.1).ofLp i‖ *
-            ‖(fourierCoeffDist G.toDist (k - ℓ.1)).ofLp j‖ := by
+          ‖(fourierCoeffDist F.toDist ℓ.val).ofLp i‖ *
+            ‖(fourierCoeffDist G.toDist (k - ℓ.val)).ofLp j‖ := by
   rw [pmTwoConvectiveLeray_def, fourierCoeffDist_periodicLerayProj]
   set w := fourierCoeffDist (pmTwoTensorDiv F G) k
   have hl1 : ‖w‖ ≤ ∑ i : Fin 3, ‖w.ofLp i‖ := by
@@ -1141,8 +1148,8 @@ theorem norm_fourierCoeffDist_pmTwoConvectiveLeray_le (F G : ZeroMeanPM 3 (CVec 
     exact (abs_le_of_sq_le_sq' hsq (Finset.sum_nonneg fun i _ ↦ norm_nonneg _)).2
   have hcoord (i : Fin 3) : ‖w.ofLp i‖ ≤ ‖intVec k‖ * ∑ j : Fin 3,
       ∑' ℓ : {ℓ : Fin 3 → ℤ // ℓ ≠ 0 ∧ ℓ ≠ k},
-        ‖(fourierCoeffDist F.toDist ℓ.1).ofLp i‖ *
-          ‖(fourierCoeffDist G.toDist (k - ℓ.1)).ofLp j‖ := by
+        ‖(fourierCoeffDist F.toDist ℓ.val).ofLp i‖ *
+          ‖(fourierCoeffDist G.toDist (k - ℓ.val)).ofLp j‖ := by
     rw [show w.ofLp i = (fourierCoeffDist (pmTwoTensorDiv F G) k).ofLp i from rfl,
       fourierCoeffDist_pmTwoTensorDiv_ofLp, norm_mul, norm_I, one_mul, Finset.mul_sum]
     refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ ↦ ?_)
@@ -1153,8 +1160,8 @@ theorem norm_fourierCoeffDist_pmTwoConvectiveLeray_le (F G : ZeroMeanPM 3 (CVec 
       mul_le_mul hkj htsum (norm_nonneg _) (norm_nonneg (intVec k))
   have hnonneg : 0 ≤ ‖intVec k‖ * ∑ i : Fin 3, ∑ j : Fin 3,
       ∑' ℓ : {ℓ : Fin 3 → ℤ // ℓ ≠ 0 ∧ ℓ ≠ k},
-        ‖(fourierCoeffDist F.toDist ℓ.1).ofLp i‖ *
-          ‖(fourierCoeffDist G.toDist (k - ℓ.1)).ofLp j‖ :=
+        ‖(fourierCoeffDist F.toDist ℓ.val).ofLp i‖ *
+          ‖(fourierCoeffDist G.toDist (k - ℓ.val)).ofLp j‖ :=
     mul_nonneg (norm_nonneg _) (Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦
       tsum_nonneg fun _ ↦ by positivity)
   exact (((norm_periodicLeraySymbol_apply_le k w).trans hl1).trans
@@ -1174,8 +1181,8 @@ theorem norm_fourierCoeffDist_pmTwoConvectiveLeray_le_mul_norm
   have hk_pos : 0 < ‖intVec k‖ := norm_intVec_pos_of_ne_zero hk
   have hij (i j : Fin 3) :
       (∑' ℓ : {ℓ : Fin 3 → ℤ // ℓ ≠ 0 ∧ ℓ ≠ k},
-        ‖(fourierCoeffDist F.toDist ℓ.1).ofLp i‖ *
-          ‖(fourierCoeffDist G.toDist (k - ℓ.1)).ofLp j‖) ≤
+        ‖(fourierCoeffDist F.toDist ℓ.val).ofLp i‖ *
+          ‖(fourierCoeffDist G.toDist (k - ℓ.val)).ofLp j‖) ≤
         latticeConvThreeConst / ‖intVec k‖ * ‖F‖ * ‖G‖ := by
     have h1 := tsum_norm_fourierCoeffDist_mul_sub_subtype_le
       (zeroMeanPMCoord i F) (zeroMeanPMCoord j G) hk

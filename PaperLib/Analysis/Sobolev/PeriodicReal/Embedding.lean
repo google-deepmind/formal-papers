@@ -13,6 +13,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.Fourier.FourierCoeffOn
+import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.Analysis.Sobolev.Circle.LinearODE.DeterminantLine
 import TauCeti.Analysis.Sobolev.Circle.LinearODE.Eigenbasis
 import TauCeti.Analysis.Sobolev.Circle.LinearODE.Family
@@ -48,6 +49,12 @@ real periodic Sobolev spaces `AddCircle.PeriodicH L m` on `AddCircle L`.
   `AddCircle.PeriodicH.norm_sq_deriv_periodicGlue`.
 * **Classical `C²` elliptic regularity**:
   `AddCircle.PeriodicH.contDiff_two_of_hill_eq`, `AddCircle.PeriodicH.ofContDiffTwo`.
+
+## References
+
+* Giovana Alves, Fábio Natali, *Monotonicity of the period map for the equation
+  $-\varphi''+\varphi-\varphi^{k}=0$*, arXiv:2212.07561 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -344,76 +351,10 @@ private theorem isInducing_toℓ2 :
       _ < C * (ε / C) := mul_lt_mul_of_pos_left hx hC
       _ = ε := mul_div_cancel₀ ε hC.ne'
 
-omit hL in
-private instance instSeparableSpaceLpZ :
-    TopologicalSpace.SeparableSpace (lp (fun _ : ℤ ↦ ℂ) 2) := by
-  let Idx := Σ s : Finset ℤ, (s → ℚ × ℚ)
-  let seqOf : Idx → lp (fun _ : ℤ ↦ ℂ) 2 := fun ⟨s, c⟩ ↦
-    ({ val := (fun k ↦ if hk : k ∈ s then ((c ⟨k, hk⟩).1 : ℂ) + ((c ⟨k, hk⟩).2 : ℂ) * I else 0 :
-        PreLp (fun _ : ℤ ↦ ℂ)),
-       property := by
-         change Memℓp _ 2
-         rw [memℓp_gen_iff (by norm_num : 0 < (2 : ℝ≥0∞).toReal)]
-         exact summable_of_ne_finset_zero (s := s) fun k hk ↦ by simp [hk] } :
-      lp (fun _ : ℤ ↦ ℂ) 2)
-  refine ⟨Set.range seqOf, Set.countable_range seqOf, Metric.denseRange_iff.2 fun a ε hε ↦ ?_⟩
-  have hsum : Summable fun k : ℤ ↦ ‖a k‖ ^ 2 := by
-    simpa using a.2.summable (by norm_num : 0 < (2 : ℝ≥0∞).toReal)
-  obtain ⟨s, hs⟩ := Metric.tendsto_atTop.1 hsum.hasSum (ε ^ 2 / 2) (by positivity)
-  let δ : ℝ := ε / (2 * ((s.card : ℝ) + 1))
-  have hδ : 0 < δ := by positivity
-  have hq : ∀ k : s, ∃ q : ℚ × ℚ, ‖a k.1 - ((q.1 : ℂ) + (q.2 : ℂ) * I)‖ < δ := fun k ↦ by
-    obtain ⟨q₁, hq₁⟩ := exists_rat_btwn (sub_lt_self (a k.1).re (half_pos hδ))
-    obtain ⟨q₂, hq₂⟩ := exists_rat_btwn (sub_lt_self (a k.1).im (half_pos hδ))
-    refine ⟨(q₁, q₂), ?_⟩
-    have hre : |(a k.1).re - (q₁ : ℝ)| < δ / 2 := abs_sub_lt_iff.2 ⟨by linarith, by linarith⟩
-    have him : |(a k.1).im - (q₂ : ℝ)| < δ / 2 := abs_sub_lt_iff.2 ⟨by linarith, by linarith⟩
-    calc ‖a k.1 - ((q₁ : ℂ) + (q₂ : ℂ) * I)‖
-        ≤ |(a k.1 - ((q₁ : ℂ) + (q₂ : ℂ) * I)).re| +
-            |(a k.1 - ((q₁ : ℂ) + (q₂ : ℂ) * I)).im| := Complex.norm_le_abs_re_add_abs_im _
-      _ = |(a k.1).re - (q₁ : ℝ)| + |(a k.1).im - (q₂ : ℝ)| := by simp
-      _ < δ / 2 + δ / 2 := add_lt_add hre him
-      _ = δ := add_halves δ
-  choose c hc using hq
-  refine ⟨⟨s, c⟩, ?_⟩
-  rw [dist_eq_norm, lp.norm_eq_tsum_rpow (by norm_num : 0 < (2 : ℝ≥0∞).toReal)]
-  simp only [ENNReal.toReal_ofNat, Real.rpow_two]
-  rw [← Real.sqrt_eq_rpow]
-  refine (Real.sqrt_lt' hε).2 ?_
-  have hdiff_sum : Summable fun k : ℤ ↦ ‖(a - seqOf ⟨s, c⟩) k‖ ^ 2 := by
-    simpa using (a - seqOf ⟨s, c⟩).2.summable (by norm_num : 0 < (2 : ℝ≥0∞).toReal)
-  have hfin (g : ℤ → ℝ) : (∑' k : ℤ, if k ∈ s then g k else 0) = ∑ k ∈ s, g k := by
-    rw [tsum_eq_sum (s := s) (fun k hk ↦ ite_eq_right_iff.2 fun h ↦ absurd h hk)]
-    exact Finset.sum_congr rfl fun k hk ↦ ite_eq_left_iff.2 fun h ↦ absurd hk h
-  have hsplit_fn (g : ℤ → ℝ) (hg : Summable g) (hgn : ∀ k, 0 ≤ g k) :
-      (∑ k ∈ s, g k) + (∑' k : ℤ, if k ∈ s then (0 : ℝ) else g k) = ∑' k : ℤ, g k := by
-    rw [← hfin, ← Summable.tsum_add
-      (hg.of_nonneg_of_le (fun k ↦ by split_ifs <;> [exact hgn k; exact le_rfl])
-        (fun k ↦ by split_ifs <;> [exact le_rfl; exact hgn k]))
-      (hg.of_nonneg_of_le (fun k ↦ by split_ifs <;> [exact le_rfl; exact hgn k])
-        (fun k ↦ by split_ifs <;> [exact hgn k; exact le_rfl]))]
-    exact tsum_congr fun k ↦ by by_cases hk : k ∈ s <;> simp [hk]
-  have h1 : (∑ k ∈ s, ‖(a - seqOf ⟨s, c⟩) k‖ ^ 2) < ε ^ 2 / 2 := by
-    calc (∑ k ∈ s, ‖(a - seqOf ⟨s, c⟩) k‖ ^ 2)
-        ≤ ∑ _k ∈ s, δ ^ 2 := Finset.sum_le_sum fun k hk ↦ pow_le_pow_left₀ (norm_nonneg _)
-            (by rw [lp.coeFn_sub, Pi.sub_apply]; simpa [seqOf, hk] using (hc ⟨k, hk⟩).le) 2
-      _ = (s.card : ℝ) * δ ^ 2 := by simp
-      _ < ((s.card : ℝ) + 1) * (ε / (2 * ((s.card : ℝ) + 1))) ^ 2 := by gcongr; linarith
-      _ = ε ^ 2 / (4 * ((s.card : ℝ) + 1)) := by field_simp; norm_num
-      _ < ε ^ 2 / 2 := by gcongr; linarith [(Nat.cast_nonneg (α := ℝ) s.card)]
-  have h2 : (∑' k : ℤ, if k ∈ s then (0 : ℝ) else ‖a k‖ ^ 2) < ε ^ 2 / 2 := by
-    have htot := hsplit_fn (fun k ↦ ‖a k‖ ^ 2) hsum (fun _ ↦ sq_nonneg _)
-    have hdist := hs s Subset.rfl
-    rw [Real.dist_eq, abs_sub_lt_iff] at hdist; linarith
-  have htot_diff := hsplit_fn (fun k ↦ ‖(a - seqOf ⟨s, c⟩) k‖ ^ 2) hdiff_sum (fun _ ↦ sq_nonneg _)
-  have hout_eq : (∑' k : ℤ, if k ∈ s then (0 : ℝ) else ‖(a - seqOf ⟨s, c⟩) k‖ ^ 2) =
-      ∑' k : ℤ, if k ∈ s then (0 : ℝ) else ‖a k‖ ^ 2 :=
-    tsum_congr fun k ↦ by
-      rw [lp.coeFn_sub, Pi.sub_apply]; by_cases hk : k ∈ s <;> simp [hk, seqOf]
-  linarith
-
 private instance instSecondCountablePeriodicH1 : SecondCountableTopology (PeriodicH L 1) :=
   have : Fact (1 ≤ (2 : ℝ≥0∞)) := ⟨by norm_num⟩
+  have : TopologicalSpace.SeparableSpace (lp (fun _ : ℤ ↦ ℂ) 2) :=
+    lp.separableSpace (by norm_num)
   have : SecondCountableTopology (lp (fun _ : ℤ ↦ ℂ) 2) :=
     UniformSpace.secondCountable_of_separable (lp (fun _ : ℤ ↦ ℂ) 2)
   (isInducing_toℓ2 L).secondCountableTopology
@@ -762,10 +703,10 @@ private theorem exists_abs_witness (u : PeriodicH L 1) :
       fun n _ ↦ ((continuous_const.mul
         (fourier (T := L) n).continuous).integrable_of_hasCompactSupport
           (HasCompactSupport.of_compactSpace _))
-    rw [← Finset.sum_fn, fourierCoeff.sum (Finset.Icc (-(m : ℤ)) m)
+    rw [← Finset.sum_fn, fourierCoeff_sum (Finset.Icc (-(m : ℤ)) m)
       (fun n x ↦ (u.toCircleSobolev L 1).coeff n * fourier (T := L) n x) hint]
     simp_rw [← smul_eq_mul, ← Pi.smul_def]
-    simp only [Finset.sum_apply, fourierCoeff.const_smul, smul_eq_mul, fourierCoeff_fourier,
+    simp only [Finset.sum_apply, fourierCoeff_const_smul, smul_eq_mul, fourierCoeff_fourier,
       Pi.single_apply]
     by_cases hk : k ∈ Finset.Icc (-(m : ℤ)) m
     · rw [ite_eq_left_iff.2 fun h ↦ absurd hk h, Finset.sum_eq_single k]
@@ -1015,7 +956,7 @@ private lemma memLp_liftIoc_glueFun {a b : ℝ} (habL : b - a ≤ L)
   have hgL2 : MemLp (glueFun b g) 2 (volume.restrict (Set.Ioc a (a + L))) :=
     MemLp.of_bound hmeas_on (max M 0) (ae_restrict_of_forall_mem measurableSet_Ioc hbound)
   simp only [AddCircle.liftIoc, Set.domRestrict_def, Function.comp_def]
-  exact hgL2.comp_measurePreserving ((MeasureTheory.measurePreserving_subtype_coe
+  exact hgL2.comp_measurePreserving ((MeasureTheory.measurePreserving_subtypeVal
     measurableSet_Ioc).comp (AddCircle.measurePreserving_equivIoc L))
 
 private lemma liftIoc_glueFun_coe_of_mem_Icc {a b x : ℝ} (habL : b - a ≤ L)

@@ -63,6 +63,12 @@ intersection has cardinality `i` (requiring `s ≠ t` for looplessness when `k =
   `SimpleGraph.nonempty_iso_generalizedJohnsonGraph_fin_five_three_two`,
   `SimpleGraph.isRegularOfDegree_generalizedJohnsonGraph_fin_four_two_zero`,
   `SimpleGraph.generalizedJohnsonGraph_fin_three_two_two_eq_bot`
+
+## References
+
+* John S. Caughman, Ari J. Herman, Taiyo S. Terada, *The girth, odd girth, distance function,
+  and diameter of generalized Johnson graphs*, arXiv:2304.02864 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -82,42 +88,42 @@ distinct `k`-subsets `s` and `t` are adjacent if and only if `(s.1 ∩ t.1).card
 `s ≠ t` ensures looplessness when `k = i`. -/
 def generalizedJohnsonGraph (V : Type*) [DecidableEq V] (k i : ℕ) :
     SimpleGraph {s : Finset V // s.card = k} where
-  Adj s t := s ≠ t ∧ (s.1 ∩ t.1).card = i
+  Adj s t := s ≠ t ∧ (s.val ∩ t.val).card = i
   symm.symm _ _ h := ⟨h.1.symm, by rw [Finset.inter_comm]; exact h.2⟩
   loopless := ⟨fun _ h ↦ h.1 rfl⟩
 
 /-- Definitional unfolding of `SimpleGraph.generalizedJohnsonGraph` adjacency. -/
 theorem generalizedJohnsonGraph_def (V : Type*) [DecidableEq V] (k i : ℕ) :
-    (generalizedJohnsonGraph V k i).Adj = fun s t ↦ s ≠ t ∧ (s.1 ∩ t.1).card = i := rfl
+    (generalizedJohnsonGraph V k i).Adj = fun s t ↦ s ≠ t ∧ (s.val ∩ t.val).card = i := rfl
 
 /-- Adjacency characterization for `SimpleGraph.generalizedJohnsonGraph`. -/
 @[simp, grind =] theorem generalizedJohnsonGraph_adj [DecidableEq V] (k i : ℕ)
     (s t : {s : Finset V // s.card = k}) :
-    (generalizedJohnsonGraph V k i).Adj s t ↔ s ≠ t ∧ (s.1 ∩ t.1).card = i := Iff.rfl
+    (generalizedJohnsonGraph V k i).Adj s t ↔ s ≠ t ∧ (s.val ∩ t.val).card = i := Iff.rfl
 
 /-- When `k ≠ i`, adjacency in `generalizedJohnsonGraph V k i` reduces to `(s.1 ∩ t.1).card = i`
 without an explicit inequality side condition. -/
 theorem generalizedJohnsonGraph_adj_iff_of_ne [DecidableEq V] {k i : ℕ} (hne : k ≠ i)
     (s t : {s : Finset V // s.card = k}) :
-    (generalizedJohnsonGraph V k i).Adj s t ↔ (s.1 ∩ t.1).card = i := by
+    (generalizedJohnsonGraph V k i).Adj s t ↔ (s.val ∩ t.val).card = i := by
   refine ⟨fun h ↦ h.2, fun h ↦ ⟨fun heq ↦ hne ?_, h⟩⟩
   subst heq
-  rw [Finset.inter_self, s.2] at h
+  rw [Finset.inter_self, s.property] at h
   exact h
 
 /-- Decidable adjacency for `SimpleGraph.generalizedJohnsonGraph`. -/
 instance instDecidableRelGeneralizedJohnsonGraphAdj [DecidableEq V] (k i : ℕ) :
     DecidableRel (generalizedJohnsonGraph V k i).Adj :=
-  fun s t ↦ inferInstanceAs (Decidable (s ≠ t ∧ (s.1 ∩ t.1).card = i))
+  fun s t ↦ inferInstanceAs (Decidable (s ≠ t ∧ (s.val ∩ t.val).card = i))
 
 /-- When `k ≠ i`, two `k`-subsets are adjacent in `generalizedJohnsonGraph V k i` if and only if
 `(s.1 ∪ t.1).card + i = 2 * k`. -/
 theorem generalizedJohnsonGraph_adj_iff_card_union_add [DecidableEq V] {k i : ℕ} (hne : k ≠ i)
     (s t : {s : Finset V // s.card = k}) :
-    (generalizedJohnsonGraph V k i).Adj s t ↔ (s.1 ∪ t.1).card + i = 2 * k := by
+    (generalizedJohnsonGraph V k i).Adj s t ↔ (s.val ∪ t.val).card + i = 2 * k := by
   rw [generalizedJohnsonGraph_adj_iff_of_ne hne]
-  have h := Finset.card_union_add_card_inter s.1 t.1
-  rw [s.2, t.2] at h
+  have h := Finset.card_union_add_card_inter s.val t.val
+  rw [s.property, t.property] at h
   omega
 
 end Core
@@ -155,13 +161,13 @@ theorem generalizedJohnsonGraph_eq_bot_of_le (V : Type*) [DecidableEq V] {k i : 
   ext s t
   simp only [generalizedJohnsonGraph_adj, bot_adj, iff_false, not_and]
   intro hne hcard
-  have hsub : (s.1 ∩ t.1).card ≤ k :=
-    (Finset.card_le_card Finset.inter_subset_left).trans_eq s.2
-  have hkeq : (s.1 ∩ t.1).card = k := by omega
-  have hs : s.1 ∩ t.1 = s.1 :=
-    Finset.eq_of_subset_of_card_le Finset.inter_subset_left (by rw [hkeq, s.2])
-  have ht : s.1 ∩ t.1 = t.1 :=
-    Finset.eq_of_subset_of_card_le Finset.inter_subset_right (by rw [hkeq, t.2])
+  have hsub : (s.val ∩ t.val).card ≤ k :=
+    (Finset.card_le_card Finset.inter_subset_left).trans_eq s.property
+  have hkeq : (s.val ∩ t.val).card = k := by omega
+  have hs : s.val ∩ t.val = s.val :=
+    Finset.eq_of_subset_of_card_le Finset.inter_subset_left (by rw [hkeq, s.property])
+  have ht : s.val ∩ t.val = t.val :=
+    Finset.eq_of_subset_of_card_le Finset.inter_subset_right (by rw [hkeq, t.property])
   exact hne (Subtype.ext (hs.symm.trans ht))
 
 /-- Whenever `i = k`, `generalizedJohnsonGraph V k k` is edgeless. -/
@@ -175,10 +181,10 @@ theorem generalizedJohnsonGraph_eq_bot_of_card_le [Fintype V] [DecidableEq V] {k
   ext s t
   simp only [generalizedJohnsonGraph_adj, bot_adj, iff_false, not_and]
   intro hne _
-  have hs : s.1 = Finset.univ :=
-    Finset.eq_univ_of_card s.1 (by have := s.1.card_le_univ; have := s.2; omega)
-  have ht : t.1 = Finset.univ :=
-    Finset.eq_univ_of_card t.1 (by have := t.1.card_le_univ; have := t.2; omega)
+  have hs : s.val = Finset.univ :=
+    Finset.eq_univ_of_card s.val (by have := s.val.card_le_univ; have := s.property; omega)
+  have ht : t.val = Finset.univ :=
+    Finset.eq_univ_of_card t.val (by have := t.val.card_le_univ; have := t.property; omega)
   exact hne (Subtype.ext (hs.trans ht.symm))
 
 /-- Whenever `Fintype.card V + i < 2 * k`, `generalizedJohnsonGraph V k i` is edgeless. -/
@@ -187,9 +193,9 @@ theorem generalizedJohnsonGraph_eq_bot_of_two_mul_gt_add [Fintype V] [DecidableE
   ext s t
   simp only [generalizedJohnsonGraph_adj, bot_adj, iff_false, not_and]
   intro _ hcard
-  have hu := Finset.card_union_add_card_inter s.1 t.1
-  have huniv : (s.1 ∪ t.1).card ≤ Fintype.card V := Finset.card_le_univ _
-  rw [s.2, t.2, hcard] at hu
+  have hu := Finset.card_union_add_card_inter s.val t.val
+  have huniv : (s.val ∪ t.val).card ≤ Fintype.card V := Finset.card_le_univ _
+  rw [s.property, t.property, hcard] at hu
   omega
 
 /-- When `Fintype.card V = 2 * k` and `0 < k`, two `k`-subsets are adjacent in
@@ -197,13 +203,14 @@ theorem generalizedJohnsonGraph_eq_bot_of_two_mul_gt_add [Fintype V] [DecidableE
 theorem generalizedJohnsonGraph_adj_iff_compl_of_card_eq_two_mul [Fintype V] [DecidableEq V]
     {k : ℕ} (hcard : Fintype.card V = 2 * k) (hk : 0 < k)
     (s t : {s : Finset V // s.card = k}) :
-    (generalizedJohnsonGraph V k 0).Adj s t ↔ t.1 = s.1ᶜ := by
+    (generalizedJohnsonGraph V k 0).Adj s t ↔ t.val = s.valᶜ := by
   rw [generalizedJohnsonGraph_adj_iff_of_ne (by omega)]
   refine ⟨fun hzero ↦ ?_, fun ht ↦ ?_⟩
-  · have hdisj : Disjoint s.1 t.1 :=
+  · have hdisj : Disjoint s.val t.val :=
       Finset.disjoint_iff_inter_eq_empty.mpr (Finset.card_eq_zero.mp hzero)
-    have hsub : t.1 ⊆ s.1ᶜ := Finset.subset_compl_iff_disjoint_left.mpr hdisj
-    have hcc : (s.1ᶜ).card ≤ t.1.card := by rw [Finset.card_compl, hcard, s.2, t.2]; omega
+    have hsub : t.val ⊆ s.valᶜ := Finset.subset_compl_iff_disjoint_left.mpr hdisj
+    have hcc : (s.valᶜ).card ≤ t.val.card := by
+        rw [Finset.card_compl, hcard, s.property, t.property]; omega
     exact Finset.eq_of_subset_of_card_le hsub hcc
   · rw [ht, Finset.disjoint_iff_inter_eq_empty.mp disjoint_compl_right, Finset.card_empty]
 
@@ -214,7 +221,7 @@ theorem isRegularOfDegree_generalizedJohnsonGraph_two_mul_zero [Fintype V] [Deci
     (generalizedJohnsonGraph V k 0).IsRegularOfDegree 1 := by
   intro s
   let sc : {u : Finset V // u.card = k} :=
-    ⟨s.1ᶜ, by rw [Finset.card_compl, s.2, hcard]; omega⟩
+    ⟨s.valᶜ, by rw [Finset.card_compl, s.property, hcard]; omega⟩
   have hnf : (generalizedJohnsonGraph V k 0).neighborFinset s = {sc} := by
     ext t
     rw [mem_neighborFinset, Finset.mem_singleton, Subtype.ext_iff]
@@ -231,29 +238,29 @@ theorem exists_iso_disjointUnion_top_fin_two_of_two_mul_zero [Fintype V] [Decida
   have hpos : 0 < Fintype.card V := by omega
   obtain ⟨v₀⟩ := Fintype.card_pos_iff.mp hpos
   let U := {s : Finset V // s.card = k}
-  let comp (s : U) : U := ⟨s.1ᶜ, by rw [Finset.card_compl, s.2, hcard]; omega⟩
-  have hcomp_inv (s : U) : comp (comp s) = s := Subtype.ext (compl_compl s.1)
-  let A := {s : U // v₀ ∈ s.1}
+  let comp (s : U) : U := ⟨s.valᶜ, by rw [Finset.card_compl, s.property, hcard]; omega⟩
+  have hcomp_inv (s : U) : comp (comp s) = s := Subtype.ext (compl_compl s.val)
+  let A := {s : U // v₀ ∈ s.val}
   let n := Fintype.card A
   let eA : A ≃ Fin n := Fintype.equivFin A
   let φ_to (p : Σ _ : Fin n, Fin 2) : U :=
     match p.2 with
-    | 0 => (eA.symm p.1).1
-    | 1 => comp (eA.symm p.1).1
+    | 0 => (eA.symm p.1).val
+    | 1 => comp (eA.symm p.1).val
   let φ_inv (s : U) : Σ _ : Fin n, Fin 2 :=
-    if hs : v₀ ∈ s.1 then ⟨eA ⟨s, hs⟩, 0⟩
+    if hs : v₀ ∈ s.val then ⟨eA ⟨s, hs⟩, 0⟩
     else ⟨eA ⟨comp s, Finset.mem_compl.mpr hs⟩, 1⟩
   have hleft : ∀ p : Σ _ : Fin n, Fin 2, φ_inv (φ_to p) = p := by
     rintro ⟨i, x⟩
     fin_cases x
-    · have hv : v₀ ∈ (eA.symm i).1.1 := (eA.symm i).2
+    · have hv : v₀ ∈ (eA.symm i).val.val := (eA.symm i).property
       simp [φ_to, φ_inv, hv]
-    · have hv : v₀ ∉ (comp (eA.symm i).1).1 := by
-        simpa [comp, Finset.mem_compl] using (eA.symm i).2
+    · have hv : v₀ ∉ (comp (eA.symm i).val).val := by
+        simpa [comp, Finset.mem_compl] using (eA.symm i).property
       simp [φ_to, φ_inv, hv, hcomp_inv]
   have hright : ∀ s : U, φ_to (φ_inv s) = s := by
     intro s
-    by_cases hs : v₀ ∈ s.1
+    by_cases hs : v₀ ∈ s.val
     · simp [φ_inv, φ_to, hs]
     · simp [φ_inv, φ_to, hs, hcomp_inv]
   let φ : (Σ _ : Fin n, Fin 2) ≃ U := ⟨φ_to, φ_inv, hleft, hright⟩
@@ -273,24 +280,24 @@ theorem exists_iso_disjointUnion_top_fin_two_of_two_mul_zero [Fintype V] [Decida
         simp only [disjointUnion_adj, top_adj, ne_eq]
         fin_cases x <;> fin_cases y <;> dsimp only
         · refine ⟨fun heq ↦ ?_, fun ⟨h, hne⟩ ↦ by subst h; exact (hne rfl).elim⟩
-          have hval : (eA.symm j).1.1 = (eA.symm i).1.1ᶜ := by simpa [φ, φ_to] using heq
-          have hmem : v₀ ∈ (eA.symm i).1.1ᶜ := hval ▸ (eA.symm j).2
-          exact (Finset.mem_compl.mp hmem (eA.symm i).2).elim
+          have hval : (eA.symm j).val.val = (eA.symm i).val.valᶜ := by simpa [φ, φ_to] using heq
+          have hmem : v₀ ∈ (eA.symm i).val.valᶜ := hval ▸ (eA.symm j).property
+          exact (Finset.mem_compl.mp hmem (eA.symm i).property).elim
         · refine ⟨fun heq ↦ ?_, fun ⟨hij, _⟩ ↦ by subst hij; rfl⟩
-          have hval : (eA.symm j).1.1 = (eA.symm i).1.1 :=
+          have hval : (eA.symm j).val.val = (eA.symm i).val.val :=
             compl_inj_iff.mp (by simpa [φ, φ_to, comp] using heq)
           obtain rfl : i = j := (eA.symm.injective (Subtype.ext (Subtype.ext hval))).symm
           exact ⟨rfl, by simp⟩
         · refine ⟨fun heq ↦ ?_, fun ⟨hij, _⟩ ↦ by subst hij; simp [φ, φ_to, comp]⟩
-          have hval : (eA.symm j).1.1 = (eA.symm i).1.1 := by
+          have hval : (eA.symm j).val.val = (eA.symm i).val.val := by
             simpa [φ, φ_to, comp] using heq
           obtain rfl : i = j := (eA.symm.injective (Subtype.ext (Subtype.ext hval))).symm
           exact ⟨rfl, by simp⟩
         · refine ⟨fun heq ↦ ?_, fun ⟨h, hne⟩ ↦ by subst h; exact (hne rfl).elim⟩
-          have hval : (eA.symm j).1.1ᶜ = (eA.symm i).1.1 := by
+          have hval : (eA.symm j).val.valᶜ = (eA.symm i).val.val := by
             simpa [φ, φ_to, comp] using heq
-          have hmem : v₀ ∈ (eA.symm j).1.1ᶜ := hval ▸ (eA.symm i).2
-          exact (Finset.mem_compl.mp hmem (eA.symm j).2).elim }
+          have hmem : v₀ ∈ (eA.symm j).val.valᶜ := hval ▸ (eA.symm i).property
+          exact (Finset.mem_compl.mp hmem (eA.symm j).property).elim }
   exact ⟨n, hcard_n, ⟨iso.symm⟩⟩
 
 end BoundaryCases
@@ -305,18 +312,18 @@ variable {V W U : Type*}
 `generalizedJohnsonGraph V k i ↪g generalizedJohnsonGraph W k i` from `f : V ↪ W`. -/
 def generalizedJohnsonGraphMap [DecidableEq V] [DecidableEq W] (f : V ↪ W) (k i : ℕ) :
     generalizedJohnsonGraph V k i ↪g generalizedJohnsonGraph W k i where
-  toFun s := ⟨s.1.map f, by simp [s.2]⟩
+  toFun s := ⟨s.val.map f, by simp [s.property]⟩
   inj' _ _ h := Subtype.ext (Finset.map_injective f (congrArg Subtype.val h))
   map_rel_iff' {s t} := by
-    change (⟨s.1.map f, _⟩ : {u : Finset W // u.card = k}) ≠ ⟨t.1.map f, _⟩ ∧
-        (s.1.map f ∩ t.1.map f).card = i ↔ s ≠ t ∧ (s.1 ∩ t.1).card = i
+    change (⟨s.val.map f, _⟩ : {u : Finset W // u.card = k}) ≠ ⟨t.val.map f, _⟩ ∧
+        (s.val.map f ∩ t.val.map f).card = i ↔ s ≠ t ∧ (s.val ∩ t.val).card = i
     rw [← Finset.map_inter, Finset.card_map]
     simp [Subtype.ext_iff, Finset.map_inj]
 
 /-- Underlying finset of `generalizedJohnsonGraphMap f k i s`. -/
 @[simp, grind =] theorem generalizedJohnsonGraphMap_apply_val [DecidableEq V] [DecidableEq W]
     (f : V ↪ W) (k i : ℕ) (s : {s : Finset V // s.card = k}) :
-    (generalizedJohnsonGraphMap f k i s).1 = s.1.map f := rfl
+    (generalizedJohnsonGraphMap f k i s).val = s.val.map f := rfl
 
 /-- Identity functoriality for `generalizedJohnsonGraphMap`. -/
 theorem generalizedJohnsonGraphMap_id [DecidableEq V] (k i : ℕ) :
@@ -334,8 +341,8 @@ theorem generalizedJohnsonGraphMap_comp [DecidableEq V] [DecidableEq W] [Decidab
 `generalizedJohnsonGraph V k i ≃g generalizedJohnsonGraph W k i` from `e : V ≃ W`. -/
 def generalizedJohnsonGraphIso [DecidableEq V] [DecidableEq W] (e : V ≃ W) (k i : ℕ) :
     generalizedJohnsonGraph V k i ≃g generalizedJohnsonGraph W k i where
-  toFun s := ⟨s.1.map e.toEmbedding, by simp [s.2]⟩
-  invFun t := ⟨t.1.map e.symm.toEmbedding, by simp [t.2]⟩
+  toFun s := ⟨s.val.map e.toEmbedding, by simp [s.property]⟩
+  invFun t := ⟨t.val.map e.symm.toEmbedding, by simp [t.property]⟩
   left_inv _ := by ext x; simp
   right_inv _ := by ext y; simp
   map_rel_iff' := (generalizedJohnsonGraphMap e.toEmbedding k i).map_rel_iff'
@@ -343,12 +350,12 @@ def generalizedJohnsonGraphIso [DecidableEq V] [DecidableEq W] (e : V ≃ W) (k 
 /-- Underlying finset of `generalizedJohnsonGraphIso e k i s`. -/
 @[simp, grind =] theorem generalizedJohnsonGraphIso_apply_val [DecidableEq V] [DecidableEq W]
     (e : V ≃ W) (k i : ℕ) (s : {s : Finset V // s.card = k}) :
-    (generalizedJohnsonGraphIso e k i s).1 = s.1.map e.toEmbedding := rfl
+    (generalizedJohnsonGraphIso e k i s).val = s.val.map e.toEmbedding := rfl
 
 /-- Underlying finset of `(generalizedJohnsonGraphIso e k i).symm t`. -/
 @[simp, grind =] theorem generalizedJohnsonGraphIso_symm_apply_val [DecidableEq V] [DecidableEq W]
     (e : V ≃ W) (k i : ℕ) (t : {t : Finset W // t.card = k}) :
-    ((generalizedJohnsonGraphIso e k i).symm t).1 = t.1.map e.symm.toEmbedding := rfl
+    ((generalizedJohnsonGraphIso e k i).symm t).val = t.val.map e.symm.toEmbedding := rfl
 
 /-- Identity functoriality for `generalizedJohnsonGraphIso`. -/
 theorem generalizedJohnsonGraphIso_refl [DecidableEq V] (k i : ℕ) :
@@ -373,38 +380,39 @@ def generalizedJohnsonGraphComplIso [Fintype V] [DecidableEq V] {k i : ℕ}
     (hk : k ≤ Fintype.card V) (hi : 2 * k ≤ Fintype.card V + i) :
     generalizedJohnsonGraph V k i ≃g
       generalizedJohnsonGraph V (Fintype.card V - k) (Fintype.card V + i - 2 * k) where
-  toFun s := ⟨s.1ᶜ, by rw [Finset.card_compl, s.2]⟩
-  invFun t := ⟨t.1ᶜ, by rw [Finset.card_compl, t.2]; omega⟩
-  left_inv s := Subtype.ext (compl_compl s.1)
-  right_inv t := Subtype.ext (compl_compl t.1)
+  toFun s := ⟨s.valᶜ, by rw [Finset.card_compl, s.property]⟩
+  invFun t := ⟨t.valᶜ, by rw [Finset.card_compl, t.property]; omega⟩
+  left_inv s := Subtype.ext (compl_compl s.val)
+  right_inv t := Subtype.ext (compl_compl t.val)
   map_rel_iff' {s t} := by
-    change (⟨s.1ᶜ, _⟩ : {u : Finset V // u.card = Fintype.card V - k}) ≠ ⟨t.1ᶜ, _⟩ ∧
-        (s.1ᶜ ∩ t.1ᶜ).card = Fintype.card V + i - 2 * k ↔ s ≠ t ∧ (s.1 ∩ t.1).card = i
-    have hne_iff : (⟨s.1ᶜ, by rw [Finset.card_compl, s.2]⟩ :
+    change (⟨s.valᶜ, _⟩ : {u : Finset V // u.card = Fintype.card V - k}) ≠ ⟨t.valᶜ, _⟩ ∧
+        (s.valᶜ ∩ t.valᶜ).card = Fintype.card V + i - 2 * k ↔ s ≠ t ∧ (s.val ∩ t.val).card = i
+    have hne_iff : (⟨s.valᶜ, by rw [Finset.card_compl, s.property]⟩ :
         {u : Finset V // u.card = Fintype.card V - k}) ≠
-        ⟨t.1ᶜ, by rw [Finset.card_compl, t.2]⟩ ↔ s ≠ t := by
+        ⟨t.valᶜ, by rw [Finset.card_compl, t.property]⟩ ↔ s ≠ t := by
       simp [Subtype.ext_iff]
-    have hcomp : s.1ᶜ ∩ t.1ᶜ = (s.1 ∪ t.1)ᶜ := (Finset.compl_union s.1 t.1).symm
-    have hcard_c : (s.1ᶜ ∩ t.1ᶜ).card = Fintype.card V - (s.1 ∪ t.1).card := by
+    have hcomp : s.valᶜ ∩ t.valᶜ = (s.val ∪ t.val)ᶜ := (Finset.compl_union s.val t.val).symm
+    have hcard_c : (s.valᶜ ∩ t.valᶜ).card = Fintype.card V - (s.val ∪ t.val).card := by
       rw [hcomp, Finset.card_compl]
-    have hcard_ui := Finset.card_union_add_card_inter s.1 t.1
-    rw [s.2, t.2] at hcard_ui
-    have huniv : (s.1 ∪ t.1).card ≤ Fintype.card V := Finset.card_le_univ _
-    have hcard_iff : (s.1ᶜ ∩ t.1ᶜ).card = Fintype.card V + i - 2 * k ↔
-        (s.1 ∩ t.1).card = i := by
+    have hcard_ui := Finset.card_union_add_card_inter s.val t.val
+    rw [s.property, t.property] at hcard_ui
+    have huniv : (s.val ∪ t.val).card ≤ Fintype.card V := Finset.card_le_univ _
+    have hcard_iff : (s.valᶜ ∩ t.valᶜ).card = Fintype.card V + i - 2 * k ↔
+        (s.val ∩ t.val).card = i := by
       omega
     exact and_congr hne_iff hcard_iff
 
 /-- Underlying finset of `generalizedJohnsonGraphComplIso hk hi s`. -/
 @[simp, grind =] theorem generalizedJohnsonGraphComplIso_apply_val [Fintype V] [DecidableEq V]
     {k i : ℕ} (hk : k ≤ Fintype.card V) (hi : 2 * k ≤ Fintype.card V + i)
-    (s : {s : Finset V // s.card = k}) : (generalizedJohnsonGraphComplIso hk hi s).1 = s.1ᶜ := rfl
+    (s : {s : Finset V // s.card = k}) : (generalizedJohnsonGraphComplIso hk hi s).val =
+        s.valᶜ := rfl
 
 /-- Underlying finset of `(generalizedJohnsonGraphComplIso hk hi).symm t`. -/
 @[simp, grind =] theorem generalizedJohnsonGraphComplIso_symm_apply_val [Fintype V] [DecidableEq V]
     {k i : ℕ} (hk : k ≤ Fintype.card V) (hi : 2 * k ≤ Fintype.card V + i)
     (t : {t : Finset V // t.card = Fintype.card V - k}) :
-    ((generalizedJohnsonGraphComplIso hk hi).symm t).1 = t.1ᶜ := rfl
+    ((generalizedJohnsonGraphComplIso hk hi).symm t).val = t.valᶜ := rfl
 
 private def equivOfFourPart [Fintype V] [DecidableEq V] {A₁ A₂ A₃ A₄ : Finset V}
     (h12 : Disjoint A₁ A₂) (h13 : Disjoint A₁ A₃) (h14 : Disjoint A₁ A₄)
@@ -501,24 +509,24 @@ private lemma exists_perm_map_pair_finset [Finite V] [DecidableEq V] {s t s' t' 
   let π : Equiv.Perm V := eA.trans (e1234.trans eB.symm)
   have hπ₁ (x : V) (h1 : x ∈ A₁) : π x ∈ B₁ := by
     have he : eA x = .inl (.inl ⟨x, h1⟩) := by simp [eA, equivOfFourPart, h1]
-    have hval : π x = (e1 ⟨x, h1⟩).1 := by simp [π, he, e1234, eB, equivOfFourPart]
-    exact hval ▸ (e1 ⟨x, h1⟩).2
+    have hval : π x = (e1 ⟨x, h1⟩).val := by simp [π, he, e1234, eB, equivOfFourPart]
+    exact hval ▸ (e1 ⟨x, h1⟩).property
   have hπ₂ (x : V) (h1 : x ∉ A₁) (h2 : x ∈ A₂) : π x ∈ B₂ := by
     have he : eA x = .inl (.inr ⟨x, h2⟩) := by simp [eA, equivOfFourPart, h1, h2]
-    have hval : π x = (e2 ⟨x, h2⟩).1 := by simp [π, he, e1234, eB, equivOfFourPart]
-    exact hval ▸ (e2 ⟨x, h2⟩).2
+    have hval : π x = (e2 ⟨x, h2⟩).val := by simp [π, he, e1234, eB, equivOfFourPart]
+    exact hval ▸ (e2 ⟨x, h2⟩).property
   have hπ₃ (x : V) (h1 : x ∉ A₁) (h2 : x ∉ A₂) (h3 : x ∈ A₃) : π x ∈ B₃ := by
     have he : eA x = .inr (.inl ⟨x, h3⟩) := by simp [eA, equivOfFourPart, h1, h2, h3]
-    have hval : π x = (e3 ⟨x, h3⟩).1 := by simp [π, he, e1234, eB, equivOfFourPart]
-    exact hval ▸ (e3 ⟨x, h3⟩).2
+    have hval : π x = (e3 ⟨x, h3⟩).val := by simp [π, he, e1234, eB, equivOfFourPart]
+    exact hval ▸ (e3 ⟨x, h3⟩).property
   have hπ₄ (x : V) (h1 : x ∉ A₁) (h2 : x ∉ A₂) (h3 : x ∉ A₃) : π x ∈ B₄ := by
     have h4 : x ∈ A₄ := by
       have hx := hUA ▸ Finset.mem_univ x
       simp only [Finset.mem_union] at hx
       tauto
     have he : eA x = .inr (.inr ⟨x, h4⟩) := by simp [eA, equivOfFourPart, h1, h2, h3]
-    have hval : π x = (e4 ⟨x, h4⟩).1 := by simp [π, he, e1234, eB, equivOfFourPart]
-    exact hval ▸ (e4 ⟨x, h4⟩).2
+    have hval : π x = (e4 ⟨x, h4⟩).val := by simp [π, he, e1234, eB, equivOfFourPart]
+    exact hval ▸ (e4 ⟨x, h4⟩).property
   have hmem_s (x : V) : π x ∈ s' ↔ x ∈ s := by
     by_cases h1 : x ∈ A₁
     · exact ⟨fun _ ↦ (Finset.mem_inter.mp h1).1, fun _ ↦ (Finset.mem_inter.mp (hπ₁ x h1)).1⟩
@@ -565,11 +573,11 @@ private lemma exists_perm_map_pair_finset [Finite V] [DecidableEq V] {s t s' t' 
 `(s', t')` of `k`-subsets of a finite type `V` have equal intersection cardinality, there is an
 automorphism of `generalizedJohnsonGraph V k i` sending `s` to `s'` and `t` to `t'`. -/
 theorem exists_iso_generalizedJohnsonGraph_pair [Finite V] [DecidableEq V] (k i : ℕ)
-    {s t s' t' : {s : Finset V // s.card = k}} (h : (s.1 ∩ t.1).card = (s'.1 ∩ t'.1).card) :
+    {s t s' t' : {s : Finset V // s.card = k}} (h : (s.val ∩ t.val).card = (s'.val ∩ t'.val).card) :
     ∃ e : generalizedJohnsonGraph V k i ≃g generalizedJohnsonGraph V k i,
       e s = s' ∧ e t = t' := by
-  obtain ⟨π, hπs, hπt⟩ := exists_perm_map_pair_finset (s.2.trans s'.2.symm)
-    (t.2.trans t'.2.symm) h
+  obtain ⟨π, hπs, hπt⟩ := exists_perm_map_pair_finset (s.property.trans s'.property.symm)
+    (t.property.trans t'.property.symm) h
   refine ⟨generalizedJohnsonGraphIso π k i, Subtype.ext ?_, Subtype.ext ?_⟩
   · simpa using hπs
   · simpa using hπt
@@ -594,17 +602,17 @@ theorem card_union_add_card_compl [Fintype V] [DecidableEq V] (A B : Finset V) :
 the feasibility bounds `x ≤ k` and `2 * k ≤ Fintype.card V + x`. -/
 theorem exists_finset_card_inter_eq [Fintype V] [DecidableEq V] {k x : ℕ} (hxk : x ≤ k)
     (hvx : 2 * k ≤ Fintype.card V + x) (s : {s : Finset V // s.card = k}) :
-    ∃ t : {s : Finset V // s.card = k}, (s.1 ∩ t.1).card = x := by
-  obtain ⟨I, hIsub, hIcard⟩ := s.1.exists_subset_card_eq (n := x) (by rw [s.2]; exact hxk)
-  have hcc : k - x ≤ (s.1ᶜ).card := by rw [Finset.card_compl, s.2]; omega
-  obtain ⟨O, hOsub, hOcard⟩ := (s.1ᶜ).exists_subset_card_eq (n := k - x) hcc
+    ∃ t : {s : Finset V // s.card = k}, (s.val ∩ t.val).card = x := by
+  obtain ⟨I, hIsub, hIcard⟩ := s.val.exists_subset_card_eq (n := x) (by rw [s.property]; exact hxk)
+  have hcc : k - x ≤ (s.valᶜ).card := by rw [Finset.card_compl, s.property]; omega
+  obtain ⟨O, hOsub, hOcard⟩ := (s.valᶜ).exists_subset_card_eq (n := k - x) hcc
   have hdisj : Disjoint I O := Finset.disjoint_left.mpr fun z hzI hzO ↦
     Finset.mem_compl.mp (hOsub hzO) (hIsub hzI)
   have hcard_t : (I ∪ O).card = k := by
     rw [Finset.card_union_of_disjoint hdisj, hIcard, hOcard]
     omega
   refine ⟨⟨I ∪ O, hcard_t⟩, ?_⟩
-  have hinter : s.1 ∩ (I ∪ O) = I := by
+  have hinter : s.val ∩ (I ∪ O) = I := by
     ext z
     simp only [Finset.mem_inter, Finset.mem_union]
     refine ⟨?_, fun hzI ↦ ⟨hIsub hzI, Or.inl hzI⟩⟩

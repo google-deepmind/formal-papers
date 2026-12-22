@@ -27,6 +27,11 @@ injectivity of the canonical Lie superalgebra embedding `envelopingι K ℒ`.
   `LieSuperalgebra.pbwSuperMonomial_linearIndependent`: unified and parity-split Super-PBW bases
   over `[Field K] [CharZero K]`.
 - `LieSuperalgebra.envelopingι_injective`: injectivity of `envelopingι K ℒ : L →ₗ[K] U(L)`.
+
+## References
+
+* Minoru Wakimoto, *On the characters of a certain series of N=4 superconformal modules*,
+  arXiv:2301.04028 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -69,7 +74,7 @@ private lemma IsSuperExponent.add_single {ι : Type*} {p : ι → ZMod 2}
   · subst h; rcases hl with hl0 | hl0
     · exact False.elim ((by decide : (1 : ZMod 2) ≠ 0) (hi.symm.trans hl0))
     · simp [hl0]
-  · rw [Finsupp.add_apply, Finsupp.single_eq_of_ne h, zero_add]; exact hf i hi
+  · rw [add_apply, Finsupp.single_eq_of_ne h, zero_add]; exact hf i hi
 
 variable (R : Type*) {L : Type*} [CommRing R] [AddCommGroup L] [Module R L]
 variable (ℒ : ZMod 2 → Submodule R L) [DirectSum.Decomposition ℒ] [LieSuperalgebra R ℒ]
@@ -210,15 +215,15 @@ private lemma finsupp_sum_smul_ne_zero {α β : Type*} {u : α →₀ K} {f : α
 
 private lemma finsupp_add_ne_zero {α : Type*} {u v : α →₀ K} {β : α}
     (h : (u + v) β ≠ 0) : u β ≠ 0 ∨ v β ≠ 0 := by
-  rw [Finsupp.add_apply] at h; by_cases hu : u β = 0
+  rw [add_apply] at h; by_cases hu : u β = 0
   · right; intro hv; exact h (by simp [hu, hv])
   · exact Or.inl hu
 
 private structure PBWStep (d : ℕ) where
-  act : ι → (α : SuperExp p) → α.1.degree ≤ d → (SuperExp p →₀ K)
-  deg_le : ∀ l α hα β, act l α hα β ≠ 0 → β.1.degree ≤ α.1.degree + 1
-  top_eq : ∀ l α hα β, act l α hα β ≠ 0 → β.1.degree = α.1.degree + 1 →
-    β.1 = Finsupp.single l 1 + α.1
+  act : ι → (α : SuperExp p) → α.val.degree ≤ d → (SuperExp p →₀ K)
+  deg_le : ∀ l α hα β, act l α hα β ≠ 0 → β.val.degree ≤ α.val.degree + 1
+  top_eq : ∀ l α hα β, act l α hα β ≠ 0 → β.val.degree = α.val.degree + 1 →
+    β.val = Finsupp.single l 1 + α.val
 
 private lemma degree_add_single (f : ι →₀ ℕ) (l : ι) :
     (Finsupp.single l 1 + f).degree = f.degree + 1 := by
@@ -238,21 +243,22 @@ private lemma eq_zero_of_degree_le_zero {f : ι →₀ ℕ} (hf : f.degree ≤ 0
   have h2 : f i ≤ f.degree := Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) hi; omega
 
 private noncomputable def stepZero : PBWStep (K := K) p 0 where
-  act l α hα := eVec p ⟨Finsupp.single l 1 + α.1,
-    α.2.add_single (Or.inr (by simp [eq_zero_of_degree_le_zero hα]))⟩
+  act l α hα := eVec p ⟨Finsupp.single l 1 + α.val,
+    α.property.add_single (Or.inr (by simp [eq_zero_of_degree_le_zero hα]))⟩
   deg_le _ _ _ _ hβ := by rw [eVec_ne_zero p hβ, degree_add_single]
   top_eq _ _ _ _ hβ _ := by rw [eVec_ne_zero p hβ]
 
 private noncomputable def applyMinStep {p : ι → ZMod 2} {d : ℕ} (step : PBWStep (K := K) p d)
     (μ : ι) (v : SuperExp p →₀ K) : SuperExp p →₀ K := by
   classical
-  exact v.sum fun β c ↦ c • if hβ : β.1.degree ≤ d then step.act μ β hβ
-    else if hβ' : p μ = 0 ∨ β.1 μ = 0 then eVec p ⟨Finsupp.single μ 1 + β.1, β.2.add_single hβ'⟩
+  exact v.sum fun β c ↦ c • if hβ : β.val.degree ≤ d then step.act μ β hβ
+    else if hβ' : p μ = 0 ∨
+        β.val μ = 0 then eVec p ⟨Finsupp.single μ 1 + β.val, β.property.add_single hβ'⟩
     else 0
 
 private lemma applyMinStep_deg_le {p : ι → ZMod 2} {d : ℕ} {step : PBWStep (K := K) p d}
-    {μ : ι} {v : SuperExp p →₀ K} (hv : ∀ γ ∈ v.support, γ.1.degree ≤ d + 1)
-    {β : SuperExp p} (hβ : applyMinStep step μ v β ≠ 0) : β.1.degree ≤ d + 2 := by
+    {μ : ι} {v : SuperExp p →₀ K} (hv : ∀ γ ∈ v.support, γ.val.degree ≤ d + 1)
+    {β : SuperExp p} (hβ : applyMinStep step μ v β ≠ 0) : β.val.degree ≤ d + 2 := by
   classical
   obtain ⟨γ, hγ, hγβ⟩ := finsupp_sum_smul_ne_zero hβ; have hγ_deg := hv γ hγ
   split_ifs at hγβ with hγd hγ'
@@ -261,15 +267,15 @@ private lemma applyMinStep_deg_le {p : ι → ZMod 2} {d : ℕ} {step : PBWStep 
   · simp at hγβ
 
 private lemma applyMinStep_top_eq {p : ι → ZMod 2} {d : ℕ} {step : PBWStep (K := K) p d}
-    {μ : ι} {v : SuperExp p →₀ K} (hv : ∀ γ ∈ v.support, γ.1.degree ≤ d + 1)
-    {β : SuperExp p} (hβ : applyMinStep step μ v β ≠ 0) (hdeg : β.1.degree = d + 2) :
-    ∃ γ ∈ v.support, γ.1.degree = d + 1 ∧ β.1 = Finsupp.single μ 1 + γ.1 := by
+    {μ : ι} {v : SuperExp p →₀ K} (hv : ∀ γ ∈ v.support, γ.val.degree ≤ d + 1)
+    {β : SuperExp p} (hβ : applyMinStep step μ v β ≠ 0) (hdeg : β.val.degree = d + 2) :
+    ∃ γ ∈ v.support, γ.val.degree = d + 1 ∧ β.val = Finsupp.single μ 1 + γ.val := by
   classical
   obtain ⟨γ, hγ, hγβ⟩ := finsupp_sum_smul_ne_zero hβ; have hγ_deg := hv γ hγ
   split_ifs at hγβ with hγd hγ'
   · have := step.deg_le μ γ hγd β hγβ; omega
   · have hβeq := congrArg Subtype.val (eVec_ne_zero p hγβ)
-    have hgd : β.1.degree = γ.1.degree + 1 := by rw [hβeq, degree_add_single]
+    have hgd : β.val.degree = γ.val.degree + 1 := by rw [hβeq, degree_add_single]
     exact ⟨γ, hγ, by omega, hβeq⟩
   · simp at hγβ
 
@@ -289,35 +295,37 @@ variable [LinearOrder ι] (p : ι → ZMod 2) (b : Module.Basis ι K L)
 private noncomputable def stepSucc {d : ℕ} (step : PBWStep (K := K) p d) :
     PBWStep (K := K) p (d + 1) where
   act l α hα :=
-    if hd : α.1.degree ≤ d then step.act l α hd
-    else if hmin : ∀ j ∈ α.1.support, l ≤ j then
-      if hodd : p l = 0 ∨ α.1 l = 0 then eVec p ⟨Finsupp.single l 1 + α.1, α.2.add_single hodd⟩
+    if hd : α.val.degree ≤ d then step.act l α hd
+    else if hmin : ∀ j ∈ α.val.support, l ≤ j then
+      if hodd : p l = 0 ∨
+          α.val l = 0 then eVec p ⟨Finsupp.single l 1 + α.val, α.property.add_single hodd⟩
       else
-        let hl : l ∈ α.1.support := Finsupp.mem_support_iff.2 fun h0 ↦ hodd (Or.inr h0)
-        let α' : SuperExp p := ⟨α.1 - Finsupp.single l 1, α.2.sub⟩
-        let hα' : α'.1.degree ≤ d := Nat.le_of_succ_le_succ ((degree_sub_single hl).trans_le hα)
+        let hl : l ∈ α.val.support := Finsupp.mem_support_iff.2 fun h0 ↦ hodd (Or.inr h0)
+        let α' : SuperExp p := ⟨α.val - Finsupp.single l 1, α.property.sub⟩
+        let hα' : α'.val.degree ≤ d := Nat.le_of_succ_le_succ ((degree_sub_single hl).trans_le hα)
         (2 : K)⁻¹ • (b.repr (bracket ℒ (b l) (b l))).sum fun k c ↦ c • step.act k α' hα'
     else
       let hne := support_nonempty_of_not_forall_le hmin
-      let μ := α.1.support.min' hne; let hμ : μ ∈ α.1.support := Finset.min'_mem _ hne
-      let α' : SuperExp p := ⟨α.1 - Finsupp.single μ 1, α.2.sub⟩
-      let hα' : α'.1.degree ≤ d := Nat.le_of_succ_le_succ ((degree_sub_single hμ).trans_le hα)
+      let μ := α.val.support.min' hne; let hμ : μ ∈ α.val.support := Finset.min'_mem _ hne
+      let α' : SuperExp p := ⟨α.val - Finsupp.single μ 1, α.property.sub⟩
+      let hα' : α'.val.degree ≤ d := Nat.le_of_succ_le_succ ((degree_sub_single hμ).trans_le hα)
       koszulSign (p l) (p μ) • applyMinStep step μ (step.act l α' hα') +
         (b.repr (bracket ℒ (b l) (b μ))).sum fun k c ↦ c • step.act k α' hα'
   deg_le l α hα β hβ := by
     classical dsimp only at hβ; split_ifs at hβ with hd hmin hodd
     · exact step.deg_le l α hd β hβ
     · rw [eVec_ne_zero p hβ, degree_add_single]
-    · have hl : l ∈ α.1.support := Finsupp.mem_support_iff.2 fun h0 ↦ hodd (Or.inr h0)
+    · have hl : l ∈ α.val.support := Finsupp.mem_support_iff.2 fun h0 ↦ hodd (Or.inr h0)
       obtain ⟨k, _, hk⟩ := finsupp_sum_smul_ne_zero
-        (fun h0 ↦ hβ (by rw [Finsupp.smul_apply, h0, smul_zero]))
+        (fun h0 ↦ hβ (by rw [smul_apply, h0, smul_zero]))
       have := step.deg_le k _ _ β hk; have hsub := degree_sub_single hl
-      change (⟨α.1 - Finsupp.single l 1, α.2.sub⟩ : SuperExp p).1.degree + 1 = α.1.degree at hsub
+      change (⟨α.val - Finsupp.single l 1, α.property.sub⟩ : SuperExp p).val.degree + 1 =
+          α.val.degree at hsub
       omega
-    · set μ := α.1.support.min' (support_nonempty_of_not_forall_le hmin)
-      have hμ : μ ∈ α.1.support := Finset.min'_mem _ _
-      set α' : SuperExp p := ⟨α.1 - Finsupp.single μ 1, α.2.sub⟩
-      have hα' : α'.1.degree ≤ d := Nat.le_of_succ_le_succ ((degree_sub_single hμ).trans_le hα)
+    · set μ := α.val.support.min' (support_nonempty_of_not_forall_le hmin)
+      have hμ : μ ∈ α.val.support := Finset.min'_mem _ _
+      set α' : SuperExp p := ⟨α.val - Finsupp.single μ 1, α.property.sub⟩
+      have hα' : α'.val.degree ≤ d := Nat.le_of_succ_le_succ ((degree_sub_single hμ).trans_le hα)
       have := degree_sub_single hμ
       rcases finsupp_add_ne_zero hβ with h1 | h2
       · have h0 : applyMinStep step μ (step.act l α' hα') β ≠ 0 := fun hne ↦ h1 (by
@@ -331,25 +339,26 @@ private noncomputable def stepSucc {d : ℕ} (step : PBWStep (K := K) p d) :
     classical dsimp only at hβ; split_ifs at hβ with hd hmin hodd
     · exact step.top_eq l α hd β hβ hdeg
     · rw [eVec_ne_zero p hβ]
-    · have hl : l ∈ α.1.support := Finsupp.mem_support_iff.2 fun h0 ↦ hodd (Or.inr h0)
+    · have hl : l ∈ α.val.support := Finsupp.mem_support_iff.2 fun h0 ↦ hodd (Or.inr h0)
       obtain ⟨k, _, hk⟩ := finsupp_sum_smul_ne_zero
-        (fun h0 ↦ hβ (by rw [Finsupp.smul_apply, h0, smul_zero]))
+        (fun h0 ↦ hβ (by rw [smul_apply, h0, smul_zero]))
       have := step.deg_le k _ _ β hk; have hsub := degree_sub_single hl
-      change (⟨α.1 - Finsupp.single l 1, α.2.sub⟩ : SuperExp p).1.degree + 1 = α.1.degree at hsub
+      change (⟨α.val - Finsupp.single l 1, α.property.sub⟩ : SuperExp p).val.degree + 1 =
+          α.val.degree at hsub
       omega
-    · set μ := α.1.support.min' (support_nonempty_of_not_forall_le hmin)
-      have hμ : μ ∈ α.1.support := Finset.min'_mem _ _
-      set α' : SuperExp p := ⟨α.1 - Finsupp.single μ 1, α.2.sub⟩
-      have hα' : α'.1.degree ≤ d := Nat.le_of_succ_le_succ ((degree_sub_single hμ).trans_le hα)
-      have hsub := degree_sub_single hμ; change α'.1.degree + 1 = α.1.degree at hsub
+    · set μ := α.val.support.min' (support_nonempty_of_not_forall_le hmin)
+      have hμ : μ ∈ α.val.support := Finset.min'_mem _ _
+      set α' : SuperExp p := ⟨α.val - Finsupp.single μ 1, α.property.sub⟩
+      have hα' : α'.val.degree ≤ d := Nat.le_of_succ_le_succ ((degree_sub_single hμ).trans_le hα)
+      have hsub := degree_sub_single hμ; change α'.val.degree + 1 = α.val.degree at hsub
       rcases finsupp_add_ne_zero hβ with h1 | h2
-      · have hsup : ∀ γ ∈ (step.act l α' hα').support, γ.1.degree ≤ d + 1 := fun γ hγ ↦ by
+      · have hsup : ∀ γ ∈ (step.act l α' hα').support, γ.val.degree ≤ d + 1 := fun γ hγ ↦ by
           have := step.deg_le l α' hα' γ (Finsupp.mem_support_iff.mp hγ); omega
         obtain ⟨γ, hγ, hγdeg, hβeq⟩ := applyMinStep_top_eq hsup
-          (fun h0 ↦ h1 (by rw [Finsupp.smul_apply, h0, smul_zero])) (by omega)
+          (fun h0 ↦ h1 (by rw [smul_apply, h0, smul_zero])) (by omega)
         have hγtop := step.top_eq l α' hα' γ (Finsupp.mem_support_iff.mp hγ) (by omega)
         rw [hβeq, hγtop, add_left_comm, add_comm (Finsupp.single μ 1)]
-        change Finsupp.single l 1 + (α.1 - Finsupp.single μ 1 + Finsupp.single μ 1) = _
+        change Finsupp.single l 1 + (α.val - Finsupp.single μ 1 + Finsupp.single μ 1) = _
         rw [Finsupp.sub_add_single_one_cancel (Finsupp.mem_support_iff.1 hμ)]
       · obtain ⟨k, _, hk⟩ := finsupp_sum_smul_ne_zero h2
         have := step.deg_le k α' hα' β hk; omega
@@ -358,29 +367,29 @@ private noncomputable def pbwStep : ∀ d : ℕ, PBWStep (K := K) p d
   | 0 => stepZero p | d + 1 => stepSucc ℒ p b (pbwStep d)
 
 private lemma pbwStep_act_congr {d₁ d₂ : ℕ} (hd : d₁ = d₂) (l : ι)
-    (α : SuperExp p) (h₁ : α.1.degree ≤ d₁) (h₂ : α.1.degree ≤ d₂) :
+    (α : SuperExp p) (h₁ : α.val.degree ≤ d₁) (h₂ : α.val.degree ≤ d₂) :
     (pbwStep ℒ p b d₁).act l α h₁ = (pbwStep ℒ p b d₂).act l α h₂ := by subst hd; rfl
 
 private noncomputable def pbwAct (l : ι) (α : SuperExp p) : SuperExp p →₀ K :=
-  (pbwStep ℒ p b α.1.degree).act l α le_rfl
+  (pbwStep ℒ p b α.val.degree).act l α le_rfl
 
 private lemma pbwStep_act_eq :
-    ∀ (d : ℕ) (l : ι) (α : SuperExp p) (h : α.1.degree ≤ d),
+    ∀ (d : ℕ) (l : ι) (α : SuperExp p) (h : α.val.degree ≤ d),
       (pbwStep ℒ p b d).act l α h = pbwAct ℒ p b l α
   | 0, l, α, h => pbwStep_act_congr ℒ p b (Nat.eq_zero_of_le_zero h).symm l α h le_rfl
   | d + 1, l, α, h => by
-    by_cases hd : α.1.degree ≤ d
+    by_cases hd : α.val.degree ≤ d
     · have hs : (pbwStep ℒ p b (d + 1)).act l α h = (pbwStep ℒ p b d).act l α hd := by
         dsimp only [pbwStep, stepSucc]; exact dite_eq_left_of_eq_true (eq_true hd)
       rw [hs, pbwStep_act_eq d l α hd]
     · exact pbwStep_act_congr ℒ p b (by omega) l α h le_rfl
 
 private lemma pbwAct_deg_le {l : ι} {α β : SuperExp p} (h : pbwAct ℒ p b l α β ≠ 0) :
-    β.1.degree ≤ α.1.degree + 1 := (pbwStep ℒ p b α.1.degree).deg_le l α le_rfl β h
+    β.val.degree ≤ α.val.degree + 1 := (pbwStep ℒ p b α.val.degree).deg_le l α le_rfl β h
 
 private lemma pbwAct_top_eq {l : ι} {α β : SuperExp p} (h : pbwAct ℒ p b l α β ≠ 0)
-    (hdeg : β.1.degree = α.1.degree + 1) : β.1 = Finsupp.single l 1 + α.1 :=
-  (pbwStep ℒ p b α.1.degree).top_eq l α le_rfl β h hdeg
+    (hdeg : β.val.degree = α.val.degree + 1) : β.val = Finsupp.single l 1 + α.val :=
+  (pbwStep ℒ p b α.val.degree).top_eq l α le_rfl β h hdeg
 
 private noncomputable def pbwActEnd (l : ι) : (SuperExp p →₀ K) →ₗ[K] (SuperExp p →₀ K) :=
   Finsupp.linearCombination K (pbwAct ℒ p b l)
@@ -396,27 +405,28 @@ private lemma pbwActL_basis (l : ι) : pbwActL ℒ p b (b l) = pbwActEnd ℒ p b
 
 private lemma pbwActL_apply (x : L) (v : SuperExp p →₀ K) :
     pbwActL ℒ p b x v = (b.repr x).sum fun k c ↦ c • pbwActEnd ℒ p b k v := by
-  simp only [pbwActL, LinearMap.comp_apply, LinearEquiv.coe_coe, Finsupp.linearCombination_apply,
+  simp only [pbwActL, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      Finsupp.linearCombination_apply,
     Finsupp.sum, LinearMap.sum_apply, LinearMap.smul_apply]
 
-private lemma pbwAct_caseA {l : ι} {α : SuperExp p} (hmin : ∀ j ∈ α.1.support, l ≤ j)
-    (hodd : p l = 0 ∨ α.1 l = 0) :
-    pbwAct ℒ p b l α = eVec p ⟨Finsupp.single l 1 + α.1, α.2.add_single hodd⟩ := by
-  rcases hdeg : α.1.degree with _ | d
+private lemma pbwAct_caseA {l : ι} {α : SuperExp p} (hmin : ∀ j ∈ α.val.support, l ≤ j)
+    (hodd : p l = 0 ∨ α.val l = 0) :
+    pbwAct ℒ p b l α = eVec p ⟨Finsupp.single l 1 + α.val, α.property.add_single hodd⟩ := by
+  rcases hdeg : α.val.degree with _ | d
   · rw [pbwAct, pbwStep_act_congr ℒ p b hdeg l α le_rfl hdeg.le]; rfl
   · rw [pbwAct, pbwStep_act_congr ℒ p b hdeg l α le_rfl hdeg.le]
     dsimp only [pbwStep, stepSucc]
     rw [dite_eq_right_of_eq_false (eq_false (by omega)), dite_eq_left_of_eq_true (eq_true hmin),
       dite_eq_left_of_eq_true (eq_true hodd)]
 
-private lemma pbwAct_caseB {l : ι} {α : SuperExp p} (hmin : ∀ j ∈ α.1.support, l ≤ j)
-    (hp : p l = 1) (hl0 : α.1 l ≠ 0) :
+private lemma pbwAct_caseB {l : ι} {α : SuperExp p} (hmin : ∀ j ∈ α.val.support, l ≤ j)
+    (hp : p l = 1) (hl0 : α.val l ≠ 0) :
     pbwAct ℒ p b l α =
       (2 : K)⁻¹ • pbwActL ℒ p b (bracket ℒ (b l) (b l))
-        (eVec p ⟨α.1 - Finsupp.single l 1, α.2.sub⟩) := by
-  have hl : l ∈ α.1.support := Finsupp.mem_support_iff.2 hl0
-  have hdeg : α.1.degree = (α.1 - Finsupp.single l 1).degree + 1 := (degree_sub_single hl).symm
-  have hno : ¬ (p l = 0 ∨ α.1 l = 0) := by
+        (eVec p ⟨α.val - Finsupp.single l 1, α.property.sub⟩) := by
+  have hl : l ∈ α.val.support := Finsupp.mem_support_iff.2 hl0
+  have hdeg : α.val.degree = (α.val - Finsupp.single l 1).degree + 1 := (degree_sub_single hl).symm
+  have hno : ¬ (p l = 0 ∨ α.val l = 0) := by
     rintro (h0 | h0)
     · exact (by decide : (1 : ZMod 2) ≠ 0) (hp.symm.trans h0)
     · exact hl0 h0
@@ -426,16 +436,16 @@ private lemma pbwAct_caseB {l : ι} {α : SuperExp p} (hmin : ∀ j ∈ α.1.sup
     dite_eq_right_of_eq_false (eq_false hno), pbwActL_apply]
   simp only [pbwActEnd_eVec]; rfl
 
-private lemma pbwAct_caseC {l : ι} {α : SuperExp p} (hmin : ¬ ∀ j ∈ α.1.support, l ≤ j) :
-    let μ := α.1.support.min' (support_nonempty_of_not_forall_le hmin)
-    let α' : SuperExp p := ⟨α.1 - Finsupp.single μ 1, α.2.sub⟩
+private lemma pbwAct_caseC {l : ι} {α : SuperExp p} (hmin : ¬ ∀ j ∈ α.val.support, l ≤ j) :
+    let μ := α.val.support.min' (support_nonempty_of_not_forall_le hmin)
+    let α' : SuperExp p := ⟨α.val - Finsupp.single μ 1, α.property.sub⟩
     pbwAct ℒ p b l α = koszulSign (p l) (p μ) • pbwActEnd ℒ p b μ (pbwAct ℒ p b l α') +
       pbwActL ℒ p b (bracket ℒ (b l) (b μ)) (eVec p α') := by
   classical
-  set hne := support_nonempty_of_not_forall_le hmin; set μ := α.1.support.min' hne
-  have hμ : μ ∈ α.1.support := Finset.min'_mem _ hne
-  set α' : SuperExp p := ⟨α.1 - Finsupp.single μ 1, α.2.sub⟩
-  have hdeg : α.1.degree = α'.1.degree + 1 := (degree_sub_single hμ).symm
+  set hne := support_nonempty_of_not_forall_le hmin; set μ := α.val.support.min' hne
+  have hμ : μ ∈ α.val.support := Finset.min'_mem _ hne
+  set α' : SuperExp p := ⟨α.val - Finsupp.single μ 1, α.property.sub⟩
+  have hdeg : α.val.degree = α'.val.degree + 1 := (degree_sub_single hμ).symm
   have hμlt : μ < l := by
     push Not at hmin; obtain ⟨j, hj, hjl⟩ := hmin; exact lt_of_le_of_lt (Finset.min'_le _ j hj) hjl
   rw [pbwAct, pbwStep_act_congr ℒ p b hdeg l α le_rfl hdeg.le]
@@ -445,24 +455,24 @@ private lemma pbwAct_caseC {l : ι} {α : SuperExp p} (hmin : ¬ ∀ j ∈ α.1.
   simp only [pbwActEnd_eVec]; congr 2
   dsimp only [applyMinStep, pbwActEnd, Finsupp.linearCombination_apply]
   refine Finsupp.sum_congr fun β hβ ↦ ?_; congr 1
-  by_cases hβd : β.1.degree ≤ α'.1.degree
+  by_cases hβd : β.val.degree ≤ α'.val.degree
   · simp only [hβd, ↓reduceDIte]; exact pbwStep_act_eq ℒ p b _ μ β hβd
   · simp only [hβd, ↓reduceDIte]
     have hβ1 := pbwAct_deg_le ℒ p b (Finsupp.mem_support_iff.mp hβ)
     have hβtop := pbwAct_top_eq ℒ p b (Finsupp.mem_support_iff.mp hβ) (by omega)
-    have hminβ : ∀ j ∈ β.1.support, μ ≤ j := fun j hj ↦ by
+    have hminβ : ∀ j ∈ β.val.support, μ ≤ j := fun j hj ↦ by
       rw [hβtop] at hj
       rcases Finset.mem_union.mp (Finsupp.support_add hj) with hjl | hjα
       · rw [Finset.mem_singleton.mp (Finsupp.support_single_subset hjl)]; exact hμlt.le
       · exact Finset.min'_le _ j (Finsupp.mem_support_iff.mpr fun h0 ↦
           Finsupp.mem_support_iff.mp hjα (by simp [α', h0]))
-    have hoddβ : p μ = 0 ∨ β.1 μ = 0 := by
+    have hoddβ : p μ = 0 ∨ β.val μ = 0 := by
       rcases eq_or_ne (p μ) 0 with hp0 | hp1
       · exact Or.inl hp0
       · right; have hp1' : p μ = 1 := (eq_zero_or_eq_one (p μ)).resolve_left hp1
-        have hαeq1 : α.1 μ = 1 := le_antisymm (α.2 μ hp1')
+        have hαeq1 : α.val μ = 1 := le_antisymm (α.property μ hp1')
           (Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hμ))
-        rw [hβtop, Finsupp.add_apply, Finsupp.single_eq_of_ne hμlt.ne, zero_add]
+        rw [hβtop, add_apply, Finsupp.single_eq_of_ne hμlt.ne, zero_add]
         dsimp only [α']; rw [Finsupp.tsub_apply, Finsupp.single_eq_same, hαeq1, Nat.sub_self]
     rw [dite_eq_left_of_eq_true (eq_true hoddβ)]; exact (pbwAct_caseA ℒ p b hminβ hoddβ).symm
 
@@ -477,7 +487,7 @@ variable (ℒ : ZMod 2 → Submodule K L) [DirectSum.Decomposition ℒ] [LieSupe
 variable [LinearOrder ι] (p : ι → ZMod 2) (b : Module.Basis ι K L)
 
 private def Rel (n : ℕ) : Prop :=
-  ∀ {α : SuperExp p}, α.1.degree ≤ n → ∀ l m : ι,
+  ∀ {α : SuperExp p}, α.val.degree ≤ n → ∀ l m : ι,
     pbwActEnd ℒ p b l (pbwAct ℒ p b m α) -
       koszulSign (p l) (p m) • pbwActEnd ℒ p b m (pbwAct ℒ p b l α) =
         pbwActL ℒ p b (bracket ℒ (b l) (b m)) (eVec p α)
@@ -500,40 +510,41 @@ private lemma pbwActL_units_smul (u : ℤˣ) (x : L) (v : SuperExp p →₀ K) :
   rcases Int.units_eq_one_or u with rfl | rfl <;> simp
 
 omit [CharZero K] [LinearOrder ι] in
-private lemma sub_min_odd_or_zero {α : SuperExp p} {μ : ι} (hμ : μ ∈ α.1.support) :
-    p μ = 0 ∨ (α.1 - Finsupp.single μ 1 : ι →₀ ℕ) μ = 0 := by
+private lemma sub_min_odd_or_zero {α : SuperExp p} {μ : ι} (hμ : μ ∈ α.val.support) :
+    p μ = 0 ∨ (α.val - Finsupp.single μ 1 : ι →₀ ℕ) μ = 0 := by
   classical
   rcases eq_zero_or_eq_one (p μ) with hp0 | hp1
   · exact Or.inl hp0
-  · right; have h1 : α.1 μ = 1 := le_antisymm (α.2 μ hp1)
+  · right; have h1 : α.val μ = 1 := le_antisymm (α.property μ hp1)
       (Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hμ)); simp [h1]
 
 omit [CharZero K] [LinearOrder ι] in
-private lemma add_single_sub_eq {α : SuperExp p} {μ : ι} (hμ : μ ∈ α.1.support)
-    (hodd : p μ = 0 ∨ (α.1 - Finsupp.single μ 1 : ι →₀ ℕ) μ = 0) :
-    (⟨Finsupp.single μ 1 + (α.1 - Finsupp.single μ 1), α.2.sub.add_single hodd⟩ : SuperExp p) =
+private lemma add_single_sub_eq {α : SuperExp p} {μ : ι} (hμ : μ ∈ α.val.support)
+    (hodd : p μ = 0 ∨ (α.val - Finsupp.single μ 1 : ι →₀ ℕ) μ = 0) :
+    (⟨Finsupp.single μ 1 +
+        (α.val - Finsupp.single μ 1), α.property.sub.add_single hodd⟩ : SuperExp p) =
       α := by
   apply Subtype.ext; dsimp only
   rw [add_comm, Finsupp.sub_add_single_one_cancel (Finsupp.mem_support_iff.1 hμ)]
 
 omit [CharZero K] in
 private lemma pbwAct_caseC_add_single {l μ : ι} (hμl : μ < l) {α : SuperExp p}
-    (hmin : ∀ j ∈ α.1.support, μ ≤ j) (hodd : p μ = 0 ∨ α.1 μ = 0) :
-    pbwActEnd ℒ p b l (eVec p ⟨Finsupp.single μ 1 + α.1, α.2.add_single hodd⟩) -
+    (hmin : ∀ j ∈ α.val.support, μ ≤ j) (hodd : p μ = 0 ∨ α.val μ = 0) :
+    pbwActEnd ℒ p b l (eVec p ⟨Finsupp.single μ 1 + α.val, α.property.add_single hodd⟩) -
       koszulSign (p l) (p μ) • pbwActEnd ℒ p b μ (pbwAct ℒ p b l α) =
         pbwActL ℒ p b (bracket ℒ (b l) (b μ)) (eVec p α) := by
   classical
-  set γ : SuperExp p := ⟨Finsupp.single μ 1 + α.1, α.2.add_single hodd⟩
-  have hμγ : μ ∈ γ.1.support := by rw [Finsupp.mem_support_iff]; simp [γ]
-  have hnotl : ¬ ∀ j ∈ γ.1.support, l ≤ j := fun h ↦ not_le.mpr hμl (h μ hμγ)
-  have hmin_eq : γ.1.support.min' (support_nonempty_of_not_forall_le hnotl) = μ :=
+  set γ : SuperExp p := ⟨Finsupp.single μ 1 + α.val, α.property.add_single hodd⟩
+  have hμγ : μ ∈ γ.val.support := by rw [Finsupp.mem_support_iff]; simp [γ]
+  have hnotl : ¬ ∀ j ∈ γ.val.support, l ≤ j := fun h ↦ not_le.mpr hμl (h μ hμγ)
+  have hmin_eq : γ.val.support.min' (support_nonempty_of_not_forall_le hnotl) = μ :=
     le_antisymm (Finset.min'_le _ μ hμγ) (Finset.le_min' _ _ _ fun j hj ↦ by
       rcases Finset.mem_union.mp (Finsupp.support_add hj) with hj1 | hj2
       · rw [Finset.mem_singleton.mp (Finsupp.support_single_subset hj1)]
       · exact hmin j hj2)
   have hc := pbwAct_caseC ℒ p b (l := l) (α := γ) hnotl
   dsimp only at hc; rw [hmin_eq] at hc
-  have hrem : (⟨γ.1 - Finsupp.single μ 1, γ.2.sub⟩ : SuperExp p) = α := by ext; simp [γ]
+  have hrem : (⟨γ.val - Finsupp.single μ 1, γ.property.sub⟩ : SuperExp p) = α := by ext; simp [γ]
   rw [hrem] at hc; rw [pbwActEnd_eVec, hc, add_sub_cancel_left]
 
 omit [CharZero K] in
@@ -553,11 +564,11 @@ private lemma rel_swap (hb : ∀ i, b i ∈ ℒ (p i)) {α : SuperExp p} {l m : 
 omit [CharZero K] in
 private lemma rel_hom (hb : ∀ i, b i ∈ ℒ (p i)) {n : ℕ} (hrel : Rel ℒ p b n) {i j : ZMod 2}
     {x y : L} (hx : x ∈ ℒ i) (hy : y ∈ ℒ j) {v : SuperExp p →₀ K}
-    (hv : ∀ α ∈ v.support, α.1.degree ≤ n) :
+    (hv : ∀ α ∈ v.support, α.val.degree ≤ n) :
     pbwActL ℒ p b x (pbwActL ℒ p b y v) -
       koszulSign i j • pbwActL ℒ p b y (pbwActL ℒ p b x v) =
         pbwActL ℒ p b (bracket ℒ x y) v := by
-  have heVec : ∀ {α : SuperExp p}, α.1.degree ≤ n →
+  have heVec : ∀ {α : SuperExp p}, α.val.degree ≤ n →
       pbwActL ℒ p b x (pbwActL ℒ p b y (eVec p α)) -
         koszulSign i j • pbwActL ℒ p b y (pbwActL ℒ p b x (eVec p α)) =
           pbwActL ℒ p b (bracket ℒ x y) (eVec p α) := fun {α} hα ↦ by
@@ -588,7 +599,7 @@ private lemma rel_hom (hb : ∀ i, b i ∈ ℒ (p i)) {n : ℕ} (hrel : Rel ℒ 
 
 omit [CharZero K] in
 private lemma rel_hom_eVec (hb : ∀ i, b i ∈ ℒ (p i)) {n : ℕ} (hrel : Rel ℒ p b n) {i j : ZMod 2}
-    {x y : L} (hx : x ∈ ℒ i) (hy : y ∈ ℒ j) {α : SuperExp p} (hα : α.1.degree ≤ n) :
+    {x y : L} (hx : x ∈ ℒ i) (hy : y ∈ ℒ j) {α : SuperExp p} (hα : α.val.degree ≤ n) :
     pbwActL ℒ p b x (pbwActL ℒ p b y (eVec p α)) -
       koszulSign i j • pbwActL ℒ p b y (pbwActL ℒ p b x (eVec p α)) =
         pbwActL ℒ p b (bracket ℒ x y) (eVec p α) :=
@@ -596,51 +607,51 @@ private lemma rel_hom_eVec (hb : ∀ i, b i ∈ ℒ (p i)) {n : ℕ} (hrel : Rel
     rw [eVec_ne_zero p (Finsupp.mem_support_iff.mp hβ)]; exact hα
 
 private lemma self_odd_top (hb : ∀ i, b i ∈ ℒ (p i)) {d : ℕ} (hrel : Rel ℒ p b d) {μ : ι}
-    (hp : p μ = 1) {γ : SuperExp p} (hγd : γ.1.degree ≤ d + 1)
-    (hminγ : γ.1.degree = d + 1 → ∀ j ∈ γ.1.support, μ ≤ j) :
+    (hp : p μ = 1) {γ : SuperExp p} (hγd : γ.val.degree ≤ d + 1)
+    (hminγ : γ.val.degree = d + 1 → ∀ j ∈ γ.val.support, μ ≤ j) :
     pbwActEnd ℒ p b μ (pbwAct ℒ p b μ γ) =
       (2 : K)⁻¹ • pbwActL ℒ p b (bracket ℒ (b μ) (b μ)) (eVec p γ) := by
-  by_cases hle : γ.1.degree ≤ d
+  by_cases hle : γ.val.degree ≤ d
   · have h := hrel hle μ μ
     rw [hp, koszulSign_one_one, Units.neg_smul, one_smul, sub_neg_eq_add, ← two_smul K] at h
     rw [← h, inv_smul_smul₀ (by norm_num : (2 : K) ≠ 0)]
   · have hmin := hminγ (by omega)
-    by_cases hγμ : γ.1 μ = 0
+    by_cases hγμ : γ.val μ = 0
     · rw [pbwAct_caseA ℒ p b hmin (Or.inr hγμ), pbwActEnd_eVec]
-      set γ₁ : SuperExp p := ⟨Finsupp.single μ 1 + γ.1, γ.2.add_single (Or.inr hγμ)⟩
-      have hmin₁ : ∀ j ∈ γ₁.1.support, μ ≤ j := fun j hj ↦ by
+      set γ₁ : SuperExp p := ⟨Finsupp.single μ 1 + γ.val, γ.property.add_single (Or.inr hγμ)⟩
+      have hmin₁ : ∀ j ∈ γ₁.val.support, μ ≤ j := fun j hj ↦ by
         rcases Finset.mem_union.mp (Finsupp.support_add hj) with hj1 | hj2
         · rw [Finset.mem_singleton.mp (Finsupp.support_single_subset hj1)]
         · exact hmin j hj2
       rw [pbwAct_caseB ℒ p b hmin₁ hp (by simp [γ₁, hγμ])]; congr 2; ext; simp [γ₁]
     · rw [pbwAct_caseB ℒ p b hmin hp hγμ, LinearMap.map_smul]
-      have hμ : μ ∈ γ.1.support := Finsupp.mem_support_iff.2 hγμ
-      set γ' : SuperExp p := ⟨γ.1 - Finsupp.single μ 1, γ.2.sub⟩
-      have hγ'd : γ'.1.degree ≤ d := Nat.le_of_succ_le_succ ((degree_sub_single hμ).trans_le hγd)
+      have hμ : μ ∈ γ.val.support := Finsupp.mem_support_iff.2 hγμ
+      set γ' : SuperExp p := ⟨γ.val - Finsupp.single μ 1, γ.property.sub⟩
+      have hγ'd : γ'.val.degree ≤ d := Nat.le_of_succ_le_succ ((degree_sub_single hμ).trans_le hγd)
       have hbr0 : bracket ℒ (b μ) (b μ) ∈ ℒ 0 :=
         (by decide : (1 : ZMod 2) + 1 = 0) ▸ bracket_mem_grading (hp ▸ hb μ) (hp ▸ hb μ)
       have hr := rel_hom_eVec ℒ p b hb hrel (hp ▸ hb μ) hbr0 hγ'd
       rw [pbwActL_basis, pbwActEnd_eVec, koszulSign_zero_right, one_smul,
         bracket_self_self_self_eq_zero ℒ (hp ▸ hb μ), map_zero, LinearMap.zero_apply] at hr
-      have hmin' : ∀ j ∈ γ'.1.support, μ ≤ j := fun j hj ↦
+      have hmin' : ∀ j ∈ γ'.val.support, μ ≤ j := fun j hj ↦
         hmin j (Finsupp.mem_support_iff.mpr fun h0 ↦
           Finsupp.mem_support_iff.mp hj (by simp [γ', h0]))
       rw [sub_eq_zero.mp hr, pbwAct_caseA ℒ p b hmin' (sub_min_odd_or_zero p hμ),
         add_single_sub_eq p hμ (sub_min_odd_or_zero p hμ)]
 
 private lemma rel_of_odd_min (hb : ∀ i, b i ∈ ℒ (p i)) {d : ℕ} (hrel : Rel ℒ p b d) {l μ : ι}
-    (hμl : μ < l) (hpμ : p μ = 1) {α : SuperExp p} (hαd : α.1.degree = d + 1)
-    (hμ : μ ∈ α.1.support) (hmin : ∀ j ∈ α.1.support, μ ≤ j) :
+    (hμl : μ < l) (hpμ : p μ = 1) {α : SuperExp p} (hαd : α.val.degree = d + 1)
+    (hμ : μ ∈ α.val.support) (hmin : ∀ j ∈ α.val.support, μ ≤ j) :
     pbwActEnd ℒ p b l (pbwAct ℒ p b μ α) -
       koszulSign (p l) (p μ) • pbwActEnd ℒ p b μ (pbwAct ℒ p b l α) =
         pbwActL ℒ p b (bracket ℒ (b l) (b μ)) (eVec p α) := by
   classical
-  have hnotl : ¬ ∀ j ∈ α.1.support, l ≤ j := fun h ↦ not_le.mpr hμl (h μ hμ)
-  have hmin_eq : α.1.support.min' (support_nonempty_of_not_forall_le hnotl) = μ :=
+  have hnotl : ¬ ∀ j ∈ α.val.support, l ≤ j := fun h ↦ not_le.mpr hμl (h μ hμ)
+  have hmin_eq : α.val.support.min' (support_nonempty_of_not_forall_le hnotl) = μ :=
     le_antisymm (Finset.min'_le _ μ hμ) (Finset.le_min' _ _ _ hmin)
-  set α' : SuperExp p := ⟨α.1 - Finsupp.single μ 1, α.2.sub⟩
-  have hα'd : α'.1.degree ≤ d := Nat.le_of_succ_le_succ ((degree_sub_single hμ).trans_le hαd.le)
-  have hmin' : ∀ j ∈ α'.1.support, μ ≤ j := fun j hj ↦
+  set α' : SuperExp p := ⟨α.val - Finsupp.single μ 1, α.property.sub⟩
+  have hα'd : α'.val.degree ≤ d := Nat.le_of_succ_le_succ ((degree_sub_single hμ).trans_le hαd.le)
+  have hmin' : ∀ j ∈ α'.val.support, μ ≤ j := fun j hj ↦
     hmin j (Finsupp.mem_support_iff.mpr fun h0 ↦ Finsupp.mem_support_iff.mp hj (by simp [α', h0]))
   have hc := pbwAct_caseC ℒ p b (l := l) (α := α) hnotl
   dsimp only at hc; rw [hmin_eq] at hc
@@ -691,24 +702,24 @@ private lemma rel_of_odd_min (hb : ∀ i, b i ∈ ℒ (p i)) {d : ℕ} (hrel : R
   rw [← sub_eq_zero, ← hlin]; abel
 
 private lemma comm_min_step (hb : ∀ i, b i ∈ ℒ (p i)) {d : ℕ} (hrel : Rel ℒ p b d) {μ m : ι}
-    (hμm : μ < m) {β : SuperExp p} (hβd : β.1.degree ≤ d + 1)
-    (hminβ : β.1.degree = d + 1 → ∀ j ∈ β.1.support, μ ≤ j) :
+    (hμm : μ < m) {β : SuperExp p} (hβd : β.val.degree ≤ d + 1)
+    (hminβ : β.val.degree = d + 1 → ∀ j ∈ β.val.support, μ ≤ j) :
     pbwActEnd ℒ p b m (pbwAct ℒ p b μ β) -
       koszulSign (p m) (p μ) • pbwActEnd ℒ p b μ (pbwAct ℒ p b m β) =
         pbwActL ℒ p b (bracket ℒ (b m) (b μ)) (eVec p β) := by
-  by_cases hle : β.1.degree ≤ d
+  by_cases hle : β.val.degree ≤ d
   · exact hrel hle m μ
-  · have hdeg : β.1.degree = d + 1 := by omega
+  · have hdeg : β.val.degree = d + 1 := by omega
     have hmin := hminβ hdeg
-    by_cases hodd : p μ = 0 ∨ β.1 μ = 0
+    by_cases hodd : p μ = 0 ∨ β.val μ = 0
     · rw [pbwAct_caseA ℒ p b hmin hodd]; exact pbwAct_caseC_add_single ℒ p b hμm hmin hodd
     · push Not at hodd
       exact rel_of_odd_min ℒ p b hb hrel hμm ((eq_zero_or_eq_one (p μ)).resolve_left hodd.1)
         hdeg (Finsupp.mem_support_iff.2 hodd.2) hmin
 
 private lemma comm_min_act (hb : ∀ i, b i ∈ ℒ (p i)) {d : ℕ} (hrel : Rel ℒ p b d) {μ k r : ι}
-    (hμk : μ < k) (hμr : μ < r) {α' : SuperExp p} (hα'd : α'.1.degree ≤ d)
-    (hmin' : ∀ j ∈ α'.1.support, μ ≤ j) :
+    (hμk : μ < k) (hμr : μ < r) {α' : SuperExp p} (hα'd : α'.val.degree ≤ d)
+    (hmin' : ∀ j ∈ α'.val.support, μ ≤ j) :
     pbwActEnd ℒ p b k (pbwActEnd ℒ p b μ (pbwAct ℒ p b r α')) =
       koszulSign (p k) (p μ) • pbwActEnd ℒ p b μ (pbwActEnd ℒ p b k (pbwAct ℒ p b r α')) +
         pbwActL ℒ p b (bracket ℒ (b k) (b μ)) (pbwAct ℒ p b r α') := by
@@ -729,34 +740,35 @@ private lemma comm_min_act (hb : ∀ i, b i ∈ ℒ (p i)) {d : ℕ} (hrel : Rel
 private lemma rel_zero (hb : ∀ i, b i ∈ ℒ (p i)) : Rel ℒ p b 0 := by
   classical
   have h2inv : Invertible (2 : K) := invertibleOfNonzero (by norm_num)
-  have hle : ∀ {α : SuperExp p}, α.1.degree ≤ 0 → ∀ {l m : ι}, l ≤ m →
+  have hle : ∀ {α : SuperExp p}, α.val.degree ≤ 0 → ∀ {l m : ι}, l ≤ m →
       pbwActEnd ℒ p b l (pbwAct ℒ p b m α) -
         koszulSign (p l) (p m) • pbwActEnd ℒ p b m (pbwAct ℒ p b l α) =
           pbwActL ℒ p b (bracket ℒ (b l) (b m)) (eVec p α) := fun {α} hα0 {l m} hlm ↦ by
-    have hα : α.1 = 0 := eq_zero_of_degree_le_zero hα0
-    have hl0 : p l = 0 ∨ α.1 l = 0 := Or.inr (by simp [hα])
-    have hm0 : p m = 0 ∨ α.1 m = 0 := Or.inr (by simp [hα])
+    have hα : α.val = 0 := eq_zero_of_degree_le_zero hα0
+    have hl0 : p l = 0 ∨ α.val l = 0 := Or.inr (by simp [hα])
+    have hm0 : p m = 0 ∨ α.val m = 0 := Or.inr (by simp [hα])
     rw [pbwAct_caseA ℒ p b (by simp [hα]) hm0, pbwAct_caseA ℒ p b (by simp [hα]) hl0,
       pbwActEnd_eVec, pbwActEnd_eVec]
-    set γm : SuperExp p := ⟨Finsupp.single m 1 + α.1, α.2.add_single hm0⟩
-    set γl : SuperExp p := ⟨Finsupp.single l 1 + α.1, α.2.add_single hl0⟩
+    set γm : SuperExp p := ⟨Finsupp.single m 1 + α.val, α.property.add_single hm0⟩
+    set γl : SuperExp p := ⟨Finsupp.single l 1 + α.val, α.property.add_single hl0⟩
     rcases eq_or_lt_of_le hlm with rfl | hlt
     · rcases eq_zero_or_eq_one (p l) with hp0 | hp1
       · rw [hp0, koszulSign_zero_left, one_smul, sub_self,
           bracket_self_eq_zero_of_mem_zero ℒ (hp0 ▸ hb l), map_zero, LinearMap.zero_apply]
-      · have hmin1 : ∀ j ∈ γl.1.support, l ≤ j := fun j hj ↦
+      · have hmin1 : ∀ j ∈ γl.val.support, l ≤ j := fun j hj ↦
           (by simpa [γl, hα] using hj : j = l) ▸ le_rfl
         rw [pbwAct_caseB ℒ p b hmin1 hp1 (by simp [γl, hα]), hp1, koszulSign_one_one,
           Units.neg_smul, one_smul, sub_neg_eq_add, ← two_smul K,
           smul_inv_smul₀ (by norm_num : (2 : K) ≠ 0)]
         congr 2; ext; simp [γl, hα]
-    · have hmin1 : ∀ j ∈ γm.1.support, l ≤ j := fun j hj ↦
+    · have hmin1 : ∀ j ∈ γm.val.support, l ≤ j := fun j hj ↦
         (by simpa [γm, hα] using hj : j = m) ▸ hlt.le
-      have hlm0 : p l = 0 ∨ γm.1 l = 0 := Or.inr (by simp [γm, hα, hlt.ne])
+      have hlm0 : p l = 0 ∨ γm.val l = 0 := Or.inr (by simp [γm, hα, hlt.ne])
       have hc := pbwAct_caseC_add_single ℒ p b hlt (by simp [hα]) hl0
       rw [pbwActEnd_eVec, pbwAct_caseA ℒ p b (by simp [hα]) hm0, pbwActEnd_eVec] at hc
-      have heq : (⟨Finsupp.single l 1 + γm.1, γm.2.add_single hlm0⟩ : SuperExp p) =
-          ⟨Finsupp.single m 1 + γl.1, γl.2.add_single (Or.inr (by simp [γl, hα, hlt.ne']))⟩ := by
+      have heq : (⟨Finsupp.single l 1 + γm.val, γm.property.add_single hlm0⟩ : SuperExp p) =
+          ⟨Finsupp.single m 1 +
+              γl.val, γl.property.add_single (Or.inr (by simp [γl, hα, hlt.ne']))⟩ := by
         ext; simp [γm, γl, add_left_comm]
       change pbwAct ℒ p b l γm - koszulSign (p l) (p m) • pbwAct ℒ p b m γl = _
       rw [(sub_eq_iff_eq_add.mp hc).trans (add_comm _ _), pbwAct_caseA ℒ p b hmin1 hlm0, heq,
@@ -770,38 +782,38 @@ private lemma rel_zero (hb : ∀ i, b i ∈ ℒ (p i)) : Rel ℒ p b 0 := by
   · exact rel_swap ℒ p b hb (hle hα0 hml)
 
 private lemma rel_lt (hb : ∀ i, b i ∈ ℒ (p i)) {d : ℕ} (ih : Rel ℒ p b d)
-    {α : SuperExp p} (hdeg : α.1.degree = d + 1) {l m : ι} (hml : m < l) :
+    {α : SuperExp p} (hdeg : α.val.degree = d + 1) {l m : ι} (hml : m < l) :
     pbwActEnd ℒ p b l (pbwAct ℒ p b m α) -
       koszulSign (p l) (p m) • pbwActEnd ℒ p b m (pbwAct ℒ p b l α) =
         pbwActL ℒ p b (bracket ℒ (b l) (b m)) (eVec p α) := by
   classical
-  have hne : α.1.support.Nonempty := by
+  have hne : α.val.support.Nonempty := by
     by_contra hempty; rw [Finset.not_nonempty_iff_eq_empty] at hempty
-    have : α.1.degree = 0 := by simp [Finsupp.degree_apply, hempty]
+    have : α.val.degree = 0 := by simp [Finsupp.degree_apply, hempty]
     omega
-  set μ := α.1.support.min' hne
-  have hμ : μ ∈ α.1.support := Finset.min'_mem _ hne
-  have hmin : ∀ j ∈ α.1.support, μ ≤ j := fun j hj ↦ Finset.min'_le _ j hj
-  set α' : SuperExp p := ⟨α.1 - Finsupp.single μ 1, α.2.sub⟩
-  have hα'd : α'.1.degree ≤ d := Nat.le_of_succ_le_succ ((degree_sub_single hμ).trans_le hdeg.le)
-  have hmin' : ∀ j ∈ α'.1.support, μ ≤ j := fun j hj ↦
+  set μ := α.val.support.min' hne
+  have hμ : μ ∈ α.val.support := Finset.min'_mem _ hne
+  have hmin : ∀ j ∈ α.val.support, μ ≤ j := fun j hj ↦ Finset.min'_le _ j hj
+  set α' : SuperExp p := ⟨α.val - Finsupp.single μ 1, α.property.sub⟩
+  have hα'd : α'.val.degree ≤ d := Nat.le_of_succ_le_succ ((degree_sub_single hμ).trans_le hdeg.le)
+  have hmin' : ∀ j ∈ α'.val.support, μ ≤ j := fun j hj ↦
     hmin j (Finsupp.mem_support_iff.mpr fun h0 ↦ Finsupp.mem_support_iff.mp hj (by simp [α', h0]))
   rcases lt_trichotomy m μ with hm_lt | rfl | hμ_lt
-  · have hm_not : α.1 m = 0 := Finsupp.notMem_support_iff.mp fun hm ↦ not_le.mpr hm_lt (hmin m hm)
-    have hmin_m : ∀ j ∈ α.1.support, m ≤ j := fun j hj ↦ hm_lt.le.trans (hmin j hj)
+  · have hm_not : α.val m = 0 := Finsupp.notMem_support_iff.mp fun hm ↦ not_le.mpr hm_lt (hmin m hm)
+    have hmin_m : ∀ j ∈ α.val.support, m ≤ j := fun j hj ↦ hm_lt.le.trans (hmin j hj)
     rw [pbwAct_caseA ℒ p b hmin_m (Or.inr hm_not)]
     exact pbwAct_caseC_add_single ℒ p b hml hmin_m (Or.inr hm_not)
-  · by_cases hodd : p μ = 0 ∨ α.1 μ = 0
+  · by_cases hodd : p μ = 0 ∨ α.val μ = 0
     · rw [pbwAct_caseA ℒ p b hmin hodd]; exact pbwAct_caseC_add_single ℒ p b hml hmin hodd
     · push Not at hodd
       exact rel_of_odd_min ℒ p b hb ih hml ((eq_zero_or_eq_one (p μ)).resolve_left hodd.1)
         hdeg hμ hmin
   · have hμl : μ < l := hμ_lt.trans hml
-    have hnotl : ¬ ∀ j ∈ α.1.support, l ≤ j := fun h ↦ not_le.mpr hμl (h μ hμ)
-    have hnotm : ¬ ∀ j ∈ α.1.support, m ≤ j := fun h ↦ not_le.mpr hμ_lt (h μ hμ)
-    have hmin_l : α.1.support.min' (support_nonempty_of_not_forall_le hnotl) = μ :=
+    have hnotl : ¬ ∀ j ∈ α.val.support, l ≤ j := fun h ↦ not_le.mpr hμl (h μ hμ)
+    have hnotm : ¬ ∀ j ∈ α.val.support, m ≤ j := fun h ↦ not_le.mpr hμ_lt (h μ hμ)
+    have hmin_l : α.val.support.min' (support_nonempty_of_not_forall_le hnotl) = μ :=
       le_antisymm (Finset.min'_le _ μ hμ) (Finset.le_min' _ _ _ hmin)
-    have hmin_m : α.1.support.min' (support_nonempty_of_not_forall_le hnotm) = μ :=
+    have hmin_m : α.val.support.min' (support_nonempty_of_not_forall_le hnotm) = μ :=
       le_antisymm (Finset.min'_le _ μ hμ) (Finset.le_min' _ _ _ hmin)
     have hcl := pbwAct_caseC ℒ p b (l := l) (α := α) hnotl
     have hcm := pbwAct_caseC ℒ p b (l := m) (α := α) hnotm
@@ -847,26 +859,27 @@ private lemma rel_succ (hb : ∀ i, b i ∈ ℒ (p i)) {d : ℕ} (ih : Rel ℒ p
   classical
   have h2inv : Invertible (2 : K) := invertibleOfNonzero (by norm_num)
   intro α hα l m
-  by_cases hle : α.1.degree ≤ d
+  by_cases hle : α.val.degree ≤ d
   · exact ih hle l m
-  · have hdeg : α.1.degree = d + 1 := by omega
+  · have hdeg : α.val.degree = d + 1 := by omega
     rcases lt_trichotomy l m with hlm | rfl | hml
     · exact rel_swap ℒ p b hb (rel_lt ℒ p b hb ih hdeg hlm)
     · rcases eq_zero_or_eq_one (p l) with hp0 | hp1
       · rw [hp0, koszulSign_zero_left, one_smul, sub_self,
           bracket_self_eq_zero_of_mem_zero ℒ (hp0 ▸ hb l), map_zero, LinearMap.zero_apply]
       · rw [hp1, koszulSign_one_one, Units.neg_smul, one_smul, sub_neg_eq_add, ← two_smul K]
-        by_cases hmin : ∀ j ∈ α.1.support, l ≤ j
+        by_cases hmin : ∀ j ∈ α.val.support, l ≤ j
         · rw [self_odd_top ℒ p b hb ih hp1 hα (fun _ ↦ hmin),
             smul_inv_smul₀ (by norm_num : (2 : K) ≠ 0)]
-        · set μ := α.1.support.min' (support_nonempty_of_not_forall_le hmin)
-          have hμ : μ ∈ α.1.support := Finset.min'_mem _ _
+        · set μ := α.val.support.min' (support_nonempty_of_not_forall_le hmin)
+          have hμ : μ ∈ α.val.support := Finset.min'_mem _ _
           have hμlt : μ < l := by
             push Not at hmin; obtain ⟨j, hj, hjl⟩ := hmin
             exact lt_of_le_of_lt (Finset.min'_le _ j hj) hjl
-          set α' : SuperExp p := ⟨α.1 - Finsupp.single μ 1, α.2.sub⟩
-          have hα'd : α'.1.degree ≤ d := Nat.le_of_succ_le_succ ((degree_sub_single hμ).trans_le hα)
-          have hmin' : ∀ j ∈ α'.1.support, μ ≤ j := fun j hj ↦ Finset.min'_le _ j
+          set α' : SuperExp p := ⟨α.val - Finsupp.single μ 1, α.property.sub⟩
+          have hα'd : α'.val.degree ≤ d :=
+              Nat.le_of_succ_le_succ ((degree_sub_single hμ).trans_le hα)
+          have hmin' : ∀ j ∈ α'.val.support, μ ≤ j := fun j hj ↦ Finset.min'_le _ j
             (Finsupp.mem_support_iff.mpr fun h0 ↦ Finsupp.mem_support_iff.mp hj (by simp [α', h0]))
           have hc := pbwAct_caseC ℒ p b (l := l) (α := α) hmin
           dsimp only at hc
@@ -932,7 +945,7 @@ private theorem pbwActL_bracket (hb : ∀ i, b i ∈ ℒ (p i)) {i j : ZMod 2} {
   have hall : ∀ n, Rel ℒ p b n := Nat.rec (rel_zero ℒ p b hb) (fun _ ih ↦ rel_succ ℒ p b hb ih)
   refine LinearMap.ext fun v ↦ ?_
   have h1 := rel_hom ℒ p b hb (hall _) hx hy (v := v) fun α hα ↦
-    Finset.le_sup (f := fun β : SuperExp p ↦ β.1.degree) hα
+    Finset.le_sup (f := fun β : SuperExp p ↦ β.val.degree) hα
   rcases Int.units_eq_one_or (koszulSign i j) with hu | hu <;>
     simpa [supercommutator_def, hu, mul_apply_eq_comp] using h1
 
@@ -977,7 +990,7 @@ private lemma pbwRep_wordProd_sorted (hb : ∀ i, b i ∈ ℒ (p i)) :
       Multiset.toFinsupp_singleton]
 
 private theorem pbwMonomial_linearIndependent (hb : ∀ i, b i ∈ ℒ (p i)) :
-    LinearIndependent K (fun α : SuperExp p ↦ pbwMonomial K ℒ b α.1) := by
+    LinearIndependent K (fun α : SuperExp p ↦ pbwMonomial K ℒ b α.val) := by
   rw [_root_.linearIndependent_iff]; intro c hc
   have hev := congrArg (fun u ↦ pbwRep ℒ p b hb u (eVec (K := K) p ⟨0, IsSuperExponent.zero p⟩)) hc
   rw [map_zero, LinearMap.zero_apply, Finsupp.linearCombination_apply, Finsupp.sum, map_sum,
@@ -990,27 +1003,29 @@ private theorem pbwMonomial_linearIndependent (hb : ∀ i, b i ∈ ℒ (p i)) :
     classical
     induction s using Finset.induction_on with
     | empty => simp
-    | insert a s ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, Finsupp.add_apply, ih]
-  rw [Finsupp.zero_apply, hsum_eval, Finset.sum_eq_single α] at hα
-  · rw [LinearMap.smul_apply, Finsupp.smul_apply, pbwMonomial_def,
-      pbwRep_wordProd_sorted ℒ p b hb (α.1.toMultiset.sort (· ≤ ·)) (Multiset.pairwise_sort _ _)
-        (by simpa [Multiset.sort_eq, Finsupp.toMultiset_toFinsupp] using α.2)] at hα
-    have heq : (⟨Multiset.toFinsupp ((α.1.toMultiset.sort (· ≤ ·) : List ι) : Multiset ι),
-        by simpa [Multiset.sort_eq, Finsupp.toMultiset_toFinsupp] using α.2⟩ : SuperExp p) = α := by
+    | insert a s ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, add_apply, ih]
+  rw [zero_apply, hsum_eval, Finset.sum_eq_single α] at hα
+  · rw [LinearMap.smul_apply, smul_apply, pbwMonomial_def,
+      pbwRep_wordProd_sorted ℒ p b hb (α.val.toMultiset.sort (· ≤ ·)) (Multiset.pairwise_sort _ _)
+        (by simpa [Multiset.sort_eq, Finsupp.toMultiset_toFinsupp] using α.property)] at hα
+    have heq : (⟨Multiset.toFinsupp ((α.val.toMultiset.sort (· ≤ ·) : List ι) : Multiset ι),
+        by simpa [Multiset.sort_eq, Finsupp.toMultiset_toFinsupp] using α.property⟩ : SuperExp p)
+            = α := by
       apply Subtype.ext; simp [Multiset.sort_eq, Finsupp.toMultiset_toFinsupp]
     rw [heq, eVec_apply_self, smul_eq_mul, mul_one] at hα; exact hα
   · intro β _ hβα
-    rw [LinearMap.smul_apply, Finsupp.smul_apply, pbwMonomial_def,
-      pbwRep_wordProd_sorted ℒ p b hb (β.1.toMultiset.sort (· ≤ ·)) (Multiset.pairwise_sort _ _)
-        (by simpa [Multiset.sort_eq, Finsupp.toMultiset_toFinsupp] using β.2)]
-    have hne : (⟨Multiset.toFinsupp ((β.1.toMultiset.sort (· ≤ ·) : List ι) : Multiset ι),
-        by simpa [Multiset.sort_eq, Finsupp.toMultiset_toFinsupp] using β.2⟩ : SuperExp p) ≠ α :=
+    rw [LinearMap.smul_apply, smul_apply, pbwMonomial_def,
+      pbwRep_wordProd_sorted ℒ p b hb (β.val.toMultiset.sort (· ≤ ·)) (Multiset.pairwise_sort _ _)
+        (by simpa [Multiset.sort_eq, Finsupp.toMultiset_toFinsupp] using β.property)]
+    have hne : (⟨Multiset.toFinsupp ((β.val.toMultiset.sort (· ≤ ·) : List ι) : Multiset ι),
+        by simpa [Multiset.sort_eq, Finsupp.toMultiset_toFinsupp] using β.property⟩ : SuperExp p)
+            ≠ α :=
       fun h ↦ hβα (Subtype.ext (by
         simpa [Multiset.sort_eq, Finsupp.toMultiset_toFinsupp] using congrArg Subtype.val h))
     rw [show eVec (K := K) p _ α = 0 from by_contra fun h0 ↦ hne (eVec_ne_zero p h0).symm,
       smul_zero]
   · intro hnot
-    rw [Finsupp.notMem_support_iff.mp hnot, zero_smul, LinearMap.zero_apply, Finsupp.zero_apply]
+    rw [Finsupp.notMem_support_iff.mp hnot, zero_smul, LinearMap.zero_apply, zero_apply]
 
 end PBWBracket
 
@@ -1079,7 +1094,7 @@ variable (ℒ : ZMod 2 → Submodule K L) [DirectSum.Decomposition ℒ] [LieSupe
 variable [LinearOrder ι] (p : ι → ZMod 2) (b : Module.Basis ι K L)
 
 private noncomputable def pbwSpan : Submodule K (EnvelopingSuperalgebra K ℒ) :=
-  Submodule.span K (Set.range fun α : SuperExp p ↦ pbwMonomial K ℒ b α.1)
+  Submodule.span K (Set.range fun α : SuperExp p ↦ pbwMonomial K ℒ b α.val)
 
 omit [CharZero K] in
 private lemma wordProd_linear_mem {u v : List ι} {d : ℕ}
@@ -1195,7 +1210,7 @@ noncomputable def pbwUnifiedBasis (hb : ∀ i, b i ∈ ℒ (p i)) :
 
 @[simp, grind =] theorem pbwUnifiedBasis_apply (hb : ∀ i, b i ∈ ℒ (p i))
     (α : {f : ι →₀ ℕ // IsSuperExponent p f}) :
-    pbwUnifiedBasis ℒ p b hb α = pbwMonomial K ℒ b α.1 :=
+    pbwUnifiedBasis ℒ p b hb α = pbwMonomial K ℒ b α.val :=
   Module.Basis.mk_apply _ _ α
 
 end PBWSpanning
@@ -1232,8 +1247,8 @@ private lemma splitBasis_mem {ι₀ ι₁ : Type*} (b₀ : Module.Basis ι₀ K 
     (b₁ : Module.Basis ι₁ K ↥(ℒ 1)) (x : ι₀ ⊕ₗ ι₁) :
     splitBasis ℒ b₀ b₁ x ∈ ℒ (splitParity x) := by
   obtain ⟨i | j, rfl⟩ := toLex.surjective x
-  · rw [splitBasis_inl]; exact (b₀ i).2
-  · rw [splitBasis_inr]; exact (b₁ j).2
+  · rw [splitBasis_inl]; exact (b₀ i).property
+  · rw [splitBasis_inr]; exact (b₁ j).property
 
 private noncomputable def finsetIndicatorEquiv (ι₁ : Type*) :
     Finset ι₁ ≃ {g : ι₁ →₀ ℕ // ∀ j, g j ≤ 1} where
@@ -1244,7 +1259,7 @@ private noncomputable def finsetIndicatorEquiv (ι₁ : Type*) :
     by_cases hj : j ∈ s
     · rw [Multiset.count_eq_one_of_mem s.nodup hj]
     · rw [Multiset.count_eq_zero.mpr hj]; exact Nat.zero_le 1
-  invFun g := g.1.support
+  invFun g := g.val.support
   left_inv s := by
     classical
     ext j
@@ -1253,10 +1268,10 @@ private noncomputable def finsetIndicatorEquiv (ι₁ : Type*) :
   right_inv g := by
     classical
     apply Subtype.ext; ext j; dsimp only; rw [Multiset.toFinsupp_apply]
-    by_cases hj : j ∈ g.1.support
-    · have h1 : g.1 j = 1 :=
-        le_antisymm (g.2 j) (Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hj))
-      rw [h1, Multiset.count_eq_one_of_mem g.1.support.nodup (Finset.mem_val.mp hj)]
+    by_cases hj : j ∈ g.val.support
+    · have h1 : g.val j = 1 :=
+        le_antisymm (g.property j) (Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hj))
+      rw [h1, Multiset.count_eq_one_of_mem g.val.support.nodup (Finset.mem_val.mp hj)]
     · rw [Finsupp.notMem_support_iff.mp hj, Multiset.count_eq_zero.mpr hj]
 
 private noncomputable def sumLexFinsuppEquiv (ι₀ ι₁ : Type*) :
@@ -1282,8 +1297,9 @@ private lemma sumLexFinsuppEquiv_inr {ι₀ ι₁ : Type*} (f₀ : ι₀ →₀ 
 private noncomputable def splitExpEquiv (ι₀ ι₁ : Type*) :
     ((ι₀ →₀ ℕ) × Finset ι₁) ≃ SuperExp (splitParity (ι₀ := ι₀) (ι₁ := ι₁)) :=
   let e1 : ((ι₀ →₀ ℕ) × Finset ι₁) ≃ {q : (ι₀ →₀ ℕ) × (ι₁ →₀ ℕ) // ∀ j, q.2 j ≤ 1} :=
-    { toFun := fun m ↦ ⟨(m.1, (finsetIndicatorEquiv ι₁ m.2).1), (finsetIndicatorEquiv ι₁ m.2).2⟩
-      invFun := fun q ↦ (q.1.1, (finsetIndicatorEquiv ι₁).symm ⟨q.1.2, q.2⟩)
+    { toFun := fun m ↦ ⟨(m.1, (finsetIndicatorEquiv ι₁ m.2).val),
+        (finsetIndicatorEquiv ι₁ m.2).property⟩
+      invFun := fun q ↦ (q.val.1, (finsetIndicatorEquiv ι₁).symm ⟨q.val.2, q.property⟩)
       left_inv := fun ⟨_, _⟩ ↦ by simp
       right_inv := fun ⟨⟨_, _⟩, _⟩ ↦ by ext <;> simp }
   e1.trans ((sumLexFinsuppEquiv ι₀ ι₁).subtypeEquiv fun ⟨_, _⟩ ↦
@@ -1308,13 +1324,13 @@ noncomputable def pbwBasis {ι₀ ι₁ : Type*} [LinearOrder ι₀] [LinearOrde
   classical
   rw [pbwBasis, Module.Basis.reindex_apply, Equiv.symm_symm, pbwUnifiedBasis_apply, pbwMonomial_def,
     pbwSuperMonomial_def]
-  have hval : (splitExpEquiv ι₀ ι₁ m).1 =
-      m.1.mapDomain Sum.inlₗ + (finsetIndicatorEquiv ι₁ m.2).1.mapDomain Sum.inrₗ := by
-    simpa [splitExpEquiv] using sumLexFinsuppEquiv_apply m.1 (finsetIndicatorEquiv ι₁ m.2).1
-  have h1 : ((splitExpEquiv ι₀ ι₁ m).1).toMultiset =
+  have hval : (splitExpEquiv ι₀ ι₁ m).val =
+      m.1.mapDomain Sum.inlₗ + (finsetIndicatorEquiv ι₁ m.2).val.mapDomain Sum.inrₗ := by
+    simpa [splitExpEquiv] using sumLexFinsuppEquiv_apply m.1 (finsetIndicatorEquiv ι₁ m.2).val
+  have h1 : ((splitExpEquiv ι₀ ι₁ m).val).toMultiset =
       m.1.toMultiset.map Sum.inlₗ + m.2.val.map Sum.inrₗ := by
     rw [hval, Finsupp.toMultiset_add, ← Finsupp.toMultiset_map, ← Finsupp.toMultiset_map]
-    have hm2 : (finsetIndicatorEquiv ι₁ m.2).1.toMultiset = m.2.val := by
+    have hm2 : (finsetIndicatorEquiv ι₁ m.2).val.toMultiset = m.2.val := by
       ext j
       rw [Finsupp.count_toMultiset]
       simp only [finsetIndicatorEquiv, Equiv.coe_fn_mk, Multiset.toFinsupp_apply]
@@ -1322,7 +1338,7 @@ noncomputable def pbwBasis {ι₀ ι₁ : Type*} [LinearOrder ι₀] [LinearOrde
     rw [hm2]
   have hle : ∀ a ∈ m.1.toMultiset.map Sum.inlₗ, ∀ c ∈ m.2.val.map (Sum.inrₗ (α := ι₀)), a ≤ c := by
     simp only [Multiset.mem_map]; rintro _ ⟨i, _, rfl⟩ _ ⟨j, _, rfl⟩; exact Sum.Lex.inl_le_inr i j
-  have hsort : ((splitExpEquiv ι₀ ι₁ m).1).toMultiset.sort (· ≤ ·) =
+  have hsort : ((splitExpEquiv ι₀ ι₁ m).val).toMultiset.sort (· ≤ ·) =
       (m.1.toMultiset.sort (· ≤ ·)).map Sum.inlₗ ++ (m.2.sort (· ≤ ·)).map Sum.inrₗ := by
     rw [h1, Multiset.sort_add _ hle,
       ← Multiset.map_sort Sum.inlₗ m.1.toMultiset (fun a c : ι₀ ↦ a ≤ c)
@@ -1348,7 +1364,7 @@ theorem envelopingι_injective : Function.Injective (envelopingι K ℒ) := by
   let b := splitBasis ℒ (Module.Basis.ofVectorSpace K ↥(ℒ 0)) (Module.Basis.ofVectorSpace K ↥(ℒ 1))
   let pbw := pbwUnifiedBasis ℒ splitParity b (splitBasis_mem ℒ _ _)
   let proj₁ : EnvelopingSuperalgebra K ℒ →ₗ[K] L :=
-    pbw.constr K fun α ↦ if h : ∃ i, α.1 = Finsupp.single i 1 then b (Classical.choose h) else 0
+    pbw.constr K fun α ↦ if h : ∃ i, α.val = Finsupp.single i 1 then b (Classical.choose h) else 0
   have hleft : proj₁.comp (envelopingι K ℒ) = LinearMap.id := b.ext fun i ↦ by
     simp only [LinearMap.comp_apply, LinearMap.id_apply]
     have hmon : envelopingι K ℒ (b i) = pbw ⟨Finsupp.single i 1, fun k _ ↦ by

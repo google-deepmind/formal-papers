@@ -32,6 +32,11 @@ equational basis for distributive pseudocomplemented lattices (distributive $p$-
   `FirstOrder.Language.pAlgVariety.toOrderTop`,
   `FirstOrder.Language.pAlgVariety.toIsDistribLattice`,
   `FirstOrder.Language.models_pAlgVariety_iff`
+
+## References
+
+* Zalán Gyenis, *Two questions of Kowalski-Słomczyńska*, arXiv:2607.19414 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -178,7 +183,7 @@ def trans (e₁ : PAlgEquiv A B) (e₂ : PAlgEquiv B C) : PAlgEquiv A C :=
 
 /-- Forgetful conversion from `PAlgEquiv A B` to `PAlgHom A B`. -/
 def toPAlgHom (e : PAlgEquiv A B) : PAlgHom A B where
-  toLatticeHom := (e.toOrderIso : LatticeHom A B); map_bot' := e.map_bot; map_compl' := e.map_compl
+  toLatticeHom := e.toOrderIso.toLatticeHom; map_bot' := e.map_bot; map_compl' := e.map_compl
 
 @[simp, grind =] theorem toPAlgHom_apply (e : PAlgEquiv A B) (a : A) : e.toPAlgHom a = e a := rfl
 

@@ -58,6 +58,11 @@ countability assumptions and in weighted product form under `SecondCountableTopo
 ## Formalization notes
 
 None.
+
+## References
+
+* Fatemeh Esmaeelzadeh, *The square integrable representations on generalized Weyl-Heisenberg
+  groups*, arXiv:2102.08719 (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -755,7 +760,7 @@ theorem haarMeasure_eq_prodHaarMeasure [SecondCountableTopologyEither N G]
     rw [hm_cov, hm_empty] at h1univ; simp at h1univ
   have hm_count : m.Countable := by
     have hm_union : m = ⋃ j : ℕ, (Subtype.val : m → N ⋊[φ] G) ''
-        Function.support (fun x : m ↦ μ' ((x.1 • k) ∩ spanningSets μ' j)) := by
+        Function.support (fun x : m ↦ μ' ((x.val • k) ∩ spanningSets μ' j)) := by
       ext x; simp only [mem_iUnion, mem_image, Function.mem_support, ne_eq, Subtype.exists]
       refine ⟨fun hxm ↦ by_contra fun hall0 ↦ ?_, fun ⟨_, _, hxm, _, rfl⟩ ↦ hxm⟩
       push Not at hall0
@@ -767,10 +772,10 @@ theorem haarMeasure_eq_prodHaarMeasure [SecondCountableTopologyEither N G]
       exact hpos.ne'
         (hcov_xk ▸ measure_iUnion_null fun j ↦ by_contra fun hne ↦ hall0 j x hxm hne rfl)
     rw [hm_union]; refine countable_iUnion fun j ↦ Countable.image ?_ _
-    have hmeas_j : ∀ x : m, MeasurableSet ((x.1 • k) ∩ spanningSets μ' j) :=
-      fun x ↦ (hk_closed.smul x.1).measurableSet.inter (measurableSet_spanningSets μ' j)
-    have hdisj_j : Pairwise (Disjoint on fun x : m ↦ (x.1 • k) ∩ spanningSets μ' j) :=
-      (hm_disj.mono fun _ ↦ inter_subset_left).on_injective Subtype.val_injective fun x ↦ x.2
+    have hmeas_j : ∀ x : m, MeasurableSet ((x.val • k) ∩ spanningSets μ' j) :=
+      fun x ↦ (hk_closed.smul x.val).measurableSet.inter (measurableSet_spanningSets μ' j)
+    have hdisj_j : Pairwise (Disjoint on fun x : m ↦ (x.val • k) ∩ spanningSets μ' j) :=
+      (hm_disj.mono fun _ ↦ inter_subset_left).on_injective Subtype.val_injective fun x ↦ x.property
     exact Summable.countable_support_ennreal
       ((MeasureTheory.tsum_meas_le_meas_iUnion_of_disjoint μ' hmeas_j hdisj_j).trans_lt
         ((measure_mono (iUnion_subset fun _ ↦ inter_subset_right)).trans_lt

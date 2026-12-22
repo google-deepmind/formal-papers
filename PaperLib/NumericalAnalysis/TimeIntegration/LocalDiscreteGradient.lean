@@ -15,6 +15,12 @@ $\Omega \subseteq \mathbb{R}^n$ (`Fin n → ℝ`), together with verification th
 vector field, Gonzalez midpoint, and Itoh–Abe coordinate increment constructions are valid
 discrete gradients on open convex domains (and open hyperrectangles for Itoh–Abe) whenever
 $H \in C^1(\Omega)$, even when $H$ fails to be differentiable on $\partial\Omega$.
+
+## References
+
+* Alexandre Anahory Simoes, David Martín de Diego, Bernhard Maschke, *Discrete gradient methods
+  for irreversible port-Hamiltonian systems*, arXiv:2303.08034 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -199,10 +205,10 @@ private lemma exists_compact_tube_of_open {n : ℕ} {U : Type*} [TopologicalSpac
   let T : Set (Fin n → ℝ) := Metric.thickening ε ((fun s ↦ g u₀ s) '' Set.Icc 0 1)
   have hT_open : IsOpen T := Metric.isOpen_thickening
   have hex_rect : ∀ s : Set.Icc (0 : ℝ) 1,
-      ∃ p : Set U × Set ℝ, IsOpen p.1 ∧ IsOpen p.2 ∧ u₀ ∈ p.1 ∧ s.1 ∈ p.2 ∧
+      ∃ p : Set U × Set ℝ, IsOpen p.1 ∧ IsOpen p.2 ∧ u₀ ∈ p.1 ∧ s.val ∈ p.2 ∧
         ∀ u ∈ p.1 ∩ S, ∀ t ∈ p.2 ∩ Set.Icc (0 : ℝ) 1, g u t ∈ T :=
-    fun s ↦ exists_open_rect_thickening hg_cont hT_open hu₀ s.2
-      (Metric.self_subset_thickening hε _ ⟨s.1, s.2, rfl⟩)
+    fun s ↦ exists_open_rect_thickening hg_cont hT_open hu₀ s.property
+      (Metric.self_subset_thickening hε _ ⟨s.val, s.property, rfl⟩)
   let rect : Set.Icc (0 : ℝ) 1 → Set U × Set ℝ := fun s ↦ Classical.choose (hex_rect s)
   have hrect := fun s : Set.Icc (0 : ℝ) 1 ↦ Classical.choose_spec (hex_rect s)
   obtain ⟨F, hF⟩ := isCompact_Icc.elim_finite_subcover
@@ -466,25 +472,26 @@ private lemma coordHybrid_step_mem_box {n : ℕ} {I : Fin n → Set ℝ}
     (hI_conv : ∀ i, Convex ℝ (I i))
     {x x' : Fin n → ℝ} (hx : ∀ j, x j ∈ I j) (hx' : ∀ j, x' j ∈ I j)
     (i : Fin n) {s : ℝ} (hs : s ∈ Set.Icc (0 : ℝ) 1) (j : Fin n) :
-    (coordHybrid x x' i.1 + (s * (x' i - x i)) • (Pi.single i 1 : Fin n → ℝ)) j ∈ I j := by
+    (coordHybrid x x' i.val + (s * (x' i - x i)) • (Pi.single i 1 : Fin n → ℝ)) j ∈ I j := by
   rw [Pi.add_apply, Pi.smul_apply, smul_eq_mul, coordHybrid_apply]
-  rcases lt_trichotomy (j : ℕ) i.1 with hlt | heq | hgt
+  rcases lt_trichotomy (j : ℕ) i.val with hlt | heq | hgt
   · simp [hlt, Pi.single_eq_of_ne (Fin.ne_of_val_ne (ne_of_lt hlt)), hx' j]
   · have hij : j = i := Fin.ext heq; subst hij
     simp only [lt_irrefl, ↓reduceIte, Pi.single_eq_same, mul_one]
     convert hI_conv j (hx j) (hx' j) (sub_nonneg.mpr hs.2) hs.1 (sub_add_cancel 1 s) using 1; ring
-  · have hnot : ¬((j : ℕ) < i.1) := by omega
+  · have hnot : ¬((j : ℕ) < i.val) := by omega
     simp [hnot, Pi.single_eq_of_ne (Fin.ne_of_val_ne (ne_of_gt hgt)), hx j]
 
 private lemma coordDiscreteGradient_eq_intervalIntegral_on {H : (Fin n → ℝ) → ℝ}
     {Ω : Set (Fin n → ℝ)} (hΩ : IsOpen Ω) (hH : ContDiffOn ℝ 1 H Ω)
     {x x' : Fin n → ℝ} (i : Fin n)
     (hseg : ∀ s ∈ Set.Icc (0 : ℝ) 1,
-      coordHybrid x x' i.1 + (s * (x' i - x i)) • Pi.single i 1 ∈ Ω) :
+      coordHybrid x x' i.val + (s * (x' i - x i)) • Pi.single i 1 ∈ Ω) :
     coordDiscreteGradient H x x' i =
       ∫ s in (0 : ℝ)..1,
-        Dynamics.partialDeriv i H (coordHybrid x x' i.1 + (s * (x' i - x i)) • Pi.single i 1) := by
-  let w : Fin n → ℝ := coordHybrid x x' i.1
+        Dynamics.partialDeriv i H
+          (coordHybrid x x' i.val + (s * (x' i - x i)) • Pi.single i 1) := by
+  let w : Fin n → ℝ := coordHybrid x x' i.val
   let δ : ℝ := x' i - x i
   have hint : IntervalIntegrable
       (fun s : ℝ ↦ Dynamics.partialDeriv i H (w + (s * δ) • Pi.single i (1 : ℝ)) * δ)
@@ -504,9 +511,9 @@ private lemma coordDiscreteGradient_eq_intervalIntegral_on {H : (Fin n → ℝ) 
     rwa [map_smul, smul_eq_mul, ← Dynamics.partialDeriv_apply, mul_comm] at hcomp
   have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv hint
   rw [intervalIntegral.integral_mul_const] at hftc
-  have h1 : w + ((1 : ℝ) * δ) • Pi.single i (1 : ℝ) = coordHybrid x x' (i.1 + 1) := by
+  have h1 : w + ((1 : ℝ) * δ) • Pi.single i (1 : ℝ) = coordHybrid x x' (i.val + 1) := by
     rw [one_mul, ← coordHybrid_succ_eq_add_single]
-  have h0 : w + ((0 : ℝ) * δ) • Pi.single i (1 : ℝ) = coordHybrid x x' i.1 := by simp [w]
+  have h0 : w + ((0 : ℝ) * δ) • Pi.single i (1 : ℝ) = coordHybrid x x' i.val := by simp [w]
   rw [h1, h0] at hftc
   by_cases hxi : x' i = x i
   · simp only [coordDiscreteGradient_apply, hxi, ↓reduceIte, sub_self, mul_zero, zero_smul,
@@ -532,24 +539,24 @@ theorem isDiscreteGradientOn_coordDiscreteGradient {H : (Fin n → ℝ) → ℝ}
       (fun p : (Fin n → ℝ) × (Fin n → ℝ) ↦
         ∫ s in (0 : ℝ)..1,
           Dynamics.partialDeriv i H
-            (coordHybrid p.1 p.2 i.1 + (s * (p.2 i - p.1 i)) • Pi.single i 1))
+            (coordHybrid p.1 p.2 i.val + (s * (p.2 i - p.1 i)) • Pi.single i 1))
       (Ω ×ˢ Ω) := by
     rintro ⟨x, x'⟩ ⟨hx, hx'⟩
     exact coordDiscreteGradient_eq_intervalIntegral_on hΩ hH i
       (fun s hs ↦ coordHybrid_step_mem_box hI_conv hx hx' i hs)
   refine ContinuousOn.congr ?_ heq
-  have hhyb : Continuous (fun p : (Fin n → ℝ) × (Fin n → ℝ) ↦ coordHybrid p.1 p.2 i.1) := by
+  have hhyb : Continuous (fun p : (Fin n → ℝ) × (Fin n → ℝ) ↦ coordHybrid p.1 p.2 i.val) := by
     refine continuous_pi fun j ↦ ?_
-    by_cases hj : (j : ℕ) < i.1
-    · have hfn : (fun p : (Fin n → ℝ) × (Fin n → ℝ) ↦ coordHybrid p.1 p.2 i.1 j) =
+    by_cases hj : (j : ℕ) < i.val
+    · have hfn : (fun p : (Fin n → ℝ) × (Fin n → ℝ) ↦ coordHybrid p.1 p.2 i.val j) =
           fun p ↦ p.2 j := funext fun p ↦ by simp [coordHybrid_apply, hj]
       rw [hfn]; exact (continuous_apply j).comp continuous_snd
-    · have hfn : (fun p : (Fin n → ℝ) × (Fin n → ℝ) ↦ coordHybrid p.1 p.2 i.1 j) =
+    · have hfn : (fun p : (Fin n → ℝ) × (Fin n → ℝ) ↦ coordHybrid p.1 p.2 i.val j) =
           fun p ↦ p.1 j := funext fun p ↦ by simp [coordHybrid_apply, hj]
       rw [hfn]; exact (continuous_apply j).comp continuous_fst
   have hg_cont : Continuous
       (Function.uncurry fun (p : (Fin n → ℝ) × (Fin n → ℝ)) (s : ℝ) ↦
-        coordHybrid p.1 p.2 i.1 + (s * (p.2 i - p.1 i)) • Pi.single i 1) :=
+        coordHybrid p.1 p.2 i.val + (s * (p.2 i - p.1 i)) • Pi.single i 1) :=
     (hhyb.comp continuous_fst).add
       ((continuous_snd.mul ((((continuous_apply i).comp continuous_snd).comp continuous_fst).sub
         (((continuous_apply i).comp continuous_fst).comp continuous_fst))).smul continuous_const)

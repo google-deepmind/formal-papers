@@ -122,7 +122,7 @@ theorem secondCountableTopology_openSubgroup_of_lieQuotient {seq : ApproxSeq}
   have hKc : ∀ n, IsCompact (K n) := fun n ↦ M.isCompact_preimage_q (hCc n)
   let V : ℕ → Set M.G₀ :=
     fun k ↦ (Subtype.val : M.G₀ → seq.Model) ⁻¹' interior (seq.nbhd k)
-  have hVo : ∀ k, IsOpen (V k) := fun k ↦ isOpen_interior.preimage continuous_subtype_val
+  have hVo : ∀ k, IsOpen (V k) := fun k ↦ isOpen_interior.preimage continuous_subtypeVal
   have h1V : ∀ k, (1 : M.G₀) ∈ V k := fun k ↦
     mem_interior_iff_mem_nhds.mpr (seq.nbhd_mem_nhds_one k)
   have hF_ex : ∀ n k : ℕ,
@@ -143,10 +143,10 @@ theorem secondCountableTopology_openSubgroup_of_lieQuotient {seq : ApproxSeq}
       exact (Homeomorph.mulLeft a).isOpenMap _ (hVo (k + 1))
     · intro x U hxU hUo
       have hU_model : IsOpen ((Subtype.val : M.G₀ → seq.Model) '' U) :=
-        M.G₀.isOpen.isOpenMap_subtype_val U hUo
+        M.G₀.isOpen.isOpenMap_subtypeVal U hUo
       have hnhds : ((Subtype.val : M.G₀ → seq.Model) '' U) ∈ 𝓝 (x : seq.Model) :=
         hU_model.mem_nhds ⟨x, hxU, rfl⟩
-      obtain ⟨k, -, hk⟩ := (seq.nhds_hasBasis_nbhd x.1).mem_iff.mp hnhds
+      obtain ⟨k, -, hk⟩ := (seq.nhds_hasBasis_nbhd x.val).mem_iff.mp hnhds
       have hqx : M.q x ∈ ⋃ n, C n := by rw [hCcov]; trivial
       obtain ⟨n, hn⟩ := Set.mem_iUnion.mp hqx
       have hxKn : x ∈ K n := hn
@@ -286,8 +286,8 @@ private lemma measure_preimage_mul_right_of_isCompact_subgroup {G : Type*} [Grou
     exact_mod_cast h2
   have hc1_eq : c₁ = 1 := by
     apply NNReal.coe_injective
-    have hc1_nn : 0 ≤ (c₁ : ℝ) := c₁.2
-    have hc2_nn : 0 ≤ (c₂ : ℝ) := c₂.2
+    have hc1_nn : 0 ≤ (c₁ : ℝ) := c₁.val_nonneg
+    have hc2_nn : 0 ≤ (c₂ : ℝ) := c₂.val_nonneg
     simp only [NNReal.coe_one]
     nlinarith
   have hmap_eq : μ.map (· * h) = μ := by rw [heq1, hc1_eq, one_smul]
@@ -372,7 +372,7 @@ theorem measure_doubling_of_compact_normal_quot
         intro hmem
         apply hnot
         refine ⟨sec z * (h : G), hmem, ?_⟩
-        have h1 : q (h : G) = 1 := h.2
+        have h1 : q (h : G) = 1 := h.property
         rw [map_mul, h1, mul_one, hsec z]
       have h0 : φ A z = 0 := by dsimp only [φ]; rw [hemp, measure_empty]
       have hpos : (0 : ℝ≥0∞) < ENNReal.ofReal t := ENNReal.ofReal_pos.mpr ht
@@ -388,7 +388,7 @@ theorem measure_doubling_of_compact_normal_quot
       let E : ℕ → Set N := fun k ↦ {h : N | a (ψ k) * (h : G) ∈ A}
       let Elim : Set N := {h : N | a₀ * (h : G) ∈ A}
       have hE_meas : ∀ k, MeasurableSet (E k) := fun k ↦
-        (hAc.isClosed.preimage (continuous_const.mul continuous_subtype_val)).measurableSet
+        (hAc.isClosed.preimage (continuous_const.mul continuous_subtypeVal)).measurableSet
       have hlim_sub : (⋂ m : ℕ, ⋃ k ≥ m, E k) ⊆ Elim := by
         intro h hh
         have hfreq : ∃ᶠ k in atTop, a (ψ k) * (h : G) ∈ A := by
@@ -438,12 +438,12 @@ theorem measure_doubling_of_compact_normal_quot
     have hprod_meas :
         Measurable (fun p : G × N ↦ A.indicator (1 : G → ℝ≥0∞) (p.1 * (p.2 : G))) :=
       (measurable_const.indicator hAc.isClosed.measurableSet).comp
-        (continuous_fst.mul (continuous_subtype_val.comp continuous_snd)).measurable
+        (continuous_fst.mul (continuous_subtypeVal.comp continuous_snd)).measurable
     have hton : μ A = ∫⁻ g : G, φ A (q g) ∂μ := by
       calc μ A = ∫⁻ _h : N, μ A ∂μN := by simp [hμN_univ]
         _ = ∫⁻ h : N, μ ((· * (h : G)) ⁻¹' A) ∂μN := by
             refine lintegral_congr fun h ↦ ?_
-            exact (measure_preimage_mul_right_of_isCompact_subgroup μ hker_comp h.2
+            exact (measure_preimage_mul_right_of_isCompact_subgroup μ hker_comp h.property
               hAc.isClosed.measurableSet).symm
         _ = ∫⁻ h : N,
               ∫⁻ g : G, A.indicator (1 : G → ℝ≥0∞) (g * (h : G)) ∂μ ∂μN := by
@@ -466,7 +466,7 @@ theorem measure_doubling_of_compact_normal_quot
               ext h; by_cases hh : g * (h : G) ∈ A <;> simp [hh]
             rw [hpre]
             exact lintegral_indicator_one
-              (hAc.isClosed.preimage (continuous_const.mul continuous_subtype_val)).measurableSet
+              (hAc.isClosed.preimage (continuous_const.mul continuous_subtypeVal)).measurableSet
     rw [hton, ← lintegral_map hφ_meas hq_cont.measurable]
     change ∫⁻ z : L, φ A z ∂ν = _
     simp_rw [hφ_ofReal]
@@ -498,7 +498,7 @@ theorem measure_doubling_of_compact_normal_quot
     obtain ⟨h₀, hh₀⟩ := hne1
     have hconj_mem : (g₁ * g₂)⁻¹ * (h₀ : G)⁻¹ * (g₁ * g₂) ∈ N := by
       change q ((g₁ * g₂)⁻¹ * (h₀ : G)⁻¹ * (g₁ * g₂)) = 1
-      have hh₀q : q (h₀ : G) = 1 := h₀.2
+      have hh₀q : q (h₀ : G) = 1 := h₀.property
       simp [map_mul, map_inv, hh₀q]
     let h' : N := ⟨(g₁ * g₂)⁻¹ * (h₀ : G)⁻¹ * (g₁ * g₂), hconj_mem⟩
     have hsub_N : (h' * ·) '' {h : N | g₂ * (h : G) ∈ U} ⊆
@@ -564,7 +564,7 @@ theorem LieQuotient.two_pow_le_K_sq_of_doubling {seq : ApproxSeq} (M : LieQuotie
     ⟨⟨K_M0, hKM0c⟩, ⟨1, mem_interior_iff_mem_nhds.mpr hKM0nhds⟩⟩
   let μ : Measure seq.Model := Measure.haarMeasure K_M
   have hval_emb : MeasurableEmbedding (Subtype.val : M.G₀ → seq.Model) :=
-    MeasurableEmbedding.subtype_coe M.G₀.isOpen.measurableSet
+    MeasurableEmbedding.subtypeVal M.G₀.isOpen.measurableSet
   let μ₀ : Measure M.G₀ := μ.comap (Subtype.val : M.G₀ → seq.Model)
   have hμ₀_apply :
       ∀ S : Set M.G₀, μ₀ S = μ ((Subtype.val : M.G₀ → seq.Model) '' S) := fun S ↦
@@ -591,7 +591,7 @@ theorem LieQuotient.two_pow_le_K_sq_of_doubling {seq : ApproxSeq} (M : LieQuotie
         have hyG₀ : y ∈ M.G₀ := by
           have : y = (g : seq.Model)⁻¹ * (z : seq.Model) := by rw [hgy]; group
           rw [this]
-          exact M.G₀.mul_mem (M.G₀.inv_mem g.2) z.2
+          exact M.G₀.mul_mem (M.G₀.inv_mem g.property) z.property
         refine ⟨⟨y, hyG₀⟩, ?_, rfl⟩
         have heq : g * (⟨y, hyG₀⟩ : M.G₀) = z := Subtype.ext hgy.symm
         rwa [heq]
@@ -599,11 +599,11 @@ theorem LieQuotient.two_pow_le_K_sq_of_doubling {seq : ApproxSeq} (M : LieQuotie
   have hμ₀_fin : IsFiniteMeasureOnCompacts μ₀ :=
     ⟨fun K hKc ↦ by
       rw [hμ₀_apply]
-      exact (hKc.image continuous_subtype_val).measure_lt_top⟩
+      exact (hKc.image continuous_subtypeVal).measure_lt_top⟩
   have hμ₀_openpos : Measure.IsOpenPosMeasure μ₀ :=
     ⟨fun U hUo hUne ↦ by
       rw [hμ₀_apply]
-      exact (M.G₀.isOpen.isOpenMap_subtype_val U hUo).measure_ne_zero μ (hUne.image _)⟩
+      exact (M.G₀.isOpen.isOpenMap_subtypeVal U hUo).measure_ne_zero μ (hUne.image _)⟩
   let _ : Measure.IsHaarMeasure μ₀ := {}
   -- Projected approximate subgroup `E := π(A*) ⊆ seq.Model`.
   let E : Set seq.Model := seq.proj '' seq.boundedSet seq.A
@@ -618,11 +618,11 @@ theorem LieQuotient.two_pow_le_K_sq_of_doubling {seq : ApproxSeq} (M : LieQuotie
     constructor
     · rintro ⟨g, hg, hgx⟩
       refine ⟨g⁻¹, ?_, by rw [map_inv, hgx, inv_inv]⟩
-      change g.1⁻¹ ∈ ultraSet seq.A
+      change g.val⁻¹ ∈ ultraSet seq.A
       rw [← hAinv]; exact Set.inv_mem_inv.mpr hg
     · rintro ⟨g, hg, hgx⟩
       refine ⟨g⁻¹, ?_, by rw [map_inv, hgx]⟩
-      change g.1⁻¹ ∈ ultraSet seq.A
+      change g.val⁻¹ ∈ ultraSet seq.A
       rw [← hAinv]; exact Set.inv_mem_inv.mpr hg
   -- Covering `E * E ⊆ XE * E` with `|XE| ≤ K`.
   have hX'_ex : ∀ n, ∃ X' : Set (seq.G n), X'.Finite ∧ X'.ncard ≤ ⌊seq.K⌋₊ ∧
@@ -663,7 +663,7 @@ theorem LieQuotient.two_pow_le_K_sq_of_doubling {seq : ApproxSeq} (M : LieQuotie
     exact (h1.trans h2).trans hX'u_card
   have hEE_cov : E * E ⊆ XE * E := by
     rintro _ ⟨_, ⟨a, ha, rfl⟩, _, ⟨b, hb, rfl⟩, rfl⟩
-    have hab : a.1 * b.1 ∈ ultraSet seq.A * ultraSet seq.A := Set.mul_mem_mul ha hb
+    have hab : a.val * b.val ∈ ultraSet seq.A * ultraSet seq.A := Set.mul_mem_mul ha hb
     have hcov_u : ultraSet (fun n ↦ seq.A n * seq.A n) ⊆ ultraSet (fun n ↦ X' n * seq.A n) :=
       ultraSet_subset_of_eventually (Filter.Eventually.of_forall hX'cov)
     rw [ultraSet_mul, ultraSet_mul] at hcov_u
@@ -707,7 +707,7 @@ theorem LieQuotient.two_pow_le_K_sq_of_doubling {seq : ApproxSeq} (M : LieQuotie
   have hE_fin : μ E ≠ ⊤ := hEc.measure_lt_top.ne
   have hnbhd0_sub : seq.nbhd 0 ⊆ E ^ 4 := by
     rintro _ ⟨g, hg, rfl⟩
-    have hg4 : g.1 ∈ (ultraSet seq.A) ^ 4 := by
+    have hg4 : g.val ∈ (ultraSet seq.A) ^ 4 := by
       rw [← ultraSet_pow]
       have hS0 : ultraSet (seq.S 0) = ultraSet (fun n ↦ seq.A n ^ 4) := by
         congr 1; funext n; exact seq.hS0 n
@@ -861,7 +861,7 @@ theorem LieQuotient.two_pow_le_K_sq_of_doubling {seq : ApproxSeq} (M : LieQuotie
     rw [hprod, show (3 : ℕ) = 2 + 1 by rfl, pow_succ, sq]
     exact Set.mul_mem_mul (Set.mul_mem_mul (hxc_spec c hc).1 hinv_mem) hv'
   have hDc_meas : ∀ c ∈ I, MeasurableSet (Dc c) := fun c hc ↦
-    ((((hFc_comp c hc).inv.mul (hFc_comp c hc)).image continuous_subtype_val).image
+    ((((hFc_comp c hc).inv.mul (hFc_comp c hc)).image continuous_subtypeVal).image
       (continuous_const_mul (xc c))).isClosed.measurableSet
   have hDc_disj : (I : Set _).PairwiseDisjoint Dc := fun c₁ hc₁ c₂ hc₂ hne ↦
     Set.disjoint_left.mpr fun z hz₁ hz₂ ↦ hne <| by
@@ -942,7 +942,7 @@ private lemma closure_quot_ball_eq_top' {G : Type*} [Group G] {B : Set G}
     rw [Subgroup.closure_le]
     intro x hx
     exact ⟨⟨x, Subgroup.subset_closure hx⟩, Subgroup.subset_closure hx, rfl⟩
-  obtain ⟨y, hy, hyx⟩ := hsub g.2
+  obtain ⟨y, hy, hyx⟩ := hsub g.property
   have hgy : y = g := Subtype.ext hyx
   rwa [← hgy]
 
@@ -973,7 +973,7 @@ private lemma exists_mem_upperCentralSeries_two_not_one {Q : Type*} [Group Q] {d
     rwa [upperCentralSeries_one_eq_center']
   have hex : ∃ j : ℕ, ∃ k ∈ K,
       k ∈ upperCentralSeries Q (j + 1) ∧ k ∉ upperCentralSeries Q 1 := by
-    rw [IsConcreteLE.not_le_iff_exists] at hnot1
+    rw [not_le_iff_exists_mem_notMem] at hnot1
     obtain ⟨k, hkK, hk1⟩ := hnot1
     cases d with
     | zero =>
@@ -1080,10 +1080,10 @@ theorem ApproxSeq.exists_sharp_nilpotent_ballQuotient (seq : ApproxSeq) :
         Tendsto (fun n ↦ gleasonNorm (S'.B n) (x n)) (ultraFilter : Filter ℕ) (𝓝 0) :=
       tendsto_const_nhds.congr' (hx0.mono fun _ h ↦ h.symm)
     obtain ⟨g', hg'_eq, hg'_1⟩ := F'.tendsto_gleasonNorm_zero_iff_projL_eq_one.mp htend
-    have hbd : UltraGroup.mk x ∈ seq.boundedSubgroup := hg'_eq ▸ g'.1.2
+    have hbd : UltraGroup.mk x ∈ seq.boundedSubgroup := hg'_eq ▸ g'.val.property
     have hG₀ : seq.proj ⟨UltraGroup.mk x, hbd⟩ ∈ M.G₀ := by
-      have heq : (⟨UltraGroup.mk x, hbd⟩ : seq.boundedSubgroup) = g'.1 := Subtype.ext hg'_eq
-      rw [heq]; exact g'.2
+      have heq : (⟨UltraGroup.mk x, hbd⟩ : seq.boundedSubgroup) = g'.val := Subtype.ext hg'_eq
+      rw [heq]; exact g'.property
     refine ⟨hbd, hG₀, ?_⟩
     have hq1 : QuotientGroup.mk' T (M.projL ⟨⟨UltraGroup.mk x, hbd⟩, hG₀⟩) = 1 := by
       have heq : (⟨⟨UltraGroup.mk x, hbd⟩, hG₀⟩ : M'.liftSubgroup) = g' :=
@@ -1208,12 +1208,12 @@ theorem ApproxSeq.exists_sharp_nilpotent_ballQuotient (seq : ApproxSeq) :
     have hk_map : k ∈ (lowerCentralSeriesOne Gn (m + 1)).map πn := by
       rwa [map_lowerCentralSeriesOne_eq_of_surjective (QuotientGroup.mk'_surjective Hn)]
     obtain ⟨k₀, hk₀_lcs, hk₀_eq⟩ := hk_map
-    have hk₀_zero' : gleasonNorm (S'.B n) k₀.1 = 0 := by
+    have hk₀_zero' : gleasonNorm (S'.B n) k₀.val = 0 := by
       have hmem : Subgroup.inclusion hGn_le_S' k₀ ∈
           lowerCentralSeriesOne (gleasonBallSubgroup (S'.B n) ρ') (m + 1) :=
         map_lowerCentralSeriesOne_le (Subgroup.inclusion hGn_le_S') _ ⟨k₀, hk₀_lcs, rfl⟩
       exact hlcs'n _ hmem
-    have hk₀_pow_zero' : ∀ r : ℕ, gleasonNorm (S'.B n) (k₀.1 ^ r) = 0 := fun r ↦
+    have hk₀_pow_zero' : ∀ r : ℕ, gleasonNorm (S'.B n) (k₀.val ^ r) = 0 := fun r ↦
       (gleasonZeroSubgroup (S'.B n) hB'inv).pow_mem hk₀_zero' r
     -- Since `k ∉ center Qn` and `{q | quotGleasonNorm q < ρ}` generates `Qn`, find `q` with
     -- `quotGleasonNorm q < ρ` and `⁅k, q⁆ ≠ 1`.
@@ -1239,12 +1239,12 @@ theorem ApproxSeq.exists_sharp_nilpotent_ballQuotient (seq : ApproxSeq) :
         (commutatorElement_pow_left_of_mem_center hz_cent r).symm
       rw [hpow_comm, ← hk₀_eq, ← hg₀_eq, ← map_pow, ← map_commutatorElement]
       change
-        gleasonNorm (S.B n) (k₀.1 ^ r * g₀.1 * (k₀.1 ^ r)⁻¹ * g₀.1⁻¹) < (C_T + 1) * ρ
-      have h1 := gleasonNorm_mul_le (S.B n) (k₀.1 ^ r * g₀.1 * (k₀.1 ^ r)⁻¹) g₀.1⁻¹
-      have h2 := hconjTn (k₀.1 ^ r) (hk₀_pow_zero' r) g₀.1
-      have h3 : gleasonNorm (S.B n) g₀.1⁻¹ = gleasonNorm (S.B n) g₀.1 :=
-        gleasonNorm_inv hBinv g₀.1
-      have hg₀_lt : gleasonNorm (S.B n) g₀.1 < ρ := by
+        gleasonNorm (S.B n) (k₀.val ^ r * g₀.val * (k₀.val ^ r)⁻¹ * g₀.val⁻¹) < (C_T + 1) * ρ
+      have h1 := gleasonNorm_mul_le (S.B n) (k₀.val ^ r * g₀.val * (k₀.val ^ r)⁻¹) g₀.val⁻¹
+      have h2 := hconjTn (k₀.val ^ r) (hk₀_pow_zero' r) g₀.val
+      have h3 : gleasonNorm (S.B n) g₀.val⁻¹ = gleasonNorm (S.B n) g₀.val :=
+        gleasonNorm_inv hBinv g₀.val
+      have hg₀_lt : gleasonNorm (S.B n) g₀.val < ρ := by
         rw [← hg₀_eq] at hq_lt
         exact hq_lt
       have hCT_pos : 0 < C_T + 1 := by linarith
@@ -1272,11 +1272,11 @@ theorem ApproxSeq.exists_sharp_nilpotent_ballQuotient (seq : ApproxSeq) :
     obtain ⟨z₀, hz₀_eq⟩ := QuotientGroup.mk'_surjective Hn z
     have hpow_ge : F.δ ^ 2 / 8 ≤ quotGleasonNorm (S.B n) hBinv ρ (z ^ r) := by
       rw [← hz₀_eq, ← map_pow]
-      have hz₀_norm : gleasonNorm (S.B n) z₀.1 = quotGleasonNorm (S.B n) hBinv ρ z := by
+      have hz₀_norm : gleasonNorm (S.B n) z₀.val = quotGleasonNorm (S.B n) hBinv ρ z := by
         rw [← hz₀_eq]; rfl
       have hgl := gleasonNorm_pow_ge_of_escape_sum h1B hδn (hz₀_norm.symm ▸ hr_le)
-      change F.δ ^ 2 / 8 ≤ gleasonNorm (S.B n) (z₀.1 ^ r)
-      have hmid : F.δ ^ 2 / 8 ≤ (F.δ / 2) * (r : ℝ) * gleasonNorm (S.B n) z₀.1 := by
+      change F.δ ^ 2 / 8 ≤ gleasonNorm (S.B n) (z₀.val ^ r)
+      have hmid : F.δ ^ 2 / 8 ≤ (F.δ / 2) * (r : ℝ) * gleasonNorm (S.B n) z₀.val := by
         rw [hz₀_norm]
         have := mul_le_mul_of_nonneg_left hr_ge (by linarith [F.δ_pos] : 0 ≤ F.δ / 2)
         nlinarith

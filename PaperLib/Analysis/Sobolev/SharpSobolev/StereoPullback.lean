@@ -56,6 +56,12 @@ sending `F ↦ U_{1,0} · (F ∘ equatorialStereoInv v)`.
   `TauCeti.Yamabe.sobolevEmbeddingL_negPartD1p0_ae`,
   `TauCeti.Yamabe.norm_posPartD1p0_sq_add_norm_negPartD1p0_sq_le`:
   positive and negative parts in `D1p0` with Dirichlet energy splitting.
+
+## References
+
+* Jean Dolbeault, Maria J. Esteban, Alessio Figalli, Rupert L. Frank, Michael Loss, *Sharp
+  stability for Sobolev and log-Sobolev inequalities, with optimal dimensional dependence*,
+  arXiv:2209.08651 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -329,7 +335,8 @@ theorem inner_bubbleD1p0_eq {d : ℕ} (hd : 2 < d) {t : ℝ} (ht : 0 < t)
   rw [hlhs]
   conv_lhs => rw [Opens.coe_top, setIntegral_univ]
   rw [integral_inner_gradient_eq_neg_integral_mul_laplacian
-    (contDiff_bubble t b) (φ.contDiff.of_le (by simp)) φ.hasCompactSupport, ← integral_neg]
+    (fun _ _ ↦ (contDiff_bubble t b).contDiffAt) (φ.contDiff.of_le (by simp))
+    φ.hasCompactSupport, ← integral_neg]
   have hlap : ∫ x, -((φ : EuclideanSpace ℝ (Fin d) → ℝ) x *
         Laplacian.laplacian (bubble t b) x) =
       ((d : ℝ) * (d - 2) / 4) *

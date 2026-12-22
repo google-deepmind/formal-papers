@@ -37,6 +37,11 @@ symplectic inner product.
   `PaperLib.QuantumInformation.commutatorOp_pauliString_toOp_eq_zero_iff`,
   `PaperLib.QuantumInformation.anticommutatorOp_pauliString_toOp_eq_zero_iff`:
   Hilbert-space operator realization on `QubitSpace n` and operator-symplectic equivalence.
+
+## References
+
+* Diego Forlivesi, Lorenzo Valentini, Marco Chiani, *Spanning Tree Matching Decoder for Quantum
+  Surface Codes*, arXiv:2405.01151 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -141,7 +141,7 @@ private lemma stage2_chernoff_single
             ≤ (Real.exp (-(iteratedDeriv 2 (cgf id M.ν') h * t ^ 2 / 4))) ^ n :=
               pow_le_pow_left₀ (norm_nonneg _) hφ_norm n
           _ = Real.exp (-((n : ℝ) * iteratedDeriv 2 (cgf id M.ν') h / 4) * t ^ 2) := by
-              rw [← Real.exp_nat_mul]; congr 1; ring
+              rw [← exp_natCast_mul]; congr 1; ring
           _ ≤ Real.exp (-((n : ℝ) / 8) * t ^ 2) :=
               Real.exp_le_exp.mpr
                 (by nlinarith only [hσ2_ge, mul_nonneg hn_pos.le (sq_nonneg t)])
@@ -401,7 +401,7 @@ private lemma stage2_clt_pointwise_diff
         (∫ u, Complex.exp (Complex.I * (t : ℂ) * (u : ℂ)) ∂(M.ν'.tilted (h * ·))) ^ n =
         z ^ n := by
       dsimp only [z]
-      rw [mul_pow, ← Complex.exp_nat_mul]
+      rw [mul_pow, ← Complex.exp_natCast_mul]
       congr 2; push_cast; ring
     have hgt_eq : g t = z ^ n -
         Complex.exp (-Complex.I * (t : ℂ) * (((n : ℝ) * μh : ℝ) : ℂ)) *
@@ -417,7 +417,7 @@ private lemma stage2_clt_pointwise_diff
             hr.trans (mul_le_mul_of_nonneg_left hcent.1 (by positivity))
         _ = (n : ℝ) * C₄ * t ^ 4 *
               Real.exp (-(((n - 1 : ℕ) : ℝ) * σ2h / 4) * t ^ 2) := by
-            rw [← Real.exp_nat_mul]; ring_nf
+            rw [← exp_natCast_mul]; ring_nf
         _ ≤ (n : ℝ) * C₄ * t ^ 4 * Real.exp (-(((n : ℝ) - 1) / 8) * t ^ 2) := by
             have hcast : ((n - 1 : ℕ) : ℝ) = (n : ℝ) - 1 := by
               rw [Nat.cast_sub (by omega : 1 ≤ n), Nat.cast_one]
@@ -436,7 +436,7 @@ private lemma stage2_clt_pointwise_diff
       set ζ : ℂ := -Complex.I * (((κ3h / 6 : ℝ) : ℂ) * (t : ℂ) ^ 3)
       have hwn : w ^ n = ((Real.exp (-((n : ℝ) * σ2h * t ^ 2 / 2)) : ℝ) : ℂ) * (1 + ζ) ^ n := by
         dsimp only [w, ζ]
-        rw [mul_pow, ← Complex.ofReal_pow, ← Real.exp_nat_mul]
+        rw [mul_pow, ← Complex.ofReal_pow, ← exp_natCast_mul]
         congr 1
         · congr 2; ring
         · congr 1; ring
@@ -544,7 +544,7 @@ private lemma stage2_clt_pointwise_diff
       have hexp_split : Real.exp (-((n : ℝ) * σ2h * t ^ 2 / 2)) ≤
           rTail ^ n * Real.exp (-((n : ℝ) / 8) * t ^ 2) := by
         dsimp only [rTail]
-        rw [← Real.exp_nat_mul, ← Real.exp_add]
+        rw [← exp_natCast_mul, ← Real.exp_add]
         have h1 : (n : ℝ) * δ ^ 2 ≤ (n : ℝ) * t ^ 2 := mul_le_mul_of_nonneg_left htsq hn_pos.le
         have h2 : (n : ℝ) * t ^ 2 / 2 ≤ (n : ℝ) * σ2h * t ^ 2 := by
           nlinarith only [hσ2_ge, mul_nonneg hn_pos.le (sq_nonneg t)]

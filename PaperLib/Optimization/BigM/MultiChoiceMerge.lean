@@ -67,6 +67,12 @@ inequality over a selected subset `K : Finset ι`.
 - **Witnesses**: `Optimization.multiChoiceBigM_fin3_witness`,
   `Optimization.multiChoiceBigM_singleton_eq_witness`,
   `Optimization.multiChoiceBigM_small_M_sharpness_witness`.
+
+## References
+
+* Jongeun Kim, Sven Leyffer, Prasanna Balaprakash, *Learning Symbolic Expressions: Mixed-Integer
+  Formulations, Cuts, and Heuristics*, arXiv:2102.08351 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

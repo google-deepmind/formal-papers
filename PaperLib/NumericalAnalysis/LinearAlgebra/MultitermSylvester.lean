@@ -38,6 +38,11 @@ operators `X ↦ ∑ i, A i * X * B i` and two-sided Petrov–Galerkin projectio
 * **Witnesses**: `Matrix.existsUnique_multitermSylvester_two_one_fin_two`,
   `Matrix.not_injective_twoSidedProjOp_rankOne_fin_two`,
   `Matrix.exists_multitermSylvester_fin_two_witnesses`.
+
+## References
+
+* Daniel Appelö, Yingda Cheng, *Robust Implicit Adaptive Low Rank Time-Stepping Methods for
+  Matrix Differential Equations*, arXiv:2402.05347 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -130,13 +135,13 @@ theorem vec_multitermSylvesterMap (A : ι → Matrix m m R) (B : ι → Matrix n
   rw [multitermSylvesterMap_apply, hvec_sum, multitermSylvesterKronecker_def, sum_mulVec]
   exact Finset.sum_congr rfl fun i _ ↦ by rw [kronecker_mulVec_vec, transpose_transpose]
 
-/-- Conjugating `Matrix.multitermSylvesterMap A B` by `Matrix.vecLinearEquiv R m n` yields
+/-- Conjugating `Matrix.multitermSylvesterMap A B` by `Matrix.vecLinearEquiv R` yields
 `(multitermSylvesterKronecker A B).mulVecLin`. -/
 theorem conj_vecLinearEquiv_multitermSylvesterMap (A : ι → Matrix m m R) (B : ι → Matrix n n R) :
-    (vecLinearEquiv R m n).conj (multitermSylvesterMap A B) =
+    (vecLinearEquiv R (m := m) (n := n)).conj (multitermSylvesterMap A B) =
       (multitermSylvesterKronecker A B).mulVecLin := LinearMap.ext fun _ ↦ by
-  rw [LinearEquiv.conj_apply_apply, coe_vecLinearEquiv, vec_multitermSylvesterMap, mulVecLin_apply,
-    ← coe_vecLinearEquiv, LinearEquiv.apply_symm_apply]
+  rw [LinearEquiv.conj_apply_apply, vecLinearEquiv_apply, vec_multitermSylvesterMap,
+    mulVecLin_apply, vec_vecLinearEquiv_symm]
 
 end MultitermOperator
 section MultitermFredholm
@@ -152,7 +157,7 @@ theorem multitermSylvesterMap_bijective_tfae [DecidableEq m] [DecidableEq n]
        Function.Surjective (multitermSylvesterMap A B),
        ∀ X : Matrix m n K, multitermSylvesterMap A B X = 0 → X = 0,
        IsUnit (multitermSylvesterKronecker A B).det] := by
-  let e := vecLinearEquiv K m n
+  let e : Matrix m n K ≃ₗ[K] (n × m → K) := vecLinearEquiv K
   have hconj := conj_vecLinearEquiv_multitermSylvesterMap A B
   tfae_have 1 → 2 := fun h ↦ h.1
   tfae_have 2 → 3 := fun h ↦ LinearMap.injective_iff_surjective.mp h
@@ -161,7 +166,7 @@ theorem multitermSylvesterMap_bijective_tfae [DecidableEq m] [DecidableEq n]
   tfae_have 2 ↔ 5 := by
     rw [← isUnit_iff_isUnit_det, ← mulVec_injective_iff_isUnit, ← coe_mulVecLin, ← hconj]
     exact ⟨fun hinj u v huv ↦ e.symm.injective
-      (hinj (e.injective (by simpa [LinearEquiv.conj_apply_apply] using huv))),
+      (hinj (e.injective (by simpa [e, LinearEquiv.conj_apply_apply] using huv))),
       fun hinj X Y hXY ↦ e.injective (hinj (by
         simp only [e, LinearEquiv.conj_apply_apply, LinearEquiv.symm_apply_apply, hXY]))⟩
   tfae_finish
@@ -180,15 +185,14 @@ open scoped Matrix.Norms.Frobenius InnerProductSpace
 /-- Left matrix multiplication adjoint identity: `⟪A * X, Y⟫_ℝ = ⟪X, Aᵀ * Y⟫_ℝ`. -/
 theorem frobenius_real_inner_mul_left {m n p : Type*} [Fintype m] [Fintype n] [Fintype p]
     (A : Matrix p m ℝ) (X : Matrix m n ℝ) (Y : Matrix p n ℝ) : ⟪A * X, Y⟫_ℝ = ⟪X, Aᵀ * Y⟫_ℝ := by
-  simp only [frobenius_inner_eq_trace_conjTranspose_mul, conjTranspose_eq_transpose_of_trivial,
-    transpose_mul, Matrix.mul_assoc]
+  simpa [conjTranspose_eq_transpose_of_trivial] using
+    frobenius_inner_conjTranspose_mul_left Aᵀ X Y
 
 /-- Right matrix multiplication adjoint identity: `⟪X * B, Y⟫_ℝ = ⟪X, Y * Bᵀ⟫_ℝ`. -/
 theorem frobenius_real_inner_mul_right {m n p : Type*} [Fintype m] [Fintype n] [Fintype p]
     (X : Matrix m n ℝ) (B : Matrix n p ℝ) (Y : Matrix m p ℝ) : ⟪X * B, Y⟫_ℝ = ⟪X, Y * Bᵀ⟫_ℝ := by
-  simp only [frobenius_inner_eq_trace_conjTranspose_mul, conjTranspose_eq_transpose_of_trivial,
-    transpose_mul]
-  rw [Matrix.mul_assoc Bᵀ, trace_mul_comm Bᵀ, Matrix.mul_assoc]
+  simpa [conjTranspose_eq_transpose_of_trivial] using
+    frobenius_inner_mul_conjTranspose_left Bᵀ X Y
 
 end PaperLib.NumericalAnalysis.LinearAlgebra
 
@@ -307,10 +311,11 @@ theorem frobenius_inner_selfAdjoint_iff_isSymm_kronecker
   refine ⟨fun hSymm ↦ ?_, fun hM X Y ↦ (heq X Y).mpr (by rw [hM.eq])⟩
   classical
   ext p q
-  have hXY := (heq ((vecLinearEquiv ℝ m n).symm (Pi.single p 1))
-    ((vecLinearEquiv ℝ m n).symm (Pi.single q 1))).mp (hSymm _ _)
-  have h1 : ∀ r, ((vecLinearEquiv ℝ m n).symm (Pi.single r (1 : ℝ))).vec = Pi.single r 1 :=
-    fun r ↦ by simpa only [coe_vecLinearEquiv] using (vecLinearEquiv ℝ m n).apply_symm_apply _
+  have hXY := (heq ((vecLinearEquiv ℝ (m := m) (n := n)).symm (Pi.single p 1))
+    ((vecLinearEquiv ℝ (m := m) (n := n)).symm (Pi.single q 1))).mp (hSymm _ _)
+  have h1 : ∀ r, ((vecLinearEquiv ℝ (m := m) (n := n)).symm (Pi.single r (1 : ℝ))).vec =
+      Pi.single r 1 :=
+    fun r ↦ vec_vecLinearEquiv_symm ℝ _
   rw [h1 p, h1 q] at hXY
   simpa [dotProduct_single, single_dotProduct, mulVec_single] using hXY
 
@@ -326,12 +331,13 @@ theorem posDef_kronecker_iff_frobenius_inner
     ← frobenius_inner_selfAdjoint_iff_isSymm_kronecker hvec]
   refine and_congr_right fun _ ↦ ⟨fun hPos X hX ↦ ?_, fun hPos v hv ↦ ?_⟩
   · have hXvec : X.vec ≠ 0 := fun h0 ↦
-      hX ((vecLinearEquiv ℝ m n).injective (by simpa [coe_vecLinearEquiv] using h0))
+      hX ((vecLinearEquiv ℝ (m := m) (n := n)).injective (by simpa [vecLinearEquiv_apply] using h0))
     rw [frobenius_inner_eq_dotProduct_vec, hvec X]
     simpa only [star_trivial] using hPos hXvec
-  · have hXvec : ((vecLinearEquiv ℝ m n).symm v).vec = v := by
-      simpa only [coe_vecLinearEquiv] using (vecLinearEquiv ℝ m n).apply_symm_apply v
-    have hpos := hPos ((vecLinearEquiv ℝ m n).symm v) fun h0 ↦ hv (by rw [← hXvec, h0, vec_zero])
+  · have hXvec : ((vecLinearEquiv ℝ (m := m) (n := n)).symm v).vec = v :=
+      vec_vecLinearEquiv_symm ℝ v
+    have hpos := hPos ((vecLinearEquiv ℝ (m := m) (n := n)).symm v)
+      fun h0 ↦ hv (by rw [← hXvec, h0, vec_zero])
     rwa [frobenius_inner_eq_dotProduct_vec, hvec _, hXvec] at hpos
 
 /-- Characterization of `PosDef` for `Matrix.multitermSylvesterKronecker A B`. -/
@@ -768,28 +774,30 @@ theorem exists_twoSidedGalerkin_coeff {L : Matrix m n ℝ →ₗ[ℝ] Matrix m n
     obtain ⟨α₀, hα₀⟩ := hmem; exact ⟨α₀, (hcond α₀).mpr hα₀⟩
   let e := WithLp.linearEquiv 2 ℝ (q × p → ℝ)
   let Teuc : EuclideanSpace ℝ (q × p) →ₗ[ℝ] EuclideanSpace ℝ (q × p) :=
-    e.symm.toLinearMap ∘ₗ ((vecLinearEquiv ℝ p q).conj T) ∘ₗ e.toLinearMap
+    e.symm.toLinearMap ∘ₗ ((vecLinearEquiv ℝ (m := p) (n := q)).conj T) ∘ₗ e.toLinearMap
   have hinner_euc : ∀ u v : EuclideanSpace ℝ (q × p),
-      ⟪u, v⟫_ℝ = ⟪(vecLinearEquiv ℝ p q).symm (WithLp.ofLp u),
-        (vecLinearEquiv ℝ p q).symm (WithLp.ofLp v)⟫_ℝ := fun u v ↦ by
+      ⟪u, v⟫_ℝ = ⟪(vecLinearEquiv ℝ (m := p) (n := q)).symm (WithLp.ofLp u),
+        (vecLinearEquiv ℝ (m := p) (n := q)).symm (WithLp.ofLp v)⟫_ℝ := fun u v ↦ by
     have hvec : ∀ z : EuclideanSpace ℝ (q × p),
-        ((vecLinearEquiv ℝ p q).symm (WithLp.ofLp z)).vec = WithLp.ofLp z := fun z ↦ by
-      simpa only [coe_vecLinearEquiv] using (vecLinearEquiv ℝ p q).apply_symm_apply (WithLp.ofLp z)
+        ((vecLinearEquiv ℝ (m := p) (n := q)).symm (WithLp.ofLp z)).vec = WithLp.ofLp z :=
+      fun z ↦ vec_vecLinearEquiv_symm ℝ (WithLp.ofLp z)
     rw [frobenius_inner_eq_dotProduct_vec, hvec u, hvec v, PiLp.inner_apply]
     simp only [dotProduct, RCLike.inner_apply', conj_trivial]
-  let rhs_euc : EuclideanSpace ℝ (q × p) := e.symm ((vecLinearEquiv ℝ p q) rhs)
+  let rhs_euc : EuclideanSpace ℝ (q × p) :=
+    e.symm ((vecLinearEquiv ℝ (m := p) (n := q)) rhs)
   let proj := (LinearMap.range Teuc).starProjection rhs_euc
   let w_euc := rhs_euc - proj
   have hw_orth : w_euc ∈ (LinearMap.range Teuc)ᗮ :=
     Submodule.sub_starProjection_mem_orthogonal rhs_euc
-  let w : Matrix p q ℝ := (vecLinearEquiv ℝ p q).symm (WithLp.ofLp w_euc)
+  let w : Matrix p q ℝ := (vecLinearEquiv ℝ (m := p) (n := q)).symm (WithLp.ofLp w_euc)
   have hTw : T w = 0 := by
     rw [← inner_self_eq_zero (𝕜 := ℝ)]
-    have h0 : ⟪Teuc (e.symm ((vecLinearEquiv ℝ p q) (T w))), w_euc⟫_ℝ = 0 := hw_orth _ ⟨_, rfl⟩
-    rw [hinner_euc, show (vecLinearEquiv ℝ p q).symm
-        (WithLp.ofLp (Teuc (e.symm ((vecLinearEquiv ℝ p q) (T w))))) = T (T w) by
+    have h0 : ⟪Teuc (e.symm ((vecLinearEquiv ℝ (m := p) (n := q)) (T w))), w_euc⟫_ℝ = 0 :=
+      hw_orth _ ⟨_, rfl⟩
+    rw [hinner_euc, show (vecLinearEquiv ℝ (m := p) (n := q)).symm
+        (WithLp.ofLp (Teuc (e.symm ((vecLinearEquiv ℝ (m := p) (n := q)) (T w))))) = T (T w) by
         simp [Teuc, e, LinearEquiv.conj_apply_apply],
-      show (vecLinearEquiv ℝ p q).symm (WithLp.ofLp w_euc) = w from rfl,
+      show (vecLinearEquiv ℝ (m := p) (n := q)).symm (WithLp.ofLp w_euc) = w from rfl,
       frobenius_inner_twoSidedProjOp_selfAdjoint hSymm] at h0
     simpa only [real_inner_comm] using h0
   have hPw : P_l * w * P_rᵀ = 0 := by
@@ -798,8 +806,9 @@ theorem exists_twoSidedGalerkin_coeff {L : Matrix m n ℝ →ₗ[ℝ] Matrix m n
     rw [hTw, inner_zero_right] at heq; linarith
   have hrhs_w : ⟪rhs_euc, w_euc⟫_ℝ = 0 := by
     rw [hinner_euc,
-      show (vecLinearEquiv ℝ p q).symm (WithLp.ofLp rhs_euc) = rhs by simp [rhs_euc, e],
-      show (vecLinearEquiv ℝ p q).symm (WithLp.ofLp w_euc) = w from rfl,
+      show (vecLinearEquiv ℝ (m := p) (n := q)).symm (WithLp.ofLp rhs_euc) = rhs by
+        simp [rhs_euc, e],
+      show (vecLinearEquiv ℝ (m := p) (n := q)).symm (WithLp.ofLp w_euc) = w from rfl,
       show rhs = P_lᵀ * (C - L X) * P_r from rfl, real_inner_comm,
       ← frobenius_inner_twoSided_mul, hPw, inner_zero_left]
   have hw0 : w_euc = 0 := by
@@ -808,9 +817,9 @@ theorem exists_twoSidedGalerkin_coeff {L : Matrix m n ℝ →ₗ[ℝ] Matrix m n
         simp only [w_euc, inner_sub_left], hrhs_w, hw_orth proj (Submodule.coe_mem _), sub_zero]
   obtain ⟨u₀, hu₀⟩ : rhs_euc ∈ LinearMap.range Teuc := by
     rw [show rhs_euc = proj from sub_eq_zero.mp hw0]; exact Submodule.coe_mem _
-  exact ⟨(vecLinearEquiv ℝ p q).symm (WithLp.ofLp u₀), by
+  exact ⟨(vecLinearEquiv ℝ (m := p) (n := q)).symm (WithLp.ofLp u₀), by
     simpa [Teuc, e, LinearEquiv.conj_apply_apply, rhs_euc] using
-      congrArg (fun v ↦ (vecLinearEquiv ℝ p q).symm (WithLp.ofLp v)) hu₀⟩
+      congrArg (fun v ↦ (vecLinearEquiv ℝ (m := p) (n := q)).symm (WithLp.ofLp v)) hu₀⟩
 
 /-- Uniqueness of the two-sided Galerkin product `P_l * α₀ * P_rᵀ` even for rank-deficient
 factors. -/

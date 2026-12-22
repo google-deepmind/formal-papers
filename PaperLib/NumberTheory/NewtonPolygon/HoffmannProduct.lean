@@ -36,6 +36,8 @@ $\overline{\mathbb{R}} = \mathbb{R} \cup \{-\infty, \infty\}$:
 
 * D. W. Hoffmann, *The Newton polygon of a product of power series*, Manuscripta Math. 85 (1994),
   109–118, Theorem 1.
+* Rishu Garg, Jitender Singh, *Some factorization results for formal power series*,
+  arXiv:2501.05375 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -386,7 +388,7 @@ private theorem finite_support_of_maxSlope_eq_top_of_finite_lt
   have hle : (⨆ i : finiteEdges (h.newtonPolygon v),
       (unitSlope (h.newtonPolygon v) i : EReal)) ≤ (rmax : EReal) :=
     iSup_le fun i ↦ EReal.coe_le_coe_iff.mpr
-      (hrmax _ (himg.mem_toFinset.mpr ⟨i.1, i.2, rfl⟩))
+      (hrmax _ (himg.mem_toFinset.mpr ⟨i.val, i.property, rfl⟩))
   rw [hS] at hle
   exact absurd hle (not_le_of_gt (EReal.coe_lt_top rmax))
 
@@ -435,7 +437,7 @@ private theorem infinite_supportingFace_at_maxSlope
     have hsup_le : ⨆ i : finiteEdges (f.newtonPolygon v),
         (unitSlope (f.newtonPolygon v) i : EReal) ≤ (unitSlope (f.newtonPolygon v) i₁ : EReal) :=
       iSup_le fun j ↦ EReal.coe_le_coe_iff.mpr
-        (hrmax _ (hfin_vals.mem_toFinset.mpr ⟨j.1, j.2, rfl⟩))
+        (hrmax _ (hfin_vals.mem_toFinset.mpr ⟨j.val, j.property, rfl⟩))
     rw [hsup] at hsup_le
     exact (EReal.coe_lt_coe_iff.mpr hlt_s₀).not_ge hsup_le
   obtain ⟨i₀, hi₀, hi₀_eq⟩ := hex_eq

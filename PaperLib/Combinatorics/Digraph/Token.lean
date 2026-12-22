@@ -60,6 +60,11 @@ the converse at both endpoints `k = 0` and `k = 2`. On `Fin 3` at `k = 2`, the d
 - `Digraph.isStronglyConnected_tokenDigraph_bot_fin_two_zero`,
   `Digraph.isStronglyConnected_tokenDigraph_bot_fin_two_two`,
   `Digraph.isStronglyConnected_tokenDigraph_directedCycle_fin_three_two`
+
+## References
+
+* Bo Chen, Jinbo Geng, Zerui Wu, *Reachability under arc crossing changes*, arXiv:2608.07319
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

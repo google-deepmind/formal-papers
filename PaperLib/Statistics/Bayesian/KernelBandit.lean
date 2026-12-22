@@ -66,6 +66,8 @@ bounds under conditional sub-Gaussian noise.
 - S. Boucheron, G. Lugosi, and P. Massart, *Concentration Inequalities: A Nonasymptotic Theory of
   Independence*, Oxford University Press, 2013, `doi:10.1093/acprof:oso/9780199535255.001.0001`,
   `ISBN 978-0-19-953525-5`.
+* Dinesh Krishnamoorthy, Francis J. Doyle III, *Personalized Dose Guidance using Safe Bayesian
+  Optimization*, arXiv:2210.16944 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -259,14 +261,14 @@ theorem setLIntegral_mul_exp_sub_half_sq_le {Ω : Type*} {m mΩ : MeasurableSpac
 
 /-- Prefix tuple `seqPrefix u n ω : Fin n → α` extracting `(u 0 ω, ..., u (n - 1) ω)`. -/
 @[expose] def seqPrefix {α Ω : Type*} (u : ℕ → Ω → α) (n : ℕ) (ω : Ω) : Fin n → α :=
-  fun i ↦ u i.1 ω
+  fun i ↦ u i.val ω
 
 /-- Unfolding formula for `seqPrefix`. -/
 lemma seqPrefix_def {α Ω : Type*} (u : ℕ → Ω → α) (n : ℕ) (ω : Ω) :
-    seqPrefix u n ω = fun i ↦ u i.1 ω := rfl
+    seqPrefix u n ω = fun i ↦ u i.val ω := rfl
 
 @[simp, grind =] lemma seqPrefix_apply {α Ω : Type*} (u : ℕ → Ω → α) (n : ℕ) (ω : Ω) (i : Fin n) :
-    seqPrefix u n ω i = u i.1 ω := rfl
+    seqPrefix u n ω i = u i.val ω := rfl
 
 /-- Appending the `n`-th coordinate converts `seqPrefix u n ω` to `seqPrefix u (n + 1) ω`. -/
 theorem seqPrefix_succ_eq_snoc {α Ω : Type*} (u : ℕ → Ω → α) (n : ℕ) (ω : Ω) :
@@ -328,38 +330,40 @@ private lemma measurable_kernelSampleGram_add_inv_entry (i j : Fin n) :
       (kernelSampleGram K (seqPrefix Z_seq n ω) + lam • (1 : Matrix (Fin n) (Fin n) ℝ))⁻¹ i j) :=
   measurable_matrix_inv_entry
     (A := fun ω ↦ kernelSampleGram K (seqPrefix Z_seq n ω) + lam • (1 : Matrix (Fin n) (Fin n) ℝ))
-    (fun a b ↦ (hK.comp ((hZ a.1 a.2).prodMk (hZ b.1 b.2))).add measurable_const) i j
+    (fun a b ↦ (hK.comp ((hZ a.val a.isLt).prodMk (hZ b.val b.isLt))).add measurable_const) i j
 
 private lemma measurable_kernelRidgeMean_eval {ε : ℕ → Ω → ℝ} {X : Ω → Z}
     (hε : ∀ t < n, Measurable[m] (ε t)) (hX : Measurable[m] X) :
     Measurable[m] (fun ω ↦
       kernelRidgeMean K lam (seqPrefix Z_seq n ω) (seqPrefix ε n ω) (X ω)) := by
   simp only [kernelRidgeMean_def, dotProduct, Matrix.mulVec, kernelCrossVec_apply, seqPrefix_apply]
-  exact Finset.measurable_sum Finset.univ fun i _ ↦ (hK.comp ((hZ i.1 i.2).prodMk hX)).mul
+  exact Finset.measurable_sum Finset.univ fun i _ ↦ (hK.comp ((hZ i.val i.isLt).prodMk hX)).mul
     (Finset.measurable_sum Finset.univ fun j _ ↦
-      (measurable_kernelSampleGram_add_inv_entry hK lam n hZ i j).mul (hε j.1 j.2))
+      (measurable_kernelSampleGram_add_inv_entry hK lam n hZ i j).mul (hε j.val j.isLt))
 
 private lemma measurable_kernelRidgeVar_eval {X : Ω → Z} (hX : Measurable[m] X) :
     Measurable[m] (fun ω ↦ kernelRidgeVar K lam (seqPrefix Z_seq n ω) (X ω)) := by
   simp only [kernelRidgeVar_def, dotProduct, Matrix.mulVec, kernelCrossVec_apply, seqPrefix_apply]
   exact (hK.comp (hX.prodMk hX)).sub (Finset.measurable_sum Finset.univ fun i _ ↦
-    (hK.comp ((hZ i.1 i.2).prodMk hX)).mul (Finset.measurable_sum Finset.univ fun j _ ↦
+    (hK.comp ((hZ i.val i.isLt).prodMk hX)).mul (Finset.measurable_sum Finset.univ fun j _ ↦
       (measurable_kernelSampleGram_add_inv_entry hK lam n hZ i j).mul
-        (hK.comp ((hZ j.1 j.2).prodMk hX))))
+        (hK.comp ((hZ j.val j.isLt).prodMk hX))))
 
 private lemma measurable_kernelNoiseQuad_seq {ε : ℕ → Ω → ℝ} (hε : ∀ t < n, Measurable[m] (ε t)) :
     Measurable[m] (fun ω ↦ kernelNoiseQuad K lam (seqPrefix Z_seq n ω) (seqPrefix ε n ω)) := by
   simp only [kernelNoiseQuad_def, dotProduct, Matrix.mulVec, seqPrefix_apply]
-  exact Finset.measurable_sum Finset.univ fun i _ ↦ (hε i.1 i.2).mul
-    (Finset.measurable_sum Finset.univ fun j _ ↦ (hK.comp ((hZ i.1 i.2).prodMk (hZ j.1 j.2))).mul
+  exact Finset.measurable_sum Finset.univ fun i _ ↦ (hε i.val i.isLt).mul
+    (Finset.measurable_sum Finset.univ fun j _ ↦ (hK.comp ((hZ i.val i.isLt).prodMk
+        (hZ j.val j.isLt))).mul
       (Finset.measurable_sum Finset.univ fun k _ ↦
-        (measurable_kernelSampleGram_add_inv_entry hK lam n hZ j k).mul (hε k.1 k.2)))
+        (measurable_kernelSampleGram_add_inv_entry hK lam n hZ j k).mul (hε k.val k.isLt)))
 
 private lemma measurable_kernelInfoGain_seq :
     Measurable[m] (fun ω ↦ kernelInfoGain K lam (seqPrefix Z_seq n ω)) := by
   simp only [kernelInfoGain_def]
   exact measurable_const.mul (Real.measurable_log.comp (measurable_matrix_det fun i j ↦
-    measurable_const.add (measurable_const.mul (hK.comp ((hZ i.1 i.2).prodMk (hZ j.1 j.2))))))
+    measurable_const.add (measurable_const.mul (hK.comp ((hZ i.val i.isLt).prodMk
+        (hZ j.val j.isLt))))))
 end ProcessMeasurability
 
 private lemma measurable_kernelSelfNormProcess_at {Z Ω : Type*} [MeasurableSpace Z]
@@ -373,7 +377,7 @@ private lemma measurable_kernelSelfNormProcess_at {Z Ω : Type*} [MeasurableSpac
   have hdet : Measurable[ℱ n]
       (fun ω ↦ (1 + lam⁻¹ • kernelSampleGram K (seqPrefix Z_seq n ω)).det) :=
     measurable_matrix_det fun i j ↦ measurable_const.add
-      (measurable_const.mul (hK.comp ((hZn i.1 i.2).prodMk (hZn j.1 j.2))))
+      (measurable_const.mul (hK.comp ((hZn i.val i.isLt).prodMk (hZn j.val j.isLt))))
   exact hdet.sqrt.inv.mul (Real.continuous_exp.measurable.comp
     ((measurable_kernelNoiseQuad_seq hK lam n hZn hεn).div_const _))
 
@@ -682,7 +686,7 @@ include hK hK_meas hfB hR hδ0 hδ1 hZ hε_meas hε_int hε_mgf
 theorem gpPosterior_confidence_prob_ge {lam : ℝ} (hlam : 0 < lam) :
     1 - δ ≤ P.real {ω | ∀ (n : ℕ) (x : Z),
       |f x - kernelRidgeMean K lam (seqPrefix Z_seq n ω)
-        (fun i ↦ f (Z_seq i.1 ω) + ε i.1 ω) x| ≤
+        (fun i ↦ f (Z_seq i.val ω) + ε i.val ω) x| ≤
         Real.sqrt (gpConfidenceBeta B R lam (kernelInfoGain K lam (seqPrefix Z_seq n ω)) δ) *
           kernelRidgeStd K lam (seqPrefix Z_seq n ω) x} := by
   have hK_psd := (TauCeti.posSemidef_of_scalar_rkhs_kernel_eq hK).1
@@ -731,7 +735,7 @@ theorem gpPosterior_maxInfoGain_confidence_prob_ge {lam : ℝ} (hlam : 0 < lam)
     {s : Set Z} (hK_bdd : ∃ M, ∀ x ∈ s, K x x ≤ M) (hZs : ∀ t ω, Z_seq t ω ∈ s) :
     1 - δ ≤ P.real {ω | ∀ (n : ℕ) (x : Z),
       |f x - kernelRidgeMean K lam (seqPrefix Z_seq n ω)
-        (fun i ↦ f (Z_seq i.1 ω) + ε i.1 ω) x| ≤
+        (fun i ↦ f (Z_seq i.val ω) + ε i.val ω) x| ≤
         Real.sqrt (gpConfidenceBeta B R lam (maxKernelInfoGain K lam s n) δ) *
           kernelRidgeStd K lam (seqPrefix Z_seq n ω) x} := by
   have hK_psd := (TauCeti.posSemidef_of_scalar_rkhs_kernel_eq hK).1
@@ -739,7 +743,7 @@ theorem gpPosterior_maxInfoGain_confidence_prob_ge {lam : ℝ} (hlam : 0 < lam)
   refine (gpPosterior_confidence_prob_ge hK hK_meas hfB hR hδ0 hδ1 hZ hε_meas hε_int hε_mgf
     hlam).trans (measureReal_mono (fun ω hω n x ↦ ?_) (measure_ne_top P _))
   have hγ_le := kernelInfoGain_le_maxKernelInfoGain hK_psd hlam hK_bdd (seqPrefix Z_seq n ω)
-    fun i ↦ hZs i.1 ω
+    fun i ↦ hZs i.val ω
   have hbeta_le := gpConfidenceBeta_mono_gamma hB hR.le hγ_le lam δ
   exact (hω n x).trans (mul_le_mul_of_nonneg_right (Real.sqrt_le_sqrt hbeta_le)
     (kernelRidgeStd_nonneg _ _ _ _))
@@ -749,7 +753,7 @@ theorem gpPosterior_slack_confidence_prob_ge {s : Set Z}
     (hK_bdd : ∃ M, ∀ x ∈ s, K x x ≤ M) (hZs : ∀ t ω, Z_seq t ω ∈ s) :
     1 - δ ≤ P.real {ω | ∀ (n : ℕ) (x : Z),
       |f x - kernelRidgeMean K 1 (seqPrefix Z_seq n ω)
-        (fun i ↦ f (Z_seq i.1 ω) + ε i.1 ω) x| ≤
+        (fun i ↦ f (Z_seq i.val ω) + ε i.val ω) x| ≤
         Real.sqrt (gpSlackConfidenceBeta B R (maxKernelInfoGain K 1 s n) δ) *
           kernelRidgeStd K 1 (seqPrefix Z_seq n ω) x} := by
   have hB : 0 ≤ B := (norm_nonneg f).trans hfB

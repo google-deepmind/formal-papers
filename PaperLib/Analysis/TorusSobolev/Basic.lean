@@ -2,6 +2,8 @@ module
 
 public import PaperLib.Analysis.Fourier.PeriodicSobolev.Basic
 
+import TauCeti.Analysis.Fourier.Torus.FourierCoeff
+
 /-!
 # Complex Periodic Sobolev Spaces on Scaled Tori: Basic Theory
 
@@ -30,6 +32,11 @@ together with inclusions `toL2`/`toLower`, coefficient functionals `coeffCLM`, e
   `UnitAddTorus.TorusSobolev.freqTrunc`, `UnitAddTorus.TorusSobolev.tendsto_freqTrunc`,
   `UnitAddTorus.TorusSobolev.dense_range_toLower`, `UnitAddTorus.TorusSobolev.dense_range_toL2`:
   complex periodic Sobolev Hilbert spaces, embeddings, synthesis, and density.
+
+## References
+
+* Loris Arnold, *Behavior of Kreiss bounded $C_0$-semigroups on a Hilbert space*,
+  arXiv:2206.10426 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -106,15 +113,17 @@ private theorem periodicBoxMeasure_le_volume (d : ℕ) (L : ℝ) :
 and `Lp ℂ 2 volume` for `0 < L`, preserving underlying functions almost everywhere. -/
 def torusComplexL2ToVolCLE (d : ℕ) {L : ℝ} (hL : 0 < L) :
     Lp ℂ 2 (periodicBoxMeasure d L) ≃L[ℂ] Lp ℂ 2 (volume : Measure (UnitAddTorus (Fin d))) :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (complexLpToLpOfMeasureLeSMul ENNReal.ofReal_ne_top (volume_le_periodicBoxMeasure hL))
     (complexLpToLpOfMeasureLeSMul ENNReal.ofReal_ne_top (periodicBoxMeasure_le_volume d L))
-    (fun f ↦ Lp.ext <| (Lp.coeFn_LpToLpOfMeasureLeSMul ENNReal.ofReal_ne_top
-      (periodicBoxMeasure_le_volume d L) _).trans <| (ae_periodicBoxMeasure_iff hL).2 <|
-      Lp.coeFn_LpToLpOfMeasureLeSMul ENNReal.ofReal_ne_top (volume_le_periodicBoxMeasure hL) f)
-    (fun g ↦ Lp.ext <| (Lp.coeFn_LpToLpOfMeasureLeSMul ENNReal.ofReal_ne_top
-      (volume_le_periodicBoxMeasure hL) _).trans <| (ae_periodicBoxMeasure_iff hL).1 <|
+    (ContinuousLinearMap.ext fun g ↦ Lp.ext <|
+      (Lp.coeFn_LpToLpOfMeasureLeSMul ENNReal.ofReal_ne_top
+        (volume_le_periodicBoxMeasure hL) _).trans <| (ae_periodicBoxMeasure_iff hL).1 <|
       Lp.coeFn_LpToLpOfMeasureLeSMul ENNReal.ofReal_ne_top (periodicBoxMeasure_le_volume d L) g)
+    (ContinuousLinearMap.ext fun f ↦ Lp.ext <|
+      (Lp.coeFn_LpToLpOfMeasureLeSMul ENNReal.ofReal_ne_top
+        (periodicBoxMeasure_le_volume d L) _).trans <| (ae_periodicBoxMeasure_iff hL).2 <|
+      Lp.coeFn_LpToLpOfMeasureLeSMul ENNReal.ofReal_ne_top (volume_le_periodicBoxMeasure hL) f)
 
 /-- `torusComplexL2ToVolCLE` preserves underlying functions almost everywhere. -/
 theorem coeFn_torusComplexL2ToVolCLE {d : ℕ} {L : ℝ} (hL : 0 < L)
@@ -244,7 +253,7 @@ def ofFourierCoeffsL2 {d : ℕ} {L : ℝ} (hL : 0 < L) (c : (Fin d → ℤ) → 
     (c : (Fin d → ℤ) → ℂ) (hsum : Summable fun k : Fin d → ℤ ↦ ‖c k‖ ^ 2) (k : Fin d → ℤ) :
     mFourierCoeff (ofFourierCoeffsL2 hL c hsum) k = c k := by
   rw [ofFourierCoeffsL2, mFourierCoeff_torusComplexL2ToVolCLE_symm, ← mFourierReprVol_apply,
-    LinearIsometryEquiv.apply_symm_apply]
+    LinearIsometryEquiv.apply_symm_apply, lp.coe_mk]
 
 /-- Canonical additive equivalence identifying `UnitAddTorus (Fin d)` with `(ℝ / Lℤ)^d` via
 coordinatewise multiplication by `L ≠ 0`. -/
@@ -443,13 +452,13 @@ def toSeq : TorusSobolev d L m →ₗ[ℂ] lp (fun _ : Fin d → ℤ ↦ ℂ) 2 
   toFun u := ⟨fun k ↦ (PeriodicSobolev.modeScale d L m k : ℂ) * mFourierCoeff u.val k,
     memℓp_weightedCoeffs u⟩
   map_add' u v := by
-    ext k; simp only [lp.coeFn_add, Pi.add_apply]
+    ext k; simp only [FunLike.coe_add, Pi.add_apply]
     change (PeriodicSobolev.modeScale d L m k : ℂ) * mFourierCoeff (u + v).val k =
       (PeriodicSobolev.modeScale d L m k : ℂ) * mFourierCoeff u.val k +
         (PeriodicSobolev.modeScale d L m k : ℂ) * mFourierCoeff v.val k
     rw [val_add, mFourierCoeff_add_periodic hL.out, mul_add]
   map_smul' c u := by
-    ext k; simp only [RingHom.id_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]
+    ext k; simp only [RingHom.id_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
     change (PeriodicSobolev.modeScale d L m k : ℂ) * mFourierCoeff (c • u).val k =
       c * ((PeriodicSobolev.modeScale d L m k : ℂ) * mFourierCoeff u.val k)
     rw [val_smul, mFourierCoeff_smul_periodic hL.out]; ring
@@ -602,7 +611,7 @@ private theorem isClosed_range_toSeq : IsClosed (Set.range (toSeq (d := d) (L :=
     exact tendsto_nhds_unique h1 (hcoeff k)
   have hv_mem : MemTorusSobolev L m v := by
     rw [memTorusSobolev_iff]
-    refine (((memℓp_gen_iff (by norm_num : 0 < (2 : ℝ≥0∞).toReal)).1 y.2).mul_left
+    refine (((memℓp_gen_iff (by norm_num : 0 < (2 : ℝ≥0∞).toReal)).1 y.memℓp).mul_left
       (L ^ d)⁻¹).congr fun k ↦ ?_
     rw [hy_eq k, ENNReal.toReal_ofNat, Real.rpow_two, norm_mul, Complex.norm_real,
       Real.norm_of_nonneg (PeriodicSobolev.modeScale_nonneg d L m k), mul_pow,
@@ -715,12 +724,6 @@ def ofFourierCoeffs (c : (Fin d → ℤ) → ℂ)
 
 end Instances
 
-private theorem mFourierCoeff_mFourier_eq {d : ℕ} (k n : Fin d → ℤ) :
-    mFourierCoeff (mFourier k) n = (Pi.single k 1 : (Fin d → ℤ) → ℂ) n := by
-  have h : mFourierBasis.repr (mFourierBasis k) n = _ := mFourierBasis_repr _ n
-  rw [HilbertBasis.repr_self, lp.single_apply, coe_mFourierBasis, mFourierCoeff_toLp] at h
-  exact h.symm
-
 /-- The `k`-th Fourier monomial `mFourier k` embedded into `TorusSobolev d L m`. -/
 def monomial (d : ℕ) (L : ℝ) [hL : Fact (0 < L)] (m : ℕ) (k : Fin d → ℤ) :
     TorusSobolev d L m :=
@@ -730,7 +733,7 @@ def monomial (d : ℕ) (L : ℝ) [hL : Fact (0 < L)] (m : ℕ) (k : Fin d → �
   ⟨φ, by
     rw [memTorusSobolev_iff]
     refine summable_of_ne_finset_zero (s := {k}) fun n hn ↦ ?_
-    rw [mFourierCoeff_congr_ae hae n, mFourierCoeff_mFourier_eq,
+    rw [mFourierCoeff_congr_ae hae n, TauCeti.UnitAddTorus.mFourierCoeff_mFourier,
       Pi.single_eq_of_ne (Finset.notMem_singleton.1 hn)]; simp⟩
 
 /-- Underlying `L²` value of `monomial d L m k`. -/
@@ -748,7 +751,7 @@ theorem coeFn_monomial (d : ℕ) (L : ℝ) [Fact (0 < L)] (m : ℕ) (k : Fin d �
     (k n : Fin d → ℤ) :
     mFourierCoeff (monomial d L m k).val n = (Pi.single k 1 : (Fin d → ℤ) → ℂ) n := by
   rw [mFourierCoeff_congr_ae ((ae_periodicBoxMeasure_iff hL.out).1 (coeFn_monomial d L m k)) n,
-    mFourierCoeff_mFourier_eq]
+    TauCeti.UnitAddTorus.mFourierCoeff_mFourier]
 
 /-- Squared Sobolev norm of `monomial d L m k`. -/
 theorem norm_sq_monomial (d : ℕ) (L : ℝ) [Fact (0 < L)] (m : ℕ) (k : Fin d → ℤ) :

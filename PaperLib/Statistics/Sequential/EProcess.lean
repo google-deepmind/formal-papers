@@ -30,6 +30,12 @@ inequality (`PaperLib.Statistics.Sequential.Ville`):
 - **Nontrivial witnesses**: domain-authentic positive and negative witnesses on `Bool` exhibiting
   tightness of reciprocal calibration and strict separation across `IsTestMartingale`,
   `IsTestSupermartingale`, and `IsEProcess`.
+- **Composite-null e-variables, composite-null e-processes, and canonical e-to-p calibration**:
+  `PaperLib.Statistics.Sequential.IsCompositeEVariable`,
+  `PaperLib.Statistics.Sequential.IsCompositeEProcess`,
+  their singleton/empty/monotonicity/convex-mixture/independent-product/stopped-value/Ville APIs,
+  and the canonical e-to-p calibrator `PaperLib.Statistics.Sequential.canonicalEToP` with its
+  algebraic, order, continuity, measurability, and sublevel-threshold properties.
 
 Predictable betting wealth processes, sub-Gaussian exponential e-processes, and time-uniform
 confidence sequences are developed in `PaperLib.Statistics.Sequential.ConfidenceSequence`.
@@ -53,9 +59,37 @@ confidence sequences are developed in `PaperLib.Statistics.Sequential.Confidence
   `ProbabilityTheory.IsEProcess.measureReal_exists_one_div_le`.
 - `ProbabilityTheory.exists_nontrivial_isEVariable_and_not`,
   `ProbabilityTheory.exists_nontrivial_eProcess_hierarchy`.
+- `PaperLib.Statistics.Sequential.IsCompositeEVariable`,
+  `PaperLib.Statistics.Sequential.IsCompositeEProcess`,
+  `PaperLib.Statistics.Sequential.IsCompositeEVariable.convex_sum`,
+  `PaperLib.Statistics.Sequential.IsCompositeEVariable.mul_of_indepFun`,
+  `PaperLib.Statistics.Sequential.IsCompositeEProcess.convex_sum`,
+  `PaperLib.Statistics.Sequential.isCompositeEProcess_of_testSupermartingale`.
+- `PaperLib.Statistics.Sequential.canonicalEToP`,
+  `PaperLib.Statistics.Sequential.canonicalEToP_eq_inv_max`,
+  `PaperLib.Statistics.Sequential.canonicalEToP_eq_min_inv`,
+  `PaperLib.Statistics.Sequential.canonicalEToP_antitone`,
+  `PaperLib.Statistics.Sequential.continuous_canonicalEToP`,
+  `PaperLib.Statistics.Sequential.measurable_canonicalEToP`,
+  `PaperLib.Statistics.Sequential.canonicalEToP_le_iff`.
+
+## References
+
+- O. Kallenberg, *Foundations of Modern Probability* (2021), 3rd ed., Springer,
+  doi:10.1007/978-3-030-61871-1.
+- D. Siegmund, *Sequential Analysis: Tests and Confidence Intervals* (1985), Springer,
+  doi:10.1007/978-1-4757-1862-1.
+- V. Vovk and R. Wang, *E-values: Calibration, combination and applications*, The Annals of
+  Statistics 49(3) (2021), 1736–1754, doi:10.1214/20-aos2020.
+- G. Shafer, *Testing by Betting: A Strategy for Statistical and Scientific Communication*,
+  JRSS Series A 184(2) (2021), 407–431, doi:10.1111/rssa.12647.
+- A. Ramdas, P. Grünwald, V. Vovk, and G. Shafer, *Game-Theoretic Statistics and Safe
+  Anytime-Valid Inference*, Statistical Science 38(4) (2023), 576–601, doi:10.1214/23-sts894.
+- P. Grünwald, R. de Heide, and W. M. Koolen, *Safe testing*, JRSS Series B 86(5) (2024),
+  1091–1128, doi:10.1093/jrsssb/qkae011.
 -/
 
-@[expose] public section
+public section
 
 open Filter Function Set Topology MeasureTheory
 open scoped ENNReal NNReal MeasureTheory ProbabilityTheory
@@ -70,7 +104,7 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω}
 
 /-- An *e-variable* under a measure `P` is a `P`-integrable, `P`-almost everywhere nonnegative
 real random variable whose `P`-integral is at most `1`. -/
-def IsEVariable (E : Ω → ℝ) (P : Measure Ω) : Prop :=
+@[expose] def IsEVariable (E : Ω → ℝ) (P : Measure Ω) : Prop :=
   Integrable E P ∧ (0 ≤ᵐ[P] E) ∧ ∫ ω, E ω ∂P ≤ 1
 
 /-- Definitional expansion of `IsEVariable`. -/
@@ -160,7 +194,7 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω}
 
 /-- A *test supermartingale* on `(Ω, ℱ, P)` is a real-valued `ℱ`-supermartingale whose coordinates
 are `P`-almost everywhere nonnegative and whose initial expectation is at most `1`. -/
-def IsTestSupermartingale (M : ℕ → Ω → ℝ) (ℱ : Filtration ℕ mΩ) (P : Measure Ω) : Prop :=
+@[expose] def IsTestSupermartingale (M : ℕ → Ω → ℝ) (ℱ : Filtration ℕ mΩ) (P : Measure Ω) : Prop :=
   Supermartingale M ℱ P ∧ (∀ n, 0 ≤ᵐ[P] M n) ∧ ∫ ω, M 0 ω ∂P ≤ 1
 
 /-- Definitional expansion of `IsTestSupermartingale`. -/
@@ -177,7 +211,7 @@ lemma isTestSupermartingale_iff {M : ℕ → Ω → ℝ} {ℱ : Filtration ℕ m
 
 /-- A *test martingale* on `(Ω, ℱ, P)` is a real-valued `ℱ`-martingale whose coordinates are
 `P`-almost everywhere nonnegative and whose initial expectation equals `1`. -/
-def IsTestMartingale (M : ℕ → Ω → ℝ) (ℱ : Filtration ℕ mΩ) (P : Measure Ω) : Prop :=
+@[expose] def IsTestMartingale (M : ℕ → Ω → ℝ) (ℱ : Filtration ℕ mΩ) (P : Measure Ω) : Prop :=
   Martingale M ℱ P ∧ (∀ n, 0 ≤ᵐ[P] M n) ∧ ∫ ω, M 0 ω ∂P = 1
 
 /-- Definitional expansion of `IsTestMartingale`. -/
@@ -193,7 +227,7 @@ lemma isTestMartingale_iff {M : ℕ → Ω → ℝ} {ℱ : Filtration ℕ mΩ} {
 /-- An *e-process* on `(Ω, ℱ, P)` is a strongly `ℱ`-adapted, coordinatewise `P`-almost everywhere
 nonnegative sequence `E : ℕ → Ω → ℝ` such that `{ω | τ ω ≠ ⊤}.indicator (stoppedValue E τ)` is an
 e-variable under `P` for every `ℱ`-stopping time `τ : Ω → WithTop ℕ`. -/
-def IsEProcess (E : ℕ → Ω → ℝ) (ℱ : Filtration ℕ mΩ) (P : Measure Ω) : Prop :=
+@[expose] def IsEProcess (E : ℕ → Ω → ℝ) (ℱ : Filtration ℕ mΩ) (P : Measure Ω) : Prop :=
   StronglyAdapted ℱ E ∧ (∀ n, 0 ≤ᵐ[P] E n) ∧
     ∀ τ : Ω → WithTop ℕ, IsStoppingTime ℱ τ →
       IsEVariable ({ω | τ ω ≠ ⊤}.indicator (stoppedValue E τ)) P
@@ -563,25 +597,16 @@ directly via the first-hitting stopping time
 `τ ω = sInf ((Nat.cast : ℕ → WithTop ℕ) '' {n : ℕ | c ≤ E n ω})`. -/
 theorem IsEProcess.measure_exists_ge_le {E : ℕ → Ω → ℝ} (h : IsEProcess E ℱ P) {c : ℝ}
     (hc : 0 < c) : P {ω | ∃ n : ℕ, c ≤ E n ω} ≤ ENNReal.ofReal (1 / c) := by
-  let τ : Ω → WithTop ℕ := fun ω ↦ sInf ((Nat.cast : ℕ → WithTop ℕ) '' {n : ℕ | c ≤ E n ω})
-  have hτ_eq : τ = hittingAfter E (Set.Ici c) 0 := by
-    ext ω; simp only [hittingAfter_def]; split_ifs with hex
-    · obtain ⟨j, _, hj⟩ := hex
-      have heq_set : {i : ℕ | 0 ≤ i ∧ E i ω ∈ Set.Ici c} = {n : ℕ | c ≤ E n ω} := by ext i; simp
-      exact heq_set ▸ (WithTop.coe_sInf' ⟨j, hj⟩ (OrderBot.bddBelow _)).symm
-    · have hemp : {n : ℕ | c ≤ E n ω} = ∅ := by
-        ext i; simp only [mem_ofPred_eq, mem_empty_iff_false, iff_false]
-        exact fun hi ↦ hex ⟨i, Nat.zero_le i, hi⟩
-      simp [τ, hemp]
+  let τ : Ω → WithTop ℕ := fun ω ↦ Function.hittingAfter (E · ω) (Set.Ici c) 0
   have hτ : IsStoppingTime ℱ τ :=
-    hτ_eq ▸ h.stronglyAdapted.adapted.isStoppingTime_hittingAfter measurableSet_Ici
+    h.stronglyAdapted.adapted.isStoppingTime_hittingAfter measurableSet_Ici
   have hsub : {ω | ∃ n : ℕ, c ≤ E n ω} ⊆
       {ω | c ≤ {x | τ x ≠ ⊤}.indicator (stoppedValue E τ) ω} := by
     rintro ω ⟨n, hn⟩
-    have hne_top : hittingAfter E (Set.Ici c) 0 ω ≠ ⊤ := by
-      rw [ne_eq, hittingAfter_eq_top_iff]; push Not; exact ⟨n, Nat.zero_le n, hn⟩
-    rw [mem_ofPred_eq, Set.indicator_of_mem (show ω ∈ {x | τ x ≠ ⊤} from hτ_eq ▸ hne_top), hτ_eq]
-    exact hittingAfter_mem_set_of_ne_top hne_top
+    have hne_top : τ ω ≠ ⊤ := by
+      rw [ne_eq, Function.hittingAfter_eq_top_iff]; push Not; exact ⟨n, Nat.zero_le n, hn⟩
+    rw [mem_ofPred_eq, Set.indicator_of_mem (show ω ∈ {x | τ x ≠ ⊤} from hne_top)]
+    exact Function.hittingAfter_mem_of_ne_top hne_top
   exact (measure_mono hsub).trans ((h.isEVariable_stoppedValue_indicator hτ).measure_ge_le hc)
 
 /-- **Time-uniform Ville bound for e-processes (real-measure, general threshold `0 < c`)**. -/
@@ -734,3 +759,350 @@ theorem exists_nontrivial_eProcess_hierarchy :
 end Witnesses
 
 end ProbabilityTheory
+
+/-! ### Composite-null e-variables, e-processes, and canonical e-to-p calibration -/
+
+namespace PaperLib.Statistics.Sequential
+
+section CompositeEVariables
+
+universe u v
+
+variable {Ω : Type u} {mΩ : MeasurableSpace Ω}
+
+/-- A *composite-null e-variable* for a family `ℋ` of measures is a real random variable
+`E : Ω → ℝ` that is an e-variable under every `P ∈ ℋ`. -/
+@[expose] def IsCompositeEVariable (E : Ω → ℝ) (ℋ : Set (Measure Ω)) : Prop :=
+  ∀ P ∈ ℋ, ProbabilityTheory.IsEVariable E P
+
+/-- Characterization of composite-null e-variables. -/
+theorem isCompositeEVariable_iff {E : Ω → ℝ} {ℋ : Set (Measure Ω)} :
+    IsCompositeEVariable E ℋ ↔ ∀ P ∈ ℋ, ProbabilityTheory.IsEVariable E P :=
+  Iff.rfl
+
+/-- On a singleton null hypothesis `{P}`, `IsCompositeEVariable E {P}` coincides with
+`ProbabilityTheory.IsEVariable E P`. -/
+@[simp]
+theorem isCompositeEVariable_singleton_iff {E : Ω → ℝ} {P : Measure Ω} :
+    IsCompositeEVariable E {P} ↔ ProbabilityTheory.IsEVariable E P := by
+  simp [isCompositeEVariable_iff]
+
+/-- Every random variable is vacuously a composite-null e-variable for the empty family. -/
+@[simp]
+theorem isCompositeEVariable_empty (E : Ω → ℝ) :
+    IsCompositeEVariable E (∅ : Set (Measure Ω)) :=
+  fun _ hP ↦ False.elim (Set.notMem_empty _ hP)
+
+/-- Extracting the single-measure e-variable property at a member `P ∈ ℋ`. -/
+theorem IsCompositeEVariable.apply {E : Ω → ℝ} {ℋ : Set (Measure Ω)}
+    (hE : IsCompositeEVariable E ℋ) {P : Measure Ω} (hP : P ∈ ℋ) :
+    ProbabilityTheory.IsEVariable E P :=
+  hE P hP
+
+/-- Anti-monotonicity of `IsCompositeEVariable` in the composite null family `ℋ`. -/
+theorem IsCompositeEVariable.mono_null {E : Ω → ℝ} {ℋ₁ ℋ₂ : Set (Measure Ω)}
+    (hsub : ℋ₁ ⊆ ℋ₂) (hE : IsCompositeEVariable E ℋ₂) :
+    IsCompositeEVariable E ℋ₁ :=
+  fun _ hP ↦ hE _ (hsub hP)
+
+/-- The constant zero random variable is a composite-null e-variable for every family. -/
+@[simp]
+theorem isCompositeEVariable_zero (ℋ : Set (Measure Ω)) :
+    IsCompositeEVariable (0 : Ω → ℝ) ℋ :=
+  fun P _ ↦ ProbabilityTheory.isEVariable_zero P
+
+/-- The constant one random variable is a composite-null e-variable for every family of
+probability measures. -/
+theorem isCompositeEVariable_one {ℋ : Set (Measure Ω)}
+    (hProb : ∀ P ∈ ℋ, IsProbabilityMeasure P) :
+    IsCompositeEVariable (1 : Ω → ℝ) ℋ :=
+  fun P hP ↦ let _ := hProb P hP; ProbabilityTheory.isEVariable_one P
+
+/-- Type-I error control (`ℝ≥0∞` form) for a composite-null e-variable at threshold `1 / α`. -/
+theorem IsCompositeEVariable.measure_one_div_le {E : Ω → ℝ} {ℋ : Set (Measure Ω)}
+    (hE : IsCompositeEVariable E ℋ) {P : Measure Ω} (hP : P ∈ ℋ) {α : ℝ} (hα : 0 < α) :
+    P {ω | 1 / α ≤ E ω} ≤ ENNReal.ofReal α :=
+  (hE.apply hP).measure_one_div_le hα
+
+/-- Type-I error control (`P.real` form) for a composite-null e-variable at threshold `1 / α`. -/
+theorem IsCompositeEVariable.measureReal_one_div_le {E : Ω → ℝ} {ℋ : Set (Measure Ω)}
+    (hE : IsCompositeEVariable E ℋ) {P : Measure Ω} (hP : P ∈ ℋ) {α : ℝ} (hα : 0 < α) :
+    P.real {ω | 1 / α ≤ E ω} ≤ α :=
+  (hE.apply hP).measureReal_one_div_le hα
+
+/-- Sub-convex (in particular convex) combinations of composite-null e-variables under arbitrary
+dependence are composite-null e-variables. -/
+theorem IsCompositeEVariable.convex_sum {ι : Type v} {s : Finset ι} {w : ι → ℝ} {E : ι → Ω → ℝ}
+    {ℋ : Set (Measure Ω)} (hw_nn : ∀ j ∈ s, 0 ≤ w j) (hw_sum : ∑ j ∈ s, w j ≤ 1)
+    (hE : ∀ j ∈ s, IsCompositeEVariable (E j) ℋ) :
+    IsCompositeEVariable (fun ω ↦ ∑ j ∈ s, w j * E j ω) ℋ :=
+  fun _ hP ↦ ProbabilityTheory.IsEVariable.sum_mul hw_nn hw_sum fun j hj ↦ (hE j hj).apply hP
+
+/-- The product of two composite-null e-variables that are independent under every `P ∈ ℋ` is a
+composite-null e-variable. -/
+theorem IsCompositeEVariable.mul_of_indepFun {E₁ E₂ : Ω → ℝ} {ℋ : Set (Measure Ω)}
+    (hind : ∀ P ∈ ℋ, E₁ ⟂ᵢ[P] E₂)
+    (h₁ : IsCompositeEVariable E₁ ℋ) (h₂ : IsCompositeEVariable E₂ ℋ) :
+    IsCompositeEVariable (E₁ * E₂) ℋ :=
+  fun P hP ↦ (h₁.apply hP).mul_of_indepFun (hind P hP) (h₂.apply hP)
+
+/-- A *composite-null e-process* with respect to filtration `ℱ` and null family `ℋ` is a process
+`E : ℕ → Ω → ℝ` that is an e-process under every `P ∈ ℋ`. -/
+@[expose] def IsCompositeEProcess (E : ℕ → Ω → ℝ) (ℱ : Filtration ℕ mΩ)
+    (ℋ : Set (Measure Ω)) : Prop :=
+  ∀ P ∈ ℋ, ProbabilityTheory.IsEProcess E ℱ P
+
+/-- Characterization of composite-null e-processes. -/
+theorem isCompositeEProcess_iff {E : ℕ → Ω → ℝ} {ℱ : Filtration ℕ mΩ} {ℋ : Set (Measure Ω)} :
+    IsCompositeEProcess E ℱ ℋ ↔ ∀ P ∈ ℋ, ProbabilityTheory.IsEProcess E ℱ P :=
+  Iff.rfl
+
+/-- On a singleton null hypothesis `{P}`, `IsCompositeEProcess E ℱ {P}` coincides with
+`ProbabilityTheory.IsEProcess E ℱ P`. -/
+@[simp]
+theorem isCompositeEProcess_singleton_iff {E : ℕ → Ω → ℝ} {ℱ : Filtration ℕ mΩ}
+    {P : Measure Ω} :
+    IsCompositeEProcess E ℱ {P} ↔ ProbabilityTheory.IsEProcess E ℱ P := by
+  simp [isCompositeEProcess_iff]
+
+/-- Every process is vacuously a composite-null e-process for the empty null family. -/
+@[simp]
+theorem isCompositeEProcess_empty (E : ℕ → Ω → ℝ) (ℱ : Filtration ℕ mΩ) :
+    IsCompositeEProcess E ℱ ∅ :=
+  fun _ hP ↦ False.elim (Set.notMem_empty _ hP)
+
+/-- Extracting the single-measure e-process property at a member `P ∈ ℋ`. -/
+theorem IsCompositeEProcess.apply {E : ℕ → Ω → ℝ} {ℱ : Filtration ℕ mΩ} {ℋ : Set (Measure Ω)}
+    (hE : IsCompositeEProcess E ℱ ℋ) {P : Measure Ω} (hP : P ∈ ℋ) :
+    ProbabilityTheory.IsEProcess E ℱ P :=
+  hE P hP
+
+/-- Anti-monotonicity of `IsCompositeEProcess` in the composite null family `ℋ`. -/
+theorem IsCompositeEProcess.mono_null {E : ℕ → Ω → ℝ} {ℱ : Filtration ℕ mΩ}
+    {ℋ₁ ℋ₂ : Set (Measure Ω)} (hsub : ℋ₁ ⊆ ℋ₂) (hE : IsCompositeEProcess E ℱ ℋ₂) :
+    IsCompositeEProcess E ℱ ℋ₁ :=
+  fun _ hP ↦ hE _ (hsub hP)
+
+/-- The constant zero process is a composite-null e-process for every filtration and null family. -/
+@[simp]
+theorem isCompositeEProcess_zero (ℱ : Filtration ℕ mΩ) (ℋ : Set (Measure Ω)) :
+    IsCompositeEProcess (0 : ℕ → Ω → ℝ) ℱ ℋ :=
+  fun P _ ↦ ProbabilityTheory.isEProcess_zero ℱ P
+
+/-- The constant one process is a composite-null e-process for every family of probability
+measures. -/
+theorem isCompositeEProcess_one (ℱ : Filtration ℕ mΩ) {ℋ : Set (Measure Ω)}
+    (hProb : ∀ P ∈ ℋ, IsProbabilityMeasure P) :
+    IsCompositeEProcess (1 : ℕ → Ω → ℝ) ℱ ℋ :=
+  fun P hP ↦ let _ := hProb P hP; ProbabilityTheory.isEProcess_one ℱ P
+
+/-- Every fixed-time evaluation `E n` of a composite-null e-process is a composite-null
+e-variable. -/
+theorem IsCompositeEProcess.isCompositeEVariable_apply {E : ℕ → Ω → ℝ} {ℱ : Filtration ℕ mΩ}
+    {ℋ : Set (Measure Ω)} (hE : IsCompositeEProcess E ℱ ℋ) (n : ℕ) :
+    IsCompositeEVariable (E n) ℋ :=
+  fun _ hP ↦ (hE.apply hP).isEVariable_apply n
+
+/-- Anytime-valid Type-I error control (`ℝ≥0∞` form) for a composite-null e-process. -/
+theorem IsCompositeEProcess.measure_exists_one_div_le {E : ℕ → Ω → ℝ} {ℱ : Filtration ℕ mΩ}
+    {ℋ : Set (Measure Ω)} (hE : IsCompositeEProcess E ℱ ℋ) {P : Measure Ω} (hP : P ∈ ℋ)
+    {α : ℝ} (hα : 0 < α) :
+    P {ω | ∃ n : ℕ, 1 / α ≤ E n ω} ≤ ENNReal.ofReal α :=
+  (hE.apply hP).measure_exists_one_div_le hα
+
+/-- Anytime-valid Type-I error control (`P.real` form) for a composite-null e-process. -/
+theorem IsCompositeEProcess.measureReal_exists_one_div_le {E : ℕ → Ω → ℝ} {ℱ : Filtration ℕ mΩ}
+    {ℋ : Set (Measure Ω)} (hE : IsCompositeEProcess E ℱ ℋ) {P : Measure Ω} (hP : P ∈ ℋ)
+    {α : ℝ} (hα : 0 < α) :
+    P.real {ω | ∃ n : ℕ, 1 / α ≤ E n ω} ≤ α :=
+  (hE.apply hP).measureReal_exists_one_div_le hα
+
+/-- A process that is a test supermartingale under every probability measure `P ∈ ℋ` is a
+composite-null e-process for `ℋ`. -/
+theorem isCompositeEProcess_of_testSupermartingale {M : ℕ → Ω → ℝ} {ℱ : Filtration ℕ mΩ}
+    {ℋ : Set (Measure Ω)} (hProb : ∀ P ∈ ℋ, IsProbabilityMeasure P)
+    (hM : ∀ P ∈ ℋ, ProbabilityTheory.IsTestSupermartingale M ℱ P) :
+    IsCompositeEProcess M ℱ ℋ :=
+  fun P hP ↦ let _ := hProb P hP; (hM P hP).isEProcess
+
+/-- Sub-convex (in particular convex) combinations of composite-null e-processes are
+composite-null e-processes. -/
+theorem IsCompositeEProcess.convex_sum {ι : Type v} {s : Finset ι} {w : ι → ℝ}
+    {E : ι → ℕ → Ω → ℝ} {ℱ : Filtration ℕ mΩ} {ℋ : Set (Measure Ω)}
+    (hw_nn : ∀ j ∈ s, 0 ≤ w j) (hw_sum : ∑ j ∈ s, w j ≤ 1)
+    (hE : ∀ j ∈ s, IsCompositeEProcess (E j) ℱ ℋ) :
+    IsCompositeEProcess (fun n ω ↦ ∑ j ∈ s, w j * E j n ω) ℱ ℋ := by
+  intro P hP
+  rw [ProbabilityTheory.isEProcess_iff]
+  refine ⟨?_, ?_, ?_⟩
+  · intro n
+    exact Finset.stronglyMeasurable_fun_sum s fun j hj ↦
+      (((hE j hj).apply hP).stronglyAdapted n).const_mul (w j)
+  · intro n
+    have hall : ∀ j ∈ s, ∀ᵐ ω ∂P, 0 ≤ w j * E j n ω := fun j hj ↦ by
+      filter_upwards [((hE j hj).apply hP).ae_nonneg n] with ω hω
+      exact mul_nonneg (hw_nn j hj) hω
+    rw [← eventually_all_finset s] at hall
+    filter_upwards [hall] with ω hω
+    exact Finset.sum_nonneg fun j hj ↦ hω j hj
+  · intro τ hτ
+    have hind : {ω | τ ω ≠ ⊤}.indicator
+        (stoppedValue (fun n ω ↦ ∑ j ∈ s, w j * E j n ω) τ) =
+        fun ω ↦ ∑ j ∈ s, w j * {ω | τ ω ≠ ⊤}.indicator (stoppedValue (E j) τ) ω := by
+      ext ω
+      by_cases hω : τ ω = ⊤
+      · simp [hω]
+      · have hmem : ω ∈ {x | τ x ≠ ⊤} := hω
+        simp only [Set.indicator_of_mem hmem, stoppedValue]
+    rw [hind]
+    exact ProbabilityTheory.IsEVariable.sum_mul hw_nn hw_sum fun j hj ↦
+      ((hE j hj).apply hP).isEVariable_stoppedValue_indicator hτ
+
+/-- Stopping a composite-null e-process at an arbitrary stopping time `τ : Ω → WithTop ℕ` (masked
+by `{τ ≠ ⊤}`) yields a composite-null e-variable. -/
+theorem IsCompositeEProcess.isCompositeEVariable_stoppedValue_indicator {E : ℕ → Ω → ℝ}
+    {ℱ : Filtration ℕ mΩ} {ℋ : Set (Measure Ω)} (hE : IsCompositeEProcess E ℱ ℋ)
+    {τ : Ω → WithTop ℕ} (hτ : IsStoppingTime ℱ τ) :
+    IsCompositeEVariable ({ω | τ ω ≠ ⊤}.indicator (stoppedValue E τ)) ℋ :=
+  fun _ hP ↦ (hE.apply hP).isEVariable_stoppedValue_indicator hτ
+
+/-- Stopping a composite-null e-process at a stopping time that is almost surely finite under
+every `P ∈ ℋ` yields a composite-null e-variable. -/
+theorem IsCompositeEProcess.isCompositeEVariable_stoppedValue_of_ae_ne_top {E : ℕ → Ω → ℝ}
+    {ℱ : Filtration ℕ mΩ} {ℋ : Set (Measure Ω)} (hE : IsCompositeEProcess E ℱ ℋ)
+    {τ : Ω → WithTop ℕ} (hτ : IsStoppingTime ℱ τ) (hfin : ∀ P ∈ ℋ, ∀ᵐ ω ∂P, τ ω ≠ ⊤) :
+    IsCompositeEVariable (stoppedValue E τ) ℋ :=
+  fun P hP ↦ (hE.apply hP).isEVariable_stoppedValue_of_ae_ne_top hτ (hfin P hP)
+
+end CompositeEVariables
+
+section CanonicalEToP
+
+/-- The canonical e-to-p calibrator `e ↦ min(1, 1/e)` on `(0, ∞)`, extended by `1` on
+`(-∞, 1]`. -/
+@[expose] noncomputable def canonicalEToP (e : ℝ) : ℝ :=
+  if e ≤ 1 then 1 else 1 / e
+
+/-- `canonicalEToP e = 1` whenever `e ≤ 1`. -/
+@[simp]
+theorem canonicalEToP_of_le_one {e : ℝ} (he : e ≤ 1) : canonicalEToP e = 1 :=
+  ite_eq_left_iff.mpr fun h ↦ (h he).elim
+
+/-- `canonicalEToP e = 1 / e` whenever `1 < e`. -/
+theorem canonicalEToP_of_one_lt {e : ℝ} (he : 1 < e) : canonicalEToP e = 1 / e :=
+  ite_eq_right_iff.mpr fun h ↦ (not_le.mpr he h).elim
+
+/-- `canonicalEToP e = 1 / e` whenever `1 ≤ e`. -/
+theorem canonicalEToP_of_one_le {e : ℝ} (he : 1 ≤ e) : canonicalEToP e = 1 / e := by
+  by_cases h : e ≤ 1
+  · have h1 : e = 1 := le_antisymm h he
+    simp [h1]
+  · exact canonicalEToP_of_one_lt (not_le.mp h)
+
+/-- Value of `canonicalEToP` at `0`. -/
+theorem canonicalEToP_zero : canonicalEToP 0 = 1 :=
+  canonicalEToP_of_le_one zero_le_one
+
+/-- Value of `canonicalEToP` at `1`. -/
+theorem canonicalEToP_one : canonicalEToP 1 = 1 :=
+  canonicalEToP_of_le_one le_rfl
+
+/-- Closed-form expression `canonicalEToP e = (max 1 e)⁻¹` valid for all `e : ℝ`. -/
+theorem canonicalEToP_eq_inv_max (e : ℝ) : canonicalEToP e = (max 1 e)⁻¹ := by
+  by_cases he : e ≤ 1
+  · simp [he]
+  · rw [canonicalEToP_of_one_lt (not_le.mp he), max_eq_right (le_of_not_ge he), one_div]
+
+/-- For every `e > 0`, `canonicalEToP e = min 1 (1 / e)`. -/
+theorem canonicalEToP_eq_min_inv {e : ℝ} (he : 0 < e) :
+    canonicalEToP e = min 1 (1 / e) := by
+  by_cases h : e ≤ 1
+  · rw [canonicalEToP_of_le_one h, min_eq_left ((one_le_div he).mpr h)]
+  · have h1 : 1 < e := not_le.mp h
+    rw [canonicalEToP_of_one_lt h1, min_eq_right ((div_le_one he).mpr h1.le)]
+
+/-- `canonicalEToP` is strictly positive everywhere. -/
+theorem canonicalEToP_pos (e : ℝ) : 0 < canonicalEToP e := by
+  rw [canonicalEToP_eq_inv_max]
+  exact inv_pos.mpr (lt_of_lt_of_le zero_lt_one (le_max_left 1 e))
+
+/-- `canonicalEToP` is nonnegative everywhere. -/
+theorem canonicalEToP_nonneg (e : ℝ) : 0 ≤ canonicalEToP e :=
+  (canonicalEToP_pos e).le
+
+/-- `canonicalEToP` is at most `1` everywhere. -/
+theorem canonicalEToP_le_one (e : ℝ) : canonicalEToP e ≤ 1 := by
+  rw [canonicalEToP_eq_inv_max]
+  exact inv_le_one_of_one_le₀ (le_max_left 1 e)
+
+/-- `canonicalEToP` takes values in `[0, 1]`. -/
+theorem canonicalEToP_mem_Icc (e : ℝ) : canonicalEToP e ∈ Set.Icc (0 : ℝ) 1 :=
+  ⟨canonicalEToP_nonneg e, canonicalEToP_le_one e⟩
+
+/-- `canonicalEToP` is antitone on `ℝ`. -/
+theorem canonicalEToP_antitone : Antitone canonicalEToP := by
+  intro a b hab
+  rw [canonicalEToP_eq_inv_max, canonicalEToP_eq_inv_max]
+  exact inv_anti₀ (lt_of_lt_of_le zero_lt_one (le_max_left 1 a)) (max_le_max_left 1 hab)
+
+/-- `canonicalEToP` is antitone on `[0, ∞)`. -/
+theorem canonicalEToP_antitoneOn : AntitoneOn canonicalEToP (Set.Ici 0) :=
+  canonicalEToP_antitone.antitoneOn _
+
+/-- Monotonicity inequality for `canonicalEToP`. -/
+@[gcongr]
+theorem canonicalEToP_le_canonicalEToP {e₁ e₂ : ℝ} (h : e₁ ≤ e₂) :
+    canonicalEToP e₂ ≤ canonicalEToP e₁ :=
+  canonicalEToP_antitone h
+
+/-- `canonicalEToP` is continuous on `ℝ`. -/
+@[fun_prop]
+theorem continuous_canonicalEToP : Continuous canonicalEToP := by
+  have heq : canonicalEToP = fun e ↦ (max 1 e)⁻¹ := funext canonicalEToP_eq_inv_max
+  rw [heq]
+  exact (continuous_const.max continuous_id).inv₀ fun e ↦
+    (lt_of_lt_of_le zero_lt_one (le_max_left 1 e)).ne'
+
+/-- `canonicalEToP` is Borel measurable. -/
+@[fun_prop]
+theorem measurable_canonicalEToP : Measurable canonicalEToP :=
+  continuous_canonicalEToP.measurable
+
+/-- Threshold equivalence for `canonicalEToP` at any level `α ∈ (0, 1)`. -/
+theorem canonicalEToP_le_iff {e α : ℝ} (hα₀ : 0 < α) (hα₁ : α < 1) :
+    canonicalEToP e ≤ α ↔ 1 / α ≤ e := by
+  constructor
+  · intro h
+    by_cases he : e ≤ 1
+    · rw [canonicalEToP_of_le_one he] at h
+      linarith
+    · have h1 : 1 < e := not_le.mp he
+      rw [canonicalEToP_of_one_lt h1] at h
+      exact (div_le_iff₀ hα₀).mpr (by
+        have h' := (div_le_iff₀ (zero_lt_one.trans h1)).mp h
+        linarith)
+  · intro h
+    have h1 : 1 < 1 / α := (one_lt_div hα₀).mpr hα₁
+    have he : 1 < e := h1.trans_le h
+    rw [canonicalEToP_of_one_lt he]
+    exact (div_le_iff₀ (zero_lt_one.trans he)).mpr (by
+      have h' := (div_le_iff₀ hα₀).mp h
+      linarith)
+
+end CanonicalEToP
+
+-- Non-vacuity check for `IsCompositeEVariable`, `IsCompositeEProcess`, and `canonicalEToP`.
+example :
+    canonicalEToP (1 / 2) = 1 ∧ canonicalEToP 2 = 1 / 2 ∧
+      ∃ (P : Measure Bool) (ℱ : Filtration ℕ (inferInstance : MeasurableSpace Bool))
+        (M : ℕ → Bool → ℝ),
+        IsProbabilityMeasure P ∧ M 1 true ≠ M 1 false ∧
+        IsCompositeEProcess M ℱ {P} ∧ IsCompositeEVariable (M 1) {P} := by
+  obtain ⟨_, P, ℱ, M, _, _, _, hP, hne, hTM, _, _, _, _, _, _⟩ :=
+    ProbabilityTheory.exists_nontrivial_eProcess_hierarchy
+  have hEp : IsCompositeEProcess M ℱ {P} := isCompositeEProcess_singleton_iff.mpr hTM.isEProcess
+  refine ⟨canonicalEToP_of_le_one (by norm_num), ?_, P, ℱ, M, hP, hne, hEp,
+    hEp.isCompositeEVariable_apply 1⟩
+  rw [canonicalEToP_of_one_lt (by norm_num)]
+
+end PaperLib.Statistics.Sequential

@@ -65,16 +65,16 @@ theorem IsPrefixMonotone.continuous_evalWordMachine {α β : Type*}
     [TopologicalSpace α] [DiscreteTopology α] [TopologicalSpace β]
     {φ : List α → List β} (hφ : IsPrefixMonotone φ) :
     Continuous fun p : {p : ℕ → α // (evalWordMachine φ p).Dom} ↦
-      (evalWordMachine φ p).get p.2 := by
+      (evalWordMachine φ p).get p.property := by
   refine continuous_pi fun k ↦ continuous_iff_continuousAt.mpr fun p ↦ ?_
-  obtain ⟨n, hn⟩ := (hφ.evalWordMachine_dom_iff.mp p.2) k
-  have hopen : IsOpen (Subtype.val ⁻¹' PiNat.cylinder p.1 n :
+  obtain ⟨n, hn⟩ := (hφ.evalWordMachine_dom_iff.mp p.property) k
+  have hopen : IsOpen (Subtype.val ⁻¹' PiNat.cylinder p.val n :
       Set {q : ℕ → α // (evalWordMachine φ q).Dom}) :=
-    (PiNat.isOpen_cylinder _ p.1 n).preimage continuous_subtype_val
+    (PiNat.isOpen_cylinder _ p.val n).preimage continuous_subtypeVal
   refine tendsto_const_nhds.congr' ?_
-  filter_upwards [hopen.mem_nhds (PiNat.self_mem_cylinder p.1 n)] with q hq
-  have hpfx : prefixWord q.1 n = prefixWord p.1 n := (prefixWord_eq_iff_cylinder.mpr hq).symm
-  have hnq : k < (φ (prefixWord q.1 n)).length := by simpa [hpfx] using hn
+  filter_upwards [hopen.mem_nhds (PiNat.self_mem_cylinder p.val n)] with q hq
+  have hpfx : prefixWord q.val n = prefixWord p.val n := (prefixWord_eq_iff_cylinder.mpr hq).symm
+  have hnq : k < (φ (prefixWord q.val n)).length := by simpa [hpfx] using hn
   rw [hφ.evalWordMachine_get_apply hnq, hφ.evalWordMachine_get_apply hn]
   simp [hpfx]
 
@@ -82,7 +82,7 @@ private noncomputable def extWordMachineStep {α β : Type*} (D : Set (ℕ → �
     (u : List α) (a : α) (prev : List β) : List β := by
   classical
   exact if h : (PiNat.wordCylinder (u ++ [a]) ∩ D).Nonempty ∧
-      ∃ b : β, ∀ q : D, q.1 ∈ PiNat.wordCylinder (u ++ [a]) → G q prev.length = b
+      ∃ b : β, ∀ q : D, q.val ∈ PiNat.wordCylinder (u ++ [a]) → G q prev.length = b
     then prev ++ [h.2.choose]
     else prev
 
@@ -118,7 +118,7 @@ private lemma isPrefixMonotone_extWordMachine {α β : Type*} (D : Set (ℕ → 
     exact ih.trans (isPrefix_extWordMachineStep D G (u ++ t) a _)
 
 private lemma mem_wordCylinder_extWordMachine {α β : Type*} (D : Set (ℕ → α)) (G : D → ℕ → β)
-    (u : List α) {q : D} (hq : q.1 ∈ PiNat.wordCylinder u) :
+    (u : List α) {q : D} (hq : q.val ∈ PiNat.wordCylinder u) :
     G q ∈ PiNat.wordCylinder (extWordMachine D G u) := by
   induction u using List.reverseRecOn with
   | nil => rw [extWordMachine_nil, PiNat.wordCylinder_nil]; trivial
@@ -138,11 +138,11 @@ private lemma mem_wordCylinder_extWordMachine {α β : Type*} (D : Set (ℕ → 
 private lemma exists_cylinder_const_coord_of_continuous {α β : Type*}
     [TopologicalSpace α] [DiscreteTopology α] [TopologicalSpace β] [DiscreteTopology β]
     {D : Set (ℕ → α)} {G : D → ℕ → β} (hG : Continuous G) (p : D) (ℓ : ℕ) :
-    ∃ M : ℕ, ∀ q : D, q.1 ∈ PiNat.cylinder p.1 M → G q ℓ = G p ℓ := by
+    ∃ M : ℕ, ∀ q : D, q.val ∈ PiNat.cylinder p.val M → G q ℓ = G p ℓ := by
   have hopen_sub : IsOpen ((fun q : D ↦ G q ℓ) ⁻¹' {G p ℓ}) :=
     (isOpen_discrete {G p ℓ}).preimage ((continuous_apply ℓ).comp hG)
   obtain ⟨V, hVopen, hVpre⟩ := isOpen_induced_iff.mp hopen_sub
-  have hpV : p.1 ∈ V := by
+  have hpV : p.val ∈ V := by
     have hp_pre : p ∈ Subtype.val ⁻¹' V := hVpre.symm ▸ Set.mem_singleton (G p ℓ)
     exact hp_pre
   obtain ⟨_, ⟨x, M, rfl⟩, hpx, hxV⟩ :=
@@ -160,38 +160,38 @@ $D \subseteq (\mathbb{N} \to \alpha)$ over discrete alphabets extends to the par
 theorem exists_isPrefixMonotone_extending_continuous {α β : Type*}
     [TopologicalSpace α] [DiscreteTopology α] [TopologicalSpace β] [DiscreteTopology β]
     {D : Set (ℕ → α)} {G : D → ℕ → β} (hG : Continuous G) :
-    ∃ φ : List α → List β, IsPrefixMonotone φ ∧ ∀ p : D, G p ∈ evalWordMachine φ p.1 := by
+    ∃ φ : List α → List β, IsPrefixMonotone φ ∧ ∀ p : D, G p ∈ evalWordMachine φ p.val := by
   have hmono := isPrefixMonotone_extWordMachine D G
   refine ⟨extWordMachine D G, hmono, fun p ↦ hmono.mem_evalWordMachine_iff.mpr ⟨?_, fun n ↦ ?_⟩⟩
-  · suffices ∀ m : ℕ, ∃ n : ℕ, m ≤ (extWordMachine D G (prefixWord p.1 n)).length from
+  · suffices ∀ m : ℕ, ∃ n : ℕ, m ≤ (extWordMachine D G (prefixWord p.val n)).length from
       fun k ↦ this (k + 1)
     intro m
     induction m with
     | zero => exact ⟨0, Nat.zero_le _⟩
     | succ m ih =>
       obtain ⟨N, hN⟩ := ih
-      set ℓ := (extWordMachine D G (prefixWord p.1 N)).length
+      set ℓ := (extWordMachine D G (prefixWord p.val N)).length
       obtain ⟨M, hM⟩ := exists_cylinder_const_coord_of_continuous hG p ℓ
       set n := max N M
-      have hlen_le : ℓ ≤ (extWordMachine D G (prefixWord p.1 n)).length :=
-        hmono.monotone_length_prefixWord p.1 (le_max_left N M)
+      have hlen_le : ℓ ≤ (extWordMachine D G (prefixWord p.val n)).length :=
+        hmono.monotone_length_prefixWord p.val (le_max_left N M)
       rcases lt_or_eq_of_le hlen_le with hlt | heq
       · exact ⟨n, Nat.succ_le_of_lt (lt_of_le_of_lt hN hlt)⟩
       · refine ⟨n + 1, ?_⟩
-        have hp_mem : p.1 ∈ PiNat.wordCylinder (prefixWord p.1 n ++ [p.1 n]) := by
+        have hp_mem : p.val ∈ PiNat.wordCylinder (prefixWord p.val n ++ [p.val n]) := by
           rw [← prefixWord_succ]
           exact mem_wordCylinder_iff_isPrefix_prefixWord.mpr (by simp)
-        have hcond : (PiNat.wordCylinder (prefixWord p.1 n ++ [p.1 n]) ∩ D).Nonempty ∧
-            ∃ b : β, ∀ q : D, q.1 ∈ PiNat.wordCylinder (prefixWord p.1 n ++ [p.1 n]) →
-              G q (extWordMachine D G (prefixWord p.1 n)).length = b := by
-          refine ⟨⟨p.1, hp_mem, p.2⟩, G p ℓ, fun q hq ↦ ?_⟩
+        have hcond : (PiNat.wordCylinder (prefixWord p.val n ++ [p.val n]) ∩ D).Nonempty ∧
+            ∃ b : β, ∀ q : D, q.val ∈ PiNat.wordCylinder (prefixWord p.val n ++ [p.val n]) →
+              G q (extWordMachine D G (prefixWord p.val n)).length = b := by
+          refine ⟨⟨p.val, hp_mem, p.property⟩, G p ℓ, fun q hq ↦ ?_⟩
           rw [← prefixWord_succ] at hq
-          have hqM : q.1 ∈ PiNat.wordCylinder (prefixWord p.1 M) :=
+          have hqM : q.val ∈ PiNat.wordCylinder (prefixWord p.val M) :=
             (prefixWord_isPrefix_iff.mpr
               ((le_max_right N M).trans (Nat.le_succ n))).wordCylinder_subset hq
-          have hpreM : prefixWord p.1 M <+: prefixWord q.1 M := by
+          have hpreM : prefixWord p.val M <+: prefixWord q.val M := by
             simpa using mem_wordCylinder_iff_isPrefix_prefixWord.mp hqM
-          have hpfx_eq : prefixWord p.1 M = prefixWord q.1 M :=
+          have hpfx_eq : prefixWord p.val M = prefixWord q.val M :=
             hpreM.eq_of_length_le (by simp)
           rw [← heq]
           exact hM q (prefixWord_eq_iff_cylinder.mp hpfx_eq)
@@ -199,7 +199,7 @@ theorem exists_isPrefixMonotone_extending_continuous {α β : Type*}
         dsimp only [extWordMachineStep]
         rw [dite_eq_left hcond, List.length_append, List.length_singleton, ← heq]
         exact Nat.succ_le_succ hN
-  · exact mem_wordCylinder_extWordMachine D G (prefixWord p.1 n)
+  · exact mem_wordCylinder_extWordMachine D G (prefixWord p.val n)
       (mem_wordCylinder_iff_isPrefix_prefixWord.mpr (by simp))
 
 /-- A total map $G : (\mathbb{N} \to \mathbb{N}) \to (\mathbb{N} \to \mathbb{N})$ on Baire space
@@ -208,7 +208,7 @@ theorem isType2Continuous_lift_iff_continuous {G : (ℕ → ℕ) → (ℕ → �
     IsType2Continuous (G : (ℕ → ℕ) →. (ℕ → ℕ)) ↔ Continuous G := by
   refine ⟨fun hG ↦ hG.continuous_dom.comp (continuous_id.subtype_mk fun _ ↦ trivial), fun hG ↦ ?_⟩
   obtain ⟨φ, hφ, hext⟩ := exists_isPrefixMonotone_extending_continuous
-    (D := Set.univ) (hG.comp continuous_subtype_val)
+    (D := Set.univ) (hG.comp continuous_subtypeVal)
   refine isType2Continuous_iff.mpr ⟨φ, hφ, PFun.ext fun p q ↦ ?_⟩
   have hp : G p ∈ evalWordMachine φ p := hext ⟨p, Set.mem_univ p⟩
   rw [PFun.coe_val, Part.mem_some_iff]
@@ -230,33 +230,33 @@ theorem isContinuousMap_iff_subspace_continuous {X Y : Type*}
       ∃ G : {p : ℕ → ℕ // ∃ x ∈ δX p, (f x).Dom} → {q : ℕ → ℕ // (δY q).Dom},
         Continuous G ∧
           ∀ (p : {p : ℕ → ℕ // ∃ x ∈ δX p, (f x).Dom}) ⦃x : X⦄ ⦃y : Y⦄,
-            x ∈ δX p.1 → y ∈ f x → y ∈ δY (G p).1 := by
+            x ∈ δX p.val → y ∈ f x → y ∈ δY (G p).val := by
   refine ⟨?_, fun ⟨G, hG, hreal⟩ ↦ ?_⟩
   · intro hf
     obtain ⟨F, hF, hreal⟩ := isContinuousMap_iff.mp hf
-    have hpF : ∀ p : {p : ℕ → ℕ // ∃ x ∈ δX p, (f x).Dom}, (F p.1).Dom := fun p ↦ by
-      obtain ⟨x, hx, hfx⟩ := p.2
+    have hpF : ∀ p : {p : ℕ → ℕ // ∃ x ∈ δX p, (f x).Dom}, (F p.val).Dom := fun p ↦ by
+      obtain ⟨x, hx, hfx⟩ := p.property
       obtain ⟨q, hqF, -⟩ := isRealizer_iff.mp hreal hx (Part.get_mem hfx)
       exact Part.dom_iff_mem.mpr ⟨q, hqF⟩
     have hqY : ∀ p : {p : ℕ → ℕ // ∃ x ∈ δX p, (f x).Dom},
-        (δY ((F p.1).get (hpF p))).Dom := fun p ↦ by
-      obtain ⟨x, hx, hfx⟩ := p.2
+        (δY ((F p.val).get (hpF p))).Dom := fun p ↦ by
+      obtain ⟨x, hx, hfx⟩ := p.property
       obtain ⟨q, hqF, hyq⟩ := isRealizer_iff.mp hreal hx (Part.get_mem hfx)
-      have hq_eq : (F p.1).get (hpF p) = q := Part.mem_unique (Part.get_mem (hpF p)) hqF
+      have hq_eq : (F p.val).get (hpF p) = q := Part.mem_unique (Part.get_mem (hpF p)) hqF
       exact Part.dom_iff_mem.mpr ⟨(f x).get hfx, hq_eq ▸ hyq⟩
-    refine ⟨fun p ↦ ⟨(F p.1).get (hpF p), hqY p⟩,
-      (hF.continuous_dom.comp (continuous_subtype_val.subtype_mk hpF)).subtype_mk hqY,
+    refine ⟨fun p ↦ ⟨(F p.val).get (hpF p), hqY p⟩,
+      (hF.continuous_dom.comp (continuous_subtypeVal.subtype_mk hpF)).subtype_mk hqY,
       fun p x y hx hy ↦ ?_⟩
     obtain ⟨q, hqF, hyq⟩ := isRealizer_iff.mp hreal hx hy
-    have hq_eq : (F p.1).get (hpF p) = q := Part.mem_unique (Part.get_mem (hpF p)) hqF
+    have hq_eq : (F p.val).get (hpF p) = q := Part.mem_unique (Part.get_mem (hpF p)) hqF
     dsimp only
     rwa [hq_eq]
   · obtain ⟨φ, hφ, hext⟩ := exists_isPrefixMonotone_extending_continuous
-      (D := {p : ℕ → ℕ | ∃ x ∈ δX p, (f x).Dom}) (continuous_subtype_val.comp hG)
+      (D := {p : ℕ → ℕ | ∃ x ∈ δX p, (f x).Dom}) (continuous_subtypeVal.comp hG)
     refine isContinuousMap_iff.mpr ⟨evalWordMachine φ,
       isType2Continuous_iff.mpr ⟨φ, hφ, rfl⟩, isRealizer_iff.mpr fun p x y hx hy ↦ ?_⟩
     let pSub : {r : ℕ → ℕ // ∃ x' ∈ δX r, (f x').Dom} := ⟨p, x, hx, Part.dom_iff_mem.mpr ⟨y, hy⟩⟩
-    exact ⟨(G pSub).1, hext pSub, hreal pSub hx hy⟩
+    exact ⟨(G pSub).val, hext pSub, hreal pSub hx hy⟩
 
 /-- Specialization of `isContinuousMap_iff_subspace_continuous` to total maps $f : X \to Y$:
 `(f : X →. Y)` is $(\delta_X, \delta_Y)$-continuous if and only if there exists a continuous
@@ -267,19 +267,19 @@ theorem isContinuousMap_lift_iff_subspace_continuous {X Y : Type*}
     IsContinuousMap δX δY (f : X →. Y) ↔
       ∃ G : {p : ℕ → ℕ // (δX p).Dom} → {q : ℕ → ℕ // (δY q).Dom},
         Continuous G ∧
-          ∀ (p : {p : ℕ → ℕ // (δX p).Dom}) ⦃x : X⦄, x ∈ δX p.1 → f x ∈ δY (G p).1 := by
+          ∀ (p : {p : ℕ → ℕ // (δX p).Dom}) ⦃x : X⦄, x ∈ δX p.val → f x ∈ δY (G p).val := by
   rw [isContinuousMap_iff_subspace_continuous]
   refine ⟨fun ⟨G, hG, hreal⟩ ↦ ?_, fun ⟨G, hG, hreal⟩ ↦ ?_⟩
-  · have hdom : ∀ p : {p : ℕ → ℕ // (δX p).Dom}, ∃ x ∈ δX p.1, ((f : X →. Y) x).Dom :=
-      fun p ↦ ⟨(δX p.1).get p.2, Part.get_mem p.2, trivial⟩
-    exact ⟨fun p ↦ G ⟨p.1, hdom p⟩, hG.comp (continuous_subtype_val.subtype_mk hdom),
-      fun p x hx ↦ hreal ⟨p.1, hdom p⟩ hx (Part.mem_some (f x))⟩
-  · have hdom : ∀ p : {p : ℕ → ℕ // ∃ x ∈ δX p, ((f : X →. Y) x).Dom}, (δX p.1).Dom :=
-      fun p ↦ by obtain ⟨x, hx, -⟩ := p.2; exact Part.dom_iff_mem.mpr ⟨x, hx⟩
-    refine ⟨fun p ↦ G ⟨p.1, hdom p⟩, hG.comp (continuous_subtype_val.subtype_mk hdom),
+  · have hdom : ∀ p : {p : ℕ → ℕ // (δX p).Dom}, ∃ x ∈ δX p.val, ((f : X →. Y) x).Dom :=
+      fun p ↦ ⟨(δX p.val).get p.property, Part.get_mem p.property, trivial⟩
+    exact ⟨fun p ↦ G ⟨p.val, hdom p⟩, hG.comp (continuous_subtypeVal.subtype_mk hdom),
+      fun p x hx ↦ hreal ⟨p.val, hdom p⟩ hx (Part.mem_some (f x))⟩
+  · have hdom : ∀ p : {p : ℕ → ℕ // ∃ x ∈ δX p, ((f : X →. Y) x).Dom}, (δX p.val).Dom :=
+      fun p ↦ by obtain ⟨x, hx, -⟩ := p.property; exact Part.dom_iff_mem.mpr ⟨x, hx⟩
+    refine ⟨fun p ↦ G ⟨p.val, hdom p⟩, hG.comp (continuous_subtypeVal.subtype_mk hdom),
       fun p x y hx hy ↦ ?_⟩
     rw [PFun.coe_val, Part.mem_some_iff] at hy
-    exact hy ▸ hreal ⟨p.1, hdom p⟩ hx
+    exact hy ▸ hreal ⟨p.val, hdom p⟩ hx
 
 end SubspaceCharacterization
 
@@ -295,21 +295,21 @@ theorem isContinuousMap_id_iff_translates {X : Type*} {δ₁ δ₂ : Representat
   rw [hid, isContinuousMap_lift_iff_subspace_continuous, Representation.translates_iff_exists]
   refine ⟨fun ⟨G, hG, hreal⟩ ↦ ?_, fun ⟨F, hF_cont, hF_real⟩ ↦ ?_⟩
   · classical
-    let F : (ℕ → ℕ) → (ℕ → ℕ) := fun u ↦ if h : u ∈ δ₁.dom then (G ⟨u, h⟩).1 else fun _ ↦ 0
+    let F : (ℕ → ℕ) → (ℕ → ℕ) := fun u ↦ if h : u ∈ δ₁.dom then (G ⟨u, h⟩).val else fun _ ↦ 0
     refine ⟨F, continuousOn_iff_continuous_domRestrict.mpr ?_, fun u x hu ↦ ?_⟩
-    · have hres : δ₁.dom.domRestrict F = fun u : δ₁.dom ↦ (G u).1 :=
-        funext fun u ↦ by dsimp [Set.domRestrict, F]; exact dite_eq_left u.2
+    · have hres : δ₁.dom.domRestrict F = fun u : δ₁.dom ↦ (G u).val :=
+        funext fun u ↦ by dsimp [Set.domRestrict, F]; exact dite_eq_left u.property
       rw [hres]
-      exact continuous_subtype_val.comp hG
+      exact continuous_subtypeVal.comp hG
     · have hdom : u ∈ δ₁.dom := hu.mem_dom
-      have hFu : F u = (G ⟨u, hdom⟩).1 := dite_eq_left hdom
+      have hFu : F u = (G ⟨u, hdom⟩).val := dite_eq_left hdom
       rw [hFu]
       exact hreal ⟨u, hdom⟩ hu
-  · have hdom : ∀ p : {p : ℕ → ℕ // (δ₁ p).Dom}, (δ₂ (F p.1)).Dom := fun p ↦
-      (hF_real p.1 (δ₁.eval p.1 p.2) (δ₁.isName_eval p.2)).mem_dom
-    have hcont : Continuous (fun p : {p : ℕ → ℕ // (δ₁ p).Dom} ↦ F p.1) :=
+  · have hdom : ∀ p : {p : ℕ → ℕ // (δ₁ p).Dom}, (δ₂ (F p.val)).Dom := fun p ↦
+      (hF_real p.val (δ₁.eval p.val p.property) (δ₁.isName_eval p.property)).mem_dom
+    have hcont : Continuous (fun p : {p : ℕ → ℕ // (δ₁ p).Dom} ↦ F p.val) :=
       continuousOn_iff_continuous_domRestrict.mp hF_cont
-    exact ⟨fun p ↦ ⟨F p.1, hdom p⟩, hcont.subtype_mk hdom, fun p x hx ↦ hF_real p.1 x hx⟩
+    exact ⟨fun p ↦ ⟨F p.val, hdom p⟩, hcont.subtype_mk hdom, fun p x hx ↦ hF_real p.val x hx⟩
 
 /-- Two representations are continuously equivalent (`Weihrauch.Representation.Equiv`) if and only
 if the partial identity map is represented continuous in both directions. -/

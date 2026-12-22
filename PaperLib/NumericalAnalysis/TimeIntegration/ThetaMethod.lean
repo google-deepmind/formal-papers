@@ -47,6 +47,12 @@ truncation bounds, and time-differentiated orthogonal projection commutation.
   `NumericalAnalysis.inner_deriv_sub_starProjection_eq_zero_of_timeDep`,
   `NumericalAnalysis.inner_sub_starProjection_diff_eq_zero`,
   `NumericalAnalysis.exists_timeDep_starProjection_commutation_witness`.
+
+## References
+
+* B. V. Rathish Kumar, Manisha Chowdhury, *Subgrid multiscale stabilized finite element analysis
+  of fully-coupled unified Stokes-Darcy-Brinkman/Transport model*, arXiv:1911.11392 (2019)
+  (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

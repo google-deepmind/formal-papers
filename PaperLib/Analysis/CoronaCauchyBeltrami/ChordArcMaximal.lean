@@ -47,6 +47,12 @@ All declarations in this module are proved under standard Lean axioms.
   `Complex.disjoint_and_not_isConnected_parallel_segments`: concrete geometric witnesses on
   perpendicular intersecting segments $[0, 1] \cup i[0, 1]$ and parallel disjoint segments
   $[0, 1]$ and $i + [0, 1]$.
+
+## References
+
+* Maria F. Gamal', *On existence of hyperinvariant subspaces for quasinilpotent operators with a
+  nonsymmetry in the growth of the resolvent*, arXiv:2404.04348 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -750,8 +756,9 @@ theorem exists_memLp_majorant_truncatedCauchyIntegral_of_isAhlforsDavidOneRegula
     let G : ℂ → ℝ := fun w ↦ (M_h w).toReal
     have hG_meas : Measurable G := hM_meas.ennreal_toReal
     have hG_memLp : MemLp G (ENNReal.ofReal p) μ₂ := by
-      rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.mpr hp_pos).ne'
-        ENNReal.ofReal_ne_top hG_meas.aestronglyMeasurable, ENNReal.toReal_ofReal hp_pos.le]
+      rw [memLp_iff_eLpNorm_of_pos (ENNReal.ofReal_pos.mpr hp_pos),
+        eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.mpr hp_pos).ne'
+          ENNReal.ofReal_ne_top hG_meas.aestronglyMeasurable, ENNReal.toReal_ofReal hp_pos.le]
       refine ENNReal.rpow_lt_top_of_nonneg (by positivity) ?_
       refine ne_of_lt (lt_of_le_of_lt (lintegral_mono fun w ↦ ?_) hM_lint_μ₂)
       rw [Real.eNorm_eq_ofReal ENNReal.toReal_nonneg]

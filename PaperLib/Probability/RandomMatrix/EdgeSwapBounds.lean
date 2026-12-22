@@ -253,7 +253,7 @@ private lemma abs_eig_le_opNorm' {n : Type*} [Fintype n] [DecidableEq n]
       |hB.eigenvalues k| := by
     have heq : Matrix.toEuclideanCLM (n := n) (𝕜 := ℂ) B (hB.eigenvectorBasis k) =
         (hB.eigenvalues k : ℂ) • hB.eigenvectorBasis k := by
-      ext i; simpa [Matrix.ofLp_toEuclideanCLM] using congrFun hv i
+      ext i; simp
     rw [heq, norm_smul, hB.eigenvectorBasis.orthonormal.1 k, mul_one, Complex.norm_real,
       Real.norm_eq_abs]
   rwa [h2] at h1
@@ -413,14 +413,14 @@ theorem blockResolvent_diag_bounds {n : Type*} [Fintype n] [DecidableEq n]
 `∑_{k,l ∉ {a,b}} A a k * (A⁽ᵃᵇ⁾ - z • 1)⁻¹ k l * A l b`. -/
 def swapQuad {n : Type*} [Fintype n] [DecidableEq n] (A : Matrix n n ℂ) (z : ℂ) (a b : n) : ℂ :=
   ∑ k : {x : n // x ≠ a ∧ x ≠ b}, ∑ l : {x : n // x ≠ a ∧ x ≠ b},
-    A a k.1 * (twoMinor A a b - z • 1)⁻¹ k l * A l.1 b
+    A a k.val * (twoMinor A a b - z • 1)⁻¹ k l * A l.val b
 
 /-- Definitional expansion of `swapQuad`. -/
 theorem swapQuad_def {n : Type*} [Fintype n] [DecidableEq n] (A : Matrix n n ℂ) (z : ℂ)
     (a b : n) :
     swapQuad A z a b =
       ∑ k : {x : n // x ≠ a ∧ x ≠ b}, ∑ l : {x : n // x ≠ a ∧ x ≠ b},
-        A a k.1 * (twoMinor A a b - z • 1)⁻¹ k l * A l.1 b := by rfl
+        A a k.val * (twoMinor A a b - z • 1)⁻¹ k l * A l.val b := by rfl
 
 /-- General off-diagonal 2-vertex Schur factorization allowing nonzero `A a b`:
 `G a b = (G a a * G b b - G b a * G a b) * (swapQuad A z a b - A a b)`. -/
@@ -437,11 +437,11 @@ theorem resolvent_offdiag_eq_mul_swapQuad_sub {n : Type*} [Fintype n] [Decidable
   have hsch := block_schur_inv_eq hA hz C
   have hRC_u := (Matrix.isUnit_iff_isUnit_det _).mp (isUnit_submatrix_inv_sub_smul_one hA hz C)
   let e : {x : n // x ∉ C} ≃ {x : n // x ≠ a ∧ x ≠ b} :=
-    { toFun := fun x ↦ ⟨x.1, by
-        have hx := x.2
+    { toFun := fun x ↦ ⟨x.val, by
+        have hx := x.property
         simpa [C, Finset.mem_insert, Finset.mem_singleton, not_or] using hx⟩
-      invFun := fun x ↦ ⟨x.1, by
-        simpa [C, Finset.mem_insert, Finset.mem_singleton, not_or] using x.2⟩
+      invFun := fun x ↦ ⟨x.val, by
+        simpa [C, Finset.mem_insert, Finset.mem_singleton, not_or] using x.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   set M_C : Matrix {x : n // x ∉ C} {x : n // x ∉ C} ℂ :=
@@ -476,15 +476,15 @@ theorem resolvent_offdiag_eq_mul_swapQuad_sub {n : Type*} [Fintype n] [Decidable
             M_2⁻¹.submatrix e e) ⟨a, hC_a⟩ l) *
           A.submatrix (Subtype.val : {x // x ∉ C} → n) (Subtype.val : {x // x ∈ C} → n)
             l ⟨b, hC_b⟩ =
-        ∑ k : {x : n // x ≠ a ∧ x ≠ b}, A a k.1 * M_2⁻¹ k (e l) * A (e l).1 b := fun l ↦ by
+        ∑ k : {x : n // x ≠ a ∧ x ≠ b}, A a k.val * M_2⁻¹ k (e l) * A (e l).val b := fun l ↦ by
       rw [Matrix.mul_apply, Finset.sum_mul]
-      rw [← Equiv.sum_comp e (fun k ↦ A a k.1 * M_2⁻¹ k (e l) * A (e l).1 b)]
+      rw [← Equiv.sum_comp e (fun k ↦ A a k.val * M_2⁻¹ k (e l) * A (e l).val b)]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
       simp only [Matrix.submatrix_apply]; rfl
     simp_rw [h1]
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    exact Equiv.sum_comp e (fun l ↦ A a k.1 * M_2⁻¹ k l * A l.1 b)
+    exact Equiv.sum_comp e (fun l ↦ A a k.val * M_2⁻¹ k l * A l.val b)
   have hRC_inv : RC⁻¹ ⟨a, hC_a⟩ ⟨b, hC_b⟩ = A a b - swapQuad A z a b := by
     have h1 := congrFun (congrFun hsch ⟨a, hC_a⟩) ⟨b, hC_b⟩
     change RC⁻¹ ⟨a, hC_a⟩ ⟨b, hC_b⟩ = _ at h1
@@ -498,10 +498,10 @@ theorem resolvent_offdiag_eq_mul_swapQuad_sub {n : Type*} [Fintype n] [Decidable
   have hsumC (f : {x // x ∈ C} → ℂ) : ∑ k : {x // x ∈ C}, f k = f ⟨a, hC_a⟩ + f ⟨b, hC_b⟩ := by
     let e2 : Fin 2 ≃ {x // x ∈ C} :=
       { toFun := fun i ↦ if i = 0 then ⟨a, hC_a⟩ else ⟨b, hC_b⟩
-        invFun := fun x ↦ if x.1 = a then 0 else 1
+        invFun := fun x ↦ if x.val = a then 0 else 1
         left_inv := fun i ↦ by fin_cases i <;> simp [hab.symm]
         right_inv := fun x ↦ by
-          have hx := x.2
+          have hx := x.property
           simp only [C, Finset.mem_insert, Finset.mem_singleton] at hx
           rcases hx with hx | hx <;> apply Subtype.ext <;> simp [hx, hab.symm] }
     rw [← Equiv.sum_comp e2, Fin.sum_univ_two]
@@ -631,8 +631,8 @@ theorem abs_smoothedCount_sub_twoMinor_le_of_re_le {n : Type*} [Fintype n] [Deci
     exact ⟨by linarith [hG_re E hEmem b (by simp), hre_id],
       by linarith [hG_im E hEmem b (by simp)]⟩
   let e : {y : {x : n // x ≠ a} // y ≠ b'} ≃ {x : n // x ≠ a ∧ x ≠ b} :=
-    { toFun := fun y ↦ ⟨y.1.1, y.1.2, fun h ↦ y.2 (Subtype.ext h)⟩
-      invFun := fun x ↦ ⟨⟨x.1, x.2.1⟩, fun h ↦ x.2.2 (congrArg Subtype.val h)⟩
+    { toFun := fun y ↦ ⟨y.val.val, y.val.property, fun h ↦ y.property (Subtype.ext h)⟩
+      invFun := fun x ↦ ⟨⟨x.val, x.property.1⟩, fun h ↦ x.property.2 (congrArg Subtype.val h)⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   have hsub_eq : (M₁.submatrix Subtype.val Subtype.val :

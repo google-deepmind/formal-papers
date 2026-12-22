@@ -32,6 +32,11 @@ power expansions, Chebyshev and power integral bases of `𝓞 K⁺` (`2 ≤ n`),
 - `NumberField.TwoPowerCyclotomic.twoPowSubgroupRZ`, `twoPowIdealR`, `twoPowModTwoIdealR`,
   `twoPowIdealR_mul_self_le_span_two`, `twoPowModTwoIdealR_mul_self_eq_bot`,
   `twoPowModTwoIdealR_four_ne_bot`, `twoPowModTwoMk_four_eighth_ne_zero`.
+
+## References
+
+* Rifkhat Zh. Aleeev, Olga V. Mitina, Aleksandra D. Godova, *Units of integral group rings of
+  cyclic $2$-groups*, arXiv:2109.00717 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -353,7 +358,9 @@ private lemma trace_twoPowComplexConj (n : ℕ) (y : KTwoPow n) :
   have : IsGalois ℚ (KTwoPow n) := IsCyclotomicExtension.isGalois {2 ^ n} ℚ (KTwoPow n)
   apply (algebraMap ℚ (KTwoPow n)).injective
   rw [trace_eq_sum_automorphisms, trace_eq_sum_automorphisms]
-  exact Fintype.sum_equiv (Equiv.mulRight (twoPowComplexConj n)) _ _ fun _ ↦ rfl
+  exact Fintype.sum_equiv
+    (Equiv.mulRight ((IsCyclotomicExtension.Rat.galEquivZMod (2 ^ n) (KTwoPow n)).symm (-1)))
+    _ _ fun _ ↦ rfl
 
 private lemma finrank_int_ringOfIntegers_realCyclotomic {n : ℕ} (hn : 2 ≤ n) :
     Module.finrank ℤ (OReal n) = 2 ^ (n - 2) := by
@@ -374,7 +381,7 @@ private lemma repr_realRingOfIntegersMap_conj {n : ℕ} (hn : 2 ≤ n) (x : ORea
     (((x : realCyclotomicFieldTwoPow n) : KTwoPow n) * twoPowZeta n ^ (-(k.val : ℤ)))
   have hconj_x : twoPowComplexConj n ((x : realCyclotomicFieldTwoPow n) : KTwoPow n) =
       ((x : realCyclotomicFieldTwoPow n) : KTwoPow n) :=
-    (mem_realCyclotomicFieldTwoPow_iff n _).mp x.1.2
+    (mem_realCyclotomicFieldTwoPow_iff n _).mp x.val.property
   rw [map_mul, hconj_x, map_zpow₀, twoPowComplexConj_zeta, inv_zpow, zpow_neg, inv_inv] at hinv
   have hpow_neg : twoPowZeta n ^ (k.val : ℤ) = -twoPowZeta n ^ (-(k'.val : ℤ)) := by
     have hsum_k : (k.val : ℤ) + (k'.val : ℤ) = ((2 ^ (n - 1) : ℕ) : ℤ) := by
@@ -393,8 +400,8 @@ private lemma repr_realRingOfIntegersMap_conj {n : ℕ} (hn : 2 ≤ n) (x : ORea
 private lemma single_fin_val_eq {m : ℕ} (a b : Fin m) (c : ℤ) :
     c * (Finsupp.single a (1 : ℤ) : Fin m → ℤ) b = if b.val = a.val then c else 0 := by
   rw [Finsupp.single_apply]; by_cases h : b.val = a.val
-  · rw [ite_eq_left (Fin.ext h.symm), ite_eq_left h, mul_one]
-  · rw [ite_eq_right (fun e ↦ h (congrArg Fin.val e).symm), ite_eq_right h, mul_zero]
+  · rw [ite_eq_left (Fin.ext h), ite_eq_left h, mul_one]
+  · rw [ite_eq_right (fun e ↦ h (congrArg Fin.val e)), ite_eq_right h, mul_zero]
 
 private lemma span_twoPowChebyshevBasisFun_eq_top {n : ℕ} (hn : 2 ≤ n) :
     Submodule.span ℤ (Set.range (twoPowChebyshevBasisFun n)) = ⊤ := by
@@ -415,13 +422,13 @@ private lemma span_twoPowChebyshevBasisFun_eq_top {n : ℕ} (hn : 2 ≤ n) :
       Fin.ext (by dsimp [km]; omega)] at h; linarith
   have hx_eq : x = ∑ j : Fin (2 ^ (n - 2)), c j • twoPowChebyshevBasisFun n j := by
     apply realRingOfIntegersMapTwoPow_injective n; apply pb.basis.repr.injective; ext k
-    rw [map_sum, map_sum, Finset.sum_apply']
+    rw [map_sum, map_sum, sum_apply]
     have hterm (j : Fin (2 ^ (n - 2))) :
         pb.basis.repr (realRingOfIntegersMapTwoPow n (c j • twoPowChebyshevBasisFun n j)) k =
           if j.val = 0 then (if k.val = 0 then c j else 0)
           else (if k.val = j.val then c j else 0) -
             (if k.val = 2 ^ (n - 1) - j.val then c j else 0) := by
-      rw [zsmul_eq_mul, map_mul, map_intCast, ← zsmul_eq_mul, map_smul, Finsupp.coe_smul,
+      rw [zsmul_eq_mul, map_mul, map_intCast, ← zsmul_eq_mul, map_smul, FunLike.coe_smul,
         Pi.smul_apply, smul_eq_mul]
       by_cases hj0 : j.val = 0
       · rw [ite_eq_left hj0, twoPowChebyshevBasisFun_def, ite_eq_left hj0, map_one,
@@ -435,7 +442,7 @@ private lemma span_twoPowChebyshevBasisFun_eq_top {n : ℕ} (hn : 2 ≤ n) :
           show twoPowZetaInt n ^ (2 ^ (n - 1) - j.val) =
             pb.basis ⟨2 ^ (n - 1) - j.val, hdim ▸ by omega⟩ by
             rw [PowerBasis.basis_eq_pow, twoPowIntegralPowerBasis_gen],
-          map_sub, Finsupp.sub_apply, Module.Basis.repr_self, Module.Basis.repr_self, mul_sub,
+          map_sub, sub_apply, Module.Basis.repr_self, Module.Basis.repr_self, mul_sub,
           single_fin_val_eq, single_fin_val_eq]
     simp_rw [hterm]
     rcases lt_trichotomy k.val (2 ^ (n - 2)) with hlt | heq | hgt
@@ -542,11 +549,11 @@ private lemma twoPowModTwoMk_basis_sum_eq_zero_iff {n : ℕ} {ι : Type*} [Finty
     Finset.sum_congr rfl fun _ _ ↦ (zsmul_eq_mul _ _).symm]
   refine ⟨fun ⟨q, hq⟩ i ↦ ?_, fun hev ↦ ⟨∑ i : ι, (c i / 2) • b i, ?_⟩⟩
   · have hcoord := congrArg (fun z ↦ b.repr z i) hq
-    rw [map_sum, Finset.sum_apply',
+    rw [map_sum, sum_apply,
       show (2 : OReal n) * q = (2 : ℤ) • q by simp [zsmul_eq_mul],
-      map_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul] at hcoord
+      map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul] at hcoord
     have hrepr : ∑ j : ι, b.repr (c j • b j) i = c i := by
-      simp_rw [map_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, Module.Basis.repr_self,
+      simp_rw [map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, Module.Basis.repr_self,
         Finsupp.single_apply, mul_ite, mul_one, mul_zero]; simp
     exact even_iff_two_dvd.mpr ⟨b.repr q i, hrepr ▸ hcoord⟩
   · rw [show (2 : OReal n) * ∑ i : ι, (c i / 2) • b i =

@@ -47,6 +47,11 @@ energy-monotonicity, and multilinear Hölder inequalities.
   `Finset.mulRepCount_two_mul_le_mulHigherEnergy`,
   `Finset.addRepCount_two_mul_le_addHigherEnergy`:
   energy monotonicity, multilinear Hölder bound, and even-order representation bounds.
+
+## References
+
+* Melvyn B. Nathanson, *Sidon sets for linear forms*, arXiv:2101.01034 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -170,7 +175,7 @@ theorem isMulSidonOfOrder_zero_bound_iff {S : Set α} {h : ℕ} (hh : 1 ≤ h) :
     IsMulSidonOfOrder S h 0 ↔ S = ∅ := by
   refine ⟨fun hS ↦ ?_, fun hS ↦ hS ▸ isMulSidonOfOrder_empty hh⟩
   by_contra hne
-  obtain ⟨a, ha⟩ := nonempty_iff_ne_empty.mpr hne
+  obtain ⟨a, ha⟩ := ne_empty_iff_nonempty.mp hne
   let m : Sym α h := Sym.replicate h a
   simpa using hS (m : Multiset α).prod {m} (by simp [m, ha])
 
@@ -1182,7 +1187,7 @@ private lemma exists_zmod_sum_equiv {G : Type*} [AddCommGroup G] [IsAddTorsionFr
   have hmem_W : ∀ x ∈ S, φ x ∈ W := fun x hx ↦
     Submodule.subset_span (mem_coe.mpr (mem_image_of_mem _ hx))
   let D : ℕ := ∏ p ∈ S.attach ×ˢ (univ : Finset (Fin d)),
-    (b.repr ⟨φ p.1.1, hmem_W p.1.1 p.1.2⟩ p.2).den
+    (b.repr ⟨φ p.1.val, hmem_W p.1.val p.1.property⟩ p.2).den
   have hD_pos : 0 < D := prod_pos fun _ _ ↦ Rat.pos _
   let zInt : G → Fin d → ℤ := fun x j ↦
     if hx : x ∈ S then
@@ -1198,7 +1203,7 @@ private lemma exists_zmod_sum_equiv {G : Type*} [AddCommGroup G] [IsAddTorsionFr
     rw [hz_def]
     set q : ℚ := b.repr ⟨φ x, hmem_W x hx⟩ j
     have hdvd : (b.repr ⟨φ x, hmem_W x hx⟩ j).den ∣ D := Finset.dvd_prod_of_mem
-      (fun p : {x // x ∈ S} × Fin d ↦ (b.repr ⟨φ p.1.1, hmem_W p.1.1 p.1.2⟩ p.2).den)
+      (fun p : {x // x ∈ S} × Fin d ↦ (b.repr ⟨φ p.1.val, hmem_W p.1.val p.1.property⟩ p.2).den)
       (show ((⟨x, hx⟩ : {x // x ∈ S}), j) ∈ S.attach ×ˢ univ from
         mem_product.mpr ⟨mem_attach S ⟨x, hx⟩, mem_univ j⟩)
     change q.den ∣ D at hdvd
@@ -1222,7 +1227,7 @@ private lemma exists_zmod_sum_equiv {G : Type*} [AddCommGroup G] [IsAddTorsionFr
         ∑ i, zInt (u i) = ∑ i, zInt (v i) := by
       rw [DFunLike.ext_iff, funext_iff]
       refine forall_congr' fun j ↦ ?_
-      simp only [Finsupp.finsetSum_apply, Finset.sum_apply]
+      simp only [sum_apply, Finset.sum_apply]
       have hD_ne : (D : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hD_pos.ne'
       rw [← mul_right_inj' hD_ne, mul_sum, mul_sum]
       simp_rw [← hzInt_eq _ (hu _) j, ← hzInt_eq _ (hv _) j, ← Int.cast_sum, Int.cast_inj]

@@ -12,18 +12,12 @@ public import TauCeti.Geometry.Manifold.Riemannian.Laplacian
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
 
 import PaperLib.Geometry.ComplexGeometricAnalysis.SlopeStability.HermitianEinstein
-import TauCeti.Analysis.PDE.Ellipticity.Basic
-import TauCeti.Analysis.PDE.EnergyForm.Sobolev
-import TauCeti.Analysis.PDE.Regularity.Smooth
-import TauCeti.Analysis.Sobolev.Wkp.Classical
 import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
 import TauCeti.Geometry.Manifold.Riemannian.CriticalHessian
-import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Harmonic
-import TauCeti.Geometry.Manifold.Riemannian.Poisson
-import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Chart
+import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Regularity.Basic
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
-import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.ChartGram
 import TauCeti.Geometry.Manifold.VectorField.CoordinateFrame
 
 /-! # Smooth Poisson Solvability and Kähler–Laplacian Bridge
@@ -41,640 +35,20 @@ linearized complex Monge–Ampère operator on compact Kähler manifolds:
 @[expose] public section
 noncomputable section
 
-open Bundle FiberBundle Filter MeasureTheory Metric Module Riemannian.Tensor Set
-open TauCeti.Manifold TauCeti.PDE TauCeti.YauCalc TopologicalSpace VectorField
-open scoped ComplexOrder ContDiff Distributions ENNReal Gradient InnerProductSpace Manifold Matrix
-  NNReal Topology TauCeti.ComplexManifold
+open Bundle FiberBundle Filter MeasureTheory Module Set
+open TauCeti.Manifold TauCeti.YauCalc TopologicalSpace VectorField
+open scoped ComplexOrder ContDiff ENNReal InnerProductSpace Manifold Matrix
+  Topology TauCeti.ComplexManifold
 
 namespace TauCeti
 
-/-! ### Part 1: Coordinate identifications and smooth Riemannian Poisson solvability -/
+/-! ### Part 1: Smooth Riemannian Poisson solvability -/
 
 section RiemannianPoisson
-/-- Canonical real continuous linear equivalence from a finite-dimensional real normed space `E`
-to `EuclideanSpace ℝ (Fin (Module.finrank ℝ E))` sending `Module.finBasis ℝ E i` to the `i`-th
-standard basis vector. -/
-def coordEquiv (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] :
-    E ≃L[ℝ] EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) :=
-  ((Module.finBasis ℝ E).equivFun.toContinuousLinearEquiv).trans
-    (EuclideanSpace.equiv (Fin (Module.finrank ℝ E)) ℝ).symm.toContinuousLinearEquiv
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-/-- Evaluating `(coordEquiv E).symm` on the `i`-th standard unit vector yields
-`Module.finBasis ℝ E i`. -/
-@[simp]
-theorem coordEquiv_symm_single (i : Fin (Module.finrank ℝ E)) :
-    (coordEquiv E).symm (EuclideanSpace.single i 1) = Module.finBasis ℝ E i := by
-  classical
-  change (Module.finBasis ℝ E).equivFun.symm (Pi.single i (1 : ℝ)) = Module.finBasis ℝ E i
-  rw [Basis.equivFun_symm_apply]; simp [Pi.single_apply]
-/-- Evaluating `coordEquiv E` on `Module.finBasis ℝ E i` yields the `i`-th standard unit vector. -/
-@[simp]
-theorem coordEquiv_finBasis (i : Fin (Module.finrank ℝ E)) :
-    coordEquiv E (Module.finBasis ℝ E i) = EuclideanSpace.single i 1 := by
-  rw [← coordEquiv_symm_single, ContinuousLinearEquiv.apply_symm_apply]
-
-variable {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-/-- In a preferred chart, the inner product of two Riemannian gradients is given by the inverse
-chart Gram matrix applied to their chart-frame directional derivatives. -/
-theorem inner_mgradient_eq_chartInvGramMatrix [IsManifold I 1 M]
-    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-    (α : M) {y : M} (hy : y ∈ (chartAt H α).source) (u φ : M → ℝ) :
-    inner ℝ (mgradient I u y) (mgradient I φ y) =
-      ∑ i, ∑ j, chartInvGramMatrix (I := I) α y i j *
-        mvfderiv I φ y (chartLocalFrame (I := I) α i y) *
-        mvfderiv I u y (chartLocalFrame (I := I) α j y) := by
-  have hsym : (chartInvGramMatrix (I := I) α y).IsSymm := by
-    have hg : (chartGramMatrix (I := I) α y).IsSymm := by
-      ext a b; simp [chartGramMatrix_apply, real_inner_comm]
-    rw [chartInvGramMatrix_def, Matrix.IsSymm, Matrix.transpose_nonsing_inv, hg.eq]
-  have hdual (i j : Fin (Module.finrank ℝ E)) :
-      inner ℝ (chartDualFrame (I := I) α i y) (chartDualFrame (I := I) α j y) =
-        chartInvGramMatrix (I := I) α y i j := by
-    rw [chartDualFrame_apply (I := I) α j y, inner_sum]
-    simp only [real_inner_smul_right, inner_chartDualFrame (I := I) α hy, mul_ite, mul_one,
-      mul_zero, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
-    exact hsym.apply i j
-  conv_lhs => rw [← (sum_inner_chartDualFrame_smul (I := I) α hy (mgradient I u y)).2,
-    ← (sum_inner_chartDualFrame_smul (I := I) α hy (mgradient I φ y)).2]
-  simp only [sum_inner, inner_sum, real_inner_smul_left, real_inner_smul_right,
-    inner_mgradient_right, hdual]
-  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by
-    rw [hsym.apply i j]; ring
-
-/-- Pushing forward a compactly supported test function on a coordinate open set `B` in
-`EuclideanSpace ℝ (Fin d)` along `extChartAt I p` and `coordEquiv E` yields a smooth function
-on `M`. -/
-private def pushforwardTestFunction [T2Space M] [IsManifold I ∞ M]
-    (p : M) (B : Opens (EuclideanSpace ℝ (Fin (Module.finrank ℝ E))))
-    (hB : MapsTo (coordEquiv E).symm (B : Set _) (extChartAt I p).target)
-    (ψ : 𝓓(B, ℝ)) : C^∞⟮I, M; ℝ⟯ := by
-  refine ⟨(extChartAt I p).source.indicator
-    (fun x ↦ ψ (coordEquiv E (extChartAt I p x))), fun x ↦ ?_⟩
-  by_cases hx : x ∈ (extChartAt I p).source
-  · have hx' : x ∈ (chartAt H p).source := by rwa [extChartAt_source] at hx
-    exact (((ψ.contDiff.comp (coordEquiv E).contDiff).contMDiff.contMDiffAt).comp x
-      (contMDiffAt_extChartAt' hx')).congr_of_eventuallyEq
-        (Filter.eventually_of_mem ((isOpen_extChartAt_source p).mem_nhds hx)
-          fun y hy ↦ indicator_of_mem hy _)
-  · let K : Set M := (extChartAt I p).symm '' ((coordEquiv E).symm '' tsupport ψ)
-    have hK_t : (coordEquiv E).symm '' tsupport ψ ⊆ (extChartAt I p).target :=
-      (image_mono ψ.tsupport_subset).trans hB.image_subset
-    have hK_c : IsCompact K := (ψ.hasCompactSupport.image
-      (coordEquiv E).symm.continuous).image_of_continuousOn
-      ((continuousOn_extChartAt_symm p).mono hK_t)
-    have hK_s : K ⊆ (extChartAt I p).source := by
-      rintro _ ⟨z, hz, rfl⟩; exact (extChartAt I p).map_target (hK_t hz)
-    refine (contMDiffAt_const (c := (0 : ℝ))).congr_of_eventuallyEq (Filter.eventually_of_mem
-      (hK_c.isClosed.isOpen_compl.mem_nhds (fun h ↦ hx (hK_s h))) fun y hy ↦ ?_)
-    by_cases hys : y ∈ (extChartAt I p).source
-    · rw [indicator_of_mem hys]; by_contra hne
-      exact hy ⟨extChartAt I p y, ⟨coordEquiv E (extChartAt I p y), subset_tsupport _ hne,
-        (coordEquiv E).symm_apply_apply _⟩, (extChartAt I p).left_inv hys⟩
-    · exact indicator_of_notMem hys _
-
-private theorem pushforwardTestFunction_apply_mem [T2Space M] [IsManifold I ∞ M]
-    (p : M) (B : Opens (EuclideanSpace ℝ (Fin (Module.finrank ℝ E))))
-    (hB : MapsTo (coordEquiv E).symm (B : Set _) (extChartAt I p).target)
-    (ψ : 𝓓(B, ℝ)) {z : EuclideanSpace ℝ (Fin (Module.finrank ℝ E))} (hz : z ∈ (B : Set _)) :
-    pushforwardTestFunction p B hB ψ ((extChartAt I p).symm ((coordEquiv E).symm z)) = ψ z := by
-  change (extChartAt I p).source.indicator (fun x ↦ ψ (coordEquiv E (extChartAt I p x))) _ = _
-  rw [indicator_of_mem ((extChartAt I p).map_target (hB hz)), (extChartAt I p).right_inv (hB hz),
-    (coordEquiv E).apply_symm_apply]
-private theorem tsupport_pushforwardTestFunction_subset [T2Space M] [IsManifold I ∞ M]
-    (p : M) (B : Opens (EuclideanSpace ℝ (Fin (Module.finrank ℝ E))))
-    (hB : MapsTo (coordEquiv E).symm (B : Set _) (extChartAt I p).target) (ψ : 𝓓(B, ℝ)) :
-    tsupport (pushforwardTestFunction p B hB ψ) ⊆
-      (extChartAt I p).source ∩ extChartAt I p ⁻¹' ((coordEquiv E).symm '' (B : Set _)) := by
-  let K : Set M := (extChartAt I p).symm '' ((coordEquiv E).symm '' tsupport ψ)
-  have hKt : (coordEquiv E).symm '' tsupport ψ ⊆ (extChartAt I p).target :=
-    (image_mono ψ.tsupport_subset).trans hB.image_subset
-  have hKc : IsClosed K := ((ψ.hasCompactSupport.image
-    (coordEquiv E).symm.continuous).image_of_continuousOn
-    ((continuousOn_extChartAt_symm p).mono hKt)).isClosed
-  have hsubK : Function.support (pushforwardTestFunction p B hB ψ) ⊆ K := fun y hy ↦ by
-    change (extChartAt I p).source.indicator
-      (fun x ↦ ψ (coordEquiv E (extChartAt I p x))) y ≠ 0 at hy
-    have hys : y ∈ (extChartAt I p).source := by by_contra hns; exact hy (indicator_of_notMem hns _)
-    rw [indicator_of_mem hys] at hy
-    exact ⟨extChartAt I p y, ⟨coordEquiv E (extChartAt I p y), subset_tsupport _ hy,
-      (coordEquiv E).symm_apply_apply _⟩, (extChartAt I p).left_inv hys⟩
-  refine (closure_minimal hsubK hKc).trans ?_
-  rintro _ ⟨w, ⟨z, hz, rfl⟩, rfl⟩
-  exact ⟨(extChartAt I p).map_target (hB (ψ.tsupport_subset hz)), by
-    rw [mem_preimage, (extChartAt I p).right_inv (hB (ψ.tsupport_subset hz))]
-    exact ⟨z, ψ.tsupport_subset hz, rfl⟩⟩
-
-attribute [local instance] extChartAtMeasurableSpaceE extChartAtBorelSpaceE
-
-/-- Transport a chart Bochner integral over `(extChartAt I p).source ∩ extChartAt I p ⁻¹' (L⁻¹ B)`
-to `volume` on `B ⊆ EuclideanSpace ℝ (Fin d)` up to the Haar proportionality constant `cH`. -/
-private theorem mul_integral_riemannianVolume_eq_coord
-    [IsManifold I ∞ M] [MeasurableSpace M] [BorelSpace M] [LindelofSpace M]
-    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
-    [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
-    (p : M) (B : Opens (EuclideanSpace ℝ (Fin (Module.finrank ℝ E))))
-    (hB : MapsTo (coordEquiv E).symm (B : Set _) (extChartAt I p).target)
-    {cH : ℝ≥0}
-    (hcH : (volume.map (coordEquiv E).symm : Measure E) = cH • (Module.finBasis ℝ E).addHaar)
-    {g : M → ℝ} (hg_cont : Continuous g)
-    (hg_supp : Function.support g ⊆
-      (extChartAt I p).source ∩ extChartAt I p ⁻¹' ((coordEquiv E).symm '' (B : Set _))) :
-    (cH : ℝ) * ∫ x, g x ∂riemannianVolume I M =
-      ∫ z in (B : Set _),
-        chartVolumeDensity (I := I) p ((extChartAt I p).symm ((coordEquiv E).symm z)) *
-          g ((extChartAt I p).symm ((coordEquiv E).symm z)) ∂volume := by
-  have : IsManifold I ((∞ : ℕ∞ω) + 1) M := by simpa using ‹IsManifold I ∞ M›
-  let L := coordEquiv E
-  let sM := (extChartAt I p).source ∩ extChartAt I p ⁻¹' (L.symm '' (B : Set _))
-  have hsM_open : IsOpen sM := isOpen_extChartAt_preimage' p (L.symm.isOpenMap _ B.isOpen)
-  have hsM_sub : sM ⊆ (chartAt H p).source := by
-    rw [← extChartAt_source (I := I)]; exact inter_subset_left
-  have hsM_img : extChartAt I p '' sM = L.symm '' (B : Set _) := by
-    rw [PartialEquiv.image_source_inter_eq',
-      PartialEquiv.target_inter_inv_preimage_preimage, inter_eq_right.mpr hB.image_subset]
-  have hres : (volume.map L.symm).restrict (L.symm '' (B : Set _)) =
-      (volume.restrict (B : Set _)).map L.symm := by
-    rw [Measure.restrict_map L.symm.continuous.measurable
-      (L.symm.isOpenMap _ B.isOpen).measurableSet, L.symm.injective.preimage_image]
-  have hsm : (volume.map L.symm).restrict (L.symm '' (B : Set _)) =
-      cH • ((Module.finBasis ℝ E).addHaar.restrict (L.symm '' (B : Set _))) := by
-    rw [hcH, Measure.restrict_smul]
-  rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := sM)
-      (fun x hx ↦ by_contra fun h ↦ hx (hg_supp h)),
-    setIntegral_riemannianVolume_of_subset hsM_sub hsM_open.measurableSet, hsM_img]
-  have h_aesm : AEStronglyMeasurable
-      (fun y ↦ chartVolumeDensity (I := I) p ((extChartAt I p).symm y) •
-        g ((extChartAt I p).symm y)) ((volume.restrict (B : Set _)).map L.symm) := by
-    rw [← hres]
-    refine ContinuousOn.aestronglyMeasurable ?_ (L.symm.isOpenMap _ B.isOpen).measurableSet
-    have hsub_b : MapsTo (extChartAt I p).symm (L.symm '' (B : Set _))
-        (trivializationAt E (TangentSpace I) p).baseSet := fun z hz ↦ by
-      rw [TangentBundle.trivializationAt_baseSet, ← extChartAt_source (I := I)]
-      exact (extChartAt I p).map_target (hB.image_subset hz)
-    exact ((contMDiffOn_chartVolumeDensity (I := I) (n := (∞ : ℕ∞ω)) p).continuousOn.comp
-      ((continuousOn_extChartAt_symm p).mono hB.image_subset) hsub_b).smul
-      (hg_cont.continuousOn.comp ((continuousOn_extChartAt_symm p).mono hB.image_subset)
-        (mapsTo_univ _ _))
-  calc (cH : ℝ) * ∫ z in L.symm '' (B : Set _), _ ∂(Module.finBasis ℝ E).addHaar
-      = ∫ z, _ ∂(cH • ((Module.finBasis ℝ E).addHaar.restrict (L.symm '' (B : Set _)))) := by
-        rw [integral_smul_nnreal_measure, NNReal.smul_def, smul_eq_mul]
-    _ = ∫ z, _ ∂((volume.restrict (B : Set _)).map L.symm) := by rw [← hsm, hres]
-    _ = ∫ z in (B : Set _),
-          chartVolumeDensity (I := I) p ((extChartAt I p).symm (L.symm z)) •
-            g ((extChartAt I p).symm (L.symm z)) ∂volume :=
-        integral_map L.symm.continuous.measurable.aemeasurable h_aesm
-    _ = _ := by simp only [smul_eq_mul]; rfl
-
-/-- Coordinate-chart elliptic coefficient matrix `ρ(z) • G(z)⁻¹` in `EuclideanSpace ℝ (Fin d)`. -/
-private def chartCoeffMatrix [IsManifold I ∞ M]
-    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-    (p : M) (z : EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) :
-    Matrix (Fin (Module.finrank ℝ E)) (Fin (Module.finrank ℝ E)) ℝ :=
-  chartVolumeDensity (I := I) p ((extChartAt I p).symm ((coordEquiv E).symm z)) •
-    chartInvGramMatrix (I := I) p ((extChartAt I p).symm ((coordEquiv E).symm z))
-
-/-- Any entrywise-continuous positive-definite matrix field on a compact set `K ⊆ ℝ^d` is
-uniformly elliptic on `K`. -/
-private theorem exists_uniformlyEllipticOn_of_continuousOn_posDef {d : ℕ}
-    {K : Set (EuclideanSpace ℝ (Fin d))} (hK : IsCompact K)
-    {a : EuclideanSpace ℝ (Fin d) → Matrix (Fin d) (Fin d) ℝ}
-    (ha_ij : ∀ i j, ContinuousOn (fun z ↦ a z i j) K)
-    (hpd : ∀ z ∈ K, (a z).PosDef) :
-    ∃ lam Lam : ℝ, UniformlyEllipticOn K a lam Lam := by
-  have hsum_cont : ∀ (s : Finset (Fin d)) {t : Set (EuclideanSpace ℝ (Fin d) ×
-      EuclideanSpace ℝ (Fin d))} (F : Fin d → EuclideanSpace ℝ (Fin d) ×
-      EuclideanSpace ℝ (Fin d) → ℝ),
-      (∀ i ∈ s, ContinuousOn (F i) t) → ContinuousOn (fun x ↦ ∑ i ∈ s, F i x) t := by
-    intro s t F hF
-    induction s using Finset.induction_on with
-    | empty => simpa using continuousOn_const
-    | insert x s hx ih =>
-      have h1 := (hF x (Finset.mem_insert_self x s)).add
-        (ih fun i hi ↦ hF i (Finset.mem_insert_of_mem hi))
-      exact h1.congr fun q _ ↦ by simp [Finset.sum_insert hx]
-  by_cases hKne : K.Nonempty
-  · by_cases hd : d = 0
-    · refine ⟨1, 1, uniformlyEllipticOn_iff.mpr
-        ⟨one_pos, le_rfl, fun _ _ ↦ ⟨fun ξ ↦ ?_, fun η ξ ↦ ?_⟩⟩⟩
-      · rw [show ξ = 0 by ext i; exact Fin.elim0 (hd ▸ i)]; simp
-      · rw [show ξ = 0 by ext i; exact Fin.elim0 (hd ▸ i)]; simp
-    · let S : Set (EuclideanSpace ℝ (Fin d)) := sphere 0 1
-      have hSne : S.Nonempty := ⟨EuclideanSpace.single ⟨0, Nat.pos_of_ne_zero hd⟩ 1, by simp [S]⟩
-      let Q : EuclideanSpace ℝ (Fin d) × EuclideanSpace ℝ (Fin d) → ℝ :=
-        fun q ↦ ∑ i, ∑ j, q.2 i * (a q.1 i j * q.2 j)
-      have hQ_eq (z ξ : EuclideanSpace ℝ (Fin d)) : (a z).toQuadraticForm' ξ = Q (z, ξ) := by
-        simp only [Q, Matrix.toQuadraticForm'_apply, dotProduct, Matrix.mulVec, Finset.mul_sum]
-      have hcont_q : ContinuousOn Q (K ×ˢ S) :=
-        hsum_cont Finset.univ _ fun i _ ↦ hsum_cont Finset.univ _ fun j _ ↦
-          (((EuclideanSpace.proj i).continuous.comp continuous_snd).continuousOn).mul
-            (((ha_ij i j).comp continuousOn_fst
-              (fun (q : EuclideanSpace ℝ (Fin d) × EuclideanSpace ℝ (Fin d))
-                (hq : q ∈ K ×ˢ S) ↦ hq.1)).mul
-              (((EuclideanSpace.proj j).continuous.comp continuous_snd).continuousOn))
-      obtain ⟨⟨z₀, ξ₀⟩, ⟨hz₀, hξ₀⟩, hmin⟩ :=
-        (hK.prod (isCompact_sphere 0 1)).exists_isMinOn (hKne.prod hSne) hcont_q
-      let lam : ℝ := Q (z₀, ξ₀)
-      have hlam : 0 < lam := by
-        have hne : (ξ₀ : Fin d → ℝ) ≠ 0 := fun h0 ↦ by
-          have hξ0' : ξ₀ = 0 := by ext i; exact congrFun h0 i
-          rw [mem_sphere_zero_iff_norm, hξ0', norm_zero] at hξ₀; norm_num at hξ₀
-        have hpos := (hpd z₀ hz₀).dotProduct_mulVec_pos hne
-        dsimp only [lam]; rw [← hQ_eq z₀ ξ₀, Matrix.toQuadraticForm'_apply]; simpa using hpos
-      choose M hM using fun i j ↦ hK.exists_bound_of_continuousOn (ha_ij i j)
-      let Lam : ℝ := max lam (∑ i, ∑ j, max (M i j) 0)
-      refine ⟨lam, Lam, uniformlyEllipticOn_iff.mpr
-        ⟨hlam, le_max_left _ _, fun z hz ↦ ⟨fun ξ ↦ ?_, fun η ξ ↦ ?_⟩⟩⟩
-      · by_cases hξ0 : ξ = 0
-        · simp [hξ0, Matrix.toQuadraticForm'_apply]
-        · have hn : 0 < ‖ξ‖ := norm_pos_iff.mpr hξ0
-          let u : EuclideanSpace ℝ (Fin d) := ‖ξ‖⁻¹ • ξ
-          have huS : u ∈ S := by
-            rw [mem_sphere_zero_iff_norm, norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr hn),
-              inv_mul_cancel₀ hn.ne']
-          have hle : lam ≤ Q (z, u) := hmin ⟨hz, huS⟩
-          have hscale : (a z).toQuadraticForm' ξ = ‖ξ‖ ^ 2 * Q (z, u) := by
-            rw [← hQ_eq z u]
-            simp only [Matrix.toQuadraticForm'_apply, u, WithLp.ofLp_smul, Matrix.mulVec_smul,
-              dotProduct_smul, smul_dotProduct, smul_eq_mul]
-            field_simp [hn.ne']
-          rw [hscale]; nlinarith [sq_nonneg ‖ξ‖]
-      · calc |(η : Fin d → ℝ) ⬝ᵥ (a z *ᵥ (ξ : Fin d → ℝ))|
-            = |∑ i, ∑ j, η i * (a z i j * ξ j)| := by
-              simp only [dotProduct, Matrix.mulVec, Finset.mul_sum]
-          _ ≤ ∑ i, ∑ j, |η i * (a z i j * ξ j)| := (Finset.abs_sum_le_sum_abs _ _).trans
-              (Finset.sum_le_sum fun i _ ↦ Finset.abs_sum_le_sum_abs _ _)
-          _ ≤ ∑ i, ∑ j, ‖η‖ * (max (M i j) 0 * ‖ξ‖) :=
-              Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun j _ ↦ by
-                rw [abs_mul, abs_mul]
-                have hηi : |η i| ≤ ‖η‖ := by simpa [Real.norm_eq_abs] using PiLp.norm_apply_le η i
-                have hξj : |ξ j| ≤ ‖ξ‖ := by simpa [Real.norm_eq_abs] using PiLp.norm_apply_le ξ j
-                have haij : |a z i j| ≤ max (M i j) 0 :=
-                  (show |a z i j| ≤ M i j by simpa [Real.norm_eq_abs] using hM i j z hz).trans
-                    (le_max_left _ _)
-                gcongr
-          _ = (∑ i, ∑ j, max (M i j) 0) * ‖η‖ * ‖ξ‖ := by
-              simp only [← Finset.mul_sum, ← Finset.sum_mul]; ring
-          _ ≤ Lam * ‖η‖ * ‖ξ‖ := by gcongr; exact le_max_right _ _
-  · rw [not_nonempty_iff_eq_empty] at hKne
-    exact ⟨1, 1, uniformlyEllipticOn_iff.mpr ⟨one_pos, le_rfl, fun _ hx ↦ (hKne ▸ hx).elim⟩⟩
-
-/-- Directional derivative along `chartLocalFrame p k` equals the `k`-th coordinate of the
-Euclidean gradient in `coordEquiv E` coordinates. -/
-private theorem mvfderiv_chartLocalFrame_eq_gradient_coord
-    [I.Boundaryless] [IsManifold I ∞ M] (p : M)
-    {z : EuclideanSpace ℝ (Fin (Module.finrank ℝ E))}
-    (ht : (coordEquiv E).symm z ∈ (extChartAt I p).target)
-    (g : C^∞⟮I, M; ℝ⟯) (k : Fin (Module.finrank ℝ E)) :
-    mvfderiv I g ((extChartAt I p).symm ((coordEquiv E).symm z))
-      (chartLocalFrame (I := I) p k ((extChartAt I p).symm ((coordEquiv E).symm z))) =
-      (∇ (fun w ↦ g ((extChartAt I p).symm ((coordEquiv E).symm w))) z) k := by
-  let L := coordEquiv E
-  have hxs : (extChartAt I p).symm (L.symm z) ∈ (chartAt H p).source := by
-    rw [← extChartAt_source (I := I)]; exact (extChartAt I p).map_target ht
-  rw [mvfderiv_chartLocalFrame p hxs (g.contMDiff.mdifferentiableAt (by simp)) k,
-    (extChartAt I p).right_inv ht]
-  have hd : DifferentiableAt ℝ (g ∘ (extChartAt I p).symm) (L.symm z) :=
-    ((contMDiffOn_iff_contDiffOn.mp
-      (g.contMDiff.comp_contMDiffOn (contMDiffOn_extChartAt_symm p))).contDiffAt
-      ((isOpen_extChartAt_target p).mem_nhds ht)).differentiableAt (by simp)
-  rw [← show fderiv ℝ (fun w ↦ g ((extChartAt I p).symm (L.symm w))) z (EuclideanSpace.single k 1) =
-      fderiv ℝ (g ∘ (extChartAt I p).symm) (L.symm z) (Module.finBasis ℝ E k) from by
-    change fderiv ℝ ((g ∘ (extChartAt I p).symm) ∘ L.symm) z (EuclideanSpace.single k 1) = _
-    rw [fderiv_comp z hd L.symm.differentiableAt, ContinuousLinearMap.comp_apply,
-      L.symm.fderiv, ContinuousLinearEquiv.coe_coe, coordEquiv_symm_single]]
-  rw [show (∇ (fun w ↦ g ((extChartAt I p).symm (L.symm w))) z) k =
-      inner ℝ (∇ (fun w ↦ g ((extChartAt I p).symm (L.symm w))) z) (EuclideanSpace.single k 1) by
-        rw [EuclideanSpace.inner_single_right]; simp,
-    gradient, InnerProductSpace.toDual_symm_apply]
-
-/-- Smooth case of the coordinate Dirichlet-form identity against a pushed-forward test function. -/
-private theorem dirichletForm_ofSmooth_pushforwardTestFunction_eq
-    [I.Boundaryless] [CompactSpace M] [T2Space M] [IsManifold I ∞ M]
-    [MeasurableSpace M] [BorelSpace M]
-    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
-    [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
-    (p : M) (B : Opens (EuclideanSpace ℝ (Fin (Module.finrank ℝ E))))
-    (hBt : MapsTo (coordEquiv E).symm (B : Set _) (extChartAt I p).target)
-    {cH : ℝ≥0}
-    (hcH : (volume.map (coordEquiv E).symm : Measure E) = cH • (Module.finBasis ℝ E).addHaar)
-    (TB : SobolevH1 I M →L[ℝ] W1p volume B 2)
-    (hTB_grad : ∀ u : C^∞⟮I, M; ℝ⟯,
-      (W1p.gradient (TB (SobolevH1.ofSmooth u)) :
-        EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) →
-          EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) =ᵐ[volume.restrict (B : Set _)]
-        ∇ (fun z ↦ u ((extChartAt I p).symm ((coordEquiv E).symm z))))
-    (ψ : 𝓓(B, ℝ)) (u : C^∞⟮I, M; ℝ⟯) :
-    (cH : ℝ) * SobolevH1.dirichletForm (SobolevH1.ofSmooth u)
-        (SobolevH1.ofSmooth (pushforwardTestFunction p B hBt ψ)) =
-      energyFormH1 (chartCoeffMatrix (I := I) p) 0 0
-        (TB (SobolevH1.ofSmooth u)) (W1p.ofTestFunctionₗ volume B 2 ψ) := by
-  let L := coordEquiv E
-  let φ := pushforwardTestFunction p B hBt ψ
-  let sM : Set M := (extChartAt I p).source ∩ extChartAt I p ⁻¹' (L.symm '' (B : Set _))
-  rw [SobolevH1.dirichletForm_ofSmooth, energyFormH1_zero_zero_eq_setIntegral]
-  have hsupp_g : Function.support (fun x ↦ inner ℝ (mgradient I u x) (mgradient I φ x)) ⊆ sM := by
-    intro x hx; by_contra hns; apply hx
-    have hφ0 : φ =ᶠ[𝓝 x] 0 := notMem_tsupport_iff_eventuallyEq.mp
-      (fun h ↦ hns (tsupport_pushforwardTestFunction_subset p B hBt ψ h))
-    have h0 : mgradient I φ x = 0 := by rw [mgradient_eq_zero_iff, hφ0.mvfderiv_eq, mvfderiv_zero]
-    dsimp only; rw [h0, inner_zero_right]
-  rw [mul_integral_riemannianVolume_eq_coord p B hBt hcH
-    (continuous_inner_mgradient (I := I) (u.contMDiff.of_le (by simp))
-      (φ.contMDiff.of_le (by simp))) hsupp_g]
-  refine integral_congr_ae ?_
-  have hgradψ : (W1p.gradient (W1p.ofTestFunctionₗ volume B 2 ψ) :
-      EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) →
-        EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) =ᵐ[volume.restrict (B : Set _)]
-      ∇ (ψ : EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) → ℝ) := by
-    rw [W1p.gradient_ofTestFunctionₗ]; exact gradientTestFunctionLp_apply_ae (mu := volume) 2 ψ
-  filter_upwards [ae_restrict_mem B.isOpen.measurableSet, hTB_grad u, hgradψ] with z hz hgu hgψ
-  rw [hgu, hgψ, matrixBilinearForm_apply]
-  have ht : L.symm z ∈ (extChartAt I p).target := hBt hz
-  have hxs : (extChartAt I p).symm (L.symm z) ∈ (chartAt H p).source := by
-    rw [← extChartAt_source (I := I)]; exact (extChartAt I p).map_target ht
-  rw [inner_mgradient_eq_chartInvGramMatrix p hxs u φ]
-  have hψ_eq : (fun w ↦ φ ((extChartAt I p).symm ((coordEquiv E).symm w))) =ᶠ[𝓝 z] ψ :=
-    Filter.eventually_of_mem (B.isOpen.mem_nhds hz) fun w hw ↦
-      pushforwardTestFunction_apply_mem p B hBt ψ hw
-  have hderiv_φ (k : Fin (Module.finrank ℝ E)) :
-      mvfderiv I φ ((extChartAt I p).symm ((coordEquiv E).symm z))
-        (chartLocalFrame (I := I) p k ((extChartAt I p).symm ((coordEquiv E).symm z))) =
-        (∇ (ψ : EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) → ℝ) z) k := by
-    rw [mvfderiv_chartLocalFrame_eq_gradient_coord p ht φ k]; simp only [gradient, hψ_eq.fderiv_eq]
-  change chartVolumeDensity (I := I) p ((extChartAt I p).symm ((coordEquiv E).symm z)) *
-      ∑ i, ∑ j,
-        chartInvGramMatrix (I := I) p ((extChartAt I p).symm ((coordEquiv E).symm z)) i j *
-        mvfderiv I φ ((extChartAt I p).symm ((coordEquiv E).symm z))
-          (chartLocalFrame (I := I) p i ((extChartAt I p).symm ((coordEquiv E).symm z))) *
-        mvfderiv I u ((extChartAt I p).symm ((coordEquiv E).symm z))
-          (chartLocalFrame (I := I) p j ((extChartAt I p).symm ((coordEquiv E).symm z))) = _
-  simp_rw [mvfderiv_chartLocalFrame_eq_gradient_coord p ht u, hderiv_φ]
-  simp only [chartCoeffMatrix, dotProduct, Matrix.mulVec, Matrix.smul_apply, smul_eq_mul,
-    Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
-
-/-- Coordinate expression of the Dirichlet form paired against a pushed-forward test function. -/
-private theorem dirichletForm_pushforwardTestFunction_eq
-    [I.Boundaryless] [CompactSpace M] [T2Space M] [IsManifold I ∞ M]
-    [MeasurableSpace M] [BorelSpace M]
-    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
-    [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
-    (p : M) (B : Opens (EuclideanSpace ℝ (Fin (Module.finrank ℝ E))))
-    (hBt : MapsTo (coordEquiv E).symm (B : Set _) (extChartAt I p).target)
-    {cH : ℝ≥0}
-    (hcH : (volume.map (coordEquiv E).symm : Measure E) = cH • (Module.finBasis ℝ E).addHaar)
-    (TB : SobolevH1 I M →L[ℝ] W1p volume B 2)
-    (hTB_grad : ∀ u : C^∞⟮I, M; ℝ⟯,
-      (W1p.gradient (TB (SobolevH1.ofSmooth u)) :
-        EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) →
-          EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) =ᵐ[volume.restrict (B : Set _)]
-        ∇ (fun z ↦ u ((extChartAt I p).symm ((coordEquiv E).symm z))))
-    (hcoeff : MemLp (fun z ↦ energyIntegrand (chartCoeffMatrix (I := I) p z) 0 0) ⊤
-      (volume.restrict (B : Set _)))
-    (ψ : 𝓓(B, ℝ)) (v : SobolevH1 I M) :
-    (cH : ℝ) * SobolevH1.dirichletForm v (SobolevH1.ofSmooth (pushforwardTestFunction p B hBt ψ)) =
-      energyFormH1 (chartCoeffMatrix (I := I) p) 0 0 (TB v) (W1p.ofTestFunctionₗ volume B 2 ψ) := by
-  refine SobolevH1.induction_on v ?_
-    (dirichletForm_ofSmooth_pushforwardTestFunction_eq p B hBt hcH TB hTB_grad ψ)
-  refine isClosed_eq (continuous_const.mul (SobolevH1.dirichletForm.continuous₂.comp
-    (continuous_id.prodMk continuous_const))) ?_
-  exact ((energyFormH1L hcoeff).continuous₂.comp
-    (TB.continuous.prodMk continuous_const)).congr fun v ↦ energyFormH1L_apply hcoeff _ _
-
-/-- Transporting an a.e. identity from a coordinate ball `B` back to the chart open set on `M`. -/
-private theorem ae_eq_of_coord_ae_eq
-    [IsManifold I ∞ M] [MeasurableSpace M] [BorelSpace M] [LindelofSpace M]
-    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
-    [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
-    (p : M) (B : Opens (EuclideanSpace ℝ (Fin (Module.finrank ℝ E))))
-    (hBt : MapsTo (coordEquiv E).symm (B : Set _) (extChartAt I p).target)
-    {cH : ℝ≥0} (hcH_ne : cH ≠ 0)
-    (hcH : (volume.map (coordEquiv E).symm : Measure E) = cH • (Module.finBasis ℝ E).addHaar)
-    {wFun g : M → ℝ} {gB : EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) → ℝ}
-    (hw_asm : AEStronglyMeasurable wFun (riemannianVolume I M))
-    (hg_cont : ContinuousOn g ((extChartAt I p).source ∩
-      extChartAt I p ⁻¹' ((coordEquiv E).symm '' (B : Set _))))
-    (hgB_cont : ContinuousOn gB (B : Set _))
-    (hg_eq : ∀ z ∈ (B : Set _), g ((extChartAt I p).symm ((coordEquiv E).symm z)) = gB z)
-    (hw_asmB : AEStronglyMeasurable
-      (fun z ↦ wFun ((extChartAt I p).symm ((coordEquiv E).symm z))) (volume.restrict (B : Set _)))
-    (hwB_ae : (fun z ↦ wFun ((extChartAt I p).symm ((coordEquiv E).symm z)))
-      =ᵐ[volume.restrict (B : Set _)] gB) :
-    wFun =ᵐ[(riemannianVolume I M).restrict ((extChartAt I p).source ∩
-      extChartAt I p ⁻¹' ((coordEquiv E).symm '' (B : Set _)))] g := by
-  have : IsManifold I ((∞ : ℕ∞ω) + 1) M := by simpa using ‹IsManifold I ∞ M›
-  set L := coordEquiv E
-  set μM := riemannianVolume I M
-  set sM : Set M := (extChartAt I p).source ∩ extChartAt I p ⁻¹' (L.symm '' (B : Set _))
-  have hsM_open : IsOpen sM := isOpen_extChartAt_preimage' p (L.symm.isOpenMap _ B.isOpen)
-  have hdiff_aem : AEMeasurable (fun x ↦ ‖wFun x - g x‖ₑ) (μM.restrict sM) :=
-    ((hw_asm.mono_measure Measure.restrict_le_self).sub
-      (hg_cont.aestronglyMeasurable hsM_open.measurableSet)).eNorm
-  have hres_map : (volume.map L.symm).restrict (L.symm '' (B : Set _)) =
-      (volume.restrict (B : Set _)).map L.symm := by
-    rw [Measure.restrict_map L.symm.continuous.measurable
-      (L.symm.isOpenMap _ B.isOpen).measurableSet, L.symm.injective.preimage_image]
-  have hsm_map : (volume.map L.symm).restrict (L.symm '' (B : Set _)) =
-      cH • ((Module.finBasis ℝ E).addHaar.restrict (L.symm '' (B : Set _))) := by
-    rw [hcH, Measure.restrict_smul]
-  have hρ_aemB : AEMeasurable (fun z ↦ ENNReal.ofReal
-      (chartVolumeDensity (I := I) p ((extChartAt I p).symm (L.symm z))))
-      (volume.restrict (B : Set _)) := by
-    have hmap : MapsTo (fun z ↦ (extChartAt I p).symm (L.symm z)) (B : Set _)
-        (trivializationAt E (TangentSpace I) p).baseSet := fun z hz ↦ by
-      rw [TangentBundle.trivializationAt_baseSet, ← extChartAt_source (I := I)]
-      exact (extChartAt I p).map_target (hBt hz)
-    have hρc : ContinuousOn
-        (fun z ↦ chartVolumeDensity (I := I) p ((extChartAt I p).symm (L.symm z))) (B : Set _) :=
-      (contMDiffOn_chartVolumeDensity (I := I) (n := (∞ : ℕ∞ω)) p).continuousOn.comp
-        ((continuousOn_extChartAt_symm p).comp L.symm.continuous.continuousOn hBt) hmap
-    exact (ENNReal.continuous_ofReal.comp_continuousOn hρc).aemeasurable B.isOpen.measurableSet
-  have hcomp_m : AEMeasurable (fun z ↦ ‖wFun ((extChartAt I p).symm (L.symm z)) -
-      g ((extChartAt I p).symm (L.symm z))‖ₑ) (volume.restrict (B : Set _)) :=
-    ((hw_asmB.sub (hgB_cont.aestronglyMeasurable B.isOpen.measurableSet)).eNorm).congr
-      (Filter.EventuallyEq.symm (by
-        filter_upwards [ae_restrict_mem B.isOpen.measurableSet] with z hz; rw [hg_eq z hz]; rfl))
-  have hlint_zero : ∫⁻ x in sM, ‖wFun x - g x‖ₑ ∂μM = 0 := by
-    have hmul : (cH : ℝ≥0∞) * ∫⁻ x in sM, ‖wFun x - g x‖ₑ ∂μM = 0 := by
-      rw [setLIntegral_riemannianVolume_inter_preimage p (L.symm.isOpenMap _ B.isOpen)
-          hBt.image_subset]
-      calc (cH : ℝ≥0∞) * ∫⁻ y in L.symm '' (B : Set _), _ ∂(Module.finBasis ℝ E).addHaar
-          = ∫⁻ y, _ ∂(cH • ((Module.finBasis ℝ E).addHaar.restrict (L.symm '' (B : Set _)))) := by
-            rw [lintegral_smul_measure]; rfl
-        _ = ∫⁻ y, _ ∂((volume.restrict (B : Set _)).map L.symm) := by rw [← hsm_map, hres_map]
-        _ = ∫⁻ z in (B : Set _),
-              ENNReal.ofReal (chartVolumeDensity (I := I) p ((extChartAt I p).symm (L.symm z))) *
-                ‖wFun ((extChartAt I p).symm (L.symm z)) -
-                  g ((extChartAt I p).symm (L.symm z))‖ₑ ∂volume := by
-            let he := L.symm.toHomeomorph.toMeasurableEquiv
-            change ∫⁻ y, _ ∂((volume.restrict (B : Set _)).map he) = _
-            exact lintegral_map_equiv _ he
-        _ = 0 := (lintegral_eq_zero_iff' (hρ_aemB.mul hcomp_m)).mpr (by
-            filter_upwards [ae_restrict_mem B.isOpen.measurableSet, hwB_ae] with z hz hzg
-            simp only [Pi.mul_apply, Pi.zero_apply, hg_eq z hz, hzg, sub_self, eNorm_zero,
-              mul_zero])
-    exact (mul_eq_zero.mp hmul).resolve_left (ENNReal.coe_ne_zero.mpr hcH_ne)
-  filter_upwards [(lintegral_eq_zero_iff' hdiff_aem).mp hlint_zero] with x hx
-  exact sub_eq_zero.mp (eNorm_eq_zero.mp hx)
-
-/-- Extend a weak divergence-form PDE identity from `𝓓(B, ℝ)` to all of `W1p0 volume B 2`. -/
-private theorem weak_eq_w1p0_of_test_eq {d : ℕ}
-    (B : Opens (EuclideanSpace ℝ (Fin d)))
-    {a : EuclideanSpace ℝ (Fin d) → Matrix (Fin d) (Fin d) ℝ}
-    {F : EuclideanSpace ℝ (Fin d) → ℝ}
-    (hcoeff : MemLp (fun z ↦ energyIntegrand (a z) 0 0) ⊤ (volume.restrict (B : Set _)))
-    (hF_L2 : MemLp F 2 (volume.restrict (B : Set _)))
-    (u : W1p volume B 2)
-    (htest : ∀ ψ : 𝓓(B, ℝ),
-      energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ volume B 2 ψ) =
-        ∫ z in (B : Set _), F z * W1p.value (W1p.ofTestFunctionₗ volume B 2 ψ) z)
-    (v : W1p0 volume B 2) :
-    energyFormH1 a 0 0 u (v : W1p volume B 2) =
-      ∫ z in (B : Set _), F z * W1p.value (v : W1p volume B 2) z := by
-  have hS_closed : IsClosed
-      {v : W1p volume B 2 | energyFormH1 a 0 0 u v = ∫ z in (B : Set _), F z * W1p.value v z} := by
-    refine isClosed_eq
-      (((energyFormH1L hcoeff u).continuous).congr fun v ↦ energyFormH1L_apply hcoeff u v)
-      (((innerSL ℝ (hF_L2.toLp F)).continuous.comp W1p.valueL.continuous).congr fun v ↦ ?_)
-    simp only [Function.comp_apply, innerSL_apply_apply, W1p.valueL_apply]
-    rw [L2.inner_def]
-    refine integral_congr_ae ?_
-    filter_upwards [hF_L2.coeFn_toLp] with z hz; simp [hz, mul_comm]
-  exact w1p0Submodule_subset_of_isClosed hS_closed htest v.2
-
-/-- Local smoothness of a weak Poisson solution `w ∈ H¹(M)` around any point `p : M`. -/
-private theorem exists_local_smooth_ae_eq_of_dirichletForm_eq
-    [I.Boundaryless] [CompactSpace M] [T2Space M] [IsManifold I ∞ M]
-    [MeasurableSpace M] [BorelSpace M]
-    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
-    [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
-    {f : C^∞⟮I, M; ℝ⟯} {w : SobolevH1 I M}
-    (hw : ∀ v : SobolevH1 I M,
-      SobolevH1.dirichletForm w v = ∫ x, (-f x) * SobolevH1.toLp v x ∂riemannianVolume I M)
-    (p : M) :
-    ∃ U : Set M, IsOpen U ∧ p ∈ U ∧ ∃ g : M → ℝ, ContMDiffOn I 𝓘(ℝ) ∞ g U ∧
-      (SobolevH1.toLp w : M → ℝ) =ᵐ[(riemannianVolume I M).restrict U] g := by
-  have : IsManifold I ((∞ : ℕ∞ω) + 1) M := by simpa using ‹IsManifold I ∞ M›
-  let L := coordEquiv E; let μM := riemannianVolume I M
-  obtain ⟨Ω, hpΩ, hΩt, T, hT_sm, hT_w⟩ :=
-    SobolevH1.exists_continuousLinearMap_w1p_extChartAt (I := I) (M := M)
-      (F := EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) p L
-  obtain ⟨r, hr, hrΩ⟩ := Metric.isOpen_iff.mp Ω.isOpen (L (extChartAt I p p)) hpΩ
-  let c₀ := L (extChartAt I p p)
-  let B : Opens (EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) := ⟨ball c₀ (r / 2), isOpen_ball⟩
-  have hclB : closedBall c₀ (r / 2) ⊆ (Ω : Set _) :=
-    (closedBall_subset_ball (half_lt_self hr)).trans hrΩ
-  have hBΩ : B ≤ Ω := fun _ hz ↦ hclB (ball_subset_closedBall hz)
-  have hBt : MapsTo L.symm (B : Set _) (extChartAt I p).target := hΩt.mono_left hBΩ
-  let TB : SobolevH1 I M →L[ℝ] W1p volume B 2 := (W1p.restrictL hBΩ).comp T
-  let F : EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) → ℝ := fun z ↦
-    chartVolumeDensity (I := I) p ((extChartAt I p).symm (L.symm z)) *
-      (-f ((extChartAt I p).symm (L.symm z)))
-  have hΩ_map : MapsTo (fun z ↦ (extChartAt I p).symm (L.symm z)) (Ω : Set _)
-      (trivializationAt E (TangentSpace I) p).baseSet := fun z hz ↦ by
-    rw [TangentBundle.trivializationAt_baseSet, ← extChartAt_source (I := I)]
-    exact (extChartAt I p).map_target (hΩt hz)
-  have hcomp_cd : ContMDiffOn 𝓘(ℝ, EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) I ∞
-      (fun z ↦ (extChartAt I p).symm (L.symm z)) (Ω : Set _) :=
-    (contMDiffOn_extChartAt_symm p).comp L.symm.contDiff.contMDiff.contMDiffOn hΩt
-  have hρ_cd : ContDiffOn ℝ ∞
-      (fun z ↦ chartVolumeDensity (I := I) p ((extChartAt I p).symm (L.symm z))) (Ω : Set _) :=
-    contMDiffOn_iff_contDiffOn.mp
-      ((contMDiffOn_chartVolumeDensity (I := I) (n := ∞) p).comp hcomp_cd hΩ_map)
-  have ha_cd : ∀ i j, ContDiffOn ℝ ∞ (fun z ↦ chartCoeffMatrix (I := I) p z i j) (Ω : Set _) :=
-    fun i j ↦ hρ_cd.mul (contMDiffOn_iff_contDiffOn.mp
-      ((contMDiffOn_chartInvGramMatrix_entry (I := I) (n := ∞) p i j).comp hcomp_cd hΩ_map))
-  have hF_cd : ContDiffOn ℝ ∞ F (Ω : Set _) :=
-    hρ_cd.mul (contMDiffOn_iff_contDiffOn.mp (f.contMDiff.neg.comp_contMDiffOn hcomp_cd))
-  have ha_pd : ∀ z ∈ closedBall c₀ (r / 2), (chartCoeffMatrix (I := I) p z).PosDef := fun z hz ↦ by
-    have hxs := hΩ_map (hclB hz)
-    have hGinv : (chartInvGramMatrix (I := I) p ((extChartAt I p).symm (L.symm z))).PosDef := by
-      rw [chartInvGramMatrix_def]; exact (posDef_chartGramMatrix (I := I) p hxs).inv
-    exact hGinv.smul (chartVolumeDensity_pos p hxs)
-  obtain ⟨lam, Lam, hell_cl⟩ := exists_uniformlyEllipticOn_of_continuousOn_posDef
-    (isCompact_closedBall c₀ (r / 2)) (fun i j ↦ (ha_cd i j).continuousOn.mono hclB) ha_pd
-  have hell : UniformlyEllipticOn (B : Set _) (chartCoeffMatrix (I := I) p) lam Lam :=
-    hell_cl.mono_set ball_subset_closedBall
-  have hcoeff : MemLp (fun z ↦ energyIntegrand (chartCoeffMatrix (I := I) p z) 0 0) ⊤
-      (volume.restrict (B : Set _)) :=
-    memLp_energyIntegrand_of_continuousOn
-      ((isCompact_closedBall c₀ (r / 2)).of_isClosed_subset isClosed_closure
-        closure_ball_subset_closedBall)
-      (continuousOn_pi.mpr fun i ↦ continuousOn_pi.mpr fun j ↦
-        (ha_cd i j).continuousOn.mono (closure_ball_subset_closedBall.trans hclB))
-      continuousOn_const continuousOn_const
-  let _ : (volume.map L.symm).IsAddHaarMeasure :=
-    L.symm.toAddEquiv.isAddHaarMeasure_map volume L.symm.continuous L.continuous
-  let cH : ℝ≥0 := (volume.map L.symm).addHaarScalarFactor (Module.finBasis ℝ E).addHaar
-  have hcH_eq : (volume.map L.symm : Measure E) = cH • (Module.finBasis ℝ E).addHaar :=
-    Measure.isAddLeftInvariant_eq_smul (volume.map L.symm) (Module.finBasis ℝ E).addHaar
-  have hcH_ne : cH ≠ 0 :=
-    (Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure (volume.map L.symm)
-      (Module.finBasis ℝ E).addHaar).ne'
-  have htest : ∀ ψ : 𝓓(B, ℝ),
-      energyFormH1 (chartCoeffMatrix (I := I) p) 0 0 (TB w) (W1p.ofTestFunctionₗ volume B 2 ψ) =
-        ∫ z in (B : Set _), F z * W1p.value (W1p.ofTestFunctionₗ volume B 2 ψ) z := fun ψ ↦ by
-    let φ := pushforwardTestFunction p B hBt ψ
-    have hD := dirichletForm_pushforwardTestFunction_eq p B hBt hcH_eq TB
-      (fun u ↦ (W1p.gradient_restrictL_ae hBΩ (T (SobolevH1.ofSmooth u))).trans
-        (ae_restrict_of_ae_restrict_of_subset hBΩ (hT_sm u).2)) hcoeff ψ w
-    have hR : (cH : ℝ) * ∫ x, (-f x) * SobolevH1.toLp (SobolevH1.ofSmooth φ) x ∂μM =
-        ∫ z in (B : Set _), F z * W1p.value (W1p.ofTestFunctionₗ volume B 2 ψ) z := by
-      rw [show ∫ x, (-f x) * SobolevH1.toLp (SobolevH1.ofSmooth φ) x ∂μM = ∫ x, (-f x) * φ x ∂μM
-            from integral_congr_ae ((SobolevH1.toLp_ofSmooth_ae_eq φ).mono fun x hx ↦ by
-              dsimp only; rw [hx]),
-        mul_integral_riemannianVolume_eq_coord p B hBt hcH_eq (g := fun x ↦ -f x * φ x)
-          (f.contMDiff.continuous.neg.mul φ.contMDiff.continuous)
-          (fun x hx ↦ tsupport_pushforwardTestFunction_subset p B hBt ψ
-            (subset_tsupport _ (right_ne_zero_of_mul hx)))]
-      have hvalψ : (W1p.value (W1p.ofTestFunctionₗ volume B 2 ψ) :
-          EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) → ℝ) =ᵐ[volume.restrict (B : Set _)] ψ := by
-        rw [W1p.value_ofTestFunctionₗ]; exact testFunctionLp_apply_ae (mu := volume) 2 ψ
-      refine integral_congr_ae ?_
-      filter_upwards [ae_restrict_mem B.isOpen.measurableSet, hvalψ] with z hz hψv
-      rw [hψv, pushforwardTestFunction_apply_mem p B hBt ψ hz]; simp only [F]; ring
-    rw [← hD, hw (SobolevH1.ofSmooth φ), hR]
-  have hweak := weak_eq_w1p0_of_test_eq B hcoeff
-    ((hF_cd.continuousOn.mono hclB).memLp_restrict_of_subset_isCompact
-      (isCompact_closedBall c₀ (r / 2)) B.isOpen.measurableSet ball_subset_closedBall 2)
-    (TB w) htest
-  have hF_wkp : ∀ x ∈ (B : Set _),
-      ∃ V : Opens (EuclideanSpace ℝ (Fin (Module.finrank ℝ E))), x ∈ V ∧
-      ∀ k, ∃ Fk : Wkp volume V 2 k,
-        (Wkp.value k Fk : EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) → ℝ)
-          =ᵐ[volume.restrict (V : Set _)] F := fun x hx ↦
-    ⟨B, hx, fun k ↦ Wkp.exists_value_ae_eq_of_contDiffOn_of_isCompact k Ω.isOpen
-      (hF_cd.of_le (WithTop.coe_le_coe.mpr le_top)) (isCompact_closedBall c₀ (r / 2))
-      ball_subset_closedBall hclB⟩
-  obtain ⟨gB, hgB_cd, hgB_ae⟩ := hell.exists_contDiffOn_ae_eq_of_contDiffOn
-    (fun i j ↦ (ha_cd i j).mono hBΩ) contDiffOn_const contDiffOn_const hF_wkp hweak
-  let sM : Set M := (extChartAt I p).source ∩ extChartAt I p ⁻¹' (L.symm '' (B : Set _))
-  let g : M → ℝ := fun x ↦ gB (L (extChartAt I p x))
-  have hg_cd : ContMDiffOn I 𝓘(ℝ) ∞ g sM := by
-    refine hgB_cd.contMDiffOn.comp
-      (L.contDiff.contMDiff.comp_contMDiffOn ((contMDiffOn_extChartAt (I := I) (x := p)).mono
-        (fun x hx ↦ by rw [← extChartAt_source (I := I)]; exact hx.1))) fun x hx ↦ ?_
-    obtain ⟨z, hz, heq⟩ := hx.2; rw [mem_preimage, ← heq, L.apply_symm_apply]; exact hz
-  have hwB_ae : (fun z ↦ SobolevH1.toLp w ((extChartAt I p).symm (L.symm z)))
-      =ᵐ[volume.restrict (B : Set _)] gB :=
-    ((W1p.value_restrictL_ae hBΩ (T w)).trans
-      (ae_restrict_of_ae_restrict_of_subset hBΩ (hT_w w))).symm.trans hgB_ae
-  refine ⟨sM, isOpen_extChartAt_preimage' p (L.symm.isOpenMap _ B.isOpen),
-    ⟨mem_extChartAt_source p, ⟨c₀, mem_ball_self (half_pos hr), L.symm_apply_apply _⟩⟩, g, hg_cd,
-    ae_eq_of_coord_ae_eq p B hBt hcH_ne hcH_eq (Lp.aestronglyMeasurable _) hg_cd.continuousOn
-      hgB_cd.continuousOn
-      (fun z hz ↦ by
-        dsimp only [g]; rw [(extChartAt I p).right_inv (hBt hz), L.apply_symm_apply])
-      ((Lp.aestronglyMeasurable (W1p.value (TB w))).congr
-        ((W1p.value_restrictL_ae hBΩ (T w)).trans
-          (ae_restrict_of_ae_restrict_of_subset hBΩ (hT_w w)))) hwB_ae⟩
 
 /-- **Smooth Riemannian Poisson solvability.** On a compact connected Hausdorff smooth boundaryless
 Riemannian manifold `(M, g)`, every smooth zero-mean function `f` admits a unique smooth zero-mean
@@ -688,96 +62,12 @@ theorem existsUnique_smooth_laplaceBeltrami_eq
     (f : C^∞⟮I, M; ℝ⟯) (hf : ∫ x, f x ∂riemannianVolume I M = 0) :
     ∃! u : C^∞⟮I, M; ℝ⟯,
       ∫ x, u x ∂riemannianVolume I M = 0 ∧ ∀ x, laplaceBeltrami I u x = f x := by
-  classical
   let μM := riemannianVolume I M
   let _ : IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x) :=
     IsContMDiffRiemannianBundle.of_le (n := ∞) (by simp)
-  let negf_L2 : Lp ℝ 2 μM := ContinuousMap.toLp 2 μM ℝ (-f : C(M, ℝ))
-  have hnegf_ae : (negf_L2 : M → ℝ) =ᵐ[μM] fun x ↦ -f x :=
-    ContinuousMap.coeFn_toLp (μ := μM) (p := 2) (-f : C(M, ℝ))
-  obtain ⟨w, ⟨hw0, hw_eq⟩, -⟩ := SobolevH1.existsUnique_dirichletForm_eq negf_L2
-    (by rw [integral_congr_ae hnegf_ae, integral_neg, hf, neg_zero])
-  have hw (v : SobolevH1 I M) :
-      SobolevH1.dirichletForm w v = ∫ x, (-f x) * SobolevH1.toLp v x ∂μM :=
-    (hw_eq v).trans (integral_congr_ae (hnegf_ae.mono fun x hx ↦ by dsimp only; rw [hx]))
-  choose U hU_open hmemU g hg_cd hg_ae using
-    fun p : M ↦ exists_local_smooth_ae_eq_of_dirichletForm_eq hw p
-  have hglue (p q : M) {x : M} (hxp : x ∈ U p) (hxq : x ∈ U q) : g p x = g q x := by
-    let V := U p ∩ U q
-    have hV_open : IsOpen V := (hU_open p).inter (hU_open q)
-    have hpq_ae : g p =ᵐ[μM.restrict V] g q := by
-      filter_upwards [ae_restrict_of_ae_restrict_of_subset (s := V) inter_subset_left (hg_ae p),
-        ae_restrict_of_ae_restrict_of_subset (s := V) inter_subset_right (hg_ae q)] with y hp hq
-      exact hp.symm.trans hq
-    have hcont : ContinuousOn (fun y ↦ g p y - g q y) V :=
-      ((hg_cd p).continuousOn.mono inter_subset_left).sub
-        ((hg_cd q).continuousOn.mono inter_subset_right)
-    by_contra hne
-    have hW_pos : 0 < μM (V ∩ {y | g p y - g q y ≠ 0}) :=
-      (hcont.isOpen_inter_preimage hV_open isOpen_ne).measure_pos μM
-        ⟨x, ⟨hxp, hxq⟩, sub_ne_zero.mpr hne⟩
-    have h1 : μM.restrict V {y | g p y ≠ g q y} = 0 := by
-      simpa [Filter.EventuallyEq, ae_iff] using hpq_ae
-    rw [Measure.restrict_apply' hV_open.measurableSet] at h1
-    exact hW_pos.ne' (measure_mono_null (show V ∩ {y | g p y - g q y ≠ 0} ⊆
-      {y | g p y ≠ g q y} ∩ V from fun y hy ↦ ⟨sub_ne_zero.mp hy.2, hy.1⟩) h1)
-  let uFun : M → ℝ := fun x ↦ g x x
-  have hu_eq_g (p : M) : EqOn uFun (g p) (U p) := fun x hx ↦ hglue x p (hmemU x) hx
-  have hu_cd : ContMDiff I 𝓘(ℝ) ∞ uFun := fun p ↦
-    ((hg_cd p).contMDiffAt ((hU_open p).mem_nhds (hmemU p))).congr_of_eventuallyEq
-      (Filter.eventually_of_mem ((hU_open p).mem_nhds (hmemU p)) fun x hx ↦ hu_eq_g p hx)
-  let u : C^∞⟮I, M; ℝ⟯ := ⟨uFun, hu_cd⟩
-  have hu_ae : (SobolevH1.toLp w : M → ℝ) =ᵐ[μM] u := by
-    obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover U hU_open
-      (fun x _ ↦ mem_iUnion.mpr ⟨x, hmemU x⟩)
-    have hnull (p : M) : μM (U p ∩ {x | SobolevH1.toLp w x ≠ u x}) = 0 := by
-      have h1 : (SobolevH1.toLp w : M → ℝ) =ᵐ[μM.restrict (U p)] u := (hg_ae p).trans (by
-        filter_upwards [ae_restrict_mem (hU_open p).measurableSet] with x hx
-        exact (hu_eq_g p hx).symm)
-      rw [Filter.EventuallyEq, ae_iff, Measure.restrict_apply' (hU_open p).measurableSet] at h1
-      simpa [inter_comm] using h1
-    rw [Filter.EventuallyEq, ae_iff]
-    refine measure_mono_null (fun x hx ↦ ?_)
-      ((measure_biUnion_null_iff t.countable_toSet).mpr fun p _ ↦ hnull p)
-    obtain ⟨p, hp, hxp⟩ := mem_iUnion₂.mp (ht (mem_univ x))
-    exact mem_iUnion₂.mpr ⟨p, hp, hxp, hx⟩
-  have hw_eq_u : w = SobolevH1.ofSmooth u :=
-    SobolevH1.toLp_injective (Lp.ext (hu_ae.trans (SobolevH1.toLp_ofSmooth_ae_eq u).symm))
-  have hu_mean : ∫ x, u x ∂μM = 0 := by rw [← integral_congr_ae hu_ae, hw0]
-  have hΔu_cd : ContMDiff I 𝓘(ℝ) ∞ (laplaceBeltrami I u) :=
-    contMDiff_laplaceBeltrami (I := I) (n := ∞) (m := ∞) (k := ∞) le_rfl le_rfl u.contMDiff
-  have hu_pde : ∀ x, laplaceBeltrami I u x = f x := by
-    let φ : C^∞⟮I, M; ℝ⟯ := ⟨fun x ↦ f x - laplaceBeltrami I u x, f.contMDiff.sub hΔu_cd⟩
-    have hgreen := integral_mul_laplaceBeltrami (I := I) (φ.contMDiff.of_le (by simp))
-      (HasCompactSupport.of_compactSpace φ) (u.contMDiff.of_le (by simp))
-    have hpair : ∫ x, φ x * (-laplaceBeltrami I u x) ∂μM = ∫ x, (-f x) * φ x ∂μM := by
-      have h1 : ∫ x, φ x * (-laplaceBeltrami I u x) ∂μM =
-          SobolevH1.dirichletForm (SobolevH1.ofSmooth u) (SobolevH1.ofSmooth φ) := by
-        rw [SobolevH1.dirichletForm_ofSmooth, show ∫ x, φ x * (-laplaceBeltrami I u x) ∂μM =
-          -(∫ x, φ x * laplaceBeltrami I u x ∂μM) by simp_rw [mul_neg]; exact integral_neg _,
-          hgreen, neg_neg]
-        exact integral_congr_ae (Filter.Eventually.of_forall fun x ↦ real_inner_comm _ _)
-      rw [h1, ← hw_eq_u, hw (SobolevH1.ofSmooth φ)]
-      exact integral_congr_ae ((SobolevH1.toLp_ofSmooth_ae_eq φ).mono fun x hx ↦ by
-        dsimp only; rw [hx])
-    have hsq_zero : ∫ x, (f x - laplaceBeltrami I u x) ^ 2 ∂μM = 0 := by
-      have hi1 : Integrable (fun x ↦ φ x * (-laplaceBeltrami I u x)) μM :=
-        (φ.contMDiff.continuous.mul hΔu_cd.continuous.neg).integrable_of_hasCompactSupport
-          (HasCompactSupport.of_compactSpace _)
-      have hi2 : Integrable (fun x ↦ (-f x) * φ x) μM :=
-        (f.contMDiff.continuous.neg.mul φ.contMDiff.continuous).integrable_of_hasCompactSupport
-          (HasCompactSupport.of_compactSpace _)
-      rw [show (fun x ↦ (f x - laplaceBeltrami I u x) ^ 2) =
-          fun x ↦ φ x * (-laplaceBeltrami I u x) - (-f x) * φ x by
-            funext x; simp only [φ, ContMDiffMap.coeFn_mk]; ring,
-        integral_sub hi1 hi2, hpair, sub_self]
-    have hcont : Continuous (fun x ↦ (f x - laplaceBeltrami I u x) ^ 2) :=
-      (f.contMDiff.continuous.sub hΔu_cd.continuous).pow 2
-    have hae := (integral_eq_zero_iff_of_nonneg (fun x ↦ sq_nonneg _)
-      (hcont.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _))).mp hsq_zero
-    intro x
-    exact (sub_eq_zero.mp (sq_eq_zero_iff.mp
-      (congrFun ((hcont.ae_eq_iff_eq _ continuous_zero).mp hae) x))).symm
+  obtain ⟨u, hu_mean, hu_neg⟩ := SobolevH1.exists_neg_laplaceBeltrami_eq (I := I)
+    (f := fun x ↦ -f x) f.contMDiff.neg (by rw [integral_neg, hf, neg_zero])
+  have hu_pde : ∀ x, laplaceBeltrami I u x = f x := fun x ↦ neg_inj.mp (hu_neg x)
   refine ⟨u, ⟨hu_mean, hu_pde⟩, fun v ⟨hv_mean, hv_pde⟩ ↦ ?_⟩
   have hdiff_harm : ∀ x, laplaceBeltrami I (v - u) x = 0 := fun x ↦ by
     change laplaceBeltrami I (⇑v - ⇑u) x = 0
@@ -839,8 +129,8 @@ private lemma alt_I_symm {α : E [⋀^Fin 2]→L[ℝ] ℝ}
 /-- The coordinate expression of a Kähler form in a holomorphic chart is `I`-invariant. -/
 theorem inChartAt_kahler_invariant {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahlerForm E) (x₀ : M)
     {z : E} (hz : z ∈ (extChartAt 𝓘(ℂ, E) x₀).target) (a b : E) :
-    RoughForm.inChartAt τ.1 x₀ z ![Complex.I • a, Complex.I • b] =
-      RoughForm.inChartAt τ.1 x₀ z ![a, b] := by
+    RoughForm.inChartAt τ.val x₀ z ![Complex.I • a, Complex.I • b] =
+      RoughForm.inChartAt τ.val x₀ z ![a, b] := by
   rw [RoughForm.inChartAt_apply, RoughForm.inChartAt_apply]
   let x := (extChartAt 𝓘(ℝ, E) x₀).symm z
   let u : TangentSpace 𝓘(ℝ, E) x :=
@@ -855,7 +145,7 @@ theorem inChartAt_kahler_invariant {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ
       hz Complex.I _).trans (SmoothAlmostComplexStructure.ofComplexManifold_apply (E := E) x _).symm
   have h2 : (fun i : Fin 2 ↦ mfderivWithin 𝓘(ℝ, E) 𝓘(ℝ, E) (extChartAt 𝓘(ℝ, E) x₀).symm
       (range 𝓘(ℝ, E)) z (![a, b] i)) = ![u, v] := by ext k; fin_cases k <;> rfl
-  change τ.1 x _ = τ.1 x _; rw [h1, h2]
+  change τ.val x _ = τ.val x _; rw [h1, h2]
   simpa [SmoothBundleForm.eval₂_apply] using SmoothTwoForm.invariant_iff.mp hτ.invariant x u v
 
 omit [FiniteDimensional ℂ E] in
@@ -948,14 +238,14 @@ on the chart target. -/
 theorem kahlerHermMat_inChartAt_posDef {n : ℕ} (e : (Fin n → ℂ) ≃L[ℂ] E)
     {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahlerForm E) (x₀ : M)
     {z : E} (hz : z ∈ (extChartAt 𝓘(ℂ, E) x₀).target) :
-    (kahlerHermMat e (RoughForm.inChartAt τ.1 x₀ z)).PosDef := by
+    (kahlerHermMat e (RoughForm.inChartAt τ.val x₀ z)).PosDef := by
   have hinv := inChartAt_kahler_invariant hτ x₀ hz
   refine Matrix.posDef_iff_dotProduct_mulVec.mpr ⟨kahlerHermMat_isHermitian e hinv, fun v hv ↦ ?_⟩
   have hev := kahlerHermMat_eval e hinv v v
-  have halt : RoughForm.inChartAt τ.1 x₀ z ![e v, e v] = 0 :=
-    (RoughForm.inChartAt τ.1 x₀ z).map_eq_zero_of_eq _ (i := 0) (j := 1) rfl (by decide)
+  have halt : RoughForm.inChartAt τ.val x₀ z ![e v, e v] = 0 :=
+    (RoughForm.inChartAt τ.val x₀ z).map_eq_zero_of_eq _ (i := 0) (j := 1) rfl (by decide)
   rw [halt, Complex.ofReal_zero, mul_zero, add_zero] at hev
-  have hpos : 0 < RoughForm.inChartAt τ.1 x₀ z ![e v, Complex.I • e v] := by
+  have hpos : 0 < RoughForm.inChartAt τ.val x₀ z ![e v, Complex.I • e v] := by
     rw [RoughForm.inChartAt_apply]
     let x := (extChartAt 𝓘(ℝ, E) x₀).symm z
     let vT : TangentSpace 𝓘(ℝ, E) x :=
@@ -979,14 +269,14 @@ theorem kahlerHermMat_inChartAt_posDef {n : ℕ} (e : (Fin n → ℂ) ≃L[ℂ] 
         (hvT_eq.symm.trans h0)
       rw [Trivialization.continuousLinearMapAt_symmL _ hxb, map_zero] at h2
       exact hv (e.injective (h2.trans (map_zero e).symm))
-    change 0 < τ.1 x (fun i ↦ _); rw [hvec]
+    change 0 < τ.val x (fun i ↦ _); rw [hvec]
     simpa [SmoothBundleForm.eval₂_apply] using SmoothTwoForm.tames_iff.mp hτ.tames x vT hne
-  have hre : (star v ⬝ᵥ (kahlerHermMat e (RoughForm.inChartAt τ.1 x₀ z) *ᵥ v)).re =
-      (2 : ℝ)⁻¹ * RoughForm.inChartAt τ.1 x₀ z ![e v, Complex.I • e v] := by
+  have hre : (star v ⬝ᵥ (kahlerHermMat e (RoughForm.inChartAt τ.val x₀ z) *ᵥ v)).re =
+      (2 : ℝ)⁻¹ * RoughForm.inChartAt τ.val x₀ z ![e v, Complex.I • e v] := by
     have h := congrArg Complex.re hev
     simp only [Complex.mul_re, Complex.re_ofNat, Complex.im_ofNat, zero_mul, sub_zero,
       Complex.ofReal_re] at h; linarith
-  have him : (star v ⬝ᵥ (kahlerHermMat e (RoughForm.inChartAt τ.1 x₀ z) *ᵥ v)).im = 0 := by
+  have him : (star v ⬝ᵥ (kahlerHermMat e (RoughForm.inChartAt τ.val x₀ z) *ᵥ v)).im = 0 := by
     have h := congrArg Complex.im hev
     simp only [Complex.mul_im, Complex.re_ofNat, Complex.im_ofNat, zero_mul, add_zero,
       Complex.ofReal_im] at h; linarith
@@ -999,7 +289,7 @@ omit [FiniteDimensional ℂ E] in
 theorem kahlerHermMat_inChartAt_realIDelDelBar {n : ℕ} (e : (Fin n → ℂ) ≃L[ℂ] E)
     (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) (x₀ : M) {y : Fin n → ℂ}
     (hy : e y ∈ (extChartAt 𝓘(ℂ, E) x₀).target) :
-    kahlerHermMat e (RoughForm.inChartAt (realIDelDelBar E φ).1 x₀ (e y)) =
+    kahlerHermMat e (RoughForm.inChartAt (realIDelDelBar E φ).val x₀ (e y)) =
       leviMat (fun z ↦ φ ((extChartAt 𝓘(ℂ, E) x₀).symm (e z))) y := by
   ext i j
   rw [kahlerHermMat, leviMat_def, realIDelDelBar_inChartAt_eval_I φ x₀ hy,
@@ -1193,7 +483,8 @@ private theorem kahler_hessian_pair_eq_four_mul_re_leviForm {τ : SmoothTwoForm 
     change J x (nab Y x u) - J x (nab X x (J x u)) = 0 at h1
     rw [hnabY u, J.apply_apply, ← hnabY (J x u)] at h1
     exact neg_eq_zero.mp (by rw [← h1]; abel)
-  rw [hessian_eq_criticalHessian_sub hf u u, hessian_eq_criticalHessian_sub hf (J x u) (J x u)]
+  rw [hessian_eq_criticalHessian_sub hf BoundarylessManifold.isInteriorPoint u u,
+    hessian_eq_criticalHessian_sub hf BoundarylessManifold.isInteriorPoint (J x u) (J x u)]
   have hcorr : mvfderiv 𝓘(ℝ, E) f x (nab X x u) + mvfderiv 𝓘(ℝ, E) f x (nab Y x (J x u)) = 0 := by
     rw [← map_add, hsum_zero, map_zero]
   let uE : E := u
@@ -1223,7 +514,7 @@ theorem kahlerLaplacian_eq_two_mul_trace_leviMat {n : ℕ} (e : (Fin n → ℂ) 
     (hu : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) 2 u) (x₀ : M) {y : Fin n → ℂ}
     (hy : e y ∈ (extChartAt 𝓘(ℂ, E) x₀).target) :
     kahlerLaplacian hτ u ((extChartAt 𝓘(ℂ, E) x₀).symm (e y)) =
-      2 * ((kahlerHermMat e (RoughForm.inChartAt τ.1 x₀ (e y)))⁻¹ *
+      2 * ((kahlerHermMat e (RoughForm.inChartAt τ.val x₀ (e y)))⁻¹ *
         leviMat (fun z ↦ u ((extChartAt 𝓘(ℂ, E) x₀).symm (e z))) y).trace.re := by
   have : FiniteDimensional ℝ E := FiniteDimensional.trans ℝ ℂ E
   let _ := kahlerRiem hτ; let _ := kahlerSmooth hτ; let _ := kahlerRiem_c1 (E := E) (M := M)
@@ -1368,12 +659,12 @@ theorem kahlerLaplacian_eq_two_mul_trace_leviMat {n : ℕ} (e : (Fin n → ℂ) 
         fderivWithin_univ, writtenInExtChartAt, extChartAt_model_space_eq_id, PartialEquiv.refl_coe,
         PartialEquiv.refl_symm, Function.comp_id, id_eq]; rfl
     exact congr($hmf (dΦ v)).trans hpt
-  have hQHQ : Qᴴ * kahlerHermMat e (RoughForm.inChartAt τ.1 x₀ (e y)) * Q =
+  have hQHQ : Qᴴ * kahlerHermMat e (RoughForm.inChartAt τ.val x₀ (e y)) * Q =
       (2 : ℂ)⁻¹ • (1 : Matrix (Fin n) (Fin n) ℂ) := by
     ext j k
-    have hmul : (Qᴴ * kahlerHermMat e (RoughForm.inChartAt τ.1 x₀ (e y)) * Q) j k =
+    have hmul : (Qᴴ * kahlerHermMat e (RoughForm.inChartAt τ.val x₀ (e y)) * Q) j k =
         star (Q *ᵥ eVec j) ⬝ᵥ
-          (kahlerHermMat e (RoughForm.inChartAt τ.1 x₀ (e y)) *ᵥ (Q *ᵥ eVec k)) := by
+          (kahlerHermMat e (RoughForm.inChartAt τ.val x₀ (e y)) *ᵥ (Q *ᵥ eVec k)) := by
       simp only [Matrix.mul_apply, Matrix.conjTranspose_apply, dotProduct, Matrix.mulVec,
         Pi.star_apply, eVec_def, Pi.single_apply, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq',
         Finset.mem_univ, ↓reduceIte, Finset.sum_mul, Finset.mul_sum]
@@ -1384,25 +675,26 @@ theorem kahlerLaplacian_eq_two_mul_trace_leviMat {n : ℕ} (e : (Fin n → ℂ) 
         ext p; simp [Matrix.mulVec, dotProduct, Q, Pi.single_apply], e.apply_symm_apply]
     have hev := kahlerHermMat_eval e hτ_inv_y (Q *ᵥ eVec j) (Q *ᵥ eVec k)
     rw [hQe j, hQe k] at hev
-    have hpull1 : RoughForm.inChartAt τ.1 x₀ (e y) ![dΦ (bC j : E), Complex.I • dΦ (bC k : E)] =
-        τ.1 x ![bC j, J x (bC k)] := by
-      rw [RoughForm.inChartAt_apply]; change τ.1 x (fun r ↦ _) = _
+    have hpull1 : RoughForm.inChartAt τ.val x₀ (e y) ![dΦ (bC j : E), Complex.I • dΦ (bC k : E)] =
+        τ.val x ![bC j, J x (bC k)] := by
+      rw [RoughForm.inChartAt_apply]; change τ.val x (fun r ↦ _) = _
       congr 1; ext r; fin_cases r
       · exact hd_inv (bC j : E)
       · let bk : E := bC k
         rw [show dΦ (bC k : E) = dΦ bk from rfl, ← map_smul dΦ Complex.I bk]
         exact (hd_inv (Complex.I • bk)).trans
           (SmoothAlmostComplexStructure.ofComplexManifold_apply (E := E) x (bC k)).symm
-    have hpull2 : RoughForm.inChartAt τ.1 x₀ (e y) ![dΦ (bC j : E), dΦ (bC k : E)] =
-        τ.1 x ![bC j, bC k] := by
-      rw [RoughForm.inChartAt_apply]; change τ.1 x (fun r ↦ _) = _
+    have hpull2 : RoughForm.inChartAt τ.val x₀ (e y) ![dΦ (bC j : E), dΦ (bC k : E)] =
+        τ.val x ![bC j, bC k] := by
+      rw [RoughForm.inChartAt_apply]; change τ.val x (fun r ↦ _) = _
       congr 1; ext r; fin_cases r <;> exact hd_inv _
-    have hτ1 : τ.1 x ![bC j, J x (bC k)] = if j = k then 1 else 0 := by
-      rw [show τ.1 x ![bC j, J x (bC k)] = hτ.toContMDiffRiemannianMetric.inner x (bC j) (bC k) by
+    have hτ1 : τ.val x ![bC j, J x (bC k)] = if j = k then 1 else 0 := by
+      rw [show τ.val x ![bC j, J x (bC k)] = hτ.toContMDiffRiemannianMetric.inner x (bC j) (bC k) by
         rw [SmoothTwoForm.IsKahler.toContMDiffRiemannianMetric_inner hτ,
           SmoothBundleForm.eval₂_apply]]; exact hinner_00 j k
-    have hτ2 : τ.1 x ![bC j, bC k] = 0 := by
-      rw [show τ.1 x ![bC j, bC k] = -hτ.toContMDiffRiemannianMetric.inner x (bC j) (J x (bC k)) by
+    have hτ2 : τ.val x ![bC j, bC k] = 0 := by
+      rw [show τ.val x ![bC j, bC k] =
+          -hτ.toContMDiffRiemannianMetric.inner x (bC j) (J x (bC k)) by
         rw [SmoothTwoForm.IsKahler.toContMDiffRiemannianMetric_inner hτ, J.apply_apply,
           SmoothBundleForm.eval₂_neg_right, neg_neg, SmoothBundleForm.eval₂_apply],
         show hτ.toContMDiffRiemannianMetric.inner x (bC j) (J x (bC k)) = 0 from hinner_01 j k,
@@ -1412,7 +704,7 @@ theorem kahlerLaplacian_eq_two_mul_trace_leviMat {n : ℕ} (e : (Fin n → ℂ) 
     have h2 := congrArg ((2 : ℂ)⁻¹ * ·) hev
     simp only [← mul_assoc, inv_mul_cancel₀ (two_ne_zero (α := ℂ)), one_mul] at h2
     rw [h2]; split_ifs <;> simp
-  have hH_inv : (kahlerHermMat e (RoughForm.inChartAt τ.1 x₀ (e y)))⁻¹ = (2 : ℂ) • (Q * Qᴴ) := by
+  have hH_inv : (kahlerHermMat e (RoughForm.inChartAt τ.val x₀ (e y)))⁻¹ = (2 : ℂ) • (Q * Qᴴ) := by
     have hdetQ : Q.det ≠ 0 := fun h0 ↦ by
       have h1 := congrArg Matrix.det hQHQ
       simp only [Matrix.det_mul, Matrix.det_smul, Fintype.card_fin, Matrix.det_one, mul_one, h0,
@@ -1421,7 +713,7 @@ theorem kahlerLaplacian_eq_two_mul_trace_leviMat {n : ℕ} (e : (Fin n → ℂ) 
     have hQHu : IsUnit Qᴴ.det := by
       rw [Matrix.det_conjTranspose]; exact isUnit_iff_ne_zero.mpr (star_ne_zero.mpr hdetQ)
     refine Matrix.inv_eq_right_inv ?_
-    have h1 : Qᴴ * (kahlerHermMat e (RoughForm.inChartAt τ.1 x₀ (e y)) * ((2 : ℂ) • (Q * Qᴴ))) =
+    have h1 : Qᴴ * (kahlerHermMat e (RoughForm.inChartAt τ.val x₀ (e y)) * ((2 : ℂ) • (Q * Qᴴ))) =
         Qᴴ := by
       simp only [Matrix.mul_smul, ← Matrix.mul_assoc, hQHQ, Matrix.smul_mul, Matrix.one_mul,
         smul_smul, mul_inv_cancel₀ (two_ne_zero (α := ℂ)), one_smul]

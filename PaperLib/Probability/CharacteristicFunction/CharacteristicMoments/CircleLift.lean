@@ -33,6 +33,11 @@ Hermitian maps `φ : ℝ → ℂ` with `φ 0 = 1` solving the functional equatio
 * `PaperLib.Complex.zero_mul_neg_eq_mean_not_half_one_add_exp`: counterexample showing `φ ≡ 0`
   satisfies `φ t * φ (-t) = (φ t + φ (-t)) / 2` without having the phase representation when
   `φ 0 = 1` is dropped.
+
+## References
+
+* Reza Rastegar, Alex Roitershtein, *On a characterization of exponential and double exponential
+  distributions*, arXiv:2203.10495 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -44,6 +44,11 @@ with slack reference bus `0` and non-reference buses `Fin N`:
   `Optimization.isRadialDistFlow_iff_isEliminatedDistFlow`.
 - `Optimization.exists_complexPhasors_of_isRadialDistFlow`,
   `Optimization.isRadialDistFlow_sqrt_current_le_sum_descendants`.
+
+## References
+
+* Kin Cheong Sou, Henrik Sandberg, *Resilient Scheduling of Control Software Updates in Radial
+  Power Distribution Systems*, arXiv:2307.12277 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

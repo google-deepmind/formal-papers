@@ -424,12 +424,13 @@ theorem IsTree.exists_isDownrayFrom_of_infinite_ancestorClosed (hG : G.IsTree) [
     exact ⟨c, hchild, hclosed u huS c (hG.isAncestor_trans (hS_sub hx) hchild.isAncestor) hcu,
       hc_inf⟩
   let P := {x : V // x ∈ S ∧ (S ∩ hG.sector o x).Infinite}
-  let next : P → P := fun x ↦ ⟨Classical.choose (hstep x.1 x.2.1 x.2.2),
-    (Classical.choose_spec (hstep x.1 x.2.1 x.2.2)).2⟩
+  let next : P → P := fun x ↦ ⟨Classical.choose (hstep x.val x.property.1 x.property.2),
+    (Classical.choose_spec (hstep x.val x.property.1 x.property.2)).2⟩
   let seq : ℕ → P := fun n ↦
     Nat.rec ⟨v, hv, by rwa [Set.inter_eq_left.mpr hS_sub]⟩ (fun _ cur ↦ next cur) n
-  exact ⟨fun n ↦ (seq n).1, ⟨rfl, fun n ↦
-    (Classical.choose_spec (hstep (seq n).1 (seq n).2.1 (seq n).2.2)).1⟩, fun n ↦ (seq n).2.1⟩
+  exact ⟨fun n ↦ (seq n).val, ⟨rfl, fun n ↦
+    (Classical.choose_spec (hstep (seq n).val (seq n).property.1 (seq n).property.2)).1⟩, fun n ↦
+        (seq n).property.1⟩
 
 /-- In a locally finite tree, `hG.sector o v` is infinite iff it admits a downray from `v`. -/
 theorem IsTree.infinite_sector_iff_exists_isDownrayFrom (hG : G.IsTree) [G.LocallyFinite]
@@ -471,80 +472,84 @@ variable {o : V}
 
 /-- Composition `(φ.comp ψ) v = φ (ψ v)` of rooted automorphisms of `(G, o)`. -/
 def RootedAut.comp (φ ψ : G.RootedAut o) : G.RootedAut o :=
-  ⟨ψ.1.trans φ.1, by simp [ψ.2, φ.2]⟩
+  ⟨ψ.val.trans φ.val, by simp [ψ.property, φ.property]⟩
 
 /-- The inverse of a rooted automorphism of `(G, o)`. -/
 def RootedAut.symm (φ : G.RootedAut o) : G.RootedAut o :=
-  ⟨φ.1.symm, (φ.1.symm_apply_eq).mpr φ.2.symm⟩
+  ⟨φ.val.symm, (φ.val.symm_apply_eq).mpr φ.property.symm⟩
 
 @[simp, grind =]
-theorem RootedAut.id_apply (G : SimpleGraph V) (o v : V) : (RootedAut.id G o).1 v = v := rfl
+theorem RootedAut.id_apply (G : SimpleGraph V) (o v : V) : (RootedAut.id G o).val v = v := rfl
 
 @[simp, grind =]
-theorem RootedAut.comp_apply (φ ψ : G.RootedAut o) (v : V) : (φ.comp ψ).1 v = φ.1 (ψ.1 v) := rfl
+theorem RootedAut.comp_apply (φ ψ : G.RootedAut o) (v : V) : (φ.comp ψ).val v =
+    φ.val (ψ.val v) := rfl
 
 @[simp, grind =]
-theorem RootedAut.symm_apply (φ : G.RootedAut o) (v : V) : φ.symm.1 v = φ.1.symm v := rfl
+theorem RootedAut.symm_apply (φ : G.RootedAut o) (v : V) : φ.symm.val v = φ.val.symm v := rfl
 
 @[simp]
-theorem RootedAut.map_root (φ : G.RootedAut o) : φ.1 o = o := φ.2
+theorem RootedAut.map_root (φ : G.RootedAut o) : φ.val o = o := φ.property
 
 @[simp]
 theorem RootedAut.comp_symm (φ : G.RootedAut o) : φ.comp φ.symm = RootedAut.id G o :=
-  Subtype.ext (RelIso.ext fun v ↦ φ.1.apply_symm_apply v)
+  Subtype.ext (RelIso.ext fun v ↦ φ.val.apply_symm_apply v)
 
 @[simp]
 theorem RootedAut.symm_comp (φ : G.RootedAut o) : φ.symm.comp φ = RootedAut.id G o :=
-  Subtype.ext (RelIso.ext fun v ↦ φ.1.symm_apply_apply v)
+  Subtype.ext (RelIso.ext fun v ↦ φ.val.symm_apply_apply v)
 
-theorem RootedAut.map_dist (φ : G.RootedAut o) (u v : V) : G.dist (φ.1 u) (φ.1 v) = G.dist u v :=
-  φ.1.dist_eq u v
+theorem RootedAut.map_dist (φ : G.RootedAut o) (u v : V) : G.dist (φ.val u) (φ.val v) =
+    G.dist u v :=
+  φ.val.dist_eq u v
 
 @[simp]
 theorem RootedAut.map_isAncestor_iff (φ : G.RootedAut o) (hG : G.IsTree) (u v : V) :
-    hG.IsAncestor o (φ.1 u) (φ.1 v) ↔ hG.IsAncestor o u v := by
-  have ho : ∀ x : V, G.dist o (φ.1 x) = G.dist o x := fun x ↦ by simpa [φ.2] using φ.map_dist o x
+    hG.IsAncestor o (φ.val u) (φ.val v) ↔ hG.IsAncestor o u v := by
+  have ho : ∀ x : V, G.dist o (φ.val x) = G.dist o x :=
+      fun x ↦ by simpa [φ.property] using φ.map_dist o x
   rw [hG.isAncestor_iff_dist_add_dist_eq, hG.isAncestor_iff_dist_add_dist_eq,
     ho u, ho v, φ.map_dist]
 
 @[simp]
 theorem RootedAut.map_isChild_iff (φ : G.RootedAut o) (hG : G.IsTree) (u v : V) :
-    hG.IsChild o (φ.1 u) (φ.1 v) ↔ hG.IsChild o u v := by
-  rw [hG.isChild_def, hG.isChild_def, φ.1.map_adj_iff, φ.map_isAncestor_iff hG]
+    hG.IsChild o (φ.val u) (φ.val v) ↔ hG.IsChild o u v := by
+  rw [hG.isChild_def, hG.isChild_def, φ.val.map_adj_iff, φ.map_isAncestor_iff hG]
 
 /-- Every rooted automorphism maps sectors onto sectors. -/
 theorem RootedAut.image_sector (φ : G.RootedAut o) (hG : G.IsTree) (u : V) :
-    φ.1 '' hG.sector o u = hG.sector o (φ.1 u) := by
+    φ.val '' hG.sector o u = hG.sector o (φ.val u) := by
   ext v
   simp only [Set.mem_image, hG.mem_sector_iff]
-  refine ⟨fun ⟨w, hw, h⟩ ↦ h ▸ (φ.map_isAncestor_iff hG u w).mpr hw, fun hv ↦ ⟨φ.1.symm v, ?_,
-    φ.1.apply_symm_apply v⟩⟩
-  rw [← φ.map_isAncestor_iff hG, φ.1.apply_symm_apply]; exact hv
+  refine ⟨fun ⟨w, hw, h⟩ ↦ h ▸ (φ.map_isAncestor_iff hG u w).mpr hw, fun hv ↦ ⟨φ.val.symm v, ?_,
+    φ.val.apply_symm_apply v⟩⟩
+  rw [← φ.map_isAncestor_iff hG, φ.val.apply_symm_apply]; exact hv
 
 /-- Every rooted automorphism commutes with the tree confluent. -/
 theorem RootedAut.map_confluent (φ : G.RootedAut o) (hG : G.IsTree) (v w : V) :
-    φ.1 (hG.confluent o v w) = hG.confluent o (φ.1 v) (φ.1 w) := by
+    φ.val (hG.confluent o v w) = hG.confluent o (φ.val v) (φ.val w) := by
   symm
   refine hG.confluent_eq_of_forall fun u ↦ ?_
-  have hu : u = φ.1 (φ.1.symm u) := (φ.1.apply_symm_apply u).symm
+  have hu : u = φ.val (φ.val.symm u) := (φ.val.apply_symm_apply u).symm
   rw [hu, φ.map_isAncestor_iff hG, φ.map_isAncestor_iff hG, φ.map_isAncestor_iff hG,
     hG.isAncestor_confluent_iff]
 
 /-- Every rooted automorphism maps each level finset onto itself. -/
 theorem RootedAut.map_levelFinset (φ : G.RootedAut o) (hG : G.IsTree) [G.LocallyFinite] (n : ℕ) :
-    (hG.levelFinset o n).map φ.1.toEquiv.toEmbedding = hG.levelFinset o n := by
-  have ho : ∀ x : V, G.dist o (φ.1 x) = G.dist o x := fun x ↦ by simpa [φ.2] using φ.map_dist o x
+    (hG.levelFinset o n).map φ.val.toEquiv.toEmbedding = hG.levelFinset o n := by
+  have ho : ∀ x : V, G.dist o (φ.val x) = G.dist o x :=
+      fun x ↦ by simpa [φ.property] using φ.map_dist o x
   ext v
   simp only [Finset.mem_map, Equiv.coe_toEmbedding, RelIso.coe_fn_toEquiv, hG.mem_levelFinset_iff]
-  refine ⟨fun ⟨u, hu, h⟩ ↦ h ▸ (ho u).trans hu, fun hv ↦ ⟨φ.1.symm v, ?_,
-    φ.1.apply_symm_apply v⟩⟩
-  rw [← ho, φ.1.apply_symm_apply, hv]
+  refine ⟨fun ⟨u, hu, h⟩ ↦ h ▸ (ho u).trans hu, fun hv ↦ ⟨φ.val.symm v, ?_,
+    φ.val.apply_symm_apply v⟩⟩
+  rw [← ho, φ.val.apply_symm_apply, hv]
 
 @[simp]
 theorem RootedAut.map_isDownrayFrom_iff (φ : G.RootedAut o) (hG : G.IsTree) (v : V) (r : ℕ → V) :
-    hG.IsDownrayFrom o (φ.1 v) (fun n ↦ φ.1 (r n)) ↔ hG.IsDownrayFrom o v r := by
+    hG.IsDownrayFrom o (φ.val v) (fun n ↦ φ.val (r n)) ↔ hG.IsDownrayFrom o v r := by
   rw [hG.isDownrayFrom_def, hG.isDownrayFrom_def]
-  simp only [φ.1.injective.eq_iff, φ.map_isChild_iff hG]
+  simp only [φ.val.injective.eq_iff, φ.map_isChild_iff hG]
 
 end Ops
 
@@ -591,52 +596,52 @@ def root (deg : ℕ → ℕ) : SphericallySymmetricVertex deg :=
   ⟨[], fun _ hi ↦ (Nat.not_lt_zero _ hi).elim⟩
 
 @[simp, grind =]
-theorem root_val (deg : ℕ → ℕ) : (root deg).1 = [] := rfl
+theorem root_val (deg : ℕ → ℕ) : (root deg).val = [] := rfl
 
 section Ops
 
 variable {deg : ℕ → ℕ}
 
 /-- Appending a child index `k < deg v.1.length` to a vertex `v`. -/
-def snoc (v : SphericallySymmetricVertex deg) (k : ℕ) (hk : k < deg v.1.length) :
+def snoc (v : SphericallySymmetricVertex deg) (k : ℕ) (hk : k < deg v.val.length) :
     SphericallySymmetricVertex deg :=
-  ⟨v.1 ++ [k], fun i hi ↦ by
-    by_cases h : i < v.1.length
-    · rw [List.getElem_append_left h]; exact v.2 i h
-    · have heq : i = v.1.length := by
+  ⟨v.val ++ [k], fun i hi ↦ by
+    by_cases h : i < v.val.length
+    · rw [List.getElem_append_left h]; exact v.property i h
+    · have heq : i = v.val.length := by
         simp only [List.length_append, List.length_singleton] at hi; omega
       subst heq; simpa using hk⟩
 
 @[simp, grind =]
-theorem snoc_val (v : SphericallySymmetricVertex deg) (k : ℕ) (hk : k < deg v.1.length) :
-    (v.snoc k hk).1 = v.1 ++ [k] := rfl
+theorem snoc_val (v : SphericallySymmetricVertex deg) (k : ℕ) (hk : k < deg v.val.length) :
+    (v.snoc k hk).val = v.val ++ [k] := rfl
 
 /-- The parent of `v` obtained by dropping the last coordinate (sending `root` to itself). -/
 def parent (v : SphericallySymmetricVertex deg) : SphericallySymmetricVertex deg :=
-  ⟨v.1.dropLast, fun i hi ↦ by
-    rw [List.getElem_dropLast]; exact v.2 i (lt_of_lt_of_le hi (by simp))⟩
+  ⟨v.val.dropLast, fun i hi ↦ by
+    rw [List.getElem_dropLast]; exact v.property i (lt_of_lt_of_le hi (by simp))⟩
 
 @[simp, grind =]
-theorem parent_val (v : SphericallySymmetricVertex deg) : v.parent.1 = v.1.dropLast := rfl
+theorem parent_val (v : SphericallySymmetricVertex deg) : v.parent.val = v.val.dropLast := rfl
 
 @[simp]
 theorem parent_root (deg : ℕ → ℕ) : (root deg).parent = root deg := Subtype.ext rfl
 
 @[simp]
-theorem parent_snoc (v : SphericallySymmetricVertex deg) (k : ℕ) (hk : k < deg v.1.length) :
+theorem parent_snoc (v : SphericallySymmetricVertex deg) (k : ℕ) (hk : k < deg v.val.length) :
     (v.snoc k hk).parent = v := Subtype.ext (by simp)
 
 theorem eq_snoc_parent_iff {u v : SphericallySymmetricVertex deg} :
-    (∃ (k : ℕ) (hk : k < deg u.1.length), v = u.snoc k hk) ↔ v ≠ root deg ∧ v.parent = u := by
+    (∃ (k : ℕ) (hk : k < deg u.val.length), v = u.snoc k hk) ↔ v ≠ root deg ∧ v.parent = u := by
   constructor
   · rintro ⟨k, hk, rfl⟩
     refine ⟨fun h ↦ ?_, parent_snoc u k hk⟩
-    have hlen := congrArg (fun x : SphericallySymmetricVertex deg ↦ x.1.length) h; simp at hlen
+    have hlen := congrArg (fun x : SphericallySymmetricVertex deg ↦ x.val.length) h; simp at hlen
   · rintro ⟨hne, rfl⟩
-    have hv : v.1 ≠ [] := fun h ↦ hne (Subtype.ext h)
-    have hpos : 0 < v.1.length := List.length_pos_of_ne_nil hv
-    have hlen : v.parent.1.length = v.1.length - 1 := by simp
-    refine ⟨v.1[v.1.length - 1], by rw [hlen]; exact v.2 _ (by omega), Subtype.ext ?_⟩
+    have hv : v.val ≠ [] := fun h ↦ hne (Subtype.ext h)
+    have hpos : 0 < v.val.length := List.length_pos_of_ne_nil hv
+    have hlen : v.parent.val.length = v.val.length - 1 := by simp
+    refine ⟨v.val[v.val.length - 1], by rw [hlen]; exact v.property _ (by omega), Subtype.ext ?_⟩
     rw [snoc_val, parent_val, ← List.getLast_eq_getElem hv, List.dropLast_append_getLast hv]
 
 end Ops
@@ -646,31 +651,32 @@ end SphericallySymmetricVertex
 /-- The spherically symmetric rooted tree with level-`n` child counts `deg n`: two vertices are
 adjacent iff one is obtained from the other by appending a single child index. -/
 def sphericallySymmetricTree (deg : ℕ → ℕ) : SimpleGraph (SphericallySymmetricVertex deg) where
-  Adj u v := (∃ (k : ℕ) (hk : k < deg u.1.length), v = u.snoc k hk) ∨
-    (∃ (k : ℕ) (hk : k < deg v.1.length), u = v.snoc k hk)
+  Adj u v := (∃ (k : ℕ) (hk : k < deg u.val.length), v = u.snoc k hk) ∨
+    (∃ (k : ℕ) (hk : k < deg v.val.length), u = v.snoc k hk)
   symm := ⟨fun _ _ h ↦ h.symm⟩
   loopless := ⟨fun u h ↦ by
     rcases h with ⟨k, hk, hu⟩ | ⟨k, hk, hu⟩
     all_goals
-      have hlen := congrArg (fun x : SphericallySymmetricVertex deg ↦ x.1.length) hu; simp at hlen⟩
+      have hlen := congrArg
+          (fun x : SphericallySymmetricVertex deg ↦ x.val.length) hu; simp at hlen⟩
 
 theorem sphericallySymmetricTree_def (deg : ℕ → ℕ) :
     (sphericallySymmetricTree deg).Adj = fun u v ↦
-      (∃ (k : ℕ) (hk : k < deg u.1.length), v = u.snoc k hk) ∨
-        (∃ (k : ℕ) (hk : k < deg v.1.length), u = v.snoc k hk) := rfl
+      (∃ (k : ℕ) (hk : k < deg u.val.length), v = u.snoc k hk) ∨
+        (∃ (k : ℕ) (hk : k < deg v.val.length), u = v.snoc k hk) := rfl
 
 @[simp, grind =]
 theorem sphericallySymmetricTree_adj {deg : ℕ → ℕ} {u v : SphericallySymmetricVertex deg} :
     (sphericallySymmetricTree deg).Adj u v ↔
-      (∃ (k : ℕ) (hk : k < deg u.1.length), v = u.snoc k hk) ∨
-        (∃ (k : ℕ) (hk : k < deg v.1.length), u = v.snoc k hk) := Iff.rfl
+      (∃ (k : ℕ) (hk : k < deg u.val.length), v = u.snoc k hk) ∨
+        (∃ (k : ℕ) (hk : k < deg v.val.length), u = v.snoc k hk) := Iff.rfl
 
 private lemma exists_walk_root_sphericallySymmetricTree (deg : ℕ → ℕ)
     (v : SphericallySymmetricVertex deg) :
-    ∃ p : (sphericallySymmetricTree deg).Walk (.root deg) v, p.length = v.1.length := by
-  suffices ∀ n : ℕ, ∀ w : SphericallySymmetricVertex deg, w.1.length = n →
+    ∃ p : (sphericallySymmetricTree deg).Walk (.root deg) v, p.length = v.val.length := by
+  suffices ∀ n : ℕ, ∀ w : SphericallySymmetricVertex deg, w.val.length = n →
       ∃ p : (sphericallySymmetricTree deg).Walk (.root deg) w, p.length = n from
-    this v.1.length v rfl
+    this v.val.length v rfl
   intro n; induction n with
   | zero => intro w hw; exact (Subtype.ext (List.eq_nil_of_length_eq_zero hw) : w = .root deg) ▸
       ⟨.nil, rfl⟩
@@ -686,11 +692,11 @@ private lemma exists_walk_root_sphericallySymmetricTree (deg : ℕ → ℕ)
 
 private lemma length_diff_le_walk_sphericallySymmetricTree {deg : ℕ → ℕ}
     {u v : SphericallySymmetricVertex deg} (p : (sphericallySymmetricTree deg).Walk u v) :
-    ((u.1.length : ℤ) - v.1.length).natAbs ≤ p.length := by
+    ((u.val.length : ℤ) - v.val.length).natAbs ≤ p.length := by
   induction p with
   | nil => simp
   | @cons x y z hxy tail ih =>
-    have hstep : y.1.length = x.1.length + 1 ∨ x.1.length = y.1.length + 1 := by
+    have hstep : y.val.length = x.val.length + 1 ∨ x.val.length = y.val.length + 1 := by
       rcases hxy with ⟨_, _, rfl⟩ | ⟨_, _, rfl⟩
       · exact Or.inl (by simp)
       · exact Or.inr (by simp)
@@ -706,12 +712,12 @@ theorem isTree_sphericallySymmetricTree (deg : ℕ → ℕ) : (sphericallySymmet
   · intro u c hc
     classical
     obtain ⟨m, hm_mem, hmax⟩ := Finset.exists_max_image c.support.toFinset
-      (fun x : SphericallySymmetricVertex deg ↦ x.1.length)
+      (fun x : SphericallySymmetricVertex deg ↦ x.val.length)
       ⟨u, List.mem_toFinset.mpr c.start_mem_support⟩
     have hm : m ∈ c.support := List.mem_toFinset.mp hm_mem
     let c' := c.rotate m hm
     have hc' : c'.IsCycle := hc.rotate hm
-    have hmax' : ∀ x ∈ c'.support, x.1.length ≤ m.1.length := fun x hx ↦
+    have hmax' : ∀ x ∈ c'.support, x.val.length ≤ m.val.length := fun x hx ↦
       hmax x (List.mem_toFinset.mpr ((Walk.mem_support_rotate_iff c m hm).mp hx))
     cases hce : c' with
     | nil => exact hc'.ne_nil hce
@@ -728,7 +734,8 @@ theorem isTree_sphericallySymmetricTree (deg : ℕ → ℕ) : (sphericallySymmet
           have hb_rev : b ∈ q.reverse.support := hqr ▸ List.mem_cons_of_mem m r.start_mem_support
           rwa [Walk.support_reverse, List.mem_reverse] at hb_rev
         have hpar_eq : ∀ {y : SphericallySymmetricVertex deg},
-            (sphericallySymmetricTree deg).Adj m y → y.1.length ≤ m.1.length → m.parent = y := by
+            (sphericallySymmetricTree deg).Adj m y → y.val.length ≤ m.val.length →
+                m.parent = y := by
           intro y hadj hle
           rcases hadj with ⟨_, _, rfl⟩ | ⟨_, _, hm_eq⟩
           · simp at hle
@@ -744,7 +751,7 @@ theorem isTree_sphericallySymmetricTree (deg : ℕ → ℕ) : (sphericallySymmet
 noncomputable instance instLocallyFiniteSphericallySymmetricTree (deg : ℕ → ℕ) :
     (sphericallySymmetricTree deg).LocallyFinite := fun u ↦ by
   have hsub : (sphericallySymmetricTree deg).neighborSet u ⊆
-      insert u.parent (Set.range fun k : Fin (deg u.1.length) ↦ u.snoc k.1 k.2) := by
+      insert u.parent (Set.range fun k : Fin (deg u.val.length) ↦ u.snoc k.val k.isLt) := by
     intro v hv
     rcases hv with ⟨k, hk, rfl⟩ | ⟨_, _, hu⟩
     · exact Set.mem_insert_of_mem _ ⟨⟨k, hk⟩, rfl⟩
@@ -753,7 +760,7 @@ noncomputable instance instLocallyFiniteSphericallySymmetricTree (deg : ℕ → 
 
 @[simp]
 theorem dist_root_sphericallySymmetricTree (deg : ℕ → ℕ) (v : SphericallySymmetricVertex deg) :
-    (sphericallySymmetricTree deg).dist (.root deg) v = v.1.length := by
+    (sphericallySymmetricTree deg).dist (.root deg) v = v.val.length := by
   refine le_antisymm ?_ ?_
   · obtain ⟨p, hp⟩ := exists_walk_root_sphericallySymmetricTree deg v
     exact hp ▸ (sphericallySymmetricTree deg).dist_le p
@@ -765,7 +772,7 @@ theorem dist_root_sphericallySymmetricTree (deg : ℕ → ℕ) (v : SphericallyS
 theorem isChild_sphericallySymmetricTree_iff (deg : ℕ → ℕ)
     {u v : SphericallySymmetricVertex deg} :
     (isTree_sphericallySymmetricTree deg).IsChild (.root deg) u v ↔
-      ∃ (k : ℕ) (hk : k < deg u.1.length), v = u.snoc k hk := by
+      ∃ (k : ℕ) (hk : k < deg u.val.length), v = u.snoc k hk := by
   rw [(isTree_sphericallySymmetricTree deg).isChild_iff_adj_and_dist_eq,
     dist_root_sphericallySymmetricTree, dist_root_sphericallySymmetricTree,
     sphericallySymmetricTree_adj]
@@ -778,9 +785,9 @@ theorem isChild_sphericallySymmetricTree_iff (deg : ℕ → ℕ)
 theorem card_childrenFinset_sphericallySymmetricTree (deg : ℕ → ℕ)
     (u : SphericallySymmetricVertex deg) :
     ((isTree_sphericallySymmetricTree deg).childrenFinset (.root deg) u).card =
-      deg u.1.length := by
+      deg u.val.length := by
   classical
-  let f : Fin (deg u.1.length) → SphericallySymmetricVertex deg := fun k ↦ u.snoc k.1 k.2
+  let f : Fin (deg u.val.length) → SphericallySymmetricVertex deg := fun k ↦ u.snoc k.val k.isLt
   have hfinj : Function.Injective f := fun k₁ k₂ hk ↦ by
     have hval := congrArg Subtype.val hk
     simp only [f, SphericallySymmetricVertex.snoc_val, List.append_cancel_left_eq,
@@ -791,7 +798,7 @@ theorem card_childrenFinset_sphericallySymmetricTree (deg : ℕ → ℕ)
     ext v
     simp only [IsTree.mem_childrenFinset_iff, isChild_sphericallySymmetricTree_iff,
       Finset.mem_image, Finset.mem_univ, true_and, f]
-    exact ⟨fun ⟨k, hk, hv⟩ ↦ ⟨⟨k, hk⟩, hv.symm⟩, fun ⟨k, hv⟩ ↦ ⟨k.1, k.2, hv.symm⟩⟩
+    exact ⟨fun ⟨k, hk, hv⟩ ↦ ⟨⟨k, hk⟩, hv.symm⟩, fun ⟨k, hv⟩ ↦ ⟨k.val, k.isLt, hv.symm⟩⟩
   rw [hset, Finset.card_image_of_injective _ hfinj, Finset.card_univ, Fintype.card_fin]
 
 /-- Level `n` of `sphericallySymmetricTree deg` has cardinality `∏ i ∈ Finset.range n, deg i`. -/
@@ -809,7 +816,7 @@ theorem card_levelFinset_sphericallySymmetricTree (deg : ℕ → ℕ) (n : ℕ) 
           ((isTree_sphericallySymmetricTree deg).childrenFinset (.root deg) u).card
         = ∑ _u ∈ (isTree_sphericallySymmetricTree deg).levelFinset (.root deg) n, deg n :=
           Finset.sum_congr rfl fun u hu ↦ by
-            have hlen : u.1.length = n := by
+            have hlen : u.val.length = n := by
               simpa [dist_root_sphericallySymmetricTree] using
                 (isTree_sphericallySymmetricTree deg).mem_levelFinset_iff.mp hu
             rw [card_childrenFinset_sphericallySymmetricTree, hlen]
@@ -822,7 +829,7 @@ theorem infinite_sphericallySymmetricVertex_of_pos {deg : ℕ → ℕ} (hdeg : �
   let f : ℕ → SphericallySymmetricVertex deg := fun n ↦
     ⟨List.replicate n 0, fun i hi ↦ by rw [List.getElem_replicate]; exact hdeg i⟩
   refine Infinite.of_injective f fun m n hmn ↦ ?_
-  simpa [f] using congrArg (fun x : SphericallySymmetricVertex deg ↦ x.1.length) hmn
+  simpa [f] using congrArg (fun x : SphericallySymmetricVertex deg ↦ x.val.length) hmn
 
 /-- The homogeneous `d`-ary rooted tree in which every vertex has exactly `d` children. -/
 def homogeneousTree (d : ℕ) : SimpleGraph (SphericallySymmetricVertex fun _ ↦ d) :=
@@ -871,7 +878,7 @@ noncomputable instance instLocallyFinitePeriodicTree (p b : ℕ) :
 theorem card_childrenFinset_periodicTree (p b : ℕ)
     (v : SphericallySymmetricVertex fun n ↦ if n % p = 0 then b else 1) :
     ((isTree_periodicTree p b).childrenFinset (.root _) v).card =
-      if v.1.length % p = 0 then b else 1 :=
+      if v.val.length % p = 0 then b else 1 :=
   card_childrenFinset_sphericallySymmetricTree (fun n ↦ if n % p = 0 then b else 1) v
 
 /-! ### Non-Vacuity and Negative Witnesses -/
@@ -899,14 +906,15 @@ theorem not_exists_isDownray_finiteStar :
   have hnt : Nontrivial (SphericallySymmetricVertex deg) :=
     ⟨SphericallySymmetricVertex.root deg,
       (SphericallySymmetricVertex.root deg).snoc 0 (by simp [deg]), fun h ↦ by
-        have hlen := congrArg (fun x : SphericallySymmetricVertex deg ↦ x.1.length) h; simp at hlen⟩
+        have hlen := congrArg
+            (fun x : SphericallySymmetricVertex deg ↦ x.val.length) h; simp at hlen⟩
   have hfin : Finite (SphericallySymmetricVertex deg) :=
     Set.finite_univ_iff.mp
       (((isTree_sphericallySymmetricTree deg).ballFinset (.root deg) 1).finite_toSet.subset
         fun v _ ↦ by
           rw [Finset.mem_coe, IsTree.mem_ballFinset_iff, vertexLength_def,
             dist_root_sphericallySymmetricTree]
-          by_contra hgt; have hbound := v.2 1 (by omega); simp [deg] at hbound)
+          by_contra hgt; have hbound := v.property 1 (by omega); simp [deg] at hbound)
   exact ⟨hnt, (isTree_sphericallySymmetricTree deg).not_exists_isDownray_of_finite (.root deg)⟩
 
 /-- Positive witness on `[Nontrivial ℤ]`: negation is a non-identity rooted automorphism of
@@ -920,7 +928,7 @@ theorem exists_ne_id_rootedAut_intLineGraph :
         have hsub : (-a) - (-b) = -(a - b) := by ring
         rw [hsub, abs_neg] }
   refine ⟨⟨negIso, by simp [negIso]⟩, fun h ↦ ?_⟩
-  have h1 := congrArg (fun ψ : intLineGraph.RootedAut 0 ↦ ψ.1 1) h; simp [negIso] at h1
+  have h1 := congrArg (fun ψ : intLineGraph.RootedAut 0 ↦ ψ.val 1) h; simp [negIso] at h1
 
 end ConcreteTrees
 

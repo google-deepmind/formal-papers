@@ -65,6 +65,11 @@ locally integrable potentials $q : \mathbb{R} \to \mathbb{R}$:
   `ODE.IsRealHillSolOn.eq_voc_hyp`, `ODE.hillDiscriminant_zero_sq`,
   `ODE.isPeriodicHillEigenvalue_zero_two_mul_pi_sq`,
   `ODE.not_isPeriodicHillEigenvalue_zero_pi_sq`, `ODE.hillDiscriminant_const_one_add_sq`.
+
+## References
+
+* Alp Arslan Kıraç, *Some inverse problems associated with Hill operator*, arXiv:1504.06547
+  (2015) (source licensed under CC-PDDC).
 -/
 
 public section

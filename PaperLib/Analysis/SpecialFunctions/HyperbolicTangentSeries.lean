@@ -54,6 +54,11 @@ even-factorial Cauchy-product convolutions arising from `tanh x * cosh x = sinh 
   `Real.sum_Icc_sign_mul_tanCoeff_div_even_factorial`,
   `Real.sum_Icc_alt_tanCoeff_div_even_factorial`,
   `Real.sum_range_alt_tanCoeff_succ_div_even_factorial`: finite-sum even-factorial convolutions.
+
+## References
+
+* Andrey A. Shoom, *Computation of the Schläfli Function*, arXiv:2401.11517 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

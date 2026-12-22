@@ -43,6 +43,11 @@ w(p)^{\varepsilon}\,\Psi(p)$:
 - `MeasureTheory.summable_dyadicTuple_poly_box`, `MeasureTheory.summable_dyadicTuple_rpow_box`,
   `MeasureTheory.summable_dyadicTuple_scale_time_freq_box`,
   `MeasureTheory.exists_dyadicTuple_not_summable_counterexample`.
+
+## References
+
+* Pierre Germain, Simon L. Rydin Myerson, *Bounds for spectral projectors on generic tori*,
+  arXiv:2207.02967 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -62,51 +67,54 @@ variable {Ω ι : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
 parameter subset `S ⊆ ι` on an arbitrary measure space `(Ω, μ)`. -/
 theorem ae_exists_forall_mem_le_ofReal_mul_rpow_of_lintegral_le {S : Set ι} (hS : S.Countable)
     {w : ι → ℝ} {Ψ : ι → ℝ≥0∞} {Φ : Ω → ι → ℝ≥0∞} {ε : ℝ}
-    (hw : ∀ p ∈ S, 0 < w p) (hsum : Summable (fun p : S ↦ (w p.1) ^ (-ε)))
+    (hw : ∀ p ∈ S, 0 < w p) (hsum : Summable (fun p : S ↦ (w p.val) ^ (-ε)))
     (hmeas : ∀ p ∈ S, AEMeasurable (fun ω ↦ Φ ω p) μ)
     (hint : ∀ p ∈ S, (∫⁻ ω, Φ ω p ∂μ) ≤ Ψ p) :
     ∀ᵐ ω ∂μ, ∃ C : ℝ, 0 < C ∧ ∀ p ∈ S,
       Φ ω p ≤ ENNReal.ofReal C * ENNReal.ofReal ((w p) ^ ε) * Ψ p := by
   classical
   have : Countable S := hS.to_subtype
-  have hae_zero : ∀ᵐ ω ∂μ, ∀ p : S, Ψ p.1 = 0 → Φ ω p.1 = 0 := by
+  have hae_zero : ∀ᵐ ω ∂μ, ∀ p : S, Ψ p.val = 0 → Φ ω p.val = 0 := by
     rw [eventually_countable_forall]; intro p
-    by_cases hΨ0 : Ψ p.1 = 0
-    · have h0 : (∫⁻ ω, Φ ω p.1 ∂μ) = 0 := nonpos_iff_eq_zero.mp ((hint p.1 p.2).trans_eq hΨ0)
-      filter_upwards [(lintegral_eq_zero_iff' (hmeas p.1 p.2)).mp h0] with ω hω _ using hω
+    by_cases hΨ0 : Ψ p.val = 0
+    · have h0 : (∫⁻ ω, Φ ω p.val ∂μ) = 0 :=
+      nonpos_iff_eq_zero.mp ((hint p.val p.property).trans_eq hΨ0)
+      filter_upwards [(lintegral_eq_zero_iff' (hmeas p.val p.property)).mp h0] with ω hω _ using hω
     · exact Eventually.of_forall fun _ h ↦ (hΨ0 h).elim
-  have hae_fin : ∀ᵐ ω ∂μ, ∀ p : S, Ψ p.1 ≠ 0 → Ψ p.1 ≠ ∞ → Φ ω p.1 < ∞ := by
+  have hae_fin : ∀ᵐ ω ∂μ, ∀ p : S, Ψ p.val ≠ 0 → Ψ p.val ≠ ∞ → Φ ω p.val < ∞ := by
     rw [eventually_countable_forall]; intro p
-    by_cases hΨ : Ψ p.1 ≠ 0 ∧ Ψ p.1 ≠ ∞
-    · have hlt : (∫⁻ ω, Φ ω p.1 ∂μ) ≠ ∞ :=
-        ((hint p.1 p.2).trans_lt (lt_top_iff_ne_top.mpr hΨ.2)).ne
-      filter_upwards [ae_lt_top' (hmeas p.1 p.2) hlt] with ω hω _ _ using hω
+    by_cases hΨ : Ψ p.val ≠ 0 ∧ Ψ p.val ≠ ∞
+    · have hlt : (∫⁻ ω, Φ ω p.val ∂μ) ≠ ∞ :=
+        ((hint p.val p.property).trans_lt (lt_top_iff_ne_top.mpr hΨ.2)).ne
+      filter_upwards [ae_lt_top' (hmeas p.val p.property) hlt] with ω hω _ _ using hω
     · exact Eventually.of_forall fun _ h1 h2 ↦ (hΨ ⟨h1, h2⟩).elim
   let E : S → Set Ω := fun p ↦
-    if Ψ p.1 ≠ 0 ∧ Ψ p.1 ≠ ∞ then {ω | ENNReal.ofReal ((w p.1) ^ ε) * Ψ p.1 < Φ ω p.1} else ∅
-  have hE_le : ∀ p : S, μ (E p) ≤ ENNReal.ofReal ((w p.1) ^ (-ε)) := fun p ↦ by
+    if Ψ p.val ≠ 0 ∧
+      Ψ p.val ≠ ∞ then {ω | ENNReal.ofReal ((w p.val) ^ ε) * Ψ p.val < Φ ω p.val} else ∅
+  have hE_le : ∀ p : S, μ (E p) ≤ ENNReal.ofReal ((w p.val) ^ (-ε)) := fun p ↦ by
     dsimp only [E]; split_ifs with hΨ
-    · have hwp : 0 < w p.1 := hw p.1 p.2
-      set a : ℝ≥0∞ := ENNReal.ofReal ((w p.1) ^ ε)
-      set b : ℝ≥0∞ := ENNReal.ofReal ((w p.1) ^ (-ε))
+    · have hwp : 0 < w p.val := hw p.val p.property
+      set a : ℝ≥0∞ := ENNReal.ofReal ((w p.val) ^ ε)
+      set b : ℝ≥0∞ := ENNReal.ofReal ((w p.val) ^ (-ε))
       have hba : b * a = 1 := by
         rw [← ENNReal.ofReal_mul (Real.rpow_nonneg hwp.le _), ← Real.rpow_add hwp,
           neg_add_cancel, Real.rpow_zero, ENNReal.ofReal_one]
-      have hsub : {ω | a * Ψ p.1 < Φ ω p.1} ⊆ {ω | a * Ψ p.1 ≤ Φ ω p.1} :=
-        fun _ (hlt : a * Ψ p.1 < Φ _ p.1) ↦ hlt.le
-      have hmarkov : (a * Ψ p.1) * μ {ω | a * Ψ p.1 < Φ ω p.1} ≤ Ψ p.1 :=
+      have hsub : {ω | a * Ψ p.val < Φ ω p.val} ⊆ {ω | a * Ψ p.val ≤ Φ ω p.val} :=
+        fun _ (hlt : a * Ψ p.val < Φ _ p.val) ↦ hlt.le
+      have hmarkov : (a * Ψ p.val) * μ {ω | a * Ψ p.val < Φ ω p.val} ≤ Ψ p.val :=
         (mul_le_mul_right (measure_mono hsub) _).trans
-          ((mul_meas_ge_le_lintegral₀ (hmeas p.1 p.2) (a * Ψ p.1)).trans (hint p.1 p.2))
-      have hmul : Ψ p.1 * μ {ω | a * Ψ p.1 < Φ ω p.1} ≤ Ψ p.1 * b := by
-        calc Ψ p.1 * μ {ω | a * Ψ p.1 < Φ ω p.1}
-            = b * ((a * Ψ p.1) * μ {ω | a * Ψ p.1 < Φ ω p.1}) := by
+          ((mul_meas_ge_le_lintegral₀ (hmeas p.val p.property)
+            (a * Ψ p.val)).trans (hint p.val p.property))
+      have hmul : Ψ p.val * μ {ω | a * Ψ p.val < Φ ω p.val} ≤ Ψ p.val * b := by
+        calc Ψ p.val * μ {ω | a * Ψ p.val < Φ ω p.val}
+            = b * ((a * Ψ p.val) * μ {ω | a * Ψ p.val < Φ ω p.val}) := by
               rw [← mul_assoc, ← mul_assoc, hba, one_mul]
-          _ ≤ b * Ψ p.1 := mul_le_mul_right hmarkov b
-          _ = Ψ p.1 * b := mul_comm b (Ψ p.1)
-      calc μ {ω | a * Ψ p.1 < Φ ω p.1}
-          = (Ψ p.1)⁻¹ * (Ψ p.1 * μ {ω | a * Ψ p.1 < Φ ω p.1}) := by
+          _ ≤ b * Ψ p.val := mul_le_mul_right hmarkov b
+          _ = Ψ p.val * b := mul_comm b (Ψ p.val)
+      calc μ {ω | a * Ψ p.val < Φ ω p.val}
+          = (Ψ p.val)⁻¹ * (Ψ p.val * μ {ω | a * Ψ p.val < Φ ω p.val}) := by
             rw [← mul_assoc, ENNReal.inv_mul_cancel hΨ.1 hΨ.2, one_mul]
-        _ ≤ (Ψ p.1)⁻¹ * (Ψ p.1 * b) := by gcongr
+        _ ≤ (Ψ p.val)⁻¹ * (Ψ p.val * b) := by gcongr
         _ = b := by rw [← mul_assoc, ENNReal.inv_mul_cancel hΨ.1 hΨ.2, one_mul]
     · simp
   have htsum_ne_top : (∑' p : S, μ (E p)) ≠ ∞ :=
@@ -114,10 +122,10 @@ theorem ae_exists_forall_mem_le_ofReal_mul_rpow_of_lintegral_le {S : Set ι} (hS
   filter_upwards [hae_zero, hae_fin, ae_finite_setOfPred_mem (μ := μ) htsum_ne_top]
     with ω h0 hfin hfinE
   let F : Finset S := hfinE.toFinset
-  let C : ℝ := 1 + ∑ p ∈ F, (Φ ω p.1).toReal / ((w p.1) ^ ε * (Ψ p.1).toReal)
-  have hsum_nn : 0 ≤ ∑ p ∈ F, (Φ ω p.1).toReal / ((w p.1) ^ ε * (Ψ p.1).toReal) :=
+  let C : ℝ := 1 + ∑ p ∈ F, (Φ ω p.val).toReal / ((w p.val) ^ ε * (Ψ p.val).toReal)
+  have hsum_nn : 0 ≤ ∑ p ∈ F, (Φ ω p.val).toReal / ((w p.val) ^ ε * (Ψ p.val).toReal) :=
     Finset.sum_nonneg fun p _ ↦ div_nonneg ENNReal.toReal_nonneg
-      (mul_nonneg (Real.rpow_nonneg (hw p.1 p.2).le _) ENNReal.toReal_nonneg)
+      (mul_nonneg (Real.rpow_nonneg (hw p.val p.property).le _) ENNReal.toReal_nonneg)
   have hC1 : 1 ≤ C := by dsimp [C]; linarith
   have hC_pos : 0 < C := lt_of_lt_of_le zero_lt_one hC1
   refine ⟨C, hC_pos, fun p hp ↦ ?_⟩
@@ -133,9 +141,9 @@ theorem ae_exists_forall_mem_le_ofReal_mul_rpow_of_lintegral_le {S : Set ι} (hS
       · have hden_pos : 0 < (w p) ^ ε * (Ψ p).toReal :=
           mul_pos hwε_pos (ENNReal.toReal_pos hΨ0 hΨtop)
         have hle_sum := Finset.single_le_sum (f := fun q : S ↦
-          (Φ ω q.1).toReal / ((w q.1) ^ ε * (Ψ q.1).toReal))
+          (Φ ω q.val).toReal / ((w q.val) ^ ε * (Ψ q.val).toReal))
           (fun q _ ↦ div_nonneg ENNReal.toReal_nonneg
-            (mul_nonneg (Real.rpow_nonneg (hw q.1 q.2).le _) ENNReal.toReal_nonneg))
+            (mul_nonneg (Real.rpow_nonneg (hw q.val q.property).le _) ENNReal.toReal_nonneg))
           (hfinE.mem_toFinset.mpr hmem)
         have hreal_le : (Φ ω p).toReal ≤ C * (w p) ^ ε * (Ψ p).toReal := by
           rw [mul_assoc]; exact (div_le_iff₀ hden_pos).mp (by dsimp [C]; linarith)
@@ -159,16 +167,16 @@ parameter set `S ⊆ ι` on a single `μ`-full-measure set independent of `ε`. 
 theorem ae_forall_pos_exists_forall_mem_le_ofReal_mul_rpow_of_lintegral_le {S : Set ι}
     (hS : S.Countable) {w : ι → ℝ} {Ψ : ι → ℝ≥0∞} {Φ : Ω → ι → ℝ≥0∞}
     (hw : ∀ p ∈ S, 0 < w p)
-    (hsum : ∀ ε : ℝ, 0 < ε → Summable (fun p : S ↦ (w p.1) ^ (-ε)))
+    (hsum : ∀ ε : ℝ, 0 < ε → Summable (fun p : S ↦ (w p.val) ^ (-ε)))
     (hmeas : ∀ p ∈ S, AEMeasurable (fun ω ↦ Φ ω p) μ)
     (hint : ∀ p ∈ S, (∫⁻ ω, Φ ω p ∂μ) ≤ Ψ p) :
     ∀ᵐ ω ∂μ, ∀ ε : ℝ, 0 < ε → ∃ C : ℝ, 0 < C ∧ ∀ p ∈ S,
       Φ ω p ≤ ENNReal.ofReal C * ENNReal.ofReal ((w p) ^ ε) * Ψ p := by
   have hae_rat : ∀ᵐ ω ∂μ, ∀ q : {q : ℚ // 0 < q}, ∃ C : ℝ, 0 < C ∧ ∀ p ∈ S,
-      Φ ω p ≤ ENNReal.ofReal C * ENNReal.ofReal ((w p) ^ (q.1 : ℝ)) * Ψ p :=
+      Φ ω p ≤ ENNReal.ofReal C * ENNReal.ofReal ((w p) ^ (q.val : ℝ)) * Ψ p :=
     eventually_countable_forall.mpr fun q ↦
       ae_exists_forall_mem_le_ofReal_mul_rpow_of_lintegral_le hS hw
-        (hsum (q.1 : ℝ) (Rat.cast_pos.mpr q.2)) hmeas hint
+        (hsum (q.val : ℝ) (Rat.cast_pos.mpr q.property)) hmeas hint
   filter_upwards [hae_rat] with ω hω ε hε
   obtain ⟨q₁, hq₁_pos, hq₁_lt⟩ := exists_rat_btwn hε
   obtain ⟨q₂, hq₂_gt, _⟩ := exists_rat_btwn (lt_add_one ε)
@@ -194,7 +202,7 @@ variable {E : Type*} [NormedAddCommGroup E]
 normed-group-valued families `Φ : Ω → ι → E` over a countable parameter subset `S ⊆ ι`. -/
 theorem ae_exists_forall_mem_norm_le_of_integral_norm_le {S : Set ι} (hS : S.Countable)
     {w : ι → ℝ} {Ψ : ι → ℝ} {Φ : Ω → ι → E} {ε : ℝ}
-    (hw : ∀ p ∈ S, 0 < w p) (hsum : Summable (fun p : S ↦ (w p.1) ^ (-ε)))
+    (hw : ∀ p ∈ S, 0 < w p) (hsum : Summable (fun p : S ↦ (w p.val) ^ (-ε)))
     (hint_mem : ∀ p ∈ S, Integrable (fun ω ↦ ‖Φ ω p‖) μ)
     (hint_le : ∀ p ∈ S, (∫ ω, ‖Φ ω p‖ ∂μ) ≤ Ψ p) :
     ∀ᵐ ω ∂μ, ∃ C : ℝ, 0 < C ∧ ∀ p ∈ S, ‖Φ ω p‖ ≤ C * (w p) ^ ε * Ψ p := by
@@ -232,7 +240,7 @@ single `μ`-full-measure set independent of `ε` and without requiring `1 ≤ w 
 theorem ae_forall_pos_exists_forall_mem_norm_le_of_integral_norm_le {S : Set ι}
     (hS : S.Countable) {w : ι → ℝ} {Ψ : ι → ℝ} {Φ : Ω → ι → E}
     (hw : ∀ p ∈ S, 0 < w p)
-    (hsum : ∀ ε : ℝ, 0 < ε → Summable (fun p : S ↦ (w p.1) ^ (-ε)))
+    (hsum : ∀ ε : ℝ, 0 < ε → Summable (fun p : S ↦ (w p.val) ^ (-ε)))
     (hint_mem : ∀ p ∈ S, Integrable (fun ω ↦ ‖Φ ω p‖) μ)
     (hint_le : ∀ p ∈ S, (∫ ω, ‖Φ ω p‖ ∂μ) ≤ Ψ p) :
     ∀ᵐ ω ∂μ, ∀ ε : ℝ, 0 < ε → ∃ C : ℝ, 0 < C ∧ ∀ p ∈ S,
@@ -275,7 +283,7 @@ Borel–Cantelli theorem. -/
 theorem forall_pos_ae_exists_forall_mem_norm_le_of_integral_norm_le {S : Set ι}
     (hS : S.Countable) {w : ι → ℝ} {Ψ : ι → ℝ} {Φ : Ω → ι → E}
     (hw : ∀ p ∈ S, 0 < w p)
-    (hsum : ∀ ε : ℝ, 0 < ε → Summable (fun p : S ↦ (w p.1) ^ (-ε)))
+    (hsum : ∀ ε : ℝ, 0 < ε → Summable (fun p : S ↦ (w p.val) ^ (-ε)))
     (hint_mem : ∀ p ∈ S, Integrable (fun ω ↦ ‖Φ ω p‖) μ)
     (hint_le : ∀ p ∈ S, (∫ ω, ‖Φ ω p‖ ∂μ) ≤ Ψ p) :
     ∀ ε : ℝ, 0 < ε → ∀ᵐ ω ∂μ, ∃ C : ℝ, 0 < C ∧ ∀ p ∈ S,
@@ -288,7 +296,7 @@ end NormedGroup
 `S ⊆ ι`. -/
 theorem ae_exists_forall_mem_abs_le_of_integral_abs_le {S : Set ι} (hS : S.Countable)
     {w : ι → ℝ} {Ψ : ι → ℝ} {Φ : Ω → ι → ℝ} {ε : ℝ}
-    (hw : ∀ p ∈ S, 0 < w p) (hsum : Summable (fun p : S ↦ (w p.1) ^ (-ε)))
+    (hw : ∀ p ∈ S, 0 < w p) (hsum : Summable (fun p : S ↦ (w p.val) ^ (-ε)))
     (hint_mem : ∀ p ∈ S, Integrable (fun ω ↦ |Φ ω p|) μ)
     (hint_le : ∀ p ∈ S, (∫ ω, |Φ ω p| ∂μ) ≤ Ψ p) :
     ∀ᵐ ω ∂μ, ∃ C : ℝ, 0 < C ∧ ∀ p ∈ S, |Φ ω p| ≤ C * (w p) ^ ε * Ψ p := by
@@ -300,7 +308,7 @@ theorem ae_exists_forall_mem_abs_le_of_integral_abs_le {S : Set ι} (hS : S.Coun
 theorem ae_forall_pos_exists_forall_mem_abs_le_of_integral_abs_le {S : Set ι}
     (hS : S.Countable) {w : ι → ℝ} {Ψ : ι → ℝ} {Φ : Ω → ι → ℝ}
     (hw : ∀ p ∈ S, 0 < w p)
-    (hsum : ∀ ε : ℝ, 0 < ε → Summable (fun p : S ↦ (w p.1) ^ (-ε)))
+    (hsum : ∀ ε : ℝ, 0 < ε → Summable (fun p : S ↦ (w p.val) ^ (-ε)))
     (hint_mem : ∀ p ∈ S, Integrable (fun ω ↦ |Φ ω p|) μ)
     (hint_le : ∀ p ∈ S, (∫ ω, |Φ ω p| ∂μ) ≤ Ψ p) :
     ∀ᵐ ω ∂μ, ∀ ε : ℝ, 0 < ε → ∃ C : ℝ, 0 < C ∧ ∀ p ∈ S,
@@ -313,7 +321,7 @@ theorem ae_forall_pos_exists_forall_mem_abs_le_of_integral_abs_le {S : Set ι}
 theorem ae_forall_pos_exists_forall_mem_le_of_integral_abs_le {S : Set ι}
     (hS : S.Countable) {w : ι → ℝ} {Ψ : ι → ℝ} {Φ : Ω → ι → ℝ}
     (hw : ∀ p ∈ S, 0 < w p)
-    (hsum : ∀ ε : ℝ, 0 < ε → Summable (fun p : S ↦ (w p.1) ^ (-ε)))
+    (hsum : ∀ ε : ℝ, 0 < ε → Summable (fun p : S ↦ (w p.val) ^ (-ε)))
     (hint_mem : ∀ p ∈ S, Integrable (fun ω ↦ |Φ ω p|) μ)
     (hint_le : ∀ p ∈ S, (∫ ω, |Φ ω p| ∂μ) ≤ Ψ p) :
     ∀ᵐ ω ∂μ, ∀ ε : ℝ, 0 < ε → ∃ C : ℝ, 0 < C ∧ ∀ p ∈ S,
@@ -368,9 +376,9 @@ theorem zpow_intLog_of_mem_dyadicTuple {k : ℕ} {P : Fin k → ℝ} (hP : P ∈
 -/
 @[expose] noncomputable def dyadicTupleEquiv (k : ℕ) : (Fin k → ℤ) ≃ dyadicTuple k where
   toFun n := ⟨fun i ↦ (2 : ℝ) ^ (n i), zpow_mem_dyadicTuple n⟩
-  invFun P i := Int.log 2 (P.1 i)
+  invFun P i := Int.log 2 (P.val i)
   left_inv n := by funext i; simpa using Int.log_zpow (R := ℝ) Nat.one_lt_two (n i)
-  right_inv P := Subtype.ext (funext fun i ↦ zpow_intLog_of_mem_dyadicTuple P.2 i)
+  right_inv P := Subtype.ext (funext fun i ↦ zpow_intLog_of_mem_dyadicTuple P.property i)
 
 /-- Coordinate evaluation of `MeasureTheory.dyadicTupleEquiv k`. -/
 @[simp, grind =]
@@ -380,7 +388,7 @@ theorem dyadicTupleEquiv_apply_coe (k : ℕ) (n : Fin k → ℤ) (i : Fin k) :
 /-- Coordinate evaluation of `(MeasureTheory.dyadicTupleEquiv k).symm` via `Int.log 2`. -/
 @[simp, grind =]
 theorem dyadicTupleEquiv_symm_apply (k : ℕ) (P : dyadicTuple k) (i : Fin k) :
-    (dyadicTupleEquiv k).symm P i = Int.log 2 (P.1 i) := rfl
+    (dyadicTupleEquiv k).symm P i = Int.log 2 (P.val i) := rfl
 
 /-- `dyadicTuple k` is countable via `dyadicTupleEquiv k`. -/
 instance instCountableDyadicTuple (k : ℕ) : Countable (dyadicTuple k) :=
@@ -422,7 +430,7 @@ variable {E : Type*} [NormedAddCommGroup E]
 theorem ae_exists_forall_mem_dyadicTuple_norm_le {k : ℕ} {S : Set (Fin (k + 1) → ℝ)}
     (hS : S ⊆ dyadicTuple (k + 1)) {Ψ : (Fin (k + 1) → ℝ) → ℝ}
     {Φ : Ω → (Fin (k + 1) → ℝ) → E} {ε : ℝ}
-    (hsum : Summable (fun p : S ↦ (p.1 0) ^ (-ε)))
+    (hsum : Summable (fun p : S ↦ (p.val 0) ^ (-ε)))
     (hint_mem : ∀ P ∈ S, Integrable (fun ω ↦ ‖Φ ω P‖) μ)
     (hint_le : ∀ P ∈ S, (∫ ω, ‖Φ ω P‖ ∂μ) ≤ Ψ P) :
     ∀ᵐ ω ∂μ, ∃ C : ℝ, 0 < C ∧ ∀ P ∈ S, ‖Φ ω P‖ ≤ C * (P 0) ^ ε * Ψ P :=
@@ -434,7 +442,7 @@ theorem ae_exists_forall_mem_dyadicTuple_norm_le {k : ℕ} {S : Set (Fin (k + 1)
 theorem ae_forall_pos_exists_forall_mem_dyadicTuple_norm_le {k : ℕ} {S : Set (Fin (k + 1) → ℝ)}
     (hS : S ⊆ dyadicTuple (k + 1)) {Ψ : (Fin (k + 1) → ℝ) → ℝ}
     {Φ : Ω → (Fin (k + 1) → ℝ) → E}
-    (hsum : ∀ ε : ℝ, 0 < ε → Summable (fun p : S ↦ (p.1 0) ^ (-ε)))
+    (hsum : ∀ ε : ℝ, 0 < ε → Summable (fun p : S ↦ (p.val 0) ^ (-ε)))
     (hint_mem : ∀ P ∈ S, Integrable (fun ω ↦ ‖Φ ω P‖) μ)
     (hint_le : ∀ P ∈ S, (∫ ω, ‖Φ ω P‖ ∂μ) ≤ Ψ P) :
     ∀ᵐ ω ∂μ, ∀ ε : ℝ, 0 < ε → ∃ C : ℝ, 0 < C ∧ ∀ P ∈ S,
@@ -447,7 +455,7 @@ theorem ae_forall_pos_exists_forall_mem_dyadicTuple_norm_le {k : ℕ} {S : Set (
 theorem forall_pos_ae_exists_forall_mem_dyadicTuple_norm_le {k : ℕ} {S : Set (Fin (k + 1) → ℝ)}
     (hS : S ⊆ dyadicTuple (k + 1)) {Ψ : (Fin (k + 1) → ℝ) → ℝ}
     {Φ : Ω → (Fin (k + 1) → ℝ) → E}
-    (hsum : ∀ ε : ℝ, 0 < ε → Summable (fun p : S ↦ (p.1 0) ^ (-ε)))
+    (hsum : ∀ ε : ℝ, 0 < ε → Summable (fun p : S ↦ (p.val 0) ^ (-ε)))
     (hint_mem : ∀ P ∈ S, Integrable (fun ω ↦ ‖Φ ω P‖) μ)
     (hint_le : ∀ P ∈ S, (∫ ω, ‖Φ ω P‖ ∂μ) ≤ Ψ P) :
     ∀ ε : ℝ, 0 < ε → ∀ᵐ ω ∂μ, ∃ C : ℝ, 0 < C ∧ ∀ P ∈ S,
@@ -460,7 +468,7 @@ end NormedGroup
 theorem ae_forall_pos_exists_forall_mem_dyadicTuple_abs_le {k : ℕ} {S : Set (Fin (k + 1) → ℝ)}
     (hS : S ⊆ dyadicTuple (k + 1)) {Ψ : (Fin (k + 1) → ℝ) → ℝ}
     {Φ : Ω → (Fin (k + 1) → ℝ) → ℝ}
-    (hsum : ∀ ε : ℝ, 0 < ε → Summable (fun p : S ↦ (p.1 0) ^ (-ε)))
+    (hsum : ∀ ε : ℝ, 0 < ε → Summable (fun p : S ↦ (p.val 0) ^ (-ε)))
     (hint_mem : ∀ P ∈ S, Integrable (fun ω ↦ |Φ ω P|) μ)
     (hint_le : ∀ P ∈ S, (∫ ω, |Φ ω P| ∂μ) ≤ Ψ P) :
     ∀ᵐ ω ∂μ, ∀ ε : ℝ, 0 < ε → ∃ C : ℝ, 0 < C ∧ ∀ P ∈ S,
@@ -473,7 +481,7 @@ theorem ae_forall_pos_exists_forall_mem_dyadicTuple_abs_le {k : ℕ} {S : Set (F
 theorem ae_forall_pos_exists_forall_mem_dyadicTuple_le {k : ℕ} {S : Set (Fin (k + 1) → ℝ)}
     (hS : S ⊆ dyadicTuple (k + 1)) {Ψ : (Fin (k + 1) → ℝ) → ℝ}
     {Φ : Ω → (Fin (k + 1) → ℝ) → ℝ}
-    (hsum : ∀ ε : ℝ, 0 < ε → Summable (fun p : S ↦ (p.1 0) ^ (-ε)))
+    (hsum : ∀ ε : ℝ, 0 < ε → Summable (fun p : S ↦ (p.val 0) ^ (-ε)))
     (hint_mem : ∀ P ∈ S, Integrable (fun ω ↦ |Φ ω P|) μ)
     (hint_le : ∀ P ∈ S, (∫ ω, |Φ ω P| ∂μ) ≤ Ψ P) :
     ∀ᵐ ω ∂μ, ∀ ε : ℝ, 0 < ε → ∃ C : ℝ, 0 < C ∧ ∀ P ∈ S,
@@ -500,7 +508,7 @@ theorem summable_dyadicTuple_poly_box {k : ℕ} {S : Set (Fin (k + 1) → ℝ)}
     (hlo : ∀ P ∈ S, ∀ i : Fin k, (2 : ℝ) ^ (A i * (Int.log 2 (P 0) : ℝ) - B i) ≤ P i.succ)
     (hhi : ∀ P ∈ S, ∀ i : Fin k, P i.succ ≤ (2 : ℝ) ^ (C i * (Int.log 2 (P 0) : ℝ) + D i))
     (hε : 0 < ε) :
-    Summable (fun p : S ↦ (p.1 0) ^ (-ε)) := by
+    Summable (fun p : S ↦ (p.val 0) ^ (-ε)) := by
   let L : ℕ → Fin k → ℤ := fun j i ↦ ⌈A i * ((n₀ + (j : ℤ) : ℤ) : ℝ) - B i⌉
   let U : ℕ → Fin k → ℤ := fun j i ↦ ⌊C i * ((n₀ + (j : ℤ) : ℤ) : ℝ) + D i⌋
   let β : ℕ → Type := fun j ↦ ∀ i : Fin k, ↥(Finset.Icc (L j i) (U j i))
@@ -571,41 +579,42 @@ theorem summable_dyadicTuple_poly_box {k : ℕ} {S : Set (Fin (k + 1) → ℝ)}
           dsimp [C_scale]; rw [mul_pow, Nat.cast_add, Nat.cast_one, pow_succ]
           field_simp [hr_pos.ne']
   have hmem_box : ∀ p : S,
-      let j : ℕ := (Int.log 2 (p.1 0) - n₀).toNat
-      (n₀ + (j : ℤ) = Int.log 2 (p.1 0)) ∧
-        ∀ i : Fin k, Int.log 2 (p.1 i.succ) ∈ Finset.Icc (L j i) (U j i) := fun p ↦ by
-    have hp_dyad : p.1 ∈ dyadicTuple (k + 1) := hS p.2
-    have hn₀_le : n₀ ≤ Int.log 2 (p.1 0) :=
+      let j : ℕ := (Int.log 2 (p.val 0) - n₀).toNat
+      (n₀ + (j : ℤ) = Int.log 2 (p.val 0)) ∧
+        ∀ i : Fin k, Int.log 2 (p.val i.succ) ∈ Finset.Icc (L j i) (U j i) := fun p ↦ by
+    have hp_dyad : p.val ∈ dyadicTuple (k + 1) := hS p.property
+    have hn₀_le : n₀ ≤ Int.log 2 (p.val 0) :=
       (zpow_le_zpow_iff_right₀ (a := (2 : ℝ)) one_lt_two).mp
-        (by rw [zpow_intLog_of_mem_dyadicTuple hp_dyad 0]; exact hn₀ p.1 p.2)
-    have hj_eq : n₀ + ((Int.log 2 (p.1 0) - n₀).toNat : ℤ) = Int.log 2 (p.1 0) := by
+        (by rw [zpow_intLog_of_mem_dyadicTuple hp_dyad 0]; exact hn₀ p.val p.property)
+    have hj_eq : n₀ + ((Int.log 2 (p.val 0) - n₀).toNat : ℤ) = Int.log 2 (p.val 0) := by
       rw [Int.toNat_of_nonneg (sub_nonneg.mpr hn₀_le)]; ring
     refine ⟨hj_eq, fun i ↦ Finset.mem_Icc.mpr ⟨?_, ?_⟩⟩
-    · have hpi : (2 : ℝ) ^ (Int.log 2 (p.1 i.succ) : ℝ) = p.1 i.succ := by
+    · have hpi : (2 : ℝ) ^ (Int.log 2 (p.val i.succ) : ℝ) = p.val i.succ := by
         rw [Real.rpow_intCast]; exact zpow_intLog_of_mem_dyadicTuple hp_dyad i.succ
-      have h1 : (2 : ℝ) ^ (A i * (Int.log 2 (p.1 0) : ℝ) - B i) ≤
-          (2 : ℝ) ^ (Int.log 2 (p.1 i.succ) : ℝ) := by rw [hpi]; exact hlo p.1 p.2 i
+      have h1 : (2 : ℝ) ^ (A i * (Int.log 2 (p.val 0) : ℝ) - B i) ≤
+          (2 : ℝ) ^ (Int.log 2 (p.val i.succ) : ℝ) := by rw [hpi]; exact hlo p.val p.property i
       exact Int.ceil_le.mpr (by rw [hj_eq]; exact (Real.rpow_le_rpow_left_iff one_lt_two).mp h1)
-    · have hpi : (2 : ℝ) ^ (Int.log 2 (p.1 i.succ) : ℝ) = p.1 i.succ := by
+    · have hpi : (2 : ℝ) ^ (Int.log 2 (p.val i.succ) : ℝ) = p.val i.succ := by
         rw [Real.rpow_intCast]; exact zpow_intLog_of_mem_dyadicTuple hp_dyad i.succ
-      have h1 : (2 : ℝ) ^ (Int.log 2 (p.1 i.succ) : ℝ) ≤
-          (2 : ℝ) ^ (C i * (Int.log 2 (p.1 0) : ℝ) + D i) := by rw [hpi]; exact hhi p.1 p.2 i
+      have h1 : (2 : ℝ) ^ (Int.log 2 (p.val i.succ) : ℝ) ≤
+          (2 : ℝ) ^ (C i * (Int.log 2 (p.val 0) : ℝ) + D i) := by
+            rw [hpi]; exact hhi p.val p.property i
       exact Int.le_floor.mpr (by rw [hj_eq]; exact (Real.rpow_le_rpow_left_iff one_lt_two).mp h1)
   let φ : S → Σ j : ℕ, β j := fun p ↦
-    ⟨(Int.log 2 (p.1 0) - n₀).toNat, fun i ↦ ⟨Int.log 2 (p.1 i.succ), (hmem_box p).2 i⟩⟩
-  let proj : (Σ j : ℕ, β j) → Fin k → ℤ := fun x i ↦ (x.2 i).1
+    ⟨(Int.log 2 (p.val 0) - n₀).toNat, fun i ↦ ⟨Int.log 2 (p.val i.succ), (hmem_box p).2 i⟩⟩
+  let proj : (Σ j : ℕ, β j) → Fin k → ℤ := fun x i ↦ (x.2 i).val
   have hφ_inj : Function.Injective φ := fun p q hpq ↦ Subtype.ext <| funext <|
     Fin.cases
-      (by rw [← zpow_intLog_of_mem_dyadicTuple (hS p.2) 0,
-            ← zpow_intLog_of_mem_dyadicTuple (hS q.2) 0, ← (hmem_box p).1, ← (hmem_box q).1]
+      (by rw [← zpow_intLog_of_mem_dyadicTuple (hS p.property) 0,
+            ← zpow_intLog_of_mem_dyadicTuple (hS q.property) 0, ← (hmem_box p).1, ← (hmem_box q).1]
           exact congr_arg (fun j : ℕ ↦ (2 : ℝ) ^ (n₀ + (j : ℤ))) (congr_arg Sigma.fst hpq))
       (fun i ↦ by
-        have hi_eq : Int.log 2 (p.1 i.succ) = Int.log 2 (q.1 i.succ) :=
+        have hi_eq : Int.log 2 (p.val i.succ) = Int.log 2 (q.val i.succ) :=
           congr_fun (congr_arg proj hpq) i
-        rw [← zpow_intLog_of_mem_dyadicTuple (hS p.2) i.succ,
-          ← zpow_intLog_of_mem_dyadicTuple (hS q.2) i.succ, hi_eq])
+        rw [← zpow_intLog_of_mem_dyadicTuple (hS p.property) i.succ,
+          ← zpow_intLog_of_mem_dyadicTuple (hS q.property) i.succ, hi_eq])
   exact (hg_sum.comp_injective hφ_inj).congr fun p ↦ by
-    dsimp [g, φ]; rw [(hmem_box p).1, zpow_intLog_of_mem_dyadicTuple (hS p.2) 0]
+    dsimp [g, φ]; rw [(hmem_box p).1, zpow_intLog_of_mem_dyadicTuple (hS p.property) 0]
 
 /-- Multiplicative power-box summability for `dyadicTuple (k + 1)`: if `0 < c₀ ≤ P 0` and each
 remaining dyadic coordinate satisfies `c₁ i * (P 0) ^ (α i) ≤ P i.succ ≤ c₂ i * (P 0) ^ (β i)`
@@ -617,7 +626,7 @@ theorem summable_dyadicTuple_rpow_box {k : ℕ} {S : Set (Fin (k + 1) → ℝ)}
     (hlo : ∀ P ∈ S, ∀ i : Fin k, c₁ i * (P 0) ^ (α i) ≤ P i.succ)
     (hhi : ∀ P ∈ S, ∀ i : Fin k, P i.succ ≤ c₂ i * (P 0) ^ (β i))
     {ε : ℝ} (hε : 0 < ε) :
-    Summable (fun p : S ↦ (p.1 0) ^ (-ε)) := by
+    Summable (fun p : S ↦ (p.val 0) ^ (-ε)) := by
   refine summable_dyadicTuple_poly_box hS (n₀ := Int.log 2 c₀) (A := α)
     (B := fun i ↦ -(Int.log 2 (c₁ i) : ℝ)) (C := β) (D := fun i ↦ (Int.log 2 (c₂ i) : ℝ) + 1)
     (fun P hP ↦ (Int.zpow_log_le_self Nat.one_lt_two hc₀).trans (hP0 P hP))
@@ -658,7 +667,7 @@ theorem summable_dyadicTuple_scale_time_freq_box {d : ℕ} {S : Set (Fin (d + 2)
     (hN : ∀ P ∈ S, 1 ≤ P 0) (hT_lo : ∀ P ∈ S, 1 / (4 * P 0) ≤ P 1)
     (hT_hi : ∀ P ∈ S, P 1 ≤ (P 0) ^ κ) (hQ_lo : ∀ P ∈ S, ∀ j : Fin d, 1 ≤ P j.succ.succ)
     (hQ_hi : ∀ P ∈ S, ∀ j : Fin d, P j.succ.succ ≤ P 0) {ε : ℝ} (hε : 0 < ε) :
-    Summable (fun p : S ↦ (p.1 0) ^ (-ε)) := by
+    Summable (fun p : S ↦ (p.val 0) ^ (-ε)) := by
   refine summable_dyadicTuple_rpow_box (k := d + 1) hS zero_lt_one
     (c₁ := Fin.cases (1 / 4) (fun _ ↦ 1)) (c₂ := fun _ ↦ 1)
     (α := Fin.cases (-1) (fun _ ↦ 0)) (β := Fin.cases κ (fun _ ↦ 1))
@@ -673,7 +682,7 @@ theorem summable_dyadicTuple_scale_time_freq_box {d : ℕ} {S : Set (Fin (d + 2)
 /-- Single dyadic scale summability (`S ⊆ dyadicTuple 1`, `1 ≤ P 0`). -/
 theorem summable_dyadicTuple_single_ge_one {S : Set (Fin 1 → ℝ)}
     (hS : S ⊆ dyadicTuple 1) (hP0 : ∀ P ∈ S, 1 ≤ P 0) {ε : ℝ} (hε : 0 < ε) :
-    Summable (fun p : S ↦ (p.1 0) ^ (-ε)) :=
+    Summable (fun p : S ↦ (p.val 0) ^ (-ε)) :=
   summable_dyadicTuple_rpow_box (k := 0) hS zero_lt_one
     (c₁ := Fin.elim0) (c₂ := Fin.elim0) (α := Fin.elim0) (β := Fin.elim0)
     (fun i ↦ Fin.elim0 i) hP0 (fun _ _ i ↦ Fin.elim0 i) (fun _ _ i ↦ Fin.elim0 i) hε
@@ -684,7 +693,7 @@ theorem summable_dyadicTuple_pair_rpow_box {S : Set (Fin 2 → ℝ)}
     (hS : S ⊆ dyadicTuple 2) {c₁ c₂ α β : ℝ} (hc₁ : 0 < c₁) (hP0 : ∀ P ∈ S, 1 ≤ P 0)
     (hlo : ∀ P ∈ S, c₁ * (P 0) ^ α ≤ P 1) (hhi : ∀ P ∈ S, P 1 ≤ c₂ * (P 0) ^ β)
     {ε : ℝ} (hε : 0 < ε) :
-    Summable (fun p : S ↦ (p.1 0) ^ (-ε)) :=
+    Summable (fun p : S ↦ (p.val 0) ^ (-ε)) :=
   summable_dyadicTuple_rpow_box (k := 1) hS zero_lt_one
     (c₁ := fun _ ↦ c₁) (c₂ := fun _ ↦ c₂) (α := fun _ ↦ α) (β := fun _ ↦ β) (fun _ ↦ hc₁) hP0
     (fun P hP i ↦ by fin_cases i; exact hlo P hP) (fun P hP i ↦ by fin_cases i; exact hhi P hP) hε
@@ -769,7 +778,7 @@ theorem exists_dyadicTuple_not_summable_counterexample :
     ∃ (S : Set (Fin 2 → ℝ)) (Φ : ℝ → (Fin 2 → ℝ) → ℝ) (Ψ : (Fin 2 → ℝ) → ℝ),
       S ⊆ dyadicTuple 2 ∧
       (∀ P ∈ S, Integrable (fun ω ↦ |Φ ω P|) μ ∧ (∫ ω, |Φ ω P| ∂μ) ≤ Ψ P) ∧
-      (∀ ε : ℝ, 0 < ε → ¬ Summable (fun p : S ↦ (p.1 0) ^ (-ε))) ∧
+      (∀ ε : ℝ, 0 < ε → ¬ Summable (fun p : S ↦ (p.val 0) ^ (-ε))) ∧
       (∀ ω ∈ Set.Icc (0 : ℝ) 1, ∀ (ε C : ℝ), ∃ P ∈ S, C * (P 0) ^ ε * Ψ P < Φ ω P) ∧
       (∀ ε : ℝ, ¬ ∀ᵐ ω ∂μ, ∃ C : ℝ, 0 < C ∧ ∀ P ∈ S, Φ ω P ≤ C * (P 0) ^ ε * Ψ P) := by
   dsimp only
@@ -800,7 +809,7 @@ theorem exists_dyadicTuple_not_summable_counterexample :
       ext ω; simp [Φ, hlog, k]
     rw [hfun]; refine ⟨hIcc.1, (hIcc.2.trans ?_).le⟩
     dsimp [Ψ]; field_simp [pow_ne_zero k two_ne_zero]; ring
-  have h_not_sum : ∀ ε : ℝ, 0 < ε → ¬ Summable (fun p : S ↦ (p.1 0) ^ (-ε)) := fun ε _ hsum ↦ by
+  have h_not_sum : ∀ ε : ℝ, 0 < ε → ¬ Summable (fun p : S ↦ (p.val 0) ^ (-ε)) := fun ε _ hsum ↦ by
     have hemb_inj : Function.Injective (fun m : ℕ ↦ (⟨seqP m, ⟨m, rfl⟩⟩ : S)) :=
       fun a b hab ↦ hseqP_inj (congr_arg Subtype.val hab)
     have hconst : Summable (fun _ : ℕ ↦ (1 : ℝ)) :=

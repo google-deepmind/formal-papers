@@ -43,6 +43,11 @@ space whose characteristic polynomial has at least one complex root with positiv
 - `Dynamics.exists_centerStable_adapted_spaces`.
 
 Every declaration in this module uses only standard Lean axioms.
+
+## References
+
+* Nikita Karagodin, Yury Polyanskiy, Philippe Rigollet, *Clustering in Causal Attention
+  Masking*, arXiv:2411.04990 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -106,15 +111,18 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 idempotent projection `P : E →L[ℝ] E`. -/
 noncomputable def idempotentProdEquiv {P : E →L[ℝ] E} (hP : IsIdempotentElem P) :
     (LinearMap.range (P : E →ₗ[ℝ] E) × LinearMap.ker (P : E →ₗ[ℝ] E)) ≃L[ℝ] E :=
-  ContinuousLinearEquiv.equivOfInverse
-    (((LinearMap.range (P : E →ₗ[ℝ] E)).subtypeL.comp (ContinuousLinearMap.fst ℝ _ _)) +
-      ((LinearMap.ker (P : E →ₗ[ℝ] E)).subtypeL.comp (ContinuousLinearMap.snd ℝ _ _)))
+  ContinuousLinearEquiv.ofContinuousLinearMap
+    (((LinearMap.range (P : E →ₗ[ℝ] E)).subtypeL.comp
+        (ContinuousLinearMap.fst ℝ _ (LinearMap.ker (P : E →ₗ[ℝ] E)))) +
+      ((LinearMap.ker (P : E →ₗ[ℝ] E)).subtypeL.comp
+        (ContinuousLinearMap.snd ℝ (LinearMap.range (P : E →ₗ[ℝ] E)) _)))
     ((P.codRestrict (LinearMap.range (P : E →ₗ[ℝ] E)) (fun v ↦ ⟨v, rfl⟩)).prod
       ((ContinuousLinearMap.id ℝ E - P).codRestrict (LinearMap.ker (P : E →ₗ[ℝ] E))
         (fun v ↦ by
           rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, sub_apply,
             ContinuousLinearMap.id_apply, map_sub, idempotent_apply_self' hP, sub_self])))
-    (fun ⟨⟨x, hx⟩, ⟨y, hy⟩⟩ ↦ by
+    (ContinuousLinearMap.ext fun v ↦ add_sub_cancel (P v) v)
+    (ContinuousLinearMap.ext fun ⟨⟨x, hx⟩, ⟨y, hy⟩⟩ ↦ by
       obtain ⟨w, rfl⟩ := hx
       rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe] at hy
       have hPw : P (P w + y) = P w := by
@@ -124,7 +132,6 @@ noncomputable def idempotentProdEquiv {P : E →L[ℝ] E} (hP : IsIdempotentElem
       · apply Subtype.ext
         change (P w + y) - P (P w + y) = y
         rw [hPw, add_sub_cancel_left])
-    (fun v ↦ add_sub_cancel (P v) v)
 
 /-- Definitional expansion of `Dynamics.idempotentProdEquiv`. -/
 lemma idempotentProdEquiv_def {P : E →L[ℝ] E} (hP : IsIdempotentElem P) :
@@ -256,7 +263,8 @@ theorem exists_shifted_dichotomy_of_charpoly_pos_re (A : E →L[ℝ] E)
       hu_vec.2 ((TauCeti.tensorEquivComplexification E).map_eq_zero_iff.mp hw0)
     have hAw : A.complexify w = z₀ • w := by
       dsimp [w]
-      rw [← TauCeti.tensorEquivComplexification_baseChange]
+      rw [← ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_complexify,
+        ← LinearMap.tensorEquivComplexification_baseChange]
       have hu_eq : (A : E →ₗ[ℝ] E).baseChange ℂ u = z₀ • u :=
         Module.End.mem_eigenspace_iff.mp hu_vec.1
       rw [hu_eq, map_smul]
@@ -405,7 +413,7 @@ private lemma hasDiscreteDichotomyWith_expEquiv_one {B P : E →L[ℝ] E} {K α�
       ‖NormedSpace.exp ((n : ℝ) • B) (P v)‖
           ≤ (K : ℝ) * Real.exp (-(α₀ : ℝ) * (n : ℝ)) * ‖v‖ := hs n (Nat.cast_nonneg n) v
       _ = (K : ℝ) * (Real.exp (-(α₀ : ℝ))) ^ n * ‖v‖ := by
-          rw [← Real.exp_nat_mul]; ring_nf
+          rw [← Real.exp_natCast_mul]; ring_nf
       _ ≤ max 1 (K : ℝ) * (Real.exp (-(α₀ : ℝ))) ^ n * ‖v‖ := by
           gcongr; exact le_max_right 1 _
   · rw [hTsymm_pow]
@@ -414,7 +422,7 @@ private lemma hasDiscreteDichotomyWith_expEquiv_one {B P : E →L[ℝ] E} {K α�
           ≤ (K : ℝ) * Real.exp ((α₀ : ℝ) * (-(n : ℝ))) * ‖v‖ :=
             hu (-(n : ℝ)) (neg_nonpos.mpr (Nat.cast_nonneg n)) v
       _ = (K : ℝ) * (Real.exp (-(α₀ : ℝ))) ^ n * ‖v‖ := by
-          rw [← Real.exp_nat_mul]; ring_nf
+          rw [← Real.exp_natCast_mul]; ring_nf
       _ ≤ max 1 (K : ℝ) * (Real.exp (-(α₀ : ℝ))) ^ n * ‖v‖ := by
           gcongr; exact le_max_right 1 _
 
@@ -522,9 +530,9 @@ theorem exists_centerStable_adapted_splitting (A : E →L[ℝ] E)
   let A_u_inv : LinearMap.ker (P : E →ₗ[ℝ] E) →L[ℝ] LinearMap.ker (P : E →ₗ[ℝ] E) :=
     (T.symm : E →L[ℝ] E).restrict hTsymm_ker
   let A_u : LinearMap.ker (P : E →ₗ[ℝ] E) ≃L[ℝ] LinearMap.ker (P : E →ₗ[ℝ] E) :=
-    ContinuousLinearEquiv.equivOfInverse A_u_fwd A_u_inv
-      (fun y ↦ Subtype.ext (T.symm_apply_apply (y : E)))
-      (fun y ↦ Subtype.ext (T.apply_symm_apply (y : E)))
+    ContinuousLinearEquiv.ofContinuousLinearMap A_u_fwd A_u_inv
+      (ContinuousLinearMap.ext fun y ↦ Subtype.ext (T.apply_symm_apply (y : E)))
+      (ContinuousLinearMap.ext fun y ↦ Subtype.ext (T.symm_apply_apply (y : E)))
   let α : ℝ := Real.exp (c - (α₀ : ℝ))
   let β : ℝ := Real.exp (c + (α₀ : ℝ))
   have hα_nonneg : 0 ≤ α := (Real.exp_pos _).le
@@ -550,7 +558,7 @@ theorem exists_centerStable_adapted_splitting (A : E →L[ℝ] E)
       _ = α * matherAdaptedNorm T_shift P lam (P w) := by rw [← Real.exp_add]; rfl
   · intro y
     have hy_sub : (y : E) - P (y : E) = (y : E) := by
-      have hy0 : P (y : E) = 0 := y.2
+      have hy0 : P (y : E) = 0 := y.property
       rw [hy0, sub_zero]
     change matherAdaptedNorm T_shift P lam (T.symm (y : E)) ≤
       β⁻¹ * matherAdaptedNorm T_shift P lam (y : E)

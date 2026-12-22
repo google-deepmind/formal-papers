@@ -68,6 +68,11 @@ commutative ring with its multiplicative-lattice and Noether-lattice instances.
   `Ideal.instIsPrincipallyGenerated`, `Ideal.instIsNoetherLattice`: canonical
   multiplicative-lattice and Noether-lattice structures on `Ideal R` for any commutative ring `R`,
   with concrete witnesses on `ZMod n` and `Localization.AtPrime (Ideal.span {(2 : ℤ)})`.
+
+## References
+
+* A. V. Bingi, *An Element $\phi$-$\delta$-Primary to another Element in Multiplicative
+  Lattices*, arXiv:2102.10149 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

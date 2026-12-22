@@ -60,6 +60,9 @@ concrete witnesses on $K_3 \mathbin{\square} K_3$ and the Petersen graph `KG(5, 
   175 (1970), 238–242. DOI: 10.1111/j.1749-6632.1970.tb45136.x.
 - E. R. van Dam, *Regular graphs with four eigenvalues*, Linear Algebra Appl. 226–228 (1995),
   139–162. DOI: 10.1016/0024-3795(94)00346-F.
+* Alexander L. Gavrilyuk, Vladislav V. Kabanov, *Strongly regular graphs decomposable into a
+  divisible design graph and a Hoffman coclique*, arXiv:2306.08369 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -260,11 +263,31 @@ theorem IsPrimitiveSRG.k_pos (hG : IsPrimitiveSRG G v k ℓ μ) : 0 < k :=
 theorem IsPrimitiveSRG.add_one_lt_k (hG : IsPrimitiveSRG G v k ℓ μ) : ℓ + 1 < k :=
   hG.isSRGWith.add_one_lt_k hG.μ_pos hG.k_add_one_lt_v
 
-/-- A primitive strongly regular graph has three distinct eigenvalues
-`k > srgEigPos k ℓ μ > srgEigNeg k ℓ μ`. -/
-theorem IsPrimitiveSRG.hasThreeEigenvalues [DecidableEq V] (hG : IsPrimitiveSRG G v k ℓ μ) :
-    G.HasThreeEigenvalues (k : ℝ) (srgEigPos k ℓ μ) (srgEigNeg k ℓ μ) :=
-  hG.isSRGWith.hasThreeEigenvalues hG.μ_pos hG.k_add_one_lt_v
+/-- For a primitive strongly regular graph, `srgEigNeg k ℓ μ < srgEigPos k ℓ μ`. -/
+theorem IsPrimitiveSRG.srgEigNeg_lt_srgEigPos (hG : IsPrimitiveSRG G v k ℓ μ) :
+    srgEigNeg k ℓ μ < srgEigPos k ℓ μ :=
+  hG.isSRGWith.srgEigNeg_lt_srgEigPos hG.μ_pos hG.k_add_one_lt_v
+
+/-- For a primitive strongly regular graph, `srgEigPos k ℓ μ < k`. -/
+theorem IsPrimitiveSRG.srgEigPos_lt_k (hG : IsPrimitiveSRG G v k ℓ μ) :
+    srgEigPos k ℓ μ < (k : ℝ) :=
+  hG.isSRGWith.srgEigPos_lt_k hG.μ_pos hG.k_add_one_lt_v
+
+/-- The adjacency spectrum of a primitive strongly regular graph consists precisely of
+`k`, `srgEigPos k ℓ μ`, and `srgEigNeg k ℓ μ`. -/
+theorem IsPrimitiveSRG.mem_adjSpectrum_iff [DecidableEq V] (hG : IsPrimitiveSRG G v k ℓ μ)
+    (θ : ℝ) :
+    θ ∈ G.adjSpectrum ↔ θ = (k : ℝ) ∨ θ = srgEigPos k ℓ μ ∨ θ = srgEigNeg k ℓ μ :=
+  hG.isSRGWith.mem_adjSpectrum_iff hG.μ_pos hG.k_add_one_lt_v θ
+
+/-- The adjacency spectrum multiset of a primitive strongly regular graph decomposes into
+multiplicity `1` at `k` and positive multiplicities at `srgEigPos k ℓ μ` and `srgEigNeg k ℓ μ`. -/
+theorem IsPrimitiveSRG.adjSpectrum_eq [DecidableEq V] (hG : IsPrimitiveSRG G v k ℓ μ) :
+    G.adjSpectrum =
+      Multiset.replicate 1 (k : ℝ) +
+        Multiset.replicate (G.adjSpectrum.count (srgEigPos k ℓ μ)) (srgEigPos k ℓ μ) +
+        Multiset.replicate (G.adjSpectrum.count (srgEigNeg k ℓ μ)) (srgEigNeg k ℓ μ) :=
+  hG.isSRGWith.adjSpectrum_eq hG.μ_pos hG.k_add_one_lt_v
 
 end IsPrimitiveSRGParams
 
@@ -423,10 +446,24 @@ theorem Iso.isHoffmanCoclique_iff {V W : Type*} [Fintype V] [DecidableEq V] [Non
   have hcardV : Fintype.card V = Fintype.card W := Fintype.card_congr e.toEquiv
   have heig : G.adjEigenvalues ⟨Fintype.card V - 1, Nat.sub_lt Fintype.card_pos Nat.one_pos⟩ =
       H.adjEigenvalues ⟨Fintype.card W - 1, Nat.sub_lt Fintype.card_pos Nat.one_pos⟩ := by
-    have hfun := congrFun e.adjEigenvalues_eq
-      ⟨Fintype.card V - 1, Nat.sub_lt Fintype.card_pos Nat.one_pos⟩
-    refine hfun.trans (congrArg H.adjEigenvalues (Fin.ext ?_))
-    simp [hcardV]
+    let iV : Fin (Fintype.card V) := ⟨Fintype.card V - 1, Nat.sub_lt Fintype.card_pos Nat.one_pos⟩
+    let iW : Fin (Fintype.card W) := ⟨Fintype.card W - 1, Nat.sub_lt Fintype.card_pos Nat.one_pos⟩
+    have hspec : G.adjSpectrum = H.adjSpectrum := e.adjSpectrum_eq
+    have hV_mem : G.adjEigenvalues iV ∈ H.adjSpectrum := by
+      rw [← hspec, G.adjSpectrum_def]
+      exact Multiset.mem_map_of_mem _ (Finset.mem_univ iV)
+    have hW_mem : H.adjEigenvalues iW ∈ G.adjSpectrum := by
+      rw [hspec, H.adjSpectrum_def]
+      exact Multiset.mem_map_of_mem _ (Finset.mem_univ iW)
+    rw [H.adjSpectrum_def] at hV_mem
+    rw [G.adjSpectrum_def] at hW_mem
+    obtain ⟨jW, _, hjW⟩ := Multiset.mem_map.mp hV_mem
+    obtain ⟨jV, _, hjV⟩ := Multiset.mem_map.mp hW_mem
+    refine le_antisymm ?_ ?_
+    · rw [← hjV]
+      exact G.adjEigenvalues_antitone (Nat.le_sub_one_of_lt jV.isLt)
+    · rw [← hjW]
+      exact H.adjEigenvalues_antitone (Nat.le_sub_one_of_lt jW.isLt)
   have hcardC : (C.map e.toEquiv.toEmbedding).card = C.card := Finset.card_map _
   simp only [hind_iff, hreg_iff, hcardC]
   rw [heig, hcardV]
@@ -441,19 +478,19 @@ theorem IsPrimitiveSRG.adjEigenvalues_last {V : Type*} [Fintype V] [DecidableEq 
   have hcard : 0 < Fintype.card V := hG.isSRGWith.card.symm ▸ Nat.zero_lt_of_lt hG.one_lt_card
   let idx : Fin (Fintype.card V) := ⟨Fintype.card V - 1, Nat.sub_lt hcard Nat.one_pos⟩
   change G.adjEigenvalues idx = srgEigNeg k ℓ μ
-  have hthree := hG.hasThreeEigenvalues
-  have hmem_lam : G.adjEigenvalues idx ∈ G.spectrumMultiset := by
-    rw [G.spectrumMultiset_eq_map_adjEigenvalues]
+  have hmem_lam : G.adjEigenvalues idx ∈ G.adjSpectrum := by
+    rw [G.adjSpectrum_def]
     exact Multiset.mem_map_of_mem _ (Finset.mem_univ idx)
-  have hmem_s : srgEigNeg k ℓ μ ∈ G.spectrumMultiset := hthree.mem_θ₂
-  rw [G.spectrumMultiset_eq_map_adjEigenvalues] at hmem_s
+  have hmem_s : srgEigNeg k ℓ μ ∈ G.adjSpectrum :=
+    (hG.mem_adjSpectrum_iff _).mpr (Or.inr (Or.inr rfl))
+  rw [G.adjSpectrum_def] at hmem_s
   obtain ⟨j, _, hj⟩ := Multiset.mem_map.mp hmem_s
   have hle : G.adjEigenvalues idx ≤ srgEigNeg k ℓ μ := by
     rw [← hj]
     exact G.adjEigenvalues_antitone (Nat.le_sub_one_of_lt j.isLt)
-  rcases hthree.mem_spectrum_imp _ hmem_lam with hk | hr | hs
-  · rw [hk] at hle; linarith [hthree.lt_left, hthree.lt_right]
-  · rw [hr] at hle; linarith [hthree.lt_left]
+  rcases (hG.mem_adjSpectrum_iff _).mp hmem_lam with hk | hr | hs
+  · rw [hk] at hle; linarith [hG.srgEigNeg_lt_srgEigPos, hG.srgEigPos_lt_k]
+  · rw [hr] at hle; linarith [hG.srgEigNeg_lt_srgEigPos]
   · exact hs
 
 /-- Characterization of `PaperLib.SimpleGraph.IsHoffmanCoclique` on a primitive strongly regular
@@ -575,7 +612,7 @@ theorem IsHoffmanCoclique.ne_univ {V : Type*} [Fintype V] [DecidableEq V] [Nonem
 theorem IsHoffmanCoclique.nonempty_compl {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {C : Finset V} (hC : IsHoffmanCoclique G C) :
     Cᶜ.Nonempty :=
-  Finset.nonempty_iff_ne_empty.mpr fun h ↦
+  Finset.ne_empty_iff_nonempty.mp fun h ↦
     hC.ne_univ (by rw [← compl_compl C, h, Finset.compl_empty])
 
 /-- In a primitive strongly regular graph containing a Hoffman coclique, the least eigenvalue
@@ -669,28 +706,28 @@ theorem induce_compl_isRegularOfDegree_of_isHoffmanCoclique {V : Type*} [Fintype
     {sNat : ℕ} (hs : srgEigNeg k ℓ μ = -(sNat : ℝ)) :
     (G.induce (Cᶜ : Set V)).IsRegularOfDegree (k - sNat) := by
   intro x
-  have hx_not : x.1 ∉ C := Finset.mem_coe.not.mp x.2
-  have hinter_real : ((G.neighborFinset x.1 ∩ C).card : ℝ) = (sNat : ℝ) := by
+  have hx_not : x.val ∉ C := Finset.mem_coe.not.mp x.property
+  have hinter_real : ((G.neighborFinset x.val ∩ C).card : ℝ) = (sNat : ℝ) := by
     have h := hC.card_neighborFinset_inter_eq hx_not
     rw [hG.adjEigenvalues_last, hs, neg_neg] at h
     exact h
-  have hinter : (G.neighborFinset x.1 ∩ C).card = sNat := by exact_mod_cast hinter_real
-  have hsplit := Finset.card_inter_add_card_sdiff (G.neighborFinset x.1) C
-  rw [G.card_neighborFinset_eq_degree, hG.isSRGWith.regular x.1, hinter] at hsplit
+  have hinter : (G.neighborFinset x.val ∩ C).card = sNat := by exact_mod_cast hinter_real
+  have hsplit := Finset.card_inter_add_card_sdiff (G.neighborFinset x.val) C
+  rw [G.card_neighborFinset_eq_degree, hG.isSRGWith.regular x.val, hinter] at hsplit
   rw [← card_neighborFinset_eq_degree]
   have hcard_eq : ((G.induce (Cᶜ : Set V)).neighborFinset x).card =
-      (G.neighborFinset x.1 \ C).card := by
-    refine Finset.card_bij (fun y _ ↦ y.1) ?_ ?_ ?_
+      (G.neighborFinset x.val \ C).card := by
+    refine Finset.card_bij (fun y _ ↦ y.val) ?_ ?_ ?_
     · intro y hy
       rw [mem_neighborFinset, induce_adj] at hy
       exact Finset.mem_sdiff.mpr
-        ⟨(G.mem_neighborFinset x.1 y.1).mpr hy, Finset.mem_coe.not.mp y.2⟩
+        ⟨(G.mem_neighborFinset x.val y.val).mpr hy, Finset.mem_coe.not.mp y.property⟩
     · intro y₁ _ y₂ _ h
       exact Subtype.ext h
     · intro w hw
       obtain ⟨hadj, hnot⟩ := Finset.mem_sdiff.mp hw
       exact ⟨⟨w, Finset.mem_coe.not.mpr hnot⟩,
-        (mem_neighborFinset _ _ _).mpr ((G.mem_neighborFinset x.1 w).mp hadj), rfl⟩
+        (mem_neighborFinset _ _ _).mpr ((G.mem_neighborFinset x.val w).mp hadj), rfl⟩
   omega
 
 end HoffmanCoclique
@@ -701,31 +738,39 @@ section ConcreteWitnesses
 
 /-- The $3 \times 3$ Rook's graph `K_3 □ K_3` is strongly regular with parameters `(9, 4, 1, 2)`.
 -/
-theorem isSRGWith_top_fin_three_boxProd :
-    ((⊤ : SimpleGraph (Fin 3)) □ (⊤ : SimpleGraph (Fin 3))).IsSRGWith 9 4 1 2 where
-  card := by decide
-  regular x := by
-    rw [← card_neighborFinset_eq_degree]
-    revert x
-    decide
-  of_adj u v huv := by
-    rw [← Set.toFinset_card]
-    revert u v huv
-    decide
-  of_not_adj u v hne hnadj := by
-    rw [← Set.toFinset_card]
-    revert u v hne hnadj
-    decide
+theorem isSRGWith_top_fin_three_boxProd
+    [inst : DecidableRel ((⊤ : SimpleGraph (Fin 3)) □ (⊤ : SimpleGraph (Fin 3))).Adj] :
+    ((⊤ : SimpleGraph (Fin 3)) □ (⊤ : SimpleGraph (Fin 3))).IsSRGWith 9 4 1 2 := by
+  let dec : DecidableRel ((⊤ : SimpleGraph (Fin 3)) □ (⊤ : SimpleGraph (Fin 3))).Adj :=
+    fun x y ↦ inferInstanceAs (Decidable (x.1 ≠ y.1 ∧ x.2 = y.2 ∨ x.2 ≠ y.2 ∧ x.1 = y.1))
+  have hinst : inst = dec := Subsingleton.elim _ _
+  subst hinst
+  refine
+    { card := by decide
+      regular := fun x ↦ by
+        rw [← card_neighborFinset_eq_degree]
+        revert x
+        decide
+      of_adj := fun u v huv ↦ by
+        rw [← Set.toFinset_card]
+        revert u v huv
+        decide
+      of_not_adj := fun u v hne hnadj ↦ by
+        rw [← Set.toFinset_card]
+        revert u v hne hnadj
+        decide }
 
 /-- The $3 \times 3$ Rook's graph `K_3 □ K_3` is a primitive strongly regular graph with
 parameters `(9, 4, 1, 2)`. -/
-theorem isPrimitiveSRG_top_fin_three_boxProd :
+theorem isPrimitiveSRG_top_fin_three_boxProd
+    [DecidableRel ((⊤ : SimpleGraph (Fin 3)) □ (⊤ : SimpleGraph (Fin 3))).Adj] :
     IsPrimitiveSRG ((⊤ : SimpleGraph (Fin 3)) □ (⊤ : SimpleGraph (Fin 3))) 9 4 1 2 :=
   (isPrimitiveSRG_iff_param _ 9 4 1 2).mpr
     ⟨isSRGWith_top_fin_three_boxProd, by decide, by decide, by decide⟩
 
 /-- The diagonal `{(0, 0), (1, 1), (2, 2)}` is a Hoffman coclique in `K_3 □ K_3`. -/
-theorem isHoffmanCoclique_top_fin_three_boxProd :
+theorem isHoffmanCoclique_top_fin_three_boxProd
+    [DecidableRel ((⊤ : SimpleGraph (Fin 3)) □ (⊤ : SimpleGraph (Fin 3))).Adj] :
     IsHoffmanCoclique ((⊤ : SimpleGraph (Fin 3)) □ (⊤ : SimpleGraph (Fin 3)))
       ({(0, 0), (1, 1), (2, 2)} : Finset (Fin 3 × Fin 3)) := by
   rw [isHoffmanCoclique_iff_isPrimitiveSRG isPrimitiveSRG_top_fin_three_boxProd]
@@ -752,11 +797,11 @@ theorem isSRGWith_kneserGraph_fin_five_two :
   regular s := by
     rw [← card_neighborFinset_eq_degree]
     have hcard_bij : ((kneserGraph (Fin 5) 2).neighborFinset s).card =
-        (s.1ᶜ.powersetCard 2).card := by
-      refine Finset.card_bij (fun t _ ↦ t.1) ?_ ?_ ?_
+        (s.valᶜ.powersetCard 2).card := by
+      refine Finset.card_bij (fun t _ ↦ t.val) ?_ ?_ ?_
       · intro t ht
         rw [mem_neighborFinset, kneserGraph_adj_iff_disjoint (by omega)] at ht
-        exact Finset.mem_powersetCard.mpr ⟨Finset.subset_compl_iff_disjoint_left.mpr ht, t.2⟩
+        exact Finset.mem_powersetCard.mpr ⟨Finset.subset_compl_iff_disjoint_left.mpr ht, t.property⟩
       · intro t₁ _ t₂ _ h
         exact Subtype.ext h
       · intro u hu
@@ -764,59 +809,59 @@ theorem isSRGWith_kneserGraph_fin_five_two :
         refine ⟨⟨u, hcard⟩, ?_, rfl⟩
         rw [mem_neighborFinset, kneserGraph_adj_iff_disjoint (by omega)]
         exact Finset.subset_compl_iff_disjoint_left.mp hsub
-    have hcompl_card : s.1ᶜ.card = 3 := by
-      rw [Finset.card_compl, Fintype.card_fin, s.2]
+    have hcompl_card : s.valᶜ.card = 3 := by
+      rw [Finset.card_compl, Fintype.card_fin, s.property]
     rw [hcard_bij, Finset.card_powersetCard, hcompl_card]
     decide
   of_adj s t hadj := by
     rw [kneserGraph_adj_iff_disjoint (by omega)] at hadj
-    have hu_card : (s.1 ∪ t.1).card = 4 := by
-      rw [Finset.card_union_of_disjoint hadj, s.2, t.2]
-    have hcompl_card : (s.1 ∪ t.1)ᶜ.card = 1 := by
+    have hu_card : (s.val ∪ t.val).card = 4 := by
+      rw [Finset.card_union_of_disjoint hadj, s.property, t.property]
+    have hcompl_card : (s.val ∪ t.val)ᶜ.card = 1 := by
       rw [Finset.card_compl, Fintype.card_fin, hu_card]
     have hempty : IsEmpty ((kneserGraph (Fin 5) 2).commonNeighbors s t) := ⟨fun ⟨u, hu⟩ ↦ by
       rw [mem_commonNeighbors] at hu
       have hds := (kneserGraph_adj_iff_disjoint (by omega) s u).mp hu.1
       have hdt := (kneserGraph_adj_iff_disjoint (by omega) t u).mp hu.2
-      have hsub : u.1 ⊆ (s.1 ∪ t.1)ᶜ := Finset.subset_compl_iff_disjoint_left.mpr
+      have hsub : u.val ⊆ (s.val ∪ t.val)ᶜ := Finset.subset_compl_iff_disjoint_left.mpr
         (Finset.disjoint_union_left.mpr ⟨hds, hdt⟩)
       have hle := Finset.card_le_card hsub
-      rw [u.2, hcompl_card] at hle
+      rw [u.property, hcompl_card] at hle
       omega⟩
     exact Fintype.card_eq_zero
   of_not_adj s t hne hnadj := by
     rw [kneserGraph_adj_iff_disjoint (by omega), Finset.not_disjoint_iff_nonempty_inter] at hnadj
-    have hinter_pos : 1 ≤ (s.1 ∩ t.1).card := Finset.card_pos.mpr hnadj
-    have hinter_lt : (s.1 ∩ t.1).card < 2 := by
+    have hinter_pos : 1 ≤ (s.val ∩ t.val).card := Finset.card_pos.mpr hnadj
+    have hinter_lt : (s.val ∩ t.val).card < 2 := by
       by_contra hge
-      have hle : 2 ≤ (s.1 ∩ t.1).card := by omega
-      have hs_eq : s.1 ∩ t.1 = s.1 :=
-        Finset.eq_of_subset_of_card_le Finset.inter_subset_left (by rw [s.2]; exact hle)
-      have ht_eq : s.1 ∩ t.1 = t.1 :=
-        Finset.eq_of_subset_of_card_le Finset.inter_subset_right (by rw [t.2]; exact hle)
+      have hle : 2 ≤ (s.val ∩ t.val).card := by omega
+      have hs_eq : s.val ∩ t.val = s.val :=
+        Finset.eq_of_subset_of_card_le Finset.inter_subset_left (by rw [s.property]; exact hle)
+      have ht_eq : s.val ∩ t.val = t.val :=
+        Finset.eq_of_subset_of_card_le Finset.inter_subset_right (by rw [t.property]; exact hle)
       exact hne (Subtype.ext (hs_eq.symm.trans ht_eq))
-    have hinter_eq : (s.1 ∩ t.1).card = 1 := by omega
-    have hunion_card : (s.1 ∪ t.1).card = 3 := by
-      have h := Finset.card_union_add_card_inter s.1 t.1
-      rw [s.2, t.2, hinter_eq] at h
+    have hinter_eq : (s.val ∩ t.val).card = 1 := by omega
+    have hunion_card : (s.val ∪ t.val).card = 3 := by
+      have h := Finset.card_union_add_card_inter s.val t.val
+      rw [s.property, t.property, hinter_eq] at h
       omega
-    have hcompl_card : (s.1 ∪ t.1)ᶜ.card = 2 := by
+    have hcompl_card : (s.val ∪ t.val)ᶜ.card = 2 := by
       rw [Finset.card_compl, Fintype.card_fin, hunion_card]
-    let u₀ : {u : Finset (Fin 5) // u.card = 2} := ⟨(s.1 ∪ t.1)ᶜ, hcompl_card⟩
+    let u₀ : {u : Finset (Fin 5) // u.card = 2} := ⟨(s.val ∪ t.val)ᶜ, hcompl_card⟩
     have hu₀_mem : u₀ ∈ (kneserGraph (Fin 5) 2).commonNeighbors s t := by
       rw [mem_commonNeighbors, kneserGraph_adj_iff_disjoint (by omega),
         kneserGraph_adj_iff_disjoint (by omega)]
       have hdisj :=
-        Finset.subset_compl_iff_disjoint_left.mp (Finset.Subset.rfl : u₀.1 ⊆ (s.1 ∪ t.1)ᶜ)
+        Finset.subset_compl_iff_disjoint_left.mp (Finset.Subset.rfl : u₀.val ⊆ (s.val ∪ t.val)ᶜ)
       exact Finset.disjoint_union_left.mp hdisj
     have huniq : Unique ((kneserGraph (Fin 5) 2).commonNeighbors s t) :=
       { default := ⟨u₀, hu₀_mem⟩
         uniq := fun ⟨u, hu⟩ ↦ Subtype.ext <| Subtype.ext <| by
           rw [mem_commonNeighbors, kneserGraph_adj_iff_disjoint (by omega),
             kneserGraph_adj_iff_disjoint (by omega)] at hu
-          have hsub : u.1 ⊆ (s.1 ∪ t.1)ᶜ := Finset.subset_compl_iff_disjoint_left.mpr
+          have hsub : u.val ⊆ (s.val ∪ t.val)ᶜ := Finset.subset_compl_iff_disjoint_left.mpr
             (Finset.disjoint_union_left.mpr hu)
-          exact Finset.eq_of_subset_of_card_le hsub (by rw [u.2, hcompl_card]) }
+          exact Finset.eq_of_subset_of_card_le hsub (by rw [u.property, hcompl_card]) }
     exact Fintype.card_unique
 
 /-- The Petersen graph `kneserGraph (Fin 5) 2` is a primitive strongly regular graph with
@@ -831,15 +876,15 @@ theorem isPrimitiveSRG_kneserGraph_fin_five_two :
 theorem isHoffmanCoclique_kneserGraph_fin_five_two :
     let _hne : Nonempty {s : Finset (Fin 5) // s.card = 2} := ⟨⟨{0, 1}, by decide⟩⟩
     IsHoffmanCoclique (kneserGraph (Fin 5) 2)
-      (Finset.univ.filter fun s : {s : Finset (Fin 5) // s.card = 2} ↦ (0 : Fin 5) ∈ s.1) := by
+      (Finset.univ.filter fun s : {s : Finset (Fin 5) // s.card = 2} ↦ (0 : Fin 5) ∈ s.val) := by
   intro _hne
   let C : Finset {s : Finset (Fin 5) // s.card = 2} :=
-    Finset.univ.filter fun s ↦ (0 : Fin 5) ∈ s.1
+    Finset.univ.filter fun s ↦ (0 : Fin 5) ∈ s.val
   rw [isHoffmanCoclique_iff_isPrimitiveSRG isPrimitiveSRG_kneserGraph_fin_five_two]
   have hind : (kneserGraph (Fin 5) 2).IsIndepSet (C : Set {s : Finset (Fin 5) // s.card = 2}) := by
     intro s hs t ht _ hadj
-    have hs0 : (0 : Fin 5) ∈ s.1 := (Finset.mem_filter.mp hs).2
-    have ht0 : (0 : Fin 5) ∈ t.1 := (Finset.mem_filter.mp ht).2
+    have hs0 : (0 : Fin 5) ∈ s.val := (Finset.mem_filter.mp hs).2
+    have ht0 : (0 : Fin 5) ∈ t.val := (Finset.mem_filter.mp ht).2
     exact Finset.disjoint_left.mp hadj.2 hs0 ht0
   have hcardC : C.card = 4 := by
     have hbij : (Finset.univ.erase (0 : Fin 5)).card = C.card := by
@@ -855,10 +900,10 @@ theorem isHoffmanCoclique_kneserGraph_fin_five_two :
         · exact absurd h0 (Finset.mem_erase.mp hx₁).1
         · exact Finset.mem_singleton.mp h12
       · intro s hs
-        have hs0 : (0 : Fin 5) ∈ s.1 := (Finset.mem_filter.mp hs).2
-        have h1 : (s.1.erase 0).card = 1 := by rw [Finset.card_erase_of_mem hs0, s.2]
+        have hs0 : (0 : Fin 5) ∈ s.val := (Finset.mem_filter.mp hs).2
+        have h1 : (s.val.erase 0).card = 1 := by rw [Finset.card_erase_of_mem hs0, s.property]
         obtain ⟨x, hx⟩ := Finset.card_eq_one.mp h1
-        have hx_mem : x ∈ s.1.erase 0 := by rw [hx]; exact Finset.mem_singleton_self x
+        have hx_mem : x ∈ s.val.erase 0 := by rw [hx]; exact Finset.mem_singleton_self x
         have hx0 : x ≠ 0 := (Finset.mem_erase.mp hx_mem).1
         refine ⟨x, Finset.mem_erase.mpr ⟨hx0, Finset.mem_univ _⟩, Subtype.ext ?_⟩
         rw [← Finset.insert_erase hs0, hx]

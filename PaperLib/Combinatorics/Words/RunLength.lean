@@ -380,13 +380,13 @@ lemma isMultus_def (ω : List Bool) :
 /-- Decidability of `List.IsMultus`. -/
 instance instDecidablePredIsMultus : DecidablePred IsMultus := fun ω ↦
   decidable_of_iff
-    (∀ i : Fin ω.length, ω[i.1] = true →
-      (if h : 0 < i.1 then ω[i.1 - 1] = true else False) ∨
-      (if h : i.1 + 1 < ω.length then ω[i.1 + 1] = true else False))
+    (∀ i : Fin ω.length, ω[i.val] = true →
+      (if h : 0 < i.val then ω[i.val - 1] = true else False) ∨
+      (if h : i.val + 1 < ω.length then ω[i.val + 1] = true else False))
     ⟨fun h i hi hval ↦ (h ⟨i, hi⟩ hval).elim
       (fun hL ↦ by split_ifs at hL with h0; exact Or.inl ⟨h0, hL⟩)
       (fun hR ↦ by split_ifs at hR with h1; exact Or.inr ⟨h1, hR⟩),
-    fun h i hval ↦ (h i.1 i.2 hval).elim
+    fun h i hval ↦ (h i.val i.isLt hval).elim
       (fun ⟨h0, hp⟩ ↦ Or.inl (by simp [h0, hp]))
       (fun ⟨h1, hn⟩ ↦ Or.inr (by simp [h1, hn]))⟩
 
@@ -806,11 +806,11 @@ theorem cantorVal_eq_sum (ϑ : ℝ) (ω : List Bool) :
   | nil => simp
   | cons b ω ih =>
     change cantorVal ϑ (b :: ω) =
-      (1 - ϑ) * ∑ i : Fin (ω.length + 1), (if (b :: ω)[i.1] then ϑ ^ (i : ℕ) else 0)
+      (1 - ϑ) * ∑ i : Fin (ω.length + 1), (if (b :: ω)[i.val] then ϑ ^ (i : ℕ) else 0)
     rw [Fin.sum_univ_succ]
     simp only [Fin.val_zero, getElem_cons_zero, pow_zero, Fin.val_succ, getElem_cons_succ,
       pow_succ']
-    have htail : (∑ x : Fin ω.length, if ω[x.1] then ϑ * ϑ ^ (x : ℕ) else 0) =
+    have htail : (∑ x : Fin ω.length, if ω[x.val] then ϑ * ϑ ^ (x : ℕ) else 0) =
         ϑ * ∑ x : Fin ω.length, if ω[x] then ϑ ^ (x : ℕ) else 0 := by
       rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun x _ ↦ ?_

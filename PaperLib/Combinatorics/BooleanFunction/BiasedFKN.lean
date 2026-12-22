@@ -49,6 +49,11 @@ product measure $\mu_p$ on a finite ground type $X$:
   `BooleanFunction.monotoneBiasedFKNConst`, `BooleanFunction.monotoneBiasedFKNConst_pos`,
   `BooleanFunction.exists_dictator_or_const_of_pBiasedFourierTail_le`,
   `BooleanFunction.exists_star_or_const_of_isUpperSet_pBiasedFourierTail_le`
+
+## References
+
+* Fan Chang, Hong Liu, Miao Liu, *A sharp $p$-biased product bound for $r$-cross-intersecting
+  families*, arXiv:2606.15618 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -565,7 +570,7 @@ private lemma sum_affineCoeff_basis (p c₀ : ℝ) (c : X → ℝ) (A : Finset X
     Finset.sum_eq_zero fun S hS ↦ by
       have hc := (Finset.mem_filter.mp hS).2
       simp [affineCoeff, show S ≠ ∅ by intro h; rw [h] at hc; simp at hc, show S.card ≠ 1 by omega]
-  rw [h2, h3, add_zero, add_zero]; simp [affineCoeff, Finset.singleton_ne_empty]
+  rw [h2, h3, add_zero, add_zero]; simp [affineCoeff]
 
 private def quadCoeff (p a₀ : ℝ) (a : X → ℝ) (S : Finset X) : ℝ :=
   if S = ∅ then a₀ ^ 2 + (∑ x : X, (a x) ^ 2) - 1
@@ -595,8 +600,9 @@ private lemma sum_quadCoeff_basis {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1)
       simp only [quadCoeff, hNe, hc, ↓reduceIte, OfNat.ofNat_ne_one, pBiasedBasis_def,
         Finset.prod_mul_distrib, mul_assoc]
   rw [h3, add_zero, h2]
-  simp only [quadCoeff, ↓reduceIte, pBiasedBasis_empty, mul_one, Finset.singleton_ne_empty,
-    Finset.card_singleton, Finset.sum_singleton, pBiasedBasis_singleton]
+  simp only [quadCoeff, ↓reduceIte, pBiasedBasis_empty, mul_one, Finset.Nonempty.ne_empty,
+    Finset.singleton_nonempty, Finset.card_singleton, Finset.sum_singleton,
+    pBiasedBasis_singleton]
   have hSq := sq_sum_eq_add_powersetCard_two (Finset.univ : Finset X)
     (fun x ↦ a x * GlobalHypercontractivity.pBiasedChar p x A)
   have hDiag : (∑ x : X, (a x * GlobalHypercontractivity.pBiasedChar p x A) ^ 2) =
@@ -641,7 +647,7 @@ private lemma parseval_linearSqSubOne_ge {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1)
     have hSing : (∑ x : X, (pBiasedFourierCoeff p Y {x}) ^ 2) =
         ∑ x : X, (a x) ^ 2 * (2 * a₀ + γ * a x) ^ 2 :=
       Finset.sum_congr rfl fun x _ ↦ by
-        rw [hYCoeff {x}]; simp [quadCoeff, Finset.singleton_ne_empty, γ]; ring
+        rw [hYCoeff {x}]; simp [quadCoeff, γ]; ring
     have hPair : (∑ S ∈ (Finset.univ : Finset X).powersetCard 2, (pBiasedFourierCoeff p Y S) ^ 2) =
         2 * ∑ x : X, ∑ y ∈ Finset.univ.erase x, (a x) ^ 2 * (a y) ^ 2 := by
       have hL : (∑ S ∈ (Finset.univ : Finset X).powersetCard 2, (pBiasedFourierCoeff p Y S) ^ 2) =
@@ -763,7 +769,7 @@ private lemma expect_sq_sub_affine_eq {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1)
     simp [affineCoeff, a₀]
   have h1 : (∑ x : X, (pBiasedFourierCoeff p f {x} - affineCoeff c₀ c {x}) ^ 2) =
       ∑ x : X, (a x - c x) ^ 2 :=
-    Finset.sum_congr rfl fun x _ ↦ by simp [affineCoeff, Finset.singleton_ne_empty, a]
+    Finset.sum_congr rfl fun x _ ↦ by simp [affineCoeff, a]
   have hTail :
       (∑ S ∈ (Finset.univ : Finset X).powersetCard 2,
         (pBiasedFourierCoeff p f S - affineCoeff c₀ c S) ^ 2) +

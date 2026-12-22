@@ -30,6 +30,11 @@ of singular subspaces inside a fixed singular subspace (`PolarSpace.SingularSubs
 - `PolarSpace.HasSingularVeblenYoung`, `PolarSpace.SingularSubspace.mem_supOfIsPerp_iff`,
   `PolarSpace.SingularSubspace.Sub`: Veblen–Young incidence inside singular subspaces, interval
   joins $X \sqcup Y$, and Dedekind modularity on sub-intervals $[ \bot, M ]$.
+
+## References
+
+* Antonio Pasini, *Computations regarding certain graphs associated to finite polar spaces*,
+  arXiv:2105.12616 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

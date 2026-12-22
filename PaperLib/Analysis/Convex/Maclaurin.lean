@@ -61,6 +61,11 @@ equality characterization via two-coordinate Robin-Hood averaging transfers:
   `Finset.esymmSum_fin2_k1_sharpness_witness`,
   `Finset.esymmSum_fin3_robinHood_pos_sharpness_witness`,
   `Finset.esymmSum_fin3_nonneg_sharpness_witness`.
+
+## References
+
+* Jun Gao, Suyun Jiang, Hong Liu, Maya Sankar, *Generalized Ramsey--Tur\'an density for
+  cliques*, arXiv:2403.12919 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

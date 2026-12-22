@@ -36,6 +36,11 @@ axioms:
 * `SimpleGraph.treewidth_completeBipartiteGraph_fin_zero_left`
 * `SimpleGraph.treewidth_completeBipartiteGraph_fin_zero_right`
 * `SimpleGraph.not_hasTreewidthLe_completeBipartiteGraph_fin_two_three_one`
+
+## References
+
+* Llorenç Balada Gaggioli, Didier Henrion, Milan Korda, *Global optimization of low-rank
+  polynomials*, arXiv:2512.08394 (2025) (source licensed under CC BY 4.0).
 -/
 
 namespace SimpleGraph
@@ -185,11 +190,11 @@ public theorem isMinor_completeGraph_completeBipartiteGraph_fin
       rw [hBi, connected_iff]
       let base : S := ⟨Sum.inl ⟨i.val, by omega⟩, Set.mem_insert _ _⟩
       have to_base (z : S) : (G.induce S).Reachable base z := by
-        rcases z.2 with hz | hz
+        rcases z.property with hz | hz
         · exact (Subtype.ext hz.symm : base = z) ▸ .refl base
         · rw [Set.mem_singleton_iff] at hz
           have hadj : (G.induce S).Adj base z := by
-            change G.Adj base.1 z.1
+            change G.Adj base.val z.val
             simp [G, base, hz, completeBipartiteGraph_adj]
           exact Adj.reachable hadj
       exact ⟨fun a b ↦ (to_base a).symm.trans (to_base b), ⟨base⟩⟩

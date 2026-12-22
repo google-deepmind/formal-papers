@@ -73,6 +73,12 @@ Gaussian Borel probability measures (`ProbabilityTheory.gaussianReal`), covering
 * `InformationTheory.symmetricGaussianMixture`,
   `InformationTheory.exists_nonGaussian_klDiv_gaussianReal_lt`: non-Gaussian bimodal witness
   exercising both branches of the finite-entropy optimality characterization.
+
+## References
+
+* Seyyed Ali Hashemi, Marco Mondelli, Arman Fazeli, Alexander Vardy, John Cioffi, et al.,
+  *Parallelism versus Latency in Simplified Successive-Cancellation Decoding of Polar Codes*,
+  arXiv:2012.13378 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

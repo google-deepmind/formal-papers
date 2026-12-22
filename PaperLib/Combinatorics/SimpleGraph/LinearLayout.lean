@@ -71,6 +71,11 @@ edge decompositions), together with exact edge-count and maximum-average-degree 
   `SimpleGraph.not_hasQueueNumberLe_one_completeGraph_fin_four`,
   `SimpleGraph.hasStackNumberLe_one_cycleGraph_four`,
   `SimpleGraph.hasQueueNumberLe_one_cycleGraph_four`
+
+## References
+
+* Kevin Hendrey, David R. Wood, *Defective and Clustered Choosability of Sparse Graphs*,
+  arXiv:1806.07040 (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -299,35 +304,35 @@ theorem HasQueueNumberLe.mono {G' G : SimpleGraph V} {k : ℕ} (h : G.HasQueueNu
 
 private lemma sup_extend_fin {k₁ k₂ : ℕ} (hle : k₁ ≤ k₂) (H : Fin k₁ → SimpleGraph V) :
     ⨆ i : Fin k₁, H i ≤
-      ⨆ j : Fin k₂, if hj : j.1 < k₁ then H ⟨j.1, hj⟩ else ⊥ := by
+      ⨆ j : Fin k₂, if hj : j.val < k₁ then H ⟨j.val, hj⟩ else ⊥ := by
   refine iSup_le fun i ↦ ?_
-  have hj : (⟨i.1, lt_of_lt_of_le i.isLt hle⟩ : Fin k₂).1 < k₁ := i.isLt
+  have hj : (⟨i.val, lt_of_lt_of_le i.isLt hle⟩ : Fin k₂).val < k₁ := i.isLt
   have heq :
-      (if hj : (⟨i.1, lt_of_lt_of_le i.isLt hle⟩ : Fin k₂).1 < k₁ then H ⟨i.1, hj⟩ else ⊥) =
+      (if hj : (⟨i.val, lt_of_lt_of_le i.isLt hle⟩ : Fin k₂).val < k₁ then H ⟨i.val, hj⟩ else ⊥) =
         H i := dite_eq_left hj
-  exact heq ▸ le_iSup (fun j : Fin k₂ ↦ if hj : j.1 < k₁ then H ⟨j.1, hj⟩ else ⊥)
-    ⟨i.1, lt_of_lt_of_le i.isLt hle⟩
+  exact heq ▸ le_iSup (fun j : Fin k₂ ↦ if hj : j.val < k₁ then H ⟨j.val, hj⟩ else ⊥)
+    ⟨i.val, lt_of_lt_of_le i.isLt hle⟩
 
 /-- Monotonicity of `SimpleGraph.HasStackNumberLe` in the number of pages `k`. -/
 theorem HasStackNumberLe.mono_stack {G : SimpleGraph V} {k₁ k₂ : ℕ}
     (h : G.HasStackNumberLe k₁) (hle : k₁ ≤ k₂) : G.HasStackNumberLe k₂ := by
   obtain ⟨π, hπ, H, hH, hcov⟩ := h
-  refine ⟨π, hπ, fun j ↦ if hj : j.1 < k₁ then H ⟨j.1, hj⟩ else ⊥, fun j ↦ ?_,
+  refine ⟨π, hπ, fun j ↦ if hj : j.val < k₁ then H ⟨j.val, hj⟩ else ⊥, fun j ↦ ?_,
     hcov.trans (sup_extend_fin hle H)⟩
   dsimp only
   split_ifs with hj
-  · exact hH ⟨j.1, hj⟩
+  · exact hH ⟨j.val, hj⟩
   · exact bot_isStackPage π
 
 /-- Monotonicity of `SimpleGraph.HasQueueNumberLe` in the number of pages `k`. -/
 theorem HasQueueNumberLe.mono_queue {G : SimpleGraph V} {k₁ k₂ : ℕ}
     (h : G.HasQueueNumberLe k₁) (hle : k₁ ≤ k₂) : G.HasQueueNumberLe k₂ := by
   obtain ⟨π, hπ, H, hH, hcov⟩ := h
-  refine ⟨π, hπ, fun j ↦ if hj : j.1 < k₁ then H ⟨j.1, hj⟩ else ⊥, fun j ↦ ?_,
+  refine ⟨π, hπ, fun j ↦ if hj : j.val < k₁ then H ⟨j.val, hj⟩ else ⊥, fun j ↦ ?_,
     hcov.trans (sup_extend_fin hle H)⟩
   dsimp only
   split_ifs with hj
-  · exact hH ⟨j.1, hj⟩
+  · exact hH ⟨j.val, hj⟩
   · exact bot_isQueuePage π
 
 private lemma le_iSup_comap_of_copy {k : ℕ} {H : SimpleGraph W} {G : SimpleGraph V}
@@ -468,12 +473,12 @@ private noncomputable def orderEquivFin [Fintype V] {π : V → ℕ}
     fun v ↦ φ.symm ⟨π v, Finset.mem_image_of_mem π (Finset.mem_univ v)⟩
   have hf_inj : Function.Injective f := fun u v huv ↦ by
     have heq : π u = π v := by
-      simpa [f] using congrArg (fun x ↦ (φ x).1) huv
+      simpa [f] using congrArg (fun x ↦ (φ x).val) huv
     exact hπ heq
   Equiv.ofBijective f ((Fintype.bijective_iff_injective_and_card f).mpr ⟨hf_inj, by simp⟩)
 
 private lemma orderEquivFin_lt_iff [Fintype V] {π : V → ℕ} (hπ : Function.Injective π)
-    (u v : V) : (orderEquivFin hπ u).1 < (orderEquivFin hπ v).1 ↔ π u < π v := by
+    (u v : V) : (orderEquivFin hπ u).val < (orderEquivFin hπ v).val ↔ π u < π v := by
   dsimp [orderEquivFin]
   change (Finset.orderIsoOfFin _ _).symm ⟨π u, _⟩ <
     (Finset.orderIsoOfFin _ _).symm ⟨π v, _⟩ ↔ π u < π v
@@ -570,7 +575,7 @@ private lemma edgePartition_of_disjoint_iSup {k : ℕ} {G : SimpleGraph V}
       ∀ i : Fin k,
         SimpleGraph.fromEdgeSet {x | ∃ hx : x ∈ G.edgeSet, c ⟨x, hx⟩ = i} = H i := by
   classical
-  have hex : ∀ x : G.edgeSet, ∃ i : Fin k, x.1 ∈ (H i).edgeSet := fun ⟨x, hx⟩ ↦ by
+  have hex : ∀ x : G.edgeSet, ∃ i : Fin k, x.val ∈ (H i).edgeSet := fun ⟨x, hx⟩ ↦ by
     have hx' : x ∈ (⨆ i, H i).edgeSet := heq ▸ hx
     rwa [edgeSet_iSup, Set.mem_iUnion] at hx'
   let c : G.edgeSet → Fin k := fun x ↦ Classical.choose (hex x)
@@ -639,24 +644,25 @@ variable {V : Type*}
 
 private lemma card_edgeFinset_stackPage_fin_boundary {n : ℕ} (hn3 : 3 ≤ n)
     {H : SimpleGraph (Fin n)} [DecidableRel H.Adj]
-    (hbd : ∀ a b : Fin n, H.Adj a b → a.1 < b.1 → b.1 = a.1 + 1 ∨ (a.1 = 0 ∧ b.1 = n - 1)) :
+    (hbd : ∀ a b : Fin n, H.Adj a b → a.val < b.val →
+        b.val = a.val + 1 ∨ (a.val = 0 ∧ b.val = n - 1)) :
     #H.edgeFinset ≤ n := by
   let f : Sym2 (Fin n) → ℕ := Sym2.lift
     ⟨fun a b : Fin n ↦
-      if a.1 < b.1 then (if b.1 = a.1 + 1 then a.1 else n - 1)
-      else if b.1 < a.1 then (if a.1 = b.1 + 1 then b.1 else n - 1)
+      if a.val < b.val then (if b.val = a.val + 1 then a.val else n - 1)
+      else if b.val < a.val then (if a.val = b.val + 1 then b.val else n - 1)
       else 0,
     fun a b ↦ by
-      by_cases hab : a.1 < b.1
-      · have hba : ¬ (b.1 < a.1) := not_lt_of_gt hab
+      by_cases hab : a.val < b.val
+      · have hba : ¬ (b.val < a.val) := not_lt_of_gt hab
         simp [hab, hba]
-      · by_cases hba : b.1 < a.1
+      · by_cases hba : b.val < a.val
         · simp [hab, hba]
         · have heq : a = b := Fin.ext (by omega)
           subst heq; simp⟩
   have hf_mem : ∀ e ∈ H.edgeFinset, f e ∈ Finset.range n := fun e he ↦ by
     induction e with
-    | h a b =>
+    | mk a b =>
       have hadj : H.Adj a b := mem_edgeFinset.mp he
       have hne : a ≠ b := hadj.ne
       rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hlt
@@ -664,7 +670,7 @@ private lemma card_edgeFinset_stackPage_fin_boundary {n : ℕ} (hn3 : 3 ≤ n)
         split_ifs with h1
         · omega
         · omega
-      · have hnot : ¬ a.1 < b.1 := not_lt_of_gt hlt
+      · have hnot : ¬ a.val < b.val := not_lt_of_gt hlt
         simp only [f, Sym2.lift_mk, hnot, hlt, ↓reduceIte, Finset.mem_range]
         split_ifs with h1
         · omega
@@ -672,18 +678,18 @@ private lemma card_edgeFinset_stackPage_fin_boundary {n : ℕ} (hn3 : 3 ≤ n)
   have hf_inj : Set.InjOn f (H.edgeFinset : Set (Sym2 (Fin n))) := by
     intro e₁ he₁ e₂ he₂ heq
     induction e₁ with
-    | h a₁ b₁ =>
+    | mk a₁ b₁ =>
       induction e₂ with
-      | h a₂ b₂ =>
+      | mk a₂ b₂ =>
         have hadj₁ : H.Adj a₁ b₁ := mem_edgeFinset.mp (Finset.mem_coe.mp he₁)
         have hadj₂ : H.Adj a₂ b₂ := mem_edgeFinset.mp (Finset.mem_coe.mp he₂)
-        wlog hlt₁ : a₁.1 < b₁.1 generalizing a₁ b₁
-        · have hlt₁' : b₁.1 < a₁.1 := by
+        wlog hlt₁ : a₁.val < b₁.val generalizing a₁ b₁
+        · have hlt₁' : b₁.val < a₁.val := by
             have := Fin.val_ne_of_ne hadj₁.ne; omega
           simpa [Sym2.eq_swap] using this b₁ a₁ (by simpa [Sym2.eq_swap] using he₁)
             (by simpa [Sym2.eq_swap] using heq) hadj₁.symm hlt₁'
-        wlog hlt₂ : a₂.1 < b₂.1 generalizing a₂ b₂
-        · have hlt₂' : b₂.1 < a₂.1 := by
+        wlog hlt₂ : a₂.val < b₂.val generalizing a₂ b₂
+        · have hlt₂' : b₂.val < a₂.val := by
             have := Fin.val_ne_of_ne hadj₂.ne; omega
           simpa [Sym2.eq_swap] using this b₂ a₂ (by simpa [Sym2.eq_swap] using he₂)
             hadj₂.symm (by simpa [Sym2.eq_swap] using heq) hlt₂'
@@ -695,10 +701,10 @@ private lemma card_edgeFinset_stackPage_fin_boundary {n : ℕ} (hn3 : 3 ≤ n)
           have ha : a₁ = a₂ := Fin.ext heq
           have hb : b₁ = b₂ := Fin.ext (by omega)
           rw [ha, hb]
-        · have hne2 : b₂.1 ≠ a₂.1 + 1 := by omega
+        · have hne2 : b₂.val ≠ a₂.val + 1 := by omega
           simp only [h1, hne2, ↓reduceIte] at heq
           omega
-        · have hne1 : b₁.1 ≠ a₁.1 + 1 := by omega
+        · have hne1 : b₁.val ≠ a₁.val + 1 := by omega
           simp only [hne1, h2, ↓reduceIte] at heq
           omega
         · have ha : a₁ = a₂ := Fin.ext (by omega)
@@ -748,15 +754,15 @@ private lemma card_edgeFinset_stackPage_fin :
       have hch : (2 : ℕ).choose 2 = 1 := by decide
       omega
     · have hn3 : 3 ≤ n := by omega
-      by_cases hbd : ∀ a b : Fin n, H.Adj a b → a.1 < b.1 →
-          b.1 = a.1 + 1 ∨ (a.1 = 0 ∧ b.1 = n - 1)
+      by_cases hbd : ∀ a b : Fin n, H.Adj a b → a.val < b.val →
+          b.val = a.val + 1 ∨ (a.val = 0 ∧ b.val = n - 1)
       · have hle := card_edgeFinset_stackPage_fin_boundary hn3 hbd
         omega
       · push Not at hbd
         obtain ⟨a, b, hab, hlt_ab, hne_succ, hne_ext⟩ := hbd
-        have hgap : a.1 + 2 ≤ b.1 := by omega
-        let S₁ : Finset (Fin n) := Finset.univ.filter fun x ↦ a.1 ≤ x.1 ∧ x.1 ≤ b.1
-        let S₂ : Finset (Fin n) := Finset.univ.filter fun x ↦ x.1 ≤ a.1 ∨ b.1 ≤ x.1
+        have hgap : a.val + 2 ≤ b.val := by omega
+        let S₁ : Finset (Fin n) := Finset.univ.filter fun x ↦ a.val ≤ x.val ∧ x.val ≤ b.val
+        let S₂ : Finset (Fin n) := Finset.univ.filter fun x ↦ x.val ≤ a.val ∨ b.val ≤ x.val
         have hle_ab : a ≤ b := le_of_lt (Fin.mk_lt_mk.mpr hlt_ab)
         have hS₁_ge : 2 ≤ #S₁ := by
           have hsub : ({a, b} : Finset (Fin n)) ⊆ S₁ := fun x hx ↦ by
@@ -787,7 +793,7 @@ private lemma card_edgeFinset_stackPage_fin :
             refine Finset.card_lt_card
               (Finset.ssubset_iff_subset_ne.mpr ⟨Finset.filter_subset _ _, ?_⟩)
             intro heq
-            have hmid : (⟨a.1 + 1, by omega⟩ : Fin n) ∈ S₂ := heq.symm ▸ Finset.mem_univ _
+            have hmid : (⟨a.val + 1, by omega⟩ : Fin n) ∈ S₂ := heq.symm ▸ Finset.mem_univ _
             simp only [S₂, Finset.mem_filter, Finset.mem_univ, true_and] at hmid
             omega
           simpa using hlt
@@ -807,10 +813,10 @@ private lemma card_edgeFinset_stackPage_fin :
         have hE_cov : H.edgeFinset ⊆ (H.edgeFinset ∩ S₁.sym2) ∪ (H.edgeFinset ∩ S₂.sym2) := by
           intro e he
           induction e with
-          | h u v =>
+          | mk u v =>
             have huv : H.Adj u v := mem_edgeFinset.mp he
-            wlog hlt_uv : u.1 < v.1 generalizing u v
-            · have hlt_uv' : v.1 < u.1 := by
+            wlog hlt_uv : u.val < v.val generalizing u v
+            · have hlt_uv' : v.val < u.val := by
                 have := Fin.val_ne_of_ne huv.ne; omega
               simpa [Sym2.eq_swap] using
                 this v u (by simpa [Sym2.eq_swap] using he) huv.symm hlt_uv'
@@ -819,11 +825,11 @@ private lemma card_edgeFinset_stackPage_fin :
             by_contra hneither
             push Not at hneither
             rcases hneither with ⟨hnot1, hnot2⟩
-            by_cases hu1 : a.1 < u.1 ∧ u.1 < b.1
-            · have hv_gt : b.1 < v.1 := by omega
+            by_cases hu1 : a.val < u.val ∧ u.val < b.val
+            · have hv_gt : b.val < v.val := by omega
               exact hH hab huv hu1.1 hu1.2 hv_gt
-            · have hu_lt : u.1 < a.1 := by omega
-              have hv_in : a.1 < v.1 ∧ v.1 < b.1 := by omega
+            · have hu_lt : u.val < a.val := by omega
+              have hv_in : a.val < v.val ∧ v.val < b.val := by omega
               exact hH huv hab hu_lt hv_in.1 hv_in.2
         have hE_inter : s(a, b) ∈ (H.edgeFinset ∩ S₁.sym2) ∩ (H.edgeFinset ∩ S₂.sym2) := by
           have heab : s(a, b) ∈ H.edgeFinset := mem_edgeFinset.mpr hab
@@ -851,7 +857,7 @@ theorem IsStackPage.card_edgeFinset_le [Fintype V] {H : SimpleGraph V} [Fintype 
   have hH' : H'.IsStackPage Fin.val := by
     have hpage : H'.IsStackPage (π ∘ e.symm) := hH.comap e.symm
     exact hpage.congr_lt fun i j hij ↦ by
-      have hij' : (orderEquivFin hπ (e.symm i)).1 < (orderEquivFin hπ (e.symm j)).1 := by
+      have hij' : (orderEquivFin hπ (e.symm i)).val < (orderEquivFin hπ (e.symm j)).val := by
         simpa [e] using hij
       exact (orderEquivFin_lt_iff hπ (e.symm i) (e.symm j)).mp hij'
   have hbound := card_edgeFinset_stackPage_fin (Fintype.card V) H' hH' hn
@@ -881,7 +887,7 @@ private lemma card_edgeFinset_pathGraph (n : ℕ) : #(pathGraph n).edgeFinset = 
   rw [← Finset.card_fin (n - 1)]
   symm
   refine Finset.card_bij
-    (fun i _ ↦ s(⟨i.1, Nat.lt_of_lt_pred i.isLt⟩, ⟨i.1 + 1, by omega⟩))
+    (fun i _ ↦ s(⟨i.val, Nat.lt_of_lt_pred i.isLt⟩, ⟨i.val + 1, by omega⟩))
     (fun i _ ↦ mem_edgeFinset.mpr (pathGraph_adj.mpr (Or.inl rfl))) ?_ ?_
   · intro i₁ _ i₂ _ heq
     rcases Sym2.eq_iff.mp heq with ⟨h1, _⟩ | ⟨h1, h2⟩
@@ -891,13 +897,13 @@ private lemma card_edgeFinset_pathGraph (n : ℕ) : #(pathGraph n).edgeFinset = 
       omega
   · intro e he
     induction e with
-    | h u v =>
+    | mk u v =>
       have hadj : (pathGraph n).Adj u v := mem_edgeFinset.mp he
       rw [pathGraph_adj] at hadj
       rcases hadj with huv | hvu
-      · refine ⟨⟨u.1, by omega⟩, Finset.mem_univ _, ?_⟩
+      · refine ⟨⟨u.val, by omega⟩, Finset.mem_univ _, ?_⟩
         exact congrArg₂ (fun x y : Fin n ↦ s(x, y)) (Fin.ext rfl) (Fin.ext huv)
-      · refine ⟨⟨v.1, by omega⟩, Finset.mem_univ _, ?_⟩
+      · refine ⟨⟨v.val, by omega⟩, Finset.mem_univ _, ?_⟩
         rw [Sym2.eq_swap (a := u) (b := v)]
         exact congrArg₂ (fun x y : Fin n ↦ s(x, y)) (Fin.ext rfl) (Fin.ext hvu)
 
@@ -950,7 +956,7 @@ theorem HasStackNumberLe.card_edgeFinset_le [Fintype V] {G : SimpleGraph V} [Fin
       G'.edgeFinset ⊆ Q.edgeFinset ∪ Finset.univ.biUnion fun i ↦ (P' i).edgeFinset := by
     intro x hx
     induction x with
-    | h u v =>
+    | mk u v =>
       rcases hcov' (mem_edgeFinset.mp hx) with hQ | hP'
       · exact Finset.mem_union_left _ (mem_edgeFinset.mpr hQ)
       · obtain ⟨i, hi⟩ := iSup_adj.mp hP'
@@ -1038,34 +1044,34 @@ variable {V : Type*}
 
 private lemma card_edgeFinset_queuePage_fin {n : ℕ} {H : SimpleGraph (Fin n)} [Fintype H.edgeSet]
     (hH : H.IsQueuePage Fin.val) (hn : 2 ≤ n) : #H.edgeFinset + 3 ≤ 2 * n := by
-  let f : Sym2 (Fin n) → ℕ := Sym2.lift ⟨fun a b : Fin n ↦ a.1 + b.1, fun _ _ ↦ add_comm _ _⟩
+  let f : Sym2 (Fin n) → ℕ := Sym2.lift ⟨fun a b : Fin n ↦ a.val + b.val, fun _ _ ↦ add_comm _ _⟩
   have hf_mem : ∀ e ∈ H.edgeFinset, f e ∈ Finset.Icc 1 (2 * n - 3) := fun e he ↦ by
     induction e with
-    | h a b =>
+    | mk a b =>
       have hadj : H.Adj a b := mem_edgeFinset.mp he
-      have hne : a.1 ≠ b.1 := Fin.val_ne_of_ne hadj.ne
+      have hne : a.val ≠ b.val := Fin.val_ne_of_ne hadj.ne
       simp only [f, Sym2.lift_mk, Finset.mem_Icc]
       omega
   have hf_inj : Set.InjOn f (H.edgeFinset : Set (Sym2 (Fin n))) := by
     intro e₁ he₁ e₂ he₂ heq
     induction e₁ with
-    | h a₁ b₁ =>
+    | mk a₁ b₁ =>
       induction e₂ with
-      | h a₂ b₂ =>
+      | mk a₂ b₂ =>
         have hadj₁ : H.Adj a₁ b₁ := mem_edgeFinset.mp (Finset.mem_coe.mp he₁)
         have hadj₂ : H.Adj a₂ b₂ := mem_edgeFinset.mp (Finset.mem_coe.mp he₂)
-        wlog hlt₁ : a₁.1 < b₁.1 generalizing a₁ b₁
-        · have hlt₁' : b₁.1 < a₁.1 := by
+        wlog hlt₁ : a₁.val < b₁.val generalizing a₁ b₁
+        · have hlt₁' : b₁.val < a₁.val := by
             have := Fin.val_ne_of_ne hadj₁.ne; omega
           simpa [Sym2.eq_swap] using this b₁ a₁ (by simpa [Sym2.eq_swap] using he₁)
             (by simpa [Sym2.eq_swap] using heq) hadj₁.symm hlt₁'
-        wlog hlt₂ : a₂.1 < b₂.1 generalizing a₂ b₂
-        · have hlt₂' : b₂.1 < a₂.1 := by
+        wlog hlt₂ : a₂.val < b₂.val generalizing a₂ b₂
+        · have hlt₂' : b₂.val < a₂.val := by
             have := Fin.val_ne_of_ne hadj₂.ne; omega
           simpa [Sym2.eq_swap] using this b₂ a₂ (by simpa [Sym2.eq_swap] using he₂)
             hadj₂.symm (by simpa [Sym2.eq_swap] using heq) hlt₂'
         simp only [f, Sym2.lift_mk] at heq
-        rcases lt_trichotomy a₁.1 a₂.1 with ha | ha | ha
+        rcases lt_trichotomy a₁.val a₂.val with ha | ha | ha
         · exact (hH hadj₁ hadj₂ ha hlt₂ (by omega)).elim
         · have h1 : a₁ = a₂ := Fin.ext ha
           have h2 : b₁ = b₂ := Fin.ext (by omega)
@@ -1087,7 +1093,7 @@ theorem IsQueuePage.card_edgeFinset_le [Fintype V] {H : SimpleGraph V} [Fintype 
   have hH' : H'.IsQueuePage Fin.val := by
     have hpage : H'.IsQueuePage (π ∘ e.symm) := hH.comap e.symm
     exact hpage.congr_lt fun i j hij ↦ by
-      have hij' : (orderEquivFin hπ (e.symm i)).1 < (orderEquivFin hπ (e.symm j)).1 := by
+      have hij' : (orderEquivFin hπ (e.symm i)).val < (orderEquivFin hπ (e.symm j)).val := by
         simpa [e] using hij
       exact (orderEquivFin_lt_iff hπ (e.symm i) (e.symm j)).mp hij'
   have hbound := card_edgeFinset_queuePage_fin hH' hn
@@ -1105,7 +1111,7 @@ theorem HasQueueNumberLe.card_edgeFinset_le [Fintype V] {G : SimpleGraph V} [Fin
   have hsub : G.edgeFinset ⊆ Finset.univ.biUnion fun i : Fin k ↦ (H i).edgeFinset := by
     intro e he
     induction e with
-    | h u v =>
+    | mk u v =>
       obtain ⟨i, hi⟩ := iSup_adj.mp (hcov (mem_edgeFinset.mp he))
       exact Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ i, mem_edgeFinset.mpr hi⟩
   have hcard_le : #G.edgeFinset ≤ ∑ i : Fin k, #(H i).edgeFinset :=

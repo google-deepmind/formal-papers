@@ -29,6 +29,12 @@ product spaces $E$:
 4. **Non-vacuity and sharpness witnesses**
    (`MeasureTheory.exists_ne_zolotarev2Dist_eq_threePointCost`,
    `MeasureTheory.not_exists_isEquilibriumThreePlan_of_measureMean_ne`).
+
+## References
+
+* Bihan Chatterjee, Siva Theja Maguluri, Debankur Mukherjee, *Higher-Order Approximations of
+  Sojourn Times in M/G/1 Queues via Stein's Method*, arXiv:2601.12197 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -401,8 +407,8 @@ private def sepCone {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Meas
     Set (ℝ × (Fin m → ℝ) × (Fin n → ℝ)) :=
   {p | ∃ ρ : Measure E, IsProbabilityMeasure ρ ∧ MemLp (id : E → E) 2 ρ ∧
     ∫ z : E, ‖z‖ ^ 2 ∂ρ ≤ p.1 ∧
-    (∀ i : Fin m, ∫ x : E, (φ i).1 x ∂μ - ∫ z : E, (φ i).1 z ∂ρ ≤ p.2.1 i) ∧
-    (∀ j : Fin n, ∫ y : E, (ψ j).1 y ∂ν - ∫ z : E, (ψ j).1 z ∂ρ ≤ p.2.2 j)}
+    (∀ i : Fin m, ∫ x : E, (φ i).val x ∂μ - ∫ z : E, (φ i).val z ∂ρ ≤ p.2.1 i) ∧
+    (∀ j : Fin n, ∫ y : E, (ψ j).val y ∂ν - ∫ z : E, (ψ j).val z ∂ρ ≤ p.2.2 j)}
 
 end StrongDualityDefs
 
@@ -500,7 +506,7 @@ private lemma continuousOn_integral_of_lipschitzWith {M : ℝ} (hM_nn : 0 ≤ M)
           calc |φ (radialRetract r z)| = |φ 0 + (φ (radialRetract r z) - φ 0)| := by ring_nf
             _ ≤ |φ 0| + |φ (radialRetract r z) - φ 0| := abs_add_le _ _
             _ ≤ |φ 0| + (K : ℝ) * r := add_le_add le_rfl
-                (hd.trans (mul_le_mul_of_nonneg_left (norm_radialRetract_le hr z) K.2))
+                (hd.trans (mul_le_mul_of_nonneg_left (norm_radialRetract_le hr z) K.val_nonneg))
         exact ⟨2 * (|φ 0| + (K : ℝ) * r), fun x y ↦
           Real.dist_eq _ _ ▸ (abs_sub _ _).trans (by linarith [hbd x, hbd y])⟩ }
   intro ρ₀ hρ₀
@@ -524,11 +530,12 @@ private lemma continuousOn_integral_of_lipschitzWith {M : ℝ} (hM_nn : 0 ≤ M)
           ≤ (K : ℝ) * ‖z - radialRetract r z‖ := by
             simpa only [dist_eq_norm] using hlip.dist_le_mul z (radialRetract r z)
         _ ≤ (K : ℝ) * (if r < ‖z‖ then ‖z‖ else 0) :=
-            mul_le_mul_of_nonneg_left (norm_sub_radialRetract_le hr z) K.2
+            mul_le_mul_of_nonneg_left (norm_sub_radialRetract_le hr z) K.val_nonneg
         _ ≤ ((K : ℝ) / r) * ‖z‖ ^ 2 := by
             split_ifs with hgt
             · have hzr : ‖z‖ ≤ ‖z‖ ^ 2 / r := by rw [le_div_iff₀ hr]; nlinarith [norm_nonneg z]
-              calc (K : ℝ) * ‖z‖ ≤ (K : ℝ) * (‖z‖ ^ 2 / r) := mul_le_mul_of_nonneg_left hzr K.2
+              calc (K : ℝ) * ‖z‖ ≤ (K : ℝ) * (‖z‖ ^ 2 / r) :=
+                  mul_le_mul_of_nonneg_left hzr K.val_nonneg
                 _ = ((K : ℝ) / r) * ‖z‖ ^ 2 := by ring
             · simp only [mul_zero]; positivity
     refine (integral_mono (hφ_int.sub hG_int).norm
@@ -539,11 +546,11 @@ private lemma continuousOn_integral_of_lipschitzWith {M : ℝ} (hM_nn : 0 ≤ M)
       _ ≤ ε / 3 := by
           rw [div_mul_eq_mul_div, div_le_iff₀ hr]
           have hlt := (div_lt_iff₀ hε).mp (hn.trans (lt_add_one (n : ℝ)))
-          nlinarith [K.2, hM_nn, hε]
+          nlinarith [K.val_nonneg, hM_nn, hε]
   have hG_tend : Tendsto (fun ρ : ProbabilityMeasure E ↦ ∫ z, G n z ∂ρ.toMeasure)
       (𝓝[secondMomentBall E M] ρ₀) (𝓝 (∫ z, G n z ∂ρ₀.toMeasure)) :=
-    (ProbabilityMeasure.continuous_integral_boundedContinuousFunction
-      (G n)).continuousAt.tendsto.mono_left nhdsWithin_le_nhds
+    (ProbabilityMeasure.continuous_integral (G n)).continuousAt.tendsto.mono_left
+      nhdsWithin_le_nhds
   filter_upwards [Metric.tendsto_nhds.mp hG_tend (ε / 3) (by positivity), self_mem_nhdsWithin]
     with ρ hρ_near hρ
   rw [Real.dist_eq] at hρ_near ⊢
@@ -566,8 +573,8 @@ private lemma exists_fin_lipConvex_sep {μ ν : Measure E} [IsProbabilityMeasure
     ∃ (m n : ℕ) (φ : Fin m → LipConvexFn E) (ψ : Fin n → LipConvexFn E),
       ∀ ρ : ProbabilityMeasure E, MemLp (id : E → E) 2 ρ.toMeasure →
         ∫ z : E, ‖z‖ ^ 2 ∂ρ.toMeasure ≤ α →
-        (∀ i : Fin m, ∫ x : E, (φ i).1 x ∂μ ≤ ∫ z : E, (φ i).1 z ∂ρ.toMeasure) →
-        (∀ j : Fin n, ∫ y : E, (ψ j).1 y ∂ν ≤ ∫ z : E, (ψ j).1 z ∂ρ.toMeasure) → False := by
+        (∀ i : Fin m, ∫ x : E, (φ i).val x ∂μ ≤ ∫ z : E, (φ i).val z ∂ρ.toMeasure) →
+        (∀ j : Fin n, ∫ y : E, (ψ j).val y ∂ν ≤ ∫ z : E, (ψ j).val z ∂ρ.toMeasure) → False := by
   classical
   by_cases hα_neg : α < 0
   · refine ⟨0, 0, Fin.elim0, Fin.elim0, fun ρ _ hρ_sq _ _ ↦ ?_⟩
@@ -579,14 +586,14 @@ private lemma exists_fin_lipConvex_sep {μ ν : Measure E} [IsProbabilityMeasure
   have hν_ffm : ProbabilityTheory.HasFiniteFirstMoment ν :=
     ProbabilityTheory.hasFiniteFirstMoment_iff.mpr ⟨inferInstance, hν.integrable one_le_two⟩
   let F : LipConvexFn E ⊕ LipConvexFn E → Set (ProbabilityMeasure E) := Sum.elim
-    (fun φ ↦ Pα ∩ {ρ : ProbabilityMeasure E | ∫ x, φ.1 x ∂μ ≤ ∫ z, φ.1 z ∂ρ.toMeasure})
-    (fun ψ ↦ Pα ∩ {ρ : ProbabilityMeasure E | ∫ y, ψ.1 y ∂ν ≤ ∫ z, ψ.1 z ∂ρ.toMeasure})
+    (fun φ ↦ Pα ∩ {ρ : ProbabilityMeasure E | ∫ x, φ.val x ∂μ ≤ ∫ z, φ.val z ∂ρ.toMeasure})
+    (fun ψ ↦ Pα ∩ {ρ : ProbabilityMeasure E | ∫ y, ψ.val y ∂ν ≤ ∫ z, ψ.val z ∂ρ.toMeasure})
   have hPα_closed : IsClosed Pα :=
     TauCeti.isClosed_setOfPred_lintegral_le_probabilityMeasure
       (ENNReal.continuous_ofReal.comp (continuous_norm.pow 2)).lowerSemicontinuous
       (ENNReal.ofReal α)
   have hF_closed : ∀ s, IsClosed (F s) := fun s ↦ by
-    rcases s with φ | ψ <;> obtain ⟨_, hlip⟩ := (by assumption : LipConvexFn E).2.2
+    rcases s with φ | ψ <;> obtain ⟨_, hlip⟩ := (by assumption : LipConvexFn E).property.2
     · exact (continuousOn_integral_of_lipschitzWith hα_nn hlip).preimage_isClosed_of_isClosed
         hPα_closed isClosed_Ici
     · exact (continuousOn_integral_of_lipschitzWith hα_nn hlip).preimage_isClosed_of_isClosed
@@ -618,7 +625,7 @@ private lemma exists_fin_lipConvex_sep {μ ν : Measure E} [IsProbabilityMeasure
   let t₂ := t.preimage Sum.inr Sum.inr_injective.injOn
   let e₁ := t₁.equivFin.symm
   let e₂ := t₂.equivFin.symm
-  refine ⟨t₁.card, t₂.card, fun i ↦ (e₁ i).1, fun j ↦ (e₂ j).1,
+  refine ⟨t₁.card, t₂.card, fun i ↦ (e₁ i).val, fun j ↦ (e₂ j).val,
     fun ρ hρ_lp hρ_sq hφ hψ ↦ ?_⟩
   have hρ_mem : ρ ∈ Pα := by
     have := ρ.prop
@@ -653,24 +660,24 @@ private lemma convex_sepCone {μ ν : Measure E} {m n : ℕ}
   · rw [hmix (fun z : E ↦ ‖z‖ ^ 2) (h1_lp.integrable_norm_pow two_ne_zero)
       (h2_lp.integrable_norm_pow two_ne_zero)]
     exact add_le_add (mul_le_mul_of_nonneg_left h1_sq ha) (mul_le_mul_of_nonneg_left h2_sq hb)
-  · obtain ⟨_, hK₁⟩ := (φ i).2.2
+  · obtain ⟨_, hK₁⟩ := (φ i).property.2
     rw [hmix _ (ProbabilityTheory.integrable_of_lipschitzWith_of_integrable_id
         (h1_lp.integrable one_le_two) hK₁)
       (ProbabilityTheory.integrable_of_lipschitzWith_of_integrable_id
         (h2_lp.integrable one_le_two) hK₁)]
     have h1m := mul_le_mul_of_nonneg_left (h1_φ i) ha
     have h2m := mul_le_mul_of_nonneg_left (h2_φ i) hb
-    have hsum : a * ∫ x, (φ i).1 x ∂μ + b * ∫ x, (φ i).1 x ∂μ = ∫ x, (φ i).1 x ∂μ := by
+    have hsum : a * ∫ x, (φ i).val x ∂μ + b * ∫ x, (φ i).val x ∂μ = ∫ x, (φ i).val x ∂μ := by
       rw [← add_mul, hab, one_mul]
     change _ ≤ a * p₁.2.1 i + b * p₂.2.1 i; linarith
-  · obtain ⟨_, hK₂⟩ := (ψ j).2.2
+  · obtain ⟨_, hK₂⟩ := (ψ j).property.2
     rw [hmix _ (ProbabilityTheory.integrable_of_lipschitzWith_of_integrable_id
         (h1_lp.integrable one_le_two) hK₂)
       (ProbabilityTheory.integrable_of_lipschitzWith_of_integrable_id
         (h2_lp.integrable one_le_two) hK₂)]
     have h1m := mul_le_mul_of_nonneg_left (h1_ψ j) ha
     have h2m := mul_le_mul_of_nonneg_left (h2_ψ j) hb
-    have hsum : a * ∫ y, (ψ j).1 y ∂ν + b * ∫ y, (ψ j).1 y ∂ν = ∫ y, (ψ j).1 y ∂ν := by
+    have hsum : a * ∫ y, (ψ j).val y ∂ν + b * ∫ y, (ψ j).val y ∂ν = ∫ y, (ψ j).val y ∂ν := by
       rw [← add_mul, hab, one_mul]
     change _ ≤ a * p₁.2.2 j + b * p₂.2.2 j; linarith
 
@@ -720,13 +727,13 @@ private lemma isClosed_sepCone {μ ν : Measure E} {m n : ℕ}
   have hρP_within : Tendsto ρP U (𝓝[secondMomentBall E M] ρ₀) :=
     tendsto_nhdsWithin_iff.mpr ⟨hU_tend, (eventually_atTop.mpr ⟨k₀, hmem_PM⟩).filter_mono hU_le⟩
   refine ⟨ρ₀.toMeasure, inferInstance, hρ₀_lp, hρ₀_sq, fun i ↦ ?_, fun j ↦ ?_⟩
-  · obtain ⟨_, hK₁⟩ := (φ i).2.2
+  · obtain ⟨_, hK₁⟩ := (φ i).property.2
     exact le_of_tendsto_of_tendsto (tendsto_const_nhds.sub
         ((continuousOn_integral_of_lipschitzWith hM_nn hK₁ ρ₀ hρ₀_mem).tendsto.comp hρP_within))
       (((continuous_apply i).comp (continuous_fst.comp continuous_snd)).continuousAt.tendsto.comp
         hp_U)
       (Eventually.of_forall fun k ↦ hp_φ k i)
-  · obtain ⟨_, hK₂⟩ := (ψ j).2.2
+  · obtain ⟨_, hK₂⟩ := (ψ j).property.2
     exact le_of_tendsto_of_tendsto (tendsto_const_nhds.sub
         ((continuousOn_integral_of_lipschitzWith hM_nn hK₂ ρ₀ hρ₀_mem).tendsto.comp hρP_within))
       (((continuous_apply j).comp (continuous_snd.comp continuous_snd)).continuousAt.tendsto.comp
@@ -775,10 +782,10 @@ private lemma dual_convex_strict_lt_of_sep {μ ν : Measure E} [IsProbabilityMea
   have hρ₀_lp : MemLp (id : E → E) 2 ρ₀ := hπ₀.memLp_third
   have hcx_le : ∀ {η : Measure E} (hη : MemLp (id : E → E) 2 η)
       (hcx : ProbabilityTheory.ConvexOrder η ρ₀) (f : LipConvexFn E),
-      ∫ x : E, f.1 x ∂η - ∫ z : E, f.1 z ∂ρ₀ ≤ 0 := fun {η} hη hcx f ↦ by
+      ∫ x : E, f.val x ∂η - ∫ z : E, f.val z ∂ρ₀ ≤ 0 := fun {η} hη hcx f ↦ by
     have := hcx.hasFiniteFirstMoment_left.isProbabilityMeasure
-    obtain ⟨_, hK⟩ := f.2.2
-    linarith [hcx.integral_le f.2.1 hK.continuous
+    obtain ⟨_, hK⟩ := f.property.2
+    linarith [hcx.integral_le f.property.1 hK.continuous
       (ProbabilityTheory.integrable_of_lipschitzWith_of_integrable_id
         (hη.integrable one_le_two) hK)
       (ProbabilityTheory.integrable_of_lipschitzWith_of_integrable_id
@@ -824,52 +831,52 @@ private lemma dual_convex_strict_lt_of_sep {μ ν : Measure E} [IsProbabilityMea
     have hpos_diff : 0 < ∫ z : E, ‖z‖ ^ 2 ∂ρ₀ - α := by linarith
     by_contra! hle
     linarith [mul_nonpos_of_nonpos_of_nonneg hle hpos_diff.le]
-  let Φ₀ : E → ℝ := fun x ↦ ∑ i : Fin m, (a i / lam0) * (φ i).1 x
-  let Ψ : E → ℝ := fun y ↦ ∑ j : Fin n, (b j / lam0) * (ψ j).1 y
+  let Φ₀ : E → ℝ := fun x ↦ ∑ i : Fin m, (a i / lam0) * (φ i).val x
+  let Ψ : E → ℝ := fun y ↦ ∑ j : Fin n, (b j / lam0) * (ψ j).val y
   have hΦ₀_conv := convexOn_nonneg_fin_comb _ (fun i ↦ div_nonneg (ha_nn i) hlam0_pos.le) _
-    fun i ↦ (φ i).2.1
+    fun i ↦ (φ i).property.1
   have hΨ_conv := convexOn_nonneg_fin_comb _ (fun j ↦ div_nonneg (hb_nn j) hlam0_pos.le) _
-    fun j ↦ (ψ j).2.1
+    fun j ↦ (ψ j).property.1
   obtain ⟨hΦ₀_int, hΦ₀_sum⟩ := integrable_and_integral_finset_sum μ Finset.univ
-    (f := fun i x ↦ (a i / lam0) * (φ i).1 x) fun i _ ↦
-      let ⟨_, hK⟩ := (φ i).2.2
+    (f := fun i x ↦ (a i / lam0) * (φ i).val x) fun i _ ↦
+      let ⟨_, hK⟩ := (φ i).property.2
       (ProbabilityTheory.integrable_of_lipschitzWith_of_integrable_id
         (hμ.integrable one_le_two) hK).const_mul _
   obtain ⟨hΨ_int, hΨ_sum⟩ := integrable_and_integral_finset_sum ν Finset.univ
-    (f := fun j y ↦ (b j / lam0) * (ψ j).1 y) fun j _ ↦
-      let ⟨_, hK⟩ := (ψ j).2.2
+    (f := fun j y ↦ (b j / lam0) * (ψ j).val y) fun j _ ↦
+      let ⟨_, hK⟩ := (ψ j).property.2
       (ProbabilityTheory.integrable_of_lipschitzWith_of_integrable_id
         (hν.integrable one_le_two) hK).const_mul _
-  have hΦ₀_int_eq : ∫ x : E, Φ₀ x ∂μ = ∑ i : Fin m, (a i / lam0) * ∫ x : E, (φ i).1 x ∂μ := by
-    change ∫ x, (∑ i ∈ Finset.univ, (a i / lam0) * (φ i).1 x) ∂μ = _
+  have hΦ₀_int_eq : ∫ x : E, Φ₀ x ∂μ = ∑ i : Fin m, (a i / lam0) * ∫ x : E, (φ i).val x ∂μ := by
+    change ∫ x, (∑ i ∈ Finset.univ, (a i / lam0) * (φ i).val x) ∂μ = _
     rw [hΦ₀_sum]; exact Finset.sum_congr rfl fun i _ ↦ integral_const_mul _ _
-  have hΨ_int_eq : ∫ y : E, Ψ y ∂ν = ∑ j : Fin n, (b j / lam0) * ∫ y : E, (ψ j).1 y ∂ν := by
-    change ∫ y, (∑ j ∈ Finset.univ, (b j / lam0) * (ψ j).1 y) ∂ν = _
+  have hΨ_int_eq : ∫ y : E, Ψ y ∂ν = ∑ j : Fin n, (b j / lam0) * ∫ y : E, (ψ j).val y ∂ν := by
+    change ∫ y, (∑ j ∈ Finset.univ, (b j / lam0) * (ψ j).val y) ∂ν = _
     rw [hΨ_sum]; exact Finset.sum_congr rfl fun j _ ↦ integral_const_mul _ _
   let c₀ : ℝ := u / lam0 - (∫ x : E, Φ₀ x ∂μ) - (∫ y : E, Ψ y ∂ν)
   let Φ : E → ℝ := fun x ↦ Φ₀ x + c₀
   have hz_bound : ∀ z : E, Φ z + Ψ z ≤ ‖z‖ ^ 2 := fun z ↦ by
-    have hlt := hu_lt (‖z‖ ^ 2, fun i ↦ ∫ x, (φ i).1 x ∂μ - (φ i).1 z,
-        fun j ↦ ∫ y, (ψ j).1 y ∂ν - (ψ j).1 z)
+    have hlt := hu_lt (‖z‖ ^ 2, fun i ↦ ∫ x, (φ i).val x ∂μ - (φ i).val z,
+        fun j ↦ ∫ y, (ψ j).val y ∂ν - (ψ j).val z)
       ⟨Measure.dirac z, inferInstance,
         MemLp.of_bound continuous_id.aestronglyMeasurable ‖z‖
           ((ae_eq_dirac' measurable_id).mono fun _ hx ↦ le_of_eq (congrArg norm hx)),
         by rw [integral_dirac], fun _ ↦ by rw [integral_dirac], fun _ ↦ by rw [integral_dirac]⟩
     rw [hL_decomp] at hlt
-    have hdiv : u / lam0 < ‖z‖ ^ 2 + (∑ i, (a i / lam0) * (∫ x, (φ i).1 x ∂μ - (φ i).1 z)) +
-        (∑ j, (b j / lam0) * (∫ y, (ψ j).1 y ∂ν - (ψ j).1 z)) := by
+    have hdiv : u / lam0 < ‖z‖ ^ 2 + (∑ i, (a i / lam0) * (∫ x, (φ i).val x ∂μ - (φ i).val z)) +
+        (∑ j, (b j / lam0) * (∫ y, (ψ j).val y ∂ν - (ψ j).val z)) := by
       rw [div_lt_iff₀ hlam0_pos]
-      calc u < lam0 * ‖z‖ ^ 2 + (∑ i, a i * (∫ x, (φ i).1 x ∂μ - (φ i).1 z)) +
-            (∑ j, b j * (∫ y, (ψ j).1 y ∂ν - (ψ j).1 z)) := hlt
-        _ = (‖z‖ ^ 2 + (∑ i, (a i / lam0) * (∫ x, (φ i).1 x ∂μ - (φ i).1 z)) +
-            (∑ j, (b j / lam0) * (∫ y, (ψ j).1 y ∂ν - (ψ j).1 z))) * lam0 := by
+      calc u < lam0 * ‖z‖ ^ 2 + (∑ i, a i * (∫ x, (φ i).val x ∂μ - (φ i).val z)) +
+            (∑ j, b j * (∫ y, (ψ j).val y ∂ν - (ψ j).val z)) := hlt
+        _ = (‖z‖ ^ 2 + (∑ i, (a i / lam0) * (∫ x, (φ i).val x ∂μ - (φ i).val z)) +
+            (∑ j, (b j / lam0) * (∫ y, (ψ j).val y ∂ν - (ψ j).val z))) * lam0 := by
             simp only [add_mul, Finset.sum_mul, mul_assoc]
             refine congrArg₂ (· + ·) (congrArg₂ (· + ·) (by ring) ?_) ?_
             · exact Finset.sum_congr rfl fun i _ ↦ by field_simp [hlam0_pos.ne']
             · exact Finset.sum_congr rfl fun j _ ↦ by field_simp [hlam0_pos.ne']
-    have hsum1 : ∑ i : Fin m, (a i / lam0) * (∫ x, (φ i).1 x ∂μ - (φ i).1 z) =
+    have hsum1 : ∑ i : Fin m, (a i / lam0) * (∫ x, (φ i).val x ∂μ - (φ i).val z) =
         ∫ x, Φ₀ x ∂μ - Φ₀ z := by simp only [mul_sub, Finset.sum_sub_distrib, hΦ₀_int_eq, Φ₀]
-    have hsum2 : ∑ j : Fin n, (b j / lam0) * (∫ y, (ψ j).1 y ∂ν - (ψ j).1 z) =
+    have hsum2 : ∑ j : Fin n, (b j / lam0) * (∫ y, (ψ j).val y ∂ν - (ψ j).val z) =
         ∫ y, Ψ y ∂ν - Ψ z := by simp only [mul_sub, Finset.sum_sub_distrib, hΨ_int_eq, Ψ]
     rw [hsum1, hsum2] at hdiv
     dsimp only [Φ, c₀]

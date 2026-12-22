@@ -48,6 +48,11 @@ witnesses.
   `Real.iterExpTwo_two_iteratedLogTwo_two_one_ne`, `Real.not_pow_le_iterExpTwo_mul_zero`,
   `Real.not_two_mul_le_iterExpTwo_add_one_zero`, `Real.not_nat_mul_le_pow_self_three_halves`:
   concrete evaluations and hypothesis-sharpness witnesses.
+
+## References
+
+* Anurag Bishnoi, Gaurav Kucheriya, *Multicolor vector space Ramsey numbers over the binary
+  field*, arXiv:2607.17263 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

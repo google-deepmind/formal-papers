@@ -12,6 +12,7 @@ public import Mathlib.Topology.Algebra.InfiniteSum.Real
 public import Mathlib.Topology.MetricSpace.Contracting
 
 import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.Dynamics.FixedPoints.Topology
 
 /-!
 # Polynomial, Path-Averaged, and Path-Averaged Polynomial Contractions

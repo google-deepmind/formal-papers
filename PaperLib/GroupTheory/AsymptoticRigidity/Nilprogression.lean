@@ -6,8 +6,8 @@ public import Mathlib.GroupTheory.FreeGroup.Basic
 public import TauCeti.Algebra.Group.NormalizerQuotient.Basic
 public import TauCeti.GroupTheory.SpecificGroups.Heisenberg.Basic
 
+import TauCeti.GroupTheory.Nilpotent.LowerCentralSeries
 import PaperLib.GroupTheory.Amenable.Elementary
-import PaperLib.GroupTheory.Growth.Nilpotent
 
 /-!
 # Nilprogressions, Step Nilpotency, and Approximate Subgroups
@@ -127,7 +127,7 @@ theorem commutator_lowerCentralSeriesOne_le (G : Type*) [Group G] (i j : ℕ) :
       exact (⊤ : Subgroup G).lowerCentralSeries_antitone (Nat.le_succ a)
     | succ b =>
       rw [show a + 1 + (b + 1) = (a + b + 1) + 1 by omega]
-      exact Subgroup.commutator_lowerCentralSeries_le a b
+      exact Subgroup.commutator_lowerCentralSeries_le ⊤ a b
 
 /-- Every group homomorphism $f : G \to^* H$ maps $\gamma_n(G)$ into $\gamma_n(H)$. -/
 theorem map_lowerCentralSeriesOne_le {G H : Type*} [Group G] [Group H] (f : G →* H) (n : ℕ) :
@@ -526,18 +526,18 @@ theorem image_noncommProgression {G Q : Type*} [Group G] [Group Q] (f : G →* Q
   ext y; simp only [noncommProgression, Set.mem_image, exists_exists_and_eq_and, map_evalSignedWord]
 
 /-- Index shift $(j + 1 + k)$ into `Fin r` for the tail generators $u_{j+1}, \dots, u_r$. -/
-def tailIdx {r : ℕ} (j : Fin r) (k : Fin (r - (j.1 + 1))) : Fin r := ⟨j.1 + 1 + k.1, by omega⟩
+def tailIdx {r : ℕ} (j : Fin r) (k : Fin (r - (j.val + 1))) : Fin r := ⟨j.val + 1 + k.val, by omega⟩
 
 /-- Definitional unfolding of `Group.tailIdx`. -/
-theorem tailIdx_def {r : ℕ} (j : Fin r) (k : Fin (r - (j.1 + 1))) :
-    tailIdx j k = ⟨j.1 + 1 + k.1, by omega⟩ := rfl
+theorem tailIdx_def {r : ℕ} (j : Fin r) (k : Fin (r - (j.val + 1))) :
+    tailIdx j k = ⟨j.val + 1 + k.val, by omega⟩ := rfl
 
 /-- Underlying natural-number value of `Group.tailIdx`. -/
-@[simp, grind =] theorem val_tailIdx {r : ℕ} (j : Fin r) (k : Fin (r - (j.1 + 1))) :
-    (tailIdx j k).1 = j.1 + 1 + k.1 := rfl
+@[simp, grind =] theorem val_tailIdx {r : ℕ} (j : Fin r) (k : Fin (r - (j.val + 1))) :
+    (tailIdx j k).val = j.val + 1 + k.val := rfl
 
 /-- Tail generator tuple $(u_{j+1}, \dots, u_r)$ for upper-triangular commutator relations. -/
-def tailGen {G : Type*} {r : ℕ} (u : Fin r → G) (j : Fin r) : Fin (r - (j.1 + 1)) → G :=
+def tailGen {G : Type*} {r : ℕ} (u : Fin r → G) (j : Fin r) : Fin (r - (j.val + 1)) → G :=
   fun k ↦ u (tailIdx j k)
 
 /-- Definitional unfolding of `Group.tailGen`. -/
@@ -546,11 +546,11 @@ theorem tailGen_def {G : Type*} {r : ℕ} (u : Fin r → G) (j : Fin r) :
 
 /-- Evaluation of `Group.tailGen` at a tail index `k`. -/
 @[simp, grind =] theorem tailGen_apply {G : Type*} {r : ℕ} (u : Fin r → G) (j : Fin r)
-    (k : Fin (r - (j.1 + 1))) : tailGen u j k = u (tailIdx j k) := rfl
+    (k : Fin (r - (j.val + 1))) : tailGen u j k = u (tailIdx j k) := rfl
 
 /-- Tail scale tuple $(C N_{j+1} / (N_i N_j), \dots, C N_r / (N_i N_j))$. -/
 noncomputable def tailScale {r : ℕ} (N : Fin r → ℝ) (C : ℝ) (i j : Fin r) :
-    Fin (r - (j.1 + 1)) → ℝ := fun k ↦ C * N (tailIdx j k) / (N i * N j)
+    Fin (r - (j.val + 1)) → ℝ := fun k ↦ C * N (tailIdx j k) / (N i * N j)
 
 /-- Definitional unfolding of `Group.tailScale`. -/
 theorem tailScale_def {r : ℕ} (N : Fin r → ℝ) (C : ℝ) (i j : Fin r) :
@@ -558,7 +558,7 @@ theorem tailScale_def {r : ℕ} (N : Fin r → ℝ) (C : ℝ) (i j : Fin r) :
 
 /-- Evaluation of `Group.tailScale` at a tail index `k`. -/
 @[simp, grind =] theorem tailScale_apply {r : ℕ} (N : Fin r → ℝ) (C : ℝ) (i j : Fin r)
-    (k : Fin (r - (j.1 + 1))) : tailScale N C i j k = C * N (tailIdx j k) / (N i * N j) := rfl
+    (k : Fin (r - (j.val + 1))) : tailScale N C i j k = C * N (tailIdx j k) / (N i * N j) := rfl
 
 /-- The integer coordinate box $\prod_{i=1}^r (\mathbb{Z} \cap [-N_i / C, N_i / C])$. -/
 def orderedBox (r : ℕ) (N : Fin r → ℝ) (C : ℝ) : Set (Fin r → ℤ) :=

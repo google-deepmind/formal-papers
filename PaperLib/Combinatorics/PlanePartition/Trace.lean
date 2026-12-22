@@ -3,7 +3,9 @@ module
 public import PaperLib.AlgebraicGeometry.DonaldsonThomas.PlanePartition
 public import PaperLib.Combinatorics.Young.FrobeniusSymbol
 
-import TauCeti.RingTheory.PowerSeries.Log
+import TauCeti.RingTheory.PowerSeries.Log.Basic
+import TauCeti.RingTheory.PowerSeries.Log.Eval
+import TauCeti.RingTheory.PowerSeries.Log.PiTopology
 
 /-!
 # Main-Diagonal Trace, Horizontal Level Slicing, and Frobenius Coordinates of Plane Partitions
@@ -58,6 +60,11 @@ Frobenius coordinates on `YoungDiagram`, and exact small-volume and fixed-trace 
   `YoungDiagram.frobeniusLeg_frobeniusEquiv_symm`, `YoungDiagram.card_frobeniusEquiv_symm`.
 - `PlanePartition.natCard_volume_four`, `PlanePartition.natCard_volume_five`,
   `PlanePartition.natCard_volume_four_trace_two`.
+
+## References
+
+* Peter Lindqvist, *Two formulas for plane paritions*, arXiv:2105.08385 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -324,7 +331,7 @@ diagrams. -/
 noncomputable def heightSliceEquiv :
     PlanePartition ≃o {μ : ℕ → YoungDiagram // IsAntitoneDiagramChain μ} where
   toFun π := ⟨π.heightSlice, π.isAntitoneDiagramChain_heightSlice⟩
-  invFun μ := ofHeightChain μ.1 μ.2
+  invFun μ := ofHeightChain μ.val μ.property
   left_inv π := ext_iff_apply.mpr fun i j ↦ by
     have hiff (k : ℕ) :
         k < ofHeightChain π.heightSlice π.isAntitoneDiagramChain_heightSlice i j ↔ k < π i j :=
@@ -332,7 +339,7 @@ noncomputable def heightSliceEquiv :
     exact le_antisymm (Nat.le_of_not_lt fun hlt ↦ lt_irrefl _ ((hiff _).mp hlt))
       (Nat.le_of_not_lt fun hlt ↦ lt_irrefl _ ((hiff _).mpr hlt))
   right_inv μ := Subtype.ext (funext fun k ↦ by
-    ext ⟨i, j⟩; exact mem_heightSlice.trans (lt_heightChainEntry_iff μ.2))
+    ext ⟨i, j⟩; exact mem_heightSlice.trans (lt_heightChainEntry_iff μ.property))
   map_rel_iff' {π₁ π₂} :=
     ⟨fun h ↦ le_def.mpr fun i j ↦ by
       by_contra! hlt
@@ -342,18 +349,18 @@ noncomputable def heightSliceEquiv :
 
 /-- Forward evaluation of `PlanePartition.heightSliceEquiv` at height `k`. -/
 @[simp, grind =] theorem heightSliceEquiv_apply (π : PlanePartition) (k : ℕ) :
-    (heightSliceEquiv π).1 k = π.heightSlice k := by rfl
+    (heightSliceEquiv π).val k = π.heightSlice k := by rfl
 
 /-- Inverse evaluation of `PlanePartition.heightSliceEquiv` at `(i, j)`. -/
 @[simp, grind =] theorem heightSliceEquiv_symm_apply
     (μ : {μ : ℕ → YoungDiagram // IsAntitoneDiagramChain μ}) (i j : ℕ) :
     heightSliceEquiv.symm μ i j =
-      #{k ∈ (isAntitoneDiagramChain_iff.mp μ.2).2.toFinset | (i, j) ∈ μ.1 k} := by rfl
+      #{k ∈ (isAntitoneDiagramChain_iff.mp μ.property).2.toFinset | (i, j) ∈ μ.val k} := by rfl
 
 /-- Taking the `k`-th horizontal slice of `heightSliceEquiv.symm μ` recovers `μ.1 k`. -/
 @[simp] theorem heightSlice_heightSliceEquiv_symm
     (μ : {μ : ℕ → YoungDiagram // IsAntitoneDiagramChain μ}) (k : ℕ) :
-    (heightSliceEquiv.symm μ).heightSlice k = μ.1 k := by
+    (heightSliceEquiv.symm μ).heightSlice k = μ.val k := by
   simpa only [heightSliceEquiv_apply] using
     congrFun (congrArg Subtype.val (heightSliceEquiv.apply_symm_apply μ)) k
 
@@ -699,31 +706,31 @@ private noncomputable def volumeFourTraceTwoSliceEquiv :
       {p : YoungDiagram × YoungDiagram //
         p.2 ≤ p.1 ∧ p.1.card + p.2.card = 4 ∧ p.1.durfee + p.2.durfee = 2} where
   toFun π :=
-    have h00 : π.1 0 0 ≤ 2 := (apply_zero_zero_le_trace π.1).trans_eq π.2.2
-    have hvol : π.1.volume = (π.1.heightSlice 0).card + (π.1.heightSlice 1).card := by
+    have h00 : π.val 0 0 ≤ 2 := (apply_zero_zero_le_trace π.val).trans_eq π.property.2
+    have hvol : π.val.volume = (π.val.heightSlice 0).card + (π.val.heightSlice 1).card := by
       simpa [Finset.sum_range_succ] using
         volume_eq_sum_range_card_heightSlice_of_apply_zero_zero_le h00
-    have htr : π.1.trace = (π.1.heightSlice 0).durfee + (π.1.heightSlice 1).durfee := by
+    have htr : π.val.trace = (π.val.heightSlice 0).durfee + (π.val.heightSlice 1).durfee := by
       simpa [Finset.sum_range_succ] using
         trace_eq_sum_range_durfee_heightSlice_of_apply_zero_zero_le h00
-    ⟨(π.1.heightSlice 0, π.1.heightSlice 1), π.1.antitone_heightSlice (Nat.zero_le 1),
+    ⟨(π.val.heightSlice 0, π.val.heightSlice 1), π.val.antitone_heightSlice (Nat.zero_le 1),
       by dsimp only; omega, by dsimp only; omega⟩
   invFun p :=
     let μ : {μ : ℕ → YoungDiagram // IsAntitoneDiagramChain μ} :=
-      ⟨twoSliceChain p.1.1 p.1.2, isAntitoneDiagramChain_twoSliceChain p.2.1⟩
+      ⟨twoSliceChain p.val.1 p.val.2, isAntitoneDiagramChain_twoSliceChain p.property.1⟩
     have h00 : heightSliceEquiv.symm μ 0 0 ≤ 2 := by
       by_contra! hlt
       have hm : (0, 0) ∈ (heightSliceEquiv.symm μ).heightSlice 2 := mem_heightSlice.mpr hlt
       rw [heightSlice_heightSliceEquiv_symm] at hm; exact YoungDiagram.notMem_bot _ hm
-    have hvol : (heightSliceEquiv.symm μ).volume = p.1.1.card + p.1.2.card := by
+    have hvol : (heightSliceEquiv.symm μ).volume = p.val.1.card + p.val.2.card := by
       have hv := volume_eq_sum_range_card_heightSlice_of_apply_zero_zero_le h00
       rwa [Finset.sum_range_succ, Finset.sum_range_one,
         heightSlice_heightSliceEquiv_symm, heightSlice_heightSliceEquiv_symm] at hv
-    have htr : (heightSliceEquiv.symm μ).trace = p.1.1.durfee + p.1.2.durfee := by
+    have htr : (heightSliceEquiv.symm μ).trace = p.val.1.durfee + p.val.2.durfee := by
       have ht := trace_eq_sum_range_durfee_heightSlice_of_apply_zero_zero_le h00
       rwa [Finset.sum_range_succ, Finset.sum_range_one,
         heightSlice_heightSliceEquiv_symm, heightSlice_heightSliceEquiv_symm] at ht
-    ⟨heightSliceEquiv.symm μ, hvol.trans p.2.2.1, htr.trans p.2.2.2⟩
+    ⟨heightSliceEquiv.symm μ, hvol.trans p.property.2.1, htr.trans p.property.2.2⟩
   left_inv π := by
     refine Subtype.ext (heightSliceEquiv.injective (Subtype.ext (funext fun k ↦ ?_)))
     rw [heightSliceEquiv.apply_symm_apply, heightSliceEquiv_apply]
@@ -731,11 +738,11 @@ private noncomputable def volumeFourTraceTwoSliceEquiv :
     | 0 | 1 => rfl
     | _ + 2 =>
       exact (heightSlice_eq_bot_of_apply_zero_zero_le
-        (((apply_zero_zero_le_trace π.1).trans_eq π.2.2).trans (by omega))).symm
+        (((apply_zero_zero_le_trace π.val).trans_eq π.property.2).trans (by omega))).symm
   right_inv p := Subtype.ext (Prod.ext
     (heightSlice_heightSliceEquiv_symm _ 0) (heightSlice_heightSliceEquiv_symm _ 1))
 
-private lemma durfee_boxTop_self (n : ℕ) : (YoungDiagram.BoxDiagram.boxTop n n).1.durfee = n := by
+private lemma durfee_boxTop_self (n : ℕ) : (YoungDiagram.BoxDiagram.boxTop n n).val.durfee = n := by
   refine le_antisymm ?_ (YoungDiagram.le_durfee_iff_subset.mpr fun i hi j hj ↦
     YoungDiagram.BoxDiagram.mem_boxTop_iff.mpr ⟨hi, hj⟩)
   by_contra! hlt
@@ -754,19 +761,20 @@ private def durfeeOneAntidiagEquiv (m : ℕ) :
     ↥(Finset.antidiagonal m) ≃ {μ : YoungDiagram // μ.card = m + 1 ∧ μ.durfee = 1} where
   toFun ab :=
     let c : YoungDiagram.FrobeniusCoord :=
-      ⟨1, fun _ ↦ ab.1.1, fun _ ↦ ab.1.2, Subsingleton.strictAnti _, Subsingleton.strictAnti _⟩
+      ⟨1, fun _ ↦ ab.val.1, fun _ ↦ ab.val.2, Subsingleton.strictAnti _, Subsingleton.strictAnti _⟩
     ⟨YoungDiagram.frobeniusEquiv.symm c, by
       have hc := YoungDiagram.card_frobeniusEquiv_symm c; rw [Fin.sum_univ_one] at hc
-      change (YoungDiagram.frobeniusEquiv.symm c).card = 1 + (ab.1.1 + ab.1.2) at hc
-      have := Finset.mem_antidiagonal.mp ab.2; omega, YoungDiagram.durfee_frobeniusEquiv_symm c⟩
-  invFun μ := ⟨(μ.1.frobeniusArm 0, μ.1.frobeniusLeg 0), Finset.mem_antidiagonal.mpr (by
-    have hc := μ.1.card_eq_durfee_add_sum_frobenius; rw [μ.2.2, Finset.sum_range_one] at hc
-    have := μ.2.1; omega)⟩
+      change (YoungDiagram.frobeniusEquiv.symm c).card = 1 + (ab.val.1 + ab.val.2) at hc
+      have := Finset.mem_antidiagonal.mp ab.property; omega,
+          YoungDiagram.durfee_frobeniusEquiv_symm c⟩
+  invFun μ := ⟨(μ.val.frobeniusArm 0, μ.val.frobeniusLeg 0), Finset.mem_antidiagonal.mpr (by
+    have hc := μ.val.card_eq_durfee_add_sum_frobenius; rw [μ.property.2, Finset.sum_range_one] at hc
+    have := μ.property.1; omega)⟩
   left_inv _ := Subtype.ext (Prod.ext (YoungDiagram.frobeniusArm_frobeniusEquiv_symm _ 0)
     (YoungDiagram.frobeniusLeg_frobeniusEquiv_symm _ 0))
   right_inv μ := Subtype.ext (YoungDiagram.frobeniusEquiv.injective (by
     rw [YoungDiagram.frobeniusEquiv.apply_symm_apply]
-    exact YoungDiagram.frobeniusCoord_eq μ.2.2.symm
+    exact YoungDiagram.frobeniusCoord_eq μ.property.2.symm
       (fun r ↦ by rw [Fin.eq_zero r]; rfl) (fun r ↦ by rw [Fin.eq_zero r]; rfl)))
 
 private def slicePairSumEquiv :
@@ -774,39 +782,41 @@ private def slicePairSumEquiv :
       {p : YoungDiagram × YoungDiagram //
         p.2 ≤ p.1 ∧ p.1.card + p.2.card = 4 ∧ p.1.durfee + p.2.durfee = 2} where
   toFun
-    | .inl () => ⟨((YoungDiagram.BoxDiagram.boxTop 2 2).1, ⊥), bot_le,
+    | .inl () => ⟨((YoungDiagram.BoxDiagram.boxTop 2 2).val, ⊥), bot_le,
         by simp [YoungDiagram.BoxDiagram.card_boxTop], by simp [durfee_boxTop_self]⟩
     | .inr (.inl ab₂) =>
       let μ₀ := durfeeOneAntidiagEquiv 2 ab₂
-      have h00 : (0, 0) ∈ μ₀.1 :=
-        YoungDiagram.lt_durfee_iff.mp (by rw [μ₀.2.2]; exact Nat.zero_lt_one)
-      ⟨(μ₀.1, (YoungDiagram.BoxDiagram.boxTop 1 1).1),
+      have h00 : (0, 0) ∈ μ₀.val :=
+        YoungDiagram.lt_durfee_iff.mp (by rw [μ₀.property.2]; exact Nat.zero_lt_one)
+      ⟨(μ₀.val, (YoungDiagram.BoxDiagram.boxTop 1 1).val),
         fun ⟨i, j⟩ hx ↦ by
           obtain ⟨hi, hj⟩ := YoungDiagram.BoxDiagram.mem_boxTop_iff.mp hx
           obtain rfl : i = 0 := by omega
           obtain rfl : j = 0 := by omega
           exact h00,
-        by dsimp only; rw [μ₀.2.1, YoungDiagram.BoxDiagram.card_boxTop],
-        by dsimp only; rw [μ₀.2.2, durfee_boxTop_self]⟩
+        by dsimp only; rw [μ₀.property.1, YoungDiagram.BoxDiagram.card_boxTop],
+        by dsimp only; rw [μ₀.property.2, durfee_boxTop_self]⟩
     | .inr (.inr ab₁) =>
       let μ₀ := durfeeOneAntidiagEquiv 1 ab₁
-      ⟨(μ₀.1, μ₀.1), le_rfl, by dsimp only; rw [μ₀.2.1], by dsimp only; rw [μ₀.2.2]⟩
+      ⟨(μ₀.val, μ₀.val), le_rfl, by dsimp only; rw [μ₀.property.1], by dsimp only; rw
+          [μ₀.property.2]⟩
   invFun x :=
-    if h0 : x.1.2.card = 0 then .inl ()
-    else if h1 : x.1.2.card = 1 then
-      have hc₀ : x.1.1.card = 3 := by have := x.2.2.1; omega
+    if h0 : x.val.2.card = 0 then .inl ()
+    else if h1 : x.val.2.card = 1 then
+      have hc₀ : x.val.1.card = 3 := by have := x.property.2.1; omega
       .inr (.inl ((durfeeOneAntidiagEquiv 2).symm
-        ⟨x.1.1, hc₀, durfee_eq_one_of_card_eq (by omega) (by omega)⟩))
+        ⟨x.val.1, hc₀, durfee_eq_one_of_card_eq (by omega) (by omega)⟩))
     else
-      have hle_card : x.1.2.card ≤ x.1.1.card := Finset.card_le_card x.2.1
-      have hc₀ : x.1.1.card = 2 := by have := x.2.2.1; omega
+      have hle_card : x.val.2.card ≤ x.val.1.card := Finset.card_le_card x.property.1
+      have hc₀ : x.val.1.card = 2 := by have := x.property.2.1; omega
       .inr (.inr ((durfeeOneAntidiagEquiv 1).symm
-        ⟨x.1.1, hc₀, durfee_eq_one_of_card_eq (by omega) (by omega)⟩))
+        ⟨x.val.1, hc₀, durfee_eq_one_of_card_eq (by omega) (by omega)⟩))
   left_inv
     | .inl () => by have hcbot : (⊥ : YoungDiagram).card = 0 := rfl; simp [hcbot]
     | .inr (.inl _) => by simp [YoungDiagram.BoxDiagram.card_boxTop]
     | .inr (.inr ab₁) => by
-      have hc : (durfeeOneAntidiagEquiv 1 ab₁).1.card = 2 := (durfeeOneAntidiagEquiv 1 ab₁).2.1
+      have hc : (durfeeOneAntidiagEquiv 1 ab₁).val.card = 2 :=
+          (durfeeOneAntidiagEquiv 1 ab₁).property.1
       dsimp only; split_ifs with h0 h1 <;> first | omega |
         (congr 2; exact (durfeeOneAntidiagEquiv 1).symm_apply_apply ab₁)
   right_inv := fun ⟨⟨μ₀, μ₁⟩, hle, hcard, hdurf⟩ ↦ by
@@ -817,15 +827,15 @@ private def slicePairSumEquiv :
       rw [YoungDiagram.durfee_bot, add_zero] at hdurf
       have hc₀ : μ₀.card = 4 := by
         have hcbot : (⊥ : YoungDiagram).card = 0 := rfl; rwa [hcbot, add_zero] at hcard
-      have hsub : (YoungDiagram.BoxDiagram.boxTop 2 2).1.cells ⊆ μ₀.cells := fun ⟨i, j⟩ hx ↦ by
+      have hsub : (YoungDiagram.BoxDiagram.boxTop 2 2).val.cells ⊆ μ₀.cells := fun ⟨i, j⟩ hx ↦ by
         obtain ⟨hi, hj⟩ := YoungDiagram.BoxDiagram.mem_boxTop_iff.mp hx
         exact YoungDiagram.le_durfee_iff_subset.mp hdurf.ge i hi j hj
       refine Subtype.ext (Prod.ext (YoungDiagram.ext (Finset.eq_of_subset_of_card_le hsub ?_)) rfl)
-      change μ₀.card ≤ (YoungDiagram.BoxDiagram.boxTop 2 2).1.card
+      change μ₀.card ≤ (YoungDiagram.BoxDiagram.boxTop 2 2).val.card
       rw [hc₀, YoungDiagram.BoxDiagram.card_boxTop]
     · have hd₁ : 0 < μ₁.durfee := Nat.pos_of_ne_zero fun hz ↦ h0 (by
         rw [YoungDiagram.durfee_eq_zero_iff.mp hz]; rfl)
-      have hsub : (YoungDiagram.BoxDiagram.boxTop 1 1).1.cells ⊆ μ₁.cells := fun ⟨i, j⟩ hx ↦ by
+      have hsub : (YoungDiagram.BoxDiagram.boxTop 1 1).val.cells ⊆ μ₁.cells := fun ⟨i, j⟩ hx ↦ by
         obtain ⟨hi, hj⟩ := YoungDiagram.BoxDiagram.mem_boxTop_iff.mp hx
         obtain rfl : i = 0 := by omega
         obtain rfl : j = 0 := by omega
@@ -833,7 +843,7 @@ private def slicePairSumEquiv :
       refine Subtype.ext (Prod.ext
         (congrArg Subtype.val ((durfeeOneAntidiagEquiv 2).apply_symm_apply _))
         (YoungDiagram.ext (Finset.eq_of_subset_of_card_le hsub ?_)))
-      change μ₁.card ≤ (YoungDiagram.BoxDiagram.boxTop 1 1).1.card
+      change μ₁.card ≤ (YoungDiagram.BoxDiagram.boxTop 1 1).val.card
       rw [h1, YoungDiagram.BoxDiagram.card_boxTop]
     · have hc₁ : μ₁.card = 2 := by omega
       have hc₀ : μ₀.card = 2 := by omega
@@ -841,7 +851,7 @@ private def slicePairSumEquiv :
         (by change μ₀.card ≤ μ₁.card; omega))
       have hd₀ := durfee_eq_one_of_card_eq (μ := μ₀) (by omega) (by omega)
       have heq₀ : (durfeeOneAntidiagEquiv 1
-          ((durfeeOneAntidiagEquiv 1).symm ⟨μ₀, hc₀, hd₀⟩)).1 = μ₀ :=
+          ((durfeeOneAntidiagEquiv 1).symm ⟨μ₀, hc₀, hd₀⟩)).val = μ₀ :=
         congrArg Subtype.val ((durfeeOneAntidiagEquiv 1).apply_symm_apply _)
       exact Subtype.ext (Prod.ext heq₀ (heq₀.trans hμ₁.symm))
 

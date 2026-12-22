@@ -37,6 +37,11 @@ product and Hilbert spaces, proved under standard Lean axioms:
 * `ContinuousLinearMap.koszulDiff_exact_iff_of_intertwine`,
   `ContinuousLinearMap.koszulDiff_exact_directSum`: invariance of Koszul exactness under
   intertwining topological linear isomorphisms and orthogonal/complementary direct-sum splittings.
+
+## References
+
+* Sameer Chavan, Md. Ramiz Reza, Shanola S. Sequeira, *Sum of self-commutators of commuting
+  operators*, arXiv:2609.19287 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -310,10 +315,10 @@ noncomputable def koszulCochain {d : ℕ} (T : Fin d → H →L[ℂ] H) (p : ℕ
       (fun _ : {S : Finset (Fin d) // S.card = p + 1} ↦ H)).symm.toContinuousLinearMap ∘L
     ContinuousLinearMap.pi fun U ↦
       ∑ j : Fin d,
-        if hj : j ∈ U.1 then
-          (koszulSign j (U.1.erase j) : ℂ) •
+        if hj : j ∈ U.val then
+          (koszulSign j (U.val.erase j) : ℂ) •
             (T j ∘L PiLp.proj 2 (fun _ : {S : Finset (Fin d) // S.card = p} ↦ H)
-              ⟨U.1.erase j, by rw [Finset.card_erase_of_mem hj, U.2, Nat.add_sub_cancel]⟩)
+              ⟨U.val.erase j, by rw [Finset.card_erase_of_mem hj, U.property, Nat.add_sub_cancel]⟩)
         else 0
 
 /-- Definition unfolding for `koszulCochain`. -/
@@ -323,32 +328,33 @@ theorem koszulCochain_def {d : ℕ} (T : Fin d → H →L[ℂ] H) (p : ℕ) :
           (fun _ : {S : Finset (Fin d) // S.card = p + 1} ↦ H)).symm.toContinuousLinearMap ∘L
         ContinuousLinearMap.pi fun U ↦
           ∑ j : Fin d,
-            if hj : j ∈ U.1 then
-              (koszulSign j (U.1.erase j) : ℂ) •
+            if hj : j ∈ U.val then
+              (koszulSign j (U.val.erase j) : ℂ) •
                 (T j ∘L PiLp.proj 2 (fun _ : {S : Finset (Fin d) // S.card = p} ↦ H)
-                  ⟨U.1.erase j, by rw [Finset.card_erase_of_mem hj, U.2, Nat.add_sub_cancel]⟩)
+                  ⟨U.val.erase j, by rw [Finset.card_erase_of_mem hj, U.property,
+                    Nat.add_sub_cancel]⟩)
             else 0 := by rfl
 
 @[simp, grind =]
 theorem koszulCochain_apply {d : ℕ} (T : Fin d → H →L[ℂ] H) (p : ℕ)
     (ψ : KoszulDegreeSpace d p H) (U : {S : Finset (Fin d) // S.card = p + 1}) :
     koszulCochain T p ψ U =
-      ∑ j ∈ U.1.attach,
-        (koszulSign j.1 (U.1.erase j.1) : ℂ) •
-          T j.1 (ψ ⟨U.1.erase j.1,
-            by rw [Finset.card_erase_of_mem j.2, U.2, Nat.add_sub_cancel]⟩) := by
+      ∑ j ∈ U.val.attach,
+        (koszulSign j.val (U.val.erase j.val) : ℂ) •
+          T j.val (ψ ⟨U.val.erase j.val,
+            by rw [Finset.card_erase_of_mem j.property, U.property, Nat.add_sub_cancel]⟩) := by
   simp only [koszulCochain, coe_comp, Function.comp_apply, ContinuousLinearEquiv.coe_coe,
     PiLp.continuousLinearEquiv_symm_apply, pi_apply, sum_apply]
-  rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (· ∈ U.1)]
-  have hzero : ∑ x ∈ Finset.univ.filter (fun x ↦ x ∉ U.1),
-      (if hj : x ∈ U.1 then
-        (koszulSign x (U.1.erase x) : ℂ) •
+  rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (· ∈ U.val)]
+  have hzero : ∑ x ∈ Finset.univ.filter (fun x ↦ x ∉ U.val),
+      (if hj : x ∈ U.val then
+        (koszulSign x (U.val.erase x) : ℂ) •
           (T x ∘L PiLp.proj 2 (fun _ : {S : Finset (Fin d) // S.card = p} ↦ H)
-            ⟨U.1.erase x, by rw [Finset.card_erase_of_mem hj, U.2, Nat.add_sub_cancel]⟩)
+            ⟨U.val.erase x, by rw [Finset.card_erase_of_mem hj, U.property, Nat.add_sub_cancel]⟩)
       else 0) ψ = 0 :=
     Finset.sum_eq_zero fun x hx ↦ by simp [(Finset.mem_filter.mp hx).2]
   rw [hzero, add_zero, ← Finset.sum_attach]
-  refine Finset.sum_nbij (fun x ↦ ⟨x.1, (Finset.mem_filter.mp x.2).2⟩)
+  refine Finset.sum_nbij (fun x ↦ ⟨x.val, (Finset.mem_filter.mp x.property).2⟩)
     (fun _ _ ↦ Finset.mem_attach _ _)
     (fun ⟨_, _⟩ _ ⟨_, _⟩ _ h ↦ Subtype.ext (Subtype.mk.inj h))
     (fun ⟨j, hj⟩ _ ↦ ⟨⟨j, Finset.mem_filter.mpr ⟨Finset.mem_univ j, hj⟩⟩,
@@ -412,7 +418,7 @@ private noncomputable def koszulDegreeProj {d : ℕ} (p : ℕ) :
     KoszulSpace d H →L[ℂ] KoszulDegreeSpace d p H :=
   (PiLp.continuousLinearEquiv 2 ℂ
       (fun _ : {U : Finset (Fin d) // U.card = p} ↦ H)).symm.toContinuousLinearMap ∘L
-    ContinuousLinearMap.pi fun U ↦ PiLp.proj 2 (fun _ : Finset (Fin d) ↦ H) U.1
+    ContinuousLinearMap.pi fun U ↦ PiLp.proj 2 (fun _ : Finset (Fin d) ↦ H) U.val
 
 @[simp]
 private lemma koszulDegreeIncl_apply {d : ℕ} (p : ℕ) (ψ : KoszulDegreeSpace d p H)
@@ -425,14 +431,14 @@ private lemma koszulDegreeIncl_apply {d : ℕ} (p : ℕ) (ψ : KoszulDegreeSpace
 @[simp]
 private lemma koszulDegreeProj_apply {d : ℕ} (p : ℕ) (φ : KoszulSpace d H)
     (U : {S : Finset (Fin d) // S.card = p}) :
-    (koszulDegreeProj p φ).ofLp U = φ.ofLp U.1 := rfl
+    (koszulDegreeProj p φ).ofLp U = φ.ofLp U.val := rfl
 
 private lemma koszulDegreeProj_koszulDegreeIncl {d : ℕ} (p q : ℕ)
     (ψ : KoszulDegreeSpace d p H) :
     koszulDegreeProj q (koszulDegreeIncl p ψ) = if h : p = q then h ▸ ψ else 0 := by
   split_ifs with h
-  · subst h; ext U; simp [U.2]
-  · ext U; simp [show U.1.card ≠ p from fun hc ↦ h (hc.symm.trans U.2)]
+  · subst h; ext U; simp [U.property]
+  · ext U; simp [show U.val.card ≠ p from fun hc ↦ h (hc.symm.trans U.property)]
 
 private lemma koszulDegreeProj_zero_koszulDiff {d : ℕ} (T : Fin d → H →L[ℂ] H)
     (φ : KoszulSpace d H) : koszulDegreeProj 0 (koszulDiff T φ) = 0 := by
@@ -445,8 +451,8 @@ private lemma koszulDegreeProj_succ_koszulDiff {d : ℕ} (T : Fin d → H →L[�
     (φ : KoszulSpace d H) :
     koszulDegreeProj (p + 1) (koszulDiff T φ) = koszulCochain T p (koszulDegreeProj p φ) := by
   ext U
-  change koszulDiff T φ U.1 = koszulCochain T p (koszulDegreeProj p φ) U
-  rw [koszulDiff_apply, koszulCochain_apply, ← Finset.sum_attach (s := U.1)]
+  change koszulDiff T φ U.val = koszulCochain T p (koszulDegreeProj p φ) U
+  rw [koszulDiff_apply, koszulCochain_apply, ← Finset.sum_attach (s := U.val)]
   rfl
 
 private lemma koszulDiff_eq_zero_iff_forall_proj {d : ℕ} (T : Fin d → H →L[ℂ] H)

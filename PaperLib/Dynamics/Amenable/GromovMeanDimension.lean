@@ -43,6 +43,11 @@ mean-dimension formulas for full shifts over $[0, 1]^D$ and $[0, 1]^\mathbb{N}$.
   `Dynamics.meanDim_twoSidedShift_nat_unitInterval`,
   `Dynamics.not_dynamicalEmbedsIn_twoSidedShift_pi_unitInterval_of_lt_meanDim`,
   `Dynamics.not_dynamicalEmbedsIn_twoSidedShift_unitInterval_of_one_lt_meanDim`.
+
+## References
+
+* Lei Jin, Yixiao Qiao, *The Hilbert cube contains a minimal subshift of full mean dimension*,
+  arXiv:2102.10339 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -700,19 +705,20 @@ private lemma gromov_meanDim_le_mulAction_meanDim {X : Type*} [TopologicalSpace 
   let d : ℕ := coverDim 𝒥
   have hwidim_le : widimWith (dynDist (⇑T) ρ n) ε ≤ (d : ℕ∞) := by
     let eqv := 𝒱.equivFin
-    let V : Fin 𝒱.card → Set X := fun i ↦ (eqv.symm i).1
+    let V : Fin 𝒱.card → Set X := fun i ↦ (eqv.symm i).val
     refine (widimWith_le_nat_iff_exists_isOpen_cover (hρ.dynDist T.continuous hn_pos)).mpr
-      ⟨𝒱.card, V, fun i ↦ h𝒱_open _ (eqv.symm i).2, Set.eq_univ_of_forall fun x ↦ ?_, fun x ↦ ?_,
+      ⟨𝒱.card, V, fun i ↦ h𝒱_open _
+          (eqv.symm i).property, Set.eq_univ_of_forall fun x ↦ ?_, fun x ↦ ?_,
         fun i x hx y hy ↦ ?_⟩
     · obtain ⟨W, hW, hxW⟩ := Set.mem_iUnion₂.mp (h𝒱_cov ▸ Set.mem_univ x)
       exact Set.mem_iUnion.mpr ⟨eqv ⟨W, hW⟩, by simpa [V] using hxW⟩
     · have heq_set : {i : Fin 𝒱.card | x ∈ V i}.ncard = {W : Set X | W ∈ 𝒱 ∧ x ∈ W}.ncard := by
         rw [← Set.ncard_image_of_injective _ fun i j hij ↦ eqv.symm.injective (Subtype.ext hij)]
         congr 1; ext W; simp only [Set.mem_image, Set.mem_ofPred_eq, V]
-        exact ⟨fun ⟨i, hxi, hiW⟩ ↦ ⟨hiW ▸ (eqv.symm i).2, hiW ▸ hxi⟩,
+        exact ⟨fun ⟨i, hxi, hiW⟩ ↦ ⟨hiW ▸ (eqv.symm i).property, hiW ▸ hxi⟩,
           fun ⟨hW, hxW⟩ ↦ ⟨eqv ⟨W, hW⟩, by simpa using hxW, by simp⟩⟩
       exact heq_set ▸ ((coverOrder_le_iff.mp h𝒱_ord.le) x).trans (Nat.le_succ d)
-    · obtain ⟨Z, hZ, hVZ⟩ := h𝒱_ref (V i) (eqv.symm i).2
+    · obtain ⟨Z, hZ, hVZ⟩ := h𝒱_ref (V i) (eqv.symm i).property
       obtain ⟨f, hf, rfl⟩ := mem_finsetCoverJoin_iff.mp hZ
       refine (dynDist_lt_iff hn_pos).mpr fun j hj ↦ ?_
       let g : Multiplicative ℤ := Multiplicative.ofAdd (j : ℤ)
@@ -768,12 +774,12 @@ private lemma coverDim_finsetCoverJoin_le_widimWith_add_one {X : Type*} [Topolog
     rcases (V i).eq_empty_or_nonempty with hVi_emp | ⟨x₀, hx₀⟩
     · obtain ⟨Z, hZ, _⟩ := Set.mem_iUnion₂.mp (h𝒥_cov ▸ Set.mem_univ ‹Nonempty X›.some)
       exact ⟨Z, hZ, hVi_emp ▸ Set.empty_subset Z⟩
-    · choose f hfU hfb using fun g : S ↦ hleb (g.1 • x₀)
-      refine ⟨⋂ g : S, g.1⁻¹ • f g, mem_finsetCoverJoin_iff.mpr ⟨f, hfU, rfl⟩, fun x hx ↦ ?_⟩
+    · choose f hfU hfb using fun g : S ↦ hleb (g.val • x₀)
+      refine ⟨⋂ g : S, g.val⁻¹ • f g, mem_finsetCoverJoin_iff.mpr ⟨f, hfU, rfl⟩, fun x hx ↦ ?_⟩
       refine Set.mem_iInter.mpr fun g ↦ Set.mem_smul_set_iff_inv_smul_mem.mpr ?_
       rw [inv_inv]
-      exact hfb g (g.1 • x) ((le_dynDistFinset_of_mem T ρ
-        (Finset.mem_image_of_mem _ g.2) x x₀).trans_lt (hVmesh i x hx x₀ hx₀))
+      exact hfb g (g.val • x) ((le_dynDistFinset_of_mem T ρ
+        (Finset.mem_image_of_mem _ g.property) x x₀).trans_lt (hVmesh i x hx x₀ hx₀))
   · have himg : {W : Set X | W ∈ 𝒱 ∧ x ∈ W} ⊆ V '' {i : Fin r | x ∈ V i} := fun W ⟨hW, hxW⟩ ↦ by
       rcases Finset.mem_image.mp hW with ⟨i, _, rfl⟩; exact ⟨i, hxW, rfl⟩
     exact (Set.ncard_le_ncard himg ((Set.toFinite _).image V)).trans
@@ -1255,14 +1261,14 @@ theorem meanDim_twoSidedShift_le_coveringDim {A : Type*} [TopologicalSpace A]
         have : Nonempty (Fin (n + 2 * M)) := ⟨⟨0, by omega⟩⟩
         let ρπ : (Fin (n + 2 * M) → A) → (Fin (n + 2 * M) → A) → ℝ :=
           fun u v ↦ Finset.univ.sup' Finset.univ_nonempty fun j ↦ ρA (u j) (v j)
-        let π : (ℤ → A) → (Fin (n + 2 * M) → A) := fun x j ↦ x ((j.1 : ℤ) - (M : ℤ))
+        let π : (ℤ → A) → (Fin (n + 2 * M) → A) := fun x j ↦ x ((j.val : ℤ) - (M : ℤ))
         have hstep : widimWith (dynDist ⇑(twoSidedShift A) ρZ n) ε ≤ widimWith ρπ δ :=
           widimWith_le_of_imp_lt (continuous_pi fun _ ↦ continuous_apply _) fun x x' hlt ↦
             (dynDist_lt_iff hn).mpr fun i hi ↦ hwin _ _ fun k hk ↦ by
               rw [Finset.mem_Icc] at hk
               rw [twoSidedShift_iterate_apply, twoSidedShift_iterate_apply]
               let idx : Fin (n + 2 * M) := ⟨(k + (i : ℤ) + (M : ℤ)).toNat, by omega⟩
-              have hidx : (idx.1 : ℤ) - (M : ℤ) = k + (i : ℤ) := by dsimp [idx]; omega
+              have hidx : (idx.val : ℤ) - (M : ℤ) = k + (i : ℤ) := by dsimp [idx]; omega
               simpa only [π, hidx] using (Finset.le_sup'
                 (fun j : Fin (n + 2 * M) ↦ ρA (π x j) (π x' j)) (Finset.mem_univ idx)).trans_lt hlt
         have hwidim_A : widimWith ρA δ ≤ (d : ℕ∞) :=
@@ -1337,11 +1343,12 @@ theorem meanDim_twoSidedShift_pi_unitInterval (D : ℕ) :
     refine widimWith_le_of_imp_lt hι_cont fun w w' hlt ↦
       (dist_pi_lt_iff (by norm_num : (0 : ℝ) < 1 / 2)).mpr fun idx ↦ ?_
     obtain ⟨⟨i, j⟩, rfl⟩ := finProdFinEquiv.surjective idx
-    have h0 := hsep₀ _ _ ((dynDist_lt_iff hn).mp hlt i.1 i.2)
+    have h0 := hsep₀ _ _ ((dynDist_lt_iff hn).mp hlt i.val i.isLt)
     rw [twoSidedShift_iterate_apply, twoSidedShift_iterate_apply, zero_add] at h0
-    have hi_b : 0 ≤ (i.1 : ℤ) ∧ (i.1 : ℤ) < (n : ℤ) := ⟨Nat.cast_nonneg i.1, Nat.cast_lt.mpr i.2⟩
-    have h1 : ι w (i.1 : ℤ) = fun r ↦ w (finProdFinEquiv (i, r)) := by simp [ι, hi_b]
-    have h2 : ι w' (i.1 : ℤ) = fun r ↦ w' (finProdFinEquiv (i, r)) := by simp [ι, hi_b]
+    have hi_b : 0 ≤ (i.val : ℤ) ∧ (i.val : ℤ) < (n : ℤ) :=
+        ⟨Nat.cast_nonneg i.val, Nat.cast_lt.mpr i.isLt⟩
+    have h1 : ι w (i.val : ℤ) = fun r ↦ w (finProdFinEquiv (i, r)) := by simp [ι, hi_b]
+    have h2 : ι w' (i.val : ℤ) = fun r ↦ w' (finProdFinEquiv (i, r)) := by simp [ι, hi_b]
     rw [h1, h2] at h0
     exact (dist_le_pi_dist (fun r ↦ w (finProdFinEquiv (i, r)))
       (fun r ↦ w' (finProdFinEquiv (i, r))) j).trans_lt h0
@@ -1375,7 +1382,8 @@ theorem meanDim_twoSidedShift_nat_unitInterval :
     by_cases hm : m < D
     · exact (continuous_apply ⟨m, hm⟩).congr fun _ ↦ by simp [j, hm]
     · exact (continuous_const (y := z₀)).congr fun _ ↦ by simp [j, hm]
-  have hj_inj : Injective j := fun _ _ h ↦ funext fun i ↦ by simpa [j, i.2] using congr_fun h i.1
+  have hj_inj : Injective j :=
+      fun _ _ h ↦ funext fun i ↦ by simpa [j, i.isLt] using congr_fun h i.val
   have hle : (D : ℝ≥0∞) ≤ meanDim ⇑(twoSidedShift (ℕ → unitInterval)) :=
     meanDim_twoSidedShift_pi_unitInterval D ▸ meanDim_le_of_semiconj_injective
       (continuous_pi fun k ↦ hj_cont.comp (continuous_apply k))

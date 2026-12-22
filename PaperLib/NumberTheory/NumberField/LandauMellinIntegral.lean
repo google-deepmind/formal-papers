@@ -8,9 +8,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import PaperLib.NumberTheory.HeckeAnalytic.SecB_1
-import TauCeti.Analysis.Contour.Curve.Rectangle
-import TauCeti.Analysis.Contour.Residue.Cycle
-import TauCeti.Analysis.Contour.Winding.Number.Rectangle
+import TauCeti.Analysis.Contour.Residue.Rectangle
 
 /-!
 # Mellin–Riesz Gamma Integral and Stationary-Phase Contour Shift
@@ -42,6 +40,9 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   der Ideale*, 2nd ed., Chelsea Publishing Co., New York, 1949.
 * W. Narkiewicz, *Elementary and Analytic Theory of Algebraic Numbers*, Monografie Matematyczne
   57, PWN, Warsaw, 1974.
+* Adrian Barquero-Sanchez, Jack Heimrath, Bernd Sing, Nicolás Sirolli, Caylee Spivey, et al.,
+  *The distribution of $k$-free ideals in ray class groups*, arXiv:2608.13509 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -53,64 +54,6 @@ open TauCeti TauCeti.LFunctions
 namespace PaperLib.NumberField
 
 open _root_.LSeries (rieszDenom rieszDenom_def rieszDenom_eq_zero_iff norm_rieszDenom_ge_pow_abs_im)
-
-section ContourHelpers
-
-private lemma rect_integral_eq_sum_residue {b c T : ℝ} (hbc : b < c) (hT : 0 < T)
-    {U : Set ℂ} (hU : IsOpen U) (hrectU : ∀ s : ℂ, b ≤ s.re → s.re ≤ c → s ∈ U)
-    {S : Finset ℂ} (hS : ∀ ρ ∈ S, b < ρ.re ∧ ρ.re < c ∧ |ρ.im| < T)
-    {F : ℂ → ℂ} (hF_diff : DifferentiableOn ℂ F (U \ (S : Set ℂ)))
-    (hF_mero : ∀ ρ ∈ S, MeromorphicAt F ρ) :
-    (∫ t in (-T)..T, F ((c : ℂ) + (t : ℂ) * I)) -
-        (∫ t in (-T)..T, F ((b : ℂ) + (t : ℂ) * I)) =
-      2 * (π : ℂ) * (∑ ρ ∈ S, TauCeti.Contour.residue F ρ) +
-        I * (∫ σ in b..c, F ((σ : ℂ) + (-T : ℝ) * I)) -
-        I * (∫ σ in b..c, F ((σ : ℂ) + (T : ℝ) * I)) := by
-  let z : ℂ := (b : ℂ) + (-T : ℝ) * I
-  let w : ℂ := (c : ℂ) + (T : ℝ) * I
-  have hz_re : z.re = b := by simp [z]
-  have hz_im : z.im = -T := by simp [z]
-  have hw_re : w.re = c := by simp [w]
-  have hw_im : w.im = T := by simp [w]
-  have hrect_sub : Complex.Rectangle z w ⊆ U := fun s hs ↦ by
-    have hsre : s.re ∈ Set.uIcc z.re w.re := hs.1
-    rw [hz_re, hw_re, Set.uIcc_of_le hbc.le] at hsre
-    exact hrectU s hsre.1 hsre.2
-  have hS_rect : ∀ ρ ∈ S, ρ ∈ Set.Ioo z.re w.re ×ℂ Set.Ioo z.im w.im := fun ρ hρ ↦ by
-    obtain ⟨h1, h2, h3⟩ := hS ρ hρ
-    exact ⟨by rw [hz_re, hw_re]; exact ⟨h1, h2⟩, by rw [hz_im, hw_im]; exact abs_lt.mp h3⟩
-  have hS_not_frontier : ∀ ρ ∈ S, ρ ∉ frontier (Complex.Rectangle z w) := fun ρ hρ hfr ↦
-    disjoint_left.1 disjoint_interior_frontier
-      (by rw [Complex.interior_rectangle (by linarith) (by linarith)]; exact hS_rect ρ hρ) hfr
-  have hF_cont : ContinuousOn F (frontier (Complex.Rectangle z w)) :=
-    hF_diff.continuousOn.mono fun s hs ↦
-      ⟨hrect_sub ((Complex.isClosed_rectangle z w).frontier_subset hs),
-        fun hsS ↦ hS_not_frontier s (Finset.mem_coe.mp hsS) hs⟩
-  have hres_thm := TauCeti.Contour.classicalResidueTheorem_nullHomologous
-    hU hF_diff (fun ρ hρ _ ↦ hF_mero ρ hρ) (Complex.isPiecewiseC1On_rectBoundary z w)
-    (fun t _ ↦ hrect_sub (Complex.rectBoundary_mem_rectangle t))
-    ((Complex.rectBoundary_zero z w).trans (Complex.rectBoundary_four z w).symm)
-    (fun t _ htS ↦ hS_not_frontier _ (Finset.mem_coe.mp htS) (Complex.rectBoundary_mem_frontier t))
-    (TauCeti.Contour.isNullHomologous_rectBoundary hrect_sub)
-  have hsum_wind :
-      (∑ ρ ∈ S, TauCeti.Contour.windingNumber (Complex.rectBoundary z w) 0 4 ρ *
-          TauCeti.Contour.residue F ρ) = ∑ ρ ∈ S, TauCeti.Contour.residue F ρ :=
-    Finset.sum_congr rfl fun ρ hρ ↦ by
-      rw [TauCeti.Contour.windingNumber_rectBoundary_eq_one (hS_rect ρ hρ), one_mul]
-  rw [Complex.integral_rectBoundary hF_cont, hsum_wind] at hres_thm
-  simp only [hz_re, hz_im, hw_re, hw_im, smul_eq_mul] at hres_thm
-  set Vc : ℂ := ∫ t in (-T)..T, F ((c : ℂ) + (t : ℂ) * I)
-  set Vb : ℂ := ∫ t in (-T)..T, F ((b : ℂ) + (t : ℂ) * I)
-  set Hb : ℂ := ∫ σ in b..c, F ((σ : ℂ) + (-T : ℝ) * I)
-  set Ht : ℂ := ∫ σ in b..c, F ((σ : ℂ) + (T : ℝ) * I)
-  set Rs : ℂ := ∑ ρ ∈ S, TauCeti.Contour.residue F ρ
-  calc Vc - Vb
-      = -I * (Hb - Ht + I * Vc - I * Vb) + I * Hb - I * Ht := by
-          ring_nf; rw [I_sq]; ring
-    _ = 2 * (π : ℂ) * Rs + I * Hb - I * Ht := by
-        rw [hres_thm]; ring_nf; rw [I_sq]; ring
-
-end ContourHelpers
 
 section MellinRieszIntegral
 
@@ -1271,8 +1214,6 @@ theorem exists_landauMellinIntegral_bound (ψ : PrimitiveRayClassCharacter K) (m
       (rayClassLFunctionData ψ).feFactor s * (y : ℂ) ^ s / rieszDenom m s
     let poles : Finset ℂ := (Finset.range (m + 1)).image (fun j : ℕ ↦ -(j : ℂ))
     let U : Set ℂ := {s : ℂ | s.re < 1} \ ((poles \ S : Finset ℂ) : Set ℂ)
-    have hU_open : IsOpen U :=
-      (isOpen_lt Complex.continuous_re continuous_const).sdiff (Finset.finite_toSet _).isClosed
     have hrectU : ∀ s : ℂ, σ' ≤ s.re → s.re ≤ σ → s ∈ U := fun s hs1 hs2 ↦ by
       refine ⟨lt_of_le_of_lt hs2 hσ1, ?_⟩
       intro hs_mem
@@ -1283,10 +1224,10 @@ theorem exists_landauMellinIntegral_bound (ψ : PrimitiveRayClassCharacter K) (m
       have hs1' : σ' < -(j : ℝ) := lt_of_le_of_ne hs1 (hσ'_ne j hj_le)
       have hs2' : -(j : ℝ) < σ := lt_of_le_of_ne hs2 (hσ_ne j hj_le).symm
       exact hj_nS (Finset.mem_image.mpr ⟨j, Finset.mem_filter.mpr ⟨hj, hs1', hs2'⟩, rfl⟩)
-    have hS_rect : ∀ ρ ∈ S, σ' < ρ.re ∧ ρ.re < σ ∧ |ρ.im| < T₁ := fun ρ hρ ↦ by
+    have hS_rect : ∀ ρ ∈ S, ρ ∈ Set.Ioo σ' σ ×ℂ Set.Ioo (-T₁) T₁ := fun ρ hρ ↦ by
       obtain ⟨j, hj, rfl⟩ := Finset.mem_image.mp hρ
       have hflt := (Finset.mem_filter.mp hj).2
-      simpa using ⟨hflt.1, hflt.2, hT₁_pos⟩
+      exact ⟨by simpa using hflt, by simpa using hT₁_pos⟩
     have hF_diff : DifferentiableOn ℂ F (U \ (S : Set ℂ)) := fun s hs ↦ by
       have hsU := hs.1
       have hsnS := hs.2
@@ -1303,16 +1244,18 @@ theorem exists_landauMellinIntegral_bound (ψ : PrimitiveRayClassCharacter K) (m
       have hpow : DifferentiableAt ℂ (fun z : ℂ ↦ (y : ℂ) ^ z) s :=
         differentiable_id.const_cpow (Or.inl (Complex.ofReal_ne_zero.mpr hy_pos.ne')) s
       exact ((hfe.mul hpow).div (rieszDenom_differentiable m s) hden_ne).differentiableWithinAt
-    have hF_mero : ∀ ρ ∈ S, MeromorphicAt F ρ := fun ρ hρ ↦ by
-      obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp hρ
-      have hre_lt : (-(j : ℂ)).re < 1 := by simp; linarith [Nat.cast_nonneg (α := ℝ) j]
-      have hfe := (analyticAt_rayClassFeFactor_of_re_lt_one ψ hre_lt).meromorphicAt
-      have hpow : MeromorphicAt (fun z : ℂ ↦ (y : ℂ) ^ z) (-(j : ℂ)) :=
-        (Differentiable.analyticAt
-          (fun z ↦ differentiable_id.const_cpow (Or.inl (Complex.ofReal_ne_zero.mpr hy_pos.ne')) z)
-          _).meromorphicAt
-      exact (hfe.mul hpow).div ((rieszDenom_differentiable m).analyticAt _).meromorphicAt
-    have hrect := rect_integral_eq_sum_residue hσ'σ hT₁_pos hU_open hrectU hS_rect hF_diff hF_mero
+    have hrect :
+        (∫ t in (-T₁)..T₁, F ((σ : ℂ) + (t : ℂ) * I)) -
+            (∫ t in (-T₁)..T₁, F ((σ' : ℂ) + (t : ℂ) * I)) =
+          2 * (π : ℂ) * (∑ ρ ∈ S, TauCeti.Contour.residue F ρ) +
+            I * (∫ τ in σ'..σ, F ((τ : ℂ) + (-T₁ : ℝ) * I)) -
+            I * (∫ τ in σ'..σ, F ((τ : ℂ) + (T₁ : ℝ) * I)) := by
+      have h := TauCeti.Contour.intervalIntegral_vertical_eq_uShaped_add_two_pi_mul_sum_residue
+        hσ'σ.le (by linarith) hS_rect
+        (hF_diff.continuousOn.mono fun s hs ↦ ⟨hrectU s hs.1.1.1 hs.1.1.2, hs.2⟩)
+        (hF_diff.mono fun s hs ↦ ⟨hrectU s hs.1.1.1.le hs.1.1.2.le, hs.2⟩)
+      rw [div_eq_mul_inv, Complex.inv_I] at h
+      linear_combination h
     have hσ_int := (hI_bd hy_pos).1
     have htail_split := integral_add_tail_split hσ_int hT₁_pos.le hT₁_le_T₂
     have hneg_simp (t : ℝ) : F ((σ : ℂ) + (-t : ℂ) * I) = F ((σ : ℂ) + ((-1 * t : ℝ) : ℂ) * I) := by

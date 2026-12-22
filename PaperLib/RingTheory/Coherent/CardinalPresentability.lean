@@ -35,6 +35,11 @@ specializations to `Module.Finite`, `Module.FinitePresentation`, `TauCeti.IsCohe
   `Ring.isCardinalSubmoduleCoherent_aleph0_iff`, `Ring.isCardinalCoherent_aleph0_iff`: exact
   $\aleph_0$-bridges to `Module.Finite`, `Submodule.FG`, `Module.FinitePresentation`,
   `TauCeti.IsCoherentRing`, and `IsNoetherianRing`.
+
+## References
+
+* Leonid Positselski, *The categories of corings and coalgebras over a ring are locally
+  countably presentable*, arXiv:2401.02928 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -240,7 +245,7 @@ theorem isCardinalPresentable_iff_exists_surjective_finsupp_ker :
     refine ⟨I, J, hI, hJ, f, (LinearMap.ker f).subtype.comp g₀, hf, ?_⟩
     ext y
     simp only [LinearMap.mem_range, LinearMap.comp_apply, Submodule.coe_subtype]
-    exact ⟨fun ⟨x, hx⟩ ↦ hx ▸ (g₀ x).2, fun hy ↦
+    exact ⟨fun ⟨x, hx⟩ ↦ hx ▸ (g₀ x).property, fun hy ↦
       let ⟨x, hx⟩ := hg₀ ⟨y, hy⟩
       ⟨x, congr_arg Subtype.val hx⟩⟩
 
@@ -295,7 +300,8 @@ theorem prod {M₁ M₂ : Type u} [AddCommMonoid M₁] [Module R M₁]
   ext x
   constructor
   · rintro ⟨z, rfl⟩
-    simp only [LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_coe, eI.apply_symm_apply,
+    simp only [LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      eI.apply_symm_apply,
       LinearMap.prodMap_apply, Prod.ext_iff, Prod.fst_zero, Prod.snd_zero]
     exact ⟨LinearMap.mem_ker.mp (hker₁ ▸ LinearMap.mem_range_self g₁ (eJ z).1),
       LinearMap.mem_ker.mp (hker₂ ▸ LinearMap.mem_range_self g₂ (eJ z).2)⟩
@@ -359,7 +365,7 @@ theorem isCardinalPresentable_aleph0_iff :
   rw [Module.isCardinalPresentable_iff_exists_surjective_finsupp_ker]
   constructor
   · rintro ⟨I, hI, f, hf, hker⟩
-    have : Finite I := Cardinal.lt_aleph0_iff_finite.mp hI
+    have : Finite I := Cardinal.mk_lt_aleph0_iff.mp hI
     have : Fintype I := Fintype.ofFinite I
     let s : Finset M := Finset.univ.image (fun i : I ↦ f (Finsupp.single i 1))
     let π : I → s := fun i ↦
@@ -393,7 +399,7 @@ theorem isCardinalPresentable_aleph0_iff :
     have hf : Function.Surjective f := by
       rw [← LinearMap.range_eq_top, Finsupp.range_linearCombination, Subtype.range_coe_subtype,
         Finset.setOfPred_mem, hspan]
-    exact ⟨s, Cardinal.lt_aleph0_of_finite s, f, hf,
+    exact ⟨s, Cardinal.mk_lt_aleph0 s, f, hf,
       Submodule.isCardinalGenerated_aleph0_iff.mpr hker_fg⟩
 
 end Module
@@ -448,7 +454,7 @@ theorem isCardinalGenerated_of_ker_of_map {M' : Type u} [AddCommGroup M'] [Modul
     Module.IsCardinalGenerated R N α := by
   rcases Module.isCardinalGenerated_iff_exists_surjective_finsupp.mp hmap with ⟨J, hJ, g, hg⟩
   let p : N →ₗ[R] N.map φ :=
-    (φ.domRestrict N).codRestrict (N.map φ) (fun x ↦ Submodule.mem_map_of_mem x.2)
+    (φ.domRestrict N).codRestrict (N.map φ) (fun x ↦ Submodule.mem_map_of_mem x.property)
   have hp : Function.Surjective p := fun ⟨_, x, hx, hφx⟩ ↦ ⟨⟨x, hx⟩, Subtype.ext hφx⟩
   obtain ⟨g', hg'⟩ := Module.projective_lifting_property p g hp
   let ι : (N ⊓ LinearMap.ker φ : Submodule R M) →ₗ[R] N := Submodule.inclusion inf_le_left
@@ -458,10 +464,10 @@ theorem isCardinalGenerated_of_ker_of_map {M' : Type u} [AddCommGroup M'] [Modul
     intro x
     obtain ⟨y, hy⟩ := hg (p x)
     have hpy : p (g' y) = p x := by rw [← LinearMap.comp_apply, hg', hy]
-    have hker_mem : (x - g' y).1 ∈ (N ⊓ LinearMap.ker φ : Submodule R M) := by
+    have hker_mem : (x - g' y).val ∈ (N ⊓ LinearMap.ker φ : Submodule R M) := by
       rw [Submodule.mem_inf, LinearMap.mem_ker, Submodule.coe_sub, map_sub, sub_eq_zero]
-      exact ⟨(x - g' y).2, (congr_arg Subtype.val hpy).symm⟩
-    exact ⟨(⟨(x - g' y).1, hker_mem⟩, y), by ext; simp [π, ι]⟩
+      exact ⟨(x - g' y).property, (congr_arg Subtype.val hpy).symm⟩
+    exact ⟨(⟨(x - g' y).val, hker_mem⟩, y), by ext; simp [π, ι]⟩
   exact (hker.prod hreg (Module.isCardinalGenerated_finsupp hJ)).of_surjective π hπ
 
 end Submodule
@@ -498,10 +504,10 @@ theorem ker_isCardinalGenerated {P N : Type u} [AddCommGroup P]
   obtain ⟨l, hl⟩ := Module.projective_lifting_property f q hf
   obtain ⟨s, hs⟩ := Module.projective_lifting_property q f hq
   let π : (P × LinearMap.ker f) →ₗ[R] LinearMap.ker q :=
-    { toFun := fun p ↦ ⟨p.1 - s (l p.1 + p.2.1), by
+    { toFun := fun p ↦ ⟨p.1 - s (l p.1 + p.2.val), by
         have hqs : ∀ u, q (s u) = f u := LinearMap.congr_fun hs
         have hfl : ∀ u, f (l u) = q u := LinearMap.congr_fun hl
-        rw [LinearMap.mem_ker, map_sub, map_add, map_add, hqs, hqs, hfl, p.2.2, add_zero,
+        rw [LinearMap.mem_ker, map_sub, map_add, map_add, hqs, hqs, hfl, p.2.property, add_zero,
           sub_self]⟩
       map_add' := fun p₁ p₂ ↦ by
         ext
@@ -552,13 +558,13 @@ theorem mk_finsupp_lt_of_isRegular {R : Type u} [Zero R] {α : Cardinal.{u}} {I 
     (hreg : α.IsRegular) (hI : #I < α) (hR : #R < α) :
     #(I →₀ R) < α := by
   rcases isEmpty_or_nonempty I with hEmpty | hNonempty
-  · exact (Cardinal.lt_aleph0_of_finite (I →₀ R)).trans_le hreg.aleph0_le
+  · exact (mk_lt_aleph0 (I →₀ R)).trans_le hreg.aleph0_le
   · rcases subsingleton_or_nontrivial R with hSubR | hNontrivR
-    · exact (Cardinal.lt_aleph0_of_finite (I →₀ R)).trans_le hreg.aleph0_le
+    · exact (mk_lt_aleph0 (I →₀ R)).trans_le hreg.aleph0_le
     · rcases fintypeOrInfinite I with hFinI | hInfI
       · rcases fintypeOrInfinite R with hFinR | hInfR
         · have : Finite (I →₀ R) := Finite.of_equiv (I → R) Finsupp.equivFunOnFinite.symm
-          exact (Cardinal.lt_aleph0_of_finite (I →₀ R)).trans_le hreg.aleph0_le
+          exact (mk_lt_aleph0 (I →₀ R)).trans_le hreg.aleph0_le
         · rw [Cardinal.mk_finsupp_of_infinite']
           exact max_lt hI hR
       · rw [Cardinal.mk_finsupp_of_infinite]
@@ -569,7 +575,7 @@ theorem mk_finsupp_lt_of_isRegular {R : Type u} [Zero R] {α : Cardinal.{u}} {I 
 theorem mk_finset_lt_of_isRegular {α : Cardinal.{u}} {A : Type u}
     (hreg : α.IsRegular) (hA : #A < α) : #(Finset A) < α := by
   rcases fintypeOrInfinite A with hFin | hInf
-  · exact (Cardinal.lt_aleph0_of_finite (Finset A)).trans_le hreg.aleph0_le
+  · exact (mk_lt_aleph0 (Finset A)).trans_le hreg.aleph0_le
   · rw [Cardinal.mk_finset_of_infinite]
     exact hA
 
@@ -690,7 +696,7 @@ theorem isCardinalCoherent_of_card_lt (hreg : α.IsRegular) (hR : #R < α) :
 /-- Every finite ring is $\aleph_0$-coherent. -/
 theorem isCardinalCoherent_aleph0_of_finite [Finite R] :
     Ring.IsCardinalCoherent R ℵ₀ :=
-  Ring.isCardinalCoherent_of_card_lt Cardinal.isRegular_aleph0 (Cardinal.lt_aleph0_of_finite R)
+  Ring.isCardinalCoherent_of_card_lt Cardinal.isRegular_aleph0 (Cardinal.mk_lt_aleph0 R)
 
 /-- If every $\alpha$-generated left ideal $I \le R$ is projective as a left $R$-module, then $R$ is
 ideal-$\alpha$-coherent. -/
@@ -729,7 +735,8 @@ theorem isCardinalSubmoduleCoherent_of_forall_submodule_projective
           rw [map_sub G, sub_eq_zero]
           exact (congr_arg Subtype.val (LinearMap.congr_fun hs (G.rangeRestrict p))).symm
         have hfG : f (G (p - s (G.rangeRestrict p))) = 0 := by rw [hG, map_zero]
-        have h2 : f ((p.2 - (s (G.rangeRestrict p)).2).1) = 0 := (p.2 - (s (G.rangeRestrict p)).2).2
+        have h2 : f ((p.2 - (s (G.rangeRestrict p)).2).val) = 0 :=
+          (p.2 - (s (G.rangeRestrict p)).2).property
         have hfg' : f (g' (p.1 - (s (G.rangeRestrict p)).1)) = 0 := by simpa [G, h2] using hfG
         exact Subtype.ext ((LinearMap.congr_fun hg' _).symm.trans hfg')⟩
       map_add' := fun p q ↦ by ext; simp [sub_add_sub_comm]
@@ -766,12 +773,12 @@ theorem isCardinalGenerated_supported_finset {A : Type u} (hreg : α.IsRegular)
     exact Subtype.ext hx.2
   | @insert a s ha ih =>
     let N : Submodule R (A →₀ R) := K ⊓ Finsupp.supported R R ((insert a s : Finset A) : Set A)
-    let φ : (A →₀ R) →ₗ[R] R := Finsupp.lapply a
+    let φ : (A →₀ R) →ₗ[R] R := FunLike.evalLinearMap R (A →₀ R) a
     have hker_eq : (N ⊓ LinearMap.ker φ : Submodule R (A →₀ R)) =
         K ⊓ Finsupp.supported R R (s : Set A) := by
       ext x
       simp only [N, φ, Submodule.mem_inf, Finsupp.mem_supported, Finset.coe_insert,
-        LinearMap.mem_ker, Finsupp.lapply_apply]
+        LinearMap.mem_ker, FunLike.evalLinearMap_apply]
       refine ⟨fun ⟨⟨hxK, hxs⟩, hxa⟩ ↦ ⟨hxK, fun b hb ↦ ?_⟩,
         fun ⟨hxK, hxs⟩ ↦ ⟨⟨hxK, Set.Subset.trans hxs (Set.subset_insert a s)⟩, ?_⟩⟩
       · rcases Set.mem_insert_iff.mp (hxs hb) with rfl | hbs
@@ -945,7 +952,7 @@ theorem not_isCardinalIdealCoherent_trivSqZeroExt_aleph0 :
       d.rangeRestrict (LinearMap.surjective_rangeRestrict d)
   rw [LinearMap.ker_rangeRestrict] at hkerGen
   rcases hkerGen with ⟨s, hs, hspan⟩
-  let π : LinearMap.ker d → (ℕ →₀ ℤ) := fun x ↦ x.1.snd
+  let π : LinearMap.ker d → (ℕ →₀ ℤ) := fun x ↦ x.val.snd
   refine Module.not_isCardinalGenerated_finsupp_nat_int_aleph0
     ⟨π '' s, Cardinal.mk_image_le.trans_lt hs, eq_top_iff.mpr fun m _ ↦ ?_⟩
   have hm_ker : (TrivSqZeroExt.inr m : TrivSqZeroExt ℤ (ℕ →₀ ℤ)) ∈ LinearMap.ker d := by
@@ -954,10 +961,10 @@ theorem not_isCardinalIdealCoherent_trivSqZeroExt_aleph0 :
       ∀ z ∈ Submodule.span (TrivSqZeroExt ℤ (ℕ →₀ ℤ)) s, π z ∈ Submodule.span ℤ (π '' s) :=
     fun z hz ↦ Submodule.span_induction (fun y hy ↦ Submodule.subset_span ⟨y, hy, rfl⟩)
       (by simp [π]) (fun u v _ _ hu hv ↦ Submodule.add_mem _ hu hv) (fun r u _ hu ↦ by
-        have hk : e0 * u.1 = 0 := by
+        have hk : e0 * u.val = 0 := by
           rw [← LinearMap.mulLeft_apply (TrivSqZeroExt ℤ (ℕ →₀ ℤ)) e0]
-          exact LinearMap.mem_ker.mp u.2
-        have hru : u.1.fst = 0 := by
+          exact LinearMap.mem_ker.mp u.property
+        have hru : u.val.fst = 0 := by
           simpa [e0] using congr_arg (fun w : TrivSqZeroExt ℤ (ℕ →₀ ℤ) ↦ w.snd (0 : ℕ)) hk
         have hπru : π (r • u) = r.fst • π u := by
           dsimp only [π]
@@ -988,9 +995,9 @@ theorem not_isCardinalCoherent_nat_arrow_int_aleph0 :
         exact right_ne_zero_of_mul hi }
   rcases (h.isCardinalPresentable_ideal Cardinal.isRegular_aleph0 I).isCardinalGenerated with
     ⟨s, hs, hspan⟩
-  have hfin : s.Finite := Cardinal.lt_aleph0_iff_set_finite.mp hs
+  have hfin : s.Finite := Cardinal.mk_set_lt_aleph0_iff.mp hs
   have hcov : ⋃ y ∈ s, Function.support (y : ℕ → ℤ) ≠ Set.univ := fun huniv ↦
-    Set.infinite_univ (huniv ▸ hfin.biUnion fun y _ ↦ y.2)
+    Set.infinite_univ (huniv ▸ hfin.biUnion fun y _ ↦ y.property)
   obtain ⟨n, hn⟩ := Set.nonempty_compl.mpr hcov
   have hvanish : ∀ x ∈ Submodule.span (ℕ → ℤ) s, (x : ℕ → ℤ) n = 0 := fun x hx ↦
     Submodule.span_induction

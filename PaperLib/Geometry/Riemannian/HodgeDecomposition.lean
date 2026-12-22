@@ -157,7 +157,7 @@ theorem isCompl_closedForms_coexactForms
 B*_k` to `Ω^k`. -/
 private def hodgeSumMap (o : Manifold.Orientation I M (Fin m)) (hkl : k + l = m) :
     harmonicForms o hkl × exactForms I M k × coexactForms o hkl →ₗ[ℝ] SmoothForm I M ℝ k where
-  toFun p := p.1.1 + p.2.1.1 + p.2.2.1
+  toFun p := p.1.val + p.2.1.val + p.2.2.val
   map_add' p q := by
     simp only [Prod.fst_add, Prod.snd_add, Submodule.coe_add]
     abel
@@ -206,7 +206,7 @@ def hodgeDecompositionEquiv (o : Manifold.Orientation I M (Fin m)) (hkl : k + l 
 @[simp]
 theorem hodgeDecompositionEquiv_apply (o : Manifold.Orientation I M (Fin m)) (hkl : k + l = m)
     (p : harmonicForms o hkl × exactForms I M k × coexactForms o hkl) :
-    hodgeDecompositionEquiv o hkl p = p.1.1 + p.2.1.1 + p.2.2.1 := by rfl
+    hodgeDecompositionEquiv o hkl p = p.1.val + p.2.1.val + p.2.2.val := by rfl
 
 /-- **Unique three-way Hodge decomposition**: on a compact Hausdorff boundaryless oriented smooth
 Riemannian manifold of dimension `m = k + l`, every smooth `k`-form `η` splits uniquely as
@@ -214,7 +214,7 @@ Riemannian manifold of dimension `m = k + l`, every smooth `k`-form `η` splits 
 theorem existsUnique_hodge_decomposition (o : Manifold.Orientation I M (Fin m)) (hkl : k + l = m)
     (η : SmoothForm I M ℝ k) :
     ∃! p : harmonicForms o hkl × exactForms I M k × coexactForms o hkl,
-      η = p.1.1 + p.2.1.1 + p.2.2.1 := by
+      η = p.1.val + p.2.1.val + p.2.2.val := by
   refine ⟨(hodgeDecompositionEquiv o hkl).symm η, ?_, fun p hp ↦ ?_⟩
   · have h := ((hodgeDecompositionEquiv o hkl).apply_symm_apply η).symm
     rwa [hodgeDecompositionEquiv_apply] at h
@@ -229,13 +229,13 @@ theorem harmonicForms.toDeRhamCohomology_surjective
     (o : Manifold.Orientation I M (Fin m)) (hkl : k + l = m) :
     Function.Surjective (harmonicForms.toDeRhamCohomology o hkl) := fun c ↦ by
   obtain ⟨φ, rfl⟩ := deRhamCohomology.mk_surjective I k c
-  have hφ : φ.1 ∈ harmonicForms o hkl ⊔ exactForms I M k :=
-    (closedForms_eq_harmonicForms_sup_exactForms o hkl) ▸ φ.2
+  have hφ : φ.val ∈ harmonicForms o hkl ⊔ exactForms I M k :=
+    (closedForms_eq_harmonicForms_sup_exactForms o hkl) ▸ φ.property
   rcases Submodule.mem_sup.1 hφ with ⟨α, hα, β, hβ, hsum⟩
   refine ⟨⟨α, hα⟩, ?_⟩
   rw [harmonicForms.toDeRhamCohomology_apply, ← sub_eq_zero, ← map_sub,
     deRhamCohomology.mk_eq_zero_iff]
-  have hsub : α - φ.1 = -β := by rw [← hsum]; abel
+  have hsub : α - φ.val = -β := by rw [← hsum]; abel
   simpa only [Submodule.coe_sub, hsub] using Submodule.neg_mem _ hβ
 
 /-- **Hodge isomorphism (bijectivity)**: on a compact Hausdorff boundaryless oriented smooth
@@ -419,12 +419,13 @@ private theorem integralTopForm_inner_eq_zero_of_mem_exactForms_sup_coexactForms
     (o : Manifold.Orientation I M (Fin m)) (hkl : k + l = m)
     {φ h : SmoothForm I M ℝ k}
     (hφ : φ ∈ exactForms I M k ⊔ coexactForms o hkl) (hh : h ∈ harmonicForms o hkl) :
-    integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k (φ.1 x) (h.1 x) •
+    integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k (φ.val x) (h.val x) •
       riemannianVolumeForm o x) = 0 := by
   rcases Submodule.mem_sup.1 hφ with ⟨β, hβ, γ, hγ, rfl⟩
   rw [SmoothForm.integralTopForm_inner_add_left o hkl β γ h
     (.inr (by simp [compactlySupportedForms_eq_top]))]
-  have hβ0 : integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k (β.1 x) (h.1 x) •
+  have hβ0 : integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k (β.val x)
+      (h.val x) •
       riemannianVolumeForm o x) = 0 := by
     rcases k with _ | k'
     · rw [exactForms_zero, Submodule.mem_bot] at hβ
@@ -436,7 +437,8 @@ private theorem integralTopForm_inner_eq_zero_of_mem_exactForms_sup_coexactForms
       exact SmoothForm.integralTopForm_inner_mextDeriv_eq_zero_of_codifferential_eq_zero o hkl ψ
         (codifferential_eq_zero_of_mem_harmonicForms o hkl hh)
         (.inl (by simp [compactlySupportedForms_eq_top]))
-  have hγ0 : integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k (γ.1 x) (h.1 x) •
+  have hγ0 : integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k (γ.val x)
+      (h.val x) •
       riemannianVolumeForm o x) = 0 := by
     rcases l with _ | l'
     · rw [coexactForms_zero, Submodule.mem_bot] at hγ
@@ -459,7 +461,7 @@ theorem exists_hodgeLaplacian_eq_iff_forall_integralTopForm_inner_eq_zero [NeZer
     (o : Manifold.Orientation I M (Fin m)) (hkl : k + l = m) (η : SmoothForm I M ℝ k) :
     (∃ α, SmoothForm.hodgeLaplacian o hkl α = η) ↔
       ∀ h ∈ harmonicForms o hkl,
-        integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k (η.1 x) (h.1 x) •
+        integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k (η.val x) (h.val x) •
           riemannianVolumeForm o x) = 0 := by
   rw [exists_hodgeLaplacian_eq_iff o hkl η]
   refine ⟨fun hη h hh ↦
@@ -469,7 +471,7 @@ theorem exists_hodgeLaplacian_eq_iff_forall_integralTopForm_inner_eq_zero [NeZer
   have hsum : η = h₀ + (β + γ) := by rw [← hηeq, add_assoc]
   have hβγ : β + γ ∈ exactForms I M k ⊔ coexactForms o hkl := Submodule.add_mem_sup hβ hγ
   have hself : integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k
-      (h₀.1 x) (h₀.1 x) • riemannianVolumeForm o x) = 0 := by
+      (h₀.val x) (h₀.val x) • riemannianVolumeForm o x) = 0 := by
     have h0 := horth h₀ hh₀
     rw [hsum, SmoothForm.integralTopForm_inner_add_left o hkl h₀ (β + γ) h₀
       (.inr (by simp [compactlySupportedForms_eq_top])),
@@ -545,9 +547,9 @@ private theorem hodgeDecomposition_top_of_surjective
   obtain ⟨α, hα⟩ := hsurj (deRhamCohomology.mk I m ⟨η, hcl⟩)
   rw [harmonicForms.toDeRhamCohomology_apply, ← sub_eq_zero, ← map_sub,
     deRhamCohomology.mk_eq_zero_iff] at hα
-  have hη : η = α.1 + -(α.1 - η) := by abel
+  have hη : η = α.val + -(α.val - η) := by abel
   rw [hη]
-  exact Submodule.add_mem_sup α.2 (Submodule.neg_mem _ hα)
+  exact Submodule.add_mem_sup α.property (Submodule.neg_mem _ hα)
 
 omit [BoundarylessManifold I M] [T2Space M] [CompactSpace M] in
 /-- Under standard Lean axioms, degree-`0` Hodge decomposition obtained from top-degree Hodge
@@ -713,7 +715,7 @@ theorem realLinearZeroForm_def :
 /-- Pointwise evaluation of the linear coordinate `0`-form `realLinearZeroForm` at `x : ℝ`. -/
 @[simp]
 theorem realLinearZeroForm_apply (x : ℝ) (v : Fin 0 → TangentSpace 𝓘(ℝ, ℝ) x) :
-    realLinearZeroForm.1 x v = x := by
+    realLinearZeroForm.val x v = x := by
   rw [realLinearZeroForm_def, SmoothForm.coe_ofFunction, RoughForm.ofFunction_apply]
   rfl
 
@@ -725,7 +727,7 @@ theorem realLinearZeroForm_mem_harmonicForms :
   rw [SmoothForm.hodgeLaplacian_eq_ofFunction_neg_laplaceBeltrami]
   funext x
   refine ContinuousAlternatingMap.ext fun v ↦ ?_
-  have hfun : (fun y : ℝ ↦ realLinearZeroForm.1 y 0) = id :=
+  have hfun : (fun y : ℝ ↦ realLinearZeroForm.val y 0) = id :=
     funext fun y ↦ realLinearZeroForm_apply y 0
   have hid : deriv (id : ℝ → ℝ) = fun _ ↦ (1 : ℝ) := deriv_id''
   rw [hfun, RoughForm.ofFunction_apply, Pi.neg_apply,
@@ -819,7 +821,7 @@ def complexHarmonicPolyZeroForm (n : ℕ) : SmoothForm 𝓘(ℝ, ℂ) ℂ ℝ 0 
 @[simp]
 theorem complexHarmonicPolyZeroForm_apply (n : ℕ) (z : ℂ)
     (v : Fin 0 → TangentSpace 𝓘(ℝ, ℂ) z) :
-    (complexHarmonicPolyZeroForm n).1 z v = (z ^ n).re := by
+    (complexHarmonicPolyZeroForm n).val z v = (z ^ n).re := by
   have h : complexHarmonicPolyZeroForm n = SmoothForm.ofFunction (complexHarmonicPolyFun n) := rfl
   rw [h, SmoothForm.coe_ofFunction, RoughForm.ofFunction_apply]
   rfl
@@ -834,7 +836,7 @@ theorem complexHarmonicPolyZeroForm_mem_harmonicForms
   rw [SmoothForm.hodgeLaplacian_eq_ofFunction_neg_laplaceBeltrami]
   funext z
   refine ContinuousAlternatingMap.ext fun v ↦ ?_
-  have hfun : (fun w : ℂ ↦ (complexHarmonicPolyZeroForm n).1 w 0) = fun w : ℂ ↦ (w ^ n).re :=
+  have hfun : (fun w : ℂ ↦ (complexHarmonicPolyZeroForm n).val w 0) = fun w : ℂ ↦ (w ^ n).re :=
     funext fun w ↦ complexHarmonicPolyZeroForm_apply n w 0
   have hsmooth : ContDiff ℝ 2 (fun w : ℂ ↦ (w ^ n).re) :=
     Complex.reCLM.contDiff.comp (((contDiff_id (𝕜 := ℂ) (E := ℂ)).pow n).restrict_scalars ℝ)
@@ -851,13 +853,13 @@ theorem linearIndependent_complexHarmonicPolyZeroForm :
   intro s c hsum i hi
   let p : Polynomial ℝ := ∑ j ∈ s, Polynomial.C (c j) * Polynomial.X ^ j
   have hpeval : ∀ t : ℝ, Polynomial.eval t p = 0 := fun t ↦ by
-    have ht := congrArg (fun φ : SmoothForm 𝓘(ℝ, ℂ) ℂ ℝ 0 ↦ φ.1 (t : ℂ) 0) hsum
-    have hval : (∑ j ∈ s, c j • complexHarmonicPolyZeroForm j).1 (t : ℂ) 0 =
+    have ht := congrArg (fun φ : SmoothForm 𝓘(ℝ, ℂ) ℂ ℝ 0 ↦ φ.val (t : ℂ) 0) hsum
+    have hval : (∑ j ∈ s, c j • complexHarmonicPolyZeroForm j).val (t : ℂ) 0 =
         ∑ j ∈ s, c j * t ^ j := by
-      simp only [Submodule.coe_sum, Finset.sum_apply, ContinuousAlternatingMap.sum_apply,
-        Submodule.coe_smul, Pi.smul_apply, ContinuousAlternatingMap.smul_apply,
+      simp only [Submodule.coe_sum, Finset.sum_apply, sum_apply,
+        Submodule.coe_smul, Pi.smul_apply, smul_apply,
         complexHarmonicPolyZeroForm_apply, smul_eq_mul, ← Complex.ofReal_pow, Complex.ofReal_re]
-    rw [hval, ZeroMemClass.coe_zero, Pi.zero_apply, ContinuousAlternatingMap.coe_zero,
+    rw [hval, ZeroMemClass.coe_zero, Pi.zero_apply, FunLike.coe_zero,
       Pi.zero_apply] at ht
     change Polynomial.evalRingHom t p = 0
     simp only [p, map_sum, map_mul, map_pow, Polynomial.coe_evalRingHom, Polynomial.eval_C,

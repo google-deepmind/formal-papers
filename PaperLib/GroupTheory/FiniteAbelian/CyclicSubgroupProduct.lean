@@ -114,8 +114,8 @@ theorem card_generators_zmultiples [Finite G] (p : G) :
     rw [Nat.card_eq_fintype_card, Fintype.card_coe]; rfl
   rw [← hs_card]
   refine Nat.card_congr (Equiv.ofBijective
-    (fun r : s ↦ ⟨r.1 • p, (zmultiples_eq_zmultiples_iff_exists_coprime_nsmul.mpr
-      ⟨r.1, (Finset.mem_filter.mp r.2).2.symm, rfl⟩).symm⟩) ⟨?_, ?_⟩).symm
+    (fun r : s ↦ ⟨r.val • p, (zmultiples_eq_zmultiples_iff_exists_coprime_nsmul.mpr
+      ⟨r.val, (Finset.mem_filter.mp r.property).2.symm, rfl⟩).symm⟩) ⟨?_, ?_⟩).symm
   · intro ⟨r₁, hr₁⟩ ⟨r₂, hr₂⟩ heq
     have h1 : r₁ < d := Finset.mem_range.mp (Finset.mem_filter.mp hr₁).1
     have h2 : r₂ < d := Finset.mem_range.mp (Finset.mem_filter.mp hr₂).1
@@ -152,12 +152,12 @@ noncomputable def quotientSameZMultiplesEquivCyclic :
   toFun := Quotient.lift (fun g ↦ ⟨AddSubgroup.zmultiples g, inferInstance⟩)
     (fun _ _ h ↦ Subtype.ext h)
   invFun H := Quotient.mk (sameZMultiplesSetoid G)
-    ((AddSubgroup.isAddCyclic_iff_exists_zmultiples_eq H.1).mp H.2).choose
+    ((AddSubgroup.isAddCyclic_iff_exists_zmultiples_eq H.val).mp H.property).choose
   left_inv q := Quotient.inductionOn q fun g ↦ Quotient.sound
     ((AddSubgroup.isAddCyclic_iff_exists_zmultiples_eq
       (AddSubgroup.zmultiples g)).mp inferInstance).choose_spec
   right_inv H := Subtype.ext
-    ((AddSubgroup.isAddCyclic_iff_exists_zmultiples_eq H.1).mp H.2).choose_spec
+    ((AddSubgroup.isAddCyclic_iff_exists_zmultiples_eq H.val).mp H.property).choose_spec
 
 @[simp, grind =]
 theorem quotientSameZMultiplesEquivCyclic_mk (g : G) :
@@ -221,11 +221,11 @@ ordered by divisibility, sending a subgroup `H` to its cardinality `Nat.card H` 
 `d ∣ N` to `AddSubgroup.zmultiples ((N / d : ℕ) : ZMod N)`. -/
 noncomputable def addSubgroupOrderIsoDivisors (N : ℕ) [NeZero N] :
     ((· ≤ ·) : AddSubgroup (ZMod N) → AddSubgroup (ZMod N) → Prop) ≃r
-      (fun a b : {d : ℕ // d ∣ N} ↦ a.1 ∣ b.1) where
+      (fun a b : {d : ℕ // d ∣ N} ↦ a.val ∣ b.val) where
   toFun H := ⟨Nat.card H, card_addSubgroup_dvd H⟩
-  invFun d := AddSubgroup.zmultiples ((N / d.1 : ℕ) : ZMod N)
+  invFun d := AddSubgroup.zmultiples ((N / d.val : ℕ) : ZMod N)
   left_inv H := (eq_zmultiples_div_natCard H).symm
-  right_inv d := Subtype.ext (natCard_zmultiples_div d.2)
+  right_inv d := Subtype.ext (natCard_zmultiples_div d.property)
   map_rel_iff' {H₁ H₂} := by
     refine ⟨fun hdvd ↦ ?_, AddSubgroup.card_dvd_of_le⟩
     change Nat.card H₁ ∣ Nat.card H₂ at hdvd
@@ -240,11 +240,11 @@ noncomputable def addSubgroupOrderIsoDivisors (N : ℕ) [NeZero N] :
 
 @[simp, grind =]
 theorem addSubgroupOrderIsoDivisors_apply_val {N : ℕ} [NeZero N] (H : AddSubgroup (ZMod N)) :
-    (addSubgroupOrderIsoDivisors N H).1 = Nat.card H := (rfl)
+    (addSubgroupOrderIsoDivisors N H).val = Nat.card H := (rfl)
 
 @[simp, grind =]
 theorem addSubgroupOrderIsoDivisors_symm_apply {N : ℕ} [NeZero N] (d : {d : ℕ // d ∣ N}) :
-    (addSubgroupOrderIsoDivisors N).symm d = AddSubgroup.zmultiples ((N / d.1 : ℕ) : ZMod N) :=
+    (addSubgroupOrderIsoDivisors N).symm d = AddSubgroup.zmultiples ((N / d.val : ℕ) : ZMod N) :=
   (rfl)
 
 /-- Subgroups of `ZMod N` satisfy `H ≤ K` if and only if `Nat.card H ∣ Nat.card K`. -/
@@ -346,7 +346,8 @@ theorem covBy_zmultiples_iff_exists_primeFactors {H : AddSubgroup G} {p : G} :
     · obtain ⟨b, hb, hba⟩ := show φ a ∈ AddSubgroup.map φ A from h.symm ▸ ⟨a, ha, rfl⟩
       exact hφ_inj hba ▸ hb
   have hmap_top : AddSubgroup.map φ ⊤ = P := by
-    ext x; exact ⟨fun ⟨a, _, hx⟩ ↦ hx ▸ (e a).2, fun hx ↦ ⟨e.symm ⟨x, hx⟩, trivial, by simp [φ]⟩⟩
+    ext x; exact ⟨fun ⟨a, _, hx⟩ ↦ hx ▸ (e a).property, fun hx ↦ ⟨e.symm ⟨x, hx⟩, trivial,
+      by simp [φ]⟩⟩
   have hmap_comap (K : AddSubgroup G) (hK : K ≤ P) :
       AddSubgroup.map φ (AddSubgroup.comap φ K) = K := by
     ext x
@@ -488,7 +489,8 @@ theorem natCard_cyclicAddSubgroup_prod_cell {N₁ N₂ : ℕ} [NeZero N₁] [NeZ
       Fintype.card_subtype, Fintype.card_subtype,
       IsAddCyclic.card_addOrderOf_eq_totient (by rw [ZMod.card]; exact Nat.dvd_of_mem_divisors hD₁),
       IsAddCyclic.card_addOrderOf_eq_totient (by rw [ZMod.card]; exact Nat.dvd_of_mem_divisors hD₂)]
-  let π : Elem → Cell := fun p ↦ ⟨AddSubgroup.zmultiples p.1, p.1.1, p.1.2, p.2.1, p.2.2, rfl⟩
+  let π : Elem → Cell :=
+    fun p ↦ ⟨AddSubgroup.zmultiples p.val, p.val.1, p.val.2, p.property.1, p.property.2, rfl⟩
   have hfiber (H : Cell) : Nat.card {p : Elem // π p = H} = Nat.totient (Nat.lcm D₁ D₂) := by
     rcases H with ⟨H, k, l, hk, hl, hH⟩
     have hord : addOrderOf (k, l) = Nat.lcm D₁ D₂ := by rw [Prod.addOrderOf_mk, hk, hl]
@@ -519,28 +521,29 @@ theorem natCard_cyclicAddSubgroup_prod (N₁ N₂ : ℕ) [NeZero N₁] [NeZero N
   let Cyc := {H : AddSubgroup (ZMod N₁ × ZMod N₂) // IsAddCyclic H}
   let Idx := (N₁.divisors ×ˢ N₂.divisors : Finset (ℕ × ℕ))
   let cellOf (H : Cyc) : Idx :=
-    let g := ((AddSubgroup.isAddCyclic_iff_exists_zmultiples_eq H.1).mp H.2).choose
+    let g := ((AddSubgroup.isAddCyclic_iff_exists_zmultiples_eq H.val).mp H.property).choose
     ⟨(addOrderOf g.1, addOrderOf g.2), Finset.mem_product.mpr
       ⟨Nat.mem_divisors.mpr ⟨by have h := addOrderOf_dvd_card (x := g.1); rwa [ZMod.card] at h,
           NeZero.ne N₁⟩,
        Nat.mem_divisors.mpr ⟨by have h := addOrderOf_dvd_card (x := g.2); rwa [ZMod.card] at h,
           NeZero.ne N₂⟩⟩⟩
   have hcellOf_spec (H : Cyc) (k : ZMod N₁) (l : ZMod N₂)
-      (hH : H.1 = AddSubgroup.zmultiples (k, l)) :
-      (cellOf H).1 = (addOrderOf k, addOrderOf l) := by
-    have hg := ((AddSubgroup.isAddCyclic_iff_exists_zmultiples_eq H.1).mp H.2).choose_spec
+      (hH : H.val = AddSubgroup.zmultiples (k, l)) :
+      (cellOf H).val = (addOrderOf k, addOrderOf l) := by
+    have hg := ((AddSubgroup.isAddCyclic_iff_exists_zmultiples_eq H.val).mp H.property).choose_spec
     have ⟨h1, h2⟩ := addOrderOf_fst_snd_eq_of_zmultiples_eq (hg.trans hH)
     exact Prod.ext h1 h2
   have hfiber (d : Idx) :
-      Nat.card {H : Cyc // cellOf H = d} = Nat.totient (Nat.gcd d.1.1 d.1.2) := by
-    have hd := Finset.mem_product.mp d.2
+      Nat.card {H : Cyc // cellOf H = d} = Nat.totient (Nat.gcd d.val.1 d.val.2) := by
+    have hd := Finset.mem_product.mp d.property
     rw [← natCard_cyclicAddSubgroup_prod_cell hd.1 hd.2]
     refine Nat.card_congr
       ⟨fun ⟨H, hHd⟩ ↦
-        let g := ((AddSubgroup.isAddCyclic_iff_exists_zmultiples_eq H.1).mp H.2).choose
-        let hg := ((AddSubgroup.isAddCyclic_iff_exists_zmultiples_eq H.1).mp H.2).choose_spec
-        have hpair : (addOrderOf g.1, addOrderOf g.2) = d.1 := congrArg Subtype.val hHd
-        ⟨H.1, g.1, g.2, congrArg Prod.fst hpair, congrArg Prod.snd hpair, hg.symm⟩,
+        let g := ((AddSubgroup.isAddCyclic_iff_exists_zmultiples_eq H.val).mp H.property).choose
+        let hg :=
+          ((AddSubgroup.isAddCyclic_iff_exists_zmultiples_eq H.val).mp H.property).choose_spec
+        have hpair : (addOrderOf g.1, addOrderOf g.2) = d.val := congrArg Subtype.val hHd
+        ⟨H.val, g.1, g.2, congrArg Prod.fst hpair, congrArg Prod.snd hpair, hg.symm⟩,
        fun ⟨H, hH⟩ ↦
         ⟨⟨H, (AddSubgroup.isAddCyclic_iff_exists_zmultiples_eq H).mpr
             (let ⟨k, l, _, _, hEq⟩ := hH; ⟨(k, l), hEq.symm⟩)⟩,
@@ -573,15 +576,15 @@ theorem natCard_cyclicAddSubgroup_prod_of_coprime {N₁ N₂ : ℕ} [NeZero N₁
         Finset.sum_congr rfl fun a ha ↦ Finset.sum_congr rfl fun b hb ↦ by
           rw [((hcop.coprime_dvd_left (Nat.dvd_of_mem_divisors ha)).coprime_dvd_right
             (Nat.dvd_of_mem_divisors hb)).gcd_eq_one, Nat.totient_one]
-    _ = N₁.divisors.card * N₂.divisors.card := by simp [Finset.sum_const, smul_eq_mul]
+    _ = N₁.divisors.card * N₂.divisors.card := by simp [Finset.sum_const]
 
 private lemma sum_divisors_mul_of_coprime {m n : ℕ} (hcop : Nat.Coprime m n) (f g h : ℕ → ℕ)
     (hfg : ∀ a ∈ m.divisors, ∀ b ∈ n.divisors, f (a * b) = g a * h b) :
     ∑ d ∈ (m * n).divisors, f d = (∑ a ∈ m.divisors, g a) * ∑ b ∈ n.divisors, h b := by
   rw [hcop.divisors_mul, Finset.sum_map, Finset.sum_mul_sum]
-  change ∑ x ∈ (m.divisors ×ˢ n.divisors).attach, f (x.1.1 * x.1.2) = _
+  change ∑ x ∈ (m.divisors ×ˢ n.divisors).attach, f (x.val.1 * x.val.2) = _
   rw [Finset.sum_congr rfl fun x _ ↦
-      hfg x.1.1 (Finset.mem_product.mp x.2).1 x.1.2 (Finset.mem_product.mp x.2).2,
+      hfg x.val.1 (Finset.mem_product.mp x.property).1 x.val.2 (Finset.mem_product.mp x.property).2,
     Finset.sum_attach (m.divisors ×ˢ n.divisors) (fun x ↦ g x.1 * h x.2), Finset.sum_product]
 
 private lemma gcd_mul_dvd_mul_gcd (k b b' : ℕ) :

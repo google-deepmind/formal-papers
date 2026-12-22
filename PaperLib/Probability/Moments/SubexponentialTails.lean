@@ -180,7 +180,7 @@ private lemma pointwise_moment_shell_bound {Ω : Type*} (X : Ω → ℝ) (k : �
         exact exp_le_exp.mpr hlt_n1.le
       calc |X ω| ^ k
           ≤ (exp ((n : ℝ) + 1)) ^ k := pow_le_pow_left₀ (abs_nonneg _) hX_le k
-        _ = exp ((k : ℝ) * ((n : ℝ) + 1)) := by rw [← exp_nat_mul]
+        _ = exp ((k : ℝ) * ((n : ℝ) + 1)) := by rw [← exp_natCast_mul]
     have hterm :
         ENNReal.ofReal (exp ((k : ℝ) * ((n : ℝ) + 1))) ≤
           ∑' m : ℕ, ENNReal.ofReal (exp ((k : ℝ) * ((m : ℝ) + 1))) *
@@ -284,7 +284,7 @@ theorem hasExpPowerMomentBound_of_hasLogSubexponentialTail {P : Measure Ω} [IsP
     rw [log_exp] at htn
     have hsh := shell_exponent_bound hb hβ hk n
     have hsplit : a * exp (M - (n : ℝ)) = a * exp M * (exp (-1)) ^ n := by
-      rw [← exp_nat_mul, mul_assoc, ← exp_add]; congr 2; ring
+      rw [← exp_natCast_mul, mul_assoc, ← exp_add]; congr 2; ring
     calc ENNReal.ofReal (exp ((k : ℝ) * ((n : ℝ) + 1))) * P {ω | exp (n : ℝ) ≤ |X ω|}
         ≤ ENNReal.ofReal (exp ((k : ℝ) * ((n : ℝ) + 1))) *
             ENNReal.ofReal (a * exp (-b * (n : ℝ) ^ β)) := mul_le_mul_right htn _
@@ -410,7 +410,7 @@ theorem hasLogSubexponentialTail_of_hasExpPowerMomentBound {P : Measure Ω} [IsP
       rw [← ENNReal.ofReal_div_of_pos htk_pos]
       congr 1
       rw [div_eq_iff htk_pos.ne', show t ^ k = exp ((k : ℝ) * log t) by
-        rw [exp_nat_mul, exp_log (zero_lt_one.trans_le ht)], ← exp_add, sub_add_cancel]
+        rw [exp_natCast_mul, exp_log (zero_lt_one.trans_le ht)], ← exp_add, sub_add_cancel]
     have hCk : C * (k : ℝ) ^ C ≤ (1 / 2) * (k : ℝ) * log t := by
       have hk_pos : 0 < (k : ℝ) := Nat.cast_pos.mpr (by omega)
       have h1 : (k : ℝ) ^ (C - 1) ≤ log t / (2 * C) := by

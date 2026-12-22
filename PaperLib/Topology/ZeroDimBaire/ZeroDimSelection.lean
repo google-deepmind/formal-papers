@@ -77,6 +77,11 @@ standard Lean axioms:
   `Homeomorph.UniformBilateral.exists_clopen_partition_dist_lt`,
   `Homeomorph.UniformBilateral.harmonicCompactSet`,
   `Homeomorph.UniformBilateral.exists_clopen_partition_dist_lt_harmonicCompactSet`.
+
+## References
+
+* A. Karassev, E. Shchepin, V. Valov, *On homogeneity of $\mathbb N^\tau$*, arXiv:2205.07105
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -165,10 +170,10 @@ private lemma hasZeroDimCompactification_of_t0Space_zeroDimensionalSpace
     rw [heq]
     refine IsOpen.union ?_ ?_
     · split_ifs
-      · exact C.2.isOpen
+      · exact C.isClopen'.isOpen
       · exact isOpen_empty
     · split_ifs
-      · exact C.2.compl.isOpen
+      · exact C.isClopen'.compl.isOpen
       · exact isOpen_empty
   have he_inj : Injective e := by
     intro x y hxy
@@ -419,14 +424,14 @@ theorem exists_continuous_selection_of_ultranormalSpace
   let Stage (n : ℕ) :=
     {f : X → M // Continuous f ∧ ∀ x, (Φ x ∩ Metric.ball (f x) ((1 / 2 : ℝ) ^ n)).Nonempty}
   choose! next hnext_cont hnext_ball hnext_dist using fun (n : ℕ) (s : Stage n) ↦
-    hstep n s.1 s.2.1 s.2.2
+    hstep n s.val s.property.1 s.property.2
   let s0 : Stage 0 := ⟨hbase.choose, hbase.choose_spec.1, hbase.choose_spec.2⟩
   let seq : ∀ n : ℕ, Stage n := Nat.rec s0 fun n s ↦
     ⟨next n s, hnext_cont n s, hnext_ball n s⟩
-  let φSeq : ℕ → X → M := fun n ↦ (seq n).1
-  have hφ_cont : ∀ n, Continuous (φSeq n) := fun n ↦ (seq n).2.1
+  let φSeq : ℕ → X → M := fun n ↦ (seq n).val
+  have hφ_cont : ∀ n, Continuous (φSeq n) := fun n ↦ (seq n).property.1
   have hφ_ball : ∀ n x, (Φ x ∩ Metric.ball (φSeq n x) ((1 / 2 : ℝ) ^ n)).Nonempty :=
-    fun n ↦ (seq n).2.2
+    fun n ↦ (seq n).property.2
   have hφ_step : ∀ n x, dist (φSeq n x) (φSeq (n + 1) x) ≤ 2 * (1 / 2 : ℝ) ^ n :=
     fun n x ↦ hnext_dist n (seq n) x
   have hφ_tail : ∀ n k x,
@@ -609,7 +614,7 @@ theorem exists_continuous_extension_of_isCompact_zeroDimensional
   classical
   rcases A.eq_empty_or_nonempty with hAe | hAne
   · refine ⟨fun _ ↦ Classical.arbitrary M, continuous_const, fun a ↦ ?_⟩
-    have ha : a.1 ∈ (∅ : Set X) := hAe ▸ a.2
+    have ha : a.val ∈ (∅ : Set X) := hAe ▸ a.property
     exact ha.elim
   · obtain ⟨Z, tZ, ι, hι, hdimZ⟩ :=
       (hasZeroDimCompactification_iff_t2Space_and_zeroDimensionalSpace (X := X)).mpr
@@ -626,7 +631,7 @@ theorem exists_continuous_extension_of_isCompact_zeroDimensional
     let _ : CompactSpace A' := isCompact_iff_compactSpace.mp hA'_compact
     let _ : Nonempty A' := hA'_ne.to_subtype
     let fA : A → A' := (mapsTo_image ι A).restrict ι A A'
-    have hfA_cont : Continuous fA := (hι.continuous.comp continuous_subtype_val).subtype_mk _
+    have hfA_cont : Continuous fA := (hι.continuous.comp continuous_subtypeVal).subtype_mk _
     have hfA_bij : Bijective fA :=
       ⟨fun a₁ a₂ h ↦ Subtype.ext (hι.injective (congrArg Subtype.val h)),
         fun ⟨_, x, hx, rfl⟩ ↦ ⟨⟨x, hx⟩, rfl⟩⟩
@@ -638,7 +643,7 @@ theorem exists_continuous_extension_of_isCompact_zeroDimensional
         (∀ j, IsClopen (Ĉ j)) ∧
         (⋃ j, Ĉ j) = Set.univ ∧
         Pairwise (Disjoint on Ĉ) ∧
-        ∀ (j : Fin r) (a₁ a₂ : A'), a₁.1 ∈ Ĉ j → a₂.1 ∈ Ĉ j →
+        ∀ (j : Fin r) (a₁ a₂ : A'), a₁.val ∈ Ĉ j → a₂.val ∈ Ĉ j →
           dist (φ' a₁) (φ' a₂) < 2 / ((n : ℝ) + 1) := by
       intro n
       let δ : ℝ := 1 / ((n : ℝ) + 1)
@@ -655,7 +660,7 @@ theorem exists_continuous_extension_of_isCompact_zeroDimensional
         exact ⟨j⟩
       let K : Fin r → Set Z := fun j ↦ Subtype.val '' (W j : Set A')
       have hK_closed : ∀ j, IsClosed (K j) := fun j ↦
-        hA'_closed.isClosedEmbedding_subtypeVal.isClosedMap _ (W j).2.isClosed
+        hA'_closed.isClosedEmbedding_subtypeVal.isClosedMap _ (W j).isClopen'.isClosed
       have hK_disj : Set.univ.PairwiseDisjoint K := by
         intro i _ j _ hij
         have hdisjW : Disjoint (W i : Set A') (W j : Set A') :=
@@ -671,10 +676,10 @@ theorem exists_continuous_extension_of_isCompact_zeroDimensional
       have hĈ_disj : Pairwise (Disjoint on Ĉ) := fun i j hij ↦
         hĈ_pdisj (mem_univ i) (mem_univ j) hij
       refine ⟨r, Ĉ, hr_ne, hĈ_clopen, hĈ_cov, hĈ_disj, fun j a₁ a₂ ha₁ ha₂ ↦ ?_⟩
-      have hmemW : ∀ a : A', a.1 ∈ Ĉ j → a ∈ (W j : Set A') := by
+      have hmemW : ∀ a : A', a.val ∈ Ĉ j → a ∈ (W j : Set A') := by
         intro a ha
         obtain ⟨k, hak⟩ := mem_iUnion.mp (hWcov (mem_univ a))
-        have haK : a.1 ∈ Ĉ k := hK_sub k ⟨a, hak, rfl⟩
+        have haK : a.val ∈ Ĉ k := hK_sub k ⟨a, hak, rfl⟩
         obtain rfl : k = j := by
           by_contra hne
           exact Set.disjoint_left.mp (hĈ_disj hne) haK ha
@@ -708,7 +713,7 @@ theorem exists_continuous_extension_of_isCompact_zeroDimensional
     have hZ₀_closed : IsClosed Z₀ := (hA'_compact.image hπ_cont).isClosed
     have hZ₀_ne : Z₀.Nonempty := hA'_ne.image π
     let πAMap : C(A', Z₀) :=
-      ⟨(mapsTo_image π A').restrict π A' Z₀, (hπ_cont.comp continuous_subtype_val).subtype_mk _⟩
+      ⟨(mapsTo_image π A').restrict π A' Z₀, (hπ_cont.comp continuous_subtypeVal).subtype_mk _⟩
     have hπA_surj : Surjective πAMap := fun ⟨_, z, hz, rfl⟩ ↦ ⟨⟨z, hz⟩, rfl⟩
     have hπA_quot : IsQuotientMap πAMap := .of_surjective_continuous hπA_surj πAMap.continuous
     let φ'Map : C(A', M) := ⟨φ', hφ'_cont⟩
@@ -717,11 +722,11 @@ theorem exists_continuous_extension_of_isCompact_zeroDimensional
       refine eq_of_forall_dist_le fun ε hε ↦ ?_
       obtain ⟨n, hn⟩ := exists_nat_gt (2 / ε)
       have hn_pos : (0 : ℝ) < (n : ℝ) + 1 := by positivity
-      have hcoord_eq : coord n a₁.1 = coord n a₂.1 :=
+      have hcoord_eq : coord n a₁.val = coord n a₂.val :=
         congrFun (congrArg Subtype.val hπeq) n
       have hlt : dist (φ' a₁) (φ' a₂) < 2 / ((n : ℝ) + 1) :=
-        hĈ_osc n (coord n a₁.1) a₁ a₂ (hcoord_mem n a₁.1)
-          (hcoord_eq ▸ hcoord_mem n a₂.1)
+        hĈ_osc n (coord n a₁.val) a₁ a₂ (hcoord_mem n a₁.val)
+          (hcoord_eq ▸ hcoord_mem n a₂.val)
       have hbound : 2 / ((n : ℝ) + 1) ≤ ε := by
         rw [div_le_iff₀ hn_pos]
         have h1 : 2 < (n : ℝ) * ε := (div_lt_iff₀ hε).mp hn
@@ -734,8 +739,8 @@ theorem exists_continuous_extension_of_isCompact_zeroDimensional
     refine ⟨fun x ↦ φBar (ρ (π (ι x))),
       φBar.continuous.comp (hρ_cont.comp (hπ_cont.comp hι.continuous)), fun a ↦ ?_⟩
     dsimp only
-    have hπ_eq : π (ι a.1) = (πAMap (eA a)).1 := rfl
-    have hρ_eq : ρ (π (ι a.1)) = πAMap (eA a) := hπ_eq ▸ hρ_id (πAMap (eA a))
+    have hπ_eq : π (ι a.val) = (πAMap (eA a)).val := rfl
+    have hρ_eq : ρ (π (ι a.val)) = πAMap (eA a) := hπ_eq ▸ hρ_id (πAMap (eA a))
     rw [hρ_eq, hφBar_comp (eA a)]
     simp [φ']
 
@@ -759,7 +764,7 @@ theorem not_forall_continuous_extension_unitInterval_bool :
   have hA : IsCompact A := hA_set_fin.isCompact
   have _ : Finite A := hA_set_fin.to_subtype
   let _ : DiscreteTopology A := Finite.instDiscreteTopology
-  let φ : A → Bool := fun a ↦ decide ((a.1 : ℝ) = 1)
+  let φ : A → Bool := fun a ↦ decide ((a.val : ℝ) = 1)
   refine ⟨A, hA, φ, continuous_of_discreteTopology, ?_⟩
   rintro ⟨ψ, hψ_cont, hψ_ext⟩
   have h0 : ψ 0 = false := by
@@ -1344,8 +1349,8 @@ instance instCompactSpaceHarmonicCompactSet : CompactSpace harmonicCompactSet :=
 /-- `harmonicCompactSet` is a bounded metric space. -/
 instance instBoundedSpaceHarmonicCompactSet : BoundedSpace harmonicCompactSet := by
   refine Metric.boundedSpace_iff.mpr ⟨1, fun x y ↦ ?_⟩
-  have hx := harmonicCompactSet_subset_Icc x.2
-  have hy := harmonicCompactSet_subset_Icc y.2
+  have hx := harmonicCompactSet_subset_Icc x.property
+  have hy := harmonicCompactSet_subset_Icc y.property
   rw [Subtype.dist_eq, Real.dist_eq, abs_le]
   exact ⟨by linarith [hx.1, hy.2], by linarith [hx.2, hy.1]⟩
 

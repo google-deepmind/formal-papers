@@ -378,7 +378,7 @@ noncomputable def derivAtFixHom (p : ℝ) :
     ext
     have hf := (f : ℝ ≃ₘ^1⟮𝓘(ℝ), 𝓘(ℝ)⟯ ℝ).contDiff.differentiable one_ne_zero
     have hg := (g : ℝ ≃ₘ^1⟮𝓘(ℝ), 𝓘(ℝ)⟯ ℝ).contDiff.differentiable one_ne_zero
-    have hgp := _root_.Diffeomorph.apply_eq_of_mem_fixingSubgroup g.2 (Set.mem_singleton p)
+    have hgp := _root_.Diffeomorph.apply_eq_of_mem_fixingSubgroup g.property (Set.mem_singleton p)
     simp only [Subgroup.coe_mul, Units.val_mk0, Units.val_mul]
     rw [_root_.Diffeomorph.coe_mul, deriv_comp p (hf _) (hg p), hgp, mul_comm]
 

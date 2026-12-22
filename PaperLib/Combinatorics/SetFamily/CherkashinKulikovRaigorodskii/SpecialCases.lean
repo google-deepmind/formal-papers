@@ -226,7 +226,7 @@ private theorem path_end_bound {n : ℕ} {V : Finset (Fin n → ℤ)} (hV : IsCK
   have hnot2 : ¬ IsTwoCycle V (v₀, s₀) (v₁, !s₁) := fun h2 ↦
     h02 (LitKind.star.inj ((twoCycle_r h2).symm.trans (twoCycle_l he₁.1)))
   have hne : (V.filter fun v ↦ v v₀ = litSign s₀ ∧ v v₁ = litSign (!s₁)).Nonempty :=
-    nonempty_iff_ne_empty.mpr fun hempty ↦
+    ne_empty_iff_nonempty.mp fun hempty ↦
       hnd (mem_deadHalfEdges.mpr ⟨by simpa using twoCycle_l he₀.1, hnot2, hempty⟩)
   obtain ⟨u, hu⟩ := hne
   obtain ⟨huV, hu0, hu1⟩ := mem_filter.mp hu

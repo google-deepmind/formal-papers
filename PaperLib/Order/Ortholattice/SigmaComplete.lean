@@ -61,6 +61,11 @@ $\sigma$-completeness (`Ortholattice.IsOrthogonalSigmaComplete`,
   `Ortholattice.SplitLex.isOrthogonalSigmaComplete`, `Ortholattice.SplitLex.not_isSigmaComplete`:
   Hilbert-subspace positive witness, finite–cofinite negative witness, and non-orthomodular
   sharpness counterexample.
+
+## References
+
+* Joaquim Reizi Higuchi, *A Countable Three-Generated Orthomodular Lattice with No $σ$-Complete
+  Embedding*, arXiv:2610.14859 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

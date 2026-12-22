@@ -47,6 +47,11 @@ contextual box supports:
   `ChanceConstrained.sSup_integral_max_affine_eq_sInf_dual`.
 - `ChanceConstrained.setSupportFun_box_fin2_witness`,
   `ChanceConstrained.trimmings_duality_fin2_witness`.
+
+## References
+
+* Adrián Esteban-Pérez, Juan M. Morales, *Distributionally Robust Optimal Power Flow with
+  Contextual Information*, arXiv:2109.07896 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

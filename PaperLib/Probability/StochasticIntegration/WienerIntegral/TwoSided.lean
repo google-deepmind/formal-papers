@@ -58,6 +58,12 @@ orthogonal, and stochastically independent.
 * `ProbabilityTheory.exists_twoSidedWienerL2_variance_eq_sub`,
   `ProbabilityTheory.exists_twoSidedWienerL2_indep_and_not_indep`: concrete variance and
   independence examples on `exists_continuous_isTwoSidedFBM`.
+
+## References
+
+* Michał Balcerek, Adrian Pacheco-Pozo, Agnieszka Wyłomańska, Krzysztof Burnecki, Diego Krapf,
+  *Two-dimensional fractional Brownian motion: Analysis in time and frequency domains*,
+  arXiv:2509.07537 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -558,10 +564,10 @@ private lemma hasGaussianLaw_stepWiener (hB : IsTwoSidedFBM (1 / 2) B P) (v : (�
   have hmem2 (p : ℝ × ℝ) (hp : p ∈ v.support) : p.2 ∈ J :=
     Finset.mem_union_right _ (Finset.mem_image_of_mem _ hp)
   let termCLM (p : {q // q ∈ v.support}) : (J → ℝ) →L[ℝ] ℝ :=
-    if p.1.1 ≤ p.1.2 then
-      v p.1 •
-        (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : J ↦ ℝ) ⟨p.1.2, hmem2 p.1 p.2⟩ -
-         ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : J ↦ ℝ) ⟨p.1.1, hmem1 p.1 p.2⟩)
+    if p.val.1 ≤ p.val.2 then
+      v p.val •
+        (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : J ↦ ℝ) ⟨p.val.2, hmem2 p.val p.property⟩ -
+         ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : J ↦ ℝ) ⟨p.val.1, hmem1 p.val p.property⟩)
     else 0
   let L : (J → ℝ) →L[ℝ] ℝ := ∑ p ∈ v.support.attach, termCLM p
   have hG : HasGaussianLaw (fun ω ↦ L (J.restrict (B · ω))) P :=
@@ -884,20 +890,21 @@ theorem isGaussianProcess_twoSidedWienerL2_comb
       (fun t ↦ ⇑(a₁ • hB₁.twoSidedWienerL2 (f₁ t) + a₂ • hB₂.twoSidedWienerL2 (f₂ t))) P := by
   refine ⟨fun I ↦ ?_⟩
   have hpair := hasGaussianLaw_twoSidedWienerL2_pair_pi hB₁ hB₂ hind
-    (fun i : I ↦ f₁ i.1) (fun i : I ↦ f₂ i.1)
+    (fun i : I ↦ f₁ i.val) (fun i : I ↦ f₂ i.val)
   let L : (I → ℝ × ℝ) →L[ℝ] (I → ℝ) :=
     ContinuousLinearMap.pi fun i : I ↦
       (a₁ • ContinuousLinearMap.fst ℝ ℝ ℝ + a₂ • ContinuousLinearMap.snd ℝ ℝ ℝ).comp
         (ContinuousLinearMap.proj i)
   refine (hpair.map_fun L).congr ?_
   have hae : ∀ᶠ ω in ae P, ∀ i ∈ (Finset.univ : Finset I),
-      a₁ * hB₁.twoSidedWienerL2 (f₁ i.1) ω + a₂ * hB₂.twoSidedWienerL2 (f₂ i.1) ω =
-        (a₁ • hB₁.twoSidedWienerL2 (f₁ i.1) + a₂ • hB₂.twoSidedWienerL2 (f₂ i.1) : Lp ℝ 2 P) ω :=
+      a₁ * hB₁.twoSidedWienerL2 (f₁ i.val) ω + a₂ * hB₂.twoSidedWienerL2 (f₂ i.val) ω =
+        (a₁ • hB₁.twoSidedWienerL2 (f₁ i.val) +
+            a₂ • hB₂.twoSidedWienerL2 (f₂ i.val) : Lp ℝ 2 P) ω :=
     eventually_all_finset Finset.univ |>.mpr fun i _ ↦ by
-      filter_upwards [Lp.coeFn_add (a₁ • hB₁.twoSidedWienerL2 (f₁ i.1))
-          (a₂ • hB₂.twoSidedWienerL2 (f₂ i.1)),
-        Lp.coeFn_smul a₁ (hB₁.twoSidedWienerL2 (f₁ i.1)),
-        Lp.coeFn_smul a₂ (hB₂.twoSidedWienerL2 (f₂ i.1))] with ω hadd hs1 hs2
+      filter_upwards [Lp.coeFn_add (a₁ • hB₁.twoSidedWienerL2 (f₁ i.val))
+          (a₂ • hB₂.twoSidedWienerL2 (f₂ i.val)),
+        Lp.coeFn_smul a₁ (hB₁.twoSidedWienerL2 (f₁ i.val)),
+        Lp.coeFn_smul a₂ (hB₂.twoSidedWienerL2 (f₂ i.val))] with ω hadd hs1 hs2
       rw [hadd, Pi.add_apply, hs1, hs2]
       simp [Pi.smul_apply, smul_eq_mul]
   filter_upwards [hae] with ω hω

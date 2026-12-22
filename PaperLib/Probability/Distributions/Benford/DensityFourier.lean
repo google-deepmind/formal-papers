@@ -13,7 +13,9 @@ import Mathlib.MeasureTheory.Function.JacobianOneDim
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
-import TauCeti.Probability.Density
+import Mathlib.Probability.HasLaw
+import Mathlib.Probability.Density
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
 # Fourier Density Bounds, Unimodal Periodization, and $C^1$ Pushforwards
@@ -341,13 +343,13 @@ private lemma integral_stdExp_eq_setIntegral_of_map_eq_withDensity
   have hprob : IsProbabilityMeasure (P.map Z) :=
     ⟨by rw [Measure.map_apply_of_aemeasurable hZm MeasurableSet.univ, preimage_univ, measure_univ]⟩
   constructor
-  · have h1 := TauCeti.Probability.integral_withDensity_ofReal (μ := volume) hq_meas hq_nn
+  · have h1 := TauCeti.MeasureTheory.integral_withDensity_ofReal (μ := volume) hq_meas hq_nn
       (fun _ : ℝ ↦ (1 : ℝ))
     rw [← hZ] at h1; simp only [integral_const, probReal_univ, smul_eq_mul, mul_one] at h1
     rw [← integral_indicator measurableSet_Ico]; exact h1.symm
   · have hcont : Continuous (fun x : ℝ ↦ CircleMethod.stdExp ((h : ℝ) * x)) := by fun_prop
     rw [← integral_map hZm hcont.aestronglyMeasurable, hZ,
-      TauCeti.Probability.integral_withDensity_ofReal hq_meas hq_nn,
+      TauCeti.MeasureTheory.integral_withDensity_ofReal hq_meas hq_nn,
       ← integral_indicator measurableSet_Ico]
     congr 1; ext x; by_cases hx : x ∈ Ico (0 : ℝ) 1 <;> simp [q, hx, Complex.real_smul]
 

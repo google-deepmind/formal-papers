@@ -1,10 +1,14 @@
 module
 
-public import PaperLib.Geometry.PseudoRiemannian.Geodesic
 public import PaperLib.Geometry.PseudoRiemannian.ParametricHypersurface
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Geodesic
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Existence
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.SpecialFunctions.Arcosh
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Christoffel
 
@@ -45,6 +49,11 @@ radial energy equation, and non-vacuity and sharpness witnesses.
   identity.
 - `PaperLib.PseudoEuclidean.exists_diagMetric_geodesic_nonconst_noncyclic_momentum`: non-vacuity
   witness for a Lorentzian warped metric geodesic with non-constant non-cyclic momentum.
+
+## References
+
+* Fatma Almaz, *The physical approach on the surfaces of rotation in E24*, arXiv:2108.06064
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -166,7 +175,7 @@ private lemma trivializationAt_symm_opens_eq {n : ℕ}
     have heq : (extChartAt 𝓘(ℝ, Fin n → ℝ) y ∘ (extChartAt 𝓘(ℝ, Fin n → ℝ) x₀).symm) =ᶠ[
         nhds (extChartAt 𝓘(ℝ, Fin n → ℝ) x₀ y)] id := by
       have hU : (U : Set (Fin n → ℝ)) ∈ nhds (extChartAt 𝓘(ℝ, Fin n → ℝ) x₀ y) := by
-        rw [extChartAt_opens_eq_coe]; exact U.isOpen.mem_nhds y.2
+        rw [extChartAt_opens_eq_coe]; exact U.isOpen.mem_nhds y.property
       filter_upwards [hU] with z _
       have hzt : z ∈ (extChartAt 𝓘(ℝ, Fin n → ℝ) x₀).target := by
         rwa [Opens.extChartAt_opens_target]
@@ -215,8 +224,8 @@ private lemma contMDiff_diagMetricBilinAt {n : ℕ} {g : (Fin n → ℝ) → Fin
   have hcomp : ContMDiffAt 𝓘(ℝ, Fin n → ℝ)
       𝓘(ℝ, (Fin n → ℝ) →L[ℝ] (Fin n → ℝ) →L[ℝ] ℝ) ∞
       (fun q : Fin n → ℝ ↦ diagBilinCLM (g q)) (x₀ : Fin n → ℝ) :=
-    ((contDiffOn_diagBilinCLM hg).contDiffAt (U.isOpen.mem_nhds x₀.2)).contMDiffAt
-  exact hcomp.comp x₀ (contMDiff_subtype_val x₀)
+    ((contDiffOn_diagBilinCLM hg).contDiffAt (U.isOpen.mem_nhds x₀.property)).contMDiffAt
+  exact hcomp.comp x₀ (contMDiff_subtypeVal x₀)
 
 /-- Smooth nondegenerate coordinate diagonal metric on an open subset
 `U : TopologicalSpace.Opens (Fin n → ℝ)` induced by `g : (Fin n → ℝ) → Fin n → ℝ` that is
@@ -228,7 +237,7 @@ noncomputable def diagContMDiffMetric {n : ℕ} (g : (Fin n → ℝ) → Fin n �
   toContMDiffSection := ⟨diagMetricBilinAt g U, contMDiff_diagMetricBilinAt hg⟩
   symm x := ⟨fun u v ↦ (isSymm_diagBilinCLM (g x)).eq _ _⟩
   nondegenerate x := by
-    have hnd_x := (nondegenerate_diagBilinCLM (g x)).mpr (hnd x.1 x.2)
+    have hnd_x := (nondegenerate_diagBilinCLM (g x)).mpr (hnd x.val x.property)
     have hleft : ∀ u : TangentSpace 𝓘(ℝ, Fin n → ℝ) x,
         (∀ v : TangentSpace 𝓘(ℝ, Fin n → ℝ) x, diagMetricBilinAt g U x u v = 0) → u = 0 := by
       intro u hu; apply (coordTangentEquiv x).injective; rw [map_zero]
@@ -522,7 +531,7 @@ private lemma diagContMDiffMetric_chart_accel_pairing {n : ℕ}
   dsimp only
   let q : ℝ → Fin n → ℝ := Subtype.val ∘ γ
   let G := diagContMDiffMetric g U hg hnd
-  have hqsU : q s ∈ U := (γ s).2
+  have hqsU : q s ∈ U := (γ s).property
   have hchart_eq : extChartAt 𝓘(ℝ, Fin n → ℝ) (γ s) ∘ γ = q := by
     funext r; exact extChartAt_opens_eq_coe U (γ s) (γ r)
   have hq_cont : ContDiffOn ℝ 2 q (Set.Ioo a b) := contMDiffOn_iff_contDiffOn.mp
@@ -606,7 +615,7 @@ theorem diagMetric_isPseudoGeodesicCurveOn_iff_eulerLagrange {n : ℕ}
     (hg : ContDiffOn ℝ ∞ g U) (hnd : ∀ q ∈ U, ∀ i, g q i ≠ 0)
     {γ : ℝ → U} {a b : ℝ}
     (hγ : ContMDiffOn 𝓘(ℝ, ℝ) 𝓘(ℝ, Fin n → ℝ) 2 γ (Set.Ioo a b)) :
-    (diagContMDiffMetric g U hg hnd).IsPseudoGeodesicCurveOn γ (Set.Ioo a b) ↔
+    (diagContMDiffMetric g U hg hnd).leviCivitaConnection.IsGeodesicOn γ (Set.Ioo a b) ↔
       ∀ s ∈ Set.Ioo a b, ∀ k : Fin n,
         HasDerivAt (fun r ↦ diagMomentum g ((Subtype.val ∘ γ) r) (deriv (Subtype.val ∘ γ) r) k)
           ((1 / 2 : ℝ) * ∑ j : Fin n,
@@ -614,20 +623,20 @@ theorem diagMetric_isPseudoGeodesicCurveOn_iff_eulerLagrange {n : ℕ}
               deriv (Subtype.val ∘ γ) s j ^ 2) s := by
   classical
   set q : ℝ → Fin n → ℝ := Subtype.val ∘ γ
-  rw [TauCeti.Manifold.ContMDiffNondegenerateMetric.isPseudoGeodesicCurveOn_iff_chart
-    (uniqueDiffOn_Ioo a b)]
+  rw [CovariantDerivative.isGeodesicOn_iff_chart (uniqueDiffOn_Ioo a b)]
   refine ⟨fun ⟨_, hchart⟩ s hs k ↦ ?_, fun hel ↦ ⟨hγ, fun s hs ↦ ?_⟩⟩
   · have hq_cont : ContDiffOn ℝ 2 q (Set.Ioo a b) := contMDiffOn_iff_contDiffOn.mp
       ((TauCeti.ContMDiffOn.subtypeVal_comp_iff U γ (Set.Ioo a b)).mpr hγ)
     have hpair := diagContMDiffMetric_chart_accel_pairing hg hnd hγ hs k
     dsimp only at hpair
     rw [hchart s hs, map_zero, zero_apply] at hpair
-    have hmom := hasDerivAt_diagMomentum hg (γ s).2 (hq_cont.contDiffAt (isOpen_Ioo.mem_nhds hs)) k
+    have hmom := hasDerivAt_diagMomentum hg (γ s).property (hq_cont.contDiffAt
+        (isOpen_Ioo.mem_nhds hs)) k
     have hderiv_eq : deriv (fun r ↦ diagMomentum g (q r) (deriv q r) k) s = (1 / 2 : ℝ) *
         ∑ j : Fin n, coordPartialScalar k (fun y ↦ g y j) (q s) * deriv q s j ^ 2 := by
       linarith [hpair]
     rwa [← hderiv_eq, hmom.deriv]
-  · refine ((nondegenerate_diagBilinCLM (g (q s))).mpr (hnd (q s) (γ s).2)).1 _ fun v ↦ ?_
+  · refine ((nondegenerate_diagBilinCLM (g (q s))).mpr (hnd (q s) (γ s).property)).1 _ fun v ↦ ?_
     have hv : v = ∑ k : Fin n, v k • Pi.single k (1 : ℝ) := by
       ext i; simp [Finset.sum_apply, Pi.single_apply]
     rw [hv, map_sum]
@@ -643,7 +652,7 @@ theorem diagMetric_isPseudoGeodesicCurveOn_iff_accel {n : ℕ}
     (hg : ContDiffOn ℝ ∞ g U) (hnd : ∀ q ∈ U, ∀ i, g q i ≠ 0)
     {γ : ℝ → U} {a b : ℝ}
     (hγ : ContMDiffOn 𝓘(ℝ, ℝ) 𝓘(ℝ, Fin n → ℝ) 2 γ (Set.Ioo a b)) :
-    (diagContMDiffMetric g U hg hnd).IsPseudoGeodesicCurveOn γ (Set.Ioo a b) ↔
+    (diagContMDiffMetric g U hg hnd).leviCivitaConnection.IsGeodesicOn γ (Set.Ioo a b) ↔
       ∀ s ∈ Set.Ioo a b, ∀ k : Fin n,
         g ((Subtype.val ∘ γ) s) k * deriv (deriv (Subtype.val ∘ γ)) s k +
             (∑ j : Fin n,
@@ -658,7 +667,8 @@ theorem diagMetric_isPseudoGeodesicCurveOn_iff_accel {n : ℕ}
     ((TauCeti.ContMDiffOn.subtypeVal_comp_iff U γ (Set.Ioo a b)).mpr hγ)
   rw [diagMetric_isPseudoGeodesicCurveOn_iff_eulerLagrange hg hnd hγ]
   refine forall₂_congr fun s hs ↦ forall_congr' fun k ↦ ?_
-  have hmom := hasDerivAt_diagMomentum hg (γ s).2 (hq_cont.contDiffAt (isOpen_Ioo.mem_nhds hs)) k
+  have hmom := hasDerivAt_diagMomentum hg (γ s).property (hq_cont.contDiffAt
+      (isOpen_Ioo.mem_nhds hs)) k
   exact ⟨fun h ↦ hmom.unique h, fun h ↦ by rwa [← h]⟩
 
 end EulerLagrangeCalculus
@@ -679,7 +689,7 @@ theorem diagContMDiffMetric_curveVelocityWithin {n : ℕ}
       2 * diagLagrangian g ((Subtype.val ∘ γ) s) (deriv (Subtype.val ∘ γ) s) := by
   have hsub : MDifferentiableAt 𝓘(ℝ, Fin n → ℝ) 𝓘(ℝ, Fin n → ℝ)
       (Subtype.val : U → Fin n → ℝ) (γ s) :=
-    (contMDiff_subtype_val (n := ∞) (γ s)).mdifferentiableAt (by simp)
+    (contMDiff_subtypeVal (n := ∞) (γ s)).mdifferentiableAt (by simp)
   have hmap := TauCeti.Manifold.curveVelocityWithin_map hsub ((uniqueDiffOn_Ioo a b) s hs)
     (hγ s hs)
   rw [TauCeti.Manifold.mfderiv_subtype_val, ContinuousLinearEquiv.coe_coe,
@@ -699,7 +709,7 @@ theorem diagMetric_hasDerivAt_lagrangian_eq_zero {n : ℕ}
     {g : (Fin n → ℝ) → Fin n → ℝ} {U : TopologicalSpace.Opens (Fin n → ℝ)}
     {hg : ContDiffOn ℝ ∞ g U} {hnd : ∀ q ∈ U, ∀ i, g q i ≠ 0}
     {γ : ℝ → U} {a b s : ℝ}
-    (hgeo : (diagContMDiffMetric g U hg hnd).IsPseudoGeodesicCurveOn γ (Set.Ioo a b))
+    (hgeo : (diagContMDiffMetric g U hg hnd).leviCivitaConnection.IsGeodesicOn γ (Set.Ioo a b))
     (hs : s ∈ Set.Ioo a b) :
     HasDerivAt
       (fun r ↦ diagLagrangian g ((Subtype.val ∘ γ) r) (deriv (Subtype.val ∘ γ) r)) 0 s := by
@@ -708,7 +718,8 @@ theorem diagMetric_hasDerivAt_lagrangian_eq_zero {n : ℕ}
     ((TauCeti.ContMDiffOn.subtypeVal_comp_iff U γ (Set.Ioo a b)).mpr hgeo.contMDiffOn)
   have hel :=
     (diagMetric_isPseudoGeodesicCurveOn_iff_eulerLagrange hg hnd hgeo.contMDiffOn).mp hgeo s hs
-  have hL := hasDerivAt_diagLagrangian hg (γ s).2 (hq_cont.contDiffAt (isOpen_Ioo.mem_nhds hs))
+  have hL := hasDerivAt_diagLagrangian hg (γ s).property (hq_cont.contDiffAt
+      (isOpen_Ioo.mem_nhds hs))
   have hsum : (∑ k : Fin n,
       (deriv (fun r ↦ diagMomentum g (q r) (deriv q r) k) s -
         (1 / 2 : ℝ) * ∑ j : Fin n,
@@ -723,7 +734,7 @@ theorem diagMetric_lagrangian_const_on_Ioo {n : ℕ}
     {g : (Fin n → ℝ) → Fin n → ℝ} {U : TopologicalSpace.Opens (Fin n → ℝ)}
     {hg : ContDiffOn ℝ ∞ g U} {hnd : ∀ q ∈ U, ∀ i, g q i ≠ 0}
     {γ : ℝ → U} {a b s₁ s₂ : ℝ}
-    (hgeo : (diagContMDiffMetric g U hg hnd).IsPseudoGeodesicCurveOn γ (Set.Ioo a b))
+    (hgeo : (diagContMDiffMetric g U hg hnd).leviCivitaConnection.IsGeodesicOn γ (Set.Ioo a b))
     (hs₁ : s₁ ∈ Set.Ioo a b) (hs₂ : s₂ ∈ Set.Ioo a b) :
     diagLagrangian g ((Subtype.val ∘ γ) s₁) (deriv (Subtype.val ∘ γ) s₁) =
       diagLagrangian g ((Subtype.val ∘ γ) s₂) (deriv (Subtype.val ∘ γ) s₂) :=
@@ -757,7 +768,7 @@ theorem diagMetric_cyclic_momentum_const_on_Ioo {n : ℕ}
     {g : (Fin n → ℝ) → Fin n → ℝ} {U : TopologicalSpace.Opens (Fin n → ℝ)}
     {hg : ContDiffOn ℝ ∞ g U} {hnd : ∀ q ∈ U, ∀ i, g q i ≠ 0}
     {γ : ℝ → U} {a b : ℝ}
-    (hgeo : (diagContMDiffMetric g U hg hnd).IsPseudoGeodesicCurveOn γ (Set.Ioo a b))
+    (hgeo : (diagContMDiffMetric g U hg hnd).leviCivitaConnection.IsGeodesicOn γ (Set.Ioo a b))
     {k : Fin n} (hcyc : ∀ y ∈ U, ∀ j : Fin n, coordPartialScalar k (fun z ↦ g z j) y = 0)
     {s₁ s₂ : ℝ} (hs₁ : s₁ ∈ Set.Ioo a b) (hs₂ : s₂ ∈ Set.Ioo a b) :
     diagMomentum g ((Subtype.val ∘ γ) s₁) (deriv (Subtype.val ∘ γ) s₁) k =
@@ -765,7 +776,7 @@ theorem diagMetric_cyclic_momentum_const_on_Ioo {n : ℕ}
   have hel := (diagMetric_isPseudoGeodesicCurveOn_iff_eulerLagrange hg hnd hgeo.contMDiffOn).mp hgeo
   have hzero : ∀ s ∈ Set.Ioo a b, HasDerivAt (fun r ↦
       diagMomentum g ((Subtype.val ∘ γ) r) (deriv (Subtype.val ∘ γ) r) k) 0 s := fun s hs ↦ by
-    simpa [hcyc _ (γ s).2] using hel s hs k
+    simpa [hcyc _ (γ s).property] using hel s hs k
   exact isOpen_Ioo.is_const_of_deriv_eq_zero (convex_Ioo a b).isPreconnected
     (fun s hs ↦ (hzero s hs).differentiableAt.differentiableWithinAt)
     (fun s hs ↦ (hzero s hs).deriv) hs₁ hs₂
@@ -831,17 +842,17 @@ closure inclusion `Set.Ioo a b ⊆ closure {s ∈ Set.Ioo a b | deriv q s n₀ �
 classical non-parallel condition on open subintervals `(u, v) ⊆ (a, b)`. -/
 theorem dense_deriv_ne_zero_iff_not_eqOn_const {n : ℕ} {q : ℝ → Fin n → ℝ} {a b : ℝ}
     (n₀ : Fin n) (hq : DifferentiableOn ℝ q (Set.Ioo a b)) :
-    (Dense {s : Set.Ioo a b | deriv q s.1 n₀ ≠ 0} ↔
+    (Dense {s : Set.Ioo a b | deriv q s.val n₀ ≠ 0} ↔
       Set.Ioo a b ⊆ closure {s ∈ Set.Ioo a b | deriv q s n₀ ≠ 0}) ∧
     (Set.Ioo a b ⊆ closure {s ∈ Set.Ioo a b | deriv q s n₀ ≠ 0} ↔
       ∀ u v : ℝ, a < u → u < v → v < b →
         ¬ Set.EqOn (fun s ↦ q s n₀) (fun _ ↦ q u n₀) (Set.Ioo u v)) := by
   set S : Set ℝ := {s ∈ Set.Ioo a b | deriv q s n₀ ≠ 0}
-  have hAB : Dense {s : Set.Ioo a b | deriv q s.1 n₀ ≠ 0} ↔ Set.Ioo a b ⊆ closure S := by
+  have hAB : Dense {s : Set.Ioo a b | deriv q s.val n₀ ≠ 0} ↔ Set.Ioo a b ⊆ closure S := by
     constructor
     · intro hdense x hx; rw [mem_closure_iff]; intro o ho hxo
       obtain ⟨⟨y, hy_ab⟩, hyo, hyn⟩ := hdense.inter_open_nonempty _
-        (ho.preimage continuous_subtype_val) ⟨⟨x, hx⟩, hxo⟩
+        (ho.preimage continuous_subtypeVal) ⟨⟨x, hx⟩, hxo⟩
       exact ⟨y, hyo, hy_ab, hyn⟩
     · intro hsub; rw [dense_iff_inter_open]; rintro U' hU' ⟨⟨x, hx⟩, hxU⟩
       rw [isOpen_induced_iff] at hU'; obtain ⟨o, ho, rfl⟩ := hU'
@@ -910,7 +921,7 @@ theorem diagMetric_isPseudoGeodesicCurveOn_of_cyclic {n : ℕ}
       diagLagrangian g ((Subtype.val ∘ γ) s₁) (deriv (Subtype.val ∘ γ) s₁) =
         diagLagrangian g ((Subtype.val ∘ γ) s₂) (deriv (Subtype.val ∘ γ) s₂))
     (hdense : Set.Ioo a b ⊆ closure {s ∈ Set.Ioo a b | deriv (Subtype.val ∘ γ) s n₀ ≠ 0}) :
-    (diagContMDiffMetric g U hg hnd).IsPseudoGeodesicCurveOn γ (Set.Ioo a b) := by
+    (diagContMDiffMetric g U hg hnd).leviCivitaConnection.IsGeodesicOn γ (Set.Ioo a b) := by
   set q : ℝ → Fin n → ℝ := Subtype.val ∘ γ
   have hq_cont : ContDiffOn ℝ 2 q (Set.Ioo a b) := contMDiffOn_iff_contDiffOn.mp
     ((TauCeti.ContMDiffOn.subtypeVal_comp_iff U γ (Set.Ioo a b)).mpr hγ)
@@ -921,7 +932,8 @@ theorem diagMetric_isPseudoGeodesicCurveOn_of_cyclic {n : ℕ}
           deriv q s j ^ 2) s := fun k hk s hs ↦ by
     rw [show (1 / 2 : ℝ) * ∑ j : Fin n, coordPartialScalar k (fun y ↦ g y j) (q s) *
         deriv q s j ^ 2 = 0 from by
-      rw [Finset.sum_eq_zero fun j _ ↦ by rw [hcyc (q s) (γ s).2 k hk j, zero_mul], mul_zero]]
+      rw [Finset.sum_eq_zero fun j _ ↦ by rw [hcyc (q s)
+          (γ s).property k hk j, zero_mul], mul_zero]]
     exact (hasDerivAt_const s (diagMomentum g (q s) (deriv q s) k)).congr_of_eventuallyEq
       (Filter.eventually_of_mem (isOpen_Ioo.mem_nhds hs) fun r hr ↦ hmom k hk r hr s hs)
   set elN₀ : ℝ → ℝ := fun s ↦
@@ -929,7 +941,8 @@ theorem diagMetric_isPseudoGeodesicCurveOn_of_cyclic {n : ℕ}
       (1 / 2 : ℝ) * ∑ j : Fin n, coordPartialScalar n₀ (fun y ↦ g y j) (q s) * deriv q s j ^ 2
   have hel_zero_on : ∀ s ∈ {s ∈ Set.Ioo a b | deriv q s n₀ ≠ 0}, elN₀ s = 0 := by
     rintro s ⟨hs, hsn₀⟩
-    have hL := hasDerivAt_diagLagrangian hg (γ s).2 (hq_cont.contDiffAt (isOpen_Ioo.mem_nhds hs))
+    have hL := hasDerivAt_diagLagrangian hg (γ s).property (hq_cont.contDiffAt
+        (isOpen_Ioo.mem_nhds hs))
     have hL_const := (hasDerivAt_const s (diagLagrangian g (q s) (deriv q s))).congr_of_eventuallyEq
       (Filter.eventually_of_mem (isOpen_Ioo.mem_nhds hs) fun r hr ↦ hlag r hr s hs)
     have hsum0 := hL.unique hL_const
@@ -942,7 +955,7 @@ theorem diagMetric_isPseudoGeodesicCurveOn_of_cyclic {n : ℕ}
       rw [(hcyc_el k (Finset.mem_erase.mp hk).1 s hs).deriv, sub_self, zero_mul]
     rw [hrest, add_zero] at hsum0
     exact (mul_eq_zero.mp hsum0).resolve_right hsn₀
-  have hel_cont := continuousOn_eulerLagrangeResidual hg hq_cont (fun s _ ↦ (γ s).2) n₀
+  have hel_cont := continuousOn_eulerLagrangeResidual hg hq_cont (fun s _ ↦ (γ s).property) n₀
   have hel_all : ∀ s ∈ Set.Ioo a b, elN₀ s = 0 := fun s hs ↦ by
     have : Filter.NeBot (𝓝[{s ∈ Set.Ioo a b | deriv q s n₀ ≠ 0}] s) :=
       mem_closure_iff_nhdsWithin_neBot.mp (hdense hs)
@@ -953,7 +966,7 @@ theorem diagMetric_isPseudoGeodesicCurveOn_of_cyclic {n : ℕ}
   intro s hs k
   by_cases hk : k = n₀
   · subst hk
-    have hmom := hasDerivAt_diagMomentum hg (γ s).2
+    have hmom := hasDerivAt_diagMomentum hg (γ s).property
       (hq_cont.contDiffAt (isOpen_Ioo.mem_nhds hs)) k
     have hderiv_eq : deriv (fun r ↦ diagMomentum g (q r) (deriv q r) k) s = (1 / 2 : ℝ) *
         ∑ j : Fin n, coordPartialScalar k (fun y ↦ g y j) (q s) * deriv q s j ^ 2 :=
@@ -966,7 +979,8 @@ form): when `g y i = w i (y n₀)` on `U`, if `q` maps `Set.Ioo a b` into `U`, i
 `Set.Ioo a b`, `γ : ℝ → U` agrees with `q` on `Set.Ioo a b`, every cyclic momentum
 `s ↦ w i (q s n₀) * deriv q s i` (`i ≠ n₀`) and `s ↦ diagLagrangian g (q s) (deriv q s)` are
 constant on `Set.Ioo a b`, and no nontrivial open subinterval `(u, v) ⊆ (a, b)` has constant
-`q · n₀`, then `γ` is a genuine `IsPseudoGeodesicCurveOn` of `diagContMDiffMetric`. -/
+`q · n₀`, then `γ` is a genuine geodesic (`CovariantDerivative.IsGeodesicOn`) of
+`(diagContMDiffMetric g U hg hnd).leviCivitaConnection`. -/
 theorem diagMetric_isPseudoGeodesicCurveOn_of_clairaut_on {n : ℕ}
     {g : (Fin n → ℝ) → Fin n → ℝ} {U : TopologicalSpace.Opens (Fin n → ℝ)}
     (hg : ContDiffOn ℝ ∞ g U) (hnd : ∀ q ∈ U, ∀ i, g q i ≠ 0)
@@ -981,7 +995,7 @@ theorem diagMetric_isPseudoGeodesicCurveOn_of_clairaut_on {n : ℕ}
       diagLagrangian g (q s₁) (deriv q s₁) = diagLagrangian g (q s₂) (deriv q s₂))
     (hno_par : ∀ u v : ℝ, a < u → u < v → v < b →
       ¬ Set.EqOn (fun s ↦ q s n₀) (fun _ ↦ q u n₀) (Set.Ioo u v)) :
-    (diagContMDiffMetric g U hg hnd).IsPseudoGeodesicCurveOn γ (Set.Ioo a b) := by
+    (diagContMDiffMetric g U hg hnd).leviCivitaConnection.IsGeodesicOn γ (Set.Ioo a b) := by
   have hγ : ContMDiffOn 𝓘(ℝ, ℝ) 𝓘(ℝ, Fin n → ℝ) 2 γ (Set.Ioo a b) :=
     (TauCeti.ContMDiffOn.subtypeVal_comp_iff U γ (Set.Ioo a b)).mp
       (contMDiffOn_iff_contDiffOn.mpr (hq.congr hEq))
@@ -1000,7 +1014,7 @@ theorem diagMetric_isPseudoGeodesicCurveOn_of_clairaut_on {n : ℕ}
     (fun y hy k hk j ↦ coordPartialScalar_metric_eq_zero_of_oneDim hk hw hy j) hγ ?_ ?_ hdense_γ
   · intro k hk s₁ hs₁ s₂ hs₂
     simp only [diagMomentum_def, hEq hs₁, hEq hs₂, hderiv_eq s₁ hs₁, hderiv_eq s₂ hs₂,
-      hw (q s₁) (hEq hs₁ ▸ (γ s₁).2) k, hw (q s₂) (hEq hs₂ ▸ (γ s₂).2) k]
+      hw (q s₁) (hEq hs₁ ▸ (γ s₁).property) k, hw (q s₂) (hEq hs₂ ▸ (γ s₂).property) k]
     exact hmom k hk s₁ hs₁ s₂ hs₂
   · intro s₁ hs₁ s₂ hs₂
     simp only [hEq hs₁, hEq hs₂, hderiv_eq s₁ hs₁, hderiv_eq s₂ hs₂]
@@ -1010,8 +1024,9 @@ theorem diagMetric_isPseudoGeodesicCurveOn_of_clairaut_on {n : ℕ}
 when `g y i = w i (y n₀)` on `U`, `q : ℝ → Fin n → ℝ` takes values in `U`, is `C²` on
 `Set.Ioo a b`, every cyclic momentum `s ↦ w i (q s n₀) * deriv q s i` (`i ≠ n₀`) and the
 Lagrangian are constant on `Set.Ioo a b`, and no nontrivial open subinterval `(u, v) ⊆ (a, b)` has
-constant `q · n₀`, the lifted curve `fun s ↦ ⟨q s, hqU s⟩` is a genuine
-`IsPseudoGeodesicCurveOn` of `diagContMDiffMetric`. -/
+constant `q · n₀`, the lifted curve `fun s ↦ ⟨q s, hqU s⟩` is a genuine geodesic
+(`CovariantDerivative.IsGeodesicOn`) of
+`(diagContMDiffMetric g U hg hnd).leviCivitaConnection`. -/
 theorem diagMetric_isPseudoGeodesicCurveOn_of_clairaut {n : ℕ}
     {g : (Fin n → ℝ) → Fin n → ℝ} {U : TopologicalSpace.Opens (Fin n → ℝ)}
     (hg : ContDiffOn ℝ ∞ g U) (hnd : ∀ q ∈ U, ∀ i, g q i ≠ 0)
@@ -1025,7 +1040,7 @@ theorem diagMetric_isPseudoGeodesicCurveOn_of_clairaut {n : ℕ}
       diagLagrangian g (q s₁) (deriv q s₁) = diagLagrangian g (q s₂) (deriv q s₂))
     (hno_par : ∀ u v : ℝ, a < u → u < v → v < b →
       ¬ Set.EqOn (fun s ↦ q s n₀) (fun _ ↦ q u n₀) (Set.Ioo u v)) :
-    (diagContMDiffMetric g U hg hnd).IsPseudoGeodesicCurveOn
+    (diagContMDiffMetric g U hg hnd).leviCivitaConnection.IsGeodesicOn
       (fun s ↦ (⟨q s, hqU s⟩ : U)) (Set.Ioo a b) :=
   diagMetric_isPseudoGeodesicCurveOn_of_clairaut_on hg hnd w n₀ hw hq
     (fun _ _ ↦ rfl) hmom hlag hno_par
@@ -1043,8 +1058,8 @@ theorem diagMetric_isPseudoGeodesicCurveOn_of_clairaut_dense {n : ℕ}
       w i (q s₁ n₀) * deriv q s₁ i = w i (q s₂ n₀) * deriv q s₂ i)
     (hlag : ∀ s₁ ∈ Set.Ioo a b, ∀ s₂ ∈ Set.Ioo a b,
       diagLagrangian g (q s₁) (deriv q s₁) = diagLagrangian g (q s₂) (deriv q s₂))
-    (hdense : Dense {s : Set.Ioo a b | deriv q s.1 n₀ ≠ 0}) :
-    (diagContMDiffMetric g U hg hnd).IsPseudoGeodesicCurveOn
+    (hdense : Dense {s : Set.Ioo a b | deriv q s.val n₀ ≠ 0}) :
+    (diagContMDiffMetric g U hg hnd).leviCivitaConnection.IsGeodesicOn
       (fun s ↦ (⟨q s, hqU s⟩ : U)) (Set.Ioo a b) := by
   have heq := dense_deriv_ne_zero_iff_not_eqOn_const n₀ (hq.differentiableOn (by norm_num))
   exact diagMetric_isPseudoGeodesicCurveOn_of_clairaut hg hnd w n₀ hw hqU hq hmom hlag
@@ -1085,7 +1100,7 @@ theorem exists_diagMetric_geodesic_nonconst_noncyclic_momentum :
     ∃ (g : (Fin 3 → ℝ) → Fin 3 → ℝ) (U : TopologicalSpace.Opens (Fin 3 → ℝ))
       (hg : ContDiffOn ℝ ∞ g U) (hnd : ∀ q ∈ U, ∀ i, g q i ≠ 0)
       (γ : ℝ → U) (a b : ℝ), a < b ∧
-      (diagContMDiffMetric g U hg hnd).IsPseudoGeodesicCurveOn γ (Set.Ioo a b) ∧
+      (diagContMDiffMetric g U hg hnd).leviCivitaConnection.IsGeodesicOn γ (Set.Ioo a b) ∧
       (∀ s ∈ Set.Ioo a b,
         diagContMDiffMetric g U hg hnd (γ s)
           (TauCeti.Manifold.curveVelocityWithin 𝓘(ℝ, Fin 3 → ℝ) γ (Set.Ioo a b) s)
@@ -1165,7 +1180,7 @@ theorem exists_diagMetric_geodesic_nonconst_noncyclic_momentum :
       show Real.exp s ^ 2 = Real.exp (2 * s) by rw [sq, ← Real.exp_add, two_mul]]
     field_simp [h2e1.ne']; ring
   let w₁ : Fin 3 → ℝ → ℝ := ![fun t ↦ Real.sinh t ^ 2, fun t ↦ -(Real.cosh t ^ 2), fun _ ↦ -1]
-  have hgeo : (diagContMDiffMetric g₁ U₁ hg₁ hnd₁).IsPseudoGeodesicCurveOn γ₁
+  have hgeo : (diagContMDiffMetric g₁ U₁ hg₁ hnd₁).leviCivitaConnection.IsGeodesicOn γ₁
       (Set.Ioo (0 : ℝ) 3) := by
     refine diagMetric_isPseudoGeodesicCurveOn_of_clairaut_on hg₁ hnd₁ w₁ 2
       (fun y _ i ↦ by fin_cases i <;> rfl) hq₁_cd hEq ?_
@@ -1236,7 +1251,7 @@ private theorem not_isPseudoGeodesicCurveOn_parallel_witness :
         diagMomentum g ((Subtype.val ∘ γ) s) (deriv (Subtype.val ∘ γ) s) 0 = 1 / 2) ∧
       (∀ s ∈ Set.Ioo (0 : ℝ) 1,
         diagLagrangian g ((Subtype.val ∘ γ) s) (deriv (Subtype.val ∘ γ) s) = 1 / 4) ∧
-      ¬ (diagContMDiffMetric g U hg hnd).IsPseudoGeodesicCurveOn γ (Set.Ioo 0 1) := by
+      ¬ (diagContMDiffMetric g U hg hnd).leviCivitaConnection.IsGeodesicOn γ (Set.Ioo 0 1) := by
   let g₂ : (Fin 2 → ℝ) → Fin 2 → ℝ := fun q ↦ ![Real.cos (q 1) ^ 2, 1]
   let U₂ : TopologicalSpace.Opens (Fin 2 → ℝ) :=
     ⟨{q : Fin 2 → ℝ | q 1 ∈ Set.Ioo (-(Real.pi / 2)) (Real.pi / 2)},

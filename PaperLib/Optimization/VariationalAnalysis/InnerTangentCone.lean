@@ -71,6 +71,11 @@ second-order tangent set (Bonnans–Shapiro Definition 3.28) in real seminormed 
   `VariationalAnalysis.convex_innerSecondOrderTangentSet_of_convex`.
 - `VariationalAnalysis.parabolaSet`, `VariationalAnalysis.dyadicZeroSet`, and concrete witness
   theorems in `ℝ` and `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Tianyun Tang, Kim-Chuan Toh, *A feasible method for solving an SDP relaxation of the quadratic
+  knapsack problem*, arXiv:2303.06599 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

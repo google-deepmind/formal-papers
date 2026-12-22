@@ -64,6 +64,11 @@ holomorphic-pullback subharmonicity of `powerAngleKernel α` for `0 < α ≤ 1` 
   `Complex.not_subharmonicOn_neg_powerAngleKernel_five_halves`,
   `Complex.not_subharmonicOn_powerAngleKernel_seven_halves`: sharpness counterexamples showing
   failure of subharmonicity outside the respective exponent regimes.
+
+## References
+
+* Vladan Jaguzović, *On Hollenbeck-Verbitsky conjecture for $4/3 < p < 2$ and reverse Riesz-type
+  inequalities for $2<p<4$*, arXiv:2408.17093 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -125,7 +130,7 @@ theorem powerAngleKernel_smul_nonneg (α : ℝ) {r : ℝ} (hr : 0 ≤ r) (w : �
     · rw [Real.zero_rpow hα, zero_mul]
   · rw [powerAngleKernel_def, powerAngleKernel_def, Complex.real_smul, norm_mul,
       Complex.norm_of_nonneg hr_pos.le, Real.mul_rpow hr_pos.le (norm_nonneg w),
-      Complex.arg_real_mul w hr_pos, mul_assoc]
+      Complex.arg_ofReal_mul hr_pos w, mul_assoc]
 
 /-- Base case `α = 1`: `powerAngleKernel 1 w = w.re`. -/
 theorem powerAngleKernel_one_eq_re (w : ℂ) : powerAngleKernel 1 w = w.re := by
@@ -565,7 +570,7 @@ private lemma setAverage_ball_one_powerAngleKernel_mul_pow {α : ℝ} (hα : 0 <
       rw [indicator_of_mem hmem, indicator_of_mem hpS, smul_eq_mul]
       have hprod : c * (Complex.polarCoord.symm (ρ, θ) : ℂ) ^ n =
           (‖c‖ * ρ ^ n : ℝ) • Complex.exp ((Complex.arg c + (n : ℝ) * θ) * I) := by
-        rw [hsymm, mul_pow, ← Complex.exp_nat_mul]
+        rw [hsymm, mul_pow, ← exp_natCast_mul]
         conv_lhs => rw [← Complex.norm_mul_exp_arg_mul_I c]
         rw [Complex.real_smul, Complex.ofReal_mul, Complex.ofReal_pow, mul_mul_mul_comm,
           ← Complex.exp_add]

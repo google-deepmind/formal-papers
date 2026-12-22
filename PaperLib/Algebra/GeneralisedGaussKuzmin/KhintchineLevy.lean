@@ -59,6 +59,11 @@ quadratic-irrational separation witness at the golden-ratio fractional part `(‚à
   `GenContFract.not_tendsto_log_convDen_div_sqrt_five_sub_one_div_two`,
   `GenContFract.exists_irrational_mem_Ico_not_tendsto_log_convDen_div`: golden-ratio Fibonacci
   denominators and quadratic-irrational separation witness.
+
+## References
+
+* Lorenz Fr√ºhwirth, Manuel Hauke, *On the metric upper density of Birkhoff sums for irrational
+  rotations*, arXiv:2303.15992 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -17,7 +17,8 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Contour.Dixon.Def
 import TauCeti.Analysis.Contour.Dixon.FunctionDiff
 import TauCeti.Analysis.Contour.Primitive
-import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Jordan
+import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Jordan.Basic
+import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Jordan.Stability
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Comp
 import TauCeti.MeasureTheory.Function.AreaFormula.Circle
 import TauCeti.MeasureTheory.Function.MetricDerivative.ConstantSpeed
@@ -66,6 +67,11 @@ counterexample.
   `Complex.not_exists_root_prod_lower_bound_sphere_outside`,
   `Complex.not_exists_root_prod_lower_bound_unitSphere_two`: explicit circle orthonormal basis and
   exterior hypothesis-sharpness refutation.
+
+## References
+
+* Davide Pradovera, *Interpolatory rational model order reduction of parametric problems lacking
+  uniform inf-sup stability*, arXiv:1905.12954 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1110,7 +1116,7 @@ theorem curveL2Inner_sphere_C_inv_pow_mul_X_sub_C_pow (c : ℂ) {r : ℝ} (hr : 
         (circleMap c r θ) = exp ((k : ℂ) * (θ : ℂ) * I) := fun k θ ↦ by
     simp only [Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_pow, Polynomial.eval_sub,
       Polynomial.eval_X, circleMap, add_sub_cancel_left, mul_pow, ← mul_assoc]
-    rw [← mul_pow, inv_mul_cancel₀ hrC, one_pow, one_mul, ← Complex.exp_nat_mul]
+    rw [← mul_pow, inv_mul_cancel₀ hrC, one_pow, one_mul, ← exp_natCast_mul]
     ring_nf
   have hcont : ContinuousOn (fun z : ℂ ↦ starRingEnd ℂ (Pᵢ.eval z) * Pⱼ.eval z)
       (Metric.sphere c r) :=

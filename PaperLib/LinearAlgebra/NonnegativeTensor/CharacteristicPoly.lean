@@ -51,6 +51,11 @@ standard Lean axioms.
   E-characteristic polynomial, invariant under arbitrary orthogonal conjugations `Q * Qᵀ = 1`,
   vanishing at E-eigenvalues over fields, and satisfying
   `eCharPoly = C ((-1) ^ Fintype.card V) * charPoly` at order `r = 2`.
+
+## References
+
+* Aida Abiad, Antonina P. Khramova, *Constructing cospectral hypergraphs*, arXiv:2211.06087
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -79,12 +84,12 @@ private lemma multivariateResultant_cast_fin {n₁ n₂ : ℕ} (h : n₁ = n₂)
   subst hF_fun
   rfl
 
-private lemma aeval_linearForms_sum_sq_eq {n : ℕ} {R : Type*} [CommRing R]
+private lemma linearSubst_sum_sq_eq {n : ℕ} {R : Type*} [CommRing R]
     (M : Matrix (Fin n) (Fin n) R) (hM : Mᵀ * M = 1) :
-    MvPolynomial.aeval (PaperLib.MvPolynomial.linearForms M)
+    MvPolynomial.linearSubst M
       (∑ j : Fin n, (MvPolynomial.X j : MvPolynomial (Fin n) R) ^ 2) =
       ∑ a : Fin n, (MvPolynomial.X a : MvPolynomial (Fin n) R) ^ 2 := by
-  simp only [map_sum, sq, map_mul, MvPolynomial.aeval_X, PaperLib.MvPolynomial.linearForms_apply]
+  simp only [map_sum, sq, map_mul, MvPolynomial.linearSubst_X]
   simp_rw [Finset.sum_mul, Finset.mul_sum]
   rw [Finset.sum_comm]
   have hinner : ∀ a : Fin n,
@@ -122,21 +127,18 @@ private lemma aeval_linearForms_sum_sq_eq {n : ℕ} {R : Type*} [CommRing R]
     · intro habs; exact absurd (Finset.mem_univ a) habs
   exact Finset.sum_congr rfl fun a _ ↦ hinner a
 
-private lemma sum_C_mul_linearForms_eq {n : ℕ} {R : Type*} [CommRing R]
+private lemma sum_C_mul_linearSubst_X_eq {n : ℕ} {R : Type*} [CommRing R]
     (A B : Matrix (Fin n) (Fin n) R) (hAB : A * B = 1) (i : Fin n) :
-    ∑ a : Fin n, MvPolynomial.C (A i a) * PaperLib.MvPolynomial.linearForms B a =
+    ∑ a : Fin n, MvPolynomial.C (A i a) * MvPolynomial.linearSubst B (MvPolynomial.X a) =
       MvPolynomial.X i := by
   have hsum :
-      (∑ a : Fin n, MvPolynomial.C (A i a) * PaperLib.MvPolynomial.linearForms B a) =
-        PaperLib.MvPolynomial.linearForms (A * B) i := by
-    simp only [PaperLib.MvPolynomial.linearForms_apply, Finset.mul_sum, Matrix.mul_apply, map_sum,
-      map_mul]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun b _ ↦ ?_
-    rw [Finset.sum_mul]
+      MvPolynomial.linearSubst B (MvPolynomial.linearSubst A (MvPolynomial.X i)) =
+        ∑ a : Fin n, MvPolynomial.C (A i a) * MvPolynomial.linearSubst B (MvPolynomial.X a) := by
+    rw [MvPolynomial.linearSubst_X, map_sum]
     refine Finset.sum_congr rfl fun a _ ↦ ?_
-    ring
-  rw [hsum, hAB, PaperLib.MvPolynomial.linearForms_one]
+    rw [map_mul, ← MvPolynomial.algebraMap_eq, AlgHom.commutes]
+  rw [← hsum, ← MvPolynomial.linearSubst_mul_apply, hAB, MvPolynomial.linearSubst_one,
+    AlgHom.id_apply]
 
 private lemma reindex_matrix_mul {n : ℕ} {V R : Type*} [Fintype V] [CommRing R]
     (e : V ≃ Fin n) (P Q : Matrix V V R) :
@@ -286,10 +288,9 @@ theorem resultantDet_smul {r : ℕ} {V R : Type*} [Fintype V] [Nonempty V] [Comm
     resultantDet (by decide : 2 ≤ 2) (ofMatrix M) = M.det := by
   let e := Fintype.equivFin V
   rw [resultantDet_eq_multivariateResultant (Nat.succ_le_of_lt Fintype.card_pos) (by decide) e]
-  rw [show contractPoly e (ofMatrix M) =
-      PaperLib.MvPolynomial.linearForms (Matrix.reindex e e M) from
+  rw [show contractPoly e (ofMatrix M) = (Matrix.reindex e e M).toMvPolynomial from
     funext fun i ↦ contractPoly_ofMatrix e M i]
-  rw [PaperLib.MvPolynomial.multivariateResultant_linearForms_eq_det]
+  rw [PaperLib.MvPolynomial.multivariateResultant_toMvPolynomial_eq_det]
   exact Matrix.det_reindex_self e M
 
 /-- Transformation of `Hypermatrix.resultantDet` under Shao conjugation:
@@ -307,10 +308,10 @@ theorem resultantDet_shaoConj {r : ℕ} {V R : Type*} [Fintype V] [Nonempty V] [
     resultantDet_eq_multivariateResultant hn hr e]
   rw [show contractPoly e (shaoConj Q A) =
       fun i ↦ ∑ a : Fin n, MvPolynomial.C (Q_e i a) *
-        MvPolynomial.aeval (PaperLib.MvPolynomial.linearForms Q_eᵀ) (contractPoly e A a) from
+        MvPolynomial.linearSubst Q_eᵀ (contractPoly e A a) from
     funext fun i ↦ contractPoly_shaoConj (by omega) e Q A i]
   rw [PaperLib.MvPolynomial.multivariateResultant_comp_linearForms_left hn (by omega) Q_e,
-    PaperLib.MvPolynomial.multivariateResultant_aeval_linearForms hn (fun _ ↦ by omega) Q_eᵀ,
+    PaperLib.MvPolynomial.multivariateResultant_linearSubst hn (fun _ ↦ by omega) Q_eᵀ,
     Matrix.det_transpose, ← mul_assoc, ← pow_add]
   congr 1
   have hQ_det : Q_e.det = Q.det := Matrix.det_reindex_self e Q
@@ -637,12 +638,12 @@ private noncomputable def eCharPolyEvenSys {r n : ℕ} {V R : Type*} [Fintype V]
 private noncomputable def eCharPolyOddSys {r n : ℕ} {V R : Type*} [Fintype V] [CommRing R]
     (e : V ≃ Fin n) (A : Hypermatrix r V R) (k : Fin (n + 1)) :
     MvPolynomial (Fin (n + 1)) (Polynomial R) :=
-  if hk : k.1 < n then
+  if hk : k.val < n then
     MvPolynomial.rename (Fin.castAdd 1)
-        (contractPoly e (fun m ↦ Polynomial.C (A m)) ⟨k.1, hk⟩) -
+        (contractPoly e (fun m ↦ Polynomial.C (A m)) ⟨k.val, hk⟩) -
       MvPolynomial.C Polynomial.X *
         MvPolynomial.X (Fin.natAdd n 0) ^ (r - 2) *
-          MvPolynomial.X (Fin.castAdd 1 ⟨k.1, hk⟩)
+          MvPolynomial.X (Fin.castAdd 1 ⟨k.val, hk⟩)
   else
     (∑ j : Fin n, MvPolynomial.X (Fin.castAdd 1 j) ^ 2) - MvPolynomial.X (Fin.natAdd n 0) ^ 2
 
@@ -664,15 +665,15 @@ private lemma isHomogeneous_eCharPolyEvenSys {r n : ℕ} (hr : 2 ≤ r) (heven :
 private lemma isHomogeneous_eCharPolyOddSys {r n : ℕ} (hr : 2 ≤ r)
     {V R : Type*} [Fintype V] [CommRing R] (e : V ≃ Fin n) (A : Hypermatrix r V R)
     (k : Fin (n + 1)) :
-    (eCharPolyOddSys e A k).IsHomogeneous (if k.1 < n then r - 1 else 2) := by
+    (eCharPolyOddSys e A k).IsHomogeneous (if k.val < n then r - 1 else 2) := by
   dsimp only [eCharPolyOddSys]
   split_ifs with hk
   · have h1 := (MvPolynomial.IsHomogeneous.rename_isHomogeneous_iff
         (Fin.castAdd_injective n 1)).mpr (isHomogeneous_contractPoly (by omega) e
-          (fun m ↦ Polynomial.C (A m)) ⟨k.1, hk⟩)
+          (fun m ↦ Polynomial.C (A m)) ⟨k.val, hk⟩)
     have hβ := ((MvPolynomial.isHomogeneous_X (Polynomial R)
       (Fin.natAdd n (0 : Fin 1))).pow (r - 2)).C_mul Polynomial.X
-    have hx := MvPolynomial.isHomogeneous_X (Polynomial R) (Fin.castAdd 1 ⟨k.1, hk⟩)
+    have hx := MvPolynomial.isHomogeneous_X (Polynomial R) (Fin.castAdd 1 ⟨k.val, hk⟩)
     have hdeg : 1 * (r - 2) + 1 = r - 1 := by omega
     exact h1.sub (hdeg ▸ hβ.mul hx)
   · refine (MvPolynomial.IsHomogeneous.sum _ _ _ fun j _ ↦ by
@@ -691,7 +692,7 @@ noncomputable def eCharPoly {r : ℕ} {V R : Type*} [Fintype V] [Nonempty V] [Co
       (d := fun _ ↦ r - 1) (fun _ ↦ by omega) (eCharPolyEvenSys (Fintype.equivFin V) A)
   else
     PaperLib.MvPolynomial.multivariateResultant (Nat.le_add_left 1 (Fintype.card V))
-      (d := fun k ↦ if k.1 < Fintype.card V then r - 1 else 2) (fun k ↦ by split_ifs <;> omega)
+      (d := fun k ↦ if k.val < Fintype.card V then r - 1 else 2) (fun k ↦ by split_ifs <;> omega)
       (eCharPolyOddSys (Fintype.equivFin V) A)
 
 /-- Coordinate-free evaluation of `Hypermatrix.eCharPoly` when `Even r` via any `e : V ≃ Fin n`. -/
@@ -761,14 +762,14 @@ theorem eCharPoly_eq_odd {r n : ℕ} (hr : 2 ≤ r) (hodd : Odd r)
     {V R : Type*} [Fintype V] [Nonempty V] [CommRing R] (e : V ≃ Fin n) (A : Hypermatrix r V R) :
     A.eCharPoly hr =
       PaperLib.MvPolynomial.multivariateResultant (Nat.le_add_left 1 n)
-        (d := fun k : Fin (n + 1) ↦ if k.1 < n then r - 1 else 2)
+        (d := fun k : Fin (n + 1) ↦ if k.val < n then r - 1 else 2)
         (fun k ↦ by split_ifs <;> omega)
-        (fun k ↦ if hk : k.1 < n then
+        (fun k ↦ if hk : k.val < n then
           MvPolynomial.rename (Fin.castAdd 1)
-              (contractPoly e (fun m ↦ Polynomial.C (A m)) ⟨k.1, hk⟩) -
+              (contractPoly e (fun m ↦ Polynomial.C (A m)) ⟨k.val, hk⟩) -
             MvPolynomial.C Polynomial.X *
               MvPolynomial.X (Fin.natAdd n 0) ^ (r - 2) *
-                MvPolynomial.X (Fin.castAdd 1 ⟨k.1, hk⟩)
+                MvPolynomial.X (Fin.castAdd 1 ⟨k.val, hk⟩)
           else (∑ j : Fin n, MvPolynomial.X (Fin.castAdd 1 j) ^ 2) -
             MvPolynomial.X (Fin.natAdd n 0) ^ 2) := by
   classical
@@ -781,7 +782,7 @@ theorem eCharPoly_eq_odd {r n : ℕ} (hr : 2 ≤ r) (hodd : Odd r)
   let σ_ext : Equiv.Perm (Fin (Fintype.card V + 1)) :=
     (finSumFinEquiv.symm.trans (Equiv.sumCongr σ (Equiv.refl (Fin 1)))).trans finSumFinEquiv
   let d₀ : Fin (Fintype.card V + 1) → ℕ :=
-    fun k ↦ if k.1 < Fintype.card V then r - 1 else 2
+    fun k ↦ if k.val < Fintype.card V then r - 1 else 2
   have hσ_cast : ∀ i : Fin (Fintype.card V), σ_ext (Fin.castAdd 1 i) = Fin.castAdd 1 (σ i) := by
     intro i; simp [σ_ext]
   have hσ_nat : σ_ext (Fin.natAdd (Fintype.card V) 0) = Fin.natAdd (Fintype.card V) 0 := by
@@ -818,7 +819,7 @@ theorem eCharPoly_eq_odd {r n : ℕ} (hr : 2 ≤ r) (hodd : Odd r)
           refine congrArg (fun f ↦ MvPolynomial.rename f _) ?_
           ext x; simp [σ_ext]
         · fin_cases j
-          have hnot1 : ¬ (Fin.natAdd (Fintype.card V) (0 : Fin 1)).1 < Fintype.card V := by simp
+          have hnot1 : ¬ (Fin.natAdd (Fintype.card V) (0 : Fin 1)).val < Fintype.card V := by simp
           rw [Fin.zero_eta, hσ_nat]
           simp only [eCharPolyOddSys, hnot1, ↓reduceDIte, map_sub, map_sum, map_pow,
             MvPolynomial.rename_X, hσ_symm_cast, hσ_symm_nat]
@@ -831,22 +832,22 @@ theorem eCharPoly_eq_odd {r n : ℕ} (hr : 2 ≤ r) (hodd : Odd r)
   rw [hperm]
   refine multivariateResultant_cast_fin (congrArg (· + 1) hcard)
     (Nat.le_add_left 1 (Fintype.card V)) (Nat.le_add_left 1 n)
-    (d₁ := d₀) (d₂ := fun k : Fin (n + 1) ↦ if k.1 < n then r - 1 else 2)
+    (d₁ := d₀) (d₂ := fun k : Fin (n + 1) ↦ if k.val < n then r - 1 else 2)
     (fun k ↦ by dsimp only [d₀]; split_ifs <;> omega)
     (fun k ↦ by split_ifs <;> omega)
     (fun k ↦ by
       refine Fin.addCases (fun i ↦ ?_) (fun j ↦ ?_) k
-      · have hi1 : (Fin.castAdd 1 i).1 < Fintype.card V := i.isLt
-        have hi2 : ((Fin.castOrderIso (congrArg (· + 1) hcard)) (Fin.castAdd 1 i)).1 < n := by
+      · have hi1 : (Fin.castAdd 1 i).val < Fintype.card V := i.isLt
+        have hi2 : ((Fin.castOrderIso (congrArg (· + 1) hcard)) (Fin.castAdd 1 i)).val < n := by
           simpa [hcard] using i.isLt
         simp only [d₀, hi1, hi2, ↓reduceIte]
       · fin_cases j
-        have hn1 : ¬ (Fin.natAdd (Fintype.card V) (0 : Fin 1)).1 < Fintype.card V := by simp
+        have hn1 : ¬ (Fin.natAdd (Fintype.card V) (0 : Fin 1)).val < Fintype.card V := by simp
         have hn2 : ¬ ((Fin.castOrderIso (congrArg (· + 1) hcard))
-            (Fin.natAdd (Fintype.card V) (0 : Fin 1))).1 < n := by simp
+            (Fin.natAdd (Fintype.card V) (0 : Fin 1))).val < n := by simp
         simp only [Fin.zero_eta, d₀, hn1, hn2, ↓reduceIte]) _ _ fun k ↦ ?_
   refine Fin.addCases (fun i ↦ ?_) (fun j ↦ ?_) k
-  · have hk2 : ((Fin.castOrderIso (congrArg (· + 1) hcard)) (Fin.castAdd 1 i)).1 < n := by
+  · have hk2 : ((Fin.castOrderIso (congrArg (· + 1) hcard)) (Fin.castAdd 1 i)).val < n := by
       simpa [hcard] using i.isLt
     simp only [eCharPolyOddSys, Fin.val_castAdd, i.isLt, hk2, ↓reduceDIte, Fin.eta, map_sub,
       map_mul, MvPolynomial.rename_C, map_pow, MvPolynomial.rename_X]
@@ -860,7 +861,7 @@ theorem eCharPoly_eq_odd {r n : ℕ} (hr : 2 ≤ r) (hodd : Odd r)
         MvPolynomial.rename_X, e']
       refine Finset.sum_congr rfl fun m _ ↦ ?_
       have hsymm : (e.trans (Fin.castOrderIso hcard.symm).toEquiv).symm i =
-          e.symm ⟨((Fin.castOrderIso (congrArg (· + 1) hcard)) (Fin.castAdd 1 i)).1, hk2⟩ := by
+          e.symm ⟨((Fin.castOrderIso (congrArg (· + 1) hcard)) (Fin.castAdd 1 i)).val, hk2⟩ := by
         rw [Equiv.symm_trans_apply]; congr 1
       rw [hsymm]
       refine congrArg _ (Finset.prod_congr rfl fun j' _ ↦ ?_)
@@ -873,9 +874,9 @@ theorem eCharPoly_eq_odd {r n : ℕ} (hr : 2 ≤ r) (hodd : Odd r)
       apply Fin.ext; simp
     rw [hcp, hnat, hxi]
   · fin_cases j
-    have hk1 : ¬ (Fin.natAdd (Fintype.card V) (0 : Fin 1)).1 < Fintype.card V := by simp
+    have hk1 : ¬ (Fin.natAdd (Fintype.card V) (0 : Fin 1)).val < Fintype.card V := by simp
     have hk2 : ¬ ((Fin.castOrderIso (congrArg (· + 1) hcard))
-        (Fin.natAdd (Fintype.card V) (0 : Fin 1))).1 < n := by simp
+        (Fin.natAdd (Fintype.card V) (0 : Fin 1))).val < n := by simp
     simp only [Fin.zero_eta, eCharPolyOddSys, hk1, hk2, ↓reduceDIte, map_sub, map_sum, map_pow,
       MvPolynomial.rename_X]
     have hnat : (Fin.castOrderIso (congrArg (· + 1) hcard)).toEquiv
@@ -950,7 +951,10 @@ theorem eCharPoly_shaoConj {r : ℕ} {V R : Type*} [Fintype V] [Nonempty V] [Dec
     simpa [Matrix.one_apply, e.symm.injective.eq_iff] using congrArg Polynomial.C hij
   have hQP_sq : Q_P.det ^ 2 = 1 := det_sq_eq_one_of_mul_transpose_eq_one hQP_orth
   have hQT_sq : Q_Pᵀᵀ * Q_Pᵀ = 1 := by simpa using hQP_orth
-  have hsum_sq := aeval_linearForms_sum_sq_eq Q_Pᵀ hQT_sq
+  have hsum_sq := linearSubst_sum_sq_eq Q_Pᵀ hQT_sq
+  have hlinearSubst_C : ∀ {m : ℕ} (M : Matrix (Fin m) (Fin m) (Polynomial R)) (c : Polynomial R),
+      MvPolynomial.linearSubst M (MvPolynomial.C c) = MvPolynomial.C c := fun M c ↦ by
+    rw [← MvPolynomial.algebraMap_eq, AlgHom.commutes]
   have hmap_shao : (fun m ↦ Polynomial.C (shaoConj Q A m)) =
       shaoConj (Q.map Polynomial.C) (fun m ↦ Polynomial.C (A m)) :=
     map_shaoConj Polynomial.C Q A
@@ -967,25 +971,26 @@ theorem eCharPoly_shaoConj {r : ℕ} {V R : Type*} [Fintype V] [Nonempty V] [Dec
           MvPolynomial.C Polynomial.X *
             (∑ j : Fin n, MvPolynomial.X j ^ 2) ^ ((r - 2) / 2) * MvPolynomial.X i) =
           fun i ↦ ∑ a : Fin n, MvPolynomial.C (Q_P i a) *
-            MvPolynomial.aeval (PaperLib.MvPolynomial.linearForms Q_Pᵀ) (F_A a) := by
+            MvPolynomial.linearSubst Q_Pᵀ (F_A a) := by
       funext i
       rw [hmap_shao, contractPoly_shaoConj (by omega) e (Q.map Polynomial.C)
           (fun m ↦ Polynomial.C (A m)) i, hQ_Pe_eq]
-      simp only [F_A, map_sub, map_mul, map_pow, MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq,
-        hsum_sq, MvPolynomial.aeval_X, mul_sub, Finset.sum_sub_distrib]
+      simp only [F_A, map_sub, map_mul, map_pow, hlinearSubst_C, hsum_sq, mul_sub,
+        Finset.sum_sub_distrib]
       congr 1
       have hfactor :
           (∑ a : Fin n, MvPolynomial.C (Q_P i a) *
             (MvPolynomial.C Polynomial.X *
               (∑ j : Fin n, MvPolynomial.X j ^ 2) ^ ((r - 2) / 2) *
-              PaperLib.MvPolynomial.linearForms Q_Pᵀ a)) =
+              MvPolynomial.linearSubst Q_Pᵀ (MvPolynomial.X a))) =
             MvPolynomial.C Polynomial.X *
               (∑ j : Fin n, MvPolynomial.X j ^ 2) ^ ((r - 2) / 2) *
-              ∑ a : Fin n, MvPolynomial.C (Q_P i a) * PaperLib.MvPolynomial.linearForms Q_Pᵀ a := by
+              ∑ a : Fin n, MvPolynomial.C (Q_P i a) *
+                MvPolynomial.linearSubst Q_Pᵀ (MvPolynomial.X a) := by
         rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun a _ ↦ ?_; ring
-      rw [hfactor, sum_C_mul_linearForms_eq Q_P Q_Pᵀ hQP_orth i]
+      rw [hfactor, sum_C_mul_linearSubst_X_eq Q_P Q_Pᵀ hQP_orth i]
     rw [hsys, PaperLib.MvPolynomial.multivariateResultant_comp_linearForms_left hn (by omega) Q_P,
-      PaperLib.MvPolynomial.multivariateResultant_aeval_linearForms hn (fun _ ↦ by omega) Q_Pᵀ,
+      PaperLib.MvPolynomial.multivariateResultant_linearSubst hn (fun _ ↦ by omega) Q_Pᵀ,
       Matrix.det_transpose, ← mul_assoc, ← pow_add]
     have hpow_even : Even ((r - 1) ^ (n - 1) + ∏ _j : Fin n, (r - 1)) := by
       rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin]
@@ -1000,11 +1005,11 @@ theorem eCharPoly_shaoConj {r : ℕ} {V R : Type*} [Fintype V] [Nonempty V] [Dec
     rw [pow_even_eq_one_of_sq_eq_one hQP_sq hpow_even, one_mul]
   · rw [eCharPoly_eq_odd (n := n) hr hodd e, eCharPoly_eq_odd (n := n) hr hodd e]
     let G_A : Fin (n + 1) → MvPolynomial (Fin (n + 1)) (Polynomial R) :=
-      fun k ↦ if hk : k.1 < n then
+      fun k ↦ if hk : k.val < n then
         MvPolynomial.rename (Fin.castAdd 1)
-            (contractPoly e (fun m ↦ Polynomial.C (A m)) ⟨k.1, hk⟩) -
+            (contractPoly e (fun m ↦ Polynomial.C (A m)) ⟨k.val, hk⟩) -
           MvPolynomial.C Polynomial.X * MvPolynomial.X (Fin.natAdd n 0) ^ (r - 2) *
-            MvPolynomial.X (Fin.castAdd 1 ⟨k.1, hk⟩)
+            MvPolynomial.X (Fin.castAdd 1 ⟨k.val, hk⟩)
       else (∑ j : Fin n, MvPolynomial.X (Fin.castAdd 1 j) ^ 2) - MvPolynomial.X (Fin.natAdd n 0) ^ 2
     let M_big : Matrix (Fin (n + 1)) (Fin (n + 1)) (Polynomial R) :=
       Matrix.reindex finSumFinEquiv finSumFinEquiv (Matrix.fromBlocks Q_Pᵀ 0 0 1)
@@ -1012,9 +1017,11 @@ theorem eCharPoly_shaoConj {r : ℕ} {V R : Type*} [Fintype V] [Nonempty V] [Dec
       dsimp only [M_big]
       rw [Matrix.det_reindex_self, Matrix.det_fromBlocks_zero₂₁, Matrix.det_one, mul_one,
         Matrix.det_transpose]
-    have hM_lf_cast : ∀ i : Fin n, PaperLib.MvPolynomial.linearForms M_big (Fin.castAdd 1 i) =
-        MvPolynomial.rename (Fin.castAdd 1) (PaperLib.MvPolynomial.linearForms Q_Pᵀ i) := fun i ↦ by
-      rw [PaperLib.MvPolynomial.linearForms_apply, PaperLib.MvPolynomial.linearForms_apply, map_sum,
+    have hM_lf_cast : ∀ i : Fin n,
+        MvPolynomial.linearSubst M_big (MvPolynomial.X (Fin.castAdd 1 i)) =
+          MvPolynomial.rename (Fin.castAdd 1)
+            (MvPolynomial.linearSubst Q_Pᵀ (MvPolynomial.X i)) := fun i ↦ by
+      rw [MvPolynomial.linearSubst_X, MvPolynomial.linearSubst_X, map_sum,
         ← Equiv.sum_comp finSumFinEquiv, Fintype.sum_sum_type, Fin.sum_univ_one]
       have hzero :
           MvPolynomial.C
@@ -1024,9 +1031,9 @@ theorem eCharPoly_shaoConj {r : ℕ} {V R : Type*} [Fintype V] [Nonempty V] [Dec
       rw [hzero, add_zero]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
       simp [M_big, finSumFinEquiv_apply_left]
-    have hM_lf_nat : PaperLib.MvPolynomial.linearForms M_big (Fin.natAdd n 0) =
+    have hM_lf_nat : MvPolynomial.linearSubst M_big (MvPolynomial.X (Fin.natAdd n 0)) =
         MvPolynomial.X (Fin.natAdd n 0) := by
-      rw [PaperLib.MvPolynomial.linearForms_apply, ← Equiv.sum_comp finSumFinEquiv,
+      rw [MvPolynomial.linearSubst_X, ← Equiv.sum_comp finSumFinEquiv,
         Fintype.sum_sum_type, Fin.sum_univ_one]
       have h0 :
           (∑ x : Fin n,
@@ -1036,28 +1043,24 @@ theorem eCharPoly_shaoConj {r : ℕ} {V R : Type*} [Fintype V] [Nonempty V] [Dec
       rw [h0, zero_add]
       simp [M_big, finSumFinEquiv_apply_right]
     have haeval_rename : ∀ p : MvPolynomial (Fin n) (Polynomial R),
-        MvPolynomial.aeval (PaperLib.MvPolynomial.linearForms M_big)
-            (MvPolynomial.rename (Fin.castAdd 1) p) =
-          MvPolynomial.rename (Fin.castAdd 1)
-            (MvPolynomial.aeval (PaperLib.MvPolynomial.linearForms Q_Pᵀ) p) :=
+        MvPolynomial.linearSubst M_big (MvPolynomial.rename (Fin.castAdd 1) p) =
+          MvPolynomial.rename (Fin.castAdd 1) (MvPolynomial.linearSubst Q_Pᵀ p) :=
       fun p ↦ by
-        rw [MvPolynomial.aeval_rename]
-        change (MvPolynomial.aeval (PaperLib.MvPolynomial.linearForms M_big ∘ Fin.castAdd 1)) p =
-          ((MvPolynomial.rename (Fin.castAdd 1)).comp
-            (MvPolynomial.aeval (PaperLib.MvPolynomial.linearForms Q_Pᵀ))) p
+        change ((MvPolynomial.linearSubst M_big).comp (MvPolynomial.rename (Fin.castAdd 1))) p =
+          ((MvPolynomial.rename (Fin.castAdd 1)).comp (MvPolynomial.linearSubst Q_Pᵀ)) p
         congr 1; apply MvPolynomial.algHom_ext; intro j
-        rw [MvPolynomial.aeval_X, Function.comp_apply, AlgHom.comp_apply, MvPolynomial.aeval_X,
-          hM_lf_cast j]
+        simp only [AlgHom.comp_apply, MvPolynomial.rename_X]
+        exact hM_lf_cast j
     have hsys :
-        (fun k : Fin (n + 1) ↦ if hk : k.1 < n then
+        (fun k : Fin (n + 1) ↦ if hk : k.val < n then
           MvPolynomial.rename (Fin.castAdd 1)
-              (contractPoly e (fun m ↦ Polynomial.C (shaoConj Q A m)) ⟨k.1, hk⟩) -
+              (contractPoly e (fun m ↦ Polynomial.C (shaoConj Q A m)) ⟨k.val, hk⟩) -
             MvPolynomial.C Polynomial.X * MvPolynomial.X (Fin.natAdd n 0) ^ (r - 2) *
-              MvPolynomial.X (Fin.castAdd 1 ⟨k.1, hk⟩)
+              MvPolynomial.X (Fin.castAdd 1 ⟨k.val, hk⟩)
           else (∑ j : Fin n, MvPolynomial.X (Fin.castAdd 1 j) ^ 2) -
             MvPolynomial.X (Fin.natAdd n 0) ^ 2) =
           PaperLib.MvPolynomial.blockMulForms (p := 1) Q_P
-            (fun k ↦ MvPolynomial.aeval (PaperLib.MvPolynomial.linearForms M_big) (G_A k)) := by
+            (fun k ↦ MvPolynomial.linearSubst M_big (G_A k)) := by
       funext k
       refine Fin.addCases (fun i ↦ ?_) (fun j ↦ ?_) k
       · rw [PaperLib.MvPolynomial.blockMulForms_castAdd]
@@ -1065,47 +1068,48 @@ theorem eCharPoly_shaoConj {r : ℕ} {V R : Type*} [Fintype V] [Nonempty V] [Dec
         rw [hmap_shao, contractPoly_shaoConj (by omega) e (Q.map Polynomial.C)
             (fun m ↦ Polynomial.C (A m)) i, hQ_Pe_eq]
         simp only [G_A, Fin.val_castAdd, Fin.eta, Fin.isLt, ↓reduceDIte, map_sum, map_mul,
-          MvPolynomial.rename_C, map_sub, map_pow, MvPolynomial.aeval_C,
-          MvPolynomial.algebraMap_eq, MvPolynomial.aeval_X, hM_lf_nat, hM_lf_cast,
+          MvPolynomial.rename_C, map_sub, map_pow, hlinearSubst_C, hM_lf_nat, hM_lf_cast,
           haeval_rename, mul_sub, Finset.sum_sub_distrib]
         congr 1
         have hfactor :
             (∑ a : Fin n, MvPolynomial.C (Q_P i a) *
               (MvPolynomial.C Polynomial.X * MvPolynomial.X (Fin.natAdd n 0) ^ (r - 2) *
-                MvPolynomial.rename (Fin.castAdd 1) (PaperLib.MvPolynomial.linearForms Q_Pᵀ a))) =
+                MvPolynomial.rename (Fin.castAdd 1)
+                  (MvPolynomial.linearSubst Q_Pᵀ (MvPolynomial.X a)))) =
               MvPolynomial.C Polynomial.X * MvPolynomial.X (Fin.natAdd n 0) ^ (r - 2) *
                 MvPolynomial.rename (Fin.castAdd 1)
                   (∑ a : Fin n, MvPolynomial.C (Q_P i a) *
-                    PaperLib.MvPolynomial.linearForms Q_Pᵀ a) := by
+                    MvPolynomial.linearSubst Q_Pᵀ (MvPolynomial.X a)) := by
           rw [map_sum, Finset.mul_sum]
           refine Finset.sum_congr rfl fun a _ ↦ ?_
           simp only [map_mul, MvPolynomial.rename_C]; ring
-        rw [hfactor, sum_C_mul_linearForms_eq Q_P Q_Pᵀ hQP_orth i, MvPolynomial.rename_X]
+        rw [hfactor, sum_C_mul_linearSubst_X_eq Q_P Q_Pᵀ hQP_orth i, MvPolynomial.rename_X]
       · fin_cases j
-        have hnot : ¬ (Fin.natAdd n (0 : Fin 1)).1 < n := by simp
+        have hnot : ¬ (Fin.natAdd n (0 : Fin 1)).val < n := by simp
         rw [PaperLib.MvPolynomial.blockMulForms_natAdd]
         simp only [Fin.zero_eta, G_A, hnot, ↓reduceDIte, map_sub, map_sum, map_pow,
-          MvPolynomial.aeval_X, hM_lf_nat, hM_lf_cast]
+          hM_lf_nat, hM_lf_cast]
         congr 1
         have heq_sq : (∑ x : Fin n,
-            (MvPolynomial.rename (Fin.castAdd 1) (PaperLib.MvPolynomial.linearForms Q_Pᵀ x)) ^ 2) =
+            (MvPolynomial.rename (Fin.castAdd 1)
+              (MvPolynomial.linearSubst Q_Pᵀ (MvPolynomial.X x))) ^ 2) =
             MvPolynomial.rename (Fin.castAdd 1)
-              (MvPolynomial.aeval (PaperLib.MvPolynomial.linearForms Q_Pᵀ)
+              (MvPolynomial.linearSubst Q_Pᵀ
                 (∑ x : Fin n, (MvPolynomial.X x : MvPolynomial (Fin n) (Polynomial R)) ^ 2)) := by
-          simp [map_sum, map_pow, MvPolynomial.aeval_X]
+          simp [map_sum, map_pow]
         rw [heq_sq, hsum_sq, map_sum]
         simp [map_pow]
     rw [hsys,
       PaperLib.MvPolynomial.multivariateResultant_blockMul_left (m := n) (p := 1) (d₀ := r - 1)
         (Nat.le_add_left 1 n) (fun i ↦ by simp) (fun k ↦ by split_ifs <;> omega) Q_P,
-      PaperLib.MvPolynomial.multivariateResultant_aeval_linearForms (Nat.le_add_left 1 n)
+      PaperLib.MvPolynomial.multivariateResultant_linearSubst (Nat.le_add_left 1 n)
         (fun k ↦ by split_ifs <;> omega) M_big, hM_det, ← mul_assoc, ← pow_add]
-    have heven_exp : Even ((r - 1) ^ (n - 1) * (∏ j : Fin 1, if (Fin.natAdd n j).1 < n then
-        r - 1 else 2) + ∏ k : Fin (n + 1), if k.1 < n then r - 1 else 2) := by
-      have h1 : (∏ j : Fin 1, if (Fin.natAdd n j).1 < n then r - 1 else 2) = 2 := by
+    have heven_exp : Even ((r - 1) ^ (n - 1) * (∏ j : Fin 1, if (Fin.natAdd n j).val < n then
+        r - 1 else 2) + ∏ k : Fin (n + 1), if k.val < n then r - 1 else 2) := by
+      have h1 : (∏ j : Fin 1, if (Fin.natAdd n j).val < n then r - 1 else 2) = 2 := by
         simp
-      have h2 : (∏ k : Fin (n + 1), if k.1 < n then r - 1 else 2) = (r - 1) ^ n * 2 := by
-        rw [Fin.prod_univ_add (fun k : Fin (n + 1) ↦ if k.1 < n then r - 1 else 2)]
+      have h2 : (∏ k : Fin (n + 1), if k.val < n then r - 1 else 2) = (r - 1) ^ n * 2 := by
+        rw [Fin.prod_univ_add (fun k : Fin (n + 1) ↦ if k.val < n then r - 1 else 2)]
         simp [Finset.prod_const]
       rw [h1, h2, ← add_mul, mul_comm _ 2]
       exact even_two_mul _
@@ -1162,10 +1166,10 @@ theorem isRoot_eCharPoly_of_dotProduct_eq_one {r : ℕ} {V K : Type*} [Fintype V
   · rw [eCharPoly_eq_odd (n := n) hr hodd e A_L, ← Polynomial.coe_evalRingHom,
       PaperLib.MvPolynomial.map_multivariateResultant]
     refine (PaperLib.MvPolynomial.multivariateResultant_eq_zero_iff (Nat.le_add_left 1 n)
-      (d := fun k : Fin (n + 1) ↦ if k.1 < n then r - 1 else 2) (fun k ↦ by split_ifs <;> omega)
+      (d := fun k : Fin (n + 1) ↦ if k.val < n then r - 1 else 2) (fun k ↦ by split_ifs <;> omega)
       (fun k ↦ ?_)).mpr ?_
     · exact (isHomogeneous_eCharPolyOddSys hr e A_L k).map _
-    · let y : Fin (n + 1) → L := fun k ↦ if hk : k.1 < n then x_L (e.symm ⟨k.1, hk⟩) else 1
+    · let y : Fin (n + 1) → L := fun k ↦ if hk : k.val < n then x_L (e.symm ⟨k.val, hk⟩) else 1
       refine ⟨y, fun h0 ↦ one_ne_zero (α := L) (by
           have hn0 := congrFun h0 (Fin.natAdd n 0)
           simp [y] at hn0), fun k ↦ ?_⟩
@@ -1180,7 +1184,7 @@ theorem isRoot_eCharPoly_of_dotProduct_eq_one {r : ℕ} {V K : Type*} [Fintype V
         rw [eval_contractPoly (by omega), hy_comp, hyn, hyi, one_pow, mul_one, hxL_eq,
           Pi.smul_apply, smul_eq_mul, sub_self]
       · fin_cases j
-        have hnot : ¬ (Fin.natAdd n (0 : Fin 1)).1 < n := by simp
+        have hnot : ¬ (Fin.natAdd n (0 : Fin 1)).val < n := by simp
         simp only [Fin.zero_eta, hnot, ↓reduceDIte, map_sub, map_sum, map_pow,
           MvPolynomial.map_X, MvPolynomial.eval_X]
         have hsum_sq : (∑ j' : Fin n, y (Fin.castAdd 1 j') ^ 2) = 1 := by
@@ -1214,7 +1218,7 @@ theorem IsEEigenvalue.isRoot_eCharPoly {r : ℕ} {V K : Type*} [Fintype V] [None
             MvPolynomial.C Polynomial.X *
               (∑ j : Fin (Fintype.card V), MvPolynomial.X j ^ 2) ^ ((2 - 2) / 2) *
               MvPolynomial.X i) =
-        PaperLib.MvPolynomial.linearForms (Matrix.reindex e e (-(Matrix.charmatrix M))) := by
+        (Matrix.reindex e e (-(Matrix.charmatrix M))).toMvPolynomial := by
     funext i
     have hpow0 :
         (∑ j : Fin (Fintype.card V),
@@ -1222,8 +1226,9 @@ theorem IsEEigenvalue.isRoot_eCharPoly {r : ℕ} {V K : Type*} [Fintype V] [None
           ((2 - 2) / 2) = 1 := by simp
     have hof : (fun m ↦ Polynomial.C (ofMatrix M m)) = ofMatrix (M.map Polynomial.C) :=
       funext fun m ↦ by simp [ofMatrix_apply]
-    rw [hpow0, mul_one, hof, contractPoly_ofMatrix, PaperLib.MvPolynomial.linearForms_apply,
-      PaperLib.MvPolynomial.linearForms_apply]
+    rw [hpow0, mul_one, hof, contractPoly_ofMatrix, Matrix.toMvPolynomial_eq_sum_smul_X,
+      Matrix.toMvPolynomial_eq_sum_smul_X]
+    simp only [MvPolynomial.smul_eq_C_mul]
     have hdiag :
         MvPolynomial.C (Polynomial.X : Polynomial R) * MvPolynomial.X i =
           ∑ j : Fin (Fintype.card V),
@@ -1238,8 +1243,8 @@ theorem IsEEigenvalue.isRoot_eCharPoly {r : ℕ} {V K : Type*} [Fintype V] [None
     simp only [Matrix.reindex_apply, Matrix.submatrix_apply, Matrix.neg_apply,
       Matrix.charmatrix_apply, Matrix.map_apply, Matrix.diagonal_apply,
       e.symm.injective.eq_iff, neg_sub, map_sub, sub_mul]
-  rw [hsys, PaperLib.MvPolynomial.multivariateResultant_linearForms_eq_det, Matrix.det_reindex_self,
-    Matrix.det_neg, Matrix.charpoly]
+  rw [hsys, PaperLib.MvPolynomial.multivariateResultant_toMvPolynomial_eq_det,
+    Matrix.det_reindex_self, Matrix.det_neg, Matrix.charpoly]
   congr 1
   rw [map_pow, map_neg, map_one]
 

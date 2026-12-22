@@ -41,6 +41,8 @@ This module proves Wong's completeness theorem (1966), connecting Menger metric 
   Mathematics 33, American Mathematical Society, doi:10.1090/gsm/033.
 - A. Papadopoulos, *Metric Spaces, Convexity and Nonpositive Curvature* (2014), European
   Mathematical Society, doi:10.4171/132.
+* Jitender Singh, T. D. Narang, *Round and sleek subspaces of linear metric spaces and metric
+  spaces*, arXiv:2209.03101 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -75,16 +77,16 @@ theorem exists_openMetricSegment_dist_lt {X : Type*} [MetricSpace X] [CompleteSp
     let x₀ : M := ⟨x, ⟨by rw [dist_self, zero_add], hle.le⟩⟩
     let φ : M → ℝ := fun u ↦ dist (u : X) y
     have hφ : LowerSemicontinuous φ :=
-      (continuous_subtype_val.dist continuous_const).lowerSemicontinuous
+      (continuous_subtypeVal.dist continuous_const).lowerSemicontinuous
     have hbdd : BddBelow (range φ) := ⟨0, by rintro _ ⟨u, rfl⟩; exact dist_nonneg⟩
     obtain ⟨w, -, hw_min⟩ :=
       hφ.exists_add_mul_dist_le_and_lt_add_mul_dist hbdd (ε := 2⁻¹) (by norm_num) x₀
-    have hwy : (w : X) ≠ y := dist_pos.mp (hε.trans_le w.2.2)
+    have hwy : (w : X) ≠ y := dist_pos.mp (hε.trans_le w.property.2)
     obtain ⟨z, hzw, hzy, hwzy⟩ := IsMengerConvex.exists_strict_between hwy
     have hxz_sum : dist x z + dist z y = dist x y := by
       have htri1 : dist x y ≤ dist x z + dist z y := dist_triangle x z y
       have htri2 : dist x z ≤ dist x (w : X) + dist (w : X) z := dist_triangle x (w : X) z
-      have hw_sum : dist x (w : X) + dist (w : X) y = dist x y := w.2.1
+      have hw_sum : dist x (w : X) + dist (w : X) y = dist x y := w.property.1
       linarith
     have hz_ge : ε ≤ dist z y := by
       by_cases hzx : z = x

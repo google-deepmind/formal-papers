@@ -619,12 +619,12 @@ private lemma map_sum_pi_restrict_subset {pS pB : ℝ} (hpS : 0 ≤ pS) (hpB : 0
       ((kmtSumLaw (gaussianReal μS vS) S.card).prod (kmtSumLaw νB (n - S.card))).map
         (fun p ↦ p.1 + p.2) := by
     have hmp1 := MeasureTheory.measurePreserving_piEquivPiSubtypeProd ρi (· ∈ S)
-    have hpi_eq1 : (Measure.pi fun i : {i : Fin n // i ∈ S} ↦ ρi i.1) =
+    have hpi_eq1 : (Measure.pi fun i : {i : Fin n // i ∈ S} ↦ ρi i.val) =
         Measure.pi fun _ : {i : Fin n // i ∈ S} ↦ gaussianReal μS vS := by
-      congr 1; ext i; simp [ρi, i.2]
-    have hpi_eq2 : (Measure.pi fun i : {i : Fin n // i ∉ S} ↦ ρi i.1) =
+      congr 1; ext i; simp [ρi, i.property]
+    have hpi_eq2 : (Measure.pi fun i : {i : Fin n // i ∉ S} ↦ ρi i.val) =
         Measure.pi fun _ : {i : Fin n // i ∉ S} ↦ νB := by
-      congr 1; ext i; simp [ρi, i.2]
+      congr 1; ext i; simp [ρi, i.property]
     have hsum_split : (fun y : Fin n → ℝ ↦ ∑ i, y i) =
         (fun p : ℝ × ℝ ↦ p.1 + p.2) ∘
         (Prod.map (fun y : {i : Fin n // i ∈ S} → ℝ ↦ ∑ i, y i)
@@ -1198,7 +1198,7 @@ private lemma tilted_fourier_conv_eq {μS : ℝ} {vS : ℝ≥0} (hvS : 0 < (vS :
         rw [← Real.exp_add]; congr 1; ring
       rw [hexp_split, mul_assoc, exp_mul_gaussianPDFReal ((j : ℝ) * μS) hjv h (x - y)]
       simp only [NNReal.coe_mul, NNReal.coe_natCast]
-      rw [← Real.exp_nat_mul]
+      rw [← exp_natCast_mul]
       have h1 : (j : ℝ) * μS + h * ((j : ℝ) * (vS : ℝ)) =
           (j : ℝ) * (μS + h * (vS : ℝ)) := by ring
       have h2 : h * ((j : ℝ) * μS) + h ^ 2 * ((j : ℝ) * (vS : ℝ)) / 2 =
@@ -1210,7 +1210,7 @@ private lemma tilted_fourier_conv_eq {μS : ℝ} {vS : ℝ≥0} (hvS : 0 < (vS :
       tilted_kmtSumLaw hmem m
     have hmgf_sum : mgf id (kmtSumLaw νB m) h = (mgf id νB h) ^ m := by
       rw [← exp_cgf (mem_integrableExpSet_kmtSumLaw hmem m), cgf_kmtSumLaw hmem m,
-        Real.exp_nat_mul, exp_cgf hmem]
+        exp_natCast_mul, exp_cgf hmem]
     have hback : ∫ y, Real.exp (h * y) *
         gaussianPDFReal ((j : ℝ) * (μS + h * (vS : ℝ))) ((j : ℝ≥0) * vS) (x - y)
         ∂(kmtSumLaw νB m) =
@@ -1271,7 +1271,7 @@ private lemma tilted_fourier_conv_eq {μS : ℝ} {vS : ℝ≥0} (hvS : 0 < (vS :
             (((vS : ℝ) : ℂ) / 2) * (t : ℂ) ^ 2)) ^ j) *
           Complex.exp (Complex.I * (t : ℂ) * (y : ℂ)) := by
       ext y
-      rw [← Complex.exp_nat_mul, ← Complex.exp_add, ← Complex.exp_add]
+      rw [← Complex.exp_natCast_mul, ← Complex.exp_add, ← Complex.exp_add]
       congr 1
       simp only [NNReal.coe_mul, NNReal.coe_natCast,
         Complex.ofReal_sub, Complex.ofReal_mul, Complex.ofReal_natCast, Complex.ofReal_add]
@@ -1315,7 +1315,7 @@ theorem smoothMixtureSumDensity_tilted_fourier {pS pB : ℝ} (hpS : 0 < pS) (hpB
       Real.exp (h * x) / (mgf id νMix h) ^ n := by
     have hmem' : h ∈ integrableExpSet id νMix :=
       integrable_exp_mul_gaussianMixtureLaw pS pB μS vS hhB
-    rw [Real.exp_sub, Real.exp_nat_mul, exp_cgf hmem']
+    rw [Real.exp_sub, exp_natCast_mul, exp_cgf hmem']
   have hZpos : 0 < mgf id νMix h := mgf_id_gaussianMixtureLaw_pos hpS hpB μS vS hhB
   have hνb_tilted_prob : IsProbabilityMeasure (νB.tilted (h * ·)) := isProbabilityMeasure_tilted hhB
   have hterm : ∀ j ∈ Finset.Icc 1 n,

@@ -38,6 +38,12 @@ for two-zone `T`-periodic scalar ODEs on open spatial domains `Ω ⊆ ℝ`, unde
   `ODE.piecewisePoincare_deriv_zero_general`, `ODE.piecewisePoincare_deriv_zero_of_unpert_indep`,
   `ODE.piecewisePoincare_second_deriv_zero_of_unpert_indep`, and
   `ODE.twoZonePoincare_melnikov_expansion_poly`.
+
+## References
+
+* Haihua Liang, Jianfeng Huang, *Bifurcation of limit cycles in a class of piecewise smooth
+  generalized Abel equations with two asymmetric zones*, arXiv:2603.25149 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -517,7 +523,7 @@ private def twoZonePathBase {a b K : ℝ} (hab : a ≤ b) (G : ℝ → ℝ × �
     (hGl : ∀ t ∈ Icc a b, ∀ p₁ p₂, ‖G t p₁ - G t p₂‖ ≤ K * ‖p₁ - p₂‖) (q : ℝ × ℝ) :
     C(Icc a b, ℝ × ℝ) :=
   ⟨fun t ↦ nonautFlow G a b a q t, (continuousOn_nonautFlow (left_mem_Icc.mpr hab) hGc hGl q
-    |>.comp_continuous continuous_subtype_val fun t ↦ t.2)⟩
+    |>.comp_continuous continuous_subtypeVal fun t ↦ t.property)⟩
 
 private lemma contDiff_nonautFlow_path_nat {m : ℕ} {a b K : ℝ} (hab : a ≤ b)
     {G : ℝ → ℝ × ℝ → ℝ × ℝ} (hGc : ContinuousOn (uncurry G) (Icc a b ×ˢ univ))

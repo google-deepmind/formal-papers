@@ -10,6 +10,7 @@ public import PaperLib.Analysis.SpecialFunctions.HankelAsymptotics
 
 import PaperLib.Analysis.SpecialFunctions.HankelLargeArg
 import Mathlib.Analysis.Real.Pi.Bounds
+import Mathlib.Analysis.SpecialFunctions.Sqrt
 
 /-!
 # Real-Order Scaled Hankel Limits and Dirichlet Liouville–Olver Prüfer Phase
@@ -35,6 +36,11 @@ Dirichlet Liouville–Olver Prüfer phase `Real.dirPruferTheta ν` on `(ν, ∞)
   `Real.strictMonoOn_dirPruferTheta`, `Real.dirPruferTheta_besselJOrderZero`,
   `Real.strictMonoOn_dirPruferTheta_sub_realBesselPhase`,
   `Real.tendsto_dirPruferTheta_sub_realBesselPhase`.
+
+## References
+
+* Nikolay Filonov, Michael Levitin, Iosif Polterovich, David A. Sher, *P\'olya's conjecture for
+  Euclidean balls*, arXiv:2203.07696 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -156,15 +156,15 @@ lemma evalEntire_fredholmCoeff_truncProj {I : Type*} [DecidableEq I] {w : I → 
     ?_ ?_ ?_ ?_).symm
   · intro T _
     rw [Finset.mem_powerset]
-    intro x hx; obtain ⟨y, _, rfl⟩ := Finset.mem_map.mp hx; exact y.2
+    intro x hx; obtain ⟨y, _, rfl⟩ := Finset.mem_map.mp hx; exact y.property
   · intro T₁ _ T₂ _ heq
     ext x
-    have hx := Finset.ext_iff.mp heq x.1
+    have hx := Finset.ext_iff.mp heq x.val
     simpa only [Finset.mem_map, Function.Embedding.coe_subtype, Subtype.exists, exists_and_right,
-      exists_eq_right, x.2, exists_true_left] using hx
+      exists_eq_right, x.property, exists_true_left] using hx
   · intro S hS
     have hSF := Finset.mem_powerset.mp hS
-    let T : Finset F := Finset.univ.filter fun x : F => x.1 ∈ S
+    let T : Finset F := Finset.univ.filter fun x : F => x.val ∈ S
     refine ⟨T, Finset.mem_univ T, ?_⟩
     ext x
     simp only [T, Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and,
@@ -213,31 +213,31 @@ lemma norm_evalEntire_fredholmCoeff_sub_truncProj_le {I : Type*} [DecidableEq I]
       exact le_rfl
     · have hzpos : 0 < ‖z‖ := norm_pos_iff.mpr hz0
       have htsum : ‖∑' S : { S : Finset I // S.card = m + 1 },
-          ((principalMatrix u S.1).det -
-            (principalMatrix ((truncProj F).comp u) S.1).det)‖ ≤
+          ((principalMatrix u S.val).det -
+            (principalMatrix ((truncProj F).comp u) S.val).det)‖ ≤
           δ * (‖z‖ * M ^ F₀.card) / ‖z‖ ^ (m + 1) := by
         refine IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg
           (div_nonneg (mul_nonneg hδ (mul_nonneg (norm_nonneg z)
             (pow_nonneg (zero_le_one.trans hM1) _))) (pow_nonneg (norm_nonneg z) _)) fun S => ?_
         rw [principalMatrix_truncProj_det]
-        by_cases hsub : S.1 ⊆ F
+        by_cases hsub : S.val ⊆ F
         · simp only [hsub, ↓reduceIte, sub_self, norm_zero]
           exact div_nonneg (mul_nonneg hδ (mul_nonneg (norm_nonneg z)
             (pow_nonneg (zero_le_one.trans hM1) _))) (pow_nonneg (norm_nonneg z) _)
         · simp only [hsub, ↓reduceIte, sub_zero, le_div_iff₀ (pow_pos hzpos (m + 1))]
           obtain ⟨i0, hi0S, hi0F⟩ := Finset.not_subset.mp hsub
-          have hcard : (S.1.erase i0).card = m := by
-            rw [Finset.card_erase_of_mem hi0S, S.2]; omega
+          have hcard : (S.val.erase i0).card = m := by
+            rw [Finset.card_erase_of_mem hi0S, S.property]; omega
           calc
-            ‖(principalMatrix u S.1).det‖ * ‖z‖ ^ (m + 1)
-                ≤ (∏ i ∈ S.1, rowSup u i) * ‖z‖ ^ (m + 1) :=
-                  mul_le_mul_of_nonneg_right (norm_principalMatrix_det_le u S.1)
+            ‖(principalMatrix u S.val).det‖ * ‖z‖ ^ (m + 1)
+                ≤ (∏ i ∈ S.val, rowSup u i) * ‖z‖ ^ (m + 1) :=
+                  mul_le_mul_of_nonneg_right (norm_principalMatrix_det_le u S.val)
                     (pow_nonneg (norm_nonneg z) _)
-            _ = (rowSup u i0 * ‖z‖) * ((∏ i ∈ S.1.erase i0, rowSup u i) * ‖z‖ ^ m) := by
-                  rw [← Finset.mul_prod_erase S.1 _ hi0S, pow_succ']; ring
-            _ = (rowSup u i0 * ‖z‖) * ∏ i ∈ S.1.erase i0, (rowSup u i * ‖z‖) := by
+            _ = (rowSup u i0 * ‖z‖) * ((∏ i ∈ S.val.erase i0, rowSup u i) * ‖z‖ ^ m) := by
+                  rw [← Finset.mul_prod_erase S.val _ hi0S, pow_succ']; ring
+            _ = (rowSup u i0 * ‖z‖) * ∏ i ∈ S.val.erase i0, (rowSup u i * ‖z‖) := by
                   rw [Finset.prod_mul_distrib, Finset.prod_const, hcard]
-            _ ≤ (δ * ‖z‖) * ∏ i ∈ S.1.erase i0, (if i ∈ F₀ then M else 1) := by
+            _ ≤ (δ * ‖z‖) * ∏ i ∈ S.val.erase i0, (if i ∈ F₀ then M else 1) := by
                   refine mul_le_mul (mul_le_mul_of_nonneg_right (hF i0 hi0F) (norm_nonneg z))
                     (Finset.prod_le_prod₀ (fun i _ => mul_nonneg (rowSup_nonneg u i)
                       (norm_nonneg z)) fun i _ => ?_)
@@ -252,7 +252,7 @@ lemma norm_evalEntire_fredholmCoeff_sub_truncProj_le {I : Type*} [DecidableEq I]
                           (div_nonneg zero_le_one hRpos.le)
                       _ = 1 / 2 := by field_simp [hRpos.ne']
                       _ ≤ 1 := by norm_num
-            _ = (δ * ‖z‖) * M ^ ((S.1.erase i0) ∩ F₀).card := by
+            _ = (δ * ‖z‖) * M ^ ((S.val.erase i0) ∩ F₀).card := by
                   rw [Finset.prod_ite, Finset.prod_const_one, mul_one, Finset.prod_const,
                     Finset.filter_mem_eq_inter]
             _ ≤ (δ * ‖z‖) * M ^ F₀.card :=
@@ -266,14 +266,14 @@ lemma norm_evalEntire_fredholmCoeff_sub_truncProj_le {I : Type*} [DecidableEq I]
 then `det(1 - z • N)` equals the determinant of the `F × F` principal block. -/
 lemma det_one_sub_smul_of_rows_subset {K : Type*} [CommRing K] {I : Type*} [DecidableEq I]
     {F G : Finset I} (hFG : F ⊆ G) (N : Matrix G G K) (z : K)
-    (hzero : ∀ (i : G), i.1 ∉ F → ∀ (j : G), N i j = 0) :
+    (hzero : ∀ (i : G), i.val ∉ F → ∀ (j : G), N i j = 0) :
     (1 - z • N).det =
-      (1 - z • N.submatrix (fun i : F => (⟨i.1, hFG i.2⟩ : G))
-        (fun j : F => (⟨j.1, hFG j.2⟩ : G))).det := by
+      (1 - z • N.submatrix (fun i : F => (⟨i.val, hFG i.property⟩ : G))
+        (fun j : F => (⟨j.val, hFG j.property⟩ : G))).det := by
   rw [det_one_sub_smul_eq_sum_minors, det_one_sub_smul_eq_sum_minors]
   let incl : F ↪ G :=
-    ⟨fun i => ⟨i.1, hFG i.2⟩, fun _ _ h => Subtype.ext (congrArg (Subtype.val : G → I) h)⟩
-  let A : Finset (Finset G) := Finset.univ.filter fun S : Finset G => ∀ x ∈ S, x.1 ∈ F
+    ⟨fun i => ⟨i.val, hFG i.property⟩, fun _ _ h => Subtype.ext (congrArg (Subtype.val : G → I) h)⟩
+  let A : Finset (Finset G) := Finset.univ.filter fun S : Finset G => ∀ x ∈ S, x.val ∈ F
   have hsum_A : (∑ S : Finset G, (-z) ^ S.card *
         (N.submatrix (Subtype.val : S → G) Subtype.val).det) =
       ∑ S ∈ A, (-z) ^ S.card * (N.submatrix (Subtype.val : S → G) Subtype.val).det := by
@@ -282,7 +282,7 @@ lemma det_one_sub_smul_of_rows_subset {K : Type*} [CommRing K] {I : Type*} [Deci
     simp only [A, Finset.mem_filter, Finset.mem_univ, true_and, not_forall] at hSA
     obtain ⟨i0, hi0S, hi0F⟩ := hSA
     have hdet0 : (N.submatrix (Subtype.val : S → G) Subtype.val).det = 0 :=
-      Matrix.det_eq_zero_of_row_eq_zero ⟨i0, hi0S⟩ fun j => hzero i0 hi0F j.1
+      Matrix.det_eq_zero_of_row_eq_zero ⟨i0, hi0S⟩ fun j => hzero i0 hi0F j.val
     rw [hdet0, mul_zero]
   rw [hsum_A]
   refine (Finset.sum_bij (fun (T : Finset F) _ => T.map incl) ?_ ?_ ?_ ?_).symm
@@ -290,7 +290,7 @@ lemma det_one_sub_smul_of_rows_subset {K : Type*} [CommRing K] {I : Type*} [Deci
     simp only [A, Finset.mem_filter, Finset.mem_univ, true_and]
     intro x hx
     obtain ⟨y, _, rfl⟩ := Finset.mem_map.mp hx
-    exact y.2
+    exact y.property
   · intro T₁ _ T₂ _ heq
     exact Finset.map_injective incl heq
   · intro S hS
@@ -302,8 +302,8 @@ lemma det_one_sub_smul_of_rows_subset {K : Type*} [CommRing K] {I : Type*} [Deci
     constructor
     · rintro ⟨y, hy, rfl⟩; exact hy
     · intro hx
-      refine ⟨⟨x.1, hS x hx⟩, ?_, Subtype.ext rfl⟩
-      have hinc : incl ⟨x.1, hS x hx⟩ = x := Subtype.ext rfl
+      refine ⟨⟨x.val, hS x hx⟩, ?_, Subtype.ext rfl⟩
+      have hinc : incl ⟨x.val, hS x hx⟩ = x := Subtype.ext rfl
       rw [hinc]
       exact hx
   · intro T _
@@ -311,12 +311,12 @@ lemma det_one_sub_smul_of_rows_subset {K : Type*} [CommRing K] {I : Type*} [Deci
     congr 1
     let M : Finset G := T.map incl
     let e : T ≃ M :=
-      { toFun := fun x => ⟨incl x.1, Finset.mem_map.mpr ⟨x.1, x.2, rfl⟩⟩
+      { toFun := fun x => ⟨incl x.val, Finset.mem_map.mpr ⟨x.val, x.property, rfl⟩⟩
         invFun := fun y =>
-          ⟨⟨y.1.1, by
-            obtain ⟨z, _, hz⟩ := Finset.mem_map.mp y.2; rw [← hz]; exact z.2⟩, by
-            obtain ⟨z, hz, hzy⟩ := Finset.mem_map.mp y.2
-            have heq : (⟨y.1.1, by rw [← hzy]; exact z.2⟩ : F) = z := by
+          ⟨⟨y.val.val, by
+            obtain ⟨z, _, hz⟩ := Finset.mem_map.mp y.property; rw [← hz]; exact z.property⟩, by
+            obtain ⟨z, hz, hzy⟩ := Finset.mem_map.mp y.property
+            have heq : (⟨y.val.val, by rw [← hzy]; exact z.property⟩ : F) = z := by
               ext; exact congrArg (Subtype.val : G → I) hzy.symm
             rw [heq]; exact hz⟩
         left_inv := fun _ => Subtype.ext (Subtype.ext rfl)
@@ -344,7 +344,7 @@ private lemma det_one_sub_smul_lower_bound {I : Type*} [DecidableEq I] {w : I �
     rw [hempty]
     refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (by norm_num) fun S hS => ?_
     have hne : S ≠ ∅ := Finset.ne_of_mem_erase hS
-    have hcard_pos : 1 ≤ S.card := Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr hne)
+    have hcard_pos : 1 ≤ S.card := Finset.card_pos.mpr (Finset.ne_empty_iff_nonempty.mp hne)
     rw [norm_mul, norm_pow, norm_neg]
     have hdet_eq : (u₂G_mat.submatrix (Subtype.val : S → G) Subtype.val).det =
         (principalMatrix u₂ (S.map (Function.Embedding.subtype _))).det :=
@@ -394,70 +394,70 @@ private lemma norm_det_sub_det_le_of_weighted_bound {I : Type*} [DecidableEq I] 
   rw [← mul_sub, norm_mul]
   have hsign : ‖((Equiv.Perm.sign σ : ℤ) : ℂ_[p])‖ ≤ 1 := by
     rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with h | h <;> simp [h]
-  have hwt : (∏ i : F, ((w (σ i).1).1 / (w i.1).1)) = 1 := by
-    rw [Finset.prod_div_distrib, Equiv.prod_comp σ (fun i : F => (w i.1).1)]
-    exact div_self (Finset.prod_ne_zero_iff.mpr fun i _ => (w i.1).2.ne')
-  let fA : F → ℝ := fun i => ‖A (σ i) i‖ * ((w (σ i).1).1 / (w i.1).1)
-  let fA' : F → ℝ := fun i => ‖A' (σ i) i‖ * ((w (σ i).1).1 / (w i.1).1)
+  have hwt : (∏ i : F, ((w (σ i).val).val / (w i.val).val)) = 1 := by
+    rw [Finset.prod_div_distrib, Equiv.prod_comp σ (fun i : F => (w i.val).val)]
+    exact div_self (Finset.prod_ne_zero_iff.mpr fun i _ => (w i.val).property.ne')
+  let fA : F → ℝ := fun i => ‖A (σ i) i‖ * ((w (σ i).val).val / (w i.val).val)
+  let fA' : F → ℝ := fun i => ‖A' (σ i) i‖ * ((w (σ i).val).val / (w i.val).val)
   have hA_bd : ∀ i : F, fA i ≤ B := by
     intro i
     simp only [fA, A, Matrix.sub_apply, Matrix.one_apply, Matrix.smul_apply, smul_eq_mul,
       principalMatrix_apply]
     have h1 : ‖(if σ i = i then (1 : ℂ_[p]) else 0)‖ *
-        ((w (σ i).1).1 / (w i.1).1) ≤ B := by
+        ((w (σ i).val).val / (w i.val).val) ≤ B := by
       split_ifs with h
-      · rw [h, div_self (w i.1).2.ne', norm_one, mul_one]; exact hB1
+      · rw [h, div_self (w i.val).property.ne', norm_one, mul_one]; exact hB1
       · rw [norm_zero, zero_mul]; exact zero_le_one.trans hB1
-    have h2 : ‖z * matrixEntry (u₁.comp R₂) (σ i).1 i.1‖ *
-        ((w (σ i).1).1 / (w i.1).1) ≤ B := by
+    have h2 : ‖z * matrixEntry (u₁.comp R₂) (σ i).val i.val‖ *
+        ((w (σ i).val).val / (w i.val).val) ≤ B := by
       rw [norm_mul, mul_assoc]
       exact (mul_le_mul_of_nonneg_left (weighted_matrixEntry_le_norm _ _ _)
         (norm_nonneg z)).trans hB_K
     have hna := PadicComplex.isNonarchimedean p (if σ i = i then (1 : ℂ_[p]) else 0)
-      (-(z * matrixEntry (u₁.comp R₂) (σ i).1 i.1))
+      (-(z * matrixEntry (u₁.comp R₂) (σ i).val i.val))
     rw [← sub_eq_add_neg, norm_neg] at hna
     exact (mul_le_mul_of_nonneg_right hna
-      (div_nonneg (w (σ i).1).2.le (w i.1).2.le)).trans (by
-        rw [max_mul_of_nonneg _ _ (div_nonneg (w (σ i).1).2.le (w i.1).2.le)]
+      (div_nonneg (w (σ i).val).property.le (w i.val).property.le)).trans (by
+        rw [max_mul_of_nonneg _ _ (div_nonneg (w (σ i).val).property.le (w i.val).property.le)]
         exact max_le h1 h2)
   have hA'_bd : ∀ i : F, fA' i ≤ B := by
     intro i
     simp only [fA', A', Matrix.sub_apply, Matrix.one_apply, Matrix.smul_apply, smul_eq_mul,
       principalMatrix_apply]
     have h1 : ‖(if σ i = i then (1 : ℂ_[p]) else 0)‖ *
-        ((w (σ i).1).1 / (w i.1).1) ≤ B := by
+        ((w (σ i).val).val / (w i.val).val) ≤ B := by
       split_ifs with h
-      · rw [h, div_self (w i.1).2.ne', norm_one, mul_one]; exact hB1
+      · rw [h, div_self (w i.val).property.ne', norm_one, mul_one]; exact hB1
       · rw [norm_zero, zero_mul]; exact zero_le_one.trans hB1
-    have h2 : ‖z * matrixEntry (u₁.comp R₂G) (σ i).1 i.1‖ *
-        ((w (σ i).1).1 / (w i.1).1) ≤ B := by
+    have h2 : ‖z * matrixEntry (u₁.comp R₂G) (σ i).val i.val‖ *
+        ((w (σ i).val).val / (w i.val).val) ≤ B := by
       rw [norm_mul, mul_assoc]
       exact (mul_le_mul_of_nonneg_left (weighted_matrixEntry_le_norm _ _ _)
         (norm_nonneg z)).trans hB_KG
     have hna := PadicComplex.isNonarchimedean p (if σ i = i then (1 : ℂ_[p]) else 0)
-      (-(z * matrixEntry (u₁.comp R₂G) (σ i).1 i.1))
+      (-(z * matrixEntry (u₁.comp R₂G) (σ i).val i.val))
     rw [← sub_eq_add_neg, norm_neg] at hna
     exact (mul_le_mul_of_nonneg_right hna
-      (div_nonneg (w (σ i).1).2.le (w i.1).2.le)).trans (by
-        rw [max_mul_of_nonneg _ _ (div_nonneg (w (σ i).1).2.le (w i.1).2.le)]
+      (div_nonneg (w (σ i).val).property.le (w i.val).property.le)).trans (by
+        rw [max_mul_of_nonneg _ _ (div_nonneg (w (σ i).val).property.le (w i.val).property.le)]
         exact max_le h1 h2)
-  have hdiff_i : ∀ i : F, ‖A (σ i) i - A' (σ i) i‖ * ((w (σ i).1).1 / (w i.1).1) ≤
+  have hdiff_i : ∀ i : F, ‖A (σ i) i - A' (σ i) i‖ * ((w (σ i).val).val / (w i.val).val) ≤
       δ * (‖z‖ * (‖z‖ * ‖u₁‖)) := by
     intro i
     have hsub : A (σ i) i - A' (σ i) i =
-        -z * matrixEntry (u₁.comp (R₂ - R₂G)) (σ i).1 i.1 := by
+        -z * matrixEntry (u₁.comp (R₂ - R₂G)) (σ i).val i.val := by
       simp only [A, A', Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul,
         principalMatrix_apply, ContinuousLinearMap.comp_sub]
-      change _ = -z * (matrixEntry (u₁.comp R₂) (σ i).1 i.1 -
-        matrixEntry (u₁.comp R₂G) (σ i).1 i.1)
+      change _ = -z * (matrixEntry (u₁.comp R₂) (σ i).val i.val -
+        matrixEntry (u₁.comp R₂G) (σ i).val i.val)
       ring
     rw [hsub, norm_mul, norm_neg, mul_assoc]
     have hop : ‖u₁.comp (R₂ - R₂G)‖ ≤ ‖u₁‖ * (‖z‖ * δ) :=
       (ContinuousLinearMap.opNorm_comp_le u₁ _).trans
         (mul_le_mul_of_nonneg_left hR_diff (norm_nonneg u₁))
     calc
-      ‖z‖ * (‖matrixEntry (u₁.comp (R₂ - R₂G)) (σ i).1 i.1‖ *
-          ((w (σ i).1).1 / (w i.1).1))
+      ‖z‖ * (‖matrixEntry (u₁.comp (R₂ - R₂G)) (σ i).val i.val‖ *
+          ((w (σ i).val).val / (w i.val).val))
           ≤ ‖z‖ * ‖u₁.comp (R₂ - R₂G)‖ :=
             mul_le_mul_of_nonneg_left (weighted_matrixEntry_le_norm _ _ _) (norm_nonneg z)
       _ ≤ ‖z‖ * (‖u₁‖ * (‖z‖ * δ)) := mul_le_mul_of_nonneg_left hop (norm_nonneg z)
@@ -466,7 +466,7 @@ private lemma norm_det_sub_det_le_of_weighted_bound {I : Type*} [DecidableEq I] 
   have hD_nn : 0 ≤ D := by positivity
   have hprod_tel : ∀ s : Finset F,
       ‖(∏ i ∈ s, A (σ i) i) - (∏ i ∈ s, A' (σ i) i)‖ *
-        (∏ i ∈ s, ((w (σ i).1).1 / (w i.1).1)) ≤
+        (∏ i ∈ s, ((w (σ i).val).val / (w i.val).val)) ≤
       (s.card : ℝ) * D * B ^ s.card := by
     intro s
     induction s using Finset.induction_on with
@@ -478,50 +478,52 @@ private lemma norm_det_sub_det_le_of_weighted_bound {I : Type*} [DecidableEq I] 
           (A (σ a) a - A' (σ a) a) * ∏ i ∈ s, A (σ i) i +
           A' (σ a) a * ((∏ i ∈ s, A (σ i) i) - ∏ i ∈ s, A' (σ i) i) := by ring
       rw [hdecomp]
-      have hwt_a : 0 ≤ (w (σ a).1).1 / (w a.1).1 := div_nonneg (w (σ a).1).2.le (w a.1).2.le
-      have hwt_s : 0 ≤ ∏ i ∈ s, ((w (σ i).1).1 / (w i.1).1) :=
-        Finset.prod_nonneg fun i _ => div_nonneg (w (σ i).1).2.le (w i.1).2.le
+      have hwt_a : 0 ≤ (w (σ a).val).val / (w a.val).val :=
+          div_nonneg (w (σ a).val).property.le (w a.val).property.le
+      have hwt_s : 0 ≤ ∏ i ∈ s, ((w (σ i).val).val / (w i.val).val) :=
+        Finset.prod_nonneg fun i _ => div_nonneg (w (σ i).val).property.le (w i.val).property.le
       have hA_prod : ‖∏ i ∈ s, A (σ i) i‖ *
-          ∏ i ∈ s, ((w (σ i).1).1 / (w i.1).1) ≤ B ^ s.card := by
+          ∏ i ∈ s, ((w (σ i).val).val / (w i.val).val) ≤ B ^ s.card := by
         rw [norm_prod, ← Finset.prod_mul_distrib]
         calc
           ∏ i ∈ s, fA i ≤ ∏ _i ∈ s, B :=
             Finset.prod_le_prod₀ (fun i _ => mul_nonneg (norm_nonneg _)
-              (div_nonneg (w (σ i).1).2.le (w i.1).2.le)) (fun i _ => hA_bd i)
+              (div_nonneg (w (σ i).val).property.le (w i.val).property.le)) (fun i _ => hA_bd i)
           _ = B ^ s.card := Finset.prod_const B
       have ht1 : ‖(A (σ a) a - A' (σ a) a) * ∏ i ∈ s, A (σ i) i‖ *
-          (((w (σ a).1).1 / (w a.1).1) * ∏ i ∈ s, ((w (σ i).1).1 / (w i.1).1)) ≤
+          (((w (σ a).val).val / (w a.val).val) * ∏ i ∈ s, ((w (σ i).val).val / (w i.val).val)) ≤
           D * B ^ (s.card + 1) := by
         rw [norm_mul]
         calc
           ‖A (σ a) a - A' (σ a) a‖ * ‖∏ i ∈ s, A (σ i) i‖ *
-              (((w (σ a).1).1 / (w a.1).1) * ∏ i ∈ s, ((w (σ i).1).1 / (w i.1).1))
-              = (‖A (σ a) a - A' (σ a) a‖ * ((w (σ a).1).1 / (w a.1).1)) *
+              (((w (σ a).val).val / (w a.val).val) * ∏ i ∈ s, ((w (σ i).val).val / (w i.val).val))
+              = (‖A (σ a) a - A' (σ a) a‖ * ((w (σ a).val).val / (w a.val).val)) *
                 (‖∏ i ∈ s, A (σ i) i‖ *
-                  ∏ i ∈ s, ((w (σ i).1).1 / (w i.1).1)) := by ring
+                  ∏ i ∈ s, ((w (σ i).val).val / (w i.val).val)) := by ring
           _ ≤ D * B ^ s.card :=
                 mul_le_mul (hdiff_i a) hA_prod (mul_nonneg (norm_nonneg _) hwt_s) hD_nn
           _ ≤ D * B ^ (s.card + 1) :=
                 mul_le_mul_of_nonneg_left (pow_le_pow_right₀ hB1 (Nat.le_succ _)) hD_nn
       have ht2 : ‖A' (σ a) a * ((∏ i ∈ s, A (σ i) i) - ∏ i ∈ s, A' (σ i) i)‖ *
-          (((w (σ a).1).1 / (w a.1).1) * ∏ i ∈ s, ((w (σ i).1).1 / (w i.1).1)) ≤
+          (((w (σ a).val).val / (w a.val).val) * ∏ i ∈ s, ((w (σ i).val).val / (w i.val).val)) ≤
           (s.card : ℝ) * D * B ^ (s.card + 1) := by
         rw [norm_mul]
         calc
           ‖A' (σ a) a‖ * ‖(∏ i ∈ s, A (σ i) i) - ∏ i ∈ s, A' (σ i) i‖ *
-              (((w (σ a).1).1 / (w a.1).1) * ∏ i ∈ s, ((w (σ i).1).1 / (w i.1).1))
+              (((w (σ a).val).val / (w a.val).val) * ∏ i ∈ s, ((w (σ i).val).val / (w i.val).val))
               = fA' a * (‖(∏ i ∈ s, A (σ i) i) - ∏ i ∈ s, A' (σ i) i‖ *
-                  ∏ i ∈ s, ((w (σ i).1).1 / (w i.1).1)) := by ring
+                  ∏ i ∈ s, ((w (σ i).val).val / (w i.val).val)) := by ring
           _ ≤ B * ((s.card : ℝ) * D * B ^ s.card) :=
                 mul_le_mul (hA'_bd a) ih (mul_nonneg (norm_nonneg _) hwt_s) (zero_le_one.trans hB1)
           _ = (s.card : ℝ) * D * B ^ (s.card + 1) := by rw [pow_succ']; ring
       calc
         ‖(A (σ a) a - A' (σ a) a) * ∏ i ∈ s, A (σ i) i +
             A' (σ a) a * ((∏ i ∈ s, A (σ i) i) - ∏ i ∈ s, A' (σ i) i)‖ *
-            (((w (σ a).1).1 / (w a.1).1) * ∏ i ∈ s, ((w (σ i).1).1 / (w i.1).1))
+            (((w (σ a).val).val / (w a.val).val) * ∏ i ∈ s, ((w (σ i).val).val / (w i.val).val))
             ≤ (‖(A (σ a) a - A' (σ a) a) * ∏ i ∈ s, A (σ i) i‖ +
                 ‖A' (σ a) a * ((∏ i ∈ s, A (σ i) i) - ∏ i ∈ s, A' (σ i) i)‖) *
-                (((w (σ a).1).1 / (w a.1).1) * ∏ i ∈ s, ((w (σ i).1).1 / (w i.1).1)) :=
+                (((w (σ a).val).val / (w a.val).val) * ∏ i ∈ s, ((w (σ i).val).val /
+                    (w i.val).val)) :=
               mul_le_mul_of_nonneg_right (norm_add_le _ _) (mul_nonneg hwt_a hwt_s)
         _ ≤ D * B ^ (s.card + 1) + (s.card : ℝ) * D * B ^ (s.card + 1) := by
               rw [add_mul]; exact add_le_add ht1 ht2
@@ -568,12 +570,12 @@ private lemma exists_eigenvector_of_det_principalMatrix_eq_zero {I : Type*} [Dec
   let u₂ : WeightedC0 p I w →L[ℂ_[p]] WeightedC0 p I w := u - u₁
   let K : WeightedC0 p I w →L[ℂ_[p]] WeightedC0 p I w := u₁.comp R₂
   obtain ⟨c, hc_ne, hc_eq⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr hdet_zero
-  let w₀ : WeightedC0 p I w := ∑ i : F, WeightedC0.single i.1 (c i)
+  let w₀ : WeightedC0 p I w := ∑ i : F, WeightedC0.single i.val (c i)
   have hw₀_apply : ∀ i : I, w₀ i = if hi : i ∈ F then c ⟨i, hi⟩ else 0 := by
     intro i
-    change (∑ j : F, WeightedC0.single (w := w) j.1 (c j)) i = _
-    have hsum : (∑ j : F, WeightedC0.single (w := w) j.1 (c j)) i =
-        ∑ j : F, (WeightedC0.single (w := w) j.1 (c j)) i :=
+    change (∑ j : F, WeightedC0.single (w := w) j.val (c j)) i = _
+    have hsum : (∑ j : F, WeightedC0.single (w := w) j.val (c j)) i =
+        ∑ j : F, (WeightedC0.single (w := w) j.val (c j)) i :=
       map_sum (WeightedC0.coordCLM (w := w) i) _ _
     rw [hsum]
     split_ifs with hi
@@ -583,14 +585,14 @@ private lemma exists_eigenvector_of_det_principalMatrix_eq_zero {I : Type*} [Dec
         exact WeightedC0.single_apply_ne (fun h => hne (Subtype.ext h.symm)) _
       · intro h; exact absurd (Finset.mem_univ _) h
     · refine Finset.sum_eq_zero fun j _ => ?_
-      exact WeightedC0.single_apply_ne (fun h => hi (by rw [h]; exact j.2)) _
+      exact WeightedC0.single_apply_ne (fun h => hi (by rw [h]; exact j.property)) _
   have hw₀_ne : w₀ ≠ 0 := by
     intro h0
     apply hc_ne
     funext i
-    have hi := congrArg (fun f : WeightedC0 p I w => f i.1) h0
+    have hi := congrArg (fun f : WeightedC0 p I w => f i.val) h0
     rw [hw₀_apply] at hi
-    simp only [i.2, ↓reduceDIte] at hi
+    simp only [i.property, ↓reduceDIte] at hi
     exact hi
   have hzKw₀ : z • K w₀ = w₀ := by
     ext i
@@ -602,15 +604,15 @@ private lemma exists_eigenvector_of_det_principalMatrix_eq_zero {I : Type*} [Dec
       rw [hci, Matrix.mulVec, dotProduct]
       change μ⁻¹ * (K w₀) i = _
       congr 1
-      change K (∑ j : F, WeightedC0.single (w := w) j.1 (c j)) i = _
+      change K (∑ j : F, WeightedC0.single (w := w) j.val (c j)) i = _
       rw [map_sum]
-      have hsum : (∑ j : F, K (WeightedC0.single (w := w) j.1 (c j))) i =
-          ∑ j : F, (K (WeightedC0.single (w := w) j.1 (c j))) i :=
+      have hsum : (∑ j : F, K (WeightedC0.single (w := w) j.val (c j))) i =
+          ∑ j : F, (K (WeightedC0.single (w := w) j.val (c j))) i :=
         map_sum (WeightedC0.coordCLM (w := w) i) _ _
       rw [hsum]
       refine Finset.sum_congr rfl fun j _ => ?_
-      have hsmul : WeightedC0.single (p := p) (w := w) j.1 (c j) =
-          c j • WeightedC0.single (w := w) j.1 1 := by
+      have hsmul : WeightedC0.single (p := p) (w := w) j.val (c j) =
+          c j • WeightedC0.single (w := w) j.val 1 := by
         rw [← WeightedC0.single_smul, mul_one]
       rw [hsmul, map_smul, WeightedC0.smul_apply, mul_comm]
       rfl
@@ -740,20 +742,20 @@ theorem exists_eigenvector_of_evalEntire_fredholmDet_eq_zero {I : Type*} [Decida
         ContinuousLinearMap.id ℂ_[p] _ := by
       rw [← hS₂G_eq]; ext x
       exact congrArg (fun f : WeightedC0 p I w => f _) (S₂G.symm_apply_apply x)
-    have hR₂G_zero : ∀ k : I, k ∉ G → ∀ j : G, matrixEntry R₂G k j.1 = 0 := by
+    have hR₂G_zero : ∀ k : I, k ∉ G → ∀ j : G, matrixEntry R₂G k j.val = 0 := by
       intro k hk j
-      have hid := congrArg (fun T => matrixEntry T k j.1) hR₂G_right
-      have hne : k ≠ j.1 := fun h => hk (h ▸ j.2)
-      have hlhs : matrixEntry ((ContinuousLinearMap.id ℂ_[p] _ - z • u₂G).comp R₂G) k j.1 =
-          matrixEntry R₂G k j.1 := by
-        change (R₂G (WeightedC0.single j.1 1) -
-          z • u₂G (R₂G (WeightedC0.single j.1 1))) k = _
-        change R₂G (WeightedC0.single j.1 1) k -
-          z * (truncProj G (u₂ (R₂G (WeightedC0.single j.1 1)))) k = _
+      have hid := congrArg (fun T => matrixEntry T k j.val) hR₂G_right
+      have hne : k ≠ j.val := fun h => hk (h ▸ j.property)
+      have hlhs : matrixEntry ((ContinuousLinearMap.id ℂ_[p] _ - z • u₂G).comp R₂G) k j.val =
+          matrixEntry R₂G k j.val := by
+        change (R₂G (WeightedC0.single j.val 1) -
+          z • u₂G (R₂G (WeightedC0.single j.val 1))) k = _
+        change R₂G (WeightedC0.single j.val 1) k -
+          z * (truncProj G (u₂ (R₂G (WeightedC0.single j.val 1)))) k = _
         rw [truncProj_apply, ite_eq_right hk, mul_zero, sub_zero]
         rfl
-      have hrhs : matrixEntry (ContinuousLinearMap.id ℂ_[p] (WeightedC0 p I w)) k j.1 = 0 := by
-        change (WeightedC0.single j.1 (1 : ℂ_[p])) k = 0
+      have hrhs : matrixEntry (ContinuousLinearMap.id ℂ_[p] (WeightedC0 p I w)) k j.val = 0 := by
+        change (WeightedC0.single j.val (1 : ℂ_[p])) k = 0
         exact WeightedC0.single_apply_ne hne 1
       rw [hlhs, hrhs] at hid
       exact hid
@@ -763,25 +765,25 @@ theorem exists_eigenvector_of_evalEntire_fredholmDet_eq_zero {I : Type*} [Decida
     let BG : Matrix G G ℂ_[p] := principalMatrix R₂G G
     have hBG_inv : BG * (1 - z • u₂G_mat) = 1 := by
       ext i j
-      have hid := congrArg (fun T => matrixEntry T i.1 j.1) hR₂G_left
-      have hrhs : matrixEntry (ContinuousLinearMap.id ℂ_[p] (WeightedC0 p I w)) i.1 j.1 =
+      have hid := congrArg (fun T => matrixEntry T i.val j.val) hR₂G_left
+      have hrhs : matrixEntry (ContinuousLinearMap.id ℂ_[p] (WeightedC0 p I w)) i.val j.val =
           (1 : Matrix G G ℂ_[p]) i j := by
-        change (WeightedC0.single j.1 (1 : ℂ_[p])) i.1 = _
+        change (WeightedC0.single j.val (1 : ℂ_[p])) i.val = _
         rw [Matrix.one_apply]
         by_cases h : i = j
         · subst h; simp
-        · have hne : i.1 ≠ j.1 := fun h' => h (Subtype.ext h')
+        · have hne : i.val ≠ j.val := fun h' => h (Subtype.ext h')
           simp [h, WeightedC0.single_apply_ne hne]
       rw [hrhs] at hid
       rw [← hid, matrixEntry_comp, Matrix.mul_apply]
       have hsupp : ∀ k : I, k ∉ G →
-          matrixEntry R₂G i.1 k *
-            matrixEntry (ContinuousLinearMap.id ℂ_[p] _ - z • u₂G) k j.1 = 0 := by
+          matrixEntry R₂G i.val k *
+            matrixEntry (ContinuousLinearMap.id ℂ_[p] _ - z • u₂G) k j.val = 0 := by
         intro k hk
-        have hne : k ≠ j.1 := fun h => hk (h ▸ j.2)
-        have hval : matrixEntry (ContinuousLinearMap.id ℂ_[p] _ - z • u₂G) k j.1 = 0 := by
-          change (WeightedC0.single j.1 (1 : ℂ_[p])) k -
-            z * (truncProj G (u₂ (WeightedC0.single j.1 1))) k = 0
+        have hne : k ≠ j.val := fun h => hk (h ▸ j.property)
+        have hval : matrixEntry (ContinuousLinearMap.id ℂ_[p] _ - z • u₂G) k j.val = 0 := by
+          change (WeightedC0.single j.val (1 : ℂ_[p])) k -
+            z * (truncProj G (u₂ (WeightedC0.single j.val 1))) k = 0
           rw [WeightedC0.single_apply_ne hne, truncProj_apply, ite_eq_right hk, mul_zero, sub_zero]
         rw [hval, mul_zero]
       rw [tsum_eq_sum hsupp, ← Finset.sum_coe_sort G]
@@ -789,19 +791,20 @@ theorem exists_eigenvector_of_evalEntire_fredholmDet_eq_zero {I : Type*} [Decida
       congr 1
       simp only [Matrix.sub_apply, Matrix.one_apply, Matrix.smul_apply, smul_eq_mul, u₂G_mat,
         principalMatrix_apply]
-      change (if k = j then (1 : ℂ_[p]) else 0) - z * matrixEntry u₂ k.1 j.1 =
-        (WeightedC0.single j.1 (1 : ℂ_[p])) k.1 -
-          z * (truncProj G (u₂ (WeightedC0.single j.1 1))) k.1
-      rw [truncProj_apply, ite_eq_left k.2]
+      change (if k = j then (1 : ℂ_[p]) else 0) - z * matrixEntry u₂ k.val j.val =
+        (WeightedC0.single j.val (1 : ℂ_[p])) k.val -
+          z * (truncProj G (u₂ (WeightedC0.single j.val 1))) k.val
+      rw [truncProj_apply, ite_eq_left k.property]
       by_cases hkj : k = j
       · subst hkj; simp [matrixEntry_def]
-      · have hne : k.1 ≠ j.1 := fun h' => hkj (Subtype.ext h')
+      · have hne : k.val ≠ j.val := fun h' => hkj (Subtype.ext h')
         simp [hkj, WeightedC0.single_apply_ne hne, matrixEntry_def]
     have hfact : 1 - z • uG = (1 - z • (u₁G * BG)) * (1 - z • u₂G_mat) := by
       have hadd : uG = u₁G + u₂G_mat := by
-        ext i j; change matrixEntry u i.1 j.1 = matrixEntry u₁ i.1 j.1 + matrixEntry u₂ i.1 j.1
-        change matrixEntry u i.1 j.1 =
-          matrixEntry u₁ i.1 j.1 + (matrixEntry u i.1 j.1 - matrixEntry u₁ i.1 j.1)
+        ext i j; change matrixEntry u i.val j.val =
+            matrixEntry u₁ i.val j.val + matrixEntry u₂ i.val j.val
+        change matrixEntry u i.val j.val =
+          matrixEntry u₁ i.val j.val + (matrixEntry u i.val j.val - matrixEntry u₁ i.val j.val)
         ring
       rw [sub_mul, one_mul, Matrix.smul_mul, Matrix.mul_assoc, hBG_inv, Matrix.mul_one,
         hadd, smul_add]
@@ -809,22 +812,22 @@ theorem exists_eigenvector_of_evalEntire_fredholmDet_eq_zero {I : Type*} [Decida
     let M_G : Matrix F F ℂ_[p] := principalMatrix (u₁.comp R₂G) F
     have hdet_block : (1 - z • (u₁G * BG)).det = (1 - z • M_G).det := by
       rw [det_one_sub_smul_of_rows_subset hFG (u₁G * BG) z]
-      · have hM : (u₁G * BG).submatrix (fun i : F => (⟨i.1, hFG i.2⟩ : G))
-            (fun j : F => (⟨j.1, hFG j.2⟩ : G)) = M_G := by
+      · have hM : (u₁G * BG).submatrix (fun i : F => (⟨i.val, hFG i.property⟩ : G))
+            (fun j : F => (⟨j.val, hFG j.property⟩ : G)) = M_G := by
           ext i j
           simp only [Matrix.submatrix_apply, Matrix.mul_apply, u₁G, BG, M_G,
             principalMatrix_apply]
           rw [matrixEntry_comp]
           have hsupp : ∀ k : I, k ∉ G →
-              matrixEntry u₁ i.1 k * matrixEntry R₂G k j.1 = 0 :=
-            fun k hk => by rw [hR₂G_zero k hk ⟨j.1, hFG j.2⟩, mul_zero]
+              matrixEntry u₁ i.val k * matrixEntry R₂G k j.val = 0 :=
+            fun k hk => by rw [hR₂G_zero k hk ⟨j.val, hFG j.property⟩, mul_zero]
           rw [tsum_eq_sum hsupp, ← Finset.sum_coe_sort G]
         rw [hM]
       · intro i hi j
         rw [Matrix.mul_apply]
         refine Finset.sum_eq_zero fun k _ => ?_
         have h0 : u₁G i k = 0 := by
-          change matrixEntry ((truncProj F).comp u) i.1 k.1 = 0
+          change matrixEntry ((truncProj F).comp u) i.val k.val = 0
           rw [matrixEntry_truncProj_comp, ite_eq_right hi]
         rw [h0, zero_mul]
     have hdet_prod : (1 - z • uG).det = (1 - z • M_G).det * (1 - z • u₂G_mat).det := by

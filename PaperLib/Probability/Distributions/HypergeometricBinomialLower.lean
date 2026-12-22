@@ -46,6 +46,8 @@ controls its pointwise oscillation by `(201 / 16) * k * p * (1 - p)`.
   Oxford Studies in Probability 2, Clarendon Press, Oxford, 1992, ISBN 978-0-19-852235-5.
 - S. Y. T. Soon, *Binomial approximation for dependent indicators*,
   Statistica Sinica **6** (1996), 703–714.
+* Vedat Levi Alev, Uriya A. First, *Hypergraph Samplers: Typical and Worst Case Behavior*,
+  arXiv:2601.20039 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -447,8 +449,8 @@ private lemma steinImage_tent_bounds {k : ℕ} (p : unitInterval) {μ_Y : ℝ}
   rw [← hu1_eq] at hdiff
   have hb0 := sub_mul_tentFn_bounds ha2 hδ0.1 hδ0.2 (u := u0)
   have hb1 := sub_mul_tentFn_bounds ha2 hδ1.1 hδ1.2 (u := u1)
-  have hp_nn : 0 ≤ (p : ℝ) := p.2.1
-  have hq_nn : 0 ≤ 1 - (p : ℝ) := sub_nonneg.mpr p.2.2
+  have hp_nn : 0 ≤ (p : ℝ) := p.property.1
+  have hq_nn : 0 ≤ 1 - (p : ℝ) := sub_nonneg.mpr p.property.2
   rw [hdecomp]
   constructor <;> nlinarith
 
@@ -494,11 +496,11 @@ private lemma params_of_one_le_var {n m k : ℕ} (hkn : k ≤ n) (hmn : m ≤ n)
   have hk4 : 4 ≤ k := by exact_mod_cast hk4_real
   have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr (by omega)
   have hp_pos : 0 < (p : ℝ) := by
-    rcases eq_or_lt_of_le p.2.1 with hp0 | hpos
+    rcases eq_or_lt_of_le p.property.1 with hp0 | hpos
     · exfalso; rw [← hp0] at hvar; norm_num at hvar
     · exact hpos
   have hp_lt_one : (p : ℝ) < 1 := by
-    rcases eq_or_lt_of_le p.2.2 with hp1 | hlt
+    rcases eq_or_lt_of_le p.property.2 with hp1 | hlt
     · exfalso; rw [hp1] at hvar; norm_num at hvar
     · exact hlt
   have hkn_real : (k : ℝ) ≤ (n : ℝ) := Nat.cast_le.mpr hkn
@@ -559,7 +561,7 @@ private lemma abs_mean_sub_reduced_mean_sub_one_le_one {n m k : ℕ}
     have : (4 : ℝ) ≤ (k : ℝ) := by exact_mod_cast hk4
     linarith
   have hp_abs : |2 * (p : ℝ) - 1| ≤ 1 := by
-    rw [abs_le]; exact ⟨by linarith [p.2.1], by linarith [p.2.2]⟩
+    rw [abs_le]; exact ⟨by linarith [p.property.1], by linarith [p.property.2]⟩
   rw [abs_of_nonneg hnk_nn]
   nlinarith
 

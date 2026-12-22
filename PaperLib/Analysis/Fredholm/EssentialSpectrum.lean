@@ -10,7 +10,9 @@ import Mathlib.Analysis.Normed.Operator.Fredholm.Open
 import Mathlib.Tactic.Module
 import Mathlib.Topology.DerivedSet
 import TauCeti.Analysis.Fredholm.FiniteRank
-import TauCeti.Analysis.Fredholm.NormalForm
+import TauCeti.Analysis.Fredholm.NormalForm.Basic
+import TauCeti.Analysis.Fredholm.NormalForm.Determinant
+import TauCeti.Analysis.Fredholm.NormalForm.Equivariant
 import TauCeti.Analysis.Fredholm.Prod
 import TauCeti.Analysis.Fredholm.SmallPerturbation
 import TauCeti.Analysis.Fredholm.Transpose
@@ -428,9 +430,7 @@ theorem norm_le_essentialNorm_of_mem_weylSpectrum {T : E →L[𝕜] E} {μ : �
   let _ := IsRCLikeNormedField.rclike 𝕜
   by_contra! hlt
   obtain ⟨K, hK, hTK⟩ := essentialNorm_lt_iff.mp hlt
-  have h1 : ‖(1 : E →L[𝕜] E)‖ ≤ 1 := norm_id_le
-  have hres : μ ∈ resolventSet 𝕜 (T - K) :=
-    spectrum.mem_resolventSet_of_norm_lt_mul (by nlinarith [norm_nonneg (T - K)])
+  have hres : μ ∈ resolventSet 𝕜 (T - K) := mem_resolventSet_of_norm_lt hTK
   have hunit : IsUnit ((T - K) - μ • 1) := by
     rw [resolventSet, Set.mem_ofPred_eq, Algebra.algebraMap_eq_smul_one] at hres
     simpa only [neg_sub] using hres.neg
@@ -526,7 +526,7 @@ private lemma exists_isUnit_add_finiteRange_of_weyl {𝕜 E : Type*} [Nontrivial
   let R₀ : E →L[𝕜] E :=
     pkg.decCodom.X₀.subtypeL ∘L (e₀ : pkg.decDom.X₀ →L[𝕜] pkg.decCodom.X₀) ∘L π₀
   have hR₀ : LinearMap.range R₀.toLinearMap ≤ pkg.decCodom.X₀ := by
-    rintro _ ⟨x, rfl⟩; exact (e₀ (π₀ x)).2
+    rintro _ ⟨x, rfl⟩; exact (e₀ (π₀ x)).property
   have : FiniteDimensional 𝕜 (LinearMap.range (-R₀).toLinearMap) := by
     rw [toLinearMap_neg, LinearMap.range_neg]; exact Submodule.finiteDimensional_of_le hR₀
   have heq : A = (eU : E →L[𝕜] E) + -R₀ := ContinuousLinearMap.ext fun x ↦ by
@@ -770,7 +770,7 @@ theorem mem_weylSpectrum_iff_forall_isCompactOperator {T : E →L[𝕜] E} {μ :
 
 /-- **Schechter's theorem** (`iInter` form). -/
 theorem weylSpectrum_eq_iInter_compact (T : E →L[𝕜] E) :
-    weylSpectrum 𝕜 T = ⋂ (K : {K : E →L[𝕜] E // IsCompactOperator K}), spectrum 𝕜 (T + K.1) := by
+    weylSpectrum 𝕜 T = ⋂ (K : {K : E →L[𝕜] E // IsCompactOperator K}), spectrum 𝕜 (T + K.val) := by
   ext μ; simp only [mem_iInter, Subtype.forall, mem_weylSpectrum_iff_forall_isCompactOperator]
 
 /-- **Schechter's theorem** (`sInter` form). -/
@@ -801,7 +801,7 @@ theorem mem_browderSpectrum_iff_forall_commute_isCompactOperator {T : E →L[�
 /-- **Browder's commuting-compact theorem** (`iInter` form). -/
 theorem browderSpectrum_eq_iInter_commute_compact (T : E →L[𝕜] E) :
     browderSpectrum 𝕜 T =
-      ⋂ (K : {K : E →L[𝕜] E // IsCompactOperator K ∧ Commute T K}), spectrum 𝕜 (T + K.1) := by
+      ⋂ (K : {K : E →L[𝕜] E // IsCompactOperator K ∧ Commute T K}), spectrum 𝕜 (T + K.val) := by
   ext μ
   simp only [mem_iInter, Subtype.forall, and_imp,
     mem_browderSpectrum_iff_forall_commute_isCompactOperator]
@@ -855,9 +855,9 @@ private lemma isUnit_sub_smul_of_im_ne_zero {T : E →L[𝕜] E} (hT : IsSelfAdj
 
 private lemma hasAscentAt_one_of_isSelfAdjoint {A : E →L[𝕜] E} (hA : IsSelfAdjoint A) :
     HasAscentAt (A : Module.End 𝕜 E) 1 := by
-  rw [hasAscentAt_iff, pow_one]
-  refine le_antisymm (LinearMap.ker_pow_le_succ (A : Module.End 𝕜 E) 1) fun x hx ↦ ?_
-  rw [LinearMap.mem_ker] at hx ⊢; change (A ^ 2) x = 0 at hx
+  rw [hasAscentAt_iff]
+  refine le_antisymm ((A : Module.End 𝕜 E).iterateKer.monotone (Nat.le_succ 1)) fun x hx ↦ ?_
+  rw [pow_one]; rw [LinearMap.mem_ker] at hx ⊢; change (A ^ 2) x = 0 at hx
   refine (inner_self_eq_zero (𝕜 := 𝕜)).mp ?_
   calc ⟪A x, A x⟫_𝕜 = ⟪x, adjoint A (A x)⟫_𝕜 := (adjoint_inner_right A x (A x)).symm
     _ = ⟪x, (A ^ 2) x⟫_𝕜 := by rw [hA.adjoint_eq, sq, _root_.mul_apply_eq_comp]
@@ -1085,16 +1085,15 @@ private lemma notMem_spectrum_prodMap {𝕜 E F : Type*} [NontriviallyNormedFiel
 
 private lemma notMem_spectrum_of_norm_lt {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
-    {A : E →L[𝕜] E} {μ : 𝕜} (h : ‖A‖ < ‖μ‖) : μ ∉ spectrum 𝕜 A := fun hmem ↦ by
-  have hle : ‖μ‖ ≤ ‖A‖ * ‖(1 : E →L[𝕜] E)‖ := spectrum.norm_le_norm_mul_of_mem hmem
-  have h1 : ‖(1 : E →L[𝕜] E)‖ ≤ 1 := norm_id_le
-  nlinarith [norm_nonneg A]
+    {A : E →L[𝕜] E} {μ : 𝕜} (h : ‖A‖ < ‖μ‖) : μ ∉ spectrum 𝕜 A := fun hmem ↦
+  h.not_ge (spectrum.norm_le_norm_of_mem hmem)
 
 private lemma not_hasFiniteDescent_toeplitz_one :
-    ¬ HasFiniteDescent ((toeplitz (fourierLp (T := 1) ∞ 1) : HardySpace →L[ℂ] HardySpace) :
+    ¬ HasFiniteDescent ((toeplitz (AddCircle.fourierLp (T :=
+        1) ∞ 1) : HardySpace →L[ℂ] HardySpace) :
       Module.End ℂ HardySpace) := by
   rw [hasFiniteDescent_iff]; rintro ⟨p, hp⟩
-  let S : HardySpace →L[ℂ] HardySpace := toeplitz (fourierLp (T := 1) ∞ 1)
+  let S : HardySpace →L[ℂ] HardySpace := toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)
   obtain ⟨g, hg⟩ : ((S : Module.End ℂ HardySpace) ^ p) (hardyBasis 0) ∈
       LinearMap.range ((S : Module.End ℂ HardySpace) ^ (p + 1)) := hp ▸ ⟨hardyBasis 0, rfl⟩
   rw [pow_succ, _root_.mul_apply_eq_comp] at hg
@@ -1106,29 +1105,29 @@ private lemma not_hasFiniteDescent_toeplitz_one :
 
 /-- On `HardySpace`, `0 ∉ essentialSpectrum ℂ (toeplitz (fourierLp (T := 1) ∞ 1))`. -/
 theorem zero_notMem_essentialSpectrum_toeplitz_one :
-    (0 : ℂ) ∉ essentialSpectrum ℂ (toeplitz (fourierLp (T := 1) ∞ 1)) := by
+    (0 : ℂ) ∉ essentialSpectrum ℂ (toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)) := by
   rw [zero_mem_essentialSpectrum_iff, not_not]; exact isFredholm_toeplitz_fourierLp 1
 
 /-- On `HardySpace`, `0 ∈ weylSpectrum ℂ (toeplitz (fourierLp (T := 1) ∞ 1))`. -/
 theorem zero_mem_weylSpectrum_toeplitz_one :
-    (0 : ℂ) ∈ weylSpectrum ℂ (toeplitz (fourierLp (T := 1) ∞ 1)) := by
+    (0 : ℂ) ∈ weylSpectrum ℂ (toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)) := by
   rw [zero_mem_weylSpectrum_iff, isWeyl_iff]
   rintro ⟨_, hind⟩; rw [index_toeplitz_fourierLp 1] at hind; norm_num at hind
 
 /-- Strict separation `essentialSpectrum ℂ S ⊂ weylSpectrum ℂ S` for the unilateral shift `S` on
 `HardySpace`. -/
 theorem essentialSpectrum_ssubset_weylSpectrum_toeplitz_one :
-    essentialSpectrum ℂ (toeplitz (fourierLp (T := 1) ∞ 1)) ⊂
-      weylSpectrum ℂ (toeplitz (fourierLp (T := 1) ∞ 1)) :=
+    essentialSpectrum ℂ (toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)) ⊂
+      weylSpectrum ℂ (toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)) :=
   (essentialSpectrum_subset_weylSpectrum _).ssubset_of_mem_notMem
     zero_mem_weylSpectrum_toeplitz_one zero_notMem_essentialSpectrum_toeplitz_one
 
 /-- On `HardySpace × HardySpace`, `0 ∉ weylSpectrum ℂ (S.prodMap (S†))`. -/
 theorem zero_notMem_weylSpectrum_toeplitz_prodMap_adjoint :
     (0 : ℂ) ∉ weylSpectrum ℂ
-      ((toeplitz (fourierLp (T := 1) ∞ 1)).prodMap
-        (adjoint (toeplitz (fourierLp (T := 1) ∞ 1)))) := by
-  let S := toeplitz (fourierLp (T := 1) ∞ 1)
+      ((toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)).prodMap
+        (adjoint (toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)))) := by
+  let S := toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)
   have hSF : S.IsFredholm := isFredholm_toeplitz_fourierLp 1
   have := hSF.finite_ker; have := hSF.adjoint.finite_ker
   have := hSF.finite_coker; have := hSF.adjoint.finite_coker
@@ -1139,8 +1138,8 @@ theorem zero_notMem_weylSpectrum_toeplitz_prodMap_adjoint :
 /-- On `HardySpace × HardySpace`, `0 ∈ browderSpectrum ℂ (S.prodMap (S†))`. -/
 theorem zero_mem_browderSpectrum_toeplitz_prodMap_adjoint :
     (0 : ℂ) ∈ browderSpectrum ℂ
-      ((toeplitz (fourierLp (T := 1) ∞ 1)).prodMap
-        (adjoint (toeplitz (fourierLp (T := 1) ∞ 1)))) := by
+      ((toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)).prodMap
+        (adjoint (toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)))) := by
   rw [zero_mem_browderSpectrum_iff, isBrowder_iff]; rintro ⟨_, _, hd⟩
   rw [← descent_lt_top_iff, coe_prodMap, descent_prodMap, max_lt_iff, descent_lt_top_iff] at hd
   exact not_hasFiniteDescent_toeplitz_one hd.1
@@ -1148,18 +1147,18 @@ theorem zero_mem_browderSpectrum_toeplitz_prodMap_adjoint :
 /-- On `HardySpace × HardySpace`, `0 ∈ spectrum ℂ (S.prodMap (S†))`. -/
 theorem zero_mem_spectrum_toeplitz_prodMap_adjoint :
     (0 : ℂ) ∈ spectrum ℂ
-      ((toeplitz (fourierLp (T := 1) ∞ 1)).prodMap
-        (adjoint (toeplitz (fourierLp (T := 1) ∞ 1)))) :=
+      ((toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)).prodMap
+        (adjoint (toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)))) :=
   browderSpectrum_subset_spectrum _ zero_mem_browderSpectrum_toeplitz_prodMap_adjoint
 
 /-- Strict separation `weylSpectrum ℂ (S.prodMap (S†)) ⊂ browderSpectrum ℂ (S.prodMap (S†))`. -/
 theorem weylSpectrum_ssubset_browderSpectrum_toeplitz_prodMap_adjoint :
     weylSpectrum ℂ
-        ((toeplitz (fourierLp (T := 1) ∞ 1)).prodMap
-          (adjoint (toeplitz (fourierLp (T := 1) ∞ 1)))) ⊂
+        ((toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)).prodMap
+          (adjoint (toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)))) ⊂
       browderSpectrum ℂ
-        ((toeplitz (fourierLp (T := 1) ∞ 1)).prodMap
-          (adjoint (toeplitz (fourierLp (T := 1) ∞ 1)))) :=
+        ((toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)).prodMap
+          (adjoint (toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)))) :=
   (weylSpectrum_subset_browderSpectrum _).ssubset_of_mem_notMem
     zero_mem_browderSpectrum_toeplitz_prodMap_adjoint
     zero_notMem_weylSpectrum_toeplitz_prodMap_adjoint
@@ -1167,9 +1166,9 @@ theorem weylSpectrum_ssubset_browderSpectrum_toeplitz_prodMap_adjoint :
 /-- On `HardySpace × HardySpace`, `2 ∉ spectrum ℂ (S.prodMap (S†))`. -/
 theorem two_notMem_spectrum_toeplitz_prodMap_adjoint :
     (2 : ℂ) ∉ spectrum ℂ
-      ((toeplitz (fourierLp (T := 1) ∞ 1)).prodMap
-        (adjoint (toeplitz (fourierLp (T := 1) ∞ 1)))) := by
-  let S := toeplitz (fourierLp (T := 1) ∞ 1)
+      ((toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)).prodMap
+        (adjoint (toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)))) := by
+  let S := toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)
   have hS_norm : ‖S‖ ≤ 1 := opNorm_le_bound _ zero_le_one fun f ↦ by
     simpa only [Nat.cast_one, one_mul] using
       ((isometry_toeplitz_fourierLp_natCast 1).norm_map_of_map_zero (map_zero _) f).le
@@ -1184,13 +1183,13 @@ theorem exists_isCompactOperator_browderSpectrum_add_ne :
     ∃ K : HardySpace × HardySpace →L[ℂ] HardySpace × HardySpace,
       IsCompactOperator K ∧
       browderSpectrum ℂ
-          ((toeplitz (fourierLp (T := 1) ∞ 1)).prodMap
-            (adjoint (toeplitz (fourierLp (T := 1) ∞ 1))) + K) ≠
+          ((toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)).prodMap
+            (adjoint (toeplitz (AddCircle.fourierLp (T := 1) ∞ 1))) + K) ≠
         browderSpectrum ℂ
-          ((toeplitz (fourierLp (T := 1) ∞ 1)).prodMap
-            (adjoint (toeplitz (fourierLp (T := 1) ∞ 1)))) := by
-  let T := (toeplitz (fourierLp (T := 1) ∞ 1)).prodMap
-    (adjoint (toeplitz (fourierLp (T := 1) ∞ 1)))
+          ((toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)).prodMap
+            (adjoint (toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)))) := by
+  let T := (toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)).prodMap
+    (adjoint (toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)))
   have hW : T.IsWeyl :=
     not_not.mp (zero_mem_weylSpectrum_iff.not.mp zero_notMem_weylSpectrum_toeplitz_prodMap_adjoint)
   obtain ⟨U, K, hU, hK, hTK⟩ := isWeyl_iff_exists_isUnit_add_isCompactOperator.mp hW

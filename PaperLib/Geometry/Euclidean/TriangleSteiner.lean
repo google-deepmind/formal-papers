@@ -48,6 +48,11 @@ nondegenerate affine triangles (`Affine.Triangle ℝ P`) in two-dimensional Eucl
   `Affine.Triangle.measureReal_closedInterior_add_ball`.
 * `Affine.Triangle.measureReal_closedInterior_add_closedBall_modelEquilateralTriangle`,
   `Affine.Triangle.measureReal_closedInterior_add_closedBall_rightIsoscelesTriangle`.
+
+## References
+
+* Hengjun Xu, Takashi Goda, *Constructive quasi-uniform sequences over triangles*,
+  arXiv:2511.07909 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -658,7 +663,7 @@ private lemma volumeReal_facetShadow_edge_eq_edgeLength
     have h1 : (p0 : EuclideanSpace ℝ (Fin 2)) + s • u = t.toPolygon i := by
       dsimp [p0]; rw [hs]; exact add_sub_cancel _ _
     have hs_eq : s = Q.innerSupportFun u := by
-      have hp0_u : ⟪(p0 : EuclideanSpace ℝ (Fin 2)), u⟫_ℝ = 0 := (h_ortho _).mp p0.2
+      have hp0_u : ⟪(p0 : EuclideanSpace ℝ (Fin 2)), u⟫_ℝ = 0 := (h_ortho _).mp p0.property
       have hin := congrArg (fun a ↦ ⟪a, u⟫_ℝ) h1
       rw [inner_add_left, hp0_u, zero_add, real_inner_smul_left,
         real_inner_self_eq_norm_sq, hu_norm, one_pow, mul_one, ← hsupp_val] at hin
@@ -695,7 +700,8 @@ private lemma volumeReal_facetShadow_edge_eq_edgeLength
                     rw [hp0_decomp]
                 _ = (y : EuclideanSpace ℝ (Fin 2)) - (p0 : EuclideanSpace ℝ (Fin 2)) :=
                     add_sub_add_right_eq_sub _ _ _
-            rw [hdiff, inner_sub_left, (h_ortho _).mp y.2, (h_ortho _).mp p0.2, sub_zero]
+            rw [hdiff, inner_sub_left, (h_ortho _).mp y.property,
+                (h_ortho _).mp p0.property, sub_zero]
           rw [inner_sub_left, hxu, real_inner_smul_left, he_dir_orth, mul_zero, sub_zero]
         have h2' : ⟪(x - t.toPolygon i) - s • e_dir, w⟫_ℝ = 0 := by
           have h := h2; dsimp [u] at h; rw [real_inner_smul_right] at h

@@ -37,7 +37,9 @@ import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Basic
-import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Linear
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.Poincare
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Moments
 
@@ -75,6 +77,12 @@ standard real product Gaussians and diagonal proper complex Gaussians
 * `integral_star_mul_eq_mul_integral_wirtingerDeriv_properComplex`
 * `integral_norm_sub_integral_sq_le_properComplex`
 * `variance_le_properComplex`
+
+## References
+
+* Hongru Li, Zeyan Zhuang, Zixin Wang, Hengtao He, Shenghui Song, et al., *Task-Oriented
+  Precoding for Edge Inference over Large-Scale MIMO Systems*, arXiv:2607.17877 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

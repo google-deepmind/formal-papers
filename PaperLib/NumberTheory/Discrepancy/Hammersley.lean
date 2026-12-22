@@ -34,6 +34,11 @@ $N \ge 2$, deduced via a general Roth--Halton prefix-lifting inequality from Hal
   `NumberTheory.Discrepancy.one_half_le_linfStarDiscrepancy_hammersleyPoints_two_one`,
   `NumberTheory.Discrepancy.not_linfStarDiscrepancy_hammersleyPoints_two_one_le_mul_log`:
   concrete positive, negative, and boundary witnesses.
+
+## References
+
+* Josef Dick, *Optimal Polynomial Tractability Exponents for the Inverse Star Discrepancy*,
+  arXiv:2607.23571 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

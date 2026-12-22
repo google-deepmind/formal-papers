@@ -72,6 +72,8 @@ preservation theorems, $\star$-SFT definitions, and concrete $(\mathbb{Z}, \math
 - S. El Baghdadi and M. Fontana, *Semistar linkedness and flatness, Prüfer semistar
   multiplication domains*, Comm. Algebra **32** (2004), 1101–1126.
 - R. Gilmer, *Multiplicative Ideal Theory*, Marcel Dekker, 1972.
+* Parviz Sahandi, *Minimal Prime Ideals and Semistar Operations*, arXiv:0809.1307 (2008) (source
+  licensed under CC-PDDC).
 -/
 
 public section
@@ -111,7 +113,7 @@ private lemma inf_eq_bot_iff_of_isFractionRing (E F : Submodule R K) :
   obtain ⟨⟨a, b⟩, hab⟩ := IsLocalization.surj R⁰ e
   obtain ⟨⟨c, d⟩, hcd⟩ := IsLocalization.surj R⁰ f
   have hc0 : c ≠ 0 := fun hc ↦ hf0 <| (mul_eq_zero.mp (hcd.trans (by rw [hc, _root_.map_zero])))
-    |>.resolve_right (IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors d.2)
+    |>.resolve_right (IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors d.property)
   have heq : (c * (b : R)) • e = (a * (d : R)) • f := by
     simp only [Algebra.smul_def, _root_.map_mul]
     calc algebraMap R K c * algebraMap R K (b : R) * e
@@ -122,7 +124,7 @@ private lemma inf_eq_bot_iff_of_isFractionRing (E F : Submodule R K) :
     h ▸ ⟨E.smul_mem _ heE, heq ▸ F.smul_mem _ hfF⟩
   rw [Submodule.mem_bot, Algebra.smul_def, mul_eq_zero] at hmem
   exact IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors
-    (mul_mem (mem_nonZeroDivisors_iff_ne_zero.mpr hc0) b.2) (hmem.resolve_right he0)
+    (mul_mem (mem_nonZeroDivisors_iff_ne_zero.mpr hc0) b.property) (hmem.resolve_right he0)
 
 end BasicHelpers
 
@@ -224,7 +226,7 @@ noncomputable def ofNonzero (f : {E : Submodule R K // E ≠ ⊥} → {E : Submo
     (fun E ↦ by
       by_cases hE : E = ⊥
       · rw [hE, extendNonzero_bot, extendNonzero_bot]
-      · rw [extendNonzero_of_ne_bot f hE, extendNonzero_of_ne_bot f (f ⟨E, hE⟩).2]
+      · rw [extendNonzero_of_ne_bot f hE, extendNonzero_of_ne_bot f (f ⟨E, hE⟩).property]
         exact le_of_eq (congrArg Subtype.val (hidem ⟨E, hE⟩)))
   map_bot' := extendNonzero_bot f
   map_smul' x E := by
@@ -650,7 +652,7 @@ theorem ofSubalgebra_apply_eq_mul (S : Subalgebra R K) (E : Submodule R K) :
   | add _ _ _ _ ha hb => exact (Subalgebra.toSubmodule S * E).add_mem ha hb
   | smul a y _ hy =>
     have hmem : (a : K) * y ∈ Subalgebra.toSubmodule S * (Subalgebra.toSubmodule S * E) :=
-      Submodule.mul_mem_mul (a.2 : (a : K) ∈ Subalgebra.toSubmodule S) hy
+      Submodule.mul_mem_mul (a.property : (a : K) ∈ Subalgebra.toSubmodule S) hy
     have hle : Subalgebra.toSubmodule S * (Subalgebra.toSubmodule S * E) ≤
         Subalgebra.toSubmodule S * E := by
       rw [← mul_assoc]; gcongr; exact Submodule.mul_le.mpr fun _ hu _ hv ↦ S.mul_mem hu hv
@@ -688,19 +690,20 @@ section Finitary
 variable {R K : Type*} [CommRing R] [IsDomain R] [Field K] [Algebra R K] [IsFractionRing R K]
 
 private noncomputable def finitaryFun (s : SemistarOperation R K) (E : Submodule R K) :
-    Submodule R K := ⨆ F : {F : Submodule R K // F ≤ E ∧ F.FG}, s F.1
+    Submodule R K := ⨆ F : {F : Submodule R K // F ≤ E ∧ F.FG}, s F.val
 
 private lemma finitaryFun_le (s : SemistarOperation R K) (E : Submodule R K) :
-    finitaryFun s E ≤ s E := iSup_le fun F ↦ s.mono F.2.1
+    finitaryFun s E ≤ s E := iSup_le fun F ↦ s.mono F.property.1
 
 private lemma mem_finitaryFun_iff {s : SemistarOperation R K} {E : Submodule R K} {x : K} :
     x ∈ finitaryFun s E ↔ ∃ F : Submodule R K, F ≤ E ∧ F.FG ∧ x ∈ s F := by
   have : Nonempty {F : Submodule R K // F ≤ E ∧ F.FG} := ⟨⟨⊥, bot_le, Submodule.fg_bot⟩⟩
-  have hdir : Directed (· ≤ ·) (fun F : {F : Submodule R K // F ≤ E ∧ F.FG} ↦ s F.1) := by
+  have hdir : Directed (· ≤ ·) (fun F : {F : Submodule R K // F ≤ E ∧ F.FG} ↦ s F.val) := by
     rintro ⟨F₁, hF₁E, hFG₁⟩ ⟨F₂, hF₂E, hFG₂⟩
     exact ⟨⟨F₁ ⊔ F₂, sup_le hF₁E hF₂E, hFG₁.sup hFG₂⟩, s.mono le_sup_left, s.mono le_sup_right⟩
   rw [finitaryFun, Submodule.mem_iSup_of_directed _ hdir]
-  exact ⟨fun ⟨F, hx⟩ ↦ ⟨F.1, F.2.1, F.2.2, hx⟩, fun ⟨F, hFE, hFG, hx⟩ ↦ ⟨⟨F, hFE, hFG⟩, hx⟩⟩
+  exact ⟨fun ⟨F, hx⟩ ↦ ⟨F.val, F.property.1, F.property.2, hx⟩, fun ⟨F, hFE, hFG, hx⟩ ↦ ⟨⟨F, hFE,
+    hFG⟩, hx⟩⟩
 
 private lemma le_finitaryFun (s : SemistarOperation R K) (E : Submodule R K) :
     E ≤ finitaryFun s E := fun x hx ↦
@@ -732,7 +735,7 @@ private lemma exists_fg_le_map_span (s : SemistarOperation R K) {E F : Submodule
   classical
   obtain ⟨T, hT⟩ := hF
   choose L hLE hLFG htL using fun t : T ↦
-    mem_finitaryFun_iff.mp (hmem t.1 (hT ▸ Submodule.subset_span t.2))
+    mem_finitaryFun_iff.mp (hmem t.val (hT ▸ Submodule.subset_span t.property))
   refine ⟨T.attach.sup L, Finset.sup_le fun t _ ↦ hLE t,
     fg_finset_sup T.attach L fun t _ ↦ hLFG t, ?_⟩
   rw [← hT, Submodule.span_le]
@@ -763,7 +766,7 @@ noncomputable def finitary (s : SemistarOperation R K) : SemistarOperation R K w
         _ ≤ c • finitaryFun s E := smul_mono_right c hinv
 
 theorem finitary_apply (s : SemistarOperation R K) (E : Submodule R K) :
-    s.finitary E = ⨆ F : {F : Submodule R K // F ≤ E ∧ F.FG}, s F.1 := by rfl
+    s.finitary E = ⨆ F : {F : Submodule R K // F ≤ E ∧ F.FG}, s F.val := by rfl
 
 /-- An element $x \in K$ belongs to `s.finitary E` iff $x \in s F$ for some FG $F \le E$. -/
 theorem mem_finitary_iff {s : SemistarOperation R K} {E : Submodule R K} {x : K} :
@@ -858,7 +861,7 @@ theorem iSup_apply_of_directed {s : SemistarOperation R K} (hs : s.IsFinitary)
   intro x hx; rw [← isFinitary_iff.mp hs] at hx
   obtain ⟨F, hFE, ⟨T, hT⟩, hxF⟩ := mem_finitary_iff.mp hx; classical
   choose f hf using fun t : T ↦
-    (Submodule.mem_iSup_of_directed E hdir).mp (hFE (hT ▸ Submodule.subset_span t.2))
+    (Submodule.mem_iSup_of_directed E hdir).mp (hFE (hT ▸ Submodule.subset_span t.property))
   obtain ⟨i₀, hi₀⟩ := hdir.finset_le (T.attach.image f)
   have hFi₀ : F ≤ E i₀ := by
     rw [← hT, Submodule.span_le]
@@ -970,13 +973,14 @@ private lemma exists_ideal_fg_le_map_eq {I : Ideal R} {F : Submodule R K}
     ∃ J : Ideal R, J.FG ∧ J ≤ I ∧ Submodule.map (Algebra.linearMap R K) J = F := by
   classical
   obtain ⟨U, hU⟩ := hFG
-  choose r hrI hrU using fun u : U ↦ Submodule.mem_map.mp (hFI (hU ▸ Submodule.subset_span u.2))
+  choose r hrI hrU using fun u : U ↦
+    Submodule.mem_map.mp (hFI (hU ▸ Submodule.subset_span u.property))
   let T : Finset R := U.attach.image r
   refine ⟨Ideal.span (T : Set R), ⟨T, rfl⟩, Ideal.span_le.mpr ?_, ?_⟩
   · intro a ha; rw [Finset.mem_coe, Finset.mem_image] at ha; obtain ⟨u, _, rfl⟩ := ha; exact hrI u
   · rw [← hU, Submodule.map_span]; congr 1; ext y; constructor
     · rintro ⟨a, ha, rfl⟩; rw [Finset.mem_coe, Finset.mem_image] at ha
-      obtain ⟨u, _, rfl⟩ := ha; rw [hrU u]; exact u.2
+      obtain ⟨u, _, rfl⟩ := ha; rw [hrU u]; exact u.property
     · exact fun hy ↦ ⟨r ⟨y, hy⟩, Finset.mem_coe.mpr
         (Finset.mem_image.mpr ⟨⟨y, hy⟩, Finset.mem_attach U _, rfl⟩), hrU ⟨y, hy⟩⟩
 
@@ -1123,7 +1127,7 @@ theorem IsQuasiIdeal.sSup_of_isChain {s : SemistarOperation R K} (hs : s.IsFinit
     {c : Set (Ideal R)} (hc : c.Nonempty) (hch : IsChain (· ≤ ·) c)
     (hcq : ∀ I ∈ c, s.IsQuasiIdeal I) : s.IsQuasiIdeal (sSup c) := by
   have : Nonempty c := hc.to_subtype; rw [sSup_eq_iSup']
-  exact IsQuasiIdeal.iSup_of_directed hs hch.directedOn.directed_val fun I ↦ hcq I.1 I.2
+  exact IsQuasiIdeal.iSup_of_directed hs hch.directedOn.directed_val fun I ↦ hcq I.val I.property
 
 /-- Over a Noetherian domain `R`, `s.finitary.idealClosure` agrees with `s.idealClosure`. -/
 theorem idealClosure_finitary_eq_of_isNoetherianRing [IsNoetherianRing R]
@@ -1442,7 +1446,7 @@ theorem tSemistarOperation_dyadic_eq_self :
   refine le_antisymm ?_ ((tSemistarOperation ℤ ℚ).le_self _)
   intro x hx; rw [tSemistarOperation_def, mem_finitary_iff] at hx
   obtain ⟨F, hFD, ⟨T, hT⟩, hxF⟩ := hx
-  choose exp num hexp using fun t : T ↦ hFD (hT ▸ Submodule.subset_span t.2)
+  choose exp num hexp using fun t : T ↦ hFD (hT ▸ Submodule.subset_span t.property)
   let N : ℕ := T.attach.sup exp
   have hpow0 : ((1 / 2 : ℚ) ^ N) ≠ 0 := pow_ne_zero N (by norm_num)
   have hFN : F ≤ ((1 / 2 : ℚ) ^ N) • (1 : Submodule ℤ ℚ) := by

@@ -5,10 +5,12 @@ public import PaperLib.Analysis.LipschitzSelection.Defs
 public import Mathlib.Analysis.InnerProductSpace.Defs
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 
-import PaperLib.Analysis.BanachLocalTheory.GrunbaumProjection
 import PaperLib.Analysis.InnerProductSpace.Kirszbraun
+import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Analysis.Normed.Module.HahnBanach
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 
 /-!
 # Lipschitz Extension Constants on Extended Pseudometric Spaces
@@ -63,6 +65,11 @@ its theory (under standard Lean axioms):
 * `Metric.lipschitzExtConst_le_projectionConstant`,
   `Metric.lipschitzExtConst_le_sqrt_finrank`,
   `Metric.lipschitzExtConst_le_four_div_pi_of_innerProductSpace_finrank_le_two`.
+
+## References
+
+* Pavel Shvartsman, *On the Core of a Low Dimensional Set-Valued Mapping*, arXiv:2102.07609
+  (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -85,7 +92,7 @@ noncomputable def lipschitzExtConst (M X : Type*) [PseudoEMetricSpace M]
     [NormedAddCommGroup X] : ℝ≥0∞ :=
   ⨅ (lam : ℝ≥0) (_ : 0 < lam)
     (_ : ∀ (S : Set M) (f : S → X), lipschitzESeminorm f < ⊤ →
-      ∃ g : M → X, (∀ x : S, g x.1 = f x) ∧
+      ∃ g : M → X, (∀ x : S, g x.val = f x) ∧
         lipschitzESeminorm g ≤ (lam : ℝ≥0∞) * lipschitzESeminorm f), (lam : ℝ≥0∞)
 
 /-- Definitional expansion of `Metric.lipschitzExtConst`. -/
@@ -94,7 +101,7 @@ theorem lipschitzExtConst_def (M X : Type*) [PseudoEMetricSpace M]
     lipschitzExtConst M X =
       ⨅ (lam : ℝ≥0) (_ : 0 < lam)
         (_ : ∀ (S : Set M) (f : S → X), lipschitzESeminorm f < ⊤ →
-          ∃ g : M → X, (∀ x : S, g x.1 = f x) ∧
+          ∃ g : M → X, (∀ x : S, g x.val = f x) ∧
             lipschitzESeminorm g ≤ (lam : ℝ≥0∞) * lipschitzESeminorm f), (lam : ℝ≥0∞) := rfl
 
 section HelperLemmas
@@ -103,13 +110,13 @@ variable {M X : Type*} [PseudoEMetricSpace M] [NormedAddCommGroup X]
 
 /-- Helper: finite-distance reachability to `S` is invariant along finite-distance pairs. -/
 private lemma exists_edist_ne_top_iff {S : Set M} {x y : M} (hxy : edist x y ≠ ⊤) :
-    (∃ s : S, edist x s.1 ≠ ⊤) ↔ (∃ s : S, edist y s.1 ≠ ⊤) := by
+    (∃ s : S, edist x s.val ≠ ⊤) ↔ (∃ s : S, edist y s.val ≠ ⊤) := by
   constructor
   · rintro ⟨s, hs⟩
-    exact ⟨s, ((edist_triangle y x s.1).trans_lt
+    exact ⟨s, ((edist_triangle y x s.val).trans_lt
       (ENNReal.add_lt_top.mpr ⟨(edist_comm y x ▸ hxy).lt_top, hs.lt_top⟩)).ne⟩
   · rintro ⟨s, hs⟩
-    exact ⟨s, ((edist_triangle x y s.1).trans_lt
+    exact ⟨s, ((edist_triangle x y s.val).trans_lt
       (ENNReal.add_lt_top.mpr ⟨hxy.lt_top, hs.lt_top⟩)).ne⟩
 
 /-- Helper: equivalence between `edist` and real `dist` Lipschitz inequalities at finite distance.
@@ -125,7 +132,7 @@ private lemma edist_le_coe_mul_iff {a b : X} {C : ℝ≥0} {x y : M} (hfin : edi
 map on `M` (constant on each finite-distance component meeting `S`, and `0` elsewhere). -/
 private lemma exists_zero_lipschitzESeminorm_extension {S : Set M} {f : S → X}
     (hf : lipschitzESeminorm f = 0) :
-    ∃ g : M → X, (∀ x : S, g x.1 = f x) ∧ lipschitzESeminorm g = 0 := by
+    ∃ g : M → X, (∀ x : S, g x.val = f x) ∧ lipschitzESeminorm g = 0 := by
   classical
   have hfin : ∀ x y : S, edist x y ≠ ⊤ → f x = f y := by
     intro x y hxy
@@ -133,11 +140,11 @@ private lemma exists_zero_lipschitzESeminorm_extension {S : Set M} {f : S → X}
     rw [hf, zero_mul] at hle
     exact edist_eq_zero.mp (nonpos_iff_eq_zero.mp hle)
   let g : M → X := fun x ↦
-    if h : ∃ s : S, edist x s.1 ≠ ⊤ then f h.choose else 0
-  have hg_ext : ∀ x : S, g x.1 = f x := by
+    if h : ∃ s : S, edist x s.val ≠ ⊤ then f h.choose else 0
+  have hg_ext : ∀ x : S, g x.val = f x := by
     intro x
-    have hx : ∃ s : S, edist x.1 s.1 ≠ ⊤ := ⟨x, by simp⟩
-    have hgx : g x.1 = f hx.choose := dite_eq_left hx
+    have hx : ∃ s : S, edist x.val s.val ≠ ⊤ := ⟨x, by simp⟩
+    have hgx : g x.val = f hx.choose := dite_eq_left hx
     rw [hgx]
     exact hfin hx.choose x (by simpa [Subtype.edist_eq, edist_comm] using hx.choose_spec)
   have hg_lip : ∀ L : ℝ≥0, 0 < L → LipschitzWith L g := by
@@ -145,20 +152,20 @@ private lemma exists_zero_lipschitzESeminorm_extension {S : Set M} {f : S → X}
     rcases eq_or_ne (edist x y) ⊤ with htop | hxy
     · rw [htop, ENNReal.mul_top (ENNReal.coe_ne_zero.mpr hL.ne')]; exact le_top
     · have heq : g x = g y := by
-        by_cases hx : ∃ s : S, edist x s.1 ≠ ⊤
-        · have hy : ∃ s : S, edist y s.1 ≠ ⊤ := (exists_edist_ne_top_iff hxy).mp hx
+        by_cases hx : ∃ s : S, edist x s.val ≠ ⊤
+        · have hy : ∃ s : S, edist y s.val ≠ ⊤ := (exists_edist_ne_top_iff hxy).mp hx
           have hgx : g x = f hx.choose := dite_eq_left hx
           have hgy : g y = f hy.choose := dite_eq_left hy
           rw [hgx, hgy]
           refine hfin hx.choose hy.choose ?_
-          have h1 : edist hx.choose.1 x ≠ ⊤ := by
+          have h1 : edist hx.choose.val x ≠ ⊤ := by
             rw [edist_comm]; exact hx.choose_spec
-          have h2 : edist x hy.choose.1 ≠ ⊤ :=
-            ((edist_triangle x y hy.choose.1).trans_lt
+          have h2 : edist x hy.choose.val ≠ ⊤ :=
+            ((edist_triangle x y hy.choose.val).trans_lt
               (ENNReal.add_lt_top.mpr ⟨hxy.lt_top, hy.choose_spec.lt_top⟩)).ne
-          exact ((edist_triangle hx.choose.1 x hy.choose.1).trans_lt
+          exact ((edist_triangle hx.choose.val x hy.choose.val).trans_lt
             (ENNReal.add_lt_top.mpr ⟨h1.lt_top, h2.lt_top⟩)).ne
-        · have hy : ¬ ∃ s : S, edist y s.1 ≠ ⊤ := fun h ↦ hx ((exists_edist_ne_top_iff hxy).mpr h)
+        · have hy : ¬ ∃ s : S, edist y s.val ≠ ⊤ := fun h ↦ hx ((exists_edist_ne_top_iff hxy).mpr h)
           have hgx : g x = 0 := dite_eq_right hx
           have hgy : g y = 0 := dite_eq_right hy
           rw [hgx, hgy]
@@ -178,7 +185,7 @@ theorem lipschitzExtConst_lt_iff {c : ℝ≥0∞} :
     lipschitzExtConst M X < c ↔
       ∃ lam : ℝ≥0, 0 < lam ∧ (lam : ℝ≥0∞) < c ∧
         ∀ (S : Set M) (f : S → X), lipschitzESeminorm f < ⊤ →
-          ∃ g : M → X, (∀ x : S, g x.1 = f x) ∧
+          ∃ g : M → X, (∀ x : S, g x.val = f x) ∧
             lipschitzESeminorm g ≤ (lam : ℝ≥0∞) * lipschitzESeminorm f := by
   rw [lipschitzExtConst_def]
   simp only [iInf_lt_iff]
@@ -190,7 +197,7 @@ theorem le_lipschitzExtConst_iff {c : ℝ≥0∞} :
     c ≤ lipschitzExtConst M X ↔
       ∀ lam : ℝ≥0, 0 < lam →
         (∀ (S : Set M) (f : S → X), lipschitzESeminorm f < ⊤ →
-          ∃ g : M → X, (∀ x : S, g x.1 = f x) ∧
+          ∃ g : M → X, (∀ x : S, g x.val = f x) ∧
             lipschitzESeminorm g ≤ (lam : ℝ≥0∞) * lipschitzESeminorm f) →
         c ≤ (lam : ℝ≥0∞) := by
   rw [lipschitzExtConst_def]
@@ -203,7 +210,7 @@ theorem lipschitzExtConst_le_iff {c : ℝ≥0∞} :
       ∀ ε : ℝ≥0, 0 < ε → c ≠ ⊤ →
         ∃ lam : ℝ≥0, 0 < lam ∧ (lam : ℝ≥0∞) ≤ c + ε ∧
           ∀ (S : Set M) (f : S → X), lipschitzESeminorm f < ⊤ →
-            ∃ g : M → X, (∀ x : S, g x.1 = f x) ∧
+            ∃ g : M → X, (∀ x : S, g x.val = f x) ∧
               lipschitzESeminorm g ≤ (lam : ℝ≥0∞) * lipschitzESeminorm f := by
   constructor
   · intro h ε hε hc
@@ -220,7 +227,7 @@ theorem lipschitzExtConst_le_iff {c : ℝ≥0∞} :
 terms of `LipschitzWith`. -/
 theorem lipschitzExtConst_le_of_forall_lipschitzWith {lam : ℝ≥0} (hlam : 0 < lam)
     (hext : ∀ (S : Set M) (c : ℝ≥0) (f : S → X), LipschitzWith c f →
-      ∃ g : M → X, (∀ x : S, g x.1 = f x) ∧ LipschitzWith (lam * c) g) :
+      ∃ g : M → X, (∀ x : S, g x.val = f x) ∧ LipschitzWith (lam * c) g) :
     lipschitzExtConst M X ≤ (lam : ℝ≥0∞) := by
   rw [lipschitzExtConst_def]
   refine iInf₂_le_of_le lam hlam (iInf_le _ ?_)
@@ -311,7 +318,7 @@ theorem lipschitzExtConst_eq_zero_of_edist_eq_zero_or_top
     refine ENNReal.le_of_forall_pos_le_add fun δ hδ _ ↦ ?_
     rw [zero_add]
     refine lipschitzESeminorm_le_of_lipschitzWith (L := δ) fun x y ↦ ?_
-    rcases h x.1 y.1 with h0 | htop
+    rcases h x.val y.val with h0 | htop
     · have hfin : edist x y ≠ ⊤ := by
         rw [Subtype.edist_eq, h0]; exact ENNReal.zero_ne_top
       have hle := edist_le_lipschitzESeminorm_mul_edist hf.ne hfin
@@ -341,7 +348,7 @@ theorem one_le_lipschitzExtConst [Nontrivial X]
   obtain ⟨v, hv⟩ := exists_ne (0 : X)
   have hxy_ne : x₀ ≠ y₀ := fun h ↦ by simp [h] at hpos
   let S : Set M := {x₀, y₀}
-  let f : S → X := fun z ↦ if z.1 = x₀ then 0 else v
+  let f : S → X := fun z ↦ if z.val = x₀ then 0 else v
   lift edist x₀ y₀ to ℝ≥0 using hlt.ne with d hd
   have hd_pos : 0 < d := ENNReal.coe_pos.mp (hd ▸ hpos)
   have hv_pos : 0 < ‖v‖₊ := nnNorm_pos.mpr hv
@@ -352,7 +359,7 @@ theorem one_le_lipschitzExtConst [Nontrivial X]
     exact div_mul_cancel₀ _ hd_pos.ne'
   have hf_lip : LipschitzWith K f := by
     intro a b
-    rcases a.2 with ha | ha <;> rcases b.2 with hb | hb
+    rcases a.property with ha | ha <;> rcases b.property with hb | hb
     · simp [f, ha, hb]
     · rw [Set.mem_singleton_iff] at hb
       have hfa : f a = 0 := ite_eq_left ha
@@ -408,26 +415,26 @@ variable {M X : Type*} [PseudoEMetricSpace M] [NormedAddCommGroup X] [NormedSpac
 all `n : ℕ`. -/
 private lemma exists_lipschitzWith_extension_of_forall_add_pos [FiniteDimensional ℝ X]
     {S : Set M} {L : ℝ≥0} (hL : 0 < L) {f : S → X}
-    (happrox : ∀ n : ℕ, ∃ g : M → X, (∀ x : S, g x.1 = f x) ∧
+    (happrox : ∀ n : ℕ, ∃ g : M → X, (∀ x : S, g x.val = f x) ∧
       LipschitzWith (L + (1 : ℝ≥0) / (n + 1 : ℕ)) g) :
-    ∃ g : M → X, (∀ x : S, g x.1 = f x) ∧ LipschitzWith L g := by
+    ∃ g : M → X, (∀ x : S, g x.val = f x) ∧ LipschitzWith L g := by
   classical
   have hcomp_ball : ∀ x : M, IsCompact (
-      if h : ∃ s : S, edist x s.1 ≠ ⊤ then
-        Metric.closedBall (f h.choose) (((L + 1 : ℝ≥0) : ℝ) * (edist x h.choose.1).toReal)
+      if h : ∃ s : S, edist x s.val ≠ ⊤ then
+        Metric.closedBall (f h.choose) (((L + 1 : ℝ≥0) : ℝ) * (edist x h.choose.val).toReal)
       else ({0} : Set X)) := by
     intro x
     split_ifs with h
     · exact isCompact_closedBall _ _
     · exact isCompact_singleton
   let B : M → Set X := fun x ↦
-    if h : ∃ s : S, edist x s.1 ≠ ⊤ then
-      Metric.closedBall (f h.choose) (((L + 1 : ℝ≥0) : ℝ) * (edist x h.choose.1).toReal)
+    if h : ∃ s : S, edist x s.val ≠ ⊤ then
+      Metric.closedBall (f h.choose) (((L + 1 : ℝ≥0) : ℝ) * (edist x h.choose.val).toReal)
     else ({0} : Set X)
   let K : Set (M → X) := Set.univ.pi B
   have hK_comp : IsCompact K := isCompact_univ_pi hcomp_ball
   let T : ℕ → Set (M → X) := fun n ↦
-    K ∩ {g : M → X | (∀ x : S, g x.1 = f x) ∧
+    K ∩ {g : M → X | (∀ x : S, g x.val = f x) ∧
       LipschitzWith (L + (1 : ℝ≥0) / (n + 1 : ℕ)) g}
   have hT_anti : ∀ n : ℕ, T (n + 1) ⊆ T n := by
     intro n g ⟨hgK, hg_ext, hg_lip⟩
@@ -437,11 +444,11 @@ private lemma exists_lipschitzWith_extension_of_forall_add_pos [FiniteDimensiona
   have hT_closed : ∀ n : ℕ, IsClosed (T n) := by
     intro n
     have hK_cl : IsClosed K := isClosed_set_pi fun x _ ↦ (hcomp_ball x).isClosed
-    have hext_cl : IsClosed {g : M → X | ∀ x : S, g x.1 = f x} := by
-      have hEq : {g : M → X | ∀ x : S, g x.1 = f x} = ⋂ x : S, {g : M → X | g x.1 = f x} := by
+    have hext_cl : IsClosed {g : M → X | ∀ x : S, g x.val = f x} := by
+      have hEq : {g : M → X | ∀ x : S, g x.val = f x} = ⋂ x : S, {g : M → X | g x.val = f x} := by
         ext g; simp
       rw [hEq]
-      exact isClosed_iInter fun x ↦ isClosed_eq (continuous_apply x.1) continuous_const
+      exact isClosed_iInter fun x ↦ isClosed_eq (continuous_apply x.val) continuous_const
     let C : ℝ≥0 := L + (1 : ℝ≥0) / (n + 1 : ℕ)
     have hC_pos : 0 < C := add_pos_of_pos_of_nonneg hL zero_le
     have hlip_cl : IsClosed {g : M → X | LipschitzWith C g} := by
@@ -458,7 +465,7 @@ private lemma exists_lipschitzWith_extension_of_forall_add_pos [FiniteDimensiona
           exact edist_le_coe_mul_iff hfin
         rw [hset]
         exact isClosed_le ((continuous_apply x).dist (continuous_apply y)) continuous_const
-    have hT_eq : T n = K ∩ ({g : M → X | ∀ x : S, g x.1 = f x} ∩
+    have hT_eq : T n = K ∩ ({g : M → X | ∀ x : S, g x.val = f x} ∩
         {g : M → X | LipschitzWith C g}) := by
       ext g; simp [T, C]
     rw [hT_eq]
@@ -466,7 +473,7 @@ private lemma exists_lipschitzWith_extension_of_forall_add_pos [FiniteDimensiona
   have hT_nonempty : ∀ n : ℕ, (T n).Nonempty := by
     intro n
     obtain ⟨g₀, hg₀_ext, hg₀_lip⟩ := happrox n
-    let g : M → X := fun x ↦ if ∃ s : S, edist x s.1 ≠ ⊤ then g₀ x else 0
+    let g : M → X := fun x ↦ if ∃ s : S, edist x s.val ≠ ⊤ then g₀ x else 0
     have hC_le : L + (1 : ℝ≥0) / (n + 1 : ℕ) ≤ L + 1 := by
       gcongr
       exact div_le_self zero_le_one (by exact_mod_cast Nat.succ_pos n)
@@ -477,26 +484,26 @@ private lemma exists_lipschitzWith_extension_of_forall_add_pos [FiniteDimensiona
       dsimp only [B, g]
       split_ifs with h
       · rw [Metric.mem_closedBall, ← hg₀_ext h.choose]
-        have h1 : edist (g₀ x) (g₀ h.choose.1) ≤ ((L + 1 : ℝ≥0) : ℝ≥0∞) * edist x h.choose.1 :=
-          (hg₀_lip.weaken hC_le) x h.choose.1
+        have h1 : edist (g₀ x) (g₀ h.choose.val) ≤ ((L + 1 : ℝ≥0) : ℝ≥0∞) * edist x h.choose.val :=
+          (hg₀_lip.weaken hC_le) x h.choose.val
         exact (edist_le_coe_mul_iff h.choose_spec).mp h1
       · exact Set.mem_singleton 0
-    have hg_ext : ∀ x : S, g x.1 = f x := by
+    have hg_ext : ∀ x : S, g x.val = f x := by
       intro x
-      have hx : ∃ s : S, edist x.1 s.1 ≠ ⊤ := ⟨x, by simp⟩
-      have hgx : g x.1 = g₀ x.1 := ite_eq_left hx
+      have hx : ∃ s : S, edist x.val s.val ≠ ⊤ := ⟨x, by simp⟩
+      have hgx : g x.val = g₀ x.val := ite_eq_left hx
       rw [hgx, hg₀_ext x]
     have hg_lip : LipschitzWith (L + (1 : ℝ≥0) / (n + 1 : ℕ)) g := by
       intro x y
       rcases eq_or_ne (edist x y) ⊤ with htop | hxy
       · rw [htop, ENNReal.mul_top (ENNReal.coe_ne_zero.mpr hC_pos.ne')]; exact le_top
-      · by_cases hx : ∃ s : S, edist x s.1 ≠ ⊤
-        · have hy : ∃ s : S, edist y s.1 ≠ ⊤ := (exists_edist_ne_top_iff hxy).mp hx
+      · by_cases hx : ∃ s : S, edist x s.val ≠ ⊤
+        · have hy : ∃ s : S, edist y s.val ≠ ⊤ := (exists_edist_ne_top_iff hxy).mp hx
           have hgx : g x = g₀ x := ite_eq_left hx
           have hgy : g y = g₀ y := ite_eq_left hy
           rw [hgx, hgy]
           exact hg₀_lip x y
-        · have hy : ¬ ∃ s : S, edist y s.1 ≠ ⊤ := fun h ↦ hx ((exists_edist_ne_top_iff hxy).mpr h)
+        · have hy : ¬ ∃ s : S, edist y s.val ≠ ⊤ := fun h ↦ hx ((exists_edist_ne_top_iff hxy).mpr h)
           have hgx : g x = 0 := ite_eq_right hx
           have hgy : g y = 0 := ite_eq_right hy
           rw [hgx, hgy, edist_self]
@@ -525,7 +532,7 @@ private lemma exists_lipschitzWith_extension_of_forall_add_pos [FiniteDimensiona
 theorem exists_lipschitzESeminorm_extension_of_lipschitzExtConst_le [FiniteDimensional ℝ X]
     {lam : ℝ≥0} (hlam : 0 < lam) (hconst : lipschitzExtConst M X ≤ (lam : ℝ≥0∞))
     {S : Set M} {f : S → X} (hf : lipschitzESeminorm f < ⊤) :
-    ∃ g : M → X, (∀ x : S, g x.1 = f x) ∧
+    ∃ g : M → X, (∀ x : S, g x.val = f x) ∧
       lipschitzESeminorm g ≤ (lam : ℝ≥0∞) * lipschitzESeminorm f := by
   rcases eq_or_ne (lipschitzESeminorm f) 0 with h0 | hne0
   · obtain ⟨g, hg_ext, hg_zero⟩ := exists_zero_lipschitzESeminorm_extension h0
@@ -533,7 +540,7 @@ theorem exists_lipschitzESeminorm_extension_of_lipschitzExtConst_le [FiniteDimen
   · lift lipschitzESeminorm f to ℝ≥0 using hf.ne with c hc
     have hc_pos : 0 < c := ENNReal.coe_pos.mp (pos_iff_ne_zero.mpr (hc ▸ hne0))
     have hL_pos : 0 < lam * c := mul_pos hlam hc_pos
-    have happrox : ∀ n : ℕ, ∃ g : M → X, (∀ x : S, g x.1 = f x) ∧
+    have happrox : ∀ n : ℕ, ∃ g : M → X, (∀ x : S, g x.val = f x) ∧
         LipschitzWith (lam * c + (1 : ℝ≥0) / (n + 1 : ℕ)) g := by
       intro n
       let ε : ℝ≥0 := ((1 : ℝ≥0) / (n + 1 : ℕ)) / c
@@ -564,10 +571,11 @@ extends to a `(lam * c)`-Lipschitz map `g : M → X`. -/
 theorem exists_lipschitzWith_extension_of_lipschitzExtConst_le [FiniteDimensional ℝ X]
     {lam : ℝ≥0} (hlam : 0 < lam) (hconst : lipschitzExtConst M X ≤ (lam : ℝ≥0∞))
     {S : Set M} {c : ℝ≥0} {f : S → X} (hf : LipschitzWith c f) :
-    ∃ g : M → X, (∀ x : S, g x.1 = f x) ∧ LipschitzWith (lam * c) g := by
+    ∃ g : M → X, (∀ x : S, g x.val = f x) ∧ LipschitzWith (lam * c) g := by
   rcases eq_or_ne c 0 with rfl | hc
   · rcases Set.eq_empty_or_nonempty S with rfl | ⟨s₀, hs₀⟩
-    · exact ⟨fun _ ↦ 0, fun x ↦ x.2.elim, by rw [mul_zero]; exact LipschitzWith.const (0 : X)⟩
+    · exact ⟨fun _ ↦ 0, fun x ↦ x.property.elim,
+        by rw [mul_zero]; exact LipschitzWith.const (0 : X)⟩
     · refine ⟨fun _ ↦ f ⟨s₀, hs₀⟩, fun x ↦ ?_,
         by rw [mul_zero]; exact LipschitzWith.const (f ⟨s₀, hs₀⟩)⟩
       have h0 : edist (f ⟨s₀, hs₀⟩) (f x) ≤ 0 := by simpa using hf ⟨s₀, hs₀⟩ x
@@ -595,82 +603,89 @@ variable {M : Type*} [PseudoEMetricSpace M]
 `c`-Lipschitz map `f : S → ℝ` on `S ⊆ M` extends to a `c`-Lipschitz map `g : M → ℝ`. -/
 theorem exists_lipschitzWith_extension_real {S : Set M} {c : ℝ≥0} {f : S → ℝ}
     (hf : LipschitzWith c f) :
-    ∃ g : M → ℝ, (∀ x : S, g x.1 = f x) ∧ LipschitzWith c g := by
+    ∃ g : M → ℝ, (∀ x : S, g x.val = f x) ∧ LipschitzWith c g := by
   classical
   rcases eq_or_ne c 0 with rfl | hc
   · rcases Set.eq_empty_or_nonempty S with rfl | ⟨s₀, hs₀⟩
-    · exact ⟨fun _ ↦ 0, fun x ↦ x.2.elim, LipschitzWith.const 0⟩
+    · exact ⟨fun _ ↦ 0, fun x ↦ x.property.elim, LipschitzWith.const 0⟩
     · refine ⟨fun _ ↦ f ⟨s₀, hs₀⟩, fun x ↦ ?_, LipschitzWith.const (f ⟨s₀, hs₀⟩)⟩
       have h0 : edist (f ⟨s₀, hs₀⟩) (f x) ≤ 0 := by simpa using hf ⟨s₀, hs₀⟩ x
       exact edist_eq_zero.mp (nonpos_iff_eq_zero.mp h0)
   · have hc_pos : 0 < c := pos_iff_ne_zero.mpr hc
-    have hbdd : ∀ (x : M) (s₀ : S), edist x s₀.1 ≠ ⊤ →
-        BddBelow (Set.range fun s : {s : S // edist x s.1 ≠ ⊤} ↦
-          f s.1 + (c : ℝ) * (edist x s.1.1).toReal) := by
+    have hbdd : ∀ (x : M) (s₀ : S), edist x s₀.val ≠ ⊤ →
+        BddBelow (Set.range fun s : {s : S // edist x s.val ≠ ⊤} ↦
+          f s.val + (c : ℝ) * (edist x s.val.val).toReal) := by
       intro x s₀ hs₀
-      refine ⟨f s₀ - (c : ℝ) * (edist x s₀.1).toReal, ?_⟩
+      refine ⟨f s₀ - (c : ℝ) * (edist x s₀.val).toReal, ?_⟩
       rintro _ ⟨s, rfl⟩
-      have htri : (edist s₀.1 s.1.1).toReal ≤ (edist x s₀.1).toReal + (edist x s.1.1).toReal := by
-        rw [← ENNReal.toReal_add hs₀ s.2]
-        refine ENNReal.toReal_mono (ENNReal.add_ne_top.mpr ⟨hs₀, s.2⟩) ?_
-        simpa [edist_comm x s₀.1] using edist_triangle s₀.1 x s.1.1
-      have hfs : f s₀ - f s.1 ≤ (c : ℝ) * (edist s₀.1 s.1.1).toReal := by
-        have hfin : edist s₀.1 s.1.1 ≠ ⊤ :=
-          ((edist_triangle s₀.1 x s.1.1).trans_lt
-            (ENNReal.add_lt_top.mpr ⟨(edist_comm s₀.1 x ▸ hs₀).lt_top, s.2.lt_top⟩)).ne
-        have hdist : dist (f s₀) (f s.1) ≤ (c : ℝ) * (edist s₀.1 s.1.1).toReal :=
-          (edist_le_coe_mul_iff hfin).mp (by simpa [Subtype.edist_eq] using hf s₀ s.1)
-        exact (le_abs_self (f s₀ - f s.1)).trans (by simpa [Real.dist_eq] using hdist)
+      have htri :
+          (edist s₀.val s.val.val).toReal ≤
+            (edist x s₀.val).toReal + (edist x s.val.val).toReal := by
+        rw [← ENNReal.toReal_add hs₀ s.property]
+        refine ENNReal.toReal_mono (ENNReal.add_ne_top.mpr ⟨hs₀, s.property⟩) ?_
+        simpa [edist_comm x s₀.val] using edist_triangle s₀.val x s.val.val
+      have hfs : f s₀ - f s.val ≤ (c : ℝ) * (edist s₀.val s.val.val).toReal := by
+        have hfin : edist s₀.val s.val.val ≠ ⊤ :=
+          ((edist_triangle s₀.val x s.val.val).trans_lt
+            (ENNReal.add_lt_top.mpr ⟨(edist_comm s₀.val x ▸ hs₀).lt_top, s.property.lt_top⟩)).ne
+        have hdist : dist (f s₀) (f s.val) ≤ (c : ℝ) * (edist s₀.val s.val.val).toReal :=
+          (edist_le_coe_mul_iff hfin).mp (by simpa [Subtype.edist_eq] using hf s₀ s.val)
+        exact (le_abs_self (f s₀ - f s.val)).trans (by simpa [Real.dist_eq] using hdist)
       nlinarith [NNReal.coe_nonneg c]
     let g : M → ℝ := fun x ↦
-      if ∃ s : S, edist x s.1 ≠ ⊤ then
-        ⨅ s : {s : S // edist x s.1 ≠ ⊤}, (f s.1 + (c : ℝ) * (edist x s.1.1).toReal)
+      if ∃ s : S, edist x s.val ≠ ⊤ then
+        ⨅ s : {s : S // edist x s.val ≠ ⊤}, (f s.val + (c : ℝ) * (edist x s.val.val).toReal)
       else 0
-    have hg_ext : ∀ x : S, g x.1 = f x := by
+    have hg_ext : ∀ x : S, g x.val = f x := by
       intro x
-      have hx : ∃ s : S, edist x.1 s.1 ≠ ⊤ := ⟨x, by simp⟩
-      have : Nonempty {s : S // edist x.1 s.1 ≠ ⊤} := ⟨⟨x, by simp⟩⟩
-      have hgx : g x.1 =
-          ⨅ s : {s : S // edist x.1 s.1 ≠ ⊤}, (f s.1 + (c : ℝ) * (edist x.1 s.1.1).toReal) :=
+      have hx : ∃ s : S, edist x.val s.val ≠ ⊤ := ⟨x, by simp⟩
+      have : Nonempty {s : S // edist x.val s.val ≠ ⊤} := ⟨⟨x, by simp⟩⟩
+      have hgx : g x.val =
+          ⨅ s : {s : S // edist x.val s.val ≠ ⊤},
+            (f s.val + (c : ℝ) * (edist x.val s.val.val).toReal) :=
         ite_eq_left hx
       rw [hgx]
       refine le_antisymm ?_ ?_
-      · have hle := ciInf_le (hbdd x.1 x (by simp)) ⟨x, by simp⟩
+      · have hle := ciInf_le (hbdd x.val x (by simp)) ⟨x, by simp⟩
         simpa using hle
       · refine le_ciInf fun s ↦ ?_
-        have hdist : dist (f x) (f s.1) ≤ (c : ℝ) * (edist x.1 s.1.1).toReal :=
-          (edist_le_coe_mul_iff s.2).mp (by simpa [Subtype.edist_eq] using hf x s.1)
-        have hsub : f x - f s.1 ≤ (c : ℝ) * (edist x.1 s.1.1).toReal :=
+        have hdist : dist (f x) (f s.val) ≤ (c : ℝ) * (edist x.val s.val.val).toReal :=
+          (edist_le_coe_mul_iff s.property).mp (by simpa [Subtype.edist_eq] using hf x s.val)
+        have hsub : f x - f s.val ≤ (c : ℝ) * (edist x.val s.val.val).toReal :=
           (le_abs_self _).trans (by simpa [Real.dist_eq] using hdist)
         linarith
     have hg_le_add : ∀ x y : M, edist x y ≠ ⊤ → g x ≤ g y + (c : ℝ) * (edist x y).toReal := by
       intro x y hxy
-      by_cases hx : ∃ s : S, edist x s.1 ≠ ⊤
-      · have hy : ∃ s : S, edist y s.1 ≠ ⊤ := (exists_edist_ne_top_iff hxy).mp hx
+      by_cases hx : ∃ s : S, edist x s.val ≠ ⊤
+      · have hy : ∃ s : S, edist y s.val ≠ ⊤ := (exists_edist_ne_top_iff hxy).mp hx
         have hgx : g x =
-            ⨅ s : {s : S // edist x s.1 ≠ ⊤}, (f s.1 + (c : ℝ) * (edist x s.1.1).toReal) :=
+            ⨅ s : {s : S // edist x s.val ≠ ⊤}, (f s.val + (c : ℝ) * (edist x s.val.val).toReal) :=
           ite_eq_left hx
         have hgy : g y =
-            ⨅ s : {s : S // edist y s.1 ≠ ⊤}, (f s.1 + (c : ℝ) * (edist y s.1.1).toReal) :=
+            ⨅ s : {s : S // edist y s.val ≠ ⊤}, (f s.val + (c : ℝ) * (edist y s.val.val).toReal) :=
           ite_eq_left hy
         rcases hx with ⟨s₀, hs₀⟩
         rcases hy with ⟨t₀, ht₀⟩
-        have : Nonempty {s : S // edist y s.1 ≠ ⊤} := ⟨⟨t₀, ht₀⟩⟩
+        have : Nonempty {s : S // edist y s.val ≠ ⊤} := ⟨⟨t₀, ht₀⟩⟩
         rw [hgx, hgy, ← sub_le_iff_le_add]
         refine le_ciInf fun s ↦ ?_
         rw [sub_le_iff_le_add]
-        have hxs : edist x s.1.1 ≠ ⊤ :=
-          ((edist_triangle x y s.1.1).trans_lt (ENNReal.add_lt_top.mpr ⟨hxy.lt_top, s.2.lt_top⟩)).ne
-        have hci := ciInf_le (hbdd x s₀ hs₀) ⟨s.1, hxs⟩
-        have htri : (edist x s.1.1).toReal ≤ (edist x y).toReal + (edist y s.1.1).toReal := by
-          rw [← ENNReal.toReal_add hxy s.2]
-          exact ENNReal.toReal_mono (ENNReal.add_ne_top.mpr ⟨hxy, s.2⟩) (edist_triangle x y s.1.1)
+        have hxs : edist x s.val.val ≠ ⊤ :=
+          ((edist_triangle x y s.val.val).trans_lt
+            (ENNReal.add_lt_top.mpr ⟨hxy.lt_top, s.property.lt_top⟩)).ne
+        have hci := ciInf_le (hbdd x s₀ hs₀) ⟨s.val, hxs⟩
+        have htri :
+            (edist x s.val.val).toReal ≤ (edist x y).toReal + (edist y s.val.val).toReal := by
+          rw [← ENNReal.toReal_add hxy s.property]
+          exact ENNReal.toReal_mono (ENNReal.add_ne_top.mpr ⟨hxy, s.property⟩)
+            (edist_triangle x y s.val.val)
         calc
-          (⨅ t : {t : S // edist x t.1 ≠ ⊤}, (f t.1 + (c : ℝ) * (edist x t.1.1).toReal))
-            ≤ f s.1 + (c : ℝ) * (edist x s.1.1).toReal := hci
-          _ ≤ f s.1 + (c : ℝ) * ((edist x y).toReal + (edist y s.1.1).toReal) := by gcongr
-          _ = (f s.1 + (c : ℝ) * (edist y s.1.1).toReal) + (c : ℝ) * (edist x y).toReal := by ring
-      · have hy : ¬ ∃ s : S, edist y s.1 ≠ ⊤ := fun h ↦ hx ((exists_edist_ne_top_iff hxy).mpr h)
+          (⨅ t : {t : S // edist x t.val ≠ ⊤}, (f t.val + (c : ℝ) * (edist x t.val.val).toReal))
+            ≤ f s.val + (c : ℝ) * (edist x s.val.val).toReal := hci
+          _ ≤ f s.val + (c : ℝ) * ((edist x y).toReal + (edist y s.val.val).toReal) := by gcongr
+          _ = (f s.val + (c : ℝ) * (edist y s.val.val).toReal) +
+              (c : ℝ) * (edist x y).toReal := by ring
+      · have hy : ¬ ∃ s : S, edist y s.val ≠ ⊤ := fun h ↦ hx ((exists_edist_ne_top_iff hxy).mpr h)
         have hgx : g x = 0 := ite_eq_right hx
         have hgy : g y = 0 := ite_eq_right hy
         rw [hgx, hgy, zero_add]
@@ -700,8 +715,8 @@ theorem lipschitzExtConst_real_eq_one (hM : ∃ x y : M, 0 < edist x y ∧ edist
 type `ι`. -/
 theorem exists_lipschitzWith_extension_piLp_top {ι : Type*} [Fintype ι] {S : Set M} {c : ℝ≥0}
     {f : S → PiLp ⊤ (fun _ : ι ↦ ℝ)} (hf : LipschitzWith c f) :
-    ∃ g : M → PiLp ⊤ (fun _ : ι ↦ ℝ), (∀ x : S, g x.1 = f x) ∧ LipschitzWith c g := by
-  have hcoord : ∀ i : ι, ∃ g : M → ℝ, (∀ x : S, g x.1 = f x i) ∧ LipschitzWith c g := by
+    ∃ g : M → PiLp ⊤ (fun _ : ι ↦ ℝ), (∀ x : S, g x.val = f x) ∧ LipschitzWith c g := by
+  have hcoord : ∀ i : ι, ∃ g : M → ℝ, (∀ x : S, g x.val = f x i) ∧ LipschitzWith c g := by
     intro i
     refine exists_lipschitzWith_extension_real (f := fun x : S ↦ f x i) fun x y ↦ ?_
     exact (PiLp.edist_apply_le (f x) (f y) i).trans (hf x y)
@@ -746,25 +761,25 @@ theorem lipschitzExtConst_innerProductSpace_subtype_le_one {E X : Type*}
     fun S c f hf ↦ by
       classical
       let S' : Set E := Subtype.val '' S
-      have hmem : ∀ z : S', ∃ a : S, a.1.1 = z.1 := fun z ↦ by
-        rcases z.2 with ⟨a, ha, hza⟩
+      have hmem : ∀ z : S', ∃ a : S, a.val.val = z.val := fun z ↦ by
+        rcases z.property with ⟨a, ha, hza⟩
         exact ⟨⟨a, ha⟩, hza⟩
       let liftS : S' → S := fun z ↦ (hmem z).choose
-      have hlift_val : ∀ z : S', (liftS z).1.1 = z.1 := fun z ↦ (hmem z).choose_spec
+      have hlift_val : ∀ z : S', (liftS z).val.val = z.val := fun z ↦ (hmem z).choose_spec
       let f' : S' → X := fun z ↦ f (liftS z)
       have hf' : LipschitzWith c f' := fun x y ↦ by
         have h := hf (liftS x) (liftS y)
         simpa only [Subtype.edist_eq, hlift_val x, hlift_val y] using h
       obtain ⟨G, hG_lip, hG_ext⟩ := InnerProductSpace.exists_lipschitzWith_extension_subtype hf'
-      refine ⟨fun a ↦ G a.1, fun x ↦ ?_, ?_⟩
-      · have hx' : x.1.1 ∈ S' := ⟨x.1, x.2, rfl⟩
-        have hlift_eq : liftS ⟨x.1.1, hx'⟩ = x :=
-          Subtype.ext (Subtype.ext (hlift_val ⟨x.1.1, hx'⟩))
-        have h := hG_ext ⟨x.1.1, hx'⟩
+      refine ⟨fun a ↦ G a.val, fun x ↦ ?_, ?_⟩
+      · have hx' : x.val.val ∈ S' := ⟨x.val, x.property, rfl⟩
+        have hlift_eq : liftS ⟨x.val.val, hx'⟩ = x :=
+          Subtype.ext (Subtype.ext (hlift_val ⟨x.val.val, hx'⟩))
+        have h := hG_ext ⟨x.val.val, hx'⟩
         simpa [f', hlift_eq] using h
       · rw [one_mul]
         intro a b
-        exact hG_lip a.1 b.1
+        exact hG_lip a.val b.val
 
 /-- **Kirszbraun bound on a real inner product space.** For any real inner product space `E` and
 any real Hilbert space `X`, `lipschitzExtConst E X ≤ 1`. -/
@@ -829,13 +844,13 @@ private lemma exists_almost_isometric_piLp_top {X : Type*} [NormedAddCommGroup X
   have hF_ne : Nonempty F := ⟨⟨φ₀, hφ₀F⟩⟩
   let J_lin : X →ₗ[ℝ] PiLp ⊤ (fun _ : F ↦ ℝ) :=
     (WithLp.linearEquiv ⊤ ℝ (F → ℝ)).symm.toLinearMap.comp
-      (LinearMap.pi fun φ : F ↦ φ.1.toLinearMap)
+      (LinearMap.pi fun φ : F ↦ φ.val.toLinearMap)
   have hJ_le : ∀ x : X, ‖J_lin x‖ ≤ 1 * ‖x‖ := by
     intro x
     rw [one_mul, PiLp.norm_eq_ciSup]
     refine ciSup_le fun φ : F ↦ ?_
-    change ‖φ.1 x‖ ≤ ‖x‖
-    exact (φ.1.le_opNorm x).trans_eq (by rw [hF_norm φ.1 φ.2, one_mul])
+    change ‖φ.val x‖ ≤ ‖x‖
+    exact (φ.val.le_opNorm x).trans_eq (by rw [hF_norm φ.val φ.property, one_mul])
   let J : X →L[ℝ] PiLp ⊤ (fun _ : F ↦ ℝ) := J_lin.mkContinuous 1 hJ_le
   refine ⟨F, hF_ne, J, fun x ↦ by simpa [J] using hJ_le x, fun x ↦ ?_⟩
   rcases eq_or_ne x 0 with rfl | hx
@@ -888,7 +903,7 @@ private lemma lipschitzExtConst_le_rieffel_approx {M X : Type*} [PseudoEMetricSp
       simpa [T_fwd] using hJ_le x
   let T_inv : M₀ →L[ℝ] X :=
     eLin.symm.toLinearMap.mkContinuous (1 - ε)⁻¹ fun y ↦ by
-      obtain ⟨x, hx⟩ := y.2
+      obtain ⟨x, hx⟩ := y.property
       have heq : eLin.symm y = x := by
         apply eLin.injective
         rw [eLin.apply_symm_apply]
@@ -1044,14 +1059,407 @@ theorem lipschitzExtConst_le_sqrt_finrank (M X : Type*) [PseudoEMetricSpace M]
   (lipschitzExtConst_le_projectionConstant M X).trans
     (NormedSpace.projectionConstant_le_sqrt_finrank X)
 
+section GrunbaumTwoDim
+
+open scoped RealInnerProductSpace
+
+/-- Helper: vanishing of `∑ cos(2 k π / N)` and `∑ sin(2 k π / N)` for `2 ≤ N`. -/
+private lemma sum_cos_and_sin_two_mul_pi_div_eq_zero {N : ℕ} (hN : 2 ≤ N) :
+    (∑ k : Fin N, Real.cos (2 * ((k : ℝ) * Real.pi / (N : ℝ)))) = 0 ∧
+      (∑ k : Fin N, Real.sin (2 * ((k : ℝ) * Real.pi / (N : ℝ)))) = 0 := by
+  have hN_pos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (show 0 < N by omega)
+  set d : ℝ := 2 * Real.pi / (N : ℝ)
+  have hd2_eq : d / 2 = Real.pi / (N : ℝ) := by dsimp [d]; ring
+  have hd2_lt : d / 2 < Real.pi := by
+    rw [hd2_eq, div_lt_iff₀ hN_pos]
+    have h2 : (2 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN
+    nlinarith [Real.pi_pos]
+  have hsin_ne : 2 * Real.sin (d / 2) ≠ 0 :=
+    mul_ne_zero two_ne_zero (Real.sin_pos_of_pos_of_lt_pi (by rw [hd2_eq]; positivity) hd2_lt).ne'
+  have hNd : (N : ℝ) * d = 2 * Real.pi := mul_div_cancel₀ _ hN_pos.ne'
+  have hargN : ((N : ℝ) - 1 / 2) * d = ((0 : ℝ) - 1 / 2) * d + 2 * Real.pi := by linarith [hNd]
+  constructor
+  · have hmul :
+        2 * Real.sin (d / 2) * ∑ k : Fin N, Real.cos (2 * ((k : ℝ) * Real.pi / (N : ℝ))) = 0 := by
+      rw [Fin.sum_univ_eq_sum_range (fun k : ℕ ↦ Real.cos (2 * ((k : ℝ) * Real.pi / (N : ℝ)))),
+        Finset.mul_sum]
+      let F : ℕ → ℝ := fun k ↦ Real.sin (((k : ℝ) - 1 / 2) * d)
+      have hterm : ∀ k : ℕ,
+          2 * Real.sin (d / 2) * Real.cos (2 * ((k : ℝ) * Real.pi / (N : ℝ))) =
+            F (k + 1) - F k := fun k ↦ by
+        dsimp [F]
+        rw [show (((k + 1 : ℕ) : ℝ) - 1 / 2) * d = (k : ℝ) * d + d / 2 by push_cast; ring,
+          show ((k : ℝ) - 1 / 2) * d = (k : ℝ) * d - d / 2 by ring,
+          show 2 * ((k : ℝ) * Real.pi / (N : ℝ)) = (k : ℝ) * d by dsimp [d]; ring,
+          Real.sin_add, Real.sin_sub]
+        ring
+      simp_rw [hterm]
+      rw [Finset.sum_range_sub F N]
+      dsimp [F]
+      rw [Nat.cast_zero, hargN, Real.sin_add_two_pi, sub_self]
+    exact (mul_eq_zero.mp hmul).resolve_left hsin_ne
+  · have hmul :
+        2 * Real.sin (d / 2) * ∑ k : Fin N, Real.sin (2 * ((k : ℝ) * Real.pi / (N : ℝ))) = 0 := by
+      rw [Fin.sum_univ_eq_sum_range (fun k : ℕ ↦ Real.sin (2 * ((k : ℝ) * Real.pi / (N : ℝ)))),
+        Finset.mul_sum]
+      let G : ℕ → ℝ := fun k ↦ Real.cos (((k : ℝ) - 1 / 2) * d)
+      have hterm : ∀ k : ℕ,
+          2 * Real.sin (d / 2) * Real.sin (2 * ((k : ℝ) * Real.pi / (N : ℝ))) =
+            G k - G (k + 1) := fun k ↦ by
+        dsimp [G]
+        rw [show (((k + 1 : ℕ) : ℝ) - 1 / 2) * d = (k : ℝ) * d + d / 2 by push_cast; ring,
+          show ((k : ℝ) - 1 / 2) * d = (k : ℝ) * d - d / 2 by ring,
+          show 2 * ((k : ℝ) * Real.pi / (N : ℝ)) = (k : ℝ) * d by dsimp [d]; ring,
+          Real.cos_add, Real.cos_sub]
+        ring
+      simp_rw [hterm]
+      rw [Finset.sum_range_sub' G N]
+      dsimp [G]
+      rw [Nat.cast_zero, hargN, Real.cos_add_two_pi, sub_self]
+    exact (mul_eq_zero.mp hmul).resolve_left hsin_ne
+
+/-- Helper: tight discrete Fourier frame reconstruction on `EuclideanSpace ℝ (Fin 2)` using `N ≥ 2`
+equally spaced unit vectors on the upper semicircle. -/
+private lemma two_div_smul_sum_inner_smul_unitCircle {N : ℕ} (hN : 2 ≤ N)
+    (y : EuclideanSpace ℝ (Fin 2)) :
+    let θ : Fin N → ℝ := fun k ↦ (k : ℝ) * Real.pi / (N : ℝ)
+    let u : Fin N → EuclideanSpace ℝ (Fin 2) :=
+      fun k ↦ WithLp.toLp 2 ![Real.cos (θ k), Real.sin (θ k)]
+    (2 / (N : ℝ)) • ∑ k : Fin N, ⟪u k, y⟫ • u k = y := by
+  intro θ u
+  have hN_ne : (N : ℝ) ≠ 0 := by exact_mod_cast (show N ≠ 0 by omega)
+  obtain ⟨hcos2, hsin2⟩ := sum_cos_and_sin_two_mul_pi_div_eq_zero hN
+  have hcos_sq : (∑ k : Fin N, Real.cos (θ k) ^ 2) = (N : ℝ) / 2 := by
+    have hpt : ∀ k : Fin N, Real.cos (θ k) ^ 2 = (1 + Real.cos (2 * θ k)) / 2 := fun k ↦ by
+      rw [Real.cos_two_mul]; ring
+    simp_rw [hpt, ← Finset.sum_div, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ,
+      Fintype.card_fin, nsmul_eq_mul, mul_one]
+    change ((N : ℝ) + ∑ k : Fin N, Real.cos (2 * ((k : ℝ) * Real.pi / (N : ℝ)))) / 2 = (N : ℝ) / 2
+    rw [hcos2, add_zero]
+  have hsin_sq : (∑ k : Fin N, Real.sin (θ k) ^ 2) = (N : ℝ) / 2 := by
+    have hpt : ∀ k : Fin N, Real.sin (θ k) ^ 2 = (1 - Real.cos (2 * θ k)) / 2 := fun k ↦ by
+      linarith [Real.cos_two_mul (θ k), Real.sin_sq_add_cos_sq (θ k)]
+    simp_rw [hpt, ← Finset.sum_div, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ,
+      Fintype.card_fin, nsmul_eq_mul, mul_one]
+    change ((N : ℝ) - ∑ k : Fin N, Real.cos (2 * ((k : ℝ) * Real.pi / (N : ℝ)))) / 2 = (N : ℝ) / 2
+    rw [hcos2, sub_zero]
+  have hcos_sin : (∑ k : Fin N, Real.cos (θ k) * Real.sin (θ k)) = 0 := by
+    have hpt : ∀ k : Fin N, Real.cos (θ k) * Real.sin (θ k) = Real.sin (2 * θ k) / 2 := fun k ↦ by
+      rw [Real.sin_two_mul]; ring
+    simp_rw [hpt, ← Finset.sum_div]
+    change (∑ k : Fin N, Real.sin (2 * ((k : ℝ) * Real.pi / (N : ℝ)))) / 2 = 0
+    rw [hsin2, zero_div]
+  have hinner : ∀ k : Fin N, ⟪u k, y⟫ = y.ofLp 0 * Real.cos (θ k) + y.ofLp 1 * Real.sin (θ k) :=
+    fun k ↦ by rw [PiLp.inner_apply, Fin.sum_univ_two]; simp [u, mul_comm]
+  ext i
+  fin_cases i
+  · change (((2 / (N : ℝ)) • ∑ k : Fin N, ⟪u k, y⟫ • u k).ofLp 0) = y.ofLp 0
+    have hlhs : (((2 / (N : ℝ)) • ∑ k : Fin N, ⟪u k, y⟫ • u k).ofLp 0) =
+        (2 / (N : ℝ)) * ∑ k : Fin N, ⟪u k, y⟫ * Real.cos (θ k) := by simp [u, θ]
+    have hrew : (∑ k : Fin N, ⟪u k, y⟫ * Real.cos (θ k)) =
+        y.ofLp 0 * (∑ k : Fin N, Real.cos (θ k) ^ 2) +
+          y.ofLp 1 * (∑ k : Fin N, Real.cos (θ k) * Real.sin (θ k)) := by
+      rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
+      exact Finset.sum_congr rfl fun k _ ↦ by rw [hinner k]; ring
+    rw [hlhs, hrew, hcos_sq, hcos_sin]; field_simp [hN_ne]; ring
+  · change (((2 / (N : ℝ)) • ∑ k : Fin N, ⟪u k, y⟫ • u k).ofLp 1) = y.ofLp 1
+    have hlhs : (((2 / (N : ℝ)) • ∑ k : Fin N, ⟪u k, y⟫ • u k).ofLp 1) =
+        (2 / (N : ℝ)) * ∑ k : Fin N, ⟪u k, y⟫ * Real.sin (θ k) := by simp [u, θ]
+    have hrew : (∑ k : Fin N, ⟪u k, y⟫ * Real.sin (θ k)) =
+        y.ofLp 0 * (∑ k : Fin N, Real.cos (θ k) * Real.sin (θ k)) +
+          y.ofLp 1 * (∑ k : Fin N, Real.sin (θ k) ^ 2) := by
+      rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
+      exact Finset.sum_congr rfl fun k _ ↦ by rw [hinner k]; ring
+    rw [hlhs, hrew, hcos_sin, hsin_sq]; field_simp [hN_ne]; ring
+
+/-- Helper: polar angle representation of any vector `w : EuclideanSpace ℝ (Fin 2)`. -/
+private lemma exists_angle_of_euclidean_fin_two (w : EuclideanSpace ℝ (Fin 2)) :
+    ∃ α : ℝ, w.ofLp 0 = ‖w‖ * Real.cos α ∧ w.ofLp 1 = ‖w‖ * Real.sin α := by
+  by_cases hw : w = 0
+  · exact ⟨0, by simp [hw], by simp [hw]⟩
+  have hw_pos : 0 < ‖w‖ := norm_pos_iff.2 hw
+  set a : ℝ := w.ofLp 0 / ‖w‖
+  set b : ℝ := w.ofLp 1 / ‖w‖
+  have hab : a ^ 2 + b ^ 2 = 1 := by
+    have hsq : w.ofLp 0 ^ 2 + w.ofLp 1 ^ 2 = ‖w‖ ^ 2 := by
+      simp [PiLp.norm_sq_eq_of_L2, Fin.sum_univ_two]
+    dsimp [a, b]
+    rw [div_pow, div_pow, ← add_div, hsq, div_self (pow_ne_zero 2 hw_pos.ne')]
+  have hcos : Real.cos (Real.arccos a) = a :=
+    Real.cos_arccos (by nlinarith [sq_nonneg b]) (by nlinarith [sq_nonneg b])
+  have hsin : Real.sin (Real.arccos a) = |b| := by
+    rw [Real.sin_arccos, show 1 - a ^ 2 = b ^ 2 by linarith, Real.sqrt_sq_eq_abs]
+  rcases le_or_gt 0 b with hb | hb
+  · exact ⟨Real.arccos a, by rw [hcos]; exact (mul_div_cancel₀ _ hw_pos.ne').symm,
+      by rw [hsin, abs_of_nonneg hb]; exact (mul_div_cancel₀ _ hw_pos.ne').symm⟩
+  · exact ⟨-Real.arccos a, by rw [Real.cos_neg, hcos]; exact (mul_div_cancel₀ _ hw_pos.ne').symm,
+      by rw [Real.sin_neg, hsin, abs_of_neg hb, neg_neg]; exact (mul_div_cancel₀ _ hw_pos.ne').symm⟩
+
+/-- Helper: exact telescoping upper bound `∑_{k=0}^{N-1} |cos(k π / N - α)| ≤ 1 / sin(π / (2 N))`
+for every `1 ≤ N` and every phase `α : ℝ`. -/
+private lemma sum_abs_cos_pi_div_le {N : ℕ} (hN : 1 ≤ N) (α : ℝ) :
+    (∑ k : Fin N, |Real.cos ((k : ℝ) * Real.pi / (N : ℝ) - α)|) ≤
+      1 / Real.sin (Real.pi / (2 * (N : ℝ))) := by
+  have hN_pos_nat : 0 < N := by omega
+  have hN_pos : (0 : ℝ) < (N : ℝ) := Nat.cast_pos.2 hN_pos_nat
+  set h : ℝ := Real.pi / (N : ℝ)
+  have hh_pos : 0 < h := div_pos Real.pi_pos hN_pos
+  have hNh : (N : ℝ) * h = Real.pi := mul_div_cancel₀ _ hN_pos.ne'
+  set m : ℤ := ⌈(α - Real.pi / 2) / h⌉
+  set γ : ℝ := (m : ℝ) * h - (α - Real.pi / 2)
+  have hγ_nonneg : 0 ≤ γ := by
+    have := (div_le_iff₀ hh_pos).1 (Int.le_ceil ((α - Real.pi / 2) / h))
+    dsimp [γ]; linarith
+  have hγ_lt : γ < h := by
+    have hmul := mul_lt_mul_of_pos_right (Int.ceil_lt_add_one ((α - Real.pi / 2) / h)) hh_pos
+    rw [add_mul, div_mul_cancel₀ _ hh_pos.ne', one_mul] at hmul
+    dsimp [γ]; linarith
+  set r : ℕ := (m % (N : ℤ)).toNat
+  have hr_cast : (r : ℤ) = m % (N : ℤ) := Int.toNat_of_nonneg (Int.emod_nonneg m (by positivity))
+  have hr_lt : r < N := by
+    have := Int.emod_lt_of_pos m (by positivity : (0 : ℤ) < (N : ℤ))
+    omega
+  let e : Fin N ≃ Fin N :=
+    { toFun := fun j ↦ ⟨(j.val + r) % N, Nat.mod_lt _ hN_pos_nat⟩
+      invFun := fun k ↦ ⟨(k.val + (N - r)) % N, Nat.mod_lt _ hN_pos_nat⟩
+      left_inv := fun j ↦ by
+        ext; simp only [Nat.mod_add_mod]
+        rw [show j.val + r + (N - r) = j.val + N by omega, Nat.add_mod_right,
+          Nat.mod_eq_of_lt j.isLt]
+      right_inv := fun k ↦ by
+        ext; simp only [Nat.mod_add_mod]
+        rw [show k.val + (N - r) + r = k.val + N by omega, Nat.add_mod_right,
+          Nat.mod_eq_of_lt k.isLt] }
+  have hper : Function.Periodic (fun t : ℝ ↦ |Real.cos t|) Real.pi := fun t ↦ by
+    simp [Real.cos_add_pi]
+  have hreindex :
+      (∑ k : Fin N, |Real.cos ((k : ℝ) * Real.pi / (N : ℝ) - α)|) =
+        ∑ j : Fin N, Real.cos (-Real.pi / 2 + γ + (j : ℝ) * h) := by
+    rw [← Equiv.sum_comp e]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    set q : ℤ := m / (N : ℤ) + ((j.val + r) / N : ℕ)
+    have hq_real : (m : ℝ) + (j.val : ℝ) = (q : ℝ) * (N : ℝ) + ((e j).val : ℝ) := by
+      have hq_z : m + (j.val : ℤ) = q * (N : ℤ) + ((e j).val : ℤ) := by
+        have hm_div : (N : ℤ) * (m / (N : ℤ)) + m % (N : ℤ) = m :=
+          EuclideanDomain.div_add_mod m (N : ℤ)
+        have hj_div : (N : ℤ) * (((j.val + r) / N : ℕ) : ℤ) + ((e j).val : ℤ) =
+            (j.val : ℤ) + (r : ℤ) := by
+          exact_mod_cast Nat.div_add_mod (j.val + r) N
+        dsimp only [q]
+        rw [add_mul, mul_comm (m / (N : ℤ)), mul_comm (((j.val + r) / N : ℕ) : ℤ)]
+        linarith [hm_div, hr_cast, hj_div]
+      exact_mod_cast hq_z
+    have harg :
+        -Real.pi / 2 + γ + (j : ℝ) * h =
+          (((e j).val : ℝ) * Real.pi / (N : ℝ) - α) + (q : ℝ) * Real.pi := by
+      have h1 : ((e j).val : ℝ) * Real.pi / (N : ℝ) = ((e j).val : ℝ) * h := by dsimp [h]; ring
+      have h2 : (q : ℝ) * Real.pi = (q : ℝ) * ((N : ℝ) * h) := by rw [hNh]
+      rw [h1, h2]
+      dsimp [γ]
+      calc
+        -Real.pi / 2 + ((m : ℝ) * h - (α - Real.pi / 2)) + (j.val : ℝ) * h
+          = ((m : ℝ) + (j.val : ℝ)) * h - α := by ring
+        _ = ((q : ℝ) * (N : ℝ) + ((e j).val : ℝ)) * h - α := by rw [hq_real]
+        _ = ((e j).val : ℝ) * h - α + (q : ℝ) * ((N : ℝ) * h) := by ring
+    have hmem : -Real.pi / 2 + γ + (j : ℝ) * h ∈ Set.Icc (-(Real.pi / 2)) (Real.pi / 2) := by
+      refine ⟨by nlinarith [Nat.cast_nonneg (α := ℝ) j.val, hh_pos], ?_⟩
+      have hj1 : ((j.val : ℝ) + 1) ≤ (N : ℝ) := by exact_mod_cast j.isLt
+      have := mul_le_mul_of_nonneg_right hj1 hh_pos.le
+      linarith [hNh, hγ_lt]
+    have habs :
+        |Real.cos (((e j).val : ℝ) * Real.pi / (N : ℝ) - α)| =
+          |Real.cos (-Real.pi / 2 + γ + (j : ℝ) * h)| := by
+      rw [harg]
+      exact (hper.int_mul q _).symm
+    rw [habs, abs_of_nonneg (Real.cos_nonneg_of_mem_Icc hmem)]
+  rw [hreindex, Fin.sum_univ_eq_sum_range (fun j : ℕ ↦ Real.cos (-Real.pi / 2 + γ + (j : ℝ) * h))]
+  have hh2_eq : h / 2 = Real.pi / (2 * (N : ℝ)) := by dsimp [h]; ring
+  have hh2_lt : h / 2 < Real.pi := by
+    have hle : h ≤ Real.pi := div_le_self Real.pi_pos.le (by exact_mod_cast hN)
+    linarith [Real.pi_pos]
+  have hsin_pos : 0 < Real.sin (h / 2) := Real.sin_pos_of_pos_of_lt_pi (by positivity) hh2_lt
+  have htel :
+      2 * Real.sin (h / 2) *
+          ∑ j ∈ Finset.range N, Real.cos (-Real.pi / 2 + γ + (j : ℝ) * h) ≤ 2 := by
+    rw [Finset.mul_sum]
+    let F : ℕ → ℝ := fun j ↦ Real.sin (-Real.pi / 2 + γ + ((j : ℝ) - 1 / 2) * h)
+    have hterm : ∀ j : ℕ,
+        2 * Real.sin (h / 2) * Real.cos (-Real.pi / 2 + γ + (j : ℝ) * h) =
+          F (j + 1) - F j := fun j ↦ by
+      dsimp [F]
+      rw [show -Real.pi / 2 + γ + (((j + 1 : ℕ) : ℝ) - 1 / 2) * h =
+            (-Real.pi / 2 + γ + (j : ℝ) * h) + h / 2 by push_cast; ring,
+        show -Real.pi / 2 + γ + ((j : ℝ) - 1 / 2) * h =
+            (-Real.pi / 2 + γ + (j : ℝ) * h) - h / 2 by ring,
+        Real.sin_add, Real.sin_sub]
+      ring
+    simp_rw [hterm]
+    rw [Finset.sum_range_sub F N]
+    dsimp [F]
+    rw [show -Real.pi / 2 + γ + ((N : ℝ) - 1 / 2) * h = (γ - h / 2) + Real.pi / 2 by linarith [hNh],
+      show -Real.pi / 2 + γ + (((0 : ℕ) : ℝ) - 1 / 2) * h = (γ - h / 2) - Real.pi / 2 by
+        push_cast; ring,
+      Real.sin_add_pi_div_two, Real.sin_sub_pi_div_two]
+    linarith [Real.cos_le_one (γ - h / 2)]
+  rw [← hh2_eq, le_div_iff₀ hsin_pos]
+  linarith
+
+/-- Helper: discrete Fourier + McShane–Whitney upper bound on `EuclideanSpace ℝ (Fin 2)` for every
+`2 ≤ N`. -/
+private lemma lipschitzExtConst_euclidean_fin_two_le_of_nat {M : Type*} [PseudoEMetricSpace M]
+    {N : ℕ} (hN : 2 ≤ N) :
+    lipschitzExtConst M (EuclideanSpace ℝ (Fin 2)) ≤
+      ENNReal.ofReal (2 / ((N : ℝ) * Real.sin (Real.pi / (2 * (N : ℝ))))) := by
+  have hN_pos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (show 0 < N by omega)
+  have hx_lt : Real.pi / (2 * (N : ℝ)) < Real.pi := by
+    rw [div_lt_iff₀ (by positivity : 0 < 2 * (N : ℝ))]
+    have h2 : (2 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN
+    nlinarith [Real.pi_pos]
+  have hsin_pos : 0 < Real.sin (Real.pi / (2 * (N : ℝ))) :=
+    Real.sin_pos_of_pos_of_lt_pi (by positivity) hx_lt
+  let lam_real : ℝ := 2 / ((N : ℝ) * Real.sin (Real.pi / (2 * (N : ℝ))))
+  have hlam_pos : 0 < lam_real := by positivity
+  let lam : ℝ≥0 := ⟨lam_real, hlam_pos.le⟩
+  have hlam_coe : (lam : ℝ≥0∞) = ENNReal.ofReal lam_real := by rw [← ENNReal.ofReal_coe_nnreal]; rfl
+  rw [← hlam_coe]
+  refine lipschitzExtConst_le_of_forall_lipschitzWith (lam := lam) hlam_pos fun S c f hf ↦ ?_
+  let θ : Fin N → ℝ := fun k ↦ (k : ℝ) * Real.pi / (N : ℝ)
+  let u : Fin N → EuclideanSpace ℝ (Fin 2) :=
+    fun k ↦ WithLp.toLp 2 ![Real.cos (θ k), Real.sin (θ k)]
+  have hu_norm : ∀ k : Fin N, ‖u k‖ = 1 := fun k ↦ by
+    rw [PiLp.norm_eq_of_L2, Fin.sum_univ_two]; simp [u, Real.cos_sq_add_sin_sq]
+  have hcoord : ∀ k : Fin N,
+      ∃ g : M → ℝ, (∀ x : S, g x.val = ⟪u k, f x⟫) ∧ LipschitzWith c g := by
+    intro k
+    refine exists_lipschitzWith_extension_real (f := fun x : S ↦ ⟪u k, f x⟫) fun x y ↦ ?_
+    have hdist : dist ⟪u k, f x⟫ ⟪u k, f y⟫ ≤ dist (f x) (f y) := by
+      rw [Real.dist_eq, dist_eq_norm, ← inner_sub_right]
+      exact (abs_real_inner_le_norm _ _).trans_eq (by rw [hu_norm k, one_mul])
+    exact (by simpa [edist_dist] using ENNReal.ofReal_le_ofReal hdist :
+      edist ⟪u k, f x⟫ ⟪u k, f y⟫ ≤ edist (f x) (f y)).trans (hf x y)
+  choose g hg_ext hg_lip using hcoord
+  let G : M → EuclideanSpace ℝ (Fin 2) := fun x ↦ (2 / (N : ℝ)) • ∑ k : Fin N, (g k x) • u k
+  refine ⟨G, fun x ↦ ?_, fun x y ↦ ?_⟩
+  · dsimp only [G]
+    rw [Finset.sum_congr rfl fun k _ ↦ by rw [hg_ext k x]]
+    exact two_div_smul_sum_inner_smul_unitCircle hN (f x)
+  · rcases eq_or_ne c 0 with rfl | hc
+    · have hgeq : ∀ k : Fin N, g k x = g k y := fun k ↦
+        edist_eq_zero.mp (nonpos_iff_eq_zero.mp (by simpa using hg_lip k x y))
+      have hGeq : G x = G y := by
+        dsimp only [G]
+        congr 1
+        exact Finset.sum_congr rfl fun k _ ↦ by rw [hgeq k]
+      rw [hGeq, edist_self]; exact zero_le
+    · rcases eq_or_ne (edist x y) ⊤ with htop | hxy
+      · have hpos : (0 : ℝ≥0) < lam * c := mul_pos hlam_pos (pos_iff_ne_zero.mpr hc)
+        rw [htop, ENNReal.mul_top (ENNReal.coe_ne_zero.mpr hpos.ne')]; exact le_top
+      · rw [edist_le_coe_mul_iff hxy, dist_eq_norm]
+        set w : EuclideanSpace ℝ (Fin 2) := G x - G y
+        obtain ⟨α, hw0, hw1⟩ := exists_angle_of_euclidean_fin_two w
+        let vα : EuclideanSpace ℝ (Fin 2) := WithLp.toLp 2 ![Real.cos α, Real.sin α]
+        have hw_inner : ‖w‖ = ⟪w, vα⟫ := by
+          rw [PiLp.inner_apply, Fin.sum_univ_two]
+          simp only [vα, Matrix.cons_val_zero, Matrix.cons_val_one, RCLike.inner_apply,
+            conj_trivial, hw0, hw1]
+          calc ‖w‖ = ‖w‖ * (Real.cos α ^ 2 + Real.sin α ^ 2) := by
+                rw [Real.cos_sq_add_sin_sq, mul_one]
+            _ = _ := by ring
+        have hw_proj :
+            ⟪w, vα⟫ = (2 / (N : ℝ)) * ∑ k : Fin N, (g k x - g k y) * Real.cos (θ k - α) := by
+          have hw_eq : w = (2 / (N : ℝ)) • ∑ k : Fin N, (g k x - g k y) • u k := by
+            dsimp only [w, G]
+            rw [← smul_sub, ← Finset.sum_sub_distrib]
+            congr 1; exact Finset.sum_congr rfl fun k _ ↦ (sub_smul _ _ _).symm
+          rw [hw_eq, real_inner_smul_left, sum_inner]
+          congr 1
+          refine Finset.sum_congr rfl fun k _ ↦ ?_
+          rw [real_inner_smul_left, PiLp.inner_apply, Fin.sum_univ_two]
+          simp only [u, vα, Matrix.cons_val_zero, Matrix.cons_val_one, RCLike.inner_apply,
+            conj_trivial, Real.cos_sub]
+          ring
+        have hterm : ∀ k : Fin N,
+            (g k x - g k y) * Real.cos (θ k - α) ≤
+              |Real.cos (θ k - α)| * ((c : ℝ) * (edist x y).toReal) := fun k ↦ by
+          have hgdist : |g k x - g k y| ≤ (c : ℝ) * (edist x y).toReal := by
+            simpa [Real.dist_eq] using (edist_le_coe_mul_iff hxy).mp (hg_lip k x y)
+          calc (g k x - g k y) * Real.cos (θ k - α)
+              ≤ |(g k x - g k y) * Real.cos (θ k - α)| := le_abs_self _
+            _ = |g k x - g k y| * |Real.cos (θ k - α)| := abs_mul _ _
+            _ ≤ ((c : ℝ) * (edist x y).toReal) * |Real.cos (θ k - α)| :=
+                mul_le_mul_of_nonneg_right hgdist (abs_nonneg _)
+            _ = |Real.cos (θ k - α)| * ((c : ℝ) * (edist x y).toReal) := mul_comm _ _
+        calc ‖w‖ = ⟪w, vα⟫ := hw_inner
+          _ = (2 / (N : ℝ)) * ∑ k : Fin N, (g k x - g k y) * Real.cos (θ k - α) := hw_proj
+          _ ≤ (2 / (N : ℝ)) * ∑ k : Fin N,
+                |Real.cos (θ k - α)| * ((c : ℝ) * (edist x y).toReal) :=
+              mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun k _ ↦ hterm k) (by positivity)
+          _ = ((2 / (N : ℝ)) * ∑ k : Fin N, |Real.cos (θ k - α)|) *
+                ((c : ℝ) * (edist x y).toReal) := by rw [← Finset.sum_mul, mul_assoc]
+          _ ≤ ((2 / (N : ℝ)) * (1 / Real.sin (Real.pi / (2 * (N : ℝ))))) *
+                ((c : ℝ) * (edist x y).toReal) :=
+              mul_le_mul_of_nonneg_right
+                (mul_le_mul_of_nonneg_left (sum_abs_cos_pi_div_le (by omega) α) (by positivity))
+                (mul_nonneg (NNReal.coe_nonneg c) ENNReal.toReal_nonneg)
+          _ = ((lam * c : ℝ≥0) : ℝ) * (edist x y).toReal := by
+              rw [NNReal.coe_mul, show (lam : ℝ) = lam_real from rfl]; dsimp [lam_real]; ring
+
 /-- **Grünbaum–Rieffel bound (standard Lean axioms only).** Every real inner product space `X` with
 `Module.finrank ℝ X ≤ 2` satisfies `lipschitzExtConst M X ≤ ENNReal.ofReal (4 / Real.pi)`. -/
 theorem lipschitzExtConst_le_four_div_pi_of_innerProductSpace_finrank_le_two (M X : Type*)
     [PseudoEMetricSpace M] [NormedAddCommGroup X] [InnerProductSpace ℝ X] [FiniteDimensional ℝ X]
     (h : Module.finrank ℝ X ≤ 2) :
-    lipschitzExtConst M X ≤ ENNReal.ofReal (4 / Real.pi) :=
-  (lipschitzExtConst_le_projectionConstant M X).trans
-    (NormedSpace.projectionConstant_le_four_div_pi_of_innerProductSpace_finrank_le_two h)
+    lipschitzExtConst M X ≤ ENNReal.ofReal (4 / Real.pi) := by
+  rcases (show Module.finrank ℝ X ≤ 1 ∨ Module.finrank ℝ X = 2 by omega) with h1 | h2
+  · refine (lipschitzExtConst_le_sqrt_finrank M X).trans (ENNReal.ofReal_le_ofReal ?_)
+    exact (Real.sqrt_le_one.mpr (by exact_mod_cast h1)).trans
+      ((one_le_div Real.pi_pos).2 Real.pi_le_four)
+  · let U : X ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin 2) :=
+      ((stdOrthonormalBasis ℝ X).reindex (finCongr h2)).repr
+    rw [U.lipschitzExtConst_eq]
+    refine ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_
+    have hε_pos : (0 : ℝ) < (ε : ℝ) := NNReal.coe_pos.2 hε
+    let δ : ℝ := (ε : ℝ) / (4 / Real.pi + (ε : ℝ))
+    have hδ_pos : 0 < δ := by positivity
+    have h1δ_eq : 1 - δ = (4 / Real.pi) / (4 / Real.pi + (ε : ℝ)) := by
+      dsimp [δ]; field_simp [Real.pi_ne_zero]; ring
+    have h1δ_pos : 0 < 1 - δ := by rw [h1δ_eq]; positivity
+    obtain ⟨n, hn⟩ := exists_nat_gt (Real.pi ^ 2 / (24 * δ))
+    set N : ℕ := max 2 n
+    have hN2 : 2 ≤ N := le_max_left 2 n
+    have hN_pos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (show 0 < N by omega)
+    have hN_gt : Real.pi ^ 2 / (24 * δ) < (N : ℝ) :=
+      hn.trans_le (by exact_mod_cast le_max_right 2 n)
+    set x : ℝ := Real.pi / (2 * (N : ℝ))
+    have hx_pos : 0 < x := by positivity
+    have hx2_lt : x ^ 2 / 6 < δ := by
+      have hN1 : (1 : ℝ) ≤ (N : ℝ) := by exact_mod_cast (show 1 ≤ N by omega)
+      have h1 : Real.pi ^ 2 < 24 * δ * (N : ℝ) := by
+        have := (div_lt_iff₀ (by positivity : 0 < 24 * δ)).1 hN_gt; linarith
+      have h2 : Real.pi ^ 2 < 24 * δ * (N : ℝ) ^ 2 :=
+        h1.trans_le (mul_le_mul_of_nonneg_left (by nlinarith) (by positivity))
+      dsimp [x]; rw [div_pow, div_div, div_lt_iff₀ (by positivity : 0 < (2 * (N : ℝ)) ^ 2 * 6)]
+      nlinarith
+    have hsin_gt : x * (1 - δ) < Real.sin x :=
+      (by nlinarith : x * (1 - δ) < x - x ^ 3 / 6).trans (Real.sin_gt_sub_cube hx_pos)
+    have hbound : 2 / ((N : ℝ) * Real.sin x) ≤ 4 / Real.pi + (ε : ℝ) := by
+      have hsin_pos : 0 < Real.sin x := lt_trans (mul_pos hx_pos h1δ_pos) hsin_gt
+      have hrew : 2 / ((N : ℝ) * Real.sin x) = (4 / Real.pi) * (x / Real.sin x) := by
+        dsimp [x]; field_simp [Real.pi_ne_zero, hN_pos.ne', hsin_pos.ne']; ring
+      have hrat : x / Real.sin x ≤ (1 - δ)⁻¹ := by
+        rw [div_le_iff₀ hsin_pos, inv_mul_eq_div, le_div_iff₀ h1δ_pos]; linarith
+      have hid : (4 / Real.pi) * (1 - δ)⁻¹ = 4 / Real.pi + (ε : ℝ) := by
+        rw [h1δ_eq]; field_simp [Real.pi_ne_zero]
+      rw [hrew, ← hid]
+      exact mul_le_mul_of_nonneg_left hrat (by positivity)
+    calc lipschitzExtConst M (EuclideanSpace ℝ (Fin 2))
+        ≤ ENNReal.ofReal (2 / ((N : ℝ) * Real.sin x)) :=
+          lipschitzExtConst_euclidean_fin_two_le_of_nat hN2
+      _ ≤ ENNReal.ofReal (4 / Real.pi + (ε : ℝ)) := ENNReal.ofReal_le_ofReal hbound
+      _ = ENNReal.ofReal (4 / Real.pi) + (ε : ℝ≥0∞) := by
+          rw [ENNReal.ofReal_add (by positivity) (NNReal.coe_nonneg ε), ENNReal.ofReal_coe_nnreal]
+
+end GrunbaumTwoDim
 
 end Rieffel
 

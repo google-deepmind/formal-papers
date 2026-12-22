@@ -4,6 +4,7 @@ public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import Mathlib.MeasureTheory.Integral.RieszMarkovKakutani.Real
 import Mathlib.Algebra.Polynomial.Basic
 import Mathlib.Algebra.Polynomial.Coeff
+import Mathlib.Analysis.Convex.Cone.Extension
 
 /-!
 # Lukács's Sum-of-Squares Theorem and Stieltjes's Moment Theorem on $[0, \infty)$
@@ -31,6 +32,11 @@ Riesz–Markov–Kakutani theorem (`RealRMK.rieszMeasure`):
   $[0, \infty)$.
 - `exists_measure_Ici_of_stieltjes_moments`, `exists_measure_Ici_stieltjes_moments_iff`:
   Stieltjes's moment theorem on $[0, \infty)$.
+
+## References
+
+* Ivan Kovalyov, *Multidimensional moment problem and diagonal Schur algorithm*,
+  arXiv:2501.05853 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -359,7 +365,7 @@ def polyGrowthContIci : Submodule ℝ (Ici (0 : ℝ) → ℝ) where
     rcases hf with ⟨hfc, mf, Cf, hCf, hfb⟩
     rcases hg with ⟨hgc, mg, Cg, hCg, hgb⟩
     refine ⟨hfc.add hgc, max mf mg, 2 * (Cf + Cg), by positivity, fun u ↦ ?_⟩
-    have hu : 0 ≤ (u : ℝ) := u.2
+    have hu : 0 ≤ (u : ℝ) := u.property
     have hpow_le : ∀ m ≤ max mf mg, 1 + (u : ℝ) ^ m ≤ 2 * (1 + (u : ℝ) ^ max mf mg) := by
       intro m hm
       rcases le_or_gt (u : ℝ) 1 with hu1 | hu1
@@ -392,7 +398,7 @@ theorem mem_polyGrowthContIci_iff (f : Ici (0 : ℝ) → ℝ) :
 /-- Canonical linear embedding of polynomials $P \in \mathbb{R}[X]$ into `polyGrowthContIci` by
 evaluation on $[0, \infty)$. -/
 noncomputable def polyEvalIci : ℝ[X] →ₗ[ℝ] polyGrowthContIci where
-  toFun P := ⟨fun u ↦ P.eval (u : ℝ), P.continuous.comp continuous_subtype_val,
+  toFun P := ⟨fun u ↦ P.eval (u : ℝ), P.continuous.comp continuous_subtypeVal,
     P.natDegree, ∑ i ∈ Finset.range (P.natDegree + 1), |P.coeff i|,
     Finset.sum_nonneg fun _ _ ↦ abs_nonneg _, fun u ↦ by
       dsimp only
@@ -401,23 +407,23 @@ noncomputable def polyEvalIci : ℝ[X] →ₗ[ℝ] polyGrowthContIci where
       rw [Finset.sum_mul]
       refine Finset.sum_le_sum fun i hi ↦ ?_
       have hi_le : i ≤ P.natDegree := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
-      rw [abs_mul, abs_pow, abs_of_nonneg u.2]
+      rw [abs_mul, abs_pow, abs_of_nonneg u.property]
       refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
       rcases le_or_gt (u : ℝ) 1 with hu1 | hu1
-      · linarith [pow_le_one₀ (n := i) u.2 hu1, pow_nonneg u.2 P.natDegree]
+      · linarith [pow_le_one₀ (n := i) u.property hu1, pow_nonneg u.property P.natDegree]
       · linarith [pow_le_pow_right₀ hu1.le hi_le]⟩
   map_add' P Q := by ext u; simp
   map_smul' c P := by rw [RingHom.id_apply]; ext u; simp
 
 /-- Unfolding lemma for the underlying function of `polyEvalIci`. -/
 lemma polyEvalIci_def (P : ℝ[X]) :
-    (polyEvalIci P).1 = fun u : Ici (0 : ℝ) ↦ P.eval (u : ℝ) :=
+    (polyEvalIci P).val = fun u : Ici (0 : ℝ) ↦ P.eval (u : ℝ) :=
   rfl
 
 /-- Pointwise evaluation of `polyEvalIci` on $[0, \infty)$. -/
 @[simp, grind =]
 theorem polyEvalIci_apply (P : ℝ[X]) (u : Ici (0 : ℝ)) :
-    (polyEvalIci P).1 u = P.eval (u : ℝ) :=
+    (polyEvalIci P).val u = P.eval (u : ℝ) :=
   rfl
 
 /-- `polyEvalIci` is injective on $\mathbb{R}[X]$ because $[0, \infty)$ is infinite. -/
@@ -544,12 +550,12 @@ theorem exists_positive_extension_polyGrowthContIci {s : ℕ → ℝ}
     (h1 : ∀ (N : ℕ) (c : Fin N → ℝ), 0 ≤ ∑ j : Fin N, ∑ k : Fin N, s (j + k + 1) * c j * c k) :
     ∃ Λ_E : polyGrowthContIci →ₗ[ℝ] ℝ,
       (∀ P : ℝ[X], Λ_E (polyEvalIci P) = momentLinearMap s P) ∧
-        ∀ {f g : polyGrowthContIci}, (∀ u, f.1 u ≤ g.1 u) → Λ_E f ≤ Λ_E g := by
+        ∀ {f g : polyGrowthContIci}, (∀ u, f.val u ≤ g.val u) → Λ_E f ≤ Λ_E g := by
   let posCone : PointedCone ℝ polyGrowthContIci :=
-    { carrier := {f | ∀ u : Ici (0 : ℝ), 0 ≤ f.1 u}
+    { carrier := {f | ∀ u : Ici (0 : ℝ), 0 ≤ f.val u}
       zero_mem' := fun _ ↦ le_rfl
       add_mem' := fun hf hg u ↦ add_nonneg (hf u) (hg u)
-      smul_mem' := fun c _ hf u ↦ mul_nonneg c.2 (hf u) }
+      smul_mem' := fun c _ hf u ↦ mul_nonneg c.val_nonneg (hf u) }
   let e_poly := LinearEquiv.ofInjective polyEvalIci polyEvalIci_injective
   let f_pmap : polyGrowthContIci →ₗ.[ℝ] ℝ :=
     ⟨LinearMap.range polyEvalIci, (momentLinearMap s).comp e_poly.symm.toLinearMap⟩
@@ -564,7 +570,7 @@ theorem exists_positive_extension_polyGrowthContIci {s : ℕ → ℝ}
   have hf_dense : ∀ y : polyGrowthContIci,
       ∃ x : f_pmap.domain, (x : polyGrowthContIci) + y ∈ posCone := by
     intro y
-    rcases y.2.2 with ⟨m, C_y, hCy, hyb⟩
+    rcases y.property.2 with ⟨m, C_y, hCy, hyb⟩
     let Q : ℝ[X] := C C_y * (1 + X ^ m)
     refine ⟨⟨polyEvalIci Q, LinearMap.mem_range_self polyEvalIci Q⟩, fun u ↦ ?_⟩
     dsimp only [posCone]
@@ -577,7 +583,7 @@ theorem exists_positive_extension_polyGrowthContIci {s : ℕ → ℝ}
     have h1_eq : Λ_E xp = f_pmap xp := hΛ_eq xp
     have h2_eq : e_poly.symm xp = P := e_poly.symm_apply_apply P
     dsimp only [xp, f_pmap, LinearPMap.mk_apply, LinearMap.comp_apply,
-      LinearEquiv.coe_coe] at h1_eq h2_eq
+      LinearEquiv.coe_toLinearMap] at h1_eq h2_eq
     rwa [h2_eq] at h1_eq
   · rw [← sub_nonneg, ← map_sub]
     exact hΛ_pos (g - f) fun u ↦ sub_nonneg.mpr (hle u)
@@ -652,7 +658,7 @@ theorem exists_measure_Ici_of_stieltjes_moments {s : ℕ → ℝ}
       ∀ m : ℕ, Integrable (fun u : ℝ ↦ u ^ m) σ ∧ ∫ u : ℝ, u ^ m ∂σ = s m := by
   obtain ⟨Λ_E, hΛ_poly, hΛ_mono⟩ := exists_positive_extension_polyGrowthContIci h0 h1
   let ccToE : C_c(ℝ, ℝ) →ₗ[ℝ] polyGrowthContIci :=
-    { toFun φ := ⟨fun u : Ici (0 : ℝ) ↦ φ (u : ℝ), φ.continuous.comp continuous_subtype_val,
+    { toFun φ := ⟨fun u : Ici (0 : ℝ) ↦ φ (u : ℝ), φ.continuous.comp continuous_subtypeVal,
         0, ‖φ.toBoundedContinuousFunction‖, norm_nonneg _, fun u ↦ by
           dsimp only; rw [pow_zero]
           have hb : |φ (u : ℝ)| ≤ ‖φ.toBoundedContinuousFunction‖ :=
@@ -667,7 +673,7 @@ theorem exists_measure_Ici_of_stieltjes_moments {s : ℕ → ℝ}
       monotone' φ ψ hle := hΛ_mono fun u ↦ hle (u : ℝ) }
   let σ : Measure ℝ := RealRMK.rieszMeasure Λ_cc
   have hσ_neg : σ (Iio 0) = 0 := rieszMeasure_Iio_zero_eq_zero_of_eq_zero_on_Ici Λ_cc fun φ hφ ↦ by
-    have hcc0 : ccToE φ = 0 := by ext u; exact hφ (u : ℝ) u.2
+    have hcc0 : ccToE φ = 0 := by ext u; exact hφ (u : ℝ) u.property
     rw [show Λ_cc φ = Λ_E (ccToE φ) from rfl, hcc0, map_zero]
   have hae_nonneg : ∀ᵐ x ∂σ, 0 ≤ x := by
     rw [ae_iff]
@@ -709,8 +715,8 @@ theorem exists_measure_Ici_of_stieltjes_moments {s : ℕ → ℝ}
       (by rw [hΛ_poly, momentLinearMap_X_pow])
     simp only [ccToE, cutoffMonomial, LinearMap.coe_mk, AddHom.coe_mk,
       CompactlySupportedContinuousMap.coe_mk, ContinuousMap.coe_mk, polyEvalIci_apply]
-    rw [max_eq_left u.2, eval_pow, eval_X]
-    exact mul_le_of_le_one_left (pow_nonneg u.2 m) (htent_le_one n _)
+    rw [max_eq_left u.property, eval_pow, eval_X]
+    exact mul_le_of_le_one_left (pow_nonneg u.property m) (htent_le_one n _)
   have hmax_int : ∀ m : ℕ, Integrable (fun x : ℝ ↦ (max x 0) ^ m) σ := by
     intro m
     have hlint_n : ∀ n : ℕ,
@@ -767,13 +773,13 @@ theorem exists_measure_Ici_of_stieltjes_moments {s : ℕ → ℝ}
       simp only [Submodule.coe_sub, Submodule.coe_smul_of_tower, Pi.sub_apply, Pi.smul_apply,
         smul_eq_mul, polyEvalIci_apply, ccToE, cutoffMonomial, LinearMap.coe_mk,
         AddHom.coe_mk, CompactlySupportedContinuousMap.coe_mk, ContinuousMap.coe_mk]
-      rw [max_eq_left u.2, eval_pow, eval_X, eval_pow, eval_X]
+      rw [max_eq_left u.property, eval_pow, eval_X, eval_pow, eval_X]
       rcases le_or_gt (u : ℝ) ((n : ℝ) + 1) with hu | hu
-      · rw [htent_one n u.2 hu, one_mul, sub_self]
-        exact mul_nonneg (by positivity) (pow_nonneg u.2 _)
-      · refine (sub_le_self _ (mul_nonneg (htent_nonneg n _) (pow_nonneg u.2 m))).trans ?_
+      · rw [htent_one n u.property hu, one_mul, sub_self]
+        exact mul_nonneg (by positivity) (pow_nonneg u.property _)
+      · refine (sub_le_self _ (mul_nonneg (htent_nonneg n _) (pow_nonneg u.property m))).trans ?_
         rw [pow_succ, one_div, inv_mul_eq_div, le_div_iff₀ (by positivity)]
-        exact (mul_le_mul_of_nonneg_left hu.le (pow_nonneg u.2 m)).trans_eq (by ring)
+        exact (mul_le_mul_of_nonneg_left hu.le (pow_nonneg u.property m)).trans_eq (by ring)
     rw [map_sub, hΛ_poly, momentLinearMap_X_pow, map_smul, hΛ_poly, momentLinearMap_X_pow,
       smul_eq_mul, one_div_mul_eq_div] at htail_le
     have hint_mono : Λ_E (ccToE (cutoffMonomial n m)) ≤ ∫ x : ℝ, (max x 0) ^ m ∂σ := by

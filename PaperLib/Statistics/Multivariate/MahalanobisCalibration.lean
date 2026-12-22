@@ -78,6 +78,12 @@ Fisher–Snedecor upper-tail $p$-values, and intersection–union (IUT) Type I e
   `ProbabilityTheory.iut_max_pval_typeI_error_le_measurable`.
 * `ProbabilityTheory.exists_fin2_covShrinkage_and_mahalanobisDist_witness`,
   `ProbabilityTheory.exists_fin2_iut_positive_and_negative_witness`.
+
+## References
+
+* Madhuparna Das, Soumya Banerjee, *Proof Perplexity: A Probabilistic Approach to Measuring
+  non-triviality in Machine Generated Proofs*, arXiv:2610.22612 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

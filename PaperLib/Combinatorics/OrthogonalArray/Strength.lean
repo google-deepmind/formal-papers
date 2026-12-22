@@ -41,6 +41,11 @@ constructions, and non-degenerate `Fin 4 → Fin 3 → Fin 2` witnesses.
   `LatinSquare.AreMutuallyOrthogonal.existsOA`, `existsOA_sq_succ_of_field`,
   `OrthogonalArray.evenParityOAFinFour`, `OrthogonalArray.repeatedRowArrayFinFour`,
   `exists_isStrengthOA_two_and_not_finFour`.
+
+## References
+
+* Fahim Rahim, Nicholas J. Cavenagh, *Row-column factorial designs with strength at least 2*,
+  arXiv:2207.02397 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -134,7 +139,7 @@ theorem sum_subtupleFiberCount {R C α : Type*} [Fintype R] [Fintype α] {t : �
     ∑ w : Fin t → α, subtupleFiberCount A e w = Fintype.card R := by
   classical
   let equiv : ((w : Fin t → α) × {i : R // ∀ j : Fin t, A i (e j) = w j}) ≃ R :=
-    { toFun := fun x ↦ x.2.1
+    { toFun := fun x ↦ x.2.val
       invFun := fun i ↦ ⟨fun j ↦ A i (e j), ⟨i, fun _ ↦ rfl⟩⟩
       left_inv := fun ⟨w, ⟨i, hi⟩⟩ ↦ by obtain rfl : w = fun j ↦ A i (e j) := (funext hi).symm; rfl
       right_inv := fun _ ↦ rfl }
@@ -283,7 +288,7 @@ theorem IsStrengthOA.isOrthogonalArray {R C α : Type*} [Fintype R] [Fintype C] 
   classical
   intro S hS w
   let eS : Fin t ≃ S := (Fintype.equivFinOfCardEq (by simp [hS])).symm
-  let e : Fin t ↪ C := ⟨fun j ↦ (eS j).1, fun j₁ j₂ hj ↦ eS.injective (Subtype.ext hj)⟩
+  let e : Fin t ↪ C := ⟨fun j ↦ (eS j).val, fun j₁ j₂ hj ↦ eS.injective (Subtype.ext hj)⟩
   let w' : Fin t → α := fun j ↦ w (eS j)
   have hidx := h.subtupleFiberCount_eq_index e w'
   rw [subtupleFiberCount_eq_card_filter] at hidx
@@ -292,7 +297,7 @@ theorem IsStrengthOA.isOrthogonalArray {R C α : Type*} [Fintype R] [Fintype C] 
         Finset.univ.filter (fun i : R ↦ ∀ j : Fin t, A i (e j) = w' j) := by
     ext i
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, funext_iff, Subtype.forall]
-    refine ⟨fun hi j ↦ hi (eS j).1 (eS j).2, fun hi c hc ↦ ?_⟩
+    refine ⟨fun hi j ↦ hi (eS j).val (eS j).property, fun hi c hc ↦ ?_⟩
     obtain ⟨j, hj⟩ := eS.surjective ⟨c, hc⟩
     have hc_eq : e j = c := congrArg Subtype.val hj
     have hw_eq : w' j = w ⟨c, hc⟩ := congrArg w hj
@@ -311,12 +316,12 @@ theorem IsOrthogonalArray.isStrengthOA {R C α : Type*} [Fintype R] [Fintype C] 
   have hS : S.card = t := by simp [S]
   let eS : Fin t ≃ S :=
     { toFun := fun j ↦ ⟨e j, Finset.mem_map_of_mem e (Finset.mem_univ j)⟩
-      invFun := fun c ↦ Classical.choose (Finset.mem_map.mp c.2)
+      invFun := fun c ↦ Classical.choose (Finset.mem_map.mp c.property)
       left_inv := fun j ↦ e.injective
         (Classical.choose_spec
           (Finset.mem_map.mp (Finset.mem_map_of_mem e (Finset.mem_univ j)))).2
       right_inv := fun c ↦ Subtype.ext
-        (Classical.choose_spec (Finset.mem_map.mp c.2)).2 }
+        (Classical.choose_spec (Finset.mem_map.mp c.property)).2 }
   let w' : S → α := fun c ↦ w (eS.symm c)
   have hsub := h.card_filter_eq hS w'
   have hfilter :

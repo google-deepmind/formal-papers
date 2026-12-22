@@ -3,11 +3,12 @@ module
 public import PaperLib.Combinatorics.SimpleGraph.GrassmannGraph
 public import PaperLib.Combinatorics.SimpleGraph.JohnsonMetric
 public import Mathlib.LinearAlgebra.Matrix.Rank
+public import TauCeti.LinearAlgebra.Basis.Flag
 
 import PaperLib.FieldTheory.Finite.LinearizedPolynomial
 import PaperLib.LinearAlgebra.FiniteDimensional.GaussianBinomialBounds
-import PaperLib.LinearAlgebra.Projectivization.Spread
-import PaperLib.NumberTheory.ExplicitPrimeAbundancy.ShortIntervalPrimes
+import Mathlib.FieldTheory.Finite.Extension
+import Mathlib.NumberTheory.LSeries.WeakPNT
 import Mathlib.RingTheory.MvPolynomial.Symmetric.NewtonIdentities
 import Mathlib.RingTheory.Polynomial.Vieta
 
@@ -27,26 +28,22 @@ $J_q(V, k)^s$:
    - Canonical complement-pair coloring
      `SimpleGraph.colorable_johnsonGraph_fin_six_three_graphPower_two` giving a $10$-coloring of
      $J(6, 3)^2$.
-2. **Prime-in-interval lemma from the rational PNT (`Nat`)**:
-   - `Nat.exists_prime_le_mul_of_pnt` giving primes in $[n, (1 + \delta) n]$ for large $n$ from
-     `Nat.tendsto_primeCounting_floor_div_div_log`.
-3. **RREF pivot sets and linear graph coordinates (`Submodule`)**:
-   - `Submodule.pivotSet` for subspaces $W \le F^n$ over a division ring $F$, monotonicity,
-     dimension identity `Submodule.card_pivotSet_eq_finrank`, and intersection bound
-     `Submodule.finrank_inf_le_card_inter_pivotSet`.
-   - Linear equivalence `Submodule.pivotEquiv` and graph coordinate matrix
-     `Submodule.graphMatrixOfPivot`, proving `Submodule.eq_iff_graphMatrixOfPivot_eq` and
-     `Submodule.finrank_inf_eq_sub_rank_graphMatrixOfPivot` over fields.
-4. **Linearized-polynomial MRD codes (`Submodule`)**:
+2. **Flag pivot intersection bounds and linear graph coordinates (`Module.Basis`)**:
+   - Built directly on `Module.Basis.flagPivots` and `Module.Basis.flagEchelon` from
+     `TauCeti.LinearAlgebra.Basis.Flag`: monotonicity `Module.Basis.flagPivots_mono`, intersection
+     bound `Module.Basis.finrank_inf_le_card_inter_flagPivots`, and graph coordinate matrix
+     `Module.Basis.flagGraphMatrix`, proving `Module.Basis.eq_iff_flagGraphMatrix_eq` and
+     `Module.Basis.finrank_inf_eq_sub_rank_flagGraphMatrix` over fields.
+3. **Linearized-polynomial MRD codes (`Submodule`)**:
    - `Submodule.exists_submodule_matrix_rank_ge` constructing $F$-linear MRD codes of dimension
      $\max(a, b)(\min(a, b) - s)$ with nonzero matrix rank at least $s + 1$.
-5. **Grassmann distance-power bounds and concrete witnesses (`SimpleGraph`)**:
+4. **Grassmann distance-power bounds and concrete witnesses (`SimpleGraph`)**:
    - Quotient product coloring `SimpleGraph.colorable_grassmannGraph_graphPower_mul_of_johnson`,
      prime-moment specialization `SimpleGraph.colorable_grassmannGraph_graphPower_of_prime` and
      `SimpleGraph.chromaticNumber_grassmannGraph_graphPower_le_of_prime`, asymptotic
      $(1 + o(1)) n^s \binom{\max(k, n - k) + s}{s}_q$ bounds
-     (`SimpleGraph.chromaticNumber_grassmannGraph_graphPower_asymptotic_bounds`), fixed-parameter
-     $\Theta(q^{s \max(k, n - k)})$ order
+     (`SimpleGraph.chromaticNumber_grassmannGraph_graphPower_asymptotic_bounds`) via Mathlib's
+     `Nat.eventually_exists_prime_mem_Ioc`, fixed-parameter $\Theta(q^{s \max(k, n - k)})$ order
      (`SimpleGraph.chromaticNumber_grassmannGraph_graphPower_theta`), exact $10 q^6$ bound on
      $J_q(6, 3)^2$ (`SimpleGraph.colorable_grassmannGraph_fin_six_three_graphPower_two`,
      `SimpleGraph.chromaticNumber_grassmannGraph_fin_six_three_graphPower_two_le`), and concrete
@@ -58,16 +55,12 @@ $J_q(V, k)^s$:
   `SimpleGraph.johnsonPowerColor_def`, `SimpleGraph.johnsonPowerColor_apply`,
   `SimpleGraph.colorable_johnsonGraph_graphPower_of_prime`,
   `SimpleGraph.colorable_johnsonGraph_fin_six_three_graphPower_two`.
-- **Part 2**: `Nat.exists_prime_le_mul_of_pnt`.
-- **Part 3**: `Submodule.pivotSet`, `Submodule.pivotSet_def`, `Submodule.mem_pivotSet_iff`,
-  `Submodule.pivotSet_mono`, `Submodule.card_pivotSet_eq_finrank`,
-  `Submodule.finrank_inf_le_card_inter_pivotSet`, `Submodule.pivotEquiv`,
-  `Submodule.pivotEquiv_apply`, `Submodule.graphMatrixOfPivot`,
-  `Submodule.graphMatrixOfPivot_def`, `Submodule.graphMatrixOfPivot_apply`,
-  `Submodule.mem_iff_vecMul_graphMatrixOfPivot`, `Submodule.eq_iff_graphMatrixOfPivot_eq`,
-  `Submodule.finrank_inf_eq_sub_rank_graphMatrixOfPivot`.
-- **Part 4**: `Submodule.exists_submodule_matrix_rank_ge`.
-- **Part 5**: `SimpleGraph.colorable_grassmannGraph_graphPower_mul_of_johnson`,
+- **Part 2**: `Module.Basis.flagPivots_mono`, `Module.Basis.finrank_inf_le_card_inter_flagPivots`,
+  `Module.Basis.flagGraphMatrix`, `Module.Basis.flagGraphMatrix_def`,
+  `Module.Basis.flagGraphMatrix_apply`, `Module.Basis.mem_iff_vecMul_flagGraphMatrix`,
+  `Module.Basis.eq_iff_flagGraphMatrix_eq`, `Module.Basis.finrank_inf_eq_sub_rank_flagGraphMatrix`.
+- **Part 3**: `Submodule.exists_submodule_matrix_rank_ge`.
+- **Part 4**: `SimpleGraph.colorable_grassmannGraph_graphPower_mul_of_johnson`,
   `SimpleGraph.colorable_grassmannGraph_graphPower_of_prime`,
   `SimpleGraph.chromaticNumber_grassmannGraph_graphPower_le_of_prime`,
   `SimpleGraph.exists_colorable_grassmannGraph_graphPower_asymptotic`,
@@ -78,6 +71,11 @@ $J_q(V, k)^s$:
   `SimpleGraph.colorable_johnsonGraph_fin_four_two_graphPower_one`,
   `SimpleGraph.chromaticNumber_grassmannGraph_zmod_two_fin_six_three_power_two_bounds`,
   `SimpleGraph.not_le_chromaticNumber_grassmannGraph_zmod_two_fin_four_two_power_three`.
+
+## References
+
+* Gianira N. Alfarano, Alessandro Neri, Beatrice Toesca, *Combinatorial constructions of
+  Schubert subspace codes*, arXiv:2607.07479 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -93,23 +91,23 @@ section JohnsonPower
 @[grind =]
 theorem graphPower_johnsonGraph_adj_iff {V : Type*} [DecidableEq V] {r s : ℕ}
     (S₁ S₂ : {S : Finset V // S.card = r}) :
-    ((johnsonGraph V r).graphPower s).Adj S₁ S₂ ↔ S₁ ≠ S₂ ∧ r ≤ (S₁.1 ∩ S₂.1).card + s := by
+    ((johnsonGraph V r).graphPower s).Adj S₁ S₂ ↔ S₁ ≠ S₂ ∧ r ≤ (S₁.val ∩ S₂.val).card + s := by
   rw [graphPower_adj, edist_johnsonGraph, Nat.cast_le, Nat.sub_le_iff_le_add, add_comm s]
 
 /-- Prime-moment coloring of $k$-subsets of `Fin n`: maps `S` to the tuple of power sums
 `∑ i ∈ S.1, (i.1 : ZMod p) ^ (j.1 + 1)` for `j : Fin s`. -/
 def johnsonPowerColor (n k s p : ℕ) (S : {S : Finset (Fin n) // S.card = k}) : Fin s → ZMod p :=
-  fun j ↦ ∑ i ∈ S.1, (i.1 : ZMod p) ^ (j.1 + 1)
+  fun j ↦ ∑ i ∈ S.val, (i.val : ZMod p) ^ (j.val + 1)
 
 /-- Definitional unfolding of `SimpleGraph.johnsonPowerColor`. -/
 theorem johnsonPowerColor_def (n k s p : ℕ) :
     johnsonPowerColor n k s p =
-      fun S (j : Fin s) ↦ ∑ i ∈ S.1, (i.1 : ZMod p) ^ (j.1 + 1) := rfl
+      fun S (j : Fin s) ↦ ∑ i ∈ S.val, (i.val : ZMod p) ^ (j.val + 1) := rfl
 
 /-- Coordinate evaluation of `SimpleGraph.johnsonPowerColor`. -/
 @[simp, grind =]
 theorem johnsonPowerColor_apply (n k s p : ℕ) (S : {S : Finset (Fin n) // S.card = k})
-    (j : Fin s) : johnsonPowerColor n k s p S j = ∑ i ∈ S.1, (i.1 : ZMod p) ^ (j.1 + 1) := rfl
+    (j : Fin s) : johnsonPowerColor n k s p S j = ∑ i ∈ S.val, (i.val : ZMod p) ^ (j.val + 1) := rfl
 
 private lemma esymm_multiset_eq_of_psum_eq {m p : ℕ} (hp : p.Prime) (hmp : m < p)
     (xA xB : Fin m → ZMod p)
@@ -178,16 +176,16 @@ theorem colorable_johnsonGraph_graphPower_of_prime {n k s p : ℕ} (hp : p.Prime
   intro S₁ S₂ hadj heq
   rw [graphPower_johnsonGraph_adj_iff] at hadj
   obtain ⟨hne, hle⟩ := hadj
-  let A : Finset (Fin n) := S₁.1 \ S₂.1
-  let B : Finset (Fin n) := S₂.1 \ S₁.1
-  have hA_card : A.card = k - (S₁.1 ∩ S₂.1).card := by
-    have hs := Finset.card_sdiff_add_card_inter S₁.1 S₂.1
-    rw [S₁.2] at hs
+  let A : Finset (Fin n) := S₁.val \ S₂.val
+  let B : Finset (Fin n) := S₂.val \ S₁.val
+  have hA_card : A.card = k - (S₁.val ∩ S₂.val).card := by
+    have hs := Finset.card_sdiff_add_card_inter S₁.val S₂.val
+    rw [S₁.property] at hs
     dsimp only [A]
     omega
-  have hB_card : B.card = k - (S₁.1 ∩ S₂.1).card := by
-    have hs := Finset.card_sdiff_add_card_inter S₂.1 S₁.1
-    rw [S₂.2, Finset.inter_comm] at hs
+  have hB_card : B.card = k - (S₁.val ∩ S₂.val).card := by
+    have hs := Finset.card_sdiff_add_card_inter S₂.val S₁.val
+    rw [S₂.property, Finset.inter_comm] at hs
     dsimp only [B]
     omega
   let m := A.card
@@ -195,41 +193,41 @@ theorem colorable_johnsonGraph_graphPower_of_prime {n k s p : ℕ} (hp : p.Prime
   have hm_pos : 1 ≤ m := by
     by_contra hm0
     have hA0 : A.card = 0 := by dsimp only [m] at hm0; omega
-    have hsub : S₁.1 ⊆ S₂.1 := Finset.sdiff_eq_empty_iff_subset.mp (Finset.card_eq_zero.mp hA0)
-    exact hne (Subtype.ext (Finset.eq_of_subset_of_card_le hsub (by rw [S₁.2, S₂.2])))
+    have hsub : S₁.val ⊆ S₂.val := Finset.sdiff_eq_empty_iff_subset.mp (Finset.card_eq_zero.mp hA0)
+    exact hne (Subtype.ext (Finset.eq_of_subset_of_card_le hsub (by rw [S₁.property, S₂.property])))
   have hm_le_s : m ≤ s := by
-    have hinter_le : (S₁.1 ∩ S₂.1).card ≤ k :=
-      (Finset.card_le_card Finset.inter_subset_left).trans_eq S₁.2
+    have hinter_le : (S₁.val ∩ S₂.val).card ≤ k :=
+      (Finset.card_le_card Finset.inter_subset_left).trans_eq S₁.property
     dsimp only [m]
     omega
   let eA : Fin m ≃ A := (Finset.equivFinOfCardEq rfl).symm
   let eB : Fin m ≃ B := (Finset.equivFinOfCardEq hm_eq_B).symm
-  let xA : Fin m → ZMod p := fun i ↦ ((eA i).1.1 : ZMod p)
-  let xB : Fin m → ZMod p := fun i ↦ ((eB i).1.1 : ZMod p)
+  let xA : Fin m → ZMod p := fun i ↦ ((eA i).val.val : ZMod p)
+  let xB : Fin m → ZMod p := fun i ↦ ((eB i).val.val : ZMod p)
   have hpsum : ∀ r : ℕ, 1 ≤ r → r ≤ m → ∑ i : Fin m, xA i ^ r = ∑ i : Fin m, xB i ^ r := by
     intro r hr1 hrm
     have hrs : r - 1 < s := by omega
     let j : Fin s := ⟨r - 1, hrs⟩
-    have hj_val : j.1 + 1 = r := by dsimp [j]; omega
+    have hj_val : j.val + 1 = r := by dsimp [j]; omega
     have hj_eq := congrFun heq j
     simp only [johnsonPowerColor_apply, hj_val] at hj_eq
-    have hA_eq : S₁.1 \ (S₁.1 ∩ S₂.1) = A := by ext x; simp [A]
-    have hB_eq : S₂.1 \ (S₁.1 ∩ S₂.1) = B := by ext x; simp [B]
-    have hsplitA : ∑ i ∈ S₁.1, (i.1 : ZMod p) ^ r =
-        (∑ i ∈ A, (i.1 : ZMod p) ^ r) + ∑ i ∈ S₁.1 ∩ S₂.1, (i.1 : ZMod p) ^ r := by
+    have hA_eq : S₁.val \ (S₁.val ∩ S₂.val) = A := by ext x; simp [A]
+    have hB_eq : S₂.val \ (S₁.val ∩ S₂.val) = B := by ext x; simp [B]
+    have hsplitA : ∑ i ∈ S₁.val, (i.val : ZMod p) ^ r =
+        (∑ i ∈ A, (i.val : ZMod p) ^ r) + ∑ i ∈ S₁.val ∩ S₂.val, (i.val : ZMod p) ^ r := by
       rw [← hA_eq, Finset.sum_sdiff Finset.inter_subset_left]
-    have hsplitB : ∑ i ∈ S₂.1, (i.1 : ZMod p) ^ r =
-        (∑ i ∈ B, (i.1 : ZMod p) ^ r) + ∑ i ∈ S₁.1 ∩ S₂.1, (i.1 : ZMod p) ^ r := by
+    have hsplitB : ∑ i ∈ S₂.val, (i.val : ZMod p) ^ r =
+        (∑ i ∈ B, (i.val : ZMod p) ^ r) + ∑ i ∈ S₁.val ∩ S₂.val, (i.val : ZMod p) ^ r := by
       rw [← hB_eq, Finset.sum_sdiff Finset.inter_subset_right]
-    have hAB_sum : ∑ i ∈ A, (i.1 : ZMod p) ^ r = ∑ i ∈ B, (i.1 : ZMod p) ^ r := by
+    have hAB_sum : ∑ i ∈ A, (i.val : ZMod p) ^ r = ∑ i ∈ B, (i.val : ZMod p) ^ r := by
       rw [hsplitA, hsplitB] at hj_eq
       exact add_right_cancel hj_eq
-    have hsum_eA : ∑ i : Fin m, xA i ^ r = ∑ i ∈ A, (i.1 : ZMod p) ^ r := by
+    have hsum_eA : ∑ i : Fin m, xA i ^ r = ∑ i ∈ A, (i.val : ZMod p) ^ r := by
       rw [← Finset.sum_coe_sort A]
-      exact Equiv.sum_comp eA fun a : A ↦ (a.1.1 : ZMod p) ^ r
-    have hsum_eB : ∑ i : Fin m, xB i ^ r = ∑ i ∈ B, (i.1 : ZMod p) ^ r := by
+      exact Equiv.sum_comp eA fun a : A ↦ (a.val.val : ZMod p) ^ r
+    have hsum_eB : ∑ i : Fin m, xB i ^ r = ∑ i ∈ B, (i.val : ZMod p) ^ r := by
       rw [← Finset.sum_coe_sort B]
-      exact Equiv.sum_comp eB fun b : B ↦ (b.1.1 : ZMod p) ^ r
+      exact Equiv.sum_comp eB fun b : B ↦ (b.val.val : ZMod p) ^ r
     rw [hsum_eA, hsum_eB, hAB_sum]
   have hesymm := esymm_multiset_eq_of_psum_eq hp (lt_of_le_of_lt hm_le_s hsp) xA xB hpsum
   let sA : Multiset (ZMod p) := Finset.univ.val.map xA
@@ -255,16 +253,16 @@ theorem colorable_johnsonGraph_graphPower_of_prime {n k s p : ℕ} (hp : p.Prime
   rw [hlhs0, eq_comm, Finset.prod_eq_zero_iff] at heval
   obtain ⟨j₀, -, hj₀⟩ := heval
   simp only [Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_C, sub_eq_zero] at hj₀
-  have ha_lt : (eA i₀).1.1 < p := lt_of_lt_of_le (eA i₀).1.isLt hnp
-  have hb_lt : (eB j₀).1.1 < p := lt_of_lt_of_le (eB j₀).1.isLt hnp
-  have hval_eq : (eA i₀).1.1 = (eB j₀).1.1 := by
+  have ha_lt : (eA i₀).val.val < p := lt_of_lt_of_le (eA i₀).val.isLt hnp
+  have hb_lt : (eB j₀).val.val < p := lt_of_lt_of_le (eB j₀).val.isLt hnp
+  have hval_eq : (eA i₀).val.val = (eB j₀).val.val := by
     have hv := congrArg ZMod.val hj₀
     dsimp only [xA, xB] at hv
     rwa [ZMod.val_natCast_of_lt ha_lt, ZMod.val_natCast_of_lt hb_lt] at hv
-  have hfin_eq : (eA i₀).1 = (eB j₀).1 := Fin.ext hval_eq
+  have hfin_eq : (eA i₀).val = (eB j₀).val := Fin.ext hval_eq
   have hdisj : Disjoint A B := Finset.disjoint_left.mpr fun x hxA hxB ↦
     (Finset.mem_sdiff.mp hxB).2 (Finset.mem_sdiff.mp hxA).1
-  exact Finset.disjoint_left.mp hdisj (eA i₀).2 (hfin_eq ▸ (eB j₀).2)
+  exact Finset.disjoint_left.mp hdisj (eA i₀).property (hfin_eq ▸ (eB j₀).property)
 
 /-- Exact $10$-coloring of $J(6, 3)^2$: pairing each $3$-subset of `Fin 6` with its
 complement yields a canonical representative containing `0`, which corresponds bijectively to the
@@ -273,7 +271,7 @@ theorem colorable_johnsonGraph_fin_six_three_graphPower_two :
     ((johnsonGraph (Fin 6) 3).graphPower 2).Colorable 10 := by
   let rep : {S : Finset (Fin 6) // S.card = 3} → {T : Finset (Fin 5) // T.card = 2} :=
     fun S ↦
-      let U : Finset (Fin 6) := if 0 ∈ S.1 then S.1 else S.1ᶜ
+      let U : Finset (Fin 6) := if 0 ∈ S.val then S.val else S.valᶜ
       have hU0 : (0 : Fin 6) ∈ U := by
         dsimp [U]
         split_ifs with h
@@ -282,8 +280,8 @@ theorem colorable_johnsonGraph_fin_six_three_graphPower_two :
       have hU_card : U.card = 3 := by
         dsimp [U]
         split_ifs
-        · exact S.2
-        · rw [Finset.card_compl, Fintype.card_fin, S.2]
+        · exact S.property
+        · rw [Finset.card_compl, Fintype.card_fin, S.property]
       let T : Finset (Fin 5) := Finset.univ.filter fun i : Fin 5 ↦ i.succ ∈ U
       have hT_card : T.card = 2 := by
         have hmap : T.map ⟨Fin.succ, Fin.succ_injective 5⟩ = U.erase 0 := by
@@ -306,9 +304,10 @@ theorem colorable_johnsonGraph_fin_six_three_graphPower_two :
   intro S₁ S₂ hadj heq
   rw [graphPower_johnsonGraph_adj_iff] at hadj
   obtain ⟨hne, hinter⟩ := hadj
-  have heqU : (if 0 ∈ S₁.1 then S₁.1 else S₁.1ᶜ) = (if 0 ∈ S₂.1 then S₂.1 else S₂.1ᶜ) := by
-    let U₁ := if 0 ∈ S₁.1 then S₁.1 else S₁.1ᶜ
-    let U₂ := if 0 ∈ S₂.1 then S₂.1 else S₂.1ᶜ
+  have heqU : (if 0 ∈ S₁.val then S₁.val else S₁.valᶜ) =
+      (if 0 ∈ S₂.val then S₂.val else S₂.valᶜ) := by
+    let U₁ := if 0 ∈ S₁.val then S₁.val else S₁.valᶜ
+    let U₂ := if 0 ∈ S₂.val then S₂.val else S₂.valᶜ
     have h01 : (0 : Fin 6) ∈ U₁ := by dsimp [U₁]; split_ifs with h <;> simp [h]
     have h02 : (0 : Fin 6) ∈ U₂ := by dsimp [U₂]; split_ifs with h <;> simp [h]
     have hT_eq := congrArg Subtype.val heq
@@ -321,7 +320,7 @@ theorem colorable_johnsonGraph_fin_six_three_graphPower_two :
         simp [Fin.succ_pred]
       rw [hmem U₁, hmem U₂]
       exact (congrArg (x.pred hx0 ∈ ·) hT_eq).to_iff
-  have hdisj : Disjoint S₁.1 S₂.1 := by
+  have hdisj : Disjoint S₁.val S₂.val := by
     split_ifs at heqU with h1 h2
     · exact absurd (Subtype.ext heqU) hne
     · rw [heqU]; exact disjoint_compl_left
@@ -334,408 +333,176 @@ end JohnsonPower
 
 end SimpleGraph
 
-/-! ### 2. Prime-in-Interval Lemma from the Rational PNT -/
+/-! ### 2. Flag Pivot Intersection Bounds and Linear Graph Coordinates -/
 
-namespace Nat
-
-open Filter Topology
-
-private lemma tendsto_log_div_log_mul_const {c : ℝ} (hc : 0 < c) :
-    Tendsto (fun n : ℕ ↦ Real.log (n : ℝ) / Real.log (c * (n : ℝ))) atTop (𝓝 1) := by
-  have hinv : Tendsto (fun n : ℕ ↦ Real.log c * (Real.log (n : ℝ))⁻¹ + 1) atTop
-      (𝓝 (Real.log c * 0 + 1)) :=
-    ((tendsto_inv_atTop_zero.comp
-      (Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop)).const_mul
-      (Real.log c)).add tendsto_const_nhds
-  rw [mul_zero, zero_add] at hinv
-  have hinv2 := hinv.inv₀ one_ne_zero
-  rw [inv_one] at hinv2
-  refine hinv2.congr' ?_
-  filter_upwards [eventually_ge_atTop (max 2 ⌈2 / c⌉₊)] with n hn
-  have hn2 : (2 : ℝ) ≤ n := by exact_mod_cast (le_max_left 2 ⌈2 / c⌉₊).trans hn
-  have hnc : (2 : ℝ) ≤ c * n := by
-    have hceil : (2 / c : ℝ) ≤ (⌈2 / c⌉₊ : ℝ) := Nat.le_ceil _
-    have hn' : (⌈2 / c⌉₊ : ℝ) ≤ (n : ℝ) := by
-      exact_mod_cast (le_max_right 2 ⌈2 / c⌉₊).trans hn
-    calc (2 : ℝ) = c * (2 / c) := by field_simp [hc.ne']
-      _ ≤ c * (n : ℝ) := mul_le_mul_of_nonneg_left (hceil.trans hn') hc.le
-  have hn0 : (n : ℝ) ≠ 0 := by linarith
-  have hlogn : Real.log (n : ℝ) ≠ 0 := (Real.log_pos (by linarith)).ne'
-  rw [Real.log_mul hc.ne' hn0]
-  field_simp [hlogn]
-
-/-- **Prime-in-interval corollary of the rational PNT**: for every $\delta > 0$, there exists
-$N \in \mathbb{N}$ such that every integer $n \ge N$ admits a prime $p \in [n, (1 + \delta) n]$. -/
-theorem exists_prime_le_mul_of_pnt {δ : ℝ} (hδ : 0 < δ) :
-    ∃ N : ℕ, ∀ n ≥ N, ∃ p : ℕ, p.Prime ∧ n ≤ p ∧ (p : ℝ) ≤ (1 + δ) * n := by
-  have hc : (0 : ℝ) < 1 + δ := by linarith
-  have hPNT := Nat.tendsto_primeCounting_floor_div_div_log
-  have hPNT_n :
-      Tendsto (fun n : ℕ ↦ (Nat.primeCounting ⌊(n : ℝ)⌋₊ : ℝ) / ((n : ℝ) / Real.log n))
-        atTop (𝓝 1) :=
-    hPNT.comp tendsto_natCast_atTop_atTop
-  have hPNT_mul :
-      Tendsto (fun n : ℕ ↦ (Nat.primeCounting ⌊(1 + δ) * n⌋₊ : ℝ) /
-        (((1 + δ) * n) / Real.log ((1 + δ) * n))) atTop (𝓝 1) :=
-    hPNT.comp (tendsto_natCast_atTop_atTop.const_mul_atTop hc)
-  have hratio :
-      Tendsto (fun n : ℕ ↦
-        (Nat.primeCounting ⌊(1 + δ) * n⌋₊ : ℝ) / (Nat.primeCounting ⌊(n : ℝ)⌋₊ : ℝ))
-        atTop (𝓝 (1 + δ)) := by
-    have hlim := ((hPNT_mul.div hPNT_n one_ne_zero).const_mul (1 + δ)).mul
-      (tendsto_log_div_log_mul_const hc)
-    rw [div_one, mul_one, mul_one] at hlim
-    refine hlim.congr' ?_
-    filter_upwards [eventually_ge_atTop (max 2 ⌈2 / (1 + δ)⌉₊),
-      hPNT_n.eventually (lt_mem_nhds (by norm_num : (1 / 2 : ℝ) < 1))] with n hn hpos_n
-    have hn2 : (2 : ℝ) ≤ n := by exact_mod_cast (le_max_left 2 ⌈2 / (1 + δ)⌉₊).trans hn
-    have hnc : (2 : ℝ) ≤ (1 + δ) * n := by
-      have hceil : (2 / (1 + δ) : ℝ) ≤ (⌈2 / (1 + δ)⌉₊ : ℝ) := Nat.le_ceil _
-      have hn' : (⌈2 / (1 + δ)⌉₊ : ℝ) ≤ (n : ℝ) := by
-        exact_mod_cast (le_max_right 2 ⌈2 / (1 + δ)⌉₊).trans hn
-      calc (2 : ℝ) = (1 + δ) * (2 / (1 + δ)) := by field_simp [hc.ne']
-        _ ≤ (1 + δ) * n := mul_le_mul_of_nonneg_left (hceil.trans hn') hc.le
-    have hquot_pos : 0 < (n : ℝ) / Real.log n :=
-      _root_.div_pos (by linarith) (Real.log_pos (by linarith))
-    have hlogn : Real.log (n : ℝ) ≠ 0 := (Real.log_pos (by linarith)).ne'
-    have hlogcn : Real.log ((1 + δ) * n) ≠ 0 := (Real.log_pos (by linarith)).ne'
-    have hpi_pos : (Nat.primeCounting ⌊(n : ℝ)⌋₊ : ℝ) ≠ 0 := by
-      intro h0
-      rw [h0, zero_div] at hpos_n
-      linarith
-    have hn0 : (n : ℝ) ≠ 0 := by linarith
-    dsimp only [Pi.div_apply]
-    rw [div_div_eq_mul_div, div_div_eq_mul_div]
-    field_simp [hquot_pos.ne', hlogn, hlogcn, hpi_pos, hn0, hc.ne']
-  have hev_gt := hratio.eventually (lt_mem_nhds (by linarith : (1 : ℝ) < 1 + δ))
-  have hev_pos := hPNT_n.eventually (lt_mem_nhds (by norm_num : (1 / 2 : ℝ) < 1))
-  obtain ⟨N, hN⟩ := eventually_atTop.mp (hev_gt.and hev_pos)
-  refine ⟨max N 2, fun n hn ↦ ?_⟩
-  have hnN : N ≤ n := (le_max_left N 2).trans hn
-  have hn2 : (2 : ℝ) ≤ n := by exact_mod_cast (le_max_right N 2).trans hn
-  obtain ⟨hgt1, hpos_n⟩ := hN n hnN
-  have hquot_pos : 0 < (n : ℝ) / Real.log n :=
-    _root_.div_pos (by linarith) (Real.log_pos (by linarith))
-  have hpi_pos : (0 : ℝ) < (Nat.primeCounting ⌊(n : ℝ)⌋₊ : ℝ) := by
-    by_contra! hle
-    have hle' : (Nat.primeCounting ⌊(n : ℝ)⌋₊ : ℝ) / ((n : ℝ) / Real.log n) ≤ 0 :=
-      div_nonpos_of_nonpos_of_nonneg hle hquot_pos.le
-    linarith
-  have hlt_real : (Nat.primeCounting ⌊(n : ℝ)⌋₊ : ℝ) <
-      (Nat.primeCounting ⌊(1 + δ) * n⌋₊ : ℝ) := (one_lt_div hpi_pos).mp hgt1
-  have hlt_nat : Nat.primeCounting n < Nat.primeCounting ⌊(1 + δ) * n⌋₊ := by
-    rw [Nat.floor_natCast] at hlt_real
-    exact_mod_cast hlt_real
-  have hle_floor : n ≤ ⌊(1 + δ) * n⌋₊ := by
-    rw [Nat.le_floor_iff (by positivity)]
-    nlinarith
-  have hcard_pos : 0 < ((Finset.Ioc n ⌊(1 + δ) * n⌋₊).filter Nat.Prime).card := by
-    rw [Nat.card_primes_Ioc_eq_primeCounting_sub hle_floor]
-    omega
-  obtain ⟨p, hp⟩ := Finset.card_pos.mp hcard_pos
-  rw [Finset.mem_filter, Finset.mem_Ioc] at hp
-  refine ⟨p, hp.2, hp.1.1.le, ?_⟩
-  exact (Nat.cast_le.mpr hp.1.2).trans (Nat.floor_le (by positivity))
-
-end Nat
-
-/-! ### 3. RREF Pivot Sets and Linear Graph Coordinates -/
-
-namespace Submodule
+namespace Module.Basis
 
 open scoped Matrix
 
-section PivotCoordinates
+section FlagPivotsMono
 
-variable {F : Type*} [DivisionRing F] {n : ℕ}
+variable {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M] {n : ℕ}
 
-/-- The **RREF pivot set** of a subspace `W : Submodule F (Fin n → F)`: the set of coordinate
-indices `j : Fin n` that appear as the leading (minimum) nonzero coordinate of some vector in `W`.
--/
-noncomputable def pivotSet (W : Submodule F (Fin n → F)) : Finset (Fin n) :=
-  let _ := Classical.decPred fun j : Fin n ↦ ∃ v ∈ W, v j ≠ 0 ∧ ∀ i < j, v i = 0
-  Finset.univ.filter fun j ↦ ∃ v ∈ W, v j ≠ 0 ∧ ∀ i < j, v i = 0
+/-- Monotonicity of `Module.Basis.flagPivots` under submodule inclusion. -/
+theorem flagPivots_mono (b : Module.Basis (Fin n) R M) {W₁ W₂ : Submodule R M} (h : W₁ ≤ W₂) :
+    b.flagPivots W₁ ⊆ b.flagPivots W₂ := fun _ hj ↦ by
+  rw [mem_flagPivots] at hj ⊢
+  obtain ⟨x, hx, hflag, hne⟩ := hj
+  exact ⟨x, h hx, hflag, hne⟩
 
-/-- Definitional unfolding of `Submodule.pivotSet`. -/
-theorem pivotSet_def (W : Submodule F (Fin n → F)) :
-    pivotSet W =
-      (let _ := Classical.decPred fun j : Fin n ↦ ∃ v ∈ W, v j ≠ 0 ∧ ∀ i < j, v i = 0
-       Finset.univ.filter fun j ↦ ∃ v ∈ W, v j ≠ 0 ∧ ∀ i < j, v i = 0) := rfl
+end FlagPivotsMono
 
-/-- Membership characterization of `Submodule.pivotSet`. -/
-@[simp, grind =]
-theorem mem_pivotSet_iff {W : Submodule F (Fin n → F)} {j : Fin n} :
-    j ∈ pivotSet W ↔ ∃ v ∈ W, v j ≠ 0 ∧ ∀ i < j, v i = 0 := by
-  rw [pivotSet_def]
-  simp
+section FlagGraphMatrix
 
-/-- Monotonicity of `Submodule.pivotSet` under subspace inclusion. -/
-theorem pivotSet_mono {W₁ W₂ : Submodule F (Fin n → F)} (h : W₁ ≤ W₂) :
-    pivotSet W₁ ⊆ pivotSet W₂ := fun _ hj ↦ by
-  rw [mem_pivotSet_iff] at hj ⊢
-  obtain ⟨v, hv, hne, hlt⟩ := hj
-  exact ⟨v, h hv, hne, hlt⟩
+open scoped Matrix
 
-private lemma pivotRestrict_injective (W : Submodule F (Fin n → F)) :
-    Function.Injective
-      ({ toFun := fun (v : W) (j : {j : Fin n // j ∈ pivotSet W}) ↦ v.1 j.1
-         map_add' := fun _ _ ↦ rfl
-         map_smul' := fun _ _ ↦ rfl } : W →ₗ[F] ({j : Fin n // j ∈ pivotSet W} → F)) := by
-  classical
-  rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
-  rintro ⟨v, hvW⟩ hv0
-  by_contra hne
-  have hv_ne : v ≠ 0 := fun h ↦ hne (Subtype.ext h)
-  obtain ⟨i₀, hi₀⟩ := Function.ne_iff.mp hv_ne
-  let S : Finset (Fin n) := Finset.univ.filter fun i ↦ v i ≠ 0
-  have hS : S.Nonempty := ⟨i₀, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hi₀⟩⟩
-  let j₀ : Fin n := S.min' hS
-  have hj₀_mem : j₀ ∈ S := S.min'_mem hS
-  have hj₀_ne : v j₀ ≠ 0 := (Finset.mem_filter.mp hj₀_mem).2
-  have hj₀_lt : ∀ i < j₀, v i = 0 := fun i hi ↦ by
-    by_contra hvi
-    have hiS : i ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hvi⟩
-    exact hi.not_ge (S.min'_le i hiS)
-  have hj₀_piv : j₀ ∈ pivotSet W := mem_pivotSet_iff.mpr ⟨v, hvW, hj₀_ne, hj₀_lt⟩
-  have hzero : v j₀ = 0 := congrFun (LinearMap.mem_ker.mp hv0) ⟨j₀, hj₀_piv⟩
-  exact hj₀_ne hzero
+variable {K V : Type*} [DivisionRing K] [AddCommGroup V] [Module K V] {n : ℕ}
 
-private lemma card_pivotSet_le_finrank (W : Submodule F (Fin n → F)) :
-    (pivotSet W).card ≤ Module.finrank F W := by
-  classical
-  have hex : ∀ j : {j : Fin n // j ∈ pivotSet W},
-      ∃ w : W, w.1 j.1 = 1 ∧ ∀ i < j.1, w.1 i = 0 := by
-    intro j
-    obtain ⟨v, hvW, hvj, hvlt⟩ := mem_pivotSet_iff.mp j.2
-    refine ⟨⟨(v j.1)⁻¹ • v, W.smul_mem _ hvW⟩, ?_, fun i hi ↦ ?_⟩
-    · simp [Pi.smul_apply, smul_eq_mul, inv_mul_cancel₀ hvj]
-    · simp [Pi.smul_apply, smul_eq_mul, hvlt i hi]
-  let w : {j : Fin n // j ∈ pivotSet W} → W := fun j ↦ (hex j).choose
-  have hw1 : ∀ j, (w j).1 j.1 = 1 := fun j ↦ (hex j).choose_spec.1
-  have hw0 : ∀ j i, i < j.1 → (w j).1 i = 0 := fun j ↦ (hex j).choose_spec.2
-  have hli : LinearIndependent F w := by
-    rw [Fintype.linearIndependent_iff]
-    intro c hc
-    by_contra hne
-    push Not at hne
-    let T : Finset {j : Fin n // j ∈ pivotSet W} := Finset.univ.filter fun j ↦ c j ≠ 0
-    obtain ⟨j₁, hj₁⟩ := hne
-    have hT : T.Nonempty := ⟨j₁, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hj₁⟩⟩
-    obtain ⟨j₀, hj₀T, hj₀_min⟩ := Finset.exists_min_image T Subtype.val hT
-    have hc_j₀ : c j₀ ≠ 0 := (Finset.mem_filter.mp hj₀T).2
-    have heval : ∑ i : {j : Fin n // j ∈ pivotSet W}, c i * (w i).1 j₀.1 = 0 := by
-      have h0 := congrFun (congrArg Subtype.val hc) j₀.1
-      simpa [Finset.sum_apply, Pi.smul_apply, smul_eq_mul] using h0
-    rw [Finset.sum_eq_single j₀] at heval
-    · rw [hw1 j₀, mul_one] at heval
-      exact hc_j₀ heval
-    · intro j _ hne_j
-      rcases lt_trichotomy j.1 j₀.1 with hlt | heq | hgt
-      · have hjT : j ∉ T := fun hj ↦ hlt.not_ge (hj₀_min j hj)
-        have hcj : c j = 0 := by simpa [T] using hjT
-        rw [hcj, zero_mul]
-      · exact (hne_j (Subtype.ext heq)).elim
-      · rw [hw0 j j₀.1 hgt, mul_zero]
-    · exact fun h ↦ (h (Finset.mem_univ j₀)).elim
-  exact (Fintype.card_coe (pivotSet W)).symm.trans_le hli.fintype_card_le_finrank
-
-/-- **RREF pivot count identity**: for any division ring `F` and subspace
-`W : Submodule F (Fin n → F)`, the cardinality of `pivotSet W` equals `Module.finrank F W`. -/
-theorem card_pivotSet_eq_finrank (W : Submodule F (Fin n → F)) :
-    (pivotSet W).card = Module.finrank F W := by
-  have hinj := pivotRestrict_injective W
-  have hle := LinearMap.finrank_le_finrank_of_injective hinj
-  rw [Module.finrank_pi_fintype, Module.finrank_self, Finset.sum_const, Finset.card_univ,
-    Fintype.card_coe, smul_eq_mul, mul_one] at hle
-  exact le_antisymm (card_pivotSet_le_finrank W) hle
-
-/-- **Pivot intersection bound**: `Module.finrank F ↥(W₁ ⊓ W₂) ≤ (pivotSet W₁ ∩ pivotSet W₂).card`.
--/
-theorem finrank_inf_le_card_inter_pivotSet (W₁ W₂ : Submodule F (Fin n → F)) :
-    Module.finrank F ↥(W₁ ⊓ W₂) ≤ (pivotSet W₁ ∩ pivotSet W₂).card := by
-  rw [← card_pivotSet_eq_finrank (W₁ ⊓ W₂)]
+/-- **Pivot intersection bound**:
+`Module.finrank K ↥(W₁ ⊓ W₂) ≤ (b.flagPivots W₁ ∩ b.flagPivots W₂).card`. -/
+theorem finrank_inf_le_card_inter_flagPivots (b : Module.Basis (Fin n) K V)
+    (W₁ W₂ : Submodule K V) :
+    Module.finrank K ↥(W₁ ⊓ W₂) ≤ (b.flagPivots W₁ ∩ b.flagPivots W₂).card := by
+  rw [← b.card_flagPivots (W₁ ⊓ W₂)]
   exact Finset.card_le_card
-    (Finset.subset_inter (pivotSet_mono inf_le_left) (pivotSet_mono inf_le_right))
+    (Finset.subset_inter (b.flagPivots_mono inf_le_left) (b.flagPivots_mono inf_le_right))
 
-/-- Canonical linear equivalence `W ≃ₗ[F] ({j : Fin n // j ∈ pivotSet W} → F)` given by
-restricting vectors in `W` to its pivot coordinates. -/
-noncomputable def pivotEquiv (W : Submodule F (Fin n → F)) :
-    W ≃ₗ[F] ({j : Fin n // j ∈ pivotSet W} → F) :=
-  let f : W →ₗ[F] ({j : Fin n // j ∈ pivotSet W} → F) :=
-    { toFun := fun v j ↦ v.1 j.1, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
-  have hinj : Function.Injective f := by
-    classical
-    rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
-    rintro ⟨v, hvW⟩ hv0
-    by_contra hne
-    have hv_ne : v ≠ 0 := fun h ↦ hne (Subtype.ext h)
-    obtain ⟨i₀, hi₀⟩ := Function.ne_iff.mp hv_ne
-    let S : Finset (Fin n) := Finset.univ.filter fun i ↦ v i ≠ 0
-    have hS : S.Nonempty := ⟨i₀, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hi₀⟩⟩
-    let j₀ : Fin n := S.min' hS
-    have hj₀_ne : v j₀ ≠ 0 := (Finset.mem_filter.mp (S.min'_mem hS)).2
-    have hj₀_lt : ∀ i < j₀, v i = 0 := fun i hi ↦ by
-      by_contra hvi
-      exact hi.not_ge (S.min'_le i (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hvi⟩))
-    have hj₀_piv : j₀ ∈ pivotSet W := mem_pivotSet_iff.mpr ⟨v, hvW, hj₀_ne, hj₀_lt⟩
-    exact hj₀_ne (congrFun (LinearMap.mem_ker.mp hv0) ⟨j₀, hj₀_piv⟩)
-  LinearEquiv.ofBijective f
-    ⟨hinj, by
-      rw [← LinearMap.range_eq_top]
-      refine Submodule.eq_top_of_finrank_eq ?_
-      rw [LinearMap.finrank_range_of_inj hinj, ← card_pivotSet_eq_finrank W,
-        Module.finrank_pi_fintype, Module.finrank_self, Finset.sum_const, Finset.card_univ,
-        Fintype.card_coe, smul_eq_mul, mul_one]⟩
+/-- **Flag reduced-echelon graph coordinate matrix** of a subspace `W : Submodule K V` relative to
+a basis `b : Module.Basis (Fin n) K V` and pivot index set `I : Finset (Fin n)`: its `i`-th row
+(`i ∈ I`) records the non-pivot coordinates (`k ∉ I`) of the reduced echelon basis vector
+`b.flagEchelon W i`. -/
+noncomputable def flagGraphMatrix (b : Module.Basis (Fin n) K V) (I : Finset (Fin n))
+    (W : Submodule K V) : Matrix {j : Fin n // j ∈ I} {j : Fin n // j ∉ I} K :=
+  Matrix.of fun i k ↦ b.repr (b.flagEchelon W i.val) k.val
 
-/-- Evaluation of `Submodule.pivotEquiv` on a vector `v : W`. -/
+/-- Definitional unfolding of `Module.Basis.flagGraphMatrix`. -/
+theorem flagGraphMatrix_def (b : Module.Basis (Fin n) K V) (I : Finset (Fin n))
+    (W : Submodule K V) :
+    b.flagGraphMatrix I W = Matrix.of fun i k ↦ b.repr (b.flagEchelon W i.val) k.val := rfl
+
+/-- Entrywise evaluation of `Module.Basis.flagGraphMatrix`. -/
 @[simp, grind =]
-theorem pivotEquiv_apply (W : Submodule F (Fin n → F)) (v : W)
-    (j : {j : Fin n // j ∈ pivotSet W}) : pivotEquiv W v j = v.1 j.1 := rfl
+theorem flagGraphMatrix_apply (b : Module.Basis (Fin n) K V) (I : Finset (Fin n))
+    (W : Submodule K V) (i : {j : Fin n // j ∈ I}) (k : {j : Fin n // j ∉ I}) :
+    b.flagGraphMatrix I W i k = b.repr (b.flagEchelon W i.val) k.val := rfl
 
-/-- **RREF graph coordinate matrix** of a subspace `W : Submodule F (Fin n → F)` with pivot set
-`pivotSet W = I`: its `i`-th row (`i ∈ I`) records the non-pivot entries (`k ∉ I`) of the unique
-vector in `W` restricting to `Pi.single i 1` on `I`. -/
-noncomputable def graphMatrixOfPivot (I : Finset (Fin n)) (W : Submodule F (Fin n → F))
-    (hI : pivotSet W = I) : Matrix {j : Fin n // j ∈ I} {j : Fin n // j ∉ I} F :=
-  Matrix.of fun i k ↦
-    ((pivotEquiv W).symm (Pi.single ⟨i.1, hI ▸ i.2⟩ (1 : F))).1 k.1
+private lemma repr_sum_flagEchelon_pivot (b : Module.Basis (Fin n) K V) (I : Finset (Fin n))
+    (W : Submodule K V) (hI : b.flagPivots W = I) (u : {j : Fin n // j ∈ I} → K)
+    (j : {j : Fin n // j ∈ I}) :
+    b.repr (∑ i : {j : Fin n // j ∈ I}, u i • b.flagEchelon W i.val) j.val = u j := by
+  have hj : j.val ∈ b.flagPivots W := by rw [hI]; exact j.property
+  have hsum : b.repr (∑ i : {j : Fin n // j ∈ I}, u i • b.flagEchelon W i.val) j.val =
+      ∑ i : {j : Fin n // j ∈ I}, u i * b.repr (b.flagEchelon W i.val) j.val := by
+    simp
+  rw [hsum, Finset.sum_eq_single j]
+  · rw [b.repr_flagEchelon j.val hj, Finsupp.single_eq_same, mul_one]
+  · intro i _ hne
+    rw [b.repr_flagEchelon i.val hj, Finsupp.single_apply,
+      ite_eq_right (fun h ↦ hne (Subtype.ext h.symm)), mul_zero]
+  · exact fun h ↦ (h (Finset.mem_univ j)).elim
 
-/-- Definitional unfolding of `Submodule.graphMatrixOfPivot`. -/
-theorem graphMatrixOfPivot_def (I : Finset (Fin n)) (W : Submodule F (Fin n → F))
-    (hI : pivotSet W = I) :
-    graphMatrixOfPivot I W hI =
-      Matrix.of fun i k ↦
-        ((pivotEquiv W).symm (Pi.single ⟨i.1, hI ▸ i.2⟩ (1 : F))).1 k.1 := rfl
-
-/-- Entrywise evaluation of `Submodule.graphMatrixOfPivot`. -/
-@[simp, grind =]
-theorem graphMatrixOfPivot_apply (I : Finset (Fin n)) (W : Submodule F (Fin n → F))
-    (hI : pivotSet W = I) (i : {j : Fin n // j ∈ I}) (k : {j : Fin n // j ∉ I}) :
-    graphMatrixOfPivot I W hI i k =
-      ((pivotEquiv W).symm (Pi.single ⟨i.1, hI ▸ i.2⟩ (1 : F))).1 k.1 := rfl
-
-private lemma pivotEquivOfEq_symm_apply_compl (I : Finset (Fin n))
-    (W : Submodule F (Fin n → F)) (hI : pivotSet W = I) (u : {j : Fin n // j ∈ I} → F) :
+private lemma repr_sum_flagEchelon_compl (b : Module.Basis (Fin n) K V) (I : Finset (Fin n))
+    (W : Submodule K V) (u : {j : Fin n // j ∈ I} → K) :
     (fun k : {j : Fin n // j ∉ I} ↦
-        ((pivotEquiv W).symm (fun j ↦ u ⟨j.1, hI ▸ j.2⟩)).1 k.1) =
-      u ᵥ* graphMatrixOfPivot I W hI := by
-  let b : {j : Fin n // j ∈ pivotSet W} → F := fun j ↦ u ⟨j.1, hI ▸ j.2⟩
-  have hb : b = ∑ i : {j : Fin n // j ∈ I},
-      u i • Pi.single ⟨i.1, hI ▸ i.2⟩ (1 : F) := by
-    ext j
-    simp only [b, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.single_apply]
-    rw [Finset.sum_eq_single ⟨j.1, hI ▸ j.2⟩]
-    · simp
-    · intro i _ hne
-      have hne_val : j ≠ ⟨i.1, hI ▸ i.2⟩ := fun h ↦
-        hne (Subtype.ext (congrArg Subtype.val h).symm)
-      simp [hne_val]
-    · exact fun h ↦ (h (Finset.mem_univ _)).elim
+        b.repr (∑ i : {j : Fin n // j ∈ I}, u i • b.flagEchelon W i.val) k.val) =
+      u ᵥ* b.flagGraphMatrix I W := by
   ext k
-  conv_lhs => rw [show (fun j ↦ u ⟨j.1, hI ▸ j.2⟩) = b from rfl, hb, map_sum]
-  simp [Matrix.vecMul, dotProduct, graphMatrixOfPivot_apply, smul_eq_mul]
+  simp [Matrix.vecMul, dotProduct, flagGraphMatrix_apply, map_sum, map_smul, smul_eq_mul]
 
-/-- A vector `v : Fin n → F` belongs to `W` if and only if its non-pivot coordinates equal
-`(fun i ↦ v i.1) ᵥ* graphMatrixOfPivot I W hI`. -/
-theorem mem_iff_vecMul_graphMatrixOfPivot (I : Finset (Fin n)) (W : Submodule F (Fin n → F))
-    (hI : pivotSet W = I) (v : Fin n → F) :
+/-- A vector `v : V` belongs to `W` if and only if its non-pivot coordinates relative to `b` equal
+`(fun i ↦ b.repr v i.1) ᵥ* b.flagGraphMatrix I W`. -/
+theorem mem_iff_vecMul_flagGraphMatrix (b : Module.Basis (Fin n) K V) (I : Finset (Fin n))
+    (W : Submodule K V) (hI : b.flagPivots W = I) (v : V) :
     v ∈ W ↔
-      (fun k : {j : Fin n // j ∉ I} ↦ v k.1) =
-        (fun i : {j : Fin n // j ∈ I} ↦ v i.1) ᵥ* graphMatrixOfPivot I W hI := by
+      (fun k : {j : Fin n // j ∉ I} ↦ b.repr v k.val) =
+        (fun i : {j : Fin n // j ∈ I} ↦ b.repr v i.val) ᵥ* b.flagGraphMatrix I W := by
+  let u : {j : Fin n // j ∈ I} → K := fun i ↦ b.repr v i.val
+  let w : V := ∑ i : {j : Fin n // j ∈ I}, u i • b.flagEchelon W i.val
+  have hw_mem : w ∈ W :=
+    Submodule.sum_mem W fun i _ ↦ W.smul_mem (u i) (b.flagEchelon_mem W i.val)
+  have hw_piv : ∀ j : {j : Fin n // j ∈ I}, b.repr w j.val = u j :=
+    repr_sum_flagEchelon_pivot b I W hI u
+  have hw_compl : (fun k : {j : Fin n // j ∉ I} ↦ b.repr w k.val) = u ᵥ* b.flagGraphMatrix I W :=
+    repr_sum_flagEchelon_compl b I W u
   constructor
   · intro hv
-    let u : {j : Fin n // j ∈ I} → F := fun i ↦ v i.1
-    have hpiv : pivotEquiv W ⟨v, hv⟩ = (fun j ↦ u ⟨j.1, hI ▸ j.2⟩) := by
-      ext j; rfl
-    have hsymm : (pivotEquiv W).symm (fun j ↦ u ⟨j.1, hI ▸ j.2⟩) = ⟨v, hv⟩ := by
-      rw [← hpiv, (pivotEquiv W).symm_apply_apply]
-    have hvec := pivotEquivOfEq_symm_apply_compl I W hI u
-    simpa [u, hsymm] using hvec
+    have hvw : v - w = 0 := b.eq_zero_of_repr_flagPivots_eq_zero (W.sub_mem hv hw_mem)
+      fun j hj ↦ by
+        have hjI : j ∈ I := hI ▸ hj
+        rw [map_sub, FunLike.coe_sub, Pi.sub_apply, hw_piv ⟨j, hjI⟩, sub_self]
+    conv_lhs => rw [sub_eq_zero.mp hvw]
+    exact hw_compl
   · intro hvec
-    let u : {j : Fin n // j ∈ I} → F := fun i ↦ v i.1
-    let w := (pivotEquiv W).symm (fun j ↦ u ⟨j.1, hI ▸ j.2⟩)
-    have hw_eq : w.1 = v := by
-      ext j
+    have hrepr : b.repr v = b.repr w := Finsupp.ext fun j ↦ by
       by_cases hj : j ∈ I
-      · have hj' : j ∈ pivotSet W := hI ▸ hj
-        have h1 := congrFun ((pivotEquiv W).apply_symm_apply
-          (fun m ↦ u ⟨m.1, hI ▸ m.2⟩)) ⟨j, hj'⟩
-        simpa [w, u] using h1
-      · exact congrFun ((pivotEquivOfEq_symm_apply_compl I W hI u).trans hvec.symm) ⟨j, hj⟩
-    rw [← hw_eq]
-    exact w.2
+      · exact (hw_piv ⟨j, hj⟩).symm
+      · exact (congrFun hvec ⟨j, hj⟩).trans (congrFun hw_compl ⟨j, hj⟩).symm
+    rw [b.repr.injective hrepr]
+    exact hw_mem
 
-/-- Two subspaces with the same pivot set `I` are equal if and only if their graph coordinate
+/-- Two subspaces with the same flag pivot set `I` are equal if and only if their graph coordinate
 matrices coincide. -/
-theorem eq_iff_graphMatrixOfPivot_eq (I : Finset (Fin n)) {W₁ W₂ : Submodule F (Fin n → F)}
-    (h₁ : pivotSet W₁ = I) (h₂ : pivotSet W₂ = I) :
-    W₁ = W₂ ↔ graphMatrixOfPivot I W₁ h₁ = graphMatrixOfPivot I W₂ h₂ := by
+theorem eq_iff_flagGraphMatrix_eq (b : Module.Basis (Fin n) K V) (I : Finset (Fin n))
+    {W₁ W₂ : Submodule K V} (h₁ : b.flagPivots W₁ = I) (h₂ : b.flagPivots W₂ = I) :
+    W₁ = W₂ ↔ b.flagGraphMatrix I W₁ = b.flagGraphMatrix I W₂ := by
   refine ⟨by rintro rfl; rfl, fun hM ↦ ?_⟩
   ext v
-  rw [mem_iff_vecMul_graphMatrixOfPivot I W₁ h₁, mem_iff_vecMul_graphMatrixOfPivot I W₂ h₂, hM]
+  rw [b.mem_iff_vecMul_flagGraphMatrix I W₁ h₁, b.mem_iff_vecMul_flagGraphMatrix I W₂ h₂, hM]
 
-end PivotCoordinates
+end FlagGraphMatrix
 
-section PivotRankIntersection
+section FlagGraphRankIntersection
 
 open scoped Matrix
 
-variable {F : Type*} [Field F] {n : ℕ}
+variable {F V : Type*} [Field F] [AddCommGroup V] [Module F V] {n : ℕ}
 
-/-- **Intersection dimension via graph coordinate matrices**: for two subspaces
-`W₁ W₂ : Submodule F (Fin n → F)` with common pivot set `I`,
-`Module.finrank F ↥(W₁ ⊓ W₂)` equals
-`I.card - Matrix.rank (graphMatrixOfPivot I W₁ h₁ - graphMatrixOfPivot I W₂ h₂)`. -/
-theorem finrank_inf_eq_sub_rank_graphMatrixOfPivot (I : Finset (Fin n))
-    {W₁ W₂ : Submodule F (Fin n → F)} (h₁ : pivotSet W₁ = I) (h₂ : pivotSet W₂ = I) :
+/-- **Intersection dimension via flag graph coordinate matrices**: for two subspaces
+`W₁ W₂ : Submodule F V` with common flag pivot set `I` relative to a basis
+`b : Module.Basis (Fin n) F V`, `Module.finrank F ↥(W₁ ⊓ W₂)` equals
+`I.card - Matrix.rank (b.flagGraphMatrix I W₁ - b.flagGraphMatrix I W₂)`. -/
+theorem finrank_inf_eq_sub_rank_flagGraphMatrix (b : Module.Basis (Fin n) F V)
+    (I : Finset (Fin n)) {W₁ W₂ : Submodule F V}
+    (h₁ : b.flagPivots W₁ = I) (h₂ : b.flagPivots W₂ = I) :
     Module.finrank F ↥(W₁ ⊓ W₂) =
-      I.card - Matrix.rank (graphMatrixOfPivot I W₁ h₁ - graphMatrixOfPivot I W₂ h₂) := by
+      I.card - Matrix.rank (b.flagGraphMatrix I W₁ - b.flagGraphMatrix I W₂) := by
   classical
-  let M₁ := graphMatrixOfPivot I W₁ h₁
-  let M₂ := graphMatrixOfPivot I W₂ h₂
+  let M₁ := b.flagGraphMatrix I W₁
+  let M₂ := b.flagGraphMatrix I W₂
   let φ : ↥(W₁ ⊓ W₂) ≃ₗ[F] LinearMap.ker (M₁ - M₂)ᵀ.mulVecLin :=
     { toFun := fun ⟨v, hv⟩ ↦
-        ⟨fun i ↦ v i.1, by
+        ⟨fun i ↦ b.repr v i.val, by
           rw [LinearMap.mem_ker, Matrix.mulVecLin_apply, Matrix.mulVec_transpose,
             Matrix.vecMul_sub, sub_eq_zero,
-            ← (mem_iff_vecMul_graphMatrixOfPivot I W₁ h₁ v).mp hv.1,
-            ← (mem_iff_vecMul_graphMatrixOfPivot I W₂ h₂ v).mp hv.2]⟩
+            ← (b.mem_iff_vecMul_flagGraphMatrix I W₁ h₁ v).mp hv.1,
+            ← (b.mem_iff_vecMul_flagGraphMatrix I W₂ h₂ v).mp hv.2]⟩
       invFun := fun ⟨u, hu⟩ ↦
-        ⟨fun j ↦ if hj : j ∈ I then u ⟨j, hj⟩ else (u ᵥ* M₁) ⟨j, hj⟩, by
+        ⟨∑ i : {j : Fin n // j ∈ I}, u i • b.flagEchelon W₁ i.val, by
           have hsub : u ᵥ* M₁ = u ᵥ* M₂ := by
             rw [LinearMap.mem_ker, Matrix.mulVecLin_apply, Matrix.mulVec_transpose,
               Matrix.vecMul_sub, sub_eq_zero] at hu
             exact hu
-          refine ⟨?_, ?_⟩
-          · change (fun j ↦ if hj : j ∈ I then u ⟨j, hj⟩ else (u ᵥ* M₁) ⟨j, hj⟩) ∈ W₁
-            rw [mem_iff_vecMul_graphMatrixOfPivot I W₁ h₁]
-            have hI : (fun i : {j : Fin n // j ∈ I} ↦
-                if hj : i.1 ∈ I then u ⟨i.1, hj⟩ else (u ᵥ* M₁) ⟨i.1, hj⟩) = u := by
-              ext i; simp [i.2]
-            have hIc : (fun k : {j : Fin n // j ∉ I} ↦
-                if hj : k.1 ∈ I then u ⟨k.1, hj⟩ else (u ᵥ* M₁) ⟨k.1, hj⟩) = u ᵥ* M₁ := by
-              ext k; simp [k.2]
-            rw [hI, hIc]
-          · change (fun j ↦ if hj : j ∈ I then u ⟨j, hj⟩ else (u ᵥ* M₁) ⟨j, hj⟩) ∈ W₂
-            rw [mem_iff_vecMul_graphMatrixOfPivot I W₂ h₂]
-            have hI : (fun i : {j : Fin n // j ∈ I} ↦
-                if hj : i.1 ∈ I then u ⟨i.1, hj⟩ else (u ᵥ* M₁) ⟨i.1, hj⟩) = u := by
-              ext i; simp [i.2]
-            have hIc : (fun k : {j : Fin n // j ∉ I} ↦
-                if hj : k.1 ∈ I then u ⟨k.1, hj⟩ else (u ᵥ* M₁) ⟨k.1, hj⟩) = u ᵥ* M₁ := by
-              ext k; simp [k.2]
-            rw [hI, hIc, hsub]⟩
-      map_add' := fun _ _ ↦ rfl
-      map_smul' := fun _ _ ↦ rfl
+          have hw₁ : (∑ i : {j : Fin n // j ∈ I}, u i • b.flagEchelon W₁ i.val) ∈ W₁ :=
+            Submodule.sum_mem W₁ fun i _ ↦ W₁.smul_mem (u i) (b.flagEchelon_mem W₁ i.val)
+          refine ⟨hw₁, (b.mem_iff_vecMul_flagGraphMatrix I W₂ h₂ _).mpr ?_⟩
+          have hpiv : (fun i : {j : Fin n // j ∈ I} ↦
+              b.repr (∑ i' : {j : Fin n // j ∈ I}, u i' • b.flagEchelon W₁ i'.val) i.val) = u :=
+            funext (repr_sum_flagEchelon_pivot b I W₁ h₁ u)
+          rw [hpiv, repr_sum_flagEchelon_compl b I W₁ u, hsub]⟩
+      map_add' := fun _ _ ↦ by ext i; simp
+      map_smul' := fun _ _ ↦ by ext i; simp
       left_inv := fun ⟨v, hv⟩ ↦ by
-        ext j
-        by_cases hj : j ∈ I
-        · simp [hj]
-        · have hv1 := congrFun ((mem_iff_vecMul_graphMatrixOfPivot I W₁ h₁ v).mp hv.1) ⟨j, hj⟩
-          simp [hj, M₁, ← hv1]
+        refine Subtype.ext (sub_eq_zero.mp ?_)
+        have hw₁ : (∑ i : {j : Fin n // j ∈ I},
+            b.repr v i.val • b.flagEchelon W₁ i.val) ∈ W₁ :=
+          Submodule.sum_mem W₁ fun i _ ↦ W₁.smul_mem _ (b.flagEchelon_mem W₁ i.val)
+        refine b.eq_zero_of_repr_flagPivots_eq_zero (W₁.sub_mem hw₁ hv.1) fun j hj ↦ ?_
+        have hjI : j ∈ I := h₁ ▸ hj
+        rw [map_sub, FunLike.coe_sub, Pi.sub_apply,
+          repr_sum_flagEchelon_pivot b I W₁ h₁ (fun i ↦ b.repr v i.val) ⟨j, hjI⟩, sub_self]
       right_inv := fun ⟨u, _⟩ ↦ by
         ext i
-        simp [i.2] }
+        exact repr_sum_flagEchelon_pivot b I W₁ h₁ u i }
   rw [φ.finrank_eq]
   have hrk := LinearMap.finrank_range_add_finrank_ker (M₁ - M₂)ᵀ.mulVecLin
   have hdom : Module.finrank F ({j : Fin n // j ∈ I} → F) = I.card := by
@@ -743,17 +510,16 @@ theorem finrank_inf_eq_sub_rank_graphMatrixOfPivot (I : Finset (Fin n))
       Fintype.card_coe, smul_eq_mul, mul_one]
   have hrange : Module.finrank F (LinearMap.range (M₁ - M₂)ᵀ.mulVecLin) =
       Matrix.rank (M₁ - M₂) := by
-    change Matrix.rank (M₁ - M₂)ᵀ = Matrix.rank (M₁ - M₂)
-    exact Matrix.rank_transpose (M₁ - M₂)
+    rw [Matrix.finrank_range_mulVecLin, Matrix.rank_transpose]
   rw [hdom, hrange] at hrk
   change Module.finrank F (LinearMap.ker (M₁ - M₂)ᵀ.mulVecLin) = I.card - Matrix.rank (M₁ - M₂)
   omega
 
-end PivotRankIntersection
+end FlagGraphRankIntersection
 
-end Submodule
+end Module.Basis
 
-/-! ### 4. Linearized-Polynomial MRD Subspace Codes and Grassmann Power Bounds -/
+/-! ### 3. Linearized-Polynomial MRD Subspace Codes -/
 
 namespace Submodule
 
@@ -766,11 +532,14 @@ private lemma exists_submodule_matrix_rank_ge_of_le (F : Type*) [Field F] [Finit
   classical
   let _ := Fintype.ofFinite F
   have hb_pos : 1 ≤ b := by omega
-  obtain ⟨E, _, _, _, hfinE⟩ := Projectivization.exists_finiteField_extension_finrank F hb_pos
-  have _ : Module.Finite F E := Module.finite_of_finrank_pos (hfinE ▸ hb_pos)
+  obtain ⟨p, hp_char, _, hp_prime, _⟩ := FiniteField.card' F
+  have _ : Fact p.Prime := ⟨hp_prime⟩
+  have _ : NeZero b := ⟨by omega⟩
+  let E := FiniteField.Extension F p b
+  have hfinE : Module.finrank F E = b := FiniteField.finrank_extension F p b
   let bE : Module.Basis (Fin b) F E := Module.finBasisOfFinrankEq F E hfinE
   let emb : Fin a ↪ Fin b :=
-    ⟨fun i ↦ ⟨i.1, lt_of_lt_of_le i.isLt hab⟩,
+    ⟨fun i ↦ ⟨i.val, lt_of_lt_of_le i.isLt hab⟩,
       fun _ _ h ↦ Fin.ext (by simpa using congrArg Fin.val h)⟩
   let ι : (Fin a → F) →ₗ[F] E := (Pi.basisFun F (Fin a)).constr F fun i ↦ bE (emb i)
   have hι_apply : ∀ x : Fin a → F, ι x = ∑ i : Fin a, x i • bE (emb i) := fun x ↦ by
@@ -796,21 +565,21 @@ private lemma exists_submodule_matrix_rank_ge_of_le (F : Type*) [Field F] [Finit
   let q := Nat.card F
   have hq : 1 < q := Finite.one_lt_card
   let polyOf : (Fin (a - s) → E) → Polynomial E := fun c ↦
-    ∑ j : Fin (a - s), Polynomial.C (c j) * Polynomial.X ^ (q ^ j.1)
+    ∑ j : Fin (a - s), Polynomial.C (c j) * Polynomial.X ^ (q ^ j.val)
   have heval_poly : ∀ (c : Fin (a - s) → E) (y : E),
-      (polyOf c).eval y = ∑ j : Fin (a - s), c j * y ^ (q ^ j.1) := fun c y ↦ by
+      (polyOf c).eval y = ∑ j : Fin (a - s), c j * y ^ (q ^ j.val) := fun c y ↦ by
     dsimp only [polyOf]
     rw [← Polynomial.coe_evalRingHom, map_sum]
     simp
   have hpoly_lin : ∀ c, (polyOf c).IsQLinearized q := fun c ↦
-    Finset.sum_induction (fun j ↦ Polynomial.C (c j) * Polynomial.X ^ (q ^ j.1))
+    Finset.sum_induction (fun j ↦ Polynomial.C (c j) * Polynomial.X ^ (q ^ j.val))
       (fun p : Polynomial E ↦ p.IsQLinearized q) (fun _ _ ha hb ↦ ha.add hb)
-      (Polynomial.IsQLinearized.zero q) fun j _ ↦ Polynomial.IsQLinearized.C_mul_X_pow q j.1 (c j)
+      (Polynomial.IsQLinearized.zero q) fun j _ ↦ Polynomial.IsQLinearized.C_mul_X_pow q j.val (c j)
   let Φ : (Fin (a - s) → E) →ₗ[F] ((Fin a → F) →ₗ[F] (Fin b → F)) :=
     { toFun := fun c ↦ ψ.toLinearMap.comp ((hpoly_lin c).evalLinearMap.comp ι)
       map_add' := fun c₁ c₂ ↦ by
         refine LinearMap.ext fun x ↦ ?_
-        simp only [LinearMap.comp_apply, LinearEquiv.coe_coe,
+        simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
           Polynomial.IsQLinearized.evalLinearMap_apply, LinearMap.add_apply]
         rw [← map_add ψ]
         congr 1
@@ -820,7 +589,7 @@ private lemma exists_submodule_matrix_rank_ge_of_le (F : Type*) [Field F] [Finit
         ring
       map_smul' := fun α c ↦ by
         refine LinearMap.ext fun x ↦ ?_
-        simp only [LinearMap.comp_apply, LinearEquiv.coe_coe,
+        simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
           Polynomial.IsQLinearized.evalLinearMap_apply, LinearMap.smul_apply, RingHom.id_apply]
         rw [← map_smul ψ]
         congr 1
@@ -835,7 +604,7 @@ private lemma exists_submodule_matrix_rank_ge_of_le (F : Type*) [Field F] [Finit
     intro c hc
     obtain ⟨j₀, hj₀⟩ := Function.ne_iff.mp hc
     have hP_ne : polyOf c ≠ 0 := fun h0 ↦ by
-      have hcoeff := congrArg (fun p : Polynomial E ↦ p.coeff (q ^ j₀.1)) h0
+      have hcoeff := congrArg (fun p : Polynomial E ↦ p.coeff (q ^ j₀.val)) h0
       rw [Polynomial.coeff_zero, Polynomial.finsetSum_coeff, Finset.sum_eq_single j₀] at hcoeff
       · exact hj₀ (by simpa using hcoeff)
       · intro j _ hne
@@ -865,7 +634,7 @@ private lemma exists_submodule_matrix_rank_ge_of_le (F : Type*) [Field F] [Finit
       obtain ⟨u, _, rfl⟩ := Finset.mem_image.mp (Finset.mem_val.mp hy)
       rw [Polynomial.mem_roots hP_ne, Polynomial.IsRoot.def,
         ← (hpoly_lin c).mem_rootSubmodule]
-      exact hKE_sub u.2
+      exact hKE_sub u.property
     have hpow_le : q ^ Module.finrank F K ≤ q ^ (a - s - 1) := by
       rw [← hroots_card]
       exact ((Multiset.card_le_card (Finset.val_le_iff_val_subset.mpr hsub_roots)).trans
@@ -877,7 +646,7 @@ private lemma exists_submodule_matrix_rank_ge_of_le (F : Type*) [Field F] [Finit
     rw [Module.finrank_fin_fun] at hrn
     have hT_rank : Matrix.rank (T c) = Module.finrank F (LinearMap.range (Φ c)) := by
       change Matrix.rank (LinearMap.toMatrix' (Φ c))ᵀ = Module.finrank F (LinearMap.range (Φ c))
-      rw [Matrix.rank_transpose, Matrix.rank, ← Matrix.toLin'_apply', Matrix.toLin'_toMatrix']
+      rw [Matrix.rank_transpose, ← Matrix.finrank_range_mulVecLin, LinearMap.mulVecLin_toMatrix']
     rw [hT_rank]
     omega
   have hT_inj : Function.Injective T := by
@@ -920,27 +689,29 @@ theorem exists_submodule_matrix_rank_ge (F : Type*) [Field F] [Finite F] {a b s 
 
 end Submodule
 
-/-! ### 5. Grassmann Distance-Power Coloring Bounds and Concrete Witnesses -/
+/-! ### 4. Grassmann Distance-Power Coloring Bounds and Concrete Witnesses -/
 
 namespace SimpleGraph
 
-private lemma reindex_graphMatrixOfPivot_congr {F : Type*} [DivisionRing F] {n k : ℕ}
-    (I₁ I₂ : Finset (Fin n)) (hI : I₁ = I₂) (W : Submodule F (Fin n → F))
-    (hW₁ : Submodule.pivotSet W = I₁) (hW₂ : Submodule.pivotSet W = I₂)
+private lemma reindex_flagGraphMatrix_congr {K V : Type*} [DivisionRing K] [AddCommGroup V]
+    [Module K V] {n k : ℕ} (b : Module.Basis (Fin n) K V)
+    (I₁ I₂ : Finset (Fin n)) (hI : I₁ = I₂) (W : Submodule K V)
     (eP : ∀ I : Finset (Fin n), I.card = k → {j : Fin n // j ∈ I} ≃ Fin k)
     (eC : ∀ I : Finset (Fin n), I.card = k → {j : Fin n // j ∉ I} ≃ Fin (n - k))
     (h₁ : I₁.card = k) (h₂ : I₂.card = k) :
-    (Submodule.graphMatrixOfPivot I₁ W hW₁).reindex (eP I₁ h₁) (eC I₁ h₁) =
-      (Submodule.graphMatrixOfPivot I₂ W hW₂).reindex (eP I₂ h₂) (eC I₂ h₂) := by
+    (b.flagGraphMatrix I₁ W).reindex (eP I₁ h₁) (eC I₁ h₁) =
+      (b.flagGraphMatrix I₂ W).reindex (eP I₂ h₂) (eC I₂ h₂) := by
   subst hI
   rfl
 
-private lemma colorable_grassmannGraph_fin_graphPower_mul_of_johnson (F : Type*) [Field F]
-    [Finite F] {n k s c : ℕ} (hs : s ≤ min k (n - k))
+private lemma colorable_grassmannGraph_of_basis {F V : Type*} [Field F] [Finite F]
+    [AddCommGroup V] [Module F V] {n k s c : ℕ} (b : Module.Basis (Fin n) F V)
+    (hs : s ≤ min k (n - k))
     (hJ : ((johnsonGraph (Fin n) k).graphPower s).Colorable c) :
-    ((grassmannGraph F (Fin n → F) k).graphPower s).Colorable
+    ((grassmannGraph F V k).graphPower s).Colorable
       (c * Nat.card F ^ (s * max k (n - k))) := by
   classical
+  have _ : FiniteDimensional F V := Module.Finite.of_basis b
   let _ := Fintype.ofFinite F
   obtain ⟨C, hC_dim, hC_rk⟩ := Submodule.exists_submodule_matrix_rank_ge F (a := k) (b := n - k) hs
   let M_space := Matrix (Fin k) (Fin (n - k)) F
@@ -970,19 +741,19 @@ private lemma colorable_grassmannGraph_fin_graphPower_mul_of_johnson (F : Type*)
   have hprod_card : Fintype.card (Fin c × Q) = c * Nat.card F ^ (s * max k (n - k)) := by
     rw [Fintype.card_prod, Fintype.card_fin, hQ_card]
   let cJ := hJ.some
-  let pivCard : {W : Submodule F (Fin n → F) // Module.finrank F W = k} →
+  let pivCard : {W : Submodule F V // Module.finrank F W = k} →
       {S : Finset (Fin n) // S.card = k} := fun W ↦
-    ⟨Submodule.pivotSet W.1, (Submodule.card_pivotSet_eq_finrank W.1).trans W.2⟩
+    ⟨b.flagPivots W.val, (b.card_flagPivots W.val).trans W.property⟩
   let ePivot : ∀ I : Finset (Fin n), I.card = k → {j : Fin n // j ∈ I} ≃ Fin k :=
     fun I hI ↦ Fintype.equivFinOfCardEq (by simp [hI])
   let eCompl : ∀ I : Finset (Fin n), I.card = k → {j : Fin n // j ∉ I} ≃ Fin (n - k) :=
     fun I hI ↦ Fintype.equivFinOfCardEq (by
       rw [Fintype.card_subtype_compl, Fintype.card_fin, Fintype.card_coe, hI])
-  let matOf : {W : Submodule F (Fin n → F) // Module.finrank F W = k} → M_space := fun W ↦
-    let I := Submodule.pivotSet W.1
-    have hI : I.card = k := (Submodule.card_pivotSet_eq_finrank W.1).trans W.2
-    (Submodule.graphMatrixOfPivot I W.1 rfl).reindex (ePivot I hI) (eCompl I hI)
-  let col : {W : Submodule F (Fin n → F) // Module.finrank F W = k} → Fin c × Q := fun W ↦
+  let matOf : {W : Submodule F V // Module.finrank F W = k} → M_space := fun W ↦
+    let I := b.flagPivots W.val
+    have hI : I.card = k := (b.card_flagPivots W.val).trans W.property
+    (b.flagGraphMatrix I W.val).reindex (ePivot I hI) (eCompl I hI)
+  let col : {W : Submodule F V // Module.finrank F W = k} → Fin c × Q := fun W ↦
     (cJ (pivCard W), Submodule.Quotient.mk (matOf W))
   refine hprod_card ▸ (Coloring.mk col ?_).colorable
   intro W₁ W₂ hadj heq
@@ -992,23 +763,23 @@ private lemma colorable_grassmannGraph_fin_graphPower_mul_of_johnson (F : Type*)
   have hnadj_J : ¬ ((johnsonGraph (Fin n) k).graphPower s).Adj (pivCard W₁) (pivCard W₂) :=
     fun hadjJ ↦ cJ.valid hadjJ hcJ_eq
   rw [graphPower_johnsonGraph_adj_iff] at hnadj_J
-  have hinter_le : Module.finrank F ↥(W₁.1 ⊓ W₂.1) ≤
-      ((pivCard W₁).1 ∩ (pivCard W₂).1).card :=
-    Submodule.finrank_inf_le_card_inter_pivotSet W₁.1 W₂.1
+  have hinter_le : Module.finrank F ↥(W₁.val ⊓ W₂.val) ≤
+      ((pivCard W₁).val ∩ (pivCard W₂).val).card :=
+    b.finrank_inf_le_card_inter_flagPivots W₁.val W₂.val
   have hpiv_eq : pivCard W₁ = pivCard W₂ := by
     by_contra hne_piv
     exact hnadj_J ⟨hne_piv, by omega⟩
-  have hI_eq : Submodule.pivotSet W₁.1 = Submodule.pivotSet W₂.1 := congrArg Subtype.val hpiv_eq
-  let I := Submodule.pivotSet W₁.1
-  have hI₁ : Submodule.pivotSet W₁.1 = I := rfl
-  have hI₂ : Submodule.pivotSet W₂.1 = I := hI_eq.symm
-  have hI_card : I.card = k := (Submodule.card_pivotSet_eq_finrank W₁.1).trans W₁.2
-  let M₁ := Submodule.graphMatrixOfPivot I W₁.1 hI₁
-  let M₂ := Submodule.graphMatrixOfPivot I W₂.1 hI₂
+  have hI_eq : b.flagPivots W₁.val = b.flagPivots W₂.val := congrArg Subtype.val hpiv_eq
+  let I := b.flagPivots W₁.val
+  have hI₁ : b.flagPivots W₁.val = I := rfl
+  have hI₂ : b.flagPivots W₂.val = I := hI_eq.symm
+  have hI_card : I.card = k := (b.card_flagPivots W₁.val).trans W₁.property
+  let M₁ := b.flagGraphMatrix I W₁.val
+  let M₂ := b.flagGraphMatrix I W₂.val
   have hmat₁ : matOf W₁ = M₁.reindex (ePivot I hI_card) (eCompl I hI_card) := rfl
   have hmat₂ : matOf W₂ = M₂.reindex (ePivot I hI_card) (eCompl I hI_card) :=
-    reindex_graphMatrixOfPivot_congr (Submodule.pivotSet W₂.1) I hI_eq.symm W₂.1 rfl hI₂
-      ePivot eCompl ((Submodule.card_pivotSet_eq_finrank W₂.1).trans W₂.2) hI_card
+    reindex_flagGraphMatrix_congr b (b.flagPivots W₂.val) I hI_eq.symm W₂.val
+      ePivot eCompl ((b.card_flagPivots W₂.val).trans W₂.property) hI_card
   have hq_eq : Submodule.Quotient.mk (matOf W₁) = Submodule.Quotient.mk (matOf W₂) :=
     congrArg Prod.snd heq
   rw [Submodule.Quotient.eq] at hq_eq
@@ -1016,15 +787,15 @@ private lemma colorable_grassmannGraph_fin_graphPower_mul_of_johnson (F : Type*)
     intro h0
     rw [sub_eq_zero, hmat₁, hmat₂] at h0
     have hM_eq : M₁ = M₂ := (Matrix.reindex (ePivot I hI_card) (eCompl I hI_card)).injective h0
-    exact hne (Subtype.ext ((Submodule.eq_iff_graphMatrixOfPivot_eq I hI₁ hI₂).mpr hM_eq))
+    exact hne (Subtype.ext ((b.eq_iff_flagGraphMatrix_eq I hI₁ hI₂).mpr hM_eq))
   have hrk_ge := hC_rk (matOf W₁ - matOf W₂) hq_eq hdiff_ne
   have hdiff_mat : matOf W₁ - matOf W₂ =
       (M₁ - M₂).reindex (ePivot I hI_card) (eCompl I hI_card) := by
     rw [hmat₁, hmat₂]
     rfl
   rw [hdiff_mat, Matrix.rank_reindex] at hrk_ge
-  have hfin_inf := Submodule.finrank_inf_eq_sub_rank_graphMatrixOfPivot I hI₁ hI₂
-  change Module.finrank F ↥(W₁.1 ⊓ W₂.1) = I.card - Matrix.rank (M₁ - M₂) at hfin_inf
+  have hfin_inf := b.finrank_inf_eq_sub_rank_flagGraphMatrix I hI₁ hI₂
+  change Module.finrank F ↥(W₁.val ⊓ W₂.val) = I.card - Matrix.rank (M₁ - M₂) at hfin_inf
   rw [hI_card] at hfin_inf
   rw [hfin_inf] at hle_dim
   have hrk_le : Matrix.rank (M₁ - M₂) ≤ k := by
@@ -1054,12 +825,7 @@ theorem colorable_grassmannGraph_graphPower_mul_of_johnson {F V : Type*} [Field 
       ⟨Coloring.mk (fun _ ↦ 0) fun h ↦ absurd h (by simp)⟩
     exact hbot1.mono hc_pos
   · have _ : FiniteDimensional F V := Module.finite_of_finrank_pos hpos
-    let e : V ≃ₗ[F] (Fin (Module.finrank F V) → F) :=
-      LinearEquiv.ofFinrankEq V (Fin (Module.finrank F V) → F) (by simp)
-    let iso : (grassmannGraph F V k).graphPower s ≃g
-        (grassmannGraph F (Fin (Module.finrank F V) → F) k).graphPower s :=
-      (e.grassmannGraphIso k).graphPower s
-    exact (colorable_grassmannGraph_fin_graphPower_mul_of_johnson F hs hJ).of_hom iso.toHom
+    exact colorable_grassmannGraph_of_basis (Module.finBasis F V) hs hJ
 
 /-- **Prime-moment MRD coloring bound for Grassmann distance powers**: whenever `p` is prime,
 `Module.finrank F V ≤ p`, `s < p`, and `s ≤ min k (Module.finrank F V - k)`, the distance power
@@ -1123,11 +889,13 @@ theorem exists_colorable_grassmannGraph_graphPower_asymptotic (s : ℕ) {ε : �
     refine (hr_ball ?_).le
     rw [Real.dist_eq, sub_zero, abs_of_pos hδ_pos]
     exact half_lt_self hr_pos
-  obtain ⟨N₀, hN₀⟩ := Nat.exists_prime_le_mul_of_pnt hδ_pos
-  refine ⟨max N₀ (s + 1), fun n hn k hsk F V _ _ _ _ hV ↦ ?_⟩
-  have hnN : N₀ ≤ n := (le_max_left N₀ (s + 1)).trans hn
-  obtain ⟨p, hp, hnp, hp_le⟩ := hN₀ n hnN
-  have hsp : s < p := lt_of_lt_of_le (by have := le_max_right N₀ (s + 1); omega) hnp
+  obtain ⟨X, hX⟩ := Filter.eventually_atTop.mp (Nat.eventually_exists_prime_mem_Ioc hδ_pos)
+  refine ⟨max ⌈X⌉₊ (s + 1), fun n hn k hsk F V _ _ _ _ hV ↦ ?_⟩
+  have hnX : X ≤ (n : ℝ) :=
+    (Nat.le_ceil X).trans (by exact_mod_cast (le_max_left ⌈X⌉₊ (s + 1)).trans hn)
+  obtain ⟨p, hp, hlt, hp_le⟩ := hX n hnX
+  have hnp : n ≤ p := by exact_mod_cast hlt.le
+  have hsp : s < p := lt_of_lt_of_le (by have := le_max_right ⌈X⌉₊ (s + 1); omega) hnp
   have hs_le : s ≤ min k (Module.finrank F V - k) := by rw [hV]; exact hsk.le
   refine ⟨p ^ s * qBinom (Nat.card F) (max k (n - k) + s) s, ?_, ?_⟩
   · have hcast : ((p ^ s * qBinom (Nat.card F) (max k (n - k) + s) s : ℕ) : ℝ) =

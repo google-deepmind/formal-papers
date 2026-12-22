@@ -45,6 +45,8 @@ on the rescaled domain
 
 * X. Wen and L. Wen, *A rescaled expansiveness for flows*, Trans. Amer. Math. Soc. **371** (2019),
   3179–3207, Proposition 2.2.
+* Meijie Zhao, Xiao Wen, *Topological and Metric Pressure for Singular Flows*, arXiv:2510.27216
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -403,22 +405,22 @@ private lemma exists_local_flowout_chart
       exact contMDiff_tangentBundleModelSpaceHomeomorph_symm.comp hid
     exact htm.comp htb.contMDiffOn fun p hp ↦ hp.1
   let E_open : Set (TangentSpace I p₀ × TangentSpace I p₀) :=
-    (B ×ˢ univ) ∩ lift ⁻¹' {v : TangentBundle I M | v.2 ∈ TauCeti.Manifold.expDomain I M v.proj}
+    (B ×ˢ univ) ∩ lift ⁻¹' {v : TangentBundle I M | v.snd ∈ TauCeti.Manifold.expDomain I M v.proj}
   have hE_open : IsOpen E_open :=
     hlift_c.continuousOn.isOpen_inter_preimage (Metric.isOpen_ball.prod isOpen_univ)
       TauCeti.Manifold.isOpen_setOfPred_mem_expDomain
   let Ψ : ℝ × (TangentSpace I p₀ × TangentSpace I p₀) → M :=
-    fun q ↦ ϕ q.1 (TauCeti.Manifold.riemannianExp I M (lift q.2).proj (lift q.2).2)
+    fun q ↦ ϕ q.1 (TauCeti.Manifold.riemannianExp I M (lift q.2).proj (lift q.2).snd)
   have hΨ_c1 : ContMDiffOn 𝓘(ℝ, ℝ × (TangentSpace I p₀ × TangentSpace I p₀)) I 1
       Ψ (univ ×ˢ E_open) := by
     have hexp_lift : ContMDiffOn 𝓘(ℝ, TangentSpace I p₀ × TangentSpace I p₀) I ∞
-        (fun p ↦ TauCeti.Manifold.riemannianExp I M (lift p).proj (lift p).2) E_open :=
+        (fun p ↦ TauCeti.Manifold.riemannianExp I M (lift p).proj (lift p).snd) E_open :=
       TauCeti.Manifold.contMDiffOn_riemannianExp_tangentBundle.comp
         (hlift_c.mono inter_subset_left) (fun p hp ↦ hp.2)
     have hpair : ContMDiffOn (𝓘(ℝ, ℝ).prod 𝓘(ℝ, TangentSpace I p₀ × TangentSpace I p₀))
         (𝓘(ℝ, ℝ).prod I) ∞
         (fun q : ℝ × (TangentSpace I p₀ × TangentSpace I p₀) ↦
-          (q.1, TauCeti.Manifold.riemannianExp I M (lift q.2).proj (lift q.2).2))
+          (q.1, TauCeti.Manifold.riemannianExp I M (lift q.2).proj (lift q.2).snd))
         (univ ×ˢ E_open) :=
       contMDiffOn_fst.prodMk (hexp_lift.comp contMDiffOn_snd fun _ hq ↦ hq.2)
     have hcomp1 : ContMDiffOn (𝓘(ℝ, ℝ).prod 𝓘(ℝ, TangentSpace I p₀ × TangentSpace I p₀)) I 1
@@ -438,11 +440,11 @@ private lemma exists_local_flowout_chart
       exact map_zero (mfderiv 𝓘(ℝ, TangentSpace I p₀) I expP z)
     have hmemE : (z, (0 : TangentSpace I p₀)) ∈ E_open := by
       refine ⟨⟨hz, trivial⟩, ?_⟩
-      change (lift (z, 0)).2 ∈ TauCeti.Manifold.expDomain I M (lift (z, 0)).proj
+      change (lift (z, 0)).snd ∈ TauCeti.Manifold.expDomain I M (lift (z, 0)).proj
       rw [hlift0]
       exact TauCeti.Manifold.zero_mem_expDomain (expP z)
     refine ⟨⟨trivial, hmemE⟩, ?_⟩
-    change ϕ 0 (TauCeti.Manifold.riemannianExp I M (lift (z, 0)).proj (lift (z, 0)).2) ∈ expP '' B
+    change ϕ 0 (TauCeti.Manifold.riemannianExp I M (lift (z, 0)).proj (lift (z, 0)).snd) ∈ expP '' B
     rw [hlift0, TauCeti.Manifold.riemannianExp_zero, Flow.map_zero_apply]
     exact mem_image_of_mem expP hz
   let Θ : ℝ × (TangentSpace I p₀ × TangentSpace I p₀) → TangentSpace I p₀ := fun q ↦ logP (Ψ q)
@@ -528,7 +530,7 @@ private lemma exists_local_flowout_chart
       hnorm.mdifferentiableAt_riemannianLog hyB
     have hd2 := TauCeti.Manifold.hasDerivAt_comp_curve hlogd
       (TauCeti.isMIntegralCurve_globalFlow hX hcomp
-        (TauCeti.Manifold.riemannianExp I M (lift (z, ξ)).proj (lift (z, ξ)).2) t)
+        (TauCeti.Manifold.riemannianExp I M (lift (z, ξ)).proj (lift (z, ξ)).snd) t)
     have huniq := hd1.unique hd2
     have hexp_eq : expP (logP (Ψ (t, (z, ξ)))) = Ψ (t, (z, ξ)) :=
       TauCeti.Manifold.riemannianExp_riemannianLog hyB

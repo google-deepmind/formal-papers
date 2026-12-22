@@ -270,7 +270,7 @@ theorem card_filter_multiSimplex_lt_le {m n : ℕ} (hn : 0 < n) {d : Fin m → �
         gcongr with h
         exact hstep h
     _ = #(multiSimplex m n d) * exp (-(2 * η ^ 2 * m)) := by
-        rw [prod_mul_distrib, prod_const, card_univ, Fintype.card_fin, ← exp_nat_mul,
+        rw [prod_mul_distrib, prod_const, card_univ, Fintype.card_fin, ← exp_natCast_mul,
           ← Nat.cast_prod, ← card_multiSimplex, mul_left_comm, ← exp_add]
         congr 2
         ring
@@ -322,7 +322,7 @@ private lemma l1Norm_add_le {σ : Type*} (P Q : MvPolynomial σ ℂ) :
     sum_le_sum_of_subset_of_nonneg (support_add) fun _ _ _ ↦ norm_nonneg _
   rw [hP, hQ, ← sum_add_distrib]
   refine hPQ.trans (sum_le_sum fun e _ ↦ ?_)
-  rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply]
+  rw [AddMonoidAlgebra.coeff_add, add_apply]
   exact norm_add_le _ _
 
 private lemma l1Norm_sum_le {σ α : Type*} (s : Finset α) (f : α → MvPolynomial σ ℂ) :
@@ -575,28 +575,28 @@ theorem exists_auxiliary_multihomogeneous_poly {K κ : Type*} [Field K] [NumberF
   have hDM_lt : finrank ℚ K * Fintype.card Rows < Fintype.card S := by omega
   -- Matrix `mat` over `𝓞 K` for the scaled block-substituted coefficients.
   let mat : Matrix Rows S (𝓞 K) := fun r μ ↦
-    (blockSubst (qB r.1) (monomial (toExp μ.1) (1 : 𝓞 K))).coeff (toExp r.2.1)
+    (blockSubst (qB r.1) (monomial (toExp μ.val) (1 : 𝓞 K))).coeff (toExp r.2.val)
   have hmat_house (r : Rows) (μ : S) :
       NumberField.house ((mat r μ : 𝓞 K) : K) ≤ ((n : ℝ) * H_B) ^ R := by
     obtain ⟨φ, -, hφ⟩ :=
       Finset.exists_mem_eq_sup' Finset.univ_nonempty fun φ : K →+* ℂ ↦ ‖φ ((mat r μ : 𝓞 K) : K)‖₊
     rw [NumberField.house_eq_sup', hφ, coe_nnNorm]
     let φO : 𝓞 K →+* ℂ := φ.comp (algebraMap (𝓞 K) K)
-    have hmap : map φO (blockSubst (qB r.1) (monomial (toExp μ.1) (1 : 𝓞 K))) =
+    have hmap : map φO (blockSubst (qB r.1) (monomial (toExp μ.val) (1 : 𝓞 K))) =
         ∏ h : Fin m, ∏ j : Fin n,
-          (∑ i : Fin n, C (φ ((qB r.1 j i : 𝓞 K) : K)) * X (h, i)) ^ μ.1 h j := by
+          (∑ i : Fin n, C (φ ((qB r.1 j i : 𝓞 K) : K)) * X (h, i)) ^ μ.val h j := by
       rw [monomial_eq, C_1, one_mul, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
         Fintype.prod_prod_type, map_prod, map_prod]
       refine prod_congr rfl fun h _ ↦ ?_
       rw [map_prod, map_prod]
       refine prod_congr rfl fun j _ ↦ ?_
       rw [map_pow, map_pow, blockSubst_X, toExp_apply, map_sum]
-      refine congrArg (· ^ μ.1 h j) (sum_congr rfl fun i _ ↦ ?_)
+      refine congrArg (· ^ μ.val h j) (sum_congr rfl fun i _ ↦ ?_)
       simp [φO]
     have hcoeff : ‖φ ((mat r μ : 𝓞 K) : K)‖ ≤
-        l1Norm (map φO (blockSubst (qB r.1) (monomial (toExp μ.1) (1 : 𝓞 K)))) := by
-      have hc : (map φO (blockSubst (qB r.1) (monomial (toExp μ.1) (1 : 𝓞 K)))).coeff
-          (toExp r.2.1) = φ ((mat r μ : 𝓞 K) : K) := by
+        l1Norm (map φO (blockSubst (qB r.1) (monomial (toExp μ.val) (1 : 𝓞 K)))) := by
+      have hc : (map φO (blockSubst (qB r.1) (monomial (toExp μ.val) (1 : 𝓞 K)))).coeff
+          (toExp r.2.val) = φ ((mat r μ : 𝓞 K) : K) := by
         rw [coeff_map]
         rfl
       rw [← hc]
@@ -618,21 +618,21 @@ theorem exists_auxiliary_multihomogeneous_poly {K κ : Type*} [Field K] [NumberF
               exact (NumberField.norm_embedding_le_house _ φ).trans (hqB_house r.1 j i)
         _ = n * H_B := by simp
     have hl1_prod :
-        l1Norm (map φO (blockSubst (qB r.1) (monomial (toExp μ.1) (1 : 𝓞 K)))) ≤
+        l1Norm (map φO (blockSubst (qB r.1) (monomial (toExp μ.val) (1 : 𝓞 K)))) ≤
           ((n : ℝ) * H_B) ^ R := by
       rw [hmap]
       calc l1Norm (∏ h : Fin m, ∏ j : Fin n,
-              (∑ i : Fin n, C (φ ((qB r.1 j i : 𝓞 K) : K)) * X (h, i)) ^ μ.1 h j)
+              (∑ i : Fin n, C (φ ((qB r.1 j i : 𝓞 K) : K)) * X (h, i)) ^ μ.val h j)
           ≤ ∏ h : Fin m, ∏ j : Fin n,
-              l1Norm ((∑ i : Fin n, C (φ ((qB r.1 j i : 𝓞 K) : K)) * X (h, i)) ^ μ.1 h j) :=
+              l1Norm ((∑ i : Fin n, C (φ ((qB r.1 j i : 𝓞 K) : K)) * X (h, i)) ^ μ.val h j) :=
             (l1Norm_prod_le _ _).trans (prod_le_prod₀ (fun _ _ ↦ l1Norm_nonneg _)
               fun _ _ ↦ l1Norm_prod_le _ _)
-        _ ≤ ∏ h : Fin m, ∏ j : Fin n, ((n : ℝ) * H_B) ^ μ.1 h j := by
+        _ ≤ ∏ h : Fin m, ∏ j : Fin n, ((n : ℝ) * H_B) ^ μ.val h j := by
             refine prod_le_prod₀ (fun _ _ ↦ prod_nonneg fun _ _ ↦ l1Norm_nonneg _) fun h _ ↦
               prod_le_prod₀ (fun _ _ ↦ l1Norm_nonneg _) fun j _ ↦
                 (l1Norm_pow_le _ _).trans (pow_le_pow_left₀ (l1Norm_nonneg _) (hl1_lin h j) _)
         _ = ((n : ℝ) * H_B) ^ R := by
-            simp_rw [prod_pow_eq_pow_sum, mem_multiSimplex.mp μ.2, hR_def]
+            simp_rw [prod_pow_eq_pow_sum, mem_multiSimplex.mp μ.property, hR_def]
     exact hcoeff.trans hl1_prod
   have hA1 : (1 : ℝ) ≤ ((n : ℝ) * H_B) ^ R := one_le_pow₀ (by nlinarith)
   obtain ⟨x, hx0, hmatx, hxle⟩ :=
@@ -671,7 +671,7 @@ theorem exists_auxiliary_multihomogeneous_poly {K κ : Type*} [Field K] [NumberF
             simp only [C_P]
             ring
   -- Assemble the integer polynomial `P`.
-  let P : MvPolynomial (Fin m × Fin n) ℤ := ∑ μ : S, monomial (toExp μ.1) (x μ)
+  let P : MvPolynomial (Fin m × Fin n) ℤ := ∑ μ : S, monomial (toExp μ.val) (x μ)
   have hP_coeff (e : Fin m × Fin n →₀ ℕ) :
       P.coeff e = if h : (fun h i ↦ e (h, i)) ∈ multiSimplex m n d then
         x ⟨fun h i ↦ e (h, i), h⟩ else 0 := by
@@ -681,24 +681,24 @@ theorem exists_auxiliary_multihomogeneous_poly {K κ : Type*} [Field K] [NumberF
       · have heq : toExp (fun h i ↦ e (h, i)) = e := by ext ⟨h, i⟩; simp
         simp [heq]
       · intro μ _ hne
-        have hne' : toExp μ.1 ≠ e := fun heq ↦ hne (by
+        have hne' : toExp μ.val ≠ e := fun heq ↦ hne (by
           ext h i
           simpa using DFunLike.congr_fun heq (h, i))
-        simp only [hne', ↓reduceIte]
+        simp only [hne'.symm, ↓reduceIte]
       · intro h; exact (h (mem_univ _)).elim
     · refine sum_eq_zero fun μ _ ↦ ?_
-      have hne' : toExp μ.1 ≠ e := fun heq ↦ he (by
-        convert μ.2 using 1
+      have hne' : toExp μ.val ≠ e := fun heq ↦ he (by
+        convert μ.property using 1
         ext h i
         simpa using (DFunLike.congr_fun heq (h, i)).symm)
-      simp only [hne', ↓reduceIte]
+      simp only [hne'.symm, ↓reduceIte]
   have hP0 : P ≠ 0 := by
     intro h0
     apply hx0
     ext μ
-    have := congrArg (fun f : MvPolynomial (Fin m × Fin n) ℤ ↦ f.coeff (toExp μ.1)) h0
-    rw [hP_coeff, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at this
-    simpa [μ.2] using this
+    have := congrArg (fun f : MvPolynomial (Fin m × Fin n) ℤ ↦ f.coeff (toExp μ.val)) h0
+    rw [hP_coeff, AddMonoidAlgebra.coeff_zero, zero_apply] at this
+    simpa [μ.property] using this
   have hP_hom : P.IsMultiHomogeneous d := by
     rw [isMultiHomogeneous_iff]
     intro e he h
@@ -727,10 +727,10 @@ theorem exists_auxiliary_multihomogeneous_poly {K κ : Type*} [Field K] [NumberF
       · intro v _
         refine Real.iSup_le (fun e ↦ ?_) (by positivity)
         rw [coeff_map, eq_intCast, hvz]
-        calc v ((P.coeff e.1).natAbs : K)
-            ≤ ((P.coeff e.1).natAbs : ℝ) := v.apply_nat_le_self _
-          _ = |(P.coeff e.1 : ℝ)| := by rw [← Int.cast_natCast, ← Int.abs_eq_natAbs, Int.cast_abs]
-          _ ≤ C_P ^ R := hP_bdd e.1
+        calc v ((P.coeff e.val).natAbs : K)
+            ≤ ((P.coeff e.val).natAbs : ℝ) := v.apply_nat_le_self _
+          _ = |(P.coeff e.val : ℝ)| := by rw [← Int.cast_natCast, ← Int.abs_eq_natAbs, Int.cast_abs]
+          _ ≤ C_P ^ R := hP_bdd e.val
       · intro v hv
         refine Real.iSup_le (fun e ↦ ?_) zero_le_one
         rw [coeff_map, eq_intCast, hvz]
@@ -754,17 +754,17 @@ theorem exists_auxiliary_multihomogeneous_poly {K κ : Type*} [Field K] [NumberF
       NumberField.sum_mul_intCast_eq_zero_of_mulVec_eq_zero hmatx (u, ⟨N', hN'_bad⟩)
     have hscale (μ : S) :
         ((mat (u, ⟨N', hN'_bad⟩) μ : 𝓞 K) : K) =
-          (q : K) ^ R * (blockSubst (B u) (monomial (toExp μ.1) (1 : K))).coeff N := by
+          (q : K) ^ R * (blockSubst (B u) (monomial (toExp μ.val) (1 : K))).coeff N := by
       have hpoly :
-          map (algebraMap (𝓞 K) K) (blockSubst (qB u) (monomial (toExp μ.1) (1 : 𝓞 K))) =
-            C ((q : K) ^ R) * blockSubst (B u) (monomial (toExp μ.1) (1 : K)) := by
+          map (algebraMap (𝓞 K) K) (blockSubst (qB u) (monomial (toExp μ.val) (1 : 𝓞 K))) =
+            C ((q : K) ^ R) * blockSubst (B u) (monomial (toExp μ.val) (1 : K)) := by
         rw [monomial_eq, monomial_eq, C_1, C_1, one_mul, one_mul,
           Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
           Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
           Fintype.prod_prod_type, Fintype.prod_prod_type, map_prod, map_prod, map_prod]
         have hqR : C ((q : K) ^ R) =
-            ∏ h : Fin m, ∏ j : Fin n, (C (q : K) : MvPolynomial (Fin m × Fin n) K) ^ μ.1 h j := by
-          simp_rw [prod_pow_eq_pow_sum, mem_multiSimplex.mp μ.2, hR_def, map_pow]
+            ∏ h : Fin m, ∏ j : Fin n, (C (q : K) : MvPolynomial (Fin m × Fin n) K) ^ μ.val h j := by
+          simp_rw [prod_pow_eq_pow_sum, mem_multiSimplex.mp μ.property, hR_def, map_pow]
         rw [hqR, ← prod_mul_distrib]
         refine prod_congr rfl fun h _ ↦ ?_
         rw [map_prod, map_prod, map_prod, ← prod_mul_distrib]
@@ -772,22 +772,23 @@ theorem exists_auxiliary_multihomogeneous_poly {K κ : Type*} [Field K] [NumberF
         rw [map_pow, map_pow, map_pow, blockSubst_X, blockSubst_X, toExp_apply]
         dsimp only
         rw [← mul_pow, map_sum, mul_sum]
-        refine congrArg (· ^ μ.1 h j) (sum_congr rfl fun l _ ↦ ?_)
+        refine congrArg (· ^ μ.val h j) (sum_congr rfl fun l _ ↦ ?_)
         rw [map_mul, map_C, map_X]
         simp only [qB, ← mul_assoc, ← C_mul]
         rfl
       have := congrArg (fun f : MvPolynomial (Fin m × Fin n) K ↦ f.coeff N) hpoly
       rw [coeff_map, coeff_C_mul] at this
       simpa only [mat, hN_eq] using this
-    have hPK_eq : PK = ∑ μ : S, monomial (toExp μ.1) (x μ : K) := by
+    have hPK_eq : PK = ∑ μ : S, monomial (toExp μ.val) (x μ : K) := by
       simp [PK, P, map_sum, map_monomial]
     have hcoeff_PK : (blockSubst (B u) PK).coeff N =
-        ∑ μ : S, (blockSubst (B u) (monomial (toExp μ.1) (1 : K))).coeff N * (x μ : K) := by
+        ∑ μ : S, (blockSubst (B u) (monomial (toExp μ.val) (1 : K))).coeff N * (x μ : K) := by
       rw [hPK_eq, map_sum, coeff_sum]
       refine sum_congr rfl fun μ _ ↦ ?_
-      have hsmul : monomial (toExp μ.1) (x μ : K) = (x μ : K) • monomial (toExp μ.1) (1 : K) := by
+      have hsmul : monomial (toExp μ.val) (x μ : K) =
+        (x μ : K) • monomial (toExp μ.val) (1 : K) := by
         rw [smul_monomial, smul_eq_mul, mul_one]
-      rw [hsmul, map_smul, coeff_smul, smul_eq_mul, mul_comm]
+      rw [hsmul, map_smul, AddMonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul, mul_comm]
     have hqR_ne : (q : K) ^ R ≠ 0 := pow_ne_zero _ (Nat.cast_ne_zero.mpr hqpos.ne')
     refine (mul_eq_zero.mp ?_).resolve_left hqR_ne
     rw [hcoeff_PK, mul_sum]

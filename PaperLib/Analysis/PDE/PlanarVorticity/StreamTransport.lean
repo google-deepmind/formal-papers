@@ -70,6 +70,9 @@ Taylor–Green vortex witness on `EuclideanSpace ℝ (Fin 2)`.
 * M. E. Brachet, D. Meiron, S. Orszag, B. Nickel, R. Morf, and U. Frisch, *The Taylor–Green
   vortex and fully developed turbulence*, J. Stat. Phys. **34** (1984), no. 5–6, 1049–1063,
   `doi:10.1007/bf01009458`.
+* Yusuke Imoto, *Numerical Computation of High Reynolds Number Cavity Flow Using SPH Method with
+  Stream Function and Vorticity Formulation*, arXiv:2408.09331 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

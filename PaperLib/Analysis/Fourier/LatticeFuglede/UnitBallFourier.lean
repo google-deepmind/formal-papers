@@ -83,6 +83,8 @@ proved unconditionally under standard Lean axioms (`propext`, `Classical.choice`
   Springer, New York, 2014, `doi:10.1007/978-1-4939-1194-3`, `ISBN 978-1-4939-1193-6`.
 * N. Lev and M. Matolcsi, *The Fuglede conjecture for convex domains is true in all dimensions*,
   Acta Math. **228** (2022), no. 2, 385–420, `doi:10.4310/acta.2022.v228.n2.a3`.
+* Mihail N. Kolountzakis, *Fuglede's conjecture on orthogonal bases of exponentials*,
+  arXiv:2509.05782 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 

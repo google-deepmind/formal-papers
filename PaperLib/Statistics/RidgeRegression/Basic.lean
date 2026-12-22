@@ -57,6 +57,12 @@ assumption on `X`.
   concrete `Fin 2 × Fin 2` rank-deficient witnesses demonstrating unique solvability at `lam = 1`
   alongside non-optimality of totalized OLS at `lam = 0` and indefiniteness/unboundedness at
   `lam = -1`.
+
+## References
+
+* Gauri Kale, Rahul Vishwakarma, Holly Diamond, Ava Hedayatipour, Amin Rezaei,
+  *Horizon-Constrained Rashomon Sets for Chaotic Forecasting*, arXiv:2605.05218 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

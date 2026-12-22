@@ -11,6 +11,7 @@ public import TauCeti.Geometry.RealAlgebraic.Semialgebraic.Function
 import PaperLib.Geometry.RealAlgebraic.OneDim
 import Mathlib.Algebra.Star.Module
 import Mathlib.Analysis.Calculus.Deriv.Abs
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.FieldTheory.IsRealClosed.Real
 import TauCeti.Geometry.RealAlgebraic.CAD.Existence
 import TauCeti.Geometry.RealAlgebraic.Nash.Implicit
@@ -72,6 +73,11 @@ semialgebraic and Nash carriers:
 - `RealAlgebraic.exists_semialgebraic_section_parabola_witness`,
   `RealAlgebraic.psdSqrt_complex_two_witness`,
   `RealAlgebraic.exists_open_subset_analyticOnNhd_abs_witness`: concrete nontrivial witnesses.
+
+## References
+
+* Markus Dannemüller, Tim Netzer, *Lifts of Operator Systems*, arXiv:2508.15348 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -155,7 +161,7 @@ private lemma exists_Ioo_subset_of_isGLB {M : Type*} [LinearOrder M]
   let cOf : ∀ I, I ∈ ℐne → M := fun I hI_in ↦
     Exists.choose (hI_lb I (hℐ.mem_toFinset.mp (Finset.mem_filter.mp hI_in).1)
       (Finset.mem_filter.mp hI_in).2)
-  let F : Finset M := hP.toFinset ∪ ℐne.attach.image fun x ↦ cOf x.1 x.2
+  let F : Finset M := hP.toFinset ∪ ℐne.attach.image fun x ↦ cOf x.val x.property
   have hF_ne : F.Nonempty := by
     rcases hne with ⟨x, hxP | ⟨I, hImem, hxI⟩⟩
     · exact ⟨x, Finset.mem_union_left _ (hP.mem_toFinset.mpr hxP)⟩
@@ -794,7 +800,7 @@ theorem isSemialgebraic_posSemidef_selfAdjoint {d : ℕ} {ι : Type*} [Finite ι
     ext x
     rw [linearEquiv_image_eq_preimage_symm e,
       linearEquiv_image_eq_preimage_symm (complexMatToReal d)]
-    simp only [incl, mem_preimage, mem_ofPred_eq, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    simp only [incl, mem_preimage, mem_ofPred_eq, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       LinearEquiv.symm_apply_apply]
     rfl
   rw [heq]
@@ -827,7 +833,7 @@ theorem isSemialgebraicOn_psdSqrt_selfAdjoint {d : ℕ} {ι : Type*} [Finite ι]
       (complexMatToReal d '' {A : Matrix (Fin d) (Fin d) ℂ | A.PosSemidef}) := by
     rintro _ ⟨A, hA, rfl⟩
     refine ⟨A.val, hA, ?_⟩
-    simp only [incl, LinearMap.comp_apply, LinearEquiv.coe_coe]
+    simp only [incl, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
     congr 1
     exact congrArg Subtype.val (e.symm_apply_apply A).symm
   have hcomp : IsSemialgebraicOn
@@ -846,7 +852,7 @@ theorem isSemialgebraicOn_psdSqrt_selfAdjoint {d : ℕ} {ι : Type*} [Finite ι]
       (selfAdjointPart_comp_subtype_selfAdjoint (R := ℝ) (A := Matrix (Fin d) (Fin d) ℂ))
       ⟨CFC.sqrt (e.symm x).val, selfAdjoint.mem_iff.mpr hsa⟩
     exact h
-  simp only [Function.comp_apply, proj, incl, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [Function.comp_apply, proj, incl, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.symm_apply_apply]
   exact congrArg e hpart
 
@@ -880,7 +886,7 @@ private lemma deriv_eval_polyToMv {n : ℕ} (P : (MvPolynomial (Fin n) ℝ)[X])
   have hfun : (fun t ↦ MvPolynomial.eval (Sum.elim x (fun _ : Unit ↦ t)) (polyToMv P)) =
       fun t ↦ (P.map (MvPolynomial.eval x)).eval t := by
     ext t; rw [eval_polyToMv]; simp
-  rw [hfun, (P.map (MvPolynomial.eval x)).hasDerivAt y |>.deriv, Polynomial.derivative_map]
+  rw [hfun, Polynomial.deriv, Polynomial.derivative_map]
 
 private lemma exists_open_poly_deriv_ne_zero {n : ℕ} {f : (Fin n → ℝ) → ℝ}
     {s U : Set (Fin n → ℝ)} (hf : IsSemialgebraicOn (fun x (_ : Unit) ↦ f x) s)
@@ -936,7 +942,7 @@ private lemma exists_open_poly_deriv_ne_zero {n : ℕ} {f : (Fin n → ℝ) → 
     by_contra hne
     exact Nat.find_min hdeg_ex hP'deg
       ⟨_root_.interior Z, interior_subset.trans (fun _ hx ↦ hW₀B (hB₀W₀ hx.1)),
-        isOpen_interior, nonempty_iff_ne_empty.mpr hne, P.derivative, hP'0, rfl,
+        isOpen_interior, Set.ne_empty_iff_nonempty.mp hne, P.derivative, hP'0, rfl,
         fun _ hx ↦ (interior_subset hx).2⟩
   let B₁ : Set (Fin n → ℝ) := B₀ \ _root_.closure Z
   have hB₁_ne : B₁.Nonempty := by
@@ -989,8 +995,8 @@ theorem exists_open_subset_analyticOnNhd_of_isSemialgebraicOn {n : ℕ}
     have hB₁_nwd : IsNowhereDense B₁ := by
       rw [hB₁_eq, biUnion_eq_iUnion]
       exact IsNowhereDense.iUnion fun E ↦
-        (h𝒞.image_tail.isSemialgebraic (mem_image_of_mem _ E.2.1)).isNowhereDense_iff.mpr
-          (hall E.1 E.2)
+        (h𝒞.image_tail.isSemialgebraic (mem_image_of_mem _ E.property.1)).isNowhereDense_iff.mpr
+          (hall E.val E.property)
     have hsub : B₁ ⊆ _root_.interior (_root_.closure B₁) := by
       simpa only [hB₁_open.interior_eq] using
         interior_mono (subset_closure : B₁ ⊆ _root_.closure B₁)
@@ -1090,8 +1096,8 @@ theorem exists_open_subset_analyticOnNhd_of_span_finite {n : ℕ}
         (∀ x ∈ V, IsNashAt g x) ∧ AnalyticOnNhd ℝ g V ∧ ContDiffOn ℝ ⊤ g V := by
   have := hS_fin.to_subtype
   obtain ⟨V, hV_open, hV_ne, hVU, hreg⟩ :=
-    exists_open_nonempty_forall_analyticOnNhd (f := fun g : S ↦ g.1)
-      (fun g ↦ hS_semi g.1 g.2) hU_open hU_ne
+    exists_open_nonempty_forall_analyticOnNhd (f := fun g : S ↦ g.val)
+      (fun g ↦ hS_semi g.val g.property) hU_open hU_ne
   refine ⟨V, hV_open, hV_ne, hVU, fun g hg ↦ ?_⟩
   have hNash : ∀ x ∈ V, IsNashAt g x :=
     Submodule.span_induction (fun b hb ↦ (hreg ⟨b, hb⟩).1)

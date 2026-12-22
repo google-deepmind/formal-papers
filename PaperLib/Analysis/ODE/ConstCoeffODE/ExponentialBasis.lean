@@ -50,6 +50,8 @@ bases for real characteristic polynomials.
   `doi:10.1080/00029890.1966.11970714`.
 * R. Puystjens and R. E. Hartwig, *The group inverse of a companion matrix*, Linear and Multilinear
   Algebra **43** (1997), 137–150, `doi:10.1080/03081089708818521`.
+* Ali Hasan Ali, Zsolt Páles, *Hermite-type interpolation in terms of exponential polynomials*,
+  arXiv:2412.07925 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -620,7 +622,7 @@ private lemma poly_eq_zero_of_eqOn_open {I : Set ℝ} (hI_ne : I.Nonempty) (hI_o
 theorem linearIndependent_expMonomial_on {I : Set ℝ} (hI_ne : I.Nonempty) (hI_open : IsOpen I)
     {k : ℕ} {lam : Fin k → 𝕜} (hlam : Function.Injective lam) (m : Fin k → ℕ) :
     LinearIndependent 𝕜
-      (fun p : (i : Fin k) × Fin (m i) ↦ I.domRestrict (expMonomial (lam p.1) p.2.1)) := by
+      (fun p : (i : Fin k) × Fin (m i) ↦ I.domRestrict (expMonomial (lam p.1) p.2.val)) := by
   classical
   rw [Fintype.linearIndependent_iff]; intro a hsum
   let p : Fin k → Polynomial 𝕜 := fun i ↦
@@ -684,7 +686,7 @@ theorem linearIndependent_expMonomial_on {I : Set ℝ} (hI_ne : I.Nonempty) (hI_
 /-- **Global linear independence of exponential monomials** in `ℝ → 𝕜`. -/
 theorem linearIndependent_expMonomial {k : ℕ} {lam : Fin k → 𝕜} (hlam : Function.Injective lam)
     (m : Fin k → ℕ) :
-    LinearIndependent 𝕜 (fun p : (i : Fin k) × Fin (m i) ↦ expMonomial (lam p.1) p.2.1) := by
+    LinearIndependent 𝕜 (fun p : (i : Fin k) × Fin (m i) ↦ expMonomial (lam p.1) p.2.val) := by
   let res : (ℝ → 𝕜) →ₗ[𝕜] (Set.univ → 𝕜) :=
     { toFun := Set.univ.domRestrict, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
   exact (linearIndependent_expMonomial_on Set.univ_nonempty isOpen_univ hlam m).of_comp res
@@ -757,7 +759,7 @@ noncomputable def expMonomialBasisOnOfNeZero {I : Set ℝ} (hI_open : IsOpen I)
   have hne : Nonempty ((i : Fin k) × Fin (m i)) := Fintype.card_pos_iff.mp (hcard.symm ▸ hn)
   exact basisOfLinearIndependentOfCardEqFinrank (LinearIndependent.of_comp _
     (show LinearIndependent 𝕜 ((constCoeffSolSpaceOn n c I).subtype ∘ fun p ↦
-      ⟨I.domRestrict (expMonomial (lam p.1) p.2.1), expMonomial_mem_constCoeffSolSpaceOn hI_open
+      ⟨I.domRestrict (expMonomial (lam p.1) p.2.val), expMonomial_mem_constCoeffSolSpaceOn hI_open
         (hsplit ▸ dvd_mul_of_dvd_right (Finset.dvd_prod_of_mem _ (Finset.mem_univ p.1)) _)
         p.2.isLt⟩) from linearIndependent_expMonomial_on hI_ne hI_open hlam m))
     (hcard.trans (finrank_constCoeffSolSpaceOn_of_ne_zero hn hc hI_open hI_conv hI_ne).symm)
@@ -766,7 +768,7 @@ noncomputable def expMonomialBasisOnOfNeZero {I : Set ℝ} (hI_open : IsOpen I)
 @[simp] theorem expMonomialBasisOnOfNeZero_apply {I : Set ℝ} (hI_open : IsOpen I)
     (hI_conv : Convex ℝ I) (hI_ne : I.Nonempty) (p : (i : Fin k) × Fin (m i)) :
     ((expMonomialBasisOnOfNeZero hn hc hlam m hsplit hI_open hI_conv hI_ne p :
-      constCoeffSolSpaceOn n c I) : I → 𝕜) = I.domRestrict (expMonomial (lam p.1) p.2.1) := by
+      constCoeffSolSpaceOn n c I) : I → 𝕜) = I.domRestrict (expMonomial (lam p.1) p.2.val) := by
   simp [expMonomialBasisOnOfNeZero]
 
 /-- **Fundamental global exponential-monomial basis** of `PaperLib.ODE.constCoeffSolSpace n c` when
@@ -779,7 +781,7 @@ noncomputable def expMonomialBasisOfNeZero :
   have hne : Nonempty ((i : Fin k) × Fin (m i)) := Fintype.card_pos_iff.mp (hcard.symm ▸ hn)
   exact basisOfLinearIndependentOfCardEqFinrank (LinearIndependent.of_comp _
     (show LinearIndependent 𝕜 ((constCoeffSolSpace n c).subtype ∘ fun p ↦
-      ⟨expMonomial (lam p.1) p.2.1, expMonomial_mem_constCoeffSolSpace
+      ⟨expMonomial (lam p.1) p.2.val, expMonomial_mem_constCoeffSolSpace
         (hsplit ▸ dvd_mul_of_dvd_right (Finset.dvd_prod_of_mem _ (Finset.mem_univ p.1)) _)
         p.2.isLt⟩) from linearIndependent_expMonomial hlam m))
     (hcard.trans (finrank_constCoeffSolSpace_of_ne_zero hn hc).symm)
@@ -787,7 +789,7 @@ noncomputable def expMonomialBasisOfNeZero :
 /-- Evaluation formula for `PaperLib.ODE.expMonomialBasisOfNeZero`. -/
 @[simp] theorem expMonomialBasisOfNeZero_apply (p : (i : Fin k) × Fin (m i)) :
     ((expMonomialBasisOfNeZero hn hc hlam m hsplit p : constCoeffSolSpace n c) : ℝ → 𝕜) =
-      expMonomial (lam p.1) p.2.1 := by simp [expMonomialBasisOfNeZero]
+      expMonomial (lam p.1) p.2.val := by simp [expMonomialBasisOfNeZero]
 end ExpBasisNeZero
 section ExpBasisMonic
 variable {𝕜 : Type*} [RCLike 𝕜] {n : ℕ} (hn : 1 ≤ n) {c : Fin (n + 1) → 𝕜}
@@ -804,7 +806,7 @@ noncomputable def expMonomialBasisOn {I : Set ℝ} (hI_open : IsOpen I) (hI_conv
 @[simp] theorem expMonomialBasisOn_apply {I : Set ℝ} (hI_open : IsOpen I) (hI_conv : Convex ℝ I)
     (hI_ne : I.Nonempty) (p : (i : Fin k) × Fin (m i)) :
     ((expMonomialBasisOn hn hlast hlam m hsplit hI_open hI_conv hI_ne p :
-      constCoeffSolSpaceOn n c I) : I → 𝕜) = I.domRestrict (expMonomial (lam p.1) p.2.1) := by
+      constCoeffSolSpaceOn n c I) : I → 𝕜) = I.domRestrict (expMonomial (lam p.1) p.2.val) := by
   simp [expMonomialBasisOn]
 
 /-- **Fundamental global exponential-monomial basis** of `PaperLib.ODE.constCoeffSolSpace n c`. -/
@@ -815,7 +817,7 @@ noncomputable def expMonomialBasis : Module.Basis ((i : Fin k) × Fin (m i)) �
 /-- Evaluation formula for `PaperLib.ODE.expMonomialBasis`. -/
 @[simp] theorem expMonomialBasis_apply (p : (i : Fin k) × Fin (m i)) :
     ((expMonomialBasis hn hlast hlam m hsplit p : constCoeffSolSpace n c) : ℝ → 𝕜) =
-      expMonomial (lam p.1) p.2.1 := by simp [expMonomialBasis]
+      expMonomial (lam p.1) p.2.val := by simp [expMonomialBasis]
 end ExpBasisMonic
 private lemma exists_charPoly_splitting_complex {n : ℕ} {c : Fin (n + 1) → ℂ}
     (hc : c (Fin.last n) ≠ 0) : ∃ (k : ℕ) (lam : Fin k → ℂ) (m : Fin k → ℕ),
@@ -824,7 +826,7 @@ private lemma exists_charPoly_splitting_complex {n : ℕ} {c : Fin (n + 1) → �
           ∏ i : Fin k, (Polynomial.X - Polynomial.C (lam i)) ^ (m i) := by
   classical
   let P := constCoeffCharPoly n c; let S := P.roots.toFinset
-  let e : Fin S.card ≃ S := S.equivFin.symm; let lam : Fin S.card → ℂ := fun i ↦ (e i).1
+  let e : Fin S.card ≃ S := S.equivFin.symm; let lam : Fin S.card → ℂ := fun i ↦ (e i).val
   have hlam : Function.Injective lam := Subtype.val_injective.comp e.injective
   have hprod : P = Polynomial.C (c (Fin.last n)) *
       ∏ i : Fin S.card, (Polynomial.X - Polynomial.C (lam i)) ^ (P.roots.count (lam i)) := by
@@ -832,11 +834,12 @@ private lemma exists_charPoly_splitting_complex {n : ℕ} {c : Fin (n + 1) → �
       natDegree_constCoeffCharPoly_of_ne_zero hc, coeff_constCoeffCharPoly_last]]
     conv_lhs => rw [(IsAlgClosed.splits P).eq_prod_roots]
     congr 1; rw [Finset.prod_multiset_map_count]
-    exact (Finset.prod_bij (fun (i : Fin S.card) _ ↦ lam i) (fun i _ ↦ (e i).2)
+    exact (Finset.prod_bij (fun (i : Fin S.card) _ ↦ lam i) (fun i _ ↦ (e i).property)
       (fun _ _ _ _ h ↦ hlam h) (fun x hx ↦ ⟨e.symm ⟨x, hx⟩, Finset.mem_univ _, by simp [lam]⟩)
       (fun _ _ ↦ rfl)).symm
   exact ⟨S.card, lam, fun i ↦ P.roots.count (lam i), hlam, fun i ↦ Multiset.count_pos.mpr
-    (Multiset.mem_toFinset.mp (e i).2), sum_natDegree_of_constCoeffCharPoly_split hc hprod, hprod⟩
+    (Multiset.mem_toFinset.mp
+        (e i).property), sum_natDegree_of_constCoeffCharPoly_split hc hprod, hprod⟩
 
 /-- **Existence of an exponential-monomial basis over `ℂ`** on any nonempty open convex set. -/
 theorem exists_expMonomialBasis_complex_on {n : ℕ} (hn : 1 ≤ n) {c : Fin (n + 1) → ℂ}
@@ -845,7 +848,7 @@ theorem exists_expMonomialBasis_complex_on {n : ℕ} (hn : 1 ≤ n) {c : Fin (n 
     ∃ (k : ℕ) (lam : Fin k → ℂ) (m : Fin k → ℕ)
       (b : Module.Basis ((i : Fin k) × Fin (m i)) ℂ (constCoeffSolSpaceOn n c I)),
       Function.Injective lam ∧ (∀ i, 1 ≤ m i) ∧ ∑ i, m i = n ∧
-        ∀ p, (b p : I → ℂ) = I.domRestrict (expMonomial (lam p.1) p.2.1) := by
+        ∀ p, (b p : I → ℂ) = I.domRestrict (expMonomial (lam p.1) p.2.val) := by
   obtain ⟨k, lam, m, hlam, hm, hsum, hsplit⟩ := exists_charPoly_splitting_complex hc
   exact ⟨k, lam, m, expMonomialBasisOnOfNeZero hn hc hlam m hsplit hI_open hI_conv hI_ne,
     hlam, hm, hsum, fun p ↦ by simp⟩
@@ -856,7 +859,7 @@ theorem exists_expMonomialBasis_complex {n : ℕ} (hn : 1 ≤ n) {c : Fin (n + 1
     ∃ (k : ℕ) (lam : Fin k → ℂ) (m : Fin k → ℕ)
       (b : Module.Basis ((i : Fin k) × Fin (m i)) ℂ (constCoeffSolSpace n c)),
       Function.Injective lam ∧ (∀ i, 1 ≤ m i) ∧ ∑ i, m i = n ∧
-        ∀ p, (b p : ℝ → ℂ) = expMonomial (lam p.1) p.2.1 := by
+        ∀ p, (b p : ℝ → ℂ) = expMonomial (lam p.1) p.2.val := by
   obtain ⟨k, lam, m, hlam, hm, hsum, hsplit⟩ := exists_charPoly_splitting_complex hc
   exact ⟨k, lam, m, expMonomialBasisOfNeZero hn hc hlam m hsplit, hlam, hm, hsum, fun p ↦ by simp⟩
 
@@ -864,14 +867,14 @@ theorem exists_expMonomialBasis_complex {n : ℕ} (hn : 1 ≤ n) {c : Fin (n + 1
 noncomputable def sinusoidalFamily {p q : ℕ} (ρ : Fin p → ℝ) (a : Fin p → ℕ)
     (α β : Fin q → ℝ) (b : Fin q → ℕ) :
     ((r : Fin p) × Fin (a r)) ⊕ ((s : Fin q) × Fin (b s)) ⊕ ((s : Fin q) × Fin (b s)) → ℝ → ℝ :=
-  Sum.elim (fun x ↦ expMonomial (ρ x.1) x.2.1)
+  Sum.elim (fun x ↦ expMonomial (ρ x.1) x.2.val)
     (Sum.elim (fun x t ↦ t ^ (x.2 : ℕ) * Real.exp (α x.1 * t) * Real.cos (β x.1 * t))
       (fun x t ↦ t ^ (x.2 : ℕ) * Real.exp (α x.1 * t) * Real.sin (β x.1 * t)))
 
 /-- Evaluation of `PaperLib.ODE.sinusoidalFamily` on a real-root index. -/
 @[simp] theorem sinusoidalFamily_inl {p q : ℕ} (ρ : Fin p → ℝ) (a : Fin p → ℕ) (α β : Fin q → ℝ)
     (b : Fin q → ℕ) (x : (r : Fin p) × Fin (a r)) :
-    sinusoidalFamily ρ a α β b (Sum.inl x) = expMonomial (ρ x.1) x.2.1 := by rfl
+    sinusoidalFamily ρ a α β b (Sum.inl x) = expMonomial (ρ x.1) x.2.val := by rfl
 
 /-- Evaluation of `PaperLib.ODE.sinusoidalFamily` on a damped-cosine index. -/
 @[simp] theorem sinusoidalFamily_inr_inl {p q : ℕ} (ρ : Fin p → ℝ) (a : Fin p → ℕ) (α β : Fin q → ℝ)
@@ -898,14 +901,14 @@ private lemma linearIndependent_expMonomial_on_equiv {ι : Type*} {k : ℕ} (e :
     {I : Set ℝ} (hI_ne : I.Nonempty) (hI_open : IsOpen I) {lam : ι → ℂ}
     (hlam : Function.Injective lam) (m : ι → ℕ) :
     LinearIndependent ℂ
-      (fun p : (i : ι) × Fin (m i) ↦ I.domRestrict (expMonomial (lam p.1) p.2.1)) := by
+      (fun p : (i : ι) × Fin (m i) ↦ I.domRestrict (expMonomial (lam p.1) p.2.val)) := by
   let σ : ((i : ι) × Fin (m i)) ≃ ((j : Fin k) × Fin (m (e j))) :=
     { toFun := fun p ↦ ⟨e.symm p.1, Fin.cast (by simp) p.2⟩, invFun := fun q ↦ ⟨e q.1, q.2⟩
       left_inv := fun ⟨i, j⟩ ↦ Sigma.ext (by simp) (by simp [Fin.heq_ext_iff])
       right_inv := fun ⟨j, r⟩ ↦ Sigma.ext (by simp) (by simp [Fin.heq_ext_iff]) }
-  rw [show (fun p : (i : ι) × Fin (m i) ↦ I.domRestrict (expMonomial (lam p.1) p.2.1)) =
+  rw [show (fun p : (i : ι) × Fin (m i) ↦ I.domRestrict (expMonomial (lam p.1) p.2.val)) =
       (fun q : (j : Fin k) × Fin (m (e j)) ↦
-        I.domRestrict (expMonomial (lam (e q.1)) q.2.1)) ∘ σ from
+        I.domRestrict (expMonomial (lam (e q.1)) q.2.val)) ∘ σ from
     by ext ⟨i, j⟩ ⟨t, ht⟩; simp [σ]]
   exact (linearIndependent_expMonomial_on hI_ne hI_open (hlam.comp e.injective) (m ∘ e)).comp σ
     σ.injective
@@ -944,7 +947,7 @@ theorem linearIndependent_sinusoidal_on {I : Set ℝ} (hI_ne : I.Nonempty) (hI_o
     | ⟨Sum.inr (Sum.inr s), j⟩ =>
         ((g (Sum.inr (Sum.inl ⟨s, j⟩)) : ℂ) + Complex.I * (g (Sum.inr (Sum.inr ⟨s, j⟩)) : ℂ)) / 2
   have hcomplex_sum : ∑ idx : (k : Fin p ⊕ Fin q ⊕ Fin q) × Fin (multSum k),
-      coeffSum idx • I.domRestrict (expMonomial (rootSum idx.1) idx.2.1) = 0 := by
+      coeffSum idx • I.domRestrict (expMonomial (rootSum idx.1) idx.2.val) = 0 := by
     ext ⟨t, ht⟩; have hg_t := congrFun hg ⟨t, ht⟩
     simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Set.domRestrict_apply,
       Pi.zero_apply] at hg_t ⊢

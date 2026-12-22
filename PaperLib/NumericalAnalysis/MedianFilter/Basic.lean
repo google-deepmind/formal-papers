@@ -70,6 +70,12 @@ and one-dimensional discrete and continuous spatial median filters:
   `NumericalAnalysis.discreteMedianFilter_one_twoNodePlateau_preserved`,
   `NumericalAnalysis.discreteMedianFilter_one_narrowPhysicalSpike_clipped`,
   `NumericalAnalysis.spatialMedianFilter_one_narrowPhysicalSpike_clipped`.
+
+## References
+
+* Omid Khosravi, Mehdi Tatari, *Characteristic-Based Physics-Informed Neural Networks for
+  Advection Equations with a Focus on Discontinuous Solutions*, arXiv:2601.20978 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -396,16 +402,16 @@ satisfying `m ≤ i.1` and `i.1 + m < N`, it computes the `(2 * m + 1)`-point me
 `x ⟨i.1 - m + j.1, _⟩`, while leaving boundary indices within distance `< m` of `0` or `N - 1`
 unfiltered as `x i`. -/
 def finMedianFilter {N : ℕ} (m : ℕ) (x : Fin N → α) (i : Fin N) : α :=
-  if h : m ≤ i.1 ∧ i.1 + m < N then
-    oddMedian (fun j : Fin (2 * m + 1) ↦ x ⟨i.1 - m + j.1, by omega⟩)
+  if h : m ≤ i.val ∧ i.val + m < N then
+    oddMedian (fun j : Fin (2 * m + 1) ↦ x ⟨i.val - m + j.val, by omega⟩)
   else
     x i
 
 /-- Definitional unfolding of `NumericalAnalysis.finMedianFilter`. -/
 theorem finMedianFilter_def {N : ℕ} (m : ℕ) (x : Fin N → α) (i : Fin N) :
     finMedianFilter m x i =
-      if h : m ≤ i.1 ∧ i.1 + m < N then
-        oddMedian (fun j : Fin (2 * m + 1) ↦ x ⟨i.1 - m + j.1, by omega⟩)
+      if h : m ≤ i.val ∧ i.val + m < N then
+        oddMedian (fun j : Fin (2 * m + 1) ↦ x ⟨i.val - m + j.val, by omega⟩)
       else
         x i :=
   rfl
@@ -415,7 +421,7 @@ theorem finMedianFilter_def {N : ℕ} (m : ℕ) (x : Fin N → α) (i : Fin N) :
 theorem finMedianFilter_zero {N : ℕ} (x : Fin N → α) (i : Fin N) :
     finMedianFilter 0 x i = x i := by
   rw [finMedianFilter_def]
-  simp [i.2]
+  simp [i.isLt]
 
 /-- On constant finite vectors, `finMedianFilter` returns the constant everywhere. -/
 @[simp]
@@ -427,7 +433,7 @@ theorem finMedianFilter_const {N : ℕ} (m : ℕ) (c : α) (i : Fin N) :
 /-- Boundary preservation: when `i` is not an interior node (`¬ (m ≤ i.1 ∧ i.1 + m < N)`),
 `finMedianFilter m x i` leaves `x i` unchanged. -/
 theorem finMedianFilter_of_not_interior {N : ℕ} (m : ℕ) (x : Fin N → α) (i : Fin N)
-    (hi : ¬ (m ≤ i.1 ∧ i.1 + m < N)) :
+    (hi : ¬ (m ≤ i.val ∧ i.val + m < N)) :
     finMedianFilter m x i = x i := by
   rw [finMedianFilter_def]
   simp [hi]
@@ -436,14 +442,14 @@ theorem finMedianFilter_of_not_interior {N : ℕ} (m : ℕ) (x : Fin N → α) (
 on `{0, …, N - 1}` and `i : Fin N` is an interior index (`m ≤ i.1 ∧ i.1 + m < N`),
 `finMedianFilter m x i` coincides with `discreteMedianFilter m X (i.1 : ℤ)`. -/
 theorem finMedianFilter_eq_discreteMedianFilter {N : ℕ} (m : ℕ) (x : Fin N → α) (X : ℤ → α)
-    (hX : ∀ k : Fin N, X (k.1 : ℤ) = x k) (i : Fin N) (hi : m ≤ i.1 ∧ i.1 + m < N) :
-    finMedianFilter m x i = discreteMedianFilter m X (i.1 : ℤ) := by
+    (hX : ∀ k : Fin N, X (k.val : ℤ) = x k) (i : Fin N) (hi : m ≤ i.val ∧ i.val + m < N) :
+    finMedianFilter m x i = discreteMedianFilter m X (i.val : ℤ) := by
   rw [finMedianFilter_def, discreteMedianFilter_def]
   simp only [hi, and_self, ↓reduceDIte]
   congr 1
   ext j
-  have hj : ((i.1 - m + j.1 : ℕ) : ℤ) = (i.1 : ℤ) - (m : ℤ) + (j.1 : ℤ) := by omega
-  rw [← hX ⟨i.1 - m + j.1, by omega⟩, hj]
+  have hj : ((i.val - m + j.val : ℕ) : ℤ) = (i.val : ℤ) - (m : ℤ) + (j.val : ℤ) := by omega
+  rw [← hX ⟨i.val - m + j.val, by omega⟩, hj]
 
 /-- **One-dimensional continuous-space median filter** at fixed time `t : ℝ` and spatial stencil
 spacing `h : ℝ`, replacing `u x t` by the median of
@@ -542,7 +548,7 @@ theorem discreteMedianFilter_heaviside_eq (m : ℕ) (i₀ : ℤ) (a b : α) (i :
   · have hv : Monotone v := by
       intro j₁ j₂ hj
       dsimp only [v]
-      have hjz : (j₁.1 : ℤ) ≤ (j₂.1 : ℤ) := Nat.cast_le.mpr hj
+      have hjz : (j₁.val : ℤ) ≤ (j₂.val : ℤ) := Nat.cast_le.mpr hj
       split_ifs with h₁ h₂
       · exact le_rfl
       · exact hab
@@ -555,7 +561,7 @@ theorem discreteMedianFilter_heaviside_eq (m : ℕ) (i₀ : ℤ) (a b : α) (i :
   · have hv : Antitone v := by
       intro j₁ j₂ hj
       dsimp only [v]
-      have hjz : (j₁.1 : ℤ) ≤ (j₂.1 : ℤ) := Nat.cast_le.mpr hj
+      have hjz : (j₁.val : ℤ) ≤ (j₂.val : ℤ) := Nat.cast_le.mpr hj
       split_ifs with h₁ h₂
       · exact le_rfl
       · omega
@@ -615,18 +621,18 @@ theorem spatialMedianFilter_heaviside_eq (m : ℕ) {h : ℝ} (hh : 0 ≤ h)
     simp
 
 private lemma card_fin_gt_mid (m : ℕ) :
-    (Finset.univ.filter fun j : Fin (2 * m + 1) ↦ m < j.1).card = m := by
+    (Finset.univ.filter fun j : Fin (2 * m + 1) ↦ m < j.val).card = m := by
   have hpart := Finset.card_filter_add_card_filter_not
-    (s := (Finset.univ : Finset (Fin (2 * m + 1)))) (p := fun j : Fin (2 * m + 1) ↦ j.1 ≤ m)
-  have hle_eq : (Finset.univ.filter fun j : Fin (2 * m + 1) ↦ j.1 ≤ m) =
+    (s := (Finset.univ : Finset (Fin (2 * m + 1)))) (p := fun j : Fin (2 * m + 1) ↦ j.val ≤ m)
+  have hle_eq : (Finset.univ.filter fun j : Fin (2 * m + 1) ↦ j.val ≤ m) =
       Finset.Iic ⟨m, by omega⟩ := by
     ext j; simp [Fin.le_def]
   simp only [hle_eq, Fin.card_Iic, Finset.card_univ, Fintype.card_fin, not_le] at hpart
   omega
 
 private lemma card_fin_lt_mid (m : ℕ) :
-    (Finset.univ.filter fun j : Fin (2 * m + 1) ↦ j.1 < m).card = m := by
-  have hlt_eq : (Finset.univ.filter fun j : Fin (2 * m + 1) ↦ j.1 < m) =
+    (Finset.univ.filter fun j : Fin (2 * m + 1) ↦ j.val < m).card = m := by
+  have hlt_eq : (Finset.univ.filter fun j : Fin (2 * m + 1) ↦ j.val < m) =
       Finset.Iio ⟨m, by omega⟩ := by
     ext j; simp [Fin.lt_def]
   simp [hlt_eq]
@@ -645,19 +651,19 @@ theorem discreteMedianFilter_plateau_eq (m : ℕ) (x : ℤ → α) (i : ℤ)
   rcases hplat with hleft | hright
   · have hsub : (Finset.univ.filter fun j : Fin (2 * m + 1) ↦
         x (i - (m : ℤ) + (j : ℤ)) ≠ x i) ⊆
-        Finset.univ.filter fun j : Fin (2 * m + 1) ↦ m < j.1 := by
+        Finset.univ.filter fun j : Fin (2 * m + 1) ↦ m < j.val := by
       intro j hj
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj ⊢
       by_contra hle
-      exact hj (hleft (i - (m : ℤ) + (j.1 : ℤ)) (by omega) (by omega))
+      exact hj (hleft (i - (m : ℤ) + (j.val : ℤ)) (by omega) (by omega))
     exact (Finset.card_le_card hsub).trans (card_fin_gt_mid m).le
   · have hsub : (Finset.univ.filter fun j : Fin (2 * m + 1) ↦
         x (i - (m : ℤ) + (j : ℤ)) ≠ x i) ⊆
-        Finset.univ.filter fun j : Fin (2 * m + 1) ↦ j.1 < m := by
+        Finset.univ.filter fun j : Fin (2 * m + 1) ↦ j.val < m := by
       intro j hj
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj ⊢
       by_contra hge
-      exact hj (hright (i - (m : ℤ) + (j.1 : ℤ)) (by omega) (by omega))
+      exact hj (hright (i - (m : ℤ) + (j.val : ℤ)) (by omega) (by omega))
     exact (Finset.card_le_card hsub).trans (card_fin_lt_mid m).le
 
 /-- **Local continuous plateau preservation**: for `0 ≤ h`, if `u (·, t)` equals `u x t` on either
@@ -673,14 +679,14 @@ theorem spatialMedianFilter_plateau_eq (m : ℕ) {h : ℝ} (hh : 0 ≤ h)
   rcases hplat with hleft | hright
   · have hsub : (Finset.univ.filter fun j : Fin (2 * m + 1) ↦
         u (x + (((j : ℕ) : ℤ) - (m : ℤ) : ℝ) * h) t ≠ u x t) ⊆
-        Finset.univ.filter fun j : Fin (2 * m + 1) ↦ m < j.1 := by
+        Finset.univ.filter fun j : Fin (2 * m + 1) ↦ m < j.val := by
       intro j hj
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj ⊢
       by_contra hle
       push Not at hle
-      have hj0 : (0 : ℝ) ≤ (j.1 : ℝ) := Nat.cast_nonneg j.1
-      have hjm : (j.1 : ℝ) ≤ (m : ℝ) := Nat.cast_le.mpr hle
-      have hcast : ((((j : ℕ) : ℤ) - (m : ℤ) : ℝ)) = (j.1 : ℝ) - (m : ℝ) := by push_cast; rfl
+      have hj0 : (0 : ℝ) ≤ (j.val : ℝ) := Nat.cast_nonneg j.val
+      have hjm : (j.val : ℝ) ≤ (m : ℝ) := Nat.cast_le.mpr hle
+      have hcast : ((((j : ℕ) : ℤ) - (m : ℤ) : ℝ)) = (j.val : ℝ) - (m : ℝ) := by push_cast; rfl
       have hmem : x + (((j : ℕ) : ℤ) - (m : ℤ) : ℝ) * h ∈ Set.Icc (x - (m : ℝ) * h) x := by
         rw [hcast]
         exact ⟨by nlinarith, by nlinarith⟩
@@ -688,16 +694,16 @@ theorem spatialMedianFilter_plateau_eq (m : ℕ) {h : ℝ} (hh : 0 ≤ h)
     exact (Finset.card_le_card hsub).trans (card_fin_gt_mid m).le
   · have hsub : (Finset.univ.filter fun j : Fin (2 * m + 1) ↦
         u (x + (((j : ℕ) : ℤ) - (m : ℤ) : ℝ) * h) t ≠ u x t) ⊆
-        Finset.univ.filter fun j : Fin (2 * m + 1) ↦ j.1 < m := by
+        Finset.univ.filter fun j : Fin (2 * m + 1) ↦ j.val < m := by
       intro j hj
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj ⊢
       by_contra hge
       push Not at hge
-      have hjm1 : (m : ℝ) ≤ (j.1 : ℝ) := Nat.cast_le.mpr hge
-      have hjm2 : (j.1 : ℝ) ≤ 2 * (m : ℝ) := by
-        have hj2 : j.1 ≤ 2 * m := by omega
+      have hjm1 : (m : ℝ) ≤ (j.val : ℝ) := Nat.cast_le.mpr hge
+      have hjm2 : (j.val : ℝ) ≤ 2 * (m : ℝ) := by
+        have hj2 : j.val ≤ 2 * m := by omega
         exact_mod_cast hj2
-      have hcast : ((((j : ℕ) : ℤ) - (m : ℤ) : ℝ)) = (j.1 : ℝ) - (m : ℝ) := by push_cast; rfl
+      have hcast : ((((j : ℕ) : ℤ) - (m : ℤ) : ℝ)) = (j.val : ℝ) - (m : ℝ) := by push_cast; rfl
       have hmem : x + (((j : ℕ) : ℤ) - (m : ℤ) : ℝ) * h ∈ Set.Icc x (x + (m : ℝ) * h) := by
         rw [hcast]
         exact ⟨by nlinarith, by nlinarith⟩
@@ -714,9 +720,9 @@ theorem discreteMedianFilter_impulse_erasure (m : ℕ) {c : α} {x : ℤ → α}
   rw [discreteMedianFilter_def]
   apply oddMedian_eq_of_card_ne_le
   let emb : Fin (2 * m + 1) ↪ ℤ :=
-    ⟨fun j ↦ i - (m : ℤ) + (j.1 : ℤ), fun j₁ j₂ heq ↦ by
+    ⟨fun j ↦ i - (m : ℤ) + (j.val : ℤ), fun j₁ j₂ heq ↦ by
       dsimp only at heq
-      have hj : (j₁.1 : ℤ) = (j₂.1 : ℤ) := by linarith
+      have hj : (j₁.val : ℤ) = (j₂.val : ℤ) := by linarith
       exact Fin.ext (Nat.cast_injective hj)⟩
   have hsub : (Finset.univ.filter fun j : Fin (2 * m + 1) ↦
       x (i - (m : ℤ) + (j : ℤ)) ≠ c).map emb ⊆ S := by
@@ -756,7 +762,7 @@ theorem spatialMedianFilter_impulse_erasure (m : ℕ) (h : ℝ)
     Finset.mem_Icc.mpr ⟨Finset.min'_le B j hj, Finset.le_max' B j hj⟩
   have hcard_Icc : B.card ≤ (Finset.Icc j_min j_max).card := Finset.card_le_card hsub_Icc
   rw [Fin.card_Icc] at hcard_Icc
-  have hj_le : j_min.1 + m ≤ j_max.1 := by omega
+  have hj_le : j_min.val + m ≤ j_max.val := by omega
   have hmem_Icc : ∀ j ∈ B, x + (((j : ℕ) : ℤ) - (m : ℤ) : ℝ) * h ∈ Set.Icc a b := by
     intro j hj
     have hne : u (x + (((j : ℕ) : ℤ) - (m : ℤ) : ℝ) * h) t ≠ c := (Finset.mem_filter.mp hj).2
@@ -764,23 +770,23 @@ theorem spatialMedianFilter_impulse_erasure (m : ℕ) (h : ℝ)
     exact hne (hu _ hnot)
   have hmin_ab := hmem_Icc j_min hj_min_mem
   have hmax_ab := hmem_Icc j_max hj_max_mem
-  have hspan_nat : (m : ℝ) ≤ (j_max.1 : ℝ) - (j_min.1 : ℝ) := by
-    have : (j_min.1 : ℝ) + (m : ℝ) ≤ (j_max.1 : ℝ) := by exact_mod_cast hj_le
+  have hspan_nat : (m : ℝ) ≤ (j_max.val : ℝ) - (j_min.val : ℝ) := by
+    have : (j_min.val : ℝ) + (m : ℝ) ≤ (j_max.val : ℝ) := by exact_mod_cast hj_le
     linarith
   have hdiff_eq :
       |(x + (((j_max : ℕ) : ℤ) - (m : ℤ) : ℝ) * h) -
         (x + (((j_min : ℕ) : ℤ) - (m : ℤ) : ℝ) * h)| =
-        ((j_max.1 : ℝ) - (j_min.1 : ℝ)) * |h| := by
+        ((j_max.val : ℝ) - (j_min.val : ℝ)) * |h| := by
     have hsub_eq : (x + (((j_max : ℕ) : ℤ) - (m : ℤ) : ℝ) * h) -
         (x + (((j_min : ℕ) : ℤ) - (m : ℤ) : ℝ) * h) =
-        ((j_max.1 : ℝ) - (j_min.1 : ℝ)) * h := by push_cast; ring
+        ((j_max.val : ℝ) - (j_min.val : ℝ)) * h := by push_cast; ring
     rw [hsub_eq, abs_mul, abs_of_nonneg (by linarith)]
   have habs_le :
       |(x + (((j_max : ℕ) : ℤ) - (m : ℤ) : ℝ) * h) -
         (x + (((j_min : ℕ) : ℤ) - (m : ℤ) : ℝ) * h)| ≤ b - a := by
     rw [abs_sub_le_iff]
     exact ⟨by linarith [hmax_ab.2, hmin_ab.1], by linarith [hmin_ab.2, hmax_ab.1]⟩
-  have hm_le : (m : ℝ) * |h| ≤ ((j_max.1 : ℝ) - (j_min.1 : ℝ)) * |h| :=
+  have hm_le : (m : ℝ) * |h| ≤ ((j_max.val : ℝ) - (j_min.val : ℝ)) * |h| :=
     mul_le_mul_of_nonneg_right hspan_nat (abs_nonneg h)
   linarith
 

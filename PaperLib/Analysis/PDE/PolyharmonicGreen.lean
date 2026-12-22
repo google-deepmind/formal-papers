@@ -40,7 +40,7 @@ and the exact radial-times-harmonic Laplacian and radial-derivative identities.
   `TauCeti.PDE.integral_unitBall_polyharmonicGradSq_eq_iff`.
 - `TauCeti.PDE.fderiv_apply_self_of_homogeneous`, `TauCeti.PDE.radialDeriv_of_homogeneous`,
   `TauCeti.PDE.gradient_comp_norm_sq`, `TauCeti.PDE.radialDeriv_radial_mul_of_homogeneous`,
-  `TauCeti.PDE.laplacian_comp_norm_sq_at`, `TauCeti.PDE.laplacian_radial_mul_of_homogeneous`,
+  `TauCeti.PDE.laplacian_radial_mul_of_homogeneous`,
   `TauCeti.PDE.laplacian_radial_mul_harmonic`.
 - `TauCeti.PDE.iteratedLaplacian_two_affine_one_sub_norm_sq`,
   `TauCeti.PDE.integral_unitBall_polyharmonicGradSq_two_one_sub_norm_sq`,
@@ -294,18 +294,16 @@ private lemma setIntegral_sphere_hausdorff_eq_toSphere (f : EuclideanSpace ℝ (
         ((↑) : sphere (0 : EuclideanSpace ℝ (Fin d)) 1 → EuclideanSpace ℝ (Fin d)) := by
     simpa only [finrank_euclideanSpace_fin] using
       (TauCeti.euclideanHausdorffMeasure_restrict_sphere (E := EuclideanSpace ℝ (Fin d)))
-  rw [hmeas, (MeasurableEmbedding.subtype_coe isClosed_sphere.measurableSet).integral_map]
+  rw [hmeas, (MeasurableEmbedding.subtypeVal isClosed_sphere.measurableSet).integral_map]
 
 /-- **Green's first identity on the Euclidean unit ball** against `volume.toSphere`. -/
-theorem green_first_identity_unitBall (hd : 1 ≤ d)
+theorem green_first_identity_unitBall (_hd : 1 ≤ d)
     {U : Set (EuclideanSpace ℝ (Fin d))} (hU : IsOpen U) (hsub : closedBall 0 1 ⊆ U)
     {u v : EuclideanSpace ℝ (Fin d) → ℝ} (hu : ContDiffOn ℝ 2 u U) (hv : ContDiffOn ℝ 1 v U) :
     ∫ x in ball (0 : EuclideanSpace ℝ (Fin d)) 1, ⟪∇ v x, ∇ u x⟫_ℝ =
       -(∫ x in ball (0 : EuclideanSpace ℝ (Fin d)) 1, v x * Δ u x) +
         ∫ ξ : sphere (0 : EuclideanSpace ℝ (Fin d)) 1,
           v ξ * radialDeriv u ξ ∂(volume : Measure (EuclideanSpace ℝ (Fin d))).toSphere := by
-  have h1 : 1 ≤ Module.finrank ℝ (EuclideanSpace ℝ (Fin d)) := by
-    simpa only [finrank_euclideanSpace_fin] using hd
   have hG := green_first_identity hasLocallyFinitePerimeterOn_unitBall isBounded_ball hU
     (closure_ball_subset_closedBall.trans hsub) hv hu
   have hlhs : ∫ x in ball (0 : EuclideanSpace ℝ (Fin d)) 1, ⟪spatialGrad v x, spatialGrad u x⟫_ℝ =
@@ -315,10 +313,10 @@ theorem green_first_identity_unitBall (hd : 1 ≤ d)
         v y * ⟪spatialGrad u y, outerNormal volume ⊤ (ball 0 1) y⟫_ℝ ∂μHE[d - 1]) =
       ∫ ξ : sphere (0 : EuclideanSpace ℝ (Fin d)) 1,
         v ξ * radialDeriv u ξ ∂(volume : Measure (EuclideanSpace ℝ (Fin d))).toSphere := by
-    rw [TauCeti.reducedBoundary_ball h1 0 zero_lt_one,
+    rw [TauCeti.reducedBoundary_ball zero_lt_one,
       ← setIntegral_sphere_hausdorff_eq_toSphere (fun y ↦ v y * radialDeriv u y)]
     refine setIntegral_congr_fun isClosed_sphere.measurableSet fun y hy ↦ ?_
-    rw [spatialGrad_eq_gradient, TauCeti.outerNormal_ball_eq_of_mem_sphere h1 zero_lt_one hy,
+    rw [spatialGrad_eq_gradient, TauCeti.outerNormal_ball zero_lt_one hy,
       inv_one, sub_zero, one_smul, ← radialDeriv_eq_inner_gradient]
   rw [hlhs, hrhs] at hG; linarith
 
@@ -338,10 +336,10 @@ theorem green_second_identity_unitBall (hd : 1 ≤ d)
   have hsp : ∀ {f : EuclideanSpace ℝ (Fin d) → ℝ}, ContDiffOn ℝ 2 f U →
       Continuous (fun ξ : sphere (0 : EuclideanSpace ℝ (Fin d)) 1 ↦ f ξ) ∧
       Continuous (fun ξ : sphere (0 : EuclideanSpace ℝ (Fin d)) 1 ↦ radialDeriv f ξ) := fun hf ↦
-    ⟨(hf.continuousOn.mono hsub).comp_continuous continuous_subtype_val fun ξ ↦
-        sphere_subset_closedBall ξ.2,
+    ⟨(hf.continuousOn.mono hsub).comp_continuous continuous_subtypeVal fun ξ ↦
+        sphere_subset_closedBall ξ.property,
       ((continuousOn_radialDeriv_of_contDiffOn (hf.of_le (by norm_num)) hU).mono hsub
-        ).comp_continuous continuous_subtype_val fun ξ ↦ sphere_subset_closedBall ξ.2⟩
+        ).comp_continuous continuous_subtypeVal fun ξ ↦ sphere_subset_closedBall ξ.property⟩
   have hint_uΔv : IntegrableOn (fun x ↦ u x * Δ v x) (ball 0 1) volume :=
     integrableOn_ball_of_continuousOn
       ((hu.continuousOn.mono hsub).mul ((hv.continuousOn_laplacian hU).mono hsub))
@@ -512,11 +510,11 @@ theorem integral_unitBall_polyharmonicGradInner_eq_zero (hd : 1 ≤ d) (m : ℕ)
     setIntegral_eq_zero_of_forall_eq_zero fun x hx ↦ by rw [hpoly x hx, mul_zero]
   have hwD : ∀ k, 2 * k ≤ m → ∀ ξ : sphere (0 : EuclideanSpace ℝ (Fin d)) 1,
       iteratedLaplacian k (v - u) ξ = 0 := fun k hk ξ ↦
-    iteratedLaplacian_sub_eq_zero_of_eq hU hu1 hv (hsub (sphere_subset_closedBall ξ.2)) hk
+    iteratedLaplacian_sub_eq_zero_of_eq hU hu1 hv (hsub (sphere_subset_closedBall ξ.property)) hk
       (hD k hk ξ)
   have hwN : ∀ k, 2 * k + 1 ≤ m → ∀ ξ : sphere (0 : EuclideanSpace ℝ (Fin d)) 1,
       radialDeriv (iteratedLaplacian k (v - u)) ξ = 0 := fun k hk ξ ↦ by
-    have hξU := hU.mem_nhds (hsub (sphere_subset_closedBall ξ.2))
+    have hξU := hU.mem_nhds (hsub (sphere_subset_closedBall ξ.property))
     have hle : ((2 * k : ℕ) : WithTop ℕ∞) ≤ ((m + 1 : ℕ) : WithTop ℕ∞) := by
       exact_mod_cast (by omega : 2 * k ≤ m + 1)
     have h1 := withTop_add_le 1 (2 * k) (m + 1) (by omega)
@@ -703,7 +701,7 @@ theorem integral_unitBall_polyharmonicGradSq_eq_iff (hd : 1 ≤ d) (m : ℕ)
       (integrableOn_ball_of_continuousOn hcont) (by linarith)
     have hwD : ∀ k, 2 * k ≤ m → ∀ ξ : sphere (0 : EuclideanSpace ℝ (Fin d)) 1,
         iteratedLaplacian k (v - u) ξ = 0 := fun k hk ξ ↦
-      iteratedLaplacian_sub_eq_zero_of_eq hU hu1 hv (hsub (sphere_subset_closedBall ξ.2)) hk
+      iteratedLaplacian_sub_eq_zero_of_eq hU hu1 hv (hsub (sphere_subset_closedBall ξ.property)) hk
         (hD k hk ξ)
     have hw0 : ∀ x ∈ closedBall (0 : EuclideanSpace ℝ (Fin d)) 1, (v - u) x = 0 := by
       rcases Nat.even_or_odd' m with ⟨q, rfl | rfl⟩
@@ -787,20 +785,6 @@ theorem radialDeriv_radial_mul_of_homogeneous {d l : ℕ} {q : ℝ → ℝ}
   simp only [smul_apply, innerSL_apply_apply, real_inner_self_eq_norm_sq, smul_eq_mul]
   ring
 
-/-- Local Laplacian of a radial function `y ↦ q (‖y‖ ^ 2)` requiring only
-`ContDiffAt ℝ 2 q (‖x‖ ^ 2)`. -/
-theorem laplacian_comp_norm_sq_at {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    [FiniteDimensional ℝ E] {q : ℝ → ℝ} {x : E} (hq : ContDiffAt ℝ 2 q (‖x‖ ^ 2)) :
-    Δ (fun y : E ↦ q (‖y‖ ^ 2)) x =
-      4 * ‖x‖ ^ 2 * deriv (deriv q) (‖x‖ ^ 2) +
-        2 * (Module.finrank ℝ E : ℝ) * deriv q (‖x‖ ^ 2) := by
-  have hcomp := hq.laplacian_comp (q := fun y : E ↦ ‖y‖ ^ 2) (contDiff_norm_sq ℝ).contDiffAt
-  have hgrad : ∇ (fun y : E ↦ ‖y‖ ^ 2) x = (2 : ℝ) • x := by
-    simpa [deriv_id''] using gradient_comp_norm_sq (q := id) (x := x) differentiableAt_id
-  change Δ (q ∘ fun y : E ↦ ‖y‖ ^ 2) x = _
-  rw [hcomp, hgrad, norm_smul, Real.norm_ofNat, mul_pow, TauCeti.laplacian_norm_sq]
-  ring
-
 /-- General Laplacian of a radial-times-homogeneous product `y ↦ q (‖y‖ ^ 2) * P y` on `ℝ^d`. -/
 theorem laplacian_radial_mul_of_homogeneous {d l : ℕ} {q : ℝ → ℝ}
     {P : EuclideanSpace ℝ (Fin d) → ℝ} {x : EuclideanSpace ℝ (Fin d)}
@@ -812,7 +796,7 @@ theorem laplacian_radial_mul_of_homogeneous {d l : ℕ} {q : ℝ → ℝ}
           2 * ((d : ℝ) + 2 * (l : ℝ)) * deriv q (‖x‖ ^ 2)) * P x := by
   have hqrad : ContDiffAt ℝ 2 (fun y : EuclideanSpace ℝ (Fin d) ↦ q (‖y‖ ^ 2)) x :=
     hq.comp x (contDiff_norm_sq ℝ).contDiffAt
-  rw [hqrad.laplacian_fun_mul hP, laplacian_comp_norm_sq_at hq, finrank_euclideanSpace_fin,
+  rw [hqrad.laplacian_fun_mul hP, hq.laplacian_comp_norm_sq, finrank_euclideanSpace_fin,
     gradient_comp_norm_sq (hq.differentiableAt (by norm_num)), inner_smul_left, conj_trivial,
     real_inner_comm, inner_gradient_left,
     fderiv_apply_self_of_homogeneous (hP.differentiableAt (by norm_num)) hhom]
@@ -851,7 +835,7 @@ theorem iteratedLaplacian_two_affine_one_sub_norm_sq (d : ℕ) (c : ℝ)
       HasDerivAt q (-c) t).deriv
   have hΔ : Δ (fun y : EuclideanSpace ℝ (Fin d) ↦ q (‖y‖ ^ 2)) = fun _ ↦ -(2 * c * (d : ℝ)) :=
     funext fun y ↦ by
-      rw [laplacian_comp_norm_sq_at hq.contDiffAt, hq1, deriv_const', finrank_euclideanSpace_fin]
+      rw [hq.contDiffAt.laplacian_comp_norm_sq, hq1, deriv_const', finrank_euclideanSpace_fin]
       ring
   change iteratedLaplacian 2 (fun y : EuclideanSpace ℝ (Fin d) ↦ q (‖y‖ ^ 2)) x = 0
   rw [iteratedLaplacian_succ, iteratedLaplacian_one, hΔ]

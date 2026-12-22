@@ -11,7 +11,7 @@ public import TauCeti.Analysis.InnerProductSpace.MoorePenrose
 import PaperLib.Analysis.InnerProductSpace.SmallestSingularValue
 import Mathlib.Analysis.Calculus.FDeriv.Linear
 import TauCeti.Analysis.Matrix.EuclideanLin
-import TauCeti.Order.Filter.ENNReal
+import Mathlib.Order.Filter.ENNReal
 
 /-!
 # Moore--Penrose Pseudoinverse Conditioning and Relative Map Condition Numbers
@@ -55,6 +55,12 @@ Euclidean spaces.
 - `NumericalAnalysis.pinvL2CondNumber_fin_one_two_witness`,
   `NumericalAnalysis.pinvL2CondNumber_diag_fin_two_witness`: concrete $1 \times 2$ and $2 \times 2$
   sharpness and kernel-amplification witnesses.
+
+## References
+
+* Jan Schröder, Yair Censor, Philipp Süss, Karl-Heinz Küfer, *Immunity to Increasing Condition
+  Numbers of Linear Superiorization versus Linear Programming*, arXiv:2407.18709 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

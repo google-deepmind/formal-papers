@@ -479,7 +479,8 @@ private theorem exists_mul_eq_of_integrable {φ : PontryaginDual G → ℂ} (hφ
       rw [norm_div, Complex.norm_real, Real.norm_of_nonneg hsq_pos.le, div_pow,
         Real.sq_sqrt hpos.le, sq, mul_div_cancel_right₀ _ hpos.ne']
   have hψ₁_mem : MemLp ψ₁ 2 μDual := by
-    rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top hψ₁_meas]
+    rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero,
+      eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top hψ₁_meas]
     simp only [ENNReal.toReal_ofNat]
     refine (ENNReal.rpow_lt_top_iff_of_pos (by norm_num)).mpr ?_
     have hlt := hφ.hasFiniteIntegral
@@ -490,7 +491,8 @@ private theorem exists_mul_eq_of_integrable {φ : PontryaginDual G → ℂ} (hφ
     rw [ENNReal.rpow_ofNat, ← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _),
       hψ₁_norm_sq χ]
   have hψ₂_mem : MemLp ψ₂ 2 μDual := by
-    rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top hψ₂_meas]
+    rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero,
+      eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top hψ₂_meas]
     simp only [ENNReal.toReal_ofNat]
     refine (ENNReal.rpow_lt_top_iff_of_pos (by norm_num)).mpr ?_
     have hlt := hφ.hasFiniteIntegral
@@ -749,7 +751,7 @@ theorem integral_conj_mul_lcaInvFourierTransform
     intro g hg_cont hg_supp
     let F : G → PontryaginDual G → ℂ := fun x χ ↦ star (h x) * (g χ * (χ x : ℂ))
     have heval : Continuous (fun p : G × PontryaginDual G ↦ (p.2 p.1 : ℂ)) :=
-      continuous_subtype_val.comp
+      continuous_subtypeVal.comp
         ((continuous_eval (F := G →ₜ* Circle)).comp continuous_swap)
     have hF_cont : Continuous F.uncurry :=
       (continuous_star.comp (hh_cont.comp continuous_fst)).mul

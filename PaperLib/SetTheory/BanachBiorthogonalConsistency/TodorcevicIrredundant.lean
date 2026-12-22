@@ -73,33 +73,34 @@ private lemma mk_omegaOne : Cardinal.mk OmegaOne.{u} = Cardinal.aleph 1 := by
 private lemma countable_Iio_omegaOne (α : OmegaOne.{u}) :
     (Set.Iio α).Countable := by
   let αo := Ordinal.ToType.toOrd α
-  have : Countable (Set.Iio αo.1) := (Cardinal.countable_Iio_of_lt_omega_one αo.2).to_subtype
+  have : Countable (Set.Iio αo.val) :=
+      (Cardinal.countable_Iio_of_lt_omega_one αo.property).to_subtype
   have hinj : Function.Injective (fun p : Set.Iio α ↦
-      (⟨(Ordinal.ToType.toOrd p.1).1, Ordinal.ToType.mk.symm.lt_iff_lt.mpr p.2⟩ :
-        Set.Iio αo.1)) := by
+      (⟨(Ordinal.ToType.toOrd p.val).val, Ordinal.ToType.mk.symm.lt_iff_lt.mpr p.property⟩ :
+        Set.Iio αo.val)) := by
     intro p q hpq
-    have hval : (Ordinal.ToType.toOrd p.1).1 = (Ordinal.ToType.toOrd q.1).1 :=
-      congrArg (Subtype.val : Set.Iio αo.1 → _) hpq
+    have hval : (Ordinal.ToType.toOrd p.val).val = (Ordinal.ToType.toOrd q.val).val :=
+      congrArg (Subtype.val : Set.Iio αo.val → _) hpq
     exact Subtype.ext (Ordinal.ToType.mk.symm.injective (Subtype.ext hval))
   exact Set.countable_coe_iff.mp hinj.countable
 
 private lemma exists_gt_of_countable_omegaOne {S : Set OmegaOne.{u}} (hS : S.Countable) :
     ∃ δ : OmegaOne.{u}, ∀ α ∈ S, α < δ := by
   obtain ⟨β, hβ_lt, hβ_gt⟩ :=
-    hS.exists_lt_omega_one_forall_lt (r := fun α : OmegaOne.{u} ↦ (Ordinal.ToType.toOrd α).1)
-      fun α _ ↦ (Ordinal.ToType.toOrd α).2
+    hS.exists_lt_omega_one_forall_lt (r := fun α : OmegaOne.{u} ↦ (Ordinal.ToType.toOrd α).val)
+      fun α _ ↦ (Ordinal.ToType.toOrd α).property
   refine ⟨Ordinal.ToType.mk ⟨β, hβ_lt⟩, fun α hα ↦ ?_⟩
   rw [← Ordinal.ToType.mk.symm.lt_iff_lt, OrderIso.symm_apply_apply]
   exact Subtype.mk_lt_mk.mpr (hβ_gt α hα)
 
 private noncomputable def omegaOneSucc (α : OmegaOne.{u}) : OmegaOne.{u} :=
   Ordinal.ToType.mk
-    ⟨Order.succ (Ordinal.ToType.toOrd α).1,
-      (Cardinal.isSuccLimit_omega 1).succ_lt (Ordinal.ToType.toOrd α).2⟩
+    ⟨Order.succ (Ordinal.ToType.toOrd α).val,
+      (Cardinal.isSuccLimit_omega 1).succ_lt (Ordinal.ToType.toOrd α).property⟩
 
 private lemma lt_omegaOneSucc (α : OmegaOne.{u}) : α < omegaOneSucc α := by
   rw [← Ordinal.ToType.mk.symm.lt_iff_lt, omegaOneSucc, OrderIso.symm_apply_apply]
-  exact Subtype.mk_lt_mk.mpr (Order.lt_succ (Ordinal.ToType.toOrd α).1)
+  exact Subtype.mk_lt_mk.mpr (Order.lt_succ (Ordinal.ToType.toOrd α).val)
 
 private lemma lt_omegaOneSucc_iff {α β : OmegaOne.{u}} : β < omegaOneSucc α ↔ β ≤ α := by
   rw [← Ordinal.ToType.mk.symm.lt_iff_lt, ← Ordinal.ToType.mk.symm.le_iff_le,
@@ -194,7 +195,7 @@ private lemma exists_halfIrredundant_omegaOne (B : Type u) [BooleanAlgebra B] [U
     exact ⟨(c, u, v), hagree, hcu, hcv⟩
   have hS_cnt : ∀ (α : OmegaOne.{u})
       (ih : ∀ β : OmegaOne.{u}, β < α → B × StoneSpectrum B × StoneSpectrum B),
-      (Set.range fun p : {β : OmegaOne.{u} // β < α} ↦ (ih p.1 p.2).1).Countable := by
+      (Set.range fun p : {β : OmegaOne.{u} // β < α} ↦ (ih p.val p.property).1).Countable := by
     intro α ih
     have : Countable {β : OmegaOne.{u} // β < α} := (countable_Iio_omegaOne α).to_subtype
     exact Set.countable_range _
@@ -269,7 +270,7 @@ theorem IsFreeSequence.not_isCountablyTight {X : Type*} [TopologicalSpace X] [Co
   have hx₀_range : x₀ ∈ closure (Set.range w) :=
     closure_mono (Set.image_subset_range w (Set.Ici η₀)) (hx₀_all η₀)
   obtain ⟨C, hC_sub, hC_cnt, hx₀_C⟩ := hct.exists_countable_subset_closure hx₀_range
-  choose idx hidx using fun c : C ↦ hC_sub c.2
+  choose idx hidx using fun c : C ↦ hC_sub c.property
   have : Countable C := hC_cnt.to_subtype
   obtain ⟨η, hη⟩ := exists_gt_of_countable_omegaOne (Set.countable_range idx)
   have hC_Iio : C ⊆ w '' Set.Iio η := fun c hc ↦
@@ -306,11 +307,11 @@ theorem IsCountablyTight.prod {X Y : Type*} [TopologicalSpace X] [CompactSpace X
     have hx_fst : x ∈ closure (Prod.fst '' A') :=
       image_closure_subset_closure_image continuous_fst ⟨(x, y), hxy_A', rfl⟩
     obtain ⟨B, hB_sub, hB_cnt, hxB⟩ := hX.exists_countable_subset_closure hx_fst
-    have hex_y : ∀ u : B, ∃ v : Y, (u.1, v) ∈ A' := fun u ↦ by
-      obtain ⟨⟨u', v⟩, huvA', hEq⟩ := hB_sub u.2
-      exact ⟨v, (show u' = u.1 from hEq) ▸ huvA'⟩
+    have hex_y : ∀ u : B, ∃ v : Y, (u.val, v) ∈ A' := fun u ↦ by
+      obtain ⟨⟨u', v⟩, huvA', hEq⟩ := hB_sub u.property
+      exact ⟨v, (show u' = u.val from hEq) ▸ huvA'⟩
     choose g hg using hex_y
-    let C : Set (X × Y) := Set.range fun u : B ↦ (u.1, g u)
+    let C : Set (X × Y) := Set.range fun u : B ↦ (u.val, g u)
     have : Countable B := hB_cnt.to_subtype
     have hC_cnt : C.Countable := Set.countable_range _
     have hC_sub_A' : C ⊆ A' := Set.range_subset_iff.mpr hg
@@ -328,7 +329,7 @@ theorem IsCountablyTight.prod {X Y : Type*} [TopologicalSpace X] [CompactSpace X
     subst hx'
     exact Set.disjoint_left.mp hclV_disj (hclC_sub hxz_clC).2 ⟨C, hC_sub_A, hC_cnt, hxz_clC⟩
   obtain ⟨T, hT_sub, hT_cnt, hyT⟩ := hY.exists_countable_subset_closure hyS
-  choose C hCA hCcnt hxC using fun z : T ↦ hT_sub z.2
+  choose C hCA hCcnt hxC using fun z : T ↦ hT_sub z.property
   have : Countable T := hT_cnt.to_subtype
   let Ctot : Set (X × Y) := ⋃ z : T, C z
   refine ⟨Ctot, Set.iUnion_subset hCA, Set.countable_iUnion hCcnt, ?_⟩
@@ -394,7 +395,7 @@ theorem exists_omega_one_isFreeSequence_of_not_isCountablyTight {K : Type*} [Top
   have hxB₀ : x ∉ B₀ := fun ⟨C, hCA, hCcnt, hxC⟩ ↦ hx_no C hCA hCcnt hxC
   have hB₀_cl : ∀ {S : Set K}, S ⊆ B₀ → S.Countable → closure S ⊆ B₀ := by
     intro S hSB₀ hScnt z hz
-    choose C hCA hCcnt hsC using fun s : S ↦ hSB₀ s.2
+    choose C hCA hCcnt hsC using fun s : S ↦ hSB₀ s.property
     have : Countable S := hScnt.to_subtype
     refine ⟨⋃ s : S, C s, Set.iUnion_subset hCA, Set.countable_iUnion hCcnt, ?_⟩
     have hS_sub : S ⊆ closure (⋃ s : S, C s) := fun s hs ↦
@@ -403,15 +404,15 @@ theorem exists_omega_one_isFreeSequence_of_not_isCountablyTight {K : Type*} [Top
   let Data := {p : K × Set K // p.1 ∈ B₀ ∧ IsOpen p.2 ∧ x ∈ p.2}
   have hstep_ex : ∀ (α : OmegaOne.{u}) (ih : ∀ β : OmegaOne.{u}, β < α → Data),
       ∃ d : Data,
-        Disjoint (closure d.1.2)
-          (closure (Set.range fun p : {β : OmegaOne.{u} // β < α} ↦ (ih p.1 p.2).1.1)) ∧
-        d.1.1 ∈ closure d.1.2 ∧
-        ∀ (β : OmegaOne.{u}) (hβ : β < α), d.1.1 ∈ closure (ih β hβ).1.2 := by
+        Disjoint (closure d.val.2)
+          (closure (Set.range fun p : {β : OmegaOne.{u} // β < α} ↦ (ih p.val p.property).val.1)) ∧
+        d.val.1 ∈ closure d.val.2 ∧
+        ∀ (β : OmegaOne.{u}) (hβ : β < α), d.val.1 ∈ closure (ih β hβ).val.2 := by
     intro α ih
-    let Sα : Set K := Set.range fun p : {β : OmegaOne.{u} // β < α} ↦ (ih p.1 p.2).1.1
+    let Sα : Set K := Set.range fun p : {β : OmegaOne.{u} // β < α} ↦ (ih p.val p.property).val.1
     have : Countable {β : OmegaOne.{u} // β < α} := (countable_Iio_omegaOne α).to_subtype
     have hSα_cnt : Sα.Countable := Set.countable_range _
-    have hSα_sub : Sα ⊆ B₀ := Set.range_subset_iff.mpr fun p ↦ (ih p.1 p.2).2.1
+    have hSα_sub : Sα ⊆ B₀ := Set.range_subset_iff.mpr fun p ↦ (ih p.val p.property).property.1
     have hx_not_cl : x ∉ closure Sα := fun h ↦ hxB₀ (hB₀_cl hSα_sub hSα_cnt h)
     have hopen_compl : (closure Sα)ᶜ ∈ 𝓝 x := isClosed_closure.isOpen_compl.mem_nhds hx_not_cl
     obtain ⟨F, ⟨hF_mem, hF_closed⟩, hF_sub⟩ := (closed_nhds_basis x).mem_iff.mp hopen_compl
@@ -422,10 +423,10 @@ theorem exists_omega_one_isFreeSequence_of_not_isCountablyTight {K : Type*} [Top
     have hIα_cnt : Countable Iα := (countable_Iic_omegaOne α).to_subtype
     have hIα_ne : Nonempty Iα := ⟨⟨α, le_rfl⟩⟩
     obtain ⟨enum, henum⟩ := exists_surjective_nat Iα
-    let U : Iα → Set K := fun δ ↦ if h : δ.1 < α then (ih δ.1 h).1.2 else V
+    let U : Iα → Set K := fun δ ↦ if h : δ.val < α then (ih δ.val h).val.2 else V
     have hU_open : ∀ δ : Iα, IsOpen (U δ) ∧ x ∈ U δ := fun δ ↦ by
-      by_cases h : δ.1 < α
-      · simpa [U, h] using (ih δ.1 h).2.2
+      by_cases h : δ.val < α
+      · simpa [U, h] using (ih δ.val h).property.2
       · simpa [U, h] using And.intro hV_open hxV
     obtain ⟨z, hzB₀, hz_cl⟩ :=
       exists_mem_iInter_closure_of_not_isCountablyTight hxA
@@ -440,21 +441,21 @@ theorem exists_omega_one_isFreeSequence_of_not_isCountablyTight {K : Type*} [Top
     fun α ih ↦ (hstep_ex α ih).choose
   let seq : OmegaOne.{u} → Data := WellFounded.fix wellFounded_lt step
   have hseq : ∀ α : OmegaOne.{u},
-      Disjoint (closure (seq α).1.2) (closure ((fun γ ↦ (seq γ).1.1) '' Set.Iio α)) ∧
-      (seq α).1.1 ∈ closure (seq α).1.2 ∧
-      ∀ β : OmegaOne.{u}, β < α → (seq α).1.1 ∈ closure (seq β).1.2 := by
+      Disjoint (closure (seq α).val.2) (closure ((fun γ ↦ (seq γ).val.1) '' Set.Iio α)) ∧
+      (seq α).val.1 ∈ closure (seq α).val.2 ∧
+      ∀ β : OmegaOne.{u}, β < α → (seq α).val.1 ∈ closure (seq β).val.2 := by
     intro α
     have hfix : seq α = step α (fun β _ ↦ seq β) := WellFounded.fix_eq wellFounded_lt step α
     have hspec := (hstep_ex α (fun β _ ↦ seq β)).choose_spec
     dsimp only [step] at hfix
     rw [← hfix] at hspec
-    have hrng : (Set.range fun p : {β : OmegaOne.{u} // β < α} ↦ (seq p.1).1.1) =
-        (fun γ ↦ (seq γ).1.1) '' Set.Iio α := by
+    have hrng : (Set.range fun p : {β : OmegaOne.{u} // β < α} ↦ (seq p.val).val.1) =
+        (fun γ ↦ (seq γ).val.1) '' Set.Iio α := by
       ext y; simp
     rw [hrng] at hspec
     exact ⟨hspec.1, hspec.2.1, hspec.2.2⟩
-  refine ⟨fun α ↦ (seq α).1.1, isFreeSequence_iff.mpr fun η ↦ ?_⟩
-  have hIci_sub : (fun α ↦ (seq α).1.1) '' Set.Ici η ⊆ closure (seq η).1.2 := by
+  refine ⟨fun α ↦ (seq α).val.1, isFreeSequence_iff.mpr fun η ↦ ?_⟩
+  have hIci_sub : (fun α ↦ (seq α).val.1) '' Set.Ici η ⊆ closure (seq η).val.2 := by
     rintro _ ⟨γ, hηγ, rfl⟩
     rcases eq_or_lt_of_le (Set.mem_Ici.mp hηγ) with rfl | hlt
     · exact (hseq η).2.1
@@ -472,8 +473,8 @@ namespace StoneSpectrum
 private lemma exists_basicSet_sep_isClosed {B : Type*} [BooleanAlgebra B]
     {F G : Set (StoneSpectrum B)} (hF : IsClosed F) (hG : IsClosed G) (hdisj : Disjoint F G) :
     ∃ a : B, F ⊆ basicSet a ∧ Disjoint G (basicSet a) := by
-  have hex : ∀ u : F, ∃ a : B, u.1 ∈ basicSet a ∧ basicSet a ⊆ Gᶜ := fun u ↦ by
-    have huGc : u.1 ∈ Gᶜ := Set.disjoint_left.mp hdisj u.2
+  have hex : ∀ u : F, ∃ a : B, u.val ∈ basicSet a ∧ basicSet a ⊆ Gᶜ := fun u ↦ by
+    have huGc : u.val ∈ Gᶜ := Set.disjoint_left.mp hdisj u.property
     obtain ⟨_, ⟨a, rfl⟩, hua, haGc⟩ :=
       isTopologicalBasis_range_basicSet.exists_subset_of_mem_open huGc hG.isOpen_compl
     exact ⟨a, hua, haGc⟩
@@ -581,18 +582,18 @@ private lemma exists_irredundant_of_uncountable_compat {b : OmegaOne.{u} → B}
     {I : Set OmegaOne.{u}} (hI_unc : ¬ I.Countable)
     (hI_compat : ∀ α ∈ I, ∀ β ∈ I, α < β → (b β ∈ x α ↔ b β ∈ y α)) :
     ∃ a : Set.Iio (Ordinal.omega 1 : Ordinal.{u}) → B, BooleanAlgebra.IsIrredundant a := by
-  have hirr_I : BooleanAlgebra.IsIrredundant (fun i : I ↦ b i.1) :=
-    isIrredundant_of_separating_stoneSpectrum (x := fun i : I ↦ x i.1) (y := fun i : I ↦ y i.1)
-      (fun i ↦ hdiag i.1)
+  have hirr_I : BooleanAlgebra.IsIrredundant (fun i : I ↦ b i.val) :=
+    isIrredundant_of_separating_stoneSpectrum (x := fun i : I ↦ x i.val) (y := fun i : I ↦ y i.val)
+      (fun i ↦ hdiag i.val)
       (fun i j hji ↦ by
         rcases lt_or_gt_of_ne (Subtype.coe_ne_coe.mpr hji) with hlt | hgt
-        · exact hlow i.1 j.1 hlt
-        · exact hI_compat i.1 i.2 j.1 j.2 hgt)
+        · exact hlow i.val j.val hlt
+        · exact hI_compat i.val i.property j.val j.property hgt)
   have hle : Cardinal.mk OmegaOne.{u} ≤ Cardinal.mk I := by
     rw [mk_omegaOne, Cardinal.aleph_one_le_iff]
     exact lt_of_not_ge fun hcnt ↦ hI_unc (Cardinal.le_aleph0_iff_set_countable.mp hcnt)
   obtain ⟨e⟩ := (Cardinal.le_def _ _).mp hle
-  exact ⟨(fun i : I ↦ b i.1) ∘ (e ∘ Ordinal.ToType.mk),
+  exact ⟨(fun i : I ↦ b i.val) ∘ (e ∘ Ordinal.ToType.mk),
     hirr_I.comp_injective (e.injective.comp Ordinal.ToType.mk.injective)⟩
 
 private lemma exists_irredundant_of_ccc
@@ -605,7 +606,7 @@ private lemma exists_irredundant_of_ccc
   let P := HalfIrredPoset b x y
   have : Order.HasCountableChainCondition P := hccc
   have hex_p0 : ∃ p₀ : P, ∀ δ : OmegaOne.{u},
-      Order.IsDenseSet (P := {r : P // r ≤ p₀}) {q | ∃ γ ∈ q.1.carrier, δ ≤ γ} := by
+      Order.IsDenseSet (P := {r : P // r ≤ p₀}) {q | ∃ γ ∈ q.val.carrier, δ ≤ γ} := by
     by_contra hall
     push Not at hall
     let D_bad : Set P := {q : P | ∃ δ : OmegaOne.{u}, ∀ r : P, r ≤ q → ∀ γ ∈ r.carrier, γ < δ}
@@ -616,12 +617,12 @@ private lemma exists_irredundant_of_ccc
       rw [Order.isDenseSet_iff] at hnd
       push Not at hnd
       obtain ⟨q, hq_no⟩ := hnd
-      refine ⟨q.1, ⟨δ, fun r hrq γ hγr ↦ ?_⟩, q.2⟩
+      refine ⟨q.val, ⟨δ, fun r hrq γ hγr ↦ ?_⟩, q.property⟩
       by_contra hnotlt
-      exact hq_no ⟨r, hrq.trans q.2⟩ ⟨γ, hγr, not_lt.mp hnotlt⟩ hrq
+      exact hq_no ⟨r, hrq.trans q.property⟩ ⟨γ, hγr, not_lt.mp hnotlt⟩ hrq
     obtain ⟨A, hA_sub, hA_cnt, -, hA_dense⟩ :=
       Order.exists_countable_isForcingAntichain_subset_and_isDenseSet hD_dense
-    choose δ hδ using fun a : A ↦ hA_sub a.2
+    choose δ hδ using fun a : A ↦ hA_sub a.property
     have : Countable A := hA_cnt.to_subtype
     obtain ⟨γ₀, hγ₀⟩ := exists_gt_of_countable_omegaOne (Set.countable_range δ)
     obtain ⟨r, ⟨a, haA, hra⟩, hrs⟩ :=
@@ -642,11 +643,11 @@ private lemma exists_irredundant_of_ccc
       rintro ⟨r, hr₁, hr₂⟩
       have hneQ : q₁ ≠ q₂ := fun h ↦ hne (congrArg Subtype.val h)
       exact Order.incompatible_iff.mp (Order.isForcingAntichain_iff.mp hA hq₁ hq₂ hneQ)
-        (Order.compatible_iff.mpr ⟨⟨r, hr₁.trans q₁.2⟩, hr₁, hr₂⟩)
+        (Order.compatible_iff.mpr ⟨⟨r, hr₁.trans q₁.property⟩, hr₁, hr₂⟩)
     have hcnt' : ((Subtype.val : Q → P) '' A).Countable :=
       hccc.countable_of_isForcingAntichain hA'_anti
     exact Set.countable_of_injective_of_countable_image Subtype.val_injective.injOn hcnt'
-  let D : OmegaOne.{u} → Set Q := fun δ ↦ {q : Q | ∃ γ ∈ q.1.carrier, δ ≤ γ}
+  let D : OmegaOne.{u} → Set Q := fun δ ↦ {q : Q | ∃ γ ∈ q.val.carrier, δ ≤ γ}
   let 𝒟 : Set (Set Q) := Set.range D
   have h𝒟_dense : ∀ S ∈ 𝒟, Order.IsDenseSet S := by
     rintro _ ⟨δ, rfl⟩
@@ -654,7 +655,7 @@ private lemma exists_irredundant_of_ccc
   have h𝒟_mk : Cardinal.mk 𝒟 ≤ (Cardinal.aleph 1 : Cardinal.{u}) :=
     Cardinal.mk_range_le.trans mk_omegaOne.{u}.le
   obtain ⟨G, hG⟩ := (Cardinal.martinsAxiom_iff.mp hma) Q hQ_ccc 𝒟 h𝒟_dense h𝒟_mk
-  let I : Set OmegaOne.{u} := ⋃ q ∈ (G : Set Q), q.1.carrier
+  let I : Set OmegaOne.{u} := ⋃ q ∈ (G : Set Q), q.val.carrier
   have hI_unc : ¬ I.Countable := fun hI_cnt ↦ by
     obtain ⟨δ, hδ⟩ := exists_gt_of_countable_omegaOne hI_cnt
     obtain ⟨q, ⟨γ, hγq, hδγ⟩, hqG⟩ := Order.PFilter.isGeneric_iff.mp hG (D δ) ⟨δ, rfl⟩
@@ -665,7 +666,7 @@ private lemma exists_irredundant_of_ccc
     obtain ⟨q₁, hq₁G, hαq₁⟩ := Set.mem_iUnion₂.mp hα
     obtain ⟨q₂, hq₂G, hβq₂⟩ := Set.mem_iUnion₂.mp hβ
     obtain ⟨r, hr₁, hr₂⟩ := Order.compatible_iff.mp (Order.PFilter.compatible_of_mem hq₁G hq₂G)
-    exact r.1.compat α (hr₁ hαq₁) β (hr₂ hβq₂) hlt
+    exact r.val.compat α (hr₁ hαq₁) β (hr₂ hβq₂) hlt
   exact exists_irredundant_of_uncountable_compat hdiag hlow hI_unc hI_compat
 
 private lemma exists_freeSequence_pi_of_not_ccc
@@ -710,65 +711,66 @@ private lemma exists_freeSequence_pi_of_not_ccc
     intro δ
     by_contra hno
     push Not at hno
-    have hex_le : ∀ p : A₂, ∃ α : Set.Iic δ, α.1 ∈ p.1.carrier \ r := fun p ↦ by
-      obtain ⟨α, hαp, hαδ⟩ := hno p.1 p.2
+    have hex_le : ∀ p : A₂, ∃ α : Set.Iic δ, α.val ∈ p.val.carrier \ r := fun p ↦ by
+      obtain ⟨α, hαp, hαδ⟩ := hno p.val p.property
       exact ⟨⟨α, hαδ⟩, hαp⟩
     choose f hf using hex_le
     have hf_inj : Function.Injective f := fun p q hpq ↦ by
       by_contra hne
-      have hval : (f p).1 = (f q).1 := congrArg Subtype.val hpq
-      have hin : (f p).1 ∈ p.1.carrier ∩ q.1.carrier := ⟨(hf p).1, hval ▸ (hf q).1⟩
-      rw [hA₁_inter p.2.1 q.2.1 (Subtype.coe_ne_coe.mpr hne)] at hin
+      have hval : (f p).val = (f q).val := congrArg Subtype.val hpq
+      have hin : (f p).val ∈ p.val.carrier ∩ q.val.carrier := ⟨(hf p).1, hval ▸ (hf q).1⟩
+      rw [hA₁_inter p.property.1 q.property.1 (Subtype.coe_ne_coe.mpr hne)] at hin
       exact (hf p).2 hin
     have : Countable (Set.Iic δ) := (countable_Iic_omegaOne δ).to_subtype
     exact hA₂_unc (Set.countable_coe_iff.mp hf_inj.countable)
   let step : ∀ (ξ : OmegaOne.{u}), (∀ η : OmegaOne.{u}, η < ξ → A₂) → A₂ := fun ξ ih ↦ by
     have : Countable {η : OmegaOne.{u} // η < ξ} := (countable_Iio_omegaOne ξ).to_subtype
-    have hS_cnt : ((⋃ p : {η : OmegaOne.{u} // η < ξ}, (ih p.1 p.2).1.carrier) ∪ r).Countable :=
+    have hS_cnt : ((⋃ p : {η : OmegaOne.{u} // η < ξ},
+        (ih p.val p.property).val.carrier) ∪ r).Countable :=
       (Set.countable_iUnion fun p : {η : OmegaOne.{u} // η < ξ} ↦
-        (ih p.1 p.2).1.finite_carrier.countable).union hr_fin.countable
+        (ih p.val p.property).val.finite_carrier.countable).union hr_fin.countable
     let δ := (exists_gt_of_countable_omegaOne hS_cnt).choose
     exact ⟨(hex_above δ).choose, (hex_above δ).choose_spec.1⟩
   let seq : OmegaOne.{u} → A₂ := WellFounded.fix wellFounded_lt step
   have hseq_lt : ∀ {η ξ : OmegaOne.{u}}, η < ξ →
-      ∀ α ∈ (seq η).1.carrier \ r, ∀ β ∈ (seq ξ).1.carrier \ r, α < β := by
+      ∀ α ∈ (seq η).val.carrier \ r, ∀ β ∈ (seq ξ).val.carrier \ r, α < β := by
     intro η ξ hηξ α hα β hβ
     have hfix : seq ξ = step ξ (fun ζ _ ↦ seq ζ) := WellFounded.fix_eq wellFounded_lt step ξ
     have : Countable {ζ : OmegaOne.{u} // ζ < ξ} := (countable_Iio_omegaOne ξ).to_subtype
-    have hS_cnt : ((⋃ p : {ζ : OmegaOne.{u} // ζ < ξ}, (seq p.1).1.carrier) ∪ r).Countable :=
+    have hS_cnt : ((⋃ p : {ζ : OmegaOne.{u} // ζ < ξ}, (seq p.val).val.carrier) ∪ r).Countable :=
       (Set.countable_iUnion fun p : {ζ : OmegaOne.{u} // ζ < ξ} ↦
-        (seq p.1).1.finite_carrier.countable).union hr_fin.countable
+        (seq p.val).val.finite_carrier.countable).union hr_fin.countable
     let δ := (exists_gt_of_countable_omegaOne hS_cnt).choose
-    have hδ_gt : ∀ γ ∈ (⋃ p : {ζ : OmegaOne.{u} // ζ < ξ}, (seq p.1).1.carrier) ∪ r, γ < δ :=
+    have hδ_gt : ∀ γ ∈ (⋃ p : {ζ : OmegaOne.{u} // ζ < ξ}, (seq p.val).val.carrier) ∪ r, γ < δ :=
       (exists_gt_of_countable_omegaOne hS_cnt).choose_spec
     have hβ_gt : δ < β := by
       have hspec := (hex_above δ).choose_spec.2
-      have hval : (seq ξ).1 = (hex_above δ).choose := congrArg Subtype.val hfix
+      have hval : (seq ξ).val = (hex_above δ).choose := congrArg Subtype.val hfix
       rw [hval] at hβ
       exact hspec β hβ
     have hα_lt : α < δ :=
       hδ_gt α (Or.inl (Set.mem_iUnion.mpr ⟨⟨η, hηξ⟩, hα.1⟩))
     exact hα_lt.trans hβ_gt
-  have hseq_ne : ∀ {η ξ : OmegaOne.{u}}, η < ξ → (seq η).1 ≠ (seq ξ).1 := by
+  have hseq_ne : ∀ {η ξ : OmegaOne.{u}}, η < ξ → (seq η).val ≠ (seq ξ).val := by
     intro η ξ hηξ hEq
-    have hne : ((seq ξ).1.carrier \ r).Nonempty :=
-      (Set.ncard_pos ((seq ξ).1.finite_carrier.sdiff)).mp ((seq ξ).2.2.symm ▸ hn_pos)
+    have hne : ((seq ξ).val.carrier \ r).Nonempty :=
+      (Set.ncard_pos ((seq ξ).val.finite_carrier.sdiff)).mp ((seq ξ).property.2.symm ▸ hn_pos)
     obtain ⟨β, hβ⟩ := hne
     exact lt_irrefl β (hseq_lt hηξ β (hEq ▸ hβ) β hβ)
   have hex_enum : ∀ ξ : OmegaOne.{u}, ∃ e : Fin n → OmegaOne.{u},
-      Set.range e = (seq ξ).1.carrier \ r := fun ξ ↦ by
-    have hfin : ((seq ξ).1.carrier \ r).Finite := (seq ξ).1.finite_carrier.sdiff
-    have : Finite ↥((seq ξ).1.carrier \ r) := hfin.to_subtype
-    have hcard : Nat.card ↥((seq ξ).1.carrier \ r) = n := by
+      Set.range e = (seq ξ).val.carrier \ r := fun ξ ↦ by
+    have hfin : ((seq ξ).val.carrier \ r).Finite := (seq ξ).val.finite_carrier.sdiff
+    have : Finite ↥((seq ξ).val.carrier \ r) := hfin.to_subtype
+    have hcard : Nat.card ↥((seq ξ).val.carrier \ r) = n := by
       rw [Nat.card_coe_set_eq]
-      exact (seq ξ).2.2
-    let f : Fin n ≃ ↥((seq ξ).1.carrier \ r) := (Finite.equivFinOfCardEq hcard).symm
-    refine ⟨fun i ↦ (f i).1, ?_⟩
+      exact (seq ξ).property.2
+    let f : Fin n ≃ ↥((seq ξ).val.carrier \ r) := (Finite.equivFinOfCardEq hcard).symm
+    refine ⟨fun i ↦ (f i).val, ?_⟩
     ext α
     simp only [Set.mem_range]
-    exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (f i).2, fun hα ↦ ⟨f.symm ⟨α, hα⟩, by simp⟩⟩
+    exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (f i).property, fun hα ↦ ⟨f.symm ⟨α, hα⟩, by simp⟩⟩
   choose e he using hex_enum
-  have he_mem : ∀ ξ i, e ξ i ∈ (seq ξ).1.carrier \ r := fun ξ i ↦ he ξ ▸ Set.mem_range_self i
+  have he_mem : ∀ ξ i, e ξ i ∈ (seq ξ).val.carrier \ r := fun ξ i ↦ he ξ ▸ Set.mem_range_self i
   let K := StoneSpectrum B
   let z : OmegaOne.{u} → (Fin n → K × K) := fun ξ i ↦ (x (e ξ i), y (e ξ i))
   let U : OmegaOne.{u} → Set (Fin n → K × K) := fun η ↦
@@ -800,19 +802,20 @@ private lemma exists_freeSequence_pi_of_not_ccc
     · let i0 : Fin n := ⟨0, hn_pos⟩
       refine Set.mem_iUnion₂.mpr ⟨i0, i0, fun hiff ↦ ?_⟩
       exact (hdiag (e ξ i0)).2 (hiff.mp (hdiag (e ξ i0)).1)
-    · have hinc : Order.Incompatible (seq ξ).1 (seq η).1 :=
-        Order.isForcingAntichain_iff.mp hA_anti (hA₁_sub (seq ξ).2.1) (hA₁_sub (seq η).2.1)
+    · have hinc : Order.Incompatible (seq ξ).val (seq η).val :=
+        Order.isForcingAntichain_iff.mp hA_anti (hA₁_sub (seq ξ).property.1) (hA₁_sub
+            (seq η).property.1)
           (hseq_ne hlt)
       by_contra hnot
       apply Order.incompatible_iff.mp hinc
       rw [compatible_halfIrredPoset_iff]
       intro α hα β hβ
       by_cases hαr : α ∈ r
-      · have hαη : α ∈ (seq η).1.carrier := hr_sub (seq η).1 (seq η).2 hαr
-        exact ⟨(seq η).1.compat α hαη β hβ, (seq η).1.compat β hβ α hαη⟩
+      · have hαη : α ∈ (seq η).val.carrier := hr_sub (seq η).val (seq η).property hαr
+        exact ⟨(seq η).val.compat α hαη β hβ, (seq η).val.compat β hβ α hαη⟩
       · by_cases hβr : β ∈ r
-        · have hβξ : β ∈ (seq ξ).1.carrier := hr_sub (seq ξ).1 (seq ξ).2 hβr
-          exact ⟨(seq ξ).1.compat α hα β hβξ, (seq ξ).1.compat β hβξ α hα⟩
+        · have hβξ : β ∈ (seq ξ).val.carrier := hr_sub (seq ξ).val (seq ξ).property hβr
+          exact ⟨(seq ξ).val.compat α hα β hβξ, (seq ξ).val.compat β hβξ α hα⟩
         · have hαβ : α < β := hseq_lt hlt α ⟨hα, hαr⟩ β ⟨hβ, hβr⟩
           refine ⟨fun _ ↦ ?_, fun h ↦ False.elim (lt_asymm hαβ h)⟩
           have hα_rng : α ∈ Set.range (e ξ) := by rw [he ξ]; exact ⟨hα, hαr⟩

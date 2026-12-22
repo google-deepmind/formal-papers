@@ -28,6 +28,11 @@ The proof proceeds in three steps:
 
 * `ProbabilityTheory.FbmSobolevSpace.exists_mem_indicatorSpan_norm_sub_lt`
 * `ProbabilityTheory.FbmSobolevSpace.dense_indicatorSpan`
+
+## References
+
+* Horatio Boedihardjo, Xi Geng, *On the lack of Gaussian tail for rough line integrals along
+  fractional Brownian paths*, arXiv:2206.12161 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -571,7 +576,7 @@ private theorem exists_boxcar_holder_norm_sub_lt {H : ℝ} (hH0 : 0 < H) (hH1 : 
   let r : ℝ := (ε / 2) / Real.sqrt C; have hr_pos : 0 < r := by positivity
   have htend : Tendsto (fun z : ℝ ↦ eLpNorm (fun p : ℝ × ℝ ↦ G (p + (-z, -z)) - G p) 2 volume)
       (𝓝 0) (𝓝 0) :=
-    ((gagliardoKernel_memLp w).tendsto_eLpNorm_comp_add_sub one_le_two ENNReal.ofNat_ne_top).comp
+    ((gagliardoKernel_memLp w).tendsto_eLpNorm_comp_add_sub ENNReal.ofNat_ne_top).comp
       (by simpa [Prod.zero_eq_mk] using
         (((continuous_neg (G := ℝ)).prodMk continuous_neg).continuousAt (x := (0 : ℝ))).tendsto)
   obtain ⟨η₀, hη₀_pos, hη₀_tr⟩ :=
@@ -642,7 +647,7 @@ real linear span of `{indicator hH0 hH1 t ht | t ∈ [0, 1]}` with `‖u - v‖ 
 theorem exists_mem_indicatorSpan_norm_sub_lt {H : ℝ} (hH0 : 0 < H) (hH1 : H < 1 / 2)
     (u : FbmSobolevSpace H hH0 hH1) {ε : ℝ} (hε : 0 < ε) :
     ∃ v ∈ Submodule.span ℝ
-        (Set.range fun t : Set.Icc (0 : ℝ≥0) 1 ↦ indicator hH0 hH1 t.1 t.2.2),
+        (Set.range fun t : Set.Icc (0 : ℝ≥0) 1 ↦ indicator hH0 hH1 t.val t.property.2),
       ‖u - v‖ < ε := by
   obtain ⟨δ, hδ0, _, w, hw_supp, huw⟩ := exists_shrink_norm_sub_lt u (by linarith : 0 < ε / 3)
   obtain ⟨M₀, L, hM₀, hL, g, hg_meas, hg_bdd, hg_hol, hwv⟩ :=
@@ -665,7 +670,8 @@ of interval indicators `{indicator hH0 hH1 t ht | t ∈ [0, 1]}` is dense in
 `FbmSobolevSpace H hH0 hH1`. -/
 theorem dense_indicatorSpan {H : ℝ} (hH0 : 0 < H) (hH1 : H < 1 / 2) :
     (Submodule.span ℝ
-      (Set.range fun t : Set.Icc (0 : ℝ≥0) 1 ↦ indicator hH0 hH1 t.1 t.2.2)).topologicalClosure =
+      (Set.range fun t : Set.Icc
+          (0 : ℝ≥0) 1 ↦ indicator hH0 hH1 t.val t.property.2)).topologicalClosure =
       ⊤ := by
   refine eq_top_iff.mpr fun u _ ↦ ?_
   rw [← SetLike.mem_coe, Submodule.topologicalClosure_coe, Metric.mem_closure_iff]

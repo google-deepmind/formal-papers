@@ -42,6 +42,11 @@ witnesses on `complete 3 (Fin 5)`.
   `Hypergraph.exists_toHypergraph_orientation_complete_three_fin5`,
   `Hypergraph.complete_three_fin5_nonempty_witness`: non-vacuity and cycle-threshold sharpness
   witnesses on `Fin 5`.
+
+## References
+
+* Lihua Feng, Lu Lu, Tingzeng Wu, *Spectral extremal hypergraphs without long Berge cycles*,
+  arXiv:2609.25030 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -58,17 +63,17 @@ exists `ψ : F → B` satisfying `(ψ e : V) ∈ e.1` for every `e : F` and
 theorem exists_bounded_load_assignment {V : Type*} [DecidableEq V]
     (F : Finset (Finset V)) (B : Finset V) {K : ℕ}
     (h : ∀ F' ⊆ F, #F' ≤ K * #(B.filter (fun b ↦ ∃ e ∈ F', b ∈ e))) :
-    ∃ ψ : F → B, (∀ e : F, (ψ e : V) ∈ e.1) ∧
+    ∃ ψ : F → B, (∀ e : F, (ψ e : V) ∈ e.val) ∧
       ∀ b : B, #(Finset.univ.filter (fun e : F ↦ ψ e = b)) ≤ K := by
   let t : F → Finset (V × Fin K) :=
-    fun e ↦ (B.filter (· ∈ e.1)) ×ˢ (Finset.univ : Finset (Fin K))
+    fun e ↦ (B.filter (· ∈ e.val)) ×ˢ (Finset.univ : Finset (Fin K))
   have hhall : ∀ S : Finset F, #S ≤ #(S.biUnion t) := by
     intro S
     let F' : Finset (Finset V) := S.image Subtype.val
     have hF'sub : F' ⊆ F := by
       intro e he
       rcases mem_image.mp he with ⟨e', _, rfl⟩
-      exact e'.2
+      exact e'.property
     have hcardS : #S = #F' := (card_image_of_injective S Subtype.coe_injective).symm
     let N : Finset V := B.filter (fun b ↦ ∃ e ∈ F', b ∈ e)
     have hbiUnion : S.biUnion t = N ×ˢ (Finset.univ : Finset (Fin K)) := by
@@ -76,7 +81,7 @@ theorem exists_bounded_load_assignment {V : Type*} [DecidableEq V]
       simp only [mem_biUnion, mem_product, mem_filter, mem_univ, and_true, mem_image, F', N, t]
       constructor
       · rintro ⟨e, heS, hbB, hbe⟩
-        exact ⟨hbB, e.1, ⟨e, heS, rfl⟩, hbe⟩
+        exact ⟨hbB, e.val, ⟨e, heS, rfl⟩, hbe⟩
       · rintro ⟨hbB, _, ⟨e, heS, rfl⟩, hbe⟩
         exact ⟨e, heS, hbB, hbe⟩
     rw [hbiUnion, card_product, card_univ, Fintype.card_fin, mul_comm, hcardS]
@@ -116,7 +121,7 @@ theorem containsBerge_cycleGraph_iff {H : UniformHypergraph r V} {ℓ : ℕ} [Ne
     (hℓ : 3 ≤ ℓ) :
     H.ContainsBerge (cycleGraph ℓ) ↔
       ∃ (v : Fin ℓ ↪ V) (e : Fin ℓ ↪ H.edges),
-        ∀ i : Fin ℓ, v i ∈ (e i).1 ∧ v (i + 1) ∈ (e i).1 := by
+        ∀ i : Fin ℓ, v i ∈ (e i).val ∧ v (i + 1) ∈ (e i).val := by
   rw [containsBerge_iff]
   constructor
   · rintro ⟨b⟩
@@ -140,7 +145,7 @@ theorem containsBerge_cycleGraph_iff {H : UniformHypergraph r V} {ℓ : ℕ} [Ne
     exact ⟨b.mem_toEdge (edgeEmb i) (Sym2.mem_mk_left i (i + 1)),
       b.mem_toEdge (edgeEmb i) (Sym2.mem_mk_right i (i + 1))⟩
   · rintro ⟨v, e, hinc⟩
-    have hex : ∀ ed : (cycleGraph ℓ).edgeSet, ∃ i : Fin ℓ, ed.1 = s(i, i + 1) := by
+    have hex : ∀ ed : (cycleGraph ℓ).edgeSet, ∃ i : Fin ℓ, ed.val = s(i, i + 1) := by
       rintro ⟨ed, hed⟩
       refine Sym2.ind (fun a b hab ↦ ?_) ed hed
       have hadj : (cycleGraph ℓ).Adj a b := (cycleGraph ℓ).mem_edgeSet.mp hab
@@ -166,7 +171,7 @@ hyperedge embeddings `v : Fin ℓ ↪ V` and `e : Fin ℓ ↪ H.edges` satisfy
 theorem isBergeFree_cycleGraph_iff {H : UniformHypergraph r V} {ℓ : ℕ} [NeZero ℓ] (hℓ : 3 ≤ ℓ) :
     H.IsBergeFree (cycleGraph ℓ) ↔
       ¬ ∃ (v : Fin ℓ ↪ V) (e : Fin ℓ ↪ H.edges),
-        ∀ i : Fin ℓ, v i ∈ (e i).1 ∧ v (i + 1) ∈ (e i).1 := by
+        ∀ i : Fin ℓ, v i ∈ (e i).val ∧ v (i + 1) ∈ (e i).val := by
   rw [isBergeFree_iff]
   exact not_congr (containsBerge_cycleGraph_iff hℓ)
 
@@ -176,7 +181,7 @@ theorem containsBerge_cycleGraph_iff_finRotate {H : UniformHypergraph r V} {ℓ 
     (hℓ : 3 ≤ ℓ) :
     H.ContainsBerge (cycleGraph ℓ) ↔
       ∃ (v : Fin ℓ ↪ V) (e : Fin ℓ ↪ H.edges),
-        ∀ i : Fin ℓ, v i ∈ (e i).1 ∧ v (finRotate ℓ i) ∈ (e i).1 := by
+        ∀ i : Fin ℓ, v i ∈ (e i).val ∧ v (finRotate ℓ i) ∈ (e i).val := by
   obtain ⟨n, rfl⟩ : ∃ n, ℓ = n + 1 := ⟨ℓ - 1, by omega⟩
   rw [containsBerge_cycleGraph_iff hℓ]
   simp only [finRotate_apply]
@@ -187,7 +192,7 @@ theorem isBergeFree_cycleGraph_iff_finRotate {H : UniformHypergraph r V} {ℓ : 
     (hℓ : 3 ≤ ℓ) :
     H.IsBergeFree (cycleGraph ℓ) ↔
       ¬ ∃ (v : Fin ℓ ↪ V) (e : Fin ℓ ↪ H.edges),
-        ∀ i : Fin ℓ, v i ∈ (e i).1 ∧ v (finRotate ℓ i) ∈ (e i).1 := by
+        ∀ i : Fin ℓ, v i ∈ (e i).val ∧ v (finRotate ℓ i) ∈ (e i).val := by
   rw [isBergeFree_iff]
   exact not_congr (containsBerge_cycleGraph_iff_finRotate hℓ)
 
@@ -202,12 +207,12 @@ open PaperLib.Combinatorics.Hypergraph (induceSub card_edges_induceSub isBergeFr
 private structure BergePath {r : ℕ} {V : Type*} (H : UniformHypergraph r V) (L : ℕ) where
   verts : Fin (L + 1) ↪ V
   edges : Fin L ↪ H.edges
-  mem_left : ∀ i : Fin L, verts i.castSucc ∈ (edges i).1
-  mem_right : ∀ i : Fin L, verts i.succ ∈ (edges i).1
+  mem_left : ∀ i : Fin L, verts i.castSucc ∈ (edges i).val
+  mem_right : ∀ i : Fin L, verts i.succ ∈ (edges i).val
 
 private def BergePath.prepend {r : ℕ} {V : Type*} {H : UniformHypergraph r V} {L : ℕ}
     (p : BergePath H L) (x : V) (hx : x ∉ Set.range p.verts) (f : Finset V) (hf : f ∈ H.edges)
-    (hf_not : f ∉ Set.range (fun i : Fin L ↦ (p.edges i).1))
+    (hf_not : f ∉ Set.range (fun i : Fin L ↦ (p.edges i).val))
     (hxf : x ∈ f) (h0f : p.verts 0 ∈ f) : BergePath H (L + 1) where
   verts := ⟨Fin.cases x p.verts, by
     refine Fin.cases (Fin.cases (fun _ ↦ rfl) (fun j h ↦ absurd ⟨j, h.symm⟩ hx))
@@ -223,62 +228,62 @@ private def BergePath.prepend {r : ℕ} {V : Type*} {H : UniformHypergraph r V} 
 
 private lemma BergePath.lt_of_mem_edge_zero {r k : ℕ} {V : Type*} {H : UniformHypergraph r V}
     (hk : 6 ≤ k) (hfree : ∀ ℓ : ℕ, k ≤ ℓ → H.IsBergeFree (cycleGraph ℓ))
-    {L : ℕ} (p : BergePath H L) (i : Fin L) (h0 : p.verts 0 ∈ (p.edges i).1) :
-    i.1 + 1 < k := by
+    {L : ℕ} (p : BergePath H L) (i : Fin L) (h0 : p.verts 0 ∈ (p.edges i).val) :
+    i.val + 1 < k := by
   have hi_lt := i.isLt
   by_contra hge
-  have hkle : k ≤ i.1 + 1 := by omega
-  have hℓ3 : 3 ≤ i.1 + 1 := by omega
-  let v : Fin (i.1 + 1) ↪ V :=
-    ⟨fun j ↦ p.verts ⟨j.1, by have := j.isLt; omega⟩,
+  have hkle : k ≤ i.val + 1 := by omega
+  have hℓ3 : 3 ≤ i.val + 1 := by omega
+  let v : Fin (i.val + 1) ↪ V :=
+    ⟨fun j ↦ p.verts ⟨j.val, by have := j.isLt; omega⟩,
       fun _ _ h ↦ Fin.ext (Fin.mk.inj (p.verts.injective h))⟩
-  let e : Fin (i.1 + 1) ↪ H.edges :=
-    ⟨fun j ↦ p.edges ⟨j.1, by have := j.isLt; omega⟩,
+  let e : Fin (i.val + 1) ↪ H.edges :=
+    ⟨fun j ↦ p.edges ⟨j.val, by have := j.isLt; omega⟩,
       fun _ _ h ↦ Fin.ext (Fin.mk.inj (p.edges.injective h))⟩
-  have hinc : ∀ j : Fin (i.1 + 1), v j ∈ (e j).1 ∧ v (j + 1) ∈ (e j).1 := by
+  have hinc : ∀ j : Fin (i.val + 1), v j ∈ (e j).val ∧ v (j + 1) ∈ (e j).val := by
     intro j
     have hj_lt := j.isLt
-    refine ⟨p.mem_left ⟨j.1, by omega⟩, ?_⟩
-    by_cases hlast : j.1 + 1 = i.1 + 1
-    · have hj1 : (j + 1 : Fin (i.1 + 1)).1 = 0 := by
-        rw [Fin.val_add, Fin.val_one', Nat.mod_eq_of_lt (by omega : 1 < i.1 + 1),
+    refine ⟨p.mem_left ⟨j.val, by omega⟩, ?_⟩
+    by_cases hlast : j.val + 1 = i.val + 1
+    · have hj1 : (j + 1 : Fin (i.val + 1)).val = 0 := by
+        rw [Fin.val_add, Fin.val_one', Nat.mod_eq_of_lt (by omega : 1 < i.val + 1),
           hlast, Nat.mod_self]
-      have hlt1 : (j + 1 : Fin (i.1 + 1)).1 < L + 1 := by
-        have := (j + 1 : Fin (i.1 + 1)).isLt
+      have hlt1 : (j + 1 : Fin (i.val + 1)).val < L + 1 := by
+        have := (j + 1 : Fin (i.val + 1)).isLt
         omega
-      have hv_eq : (⟨(j + 1 : Fin (i.1 + 1)).1, hlt1⟩ : Fin (L + 1)) = 0 := Fin.ext hj1
-      have he_eq : (⟨j.1, by omega⟩ : Fin L) = i := Fin.ext (by dsimp; omega)
-      change p.verts ⟨(j + 1 : Fin (i.1 + 1)).1, hlt1⟩ ∈ (p.edges ⟨j.1, by omega⟩).1
+      have hv_eq : (⟨(j + 1 : Fin (i.val + 1)).val, hlt1⟩ : Fin (L + 1)) = 0 := Fin.ext hj1
+      have he_eq : (⟨j.val, by omega⟩ : Fin L) = i := Fin.ext (by dsimp; omega)
+      change p.verts ⟨(j + 1 : Fin (i.val + 1)).val, hlt1⟩ ∈ (p.edges ⟨j.val, by omega⟩).val
       rw [hv_eq, he_eq]
       exact h0
-    · have hlt : j.1 + 1 < i.1 + 1 := by omega
-      have hj1 : (j + 1 : Fin (i.1 + 1)).1 = j.1 + 1 := Fin.val_add_one_of_lt' hlt
-      have hlt1 : (j + 1 : Fin (i.1 + 1)).1 < L + 1 := by
-        have := (j + 1 : Fin (i.1 + 1)).isLt
+    · have hlt : j.val + 1 < i.val + 1 := by omega
+      have hj1 : (j + 1 : Fin (i.val + 1)).val = j.val + 1 := Fin.val_add_one_of_lt' hlt
+      have hlt1 : (j + 1 : Fin (i.val + 1)).val < L + 1 := by
+        have := (j + 1 : Fin (i.val + 1)).isLt
         omega
-      have hv_eq : (⟨(j + 1 : Fin (i.1 + 1)).1, hlt1⟩ : Fin (L + 1)) =
-          (⟨j.1, by omega⟩ : Fin L).succ := Fin.ext (by simp [hj1])
-      change p.verts ⟨(j + 1 : Fin (i.1 + 1)).1, hlt1⟩ ∈ (p.edges ⟨j.1, by omega⟩).1
+      have hv_eq : (⟨(j + 1 : Fin (i.val + 1)).val, hlt1⟩ : Fin (L + 1)) =
+          (⟨j.val, by omega⟩ : Fin L).succ := Fin.ext (by simp [hj1])
+      change p.verts ⟨(j + 1 : Fin (i.val + 1)).val, hlt1⟩ ∈ (p.edges ⟨j.val, by omega⟩).val
       rw [hv_eq]
-      exact p.mem_right ⟨j.1, by omega⟩
+      exact p.mem_right ⟨j.val, by omega⟩
   exact absurd ((containsBerge_cycleGraph_iff hℓ3).mpr ⟨v, e, hinc⟩)
-    (isBergeFree_iff.mp (hfree (i.1 + 1) hkle))
+    (isBergeFree_iff.mp (hfree (i.val + 1) hkle))
 
 private lemma BergePath.lt_of_mem_ext_edge {r k : ℕ} {V : Type*} {H : UniformHypergraph r V}
     (hk : 6 ≤ k) (hfree : ∀ ℓ : ℕ, k ≤ ℓ → H.IsBergeFree (cycleGraph ℓ))
     {L : ℕ} (p : BergePath H L) (f : Finset V) (hf : f ∈ H.edges)
-    (hf_not : f ∉ Set.range (fun i : Fin L ↦ (p.edges i).1))
+    (hf_not : f ∉ Set.range (fun i : Fin L ↦ (p.edges i).val))
     (h0 : p.verts 0 ∈ f) (j : Fin (L + 1)) (hj : p.verts j ∈ f) :
-    j.1 < k - 1 := by
+    j.val < k - 1 := by
   have hj_lt := j.isLt
   by_contra hge
-  have hk_le : k ≤ j.1 + 1 := by omega
-  have hℓ3 : 3 ≤ j.1 + 1 := by omega
-  let v : Fin (j.1 + 1) ↪ V :=
-    ⟨fun m ↦ p.verts ⟨m.1, by have := m.isLt; omega⟩,
+  have hk_le : k ≤ j.val + 1 := by omega
+  have hℓ3 : 3 ≤ j.val + 1 := by omega
+  let v : Fin (j.val + 1) ↪ V :=
+    ⟨fun m ↦ p.verts ⟨m.val, by have := m.isLt; omega⟩,
       fun _ _ h ↦ Fin.ext (Fin.mk.inj (p.verts.injective h))⟩
-  let eFun : Fin (j.1 + 1) → H.edges :=
-    fun m ↦ if hm : m.1 < j.1 then p.edges ⟨m.1, by omega⟩ else ⟨f, hf⟩
+  let eFun : Fin (j.val + 1) → H.edges :=
+    fun m ↦ if hm : m.val < j.val then p.edges ⟨m.val, by omega⟩ else ⟨f, hf⟩
   have he_inj : Function.Injective eFun := by
     intro m₁ m₂ hEq
     have hm₁_lt := m₁.isLt
@@ -286,39 +291,39 @@ private lemma BergePath.lt_of_mem_ext_edge {r k : ℕ} {V : Type*} {H : UniformH
     dsimp only [eFun] at hEq
     split_ifs at hEq with hm₁ hm₂ hm₂
     · exact Fin.ext (Fin.mk.inj (p.edges.injective hEq))
-    · exact False.elim (hf_not ⟨⟨m₁.1, by omega⟩, Subtype.ext_iff.mp hEq⟩)
-    · exact False.elim (hf_not ⟨⟨m₂.1, by omega⟩, (Subtype.ext_iff.mp hEq).symm⟩)
+    · exact False.elim (hf_not ⟨⟨m₁.val, by omega⟩, Subtype.ext_iff.mp hEq⟩)
+    · exact False.elim (hf_not ⟨⟨m₂.val, by omega⟩, (Subtype.ext_iff.mp hEq).symm⟩)
     · exact Fin.ext (by omega)
-  let e : Fin (j.1 + 1) ↪ H.edges := ⟨eFun, he_inj⟩
-  have hinc : ∀ m : Fin (j.1 + 1), v m ∈ (e m).1 ∧ v (m + 1) ∈ (e m).1 := by
+  let e : Fin (j.val + 1) ↪ H.edges := ⟨eFun, he_inj⟩
+  have hinc : ∀ m : Fin (j.val + 1), v m ∈ (e m).val ∧ v (m + 1) ∈ (e m).val := by
     intro m
     have hm_lt := m.isLt
-    have hlt1 : (m + 1 : Fin (j.1 + 1)).1 < L + 1 := by
-      have := (m + 1 : Fin (j.1 + 1)).isLt
+    have hlt1 : (m + 1 : Fin (j.val + 1)).val < L + 1 := by
+      have := (m + 1 : Fin (j.val + 1)).isLt
       omega
-    change p.verts ⟨m.1, by omega⟩ ∈ (eFun m).1 ∧
-      p.verts ⟨(m + 1 : Fin (j.1 + 1)).1, hlt1⟩ ∈ (eFun m).1
+    change p.verts ⟨m.val, by omega⟩ ∈ (eFun m).val ∧
+      p.verts ⟨(m + 1 : Fin (j.val + 1)).val, hlt1⟩ ∈ (eFun m).val
     dsimp only [eFun]
     split_ifs with hm
-    · refine ⟨p.mem_left ⟨m.1, by omega⟩, ?_⟩
-      have hm1 : (m + 1 : Fin (j.1 + 1)).1 = m.1 + 1 := Fin.val_add_one_of_lt' (by omega)
-      have hv_eq : (⟨(m + 1 : Fin (j.1 + 1)).1, hlt1⟩ : Fin (L + 1)) =
-          (⟨m.1, by omega⟩ : Fin L).succ := Fin.ext (by simp [hm1])
+    · refine ⟨p.mem_left ⟨m.val, by omega⟩, ?_⟩
+      have hm1 : (m + 1 : Fin (j.val + 1)).val = m.val + 1 := Fin.val_add_one_of_lt' (by omega)
+      have hv_eq : (⟨(m + 1 : Fin (j.val + 1)).val, hlt1⟩ : Fin (L + 1)) =
+          (⟨m.val, by omega⟩ : Fin L).succ := Fin.ext (by simp [hm1])
       rw [hv_eq]
-      exact p.mem_right ⟨m.1, by omega⟩
-    · have hm_eq : (⟨m.1, by omega⟩ : Fin (L + 1)) = j := Fin.ext (by dsimp; omega)
-      have hm1 : (m + 1 : Fin (j.1 + 1)).1 = 0 := by
-        rw [Fin.val_add, Fin.val_one', Nat.mod_eq_of_lt (by omega : 1 < j.1 + 1),
-          show m.1 + 1 = j.1 + 1 by omega, Nat.mod_self]
-      have hm1_eq : (⟨(m + 1 : Fin (j.1 + 1)).1, hlt1⟩ : Fin (L + 1)) = 0 := Fin.ext hm1
+      exact p.mem_right ⟨m.val, by omega⟩
+    · have hm_eq : (⟨m.val, by omega⟩ : Fin (L + 1)) = j := Fin.ext (by dsimp; omega)
+      have hm1 : (m + 1 : Fin (j.val + 1)).val = 0 := by
+        rw [Fin.val_add, Fin.val_one', Nat.mod_eq_of_lt (by omega : 1 < j.val + 1),
+          show m.val + 1 = j.val + 1 by omega, Nat.mod_self]
+      have hm1_eq : (⟨(m + 1 : Fin (j.val + 1)).val, hlt1⟩ : Fin (L + 1)) = 0 := Fin.ext hm1
       rw [hm_eq, hm1_eq]
       exact ⟨hj, h0⟩
   exact absurd ((containsBerge_cycleGraph_iff hℓ3).mpr ⟨v, e, hinc⟩)
-    (isBergeFree_iff.mp (hfree (j.1 + 1) hk_le))
+    (isBergeFree_iff.mp (hfree (j.val + 1) hk_le))
 
 private lemma BergePath.subset_range_of_maximal {r : ℕ} {V : Type*} {H : UniformHypergraph r V}
     {L : ℕ} (p : BergePath H L) (hmax : ∀ M, L < M → IsEmpty (BergePath H M))
-    {f : Finset V} (hf : f ∈ H.edges) (hf_not : f ∉ Set.range (fun i : Fin L ↦ (p.edges i).1))
+    {f : Finset V} (hf : f ∈ H.edges) (hf_not : f ∉ Set.range (fun i : Fin L ↦ (p.edges i).val))
     (h0 : p.verts 0 ∈ f) : ∀ x ∈ f, x ∈ Set.range p.verts := by
   intro x hx
   by_contra hx_not
@@ -326,15 +331,15 @@ private lemma BergePath.subset_range_of_maximal {r : ℕ} {V : Type*} {H : Unifo
 
 private def pathEdges {r : ℕ} {V : Type*} [DecidableEq V] (H : UniformHypergraph r V)
     {L : ℕ} (p : BergePath H L) : Finset (Finset V) :=
-  (H.incEdges (p.verts 0)).filter (fun e ↦ e ∈ Set.range (fun i : Fin L ↦ (p.edges i).1))
+  (H.incEdges (p.verts 0)).filter (fun e ↦ e ∈ Set.range (fun i : Fin L ↦ (p.edges i).val))
 
 private def extEdges {r : ℕ} {V : Type*} [DecidableEq V] (H : UniformHypergraph r V)
     {L : ℕ} (p : BergePath H L) : Finset (Finset V) :=
-  (H.incEdges (p.verts 0)).filter (fun e ↦ e ∉ Set.range (fun i : Fin L ↦ (p.edges i).1))
+  (H.incEdges (p.verts 0)).filter (fun e ↦ e ∉ Set.range (fun i : Fin L ↦ (p.edges i).val))
 
 private def extVerts {r : ℕ} {V : Type*} [DecidableEq V] (H : UniformHypergraph r V)
     {L : ℕ} (p : BergePath H L) (k : ℕ) : Finset V :=
-  (univ.filter (fun j : Fin (L + 1) ↦ 1 ≤ j.1 ∧ j.1 ≤ k - 2)).image p.verts
+  (univ.filter (fun j : Fin (L + 1) ↦ 1 ≤ j.val ∧ j.val ≤ k - 2)).image p.verts
 
 private lemma card_pathEdges_add_card_extEdges {r : ℕ} {V : Type*} [DecidableEq V]
     (H : UniformHypergraph r V) {L : ℕ} (p : BergePath H L) :
@@ -342,17 +347,18 @@ private lemma card_pathEdges_add_card_extEdges {r : ℕ} {V : Type*} [DecidableE
   classical
   rw [pathEdges, extEdges, degree_def]
   exact card_filter_add_card_filter_not
-    (s := H.incEdges (p.verts 0)) (fun e ↦ e ∈ Set.range (fun i : Fin L ↦ (p.edges i).1))
+    (s := H.incEdges (p.verts 0)) (fun e ↦ e ∈ Set.range (fun i : Fin L ↦ (p.edges i).val))
 
 private lemma pathEdges_subset_image {r k : ℕ} {V : Type*} [DecidableEq V]
     {H : UniformHypergraph r V} (hk : 6 ≤ k)
     (hfree : ∀ ℓ : ℕ, k ≤ ℓ → H.IsBergeFree (cycleGraph ℓ)) {L : ℕ} (p : BergePath H L) :
-    pathEdges H p ⊆ (univ.filter (fun i : Fin L ↦ i.1 < k - 1)).image (fun i ↦ (p.edges i).1) := by
+    pathEdges H p ⊆ (univ.filter (fun i : Fin L ↦ i.val < k -
+        1)).image (fun i ↦ (p.edges i).val) := by
   classical
   intro e he
   rcases mem_filter.mp he with ⟨heInc, i, rfl⟩
-  have h0 : p.verts 0 ∈ (p.edges i).1 := (mem_incEdges_iff.mp heInc).2
-  have hlt : i.1 + 1 < k := p.lt_of_mem_edge_zero hk hfree i h0
+  have h0 : p.verts 0 ∈ (p.edges i).val := (mem_incEdges_iff.mp heInc).2
+  have hlt : i.val + 1 < k := p.lt_of_mem_edge_zero hk hfree i h0
   exact mem_image.mpr ⟨i, mem_filter.mpr ⟨mem_univ i, by omega⟩, rfl⟩
 
 private lemma card_pathEdges_le {r k : ℕ} {V : Type*} [DecidableEq V]
@@ -360,17 +366,17 @@ private lemma card_pathEdges_le {r k : ℕ} {V : Type*} [DecidableEq V]
     (hfree : ∀ ℓ : ℕ, k ≤ ℓ → H.IsBergeFree (cycleGraph ℓ)) {L : ℕ} (p : BergePath H L) :
     #(pathEdges H p) ≤ k - 1 := by
   have hsub := pathEdges_subset_image hk hfree p
-  have hinj : Set.InjOn Fin.val ((univ.filter (fun i : Fin L ↦ i.1 < k - 1)) : Set (Fin L)) :=
+  have hinj : Set.InjOn Fin.val ((univ.filter (fun i : Fin L ↦ i.val < k - 1)) : Set (Fin L)) :=
     fun _ _ _ _ h ↦ Fin.ext h
-  have himg : (univ.filter (fun i : Fin L ↦ i.1 < k - 1)).image Fin.val ⊆ range (k - 1) := by
+  have himg : (univ.filter (fun i : Fin L ↦ i.val < k - 1)).image Fin.val ⊆ range (k - 1) := by
     intro m hm
     rcases mem_image.mp hm with ⟨i, hi, rfl⟩
     exact mem_range.mpr (mem_filter.mp hi).2
   calc #(pathEdges H p)
-      ≤ #((univ.filter (fun i : Fin L ↦ i.1 < k - 1)).image (fun i ↦ (p.edges i).1)) :=
+      ≤ #((univ.filter (fun i : Fin L ↦ i.val < k - 1)).image (fun i ↦ (p.edges i).val)) :=
         card_le_card hsub
-    _ ≤ #(univ.filter (fun i : Fin L ↦ i.1 < k - 1)) := card_image_le
-    _ = #((univ.filter (fun i : Fin L ↦ i.1 < k - 1)).image Fin.val) :=
+    _ ≤ #(univ.filter (fun i : Fin L ↦ i.val < k - 1)) := card_image_le
+    _ = #((univ.filter (fun i : Fin L ↦ i.val < k - 1)).image Fin.val) :=
         (card_image_of_injOn hinj).symm
     _ ≤ #(range (k - 1)) := card_le_card himg
     _ = k - 1 := card_range (k - 1)
@@ -378,14 +384,14 @@ private lemma card_pathEdges_le {r k : ℕ} {V : Type*} [DecidableEq V]
 private lemma card_extVerts_le {r : ℕ} {V : Type*} [DecidableEq V]
     (H : UniformHypergraph r V) {L : ℕ} (p : BergePath H L) (k : ℕ) :
     #(extVerts H p k) ≤ k - 2 := by
-  let J : Finset (Fin (L + 1)) := univ.filter (fun j : Fin (L + 1) ↦ 1 ≤ j.1 ∧ j.1 ≤ k - 2)
-  have hinj : Set.InjOn (fun j : Fin (L + 1) ↦ j.1 - 1) (J : Set (Fin (L + 1))) := by
+  let J : Finset (Fin (L + 1)) := univ.filter (fun j : Fin (L + 1) ↦ 1 ≤ j.val ∧ j.val ≤ k - 2)
+  have hinj : Set.InjOn (fun j : Fin (L + 1) ↦ j.val - 1) (J : Set (Fin (L + 1))) := by
     intro a ha b hb hEq
     have ha1 := (mem_filter.mp (mem_coe.mp ha)).2.1
     have hb1 := (mem_filter.mp (mem_coe.mp hb)).2.1
     dsimp only at hEq
     exact Fin.ext (by omega)
-  have himg : J.image (fun j : Fin (L + 1) ↦ j.1 - 1) ⊆ range (k - 2) := by
+  have himg : J.image (fun j : Fin (L + 1) ↦ j.val - 1) ⊆ range (k - 2) := by
     intro m hm
     rcases mem_image.mp hm with ⟨j, hj, rfl⟩
     have hj_mem := (mem_filter.mp hj).2
@@ -393,7 +399,7 @@ private lemma card_extVerts_le {r : ℕ} {V : Type*} [DecidableEq V]
   calc #(extVerts H p k)
       = #(J.image p.verts) := rfl
     _ ≤ #J := card_image_le
-    _ = #(J.image (fun j : Fin (L + 1) ↦ j.1 - 1)) := (card_image_of_injOn hinj).symm
+    _ = #(J.image (fun j : Fin (L + 1) ↦ j.val - 1)) := (card_image_of_injOn hinj).symm
     _ ≤ #(range (k - 2)) := card_le_card himg
     _ = k - 2 := card_range (k - 2)
 
@@ -410,12 +416,12 @@ private lemma extEdges_erase_subset_powersetCard {r k : ℕ} {V : Type*} [Decida
   have heInc := mem_incEdges_iff.mp he_f.1
   have heH : e ∈ H.edges := heInc.1
   have h0 : p.verts 0 ∈ e := heInc.2
-  have he_not : e ∉ Set.range (fun i : Fin L ↦ (p.edges i).1) := he_f.2
+  have he_not : e ∉ Set.range (fun i : Fin L ↦ (p.edges i).val) := he_f.2
   refine mem_powersetCard.mpr ⟨fun x hx ↦ ?_, by rw [card_erase_of_mem h0, H.edge_card e heH]⟩
   rcases mem_erase.mp hx with ⟨hx0, hxe⟩
   rcases p.subset_range_of_maximal hmax heH he_not h0 x hxe with ⟨j, rfl⟩
-  have hj_lt : j.1 < k - 1 := p.lt_of_mem_ext_edge hk hfree e heH he_not h0 j hxe
-  have hj_pos : 1 ≤ j.1 := by
+  have hj_lt : j.val < k - 1 := p.lt_of_mem_ext_edge hk hfree e heH he_not h0 j hxe
+  have hj_pos : 1 ≤ j.val := by
     by_contra hj0
     have hjz : j = 0 := Fin.ext (by simpa using hj0)
     exact hx0 (congrArg p.verts hjz)
@@ -466,7 +472,7 @@ private lemma BergePath.eq_card_of_maximal {r : ℕ} {V : Type*} [DecidableEq V]
     {L : ℕ} (q : BergePath H L) (hmax : ∀ M, L < M → IsEmpty (BergePath H M)) :
     r + 2 ≤ L ∧
       #(extEdges H q) = (r + 1).choose (r - 1) ∧
-      (∀ i : Fin L, i.1 < r + 2 → q.verts 0 ∈ (q.edges i).1) := by
+      (∀ i : Fin L, i.val < r + 2 → q.verts 0 ∈ (q.edges i).val) := by
   have hk6 : 6 ≤ r + 3 := by omega
   have hp_le : #(pathEdges H q) ≤ r + 2 := by
     simpa using card_pathEdges_le hk6 hfree q
@@ -486,8 +492,8 @@ private lemma BergePath.eq_card_of_maximal {r : ℕ} {V : Type*} [DecidableEq V]
   have hdeg0 := hdeg (q.verts 0)
   have hp_eq : #(pathEdges H q) = r + 2 := by omega
   have he_eq : #(extEdges H q) = (r + 1).choose (r - 1) := by omega
-  let I : Finset (Fin L) := univ.filter (fun i : Fin L ↦ i.1 < r + 2)
-  have hsub : pathEdges H q ⊆ I.image (fun i ↦ (q.edges i).1) := by
+  let I : Finset (Fin L) := univ.filter (fun i : Fin L ↦ i.val < r + 2)
+  have hsub : pathEdges H q ⊆ I.image (fun i ↦ (q.edges i).val) := by
     simpa [I] using pathEdges_subset_image hk6 hfree q
   have hinj : Set.InjOn Fin.val (I : Set (Fin L)) := fun _ _ _ _ h ↦ Fin.ext h
   have himg : I.image Fin.val ⊆ range (r + 2) := by
@@ -505,10 +511,10 @@ private lemma BergePath.eq_card_of_maximal {r : ℕ} {V : Type*} [DecidableEq V]
     calc r + 2 = #I := hI_eq.symm
       _ ≤ #(univ : Finset (Fin L)) := card_le_univ I
       _ = L := Fintype.card_fin L
-  have himg_eq : pathEdges H q = I.image (fun i ↦ (q.edges i).1) :=
+  have himg_eq : pathEdges H q = I.image (fun i ↦ (q.edges i).val) :=
     eq_of_subset_of_card_le hsub (card_image_le.trans (by omega))
   refine ⟨hL, he_eq, fun i hi ↦ ?_⟩
-  have hmem : (q.edges i).1 ∈ pathEdges H q := by
+  have hmem : (q.edges i).val ∈ pathEdges H q := by
     rw [himg_eq]
     exact mem_image.mpr ⟨i, mem_filter.mpr ⟨mem_univ i, hi⟩, rfl⟩
   exact (mem_incEdges_iff.mp (mem_filter.mp hmem).1).2
@@ -518,17 +524,17 @@ private lemma BergePath.exists_extEdge_mem {r : ℕ} {V : Type*} [DecidableEq V]
     (hfree : ∀ ℓ : ℕ, r + 3 ≤ ℓ → H.IsBergeFree (cycleGraph ℓ))
     {L : ℕ} (p : BergePath H L) (hmax : ∀ M, L < M → IsEmpty (BergePath H M))
     (hL : r + 2 ≤ L) (he_eq : #(extEdges H p) = (r + 1).choose (r - 1))
-    (j : Fin (L + 1)) (hj1 : 1 ≤ j.1) (hjr : j.1 ≤ r + 1) :
+    (j : Fin (L + 1)) (hj1 : 1 ≤ j.val) (hjr : j.val ≤ r + 1) :
     ∃ fm ∈ extEdges H p, p.verts j ∈ fm := by
   classical
   have hk6 : 6 ≤ r + 3 := by omega
   let W_ext : Finset V := extVerts H p (r + 3)
   let J_ext : Finset (Fin (L + 1)) :=
-    univ.filter (fun i : Fin (L + 1) ↦ 1 ≤ i.1 ∧ i.1 ≤ r + 1)
+    univ.filter (fun i : Fin (L + 1) ↦ 1 ≤ i.val ∧ i.val ≤ r + 1)
   have hJ_card : #J_ext = r + 1 := by
     have hbij : #J_ext = Fintype.card (Fin (r + 1)) := by
       refine (card_bij (fun (x : Fin (r + 1)) _ ↦
-        (⟨x.1 + 1, by have := x.isLt; omega⟩ : Fin (L + 1))) ?_ ?_ ?_).symm
+        (⟨x.val + 1, by have := x.isLt; omega⟩ : Fin (L + 1))) ?_ ?_ ?_).symm
       · intro x _
         have := x.isLt
         exact mem_filter.mpr ⟨mem_univ _, by dsimp; omega, by dsimp; omega⟩
@@ -537,7 +543,7 @@ private lemma BergePath.exists_extEdge_mem {r : ℕ} {V : Type*} [DecidableEq V]
       · intro i hi
         have := i.isLt
         have hi_mem := (mem_filter.mp hi).2
-        exact ⟨⟨i.1 - 1, by omega⟩, mem_univ _, Fin.ext (by dsimp; omega)⟩
+        exact ⟨⟨i.val - 1, by omega⟩, mem_univ _, Fin.ext (by dsimp; omega)⟩
     exact hbij.trans (Fintype.card_fin (r + 1))
   have hW_card : #W_ext = r + 1 := by
     change #(J_ext.image p.verts) = r + 1
@@ -580,7 +586,7 @@ private lemma BergePath.eq_case_contradiction {r : ℕ} {V : Type*} [DecidableEq
     {L : ℕ} (p : BergePath H L) (hmax : ∀ M, L < M → IsEmpty (BergePath H M)) : False := by
   rcases p.eq_card_of_maximal hr hfree hdeg hmax with ⟨hL, he_eq, h0_path⟩
   have hmem_last : ∀ (m : ℕ) (hm1 : 1 ≤ m) (hmr : m ≤ r),
-      p.verts ⟨m, by omega⟩ ∈ (p.edges ⟨r + 1, by omega⟩).1 := by
+      p.verts ⟨m, by omega⟩ ∈ (p.edges ⟨r + 1, by omega⟩).val := by
     intro m hm1 hmr
     obtain ⟨fm, hfm_ext, hw_fm⟩ := p.exists_extEdge_mem hr hfree hmax hL he_eq
       ⟨m + 1, by omega⟩ (by dsimp; omega) (by dsimp; omega)
@@ -588,9 +594,9 @@ private lemma BergePath.eq_case_contradiction {r : ℕ} {V : Type*} [DecidableEq
     have hfm_inc := mem_incEdges_iff.mp hfm_f.1
     have hfm_edges : fm ∈ H.edges := hfm_inc.1
     have h0_fm : p.verts 0 ∈ fm := hfm_inc.2
-    have hfm_not : fm ∉ Set.range (fun i : Fin L ↦ (p.edges i).1) := hfm_f.2
+    have hfm_not : fm ∉ Set.range (fun i : Fin L ↦ (p.edges i).val) := hfm_f.2
     let σFun : Fin (L + 1) → Fin (L + 1) :=
-      fun j ↦ ⟨if j.1 ≤ m then m - j.1 else j.1, by have := j.isLt; split_ifs <;> omega⟩
+      fun j ↦ ⟨if j.val ≤ m then m - j.val else j.val, by have := j.isLt; split_ifs <;> omega⟩
     have hσ_invol : ∀ j : Fin (L + 1), σFun (σFun j) = j := by
       intro j
       ext
@@ -599,8 +605,8 @@ private lemma BergePath.eq_case_contradiction {r : ℕ} {V : Type*} [DecidableEq
     let σ : Fin (L + 1) ↪ Fin (L + 1) :=
       ⟨σFun, fun j₁ j₂ hEq ↦ by rw [← hσ_invol j₁, ← hσ_invol j₂, hEq]⟩
     let edgesFun : Fin L → H.edges := fun i ↦
-      if hi : i.1 < m then p.edges ⟨m - 1 - i.1, by omega⟩
-      else if i.1 = m then ⟨fm, hfm_edges⟩
+      if hi : i.val < m then p.edges ⟨m - 1 - i.val, by omega⟩
+      else if i.val = m then ⟨fm, hfm_edges⟩
       else p.edges i
     have hedges_inj : Function.Injective edgesFun := by
       intro i₁ i₂ hEq
@@ -609,29 +615,30 @@ private lemma BergePath.eq_case_contradiction {r : ℕ} {V : Type*} [DecidableEq
       dsimp only [edgesFun] at hEq
       split_ifs at hEq with h1 h1' h2 h2' h2 h2'
       · exact Fin.ext (by have := Fin.mk.inj (p.edges.injective hEq); omega)
-      · exact False.elim (hfm_not ⟨⟨m - 1 - i₁.1, by omega⟩, congrArg Subtype.val hEq⟩)
+      · exact False.elim (hfm_not ⟨⟨m - 1 - i₁.val, by omega⟩, congrArg Subtype.val hEq⟩)
       · have hidx := Fin.mk.inj (p.edges.injective hEq)
         omega
-      · exact False.elim (hfm_not ⟨⟨m - 1 - i₂.1, by omega⟩, (congrArg Subtype.val hEq).symm⟩)
+      · exact False.elim (hfm_not ⟨⟨m - 1 - i₂.val, by omega⟩, (congrArg Subtype.val hEq).symm⟩)
       · exact Fin.ext (by omega)
       · exact False.elim (hfm_not ⟨i₂, (congrArg Subtype.val hEq).symm⟩)
       · have hidx := Fin.mk.inj (p.edges.injective hEq)
         omega
       · exact False.elim (hfm_not ⟨i₁, congrArg Subtype.val hEq⟩)
       · exact p.edges.injective hEq
-    have hσ_val : ∀ x : Fin (L + 1), (σ x).1 = if x.1 ≤ m then m - x.1 else x.1 := fun _ ↦ rfl
+    have hσ_val : ∀ x : Fin (L + 1), (σ x).val = if x.val ≤ m then m - x.val else x.val :=
+        fun _ ↦ rfl
     let pRot : BergePath H L :=
       { verts := σ.trans p.verts
         edges := ⟨edgesFun, hedges_inj⟩
         mem_left := fun i ↦ by
           have hi_lt := i.isLt
-          change p.verts (σ i.castSucc) ∈ (edgesFun i).1
+          change p.verts (σ i.castSucc) ∈ (edgesFun i).val
           dsimp only [edgesFun]
           split_ifs with h1 h2
-          · have hσ_eq : σ i.castSucc = (⟨m - 1 - i.1, by omega⟩ : Fin L).succ := by
+          · have hσ_eq : σ i.castSucc = (⟨m - 1 - i.val, by omega⟩ : Fin L).succ := by
               ext; rw [hσ_val]; simp only [Fin.val_castSucc, Fin.val_succ]; split_ifs <;> omega
             rw [hσ_eq]
-            exact p.mem_right ⟨m - 1 - i.1, by omega⟩
+            exact p.mem_right ⟨m - 1 - i.val, by omega⟩
           · have hσ_eq : σ i.castSucc = 0 := by
               ext; rw [hσ_val]; simp only [Fin.val_castSucc, Fin.val_zero]; split_ifs <;> omega
             rw [hσ_eq]
@@ -642,13 +649,13 @@ private lemma BergePath.eq_case_contradiction {r : ℕ} {V : Type*} [DecidableEq
             exact p.mem_left i
         mem_right := fun i ↦ by
           have hi_lt := i.isLt
-          change p.verts (σ i.succ) ∈ (edgesFun i).1
+          change p.verts (σ i.succ) ∈ (edgesFun i).val
           dsimp only [edgesFun]
           split_ifs with h1 h2
-          · have hσ_eq : σ i.succ = (⟨m - 1 - i.1, by omega⟩ : Fin L).castSucc := by
+          · have hσ_eq : σ i.succ = (⟨m - 1 - i.val, by omega⟩ : Fin L).castSucc := by
               ext; rw [hσ_val]; simp only [Fin.val_succ, Fin.val_castSucc]; split_ifs <;> omega
             rw [hσ_eq]
-            exact p.mem_left ⟨m - 1 - i.1, by omega⟩
+            exact p.mem_left ⟨m - 1 - i.val, by omega⟩
           · have hσ_eq : σ i.succ = ⟨m + 1, by omega⟩ := by
               ext; rw [hσ_val]; simp only [Fin.val_succ]; split_ifs <;> omega
             rw [hσ_eq]
@@ -668,32 +675,32 @@ private lemma BergePath.eq_case_contradiction {r : ℕ} {V : Type*} [DecidableEq
     rwa [hrot_v0, hrot_elast] at hrot_mem
   let eLast : H.edges := p.edges ⟨r + 1, by omega⟩
   let embLast : Fin (r + 3) ↪ V :=
-    ⟨fun j ↦ p.verts ⟨j.1, by have := j.isLt; omega⟩,
+    ⟨fun j ↦ p.verts ⟨j.val, by have := j.isLt; omega⟩,
       fun _ _ h ↦ Fin.ext (Fin.mk.inj (p.verts.injective h))⟩
   let U : Finset V := univ.image embLast
-  have hU_sub : U ⊆ eLast.1 := by
+  have hU_sub : U ⊆ eLast.val := by
     intro v hv
     rcases mem_image.mp hv with ⟨j, _, rfl⟩
     have hj_lt := j.isLt
-    change p.verts ⟨j.1, by omega⟩ ∈ eLast.1
-    by_cases hj0 : j.1 = 0
-    · have hjz : (⟨j.1, by omega⟩ : Fin (L + 1)) = 0 := Fin.ext hj0
+    change p.verts ⟨j.val, by omega⟩ ∈ eLast.val
+    by_cases hj0 : j.val = 0
+    · have hjz : (⟨j.val, by omega⟩ : Fin (L + 1)) = 0 := Fin.ext hj0
       rw [hjz]
       exact h0_path ⟨r + 1, by omega⟩ (by dsimp; omega)
-    · by_cases hjr : j.1 ≤ r
-      · exact hmem_last j.1 (by omega) hjr
-      · by_cases hjr1 : j.1 = r + 1
-        · have hjl : (⟨j.1, by omega⟩ : Fin (L + 1)) = (⟨r + 1, by omega⟩ : Fin L).castSucc :=
+    · by_cases hjr : j.val ≤ r
+      · exact hmem_last j.val (by omega) hjr
+      · by_cases hjr1 : j.val = r + 1
+        · have hjl : (⟨j.val, by omega⟩ : Fin (L + 1)) = (⟨r + 1, by omega⟩ : Fin L).castSucc :=
             Fin.ext hjr1
           rw [hjl]
           exact p.mem_left ⟨r + 1, by omega⟩
-        · have hjr2 : (⟨j.1, by omega⟩ : Fin (L + 1)) = (⟨r + 1, by omega⟩ : Fin L).succ :=
+        · have hjr2 : (⟨j.val, by omega⟩ : Fin (L + 1)) = (⟨r + 1, by omega⟩ : Fin L).succ :=
             Fin.ext (by simp; omega)
           rw [hjr2]
           exact p.mem_right ⟨r + 1, by omega⟩
   have hU_card : #U = r + 3 := by
     rw [card_image_of_injective univ embLast.injective, card_univ, Fintype.card_fin]
-  have he_card : #eLast.1 = r := H.edge_card eLast.1 eLast.2
+  have he_card : #eLast.val = r := H.edge_card eLast.val eLast.property
   have hle := card_le_card hU_sub
   omega
 
@@ -810,15 +817,17 @@ section BoundedLoadOrientation
 
 private noncomputable def edgeEquivToHypergraph {r : ℕ} {V : Type*}
     (H : UniformHypergraph r V) : H.edges ≃ E(H.toHypergraph) where
-  toFun e := ⟨(e.1 : Set V), coe_mem_toHypergraph_edgeSet.mpr e.2⟩
+  toFun e := ⟨(e.val : Set V), coe_mem_toHypergraph_edgeSet.mpr e.property⟩
   invFun s :=
-    have hs : ∃ f ∈ H.edges, (f : Set V) = s.1 := by simpa [H.toHypergraph_edgeSet] using s.2
+    have hs : ∃ f ∈ H.edges, (f : Set V) = s.val := by
+        simpa [H.toHypergraph_edgeSet] using s.property
     ⟨hs.choose, hs.choose_spec.1⟩
   left_inv e := by
-    have he : ∃ f ∈ H.edges, (f : Set V) = (e.1 : Set V) := ⟨e.1, e.2, rfl⟩
+    have he : ∃ f ∈ H.edges, (f : Set V) = (e.val : Set V) := ⟨e.val, e.property, rfl⟩
     exact Subtype.ext (Finset.coe_injective he.choose_spec.2)
   right_inv s := by
-    have hs : ∃ f ∈ H.edges, (f : Set V) = s.1 := by simpa [H.toHypergraph_edgeSet] using s.2
+    have hs : ∃ f ∈ H.edges, (f : Set V) = s.val := by
+        simpa [H.toHypergraph_edgeSet] using s.property
     exact Subtype.ext hs.choose_spec.2
 
 /-- **Bounded-load orientation of Berge-`C_{≥ k}`-free uniform hypergraphs**: for `3 ≤ r` and
@@ -829,7 +838,7 @@ theorem exists_bounded_load_orientation
     {r k : ℕ} (hr : 3 ≤ r) (hrk : r + 3 ≤ k) {V : Type*} [DecidableEq V]
     {H : UniformHypergraph r V}
     (hfree : ∀ ℓ : ℕ, k ≤ ℓ → H.IsBergeFree (SimpleGraph.cycleGraph ℓ)) :
-    ∃ φ : H.edges → V, (∀ e : H.edges, φ e ∈ e.1) ∧
+    ∃ φ : H.edges → V, (∀ e : H.edges, φ e ∈ e.val) ∧
       ∀ v : V, #(Finset.univ.filter (fun e : H.edges ↦ φ e = v)) ≤ (k - 1).choose r := by
   let B : Finset V := H.edges.biUnion id
   have hHall : ∀ F' ⊆ H.edges,
@@ -844,20 +853,20 @@ theorem exists_bounded_load_orientation
       (card_edges_induce_le_of_isBergeFree_cycleGraph hr hrk hfree U)
   obtain ⟨ψ, hψ_mem, hψ_load⟩ :=
     Finset.exists_bounded_load_assignment H.edges B hHall
-  refine ⟨fun e ↦ (ψ e).1, hψ_mem, fun v ↦ ?_⟩
+  refine ⟨fun e ↦ (ψ e).val, hψ_mem, fun v ↦ ?_⟩
   by_cases hvB : v ∈ B
   · let b : B := ⟨v, hvB⟩
-    have hfilt : (Finset.univ.filter (fun e : H.edges ↦ (ψ e).1 = v)) =
+    have hfilt : (Finset.univ.filter (fun e : H.edges ↦ (ψ e).val = v)) =
         Finset.univ.filter (fun e : H.edges ↦ ψ e = b) := by
       ext e
       simp [b, Subtype.ext_iff]
     rw [hfilt]
     exact hψ_load b
-  · have hemp : Finset.univ.filter (fun e : H.edges ↦ (ψ e).1 = v) = ∅ := by
+  · have hemp : Finset.univ.filter (fun e : H.edges ↦ (ψ e).val = v) = ∅ := by
       rw [eq_empty_iff_forall_notMem]
       intro e he
-      have hEq : (ψ e).1 = v := (mem_filter.mp he).2
-      exact hvB (hEq ▸ (ψ e).2)
+      have hEq : (ψ e).val = v := (mem_filter.mp he).2
+      exact hvB (hEq ▸ (ψ e).property)
     rw [hemp, card_empty]
     exact Nat.zero_le _
 
@@ -875,7 +884,7 @@ theorem exists_toHypergraph_orientation_indegree_le
   let o : H.toHypergraph.Orientation :=
     { head := fun s ↦ φ (eqv.symm s)
       head_mem := fun s ↦ by
-        have hcoe : ((eqv.symm s).1 : Set V) = s.1 :=
+        have hcoe : ((eqv.symm s).val : Set V) = s.val :=
           congrArg Subtype.val (eqv.apply_symm_apply s)
         rw [← hcoe]
         exact Finset.mem_coe.mpr (hφ_mem (eqv.symm s)) }
@@ -936,12 +945,12 @@ theorem complete_three_fin5_containsBerge_cycleGraph_five :
   · exact mem_insert_of_mem (mem_insert_self (i + 1) _)
 
 private def fin5MinHead (e : (complete 3 (Fin 5)).edges) : Fin 5 :=
-  e.1.min' (card_pos.mp (by rw [mem_edges_complete.mp e.2]; decide))
+  e.val.min' (card_pos.mp (by rw [mem_edges_complete.mp e.property]; decide))
 
 /-- Explicit bounded-load orientation witness on `K_5^{(3)}` (`r = 3`, `k = 6`). -/
 theorem exists_bounded_load_orientation_complete_three_fin5 :
     ∃ φ : (complete 3 (Fin 5)).edges → Fin 5,
-      (∀ e : (complete 3 (Fin 5)).edges, φ e ∈ e.1) ∧
+      (∀ e : (complete 3 (Fin 5)).edges, φ e ∈ e.val) ∧
       ∀ v : Fin 5,
         #(Finset.univ.filter (fun e : (complete 3 (Fin 5)).edges ↦ φ e = v)) ≤
           (6 - 1).choose 3 := by
@@ -967,7 +976,7 @@ theorem complete_three_fin5_nonempty_witness :
       (complete 3 (Fin 5)).ContainsBerge (SimpleGraph.cycleGraph 5) ∧
       #(complete 3 (Fin 5)).edges ≤ (6 - 1).choose 3 * Fintype.card (Fin 5) ∧
       ∃ φ : (complete 3 (Fin 5)).edges → Fin 5,
-        (∀ e : (complete 3 (Fin 5)).edges, φ e ∈ e.1) ∧
+        (∀ e : (complete 3 (Fin 5)).edges, φ e ∈ e.val) ∧
         ∀ v : Fin 5,
           #(Finset.univ.filter (fun e : (complete 3 (Fin 5)).edges ↦ φ e = v)) ≤
             (6 - 1).choose 3 := by

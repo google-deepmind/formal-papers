@@ -67,6 +67,8 @@ Because `Mathlib.Dynamics.SymbolicDynamics.Basic` defines the shift action by le
   `doi:10.1017/s014338570200130x`.
 * R. Pavlov, *Approximating the hard square entropy constant with probabilistic methods*, Ann.
   Probab. **40** (2012), no. 6, 2362–2399, `doi:10.1214/11-aop681`.
+* Jacob Raymond, *Shifts of Finite Type on Locally Finite Groups*, arXiv:2304.07582 (2023)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 

@@ -5,6 +5,7 @@ public import PaperLib.ModelTheory.Saturation.InternalSet
 
 import PaperLib.ModelTheory.Saturation.Basic
 import PaperLib.ModelTheory.Saturation.UltrapowerEquivalence
+import Mathlib.Data.Finset.Max
 import Mathlib.Order.Filter.Ultrafilter.Basic
 
 /-!
@@ -156,17 +157,17 @@ theorem IsDirectedSaturated.of_surjective {γ₁ : Type*} {γ₂ : Type w} {α :
 carrier subtype. -/
 theorem IsInternalFilterBase.hasInternalFIP {α : Type v} {F : Set (InternalSet U α)}
     (hF : IsInternalFilterBase U F) :
-    HasInternalFIP U (fun A : F ↦ A.1) := by
+    HasInternalFIP U (fun A : F ↦ A.val) := by
   classical
   intro s
-  have hex : ∃ C ∈ F, ∀ A ∈ s, C ≤ A.1 := by
+  have hex : ∃ C ∈ F, ∀ A ∈ s, C ≤ A.val := by
     induction s using Finset.induction_on with
     | empty =>
       rcases hF.1 with ⟨C, hCF⟩
       exact ⟨C, hCF, fun _ h ↦ (Finset.notMem_empty _ h).elim⟩
     | insert a s _ ih =>
       rcases ih with ⟨C₁, hC₁F, hC₁s⟩
-      rcases hF.2.2 a.1 a.2 C₁ hC₁F with ⟨C, hCF, hC_le⟩
+      rcases hF.2.2 a.val a.property C₁ hC₁F with ⟨C, hCF, hC_le⟩
       refine ⟨C, hCF, fun B hB ↦ ?_⟩
       rcases Finset.mem_insert.mp hB with rfl | hBs
       · exact hC_le.trans inf_le_left
@@ -189,7 +190,7 @@ variable (U) in
 theorem isKappaSaturated_aleph0 (α : Type v) :
     IsKappaSaturated U ℵ₀ α := by
   intro δ hδ
-  have : Finite δ := lt_aleph0_iff_finite.mp hδ
+  have : Finite δ := mk_lt_aleph0_iff.mp hδ
   exact isDirectedSaturated_of_finite U δ α
 
 /- `InternalSet U α` lives in `Type (max u v)`, so `#F` for `F : Set (InternalSet U α)` has type
@@ -203,7 +204,7 @@ theorem isKappaSaturated_iff_forall_isInternalFilterBase
       ∀ F : Set (InternalSet U α), #F < κ → IsInternalFilterBase U F →
         ∃ x : Germ U.toFilter α, ∀ A ∈ F, InternalMem U x A := by
   refine ⟨fun hsat F hcard hbase ↦ ?_, fun hbase_sat δ hδ A hA ↦ ?_⟩
-  · obtain ⟨x, hx⟩ := hsat F hcard (fun A : F ↦ A.1) hbase.hasInternalFIP
+  · obtain ⟨x, hx⟩ := hsat F hcard (fun A : F ↦ A.val) hbase.hasInternalFIP
     exact ⟨x, fun A hAF ↦ hx ⟨A, hAF⟩⟩
   · by_cases hfin : Finite δ
     · exact isDirectedSaturated_of_finite U δ α A hA
@@ -637,11 +638,11 @@ theorem isSaturatedUltrapower_of_forall_isDirectedSaturated {I : Type u} {U : Ul
   · obtain ⟨A₀, hA₀⟩ := hne
     let e : Set (Fin n → α) → F := fun B ↦ if hB : B ∈ F then ⟨B, hB⟩ else ⟨A₀, hA₀⟩
     have he : Function.Surjective e := fun ⟨B, hB⟩ ↦ ⟨B, dite_eq_left hB⟩
-    have hF_fin : ∀ s : Finset F, (⋂ B ∈ s, B.1).Nonempty := fun s ↦ by
+    have hF_fin : ∀ s : Finset F, (⋂ B ∈ s, B.val).Nonempty := fun s ↦ by
       obtain ⟨x, hx⟩ := hF (s.image Subtype.val) (fun _ hB ↦ by
-        rcases Finset.mem_image.mp hB with ⟨B', -, rfl⟩; exact B'.2)
+        rcases Finset.mem_image.mp hB with ⟨B', -, rfl⟩; exact B'.property)
       exact ⟨x, Set.mem_iInter₂.mpr fun B hBs ↦
-        Set.mem_iInter₂.mp hx B.1 (Finset.mem_image_of_mem Subtype.val hBs)⟩
+        Set.mem_iInter₂.mp hx B.val (Finset.mem_image_of_mem Subtype.val hBs)⟩
     obtain ⟨y, hy⟩ := ((h n).of_surjective he).iInter_starSet_nonempty hF_fin
     refine ⟨Germ.piEquiv.symm y, Set.mem_iInter₂.mpr fun B hBF ↦ ?_⟩
     rw [U.mem_starTupleSet_iff, Equiv.apply_symm_apply]
@@ -702,15 +703,15 @@ theorem isLambdaSaturated_ultrapower_of_isKappaSaturated
     let f : J → I → M := fun j ↦ Quotient.out (a j)
     have ha_eq : (fun j ↦ (f j : Ultrapower U M)) = a := funext fun j ↦ Quotient.out_eq (a j)
     let A : p → InternalSet U M := fun φ ↦
-      Germ.ofFun fun i ↦ {m : M | φ.1.Realize (Sum.elim (fun j ↦ f j i) (fun _ : Unit ↦ m))}
+      Germ.ofFun fun i ↦ {m : M | φ.val.Realize (Sum.elim (fun j ↦ f j i) (fun _ : Unit ↦ m))}
     have hFIP : HasInternalFIP U A := by
       intro s
-      have hconj : ∃ ψ ∈ p, ∀ φ ∈ s, ∀ v : J ⊕ Unit → M, ψ.Realize v → φ.1.Realize v := by
+      have hconj : ∃ ψ ∈ p, ∀ φ ∈ s, ∀ v : J ⊕ Unit → M, ψ.Realize v → φ.val.Realize v := by
         induction s using Finset.induction_on with
         | empty => exact ⟨⊤, h_top, fun _ h ↦ (Finset.notMem_empty _ h).elim⟩
         | insert φ s _ ih =>
           obtain ⟨ψ, hψp, hψs⟩ := ih
-          refine ⟨φ.1 ⊓ ψ, h_inf φ.1 φ.2 ψ hψp, fun χ hχ v hv ↦ ?_⟩
+          refine ⟨φ.val ⊓ ψ, h_inf φ.val φ.property ψ hψp, fun χ hχ v hv ↦ ?_⟩
           rcases Finset.mem_insert.mp hχ with rfl | hχs
           · exact (Formula.realize_inf.mp hv).1
           · exact hψs χ hχs v (Formula.realize_inf.mp hv).2

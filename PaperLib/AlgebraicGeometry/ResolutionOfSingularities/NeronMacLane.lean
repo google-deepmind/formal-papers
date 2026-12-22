@@ -11,6 +11,7 @@ import Mathlib.FieldTheory.SeparablyGenerated
 import Mathlib.RingTheory.Etale.StandardEtale
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.RingTheory.AdicCompletion.LocalRing
+import TauCeti.RingTheory.Jacobson.Polynomial
 
 /-!
 # Mac Lane Base Case (`d = 0`), Polynomial Parameter Maps, and Characteristic Zero Step
@@ -22,7 +23,6 @@ polynomial parameter maps `k[X] → R` (`X ↦ x ∈ 𝔪 \ 𝔪²`) over regula
 
 ## Main declarations
 
-* `Algebra.isReduced_of_isRegularRing`: every regular ring is reduced.
 * `Algebra.hasSmoothFactorization_of_field_field`: Mac Lane's theorem — every geometrically regular
   field extension `k → K` has smooth factorization.
 * `Algebra.hasSmoothFactorization_of_field_dim_zero`: `d = 0` base case — every Noetherian
@@ -31,9 +31,9 @@ polynomial parameter maps `k[X] → R` (`X ↦ x ∈ 𝔪 \ 𝔪²`) over regula
 * `Algebra.ringKrullDim_localization_atPrime_le_of_ne_maximalIdeal`,
   `Algebra.ringKrullDim_localization_away_le_of_mem_maximalIdeal`: Krull dimension drop under
   localization at a non-maximal prime or away from an element of the maximal ideal.
-* `Algebra.isUnit_aeval_of_coeff_zero_ne_zero`, `Algebra.flat_polynomial_of_mem_maximalIdeal`,
-  `Algebra.fiber_regular_and_dim_polynomial`: unit criterion, flatness, and prime-fiber regularity
-  and dimension bounds for `Polynomial.aeval x : k[X] → R` (`x ∈ 𝔪 \ 𝔪²`).
+* `Algebra.flat_polynomial_of_mem_maximalIdeal`,
+  `Algebra.fiber_regular_and_dim_polynomial`: flatness and prime-fiber regularity and dimension
+  bounds for `Polynomial.aeval x : k[X] → R` (`x ∈ 𝔪 \ 𝔪²`).
 * `Algebra.geometricallyRegular_of_charZero_isRegularRing`: over a characteristic-zero field, every
   regular algebra is geometrically regular.
 * `Algebra.hasSmoothFactorization_charZero_step`: `d → d + 1` characteristic-zero inductive step
@@ -54,19 +54,6 @@ namespace Algebra
 section MacLaneBaseCase
 
 open scoped IntermediateField.algebraAdjoinAdjoin
-
-/-- A regular ring is reduced: every localization at a prime is a regular local ring, hence a
-domain. -/
-theorem isReduced_of_isRegularRing {R : Type u} [CommRing R] [IsRegularRing R] :
-    IsReduced R := by
-  refine ⟨fun x ⟨n, hn⟩ ↦ ?_⟩
-  refine eq_zero_of_localization x fun m hm ↦ ?_
-  have : IsRegularLocalRing (Localization.AtPrime m) :=
-    IsRegularRing.isRegularLocalRing_localization m
-  have : IsDomain (Localization.AtPrime m) := TauCeti.IsRegularLocalRing.isDomain
-  have hpow : (algebraMap R (Localization.AtPrime m) x) ^ n = 0 := by
-    rw [← map_pow, hn, map_zero]
-  exact eq_zero_of_pow_eq_zero hpow
 
 /-- In a geometrically regular algebra over a field `k` of prime characteristic `p`, the `p`-th
 powers of `k`-linearly independent elements are `k`-linearly independent. -/
@@ -99,7 +86,7 @@ private theorem linearIndepOn_pow_of_geometricallyRegular {k A : Type u} [Field 
     simp [hg]
   have hReg : IsRegularRing (L ⊗[k] A) :=
     TauCeti.Excellence.GeometricallyRegular.isRegularRing_tensorProduct' L
-  have hRed : IsReduced (L ⊗[k] A) := isReduced_of_isRegularRing (R := L ⊗[k] A)
+  have hRed : IsReduced (L ⊗[k] A) := TauCeti.IsRegularRing.isReduced
   -- Work inside `L ⊗[k] A`.
   let gL (a : A) : L :=
     if ha : a ∈ l.support then
@@ -167,7 +154,7 @@ private theorem exists_separating_transcendenceBasis_of_geometricallyRegular {k 
       have hlE_supp : lE ∈ Finsupp.supported k k (t : Set E) := by
         rw [Finsupp.mem_supported]
         intro x hx
-        have hmem : x.1 ∈ l.support := by
+        have hmem : x.val ∈ l.support := by
           rw [Finset.mem_coe, Finsupp.mem_support_iff] at hx
           rw [Finsupp.mem_support_iff]
           simpa [lE] using hx
@@ -176,18 +163,18 @@ private theorem exists_separating_transcendenceBasis_of_geometricallyRegular {k 
       have hlE_zero : Finsupp.linearCombination k _root_.id lE = 0 := by
         apply Subtype.ext
         rw [Finsupp.linearCombination_apply, Finsupp.sum]
-        have hval : (∑ x ∈ lE.support, lE x • _root_.id x : E).1 =
-            ∑ x ∈ lE.support, lE x • x.1 := by
+        have hval : (∑ x ∈ lE.support, lE x • _root_.id x : E).val =
+            ∑ x ∈ lE.support, lE x • x.val := by
           change E.val (∑ x ∈ lE.support, lE x • x) = _
           rw [map_sum]
           rfl
         rw [hval, ZeroMemClass.coe_zero, ← hl0, Finsupp.linearCombination_apply, Finsupp.sum]
         symm
-        refine Finset.sum_nbij' (fun y ↦ if hy : ∃ x ∈ t, x.1 = y then hy.choose else 0)
-          (fun x ↦ x.1) ?_ ?_ ?_ ?_ ?_
+        refine Finset.sum_nbij' (fun y ↦ if hy : ∃ x ∈ t, x.val = y then hy.choose else 0)
+          (fun x ↦ x.val) ?_ ?_ ?_ ?_ ?_
         · intro y hy
           have hy_img : y ∈ Subtype.val '' (t : Set E) := (Finsupp.mem_supported k l).mp hl hy
-          have hex : ∃ x ∈ t, x.1 = y := by
+          have hex : ∃ x ∈ t, x.val = y := by
             rcases hy_img with ⟨x, hx, rfl⟩; exact ⟨x, hx, rfl⟩
           simp only [hex, dite_true, Finsupp.mem_support_iff, lE, Finsupp.comapDomain_apply]
           rw [hex.choose_spec.2]
@@ -197,17 +184,17 @@ private theorem exists_separating_transcendenceBasis_of_geometricallyRegular {k 
           simpa [lE] using hx
         · intro y hy
           have hy_img : y ∈ Subtype.val '' (t : Set E) := (Finsupp.mem_supported k l).mp hl hy
-          have hex : ∃ x ∈ t, x.1 = y := by
+          have hex : ∃ x ∈ t, x.val = y := by
             rcases hy_img with ⟨x, hx, rfl⟩; exact ⟨x, hx, rfl⟩
           simp only [hex, dite_true, hex.choose_spec.2]
         · intro x hx
           have hxt : x ∈ t := (Finsupp.mem_supported k lE).mp hlE_supp hx
-          have hex : ∃ x' ∈ t, x'.1 = x.1 := ⟨x, hxt, rfl⟩
+          have hex : ∃ x' ∈ t, x'.val = x.val := ⟨x, hxt, rfl⟩
           simp only [hex, dite_true]
           exact Subtype.ext hex.choose_spec.2
         · intro y hy
           have hy_img : y ∈ Subtype.val '' (t : Set E) := (Finsupp.mem_supported k l).mp hl hy
-          have hex : ∃ x ∈ t, x.1 = y := by
+          have hex : ∃ x ∈ t, x.val = y := by
             rcases hy_img with ⟨x, hx, rfl⟩; exact ⟨x, hx, rfl⟩
           simp only [hex, dite_true, lE, Finsupp.comapDomain_apply, hex.choose_spec.2, id_eq]
       have hlE0 := ht lE hlE_supp hlE_zero
@@ -234,7 +221,7 @@ private theorem exists_separating_transcendenceBasis_of_geometricallyRegular {k 
       simpa [Finsupp.sum] using h0
     have hlK0 := hK_pow lK hlK_supp hlK_zero
     ext x
-    have h0 : lK x.1 = 0 := congrArg (fun g : K →₀ k ↦ g x.1) hlK0
+    have h0 : lK x.val = 0 := congrArg (fun g : K →₀ k ↦ g x.val) hlK0
     simpa [lK, Finsupp.mapDomain_apply_of_injective Subtype.val_injective l x] using h0
 
 /-- Given a smooth `k`-algebra `R_D` mapping into a field `K` via `ιK`, a monic polynomial `PD`
@@ -384,7 +371,7 @@ private theorem exists_smooth_factor_of_frac_poly {k A₀ F E K B : Type u} [Fie
     refine ⟨q, ?_, ?_⟩
     · ext r
       rw [Polynomial.coeff_map, Polynomial.finsetSum_coeff]
-      simp_rw [Polynomial.coeff_monomial, Finsupp.single_apply, Finset.sum_ite_eq']
+      simp_rw [Polynomial.coeff_monomial, Finsupp.single_apply, Finset.sum_ite_eq]
       by_cases hr : r ∈ Finset.range (p.natDegree + 1)
       · rw [ite_eq_left_iff.mpr (fun h ↦ (h hr).elim)]
         change jF (c r) = p.coeff r
@@ -525,7 +512,7 @@ theorem hasSmoothFactorization_of_field_field {k K : Type u} [Field k] [Field K]
       exact hab
   -- Write each generator `ψB (X i) ∈ E = F(α)` as `Q i (α)` for `Q i : Polynomial F`.
   have hE_gen (i : Fin n) : ∃ Q : Polynomial F,
-      (Polynomial.aeval α Q : E).1 = ψB (MvPolynomial.X i) := by
+      (Polynomial.aeval α Q : E).val = ψB (MvPolynomial.X i) := by
     let xE : E := ⟨ψB (MvPolynomial.X i),
       IntermediateField.subset_adjoin k _ (Finset.mem_coe.mpr (Finset.mem_image_of_mem _
         (Finset.mem_univ i)))⟩
@@ -649,28 +636,6 @@ theorem ringKrullDim_localization_away_le_of_mem_maximalIdeal {R : Type u} [Comm
   rw [hht_eq, ← IsLocalization.AtPrime.ringKrullDim_eq_height q (Localization.AtPrime q)]
   exact ringKrullDim_localization_atPrime_le_of_ne_maximalIdeal hdim q hne
 
-/-- In a local `k`-algebra `(R, 𝔪)` over a field `k`, if `x ∈ 𝔪` and `f ∈ k[X]` has nonzero
-constant term, then `f(x)` is a unit in `R`. -/
-theorem isUnit_aeval_of_coeff_zero_ne_zero {k R : Type u} [Field k] [CommRing R] [Algebra k R]
-    [IsLocalRing R] {x : R} (hx : x ∈ maximalIdeal R) {f : k[X]} (hf : f.coeff 0 ≠ 0) :
-    IsUnit (Polynomial.aeval x f) := by
-  by_contra hnot
-  have hmem : Polynomial.aeval x f ∈ maximalIdeal R := (mem_maximalIdeal _).mpr hnot
-  have hdecomp : f = Polynomial.C (f.coeff 0) + Polynomial.X * f.divX := by
-    rw [add_comm, Polynomial.X_mul_divX_add]
-  have hval : Polynomial.aeval x f =
-      algebraMap k R (f.coeff 0) + x * Polynomial.aeval x f.divX := by
-    conv_lhs => rw [hdecomp]
-    simp
-  have hxmem : x * Polynomial.aeval x f.divX ∈ maximalIdeal R := Ideal.mul_mem_right _ _ hx
-  have hc_mem : algebraMap k R (f.coeff 0) ∈ maximalIdeal R := by
-    have : algebraMap k R (f.coeff 0) = Polynomial.aeval x f - x * Polynomial.aeval x f.divX :=
-      eq_sub_of_add_eq hval.symm
-    rw [this]
-    exact Ideal.sub_mem _ hmem hxmem
-  have hc_unit : IsUnit (algebraMap k R (f.coeff 0)) := (isUnit_iff_ne_zero.mpr hf).map _
-  exact (maximalIdeal.isMaximal R).ne_top (Ideal.eq_top_of_isUnit_mem _ hc_mem hc_unit)
-
 /-- Factor out the highest power of `X` dividing a nonzero polynomial `f ∈ k[X]`. -/
 private theorem exists_pow_X_mul_coeff_zero_ne_zero {k : Type u} [Field k] {f : k[X]}
     (hf : f ≠ 0) : ∃ r : ℕ, ∃ g : k[X], f = Polynomial.X ^ r * g ∧ g.coeff 0 ≠ 0 := by
@@ -694,6 +659,7 @@ private theorem exists_pow_X_mul_coeff_zero_ne_zero {k : Type u} [Field k] {f : 
 theorem flat_polynomial_of_mem_maximalIdeal {k R : Type u} [Field k] [CommRing R] [Algebra k R]
     [IsLocalRing R] [IsDomain R] {x : R} (hx : x ∈ maximalIdeal R) (hx0 : x ≠ 0) :
     (Polynomial.aeval x : k[X] →ₐ[k] R).toRingHom.Flat := by
+  have hxJ : x ∈ Ring.jacobson R := IsLocalRing.ringJacobson_eq_maximalIdeal R ▸ hx
   have hinj : Function.Injective (Polynomial.aeval x : k[X] →ₐ[k] R) := by
     rw [injective_iff_map_eq_zero]
     intro f hf
@@ -702,7 +668,8 @@ theorem flat_polynomial_of_mem_maximalIdeal {k R : Type u} [Field k] [CommRing R
     rw [map_mul, map_pow, Polynomial.aeval_X, mul_eq_zero] at hf
     rcases hf with hxr | hgx
     · exact pow_ne_zero r hx0 hxr
-    · exact (isUnit_aeval_of_coeff_zero_ne_zero hx hg0).ne_zero hgx
+    · exact ((Polynomial.isUnit_aeval_iff_isUnit_coeff_zero_of_mem_jacobson g hxJ).mpr
+        (isUnit_iff_ne_zero.mpr hg0)).ne_zero hgx
   rw [RingHom.Flat]
   let : Algebra k[X] R := (Polynomial.aeval x : k[X] →ₐ[k] R).toRingHom.toAlgebra
   have htf : Module.IsTorsionFree k[X] R := by
@@ -725,6 +692,7 @@ theorem fiber_regular_and_dim_polynomial {k R : Type u} [Field k] [CommRing R] [
   intro _ p hp
   have : IsDomain R := TauCeti.IsRegularLocalRing.isDomain
   have hx0 : x ≠ 0 := fun h0 ↦ hx2 (h0 ▸ zero_mem _)
+  have hxJ : x ∈ Ring.jacobson R := IsLocalRing.ringJacobson_eq_maximalIdeal R ▸ hxm
   have hx_reg : x ∈ nonZeroDivisors R := mem_nonZeroDivisors_of_ne_zero hx0
   have : IsScalarTower k k[X] R := .of_algebraMap_eq fun c ↦ by
     change algebraMap k R c = Polynomial.aeval x (Polynomial.C c)
@@ -739,7 +707,8 @@ theorem fiber_regular_and_dim_polynomial {k R : Type u} [Field k] [CommRing R] [
         obtain ⟨r, g, rfl, hg0⟩ := exists_pow_X_mul_coeff_zero_ne_zero hf
         rw [map_mul, map_pow, Polynomial.aeval_X, map_mul, map_pow]
         exact ((IsLocalization.Away.algebraMap_isUnit x).pow r).mul
-          ((isUnit_aeval_of_coeff_zero_ne_zero hxm hg0).map _)
+          (((Polynomial.isUnit_aeval_iff_isUnit_coeff_zero_of_mem_jacobson g hxJ).mpr
+            (isUnit_iff_ne_zero.mpr hg0)).map _)
       let φK : (⊥ : Ideal k[X]).ResidueField →+* Localization.Away x :=
         Ideal.ResidueField.lift (⊥ : Ideal k[X])
           (algebraMap k[X] (Localization.Away x))
@@ -878,7 +847,7 @@ theorem fiber_regular_and_dim_polynomial {k R : Type u} [Field k] [CommRing R] [
             exact hab.symm⟩
       let eRes : pX.ResidueField ≃+* (k[X] ⧸ pX) := (RingEquiv.ofBijective _ hres_bij).symm
       let eResAlg : pX.ResidueField ≃ₐ[k[X]] (k[X] ⧸ pX) :=
-        AlgEquiv.ofRingEquiv (f := eRes) fun f ↦ by
+        AlgEquiv.ofCommutes eRes fun f ↦ by
           apply eRes.symm.injective
           rw [RingEquiv.symm_apply_apply]
           exact (IsScalarTower.algebraMap_apply k[X] (k[X] ⧸ pX) pX.ResidueField f).symm
@@ -917,7 +886,9 @@ theorem fiber_regular_and_dim_polynomial {k R : Type u} [Field k] [CommRing R] [
       obtain ⟨f, hfp, hf0⟩ := hex_f
       have hsub : Subsingleton (p.Fiber R) := by
         refine subsingleton_of_zero_eq_one ?_
-        obtain ⟨u, hu_eq⟩ := isUnit_aeval_of_coeff_zero_ne_zero hxm hf0
+        obtain ⟨u, hu_eq⟩ :=
+          (Polynomial.isUnit_aeval_iff_isUnit_coeff_zero_of_mem_jacobson f hxJ).mpr
+            (isUnit_iff_ne_zero.mpr hf0)
         have h0 : (1 : p.ResidueField) ⊗ₜ[k[X]] (algebraMap k[X] R f) = 0 := by
           rw [Algebra.algebraMap_eq_smul_one, TensorProduct.tmul_smul, TensorProduct.smul_tmul',
             ← Algebra.algebraMap_eq_smul_one,
@@ -1006,7 +977,7 @@ theorem hasSmoothFactorization_charZero_step (d : ℕ)
     have : TauCeti.Excellence.RegularAlgebraMap k Rhat :=
       (TauCeti.Excellence.regularAlgebraMap_iff_geometricallyRegular k Rhat).mpr inferInstance
     have hdim_hat : ringKrullDim Rhat ≤ ((d + 1 : ℕ) : WithBot ℕ∞) := by
-      rw [TauCeti.AdicCompletion.ringKrullDim_eq]
+      rw [TauCeti.AdicCompletion.ringKrullDim_eq le_rfl]
       exact hdim_q
     -- If `dim R̂ ≤ d`, apply IH directly; otherwise `dim R̂ = d + 1` and factor via `k[X] → R̂`.
     by_cases hle_d : ringKrullDim Rhat ≤ (d : WithBot ℕ∞)

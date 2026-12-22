@@ -7,9 +7,11 @@ public import Mathlib.RingTheory.PowerSeries.Expand
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.RingTheory.PowerSeries.Inverse
 import TauCeti.Analysis.Calculus.Deriv.Polynomial
+import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.Complex.UpperHalfPlane.Exp
 import TauCeti.Analysis.SpecialFunctions.QPochhammer
 import TauCeti.NumberTheory.ModularForms.DedekindEta.Basic
+import TauCeti.NumberTheory.ModularForms.DedekindEta.Transformation
 import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 
 /-!
@@ -62,6 +64,11 @@ on the upper half-plane $\mathbb{H}$:
 
 Reusable number-theory infrastructure for Ligozat's cusp-order formula and integral `q`-expansions
 of Dedekind eta quotients (Ligozat 1975; Ono, *The Web of Modularity*, Ch. 1, Theorem 1.65).
+
+## References
+
+* Frits Beukers, Wei-Lun Tsai, Dongxi Ye, *Lucas congruences using modular forms*,
+  arXiv:2408.16616 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -246,6 +253,17 @@ private lemma tendsto_finset_prod' {ι α M : Type*} [CommMonoid M] [Topological
     exact (hf x (Finset.mem_insert_self x s)).mul
       (ih fun i hi ↦ hf i (Finset.mem_insert_of_mem hi))
 
+private lemma norm_eta_SL_smul (γ : SL(2, ℤ)) (τ : ℍ) :
+    ‖η ((γ • τ : ℍ) : ℂ)‖ = ‖denom γ τ‖ ^ (1 / 2 : ℝ) * ‖η (τ : ℂ)‖ := by
+  rw [TauCeti.ModularForm.eta_smul, norm_mul, norm_mul,
+    TauCeti.ModularForm.norm_etaMultiplier, one_mul]
+  congr 1
+  have hsq : ‖Complex.sqrt ((γ 1 0 : ℂ) * (τ : ℂ) + (γ 1 1 : ℂ))‖ ^ 2 =
+      ‖(γ 1 0 : ℂ) * (τ : ℂ) + (γ 1 1 : ℂ)‖ := by
+    rw [← norm_pow, Complex.sq_sqrt]
+  rw [← Real.sqrt_eq_rpow, ← Real.sqrt_sq (norm_nonneg _), hsq]
+  congr 1
+
 /-- **Asymptotic norm of `etaQuotient r N ∣[k] γ` at `i∞` (Ligozat's formula)**:
 for any `r : ℕ → ℤ`, `N : ℕ`, `k : ℤ` with `∑ d ∈ N.divisors, r d = 2 * k`, and `γ ∈ SL(2, ℤ)`,
 there exists a positive constant `C > 0` such that
@@ -283,7 +301,7 @@ theorem tendsto_norm_etaQuotient_slash_SL {r : ℕ → ℤ} {N : ℕ} {k : ℤ}
     have hq0 : Tendsto (fun τ : ℍ ↦
         cexp (2 * π * I * ((((Nat.gcd d c : ℝ) ^ 2 / (d : ℝ) : ℝ) : ℂ) * (τ : ℂ) + (x d hd : ℂ))))
         atImInfty (𝓝 0) :=
-      TauCeti.UpperHalfPlane.tendsto_exp_two_pi_I_mul_add hr_pos (x d hd)
+      (TauCeti.UpperHalfPlane.tendsto_exp_two_pi_I_mul_add_iff (x d hd : ℂ)).mpr hr_pos
     have htprod : Tendsto (fun τ : ℍ ↦
         ∏' n : ℕ, (1 - cexp (2 * π * I *
           ((((Nat.gcd d c : ℝ) ^ 2 / (d : ℝ) : ℝ) : ℂ) * (τ : ℂ) + (x d hd : ℂ))) ^ (n + 1)))
@@ -305,10 +323,10 @@ theorem tendsto_norm_etaQuotient_slash_SL {r : ℕ → ℤ} {N : ℕ} {k : ℤ}
       Tendsto (fun τ : ℍ ↦
         C * ∏ d ∈ N.divisors.attach,
           ‖∏' n : ℕ, (1 - cexp (2 * π * I *
-            ((((Nat.gcd d.1 c : ℝ) ^ 2 / (d.1 : ℝ) : ℝ) : ℂ) * (τ : ℂ) +
-              (x d.1 d.2 : ℂ))) ^ (n + 1))‖ ^ r d.1)
+            ((((Nat.gcd d.val c : ℝ) ^ 2 / (d.val : ℝ) : ℝ) : ℂ) * (τ : ℂ) +
+              (x d.val d.property : ℂ))) ^ (n + 1))‖ ^ r d.val)
         atImInfty (𝓝 C) := by
-    have hp := tendsto_finset_prod' N.divisors.attach (fun d _ ↦ hterm_tendsto d.1 d.2)
+    have hp := tendsto_finset_prod' N.divisors.attach (fun d _ ↦ hterm_tendsto d.val d.property)
     simpa only [Finset.prod_const_one, mul_one] using hp.const_mul C
   refine hprod_tendsto.congr fun τ ↦ ?_
   rw [_root_.ModularForm.SL_slash_apply, norm_mul, norm_zpow, etaQuotient_def, norm_prod]
@@ -332,7 +350,7 @@ theorem tendsto_norm_etaQuotient_slash_SL {r : ℕ → ℤ} {N : ℕ} {k : ℤ}
       rw [UpperHalfPlane.coe_mk, Complex.add_im, Complex.mul_im, Complex.ofReal_re,
         Complex.ofReal_im, Complex.ofReal_im, zero_mul, add_zero, add_zero]
       rfl
-    rw [norm_zpow, hsmul d hd τ, _root_.ModularForm.norm_eta_SL_smul, hden d hd τ,
+    rw [norm_zpow, hsmul d hd τ, norm_eta_SL_smul, hden d hd τ,
       Real.mul_rpow (div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)) (norm_nonneg _),
       TauCeti.ModularForm.eta_eq_exp_mul_tprod, norm_mul, Complex.norm_exp,
       mul_zpow, mul_zpow, mul_zpow]
@@ -363,14 +381,15 @@ theorem tendsto_norm_etaQuotient_slash_SL {r : ℕ → ℤ} {N : ℕ} {k : ℤ}
         Real.exp (-2 * π * (ligozatCuspOrder r N c : ℝ) * τ.im) *
         ∏ d ∈ N.divisors.attach,
           ‖∏' n : ℕ, (1 - cexp (2 * π * I *
-            ((((Nat.gcd d.1 c : ℝ) ^ 2 / (d.1 : ℝ) : ℝ) : ℂ) * (τ : ℂ) +
-              (x d.1 d.2 : ℂ))) ^ (n + 1))‖ ^ r d.1 := by
-    rw [← Finset.prod_attach N.divisors, Finset.prod_congr rfl fun d _ ↦ hfac_norm d.1 d.2]
+            ((((Nat.gcd d.val c : ℝ) ^ 2 / (d.val : ℝ) : ℝ) : ℂ) * (τ : ℂ) +
+              (x d.val d.property : ℂ))) ^ (n + 1))‖ ^ r d.val := by
+    rw [← Finset.prod_attach N.divisors, Finset.prod_congr rfl fun d _ ↦ hfac_norm d.val d.property]
     simp only [Finset.prod_mul_distrib, ← Real.exp_sum]
     have hC_eq :
-        (∏ d ∈ N.divisors.attach, (((Nat.gcd d.1 c : ℝ) / (d.1 : ℝ)) ^ (1 / 2 : ℝ)) ^ r d.1) = C :=
+        (∏ d ∈ N.divisors.attach, (((Nat.gcd d.val c : ℝ) / (d.val : ℝ)) ^
+            (1 / 2 : ℝ)) ^ r d.val) = C :=
       Finset.prod_attach N.divisors (fun d ↦ (((Nat.gcd d c : ℝ) / (d : ℝ)) ^ (1 / 2 : ℝ)) ^ r d)
-    have hD_eq : (∏ d ∈ N.divisors.attach, (‖denom γ τ‖ ^ (1 / 2 : ℝ)) ^ r d.1) =
+    have hD_eq : (∏ d ∈ N.divisors.attach, (‖denom γ τ‖ ^ (1 / 2 : ℝ)) ^ r d.val) =
         ∏ d ∈ N.divisors, (‖denom γ τ‖ ^ (1 / 2 : ℝ)) ^ r d :=
       Finset.prod_attach N.divisors (fun d ↦ (‖denom γ τ‖ ^ (1 / 2 : ℝ)) ^ r d)
     rw [hC_eq, hD_eq]
@@ -392,8 +411,9 @@ theorem tendsto_norm_etaQuotient_slash_SL {r : ℕ → ℤ} {N : ℕ} {k : ℤ}
     (Real.exp_pos _).ne'
   set P_τ : ℝ := ∏ d ∈ N.divisors.attach,
     ‖∏' n : ℕ, (1 - cexp (2 * π * I *
-      ((((Nat.gcd d.1 c : ℝ) ^ 2 / (d.1 : ℝ) : ℝ) : ℂ) * (τ : ℂ) + (x d.1 d.2 : ℂ))) ^ (n + 1))‖ ^
-        r d.1
+      ((((Nat.gcd d.val c : ℝ) ^ 2 / (d.val : ℝ) : ℝ) : ℂ) * (τ : ℂ) +
+          (x d.val d.property : ℂ))) ^ (n + 1))‖ ^
+        r d.val
   set E_τ : ℝ := Real.exp (-2 * π * (ligozatCuspOrder r N c : ℝ) * τ.im)
   set D_τ : ℝ := ∏ d ∈ N.divisors, (‖denom γ τ‖ ^ (1 / 2 : ℝ)) ^ r d
   change C * P_τ = (C * D_τ * E_τ * P_τ * ‖denom γ τ‖ ^ (-k)) / E_τ
@@ -547,12 +567,13 @@ theorem eulerProductUnit_val (d : ℕ) (hd : d ≠ 0) :
 `X ^ v * ∏ d ∈ N.divisors, (expand d (eulerProductSeries ℤ)) ^ (r d)` in `ℤ⟦X⟧`. -/
 noncomputable def etaQuotientSeries (r : ℕ → ℤ) (N : ℕ) (v : ℕ) : PowerSeries ℤ :=
   PowerSeries.X ^ v * ∏ d ∈ N.divisors.attach,
-    ((eulerProductUnit d.1 (Nat.pos_of_mem_divisors d.2).ne' ^ r d.1 : (PowerSeries ℤ)ˣ).val)
+    ((eulerProductUnit d.val (Nat.pos_of_mem_divisors d.property).ne' ^ r d.val :
+        (PowerSeries ℤ)ˣ).val)
 
 /-- Defining formula for `PaperLib.ModularForm.etaQuotientSeries`. -/
 theorem etaQuotientSeries_def (r : ℕ → ℤ) (N : ℕ) (v : ℕ) :
     etaQuotientSeries r N v = PowerSeries.X ^ v * ∏ d ∈ N.divisors.attach,
-      ((eulerProductUnit d.1 (Nat.pos_of_mem_divisors d.2).ne' ^ r d.1 :
+      ((eulerProductUnit d.val (Nat.pos_of_mem_divisors d.property).ne' ^ r d.val :
         (PowerSeries ℤ)ˣ).val) := by
   rw [etaQuotientSeries]
 
@@ -567,12 +588,13 @@ theorem coeff_etaQuotientSeries_self (r : ℕ → ℤ) (N v : ℕ) :
   rw [etaQuotientSeries_def, PowerSeries.coeff_X_pow_mul', ite_eq_left le_rfl, Nat.sub_self,
     PowerSeries.coeff_zero_eq_constantCoeff, map_prod]
   refine Finset.prod_eq_one fun d _ ↦ ?_
-  set u : (PowerSeries ℤ)ˣ := eulerProductUnit d.1 (Nat.pos_of_mem_divisors d.2).ne'
+  set u : (PowerSeries ℤ)ˣ := eulerProductUnit d.val (Nat.pos_of_mem_divisors d.property).ne'
   have hu1 : PowerSeries.constantCoeff u.val = 1 := by
     rw [eulerProductUnit_val, PowerSeries.constantCoeff_expand, constantCoeff_eulerProductSeries]
   have hmap : Units.map (PowerSeries.constantCoeff : PowerSeries ℤ →+* ℤ).toMonoidHom u = 1 := by
     ext; exact hu1
-  have hpow : Units.map (PowerSeries.constantCoeff : PowerSeries ℤ →+* ℤ).toMonoidHom (u ^ r d.1) =
+  have hpow : Units.map (PowerSeries.constantCoeff : PowerSeries ℤ →+* ℤ).toMonoidHom
+      (u ^ r d.val) =
       1 := by
     rw [map_zpow, hmap, _root_.one_zpow]
   exact congrArg Units.val hpow
@@ -835,18 +857,18 @@ theorem etaQuotient_eq_qParam_zpow_mul_tprod {r : ℕ → ℤ} {N : ℕ} {v : �
         cexp (2 * π * I * (τ : ℂ) / 24 * (((d : ℤ) * r d : ℤ) : ℂ)) *
           (∏' n : ℕ, (1 - Function.Periodic.qParam 1 τ ^ (d * (n + 1)))) ^ r d := by
     intro d _
-    rw [TauCeti.ModularForm.eta_eq_exp_mul_tprod, mul_zpow, ← Complex.exp_int_mul]
+    rw [TauCeti.ModularForm.eta_eq_exp_mul_tprod, mul_zpow, ← exp_intCast_mul]
     congr 1
     · congr 1; push_cast; ring
     · congr 1
       refine tprod_congr fun n ↦ ?_
-      simp only [Function.Periodic.qParam, Complex.ofReal_one, div_one, ← Complex.exp_nat_mul]
+      simp only [Function.Periodic.qParam, Complex.ofReal_one, div_one, ← exp_natCast_mul]
       congr 2; push_cast; ring
   rw [Finset.prod_congr rfl hfac, Finset.prod_mul_distrib, ← Complex.exp_sum, ← Finset.mul_sum]
   congr 1
   have hcast : ∑ d ∈ N.divisors, (((d : ℤ) * r d : ℤ) : ℂ) = ((24 * v : ℤ) : ℂ) := by
     rw [← Int.cast_sum, hv]
-  rw [hcast, Function.Periodic.qParam, Complex.ofReal_one, div_one, ← Complex.exp_int_mul]
+  rw [hcast, Function.Periodic.qParam, Complex.ofReal_one, div_one, ← exp_intCast_mul]
   congr 1; push_cast; ring
 
 /-- **Exact `q`-expansion of `etaQuotient r N` at `∞`**:
@@ -859,34 +881,35 @@ theorem etaQuotient_qExpansion_eq {r : ℕ → ℤ} {N v : ℕ}
       (fun τ : ℍ ↦ Function.Periodic.qParam 1 τ ^ v) *
         ∏ d ∈ N.divisors.attach,
           (fun τ : ℍ ↦
-            (∏' n : ℕ, (1 - Function.Periodic.qParam 1 τ ^ (d.1 * (n + 1)))) ^ r d.1) := by
+            (∏' n : ℕ, (1 - Function.Periodic.qParam 1 τ ^ (d.val * (n + 1)))) ^ r d.val) := by
     ext τ
     rw [etaQuotient_eq_qParam_zpow_mul_tprod hv τ, Pi.mul_apply, Finset.prod_apply, zpow_natCast,
       Finset.prod_attach N.divisors
         (fun d ↦ (∏' n : ℕ, (1 - Function.Periodic.qParam 1 τ ^ (d * (n + 1)))) ^ r d)]
   have hfactor_an_qexp : ∀ d ∈ N.divisors.attach,
       AnalyticAt ℂ (cuspFunction 1
-        (fun τ : ℍ ↦ (∏' n : ℕ, (1 - Function.Periodic.qParam 1 τ ^ (d.1 * (n + 1)))) ^ r d.1)) 0 ∧
+        (fun τ : ℍ ↦ (∏' n : ℕ, (1 - Function.Periodic.qParam 1 τ ^ (d.val * (n +
+            1)))) ^ r d.val)) 0 ∧
       qExpansion 1
-        (fun τ : ℍ ↦ (∏' n : ℕ, (1 - Function.Periodic.qParam 1 τ ^ (d.1 * (n + 1)))) ^ r d.1) =
-        ((eulerProductUnit d.1 (Nat.pos_of_mem_divisors d.2).ne' ^ r d.1 :
+        (fun τ : ℍ ↦ (∏' n : ℕ, (1 - Function.Periodic.qParam 1 τ ^ (d.val * (n + 1)))) ^ r d.val) =
+        ((eulerProductUnit d.val (Nat.pos_of_mem_divisors d.property).ne' ^ r d.val :
           (PowerSeries ℤ)ˣ).val).map (Int.castRingHom ℂ) := by
     intro d _
-    have hd0 : d.1 ≠ 0 := (Nat.pos_of_mem_divisors d.2).ne'
-    set f_d : ℍ → ℂ := fun τ ↦ ∏' n : ℕ, (1 - Function.Periodic.qParam 1 τ ^ (d.1 * (n + 1)))
-    set G_d : ℂ → ℂ := fun q ↦ ∏' n : ℕ, (1 - (q ^ d.1) ^ (n + 1))
+    have hd0 : d.val ≠ 0 := (Nat.pos_of_mem_divisors d.property).ne'
+    set f_d : ℍ → ℂ := fun τ ↦ ∏' n : ℕ, (1 - Function.Periodic.qParam 1 τ ^ (d.val * (n + 1)))
+    set G_d : ℂ → ℂ := fun q ↦ ∏' n : ℕ, (1 - (q ^ d.val) ^ (n + 1))
     have hF_an : AnalyticAt ℂ (fun q : ℂ ↦ ∏' n : ℕ, (1 - q ^ (n + 1))) 0 :=
       (_root_.ModularForm.differentiableOn_tprod_one_sub_pow.analyticOnNhd Metric.isOpen_ball) 0
         (Metric.mem_ball_self one_pos)
     have hG_an : AnalyticAt ℂ G_d 0 :=
-      AnalyticAt.comp (g := fun q : ℂ ↦ ∏' n : ℕ, (1 - q ^ (n + 1))) (f := fun q : ℂ ↦ q ^ d.1)
-        (by simpa [zero_pow hd0] using hF_an) (analyticAt_id.pow d.1)
+      AnalyticAt.comp (g := fun q : ℂ ↦ ∏' n : ℕ, (1 - q ^ (n + 1))) (f := fun q : ℂ ↦ q ^ d.val)
+        (by simpa [zero_pow hd0] using hF_an) (analyticAt_id.pow d.val)
     have hG0 : G_d 0 = 1 := by
       dsimp only [G_d]
-      have h1 : ∀ n : ℕ, (1 : ℂ) - ((0 : ℂ) ^ d.1) ^ (n + 1) = 1 := fun n ↦ by
+      have h1 : ∀ n : ℕ, (1 : ℂ) - ((0 : ℂ) ^ d.val) ^ (n + 1) = 1 := fun n ↦ by
         rw [zero_pow hd0, zero_pow (Nat.succ_ne_zero n), sub_zero]
       simp [h1]
-    have hG_pow_an : AnalyticAt ℂ (fun q : ℂ ↦ G_d q ^ r d.1) 0 :=
+    have hG_pow_an : AnalyticAt ℂ (fun q : ℂ ↦ G_d q ^ r d.val) 0 :=
       hG_an.zpow (by rw [hG0]; exact one_ne_zero)
     have hcusp_f : cuspFunction 1 f_d =ᶠ[𝓝 0] G_d := by
       refine TauCeti.UpperHalfPlane.cuspFunction_eventuallyEq_nhds_of_continuousAt ?_
@@ -900,7 +923,7 @@ theorem etaQuotient_qExpansion_eq {r : ℕ → ℤ} {N v : ℕ}
         Function.Periodic.qParam_right_inv one_ne_zero hq0, f_d, G_d]
       exact tprod_congr fun n ↦ by rw [pow_mul]
     have hcusp_pow :
-        cuspFunction 1 (fun τ : ℍ ↦ f_d τ ^ r d.1) =ᶠ[𝓝 0] (fun q : ℂ ↦ G_d q ^ r d.1) := by
+        cuspFunction 1 (fun τ : ℍ ↦ f_d τ ^ r d.val) =ᶠ[𝓝 0] (fun q : ℂ ↦ G_d q ^ r d.val) := by
       refine TauCeti.UpperHalfPlane.cuspFunction_eventuallyEq_nhds_of_continuousAt ?_
         hG_pow_an.continuousAt
       filter_upwards [self_mem_nhdsWithin,
@@ -912,10 +935,10 @@ theorem etaQuotient_qExpansion_eq {r : ℕ → ℤ} {N v : ℕ}
         Function.Periodic.qParam_right_inv one_ne_zero hq0, f_d, G_d]
       congr 1; exact tprod_congr fun n ↦ by rw [pow_mul]
     have hf_an : AnalyticAt ℂ (cuspFunction 1 f_d) 0 := hG_an.congr hcusp_f.symm
-    have hpow_an : AnalyticAt ℂ (cuspFunction 1 (fun τ : ℍ ↦ f_d τ ^ r d.1)) 0 :=
+    have hpow_an : AnalyticAt ℂ (cuspFunction 1 (fun τ : ℍ ↦ f_d τ ^ r d.val)) 0 :=
       hG_pow_an.congr hcusp_pow.symm
     refine ⟨hpow_an, ?_⟩
-    set u_Z : (PowerSeries ℤ)ˣ := eulerProductUnit d.1 hd0
+    set u_Z : (PowerSeries ℤ)ˣ := eulerProductUnit d.val hd0
     set u_C : (PowerSeries ℂ)ˣ :=
       Units.map (PowerSeries.map (Int.castRingHom ℂ) : PowerSeries ℤ →+* PowerSeries ℂ).toMonoidHom
         u_Z
@@ -928,14 +951,14 @@ theorem etaQuotient_qExpansion_eq {r : ℕ → ℤ} {N v : ℕ}
       split_ifs
       · rw [← map_eulerProductSeries (Int.castRingHom ℂ), PowerSeries.coeff_map]
       · simp
-    have hgoal_u : ((u_Z ^ r d.1 : (PowerSeries ℤ)ˣ).val).map (Int.castRingHom ℂ) =
-        (u_C ^ r d.1 : (PowerSeries ℂ)ˣ).val := by
+    have hgoal_u : ((u_Z ^ r d.val : (PowerSeries ℤ)ˣ).val).map (Int.castRingHom ℂ) =
+        (u_C ^ r d.val : (PowerSeries ℂ)ˣ).val := by
       have := map_zpow
         (Units.map (PowerSeries.map (Int.castRingHom ℂ) :
-          PowerSeries ℤ →+* PowerSeries ℂ).toMonoidHom) u_Z (r d.1)
+          PowerSeries ℤ →+* PowerSeries ℂ).toMonoidHom) u_Z (r d.val)
       exact congrArg Units.val this
     rw [hgoal_u]
-    cases hrd : r d.1 with
+    cases hrd : r d.val with
     | ofNat m =>
       have h1 : (fun τ : ℍ ↦ f_d τ ^ (Int.ofNat m)) = f_d ^ m := by ext τ; simp
       change qExpansion 1 (fun τ : ℍ ↦ f_d τ ^ (Int.ofNat m)) = _
@@ -946,7 +969,7 @@ theorem etaQuotient_qExpansion_eq {r : ℕ → ℤ} {N v : ℕ}
         ext τ
         have hne : f_d τ ≠ 0 := by
           dsimp only [f_d]
-          have hq1 : ‖Function.Periodic.qParam 1 τ ^ d.1‖ < 1 := by
+          have hq1 : ‖Function.Periodic.qParam 1 τ ^ d.val‖ < 1 := by
             rw [norm_pow]
             have hlt : ‖Function.Periodic.qParam 1 τ‖ < 1 := by
               simpa using UpperHalfPlane.norm_qParam_lt_one 1 τ
@@ -970,11 +993,13 @@ theorem etaQuotient_qExpansion_eq {r : ℕ → ℤ} {N v : ℕ}
   have hprod_an_qexp : ∀ s : Finset {d // d ∈ N.divisors},
       (∀ d ∈ s, d ∈ N.divisors.attach) →
       AnalyticAt ℂ (cuspFunction 1 (∏ d ∈ s,
-        fun τ : ℍ ↦ (∏' n : ℕ, (1 - Function.Periodic.qParam 1 τ ^ (d.1 * (n + 1)))) ^ r d.1)) 0 ∧
+        fun τ : ℍ ↦ (∏' n : ℕ, (1 - Function.Periodic.qParam 1 τ ^ (d.val * (n +
+            1)))) ^ r d.val)) 0 ∧
       qExpansion 1 (∏ d ∈ s,
-        fun τ : ℍ ↦ (∏' n : ℕ, (1 - Function.Periodic.qParam 1 τ ^ (d.1 * (n + 1)))) ^ r d.1) =
+        fun τ : ℍ ↦ (∏' n : ℕ, (1 - Function.Periodic.qParam 1 τ ^ (d.val * (n + 1)))) ^ r d.val) =
       ∏ d ∈ s, qExpansion 1
-        (fun τ : ℍ ↦ (∏' n : ℕ, (1 - Function.Periodic.qParam 1 τ ^ (d.1 * (n + 1)))) ^ r d.1) := by
+        (fun τ : ℍ ↦ (∏' n : ℕ, (1 - Function.Periodic.qParam 1 τ ^ (d.val * (n +
+            1)))) ^ r d.val) := by
     intro s hs
     induction s using Finset.cons_induction with
     | empty =>

@@ -38,6 +38,11 @@ $\sum_{r=1}^{q} \gcd(r, q)^m$ arising in metric Diophantine approximation.
   $m \ge 3$.
 * `ArithmeticFunction.sigma_one_mul_totient_six`, `Nat.sum_Icc_gcd_sq_four`,
   `Nat.sum_Icc_gcd_cube_four`: concrete non-vacuity and strictness witnesses.
+
+## References
+
+* Demi Allen, Felipe A. Ramírez, *Independence inheritance and Diophantine approximation for
+  systems of linear forms*, arXiv:2109.03929 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

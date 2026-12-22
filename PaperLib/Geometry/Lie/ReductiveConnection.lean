@@ -60,15 +60,15 @@ theorem isReductiveDecomposition_orthogonal {H : LieSubalgebra R L} {B : LinearM
 
 theorem separatingLeft_restrict_orthogonal {B : LinearMap.BilinForm R L} (hB : B.SeparatingLeft)
     (hRefl : B.IsRefl) {W : Submodule R L} (hcod : Codisjoint W (B.orthogonal W)) :
-    (B.restrict (B.orthogonal W)).SeparatingLeft := fun m hm ↦ Subtype.ext <| hB m.1 fun x ↦ by
+    (B.restrict (B.orthogonal W)).SeparatingLeft := fun m hm ↦ Subtype.ext <| hB m.val fun x ↦ by
   obtain ⟨w, n, hw, hn, rfl⟩ := Submodule.codisjoint_iff_exists_add_eq.mp hcod x
-  rw [map_add, hRefl w m.1 (m.2 w hw), show B m.1 n = 0 from hm ⟨n, hn⟩, add_zero]
+  rw [map_add, hRefl w m.val (m.property w hw), show B m.val n = 0 from hm ⟨n, hn⟩, add_zero]
 
 theorem separatingRight_restrict_orthogonal {B : LinearMap.BilinForm R L} (hB : B.SeparatingRight)
     {W : Submodule R L} (hcod : Codisjoint W (B.orthogonal W)) :
-    (B.restrict (B.orthogonal W)).SeparatingRight := fun m hm ↦ Subtype.ext <| hB m.1 fun x ↦ by
+    (B.restrict (B.orthogonal W)).SeparatingRight := fun m hm ↦ Subtype.ext <| hB m.val fun x ↦ by
   obtain ⟨w, n, hw, hn, rfl⟩ := Submodule.codisjoint_iff_exists_add_eq.mp hcod x
-  rw [map_add, LinearMap.add_apply, m.2 w hw, show B n m.1 = 0 from hm ⟨n, hn⟩, add_zero]
+  rw [map_add, LinearMap.add_apply, m.property w hw, show B n m.val = 0 from hm ⟨n, hn⟩, add_zero]
 
 /-- Nondegeneracy of `B.restrict (B.orthogonal W)` and `B.restrict H` over any commutative ring. -/
 theorem nondegenerate_restrict_orthogonal {B : LinearMap.BilinForm R L} (hB : B.Nondegenerate)
@@ -165,7 +165,7 @@ theorem projRight_apply_of_mem_right {x : L} (hx : x ∈ P) : h.projRight x = �
   h.projRight_coe_right ⟨x, hx⟩
 
 @[simp, grind =] theorem projRight_coe_left (a : H) : h.projRight a = 0 :=
-  Submodule.projectionOnto_apply_of_mem_right h.isCompl.symm a.2
+  Submodule.projectionOnto_apply_of_mem_right h.isCompl.symm a.property
 
 theorem projRight_apply_of_mem_left {x : L} (hx : x ∈ H) : h.projRight x = 0 :=
   h.projRight_coe_left ⟨x, hx⟩
@@ -173,7 +173,8 @@ theorem projRight_apply_of_mem_left {x : L} (hx : x ∈ H) : h.projRight x = 0 :
 /-- Pointwise direct-sum decomposition `h.projLeft x + h.projRight x = x` in `L`. -/
 theorem projLeft_add_projRight (x : L) : (h.projLeft x : L) + (h.projRight x : L) = x := by
   obtain ⟨u, v, rfl, -⟩ := Submodule.existsUnique_add_of_isCompl h.isCompl x
-  change (h.projLeft ((⟨u.1, u.2⟩ : H) + v) : L) + (h.projRight ((⟨u.1, u.2⟩ : H) + v) : L) = _
+  change (h.projLeft ((⟨u.val, u.property⟩ : H) + v) : L) +
+      (h.projRight ((⟨u.val, u.property⟩ : H) + v) : L) = _
   rw [map_add, h.projLeft_coe_left, h.projLeft_coe_right, add_zero,
     map_add, h.projRight_coe_left, h.projRight_coe_right, zero_add]
 
@@ -190,7 +191,7 @@ theorem projRight_projLeft (x : L) : h.projRight (h.projLeft x : L) = 0 := h.pro
 @[simp] theorem projLeft_eq_zero_iff {x : L} : h.projLeft x = 0 ↔ x ∈ P := by
   refine ⟨fun hx ↦ ?_, h.projLeft_apply_of_mem_right⟩
   have hd := h.projLeft_add_projRight x
-  rw [hx, ZeroMemClass.coe_zero, zero_add] at hd; exact hd ▸ (h.projRight x).2
+  rw [hx, ZeroMemClass.coe_zero, zero_add] at hd; exact hd ▸ (h.projRight x).property
 
 @[simp] theorem projRight_eq_zero_iff {x : L} : h.projRight x = 0 ↔ x ∈ H :=
   Submodule.projectionOnto_apply_eq_zero_iff h.isCompl.symm
@@ -200,21 +201,22 @@ theorem projRight_projLeft (x : L) : h.projRight (h.projLeft x : L) = 0 := h.pro
 @[simp] theorem ker_projRight : LinearMap.ker h.projRight = H.toSubmodule := by ext x; simp
 
 @[simp] theorem range_projLeft : LinearMap.range h.projLeft = ⊤ :=
-  LinearMap.range_eq_top.mpr fun a ↦ ⟨a.1, h.projLeft_coe_left a⟩
+  LinearMap.range_eq_top.mpr fun a ↦ ⟨a.val, h.projLeft_coe_left a⟩
 
 @[simp] theorem range_projRight : LinearMap.range h.projRight = ⊤ :=
-  LinearMap.range_eq_top.mpr fun p ↦ ⟨p.1, h.projRight_coe_right p⟩
+  LinearMap.range_eq_top.mpr fun p ↦ ⟨p.val, h.projRight_coe_right p⟩
 
 /-- `ad(H)`-equivariance of `h.projLeft`: `h.projLeft ⁅a, x⁆ = ⁅a, h.projLeft x⁆`. -/
 theorem projLeft_lie_of_mem_left (a : H) (x : L) : h.projLeft ⁅(a : L), x⁆ = ⁅a, h.projLeft x⁆ := by
   conv_lhs => rw [← h.projLeft_add_projRight x]
-  rw [lie_add, map_add, h.projLeft_apply_of_mem_right (h.lie_mem_right a.2 (h.projRight x).2),
+  rw [lie_add, map_add, h.projLeft_apply_of_mem_right (h.lie_mem_right a.property
+      (h.projRight x).property),
     add_zero]; exact h.projLeft_coe_left ⁅a, h.projLeft x⁆
 
 /-- The *isotropy representation* `H →ₗ⁅R⁆ Module.End R P` sending `a ∈ H` to `p ↦ ⁅a, p⁆`. -/
 def isotropyRep : H →ₗ⁅R⁆ Module.End R P where
   toFun a :=
-    { toFun p := ⟨⁅(a : L), (p : L)⁆, h.lie_mem_right a.2 p.2⟩
+    { toFun p := ⟨⁅(a : L), (p : L)⁆, h.lie_mem_right a.property p.property⟩
       map_add' _ _ := Subtype.ext <| by simp only [Submodule.coe_add, lie_add]
       map_smul' _ _ := Subtype.ext <| by simp only [SetLike.val_smul, lie_smul, RingHom.id_apply] }
   map_add' a₁ a₂ := LinearMap.ext fun p ↦ Subtype.ext <| add_lie (a₁ : L) (a₂ : L) (p : L)
@@ -225,7 +227,7 @@ def isotropyRep : H →ₗ⁅R⁆ Module.End R P where
     rw [leibniz_lie (a : L) (b : L) (p : L)]; abel
 
 theorem isotropyRep_def (a : H) (p : P) :
-    h.isotropyRep a p = ⟨⁅(a : L), (p : L)⁆, h.lie_mem_right a.2 p.2⟩ := rfl
+    h.isotropyRep a p = ⟨⁅(a : L), (p : L)⁆, h.lie_mem_right a.property p.property⟩ := rfl
 
 @[simp, grind =] theorem coe_isotropyRep_apply (a : H) (p : P) :
     (h.isotropyRep a p : L) = ⁅(a : L), (p : L)⁆ := rfl
@@ -233,12 +235,13 @@ theorem isotropyRep_def (a : H) (p : P) :
 theorem projRight_lie_of_mem_left (a : H) (x : L) :
     h.projRight ⁅(a : L), x⁆ = h.isotropyRep a (h.projRight x) := by
   conv_lhs => rw [← h.projLeft_add_projRight x]
-  rw [lie_add, map_add, h.projRight_apply_of_mem_left (H.lie_mem a.2 (h.projLeft x).2), zero_add]
+  rw [lie_add, map_add, h.projRight_apply_of_mem_left (H.lie_mem a.property
+      (h.projLeft x).property), zero_add]
   exact h.projRight_coe_right (h.isotropyRep a (h.projRight x))
 
 theorem bilinForm_isotropyRep_left {B : LinearMap.BilinForm R L} (hB : B.lieInvariant L) (a : H)
     (p q : P) : B.restrict P (h.isotropyRep a p) q = -B.restrict P p (h.isotropyRep a q) :=
-  hB a.1 p.1 q.1
+  hB a.val p.val q.val
 
 theorem bilinForm_isotropyRep_add {B : LinearMap.BilinForm R L} (hB : B.lieInvariant L) (a : H)
     (p q : P) : B.restrict P (h.isotropyRep a p) q + B.restrict P p (h.isotropyRep a q) = 0 := by
@@ -303,7 +306,7 @@ theorem torsionMap_eq_zero_iff_isSymmetricDecomposition :
   refine ⟨fun ht ↦ ⟨h, fun y₁ hy₁ y₂ hy₂ ↦ h.projRight_eq_zero_iff.mp ?_⟩, fun hs ↦ ?_⟩
   · simpa [torsionMap_apply] using LinearMap.congr_fun₂ ht ⟨y₁, hy₁⟩ ⟨y₂, hy₂⟩
   · exact LinearMap.ext fun p ↦ LinearMap.ext fun q ↦
-      h.projRight_apply_of_mem_left (hs.lie_mem_left p.2 q.2)
+      h.projRight_apply_of_mem_left (hs.lie_mem_left p.property q.property)
 end ProjectionsAndTensors
 
 /-! ### 3. Bilinear pairing identity and isotropy-kernel nondegeneracy criterion -/
@@ -338,43 +341,43 @@ variable {B : LinearMap.BilinForm R L} {φ : H →ₗ⁅R⁆ G} {v : Module.Dual
 
 /-- **Bilinear pairing identity (asymmetric)**: `v (φ (h.projLeft ⁅p, q⁆)) = B X.1 ⁅p, q⁆`. -/
 theorem dual_projLeft_lie_eq_bilinForm (hP : P ≤ B.orthogonal H.toSubmodule)
-    (hX : ∀ a : H, v (φ a) = B X.1 a.1) (p q : P) :
-    v (φ (h.projLeft ⁅(p : L), (q : L)⁆)) = B X.1 ⁅(p : L), (q : L)⁆ := by
+    (hX : ∀ a : H, v (φ a) = B X.val a.val) (p q : P) :
+    v (φ (h.projLeft ⁅(p : L), (q : L)⁆)) = B X.val ⁅(p : L), (q : L)⁆ := by
   rw [hX (h.projLeft ⁅(p : L), (q : L)⁆)]
-  have horth : B X.1 (h.projRight ⁅(p : L), (q : L)⁆ : L) = 0 :=
-    hP (h.projRight ⁅(p : L), (q : L)⁆).2 X.1 X.2
+  have horth : B X.val (h.projRight ⁅(p : L), (q : L)⁆ : L) = 0 :=
+    hP (h.projRight ⁅(p : L), (q : L)⁆).property X.val X.property
   conv_rhs => rw [← h.projLeft_add_projRight ⁅(p : L), (q : L)⁆]
   rw [map_add, horth, add_zero]
 
 /-- **Symmetric bilinear pairing identity**: chain equalities for symmetric `L`-invariant `B`. -/
 theorem dual_projLeft_lie_eq_bilinForm_symm (hB_symm : B.IsSymm) (hB_inv : B.lieInvariant L)
-    (hP : P ≤ B.orthogonal H.toSubmodule) (hX : ∀ a : H, v (φ a) = B a.1 X.1) (p q : P) :
-    v (φ (h.projLeft ⁅(p : L), (q : L)⁆)) = B ⁅(p : L), (q : L)⁆ X.1 ∧
-      B ⁅(p : L), (q : L)⁆ X.1 = B X.1 ⁅(p : L), (q : L)⁆ ∧
-      B X.1 ⁅(p : L), (q : L)⁆ = B ⁅X.1, (p : L)⁆ (q : L) := by
+    (hP : P ≤ B.orthogonal H.toSubmodule) (hX : ∀ a : H, v (φ a) = B a.val X.val) (p q : P) :
+    v (φ (h.projLeft ⁅(p : L), (q : L)⁆)) = B ⁅(p : L), (q : L)⁆ X.val ∧
+      B ⁅(p : L), (q : L)⁆ X.val = B X.val ⁅(p : L), (q : L)⁆ ∧
+      B X.val ⁅(p : L), (q : L)⁆ = B ⁅X.val, (p : L)⁆ (q : L) := by
   have h1 := h.dual_projLeft_lie_eq_bilinForm hP (fun a ↦ (hX a).trans (hB_symm.eq _ _)) p q
-  exact ⟨h1.trans (hB_symm.eq _ _), hB_symm.eq _ _, bilinForm_lie_eq_left hB_inv X.1 p.1 q.1⟩
+  exact ⟨h1.trans (hB_symm.eq _ _), hB_symm.eq _ _, bilinForm_lie_eq_left hB_inv X.val p.val q.val⟩
 
 section InvariantPairing
 variable (hB_inv : B.lieInvariant L) (hP : P ≤ B.orthogonal H.toSubmodule)
 include hB_inv hP
 /-- **Curvature pairing–isotropy identity**: `-B.restrict P (h.isotropyRep X p) q`. -/
-theorem curvaturePairing_eq_neg_bilinForm_isotropyRep (hX : ∀ a : H, v (φ a) = B X.1 a.1)
+theorem curvaturePairing_eq_neg_bilinForm_isotropyRep (hX : ∀ a : H, v (φ a) = B X.val a.val)
     (p q : P) : h.curvaturePairing φ v p q = -B.restrict P (h.isotropyRep X p) q := by
   rw [curvaturePairing_apply, curvatureMap_apply, map_neg, map_neg,
-    h.dual_projLeft_lie_eq_bilinForm hP hX p q, bilinForm_lie_eq_left hB_inv X.1 p.1 q.1]; rfl
+    h.dual_projLeft_lie_eq_bilinForm hP hX p q, bilinForm_lie_eq_left hB_inv X.val p.val q.val]; rfl
 
-theorem curvaturePairing_eq_bilinForm_lie_right (hX : ∀ a : H, v (φ a) = B X.1 a.1) (p q : P) :
-    h.curvaturePairing φ v p q = B ⁅(p : L), X.1⁆ (q : L) := by
+theorem curvaturePairing_eq_bilinForm_lie_right (hX : ∀ a : H, v (φ a) = B X.val a.val) (p q : P) :
+    h.curvaturePairing φ v p q = B ⁅(p : L), X.val⁆ (q : L) := by
   rw [h.curvaturePairing_eq_neg_bilinForm_isotropyRep hB_inv hP hX p q]
-  change -B ⁅X.1, (p : L)⁆ (q : L) = B ⁅(p : L), X.1⁆ (q : L)
-  rw [← lie_skew X.1 (p : L), map_neg, LinearMap.neg_apply, neg_neg]
+  change -B ⁅X.val, (p : L)⁆ (q : L) = B ⁅(p : L), X.val⁆ (q : L)
+  rw [← lie_skew X.val (p : L), map_neg, LinearMap.neg_apply, neg_neg]
 
 theorem curvaturePairing_eq_neg_bilinForm_symm (hB_symm : B.IsSymm)
-    (hX : ∀ a : H, v (φ a) = B a.1 X.1) (p q : P) :
-    h.curvaturePairing φ v p q = -B ⁅(p : L), (q : L)⁆ X.1 ∧
-      -B ⁅(p : L), (q : L)⁆ X.1 = B ⁅(p : L), X.1⁆ (q : L) := by
-  have h1 : h.curvaturePairing φ v p q = -B ⁅(p : L), (q : L)⁆ X.1 := by
+    (hX : ∀ a : H, v (φ a) = B a.val X.val) (p q : P) :
+    h.curvaturePairing φ v p q = -B ⁅(p : L), (q : L)⁆ X.val ∧
+      -B ⁅(p : L), (q : L)⁆ X.val = B ⁅(p : L), X.val⁆ (q : L) := by
+  have h1 : h.curvaturePairing φ v p q = -B ⁅(p : L), (q : L)⁆ X.val := by
     rw [curvaturePairing_apply, curvatureMap_apply, map_neg, map_neg,
       (h.dual_projLeft_lie_eq_bilinForm_symm hB_symm hB_inv hP hX p q).1]
   exact ⟨h1, h1.symm.trans (h.curvaturePairing_eq_bilinForm_lie_right hB_inv hP
@@ -382,7 +385,7 @@ theorem curvaturePairing_eq_neg_bilinForm_symm (hB_symm : B.IsSymm)
 variable (hBP : (B.restrict P).SeparatingLeft)
 include hBP
 /-- **Kernel equality criterion**: `ker (h.curvaturePairing φ v) = ker (h.isotropyRep X)`. -/
-theorem ker_curvaturePairing_eq_ker_isotropyRep (hX : ∀ a : H, v (φ a) = B X.1 a.1) :
+theorem ker_curvaturePairing_eq_ker_isotropyRep (hX : ∀ a : H, v (φ a) = B X.val a.val) :
     LinearMap.ker (h.curvaturePairing φ v) = LinearMap.ker (h.isotropyRep X) := by
   ext p; simp only [LinearMap.mem_ker, LinearMap.ext_iff, LinearMap.zero_apply]
   refine ⟨fun hp ↦ hBP (h.isotropyRep X p) fun q ↦ ?_, fun hp q ↦ ?_⟩
@@ -392,14 +395,14 @@ theorem ker_curvaturePairing_eq_ker_isotropyRep (hX : ∀ a : H, v (φ a) = B X.
       LinearMap.zero_apply, neg_zero]
 
 /-- The curvature pairing of `v` is left-separating iff `h.isotropyRep X` has trivial kernel. -/
-theorem separatingLeft_curvaturePairing_iff (hX : ∀ a : H, v (φ a) = B X.1 a.1) :
+theorem separatingLeft_curvaturePairing_iff (hX : ∀ a : H, v (φ a) = B X.val a.val) :
     (h.curvaturePairing φ v).SeparatingLeft ↔ LinearMap.ker (h.isotropyRep X) = ⊥ := by
   rw [LinearMap.separatingLeft_iff_ker_eq_bot,
     h.ker_curvaturePairing_eq_ker_isotropyRep hB_inv hP hBP hX]
 
 /-- The alternating curvature pairing of `v` is nondegenerate iff `h.isotropyRep X` has trivial
 kernel. -/
-theorem nondegenerate_curvaturePairing_iff (hX : ∀ a : H, v (φ a) = B X.1 a.1) :
+theorem nondegenerate_curvaturePairing_iff (hX : ∀ a : H, v (φ a) = B X.val a.val) :
     (h.curvaturePairing φ v).Nondegenerate ↔ LinearMap.ker (h.isotropyRep X) = ⊥ :=
   ((h.curvaturePairing_isAlt φ v).isRefl.nondegenerate_iff_separatingLeft).trans
     (h.separatingLeft_curvaturePairing_iff hB_inv hP hBP hX)
@@ -407,7 +410,7 @@ theorem nondegenerate_curvaturePairing_iff (hX : ∀ a : H, v (φ a) = B X.1 a.1
 /-- For symmetric `B`, the curvature pairing of `v` is nondegenerate iff `h.isotropyRep X` is
 injective. -/
 theorem nondegenerate_curvaturePairing_iff_of_isSymm (hB_symm : B.IsSymm)
-    (hX : ∀ a : H, v (φ a) = B a.1 X.1) :
+    (hX : ∀ a : H, v (φ a) = B a.val X.val) :
     (h.curvaturePairing φ v).Nondegenerate ↔ Function.Injective (h.isotropyRep X) := by
   rw [h.nondegenerate_curvaturePairing_iff hB_inv hP hBP (fun a ↦ (hX a).trans (hB_symm.eq _ _)),
     LinearMap.ker_eq_bot]
@@ -516,45 +519,48 @@ theorem isWangConnectionMap_canonicalWangMap (φ : H →ₗ⁅R⁆ G) :
 noncomputable def wangEquiv (φ : H →ₗ⁅R⁆ G) :
     { Λ : L →ₗ[R] G // IsWangConnectionMap φ Λ } ≃
       { Λₘ : P →ₗ[R] G // IsWangHorizontalMap h φ Λₘ } where
-  toFun Λ := ⟨Λ.1.comp P.subtype, fun a p ↦ Λ.2.map_lie_left a p.1⟩
-  invFun Λₘ := ⟨h.canonicalWangMap φ + Λₘ.1.comp h.projRight,
+  toFun Λ := ⟨Λ.val.comp P.subtype, fun a p ↦ Λ.property.map_lie_left a p.val⟩
+  invFun Λₘ := ⟨h.canonicalWangMap φ + Λₘ.val.comp h.projRight,
     ⟨fun a ↦ by simp only [LinearMap.add_apply, LinearMap.comp_apply,
         h.canonicalWangMap_apply_left, h.projRight_coe_left, map_zero, add_zero],
      fun a x ↦ by simp only [LinearMap.add_apply, LinearMap.comp_apply, canonicalWangMap_apply,
-        h.projLeft_lie_of_mem_left, h.projRight_lie_of_mem_left, φ.map_lie, Λₘ.2 a, lie_add]⟩⟩
+        h.projLeft_lie_of_mem_left, h.projRight_lie_of_mem_left, φ.map_lie, Λₘ.property a,
+            lie_add]⟩⟩
   left_inv Λ := Subtype.ext <| LinearMap.ext fun x ↦ by
     simp only [LinearMap.add_apply, LinearMap.comp_apply, canonicalWangMap_apply,
       Submodule.coe_subtype]
-    rw [← Λ.2.apply_left (h.projLeft x), ← map_add, h.projLeft_add_projRight x]
+    rw [← Λ.property.apply_left (h.projLeft x), ← map_add, h.projLeft_add_projRight x]
   right_inv Λₘ := Subtype.ext <| LinearMap.ext fun p ↦ by
     simp only [LinearMap.comp_apply, Submodule.coe_subtype, LinearMap.add_apply,
       h.canonicalWangMap_apply_right, h.projRight_coe_right, zero_add]
 
 theorem wangEquiv_def (φ : H →ₗ⁅R⁆ G) (Λ : { Λ : L →ₗ[R] G // IsWangConnectionMap φ Λ }) :
-    (h.wangEquiv φ Λ).1 = Λ.1.comp P.subtype := rfl
+    (h.wangEquiv φ Λ).val = Λ.val.comp P.subtype := rfl
 
 @[simp, grind =] theorem wangEquiv_apply_val (φ : H →ₗ⁅R⁆ G)
-    (Λ : { Λ : L →ₗ[R] G // IsWangConnectionMap φ Λ }) (p : P) : (h.wangEquiv φ Λ).1 p = Λ.1 p :=
+    (Λ : { Λ : L →ₗ[R] G // IsWangConnectionMap φ Λ }) (p : P) : (h.wangEquiv φ Λ).val p =
+        Λ.val p :=
   rfl
 
 @[simp, grind =] theorem wangEquiv_symm_apply_val (φ : H →ₗ⁅R⁆ G)
     (Λₘ : { Λₘ : P →ₗ[R] G // IsWangHorizontalMap h φ Λₘ }) (x : L) :
-    ((h.wangEquiv φ).symm Λₘ).1 x = φ (h.projLeft x) + Λₘ.1 (h.projRight x) := rfl
+    ((h.wangEquiv φ).symm Λₘ).val x = φ (h.projLeft x) + Λₘ.val (h.projRight x) := rfl
 
 theorem wangEquiv_canonicalWangMap (φ : H →ₗ⁅R⁆ G) :
-    (h.wangEquiv φ ⟨h.canonicalWangMap φ, h.isWangConnectionMap_canonicalWangMap φ⟩).1 = 0 := by
+    (h.wangEquiv φ ⟨h.canonicalWangMap φ, h.isWangConnectionMap_canonicalWangMap φ⟩).val = 0 := by
   ext p; simp [h.canonicalWangMap_apply_right]
 
 theorem wangEquiv_symm_zero (φ : H →ₗ⁅R⁆ G) :
-    ((h.wangEquiv φ).symm ⟨0, isWangHorizontalMap_zero h φ⟩).1 = h.canonicalWangMap φ := by
+    ((h.wangEquiv φ).symm ⟨0, isWangHorizontalMap_zero h φ⟩).val = h.canonicalWangMap φ := by
   ext x; simp
 
 /-- Horizontal reduction and curvature formulas for Wang connection maps. -/
 theorem wangCurvature_eq_projRight {φ : H →ₗ⁅R⁆ G} {Λ : L →ₗ[R] G} (hΛ : IsWangConnectionMap φ Λ)
     (x y : L) : wangCurvature Λ x y = wangCurvature Λ (h.projRight x) (h.projRight y) := by
   conv_lhs => rw [← h.projLeft_add_projRight x, ← h.projLeft_add_projRight y]
-  simp only [map_add, LinearMap.add_apply, wangCurvature_eq_zero_of_mem_left hΛ (h.projLeft x).2,
-    wangCurvature_eq_zero_of_mem_right hΛ _ (h.projLeft y).2, zero_add, add_zero]
+  simp only [map_add, LinearMap.add_apply, wangCurvature_eq_zero_of_mem_left hΛ
+      (h.projLeft x).property,
+    wangCurvature_eq_zero_of_mem_right hΛ _ (h.projLeft y).property, zero_add, add_zero]
 
 theorem wangCurvature_apply_right {φ : H →ₗ⁅R⁆ G} {Λ : L →ₗ[R] G} (hΛ : IsWangConnectionMap φ Λ)
     (p q : P) :
@@ -567,9 +573,9 @@ theorem wangCurvature_apply_right {φ : H →ₗ⁅R⁆ G} {Λ : L →ₗ[R] G} 
 /-- **Wang's curvature formula** and **Kobayashi–Nomizu canonical curvature formula**. -/
 theorem wangCurvature_wangEquiv_symm (φ : H →ₗ⁅R⁆ G)
     (Λₘ : { Λₘ : P →ₗ[R] G // IsWangHorizontalMap h φ Λₘ }) (p q : P) :
-    wangCurvature ((h.wangEquiv φ).symm Λₘ).1 p q =
-      ⁅Λₘ.1 p, Λₘ.1 q⁆ - Λₘ.1 (h.torsionMap p q) + φ (h.curvatureMap p q) := by
-  rw [h.wangCurvature_apply_right ((h.wangEquiv φ).symm Λₘ).2 p q]
+    wangCurvature ((h.wangEquiv φ).symm Λₘ).val p q =
+      ⁅Λₘ.val p, Λₘ.val q⁆ - Λₘ.val (h.torsionMap p q) + φ (h.curvatureMap p q) := by
+  rw [h.wangCurvature_apply_right ((h.wangEquiv φ).symm Λₘ).property p q]
   simp only [wangEquiv_symm_apply_val, h.projLeft_coe_right, h.projRight_coe_right, map_zero,
     zero_add]
 
@@ -591,8 +597,8 @@ namespace IsSymmetricDecomposition
 theorem wangCurvature_wangEquiv_symm {H : LieSubalgebra R L} {P : Submodule R L}
     (hs : IsSymmetricDecomposition H P) (φ : H →ₗ⁅R⁆ G)
     (Λₘ : { Λₘ : P →ₗ[R] G // IsWangHorizontalMap hs.isReductiveDecomposition φ Λₘ }) (p q : P) :
-    wangCurvature ((hs.isReductiveDecomposition.wangEquiv φ).symm Λₘ).1 p q =
-      ⁅Λₘ.1 p, Λₘ.1 q⁆ - φ (hs.isReductiveDecomposition.projLeft ⁅(p : L), (q : L)⁆) := by
+    wangCurvature ((hs.isReductiveDecomposition.wangEquiv φ).symm Λₘ).val p q =
+      ⁅Λₘ.val p, Λₘ.val q⁆ - φ (hs.isReductiveDecomposition.projLeft ⁅(p : L), (q : L)⁆) := by
   rw [hs.isReductiveDecomposition.wangCurvature_wangEquiv_symm φ Λₘ p q,
     hs.isReductiveDecomposition.torsionMap_eq_zero_iff_isSymmetricDecomposition.mpr hs,
     LinearMap.zero_apply, LinearMap.zero_apply, map_zero, sub_zero,
@@ -608,37 +614,43 @@ open Matrix
 
 /-- The `ad`-invariant trace bilinear form `(A, C) ↦ tr(A C)` on `so n ℝ`. -/
 def soTraceForm (n : Type*) [Fintype n] [DecidableEq n] : LinearMap.BilinForm ℝ (so n ℝ) :=
-  LinearMap.mk₂ ℝ (fun A C ↦ Matrix.trace (A.1 * C.1))
-    (fun A B C ↦ by change ((A.1 + B.1) * C.1).trace = _; rw [add_mul, trace_add])
-    (fun c A C ↦ by change (c • A.1 * C.1).trace = _; rw [smul_mul_assoc, trace_smul, smul_eq_mul])
-    (fun A B C ↦ by change (A.1 * (B.1 + C.1)).trace = _; rw [mul_add, trace_add])
-    (fun c A C ↦ by change (A.1 * c • C.1).trace = _; rw [mul_smul_comm, trace_smul, smul_eq_mul])
+  LinearMap.mk₂ ℝ (fun A C ↦ Matrix.trace (A.val * C.val))
+    (fun A B C ↦ by change ((A.val + B.val) * C.val).trace = _; rw [add_mul, trace_add])
+    (fun c A C ↦ by
+      change (c • A.val * C.val).trace = _
+      rw [smul_mul_assoc, trace_smul, smul_eq_mul])
+    (fun A B C ↦ by change (A.val * (B.val + C.val)).trace = _; rw [mul_add, trace_add])
+    (fun c A C ↦ by
+      change (A.val * c • C.val).trace = _
+      rw [mul_smul_comm, trace_smul, smul_eq_mul])
 
 @[simp, grind =] theorem soTraceForm_apply {n : Type*} [Fintype n] [DecidableEq n] (A C : so n ℝ) :
-    soTraceForm n A C = Matrix.trace (A.1 * C.1) := rfl
+    soTraceForm n A C = Matrix.trace (A.val * C.val) := rfl
 
 /-- The trace form `soTraceForm n` on `so n ℝ` is symmetric. -/
 theorem soTraceForm_isSymm (n : Type*) [Fintype n] [DecidableEq n] : (soTraceForm n).IsSymm :=
-  ⟨fun A C ↦ trace_mul_comm A.1 C.1⟩
+  ⟨fun A C ↦ trace_mul_comm A.val C.val⟩
 
 /-- The trace form `soTraceForm n` on `so n ℝ` is `ad`-invariant. -/
 theorem soTraceForm_lieInvariant (n : Type*) [Fintype n] [DecidableEq n] :
     (soTraceForm n).lieInvariant (so n ℝ) := fun A B C ↦ by
-  change ((A.1 * B.1 - B.1 * A.1) * C.1).trace = -(B.1 * (A.1 * C.1 - C.1 * A.1)).trace
-  rw [sub_mul, mul_sub, trace_sub, trace_sub, ← mul_assoc B.1 A.1 C.1, ← mul_assoc B.1 C.1 A.1,
-    trace_mul_cycle B.1 C.1 A.1]; ring
+  change ((A.val * B.val - B.val * A.val) * C.val).trace =
+      -(B.val * (A.val * C.val - C.val * A.val)).trace
+  rw [sub_mul, mul_sub, trace_sub, trace_sub, ← mul_assoc B.val A.val C.val, ← mul_assoc B.val
+      C.val A.val,
+    trace_mul_cycle B.val C.val A.val]; ring
 
 private lemma skew_swap {n : Type*} [Fintype n] [DecidableEq n] (A : so n ℝ) (i j : n) :
-    A.1 j i = -A.1 i j := by
-  have h := congrFun (congrFun ((mem_so n ℝ A.1).mp A.2) i) j
+    A.val j i = -A.val i j := by
+  have h := congrFun (congrFun ((mem_so n ℝ A.val).mp A.property) i) j
   simpa only [transpose_apply, Matrix.neg_apply] using h
 
 private lemma skew_diag {n : Type*} [Fintype n] [DecidableEq n] (A : so n ℝ) (i : n) :
-    A.1 i i = 0 := by have h := skew_swap A i i; linarith
+    A.val i i = 0 := by have h := skew_swap A i i; linarith
 
 /-- Explicit negative sum-of-squares formula for `soTraceForm n A A` on `so n ℝ`. -/
 theorem soTraceForm_self_eq_neg_sum_sq {n : Type*} [Fintype n] [DecidableEq n] (A : so n ℝ) :
-    soTraceForm n A A = -∑ i : n, ∑ j : n, (A.1 i j) ^ 2 := by
+    soTraceForm n A A = -∑ i : n, ∑ j : n, (A.val i j) ^ 2 := by
   rw [soTraceForm_apply, Matrix.trace, ← Finset.sum_neg_distrib]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [Matrix.diag_apply, Matrix.mul_apply, ← Finset.sum_neg_distrib]
@@ -666,15 +678,16 @@ theorem soTraceForm_nondegenerate (n : Type*) [Fintype n] [DecidableEq n] :
   (soTraceForm_isSymm n).isRefl.nondegenerate_iff_separatingLeft.mpr fun _ hA ↦
     soTraceForm_self_eq_zero_iff.mp (hA _)
 
-private lemma so3_ext {A C : so (Fin 3) ℝ} (h01 : A.1 0 1 = C.1 0 1) (h02 : A.1 0 2 = C.1 0 2)
-    (h12 : A.1 1 2 = C.1 1 2) : A = C := Subtype.ext <| Matrix.ext fun i j ↦ match i, j with
+private lemma so3_ext {A C : so (Fin 3) ℝ} (h01 : A.val 0 1 = C.val 0 1) (h02 : A.val 0 2 =
+    C.val 0 2)
+    (h12 : A.val 1 2 = C.val 1 2) : A = C := Subtype.ext <| Matrix.ext fun i j ↦ match i, j with
   | 0, 0 | 1, 1 | 2, 2 => (skew_diag A _).trans (skew_diag C _).symm
   | 0, 1 => h01 | 0, 2 => h02 | 1, 2 => h12
   | 1, 0 => by rw [skew_swap A 0 1, skew_swap C 0 1, h01]
   | 2, 0 => by rw [skew_swap A 0 2, skew_swap C 0 2, h02]
   | 2, 1 => by rw [skew_swap A 1 2, skew_swap C 1 2, h12]
 
-private lemma so2_ext {A C : so (Fin 2) ℝ} (h01 : A.1 0 1 = C.1 0 1) : A = C :=
+private lemma so2_ext {A C : so (Fin 2) ℝ} (h01 : A.val 0 1 = C.val 0 1) : A = C :=
   Subtype.ext <| Matrix.ext fun i j ↦ match i, j with
     | 0, 0 | 1, 1 => (skew_diag A _).trans (skew_diag C _).symm
     | 0, 1 => h01 | 1, 0 => by rw [skew_swap A 0 1, skew_swap C 0 1, h01]
@@ -687,8 +700,8 @@ private def mkSo3 (x y z : ℝ) : so (Fin 3) ℝ :=
 private lemma lie_mkSo3 (x₁ y₁ z₁ x₂ y₂ z₂ : ℝ) : ⁅mkSo3 x₁ y₁ z₁, mkSo3 x₂ y₂ z₂⁆ =
     mkSo3 (-(y₁ * z₂ - z₁ * y₂)) (x₁ * z₂ - z₁ * x₂) (-(x₁ * y₂ - y₁ * x₂)) := by
   apply so3_ext <;>
-    (change ((mkSo3 x₁ y₁ z₁).1 * (mkSo3 x₂ y₂ z₂).1 -
-      (mkSo3 x₂ y₂ z₂).1 * (mkSo3 x₁ y₁ z₁).1) _ _ = _;
+    (change ((mkSo3 x₁ y₁ z₁).val * (mkSo3 x₂ y₂ z₂).val -
+      (mkSo3 x₂ y₂ z₂).val * (mkSo3 x₁ y₁ z₁).val) _ _ = _;
      simp only [Matrix.sub_apply, Matrix.mul_apply, Fin.sum_univ_three, mkSo3, of_apply]; ring)
 
 private def mkSo2 (t : ℝ) : so (Fin 2) ℝ :=
@@ -696,37 +709,37 @@ private def mkSo2 (t : ℝ) : so (Fin 2) ℝ :=
     by rw [mem_so]; ext i j; fin_cases i <;> fin_cases j <;> simp⟩
 
 private lemma lie_so2_eq_zero (A C : so (Fin 2) ℝ) : ⁅A, C⁆ = 0 := by
-  apply so2_ext (C := 0); change (A.1 * C.1 - C.1 * A.1) 0 1 = 0
+  apply so2_ext (C := 0); change (A.val * C.val - C.val * A.val) 0 1 = 0
   simp only [Matrix.sub_apply, Matrix.mul_apply, Fin.sum_univ_two, skew_diag]; ring
 
-private lemma so3_trace_mul (A C : so (Fin 3) ℝ) : (A.1 * C.1).trace =
-    -2 * (A.1 0 1 * C.1 0 1 + A.1 0 2 * C.1 0 2 + A.1 1 2 * C.1 1 2) := by
+private lemma so3_trace_mul (A C : so (Fin 3) ℝ) : (A.val * C.val).trace =
+    -2 * (A.val 0 1 * C.val 0 1 + A.val 0 2 * C.val 0 2 + A.val 1 2 * C.val 1 2) := by
   simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply, Fin.sum_univ_three, skew_diag,
     skew_swap A 0 1, skew_swap A 0 2, skew_swap A 1 2,
     skew_swap C 0 1, skew_swap C 0 2, skew_swap C 1 2]; ring
 
 /-- The upper-left `so(2)` Lie subalgebra of `so (Fin 3) ℝ` (`A 0 2 = 0 ∧ A 1 2 = 0`). -/
 def so2InSo3 : LieSubalgebra ℝ (so (Fin 3) ℝ) where
-  carrier := { A : so (Fin 3) ℝ | A.1 0 2 = 0 ∧ A.1 1 2 = 0 }
+  carrier := { A : so (Fin 3) ℝ | A.val 0 2 = 0 ∧ A.val 1 2 = 0 }
   zero_mem' := ⟨rfl, rfl⟩
-  add_mem' {A C} hA hC := ⟨by change A.1 0 2 + C.1 0 2 = 0; linarith [hA.1, hC.1],
-    by change A.1 1 2 + C.1 1 2 = 0; linarith [hA.2, hC.2]⟩
-  smul_mem' c {A} hA := ⟨by change c * A.1 0 2 = 0; simp [hA.1],
-    by change c * A.1 1 2 = 0; simp [hA.2]⟩
+  add_mem' {A C} hA hC := ⟨by change A.val 0 2 + C.val 0 2 = 0; linarith [hA.1, hC.1],
+    by change A.val 1 2 + C.val 1 2 = 0; linarith [hA.2, hC.2]⟩
+  smul_mem' c {A} hA := ⟨by change c * A.val 0 2 = 0; simp [hA.1],
+    by change c * A.val 1 2 = 0; simp [hA.2]⟩
   lie_mem' {A C} hA hC := by
-    rw [so3_ext (A := A) (C := mkSo3 (A.1 0 1) 0 0) rfl hA.1 hA.2,
-      so3_ext (A := C) (C := mkSo3 (C.1 0 1) 0 0) rfl hC.1 hC.2, lie_mkSo3]
+    rw [so3_ext (A := A) (C := mkSo3 (A.val 0 1) 0 0) rfl hA.1 hA.2,
+      so3_ext (A := C) (C := mkSo3 (C.val 0 1) 0 0) rfl hC.1 hC.2, lie_mkSo3]
     exact ⟨by norm_num [mkSo3], by norm_num [mkSo3]⟩
 
 @[simp, grind =] theorem mem_so2InSo3_iff {A : so (Fin 3) ℝ} :
-    A ∈ so2InSo3 ↔ A.1 0 2 = 0 ∧ A.1 1 2 = 0 := Iff.rfl
+    A ∈ so2InSo3 ↔ A.val 0 2 = 0 ∧ A.val 1 2 = 0 := Iff.rfl
 
 private lemma mem_orth_so2_iff {A : so (Fin 3) ℝ} :
-    A ∈ (soTraceForm (Fin 3)).orthogonal so2InSo3.toSubmodule ↔ A.1 0 1 = 0 := by
+    A ∈ (soTraceForm (Fin 3)).orthogonal so2InSo3.toSubmodule ↔ A.val 0 1 = 0 := by
   rw [LinearMap.BilinForm.mem_orthogonal_iff]
   refine ⟨fun h ↦ ?_, fun h B hB ↦ by rw [soTraceForm_apply, so3_trace_mul, hB.1, hB.2, h]; ring⟩
   have hJ := h (mkSo3 1 0 0) ⟨rfl, rfl⟩; rw [soTraceForm_apply, so3_trace_mul] at hJ
-  change -2 * (1 * A.1 0 1 + 0 * A.1 0 2 + 0 * A.1 1 2) = 0 at hJ; linarith
+  change -2 * (1 * A.val 0 1 + 0 * A.val 0 2 + 0 * A.val 1 2) = 0 at hJ; linarith
 
 /-- `(so2InSo3, (soTraceForm (Fin 3)).orthogonal so2InSo3.toSubmodule)` is symmetric in `so(3)`. -/
 theorem isSymmetricDecomposition_so2_so3 :
@@ -735,12 +748,13 @@ theorem isSymmetricDecomposition_so2_so3 :
       ((soTraceForm (Fin 3)).orthogonal so2InSo3.toSubmodule) :=
     ⟨Submodule.disjoint_def.mpr fun _ hA hP ↦ so3_ext (C := 0) (mem_orth_so2_iff.mp hP) hA.1 hA.2,
       codisjoint_iff.mpr <| eq_top_iff.mpr fun A _ ↦ Submodule.mem_sup.mpr
-        ⟨mkSo3 (A.1 0 1) 0 0, ⟨rfl, rfl⟩, mkSo3 0 (A.1 0 2) (A.1 1 2), mem_orth_so2_iff.mpr rfl,
+        ⟨mkSo3 (A.val 0 1) 0 0, ⟨rfl, rfl⟩, mkSo3 0 (A.val 0 2)
+            (A.val 1 2), mem_orth_so2_iff.mpr rfl,
           so3_ext (by simp [mkSo3]) (by simp [mkSo3]) (by simp [mkSo3])⟩⟩
   refine ⟨isReductiveDecomposition_orthogonal (soTraceForm_lieInvariant (Fin 3)) hc,
     fun P₁ hP₁ P₂ hP₂ ↦ ?_⟩
-  rw [so3_ext (A := P₁) (C := mkSo3 0 (P₁.1 0 2) (P₁.1 1 2)) (mem_orth_so2_iff.mp hP₁) rfl rfl,
-    so3_ext (A := P₂) (C := mkSo3 0 (P₂.1 0 2) (P₂.1 1 2)) (mem_orth_so2_iff.mp hP₂) rfl rfl,
+  rw [so3_ext (A := P₁) (C := mkSo3 0 (P₁.val 0 2) (P₁.val 1 2)) (mem_orth_so2_iff.mp hP₁) rfl rfl,
+    so3_ext (A := P₂) (C := mkSo3 0 (P₂.val 0 2) (P₂.val 1 2)) (mem_orth_so2_iff.mp hP₂) rfl rfl,
     lie_mkSo3]; exact ⟨by norm_num [mkSo3], by norm_num [mkSo3]⟩
 
 /-- Positive and negative witnesses on `so(3)`: nonzero canonical Wang connection and curvature,
@@ -756,44 +770,48 @@ theorem exists_nontrivial_wangCurvature_and_nondegenerate_pairing_so3 :
   intro h; let J : so2InSo3 := ⟨mkSo3 1 0 0, ⟨rfl, rfl⟩⟩
   let P := (soTraceForm (Fin 3)).orthogonal so2InSo3.toSubmodule
   let Λₘ : P →ₗ[ℝ] so2InSo3 :=
-    { toFun p := p.1.1 0 2 • J, map_add' _ _ := by simp [add_smul]
+    { toFun p := p.val.val 0 2 • J, map_add' _ _ := by simp [add_smul]
       map_smul' _ _ := by simp [mul_smul] }
   refine ⟨((soTraceForm (Fin 3)).restrict so2InSo3.toSubmodule) J, Λₘ, ?_, ?_, ?_, ?_, ?_⟩
-  · intro h0; have hJ := LinearMap.congr_fun h0 J.1
+  · intro h0; have hJ := LinearMap.congr_fun h0 J.val
     rw [h.canonicalWangMap_apply_left, LieHom.id_apply, LinearMap.zero_apply] at hJ
-    have hc := congrArg (fun A : so2InSo3 ↦ A.1.1 0 1) hJ; norm_num [J, mkSo3] at hc
+    have hc := congrArg (fun A : so2InSo3 ↦ A.val.val 0 1) hJ; norm_num [J, mkSo3] at hc
   · intro h0; let p : P := ⟨mkSo3 0 1 0, mem_orth_so2_iff.mpr rfl⟩
     let q : P := ⟨mkSo3 0 0 1, mem_orth_so2_iff.mpr rfl⟩
-    have hpq : wangCurvature (h.canonicalWangMap LieHom.id) p.1 q.1 = 0 := by
-      simpa using congrArg (fun f : so (Fin 3) ℝ →ₗ[ℝ] so (Fin 3) ℝ →ₗ[ℝ] so2InSo3 ↦ f p.1 q.1) h0
-    have hbr : ⁅p.1, q.1⁆ = -J.1 := by
+    have hpq : wangCurvature (h.canonicalWangMap LieHom.id) p.val q.val = 0 := by
+      simpa using congrArg (fun f : so (Fin 3) ℝ →ₗ[ℝ] so
+          (Fin 3) ℝ →ₗ[ℝ] so2InSo3 ↦ f p.val q.val) h0
+    have hbr : ⁅p.val, q.val⁆ = -J.val := by
       change ⁅mkSo3 0 1 0, mkSo3 0 0 1⁆ = -mkSo3 1 0 0
       rw [lie_mkSo3]; apply so3_ext <;> norm_num [mkSo3]
     rw [h.wangCurvature_canonicalWangMap_eq_neg_projLeft LieHom.id p q, LieHom.id_apply, hbr,
       map_neg, h.projLeft_coe_left, neg_neg] at hpq
-    have hc := congrArg (fun A : so2InSo3 ↦ A.1.1 0 1) hpq; norm_num [J, mkSo3] at hc
+    have hc := congrArg (fun A : so2InSo3 ↦ A.val.val 0 1) hpq; norm_num [J, mkSo3] at hc
   · have hBP := separatingLeft_restrict_orthogonal (soTraceForm_nondegenerate (Fin 3)).1
       (soTraceForm_isSymm (Fin 3)).isRefl isSymmetricDecomposition_so2_so3.isCompl.codisjoint
     rw [h.nondegenerate_curvaturePairing_iff (soTraceForm_lieInvariant (Fin 3)) le_rfl hBP
       (X := J) (fun _ ↦ rfl), Submodule.eq_bot_iff]
-    intro p hp; rw [LinearMap.mem_ker] at hp; have hp0 : p.1.1 0 1 = 0 := mem_orth_so2_iff.mp p.2
-    have hbr : ⁅J.1, p.1⁆ = mkSo3 0 (p.1.1 1 2) (-(p.1.1 0 2)) := by
-      conv_lhs => rw [so3_ext (A := p.1) (C := mkSo3 0 (p.1.1 0 2) (p.1.1 1 2)) hp0 rfl rfl]
-      change ⁅mkSo3 1 0 0, mkSo3 0 (p.1.1 0 2) (p.1.1 1 2)⁆ = _
+    intro p hp; rw [LinearMap.mem_ker] at hp; have hp0 : p.val.val 0 1 = 0 :=
+        mem_orth_so2_iff.mp p.property
+    have hbr : ⁅J.val, p.val⁆ = mkSo3 0 (p.val.val 1 2) (-(p.val.val 0 2)) := by
+      conv_lhs => rw [so3_ext (A := p.val) (C :=
+          mkSo3 0 (p.val.val 0 2) (p.val.val 1 2)) hp0 rfl rfl]
+      change ⁅mkSo3 1 0 0, mkSo3 0 (p.val.val 0 2) (p.val.val 1 2)⁆ = _
       rw [lie_mkSo3]; apply so3_ext <;> simp [mkSo3]
-    have hzero : ⁅J.1, p.1⁆ = 0 := by simpa using congrArg Subtype.val hp
+    have hzero : ⁅J.val, p.val⁆ = 0 := by simpa using congrArg Subtype.val hp
     rw [hbr] at hzero
     exact Subtype.ext (so3_ext (C := 0) hp0
-      (neg_eq_zero.mp (congrArg (fun A : so (Fin 3) ℝ ↦ A.1 1 2) hzero))
-      (congrArg (fun A : so (Fin 3) ℝ ↦ A.1 0 2) hzero))
-  · intro h0; have hc := congrArg (fun A : so2InSo3 ↦ A.1.1 0 1) (h0.1 J); norm_num [J, mkSo3] at hc
+      (neg_eq_zero.mp (congrArg (fun A : so (Fin 3) ℝ ↦ A.val 1 2) hzero))
+      (congrArg (fun A : so (Fin 3) ℝ ↦ A.val 0 2) hzero))
+  · intro h0; have hc :=
+      congrArg (fun A : so2InSo3 ↦ A.val.val 0 1) (h0.1 J); norm_num [J, mkSo3] at hc
   · intro hH; let q : P := ⟨mkSo3 0 0 1, mem_orth_so2_iff.mpr rfl⟩
-    have hJq := congrArg (fun A : so2InSo3 ↦ A.1.1 0 1) (hH J q)
-    have hbr : (h.isotropyRep J q).1 = mkSo3 0 1 0 := by
+    have hJq := congrArg (fun A : so2InSo3 ↦ A.val.val 0 1) (hH J q)
+    have hbr : (h.isotropyRep J q).val = mkSo3 0 1 0 := by
       change ⁅mkSo3 1 0 0, mkSo3 0 0 1⁆ = mkSo3 0 1 0
       rw [lie_mkSo3]; apply so3_ext <;> norm_num [mkSo3]
     rw [LieHom.id_apply, show Λₘ q = 0 by simp [Λₘ, q, mkSo3], lie_zero] at hJq
-    change (h.isotropyRep J q).1.1 0 2 * 1 = 0 at hJq; rw [hbr] at hJq; norm_num [mkSo3] at hJq
+    change (h.isotropyRep J q).val.val 0 2 * 1 = 0 at hJq; rw [hbr] at hJq; norm_num [mkSo3] at hJq
 
 /-- Sharpness witness on `so(3) × so(2)`: a tilted non-`B`-orthogonal, non-symmetric reductive
 complement `(H, P')` (with `B` nondegenerate on `L`, `H`, and `P'`) refuting both pairing
@@ -804,8 +822,8 @@ theorem exists_nonorthogonal_reductive_pairing_counterexample :
       (B : LinearMap.BilinForm ℝ L) (X : H) (v : Module.Dual ℝ H) (p q : P'),
       B.IsSymm ∧ B.lieInvariant L ∧ B.Nondegenerate ∧ (B.restrict H.toSubmodule).Nondegenerate ∧
         (B.restrict P').Nondegenerate ∧ ¬ IsSymmetricDecomposition H P' ∧
-        (∀ a : H, v a = B X.1 a.1) ∧ ¬ (P' ≤ B.orthogonal H.toSubmodule) ∧
-        v (h.projLeft ⁅(p : L), (q : L)⁆) ≠ B X.1 ⁅(p : L), (q : L)⁆ ∧
+        (∀ a : H, v a = B X.val a.val) ∧ ¬ (P' ≤ B.orthogonal H.toSubmodule) ∧
+        v (h.projLeft ⁅(p : L), (q : L)⁆) ≠ B X.val ⁅(p : L), (q : L)⁆ ∧
         h.curvaturePairing LieHom.id v p q ≠ -B.restrict P' (h.isotropyRep X p) q := by
   intro L
   let B : LinearMap.BilinForm ℝ L :=
@@ -825,23 +843,23 @@ theorem exists_nonorthogonal_reductive_pairing_counterexample :
       (soTraceForm_self_eq_zero_iff.mp (by linarith))
   have hB_nd_sub : ∀ W : Submodule ℝ L, (B.restrict W).Nondegenerate := fun W ↦
     (hB_symm.restrict W).isRefl.nondegenerate_iff_separatingLeft.mpr fun u hu ↦
-      Subtype.ext (hB_negdef u.1 (hu u))
+      Subtype.ext (hB_negdef u.val (hu u))
   let H : LieSubalgebra ℝ L :=
     { carrier := { u : L | u.1 = 0 }, zero_mem' := rfl
       add_mem' := fun {u w} hu hw ↦ by change u.1 + w.1 = 0; rw [hu, hw, add_zero]
       smul_mem' := fun c {u} hu ↦ by change c • u.1 = 0; rw [hu, smul_zero]
       lie_mem' := fun {u w} hu _ ↦ by change ⁅u.1, w.1⁆ = 0; rw [hu, zero_lie] }
   let P' : Submodule ℝ L :=
-    { carrier := { u : L | u.2.1 0 1 = u.1.1 0 1 }, zero_mem' := rfl
+    { carrier := { u : L | u.2.val 0 1 = u.1.val 0 1 }, zero_mem' := rfl
       add_mem' := fun {u w} hu hw ↦ by
-        change u.2.1 0 1 + w.2.1 0 1 = u.1.1 0 1 + w.1.1 0 1
+        change u.2.val 0 1 + w.2.val 0 1 = u.1.val 0 1 + w.1.val 0 1
         exact congrArg₂ (· + ·) hu hw
-      smul_mem' := fun c {u} hu ↦ by change c * u.2.1 0 1 = c * u.1.1 0 1; rw [hu] }
+      smul_mem' := fun c {u} hu ↦ by change c * u.2.val 0 1 = c * u.1.val 0 1; rw [hu] }
   have hc : IsCompl H.toSubmodule P' := ⟨Submodule.disjoint_def.mpr fun u hu hp ↦ by
-    have h1 : u.1 = 0 := hu; change u.2.1 0 1 = u.1.1 0 1 at hp; rw [h1] at hp
+    have h1 : u.1 = 0 := hu; change u.2.val 0 1 = u.1.val 0 1 at hp; rw [h1] at hp
     exact Prod.ext h1 (so2_ext (C := 0) hp), codisjoint_iff.mpr <| eq_top_iff.mpr fun u _ ↦
-      Submodule.mem_sup.mpr ⟨(0, u.2 - mkSo2 (u.1.1 0 1)), rfl,
-        (u.1, mkSo2 (u.1.1 0 1)), rfl, Prod.ext (zero_add _) (sub_add_cancel _ _)⟩⟩
+      Submodule.mem_sup.mpr ⟨(0, u.2 - mkSo2 (u.1.val 0 1)), rfl,
+        (u.1, mkSo2 (u.1.val 0 1)), rfl, Prod.ext (zero_add _) (sub_add_cancel _ _)⟩⟩
   have hH_central : ∀ a ∈ H, ∀ x : L, ⁅a, x⁆ = 0 := fun a ha x ↦
     Prod.ext (by change ⁅a.1, x.1⁆ = 0; rw [ha, zero_lie]) (lie_so2_eq_zero a.2 x.2)
   have h : IsReductiveDecomposition H P' :=
@@ -851,30 +869,31 @@ theorem exists_nonorthogonal_reductive_pairing_counterexample :
   have htr2 : soTraceForm (Fin 2) (mkSo2 1) (mkSo2 1) = -2 := by
     rw [soTraceForm_self_eq_neg_sum_sq]; norm_num [Fin.sum_univ_two, mkSo2]
   have hnot_orth : ¬ (P' ≤ B.orthogonal H.toSubmodule) := fun hle ↦ by
-    have hz : B X.1 (mkSo3 1 0 0, mkSo2 1) = 0 := hle rfl X.1 X.2
+    have hz : B X.val (mkSo3 1 0 0, mkSo2 1) = 0 := hle rfl X.val X.property
     change soTraceForm (Fin 3) 0 _ + soTraceForm (Fin 2) (mkSo2 1) (mkSo2 1) = 0 at hz
     simp [htr2] at hz
-  have hbr : ⁅p.1, q.1⁆ = (mkSo3 (-1) 0 0, 0) :=
+  have hbr : ⁅p.val, q.val⁆ = (mkSo3 (-1) 0 0, 0) :=
     Prod.ext (by change ⁅mkSo3 0 1 0, mkSo3 0 0 1⁆ = mkSo3 (-1) 0 0
                  rw [lie_mkSo3]; apply so3_ext <;> norm_num [mkSo3]) (lie_so2_eq_zero 0 0)
   have hnot_symm : ¬ IsSymmetricDecomposition H P' := fun hs ↦ by
-    have hm : ⁅p.1, q.1⁆.1 = 0 := hs.lie_mem_left p.2 q.2
-    rw [hbr] at hm; have hc := congrArg (fun A : so (Fin 3) ℝ ↦ A.1 0 1) hm; norm_num [mkSo3] at hc
-  have hproj : h.projLeft ⁅p.1, q.1⁆ = X := by
-    have hs : ⁅p.1, q.1⁆ = X.1 + (mkSo3 (-1) 0 0, mkSo2 (-1)) := by
+    have hm : ⁅p.val, q.val⁆.1 = 0 := hs.lie_mem_left p.property q.property
+    rw [hbr] at hm; have hc :=
+        congrArg (fun A : so (Fin 3) ℝ ↦ A.val 0 1) hm; norm_num [mkSo3] at hc
+  have hproj : h.projLeft ⁅p.val, q.val⁆ = X := by
+    have hs : ⁅p.val, q.val⁆ = X.val + (mkSo3 (-1) 0 0, mkSo2 (-1)) := by
       rw [hbr]; refine Prod.ext (zero_add _).symm (so2_ext ?_)
-      change (0 : ℝ) = (mkSo2 1).1 0 1 + (mkSo2 (-1)).1 0 1; norm_num [mkSo2]
+      change (0 : ℝ) = (mkSo2 1).val 0 1 + (mkSo2 (-1)).val 0 1; norm_num [mkSo2]
     rw [hs, map_add, h.projLeft_coe_left,
       h.projLeft_apply_of_mem_right (show (mkSo3 (-1) 0 0, mkSo2 (-1)) ∈ P' from rfl), add_zero]
   have hvX : v X = -2 := by
     change soTraceForm (Fin 3) 0 0 + soTraceForm (Fin 2) (mkSo2 1) (mkSo2 1) = -2; simp [htr2]
-  have hBXbr : B X.1 ⁅p.1, q.1⁆ = 0 := by
+  have hBXbr : B X.val ⁅p.val, q.val⁆ = 0 := by
     rw [hbr]; change soTraceForm (Fin 3) 0 _ + soTraceForm (Fin 2) _ 0 = 0; simp
   refine ⟨H, P', h, B, X, v, p, q, hB_symm, hB_inv,
     hB_symm.isRefl.nondegenerate_iff_separatingLeft.mpr fun u hu ↦ hB_negdef u (hu u),
     hB_nd_sub H.toSubmodule, hB_nd_sub P', hnot_symm, fun _ ↦ rfl, hnot_orth, ?_, ?_⟩
   · rw [hproj, hvX, hBXbr]; norm_num
-  · have hiso : h.isotropyRep X p = 0 := Subtype.ext (hH_central X.1 X.2 p.1)
+  · have hiso : h.isotropyRep X p = 0 := Subtype.ext (hH_central X.val X.property p.val)
     rw [h.curvaturePairing_apply, h.curvatureMap_apply, LieHom.id_apply, map_neg, hproj, hvX,
       hiso, map_zero, LinearMap.zero_apply, neg_zero]; norm_num
 end Witnesses

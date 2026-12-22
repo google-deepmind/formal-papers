@@ -56,6 +56,11 @@ coefficient calculus. All declarations in this module are proved under standard 
   `Bifurcation.fderiv_fderiv_complementMap_shearQuadraticMap_ne_zero`,
   `Bifurcation.dividedPow_two_quadratic_witness`,
   `Bifurcation.not_eventually_pow_smul_dividedPow_linear`.
+
+## References
+
+* Ryan P. Creedon, *Existence of All Wilton Ripples of the Kawahara Equation*, arXiv:2411.13508
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

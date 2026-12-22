@@ -49,6 +49,11 @@ $A(\alpha, r)_R = A(\alpha, r)_{R, 0} \oplus A(\alpha, r)_{R, 1}$.
   `SchurSuperalgebra.exists_isOddSquareFree`, `SchurSuperalgebra.exists_not_isOddSquareFree`,
   `SchurSuperalgebra.exists_isOddSquareFreeOrbit`,
   `SchurSuperalgebra.exists_not_isOddSquareFreeOrbit`: domain-authentic nontrivial witnesses.
+
+## References
+
+* Di Wang, *Levi-type Schur-Sergeev duality for general linear super groups*, arXiv:2206.15213
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -238,7 +243,7 @@ lemma oddSquareFreeOrbitMk_def {isOdd : α → Bool} (i j : Fin r → α)
 @[simp]
 lemma val_oddSquareFreeOrbitMk {isOdd : α → Bool} (i j : Fin r → α)
     (h : IsOddSquareFree isOdd i j) :
-    (oddSquareFreeOrbitMk i j h).1 = bimultiindexOrbitMk i j := rfl
+    (oddSquareFreeOrbitMk i j h).val = bimultiindexOrbitMk i j := rfl
 
 /-- Reindexing $(i, j)$ by any permutation $\pi \in \Sigma_r$ yields the same odd-square-free
 orbit in `SchurSuperalgebra.OddSquareFreeOrbit`. -/
@@ -451,7 +456,7 @@ noncomputable def superCoalgebraCounitOnOrbit (isOdd : α → Bool) (x : OddSqua
       dsimp only at hp hq ⊢; subst hp hq
       have heq : (p₁ ∘ π = q₁ ∘ π) ↔ p₁ = q₁ :=
         ⟨fun h ↦ by ext y; simpa using congr_fun h (π.symm y), fun h ↦ by rw [h]⟩
-      simp [heq]) x.1
+      simp [heq]) x.val
 
 variable (R) in
 /-- Definitional unfolding of `SchurSuperalgebra.superCoalgebraCounitOnOrbit`. -/
@@ -465,7 +470,7 @@ lemma superCoalgebraCounitOnOrbit_def (isOdd : α → Bool) (x : OddSquareFreeOr
           dsimp only at hp hq ⊢; subst hp hq
           have heq : (p₁ ∘ π = q₁ ∘ π) ↔ p₁ = q₁ :=
             ⟨fun h ↦ by ext y; simpa using congr_fun h (π.symm y), fun h ↦ by rw [h]⟩
-          simp [heq]) x.1 := rfl
+          simp [heq]) x.val := rfl
 
 variable (R) in
 /-- Evaluating `SchurSuperalgebra.superCoalgebraCounitOnOrbit` on the orbit $[p, q]$ gives the
@@ -728,7 +733,7 @@ def orbitParity (isOdd : α → Bool) (o : OddSquareFreeOrbit r isOdd) : ZMod 2 
     (fun pq : (Fin r → α) × (Fin r → α) ↦ bimultiindexParity isOdd pq.1 pq.2)
     (fun ⟨i₁, j₁⟩ ⟨i₂, j₂⟩ ⟨π, hi, hj⟩ ↦ by
       dsimp only at hi hj ⊢; subst hi hj; exact (bimultiindexParity_comp_perm isOdd i₁ j₁ π).symm)
-    o.1
+    o.val
 
 /-- Definitional unfolding of `SchurSuperalgebra.orbitParity`. -/
 lemma orbitParity_def (isOdd : α → Bool) (o : OddSquareFreeOrbit r isOdd) :
@@ -737,7 +742,7 @@ lemma orbitParity_def (isOdd : α → Bool) (o : OddSquareFreeOrbit r isOdd) :
         (fun pq : (Fin r → α) × (Fin r → α) ↦ bimultiindexParity isOdd pq.1 pq.2)
         (fun ⟨i₁, j₁⟩ ⟨i₂, j₂⟩ ⟨π, hi, hj⟩ ↦ by
           dsimp only at hi hj ⊢; subst hi hj
-          exact (bimultiindexParity_comp_perm isOdd i₁ j₁ π).symm) o.1 := rfl
+          exact (bimultiindexParity_comp_perm isOdd i₁ j₁ π).symm) o.val := rfl
 
 /-- Evaluation of `SchurSuperalgebra.orbitParity` on the orbit of `(i, j)`. -/
 @[simp, grind =]
@@ -857,15 +862,15 @@ theorem isInternal_superCoalgebraParitySubmodule (isOdd : α → Bool) :
     by_cases hpo : orbitParity isOdd o = p
     · subst hpo
       have ho := DFunLike.congr_fun (congr_arg SuperCoalgebra.toFinsupp hfg) o
-      simp only [SuperCoalgebra.toFinsupp_add, Finsupp.coe_add, Pi.add_apply] at ho
+      simp only [SuperCoalgebra.toFinsupp_add, FunLike.coe_add, Pi.add_apply] at ho
       have hcases : orbitParity isOdd o = 0 ∨ orbitParity isOdd o = 1 := by
         simpa using CharTwo.natCast_cases (R := ZMod 2) (orbitParity isOdd o).val
       rcases hcases with h0 | h1
       · have hne1 : orbitParity isOdd o ≠ 1 := by rw [h0]; decide
-        rw [h0]; simpa [(f 1).2 o hne1, (g 1).2 o hne1] using ho
+        rw [h0]; simpa [(f 1).property o hne1, (g 1).property o hne1] using ho
       · have hne0 : orbitParity isOdd o ≠ 0 := by rw [h1]; decide
-        rw [h1]; simpa [(f 0).2 o hne0, (g 0).2 o hne0] using ho
-    · rw [(f p).2 o hpo, (g p).2 o hpo]
+        rw [h1]; simpa [(f 0).property o hne0, (g 0).property o hne0] using ho
+    · rw [(f p).property o hpo, (g p).property o hpo]
   · let x₀ : SuperCoalgebra R isOdd r := ⟨x.toFinsupp.filter fun o ↦ orbitParity isOdd o = 0⟩
     let x₁ : SuperCoalgebra R isOdd r := ⟨x.toFinsupp.filter fun o ↦ ¬ orbitParity isOdd o = 0⟩
     have hx₀ : x₀ ∈ superCoalgebraParitySubmodule R r isOdd 0 := fun o ho ↦ by simp [x₀, ho]

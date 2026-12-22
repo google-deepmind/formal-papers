@@ -659,7 +659,7 @@ theorem exists_finset_haarFun_eLpNorm_sub_le {f : ℝ → ℂ} (hf : MemLp f 2 v
               ≤ ∫ t in dyadicIco M ⌊x / (2 : ℝ) ^ M⌋, ‖g t‖ := norm_integral_le_integral_norm _
             _ ≤ ∫ t : ℝ, ‖g t‖ := setIntegral_le_integral hg_int.norm
                 (Filter.Eventually.of_forall fun _ ↦ norm_nonneg _)
-        exact pow_le_pow_left' (ENNReal.ofReal_le_ofReal hbd) 2
+        exact pow_le_pow_left (ENNReal.ofReal_le_ofReal hbd) 2
       · rw [dyadicProj_eq_zero_of_outside hM_supp le_rfl hx, eNorm_zero, zero_pow two_ne_zero]
         exact bot_le
     have hlint : ∫⁻ x : ℝ, ‖dyadicProj M g x‖ₑ ^ 2 ≤ ENNReal.ofReal ((δ / 3) ^ 2) := by
@@ -739,7 +739,7 @@ theorem exists_finset_haarFun_eLpNorm_sub_le {f : ℝ → ℂ} (hf : MemLp f 2 v
                 rw [setIntegral_const, smul_eq_mul, Measure.real_def, volume_dyadicIco,
                   ENNReal.toReal_ofReal h2L.le]
                 field_simp [h2L.ne']
-        exact pow_le_pow_left' (ENNReal.ofReal_le_ofReal hbd) 2
+        exact pow_le_pow_left (ENNReal.ofReal_le_ofReal hbd) 2
       · have hgx0 : g x = 0 := by
           by_contra hne; exact hx (hM_supp x hne)
         rw [hgx0, dyadicProj_eq_zero_of_outside hM_supp hLM hx, sub_self, eNorm_zero,
@@ -936,8 +936,9 @@ theorem memLp_two_lipschitzCauchyOp_of_compact_bdd {L₀ : ℝ≥0} {φ : ℝ �
       (hf_meas.comp measurable_snd)
   have hT_meas : Measurable (lipschitzCauchyOp φ ε f) :=
     hK_meas.stronglyMeasurable.integral_prod_right.measurable
-  rw [MemLp, eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) (by norm_num)
-    hT_meas.aestronglyMeasurable]
+  rw [memLp_iff_eLpNorm_of_ne_zero (by norm_num),
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) (by norm_num)
+      hT_meas.aestronglyMeasurable]
   simp only [ENNReal.toReal_ofNat, ENNReal.rpow_two]
   have hbound_near : ∀ x : ℝ, ‖lipschitzCauchyOp φ ε f x‖ ≤ 2 * R * M * ε⁻¹ := by
     intro x

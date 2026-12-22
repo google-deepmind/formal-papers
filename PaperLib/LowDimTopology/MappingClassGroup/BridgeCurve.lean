@@ -28,7 +28,7 @@ curves, and establishes their transverse axis intersections with the adjacent ha
   `axesIntersect_bridgeElt_handleDual_left`, `axesIntersect_conj_bridgeElt_handleDual_right`.
 
 *
-  (`\label{sec:bridge-curve}`, `\label{subsec:bridge-curves}`).
+.
 
 ## References
 
@@ -36,6 +36,8 @@ curves, and establishes their transverse axis intersections with the adjacent ha
   Mathematics 106, Birkhäuser Boston, Ch. 1 and Ch. 4. DOI: `10.1007/978-0-8176-4992-0`.
 * B. Farb and D. Margalit (2012), *A Primer on Mapping Class Groups*, Princeton Mathematical
   Series 49, Princeton Univ. Press, Ch. 1 (Sec. 1.2). DOI: `10.1515/9781400839049`.
+* Greg McShane, *Geodesic intersections and isoxial Fuchsian groups*, arXiv:1709.08958 (2017)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -302,7 +304,7 @@ private lemma not_mem_diskChord_of_boundary_ne' {N : ℕ} (hN : 0 < N)
       exact hxb (diskBoundaryPt_injective_on hN hb0 hbN hx0 hxN hu).symm
     · exact diskBoundaryPt_not_mem_ball' N x (hu ▸ diskChord_mem_ball
         (fun h ↦ hab (diskBoundaryPt_injective_on hN ha0 haN hb0 hbN h))
-        (lt_of_le_of_ne u.2.1 (Ne.symm hu0)) (lt_of_le_of_ne u.2.2 hu1))
+        (lt_of_le_of_ne u.property.1 (Ne.symm hu0)) (lt_of_le_of_ne u.property.2 hu1))
 
 private lemma bridge_nonVertex {g : ℕ} (hg : 2 ≤ g) {a b : ℝ}
     (ha0 : 0 ≤ a) (haN : a < (4 * g : ℕ)) (hb0 : 0 ≤ b) (hbN : b < (4 * g : ℕ))
@@ -337,7 +339,7 @@ private lemma diskChord_eq_polygonArc_imp {g : ℕ} (hg : 2 ≤ g) {a b : ℝ}
     by_contra hpos
     exact ((diskBoundaryPt_eq_polygonArc (4 * g) m r) ▸
       diskBoundaryPt_not_mem_ball' (4 * g) ((m : ℝ) + (r : ℝ)))
-      (hx_arc ▸ diskChord_mem_ball hne_pt (lt_of_le_of_ne u.2.1 (Ne.symm hpos)) hu1)
+      (hx_arc ▸ diskChord_mem_ball hne_pt (lt_of_le_of_ne u.property.1 (Ne.symm hpos)) hu1)
   have hx_pt : diskChord (4 * g) a b u = diskBoundaryPt (4 * g) a := by
     rw [show u = ⟨0, le_rfl, zero_le_one⟩ from Subtype.ext hu0, diskChord_zero]
   have hmN : (m.val : ℝ) + 1 ≤ (4 * g : ℕ) := by exact_mod_cast (m.isLt : m.val + 1 ≤ 4 * g)
@@ -641,22 +643,22 @@ private def forwardRayPath' {g : PSL(2, ℝ)} (hg : IsHyperbolic g) {c : ℝ →
       have hden : Tendsto (fun v : unitInterval ↦ 1 - (v : ℝ)) (𝓝[≠] 1) (𝓝[>] 0) :=
         tendsto_nhdsWithin_iff.2
           ⟨by simpa [sub_self] using (tendsto_const_nhds (x := (1 : ℝ))).sub
-                ((continuous_subtype_val.tendsto (1 : unitInterval)).mono_left nhdsWithin_le_nhds),
+                ((continuous_subtypeVal.tendsto (1 : unitInterval)).mono_left nhdsWithin_le_nhds),
            by filter_upwards [self_mem_nhdsWithin] with v hv1
-              exact sub_pos.2 (lt_of_le_of_ne v.2.2 fun h ↦ hv1 (Subtype.ext h))⟩
+              exact sub_pos.2 (lt_of_le_of_ne v.property.2 fun h ↦ hv1 (Subtype.ext h))⟩
       have htop :
           Tendsto (fun v : unitInterval ↦ t₀ + (v : ℝ) / (1 - (v : ℝ)))
             (𝓝[≠] 1) atTop :=
         tendsto_const_nhds.add_atTop
-          ((((continuous_subtype_val.tendsto (1 : unitInterval)).mono_left
+          ((((continuous_subtypeVal.tendsto (1 : unitInterval)).mono_left
           nhdsWithin_le_nhds).pos_mul_atTop zero_lt_one
             (tendsto_inv_nhdsGT_zero.comp hden)).congr fun _ ↦ (div_eq_mul_inv _ _).symm)
       exact ((tendsto_discCoordinate_I_equivariant_atTop hg hc_cont hc_eq).comp htop).congr'
         (by filter_upwards [self_mem_nhdsWithin] with v hv1; simp [mem_compl_singleton_iff.1 hv1])
     · exact ((continuous_discCoordinate UpperHalfPlane.I).continuousAt.comp
         (hc_cont.continuousAt.comp ((continuousAt_const (y := t₀)).add
-          (continuous_subtype_val.continuousAt.div
-            ((continuousAt_const (y := (1 : ℝ))).sub continuous_subtype_val.continuousAt)
+          (continuous_subtypeVal.continuousAt.div
+            ((continuousAt_const (y := (1 : ℝ))).sub continuous_subtypeVal.continuousAt)
             (sub_ne_zero.2 fun h ↦ hu1 (Subtype.ext h.symm)))))).congr
         (by filter_upwards [isOpen_ne.mem_nhds hu1] with v hv1; simp [hv1])
 
@@ -673,7 +675,8 @@ private lemma forwardRayPath'_range_subset {g : PSL(2, ℝ)} (hg : IsHyperbolic 
   · exact Or.inl (by rw [hv]; exact (forwardRayPath' hg hc hce t₀).target)
   · right; simp only [forwardRayPath', Path.coe_mk_mk, hv, ↓reduceIte]
     have hdiv : 0 ≤ (v : ℝ) / (1 - (v : ℝ)) :=
-      div_nonneg v.2.1 (sub_pos.2 (lt_of_le_of_ne v.2.2 fun h ↦ hv (Subtype.ext h))).le
+      div_nonneg v.property.1 (sub_pos.2 (lt_of_le_of_ne v.property.2 fun h ↦ hv
+          (Subtype.ext h))).le
     exact ⟨c (t₀ + (v : ℝ) / (1 - (v : ℝ))),
       ⟨_, by change t₀ ≤ _; linarith, rfl⟩, rfl⟩
 

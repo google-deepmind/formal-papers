@@ -64,6 +64,8 @@ $d : X \to X \to [0, \infty]$. All results are proved unconditionally under stan
   `doi:10.1112/plms/s3-13.1.71`.
 * S. A. Melikhov, *Metrizable uniform spaces*, 2011.
 * R. Engelking, *General Topology*, 2nd ed., Heldermann Verlag, 1989, ISBN 3-88538-006-4.
+* César López-Pastor, Tatiana Pedraza, Jesús Rodríguez-López, *Quasi-pseudometric modular spaces
+  as $\mathscr{Q}$-categories*, arXiv:2604.27588 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -260,17 +262,18 @@ theorem exists_antitone_triple_comp_seq_of_countable_base {𝒰 ℬ : Set (Set (
   obtain ⟨B, hB_eq⟩ := hcnt.exists_eq_range hne
   have hB_mem : ∀ n, B n ∈ 𝒰 := fun n ↦ hℬ.subset (hB_eq ▸ Set.mem_range_self n)
   let seq : ℕ → {W : Set (X × X) // W ∈ 𝒰} := Nat.rec ⟨B 0, hB_mem 0⟩ fun n prev ↦
-    let h := exists_triple_comp_subset h𝒰 (h𝒰.isPreUniformity.inter_mem prev.2 (hB_mem (n + 1)))
+    let h := exists_triple_comp_subset h𝒰 (h𝒰.isPreUniformity.inter_mem prev.property (hB_mem
+        (n + 1)))
     ⟨h.choose, h.choose_spec.1⟩
-  have hseq_sub : ∀ n, (seq (n + 1)).1 ⊆ (seq n).1 ∩ B (n + 1) := fun n ↦
-    (exists_triple_comp_subset h𝒰 (h𝒰.isPreUniformity.inter_mem (seq n).2
+  have hseq_sub : ∀ n, (seq (n + 1)).val ⊆ (seq n).val ∩ B (n + 1) := fun n ↦
+    (exists_triple_comp_subset h𝒰 (h𝒰.isPreUniformity.inter_mem (seq n).property
       (hB_mem (n + 1)))).choose_spec.2.1
   have hseq_comp : ∀ n,
-      entourageComp (seq (n + 1)).1 (entourageComp (seq (n + 1)).1 (seq (n + 1)).1) ⊆
-        (seq n).1 ∩ B (n + 1) := fun n ↦
-    (exists_triple_comp_subset h𝒰 (h𝒰.isPreUniformity.inter_mem (seq n).2
+      entourageComp (seq (n + 1)).val (entourageComp (seq (n + 1)).val (seq (n + 1)).val) ⊆
+        (seq n).val ∩ B (n + 1) := fun n ↦
+    (exists_triple_comp_subset h𝒰 (h𝒰.isPreUniformity.inter_mem (seq n).property
       (hB_mem (n + 1)))).choose_spec.2.2
-  refine ⟨fun n ↦ (seq n).1, fun n ↦ (seq n).2, ?_, ?_, ?_⟩
+  refine ⟨fun n ↦ (seq n).val, fun n ↦ (seq n).property, ?_, ?_, ?_⟩
   · exact antitone_nat_of_succ_le fun n ↦ (hseq_sub n).trans Set.inter_subset_left
   · exact fun n ↦ (hseq_comp n).trans Set.inter_subset_left
   · intro V hV
@@ -604,12 +607,12 @@ theorem extQuasiPseudometricLtEntourage_mono {d : X → X → ℝ≥0∞} {ε₁
 
 /-- The entourage base $\{[d]_{<r} \mid r > 0\}$ associated to $d : X \to X \to [0, \infty]$. -/
 @[expose] def extQuasiPseudometricEntourageBase (d : X → X → ℝ≥0∞) : Set (Set (X × X)) :=
-  Set.range fun r : {r : ℝ // 0 < r} ↦ extQuasiPseudometricLtEntourage d r.1
+  Set.range fun r : {r : ℝ // 0 < r} ↦ extQuasiPseudometricLtEntourage d r.val
 
 /-- Definitional unfolding of `extQuasiPseudometricEntourageBase`. -/
 lemma extQuasiPseudometricEntourageBase_def (d : X → X → ℝ≥0∞) :
     extQuasiPseudometricEntourageBase d =
-      Set.range fun r : {r : ℝ // 0 < r} ↦ extQuasiPseudometricLtEntourage d r.1 := rfl
+      Set.range fun r : {r : ℝ // 0 < r} ↦ extQuasiPseudometricLtEntourage d r.val := rfl
 
 /-- Membership in `extQuasiPseudometricEntourageBase d`. -/
 @[simp, grind =]

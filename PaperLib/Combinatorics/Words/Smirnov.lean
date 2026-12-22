@@ -54,6 +54,12 @@ words:
 - `List.collapse_runLengths_witness`, `List.card_smirnovWords_witness_one_two_one`,
   `List.card_smirnovWords_witness_two_two`, `List.card_smirnovWords_witness_one_three`:
   concrete non-vacuity and enumeration witnesses.
+
+## References
+
+* Harry Hylock, Karl Michael Schmidt, Matthew C. Lettington, *Counts of Hamiltonian Paths and
+  Cycles for Complete Multipartite Graphs*, arXiv:2610.06644 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -402,7 +408,7 @@ theorem count_expandRuns [DecidableEq α] (c : List α) (ρ : Fin c.length → �
         (∑ t : Fin (b :: c).length with (b :: c)[t] = a, ρ t) =
           (if b = a then ρ 0 else 0) + ∑ t : Fin c.length with c[t] = a, ρ t.succ := by
       rw [Finset.sum_filter, Finset.sum_filter]
-      change (∑ t : Fin (c.length + 1), if (b :: c)[t.1] = a then ρ t else 0) = _
+      change (∑ t : Fin (c.length + 1), if (b :: c)[t.val] = a then ρ t else 0) = _
       rw [Fin.sum_univ_succ]
       rfl
     rw [hsum]
@@ -432,7 +438,7 @@ private theorem getElem_eq_of_eq {β : Type*} {l₁ l₂ : List β} (h : l₁ = 
 
 @[simp, grind =]
 theorem expandRuns_runLengths [DecidableEq α] (l : List α) :
-    expandRuns l.collapse (fun t ↦ l.runLengths[t.1]'(by rw [runLengths_length]; exact t.isLt)) =
+    expandRuns l.collapse (fun t ↦ l.runLengths[t.val]'(by rw [runLengths_length]; exact t.isLt)) =
       l := by
   induction l using List.twoStepInduction with
   | nil => simp
@@ -452,11 +458,11 @@ theorem expandRuns_runLengths [DecidableEq α] (l : List α) :
       have hlen := runLengths_length (b :: t)
       rw [hks, hcs, length_cons, length_cons, Nat.succ.injEq] at hlen
       exact hlen
-    have ih' : replicate k b ++ expandRuns cs (fun u ↦ ks[u.1]'(by rw [hlen_cs]; exact u.isLt)) =
+    have ih' : replicate k b ++ expandRuns cs (fun u ↦ ks[u.val]'(by rw [hlen_cs]; exact u.isLt)) =
         b :: t := by
       have hsub := expandRuns_congr hcs
-        (ρ₁ := fun u ↦ (b :: t).runLengths[u.1]'(by rw [runLengths_length]; exact u.isLt))
-        (ρ₂ := fun u : Fin (b :: cs).length ↦ (k :: ks)[u.1]'(by
+        (ρ₁ := fun u ↦ (b :: t).runLengths[u.val]'(by rw [runLengths_length]; exact u.isLt))
+        (ρ₂ := fun u : Fin (b :: cs).length ↦ (k :: ks)[u.val]'(by
           have := u.isLt; simp only [length_cons] at this ⊢; omega))
         (fun u ↦ getElem_eq_of_eq hks _ _)
       rw [expandRuns_cons] at hsub
@@ -468,9 +474,9 @@ theorem expandRuns_runLengths [DecidableEq α] (l : List α) :
       have hrl : (a :: a :: t).runLengths = (k + 1) :: ks := by
         rw [runLengths_cons_cons, ite_eq_left rfl, hks]
       have hstep := expandRuns_congr hcol
-        (ρ₁ := fun u ↦ (a :: a :: t).runLengths[u.1]'(by rw [runLengths_length]; exact u.isLt))
+        (ρ₁ := fun u ↦ (a :: a :: t).runLengths[u.val]'(by rw [runLengths_length]; exact u.isLt))
         (ρ₂ := fun u : Fin (a :: cs).length ↦
-          ((k + 1) :: ks)[u.1]'(by have := u.isLt; simp only [length_cons] at this ⊢; omega))
+          ((k + 1) :: ks)[u.val]'(by have := u.isLt; simp only [length_cons] at this ⊢; omega))
         (fun u ↦ getElem_eq_of_eq hrl _ _)
       rw [hstep, expandRuns_cons]
       simp only [getElem_cons_zero, Fin.val_zero, getElem_cons_succ, Fin.val_succ,
@@ -481,9 +487,9 @@ theorem expandRuns_runLengths [DecidableEq α] (l : List α) :
       have hrl : (a :: b :: t).runLengths = 1 :: k :: ks := by
         rw [runLengths_cons_cons, ite_eq_right hab, hks]
       have hstep := expandRuns_congr hcol
-        (ρ₁ := fun u ↦ (a :: b :: t).runLengths[u.1]'(by rw [runLengths_length]; exact u.isLt))
+        (ρ₁ := fun u ↦ (a :: b :: t).runLengths[u.val]'(by rw [runLengths_length]; exact u.isLt))
         (ρ₂ := fun u : Fin (a :: b :: cs).length ↦
-          (1 :: k :: ks)[u.1]'(by have := u.isLt; simp only [length_cons] at this ⊢; omega))
+          (1 :: k :: ks)[u.val]'(by have := u.isLt; simp only [length_cons] at this ⊢; omega))
         (fun u ↦ getElem_eq_of_eq hrl _ _)
       rw [hstep, expandRuns_cons, expandRuns_cons]
       simp only [getElem_cons_zero, Fin.val_zero, getElem_cons_succ, Fin.val_succ,
@@ -522,38 +528,39 @@ def collapseFiberEquiv {ι : Type*} [DecidableEq ι] (n : ι → ℕ) (c : List 
         (∀ t, 1 ≤ ρ t) ∧ ∀ i, (∑ t : Fin c.length with c[t] = i, ρ t) = n i} where
   toFun l :=
     let ρ : Fin c.length → ℕ := fun t ↦
-      l.1.runLengths[t.1]'(by rw [runLengths_length, l.2.2]; exact t.isLt)
-    ⟨ρ, fun t ↦ one_le_of_mem_runLengths l.1 (getElem_mem _), fun i ↦ by
-      have hexp : expandRuns c ρ = l.1 := by
+      l.val.runLengths[t.val]'(by rw [runLengths_length, l.property.2]; exact t.isLt)
+    ⟨ρ, fun t ↦ one_le_of_mem_runLengths l.val (getElem_mem _), fun i ↦ by
+      have hexp : expandRuns c ρ = l.val := by
         calc
-          expandRuns c ρ = expandRuns l.1.collapse
-              (fun t ↦ l.1.runLengths[t.1]'(by rw [runLengths_length]; exact t.isLt)) :=
-            expandRuns_congr l.2.2.symm fun _ ↦ rfl
-          _ = l.1 := expandRuns_runLengths l.1
-      rw [← count_expandRuns, hexp, l.2.1 i]⟩
+          expandRuns c ρ = expandRuns l.val.collapse
+              (fun t ↦ l.val.runLengths[t.val]'(by rw [runLengths_length]; exact t.isLt)) :=
+            expandRuns_congr l.property.2.symm fun _ ↦ rfl
+          _ = l.val := expandRuns_runLengths l.val
+      rw [← count_expandRuns, hexp, l.property.1 i]⟩
   invFun ρ :=
-    ⟨expandRuns c ρ.1, fun i ↦ by rw [count_expandRuns, ρ.2.2 i],
-      collapse_expandRuns hc ρ.2.1⟩
+    ⟨expandRuns c ρ.val, fun i ↦ by rw [count_expandRuns, ρ.property.2 i],
+      collapse_expandRuns hc ρ.property.1⟩
   left_inv l := by
     apply Subtype.ext
     calc
-      expandRuns c (fun t ↦ l.1.runLengths[t.1]'(by rw [runLengths_length, l.2.2]; exact t.isLt))
-          = expandRuns l.1.collapse
-              (fun t ↦ l.1.runLengths[t.1]'(by rw [runLengths_length]; exact t.isLt)) :=
-            expandRuns_congr l.2.2.symm fun _ ↦ rfl
-      _ = l.1 := expandRuns_runLengths l.1
+      expandRuns c
+          (fun t ↦ l.val.runLengths[t.val]'(by rw [runLengths_length, l.property.2]; exact t.isLt))
+          = expandRuns l.val.collapse
+              (fun t ↦ l.val.runLengths[t.val]'(by rw [runLengths_length]; exact t.isLt)) :=
+            expandRuns_congr l.property.2.symm fun _ ↦ rfl
+      _ = l.val := expandRuns_runLengths l.val
   right_inv ρ := by
     apply Subtype.ext
     funext t
-    have hrl := runLengths_expandRuns hc ρ.2.1
+    have hrl := runLengths_expandRuns hc ρ.property.1
     simp [hrl]
 
 @[simp, grind =]
 theorem collapseFiberEquiv_apply_val {ι : Type*} [DecidableEq ι] (n : ι → ℕ) (c : List ι)
     (hc : c.IsChain (· ≠ ·)) (l : {l : List ι // (∀ i, l.count i = n i) ∧ l.collapse = c})
     (t : Fin c.length) :
-    (collapseFiberEquiv n c hc l).1 t =
-      l.1.runLengths[t.1]'(by rw [runLengths_length, l.2.2]; exact t.isLt) :=
+    (collapseFiberEquiv n c hc l).val t =
+      l.val.runLengths[t.val]'(by rw [runLengths_length, l.property.2]; exact t.isLt) :=
   rfl
 
 @[simp, grind =]
@@ -561,7 +568,7 @@ theorem collapseFiberEquiv_symm_apply_val {ι : Type*} [DecidableEq ι] (n : ι 
     (hc : c.IsChain (· ≠ ·))
     (ρ : {ρ : Fin c.length → ℕ //
       (∀ t, 1 ≤ ρ t) ∧ ∀ i, (∑ t : Fin c.length with c[t] = i, ρ t) = n i}) :
-    ((collapseFiberEquiv n c hc).symm ρ).1 = expandRuns c ρ.1 :=
+    ((collapseFiberEquiv n c hc).symm ρ).val = expandRuns c ρ.val :=
   rfl
 
 private theorem getElem_congr_idx {β : Type*} {l : List β} {i j : ℕ} (h : i = j)
@@ -584,7 +591,7 @@ def runPosCompositionsEquiv {ι : Type*} [DecidableEq ι] (n : ι → ℕ) (c : 
       rw [Finset.card_filter, count_cons]
       have hsum : (∑ t : Fin (a :: c).length, if (a :: c)[t] = i then 1 else 0) =
           (if a = i then 1 else 0) + ∑ t : Fin c.length, if c[t] = i then 1 else 0 := by
-        change (∑ t : Fin (c.length + 1), if (a :: c)[t.1] = i then 1 else 0) = _
+        change (∑ t : Fin (c.length + 1), if (a :: c)[t.val] = i then 1 else 0) = _
         rw [Fin.sum_univ_succ]
         rfl
       rw [hsum, ← Finset.card_filter, ih]
@@ -592,67 +599,69 @@ def runPosCompositionsEquiv {ι : Type*} [DecidableEq ι] (n : ι → ℕ) (c : 
   let S (i : ι) : Finset (Fin c.length) := Finset.univ.filter fun t : Fin c.length ↦ c[t] = i
   let e (i : ι) : Fin (c.count i) ≃o S i := (S i).orderIsoOfFin (card_filter_eq i)
   { toFun := fun ρ i ↦
-      ⟨ofFn (fun j : Fin (c.count i) ↦ ρ.1 (e i j).1), by
+      ⟨ofFn (fun j : Fin (c.count i) ↦ ρ.val (e i j).val), by
         rw [Combinatorics.mem_posCompositionsOfLength_iff]
         refine ⟨length_ofFn, fun k hk ↦ ?_, ?_⟩
         · rcases mem_ofFn.mp hk with ⟨j, rfl⟩
-          exact ρ.2.1 (e i j).1
+          exact ρ.property.1 (e i j).val
         · rw [sum_ofFn]
           calc
-            ∑ j : Fin (c.count i), ρ.1 (e i j).1
-                = ∑ t : S i, ρ.1 t.1 := Fintype.sum_equiv (e i).toEquiv _ _ fun _ ↦ rfl
-            _ = ∑ t ∈ S i, ρ.1 t := Finset.sum_coe_sort (S i) ρ.1
-            _ = n i := ρ.2.2 i⟩
+            ∑ j : Fin (c.count i), ρ.val (e i j).val
+                = ∑ t : S i, ρ.val t.val := Fintype.sum_equiv (e i).toEquiv _ _ fun _ ↦ rfl
+            _ = ∑ t ∈ S i, ρ.val t := Finset.sum_coe_sort (S i) ρ.val
+            _ = n i := ρ.property.2 i⟩
     invFun := fun f ↦
       ⟨fun t ↦
         let i := c[t]
         let j : Fin (c.count i) := (e i).symm ⟨t, Finset.mem_filter.mpr ⟨Finset.mem_univ _, rfl⟩⟩
-        (f i).1[j.1]'(by
-          have hlen := (Combinatorics.mem_posCompositionsOfLength_iff.mp (f i).2).1
+        (f i).val[j.val]'(by
+          have hlen := (Combinatorics.mem_posCompositionsOfLength_iff.mp (f i).property).1
           omega),
         fun t ↦ by
           dsimp only
-          exact (Combinatorics.mem_posCompositionsOfLength_iff.mp (f c[t]).2).2.1 _
+          exact (Combinatorics.mem_posCompositionsOfLength_iff.mp (f c[t]).property).2.1 _
             (getElem_mem _),
         fun i ↦ by
-          have hsum_f : (f i).1.sum = n i :=
-            (Combinatorics.mem_posCompositionsOfLength_iff.mp (f i).2).2.2
-          have hlen_f : (f i).1.length = c.count i :=
-            (Combinatorics.mem_posCompositionsOfLength_iff.mp (f i).2).1
+          have hsum_f : (f i).val.sum = n i :=
+            (Combinatorics.mem_posCompositionsOfLength_iff.mp (f i).property).2.2
+          have hlen_f : (f i).val.length = c.count i :=
+            (Combinatorics.mem_posCompositionsOfLength_iff.mp (f i).property).1
           have hcong : ∀ (t : Fin c.length) (i₁ i₂ : ι) (h12 : i₁ = i₂)
               (ht₁ : t ∈ S i₁) (ht₂ : t ∈ S i₂),
-              (f i₁).1[((e i₁).symm ⟨t, ht₁⟩).1]'(by
-                have := (Combinatorics.mem_posCompositionsOfLength_iff.mp (f i₁).2).1
+              (f i₁).val[((e i₁).symm ⟨t, ht₁⟩).val]'(by
+                have := (Combinatorics.mem_posCompositionsOfLength_iff.mp (f i₁).property).1
                 omega) =
-              (f i₂).1[((e i₂).symm ⟨t, ht₂⟩).1]'(by
-                have := (Combinatorics.mem_posCompositionsOfLength_iff.mp (f i₂).2).1
+              (f i₂).val[((e i₂).symm ⟨t, ht₂⟩).val]'(by
+                have := (Combinatorics.mem_posCompositionsOfLength_iff.mp (f i₂).property).1
                 omega) := by
             intro t i₁ i₂ h12 ht₁ ht₂
             subst h12
             rfl
           calc
             ∑ t ∈ S i,
-                (f c[t]).1[((e c[t]).symm ⟨t, Finset.mem_filter.mpr ⟨Finset.mem_univ _, rfl⟩⟩).1]'
+                (f c[t]).val[((e c[t]).symm
+                    ⟨t, Finset.mem_filter.mpr ⟨Finset.mem_univ _, rfl⟩⟩).val]'
                   (by
-                    have := (Combinatorics.mem_posCompositionsOfLength_iff.mp (f c[t]).2).1
+                    have := (Combinatorics.mem_posCompositionsOfLength_iff.mp (f c[t]).property).1
                     omega)
               = ∑ t : S i,
-                  (f c[t.1]).1[((e c[t.1]).symm
-                      ⟨t.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, rfl⟩⟩).1]'
+                  (f c[t.val]).val[((e c[t.val]).symm
+                      ⟨t.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, rfl⟩⟩).val]'
                     (by
-                      have := (Combinatorics.mem_posCompositionsOfLength_iff.mp (f c[t.1]).2).1
+                      have :=
+                        (Combinatorics.mem_posCompositionsOfLength_iff.mp (f c[t.val]).property).1
                       omega) := (Finset.sum_coe_sort (S i) _).symm
-            _ = ∑ j : Fin (c.count i), (f i).1[j.1]'(by omega) := by
+            _ = ∑ j : Fin (c.count i), (f i).val[j.val]'(by omega) := by
               refine (Fintype.sum_equiv (e i).toEquiv _ _ fun j ↦ ?_).symm
-              have hmem : (e i j).1 ∈ S i := (e i j).2
-              have hcol : c[(e i j).1] = i := (Finset.mem_filter.mp hmem).2
+              have hmem : (e i j).val ∈ S i := (e i j).property
+              have hcol : c[(e i j).val] = i := (Finset.mem_filter.mp hmem).2
               dsimp only [RelIso.coe_fn_toEquiv]
-              have hsymm : j = (e i).symm ⟨(e i j).1, hmem⟩ := ((e i).symm_apply_apply j).symm
-              have hstep := hcong (e i j).1 i c[(e i j).1] hcol.symm hmem
+              have hsymm : j = (e i).symm ⟨(e i j).val, hmem⟩ := ((e i).symm_apply_apply j).symm
+              have hstep := hcong (e i j).val i c[(e i j).val] hcol.symm hmem
                 (Finset.mem_filter.mpr ⟨Finset.mem_univ _, rfl⟩)
               exact (getElem_congr_idx (congrArg Fin.val hsymm) _ _).trans hstep
-            _ = (f i).1.sum := by
-              rw [← sum_ofFn (f := fun j : Fin (c.count i) ↦ (f i).1[j.1]'(by omega))]
+            _ = (f i).val.sum := by
+              rw [← sum_ofFn (f := fun j : Fin (c.count i) ↦ (f i).val[j.val]'(by omega))]
               congr 1
               refine ext_getElem (by simp [hlen_f]) fun k hk₁ hk₂ ↦ by simp
             _ = n i := hsum_f⟩
@@ -664,30 +673,31 @@ def runPosCompositionsEquiv {ι : Type*} [DecidableEq ι] (n : ι → ℕ) (c : 
     right_inv := fun f ↦ by
       funext i
       apply Subtype.ext
-      have hlen : (f i).1.length = c.count i :=
-        (Combinatorics.mem_posCompositionsOfLength_iff.mp (f i).2).1
+      have hlen : (f i).val.length = c.count i :=
+        (Combinatorics.mem_posCompositionsOfLength_iff.mp (f i).property).1
       have hcong : ∀ (t : Fin c.length) (i₁ i₂ : ι) (h12 : i₁ = i₂)
           (ht₁ : t ∈ S i₁) (ht₂ : t ∈ S i₂),
-          (f i₁).1[((e i₁).symm ⟨t, ht₁⟩).1]'(by
-            have := (Combinatorics.mem_posCompositionsOfLength_iff.mp (f i₁).2).1
+          (f i₁).val[((e i₁).symm ⟨t, ht₁⟩).val]'(by
+            have := (Combinatorics.mem_posCompositionsOfLength_iff.mp (f i₁).property).1
             omega) =
-          (f i₂).1[((e i₂).symm ⟨t, ht₂⟩).1]'(by
-            have := (Combinatorics.mem_posCompositionsOfLength_iff.mp (f i₂).2).1
+          (f i₂).val[((e i₂).symm ⟨t, ht₂⟩).val]'(by
+            have := (Combinatorics.mem_posCompositionsOfLength_iff.mp (f i₂).property).1
             omega) := by
         intro t i₁ i₂ h12 ht₁ ht₂
         subst h12
         rfl
       have hfn :
           (fun j : Fin (c.count i) ↦
-            (f c[(e i j).1]).1[((e c[(e i j).1]).symm
-              ⟨(e i j).1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, rfl⟩⟩).1]'(by
-                have := (Combinatorics.mem_posCompositionsOfLength_iff.mp (f c[(e i j).1]).2).1
+            (f c[(e i j).val]).val[((e c[(e i j).val]).symm
+              ⟨(e i j).val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, rfl⟩⟩).val]'(by
+                have := (Combinatorics.mem_posCompositionsOfLength_iff.mp
+                  (f c[(e i j).val]).property).1
                 omega)) =
-          fun j : Fin (c.count i) ↦ (f i).1[j.1]'(by omega) := by
+          fun j : Fin (c.count i) ↦ (f i).val[j.val]'(by omega) := by
         funext j
-        have hmem : (e i j).1 ∈ S i := (e i j).2
-        have hcol : c[(e i j).1] = i := (Finset.mem_filter.mp hmem).2
-        rw [hcong (e i j).1 c[(e i j).1] i hcol
+        have hmem : (e i j).val ∈ S i := (e i j).property
+        have hcol : c[(e i j).val] = i := (Finset.mem_filter.mp hmem).2
+        rw [hcong (e i j).val c[(e i j).val] i hcol
           (Finset.mem_filter.mpr ⟨Finset.mem_univ _, rfl⟩) hmem]
         simp
       dsimp only
@@ -784,7 +794,7 @@ theorem mem_coloredWords_iff {ι : Type*} [Fintype ι] [DecidableEq ι] (n : ι 
     have hlen : l.length = ∑ i, n i := by
       rw [length_eq_sum_count]
       exact Finset.sum_congr rfl fun i _ ↦ hl i
-    let μ : Fin (∑ i, n i) → ι := fun j ↦ l[j.1]'(by omega)
+    let μ : Fin (∑ i, n i) → ι := fun j ↦ l[j.val]'(by omega)
     have hofFn : ofFn μ = l := ext_getElem (by simp [hlen]) fun k hk₁ hk₂ ↦ by simp [μ]
     refine ⟨μ, fun i ↦ ?_, hofFn⟩
     rw [← count_ofFn_eq, hofFn, hl i]
@@ -805,19 +815,19 @@ theorem card_coloredWords {ι : Type*} [Fintype ι] [DecidableEq ι] (n : ι →
     rw [coloredWords, Finset.card_image_of_injective _ ofFn_injective]
   let equivPartition :
       S ≃ {ν : Fin L → Fin N // ∀ k : Fin N, #{j | ν j = k} = w k} :=
-    { toFun := fun μ ↦ ⟨e ∘ μ.1, fun k ↦ by
-        have hμ := (Finset.mem_filter.mp μ.2).2 (e.symm k)
+    { toFun := fun μ ↦ ⟨e ∘ μ.val, fun k ↦ by
+        have hμ := (Finset.mem_filter.mp μ.property).2 (e.symm k)
         convert hμ using 2
         ext j
         simp [e.eq_symm_apply, eq_comm]⟩
-      invFun := fun ν ↦ ⟨e.symm ∘ ν.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun i ↦ by
-        have hν := ν.2 (e i)
+      invFun := fun ν ↦ ⟨e.symm ∘ ν.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun i ↦ by
+        have hν := ν.property (e i)
         convert hν using 2
         · ext j
           simp [e.symm_apply_eq]
         · simp⟩⟩
-      left_inv := fun μ ↦ Subtype.ext (funext fun j ↦ e.symm_apply_apply (μ.1 j))
-      right_inv := fun ν ↦ Subtype.ext (funext fun j ↦ e.apply_symm_apply (ν.1 j)) }
+      left_inv := fun μ ↦ Subtype.ext (funext fun j ↦ e.symm_apply_apply (μ.val j))
+      right_inv := fun ν ↦ Subtype.ext (funext fun j ↦ e.apply_symm_apply (ν.val j)) }
   have hmult : Nat.multinomial Finset.univ w = Nat.multinomial Finset.univ n := by
     simp only [Nat.multinomial]
     congr 1
@@ -965,9 +975,9 @@ theorem card_filter_coloredWords_eq_sum_smirnovWords {ι : Type*} [Fintype ι] [
         Fintype.card {l : List ι // (∀ i, l.count i = n i) ∧ l.collapse = c} := by
       rw [← Fintype.card_coe]
       refine Fintype.card_congr
-        { toFun := fun l ↦ ⟨l.1, by simpa [and_comm] using Finset.mem_filter.mp l.2⟩
-          invFun := fun l ↦ ⟨l.1, Finset.mem_filter.mpr
-            ⟨(mem_coloredWords_iff n l.1).mpr l.2.1, l.2.2⟩⟩
+        { toFun := fun l ↦ ⟨l.val, by simpa [and_comm] using Finset.mem_filter.mp l.property⟩
+          invFun := fun l ↦ ⟨l.val, Finset.mem_filter.mpr
+            ⟨(mem_coloredWords_iff n l.val).mpr l.property.1, l.property.2⟩⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
     rw [hcard_eq, card_collapseFiber n c hc_chain]

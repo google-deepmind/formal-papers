@@ -36,6 +36,11 @@ coprime matching theorems (`Int.exists_perm_isCoprime_odd_add`, `Nat.exists_perm
 - `Int.exists_perm_isCoprime_odd_add_mul`
 - `Nat.exists_perm_coprime_odd_add_mul`
 - `Nat.exists_perm_coprime_odd_block`
+
+## References
+
+* Holly Carter, N. Bradley Fox, *Odd Prime Graph Labelings*, arXiv:2208.08488 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -102,7 +107,7 @@ private lemma x_gt_200_of_L0_gt {x : ℝ} (hx33 : 33 < x)
     have h1 : (7389 / 1000 : ℝ) ≤ (271828 / 100000 : ℝ) ^ 2 := by norm_num
     have h2 : (271828 / 100000 : ℝ) ^ 2 ≤ (Real.exp 1) ^ 2 :=
       pow_le_pow_left₀ (by norm_num) he1 2
-    rw [← Real.exp_nat_mul, show ((2 : ℕ) : ℝ) * 1 = 2 by norm_num] at h2
+    rw [← Real.exp_natCast_mul, show ((2 : ℕ) : ℝ) * 1 = 2 by norm_num] at h2
     exact h1.trans h2
   have hexp035 : (1419 / 1000 : ℝ) ≤ Real.exp (35 / 100) := by
     have h := Real.sum_le_exp_of_nonneg (by norm_num : (0 : ℝ) ≤ 35 / 100) 5
@@ -122,7 +127,7 @@ private lemma x_gt_200_of_L0_gt {x : ℝ} (hx33 : 33 < x)
       have h1 : (22025 : ℝ) ≤ (7389 / 1000 : ℝ) ^ 5 := by norm_num
       have h2 : (7389 / 1000 : ℝ) ^ 5 ≤ (Real.exp 2) ^ 5 :=
         pow_le_pow_left₀ (by norm_num) hexp2 5
-      rw [← Real.exp_nat_mul, show ((5 : ℕ) : ℝ) * 2 = 10 by norm_num] at h2
+      rw [← Real.exp_natCast_mul, show ((5 : ℕ) : ℝ) * 2 = 10 by norm_num] at h2
       exact h1.trans h2
     rw [show (10484 / 1000 : ℝ) = 10 + 484 / 1000 by norm_num, Real.exp_add]
     nlinarith
@@ -303,7 +308,7 @@ private lemma card_bad_cp_le {n m : ℕ} (hn1 : 1 ≤ n) (hm_pos : 0 < m)
       have h1 : (Real.exp 1) ^ 7 ≤ (272 / 100 : ℝ) ^ 7 :=
         pow_le_pow_left₀ (Real.exp_pos 1).le he1_lt 7
       linarith [h1, (by norm_num : (272 / 100 : ℝ) ^ 7 < 2350)]
-    rw [← Real.exp_nat_mul] at h2e7; norm_num at h2e7
+    rw [← Real.exp_natCast_mul] at h2e7; norm_num at h2e7
     rw [← Real.log_exp 7]
     exact Real.log_lt_log (Real.exp_pos 7) (h2e7.trans hz2350)
   have hlogz_pos : 0 < Real.log z := by linarith
@@ -393,13 +398,13 @@ private lemma asymptotic_rem_small_L0_le {n : ℕ} {L x z : ℝ}
       have h1 : (738 / 100 : ℝ) ≤ (271828 / 100000 : ℝ) ^ 2 := by norm_num
       have h2 : (271828 / 100000 : ℝ) ^ 2 ≤ (Real.exp 1) ^ 2 :=
         pow_le_pow_left₀ (by norm_num) he1_gt 2
-      rw [← Real.exp_nat_mul, show ((2 : ℕ) : ℝ) * 1 = 2 by norm_num] at h2
+      rw [← Real.exp_natCast_mul, show ((2 : ℕ) : ℝ) * 1 = 2 by norm_num] at h2
       exact h1.trans h2
     have hpow_1024 : (1024000 : ℝ) < Real.exp 14 := by
       have hnum : (1024000 : ℝ) < (738 / 100 : ℝ) ^ 7 := by norm_num
       have hep : (738 / 100 : ℝ) ^ 7 ≤ (Real.exp 2) ^ 7 :=
         pow_le_pow_left₀ (by norm_num) hexp2 7
-      rw [← Real.exp_nat_mul, show ((7 : ℕ) : ℝ) * 2 = 14 by norm_num] at hep
+      rw [← Real.exp_natCast_mul, show ((7 : ℕ) : ℝ) * 2 = 14 by norm_num] at hep
       exact hnum.trans_le hep
     rw [← Real.log_mul (by norm_num) (by norm_num), ← Real.log_exp 14]
     exact Real.log_lt_log (by norm_num) (by norm_num; exact hpow_1024)
@@ -590,13 +595,13 @@ private lemma asymptotic_rem_large_L0_le {n k : ℕ} {L x z L₀ : ℝ}
       have h1 : (738 / 100 : ℝ) ≤ (271828 / 100000 : ℝ) ^ 2 := by norm_num
       have h2 : (271828 / 100000 : ℝ) ^ 2 ≤ (Real.exp 1) ^ 2 :=
         pow_le_pow_left₀ (by norm_num) he1_gt 2
-      rw [← Real.exp_nat_mul, show ((2 : ℕ) : ℝ) * 1 = 2 by norm_num] at h2
+      rw [← Real.exp_natCast_mul, show ((2 : ℕ) : ℝ) * 1 = 2 by norm_num] at h2
       exact h1.trans h2
     have hpow_1024 : (1024000 : ℝ) < Real.exp 14 := by
       have hnum : (1024000 : ℝ) < (738 / 100 : ℝ) ^ 7 := by norm_num
       have hep : (738 / 100 : ℝ) ^ 7 ≤ (Real.exp 2) ^ 7 :=
         pow_le_pow_left₀ (by norm_num) hexp2 7
-      rw [← Real.exp_nat_mul, show ((7 : ℕ) : ℝ) * 2 = 14 by norm_num] at hep
+      rw [← Real.exp_natCast_mul, show ((7 : ℕ) : ℝ) * 2 = 14 by norm_num] at hep
       exact hnum.trans_le hep
     rw [← Real.log_mul (by norm_num) (by norm_num), ← Real.log_exp 14]
     exact Real.log_lt_log (by norm_num) (by norm_num; exact hpow_1024)
@@ -836,7 +841,7 @@ private lemma le_card_filter_coprimeIntervalLB_asymptotic {n m : ℕ}
       have h1 : (Real.exp 1) ^ 7 ≤ (272 / 100 : ℝ) ^ 7 :=
         pow_le_pow_left₀ (Real.exp_pos 1).le he1_lt 7
       linarith [h1, (by norm_num : (272 / 100 : ℝ) ^ 7 < 2350)]
-    rw [← Real.exp_nat_mul] at h2e7; norm_num at h2e7
+    rw [← Real.exp_natCast_mul] at h2e7; norm_num at h2e7
     rw [← Real.log_exp 7]
     exact Real.log_lt_log (Real.exp_pos 7) (h2e7.trans hz2350)
   have hlogz_pos : 0 < Real.log z := by linarith
@@ -846,7 +851,7 @@ private lemma le_card_filter_coprimeIntervalLB_asymptotic {n m : ℕ}
     have he2 : Real.exp 2 < 74 / 10 := by
       have h1 : (Real.exp 1) ^ 2 ≤ (272 / 100 : ℝ) ^ 2 :=
         pow_le_pow_left₀ (Real.exp_pos 1).le he1_lt 2
-      rw [← Real.exp_nat_mul] at h1; norm_num at h1
+      rw [← Real.exp_natCast_mul] at h1; norm_num at h1
       linarith [h1, (by norm_num : (272 / 100 : ℝ) ^ 2 < (74 / 10 : ℝ))]
     have hloglog_gt : (19 / 10 : ℝ) < Real.log (Real.log z) := by
       have he2_lt7 : Real.exp (19 / 10) < 7 := by
@@ -897,10 +902,10 @@ private lemma le_card_filter_coprimeIntervalLB_asymptotic {n m : ℕ}
       have h200 : (200 / 1000 : ℝ) ≤ Real.exp (-(8 / 5 : ℝ)) := by
         rw [Real.exp_neg, le_inv_comm₀ (by norm_num) (Real.exp_pos _)]
         refine (pow_le_pow_iff_left₀ (Real.exp_pos _).le (by norm_num) (by decide : 5 ≠ 0)).mp ?_
-        rw [← Real.exp_nat_mul]; norm_num
+        rw [← Real.exp_natCast_mul]; norm_num
         have h1 : (Real.exp 1) ^ 8 ≤ (272 / 100 : ℝ) ^ 8 :=
           pow_le_pow_left₀ (Real.exp_pos 1).le he1_lt 8
-        rw [← Real.exp_nat_mul, show ((8 : ℕ) : ℝ) * 1 = 8 by norm_num] at h1
+        rw [← Real.exp_natCast_mul, show ((8 : ℕ) : ℝ) * 1 = 8 by norm_num] at h1
         exact h1.trans (by norm_num)
       exact h200.trans hexp_le
     have htail_le : 2 * L₀ ^ (2 * 2 + 2) / (((2 * 2 + 2).factorial) : ℝ) ≤ (39 / 1000 : ℝ) := by

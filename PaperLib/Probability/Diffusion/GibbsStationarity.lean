@@ -22,6 +22,11 @@ This module develops Boltzmann--Gibbs probability measures on $\mathbb{R}^d$ for
 strongly convex potentials, stationarity of the unit-time overdamped Langevin transition kernel
 and its positive-definite linear preconditionings via Gaussian mollification, and a zero-volatility
 non-invariance witness under standard Lean axioms.
+
+## References
+
+* Austin Brown, Jeffrey S. Rosenthal, *Weak convergence of adaptive Markov chain Monte Carlo*,
+  arXiv:2406.00820 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -148,7 +153,7 @@ private lemma norm_pow_mul_exp_neg_le {r a : ℝ} (hr : 0 ≤ r) (ha : 0 < a) (p
   let u := (a / ((p + 1 : ℕ) : ℝ)) * r ^ 2
   have hu : u ^ (p + 1) ≤ Real.exp (a * r ^ 2) :=
     ((pow_le_pow_left₀ (by positivity) (by linarith [Real.add_one_le_exp u]) _).trans_eq
-      (Real.exp_nat_mul u _).symm).trans_eq
+      (exp_natCast_mul _ u).symm).trans_eq
       (by congr 1; dsimp [u]; field_simp [Nat.cast_add_one_ne_zero p])
   have hrp : r ^ p ≤ 1 + (r ^ 2) ^ (p + 1) := by
     rcases le_total r 1 with h1 | h1

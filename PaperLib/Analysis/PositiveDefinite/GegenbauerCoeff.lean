@@ -42,6 +42,11 @@ uniform convergence of nonnegative Fourier--Gegenbauer expansions.
   `Polynomial.tendstoUniformlyOn_gegenbauerCoeff_series`,
   `Polynomial.hasSum_gegenbauerCoeff_mul_gegenbauerPoly`: Gegenbauer Poisson kernel and
   Gasper--Schoenberg uniform convergence.
+
+## References
+
+* Martin Buhmann, Yuan Xu, *Positive definite functions on a regular domain*, arXiv:2204.05696
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

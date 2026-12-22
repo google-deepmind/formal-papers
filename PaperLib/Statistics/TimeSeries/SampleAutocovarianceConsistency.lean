@@ -9,7 +9,8 @@ import Mathlib.Probability.Independence.InfinitePi
 import Mathlib.Probability.Independence.Integration
 import TauCeti.Probability.Independence.DisjointBlocks
 import TauCeti.Probability.Moments.Chebyshev
-import TauCeti.Probability.Moments.Covariance
+import TauCeti.Probability.Moments.Covariance.Basic
+import TauCeti.Probability.Moments.Covariance.InfiniteMeasure
 import TauCeti.Probability.Moments.Variance
 
 /-!
@@ -44,6 +45,11 @@ standard Lean axioms.
 - `ProbabilityTheory.exists_nontrivial_zero_filter_linearSampleAutocorr_ne_one`: sharpness witness
   showing that the zero filter satisfies $\gamma_X(0) = 0$ and fails lag-$0$ autocorrelation
   consistency.
+
+## References
+
+* Colin Gallagher, Rebecca Killick, Robert Lund, Xueheng Shi, *Autocovariance Estimation in the
+  Presence of Changepoints*, arXiv:2102.10669 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1062,7 +1068,7 @@ theorem tendstoInMeasure_linearSampleAutocov
       (hY.sub (memLp_const γh)).integrable_sq.congr
         (.of_forall fun ω ↦ by simp [Real.norm_eq_abs, sq_abs])
     simpa only [Real.norm_eq_abs, sq_abs] using
-      TauCeti.meas_ge_le_integral_norm_sq_div_sq hint hε
+      TauCeti.meas_ge_le_integral_sq_div_sq hint hε
   have hrhs : Tendsto (fun N : ℕ ↦
       ENNReal.ofReal ((∫ ω, (linearSampleAutocov X N h ω - γh) ^ 2 ∂μ) / ε ^ 2)) atTop (𝓝 0) := by
     have hdiv := hL2.div_const (ε ^ 2)

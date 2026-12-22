@@ -113,11 +113,11 @@ private theorem finiteEtale_inertia_fix {K : Type*} [Field K] [ValuativeRel K]
   have hEq : 𝒪[E] = (integralClosure 𝒪[K] E).toSubring :=
     integerRing_eq_integralClosure K E
   let eInt : (integralClosure 𝒪[K] E) ≃ₐ[𝒪[K]] 𝒪[E] :=
-    { RingEquiv.subringCongr hEq.symm with
-      commutes' := fun _ ↦ Subtype.ext rfl }
+    AlgEquiv.ofCommutes (RingEquiv.subringCongr hEq.symm) fun _ ↦ Subtype.ext rfl
   have _ : Algebra.Etale 𝒪[K] 𝒪[E] := Algebra.Etale.of_equiv eInt
   have _ : IsUnramified K E := (isUnramified_iff_etale K E).mpr inferInstance
-  have hle := (map_inertiaSubgroup_le_fixingSubgroup_iff E).mpr inferInstance
+  rw [← separableClosureInertiaSubgroup_def] at hσ
+  have hle := (separableClosureInertiaSubgroup_le_fixingSubgroup_iff E).mpr inferInstance
   exact (IntermediateField.mem_fixingSubgroup_iff E σ).mp (hle hσ) (χ x) ⟨x, rfl⟩
 
 /-- If `S₀` is a finite étale `R₀`-algebra and `φ : S₀ →+* SeparableClosure L` lies over a ring
@@ -363,7 +363,7 @@ private theorem exists_proj_chart_valuation_le_one {L : Type u} [Field L] [Numbe
     rw [hφ_coord]
     have h1 : projAffCoord L N j₀ j₀ = 1 := by
       apply HomogeneousLocalization.val_injective
-      simp [projAffCoord, HomogeneousLocalization.Away.val_mk]
+      simp [projAffCoord]
     rw [h1, map_one]
   have hu₀ : IsUnit (φ.toRingHom (projCoord L N j₀)) := by
     change IsUnit (φ (projCoord L N j₀))
@@ -615,7 +615,7 @@ theorem exists_finite_badPrimes_inertia_fix
         rw [map_prod]
         refine Finset.prod_le_one fun k _ ↦ ?_
         rw [map_pow]
-        exact pow_le_one' (hφP_r k) (d k)
+        exact pow_le_one (hφP_r k) (d k)
       simpa using mul_le_mul' hcoeff hprod
     | algebraMap n =>
       have hn : φP (algebraMap ℤ (R j) n) = (n : L) := by simp
@@ -707,7 +707,7 @@ theorem exists_finite_badPrimes_inertia_fix
     ((algebraMap L (v.adicCompletion L)).comp
       (φP.hom.comp (R₀ j).subtype)).codRestrict
       𝒪[v.adicCompletion L] fun x ↦
-        algebraMap_adicCompletion_mem_integer_of_valuation_le_one v (hR₀_val x.1 x.2)
+        algebraMap_adicCompletion_mem_integer_of_valuation_le_one v (hR₀_val x.val x.property)
   let _ : Algebra (R j) (S j) := (f.app (V j)).hom.toAlgebra
   have _ : Algebra.Etale (R₀ j) (S₀ j) := hEt₀ j
   have _ : Module.Finite (R₀ j) (S₀ j) := hFin₀ j
@@ -729,8 +729,8 @@ theorem exists_finite_badPrimes_inertia_fix
     change τ (φQ.hom (e.symm ((1 : R j) ⊗ₜ[R₀ j] algebraMap (R₀ j) (S₀ j) x))) = _
     rw [h1]
     have h2 : φQ.hom (algebraMap (R j) (S j) (x : R j)) =
-        algebraMap L (SeparableClosure L) (φP.hom x.1) :=
-      congrArg (fun g : R j →+* SeparableClosure L ↦ g x.1) hφQ_compat
+        algebraMap L (SeparableClosure L) (φP.hom x.val) :=
+      congrArg (fun g : R j →+* SeparableClosure L ↦ g x.val) hφQ_compat
     rw [h2, τ.commutes]
     rw [IsScalarTower.algebraMap_apply 𝒪[v.adicCompletion L] (v.adicCompletion L)
       (SeparableClosure (v.adicCompletion L))]

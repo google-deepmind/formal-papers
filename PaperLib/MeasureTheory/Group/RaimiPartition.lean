@@ -31,6 +31,11 @@ Raimi partitions (`MeasureTheory.IsRaimiPartition`), and strong Raimi partitions
 - `MeasureTheory.isStrongRaimiPartition_single_of_exists_id` and
   `MeasureTheory.not_isRaimiPartition_of_measure_zero`: positive `1`-partition and null-piece
   obstruction witnesses.
+
+## References
+
+* Dung The Tran, *Raimi's theorem for manifolds with circle symmetry*, arXiv:2512.08676 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

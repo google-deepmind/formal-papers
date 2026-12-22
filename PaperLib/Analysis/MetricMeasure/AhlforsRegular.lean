@@ -72,6 +72,11 @@ witnesses on $\mathbb{R}$.
   `MeasureTheory.not_isAhlforsRegular_two_volume_real`,
   `MeasureTheory.exists_isAhlforsRegular_real`, `MeasureTheory.exists_not_isAhlforsRegular_real`:
   nontrivial positive and negative witnesses on $\mathbb{R}$.
+
+## References
+
+* Claudio A. DiMarco, *Zygmund graphs are thin for doubling measures*, arXiv:2306.12852 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -636,7 +641,7 @@ theorem IsLowerAhlforsRegularWith.mul_hausdorffMeasure_le_measure {Q : ℝ} {C�
     (hdiam : 0 < ediam (univ : Set X) ∨ (Q = 0 ∧ ∀ x : X, (C₁ : ℝ≥0∞) ≤ μ {x})) (A : Set X) :
     (2 : ℝ≥0∞) ^ (-Q) * (C₁ : ℝ≥0∞) * μH[Q] A ≤ μ A := by
   rcases hdiam with hdiam_pos | ⟨rfl, hsing⟩
-  · refine Measure.mul_hausdorffMeasure_le_measure μ hQ fun x _ ↦ ?_
+  · refine Measure.mul_hausdorffMeasure_le_measure μ fun x _ ↦ ?_
     have hev_diam : ∀ᶠ r : ℝ in 𝓝[>] 0, ENNReal.ofReal r < ediam (univ : Set X) := by
       have h0 : ENNReal.ofReal (0 : ℝ) < ediam (univ : Set X) := by simpa using hdiam_pos
       exact eventually_nhdsWithin_of_eventually_nhds

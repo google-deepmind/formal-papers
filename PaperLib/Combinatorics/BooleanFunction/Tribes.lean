@@ -1,23 +1,23 @@
 module
 
-public import Cslib.Computability.QueryComplexity.Measures
-public import CslibFrontier.Computability.QueryComplexity.Degree
-public import CslibFrontier.Foundations.BooleanAnalysis.MultilinearExtension
+public import PaperLib.Combinatorics.BooleanFunction.GotsmanLinial
+public import PaperLib.Combinatorics.BooleanFunction.Sensitivity
 public import PaperLib.Combinatorics.SimpleGraph.CayleyInducedSubgraph
 
-import CslibFrontier.Computability.QueryComplexity.Huang
 import PaperLib.RingTheory.MvPolynomial.GridInterpolation
 
 /-!
 # Multilinear Uniqueness, Disjoint-Block Tribes, and CFGS Hypercube Subgraphs
 
-This module extends the Boolean function analysis of `Cslib` and `CslibFrontier` under standard
-Lean axioms with three textbook results:
+This module develops Boolean function analysis under standard Lean axioms (`propext`,
+`Classical.choice`, `Quot.sound`) with three textbook results:
 
-1. **Uniqueness and exact degree of `Cslib.BitString.multilinearExtension`**: coordinate-degree
-   bounds `degreeOf ≤ 1`, multilinear uniqueness over any field, total-degree minimality, and the
-   exact bridge `(multilinearExtension (bitVal ℝ ∘ f)).totalDegree = QueryComplexity.degree f`,
-   combining directly with upstream `Cslib.QueryComplexity.degree_le_sensitivity_sq` (Huang 2019).
+1. **Uniqueness and exact degree of `PaperLib.BooleanFunction.multilinearExtension`**:
+   coordinate-degree bounds `degreeOf ≤ 1`, multilinear uniqueness over any field, total-degree
+   minimality, and the exact bridge
+   `(multilinearExtension (bitVal ℝ ∘ f)).totalDegree = PaperLib.BooleanFunction.realDegree f`,
+   combining directly with `PaperLib.BooleanFunction.realDegree_le_booleanSensitivity_sq`
+   (Huang 2019).
 2. **Exact polynomial degree and sensitivity of disjoint-block tribes `blockTribes`**: for any
    family `P : Fin r → Finset (Fin n)` of pairwise disjoint nonempty coordinate blocks covering
    `Fin n`, the monotone DNF `blockTribes P` has explicit multilinear extension
@@ -82,10 +82,141 @@ Lean axioms with three textbook results:
 
 public section
 
-namespace PaperLib.BooleanFunction
+namespace PaperLib.BooleanFunction.Tribes
 
-open Cslib Cslib.BitString Cslib.QueryComplexity
 open _root_.MvPolynomial
+open _root_.BooleanFunction (sensitiveCoords pointwiseSensitivity booleanSensitivity
+  mem_sensitiveCoords_iff pointwiseSensitivity_le_booleanSensitivity flipCoord parity
+  parity_flipCoord)
+
+/-- `n`-bit Boolean strings `Fin n → Bool`. -/
+abbrev BitString (n : ℕ) := Fin n → Bool
+
+/-- Boolean functions on `n`-bit inputs. -/
+abbrev BoolFun (n : ℕ) := (Fin n → Bool) → Bool
+
+/-- Embed `Bool` into `{0, 1}` in any type with `0` and `1`. -/
+@[expose]
+def bitVal (R : Type*) [Zero R] [One R] (b : Bool) : R :=
+  if b then 1 else 0
+
+/-- Embed `Bool` into `{1, -1} ⊆ ℝ`, mapping `false ↦ 1` and `true ↦ -1`. -/
+@[expose]
+def signVal (b : Bool) : ℝ :=
+  if b then -1 else 1
+
+/-- Multilinear Lagrange indicator polynomial `∏ i, (if a i then X i else 1 - X i)`. -/
+@[expose]
+noncomputable def indicatorPoly {ι R : Type*} [CommRing R] [Fintype ι] (a : ι → Bool) :
+    MvPolynomial ι R :=
+  ∏ i : ι, if a i then X i else 1 - X i
+
+/-- Multilinear extension `∑ a, C (g a) * indicatorPoly a` of `g : (ι → Bool) → R`. -/
+@[expose]
+noncomputable def multilinearExtension {ι R : Type*} [CommRing R] [Fintype ι] [DecidableEq ι]
+    (g : (ι → Bool) → R) : MvPolynomial ι R :=
+  ∑ a : ι → Bool, C (g a) * indicatorPoly a
+
+/-- Minimum total degree of a multivariate polynomial over `K` agreeing with `g` on `{0, 1}^ι`. -/
+@[expose]
+noncomputable def polyTotalDegree {ι K : Type*} [Field K] [Fintype ι]
+    (g : (ι → Bool) → K) : ℕ :=
+  sInf {d : ℕ | ∃ p : MvPolynomial ι K,
+    p.totalDegree ≤ d ∧ ∀ z : ι → Bool, p.eval (fun i ↦ bitVal K (z i)) = g z}
+
+private lemma bitVal_true {R : Type*} [Zero R] [One R] : bitVal R true = 1 := rfl
+
+private lemma bitVal_false {R : Type*} [Zero R] [One R] : bitVal R false = 0 := rfl
+
+private lemma bitVal_pow {R : Type*} [MonoidWithZero R] (b : Bool) {k : ℕ} (hk : k ≠ 0) :
+    bitVal R b ^ k = bitVal R b := by
+  cases b
+  · simp [bitVal, zero_pow hk]
+  · simp [bitVal]
+
+private lemma signVal_not (b : Bool) : signVal (!b) = -signVal b := by
+  cases b <;> simp [signVal]
+
+private lemma eval_indicatorPoly {ι R : Type*} [CommRing R] [Fintype ι]
+    (a z : ι → Bool) :
+    (indicatorPoly a : MvPolynomial ι R).eval (fun i ↦ bitVal R (z i)) =
+      if z = a then 1 else 0 := by
+  classical
+  simp only [indicatorPoly, map_prod]
+  by_cases hza : z = a
+  · subst hza
+    rw [ite_eq_left rfl]
+    refine Finset.prod_eq_one fun i _ ↦ ?_
+    cases hz : z i <;> simp [hz, bitVal]
+  · rw [ite_eq_right hza]
+    have hex : ∃ i, z i ≠ a i := by
+      by_contra hall
+      push Not at hall
+      exact hza (funext hall)
+    obtain ⟨i, hi⟩ := hex
+    refine Finset.prod_eq_zero (Finset.mem_univ i) ?_
+    cases hzi : z i <;> cases hai : a i <;> simp_all [bitVal]
+
+private lemma eval_multilinearExtension {ι R : Type*} [CommRing R] [Fintype ι] [DecidableEq ι]
+    (g : (ι → Bool) → R) (z : ι → Bool) :
+    (multilinearExtension g).eval (fun i ↦ bitVal R (z i)) = g z := by
+  classical
+  simp only [multilinearExtension, map_sum, map_mul, eval_C, eval_indicatorPoly]
+  rw [Finset.sum_eq_single z]
+  · simp
+  · intro a _ haz
+    simp [Ne.symm haz]
+  · intro h
+    exact absurd (Finset.mem_univ z) h
+
+private lemma totalDegree_X_le_one {ι R : Type*} [CommRing R] (i : ι) :
+    (X i : MvPolynomial ι R).totalDegree ≤ 1 := by
+  rcases subsingleton_or_nontrivial R with _ | _
+  · rw [Subsingleton.elim (X i : MvPolynomial ι R) 0, totalDegree_zero]
+    exact Nat.zero_le 1
+  · exact (totalDegree_X (R := R) i).le
+
+private lemma totalDegree_indicatorPoly_le {ι R : Type*} [CommRing R] [Fintype ι]
+    (a : ι → Bool) : (indicatorPoly a : MvPolynomial ι R).totalDegree ≤ Fintype.card ι := by
+  refine (totalDegree_finsetProd Finset.univ _).trans ?_
+  calc ∑ i : ι, (if a i then (X i : MvPolynomial ι R) else 1 - X i).totalDegree
+      ≤ ∑ _i : ι, 1 := Finset.sum_le_sum fun i _ ↦ by
+        cases a i
+        · simp only [Bool.false_eq_true, ↓reduceIte, sub_eq_add_neg]
+          exact (totalDegree_add _ _).trans (max_le (by simp)
+            ((totalDegree_neg _).trans_le (totalDegree_X_le_one i)))
+        · simpa using totalDegree_X_le_one (R := R) i
+    _ = Fintype.card ι := by simp
+
+private lemma totalDegree_multilinearExtension_le {ι R : Type*} [CommRing R] [Fintype ι]
+    [DecidableEq ι] (g : (ι → Bool) → R) :
+    (multilinearExtension g).totalDegree ≤ Fintype.card ι := by
+  refine totalDegree_finsetSum_le fun a _ ↦ ?_
+  refine (totalDegree_mul _ _).trans ?_
+  rw [totalDegree_C, zero_add]
+  exact totalDegree_indicatorPoly_le a
+
+private lemma prod_signVal_eq_signVal_parity {ι : Type*} [Fintype ι]
+    (a : ι → Bool) : (∏ j : ι, signVal (a j)) = signVal (parity a) := by
+  classical
+  have hprod : (∏ j : ι, signVal (a j)) =
+      (-1 : ℝ) ^ (_root_.BooleanFunction.boolSupport a).card := by
+    have hsplit : (∏ j : ι, signVal (a j)) =
+        ∏ j ∈ _root_.BooleanFunction.boolSupport a, (-1 : ℝ) := by
+      rw [← Finset.prod_subset (Finset.subset_univ _) fun j _ hj ↦ ?_]
+      · refine Finset.prod_congr rfl fun j hj ↦ ?_
+        have htrue : a j = true := by simpa [_root_.BooleanFunction.boolSupport] using hj
+        simp [signVal, htrue]
+      · have hfalse : a j = false := by
+          by_contra hne
+          exact hj (by simpa [_root_.BooleanFunction.boolSupport] using
+            Bool.eq_true_of_not_eq_false hne)
+        simp [signVal, hfalse]
+    rw [hsplit, Finset.prod_const]
+  rw [hprod, _root_.BooleanFunction.parity_def]
+  rcases Nat.mod_two_eq_zero_or_one (_root_.BooleanFunction.boolSupport a).card with h0 | h1
+  · simp [signVal, h0, Even.neg_one_pow (Nat.even_iff.mpr h0)]
+  · simp [signVal, h1, Odd.neg_one_pow (Nat.odd_iff.mpr h1)]
 
 /-! ### 1. Multilinear Uniqueness, Degree Bridge, and Huang's Sensitivity Bound -/
 
@@ -117,7 +248,7 @@ private lemma degreeOf_prod_X_le_one {ι R : Type*} [CommRing R] (s : Finset ι)
       ite_eq_right_iff.mpr fun (h : i = j) ↦ absurd (h.symm ▸ hj) hi]
     exact Nat.zero_le 1
 
-/-- Every coordinate degree of `Cslib.BitString.indicatorPoly` is at most `1`. -/
+/-- Every coordinate degree of `PaperLib.BooleanFunction.indicatorPoly` is at most `1`. -/
 theorem degreeOf_indicatorPoly_le_one {ι R : Type*} [CommRing R] [Fintype ι]
     (a : ι → Bool) (i : ι) :
     (indicatorPoly a : MvPolynomial ι R).degreeOf i ≤ 1 := by
@@ -128,7 +259,7 @@ theorem degreeOf_indicatorPoly_le_one {ι R : Type*} [CommRing R] [Fintype ι]
   · simpa [ha, sub_eq_add_neg] using degreeOf_affine_X_le (1 : R) (-1) j i
   · simpa [ha] using degreeOf_X_le_ite (R := R) j i
 
-/-- Every coordinate degree of `Cslib.BitString.multilinearExtension` is at most `1`. -/
+/-- Every coordinate degree of `PaperLib.BooleanFunction.multilinearExtension` is at most `1`. -/
 theorem degreeOf_multilinearExtension_le_one {ι R : Type*} [CommRing R] [Fintype ι] [DecidableEq ι]
     (g : (ι → Bool) → R) (i : ι) :
     (multilinearExtension g).degreeOf i ≤ 1 := by
@@ -155,8 +286,8 @@ theorem eq_multilinearExtension_of_degreeOf_le_one_of_eval_eq {ι K : Type*} [Fi
     have hi := hu i
     simp only [S, Finset.mem_insert, Finset.mem_singleton] at hi
     rcases hi with h0 | h1
-    · simp [z, h0, zero_ne_one]
-    · simp [z, h1]
+    · simp [z, h0, zero_ne_one, bitVal]
+    · simp [z, h1, bitVal]
   rw [huz, heval z, eval_multilinearExtension]
 
 private lemma card_support_le_totalDegree {ι R : Type*} [CommSemiring R] {p : MvPolynomial ι R}
@@ -192,49 +323,45 @@ theorem totalDegree_multilinearExtension_le_of_eval_eq {ι K : Type*} [Field K]
     _ = m.support.card := by simp
     _ ≤ p.totalDegree := card_support_le_totalDegree hm
 
-private lemma aeval_bitVal_apply {ι K : Type*} [CommRing K] (q : MvPolynomial ι K)
-    (z : ι → Bool) :
-    (aeval (fun i (x : ι → Bool) ↦ bitVal K (x i)) q) z =
-      eval (fun i ↦ bitVal K (z i)) q := by
-  induction q using MvPolynomial.induction_on with
-  | C c => simp
-  | add p₁ p₂ ih₁ ih₂ => simp [ih₁, ih₂]
-  | mul_X p₁ i ih => simp [ih]
-
 /-- Over any field `K`, the polynomial total degree `(multilinearExtension g).totalDegree`
-coincides with `Cslib.BitString.totalDegree g`. -/
+coincides with `PaperLib.BooleanFunction.polyTotalDegree g`. -/
 theorem totalDegree_multilinearExtension_eq_totalDegree {ι K : Type*} [Field K]
     [Fintype ι] [DecidableEq ι] (g : (ι → Bool) → K) :
-    (multilinearExtension g).totalDegree = Cslib.BitString.totalDegree g := by
+    (multilinearExtension g).totalDegree = polyTotalDegree g := by
+  have hmem : (multilinearExtension g).totalDegree ∈
+      {d : ℕ | ∃ p : MvPolynomial ι K,
+        p.totalDegree ≤ d ∧ ∀ z : ι → Bool, p.eval (fun i ↦ bitVal K (z i)) = g z} :=
+    ⟨multilinearExtension g, le_rfl, eval_multilinearExtension g⟩
   apply le_antisymm
-  · have hmem : g ∈ lowDegree K ι (Cslib.BitString.totalDegree g) := mem_lowDegree_totalDegree g
-    rw [lowDegree_eq_map_restrictTotalDegree] at hmem
-    obtain ⟨p, hp, hpeq⟩ := hmem
-    rw [SetLike.mem_coe, mem_restrictTotalDegree] at hp
-    refine (totalDegree_multilinearExtension_le_of_eval_eq fun z ↦ ?_).trans hp
-    have hz := congrFun hpeq z
-    rw [AlgHom.toLinearMap_apply] at hz
-    rw [← aeval_bitVal_apply, hz]
-  · refine totalDegree_le_of_mem_lowDegree ?_
-    rw [lowDegree_eq_map_restrictTotalDegree]
-    refine ⟨multilinearExtension g,
-      (mem_restrictTotalDegree _ _ _).mpr le_rfl, funext fun z ↦ ?_⟩
-    rw [AlgHom.toLinearMap_apply, aeval_bitVal_apply, eval_multilinearExtension]
+  · obtain ⟨p, hp, hev⟩ := Nat.sInf_mem ⟨_, hmem⟩
+    exact (totalDegree_multilinearExtension_le_of_eval_eq hev).trans hp
+  · exact Nat.sInf_le hmem
 
-/-- For every Boolean function `f : BooleanFunction n`, the total degree of its real multilinear
-extension coincides with `Cslib.QueryComplexity.degree f`. -/
-theorem totalDegree_multilinearExtension_eq_degree {n : ℕ} (f : BooleanFunction n) :
-    (multilinearExtension (fun x ↦ bitVal ℝ (f x))).totalDegree = QueryComplexity.degree f :=
-  totalDegree_multilinearExtension_eq_totalDegree fun x ↦ bitVal ℝ (f x)
+/-- For every Boolean function `f : BoolFun n`, the total degree of its real multilinear
+extension coincides with `PaperLib.BooleanFunction.realDegree f`. -/
+theorem totalDegree_multilinearExtension_eq_degree {n : ℕ} (f : BoolFun n) :
+    (multilinearExtension (fun x ↦ bitVal ℝ (f x))).totalDegree = realDegree f := by
+  have hml : PaperLib.MvPolynomial.IsMultilinear (multilinearExtension (fun x ↦ bitVal ℝ (f x))) :=
+    fun m hm i ↦ (degreeOf_le_iff.mp (degreeOf_multilinearExtension_le_one _ i)) m hm
+  have hev : ∀ z : Fin n → Bool,
+      _root_.BooleanFunction.evalBool (multilinearExtension (fun x ↦ bitVal ℝ (f x))) z =
+        (f z).toReal := fun z ↦ by
+    have hpt : (fun i : Fin n ↦ (z i).toReal) = (fun i : Fin n ↦ bitVal ℝ (z i)) :=
+      funext fun i ↦ by cases z i <;> simp [bitVal]
+    change (multilinearExtension (fun x ↦ bitVal ℝ (f x))).eval (fun i ↦ (z i).toReal) = _
+    rw [hpt, eval_multilinearExtension]
+    cases f z <;> simp [bitVal]
+  exact (realDegree_eq_totalDegree_of_isMultilinear hml hev).symm
 
 /-- **Huang's Sensitivity Theorem (Multilinear Extension Form on `Fin n`)**: for every Boolean
-function `f : BooleanFunction n`,
-`(multilinearExtension (fun x ↦ bitVal ℝ (f x))).totalDegree ≤ sensitivity f ^ 2`, directly from
-upstream `Cslib.QueryComplexity.degree_le_sensitivity_sq`. -/
-theorem totalDegree_multilinearExtension_le_sensitivity_sq {n : ℕ} (f : BooleanFunction n) :
-    (multilinearExtension (fun x ↦ bitVal ℝ (f x))).totalDegree ≤ sensitivity f ^ 2 := by
+function `f : BoolFun n`,
+`(multilinearExtension (fun x ↦ bitVal ℝ (f x))).totalDegree ≤ booleanSensitivity f ^ 2`, directly
+from `PaperLib.BooleanFunction.realDegree_le_booleanSensitivity_sq`. -/
+theorem totalDegree_multilinearExtension_le_sensitivity_sq {n : ℕ} (f : BoolFun n) :
+    (multilinearExtension (fun x ↦ bitVal ℝ (f x))).totalDegree ≤
+      booleanSensitivity f ^ 2 := by
   rw [totalDegree_multilinearExtension_eq_degree]
-  exact QueryComplexity.degree_le_sensitivity_sq f
+  exact realDegree_le_booleanSensitivity_sq f
 
 end MultilinearUniqueness
 
@@ -260,7 +387,7 @@ private lemma coeff_sum_single_prod_affine {ι : Type*} (s : Finset ι) (a b : �
     rw [Finset.prod_insert hi, Finset.sum_insert hi, add_mul, hadd, coeff_C_mul]
     have hzero : P.coeff (Finsupp.single i 1 + ∑ j ∈ s, Finsupp.single j 1) = 0 := by
       refine notMem_support_iff.mp (notMem_support_of_degreeOf_lt i ?_)
-      rw [hdeg_i, Finsupp.add_apply, Finsupp.single_eq_same]
+      rw [hdeg_i, add_apply, Finsupp.single_eq_same]
       omega
     have hmulX : (C (b i) * X i * P).coeff
         (Finsupp.single i 1 + ∑ j ∈ s, Finsupp.single j 1) = b i * ∏ j ∈ s, b j := by
@@ -270,7 +397,7 @@ private lemma coeff_sum_single_prod_affine {ι : Type*} (s : Finset ι) (a b : �
 /-- The disjoint-block monotone DNF (generalized tribes function) associated to a family of
 coordinate blocks `P : Fin r → Finset (Fin n)`, returning `true` on `z : BitString n` iff at least
 one block `P t` is identically `true`. -/
-def blockTribes {n r : ℕ} (P : Fin r → Finset (Fin n)) : BooleanFunction n :=
+def blockTribes {n r : ℕ} (P : Fin r → Finset (Fin n)) : BoolFun n :=
   fun z ↦ decide (∃ t : Fin r, ∀ j ∈ P t, z j = true)
 
 /-- `blockTribes P z = true` iff some block `P t` is all-`true`. -/
@@ -282,7 +409,7 @@ theorem blockTribes_eq_true_iff {n r : ℕ} {P : Fin r → Finset (Fin n)} {z : 
 `blockTribes P` has global Boolean sensitivity at most `k`. -/
 theorem sensitivity_blockTribes_le {n r k : ℕ} (P : Fin r → Finset (Fin n))
     (hcard : ∀ t : Fin r, (P t).card ≤ k) (hrk : r ≤ k) :
-    sensitivity (blockTribes P) ≤ k := by
+    booleanSensitivity (blockTribes P) ≤ k := by
   refine Finset.sup_le fun z _ ↦ ?_
   by_cases hfz : blockTribes P z = true
   · obtain ⟨t₀, ht₀⟩ := blockTribes_eq_true_iff.mp hfz
@@ -291,13 +418,13 @@ theorem sensitivity_blockTribes_le {n r k : ℕ} (P : Fin r → Finset (Fin n))
     have hflip : blockTribes P (Function.update z i (!z i)) = true :=
       blockTribes_eq_true_iff.mpr ⟨t₀, fun j hj ↦ by
         rw [Function.update_of_ne (ne_of_mem_of_not_mem hj hnot), ht₀ j hj]⟩
-    exact (mem_sensitiveCoords.mp hi) (hflip.trans hfz.symm)
+    exact (mem_sensitiveCoords_iff.mp hi) (hfz.trans hflip.symm)
   · have hfz_f : blockTribes P z = false := Bool.eq_false_iff.mpr hfz
     have hex : ∀ i ∈ sensitiveCoords (blockTribes P) z,
         ∃ t : Fin r, i ∈ P t ∧ z i = false ∧ ∀ j ∈ P t, j ≠ i → z j = true := by
       intro i hi
       have hne : blockTribes P (Function.update z i (!z i)) ≠ blockTribes P z :=
-        mem_sensitiveCoords.mp hi
+        (mem_sensitiveCoords_iff.mp hi).symm
       rw [hfz_f] at hne
       obtain ⟨t, ht⟩ := blockTribes_eq_true_iff.mp (Bool.eq_true_of_not_eq_false hne)
       have hiP : i ∈ P t := by
@@ -320,11 +447,12 @@ theorem sensitivity_blockTribes_le {n r k : ℕ} (P : Fin r → Finset (Fin n))
       have hi₁_mem : i₁ ∈ P (tribeFn i₂ h₂) := heq ▸ (htribe i₁ h₁).1
       have htrue := (htribe i₂ h₂).2.2 i₁ hi₁_mem hne
       exact Bool.false_ne_true ((htribe i₁ h₁).2.1.symm.trans htrue)
-    calc sensitivityAt (blockTribes P) z
-        = ((sensitiveCoords (blockTribes P) z).attach.image fun x ↦ tribeFn x.1 x.2).card :=
+    calc pointwiseSensitivity (blockTribes P) z
+        = ((sensitiveCoords (blockTribes P) z).attach.image fun x ↦
+            tribeFn x.val x.property).card :=
           (Finset.card_attach (s := sensitiveCoords (blockTribes P) z)).symm.trans
             (Finset.card_image_of_injOn fun x _ y _ hxy ↦
-              Subtype.ext (hinj x.1 x.2 y.1 y.2 hxy)).symm
+              Subtype.ext (hinj x.val x.property y.val y.property hxy)).symm
       _ ≤ Fintype.card (Fin r) := Finset.card_le_univ _
       _ = r := Fintype.card_fin r
       _ ≤ k := hrk
@@ -376,7 +504,7 @@ theorem multilinearExtension_blockTribes {n r : ℕ} (P : Fin r → Finset (Fin 
     · obtain ⟨t₀, ht₀⟩ := blockTribes_eq_true_iff.mp hfz
       have hprod0 : (∏ t : Fin r, (1 - ∏ j ∈ P t, bitVal ℝ (z j))) = 0 :=
         Finset.prod_eq_zero (Finset.mem_univ t₀)
-          (by rw [Finset.prod_eq_one fun j hj ↦ by simp [ht₀ j hj], sub_self])
+          (by rw [Finset.prod_eq_one fun j hj ↦ by simp [ht₀ j hj, bitVal], sub_self])
       rw [hfz, bitVal_true, hprod0, sub_zero]
     · have hfz_f : blockTribes P z = false := Bool.eq_false_iff.mpr hfz
       rw [blockTribes_eq_true_iff] at hfz
@@ -384,7 +512,7 @@ theorem multilinearExtension_blockTribes {n r : ℕ} (P : Fin r → Finset (Fin 
       have hprod1 : (∏ t : Fin r, (1 - ∏ j ∈ P t, bitVal ℝ (z j))) = 1 :=
         Finset.prod_eq_one fun t _ ↦ by
           obtain ⟨j₀, hj₀P, hj₀ne⟩ := hfz t
-          rw [Finset.prod_eq_zero hj₀P (by simp [Bool.eq_false_iff.mpr hj₀ne]), sub_zero]
+          rw [Finset.prod_eq_zero hj₀P (by simp [Bool.eq_false_iff.mpr hj₀ne, bitVal]), sub_zero]
       rw [hfz_f, bitVal_false, hprod1, sub_self]
 
 private lemma topCoeff_blockTribesPoly {n r : ℕ} (hr : 1 ≤ r) (P : Fin r → Finset (Fin n))
@@ -416,12 +544,14 @@ private lemma topCoeff_blockTribesPoly {n r : ℕ} (hr : 1 ≤ r) (P : Fin r →
         Nat.eq_zero_of_le_zero ((degreeOf_prod_le j₀ A _).trans
           (by rw [Finset.sum_eq_zero fun t ht ↦ hfac_deg t j₀
             (Finset.disjoint_left.mp (hdisj t₀ t (ne_of_mem_of_not_mem ht ht₀).symm) hj₀)]))
-      rw [Finset.prod_insert ht₀, Finset.sum_insert ht₀, sub_mul, one_mul, coeff_sub]
+      have hsub_c : ∀ (p q : MvPolynomial (Fin n) ℝ) (m : Fin n →₀ ℕ),
+          (p - q).coeff m = p.coeff m - q.coeff m := fun p q m ↦ by simp
+      rw [Finset.prod_insert ht₀, Finset.sum_insert ht₀, sub_mul, one_mul, hsub_c]
       have hR0 : R.coeff (m₀ + mA) = 0 := by
         refine notMem_support_iff.mp (notMem_support_of_degreeOf_lt j₀ ?_)
-        rw [hR_deg_j₀, Finsupp.add_apply]
+        rw [hR_deg_j₀, add_apply]
         have hm₀_j₀ : m₀ j₀ = 1 := by
-          simp only [m₀, Finset.sum_apply']
+          simp only [m₀, sum_apply]
           rw [Finset.sum_eq_single j₀ (fun j _ hj ↦ Finsupp.single_eq_of_ne hj.symm)
             (fun h ↦ absurd hj₀ h), Finsupp.single_eq_same]
         omega
@@ -455,12 +585,12 @@ private lemma topCoeff_blockTribesPoly {n r : ℕ} (hr : 1 ≤ r) (P : Fin r →
         have hp_eq : pq.1 = m₀ := by
           ext i
           have hsum_i := congrFun (congrArg DFunLike.coe hpq_eq) i
-          simp only [Finsupp.coe_add, Pi.add_apply] at hsum_i
+          simp only [FunLike.coe_add, Pi.add_apply] at hsum_i
           by_cases hi : i ∈ P t₀
           · have hq_i : pq.2 i = 0 := Finsupp.notMem_support_iff.mp
               (Finset.disjoint_right.mp (hR_supp pq.2 hq_mem) hi)
             have hmA_i : mA i = 0 := by
-              simp only [mA, Finset.sum_apply']
+              simp only [mA, sum_apply]
               exact Finset.sum_eq_zero fun t ht ↦ Finset.sum_eq_zero fun j hj ↦
                 Finsupp.single_eq_of_ne fun hij ↦ Finset.disjoint_left.mp
                   (hdisj t₀ t (ne_of_mem_of_not_mem ht ht₀).symm) hi (hij ▸ hj)
@@ -468,7 +598,7 @@ private lemma topCoeff_blockTribesPoly {n r : ℕ} (hr : 1 ≤ r) (P : Fin r →
           · have hp_i : pq.1 i = 0 :=
               Finsupp.notMem_support_iff.mp fun h ↦ hi (hQ_supp pq.1 hp_mem h)
             have hm₀_i : m₀ i = 0 := by
-              simp only [m₀, Finset.sum_apply']
+              simp only [m₀, sum_apply]
               exact Finset.sum_eq_zero fun j hj ↦
                 Finsupp.single_eq_of_ne (ne_of_mem_of_not_mem hj hi).symm
             omega
@@ -485,8 +615,11 @@ private lemma topCoeff_blockTribesPoly {n r : ℕ} (hr : 1 ≤ r) (P : Fin r →
   have hm_ne : (∑ j : Fin n, Finsupp.single j (1 : ℕ)) ≠ 0 := fun h0 ↦ by
     have := congrFun (congrArg DFunLike.coe h0) j₁; simp at this
   have hone0 : (1 : MvPolynomial (Fin n) ℝ).coeff (∑ j : Fin n, Finsupp.single j 1) = 0 := by
-    rw [coeff_one]; exact ite_eq_right_iff.mpr fun h ↦ absurd h.symm hm_ne
-  rw [blockTribesPoly, coeff_sub, hone0, zero_sub, ← hsum_univ, hprod_coeff Finset.univ,
+    rw [coeff_one]; exact ite_eq_right_iff.mpr fun h ↦ absurd h hm_ne
+  have hsub_c : ∀ (p q : MvPolynomial (Fin n) ℝ) (m : Fin n →₀ ℕ),
+      (p - q).coeff m = p.coeff m - q.coeff m := fun p q m ↦ by simp
+  rw [blockTribesPoly, hsub_c,
+    hone0, zero_sub, ← hsum_univ, hprod_coeff Finset.univ,
     Finset.card_univ, Fintype.card_fin, pow_add, pow_one]
   ring
 
@@ -508,7 +641,7 @@ theorem degree_blockTribes {n r : ℕ} (hr : 1 ≤ r) (P : Fin r → Finset (Fin
     (hdisj : ∀ t₁ t₂ : Fin r, t₁ ≠ t₂ → Disjoint (P t₁) (P t₂))
     (hne : ∀ t : Fin r, (P t).Nonempty)
     (hcov : Finset.univ.biUnion P = Finset.univ) :
-    QueryComplexity.degree (blockTribes P) = n := by
+    realDegree (blockTribes P) = n := by
   rw [← totalDegree_multilinearExtension_eq_degree]
   refine le_antisymm ((totalDegree_multilinearExtension_le _).trans_eq (Fintype.card_fin _)) ?_
   have hmem : (∑ j : Fin n, Finsupp.single j (1 : ℕ)) ∈
@@ -526,21 +659,21 @@ sensitivity of `blockTribes P` at the indicator `fun k ↦ decide (k ∈ P t₀)
 theorem sensitivityAt_blockTribes_block {n r : ℕ} (P : Fin r → Finset (Fin n))
     (hdisj : ∀ t₁ t₂ : Fin r, t₁ ≠ t₂ → Disjoint (P t₁) (P t₂))
     (hne : ∀ t : Fin r, (P t).Nonempty) (t₀ : Fin r) :
-    sensitivityAt (blockTribes P) (fun k ↦ decide (k ∈ P t₀)) = (P t₀).card := by
+    pointwiseSensitivity (blockTribes P) (fun k ↦ decide (k ∈ P t₀)) = (P t₀).card := by
   set x₀ : BitString n := fun k ↦ decide (k ∈ P t₀)
   have hx₀_true : blockTribes P x₀ = true :=
     blockTribes_eq_true_iff.mpr ⟨t₀, fun j hj ↦ decide_eq_true hj⟩
   have hsens_eq : sensitiveCoords (blockTribes P) x₀ = P t₀ := by
     ext k
-    rw [mem_sensitiveCoords]
-    change blockTribes P (Function.update x₀ k (!x₀ k)) ≠ blockTribes P x₀ ↔ k ∈ P t₀
+    rw [mem_sensitiveCoords_iff]
+    change blockTribes P x₀ ≠ blockTribes P (Function.update x₀ k (!x₀ k)) ↔ k ∈ P t₀
     rw [hx₀_true]
     refine ⟨fun hflip ↦ ?_, fun hkP hflip ↦ ?_⟩
     · by_contra hnk
-      refine hflip (blockTribes_eq_true_iff.mpr ⟨t₀, fun j hj ↦ ?_⟩)
+      refine hflip (blockTribes_eq_true_iff.mpr ⟨t₀, fun j hj ↦ ?_⟩).symm
       rw [Function.update_of_ne (ne_of_mem_of_not_mem hj hnk)]
       exact decide_eq_true hj
-    · obtain ⟨t, ht⟩ := blockTribes_eq_true_iff.mp hflip
+    · obtain ⟨t, ht⟩ := blockTribes_eq_true_iff.mp hflip.symm
       by_cases htt : t = t₀
       · subst htt
         have hv := ht k hkP
@@ -557,7 +690,7 @@ theorem sensitivityAt_blockTribes_block {n r : ℕ} (P : Fin r → Finset (Fin n
 private lemma sensitivityAt_blockTribes_transversal {n r : ℕ} (P : Fin r → Finset (Fin n))
     (hdisj : ∀ t₁ t₂ : Fin r, t₁ ≠ t₂ → Disjoint (P t₁) (P t₂))
     (hne : ∀ t : Fin r, (P t).Nonempty) :
-    ∃ x₁ : BitString n, sensitivityAt (blockTribes P) x₁ = r := by
+    ∃ x₁ : BitString n, pointwiseSensitivity (blockTribes P) x₁ = r := by
   choose rep hrep using hne
   have hrep_inj : Function.Injective rep := fun t₁ t₂ h ↦ by
     by_contra hne_t
@@ -572,11 +705,11 @@ private lemma sensitivityAt_blockTribes_transversal {n r : ℕ} (P : Fin r → F
       simp [x₁, hmem] at hv
   have hsens_eq : sensitiveCoords (blockTribes P) x₁ = S := by
     ext k
-    rw [mem_sensitiveCoords]
-    change blockTribes P (Function.update x₁ k (!x₁ k)) ≠ blockTribes P x₁ ↔ k ∈ S
+    rw [mem_sensitiveCoords_iff]
+    change blockTribes P x₁ ≠ blockTribes P (Function.update x₁ k (!x₁ k)) ↔ k ∈ S
     rw [hx₁_false]
     refine ⟨fun hflip ↦ ?_, fun hkS ↦ ?_⟩
-    · obtain ⟨t, ht⟩ := blockTribes_eq_true_iff.mp (Bool.eq_true_of_not_eq_false hflip)
+    · obtain ⟨t, ht⟩ := blockTribes_eq_true_iff.mp (Bool.eq_true_of_not_eq_false hflip.symm)
       have hmem : rep t ∈ S := Finset.mem_map.mpr ⟨t, Finset.mem_univ t, rfl⟩
       have heq : rep t = k := by
         by_contra hne_k
@@ -597,7 +730,7 @@ private lemma sensitivityAt_blockTribes_transversal {n r : ℕ} (P : Fin r → F
               have htt' : t' ≠ t := fun h ↦ hjr (congrArg rep h)
               exact Finset.disjoint_left.mp (hdisj t' t htt') (hrep t') hj
             exact decide_eq_true hnotS⟩
-      change blockTribes P (Function.update x₁ (rep t) (!x₁ (rep t))) ≠ false
+      change false ≠ blockTribes P (Function.update x₁ (rep t) (!x₁ (rep t)))
       rw [ht]
       decide
   exact ⟨x₁, (congrArg Finset.card hsens_eq).trans (by simp [S])⟩
@@ -608,7 +741,7 @@ theorem sensitivity_blockTribes_of_card_eq {n r w : ℕ} (hw : 1 ≤ w) (hr : 1 
     (P : Fin r → Finset (Fin n))
     (hdisj : ∀ t₁ t₂ : Fin r, t₁ ≠ t₂ → Disjoint (P t₁) (P t₂))
     (hcard : ∀ t : Fin r, (P t).card = w) :
-    sensitivity (blockTribes P) = max w r := by
+    booleanSensitivity (blockTribes P) = max w r := by
   have hne : ∀ t : Fin r, (P t).Nonempty :=
     fun t ↦ Finset.card_pos.mp (by rw [hcard t]; exact hw)
   refine le_antisymm
@@ -617,9 +750,9 @@ theorem sensitivity_blockTribes_of_card_eq {n r w : ℕ} (hw : 1 ≤ w) (hr : 1 
     (max_le ?_ ?_)
   · have h0 := sensitivityAt_blockTribes_block P hdisj hne ⟨0, hr⟩
     rw [hcard ⟨0, hr⟩] at h0
-    exact h0.symm.le.trans (sensitivityAt_le_sensitivity _ _)
+    exact h0.symm.le.trans (pointwiseSensitivity_le_booleanSensitivity _ _)
   · obtain ⟨x₁, hx₁⟩ := sensitivityAt_blockTribes_transversal P hdisj hne
-    exact hx₁.symm.le.trans (sensitivityAt_le_sensitivity _ _)
+    exact hx₁.symm.le.trans (pointwiseSensitivity_le_booleanSensitivity _ _)
 
 /-- **Exact Degree and Sensitivity of Uniform Width-`w`, `s`-Tribe DNF**: for `1 ≤ w` and `1 ≤ s`,
 the standard partition of `Fin (s * w)` into `s` disjoint blocks of width `w` via `finProdFinEquiv`
@@ -629,9 +762,9 @@ establishing quadratic tightness of Huang's Sensitivity Theorem. -/
 theorem degree_and_sensitivity_uniformBlockTribes {w s : ℕ} (hw : 1 ≤ w) (hs : 1 ≤ s) :
     let P : Fin s → Finset (Fin (s * w)) := fun j ↦
       Finset.univ.map ⟨fun i : Fin w ↦ finProdFinEquiv (j, i), fun _ _ h ↦ by simpa using h⟩
-    QueryComplexity.degree (blockTribes P) = s * w ∧
-    sensitivity (blockTribes P) = max w s ∧
-    sensitivityAt (blockTribes P) (fun k ↦ decide (k ∈ P ⟨0, hs⟩)) = w := by
+    realDegree (blockTribes P) = s * w ∧
+    booleanSensitivity (blockTribes P) = max w s ∧
+    pointwiseSensitivity (blockTribes P) (fun k ↦ decide (k ∈ P ⟨0, hs⟩)) = w := by
   intro P
   have hmem : ∀ (j : Fin s) (k : Fin (s * w)), k ∈ P j ↔ (finProdFinEquiv.symm k).1 = j :=
     fun j k ↦ by
@@ -663,20 +796,20 @@ partition on `BitString n`. -/
 noncomputable def cfgsNumTribes (n : ℕ) : ℕ :=
   (n + Nat.ceil (Real.sqrt (n : ℝ)) - 1) / Nat.ceil (Real.sqrt (n : ℝ))
 
-/-- The `t`-th modulo-`r_n` tribe part `{j : Fin n | j.1 % cfgsNumTribes n = t.1}` of the
+/-- The `t`-th modulo-`r_n` tribe part `{j : Fin n | j.val % cfgsNumTribes n = t.val}` of the
 Chung–Füredi–Graham–Seymour partition. -/
 noncomputable def cfgsTribePart (n : ℕ) (t : Fin (cfgsNumTribes n)) : Finset (Fin n) :=
-  Finset.univ.filter fun j : Fin n ↦ j.1 % cfgsNumTribes n = t.1
+  Finset.univ.filter fun j : Fin n ↦ j.val % cfgsNumTribes n = t.val
 
-/-- Membership in `cfgsTribePart n t` holds iff `j.1 % cfgsNumTribes n = t.1`. -/
+/-- Membership in `cfgsTribePart n t` holds iff `j.val % cfgsNumTribes n = t.val`. -/
 @[simp, grind =]
 theorem mem_cfgsTribePart_iff {n : ℕ} {t : Fin (cfgsNumTribes n)} {j : Fin n} :
-    j ∈ cfgsTribePart n t ↔ j.1 % cfgsNumTribes n = t.1 := by
+    j ∈ cfgsTribePart n t ↔ j.val % cfgsNumTribes n = t.val := by
   simp [cfgsTribePart]
 
 /-- The Chung–Füredi–Graham–Seymour (1988) balanced tribes function on `BitString n`, returning
 `true` iff at least one residue class `cfgsTribePart n t` is identically `true`. -/
-noncomputable def cfgsTribes (n : ℕ) : BooleanFunction n :=
+noncomputable def cfgsTribes (n : ℕ) : BoolFun n :=
   fun z ↦ decide (∃ t : Fin (cfgsNumTribes n), ∀ j ∈ cfgsTribePart n t, z j = true)
 
 /-- `cfgsTribes n z = true` iff some tribe part `cfgsTribePart n t` is all-`true`. -/
@@ -736,25 +869,25 @@ private lemma cfgsTribePart_props {n : ℕ} (hn : 1 ≤ n) :
   set r := cfgsNumTribes n
   refine ⟨fun t₁ t₂ hne ↦ Finset.disjoint_left.mpr fun j hj₁ hj₂ ↦
       hne (Fin.ext ((mem_cfgsTribePart_iff.mp hj₁).symm.trans (mem_cfgsTribePart_iff.mp hj₂))),
-    fun t ↦ ⟨⟨t.1, lt_of_lt_of_le t.2 hr_le_n⟩,
-      by rw [mem_cfgsTribePart_iff, Nat.mod_eq_of_lt t.2]⟩,
+    fun t ↦ ⟨⟨t.val, lt_of_lt_of_le t.isLt hr_le_n⟩,
+      by rw [mem_cfgsTribePart_iff, Nat.mod_eq_of_lt t.isLt]⟩,
     fun t ↦ ?_,
     Finset.eq_univ_iff_forall.mpr fun j ↦ Finset.mem_biUnion.mpr
-      ⟨⟨j.1 % r, Nat.mod_lt _ (by omega)⟩, Finset.mem_univ _, mem_cfgsTribePart_iff.mpr rfl⟩⟩
+      ⟨⟨j.val % r, Nat.mod_lt _ (by omega)⟩, Finset.mem_univ _, mem_cfgsTribePart_iff.mpr rfl⟩⟩
   let qMap : {j : Fin n // j ∈ cfgsTribePart n t} → Fin k := fun j ↦
-    ⟨j.1.1 / r, (Nat.div_lt_iff_lt_mul (by omega)).mpr
-      (by rw [mul_comm]; exact lt_of_lt_of_le j.1.2 hn_le_rk)⟩
+    ⟨j.val.val / r, (Nat.div_lt_iff_lt_mul (by omega)).mpr
+      (by rw [mul_comm]; exact lt_of_lt_of_le j.val.isLt hn_le_rk)⟩
   have hq_inj : Function.Injective qMap := fun j₁ j₂ hq ↦ by
     apply Subtype.ext; apply Fin.ext
-    rw [← Nat.div_add_mod j₁.1.1 r, ← Nat.div_add_mod j₂.1.1 r,
-      show j₁.1.1 / r = j₂.1.1 / r from congrArg Fin.val hq,
-      mem_cfgsTribePart_iff.mp j₁.2, mem_cfgsTribePart_iff.mp j₂.2]
+    rw [← Nat.div_add_mod j₁.val.val r, ← Nat.div_add_mod j₂.val.val r,
+      show j₁.val.val / r = j₂.val.val / r from congrArg Fin.val hq,
+      mem_cfgsTribePart_iff.mp j₁.property, mem_cfgsTribePart_iff.mp j₂.property]
   rw [← Fintype.card_coe]
   exact (Fintype.card_le_of_injective qMap hq_inj).trans_eq (Fintype.card_fin k)
 
 /-- For `1 ≤ n`, `cfgsTribes n` has Boolean sensitivity at most `⌈√n⌉`. -/
 theorem sensitivity_cfgsTribes_le {n : ℕ} (hn : 1 ≤ n) :
-    sensitivity (cfgsTribes n) ≤ Nat.ceil (Real.sqrt (n : ℝ)) := by
+    booleanSensitivity (cfgsTribes n) ≤ Nat.ceil (Real.sqrt (n : ℝ)) := by
   obtain ⟨-, -, hcard, -⟩ := cfgsTribePart_props hn
   obtain ⟨-, -, -, hr_le_k, -, -⟩ := cfgs_params_bounds hn
   exact sensitivity_blockTribes_le (cfgsTribePart n) hcard hr_le_k
@@ -776,7 +909,7 @@ theorem topCoeff_multilinearExtension_cfgsTribes {n : ℕ} (hn : 1 ≤ n) :
 
 /-- For `1 ≤ n`, `cfgsTribes n` has full polynomial degree `n`. -/
 theorem degree_cfgsTribes {n : ℕ} (hn : 1 ≤ n) :
-    QueryComplexity.degree (cfgsTribes n) = n := by
+    realDegree (cfgsTribes n) = n := by
   obtain ⟨hdisj, hne, -, hcov⟩ := cfgsTribePart_props hn
   obtain ⟨-, -, hr1, -, -, -⟩ := cfgs_params_bounds hn
   exact degree_blockTribes hr1 (cfgsTribePart n) hdisj hne hcov
@@ -785,63 +918,62 @@ theorem degree_cfgsTribes {n : ℕ} (hn : 1 ≤ n) :
 
 private lemma topCoeff_indicatorPoly {n : ℕ} (a : BitString n) :
     (indicatorPoly a : MvPolynomial (Fin n) ℝ).coeff (∑ i : Fin n, Finsupp.single i 1) =
-      (-1 : ℝ) ^ n * signVal (parity n a) := by
+      (-1 : ℝ) ^ n * signVal (parity a) := by
   have hrew : (indicatorPoly a : MvPolynomial (Fin n) ℝ) =
       ∏ j : Fin n, (C (if a j then (0 : ℝ) else 1) + C (if a j then (1 : ℝ) else -1) * X j) :=
     Finset.prod_congr rfl fun j _ ↦ by cases a j <;> simp [sub_eq_add_neg]
   rw [hrew, coeff_sum_single_prod_affine]
   have hfac : ∀ j : Fin n, (if a j then (1 : ℝ) else -1) = (-1 : ℝ) * signVal (a j) :=
-    fun j ↦ by cases a j <;> norm_num
+    fun j ↦ by cases a j <;> simp [signVal]
   simp_rw [hfac, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
   congr 1
-  rw [parity, ← chi_eq_signVal_parityOn, chi_eq_prod_signVal]
+  exact prod_signVal_eq_signVal_parity a
 
 private lemma sum_signVal_parity {n : ℕ} (hn : 1 ≤ n) :
-    (∑ a : BitString n, signVal (parity n a)) = 0 := by
+    (∑ a : BitString n, signVal (parity a)) = 0 := by
   let i₀ : Fin n := ⟨0, hn⟩
   let e : BitString n ≃ BitString n :=
     Function.Involutive.toPerm (fun a ↦ Function.update a i₀ (!a i₀)) fun a ↦ by
       ext j; by_cases hj : j = i₀ <;> simp [hj]
-  have hflip : (∑ a : BitString n, signVal (parity n a)) =
-      -(∑ a : BitString n, signVal (parity n a)) := by
+  have hflip : (∑ a : BitString n, signVal (parity a)) =
+      -(∑ a : BitString n, signVal (parity a)) := by
     conv_lhs => rw [← Equiv.sum_comp e]
     rw [← Finset.sum_neg_distrib]
     refine Finset.sum_congr rfl fun a _ ↦ ?_
-    change signVal (parityOn Finset.univ (Function.update a i₀ (!a i₀))) =
-      -signVal (parityOn Finset.univ a)
-    rw [parityOn_update_not (Finset.mem_univ i₀), signVal_not]
+    change signVal (parity (flipCoord i₀ a)) = -signVal (parity a)
+    rw [parity_flipCoord, signVal_not]
   linarith
 
-private theorem two_mul_sign_mul_topCoeff_multilinearExtension {n : ℕ} (hn : 1 ≤ n)
-    (f : BooleanFunction n) :
+theorem two_mul_sign_mul_topCoeff_multilinearExtension {n : ℕ} (hn : 1 ≤ n)
+    (f : BoolFun n) :
     2 * (-1 : ℝ) ^ n *
         (multilinearExtension (fun z ↦ bitVal ℝ (f z))).coeff (∑ i : Fin n, Finsupp.single i 1) =
-      2 * ((Finset.univ.filter fun z : BitString n ↦ (f z ^^ parity n z) = true).card : ℝ) -
+      2 * ((Finset.univ.filter fun z : BitString n ↦ (f z ^^ parity z) = true).card : ℝ) -
         (2 ^ n : ℝ) := by
   rw [multilinearExtension, coeff_sum]
   simp_rw [coeff_C_mul, topCoeff_indicatorPoly]
   rw [Finset.mul_sum]
   have hterm : ∀ a : BitString n,
-      2 * (-1 : ℝ) ^ n * (bitVal ℝ (f a) * ((-1 : ℝ) ^ n * signVal (parity n a))) =
-        signVal (parity n a) + (2 * bitVal ℝ (f a ^^ parity n a) - 1) := fun a ↦ by
+      2 * (-1 : ℝ) ^ n * (bitVal ℝ (f a) * ((-1 : ℝ) ^ n * signVal (parity a))) =
+        signVal (parity a) + (2 * bitVal ℝ (f a ^^ parity a) - 1) := fun a ↦ by
     have hsq : (-1 : ℝ) ^ n * (-1 : ℝ) ^ n = 1 := by
       rw [← pow_add, ← two_mul, pow_mul, neg_one_sq, one_pow]
     have hcalc :
-        2 * (-1 : ℝ) ^ n * (bitVal ℝ (f a) * ((-1 : ℝ) ^ n * signVal (parity n a))) =
-          2 * bitVal ℝ (f a) * signVal (parity n a) := by
-      calc 2 * (-1 : ℝ) ^ n * (bitVal ℝ (f a) * ((-1 : ℝ) ^ n * signVal (parity n a)))
-          = ((-1 : ℝ) ^ n * (-1 : ℝ) ^ n) * (2 * bitVal ℝ (f a) * signVal (parity n a)) := by ring
-        _ = 2 * bitVal ℝ (f a) * signVal (parity n a) := by rw [hsq, one_mul]
+        2 * (-1 : ℝ) ^ n * (bitVal ℝ (f a) * ((-1 : ℝ) ^ n * signVal (parity a))) =
+          2 * bitVal ℝ (f a) * signVal (parity a) := by
+      calc 2 * (-1 : ℝ) ^ n * (bitVal ℝ (f a) * ((-1 : ℝ) ^ n * signVal (parity a)))
+          = ((-1 : ℝ) ^ n * (-1 : ℝ) ^ n) * (2 * bitVal ℝ (f a) * signVal (parity a)) := by ring
+        _ = 2 * bitVal ℝ (f a) * signVal (parity a) := by rw [hsq, one_mul]
     rw [hcalc]
-    cases f a <;> cases parity n a <;> norm_num
+    cases f a <;> cases parity a <;> norm_num [bitVal, signVal]
   simp_rw [hterm]
   rw [Finset.sum_add_distrib, sum_signVal_parity hn, zero_add, Finset.sum_sub_distrib,
     ← Finset.mul_sum]
-  have hsum_tw : (∑ a : BitString n, bitVal ℝ (f a ^^ parity n a)) =
-      ((Finset.univ.filter fun z : BitString n ↦ (f z ^^ parity n z) = true).card : ℝ) := by
-    have hbv : ∀ a : BitString n, bitVal ℝ (f a ^^ parity n a) =
-        if (f a ^^ parity n a) = true then (1 : ℝ) else 0 :=
-      fun a ↦ by cases (f a ^^ parity n a) <;> simp
+  have hsum_tw : (∑ a : BitString n, bitVal ℝ (f a ^^ parity a)) =
+      ((Finset.univ.filter fun z : BitString n ↦ (f z ^^ parity z) = true).card : ℝ) := by
+    have hbv : ∀ a : BitString n, bitVal ℝ (f a ^^ parity a) =
+        if (f a ^^ parity a) = true then (1 : ℝ) else 0 :=
+      fun a ↦ by cases (f a ^^ parity a) <;> simp [bitVal]
     simp_rw [hbv]
     rw [Finset.sum_boole]
   rw [hsum_tw, Finset.sum_const, Finset.card_univ, Fintype.card_fun, Fintype.card_bool,
@@ -850,13 +982,15 @@ private theorem two_mul_sign_mul_topCoeff_multilinearExtension {n : ℕ} (hn : 1
 
 end CFGSTribes
 
-end PaperLib.BooleanFunction
+end PaperLib.BooleanFunction.Tribes
 
 namespace PaperLib.SimpleGraph
 
 open _root_.SimpleGraph
-open Cslib Cslib.BitString
-open PaperLib.BooleanFunction
+open PaperLib.BooleanFunction.Tribes
+open _root_.BooleanFunction (sensitiveCoords pointwiseSensitivity booleanSensitivity
+  mem_sensitiveCoords_iff pointwiseSensitivity_le_booleanSensitivity flipCoord parity
+  parity_flipCoord)
 
 private lemma update_not_inj {n : ℕ} (x : BitString n) :
     Function.Injective (fun i : Fin n ↦ Function.update x i (!x i)) := by
@@ -869,37 +1003,36 @@ private lemma update_not_inj {n : ℕ} (x : BitString n) :
 private lemma degree_induce_hypercube_eq {n : ℕ} (S : Finset (BitString n))
     (u : (S : Set (BitString n))) :
     ((hypercubeGraph n).induce (S : Set (BitString n))).degree u =
-      ((hypercubeGraph n).neighborFinset u.1 ∩ S).card := by
+      ((hypercubeGraph n).neighborFinset u.val ∩ S).card := by
   rw [← card_neighborFinset_eq_degree]
-  refine Finset.card_bij (fun (w : (S : Set (BitString n))) _ ↦ w.1) ?_
+  refine Finset.card_bij (fun (w : (S : Set (BitString n))) _ ↦ w.val) ?_
     (fun _ _ _ _ h ↦ Subtype.ext h) ?_
   · intro w hw
     exact Finset.mem_inter.mpr
-      ⟨(mem_neighborFinset _ u.1 w.1).mpr ((mem_neighborFinset _ u w).mp hw), w.2⟩
+      ⟨(mem_neighborFinset _ u.val w.val).mpr ((mem_neighborFinset _ u w).mp hw), w.property⟩
   · intro x hx
     obtain ⟨hadj, hxS⟩ := Finset.mem_inter.mp hx
-    exact ⟨⟨x, hxS⟩, (mem_neighborFinset _ u ⟨x, hxS⟩).mpr ((mem_neighborFinset _ u.1 x).mp hadj),
-      rfl⟩
+    exact ⟨⟨x, hxS⟩, (mem_neighborFinset _ u ⟨x, hxS⟩).mpr
+      ((mem_neighborFinset _ u.val x).mp hadj), rfl⟩
 
-private lemma card_neighbor_inter_parityFiber {n : ℕ} (f : BooleanFunction n) (b : Bool)
-    {x : BitString n} (hx : (f x ^^ parity n x) = b) :
+private lemma card_neighbor_inter_parityFiber {n : ℕ} (f : BoolFun n) (b : Bool)
+    {x : BitString n} (hx : (f x ^^ parity x) = b) :
     ((hypercubeGraph n).neighborFinset x ∩
-        Finset.univ.filter (fun z : BitString n ↦ (f z ^^ parity n z) = b)).card =
-      sensitivityAt f x := by
+        Finset.univ.filter (fun z : BitString n ↦ (f z ^^ parity z) = b)).card =
+      pointwiseSensitivity f x := by
   change _ = (sensitiveCoords f x).card
   rw [← Finset.card_image_of_injective _ (update_not_inj x)]
   congr 1
   ext y
   simp only [Finset.mem_inter, mem_neighborFinset, hypercubeGraph_adj_iff_exists_update_not,
-    Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image, mem_sensitiveCoords]
+    Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image, mem_sensitiveCoords_iff]
   have hxor : ∀ i : Fin n,
-      (f (Function.update x i (!x i)) ^^ parity n (Function.update x i (!x i))) = b ↔
-        IsSensitiveCoord f x i := fun i ↦ by
-    change _ ↔ f (Function.update x i (!x i)) ≠ f x
-    have hp : parity n (Function.update x i (!x i)) = !parity n x := by
-      simpa only [parity] using parityOn_update_not (Finset.mem_univ i) x
+      (f (Function.update x i (!x i)) ^^ parity (Function.update x i (!x i))) = b ↔
+        f x ≠ f (flipCoord i x) := fun i ↦ by
+    have hp : parity (Function.update x i (!x i)) = !parity x := parity_flipCoord i x
     rw [hp, ← hx]
-    cases f (Function.update x i (!x i)) <;> cases f x <;> cases parity n x <;> decide
+    change (f (flipCoord i x) ^^ !parity x) = (f x ^^ parity x) ↔ f x ≠ f (flipCoord i x)
+    cases f (flipCoord i x) <;> cases f x <;> cases parity x <;> decide
   refine ⟨?_, ?_⟩
   · rintro ⟨⟨i, rfl⟩, hyb⟩
     exact ⟨i, (hxor i).mp hyb, rfl⟩
@@ -918,30 +1051,30 @@ theorem exists_card_gt_half_maxDegree_induce_hypercubeGraph_le {n : ℕ} (hn : 1
         Nat.ceil (Real.sqrt (n : ℝ)) := by
   set f := cfgsTribes n
   set k := Nat.ceil (Real.sqrt (n : ℝ))
-  set T : Finset (BitString n) := Finset.univ.filter fun z ↦ (f z ^^ parity n z) = true
-  have hTc_eq : Tᶜ = Finset.univ.filter fun z : BitString n ↦ (f z ^^ parity n z) = false := by
+  set T : Finset (BitString n) := Finset.univ.filter fun z ↦ (f z ^^ parity z) = true
+  have hTc_eq : Tᶜ = Finset.univ.filter fun z : BitString n ↦ (f z ^^ parity z) = false := by
     ext z; simp [T]
-  have hsens : sensitivity f ≤ k := sensitivity_cfgsTribes_le hn
+  have hsens : booleanSensitivity f ≤ k := sensitivity_cfgsTribes_le hn
   have hmax_T : ((hypercubeGraph n).induce (T : Set (BitString n))).maxDegree ≤ k := by
     refine maxDegree_le_of_forall_degree_le _ k fun u ↦ ?_
     rw [degree_induce_hypercube_eq,
-      card_neighbor_inter_parityFiber f true (Finset.mem_filter.mp u.2).2]
-    exact (sensitivityAt_le_sensitivity f u.1).trans hsens
+      card_neighbor_inter_parityFiber f true (Finset.mem_filter.mp u.property).2]
+    exact (pointwiseSensitivity_le_booleanSensitivity f u.val).trans hsens
   have hmax_Tc : ((hypercubeGraph n).induce
       ((Tᶜ : Finset (BitString n)) : Set (BitString n))).maxDegree ≤ k := by
     refine maxDegree_le_of_forall_degree_le _ k fun u ↦ ?_
-    have hu_f : (f u.1 ^^ parity n u.1) = false :=
+    have hu_f : (f u.val ^^ parity u.val) = false :=
       Bool.eq_false_iff.mpr fun h ↦
-        (Finset.mem_compl.mp u.2) (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩)
+        (Finset.mem_compl.mp u.property) (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩)
     have hdeg_eq : ((hypercubeGraph n).induce ((Tᶜ : Finset (BitString n)) :
         Set (BitString n))).degree u =
-          ((hypercubeGraph n).neighborFinset u.1 ∩ Tᶜ).card :=
+          ((hypercubeGraph n).neighborFinset u.val ∩ Tᶜ).card :=
       degree_induce_hypercube_eq Tᶜ u
-    have hcard_eq : ((hypercubeGraph n).neighborFinset (u.1 : BitString n) ∩ Tᶜ).card =
-        sensitivityAt f u.1 := by
+    have hcard_eq : ((hypercubeGraph n).neighborFinset (u.val : BitString n) ∩ Tᶜ).card =
+        pointwiseSensitivity f u.val := by
       simpa only [hTc_eq] using card_neighbor_inter_parityFiber f false hu_f
     rw [hdeg_eq, hcard_eq]
-    exact (sensitivityAt_le_sensitivity f u.1).trans hsens
+    exact (pointwiseSensitivity_le_booleanSensitivity f u.val).trans hsens
   have hid := two_mul_sign_mul_topCoeff_multilinearExtension hn f
   rw [topCoeff_multilinearExtension_cfgsTribes hn] at hid
   have hpow : (-1 : ℝ) ^ n * (-1 : ℝ) ^ (cfgsNumTribes n + 1) = 1 ∨

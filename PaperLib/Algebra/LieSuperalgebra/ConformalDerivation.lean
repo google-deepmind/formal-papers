@@ -26,6 +26,11 @@ central conformal derivations `ZDer(R)`, and the adjoint representation `ad : R 
   conformal centroids, conformal quasicentroids, and central conformal derivations in `Cend(R)`.
 - `LieConformalSuperalgebra.adHom`, `LieConformalSuperalgebra.ker_adHom`: the `K[X]`-linear
   adjoint representation `ad : R →ₗ[K[X]] Cend(R)` and equality `ker ad = center ℛ`.
+
+## References
+
+* Tianqi Feng, Jun Zhao, Liangyun Chen, *Conformal $(\sigma,\tau)$-Derivations on Lie conformal
+  superalgebras*, arXiv:2105.09292 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -322,7 +327,7 @@ theorem ConformalLinearMap.evalLambda_partial (f : ConformalLinearMap K ℳ 𝒩
   | zero => simp
   | succ m =>
     simp only [evalLambda_apply, partial_nMap, Nat.add_eq_zero_iff, one_ne_zero, and_false,
-      ↓reduceIte, Nat.add_sub_cancel, Finsupp.coe_neg, Pi.neg_apply, ConfPoly.shiftLambda_succ,
+      ↓reduceIte, Nat.add_sub_cancel, FunLike.coe_neg, Pi.neg_apply, ConfPoly.shiftLambda_succ,
       Nat.factorial_succ, Nat.cast_mul, mul_inv_rev]
     rw [smul_neg]
     congr 1
@@ -333,7 +338,7 @@ theorem ConformalLinearMap.evalLambda_eq_zero_iff {f : ConformalLinearMap K ℳ 
     (∀ x : M, f.evalLambda x = 0) ↔ f = 0 := by
   refine ⟨fun h ↦ ConformalLinearMap.ext fun n x ↦ ?_, fun h x ↦ by simp [h]⟩
   have hn := DFunLike.congr_fun (h x) n
-  simp only [evalLambda_apply, Finsupp.coe_zero, Pi.zero_apply, smul_eq_zero, inv_eq_zero,
+  simp only [evalLambda_apply, FunLike.coe_zero, Pi.zero_apply, smul_eq_zero, inv_eq_zero,
     Nat.cast_eq_zero, Nat.factorial_ne_zero, false_or] at hn
   exact hn
 
@@ -456,10 +461,10 @@ noncomputable instance : DirectSum.Decomposition (ConformalLinearMap.chomGrading
     · simp only [DirectSum.add_apply, DirectSum.of_eq_same,
         DirectSum.of_eq_of_ne (1 : ZMod 2) (0 : ZMod 2) _ (by decide), add_zero]
       ext n x
-      have hd0 := (ConformalLinearMap.mem_chomGrading_iff ℳ 𝒩).mp (d 0).2 n (proj_mem ℳ 0 x)
-      have hd0' := (ConformalLinearMap.mem_chomGrading_iff ℳ 𝒩).mp (d 0).2 n (proj_mem ℳ 1 x)
-      have hd1 := (ConformalLinearMap.mem_chomGrading_iff ℳ 𝒩).mp (d 1).2 n (proj_mem ℳ 0 x)
-      have hd1' := (ConformalLinearMap.mem_chomGrading_iff ℳ 𝒩).mp (d 1).2 n (proj_mem ℳ 1 x)
+      have hd0 := (ConformalLinearMap.mem_chomGrading_iff ℳ 𝒩).mp (d 0).property n (proj_mem ℳ 0 x)
+      have hd0' := (ConformalLinearMap.mem_chomGrading_iff ℳ 𝒩).mp (d 0).property n (proj_mem ℳ 1 x)
+      have hd1 := (ConformalLinearMap.mem_chomGrading_iff ℳ 𝒩).mp (d 1).property n (proj_mem ℳ 0 x)
+      have hd1' := (ConformalLinearMap.mem_chomGrading_iff ℳ 𝒩).mp (d 1).property n (proj_mem ℳ 1 x)
       simp only [hcoe, ConformalLinearMap.chomComponent, ConformalLinearMap.add_nMap,
         LinearMap.add_apply, LinearMap.comp_apply, sub_zero, map_add]
       rw [proj_of_mem_same 𝒩 (by simpa using hd0),
@@ -470,10 +475,10 @@ noncomputable instance : DirectSum.Decomposition (ConformalLinearMap.chomGrading
     · simp only [DirectSum.add_apply, DirectSum.of_eq_same,
         DirectSum.of_eq_of_ne (0 : ZMod 2) (1 : ZMod 2) _ (by decide), zero_add]
       ext n x
-      have hd0 := (ConformalLinearMap.mem_chomGrading_iff ℳ 𝒩).mp (d 0).2 n (proj_mem ℳ 0 x)
-      have hd0' := (ConformalLinearMap.mem_chomGrading_iff ℳ 𝒩).mp (d 0).2 n (proj_mem ℳ 1 x)
-      have hd1 := (ConformalLinearMap.mem_chomGrading_iff ℳ 𝒩).mp (d 1).2 n (proj_mem ℳ 0 x)
-      have hd1' := (ConformalLinearMap.mem_chomGrading_iff ℳ 𝒩).mp (d 1).2 n (proj_mem ℳ 1 x)
+      have hd0 := (ConformalLinearMap.mem_chomGrading_iff ℳ 𝒩).mp (d 0).property n (proj_mem ℳ 0 x)
+      have hd0' := (ConformalLinearMap.mem_chomGrading_iff ℳ 𝒩).mp (d 0).property n (proj_mem ℳ 1 x)
+      have hd1 := (ConformalLinearMap.mem_chomGrading_iff ℳ 𝒩).mp (d 1).property n (proj_mem ℳ 0 x)
+      have hd1' := (ConformalLinearMap.mem_chomGrading_iff ℳ 𝒩).mp (d 1).property n (proj_mem ℳ 1 x)
       have h1p1 : (1 : ZMod 2) + 1 = 0 := by decide
       rw [h1p1] at hd1'
       simp only [hcoe, ConformalLinearMap.chomComponent, ConformalLinearMap.add_nMap,
@@ -516,7 +521,7 @@ noncomputable def ConformalLinearMap.compAutLeft (σ : ConformalAut K ℛ)
     obtain ⟨N0, h0⟩ := f.nMap_eventually_zero a
     exact ⟨N0, fun n hn ↦ by simp [h0 n hn]⟩
   partial_comm n a := by
-    simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, LinearEquiv.coe_coe]
+    simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, LinearEquiv.coe_toLinearMap]
     rw [← σ.toLinearEquiv.map_smul (Polynomial.X : K[X]), ← map_sub, f.partial_comm n a]
     split_ifs
     · simp
@@ -531,7 +536,7 @@ noncomputable def ConformalLinearMap.compAutRight (f : ConformalLinearMap K ℛ 
   nMap n := (f.nMap n).comp (σ.toLinearEquiv.toLinearMap.restrictScalars K)
   nMap_eventually_zero a := f.nMap_eventually_zero (σ.toLinearEquiv a)
   partial_comm n a := by
-    simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, LinearEquiv.coe_coe]
+    simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, LinearEquiv.coe_toLinearMap]
     rw [σ.toLinearEquiv.map_smul (Polynomial.X : K[X]) a, f.partial_comm n (σ.toLinearEquiv a)]
 
 @[simp, grind =]
@@ -551,7 +556,7 @@ theorem ConformalLinearMap.compAutLeft_evalLambda (σ : ConformalAut K ℛ)
       (f.evalLambda a).mapCoeff (σ.toLinearEquiv.toLinearMap.restrictScalars K) := by
   ext n
   simp only [evalLambda_apply, ConfPoly.mapCoeff_apply, LinearMap.restrictScalars_apply,
-    LinearEquiv.coe_coe, compAutLeft_nMap]
+    LinearEquiv.coe_toLinearMap, compAutLeft_nMap]
   exact ((σ.toLinearEquiv.toLinearMap.restrictScalars K).map_smul
     (n.factorial : K)⁻¹ (f.nMap n a)).symm
 
@@ -1031,13 +1036,13 @@ noncomputable def isConformalDerivationAtSubmodule (θ : ZMod 2) :
     ⟨(ConformalLinearMap.chomGrading ℛ ℛ θ).add_mem hf0 hg0, fun i a b ha ↦ by
       ext ⟨m, n⟩
       simp only [ConformalLinearMap.evalOnConfPolyRight_apply, ConformalLinearMap.add_nMap,
-        smul_add, Finsupp.coe_add, Pi.add_apply, bracketRightPoly_apply,
-        ConformalLinearMap.evalLambda_add, bracketRightVarPoly_apply, Finsupp.coe_smul,
+        smul_add, FunLike.coe_add, Pi.add_apply, bracketRightPoly_apply,
+        ConformalLinearMap.evalLambda_add, bracketRightVarPoly_apply, FunLike.coe_smul,
         Pi.smul_apply]
       have h1 := DFunLike.congr_fun (hf b ha) (m, n)
       have h2 := DFunLike.congr_fun (hg b ha) (m, n)
-      simp only [ConformalLinearMap.evalOnConfPolyRight_apply, Finsupp.coe_add, Pi.add_apply,
-        bracketRightPoly_apply, bracketRightVarPoly_apply, Finsupp.coe_smul,
+      simp only [ConformalLinearMap.evalOnConfPolyRight_apply, FunLike.coe_add, Pi.add_apply,
+        bracketRightPoly_apply, bracketRightVarPoly_apply, FunLike.coe_smul,
         Pi.smul_apply] at h1 h2
       rw [h1, h2, add_add_add_comm, ← Finset.sum_add_distrib]
       congr 1
@@ -1056,8 +1061,8 @@ noncomputable def isConformalDerivationAtSubmodule (θ : ZMod 2) :
         have h1 := DFunLike.congr_fun (hp.2 b ha) (m, n)
         have h2 := DFunLike.congr_fun (hq.2 b ha) (m, n)
         simp only [ConformalLinearMap.evalOnConfPolyRight_apply, ConformalLinearMap.add_nMap,
-          smul_add, Finsupp.coe_add, Pi.add_apply, bracketRightPoly_apply,
-          ConformalLinearMap.evalLambda_add, bracketRightVarPoly_apply, Finsupp.coe_smul,
+          smul_add, FunLike.coe_add, Pi.add_apply, bracketRightPoly_apply,
+          ConformalLinearMap.evalLambda_add, bracketRightVarPoly_apply, FunLike.coe_smul,
           Pi.smul_apply] at h1 h2 ⊢
         rw [h1, h2, add_add_add_comm, ← Finset.sum_add_distrib]
         congr 1
@@ -1073,8 +1078,8 @@ noncomputable def isConformalDerivationAtSubmodule (θ : ZMod 2) :
           ext ⟨m, n⟩
           have h1 := DFunLike.congr_fun (hr b ha) (m, n)
           simp only [ConformalLinearMap.evalOnConfPolyRight_apply, ConformalLinearMap.smul_nMap,
-            Finsupp.coe_add, Pi.add_apply, bracketRightPoly_apply,
-            ConformalLinearMap.evalLambda_smul, Finsupp.coe_smul, Pi.smul_apply,
+            FunLike.coe_add, Pi.add_apply, bracketRightPoly_apply,
+            ConformalLinearMap.evalLambda_smul, FunLike.coe_smul, Pi.smul_apply,
             bracketRightVarPoly_apply, map_smul] at h1 ⊢
           rw [smul_comm (m.factorial : K)⁻¹ c, h1, smul_add,
             smul_comm c (Superalgebra.koszulSign θ i), Finset.smul_sum]
@@ -1097,9 +1102,9 @@ noncomputable def isConformalDerivationAtSubmodule (θ : ZMod 2) :
           simp only [ConformalLinearMap.evalOnConfPolyRight_apply,
             ConformalLinearMap.partial_nMap, Nat.add_eq_zero_iff, one_ne_zero, and_false,
             ↓reduceIte, Nat.add_sub_cancel, Nat.factorial_succ, Nat.cast_mul, mul_inv_rev,
-            smul_neg, Finsupp.coe_add, Pi.add_apply, bracketRightPoly_apply,
-            ConformalLinearMap.evalLambda_partial, Finsupp.coe_neg, Pi.neg_apply,
-            bracketRightVarPoly_apply, Finsupp.coe_smul, Pi.smul_apply, map_neg] at hprev ⊢
+            smul_neg, FunLike.coe_add, Pi.add_apply, bracketRightPoly_apply,
+            ConformalLinearMap.evalLambda_partial, FunLike.coe_neg, Pi.neg_apply,
+            bracketRightVarPoly_apply, FunLike.coe_smul, Pi.smul_apply, map_neg] at hprev ⊢
           rw [← smul_smul, inv_smul_smul₀ (Nat.cast_ne_zero.mpr (Nat.succ_ne_zero m')), hprev,
             neg_add]
           rw [Finset.sum_range_succ _ (m' + 1), Nat.sub_self, ConfPoly.shiftLambda_zero,

@@ -3,6 +3,7 @@ module
 public import Mathlib.Analysis.Analytic.Order
 public import Mathlib.Analysis.Complex.LocallyUniformLimit
 public import Mathlib.Analysis.Complex.Norm
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.LinearAlgebra.Complex.Determinant
 import Mathlib.MeasureTheory.Integral.CircleIntegral
@@ -260,30 +261,31 @@ private theorem exists_subseq_tendstoUniformlyOn_closedBall
       (hderiv_le n) hy hx
   let F : ℕ → (K →ᵇ ℂ) := fun n ↦
     BoundedContinuousFunction.mkOfCompact
-      ⟨fun x : K ↦ f n x.1, ((hf n).continuousOn.mono
+      ⟨fun x : K ↦ f n x.val, ((hf n).continuousOn.mono
         ((Metric.closedBall_subset_closedBall (by linarith)).trans hsub)).comp_continuous
-        continuous_subtype_val (fun x ↦ x.2)⟩
+        continuous_subtypeVal (fun x ↦ x.property)⟩
   let A : Set (K →ᵇ ℂ) := Set.range F
   have hA_in : ∀ (φ : K →ᵇ ℂ) (x : K), φ ∈ A → φ x ∈ Metric.closedBall (0 : ℂ) M := by
     rintro _ x ⟨n, rfl⟩
     rw [mem_closedBall_zero_iff]
-    exact hbdd n x.1 (hsub (Metric.closedBall_subset_closedBall (by linarith) x.2))
-  have hA_eq : Equicontinuous (fun (φ : A) (x : K) ↦ φ.1 x) := by
+    exact hbdd n x.val (hsub (Metric.closedBall_subset_closedBall (by linarith) x.property))
+  have hA_eq : Equicontinuous (fun (φ : A) (x : K) ↦ φ.val x) := by
     intro x
     rw [Metric.equicontinuousAt_iff]
     intro ε hε
     let L : ℝ := M / r + 1
     have hL : 0 < L := by positivity
     refine ⟨ε / L, div_pos hε hL, fun y hy φ ↦ ?_⟩
-    obtain ⟨n, hn⟩ := φ.2
+    obtain ⟨n, hn⟩ := φ.property
     rw [← hn]
-    change dist (f n x.1) (f n y.1) < ε
+    change dist (f n x.val) (f n y.val) < ε
     rw [dist_eq_norm]
-    have hdist_xy : ‖x.1 - y.1‖ < ε / L := by
+    have hdist_xy : ‖x.val - y.val‖ < ε / L := by
       rw [← dist_eq_norm, dist_comm]
       exact hy
-    calc ‖f n x.1 - f n y.1‖ ≤ (M / r) * ‖x.1 - y.1‖ := hlip n x.1 x.2 y.1 y.2
-      _ ≤ L * ‖x.1 - y.1‖ := mul_le_mul_of_nonneg_right (by linarith) (norm_nonneg _)
+    calc ‖f n x.val - f n y.val‖ ≤ (M / r) * ‖x.val - y.val‖ :=
+      hlip n x.val x.property y.val y.property
+      _ ≤ L * ‖x.val - y.val‖ := mul_le_mul_of_nonneg_right (by linarith) (norm_nonneg _)
       _ < L * (ε / L) := mul_lt_mul_of_pos_left hdist_xy hL
       _ = ε := mul_div_cancel₀ ε hL.ne'
   have hcomp_cl : IsCompact (closure A) :=
@@ -330,19 +332,19 @@ theorem montel_tendstoLocallyUniformlyOn {f : ℕ → ℂ → ℂ} {U : Set ℂ}
       exact ⟨τ, hτ, fun _ ↦ ⟨g, hconv⟩⟩
     · exact ⟨id, strictMono_id, fun h ↦ (hG h).elim⟩
   let nextChain : (m : ℕ) → (σ : {s : ℕ → ℕ // StrictMono s}) →
-      {s : ℕ → ℕ // StrictMono s ∧ (∃ ρ, StrictMono ρ ∧ s = σ.1 ∘ ρ) ∧
+      {s : ℕ → ℕ // StrictMono s ∧ (∃ ρ, StrictMono ρ ∧ s = σ.val ∘ ρ) ∧
         (Good (enum m) → ∃ g : ℂ → ℂ,
           TendstoUniformlyOn (fun n ↦ f (s n)) g atTop
             (Metric.closedBall (centerOf (enum m)) (radOf (enum m))))} :=
     fun m σ ↦
-      let h := hstep m σ.1 σ.2
-      ⟨σ.1 ∘ h.choose, σ.2.comp h.choose_spec.1, ⟨h.choose, h.choose_spec.1, rfl⟩,
+      let h := hstep m σ.val σ.property
+      ⟨σ.val ∘ h.choose, σ.property.comp h.choose_spec.1, ⟨h.choose, h.choose_spec.1, rfl⟩,
         h.choose_spec.2⟩
   let chain : ℕ → {s : ℕ → ℕ // StrictMono s} :=
-    Nat.rec ⟨id, strictMono_id⟩ fun m cur ↦ ⟨(nextChain m cur).1, (nextChain m cur).2.1⟩
-  have hchain_sub : ∀ m, ∃ ρ, StrictMono ρ ∧ (chain (m + 1)).1 = (chain m).1 ∘ ρ :=
-    fun m ↦ (nextChain m (chain m)).2.2.1
-  have hchain_le : ∀ m k, ∃ ρ, StrictMono ρ ∧ (chain (m + k)).1 = (chain m).1 ∘ ρ := by
+    Nat.rec ⟨id, strictMono_id⟩ fun m cur ↦ ⟨(nextChain m cur).val, (nextChain m cur).property.1⟩
+  have hchain_sub : ∀ m, ∃ ρ, StrictMono ρ ∧ (chain (m + 1)).val = (chain m).val ∘ ρ :=
+    fun m ↦ (nextChain m (chain m)).property.2.1
+  have hchain_le : ∀ m k, ∃ ρ, StrictMono ρ ∧ (chain (m + k)).val = (chain m).val ∘ ρ := by
     intro m k
     induction k with
     | zero => exact ⟨id, strictMono_id, rfl⟩
@@ -350,23 +352,23 @@ theorem montel_tendstoLocallyUniformlyOn {f : ℕ → ℂ → ℂ} {U : Set ℂ}
       obtain ⟨ρ₁, hρ₁, h1⟩ := ih
       obtain ⟨ρ₂, hρ₂, h2⟩ := hchain_sub (m + k)
       refine ⟨ρ₁ ∘ ρ₂, hρ₁.comp hρ₂, ?_⟩
-      change (chain (m + k + 1)).1 = (chain m).1 ∘ (ρ₁ ∘ ρ₂)
+      change (chain (m + k + 1)).val = (chain m).val ∘ (ρ₁ ∘ ρ₂)
       rw [h2, h1]; rfl
-  let diag : ℕ → ℕ := fun n ↦ (chain (n + 1)).1 n
+  let diag : ℕ → ℕ := fun n ↦ (chain (n + 1)).val n
   have hdiag_mono : StrictMono diag := by
     refine strictMono_nat_of_lt_succ fun n ↦ ?_
     obtain ⟨ρ, hρ, hstep_eq⟩ := hchain_sub (n + 1)
     have hle : n + 1 ≤ ρ (n + 1) := hρ.id_le (n + 1)
     have hlt : n < ρ (n + 1) := by omega
-    calc diag n = (chain (n + 1)).1 n := rfl
-      _ < (chain (n + 1)).1 (ρ (n + 1)) := (chain (n + 1)).2 hlt
+    calc diag n = (chain (n + 1)).val n := rfl
+      _ < (chain (n + 1)).val (ρ (n + 1)) := (chain (n + 1)).property hlt
       _ = diag (n + 1) := by dsimp only [diag]; rw [hstep_eq]; rfl
   have hball_conv : ∀ m, Good (enum m) → ∃ g : ℂ → ℂ,
       TendstoUniformlyOn (fun n ↦ f (diag n)) g atTop
         (Metric.closedBall (centerOf (enum m)) (radOf (enum m))) := by
     intro m hG
-    obtain ⟨g, hg⟩ := (nextChain m (chain m)).2.2.2 hG
-    have hex : ∀ k, ∃ j, diag (m + k) = (chain (m + 1)).1 j := by
+    obtain ⟨g, hg⟩ := (nextChain m (chain m)).property.2.2 hG
+    have hex : ∀ k, ∃ j, diag (m + k) = (chain (m + 1)).val j := by
       intro k
       obtain ⟨ρ, _, hρ_eq⟩ := hchain_le (m + 1) k
       have hidx : m + 1 + k = m + k + 1 := by omega
@@ -378,7 +380,7 @@ theorem montel_tendstoLocallyUniformlyOn {f : ℕ → ℂ → ℂ} {U : Set ℂ}
       by_contra hle
       have h1 : diag (m + a) < diag (m + b) := hdiag_mono (by omega)
       rw [hη a, hη b] at h1
-      exact not_lt.mpr ((chain (m + 1)).2.monotone (not_lt.mp hle)) h1
+      exact not_lt.mpr ((chain (m + 1)).property.monotone (not_lt.mp hle)) h1
     refine ⟨g, ?_⟩
     rw [Metric.tendstoUniformlyOn_iff] at hg ⊢
     intro ε hε

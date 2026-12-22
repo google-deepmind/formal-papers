@@ -183,7 +183,7 @@ theorem nck_frac_moment_step_finDim {ι : Type*} [Fintype ι]
       (fun z : EuclideanSpace ℝ (ι × Fin 2) × ℝ ↦ posResolvent (B z.1) z.2)
       (Set.univ ×ˢ Set.Ioi (0 : ℝ)) :=
     continuousOn_posResolvent_uncurry hB_cont (fun g ↦ by
-      simpa [B, adjoint_adjoint] using isPositive_adjoint_comp_self (adjoint (S g)))
+      simp [B])
   have hs_pow_cont : ContinuousOn (fun z : EuclideanSpace ℝ (ι × Fin 2) × ℝ ↦ z.2 ^ (α - 1))
       (Set.univ ×ˢ Set.Ioi (0 : ℝ)) :=
     ContinuousOn.rpow_const continuous_snd.continuousOn fun z hz ↦ Or.inl (hz.2 : 0 < z.2).ne'
@@ -331,7 +331,7 @@ theorem nck_frac_moment_step_finDim {ι : Type*} [Fintype ι]
           ((resolventRHS x (S g) k s).operatorTrace.re : ℂ) := by
       have hA_pos : (A g).IsPositive := isPositive_adjoint_comp_self (S g)
       have hB_pos : (B g).IsPositive := by
-        simpa [B, adjoint_adjoint] using isPositive_adjoint_comp_self (adjoint (S g))
+        simp [B]
       have hself_sum {M_op : V →L[ℂ] V} (hM : adjoint M_op = M_op) :
           adjoint (∑ j : ι, ((adjoint (x j)).comp M_op).comp (x j)) =
             ∑ j : ι, ((adjoint (x j)).comp M_op).comp (x j) := by
@@ -1136,8 +1136,8 @@ theorem nck_ge_two_rpow_upper {ι : Type*} [Fintype ι] {p : ℝ} (hp : 2 ≤ p)
         dsimp only [η]; field_simp [hCp_pos.ne']; ring
 
 /-- **Two-sided real-exponent (`2 ≤ p < ∞`) noncommutative Khintchine inequalities
-(`\label{thm:gr-nck-general}`(i)):**
-for every `p ≥ 2` and every finite family `x : ι → SchattenEnd ℂ K p`, both
+( (i)):**
+for every `p ≥ 2` and every finite family `x: ι → SchattenEnd ℂ K p`, both
 `(𝔼 ‖∑ i, γ_i x_i‖_{S^p}^p)^{1/p}` and `complexGaussianSecondMoment x` are bounded below by
 `max ‖colSquare x‖_{S^p} ‖rowSquare x‖_{S^p}` and bounded above by `√(⌊p / 2⌋₊ + 1)` times the
 same maximum. -/

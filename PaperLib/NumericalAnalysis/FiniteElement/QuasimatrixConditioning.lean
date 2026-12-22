@@ -8,7 +8,13 @@ module
 public import PaperLib.NumericalAnalysis.FiniteElement.StiffnessMatrix.Basic
 public import PaperLib.NumericalAnalysis.LinearAlgebra.Conditioning
 public import PaperLib.NumericalAnalysis.LinearAlgebra.RuizScaling
-public import TauCeti.Analysis.InnerProductSpace.Frame
+public import TauCeti.Analysis.InnerProductSpace.Frame.Basic
+public import TauCeti.Analysis.InnerProductSpace.Frame.Examples
+public import TauCeti.Analysis.InnerProductSpace.Frame.Function
+public import TauCeti.Analysis.InnerProductSpace.Frame.Map
+public import TauCeti.Analysis.InnerProductSpace.Frame.Multiplicity
+public import TauCeti.Analysis.InnerProductSpace.Frame.RankBound
+public import TauCeti.Analysis.InnerProductSpace.Frame.Restriction
 
 import PaperLib.Analysis.Matrix.UnitarySVD
 import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
@@ -64,6 +70,9 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`).
   doi:10.1137/1.9780898719574, ISBN 978-0-89871-361-9.
 * G. H. Golub and C. F. Van Loan (2013), *Matrix Computations*, 4th ed.,
   Johns Hopkins University Press, doi:10.56021/9781421407944, ISBN 978-1-4214-0794-4.
+* Stephan Mohr, Yuji Nakatsukasa, Carolina Urzúa-Torres, *Full operator preconditioning and the
+  accuracy of solving linear systems*, arXiv:2105.07963 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -328,9 +337,9 @@ theorem PosDef.l2_opNorm_inv_eq_inv_isSymm_minEigenvalue {I : Type*} [Fintype I]
             rw [smul_smul, inv_mul_cancel₀ hmin_pos.ne', one_smul]
         _ = (hA.isHermitian.isSymm.minEigenvalue)⁻¹ • x := by rw [h1]
     have hbound := A⁻¹.l2_opNorm_mulVec x
-    have hact : (EuclideanSpace.equiv I ℝ).symm (A⁻¹ *ᵥ x.ofLp) = A⁻¹.toEuclideanLin x := rfl
-    rw [hact, hAinv_x, norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hmin_pos.le),
-      hx_norm, mul_one, mul_one] at hbound
+    have hact : WithLp.toLp 2 (A⁻¹ *ᵥ x.ofLp) = A⁻¹.toEuclideanLin x := rfl
+    rw [hact, hAinv_x, WithLp.toLp_ofLp, norm_smul,
+      Real.norm_of_nonneg (inv_nonneg.mpr hmin_pos.le), hx_norm, mul_one, mul_one] at hbound
     exact hbound
 
 /-- For a linearly independent family `Φ` and a map `ι` injective on `span(Φ)`, the Euclidean

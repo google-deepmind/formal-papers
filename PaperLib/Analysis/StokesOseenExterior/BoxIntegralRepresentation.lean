@@ -220,7 +220,7 @@ lemma mem_closedBox {d : ℕ} {a b : Fin d → ℝ} {ξ : EuclideanSpace ℝ (Fi
 private def boxPt {d : ℕ} (a b : Fin d → ℝ) (k : ℕ) (ξ : EuclideanSpace ℝ (Fin d))
     (S : Finset (Fin d)) (u : Fin d → ℝ) : EuclideanSpace ℝ (Fin d) :=
   WithLp.toLp 2 fun i ↦
-    if i.1 < k then (if i ∈ S then a i + (b i - a i) * u i else a i) else ξ i
+    if i.val < k then (if i ∈ S then a i + (b i - a i) * u i else a i) else ξ i
 
 /-- Corner/interpolated point on the closed box $[a, b]$ corresponding to
 $S \subseteq \mathrm{Fin}\, d$ and $u \in [0, 1]^d$. -/
@@ -392,7 +392,7 @@ private lemma hasDerivAt_update_coord {d : ℕ} {U : Set (EuclideanSpace ℝ (Fi
   simpa only [Function.comp_def, hupd, partialDerivEuc_apply] using hcomp
 
 private def prefixFinset (d k : ℕ) : Finset (Fin d) :=
-  Finset.univ.filter fun i : Fin d ↦ i.1 < k
+  Finset.univ.filter fun i : Fin d ↦ i.val < k
 
 private lemma real_box_ftc_prefix {d : ℕ} {U : Set (EuclideanSpace ℝ (Fin d))} (hU : IsOpen U)
     {a b : Fin d → ℝ} (hab : ∀ i, a i < b i) (hbox : closedBox a b ⊆ U)
@@ -446,7 +446,7 @@ private lemma real_box_ftc_prefix {d : ℕ} {U : Set (EuclideanSpace ℝ (Fin d)
             (∏ i ∈ insert j S, (b i - a i)) *
             multiIndexPartialDerivEuc (indMultiIndex (insert j S)) φ
               (boxPt a b (k + 1) ξ (insert j S) u) ∂volume) := fun S hS ↦ by
-        have hSsub : ∀ i ∈ S, i.1 < k := fun i hi ↦
+        have hSsub : ∀ i ∈ S, i.val < k := fun i hi ↦
           (Finset.mem_filter.1 (Finset.mem_powerset.1 hS hi)).2
         have hSj : ∀ i ∈ S, i < j := fun i hi ↦ hSsub i hi
         have hjS : j ∉ S := fun h ↦ lt_irrefl k (hSsub j h)
@@ -535,10 +535,10 @@ private lemma real_box_ftc_prefix {d : ℕ} {U : Set (EuclideanSpace ℝ (Fin d)
           by_cases hij : i = j
           · subst hij; simp [boxPt, j, hjS]
           · simp only [WithLp.ofLp_toLp, Function.update_of_ne hij, x0, boxPt]
-            have hiff : i.1 < k ↔ i.1 < k + 1 := by
-              have : i.1 ≠ k := fun h ↦ hij (Fin.ext h)
+            have hiff : i.val < k ↔ i.val < k + 1 := by
+              have : i.val ≠ k := fun h ↦ hij (Fin.ext h)
               omega
-            by_cases hlt : i.1 < k
+            by_cases hlt : i.val < k
             · obtain ⟨r, rfl⟩ := Fin.exists_succAbove_eq hij
               simp [hlt, hiff.1 hlt, u0]
             · simp [hlt, mt hiff.2 hlt]
@@ -550,10 +550,10 @@ private lemma real_box_ftc_prefix {d : ℕ} {U : Set (EuclideanSpace ℝ (Fin d)
           · subst hij; simp [boxPt, j]
           · simp only [WithLp.ofLp_toLp, Function.update_of_ne hij, x0, boxPt,
               Finset.mem_insert, hij, false_or]
-            have hiff : i.1 < k ↔ i.1 < k + 1 := by
-              have : i.1 ≠ k := fun h ↦ hij (Fin.ext h)
+            have hiff : i.val < k ↔ i.val < k + 1 := by
+              have : i.val ≠ k := fun h ↦ hij (Fin.ext h)
               omega
-            by_cases hlt : i.1 < k
+            by_cases hlt : i.val < k
             · obtain ⟨r, rfl⟩ := Fin.exists_succAbove_eq hij
               simp [hlt, hiff.1 hlt, u0]
             · simp [hlt, mt hiff.2 hlt]

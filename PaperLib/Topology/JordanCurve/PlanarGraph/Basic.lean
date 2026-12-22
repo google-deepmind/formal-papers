@@ -50,6 +50,11 @@ topological minors.
   `SimpleGraph.IsTopologicalMinorModel.isTopologicallyPlanar`,
   `SimpleGraph.IsTopologicalMinor.isTopologicallyPlanar`: permanence under planar homeomorphisms,
   subgraphs, graph isomorphisms, and topological minors.
+
+## References
+
+* Guofei Zhou, *Some New Methods for Constructing 4-critical Planar Graphs*, arXiv:1508.07526
+  (2015) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -562,7 +567,7 @@ theorem IsPlanarDrawing.comap_copy {H : SimpleGraph W} {G : SimpleGraph V} (f : 
 
 private lemma image_Ioo_symm_of_injective {x y : ℂ} {α : _root_.Path x y} (hα : Injective α) :
     α.symm '' Ioo (0 : unitInterval) 1 = α '' Ioo (0 : unitInterval) 1 := by
-  rw [← _root_.Path.range_sdiff_endpoints_eq_image_Ioo ((_root_.Path.injective_symm_iff α).mpr hα),
+  rw [← _root_.Path.range_sdiff_endpoints_eq_image_Ioo (_root_.Path.injective_symm_iff.mpr hα),
     ← _root_.Path.range_sdiff_endpoints_eq_image_Ioo hα, _root_.Path.symm_range, pair_comm]
 
 /-- Canonical symmetrization constructor for `SimpleGraph.IsTopologicallyPlanar`: given an injective
@@ -591,7 +596,7 @@ theorem IsPlanarDrawing.of_unsymmetrized {G : SimpleGraph V} {ν : V → ℂ}
   · intro u v h
     rcases hδ_or h with h1 | h2
     · rw [h1]; exact hinj h
-    · rw [h2]; exact (_root_.Path.injective_symm_iff _).mpr (hinj h.symm)
+    · rw [h2]; exact _root_.Path.injective_symm_iff.mpr (hinj h.symm)
   · intro u v h
     have hmem : (Quot.out s(u, v)).1 = u ∨ (Quot.out s(u, v)).1 = v :=
       Sym2.mem_iff.mp (Sym2.out_fst_mem s(u, v))

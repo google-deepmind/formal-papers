@@ -62,7 +62,7 @@ private theorem reachable_of_reflTransGen {n : ℕ} {G : SimpleGraph (Fin n)} {S
     ∃ (hy : y < n) (hyS : y ∈ S),
       (G.induce (Fin.val ⁻¹' S)).Reachable ⟨a, ha⟩ ⟨⟨y, hy⟩, hyS⟩ := by
   induction h with
-  | refl => exact ⟨a.2, ha, .refl _⟩
+  | refl => exact ⟨a.isLt, ha, .refl _⟩
   | tail _ hbc ih =>
     obtain ⟨hb, hbS, hreach⟩ := ih
     obtain ⟨hb', hc, hcS, hadj⟩ := hr _ _ hbc
@@ -75,14 +75,14 @@ private theorem isMinor_of_isMinorModel {m n : ℕ} {H : SimpleGraph (Fin m)}
     {G : SimpleGraph (Fin n)} {ηv : ℕ → Set ℕ} {ηe : Sym2 ℕ → Sym2 ℕ}
     (h : IsMinorModel (ofFin H) (ofFin G) ηv ηe) : SimpleGraph.IsMinor H G := by
   have hdis : ∀ u v : Fin m, u ≠ v → Disjoint (ηv u.val) (ηv v.val) := fun u v huv ↦
-    h.vertex_disjoint u.val u.2 v.val v.2 (Fin.val_injective.ne huv)
+    h.vertex_disjoint u.val u.isLt v.val v.isLt (Fin.val_injective.ne huv)
   refine ⟨fun u ↦ Fin.val ⁻¹' ηv u.val, fun u ↦ ?_, fun u ↦ ?_,
     fun u v huv ↦ (hdis u v huv).preimage Fin.val, fun u v hadj ↦ ?_⟩
   · -- (i): the set of the model for `u` is nonempty and lies in `{0, …, n - 1}`.
-    obtain ⟨x, hx⟩ := h.vertex_nonempty u.val u.2
-    exact ⟨⟨x, h.vertex_subset u.val u.2 hx⟩, hx⟩
+    obtain ⟨x, hx⟩ := h.vertex_nonempty u.val u.isLt
+    exact ⟨⟨x, h.vertex_subset u.val u.isLt hx⟩, hx⟩
   · -- (iv): the set of the model for `u` is the vertex set of a connected subgraph of `G`.
-    obtain ⟨K, hK, hVK, hx0, hpath⟩ := h.connected u.val u.2
+    obtain ⟨K, hK, hVK, hx0, hpath⟩ := h.connected u.val u.isLt
     have hr : ∀ x y, K.Adj x y →
         ∃ (hx : x < n) (hy : y < n), y ∈ ηv u.val ∧ G.Adj ⟨x, hx⟩ ⟨y, hy⟩ := by
       intro x y hxy
@@ -91,19 +91,19 @@ private theorem isMinor_of_isMinorModel {m n : ℕ} {H : SimpleGraph (Fin m)}
     obtain ⟨x0, hx0⟩ := hx0
     rw [hVK] at hx0
     have : Nonempty (Fin.val ⁻¹' ηv u.val : Set (Fin n)) :=
-      ⟨⟨⟨x0, h.vertex_subset u.val u.2 hx0⟩, hx0⟩⟩
+      ⟨⟨⟨x0, h.vertex_subset u.val u.isLt hx0⟩, hx0⟩⟩
     refine SimpleGraph.Connected.mk fun a b ↦ ?_
-    have ha : a.val.val ∈ ηv u.val := a.2
-    have hb : b.val.val ∈ ηv u.val := b.2
+    have ha : a.val.val ∈ ηv u.val := a.property
+    have hb : b.val.val ∈ ηv u.val := b.property
     have hab := hpath _ (hVK ▸ ha) _ (hVK ▸ hb)
     obtain ⟨_, _, hreach⟩ := reachable_of_reflTransGen hr ha hab
     exact hreach
   · -- (iii): the edge of the model for the edge `uv` of `H` joins the sets for `u` and `v`.
-    have he : s(u.val, v.val) ∈ E(ofFin H) := ⟨u.val, v.val, rfl, u.2, v.2, hadj⟩
+    have he : s(u.val, v.val) ∈ E(ofFin H) := ⟨u.val, v.val, rfl, u.isLt, v.isLt, hadj⟩
     obtain ⟨x, hxu, z, hez, hxn, hzn, hxz⟩ :=
-      (h.inc_iff u.val u.2 _ he).mp ⟨v.val, rfl, u.2, v.2, hadj⟩
+      (h.inc_iff u.val u.isLt _ he).mp ⟨v.val, rfl, u.isLt, v.isLt, hadj⟩
     obtain ⟨y, hyv, w, hew, -, -, -⟩ :=
-      (h.inc_iff v.val v.2 _ he).mp ⟨u.val, Sym2.eq_swap, v.2, u.2, hadj.symm⟩
+      (h.inc_iff v.val v.isLt _ he).mp ⟨u.val, Sym2.eq_swap, v.isLt, u.isLt, hadj.symm⟩
     have hxy : x ≠ y := fun hxy ↦
       Set.disjoint_left.mp (hdis u v hadj.ne) hxu (hxy ▸ hyv)
     rw [hez, Sym2.eq_iff] at hew

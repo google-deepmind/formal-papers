@@ -23,6 +23,11 @@ hyperbolicity.
   `SimpleGraph.Connected.isRipsHyperbolic_iff_isGromovHyperbolic`,
   `SimpleGraph.isRipsHyperbolicWith_zero_addCayley_int_singleton_one`,
   `SimpleGraph.isRipsHyperbolic_addCayley_int_singleton_one`
+
+## References
+
+* Vašek Chvátal, Ida Kantor, *Metric spaces in which many triangles are degenerate*,
+  arXiv:2209.14361 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -550,7 +555,7 @@ theorem Connected.isRipsHyperbolic_iff_isGromovHyperbolic {V : Type*} {G : Simpl
 theorem isRipsHyperbolicWith_zero_addCayley_int_singleton_one :
     (addCayley {(1 : ℤ)}).IsRipsHyperbolicWith 0 := by
   refine ⟨isTree_addCayley_int_singleton_one.connected, fun x y z p₁ p₂ p₃ hp₁ _ _ w hw ↦ ?_⟩
-  have hp₁_eq : p₁ = (p₂.append p₃).toPath.1 := congrArg Subtype.val
+  have hp₁_eq : p₁ = (p₂.append p₃).toPath.val := congrArg Subtype.val
     ((isTree_addCayley_int_singleton_one.isAcyclic.subsingleton_path x y).elim
       ⟨p₁, hp₁.isPath⟩ (p₂.append p₃).toPath)
   have hw_app := Walk.support_toPath_subset_support _ (hp₁_eq ▸ hw)

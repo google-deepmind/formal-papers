@@ -63,6 +63,11 @@ $L$-functions:
   `riemannZeta_phiFunction_eq_completedRiemannZeta`,
   `riemannZeta_xiFunction_eq_zetaEntireCompletion`, `isSelbergClass_riemannZeta`,
   `selbergRiemannHypothesis_riemannZeta_iff`
+
+## References
+
+* Michael Farmer, *Strong multiplicity one for the Selberg class*, arXiv:2101.02771 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -510,8 +515,8 @@ theorem isSelbergZeroSet_def (F : SelbergLFunction) {ι : Type*} (ρ : ι → �
 
 /-- The canonical subtype inclusion parameterizes the zero set of `F.xiFunction`. -/
 theorem isSelbergZeroSet_subtype (F : SelbergLFunction) :
-    F.IsSelbergZeroSet (fun z : {z : ℂ // F.xiFunction z = 0} ↦ z.1) :=
-  ⟨fun z ↦ z.2, fun z hz ↦ ⟨⟨z, hz⟩, rfl⟩⟩
+    F.IsSelbergZeroSet (fun z : {z : ℂ // F.xiFunction z = 0} ↦ z.val) :=
+  ⟨fun z ↦ z.property, fun z hz ↦ ⟨⟨z, hz⟩, rfl⟩⟩
 
 /-- Reparameterizing a zero set by an equivalence preserves `IsSelbergZeroSet`. -/
 theorem IsSelbergZeroSet.comp_equiv {F : SelbergLFunction} {ι ι' : Type*} {ρ : ι → ℂ}
@@ -1107,7 +1112,7 @@ private theorem norm_evenKernel_zero_sub_one_le {u : ℝ} (hu : 1 < u) :
     simp [Nat.cast_add, Nat.cast_one, hk]
   have hterm_le (k : ℕ) :
       Real.exp (-Real.pi * ((k : ℝ) + 1) ^ 2 * u) ≤ Real.exp (-Real.pi * u) ^ (k + 1) := by
-    rw [← Real.exp_nat_mul]; apply Real.exp_le_exp.mpr
+    rw [← Real.exp_natCast_mul]; apply Real.exp_le_exp.mpr
     have hk : (k : ℝ) + 1 ≤ ((k : ℝ) + 1) ^ 2 := by nlinarith [Nat.cast_nonneg (α := ℝ) k]
     have hpu : 0 ≤ Real.pi * u := by positivity
     push_cast; nlinarith
@@ -1143,13 +1148,13 @@ private theorem norm_evenKernel_zero_sub_one_le {u : ℝ} (hu : 1 < u) :
 private theorem orderLE_zetaEntireCompletion :
     TauCeti.OrderLE TauCeti.LFunctions.zetaEntireCompletion 1 := by
   have hΛ₀_fe : TauCeti.OrderLE (HurwitzZeta.hurwitzEvenFEPair 0).Λ₀ 1 :=
-    (HurwitzZeta.hurwitzEvenFEPair 0).orderLE_Λ₀_of_norm_sub_le_exp_neg_mul_rpow
-      (C₁ := 4) (c₁ := Real.pi) (α₁ := 1) (C₂ := 4) (c₂ := Real.pi) (α₂ := 1)
-      (by norm_num) Real.pi_pos zero_lt_one (by norm_num) Real.pi_pos zero_lt_one
-      (fun _ hu ↦ by simpa [HurwitzZeta.hurwitzEvenFEPair] using norm_evenKernel_zero_sub_one_le hu)
-      (fun _ hu ↦ by
-        simpa [HurwitzZeta.hurwitzEvenFEPair, ← HurwitzZeta.evenKernel_eq_cosKernel_of_zero] using
-          norm_evenKernel_zero_sub_one_le hu)
+    (HurwitzZeta.hurwitzEvenFEPair 0).orderLE_Λ₀ Real.pi_pos zero_lt_one Real.pi_pos zero_lt_one
+      (Asymptotics.IsBigO.of_bound 4 (Filter.eventually_atTop.mpr ⟨2, fun _ hu ↦ by
+        simpa [HurwitzZeta.hurwitzEvenFEPair, Real.rpow_one] using
+          norm_evenKernel_zero_sub_one_le (by linarith)⟩))
+      (Asymptotics.IsBigO.of_bound 4 (Filter.eventually_atTop.mpr ⟨2, fun _ hu ↦ by
+        simpa [HurwitzZeta.hurwitzEvenFEPair, ← HurwitzZeta.evenKernel_eq_cosKernel_of_zero,
+          Real.rpow_one] using norm_evenKernel_zero_sub_one_le (by linarith)⟩))
   have hΛ₀ : TauCeti.OrderLE completedRiemannZeta₀ 1 := by
     have heq : completedRiemannZeta₀ =
         fun s : ℂ ↦ (2 : ℂ)⁻¹ * (HurwitzZeta.hurwitzEvenFEPair 0).Λ₀ ((2 : ℂ)⁻¹ * s + 0) :=

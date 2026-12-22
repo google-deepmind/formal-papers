@@ -3,6 +3,7 @@ module
 public import PaperLib.GroupTheory.SpecificGroups.Quaternion
 public import PaperLib.GroupTheory.SpecificGroups.Semidihedral
 
+import Mathlib.GroupTheory.IndexNormal
 import PaperLib.GroupTheory.PGroup.CyclicMaximal
 import TauCeti.Data.ZMod.MulCastHom
 
@@ -59,6 +60,11 @@ We establish:
   `modularMaximalCyclicGroup_two_separation_witness`,
   `isMaximalClassPGroup_two_modularMaximalCyclicGroup_zero`: modular separation witness for
   $k \ge 1$ and boundary sharpness at $k = 0$.
+
+## References
+
+* William Cocke, Mark L. Lewis, Ryan McCulloch, *The category of centralizer lattices of
+  groups*, arXiv:2605.14095 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -160,15 +166,15 @@ private lemma exists_isCyclic_index_eq_two_of_natCard_eq_pow (n : ℕ) :
         rw [hB_idx, hcardQ, show 2 ^ m = 2 ^ (m - 1) * 2 by rw [← pow_succ]; congr 1; omega] at hmul
         omega
       obtain ⟨b₀, hb₀⟩ := isCyclic_iff_exists_zpowers_eq_top.mp hB_cyc
-      let b : G ⧸ Z := b₀.1
+      let b : G ⧸ Z := b₀.val
       have hB_eq : B = Subgroup.zpowers b := by
         ext q
-        refine ⟨fun hq ↦ ?_, fun hq ↦ Subgroup.zpowers_le.mpr b₀.2 hq⟩
+        refine ⟨fun hq ↦ ?_, fun hq ↦ Subgroup.zpowers_le.mpr b₀.property hq⟩
         obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.mp (hb₀.symm ▸ Subgroup.mem_top (⟨q, hq⟩ : B))
         exact Subgroup.mem_zpowers_iff.mpr ⟨k, congrArg Subtype.val hk⟩
       have hord_b : orderOf b = 2 ^ (m - 1) := by rw [← Nat.card_zpowers, ← hB_eq, hcardB]
       obtain ⟨x, hx_pi⟩ := hπ_surj b
-      have hxM : x ∈ M := by rw [Subgroup.mem_comap, hx_pi]; exact b₀.2
+      have hxM : x ∈ M := by rw [Subgroup.mem_comap, hx_pi]; exact b₀.property
       have hM_decomp : ∀ y ∈ M, ∃ k : ℤ, ∃ z ∈ Z, y = x ^ k * z := by
         intro y hy
         obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.mp (hB_eq ▸ hy : π y ∈ Subgroup.zpowers b)

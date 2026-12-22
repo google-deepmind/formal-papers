@@ -96,18 +96,18 @@ private lemma sqrt_sq_add_sq_noiseOp_le {ι : Type*} [Fintype ι] {ρ : ℝ} (h�
 
 private lemma coordDiff_sliceBool_ne {ι : Type*} [DecidableEq ι] (i : ι) (b : Bool)
     (f : Ω[ι] → ℝ) (j : {k : ι // k ≠ i}) (z : {k : ι // k ≠ i} → Bool) :
-    coordDiff j (fun w ↦ f (sliceBool i b w)) z = coordDiff j.1 f (sliceBool i b z) := by
+    coordDiff j (fun w ↦ f (sliceBool i b w)) z = coordDiff j.val f (sliceBool i b z) := by
   rw [coordDiff_apply, coordDiff_apply]
   have hupd : ∀ c : Bool, sliceBool i b (Function.update z j c) =
-      Function.update (sliceBool i b z) j.1 c := fun c ↦ by
+      Function.update (sliceBool i b z) j.val c := fun c ↦ by
     ext k
     by_cases hki : k = i
     · subst hki
-      rw [sliceBool_same, Function.update_of_ne j.2.symm, sliceBool_same]
+      rw [sliceBool_same, Function.update_of_ne j.property.symm, sliceBool_same]
     · rw [sliceBool_of_ne i b _ hki]
-      by_cases hkj : k = j.1
+      by_cases hkj : k = j.val
       · subst hkj
-        have hsub : (⟨j.1, hki⟩ : {m : ι // m ≠ i}) = j := Subtype.ext rfl
+        have hsub : (⟨j.val, hki⟩ : {m : ι // m ≠ i}) = j := Subtype.ext rfl
         rw [hsub, Function.update_self, Function.update_self]
       · have hsub : (⟨k, hki⟩ : {m : ι // m ≠ i}) ≠ j := fun h ↦ hkj (congr_arg Subtype.val h)
         rw [Function.update_of_ne hsub, Function.update_of_ne hkj, sliceBool_of_ne i b z hki]
@@ -164,7 +164,7 @@ theorem one_sub_noiseOp_sq_le {ι : Type u} [Fintype ι] {ρ : ℝ}
       have h2 := Fintype.card_subtype_compl (fun j : α ↦ j = i₀)
       dsimp [β]; omega
     let b₀ : Bool := z i₀
-    let z' : Ω[β] := fun j ↦ z j.1
+    let z' : Ω[β] := fun j ↦ z j.val
     have hz_eq : z = sliceBool i₀ b₀ z' := by
       ext j
       by_cases hj : j = i₀
@@ -192,7 +192,7 @@ theorem one_sub_noiseOp_sq_le {ι : Type u} [Fintype ι] {ρ : ℝ}
       rw [hz_eq, noiseOp_sliceBool_weights]
       exact two_point_one_sub_sq_le hp hq hpq
     let U : Ω[α] → ℝ := fun y ↦
-      Real.sqrt ((1 - g y ^ 2) ^ 2 + 2 * (1 - ρ ^ 2) * ∑ j : β, coordDiff j.1 g y ^ 2)
+      Real.sqrt ((1 - g y ^ 2) ^ 2 + 2 * (1 - ρ ^ 2) * ∑ j : β, coordDiff j.val g y ^ 2)
     let V : Ω[α] → ℝ := fun y ↦ Real.sqrt (2 * (1 - ρ ^ 2)) * |coordDiff i₀ g y|
     have hih0 : 1 - a ^ 2 ≤ noiseOp ρ (fun w ↦ U (sliceBool i₀ false w)) z' := by
       dsimp [a, g₀]
@@ -256,19 +256,20 @@ theorem one_sub_noiseOp_sq_le {ι : Type u} [Fintype ι] {ρ : ℝ}
     refine (hstep0.trans hcomb).trans ((sqrt_sq_add_sq_noiseOp_le hρ_abs U V z).trans_eq ?_)
     refine congr_fun (congr_arg (noiseOp ρ) (funext fun y ↦ congr_arg Real.sqrt ?_)) z
     have h1mf : 0 ≤ 2 * (1 - ρ ^ 2) := by nlinarith
-    have hU2 : U y ^ 2 = (1 - g y ^ 2) ^ 2 + 2 * (1 - ρ ^ 2) * ∑ j : β, coordDiff j.1 g y ^ 2 :=
+    have hU2 : U y ^ 2 = (1 - g y ^ 2) ^ 2 + 2 * (1 - ρ ^ 2) * ∑ j : β, coordDiff j.val g y ^ 2 :=
       Real.sq_sqrt (add_nonneg (sq_nonneg _)
         (mul_nonneg h1mf (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)))
     have hV2 : V y ^ 2 = 2 * (1 - ρ ^ 2) * coordDiff i₀ g y ^ 2 := by
       dsimp [V]; rw [mul_pow, Real.sq_sqrt h1mf, sq_abs]
     have hsum_split : (∑ i : α, coordDiff i g y ^ 2) =
-        coordDiff i₀ g y ^ 2 + ∑ j : β, coordDiff j.1 g y ^ 2 := by
+        coordDiff i₀ g y ^ 2 + ∑ j : β, coordDiff j.val g y ^ 2 := by
       rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ i₀)]
       congr 1
       refine Finset.sum_bij (fun i hi ↦ ⟨i, Finset.ne_of_mem_erase hi⟩)
         (fun _ _ ↦ Finset.mem_univ _)
         (fun _ _ _ _ h ↦ congr_arg Subtype.val h)
-        (fun j _ ↦ ⟨j.1, Finset.mem_erase.mpr ⟨j.2, Finset.mem_univ j.1⟩, Subtype.ext rfl⟩)
+        (fun j _ ↦ ⟨j.val, Finset.mem_erase.mpr ⟨j.property, Finset.mem_univ j.val⟩, Subtype.ext
+            rfl⟩)
         (fun _ _ ↦ rfl)
     rw [hU2, hV2, hsum_split]
     ring

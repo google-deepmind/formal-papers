@@ -87,6 +87,8 @@ modal probability, and escort reference KL and cumulant identities.
   Statist. and Prob., Vol. 1, 1961, pp. 547–561.
 * D. Petz, G. A. Raggio, and A. F. Verbeure, *Asymptotics of Varadhan-type and the Gibbs
   variational principle*, Comm. Math. Phys. **121** (1989), 271–282 (DOI `10.1007/bf01217806`).
+* Pierre-Alexandre Mattei, Bruno Loureiro, *The Well-Tempered Classifier: Some Elementary
+  Properties of Temperature Scaling*, arXiv:2602.14862 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -8,7 +8,6 @@ import PaperLib.Computability.Complexity.PolynomialTime.ArrayMachine
 import PaperLib.Computability.Complexity.PolynomialTime.Basic
 import PaperLib.Computability.Complexity.PolynomialTime.Composition
 import PaperLib.Computability.Complexity.PolynomialTime.CslibBridge
-import CslibFrontier.Tactic.PolyTime
 import Mathlib.Tactic.FinCases
 
 /-!
@@ -68,19 +67,19 @@ private lemma map_finRange_inj {n : ℕ} {f g : Fin n → Bool}
 
 private lemma fin_hull_iter_stabilizes {n : ℕ} (step : List Bool → List Bool) (init : List Bool)
     (H : Set (Fin n)) (hinit_len : init.length = n) (hstep_len : ∀ L, (step L).length = n)
-    (hinit_sub : {v : Fin n | init.getD v.1 false = true} ⊆ H)
+    (hinit_sub : {v : Fin n | init.getD v.val false = true} ⊆ H)
     (hstep_mono : ∀ L,
-      {v : Fin n | L.getD v.1 false = true} ⊆ {v : Fin n | (step L).getD v.1 false = true})
-    (hstep_sub : ∀ L, {v : Fin n | L.getD v.1 false = true} ⊆ H →
-      {v : Fin n | (step L).getD v.1 false = true} ⊆ H)
+      {v : Fin n | L.getD v.val false = true} ⊆ {v : Fin n | (step L).getD v.val false = true})
+    (hstep_sub : ∀ L, {v : Fin n | L.getD v.val false = true} ⊆ H →
+      {v : Fin n | (step L).getD v.val false = true} ⊆ H)
     (hfix : ∀ L, L.length = n →
-      {v : Fin n | init.getD v.1 false = true} ⊆ {v : Fin n | L.getD v.1 false = true} →
-      {v : Fin n | L.getD v.1 false = true} ⊆ H →
-      step L = L → {v : Fin n | L.getD v.1 false = true} = H) :
-    {v : Fin n | ((step^[n]) init).getD v.1 false = true} = H := by
+      {v : Fin n | init.getD v.val false = true} ⊆ {v : Fin n | L.getD v.val false = true} →
+      {v : Fin n | L.getD v.val false = true} ⊆ H →
+      step L = L → {v : Fin n | L.getD v.val false = true} = H) :
+    {v : Fin n | ((step^[n]) init).getD v.val false = true} = H := by
   classical
   let seq (k : ℕ) : List Bool := (step^[k]) init
-  let Sset (k : ℕ) : Set (Fin n) := {v : Fin n | (seq k).getD v.1 false = true}
+  let Sset (k : ℕ) : Set (Fin n) := {v : Fin n | (seq k).getD v.val false = true}
   have hlen : ∀ k, (seq k).length = n := fun k ↦ by
     cases k with
     | zero => exact hinit_len
@@ -94,7 +93,7 @@ private lemma fin_hull_iter_stabilizes {n : ℕ} (step : List Bool → List Bool
     | zero => exact hinit_sub
     | succ k ih => dsimp only [Sset, seq]; rw [Function.iterate_succ_apply']; exact hstep_sub _ ih
   have hcard : ∀ k, Sset k = H ∨
-      k ≤ (Finset.univ.filter fun v : Fin n ↦ (seq k).getD v.1 false = true).card := fun k ↦ by
+      k ≤ (Finset.univ.filter fun v : Fin n ↦ (seq k).getD v.val false = true).card := fun k ↦ by
     induction k with
     | zero => exact Or.inr (Nat.zero_le _)
     | succ k ih =>
@@ -112,8 +111,8 @@ private lemma fin_hull_iter_stabilizes {n : ℕ} (step : List Bool → List Bool
             ((hfix (seq k) (hlen k) (hinit_le k) (hsubH k) hstep_eq) ▸ hmono k))
         · have hss : Sset k ⊂ Sset (k + 1) := ssubset_of_subset_of_ne (hmono k) (Ne.symm heq)
           obtain ⟨v, hv1, hv0⟩ := Set.exists_of_ssubset hss
-          have hsubF : (Finset.univ.filter fun w : Fin n ↦ (seq k).getD w.1 false = true) ⊆
-              (Finset.univ.filter fun w : Fin n ↦ (seq (k + 1)).getD w.1 false = true) :=
+          have hsubF : (Finset.univ.filter fun w : Fin n ↦ (seq k).getD w.val false = true) ⊆
+              (Finset.univ.filter fun w : Fin n ↦ (seq (k + 1)).getD w.val false = true) :=
             fun w hw ↦
               Finset.mem_filter.mpr ⟨Finset.mem_univ w, hmono k (Finset.mem_filter.mp hw).2⟩
           have hlt := Finset.card_lt_card ((Finset.ssubset_iff_of_subset hsubF).mpr
@@ -123,10 +122,10 @@ private lemma fin_hull_iter_stabilizes {n : ℕ} (step : List Bool → List Bool
   rcases hcard n with hHn | hcn
   · exact hHn
   · have hle := Finset.card_filter_le (Finset.univ : Finset (Fin n))
-      (fun v ↦ (seq n).getD v.1 false = true)
+      (fun v ↦ (seq n).getD v.val false = true)
     rw [Finset.card_fin] at hle
     have huniv :
-        (Finset.univ.filter fun v : Fin n ↦ (seq n).getD v.1 false = true) = Finset.univ :=
+        (Finset.univ.filter fun v : Fin n ↦ (seq n).getD v.val false = true) = Finset.univ :=
       Finset.eq_univ_of_card _
         (Nat.le_antisymm (hle.trans_eq (by simp)) (by simpa [Finset.card_fin] using hcn))
     exact Set.Subset.antisymm (hsubH n) (fun v _ ↦ by
@@ -145,12 +144,12 @@ private theorem inNP_of_polyTimeHull_sInter {α αΓ : Type} [Finite αΓ]
       (encodeProdList (encodeProdList ea (id : List Bool → List Bool)) unaryUnit)
       encodeBool hullTest)
     (hhull_spec : ∀ (x : α) (X : List Bool), X.length = numVerts x → ∀ v : Fin (numVerts x),
-      hullTest ((x, X), v.1) = true ↔
-        v ∈ Set.convexityHull (family x) {u : Fin (numVerts x) | X.getD u.1 false = true}) :
+      hullTest ((x, X), v.val) = true ↔
+        v ∈ Set.convexityHull (family x) {u : Fin (numVerts x) | X.getD u.val false = true}) :
     InNP ea {x : α |
       Set.AreHalfSpaceSeparable (family x)
-        {u : Fin (numVerts x) | (leftBits x).getD u.1 false = true}
-        {u : Fin (numVerts x) | (rightBits x).getD u.1 false = true}} := by
+        {u : Fin (numVerts x) | (leftBits x).getD u.val false = true}
+        {u : Fin (numVerts x) | (rightBits x).getD u.val false = true}} := by
   let enc := encodeProdList ea (id : List Bool → List Bool)
   let encV := encodeProdList enc unaryUnit
   have hcompl : ComputableInPolyTime enc (id : List Bool → List Bool)
@@ -191,10 +190,10 @@ private theorem inNP_of_polyTimeHull_sInter {α αΓ : Type} [Finite αΓ]
     have hw_len : w.length = numVerts x := by simp [w]
     have hw_get : ∀ v : Fin (numVerts x), w.getD v.val false = true ↔ v ∈ H := fun v ↦ by
       rw [getD_map_finRange _ false v.isLt]; simp
-    have hH_eq : {u : Fin (numVerts x) | w.getD u.1 false = true} = H := by ext u; exact hw_get u
+    have hH_eq : {u : Fin (numVerts x) | w.getD u.val false = true} = H := by ext u; exact hw_get u
     let wc : List Bool := (List.range (numVerts x)).map fun i ↦ !(w.getD i false)
     have hwc_len : wc.length = numVerts x := by simp [wc]
-    have hHc_eq : {u : Fin (numVerts x) | wc.getD u.1 false = true} = Hᶜ := by
+    have hHc_eq : {u : Fin (numVerts x) | wc.getD u.val false = true} = Hᶜ := by
       ext u; rw [Set.mem_ofPred_eq, Set.mem_compl_iff, hcompl_eq, Bool.not_eq_true',
         Bool.eq_false_iff]; exact not_congr (hw_get u)
     refine ⟨w, by simpa [hw_len, length_unaryUnit] using hq x, hw_len, fun v hv ↦ ?_⟩
@@ -217,20 +216,20 @@ private theorem inNP_of_polyTimeHull_sInter {α αΓ : Type} [Finite αΓ]
         exact Or.inr (Bool.eq_false_iff.mpr fun hvH ↦ hm (hwv.mp hvH))
       · exact Or.inl (Bool.eq_false_iff.mpr h)
   · rintro ⟨w, -, hw_len, hloop⟩
-    let H : Set (Fin (numVerts x)) := {u : Fin (numVerts x) | w.getD u.1 false = true}
+    let H : Set (Fin (numVerts x)) := {u : Fin (numVerts x) | w.getD u.val false = true}
     let wc : List Bool := (List.range (numVerts x)).map fun i ↦ !(w.getD i false)
     have hwc_len : wc.length = numVerts x := by simp [wc]
-    have hHc_eq : {u : Fin (numVerts x) | wc.getD u.1 false = true} = Hᶜ := by
+    have hHc_eq : {u : Fin (numVerts x) | wc.getD u.val false = true} = Hᶜ := by
       ext u; rw [Set.mem_ofPred_eq, Set.mem_compl_iff, hcompl_eq, Bool.not_eq_true',
         Bool.eq_false_iff]; rfl
     have hHullH : Set.convexityHull (family x) H ⊆ H := fun v hv ↦ by
       have hht := (hhull_spec x w hw_len v).mpr hv
-      rcases (hloop v.1 v.2).2.1 with h | h
+      rcases (hloop v.val v.isLt).2.1 with h | h
       · exact False.elim (Bool.noConfusion (h.symm.trans hht))
       · exact h
     have hHullHc : Set.convexityHull (family x) Hᶜ ⊆ Hᶜ := fun v hv ↦ by
       rw [← hHc_eq] at hv; have hht := (hhull_spec x wc hwc_len v).mpr hv
-      rcases (hloop v.1 v.2).2.2 with h | h
+      rcases (hloop v.val v.isLt).2.2 with h | h
       · exact False.elim (Bool.noConfusion (h.symm.trans hht))
       · exact Bool.noConfusion ∘ fun heq ↦ h.symm.trans heq
     refine ⟨H,
@@ -239,10 +238,10 @@ private theorem inNP_of_polyTimeHull_sInter {α αΓ : Type} [Finite αΓ]
         (Set.Subset.antisymm hHullHc (Set.subset_convexityHull _ Hᶜ)) ▸
           Set.convexityHull_mem_of_sInter (hsInter x) Hᶜ⟩,
       fun {u} hu ↦ ?_, fun {u} hu ↦ ?_⟩
-    · rcases (hloop u.1 u.2).1.1 with h | h
+    · rcases (hloop u.val u.isLt).1.1 with h | h
       · exact False.elim (Bool.noConfusion (h.symm.trans hu))
       · exact h
-    · rcases (hloop u.1 u.2).1.2 with h | h
+    · rcases (hloop u.val u.isLt).1.2 with h | h
       · exact False.elim (Bool.noConfusion (h.symm.trans hu))
       · exact fun heq ↦ Bool.noConfusion (h.symm.trans heq)
 
@@ -263,12 +262,12 @@ theorem inNP_of_polyTimeHullConvexity {α αΓ : Type} [Finite αΓ]
       (encodeProdList (encodeProdList ea (id : List Bool → List Bool)) unaryUnit)
       encodeBool hullTest)
     (hhull_spec : ∀ (x : α) (X : List Bool), X.length = numVerts x → ∀ v : Fin (numVerts x),
-      hullTest ((x, X), v.1) = true ↔
-        v ∈ Set.convexityHull (family x) {u : Fin (numVerts x) | X.getD u.1 false = true}) :
+      hullTest ((x, X), v.val) = true ↔
+        v ∈ Set.convexityHull (family x) {u : Fin (numVerts x) | X.getD u.val false = true}) :
     InNP ea {x : α |
       Set.AreHalfSpaceSeparable (family x)
-        {u : Fin (numVerts x) | (leftBits x).getD u.1 false = true}
-        {u : Fin (numVerts x) | (rightBits x).getD u.1 false = true}} :=
+        {u : Fin (numVerts x) | (leftBits x).getD u.val false = true}
+        {u : Fin (numVerts x) | (rightBits x).getD u.val false = true}} :=
   inNP_of_polyTimeHull_sInter ea numVerts leftBits rightBits family
     (fun x ↦ (hfam x).sInter_mem) hullTest hnumVerts hleft hright hhull hhull_spec
 
@@ -372,11 +371,11 @@ noncomputable def finGraphAdjBit (I : SimpleGraph.FinGraph) (u v : ℕ) : Bool :
   (SimpleGraph.encodeFinGraph I).getD (u * I.1 + v) false
 
 private lemma encodeFinGraph_getD_entry (I : SimpleGraph.FinGraph) (i j : Fin I.1) :
-    (SimpleGraph.encodeFinGraph I).getD (i.1 * I.1 + j.1) false =
+    (SimpleGraph.encodeFinGraph I).getD (i.val * I.1 + j.val) false =
       let _ := Classical.decRel I.2.Adj; decide (I.2.Adj i j) := by
   rw [List.getD_eq_getElem?_getD, SimpleGraph.encodeFinGraph_def,
-    getElem?_flatMap_const (m := I.1) (fun _ ↦ by simp) _ i.1 j.1 j.2]
-  simp [i.2, j.2]
+    getElem?_flatMap_const (m := I.1) (fun _ ↦ by simp) _ i.val j.val j.isLt]
+  simp [i.isLt, j.isLt]
 
 private lemma finGraphAdjBit_eq_decide {I : SimpleGraph.FinGraph} {u v : ℕ}
     (hu : u < I.1) (hv : v < I.1) :
@@ -480,49 +479,49 @@ lemma length_monophonicHullList (I : SimpleGraph.FinGraph) (S : List Bool) :
 /-- Monophonic convex hull on `SimpleGraph.FinGraph` subsets `S : Fin I.1 → Bool`. -/
 noncomputable def monophonicHullFinGraph (I : SimpleGraph.FinGraph) (S : Fin I.1 → Bool) :
     Fin I.1 → Bool :=
-  fun v ↦ (monophonicHullList I ((List.finRange I.1).map S)).getD v.1 false
+  fun v ↦ (monophonicHullList I ((List.finRange I.1).map S)).getD v.val false
 
 lemma monophonicHullFinGraph_def (I : SimpleGraph.FinGraph) (S : Fin I.1 → Bool) :
     monophonicHullFinGraph I S =
-      fun v ↦ (monophonicHullList I ((List.finRange I.1).map S)).getD v.1 false := rfl
+      fun v ↦ (monophonicHullList I ((List.finRange I.1).map S)).getD v.val false := rfl
 
 private def ReachC (I : SimpleGraph.FinGraph) (C : List Bool) (u : Fin I.1) : ℕ → Fin I.1 → Prop
-  | 0, z => I.2.Adj u z ∧ C.getD z.1 false = false
+  | 0, z => I.2.Adj u z ∧ C.getD z.val false = false
   | t + 1, z =>
-    ReachC I C u t z ∨ (C.getD z.1 false = false ∧ ∃ y : Fin I.1, ReachC I C u t y ∧ I.2.Adj y z)
+    ReachC I C u t z ∨ (C.getD z.val false = false ∧ ∃ y : Fin I.1, ReachC I C u t y ∧ I.2.Adj y z)
 
 private lemma reachList_getD_eq_true_iff (I : SimpleGraph.FinGraph) (C : List Bool)
     (u z : Fin I.1) (t : ℕ) :
-    (reachList I C u.1 t).getD z.1 false = true ↔ ReachC I C u t z := by
+    (reachList I C u.val t).getD z.val false = true ↔ ReachC I C u t z := by
   induction t generalizing z with
   | zero =>
     rw [reachList, iterUnary_zero, reachInit, List.getD_eq_getElem?_getD, List.getElem?_map,
-      List.getElem?_range z.2, Option.map_some, Option.getD_some, Bool.and_eq_true,
-      Bool.not_eq_true', finGraphAdjBit_eq_decide u.2 z.2]
+      List.getElem?_range z.isLt, Option.map_some, Option.getD_some, Bool.and_eq_true,
+      Bool.not_eq_true', finGraphAdjBit_eq_decide u.isLt z.isLt]
     let _ := Classical.decRel I.2.Adj; simp [ReachC]
   | succ t ih =>
     rw [reachList, iterUnary_succ, reachStep, List.getD_eq_getElem?_getD, List.getElem?_map,
-      List.getElem?_range z.2, Option.map_some, Option.getD_some, Bool.or_eq_true,
+      List.getElem?_range z.isLt, Option.map_some, Option.getD_some, Bool.or_eq_true,
       Bool.and_eq_true, Bool.not_eq_true', List.any_eq_true]
     simp only [List.mem_range, Bool.and_eq_true]
-    change (reachList I C u.1 t).getD z.1 false = true ∨
-      (C.getD z.1 false = false ∧ ∃ y < I.1, (reachList I C u.1 t).getD y false = true ∧
-        finGraphAdjBit I y z.1 = true) ↔ ReachC I C u (t + 1) z
+    change (reachList I C u.val t).getD z.val false = true ∨
+      (C.getD z.val false = false ∧ ∃ y < I.1, (reachList I C u.val t).getD y false = true ∧
+        finGraphAdjBit I y z.val = true) ↔ ReachC I C u (t + 1) z
     rw [ReachC, ih z]
     refine or_congr_right (and_congr_right fun _ ↦ ⟨?_, ?_⟩)
     · rintro ⟨y, hy, hry, hadj⟩
-      rw [finGraphAdjBit_eq_decide hy z.2] at hadj
+      rw [finGraphAdjBit_eq_decide hy z.isLt] at hadj
       let _ := Classical.decRel I.2.Adj
       exact ⟨⟨y, hy⟩, (ih ⟨y, hy⟩).mp hry, of_decide_eq_true hadj⟩
     · rintro ⟨y, hry, hadj⟩
-      refine ⟨y.1, y.2, (ih y).mpr hry, ?_⟩
-      rw [finGraphAdjBit_eq_decide y.2 z.2]
+      refine ⟨y.val, y.isLt, (ih y).mpr hry, ?_⟩
+      rw [finGraphAdjBit_eq_decide y.isLt z.isLt]
       let _ := Classical.decRel I.2.Adj; exact decide_eq_true hadj
 
 private lemma walk_of_reachC {I : SimpleGraph.FinGraph} {C : List Bool} {u z : Fin I.1} {t : ℕ}
     (h : ReachC I C u t z) :
     ∃ p : I.2.Walk u z, 1 ≤ p.length ∧ p.length ≤ t + 1 ∧
-      ∀ i, 1 ≤ i → i ≤ p.length → C.getD (p.getVert i).1 false = false := by
+      ∀ i, 1 ≤ i → i ≤ p.length → C.getD (p.getVert i).val false = false := by
   induction t generalizing z with
   | zero =>
     obtain ⟨hadj, hz⟩ := h
@@ -547,7 +546,7 @@ private lemma walk_of_reachC {I : SimpleGraph.FinGraph} {C : List Bool} {u z : F
 
 private lemma reachC_of_walk_aux {I : SimpleGraph.FinGraph} {C : List Bool} {u : Fin I.1} :
     ∀ (m : ℕ) (z : Fin I.1) (p : I.2.Walk u z), p.length = m + 1 →
-      (∀ i, 1 ≤ i → i ≤ p.length → C.getD (p.getVert i).1 false = false) → ReachC I C u m z
+      (∀ i, 1 ≤ i → i ≤ p.length → C.getD (p.getVert i).val false = false) → ReachC I C u m z
   | 0, z, p, hlen, hpC => by
     have hz1 : p.getVert 1 = z := by simpa [hlen] using p.getVert_length
     exact ⟨p.adj_of_length_eq_one hlen, hz1 ▸ hpC 1 le_rfl (hlen ▸ le_rfl)⟩
@@ -569,32 +568,32 @@ private lemma reachC_of_walk_aux {I : SimpleGraph.FinGraph} {C : List Bool} {u :
 
 private lemma reachC_of_walk {I : SimpleGraph.FinGraph} {C : List Bool} {u z : Fin I.1}
     (p : I.2.Walk u z) (hp1 : 1 ≤ p.length)
-    (hpC : ∀ i, 1 ≤ i → i ≤ p.length → C.getD (p.getVert i).1 false = false) :
+    (hpC : ∀ i, 1 ≤ i → i ≤ p.length → C.getD (p.getVert i).val false = false) :
     ReachC I C u (p.length - 1) z := by
   obtain ⟨m, hm⟩ : ∃ m, p.length = m + 1 := ⟨p.length - 1, by omega⟩
   rw [hm, Nat.add_sub_cancel]; exact reachC_of_walk_aux m z p hm hpC
 
 private lemma hitsV_eq_true_iff {I : SimpleGraph.FinGraph} {C : List Bool} {u v : Fin I.1}
     {t : ℕ} :
-    hitsV I C u.1 v.1 t = true ↔ ∃ y : Fin I.1, ReachC I C u t y ∧ I.2.Adj y v := by
+    hitsV I C u.val v.val t = true ↔ ∃ y : Fin I.1, ReachC I C u t y ∧ I.2.Adj y v := by
   rw [hitsV_def, List.any_eq_true]; constructor
   · rintro ⟨y, hy, hand⟩; rw [List.mem_range] at hy; simp only [Bool.and_eq_true] at hand
-    rw [finGraphAdjBit_eq_decide hy v.2] at hand; let _ := Classical.decRel I.2.Adj
+    rw [finGraphAdjBit_eq_decide hy v.isLt] at hand; let _ := Classical.decRel I.2.Adj
     exact ⟨⟨y, hy⟩, (reachList_getD_eq_true_iff I C u ⟨y, hy⟩ t).mp hand.1,
       of_decide_eq_true hand.2⟩
   · rintro ⟨y, hry, hadj⟩
-    refine ⟨y.1, List.mem_range.mpr y.2, by
+    refine ⟨y.val, List.mem_range.mpr y.isLt, by
       rw [Bool.and_eq_true, (reachList_getD_eq_true_iff I C u y t).mpr hry,
-        finGraphAdjBit_eq_decide y.2 v.2]
+        finGraphAdjBit_eq_decide y.isLt v.isLt]
       let _ := Classical.decRel I.2.Adj; exact ⟨rfl, decide_eq_true hadj⟩⟩
 
 /-- Every vertex added by `SimpleGraph.hullStep I C` lies in `I.2.monophonicStep` of the vertex
 subset represented by `C`. -/
 theorem hullStep_mem_monophonicStep (I : SimpleGraph.FinGraph) (C : List Bool) {w : Fin I.1}
-    (hw : (hullStep I C).getD w.1 false = true) :
-    w ∈ I.2.monophonicStep {x : Fin I.1 | C.getD x.1 false = true} := by
-  let C_set : Set (Fin I.1) := {x : Fin I.1 | C.getD x.1 false = true}
-  rw [hullStep_def, List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range w.2,
+    (hw : (hullStep I C).getD w.val false = true) :
+    w ∈ I.2.monophonicStep {x : Fin I.1 | C.getD x.val false = true} := by
+  let C_set : Set (Fin I.1) := {x : Fin I.1 | C.getD x.val false = true}
+  rw [hullStep_def, List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range w.isLt,
     Option.map_some, Option.getD_some, Bool.or_eq_true] at hw
   rcases hw with hwC | hnew
   · exact I.2.subset_monophonicStep C_set hwC
@@ -612,14 +611,14 @@ theorem hullStep_mem_monophonicStep (I : SimpleGraph.FinGraph) (C : List Bool) {
     rw [firstHit_def, List.any_eq_true] at hfh; obtain ⟨t, ht, htb⟩ := hfh
     rw [List.mem_range] at ht; simp only [Bool.and_eq_true, Bool.not_eq_true'] at htb
     obtain ⟨⟨⟨-, hmin⟩, hreach_w⟩, hadj_wv⟩ := htb
-    have hmin' : ∀ t' < t, hitsV I C uf.1 vf.1 t' = false := fun t' ht' ↦ by
+    have hmin' : ∀ t' < t, hitsV I C uf.val vf.val t' = false := fun t' ht' ↦ by
       by_contra hne
-      have hany : ((List.range t).any fun s ↦ hitsV I C uf.1 vf.1 s) = true :=
+      have hany : ((List.range t).any fun s ↦ hitsV I C uf.val vf.val s) = true :=
         List.any_eq_true.mpr ⟨t', List.mem_range.mpr ht', Bool.eq_true_of_not_eq_false hne⟩
       exact Bool.noConfusion (hmin.symm.trans hany)
     have hreachC : ReachC I C uf t w := (reachList_getD_eq_true_iff I C uf w t).mp hreach_w
     have hwv : I.2.Adj w vf := by
-      rw [finGraphAdjBit_eq_decide w.2 hv] at hadj_wv
+      rw [finGraphAdjBit_eq_decide w.isLt hv] at hadj_wv
       let _ := Classical.decRel I.2.Adj; exact of_decide_eq_true hadj_wv
     obtain ⟨q, hq1, _, hqC⟩ := walk_of_reachC hreachC
     have hq_eq : q.length = t + 1 := by
@@ -659,7 +658,7 @@ theorem hullStep_mem_monophonicStep (I : SimpleGraph.FinGraph) (C : List Bool) {
       · exact hnadj_f (r.adj_of_length_eq_one h1)
     let r' : I.2.Walk uf (r.getVert (r.length - 1)) := r.take (r.length - 1)
     have hr'_len : r'.length = r.length - 1 := by simp [r', Walk.take_length]
-    have hr'_C : ∀ i, 1 ≤ i → i ≤ r'.length → C.getD (r'.getVert i).1 false = false :=
+    have hr'_C : ∀ i, 1 ≤ i → i ≤ r'.length → C.getD (r'.getVert i).val false = false :=
       fun i hi1 hi2 ↦ by
         have hi_r : i ≤ r.length := by rw [hr'_len] at hi2; omega
         have hget : r'.getVert i = r.getVert i := by
@@ -668,9 +667,9 @@ theorem hullStep_mem_monophonicStep (I : SimpleGraph.FinGraph) (C : List Bool) {
         rw [hget]
         have hmemD : r.getVert i ∈ D := by
           have hg : (Walk.map (Embedding.induce (G := I.2) D).toHom rD).getVert i =
-              (rD.getVert i).1 := Walk.getVert_map _ _ _
-          have hr_eq : r.getVert i = (rD.getVert i).1 := hg
-          rw [hr_eq]; exact (rD.getVert i).2
+              (rD.getVert i).val := Walk.getVert_map _ _ _
+          have hr_eq : r.getVert i = (rD.getVert i).val := hg
+          rw [hr_eq]; exact (rD.getVert i).property
         have hne_u : r.getVert i ≠ uf := fun heq ↦ by
           have h0 := hr_path.getVert_injOn (Set.mem_ofPred_eq.mpr hi_r)
             (Set.mem_ofPred_eq.mpr (Nat.zero_le _)) (heq.trans r.getVert_zero.symm)
@@ -686,7 +685,7 @@ theorem hullStep_mem_monophonicStep (I : SimpleGraph.FinGraph) (C : List Bool) {
     have hadj_rv : I.2.Adj (r.getVert (r.length - 1)) vf := by
       have h := r.adj_getVert_succ (i := r.length - 1) (by omega)
       simpa [show r.length - 1 + 1 = r.length by omega] using h
-    have hhit_r : hitsV I C uf.1 vf.1 (r.length - 2) = true := by
+    have hhit_r : hitsV I C uf.val vf.val (r.length - 2) = true := by
       refine hitsV_eq_true_iff.mpr ⟨r.getVert (r.length - 1), ?_, hadj_rv⟩
       have hrc := reachC_of_walk r' (by omega) hr'_C
       rwa [hr'_len, show r.length - 1 - 1 = r.length - 2 by omega] at hrc
@@ -706,8 +705,8 @@ theorem hullStep_mem_monophonicStep (I : SimpleGraph.FinGraph) (C : List Bool) {
 `hullStep I C = C`, then the vertex subset represented by `C` is monophonically convex in `I.2`. -/
 theorem isMonophonicConvex_of_hullStep_eq (I : SimpleGraph.FinGraph) (C : List Bool)
     (_hlen : C.length = I.1) (hfix : hullStep I C = C) :
-    I.2.IsMonophonicConvex {x : Fin I.1 | C.getD x.1 false = true} := by
-  let C_set : Set (Fin I.1) := {x : Fin I.1 | C.getD x.1 false = true}
+    I.2.IsMonophonicConvex {x : Fin I.1 | C.getD x.val false = true} := by
+  let C_set : Set (Fin I.1) := {x : Fin I.1 | C.getD x.val false = true}
   rw [isMonophonicConvex_iff_forall_component_isClique_innerFrontier]
   intro c u hu v hv huv
   let S : Set (Fin I.1) :=
@@ -722,48 +721,50 @@ theorem isMonophonicConvex_of_hullStep_eq (I : SimpleGraph.FinGraph) (C : List B
   let q : I.2.Walk s₁ s₂ := qD.map (Embedding.induce C_setᶜ).toHom
   have hq_path : q.IsPath := (Walk.isPath_map_iff_of_injective
     (Embedding.induce (G := I.2) C_setᶜ).injective).mpr (qD.isPath_of_length_eq_dist hqD_dist)
-  have hq_supp_C : ∀ z ∈ q.support, C.getD z.1 false = false := fun z hz ↦ by
+  have hq_supp_C : ∀ z ∈ q.support, C.getD z.val false = false := fun z hz ↦ by
     have hsupp := Walk.support_map (Embedding.induce (G := I.2) C_setᶜ).toHom qD
     have hz' : z ∈ (Walk.map (Embedding.induce (G := I.2) C_setᶜ).toHom qD).support := hz
-    rw [hsupp, List.mem_map] at hz'; obtain ⟨z', -, rfl⟩ := hz'; exact Bool.eq_false_iff.mpr z'.2
+    rw [hsupp, List.mem_map] at hz'; obtain ⟨z', -, rfl⟩ := hz'
+    exact Bool.eq_false_iff.mpr z'.property
   have hq_len_lt : q.length < I.1 := by
     have hcard := List.Nodup.length_le_card hq_path.support_nodup
     rw [Walk.length_support] at hcard
     have : Fintype.card (Fin I.1) = I.1 := Fintype.card_fin I.1; omega
   let r : I.2.Walk u s₂ := Walk.cons hs₁u.symm q
-  have hr_C : ∀ i, 1 ≤ i → i ≤ r.length → C.getD (r.getVert i).1 false = false := fun i hi1 hi2 ↦ by
+  have hr_C : ∀ i, 1 ≤ i → i ≤ r.length → C.getD (r.getVert i).val false = false :=
+    fun i hi1 hi2 ↦ by
     apply hq_supp_C; cases i with
     | zero => omega
     | succ k => exact q.getVert_mem_support k
-  have hEx : ∃ t : ℕ, t < I.1 ∧ hitsV I C u.1 v.1 t = true :=
+  have hEx : ∃ t : ℕ, t < I.1 ∧ hitsV I C u.val v.val t = true :=
     ⟨r.length - 1, by simpa [r] using hq_len_lt,
       hitsV_eq_true_iff.mpr ⟨s₂, reachC_of_walk r (by simp [r]) hr_C, hs₂v⟩⟩
   classical
   let t₀ := Nat.find hEx
-  have ht₀_spec : t₀ < I.1 ∧ hitsV I C u.1 v.1 t₀ = true := Nat.find_spec hEx
-  have ht₀_min : ∀ t' < t₀, hitsV I C u.1 v.1 t' = false := fun t' ht' ↦
+  have ht₀_spec : t₀ < I.1 ∧ hitsV I C u.val v.val t₀ = true := Nat.find_spec hEx
+  have ht₀_min : ∀ t' < t₀, hitsV I C u.val v.val t' = false := fun t' ht' ↦
     Bool.eq_false_iff.mpr fun hhit ↦ Nat.find_min hEx ht' ⟨ht'.trans ht₀_spec.1, hhit⟩
   obtain ⟨w, hrw, hwv⟩ := hitsV_eq_true_iff.mp ht₀_spec.2
-  have hw_notC : C.getD w.1 false = false := by
+  have hw_notC : C.getD w.val false = false := by
     obtain ⟨p, hp1, _, hpC⟩ := walk_of_reachC hrw; exact p.getVert_length ▸ hpC p.length hp1 le_rfl
-  have hfh : firstHit I C u.1 v.1 w.1 = true := by
+  have hfh : firstHit I C u.val v.val w.val = true := by
     rw [firstHit_def, List.any_eq_true]; refine ⟨t₀, List.mem_range.mpr ht₀_spec.1, ?_⟩
     simp only [Bool.and_eq_true, Bool.not_eq_true']
     refine ⟨⟨⟨ht₀_spec.2, ?_⟩, (reachList_getD_eq_true_iff I C u w t₀).mpr hrw⟩, ?_⟩
     · by_contra hne
       obtain ⟨t', ht', hhit⟩ := List.any_eq_true.mp (Bool.eq_true_of_not_eq_false hne)
       rw [List.mem_range] at ht'; exact Bool.noConfusion ((ht₀_min t' ht').symm.trans hhit)
-    · rw [finGraphAdjBit_eq_decide w.2 v.2]; let _ := Classical.decRel I.2.Adj
+    · rw [finGraphAdjBit_eq_decide w.isLt v.isLt]; let _ := Classical.decRel I.2.Adj
       exact decide_eq_true hwv
-  have hw_step : (hullStep I C).getD w.1 false = true := by
-    rw [hullStep_def, List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range w.2,
+  have hw_step : (hullStep I C).getD w.val false = true := by
+    rw [hullStep_def, List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range w.isLt,
       Option.map_some, Option.getD_some, Bool.or_eq_true]
     right; rw [List.any_eq_true]
-    refine ⟨u.1, List.mem_range.mpr u.2, by
-      rw [Bool.and_eq_true, List.any_eq_true]; refine ⟨huC, v.1, List.mem_range.mpr v.2, ?_⟩
+    refine ⟨u.val, List.mem_range.mpr u.isLt, by
+      rw [Bool.and_eq_true, List.any_eq_true]; refine ⟨huC, v.val, List.mem_range.mpr v.isLt, ?_⟩
       simp only [Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true']
       refine ⟨⟨⟨hvC, Fin.val_ne_of_ne huv⟩, ?_⟩, hfh⟩
-      rw [finGraphAdjBit_eq_decide u.2 v.2]; let _ := Classical.decRel I.2.Adj
+      rw [finGraphAdjBit_eq_decide u.isLt v.isLt]; let _ := Classical.decRel I.2.Adj
       exact decide_eq_false hnadj⟩
   rw [hfix] at hw_step; exact Bool.noConfusion (hw_notC.symm.trans hw_step)
 
@@ -772,9 +773,9 @@ theorem isMonophonicConvex_of_hullStep_eq (I : SimpleGraph.FinGraph) (C : List B
 `monophonicHullList I S` is `true`. -/
 theorem mem_monophonicHull_iff_monophonicHullList_getD (I : SimpleGraph.FinGraph) (S : List Bool)
     (v : Fin I.1) :
-    v ∈ I.2.monophonicHull {u : Fin I.1 | S.getD u.1 false = true} ↔
-      (monophonicHullList I S).getD v.1 false = true := by
-  let S_set : Set (Fin I.1) := {u : Fin I.1 | S.getD u.1 false = true}
+    v ∈ I.2.monophonicHull {u : Fin I.1 | S.getD u.val false = true} ↔
+      (monophonicHullList I S).getD v.val false = true := by
+  let S_set : Set (Fin I.1) := {u : Fin I.1 | S.getD u.val false = true}
   let init : List Bool := (List.range I.1).map fun i ↦ S.getD i false
   let step : List Bool → List Bool := hullStep I
   have hiter : ∀ k, iterUnary (fun q ↦ hullStep q.1.1.1 q.2)
@@ -783,14 +784,14 @@ theorem mem_monophonicHull_iff_monophonicHullList_getD (I : SimpleGraph.FinGraph
     induction k with
     | zero => simp [iterUnary_zero, init]
     | succ k ih => rw [iterUnary_succ, Function.iterate_succ_apply', ih]
-  have hinit_eq : {u : Fin I.1 | init.getD u.1 false = true} = S_set := by
+  have hinit_eq : {u : Fin I.1 | init.getD u.val false = true} = S_set := by
     ext u; simp [init, S_set, List.getD_eq_getElem?_getD]
   have hset := fin_hull_iter_stabilizes step init (I.2.monophonicHull S_set)
     (by simp [init]) (fun L ↦ length_hullStep I L) (hinit_eq ▸ I.2.subset_monophonicHull S_set)
     (fun L x hx ↦ by
       dsimp only [step]
       rw [Set.mem_ofPred_eq, hullStep_def, List.getD_eq_getElem?_getD, List.getElem?_map,
-        List.getElem?_range x.2, Option.map_some, Option.getD_some, Bool.or_eq_true]
+        List.getElem?_range x.isLt, Option.map_some, Option.getD_some, Bool.or_eq_true]
       exact Or.inl hx)
     (fun L hLH x hx ↦ by
       simpa using I.2.monophonicStep_subset_monophonicHull _
@@ -800,7 +801,7 @@ theorem mem_monophonicHull_iff_monophonicHullList_getD (I : SimpleGraph.FinGraph
         (isMonophonicConvex_of_hullStep_eq I L hlen hfix)))
   rw [monophonicHullList_def, hiter I.1]
   have hv_mem : v ∈ I.2.monophonicHull S_set ↔
-      v ∈ {v : Fin I.1 | ((step^[I.1]) init).getD v.1 false = true} := by rw [hset]
+      v ∈ {v : Fin I.1 | ((step^[I.1]) init).getD v.val false = true} := by rw [hset]
   exact hv_mem
 
 /-- Exact correctness of `SimpleGraph.monophonicHullFinGraph` against `SimpleGraph.monophonicHull`.
@@ -820,136 +821,208 @@ end MonophonicHullAlgorithm
 section MonophonicComplexity
 
 open PaperLib.Computability.PolyCombinators
-open Turing.MultiTapeTM (encPair encBits encUnary encBool)
-
-private noncomputable def encFinGraph : SimpleGraph.FinGraph ↪ List Bool :=
-  ⟨SimpleGraph.encodeFinGraph, SimpleGraph.encodeFinGraph_injective⟩
-
-private local instance instHasCslibEncodingFinGraph :
-    HasCslibEncoding SimpleGraph.encodeFinGraph encFinGraph :=
-  HasCslibEncoding.of_eq fun _ ↦ rfl
-
-private lemma iterUnary_eq_iterate {α : Type} (step : α → List Bool → List Bool)
-    (init : α → List Bool) (x : α) : ∀ k : ℕ,
-    iterUnary (fun q : (α × ℕ) × List Bool ↦ step q.fst.fst q.snd) init x k =
-      (step x)^[k] (init x)
-  | 0 => iterUnary_zero _ _ _
-  | k + 1 => by rw [iterUnary_succ, Function.iterate_succ_apply', iterUnary_eq_iterate]
-
-private lemma cslib_finGraph_numVertices :
-    Turing.MultiTapeTM.ComputableInPolyTime (fun I : SimpleGraph.FinGraph ↦ I.fst)
-      encFinGraph encUnary := by
-  have hsqrt : Turing.MultiTapeTM.ComputableInPolyTime
-      (fun L : List Bool ↦
-        (List.range L.length).countP fun k ↦ decide ((k + 1) * (k + 1) ≤ L.length))
-      encBits encUnary := by polytime
-  refine (hsqrt.comp (.of_eq (f := SimpleGraph.encodeFinGraph) (encIn := encFinGraph)
-    (encOut := encBits) fun _ ↦ rfl)).of_enc_eq fun I ↦ congrArg encUnary ?_
-  dsimp only [Function.comp_apply]
-  rw [SimpleGraph.length_encodeFinGraph, List.countP_eq_length_filter]
-  have hlen : I.fst + (I.fst * I.fst - I.fst) = I.fst * I.fst :=
-    Nat.add_sub_of_le (Nat.le_mul_self _)
-  conv_rhs => rw [← hlen]
-  rw [List.range_add, List.filter_append, List.length_append,
-    List.filter_eq_self.mpr fun k hk ↦ decide_eq_true (by have := List.mem_range.mp hk; nlinarith),
-    List.filter_eq_nil_iff.mpr fun k hk ↦ by
-      rcases List.mem_map.mp hk with ⟨m, _, rfl⟩; simp only [decide_eq_true_eq]; nlinarith]
-  simp
-
-@[local fun_prop]
-private lemma cslib_finGraph_numVertices_comp {α : Type} {encIn : α ↪ List Bool}
-    {fI : α → SimpleGraph.FinGraph}
-    (hI : Turing.MultiTapeTM.ComputableInPolyTime fI encIn encFinGraph) :
-    Turing.MultiTapeTM.ComputableInPolyTime (fun a ↦ (fI a).fst) encIn encUnary :=
-  cslib_finGraph_numVertices.comp hI
 
 private lemma computableInPolyTime_numVertices_finGraph :
     ComputableInPolyTime SimpleGraph.encodeFinGraph unaryUnit
       (fun I : SimpleGraph.FinGraph ↦ I.fst) :=
-  computableInPolyTime_of_cslib cslib_finGraph_numVertices
+  ((computableInPolyTime_length SimpleGraph.encodeFinGraph).comp
+    computableInPolyTime_isqrt_unary).of_eq fun I ↦ by
+      simp [SimpleGraph.length_encodeFinGraph]
 
-@[local fun_prop]
-private lemma cslib_finGraphAdjBit_comp {α : Type} {encIn : α ↪ List Bool}
+private lemma computableInPolyTime_finGraphAdjBit {α αΓ : Type} {ea : α → List αΓ}
     {fI : α → SimpleGraph.FinGraph} {fu fv : α → ℕ}
-    (hI : Turing.MultiTapeTM.ComputableInPolyTime fI encIn encFinGraph)
-    (hu : Turing.MultiTapeTM.ComputableInPolyTime fu encIn encUnary)
-    (hv : Turing.MultiTapeTM.ComputableInPolyTime fv encIn encUnary) :
-    Turing.MultiTapeTM.ComputableInPolyTime (fun a ↦ finGraphAdjBit (fI a) (fu a) (fv a))
-      encIn encBool := by
-  have hbits : Turing.MultiTapeTM.ComputableInPolyTime (fun a ↦ SimpleGraph.encodeFinGraph (fI a))
-      encIn encBits :=
-    (Turing.MultiTapeTM.ComputableInPolyTime.of_eq (encIn := encFinGraph) (encOut := encBits)
-      fun _ ↦ rfl).comp hI
-  polytime [finGraphAdjBit]
+    (hI : ComputableInPolyTime ea SimpleGraph.encodeFinGraph fI)
+    (hu : ComputableInPolyTime ea unaryUnit fu)
+    (hv : ComputableInPolyTime ea unaryUnit fv) :
+    ComputableInPolyTime ea encodeBool (fun a ↦ finGraphAdjBit (fI a) (fu a) (fv a)) := by
+  have hbits : ComputableInPolyTime ea (id : List Bool → List Bool)
+      (fun a ↦ SimpleGraph.encodeFinGraph (fI a)) :=
+    computableInPolyTime_of_encode_eq hI fun _ ↦ rfl
+  exact pget_d hbits (padd (pmul hu (hI.comp computableInPolyTime_numVertices_finGraph)) hv)
 
-private lemma cslib_reachList :
-    Turing.MultiTapeTM.ComputableInPolyTime
-      (fun p : ((SimpleGraph.FinGraph × List Bool) × ℕ) × ℕ ↦
-        reachList p.fst.fst.fst p.fst.fst.snd p.fst.snd p.snd)
-      (encPair (encPair (encPair encFinGraph encBits) encUnary) encUnary) encBits := by
-  let encP := encPair (encPair encFinGraph encBits) encUnary
-  let encIn := encPair encP encUnary
-  let step (p : (SimpleGraph.FinGraph × List Bool) × ℕ) (R : List Bool) := reachStep ((p, 0), R)
-  have hbound : Turing.MultiTapeTM.ComputableInPolyTime (fun p ↦ p.fst.fst.fst.fst)
-      encIn encUnary := by polytime
-  have heq : ∀ p t, reachList p.fst.fst p.fst.snd p.snd t = (step p)^[t] (reachInit p) :=
-    fun p t ↦ iterUnary_eq_iterate step reachInit p t
-  refine (Turing.MultiTapeTM.ComputableInPolyTime.iterateWith (encIn := encIn) (encPar := encP)
-    (encState := encBits) (par := Prod.fst) (count := Prod.snd) (init := fun p ↦ reachInit p.fst)
-    (step := step) (by polytime) (by polytime) (by polytime [reachInit])
-    (by polytime [step, reachStep]) hbound.polyBounded fun p i _ ↦ ?_).of_enc_eq
-      fun p ↦ by rw [heq]
-  rw [← heq, Turing.MultiTapeTM.encBits_apply, length_reachList]
+private lemma computableInPolyTime_reachInit :
+    ComputableInPolyTime
+      (encodeProdList (encodeProdList SimpleGraph.encodeFinGraph (id : List Bool → List Bool))
+        unaryUnit)
+      (id : List Bool → List Bool) reachInit := by
+  let enc0 := encodeProdList SimpleGraph.encodeFinGraph (id : List Bool → List Bool)
+  let encIn := encodeProdList enc0 unaryUnit
+  have h0 : ComputableInPolyTime encIn enc0 Prod.fst := pfst
+  have hI : ComputableInPolyTime encIn SimpleGraph.encodeFinGraph fun p ↦ p.1.1 := h0.comp pfst
+  have hC : ComputableInPolyTime encIn (id : List Bool → List Bool) fun p ↦ p.1.2 := h0.comp psnd
+  have hu : ComputableInPolyTime encIn unaryUnit fun p ↦ p.2 := psnd
+  exact (hI.comp computableInPolyTime_numVertices_finGraph).build_bool_list
+    ((computableInPolyTime_finGraphAdjBit (pfst.comp hI) (pfst.comp hu) psnd).and
+      (pget_d (pfst.comp hC) psnd).not)
 
-@[local fun_prop]
-private lemma cslib_reachList_comp {α : Type} {encIn : α ↪ List Bool}
-    {fI : α → SimpleGraph.FinGraph} {fC : α → List Bool} {fu ft : α → ℕ}
-    (hI : Turing.MultiTapeTM.ComputableInPolyTime fI encIn encFinGraph)
-    (hC : Turing.MultiTapeTM.ComputableInPolyTime fC encIn encBits)
-    (hu : Turing.MultiTapeTM.ComputableInPolyTime fu encIn encUnary)
-    (ht : Turing.MultiTapeTM.ComputableInPolyTime ft encIn encUnary) :
-    Turing.MultiTapeTM.ComputableInPolyTime (fun a ↦ reachList (fI a) (fC a) (fu a) (ft a))
-      encIn encBits :=
-  cslib_reachList.comp (((hI.prod hC).prod hu).prod ht)
+private lemma computableInPolyTime_reachStep :
+    ComputableInPolyTime
+      (encodeProdList
+        (encodeProdList
+          (encodeProdList (encodeProdList SimpleGraph.encodeFinGraph (id : List Bool → List Bool))
+            unaryUnit)
+          unaryUnit)
+        (id : List Bool → List Bool))
+      (id : List Bool → List Bool) reachStep := by
+  let enc0 := encodeProdList SimpleGraph.encodeFinGraph (id : List Bool → List Bool)
+  let enc1 := encodeProdList enc0 unaryUnit
+  let enc2 := encodeProdList enc1 unaryUnit
+  let encQ := encodeProdList enc2 (id : List Bool → List Bool)
+  have h2 : ComputableInPolyTime encQ enc2 Prod.fst := pfst
+  have h1 : ComputableInPolyTime encQ enc1 fun q ↦ q.1.1 := h2.comp pfst
+  have h0 : ComputableInPolyTime encQ enc0 fun q ↦ q.1.1.1 := h1.comp pfst
+  have hI : ComputableInPolyTime encQ SimpleGraph.encodeFinGraph fun q ↦ q.1.1.1.1 := h0.comp pfst
+  have hC : ComputableInPolyTime encQ (id : List Bool → List Bool) fun q ↦ q.1.1.1.2 := h0.comp psnd
+  have hR : ComputableInPolyTime encQ (id : List Bool → List Bool) fun q ↦ q.2 := psnd
+  have hI1 := (pfst (eb := unaryUnit)).comp hI
+  have hC1 := (pfst (eb := unaryUnit)).comp hC
+  have hR1 := (pfst (eb := unaryUnit)).comp hR
+  have hex : ComputableInPolyTime (encodeProdList encQ unaryUnit) encodeBool fun qz ↦
+      (List.range qz.1.1.1.1.1.1).any fun y ↦
+        qz.1.2.getD y false && finGraphAdjBit qz.1.1.1.1.1 y qz.2 :=
+    (hI1.comp computableInPolyTime_numVertices_finGraph).exists_lt
+      ((pget_d (pfst.comp hR1) psnd).and
+        (computableInPolyTime_finGraphAdjBit (pfst.comp hI1) psnd (pfst.comp psnd)))
+  exact (hI.comp computableInPolyTime_numVertices_finGraph).build_bool_list
+    ((pget_d hR1 psnd).or ((pget_d hC1 psnd).not.and hex))
 
 /-- `SimpleGraph.reachList` is computable in polynomial time. -/
 theorem computableInPolyTime_reachList :
     ComputableInPolyTime
       (encodeProdList (encodeProdList (encodeProdList SimpleGraph.encodeFinGraph
         (id : List Bool → List Bool)) unaryUnit) unaryUnit)
-      (id : List Bool → List Bool) (fun p ↦ reachList p.1.1.1 p.1.1.2 p.1.2 p.2) :=
-  computableInPolyTime_of_cslib cslib_reachList
+      (id : List Bool → List Bool) (fun p ↦ reachList p.1.1.1 p.1.1.2 p.1.2 p.2) := by
+  let encP := encodeProdList (encodeProdList SimpleGraph.encodeFinGraph
+    (id : List Bool → List Bool)) unaryUnit
+  let encIn := encodeProdList encP unaryUnit
+  let step' : ((((SimpleGraph.FinGraph × List Bool) × ℕ) × ℕ) × ℕ) × List Bool → List Bool :=
+    fun q ↦ reachStep ((q.1.1.1, q.1.2), q.2)
+  have hiter_eq : ∀ p k, iterUnary step' (reachInit ∘ Prod.fst) p k =
+      reachList p.1.1.1 p.1.1.2 p.1.2 k := fun p k ↦ by
+    induction k with
+    | zero => simp [reachList_def, iterUnary_zero]
+    | succ k ih => rw [iterUnary_succ, reachList_def, iterUnary_succ, ← reachList_def, ih]
+  have hstep' : ComputableInPolyTime
+      (encodeProdList (encodeProdList encIn unaryUnit) (id : List Bool → List Bool))
+      (id : List Bool → List Bool) step' := by
+    let encS := encodeProdList (encodeProdList encIn unaryUnit) (id : List Bool → List Bool)
+    have h1 : ComputableInPolyTime encS (encodeProdList encIn unaryUnit) Prod.fst := pfst
+    have h11 : ComputableInPolyTime encS encIn fun q ↦ q.1.1 := h1.comp pfst
+    have h111 : ComputableInPolyTime encS encP fun q ↦ q.1.1.1 := h11.comp pfst
+    have h12 : ComputableInPolyTime encS unaryUnit fun q ↦ q.1.2 := h1.comp psnd
+    have h2 : ComputableInPolyTime encS (id : List Bool → List Bool) Prod.snd := psnd
+    exact ((h111.prodMk h12).prodMk h2).comp computableInPolyTime_reachStep
+  have hiter := (psnd (ea := encP) (eb := unaryUnit)).iterate_unary
+    ((pfst (ea := encP) (eb := unaryUnit)).comp computableInPolyTime_reachInit) hstep' Polynomial.X
+    fun p j _ ↦ by
+      rw [hiter_eq, length_reachList]
+      simp only [Polynomial.eval_X, encP, length_encodeProdList,
+        SimpleGraph.length_encodeFinGraph]
+      have := Nat.le_mul_self p.1.1.1.1
+      omega
+  exact hiter.of_eq fun p ↦ hiter_eq p p.2
 
-private lemma cslib_hullStep :
-    Turing.MultiTapeTM.ComputableInPolyTime
-      (fun p : SimpleGraph.FinGraph × List Bool ↦ hullStep p.fst p.snd)
-      (encPair encFinGraph encBits) encBits := by
-  polytime [hullStep, firstHit, hitsV]
+private lemma computableInPolyTime_reachList_comp {α αΓ : Type} [Finite αΓ] {ea : α → List αΓ}
+    {fI : α → SimpleGraph.FinGraph} {fC : α → List Bool} {fu ft : α → ℕ}
+    (hI : ComputableInPolyTime ea SimpleGraph.encodeFinGraph fI)
+    (hC : ComputableInPolyTime ea (id : List Bool → List Bool) fC)
+    (hu : ComputableInPolyTime ea unaryUnit fu)
+    (ht : ComputableInPolyTime ea unaryUnit ft) :
+    ComputableInPolyTime ea (id : List Bool → List Bool)
+      (fun a ↦ reachList (fI a) (fC a) (fu a) (ft a)) :=
+  (((hI.prodMk hC).prodMk hu).prodMk ht).comp computableInPolyTime_reachList
+
+private lemma computableInPolyTime_hitsV_comp {α αΓ : Type} [Finite αΓ] {ea : α → List αΓ}
+    {fI : α → SimpleGraph.FinGraph} {fC : α → List Bool} {fu fv ft : α → ℕ}
+    (hI : ComputableInPolyTime ea SimpleGraph.encodeFinGraph fI)
+    (hC : ComputableInPolyTime ea (id : List Bool → List Bool) fC)
+    (hu : ComputableInPolyTime ea unaryUnit fu)
+    (hv : ComputableInPolyTime ea unaryUnit fv)
+    (ht : ComputableInPolyTime ea unaryUnit ft) :
+    ComputableInPolyTime ea encodeBool (fun a ↦ hitsV (fI a) (fC a) (fu a) (fv a) (ft a)) :=
+  (hI.comp computableInPolyTime_numVertices_finGraph).exists_lt
+    ((pget_d (computableInPolyTime_reachList_comp (pfst.comp hI) (pfst.comp hC) (pfst.comp hu)
+        (pfst.comp ht)) psnd).and
+      (computableInPolyTime_finGraphAdjBit (pfst.comp hI) psnd (pfst.comp hv)))
+
+private lemma computableInPolyTime_firstHit_comp {α αΓ : Type} [Finite αΓ] {ea : α → List αΓ}
+    {fI : α → SimpleGraph.FinGraph} {fC : α → List Bool} {fu fv fw : α → ℕ}
+    (hI : ComputableInPolyTime ea SimpleGraph.encodeFinGraph fI)
+    (hC : ComputableInPolyTime ea (id : List Bool → List Bool) fC)
+    (hu : ComputableInPolyTime ea unaryUnit fu)
+    (hv : ComputableInPolyTime ea unaryUnit fv)
+    (hw : ComputableInPolyTime ea unaryUnit fw) :
+    ComputableInPolyTime ea encodeBool (fun a ↦ firstHit (fI a) (fC a) (fu a) (fv a) (fw a)) := by
+  have hI1 := (pfst (eb := unaryUnit)).comp hI
+  have hC1 := (pfst (eb := unaryUnit)).comp hC
+  have hu1 := (pfst (eb := unaryUnit)).comp hu
+  have hv1 := (pfst (eb := unaryUnit)).comp hv
+  have hw1 := (pfst (eb := unaryUnit)).comp hw
+  have hprev : ComputableInPolyTime (encodeProdList ea unaryUnit) encodeBool fun at' ↦
+      (List.range at'.2).any fun t' ↦ hitsV (fI at'.1) (fC at'.1) (fu at'.1) (fv at'.1) t' :=
+    psnd.exists_lt (computableInPolyTime_hitsV_comp (pfst.comp hI1) (pfst.comp hC1)
+      (pfst.comp hu1) (pfst.comp hv1) psnd)
+  exact (hI.comp computableInPolyTime_numVertices_finGraph).exists_lt
+    ((((computableInPolyTime_hitsV_comp hI1 hC1 hu1 hv1 psnd).and hprev.not).and
+      (pget_d (computableInPolyTime_reachList_comp hI1 hC1 hu1 psnd) hw1)).and
+      (computableInPolyTime_finGraphAdjBit hI1 hw1 hv1))
 
 /-- `SimpleGraph.hullStep` is computable in polynomial time. -/
 theorem computableInPolyTime_hullStep :
     ComputableInPolyTime (encodeProdList SimpleGraph.encodeFinGraph (id : List Bool → List Bool))
-      (id : List Bool → List Bool) (fun p ↦ hullStep p.1 p.2) :=
-  computableInPolyTime_of_cslib cslib_hullStep
+      (id : List Bool → List Bool) (fun p ↦ hullStep p.1 p.2) := by
+  let enc0 := encodeProdList SimpleGraph.encodeFinGraph (id : List Bool → List Bool)
+  have hI0 : ComputableInPolyTime enc0 SimpleGraph.encodeFinGraph Prod.fst := pfst
+  have hC0 : ComputableInPolyTime enc0 (id : List Bool → List Bool) Prod.snd := psnd
+  have hI1 := (pfst (eb := unaryUnit)).comp hI0
+  have hC1 := (pfst (eb := unaryUnit)).comp hC0
+  have hI2 := (pfst (eb := unaryUnit)).comp hI1
+  have hC2 := (pfst (eb := unaryUnit)).comp hC1
+  have hw2 : ComputableInPolyTime (encodeProdList (encodeProdList enc0 unaryUnit) unaryUnit)
+      unaryUnit (fun p ↦ p.1.2) := pfst.comp psnd
+  have hI3 := (pfst (eb := unaryUnit)).comp hI2
+  have hC3 := (pfst (eb := unaryUnit)).comp hC2
+  have hw3 := (pfst (eb := unaryUnit)).comp hw2
+  have hu3 : ComputableInPolyTime
+      (encodeProdList (encodeProdList (encodeProdList enc0 unaryUnit) unaryUnit) unaryUnit)
+      unaryUnit (fun p ↦ p.1.2) := pfst.comp psnd
+  have hinnerV := (hI2.comp computableInPolyTime_numVertices_finGraph).exists_lt
+    ((((pget_d hC3 psnd).and (peq hu3 psnd).not).and
+      (computableInPolyTime_finGraphAdjBit hI3 hu3 psnd).not).and
+      (computableInPolyTime_firstHit_comp hI3 hC3 hu3 psnd hw3))
+  have hinnerU := (hI1.comp computableInPolyTime_numVertices_finGraph).exists_lt
+    ((pget_d hC2 psnd).and hinnerV)
+  exact (hI0.comp computableInPolyTime_numVertices_finGraph).build_bool_list
+    ((pget_d hC1 psnd).or hinnerU)
 
 /-- `SimpleGraph.monophonicHullList` is computable in polynomial time. -/
 theorem computableInPolyTime_monophonicHullList :
     ComputableInPolyTime (encodeProdList SimpleGraph.encodeFinGraph (id : List Bool → List Bool))
       (id : List Bool → List Bool) (fun p ↦ monophonicHullList p.1 p.2) := by
-  let encIn := encPair encFinGraph encBits
-  let init (p : SimpleGraph.FinGraph × List Bool) :=
-    (List.range p.fst.fst).map fun i ↦ p.snd.getD i false
-  have hcnt : Turing.MultiTapeTM.ComputableInPolyTime
-      (fun p : SimpleGraph.FinGraph × List Bool ↦ p.fst.fst) encIn encUnary := by polytime
-  refine computableInPolyTime_of_cslib <|
-    (Turing.MultiTapeTM.ComputableInPolyTime.iterateWith (encIn := encIn) (encPar := encFinGraph)
-      (encState := encBits) (par := Prod.fst) (init := init) (step := hullStep)
-      (by polytime) hcnt (by polytime [init]) cslib_hullStep hcnt.polyBounded
-      fun p i _ ↦ ?_).of_enc_eq fun p ↦ by
-        rw [monophonicHullList_def, iterUnary_eq_iterate (fun p ↦ hullStep p.fst) init p]
-  cases i with
-  | zero => simp [init]
-  | succ i => rw [Function.iterate_succ_apply', Turing.MultiTapeTM.encBits_apply, length_hullStep]
+  let encIn := encodeProdList SimpleGraph.encodeFinGraph (id : List Bool → List Bool)
+  have hI : ComputableInPolyTime encIn SimpleGraph.encodeFinGraph Prod.fst := pfst
+  have hS : ComputableInPolyTime encIn (id : List Bool → List Bool) Prod.snd := psnd
+  have hcnt : ComputableInPolyTime encIn unaryUnit (fun p ↦ p.1.1) :=
+    hI.comp computableInPolyTime_numVertices_finGraph
+  have hinit : ComputableInPolyTime encIn (id : List Bool → List Bool)
+      (fun p ↦ (List.range p.1.1).map fun i ↦ p.2.getD i false) :=
+    hcnt.build_bool_list (pget_d (pfst.comp hS) psnd)
+  have hstep : ComputableInPolyTime
+      (encodeProdList (encodeProdList encIn unaryUnit) (id : List Bool → List Bool))
+      (id : List Bool → List Bool) (fun q ↦ hullStep q.1.1.1 q.2) :=
+    ((pfst.comp (pfst.comp hI)).prodMk psnd).comp computableInPolyTime_hullStep
+  exact hcnt.iterate_unary hinit hstep Polynomial.X fun p j _ ↦ by
+    cases j with
+    | zero =>
+      simp only [iterUnary_zero, List.length_map, List.length_range, Polynomial.eval_X, encIn,
+        length_encodeProdList, SimpleGraph.length_encodeFinGraph]
+      have := Nat.le_mul_self p.1.1
+      omega
+    | succ j =>
+      simp only [iterUnary_succ, length_hullStep, Polynomial.eval_X, encIn,
+        length_encodeProdList, SimpleGraph.length_encodeFinGraph]
+      have := Nat.le_mul_self p.1.1
+      omega
 
 private lemma computableInPolyTime_finGraphSubset_pair :
     ComputableInPolyTime encodeFinGraphSubset
@@ -1062,13 +1135,13 @@ theorem inNP_monophonicHalfSpaceSeparableLanguage :
       computableInPolyTime_monophonicHullList) psnd)
     (fun I X _ v ↦ (mem_monophonicHull_iff_monophonicHullList_getD I.graph X v).symm)
   have hset : {I : FinGraphSepInstance | Set.AreHalfSpaceSeparable I.graph.2.monophonicConvexity
-      {u : Fin I.graph.1 | (leftBits I).getD u.1 false = true}
-      {u : Fin I.graph.1 | (rightBits I).getD u.1 false = true}} =
+      {u : Fin I.graph.1 | (leftBits I).getD u.val false = true}
+      {u : Fin I.graph.1 | (rightBits I).getD u.val false = true}} =
       monophonicHalfSpaceSeparableLanguage := by
     ext I
-    have hL : {u : Fin I.graph.1 | (leftBits I).getD u.1 false = true} =
+    have hL : {u : Fin I.graph.1 | (leftBits I).getD u.val false = true} =
         {u | I.leftSet u = true} := by ext u; simp [leftBits]
-    have hR : {u : Fin I.graph.1 | (rightBits I).getD u.1 false = true} =
+    have hR : {u : Fin I.graph.1 | (rightBits I).getD u.val false = true} =
         {u | I.rightSet u = true} := by ext u; simp [rightBits]
     rw [Set.mem_ofPred_eq, mem_monophonicHalfSpaceSeparableLanguage_iff, hL, hR,
       Set.areHalfSpaceSeparable_iff, areMonophonicHalfSpaceSeparable_iff]
@@ -1098,11 +1171,11 @@ theorem pathGraphThreeSepWitness_mem :
 
 /-- The 5-vertex join $K_2 + \overline{K_3}$ on `Fin 5` (`0 ~ 1`, `{0, 1} × {2, 3, 4}`). -/
 def k2JoinIndepThreeGraph : SimpleGraph (Fin 5) :=
-  SimpleGraph.fromRel fun i j : Fin 5 ↦ i.1 < 2 ∨ j.1 < 2
+  SimpleGraph.fromRel fun i j : Fin 5 ↦ i.val < 2 ∨ j.val < 2
 
 /-- Adjacency characterization for `SimpleGraph.k2JoinIndepThreeGraph`. -/
 theorem k2JoinIndepThreeGraph_adj_iff (i j : Fin 5) :
-    k2JoinIndepThreeGraph.Adj i j ↔ i ≠ j ∧ (i.1 < 2 ∨ j.1 < 2) := by
+    k2JoinIndepThreeGraph.Adj i j ↔ i ≠ j ∧ (i.val < 2 ∨ j.val < 2) := by
   simp only [k2JoinIndepThreeGraph, fromRel_adj]; omega
 
 /-- Negative benchmark instance on $K_2 + \overline{K_3}$ separating `{0}` from `{1}`:
@@ -1121,7 +1194,7 @@ theorem k2JoinIndepThreeSepWitness_not_mem :
   rintro ⟨H, hH, hHc, hA, hB⟩
   have h0H : (0 : Fin 5) ∈ H := hA (by simp)
   have h1Hc : (1 : Fin 5) ∈ Hᶜ := hB (by simp)
-  have hind : ∀ {a b m : Fin 5}, 2 ≤ a.1 → 2 ≤ b.1 → a ≠ b → m.1 < 2 →
+  have hind : ∀ {a b m : Fin 5}, 2 ≤ a.val → 2 ≤ b.val → a ≠ b → m.val < 2 →
       m ∈ k2JoinIndepThreeGraph.monophonicInterval a b := fun {a b m} ha hb hab hm ↦ by
     have ham : k2JoinIndepThreeGraph.Adj a m :=
       (k2JoinIndepThreeGraph_adj_iff a m).mpr ⟨by omega, Or.inr hm⟩
@@ -1132,9 +1205,9 @@ theorem k2JoinIndepThreeSepWitness_not_mem :
     have hp : (Walk.cons ham (Walk.cons hmb Walk.nil)).IsInducedPath :=
       (Walk.isInducedPath_cons_cons_nil_iff ham hmb).mpr ⟨hab, hnab⟩
     exact mem_monophonicInterval_iff.mpr ⟨_, hp, by simp⟩
-  have hnotH : ∀ {a b : Fin 5}, 2 ≤ a.1 → 2 ≤ b.1 → a ≠ b → ¬ (a ∈ H ∧ b ∈ H) :=
+  have hnotH : ∀ {a b : Fin 5}, 2 ≤ a.val → 2 ≤ b.val → a ≠ b → ¬ (a ∈ H ∧ b ∈ H) :=
     fun ha hb hab ⟨haH, hbH⟩ ↦ h1Hc (hH haH hbH (hind ha hb hab (by decide)))
-  have hnotHc : ∀ {a b : Fin 5}, 2 ≤ a.1 → 2 ≤ b.1 → a ≠ b → ¬ (a ∈ Hᶜ ∧ b ∈ Hᶜ) :=
+  have hnotHc : ∀ {a b : Fin 5}, 2 ≤ a.val → 2 ≤ b.val → a ≠ b → ¬ (a ∈ Hᶜ ∧ b ∈ Hᶜ) :=
     fun ha hb hab ⟨haH, hbH⟩ ↦ (hHc haH hbH (hind ha hb hab (by decide))) h0H
   by_cases h2 : (2 : Fin 5) ∈ H <;> by_cases h3 : (3 : Fin 5) ∈ H <;>
     by_cases h4 : (4 : Fin 5) ∈ H

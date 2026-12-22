@@ -41,6 +41,11 @@ optimal regularity cone
   `a, b, c ≥ 0`, `a + b + c > 1 / 2`, and agreement with `selbergTesfahunTrilinear`.
 * `BesselPotentialSpace.not_exists_schwartz_L1_bound_one_one_neg_one`: failure of any uniform
   `L¹` trilinear bound at `(a, b, c) = (1, 1, -1)`.
+
+## References
+
+* Evgueni Dinvay, *Travelling waves in the Boussinesq type systems*, arXiv:2011.09543 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -538,7 +543,7 @@ private theorem coeFn_fourier_toLp_toBesselPotentialSpaceCLM (s : ℝ) (φ : �
     rw [SchwartzMap.toLp_toBesselPotentialSpaceCLM, SchwartzMap.toLp_fourier_eq,
       SchwartzMap.fourierMultiplierCLM_apply, FourierTransform.fourier_fourierInv_eq]
   rw [h1]
-  filter_upwards [SchwartzMap.coeFn_toLp g 2 volume] with ξ hξ
+  filter_upwards [SchwartzMap.coeFn_toLp g (p := 2) two_ne_zero volume] with ξ hξ
   rw [hξ, SchwartzMap.smulLeftCLM_apply_apply hw]
   simp [Real.norm_eq_abs, sq_abs, smul_eq_mul]
 
@@ -736,7 +741,7 @@ private def lpStrongDualEquiv :
         rw [hx]; exact strongDualComplexEquiv.norm_map _ }
 
 private def scalarDualEquivSymm (r : ℝ) : StrongDual ℂ H^{-r}(ℝ) ≃ₗᵢ[ℂ] H^{r}(ℝ) :=
-  ((dualEquiv (E := ℝ) (F := ℂ) (-r)).symm.trans
+  ((dualEquiv (E := ℝ) (F := ℂ) (-r) 2 2 ENNReal.ofNat_ne_top).symm.trans
     ((toLpₗᵢ ℝ (StrongDual ℂ ℂ) (- -r) 2).trans lpStrongDualEquiv)).trans (toLpₗᵢ ℝ ℂ r 2).symm
 
 private theorem besselPotentialPairing_scalarDualEquivSymm (r : ℝ)
@@ -744,9 +749,11 @@ private theorem besselPotentialPairing_scalarDualEquivSymm (r : ℝ)
     (ContinuousLinearMap.mul ℂ ℂ).besselPotentialPairing r 2 2
       (scalarDualEquivSymm r Λ) w = Λ w := by
   rw [ContinuousLinearMap.besselPotentialPairing_apply]
-  set u0 : H^{- -r}(ℝ, StrongDual ℂ ℂ) := (dualEquiv (E := ℝ) (F := ℂ) (-r)).symm Λ
+  set u0 : H^{- -r}(ℝ, StrongDual ℂ ℂ) :=
+    (dualEquiv (E := ℝ) (F := ℂ) (-r) 2 2 ENNReal.ofNat_ne_top).symm Λ
   have h2 : Λ w = ∫ x, u0.toLp x (w.toLp x) := by
-    rw [← dualEquiv_apply_eq_integral u0 w, LinearIsometryEquiv.apply_symm_apply]
+    rw [← dualEquiv_apply_eq_integral ENNReal.ofNat_ne_top u0 w,
+      LinearIsometryEquiv.apply_symm_apply]
   rw [h2]; refine integral_congr_ae ?_
   let L : StrongDual ℂ ℂ →L[ℂ] ℂ :=
     strongDualComplexEquiv.toContinuousLinearEquiv.toContinuousLinearMap
@@ -956,7 +963,7 @@ private theorem exists_eLpNorm_inclusion_le_of_pos {s s' : ℝ}
   have hr_ne0 : r ≠ 0 := (ENNReal.ofReal_pos.mpr (inv_pos.mpr hs'pos)).ne'
   set w : ℝ → ℝ := fun ξ ↦ (1 + ξ ^ 2) ^ (-s / 2)
   have hw_mem : MemLp w r volume := by
-    rw [memLp_iff, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hr_ne0 ENNReal.ofReal_ne_top
+    rw [memLp_iff_lintegral_rpow_eNorm_lt_top hr_ne0 ENNReal.ofReal_ne_top
       (continuous_selbergWeight s).aestronglyMeasurable]
     have hgt : (Module.finrank ℝ ℝ : ℝ) < s * s'⁻¹ := by
       rw [Module.finrank_self]; push_cast; rwa [lt_mul_inv_iff₀ hs'pos, one_mul]
@@ -993,7 +1000,7 @@ private theorem exists_eLpNorm_inclusion_le_of_pos {s s' : ℝ}
     congr 1
     rw [← ofReal_norm, SchwartzMap.norm_toBesselPotentialSpaceCLM s φ,
       ENNReal.ofReal_toReal
-        (SchwartzMap.memLp_one_add_norm_sq_rpow_smul_fourier s φ 2).eLpNorm_ne_top]
+        (SchwartzMap.memLp_one_add_norm_sq_rpow_smul_fourier s φ 2 two_ne_zero).eLpNorm_ne_top]
     exact eLpNorm_congr_ae (.of_forall fun _ ↦ by simp [Real.norm_eq_abs, sq_abs])
   obtain ⟨φ, hφ_lim⟩ := mem_closure_iff_seq_limit.mp
     (SchwartzMap.denseRange_toBesselPotentialSpaceCLM (E := ℝ) (F := ℂ) (p := 2) s
@@ -1014,7 +1021,7 @@ private theorem exists_eLpNorm_inclusion_le_of_pos {s s' : ℝ}
         (inclusion hs (SchwartzMap.toBesselPotentialSpaceCLM s 2 (ψ (ns k)))).toLp x =
           ψ (ns k) x := ae_all_iff.mpr fun k ↦ by
       rw [inclusion_toBesselPotentialSpaceCLM, SchwartzMap.toLp_toBesselPotentialSpaceCLM_zero]
-      exact SchwartzMap.coeFn_toLp (ψ (ns k)) 2 volume
+      exact SchwartzMap.coeFn_toLp (ψ (ns k)) two_ne_zero volume
     filter_upwards [hns, hpsi_ae] with x hx hrep; exact hx.congr hrep
   calc eLpNorm (inclusion hs u).toLp p volume
       ≤ atTop.liminf (fun k ↦ eLpNorm (ψ (ns k) : ℝ → ℂ) p volume) :=
@@ -1155,7 +1162,7 @@ private theorem selbergTesfahunTrilinear_eq_integral_of_L1_bound {a b c C : ℝ}
             ((inclusion hs (SchwartzMap.toBesselPotentialSpaceCLM s 2 η)).toLp : ℝ → ℂ) =ᵐ[volume]
               η := by
           rw [inclusion_toBesselPotentialSpaceCLM, SchwartzMap.toLp_toBesselPotentialSpaceCLM_zero]
-          exact SchwartzMap.coeFn_toLp η 2 volume
+          exact SchwartzMap.coeFn_toLp η two_ne_zero volume
         refine integral_congr_ae ?_
         filter_upwards [hsch ha φ, hsch hb ψ, hsch hc χ] with x h1 h2 h3; rw [h1, h2, h3]
   exact (congrArg (fun S ↦ S u v w) hEq).symm
@@ -1263,7 +1270,7 @@ theorem exists_norm_mul_mul_L1_le {a b c : ℝ}
         have hrhs_lt : K * ‖u‖ₑ * ‖v‖ₑ * ‖w‖ₑ < ∞ := ENNReal.mul_lt_top (ENNReal.mul_lt_top
           (ENNReal.mul_lt_top hKtop.lt_top eNorm_lt_top) eNorm_lt_top) eNorm_lt_top
         refine ⟨memLp_one_iff_integrable.mp
-          (memLp_iff.mpr (lt_of_le_of_lt hprod_bound hrhs_lt)), ?_⟩
+          ((memLp_iff_eLpNorm_of_pos zero_lt_one).mpr (lt_of_le_of_lt hprod_bound hrhs_lt)), ?_⟩
         rw [integral_norm_eq_lintegral_eNorm hmeas, ← eLpNorm_one_eq_lintegral_eNorm hmeas]
         refine ENNReal.toReal_le_of_le_ofReal (by positivity) (hprod_bound.trans_eq ?_)
         rw [← ofReal_norm, ← ofReal_norm, ← ofReal_norm,
@@ -1329,7 +1336,7 @@ theorem selbergTesfahunMul_toLp_zero_ae_eq_mul {s : ℝ} (hs : (1 / 2 : ℝ) < s
       ((inclusion le_rfl (SchwartzMap.toBesselPotentialSpaceCLM 0 2 χ)).toLp : ℝ → ℂ) =ᵐ[volume]
         χ := by
     rw [inclusion_toBesselPotentialSpaceCLM, SchwartzMap.toLp_toBesselPotentialSpaceCLM_zero]
-    exact SchwartzMap.coeFn_toLp χ 2 volume
+    exact SchwartzMap.coeFn_toLp χ two_ne_zero volume
   exact integral_congr_ae (hχae.mono fun _ hx ↦ by dsimp only; rw [hx, smul_eq_mul]; ring)
 
 /-! ### 7. Negative-regularity counterexample to the literal `L¹` trilinear bound -/
@@ -1382,7 +1389,7 @@ theorem not_exists_schwartz_L1_bound_one_one_neg_one :
         ∫ ξ : ℝ, (1 + ξ ^ 2) ^ (-1 : ℝ) * Real.exp (-(2 * π) * (ξ - (n : ℝ)) ^ 2) := by
     rw [SchwartzMap.norm_toBesselPotentialSpaceCLM]
     set f : ℝ → ℂ := fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ ((-1 : ℝ) / 2) : ℝ) : ℂ) • 𝓕 (χ n) ξ
-    have hf_mem := SchwartzMap.memLp_one_add_norm_sq_rpow_smul_fourier (-1) (χ n) 2
+    have hf_mem := SchwartzMap.memLp_one_add_norm_sq_rpow_smul_fourier (-1) (χ n) 2 two_ne_zero
     have hf_sq : (eLpNorm f 2 volume).toReal ^ 2 = ∫ ξ : ℝ, ‖f ξ‖ ^ 2 := by
       rw [MemLp.eLpNorm_eq_integral_rpow_norm two_ne_zero ENNReal.ofNat_ne_top hf_mem,
         ENNReal.toReal_ofReal (by positivity), ENNReal.toReal_ofNat, ← Real.rpow_two,
@@ -1396,7 +1403,7 @@ theorem not_exists_schwartz_L1_bound_one_one_neg_one :
     have hre : (-(π : ℂ) * ((ξ - (n : ℝ) : ℝ) : ℂ) ^ 2).re = -π * (ξ - (n : ℝ)) ^ 2 := by
       simp [sq, Complex.mul_re]
     rw [hre, Real.norm_of_nonneg (by positivity), ← Real.rpow_natCast,
-      ← Real.rpow_mul (by positivity), Real.norm_eq_abs, sq_abs, ← Real.exp_nat_mul]
+      ← Real.rpow_mul (by positivity), Real.norm_eq_abs, sq_abs, ← Real.exp_natCast_mul]
     congr 1; · congr 1; norm_num
     · congr 1; ring
   have hχ_sq_tendsto :

@@ -264,7 +264,7 @@ lemma pairGraphOn_def (ℋ : Finset (Finset α)) (V : Finset α) :
 
 @[simp]
 lemma pairGraphOn_adj [DecidableEq α] (ℋ : Finset (Finset α)) (V : Finset α) (u v : V) :
-    (ℋ.pairGraphOn V).Adj u v ↔ u.1 ≠ v.1 ∧ ({u.1, v.1} : Finset α) ∈ ℋ := by
+    (ℋ.pairGraphOn V).Adj u v ↔ u.val ≠ v.val ∧ ({u.val, v.val} : Finset α) ∈ ℋ := by
   simp [pairGraphOn]
 
 lemma pairGraphOn_inducedFamily (ℋ : Finset (Finset α)) (U : Finset α) :
@@ -275,8 +275,8 @@ lemma pairGraphOn_inducedFamily (ℋ : Finset (Finset α)) (U : Finset α) :
   intro _
   refine ⟨fun h ↦ h.1, fun h ↦ ⟨h, fun x hx ↦ ?_⟩⟩
   rcases mem_insert.mp hx with rfl | hx'
-  · exact u.2
-  · exact (mem_singleton.mp hx') ▸ v.2
+  · exact u.property
+  · exact (mem_singleton.mp hx') ▸ v.property
 
 /-- A finite set family `ℋ` is a critical cover of `V` if `ℋ` is downward-closed, every
 member of `ℋ` is contained in `V`, `ℋ` covers `V`, and deleting any single element `v ∈ V`
@@ -502,22 +502,22 @@ theorem isCriticalCover_components [DecidableEq α] {ℋ : Finset (Finset α)} {
     have huC : u ∈ compOf u := hmem_compOf.mpr ⟨huV, huV, huV, Reachable.refl _⟩
     have : Nonempty (compOf u : Set α) := ⟨⟨u, huC⟩⟩
     refine ⟨⟨u, huC⟩, fun v hv ↦ (hmem_compOf.mp hv).1, Connected.mk fun x y ↦ ?_⟩
-    obtain ⟨_, huV', _, hux⟩ := hmem_compOf.mp x.2
-    obtain ⟨_, _, _, huy⟩ := hmem_compOf.mp y.2
+    obtain ⟨_, huV', _, hux⟩ := hmem_compOf.mp x.property
+    obtain ⟨_, _, _, huy⟩ := hmem_compOf.mp y.property
     obtain ⟨p⟩ := hux.symm.trans huy
     have hlift : ∀ {a b : (V : Set α)} (q : (ℋ.pairGraphOn V).Walk a b)
-        (ha : a.1 ∈ compOf u) (hb : b.1 ∈ compOf u),
-        (ℋ.pairGraphOn (compOf u)).Reachable ⟨a.1, ha⟩ ⟨b.1, hb⟩ := by
+        (ha : a.val ∈ compOf u) (hb : b.val ∈ compOf u),
+        (ℋ.pairGraphOn (compOf u)).Reachable ⟨a.val, ha⟩ ⟨b.val, hb⟩ := by
       intro a b q; induction q with
       | nil => intro ha _; exact Reachable.refl _
       | @cons a b c hab q ih =>
         intro ha hc
-        have hb : b.1 ∈ compOf u := by
+        have hb : b.val ∈ compOf u := by
           obtain ⟨_, _, _, hua⟩ := hmem_compOf.mp ha
-          exact hmem_compOf.mpr ⟨b.2, huV', b.2, hua.trans (Adj.reachable hab)⟩
+          exact hmem_compOf.mpr ⟨b.property, huV', b.property, hua.trans (Adj.reachable hab)⟩
         exact (Adj.reachable (show (ℋ.pairGraphOn (compOf u)).Adj
-          ⟨a.1, ha⟩ ⟨b.1, hb⟩ from hab)).trans (ih hb hc)
-    exact hlift p x.2 y.2
+          ⟨a.val, ha⟩ ⟨b.val, hb⟩ from hab)).trans (ih hb hc)
+    exact hlift p x.property y.property
   have hclosed : ∀ C ∈ comps, ∀ u ∈ C, ∀ v ∈ V, ℋ.pairGraph.Adj u v → v ∈ C := by
     intro C hC u hu v hv hadj; obtain ⟨r, hrV, rfl⟩ := mem_image.mp hC
     obtain ⟨_, _, _, hru⟩ := hmem_compOf.mp hu

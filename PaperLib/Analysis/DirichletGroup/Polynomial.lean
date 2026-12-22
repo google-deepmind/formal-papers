@@ -36,6 +36,12 @@ identities with negative-frequency sharpness counterexamples.
   `DirichletPolynomial.sSup_norm_evalHalfPlane_re_pos`,
   `DirichletPolynomial.sSup_norm_evalHalfPlane_re_nonneg`,
   `DirichletPolynomial.not_bddAbove_norm_exp_of_neg`.
+
+## References
+
+* Andreas Defant, Daniel Galicer, Martín Mansilla, Mieczysław Mastyło, Santiago Muro,
+  *Projection constants for spaces of Dirichlet polynomials*, arXiv:2302.00231 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -427,29 +433,29 @@ def basis (hω : Function.Injective ω) (J : Finset ι) : Module.Basis J ℂ (su
       exact ⟨fun ⟨⟨x, hx⟩, hf⟩ ↦ ⟨x, hx, hf⟩, fun ⟨x, hx, hf⟩ ↦ ⟨⟨x, hx⟩, hf⟩⟩)
 
 theorem basis_def (hω : Function.Injective ω) (J : Finset ι) (j : J) :
-    basis hω J j = ⟨expChar (ω j.1), expChar_mem_submodule j.2⟩ := by
+    basis hω J j = ⟨expChar (ω j.val), expChar_mem_submodule j.property⟩ := by
   apply Subtype.ext
   rw [basis, Module.Basis.map_apply, LinearEquiv.coe_ofEq_apply, Module.Basis.span_apply]; rfl
 
 @[simp, grind =]
 theorem coe_basis_apply (hω : Function.Injective ω) (J : Finset ι) (j : J) :
-    ((basis hω J j : submodule ω J) : ℝ →ᵇ ℂ) = expChar (ω j.1) := by rw [basis_def]
+    ((basis hω J j : submodule ω J) : ℝ →ᵇ ℂ) = expChar (ω j.val) := by rw [basis_def]
 
 /-- Coordinate representation of $\sum_{i \in J} a_i e_{\omega_i}$ in `basis hω J` is `a j.1`. -/
 @[simp]
 theorem basis_repr_sum (hω : Function.Injective ω) (J : Finset ι) (a : ι → ℂ) (j : J) :
     (basis hω J).repr ⟨∑ i ∈ J, a i • expChar (ω i),
-      sum_smul_expChar_mem_submodule ω J a⟩ j = a j.1 := by
+      sum_smul_expChar_mem_submodule ω J a⟩ j = a j.val := by
   have hexp : (⟨∑ i ∈ J, a i • expChar (ω i), sum_smul_expChar_mem_submodule ω J a⟩ :
-      submodule ω J) = ∑ k : J, a k.1 • basis hω J k := by
+      submodule ω J) = ∑ k : J, a k.val • basis hω J k := by
     apply Subtype.ext
-    change ∑ i ∈ J, a i • expChar (ω i) = (submodule ω J).subtype (∑ k : J, a k.1 • basis hω J k)
+    change ∑ i ∈ J, a i • expChar (ω i) = (submodule ω J).subtype (∑ k : J, a k.val • basis hω J k)
     rw [map_sum]; simp only [Submodule.subtype_apply, SetLike.val_smul, coe_basis_apply]
     exact (Finset.sum_attach J fun i ↦ a i • expChar (ω i)).symm
   classical
-  rw [hexp, ← Finsupp.lapply_apply (R := ℂ) j, map_sum, map_sum]
-  simp only [Finsupp.lapply_apply, map_smul, Module.Basis.repr_self, Finsupp.smul_single,
-    smul_eq_mul, mul_one, Finsupp.single_apply, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
+  rw [hexp, map_sum, FunLike.coe_sum, Finset.sum_apply]
+  simp only [map_smul, Module.Basis.repr_self, Finsupp.smul_single, smul_eq_mul, mul_one,
+    Finsupp.single_apply, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
 
 /-- For injective `ω : ι → ℝ`, the complex dimension of `submodule ω J` equals `J.card`. -/
 @[simp]
@@ -500,11 +506,11 @@ def coordCLM (hω : Function.Injective ω) (J : Finset ι) (j : J) : submodule �
   LinearMap.mkContinuous ((basis hω J).coord j) 1 fun p ↦ by
     rw [one_mul, Module.Basis.coord_apply]
     have hp : (p : ℝ →ᵇ ℂ) =
-        ∑ k ∈ (Finset.univ : Finset J), (basis hω J).repr p k • expChar (ω k.1) := by
+        ∑ k ∈ (Finset.univ : Finset J), (basis hω J).repr p k • expChar (ω k.val) := by
       conv_lhs => rw [← (basis hω J).sum_repr p]
       change (submodule ω J).subtype (∑ k : J, (basis hω J).repr p k • basis hω J k) = _
       rw [map_sum]; simp only [Submodule.subtype_apply, SetLike.val_smul, coe_basis_apply]
-    have hbound := norm_coeff_le_norm_sum (ω := fun k : J ↦ ω k.1)
+    have hbound := norm_coeff_le_norm_sum (ω := fun k : J ↦ ω k.val)
       (hω.comp Subtype.val_injective) Finset.univ ((basis hω J).repr p) (Finset.mem_univ j)
     rwa [← hp] at hbound
 
@@ -525,7 +531,7 @@ def unconditionalBasis (hω : Function.Injective ω) (J : Finset ι) :
     simp only [coordCLM_apply, Module.Basis.repr_self, Finsupp.single_apply, Pi.single_apply]
     by_cases h : j₁ = j₂
     · subst h; simp
-    · simp only [h, Ne.symm h, ↓reduceIte]
+    · simp only [h, ↓reduceIte]
   expansion p := by
     have hsum : (∑ j : J, coordCLM hω J j p • basis hω J j) = p := by
       simp only [coordCLM_apply]; exact (basis hω J).sum_repr p
@@ -538,7 +544,7 @@ theorem unconditionalBasis_def (hω : Function.Injective ω) (J : Finset ι) (j 
 
 @[simp, grind =]
 theorem coe_unconditionalBasis_apply (hω : Function.Injective ω) (J : Finset ι) (j : J) :
-    ((unconditionalBasis hω J j : submodule ω J) : ℝ →ᵇ ℂ) = expChar (ω j.1) := by
+    ((unconditionalBasis hω J j : submodule ω J) : ℝ →ᵇ ℂ) = expChar (ω j.val) := by
   rw [unconditionalBasis_def, coe_basis_apply]
 
 @[simp, grind =]
@@ -549,23 +555,29 @@ theorem unconditionalBasis_coord_apply (hω : Function.Injective ω) (J : Finset
 @[simp]
 theorem coe_unconditionalBasis_multiplier_apply (hω : Function.Injective ω) (J : Finset ι)
     (c : ℓ^∞(J, ℂ)) (p : submodule ω J) :
-    (((unconditionalBasis hω J).multiplier c p : submodule ω J) : ℝ →ᵇ ℂ) =
-      ∑ j : J, (c j * (basis hω J).repr p j) • expChar (ω j.1) := by
-  have hexp : (unconditionalBasis hω J).multiplier c p =
+    (((unconditionalBasis hω J).unconditional_toProjectionFamily.multiplier c p :
+      submodule ω J) : ℝ →ᵇ ℂ) =
+      ∑ j : J, (c j * (basis hω J).repr p j) • expChar (ω j.val) := by
+  have hexp : (unconditionalBasis hω J).unconditional_toProjectionFamily.multiplier c p =
       ∑ j : J, c j • (unconditionalBasis hω J).coord j p • unconditionalBasis hω J j := by
-    rw [UnconditionalSchauderBasis.multiplier_apply, tsum_fintype (L := .unconditional _)]
-  change (submodule ω J).subtype ((unconditionalBasis hω J).multiplier c p) = _
+    rw [TauCeti.ProjectionFamily.Unconditional.multiplier_apply,
+      tsum_fintype (L := .unconditional _)]
+    exact Finset.sum_congr rfl fun j _ ↦ by
+      rw [GeneralSchauderBasis.toProjectionFamily_component_apply]
+  change (submodule ω J).subtype
+    ((unconditionalBasis hω J).unconditional_toProjectionFamily.multiplier c p) = _
   rw [hexp, map_sum]; refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [Submodule.subtype_apply, SetLike.val_smul, SetLike.val_smul,
     unconditionalBasis_coord_apply, coe_unconditionalBasis_apply, smul_smul]
 
-/-- Unconditional monomial basis constant $\chi_{\mathrm{mon}}(\mathcal{H}_\infty^J(\omega)) =
-\|(\mathtt{unconditionalBasis}\;h\omega\;J).\mathtt{multiplier}\|$. -/
+/-- Unconditional monomial basis constant $\chi_{\mathrm{mon}}(\mathcal{H}_\infty^J(\omega))$
+defined as the operator norm of the coordinate multiplier of `unconditionalBasis hω J`. -/
 def monomialBasisConstant (hω : Function.Injective ω) (J : Finset ι) : ℝ :=
-  ‖(unconditionalBasis hω J).multiplier‖
+  ‖(unconditionalBasis hω J).unconditional_toProjectionFamily.multiplier‖
 
 theorem monomialBasisConstant_def (hω : Function.Injective ω) (J : Finset ι) :
-    monomialBasisConstant hω J = ‖(unconditionalBasis hω J).multiplier‖ := by
+    monomialBasisConstant hω J =
+      ‖(unconditionalBasis hω J).unconditional_toProjectionFamily.multiplier‖ := by
   rw [monomialBasisConstant]
 
 theorem monomialBasisConstant_nonneg (hω : Function.Injective ω) (J : Finset ι) :
@@ -578,8 +590,9 @@ theorem monomialBasisConstant_empty (hω : Function.Injective ω) :
   rw [monomialBasisConstant_def]
   refine le_antisymm (ContinuousLinearMap.opNorm_le_bound _ le_rfl fun c ↦ ?_) (norm_nonneg _)
   rw [zero_mul]; refine ContinuousLinearMap.opNorm_le_bound _ le_rfl fun p ↦ ?_
-  rw [Subsingleton.elim ((unconditionalBasis hω (∅ : Finset ι)).multiplier c p) 0, norm_zero,
-    zero_mul]
+  rw [Subsingleton.elim
+      ((unconditionalBasis hω (∅ : Finset ι)).unconditional_toProjectionFamily.multiplier c p) 0,
+    norm_zero, zero_mul]
 
 /-- When `J` is nonempty, `1 ≤ monomialBasisConstant hω J`. -/
 theorem one_le_monomialBasisConstant_of_nonempty (hω : Function.Injective ω) {J : Finset ι}
@@ -588,8 +601,10 @@ theorem one_le_monomialBasisConstant_of_nonempty (hω : Function.Injective ω) {
   have : Nonempty J := hJ.to_subtype
   have h1 : ‖(1 : ℓ^∞(J, ℂ))‖ = 1 := norm_one
   rw [monomialBasisConstant_def]
-  have hle := (unconditionalBasis hω J).multiplier.le_opNorm (1 : ℓ^∞(J, ℂ))
-  rwa [UnconditionalSchauderBasis.multiplier_one, ContinuousLinearMap.norm_id, h1, mul_one] at hle
+  have hle :=
+    (unconditionalBasis hω J).unconditional_toProjectionFamily.multiplier.le_opNorm (1 : ℓ^∞(J, ℂ))
+  rwa [TauCeti.ProjectionFamily.Unconditional.multiplier_one, ContinuousLinearMap.norm_id,
+    h1, mul_one] at hle
 
 private lemma star_mul_self_eq_norm_sq (z : ℂ) : star z * z = ((‖z‖ ^ 2 : ℝ) : ℂ) := by
   change (starRingEnd ℂ) z * z = _
@@ -598,7 +613,8 @@ private lemma star_mul_self_eq_norm_sq (z : ℂ) : star z * z = ((‖z‖ ^ 2 : 
 private lemma exists_unimodular_multiplier_norm_ge (hω : Function.Injective ω) {J : Finset ι}
     (p : submodule ω J) :
     ∃ c : ℓ^∞(J, ℂ), (∀ j : J, ‖c j‖ = 1) ∧
-      ∑ j : J, ‖(basis hω J).repr p j‖ ≤ ‖(unconditionalBasis hω J).multiplier c‖ * ‖p‖ := by
+      ∑ j : J, ‖(basis hω J).repr p j‖ ≤
+        ‖(unconditionalBasis hω J).unconditional_toProjectionFamily.multiplier c‖ * ‖p‖ := by
   let ε : J → ℂ := fun j ↦ if (basis hω J).repr p j = 0 then 1
     else star ((basis hω J).repr p j) / ((‖(basis hω J).repr p j‖ : ℝ) : ℂ)
   have hε_norm : ∀ j : J, ‖ε j‖ = 1 := fun j ↦ by
@@ -616,7 +632,7 @@ private lemma exists_unimodular_multiplier_norm_ge (hω : Function.Injective ω)
         mul_div_cancel_right₀ _ hne]
   let c : ℓ^∞(J, ℂ) := ⟨ε, memℓp_infty ⟨1, by rintro _ ⟨j, rfl⟩; exact (hε_norm j).le⟩⟩
   refine ⟨c, hε_norm, ?_⟩
-  set q := (unconditionalBasis hω J).multiplier c p
+  set q := (unconditionalBasis hω J).unconditional_toProjectionFamily.multiplier c p
   have hq0 : (q : ℝ →ᵇ ℂ) 0 = ((∑ j : J, ‖(basis hω J).repr p j‖ : ℝ) : ℂ) := by
     rw [coe_unconditionalBasis_multiplier_apply, FunLike.coe_sum, Finset.sum_apply,
       Complex.ofReal_sum]
@@ -628,8 +644,8 @@ private lemma exists_unimodular_multiplier_norm_ge (hω : Function.Injective ω)
         rw [hq0, Complex.norm_real,
           Real.norm_of_nonneg (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _)]
     _ ≤ ‖q‖ := (q : ℝ →ᵇ ℂ).norm_coe_le_norm 0
-    _ ≤ ‖(unconditionalBasis hω J).multiplier c‖ * ‖p‖ :=
-        ((unconditionalBasis hω J).multiplier c).le_opNorm p
+    _ ≤ ‖(unconditionalBasis hω J).unconditional_toProjectionFamily.multiplier c‖ * ‖p‖ :=
+        ((unconditionalBasis hω J).unconditional_toProjectionFamily.multiplier c).le_opNorm p
 
 /-- The $\ell^1$-sum of monomial coordinates of `p` is bounded by
 `monomialBasisConstant hω J * ‖p‖`. -/
@@ -639,7 +655,7 @@ theorem sum_norm_coord_le_monomialBasisConstant_mul_norm (hω : Function.Injecti
   obtain ⟨c, hc_uni, hc_ge⟩ := exists_unimodular_multiplier_norm_ge hω p
   have hc_norm : ‖c‖ ≤ 1 := lp.norm_le_of_forall_le zero_le_one fun j ↦ (hc_uni j).le
   rw [monomialBasisConstant_def]
-  have h1 := (unconditionalBasis hω J).multiplier.le_opNorm c
+  have h1 := (unconditionalBasis hω J).unconditional_toProjectionFamily.multiplier.le_opNorm c
   have h2 := h1.trans (mul_le_of_le_one_right (norm_nonneg _) hc_norm)
   exact hc_ge.trans (mul_le_mul_of_nonneg_right h2 (norm_nonneg p))
 
@@ -661,10 +677,12 @@ theorem monomialBasisConstant_le_iff (hω : Function.Injective ω) {J : Finset �
   refine ⟨fun hle a ↦ (sum_norm_le_monomialBasisConstant_mul_norm hω J a).trans
     (mul_le_mul_of_nonneg_right hle (norm_nonneg _)), fun hbound ↦ ?_⟩
   rw [monomialBasisConstant_def]
-  refine (unconditionalBasis hω J).multiplier.opNorm_le_bound hC fun c ↦
-    ((unconditionalBasis hω J).multiplier c).opNorm_le_bound
+  refine (unconditionalBasis hω J).unconditional_toProjectionFamily.multiplier.opNorm_le_bound hC
+    fun c ↦
+    ((unconditionalBasis hω J).unconditional_toProjectionFamily.multiplier c).opNorm_le_bound
       (mul_nonneg hC (norm_nonneg c)) fun p ↦ ?_
-  change ‖(((unconditionalBasis hω J).multiplier c p : submodule ω J) : ℝ →ᵇ ℂ)‖ ≤ _
+  change ‖(((unconditionalBasis hω J).unconditional_toProjectionFamily.multiplier c p :
+    submodule ω J) : ℝ →ᵇ ℂ)‖ ≤ _
   rw [coe_unconditionalBasis_multiplier_apply]
   have hp_coord : ∑ j : J, ‖(basis hω J).repr p j‖ ≤ C * ‖p‖ := by
     classical
@@ -674,13 +692,14 @@ theorem monomialBasisConstant_le_iff (hω : Function.Injective ω) {J : Finset �
       change _ = (submodule ω J).subtype (∑ j : J, (basis hω J).repr p j • basis hω J j)
       rw [map_sum, ← Finset.sum_attach J fun i ↦ a i • expChar (ω i)]
       exact Finset.sum_congr rfl fun j _ ↦ by
-        simp only [a, j.2, ↓reduceDIte, Submodule.subtype_apply, SetLike.val_smul, coe_basis_apply]
+        simp only [a, j.property, ↓reduceDIte, Submodule.subtype_apply, SetLike.val_smul,
+          coe_basis_apply]
     have ha_sum : ∑ j : J, ‖(basis hω J).repr p j‖ = ∑ i ∈ J, ‖a i‖ := by
       rw [← Finset.sum_attach J fun i ↦ ‖a i‖]
-      exact Finset.sum_congr rfl fun j _ ↦ by simp only [a, j.2, ↓reduceDIte]
+      exact Finset.sum_congr rfl fun j _ ↦ by simp only [a, j.property, ↓reduceDIte]
     rw [ha_sum]; have hba := hbound a; rwa [hp_eq, Submodule.norm_coe] at hba
-  calc ‖∑ j : J, (c j * (basis hω J).repr p j) • expChar (ω j.1)‖
-      ≤ ∑ j : J, ‖(c j * (basis hω J).repr p j) • expChar (ω j.1)‖ := norm_sum_le _ _
+  calc ‖∑ j : J, (c j * (basis hω J).repr p j) • expChar (ω j.val)‖
+      ≤ ∑ j : J, ‖(c j * (basis hω J).repr p j) • expChar (ω j.val)‖ := norm_sum_le _ _
     _ ≤ ∑ j : J, ‖c‖ * ‖(basis hω J).repr p j‖ := Finset.sum_le_sum fun j _ ↦ by
         rw [norm_smul, norm_mul, norm_expChar, mul_one]
         exact mul_le_mul_of_nonneg_right (lp.norm_apply_le_norm ENNReal.top_ne_zero c j)
@@ -694,22 +713,23 @@ coordinate multiplier operator norms over unimodular phase families `∀ j : J, 
 theorem monomialBasisConstant_eq_iSup_unimodular (hω : Function.Injective ω) (J : Finset ι) :
     monomialBasisConstant hω J =
       ⨆ c : {c : ℓ^∞(J, ℂ) // ∀ j : J, ‖c j‖ = 1},
-        ‖(unconditionalBasis hω J).multiplier c.1‖ := by
+        ‖(unconditionalBasis hω J).unconditional_toProjectionFamily.multiplier c.val‖ := by
   have h1_uni : ∀ j : J, ‖(1 : ℓ^∞(J, ℂ)) j‖ = 1 := fun j ↦ by
-    rw [lp.infty_coeFn_one, Pi.one_apply, norm_one]
+    rw [FunLike.coe_one, Pi.one_apply, norm_one]
   have : Nonempty {c : ℓ^∞(J, ℂ) // ∀ j : J, ‖c j‖ = 1} := ⟨⟨1, h1_uni⟩⟩
   have hbound : ∀ c : {c : ℓ^∞(J, ℂ) // ∀ j : J, ‖c j‖ = 1},
-      ‖(unconditionalBasis hω J).multiplier c.1‖ ≤ monomialBasisConstant hω J := fun c ↦ by
-    have hc1 : ‖c.1‖ ≤ 1 := lp.norm_le_of_forall_le zero_le_one fun j ↦ (c.2 j).le
+      ‖(unconditionalBasis hω J).unconditional_toProjectionFamily.multiplier c.val‖ ≤
+        monomialBasisConstant hω J := fun c ↦ by
+    have hc1 : ‖c.val‖ ≤ 1 := lp.norm_le_of_forall_le zero_le_one fun j ↦ (c.property j).le
     rw [monomialBasisConstant_def]
-    exact ((unconditionalBasis hω J).multiplier.le_opNorm c.1).trans
-      (mul_le_of_le_one_right (norm_nonneg _) hc1)
+    exact ((unconditionalBasis hω J).unconditional_toProjectionFamily.multiplier.le_opNorm
+      c.val).trans (mul_le_of_le_one_right (norm_nonneg _) hc1)
   have hbdd : BddAbove (Set.range fun c : {c : ℓ^∞(J, ℂ) // ∀ j : J, ‖c j‖ = 1} ↦
-      ‖(unconditionalBasis hω J).multiplier c.1‖) :=
+      ‖(unconditionalBasis hω J).unconditional_toProjectionFamily.multiplier c.val‖) :=
     ⟨monomialBasisConstant hω J, by rintro _ ⟨c, rfl⟩; exact hbound c⟩
   refine le_antisymm ?_ (ciSup_le hbound)
   have h0_le : 0 ≤ ⨆ c : {c : ℓ^∞(J, ℂ) // ∀ j : J, ‖c j‖ = 1},
-      ‖(unconditionalBasis hω J).multiplier c.1‖ :=
+      ‖(unconditionalBasis hω J).unconditional_toProjectionFamily.multiplier c.val‖ :=
     le_ciSup_of_le hbdd ⟨1, h1_uni⟩ (norm_nonneg _)
   rw [monomialBasisConstant_le_iff hω h0_le]; intro a
   let p : submodule ω J := ⟨∑ j ∈ J, a j • expChar (ω j), sum_smul_expChar_mem_submodule ω J a⟩

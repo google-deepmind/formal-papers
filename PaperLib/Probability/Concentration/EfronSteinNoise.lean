@@ -14,7 +14,7 @@ Complex finite-PMF $L^2(\pi)$ (`ProbabilityTheory.pmfExpectC`, `pmfInner`, `pmfN
 $\rho$-noise kernels and operators (`rhoCorrelatedPMF`, `noiseOp1`, `noiseOp`, `noiseStability`),
 Efron--Stein decomposition (`coordRestriction`, `coordCondExp`, `efronSteinProj`,
 `efronSteinLowWeight`), stability bounds, embedding invariance, and `Fin 2 → Bool` witnesses.
-Proved from standard Lean axioms. Source: `EfronSteinNoise.tex` (`\label{sec:efron-stein-noise}`).
+Proved from standard Lean axioms. Source: `EfronSteinNoise.tex` (``).
 -/
 
 public section
@@ -184,7 +184,7 @@ end BasicPMF
 lemma pmfExpectC_prodPMF_extendProfile {ι : Type*} {Θ : ι → Type*} [Fintype ι] [DecidableEq ι]
     [∀ j, Fintype (Θ j)] (P : ∀ j, PMF (Θ j)) (i : ι) (f : (∀ j, Θ j) → ℂ) :
     pmfExpectC (prodPMF P) f = pmfExpectC (P i) (fun θi ↦ pmfExpectC
-      (prodPMF fun j : {j : ι // j ≠ i} ↦ P j.1) (fun θo ↦ f (extendProfile i θi θo))) := by
+      (prodPMF fun j : {j : ι // j ≠ i} ↦ P j.val) (fun θo ↦ f (extendProfile i θi θo))) := by
   rw [pmfExpectC_def, ← (Equiv.piSplitAt i Θ).symm.sum_comp, Fintype.sum_prod_type,
     pmfExpectC_def]; refine sum_congr rfl fun θi _ ↦ ?_; rw [pmfExpectC_def, mul_sum]
   refine sum_congr rfl fun θo _ ↦ ?_
@@ -195,27 +195,27 @@ lemma pmfExpectC_prodPMF_extendProfile {ι : Type*} {Θ : ι → Type*} [Fintype
 private def splitSubsetEquiv {ι Ω : Type*} [DecidableEq ι] (S : Finset ι) :
     (S → Ω) × ({i : ι // i ∉ S} → Ω) ≃ (ι → Ω) where
   toFun p i := if hi : i ∈ S then p.1 ⟨i, hi⟩ else p.2 ⟨i, hi⟩
-  invFun x := (fun i ↦ x i.1, fun j ↦ x j.1)
-  left_inv p := by ext i <;> simp [i.2]
+  invFun x := (fun i ↦ x i.val, fun j ↦ x j.val)
+  left_inv p := by ext i <;> simp [i.property]
   right_inv x := by ext i; by_cases hi : i ∈ S <;> simp [hi]
 
 /-- Product-distribution Fubini factorization splitting `ι` into `S` and its complement. -/
 lemma pmfExpectC_prodPMF_split {ι Ω : Type*} [Fintype ι] [DecidableEq ι] [Fintype Ω]
     (P : ι → PMF Ω) (S : Finset ι) (f : (ι → Ω) → ℂ) :
-    pmfExpectC (prodPMF P) f = pmfExpectC (prodPMF fun j : {i : ι // i ∉ S} ↦ P j.1)
-      (fun u ↦ pmfExpectC (prodPMF fun i : S ↦ P i.1)
+    pmfExpectC (prodPMF P) f = pmfExpectC (prodPMF fun j : {i : ι // i ∉ S} ↦ P j.val)
+      (fun u ↦ pmfExpectC (prodPMF fun i : S ↦ P i.val)
         (fun v ↦ f (fun k ↦ if hk : k ∈ S then v ⟨k, hk⟩ else u ⟨k, hk⟩))) := by
   rw [pmfExpectC_def, ← (splitSubsetEquiv S).sum_comp, Fintype.sum_prod_type, sum_comm,
     pmfExpectC_def]; refine sum_congr rfl fun u _ ↦ ?_; rw [pmfExpectC_def, mul_sum]
   refine sum_congr rfl fun v _ ↦ ?_
   have hm : (prodPMF P (splitSubsetEquiv S (v, u))).toReal =
-      (prodPMF (fun i : S ↦ P i.1) v).toReal *
-        (prodPMF (fun j : {i : ι // i ∉ S} ↦ P j.1) u).toReal := by
+      (prodPMF (fun i : S ↦ P i.val) v).toReal *
+        (prodPMF (fun j : {i : ι // i ∉ S} ↦ P j.val) u).toReal := by
     simp only [toReal_prodPMF_apply, ← prod_filter_mul_prod_filter_not univ (fun i ↦ i ∈ S)]
     rw [show univ.filter (fun i : ι ↦ i ∈ S) = S from by ext; simp,
       show univ.filter (fun i : ι ↦ ¬ i ∈ S) = Sᶜ from by ext; simp, ← prod_coe_sort,
       prod_subtype Sᶜ (p := fun i ↦ i ∉ S) (fun _ ↦ by simp)]
-    congr 1 <;> exact prod_congr rfl fun k _ ↦ by simp [splitSubsetEquiv, k.2]
+    congr 1 <;> exact prod_congr rfl fun k _ ↦ by simp [splitSubsetEquiv, k.property]
   dsimp [splitSubsetEquiv] at hm ⊢; rw [hm, Complex.ofReal_mul]; ring
 
 private lemma pmfExpectC_prodPMF_equiv {ι₁ ι₂ Ω : Type*} [Fintype ι₁] [Fintype ι₂]
@@ -379,7 +379,7 @@ lemma coordRestriction_def {ι Ω α : Type*} [DecidableEq ι] (S : Finset ι) (
 
 private def noiseOpSubset {ι Ω : Type*} [DecidableEq ι] [Fintype Ω] (π : PMF Ω) {ρ : ℝ}
     (hρ₀ : 0 ≤ ρ) (hρ₁ : ρ ≤ 1) (U : Finset ι) (f : (ι → Ω) → ℂ) (x : ι → Ω) : ℂ :=
-  pmfExpectC (prodPMF fun i : U ↦ rhoCorrelatedPMF π hρ₀ hρ₁ (x i.1))
+  pmfExpectC (prodPMF fun i : U ↦ rhoCorrelatedPMF π hρ₀ hρ₁ (x i.val))
     (fun v ↦ f (fun k ↦ if hk : k ∈ U then v ⟨k, hk⟩ else x k))
 section CondExpAndProj
 variable {ι Ω : Type*} [Fintype ι] [DecidableEq ι] [Fintype Ω]
@@ -401,14 +401,14 @@ lemma coordCondExp_def (π : PMF Ω) (S' : Finset ι) (f : (ι → Ω) → ℂ) 
 /-- Conditioning on all coordinates leaves $f$ unchanged. -/
 @[simp] lemma coordCondExp_univ (π : PMF Ω) (f : (ι → Ω) → ℂ) (x : ι → Ω) :
     coordCondExp π univ f x = f x := by
-  have : IsEmpty {i : ι // i ∉ (univ : Finset ι)} := ⟨fun i ↦ i.2 (mem_univ i.1)⟩
-  rw [coordCondExp_apply, pmfExpectC_prodPMF_isEmpty _ _ (fun j ↦ x j.1)]; congr 1; ext; simp
+  have : IsEmpty {i : ι // i ∉ (univ : Finset ι)} := ⟨fun i ↦ i.property (mem_univ i.val)⟩
+  rw [coordCondExp_apply, pmfExpectC_prodPMF_isEmpty _ _ (fun j ↦ x j.val)]; congr 1; ext; simp
 
 /-- Conditioning on the empty set equals the full product expectation. -/
 @[simp] lemma coordCondExp_empty (π : PMF Ω) (f : (ι → Ω) → ℂ) (x : ι → Ω) :
     coordCondExp π ∅ f x = pmfExpectC (prodPMF fun _ : ι ↦ π) f := by
   let e : {i : ι // i ∉ (∅ : Finset ι)} ≃ ι :=
-    ⟨fun j ↦ j.1, fun i ↦ ⟨i, notMem_empty i⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    ⟨fun j ↦ j.val, fun i ↦ ⟨i, notMem_empty i⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
   rw [coordCondExp_apply, pmfExpectC_prodPMF_equiv' e]
   exact congrArg (pmfExpectC _) (funext fun _ ↦ congrArg f (funext fun _ ↦ by simp [e]))
 
@@ -428,9 +428,10 @@ lemma coordCondExp_smul (π : PMF Ω) (S' : Finset ι) (c : ℂ) (f : (ι → Ω
 /-- Conditioning on $S^c$ agrees with expectation over $S$ of the coordinate restriction. -/
 lemma coordCondExp_compl_eq_pmfExpectC_coordRestriction (π : PMF Ω) (S : Finset ι)
     (f : (ι → Ω) → ℂ) (x : ι → Ω) : coordCondExp π Sᶜ f x =
-      pmfExpectC (prodPMF fun _ : S ↦ π) (coordRestriction S f (fun j ↦ x j.1)) := by
+      pmfExpectC (prodPMF fun _ : S ↦ π) (coordRestriction S f (fun j ↦ x j.val)) := by
   let e : {i : ι // i ∉ Sᶜ} ≃ S :=
-    ⟨fun j ↦ ⟨j.1, by simpa using j.2⟩, fun i ↦ ⟨i.1, by simp [i.2]⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    ⟨fun j ↦ ⟨j.val, by simpa using j.property⟩, fun i ↦ ⟨i.val, by simp [i.property]⟩, fun _ ↦
+        rfl, fun _ ↦ rfl⟩
   rw [coordCondExp_apply, pmfExpectC_prodPMF_equiv' e]
   refine congrArg (pmfExpectC _) (funext fun v ↦ ?_); simp only [coordRestriction_apply]
   exact congrArg f (funext fun i ↦ by by_cases hi : i ∈ S <;> simp [hi, e])
@@ -466,8 +467,8 @@ lemma pmfExpectC_coordCondExp (π : PMF Ω) (S' : Finset ι) (f : (ι → Ω) �
 lemma coordCondExp_comp (π : PMF Ω) (T S : Finset ι) (f : (ι → Ω) → ℂ) :
     coordCondExp π T (coordCondExp π S f) = coordCondExp π (T ∩ S) f := by
   ext x; rw [coordCondExp_apply, coordCondExp_apply]
-  let A : Finset {i : ι // i ∉ T} := univ.filter fun i ↦ i.1 ∈ S
-  let B : Finset {k : ι // k ∉ T ∩ S} := univ.filter fun k ↦ k.1 ∉ S
+  let A : Finset {i : ι // i ∉ T} := univ.filter fun i ↦ i.val ∈ S
+  let B : Finset {k : ι // k ∉ T ∩ S} := univ.filter fun k ↦ k.val ∉ S
   rw [pmfExpectC_prodPMF_split (fun _ : {i : ι // i ∉ T} ↦ π) A]
   have hL (u : {k : {i : ι // i ∉ T} // k ∉ A} → Ω) (v : A → Ω) : coordCondExp π S f (fun k ↦
       if hkT : k ∈ T then x k else if hkA : (⟨k, hkT⟩ : {i : ι // i ∉ T}) ∈ A then
@@ -479,12 +480,12 @@ lemma coordCondExp_comp (π : PMF Ω) (T S : Finset ι) (f : (ι → Ω) → ℂ
     by_cases hkS : k ∈ S; · by_cases hkT : k ∈ T <;> simp [hkS, hkT, A]
     · simp [hkS]
   simp_rw [hL, pmfExpectC_const, pmfExpectC_prodPMF_split (fun _ : {k : ι // k ∉ T ∩ S} ↦ π) B]
-  let eOut : A ≃ {k : {k : ι // k ∉ T ∩ S} // k ∉ B} := ⟨fun i ↦ ⟨⟨i.1.1, fun hk ↦
-    i.1.2 (mem_inter.mp hk).1⟩, by simpa [B] using (mem_filter.mp i.2).2⟩, fun j ↦
-    ⟨⟨j.1.1, fun hkT ↦ j.1.2 (mem_inter.mpr ⟨hkT, by simpa [B] using j.2⟩)⟩,
-    mem_filter.mpr ⟨mem_univ _, by simpa [B] using j.2⟩⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
-  let eIn : {j : ι // j ∉ S} ≃ B := ⟨fun j ↦ ⟨⟨j.1, fun hk ↦ j.2 (mem_inter.mp hk).2⟩,
-    mem_filter.mpr ⟨mem_univ _, j.2⟩⟩, fun k ↦ ⟨k.1.1, (mem_filter.mp k.2).2⟩,
+  let eOut : A ≃ {k : {k : ι // k ∉ T ∩ S} // k ∉ B} := ⟨fun i ↦ ⟨⟨i.val.val, fun hk ↦
+    i.val.property (mem_inter.mp hk).1⟩, by simpa [B] using (mem_filter.mp i.property).2⟩, fun j ↦
+    ⟨⟨j.val.val, fun hkT ↦ j.val.property (mem_inter.mpr ⟨hkT, by simpa [B] using j.property⟩)⟩,
+    mem_filter.mpr ⟨mem_univ _, by simpa [B] using j.property⟩⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+  let eIn : {j : ι // j ∉ S} ≃ B := ⟨fun j ↦ ⟨⟨j.val, fun hk ↦ j.property (mem_inter.mp hk).2⟩,
+    mem_filter.mpr ⟨mem_univ _, j.property⟩⟩, fun k ↦ ⟨k.val.val, (mem_filter.mp k.property).2⟩,
     fun _ ↦ rfl, fun _ ↦ rfl⟩; symm; rw [pmfExpectC_prodPMF_equiv' eOut (fun _ ↦ π)]
   simp_rw [pmfExpectC_prodPMF_equiv' eIn (fun _ ↦ π)]
   congr 1; ext v; congr 1; ext y; congr 1; ext k; by_cases hkS : k ∈ S
@@ -557,7 +558,7 @@ private lemma sum_powerset_alt_eq_zero {α : Type*} [DecidableEq α] {S : Finset
 /-- Any nonempty Efron--Stein projection vanishes on constant functions. -/
 @[simp] lemma efronSteinProj_const_of_ne_empty (π : PMF Ω) {S : Finset ι} (hS : S ≠ ∅) (c : ℂ)
     (x : ι → Ω) : efronSteinProj π S (fun _ ↦ c) x = 0 := by
-  rcases nonempty_iff_ne_empty.mpr hS with ⟨j, hjS⟩
+  rcases ne_empty_iff_nonempty.mp hS with ⟨j, hjS⟩
   rw [efronSteinProj_apply]; simp only [coordCondExp_const]
   exact sum_powerset_alt_eq_zero hjS (fun _ ↦ c) fun _ _ ↦ rfl
 
@@ -673,7 +674,7 @@ private lemma coordCondExp_compl_singleton (π : PMF Ω) (j : ι) (F : (ι → �
     coordCondExp π {j}ᶜ F x = pmfExpectC π (fun a ↦ F (Function.update x j a)) := by
   rw [coordCondExp_apply, pmfExpectC_def, pmfExpectC_def]
   let _ : Unique {i : ι // i ∉ ({j}ᶜ : Finset ι)} :=
-    ⟨⟨⟨j, by simp⟩⟩, fun i ↦ Subtype.ext (by simpa using i.2)⟩
+    ⟨⟨⟨j, by simp⟩⟩, fun i ↦ Subtype.ext (by simpa using i.property)⟩
   let e : Ω ≃ ({i : ι // i ∉ ({j}ᶜ : Finset ι)} → Ω) := ⟨fun a _ ↦ a, fun y ↦ y default,
     fun _ ↦ rfl, fun y ↦ funext fun i ↦ congrArg y (Unique.eq_default i).symm⟩
   rw [← e.sum_comp]; refine sum_congr rfl fun a _ ↦ ?_
@@ -688,17 +689,20 @@ private lemma noiseOpSubset_insert (π : PMF Ω) {ρ : ℝ} (hρ₀ : 0 ≤ ρ) 
   let jS : ↥(insert j U) := ⟨j, mem_insert_self j U⟩
   rw [noiseOpSubset, pmfExpectC_prodPMF_extendProfile (Θ := fun _ ↦ Ω) _ jS]
   let eU : ↥U ≃ {i : ↥(insert j U) // i ≠ jS} :=
-    ⟨fun i ↦ ⟨⟨i.1, mem_insert_of_mem i.2⟩, fun h ↦ by
-      have h1 : i.1 = j := congrArg Subtype.val h; exact hj (h1 ▸ i.2)⟩,
-     fun i ↦ ⟨i.1.1, (mem_insert.mp i.1.2).resolve_left fun h ↦ i.2 (Subtype.ext h)⟩,
+    ⟨fun i ↦ ⟨⟨i.val, mem_insert_of_mem i.property⟩, fun h ↦ by
+      have h1 : i.val = j := congrArg Subtype.val h; exact hj (h1 ▸ i.property)⟩,
+     fun i ↦ ⟨i.val.val, (mem_insert.mp i.val.property).resolve_left fun h ↦ i.property
+         (Subtype.ext h)⟩,
      fun _ ↦ rfl, fun _ ↦ rfl⟩
   simp_rw [show ∀ a : Ω, pmfExpectC (prodPMF fun i : {i : ↥(insert j U) // i ≠ jS} ↦
-      rhoCorrelatedPMF π hρ₀ hρ₁ (x i.1.1)) (fun θo ↦ f fun k ↦ if hk : k ∈ insert j U then
+      rhoCorrelatedPMF π hρ₀ hρ₁ (x i.val.val)) (fun θo ↦ f fun k ↦ if hk : k ∈ insert j U then
         @extendProfile _ (fun _ ↦ Ω) _ jS a θo ⟨k, hk⟩ else x k) =
       noiseOpSubset π hρ₀ hρ₁ U f (Function.update x j a) from fun a ↦ by
     rw [pmfExpectC_prodPMF_equiv' eU, noiseOpSubset, show (fun i : ↥U ↦ rhoCorrelatedPMF π hρ₀ hρ₁
-      (x (eU i).1.1)) = fun i : ↥U ↦ rhoCorrelatedPMF π hρ₀ hρ₁ (Function.update x j a i.1) from
-      funext fun i ↦ by simp [eU, Function.update_of_ne (show i.1 ≠ j from fun h ↦ hj (h ▸ i.2))]]
+      (x (eU i).val.val)) =
+          fun i : ↥U ↦ rhoCorrelatedPMF π hρ₀ hρ₁ (Function.update x j a i.val) from
+      funext fun i ↦ by simp [eU, Function.update_of_ne (show i.val ≠ j from fun h ↦ hj
+          (h ▸ i.property))]]
     refine congrArg (pmfExpectC _) (funext fun θo ↦ congrArg f (funext fun k ↦ ?_))
     by_cases hkj : k = j
     · subst hkj; simp only [mem_insert_self, ↓reduceDIte, Function.update_self, hj]
@@ -717,8 +721,8 @@ private lemma noiseOpSubset_efronSteinProj (π : PMF Ω) {ρ : ℝ} (hρ₀ : 0 
       ((ρ : ℂ) ^ (U ∩ S).card) * efronSteinProj π S f x := by
   induction U using Finset.induction generalizing x with
   | empty =>
-      have : IsEmpty (∅ : Finset ι) := ⟨fun i ↦ notMem_empty i.1 i.2⟩; rw [noiseOpSubset,
-        pmfExpectC_prodPMF_isEmpty _ _ (fun i ↦ x i.1), empty_inter, card_empty, pow_zero,
+      have : IsEmpty (∅ : Finset ι) := ⟨fun i ↦ notMem_empty i.val i.property⟩; rw [noiseOpSubset,
+        pmfExpectC_prodPMF_isEmpty _ _ (fun i ↦ x i.val), empty_inter, card_empty, pow_zero,
         one_mul]; exact congrArg (efronSteinProj π S f) (funext fun k ↦ by simp)
   | @insert j U hj ih =>
       rw [noiseOpSubset_insert π hρ₀ hρ₁ hj]; simp_rw [funext ih]
@@ -739,7 +743,7 @@ theorem noiseOp_efronSteinProj (π : PMF Ω) {ρ : ℝ} (hρ₀ : 0 ≤ ρ) (hρ
       ((ρ ^ S.card : ℝ) : ℂ) * efronSteinProj π S f x := by
   have huniv (g : (ι → Ω) → ℂ) : noiseOpSubset π hρ₀ hρ₁ univ g x = noiseOp π hρ₀ hρ₁ g x := by
     let e : ι ≃ (univ : Finset ι) :=
-      ⟨fun i ↦ ⟨i, mem_univ i⟩, fun j ↦ j.1, fun _ ↦ rfl, fun _ ↦ rfl⟩
+      ⟨fun i ↦ ⟨i, mem_univ i⟩, fun j ↦ j.val, fun _ ↦ rfl, fun _ ↦ rfl⟩
     rw [noiseOpSubset, noiseOp_apply]
     exact (congrArg (pmfExpectC _) (funext fun v ↦ congrArg g
       (funext fun k ↦ by simp [e]))).trans (pmfExpectC_prodPMF_equiv e _ g)
@@ -810,11 +814,13 @@ lemma efronSteinLowWeight_sub_expect (π : PMF Ω) (d : ℕ) (f : (ι → Ω) �
         pmfNormSq (prodPMF fun _ : ι ↦ π) (efronSteinProj π S f) := by
   rw [efronSteinLowWeight_def, show (univ : Finset (Finset ι)).filter (fun S ↦ S.card ≤ d) =
     insert ∅ ((univ : Finset (Finset ι)).filter (fun S ↦ 0 < S.card ∧ S.card ≤ d)) from by
-    ext S; by_cases hS : S = ∅ <;> simp [hS, card_pos, nonempty_iff_ne_empty],
+    ext S; by_cases hS : S = ∅
+    · simp [hS]
+    · simp [hS, ne_empty_iff_nonempty.mp hS],
     sum_insert (by simp), efronSteinProj_sub_const_empty,
     show pmfNormSq (prodPMF fun _ : ι ↦ π) 0 = 0 by simp [pmfNormSq_def], zero_add]
   exact sum_congr rfl fun S hS ↦ by rw [efronSteinProj_sub_const_ne π
-    (nonempty_iff_ne_empty.mp (card_pos.mp (mem_filter.mp hS).2.1))]
+    (ne_empty_iff_nonempty.mpr (card_pos.mp (mem_filter.mp hS).2.1))]
 
 /-- Upper bound on noise stability of $f - \mathbb{E}[f]$ via low-degree weight. -/
 theorem noiseStability_sub_expect_le (π : PMF Ω) {ρ : ℝ} (hρ₀ : 0 ≤ ρ) (hρ₁ : ρ ≤ 1)
@@ -845,7 +851,7 @@ theorem efronSteinLowWeight_ge_of_noiseStability (π : PMF Ω) {δ : ℝ} (hδ�
   have hpow : (1 - δ) ^ (d + 1) ≤ δ / 2 := calc
     (1 - δ) ^ (d + 1) ≤ (1 - δ) ^ d := pow_le_pow_of_le_one h0 h1 (Nat.le_succ d)
     _ ≤ Real.exp (-δ) ^ d := pow_le_pow_left₀ h0 (by linarith [Real.add_one_le_exp (-δ)]) d
-    _ = Real.exp (-(d : ℝ) * δ) := by rw [← Real.exp_nat_mul]; congr 1; ring
+    _ = Real.exp (-(d : ℝ) * δ) := by rw [← Real.exp_natCast_mul]; congr 1; ring
     _ ≤ Real.exp (-Real.log (2 / δ)) := Real.exp_le_exp.mpr (by linarith)
     _ = δ / 2 := by rw [Real.exp_neg, Real.exp_log (by positivity), inv_div]
   have h2 : (1 - δ) ^ (d + 1) * pmfNormSq πn (f - fun _ ↦ pmfExpectC πn f) ≤ δ / 2 :=
@@ -862,14 +868,14 @@ private lemma pmfExpectC_prodPMF_comp_emb_gen {ι ι' Ω : Type*} [Fintype ι] [
   let S : Finset ι' := univ.image e; rw [pmfExpectC_prodPMF_split P S]
   let eS : ι ≃ S := Equiv.ofBijective (fun i ↦ ⟨e i, mem_image_of_mem e (mem_univ i)⟩)
     ⟨fun _ _ h ↦ e.injective (congrArg Subtype.val h), fun j ↦ by
-      rcases mem_image.mp j.2 with ⟨i, _, hi⟩; exact ⟨i, Subtype.ext hi⟩⟩
-  simp_rw [show ∀ (u : {j : ι' // j ∉ S} → Ω), pmfExpectC (prodPMF fun j : S ↦ P j.1)
+      rcases mem_image.mp j.property with ⟨i, _, hi⟩; exact ⟨i, Subtype.ext hi⟩⟩
+  simp_rw [show ∀ (u : {j : ι' // j ∉ S} → Ω), pmfExpectC (prodPMF fun j : S ↦ P j.val)
     (fun v ↦ f (fun i ↦ if hi : e i ∈ S then v ⟨e i, hi⟩ else u ⟨e i, hi⟩)) =
     pmfExpectC (prodPMF fun i : ι ↦ P (e i)) f from fun u ↦ by
       rw [show (fun v : ↥S → Ω ↦ f (fun i ↦ if hi : e i ∈ S then v ⟨e i, hi⟩ else _)) =
         fun v ↦ f (fun i ↦ v (eS i)) from funext fun v ↦ congrArg f (funext fun i ↦ by
           split_ifs with hi; exacts [rfl, absurd (mem_image_of_mem e (mem_univ i)) hi])]
-      exact pmfExpectC_prodPMF_equiv eS (fun j : S ↦ P j.1) f, pmfExpectC_const]
+      exact pmfExpectC_prodPMF_equiv eS (fun j : S ↦ P j.val) f, pmfExpectC_const]
 section EmbCommon
 variable {ι ι' Ω : Type*} [Fintype ι] [Fintype ι'] [DecidableEq ι] [DecidableEq ι'] [Fintype Ω]
 /-- Coordinate-embedding invariance for `ProbabilityTheory.pmfExpectC`. -/
@@ -895,13 +901,14 @@ lemma coordCondExp_comp_emb (π : PMF Ω) (e : ι ↪ ι') (S' : Finset ι')
     (f : (ι → Ω) → ℂ) (y : ι' → Ω) : coordCondExp π S' (fun z ↦ f (fun i ↦ z (e i))) y =
       coordCondExp π (S'.preimage e (e.injective.injOn)) f (fun i ↦ y (e i)) := by
   let T := S'.preimage e (e.injective.injOn)
-  let A : Finset {j : ι' // j ∉ S'} := univ.filter fun j ↦ j.1 ∈ Set.range e
+  let A : Finset {j : ι' // j ∉ S'} := univ.filter fun j ↦ j.val ∈ Set.range e
   rw [coordCondExp_apply, pmfExpectC_prodPMF_split (fun _ : {j : ι' // j ∉ S'} ↦ π) A]
-  let eA : {i : ι // i ∉ T} ≃ A := Equiv.ofBijective (fun i ↦ ⟨⟨e i.1, fun hm ↦
-    i.2 (mem_preimage.mpr hm)⟩, mem_filter.mpr ⟨mem_univ _, ⟨i.1, rfl⟩⟩⟩) ⟨fun _ _ h ↦
-      Subtype.ext (e.injective (congrArg (fun z ↦ z.1.1) h)), fun j ↦ by
-        rcases (mem_filter.mp j.2).2 with ⟨i, hi⟩
-        exact ⟨⟨i, fun hm ↦ j.1.2 (hi ▸ mem_preimage.mp hm)⟩, Subtype.ext (Subtype.ext hi)⟩⟩
+  let eA : {i : ι // i ∉ T} ≃ A := Equiv.ofBijective (fun i ↦ ⟨⟨e i.val, fun hm ↦
+    i.property (mem_preimage.mpr hm)⟩, mem_filter.mpr ⟨mem_univ _, ⟨i.val, rfl⟩⟩⟩) ⟨fun _ _ h ↦
+      Subtype.ext (e.injective (congrArg (fun z ↦ z.val.val) h)), fun j ↦ by
+        rcases (mem_filter.mp j.property).2 with ⟨i, hi⟩
+        exact ⟨⟨i, fun hm ↦ j.val.property (hi ▸ mem_preimage.mp hm)⟩, Subtype.ext
+            (Subtype.ext hi)⟩⟩
   simp_rw [show ∀ (u : {j : {j : ι' // j ∉ S'} // j ∉ A} → Ω), pmfExpectC (prodPMF fun _ : A ↦ π)
     (fun v ↦ f (fun i ↦ if hi : e i ∈ S' then y (e i) else if hiA :
       (⟨e i, hi⟩ : {j : ι' // j ∉ S'}) ∈ A then v ⟨⟨e i, hi⟩, hiA⟩
@@ -1024,7 +1031,8 @@ theorem exists_nontrivial_efronSteinNoise_witness :
   have hproj (k : Fin 2) (x : Fin 2 → Bool) :
       efronSteinProj fairCoinPMF {k} f x = if x k then (1 / 4 : ℂ) else (-1 / 4 : ℂ) := by
     rw [efronSteinProj_apply, show ({k} : Finset (Fin 2)).powerset = {∅, {k}} from by
-      ext S; simp [subset_singleton_iff], sum_pair (empty_ne_singleton k), coordCondExp_empty, hE,
+      ext S; simp [subset_singleton_iff], sum_pair (singleton_nonempty k).ne_empty.symm,
+      coordCondExp_empty, hE,
       show coordCondExp fairCoinPMF {k} f x = (1 / 2 : ℂ) * f (Function.update x (1 - k) true) +
         (1 / 2 : ℂ) * f (Function.update x (1 - k) false) from by
         rw [show ({k} : Finset (Fin 2)) = ({1 - k} : Finset (Fin 2))ᶜ from by revert k; decide,
@@ -1084,7 +1092,7 @@ theorem exists_efronSteinLowWeight_stability_witness :
   have hlog : (1 / (1 / 8 : ℝ)) * Real.log (2 / (1 / 8 : ℝ)) ≤ (32 : ℝ) := by
     have hp : (2 : ℝ) ^ 4 < (Real.exp 1) ^ 4 := pow_lt_pow_left₀
       (by linarith [Real.add_one_lt_exp one_ne_zero]) (by norm_num) (by norm_num)
-    rw [← Real.exp_nat_mul] at hp; norm_num at hp
+    rw [← Real.exp_natCast_mul] at hp; norm_num at hp
     have h16 := (Real.log_lt_iff_lt_exp (by norm_num)).mpr hp
     rw [show (2 : ℝ) / (1 / 8) = 16 by norm_num]; linarith
   exact ⟨fairCoinPMF, f, inferInstance, inferInstance, hf1, hstab, hlog,

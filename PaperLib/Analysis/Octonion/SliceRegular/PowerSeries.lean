@@ -58,6 +58,11 @@ division octonions $\mathbb{O} = \mathrm{CayleyDickson}(\mathbb{H})$:
   `TauCeti.DivisionOctonionReal.halfSpace_tsum_norm_pow_mul_le`.
 - `TauCeti.DivisionOctonionReal.sliceBallMobius`,
   `TauCeti.DivisionOctonionReal.sliceHalfSpaceExtremal`.
+
+## References
+
+* Sabir Ahammed, Molla Basir Ahamed, *Improved and Refined Bohr-Type Inequalities for Slice
+  Regular Functions over Octonions*, arXiv:2507.01981 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

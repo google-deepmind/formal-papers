@@ -47,6 +47,11 @@ upgrades `Φ` to a smooth Riemannian isometry.
 ## Formalization notes
 
 None.
+
+## References
+
+* Brian Allen, Edward Bryden, *Exploring a modification of dp convergence*, arXiv:2311.13450
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -194,7 +199,8 @@ private lemma exists_orthonormal_chart_bounds [T3Space M] [PreconnectedSpace M] 
     · have hfac : mvfderiv I f y = ((fderiv ℝ (f ∘ ψinv) u).comp
           (U : TangentSpace I z →L[ℝ] EuclideanSpace ℝ (Fin n))).comp
           (e.symmL ℝ z ∘L e.continuousLinearMapAt ℝ y) := by
-        ext v; rw [mvfderiv_apply_eq_mfderiv_apply, hmf]
+        ext v; rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, hmf,
+          NormedSpace.fromTangentSpace_apply]
         change fderiv ℝ (f ∘ φ.symm) (φ y) (e.continuousLinearMapAt ℝ y v) =
           fderiv ℝ (f ∘ ψinv) u (U (e.symmL ℝ z (e.continuousLinearMapAt ℝ y v)))
         rw [hfd_comp, ContinuousLinearMap.comp_apply, ← hL_apply]; rfl
@@ -214,7 +220,8 @@ private lemma exists_orthonormal_chart_bounds [T3Space M] [PreconnectedSpace M] 
           rw [hfd_comp, ContinuousLinearMap.comp_apply]
           change _ = fderiv ℝ (f ∘ ψinv) u (L (L.symm ξ)); rw [L.apply_symm_apply]
         rw [h1]; change _ = mvfderiv I f y (e.symmL ℝ y (e.continuousLinearMapAt ℝ z (U.symm ξ)))
-        rw [mvfderiv_apply_eq_mfderiv_apply, hmf]
+        rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, hmf,
+          NormedSpace.fromTangentSpace_apply]
         change _ = fderiv ℝ (f ∘ φ.symm) (φ y)
           (e.continuousLinearMapAt ℝ y (e.symmL ℝ y (e.continuousLinearMapAt ℝ z (U.symm ξ))))
         rw [e.continuousLinearMapAt_symmL hy.1, ← he_Lsymm ξ, e.continuousLinearMapAt_symmL hz_base]
@@ -574,7 +581,7 @@ private lemma exists_nhds_dpDist_bounds [CompactSpace M] [T3Space M] [Preconnect
         by_contra hnt; apply hw
         have hev : F =ᶠ[𝓝 w] fun _ ↦ (0 : ℝ) := notMem_tsupport_iff_eventuallyEq.mp hnt
         have hmv : mvfderiv I F w = 0 := by
-          ext ξ; rw [mvfderiv_apply_eq_mfderiv_apply,
+          ext ξ; rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
             ((hasMFDerivAt_const (I := I) (I' := 𝓘(ℝ)) (0 : ℝ) w).congr_of_eventuallyEq
               hev).mfderiv]; rfl
         simp [hmv, g.cotangentNorm_zero, Real.zero_rpow hp0.ne']
@@ -693,7 +700,7 @@ private lemma exists_nhds_dpDist_bounds [CompactSpace M] [T3Space M] [Preconnect
       have hz0 : ∀ w : M,
           (g.cotangentNorm w (mvfderiv I (fun _ : M ↦ (0 : ℝ)) w)) ^ p = 0 := fun w ↦ by
         have h0 : mvfderiv I (fun _ : M ↦ (0 : ℝ)) w = 0 := by
-          ext v; rw [mvfderiv_apply_eq_mfderiv_apply, mfderiv_const]; rfl
+          ext v; rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, mfderiv_const]; rfl
         rw [h0, g.cotangentNorm_zero, Real.zero_rpow hp0.ne']
       simp_rw [hz0]; exact integrable_zero M ℝ g.volume
     rw [dpDist_def]
@@ -701,7 +708,7 @@ private lemma exists_nhds_dpDist_bounds [CompactSpace M] [T3Space M] [Preconnect
       have hz0 : ∀ w : M,
           (g.cotangentNorm w (mvfderiv I (fun _ : M ↦ (0 : ℝ)) w)) ^ p = 0 := fun w ↦ by
         have h0 : mvfderiv I (fun _ : M ↦ (0 : ℝ)) w = 0 := by
-          ext v; rw [mvfderiv_apply_eq_mfderiv_apply, mfderiv_const]; rfl
+          ext v; rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, mfderiv_const]; rfl
         rw [h0, g.cotangentNorm_zero, Real.zero_rpow hp0.ne']
       simp_rw [hz0, integral_zero]; exact zero_le_one, by simp⟩⟩ ?_
     rintro t ⟨f, hf, _, hE, rfl⟩
@@ -793,7 +800,7 @@ theorem exists_abs_dpDist_div_rpow_sub_euclideanDpConst_le
   obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover (fun z : M ↦ Metric.ball z (δz z))
     (fun _ ↦ isOpen_ball) (fun x _ ↦ mem_iUnion.mpr ⟨x, mem_ball_self (hδz x)⟩)
   obtain ⟨δ, hδ, hleb⟩ := CompactSpace.lebesgue_number_lemma
-    (fun z : {z : M // z ∈ t} ↦ Metric.ball z.1 (δz z.1)) (fun _ ↦ isOpen_ball) (by
+    (fun z : {z : M // z ∈ t} ↦ Metric.ball z.val (δz z.val)) (fun _ ↦ isOpen_ball) (by
       ext x; simp only [mem_iUnion, mem_univ, iff_true, Subtype.exists]
       simpa using ht (mem_univ x))
   refine ⟨δ, hδ, fun x y hpos hlt ↦ ?_⟩

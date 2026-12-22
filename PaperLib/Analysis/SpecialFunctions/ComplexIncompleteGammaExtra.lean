@@ -3,38 +3,35 @@ module
 public import PaperLib.Analysis.SpecialFunctions.SectorialStirling
 public import PaperLib.Analysis.SpecialFunctions.UpperIncompleteGamma
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Tricomi
+public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Upper
 
 import Mathlib.Algebra.Polynomial.Derivative
-import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.Complex.Exponential
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
-import TauCeti.Analysis.Complex.SectorBounds
+import TauCeti.Analysis.Complex.RealIdentity
+import TauCeti.Analysis.Complex.Sector.Bounds
 import TauCeti.Analysis.Complex.SlitPlane
-import TauCeti.Analysis.SpecialFunctions.Pow.Complex
-import TauCeti.Analysis.SpecialFunctions.Pow.ParametricIntegral
+import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Lower
 
 /-!
 # Complex Upper Incomplete Gamma Function, Tricomi Bridge, and Sectorial Asymptotics
 
 This module develops the complex upper incomplete Gamma function `Complex.slitUpperIncompleteGamma`
-($\Gamma(a, z)$) and its regularized form `Complex.regularizedUpperGamma`
-($Q(a, z) = \Gamma(a, z) / \Gamma(a)$) on the cut plane `Complex.slitPlane`
-($\mathbb{C} \setminus (-\infty, 0]$), together with arbitrary-order sectorial asymptotics for
-$\Gamma(a)^{-1}$:
+($\Gamma(a, z)$, backed by `TauCeti`'s `Complex.upperIncompleteGamma`) and its regularized form
+`Complex.regularizedUpperGamma` ($Q(a, z) = \Gamma(a, z) / \Gamma(a)$) on the cut plane
+`Complex.slitPlane` ($\mathbb{C} \setminus (-\infty, 0]$), together with arbitrary-order sectorial
+asymptotics for $\Gamma(a)^{-1}$:
 
-1. **Definition, slit-plane convergence, real bridge, and exact symmetries**: defines
-   `Complex.slitUpperIncompleteGamma a z = ∫ t in Set.Ioi 0, (z + t) ^ (a - 1) * exp (-(z + t))`
-   and `Complex.regularizedUpperGamma a z = slitUpperIncompleteGamma a z / Complex.Gamma a`,
-   establishes integrability for all `a : ℂ` and `z ∈ slitPlane`, bridges to
-   `Real.upperIncompleteGamma` and `Real.regularizedUpperGamma` on `(0, ∞)`, evaluates `a = 1`,
-   and proves Schwarz reflection.
-2. **IBP recurrence, holomorphy, entirety in `a`, and Tricomi complement identity**: proves
-   $\Gamma(a + 1, z) = a\,\Gamma(a, z) + z^a e^{-z}$ by integration by parts on `(0, ∞)`, computes
-   the $z$-derivative `-z ^ (a - 1) * exp (-z)` on `slitPlane` (`AnalyticOnNhd`), proves entirety
-   in the parameter `a` for fixed `z ∈ slitPlane`, and derives the global complement identity
+1. **Definition, real bridge, and exact symmetries**: defines
+   `Complex.slitUpperIncompleteGamma a z = Complex.upperIncompleteGamma a z` and
+   `Complex.regularizedUpperGamma a z = Complex.upperIncompleteGamma a z / Complex.Gamma a`,
+   bridges to `Real.upperIncompleteGamma` and `Real.regularizedUpperGamma` on `(0, ∞)`, evaluates
+   `a = 1`, and proves Schwarz reflection.
+2. **Holomorphy, entirety in `a`, and Tricomi complement identity**: lifts `TauCeti`'s
+   $z$-derivative `-z ^ (a - 1) * exp (-z)` on `slitPlane`, entirety in `a`, and proves the
+   complement identity
    `regularizedUpperGamma a z = 1 - z ^ a * Complex.tricomiIncompleteGamma a z` for all `a : ℂ`
    and `z ∈ slitPlane`.
 3. **Multi-step integration by parts and uniform right-half-plane tail bounds**: iterates the
@@ -51,18 +48,19 @@ $\Gamma(a)^{-1}$:
 ## Main declarations
 
 * `Complex.slitUpperIncompleteGamma`, `Complex.slitUpperIncompleteGamma_def`,
-  `Complex.regularizedUpperGamma`, `Complex.regularizedUpperGamma_def`: core definitions.
-* `Complex.integrableOn_add_ofReal_cpow_mul_exp_neg`, `Complex.slitUpperIncompleteGamma_ofReal`,
-  `Complex.regularizedUpperGamma_ofReal`, `Complex.slitUpperIncompleteGamma_one_left`,
-  `Complex.regularizedUpperGamma_one_left`, `Complex.slitUpperIncompleteGamma_conj`,
-  `Complex.regularizedUpperGamma_conj`: integrability, real compatibility, `a = 1`, and Schwarz
-  reflection.
-* `Complex.slitUpperIncompleteGamma_add_one`, `Complex.hasDerivAt_slitUpperIncompleteGamma`,
-  `Complex.differentiableOn_slitUpperIncompleteGamma`,
-  `Complex.analyticOnNhd_slitUpperIncompleteGamma`,
+  `Complex.slitUpperIncompleteGamma_eq_upperIncompleteGamma`,
+  `Complex.regularizedUpperGamma`, `Complex.regularizedUpperGamma_def`: core definitions and
+  upstream bridge.
+* `Complex.slitUpperIncompleteGamma_ofReal`, `Complex.regularizedUpperGamma_ofReal`,
+  `Complex.slitUpperIncompleteGamma_one_left`, `Complex.regularizedUpperGamma_one_left`,
+  `Complex.slitUpperIncompleteGamma_conj`, `Complex.regularizedUpperGamma_conj`: real
+  compatibility, `a = 1`, and Schwarz reflection.
+* `Complex.hasDerivAt_slitUpperIncompleteGamma`,
+  `Complex.differentiableOn_slitUpperIncompleteGamma`, `Complex.hasDerivAt_regularizedUpperGamma`,
+  `Complex.differentiableOn_regularizedUpperGamma`, `Complex.analyticOnNhd_regularizedUpperGamma`,
   `Complex.differentiable_slitUpperIncompleteGamma_left`,
-  `Complex.regularizedUpperGamma_eq_one_sub`:
-  recurrence, holomorphy, parameter entirety, and Tricomi complement identity.
+  `Complex.differentiable_regularizedUpperGamma_left`, `Complex.regularizedUpperGamma_eq_one_sub`:
+  holomorphy, parameter entirety, and Tricomi complement identity.
 * `Complex.slitUpperIncompleteGamma_eq_sum_add_remainder`,
   `Complex.exists_norm_slitUpperIncompleteGamma_le_of_re_nonneg`,
   `Complex.exists_norm_slitUpperIncompleteGamma_le_of_re_nonneg_single`: $k$-step IBP and uniform
@@ -73,13 +71,19 @@ $\Gamma(a)^{-1}$:
   `Complex.exists_norm_one_div_Gamma_sub_stirling_le`: reciprocal-Gamma Stirling coefficients and
   all-orders sectorial expansion.
 * `Complex.slitUpperIncompleteGamma_one_one`, `Complex.regularizedUpperGamma_one_one`,
-  `Complex.regularizedUpperGamma_zero_left`, `Complex.regularizedUpperGamma_neg_natCast`,
+  `Complex.slitUpperIncompleteGamma_two_one`, `Complex.regularizedUpperGamma_zero_left`,
+  `Complex.regularizedUpperGamma_neg_natCast`,
   `Complex.not_integrableOn_add_ofReal_cpow_mul_exp_neg_zero`,
   `Complex.not_exists_uniform_bound_one_div_Gamma_sub_stirling_all_arg`: concrete and sharpness
   witnesses.
+
+## References
+
+* R B Paris, *An asymptotic approximation for the Riemann zeta function revisited*,
+  arXiv:2203.07863 (2022) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -90,35 +94,35 @@ namespace Complex
 
 /-! ### 1. Definitions, integrability, real compatibility, exact values, and Schwarz reflection -/
 
-/-- The complex upper incomplete Gamma function on `Complex.slitPlane`, defined by the shifted
-half-line Laplace integral
-`Γ(a, z) = ∫ t in Set.Ioi 0, (z + t) ^ (a - 1) * Complex.exp (-(z + t))`. -/
-def slitUpperIncompleteGamma (a z : ℂ) : ℂ :=
-  ∫ t in Ioi (0 : ℝ), (z + (t : ℂ)) ^ (a - 1) * Complex.exp (-(z + (t : ℂ)))
+/-- The complex upper incomplete Gamma function on `Complex.slitPlane`, backed by
+`Complex.upperIncompleteGamma`. -/
+@[expose] def slitUpperIncompleteGamma (a z : ℂ) : ℂ :=
+  Complex.upperIncompleteGamma a z
 
 /-- Unfolding formula for `Complex.slitUpperIncompleteGamma`. -/
 theorem slitUpperIncompleteGamma_def (a z : ℂ) :
     slitUpperIncompleteGamma a z =
-      ∫ t in Ioi (0 : ℝ), (z + (t : ℂ)) ^ (a - 1) * Complex.exp (-(z + (t : ℂ))) := by
+      ∫ t in Ioi (0 : ℝ), (z + (t : ℂ)) ^ (a - 1) * Complex.exp (-(z + (t : ℂ))) :=
+  Complex.upperIncompleteGamma_eq_integral a z
+
+/-- Identification of `Complex.slitUpperIncompleteGamma` with `Complex.upperIncompleteGamma`. -/
+theorem slitUpperIncompleteGamma_eq_upperIncompleteGamma (a z : ℂ) :
+    slitUpperIncompleteGamma a z = Complex.upperIncompleteGamma a z :=
   rfl
 
 /-- The regularized complex upper incomplete Gamma function `Q(a, z) = Γ(a, z) / Γ(a)`.
 At the poles `a = -n` (`n : ℕ`), Mathlib's convention `Complex.Gamma (-n) = 0` yields `0`. -/
-def regularizedUpperGamma (a z : ℂ) : ℂ :=
-  slitUpperIncompleteGamma a z / Complex.Gamma a
+@[expose] def regularizedUpperGamma (a z : ℂ) : ℂ :=
+  Complex.upperIncompleteGamma a z / Complex.Gamma a
 
 /-- Unfolding formula for `Complex.regularizedUpperGamma`. -/
 theorem regularizedUpperGamma_def (a z : ℂ) :
-    regularizedUpperGamma a z = slitUpperIncompleteGamma a z / Complex.Gamma a := by
+    regularizedUpperGamma a z = slitUpperIncompleteGamma a z / Complex.Gamma a :=
   rfl
 
 private lemma add_ofReal_mem_slitPlane {z : ℂ} (hz : z ∈ slitPlane) {t : ℝ} (ht : 0 ≤ t) :
     z + (t : ℂ) ∈ slitPlane := by
   simpa only [add_comm] using TauCeti.ofReal_add_mem_slitPlane hz ht
-
-private lemma add_ofReal_ne_zero {z : ℂ} (hz : z ∈ slitPlane) {t : ℝ} (ht : 0 ≤ t) :
-    z + (t : ℂ) ≠ 0 :=
-  slitPlane_ne_zero (add_ofReal_mem_slitPlane hz ht)
 
 private lemma mem_slitPlane_of_re_nonneg_of_ne_zero {z : ℂ} (hre : 0 ≤ z.re) (hz : z ≠ 0) :
     z ∈ slitPlane := by
@@ -136,30 +140,6 @@ private lemma norm_cpow_le_mul_exp_pi (z w : ℂ) :
     _ = |z.arg| * |w.im| := abs_mul _ _
     _ ≤ Real.pi * |w.im| := mul_le_mul_of_nonneg_right (Complex.abs_arg_le_pi z) (abs_nonneg _)
 
-private lemma indicator_Ioi_zero_comp_add {E : Type*} [Zero E] (x : ℝ) (g : ℝ → E) :
-    (Ioi (0 : ℝ)).indicator (fun t : ℝ ↦ g (t + x)) =
-      fun t : ℝ ↦ (Ioi x).indicator g (t + x) := by
-  ext t
-  by_cases ht : (0 : ℝ) < t
-  · rw [indicator_of_mem (mem_Ioi.mpr ht), indicator_of_mem (mem_Ioi.mpr (by linarith))]
-  · rw [indicator_of_notMem (show t ∉ Ioi (0 : ℝ) from ht),
-      indicator_of_notMem (mem_Ioi.not.mpr (by linarith [not_lt.mp ht]))]
-
-private lemma integrableOn_Ioi_zero_comp_add_iff {E : Type*} [NormedAddCommGroup E]
-    (x : ℝ) (g : ℝ → E) :
-    IntegrableOn (fun t : ℝ ↦ g (t + x)) (Ioi 0) ↔ IntegrableOn g (Ioi x) := by
-  rw [← integrable_indicator_iff measurableSet_Ioi, ← integrable_indicator_iff measurableSet_Ioi,
-    indicator_Ioi_zero_comp_add]
-  exact (measurePreserving_add_right volume x).integrable_comp_emb
-    (MeasurableEquiv.addRight x).measurableEmbedding (g := (Ioi x).indicator g)
-
-private lemma integral_Ioi_zero_comp_add {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (x : ℝ) (g : ℝ → E) :
-    ∫ t in Ioi (0 : ℝ), g (t + x) = ∫ u in Ioi x, g u := by
-  rw [← integral_indicator measurableSet_Ioi, ← integral_indicator measurableSet_Ioi,
-    indicator_Ioi_zero_comp_add]
-  exact integral_add_right_eq_self ((Ioi x).indicator g) x
-
 private lemma integrableOn_exp_neg_Ioi_zero :
     IntegrableOn (fun t : ℝ ↦ Real.exp (-t)) (Ioi 0) := by
   simpa using Real.integrableOn_rpow_mul_exp_neg_Ioi_of_pos (s := 1) (x := 0) zero_lt_one le_rfl
@@ -169,51 +149,14 @@ private lemma integral_exp_neg_Ioi_zero : ∫ t in Ioi (0 : ℝ), Real.exp (-t) 
   rw [Real.upperIncompleteGamma_eq_integral le_rfl, neg_zero, Real.exp_zero] at h
   simpa using h
 
-private lemma integrableOn_one_add_rpow_mul_exp_neg_Ioi_zero (r : ℝ) :
-    IntegrableOn (fun t : ℝ ↦ Real.exp (-t) * (1 + t) ^ r) (Ioi 0) := by
-  have h1 : IntegrableOn (fun u : ℝ ↦ Real.exp (-u) * u ^ r) (Ioi 1) := by
-    simpa [mul_comm] using
-      (Real.integrableOn_rpow_mul_exp_neg_Ioi (s := r + 1) (x := 1) zero_lt_one)
-  have h2 : IntegrableOn (fun t : ℝ ↦ Real.exp (-(t + 1)) * (t + 1) ^ r) (Ioi 0) :=
-    (integrableOn_Ioi_zero_comp_add_iff 1 fun u ↦ Real.exp (-u) * u ^ r).mpr h1
-  refine IntegrableOn.congr_fun (h2.const_mul (Real.exp 1)) (fun t _ ↦ ?_) measurableSet_Ioi
-  rw [add_comm 1 t, ← mul_assoc, ← Real.exp_add]
-  ring_nf
-
-/-- For every `a : ℂ` and every `z ∈ slitPlane`, the shifted Laplace integrand
-`t ↦ (z + t) ^ (a - 1) * Complex.exp (-(z + t))` is Lebesgue integrable on `(0, ∞)`. -/
-theorem integrableOn_add_ofReal_cpow_mul_exp_neg (a : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
-    IntegrableOn (fun t : ℝ ↦ (z + (t : ℂ)) ^ (a - 1) * Complex.exp (-(z + (t : ℂ))))
-      (Ioi 0) := by
-  have hmain : IntegrableOn
-      (fun t : ℝ ↦ Complex.exp (-(t : ℂ)) * ((t : ℂ) + z) ^ (a - 1)) (Ioi 0) := by
-    rw [TauCeti.integrableOn_mul_ofReal_add_cpow_iff_norm_mul_one_add_rpow hz (a - 1)]
-    refine ⟨(by fun_prop : Continuous fun t : ℝ ↦ Complex.exp (-(t : ℂ))).aestronglyMeasurable,
-      (integrableOn_one_add_rpow_mul_exp_neg_Ioi_zero (a.re - 1)).congr_fun
-        (fun t _ ↦ by simp [Complex.norm_exp]) measurableSet_Ioi⟩
-  refine IntegrableOn.congr_fun (hmain.const_mul (Complex.exp (-z))) (fun t _ ↦ ?_)
-    measurableSet_Ioi
-  rw [add_comm z (t : ℂ), neg_add, Complex.exp_add]
-  ring
-
 /-- Real-axis compatibility for `0 < x` (`a : ℝ`):
 `Complex.slitUpperIncompleteGamma a x = (Real.upperIncompleteGamma a x : ℂ)`. -/
 @[simp, grind =]
 theorem slitUpperIncompleteGamma_ofReal (a : ℝ) {x : ℝ} (hx : 0 < x) :
     slitUpperIncompleteGamma (a : ℂ) (x : ℂ) = (Real.upperIncompleteGamma a x : ℂ) := by
-  rw [slitUpperIncompleteGamma_def, Real.upperIncompleteGamma_eq_integral hx.le]
-  have hcongr :
-      ∫ t in Ioi (0 : ℝ), ((x : ℂ) + (t : ℂ)) ^ ((a : ℂ) - 1) *
-          Complex.exp (-((x : ℂ) + (t : ℂ))) =
-        ∫ t in Ioi (0 : ℝ),
-          ((((t + x) ^ (a - 1) * Real.exp (-(t + x)) : ℝ)) : ℂ) := by
-    refine setIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) ↦ ?_
-    have htx : 0 ≤ t + x := by linarith
-    rw [← Complex.ofReal_one, ← Complex.ofReal_sub, add_comm (x : ℂ) (t : ℂ),
-      ← Complex.ofReal_add, ← Complex.ofReal_cpow htx, ← Complex.ofReal_neg,
-      ← Complex.ofReal_exp, ← Complex.ofReal_mul]
-  rw [hcongr, integral_complex_ofReal, integral_Ioi_zero_comp_add x
-    fun u : ℝ ↦ u ^ (a - 1) * Real.exp (-u)]
+  rw [slitUpperIncompleteGamma_eq_upperIncompleteGamma,
+    Complex.upperIncompleteGamma_ofReal_eq_ofReal_integral a hx.le,
+    Real.upperIncompleteGamma_eq_integral hx.le]
 
 /-- Real-axis compatibility for the regularized upper incomplete Gamma function when `0 < a` and
 `0 < x`: `Complex.regularizedUpperGamma a x = (Real.regularizedUpperGamma a x : ℂ)`. -/
@@ -226,18 +169,9 @@ theorem regularizedUpperGamma_ofReal {a x : ℝ} (ha : 0 < a) (hx : 0 < x) :
 /-- Exact evaluation at `a = 1`: `Complex.slitUpperIncompleteGamma 1 z = Complex.exp (-z)` on
 `Complex.slitPlane`. -/
 @[simp, grind =]
-theorem slitUpperIncompleteGamma_one_left {z : ℂ} (hz : z ∈ slitPlane) :
-    slitUpperIncompleteGamma 1 z = Complex.exp (-z) := by
-  rw [slitUpperIncompleteGamma_def]
-  have hcongr :
-      ∫ t in Ioi (0 : ℝ), (z + (t : ℂ)) ^ ((1 : ℂ) - 1) * Complex.exp (-(z + (t : ℂ))) =
-        ∫ t in Ioi (0 : ℝ), Complex.exp (-z) * (Real.exp (-t) : ℂ) := by
-    refine setIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) ↦ ?_
-    rw [sub_self, Complex.cpow_def_of_ne_zero (add_ofReal_ne_zero hz ht.le), mul_zero,
-      Complex.exp_zero, one_mul, neg_add, Complex.exp_add, Complex.ofReal_exp,
-      Complex.ofReal_neg]
-  rw [hcongr, integral_const_mul, integral_complex_ofReal, integral_exp_neg_Ioi_zero,
-    Complex.ofReal_one, mul_one]
+theorem slitUpperIncompleteGamma_one_left {z : ℂ} (_hz : z ∈ slitPlane) :
+    slitUpperIncompleteGamma 1 z = Complex.exp (-z) :=
+  Complex.upperIncompleteGamma_one_left z
 
 /-- Exact evaluation at `a = 1`: `Complex.regularizedUpperGamma 1 z = Complex.exp (-z)` on
 `Complex.slitPlane`. -/
@@ -268,127 +202,18 @@ theorem regularizedUpperGamma_conj (a : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
   rw [regularizedUpperGamma_def, regularizedUpperGamma_def, slitUpperIncompleteGamma_conj a hz,
     Complex.Gamma_conj, map_div₀]
 
-/-! ### 2. Recurrence, holomorphy, entirety in `a`, and Tricomi complement identity -/
-
-private lemma tendsto_add_ofReal_cpow_mul_exp_neg_atTop (a : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
-    Tendsto (fun t : ℝ ↦ (z + (t : ℂ)) ^ a * Complex.exp (-(z + (t : ℂ)))) atTop (𝓝 0) := by
-  obtain ⟨U, hU, -, C, hC, hbd⟩ :=
-    TauCeti.exists_mem_nhds_norm_ofReal_add_cpow_le_mul_one_add_rpow hz a
-  have hzU : z ∈ U := mem_of_mem_nhds hU
-  have hzero :
-      Tendsto (fun t : ℝ ↦ (C * Real.exp (-z.re) * Real.exp 1) *
-        ((1 + t) ^ a.re * Real.exp (-1 * (1 + t)))) atTop (𝓝 0) := by
-    have hbase := (tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero a.re 1 zero_lt_one).comp
-      (tendsto_atTop_add_const_left atTop 1 tendsto_id)
-    simpa [Function.comp_def] using hbase.const_mul (C * Real.exp (-z.re) * Real.exp 1)
-  refine squeeze_zero_norm' ?_ hzero
-  filter_upwards [eventually_ge_atTop (0 : ℝ)] with t (ht : 0 ≤ t)
-  rw [norm_mul, Complex.norm_exp, neg_add, add_re, neg_re, neg_re, Complex.ofReal_re,
-    Real.exp_add]
-  have h1 : ‖(z + (t : ℂ)) ^ a‖ ≤ C * (1 + t) ^ a.re := by
-    simpa only [add_comm] using hbd z hzU t ht
-  calc ‖(z + (t : ℂ)) ^ a‖ * (Real.exp (-z.re) * Real.exp (-t))
-      ≤ C * (1 + t) ^ a.re * (Real.exp (-z.re) * Real.exp (-t)) := by gcongr
-    _ = C * Real.exp (-z.re) * Real.exp 1 * ((1 + t) ^ a.re * Real.exp (-1 * (1 + t))) := by
-        rw [show -1 * (1 + t) = -t + (-1) by ring, Real.exp_add]
-        have h1e : Real.exp 1 * Real.exp (-1) = 1 := by
-          rw [← Real.exp_add, add_neg_cancel, Real.exp_zero]
-        linear_combination (C * Real.exp (-z.re) * (1 + t) ^ a.re * Real.exp (-t)) * h1e.symm
-
-/-- Parameter recurrence for `Complex.slitUpperIncompleteGamma` on `Complex.slitPlane`:
-`slitUpperIncompleteGamma (a + 1) z =`
-`  a * slitUpperIncompleteGamma a z + z ^ a * Complex.exp (-z)`. -/
-theorem slitUpperIncompleteGamma_add_one (a : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
-    slitUpperIncompleteGamma (a + 1) z =
-      a * slitUpperIncompleteGamma a z + z ^ a * Complex.exp (-z) := by
-  let F : ℝ → ℂ := fun t ↦ -((z + (t : ℂ)) ^ a * Complex.exp (-(z + (t : ℂ))))
-  have hderiv : ∀ t ∈ Ici (0 : ℝ),
-      HasDerivAt F
-        ((z + (t : ℂ)) ^ a * Complex.exp (-(z + (t : ℂ))) -
-          a * ((z + (t : ℂ)) ^ (a - 1) * Complex.exp (-(z + (t : ℂ))))) t := by
-    intro t (ht : 0 ≤ t)
-    have hzt : z + (t : ℂ) ∈ slitPlane := add_ofReal_mem_slitPlane hz ht
-    have hpow : HasDerivAt (fun u : ℝ ↦ (z + (u : ℂ)) ^ a) (a * (z + (t : ℂ)) ^ (a - 1)) t := by
-      simpa using (((hasDerivAt_id (t : ℂ)).const_add z).cpow_const (c := a) hzt).comp_ofReal
-    have hexp :
-        HasDerivAt (fun u : ℝ ↦ Complex.exp (-(z + (u : ℂ))))
-          (-Complex.exp (-(z + (t : ℂ)))) t := by
-      simpa using ((hasDerivAt_id (t : ℂ)).const_add z).neg.cexp.comp_ofReal
-    refine (hpow.mul hexp).neg.congr_deriv ?_
-    ring
-  have hint1 : IntegrableOn
-      (fun t : ℝ ↦ (z + (t : ℂ)) ^ a * Complex.exp (-(z + (t : ℂ)))) (Ioi 0) := by
-    simpa [add_sub_cancel_right] using integrableOn_add_ofReal_cpow_mul_exp_neg (a + 1) hz
-  have hint0 : IntegrableOn
-      (fun t : ℝ ↦ (z + (t : ℂ)) ^ (a - 1) * Complex.exp (-(z + (t : ℂ)))) (Ioi 0) :=
-    integrableOn_add_ofReal_cpow_mul_exp_neg a hz
-  have htend : Tendsto F atTop (𝓝 0) := by
-    simpa [F] using (tendsto_add_ofReal_cpow_mul_exp_neg_atTop a hz).neg
-  have hftc := integral_Ioi_of_hasDerivAt_of_tendsto' hderiv (hint1.sub (hint0.const_mul a)) htend
-  rw [integral_sub hint1 (hint0.const_mul a), integral_const_mul, zero_sub] at hftc
-  have hF0 : -F 0 = z ^ a * Complex.exp (-z) := by simp [F]
-  have hshift :
-      ∫ t in Ioi (0 : ℝ), (z + (t : ℂ)) ^ a * Complex.exp (-(z + (t : ℂ))) =
-        slitUpperIncompleteGamma (a + 1) z := by
-    simp [slitUpperIncompleteGamma_def]
-  rw [hF0, hshift, ← slitUpperIncompleteGamma_def a z] at hftc
-  linear_combination hftc
-
-private lemma slitUpperIncompleteGamma_eq_exp_mul_integral (a z : ℂ) :
-    slitUpperIncompleteGamma a z =
-      Complex.exp (-z) *
-        ∫ t in Ioi (0 : ℝ), Complex.exp (-(t : ℂ)) * ((t : ℂ) + z) ^ (a - 1) := by
-  rw [slitUpperIncompleteGamma_def, ← integral_const_mul]
-  refine setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
-  rw [add_comm z (t : ℂ), neg_add, Complex.exp_add]
-  ring
+/-! ### 2. Holomorphy, entirety in `a`, and Tricomi complement identity -/
 
 /-- Complex derivative of `Complex.slitUpperIncompleteGamma a` on `Complex.slitPlane`:
 `HasDerivAt (slitUpperIncompleteGamma a) (-z ^ (a - 1) * Complex.exp (-z)) z`. -/
 theorem hasDerivAt_slitUpperIncompleteGamma (a : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
-    HasDerivAt (slitUpperIncompleteGamma a) (-z ^ (a - 1) * Complex.exp (-z)) z := by
-  have hint : IntegrableOn
-      (fun t : ℝ ↦ Complex.exp (-(t : ℂ)) * ((t : ℂ) + z) ^ (a - 1)) (Ioi 0) := by
-    have h0 := (integrableOn_add_ofReal_cpow_mul_exp_neg a hz).const_mul (Complex.exp z)
-    refine IntegrableOn.congr_fun h0 (fun t _ ↦ ?_) measurableSet_Ioi
-    rw [add_comm z (t : ℂ), neg_add, Complex.exp_add]
-    have hexp : Complex.exp z * Complex.exp (-z) = 1 := by
-      rw [← Complex.exp_add, add_neg_cancel, Complex.exp_zero]
-    linear_combination (((t : ℂ) + z) ^ (a - 1) * Complex.exp (-(t : ℂ))) * hexp
-  have hd_int := TauCeti.hasDerivAt_integral_mul_ofReal_add_cpow hz hint
-  have hd_exp : HasDerivAt (fun w : ℂ ↦ Complex.exp (-w)) (-Complex.exp (-z)) z := by
-    simpa using (hasDerivAt_neg z).cexp
-  have hprod := (hd_exp.mul hd_int).congr_of_eventuallyEq
-    (Eventually.of_forall (slitUpperIncompleteGamma_eq_exp_mul_integral a))
-  refine hprod.congr_deriv ?_
-  have hrec := slitUpperIncompleteGamma_add_one (a - 1) hz
-  rw [sub_add_cancel] at hrec
-  have h1 : Complex.exp (-z) *
-      ∫ t in Ioi (0 : ℝ), Complex.exp (-(t : ℂ)) * ((t : ℂ) + z) ^ (a - 1) =
-      slitUpperIncompleteGamma a z := (slitUpperIncompleteGamma_eq_exp_mul_integral a z).symm
-  have h2 : Complex.exp (-z) *
-      ∫ t in Ioi (0 : ℝ), Complex.exp (-(t : ℂ)) * ((t : ℂ) + z) ^ (a - 1 - 1) =
-      slitUpperIncompleteGamma (a - 1) z :=
-    (slitUpperIncompleteGamma_eq_exp_mul_integral (a - 1) z).symm
-  calc
-    -Complex.exp (-z) *
-          (∫ t in Ioi (0 : ℝ), Complex.exp (-(t : ℂ)) * ((t : ℂ) + z) ^ (a - 1)) +
-        Complex.exp (-z) *
-          ((a - 1) *
-            ∫ t in Ioi (0 : ℝ), Complex.exp (-(t : ℂ)) * ((t : ℂ) + z) ^ (a - 1 - 1))
-        = -slitUpperIncompleteGamma a z + (a - 1) * slitUpperIncompleteGamma (a - 1) z := by
-          linear_combination -h1 + (a - 1) * h2
-    _ = -z ^ (a - 1) * Complex.exp (-z) := by linear_combination -hrec
+    HasDerivAt (slitUpperIncompleteGamma a) (-z ^ (a - 1) * Complex.exp (-z)) z :=
+  (Complex.hasDerivAt_upperIncompleteGamma hz a).congr_deriv (neg_mul _ _).symm
 
 /-- `Complex.slitUpperIncompleteGamma a` is complex differentiable on `Complex.slitPlane`. -/
 theorem differentiableOn_slitUpperIncompleteGamma (a : ℂ) :
     DifferentiableOn ℂ (slitUpperIncompleteGamma a) slitPlane :=
-  fun _ hz ↦ (hasDerivAt_slitUpperIncompleteGamma a hz).differentiableAt.differentiableWithinAt
-
-/-- `Complex.slitUpperIncompleteGamma a` is complex analytic on `Complex.slitPlane`. -/
-theorem analyticOnNhd_slitUpperIncompleteGamma (a : ℂ) :
-    AnalyticOnNhd ℂ (slitUpperIncompleteGamma a) slitPlane :=
-  (differentiableOn_slitUpperIncompleteGamma a).analyticOnNhd isOpen_slitPlane
+  (Complex.analyticOnNhd_upperIncompleteGamma a).differentiableOn
 
 /-- Derivative formula for `Complex.regularizedUpperGamma a` on `Complex.slitPlane`. -/
 theorem hasDerivAt_regularizedUpperGamma (a : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
@@ -408,147 +233,10 @@ theorem analyticOnNhd_regularizedUpperGamma (a : ℂ) :
     AnalyticOnNhd ℂ (regularizedUpperGamma a) slitPlane :=
   (differentiableOn_regularizedUpperGamma a).analyticOnNhd isOpen_slitPlane
 
-private lemma norm_cpow_add_ofReal_le_of_mem_ball {a₀ a z : ℂ} (ha : a ∈ Metric.ball a₀ 1)
-    {c t : ℝ} (hc : 0 < c) (ht : 0 ≤ t) (hlow : c * (1 + t) ≤ ‖z + (t : ℂ)‖) :
-    ‖(z + (t : ℂ)) ^ (a - 1)‖ ≤
-      (c ^ min 0 (a₀.re - 2) + (1 + ‖z‖) ^ max 0 a₀.re * (1 + t) ^ max 0 a₀.re) *
-        Real.exp (Real.pi * (|a₀.im| + 1)) := by
-  have had : ‖a - a₀‖ < 1 := by simpa [dist_eq_norm] using ha
-  have hare_le : a.re - 1 ≤ max 0 a₀.re := by
-    have h1 := (abs_le.mp ((Complex.abs_re_le_norm (a - a₀)).trans had.le)).2
-    rw [sub_re] at h1
-    exact le_trans (by linarith) (le_max_right 0 a₀.re)
-  have hlo_le : min 0 (a₀.re - 2) ≤ a.re - 1 := by
-    have h1 := (abs_le.mp ((Complex.abs_re_le_norm (a - a₀)).trans had.le)).1
-    rw [sub_re] at h1
-    exact le_trans (min_le_right 0 (a₀.re - 2)) (by linarith)
-  have him_le : |(a - 1).im| ≤ |a₀.im| + 1 := by
-    have h1 := (Complex.abs_im_le_norm (a - a₀)).trans had.le
-    have h2 : |a.im| - |a₀.im| ≤ |a.im - a₀.im| := abs_sub_abs_le_abs_sub _ _
-    rw [sub_im] at h1
-    rw [sub_im, one_im, sub_zero]
-    linarith
-  have hupper : ‖z + (t : ℂ)‖ ≤ (1 + ‖z‖) * (1 + t) := by
-    calc ‖z + (t : ℂ)‖ ≤ ‖z‖ + ‖(t : ℂ)‖ := norm_add_le _ _
-      _ = ‖z‖ + t := by rw [Complex.norm_real, Real.norm_of_nonneg ht]
-      _ ≤ (1 + ‖z‖) * (1 + t) := by nlinarith [norm_nonneg z]
-  have hzt_pos : 0 < ‖z + (t : ℂ)‖ := lt_of_lt_of_le (by positivity) hlow
-  have hrpow_le :
-      ‖z + (t : ℂ)‖ ^ (a.re - 1) ≤
-        c ^ min 0 (a₀.re - 2) + (1 + ‖z‖) ^ max 0 a₀.re * (1 + t) ^ max 0 a₀.re := by
-    rcases le_or_gt 1 ‖z + (t : ℂ)‖ with hge1 | hlt1
-    · have h1 := Real.rpow_le_rpow_of_exponent_le hge1 hare_le
-      have h2 := Real.rpow_le_rpow hzt_pos.le hupper (le_max_left 0 a₀.re)
-      rw [Real.mul_rpow (by positivity) (by positivity)] at h2
-      linarith [Real.rpow_pos_of_pos hc (min 0 (a₀.re - 2)), h1.trans h2]
-    · have h1 := Real.rpow_le_rpow_of_exponent_ge hzt_pos hlt1.le hlo_le
-      have h2 := Real.rpow_le_rpow_of_nonpos (by positivity) hlow (min_le_left 0 (a₀.re - 2))
-      have h3 : (1 + t) ^ min 0 (a₀.re - 2) ≤ 1 :=
-        Real.rpow_le_one_of_one_le_of_nonpos (by linarith) (min_le_left 0 (a₀.re - 2))
-      rw [Real.mul_rpow hc.le (by positivity)] at h2
-      have h4 := mul_le_of_le_one_right (Real.rpow_nonneg hc.le (min 0 (a₀.re - 2))) h3
-      have hnn : 0 ≤ (1 + ‖z‖) ^ max 0 a₀.re * (1 + t) ^ max 0 a₀.re := by positivity
-      linarith [h1.trans (h2.trans h4)]
-  have hexp : Real.exp (Real.pi * |(a - 1).im|) ≤ Real.exp (Real.pi * (|a₀.im| + 1)) :=
-    Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left him_le Real.pi_pos.le)
-  have hcp := (norm_cpow_le_mul_exp_pi (z + (t : ℂ)) (a - 1)).trans
-    (mul_le_mul_of_nonneg_right (by simpa only [sub_re, one_re] using hrpow_le) (Real.exp_pos _).le)
-  exact hcp.trans (mul_le_mul_of_nonneg_left hexp (by positivity))
-
 /-- For every fixed `z ∈ slitPlane`, `a ↦ Complex.slitUpperIncompleteGamma a z` is entire on `ℂ`. -/
 theorem differentiable_slitUpperIncompleteGamma_left {z : ℂ} (hz : z ∈ slitPlane) :
-    Differentiable ℂ (fun a ↦ slitUpperIncompleteGamma a z) := by
-  intro a₀
-  obtain ⟨c, hc, hlow0⟩ := TauCeti.exists_pos_mul_one_add_le_norm_ofReal_add hz
-  have hlow : ∀ t : ℝ, 0 ≤ t → c * (1 + t) ≤ ‖z + (t : ℂ)‖ := fun t ht ↦ by
-    simpa only [add_comm] using hlow0 t ht
-  let C_exp : ℝ := Real.exp (-z.re) * Real.exp (Real.pi * (|a₀.im| + 1))
-  let C_log : ℝ := |Real.log c| + Real.log (1 + ‖z‖) + 1 + Real.pi
-  let M_hi : ℝ := max 0 a₀.re
-  let C₀ : ℝ := c ^ min 0 (a₀.re - 2)
-  let C₁ : ℝ := (1 + ‖z‖) ^ M_hi
-  let F : ℂ → ℝ → ℂ := fun a t ↦ (z + (t : ℂ)) ^ (a - 1) * Complex.exp (-(z + (t : ℂ)))
-  let F' : ℂ → ℝ → ℂ := fun a t ↦
-    (z + (t : ℂ)) ^ (a - 1) * Complex.log (z + (t : ℂ)) * Complex.exp (-(z + (t : ℂ)))
-  let bound : ℝ → ℝ := fun t ↦
-    C_exp * C_log * (C₀ * (Real.exp (-t) * (1 + t) ^ (1 : ℝ)) +
-      C₁ * (Real.exp (-t) * (1 + t) ^ (M_hi + 1)))
-  have hF_meas : ∀ᶠ a in 𝓝 a₀, AEStronglyMeasurable (F a) (volume.restrict (Ioi 0)) :=
-    Eventually.of_forall fun a ↦
-      (((TauCeti.continuousOn_ofReal_add_cpow (Or.inl hz) (a - 1)).congr fun t _ ↦ by
-        rw [add_comm]).mul (by fun_prop : Continuous fun t : ℝ ↦
-          Complex.exp (-(z + (t : ℂ)))).continuousOn).aestronglyMeasurable measurableSet_Ioi
-  have hF'_meas : AEStronglyMeasurable (F' a₀) (volume.restrict (Ioi 0)) := by
-    have hlog : ContinuousOn (fun t : ℝ ↦ Complex.log (z + (t : ℂ))) (Ioi 0) :=
-      fun t ht ↦ ((continuous_const.add Complex.continuous_ofReal).continuousAt.clog
-        (add_ofReal_mem_slitPlane hz ht.le)).continuousWithinAt
-    have hpow : ContinuousOn (fun t : ℝ ↦ (z + (t : ℂ)) ^ (a₀ - 1)) (Ioi 0) :=
-      (TauCeti.continuousOn_ofReal_add_cpow (Or.inl hz) (a₀ - 1)).congr fun t _ ↦ by
-        rw [add_comm]
-    exact ((hpow.mul hlog).mul (by fun_prop : Continuous fun t : ℝ ↦
-      Complex.exp (-(z + (t : ℂ)))).continuousOn).aestronglyMeasurable measurableSet_Ioi
-  have hbound_int : Integrable bound (volume.restrict (Ioi 0)) :=
-    (((integrableOn_one_add_rpow_mul_exp_neg_Ioi_zero 1).const_mul C₀).add
-      ((integrableOn_one_add_rpow_mul_exp_neg_Ioi_zero (M_hi + 1)).const_mul C₁)).const_mul
-      (C_exp * C_log)
-  have hbound_le : ∀ᵐ t ∂(volume.restrict (Ioi 0)), ∀ a ∈ Metric.ball a₀ 1, ‖F' a t‖ ≤ bound t := by
-    filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 0 < t) a ha
-    have hzt_low : c * (1 + t) ≤ ‖z + (t : ℂ)‖ := hlow t ht.le
-    have hzt_pos : 0 < ‖z + (t : ℂ)‖ := lt_of_lt_of_le (by positivity) hzt_low
-    have hzt_up : ‖z + (t : ℂ)‖ ≤ (1 + ‖z‖) * (1 + t) := by
-      calc ‖z + (t : ℂ)‖ ≤ ‖z‖ + ‖(t : ℂ)‖ := norm_add_le _ _
-        _ = ‖z‖ + t := by rw [Complex.norm_real, Real.norm_of_nonneg ht.le]
-        _ ≤ (1 + ‖z‖) * (1 + t) := by nlinarith [norm_nonneg z]
-    have hlog_re :
-        |Real.log ‖z + (t : ℂ)‖| ≤ (|Real.log c| + Real.log (1 + ‖z‖) + 1) * (1 + t) := by
-      have hlow_log : Real.log c ≤ Real.log ‖z + (t : ℂ)‖ :=
-        Real.log_le_log hc (le_trans (le_mul_of_one_le_right hc.le (by linarith)) hzt_low)
-      have hup_log : Real.log ‖z + (t : ℂ)‖ ≤ Real.log ((1 + ‖z‖) * (1 + t)) :=
-        Real.log_le_log hzt_pos hzt_up
-      rw [Real.log_mul (by positivity) (by positivity)] at hup_log
-      have hlog1t : Real.log (1 + t) ≤ t := by
-        linarith [Real.log_le_sub_one_of_pos (by linarith : 0 < 1 + t)]
-      have hM_nn : 0 ≤ Real.log (1 + ‖z‖) := Real.log_nonneg (by linarith [norm_nonneg z])
-      have hlower :
-          -((|Real.log c| + Real.log (1 + ‖z‖) + 1) * (1 + t)) ≤ Real.log ‖z + (t : ℂ)‖ := by
-        have h1 : Real.log c ≤ |Real.log c| := le_abs_self _
-        nlinarith [neg_abs_le (Real.log c), abs_nonneg (Real.log c)]
-      have hupper : Real.log ‖z + (t : ℂ)‖ ≤ (|Real.log c| + Real.log (1 + ‖z‖) + 1) * (1 + t) := by
-        nlinarith [abs_nonneg (Real.log c)]
-      exact abs_le.mpr ⟨hlower, hupper⟩
-    have hlog_bd : ‖Complex.log (z + (t : ℂ))‖ ≤ C_log * (1 + t) := by
-      have hreim := Complex.norm_le_abs_re_add_abs_im (Complex.log (z + (t : ℂ)))
-      rw [Complex.log_re, Complex.log_im] at hreim
-      have harg := Complex.abs_arg_le_pi (z + (t : ℂ))
-      have hpi : Real.pi ≤ Real.pi * (1 + t) := le_mul_of_one_le_right Real.pi_pos.le (by linarith)
-      dsimp only [C_log]
-      linarith
-    have hpow_bd := norm_cpow_add_ofReal_le_of_mem_ball ha hc ht.le hzt_low
-    have hexp_bd : ‖Complex.exp (-(z + (t : ℂ)))‖ = Real.exp (-z.re) * Real.exp (-t) := by
-      rw [Complex.norm_exp, neg_add, add_re, neg_re, neg_re, Complex.ofReal_re, Real.exp_add]
-    have h1t_pos : 0 < 1 + t := by linarith
-    have hrpow_mul : (1 + t) ^ M_hi * (1 + t) = (1 + t) ^ (M_hi + 1) :=
-      (Real.rpow_add_one h1t_pos.ne' M_hi).symm
-    dsimp only [F', bound]
-    rw [norm_mul, norm_mul, hexp_bd]
-    calc ‖(z + (t : ℂ)) ^ (a - 1)‖ * ‖Complex.log (z + (t : ℂ))‖ *
-            (Real.exp (-z.re) * Real.exp (-t))
-        ≤ ((C₀ + C₁ * (1 + t) ^ M_hi) * Real.exp (Real.pi * (|a₀.im| + 1))) *
-            (C_log * (1 + t)) * (Real.exp (-z.re) * Real.exp (-t)) := by gcongr
-      _ = C_exp * C_log * (C₀ * (Real.exp (-t) * (1 + t) ^ (1 : ℝ)) +
-            C₁ * (Real.exp (-t) * ((1 + t) ^ M_hi * (1 + t)))) := by
-          dsimp only [C_exp]; rw [Real.rpow_one]; ring
-      _ = C_exp * C_log * (C₀ * (Real.exp (-t) * (1 + t) ^ (1 : ℝ)) +
-            C₁ * (Real.exp (-t) * (1 + t) ^ (M_hi + 1))) := by rw [hrpow_mul]
-  have hderiv_at : ∀ᵐ t ∂(volume.restrict (Ioi 0)), ∀ a ∈ Metric.ball a₀ 1,
-      HasDerivAt (fun w ↦ F w t) (F' a t) a := by
-    filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 0 < t) a _
-    have hne : z + (t : ℂ) ≠ 0 := add_ofReal_ne_zero hz ht.le
-    exact (((hasDerivAt_id a).sub_const 1).const_cpow (Or.inl hne)).mul_const
-      (Complex.exp (-(z + (t : ℂ)))) |>.congr_deriv (by simp [F'])
-  exact (hasDerivAt_integral_of_dominated_loc_of_deriv_le (Metric.ball_mem_nhds a₀ zero_lt_one)
-    hF_meas (integrableOn_add_ofReal_cpow_mul_exp_neg a₀ hz) hF'_meas hbound_le hbound_int
-    hderiv_at).2.differentiableAt
+    Differentiable ℂ (fun a ↦ slitUpperIncompleteGamma a z) :=
+  Complex.differentiable_upperIncompleteGamma_left hz
 
 /-- For every fixed `z ∈ slitPlane`, `a ↦ Complex.regularizedUpperGamma a z` is entire on `ℂ`. -/
 theorem differentiable_regularizedUpperGamma_left {z : ℂ} (hz : z ∈ slitPlane) :
@@ -558,117 +246,58 @@ theorem differentiable_regularizedUpperGamma_left {z : ℂ} (hz : z ∈ slitPlan
     funext fun a ↦ by rw [regularizedUpperGamma_def, div_eq_mul_inv]]
   exact (differentiable_slitUpperIncompleteGamma_left hz).mul Complex.differentiable_one_div_Gamma
 
-private lemma regularizedUpperGamma_eq_one_sub_of_re_pos {a : ℂ} (ha : 0 < a.re) {z : ℂ}
-    (hz : z ∈ slitPlane) :
-    regularizedUpperGamma a z = 1 - z ^ a * tricomiIncompleteGamma a z := by
-  let D : ℂ → ℂ := fun w ↦ regularizedUpperGamma a w - (1 - w ^ a * tricomiIncompleteGamma a w)
-  have hD_deriv : ∀ w ∈ slitPlane, HasDerivAt D 0 w := by
-    intro w hw
-    have hw0 : w ≠ 0 := slitPlane_ne_zero hw
-    have h1 := hasDerivAt_regularizedUpperGamma a hw
-    have h2 : HasDerivAt (fun u : ℂ ↦ u ^ a) (a * w ^ (a - 1)) w := by
-      simpa using (hasDerivAt_id w).cpow_const (c := a) hw
-    have h3 := hasDerivAt_tricomiIncompleteGamma a w
-    refine (h1.sub ((h2.mul h3).const_sub 1)).congr_deriv ?_
-    have hpow : w ^ a = w ^ (a - 1) * w := by
-      calc w ^ a = w ^ ((a - 1) + 1) := by rw [sub_add_cancel]
-        _ = w ^ (a - 1) * w ^ (1 : ℂ) := Complex.cpow_add _ _ hw0
-        _ = w ^ (a - 1) * w := by rw [Complex.cpow_one]
-    have htri : tricomiIncompleteGamma a w - w * tricomiIncompleteGamma (a + 1) w =
-        Complex.exp (-w) / Complex.Gamma (a + 1) := by
-      linear_combination tricomiIncompleteGamma_eq_mul_tricomiIncompleteGamma_add_one a w
-    have hGam := Complex.one_div_Gamma_eq_self_mul_one_div_Gamma_add_one a
-    calc -w ^ (a - 1) * Complex.exp (-w) / Complex.Gamma a -
-          -(a * w ^ (a - 1) * tricomiIncompleteGamma a w +
-            w ^ a * (-a * tricomiIncompleteGamma (a + 1) w))
-        = -w ^ (a - 1) * Complex.exp (-w) * (Complex.Gamma a)⁻¹ +
-            a * w ^ (a - 1) *
-              (tricomiIncompleteGamma a w - w * tricomiIncompleteGamma (a + 1) w) := by
-          rw [hpow, div_eq_mul_inv]; ring
-      _ = -w ^ (a - 1) * Complex.exp (-w) * (a * (Complex.Gamma (a + 1))⁻¹) +
-            a * w ^ (a - 1) * (Complex.exp (-w) / Complex.Gamma (a + 1)) := by rw [hGam, htri]
-      _ = 0 := by rw [div_eq_mul_inv]; ring
-  have hpre : IsPreconnected slitPlane :=
-    (starConvex_one_slitPlane.isPathConnected one_mem_slitPlane).isConnected.isPreconnected
-  have hconst := isOpen_slitPlane.is_const_of_deriv_eq_zero hpre
-    (fun w hw ↦ (hD_deriv w hw).differentiableAt.differentiableWithinAt)
-    (fun w hw ↦ (hD_deriv w hw).deriv) hz one_mem_slitPlane
-  have hD1 : D 1 = 0 := by
-    have hGam_ne : Complex.Gamma a ≠ 0 := Complex.Gamma_ne_zero fun n hn ↦ by
-      have hre := congr_arg Complex.re hn
-      rw [neg_re, natCast_re] at hre
-      linarith [Nat.cast_nonneg (α := ℝ) n]
-    have htri1 := tricomiIncompleteGamma_eq_integral ha (1 : ℂ)
-    have hGam_int : Complex.Gamma a =
-        ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ (a - 1) * Complex.exp (-(t : ℂ)) := by
-      rw [Complex.Gamma_eq_integral ha]
-      refine setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
-      rw [Complex.ofReal_exp, Complex.ofReal_neg, mul_comm]
-    have hint_all : IntegrableOn
-        (fun t : ℝ ↦ (t : ℂ) ^ (a - 1) * Complex.exp (-(t : ℂ))) (Ioi 0) :=
-      (Complex.GammaIntegral_convergent ha).congr_fun
-        (fun t _ ↦ by simp [Complex.ofReal_exp, mul_comm]) measurableSet_Ioi
-    have hcongr1 :
-        ∫ t in (0 : ℝ)..1, (t : ℂ) ^ (a - 1) * Complex.exp (-(1 * (t : ℂ))) =
-          ∫ t in Ioc (0 : ℝ) 1, (t : ℂ) ^ (a - 1) * Complex.exp (-(t : ℂ)) := by
-      rw [intervalIntegral.integral_of_le zero_le_one]
-      simp
-    have hcongr2 :
-        slitUpperIncompleteGamma a 1 =
-          ∫ u in Ioi (1 : ℝ), (u : ℂ) ^ (a - 1) * Complex.exp (-(u : ℂ)) := by
-      rw [slitUpperIncompleteGamma_def, ← integral_Ioi_zero_comp_add (1 : ℝ)
-        fun u : ℝ ↦ (u : ℂ) ^ (a - 1) * Complex.exp (-(u : ℂ))]
-      refine setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
-      simp [add_comm]
-    have hsplit :
-        (∫ t in (0 : ℝ)..1, (t : ℂ) ^ (a - 1) * Complex.exp (-(1 * (t : ℂ)))) +
-          slitUpperIncompleteGamma a 1 = Complex.Gamma a := by
-      rw [hcongr1, hcongr2, hGam_int, ← Ioc_union_Ioi_eq_Ioi zero_le_one]
-      exact (setIntegral_union Ioc_disjoint_Ioi_same measurableSet_Ioi
-        (hint_all.mono_set Ioc_subset_Ioi_self)
-        (hint_all.mono_set (Ioi_subset_Ioi zero_le_one))).symm
-    dsimp only [D]
-    rw [regularizedUpperGamma_def, htri1, Complex.one_cpow, one_mul,
-      show 1 - (Complex.Gamma a)⁻¹ *
-          ∫ t in (0 : ℝ)..1, (t : ℂ) ^ (a - 1) * Complex.exp (-(1 * (t : ℂ))) =
-        1 - (∫ t in (0 : ℝ)..1, (t : ℂ) ^ (a - 1) * Complex.exp (-(1 * (t : ℂ)))) /
-          Complex.Gamma a by rw [div_eq_mul_inv, mul_comm]]
-    simp only [one_mul] at hsplit ⊢
-    field_simp [hGam_ne]
-    linear_combination hsplit
-  exact sub_eq_zero.mp (hconst.trans hD1)
-
 /-- **Tricomi complement identity** on the entire cut plane: for every `a : ℂ` and every
 `z ∈ slitPlane`, `regularizedUpperGamma a z = 1 - z ^ a * Complex.tricomiIncompleteGamma a z`. -/
 theorem regularizedUpperGamma_eq_one_sub (a : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
     regularizedUpperGamma a z = 1 - z ^ a * tricomiIncompleteGamma a z := by
-  by_cases hneg : ∃ n : ℕ, a = -(n : ℂ)
-  · obtain ⟨n, rfl⟩ := hneg
-    rw [regularizedUpperGamma_def, Complex.Gamma_neg_nat_eq_zero, div_zero,
-      tricomiIncompleteGamma_neg_natCast, Complex.cpow_neg, Complex.cpow_natCast,
-      inv_mul_cancel₀ (pow_ne_zero n (slitPlane_ne_zero hz)), sub_self]
-  · push Not at hneg
-    obtain ⟨N, hN⟩ := exists_nat_gt (-a.re)
-    induction N generalizing a with
-    | zero => exact regularizedUpperGamma_eq_one_sub_of_re_pos (by simpa using hN) hz
-    | succ N ih =>
-      have hne_zero : a ≠ 0 := by simpa using hneg 0
-      have ha1_neg : ∀ n : ℕ, a + 1 ≠ -(n : ℂ) := fun n hn ↦
-        hneg (n + 1) (by push_cast; linear_combination hn)
-      have hre1 : -((a + 1).re) < (N : ℝ) := by
-        rw [add_re, one_re]; push_cast at hN; linarith
-      have hih := ih (a + 1) ha1_neg hre1
-      have hGam_ne : Complex.Gamma a ≠ 0 := Complex.Gamma_ne_zero hneg
-      have hreg_rec : regularizedUpperGamma (a + 1) z =
-          regularizedUpperGamma a z + z ^ a * Complex.exp (-z) / Complex.Gamma (a + 1) := by
-        rw [regularizedUpperGamma_def, regularizedUpperGamma_def,
-          slitUpperIncompleteGamma_add_one a hz, Complex.Gamma_add_one a hne_zero]
-        field_simp [hne_zero, hGam_ne]
-      have htri_rec := tricomiIncompleteGamma_eq_mul_tricomiIncompleteGamma_add_one a z
-      have hpow : z ^ (a + 1) = z ^ a * z :=
-        (Complex.cpow_add _ _ (slitPlane_ne_zero hz)).trans (by rw [Complex.cpow_one])
-      rw [hpow] at hih
-      linear_combination hih - hreg_rec + z ^ a * htri_rec
+  have hpos {b : ℂ} (hb : 0 < b.re) :
+      Complex.upperIncompleteGamma b z + Complex.lowerIncompleteGamma b z = Complex.Gamma b := by
+    refine ((Complex.analyticOnNhd_upperIncompleteGamma b).add
+      (Complex.analyticOnNhd_lowerIncompleteGamma b)).eqOn_slitPlane_of_ofReal_pos_eq
+      analyticOnNhd_const (fun x hx ↦ ?_) hz
+    rw [Pi.add_apply, Complex.lowerIncompleteGamma_ofReal_eq_partialGamma b hb hx.le, add_comm,
+      Complex.partialGamma_add_upperIncompleteGamma hb hx.le]
+  have hz0 : z ≠ 0 := slitPlane_ne_zero hz
+  have hQ : AnalyticOnNhd ℂ (fun b ↦ 1 - z ^ b * tricomiIncompleteGamma b z) univ := fun b _ ↦
+    ((differentiable_const 1).sub (Complex.differentiable_regularizedGamma_left hz0)).analyticAt b
+      |>.congr (.of_forall fun b ↦ by simp only [Pi.sub_apply, Complex.regularizedGamma_def])
+  have hR : AnalyticOnNhd ℂ (fun b ↦ regularizedUpperGamma b z) univ := fun b _ ↦
+    (differentiable_regularizedUpperGamma_left hz).analyticAt b
+  refine (congrFun (hQ.eq_of_eventuallyEq hR (z₀ := 1) ?_) a).symm
+  filter_upwards [(isOpen_lt continuous_const Complex.continuous_re).mem_nhds
+    (by simp : (0 : ℝ) < (1 : ℂ).re)] with b hb
+  have hG : Complex.Gamma b ≠ 0 := Complex.Gamma_ne_zero_of_re_pos hb
+  have h := hpos hb
+  rw [Complex.lowerIncompleteGamma_def, Complex.regularizedGamma_def] at h
+  rw [regularizedUpperGamma, eq_div_iff hG]
+  linear_combination -h
+
+private lemma upperIncompleteGamma_add_one_aux (a : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
+    slitUpperIncompleteGamma (a + 1) z =
+      a * slitUpperIncompleteGamma a z + z ^ a * Complex.exp (-z) := by
+  have h₁ := Complex.integrableOn_upperIncompleteGamma_integrand (a + 1) hz
+  have h₀ := (Complex.integrableOn_upperIncompleteGamma_integrand a hz).const_mul a
+  simp only [add_sub_cancel_right] at h₁
+  have hderiv : ∀ t ∈ Ici (0 : ℝ),
+      HasDerivAt (fun s : ℝ ↦ -((z + (s : ℂ)) ^ a * Complex.exp (-(z + (s : ℂ)))))
+        ((z + (t : ℂ)) ^ a * Complex.exp (-(z + (t : ℂ))) -
+          a * ((z + (t : ℂ)) ^ (a - 1) * Complex.exp (-(z + (t : ℂ))))) t := by
+    intro t ht
+    have hmem : z + (t : ℂ) ∈ slitPlane := add_ofReal_mem_slitPlane hz ht
+    have hpow : HasDerivAt (fun u : ℝ ↦ (z + (u : ℂ)) ^ a) (a * (z + (t : ℂ)) ^ (a - 1)) t := by
+      simpa using (((hasDerivAt_id (t : ℂ)).const_add z).cpow_const (c := a) hmem).comp_ofReal
+    have hexp : HasDerivAt (fun u : ℝ ↦ Complex.exp (-(z + (u : ℂ))))
+        (-Complex.exp (-(z + (t : ℂ)))) t := by
+      simpa using ((hasDerivAt_id (t : ℂ)).const_add z).neg.cexp.comp_ofReal
+    refine (hpow.mul hexp).neg.congr_deriv ?_
+    ring
+  have h := integral_Ioi_of_hasDerivAt_of_tendsto' hderiv (h₁.sub h₀)
+    (tendsto_zero_of_hasDerivAt_of_integrableOn_Ioi
+      (fun t ht ↦ hderiv t (mem_Ici_of_Ioi ht)) (h₁.sub h₀) h₁.neg)
+  rw [integral_sub h₁ h₀, integral_const_mul] at h
+  rw [slitUpperIncompleteGamma_def, slitUpperIncompleteGamma_def, add_sub_cancel_right]
+  simp only [ofReal_zero, add_zero, zero_sub, neg_neg] at h
+  linear_combination h
 
 /-! ### 3. Multi-step integration by parts and uniform right-half-plane bounds -/
 
@@ -682,7 +311,7 @@ theorem slitUpperIncompleteGamma_eq_sum_add_remainder (a : ℂ) {z : ℂ} (hz : 
   induction k with
   | zero => simp
   | succ k ih =>
-    have hstep := slitUpperIncompleteGamma_add_one (a - 1 - (k : ℂ)) hz
+    have hstep := upperIncompleteGamma_add_one_aux (a - 1 - (k : ℂ)) hz
     have hshift : a - 1 - (k : ℂ) + 1 = a - (k : ℂ) := by ring
     have hexp : a - ((k + 1 : ℕ) : ℂ) = a - 1 - (k : ℂ) := by push_cast; ring
     rw [hshift] at hstep
@@ -771,7 +400,7 @@ theorem exists_norm_slitUpperIncompleteGamma_le_of_re_nonneg {K : Set ℂ} (hK :
     have hint_norm : IntegrableOn
         (fun t : ℝ ↦ ‖(z + (t : ℂ)) ^ (a - (k : ℂ) - 1) * Complex.exp (-(z + (t : ℂ)))‖)
         (Ioi 0) :=
-      (integrableOn_add_ofReal_cpow_mul_exp_neg (a - (k : ℂ)) hz_slit).norm
+      (Complex.integrableOn_upperIncompleteGamma_integrand (a - (k : ℂ)) hz_slit).norm
     have hmono :
         ∫ t in Ioi (0 : ℝ), ‖(z + (t : ℂ)) ^ (a - (k : ℂ) - 1) * Complex.exp (-(z + (t : ℂ)))‖ ≤
           ∫ t in Ioi (0 : ℝ),
@@ -852,7 +481,7 @@ theorem exists_norm_slitUpperIncompleteGamma_le_of_re_nonneg_single (a : ℂ)
 `exp (- ∑_{j ≥ 1} B_{2j} / (2j (2j - 1)) x ^ (2j - 1))`, defined by the exponential Bell
 recurrence `c_0 = 1` and `c_{r + 1} = -(∑_{j = 0}^r (B_{j + 2} / (j + 2)) c_{r - j}) / (r + 1)`.
 -/
-def recipGammaStirlingCoeff : ℕ → ℚ
+@[expose] def recipGammaStirlingCoeff : ℕ → ℚ
   | 0 => 1
   | r + 1 =>
     -(∑ j ∈ Finset.range (r + 1),
@@ -883,12 +512,6 @@ theorem recipGammaStirlingCoeff_def (r : ℕ) :
   | zero => exact recipGammaStirlingCoeff_zero
   | succ m => exact recipGammaStirlingCoeff_succ m
 
-private lemma bernoulli_three_eq : _root_.bernoulli 3 = 0 :=
-  _root_.bernoulli_eq_zero_of_odd (by decide) (by decide)
-
-private lemma bernoulli_four_eq : _root_.bernoulli 4 = -1 / 30 := by
-  rw [_root_.bernoulli_eq_bernoulli'_of_ne_one (by decide), bernoulli'_four]
-
 /-- First reciprocal-Gamma Stirling coefficient: `recipGammaStirlingCoeff 1 = -1 / 12`. -/
 @[simp]
 theorem recipGammaStirlingCoeff_one : recipGammaStirlingCoeff 1 = -1 / 12 := by
@@ -899,14 +522,14 @@ theorem recipGammaStirlingCoeff_one : recipGammaStirlingCoeff 1 = -1 / 12 := by
 @[simp]
 theorem recipGammaStirlingCoeff_two : recipGammaStirlingCoeff 2 = 1 / 288 := by
   rw [recipGammaStirlingCoeff_succ, Finset.sum_range_succ, Finset.sum_range_one]
-  norm_num [_root_.bernoulli_two, bernoulli_three_eq]
+  norm_num [_root_.bernoulli_two, _root_.bernoulli_three]
 
 /-- Third reciprocal-Gamma Stirling coefficient: `recipGammaStirlingCoeff 3 = 139 / 51840`. -/
 @[simp]
 theorem recipGammaStirlingCoeff_three : recipGammaStirlingCoeff 3 = 139 / 51840 := by
   rw [recipGammaStirlingCoeff_succ, Finset.sum_range_succ, Finset.sum_range_succ,
     Finset.sum_range_one]
-  norm_num [_root_.bernoulli_two, bernoulli_three_eq, bernoulli_four_eq]
+  norm_num [_root_.bernoulli_two, _root_.bernoulli_three, _root_.bernoulli_four]
 
 open Polynomial in
 private noncomputable def recipGammaLogPoly (N : ℕ) : ℚ[X] :=
@@ -1301,7 +924,7 @@ theorem regularizedUpperGamma_one_one : regularizedUpperGamma 1 1 = Complex.exp 
 
 /-- Concrete evaluation `Complex.slitUpperIncompleteGamma 2 1 = 2 * Complex.exp (-1)`. -/
 theorem slitUpperIncompleteGamma_two_one : slitUpperIncompleteGamma 2 1 = 2 * Complex.exp (-1) := by
-  have h := slitUpperIncompleteGamma_add_one 1 one_mem_slitPlane
+  have h := upperIncompleteGamma_add_one_aux 1 one_mem_slitPlane
   norm_num [slitUpperIncompleteGamma_one_one] at h
   linear_combination h
 

@@ -47,6 +47,11 @@ the classical base-$16$, length-$8$ BBP formula for $\pi$.
   branch-cut-sound unit-phase conjugate criteria.
 * `Real.integral_bbp_sixteen_eight_eq_pi`, `Real.pi_eq_bbp_sixteen_eight`,
   `Real.pi_eq_tsum_sixteen_eight`: the classical base-$16$, length-$8$ BBP formula for $\pi$.
+
+## References
+
+* Simon Kristensen, Oskar Mathiasen, *BBP-type formulas -- an elementary approach*,
+  arXiv:2208.07696 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -60,11 +65,11 @@ section CoreBBP
 /-- The degree-`d`, base-`b`, length-`n` Bailey--Borwein--Plouffe (BBP) series associated to a
 coefficient vector `A : Fin n → ℝ`. -/
 noncomputable def bbp (d : ℕ) (b : ℝ) {n : ℕ} (A : Fin n → ℝ) : ℝ :=
-  ∑' k : ℕ, (b ^ k)⁻¹ * ∑ j : Fin n, A j / (((k : ℝ) * n + (j.1 + 1 : ℕ)) ^ d)
+  ∑' k : ℕ, (b ^ k)⁻¹ * ∑ j : Fin n, A j / (((k : ℝ) * n + (j.val + 1 : ℕ)) ^ d)
 
 /-- Definitional unfolding of `Real.bbp`. -/
 theorem bbp_def (d : ℕ) (b : ℝ) {n : ℕ} (A : Fin n → ℝ) : bbp d b A =
-    ∑' k : ℕ, (b ^ k)⁻¹ * ∑ j : Fin n, A j / (((k : ℝ) * n + (j.1 + 1 : ℕ)) ^ d) := rfl
+    ∑' k : ℕ, (b ^ k)⁻¹ * ∑ j : Fin n, A j / (((k : ℝ) * n + (j.val + 1 : ℕ)) ^ d) := rfl
 
 /-- A BBP series with zero coefficient vector vanishes. -/
 @[simp, grind =]
@@ -75,30 +80,30 @@ theorem bbp_zero_coeff (d : ℕ) (b : ℝ) (n : ℕ) : bbp d b (0 : Fin n → �
 theorem bbp_zero_len (d : ℕ) (b : ℝ) (A : Fin 0 → ℝ) : bbp d b A = 0 := by simp [bbp]
 
 private lemma bbp_term_norm_le (d : ℕ) (b : ℝ) {n : ℕ} (A : Fin n → ℝ) (k : ℕ) :
-    ‖(b ^ k)⁻¹ * ∑ j : Fin n, A j / (((k : ℝ) * n + (j.1 + 1 : ℕ)) ^ d)‖ ≤
+    ‖(b ^ k)⁻¹ * ∑ j : Fin n, A j / (((k : ℝ) * n + (j.val + 1 : ℕ)) ^ d)‖ ≤
       (∑ j : Fin n, |A j|) * (|b|⁻¹) ^ k := by
   rw [norm_mul, Real.norm_eq_abs, Real.norm_eq_abs, abs_inv, abs_pow, ← inv_pow, mul_comm]
   gcongr
   refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun j _ ↦ ?_)
-  have hbase : (1 : ℝ) ≤ (k : ℝ) * n + (j.1 + 1 : ℕ) := by
+  have hbase : (1 : ℝ) ≤ (k : ℝ) * n + (j.val + 1 : ℕ) := by
     have hk : (0 : ℝ) ≤ (k : ℝ) * n := by positivity
-    have hj : (1 : ℝ) ≤ ((j.1 + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_pos j.1
+    have hj : (1 : ℝ) ≤ ((j.val + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_pos j.val
     linarith
-  have hden : 1 ≤ ((k : ℝ) * n + (j.1 + 1 : ℕ)) ^ d := one_le_pow₀ hbase
+  have hden : 1 ≤ ((k : ℝ) * n + (j.val + 1 : ℕ)) ^ d := one_le_pow₀ hbase
   rw [abs_div, abs_of_nonneg (zero_le_one.trans hden)]; exact div_le_self (abs_nonneg _) hden
 
 /-- Any BBP series with base `b` satisfying `1 < |b|` is summable. -/
 theorem summable_bbp (d : ℕ) {b : ℝ} (hb : 1 < |b|) {n : ℕ} (A : Fin n → ℝ) :
-    Summable (fun k : ℕ ↦ (b ^ k)⁻¹ * ∑ j : Fin n, A j / (((k : ℝ) * n + (j.1 + 1 : ℕ)) ^ d)) :=
+    Summable (fun k : ℕ ↦ (b ^ k)⁻¹ * ∑ j : Fin n, A j / (((k : ℝ) * n + (j.val + 1 : ℕ)) ^ d)) :=
   ((summable_geometric_of_lt_one (by positivity)
     (inv_lt_one_of_one_lt₀ hb)).mul_left _).of_norm_bounded (bbp_term_norm_le d b A)
 
 /-- Sharpness counterexample: the degree-`1`, length-`1` BBP series with base `b = 1` and
 coefficient `![1]` reduces to the divergent harmonic series. -/
 theorem not_summable_bbp_one : ¬ Summable (fun k : ℕ ↦ ((1 : ℝ) ^ k)⁻¹ *
-    ∑ j : Fin 1, (![1] : Fin 1 → ℝ) j / (((k : ℝ) * 1 + (j.1 + 1 : ℕ)) ^ 1)) := by
+    ∑ j : Fin 1, (![1] : Fin 1 → ℝ) j / (((k : ℝ) * 1 + (j.val + 1 : ℕ)) ^ 1)) := by
   have hfun : (fun k : ℕ ↦ ((1 : ℝ) ^ k)⁻¹ *
-      ∑ j : Fin 1, (![1] : Fin 1 → ℝ) j / (((k : ℝ) * 1 + (j.1 + 1 : ℕ)) ^ 1)) =
+      ∑ j : Fin 1, (![1] : Fin 1 → ℝ) j / (((k : ℝ) * 1 + (j.val + 1 : ℕ)) ^ 1)) =
       fun k : ℕ ↦ ((k + 1 : ℕ) : ℝ)⁻¹ := by ext k; simp [one_div]
   rw [hfun]
   exact (summable_nat_add_iff 1 (f := fun n : ℕ ↦ (n : ℝ)⁻¹)).not.mpr Real.not_summable_natCast_inv
@@ -114,8 +119,8 @@ theorem bbp_smul (d : ℕ) {b : ℝ} (hb : 1 < |b|) {n : ℕ} (c : ℝ) (A : Fin
     bbp d b (c • A) = c * bbp d b A := by
   have hsum := (summable_bbp d hb A).hasSum.mul_left c
   have hcongr : (fun k : ℕ ↦
-      (b ^ k)⁻¹ * ∑ j : Fin n, (c • A) j / (((k : ℝ) * n + (j.1 + 1 : ℕ)) ^ d)) =
-      fun k : ℕ ↦ c * ((b ^ k)⁻¹ * ∑ j : Fin n, A j / (((k : ℝ) * n + (j.1 + 1 : ℕ)) ^ d)) := by
+      (b ^ k)⁻¹ * ∑ j : Fin n, (c • A) j / (((k : ℝ) * n + (j.val + 1 : ℕ)) ^ d)) =
+      fun k : ℕ ↦ c * ((b ^ k)⁻¹ * ∑ j : Fin n, A j / (((k : ℝ) * n + (j.val + 1 : ℕ)) ^ d)) := by
     ext k; simp only [Pi.smul_apply, smul_eq_mul, mul_div_assoc, ← Finset.mul_sum]; ring
   rw [bbp_def, hcongr]; exact hsum.tsum_eq
 
@@ -155,11 +160,11 @@ section CircleToBBP
 
 /-- Sine Circle-to-BBP coefficient vector at arbitrary angle `θ : ℝ`. -/
 noncomputable def ctbAngle (b : ℕ) (r θ : ℝ) : Fin b → ℝ :=
-  fun j ↦ r ^ (j.1 + 1) * (-1 : ℝ) ^ j.1 * sin (((j.1 + 1 : ℕ) : ℝ) * θ)
+  fun j ↦ r ^ (j.val + 1) * (-1 : ℝ) ^ j.val * sin (((j.val + 1 : ℕ) : ℝ) * θ)
 
 /-- Cosine Circle-to-BBP coefficient vector at arbitrary angle `θ : ℝ`. -/
 noncomputable def ctbCosAngle (b : ℕ) (r θ : ℝ) : Fin b → ℝ :=
-  fun j ↦ r ^ (j.1 + 1) * (-1 : ℝ) ^ j.1 * cos (((j.1 + 1 : ℕ) : ℝ) * θ)
+  fun j ↦ r ^ (j.val + 1) * (-1 : ℝ) ^ j.val * cos (((j.val + 1 : ℕ) : ℝ) * θ)
 
 /-- Sine Circle-to-BBP coefficient vector at rational circle angle `2πa / b`. -/
 noncomputable def ctb (b : ℕ) (r : ℝ) (a : ℤ) : Fin b → ℝ :=
@@ -171,22 +176,23 @@ noncomputable def ctbCos (b : ℕ) (r : ℝ) (a : ℤ) : Fin b → ℝ :=
 
 /-- Definitional unfolding of `Real.ctbAngle`. -/
 theorem ctbAngle_def (b : ℕ) (r θ : ℝ) :
-    ctbAngle b r θ = fun j ↦ r ^ (j.1 + 1) * (-1 : ℝ) ^ j.1 * sin (((j.1 + 1 : ℕ) : ℝ) * θ) := rfl
+    ctbAngle b r θ = fun j ↦ r ^ (j.val + 1) * (-1 : ℝ) ^ j.val * sin (((j.val + 1 : ℕ) : ℝ) * θ) :=
+      rfl
 
 /-- Componentwise evaluation of `Real.ctbAngle`. -/
 @[simp, grind =]
 theorem ctbAngle_apply (b : ℕ) (r θ : ℝ) (j : Fin b) :
-    ctbAngle b r θ j = r ^ (j.1 + 1) * (-1 : ℝ) ^ j.1 * sin (((j.1 : ℝ) + 1) * θ) := by
+    ctbAngle b r θ j = r ^ (j.val + 1) * (-1 : ℝ) ^ j.val * sin (((j.val : ℝ) + 1) * θ) := by
   simp [ctbAngle]
 
 /-- Definitional unfolding of `Real.ctbCosAngle`. -/
 theorem ctbCosAngle_def (b : ℕ) (r θ : ℝ) : ctbCosAngle b r θ =
-    fun j ↦ r ^ (j.1 + 1) * (-1 : ℝ) ^ j.1 * cos (((j.1 + 1 : ℕ) : ℝ) * θ) := rfl
+    fun j ↦ r ^ (j.val + 1) * (-1 : ℝ) ^ j.val * cos (((j.val + 1 : ℕ) : ℝ) * θ) := rfl
 
 /-- Componentwise evaluation of `Real.ctbCosAngle`. -/
 @[simp, grind =]
 theorem ctbCosAngle_apply (b : ℕ) (r θ : ℝ) (j : Fin b) :
-    ctbCosAngle b r θ j = r ^ (j.1 + 1) * (-1 : ℝ) ^ j.1 * cos (((j.1 : ℝ) + 1) * θ) := by
+    ctbCosAngle b r θ j = r ^ (j.val + 1) * (-1 : ℝ) ^ j.val * cos (((j.val : ℝ) + 1) * θ) := by
   simp [ctbCosAngle]
 
 /-- Definitional unfolding of `Real.ctb`. -/
@@ -195,7 +201,7 @@ theorem ctb_def (b : ℕ) (r : ℝ) (a : ℤ) : ctb b r a = ctbAngle b r ((a : �
 /-- Componentwise evaluation of `Real.ctb`. -/
 @[simp, grind =]
 theorem ctb_apply (b : ℕ) (r : ℝ) (a : ℤ) (j : Fin b) : ctb b r a j =
-    r ^ (j.1 + 1) * (-1 : ℝ) ^ j.1 * sin (((j.1 : ℝ) + 1) * ((a : ℝ) / b * (2 * π))) := by
+    r ^ (j.val + 1) * (-1 : ℝ) ^ j.val * sin (((j.val : ℝ) + 1) * ((a : ℝ) / b * (2 * π))) := by
   simp [ctb]
 
 /-- Definitional unfolding of `Real.ctbCos`. -/
@@ -205,7 +211,7 @@ theorem ctbCos_def (b : ℕ) (r : ℝ) (a : ℤ) :
 /-- Componentwise evaluation of `Real.ctbCos`. -/
 @[simp, grind =]
 theorem ctbCos_apply (b : ℕ) (r : ℝ) (a : ℤ) (j : Fin b) : ctbCos b r a j =
-    r ^ (j.1 + 1) * (-1 : ℝ) ^ j.1 * cos (((j.1 : ℝ) + 1) * ((a : ℝ) / b * (2 * π))) := by
+    r ^ (j.val + 1) * (-1 : ℝ) ^ j.val * cos (((j.val : ℝ) + 1) * ((a : ℝ) / b * (2 * π))) := by
   simp [ctbCos]
 
 /-- At `a = 0`, the sine Circle-to-BBP vector vanishes. -/
@@ -217,8 +223,8 @@ theorem ctb_neg (b : ℕ) (r : ℝ) (a : ℤ) : ctb b r (-a) = -ctb b r a := by
   ext j; simp [neg_div, mul_neg]
 
 private lemma ctb_shift_angle {b : ℕ} (hb : b ≠ 0) (a : ℤ) (j : Fin b) :
-    ((j.1 : ℝ) + 1) * (((a + b : ℤ) : ℝ) / b * (2 * π)) =
-      ((j.1 : ℝ) + 1) * ((a : ℝ) / b * (2 * π)) + (((j.1 + 1 : ℕ) : ℤ) : ℝ) * (2 * π) := by
+    ((j.val : ℝ) + 1) * (((a + b : ℤ) : ℝ) / b * (2 * π)) =
+      ((j.val : ℝ) + 1) * ((a : ℝ) / b * (2 * π)) + (((j.val + 1 : ℕ) : ℤ) : ℝ) * (2 * π) := by
   have hbR : (b : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hb; push_cast; field_simp
 
 /-- Periodicity of `Real.ctb` under shifting the integer numerator by the period `b`. -/
@@ -233,8 +239,8 @@ theorem ctb_half {b : ℕ} (h2 : Even b) (r : ℝ) : ctb b r ((b / 2 : ℕ) : �
   rcases eq_or_ne m 0 with rfl | hm0
   · exact j.elim0
   have hmR : (m : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hm0
-  have hang : ((j.1 : ℝ) + 1) * ((((m + m) / 2 : ℕ) : ℝ) / ((m + m : ℕ) : ℝ) * (2 * π)) =
-      ((j.1 + 1 : ℕ) : ℝ) * π := by
+  have hang : ((j.val : ℝ) + 1) * ((((m + m) / 2 : ℕ) : ℝ) / ((m + m : ℕ) : ℝ) * (2 * π)) =
+      ((j.val + 1 : ℕ) : ℝ) * π := by
     rw [show (m + m) / 2 = m by omega]; push_cast; field_simp; ring
   simp only [ctb_apply, Pi.zero_apply]; rw [Int.cast_natCast, hang, Real.sin_nat_mul_pi, mul_zero]
 
@@ -283,7 +289,8 @@ private lemma hasSum_log_one_add_mul_exp_I {r : ℝ} (hr : |r| < 1) (θ : ℝ) :
   refine hshift.congr_fun fun m ↦ ?_
   have hpow : z ^ (m + 1) =
       ((r ^ (m + 1) : ℝ) : ℂ) * Complex.exp (((((m + 1 : ℕ) : ℝ) * θ) : ℝ) * Complex.I) := by
-    simp only [z, mul_pow, ← Complex.ofReal_pow, ← Complex.exp_nat_mul]; congr 2; push_cast; ring
+    simp only [z, mul_pow, ← Complex.ofReal_pow,
+      ← Complex.exp_natCast_mul]; congr 2; push_cast; ring
   have hsign : (-1 : ℂ) ^ (m + 1 + 1) = ((-1 : ℝ) ^ m : ℂ) := by
     rw [show m + 1 + 1 = m + 2 by ring, pow_add, show (-1 : ℂ) ^ 2 = 1 by ring, mul_one]
     push_cast; rfl
@@ -341,31 +348,31 @@ theorem log_norm_one_add_mul_exp_I_eq {r : ℝ} (hr : |r| < 1) (θ : ℝ) :
   norm_cast; ring
 
 private def divModEquiv (b : ℕ) (hb : 0 < b) : (ℕ × Fin b) ≃ ℕ where
-  toFun p := p.1 * b + p.2.1; invFun m := (m / b, ⟨m % b, Nat.mod_lt m hb⟩)
+  toFun p := p.1 * b + p.2.val; invFun m := (m / b, ⟨m % b, Nat.mod_lt m hb⟩)
   left_inv p := by
     rcases p with ⟨k, j⟩; ext
-    · dsimp only; rw [mul_comm k b, Nat.mul_add_div hb, Nat.div_eq_of_lt j.2, add_zero]
-    · simp [Nat.add_mod, Nat.mod_eq_of_lt j.2]
+    · dsimp only; rw [mul_comm k b, Nat.mul_add_div hb, Nat.div_eq_of_lt j.isLt, add_zero]
+    · simp [Nat.add_mod, Nat.mod_eq_of_lt j.isLt]
   right_inv m := Nat.div_add_mod' m b
 
 private lemma hasSum_bbp_of_trig_periodic {b : ℕ} (hb : 0 < b) {r : ℝ} (hr0 : r ≠ 0) (a : ℤ)
     (trig : ℝ → ℝ) (htrig : ∀ (x : ℝ) (n : ℤ), trig (x + (n : ℝ) * (2 * π)) = trig x)
     {S : ℝ} (hf : HasSum (fun m : ℕ ↦ (-1 : ℝ) ^ m * r ^ (m + 1) *
       trig (((m + 1 : ℕ) : ℝ) * ((a : ℝ) / b * (2 * π))) / ((m + 1 : ℕ) : ℝ)) S) :
-    S = bbp 1 ((-1 : ℝ) ^ b / r ^ b) (fun j : Fin b ↦ r ^ (j.1 + 1) * (-1 : ℝ) ^ j.1 *
-      trig (((j.1 : ℝ) + 1) * ((a : ℝ) / b * (2 * π)))) := by
+    S = bbp 1 ((-1 : ℝ) ^ b / r ^ b) (fun j : Fin b ↦ r ^ (j.val + 1) * (-1 : ℝ) ^ j.val *
+      trig (((j.val : ℝ) + 1) * ((a : ℝ) / b * (2 * π)))) := by
   let A : Fin b → ℝ := fun j ↦
-    r ^ (j.1 + 1) * (-1 : ℝ) ^ j.1 * trig (((j.1 : ℝ) + 1) * ((a : ℝ) / b * (2 * π)))
+    r ^ (j.val + 1) * (-1 : ℝ) ^ j.val * trig (((j.val : ℝ) + 1) * ((a : ℝ) / b * (2 * π)))
   have hprod : HasSum (fun p : ℕ × Fin b ↦
-      (((-1 : ℝ) ^ b / r ^ b) ^ p.1)⁻¹ * (A p.2 / ((p.1 : ℝ) * b + (p.2.1 + 1 : ℕ)))) S := by
+      (((-1 : ℝ) ^ b / r ^ b) ^ p.1)⁻¹ * (A p.2 / ((p.1 : ℝ) * b + (p.2.val + 1 : ℕ)))) S := by
     refine ((divModEquiv b hb).hasSum_iff.mpr hf).congr_fun fun ⟨k, j⟩ ↦ ?_
     have hbR : (b : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hb.ne'
-    have hrpow : r ^ (k * b + j.1 + 1) = (r ^ b) ^ k * r ^ (j.1 + 1) := by
+    have hrpow : r ^ (k * b + j.val + 1) = (r ^ b) ^ k * r ^ (j.val + 1) := by
       rw [add_assoc, pow_add, mul_comm k b, pow_mul]
-    have hsign : (-1 : ℝ) ^ (k * b + j.1) = ((-1 : ℝ) ^ b) ^ k * (-1 : ℝ) ^ j.1 := by
+    have hsign : (-1 : ℝ) ^ (k * b + j.val) = ((-1 : ℝ) ^ b) ^ k * (-1 : ℝ) ^ j.val := by
       rw [pow_add, mul_comm k b, pow_mul]
-    have hang : (((k * b + j.1 + 1 : ℕ) : ℝ) * ((a : ℝ) / b * (2 * π))) =
-        ((j.1 : ℝ) + 1) * ((a : ℝ) / b * (2 * π)) + (((k : ℤ) * a : ℤ) : ℝ) * (2 * π) := by
+    have hang : (((k * b + j.val + 1 : ℕ) : ℝ) * ((a : ℝ) / b * (2 * π))) =
+        ((j.val : ℝ) + 1) * ((a : ℝ) / b * (2 * π)) + (((k : ℤ) * a : ℤ) : ℝ) * (2 * π) := by
       push_cast; field_simp; ring
     have hbase_inv : (((-1 : ℝ) ^ b / r ^ b) ^ k)⁻¹ = ((-1 : ℝ) ^ b) ^ k * (r ^ b) ^ k := by
       have hk_rb : (r ^ b) ^ k ≠ 0 := pow_ne_zero k (pow_ne_zero b hr0)
@@ -376,10 +383,10 @@ private lemma hasSum_bbp_of_trig_periodic {b : ℕ} (hb : 0 < b) {r : ℝ} (hr0 
         (((-1 : ℝ) ^ b) ^ k * ((-1 : ℝ) ^ b) ^ k) * ((r ^ b) ^ k / (r ^ b) ^ k) by ring,
         hneg1, div_self hk_rb, mul_one]
     dsimp [divModEquiv]; rw [hsign, hrpow, hang, htrig, hbase_inv]
-    rw [show ((k * b + j.1 + 1 : ℕ) : ℝ) = (k : ℝ) * b + (j.1 + 1 : ℕ) by push_cast; ring]
+    rw [show ((k * b + j.val + 1 : ℕ) : ℝ) = (k : ℝ) * b + (j.val + 1 : ℕ) by push_cast; ring]
     dsimp [A]; ring
   have hfiber : HasSum (fun k : ℕ ↦ (((-1 : ℝ) ^ b / r ^ b) ^ k)⁻¹ *
-      ∑ j : Fin b, A j / (((k : ℝ) * b + (j.1 + 1 : ℕ)) ^ 1)) S :=
+      ∑ j : Fin b, A j / (((k : ℝ) * b + (j.val + 1 : ℕ)) ^ 1)) S :=
     (hprod.prod_fiberwise fun k ↦ hasSum_fintype _).congr_fun fun k ↦ by
       simp only [Finset.mul_sum, pow_one]
   exact hfiber.tsum_eq.symm
@@ -449,18 +456,18 @@ theorem not_arg_one_add_mul_exp_I_eq_bbp_odd :
   rw [show (-1 : ℝ) ^ 3 / (1 / 2 : ℝ) ^ 3 = -8 by norm_num] at hs
   rw [hs, show (1 / (1 / 2 : ℝ) ^ 3) = 8 by norm_num]
   let A : Fin 3 → ℝ := ctb 3 (1 / 2) 1
-  let S : ℕ → ℝ := fun k ↦ ∑ j : Fin 3, A j / (((k : ℝ) * 3 + (j.1 + 1 : ℕ)) ^ 1)
+  let S : ℕ → ℝ := fun k ↦ ∑ j : Fin 3, A j / (((k : ℝ) * 3 + (j.val + 1 : ℕ)) ^ 1)
   have hsin2 : 0 < sin (2 * π / 3) :=
     Real.sin_pos_of_pos_of_lt_pi (by positivity) (by linarith [Real.pi_pos])
   have hA0 : 0 < A 0 := by
-    dsimp [A]; rw [ctb_apply, show (((0 : Fin 3).1 : ℝ) + 1) *
+    dsimp [A]; rw [ctb_apply, show (((0 : Fin 3).val : ℝ) + 1) *
       (((1 : ℤ) : ℝ) / (3 : ℕ) * (2 * π)) = 2 * π / 3 by simp; ring]; norm_num; exact hsin2
   have hA1 : 0 < A 1 := by
-    dsimp [A]; rw [ctb_apply, show (((1 : Fin 3).1 : ℝ) + 1) *
+    dsimp [A]; rw [ctb_apply, show (((1 : Fin 3).val : ℝ) + 1) *
       (((1 : ℤ) : ℝ) / (3 : ℕ) * (2 * π)) = 2 * π - 2 * π / 3 by simp; ring,
       Real.sin_two_pi_sub]; norm_num; exact hsin2
   have hA2 : A 2 = 0 := by
-    dsimp [A]; rw [ctb_apply, show (((2 : Fin 3).1 : ℝ) + 1) *
+    dsimp [A]; rw [ctb_apply, show (((2 : Fin 3).val : ℝ) + 1) *
       (((1 : ℤ) : ℝ) / (3 : ℕ) * (2 * π)) = 2 * π by simp; ring, Real.sin_two_pi, mul_zero]
   have hS_pos : ∀ k : ℕ, 0 < S k := fun k ↦ by
     simp only [S, Fin.sum_univ_three, Fin.val_zero, Fin.val_one, Fin.val_two, pow_one, hA2,
@@ -528,7 +535,7 @@ theorem exp_I_mul_sum_arg {ι : Type*} [Fintype ι] {c : ι → ℂ} (hc : ∀ i
   have hunit : c i / (‖c i‖ : ℂ) = Complex.exp ((c i).arg * Complex.I) := by
     rw [div_eq_iff (Complex.ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr (hc i))), mul_comm,
       Complex.norm_mul_exp_arg_mul_I]
-  rw [hunit, ← Complex.exp_int_mul]
+  rw [hunit, ← Complex.exp_intCast_mul]
 
 private lemma prod_zpow_eq_norm_mul_exp_I {ι : Type*} [Fintype ι] {c : ι → ℂ}
     (hc : ∀ i, c i ≠ 0) (w : ι → ℤ) : ∏ i, c i ^ (w i) =
@@ -609,7 +616,7 @@ theorem sum_mul_arg_eq_int_mul_pi_of_prod_sign {ι : Type*} [Fintype ι] {c : ι
         _ = (R : ℂ) * ((P.re / R : ℝ) : ℂ) := by push_cast; field_simp [hR_pos.ne']
     have h2 : Complex.exp (Complex.I * ((m : ℝ) * π)) = (((-1 : ℝ) ^ m : ℝ) : ℂ) := by
       rw [Complex.ofReal_intCast, show Complex.I * ((m : ℂ) * (π : ℂ)) =
-        (m : ℂ) * ((π : ℂ) * Complex.I) by ring, Complex.exp_int_mul, Complex.exp_pi_mul_I,
+        (m : ℂ) * ((π : ℂ) * Complex.I) by ring, Complex.exp_intCast_mul, Complex.exp_pi_mul_I,
         ← Complex.ofReal_one, ← Complex.ofReal_neg, ← Complex.ofReal_zpow]
     rw [h1, h2, hsign]
   obtain ⟨k, hk⟩ := Complex.exp_eq_exp_iff_exists_int.mp hexp_eq

@@ -29,6 +29,11 @@ locally Lipschitz future-pointing causal curves.
 * `PaperLib.Geometry.Lorentzian.exists_subseq_tendstoUniformlyOn_Ici_of_lipschitzOnWith_withMetric`
 * `PaperLib.Geometry.Lorentzian.isLipFutureCausalCurveOn_of_tendstoUniformlyOn_Icc`
 * `PaperLib.Geometry.Lorentzian.isLipFutureCausalCurveOn_and_not_tendsto_of_tendstoUniformlyOn`
+
+## References
+
+* Annegret Burtscher, Leonardo García-Heveling, *Global Hyperbolicity through the Eyes of the
+  Null Distance*, arXiv:2209.15610 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -60,12 +65,12 @@ private theorem exists_subseq_tendstoUniformlyOn_of_lipschitzOnWith
   obtain ⟨D, hDc, hD⟩ := TopologicalSpace.exists_countable_dense (↥s)
   obtain ⟨e, he⟩ := hDc.exists_eq_range hD.nonempty
   have hdiag : ∀ j (ψ : ℕ → ℕ), StrictMono ψ → ∃ y : Y, ∃ ψ' : ℕ → ℕ, StrictMono ψ' ∧
-      Tendsto (fun n ↦ f (ψ (ψ' n)) (e j).1) atTop (𝓝 y) := fun j ψ _ ↦ by
-    obtain ⟨K, hK, hmem⟩ := hcomp (e j).1 (e j).2
+      Tendsto (fun n ↦ f (ψ (ψ' n)) (e j).val) atTop (𝓝 y) := fun j ψ _ ↦ by
+    obtain ⟨K, hK, hmem⟩ := hcomp (e j).val (e j).property
     obtain ⟨y, _, ψ', hψ', hy⟩ := hK.isSeqCompact (fun n ↦ hmem (ψ n))
     exact ⟨y, ψ', hψ', hy⟩
   obtain ⟨φ, hφ_mono, hφ_conv⟩ :=
-    TauCeti.extraction_forall_exists_tendsto (x := fun j n ↦ f n (e j).1) hdiag
+    TauCeti.extraction_forall_exists_tendsto (x := fun j n ↦ f n (e j).val) hdiag
   choose y hy using hφ_conv
   have hlip_dist : ∀ n {t₁ t₂}, t₁ ∈ s → t₂ ∈ s → dist (f n t₁) (f n t₂) ≤ C * dist t₁ t₂ :=
     fun n {t₁ t₂} ht₁ ht₂ ↦ by
@@ -77,29 +82,29 @@ private theorem exists_subseq_tendstoUniformlyOn_of_lipschitzOnWith
     obtain ⟨⟨z, hz⟩, hzD, hzt⟩ := Metric.mem_closure_iff.mp
       (hD.closure_eq ▸ mem_univ (⟨t, ht⟩ : ↥s)) (ε / (3 * (C + 1 : ℝ))) (by positivity)
     obtain ⟨j, hj_eq⟩ := he ▸ hzD
-    have hj_dist : dist (e j).1 t < ε / (3 * (C + 1 : ℝ)) := by
-      rw [show (e j).1 = z from congrArg Subtype.val hj_eq]
+    have hj_dist : dist (e j).val t < ε / (3 * (C + 1 : ℝ)) := by
+      rw [show (e j).val = z from congrArg Subtype.val hj_eq]
       simpa [Subtype.dist_eq, dist_comm] using hzt
     obtain ⟨N, hN⟩ := Metric.cauchySeq_iff.mp (hy j).cauchySeq (ε / 3) (by positivity)
     refine ⟨N, fun m hm n hn ↦ ?_⟩
-    have hC_bound : (C : ℝ) * dist (e j).1 t < ε / 3 := calc
-      (C : ℝ) * dist (e j).1 t ≤ (C : ℝ) * (ε / (3 * (C + 1 : ℝ))) :=
+    have hC_bound : (C : ℝ) * dist (e j).val t < ε / 3 := calc
+      (C : ℝ) * dist (e j).val t ≤ (C : ℝ) * (ε / (3 * (C + 1 : ℝ))) :=
         mul_le_mul_of_nonneg_left hj_dist.le C.coe_nonneg
       _ < (C + 1 : ℝ) * (ε / (3 * (C + 1 : ℝ))) := by gcongr; linarith
       _ = ε / 3 := by field_simp
     calc dist (f (φ m) t) (f (φ n) t)
-        ≤ dist (f (φ m) t) (f (φ m) (e j).1) + dist (f (φ m) (e j).1) (f (φ n) (e j).1) +
-            dist (f (φ n) (e j).1) (f (φ n) t) := dist_triangle4 _ _ _ _
+        ≤ dist (f (φ m) t) (f (φ m) (e j).val) + dist (f (φ m) (e j).val) (f (φ n) (e j).val) +
+            dist (f (φ n) (e j).val) (f (φ n) t) := dist_triangle4 _ _ _ _
       _ < ε := by
-          have hm1 := hlip_dist (φ m) ht (e j).2
-          have hn1 := hlip_dist (φ n) (e j).2 ht
-          rw [dist_comm t (e j).1] at hm1
+          have hm1 := hlip_dist (φ m) ht (e j).property
+          have hn1 := hlip_dist (φ n) (e j).property ht
+          rw [dist_comm t (e j).val] at hm1
           linarith [hN m hm n hn]
   have hlim_ex : ∀ t ∈ s, ∃ z : Y, Tendsto (fun k ↦ f (φ k) t) atTop (𝓝 z) := fun t ht ↦ by
     obtain ⟨K, hK, hmem⟩ := hcomp t ht
     obtain ⟨z, _, ψ', hψ', hz⟩ := hK.isSeqCompact (fun k ↦ hmem (φ k))
     exact ⟨z, tendsto_nhds_of_cauchySeq_of_subseq (hcauchy_pt t ht) hψ'.tendsto_atTop hz⟩
-  choose u_s hu_s using fun t : ↥s ↦ hlim_ex t.1 t.2
+  choose u_s hu_s using fun t : ↥s ↦ hlim_ex t.val t.property
   let u : ℝ → Y := fun t ↦ if ht : t ∈ s then u_s ⟨t, ht⟩ else f 0 0
   have hu_tend : ∀ t ∈ s, Tendsto (fun k ↦ f (φ k) t) atTop (𝓝 (u t)) := fun t ht ↦ by
     have heq : u t = u_s ⟨t, ht⟩ := by dsimp only [u]; split_ifs; rfl
@@ -193,21 +198,23 @@ theorem exists_subseq_tendstoUniformlyOn_Ici_of_lipschitzOnWith_withMetric [T2Sp
   choose u_step ψ_step hψ_step hu_step using hextract_m
   let θ : ℕ → {ψ : ℕ → ℕ // StrictMono ψ} := fun m ↦ Nat.rec
     ⟨ψ_step 0 id strictMono_id, hψ_step 0 id strictMono_id⟩
-    (fun m θm ↦ ⟨θm.1 ∘ ψ_step (m + 1) θm.1 θm.2, θm.2.comp (hψ_step (m + 1) θm.1 θm.2)⟩) m
+    (fun m θm ↦ ⟨θm.val ∘ ψ_step (m + 1) θm.val θm.property, θm.property.comp (hψ_step (m +
+        1) θm.val θm.property)⟩) m
   have hθ_unif : ∀ m, ∃ u : ℝ → WithMetric g_R,
-      TendstoUniformlyOn (fun k ↦ WithMetric.toWithMetric g_R ∘ β_seq ((θ m).1 k))
+      TendstoUniformlyOn (fun k ↦ WithMetric.toWithMetric g_R ∘ β_seq ((θ m).val k))
         u atTop (Icc 0 ((m + 1 : ℕ) : ℝ)) := fun m ↦ match m with
     | 0 => ⟨u_step 0 id strictMono_id, hu_step 0 id strictMono_id⟩
-    | m + 1 => ⟨u_step (m + 1) (θ m).1 (θ m).2, hu_step (m + 1) (θ m).1 (θ m).2⟩
-  have hsub : ∀ m n, m ≤ n → ∀ a, ∃ b, a ≤ b ∧ (θ n).1 a = (θ m).1 b := fun m n hmn a ↦ by
+    | m + 1 => ⟨u_step (m + 1) (θ m).val (θ m).property, hu_step (m + 1) (θ m).val (θ m).property⟩
+  have hsub : ∀ m n, m ≤ n → ∀ a, ∃ b, a ≤ b ∧ (θ n).val a = (θ m).val b := fun m n hmn a ↦ by
     induction n, hmn using Nat.le_induction generalizing a with
     | base => exact ⟨a, le_rfl, rfl⟩
     | succ n _ ih =>
-      obtain ⟨b, hab, hb⟩ := ih (ψ_step (n + 1) (θ n).1 (θ n).2 a)
+      obtain ⟨b, hab, hb⟩ := ih (ψ_step (n + 1) (θ n).val (θ n).property a)
       exact ⟨b, ((hψ_step _ _ _).id_le a).trans hab, hb⟩
-  let φ : ℕ → ℕ := fun k ↦ (θ k).1 k
+  let φ : ℕ → ℕ := fun k ↦ (θ k).val k
   have hφ_mono : StrictMono φ := strictMono_nat_of_lt_succ fun k ↦
-    (θ k).2 (((hψ_step (k + 1) (θ k).1 (θ k).2).id_le (k + 1)).trans_lt' k.lt_succ_self)
+    (θ k).property (((hψ_step (k + 1) (θ k).val (θ k).property).id_le (k +
+        1)).trans_lt' k.lt_succ_self)
   have hconv_Icc : ∀ m : ℕ, ∃ u : ℝ → WithMetric g_R,
       TendstoUniformlyOn (fun k ↦ WithMetric.toWithMetric g_R ∘ β_seq (φ k))
         u atTop (Icc 0 ((m + 1 : ℕ) : ℝ)) := fun m ↦ by
@@ -222,7 +229,7 @@ theorem exists_subseq_tendstoUniformlyOn_Ici_of_lipschitzOnWith_withMetric [T2Sp
       Tendsto (fun k ↦ WithMetric.toWithMetric g_R (β_seq (φ k) t)) atTop (𝓝 z) := fun t ht ↦ by
     obtain ⟨m, hm⟩ := exists_nat_gt t
     exact ⟨u_m m t, (hu_m m).tendsto_at ⟨ht, hm.le.trans (by exact_mod_cast Nat.le_succ m)⟩⟩
-  choose u_w hu_w using fun t : ↥(Ici (0 : ℝ)) ↦ hpt t.1 t.2
+  choose u_w hu_w using fun t : ↥(Ici (0 : ℝ)) ↦ hpt t.val t.property
   let β : ℝ → X := fun t ↦ if ht : 0 ≤ t then WithMetric.ofWithMetric (u_w ⟨t, ht⟩) else p
   have hβ_tend : ∀ t ∈ Ici (0 : ℝ),
       Tendsto (fun k ↦ WithMetric.toWithMetric g_R (β_seq (φ k) t)) atTop

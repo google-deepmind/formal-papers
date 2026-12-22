@@ -55,6 +55,8 @@ Jordan–Hölder permutations and Abels's distance theorem (`jordanHolderPerm`,
   its Applications, vol. 73, Cambridge University Press, 1999, doi:10.1017/cbo9780511665578.
 - Anders Björner and Francesco Brenti, *Combinatorics of Coxeter Groups*, Graduate Texts in
   Mathematics, vol. 231, Springer, New York, 2005, doi:10.1007/3-540-27596-7.
+* Koyo Hayashi, Hiroshi Hirai, *Two flags in a semimodular lattice generate an antimatroid*,
+  arXiv:2204.03188 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -78,9 +80,9 @@ variable {L : Type*} [PartialOrder L] [OrderTop L] [FiniteDimensionalOrder L]
 /-- Every flag in a finite-dimensional partial order with top is finite. -/
 theorem finite_coe (F : _root_.Flag L) : (F : Set L).Finite := by
   let f : F → Fin (Order.rank (⊤ : L) + 1) := fun x ↦
-    ⟨Order.rank x.1, Nat.lt_succ_of_le (Order.rank_le_rank_top x.1)⟩
+    ⟨Order.rank x.val, Nat.lt_succ_of_le (Order.rank_le_rank_top x.val)⟩
   have hf : Function.Injective f := fun x y hxy ↦ by_contra fun hne ↦
-    (F.chain_lt x.2 y.2 (fun h ↦ hne (Subtype.ext h))).elim
+    (F.chain_lt x.property y.property (fun h ↦ hne (Subtype.ext h))).elim
       (fun h ↦ (Order.rank_strictMono h).ne (congrArg Fin.val hxy))
       fun h ↦ (Order.rank_strictMono h).ne.symm (congrArg Fin.val hxy)
   have hfin : Finite F := Finite.of_injective f hf; exact Set.toFinite (F : Set L)
@@ -248,9 +250,9 @@ variable {L : Type*} [PartialOrder L] [BoundedOrder L]
     · have htop_le : ⊤ ≤ x := by rw [← htop, ← RelSeries.apply_last, ← hilast]; exact hsi
       exact ⟨Fin.last s.length, (RelSeries.apply_last s).trans
         (htop.trans (le_antisymm le_top htop_le).symm)⟩
-    · have hilt : i.1 < s.length := lt_of_le_of_ne (Fin.is_le i) fun h ↦ hilast (Fin.ext h)
-      let j : Fin s.length := ⟨i.1, hilt⟩; have hsi' : s j.castSucc ≤ x := hsi
-      have hnot : ¬ s j.succ ≤ x := fun hle ↦ (Fin.lt_def.mpr (Nat.lt_succ_self i.1)).not_ge
+    · have hilt : i.val < s.length := lt_of_le_of_ne (Fin.is_le i) fun h ↦ hilast (Fin.ext h)
+      let j : Fin s.length := ⟨i.val, hilt⟩; have hsi' : s j.castSucc ≤ x := hsi
+      have hnot : ¬ s j.succ ≤ x := fun hle ↦ (Fin.lt_def.mpr (Nat.lt_succ_self i.val)).not_ge
         (S.le_max' j.succ (_root_.Finset.mem_filter.mpr ⟨_root_.Finset.mem_univ _, hle⟩))
       have hxs : x ≤ s j.succ := ht.le_of_not_gt (hsub ⟨j.succ, rfl⟩) hx fun hgt ↦ hnot hgt.le
       rcases (s.step j).eq_or_eq hsi' hxs with heq | heq
@@ -277,7 +279,7 @@ variable {L : Type*} [Lattice L] [BoundedOrder L] [IsUpperModularLattice L]
 /-- In a finite-dimensional bounded upper-semimodular lattice,
 `PaperLib.Order.rank (s i) = i.1`. -/
 theorem rank_covBySeries (s : RelSeries {(x, y) : L × L | x ⋖ y}) (hbot : s.head = ⊥)
-    (i : Fin (s.length + 1)) : Order.rank (s i) = i.1 := by
+    (i : Fin (s.length + 1)) : Order.rank (s i) = i.val := by
   induction i using Fin.induction with
   | zero => rw [Fin.val_zero, RelSeries.apply_zero, hbot, Order.rank_bot]
   | succ j ih => rw [(Order.covBy_iff_le_and_rank_eq_add_one.mp (s.step j)).2, ih]; rfl
@@ -291,7 +293,7 @@ theorem length_eq_rank_top_of_covBySeries (s : RelSeries {(x, y) : L × L | x �
 /-- `PaperLib.Flag.atRank` evaluates `PaperLib.Flag.ofCovBySeries` back to the series entries. -/
 theorem ofCovBySeries_atRank (s : RelSeries {(x, y) : L × L | x ⋖ y})
     (hbot : s.head = ⊥) (htop : s.last = ⊤) (i : Fin (s.length + 1)) :
-    atRank (ofCovBySeries s hbot htop) i.1 = s i :=
+    atRank (ofCovBySeries s hbot htop) i.val = s i :=
   (atRank_eq_iff (ofCovBySeries s hbot htop)
     ((length_eq_rank_top_of_covBySeries s hbot htop) ▸ Fin.is_le i)).mpr
     ⟨(mem_ofCovBySeries s hbot htop).mpr ⟨i, rfl⟩, rank_covBySeries s hbot i⟩
@@ -316,7 +318,7 @@ section
     let A : _root_.Finset ℕ := (_root_.Finset.range (n + 1)).filter fun k ↦ f k ≤ z
     have h0 : 0 ∈ A := _root_.Finset.mem_filter.mpr
       ⟨_root_.Finset.mem_range.mpr (Nat.zero_lt_succ n),
-       Subtype.mk_le_mk.mpr (by rw [atRank_zero F, bot_sup_eq]; exact z.2)⟩
+       Subtype.mk_le_mk.mpr (by rw [atRank_zero F, bot_sup_eq]; exact z.property)⟩
     let k := A.max' ⟨0, h0⟩; have hkA := _root_.Finset.mem_filter.mp (A.max'_mem ⟨0, h0⟩)
     have hk_le : k ≤ n := Nat.lt_succ_iff.mp (_root_.Finset.mem_range.mp hkA.1)
     by_cases hkn : k = n
@@ -353,7 +355,7 @@ lemma mem_supAtom_iff {L : Type*} [Lattice L] [BoundedOrder L]
 def consBot {L : Type*} [PartialOrder L] [OrderBot L] {d : L} (F' : _root_.Flag (_root_.Set.Ici d))
     (hd : IsAtom d) : _root_.Flag L where
   carrier := insert (⊥ : L) (Subtype.val '' (F' : Set (_root_.Set.Ici d)))
-  Chain' := ((Subtype.strictMono_coe _).monotone.isChain_image F'.chain_le).insert
+  Chain' := ((Subtype.val_strictMono _).monotone.isChain_image F'.chain_le).insert
     fun _ _ _ ↦ Or.inl bot_le
   max_chain' t ht hsub := by
     refine Set.Subset.antisymm hsub fun x hx ↦ ?_
@@ -396,7 +398,7 @@ theorem supAtom_consBot {d : L} (F' : _root_.Flag (_root_.Set.Ici d)) (hd : IsAt
   · rintro ⟨x, rfl | ⟨hx, hxF⟩, hsup⟩
     · exact (Subtype.ext (by simpa using hsup.symm) : y = ⊥) ▸ F'.bot_mem
     · exact (Subtype.ext (hsup.symm.trans (sup_eq_left.mpr hx)) : y = ⟨x, hx⟩) ▸ hxF
-  · intro hy; exact ⟨y.1, Or.inr ⟨y.2, hy⟩, sup_eq_left.mpr y.2⟩
+  · intro hy; exact ⟨y.val, Or.inr ⟨y.property, hy⟩, sup_eq_left.mpr y.property⟩
 
 /-- When an atom `d` belongs to `F`, `consBot (supAtom F d) hd = F`. -/
 theorem consBot_supAtom_of_mem {F : _root_.Flag L} {d : L} (hd : IsAtom d) (hdF : d ∈ F) :
@@ -427,7 +429,7 @@ theorem atRank_supAtom_of_mem {F : _root_.Flag L} {d : L} (hd : IsAtom d) (hdF :
     have hmem_cons :
         (((atRank (supAtom F d) k : _root_.Set.Ici d) : L)) ∈ consBot (supAtom F d) hd :=
       (mem_consBot_iff _ hd).mpr
-        (Or.inr ⟨(atRank (supAtom F d) k).2, atRank_mem (supAtom F d) hk⟩)
+        (Or.inr ⟨(atRank (supAtom F d) k).property, atRank_mem (supAtom F d) hk⟩)
     rwa [consBot_supAtom_of_mem hd hdF] at hmem_cons
   exact ((atRank_eq_iff F (by omega)).mpr ⟨hmem_F, hrank_sup⟩).symm
 
@@ -496,9 +498,10 @@ theorem galleryGraph_adj_consBot {d : L} (hd : IsAtom d) {F₁ F₂ : _root_.Fla
     (hadj : (galleryGraph (_root_.Set.Ici d)).Adj F₁ F₂) :
     (galleryGraph L).Adj (consBot F₁ hd) (consBot F₂ hd) := by
   obtain ⟨x, hx₁, y, hy₂, hne, heq⟩ := hadj
-  have hbot : ∀ {z : _root_.Set.Ici d}, (z : L) ≠ ⊥ := fun {z} hb ↦ hd.1 (le_bot_iff.mp (hb ▸ z.2))
-  refine ⟨x.1, (mem_consBot_iff F₁ hd).mpr (Or.inr ⟨x.2, hx₁⟩),
-    y.1, (mem_consBot_iff F₂ hd).mpr (Or.inr ⟨y.2, hy₂⟩), fun h ↦ hne (Subtype.ext h), ?_⟩
+  have hbot : ∀ {z : _root_.Set.Ici d}, (z : L) ≠ ⊥ :=
+      fun {z} hb ↦ hd.1 (le_bot_iff.mp (hb ▸ z.property))
+  refine ⟨x.val, (mem_consBot_iff F₁ hd).mpr (Or.inr ⟨x.property, hx₁⟩),
+    y.val, (mem_consBot_iff F₂ hd).mpr (Or.inr ⟨y.property, hy₂⟩), fun h ↦ hne (Subtype.ext h), ?_⟩
   ext z; simp only [Set.mem_sdiff, SetLike.mem_coe, coe_consBot, Set.mem_insert_iff, Set.mem_image,
     Set.mem_singleton_iff]; constructor
   · rintro ⟨rfl | ⟨w, hw₁, rfl⟩, hzx⟩
@@ -598,7 +601,7 @@ variable {L : Type*} [Lattice L] [BoundedOrder L] [IsUpperModularLattice L]
 
 private lemma exists_atRank_le_sup {n : ℕ} (hn : Order.rank (⊤ : L) = n)
     (C D : _root_.Flag L) (i : Fin n) :
-    ∃ j : ℕ, atRank D (i.1 + 1) ≤ atRank D i.1 ⊔ atRank C (j + 1) := by
+    ∃ j : ℕ, atRank D (i.val + 1) ≤ atRank D i.val ⊔ atRank C (j + 1) := by
   refine ⟨n - 1, ?_⟩; have hn_pos : 0 < n := i.pos
   have htop_eq : n - 1 + 1 = Order.rank (⊤ : L) := by omega
   rw [htop_eq, atRank_rank_top C, sup_top_eq]; exact le_top
@@ -608,7 +611,7 @@ bounded upper-semimodular lattice of top rank `n`. -/
 noncomputable def jordanHolderPerm {n : ℕ} (hn : Order.rank (⊤ : L) = n)
     (C D : _root_.Flag L) : Equiv.Perm (Fin n) := by
   classical
-  have hex : ∀ i : Fin n, ∃ j : ℕ, atRank D (i.1 + 1) ≤ atRank D i.1 ⊔ atRank C (j + 1) :=
+  have hex : ∀ i : Fin n, ∃ j : ℕ, atRank D (i.val + 1) ≤ atRank D i.val ⊔ atRank C (j + 1) :=
     fun i ↦ ⟨n - 1, by
       have hn_pos : 0 < n := i.pos; have htop_eq : n - 1 + 1 = Order.rank (⊤ : L) := by omega
       rw [htop_eq, atRank_rank_top C, sup_top_eq]; exact le_top⟩
@@ -616,27 +619,29 @@ noncomputable def jordanHolderPerm {n : ℕ} (hn : Order.rank (⊤ : L) = n)
     have hn_pos : 0 < n := i.pos; have hle : Nat.find (hex i) ≤ n - 1 := Nat.find_le (by
       have htop_eq : n - 1 + 1 = Order.rank (⊤ : L) := by omega
       rw [htop_eq, atRank_rank_top C, sup_top_eq]; exact le_top); omega⟩
-  have hspec : ∀ i, atRank D (i.1 + 1) ≤ atRank D i.1 ⊔ atRank C ((f i).1 + 1) :=
+  have hspec : ∀ i, atRank D (i.val + 1) ≤ atRank D i.val ⊔ atRank C ((f i).val + 1) :=
     fun i ↦ Nat.find_spec (hex i)
-  have hnot : ∀ i, ¬ atRank D (i.1 + 1) ≤ atRank D i.1 ⊔ atRank C (f i).1 := fun i ↦ by
-    rcases Nat.eq_zero_or_pos (f i).1 with hj0 | hjpos
-    · rw [hj0, atRank_zero C, sup_bot_eq]; exact (atRank_covBy D (by rw [hn]; exact i.2)).lt.not_ge
+  have hnot : ∀ i, ¬ atRank D (i.val + 1) ≤ atRank D i.val ⊔ atRank C (f i).val := fun i ↦ by
+    rcases Nat.eq_zero_or_pos (f i).val with hj0 | hjpos
+    · rw [hj0, atRank_zero C, sup_bot_eq]; exact (atRank_covBy D
+        (by rw [hn]; exact i.isLt)).lt.not_ge
     · rw [← Nat.sub_add_cancel hjpos]; exact Nat.find_min (hex i) (Nat.sub_lt hjpos zero_lt_one)
-  have hsup_eq : ∀ i, atRank D (i.1 + 1) ⊔ atRank C (f i).1 =
-      atRank D i.1 ⊔ atRank C ((f i).1 + 1) := fun i ↦ by
-    have hi_lt : i.1 < Order.rank (⊤ : L) := hn ▸ i.2
-    have hj_lt : (f i).1 < Order.rank (⊤ : L) := hn ▸ (f i).2
+  have hsup_eq : ∀ i, atRank D (i.val + 1) ⊔ atRank C (f i).val =
+      atRank D i.val ⊔ atRank C ((f i).val + 1) := fun i ↦ by
+    have hi_lt : i.val < Order.rank (⊤ : L) := hn ▸ i.isLt
+    have hj_lt : (f i).val < Order.rank (⊤ : L) := hn ▸ (f i).isLt
     have hcov_d := (ModularLattice.sup_eq_or_covBy_of_covBy (atRank_covBy D hi_lt)
-      (atRank C (f i).1)).resolve_left fun heq ↦ hnot i (le_sup_left.trans heq.symm.le)
-    have hcov_c : atRank D i.1 ⊔ atRank C (f i).1 ⋖ atRank D i.1 ⊔ atRank C ((f i).1 + 1) :=
-      (ModularLattice.sup_eq_or_covBy_of_covBy (atRank_covBy C hj_lt) (atRank D i.1)).elim
-        (fun heq ↦ by rw [sup_comm (atRank C (f i).1), sup_comm (atRank C ((f i).1 + 1))] at heq
+      (atRank C (f i).val)).resolve_left fun heq ↦ hnot i (le_sup_left.trans heq.symm.le)
+    have hcov_c : atRank D i.val ⊔ atRank C (f i).val ⋖ atRank D i.val ⊔ atRank C ((f i).val + 1) :=
+      (ModularLattice.sup_eq_or_covBy_of_covBy (atRank_covBy C hj_lt) (atRank D i.val)).elim
+        (fun heq ↦ by rw [sup_comm (atRank C (f i).val), sup_comm (atRank C ((f i).val + 1))] at heq
                       exact absurd ((hspec i).trans heq.symm.le) (hnot i))
-        fun hcov ↦ by rwa [sup_comm (atRank C (f i).1), sup_comm (atRank C ((f i).1 + 1))] at hcov
+        fun hcov ↦ by rwa [sup_comm (atRank C (f i).val), sup_comm (atRank C ((f i).val +
+            1))] at hcov
     exact (hcov_c.eq_or_eq hcov_d.lt.le (sup_le (hspec i) (le_sup_of_le_right
       (atRank_mono C hj_lt (Nat.le_succ _))))).resolve_left hcov_d.ne'
   have hlt_absurd : ∀ {a b : Fin n}, a < b → f a = f b → False := fun {a b} hab heq ↦ by
-    have hdi : atRank D (a.1 + 1) ≤ atRank D b.1 :=
+    have hdi : atRank D (a.val + 1) ≤ atRank D b.val :=
       atRank_mono D (by rw [hn]; omega) (Fin.lt_def.mp hab)
     have hspec2 := hspec b; have hnot2 := hnot b; rw [← heq] at hspec2 hnot2
     exact hnot2 (hspec2.trans (sup_le le_sup_left
@@ -648,23 +653,23 @@ noncomputable def jordanHolderPerm {n : ℕ} (hn : Order.rank (⊤ : L) = n)
 /-- Specification inequality for `PaperLib.Flag.jordanHolderPerm`. -/
 theorem jordanHolderPerm_spec {n : ℕ} (hn : Order.rank (⊤ : L) = n)
     (C D : _root_.Flag L) (i : Fin n) :
-    atRank D (i.1 + 1) ≤ atRank D i.1 ⊔ atRank C ((jordanHolderPerm hn C D i).1 + 1) :=
+    atRank D (i.val + 1) ≤ atRank D i.val ⊔ atRank C ((jordanHolderPerm hn C D i).val + 1) :=
   by classical exact Nat.find_spec (exists_atRank_le_sup hn C D i)
 
 /-- Minimality of `PaperLib.Flag.jordanHolderPerm`. -/
 theorem jordanHolderPerm_min {n : ℕ} (hn : Order.rank (⊤ : L) = n) (C D : _root_.Flag L)
-    {i j : Fin n} (hj : atRank D (i.1 + 1) ≤ atRank D i.1 ⊔ atRank C (j.1 + 1)) :
+    {i j : Fin n} (hj : atRank D (i.val + 1) ≤ atRank D i.val ⊔ atRank C (j.val + 1)) :
     jordanHolderPerm hn C D i ≤ j := by classical exact Fin.le_def.mpr (Nat.find_le hj)
 
 /-- Non-containment below `jordanHolderPerm hn C D i`. -/
 theorem not_le_sup_atRank_jordanHolderPerm {n : ℕ} (hn : Order.rank (⊤ : L) = n)
     (C D : _root_.Flag L) (i : Fin n) :
-    ¬ atRank D (i.1 + 1) ≤ atRank D i.1 ⊔ atRank C (jordanHolderPerm hn C D i).1 := by
-  rcases Nat.eq_zero_or_pos (jordanHolderPerm hn C D i).1 with hj0 | hjpos
-  · rw [hj0, atRank_zero C, sup_bot_eq]; exact (atRank_covBy D (hn ▸ i.2)).lt.not_ge
-  · let j' : Fin n := ⟨(jordanHolderPerm hn C D i).1 - 1,
-      Nat.lt_of_le_of_lt (Nat.sub_le _ _) (jordanHolderPerm hn C D i).2⟩; intro hle
-    have hle' : atRank D (i.1 + 1) ≤ atRank D i.1 ⊔ atRank C (j'.1 + 1) := by
+    ¬ atRank D (i.val + 1) ≤ atRank D i.val ⊔ atRank C (jordanHolderPerm hn C D i).val := by
+  rcases Nat.eq_zero_or_pos (jordanHolderPerm hn C D i).val with hj0 | hjpos
+  · rw [hj0, atRank_zero C, sup_bot_eq]; exact (atRank_covBy D (hn ▸ i.isLt)).lt.not_ge
+  · let j' : Fin n := ⟨(jordanHolderPerm hn C D i).val - 1,
+      Nat.lt_of_le_of_lt (Nat.sub_le _ _) (jordanHolderPerm hn C D i).isLt⟩; intro hle
+    have hle' : atRank D (i.val + 1) ≤ atRank D i.val ⊔ atRank C (j'.val + 1) := by
       simpa [j', Nat.sub_add_cancel hjpos] using hle
     exact (jordanHolderPerm_min hn C D (i := i) (j := j') hle').not_gt
       (Fin.lt_def.mpr (Nat.sub_lt hjpos zero_lt_one))
@@ -672,46 +677,46 @@ theorem not_le_sup_atRank_jordanHolderPerm {n : ℕ} (hn : Order.rank (⊤ : L) 
 /-- Characterization of `PaperLib.Flag.jordanHolderPerm`. -/
 theorem jordanHolderPerm_eq_iff {n : ℕ} (hn : Order.rank (⊤ : L) = n)
     (C D : _root_.Flag L) (i j : Fin n) : jordanHolderPerm hn C D i = j ↔
-      atRank D (i.1 + 1) ≤ atRank D i.1 ⊔ atRank C (j.1 + 1) ∧
-      ¬ atRank D (i.1 + 1) ≤ atRank D i.1 ⊔ atRank C j.1 := by
+      atRank D (i.val + 1) ≤ atRank D i.val ⊔ atRank C (j.val + 1) ∧
+      ¬ atRank D (i.val + 1) ≤ atRank D i.val ⊔ atRank C j.val := by
   constructor
   · rintro rfl; exact ⟨jordanHolderPerm_spec hn C D i, not_le_sup_atRank_jordanHolderPerm hn C D i⟩
   · rintro ⟨hle, hnot⟩; apply le_antisymm (jordanHolderPerm_min hn C D hle)
     by_contra hlt; push Not at hlt; exact hnot ((jordanHolderPerm_spec hn C D i).trans
-      (sup_le_sup_left (atRank_mono C (by rw [hn]; exact j.2.le) (Fin.lt_def.mp hlt)) _))
+      (sup_le_sup_left (atRank_mono C (by rw [hn]; exact j.isLt.le) (Fin.lt_def.mp hlt)) _))
 
 /-- Comparing a flag with itself yields the identity permutation. -/
 @[simp] theorem jordanHolderPerm_self {n : ℕ} (hn : Order.rank (⊤ : L) = n) (C : _root_.Flag L) :
     jordanHolderPerm hn C C = 1 := by
   ext i; rw [Fin.val_eq_val, Equiv.Perm.coe_one, id_eq, jordanHolderPerm_eq_iff]
-  exact ⟨le_sup_right, by rw [sup_idem]; exact (atRank_covBy C (hn ▸ i.2)).lt.not_ge⟩
+  exact ⟨le_sup_right, by rw [sup_idem]; exact (atRank_covBy C (hn ▸ i.isLt)).lt.not_ge⟩
 
 /-- Diamond join identity for `PaperLib.Flag.jordanHolderPerm`. -/
 theorem jordanHolderPerm_sup_eq {n : ℕ} (hn : Order.rank (⊤ : L) = n)
     (C D : _root_.Flag L) (i : Fin n) :
-    atRank D (i.1 + 1) ⊔ atRank C (jordanHolderPerm hn C D i).1 =
-      atRank D i.1 ⊔ atRank C ((jordanHolderPerm hn C D i).1 + 1) := by
-  set j := jordanHolderPerm hn C D i; have hi_lt : i.1 < Order.rank (⊤ : L) := hn ▸ i.2
-  have hj_lt : j.1 < Order.rank (⊤ : L) := hn ▸ j.2
+    atRank D (i.val + 1) ⊔ atRank C (jordanHolderPerm hn C D i).val =
+      atRank D i.val ⊔ atRank C ((jordanHolderPerm hn C D i).val + 1) := by
+  set j := jordanHolderPerm hn C D i; have hi_lt : i.val < Order.rank (⊤ : L) := hn ▸ i.isLt
+  have hj_lt : j.val < Order.rank (⊤ : L) := hn ▸ j.isLt
   have hnot := not_le_sup_atRank_jordanHolderPerm hn C D i
   have hspec := jordanHolderPerm_spec hn C D i
   have hcov_d := (ModularLattice.sup_eq_or_covBy_of_covBy (atRank_covBy D hi_lt)
-    (atRank C j.1)).resolve_left fun heq ↦ hnot (le_sup_left.trans heq.symm.le)
-  have hcov_c : atRank D i.1 ⊔ atRank C j.1 ⋖ atRank D i.1 ⊔ atRank C (j.1 + 1) := by
-    rcases ModularLattice.sup_eq_or_covBy_of_covBy (atRank_covBy C hj_lt) (atRank D i.1)
+    (atRank C j.val)).resolve_left fun heq ↦ hnot (le_sup_left.trans heq.symm.le)
+  have hcov_c : atRank D i.val ⊔ atRank C j.val ⋖ atRank D i.val ⊔ atRank C (j.val + 1) := by
+    rcases ModularLattice.sup_eq_or_covBy_of_covBy (atRank_covBy C hj_lt) (atRank D i.val)
       with heq | hcov
-    · rw [sup_comm (atRank C j.1), sup_comm (atRank C (j.1 + 1))] at heq
+    · rw [sup_comm (atRank C j.val), sup_comm (atRank C (j.val + 1))] at heq
       exact absurd (hspec.trans heq.symm.le) hnot
-    · rwa [sup_comm (atRank C j.1), sup_comm (atRank C (j.1 + 1))] at hcov
+    · rwa [sup_comm (atRank C j.val), sup_comm (atRank C (j.val + 1))] at hcov
   exact (hcov_c.eq_or_eq hcov_d.lt.le (sup_le hspec (le_sup_of_le_right
     (atRank_mono C hj_lt (Nat.le_succ _))))).resolve_left hcov_d.ne'
 
 /-- Covering property for `PaperLib.Flag.jordanHolderPerm`. -/
 theorem jordanHolderPerm_covBy {n : ℕ} (hn : Order.rank (⊤ : L) = n)
     (C D : _root_.Flag L) (i : Fin n) :
-    atRank D i.1 ⊔ atRank C (jordanHolderPerm hn C D i).1 ⋖
-      atRank D (i.1 + 1) ⊔ atRank C (jordanHolderPerm hn C D i).1 :=
-  (ModularLattice.sup_eq_or_covBy_of_covBy (atRank_covBy D (hn ▸ i.2)) _).resolve_left fun heq ↦
+    atRank D i.val ⊔ atRank C (jordanHolderPerm hn C D i).val ⋖
+      atRank D (i.val + 1) ⊔ atRank C (jordanHolderPerm hn C D i).val :=
+  (ModularLattice.sup_eq_or_covBy_of_covBy (atRank_covBy D (hn ▸ i.isLt)) _).resolve_left fun heq ↦
     not_le_sup_atRank_jordanHolderPerm hn C D i (le_sup_left.trans heq.symm.le)
 
 /-- The Jordan–Hölder permutation between `C` and `D` is `1` if and only if `C = D`. -/
@@ -738,10 +743,10 @@ private lemma jordanHolderPerm_eq_of_adj_ne {n : ℕ} (hn : Order.rank (⊤ : L)
   obtain ⟨r, _, _, _, hagree⟩ := galleryGraph_adj_iff_exists_rank.mp hadj
   have hri : r = i + 1 := by
     by_contra hne_r; exact hne (hagree (i + 1) (hn ▸ hi.le) (Ne.symm hne_r))
-  subst hri; have hm_lt : m.1 < n := m.2; have hm0 : m.1 ≠ i + 1 := fun h ↦ hm₁ (Fin.ext h)
-  have hm1 : m.1 + 1 ≠ i + 1 := fun h ↦ hm₀ (Fin.ext (Nat.succ.inj h))
-  rw [jordanHolderPerm_eq_iff, ← hagree m.1 (by rw [hn]; omega) hm0,
-    ← hagree (m.1 + 1) (by rw [hn]; omega) hm1]
+  subst hri; have hm_lt : m.val < n := m.isLt; have hm0 : m.val ≠ i + 1 := fun h ↦ hm₁ (Fin.ext h)
+  have hm1 : m.val + 1 ≠ i + 1 := fun h ↦ hm₀ (Fin.ext (Nat.succ.inj h))
+  rw [jordanHolderPerm_eq_iff, ← hagree m.val (by rw [hn]; omega) hm0,
+    ← hagree (m.val + 1) (by rw [hn]; omega) hm1]
   exact ⟨jordanHolderPerm_spec hn C D m, not_le_sup_atRank_jordanHolderPerm hn C D m⟩
 
 private lemma perm_eq_or_eq_mul_swap {n : ℕ} (σ σ' : Equiv.Perm (Fin n)) {i₀ i₁ : Fin n}
@@ -788,23 +793,23 @@ private lemma card_univ_inversions_mul_adjacent_swap_le {n : ℕ} (σ : Equiv.Pe
   let τ : Equiv.Perm (Fin n) := Equiv.swap i₀ i₁
   let e : Fin n × Fin n ≃ Fin n × Fin n := Equiv.prodCongr τ τ
   have h_lt : ∀ x y : Fin n, x < y → ¬ (x = i₀ ∧ y = i₁) → τ x < τ y := fun x y hxy hne ↦ by
-    have hxyv : x.1 < y.1 := hxy; rw [Fin.lt_def]; dsimp only [τ]
+    have hxyv : x.val < y.val := hxy; rw [Fin.lt_def]; dsimp only [τ]
     rcases eq_or_ne x i₀ with rfl | hx0
     · have hy1 : y ≠ i₁ := fun h ↦ hne ⟨rfl, h⟩
       rw [Equiv.swap_apply_left, Equiv.swap_apply_of_ne_of_ne hxy.ne' hy1]
-      have : y.1 ≠ i + 1 := fun h ↦ hy1 (Fin.ext h)
-      change i + 1 < y.1; change i < y.1 at hxyv; omega
+      have : y.val ≠ i + 1 := fun h ↦ hy1 (Fin.ext h)
+      change i + 1 < y.val; change i < y.val at hxyv; omega
     · rcases eq_or_ne x i₁ with rfl | hx1
       · have hy0 : y ≠ i₀ := fun h ↦ by subst h; simp [i₀, i₁] at hxyv
         rw [Equiv.swap_apply_right, Equiv.swap_apply_of_ne_of_ne hy0 hxy.ne']
-        change i < y.1; change i + 1 < y.1 at hxyv; omega
+        change i < y.val; change i + 1 < y.val at hxyv; omega
       · rcases eq_or_ne y i₀ with rfl | hy0
         · rw [Equiv.swap_apply_left, Equiv.swap_apply_of_ne_of_ne hx0 hx1]
-          change x.1 < i + 1; change x.1 < i at hxyv; omega
+          change x.val < i + 1; change x.val < i at hxyv; omega
         · rcases eq_or_ne y i₁ with rfl | hy1
           · rw [Equiv.swap_apply_right, Equiv.swap_apply_of_ne_of_ne hx0 hx1]
-            have : x.1 ≠ i := fun h ↦ hx0 (Fin.ext h); change x.1 < i
-            change x.1 < i + 1 at hxyv; omega
+            have : x.val ≠ i := fun h ↦ hx0 (Fin.ext h); change x.val < i
+            change x.val < i + 1 at hxyv; omega
           · rw [Equiv.swap_apply_of_ne_of_ne hx0 hx1, Equiv.swap_apply_of_ne_of_ne hy0 hy1]
             exact hxyv
   have hsub : (_root_.Finset.univ : _root_.Finset (Fin n)).inversions (σ * τ) ⊆
@@ -841,9 +846,9 @@ private lemma walk_length_cast {V : Type*} {G : SimpleGraph V} {u v v' : V} (h :
 
 private lemma not_le_atRank_of_jordanHolderPerm_eq_zero {m : ℕ} (hn : Order.rank (⊤ : L) = m + 1)
     (C D : _root_.Flag L) (kFin : Fin (m + 1)) (hk : jordanHolderPerm hn C D kFin = 0)
-    {r : ℕ} (hr : r ≤ kFin.1) : ¬ atRank C 1 ≤ atRank D r := by
+    {r : ℕ} (hr : r ≤ kFin.val) : ¬ atRank C 1 ≤ atRank D r := by
   intro hle
-  have h1_le : atRank C 1 ≤ atRank D kFin.1 := hle.trans (atRank_mono D (by rw [hn]; omega) hr)
+  have h1_le : atRank C 1 ≤ atRank D kFin.val := hle.trans (atRank_mono D (by rw [hn]; omega) hr)
   have hnot := not_le_sup_atRank_jordanHolderPerm hn C D kFin
   rw [hk, Fin.val_zero, atRank_zero C, sup_bot_eq] at hnot
   have hspec := jordanHolderPerm_spec hn C D kFin
@@ -852,14 +857,14 @@ private lemma not_le_atRank_of_jordanHolderPerm_eq_zero {m : ℕ} (hn : Order.ra
 private lemma atRank_succ_eq_sup_of_jordanHolderPerm_eq_zero {m : ℕ}
     (hn : Order.rank (⊤ : L) = m + 1) (C D : _root_.Flag L) (kFin : Fin (m + 1))
     (hk : jordanHolderPerm hn C D kFin = 0) :
-    atRank D (kFin.1 + 1) = atRank D kFin.1 ⊔ atRank C 1 := by
-  have hk_lt : kFin.1 < m + 1 := kFin.2
-  have hcov_sup : atRank D kFin.1 ⋖ atRank D kFin.1 ⊔ atRank C 1 :=
-    sup_comm (atRank C 1) (atRank D kFin.1) ▸ Order.covBy_sup_of_isAtom
+    atRank D (kFin.val + 1) = atRank D kFin.val ⊔ atRank C 1 := by
+  have hk_lt : kFin.val < m + 1 := kFin.isLt
+  have hcov_sup : atRank D kFin.val ⋖ atRank D kFin.val ⊔ atRank C 1 :=
+    sup_comm (atRank C 1) (atRank D kFin.val) ▸ Order.covBy_sup_of_isAtom
       (isAtom_atRank_one C (by rw [hn]; omega))
       (not_le_atRank_of_jordanHolderPerm_eq_zero hn C D kFin hk le_rfl) le_rfl
   have hspec := jordanHolderPerm_spec hn C D kFin; rw [hk, Fin.val_zero] at hspec
-  have hlt : atRank D kFin.1 < atRank D (kFin.1 + 1) :=
+  have hlt : atRank D kFin.val < atRank D (kFin.val + 1) :=
     atRank_strictMono D (by rw [hn]; omega) (Nat.lt_succ_self _)
   exact (hcov_sup.eq_or_eq hlt.le hspec).resolve_left hlt.ne'
 
@@ -867,62 +872,63 @@ private lemma exists_walk_to_consBot_supAtom {m : ℕ} (hn : Order.rank (⊤ : L
     (C D : _root_.Flag L) (kFin : Fin (m + 1)) (hk : jordanHolderPerm hn C D kFin = 0) :
     ∃ p : (galleryGraph L).Walk D
       (consBot (supAtom D (atRank C 1)) (isAtom_atRank_one C (by rw [hn]; omega))),
-      p.length = kFin.1 := by
+      p.length = kFin.val := by
   let a := atRank C 1; have ha : IsAtom a := isAtom_atRank_one C (by rw [hn]; omega)
-  have hk_lt : kFin.1 < m + 1 := kFin.2
+  have hk_lt : kFin.val < m + 1 := kFin.isLt
   have hna := fun r hr ↦ not_le_atRank_of_jordanHolderPerm_eq_zero hn C D kFin hk (r := r) hr
   have hsup_eq := atRank_succ_eq_sup_of_jordanHolderPerm_eq_zero hn C D kFin hk
-  have hsup_cov : ∀ r ≤ kFin.1, atRank D r ⋖ atRank D r ⊔ a := fun r hr ↦
+  have hsup_cov : ∀ r ≤ kFin.val, atRank D r ⋖ atRank D r ⊔ a := fun r hr ↦
     sup_comm a (atRank D r) ▸ Order.covBy_sup_of_isAtom ha (hna r hr) le_rfl
-  have hsup_rank : ∀ r ≤ kFin.1, Order.rank (atRank D r ⊔ a) = r + 1 := fun r hr ↦ by
+  have hsup_rank : ∀ r ≤ kFin.val, Order.rank (atRank D r ⊔ a) = r + 1 := fun r hr ↦ by
     rw [(Order.covBy_iff_le_and_rank_eq_add_one.mp (hsup_cov r hr)).2,
       rank_atRank D (by rw [hn]; omega)]
-  have hsup_cov_sup : ∀ r < kFin.1, atRank D r ⊔ a ⋖ atRank D (r + 1) ⊔ a := fun r hr ↦
+  have hsup_cov_sup : ∀ r < kFin.val, atRank D r ⊔ a ⋖ atRank D (r + 1) ⊔ a := fun r hr ↦
     Order.covBy_iff_le_and_rank_eq_add_one.mpr
       ⟨sup_le_sup_right (atRank_mono D (by rw [hn]; omega) (Nat.le_succ r)) a,
         by rw [hsup_rank (r + 1) hr, hsup_rank r hr.le]⟩
   let valFn : ℕ → ℕ → L := fun s j ↦
-    if j ≤ kFin.1 - s then atRank D j else if j ≤ kFin.1 then atRank D (j - 1) ⊔ a else atRank D j
-  have valFn_cov : ∀ s ≤ kFin.1, ∀ j < m + 1, valFn s j ⋖ valFn s (j + 1) := by
+    if j ≤ kFin.val - s then atRank D j else if j ≤
+        kFin.val then atRank D (j - 1) ⊔ a else atRank D j
+  have valFn_cov : ∀ s ≤ kFin.val, ∀ j < m + 1, valFn s j ⋖ valFn s (j + 1) := by
     intro s hs j hj; dsimp only [valFn]; split_ifs
     · exact atRank_covBy D (by rw [hn]; omega)
-    · rw [Nat.add_sub_cancel j 1, show j = kFin.1 - s by omega]; exact hsup_cov _ (Nat.sub_le _ _)
-    · rw [show j = kFin.1 by omega, hsup_eq]; exact hsup_cov kFin.1 le_rfl
+    · rw [Nat.add_sub_cancel j 1, show j = kFin.val - s by omega]; exact hsup_cov _ (Nat.sub_le _ _)
+    · rw [show j = kFin.val by omega, hsup_eq]; exact hsup_cov kFin.val le_rfl
     · omega
     · rw [Nat.add_sub_cancel j 1, ← Nat.sub_add_cancel (show 0 < j by omega)]
       exact hsup_cov_sup (j - 1) (by omega)
-    · rw [show j = kFin.1 by omega, hsup_eq, ← Nat.sub_add_cancel (show 0 < kFin.1 by omega)]
-      exact hsup_cov_sup (kFin.1 - 1) (by omega)
+    · rw [show j = kFin.val by omega, hsup_eq, ← Nat.sub_add_cancel (show 0 < kFin.val by omega)]
+      exact hsup_cov_sup (kFin.val - 1) (by omega)
     · omega
     · omega
     · exact atRank_covBy D (by rw [hn]; omega)
-  let mkSeries : (s : ℕ) → s ≤ kFin.1 → RelSeries {(x, y) : L × L | x ⋖ y} := fun s hs ↦
-    ⟨m + 1, fun j ↦ valFn s j.1, fun j ↦ valFn_cov s hs j.1 j.2⟩
-  have hbot : ∀ s (hs : s ≤ kFin.1), (mkSeries s hs).head = ⊥ := fun s _ ↦ by
+  let mkSeries : (s : ℕ) → s ≤ kFin.val → RelSeries {(x, y) : L × L | x ⋖ y} := fun s hs ↦
+    ⟨m + 1, fun j ↦ valFn s j.val, fun j ↦ valFn_cov s hs j.val j.isLt⟩
+  have hbot : ∀ s (hs : s ≤ kFin.val), (mkSeries s hs).head = ⊥ := fun s _ ↦ by
     change valFn s 0 = ⊥; simp [valFn, atRank_zero D]
-  have htop : ∀ s (hs : s ≤ kFin.1), (mkSeries s hs).last = ⊤ := fun s _ ↦ by
+  have htop : ∀ s (hs : s ≤ kFin.val), (mkSeries s hs).last = ⊤ := fun s _ ↦ by
     change valFn s (m + 1) = ⊤; dsimp only [valFn]
     split_ifs <;> first | omega | exact hn ▸ atRank_rank_top D
-  let Fstep : (s : ℕ) → s ≤ kFin.1 → _root_.Flag L :=
+  let Fstep : (s : ℕ) → s ≤ kFin.val → _root_.Flag L :=
     fun s hs ↦ ofCovBySeries (mkSeries s hs) (hbot s hs) (htop s hs)
-  have hstep_adj : ∀ s (hs : s < kFin.1),
+  have hstep_adj : ∀ s (hs : s < kFin.val),
       (galleryGraph L).Adj (Fstep s hs.le) (Fstep (s + 1) hs) := by
     intro s hs; rw [galleryGraph_adj_iff_exists_rank]
-    refine ⟨kFin.1 - s, by omega, by rw [hn]; omega, ?_, fun j hj _ ↦ ?_⟩
+    refine ⟨kFin.val - s, by omega, by rw [hn]; omega, ?_, fun j hj _ ↦ ?_⟩
     · dsimp only [Fstep]
-      rw [ofCovBySeries_atRank _ _ _ ⟨kFin.1 - s, by change kFin.1 - s < m + 2; omega⟩,
-        ofCovBySeries_atRank _ _ _ ⟨kFin.1 - s, by change kFin.1 - s < m + 2; omega⟩]
-      have hv1 : valFn s (kFin.1 - s) = atRank D (kFin.1 - s) := by
+      rw [ofCovBySeries_atRank _ _ _ ⟨kFin.val - s, by change kFin.val - s < m + 2; omega⟩,
+        ofCovBySeries_atRank _ _ _ ⟨kFin.val - s, by change kFin.val - s < m + 2; omega⟩]
+      have hv1 : valFn s (kFin.val - s) = atRank D (kFin.val - s) := by
         dsimp only [valFn]; split_ifs <;> first | rfl | omega
-      have hv2 : valFn (s + 1) (kFin.1 - s) = atRank D (kFin.1 - s - 1) ⊔ a := by
+      have hv2 : valFn (s + 1) (kFin.val - s) = atRank D (kFin.val - s - 1) ⊔ a := by
         dsimp only [valFn]; split_ifs <;> first | omega | rfl
-      change valFn s (kFin.1 - s) ≠ valFn (s + 1) (kFin.1 - s); rw [hv1, hv2]
-      exact fun heq ↦ hna (kFin.1 - s) (Nat.sub_le _ _) (heq ▸ le_sup_right)
+      change valFn s (kFin.val - s) ≠ valFn (s + 1) (kFin.val - s); rw [hv1, hv2]
+      exact fun heq ↦ hna (kFin.val - s) (Nat.sub_le _ _) (heq ▸ le_sup_right)
     · rw [hn] at hj; dsimp only [Fstep]
       rw [ofCovBySeries_atRank _ _ _ ⟨j, by change j < m + 2; omega⟩,
         ofCovBySeries_atRank _ _ _ ⟨j, by change j < m + 2; omega⟩]
       change valFn s j = valFn (s + 1) j; dsimp only [valFn]; split_ifs <;> first | rfl | omega
-  have hwalk : ∀ r (hr : r ≤ kFin.1),
+  have hwalk : ∀ r (hr : r ≤ kFin.val),
       ∃ p : (galleryGraph L).Walk D (Fstep r hr), p.length = r := by
     intro r; induction r with
     | zero =>
@@ -933,11 +939,11 @@ private lemma exists_walk_to_consBot_supAtom {m : ℕ} (hn : Order.rank (⊤ : L
       rw [hF0]; exact ⟨SimpleGraph.Walk.nil, rfl⟩
     | succ r ih => intro hr; obtain ⟨p, hp⟩ := ih (Nat.le_of_succ_le hr)
                    exact ⟨p.concat (hstep_adj r hr), by simp [hp]⟩
-  obtain ⟨p, hp⟩ := hwalk kFin.1 le_rfl
-  have hFk : Fstep kFin.1 le_rfl = consBot (supAtom D a) ha := ext_atRank fun j hj ↦ by
-    rw [hn] at hj; rw [ofCovBySeries_atRank (mkSeries kFin.1 le_rfl) (hbot kFin.1 le_rfl)
-      (htop kFin.1 le_rfl) ⟨j, by change j < m + 2; omega⟩]
-    change valFn kFin.1 j = atRank (consBot (supAtom D a) ha) j
+  obtain ⟨p, hp⟩ := hwalk kFin.val le_rfl
+  have hFk : Fstep kFin.val le_rfl = consBot (supAtom D a) ha := ext_atRank fun j hj ↦ by
+    rw [hn] at hj; rw [ofCovBySeries_atRank (mkSeries kFin.val le_rfl) (hbot kFin.val le_rfl)
+      (htop kFin.val le_rfl) ⟨j, by change j < m + 2; omega⟩]
+    change valFn kFin.val j = atRank (consBot (supAtom D a) ha) j
     dsimp only [valFn]; rw [Nat.sub_self]; split_ifs with hj0 hjk
     · rw [Nat.le_zero.mp hj0, atRank_zero D, atRank_zero]
     · exact ((atRank_eq_iff _ (by rw [hn]; exact hj)).mpr ⟨(mem_consBot_iff _ ha).mpr
@@ -971,7 +977,7 @@ private lemma jordanHolderPerm_supAtom {m : ℕ} (hn : Order.rank (⊤ : L) = m 
   have hsup_eq := atRank_succ_eq_sup_of_jordanHolderPerm_eq_zero hn C D kFin hk
   have hd_rank : Order.rank a = 1 :=
     (Order.covBy_iff_le_and_rank_eq_add_one.mp ha.bot_covBy).2.trans (by simp)
-  have hD'_lt : ∀ r ≤ kFin.1, r ≤ m →
+  have hD'_lt : ∀ r ≤ kFin.val, r ≤ m →
       ((atRank (supAtom D a) r : _root_.Set.Ici a) : L) = atRank D r ⊔ a := fun r hrk hrm ↦ by
     have hcov := sup_comm a (atRank D r) ▸ Order.covBy_sup_of_isAtom ha (hna r hrk) le_rfl
     have hcoe := Order.rank_coe_ici a (⟨atRank D r ⊔ a, le_sup_right⟩ : _root_.Set.Ici a)
@@ -979,7 +985,7 @@ private lemma jordanHolderPerm_supAtom {m : ℕ} (hn : Order.rank (⊤ : L) = m 
       rank_atRank D (by rw [hn]; omega)] at hcoe; exact congrArg Subtype.val
       ((atRank_eq_iff (supAtom D a) (hn' ▸ hrm) (x := ⟨atRank D r ⊔ a, le_sup_right⟩)).mpr
         ⟨(mem_supAtom_iff).mpr ⟨atRank D r, atRank_mem D (by rw [hn]; omega), rfl⟩, by omega⟩)
-  have hD'_ge : ∀ r, kFin.1 ≤ r → r ≤ m →
+  have hD'_ge : ∀ r, kFin.val ≤ r → r ≤ m →
       ((atRank (supAtom D a) r : _root_.Set.Ici a) : L) = atRank D (r + 1) := fun r hkr hrm ↦ by
     have ha_le : a ≤ atRank D (r + 1) := (le_sup_right.trans hsup_eq.symm.le).trans
       (atRank_mono D (by rw [hn]; omega) (by omega))
@@ -988,30 +994,31 @@ private lemma jordanHolderPerm_supAtom {m : ℕ} (hn : Order.rank (⊤ : L) = m 
       ((atRank_eq_iff (supAtom D a) (hn' ▸ hrm) (x := ⟨atRank D (r + 1), ha_le⟩)).mpr
         ⟨(mem_supAtom_iff).mpr ⟨atRank D (r + 1), atRank_mem D (by rw [hn]; omega),
           sup_eq_left.mpr ha_le⟩, by omega⟩)
-  intro i; have hi_lt : i.1 < m := i.2
-  set j := jordanHolderPerm hn' (supAtom C a) (supAtom D a) i; have hj_lt : j.1 < m := j.2
-  have hspec_L : ((atRank (supAtom D a) (i.1 + 1) : _root_.Set.Ici a) : L) ≤
-      ((atRank (supAtom D a) i.1 : _root_.Set.Ici a) : L) ⊔
-      ((atRank (supAtom C a) (j.1 + 1) : _root_.Set.Ici a) : L) :=
+  intro i; have hi_lt : i.val < m := i.isLt
+  set j := jordanHolderPerm hn' (supAtom C a) (supAtom D a) i; have hj_lt : j.val < m := j.isLt
+  have hspec_L : ((atRank (supAtom D a) (i.val + 1) : _root_.Set.Ici a) : L) ≤
+      ((atRank (supAtom D a) i.val : _root_.Set.Ici a) : L) ⊔
+      ((atRank (supAtom C a) (j.val + 1) : _root_.Set.Ici a) : L) :=
     jordanHolderPerm_spec hn' (supAtom C a) (supAtom D a) i
-  have hnot_L : ¬ ((atRank (supAtom D a) (i.1 + 1) : _root_.Set.Ici a) : L) ≤
-      ((atRank (supAtom D a) i.1 : _root_.Set.Ici a) : L) ⊔
-      ((atRank (supAtom C a) j.1 : _root_.Set.Ici a) : L) :=
+  have hnot_L : ¬ ((atRank (supAtom D a) (i.val + 1) : _root_.Set.Ici a) : L) ≤
+      ((atRank (supAtom D a) i.val : _root_.Set.Ici a) : L) ⊔
+      ((atRank (supAtom C a) j.val : _root_.Set.Ici a) : L) :=
     not_le_sup_atRank_jordanHolderPerm hn' (supAtom C a) (supAtom D a) i
-  rw [hC' (j.1 + 1) hj_lt] at hspec_L; rw [hC' j.1 hj_lt.le] at hnot_L
+  rw [hC' (j.val + 1) hj_lt] at hspec_L; rw [hC' j.val hj_lt.le] at hnot_L
   by_cases hik : i.castSucc < kFin
-  · have hik_val : i.1 < kFin.1 := hik
+  · have hik_val : i.val < kFin.val := hik
     rw [Fin.succAbove_of_castSucc_lt kFin i hik, Fin.castSucc_mk] at *
-    rw [hD'_lt i.1 hik_val.le hi_lt.le, hD'_lt (i.1 + 1) hik_val hi_lt] at hspec_L hnot_L
+    rw [hD'_lt i.val hik_val.le hi_lt.le, hD'_lt (i.val + 1) hik_val hi_lt] at hspec_L hnot_L
     have ha_le_C : ∀ r ≤ m, a ≤ atRank C (r + 1) :=
       fun r hr ↦ atRank_mono C (by rw [hn]; omega) (by omega)
-    rw [sup_assoc, sup_eq_right.mpr (ha_le_C (j.1 + 1) hj_lt)] at hspec_L
-    rw [sup_assoc, sup_eq_right.mpr (ha_le_C j.1 hj_lt.le)] at hnot_L; rw [jordanHolderPerm_eq_iff]
+    rw [sup_assoc, sup_eq_right.mpr (ha_le_C (j.val + 1) hj_lt)] at hspec_L
+    rw [sup_assoc, sup_eq_right.mpr
+        (ha_le_C j.val hj_lt.le)] at hnot_L; rw [jordanHolderPerm_eq_iff]
     exact ⟨le_sup_left.trans hspec_L,
-      fun hle ↦ hnot_L (sup_le hle (le_sup_of_le_right (ha_le_C j.1 hj_lt.le)))⟩
-  · have hik_le : kFin ≤ i.castSucc := not_lt.mp hik; have hik_val : kFin.1 ≤ i.1 := hik_le
+      fun hle ↦ hnot_L (sup_le hle (le_sup_of_le_right (ha_le_C j.val hj_lt.le)))⟩
+  · have hik_le : kFin ≤ i.castSucc := not_lt.mp hik; have hik_val : kFin.val ≤ i.val := hik_le
     rw [Fin.succAbove_of_le_castSucc kFin i hik_le, Fin.succ_mk]
-    rw [hD'_ge i.1 hik_val hi_lt.le, hD'_ge (i.1 + 1) (by omega) hi_lt] at hspec_L hnot_L
+    rw [hD'_ge i.val hik_val hi_lt.le, hD'_ge (i.val + 1) (by omega) hi_lt] at hspec_L hnot_L
     rw [jordanHolderPerm_eq_iff]; exact ⟨hspec_L, hnot_L⟩
 
 private lemma exists_walk_length_eq_card_inversions.{u} :
@@ -1046,14 +1053,14 @@ private lemma exists_walk_length_eq_card_inversions.{u} :
     have h1 : #{j : Fin (m + 1) | kFin < j ∧ σ j < σ kFin} = 0 := by
       rw [hk, _root_.Finset.card_eq_zero, _root_.Finset.filter_eq_empty_iff]
       exact fun j _ h ↦ (Fin.not_lt_zero (σ j)) h.2
-    have h2 : #{i : Fin (m + 1) | i < kFin ∧ σ kFin < σ i} = kFin.1 := by
+    have h2 : #{i : Fin (m + 1) | i < kFin ∧ σ kFin < σ i} = kFin.val := by
       have hfilt : (_root_.Finset.univ.filter fun i : Fin (m + 1) ↦ i < kFin ∧ σ kFin < σ i) =
-          _root_.Finset.univ.filter fun i : Fin (m + 1) ↦ i.1 < kFin.1 := by
+          _root_.Finset.univ.filter fun i : Fin (m + 1) ↦ i.val < kFin.val := by
         ext i; simp only [_root_.Finset.mem_filter, _root_.Finset.mem_univ, true_and, hk,
           Fin.lt_def]
         refine ⟨fun h ↦ h.1, fun hi ↦ ⟨hi, Nat.pos_of_ne_zero fun h0 ↦ ?_⟩⟩
         rw [σ.injective ((Fin.ext h0).trans hk.symm)] at hi; exact lt_irrefl _ hi
-      rw [hfilt, Fin.card_filter_val_lt, Nat.min_eq_right (Nat.le_of_lt kFin.2)]
+      rw [hfilt, Fin.card_filter_val_lt, Nat.min_eq_right (Nat.le_of_lt kFin.isLt)]
     have h3 : (_root_.Finset.univ : _root_.Finset (Fin m)).inversions (σ ∘ kFin.succAbove) =
         (_root_.Finset.univ : _root_.Finset (Fin m)).inversions
           (jordanHolderPerm hn' (supAtom C a) (supAtom D a)) := by
@@ -1207,17 +1214,18 @@ section
 private noncomputable def finsetPermFun {n : ℕ} (C : _root_.Flag (_root_.Finset (Fin n)))
     (i : Fin n) : Fin n :=
   Classical.choose <| _root_.Finset.covBy_iff_exists_insert.mp
-    (atRank_covBy C (by rw [Order.rank_top_finset_fin]; exact i.2))
+    (atRank_covBy C (by rw [Order.rank_top_finset_fin]; exact i.isLt))
 
 private lemma finsetPermFun_spec {n : ℕ} (C : _root_.Flag (_root_.Finset (Fin n))) (i : Fin n) :
-    finsetPermFun C i ∉ atRank C i.1 ∧
-      insert (finsetPermFun C i) (atRank C i.1) = atRank C (i.1 + 1) :=
+    finsetPermFun C i ∉ atRank C i.val ∧
+      insert (finsetPermFun C i) (atRank C i.val) = atRank C (i.val + 1) :=
   Classical.choose_spec <| _root_.Finset.covBy_iff_exists_insert.mp
-    (atRank_covBy C (by rw [Order.rank_top_finset_fin]; exact i.2))
+    (atRank_covBy C (by rw [Order.rank_top_finset_fin]; exact i.isLt))
 
 private lemma finsetPermFun_ne_of_lt {n : ℕ} {C : _root_.Flag (_root_.Finset (Fin n))}
     {i j : Fin n} (hlt : i < j) : finsetPermFun C i ≠ finsetPermFun C j := fun heq ↦
-  (finsetPermFun_spec C j).1 (heq ▸ (atRank_mono C (by rw [Order.rank_top_finset_fin]; exact j.2.le)
+  (finsetPermFun_spec C j).1 (heq ▸ (atRank_mono C
+      (by rw [Order.rank_top_finset_fin]; exact j.isLt.le)
     (Fin.lt_def.mp hlt)) ((finsetPermFun_spec C i).2 ▸ _root_.Finset.mem_insert_self _ _))
 
 private noncomputable def finsetPerm {n : ℕ} (C : _root_.Flag (_root_.Finset (Fin n))) :
@@ -1229,7 +1237,7 @@ private noncomputable def finsetPerm {n : ℕ} (C : _root_.Flag (_root_.Finset (
     · exact absurd heq.symm (finsetPermFun_ne_of_lt hgt))
 
 private lemma mem_atRank_iff_finsetPerm {n : ℕ} (C : _root_.Flag (_root_.Finset (Fin n))) :
-    ∀ k ≤ n, ∀ a : Fin n, a ∈ atRank C k ↔ ((finsetPerm C).symm a).1 < k := by
+    ∀ k ≤ n, ∀ a : Fin n, a ∈ atRank C k ↔ ((finsetPerm C).symm a).val < k := by
   intro k; induction k with
   | zero => intro _ a; rw [atRank_zero C]; simp
   | succ k ih =>
@@ -1249,8 +1257,8 @@ private noncomputable abbrev SeparatesBefore {n : ℕ} (C : _root_.Flag (_root_.
 private lemma separatesBefore_iff_exists {n : ℕ} (C : _root_.Flag (_root_.Finset (Fin n)))
     (a b : Fin n) : SeparatesBefore C a b ↔ ∃ s ∈ C, a ∈ s ∧ b ∉ s := by
   constructor
-  · intro hlt; let k := ((finsetPerm C).symm b).1
-    have hk : k ≤ n := ((finsetPerm C).symm b).2.le
+  · intro hlt; let k := ((finsetPerm C).symm b).val
+    have hk : k ≤ n := ((finsetPerm C).symm b).isLt.le
     refine ⟨atRank C k, atRank_mem C (by rw [Order.rank_top_finset_fin]; exact hk), ?_, ?_⟩
     · rw [mem_atRank_iff_finsetPerm C k hk a]; exact Fin.lt_def.mp hlt
     · rw [mem_atRank_iff_finsetPerm C k hk b]; exact Nat.lt_irrefl k
@@ -1263,18 +1271,19 @@ private lemma jordanHolderPerm_finset {n : ℕ} (C D : _root_.Flag (_root_.Finse
     jordanHolderPerm (Order.rank_top_finset_fin n) C D = (finsetPerm C).symm * finsetPerm D := by
   ext i; rw [Fin.val_eq_val, Equiv.Perm.mul_apply, jordanHolderPerm_eq_iff]
   have h1 := (finsetPermFun_spec D i).2
-  change insert (finsetPerm D i) (atRank D i.1) = atRank D (i.1 + 1) at h1
-  have h2 := (finsetPermFun_spec D i).1; change finsetPerm D i ∉ atRank D i.1 at h2
+  change insert (finsetPerm D i) (atRank D i.val) = atRank D (i.val + 1) at h1
+  have h2 := (finsetPermFun_spec D i).1; change finsetPerm D i ∉ atRank D i.val at h2
   set j := (finsetPerm C).symm (finsetPerm D i); refine ⟨fun x hx ↦ ?_, fun hsub ↦ ?_⟩
   · rw [← h1, _root_.Finset.mem_insert] at hx; rcases hx with rfl | hx
     · exact _root_.Finset.mem_union_right _
-        ((mem_atRank_iff_finsetPerm C (j.1 + 1) j.2 (finsetPerm D i)).mpr (Nat.lt_succ_self j.1))
+        ((mem_atRank_iff_finsetPerm C (j.val +
+            1) j.isLt (finsetPerm D i)).mpr (Nat.lt_succ_self j.val))
     · exact _root_.Finset.mem_union_left _ hx
   · rcases _root_.Finset.mem_union.mp (hsub (h1 ▸ _root_.Finset.mem_insert_self _ _)) with
         hmemD | hmemC
     · exact h2 hmemD
-    · rw [mem_atRank_iff_finsetPerm C j.1 j.2.le (finsetPerm D i)] at hmemC
-      exact Nat.lt_irrefl j.1 hmemC
+    · rw [mem_atRank_iff_finsetPerm C j.val j.isLt.le (finsetPerm D i)] at hmemC
+      exact Nat.lt_irrefl j.val hmemC
 
 private lemma galleryDist_finset_eq_card_sep {n : ℕ} (C D : _root_.Flag (_root_.Finset (Fin n))) :
     galleryDist C D = #(_root_.Finset.univ.filter fun p : Fin n × Fin n ↦

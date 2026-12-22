@@ -1,17 +1,19 @@
 module
 
 public import PaperLib.Analysis.MetricGraph.MetricTree
+public import PaperLib.Geometry.Metric.TreeMetric.Buneman
 
 import Mathlib.Data.Finset.Max
 
 /-!
 # Buneman's Four-Point Condition, Real-Tree Helly Property, and Finite Metric Tree Realization
 
-This module develops Buneman's four-point $0$-hyperbolicity condition on pseudometric spaces
-(`Metric.SatisfiesFourPointCondition`), unique geodesic medians, geodesic convexity of closed balls,
-the Helly intersection property, Jung's $1/2$-radius theorem, and finite $1$-Lipschitz extensions
-into $\mathbb{R}$-trees (`Metric.IsRealTree`), culminating in Buneman's finite metric tree
-realization theorem (`MetricGraph.exists_isMetricTree_vertex_isometry`,
+This module bridges Buneman's four-point $0$-hyperbolicity condition on pseudometric spaces
+(`Metric.SatisfiesFourPointCondition`, defined as `Metric.FourPointCondition`) to the
+$\mathbb{R}$-tree and finite `MetricGraph` theory: unique geodesic medians, geodesic convexity of
+closed balls, the Helly intersection property, Jung's $1/2$-radius theorem, and finite $1$-Lipschitz
+extensions into $\mathbb{R}$-trees (`Metric.IsRealTree`), culminating in Buneman's finite metric
+tree realization theorem (`MetricGraph.exists_isMetricTree_vertex_isometry`,
 `Metric.satisfiesFourPointCondition_iff_exists_isMetricTree_isometry`,
 `Metric.satisfiesFourPointCondition_iff_exists_isRealTree_isometry`) and four-point cycle and
 branching-star sharpness witnesses. All results are proved under standard Lean axioms.
@@ -22,8 +24,9 @@ branching-star sharpness witnesses. All results are proved under standard Lean a
   `Metric.satisfiesFourPointCondition_iff`, `Metric.satisfiesFourPointCondition_iff_distinct`,
   `Metric.satisfiesFourPointCondition_iff_max_attained_twice`,
   `Metric.IsRealTree.satisfiesFourPointCondition`,
-  `Metric.Isometry.satisfiesFourPointCondition`: Buneman four-point condition and equivalences.
-- `Metric.IsRealTree.existsUnique_median`, `Metric.IsRealTree.metricSegment_subset_closedBall`,
+  `Metric.Isometry.satisfiesFourPointCondition`: bridge from `Metric.SatisfiesFourPointCondition`
+  to `Metric.FourPointCondition` and equivalences.
+- `Metric.IsRealTree.existsUnique_median`,
   `Metric.IsRealTree.nonempty_biInter_of_metricSegment_subset`,
   `Metric.IsRealTree.nonempty_biInter_closedBall`,
   `Metric.IsRealTree.exists_lipschitzWith_one_extension`,
@@ -36,6 +39,12 @@ branching-star sharpness witnesses. All results are proved under standard Lean a
 - `Metric.exists_four_point_cycle_not_satisfiesFourPointCondition`,
   `Metric.exists_four_point_star_satisfiesFourPointCondition`: four-point cycle obstruction and
   non-collinear branching-star witnesses.
+
+## References
+
+* Franklin Ashworth, Oliver Clarke, Jeffrey Giansiracusa, Jackson Jones, Julio Quijas-Aceves, et
+  al., *The phylogenetic rank of a graph*, arXiv:2609.19372 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -49,76 +58,25 @@ namespace Metric
 /-- A pseudometric space $X$ satisfies *Buneman's four-point condition* ($0$-hyperbolicity) if
 every quadruple $s, t, u, v \in X$ satisfies
 $\mathrm{dist}(s, t) + \mathrm{dist}(u, v) \le
-\max(\mathrm{dist}(s, u) + \mathrm{dist}(t, v), \mathrm{dist}(s, v) + \mathrm{dist}(u, t))$. -/
-def SatisfiesFourPointCondition (X : Type*) [PseudoMetricSpace X] : Prop :=
-  ∀ s t u v : X, dist s t + dist u v ≤ max (dist s u + dist t v) (dist s v + dist u t)
+\max(\mathrm{dist}(s, u) + \mathrm{dist}(t, v), \mathrm{dist}(s, v) + \mathrm{dist}(u, t))$.
+Defined via the canonical `Metric.FourPointCondition` carrier. -/
+abbrev SatisfiesFourPointCondition (X : Type*) [PseudoMetricSpace X] : Prop :=
+  FourPointCondition X
+
+theorem satisfiesFourPointCondition_iff {X : Type*} [PseudoMetricSpace X] :
+    SatisfiesFourPointCondition X ↔
+      ∀ s t u v : X,
+        dist s t + dist u v ≤ max (dist s u + dist t v) (dist s v + dist u t) := by
+  rw [SatisfiesFourPointCondition, fourPointCondition_iff]
+  refine ⟨fun h s t u v ↦ ?_, fun h s t u v ↦ ?_⟩ <;>
+    simpa only [dist_comm u t] using h s t u v
 
 /-- Definitional unfolding of `Metric.SatisfiesFourPointCondition`. -/
 theorem satisfiesFourPointCondition_def (X : Type*) [PseudoMetricSpace X] :
     SatisfiesFourPointCondition X =
       ∀ s t u v : X,
-        dist s t + dist u v ≤ max (dist s u + dist t v) (dist s v + dist u t) := by rfl
-
-theorem satisfiesFourPointCondition_iff {X : Type*} [PseudoMetricSpace X] :
-    SatisfiesFourPointCondition X ↔
-      ∀ s t u v : X,
-        dist s t + dist u v ≤ max (dist s u + dist t v) (dist s v + dist u t) := by rfl
-
-private lemma four_point_of_eq {X : Type*} [PseudoMetricSpace X] {s t u v : X}
-    (h : ¬ (s ≠ t ∧ s ≠ u ∧ s ≠ v ∧ t ≠ u ∧ t ≠ v ∧ u ≠ v)) :
-    dist s t + dist u v ≤ max (dist s u + dist t v) (dist s v + dist u t) := by
-  by_cases hst : s = t
-  · subst hst
-    exact le_max_of_le_left (by linarith [dist_self s, dist_triangle u s v, dist_comm u s])
-  by_cases huv : u = v
-  · subst huv
-    exact le_max_of_le_left (by linarith [dist_self u, dist_triangle s u t, dist_comm u t])
-  by_cases hsu : s = u; · subst hsu; exact le_max_of_le_right (by linarith [dist_comm s t])
-  by_cases htv : t = v; · subst htv; exact le_max_of_le_right (by linarith [dist_comm t u])
-  by_cases hsv : s = v
-  · subst hsv; exact le_max_of_le_left (by linarith [dist_comm u s, dist_comm t s])
-  by_cases htu : t = u; · subst htu; exact le_max_of_le_left (by linarith)
-  exact False.elim (h ⟨hst, hsu, hsv, htu, htv, huv⟩)
-
-private lemma three_four_point_of_all {X : Type*} [PseudoMetricSpace X]
-    (hX : SatisfiesFourPointCondition X) (s t u v : X) :
-    dist s t + dist u v ≤ max (dist s u + dist t v) (dist s v + dist u t) ∧
-      dist s u + dist t v ≤ max (dist s t + dist u v) (dist s v + dist u t) ∧
-      dist s v + dist u t ≤ max (dist s t + dist u v) (dist s u + dist t v) := by
-  rw [satisfiesFourPointCondition_iff] at hX
-  refine ⟨hX s t u v, by simpa only [dist_comm t u] using hX s u t v, ?_⟩
-  have h3 := hX s v u t; rwa [dist_comm v t, max_comm] at h3
-
-private lemma le_max_three_iff_max_attained_twice {a b c : ℝ} :
-    (a ≤ max b c ∧ b ≤ max a c ∧ c ≤ max a b) ↔
-      let m := max a (max b c)
-      (a = m ∧ b = m) ∨ (a = m ∧ c = m) ∨ (b = m ∧ c = m) := by
-  dsimp only; set m := max a (max b c) with hm_def
-  have ha : a ≤ m := le_max_left a (max b c)
-  have hb : b ≤ m := (le_max_left b c).trans (le_max_right a (max b c))
-  have hc : c ≤ m := (le_max_right b c).trans (le_max_right a (max b c))
-  refine ⟨fun ⟨h1, h2, h3⟩ ↦ ?_, ?_⟩
-  · rcases max_choice a (max b c) with hm | hm
-    · have hma : m = a := hm_def.trans hm
-      rcases le_max_iff.mp h1 with hab | hac
-      exacts [Or.inl ⟨hma.symm, le_antisymm hb (by linarith)⟩,
-        Or.inr (Or.inl ⟨hma.symm, le_antisymm hc (by linarith)⟩)]
-    · rcases max_choice b c with hbc | hbc
-      · have hmb : m = b := hm_def.trans (hm.trans hbc)
-        rcases le_max_iff.mp h2 with hba | hbc'
-        exacts [Or.inl ⟨le_antisymm ha (by linarith), hmb.symm⟩,
-          Or.inr (Or.inr ⟨hmb.symm, le_antisymm hc (by linarith)⟩)]
-      · have hmc : m = c := hm_def.trans (hm.trans hbc)
-        rcases le_max_iff.mp h3 with hca | hcb
-        exacts [Or.inr (Or.inl ⟨le_antisymm ha (by linarith), hmc.symm⟩),
-          Or.inr (Or.inr ⟨le_antisymm hb (by linarith), hmc.symm⟩)]
-  · rintro (⟨ham, hbm⟩ | ⟨ham, hcm⟩ | ⟨hbm, hcm⟩)
-    · exact ⟨le_max_of_le_left (by linarith), le_max_of_le_left (by linarith),
-        le_max_of_le_left (by linarith)⟩
-    · exact ⟨le_max_of_le_right (by linarith), le_max_of_le_right (by linarith),
-        le_max_of_le_left (by linarith)⟩
-    · exact ⟨le_max_of_le_left (by linarith), le_max_of_le_right (by linarith),
-        le_max_of_le_right (by linarith)⟩
+        dist s t + dist u v ≤ max (dist s u + dist t v) (dist s v + dist u t) :=
+  propext satisfiesFourPointCondition_iff
 
 /-- Buneman's four-point condition holds on $X$ if and only if the symmetric triple of four-point
 inequalities holds on every quadruple of pairwise distinct points of $X$. -/
@@ -128,11 +86,10 @@ theorem satisfiesFourPointCondition_iff_distinct {X : Type*} [PseudoMetricSpace 
         (dist s t + dist u v ≤ max (dist s u + dist t v) (dist s v + dist u t) ∧
          dist s u + dist t v ≤ max (dist s t + dist u v) (dist s v + dist u t) ∧
          dist s v + dist u t ≤ max (dist s t + dist u v) (dist s u + dist t v)) := by
-  refine ⟨fun hX s t u v _ _ _ _ _ _ ↦ three_four_point_of_all hX s t u v, fun h ↦ ?_⟩
-  rw [satisfiesFourPointCondition_iff]; intro s t u v
-  by_cases hdist : s ≠ t ∧ s ≠ u ∧ s ≠ v ∧ t ≠ u ∧ t ≠ v ∧ u ≠ v
-  · rcases hdist with ⟨hst, hsu, hsv, htu, htv, huv⟩; exact (h hst hsu hsv htu htv huv).1
-  · exact four_point_of_eq hdist
+  rw [SatisfiesFourPointCondition, fourPointCondition_iff_distinct]
+  refine ⟨fun h s t u v h1 h2 h3 h4 h5 h6 ↦ ?_, fun h s t u v h1 h2 h3 h4 h5 h6 ↦ ?_⟩
+  · simpa only [dist_comm u t] using h h1 h2 h3 h4 h5 h6
+  · simpa only [dist_comm u t] using h h1 h2 h3 h4 h5 h6
 
 /-- Buneman's characterization of the four-point condition: among the three pairwise distance sums
 $\mathrm{dist}(s, t) + \mathrm{dist}(u, v)$, $\mathrm{dist}(s, u) + \mathrm{dist}(t, v)$, and
@@ -146,24 +103,22 @@ theorem satisfiesFourPointCondition_iff_max_attained_twice {X : Type*} [PseudoMe
         let c := dist s v + dist u t
         let m := max a (max b c)
         (a = m ∧ b = m) ∨ (a = m ∧ c = m) ∨ (b = m ∧ c = m) := by
-  refine ⟨fun hX s t u v ↦ le_max_three_iff_max_attained_twice.mp
-    (three_four_point_of_all hX s t u v), fun h ↦ ?_⟩
-  rw [satisfiesFourPointCondition_iff]; intro s t u v
-  exact (le_max_three_iff_max_attained_twice.mpr (h s t u v)).1
+  rw [SatisfiesFourPointCondition, fourPointCondition_iff_max_attained_twice]
+  refine ⟨fun h s t u v ↦ ?_, fun h s t u v ↦ ?_⟩
+  · simpa only [dist_comm u t] using h s t u v
+  · simpa only [dist_comm u t] using h s t u v
 
 /-- Every $\mathbb{R}$-tree (`Metric.IsRealTree`) satisfies Buneman's four-point condition. -/
 theorem IsRealTree.satisfiesFourPointCondition (T : Type*) [MetricSpace T] [IsRealTree T] :
     SatisfiesFourPointCondition T :=
-  satisfiesFourPointCondition_iff.mpr fun s t u v ↦ by
-    simpa only [dist_comm t u] using IsRealTree.four_point_ineq s t u v
+  IsRealTree.fourPointCondition T
 
 /-- Pullback of `Metric.SatisfiesFourPointCondition` along an isometric embedding $f : X \to Y$. -/
 theorem Isometry.satisfiesFourPointCondition {X Y : Type*}
     [PseudoMetricSpace X] [PseudoMetricSpace Y]
     (hY : SatisfiesFourPointCondition Y) {f : X → Y} (hf : Isometry f) :
-    SatisfiesFourPointCondition X := by
-  rw [satisfiesFourPointCondition_iff] at hY ⊢
-  exact fun s t u v ↦ by simpa only [hf.dist_eq] using hY (f s) (f t) (f u) (f v)
+    SatisfiesFourPointCondition X :=
+  hf.fourPointCondition hY
 
 /-! ### 2. Medians, Ball Geodesic Convexity, Helly Property, and Lipschitz Extensions -/
 
@@ -195,8 +150,7 @@ theorem IsRealTree.existsUnique_median {T : Type*} [MetricSpace T] [IsRealTree T
 
 /-- Closed balls in an $\mathbb{R}$-tree are geodesically convex: if $u, v \in \overline{B}(c, r)$,
 then $[u, v]_T \subseteq \overline{B}(c, r)$. -/
-private
-theorem IsRealTree.metricSegment_subset_closedBall {T : Type*} [MetricSpace T] [IsRealTree T]
+private lemma metricSegment_subset_closedBall {T : Type*} [MetricSpace T] [IsRealTree T]
     {c u v : T} {r : ℝ} (hu : u ∈ closedBall c r) (hv : v ∈ closedBall c r) :
     metricSegment T u v ⊆ closedBall c r := by
   intro z hz; rw [mem_closedBall] at hu hv ⊢
@@ -255,9 +209,9 @@ theorem IsRealTree.nonempty_biInter_of_metricSegment_subset {T ι : Type*}
   classical
   have hcard : s.card = s.card - 1 + 1 := (Nat.succ_pred_eq_of_pos hs.card_pos).symm
   let e : Fin (s.card - 1 + 1) ≃ s := (finCongr hcard).symm.trans s.equivFin.symm
-  obtain ⟨x, hx⟩ := helly_fin (s.card - 1) (fun k ↦ C (e k).1)
-    (fun k ↦ hconv (e k).1 (e k).2)
-    (fun k₁ k₂ ↦ hpair (e k₁).1 (e k₁).2 (e k₂).1 (e k₂).2)
+  obtain ⟨x, hx⟩ := helly_fin (s.card - 1) (fun k ↦ C (e k).val)
+    (fun k ↦ hconv (e k).val (e k).property)
+    (fun k₁ k₂ ↦ hpair (e k₁).val (e k₁).property (e k₂).val (e k₂).property)
   exact ⟨x, Set.mem_iInter₂.mpr fun i hi ↦ by
     simpa only [Equiv.apply_symm_apply] using Set.mem_iInter.mp hx (e.symm ⟨i, hi⟩)⟩
 
@@ -269,7 +223,7 @@ theorem IsRealTree.nonempty_biInter_closedBall {T ι : Type*} [MetricSpace T] [I
     (hr : ∀ i ∈ s, 0 ≤ r i) (hpair : ∀ i ∈ s, ∀ j ∈ s, dist (c i) (c j) ≤ r i + r j) :
     (⋂ i ∈ s, closedBall (c i) (r i)).Nonempty := by
   refine IsRealTree.nonempty_biInter_of_metricSegment_subset hs (fun i ↦ closedBall (c i) (r i))
-    (fun i _ _ hu _ hv ↦ IsRealTree.metricSegment_subset_closedBall hu hv) fun i hi j hj ↦ ?_
+    (fun i _ _ hu _ hv ↦ metricSegment_subset_closedBall hu hv) fun i hi j hj ↦ ?_
   let t : ℝ := min (dist (c i) (c j)) (r i)
   have ht : t ∈ Set.Icc (0 : ℝ) (dist (c i) (c j)) :=
     ⟨le_min dist_nonneg (hr i hi), min_le_left _ _⟩
@@ -320,23 +274,24 @@ theorem IsRealTree.exists_lipschitzWith_one_extension {X : Type*} [PseudoMetricS
         refine ⟨y₀, fun b ↦ ?_⟩
         have hb := mem_closedBall.mp (Set.mem_iInter₂.mp hy₀ b (Finset.mem_univ b))
         rwa [dist_comm] at hb
-      · exact ⟨Classical.arbitrary T, fun b ↦ False.elim (hne ⟨b.1, b.2⟩)⟩
+      · exact ⟨Classical.arbitrary T, fun b ↦ False.elim (hne ⟨b.val, b.property⟩)⟩
     obtain ⟨y₀, hy₀⟩ := hy₀
     let B' : Set X := insert x₀ B
-    let fB' : B' → T := fun z ↦ if hz : z.1 = x₀ then y₀ else fB ⟨z.1, z.2.resolve_left hz⟩
+    let fB' : B' → T :=
+        fun z ↦ if hz : z.val = x₀ then y₀ else fB ⟨z.val, z.property.resolve_left hz⟩
     have hcard' : Nat.card (B'ᶜ : Set X) = k := by
       let eCompl : Option (B'ᶜ : Set X) ≃ (Bᶜ : Set X) :=
         { toFun
             | none => ⟨x₀, hx₀⟩
-            | some z => ⟨z.1, fun hzB ↦ z.2 (Set.mem_insert_of_mem x₀ hzB)⟩
-          invFun := fun z ↦ if hzx : z.1 = x₀ then none
-            else some ⟨z.1, fun hmem ↦ (Set.mem_insert_iff.mp hmem).elim hzx z.2⟩
+            | some z => ⟨z.val, fun hzB ↦ z.property (Set.mem_insert_of_mem x₀ hzB)⟩
+          invFun := fun z ↦ if hzx : z.val = x₀ then none
+            else some ⟨z.val, fun hmem ↦ (Set.mem_insert_iff.mp hmem).elim hzx z.property⟩
           left_inv := fun o ↦ by
             cases o with
             | none => simp
-            | some z => simp [show z.1 ≠ x₀ from fun h ↦ z.2 (h ▸ Set.mem_insert x₀ B)]
+            | some z => simp [show z.val ≠ x₀ from fun h ↦ z.property (h ▸ Set.mem_insert x₀ B)]
           right_inv := fun z ↦ by
-            by_cases hzx : z.1 = x₀
+            by_cases hzx : z.val = x₀
             · simp only [hzx, ↓reduceDIte]; exact Subtype.ext hzx.symm
             · simp [hzx] }
       have h1 := Nat.card_congr eCompl
@@ -345,15 +300,15 @@ theorem IsRealTree.exists_lipschitzWith_one_extension {X : Type*} [PseudoMetricS
     have hfB' : LipschitzWith 1 fB' := by
       refine LipschitzWith.of_dist_le_mul fun u v ↦ ?_
       simp only [NNReal.coe_one, one_mul, Subtype.dist_eq]
-      by_cases hu : u.1 = x₀ <;> by_cases hv : v.1 = x₀ <;> simp only [fB', hu, hv, ↓reduceDIte]
+      by_cases hu : u.val = x₀ <;> by_cases hv : v.val = x₀ <;> simp only [fB', hu, hv, ↓reduceDIte]
       · rw [dist_self, dist_self]
-      · rw [dist_comm y₀, dist_comm x₀]; exact hy₀ ⟨v.1, v.2.resolve_left hv⟩
-      · exact hy₀ ⟨u.1, u.2.resolve_left hu⟩
-      · exact hfB_dist ⟨u.1, u.2.resolve_left hu⟩ ⟨v.1, v.2.resolve_left hv⟩
+      · rw [dist_comm y₀, dist_comm x₀]; exact hy₀ ⟨v.val, v.property.resolve_left hv⟩
+      · exact hy₀ ⟨u.val, u.property.resolve_left hu⟩
+      · exact hfB_dist ⟨u.val, u.property.resolve_left hu⟩ ⟨v.val, v.property.resolve_left hv⟩
     obtain ⟨g, hg_lip, hg_ext⟩ := ih B' fB' hcard' hfB'
     refine ⟨g, hg_lip, fun b ↦ ?_⟩
-    have hne : (b : X) ≠ x₀ := fun h ↦ hx₀ (h ▸ b.2)
-    simpa only [fB', hne, ↓reduceDIte] using hg_ext ⟨b.1, Set.mem_insert_of_mem x₀ b.2⟩
+    have hne : (b : X) ≠ x₀ := fun h ↦ hx₀ (h ▸ b.property)
+    simpa only [fB', hne, ↓reduceDIte] using hg_ext ⟨b.val, Set.mem_insert_of_mem x₀ b.property⟩
 
 /-- Jung's $1/2$-radius theorem for $\mathbb{R}$-trees: every finite nonempty family
 $(p_i)_{i \in s}$ in an $\mathbb{R}$-tree $T$ of pairwise distance at most $D \ge 0$ is contained
@@ -485,16 +440,16 @@ private structure CherryReduced (X : Type) [PseudoMetricSpace X] (r a b : X)
 
 private noncomputable def cherryDist {X : Type} [PseudoMetricSpace X] {r a b : X}
     {hc : IsCherry r a b} : CherryReduced X r a b hc → CherryReduced X r a b hc → ℝ
-  | ⟨.inl x⟩, ⟨.inl y⟩ => dist x.1 y.1
-  | ⟨.inl x⟩, ⟨.inr _⟩ => dist x.1 a - cherryLenA r a b
-  | ⟨.inr _⟩, ⟨.inl y⟩ => dist y.1 a - cherryLenA r a b
+  | ⟨.inl x⟩, ⟨.inl y⟩ => dist x.val y.val
+  | ⟨.inl x⟩, ⟨.inr _⟩ => dist x.val a - cherryLenA r a b
+  | ⟨.inr _⟩, ⟨.inl y⟩ => dist y.val a - cherryLenA r a b
   | ⟨.inr _⟩, ⟨.inr _⟩ => 0
 
 private noncomputable instance instPseudoMetricSpaceCherryReduced {X : Type} [PseudoMetricSpace X]
     {r a b : X} {hc : IsCherry r a b} : PseudoMetricSpace (CherryReduced X r a b hc) where
   dist := cherryDist
   dist_self u := by
-    rcases u with ⟨x⟩; cases x with | inl x => exact dist_self x.1 | inr _ => rfl
+    rcases u with ⟨x⟩; cases x with | inl x => exact dist_self x.val | inr _ => rfl
   dist_comm u v := by
     rcases u with ⟨x⟩; rcases v with ⟨y⟩; cases x <;> cases y
     exacts [dist_comm _ _, rfl, rfl, rfl]
@@ -505,17 +460,20 @@ private noncomputable instance instPseudoMetricSpaceCherryReduced {X : Type} [Ps
     cases x <;> cases y <;> cases z
     · exact dist_triangle _ _ _
     · rename_i x y _
-      change dist x.1 a - cherryLenA r a b ≤ dist x.1 y.1 + (dist y.1 a - cherryLenA r a b)
-      linarith [dist_triangle x.1 y.1 a]
+      change dist x.val a - cherryLenA r a b ≤ dist x.val y.val + (dist y.val a - cherryLenA r a b)
+      linarith [dist_triangle x.val y.val a]
     · rename_i x _ z
-      change dist x.1 z.1 ≤ (dist x.1 a - cherryLenA r a b) + (dist z.1 a - cherryLenA r a b)
-      have hx := (hbr x.1 x.2.1 x.2.2).1; have hz := (hbr z.1 z.2.1 z.2.2).1
-      rcases le_max_iff.mp (hX4 x.1 z.1 a b) with h | h <;> linarith [dist_comm a z.1]
+      change dist x.val z.val ≤
+          (dist x.val a - cherryLenA r a b) + (dist z.val a - cherryLenA r a b)
+      have hx := (hbr x.val x.property.1 x.property.2).1; have hz :=
+          (hbr z.val z.property.1 z.property.2).1
+      rcases le_max_iff.mp (hX4 x.val z.val a b) with h | h <;> linarith [dist_comm a z.val]
     · rename_i x _ _; exact le_of_eq (add_zero _).symm
     · rename_i _ y z
-      change dist z.1 a - cherryLenA r a b ≤ (dist y.1 a - cherryLenA r a b) + dist y.1 z.1
-      linarith [dist_triangle z.1 y.1 a, dist_comm z.1 y.1]
-    · rename_i _ y _; exact add_nonneg (hbr y.1 y.2.1 y.2.2).2 (hbr y.1 y.2.1 y.2.2).2
+      change dist z.val a - cherryLenA r a b ≤ (dist y.val a - cherryLenA r a b) + dist y.val z.val
+      linarith [dist_triangle z.val y.val a, dist_comm z.val y.val]
+    · rename_i _ y _; exact add_nonneg (hbr y.val y.property.1 y.property.2).2
+        (hbr y.val y.property.1 y.property.2).2
     · rename_i _ _ z; exact le_of_eq (zero_add _).symm
     · exact le_of_eq (add_zero 0).symm
 
@@ -524,15 +482,16 @@ private lemma satisfiesFourPointCondition_cherryReduced {X : Type} [PseudoMetric
     Metric.SatisfiesFourPointCondition (CherryReduced X r a b hc) := by
   rw [Metric.satisfiesFourPointCondition_iff_distinct]
   intro s t u v hst hsu hsv htu htv huv
-  let φ : CherryReduced X r a b hc → X | ⟨.inl x⟩ => x.1 | ⟨.inr _⟩ => a
+  let φ : CherryReduced X r a b hc → X | ⟨.inl x⟩ => x.val | ⟨.inr _⟩ => a
   let wt : CherryReduced X r a b hc → ℝ | ⟨.inl _⟩ => 0 | ⟨.inr _⟩ => cherryLenA r a b
   have hshift : ∀ {p q : CherryReduced X r a b hc}, p ≠ q →
       dist p q + wt p + wt q = dist (φ p) (φ q) := by
     intro p q hpq; rcases p with ⟨x⟩; rcases q with ⟨y⟩; cases x <;> cases y
-    · rename_i x y; change dist x.1 y.1 + 0 + 0 = dist x.1 y.1; ring
-    · rename_i x _; change dist x.1 a - cherryLenA r a b + 0 + cherryLenA r a b = dist x.1 a; ring
-    · rename_i _ y; change dist y.1 a - cherryLenA r a b + cherryLenA r a b + 0 = dist a y.1
-      rw [dist_comm a y.1]; ring
+    · rename_i x y; change dist x.val y.val + 0 + 0 = dist x.val y.val; ring
+    · rename_i x _; change dist x.val a - cherryLenA r a b + 0 + cherryLenA r a b =
+        dist x.val a; ring
+    · rename_i _ y; change dist y.val a - cherryLenA r a b + cherryLenA r a b + 0 = dist a y.val
+      rw [dist_comm a y.val]; ring
     · rename_i u₁ u₂; cases u₁; cases u₂; exact False.elim (hpq rfl)
   have hst' := hshift hst; have huv' := hshift huv
   have hsu' := hshift hsu; have htv' := hshift htv
@@ -634,7 +593,7 @@ private lemma exists_isMetricTree_vertex_isometry_aux :
                 if hxa : x = a then .inr false
                 else if hxb : x = b then .inr true else .inl ⟨x, hxa, hxb⟩
               left_inv := fun z ↦ by
-                rcases z with x | s; · simp [x.2.1, x.2.2]
+                rcases z with x | s; · simp [x.property.1, x.property.2]
                 · cases s <;> simp [hab.symm]
               right_inv := fun x ↦ by
                 by_cases hxa : x = a; · subst hxa; simp
@@ -761,7 +720,7 @@ theorem satisfiesFourPointCondition_iff_exists_isMetricTree_isometry
     have : Fact Γ.IsPreconnected := ⟨hΓ.isPreconnected⟩
     have : Fact Γ.HasPosInfEdgeLen := ⟨hΓ.hasPosInfEdgeLen⟩
     have : IsRealTree Γ.Point := Γ.isRealTree_of_isMetricTree hΓ
-    exact Isometry.satisfiesFourPointCondition (IsRealTree.satisfiesFourPointCondition Γ.Point) hf
+    exact hf.fourPointCondition (IsRealTree.fourPointCondition Γ.Point)
 
 /-- A finite pseudometric space $X$ in `Type u` satisfies Buneman's four-point condition if and
 only if it embeds isometrically into a nonempty $\mathbb{R}$-tree in `Type u`. -/
@@ -781,47 +740,26 @@ theorem satisfiesFourPointCondition_iff_exists_isRealTree_isometry
       fun x ↦ ULift.up (f x), Isometry.of_dist_eq fun x y ↦ hf.dist_eq x y⟩
   · rintro ⟨T, instM, -, instRT, f, hf⟩
     let _ := instM
-    exact Isometry.satisfiesFourPointCondition
-      (@IsRealTree.satisfiesFourPointCondition T instM instRT) hf
+    exact hf.fourPointCondition (@IsRealTree.fourPointCondition T instM instRT)
 
-/-- Concrete negative witness: the four quarter-turn points on the circumference-$4$ metric cycle
-`MetricGraph.cycleGraph 4 _` form a $4$-element metric space that violates
-`Metric.SatisfiesFourPointCondition` and therefore admits no isometric embedding into any
-$\mathbb{R}$-tree. -/
+/-- Concrete negative witness: the unit $4$-cycle metric `(SimpleGraph.cycleGraph 4).WeightedMetric`
+is a $4$-element metric space that violates `Metric.SatisfiesFourPointCondition` (i.e.
+`Metric.FourPointCondition`) and therefore admits no isometric embedding into any $\mathbb{R}$-tree.
+-/
 theorem exists_four_point_cycle_not_satisfiesFourPointCondition :
     ∃ (X : Type) (_ : MetricSpace X) (_ : Fintype X),
       Fintype.card X = 4 ∧ ¬ SatisfiesFourPointCondition X ∧
         ¬ ∃ (T : Type) (_ : MetricSpace T) (_ : Nonempty T) (_ : IsRealTree T)
           (f : X → T), Isometry f := by
-  have h4 : (0 : ℝ) < 4 := by norm_num
-  let C := MetricGraph.cycleGraph 4 h4
-  let p : Fin 4 → C.Point := fun i ↦ C.edgeMap 0 (i : ℝ)
-  have hmem : ∀ i : Fin 4, ((i : ℕ) : ℝ) ∈ Set.Icc (0 : ℝ) 4 := fun i ↦ by
-    fin_cases i <;> norm_num
-  have hp_inj : Function.Injective p := by
-    intro i j hij
-    have hd : dist (p i) (p j) = 0 := by rw [hij, dist_self]
-    have hd_calc := MetricGraph.dist_cycleGraph_edgeMap 4 h4 (hmem i) (hmem j)
-    change dist (p i) (p j) = _ at hd_calc; rw [hd] at hd_calc
-    fin_cases i <;> fin_cases j
-    all_goals first | rfl | (exfalso; norm_num at hd_calc)
-  let S : Set C.Point := Set.range p
-  let e : Fin 4 ≃ S := Equiv.ofInjective p hp_inj
-  let instFT : Fintype S := Fintype.ofEquiv (Fin 4) e
-  have hcard : @Fintype.card S instFT = 4 := by rw [← Fintype.card_congr e, Fintype.card_fin]
-  have hnot4 : ¬ SatisfiesFourPointCondition S := by
-    intro hS
-    have h := satisfiesFourPointCondition_iff.mp hS (e 0) (e 2) (e 1) (e 3)
-    simp only [Subtype.dist_eq] at h
-    have hd : ∀ i j : Fin 4, dist (p i) (p j) =
-        min |((j : ℕ) : ℝ) - ((i : ℕ) : ℝ)| (4 - |((j : ℕ) : ℝ) - ((i : ℕ) : ℝ)|) :=
-      fun i j ↦ MetricGraph.dist_cycleGraph_edgeMap 4 h4 (hmem i) (hmem j)
-    change dist (p 0) (p 2) + dist (p 1) (p 3) ≤
-      max (dist (p 0) (p 1) + dist (p 2) (p 3)) (dist (p 0) (p 3) + dist (p 1) (p 2)) at h
-    rw [hd 0 2, hd 1 3, hd 0 1, hd 2 3, hd 0 3, hd 1 2] at h; norm_num at h
-  have : Finite S := Finite.of_fintype S
-  exact ⟨S, inferInstance, instFT, hcard, hnot4, fun hemb ↦
-    hnot4 (satisfiesFourPointCondition_iff_exists_isRealTree_isometry.mpr hemb)⟩
+  let C := (SimpleGraph.cycleGraph 4).WeightedMetric (fun _ _ ↦ (1 : ℝ))
+    SimpleGraph.connected_cycleGraph_add_one
+    (SimpleGraph.isPosEdgeWeight_const (SimpleGraph.cycleGraph 4) one_pos)
+  let instFT : Fintype C := Fintype.ofEquiv (Fin 4) (SimpleGraph.toWeightedMetric _ _ _ _)
+  have hcard : @Fintype.card C instFT = 4 := by
+    rw [← Fintype.card_congr (SimpleGraph.toWeightedMetric _ _ _ _), Fintype.card_fin]
+  refine ⟨C, inferInstance, instFT, hcard, not_fourPointCondition_cycleGraph_four, ?_⟩
+  rintro ⟨T, instM, -, instRT, f, hf⟩
+  exact not_exists_isometry_isRealTree_cycleGraph_four ⟨T, instM, instRT, f, hf⟩
 
 /-- Concrete positive branching witness: the $4$-point star subset (center plus three unit-spoke
 tips) of `Metric.StarTree (Fin 3)` has cardinality $4$, satisfies

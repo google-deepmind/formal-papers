@@ -53,6 +53,12 @@ irreducibility and unique strictly positive unit Perron eigenvector
   `distAlphaSpectralRadius_le_maxTransmission`, `distAlphaSpectralRadius_top_fin_three`,
   `not_distAlphaSpectralRadius_pos_fin_one`,
   `not_forall_pos_eigenvector_distAlphaMatrix_one_pathGraph_three`.
+
+## References
+
+* Iswar Mahato, M. Rajesh Kannan, *A note on the distance and distance signless Laplacian
+  spectral radius of complements of trees*, arXiv:2306.05155 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -780,7 +786,7 @@ theorem not_forall_pos_eigenvector_distAlphaMatrix_one_pathGraph_three :
   constructor
   · intro hirr
     let _ : Quiver (Fin 3) := ((pathGraph 3).distAlphaMatrix 1).toQuiver
-    obtain ⟨p, _⟩ := hirr.2 0 1
+    obtain ⟨p, _⟩ := hirr.connected 0 1
     have hstep : ∀ {a b : Fin 3}, a ≠ b → IsEmpty (a ⟶ b) := fun {a b} hab ↦
       ⟨fun e ↦ by
         have hpos := e.down

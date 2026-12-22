@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.GroupTheory.Semigroup.GeneralizedGroup.Defs
+public import PaperLib.GroupTheory.Semigroup.ReesMatrix
 public import Mathlib.Algebra.Group.Equiv.Defs
 public import Mathlib.Algebra.Group.Int.Defs
 public import Mathlib.Algebra.Group.PUnit
@@ -11,12 +12,12 @@ public import Mathlib.Algebra.Group.TypeTags.Basic
 # Products, Rees Matrix Generalized Groups, and Examples
 
 This module develops standard constructions and concrete models of generalized groups:
-Cartesian products, isomorphism transfer along `MulEquiv`, Rees matrix semigroups without zero
-`PaperLib.ReesMatrixGroup H I Λ p` over groups $H$ (which realize all completely simple semigroups
-up to isomorphism), the explicit isomorphism $G_{(i, g, \lambda)} \simeq^* H$ on every
-local-identity fiber, the sandwich-matrix factorization criterion for normality of
-`PaperLib.ReesMatrixGroup H I Λ p`, and concrete examples distinguishing ordinary groups,
-normal generalized groups, and non-normal generalized groups.
+Cartesian products, isomorphism transfer along `MulEquiv`, the generalized group structure on the
+canonical Rees matrix semigroup without zero `Semigroup.ReesMatrix H I Λ p` over a group $H$
+(which realizes all completely simple semigroups up to isomorphism), the explicit isomorphism
+$G_{(i, g, \lambda)} \simeq^* H$ on every local-identity fiber, the sandwich-matrix factorization
+criterion for normality of `Semigroup.ReesMatrix H I Λ p`, and concrete examples distinguishing
+ordinary groups, normal generalized groups, and non-normal generalized groups.
 
 ## Main declarations
 
@@ -26,13 +27,19 @@ normal generalized groups, and non-normal generalized groups.
 - `PaperLib.MulEquiv.isGeneralizedGroup`, `PaperLib.MulEquiv.isGeneralizedGroup_iff`,
   `PaperLib.MulEquiv.isNormal_iff`: invariance of generalized group structure and normality under
   multiplicative equivalences.
-- `PaperLib.ReesMatrixGroup`, `PaperLib.ReesMatrixGroup.instSemigroup`,
-  `PaperLib.ReesMatrixGroup.instIsGeneralizedGroup`, `PaperLib.ReesMatrixGroup.localId_mk`,
-  `PaperLib.ReesMatrixGroup.inv_mk`, `PaperLib.ReesMatrixGroup.fiberMulEquiv`: Rees matrix
-  semigroups without zero $(i, g, \lambda) \cdot (j, h, \mu) = (i, g p_{\lambda j} h, \mu)$, their
-  local identities and inverses over a group $H$, and the fiber group isomorphism with $H$.
-- `PaperLib.GeneralizedGroup.isNormal_reesMatrixGroup_iff`: normality characterization
-  $p_{\mu i} = p_{\mu j} p_{\lambda j}^{-1} p_{\lambda i}$ of `PaperLib.ReesMatrixGroup H I Λ p`.
+- `PaperLib.Semigroup.ReesMatrix.instNontrivialOfRow`,
+  `PaperLib.Semigroup.ReesMatrix.instNontrivialOfCol`,
+  `PaperLib.Semigroup.ReesMatrix.instIsGeneralizedGroup`,
+  `PaperLib.Semigroup.ReesMatrix.localId_mk`, `PaperLib.Semigroup.ReesMatrix.inv_mk`,
+  `PaperLib.Semigroup.ReesMatrix.fiberMulEquiv`,
+  `PaperLib.Semigroup.ReesMatrix.fiberMulEquiv_apply`,
+  `PaperLib.Semigroup.ReesMatrix.coe_fiberMulEquiv_symm_apply`: nontriviality instances,
+  generalized group structure, local identities and inverses over a group $H$, and fiber group
+  isomorphism with $H$ for `Semigroup.ReesMatrix`.
+- `PaperLib.GeneralizedGroup.isNormal_reesMatrix_iff`,
+  `PaperLib.GeneralizedGroup.isNormal_reesMatrixGroup_iff`: normality characterization
+  $p_{\mu i} = p_{\mu j} p_{\lambda j}^{-1} p_{\lambda i}$ of `Semigroup.ReesMatrix H I Λ p`
+  (with legacy `PaperLib.ReesMatrixGroup.*` compatibility aliases).
 - `PaperLib.GeneralizedGroup.RectBandBool`, `PaperLib.GeneralizedGroup.isNormal_rectBandBool`,
   `PaperLib.GeneralizedGroup.exists_localId_ne_rectBandBool`,
   `PaperLib.GeneralizedGroup.not_comm_rectBandBool`, `PaperLib.GeneralizedGroup.TwistedIntRees`,
@@ -48,6 +55,8 @@ normal generalized groups, and non-normal generalized groups.
 - J. M. Howie, *Fundamentals of Semigroup Theory*, Oxford Univ. Press (1995),
   `doi:10.1093/oso/9780198511946.001.0001`.
 - M. R. Molaei, *Generalized groups*, Buletinul Institutului Politehnic din Iaşi, Secția I (1999).
+* Gheorghe Ivan, *On three generalizations of the group concept: groupoid, generalized group and
+  almost groupoid*, arXiv:2510.27652 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -169,100 +178,42 @@ theorem MulEquiv.isNormal_iff {G H : Type*} [Semigroup G] [IsGeneralizedGroup G]
     simpa only [map_mul, GeneralizedGroup.map_localId] using hH (e a) (e b)
 
 
+namespace Semigroup.ReesMatrix
 
-/-- The **Rees matrix semigroup without zero** $\mathcal{M}(H; I, \Lambda; P)$ over a carrier $H$,
-row index type $I$, column index type $\Lambda$, and $\Lambda \times I$ sandwich matrix
-$p : \Lambda \to I \to H$, with multiplication
-$(i, g, \lambda) \cdot (j, h, \mu) = (i, g \cdot p_{\lambda j} \cdot h, \mu)$. -/
-@[ext]
-structure ReesMatrixGroup (H I Λ : Type*) (p : Λ → I → H) where
-  /-- The row index in $I$. -/
-  row : I
-  /-- The central entry in $H$. -/
-  val : H
-  /-- The column index in $\Lambda$. -/
-  col : Λ
-
-namespace ReesMatrixGroup
-
-section
+section Nontrivial
 
 variable {H I Λ : Type*} {p : Λ → I → H}
 
-/-- `ReesMatrixGroup H I Λ p` is nontrivial when `I` is nontrivial and `H`, `Λ` are nonempty. -/
+/-- `Semigroup.ReesMatrix H I Λ p` is nontrivial when `I` is nontrivial and `H`, `Λ` are
+nonempty. -/
 instance instNontrivialOfRow [Nontrivial I] [Nonempty H] [Nonempty Λ] :
-    Nontrivial (ReesMatrixGroup H I Λ p) :=
+    Nontrivial (_root_.Semigroup.ReesMatrix H I Λ p) :=
   let ⟨i, j, hij⟩ := ‹Nontrivial I›.exists_pair_ne
   let ⟨g⟩ := ‹Nonempty H›
   let ⟨l⟩ := ‹Nonempty Λ›
-  ⟨⟨i, g, l⟩, ⟨j, g, l⟩, fun h ↦ hij (congrArg row h)⟩
+  ⟨⟨i, g, l⟩, ⟨j, g, l⟩, fun h ↦ hij (congrArg _root_.Semigroup.ReesMatrix.row h)⟩
 
-/-- `ReesMatrixGroup H I Λ p` is nontrivial when `H` is nontrivial and `I`, `Λ` are nonempty. -/
-instance instNontrivialOfVal [Nontrivial H] [Nonempty I] [Nonempty Λ] :
-    Nontrivial (ReesMatrixGroup H I Λ p) :=
-  let ⟨g, h, hgh⟩ := ‹Nontrivial H›.exists_pair_ne
-  let ⟨i⟩ := ‹Nonempty I›
-  let ⟨l⟩ := ‹Nonempty Λ›
-  ⟨⟨i, g, l⟩, ⟨i, h, l⟩, fun h' ↦ hgh (congrArg val h')⟩
-
-/-- `ReesMatrixGroup H I Λ p` is nontrivial when `Λ` is nontrivial and `H`, `I` are nonempty. -/
+/-- `Semigroup.ReesMatrix H I Λ p` is nontrivial when `Λ` is nontrivial and `H`, `I` are
+nonempty. -/
 instance instNontrivialOfCol [Nontrivial Λ] [Nonempty H] [Nonempty I] :
-    Nontrivial (ReesMatrixGroup H I Λ p) :=
+    Nontrivial (_root_.Semigroup.ReesMatrix H I Λ p) :=
   let ⟨l, m, hlm⟩ := ‹Nontrivial Λ›.exists_pair_ne
   let ⟨g⟩ := ‹Nonempty H›
   let ⟨i⟩ := ‹Nonempty I›
-  ⟨⟨i, g, l⟩, ⟨i, g, m⟩, fun h ↦ hlm (congrArg col h)⟩
+  ⟨⟨i, g, l⟩, ⟨i, g, m⟩, fun h ↦ hlm (congrArg _root_.Semigroup.ReesMatrix.col h)⟩
 
-end
-
-section
-
-variable {H I Λ : Type*} {p : Λ → I → H} [Semigroup H]
-
-/-- Semigroup structure on `ReesMatrixGroup H I Λ p` given by sandwich multiplication
-$(i, g, \lambda) \cdot (j, h, \mu) = (i, g \cdot p_{\lambda j} \cdot h, \mu)$. -/
-instance instSemigroup : Semigroup (ReesMatrixGroup H I Λ p) where
-  mul x y := ⟨x.row, x.val * p x.col y.row * y.val, y.col⟩
-  mul_assoc x y z :=
-    ReesMatrixGroup.ext rfl
-      (by
-        change (x.val * p x.col y.row * y.val) * p y.col z.row * z.val =
-          x.val * p x.col y.row * (y.val * p y.col z.row * z.val)
-        simp only [mul_assoc])
-      rfl
-
-lemma mul_def (x y : ReesMatrixGroup H I Λ p) :
-    x * y = ⟨x.row, x.val * p x.col y.row * y.val, y.col⟩ :=
-  rfl
-
-@[simp, grind =]
-theorem mul_row (x y : ReesMatrixGroup H I Λ p) : (x * y).row = x.row :=
-  rfl
-
-@[simp, grind =]
-theorem mul_val (x y : ReesMatrixGroup H I Λ p) :
-    (x * y).val = x.val * p x.col y.row * y.val :=
-  rfl
-
-@[simp, grind =]
-theorem mul_col (x y : ReesMatrixGroup H I Λ p) : (x * y).col = y.col :=
-  rfl
-
-@[simp, grind =]
-theorem mk_mul_mk (i j : I) (g h : H) (l m : Λ) :
-    (⟨i, g, l⟩ : ReesMatrixGroup H I Λ p) * ⟨j, h, m⟩ = ⟨i, g * p l j * h, m⟩ :=
-  rfl
-
-end
+end Nontrivial
 
 section
 
 variable {H I Λ : Type*} {p : Λ → I → H} [Group H] [Nonempty I] [Nonempty Λ]
 
-/-- Every Rees matrix semigroup without zero over a group $H$ and nonempty index types $I, \Lambda$
-is a generalized group, with local identity $(i, p_{\lambda i}^{-1}, \lambda)$ and local inverse
-$(i, p_{\lambda i}^{-1} g^{-1} p_{\lambda i}^{-1}, \lambda)$ for $(i, g, \lambda)$. -/
-instance instIsGeneralizedGroup : IsGeneralizedGroup (ReesMatrixGroup H I Λ p) where
+/-- Every Rees matrix semigroup without zero over a group $H$ and nonempty index types
+$I, \Lambda$ is a generalized group, with local identity $(i, p_{\lambda i}^{-1}, \lambda)$
+and local inverse $(i, p_{\lambda i}^{-1} g^{-1} p_{\lambda i}^{-1}, \lambda)$ for
+$(i, g, \lambda)$. -/
+instance instIsGeneralizedGroup :
+    IsGeneralizedGroup (_root_.Semigroup.ReesMatrix H I Λ p) where
   nonempty' :=
     let ⟨i⟩ := ‹Nonempty I›
     let ⟨l⟩ := ‹Nonempty Λ›
@@ -272,10 +223,11 @@ instance instIsGeneralizedGroup : IsGeneralizedGroup (ReesMatrixGroup H I Λ p) 
     · ext <;> simp
     · ext <;> simp
     · rintro ⟨j, h, m⟩ ⟨hxe, hex⟩
-      have hm : m = x.col := congrArg col hxe
-      have hj : j = x.row := congrArg row hex
+      have hm : m = x.col := congrArg _root_.Semigroup.ReesMatrix.col hxe
+      have hj : j = x.row := congrArg _root_.Semigroup.ReesMatrix.row hex
       subst hm hj
-      have hval : x.val * p x.col x.row * h = x.val := congrArg val hxe
+      have hval : x.val * p x.col x.row * h = x.val :=
+        congrArg _root_.Semigroup.ReesMatrix.val hxe
       have hph : p x.col x.row * h = 1 :=
         mul_left_cancel (a := x.val) (by simpa only [mul_assoc, mul_one] using hval)
       have hh : h = (p x.col x.row)⁻¹ := eq_inv_of_mul_eq_one_right hph
@@ -288,43 +240,47 @@ instance instIsGeneralizedGroup : IsGeneralizedGroup (ReesMatrixGroup H I Λ p) 
     · ext <;> simp [mul_assoc]
     · ext <;> simp [mul_assoc]
 
-/-- Local identity formula in `ReesMatrixGroup H I Λ p`:
+/-- Local identity formula in `Semigroup.ReesMatrix H I Λ p`:
 $e(i, g, \lambda) = (i, p_{\lambda i}^{-1}, \lambda)$. -/
 @[simp, grind =]
 theorem localId_mk (i : I) (g : H) (l : Λ) :
-    GeneralizedGroup.localId (⟨i, g, l⟩ : ReesMatrixGroup H I Λ p) = ⟨i, (p l i)⁻¹, l⟩ := by
+    GeneralizedGroup.localId (⟨i, g, l⟩ : _root_.Semigroup.ReesMatrix H I Λ p) =
+      ⟨i, (p l i)⁻¹, l⟩ := by
   refine (GeneralizedGroup.localId_unique ?_ ?_).symm
   · ext <;> simp
   · ext <;> simp
 
-/-- Local inverse formula in `ReesMatrixGroup H I Λ p`:
+/-- Local inverse formula in `Semigroup.ReesMatrix H I Λ p`:
 $(i, g, \lambda)^{-1} = (i, p_{\lambda i}^{-1} g^{-1} p_{\lambda i}^{-1}, \lambda)$. -/
 @[simp, grind =]
 theorem inv_mk (i : I) (g : H) (l : Λ) :
-    GeneralizedGroup.inv (⟨i, g, l⟩ : ReesMatrixGroup H I Λ p) =
+    GeneralizedGroup.inv (⟨i, g, l⟩ : _root_.Semigroup.ReesMatrix H I Λ p) =
       ⟨i, (p l i)⁻¹ * g⁻¹ * (p l i)⁻¹, l⟩ := by
   refine (GeneralizedGroup.inv_unique ?_ ?_).symm
   · ext <;> simp [mul_assoc]
   · ext <;> simp [mul_assoc]
 
-/-- Every local-identity fiber $G_{(i, g, \lambda)}$ of `ReesMatrixGroup H I Λ p` is
+/-- Every local-identity fiber $G_{(i, g, \lambda)}$ of `Semigroup.ReesMatrix H I Λ p` is
 multiplicatively isomorphic to the structure group $H$ via $(i, u, \lambda) \mapsto u \cdot p_{l i}$
 and $h \mapsto (i, h \cdot p_{l i}^{-1}, \lambda)$. -/
 @[expose] noncomputable def fiberMulEquiv (i : I) (g : H) (l : Λ) :
-    GeneralizedGroup.Fiber (⟨i, g, l⟩ : ReesMatrixGroup H I Λ p) ≃* H where
-  toFun x := (x : ReesMatrixGroup H I Λ p).val * p l i
+    GeneralizedGroup.Fiber (⟨i, g, l⟩ : _root_.Semigroup.ReesMatrix H I Λ p) ≃* H where
+  toFun x := (x : _root_.Semigroup.ReesMatrix H I Λ p).val * p l i
   invFun h :=
     GeneralizedGroup.Fiber.mk ⟨i, h * (p l i)⁻¹, l⟩ (by simp)
   left_inv x := by
-    have hloc : GeneralizedGroup.localId (x : ReesMatrixGroup H I Λ p) =
-        GeneralizedGroup.localId (⟨i, g, l⟩ : ReesMatrixGroup H I Λ p) :=
+    have hloc : GeneralizedGroup.localId (x : _root_.Semigroup.ReesMatrix H I Λ p) =
+        GeneralizedGroup.localId (⟨i, g, l⟩ : _root_.Semigroup.ReesMatrix H I Λ p) :=
       GeneralizedGroup.Fiber.localId_coe x
-    have hx_eq : (x : ReesMatrixGroup H I Λ p) =
-        ⟨(x : ReesMatrixGroup H I Λ p).row, (x : ReesMatrixGroup H I Λ p).val,
-          (x : ReesMatrixGroup H I Λ p).col⟩ := rfl
+    have hx_eq : (x : _root_.Semigroup.ReesMatrix H I Λ p) =
+        ⟨(x : _root_.Semigroup.ReesMatrix H I Λ p).row,
+          (x : _root_.Semigroup.ReesMatrix H I Λ p).val,
+          (x : _root_.Semigroup.ReesMatrix H I Λ p).col⟩ := rfl
     rw [hx_eq, localId_mk, localId_mk] at hloc
-    have hrow : (x : ReesMatrixGroup H I Λ p).row = i := congrArg row hloc
-    have hcol : (x : ReesMatrixGroup H I Λ p).col = l := congrArg col hloc
+    have hrow : (x : _root_.Semigroup.ReesMatrix H I Λ p).row = i :=
+      congrArg _root_.Semigroup.ReesMatrix.row hloc
+    have hcol : (x : _root_.Semigroup.ReesMatrix H I Λ p).col = l :=
+      congrArg _root_.Semigroup.ReesMatrix.col hloc
     apply GeneralizedGroup.Fiber.ext
     ext
     · exact hrow.symm
@@ -332,35 +288,167 @@ and $h \mapsto (i, h \cdot p_{l i}^{-1}, \lambda)$. -/
     · exact hcol.symm
   right_inv h := by simp
   map_mul' x y := by
-    have hloc : GeneralizedGroup.localId (x : ReesMatrixGroup H I Λ p) =
-        GeneralizedGroup.localId (⟨i, g, l⟩ : ReesMatrixGroup H I Λ p) :=
+    have hloc : GeneralizedGroup.localId (x : _root_.Semigroup.ReesMatrix H I Λ p) =
+        GeneralizedGroup.localId (⟨i, g, l⟩ : _root_.Semigroup.ReesMatrix H I Λ p) :=
       GeneralizedGroup.Fiber.localId_coe x
-    have hx_eq : (x : ReesMatrixGroup H I Λ p) =
-        ⟨(x : ReesMatrixGroup H I Λ p).row, (x : ReesMatrixGroup H I Λ p).val,
-          (x : ReesMatrixGroup H I Λ p).col⟩ := rfl
+    have hx_eq : (x : _root_.Semigroup.ReesMatrix H I Λ p) =
+        ⟨(x : _root_.Semigroup.ReesMatrix H I Λ p).row,
+          (x : _root_.Semigroup.ReesMatrix H I Λ p).val,
+          (x : _root_.Semigroup.ReesMatrix H I Λ p).col⟩ := rfl
     rw [hx_eq, localId_mk, localId_mk] at hloc
-    have hxcol : (x : ReesMatrixGroup H I Λ p).col = l := congrArg col hloc
-    have hy_loc : GeneralizedGroup.localId (y : ReesMatrixGroup H I Λ p) =
-        GeneralizedGroup.localId (⟨i, g, l⟩ : ReesMatrixGroup H I Λ p) :=
+    have hxcol : (x : _root_.Semigroup.ReesMatrix H I Λ p).col = l :=
+      congrArg _root_.Semigroup.ReesMatrix.col hloc
+    have hy_loc : GeneralizedGroup.localId (y : _root_.Semigroup.ReesMatrix H I Λ p) =
+        GeneralizedGroup.localId (⟨i, g, l⟩ : _root_.Semigroup.ReesMatrix H I Λ p) :=
       GeneralizedGroup.Fiber.localId_coe y
-    have hy_eq : (y : ReesMatrixGroup H I Λ p) =
-        ⟨(y : ReesMatrixGroup H I Λ p).row, (y : ReesMatrixGroup H I Λ p).val,
-          (y : ReesMatrixGroup H I Λ p).col⟩ := rfl
+    have hy_eq : (y : _root_.Semigroup.ReesMatrix H I Λ p) =
+        ⟨(y : _root_.Semigroup.ReesMatrix H I Λ p).row,
+          (y : _root_.Semigroup.ReesMatrix H I Λ p).val,
+          (y : _root_.Semigroup.ReesMatrix H I Λ p).col⟩ := rfl
     rw [hy_eq, localId_mk, localId_mk] at hy_loc
-    have hyrow : (y : ReesMatrixGroup H I Λ p).row = i := congrArg row hy_loc
+    have hyrow : (y : _root_.Semigroup.ReesMatrix H I Λ p).row = i :=
+      congrArg _root_.Semigroup.ReesMatrix.row hy_loc
     simp [GeneralizedGroup.Fiber.coe_mul, hxcol, hyrow, mul_assoc]
 
 @[simp, grind =]
 theorem fiberMulEquiv_apply (i : I) (g : H) (l : Λ)
-    (x : GeneralizedGroup.Fiber (⟨i, g, l⟩ : ReesMatrixGroup H I Λ p)) :
-    fiberMulEquiv i g l x = (x : ReesMatrixGroup H I Λ p).val * p l i :=
+    (x : GeneralizedGroup.Fiber (⟨i, g, l⟩ : _root_.Semigroup.ReesMatrix H I Λ p)) :
+    fiberMulEquiv i g l x = (x : _root_.Semigroup.ReesMatrix H I Λ p).val * p l i :=
   rfl
 
 @[simp, grind =]
 theorem coe_fiberMulEquiv_symm_apply (i : I) (g : H) (l : Λ) (h : H) :
     (((fiberMulEquiv i g l).symm h :
-      GeneralizedGroup.Fiber (⟨i, g, l⟩ : ReesMatrixGroup H I Λ p)) :
-      ReesMatrixGroup H I Λ p) = ⟨i, h * (p l i)⁻¹, l⟩ :=
+      GeneralizedGroup.Fiber (⟨i, g, l⟩ : _root_.Semigroup.ReesMatrix H I Λ p)) :
+      _root_.Semigroup.ReesMatrix H I Λ p) = ⟨i, h * (p l i)⁻¹, l⟩ :=
+  rfl
+
+end
+
+end Semigroup.ReesMatrix
+
+/-- Legacy alias for `Semigroup.ReesMatrix`. -/
+abbrev ReesMatrixGroup (H I Λ : Type*) (p : Λ → I → H) : Type _ :=
+  _root_.Semigroup.ReesMatrix H I Λ p
+
+namespace ReesMatrixGroup
+
+/-- Constructor alias for `Semigroup.ReesMatrix.mk`. -/
+abbrev mk {H I Λ : Type*} {p : Λ → I → H} (row : I) (val : H) (col : Λ) :
+    ReesMatrixGroup H I Λ p :=
+  _root_.Semigroup.ReesMatrix.mk row val col
+
+/-- The row index in $I$. -/
+abbrev row {H I Λ : Type*} {p : Λ → I → H} : ReesMatrixGroup H I Λ p → I :=
+  _root_.Semigroup.ReesMatrix.row
+
+/-- The central entry in $H$. -/
+abbrev val {H I Λ : Type*} {p : Λ → I → H} : ReesMatrixGroup H I Λ p → H :=
+  _root_.Semigroup.ReesMatrix.val
+
+/-- The column index in $\Lambda$. -/
+abbrev col {H I Λ : Type*} {p : Λ → I → H} : ReesMatrixGroup H I Λ p → Λ :=
+  _root_.Semigroup.ReesMatrix.col
+
+/-- Extensionality for `ReesMatrixGroup H I Λ p`. -/
+theorem ext {H I Λ : Type*} {p : Λ → I → H} {x y : ReesMatrixGroup H I Λ p} :
+    row x = row y → val x = val y → col x = col y → x = y :=
+  _root_.Semigroup.ReesMatrix.ext
+
+/-- Extensionality characterization for `ReesMatrixGroup H I Λ p`. -/
+theorem ext_iff {H I Λ : Type*} {p : Λ → I → H} {x y : ReesMatrixGroup H I Λ p} :
+    x = y ↔ row x = row y ∧ val x = val y ∧ col x = col y :=
+  _root_.Semigroup.ReesMatrix.ext_iff
+
+/-- `ReesMatrixGroup H I Λ p` is nontrivial when `I` is nontrivial and `H`, `Λ` are nonempty. -/
+theorem instNontrivialOfRow {H I Λ : Type*} {p : Λ → I → H}
+    [Nontrivial I] [Nonempty H] [Nonempty Λ] : Nontrivial (ReesMatrixGroup H I Λ p) :=
+  PaperLib.Semigroup.ReesMatrix.instNontrivialOfRow
+
+/-- `ReesMatrixGroup H I Λ p` is nontrivial when `H` is nontrivial and `I`, `Λ` are nonempty. -/
+theorem instNontrivialOfVal {H I Λ : Type*} {p : Λ → I → H}
+    [Nontrivial H] [Nonempty I] [Nonempty Λ] : Nontrivial (ReesMatrixGroup H I Λ p) :=
+  _root_.Semigroup.ReesMatrix.instNontrivialVal
+
+/-- `ReesMatrixGroup H I Λ p` is nontrivial when `Λ` is nontrivial and `H`, `I` are nonempty. -/
+theorem instNontrivialOfCol {H I Λ : Type*} {p : Λ → I → H}
+    [Nontrivial Λ] [Nonempty H] [Nonempty I] : Nontrivial (ReesMatrixGroup H I Λ p) :=
+  PaperLib.Semigroup.ReesMatrix.instNontrivialOfCol
+
+/-- Semigroup structure on `ReesMatrixGroup H I Λ p` given by sandwich multiplication
+$(i, g, \lambda) \cdot (j, h, \mu) = (i, g \cdot p_{\lambda j} \cdot h, \mu)$. -/
+abbrev instSemigroup {H I Λ : Type*} {p : Λ → I → H} [Semigroup H] :
+    Semigroup (ReesMatrixGroup H I Λ p) :=
+  _root_.Semigroup.ReesMatrix.instSemigroup
+
+/-- Definitional multiplication formula for `ReesMatrixGroup H I Λ p`. -/
+theorem mul_def {H I Λ : Type*} {p : Λ → I → H} [Semigroup H]
+    (x y : ReesMatrixGroup H I Λ p) :
+    x * y = mk (row x) (val x * p (col x) (row y) * val y) (col y) :=
+  rfl
+
+/-- Row projection of a product in `ReesMatrixGroup H I Λ p`. -/
+theorem mul_row {H I Λ : Type*} {p : Λ → I → H} [Semigroup H]
+    (x y : ReesMatrixGroup H I Λ p) : row (x * y) = row x :=
+  rfl
+
+/-- Central entry of a product in `ReesMatrixGroup H I Λ p`. -/
+theorem mul_val {H I Λ : Type*} {p : Λ → I → H} [Semigroup H]
+    (x y : ReesMatrixGroup H I Λ p) :
+    val (x * y) = val x * p (col x) (row y) * val y :=
+  rfl
+
+/-- Column projection of a product in `ReesMatrixGroup H I Λ p`. -/
+theorem mul_col {H I Λ : Type*} {p : Λ → I → H} [Semigroup H]
+    (x y : ReesMatrixGroup H I Λ p) : col (x * y) = col y :=
+  rfl
+
+/-- Multiplication of explicit triples in `ReesMatrixGroup H I Λ p`. -/
+theorem mk_mul_mk {H I Λ : Type*} {p : Λ → I → H} [Semigroup H]
+    (i j : I) (g h : H) (l m : Λ) :
+    (mk i g l : ReesMatrixGroup H I Λ p) * mk j h m = mk i (g * p l j * h) m :=
+  rfl
+
+section
+
+variable {H I Λ : Type*} {p : Λ → I → H} [Group H] [Nonempty I] [Nonempty Λ]
+
+/-- Every Rees matrix semigroup without zero over a group $H$ and nonempty index types
+$I, \Lambda$ is a generalized group. -/
+theorem instIsGeneralizedGroup : IsGeneralizedGroup (ReesMatrixGroup H I Λ p) :=
+  PaperLib.Semigroup.ReesMatrix.instIsGeneralizedGroup
+
+/-- Local identity formula in `ReesMatrixGroup H I Λ p`:
+$e(i, g, \lambda) = (i, p_{\lambda i}^{-1}, \lambda)$. -/
+theorem localId_mk (i : I) (g : H) (l : Λ) :
+    GeneralizedGroup.localId (mk i g l : ReesMatrixGroup H I Λ p) = mk i (p l i)⁻¹ l :=
+  PaperLib.Semigroup.ReesMatrix.localId_mk i g l
+
+/-- Local inverse formula in `ReesMatrixGroup H I Λ p`:
+$(i, g, \lambda)^{-1} = (i, p_{\lambda i}^{-1} g^{-1} p_{\lambda i}^{-1}, \lambda)$. -/
+theorem inv_mk (i : I) (g : H) (l : Λ) :
+    GeneralizedGroup.inv (mk i g l : ReesMatrixGroup H I Λ p) =
+      mk i ((p l i)⁻¹ * g⁻¹ * (p l i)⁻¹) l :=
+  PaperLib.Semigroup.ReesMatrix.inv_mk i g l
+
+/-- Every local-identity fiber $G_{(i, g, \lambda)}$ of `ReesMatrixGroup H I Λ p` is
+multiplicatively isomorphic to the structure group $H$ via $(i, u, \lambda) \mapsto u \cdot p_{l i}$
+and $h \mapsto (i, h \cdot p_{l i}^{-1}, \lambda)$. -/
+noncomputable abbrev fiberMulEquiv (i : I) (g : H) (l : Λ) :
+    GeneralizedGroup.Fiber (mk i g l : ReesMatrixGroup H I Λ p) ≃* H :=
+  PaperLib.Semigroup.ReesMatrix.fiberMulEquiv i g l
+
+/-- Forward evaluation of `ReesMatrixGroup.fiberMulEquiv`. -/
+theorem fiberMulEquiv_apply (i : I) (g : H) (l : Λ)
+    (x : GeneralizedGroup.Fiber (mk i g l : ReesMatrixGroup H I Λ p)) :
+    fiberMulEquiv i g l x = val (x : ReesMatrixGroup H I Λ p) * p l i :=
+  rfl
+
+/-- Inverse evaluation of `ReesMatrixGroup.fiberMulEquiv`. -/
+theorem coe_fiberMulEquiv_symm_apply (i : I) (g : H) (l : Λ) (h : H) :
+    (((fiberMulEquiv i g l).symm h :
+      GeneralizedGroup.Fiber (mk i g l : ReesMatrixGroup H I Λ p)) :
+      ReesMatrixGroup H I Λ p) = mk i (h * (p l i)⁻¹) l :=
   rfl
 
 end
@@ -370,48 +458,59 @@ end ReesMatrixGroup
 namespace GeneralizedGroup
 
 /-- Sandwich-matrix criterion for normality of a Rees matrix generalized group:
-`ReesMatrixGroup H I Λ p` is normal if and only if
+`Semigroup.ReesMatrix H I Λ p` is normal if and only if
 $p_{\mu i} = p_{\mu j} \cdot p_{\lambda j}^{-1} \cdot p_{\lambda i}$ for all
-$i, j \in I$ and $\lambda, \mu \in \Lambda$ (i.e. $e(x)$ forms a rectangular band of idempotents).
--/
-theorem isNormal_reesMatrixGroup_iff {H I Λ : Type*} {p : Λ → I → H} [Group H]
+$i, j \in I$ and $\lambda, \mu \in \Lambda$ (i.e. $e(x)$ forms a rectangular band of
+idempotents). -/
+theorem isNormal_reesMatrix_iff {H I Λ : Type*} {p : Λ → I → H} [Group H]
     [Nonempty I] [Nonempty Λ] :
-    IsNormal (ReesMatrixGroup H I Λ p) ↔ ∀ i j l m, p m i = p m j * (p l j)⁻¹ * p l i := by
+    IsNormal (_root_.Semigroup.ReesMatrix H I Λ p) ↔
+      ∀ i j l m, p m i = p m j * (p l j)⁻¹ * p l i := by
   rw [isNormal_iff]
   refine ⟨fun hN i j l m ↦ ?_, fun hp a b ↦ ?_⟩
-  · have h := congrArg ReesMatrixGroup.val
-      (hN (⟨i, 1, l⟩ : ReesMatrixGroup H I Λ p) ⟨j, 1, m⟩)
-    simp only [ReesMatrixGroup.mk_mul_mk, ReesMatrixGroup.localId_mk] at h
+  · have h := congrArg _root_.Semigroup.ReesMatrix.val
+      (hN (⟨i, 1, l⟩ : _root_.Semigroup.ReesMatrix H I Λ p) ⟨j, 1, m⟩)
+    simp only [_root_.Semigroup.ReesMatrix.mk_mul_mk,
+      PaperLib.Semigroup.ReesMatrix.localId_mk] at h
     have hinv := congrArg Inv.inv h
     simpa only [mul_inv_rev, _root_.inv_inv, ← mul_assoc] using hinv
   · rcases a with ⟨i, g, l⟩
     rcases b with ⟨j, h, m⟩
     ext
     · simp
-    · simp only [ReesMatrixGroup.mk_mul_mk, ReesMatrixGroup.localId_mk, hp i j l m,
+    · simp only [_root_.Semigroup.ReesMatrix.mk_mul_mk,
+        PaperLib.Semigroup.ReesMatrix.localId_mk, hp i j l m,
         mul_inv_rev, _root_.inv_inv, mul_assoc]
     · simp
 
-/-- The $2 \times 2$ rectangular band `ReesMatrixGroup Unit Bool Bool (fun _ _ ↦ ())`, providing a
-canonical nontrivial normal generalized group that is neither commutative nor an ordinary group. -/
+/-- Sandwich-matrix criterion for normality of `ReesMatrixGroup H I Λ p`. -/
+theorem isNormal_reesMatrixGroup_iff {H I Λ : Type*} {p : Λ → I → H} [Group H]
+    [Nonempty I] [Nonempty Λ] :
+    IsNormal (ReesMatrixGroup H I Λ p) ↔ ∀ i j l m, p m i = p m j * (p l j)⁻¹ * p l i :=
+  isNormal_reesMatrix_iff
+
+/-- The $2 \times 2$ rectangular band `Semigroup.ReesMatrix Unit Bool Bool (fun _ _ ↦ ())`,
+providing a canonical nontrivial normal generalized group that is neither commutative nor an
+ordinary group. -/
 abbrev RectBandBool : Type :=
-  ReesMatrixGroup Unit Bool Bool (fun _ _ ↦ ())
+  _root_.Semigroup.ReesMatrix Unit Bool Bool (fun _ _ ↦ ())
 
 /-- `RectBandBool` is a normal generalized group. -/
 theorem isNormal_rectBandBool : IsNormal RectBandBool :=
-  isNormal_reesMatrixGroup_iff.mpr fun _ _ _ _ ↦ rfl
+  isNormal_reesMatrix_iff.mpr fun _ _ _ _ ↦ rfl
 
 /-- `RectBandBool` has distinct local identities, hence does not arise from an ordinary group. -/
 theorem exists_localId_ne_rectBandBool : ∃ a b : RectBandBool, localId a ≠ localId b := by
   refine ⟨⟨false, (), false⟩, ⟨true, (), false⟩, ?_⟩
-  rw [ReesMatrixGroup.localId_mk, ReesMatrixGroup.localId_mk]
+  rw [PaperLib.Semigroup.ReesMatrix.localId_mk, PaperLib.Semigroup.ReesMatrix.localId_mk]
   intro h
-  exact Bool.false_ne_true (congrArg ReesMatrixGroup.row h)
+  exact Bool.false_ne_true (congrArg _root_.Semigroup.ReesMatrix.row h)
 
 /-- `RectBandBool` is noncommutative. -/
 theorem not_comm_rectBandBool : ¬ ∀ a b : RectBandBool, a * b = b * a := by
   intro hcomm
-  have h := congrArg ReesMatrixGroup.row (hcomm ⟨false, (), false⟩ ⟨true, (), false⟩)
+  have h := congrArg _root_.Semigroup.ReesMatrix.row
+    (hcomm ⟨false, (), false⟩ ⟨true, (), false⟩)
   exact Bool.false_ne_true h
 
 /-- Sandwich matrix $p : \mathrm{Bool} \to \mathrm{Bool} \to \mathrm{Multiplicative}\,\mathbb{Z}$
@@ -422,11 +521,11 @@ sending $(\mathrm{true}, \mathrm{true})$ to $\mathrm{ofAdd}(1)$ and all other pa
 /-- The Rees matrix generalized group over `Multiplicative ℤ` with sandwich matrix
 `twistedIntSandwich`, providing a canonical nontrivial generalized group that is not normal. -/
 abbrev TwistedIntRees : Type :=
-  ReesMatrixGroup (Multiplicative ℤ) Bool Bool twistedIntSandwich
+  _root_.Semigroup.ReesMatrix (Multiplicative ℤ) Bool Bool twistedIntSandwich
 
 /-- `TwistedIntRees` is not a normal generalized group. -/
 theorem not_isNormal_twistedIntRees : ¬ IsNormal TwistedIntRees := by
-  rw [isNormal_reesMatrixGroup_iff]
+  rw [isNormal_reesMatrix_iff]
   intro hp
   have h := hp false true true false
   have hadd := congrArg Multiplicative.toAdd h

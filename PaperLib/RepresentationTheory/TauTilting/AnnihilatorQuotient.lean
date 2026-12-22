@@ -33,6 +33,11 @@ quotient modules `annQuotMod U X = X / ann_Λ(U) X`, and proves:
   `ModuleCat.restrictQuotObj`, `ModuleCat.quotByAnn`, `ModuleCat.annQuotMod`, `ModuleCat.AnnMod`,
   `ModuleCat.annModOf`, `ModuleCat.annHomOf`, `ModuleCat.dualAnnQuotMod`.
 * `ModuleCat.projective_annQuotMod`, `ModuleCat.indecomposable_annQuotMod_family`.
+
+## References
+
+* Peigen Cao, *Modules determined by their Newton polytopes*, arXiv:2501.07310 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -189,19 +194,19 @@ noncomputable instance instModuleAnnQuotQuot {Λ : Type u} [Ring Λ]
         rw [heq]; exact K.add_mem h1 h2
     one_smul := fun z ↦ Submodule.Quotient.induction_on (p := K) z fun x ↦ by
       change Submodule.Quotient.mk ((1 : Λ) • x) = Submodule.Quotient.mk x; rw [one_smul]
-    mul_smul := fun a b z ↦ Quotient.inductionOn₂' a b fun c d ↦
+    mul_smul := fun a b z ↦ Quotient.inductionOn₂ a b fun c d ↦
       Submodule.Quotient.induction_on (p := K) z fun x ↦ by
         change Submodule.Quotient.mk ((c * d) • x) = Submodule.Quotient.mk (c • (d • x))
         rw [mul_smul]
-    smul_zero := fun a ↦ Quotient.inductionOn' a fun c ↦ by
+    smul_zero := fun a ↦ Quotient.inductionOn a fun c ↦ by
       change Submodule.Quotient.mk (c • (0 : X)) = 0; rw [smul_zero, Submodule.Quotient.mk_zero]
-    smul_add := fun a z₁ z₂ ↦ Quotient.inductionOn' a fun c ↦
+    smul_add := fun a z₁ z₂ ↦ Quotient.inductionOn a fun c ↦
       Submodule.Quotient.induction_on (p := K) z₁ fun x₁ ↦
         Submodule.Quotient.induction_on (p := K) z₂ fun x₂ ↦ by
           change Submodule.Quotient.mk (c • (x₁ + x₂)) =
             Submodule.Quotient.mk (c • x₁) + Submodule.Quotient.mk (c • x₂)
           rw [smul_add, Submodule.Quotient.mk_add]
-    add_smul := fun a b z ↦ Quotient.inductionOn₂' a b fun c d ↦
+    add_smul := fun a b z ↦ Quotient.inductionOn₂ a b fun c d ↦
       Submodule.Quotient.induction_on (p := K) z fun x ↦ by
         change Submodule.Quotient.mk ((c + d) • x) =
           Submodule.Quotient.mk (c • x) + Submodule.Quotient.mk (d • x)
@@ -250,11 +255,11 @@ noncomputable def instModuleAnnMod {Λ : Type u} [Ring Λ] (U Y : ModuleCat.{u} 
     have h0 : (c₁ - c₂) • y.val = 0 := hY (c₁ - c₂) hsub y.val
     rwa [sub_smul, sub_eq_zero] at h0
   one_smul y := AnnMod.ext (one_smul Λ y.val)
-  mul_smul a b y := Quotient.inductionOn₂' a b fun c d ↦ AnnMod.ext (mul_smul c d y.val)
-  smul_zero a := Quotient.inductionOn' a fun c ↦ AnnMod.ext (smul_zero c)
-  smul_add a y₁ y₂ := Quotient.inductionOn' a fun c ↦
+  mul_smul a b y := Quotient.inductionOn₂ a b fun c d ↦ AnnMod.ext (mul_smul c d y.val)
+  smul_zero a := Quotient.inductionOn a fun c ↦ AnnMod.ext (smul_zero c)
+  smul_add a y₁ y₂ := Quotient.inductionOn a fun c ↦
     AnnMod.ext (smul_add c y₁.val y₂.val)
-  add_smul a b y := Quotient.inductionOn₂' a b fun c d ↦
+  add_smul a b y := Quotient.inductionOn₂ a b fun c d ↦
     AnnMod.ext (add_smul c d y.val)
   zero_smul y := AnnMod.ext (zero_smul Λ y.val)
 
@@ -285,7 +290,7 @@ noncomputable def annHomOf {Λ : Type u} [Ring Λ] (U : ModuleCat.{u} Λ)
   ModuleCat.ofHom
     { toFun := fun y ↦ ⟨g.hom y.val⟩,
       map_add' := fun y₁ y₂ ↦ AnnMod.ext (g.hom.map_add y₁.val y₂.val),
-      map_smul' := fun a y ↦ Quotient.inductionOn' a fun c ↦
+      map_smul' := fun a y ↦ Quotient.inductionOn a fun c ↦
         AnnMod.ext (g.hom.map_smul c y.val) }
 
 lemma annHomOf_apply {Λ : Type u} [Ring Λ] (U : ModuleCat.{u} Λ)
@@ -364,7 +369,7 @@ lemma projective_annQuotMod {Λ : Type u} [Ring Λ]
   let vbar : annQuotMod U X ⟶ E := ModuleCat.ofHom
     { toFun := fun z ↦ (qLift z).val,
       map_add' := fun z₁ z₂ ↦ congrArg RestrictQuot.val (qLift.map_add z₁ z₂),
-      map_smul' := fun a z ↦ Quotient.inductionOn' a fun c ↦
+      map_smul' := fun a z ↦ Quotient.inductionOn a fun c ↦
         Submodule.Quotient.induction_on (p := quotByAnn U X) z fun x ↦ by
           change (v.hom (c • x)).val = qΛ c • (v.hom x).val
           rw [v.hom.map_smul]; rfl }
@@ -417,7 +422,7 @@ lemma indecomposable_annQuotMod_family {k : Type u} [Field k]
                 rcases hx with ⟨c, hc, y, rfl⟩
                 exact Submodule.subset_span ⟨c, hc, g y, (g.map_smul c y).symm⟩)
             map_add' := fun z₁ z₂ ↦ map_add _ z₁ z₂
-            map_smul' := fun b z ↦ Quotient.inductionOn' b fun c ↦
+            map_smul' := fun b z ↦ Quotient.inductionOn b fun c ↦
               Submodule.Quotient.induction_on (p := quotByAnn U (P₀ a)) z fun x ↦ by
                 change Submodule.Quotient.mk (g (c • x)) = Submodule.Quotient.mk (c • g x)
                 rw [g.map_smul] }
@@ -577,20 +582,20 @@ lemma indecomposable_annQuotMod_family {k : Type u} [Field k]
     obtain ⟨N, hN⟩ := hex_eq
     have him_eq : im (N + 1) = im N := Submodule.eq_of_le_of_finrank_eq (hanti (Nat.le_succ N)) hN
     let φ : im N →ₗ[k] im N :=
-      { toFun := fun y ↦ ⟨g y.1, by
-          obtain ⟨x, hx⟩ := y.2
-          have hx' : (g ^ N) x = y.1 := hx
+      { toFun := fun y ↦ ⟨g y.val, by
+          obtain ⟨x, hx⟩ := y.property
+          have hx' : (g ^ N) x = y.val := hx
           refine ⟨g x, ?_⟩
-          change (g ^ N) (g x) = g y.1
+          change (g ^ N) (g x) = g y.val
           rw [← mul_apply_eq_comp, ← pow_succ, pow_succ', mul_apply_eq_comp, hx']⟩
-        map_add' := fun y₁ y₂ ↦ Subtype.ext (g.map_add y₁.1 y₂.1)
-        map_smul' := fun c y ↦ Subtype.ext ((g.restrictScalars k).map_smul c y.1) }
+        map_add' := fun y₁ y₂ ↦ Subtype.ext (g.map_add y₁.val y₂.val)
+        map_smul' := fun c y ↦ Subtype.ext ((g.restrictScalars k).map_smul c y.val) }
     have hφ_surj : Function.Surjective φ := fun y ↦ by
-      have hy1 : y.1 ∈ im (N + 1) := him_eq.symm ▸ y.2
+      have hy1 : y.val ∈ im (N + 1) := him_eq.symm ▸ y.property
       obtain ⟨x, hx⟩ := hy1
-      have hx' : (g ^ (N + 1)) x = y.1 := hx
+      have hx' : (g ^ (N + 1)) x = y.val := hx
       refine ⟨⟨(g ^ N) x, ⟨x, rfl⟩⟩, Subtype.ext ?_⟩
-      change g ((g ^ N) x) = y.1
+      change g ((g ^ N) x) = y.val
       rw [← mul_apply_eq_comp, ← pow_succ', hx']
     have hφ_inj : Function.Injective φ := LinearMap.injective_iff_surjective.mpr hφ_surj
     have hφ_pow_surj : ∀ m : ℕ, Function.Surjective (φ ^ m) := fun m ↦ by
@@ -601,48 +606,48 @@ lemma indecomposable_annQuotMod_family {k : Type u} [Field k]
       induction m with
       | zero => exact Function.injective_id
       | succ m ih => rw [pow_succ]; exact ih.comp hφ_inj
-    have hφ_pow_val : ∀ (m : ℕ) (y : im N), ((φ ^ m) y).1 = (g ^ m) y.1 := fun m ↦ by
+    have hφ_pow_val : ∀ (m : ℕ) (y : im N), ((φ ^ m) y).val = (g ^ m) y.val := fun m ↦ by
       induction m with
       | zero => intro _; rfl
       | succ m ih =>
         intro y
         rw [pow_succ, mul_apply_eq_comp, pow_succ, mul_apply_eq_comp]
         exact ih (φ y)
-    have hex_proj : ∀ x : P₀ a, ∃ y : im N, (g ^ N) y.1 = (g ^ N) x := fun x ↦ by
+    have hex_proj : ∀ x : P₀ a, ∃ y : im N, (g ^ N) y.val = (g ^ N) x := fun x ↦ by
       obtain ⟨y, hy⟩ := hφ_pow_surj N ⟨(g ^ N) x, ⟨x, rfl⟩⟩
       exact ⟨y, (hφ_pow_val N y).symm.trans (congrArg Subtype.val hy)⟩
     choose yProj hyProj using hex_proj
-    have hyProj_uniq : ∀ (x : P₀ a) (y : im N), (g ^ N) y.1 = (g ^ N) x → y = yProj x :=
+    have hyProj_uniq : ∀ (x : P₀ a) (y : im N), (g ^ N) y.val = (g ^ N) x → y = yProj x :=
       fun x y hy ↦ hφ_pow_inj N <| Subtype.ext <|
         (hφ_pow_val N y).trans (hy.trans ((hyProj x).symm.trans (hφ_pow_val N (yProj x)).symm))
     let eProj : Module.End Λ (P₀ a) :=
-      { toFun := fun x ↦ (yProj x).1
+      { toFun := fun x ↦ (yProj x).val
         map_add' := fun x₁ x₂ ↦ by
           have h1 : yProj x₁ + yProj x₂ = yProj (x₁ + x₂) :=
             hyProj_uniq (x₁ + x₂) (yProj x₁ + yProj x₂) <| by
-              change (g ^ N) ((yProj x₁).1 + (yProj x₂).1) = (g ^ N) (x₁ + x₂)
+              change (g ^ N) ((yProj x₁).val + (yProj x₂).val) = (g ^ N) (x₁ + x₂)
               rw [map_add, map_add, hyProj x₁, hyProj x₂]
           exact (congrArg Subtype.val h1).symm
         map_smul' := fun c x ↦ by
-          let cy : im N := ⟨c • (yProj x).1, by
-            obtain ⟨z, hz⟩ := (yProj x).2
-            have hz' : (g ^ N) z = (yProj x).1 := hz
+          let cy : im N := ⟨c • (yProj x).val, by
+            obtain ⟨z, hz⟩ := (yProj x).property
+            have hz' : (g ^ N) z = (yProj x).val := hz
             exact ⟨c • z, by
-              change (g ^ N) (c • z) = c • (yProj x).1
+              change (g ^ N) (c • z) = c • (yProj x).val
               rw [(g ^ N).map_smul, hz']⟩⟩
           have h1 : cy = yProj (c • x) :=
             hyProj_uniq (c • x) cy <| by
-              change (g ^ N) (c • (yProj x).1) = (g ^ N) (c • x)
+              change (g ^ N) (c • (yProj x).val) = (g ^ N) (c • x)
               rw [(g ^ N).map_smul, (g ^ N).map_smul, hyProj x]
           exact (congrArg Subtype.val h1).symm }
     have heProj_idemp : IsIdempotentElem eProj := by
       ext x; dsimp [eProj]
-      exact congrArg Subtype.val (hyProj_uniq (yProj x).1 (yProj x) rfl).symm
+      exact congrArg Subtype.val (hyProj_uniq (yProj x).val (yProj x) rfl).symm
     have hgN0 : g ^ N = 0 := by
       rcases (TauCeti.isIndecomposableModule_iff_nontrivial_and_forall_isIdempotentElem.mp
         hP₀_ind_mod).2 eProj heProj_idemp with h0 | h1
       · ext x
-        have hx0 : (yProj x).1 = 0 := LinearMap.congr_fun h0 x
+        have hx0 : (yProj x).val = 0 := LinearMap.congr_fun h0 x
         have hgx := hyProj x
         rw [hx0, map_zero] at hgx
         exact hgx.symm
@@ -651,8 +656,8 @@ lemma indecomposable_annQuotMod_family {k : Type u} [Field k]
           rw [← LinearMap.ker_eq_bot, eq_bot_iff]; intro x hx
           rw [LinearMap.mem_ker] at hx
           have hx_im : x ∈ im N := by
-            have h1x : (yProj x).1 = x := LinearMap.congr_fun h1 x
-            rw [← h1x]; exact (yProj x).2
+            have h1x : (yProj x).val = x := LinearMap.congr_fun h1 x
+            rw [← h1x]; exact (yProj x).property
           have h0' : (⟨x, hx_im⟩ : im N) = 0 :=
             hφ_pow_inj N (Subtype.ext <| (hφ_pow_val N ⟨x, hx_im⟩).trans
               (hx.trans (congrArg Subtype.val (map_zero (φ ^ N))).symm))

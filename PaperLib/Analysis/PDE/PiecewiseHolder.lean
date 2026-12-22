@@ -52,6 +52,11 @@ $C^{1,\gamma}$ interfaces:
   `EllipticPDE.identityEllipticTensor`,
   `EllipticPDE.isStronglyLegendreElliptic_identityEllipticTensor`,
   `EllipticPDE.IsWeakDivergenceSystemSolution`
+
+## References
+
+* Youchan Kim, Pilsoo Shin, *A geometric result for composite materials with
+  $C^{1,\gamma}$-boundaries*, arXiv:2206.08291 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -779,25 +784,25 @@ theorem mono {R₀' M' : ℝ} (h : IsLocallyStratifiedC1Gamma γ R₀ M U W)
   exact ⟨(hreg d).1, (hreg d).2.1, (hreg d).2.2.1, (hreg d).2.2.2.trans hM⟩
 
 private lemma exists_upward_crossing {N : ℕ} {a : Fin (N + 1) → ℝ} {t : ℝ}
-    {i₀ i₁ : Fin (N + 1)} (hi : i₀.1 < i₁.1) (h₀ : a i₀ < t) (h₁ : t < a i₁)
+    {i₀ i₁ : Fin (N + 1)} (hi : i₀.val < i₁.val) (h₀ : a i₀ < t) (h₁ : t < a i₁)
     (hne : ∀ m : Fin (N + 1), a m ≠ t) :
-    ∃ d : Fin N, i₀.1 ≤ d.1 ∧ d.1 < i₁.1 ∧ a d.castSucc < t ∧ t < a d.succ := by
-  obtain ⟨k, hk⟩ : ∃ k : ℕ, i₁.1 = i₀.1 + (k + 1) := ⟨i₁.1 - i₀.1 - 1, by omega⟩
+    ∃ d : Fin N, i₀.val ≤ d.val ∧ d.val < i₁.val ∧ a d.castSucc < t ∧ t < a d.succ := by
+  obtain ⟨k, hk⟩ : ∃ k : ℕ, i₁.val = i₀.val + (k + 1) := ⟨i₁.val - i₀.val - 1, by omega⟩
   induction k generalizing i₁ with
   | zero =>
-    refine ⟨⟨i₀.1, by omega⟩, le_rfl, by omega, ?_, ?_⟩
-    · have heq : (⟨i₀.1, by omega⟩ : Fin N).castSucc = i₀ := Fin.ext rfl
+    refine ⟨⟨i₀.val, by omega⟩, le_rfl, by omega, ?_, ?_⟩
+    · have heq : (⟨i₀.val, by omega⟩ : Fin N).castSucc = i₀ := Fin.ext rfl
       rwa [heq]
-    · have heq : (⟨i₀.1, by omega⟩ : Fin N).succ = i₁ := Fin.ext (by dsimp; omega)
+    · have heq : (⟨i₀.val, by omega⟩ : Fin N).succ = i₁ := Fin.ext (by dsimp; omega)
       rwa [heq]
   | succ k ih =>
-    let mid : Fin (N + 1) := ⟨i₀.1 + (k + 1), by omega⟩
-    have hmid_val : mid.1 = i₀.1 + (k + 1) := rfl
+    let mid : Fin (N + 1) := ⟨i₀.val + (k + 1), by omega⟩
+    have hmid_val : mid.val = i₀.val + (k + 1) := rfl
     rcases lt_trichotomy (a mid) t with hlt | heq | hgt
-    · refine ⟨⟨mid.1, by omega⟩, by dsimp; omega, by dsimp; omega, ?_, ?_⟩
-      · have heq1 : (⟨mid.1, by omega⟩ : Fin N).castSucc = mid := Fin.ext rfl
+    · refine ⟨⟨mid.val, by omega⟩, by dsimp; omega, by dsimp; omega, ?_, ?_⟩
+      · have heq1 : (⟨mid.val, by omega⟩ : Fin N).castSucc = mid := Fin.ext rfl
         rwa [heq1]
-      · have heq2 : (⟨mid.1, by omega⟩ : Fin N).succ = i₁ := Fin.ext (by dsimp; omega)
+      · have heq2 : (⟨mid.val, by omega⟩ : Fin N).succ = i₁ := Fin.ext (by dsimp; omega)
         rwa [heq2]
     · exact False.elim (hne mid heq)
     · obtain ⟨d, hd1, hd2, hd3, hd4⟩ := ih (i₁ := mid) (by omega) hgt hmid_val
@@ -846,7 +851,7 @@ theorem no_slab_inversion_in_ball (h : IsLocallyStratifiedC1Gamma γ R₀ M U W)
     refine lt_min (by linarith) (lt_min (by linarith) (by linarith))
   -- Pigeonhole over `N_slab + 2` distinct points in `(y1, y1 + δ₀)` to avoid `φ m y'`.
   let cand : Fin (N_slab + 2) → ℝ :=
-    fun k ↦ y1 + ((k.1 : ℝ) + 1) / ((N_slab : ℝ) + 3) * δ₀
+    fun k ↦ y1 + ((k.val : ℝ) + 1) / ((N_slab : ℝ) + 3) * δ₀
   have hex_cand : ∃ k : Fin (N_slab + 2), ∀ m : Fin (N_slab + 1), φ m y' ≠ cand k := by
     by_contra! hall
     obtain ⟨k₁, k₂, hkne, hfeq⟩ :=
@@ -856,27 +861,27 @@ theorem no_slab_inversion_in_ball (h : IsLocallyStratifiedC1Gamma γ R₀ M U W)
     dsimp [cand] at hceq
     have hdenom_pos : (0 : ℝ) < (N_slab : ℝ) + 3 := by positivity
     have hmul := congrArg (fun u ↦ (u - y1) / δ₀ * ((N_slab : ℝ) + 3)) hceq
-    have hcancel1 : (y1 + ((k₁.1 : ℝ) + 1) / ((N_slab : ℝ) + 3) * δ₀ - y1) / δ₀ *
-        ((N_slab : ℝ) + 3) = (k₁.1 : ℝ) + 1 := by
+    have hcancel1 : (y1 + ((k₁.val : ℝ) + 1) / ((N_slab : ℝ) + 3) * δ₀ - y1) / δ₀ *
+        ((N_slab : ℝ) + 3) = (k₁.val : ℝ) + 1 := by
       field_simp [hδ₀_pos.ne', hdenom_pos.ne']
       ring
-    have hcancel2 : (y1 + ((k₂.1 : ℝ) + 1) / ((N_slab : ℝ) + 3) * δ₀ - y1) / δ₀ *
-        ((N_slab : ℝ) + 3) = (k₂.1 : ℝ) + 1 := by
+    have hcancel2 : (y1 + ((k₂.val : ℝ) + 1) / ((N_slab : ℝ) + 3) * δ₀ - y1) / δ₀ *
+        ((N_slab : ℝ) + 3) = (k₂.val : ℝ) + 1 := by
       field_simp [hδ₀_pos.ne', hdenom_pos.ne']
       ring
-    change (y1 + ((k₁.1 : ℝ) + 1) / ((N_slab : ℝ) + 3) * δ₀ - y1) / δ₀ *
+    change (y1 + ((k₁.val : ℝ) + 1) / ((N_slab : ℝ) + 3) * δ₀ - y1) / δ₀ *
         ((N_slab : ℝ) + 3) =
-      (y1 + ((k₂.1 : ℝ) + 1) / ((N_slab : ℝ) + 3) * δ₀ - y1) / δ₀ *
+      (y1 + ((k₂.val : ℝ) + 1) / ((N_slab : ℝ) + 3) * δ₀ - y1) / δ₀ *
         ((N_slab : ℝ) + 3) at hmul
     rw [hcancel1, hcancel2] at hmul
-    have hnat : k₁.1 = k₂.1 := by exact_mod_cast (by linarith : (k₁.1 : ℝ) = k₂.1)
+    have hnat : k₁.val = k₂.val := by exact_mod_cast (by linarith : (k₁.val : ℝ) = k₂.val)
     exact hkne (Fin.ext hnat)
   obtain ⟨k₀, hne⟩ := hex_cand
   let t := cand k₀
-  have hfrac_pos : 0 < ((k₀.1 : ℝ) + 1) / ((N_slab : ℝ) + 3) := by positivity
-  have hfrac_lt : ((k₀.1 : ℝ) + 1) / ((N_slab : ℝ) + 3) < 1 := by
+  have hfrac_pos : 0 < ((k₀.val : ℝ) + 1) / ((N_slab : ℝ) + 3) := by positivity
+  have hfrac_lt : ((k₀.val : ℝ) + 1) / ((N_slab : ℝ) + 3) < 1 := by
     rw [div_lt_one (by positivity)]
-    have hk₀ : (k₀.1 : ℝ) ≤ (N_slab : ℝ) + 1 := by exact_mod_cast Nat.le_of_lt_succ k₀.2
+    have hk₀ : (k₀.val : ℝ) ≤ (N_slab : ℝ) + 1 := by exact_mod_cast Nat.le_of_lt_succ k₀.isLt
     linarith
   have ht_lo : y1 < t := by
     dsimp [t, cand]
@@ -945,13 +950,13 @@ theorem no_slab_inversion_in_ball (h : IsLocallyStratifiedC1Gamma γ R₀ M U W)
   have ht_lt_last : t < φ (Fin.last N_slab) y' := by
     rw [hφlast]
     exact (abs_lt.mp ht_abs).2
-  have hd_pos : 0 < d.castSucc.1 := by
+  have hd_pos : 0 < d.castSucc.val := by
     by_contra h0
     rw [Fin.val_castSucc] at h0
     have hd0 : d.castSucc = 0 := Fin.ext (by rw [Fin.val_castSucc, Fin.val_zero]; omega)
     rw [hd0] at ht_lt_cast
     linarith
-  have hd_succ_lt : d.succ.1 < (Fin.last N_slab).1 := by
+  have hd_succ_lt : d.succ.val < (Fin.last N_slab).val := by
     by_contra hlast
     rw [Fin.val_succ, Fin.val_last] at hlast
     have hdlast : d.succ = Fin.last N_slab := Fin.ext (by rw [Fin.val_succ, Fin.val_last]; omega)
@@ -1403,7 +1408,7 @@ theorem isWeakDivergenceSystemSolution_zero {n N : ℕ}
           fderiv ℝ (φ : EuclideanSpace ℝ (Fin n) → ℝ) x (EuclideanSpace.single α 1)) =ᵐ[
         volume.restrict (U : Set (EuclideanSpace ℝ (Fin n)))] 0 := by
     filter_upwards [hgrad0] with x hx
-    simp_rw [Pi.zero_apply, TauCeti.W1p.gradient_zero, hx]
+    simp_rw [Pi.zero_apply, map_zero, hx]
     simp
   refine ⟨integrable_zero _ _ _ |>.congr hlhs_ae.symm, by simp, ?_⟩
   rw [integral_congr_ae hlhs_ae]

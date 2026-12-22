@@ -1,7 +1,7 @@
 module
 
 public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
-public import Mathlib.Probability.ProbabilityMassFunction.Constructions
+public import PaperLib.Probability.ProbabilityMassFunction.Basic
 
 import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
 
@@ -11,10 +11,12 @@ import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
 This module develops finitely supported signed mass, the $\ell^1$-norm, and finitely supported
 probability measures on $X \to_0 \mathbb{R}$, establishes canonical equivalences with Mathlib's
 standard simplex `Convexity.StdSimplex ℝ X` and finitely supported discrete probability mass
-functions `{p : PMF X // p.support.Finite}`, identifies the $\ell^1$-distance with countable total
-variation distance `MeasureTheory.tvDist` (`TauCeti`), proves $\ell^1$-contractivity of Markov
-linear extensions via `Finsupp.linearCombination`, and establishes the pointwise symmetric
-difference and lattice-meet $\ell^1$-identities.
+functions `{p : PMF X // p.support.Finite}`, bridges `Finsupp.IsProbMeasure` directly to
+`ProbabilityTheory.IsProbDist` on finite types (sharing `PMF.toProbDist` and `StdSimplex`/`PMF`
+conversion lemmas with `PaperLib.Probability.ProbabilityMassFunction.Basic`), identifies the
+$\ell^1$-distance with countable total variation distance `MeasureTheory.tvDist` (`TauCeti`),
+proves $\ell^1$-contractivity of Markov linear extensions via `Finsupp.linearCombination`, and
+establishes the pointwise symmetric difference and lattice-meet $\ell^1$-identities.
 
 ## Main declarations
 
@@ -27,6 +29,10 @@ difference and lattice-meet $\ell^1$-identities.
 - `Finsupp.IsProbMeasure.toPMF`, `PMF.toFinsupp`, `Finsupp.probMeasureEquivPMFFiniteSupport`,
   `Convexity.StdSimplex.equivPMFFiniteSupport`: canonical equivalences with finitely supported
   discrete probability mass functions `{p : PMF X // p.support.Finite}`.
+- `Finsupp.isProbMeasure_iff_isProbDist`, `Finsupp.probMeasureEquivProbDist`,
+  `Finsupp.IsProbMeasure.toStdSimplex_eq_isProbDist_toStdSimplex`,
+  `Finsupp.IsProbMeasure.toPMF_eq_isProbDist_toPMF`: finite-type bridge between
+  `Finsupp.IsProbMeasure` and `ProbabilityTheory.IsProbDist`.
 - `Finsupp.IsProbMeasure.tvDist_toMeasure_toPMF`: on a countable measurable space with measurable
   singletons, `MeasureTheory.tvDist` between associated measures equals `(η₁ - η₂).l1Norm`.
 - `Finsupp.IsProbMeasure.linearCombination`, `Finsupp.l1Norm_linearCombination_le`,
@@ -35,9 +41,14 @@ difference and lattice-meet $\ell^1$-identities.
 - `Finsupp.symmDiff`, `Finsupp.IsProbMeasure.l1Norm_sub_eq_two_sub_two_mul_inf`,
   `Finsupp.IsProbMeasure.tfae_l1Norm_symmDiff_eq_two`: pointwise symmetric difference and
   characterizations of $\|\eta_1 \Delta \eta_2\|_1 = 2$ via disjoint supports.
+
+## References
+
+* David I. Spivak, *Kleisli Database Instances*, arXiv:1209.1011 (2012) (source licensed under
+  CC BY 3.0).
 -/
 
-@[expose] public section
+public section
 
 namespace Finsupp
 
@@ -45,7 +56,7 @@ variable {X Y Z : Type*}
 
 /-- The total signed mass $\sum_{x \in \mathrm{supp}(\eta)} \eta(x)$ of a finitely supported
 real-valued function $\eta : X \to_0 \mathbb{R}$. -/
-noncomputable def mass (η : X →₀ ℝ) : ℝ := η.sum (fun _ a ↦ a)
+@[expose] noncomputable def mass (η : X →₀ ℝ) : ℝ := η.sum (fun _ a ↦ a)
 
 /-- Unfolding formula for `Finsupp.mass`. -/
 lemma mass_def : (mass : (X →₀ ℝ) → ℝ) = fun η ↦ η.sum (fun _ a ↦ a) := rfl
@@ -56,7 +67,7 @@ lemma mass_apply (η : X →₀ ℝ) : η.mass = η.sum (fun _ a ↦ a) := rfl
 
 /-- The total signed mass bundled as an $\mathbb{R}$-linear functional on $X \to_0 \mathbb{R}$ via
 `Finsupp.linearCombination`. -/
-noncomputable def massLinear : (X →₀ ℝ) →ₗ[ℝ] ℝ :=
+@[expose] noncomputable def massLinear : (X →₀ ℝ) →ₗ[ℝ] ℝ :=
   Finsupp.linearCombination ℝ (fun _ : X ↦ (1 : ℝ))
 
 /-- Unfolding formula for `Finsupp.massLinear`. -/
@@ -71,7 +82,7 @@ lemma massLinear_apply (η : X →₀ ℝ) : massLinear η = η.mass := by
 
 /-- The $\ell^1$-norm $\|\eta\|_1 = \sum_{x \in \mathrm{supp}(\eta)} |\eta(x)|$ of a finitely
 supported real-valued function $\eta : X \to_0 \mathbb{R}$. -/
-noncomputable def l1Norm (η : X →₀ ℝ) : ℝ := η.sum (fun _ a ↦ |a|)
+@[expose] noncomputable def l1Norm (η : X →₀ ℝ) : ℝ := η.sum (fun _ a ↦ |a|)
 
 /-- Unfolding formula for `Finsupp.l1Norm`. -/
 lemma l1Norm_def : (l1Norm : (X →₀ ℝ) → ℝ) = fun η ↦ η.sum (fun _ a ↦ |a|) := rfl
@@ -121,7 +132,7 @@ theorem l1Norm_nonneg (η : X →₀ ℝ) : 0 ≤ η.l1Norm :=
 /-- Invariance of the $\ell^1$-norm under negation: $\|-\eta\|_1 = \|\eta\|_1$. -/
 @[simp]
 theorem l1Norm_neg (η : X →₀ ℝ) : (-η).l1Norm = η.l1Norm := by
-  simp only [l1Norm_apply, Finsupp.sum, Finsupp.support_neg, Finsupp.coe_neg, Pi.neg_apply,
+  simp only [l1Norm_apply, Finsupp.sum, Finsupp.support_neg, FunLike.coe_neg, Pi.neg_apply,
     abs_neg]
 
 /-- Absolute scalar homogeneity of the $\ell^1$-norm: $\|c\eta\|_1 = |c|\,\|\eta\|_1$. -/
@@ -142,7 +153,7 @@ theorem l1Norm_add_le (η₁ η₂ : X →₀ ℝ) :
     Finsupp.sum_of_support_subset η₂ Finset.subset_union_right _ (fun _ _ ↦ by simp),
     ← Finset.sum_add_distrib]
   refine Finset.sum_le_sum (fun x _ ↦ ?_)
-  simpa only [Finsupp.coe_add, Pi.add_apply] using abs_add_le (η₁ x) (η₂ x)
+  simpa only [FunLike.coe_add, Pi.add_apply] using abs_add_le (η₁ x) (η₂ x)
 
 /-- Finite-sum subadditivity of the $\ell^1$-norm on finitely supported functions. -/
 theorem l1Norm_sum_le (s : Finset Z) (g : Z → (X →₀ ℝ)) :
@@ -178,7 +189,7 @@ theorem l1Norm_eq_mass_of_nonneg {η : X →₀ ℝ} (h : ∀ x, 0 ≤ η x) :
 /-- A finitely supported real-valued function $\eta : X \to_0 \mathbb{R}$ is a finitely supported
 probability measure (`Finsupp.IsProbMeasure`) if $\eta(x) \ge 0$ for all $x \in X$ and
 $\sum_{x \in \mathrm{supp}(\eta)} \eta(x) = 1$. -/
-def IsProbMeasure (η : X →₀ ℝ) : Prop := (∀ x, 0 ≤ η x) ∧ η.mass = 1
+@[expose] def IsProbMeasure (η : X →₀ ℝ) : Prop := (∀ x, 0 ≤ η x) ∧ η.mass = 1
 
 /-- Unfolding formula for `Finsupp.IsProbMeasure`. -/
 lemma isProbMeasure_def (η : X →₀ ℝ) : η.IsProbMeasure = ((∀ x, 0 ≤ η x) ∧ η.mass = 1) := rfl
@@ -209,7 +220,8 @@ theorem IsProbMeasure.le_one {η : X →₀ ℝ} (h : η.IsProbMeasure) (x : X) 
 
 /-- Bundle a finitely supported probability measure $\eta : X \to_0 \mathbb{R}$ as an element of
 the standard simplex `Convexity.StdSimplex ℝ X`. -/
-def IsProbMeasure.toStdSimplex {η : X →₀ ℝ} (h : η.IsProbMeasure) : Convexity.StdSimplex ℝ X :=
+@[expose] def IsProbMeasure.toStdSimplex {η : X →₀ ℝ} (h : η.IsProbMeasure) :
+    Convexity.StdSimplex ℝ X :=
   ⟨η, h.1, h.2⟩
 
 /-- Unfolding formula for `Finsupp.IsProbMeasure.toStdSimplex`. -/
@@ -228,8 +240,9 @@ lemma _root_.Convexity.StdSimplex.isProbMeasure_weights (s : Convexity.StdSimple
 
 /-- Canonical equivalence between finitely supported probability measures on $X$ and the standard
 simplex `Convexity.StdSimplex ℝ X`. -/
-def probMeasureEquivStdSimplex : {η : X →₀ ℝ // η.IsProbMeasure} ≃ Convexity.StdSimplex ℝ X where
-  toFun η := η.2.toStdSimplex
+@[expose] def probMeasureEquivStdSimplex :
+    {η : X →₀ ℝ // η.IsProbMeasure} ≃ Convexity.StdSimplex ℝ X where
+  toFun η := η.property.toStdSimplex
   invFun s := ⟨s.weights, s.isProbMeasure_weights⟩
   left_inv _ := Subtype.ext rfl
   right_inv _ := Convexity.StdSimplex.ext rfl
@@ -237,7 +250,7 @@ def probMeasureEquivStdSimplex : {η : X →₀ ℝ // η.IsProbMeasure} ≃ Con
 /-- Unfolding formula for `Finsupp.probMeasureEquivStdSimplex`. -/
 lemma probMeasureEquivStdSimplex_def :
     (probMeasureEquivStdSimplex : {η : X →₀ ℝ // η.IsProbMeasure} ≃ Convexity.StdSimplex ℝ X) =
-      { toFun := fun η ↦ η.2.toStdSimplex
+      { toFun := fun η ↦ η.property.toStdSimplex
         invFun := fun s ↦ ⟨s.weights, s.isProbMeasure_weights⟩
         left_inv := fun _ ↦ Subtype.ext rfl
         right_inv := fun _ ↦ Convexity.StdSimplex.ext rfl } := rfl
@@ -245,19 +258,24 @@ lemma probMeasureEquivStdSimplex_def :
 /-- Forward evaluation of `Finsupp.probMeasureEquivStdSimplex`. -/
 @[simp, grind =]
 lemma probMeasureEquivStdSimplex_apply (η : {η : X →₀ ℝ // η.IsProbMeasure}) :
-    probMeasureEquivStdSimplex η = η.2.toStdSimplex := rfl
+    probMeasureEquivStdSimplex η = η.property.toStdSimplex := rfl
 
 /-- Inverse evaluation of `Finsupp.probMeasureEquivStdSimplex`. -/
 @[simp, grind =]
 lemma probMeasureEquivStdSimplex_symm_apply (s : Convexity.StdSimplex ℝ X) :
-    (probMeasureEquivStdSimplex.symm s).1 = s.weights := rfl
+    (probMeasureEquivStdSimplex.symm s).val = s.weights := rfl
 
 /-- Associated discrete probability mass function (`PMF`) of a finitely supported probability
 measure $\eta : X \to_0 \mathbb{R}$, assigning mass $\mathrm{ofReal}(\eta(x))$ to each $x \in X$. -/
-noncomputable def IsProbMeasure.toPMF {η : X →₀ ℝ} (h : η.IsProbMeasure) : PMF X :=
-  PMF.ofFinset (fun x ↦ ENNReal.ofReal (η x)) η.support
-    ((ENNReal.ofReal_sum_of_nonneg fun x _ ↦ h.nonneg x).symm.trans
-      ((congrArg ENNReal.ofReal h.mass_eq_one).trans ENNReal.ofReal_one))
+@[expose] noncomputable def IsProbMeasure.toPMF {η : X →₀ ℝ} (h : η.IsProbMeasure) : PMF X :=
+  PMF.ofFinset (fun x ↦ ENNReal.ofReal (η x)) η.support (by
+    have hd : ProbabilityTheory.IsProbDist (fun x : η.support ↦ η (x : X)) := by
+      rw [ProbabilityTheory.isProbDist_iff]
+      refine ⟨fun x ↦ h.nonneg x.val, ?_⟩
+      rw [Finset.sum_coe_sort η.support (fun x ↦ η x)]
+      exact h.mass_eq_one
+    rw [← Finset.sum_coe_sort η.support (fun x ↦ ENNReal.ofReal (η x))]
+    exact hd.sum_ofReal)
     (fun _ hx ↦ ENNReal.ofReal_eq_zero.mpr (le_of_eq (Finsupp.notMem_support_iff.mp hx)))
 
 /-- Unfolding formula for `Finsupp.IsProbMeasure.toPMF`. -/
@@ -298,8 +316,8 @@ lemma IsProbMeasure.finite_support_toPMF {η : X →₀ ℝ} (h : η.IsProbMeasu
 /-- Convert a discrete probability mass function $p$ (`PMF`) on $X$ with finite support into a
 finitely supported real-valued function $X \to_0 \mathbb{R}$ via
 $x \mapsto (p(x)).\mathrm{toReal}$. -/
-noncomputable def _root_.PMF.toFinsupp (p : PMF X) (hp : p.support.Finite) : X →₀ ℝ :=
-  Finsupp.onFinset hp.toFinset (fun x ↦ (p x).toReal) fun x hx ↦
+@[expose] noncomputable def _root_.PMF.toFinsupp (p : PMF X) (hp : p.support.Finite) : X →₀ ℝ :=
+  Finsupp.onFinset hp.toFinset p.toProbDist fun x hx ↦
     hp.mem_toFinset.mpr ((p.mem_support_iff x).mpr (ENNReal.toReal_ne_zero.mp hx).1)
 
 /-- Unfolding formula for `PMF.toFinsupp`. -/
@@ -312,19 +330,25 @@ lemma _root_.PMF.toFinsupp_def (p : PMF X) (hp : p.support.Finite) :
 lemma _root_.PMF.toFinsupp_apply (p : PMF X) (hp : p.support.Finite) (x : X) :
     p.toFinsupp hp x = (p x).toReal := rfl
 
+/-- Coercing `PMF.toFinsupp p hp` to a function $X \to \mathbb{R}$ coincides with `p.toProbDist`.
+-/
+lemma coe_toFinsupp_eq_toProbDist (p : PMF X) (hp : p.support.Finite) :
+    (p.toFinsupp hp : X → ℝ) = p.toProbDist :=
+  rfl
+
 /-- The finite support of `PMF.toFinsupp p hp` coincides with `hp.toFinset`. -/
 @[simp]
 lemma _root_.PMF.support_toFinsupp (p : PMF X) (hp : p.support.Finite) :
     (p.toFinsupp hp).support = hp.toFinset := by
   ext x
-  simp only [Finsupp.mem_support_iff, PMF.toFinsupp_apply, ne_eq, ENNReal.toReal_eq_zero_iff,
-    p.apply_ne_top x, or_false, hp.mem_toFinset, PMF.mem_support_iff]
+  simp only [Finsupp.mem_support_iff, PMF.toFinsupp_apply, ← PMF.toProbDist_apply, ne_eq,
+    ProbabilityTheory.pmf_toProbDist_eq_zero_iff, hp.mem_toFinset, PMF.mem_support_iff]
 
 /-- For any probability mass function $p$ (`PMF`) on $X$ with finite support, `PMF.toFinsupp`
 yields a finitely supported probability measure. -/
 theorem _root_.PMF.isProbMeasure_toFinsupp (p : PMF X) (hp : p.support.Finite) :
     (p.toFinsupp hp).IsProbMeasure := by
-  refine ⟨fun _ ↦ ENNReal.toReal_nonneg, ?_⟩
+  refine ⟨p.toProbDist_nonneg, ?_⟩
   rw [mass_apply]
   have hsub : (p.toFinsupp hp).support ⊆ hp.toFinset := Finsupp.support_onFinset_subset
   rw [Finsupp.sum_of_support_subset _ hsub _ (fun _ _ ↦ rfl)]
@@ -337,39 +361,39 @@ theorem _root_.PMF.isProbMeasure_toFinsupp (p : PMF X) (hp : p.support.Finite) :
 
 /-- Canonical equivalence between finitely supported probability measures on $X$ inside
 $X \to_0 \mathbb{R}$ and discrete probability mass functions (`PMF`) on $X$ of finite support. -/
-noncomputable def probMeasureEquivPMFFiniteSupport :
+@[expose] noncomputable def probMeasureEquivPMFFiniteSupport :
     {η : X →₀ ℝ // η.IsProbMeasure} ≃ {p : PMF X // p.support.Finite} where
-  toFun η := ⟨η.2.toPMF, η.2.finite_support_toPMF⟩
-  invFun p := ⟨p.1.toFinsupp p.2, p.1.isProbMeasure_toFinsupp p.2⟩
+  toFun η := ⟨η.property.toPMF, η.property.finite_support_toPMF⟩
+  invFun p := ⟨p.val.toFinsupp p.property, p.val.isProbMeasure_toFinsupp p.property⟩
   left_inv η := by
     ext x
-    exact ENNReal.toReal_ofReal (η.2.nonneg x)
+    exact η.property.toReal_toPMF_apply x
   right_inv p := by
     ext x
-    exact ENNReal.ofReal_toReal (p.1.apply_ne_top x)
+    exact ENNReal.ofReal_toReal (p.val.apply_ne_top x)
 
 /-- Unfolding formula for `Finsupp.probMeasureEquivPMFFiniteSupport`. -/
 lemma probMeasureEquivPMFFiniteSupport_def :
     (probMeasureEquivPMFFiniteSupport :
         {η : X →₀ ℝ // η.IsProbMeasure} ≃ {p : PMF X // p.support.Finite}) =
-      { toFun := fun η ↦ ⟨η.2.toPMF, η.2.finite_support_toPMF⟩
-        invFun := fun p ↦ ⟨p.1.toFinsupp p.2, p.1.isProbMeasure_toFinsupp p.2⟩
-        left_inv := fun η ↦ by ext x; exact ENNReal.toReal_ofReal (η.2.nonneg x)
-        right_inv := fun p ↦ by ext x; exact ENNReal.ofReal_toReal (p.1.apply_ne_top x) } := rfl
+      { toFun := fun η ↦ ⟨η.property.toPMF, η.property.finite_support_toPMF⟩
+        invFun := fun p ↦ ⟨p.val.toFinsupp p.property, p.val.isProbMeasure_toFinsupp p.property⟩
+        left_inv := fun η ↦ by ext x; exact ENNReal.toReal_ofReal (η.property.nonneg x)
+        right_inv := fun p ↦ by ext x; exact ENNReal.ofReal_toReal (p.val.apply_ne_top x) } := rfl
 
 /-- Forward evaluation of `Finsupp.probMeasureEquivPMFFiniteSupport`. -/
 @[simp, grind =]
 lemma probMeasureEquivPMFFiniteSupport_apply (η : {η : X →₀ ℝ // η.IsProbMeasure}) :
-    (probMeasureEquivPMFFiniteSupport η).1 = η.2.toPMF := rfl
+    (probMeasureEquivPMFFiniteSupport η).val = η.property.toPMF := rfl
 
 /-- Inverse evaluation of `Finsupp.probMeasureEquivPMFFiniteSupport`. -/
 @[simp, grind =]
 lemma probMeasureEquivPMFFiniteSupport_symm_apply (p : {p : PMF X // p.support.Finite}) :
-    (probMeasureEquivPMFFiniteSupport.symm p).1 = p.1.toFinsupp p.2 := rfl
+    (probMeasureEquivPMFFiniteSupport.symm p).val = p.val.toFinsupp p.property := rfl
 
 /-- Canonical equivalence between the real standard simplex `Convexity.StdSimplex ℝ X` and discrete
 probability mass functions (`PMF`) on $X$ of finite support. -/
-noncomputable def _root_.Convexity.StdSimplex.equivPMFFiniteSupport :
+@[expose] noncomputable def _root_.Convexity.StdSimplex.equivPMFFiniteSupport :
     Convexity.StdSimplex ℝ X ≃ {p : PMF X // p.support.Finite} :=
   probMeasureEquivStdSimplex.symm.trans probMeasureEquivPMFFiniteSupport
 
@@ -388,7 +412,125 @@ lemma _root_.Convexity.StdSimplex.equivPMFFiniteSupport_apply_coe (s : Convexity
 @[simp, grind =]
 lemma _root_.Convexity.StdSimplex.equivPMFFiniteSupport_symm_apply_weights
     (p : {p : PMF X // p.support.Finite}) :
-    (Convexity.StdSimplex.equivPMFFiniteSupport.symm p).weights = p.1.toFinsupp p.2 := rfl
+    (Convexity.StdSimplex.equivPMFFiniteSupport.symm p).weights = p.val.toFinsupp p.property := rfl
+
+section FintypeBridge
+
+/-- On a finite type $X$, `Finsupp.mass` of $\eta : X \to_0 \mathbb{R}$ equals
+$\sum_{x \in X} \eta(x)$. -/
+theorem mass_eq_sum_fintype [Fintype X] (η : X →₀ ℝ) :
+    η.mass = ∑ x : X, η x :=
+  Finsupp.sum_fintype η (fun _ a ↦ a) (fun _ ↦ rfl)
+
+/-- On a finite type $X$, `Finsupp.massLinear` at $\eta : X \to_0 \mathbb{R}$ equals
+$\sum_{x \in X} \eta(x)$. -/
+theorem massLinear_eq_sum_fintype [Fintype X] (η : X →₀ ℝ) :
+    massLinear η = ∑ x : X, η x := by
+  rw [massLinear_apply, mass_eq_sum_fintype]
+
+/-- On a finite type $X$, `Finsupp.l1Norm` of $\eta : X \to_0 \mathbb{R}$ equals
+$\sum_{x \in X} |\eta(x)|$. -/
+theorem l1Norm_eq_sum_abs_fintype [Fintype X] (η : X →₀ ℝ) :
+    η.l1Norm = ∑ x : X, |η x| :=
+  Finsupp.sum_fintype η (fun _ a ↦ |a|) (fun _ ↦ abs_zero)
+
+/-- On a finite type $X$, `Finsupp.IsProbMeasure` coincides with `ProbabilityTheory.IsProbDist`
+on the underlying function $\eta : X \to \mathbb{R}$. -/
+theorem isProbMeasure_iff_isProbDist [Fintype X] (η : X →₀ ℝ) :
+    η.IsProbMeasure ↔ ProbabilityTheory.IsProbDist (η : X → ℝ) := by
+  rw [isProbMeasure_iff, ProbabilityTheory.isProbDist_iff, mass_eq_sum_fintype]
+
+/-- Coercing a finitely supported probability measure on a finite type $X$ to $X \to \mathbb{R}$
+yields a `ProbabilityTheory.IsProbDist`. -/
+lemma IsProbMeasure.isProbDist [Fintype X] {η : X →₀ ℝ} (h : η.IsProbMeasure) :
+    ProbabilityTheory.IsProbDist (η : X → ℝ) :=
+  (isProbMeasure_iff_isProbDist η).mp h
+
+/-- Transport of `Finsupp.IsProbMeasure` and `ProbabilityTheory.IsProbDist` along
+`Finsupp.equivFunOnFinite.symm` on a finite type $X$. -/
+theorem isProbMeasure_equivFunOnFinite_symm_iff [Fintype X] (p : X → ℝ) :
+    (Finsupp.equivFunOnFinite.symm p).IsProbMeasure ↔ ProbabilityTheory.IsProbDist p := by
+  rw [isProbMeasure_iff_isProbDist, Finsupp.coe_equivFunOnFinite_symm]
+
+/-- Canonical equivalence between finitely supported probability measures
+`{η : X →₀ ℝ // η.IsProbMeasure}` and finite probability distributions
+`{p : X → ℝ // ProbabilityTheory.IsProbDist p}` on a finite type $X$. -/
+@[expose] noncomputable def probMeasureEquivProbDist (X : Type*) [Fintype X] :
+    {η : X →₀ ℝ // η.IsProbMeasure} ≃ {p : X → ℝ // ProbabilityTheory.IsProbDist p} where
+  toFun η := ⟨η.val, η.property.isProbDist⟩
+  invFun p := ⟨Finsupp.equivFunOnFinite.symm p.val,
+    (isProbMeasure_equivFunOnFinite_symm_iff p.val).mpr p.property⟩
+  left_inv η := Subtype.ext (Finsupp.equivFunOnFinite.symm_apply_apply η.val)
+  right_inv p := Subtype.ext (Finsupp.equivFunOnFinite.apply_symm_apply p.val)
+
+/-- Forward evaluation of `Finsupp.probMeasureEquivProbDist`. -/
+@[simp, grind =]
+lemma probMeasureEquivProbDist_apply [Fintype X] (η : {η : X →₀ ℝ // η.IsProbMeasure}) :
+    (probMeasureEquivProbDist X η).val = (η.val : X → ℝ) :=
+  rfl
+
+/-- Inverse evaluation of `Finsupp.probMeasureEquivProbDist`. -/
+@[simp, grind =]
+lemma probMeasureEquivProbDist_symm_apply [Fintype X]
+    (p : {p : X → ℝ // ProbabilityTheory.IsProbDist p}) :
+    ((probMeasureEquivProbDist X).symm p).val = Finsupp.equivFunOnFinite.symm p.val :=
+  rfl
+
+/-- On a finite type $X$, `Finsupp.IsProbMeasure.toStdSimplex` coincides with
+`ProbabilityTheory.IsProbDist.toStdSimplex` on the coerced function. -/
+theorem IsProbMeasure.toStdSimplex_eq_isProbDist_toStdSimplex [Fintype X] {η : X →₀ ℝ}
+    (h : η.IsProbMeasure) :
+    h.toStdSimplex = h.isProbDist.toStdSimplex := by
+  ext x
+  rfl
+
+/-- On a finite type $X$, `Finsupp.probMeasureEquivStdSimplex` factors through
+`Finsupp.probMeasureEquivProbDist` and `ProbabilityTheory.probDistEquivStdSimplex`. -/
+theorem probMeasureEquivStdSimplex_eq_trans [Fintype X] :
+    (probMeasureEquivStdSimplex : {η : X →₀ ℝ // η.IsProbMeasure} ≃ Convexity.StdSimplex ℝ X) =
+      (probMeasureEquivProbDist X).trans (ProbabilityTheory.probDistEquivStdSimplex X) := by
+  ext η x
+  rfl
+
+/-- On a finite type $X$, `Finsupp.IsProbMeasure.toPMF` coincides with
+`ProbabilityTheory.IsProbDist.toPMF` on the coerced function. -/
+theorem IsProbMeasure.toPMF_eq_isProbDist_toPMF [Fintype X] {η : X →₀ ℝ} (h : η.IsProbMeasure) :
+    h.toPMF = h.isProbDist.toPMF := by
+  ext x
+  rfl
+
+/-- Compatibility of `Finsupp.IsProbMeasure.toPMF` and `ProbabilityTheory.IsProbDist.toPMF`
+along `Finsupp.equivFunOnFinite.symm`. -/
+theorem toPMF_equivFunOnFinite_symm_eq [Fintype X] {p : X → ℝ}
+    (hp : ProbabilityTheory.IsProbDist p) :
+    ((isProbMeasure_equivFunOnFinite_symm_iff p).mpr hp).toPMF = hp.toPMF := by
+  ext x
+  simp [IsProbMeasure.toPMF_apply, ProbabilityTheory.IsProbDist.toPMF_apply]
+
+/-- On a finite type $X$, `PMF.toFinsupp` agrees with `Finsupp.equivFunOnFinite.symm P.toProbDist`.
+-/
+theorem toFinsupp_eq_equivFunOnFinite_symm_toProbDist [Finite X] (P : PMF X) :
+    P.toFinsupp (Set.toFinite _) = Finsupp.equivFunOnFinite.symm P.toProbDist := by
+  ext x
+  rfl
+
+/-- Converting `hp.toPMF` back to $X \to_0 \mathbb{R}$ via `PMF.toFinsupp` recovers
+`Finsupp.equivFunOnFinite.symm p`. -/
+theorem toFinsupp_isProbDist_toPMF [Fintype X] {p : X → ℝ}
+    (hp : ProbabilityTheory.IsProbDist p) :
+    hp.toPMF.toFinsupp (Set.toFinite _) = Finsupp.equivFunOnFinite.symm p := by
+  rw [toFinsupp_eq_equivFunOnFinite_symm_toProbDist, hp.toProbDist_toPMF]
+
+/-- On a finite type $X$, `Finsupp.probMeasureEquivPMFFiniteSupport` agrees on underlying `PMF`s
+with `ProbabilityTheory.probDistEquivPMF` via `Finsupp.probMeasureEquivProbDist`. -/
+theorem probMeasureEquivPMFFiniteSupport_coe_eq [Fintype X]
+    (η : {η : X →₀ ℝ // η.IsProbMeasure}) :
+    (probMeasureEquivPMFFiniteSupport η : PMF X) =
+      ProbabilityTheory.probDistEquivPMF X (probMeasureEquivProbDist X η) := by
+  ext x
+  rfl
+
+end FintypeBridge
 
 /-- A point mass $a \delta_x$ (`Finsupp.single`) has total signed mass $a$. -/
 @[simp]
@@ -447,7 +589,7 @@ theorem toPMF_isProbMeasure_single (x : X) :
 over the fiber $\{x \in \mathrm{supp}(\eta) \mid f(x) = y\}$. -/
 theorem mapDomain_apply_sum_filter [DecidableEq Y] (f : X → Y) (η : X →₀ ℝ) (y : Y) :
     Finsupp.mapDomain f η y = ∑ x ∈ η.support with f x = y, η x := by
-  rw [Finsupp.mapDomain, Finsupp.sum, Finsupp.finsetSum_apply, Finset.sum_filter]
+  rw [Finsupp.mapDomain, Finsupp.sum, sum_apply, Finset.sum_filter]
   refine Finset.sum_congr rfl (fun x _ ↦ ?_)
   by_cases hxy : f x = y
   · rw [ite_eq_left_iff.2 (fun h ↦ absurd hxy h), ← hxy, Finsupp.single_eq_same]
@@ -517,7 +659,7 @@ theorem IsProbMeasure.tvDist_toMeasure_toPMF [Countable X] [MeasurableSpace X]
     rw [MeasureTheory.Measure.real_def, MeasureTheory.Measure.real_def,
       h₁.toPMF.toMeasure_apply_singleton x (measurableSet_singleton x),
       h₂.toPMF.toMeasure_apply_singleton x (measurableSet_singleton x),
-      h₁.toReal_toPMF_apply, h₂.toReal_toPMF_apply, Finsupp.coe_sub, Pi.sub_apply]
+      h₁.toReal_toPMF_apply, h₂.toReal_toPMF_apply, FunLike.coe_sub, Pi.sub_apply]
   simp_rw [hsing]
   rw [tsum_eq_sum (s := (η₁ - η₂).support)]
   · rfl
@@ -538,7 +680,7 @@ theorem IsProbMeasure.linearCombination {K : X → (Y →₀ ℝ)} (hK : ∀ x, 
     {η : X →₀ ℝ} (hη : η.IsProbMeasure) :
     (Finsupp.linearCombination ℝ K η).IsProbMeasure := by
   refine ⟨fun y ↦ ?_, ?_⟩
-  · rw [Finsupp.linearCombination_apply, Finsupp.sum, Finsupp.finsetSum_apply]
+  · rw [Finsupp.linearCombination_apply, Finsupp.sum, sum_apply]
     exact Finset.sum_nonneg (fun x _ ↦ mul_nonneg (hη.nonneg x) ((hK x).nonneg y))
   · rw [Finsupp.linearCombination_apply, Finsupp.sum, mass_sum]
     have hcongr : ∑ x ∈ η.support, (η x • K x).mass = ∑ x ∈ η.support, η x :=
@@ -569,7 +711,7 @@ theorem l1Norm_linearCombination_sub_le {K : X → (Y →₀ ℝ)} (hK : ∀ x, 
 
 /-- The pointwise symmetric difference $(\eta_1 \Delta \eta_2)(x) = |\eta_1(x) - \eta_2(x)|$ of two
 finitely supported real-valued functions $\eta_1, \eta_2 : X \to_0 \mathbb{R}$. -/
-protected noncomputable def symmDiff (η₁ η₂ : X →₀ ℝ) : X →₀ ℝ :=
+@[expose] protected noncomputable def symmDiff (η₁ η₂ : X →₀ ℝ) : X →₀ ℝ :=
   Finsupp.zipWith (fun a b ↦ |a - b|) (by simp) η₁ η₂
 
 /-- Unfolding formula for `Finsupp.symmDiff`. -/
@@ -634,7 +776,7 @@ theorem symmDiff_nonneg (η₁ η₂ : X →₀ ℝ) (x : X) : 0 ≤ η₁.symmD
 theorem symmDiff_add_two_smul_inf (η₁ η₂ : X →₀ ℝ) :
     η₁.symmDiff η₂ + (2 : ℝ) • (η₁ ⊓ η₂) = η₁ + η₂ := by
   ext x
-  simp only [Finsupp.coe_add, Finsupp.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
+  simp only [FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
     symmDiff_apply, Finsupp.inf_apply]
   rcases le_total (η₁ x) (η₂ x) with h | h
   · rw [inf_eq_left.2 h, abs_of_nonpos (sub_nonpos.2 h)]; ring
@@ -704,7 +846,7 @@ theorem IsProbMeasure.inf_eq_zero_iff_disjoint_support {η₁ η₂ : X →₀ �
     (h₁ : η₁.IsProbMeasure) (h₂ : η₂.IsProbMeasure) :
     η₁ ⊓ η₂ = 0 ↔ Disjoint η₁.support η₂.support := by
   rw [Finset.disjoint_left]
-  simp only [Finsupp.ext_iff, Finsupp.coe_zero, Pi.zero_apply, Finsupp.inf_apply,
+  simp only [Finsupp.ext_iff, FunLike.coe_zero, Pi.zero_apply, Finsupp.inf_apply,
     Finsupp.mem_support_iff, not_not]
   refine ⟨fun h a ha ↦ ?_, fun h a ↦ ?_⟩
   · rcases le_total (η₁ a) (η₂ a) with hle | hle

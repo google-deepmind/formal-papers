@@ -50,6 +50,11 @@ open-complement dimensional criteria for pure-dimensionality and irreducibility.
 * `TauCeti.isPureDimensional_iff_topologicalKrullDim_compl_le`,
   `TauCeti.irreducibleSpace_iff_topologicalKrullDim_compl_lt`: open-complement Krull-dimensional
   characterizations of pure-dimensionality and irreducibility.
+
+## References
+
+* Andrew R. Linshaw, Bailin Song, *Standard monomials and invariant theory for arc spaces I:
+  general linear group*, arXiv:2108.06864 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -79,18 +84,18 @@ def specOverEquivAlgHom (A R : Type u) [CommRing A] [Algebra k A] [CommRing R] [
       φ ≫ Spec.map (CommRingCat.ofHom (algebraMap k A)) =
         Spec.map (CommRingCat.ofHom (algebraMap k R))} ≃ (A →ₐ[k] R) where
   toFun φ :=
-    { (Spec.fullyFaithful.preimage φ.1).unop.hom with
+    { (Spec.fullyFaithful.preimage φ.val).unop.hom with
       commutes' c := by
-        have hpre : Spec.map (Spec.fullyFaithful.preimage φ.1).unop = φ.1 :=
-          Spec.fullyFaithful.map_preimage φ.1
+        have hpre : Spec.map (Spec.fullyFaithful.preimage φ.val).unop = φ.val :=
+          Spec.fullyFaithful.map_preimage φ.val
         have hmap : Spec.map (CommRingCat.ofHom (algebraMap k A) ≫
-            (Spec.fullyFaithful.preimage φ.1).unop) =
+            (Spec.fullyFaithful.preimage φ.val).unop) =
             Spec.map (CommRingCat.ofHom (algebraMap k R)) := by
-          rw [Spec.map_comp, hpre, φ.2]
+          rw [Spec.map_comp, hpre, φ.property]
         exact ConcreteCategory.congr_hom (Spec.map_injective hmap) c }
   invFun f := ⟨Spec.map (CommRingCat.ofHom f.toRingHom), by
     rw [← Spec.map_comp, ← CommRingCat.ofHom_comp]; congr 2; ext c; exact f.commutes c⟩
-  left_inv φ := Subtype.ext (Spec.fullyFaithful.map_preimage φ.1)
+  left_inv φ := Subtype.ext (Spec.fullyFaithful.map_preimage φ.val)
   right_inv f := AlgHom.ext fun a ↦
     ConcreteCategory.congr_hom
       (Spec.map_injective
@@ -100,7 +105,7 @@ def specOverEquivAlgHom (A R : Type u) [CommRing A] [Algebra k A] [CommRing R] [
 @[simp, grind =]
 theorem specOverEquivAlgHom_symm_coe {A R : Type u} [CommRing A] [Algebra k A] [CommRing R]
     [Algebra k R] (f : A →ₐ[k] R) :
-    ((specOverEquivAlgHom k A R).symm f).1 = Spec.map (CommRingCat.ofHom f.toRingHom) := rfl
+    ((specOverEquivAlgHom k A R).symm f).val = Spec.map (CommRingCat.ofHom f.toRingHom) := rfl
 
 /-- Affine representability of `m`-jets on `Spec A`: `k`-morphisms `Spec R ⟶ Spec (HS^m_{A/k})`
 biject canonically with `k`-morphisms `Spec (R[t]/(t^(m+1))) ⟶ Spec A`. -/
@@ -141,23 +146,23 @@ abbrev JetPts (R : Type u) [CommRing R] [Algebra k R] : Type u :=
 /-- Action of a `k`-algebra homomorphism `R →ₐ[k] S` on `m`-jets `𝓛_m(X)(R) → 𝓛_m(X)(S)`. -/
 def jetPtsMap {R S : Type u} [CommRing R] [Algebra k R] [CommRing S] [Algebra k S]
     (f : R →ₐ[k] S) (γ : X.JetPts k m R) : X.JetPts k m S :=
-  ⟨Spec.map (CommRingCat.ofHom (AdjoinRoot.truncMapAlgHom (m + 1) f).toRingHom) ≫ γ.1, by
-    rw [Category.assoc, γ.2, ← Spec.map_comp, ← CommRingCat.ofHom_comp]
+  ⟨Spec.map (CommRingCat.ofHom (AdjoinRoot.truncMapAlgHom (m + 1) f).toRingHom) ≫ γ.val, by
+    rw [Category.assoc, γ.property, ← Spec.map_comp, ← CommRingCat.ofHom_comp]
     congr 2; ext c; exact (AdjoinRoot.truncMapAlgHom (m + 1) f).commutes c⟩
 
 /-- Underlying scheme morphism of `X.jetPtsMap k m f γ`. -/
 @[simp, grind =]
 theorem jetPtsMap_coe {R S : Type u} [CommRing R] [Algebra k R] [CommRing S] [Algebra k S]
     (f : R →ₐ[k] S) (γ : X.JetPts k m R) :
-    (X.jetPtsMap k m f γ).1 =
-      Spec.map (CommRingCat.ofHom (AdjoinRoot.truncMapAlgHom (m + 1) f).toRingHom) ≫ γ.1 := rfl
+    (X.jetPtsMap k m f γ).val =
+      Spec.map (CommRingCat.ofHom (AdjoinRoot.truncMapAlgHom (m + 1) f).toRingHom) ≫ γ.val := rfl
 
 /-- Action of the identity `k`-algebra homomorphism on `m`-jets is the identity. -/
 @[simp] theorem jetPtsMap_id {R : Type u} [CommRing R] [Algebra k R] (γ : X.JetPts k m R) :
     X.jetPtsMap k m (AlgHom.id k R) γ = γ :=
   Subtype.ext <| by
     rw [jetPtsMap_coe, AdjoinRoot.truncMapAlgHom_id]
-    change Spec.map (CommRingCat.ofHom (RingHom.id _)) ≫ γ.1 = γ.1
+    change Spec.map (CommRingCat.ofHom (RingHom.id _)) ≫ γ.val = γ.val
     rw [CommRingCat.ofHom_id, Spec.map_id, Category.id_comp]
 
 /-- Action of `jetPtsMap` respects composition of `k`-algebra homomorphisms. -/
@@ -199,8 +204,8 @@ variable {m} in
 def jetPtsTrunc {m' : ℕ} (h : m ≤ m') {R : Type u} [CommRing R] [Algebra k R]
     (γ : X.JetPts k m' R) : X.JetPts k m R :=
   ⟨Spec.map (CommRingCat.ofHom
-      ((AdjoinRoot.truncQuot (R := R) (Nat.succ_le_succ h)).restrictScalars k).toRingHom) ≫ γ.1,
-    by rw [Category.assoc, γ.2, ← Spec.map_comp, ← CommRingCat.ofHom_comp]
+      ((AdjoinRoot.truncQuot (R := R) (Nat.succ_le_succ h)).restrictScalars k).toRingHom) ≫ γ.val,
+    by rw [Category.assoc, γ.property, ← Spec.map_comp, ← CommRingCat.ofHom_comp]
        congr 2; ext c
        exact ((AdjoinRoot.truncQuot (R := R) (Nat.succ_le_succ h)).restrictScalars k).commutes c⟩
 
@@ -209,17 +214,17 @@ variable {m} in
 @[simp, grind =]
 theorem jetPtsTrunc_coe {m' : ℕ} (h : m ≤ m') {R : Type u} [CommRing R] [Algebra k R]
     (γ : X.JetPts k m' R) :
-    (X.jetPtsTrunc k h γ).1 =
+    (X.jetPtsTrunc k h γ).val =
       Spec.map (CommRingCat.ofHom
         ((AdjoinRoot.truncQuot (R := R) (Nat.succ_le_succ h)).restrictScalars k).toRingHom) ≫
-          γ.1 := rfl
+          γ.val := rfl
 
 /-- Reflexive jet truncation `jetPtsTrunc k (le_refl m)` is the identity. -/
 @[simp] theorem jetPtsTrunc_refl {R : Type u} [CommRing R] [Algebra k R] (γ : X.JetPts k m R) :
     X.jetPtsTrunc k (le_refl m) γ = γ :=
   Subtype.ext <| by
     rw [jetPtsTrunc_coe, AdjoinRoot.truncQuot_refl]
-    change Spec.map (CommRingCat.ofHom (RingHom.id _)) ≫ γ.1 = γ.1
+    change Spec.map (CommRingCat.ofHom (RingHom.id _)) ≫ γ.val = γ.val
     rw [CommRingCat.ofHom_id, Spec.map_id, Category.id_comp]
 
 variable {m} in
@@ -322,10 +327,10 @@ def toJetPresheaf (m : ℕ) : X.presheaf ⟶ X.jetPresheaf k m where
 theorem coequifibered_toJetPresheaf (m : ℕ) :
     ((toOpensFunctor X).op.whiskerLeft (X.toJetPresheaf k m)).Coequifibered :=
   coequifibered_iff_forall_isLocalizationAway.mpr fun U f ↦ by
-    have : IsScalarTower k Γ(X, U.1) Γ(X, X.basicOpen f) :=
+    have : IsScalarTower k Γ(X, U.val) Γ(X, X.basicOpen f) :=
       IsScalarTower.of_algebraMap_eq fun c ↦
         (X.presheafMapAlgHom k (homOfLE (X.basicOpen_le f)).op).commutes c |>.symm
-    have := U.2.isLocalization_basicOpen f
+    have := U.property.isLocalization_basicOpen f
     exact HasseSchmidtAlgebra.isLocalization_away (k := k) (B := Γ(X, X.basicOpen f)) m f
 
 /-- Relative gluing datum of the global `m`-jet scheme `𝓛_m(X)`. -/
@@ -364,23 +369,23 @@ instance isOpenImmersion_jetSchemeCover_f (m : ℕ) (U : X.AffineZariskiSite) :
 
 /-- The `U`-th chart of `jetSchemeCover` is `Spec (HS^m_{Γ(X, U)/k})`. -/
 theorem jetSchemeCover_X (m : ℕ) (U : X.AffineZariskiSite) :
-    (X.jetSchemeCover k m).X U = Spec (.of (HasseSchmidtAlgebra k m Γ(X, U.1))) := rfl
+    (X.jetSchemeCover k m).X U = Spec (.of (HasseSchmidtAlgebra k m Γ(X, U.val))) := rfl
 
 /-- Compatibility of the chart inclusion `(X.jetSchemeCover k m).f U` with `jetSchemeToBase`. -/
 @[reassoc (attr := simp)] theorem jetSchemeCover_f_toBase (m : ℕ) (U : X.AffineZariskiSite) :
     (X.jetSchemeCover k m).f U ≫ X.jetSchemeToBase k m =
-      Spec.map ((X.toJetPresheaf k m).app (op U.1)) ≫ U.2.fromSpec :=
+      Spec.map ((X.toJetPresheaf k m).app (op U.val)) ≫ U.property.fromSpec :=
   relativeGluingData_cover_f_toBase (X.coequifibered_toJetPresheaf k m) U
 
 /-- Preimage of an affine open `U` under `jetSchemeToBase` is the range of the `U`-th chart. -/
 theorem jetSchemeToBase_preimage (m : ℕ) (U : X.AffineZariskiSite) :
-    X.jetSchemeToBase k m ⁻¹ᵁ U.1 = ((X.jetSchemeCover k m).f U).opensRange :=
+    X.jetSchemeToBase k m ⁻¹ᵁ U.val = ((X.jetSchemeCover k m).f U).opensRange :=
   relativeGluingData_toBase_preimage (X.coequifibered_toJetPresheaf k m) U
 
 /-- Over each affine open `U` of `X`, `𝓛_m(X)` pulls back to `Spec (HS^m_{Γ(X, U)/k})`. -/
 theorem isPullback_jetSchemeCover (m : ℕ) (U : X.AffineZariskiSite) :
-    IsPullback (Spec.map ((X.toJetPresheaf k m).app (op U.1)) ≫ U.2.isoSpec.inv)
-      ((X.jetSchemeCover k m).f U) U.1.ι (X.jetSchemeToBase k m) :=
+    IsPullback (Spec.map ((X.toJetPresheaf k m).app (op U.val)) ≫ U.property.isoSpec.inv)
+      ((X.jetSchemeCover k m).f U) U.val.ι (X.jetSchemeToBase k m) :=
   isPullback_relativeGluingData_cover (X.coequifibered_toJetPresheaf k m) U
 
 /-- The structure morphism `π_{m, 0} : 𝓛_m(X) ⟶ X` is affine. -/
@@ -402,7 +407,7 @@ def jetPresheafIota {m m' : ℕ} (h : m ≤ m') : X.jetPresheaf k m ⟶ X.jetPre
 /-- Composition of `toJetPresheaf k m` with `jetPresheafIota k h` equals `toJetPresheaf k m'`. -/
 @[simp] theorem toJetPresheaf_comp_iota {m m' : ℕ} (h : m ≤ m') :
     X.toJetPresheaf k m ≫ X.jetPresheafIota k h = X.toJetPresheaf k m' := by
-  ext U a
+  ext ⟨U⟩ a
   exact HasseSchmidtAlgebra.iotaLE_algebraMap_self h a
 
 /-- Global truncation morphism `π_{m', m} : 𝓛_{m'}(X) ⟶ 𝓛_m(X)` for `m ≤ m'`. -/
@@ -414,29 +419,30 @@ def jetSchemeTrunc {m m' : ℕ} (h : m ≤ m') : X.jetScheme k m' ⟶ X.jetSchem
 @[reassoc (attr := simp)]
 theorem jetSchemeCover_f_jetSchemeTrunc {m m' : ℕ} (h : m ≤ m') (U : X.AffineZariskiSite) :
     (X.jetSchemeCover k m').f U ≫ X.jetSchemeTrunc k h =
-      Spec.map ((X.jetPresheafIota k h).app (op U.1)) ≫ (X.jetSchemeCover k m).f U := ι_colimMap _ U
+      Spec.map ((X.jetPresheafIota k h).app (op U.val)) ≫ (X.jetSchemeCover k m).f U :=
+  ι_colimMap _ U
 
 /-- Global truncation `π_{m', m}` commutes with the structure projections to `X`. -/
 @[reassoc (attr := simp)] theorem jetSchemeTrunc_toBase {m m' : ℕ} (h : m ≤ m') :
     X.jetSchemeTrunc k h ≫ X.jetSchemeToBase k m = X.jetSchemeToBase k m' := by
   refine X.jetScheme_hom_ext k fun U ↦ ?_
-  let ι' : Spec (.of (HasseSchmidtAlgebra k m' Γ(X, U.1))) ⟶ X.jetScheme k m' :=
+  let ι' : Spec (.of (HasseSchmidtAlgebra k m' Γ(X, U.val))) ⟶ X.jetScheme k m' :=
     (X.jetSchemeCover k m').f U
-  let ι : Spec (.of (HasseSchmidtAlgebra k m Γ(X, U.1))) ⟶ X.jetScheme k m :=
+  let ι : Spec (.of (HasseSchmidtAlgebra k m Γ(X, U.val))) ⟶ X.jetScheme k m :=
     (X.jetSchemeCover k m).f U
-  let iU : CommRingCat.of (HasseSchmidtAlgebra k m Γ(X, U.1)) ⟶
-      CommRingCat.of (HasseSchmidtAlgebra k m' Γ(X, U.1)) :=
-    (X.jetPresheafIota k h).app (op U.1)
-  let eU : CommRingCat.of Γ(X, U.1) ⟶ CommRingCat.of (HasseSchmidtAlgebra k m Γ(X, U.1)) :=
-    (X.toJetPresheaf k m).app (op U.1)
-  let eU' : CommRingCat.of Γ(X, U.1) ⟶ CommRingCat.of (HasseSchmidtAlgebra k m' Γ(X, U.1)) :=
-    (X.toJetPresheaf k m').app (op U.1)
+  let iU : CommRingCat.of (HasseSchmidtAlgebra k m Γ(X, U.val)) ⟶
+      CommRingCat.of (HasseSchmidtAlgebra k m' Γ(X, U.val)) :=
+    (X.jetPresheafIota k h).app (op U.val)
+  let eU : CommRingCat.of Γ(X, U.val) ⟶ CommRingCat.of (HasseSchmidtAlgebra k m Γ(X, U.val)) :=
+    (X.toJetPresheaf k m).app (op U.val)
+  let eU' : CommRingCat.of Γ(X, U.val) ⟶ CommRingCat.of (HasseSchmidtAlgebra k m' Γ(X, U.val)) :=
+    (X.toJetPresheaf k m').app (op U.val)
   have hπ : ι' ≫ X.jetSchemeTrunc k h = Spec.map iU ≫ ι := X.jetSchemeCover_f_jetSchemeTrunc k h U
-  have hm : ι ≫ X.jetSchemeToBase k m = Spec.map eU ≫ U.2.fromSpec :=
+  have hm : ι ≫ X.jetSchemeToBase k m = Spec.map eU ≫ U.property.fromSpec :=
     X.jetSchemeCover_f_toBase k m U
-  have hm' : ι' ≫ X.jetSchemeToBase k m' = Spec.map eU' ≫ U.2.fromSpec :=
+  have hm' : ι' ≫ X.jetSchemeToBase k m' = Spec.map eU' ≫ U.property.fromSpec :=
     X.jetSchemeCover_f_toBase k m' U
-  have hc : eU ≫ iU = eU' := NatTrans.congr_app (X.toJetPresheaf_comp_iota k h) (op U.1)
+  have hc : eU ≫ iU = eU' := NatTrans.congr_app (X.toJetPresheaf_comp_iota k h) (op U.val)
   change ι' ≫ X.jetSchemeTrunc k h ≫ X.jetSchemeToBase k m = ι' ≫ X.jetSchemeToBase k m'
   rw [reassoc_of% hπ, hm, ← Spec.map_comp_assoc, hc, hm']
 
@@ -448,7 +454,7 @@ instance instIsOverJetSchemeTrunc {m m' : ℕ} (h : m ≤ m') :
 
 /-- Chart pullback square for `π_{m', m} : 𝓛_{m'}(X) ⟶ 𝓛_m(X)` over each affine open `U`. -/
 theorem isPullback_jetSchemeTrunc {m m' : ℕ} (h : m ≤ m') (U : X.AffineZariskiSite) :
-    IsPullback (Spec.map ((X.jetPresheafIota k h).app (op U.1)))
+    IsPullback (Spec.map ((X.jetPresheafIota k h).app (op U.val)))
       ((X.jetSchemeCover k m').f U) ((X.jetSchemeCover k m).f U) (X.jetSchemeTrunc k h) := by
   refine IsPullback.of_right ?_ (X.jetSchemeCover_f_jetSchemeTrunc k h U).symm
     (X.isPullback_jetSchemeCover k m U)
@@ -499,10 +505,10 @@ def toArcPresheaf : X.presheaf ⟶ X.arcPresheaf k where
 theorem coequifibered_toArcPresheaf :
     ((toOpensFunctor X).op.whiskerLeft (X.toArcPresheaf k)).Coequifibered :=
   coequifibered_iff_forall_isLocalizationAway.mpr fun U f ↦ by
-    have : IsScalarTower k Γ(X, U.1) Γ(X, X.basicOpen f) :=
+    have : IsScalarTower k Γ(X, U.val) Γ(X, X.basicOpen f) :=
       IsScalarTower.of_algebraMap_eq fun c ↦
         (X.presheafMapAlgHom k (homOfLE (X.basicOpen_le f)).op).commutes c |>.symm
-    have := U.2.isLocalization_basicOpen f
+    have := U.property.isLocalization_basicOpen f
     exact ArcAlgebra.isLocalization_away (k := k) (B := Γ(X, X.basicOpen f)) f
 
 /-- Relative gluing datum of the global formal arc scheme `𝓛_∞(X)`. -/
@@ -542,13 +548,13 @@ instance isOpenImmersion_arcSchemeCover_f (U : X.AffineZariskiSite) :
 /-- Compatibility of the chart inclusion `(X.arcSchemeCover k).f U` with `arcSchemeToBase`. -/
 @[reassoc (attr := simp)] theorem arcSchemeCover_f_toBase (U : X.AffineZariskiSite) :
     (X.arcSchemeCover k).f U ≫ X.arcSchemeToBase k =
-      Spec.map ((X.toArcPresheaf k).app (op U.1)) ≫ U.2.fromSpec :=
+      Spec.map ((X.toArcPresheaf k).app (op U.val)) ≫ U.property.fromSpec :=
   relativeGluingData_cover_f_toBase (X.coequifibered_toArcPresheaf k) U
 
 /-- Over each affine open `U` of `X`, `𝓛_∞(X)` pulls back to `Spec (HS^∞_{Γ(X, U)/k})`. -/
 theorem isPullback_arcSchemeCover (U : X.AffineZariskiSite) :
-    IsPullback (Spec.map ((X.toArcPresheaf k).app (op U.1)) ≫ U.2.isoSpec.inv)
-      ((X.arcSchemeCover k).f U) U.1.ι (X.arcSchemeToBase k) :=
+    IsPullback (Spec.map ((X.toArcPresheaf k).app (op U.val)) ≫ U.property.isoSpec.inv)
+      ((X.arcSchemeCover k).f U) U.val.ι (X.arcSchemeToBase k) :=
   isPullback_relativeGluingData_cover (X.coequifibered_toArcPresheaf k) U
 
 /-- The structure morphism `π_∞ : 𝓛_∞(X) ⟶ X` is affine. -/
@@ -566,7 +572,7 @@ def jetPresheafToArc (m : ℕ) : X.jetPresheaf k m ⟶ X.arcPresheaf k where
 /-- Composition of `toJetPresheaf k m` with `jetPresheafToArc k m` equals `toArcPresheaf k`. -/
 @[simp] theorem toJetPresheaf_comp_toArc (m : ℕ) :
     X.toJetPresheaf k m ≫ X.jetPresheafToArc k m = X.toArcPresheaf k := by
-  ext U a
+  ext ⟨U⟩ a
   exact HasseSchmidtAlgebra.toArcAlgebra_algebraMap_self m a
 
 /-- Projection morphism `π_{∞, m} : 𝓛_∞(X) ⟶ 𝓛_m(X)` from the formal arc scheme to the `m`-jet
@@ -579,36 +585,36 @@ def arcSchemeToJet (m : ℕ) : X.arcScheme k ⟶ X.jetScheme k m :=
 @[reassoc (attr := simp)]
 theorem arcSchemeCover_f_arcSchemeToJet (m : ℕ) (U : X.AffineZariskiSite) :
     (X.arcSchemeCover k).f U ≫ X.arcSchemeToJet k m =
-      Spec.map ((X.jetPresheafToArc k m).app (op U.1)) ≫ (X.jetSchemeCover k m).f U :=
+      Spec.map ((X.jetPresheafToArc k m).app (op U.val)) ≫ (X.jetSchemeCover k m).f U :=
   ι_colimMap _ U
 
 /-- Projection `π_{∞, m}` commutes with the structure morphisms to `X`. -/
 @[reassoc (attr := simp)] theorem arcSchemeToJet_toBase (m : ℕ) :
     X.arcSchemeToJet k m ≫ X.jetSchemeToBase k m = X.arcSchemeToBase k := by
   refine colimit.hom_ext fun U ↦ ?_
-  let ιArc : Spec (.of (ArcAlgebra k Γ(X, U.1))) ⟶ X.arcScheme k := (X.arcSchemeCover k).f U
-  let ιm : Spec (.of (HasseSchmidtAlgebra k m Γ(X, U.1))) ⟶ X.jetScheme k m :=
+  let ιArc : Spec (.of (ArcAlgebra k Γ(X, U.val))) ⟶ X.arcScheme k := (X.arcSchemeCover k).f U
+  let ιm : Spec (.of (HasseSchmidtAlgebra k m Γ(X, U.val))) ⟶ X.jetScheme k m :=
     (X.jetSchemeCover k m).f U
-  let iU : CommRingCat.of (HasseSchmidtAlgebra k m Γ(X, U.1)) ⟶
-      CommRingCat.of (ArcAlgebra k Γ(X, U.1)) :=
-    (X.jetPresheafToArc k m).app (op U.1)
-  let em : CommRingCat.of Γ(X, U.1) ⟶ CommRingCat.of (HasseSchmidtAlgebra k m Γ(X, U.1)) :=
-    (X.toJetPresheaf k m).app (op U.1)
-  let eArc : CommRingCat.of Γ(X, U.1) ⟶ CommRingCat.of (ArcAlgebra k Γ(X, U.1)) :=
-    (X.toArcPresheaf k).app (op U.1)
+  let iU : CommRingCat.of (HasseSchmidtAlgebra k m Γ(X, U.val)) ⟶
+      CommRingCat.of (ArcAlgebra k Γ(X, U.val)) :=
+    (X.jetPresheafToArc k m).app (op U.val)
+  let em : CommRingCat.of Γ(X, U.val) ⟶ CommRingCat.of (HasseSchmidtAlgebra k m Γ(X, U.val)) :=
+    (X.toJetPresheaf k m).app (op U.val)
+  let eArc : CommRingCat.of Γ(X, U.val) ⟶ CommRingCat.of (ArcAlgebra k Γ(X, U.val)) :=
+    (X.toArcPresheaf k).app (op U.val)
   have hπ : ιArc ≫ X.arcSchemeToJet k m = Spec.map iU ≫ ιm :=
     X.arcSchemeCover_f_arcSchemeToJet k m U
-  have hm : ιm ≫ X.jetSchemeToBase k m = Spec.map em ≫ U.2.fromSpec :=
+  have hm : ιm ≫ X.jetSchemeToBase k m = Spec.map em ≫ U.property.fromSpec :=
     X.jetSchemeCover_f_toBase k m U
-  have hArc : ιArc ≫ X.arcSchemeToBase k = Spec.map eArc ≫ U.2.fromSpec :=
+  have hArc : ιArc ≫ X.arcSchemeToBase k = Spec.map eArc ≫ U.property.fromSpec :=
     X.arcSchemeCover_f_toBase k U
-  have hc : em ≫ iU = eArc := NatTrans.congr_app (X.toJetPresheaf_comp_toArc k m) (op U.1)
+  have hc : em ≫ iU = eArc := NatTrans.congr_app (X.toJetPresheaf_comp_toArc k m) (op U.val)
   change ιArc ≫ X.arcSchemeToJet k m ≫ X.jetSchemeToBase k m = ιArc ≫ X.arcSchemeToBase k
   rw [reassoc_of% hπ, hm, ← Spec.map_comp_assoc, hc, hArc]
 
 /-- Chart pullback square for `π_{∞, m} : 𝓛_∞(X) ⟶ 𝓛_m(X)` over each affine open `U`. -/
 theorem isPullback_arcSchemeToJet (m : ℕ) (U : X.AffineZariskiSite) :
-    IsPullback (Spec.map ((X.jetPresheafToArc k m).app (op U.1)))
+    IsPullback (Spec.map ((X.jetPresheafToArc k m).app (op U.val)))
       ((X.arcSchemeCover k).f U) ((X.jetSchemeCover k m).f U) (X.arcSchemeToJet k m) := by
   refine IsPullback.of_right ?_ (X.arcSchemeCover_f_arcSchemeToJet k m U).symm
     (X.isPullback_jetSchemeCover k m U)
@@ -618,11 +624,11 @@ theorem isPullback_arcSchemeToJet (m : ℕ) (U : X.AffineZariskiSite) :
 
 /-- The `U`-th chart of `arcSchemeCover` is `Spec (HS^∞_{Γ(X, U)/k})`. -/
 theorem arcSchemeCover_X (U : X.AffineZariskiSite) :
-    (X.arcSchemeCover k).X U = Spec (.of (ArcAlgebra k Γ(X, U.1))) := rfl
+    (X.arcSchemeCover k).X U = Spec (.of (ArcAlgebra k Γ(X, U.val))) := rfl
 
 /-- Preimage of an affine open `U` under `arcSchemeToBase` is the range of the `U`-th chart. -/
 theorem arcSchemeToBase_preimage (U : X.AffineZariskiSite) :
-    X.arcSchemeToBase k ⁻¹ᵁ U.1 = ((X.arcSchemeCover k).f U).opensRange :=
+    X.arcSchemeToBase k ⁻¹ᵁ U.val = ((X.arcSchemeCover k).f U).opensRange :=
   relativeGluingData_toBase_preimage (X.coequifibered_toArcPresheaf k) U
 
 /-- Every projection `π_{∞, m} : 𝓛_∞(X) ⟶ 𝓛_m(X)` is affine. -/
@@ -653,21 +659,21 @@ section LocalArcFactorization
 an affine open subscheme `U ∈ X.affineOpens`. -/
 theorem exists_factor_affineOpen_of_isLocalRing (X : Scheme.{u}) {S : Type u} [CommRing S]
     [IsLocalRing S] (γ : Spec (.of S) ⟶ X) :
-    ∃ (U : X.affineOpens) (γ' : Spec (.of S) ⟶ U.1), γ' ≫ U.1.ι = γ := by
+    ∃ (U : X.affineOpens) (γ' : Spec (.of S) ⟶ U.val), γ' ≫ U.val.ι = γ := by
   let x₀ : Spec (.of S) := IsLocalRing.closedPoint S
   obtain ⟨U, hxU⟩ := TopologicalSpace.Opens.mem_iSup.mp
     ((iSup_affineOpens_eq_top X).ge (Set.mem_univ (γ x₀)))
-  have hrange : Set.range γ ⊆ Set.range U.1.ι := by
+  have hrange : Set.range γ ⊆ Set.range U.val.ι := by
     rw [Scheme.Opens.range_ι]
     rintro _ ⟨p, rfl⟩
-    exact (IsLocalRing.specializes_closedPoint p).mem_open (γ ⁻¹ᵁ U.1).isOpen hxU
-  exact ⟨U, IsOpenImmersion.lift U.1.ι γ hrange, IsOpenImmersion.lift_fac U.1.ι γ hrange⟩
+    exact (IsLocalRing.specializes_closedPoint p).mem_open (γ ⁻¹ᵁ U.val).isOpen hxU
+  exact ⟨U, IsOpenImmersion.lift U.val.ι γ hrange, IsOpenImmersion.lift_fac U.val.ι γ hrange⟩
 
 /-- For any scheme `X` and local ring `R`, every formal arc `Spec(R⟦X⟧) ⟶ X` factors through an
 affine open subscheme `U ⊆ X`. -/
 theorem exists_factor_affineOpen_of_powerSeries (X : Scheme.{u}) {R : Type u} [CommRing R]
     [IsLocalRing R] (γ : Spec (.of (PowerSeries R)) ⟶ X) :
-    ∃ (U : X.affineOpens) (γ' : Spec (.of (PowerSeries R)) ⟶ U.1), γ' ≫ U.1.ι = γ :=
+    ∃ (U : X.affineOpens) (γ' : Spec (.of (PowerSeries R)) ⟶ U.val), γ' ≫ U.val.ι = γ :=
   exists_factor_affineOpen_of_isLocalRing X γ
 
 end LocalArcFactorization
@@ -776,7 +782,7 @@ def quotientMvPolynomialPresentation (k : Type*) [CommRing k] (ι τ : Type*)
       rw [Algebra.Generators.ker_eq_ker_aeval_val]
       have heq : MvPolynomial.aeval G.val = Ideal.Quotient.mkₐ k I :=
         MvPolynomial.algHom_ext fun i ↦ by simp [G]
-      rw [heq, ← RingHom.ker_coe_toRingHom, Ideal.Quotient.mkₐ_ker] }
+      rw [heq, Ideal.Quotient.mkₐ_ker] }
 
 /-- Explicit `k`-algebra presentation of `HS^m_{(k[x_j] ⧸ (f_ℓ))/k}` by `σ × Fin (m + 1)`
 generators and `Λ × Fin (m + 1)` jet polynomial relations. -/
@@ -863,7 +869,7 @@ theorem isPureDimensional_iff_topologicalKrullDim_compl_le {Y : Type*} [Topologi
   constructor
   · intro hY
     refine iSup_le fun p ↦ ?_
-    let f := IrreducibleCloseds.map (Subtype.val : ↥(Uᶜ) → Y) continuous_subtype_val
+    let f := IrreducibleCloseds.map (Subtype.val : ↥(Uᶜ) → Y) continuous_subtypeVal
     have hf : StrictMono f := IrreducibleCloseds.map_strictMono_of_isInducing IsInducing.subtypeVal
     let pY : LTSeries (IrreducibleCloseds Y) := p.map f hf
     obtain ⟨W, hW, hlastW⟩ := exists_mem_irreducibleComponents_subset_of_isIrreducible _
@@ -878,7 +884,7 @@ theorem isPureDimensional_iff_topologicalKrullDim_compl_le {Y : Type*} [Topologi
       exact IsIrreducible.of_subtype
     let pW : LTSeries (IrreducibleCloseds ↥W) :=
       ⟨pY.length, fun j ↦ ⟨Subtype.val ⁻¹' (pY j : Set Y), hirr j,
-        (pY j).isClosed.preimage continuous_subtype_val⟩, fun j ↦ by
+        (pY j).isClosed.preimage continuous_subtypeVal⟩, fun j ↦ by
           refine lt_of_le_of_ne (Set.preimage_mono (pY.step j).le) fun heq ↦ ?_
           have hp : pY j.castSucc < pY j.succ := pY.step j
           refine hp.ne (IrreducibleCloseds.ext (Set.ext fun x ↦ ?_))
@@ -891,7 +897,7 @@ theorem isPureDimensional_iff_topologicalKrullDim_compl_le {Y : Type*} [Topologi
     · exact hmeet W hW hWU
     · have hsub : W ⊆ Uᶜ := fun w hw hwU ↦ hWU ⟨w, hw, hwU⟩
       have hind : IsInducing (Set.inclusion hsub) :=
-        IsInducing.of_comp (continuous_inclusion hsub) continuous_subtype_val IsInducing.subtypeVal
+        IsInducing.of_comp (continuous_inclusion hsub) continuous_subtypeVal IsInducing.subtypeVal
       exact le_antisymm (hind.topologicalKrullDim_le.trans hZ) (hge W hW)
 
 /-- If `U` is an irreducible open subset of `Y`, every irreducible component of `Y` has dimension
@@ -914,7 +920,7 @@ theorem irreducibleSpace_iff_topologicalKrullDim_compl_lt {Y : Type*} [Topologic
       rw [hbot]
       exact WithBot.bot_lt_coe (D : ℕ∞)
     · obtain ⟨c₀⟩ := not_isEmpty_iff.mp hempty
-      let f := IrreducibleCloseds.map (Subtype.val : ↥(Uᶜ) → Y) continuous_subtype_val
+      let f := IrreducibleCloseds.map (Subtype.val : ↥(Uᶜ) → Y) continuous_subtypeVal
       have hf : StrictMono f :=
         IrreducibleCloseds.map_strictMono_of_isInducing IsInducing.subtypeVal
       have hsub_compl : ∀ c : IrreducibleCloseds ↥(Uᶜ), (f c : Set Y) ⊆ Uᶜ := fun c ↦
@@ -958,7 +964,7 @@ theorem irreducibleSpace_iff_topologicalKrullDim_compl_lt {Y : Type*} [Topologic
         exact hWeq ▸ mem_irreducibleComponent
       · have hsub : W ⊆ Uᶜ := fun w hw hwU ↦ hWU ⟨w, hw, hwU⟩
         have hind : IsInducing (Set.inclusion hsub) :=
-          IsInducing.of_comp (continuous_inclusion hsub) continuous_subtype_val
+          IsInducing.of_comp (continuous_inclusion hsub) continuous_subtypeVal
             IsInducing.subtypeVal
         exact absurd ((hge W hW).trans_lt (hind.topologicalKrullDim_le.trans_lt hlt))
           (lt_irrefl _)

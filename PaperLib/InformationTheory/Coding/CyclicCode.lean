@@ -63,15 +63,15 @@ section CyclicShiftPerm
 def cyclicShiftPerm : (n : ℕ) → Equiv.Perm (Fin n)
   | 0 => Equiv.refl (Fin 0)
   | m + 1 =>
-    { toFun := fun i ↦ ⟨(i.1 + 1) % (m + 1), Nat.mod_lt _ (Nat.succ_pos m)⟩
-      invFun := fun i ↦ ⟨(i.1 + m) % (m + 1), Nat.mod_lt _ (Nat.succ_pos m)⟩
+    { toFun := fun i ↦ ⟨(i.val + 1) % (m + 1), Nat.mod_lt _ (Nat.succ_pos m)⟩
+      invFun := fun i ↦ ⟨(i.val + m) % (m + 1), Nat.mod_lt _ (Nat.succ_pos m)⟩
       left_inv := fun i ↦ Fin.ext (by
         dsimp only
         rw [Nat.mod_add_mod, Nat.add_assoc, show 1 + m = m + 1 by omega, Nat.add_mod_right,
-          Nat.mod_eq_of_lt i.2])
+          Nat.mod_eq_of_lt i.isLt])
       right_inv := fun i ↦ Fin.ext (by
         dsimp only
-        rw [Nat.mod_add_mod, Nat.add_assoc, Nat.add_mod_right, Nat.mod_eq_of_lt i.2]) }
+        rw [Nat.mod_add_mod, Nat.add_assoc, Nat.add_mod_right, Nat.mod_eq_of_lt i.isLt]) }
 
 /-- Value formula for `cyclicShiftPerm n` when `n ≠ 0`. -/
 theorem cyclicShiftPerm_apply_val {n : ℕ} [NeZero n] (i : Fin n) :
@@ -98,12 +98,12 @@ theorem cyclicShiftPerm_symm_succ {m : ℕ} (i : Fin m) :
   Fin.ext (by
     rw [cyclicShiftPerm_symm_apply_val, Fin.val_succ, Nat.add_sub_cancel,
       show (i : ℕ) + 1 + m = (i : ℕ) + (m + 1) by omega, Nat.add_mod_right,
-      Nat.mod_eq_of_lt (Nat.lt_succ_of_lt i.2), Fin.val_castSucc])
+      Nat.mod_eq_of_lt (Nat.lt_succ_of_lt i.isLt), Fin.val_castSucc])
 
 private lemma cyclicShiftPerm_pow_apply_val {n : ℕ} [NeZero n] (k : ℕ) (i : Fin n) :
     (((cyclicShiftPerm n) ^ k) i : ℕ) = ((i : ℕ) + k) % n := by
   induction k with
-  | zero => simp [Nat.mod_eq_of_lt i.2]
+  | zero => simp [Nat.mod_eq_of_lt i.isLt]
   | succ k ih =>
     rw [pow_succ', Equiv.Perm.mul_apply, cyclicShiftPerm_apply_val, ih, Nat.mod_add_mod,
       Nat.add_assoc]
@@ -115,7 +115,7 @@ theorem cyclicShiftPerm_pow_self (n : ℕ) : (cyclicShiftPerm n) ^ n = 1 := by
   | zero => exact pow_zero _
   | succ m =>
     ext i
-    rw [cyclicShiftPerm_pow_apply_val, Nat.add_mod_right, Nat.mod_eq_of_lt i.2,
+    rw [cyclicShiftPerm_pow_apply_val, Nat.add_mod_right, Nat.mod_eq_of_lt i.isLt,
       Equiv.Perm.one_apply]
 
 end CyclicShiftPerm
@@ -200,7 +200,7 @@ private lemma cyclicShift_apply_zero_of_neZero {n : ℕ} [NeZero n] (v : Fin n �
 
 private lemma cyclicShift_apply_of_pos {n : ℕ} [NeZero n] (v : Fin n → R) {i : Fin n}
     (hi : 0 < (i : ℕ)) :
-    cyclicShift R n v i = v ⟨(i : ℕ) - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) i.2⟩ := by
+    cyclicShift R n v i = v ⟨(i : ℕ) - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) i.isLt⟩ := by
   rw [cyclicShift_apply]
   congr 1
   refine Fin.ext ?_
@@ -349,14 +349,14 @@ private lemma coeff_codewordToPoly_eq_ite {n : ℕ} (v : Fin n → R) (k : ℕ) 
       simp [hne]
     · exact fun hmem ↦ absurd (Finset.mem_univ _) hmem
   · refine Finset.sum_eq_zero fun i _ ↦ ?_
-    have hne : (i : ℕ) ≠ k := fun hval ↦ h (hval ▸ i.2)
+    have hne : (i : ℕ) ≠ k := fun hval ↦ h (hval ▸ i.isLt)
     simp [hne]
 
 /-- For every `i : Fin n`, the `i`-th coefficient of `codewordToPoly v` is `v i`. -/
 @[simp, grind =]
 theorem coeff_codewordToPoly {n : ℕ} (v : Fin n → R) (i : Fin n) :
     (codewordToPoly v).coeff (i : ℕ) = v i := by
-  rw [coeff_codewordToPoly_eq_ite]; simp [i.2]
+  rw [coeff_codewordToPoly_eq_ite]; simp [i.isLt]
 
 /-- Every coefficient of `codewordToPoly v` at index `k ≥ n` vanishes. -/
 theorem coeff_codewordToPoly_of_ge {n : ℕ} (v : Fin n → R) {k : ℕ} (hk : n ≤ k) :
@@ -579,15 +579,16 @@ theorem finrank_cyclicCodeOfGenPoly {n : ℕ} [NeZero n] {g : F[X]} (hg : g ∣ 
   have hg0 : g ≠ 0 := ne_zero_of_dvd_X_pow_sub_one hg
   have hgn : g.natDegree ≤ n := natDegree_le_of_dvd_X_pow_sub_one hg
   have hdeg_mul : ∀ q : Polynomial.degreeLT F (n - g.natDegree),
-      (q.1 * g).degree < (n : WithBot ℕ) := fun q ↦ by
-    by_cases hq0 : q.1 = 0
+      (q.val * g).degree < (n : WithBot ℕ) := fun q ↦ by
+    by_cases hq0 : q.val = 0
     · rw [hq0, zero_mul, Polynomial.degree_zero]; exact WithBot.bot_lt_coe n
-    · have hqdeg := (Polynomial.natDegree_lt_iff_degree_lt hq0).mpr (Polynomial.mem_degreeLT.mp q.2)
+    · have hqdeg :=
+      (Polynomial.natDegree_lt_iff_degree_lt hq0).mpr (Polynomial.mem_degreeLT.mp q.property)
       rw [Polynomial.degree_eq_natDegree (mul_ne_zero hq0 hg0), Polynomial.natDegree_mul hq0 hg0]
       exact Nat.cast_lt.mpr (by omega)
   let φ : Polynomial.degreeLT F (n - g.natDegree) →ₗ[F] cyclicCodeOfGenPoly n g :=
-    { toFun := fun q ↦ ⟨polyToCodeword n (q.1 * g),
-        polyToCodeword_mem_cyclicCodeOfGenPoly_of_degree_lt (hdeg_mul q) (dvd_mul_left g q.1)⟩
+    { toFun := fun q ↦ ⟨polyToCodeword n (q.val * g),
+        polyToCodeword_mem_cyclicCodeOfGenPoly_of_degree_lt (hdeg_mul q) (dvd_mul_left g q.val)⟩
       map_add' := fun _ _ ↦ Subtype.ext (by simp [add_mul])
       map_smul' := fun _ _ ↦ Subtype.ext (by simp) }
   have hbij : Function.Bijective φ := by

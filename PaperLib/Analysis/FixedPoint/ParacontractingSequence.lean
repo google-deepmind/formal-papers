@@ -24,9 +24,9 @@ convex-projection iterations, and sharpness and separating witnesses:
   `relaxedConvexProj`, `isParacontractingOn_relaxedConvexProj`,
   `norm_relaxedConvexProj_sub_sq_le`, `tendsto_relaxedConvexProj_const`, and
   `tendsto_relaxedConvexProj_varying`.
-- **Sharpness and separating witnesses**:
-  `not_tendsto_of_not_isParacontractingOn`, `not_tendsto_commonFixedPoints_of_unused`, and
-  `relaxedConvexProj_fin2_witness`.
+- **Sharpness witnesses**:
+  `not_tendsto_of_not_isParacontractingOn` and
+  `not_tendsto_commonFixedPoints_of_unused`.
 
 ## Main declarations
 
@@ -54,8 +54,12 @@ convex-projection iterations, and sharpness and separating witnesses:
   `FixedPoint.isParacontractingOn_relaxedConvexProj`
 - `FixedPoint.tendsto_relaxedConvexProj_const`, `FixedPoint.tendsto_relaxedConvexProj_varying`
 - `FixedPoint.not_tendsto_of_not_isParacontractingOn`,
-  `FixedPoint.not_tendsto_commonFixedPoints_of_unused`,
-  `FixedPoint.relaxedConvexProj_fin2_witness`
+  `FixedPoint.not_tendsto_commonFixedPoints_of_unused`
+
+## References
+
+* Shan Yu, Yair Censor, Guojie Luo, *Floorplanning with I/O assignment via feasibility-seeking
+  and superiorization methods*, arXiv:2406.03165 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -343,14 +347,9 @@ pointwise with `NormedSpace.chebyshevProj`. -/
 theorem convexProjection_eq_chebyshevProj {K : Set E} (hKne : K.Nonempty) (hKcl : IsClosed K)
     (hKconv : Convex ℝ K) (hK : NormedSpace.IsChebyshev K) (x : E) :
     convexProjection K x = NormedSpace.chebyshevProj hK x := by
-  refine (NormedSpace.eq_chebyshevProj_iff_forall_norm_sub_le hK).mpr
-    ⟨convexProjection_mem hKne hKcl hKconv x, fun z hz ↦ ?_⟩
-  rw [convexProjection_norm_sub_eq_iInf hKne hKcl hKconv x]
-  have hb : BddBelow (Set.range fun w : K ↦ ‖x - (w : E)‖) := by
-    refine ⟨0, ?_⟩
-    rintro _ ⟨w, rfl⟩
-    exact norm_nonneg _
-  exact ciInf_le hb ⟨z, hz⟩
+  refine (NormedSpace.eq_chebyshevProj_iff hK).mpr ⟨convexProjection_mem hKne hKcl hKconv x, ?_⟩
+  rw [dist_eq_norm, convexProjection_norm_sub_eq_iInf hKne hKcl hKconv x, Metric.infDist_eq_iInf]
+  simp only [dist_eq_norm]
 
 /-- The Hilbert metric projection onto a nonempty closed convex subset $K \subseteq E$ is firmly
 nonexpansive. -/
@@ -782,7 +781,7 @@ projections ($\lambda = \frac{3}{2} \in (0, 2)$) onto the closed right halfplane
 $K_0 = \{x \mid x_0 \ge 0\}$ and the closed unit disk $K_1 = \overline{B}(0, 1)$, starting from
 $z_0 = (-1, 1) \notin K_0 \cup K_1$, overshoot across the boundary at step $1$ to $z_1 =
 (\frac{1}{2}, 1)$ and converge to a common point $z_* \in K_0 \cap K_1$. -/
-theorem relaxedConvexProj_fin2_witness :
+private theorem relaxedConvexProj_fin2_witness :
     let K : Fin 2 → Set (EuclideanSpace ℝ (Fin 2)) := fun i ↦
       if i = 0 then {x | 0 ≤ x.ofLp 0} else Metric.closedBall 0 1
     let s : ℕ → Fin 2 := fun n ↦ if Even n then 0 else 1

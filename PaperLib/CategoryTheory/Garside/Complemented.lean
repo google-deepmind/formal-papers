@@ -11,6 +11,11 @@ Syntactic right-complemented category presentations `(V, R, θ)`, unique partial
 left-cancellativity and unique conditional right-LCMs for short right-complemented presentations
 satisfying the sharp arrow-cube condition (Dehornoy et al., Chapter II §4), and positive/negative
 witnesses.
+
+## References
+
+* Davide Ferri, Youichi Shibukawa, *Structure groupoids of quiver-theoretic Yang–Baxter maps*,
+  arXiv:2503.10327 (2026) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

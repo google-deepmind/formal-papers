@@ -33,6 +33,11 @@ homomorphisms from a pointed coalgebra `C` into a quiver path coalgebra `Quiver.
 - `Quiver.PathCoalgebra.PointedDecomposition` and its API (`p₀`, `pI`, `I`, `eFn`, `L`, `R`, `lam₀`,
   `ρ₀`, `Δbar`, `Iab`, `I1ab`, `gabrielQuiver`, `arrowBasis`, `arrowProj`, `f₁`, and their
   algebraic and coalgebraic laws).
+
+## References
+
+* Yang Mo, *The structure of simply colored coalgebras*, arXiv:2301.08462 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -170,15 +175,19 @@ theorem comul_pathConcat_ofArrow {V : Type v} [Quiver.{v} V] [DecidableEq V]
       have hlen : q'.2.2.length = p.length + 1 := by simp [q', add_comm]
       let f0 : {ij : ℕ × ℕ // ij ∈ Finset.antidiagonal q'.2.2.length} :=
         ⟨(0, q'.2.2.length), Finset.mem_antidiagonal.mpr (zero_add _)⟩
-      have hf0_1 : f0.1.1 = 0 := rfl
-      have hf0_2 : f0.1.2 = q'.2.2.length := rfl
+      have hf0_1 : f0.val.1 = 0 := rfl
+      have hf0_2 : f0.val.2 = q'.2.2.length := rfl
       have hsplit : (∑ ij ∈ (Finset.antidiagonal q'.2.2.length).attach,
-            ofPath K (q'.deconcatLeft ij.1.1 ij.1.2 (Finset.mem_antidiagonal.mp ij.2)) ⊗ₜ[K]
-              ofPath K (q'.deconcatRight ij.1.1 ij.1.2 (Finset.mem_antidiagonal.mp ij.2))) =
+            ofPath K (q'.deconcatLeft ij.val.1 ij.val.2
+                (Finset.mem_antidiagonal.mp ij.property)) ⊗ₜ[K]
+              ofPath K (q'.deconcatRight ij.val.1 ij.val.2
+                (Finset.mem_antidiagonal.mp ij.property))) =
           ofVertex K a ⊗ₜ[K] ofPath K q' +
             ∑ ij ∈ ((Finset.antidiagonal q'.2.2.length).attach).erase f0,
-              ofPath K (q'.deconcatLeft ij.1.1 ij.1.2 (Finset.mem_antidiagonal.mp ij.2)) ⊗ₜ[K]
-                ofPath K (q'.deconcatRight ij.1.1 ij.1.2 (Finset.mem_antidiagonal.mp ij.2)) := by
+              ofPath K (q'.deconcatLeft ij.val.1 ij.val.2
+                  (Finset.mem_antidiagonal.mp ij.property)) ⊗ₜ[K]
+                ofPath K (q'.deconcatRight ij.val.1 ij.val.2
+                  (Finset.mem_antidiagonal.mp ij.property)) := by
         rw [← Finset.add_sum_erase _ _ (Finset.mem_attach _ f0)]
         congr 1
         rw [TauCeti.Quiver.TotalPath.deconcatLeft_zero_left,
@@ -186,37 +195,37 @@ theorem comul_pathConcat_ofArrow {V : Type v} [Quiver.{v} V] [DecidableEq V]
       rw [hsplit]
       congr 1
       refine Finset.sum_bij
-        (fun ij hij ↦ ⟨(ij.1.1 - 1, ij.1.2), Finset.mem_antidiagonal.mpr (by
-          have hsum := Finset.mem_antidiagonal.mp ij.2
+        (fun ij hij ↦ ⟨(ij.val.1 - 1, ij.val.2), Finset.mem_antidiagonal.mpr (by
+          have hsum := Finset.mem_antidiagonal.mp ij.property
           have hne : ij ≠ f0 := Finset.ne_of_mem_erase hij
-          have hi_ne : ij.1.1 ≠ 0 := fun hi0 ↦
+          have hi_ne : ij.val.1 ≠ 0 := fun hi0 ↦
             hne (Subtype.ext (Prod.ext (hi0.trans hf0_1.symm) (by omega)))
           omega)⟩)
         (fun _ _ ↦ Finset.mem_attach _ _)
         (fun ij₁ hij₁ ij₂ hij₂ h ↦ by
-          have h1 := Finset.mem_antidiagonal.mp ij₁.2
-          have h2 := Finset.mem_antidiagonal.mp ij₂.2
-          have hi1 : ij₁.1.1 ≠ 0 := fun hi0 ↦
+          have h1 := Finset.mem_antidiagonal.mp ij₁.property
+          have h2 := Finset.mem_antidiagonal.mp ij₂.property
+          have hi1 : ij₁.val.1 ≠ 0 := fun hi0 ↦
             Finset.ne_of_mem_erase hij₁
               (Subtype.ext (Prod.ext (hi0.trans hf0_1.symm) (by omega)))
-          have hi2 : ij₂.1.1 ≠ 0 := fun hi0 ↦
+          have hi2 : ij₂.val.1 ≠ 0 := fun hi0 ↦
             Finset.ne_of_mem_erase hij₂
               (Subtype.ext (Prod.ext (hi0.trans hf0_1.symm) (by omega)))
           have hp := Prod.ext_iff.mp (Subtype.mk.inj h)
           exact Subtype.ext (Prod.ext (by omega) hp.2))
         (fun kl _ ↦ by
-          have hkl := Finset.mem_antidiagonal.mp kl.2
+          have hkl := Finset.mem_antidiagonal.mp kl.property
           let ij : {p : ℕ × ℕ // p ∈ Finset.antidiagonal q'.2.2.length} :=
-            ⟨(kl.1.1 + 1, kl.1.2), Finset.mem_antidiagonal.mpr (by omega)⟩
+            ⟨(kl.val.1 + 1, kl.val.2), Finset.mem_antidiagonal.mpr (by omega)⟩
           refine ⟨ij, Finset.mem_erase.mpr ⟨fun h ↦ by
-            have := congrArg (fun u ↦ u.1.1) h; simp [ij, f0] at this,
+            have := congrArg (fun u ↦ u.val.1) h; simp [ij, f0] at this,
             Finset.mem_attach _ _⟩, Subtype.ext (Prod.ext (by simp [ij]) rfl)⟩)
         fun ij hij ↦ ?_
-      have hsum := Finset.mem_antidiagonal.mp ij.2
-      have hi_ne : ij.1.1 ≠ 0 := fun hi0 ↦
+      have hsum := Finset.mem_antidiagonal.mp ij.property
+      have hi_ne : ij.val.1 ≠ 0 := fun hi0 ↦
         Finset.ne_of_mem_erase hij (Subtype.ext (Prod.ext (hi0.trans hf0_1.symm) (by omega)))
-      let i := ij.1.1 - 1
-      let j := ij.1.2
+      let i := ij.val.1 - 1
+      let j := ij.val.2
       have hij_eq : i + j = q₀.2.2.length := by omega
       have hj_le : j ≤ p.length := by omega
       rcases hsp : p.splitRight j hj_le with ⟨d, q₁, q₂⟩
@@ -231,12 +240,12 @@ theorem comul_pathConcat_ofArrow {V : Type v} [Quiver.{v} V] [DecidableEq V]
       have hq₂_len : q₂.length = j := by
         have h := p.length_splitRight_snd j hj_le
         rwa [hsp] at h
-      have hdeq : q'.deconcat ij.1.1 ij.1.2 hsum =
+      have hdeq : q'.deconcat ij.val.1 ij.val.2 hsum =
           (⟨a, d, e.toPath.comp q₁⟩, ⟨d, t, q₂⟩) := by
         have hcomp' : (e.toPath.comp q₁).comp q₂ = e.toPath.comp p := by
           rw [Path.comp_assoc, hcomp]
-        have h1 : ij.1.1 = (e.toPath.comp q₁).length := by simp [hq₁_len, i]; omega
-        have h2 : ij.1.2 = q₂.length := hq₂_len.symm
+        have h1 : ij.val.1 = (e.toPath.comp q₁).length := by simp [hq₁_len, i]; omega
+        have h2 : ij.val.2 = q₂.length := hq₂_len.symm
         have hq'_eq : q' = ⟨a, t, (e.toPath.comp q₁).comp q₂⟩ := by simp [q', hcomp']
         have hdeq_aux : ∀ (x : TauCeti.Quiver.TotalPath V) (n₁ n₂ : ℕ)
             (hs : n₁ + n₂ = x.2.2.length),
@@ -245,10 +254,10 @@ theorem comul_pathConcat_ofArrow {V : Type v} [Quiver.{v} V] [DecidableEq V]
               x.deconcat n₁ n₂ hs = (⟨a, d, e.toPath.comp q₁⟩, ⟨d, t, q₂⟩) := by
           rintro _ _ _ hs rfl rfl rfl
           exact TauCeti.Quiver.TotalPath.deconcat_mk_comp (V := V) (e.toPath.comp q₁) q₂ hs
-        exact hdeq_aux q' ij.1.1 ij.1.2 hsum hq'_eq h1 h2
-      have hdeqL : q'.deconcatLeft ij.1.1 ij.1.2 hsum = ⟨a, d, e.toPath.comp q₁⟩ := by
+        exact hdeq_aux q' ij.val.1 ij.val.2 hsum hq'_eq h1 h2
+      have hdeqL : q'.deconcatLeft ij.val.1 ij.val.2 hsum = ⟨a, d, e.toPath.comp q₁⟩ := by
         rw [← TauCeti.Quiver.TotalPath.deconcat_fst, hdeq]
-      have hdeqR : q'.deconcatRight ij.1.1 ij.1.2 hsum = ⟨d, t, q₂⟩ := by
+      have hdeqR : q'.deconcatRight ij.val.1 ij.val.2 hsum = ⟨d, t, q₂⟩ := by
         rw [← TauCeti.Quiver.TotalPath.deconcat_snd, hdeq]
       have hp_deqL : TauCeti.Quiver.TotalPath.deconcatLeft q₀ i j hij_eq = ⟨c, d, q₁⟩ := by
         rw [TauCeti.Quiver.TotalPath.deconcatLeft_def]
@@ -374,7 +383,7 @@ theorem pI_of_mem_I {x : C} (hx : x ∈ D.I) : D.pI x = x := by
 
 /-- Convolution dual idempotent `e_a = eval_a ∘ δ` attached to a group-like element `a`. -/
 noncomputable def eFn (a : GroupLike K C) : TauCeti.ConvolutionDual K C :=
-  WithConv.toConv (Finsupp.lapply (R := K) a ∘ₗ D.retract.toLinearMap)
+  WithConv.toConv (FunLike.evalLinearMap K (GroupLike K C →₀ K) a ∘ₗ D.retract.toLinearMap)
 
 /-- Left weight projector `L a` induced by `eFn a`. -/
 noncomputable def L (a : GroupLike K C) : C →ₗ[K] C :=
@@ -410,13 +419,13 @@ noncomputable def ρ₀ : C →ₗ[K] (GroupLike K C →₀ C) :=
 @[simp] theorem lam₀_apply (x : C) (a : GroupLike K C) : D.lam₀ x a = D.L a x := by
   let _ := Classical.decEq (GroupLike K C)
   simp only [lam₀, LinearMap.comp_apply, Finsupp.mapRange.linearMap_apply, Finsupp.mapRange_apply,
-    LinearEquiv.coe_coe, TensorProduct.finsuppLeft_apply, D.L_apply, eFn]
+    LinearEquiv.coe_toLinearMap, TensorProduct.finsuppLeft_apply, D.L_apply, eFn]
   rw [← LinearMap.comp_apply, ← LinearMap.rTensor_comp]
 
 @[simp] theorem ρ₀_apply (x : C) (b : GroupLike K C) : D.ρ₀ x b = D.R b x := by
   let _ := Classical.decEq (GroupLike K C)
   simp only [ρ₀, LinearMap.comp_apply, Finsupp.mapRange.linearMap_apply, Finsupp.mapRange_apply,
-    LinearEquiv.coe_coe, TensorProduct.finsuppRight_apply, D.R_apply, eFn]
+    LinearEquiv.coe_toLinearMap, TensorProduct.finsuppRight_apply, D.R_apply, eFn]
   rw [← LinearMap.comp_apply, ← LinearMap.lTensor_comp]
 
 theorem sum_L (x : C) : ∑ a ∈ (D.lam₀ x).support, D.L a x = x := by
@@ -478,21 +487,25 @@ theorem sum_R (x : C) : ∑ b ∈ (D.ρ₀ x).support, D.R b x = x := by
 theorem eFn_mul [DecidableEq (GroupLike K C)] (a b : GroupLike K C) :
     D.eFn a * D.eFn b = if a = b then D.eFn a else 0 := by
   apply WithConv.ext; ext x
-  change LinearMap.mul' K K (TensorProduct.map (Finsupp.lapply a ∘ₗ D.retract.toLinearMap)
-    (Finsupp.lapply b ∘ₗ D.retract.toLinearMap) (Coalgebra.comul (R := K) x)) = _
+  change LinearMap.mul' K K (TensorProduct.map
+    (FunLike.evalLinearMap K (GroupLike K C →₀ K) a ∘ₗ D.retract.toLinearMap)
+    (FunLike.evalLinearMap K (GroupLike K C →₀ K) b ∘ₗ D.retract.toLinearMap)
+    (Coalgebra.comul (R := K) x)) = _
   rw [TensorProduct.map_comp, LinearMap.comp_apply, CoalgHom.toLinearMap_eq_ofClass,
     CoalgHomClass.map_comp_comul_apply D.retract x]
   have hfs : ∀ f : GroupLike K C →₀ K,
-      LinearMap.mul' K K (TensorProduct.map (Finsupp.lapply a) (Finsupp.lapply b)
+      LinearMap.mul' K K (TensorProduct.map
+        (FunLike.evalLinearMap K (GroupLike K C →₀ K) a)
+        (FunLike.evalLinearMap K (GroupLike K C →₀ K) b)
         (Coalgebra.comul (R := K) f)) = if a = b then f a else 0 := fun f ↦ by
     refine Finsupp.induction_linear f (by simp) (fun f₁ f₂ h₁ h₂ ↦ by
-      simp only [map_add, h₁, h₂, Finsupp.add_apply]; split_ifs <;> simp) fun v r ↦ by
+      simp only [map_add, h₁, h₂, add_apply]; split_ifs <;> simp) fun v r ↦ by
       rw [show Finsupp.single v r = r • Finsupp.single v (1 : K) by simp,
         map_smul, map_smul, map_smul,
         (Finsupp.isGroupLikeElem_single_one K v).comul_eq_tmul_self,
         TensorProduct.map_tmul, LinearMap.mul'_apply]
-      simp only [Finsupp.lapply_apply, Finsupp.smul_apply, Finsupp.single_apply, smul_eq_mul]
-      by_cases hva : v = a <;> by_cases hvb : v = b <;> by_cases hab : a = b <;> simp_all
+      simp only [FunLike.evalLinearMap_apply, smul_apply, Finsupp.single_apply, smul_eq_mul]
+      by_cases hva : a = v <;> by_cases hvb : b = v <;> by_cases hab : a = b <;> simp_all
   rw [hfs (D.retract x)]
   by_cases hab : a = b <;> simp [hab, eFn]
 
@@ -538,7 +551,7 @@ theorem L_comp_p₀ (a : GroupLike K C) : D.L a ∘ₗ D.p₀ = D.p₀ ∘ₗ D.
   have hδL : D.retract (D.L a x) = Finsupp.single a (D.retract x a) := by
     have h1 : D.retract.toLinearMap ∘ₗ D.L a =
         (TensorProduct.lid K (GroupLike K C →₀ K)).toLinearMap ∘ₗ
-          (Finsupp.lapply (R := K) a).rTensor (GroupLike K C →₀ K) ∘ₗ
+          (FunLike.evalLinearMap K (GroupLike K C →₀ K) a).rTensor (GroupLike K C →₀ K) ∘ₗ
             Coalgebra.comul (R := K) ∘ₗ D.retract.toLinearMap := LinearMap.ext fun y ↦ by
       simp only [LinearMap.comp_apply, D.L_apply, eFn, WithConv.ofConv_toConv]
       have hnat : D.retract.toLinearMap ∘ₗ (TensorProduct.lid K C).toLinearMap =
@@ -546,8 +559,8 @@ theorem L_comp_p₀ (a : GroupLike K C) : D.L a ∘ₗ D.p₀ = D.p₀ ∘ₗ D.
             D.retract.toLinearMap.lTensor K := by
         refine TensorProduct.ext' fun r z ↦ ?_; simp
       have hfac : D.retract.toLinearMap.lTensor K ∘ₗ
-            (Finsupp.lapply (R := K) a ∘ₗ D.retract.toLinearMap).rTensor C =
-          (Finsupp.lapply (R := K) a).rTensor (GroupLike K C →₀ K) ∘ₗ
+            (FunLike.evalLinearMap K (GroupLike K C →₀ K) a ∘ₗ D.retract.toLinearMap).rTensor C =
+          (FunLike.evalLinearMap K (GroupLike K C →₀ K) a).rTensor (GroupLike K C →₀ K) ∘ₗ
             TensorProduct.map D.retract.toLinearMap D.retract.toLinearMap := by
         simp only [LinearMap.lTensor_def, LinearMap.rTensor_def, ← TensorProduct.map_comp,
           LinearMap.id_comp, LinearMap.comp_id]
@@ -567,21 +580,21 @@ theorem L_comp_p₀ (a : GroupLike K C) : D.L a ∘ₗ D.p₀ = D.p₀ ∘ₗ D.
       rw [show Finsupp.single v r = r • Finsupp.single v (1 : K) by simp,
         map_smul, map_smul, map_smul,
         (Finsupp.isGroupLikeElem_single_one K v).comul_eq_tmul_self,
-        LinearMap.rTensor_tmul, LinearEquiv.coe_coe, TensorProduct.lid_tmul]
-      simp only [Finsupp.lapply_apply, Finsupp.smul_apply, Finsupp.single_apply, smul_eq_mul]
-      by_cases hva : v = a <;> simp [hva, Finsupp.smul_single]
+        LinearMap.rTensor_tmul, LinearEquiv.coe_toLinearMap, TensorProduct.lid_tmul]
+      simp only [FunLike.evalLinearMap_apply, smul_apply, Finsupp.single_apply, smul_eq_mul]
+      by_cases hva : a = v <;> simp [hva, Finsupp.smul_single]
   have hLι : ∀ f : GroupLike K C →₀ K, D.L a (D.ι₀ f) = D.ι₀ (Finsupp.single a (f a)) := fun f ↦ by
     refine Finsupp.induction_linear f (by simp) (fun f₁ f₂ hf₁ hf₂ ↦ by
       simp [map_add, hf₁, hf₂, Finsupp.single_add]) fun v r ↦ by
       rw [show D.ι₀ (Finsupp.single v r) = r • (v : C) from
         Coalgebra.evalGroupLikeCoalgHom_single K C v r, map_smul]
-      have hLv : D.L a (v : C) = (if v = a then (1 : K) else 0) • (v : C) := by
+      have hLv : D.L a (v : C) = (if a = v then (1 : K) else 0) • (v : C) := by
         simp only [D.L_apply, eFn, WithConv.ofConv_toConv,
           v.isGroupLikeElem_val.comul_eq_tmul_self, LinearMap.rTensor_tmul, LinearMap.comp_apply,
           CoalgHom.toLinearMap_eq_ofClass, CoalgHom.coe_linearMapOfClass, D.retract_groupLike,
-          Finsupp.lapply_apply, Finsupp.single_apply, TensorProduct.lid_tmul]
+          FunLike.evalLinearMap_apply, Finsupp.single_apply, TensorProduct.lid_tmul]
       rw [hLv, smul_smul]
-      by_cases hva : v = a
+      by_cases hva : a = v
       · subst hva; simp [Coalgebra.evalGroupLikeCoalgHom_single]
       · simp [hva]
   simp only [LinearMap.comp_apply, p₀, CoalgHom.toLinearMap_eq_ofClass,
@@ -593,7 +606,7 @@ theorem R_comp_p₀ (b : GroupLike K C) : D.R b ∘ₗ D.p₀ = D.p₀ ∘ₗ D.
   have hδR : D.retract (D.R b x) = Finsupp.single b (D.retract x b) := by
     have h1 : D.retract.toLinearMap ∘ₗ D.R b =
         (TensorProduct.rid K (GroupLike K C →₀ K)).toLinearMap ∘ₗ
-          (Finsupp.lapply (R := K) b).lTensor (GroupLike K C →₀ K) ∘ₗ
+          (FunLike.evalLinearMap K (GroupLike K C →₀ K) b).lTensor (GroupLike K C →₀ K) ∘ₗ
             Coalgebra.comul (R := K) ∘ₗ D.retract.toLinearMap := LinearMap.ext fun y ↦ by
       simp only [LinearMap.comp_apply, D.R_apply, eFn, WithConv.ofConv_toConv]
       have hnat : D.retract.toLinearMap ∘ₗ (TensorProduct.rid K C).toLinearMap =
@@ -601,8 +614,8 @@ theorem R_comp_p₀ (b : GroupLike K C) : D.R b ∘ₗ D.p₀ = D.p₀ ∘ₗ D.
             D.retract.toLinearMap.rTensor K := by
         refine TensorProduct.ext' fun z r ↦ ?_; simp
       have hfac : D.retract.toLinearMap.rTensor K ∘ₗ
-            (Finsupp.lapply (R := K) b ∘ₗ D.retract.toLinearMap).lTensor C =
-          (Finsupp.lapply (R := K) b).lTensor (GroupLike K C →₀ K) ∘ₗ
+            (FunLike.evalLinearMap K (GroupLike K C →₀ K) b ∘ₗ D.retract.toLinearMap).lTensor C =
+          (FunLike.evalLinearMap K (GroupLike K C →₀ K) b).lTensor (GroupLike K C →₀ K) ∘ₗ
             TensorProduct.map D.retract.toLinearMap D.retract.toLinearMap := by
         simp only [LinearMap.rTensor_def, LinearMap.lTensor_def, ← TensorProduct.map_comp,
           LinearMap.id_comp, LinearMap.comp_id]
@@ -622,21 +635,21 @@ theorem R_comp_p₀ (b : GroupLike K C) : D.R b ∘ₗ D.p₀ = D.p₀ ∘ₗ D.
       rw [show Finsupp.single v r = r • Finsupp.single v (1 : K) by simp,
         map_smul, map_smul, map_smul,
         (Finsupp.isGroupLikeElem_single_one K v).comul_eq_tmul_self,
-        LinearMap.lTensor_tmul, LinearEquiv.coe_coe, TensorProduct.rid_tmul]
-      simp only [Finsupp.lapply_apply, Finsupp.smul_apply, Finsupp.single_apply, smul_eq_mul]
-      by_cases hvb : v = b <;> simp [hvb, Finsupp.smul_single]
+        LinearMap.lTensor_tmul, LinearEquiv.coe_toLinearMap, TensorProduct.rid_tmul]
+      simp only [FunLike.evalLinearMap_apply, smul_apply, Finsupp.single_apply, smul_eq_mul]
+      by_cases hvb : b = v <;> simp [hvb, Finsupp.smul_single]
   have hRι : ∀ f : GroupLike K C →₀ K, D.R b (D.ι₀ f) = D.ι₀ (Finsupp.single b (f b)) := fun f ↦ by
     refine Finsupp.induction_linear f (by simp) (fun f₁ f₂ hf₁ hf₂ ↦ by
       simp [map_add, hf₁, hf₂, Finsupp.single_add]) fun v r ↦ by
       rw [show D.ι₀ (Finsupp.single v r) = r • (v : C) from
         Coalgebra.evalGroupLikeCoalgHom_single K C v r, map_smul]
-      have hRv : D.R b (v : C) = (if v = b then (1 : K) else 0) • (v : C) := by
+      have hRv : D.R b (v : C) = (if b = v then (1 : K) else 0) • (v : C) := by
         simp only [D.R_apply, eFn, WithConv.ofConv_toConv,
           v.isGroupLikeElem_val.comul_eq_tmul_self, LinearMap.lTensor_tmul, LinearMap.comp_apply,
           CoalgHom.toLinearMap_eq_ofClass, CoalgHom.coe_linearMapOfClass, D.retract_groupLike,
-          Finsupp.lapply_apply, Finsupp.single_apply, TensorProduct.rid_tmul]
+          FunLike.evalLinearMap_apply, Finsupp.single_apply, TensorProduct.rid_tmul]
       rw [hRv, smul_smul]
-      by_cases hvb : v = b
+      by_cases hvb : b = v
       · subst hvb; simp [Coalgebra.evalGroupLikeCoalgHom_single]
       · simp [hvb]
   simp only [LinearMap.comp_apply, p₀, CoalgHom.toLinearMap_eq_ofClass,
@@ -725,10 +738,10 @@ theorem R_rTensor_comul_eq_L_lTensor_comul (c : GroupLike K C) :
       (D.L c).lTensor C ∘ₗ Coalgebra.comul (R := K) := by
   have hR_eq : D.R c = (TensorProduct.rid K C).toLinearMap ∘ₗ
       (D.eFn c).ofConv.lTensor C ∘ₗ Coalgebra.comul (R := K) := LinearMap.ext fun x ↦ by
-    simp only [D.R_apply, LinearMap.comp_apply, LinearEquiv.coe_coe]
+    simp only [D.R_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   have hL_eq : D.L c = (TensorProduct.lid K C).toLinearMap ∘ₗ
       (D.eFn c).ofConv.rTensor C ∘ₗ Coalgebra.comul (R := K) := LinearMap.ext fun x ↦ by
-    simp only [D.L_apply, LinearMap.comp_apply, LinearEquiv.coe_coe]
+    simp only [D.L_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   have h1 : (D.R c).rTensor C ∘ₗ Coalgebra.comul (R := K) =
       ((TensorProduct.rid K C).toLinearMap.rTensor C ∘ₗ
         ((D.eFn c).ofConv.lTensor C).rTensor C) ∘ₗ
@@ -818,24 +831,24 @@ noncomputable def arrowProj (a b : GroupLike K C) : D.Iab a b →ₗ[K] D.I1ab a
   have hT := Submodule.exists_isCompl S
   let pS : D.Iab a b →ₗ[K] S := Submodule.projectionOnto S hT.choose hT.choose_spec
   let eS : S →ₗ[K] D.I1ab a b :=
-    { toFun := fun u ↦ ⟨u.1.1, u.2⟩
+    { toFun := fun u ↦ ⟨u.val.val, u.property⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   exact eS.comp pS
 
 theorem arrowProj_apply_of_mem (a b : GroupLike K C) (x : D.I1ab a b) :
-    D.arrowProj a b ⟨x.1, (D.mem_I1ab_iff.mp x.2).1⟩ = x := by
+    D.arrowProj a b ⟨x.val, (D.mem_I1ab_iff.mp x.property).1⟩ = x := by
   classical
   apply Subtype.ext
   dsimp only [arrowProj, LinearMap.comp_apply]
   let S : Submodule K (D.Iab a b) := (D.I1ab a b).comap (D.Iab a b).subtype
   have hT := Submodule.exists_isCompl S
-  have hxS : (⟨x.1, (D.mem_I1ab_iff.mp x.2).1⟩ : D.Iab a b) ∈ S := x.2
+  have hxS : (⟨x.val, (D.mem_I1ab_iff.mp x.property).1⟩ : D.Iab a b) ∈ S := x.property
   change (Submodule.projectionOnto S hT.choose hT.choose_spec
-    ⟨x.1, (D.mem_I1ab_iff.mp x.2).1⟩ : D.Iab a b).1 = x.1
+    ⟨x.val, (D.mem_I1ab_iff.mp x.property).1⟩ : D.Iab a b).val = x.val
   have hfix := Submodule.projectionOnto_apply_left hT.choose_spec
-    ⟨⟨x.1, (D.mem_I1ab_iff.mp x.2).1⟩, hxS⟩
-  exact congrArg (fun u : S ↦ u.1.1) hfix
+    ⟨⟨x.val, (D.mem_I1ab_iff.mp x.property).1⟩, hxS⟩
+  exact congrArg (fun u : S ↦ u.val.val) hfix
 
 /-- Component arrow map `I_{a, b} →ₗ[K] PathCoalgebra K (GroupLike K C)` on `D.gabrielQuiver`. -/
 noncomputable def fab (a b : GroupLike K C) :
@@ -1139,8 +1152,8 @@ theorem comul_f₁ (x : C) :
     have hterm : ∀ (a b : GroupLike K C) (u : D.Iab a b),
         Coalgebra.comul (R := K) (D.fab a b u) =
           ofVertex K a ⊗ₜ[K] D.fab a b u + D.fab a b u ⊗ₜ[K] ofVertex K b := fun a b u ↦ by
-      simp only [fab, LinearMap.comp_apply, LinearEquiv.coe_coe, Finsupp.linearCombination_apply,
-        Finsupp.sum]
+      simp only [fab, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+        Finsupp.linearCombination_apply, Finsupp.sum]
       rw [map_sum, TensorProduct.tmul_sum, TensorProduct.sum_tmul, ← Finset.sum_add_distrib]
       refine Finset.sum_congr rfl fun e _ ↦ ?_
       simp [map_smul, comul_ofArrow, smul_add, TensorProduct.tmul_smul, TensorProduct.smul_tmul']

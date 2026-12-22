@@ -4,8 +4,6 @@ public import PaperLib.Geometry.SubRiemannian.HeisenbergMetric
 
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
-import all TauCeti.Geometry.Manifold.Riemannian.Nil.Basic
-
 /-!
 # Symmetric-Coordinate Heisenberg Group, Carnot–Carathéodory Geometry, and Horizontal Calculus
 
@@ -43,7 +41,7 @@ Carnot–Carathéodory distance, and horizontal differential calculus (`vecX`, `
   `Heisenberg.ccDist_symmMul_x_le`, `Heisenberg.ccDist_symmMul_y_le`,
   `Heisenberg.hasDerivAt_comp_symmMul_x`, `Heisenberg.hasDerivAt_comp_symmMul_y`.
 -/
-@[expose] public section
+public section
 open Bundle Filter MeasureTheory Set
 open scoped ContDiff ENNReal InnerProductSpace Manifold NNReal Topology
 noncomputable section
@@ -51,7 +49,7 @@ namespace Heisenberg
 /-! ### 1. Symmetric-Coordinate Group Law, Isomorphism to `TauCeti.Nil`, and Measures -/
 section SymmetricGroupAndMeasures
 /-- Equivalence `(x, y, z) ↦ Nil.mk x y (z + x * y / 2)` from `ℝ³` to `TauCeti.Nil`. -/
-def symmToNil : ℝ × ℝ × ℝ ≃ TauCeti.Nil where
+@[expose] def symmToNil : ℝ × ℝ × ℝ ≃ TauCeti.Nil where
   toFun p := TauCeti.Nil.mk p.1 p.2.1 (p.2.2 + p.1 * p.2.1 / 2)
   invFun p := (p.x, p.y, p.z - p.x * p.y / 2)
   left_inv p := by ext <;> simp
@@ -61,7 +59,7 @@ def symmToNil : ℝ × ℝ × ℝ ≃ TauCeti.Nil where
 @[simp, grind =] lemma symmToNil_symm_apply (p : TauCeti.Nil) :
     symmToNil.symm p = (p.x, p.y, p.z - p.x * p.y / 2) := rfl
 /-- Symmetric Heisenberg multiplication `(x, y, z) · (x', y', z')`. -/
-def symmMul (p q : ℝ × ℝ × ℝ) : ℝ × ℝ × ℝ :=
+@[expose] def symmMul (p q : ℝ × ℝ × ℝ) : ℝ × ℝ × ℝ :=
   (p.1 + q.1, p.2.1 + q.2.1, p.2.2 + q.2.2 + (p.1 * q.2.1 - q.1 * p.2.1) / 2)
 lemma symmMul_def (p q : ℝ × ℝ × ℝ) :
     symmMul p q = (p.1 + q.1, p.2.1 + q.2.1, p.2.2 + q.2.2 + (p.1 * q.2.1 - q.1 * p.2.1) / 2) :=
@@ -71,7 +69,7 @@ lemma symmMul_def (p q : ℝ × ℝ × ℝ) :
 @[simp, grind =] lemma symmMul_snd_snd (p q : ℝ × ℝ × ℝ) :
     (symmMul p q).2.2 = p.2.2 + q.2.2 + (p.1 * q.2.1 - q.1 * p.2.1) / 2 := rfl
 /-- Group inversion `(x, y, z)⁻¹ = (-x, -y, -z)` in symmetric Heisenberg coordinates. -/
-def symmInv (p : ℝ × ℝ × ℝ) : ℝ × ℝ × ℝ := (-p.1, -p.2.1, -p.2.2)
+@[expose] def symmInv (p : ℝ × ℝ × ℝ) : ℝ × ℝ × ℝ := (-p.1, -p.2.1, -p.2.2)
 lemma symmInv_def (p : ℝ × ℝ × ℝ) : symmInv p = (-p.1, -p.2.1, -p.2.2) := rfl
 lemma symmInv_eq_neg (p : ℝ × ℝ × ℝ) : symmInv p = -p := rfl
 @[simp, grind =] lemma symmInv_fst (p : ℝ × ℝ × ℝ) : (symmInv p).1 = -p.1 := rfl
@@ -101,10 +99,10 @@ theorem symmInv_symmMul (p q : ℝ × ℝ × ℝ) :
 @[grind =] theorem symmToNil_symmInv (p : ℝ × ℝ × ℝ) :
     symmToNil (symmInv p) = (symmToNil p)⁻¹ := by ext <;> simp; ring
 /-- Left translation by `p` in symmetric Heisenberg coordinates. -/
-def symmLeftMul (p q : ℝ × ℝ × ℝ) : ℝ × ℝ × ℝ := symmMul p q
+@[expose] def symmLeftMul (p q : ℝ × ℝ × ℝ) : ℝ × ℝ × ℝ := symmMul p q
 lemma symmLeftMul_def (p q : ℝ × ℝ × ℝ) : symmLeftMul p q = symmMul p q := rfl
 /-- Right translation by `p` in symmetric Heisenberg coordinates. -/
-def symmRightMul (p q : ℝ × ℝ × ℝ) : ℝ × ℝ × ℝ := symmMul q p
+@[expose] def symmRightMul (p q : ℝ × ℝ × ℝ) : ℝ × ℝ × ℝ := symmMul q p
 lemma symmRightMul_def (p q : ℝ × ℝ × ℝ) : symmRightMul p q = symmMul q p := rfl
 @[simp, grind =] lemma symmLeftMul_inv_cancel (p q : ℝ × ℝ × ℝ) :
     symmLeftMul (symmInv p) (symmLeftMul p q) = q := by
@@ -129,7 +127,7 @@ private lemma det_linearMap_prod3 (f : (ℝ × ℝ × ℝ) →ₗ[ℝ] ℝ × �
         e1.1 * e2.2.1 * e0.2.2 + e2.1 * e0.2.1 * e1.2.2 - e2.1 * e1.2.1 * e0.2.2 := by
   have hconj := (LinearMap.det_conj f prod3EquivFin3).symm
   rw [hconj, ← LinearMap.det_toMatrix', Matrix.det_fin_three]
-  simp only [LinearMap.toMatrix'_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [LinearMap.toMatrix'_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     prod3EquivFin3, LinearMap.coe_mk, AddHom.coe_mk, LinearEquiv.coe_symm_mk, Pi.single_apply]
   norm_num
 private lemma measurePreserving_linearMap_of_abs_det_eq_one (f : (ℝ × ℝ × ℝ) →ₗ[ℝ] ℝ × ℝ × ℝ)
@@ -179,16 +177,19 @@ theorem measurePreserving_symmRightMul (p : ℝ × ℝ × ℝ) :
 theorem measurePreserving_symmInv : MeasurePreserving symmInv volume volume := by
   change MeasurePreserving (-LinearMap.id : (ℝ × ℝ × ℝ) →ₗ[ℝ] ℝ × ℝ × ℝ) volume volume
   exact measurePreserving_linearMap_of_abs_det_eq_one _ (by rw [det_linearMap_prod3]; norm_num)
-/-- Parabolic Carnot dilation `δ_r(x, y, z) = (r x, r y, r ^ 2 z)` in symmetric coordinates. -/
-def symmDilation (r : ℝ) (p : ℝ × ℝ × ℝ) : ℝ × ℝ × ℝ := (r * p.1, r * p.2.1, r ^ 2 * p.2.2)
+/-- Parabolic Carnot dilation `δ_r(x, y, z) = (r x, r y, r ^ 2 z)` in symmetric coordinates,
+transported from `TauCeti.Nil.dilation` along `symmToNil`. -/
+@[expose] def symmDilation (r : ℝ) (p : ℝ × ℝ × ℝ) : ℝ × ℝ × ℝ :=
+  symmToNil.symm (TauCeti.Nil.dilation r (symmToNil p))
 lemma symmDilation_def (r : ℝ) (p : ℝ × ℝ × ℝ) :
-    symmDilation r p = (r * p.1, r * p.2.1, r ^ 2 * p.2.2) := rfl
+    symmDilation r p = (r * p.1, r * p.2.1, r ^ 2 * p.2.2) := by
+  ext <;> simp [symmDilation]; ring
 @[simp, grind =] lemma symmDilation_fst (r : ℝ) (p : ℝ × ℝ × ℝ) :
-    (symmDilation r p).1 = r * p.1 := rfl
+    (symmDilation r p).1 = r * p.1 := by simp [symmDilation]
 @[simp, grind =] lemma symmDilation_snd_fst (r : ℝ) (p : ℝ × ℝ × ℝ) :
-    (symmDilation r p).2.1 = r * p.2.1 := rfl
+    (symmDilation r p).2.1 = r * p.2.1 := by simp [symmDilation]
 @[simp, grind =] lemma symmDilation_snd_snd (r : ℝ) (p : ℝ × ℝ × ℝ) :
-    (symmDilation r p).2.2 = r ^ 2 * p.2.2 := rfl
+    (symmDilation r p).2.2 = r ^ 2 * p.2.2 := by simp [symmDilation]; ring
 @[simp, grind =] theorem symmDilation_zero (p : ℝ × ℝ × ℝ) : symmDilation 0 p = 0 := by
   ext <;> simp
 @[simp, grind =] theorem symmDilation_one (p : ℝ × ℝ × ℝ) : symmDilation 1 p = p := by
@@ -207,7 +208,8 @@ theorem symmDilation_symmInv (r : ℝ) (p : ℝ × ℝ × ℝ) :
     symmDilation r (symmInv p) = symmInv (symmDilation r p) := by ext <;> simp
 /-- `symmToNil` intertwines `symmDilation r` with `TauCeti.Nil.dilation r`. -/
 @[grind =] theorem symmToNil_symmDilation (r : ℝ) (p : ℝ × ℝ × ℝ) :
-    symmToNil (symmDilation r p) = TauCeti.Nil.dilation r (symmToNil p) := by ext <;> simp; ring
+    symmToNil (symmDilation r p) = TauCeti.Nil.dilation r (symmToNil p) :=
+  symmToNil.apply_symm_apply _
 private def symmDilationLinear (r : ℝ) : (ℝ × ℝ × ℝ) →ₗ[ℝ] ℝ × ℝ × ℝ where
   toFun := symmDilation r
   map_add' _ _ := by ext <;> simp <;> ring
@@ -236,7 +238,7 @@ theorem integral_comp_symmDilation {r : ℝ} (hr : r ≠ 0) (f : ℝ × ℝ × �
   rw [hmap, integral_smul_measure, ENNReal.toReal_ofReal (by positivity), smul_eq_mul] at hint
   exact hint
 /-- Rotation around the vertical `z`-axis by angle `θ` in symmetric Heisenberg coordinates. -/
-def symmRot (θ : ℝ) (p : ℝ × ℝ × ℝ) : ℝ × ℝ × ℝ :=
+@[expose] def symmRot (θ : ℝ) (p : ℝ × ℝ × ℝ) : ℝ × ℝ × ℝ :=
   (Real.cos θ * p.1 - Real.sin θ * p.2.1, Real.sin θ * p.1 + Real.cos θ * p.2.1, p.2.2)
 lemma symmRot_def (θ : ℝ) (p : ℝ × ℝ × ℝ) :
     symmRot θ p =
@@ -286,7 +288,7 @@ theorem measurePreserving_symmRot (θ : ℝ) : MeasurePreserving (symmRot θ) vo
     linear_combination Real.cos_sq_add_sin_sq θ
   rw [hdet, abs_one]
 /-- The `2 × 2` planar rotation matrix by angle `θ` as an element of `O(2)`. -/
-def rotMatrix (θ : ℝ) : Matrix.orthogonalGroup (Fin 2) ℝ :=
+@[expose] def rotMatrix (θ : ℝ) : Matrix.orthogonalGroup (Fin 2) ℝ :=
   ⟨Matrix.of fun i j : Fin 2 ↦
       match i, j with
       | 0, 0 => Real.cos θ | 0, 1 => -Real.sin θ | 1, 0 => Real.sin θ | 1, 1 => Real.cos θ, by
@@ -296,11 +298,11 @@ def rotMatrix (θ : ℝ) : Matrix.orthogonalGroup (Fin 2) ℝ :=
     · ring
     · ring
     · linear_combination Real.cos_sq_add_sin_sq θ⟩
-@[simp] lemma rotMatrix_00 (θ : ℝ) : (rotMatrix θ).1 0 0 = Real.cos θ := rfl
-@[simp] lemma rotMatrix_01 (θ : ℝ) : (rotMatrix θ).1 0 1 = -Real.sin θ := rfl
-@[simp] lemma rotMatrix_10 (θ : ℝ) : (rotMatrix θ).1 1 0 = Real.sin θ := rfl
-@[simp] lemma rotMatrix_11 (θ : ℝ) : (rotMatrix θ).1 1 1 = Real.cos θ := rfl
-@[simp] lemma det_rotMatrix (θ : ℝ) : (rotMatrix θ).1.det = 1 := by
+@[simp] lemma rotMatrix_00 (θ : ℝ) : (rotMatrix θ).val 0 0 = Real.cos θ := rfl
+@[simp] lemma rotMatrix_01 (θ : ℝ) : (rotMatrix θ).val 0 1 = -Real.sin θ := rfl
+@[simp] lemma rotMatrix_10 (θ : ℝ) : (rotMatrix θ).val 1 0 = Real.sin θ := rfl
+@[simp] lemma rotMatrix_11 (θ : ℝ) : (rotMatrix θ).val 1 1 = Real.cos θ := rfl
+@[simp] lemma det_rotMatrix (θ : ℝ) : (rotMatrix θ).val.det = 1 := by
   rw [Matrix.det_fin_two]; simp only [rotMatrix_00, rotMatrix_01, rotMatrix_10, rotMatrix_11]
   linear_combination Real.cos_sq_add_sin_sq θ
 /-- `symmToNil` intertwines `symmRot θ` with `TauCeti.Nil.orthogonalMulAut (rotMatrix θ)`. -/
@@ -318,14 +320,39 @@ private lemma mfderiv_orthogonalToIsom_mem_horizontalDistribution
     {v : TangentSpace 𝓘(ℝ, ℝ × ℝ × ℝ) q} (hv : v ∈ TauCeti.Nil.horizontalDistribution q) :
     mfderiv 𝓘(ℝ, ℝ × ℝ × ℝ) 𝓘(ℝ, ℝ × ℝ × ℝ) (TauCeti.Nil.orthogonalToIsom g) q v ∈
       TauCeti.Nil.horizontalDistribution (TauCeti.Nil.orthogonalToIsom g q) := by
-  have hfun : (TauCeti.Nil.orthogonalToIsom g : TauCeti.Nil → TauCeti.Nil) =
-      TauCeti.Nil.matrixHom g.1 := rfl
-  rw [TauCeti.Nil.mem_horizontalDistribution_iff, hfun,
-    TauCeti.Nil.tangentSpaceCastModel_mfderiv_matrixHom]
-  simp only [TauCeti.Nil.matrixDeriv, TauCeti.Nil.firstL, TauCeti.Nil.secondL,
-    TauCeti.Nil.xL, TauCeti.Nil.yL, TauCeti.Nil.zL, TauCeti.Nil.matrixHom_apply,
-    TauCeti.Nil.x_mk, Matrix.det_fin_two, ContinuousLinearMap.prod_apply, add_apply, sub_apply,
-    smul_apply, ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd',
+  let xL : (ℝ × ℝ × ℝ) →L[ℝ] ℝ := ContinuousLinearMap.fst ℝ ℝ (ℝ × ℝ)
+  let yL : (ℝ × ℝ × ℝ) →L[ℝ] ℝ :=
+    (ContinuousLinearMap.fst ℝ ℝ ℝ).comp (ContinuousLinearMap.snd ℝ ℝ (ℝ × ℝ))
+  let zL : (ℝ × ℝ × ℝ) →L[ℝ] ℝ :=
+    (ContinuousLinearMap.snd ℝ ℝ ℝ).comp (ContinuousLinearMap.snd ℝ ℝ (ℝ × ℝ))
+  let a := g.val 0 0; let b := g.val 0 1; let c := g.val 1 0; let d := g.val 1 1
+  let f1 : (ℝ × ℝ × ℝ) → ℝ := fun r ↦ a * r.1 + b * r.2.1
+  let f2 : (ℝ × ℝ × ℝ) → ℝ := fun r ↦ c * r.1 + d * r.2.1
+  let f3 : (ℝ × ℝ × ℝ) → ℝ := fun r ↦
+    g.val.det * (r.2.2 - (1 / 2 : ℝ) * (r.1 * r.2.1)) + (1 / 2 : ℝ) * (f1 r * f2 r)
+  let r0 := TauCeti.Nil.toProd q
+  have hf1 : HasFDerivAt f1 (a • xL + b • yL) r0 :=
+    (xL.hasFDerivAt.const_mul a).add (yL.hasFDerivAt.const_mul b)
+  have hf2 : HasFDerivAt f2 (c • xL + d • yL) r0 :=
+    (xL.hasFDerivAt.const_mul c).add (yL.hasFDerivAt.const_mul d)
+  have hf3 : HasFDerivAt f3
+      (g.val.det • (zL - (1 / 2 : ℝ) • (r0.1 • yL + r0.2.1 • xL)) +
+        (1 / 2 : ℝ) • (f1 r0 • (c • xL + d • yL) + f2 r0 • (a • xL + b • yL))) r0 :=
+    ((zL.hasFDerivAt.sub ((xL.hasFDerivAt.mul yL.hasFDerivAt).const_mul (1 / 2 : ℝ))).const_mul
+      g.val.det).add ((hf1.mul hf2).const_mul (1 / 2 : ℝ))
+  have hfun : (TauCeti.Nil.toProd ∘ TauCeti.Nil.orthogonalToIsom g ∘ TauCeti.Nil.toProd.symm) =
+      fun r ↦ (f1 r, f2 r, f3 r) := by
+    funext r
+    ext <;> simp [f1, f2, f3, a, b, c, d, TauCeti.Nil.orthogonalToIsom_apply,
+      TauCeti.Nil.x_orthogonalMulAut, TauCeti.Nil.y_orthogonalMulAut,
+      TauCeti.Nil.z_orthogonalMulAut, TauCeti.Nil.fst_toProd, TauCeti.Nil.fst_snd_toProd,
+      TauCeti.Nil.snd_snd_toProd]; ring
+  have hf := hf1.prodMk (hf2.prodMk hf3)
+  rw [← hfun] at hf
+  rw [TauCeti.Nil.mem_horizontalDistribution_iff, ← TauCeti.Nil.fderiv_toProd_conj_apply, hf.fderiv]
+  simp only [a, b, c, d, f1, f2, r0, xL, yL, zL, TauCeti.Nil.orthogonalToIsom_apply,
+    TauCeti.Nil.x_orthogonalMulAut, Matrix.det_fin_two, ContinuousLinearMap.prod_apply,
+    add_apply, sub_apply, smul_apply, ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd',
     ContinuousLinearMap.coe_comp, Function.comp_apply, TauCeti.Nil.fst_toProd,
     TauCeti.Nil.fst_snd_toProd, smul_eq_mul]
   rw [TauCeti.Nil.mem_horizontalDistribution_iff.mp hv]; ring
@@ -373,7 +400,7 @@ end OrthogonalSubRiemannianIsometry
 /-! ### 3. Carnot–Carathéodory Metric, Homogeneous Norms, and Volume Scaling -/
 section CarnotCaratheodoryMetricAndNorms
 /-- Extended Carnot–Carathéodory distance on `ℝ × ℝ × ℝ` pulled back along `symmToNil`. -/
-def ccEDist (p q : ℝ × ℝ × ℝ) : ℝ≥0∞ :=
+@[expose] def ccEDist (p q : ℝ × ℝ × ℝ) : ℝ≥0∞ :=
   TauCeti.Nil.subRiemannianEDist (symmToNil p) (symmToNil q)
 lemma ccEDist_def (p q : ℝ × ℝ × ℝ) :
     ccEDist p q = TauCeti.Nil.subRiemannianEDist (symmToNil p) (symmToNil q) := rfl
@@ -398,7 +425,7 @@ theorem ccEDist_symmDilation (r : ℝ) (p q : ℝ × ℝ × ℝ) :
     ccEDist (symmRot θ p) (symmRot θ q) = ccEDist p q := by
   simp only [ccEDist_def, symmToNil_symmRot, subRiemannianEDist_orthogonalMulAut]
 /-- Real-valued Carnot–Carathéodory distance on symmetric Heisenberg coordinates `ℝ × ℝ × ℝ`. -/
-def ccDist (p q : ℝ × ℝ × ℝ) : ℝ := (ccEDist p q).toReal
+@[expose] def ccDist (p q : ℝ × ℝ × ℝ) : ℝ := (ccEDist p q).toReal
 lemma ccDist_def (p q : ℝ × ℝ × ℝ) : ccDist p q = (ccEDist p q).toReal := rfl
 lemma ofReal_ccDist (p q : ℝ × ℝ × ℝ) : ENNReal.ofReal (ccDist p q) = ccEDist p q :=
   ENNReal.ofReal_toReal (ccEDist_ne_top p q)
@@ -428,25 +455,35 @@ theorem ccDist_symmDilation (r : ℝ) (p q : ℝ × ℝ × ℝ) :
     ccDist (symmRot θ p) (symmRot θ q) = ccDist p q := by
   rw [ccDist_def, ccDist_def, ccEDist_symmRot]
 /-- Open Carnot–Carathéodory ball of center `p` and radius `r` in `ℝ × ℝ × ℝ`. -/
-def ccBall (p : ℝ × ℝ × ℝ) (r : ℝ) : Set (ℝ × ℝ × ℝ) := {q | ccDist p q < r}
+@[expose] def ccBall (p : ℝ × ℝ × ℝ) (r : ℝ) : Set (ℝ × ℝ × ℝ) := {q | ccDist p q < r}
 /-- Closed Carnot–Carathéodory ball of center `p` and radius `r` in `ℝ × ℝ × ℝ`. -/
-def ccClosedBall (p : ℝ × ℝ × ℝ) (r : ℝ) : Set (ℝ × ℝ × ℝ) := {q | ccDist p q ≤ r}
+@[expose] def ccClosedBall (p : ℝ × ℝ × ℝ) (r : ℝ) : Set (ℝ × ℝ × ℝ) := {q | ccDist p q ≤ r}
 lemma ccBall_def (p : ℝ × ℝ × ℝ) (r : ℝ) : ccBall p r = {q | ccDist p q < r} := rfl
 lemma ccClosedBall_def (p : ℝ × ℝ × ℝ) (r : ℝ) : ccClosedBall p r = {q | ccDist p q ≤ r} := rfl
 @[simp, grind =] lemma mem_ccBall {p q : ℝ × ℝ × ℝ} {r : ℝ} : q ∈ ccBall p r ↔ ccDist p q < r :=
   Iff.rfl
 @[simp, grind =] lemma mem_ccClosedBall {p q : ℝ × ℝ × ℝ} {r : ℝ} :
     q ∈ ccClosedBall p r ↔ ccDist p q ≤ r := Iff.rfl
-/-- Type synonym for `ℝ × ℝ × ℝ` equipped with the exact Carnot–Carathéodory metric `ccDist`. -/
-def WithCCMetric : Type := ℝ × ℝ × ℝ
+/-- Type synonym for `ℝ × ℝ × ℝ` equipped with the exact Carnot–Carathéodory metric `ccDist`,
+transported from `TauCeti.Nil.WithSubRiemannianMetric` along `symmToNil`. -/
+@[expose] def WithCCMetric : Type := TauCeti.Nil.WithSubRiemannianMetric
 /-- Wraps a point of `ℝ × ℝ × ℝ` into `WithCCMetric`. -/
-def toCC : ℝ × ℝ × ℝ ≃ WithCCMetric := Equiv.refl _
+@[expose] def toCC : ℝ × ℝ × ℝ ≃ WithCCMetric :=
+  symmToNil.trans TauCeti.Nil.toSubRiemannian
 /-- Extracts the underlying point of `ℝ × ℝ × ℝ` from `WithCCMetric`. -/
-def ofCC : WithCCMetric ≃ ℝ × ℝ × ℝ := Equiv.refl _
+@[expose] def ofCC : WithCCMetric ≃ ℝ × ℝ × ℝ :=
+  TauCeti.Nil.ofSubRiemannian.trans symmToNil.symm
 @[simp] lemma toCC_symm : toCC.symm = ofCC := rfl
 @[simp] lemma ofCC_symm : ofCC.symm = toCC := rfl
-@[simp, grind =] lemma ofCC_toCC (p : ℝ × ℝ × ℝ) : ofCC (toCC p) = p := rfl
-@[simp, grind =] lemma toCC_ofCC (p : WithCCMetric) : toCC (ofCC p) = p := rfl
+@[simp, grind =] lemma ofCC_toCC (p : ℝ × ℝ × ℝ) : ofCC (toCC p) = p := by
+  change symmToNil.symm
+    (TauCeti.Nil.ofSubRiemannian (TauCeti.Nil.toSubRiemannian (symmToNil p))) = p
+  rw [TauCeti.Nil.ofSubRiemannian_toSubRiemannian, symmToNil.symm_apply_apply]
+@[simp, grind =] lemma toCC_ofCC (p : WithCCMetric) : toCC (ofCC p) = p := by
+  let p' : TauCeti.Nil.WithSubRiemannianMetric := p
+  change TauCeti.Nil.toSubRiemannian
+    (symmToNil (symmToNil.symm (TauCeti.Nil.ofSubRiemannian p'))) = p'
+  rw [symmToNil.apply_symm_apply, TauCeti.Nil.toSubRiemannian_ofSubRiemannian]
 /-- `WithCCMetric` is nonempty. -/
 instance instNonemptyWithCCMetric : Nonempty WithCCMetric := ⟨toCC 0⟩
 /-- `WithCCMetric` is nontrivial (`toCC 0 ≠ toCC (1, 0, 0)`). -/
@@ -454,43 +491,52 @@ instance instNontrivialWithCCMetric : Nontrivial WithCCMetric :=
   ⟨toCC 0, toCC (1, 0, 0), fun h ↦ by
     have h1 := congrArg Prod.fst (toCC.injective h); norm_num at h1⟩
 /-- `MetricSpace` structure on `WithCCMetric` given by `ccDist`. -/
-instance instMetricSpaceWithCCMetric : MetricSpace WithCCMetric where
-  dist x y := ccDist (ofCC x) (ofCC y)
-  dist_self _ := ccDist_self _
-  dist_comm _ _ := ccDist_comm _ _
-  dist_triangle _ _ _ := ccDist_triangle _ _ _
-  eq_of_dist_eq_zero h := ofCC.injective (ccDist_eq_zero.mp h)
-lemma dist_withCCMetric_def (x y : WithCCMetric) : dist x y = ccDist (ofCC x) (ofCC y) := rfl
-@[simp, grind =] lemma dist_toCC (p q : ℝ × ℝ × ℝ) : dist (toCC p) (toCC q) = ccDist p q := rfl
+instance instMetricSpaceWithCCMetric : MetricSpace WithCCMetric :=
+  inferInstanceAs (MetricSpace TauCeti.Nil.WithSubRiemannianMetric)
+lemma dist_withCCMetric_def (x y : WithCCMetric) : dist x y = ccDist (ofCC x) (ofCC y) := by
+  let x' : TauCeti.Nil.WithSubRiemannianMetric := x
+  let y' : TauCeti.Nil.WithSubRiemannianMetric := y
+  have h := TauCeti.Nil.dist_withSubRiemannianMetric_def x' y'
+  change dist x' y' = _
+  rw [h, ccDist_def, ccEDist_def]
+  change (TauCeti.Nil.subRiemannianEDist (TauCeti.Nil.ofSubRiemannian x')
+      (TauCeti.Nil.ofSubRiemannian y')).toReal =
+    (TauCeti.Nil.subRiemannianEDist (symmToNil (symmToNil.symm (TauCeti.Nil.ofSubRiemannian x')))
+      (symmToNil (symmToNil.symm (TauCeti.Nil.ofSubRiemannian y')))).toReal
+  rw [symmToNil.apply_symm_apply, symmToNil.apply_symm_apply]
+@[simp, grind =] lemma dist_toCC (p q : ℝ × ℝ × ℝ) : dist (toCC p) (toCC q) = ccDist p q := by
+  rw [dist_withCCMetric_def, ofCC_toCC, ofCC_toCC]
 @[simp, grind =] lemma edist_withCCMetric_eq (x y : WithCCMetric) :
     edist x y = ccEDist (ofCC x) (ofCC y) := by
   rw [edist_dist, dist_withCCMetric_def, ofReal_ccDist]
 /-- Isometric equivalence `WithCCMetric ≃ᵢ TauCeti.Nil.WithSubRiemannianMetric`. -/
-def toNilSubRiemannian : WithCCMetric ≃ᵢ TauCeti.Nil.WithSubRiemannianMetric where
-  toEquiv := ofCC.trans (symmToNil.trans TauCeti.Nil.toSubRiemannian)
-  isometry_toFun := Isometry.of_dist_eq fun _ _ ↦ rfl
+@[expose] def toNilSubRiemannian : WithCCMetric ≃ᵢ TauCeti.Nil.WithSubRiemannianMetric :=
+  IsometryEquiv.refl _
 @[simp, grind =] lemma toNilSubRiemannian_apply (x : WithCCMetric) :
-    toNilSubRiemannian x = TauCeti.Nil.toSubRiemannian (symmToNil (ofCC x)) := rfl
+    toNilSubRiemannian x = TauCeti.Nil.toSubRiemannian (symmToNil (ofCC x)) := by
+  let x' : TauCeti.Nil.WithSubRiemannianMetric := x
+  change x' = TauCeti.Nil.toSubRiemannian
+    (symmToNil (symmToNil.symm (TauCeti.Nil.ofSubRiemannian x')))
+  rw [symmToNil.apply_symm_apply, TauCeti.Nil.toSubRiemannian_ofSubRiemannian]
 @[simp, grind =] lemma toNilSubRiemannian_symm_apply (y : TauCeti.Nil.WithSubRiemannianMetric) :
-    toNilSubRiemannian.symm y = toCC (symmToNil.symm (TauCeti.Nil.ofSubRiemannian y)) := rfl
+    toNilSubRiemannian.symm y = toCC (symmToNil.symm (TauCeti.Nil.ofSubRiemannian y)) := by
+  change y = TauCeti.Nil.toSubRiemannian (symmToNil (symmToNil.symm
+    (TauCeti.Nil.ofSubRiemannian y)))
+  rw [symmToNil.apply_symm_apply, TauCeti.Nil.toSubRiemannian_ofSubRiemannian]
 /-- `WithCCMetric` is a complete metric space. -/
 instance instCompleteSpaceWithCCMetric : CompleteSpace WithCCMetric :=
-  (toNilSubRiemannian.isometry.isUniformInducing.completeSpace_congr
-    toNilSubRiemannian.surjective).mpr inferInstance
+  inferInstanceAs (CompleteSpace TauCeti.Nil.WithSubRiemannianMetric)
 /-- `WithCCMetric` is metric doubling. -/
-instance instIsDoublingWithCCMetric : Metric.IsDoubling WithCCMetric := by
-  have hbi : BiLipschitzWith 1 1 toNilSubRiemannian :=
-    biLipschitzWith_iff_dist.mpr fun x y ↦ by
-      rw [NNReal.coe_one, one_mul, one_mul, toNilSubRiemannian.dist_eq]; exact ⟨le_rfl, le_rfl⟩
-  exact hbi.isDoubling
+instance instIsDoublingWithCCMetric : Metric.IsDoubling WithCCMetric :=
+  inferInstanceAs (Metric.IsDoubling TauCeti.Nil.WithSubRiemannianMetric)
 /-- `WithCCMetric` is a proper metric space. -/
 instance instProperSpaceWithCCMetric : ProperSpace WithCCMetric :=
-  Metric.properSpace_of_completeSpace_of_isDoubling
+  inferInstanceAs (ProperSpace TauCeti.Nil.WithSubRiemannianMetric)
 /-- `WithCCMetric` is a geodesic metric space. -/
 instance instIsGeodesicSpaceWithCCMetric : TauCeti.IsGeodesicSpace WithCCMetric :=
-  TauCeti.IsGeodesicSpace.of_isometryEquiv toNilSubRiemannian.symm
+  inferInstanceAs (TauCeti.IsGeodesicSpace TauCeti.Nil.WithSubRiemannianMetric)
 /-- Canonical homeomorphism `WithCCMetric ≃ₜ ℝ × ℝ × ℝ`. -/
-def WithCCMetric.homeomorphProd : WithCCMetric ≃ₜ ℝ × ℝ × ℝ where
+@[expose] def WithCCMetric.homeomorphProd : WithCCMetric ≃ₜ ℝ × ℝ × ℝ where
   toEquiv := ofCC
   continuous_toFun := by
     change Continuous ofCC
@@ -514,7 +560,7 @@ def WithCCMetric.homeomorphProd : WithCCMetric ≃ₜ ℝ × ℝ × ℝ where
 @[simp, grind =] lemma WithCCMetric.homeomorphProd_symm_apply (p : ℝ × ℝ × ℝ) :
     WithCCMetric.homeomorphProd.symm p = toCC p := rfl
 /-- The anisotropic box homogeneous norm `max (√(x ^ 2 + y ^ 2)) (2 * √|z|)` on `ℝ × ℝ × ℝ`. -/
-def boxNorm (p : ℝ × ℝ × ℝ) : ℝ := max √(p.1 ^ 2 + p.2.1 ^ 2) (2 * √|p.2.2|)
+@[expose] def boxNorm (p : ℝ × ℝ × ℝ) : ℝ := max √(p.1 ^ 2 + p.2.1 ^ 2) (2 * √|p.2.2|)
 lemma boxNorm_def (p : ℝ × ℝ × ℝ) :
     boxNorm p = max √(p.1 ^ 2 + p.2.1 ^ 2) (2 * √|p.2.2|) := rfl
 /-- Nonnegativity of `boxNorm`. -/
@@ -535,19 +581,20 @@ theorem boxNorm_symmDilation (r : ℝ) (p : ℝ × ℝ × ℝ) :
 @[simp] theorem boxNorm_symmRot (θ : ℝ) (p : ℝ × ℝ × ℝ) : boxNorm (symmRot θ p) = boxNorm p := by
   simp only [boxNorm_def, symmRot_fst, symmRot_snd_fst, symmRot_snd_snd]
   congr 2; linear_combination (p.1 ^ 2 + p.2.1 ^ 2) * Real.cos_sq_add_sin_sq θ
-/-- Korányi–Cygan homogeneous norm `((x ^ 2 + y ^ 2) ^ 2 + 16 * z ^ 2) ^ (1 / 4)` on `ℝ³`. -/
-def koranyiNormSymm (p : ℝ × ℝ × ℝ) : ℝ :=
-  ((p.1 ^ 2 + p.2.1 ^ 2) ^ 2 + 16 * p.2.2 ^ 2) ^ ((1 : ℝ) / 4)
+/-- Korányi–Cygan homogeneous norm `((x ^ 2 + y ^ 2) ^ 2 + 16 * z ^ 2) ^ (1 / 4)` on `ℝ³`,
+transported from `TauCeti.HeisenbergGroup.koranyiNorm` along `symmToNil` and `toHeisenberg`. -/
+@[expose] def koranyiNormSymm (p : ℝ × ℝ × ℝ) : ℝ :=
+  TauCeti.HeisenbergGroup.koranyiNorm (TauCeti.Nil.toHeisenberg (symmToNil p))
 lemma koranyiNormSymm_def (p : ℝ × ℝ × ℝ) :
-    koranyiNormSymm p = ((p.1 ^ 2 + p.2.1 ^ 2) ^ 2 + 16 * p.2.2 ^ 2) ^ ((1 : ℝ) / 4) := rfl
-/-- `koranyiNormSymm` coincides with `TauCeti.HeisenbergGroup.koranyiNorm` via `symmToNil`. -/
-theorem koranyiNormSymm_eq_koranyiNorm (p : ℝ × ℝ × ℝ) :
-    koranyiNormSymm p =
-      TauCeti.HeisenbergGroup.koranyiNorm (TauCeti.Nil.toHeisenberg (symmToNil p)) := by
+    koranyiNormSymm p = ((p.1 ^ 2 + p.2.1 ^ 2) ^ 2 + 16 * p.2.2 ^ 2) ^ ((1 : ℝ) / 4) := by
   have hbz :
       TauCeti.HeisenbergGroup.balancedZ (TauCeti.Nil.toHeisenberg (symmToNil p)) = p.2.2 := by
     rw [TauCeti.HeisenbergGroup.balancedZ_def]; simp
-  rw [koranyiNormSymm_def, TauCeti.HeisenbergGroup.koranyiNorm_eq_rpow, hbz]; simp
+  rw [koranyiNormSymm, TauCeti.HeisenbergGroup.koranyiNorm_eq_rpow, hbz]; simp
+/-- `koranyiNormSymm` coincides with `TauCeti.HeisenbergGroup.koranyiNorm` via `symmToNil`. -/
+theorem koranyiNormSymm_eq_koranyiNorm (p : ℝ × ℝ × ℝ) :
+    koranyiNormSymm p =
+      TauCeti.HeisenbergGroup.koranyiNorm (TauCeti.Nil.toHeisenberg (symmToNil p)) := rfl
 /-- Nonnegativity of `koranyiNormSymm`. -/
 theorem koranyiNormSymm_nonneg (p : ℝ × ℝ × ℝ) : 0 ≤ koranyiNormSymm p := by
   rw [koranyiNormSymm_eq_koranyiNorm]; exact TauCeti.HeisenbergGroup.koranyiNorm_nonneg _
@@ -586,7 +633,7 @@ theorem boxNorm_le_koranyiNormSymm (p : ℝ × ℝ × ℝ) : boxNorm p ≤ koran
     · rw [two_mul_sqrt_abs_pow_four]; linarith [sq_nonneg (p.1 ^ 2 + p.2.1 ^ 2)]
   have hr := Real.rpow_le_rpow (by positivity) h4 (by norm_num : (0 : ℝ) ≤ 1 / 4)
   rw [← Real.rpow_natCast (boxNorm p) 4, ← Real.rpow_mul (boxNorm_nonneg p)] at hr
-  norm_num at hr; exact hr
+  norm_num at hr; rw [koranyiNormSymm_def]; exact hr
 /-- Upper comparison `koranyiNormSymm p ≤ 2 ^ (1 / 4) * boxNorm p`. -/
 theorem koranyiNormSymm_le_rpow_two_mul_boxNorm (p : ℝ × ℝ × ℝ) :
     koranyiNormSymm p ≤ (2 : ℝ) ^ ((1 : ℝ) / 4) * boxNorm p := by
@@ -601,7 +648,7 @@ theorem koranyiNormSymm_le_rpow_two_mul_boxNorm (p : ℝ × ℝ × ℝ) :
     (p.1 ^ 2 + p.2.1 ^ 2) ^ 2 + 16 * p.2.2 ^ 2 ≤ 2 * boxNorm p ^ 4) (by norm_num : (0 : ℝ) ≤ 1 / 4)
   rw [Real.mul_rpow (by norm_num) (by positivity), ← Real.rpow_natCast (boxNorm p) 4,
     ← Real.rpow_mul (boxNorm_nonneg p)] at hr
-  norm_num at hr; exact hr
+  norm_num at hr; rw [koranyiNormSymm_def]; exact hr
 /-- Dilation displacement bound:
 `ccDist p (symmDilation r p) ≤ 12 * boxNorm p * max |r - 1| √|r ^ 2 - 1|`. -/
 theorem ccDist_symmDilation_self_le (r : ℝ) (p : ℝ × ℝ × ℝ) :
@@ -732,7 +779,7 @@ theorem volume_ccBall_unit_ne_top : volume (ccBall 0 1) ≠ ⊤ := by
         WithCCMetric.homeomorphProd '' Metric.closedBall (toCC 0) 1 := by
       ext q; simp only [mem_ccClosedBall, mem_image, Metric.mem_closedBall,
         WithCCMetric.homeomorphProd_apply]
-      exact ⟨fun h ↦ ⟨toCC q, by simpa [ccDist_comm] using h, rfl⟩,
+      exact ⟨fun h ↦ ⟨toCC q, by simpa [ccDist_comm] using h, ofCC_toCC q⟩,
         by rintro ⟨x, hx, rfl⟩; simpa [dist_withCCMetric_def, ccDist_comm] using hx⟩
     rw [heq]; exact (isCompact_closedBall (toCC 0) 1).image WithCCMetric.homeomorphProd.continuous
   exact ((measure_mono fun _ h ↦ le_of_lt (mem_ccBall.mp h)).trans_lt
@@ -796,7 +843,7 @@ end CarnotCaratheodoryMetricAndNorms
 /-! ### 4. Geodesic Signed Carnot–Carathéodory Distance -/
 section SignedCCDistance
 /-- Carnot–Carathéodory distance from a point `p` to a set `E` in `ℝ × ℝ × ℝ`. -/
-def ccInfDist (p : ℝ × ℝ × ℝ) (E : Set (ℝ × ℝ × ℝ)) : ℝ :=
+@[expose] def ccInfDist (p : ℝ × ℝ × ℝ) (E : Set (ℝ × ℝ × ℝ)) : ℝ :=
   Metric.infDist (toCC p) (ofCC ⁻¹' E)
 lemma ccInfDist_def (p : ℝ × ℝ × ℝ) (E : Set (ℝ × ℝ × ℝ)) :
     ccInfDist p E = Metric.infDist (toCC p) (ofCC ⁻¹' E) := rfl
@@ -813,7 +860,7 @@ private lemma frontier_preimage_ofCC (E : Set (ℝ × ℝ × ℝ)) :
     frontier (ofCC ⁻¹' E) = ofCC ⁻¹' frontier E :=
   (WithCCMetric.homeomorphProd.preimage_frontier E).symm
 /-- Signed Carnot–Carathéodory distance to `E`: negative inside `E`, nonnegative outside `E`. -/
-def signedCCDist (E : Set (ℝ × ℝ × ℝ)) (p : ℝ × ℝ × ℝ) : ℝ := by
+@[expose] def signedCCDist (E : Set (ℝ × ℝ × ℝ)) (p : ℝ × ℝ × ℝ) : ℝ := by
   classical exact if p ∈ E then -ccInfDist p Eᶜ else ccInfDist p E
 lemma signedCCDist_of_mem {E : Set (ℝ × ℝ × ℝ)} {p : ℝ × ℝ × ℝ} (hp : p ∈ E) :
     signedCCDist E p = -ccInfDist p Eᶜ := by classical simp [signedCCDist, hp]
@@ -874,8 +921,8 @@ theorem abs_signedCCDist_eq_ccInfDist_frontier {E : Set (ℝ × ℝ × ℝ)}
     (hE : E.Nonempty) (hEc : Eᶜ.Nonempty) (p : ℝ × ℝ × ℝ) :
     |signedCCDist E p| = ccInfDist p (frontier E) := by
   let S : Set WithCCMetric := ofCC ⁻¹' E
-  have hS_ne : S.Nonempty := by obtain ⟨a, ha⟩ := hE; exact ⟨toCC a, ha⟩
-  have hSc_ne : Sᶜ.Nonempty := by obtain ⟨b, hb⟩ := hEc; exact ⟨toCC b, hb⟩
+  have hS_ne : S.Nonempty := by obtain ⟨a, ha⟩ := hE; exact ⟨toCC a, by simpa [S] using ha⟩
+  have hSc_ne : Sᶜ.Nonempty := by obtain ⟨b, hb⟩ := hEc; exact ⟨toCC b, by simpa [S] using hb⟩
   have hfr_ne : (frontier S).Nonempty := by
     obtain ⟨a, ha⟩ := hS_ne; obtain ⟨b, hb⟩ := hSc_ne
     obtain ⟨γ, hγ⟩ := TauCeti.IsGeodesicSpace.exists_isGeodesicSegment a b
@@ -883,7 +930,7 @@ theorem abs_signedCCDist_eq_ccInfDist_frontier {E : Set (ℝ × ℝ × ℝ)}
   rw [ccInfDist_def, ← frontier_preimage_ofCC]
   by_cases hp : p ∈ E
   · rw [signedCCDist_of_mem hp, abs_neg, abs_of_nonneg (ccInfDist_nonneg p Eᶜ), ccInfDist_def]
-    refine le_antisymm ?_ (infDist_frontier_le_of_mem_compl hp hSc_ne)
+    refine le_antisymm ?_ (infDist_frontier_le_of_mem_compl (by simpa [S] using hp) hSc_ne)
     rw [← Metric.infDist_closure]
     exact Metric.infDist_le_infDist_of_subset (fun _ h ↦ closure_compl (s := S) ▸ h.2) hfr_ne
   · rw [signedCCDist_of_notMem hp, abs_of_nonneg (ccInfDist_nonneg p E), ccInfDist_def]
@@ -891,7 +938,7 @@ theorem abs_signedCCDist_eq_ccInfDist_frontier {E : Set (ℝ × ℝ × ℝ)}
     · rw [← Metric.infDist_closure]
       exact Metric.infDist_le_infDist_of_subset (fun _ h ↦ h.1) hfr_ne
     · simpa [frontier_compl, compl_compl] using infDist_frontier_le_of_mem_compl (S := Sᶜ)
-        (x := toCC p) hp (by simpa [compl_compl] using hS_ne)
+        (x := toCC p) (by simpa [S] using hp) (by simpa [compl_compl] using hS_ne)
 /-- `signedCCDist E` is 1-Lipschitz with respect to `ccDist` whenever `E` and `Eᶜ` are nonempty. -/
 theorem signedCCDist_lipschitz {E : Set (ℝ × ℝ × ℝ)} (hE : E.Nonempty) (hEc : Eᶜ.Nonempty)
     (p q : ℝ × ℝ × ℝ) :
@@ -909,7 +956,8 @@ theorem signedCCDist_lipschitz {E : Set (ℝ × ℝ × ℝ)} (hE : E.Nonempty) (
       ccInfDist b E + ccInfDist a Eᶜ ≤ ccDist a b := by
     intro a b ha hb
     obtain ⟨γ, hγ⟩ := TauCeti.IsGeodesicSpace.exists_isGeodesicSegment (toCC a) (toCC b)
-    obtain ⟨t, ht, hfr⟩ := exists_mem_frontier_of_isGeodesicSegment (S := ofCC ⁻¹' E) hγ ha hb
+    obtain ⟨t, ht, hfr⟩ := exists_mem_frontier_of_isGeodesicSegment (S := ofCC ⁻¹' E) hγ
+      (by simpa using ha) (by simpa using hb)
     have h1 : ccInfDist a Eᶜ ≤ dist (toCC a) (γ t) := by
       rw [ccInfDist_def, ← Metric.infDist_closure]
       exact Metric.infDist_le_dist_of_mem (closure_compl (s := ofCC ⁻¹' E) ▸ hfr.2)
@@ -928,7 +976,7 @@ theorem signedCCDist_lipschitz {E : Set (ℝ × ℝ × ℝ)} (hE : E.Nonempty) (
   by_cases hp : p ∈ E <;> by_cases hq : q ∈ E
   · rw [signedCCDist_of_mem hp, signedCCDist_of_mem hq,
       show -ccInfDist p Eᶜ - -ccInfDist q Eᶜ = -(ccInfDist p Eᶜ - ccInfDist q Eᶜ) by ring, abs_neg]
-    exact habs ⟨toCC b₀, hb₀⟩
+    exact habs ⟨toCC b₀, by simpa using hb₀⟩
   · rw [signedCCDist_of_mem hp, signedCCDist_of_notMem hq,
       show -ccInfDist p Eᶜ - ccInfDist q E = -(ccInfDist q E + ccInfDist p Eᶜ) by ring,
       abs_neg, abs_of_nonneg (add_nonneg (ccInfDist_nonneg q E) (ccInfDist_nonneg p Eᶜ))]
@@ -936,20 +984,25 @@ theorem signedCCDist_lipschitz {E : Set (ℝ × ℝ × ℝ)} (hE : E.Nonempty) (
   · rw [signedCCDist_of_notMem hp, signedCCDist_of_mem hq, sub_neg_eq_add,
       abs_of_nonneg (add_nonneg (ccInfDist_nonneg p E) (ccInfDist_nonneg q Eᶜ)), ccDist_comm]
     exact hcross hq hp
-  · rw [signedCCDist_of_notMem hp, signedCCDist_of_notMem hq]; exact habs ⟨toCC a₀, ha₀⟩
+  · rw [signedCCDist_of_notMem hp, signedCCDist_of_notMem hq]
+    exact habs ⟨toCC a₀, by simpa using ha₀⟩
 /-- `ccInfDist` is invariant under rotations `symmRot θ`. -/
 theorem ccInfDist_symmRot (θ : ℝ) (E : Set (ℝ × ℝ × ℝ)) (p : ℝ × ℝ × ℝ) :
     ccInfDist (symmRot θ p) (symmRot θ '' E) = ccInfDist p E := by
   let R : WithCCMetric ≃ᵢ WithCCMetric :=
     { toFun := fun x ↦ toCC (symmRot θ (ofCC x)), invFun := fun x ↦ toCC (symmRot (-θ) (ofCC x))
-      left_inv := fun x ↦ by apply ofCC.injective; simp
-      right_inv := fun x ↦ by apply ofCC.injective; simp
+      left_inv := fun x ↦ by
+        apply ofCC.injective; simp only [ofCC_toCC, symmRot_neg_symmRot]
+      right_inv := fun x ↦ by
+        apply ofCC.injective; simp only [ofCC_toCC, symmRot_symmRot_neg]
       isometry_toFun := Isometry.of_dist_eq fun _ _ ↦ by simp [dist_withCCMetric_def] }
   have hpre : ofCC ⁻¹' (symmRot θ '' E) = R '' (ofCC ⁻¹' E) := by
     ext x; simp only [mem_preimage, mem_image, R, IsometryEquiv.coe_mk, Equiv.coe_fn_mk]
-    exact ⟨fun ⟨a, ha, h⟩ ↦ ⟨toCC a, ha, ofCC.injective (by simpa using h)⟩,
+    exact ⟨fun ⟨a, ha, h⟩ ↦ ⟨toCC a, by simpa using ha, ofCC.injective (by simpa using h)⟩,
       fun ⟨y, hy, h⟩ ↦ ⟨ofCC y, hy, by simpa using congrArg ofCC h⟩⟩
-  rw [ccInfDist_def, ccInfDist_def, hpre, Metric.infDist, Metric.infDist]
+  have hRp : R (toCC p) = toCC (symmRot θ p) := by
+    simp only [R, IsometryEquiv.coe_mk, Equiv.coe_fn_mk, ofCC_toCC]
+  rw [ccInfDist_def, ccInfDist_def, hpre, ← hRp, Metric.infDist, Metric.infDist]
   exact congrArg ENNReal.toReal (Metric.infEDist_image R.isometry)
 /-- `signedCCDist` is invariant under `SO(2)` rotations `symmRot θ`. -/
 theorem signedCCDist_symmRot (θ : ℝ) (E : Set (ℝ × ℝ × ℝ)) (p : ℝ × ℝ × ℝ) :
@@ -975,12 +1028,12 @@ theorem signedCCDist_anti {E E' : Set (ℝ × ℝ × ℝ)} (hsub : E ⊆ E')
       ccInfDist_def, ccInfDist_def]
     obtain ⟨b, hb⟩ := hEc'
     exact Metric.infDist_le_infDist_of_subset (preimage_mono (compl_subset_compl.mpr hsub))
-      ⟨toCC b, hb⟩
+      ⟨toCC b, by simpa using hb⟩
   · by_cases hp' : p ∈ E'
     · exact (signedCCDist_nonpos_of_mem hp').trans (signedCCDist_nonneg_of_notMem hp)
     · rw [signedCCDist_of_notMem hp', signedCCDist_of_notMem hp, ccInfDist_def, ccInfDist_def]
       obtain ⟨a, ha⟩ := hE
-      exact Metric.infDist_le_infDist_of_subset (preimage_mono hsub) ⟨toCC a, ha⟩
+      exact Metric.infDist_le_infDist_of_subset (preimage_mono hsub) ⟨toCC a, by simpa using ha⟩
 private lemma exists_closer_in_open_of_geodesic {x y : WithCCMetric} {U : Set WithCCMetric}
     (hU : IsOpen U) (hyU : y ∈ U) (hxy : 0 < dist x y) : ∃ z ∈ U, dist x z < dist x y := by
   obtain ⟨γ, hγ⟩ := TauCeti.IsGeodesicSpace.exists_isGeodesicSegment x y
@@ -1012,10 +1065,11 @@ theorem signedCCDist_lt_of_closure_subset_interior {E E' : Set (ℝ × ℝ × �
   · rw [signedCCDist_of_mem (hEE' hp), signedCCDist_of_mem hp, neg_lt_neg_iff,
       ccInfDist_def, ccInfDist_def]
     obtain ⟨b, hb⟩ := hEc'; obtain ⟨y, hy_cl, hy_eq⟩ := isClosed_closure.exists_infDist_eq_dist
-      (s := closure S'ᶜ) ⟨toCC b, subset_closure hb⟩ (toCC p)
+      (s := closure S'ᶜ) ⟨toCC b, subset_closure (by simpa [S'] using hb)⟩ (toCC p)
     rw [Metric.infDist_closure] at hy_eq
     have hy_not_clS : y ∉ closure S := fun hyS ↦ (closure_compl (s := S') ▸ hy_cl) (hcl_sub hyS)
-    have hpy_pos : 0 < dist (toCC p) y := dist_pos.mpr fun h ↦ hy_not_clS (h ▸ subset_closure hp)
+    have hpy_pos : 0 < dist (toCC p) y :=
+      dist_pos.mpr fun h ↦ hy_not_clS (h ▸ subset_closure (by simpa [S] using hp))
     obtain ⟨z, hz, hdz⟩ :=
       exists_closer_in_open_of_geodesic isClosed_closure.isOpen_compl hy_not_clS hpy_pos
     exact (Metric.infDist_le_dist_of_mem (fun h ↦ hz (subset_closure h))).trans_lt (hy_eq ▸ hdz)
@@ -1027,50 +1081,50 @@ theorem signedCCDist_lt_of_closure_subset_interior {E E' : Set (ℝ × ℝ × �
       have h0Ec : Metric.infDist (toCC p) S'ᶜ = 0 := by
         change ccInfDist p E'ᶜ = 0; linarith
       have hp_clS : toCC p ∈ closure S :=
-        (Metric.mem_closure_iff_infDist_zero ⟨toCC a, ha⟩).mpr h0E
+        (Metric.mem_closure_iff_infDist_zero ⟨toCC a, by simpa [S] using ha⟩).mpr h0E
       have hp_clSc : toCC p ∈ closure S'ᶜ :=
-        (Metric.mem_closure_iff_infDist_zero ⟨toCC b, hb⟩).mpr h0Ec
+        (Metric.mem_closure_iff_infDist_zero ⟨toCC b, by simpa [S'] using hb⟩).mpr h0Ec
       exact (closure_compl (s := S') ▸ hp_clSc) (hcl_sub hp_clS)
     · rw [signedCCDist_of_notMem hp', signedCCDist_of_notMem hp, ccInfDist_def, ccInfDist_def]
       obtain ⟨a, ha⟩ := hE; obtain ⟨x, hx_cl, hx_eq⟩ := isClosed_closure.exists_infDist_eq_dist
-        (s := closure S) ⟨toCC a, subset_closure ha⟩ (toCC p)
+        (s := closure S) ⟨toCC a, subset_closure (by simpa [S] using ha)⟩ (toCC p)
       rw [Metric.infDist_closure] at hx_eq; have hx_int : x ∈ interior S' := hcl_sub hx_cl
       have hpx_pos : 0 < dist (toCC p) x :=
-        dist_pos.mpr fun h ↦ hp' (show toCC p ∈ S' from h ▸ interior_subset hx_int)
+        dist_pos.mpr fun h ↦ hp' (by simpa [S'] using (h ▸ interior_subset hx_int : toCC p ∈ S'))
       obtain ⟨z, hz, hdz⟩ := exists_closer_in_open_of_geodesic isOpen_interior hx_int hpx_pos
       exact (Metric.infDist_le_dist_of_mem (interior_subset hz)).trans_lt (hx_eq ▸ hdz)
 end SignedCCDistance
 /-! ### 5. Horizontal Differential Operators, Divergence, and Symmetries -/
 section HorizontalCalculus
 /-- Left-invariant horizontal vector field `X = ∂_x - (y / 2) ∂_z` in symmetric coordinates. -/
-def vecX (p : ℝ × ℝ × ℝ) : ℝ × ℝ × ℝ := (1, 0, -p.2.1 / 2)
+@[expose] def vecX (p : ℝ × ℝ × ℝ) : ℝ × ℝ × ℝ := (1, 0, -p.2.1 / 2)
 /-- Left-invariant horizontal vector field `Y = ∂_y + (x / 2) ∂_z` in symmetric coordinates. -/
-def vecY (p : ℝ × ℝ × ℝ) : ℝ × ℝ × ℝ := (0, 1, p.1 / 2)
+@[expose] def vecY (p : ℝ × ℝ × ℝ) : ℝ × ℝ × ℝ := (0, 1, p.1 / 2)
 /-- Vertical central vector field `T = ∂_z` in symmetric coordinates. -/
-def vecT (_ : ℝ × ℝ × ℝ) : ℝ × ℝ × ℝ := (0, 0, 1)
+@[expose] def vecT (_ : ℝ × ℝ × ℝ) : ℝ × ℝ × ℝ := (0, 0, 1)
 lemma vecX_def (p : ℝ × ℝ × ℝ) : vecX p = (1, 0, -p.2.1 / 2) := rfl
 lemma vecY_def (p : ℝ × ℝ × ℝ) : vecY p = (0, 1, p.1 / 2) := rfl
 lemma vecT_def (p : ℝ × ℝ × ℝ) : vecT p = (0, 0, 1) := rfl
 /-- Horizontal directional derivative `X f(p) = Df(p)(X(p))`. -/
-def derivX (f : ℝ × ℝ × ℝ → ℝ) (p : ℝ × ℝ × ℝ) : ℝ := fderiv ℝ f p (vecX p)
+@[expose] def derivX (f : ℝ × ℝ × ℝ → ℝ) (p : ℝ × ℝ × ℝ) : ℝ := fderiv ℝ f p (vecX p)
 /-- Horizontal directional derivative `Y f(p) = Df(p)(Y(p))`. -/
-def derivY (f : ℝ × ℝ × ℝ → ℝ) (p : ℝ × ℝ × ℝ) : ℝ := fderiv ℝ f p (vecY p)
+@[expose] def derivY (f : ℝ × ℝ × ℝ → ℝ) (p : ℝ × ℝ × ℝ) : ℝ := fderiv ℝ f p (vecY p)
 /-- Vertical directional derivative `T f(p) = Df(p)(T(p))`. -/
-def derivT (f : ℝ × ℝ × ℝ → ℝ) (p : ℝ × ℝ × ℝ) : ℝ := fderiv ℝ f p (vecT p)
+@[expose] def derivT (f : ℝ × ℝ × ℝ → ℝ) (p : ℝ × ℝ × ℝ) : ℝ := fderiv ℝ f p (vecT p)
 lemma derivX_def (f : ℝ × ℝ × ℝ → ℝ) (p : ℝ × ℝ × ℝ) : derivX f p = fderiv ℝ f p (vecX p) := rfl
 lemma derivY_def (f : ℝ × ℝ × ℝ → ℝ) (p : ℝ × ℝ × ℝ) : derivY f p = fderiv ℝ f p (vecY p) := rfl
 lemma derivT_def (f : ℝ × ℝ × ℝ → ℝ) (p : ℝ × ℝ × ℝ) : derivT f p = fderiv ℝ f p (vecT p) := rfl
 /-- Horizontal gradient `∇_H f(p) = (X f(p), Y f(p))`. -/
-def horizGrad (f : ℝ × ℝ × ℝ → ℝ) (p : ℝ × ℝ × ℝ) : ℝ × ℝ := (derivX f p, derivY f p)
+@[expose] def horizGrad (f : ℝ × ℝ × ℝ → ℝ) (p : ℝ × ℝ × ℝ) : ℝ × ℝ := (derivX f p, derivY f p)
 lemma horizGrad_def (f : ℝ × ℝ × ℝ → ℝ) (p : ℝ × ℝ × ℝ) :
     horizGrad f p = (derivX f p, derivY f p) := rfl
 /-- Horizontal divergence `div_H φ(p) = X φ₁(p) + Y φ₂(p)`. -/
-def horizDiv (φ : ℝ × ℝ × ℝ → ℝ × ℝ) (p : ℝ × ℝ × ℝ) : ℝ :=
+@[expose] def horizDiv (φ : ℝ × ℝ × ℝ → ℝ × ℝ) (p : ℝ × ℝ × ℝ) : ℝ :=
   derivX (fun q ↦ (φ q).1) p + derivY (fun q ↦ (φ q).2) p
 lemma horizDiv_def (φ : ℝ × ℝ × ℝ → ℝ × ℝ) (p : ℝ × ℝ × ℝ) :
     horizDiv φ p = derivX (fun q ↦ (φ q).1) p + derivY (fun q ↦ (φ q).2) p := rfl
 /-- Horizontal lift of a planar section `φ : ℝ³ → ℝ²` to `φ₁ X + φ₂ Y`. -/
-def horizLift (φ : ℝ × ℝ × ℝ → ℝ × ℝ) (p : ℝ × ℝ × ℝ) : ℝ × ℝ × ℝ :=
+@[expose] def horizLift (φ : ℝ × ℝ × ℝ → ℝ × ℝ) (p : ℝ × ℝ × ℝ) : ℝ × ℝ × ℝ :=
   (φ p).1 • vecX p + (φ p).2 • vecY p
 lemma horizLift_def (φ : ℝ × ℝ × ℝ → ℝ × ℝ) (p : ℝ × ℝ × ℝ) :
     horizLift φ p = (φ p).1 • vecX p + (φ p).2 • vecY p := rfl
@@ -1082,7 +1136,7 @@ lemma horizLift_def (φ : ℝ × ℝ × ℝ → ℝ × ℝ) (p : ℝ × ℝ × �
     (horizLift φ p).2.2 = (φ p).1 * (-p.2.1 / 2) + (φ p).2 * (p.1 / 2) := by
   simp [horizLift, vecX, vecY]
 /-- Standard Euclidean divergence `∂_x V₁ + ∂_y V₂ + ∂_z V₃` on `ℝ × ℝ × ℝ`. -/
-def eucDiv (V : ℝ × ℝ × ℝ → ℝ × ℝ × ℝ) (p : ℝ × ℝ × ℝ) : ℝ :=
+@[expose] def eucDiv (V : ℝ × ℝ × ℝ → ℝ × ℝ × ℝ) (p : ℝ × ℝ × ℝ) : ℝ :=
   fderiv ℝ (fun q ↦ (V q).1) p (1, 0, 0) +
     fderiv ℝ (fun q ↦ (V q).2.1) p (0, 1, 0) +
     fderiv ℝ (fun q ↦ (V q).2.2) p (0, 0, 1)

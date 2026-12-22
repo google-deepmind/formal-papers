@@ -39,6 +39,12 @@ Develops the geometric foundations of first-order differential subordinations on
 - `Complex.exists_mem_ball_sphere_mul_deriv_eq_of_not_isSubordinate`,
   `Complex.isSubordinate_of_ode_convex_image`.
 - `Complex.not_re_one_add_mul_deriv_div_pos_one_add_sq`: sharpness witness for non-convex images.
+
+## References
+
+* Asena Cetinkaya, Sahsene Altinkaya, *Briot-Bouquet differential subordinations of analytic
+  functions involving the Mittag-Leffler function defined in Cardioid domain*, arXiv:2510.23560
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -112,7 +118,7 @@ private lemma exists_ball_subset_open_of_closedBall_subset {r : ℝ} (hr : 0 ≤
   obtain ⟨z, hz_cb, hz_min⟩ := (isCompact_closedBall (0 : ℂ) r).exists_isMinOn
     ⟨0, mem_closedBall_self hr⟩ (Metric.continuous_infDist_pt Uᶜ).continuousOn
   have hd_pos : 0 < Metric.infDist z Uᶜ :=
-    (hU.isClosed_compl.notMem_iff_infDist_pos (Set.nonempty_iff_ne_empty.mpr hUc)).mp
+    (hU.isClosed_compl.notMem_iff_infDist_pos (Set.ne_empty_iff_nonempty.mp hUc)).mp
       (not_not.mpr (hsub hz_cb))
   refine ⟨Metric.infDist z Uᶜ / 2, half_pos hd_pos, fun w hw ↦ ?_⟩
   by_cases hwr : ‖w‖ ≤ r

@@ -173,7 +173,7 @@ private lemma infDist_smul_submodule_le (c : 𝕜) (x : E) (V : Submodule 𝕜 E
     calc
       Metric.infDist (c • x) (V : Set E)
           ≤ dist (c • x) (c • (v : E)) :=
-            Metric.infDist_le_dist_of_mem (V.smul_mem c v.2)
+            Metric.infDist_le_dist_of_mem (V.smul_mem c v.property)
       _ = ‖c‖ * dist x (v : E) := by
             rw [dist_eq_norm, dist_eq_norm, ← smul_sub, norm_smul]
 
@@ -245,7 +245,7 @@ theorem infDist_map_clm_le (T : E →L[𝕜] F) (x : E) (V : Submodule 𝕜 E) :
     calc
       Metric.infDist (T x) (V.map T.toLinearMap : Set F)
           ≤ dist (T x) (T v) :=
-            Metric.infDist_le_dist_of_mem ⟨v.1, v.2, rfl⟩
+            Metric.infDist_le_dist_of_mem ⟨v.val, v.property, rfl⟩
       _ = ‖T (x - v)‖ := by rw [dist_eq_norm, ← map_sub]
       _ ≤ ‖T‖ * dist x (v : E) := by
             rw [dist_eq_norm]
@@ -545,7 +545,7 @@ theorem kolmogorovWidth_image_clm_le (T : E →L[𝕜] F) {S : Set E} (hS : Born
     let W : Submodule 𝕜 F := V.map T.toLinearMap
     have hW : Module.rank 𝕜 W ≤ n := by
       have h := (lift_rank_map_le T.toLinearMap V).trans (Cardinal.lift_le.mpr hV)
-      simpa only [Cardinal.lift_natCast, Cardinal.lift_le_nat_iff] using h
+      simpa only [Cardinal.lift_natCast, Cardinal.lift_le_natCast_iff] using h
     exact (kolmogorovWidth_le_worstApproxError hW (bddAbove_image_infDist_of_isBounded hTS W)).trans
       (worstApproxError_image_clm_le T (bddAbove_image_infDist_of_isBounded hS V))
 

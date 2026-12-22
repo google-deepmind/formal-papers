@@ -31,6 +31,11 @@ predicates used in the stochastic Wishart CLT.
   `ProbabilityTheory.IsJointCoordIndepDysonArray`, `ProbabilityTheory.HasDysonCrossCovariances`:
   entrywise and coordinate-wise independence, moment matching, uniform boundedness, and temporal
   cross-covariance predicates.
+
+## References
+
+* Jeffrey Kuan, Zhengye Zhou, *Three-dimensional Gaussian fluctuations of spectra of overlapping
+  stochastic Wishart matrices*, arXiv:2112.13728 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -226,23 +231,23 @@ theorem centeredWishartTraceStat_zero {m n Ω 𝔽 : Type*} [Fintype m] [Fintype
 private lemma abs_dysonRe_walk_term_le_sum_pow {m n : ℕ} {𝔽 : Type*} [DysonDivisionAlgebra 𝔽]
     {p : ℕ} (hp : 0 < p) (B : Matrix (Fin m) (Fin n) 𝔽) (a : Fin p → Fin m) (b : Fin p → Fin n) :
     |dysonRe (List.ofFn fun k : Fin (2 * p) ↦
-      if k.1 % 2 = 0 then star (B (a ⟨k.1 / 2, by omega⟩) (b ⟨k.1 / 2, by omega⟩))
-      else B (a ⟨k.1 / 2, by omega⟩) (b ⟨(k.1 / 2 + 1) % p, Nat.mod_lt _ hp⟩)).prod| ≤
+      if k.val % 2 = 0 then star (B (a ⟨k.val / 2, by omega⟩) (b ⟨k.val / 2, by omega⟩))
+      else B (a ⟨k.val / 2, by omega⟩) (b ⟨(k.val / 2 + 1) % p, Nat.mod_lt _ hp⟩)).prod| ≤
     ∑ k : Fin (2 * p),
-      ‖if k.1 % 2 = 0 then B (a ⟨k.1 / 2, by omega⟩) (b ⟨k.1 / 2, by omega⟩)
-       else B (a ⟨k.1 / 2, by omega⟩) (b ⟨(k.1 / 2 + 1) % p, Nat.mod_lt _ hp⟩)‖ ^ (2 * p) := by
+      ‖if k.val % 2 = 0 then B (a ⟨k.val / 2, by omega⟩) (b ⟨k.val / 2, by omega⟩)
+       else B (a ⟨k.val / 2, by omega⟩) (b ⟨(k.val / 2 + 1) % p, Nat.mod_lt _ hp⟩)‖ ^ (2 * p) := by
   refine (abs_dysonRe_list_prod_le _).trans ?_
   simp only [List.map_ofFn, List.prod_ofFn, Function.comp_def]
   let g : Fin (2 * p) → ℝ := fun k ↦
-    ‖if k.1 % 2 = 0 then B (a ⟨k.1 / 2, by omega⟩) (b ⟨k.1 / 2, by omega⟩)
-     else B (a ⟨k.1 / 2, by omega⟩) (b ⟨(k.1 / 2 + 1) % p, Nat.mod_lt _ hp⟩)‖
+    ‖if k.val % 2 = 0 then B (a ⟨k.val / 2, by omega⟩) (b ⟨k.val / 2, by omega⟩)
+     else B (a ⟨k.val / 2, by omega⟩) (b ⟨(k.val / 2 + 1) % p, Nat.mod_lt _ hp⟩)‖
   have hnorm :
-      (∏ k : Fin (2 * p), ‖if k.1 % 2 = 0 then
-          star (B (a ⟨k.1 / 2, by omega⟩) (b ⟨k.1 / 2, by omega⟩))
-        else B (a ⟨k.1 / 2, by omega⟩) (b ⟨(k.1 / 2 + 1) % p, Nat.mod_lt _ hp⟩)‖) =
+      (∏ k : Fin (2 * p), ‖if k.val % 2 = 0 then
+          star (B (a ⟨k.val / 2, by omega⟩) (b ⟨k.val / 2, by omega⟩))
+        else B (a ⟨k.val / 2, by omega⟩) (b ⟨(k.val / 2 + 1) % p, Nat.mod_lt _ hp⟩)‖) =
       ∏ k : Fin (2 * p), g k := by
     refine Finset.prod_congr rfl fun k _ ↦ ?_
-    by_cases hk : k.1 % 2 = 0 <;> simp [g, hk, norm_star_eq]
+    by_cases hk : k.val % 2 = 0 <;> simp [g, hk, norm_star_eq]
   rw [hnorm]
   have hne : (Finset.univ : Finset (Fin (2 * p))).Nonempty := ⟨⟨0, by omega⟩, Finset.mem_univ _⟩
   obtain ⟨k₀, _, hk₀⟩ := Finset.exists_max_image Finset.univ g hne
@@ -291,10 +296,10 @@ theorem integrable_wishartTraceStat_submatrixArray_of_integrable_pow {m n : ℕ}
       dysonRe_trace_conjTranspose_mul_self_pow_walk _ hp]
     refine (integrable_finsetSum _ fun a _ ↦ integrable_finsetSum _ fun b _ ↦ ?_).const_mul _
     have hmeas_term : Measurable (fun ω ↦ dysonRe (List.ofFn fun k : Fin (2 * p) ↦
-        if k.1 % 2 = 0 then star (submatrixArray Z ρ γ ω (a ⟨k.1 / 2, by omega⟩)
-            (b ⟨k.1 / 2, by omega⟩))
-        else submatrixArray Z ρ γ ω (a ⟨k.1 / 2, by omega⟩)
-          (b ⟨(k.1 / 2 + 1) % p, Nat.mod_lt _ hp⟩)).prod) := by
+        if k.val % 2 = 0 then star (submatrixArray Z ρ γ ω (a ⟨k.val / 2, by omega⟩)
+            (b ⟨k.val / 2, by omega⟩))
+        else submatrixArray Z ρ γ ω (a ⟨k.val / 2, by omega⟩)
+          (b ⟨(k.val / 2 + 1) % p, Nat.mod_lt _ hp⟩)).prod) := by
       refine continuous_dysonRe.measurable.comp (measurable_list_ofFn_prod_dyson fun k ↦ ?_)
       split_ifs
       · exact measurable_star_dyson (hZ _ _)
@@ -302,7 +307,7 @@ theorem integrable_wishartTraceStat_submatrixArray_of_integrable_pow {m n : ℕ}
     refine Integrable.mono' (integrable_finsetSum Finset.univ fun k _ ↦ ?_)
       hmeas_term.aestronglyMeasurable (Filter.Eventually.of_forall fun ω ↦
         abs_dysonRe_walk_term_le_sum_pow hp (submatrixArray Z ρ γ ω) a b)
-    by_cases hk : k.1 % 2 = 0
+    by_cases hk : k.val % 2 = 0
     · simpa [hk] using hint _ _
     · simpa [hk] using hint _ _
 
@@ -326,27 +331,27 @@ theorem memLp_wishartTraceStat_submatrixArray_of_bound {m n : ℕ} {Ω 𝔽 : Ty
     refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
     have hterm (a : Fin p → Fin m) :
         |∑ b : Fin p → Fin n, dysonRe (List.ofFn fun k : Fin (2 * p) ↦
-          if k.1 % 2 = 0 then star (submatrixArray Z ρ γ ω (a ⟨k.1 / 2, by omega⟩)
-              (b ⟨k.1 / 2, by omega⟩))
-          else submatrixArray Z ρ γ ω (a ⟨k.1 / 2, by omega⟩)
-            (b ⟨(k.1 / 2 + 1) % p, Nat.mod_lt _ hp⟩)).prod| ≤
+          if k.val % 2 = 0 then star (submatrixArray Z ρ γ ω (a ⟨k.val / 2, by omega⟩)
+              (b ⟨k.val / 2, by omega⟩))
+          else submatrixArray Z ρ γ ω (a ⟨k.val / 2, by omega⟩)
+            (b ⟨(k.val / 2 + 1) % p, Nat.mod_lt _ hp⟩)).prod| ≤
           (n : ℝ) ^ p * M ^ (2 * p) := by
       refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
       calc
         ∑ b : Fin p → Fin n, |dysonRe (List.ofFn fun k : Fin (2 * p) ↦
-            if k.1 % 2 = 0 then star (submatrixArray Z ρ γ ω (a ⟨k.1 / 2, by omega⟩)
-                (b ⟨k.1 / 2, by omega⟩))
-            else submatrixArray Z ρ γ ω (a ⟨k.1 / 2, by omega⟩)
-              (b ⟨(k.1 / 2 + 1) % p, Nat.mod_lt _ hp⟩)).prod|
+            if k.val % 2 = 0 then star (submatrixArray Z ρ γ ω (a ⟨k.val / 2, by omega⟩)
+                (b ⟨k.val / 2, by omega⟩))
+            else submatrixArray Z ρ γ ω (a ⟨k.val / 2, by omega⟩)
+              (b ⟨(k.val / 2 + 1) % p, Nat.mod_lt _ hp⟩)).prod|
             ≤ ∑ _b : Fin p → Fin n, M ^ (2 * p) := by
               refine Finset.sum_le_sum fun b _ ↦ (abs_dysonRe_list_prod_le _).trans ?_
               simp only [List.map_ofFn, List.prod_ofFn, Function.comp_def]
               calc
-                ∏ k : Fin (2 * p), ‖if k.1 % 2 = 0 then
-                      star (submatrixArray Z ρ γ ω (a ⟨k.1 / 2, by omega⟩)
-                        (b ⟨k.1 / 2, by omega⟩))
-                    else submatrixArray Z ρ γ ω (a ⟨k.1 / 2, by omega⟩)
-                      (b ⟨(k.1 / 2 + 1) % p, Nat.mod_lt _ hp⟩)‖
+                ∏ k : Fin (2 * p), ‖if k.val % 2 = 0 then
+                      star (submatrixArray Z ρ γ ω (a ⟨k.val / 2, by omega⟩)
+                        (b ⟨k.val / 2, by omega⟩))
+                    else submatrixArray Z ρ γ ω (a ⟨k.val / 2, by omega⟩)
+                      (b ⟨(k.val / 2 + 1) % p, Nat.mod_lt _ hp⟩)‖
                     ≤ ∏ _k : Fin (2 * p), M := by
                       gcongr with k; split_ifs
                       · rw [norm_star_eq]; exact hbd _ _ ω
@@ -355,10 +360,10 @@ theorem memLp_wishartTraceStat_submatrixArray_of_bound {m n : ℕ} {Ω 𝔽 : Ty
         _ = (n : ℝ) ^ p * M ^ (2 * p) := by simp [Finset.sum_const, Fintype.card_fin]
     calc
       ∑ a : Fin p → Fin m, |∑ b : Fin p → Fin n, dysonRe (List.ofFn fun k : Fin (2 * p) ↦
-          if k.1 % 2 = 0 then star (submatrixArray Z ρ γ ω (a ⟨k.1 / 2, by omega⟩)
-              (b ⟨k.1 / 2, by omega⟩))
-          else submatrixArray Z ρ γ ω (a ⟨k.1 / 2, by omega⟩)
-            (b ⟨(k.1 / 2 + 1) % p, Nat.mod_lt _ hp⟩)).prod|
+          if k.val % 2 = 0 then star (submatrixArray Z ρ γ ω (a ⟨k.val / 2, by omega⟩)
+              (b ⟨k.val / 2, by omega⟩))
+          else submatrixArray Z ρ γ ω (a ⟨k.val / 2, by omega⟩)
+            (b ⟨(k.val / 2 + 1) % p, Nat.mod_lt _ hp⟩)).prod|
           ≤ ∑ _a : Fin p → Fin m, (n : ℝ) ^ p * M ^ (2 * p) :=
             Finset.sum_le_sum fun a _ ↦ hterm a
       _ = (m : ℝ) ^ p * ((n : ℝ) ^ p * M ^ (2 * p)) := by simp [Finset.sum_const, Fintype.card_fin]

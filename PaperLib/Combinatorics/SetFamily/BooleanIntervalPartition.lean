@@ -37,6 +37,11 @@ interval-convex equivalence relations `Set.IsBooleanIntervalEquiv`, and concrete
   finite ground sets.
 - `Set.fourBlockPartitionFin3`, `Set.fiveBlockPartitionFin3`, `Set.natCard_isBooleanInterval_fin3`:
   concrete `4`-block and `5`-block Boolean interval partitions and the count `27` on `Fin 3`.
+
+## References
+
+* Darij Grinberg, *The Elser nuclei sum revisited*, arXiv:2009.11527 (2020) (source licensed
+  under CC0 1.0).
 -/
 
 public section
@@ -165,14 +170,14 @@ section Enumeration
 private lemma boolIntervalEquivFunFin3_left_inv {E : Type*}
     (B : {B : Set (Set E) // IsBooleanInterval B}) :
     boolInterval
-      {x | @ite _ (x ∈ ⋂₀ B.1) (Classical.propDecidable _) (0 : Fin 3)
-        (@ite _ (x ∈ ⋃₀ B.1) (Classical.propDecidable _) 1 2) = 0}
-      {x | @ite _ (x ∈ ⋂₀ B.1) (Classical.propDecidable _) (0 : Fin 3)
-          (@ite _ (x ∈ ⋃₀ B.1) (Classical.propDecidable _) 1 2) = 0 ∨
-        @ite _ (x ∈ ⋂₀ B.1) (Classical.propDecidable _) (0 : Fin 3)
-          (@ite _ (x ∈ ⋃₀ B.1) (Classical.propDecidable _) 1 2) = 1} = B.1 := by
+      {x | @ite _ (x ∈ ⋂₀ B.val) (Classical.propDecidable _) (0 : Fin 3)
+        (@ite _ (x ∈ ⋃₀ B.val) (Classical.propDecidable _) 1 2) = 0}
+      {x | @ite _ (x ∈ ⋂₀ B.val) (Classical.propDecidable _) (0 : Fin 3)
+          (@ite _ (x ∈ ⋃₀ B.val) (Classical.propDecidable _) 1 2) = 0 ∨
+        @ite _ (x ∈ ⋂₀ B.val) (Classical.propDecidable _) (0 : Fin 3)
+          (@ite _ (x ∈ ⋃₀ B.val) (Classical.propDecidable _) 1 2) = 1} = B.val := by
   classical
-  obtain ⟨U, V, hUV, hBeq⟩ := isBooleanInterval_iff.mp B.2
+  obtain ⟨U, V, hUV, hBeq⟩ := isBooleanInterval_iff.mp B.property
   rw [← hBeq, sInter_boolInterval hUV, sUnion_boolInterval hUV]
   have hU :
       {x | @ite _ (x ∈ U) (Classical.propDecidable _) (0 : Fin 3)
@@ -213,8 +218,8 @@ private lemma boolIntervalEquivFunFin3_right_inv {E : Type*} (f : E → Fin 3) :
 noncomputable def boolIntervalEquivFunFin3 (E : Type*) :
     {B : Set (Set E) // IsBooleanInterval B} ≃ (E → Fin 3) where
   toFun B x :=
-    @ite _ (x ∈ ⋂₀ B.1) (Classical.propDecidable _) 0
-      (@ite _ (x ∈ ⋃₀ B.1) (Classical.propDecidable _) 1 2)
+    @ite _ (x ∈ ⋂₀ B.val) (Classical.propDecidable _) 0
+      (@ite _ (x ∈ ⋃₀ B.val) (Classical.propDecidable _) 1 2)
   invFun f := ⟨boolInterval {x | f x = 0} {x | f x = 0 ∨ f x = 1},
     isBooleanInterval_boolInterval fun _ hx ↦ Or.inl hx⟩
   left_inv B := Subtype.ext (boolIntervalEquivFunFin3_left_inv B)
@@ -224,16 +229,16 @@ noncomputable def boolIntervalEquivFunFin3 (E : Type*) :
 theorem boolIntervalEquivFunFin3_def (E : Type*)
     (B : {B : Set (Set E) // IsBooleanInterval B}) :
     boolIntervalEquivFunFin3 E B = fun x ↦
-      @ite _ (x ∈ ⋂₀ B.1) (Classical.propDecidable _) 0
-        (@ite _ (x ∈ ⋃₀ B.1) (Classical.propDecidable _) 1 2) := by rfl
+      @ite _ (x ∈ ⋂₀ B.val) (Classical.propDecidable _) 0
+        (@ite _ (x ∈ ⋃₀ B.val) (Classical.propDecidable _) 1 2) := by rfl
 
 /-- Pointwise evaluation of `Set.boolIntervalEquivFunFin3`. -/
 @[simp, grind =]
 theorem boolIntervalEquivFunFin3_apply (E : Type*)
     (B : {B : Set (Set E) // IsBooleanInterval B}) (x : E)
-    [Decidable (x ∈ ⋂₀ B.1)] [Decidable (x ∈ ⋃₀ B.1)] :
+    [Decidable (x ∈ ⋂₀ B.val)] [Decidable (x ∈ ⋃₀ B.val)] :
     boolIntervalEquivFunFin3 E B x =
-      if x ∈ ⋂₀ B.1 then 0 else if x ∈ ⋃₀ B.1 then 1 else 2 := by
+      if x ∈ ⋂₀ B.val then 0 else if x ∈ ⋃₀ B.val then 1 else 2 := by
   rw [boolIntervalEquivFunFin3_def]
   dsimp only
   split_ifs <;> simp_all
@@ -241,7 +246,7 @@ theorem boolIntervalEquivFunFin3_apply (E : Type*)
 /-- The ternary indicator of a Boolean interval takes value `0` iff `x ∈ ⋂₀ B`. -/
 theorem boolIntervalEquivFunFin3_apply_eq_zero_iff {E : Type*}
     (B : {B : Set (Set E) // IsBooleanInterval B}) (x : E) :
-    boolIntervalEquivFunFin3 E B x = 0 ↔ x ∈ ⋂₀ B.1 := by
+    boolIntervalEquivFunFin3 E B x = 0 ↔ x ∈ ⋂₀ B.val := by
   classical
   rw [boolIntervalEquivFunFin3_apply]
   split_ifs with hx1 hx2 <;> simp [hx1]
@@ -249,7 +254,7 @@ theorem boolIntervalEquivFunFin3_apply_eq_zero_iff {E : Type*}
 /-- The ternary indicator of a Boolean interval takes value `1` iff `x ∉ ⋂₀ B` and `x ∈ ⋃₀ B`. -/
 theorem boolIntervalEquivFunFin3_apply_eq_one_iff {E : Type*}
     (B : {B : Set (Set E) // IsBooleanInterval B}) (x : E) :
-    boolIntervalEquivFunFin3 E B x = 1 ↔ x ∉ ⋂₀ B.1 ∧ x ∈ ⋃₀ B.1 := by
+    boolIntervalEquivFunFin3 E B x = 1 ↔ x ∉ ⋂₀ B.val ∧ x ∈ ⋃₀ B.val := by
   classical
   rw [boolIntervalEquivFunFin3_apply]
   split_ifs <;> simp_all
@@ -257,18 +262,18 @@ theorem boolIntervalEquivFunFin3_apply_eq_one_iff {E : Type*}
 /-- The ternary indicator of a Boolean interval takes value `2` iff `x ∉ ⋃₀ B`. -/
 theorem boolIntervalEquivFunFin3_apply_eq_two_iff {E : Type*}
     (B : {B : Set (Set E) // IsBooleanInterval B}) (x : E) :
-    boolIntervalEquivFunFin3 E B x = 2 ↔ x ∉ ⋃₀ B.1 := by
+    boolIntervalEquivFunFin3 E B x = 2 ↔ x ∉ ⋃₀ B.val := by
   classical
   rw [boolIntervalEquivFunFin3_apply]
   split_ifs with hx1 hx2
-  · simp [show x ∈ ⋃₀ B.1 from B.2.sInter_subset_sUnion hx1]
+  · simp [show x ∈ ⋃₀ B.val from B.property.sInter_subset_sUnion hx1]
   · simp [hx2]
   · simp [hx2]
 
 /-- Inverse evaluation of `Set.boolIntervalEquivFunFin3`. -/
 @[simp, grind =]
 theorem boolIntervalEquivFunFin3_symm_apply (E : Type*) (f : E → Fin 3) :
-    ((boolIntervalEquivFunFin3 E).symm f).1 =
+    ((boolIntervalEquivFunFin3 E).symm f).val =
       boolInterval {x | f x = 0} {x | f x = 0 ∨ f x = 1} := by rfl
 
 end Enumeration
@@ -546,52 +551,52 @@ with interval-convex equivalence relations on `Set E`. -/
 def booleanIntervalPartitionEquiv [Finite E] :
     {P : Set (Set (Set E)) // IsBooleanIntervalPartition P} ≃
       {r : Set E → Set E → Prop // IsBooleanIntervalEquiv r} where
-  toFun P := ⟨fun U V ↦ ∃ B ∈ P.1, U ∈ B ∧ V ∈ B, P.2.isBooleanIntervalEquiv⟩
+  toFun P := ⟨fun U V ↦ ∃ B ∈ P.val, U ∈ B ∧ V ∈ B, P.property.isBooleanIntervalEquiv⟩
   invFun r :=
-    ⟨Set.range (fun U : Set E ↦ {V : Set E | r.1 U V}), r.2.isBooleanIntervalPartition⟩
+    ⟨Set.range (fun U : Set E ↦ {V : Set E | r.val U V}), r.property.isBooleanIntervalPartition⟩
   left_inv P := by
     ext B
     simp only [mem_range]
     refine ⟨fun ⟨U, hU⟩ ↦ ?_, fun hBP ↦ ?_⟩
-    · obtain ⟨B₀, ⟨hB₀P, hUB₀⟩, -⟩ := existsUnique_mem_of_isBooleanIntervalPartition P.2 U
+    · obtain ⟨B₀, ⟨hB₀P, hUB₀⟩, -⟩ := existsUnique_mem_of_isBooleanIntervalPartition P.property U
       have hBeq : B₀ = B := by
         rw [← hU]; ext V
         exact ⟨fun hVB₀ ↦ ⟨B₀, hB₀P, hUB₀, hVB₀⟩,
           fun ⟨B₁, hB₁P, hUB₁, hVB₁⟩ ↦
-            (P.2.pairwiseDisjoint.elim_set hB₁P hB₀P U hUB₁ hUB₀) ▸ hVB₁⟩
+            (P.property.pairwiseDisjoint.elim_set hB₁P hB₀P U hUB₁ hUB₀) ▸ hVB₁⟩
       exact hBeq ▸ hB₀P
-    · obtain ⟨U, hUB⟩ := (P.2.isBooleanInterval hBP).nonempty
+    · obtain ⟨U, hUB⟩ := (P.property.isBooleanInterval hBP).nonempty
       refine ⟨U, ?_⟩
       ext V
       exact ⟨fun ⟨B', hB'P, hUB', hVB'⟩ ↦
-          (P.2.pairwiseDisjoint.elim_set hB'P hBP U hUB' hUB) ▸ hVB',
+          (P.property.pairwiseDisjoint.elim_set hB'P hBP U hUB' hUB) ▸ hVB',
         fun hVB ↦ ⟨B, hBP, hUB, hVB⟩⟩
   right_inv r := by
-    have hr' := isBooleanIntervalEquiv_iff.mp r.2
+    have hr' := isBooleanIntervalEquiv_iff.mp r.property
     ext U V
     refine ⟨fun ⟨B, ⟨W, hW⟩, hU, hV⟩ ↦ ?_,
-      fun hUV ↦ ⟨{W | r.1 U W}, ⟨U, rfl⟩, hr'.1.refl U, hUV⟩⟩
+      fun hUV ↦ ⟨{W | r.val U W}, ⟨U, rfl⟩, hr'.1.refl U, hUV⟩⟩
     rw [← hW] at hU hV
     exact hr'.1.trans (hr'.1.symm hU) hV
 
 /-- Underlying relation of `Set.booleanIntervalPartitionEquiv`. -/
 theorem booleanIntervalPartitionEquiv_val_def [Finite E]
     (P : {P : Set (Set (Set E)) // IsBooleanIntervalPartition P}) :
-    (booleanIntervalPartitionEquiv P).1 = fun U V ↦ ∃ B ∈ P.1, U ∈ B ∧ V ∈ B := by rfl
+    (booleanIntervalPartitionEquiv P).val = fun U V ↦ ∃ B ∈ P.val, U ∈ B ∧ V ∈ B := by rfl
 
 /-- Forward application of `Set.booleanIntervalPartitionEquiv`. -/
 @[simp, grind =]
 theorem booleanIntervalPartitionEquiv_apply [Finite E]
     (P : {P : Set (Set (Set E)) // IsBooleanIntervalPartition P}) (U V : Set E) :
-    (booleanIntervalPartitionEquiv P).1 U V ↔ ∃ B ∈ P.1, U ∈ B ∧ V ∈ B := by
+    (booleanIntervalPartitionEquiv P).val U V ↔ ∃ B ∈ P.val, U ∈ B ∧ V ∈ B := by
   rw [booleanIntervalPartitionEquiv_val_def]
 
 /-- Inverse application of `Set.booleanIntervalPartitionEquiv`. -/
 @[simp, grind =]
 theorem booleanIntervalPartitionEquiv_symm_apply [Finite E]
     (r : {r : Set E → Set E → Prop // IsBooleanIntervalEquiv r}) :
-    (booleanIntervalPartitionEquiv.symm r).1 =
-      Set.range (fun U : Set E ↦ {V : Set E | r.1 U V}) := by rfl
+    (booleanIntervalPartitionEquiv.symm r).val =
+      Set.range (fun U : Set E ↦ {V : Set E | r.val U V}) := by rfl
 
 end BooleanIntervalPartition
 

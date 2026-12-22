@@ -48,6 +48,9 @@ cylinder topology.
   Ergodic Theory and Dynamical Systems (1999), DOI: `10.1017/s0143385799146820`.
 * D. Lind and B. Marcus, *An Introduction to Symbolic Dynamics and Coding*, Cambridge University
   Press, 1995, DOI: `10.1017/9781108899727`.
+* Daniel Gonçalves, Danilo Royer, Felipe Augusto Tasca, *Entropy of local homeomorphisms with
+  applications to infinite alphabet shift spaces*, arXiv:2301.09238 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -190,14 +193,14 @@ namespace Subgraph
 /-- View a subgraph `H` of `G` as a directed graph on `H.verts` and `H.edges`. -/
 @[expose] def toDirectedGraph {G : DirectedGraph V E} (H : G.Subgraph) :
     DirectedGraph H.verts H.edges where
-  source e := ⟨G.source e.1, H.source_mem e.2⟩
-  range e := ⟨G.range e.1, H.range_mem e.2⟩
+  source e := ⟨G.source e.val, H.source_mem e.property⟩
+  range e := ⟨G.range e.val, H.range_mem e.property⟩
 
 @[simp, grind =] theorem toDirectedGraph_source {G : DirectedGraph V E} (H : G.Subgraph)
-    (e : H.edges) : ((H.toDirectedGraph.source e : H.verts) : V) = G.source e.1 := rfl
+    (e : H.edges) : ((H.toDirectedGraph.source e : H.verts) : V) = G.source e.val := rfl
 
 @[simp, grind =] theorem toDirectedGraph_range {G : DirectedGraph V E} (H : G.Subgraph)
-    (e : H.edges) : ((H.toDirectedGraph.range e : H.verts) : V) = G.range e.1 := rfl
+    (e : H.edges) : ((H.toDirectedGraph.range e : H.verts) : V) = G.range e.val := rfl
 
 /-- A subgraph `H` is *finite* if both its vertex set and its edge set are finite. -/
 @[expose] def IsFinite {G : DirectedGraph V E} (H : G.Subgraph) : Prop :=
@@ -307,13 +310,13 @@ theorem eq_inf_infPathEquiv (hrf : G.IsRowFinite) (x : G.toUltragraph.ShiftPoint
 
 /-- The `i`-th edge of a shift point `x` in a row-finite directed graph. -/
 @[expose] def edgeAt (hrf : G.IsRowFinite) (x : G.toUltragraph.ShiftPoint) (i : ℕ) : E :=
-  (G.infPathEquiv hrf x).1 i
+  (G.infPathEquiv hrf x).val i
 
 theorem edgeAt_def (hrf : G.IsRowFinite) (x : G.toUltragraph.ShiftPoint) (i : ℕ) :
-    G.edgeAt hrf x i = (G.infPathEquiv hrf x).1 i := rfl
+    G.edgeAt hrf x i = (G.infPathEquiv hrf x).val i := rfl
 
 @[simp, grind =] theorem edgeAt_inf (hrf : G.IsRowFinite) (γ : G.toUltragraph.InfPath) (i : ℕ) :
-    G.edgeAt hrf (.inf γ) i = γ.1 i := rfl
+    G.edgeAt hrf (.inf γ) i = γ.val i := rfl
 
 theorem edgeAt?_eq_some_edgeAt (hrf : G.IsRowFinite) (x : G.toUltragraph.ShiftPoint) (i : ℕ) :
     x.edgeAt? i = some (G.edgeAt hrf x i) := by rw [G.eq_inf_infPathEquiv hrf x]; simp
@@ -325,7 +328,7 @@ theorem prefixList_eq_ofFn_edgeAt (hrf : G.IsRowFinite) (x : G.toUltragraph.Shif
 /-- Consecutive edges of a shift point satisfy the directed-graph adjacency relation. -/
 theorem edgeAt_step (hrf : G.IsRowFinite) (x : G.toUltragraph.ShiftPoint) (i : ℕ) :
     G.source (G.edgeAt hrf x (i + 1)) = G.range (G.edgeAt hrf x i) := by
-  simpa [edgeAt_def] using (G.infPathEquiv hrf x).2 i
+  simpa [edgeAt_def] using (G.infPathEquiv hrf x).property i
 
 /-- Two shift points of a row-finite directed graph with identical edges at all coordinates are
 equal. -/
@@ -372,9 +375,9 @@ theorem cylinder_pos_eq_edgeCylinder (β : List E) (hne : β ≠ [])
     simp only [Ultragraph.ShiftPoint.prefixList_inf, List.getElem?_ofFn,
       Nat.sub_lt hpos zero_lt_one, ↓reduceDIte,
       List.getElem?_eq_getElem (Nat.sub_lt hpos zero_lt_one)] at hget
-    have hlast : γ.1 (β.length - 1) = β.getLast hne := by
+    have hlast : γ.val (β.length - 1) = β.getLast hne := by
       rw [List.getLast_eq_getElem]; exact Option.some.inj hget
-    have hstep := γ.2 (β.length - 1)
+    have hstep := γ.property (β.length - 1)
     rw [Nat.sub_add_cancel hpos, G.toUltragraph_range, hlast] at hstep; simpa [hBeq] using hstep
   | finZero _ _ =>
     simp only [Ultragraph.ShiftPoint.prefixList_finZero] at hpre; exact absurd hpre.symm hne
@@ -446,8 +449,8 @@ one-sided edge shift `SymbolicDynamics.FullShift.oneSidedEdgeShift G.source G.ra
   toFun x := ⟨fun i ↦ G.edgeAt hrf x i,
     SymbolicDynamics.FullShift.mem_oneSidedEdgeShift_iff.mpr fun i ↦
       (G.edgeAt_step hrf x i).symm⟩
-  invFun y := Ultragraph.ShiftPoint.inf ⟨y.1, fun i ↦ by
-    have hi := SymbolicDynamics.FullShift.mem_oneSidedEdgeShift_iff.mp y.2 i
+  invFun y := Ultragraph.ShiftPoint.inf ⟨y.val, fun i ↦ by
+    have hi := SymbolicDynamics.FullShift.mem_oneSidedEdgeShift_iff.mp y.property i
     simpa [G.toUltragraph_range] using hi.symm⟩
   left_inv x := (G.eq_inf_infPathEquiv hrf x).symm
   right_inv _ := rfl
@@ -461,14 +464,14 @@ one-sided edge shift `SymbolicDynamics.FullShift.oneSidedEdgeShift G.source G.ra
     simp only [β, List.getElem_ofFn] at hy'; exact hy'.trans hx
   continuous_invFun := by
     rw [continuous_iff_continuousAt]; intro y₀
-    let γ₀ : G.toUltragraph.InfPath := ⟨y₀.1, fun i ↦ by
-      have hi := SymbolicDynamics.FullShift.mem_oneSidedEdgeShift_iff.mp y₀.2 i
+    let γ₀ : G.toUltragraph.InfPath := ⟨y₀.val, fun i ↦ by
+      have hi := SymbolicDynamics.FullShift.mem_oneSidedEdgeShift_iff.mp y₀.property i
       simpa [G.toUltragraph_range] using hi.symm⟩
     refine (G.toUltragraph.hasBasis_nhds_inf γ₀).tendsto_right_iff.mpr fun n _ ↦ ?_
     refine mem_nhds_iff.mpr
-      ⟨Subtype.val ⁻¹' SymbolicDynamics.FullShift.cylinder (Finset.range (n + 1)) y₀.1,
+      ⟨Subtype.val ⁻¹' SymbolicDynamics.FullShift.cylinder (Finset.range (n + 1)) y₀.val,
       fun y hy ↦ ?_, (SymbolicDynamics.FullShift.isOpen_cylinder (Finset.range (n + 1))
-        y₀.1).preimage continuous_subtype_val, by simp [SymbolicDynamics.FullShift.mem_cylinder]⟩
+        y₀.val).preimage continuous_subtypeVal, by simp [SymbolicDynamics.FullShift.mem_cylinder]⟩
     dsimp only [Set.mem_preimage, Set.mem_ofPred_eq]
     have hlt : (n : ℕ∞) < (Ultragraph.ShiftPoint.inf γ₀).length := by simp
     rw [G.toUltragraph.mem_cylinder_prefixPath_iff hlt]
@@ -478,12 +481,12 @@ one-sided edge shift `SymbolicDynamics.FullShift.oneSidedEdgeShift G.source G.ra
 
 @[simp, grind =] theorem shiftPointHomeomorphEdgeShift_apply [TopologicalSpace E]
     [DiscreteTopology E] (hrf : G.IsRowFinite) (x : G.toUltragraph.ShiftPoint) (i : ℕ) :
-    (G.shiftPointHomeomorphEdgeShift hrf x).1 i = G.edgeAt hrf x i := rfl
+    (G.shiftPointHomeomorphEdgeShift hrf x).val i = G.edgeAt hrf x i := rfl
 
 @[simp, grind =] theorem edgeAt_shiftPointHomeomorphEdgeShift_symm [TopologicalSpace E]
     [DiscreteTopology E] (hrf : G.IsRowFinite)
     (y : ↥(SymbolicDynamics.FullShift.oneSidedEdgeShift G.source G.range)) (i : ℕ) :
-    G.edgeAt hrf ((G.shiftPointHomeomorphEdgeShift hrf).symm y) i = y.1 i := rfl
+    G.edgeAt hrf ((G.shiftPointHomeomorphEdgeShift hrf).symm y) i = y.val i := rfl
 
 /-- For a row-finite directed graph without sinks, the shift map is globally defined on
 `G.toUltragraph.ShiftPoint`. -/
@@ -521,8 +524,8 @@ theorem edgeAt_shiftFun_of_isRowFinite (hrf : G.IsRowFinite) (x : G.toUltragraph
 left shift `SymbolicDynamics.FullShift.shift (1 : ℕ)`. -/
 theorem shiftPointHomeomorphEdgeShift_oneSidedShift [TopologicalSpace E] [DiscreteTopology E]
     (hrf : G.IsRowFinite) (x : G.toUltragraph.ShiftPoint) :
-    (G.shiftPointHomeomorphEdgeShift hrf (G.toUltragraph.shiftFun x)).1 =
-      SymbolicDynamics.FullShift.shift (1 : ℕ) (G.shiftPointHomeomorphEdgeShift hrf x).1 := by
+    (G.shiftPointHomeomorphEdgeShift hrf (G.toUltragraph.shiftFun x)).val =
+      SymbolicDynamics.FullShift.shift (1 : ℕ) (G.shiftPointHomeomorphEdgeShift hrf x).val := by
   ext i
   simp [SymbolicDynamics.FullShift.shift_apply, edgeAt_shiftFun_of_isRowFinite, add_comm]
 

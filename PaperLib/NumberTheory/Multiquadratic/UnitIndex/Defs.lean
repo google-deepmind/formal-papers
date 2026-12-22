@@ -4,6 +4,7 @@ public import PaperLib.NumberTheory.Multiquadratic.Signature
 public import Mathlib.Algebra.MonoidAlgebra.Defs
 
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Transport
+import TauCeti.NumberTheory.NumberField.Units.Basic
 import TauCeti.NumberTheory.NumberField.Units.Dirichlet
 import TauCeti.NumberTheory.NumberField.Units.Torsion
 
@@ -69,10 +70,10 @@ theorem card_subgroup_index_eq_two_and_mem_of_ne_one {G : Type*} [Group G] [Fini
 
 private lemma card_filter_mem_subgroup_index_two {G : Type*} [Group G]
     [Fintype {H : Subgroup G // H.index = 2}] [∀ H : Subgroup G, DecidablePred (· ∈ H)] (g : G) :
-    (Finset.univ.filter (fun H : {H : Subgroup G // H.index = 2} ↦ g ∈ H.1)).card =
+    (Finset.univ.filter (fun H : {H : Subgroup G // H.index = 2} ↦ g ∈ H.val)).card =
       Nat.card {H : Subgroup G // H.index = 2 ∧ g ∈ H} := by
   let eSub : {H : {H : Subgroup G // H.index = 2} //
-      H ∈ Finset.univ.filter (fun H : {H : Subgroup G // H.index = 2} ↦ g ∈ H.1)} ≃
+      H ∈ Finset.univ.filter (fun H : {H : Subgroup G // H.index = 2} ↦ g ∈ H.val)} ≃
       {H : Subgroup G // H.index = 2 ∧ g ∈ H} :=
     { toFun := fun ⟨⟨H, hH⟩, hmem⟩ ↦ ⟨H, hH, (Finset.mem_filter.mp hmem).2⟩
       invFun := fun ⟨H, hH, hgH⟩ ↦ ⟨⟨H, hH⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hgH⟩⟩
@@ -87,52 +88,47 @@ theorem sum_subgroup_index_eq_two_monoidAlgebra {G : Type*} [Group G] [Fintype G
     [Fintype {H : Subgroup G // H.index = 2}] [∀ H : Subgroup G, DecidablePred (· ∈ H)]
     (hexp : Monoid.exponent G ∣ 2) {n : ℕ} (hn : 1 ≤ n) (hcard : Fintype.card G = 2 ^ n) :
     (∑ H : {H : Subgroup G // H.index = 2},
-      ∑ h ∈ Finset.univ.filter (· ∈ H.1), MonoidAlgebra.single h (1 : ℤ)) =
+      ∑ h ∈ Finset.univ.filter (· ∈ H.val), MonoidAlgebra.single h (1 : ℤ)) =
       MonoidAlgebra.single (1 : G) ((2 ^ (n - 1) : ℕ) : ℤ) +
         ((2 ^ (n - 1) - 1 : ℕ) : ℤ) • ∑ g : G, MonoidAlgebra.single g (1 : ℤ) := by
   classical
   refine MonoidAlgebra.coeff_injective (Finsupp.ext fun g ↦ ?_)
-  let evalg : MonoidAlgebra ℤ G →+ ℤ := (Finsupp.lapply (R := ℤ) g).toAddMonoidHom.comp
+  let evalg : MonoidAlgebra ℤ G →+ ℤ := (FunLike.evalLinearMap ℤ (G →₀ ℤ) g).toAddMonoidHom.comp
     MonoidAlgebra.coeffAddEquiv.toAddMonoidHom
   have hevalg : ∀ x : MonoidAlgebra ℤ G, x.coeff g = evalg x := fun _ ↦ rfl
   rw [hevalg, hevalg]
   have hcardG : Nat.card G = 2 ^ n := by rw [Nat.card_eq_fintype_card, hcard]
   have h2pow : 2 ^ n = 2 * 2 ^ (n - 1) := by conv_lhs => rw [← Nat.sub_add_cancel hn, pow_succ']
   have hlhs : evalg (∑ H : {H : Subgroup G // H.index = 2},
-      ∑ h ∈ Finset.univ.filter (· ∈ H.1), MonoidAlgebra.single h (1 : ℤ)) =
+      ∑ h ∈ Finset.univ.filter (· ∈ H.val), MonoidAlgebra.single h (1 : ℤ)) =
       (Nat.card {H : Subgroup G // H.index = 2 ∧ g ∈ H} : ℤ) := by
     simp only [map_sum, evalg, AddMonoidHom.coe_comp, Function.comp_apply,
-      AddEquiv.coe_toAddMonoidHom, LinearMap.toAddMonoidHom_coe, Finsupp.lapply_apply,
-      MonoidAlgebra.coeffAddEquiv_apply, MonoidAlgebra.coeff_single, Finsupp.single_apply]
-    have hinner (H : {H : Subgroup G // H.index = 2}) :
-        (∑ x ∈ Finset.univ.filter (· ∈ H.1), if x = g then (1 : ℤ) else 0) =
-          if g ∈ H.1 then 1 else 0 := by rw [← Finset.sum_filter]; split_ifs with hg <;>
-      [rw [show (Finset.univ.filter (· ∈ H.1)).filter (· = g) = {g} by ext x; simp; grind];
-       rw [show (Finset.univ.filter (· ∈ H.1)).filter (· = g) = ∅ by ext x; simp; grind]] <;> simp
-    simp_rw [hinner]; rw [Finset.sum_boole, card_filter_mem_subgroup_index_two]
+      AddEquiv.coe_toAddMonoidHom, LinearMap.toAddMonoidHom_coe, FunLike.evalLinearMap_apply,
+      MonoidAlgebra.coeffAddEquiv_apply, MonoidAlgebra.coeff_single, Finsupp.single_apply,
+      Finset.sum_ite_eq, Finset.mem_filter, Finset.mem_univ, true_and]
+    rw [Finset.sum_boole, card_filter_mem_subgroup_index_two]
   have hrhs : evalg (MonoidAlgebra.single (1 : G) ((2 ^ (n - 1) : ℕ) : ℤ) +
       ((2 ^ (n - 1) - 1 : ℕ) : ℤ) • ∑ x : G, MonoidAlgebra.single x (1 : ℤ)) =
-      (if 1 = g then ((2 ^ (n - 1) : ℕ) : ℤ) else 0) + ((2 ^ (n - 1) - 1 : ℕ) : ℤ) := by
+      (if g = 1 then ((2 ^ (n - 1) : ℕ) : ℤ) else 0) + ((2 ^ (n - 1) - 1 : ℕ) : ℤ) := by
     simp only [map_add, map_zsmul, map_sum, evalg, AddMonoidHom.coe_comp, Function.comp_apply,
-      AddEquiv.coe_toAddMonoidHom, LinearMap.toAddMonoidHom_coe, Finsupp.lapply_apply,
-      MonoidAlgebra.coeffAddEquiv_apply, MonoidAlgebra.coeff_single, Finsupp.single_apply]
-    rw [Finset.sum_eq_single g (fun b _ hbg ↦ by simp [hbg])
-      (fun h ↦ absurd (Finset.mem_univ g) h), ite_eq_left rfl, smul_eq_mul, mul_one]
+      AddEquiv.coe_toAddMonoidHom, LinearMap.toAddMonoidHom_coe, FunLike.evalLinearMap_apply,
+      MonoidAlgebra.coeffAddEquiv_apply, MonoidAlgebra.coeff_single, Finsupp.single_apply,
+      Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, smul_eq_mul, mul_one]
   rw [hlhs, hrhs]; by_cases hg1 : g = 1
   · subst hg1; rw [card_subgroup_index_eq_two_and_mem_one hexp, hcardG, ite_eq_left rfl]
     have : 1 ≤ 2 ^ (n - 1) := Nat.one_le_pow _ _ (by omega); omega
   · rw [card_subgroup_index_eq_two_and_mem_of_ne_one hexp hg1, hcardG,
-      ite_eq_right (Ne.symm hg1), zero_add, show 2 ^ n / 2 = 2 ^ (n - 1) by omega]
+      ite_eq_right hg1, zero_add, show 2 ^ n / 2 = 2 ^ (n - 1) by omega]
 
 private lemma prod_subgroup_index_eq_two {G M : Type*} [Group G] [Fintype G]
     [Fintype {H : Subgroup G // H.index = 2}] [∀ H : Subgroup G, DecidablePred (· ∈ H)]
     [CommMonoid M] (hexp : Monoid.exponent G ∣ 2) {n : ℕ} (hn : 1 ≤ n)
     (hcard : Nat.card G = 2 ^ n) (f : G → M) :
-    (∏ H : {H : Subgroup G // H.index = 2}, ∏ g ∈ Finset.univ.filter (· ∈ H.1), f g) =
+    (∏ H : {H : Subgroup G // H.index = 2}, ∏ g ∈ Finset.univ.filter (· ∈ H.val), f g) =
       f 1 ^ (2 ^ (n - 1)) * (∏ g : G, f g) ^ (2 ^ (n - 1) - 1) := by
   classical
   simp_rw [Finset.prod_filter]; rw [Finset.prod_comm]
-  have hfactor : ∀ g : G, (∏ H : {H : Subgroup G // H.index = 2}, if g ∈ H.1 then f g else 1) =
+  have hfactor : ∀ g : G, (∏ H : {H : Subgroup G // H.index = 2}, if g ∈ H.val then f g else 1) =
       f g ^ Nat.card {H : Subgroup G // H.index = 2 ∧ g ∈ H} := fun g ↦ by
     rw [← Finset.prod_filter, Finset.prod_const, card_filter_mem_subgroup_index_two]
   simp_rw [hfactor]
@@ -186,10 +182,10 @@ theorem sum_trace_quadraticSubfields {K L : Type*} [Field K] [Field L] [Algebra 
   simp only [toAdd_mul, toAdd_pow, toAdd_prod, toAdd_ofAdd, AlgEquiv.one_apply] at hadd
   rw [trace_eq_sum_automorphisms x, ← Finset.sum_coe_sort (quadraticSubfields K L)]
   refine hadd.symm.trans (Fintype.sum_equiv quadraticSubfieldsEquivIndexTwo _ _ fun F ↦ ?_).symm
-  change _ = ∑ g ∈ Finset.univ.filter (· ∈ F.1.fixingSubgroup), g x
+  change _ = ∑ g ∈ Finset.univ.filter (· ∈ F.val.fixingSubgroup), g x
   rw [trace_eq_sum_automorphisms x,
-    ← Finset.sum_coe_sort (Finset.univ.filter (· ∈ F.1.fixingSubgroup))]
-  exact Fintype.sum_equiv (autEquivFilterFixingSubgroup F.1) _ _ fun σ ↦ by
+    ← Finset.sum_coe_sort (Finset.univ.filter (· ∈ F.val.fixingSubgroup))]
+  exact Fintype.sum_equiv (autEquivFilterFixingSubgroup F.val) _ _ fun σ ↦ by
     simp [autEquivFilterFixingSubgroup, IntermediateField.coe_fixingSubgroupEquiv_symm_apply]
 
 /-- **Brauer–Kuroda multiplicative norm identity.** For a finite Galois extension $L / K$ of
@@ -207,10 +203,10 @@ theorem prod_norm_quadraticSubfields {K L : Type*} [Field K] [Field L] [Algebra 
   rw [AlgEquiv.one_apply] at hid
   rw [Algebra.norm_eq_prod_automorphisms K x, ← Finset.prod_coe_sort (quadraticSubfields K L)]
   refine hid.symm.trans (Fintype.prod_equiv quadraticSubfieldsEquivIndexTwo _ _ fun F ↦ ?_).symm
-  change _ = ∏ g ∈ Finset.univ.filter (· ∈ F.1.fixingSubgroup), g x
-  rw [Algebra.norm_eq_prod_automorphisms F.1 x,
-    ← Finset.prod_coe_sort (Finset.univ.filter (· ∈ F.1.fixingSubgroup))]
-  exact Fintype.prod_equiv (autEquivFilterFixingSubgroup F.1) _ _ fun σ ↦ by
+  change _ = ∏ g ∈ Finset.univ.filter (· ∈ F.val.fixingSubgroup), g x
+  rw [Algebra.norm_eq_prod_automorphisms F.val x,
+    ← Finset.prod_coe_sort (Finset.univ.filter (· ∈ F.val.fixingSubgroup))]
+  exact Fintype.prod_equiv (autEquivFilterFixingSubgroup F.val) _ _ fun σ ↦ by
     simp [autEquivFilterFixingSubgroup, IntermediateField.coe_fixingSubgroupEquiv_symm_apply]
 
 end BrauerKuroda
@@ -298,7 +294,7 @@ all of $\mathcal{O}_K^\times$. -/
     [IsGalois ℚ K]
     (hK : finrank ℚ K = 1) : unitIndex K = 1 := by
   rw [unitIndex_def, subfieldUnitSubgroup_eq_bot_of_finrank_eq_one hK, bot_sup_eq,
-    TauCeti.NumberField.Units.torsion_eq_top_of_rank_eq_zero
+    TauCeti.NumberField.Units.torsion_eq_top_iff_rank_eq_zero.mpr
       (NumberField.Units.rank_eq_zero_of_finrank_eq_one K hK), Subgroup.index_top]
 
 /-- When $[K : \mathbb{Q}] = 1$, the unsaturated subfield unit index equals $2$. -/
@@ -306,7 +302,7 @@ all of $\mathcal{O}_K^\times$. -/
     [IsGalois ℚ K]
     (hK : finrank ℚ K = 1) : fullUnitIndex K = 2 := by
   rw [fullUnitIndex_def, subfieldUnitSubgroup_eq_bot_of_finrank_eq_one hK, Subgroup.index_bot,
-    ← Subgroup.card_top, ← TauCeti.NumberField.Units.torsion_eq_top_of_rank_eq_zero
+    ← Subgroup.card_top, ← TauCeti.NumberField.Units.torsion_eq_top_iff_rank_eq_zero.mpr
       (NumberField.Units.rank_eq_zero_of_finrank_eq_one K hK)]
   exact NumberField.Units.torsionOrder_eq_two_of_odd_finrank (by rw [hK]; exact odd_one)
 
@@ -403,7 +399,7 @@ theorem pow_mem_subfieldUnitSubgroup {L : Type*} [Field L] [NumberField L] [IsGa
   have hnorm_id := prod_norm_quadraticSubfields hexp hn hdeg (u : L)
   have hexists_vF : ∀ F ∈ quadraticSubfields ℚ L,
       ∃ v : (𝓞 F)ˣ, F.val (v : F) = algebraMap F L (Algebra.norm F (u : L)) := fun F _ ↦ by
-    have hnF : IsUnit (NumberField.RingOfIntegers.norm F u.1) :=
+    have hnF : IsUnit (NumberField.RingOfIntegers.norm F u.val) :=
       (NumberField.RingOfIntegers.isUnit_norm F).mpr u.isUnit
     exact ⟨hnF.unit, by rw [IsUnit.unit_spec hnF]; rfl⟩
   choose vF hvF using hexists_vF
@@ -412,16 +408,17 @@ theorem pow_mem_subfieldUnitSubgroup {L : Type*} [Field L] [NumberField L] [IsGa
   have hneg_mem : (-1 : (𝓞 L)ˣ) ∈ subfieldUnitSubgroup L :=
     (NumberField.Units.coe_injective L (by simp) : subfieldUnitHom F₀ (-1 : (𝓞 F₀)ˣ) = -1) ▸
       subfieldUnitHom_mem_subfieldUnitSubgroup hF₀ (-1)
-  let P : (𝓞 L)ˣ := ∏ F ∈ (quadraticSubfields ℚ L).attach, subfieldUnitHom F.1 (vF F.1 F.2)
+  let P : (𝓞 L)ˣ :=
+      ∏ F ∈ (quadraticSubfields ℚ L).attach, subfieldUnitHom F.val (vF F.val F.property)
   have hP_mem : P ∈ subfieldUnitSubgroup L :=
-    Subgroup.prod_mem _ fun F _ ↦ subfieldUnitHom_mem_subfieldUnitSubgroup F.2 _
+    Subgroup.prod_mem _ fun F _ ↦ subfieldUnitHom_mem_subfieldUnitSubgroup F.property _
   have hP_coe :
       (P : L) = ∏ F ∈ quadraticSubfields ℚ L, algebraMap F L (Algebra.norm F (u : L)) := by
     let coeHomL : (𝓞 L)ˣ →* L := (algebraMap (𝓞 L) L).toMonoidHom.comp (Units.coeHom (𝓞 L))
     refine (map_prod coeHomL _ _).trans ((Finset.prod_congr rfl fun F _ ↦ ?_).trans
       (Finset.prod_attach (quadraticSubfields ℚ L) fun F ↦ algebraMap F L (Algebra.norm F (u : L))))
-    change ((subfieldUnitHom F.1 (vF F.1 F.2) : (𝓞 L)ˣ) : L) = _
-    rw [coe_subfieldUnitHom, hvF F.1 F.2]
+    change ((subfieldUnitHom F.val (vF F.val F.property) : (𝓞 L)ˣ) : L) = _
+    rw [coe_subfieldUnitHom, hvF F.val F.property]
   rw [← hP_coe] at hnorm_id
   rcases abs_eq (by norm_num : (0 : ℚ) ≤ 1) |>.mp (NumberField.Units.norm L u) with hn1 | hn_neg1
   · rw [hn1, map_one, one_pow, mul_one] at hnorm_id

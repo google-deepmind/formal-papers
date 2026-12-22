@@ -35,6 +35,11 @@ fields.
   and three-step linear recurrence identities for `Nat.fib`.
 
 All proofs use standard Lean axioms.
+
+## References
+
+* Yuuho Tanaka, *On the average hitting times of Cay($Z_N,\{+1,+2\}$)*, arXiv:2304.02526 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -22,6 +22,12 @@ reaction-dispersal equations $\partial_t u - \mathcal{D}_J[u] - \tilde{f}(u) = 0
 * `NonlocalPropagation.IsGlobalNonlocalViscositySol.antitone_short_time_bounds`: uniform
   short-time two-sided shift bounds for global viscosity solutions with antitone $[0, 1]$-valued
   initial data.
+
+## References
+
+* Emeric Bouin, Jérôme Coville, Xi Zhang, *Acceleration or finite speed propagation in
+  integro-differential equations with logarithmic Allee effect*, arXiv:2412.06505 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

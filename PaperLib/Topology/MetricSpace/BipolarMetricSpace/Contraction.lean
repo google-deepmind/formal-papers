@@ -59,6 +59,12 @@ and the Mutlu–Gürdal covariant and contravariant Banach fixed-point theorems:
   `PaperLib.BipolarMetric.IsContravariantBanachContraction.exists_fixedPt`,
   `PaperLib.BipolarMetric.isCovariantBanachContraction_asymBipolarDist_div_three`,
   `PaperLib.BipolarMetric.isContravariantBanachContraction_asymBipolarDist_neg_div_three`.
+
+## References
+
+* Gopinath Janardhanan, Gunaseelan Mani, Nancy Delaila John Kennedy, Yaé Ulrich Gaba, *On Fixed
+  Point Theorems in Bipolar Metric Spaces Involving Polynomial-Type Contractions*,
+  arXiv:2508.05566 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

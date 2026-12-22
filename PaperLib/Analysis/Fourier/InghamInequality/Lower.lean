@@ -20,14 +20,18 @@ sharpness:
      \le \int_h^{h+1} \left\|\sum_{k \in S} c_k e^{\pm 2\pi i \lambda_k t}\right\|^2 dt,$$
    proved for $1 < \delta \le 2$ via `Fourier.inghamPsi` and rescaling $t \mapsto t/\delta$, and
    extended to $\delta > 2$ by monotonicity from $\delta' = 2$.
-2. **Subcritical sharpness (`Fourier.ingham_subcritical_failure_witness`)**:
+2. **Subcritical sharpness**:
    for every $0 < \delta < 1$ and $C > 0$, explicit binomial-coefficient exponential sums
    violating any uniform lower bound.
 
 ## Main declarations
 
 * `Fourier.ingham_lower_bound`, `Fourier.ingham_lower_bound_neg`
-* `Fourier.ingham_subcritical_failure_witness`
+
+## References
+
+* Diana Carbajal, José Luis Romero, *Model agnostic signal encoding by leaky integrate and fire,
+  performance and uncertainty*, arXiv:2412.12994 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -217,15 +221,7 @@ theorem ingham_lower_bound {ι : Type*} (S : Finset ι) (c : ι → ℂ) (ξ : �
         ((2 * Real.pi * (ξ k * h₀) : ℝ) : ℂ) * Complex.I := by push_cast; ring
     rw [show d k = c k * Complex.exp (2 * Real.pi * Complex.I * ((ξ k * h₀ : ℝ) : ℂ)) from rfl,
       norm_mul, hexp, Complex.norm_exp_ofReal_mul_I, mul_one]
-  have hshift : ∫ t in Set.Icc h (h + 1), ‖inghamExpSum S c ξ t‖ ^ 2 =
-      ∫ u in (-1 / 2 : ℝ)..(1 / 2), ‖inghamExpSum S d ξ u‖ ^ 2 := by
-    rw [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le (by linarith),
-      show h = (-1 / 2 : ℝ) + h₀ by simp [h₀]; ring,
-      show (-1 / 2 : ℝ) + h₀ + 1 = (1 / 2 : ℝ) + h₀ by ring,
-      ← intervalIntegral.integral_comp_add_right]
-    refine intervalIntegral.integral_congr fun u _ ↦ ?_
-    rw [inghamExpSum_add]
-  rw [hshift, ← show ∑ k ∈ S, ‖d k‖ ^ 2 = ∑ k ∈ S, ‖c k‖ ^ 2 from
+  rw [integral_Icc_unit_norm_inghamExpSum_sq, ← show ∑ k ∈ S, ‖d k‖ ^ 2 = ∑ k ∈ S, ‖c k‖ ^ 2 from
     Finset.sum_congr rfl fun k _ ↦ by rw [hd_norm]]
   by_cases hδ2 : δ ≤ 2
   · exact ingham_lower_bound_centered_le_two S d ξ hδ hδ2 hsep
@@ -259,7 +255,8 @@ section SubcriticalSharpness
 there exist a finite `δ`-separated frequency family `ξ : Fin (n + 1) → ℝ` and nonzero
 coefficients `c` violating any uniform lower bound
 `C * ∑ k, ‖c k‖ ^ 2 ≤ ∫ t in Set.Icc (0 : ℝ) 1, ‖inghamExpSum Finset.univ c ξ t‖ ^ 2`. -/
-theorem ingham_subcritical_failure_witness {δ C : ℝ} (hδ0 : 0 < δ) (hδ1 : δ < 1) (hC : 0 < C) :
+private theorem ingham_subcritical_failure_witness {δ C : ℝ}
+    (hδ0 : 0 < δ) (hδ1 : δ < 1) (hC : 0 < C) :
     ∃ (n : ℕ) (c : Fin (n + 1) → ℂ) (ξ : Fin (n + 1) → ℝ),
       (∀ j k : Fin (n + 1), j ≠ k → δ ≤ |ξ j - ξ k|) ∧
       0 < ∑ k : Fin (n + 1), ‖c k‖ ^ 2 ∧
@@ -333,7 +330,7 @@ theorem ingham_subcritical_failure_witness {δ C : ℝ} (hδ0 : 0 < δ) (hδ1 : 
         have hzk : (-z) ^ (k : ℕ) =
             (-1 : ℂ) ^ (k : ℕ) * Complex.exp ((k : ℕ) *
               (2 * Real.pi * Complex.I * ((δ * (t - 1 / 2) : ℝ) : ℂ))) := by
-          rw [neg_eq_neg_one_mul, mul_pow, ← Complex.exp_nat_mul]
+          rw [neg_eq_neg_one_mul, mul_pow, ← Complex.exp_natCast_mul]
         rw [hzk]
         have hexp_eq : Complex.exp (-Real.pi * Complex.I * ((δ * (k : ℝ) : ℝ) : ℂ)) *
             Complex.exp (2 * Real.pi * Complex.I * ((ξ k * t : ℝ) : ℂ)) =

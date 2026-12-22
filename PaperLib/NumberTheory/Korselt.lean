@@ -72,6 +72,11 @@ are re-exported from `Mathlib.NumberTheory.CarmichaelNumber`.
   `Nat.isLeast_isCarmichael_561`, `Nat.korselt_counterexample_not_squarefree`,
   `Nat.korselt_counterexample_not_dvd`, `Nat.korselt_counterexample_three_primes_not_dvd`,
   `Nat.korselt_counterexample_prime`, `Nat.korselt_counterexample_one`.
+
+## References
+
+* Anushka Tonapi, Dana Paquin, *On Coprime-Preserving Transformations and Dynamic Coprime
+  Labeling*, arXiv:2603.22552 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -624,7 +629,7 @@ theorem not_isCarmichael_of_lt_561 {n : ℕ} (hn : n < 561) : ¬ n.IsCarmichael 
   have ht_pos : ∀ w ∈ t, 1 ≤ w := fun w hw ↦ (Nat.prime_of_mem_primeFactors (ht w hw).1).one_le
   have ht_empty : t = ∅ := by
     by_contra hne
-    obtain ⟨w, hw⟩ := Finset.nonempty_iff_ne_empty.mpr hne
+    obtain ⟨w, hw⟩ := Finset.ne_empty_iff_nonempty.mp hne
     obtain ⟨hw_pf, hrw⟩ := ht w hw
     have hw_odd : Odd w := h.odd.of_dvd_nat (Nat.dvd_of_mem_primeFactors hw_pf)
     have hw9 : 9 ≤ w := by obtain ⟨c, hc⟩ := hr_odd; obtain ⟨d, hd⟩ := hw_odd; omega

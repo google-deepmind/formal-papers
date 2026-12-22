@@ -17,7 +17,7 @@ non-autonomous conformal iterated function system (`Dynamics.IsNonautonomousCIFS
 subexponential alphabet growth (`Dynamics.HasSubexponentialGrowth`), and constructs concrete
 `[Nontrivial]` witnesses demonstrating both non-vacuity and sharpness of the Open Set Condition:
 
-1. **Lower topological pressure and Bowen dimension (`\label{prop:nonautonomous-cifs-pressure}`)**:
+1. **Lower topological pressure and Bowen dimension**:
    strict positivity of partition sums, quantitative strict decrease
    `nonautoLowerPressure Ω I Φ t₂ + ((t₂ - t₁) * log (1 / s)) ≤ nonautoLowerPressure Ω I Φ t₁`,
    `nonautoLowerPressure Ω I Φ 2 ≤ 0`, negativity for `t > 2`, and `0 ≤ nonautoBowenDim Ω I Φ ≤ 2`.
@@ -27,12 +27,12 @@ subexponential alphabet growth (`Dynamics.HasSubexponentialGrowth`), and constru
 3. **Convex-cone bounded multiplicity and weak-* Gibbs measure (`Dynamics.le_dimH_nonautoLimitSet`,
    `Dynamics.dimH_nonautoLimitSet_eq`)**: convex-cone ball containment inside `Ω ∩ Metric.ball z δ`
    bounds level-`n` ball overlaps uniformly by `M₀`, Prokhorov compactness on
-   `ProbabilityMeasure (∀ n : ℕ, Fin (I n).card)` produces a weak-* Gibbs cluster measure, and the
+   `ProbabilityMeasure (∀ n: ℕ, Fin (I n).card)` produces a weak-* Gibbs cluster measure, and the
    pointwise mass distribution principle gives Bowen's dimension formula.
-4. **Concrete `[Nontrivial]` witnesses (`\label{ex:nonautonomous-cifs-witnesses}`)**: planar
-   middle-third Cantor branches `{z / 3, z / 3 + 2 / 3}` on `Metric.ball (1 / 2 : ℂ) 1` with
+4. **Concrete `[Nontrivial]` witnesses**: planar
+   middle-third Cantor branches `{z / 3, z / 3 + 2 / 3}` on `Metric.ball (1 / 2: ℂ) 1` with
    Hausdorff dimension `log 2 / log 3`, and coinciding branches `{z / 3, z / 3}` on
-   `Metric.ball (0 : ℂ) 1` showing Bowen's formula fails when the Open Set Condition is dropped.
+   `Metric.ball (0: ℂ) 1` showing Bowen's formula fails when the Open Set Condition is dropped.
 
 ## Main declarations
 
@@ -49,6 +49,12 @@ subexponential alphabet growth (`Dynamics.HasSubexponentialGrowth`), and constru
   `Dynamics.not_isNonautonomousCIFS_duplicateCantorMap`, `Dynamics.exists_not_isNonautonomousCIFS`,
   `Dynamics.nonautoBowenDim_duplicateCantorMap`, `Dynamics.dimH_nonautoLimitSet_duplicateCantorMap`,
   `Dynamics.dimH_nonautoLimitSet_ne_ofReal_nonautoBowenDim_duplicateCantorMap`.
+
+## References
+
+* Volker Mayer, Mariusz Urbański, *The exact value of Hausdorff dimension of escaping sets of
+  class $\mathcal{B}$ meromorphic functions*, arXiv:2103.02254 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -362,12 +368,12 @@ theorem dimH_nonautoLimitSet_le {Ω : Set ℂ} {I : ℕ → Finset ι} {Φ : ℕ
       simpa using ((tendsto_pow_atTop_nhds_zero_of_lt_one hs.1.le hs.2).comp
         (Filter.tendsto_add_atTop_nat 1)).mul_const (Metric.diam Ω)
     exact ENNReal.ofReal_zero ▸ ((ENNReal.continuous_ofReal.tendsto 0).comp hreal)
-  let piece : ∀ n : ℕ, ↥(nonautoWords I (n + 1)) → Set ℂ := fun _ w ↦ nonautoComp Φ w.1 '' Ω
+  let piece : ∀ n : ℕ, ↥(nonautoWords I (n + 1)) → Set ℂ := fun _ w ↦ nonautoComp Φ w.val '' Ω
   have hediam : ∀ᶠ n in Filter.atTop, ∀ w : ↥(nonautoWords I (n + 1)),
       Metric.ediam (piece n w) ≤ rSeq n :=
     Filter.Eventually.of_forall fun _ w ↦
-      (hCIFS.ediam_image_nonautoComp_le w.2).trans <| ENNReal.ofReal_le_ofReal <|
-        mul_le_mul_of_nonneg_right (hCIFS.nonautoSupDerivNorm_le_pow hs.1.le hcontr w.2)
+      (hCIFS.ediam_image_nonautoComp_le w.property).trans <| ENNReal.ofReal_le_ofReal <|
+        mul_le_mul_of_nonneg_right (hCIFS.nonautoSupDerivNorm_le_pow hs.1.le hcontr w.property)
           Metric.diam_nonneg
   have hcov : ∀ᶠ n in Filter.atTop,
       nonautoLimitSet Ω I Φ ⊆ ⋃ w : ↥(nonautoWords I (n + 1)), piece n w :=
@@ -400,9 +406,9 @@ theorem dimH_nonautoLimitSet_le {Ω : Set ℂ} {I : ℕ → Finset ι} {Φ : ℕ
         ENNReal.ofReal ((Metric.diam Ω) ^ t' * nonautoPartitionSum Ω I Φ t' (n + 1)) := by
       calc ∑ w : ↥(nonautoWords I (n + 1)), Metric.ediam (piece n w) ^ t'
           ≤ ∑ w : ↥(nonautoWords I (n + 1)),
-              ENNReal.ofReal (nonautoSupDerivNorm Ω Φ w.1 * Metric.diam Ω) ^ t' :=
+              ENNReal.ofReal (nonautoSupDerivNorm Ω Φ w.val * Metric.diam Ω) ^ t' :=
             Finset.sum_le_sum fun w _ ↦
-              ENNReal.rpow_le_rpow (hCIFS.ediam_image_nonautoComp_le w.2) ht'_nn
+              ENNReal.rpow_le_rpow (hCIFS.ediam_image_nonautoComp_le w.property) ht'_nn
         _ = ∑ w ∈ nonautoWords I (n + 1),
               ENNReal.ofReal ((Metric.diam Ω) ^ t' * nonautoSupDerivNorm Ω Φ w ^ t') := by
             rw [Finset.sum_coe_sort (nonautoWords I (n + 1))
@@ -639,9 +645,9 @@ private lemma exists_gibbs_measure_ball_le {Ω : Set ℂ} {I : ℕ → Finset ι
   have _ : ∀ n : ℕ, Nonempty (Fin (I n).card) := fun n ↦ ⟨⟨0, hcard_pos n⟩⟩
   let σ₀ : Sym := fun n ↦ ⟨0, hcard_pos n⟩
   let cyl : ∀ n : ℕ, (Fin n → ι) → Set Sym :=
-    fun n u ↦ {σ : Sym | ∀ k : Fin n, (e k (σ k)).1 = u k}
+    fun n u ↦ {σ : Sym | ∀ k : Fin n, (e k (σ k)).val = u k}
   have hcyl_clopen : ∀ (n : ℕ) (u : Fin n → ι), IsClopen (cyl n u) := fun n u ↦ by
-    have heq : cyl n u = ⋂ k : Fin n, (fun σ : Sym ↦ σ k) ⁻¹' {j | (e k j).1 = u k} := by
+    have heq : cyl n u = ⋂ k : Fin n, (fun σ : Sym ↦ σ k) ⁻¹' {j | (e k j).val = u k} := by
       ext σ; simp [cyl]
     rw [heq]
     exact isClopen_iInter_of_finite fun k ↦
@@ -656,7 +662,7 @@ private lemma exists_gibbs_measure_ball_le {Ω : Set ℂ} {I : ℕ → Finset ι
     intro n N hnN u w hw
     simp only [cyl, Set.mem_ofPred, funext_iff]
     refine forall_congr' fun k ↦ ?_
-    have hkN : (k : ℕ) < N := k.2.trans_le hnN
+    have hkN : (k : ℕ) < N := k.isLt.trans_le hnN
     have hwk : w ⟨k, hkN⟩ ∈ I k := mem_nonautoWords.mp hw ⟨k, hkN⟩
     simp [extWord, hkN, hwk, Fin.castLE]
   let μN : ℕ → Measure Sym := fun N ↦
@@ -720,11 +726,11 @@ private lemma exists_gibbs_measure_ball_le {Ω : Set ℂ} {I : ℕ → Finset ι
         by_cases hk : (k : ℕ) < n
         · exact congrFun h1 ⟨k, hk⟩
         · push Not at hk
-          have hj : k.1 - n < m := by omega
-          have hk_eq : k = Fin.cast hN_eq (Fin.natAdd n ⟨k.1 - n, hj⟩) := by
+          have hj : k.val - n < m := by omega
+          have hk_eq : k = Fin.cast hN_eq (Fin.natAdd n ⟨k.val - n, hj⟩) := by
             ext; simp [Nat.add_sub_of_le hk]
           rw [hk_eq]
-          exact congrFun h2 ⟨k.1 - n, hj⟩
+          exact congrFun h2 ⟨k.val - n, hj⟩
       · rintro ⟨u', v⟩ huv
         obtain ⟨hu', hv⟩ := Finset.mem_product.mp huv
         refine ⟨cat (u', v), hcat_mem hu' hv, Prod.ext (funext fun i ↦ ?_) (funext fun j ↦ ?_)⟩
@@ -739,11 +745,11 @@ private lemma exists_gibbs_measure_ball_le {Ω : Set ℂ} {I : ℕ → Finset ι
           (fun i : Fin n ↦ w (Fin.castLE hnN i))
           (fun j : Fin m ↦ w (Fin.cast hN_eq (Fin.natAdd n j))) (Fin.cast hN_eq.symm k)
         by_cases hk : (k : ℕ) < n
-        · have hi : Fin.cast hN_eq.symm k = Fin.castAdd m ⟨k.1, hk⟩ := by ext; rfl
+        · have hi : Fin.cast hN_eq.symm k = Fin.castAdd m ⟨k.val, hk⟩ := by ext; rfl
           rw [hi, Fin.append_left]; rfl
         · push Not at hk
-          have hj : k.1 - n < m := by omega
-          have hj' : Fin.cast hN_eq.symm k = Fin.natAdd n ⟨k.1 - n, hj⟩ := by
+          have hj : k.val - n < m := by omega
+          have hj' : Fin.cast hN_eq.symm k = Fin.natAdd n ⟨k.val - n, hj⟩ := by
             ext; simp [Nat.add_sub_of_le hk]
           rw [hj', Fin.append_right]
           congr 1; ext; simp [Nat.add_sub_of_le hk]
@@ -882,12 +888,12 @@ private lemma exists_gibbs_measure_ball_le {Ω : Set ℂ} {I : ℕ → Finset ι
     refine Filter.mem_of_superset (hU_open.mem_nhds (Set.mem_iInter.mpr fun _ ↦ rfl))
       fun τ hτ ↦ ?_
     calc dist (π' τ) (π' σ)
-        ≤ nonautoSupDerivNorm Ω Φ (fun k : Fin N ↦ (e k (τ k)).1) * Metric.diam Ω :=
+        ≤ nonautoSupDerivNorm Ω Φ (fun k : Fin N ↦ (e k (τ k)).val) * Metric.diam Ω :=
           hCIFS.dist_nonautoCodingMap_le fun k ↦ congrArg (e k) (Set.mem_iInter.mp hτ k)
       _ ≤ s ^ N * Metric.diam Ω :=
           mul_le_mul_of_nonneg_right
             (hCIFS.nonautoSupDerivNorm_le_pow hs.1.le hcontr
-              (mem_nonautoWords.mpr fun k ↦ (e k (τ k)).2)) Metric.diam_nonneg
+              (mem_nonautoWords.mpr fun k ↦ (e k (τ k)).property)) Metric.diam_nonneg
       _ < ε := hNs
   let ν : Measure ℂ := μ.map π'
   have hνJ_ne : ν (nonautoLimitSet Ω I Φ) ≠ 0 := by
@@ -949,9 +955,9 @@ private lemma exists_gibbs_measure_ball_le {Ω : Set ℂ} {I : ℕ → Finset ι
       ⋃ n ∈ Finset.Icc N₀ L, ⋃ u ∈ A_lvl n, ⋃ a ∈ B_child n u,
         cyl (n + 1) (Fin.snoc u a) := by
     intro σ hσ_ball
-    let uσ : ∀ k : ℕ, Fin k → ι := fun k j ↦ (e j (σ j)).1
+    let uσ : ∀ k : ℕ, Fin k → ι := fun k j ↦ (e j (σ j)).val
     have huσ_mem : ∀ k : ℕ, uσ k ∈ nonautoWords I k :=
-      fun k ↦ mem_nonautoWords.mpr fun j ↦ (e j (σ j)).2
+      fun k ↦ mem_nonautoWords.mpr fun j ↦ (e j (σ j)).property
     have hex_stop : ∃ k : ℕ, nonautoSupDerivNorm Ω Φ (uσ k) * D < r := by
       have htend : Filter.Tendsto (fun k : ℕ ↦ s ^ k * D) Filter.atTop (𝓝 0) := by
         simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one hs.1.le hs.2).mul_const D
@@ -989,12 +995,12 @@ private lemma exists_gibbs_measure_ball_le {Ω : Set ℂ} {I : ℕ → Finset ι
     have hun_A : uσ n ∈ A_lvl n := by
       refine Finset.mem_filter.mpr ⟨huσ_mem n, hr_le_un, ⟨π' σ, ?_, hσ_ball⟩⟩
       exact hCIFS.nonautoCodingMap_mem_image (fun k ↦ e k (σ k)) n
-    let a : ι := (e n (σ n)).1
+    let a : ι := (e n (σ n)).val
     have hsnoc_eq : uσ (n + 1) = Fin.snoc (uσ n) a := by
       ext k
       exact Fin.lastCases (by simp [uσ, a]) (fun j ↦ by simp [uσ]) k
     have ha_B : a ∈ B_child n (uσ n) := by
-      refine Finset.mem_filter.mpr ⟨(e n (σ n)).2, ?_⟩
+      refine Finset.mem_filter.mpr ⟨(e n (σ n)).property, ?_⟩
       rw [← hsnoc_eq, ← hm_eq]
       exact hm_spec
     have hσ_cyl : σ ∈ cyl (n + 1) (Fin.snoc (uσ n) a) := by
@@ -1088,7 +1094,7 @@ private lemma exists_gibbs_measure_ball_le {Ω : Set ℂ} {I : ℕ → Finset ι
             linarith
           have hqL_le : q ^ L ≤ (D / r) ^ (t' - t'') := by
             have hqL_eq : q ^ L = Real.exp (ε * (L : ℝ)) := by
-              dsimp only [q]; rw [← Real.exp_nat_mul, mul_comm]
+              dsimp only [q]; rw [← Real.exp_natCast_mul, mul_comm]
             have hL_le : (L : ℝ) ≤ Real.log (D / r) / α :=
               Nat.floor_le (div_pos hlogDr_pos hα_pos).le
             have hexp_le : ε * (L : ℝ) ≤ (t' - t'') * Real.log (D / r) := by
@@ -1110,7 +1116,7 @@ private lemma exists_gibbs_measure_ball_le {Ω : Set ℂ} {I : ℕ → Finset ι
             rw [Finset.mul_sum]
             refine Finset.sum_le_sum fun n _ ↦ ?_
             have hIn : ((I n).card : ℝ) ≤ C₁ * q ^ n := by
-              simpa [q, mul_comm ε, Real.exp_nat_mul] using hI_exp n
+              simpa [q, mul_comm ε, Real.exp_natCast_mul] using hI_exp n
             have hstep_n := mul_le_mul_of_nonneg_right
               (mul_le_mul_of_nonneg_left hIn (Nat.cast_nonneg (α := ℝ) M₀))
               (mul_nonneg (Real.rpow_nonneg hK_pos.le t')

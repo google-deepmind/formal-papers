@@ -42,6 +42,12 @@ semigroup-algebra isomorphism and normal-form transversal for `PresentedMonoid`.
   `MonoidAlgebra.IsGrobnerShirshovBasis.equivPresentedMonoid`,
   `MonoidAlgebra.IsGrobnerShirshovBasis.existsUnique_shirshovIrreducibles_mk`: presented monoid
   semigroup-algebra isomorphism and normal-form transversal.
+
+## References
+
+* Jianjun Qiu, Yuqun Chen, *Gröbner-Shirshov basis for the finitely presented algebras defined
+  by permutation relations of symmetric type*, arXiv:1403.8076 (2014) (source licensed under CC
+  BY 3.0).
 -/
 
 public section
@@ -267,14 +273,14 @@ theorem lt_leadingWord_of_mem_support_single_sub {f : MonoidAlgebra R (FreeMonoi
   have hne : (single w (1 : R) - f).coeff u ≠ 0 := Finsupp.mem_support_iff.mp hu
   have hu_ne : u ≠ w := by
     rintro rfl; apply hne
-    rw [coeff_sub, Finsupp.coe_sub, Pi.sub_apply]
+    rw [coeff_sub, FunLike.coe_sub, Pi.sub_apply]
     classical
     have h1 : (single w (1 : R)).coeff w = 1 := by simp
     have h2 : f.coeff w = 1 := hf.leadingCoeff_eq_one hf.ne_zero
     rw [h1, h2, sub_self]
   have hu_le : u ≤ w := by
     by_contra! hwlt; apply hne
-    rw [coeff_sub, Finsupp.coe_sub, Pi.sub_apply, coeff_eq_zero_of_leadingWord_lt hf.ne_zero hwlt]
+    rw [coeff_sub, FunLike.coe_sub, Pi.sub_apply, coeff_eq_zero_of_leadingWord_lt hf.ne_zero hwlt]
     classical simp [hu_ne.symm]
   exact lt_of_le_of_ne hu_le hu_ne
 
@@ -285,7 +291,7 @@ lemma single_sub_ne_zero_of_support_lt [Nontrivial R] {u : FreeMonoid X}
   have hcoeff : (single u (1 : R) - rhs).coeff u = 0 := by rw [h0]; simp
   have hrhs_u : rhs.coeff u = 0 := by
     by_contra hne; exact lt_irrefl u (hrhs u (Finsupp.mem_support_iff.mpr hne))
-  rw [coeff_sub, Finsupp.coe_sub, Pi.sub_apply, hrhs_u, sub_zero] at hcoeff
+  rw [coeff_sub, FunLike.coe_sub, Pi.sub_apply, hrhs_u, sub_zero] at hcoeff
   classical simp at hcoeff
 
 /-- Over a nontrivial ring `R`, if every word in `rhs.coeff.support` is `< u`, then
@@ -299,7 +305,7 @@ theorem leadingWord_single_sub_of_support_lt [Nontrivial R] {u : FreeMonoid X}
     by_contra hne; exact lt_irrefl u (hrhs u (Finsupp.mem_support_iff.mpr hne))
   refine ⟨?_, fun v hv ↦ ?_⟩
   · apply Finsupp.mem_support_iff.mpr
-    rw [coeff_sub, Finsupp.coe_sub, Pi.sub_apply, hrhs_u, sub_zero]; classical simp
+    rw [coeff_sub, FunLike.coe_sub, Pi.sub_apply, hrhs_u, sub_zero]; classical simp
   · rw [coeff_sub] at hv
     rcases Finset.mem_union.mp (Finsupp.support_sub hv) with hv₁ | hv₂
     · exact (Finset.mem_singleton.mp (Finsupp.support_single_subset hv₁)).le
@@ -313,7 +319,7 @@ theorem isMonicPoly_single_sub_rhs [Nontrivial R] {u : FreeMonoid X}
   have hne := single_sub_ne_zero_of_support_lt (R := R) hrhs
   refine ⟨hne, ?_⟩
   rw [leadingCoeff_def, leadingWord_single_sub_of_support_lt hrhs hne, coeff_sub,
-    Finsupp.coe_sub, Pi.sub_apply]
+    FunLike.coe_sub, Pi.sub_apply]
   have hrhs_u : rhs.coeff u = 0 := by
     by_contra h0; exact lt_irrefl u (hrhs u (Finsupp.mem_support_iff.mpr h0))
   rw [hrhs_u, sub_zero]; classical simp
@@ -595,25 +601,25 @@ section CompositionDiamond
 variable {R X : Type*} [CommRing R] [LinearOrder (FreeMonoid X)]
 
 private def shirshovRuleWord {S : Set (MonoidAlgebra R (FreeMonoid X))} (hS : IsMonicSet S)
-    (s : S) : FreeMonoid X := s.1.leadingWord (hS s.1 s.2).ne_zero
+    (s : S) : FreeMonoid X := s.val.leadingWord (hS s.val s.property).ne_zero
 
 private lemma shirshovRuleWord_mk {S : Set (MonoidAlgebra R (FreeMonoid X))} (hS : IsMonicSet S)
     {f : MonoidAlgebra R (FreeMonoid X)} (hfS : f ∈ S) (hf : f ≠ 0) :
     shirshovRuleWord hS ⟨f, hfS⟩ = f.leadingWord hf := rfl
 
 private def shirshovRuleRhs {S : Set (MonoidAlgebra R (FreeMonoid X))} (hS : IsMonicSet S)
-    (s : S) : MonoidAlgebra R (FreeMonoid X) := single (shirshovRuleWord hS s) 1 - s.1
+    (s : S) : MonoidAlgebra R (FreeMonoid X) := single (shirshovRuleWord hS s) 1 - s.val
 
 private lemma single_shirshovRuleWord_sub_rhs {S : Set (MonoidAlgebra R (FreeMonoid X))}
     (hS : IsMonicSet S) (s : S) :
-    single (shirshovRuleWord hS s) 1 - shirshovRuleRhs hS s = s.1 := sub_sub_cancel _ _
+    single (shirshovRuleWord hS s) 1 - shirshovRuleRhs hS s = s.val := sub_sub_cancel _ _
 
 private lemma isCompatibleSemigroupOrder_shirshov (hord : FreeMonoid.IsMonomialOrder X)
     {S : Set (MonoidAlgebra R (FreeMonoid X))} (hS : IsMonicSet S) :
     IsCompatibleSemigroupOrder (shirshovRuleWord hS) (shirshovRuleRhs hS) := by
   rw [isCompatibleSemigroupOrder_iff]
   exact ⟨fun A _ _ C h ↦ hord.mul_lt_mul_both A C h,
-    fun s _ hU ↦ lt_leadingWord_of_mem_support_single_sub (hS s.1 s.2) hU⟩
+    fun s _ hU ↦ lt_leadingWord_of_mem_support_single_sub (hS s.val s.property) hU⟩
 
 private lemma shirshovModLT_eq_ruleSubmoduleLT {S : Set (MonoidAlgebra R (FreeMonoid X))}
     (hS : IsMonicSet S) (w : FreeMonoid X) :
@@ -625,7 +631,7 @@ private lemma shirshovModLT_eq_ruleSubmoduleLT {S : Set (MonoidAlgebra R (FreeMo
     exact ⟨a, b, ⟨s, hsS⟩, hlt, by rw [single_shirshovRuleWord_sub_rhs]⟩
   · rintro ⟨a, b, s, hlt, rfl⟩
     rw [single_shirshovRuleWord_sub_rhs]
-    exact ⟨s.1, s.2, (hS s.1 s.2).ne_zero, a, b, hlt, rfl⟩
+    exact ⟨s.val, s.property, (hS s.val s.property).ne_zero, a, b, hlt, rfl⟩
 
 private lemma mem_twoSidedIdeal_span_iff_mem_ruleSubmodule
     {S : Set (MonoidAlgebra R (FreeMonoid X))} (hS : IsMonicSet S)
@@ -648,18 +654,19 @@ private lemma mem_twoSidedIdeal_span_iff_mem_ruleSubmodule
       (fun r x hx ↦ by rw [Algebra.smul_def]; exact TwoSidedIdeal.mul_mem_left _ _ _ hx) hp
     rw [single_shirshovRuleWord_sub_rhs]
     exact TwoSidedIdeal.mul_mem_right _ _ _
-      (TwoSidedIdeal.mul_mem_left _ _ _ (TwoSidedIdeal.subset_span s.2))
+      (TwoSidedIdeal.mul_mem_left _ _ _ (TwoSidedIdeal.subset_span s.property))
 
 private lemma isIrreducibleWord_shirshov_iff {S : Set (MonoidAlgebra R (FreeMonoid X))}
     (hS : IsMonicSet S) {u : FreeMonoid X} :
     FreeMonoid.IsIrreducibleWord (shirshovRuleWord hS) u ↔ u ∈ shirshovIrreducibles S := by
   rw [FreeMonoid.isIrreducibleWord_iff, mem_shirshovIrreducibles_iff]
-  exact ⟨fun h s hsS _ a b ↦ h a b ⟨s, hsS⟩, fun h a b s ↦ h s.1 s.2 (hS s.1 s.2).ne_zero a b⟩
+  exact ⟨fun h s hsS _ a b ↦ h a b ⟨s, hsS⟩, fun h a b s ↦ h s.val s.property
+      (hS s.val s.property).ne_zero a b⟩
 
 private lemma intersectionComp_eq_neg_rhs_sub {S : Set (MonoidAlgebra R (FreeMonoid X))}
     (hS : IsMonicSet S) (i j : S) {a b : FreeMonoid X}
     (hw : shirshovRuleWord hS i * b = a * shirshovRuleWord hS j) :
-    intersectionComp i.1 j.1 a b =
+    intersectionComp i.val j.val a b =
       -(shirshovRuleRhs hS i * single b 1 - single a 1 * shirshovRuleRhs hS j) := by
   rw [intersectionComp_def]
   nth_rw 1 [← single_shirshovRuleWord_sub_rhs hS i, ← single_shirshovRuleWord_sub_rhs hS j]
@@ -671,7 +678,7 @@ private lemma intersectionComp_eq_neg_rhs_sub {S : Set (MonoidAlgebra R (FreeMon
 private lemma inclusionComp_eq_neg_rhs_sub {S : Set (MonoidAlgebra R (FreeMonoid X))}
     (hS : IsMonicSet S) (i j : S) {a b : FreeMonoid X}
     (hw : shirshovRuleWord hS i = a * shirshovRuleWord hS j * b) :
-    inclusionComp i.1 j.1 a b =
+    inclusionComp i.val j.val a b =
       -(shirshovRuleRhs hS i - single a 1 * shirshovRuleRhs hS j * single b 1) := by
   rw [inclusionComp_def]
   nth_rw 1 [← single_shirshovRuleWord_sub_rhs hS i, ← single_shirshovRuleWord_sub_rhs hS j]
@@ -700,7 +707,7 @@ private lemma inclusionComp_mem_of_inclusionTrivialModLT {S : Set (MonoidAlgebra
   · have hij : (⟨f, hfS⟩ : S) ≠ ⟨g, hgS⟩ := fun h ↦ hfg (congr_arg Subtype.val h)
     rw [← shirshovRuleWord_mk hS hfS hf] at hw₁; rw [← shirshovRuleWord_mk hS hgS hg] at hw₂
     have hwi := hw₁.symm.trans hw₂
-    change inclusionComp (⟨f, hfS⟩ : S).1 (⟨g, hgS⟩ : S).1 a b ∈ _
+    change inclusionComp (⟨f, hfS⟩ : S).val (⟨g, hgS⟩ : S).val a b ∈ _
     rw [inclusionComp_eq_neg_rhs_sub hS ⟨f, hfS⟩ ⟨g, hgS⟩ hwi, hw₂]
     exact neg_mem (isInclusionTrivialModLT_iff.mp hincl ⟨f, hfS⟩ ⟨g, hgS⟩ a b hij hwi)
 
@@ -720,12 +727,14 @@ private lemma isGrobnerShirshovBasis_iff_trivialModLT {S : Set (MonoidAlgebra R 
         rw [hi, hj]; simp only [FreeMonoid.toList_mul, List.length_append]; omega
       have hw₁ : A * B * C = shirshovRuleWord hS i * C := by rw [hi]
       have hw₂ : A * B * C = A * shirshovRuleWord hS j := by rw [hj, mul_assoc]
-      have hmem := isTrivialMod_iff.mp (hGS.intersection_trivial i.2 (hS i.1 i.2).ne_zero j.2
-        (hS j.1 j.2).ne_zero hw₁ hw₂ hlen)
+      have hmem := isTrivialMod_iff.mp (hGS.intersection_trivial i.property
+          (hS i.val i.property).ne_zero j.property
+        (hS j.val j.property).ne_zero hw₁ hw₂ hlen)
       rwa [shirshovModLT_eq_ruleSubmoduleLT hS,
         intersectionComp_eq_neg_rhs_sub hS i j (hw₁.symm.trans hw₂), neg_mem_iff] at hmem
-    · have hmem := isTrivialMod_iff.mp (hGS.inclusion_trivial i.2 (hS i.1 i.2).ne_zero j.2
-        (hS j.1 j.2).ne_zero hwi.symm rfl)
+    · have hmem := isTrivialMod_iff.mp (hGS.inclusion_trivial i.property
+        (hS i.val i.property).ne_zero j.property
+        (hS j.val j.property).ne_zero hwi.symm rfl)
       rwa [shirshovModLT_eq_ruleSubmoduleLT hS, inclusionComp_eq_neg_rhs_sub hS i j hwi,
         neg_mem_iff] at hmem
   · rintro ⟨hoverlap, hincl⟩
@@ -760,20 +769,10 @@ private lemma isGrobnerShirshovBasis_iff_trivialModLT {S : Set (MonoidAlgebra R 
           exact hal.ne (congr_arg (fun v : FreeMonoid X ↦ v.toList.length) hwi.symm)
         have hw_aub : w = a * u * b := by rw [hw₁, hwi]
         rw [isTrivialMod_iff, shirshovModLT_eq_ruleSubmoduleLT hS, hw_aub]
-        change intersectionComp (⟨f, hfS⟩ : S).1 (⟨g, hgS⟩ : S).1 a b ∈ _
+        change intersectionComp (⟨f, hfS⟩ : S).val (⟨g, hgS⟩ : S).val a b ∈ _
         rw [intersectionComp_eq_neg_rhs_sub hS ⟨f, hfS⟩ ⟨g, hgS⟩ heq_w.symm]
         exact neg_mem (isOverlapTrivialModLT_iff.mp hoverlap ⟨f, hfS⟩ ⟨g, hgS⟩ a u b
           ha1 hu1 hb1 hwi hwj)
-
-private def twoSidedQuotientMkAlgHom {A : Type*} [Ring A] [Algebra R A] (I : TwoSidedIdeal A) :
-    A →ₐ[R] (A ⧸ I) :=
-  Ideal.Quotient.mkₐ R I.asIdeal
-
-private lemma twoSidedQuotientMkAlgHom_apply {A : Type*} [Ring A] [Algebra R A]
-    (I : TwoSidedIdeal A) (a : A) :
-    twoSidedQuotientMkAlgHom (R := R) I a = TwoSidedIdeal.Quotient.mk I a := by
-  change (Ideal.Quotient.mkₐ R I.asIdeal a : A ⧸ I) = _
-  rw [Ideal.Quotient.mkₐ_eq_mk, TwoSidedIdeal.Quotient.idealQuotientMk_asIdeal_eq_mk]
 
 private def quotientRuleSubmoduleEquivTwoSidedQuotient
     {S : Set (MonoidAlgebra R (FreeMonoid X))} (hS : IsMonicSet S) :
@@ -781,8 +780,8 @@ private def quotientRuleSubmoduleEquivTwoSidedQuotient
       ≃ₗ[R] (MonoidAlgebra R (FreeMonoid X) ⧸ TwoSidedIdeal.span S) :=
   LinearEquiv.ofBijective
     ((ruleSubmodule R (shirshovRuleWord hS) (shirshovRuleRhs hS)).liftQ
-      (twoSidedQuotientMkAlgHom (R := R) (TwoSidedIdeal.span S)).toLinearMap fun x hx ↦ by
-        rw [LinearMap.mem_ker, AlgHom.toLinearMap_apply, twoSidedQuotientMkAlgHom_apply,
+      (TwoSidedIdeal.Quotient.mkₐ R (TwoSidedIdeal.span S)).toLinearMap fun x hx ↦ by
+        rw [LinearMap.mem_ker, AlgHom.toLinearMap_apply, TwoSidedIdeal.Quotient.coe_mkₐ,
           TwoSidedIdeal.Quotient.eq_zero_iff_mem]
         exact (mem_twoSidedIdeal_span_iff_mem_ruleSubmodule hS).mpr hx)
     (show Function.Bijective _ from ⟨by
@@ -790,13 +789,14 @@ private def quotientRuleSubmoduleEquivTwoSidedQuotient
       intro q hq
       rcases Submodule.Quotient.mk_surjective _ q with ⟨a, rfl⟩
       rw [LinearMap.mem_ker, Submodule.liftQ_apply, AlgHom.toLinearMap_apply,
-        twoSidedQuotientMkAlgHom_apply, TwoSidedIdeal.Quotient.eq_zero_iff_mem,
+        TwoSidedIdeal.Quotient.coe_mkₐ, TwoSidedIdeal.Quotient.eq_zero_iff_mem,
         mem_twoSidedIdeal_span_iff_mem_ruleSubmodule hS] at hq
       exact (Submodule.Quotient.mk_eq_zero _).mpr hq,
       fun q ↦ by
         rcases TwoSidedIdeal.Quotient.mk_surjective (TwoSidedIdeal.span S) q with ⟨a, rfl⟩
         exact ⟨Submodule.Quotient.mk a, by
-          rw [Submodule.liftQ_apply, AlgHom.toLinearMap_apply, twoSidedQuotientMkAlgHom_apply]⟩⟩)
+          rw [Submodule.liftQ_apply, AlgHom.toLinearMap_apply,
+            TwoSidedIdeal.Quotient.coe_mkₐ]⟩⟩)
 
 private lemma quotientRuleSubmoduleEquivTwoSidedQuotient_mk
     {S : Set (MonoidAlgebra R (FreeMonoid X))} (hS : IsMonicSet S)
@@ -804,7 +804,7 @@ private lemma quotientRuleSubmoduleEquivTwoSidedQuotient_mk
     quotientRuleSubmoduleEquivTwoSidedQuotient hS (Submodule.Quotient.mk a) =
       TwoSidedIdeal.Quotient.mk (TwoSidedIdeal.span S) a := by
   rw [quotientRuleSubmoduleEquivTwoSidedQuotient, LinearEquiv.ofBijective_apply,
-    Submodule.liftQ_apply, AlgHom.toLinearMap_apply, twoSidedQuotientMkAlgHom_apply]
+    Submodule.liftQ_apply, AlgHom.toLinearMap_apply, TwoSidedIdeal.Quotient.coe_mkₐ]
 
 /-- Unconditional spanning by irreducible-word cosets: for any monic set $S \subseteq
 R\langle X \rangle$ under a monomial well-order on `FreeMonoid X`, the cosets
@@ -814,7 +814,7 @@ theorem span_shirshovIrreducibles_eq_top (hord : FreeMonoid.IsMonomialOrder X)
     {S : Set (MonoidAlgebra R (FreeMonoid X))} (hS : IsMonicSet S) :
     Submodule.span R
         (Set.range fun u : shirshovIrreducibles S ↦
-          TwoSidedIdeal.Quotient.mk (TwoSidedIdeal.span S) (single u.1 1)) = ⊤ := by
+          TwoSidedIdeal.Quotient.mk (TwoSidedIdeal.span S) (single u.val 1)) = ⊤ := by
   let _ := hord.wellFoundedLT
   have hcompat := isCompatibleSemigroupOrder_shirshov hord hS
   rw [eq_top_iff]
@@ -825,13 +825,13 @@ theorem span_shirshovIrreducibles_eq_top (hord : FreeMonoid.IsMonomialOrder X)
     (mem_twoSidedIdeal_span_iff_mem_ruleSubmodule hS).mpr
       (sub_mem_ruleSubmodule_of_reducesTo hab)
   have hb_eq : b = b.coeff.sum single := b.sum_coeff_single.symm
-  rw [TwoSidedIdeal.Quotient.eq.mpr hab_mem, ← twoSidedQuotientMkAlgHom_apply (R := R),
+  rw [TwoSidedIdeal.Quotient.eq.mpr hab_mem, ← TwoSidedIdeal.Quotient.coe_mkₐ (R := R),
     hb_eq, Finsupp.sum, map_sum]
   refine Submodule.sum_mem _ fun u hu ↦ ?_
   have hu_irr : u ∈ shirshovIrreducibles S :=
     (isIrreducibleWord_shirshov_iff hS).mp (mem_irreducibleSubmodule_iff.mp hb_irr u hu)
   have hsc : single u (b.coeff u) = b.coeff u • single u (1 : R) := by simp
-  rw [hsc, map_smul, twoSidedQuotientMkAlgHom_apply]
+  rw [hsc, map_smul, TwoSidedIdeal.Quotient.coe_mkₐ]
   exact Submodule.smul_mem _ (b.coeff u) (Submodule.subset_span ⟨⟨u, hu_irr⟩, rfl⟩)
 
 private lemma coeff_eq_and_le_of_reducesTo_of_irreducible (hord : FreeMonoid.IsMonomialOrder X)
@@ -844,16 +844,15 @@ private lemma coeff_eq_and_le_of_reducesTo_of_irreducible (hord : FreeMonoid.IsM
   refine hpq.tail_induction ⟨rfl, hp_le⟩ fun x A i C _ ⟨hcoeff, hx_le⟩ ↦ ?_
   by_cases hmem : A * shirshovRuleWord hS i * C ∈ x.coeff.support
   · have hne_m : A * shirshovRuleWord hS i * C ≠ m :=
-      (hm i.1 i.2 (hS i.1 i.2).ne_zero A C).symm
+      (hm i.val i.property (hS i.val i.property).ne_zero A C).symm
     have hlt_m : A * shirshovRuleWord hS i * C < m := lt_of_le_of_ne (hx_le _ hmem) hne_m
     have hrhs_lt : ∀ u ∈ (single A 1 * shirshovRuleRhs hS i * single C 1).coeff.support,
         u < m := fun u hu ↦ (hcompat.lt_of_mem_support_mul_rhs_mul A i C hu).trans hlt_m
     have hrhs_m : (single A (1 : R) * shirshovRuleRhs hS i * single C 1).coeff m = 0 := by
       by_contra hne; exact lt_irrefl m (hrhs_lt m (Finsupp.mem_support_iff.mpr hne))
     refine ⟨?_, fun u hu ↦ ?_⟩
-    · rw [elemReduce_apply, coeff_add, Finsupp.coe_add, Pi.add_apply, coeff_erase,
-        Finsupp.erase_ne hne_m.symm, coeff_smul, Finsupp.smul_apply, hrhs_m, smul_zero, add_zero,
-        hcoeff]
+    · rw [elemReduce_apply, coeff_add, FunLike.coe_add, Pi.add_apply, coeff_erase,
+        Finsupp.erase_ne hne_m.symm, coeff_smul_apply, hrhs_m, smul_zero, add_zero, hcoeff]
     · rw [elemReduce_apply, coeff_add] at hu
       rcases Finset.mem_union.mp (Finsupp.support_add hu) with hu₁ | hu₂
       · have hu_ne : (x.erase (A * shirshovRuleWord hS i * C)).coeff u ≠ 0 :=
@@ -882,9 +881,9 @@ theorem composition_diamond_tfae (hord : FreeMonoid.IsMonomialOrder X)
         ∃ s ∈ S, ∃ hs : s ≠ 0, ∃ a b : FreeMonoid X,
           f.leadingWord hf = a * s.leadingWord hs * b,
       LinearIndependent R (fun u : shirshovIrreducibles S ↦
-          TwoSidedIdeal.Quotient.mk (TwoSidedIdeal.span S) (single u.1 1)) ∧
+          TwoSidedIdeal.Quotient.mk (TwoSidedIdeal.span S) (single u.val 1)) ∧
         Submodule.span R (Set.range fun u : shirshovIrreducibles S ↦
-          TwoSidedIdeal.Quotient.mk (TwoSidedIdeal.span S) (single u.1 1)) = ⊤].TFAE := by
+          TwoSidedIdeal.Quotient.mk (TwoSidedIdeal.span S) (single u.val 1)) = ⊤].TFAE := by
   let _ := hord.wellFoundedLT
   have hcompat := isCompatibleSemigroupOrder_shirshov hord hS
   tfae_have 1 → 2 := by
@@ -904,7 +903,7 @@ theorem composition_diamond_tfae (hord : FreeMonoid.IsMonomialOrder X)
       mem_shirshovIrreducibles_iff.mpr fun s hsS hs a b hEq ↦ hnot ⟨s, hsS, hs, a, b, hEq⟩
     have h0_coeff := (coeff_eq_and_le_of_reducesTo_of_irreducible hord hS hm_irr
       (fun _ hu ↦ f.le_leadingWord_of_mem_support hf hu) hfb).1
-    simp only [coeff_zero, Finsupp.coe_zero, Pi.zero_apply] at h0_coeff
+    simp only [coeff_zero, FunLike.coe_zero, Pi.zero_apply] at h0_coeff
     exact f.leadingCoeff_ne_zero hf h0_coeff.symm
   tfae_have 2 → 3 := by
     intro hlead
@@ -925,7 +924,7 @@ theorem composition_diamond_tfae (hord : FreeMonoid.IsMonomialOrder X)
       (Equiv.subtypeEquivRight fun _ ↦ isIrreducibleWord_shirshov_iff hS)).map
       (quotientRuleSubmoduleEquivTwoSidedQuotient hS)
     have hB : (B : shirshovIrreducibles S → _) = fun u : shirshovIrreducibles S ↦
-        TwoSidedIdeal.Quotient.mk (TwoSidedIdeal.span S) (single u.1 1) := by
+        TwoSidedIdeal.Quotient.mk (TwoSidedIdeal.span S) (single u.val 1) := by
       ext u; simp [B, quotientRuleSubmoduleEquivTwoSidedQuotient_mk]
     rw [← hB]
     exact ⟨B.linearIndependent, B.span_eq⟩
@@ -943,22 +942,22 @@ theorem composition_diamond_tfae (hord : FreeMonoid.IsMonomialOrder X)
         ((basisIrreducibleSubmodule R (shirshovRuleWord hS)).repr ⟨f, hf_irr⟩).equivMapDomain eSub
       have hcomb : Finsupp.linearCombination R
           (fun u : shirshovIrreducibles S ↦
-            TwoSidedIdeal.Quotient.mk (TwoSidedIdeal.span S) (single u.1 1)) c = 0 := by
+            TwoSidedIdeal.Quotient.mk (TwoSidedIdeal.span S) (single u.val 1)) c = 0 := by
         rw [Finsupp.linearCombination_apply]
-        have hf_sum : f = c.sum fun u r ↦ r • single u.1 1 := by
+        have hf_sum : f = c.sum fun u r ↦ r • single u.val 1 := by
           have hval := congr_arg Subtype.val
             ((basisIrreducibleSubmodule R (shirshovRuleWord hS)).linearCombination_repr ⟨f, hf_irr⟩)
           rw [Finsupp.linearCombination_apply, Finsupp.sum, Submodule.coe_sum] at hval
           simp only [SetLike.val_smul, coe_basisIrreducibleSubmodule_apply] at hval
           rw [Finsupp.sum_equivMapDomain, Finsupp.sum]; exact hval.symm
-        have hmk0 : twoSidedQuotientMkAlgHom (R := R) (TwoSidedIdeal.span S) f = 0 := by
-          rw [twoSidedQuotientMkAlgHom_apply, TwoSidedIdeal.Quotient.eq_zero_iff_mem]; exact hfI
+        have hmk0 : TwoSidedIdeal.Quotient.mkₐ R (TwoSidedIdeal.span S) f = 0 := by
+          rw [TwoSidedIdeal.Quotient.coe_mkₐ, TwoSidedIdeal.Quotient.eq_zero_iff_mem]; exact hfI
         rw [hf_sum, Finsupp.sum, map_sum] at hmk0
-        simpa only [Finsupp.sum, map_smul, twoSidedQuotientMkAlgHom_apply] using hmk0
+        simpa only [Finsupp.sum, map_smul, TwoSidedIdeal.Quotient.coe_mkₐ] using hmk0
       have hc0 : c = 0 := hli (by rw [hcomb, map_zero])
       have hrepr0 : (basisIrreducibleSubmodule R (shirshovRuleWord hS)).repr ⟨f, hf_irr⟩ = 0 := by
         ext v; have hv := DFunLike.congr_fun hc0 (eSub v)
-        rwa [Finsupp.equivMapDomain_apply, Finsupp.coe_zero, Pi.zero_apply] at hv
+        rwa [Finsupp.equivMapDomain_apply, FunLike.coe_zero, Pi.zero_apply] at hv
       exact congr_arg Subtype.val
         ((basisIrreducibleSubmodule R (shirshovRuleWord hS)).repr.map_eq_zero_iff.mp hrepr0)
     exact (isGrobnerShirshovBasis_iff_trivialModLT hS).mpr
@@ -975,9 +974,9 @@ theorem composition_diamond_field_tfae {k : Type*} [Field k] (hord : FreeMonoid.
         ∃ s ∈ S, ∃ hs : s ≠ 0, ∃ a b : FreeMonoid X,
           f.leadingWord hf = a * s.leadingWord hs * b,
       LinearIndependent k (fun u : shirshovIrreducibles S ↦
-          TwoSidedIdeal.Quotient.mk (TwoSidedIdeal.span S) (single u.1 1)) ∧
+          TwoSidedIdeal.Quotient.mk (TwoSidedIdeal.span S) (single u.val 1)) ∧
         Submodule.span k (Set.range fun u : shirshovIrreducibles S ↦
-          TwoSidedIdeal.Quotient.mk (TwoSidedIdeal.span S) (single u.1 1)) = ⊤].TFAE :=
+          TwoSidedIdeal.Quotient.mk (TwoSidedIdeal.span S) (single u.val 1)) = ⊤].TFAE :=
   composition_diamond_tfae hord hS
 
 /-- Pairwise equivalence `(1) ↔ (2)` in the Composition-Diamond Lemma. -/
@@ -994,9 +993,9 @@ theorem isGrobnerShirshovBasis_iff_linearIndependent_and_span_shirshovIrreducibl
     (hS : IsMonicSet S) :
     IsGrobnerShirshovBasis S ↔
       LinearIndependent R (fun u : shirshovIrreducibles S ↦
-          TwoSidedIdeal.Quotient.mk (TwoSidedIdeal.span S) (single u.1 1)) ∧
+          TwoSidedIdeal.Quotient.mk (TwoSidedIdeal.span S) (single u.val 1)) ∧
         Submodule.span R (Set.range fun u : shirshovIrreducibles S ↦
-          TwoSidedIdeal.Quotient.mk (TwoSidedIdeal.span S) (single u.1 1)) = ⊤ :=
+          TwoSidedIdeal.Quotient.mk (TwoSidedIdeal.span S) (single u.val 1)) = ⊤ :=
   (composition_diamond_tfae hord hS).out 1 3
 
 /-- `IsGrobnerShirshovBasis S` is equivalent to `R`-linear independence of
@@ -1005,7 +1004,7 @@ theorem isGrobnerShirshovBasis_iff_linearIndependent_shirshovIrreducibles
     (hord : FreeMonoid.IsMonomialOrder X) {S : Set (MonoidAlgebra R (FreeMonoid X))}
     (hS : IsMonicSet S) :
     IsGrobnerShirshovBasis S ↔ LinearIndependent R (fun u : shirshovIrreducibles S ↦
-      TwoSidedIdeal.Quotient.mk (TwoSidedIdeal.span S) (single u.1 1)) := by
+      TwoSidedIdeal.Quotient.mk (TwoSidedIdeal.span S) (single u.val 1)) := by
   rw [isGrobnerShirshovBasis_iff_linearIndependent_and_span_shirshovIrreducibles hord hS]
   exact ⟨And.left, fun hli ↦ ⟨hli, span_shirshovIrreducibles_eq_top hord hS⟩⟩
 
@@ -1013,7 +1012,7 @@ theorem isGrobnerShirshovBasis_iff_linearIndependent_shirshovIrreducibles
 theorem isGrobnerShirshovBasis_of_linearIndependent_shirshovIrreducibles
     (hord : FreeMonoid.IsMonomialOrder X) {S : Set (MonoidAlgebra R (FreeMonoid X))}
     (hS : IsMonicSet S) (hli : LinearIndependent R (fun u : shirshovIrreducibles S ↦
-      TwoSidedIdeal.Quotient.mk (TwoSidedIdeal.span S) (single u.1 1))) :
+      TwoSidedIdeal.Quotient.mk (TwoSidedIdeal.span S) (single u.val 1))) :
     IsGrobnerShirshovBasis S :=
   (isGrobnerShirshovBasis_iff_linearIndependent_shirshovIrreducibles hord hS).mpr hli
 
@@ -1035,7 +1034,8 @@ def IsGrobnerShirshovBasis.basisQuotient {S : Set (MonoidAlgebra R (FreeMonoid X
 @[simp, grind =] lemma IsGrobnerShirshovBasis.basisQuotient_apply
     {S : Set (MonoidAlgebra R (FreeMonoid X))} (hGS : IsGrobnerShirshovBasis S)
     (hord : FreeMonoid.IsMonomialOrder X) (u : shirshovIrreducibles S) :
-    hGS.basisQuotient hord u = TwoSidedIdeal.Quotient.mk (TwoSidedIdeal.span S) (single u.1 1) := by
+    hGS.basisQuotient hord u =
+        TwoSidedIdeal.Quotient.mk (TwoSidedIdeal.span S) (single u.val 1) := by
   simp [IsGrobnerShirshovBasis.basisQuotient, quotientRuleSubmoduleEquivTwoSidedQuotient_mk]
 
 /-- Over a nontrivial commutative ring `R`, distinct `S`-irreducible words project to distinct
@@ -1044,9 +1044,9 @@ theorem IsGrobnerShirshovBasis.injective_quotientMk_shirshovIrreducibles [Nontri
     {S : Set (MonoidAlgebra R (FreeMonoid X))} (hGS : IsGrobnerShirshovBasis S)
     (hord : FreeMonoid.IsMonomialOrder X) :
     Function.Injective (fun u : shirshovIrreducibles S ↦
-      TwoSidedIdeal.Quotient.mk (TwoSidedIdeal.span S) (single u.1 1)) := by
+      TwoSidedIdeal.Quotient.mk (TwoSidedIdeal.span S) (single u.val 1)) := by
   have heq : (fun u : shirshovIrreducibles S ↦
-      TwoSidedIdeal.Quotient.mk (TwoSidedIdeal.span S) (single u.1 1)) =
+      TwoSidedIdeal.Quotient.mk (TwoSidedIdeal.span S) (single u.val 1)) =
       ⇑(hGS.basisQuotient hord) := by ext u; exact (hGS.basisQuotient_apply hord u).symm
   rw [heq]; exact (hGS.basisQuotient hord).injective
 
@@ -1081,15 +1081,15 @@ private def freeMonoidToPresentedQuotient (R : Type*) [CommRing R]
     (rels : FreeMonoid X → FreeMonoid X → Prop) :
     FreeMonoid X →*
       (MonoidAlgebra R (FreeMonoid X) ⧸ TwoSidedIdeal.span (presentedMonoidRelSet R rels)) :=
-  (twoSidedQuotientMkAlgHom (R := R) (TwoSidedIdeal.span (presentedMonoidRelSet R rels)) :
+  (TwoSidedIdeal.Quotient.mkₐ R (TwoSidedIdeal.span (presentedMonoidRelSet R rels)) :
     MonoidAlgebra R (FreeMonoid X) →* _).comp (of R (FreeMonoid X))
 
 private lemma freeMonoidToPresentedQuotient_apply (R : Type*) [CommRing R]
     (rels : FreeMonoid X → FreeMonoid X → Prop) (u : FreeMonoid X) :
     freeMonoidToPresentedQuotient R rels u = TwoSidedIdeal.Quotient.mk
       (TwoSidedIdeal.span (presentedMonoidRelSet R rels)) (single u 1) := by
-  change twoSidedQuotientMkAlgHom (R := R) (TwoSidedIdeal.span (presentedMonoidRelSet R rels))
-    (of R (FreeMonoid X) u) = _; rw [of_apply, twoSidedQuotientMkAlgHom_apply]
+  change TwoSidedIdeal.Quotient.mkₐ R (TwoSidedIdeal.span (presentedMonoidRelSet R rels))
+    (of R (FreeMonoid X) u) = _; rw [of_apply, TwoSidedIdeal.Quotient.coe_mkₐ]
 
 private lemma freeMonoid_lift_eq_toPresentedQuotient (R : Type*) [CommRing R]
     (rels : FreeMonoid X → FreeMonoid X → Prop) (u : FreeMonoid X) :
@@ -1170,15 +1170,15 @@ def monoidAlgebraPresentedMonoidAlgEquiv (R : Type*) [CommRing R]
       induction a using MonoidAlgebra.induction_linear with
       | zero => simp
       | add x y ihx ihy =>
-        rw [← twoSidedQuotientMkAlgHom_apply (R := R), map_add, map_add, map_add,
-          twoSidedQuotientMkAlgHom_apply, twoSidedQuotientMkAlgHom_apply]
+        rw [← TwoSidedIdeal.Quotient.coe_mkₐ (R := R), map_add, map_add, map_add,
+          TwoSidedIdeal.Quotient.coe_mkₐ]
         exact congr_arg₂ (· + ·) ihx ihy
       | single u c =>
         simp only [AlgHom.comp_apply, AlgHom.id_apply, quotientToPresentedMonoidAlgHom_mk,
           mapDomain_single, presentedMonoidToQuotientAlgHom, lift_single,
           presentedMonoidToQuotientMonoidHom_mk]
-        rw [← twoSidedQuotientMkAlgHom_apply (R := R), ← map_smul, smul_single', mul_one,
-          twoSidedQuotientMkAlgHom_apply])
+        rw [← TwoSidedIdeal.Quotient.coe_mkₐ (R := R), ← map_smul, smul_single', mul_one,
+          TwoSidedIdeal.Quotient.coe_mkₐ])
     (by
       apply algHom_ext
       · intro g
@@ -1198,8 +1198,8 @@ lemma monoidAlgebraPresentedMonoidAlgEquiv_single (R : Type*) [CommRing R]
   change lift R _ (PresentedMonoid rels) (presentedMonoidToQuotientMonoidHom R rels)
     (single (PresentedMonoid.mk rels u) c) = _
   rw [lift_single, presentedMonoidToQuotientMonoidHom_mk,
-    ← twoSidedQuotientMkAlgHom_apply (R := R), ← map_smul, smul_single', mul_one,
-    twoSidedQuotientMkAlgHom_apply]
+    ← TwoSidedIdeal.Quotient.coe_mkₐ (R := R), ← map_smul, smul_single', mul_one,
+    TwoSidedIdeal.Quotient.coe_mkₐ]
 
 @[simp, grind =]
 lemma monoidAlgebraPresentedMonoidAlgEquiv_symm_mk (R : Type*) [CommRing R]
@@ -1229,9 +1229,9 @@ private def twoSidedQuotLinearEquivOfEq {I J : TwoSidedIdeal (MonoidAlgebra R (F
   map_smul' r := TwoSidedIdeal.Quotient.forall.mpr fun a ↦ by
     change TwoSidedIdeal.quotEquivOfEq h (r • TwoSidedIdeal.Quotient.mk I a) =
       r • TwoSidedIdeal.quotEquivOfEq h (TwoSidedIdeal.Quotient.mk I a)
-    rw [TwoSidedIdeal.quotEquivOfEq_mk, ← twoSidedQuotientMkAlgHom_apply (R := R), ← map_smul,
-      twoSidedQuotientMkAlgHom_apply, TwoSidedIdeal.quotEquivOfEq_mk,
-      ← twoSidedQuotientMkAlgHom_apply (R := R), map_smul, twoSidedQuotientMkAlgHom_apply]
+    rw [TwoSidedIdeal.quotEquivOfEq_mk, ← TwoSidedIdeal.Quotient.coe_mkₐ (R := R), ← map_smul,
+      TwoSidedIdeal.Quotient.coe_mkₐ, TwoSidedIdeal.quotEquivOfEq_mk,
+      ← TwoSidedIdeal.Quotient.coe_mkₐ (R := R), map_smul, TwoSidedIdeal.Quotient.coe_mkₐ]
 
 /-- Given a Gröbner–Shirshov basis `S` generating the same two-sided ideal as
 `presentedMonoidRelSet R rels`, the projected words `single (PresentedMonoid.mk rels u.1) 1`
@@ -1251,12 +1251,12 @@ lemma IsGrobnerShirshovBasis.basisMonoidAlgebra_apply {S : Set (MonoidAlgebra R 
     {rels : FreeMonoid X → FreeMonoid X → Prop}
     (hspan : TwoSidedIdeal.span S = TwoSidedIdeal.span (presentedMonoidRelSet R rels))
     (u : shirshovIrreducibles S) :
-    hGS.basisMonoidAlgebra hord hspan u = single (PresentedMonoid.mk rels u.1) 1 := by
+    hGS.basisMonoidAlgebra hord hspan u = single (PresentedMonoid.mk rels u.val) 1 := by
   simp only [IsGrobnerShirshovBasis.basisMonoidAlgebra, Module.Basis.map_apply,
     hGS.basisQuotient_apply]
   change (monoidAlgebraPresentedMonoidAlgEquiv R rels).symm
     (TwoSidedIdeal.quotEquivOfEq hspan
-      (TwoSidedIdeal.Quotient.mk (TwoSidedIdeal.span S) (single u.1 1))) = _
+      (TwoSidedIdeal.Quotient.mk (TwoSidedIdeal.span S) (single u.val 1))) = _
   rw [TwoSidedIdeal.quotEquivOfEq_mk, monoidAlgebraPresentedMonoidAlgEquiv_symm_mk_single]
 
 /-- **Presented Monoid Normal-Form Bijection**: over any nontrivial commutative ring `R`, if `S` is
@@ -1267,7 +1267,7 @@ theorem IsGrobnerShirshovBasis.bijective_presentedMonoidMk [Nontrivial R]
     {S : Set (MonoidAlgebra R (FreeMonoid X))} (hGS : IsGrobnerShirshovBasis S)
     (hord : FreeMonoid.IsMonomialOrder X) {rels : FreeMonoid X → FreeMonoid X → Prop}
     (hspan : TwoSidedIdeal.span S = TwoSidedIdeal.span (presentedMonoidRelSet R rels)) :
-    Function.Bijective (fun u : shirshovIrreducibles S ↦ PresentedMonoid.mk rels u.1) := by
+    Function.Bijective (fun u : shirshovIrreducibles S ↦ PresentedMonoid.mk rels u.val) := by
   let B := hGS.basisMonoidAlgebra hord hspan
   refine ⟨fun u v huv ↦ ?_, fun g ↦ ?_⟩
   · apply B.injective; simp only [B, hGS.basisMonoidAlgebra_apply, huv]
@@ -1275,17 +1275,17 @@ theorem IsGrobnerShirshovBasis.bijective_presentedMonoidMk [Nontrivial R]
     have hrepr := B.linearCombination_repr x
     rw [Finsupp.linearCombination_apply, Finsupp.sum] at hrepr
     have hcoeff := congr_arg
-      (fun p : MonoidAlgebra R (PresentedMonoid rels) ↦ Finsupp.lapply (R := R) g p.coeff) hrepr
-    rw [coeff_sum, map_sum] at hcoeff
+      (fun p : MonoidAlgebra R (PresentedMonoid rels) ↦ p.coeff g) hrepr
+    rw [coeff_sum, FunLike.coe_sum, Finset.sum_apply] at hcoeff
     classical
-    have hx_g : Finsupp.lapply (R := R) g x.coeff = 1 := by simp [x]
+    have hx_g : x.coeff g = 1 := by simp [x]
     rw [hx_g] at hcoeff
     by_contra! hnone
-    have hzero : (∑ u ∈ (B.repr x).support, Finsupp.lapply (R := R) g (B.repr x u • B u).coeff) =
-        0 := Finset.sum_eq_zero fun u _ ↦ by
-      rw [show B u = single (PresentedMonoid.mk rels u.1) 1 from
-        hGS.basisMonoidAlgebra_apply hord hspan u, smul_single', mul_one]
-      simp [hnone u]
+    have hzero : (∑ u ∈ (B.repr x).support, (B.repr x u • B u).coeff g) = 0 :=
+      Finset.sum_eq_zero fun u _ ↦ by
+        rw [show B u = single (PresentedMonoid.mk rels u.val) 1 from
+          hGS.basisMonoidAlgebra_apply hord hspan u, smul_single', mul_one]
+        simp [hnone u]
     rw [hzero] at hcoeff; exact one_ne_zero hcoeff.symm
 
 /-- Canonical equivalence `shirshovIrreducibles S ≃ PresentedMonoid rels` induced by a
@@ -1295,7 +1295,7 @@ def IsGrobnerShirshovBasis.equivPresentedMonoid [Nontrivial R]
     (hord : FreeMonoid.IsMonomialOrder X) {rels : FreeMonoid X → FreeMonoid X → Prop}
     (hspan : TwoSidedIdeal.span S = TwoSidedIdeal.span (presentedMonoidRelSet R rels)) :
     shirshovIrreducibles S ≃ PresentedMonoid rels :=
-  Equiv.ofBijective (fun u ↦ PresentedMonoid.mk rels u.1)
+  Equiv.ofBijective (fun u ↦ PresentedMonoid.mk rels u.val)
     (hGS.bijective_presentedMonoidMk hord hspan)
 
 @[simp, grind =] lemma IsGrobnerShirshovBasis.equivPresentedMonoid_apply [Nontrivial R]
@@ -1303,7 +1303,7 @@ def IsGrobnerShirshovBasis.equivPresentedMonoid [Nontrivial R]
     (hord : FreeMonoid.IsMonomialOrder X) {rels : FreeMonoid X → FreeMonoid X → Prop}
     (hspan : TwoSidedIdeal.span S = TwoSidedIdeal.span (presentedMonoidRelSet R rels))
     (u : shirshovIrreducibles S) :
-    hGS.equivPresentedMonoid hord hspan u = PresentedMonoid.mk rels u.1 := by
+    hGS.equivPresentedMonoid hord hspan u = PresentedMonoid.mk rels u.val := by
   simp [IsGrobnerShirshovBasis.equivPresentedMonoid]
 
 @[simp] lemma IsGrobnerShirshovBasis.presentedMonoidMk_equivPresentedMonoid_symm [Nontrivial R]
@@ -1311,7 +1311,7 @@ def IsGrobnerShirshovBasis.equivPresentedMonoid [Nontrivial R]
     (hord : FreeMonoid.IsMonomialOrder X) {rels : FreeMonoid X → FreeMonoid X → Prop}
     (hspan : TwoSidedIdeal.span S = TwoSidedIdeal.span (presentedMonoidRelSet R rels))
     (g : PresentedMonoid rels) :
-    PresentedMonoid.mk rels ((hGS.equivPresentedMonoid hord hspan).symm g).1 = g := by
+    PresentedMonoid.mk rels ((hGS.equivPresentedMonoid hord hspan).symm g).val = g := by
   rw [← hGS.equivPresentedMonoid_apply hord hspan]
   exact (hGS.equivPresentedMonoid hord hspan).apply_symm_apply g
 
@@ -1320,7 +1320,7 @@ def IsGrobnerShirshovBasis.equivPresentedMonoid [Nontrivial R]
     (hord : FreeMonoid.IsMonomialOrder X) {rels : FreeMonoid X → FreeMonoid X → Prop}
     (hspan : TwoSidedIdeal.span S = TwoSidedIdeal.span (presentedMonoidRelSet R rels))
     (u : shirshovIrreducibles S) :
-    (hGS.equivPresentedMonoid hord hspan).symm (PresentedMonoid.mk rels u.1) = u := by
+    (hGS.equivPresentedMonoid hord hspan).symm (PresentedMonoid.mk rels u.val) = u := by
   rw [← hGS.equivPresentedMonoid_apply hord hspan]
   exact (hGS.equivPresentedMonoid hord hspan).symm_apply_apply u
 
@@ -1333,8 +1333,8 @@ theorem IsGrobnerShirshovBasis.existsUnique_shirshovIrreducibles_mk [Nontrivial 
     (g : PresentedMonoid rels) :
     ∃! u : FreeMonoid X, u ∈ shirshovIrreducibles S ∧ PresentedMonoid.mk rels u = g := by
   let e := hGS.equivPresentedMonoid hord hspan
-  refine ⟨(e.symm g).1,
-    ⟨(e.symm g).2, hGS.presentedMonoidMk_equivPresentedMonoid_symm hord hspan g⟩,
+  refine ⟨(e.symm g).val,
+    ⟨(e.symm g).property, hGS.presentedMonoidMk_equivPresentedMonoid_symm hord hspan g⟩,
     fun u ⟨hu, h⟩ ↦ ?_⟩
   subst h; exact congr_arg Subtype.val (hGS.equivPresentedMonoid_symm_mk hord hspan ⟨u, hu⟩).symm
 

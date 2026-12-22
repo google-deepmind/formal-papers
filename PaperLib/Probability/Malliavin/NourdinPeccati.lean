@@ -8,7 +8,8 @@ import PaperLib.Probability.Malliavin.DerivativeSkorokhod.HermiteSobolev
 import PaperLib.Probability.SteinMethod.NormalEquation.Basic
 import PaperLib.Probability.SteinMethod.NormalEquation.Characterization
 import PaperLib.Probability.SteinMethod.NormalEquation.Regularity
-import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox
+import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox.Basic
+import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox.FDeriv
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.KantorovichRubinstein
 
@@ -112,7 +113,7 @@ theorem pseudoInvOU_zero_chaos (F : Lp ℝ 2 γ^[ι]) :
     pseudoInvOU ι (wienerChaosProj ι 0 F) = 0 := by
   apply (TauCeti.gaussianHermitePiBasis ℝ ι).repr.injective
   ext a
-  rw [gaussianHermitePiBasis_repr_pseudoInvOU, map_zero, lp.coeFn_zero, Pi.zero_apply]
+  rw [gaussianHermitePiBasis_repr_pseudoInvOU, map_zero, FunLike.coe_zero, Pi.zero_apply]
   split_ifs with h0
   · rfl
   · have ha : a ∉ multiIndexFiber ι 0 := by
@@ -147,15 +148,15 @@ theorem wienerChaosProj_pseudoInvOU (n : ℕ) (F : Lp ℝ 2 γ^[ι]) :
   by_cases hn : n = 0
   · subst hn
     rw [ite_eq_left rfl, gaussianHermitePiBasis_repr_wienerChaosProj,
-      gaussianHermitePiBasis_repr_pseudoInvOU, map_zero, lp.coeFn_zero, Pi.zero_apply]
+      gaussianHermitePiBasis_repr_pseudoInvOU, map_zero, FunLike.coe_zero, Pi.zero_apply]
     by_cases ha : a ∈ multiIndexFiber ι 0
     · have h0 : multiIndexDeg a = 0 := by
         rw [multiIndexDeg_apply]; exact mem_multiIndexFiber_iff.mp ha
       rw [ite_eq_left ha, ite_eq_left h0]
     · rw [ite_eq_right ha]
   · rw [ite_eq_right hn, gaussianHermitePiBasis_repr_wienerChaosProj,
-      gaussianHermitePiBasis_repr_pseudoInvOU, map_smul, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
-      gaussianHermitePiBasis_repr_wienerChaosProj]
+      gaussianHermitePiBasis_repr_pseudoInvOU, map_smul, FunLike.coe_smul, Pi.smul_apply,
+      smul_eq_mul, gaussianHermitePiBasis_repr_wienerChaosProj]
     by_cases ha : a ∈ multiIndexFiber ι n
     · have hdeg : multiIndexDeg a = n := by
         rw [multiIndexDeg_apply]; exact mem_multiIndexFiber_iff.mp ha
@@ -171,14 +172,14 @@ theorem pseudoInvOU_wienerChaosProj (n : ℕ) (F : Lp ℝ 2 γ^[ι]) :
   by_cases hn : n = 0
   · subst hn
     rw [ite_eq_left rfl, gaussianHermitePiBasis_repr_pseudoInvOU,
-      gaussianHermitePiBasis_repr_wienerChaosProj, map_zero, lp.coeFn_zero, Pi.zero_apply]
+      gaussianHermitePiBasis_repr_wienerChaosProj, map_zero, FunLike.coe_zero, Pi.zero_apply]
     by_cases h0 : multiIndexDeg a = 0
     · rw [ite_eq_left h0]
     · have ha : a ∉ multiIndexFiber ι 0 := by
         rw [mem_multiIndexFiber_iff, ← multiIndexDeg_apply]; exact h0
       rw [ite_eq_right h0, ite_eq_right ha, mul_zero]
   · rw [ite_eq_right hn, gaussianHermitePiBasis_repr_pseudoInvOU,
-      gaussianHermitePiBasis_repr_wienerChaosProj, map_smul, lp.coeFn_smul, Pi.smul_apply,
+      gaussianHermitePiBasis_repr_wienerChaosProj, map_smul, FunLike.coe_smul, Pi.smul_apply,
       smul_eq_mul, gaussianHermitePiBasis_repr_wienerChaosProj]
     by_cases ha : a ∈ multiIndexFiber ι n
     · have hdeg : multiIndexDeg a = n := by
@@ -209,7 +210,7 @@ private lemma summable_degree_mul_norm_repr_pseudoInvOU_sq (F : Lp ℝ 2 γ^[ι]
         ‖(TauCeti.gaussianHermitePiBasis ℝ ι).repr (pseudoInvOU ι F) a‖ ^ 2) := by
   let B := TauCeti.gaussianHermitePiBasis ℝ ι
   have hparseval : Summable (fun a : ι → ℕ ↦ ‖B.repr F a‖ ^ 2) := by
-    simpa only [B.repr_apply_apply] using (B.hasSum_norm_sq_inner F).summable
+    simpa only [B.repr_apply_apply] using (B.hasSum_norm_inner_sq F).summable
   refine Summable.of_nonneg_of_le (fun _ ↦ by positivity) (fun a ↦ ?_) hparseval
   dsimp only [B]
   rw [gaussianHermitePiBasis_repr_pseudoInvOU]
@@ -262,10 +263,10 @@ theorem sum_norm_malliavinDeriv_pseudoInvOU_sq_le_variance (F : Lp ℝ 2 γ^[ι]
   rw [hmal.sum_norm_sq_eq_tsum, variance_eq_norm_sub_wienerChaosProj_zero_sq]
   have hrhs_hasSum : HasSum (fun a : ι → ℕ ↦ ‖B.repr (F - wienerChaosProj ι 0 F) a‖ ^ 2)
       (‖F - wienerChaosProj ι 0 F‖ ^ 2) := by
-    simpa only [B.repr_apply_apply] using B.hasSum_norm_sq_inner (F - wienerChaosProj ι 0 F)
+    simpa only [B.repr_apply_apply] using B.hasSum_norm_inner_sq (F - wienerChaosProj ι 0 F)
   refine hasSum_le (fun a ↦ ?_) (summable_degree_mul_norm_repr_pseudoInvOU_sq F).hasSum hrhs_hasSum
   dsimp only [B]
-  rw [gaussianHermitePiBasis_repr_pseudoInvOU, map_sub, lp.coeFn_sub, Pi.sub_apply,
+  rw [gaussianHermitePiBasis_repr_pseudoInvOU, map_sub, FunLike.coe_sub, Pi.sub_apply,
     gaussianHermitePiBasis_repr_wienerChaosProj]
   by_cases h0 : multiIndexDeg a = 0
   · rw [ite_eq_left h0, norm_zero, zero_pow two_ne_zero, mul_zero]; exact sq_nonneg _
@@ -677,7 +678,7 @@ theorem malliavinDeriv_gaussianHermitePiBasis_single_one (i₀ i : ι) :
           have h2 := congrFun heq j
           simpa only [Function.update_of_ne hj, e₀, Pi.single_eq_of_ne hji₀] using h2
       rw [Pi.single_eq_of_ne hne, Pi.single_eq_of_ne hb0, mul_zero]
-  · rw [ite_eq_right hi, map_zero, lp.coeFn_zero, Pi.zero_apply]
+  · rw [ite_eq_right hi, map_zero, FunLike.coe_zero, Pi.zero_apply]
     have hne : Function.update b i (b i + 1) ≠ e₀ := fun heq ↦ by
       have h1 := congrFun heq i
       simp only [Function.update_self, e₀, Pi.single_eq_of_ne hi] at h1

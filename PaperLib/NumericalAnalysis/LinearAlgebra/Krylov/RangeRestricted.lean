@@ -60,6 +60,11 @@ invariance, SVD inverted-noise / TSVD bias–variance splitting, and Morozov's d
   `Matrix.IsDiscrepancyAdmissible`,
   `Matrix.IsDiscrepancyAdmissible.of_toEuclideanLin_eq`,
   `Matrix.IsDiscrepancyAdmissible.norm_toEuclideanLin_sub_exact_le`.
+
+## References
+
+* Moshen Hu, Lucas Onisk, *On the Choice of Subspace for the Quasi-minimal Residual Method for
+  Linear Inverse Problems*, arXiv:2508.05793 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -326,8 +331,8 @@ def IsSuccessiveQRChain {m l : ℕ} (M : Matrix (Fin (m + l + 1)) (Fin (m + l)) 
   (∀ (s : ℕ) (hs : s ≤ l), (Q s hs).IsUnitaryCols) ∧
   (∀ s : Fin l, (R s).IsUpperTriangular) ∧
   ∀ s : Fin l,
-    M.rectPrefix (Nat.add_le_add_left (Nat.le_of_lt s.2) m) * Q s.1 (Nat.le_of_lt s.2) =
-      Q (s.1 + 1) s.2 * R s
+    M.rectPrefix (Nat.add_le_add_left (Nat.le_of_lt s.isLt) m) * Q s.val (Nat.le_of_lt s.isLt) =
+      Q (s.val + 1) s.isLt * R s
 
 /-- Definitional expansion of `Matrix.IsSuccessiveQRChain`. -/
 theorem isSuccessiveQRChain_def {m l : ℕ} (M : Matrix (Fin (m + l + 1)) (Fin (m + l)) 𝕜)
@@ -338,8 +343,8 @@ theorem isSuccessiveQRChain_def {m l : ℕ} (M : Matrix (Fin (m + l + 1)) (Fin (
       (∀ (s : ℕ) (hs : s ≤ l), (Q s hs).IsUnitaryCols) ∧
       (∀ s : Fin l, (R s).IsUpperTriangular) ∧
       ∀ s : Fin l,
-        M.rectPrefix (Nat.add_le_add_left (Nat.le_of_lt s.2) m) * Q s.1 (Nat.le_of_lt s.2) =
-          Q (s.1 + 1) s.2 * R s := Iff.rfl
+        M.rectPrefix (Nat.add_le_add_left (Nat.le_of_lt s.isLt) m) * Q s.val (Nat.le_of_lt s.isLt) =
+          Q (s.val + 1) s.isLt * R s := Iff.rfl
 
 /-- The `s`-shifted basis matrix `W^{(s)} = V_{[m + s]} * Q s hs` associated to a Krylov basis
 `V : Matrix I (Fin (m + l + 1)) 𝕜` and orthogonal factor `Q s hs`. -/
@@ -446,7 +451,7 @@ theorem exists_isSuccessiveQRChain {m l : ℕ}
       fun s hs ↦ if h : s ≤ d then Q_prev s h
         else (show m + (d + 1) = m + s by omega) ▸ Q_last
     let R_ext : Fin (d + 1) → Matrix (Fin m) (Fin m) 𝕜 :=
-      fun s ↦ if h : s.1 < d then R_prev ⟨s.1, h⟩ else R_last
+      fun s ↦ if h : s.val < d then R_prev ⟨s.val, h⟩ else R_last
     have hQ_ext_le : ∀ (s : ℕ) (hs : s ≤ d + 1) (h : s ≤ d),
         Q_ext s hs = Q_prev s h := fun s hs h ↦ by simp [Q_ext, h]
     have hQ_ext_last : Q_ext (d + 1) (le_refl (d + 1)) = Q_last := by
@@ -459,8 +464,8 @@ theorem exists_isSuccessiveQRChain {m l : ℕ}
       · have hslast : s = d + 1 := by omega
         subst hslast; rw [hQ_ext_last]; exact hQl_u
     · intro s
-      by_cases hs : s.1 < d
-      · simp [R_ext, hs, hRt ⟨s.1, hs⟩]
+      by_cases hs : s.val < d
+      · simp [R_ext, hs, hRt ⟨s.val, hs⟩]
       · simp [R_ext, hs, hRl_t]
     · rintro ⟨sv, hsv⟩
       by_cases hs : sv < d
@@ -498,19 +503,20 @@ theorem IsSuccessiveQRChain.mul_shiftedBasis {m l : ℕ}
     {Q : ∀ (s : ℕ), s ≤ l → Matrix (Fin (m + s)) (Fin m) 𝕜}
     {R : Fin l → Matrix (Fin m) (Fin m) 𝕜}
     (hQR : M.IsSuccessiveQRChain Q R) (s : Fin l) :
-    A * shiftedBasis V Q s.1 (Nat.le_of_lt s.2) = shiftedBasis V Q (s.1 + 1) s.2 * R s := by
-  have hk : m + s.1 ≤ m + l := Nat.add_le_add_left (Nat.le_of_lt s.2) m
+    A * shiftedBasis V Q s.val (Nat.le_of_lt s.isLt) =
+        shiftedBasis V Q (s.val + 1) s.isLt * R s := by
+  have hk : m + s.val ≤ m + l := Nat.add_le_add_left (Nat.le_of_lt s.isLt) m
   have hpref := hM.mul_prefixCols_eq hk hAV
-  calc A * shiftedBasis V Q s.1 (Nat.le_of_lt s.2)
-      = (A * V.prefixCols (by omega : m + s.1 ≤ m + l + 1)) * Q s.1 (Nat.le_of_lt s.2) := by
+  calc A * shiftedBasis V Q s.val (Nat.le_of_lt s.isLt)
+      = (A * V.prefixCols (by omega : m + s.val ≤ m + l + 1)) * Q s.val (Nat.le_of_lt s.isLt) := by
           rw [shiftedBasis_def, Matrix.mul_assoc]
-    _ = (V.prefixCols (by omega : m + s.1 + 1 ≤ m + l + 1) * M.rectPrefix hk) *
-          Q s.1 (Nat.le_of_lt s.2) := by rw [hpref]
-    _ = V.prefixCols (by omega : m + s.1 + 1 ≤ m + l + 1) *
-          (M.rectPrefix hk * Q s.1 (Nat.le_of_lt s.2)) := by rw [Matrix.mul_assoc]
-    _ = V.prefixCols (by omega : m + s.1 + 1 ≤ m + l + 1) * (Q (s.1 + 1) s.2 * R s) := by
+    _ = (V.prefixCols (by omega : m + s.val + 1 ≤ m + l + 1) * M.rectPrefix hk) *
+          Q s.val (Nat.le_of_lt s.isLt) := by rw [hpref]
+    _ = V.prefixCols (by omega : m + s.val + 1 ≤ m + l + 1) *
+          (M.rectPrefix hk * Q s.val (Nat.le_of_lt s.isLt)) := by rw [Matrix.mul_assoc]
+    _ = V.prefixCols (by omega : m + s.val + 1 ≤ m + l + 1) * (Q (s.val + 1) s.isLt * R s) := by
           rw [hQR.2.2.2 s]
-    _ = shiftedBasis V Q (s.1 + 1) s.2 * R s := by
+    _ = shiftedBasis V Q (s.val + 1) s.isLt * R s := by
           rw [shiftedBasis_def, Matrix.mul_assoc]
 
 /-- **Inductive power identity**: for every `s ≤ l`,
@@ -551,8 +557,8 @@ theorem IsSuccessiveQRChain.shiftedBasis_succ_eq_mul_inv {m l : ℕ}
     {Q : ∀ (s : ℕ), s ≤ l → Matrix (Fin (m + s)) (Fin m) 𝕜}
     {R : Fin l → Matrix (Fin m) (Fin m) 𝕜}
     (hQR : M.IsSuccessiveQRChain Q R) (s : Fin l) (hRs : IsUnit (R s)) :
-    shiftedBasis V Q (s.1 + 1) s.2 =
-      A * shiftedBasis V Q s.1 (Nat.le_of_lt s.2) * (R s)⁻¹ := by
+    shiftedBasis V Q (s.val + 1) s.isLt =
+      A * shiftedBasis V Q s.val (Nat.le_of_lt s.isLt) * (R s)⁻¹ := by
   have hdet : IsUnit (R s).det := (isUnit_iff_isUnit_det _).mp hRs
   rw [hQR.mul_shiftedBasis hM hAV s, Matrix.mul_assoc, mul_nonsing_inv _ hdet, Matrix.mul_one]
 
@@ -991,7 +997,7 @@ theorem norm_svd_inv_toEuclideanLin_sandwich {n : ℕ} [NeZero n]
     rw [mul_pow, inv_pow, norm_sq_svd_inv_toEuclideanLin hU hV hσ hA e, ← hUe_sq, Finset.mul_sum]
     refine Finset.sum_le_sum fun i _ ↦ ?_
     rw [div_eq_inv_mul]
-    have hle : i ≤ i_last := Fin.le_def.mpr (Nat.le_sub_one_of_lt i.2)
+    have hle : i ≤ i_last := Fin.le_def.mpr (Nat.le_sub_one_of_lt i.isLt)
     exact mul_le_mul_of_nonneg_right
       (inv_anti₀ (sq_pos_of_pos hσlast)
         (pow_le_pow_left₀ hσlast.le (hanti hle) 2)) (sq_nonneg _)

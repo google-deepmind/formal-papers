@@ -55,6 +55,8 @@ represents `(2πi)⁻¹ ∫_{c - iT}^{c + iT} L(a, s + w) (x ^ w / w) dw`, param
   `doi:10.1090/gsm/163`.
 * H. L. Montgomery and R. C. Vaughan, *Multiplicative Number Theory I: Classical Theory*,
   Cambridge University Press, 2006, `doi:10.1017/cbo9780511618314`.
+* Brian Diaz, Pascal Normanyo, *Dirichlet Series and Asymptotics for Generalized Legendre
+  Factorials*, arXiv:2603.13720 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

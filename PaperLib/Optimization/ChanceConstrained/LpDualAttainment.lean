@@ -1,6 +1,12 @@
 module
 
-public import TauCeti.Analysis.Normed.Lp.PiLp
+public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
+public import TauCeti.Analysis.Normed.Lp.PiLp.Dual
+public import TauCeti.Analysis.Normed.Lp.PiLp.Lipschitz
+public import TauCeti.Analysis.Normed.Lp.PiLp.ModuleTopology
+public import TauCeti.Analysis.Normed.Lp.PiLp.Sign
+public import TauCeti.Analysis.Normed.Lp.PiLp.Submodule
+public import TauCeti.Analysis.Normed.Lp.PiLp.Topology
 
 import PaperLib.Optimization.ChanceConstrained.WassersteinDualNorm
 import Mathlib.Basic.Real.Sign
@@ -27,6 +33,12 @@ axioms, and sharpness of the nonnegativity hypothesis $\gamma \ge 0$.
 - `ChanceConstrained.not_forall_unitBall_mul_dotProduct_le_of_neg`: sharpness of $\gamma \ge 0$
   in `ChanceConstrained.forall_unitBall_mul_dotProduct_le_iff` for arbitrary $\gamma < 0$ and
   nonzero $c$.
+
+## References
+
+* Martina Mammarella, Victor Mirasierra, Matthias Lorenzen, Teodoro Alamo, Fabrizio Dabbene,
+  *Chance constrained sets approximation: A probabilistic scaling approach -- EXTENDED VERSION*,
+  arXiv:2101.06052 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

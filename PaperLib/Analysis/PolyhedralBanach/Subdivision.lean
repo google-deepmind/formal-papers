@@ -417,14 +417,14 @@ their intersection is nonempty with `affineDim (C₁ ∩ C₂) + 1 = e`. -/
 noncomputable def subdivisionDualGraph (𝒴 : Finset (Set E)) (e : ℕ) :
     SimpleGraph {C : Set E // C ∈ 𝒴 ∧ affineDim C = e} where
   Adj C₁ C₂ :=
-    C₁.1 ≠ C₂.1 ∧ (C₁.1 ∩ C₂.1).Nonempty ∧ affineDim (C₁.1 ∩ C₂.1) + 1 = e
+    C₁.val ≠ C₂.val ∧ (C₁.val ∩ C₂.val).Nonempty ∧ affineDim (C₁.val ∩ C₂.val) + 1 = e
   symm := ⟨fun _ _ h ↦ ⟨h.1.symm, inter_comm _ _ ▸ h.2.1, inter_comm _ _ ▸ h.2.2⟩⟩
   loopless := ⟨fun _ h ↦ h.1 rfl⟩
 theorem subdivisionDualGraph_adj_iff {𝒴 : Finset (Set E)} {e : ℕ}
     {C₁ C₂ : {C : Set E // C ∈ 𝒴 ∧ affineDim C = e}} :
     (subdivisionDualGraph 𝒴 e).Adj C₁ C₂ ↔
-      C₁.1 ≠ C₂.1 ∧ (C₁.1 ∩ C₂.1).Nonempty ∧
-        affineDim (C₁.1 ∩ C₂.1) + 1 = e := Iff.rfl
+      C₁.val ≠ C₂.val ∧ (C₁.val ∩ C₂.val).Nonempty ∧
+        affineDim (C₁.val ∩ C₂.val) + 1 = e := Iff.rfl
 end DualGraphDef
 section DualGraph
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -617,7 +617,7 @@ private lemma exists_interval_cell {Q : Set E} {𝒴 : Finset (Set E)}
     (hcover_pt : ∀ t ∈ Ioo a b, ∃ C ∈ 𝒴, affineDim C = affineDim Q ∧
       AffineMap.lineMap x y t ∈ intrinsicInterior ℝ C) :
     ∃ v : {C : Set E // C ∈ 𝒴 ∧ affineDim C = affineDim Q},
-      ∀ t ∈ Ioo a b, AffineMap.lineMap x y t ∈ intrinsicInterior ℝ v.1 := by
+      ∀ t ∈ Ioo a b, AffineMap.lineMap x y t ∈ intrinsicInterior ℝ v.val := by
   classical
   have hm : (a + b) / 2 ∈ Ioo a b := ⟨by linarith, by linarith⟩
   obtain ⟨C, hC𝒴, hCdim, hmC⟩ := hcover_pt _ hm
@@ -666,18 +666,18 @@ theorem IsPolyhedralSubdivision.connected_subdivisionDualGraph {Q : Set E} (hQ :
   rcases eq_or_ne v₁ v₂ with rfl | _
   · exact SimpleGraph.Reachable.rfl
   obtain ⟨x, hxint⟩ :=
-    (h𝒴.nonempty_of_mem v₁.2.1).intrinsicInterior (h𝒴.isPolytope_of_mem v₁.2.1).convex
-  have hxQ := h𝒴.subset_of_mem v₁.2.1 (intrinsicInterior_subset hxint)
+    (h𝒴.nonempty_of_mem v₁.property.1).intrinsicInterior (h𝒴.isPolytope_of_mem v₁.property.1).convex
+  have hxQ := h𝒴.subset_of_mem v₁.property.1 (intrinsicInterior_subset hxint)
   let bad := 𝒴.filter fun C ↦ affineDim C + 1 < e ∨ (affineDim C + 1 = e ∧ x ∈ affineSpan ℝ C)
   have hsp₂ := affineSpan_eq_of_subset_of_affineDim_eq
-    (h𝒴.nonempty_of_mem v₂.2.1) (h𝒴.subset_of_mem v₂.2.1) v₂.2.2
+    (h𝒴.nonempty_of_mem v₂.property.1) (h𝒴.subset_of_mem v₂.property.1) v₂.property.2
   obtain ⟨y, hyint, hynot⟩ := exists_mem_intrinsicInterior_not_mem_biUnion
-    (h𝒴.nonempty_of_mem v₂.2.1) (h𝒴.isPolytope_of_mem v₂.2.1).convex
+    (h𝒴.nonempty_of_mem v₂.property.1) (h𝒴.isPolytope_of_mem v₂.property.1).convex
     (bad.image fun C ↦ affineSpan ℝ (insert x C)) fun A hA hle ↦ by
       obtain ⟨C, hC, rfl⟩ := Finset.mem_image.mp hA
       exact affineSpan_insert_not_ge (h𝒴.nonempty_of_mem (Finset.mem_filter.mp hC).1)
         (Finset.mem_filter.mp hC).2 (hsp₂ ▸ hle)
-  have hyQ := h𝒴.subset_of_mem v₂.2.1 (intrinsicInterior_subset hyint)
+  have hyQ := h𝒴.subset_of_mem v₂.property.1 (intrinsicInterior_subset hyint)
   let γ : ℝ → E := fun t ↦ AffineMap.lineMap x y t
   have hγ_mem (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : γ t ∈ Q := by
     rw [show γ t = (1 - t) • x + t • y by simp [γ, AffineMap.lineMap_apply_module, add_comm]]
@@ -687,9 +687,9 @@ theorem IsPolyhedralSubdivision.connected_subdivisionDualGraph {Q : Set E} (hQ :
     have hCdim : affineDim C < e :=
       (Finset.mem_filter.mp hCbad).2.elim (fun h ↦ by omega) fun ⟨h, _⟩ ↦ by omega
     have ht0 : t ≠ 0 := fun ht ↦ by
-      have hEq := (h𝒴.isFace_inter_left v₁.2.1 hC𝒴).eq_of_mem_intrinsicInterior
+      have hEq := (h𝒴.isFace_inter_left v₁.property.1 hC𝒴).eq_of_mem_intrinsicInterior
         ⟨intrinsicInterior_subset hxint, by simpa [γ, ht] using hmem⟩ hxint
-      have := affineDim_mono (hEq ▸ inter_subset_right); rw [v₁.2.2] at this; omega
+      have := affineDim_mono (hEq ▸ inter_subset_right); rw [v₁.property.2] at this; omega
     have hx_in : x ∈ affineSpan ℝ (insert x C) := subset_affineSpan ℝ _ (mem_insert x C)
     have hdir : t • (y - x) ∈ (affineSpan ℝ (insert x C)).direction := by
       simpa [γ, AffineMap.lineMap_apply, vsub_eq_sub, vadd_eq_add] using
@@ -742,35 +742,38 @@ theorem IsPolyhedralSubdivision.connected_subdivisionDualGraph {Q : Set E} (hQ :
   have hstrict := List.pairwise_iff_getElem.mp hL_sorted
   have hadj {a p b : ℝ} {u w : {C : Set E // C ∈ 𝒴 ∧ affineDim C = e}}
       (ha : 0 ≤ a) (hap : a < p) (hpb : p < b) (hb : b ≤ 1)
-      (hu : ∀ t ∈ Ioo a p, γ t ∈ intrinsicInterior ℝ u.1)
-      (hw : ∀ t ∈ Ioo p b, γ t ∈ intrinsicInterior ℝ w.1) :
+      (hu : ∀ t ∈ Ioo a p, γ t ∈ intrinsicInterior ℝ u.val)
+      (hw : ∀ t ∈ Ioo p b, γ t ∈ intrinsicInterior ℝ w.val) :
       (subdivisionDualGraph 𝒴 e).Reachable u w := by
     rcases eq_or_ne u w with rfl | huw
     · exact SimpleGraph.Reachable.rfl
-    have hγp_u : γ p ∈ u.1 := (h𝒴.isPolytope_of_mem u.2.1).isCompact.isClosed.mem_of_tendsto
+    have hγp_u : γ p ∈ u.val :=
+        (h𝒴.isPolytope_of_mem u.property.1).isCompact.isClosed.mem_of_tendsto
       ((continuous_lineMap x y).continuousAt.tendsto.mono_left (nhdsWithin_le_nhds (s := Iio p)))
       (by filter_upwards [Filter.inter_mem (nhdsWithin_le_nhds (Ioi_mem_nhds hap))
             self_mem_nhdsWithin] with t ht; exact intrinsicInterior_subset (hu t ⟨ht.1, ht.2⟩))
-    have hγp_w : γ p ∈ w.1 := (h𝒴.isPolytope_of_mem w.2.1).isCompact.isClosed.mem_of_tendsto
+    have hγp_w : γ p ∈ w.val :=
+        (h𝒴.isPolytope_of_mem w.property.1).isCompact.isClosed.mem_of_tendsto
       ((continuous_lineMap x y).continuousAt.tendsto.mono_left (nhdsWithin_le_nhds (s := Ioi p)))
       (by filter_upwards [Filter.inter_mem self_mem_nhdsWithin
             (nhdsWithin_le_nhds (Iio_mem_nhds hpb))] with t ht
           exact intrinsicInterior_subset (hw t ⟨ht.1, ht.2⟩))
     obtain ⟨D, ⟨hD𝒴, hγpD⟩, _⟩ :=
       h𝒴.existsUnique_mem_intrinsicInterior (hγ_mem p ⟨by linarith, by linarith⟩)
-    have hDu : D ⊆ u.1 := ((h𝒴.isFace_inter_left hD𝒴 u.2.1).eq_of_mem_intrinsicInterior
+    have hDu : D ⊆ u.val := ((h𝒴.isFace_inter_left hD𝒴 u.property.1).eq_of_mem_intrinsicInterior
       ⟨intrinsicInterior_subset hγpD, hγp_u⟩ hγpD) ▸ inter_subset_right
-    have hDw : D ⊆ w.1 := ((h𝒴.isFace_inter_left hD𝒴 w.2.1).eq_of_mem_intrinsicInterior
+    have hDw : D ⊆ w.val := ((h𝒴.isFace_inter_left hD𝒴 w.property.1).eq_of_mem_intrinsicInterior
       ⟨intrinsicInterior_subset hγpD, hγp_w⟩ hγpD) ▸ inter_subset_right
-    have huw_ne : u.1 ≠ w.1 := fun h ↦ huw (Subtype.ext h)
-    have huw_lt : affineDim (u.1 ∩ w.1) < e := by
-      have hne_u : u.1 ∩ w.1 ≠ u.1 := fun heq ↦ by
-        have := affineDim_lt_of_isFace_ne (h𝒴.isPolytope_of_mem w.2.1).convex
-          (heq ▸ h𝒴.isFace_inter_right u.2.1 w.2.1) (h𝒴.nonempty_of_mem u.2.1) huw_ne
-        rw [u.2.2, w.2.2] at this; omega
-      have := affineDim_lt_of_isFace_ne (h𝒴.isPolytope_of_mem u.2.1).convex
-        (h𝒴.isFace_inter_left u.2.1 w.2.1) ⟨γ p, hγp_u, hγp_w⟩ hne_u
-      rwa [u.2.2] at this
+    have huw_ne : u.val ≠ w.val := fun h ↦ huw (Subtype.ext h)
+    have huw_lt : affineDim (u.val ∩ w.val) < e := by
+      have hne_u : u.val ∩ w.val ≠ u.val := fun heq ↦ by
+        have := affineDim_lt_of_isFace_ne (h𝒴.isPolytope_of_mem w.property.1).convex
+          (heq ▸ h𝒴.isFace_inter_right u.property.1 w.property.1)
+              (h𝒴.nonempty_of_mem u.property.1) huw_ne
+        rw [u.property.2, w.property.2] at this; omega
+      have := affineDim_lt_of_isFace_ne (h𝒴.isPolytope_of_mem u.property.1).convex
+        (h𝒴.isFace_inter_left u.property.1 w.property.1) ⟨γ p, hγp_u, hγp_w⟩ hne_u
+      rwa [u.property.2] at this
     have hD_ge : e ≤ affineDim D + 1 := by_contra fun hlt ↦ hγ_avoid p D
       (Finset.mem_filter.mpr ⟨hD𝒴, Or.inl (by omega)⟩) (intrinsicInterior_subset hγpD)
     have := affineDim_mono (subset_inter hDu hDw)
@@ -790,17 +793,20 @@ theorem IsPolyhedralSubdivision.connected_subdivisionDualGraph {Q : Set E} (hQ :
           · subst h; exact lt_irrefl _ ht.2
           · exact (hstrict (i + 1) j hi hj h).not_gt ht.2
   have heq_hit {i : ℕ} (hi : i + 1 < L.length) {v : {C : Set E // C ∈ 𝒴 ∧ affineDim C = e}}
-      {t : ℝ} (ht : t ∈ Ioo L[i] L[i + 1]) (hv : γ t ∈ intrinsicInterior ℝ v.1) :
+      {t : ℝ} (ht : t ∈ Ioo L[i] L[i + 1]) (hv : γ t ∈ intrinsicInterior ℝ v.val) :
       cells i hi = v := by_contra fun hne ↦ Set.disjoint_left.mp
-    (h𝒴.disjoint_intrinsicInterior (cells i hi).2.1 v.2.1 (fun h ↦ hne (Subtype.ext h)))
+    (h𝒴.disjoint_intrinsicInterior (cells i hi).property.1 v.property.1 (fun h ↦ hne
+        (Subtype.ext h)))
     (hcells i hi t ht) hv
   have hfirst : cells 0 (by omega) = v₁ := by
     have h0eq : L[0] = 0 := by rw [← List.head_eq_getElem_zero hL_ne, hL_head]
     obtain ⟨t, ht1, ht2, ht3⟩ := (Filter.Eventually.and (self_mem_nhdsWithin (s := Ioi (0 : ℝ)))
       (Filter.Eventually.and (nhdsWithin_le_nhds (Iio_mem_nhds
         (h0eq ▸ hstrict 0 1 (by omega) (by omega) zero_lt_one)))
-        (nhdsWithin_le_nhds ((isOpen_preimage_lineMap_intrinsicInterior (h𝒴.subset_of_mem v₁.2.1)
-          (h𝒴.nonempty_of_mem v₁.2.1) v₁.2.2 hxQ hyQ).mem_nhds (by simpa [γ] using hxint))))).exists
+        (nhdsWithin_le_nhds ((isOpen_preimage_lineMap_intrinsicInterior
+            (h𝒴.subset_of_mem v₁.property.1)
+          (h𝒴.nonempty_of_mem v₁.property.1) v₁.property.2 hxQ hyQ).mem_nhds
+              (by simpa [γ] using hxint))))).exists
     exact heq_hit (by omega) ⟨h0eq ▸ ht1, ht2⟩ ht3
   have hlast : cells (L.length - 2) (by omega) = v₂ := by
     have h1eq : L[L.length - 1] = 1 := by rw [← List.getLast_eq_getElem hL_ne, hL_last]
@@ -810,8 +816,10 @@ theorem IsPolyhedralSubdivision.connected_subdivisionDualGraph {Q : Set E} (hQ :
     obtain ⟨t, ht1, ht2, ht3⟩ := (Filter.Eventually.and (self_mem_nhdsWithin (s := Iio (1 : ℝ)))
       (Filter.Eventually.and (nhdsWithin_le_nhds (Ioi_mem_nhds
         (h1eq ▸ hstrict (L.length - 2) (L.length - 1) (by omega) (by omega) (by omega))))
-        (nhdsWithin_le_nhds ((isOpen_preimage_lineMap_intrinsicInterior (h𝒴.subset_of_mem v₂.2.1)
-          (h𝒴.nonempty_of_mem v₂.2.1) v₂.2.2 hxQ hyQ).mem_nhds (by simpa [γ] using hyint))))).exists
+        (nhdsWithin_le_nhds ((isOpen_preimage_lineMap_intrinsicInterior
+            (h𝒴.subset_of_mem v₂.property.1)
+          (h𝒴.nonempty_of_mem v₂.property.1) v₂.property.2 hxQ hyQ).mem_nhds
+              (by simpa [γ] using hyint))))).exists
     exact heq_hit (by omega) ⟨ht2, h1eq' ▸ ht1⟩ ht3
   have hchain : ∀ k (hk : k + 1 < L.length),
       (subdivisionDualGraph 𝒴 e).Reachable (cells 0 (by omega)) (cells k hk) := fun k ↦ by
@@ -1388,7 +1396,7 @@ theorem exists_not_areTransverseSubdivisions_fin_two :
     ⟨C₁, (Finset.mem_filter.mp hC₁).1, (Finset.mem_filter.mp hC₁).2⟩
   let v₂ : {C : Set (Fin 2 → ℝ) // C ∈ 𝒴 ∧ affineDim C = 2} :=
     ⟨C₂, (Finset.mem_filter.mp hC₂).1, (Finset.mem_filter.mp hC₂).2⟩
-  have hQne : Q.Nonempty := (h𝒴.nonempty_of_mem v₁.2.1).mono (h𝒴.subset_of_mem v₁.2.1)
+  have hQne : Q.Nonempty := (h𝒴.nonempty_of_mem v₁.property.1).mono (h𝒴.subset_of_mem v₁.property.1)
   have hconn := h𝒴.connected_subdivisionDualGraph hQ hQne
   rw [hQdim] at hconn
   obtain ⟨p⟩ := hconn.preconnected v₁ v₂
@@ -1400,11 +1408,12 @@ theorem exists_not_areTransverseSubdivisions_fin_two :
     | nil => exact hab rfl
     | @cons _ w _ hadj _ =>
       obtain ⟨haw, hDne, hDdim⟩ := hadj
-      set D := a.1 ∩ w.1
-      have hD𝒴 : D ∈ 𝒴 := h𝒴.inter_mem a.2.1 w.2.1 hDne
+      set D := a.val ∩ w.val
+      have hD𝒴 : D ∈ 𝒴 := h𝒴.inter_mem a.property.1 w.property.1 hDne
       have hDcar : faceCarrier Q D = Q :=
-        h𝒴.faceCarrier_sharedFacet_eq_self hQ a.2.1 w.2.1 haw
-          (a.2.2.trans hQdim.symm) (w.2.2.trans hQdim.symm) hDne (hDdim.trans hQdim.symm)
+        h𝒴.faceCarrier_sharedFacet_eq_self hQ a.property.1 w.property.1 haw
+          (a.property.2.trans hQdim.symm) (w.property.2.trans hQdim.symm) hDne
+              (hDdim.trans hQdim.symm)
       obtain ⟨x, hxD⟩ := hDne.intrinsicInterior (h𝒴.isPolytope_of_mem hD𝒴).convex
       have hxQ : x ∈ intrinsicInterior ℝ Q := hDcar ▸
         intrinsicInterior_subset_intrinsicInterior_faceCarrier hQ (h𝒴.subset_of_mem hD𝒴) hxD

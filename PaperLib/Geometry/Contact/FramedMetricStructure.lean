@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Geometry.Contact.AlmostContactMetric
+public import PaperLib.Geometry.Contact.FramedMetric
 public import PaperLib.Geometry.Contact.SasakianSphere
 public import TauCeti.Geometry.Manifold.Riemannian.Prod.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Metric
@@ -10,26 +11,31 @@ import TauCeti.Geometry.Manifold.Riemannian.Gradient.NormedSpace
 import TauCeti.Geometry.Manifold.Riemannian.Sphere.Curvature
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Prod
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.VectorSpace
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 
 /-!
 # Metric Framed `f.pk`-Structures and Generalized `f.pk`-Space Forms
 
-Pointwise framed `f`-structures `(φ, ξ₁, …, ξₛ, η₁, …, ηₛ)`, pointwise and smooth metric
-`f.pk`-structures `(φ, ξ, η, g)`, conversion from almost contact metric manifolds (`s = 1`),
-Euclidean product stabilization `M × ℝᵏ` raising the number of structure vector fields from `s` to
-`s + k`, generalized `f.pk`-space forms with curvature-tensor evaluation identities along
-`φ`-sections and Reeb directions, and witnesses on `ℝ³`, odd round spheres `S²ⁿ⁺¹`, and `S³ × ℝ²`.
+Metric `f.pk`-structures built on the canonical pointwise and smooth `s`-framed `φ`-structure
+carriers `ContactGeometry.FramedPhiStructure` and `ContactGeometry.FramedMetricPhiStructure`
+from `PaperLib.Geometry.Contact.FramedMetric`, together with Euclidean product stabilization
+`M × ℝᵏ` raising the number of structure vector fields from `s` to `s + k`, generalized
+`f.pk`-space forms with curvature-tensor evaluation identities along `φ`-sections and Reeb
+directions, and witnesses on `ℝ³`, odd round spheres `S²ⁿ⁺¹`, and `S³ × ℝ²`.
 
 ## Main declarations
-- `FramedGeometry.PointwiseFramedStructure`: pointwise framed `f`-structure `(φ, ξ, η)` of rank
-  `s` on a real vector space `V`, with kernel/complementarity theory and
-  `toAlmostContactStructure`.
-- `FramedGeometry.PointwiseMetricFPKStructure`: metric compatibility
-  `⟪φ u, φ v⟫ = ⟪u, v⟫ - ∑ ηᵢ(u) ηᵢ(v)`, Reeb duality, skew-adjointness of `φ`, and the
+- `FramedGeometry.PointwiseFramedStructure`: alias for the canonical
+  `ContactGeometry.FramedPhiStructure s V` carrier, with `toAlmostContactStructure`,
+  `ofAlmostContactStructure`, and kernel/complementarity compatibility lemmas.
+- `FramedGeometry.PointwiseMetricFPKStructure`: bundled metric-compatible extension of
+  `ContactGeometry.FramedPhiStructure s V` with Reeb duality, skew-adjointness of `φ`, and the
   fundamental `2`-form.
-- `FramedGeometry.MetricFPKStructure`: smooth metric `f.pk`-manifold of rank `s`, with
-  `ofAlmostContactMetric` (`s = 1`) and Euclidean product stabilization `prodEuclidean`.
+- `FramedGeometry.MetricFPKStructure`: alias for the canonical smooth carrier
+  `ContactGeometry.FramedMetricPhiStructure s I M`, with `ofAlmostContactMetric` (`s = 1`) and
+  Euclidean product stabilization `prodEuclidean`.
 - `FramedGeometry.IsGeneralizedFPKSpaceForm`: generalized `f.pk`-space form curvature equation,
   sectional/Reeb evaluations (`curvatureTensor_φ_section`, `curvatureTensor_ξ_right`,
   `curvatureTensor_ξ_ξ`), `isGeneralizedFPKSpaceForm_prodEuclidean`,
@@ -38,6 +44,12 @@ Euclidean product stabilization `M × ℝᵏ` raising the number of structure ve
 - Witnesses: `isGeneralizedFPKSpaceForm_standardCosymplecticR3`,
   `isGeneralizedFPKSpaceForm_stdSphereSasakianStructure`, and
   `isGeneralizedFPKSpaceForm_stdSphere3_prodEuclidean2`.
+
+## References
+
+* Punam Gupta, Sanjay Kumar Singh, *Second Order parallel tensor on generalized f.pk-space form
+  and hypersurfaces of generalized f.pk-space form*, arXiv:2010.05548 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -53,169 +65,89 @@ namespace FramedGeometry
 
 section PointwiseFramed
 
-/-- A pointwise framed `f`-structure of rank `s` on a real vector space `V` consists of a
-`ℝ`-linear endomorphism `φ : V →ₗ[ℝ] V`, a family of characteristic vectors `ξ : Fin s → V`, and
-a family of dual `1`-forms `η : Fin s → Module.Dual ℝ V` satisfying `ηᵢ(ξⱼ) = δᵢⱼ`,
-`φ(φ v) = -v + ∑ i, ηᵢ(v) ξᵢ`, and `φ(ξᵢ) = 0`. -/
-structure PointwiseFramedStructure (V : Type*) (s : ℕ) [AddCommGroup V] [Module ℝ V] where
-  /-- The real-linear endomorphism `φ`. -/
-  φ : V →ₗ[ℝ] V
-  /-- The characteristic (Reeb) vectors `ξ i` for `i : Fin s`. -/
-  ξ : Fin s → V
-  /-- The dual `1`-forms `η i` for `i : Fin s`. -/
-  η : Fin s → Module.Dual ℝ V
-  /-- Duality normalization `η i (ξ j) = δᵢⱼ`. -/
-  η_ξ : ∀ i j : Fin s, η i (ξ j) = if i = j then 1 else 0
-  /-- Defining framed `f`-structure identity `φ (φ v) = -v + ∑ i, η i v • ξ i`. -/
-  φ_apply_φ : ∀ v : V, φ (φ v) = -v + ∑ i : Fin s, η i v • ξ i
-  /-- Kernel condition `φ (ξ i) = 0`. -/
-  φ_ξ : ∀ i : Fin s, φ (ξ i) = 0
+/-- Alias for the canonical pointwise `s`-framed `φ`-structure
+`ContactGeometry.FramedPhiStructure s V`. -/
+abbrev PointwiseFramedStructure (V : Type*) (s : ℕ) [AddCommGroup V] [Module ℝ V] : Type _ :=
+  ContactGeometry.FramedPhiStructure s V
 
 namespace PointwiseFramedStructure
 
 variable {V : Type*} {s : ℕ} [AddCommGroup V] [Module ℝ V]
 
-attribute [simp, grind =] PointwiseFramedStructure.η_ξ
-attribute [simp, grind =] PointwiseFramedStructure.φ_apply_φ
-attribute [simp, grind =] PointwiseFramedStructure.φ_ξ
-
 /-- Two pointwise framed `f`-structures with the same `φ`, `ξ`, and `η` are equal. -/
-@[ext]
 theorem ext {P₁ P₂ : PointwiseFramedStructure V s}
     (hφ : ∀ v, P₁.φ v = P₂.φ v) (hξ : ∀ i, P₁.ξ i = P₂.ξ i)
-    (hη : ∀ i v, P₁.η i v = P₂.η i v) : P₁ = P₂ := by
-  cases P₁
-  cases P₂
-  simp only [mk.injEq]
-  refine ⟨LinearMap.ext hφ, funext hξ, funext fun i ↦ LinearMap.ext (hη i)⟩
+    (hη : ∀ i v, P₁.η i v = P₂.η i v) : P₁ = P₂ :=
+  ContactGeometry.FramedPhiStructure.ext hφ hξ hη
 
 /-- Each `1`-form `η i` annihilates the image of `φ`: `η i (φ v) = 0`. -/
-@[simp, grind =]
 theorem η_φ (P : PointwiseFramedStructure V s) (i : Fin s) (v : V) :
-    P.η i (P.φ v) = 0 := by
-  have h1 : P.φ (P.φ (P.φ v)) = -P.φ v := by
-    rw [P.φ_apply_φ v, map_add, map_neg, map_sum]
-    simp
-  have h2 : P.φ (P.φ (P.φ v)) = -P.φ v + ∑ j : Fin s, P.η j (P.φ v) • P.ξ j :=
-    P.φ_apply_φ (P.φ v)
-  have hsum : ∑ j : Fin s, P.η j (P.φ v) • P.ξ j = 0 := by
-    have hadd := congrArg (fun x ↦ P.φ v + x) (h1.symm.trans h2)
-    simpa [add_assoc] using hadd.symm
-  have hη := congrArg (P.η i) hsum
-  simp only [map_sum, map_smul, smul_eq_mul, P.η_ξ, mul_ite, mul_one, mul_zero,
-    Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, map_zero] at hη
-  exact hη
+    P.η i (P.φ v) = 0 :=
+  ContactGeometry.FramedPhiStructure.η_φ P i v
 
 /-- The `f`-structure polynomial identity `φ³ + φ = 0`. -/
 theorem φ_cube_add_φ (P : PointwiseFramedStructure V s) (v : V) :
-    P.φ (P.φ (P.φ v)) + P.φ v = 0 := by
-  rw [P.φ_apply_φ v, map_add, map_neg, map_sum]
-  simp
+    P.φ (P.φ (P.φ v)) + P.φ v = 0 :=
+  ContactGeometry.FramedPhiStructure.φ_φ_φ_add_φ P v
 
 /-- The characteristic vectors `ξ : Fin s → V` are linearly independent over `ℝ`. -/
 theorem linearIndependent_ξ (P : PointwiseFramedStructure V s) :
-    LinearIndependent ℝ P.ξ := by
-  rw [Fintype.linearIndependent_iff]
-  intro c hc i
-  have hη := congrArg (P.η i) hc
-  simp only [map_sum, map_smul, smul_eq_mul, P.η_ξ, mul_ite, mul_one, mul_zero,
-    Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, map_zero] at hη
-  exact hη
+    LinearIndependent ℝ P.ξ :=
+  ContactGeometry.FramedPhiStructure.linearIndependent_ξ P
 
 /-- The kernel of `φ` equals the linear span of `{ξ i : i : Fin s}`. -/
 theorem ker_φ_eq_span_ξ (P : PointwiseFramedStructure V s) :
-    LinearMap.ker P.φ = Submodule.span ℝ (Set.range P.ξ) := by
-  apply le_antisymm
-  · intro v hv
-    rw [LinearMap.mem_ker] at hv
-    have h := P.φ_apply_φ v
-    rw [hv, map_zero, neg_add_eq_sub, eq_comm, sub_eq_zero] at h
-    rw [← h]
-    exact Submodule.sum_mem _ fun i _ ↦
-      Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
-  · rw [Submodule.span_le]
-    rintro v ⟨i, rfl⟩
-    exact P.φ_ξ i
+    LinearMap.ker P.φ = Submodule.span ℝ (Set.range P.ξ) :=
+  ContactGeometry.FramedPhiStructure.ker_φ P
 
 /-- Direct-sum decomposition `V = span {ξ i} ⊕ ⋂ i, ker (η i)`. -/
 theorem isCompl_span_ξ_iInf_ker_η (P : PointwiseFramedStructure V s) :
-    IsCompl (Submodule.span ℝ (Set.range P.ξ)) (⨅ i : Fin s, LinearMap.ker (P.η i)) := by
-  rw [isCompl_iff]
-  constructor
-  · rw [disjoint_iff, eq_bot_iff]
-    intro v hv
-    rw [Submodule.mem_inf] at hv
-    obtain ⟨c, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun ℝ).mp hv.1
-    have hc : ∀ i, c i = 0 := fun i ↦ by
-      have hv2 := hv.2
-      rw [Submodule.mem_iInf] at hv2
-      have hi := LinearMap.mem_ker.mp (hv2 i)
-      simpa [map_sum, map_smul, P.η_ξ] using hi
-    simp [hc]
-  · rw [codisjoint_iff, eq_top_iff]
-    intro v _
-    have hv : v = (∑ i : Fin s, P.η i v • P.ξ i) + (v - ∑ i : Fin s, P.η i v • P.ξ i) := by
-      abel
-    rw [hv]
-    refine Submodule.add_mem_sup ?_ ?_
-    · exact Submodule.sum_mem _ fun i _ ↦
-        Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
-    · rw [Submodule.mem_iInf]
-      intro k
-      rw [LinearMap.mem_ker, map_sub, map_sum]
-      simp [P.η_ξ]
+    IsCompl (Submodule.span ℝ (Set.range P.ξ)) (⨅ i : Fin s, LinearMap.ker (P.η i)) :=
+  ContactGeometry.FramedPhiStructure.isCompl_span_ξ_iInf_ker_η P
 
 /-- Convert a pointwise framed `f`-structure of rank `s = 1` to a
 `TauCeti.AlmostContactStructure`. -/
-def toAlmostContactStructure (P : PointwiseFramedStructure V s) (h1 : s = 1) :
-    TauCeti.AlmostContactStructure V where
-  φ := P.φ
-  ξ := P.ξ ⟨0, by omega⟩
-  η := P.η ⟨0, by omega⟩
-  η_ξ := by simp [P.η_ξ]
-  φ_apply_φ v := by
-    subst h1
-    simp
+@[expose] def toAlmostContactStructure (P : PointwiseFramedStructure V s) (h1 : s = 1) :
+    TauCeti.AlmostContactStructure V :=
+  (h1 ▸ P).toAlmostContact
 
 /-- Unfolding formula for `(P.toAlmostContactStructure h1).φ`. -/
 @[simp, grind =]
 theorem toAlmostContactStructure_φ (P : PointwiseFramedStructure V s) (h1 : s = 1) :
-    (P.toAlmostContactStructure h1).φ = P.φ := by rfl
+    (P.toAlmostContactStructure h1).φ = P.φ := by
+  subst h1; rfl
 
 /-- Unfolding formula for `(P.toAlmostContactStructure h1).ξ`. -/
 @[simp, grind =]
 theorem toAlmostContactStructure_ξ (P : PointwiseFramedStructure V s) (h1 : s = 1) :
-    (P.toAlmostContactStructure h1).ξ = P.ξ ⟨0, by omega⟩ := by rfl
+    (P.toAlmostContactStructure h1).ξ = P.ξ ⟨0, by omega⟩ := by
+  subst h1; rfl
 
 /-- Unfolding formula for `(P.toAlmostContactStructure h1).η`. -/
 @[simp, grind =]
 theorem toAlmostContactStructure_η (P : PointwiseFramedStructure V s) (h1 : s = 1) :
-    (P.toAlmostContactStructure h1).η = P.η ⟨0, by omega⟩ := by rfl
+    (P.toAlmostContactStructure h1).η = P.η ⟨0, by omega⟩ := by
+  subst h1; rfl
 
 /-- Convert a pointwise `TauCeti.AlmostContactStructure` to a rank-`1` framed `f`-structure. -/
-def ofAlmostContactStructure (S : TauCeti.AlmostContactStructure V) :
-    PointwiseFramedStructure V 1 where
-  φ := S.φ
-  ξ _ := S.ξ
-  η _ := S.η
-  η_ξ i j := by simp [Subsingleton.elim i j]
-  φ_apply_φ v := by simp
-  φ_ξ _ := S.φ_ξ
+@[expose] def ofAlmostContactStructure (S : TauCeti.AlmostContactStructure V) :
+    PointwiseFramedStructure V 1 :=
+  ContactGeometry.FramedPhiStructure.ofAlmostContact S
 
 /-- Unfolding formula for `(ofAlmostContactStructure S).φ`. -/
 @[simp, grind =]
 theorem ofAlmostContactStructure_φ (S : TauCeti.AlmostContactStructure V) :
-    (ofAlmostContactStructure S).φ = S.φ := by rfl
+    (ofAlmostContactStructure S).φ = S.φ := rfl
 
 /-- Unfolding formula for `(ofAlmostContactStructure S).ξ`. -/
 @[simp, grind =]
 theorem ofAlmostContactStructure_ξ (S : TauCeti.AlmostContactStructure V) (i : Fin 1) :
-    (ofAlmostContactStructure S).ξ i = S.ξ := by rfl
+    (ofAlmostContactStructure S).ξ i = S.ξ := rfl
 
 /-- Unfolding formula for `(ofAlmostContactStructure S).η`. -/
 @[simp, grind =]
 theorem ofAlmostContactStructure_η (S : TauCeti.AlmostContactStructure V) (i : Fin 1) :
-    (ofAlmostContactStructure S).η i = S.η := by rfl
+    (ofAlmostContactStructure S).η i = S.η := rfl
 
 end PointwiseFramedStructure
 
@@ -239,6 +171,11 @@ namespace PointwiseMetricFPKStructure
 
 variable {V : Type*} {s : ℕ} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
 
+/-- Alias for the underlying `PointwiseFramedStructure`. -/
+abbrev toPointwiseFramedStructure (P : PointwiseMetricFPKStructure V s) :
+    PointwiseFramedStructure V s :=
+  P.toFramedPhiStructure
+
 /-- Two pointwise metric `f.pk`-structures with the same `φ`, `ξ`, and `η` are equal. -/
 @[ext]
 theorem ext {P₁ P₂ : PointwiseMetricFPKStructure V s}
@@ -247,65 +184,54 @@ theorem ext {P₁ P₂ : PointwiseMetricFPKStructure V s}
   cases P₁
   cases P₂
   simp only [mk.injEq]
-  exact PointwiseFramedStructure.ext hφ hξ hη
+  exact ContactGeometry.FramedPhiStructure.ext hφ hξ hη
 
 /-- Metric duality `⟪u, ξ i⟫ = η i u`. -/
 @[simp, grind =]
 theorem inner_ξ_right (P : PointwiseMetricFPKStructure V s) (u : V) (i : Fin s) :
-    inner ℝ u (P.ξ i) = P.η i u := by
-  have h := P.inner_φ_φ u (P.ξ i)
-  simp only [P.φ_ξ, inner_zero_right, P.η_ξ, mul_ite, mul_one, mul_zero,
-    Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte] at h
-  linarith
+    inner ℝ u (P.ξ i) = P.η i u :=
+  ContactGeometry.FramedPhiStructure.IsMetricCompatible.inner_ξ_right P.inner_φ_φ u i
 
 /-- Metric duality `⟪ξ i, u⟫ = η i u`. -/
 @[simp, grind =]
 theorem inner_ξ_left (P : PointwiseMetricFPKStructure V s) (i : Fin s) (u : V) :
-    inner ℝ (P.ξ i) u = P.η i u := by
-  rw [real_inner_comm, P.inner_ξ_right]
+    inner ℝ (P.ξ i) u = P.η i u :=
+  ContactGeometry.FramedPhiStructure.IsMetricCompatible.inner_ξ_left P.inner_φ_φ i u
 
 /-- Orthonormality of the characteristic vectors: `⟪ξ i, ξ j⟫ = δᵢⱼ`. -/
 @[grind =]
 theorem inner_ξ_ξ (P : PointwiseMetricFPKStructure V s) (i j : Fin s) :
-    inner ℝ (P.ξ i) (P.ξ j) = if i = j then 1 else 0 := by
-  rw [P.inner_ξ_left, P.η_ξ]
+    inner ℝ (P.ξ i) (P.ξ j) = if i = j then 1 else 0 :=
+  ContactGeometry.FramedPhiStructure.IsMetricCompatible.inner_ξ_ξ P.inner_φ_φ i j
 
 /-- Each characteristic vector has unit norm: `‖ξ i‖ = 1`. -/
 @[simp, grind =]
-theorem norm_ξ (P : PointwiseMetricFPKStructure V s) (i : Fin s) : ‖P.ξ i‖ = 1 := by
-  have h : ‖P.ξ i‖ ^ 2 = 1 := by
-    rw [← real_inner_self_eq_norm_sq, P.inner_ξ_ξ]
-    simp
-  nlinarith [norm_nonneg (P.ξ i)]
+theorem norm_ξ (P : PointwiseMetricFPKStructure V s) (i : Fin s) : ‖P.ξ i‖ = 1 :=
+  ContactGeometry.FramedPhiStructure.IsMetricCompatible.norm_ξ P.inner_φ_φ i
 
 /-- Skew-adjointness of `φ`: `⟪φ u, v⟫ = -⟪u, φ v⟫`. -/
 theorem inner_φ_left (P : PointwiseMetricFPKStructure V s) (u v : V) :
-    inner ℝ (P.φ u) v = -inner ℝ u (P.φ v) := by
-  have h := P.inner_φ_φ u (P.φ v)
-  simp only [P.φ_apply_φ, P.η_φ, mul_zero, Finset.sum_const_zero, sub_zero, inner_add_right,
-    inner_neg_right, inner_sum, real_inner_smul_right, P.inner_ξ_right, add_zero] at h
-  linarith
+    inner ℝ (P.φ u) v = -inner ℝ u (P.φ v) :=
+  ContactGeometry.FramedPhiStructure.IsMetricCompatible.inner_φ_left P.inner_φ_φ u v
 
 /-- Skew-adjointness of `φ` in the right slot: `⟪u, φ v⟫ = -⟪φ u, v⟫`. -/
 theorem inner_φ_right (P : PointwiseMetricFPKStructure V s) (u v : V) :
-    inner ℝ u (P.φ v) = -inner ℝ (P.φ u) v := by
-  rw [P.inner_φ_left, neg_neg]
+    inner ℝ u (P.φ v) = -inner ℝ (P.φ u) v :=
+  ContactGeometry.FramedPhiStructure.IsMetricCompatible.inner_φ_right P.inner_φ_φ u v
 
 /-- Every vector `u` is orthogonal to `φ u`. -/
 @[simp, grind =]
 theorem inner_φ_self (P : PointwiseMetricFPKStructure V s) (u : V) :
-    inner ℝ (P.φ u) u = 0 := by
-  have h := P.inner_φ_left u u
-  rw [real_inner_comm] at h ⊢
-  linarith
+    inner ℝ (P.φ u) u = 0 :=
+  ContactGeometry.FramedPhiStructure.IsMetricCompatible.inner_φ_self P.inner_φ_φ u
 
 /-- The fundamental `2`-form `Φ(u, v) = ⟪u, φ v⟫` of a pointwise metric `f.pk`-structure. -/
-def fundamentalForm (P : PointwiseMetricFPKStructure V s) (u v : V) : ℝ :=
+@[expose] def fundamentalForm (P : PointwiseMetricFPKStructure V s) (u v : V) : ℝ :=
   inner ℝ u (P.φ v)
 
 /-- Unfolding lemma for `PointwiseMetricFPKStructure.fundamentalForm`. -/
 theorem fundamentalForm_def (P : PointwiseMetricFPKStructure V s) (u v : V) :
-    P.fundamentalForm u v = inner ℝ u (P.φ v) := by rfl
+    P.fundamentalForm u v = inner ℝ u (P.φ v) := rfl
 
 /-- Skew-symmetry of the fundamental `2`-form: `Φ(u, v) = -Φ(v, u)`. -/
 theorem fundamentalForm_skew (P : PointwiseMetricFPKStructure V s) (u v : V) :
@@ -320,21 +246,14 @@ end PointwiseMetric
 
 section SmoothMetricFPK
 
-/-- A smooth metric `f.pk`-structure of rank `s` on a smooth Riemannian manifold `(M, I)` assigns
-to each `x : M` a `PointwiseMetricFPKStructure (TangentSpace I x) s` such that every `ξ i` is
-smooth and `φ` preserves smooth vector fields. -/
-structure MetricFPKStructure
+/-- Alias for the canonical smooth Riemannian `s`-framed metric `φ`-structure
+`ContactGeometry.FramedMetricPhiStructure s I M`. -/
+abbrev MetricFPKStructure
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℝ E H)
     (M : Type*) [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-    [RiemannianBundle (fun x : M ↦ TangentSpace I x)] (s : ℕ) where
-  /-- The pointwise metric `f.pk`-structure on each tangent space. -/
-  toPointwise : ∀ x : M, PointwiseMetricFPKStructure (TangentSpace I x) s
-  /-- Smoothness of each characteristic vector field `ξ i`. -/
-  contMDiff_ξ : ∀ i : Fin s, CMDiff ∞ (T% fun x : M ↦ (toPointwise x).ξ i)
-  /-- Smoothness of the `(1, 1)`-tensor field `φ` on smooth vector fields. -/
-  contMDiff_φ_apply : ∀ ⦃X : Π x : M, TangentSpace I x⦄,
-    CMDiff ∞ (T% X) → CMDiff ∞ (T% fun x ↦ (toPointwise x).φ (X x))
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)] (s : ℕ) : Type _ :=
+  ContactGeometry.FramedMetricPhiStructure s I M
 
 namespace MetricFPKStructure
 
@@ -346,119 +265,121 @@ variable
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)] {s : ℕ}
 
+/-- The pointwise metric `f.pk`-structure on each tangent space. -/
+@[expose] def toPointwise (S : MetricFPKStructure I M s) (x : M) :
+    PointwiseMetricFPKStructure (TangentSpace I x) s :=
+  ⟨S.toFramedPhi x, ContactGeometry.FramedMetricPhiStructure.inner_φ_φ S x⟩
+
 /-- The `(1, 1)`-tensor field `φ` of a metric `f.pk`-structure at `x : M`. -/
-def φ (S : MetricFPKStructure I M s) (x : M) :
+@[expose] def φ (S : MetricFPKStructure I M s) (x : M) :
     TangentSpace I x →ₗ[ℝ] TangentSpace I x :=
-  (S.toPointwise x).φ
+  (S.toFramedPhi x).φ
 
 /-- The `i`-th characteristic vector field `ξ i` of a metric `f.pk`-structure. -/
-def ξ (S : MetricFPKStructure I M s) (i : Fin s) (x : M) : TangentSpace I x :=
-  (S.toPointwise x).ξ i
+@[expose] def ξ (S : MetricFPKStructure I M s) (i : Fin s) (x : M) : TangentSpace I x :=
+  (S.toFramedPhi x).ξ i
 
 /-- The `i`-th dual `1`-form `η i` of a metric `f.pk`-structure at `x : M`. -/
-def η (S : MetricFPKStructure I M s) (i : Fin s) (x : M) :
+@[expose] def η (S : MetricFPKStructure I M s) (i : Fin s) (x : M) :
     Module.Dual ℝ (TangentSpace I x) :=
-  (S.toPointwise x).η i
+  (S.toFramedPhi x).η i
 
 /-- Unfolding lemma for `MetricFPKStructure.φ`. -/
 theorem φ_def (S : MetricFPKStructure I M s) (x : M) :
-    S.φ x = (S.toPointwise x).φ := by rfl
+    S.φ x = (S.toPointwise x).φ := rfl
 
 /-- Unfolding lemma for `MetricFPKStructure.ξ`. -/
 theorem ξ_def (S : MetricFPKStructure I M s) (i : Fin s) (x : M) :
-    S.ξ i x = (S.toPointwise x).ξ i := by rfl
+    S.ξ i x = (S.toPointwise x).ξ i := rfl
 
 /-- Unfolding lemma for `MetricFPKStructure.η`. -/
 theorem η_def (S : MetricFPKStructure I M s) (i : Fin s) (x : M) :
-    S.η i x = (S.toPointwise x).η i := by rfl
+    S.η i x = (S.toPointwise x).η i := rfl
 
 /-- Two metric `f.pk`-structures with the same `(φ, ξ, η)` are equal. -/
-@[ext]
 theorem ext {S₁ S₂ : MetricFPKStructure I M s}
     (hφ : ∀ x u, S₁.φ x u = S₂.φ x u) (hξ : ∀ i x, S₁.ξ i x = S₂.ξ i x)
-    (hη : ∀ i x u, S₁.η i x u = S₂.η i x u) : S₁ = S₂ := by
-  cases S₁
-  cases S₂
-  simp only [mk.injEq]
-  funext x
-  exact PointwiseMetricFPKStructure.ext (hφ x) (fun i ↦ hξ i x) (fun i ↦ hη i x)
+    (hη : ∀ i x u, S₁.η i x u = S₂.η i x u) : S₁ = S₂ :=
+  ContactGeometry.FramedMetricPhiStructure.ext fun x ↦
+    ContactGeometry.FramedPhiStructure.ext (hφ x) (fun i ↦ hξ i x) (fun i ↦ hη i x)
 
 /-- Defining identity `φ (φ u) = -u + ∑ i, ηᵢ(u) ξᵢ`. -/
 @[simp, grind =]
 theorem φ_apply_φ (S : MetricFPKStructure I M s) (x : M) (u : TangentSpace I x) :
     S.φ x (S.φ x u) = -u + ∑ i : Fin s, S.η i x u • S.ξ i x :=
-  (S.toPointwise x).φ_apply_φ u
+  ContactGeometry.FramedMetricPhiStructure.φ_apply_φ S x u
 
 /-- Duality normalization `ηᵢ(ξⱼ) = δᵢⱼ`. -/
 @[simp, grind =]
 theorem η_ξ (S : MetricFPKStructure I M s) (i j : Fin s) (x : M) :
     S.η i x (S.ξ j x) = if i = j then 1 else 0 :=
-  (S.toPointwise x).η_ξ i j
+  ContactGeometry.FramedMetricPhiStructure.η_ξ S x i j
 
 /-- `φ` annihilates each characteristic vector `ξ i`. -/
 @[simp, grind =]
 theorem φ_ξ (S : MetricFPKStructure I M s) (i : Fin s) (x : M) :
     S.φ x (S.ξ i x) = 0 :=
-  (S.toPointwise x).φ_ξ i
+  ContactGeometry.FramedMetricPhiStructure.φ_ξ S x i
 
 /-- Each `1`-form `η i` annihilates the image of `φ`. -/
 @[simp, grind =]
 theorem η_φ (S : MetricFPKStructure I M s) (i : Fin s) (x : M) (u : TangentSpace I x) :
     S.η i x (S.φ x u) = 0 :=
-  (S.toPointwise x).η_φ i u
+  ContactGeometry.FramedMetricPhiStructure.η_φ S x i u
 
 /-- Metric compatibility `⟪φ u, φ v⟫ = ⟪u, v⟫ - ∑ i, ηᵢ(u) ηᵢ(v)`. -/
 theorem inner_φ_φ (S : MetricFPKStructure I M s) (x : M) (u v : TangentSpace I x) :
     inner ℝ (S.φ x u) (S.φ x v) = inner ℝ u v - ∑ i : Fin s, S.η i x u * S.η i x v :=
-  (S.toPointwise x).inner_φ_φ u v
+  ContactGeometry.FramedMetricPhiStructure.inner_φ_φ S x u v
 
 /-- Metric duality `⟪u, ξ i⟫ = η i u`. -/
 @[simp, grind =]
 theorem inner_ξ_right (S : MetricFPKStructure I M s) (x : M) (u : TangentSpace I x)
     (i : Fin s) : inner ℝ u (S.ξ i x) = S.η i x u :=
-  (S.toPointwise x).inner_ξ_right u i
+  ContactGeometry.FramedMetricPhiStructure.inner_ξ_right S x u i
 
 /-- Metric duality `⟪ξ i, u⟫ = η i u`. -/
 @[simp, grind =]
 theorem inner_ξ_left (S : MetricFPKStructure I M s) (x : M) (i : Fin s)
     (u : TangentSpace I x) : inner ℝ (S.ξ i x) u = S.η i x u :=
-  (S.toPointwise x).inner_ξ_left i u
+  ContactGeometry.FramedMetricPhiStructure.inner_ξ_left S x i u
 
 /-- Orthonormality of the characteristic vector fields: `⟪ξ i, ξ j⟫ = δᵢⱼ`. -/
 @[grind =]
 theorem inner_ξ_ξ (S : MetricFPKStructure I M s) (x : M) (i j : Fin s) :
     inner ℝ (S.ξ i x) (S.ξ j x) = if i = j then 1 else 0 :=
-  (S.toPointwise x).inner_ξ_ξ i j
+  ContactGeometry.FramedMetricPhiStructure.inner_ξ_ξ S x i j
 
 /-- Each characteristic vector field has unit norm: `‖ξ i x‖ = 1`. -/
 @[simp, grind =]
 theorem norm_ξ (S : MetricFPKStructure I M s) (x : M) (i : Fin s) :
     ‖S.ξ i x‖ = 1 :=
-  (S.toPointwise x).norm_ξ i
+  ContactGeometry.FramedMetricPhiStructure.norm_ξ S x i
 
 /-- Skew-adjointness of `φ`: `⟪φ u, v⟫ = -⟪u, φ v⟫`. -/
 theorem inner_φ_left (S : MetricFPKStructure I M s) (x : M) (u v : TangentSpace I x) :
     inner ℝ (S.φ x u) v = -inner ℝ u (S.φ x v) :=
-  (S.toPointwise x).inner_φ_left u v
+  ContactGeometry.FramedMetricPhiStructure.inner_φ_left S x u v
 
 /-- Skew-adjointness of `φ` in the right slot: `⟪u, φ v⟫ = -⟪φ u, v⟫`. -/
 theorem inner_φ_right (S : MetricFPKStructure I M s) (x : M) (u v : TangentSpace I x) :
     inner ℝ u (S.φ x v) = -inner ℝ (S.φ x u) v :=
-  (S.toPointwise x).inner_φ_right u v
+  ContactGeometry.FramedMetricPhiStructure.inner_φ_right S x u v
 
 /-- Every tangent vector `u` is orthogonal to `φ u`. -/
 @[simp, grind =]
 theorem inner_φ_self (S : MetricFPKStructure I M s) (x : M) (u : TangentSpace I x) :
     inner ℝ (S.φ x u) u = 0 :=
-  (S.toPointwise x).inner_φ_self u
+  ContactGeometry.FramedMetricPhiStructure.inner_φ_self S x u
 
 /-- The fundamental `2`-form `Φ(u, v) = ⟪u, φ v⟫` at `x : M`. -/
-def fundamentalForm (S : MetricFPKStructure I M s) (x : M) (u v : TangentSpace I x) : ℝ :=
+@[expose] def fundamentalForm (S : MetricFPKStructure I M s) (x : M)
+    (u v : TangentSpace I x) : ℝ :=
   (S.toPointwise x).fundamentalForm u v
 
 /-- Unfolding lemma for `MetricFPKStructure.fundamentalForm`. -/
 theorem fundamentalForm_def (S : MetricFPKStructure I M s) (x : M)
-    (u v : TangentSpace I x) : S.fundamentalForm x u v = inner ℝ u (S.φ x v) := by rfl
+    (u v : TangentSpace I x) : S.fundamentalForm x u v = inner ℝ u (S.φ x v) := rfl
 
 /-- Skew-symmetry of the fundamental `2`-form: `Φ(u, v) = -Φ(v, u)`. -/
 theorem fundamentalForm_skew (S : MetricFPKStructure I M s) (x : M)
@@ -478,41 +399,32 @@ theorem contMDiff_φ_apply' (S : MetricFPKStructure I M s) {X : Π x : M, Tangen
 /-- Smoothness of `x ↦ S.η i x (X x)` for any smooth vector field `X`. -/
 theorem contMDiff_η_apply [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
     (S : MetricFPKStructure I M s) (i : Fin s) {X : Π x : M, TangentSpace I x}
-    (hX : CMDiff ∞ (T% X)) : ContMDiff I 𝓘(ℝ) ∞ (fun x ↦ S.η i x (X x)) := by
-  have hfun : (fun x ↦ S.η i x (X x)) = fun x ↦ inner ℝ (X x) (S.ξ i x) :=
-    funext fun x ↦ (S.inner_ξ_right x (X x) i).symm
-  rw [hfun]
-  exact ContMDiff.inner_bundle (IB := I) (F := E) (E := fun y : M ↦ TangentSpace I y) hX
-    (S.contMDiff_ξ' i)
+    (hX : CMDiff ∞ (T% X)) : ContMDiff I 𝓘(ℝ) ∞ (fun x ↦ S.η i x (X x)) :=
+  ContactGeometry.FramedMetricPhiStructure.contMDiff_η_apply S i hX
 
 /-- Construct a rank-`1` smooth metric `f.pk`-structure from an almost contact metric
 structure. -/
-def ofAlmostContactMetric (S : TauCeti.Manifold.AlmostContactMetricStructure I M) :
-    MetricFPKStructure I M 1 where
-  toPointwise x :=
-    { toPointwiseFramedStructure := PointwiseFramedStructure.ofAlmostContactStructure
-        (S.toAlmostContact x)
-      inner_φ_φ u v := by simpa using S.inner_φ_φ x u v }
-  contMDiff_ξ _ := S.contMDiff_ξ
-  contMDiff_φ_apply _ hX := S.contMDiff_φ_apply hX
+@[expose] def ofAlmostContactMetric (S : TauCeti.Manifold.AlmostContactMetricStructure I M) :
+    MetricFPKStructure I M 1 :=
+  ContactGeometry.FramedMetricPhiStructure.ofAlmostContactMetric S
 
 /-- Evaluation of `(ofAlmostContactMetric S).φ`. -/
 @[simp, grind =]
 theorem ofAlmostContactMetric_φ (S : TauCeti.Manifold.AlmostContactMetricStructure I M)
     (x : M) (u : TangentSpace I x) :
-    (ofAlmostContactMetric S).φ x u = S.φ x u := by rfl
+    (ofAlmostContactMetric S).φ x u = S.φ x u := rfl
 
 /-- Evaluation of `(ofAlmostContactMetric S).ξ`. -/
 @[simp, grind =]
 theorem ofAlmostContactMetric_ξ (S : TauCeti.Manifold.AlmostContactMetricStructure I M)
     (i : Fin 1) (x : M) :
-    (ofAlmostContactMetric S).ξ i x = S.ξ x := by rfl
+    (ofAlmostContactMetric S).ξ i x = S.ξ x := rfl
 
 /-- Evaluation of `(ofAlmostContactMetric S).η`. -/
 @[simp, grind =]
 theorem ofAlmostContactMetric_η (S : TauCeti.Manifold.AlmostContactMetricStructure I M)
     (i : Fin 1) (x : M) (u : TangentSpace I x) :
-    (ofAlmostContactMetric S).η i x u = S.η x u := by rfl
+    (ofAlmostContactMetric S).η i x u = S.η x u := rfl
 
 end API
 
@@ -711,6 +623,54 @@ private theorem contMDiff_prodEuclidean_ξ (S : MetricFPKStructure I M s) (k : �
       rfl
     exact congrArg (TotalSpace.mk' (E × EuclideanSpace ℝ (Fin k)) p) hpt
 
+private def prodFramedPhi (S : MetricFPKStructure I M s) (k : ℕ)
+    (p : M × EuclideanSpace ℝ (Fin k)) :
+    ContactGeometry.FramedPhiStructure (s + k)
+      (TangentSpace (I.prod 𝓘(ℝ, EuclideanSpace ℝ (Fin k))) p) where
+  φ := prodPhi S p
+  ξ := prodXi S p
+  η := prodEta S p
+  η_ξ a b := by
+    refine Fin.addCases (fun i ↦ ?_) (fun j ↦ ?_) a <;>
+      refine Fin.addCases (fun i' ↦ ?_) (fun j' ↦ ?_) b
+    · simp only [prodEta_left, prodXi_left, S.η_ξ, Fin.castAdd_inj]
+    · have hne : Fin.castAdd k i ≠ Fin.natAdd s j' := fun h ↦ by
+        have := congrArg Fin.val h
+        simp at this
+        omega
+      simp only [prodEta_left, prodXi_right, map_zero, hne, ↓reduceIte]
+    · have hne : Fin.natAdd s j ≠ Fin.castAdd k i' := fun h ↦ by
+        have := congrArg Fin.val h
+        simp at this
+        omega
+      simp only [prodEta_right, prodXi_left, map_zero, PiLp.zero_apply, hne, ↓reduceIte]
+    · simp only [prodEta_right, prodXi_right, ContinuousLinearEquiv.apply_symm_apply,
+        Fin.natAdd_inj]
+      change (EuclideanSpace.single j' (1 : ℝ) : EuclideanSpace ℝ (Fin k)) j =
+        if j = j' then 1 else 0
+      simp
+  φ_ξ a := by
+    apply (TauCeti.Manifold.tangentSpaceProdEquiv p).injective
+    rw [prodPhi_apply]
+    refine Fin.addCases (fun i ↦ ?_) (fun j ↦ ?_) a
+    · rw [prodXi_left]
+      simp only [S.φ_ξ, map_zero]
+      rfl
+    · rw [prodXi_right]
+      simp only [map_zero]
+      rfl
+  φ_apply_φ w := by
+    apply (TauCeti.Manifold.tangentSpaceProdEquiv p).injective
+    rw [prodPhi_apply, prodPhi_apply, map_add, map_neg, map_sum,
+      S.φ_apply_φ, Fin.sum_univ_add]
+    simp only [prodEta_left, prodXi_left, prodEta_right, prodXi_right,
+      map_smul, Prod.smul_mk, smul_zero]
+    apply Prod.ext
+    · simp only [Prod.fst_add, Prod.fst_neg, Prod.fst_sum, Finset.sum_const_zero, add_zero]
+    · simp only [Prod.snd_add, Prod.snd_neg, Prod.snd_sum, Finset.sum_const_zero, zero_add]
+      simp_rw [← map_smul]
+      rw [← map_sum, sum_single_fin, ContinuousLinearEquiv.symm_apply_apply, neg_add_cancel]
+
 /-- Euclidean product stabilization: given a smooth metric `f.pk`-manifold `(M, S)` of rank `s`
 and `k : ℕ`, the Riemannian product `M × EuclideanSpace ℝ (Fin k)` inherits a canonical smooth
 metric `f.pk`-structure of rank `s + k`, extending `φ` by `0` on the Euclidean factor and
@@ -718,68 +678,27 @@ extending `ξ, η` by the standard orthonormal frame of `EuclideanSpace ℝ (Fin
 def prodEuclidean (S : MetricFPKStructure I M s) (k : ℕ) :
     MetricFPKStructure (I.prod 𝓘(ℝ, EuclideanSpace ℝ (Fin k)))
       (M × EuclideanSpace ℝ (Fin k)) (s + k) where
-  toPointwise p :=
-    { φ := prodPhi S p
-      ξ := prodXi S p
-      η := prodEta S p
-      η_ξ a b := by
-        refine Fin.addCases (fun i ↦ ?_) (fun j ↦ ?_) a <;>
-          refine Fin.addCases (fun i' ↦ ?_) (fun j' ↦ ?_) b
-        · simp only [prodEta_left, prodXi_left, S.η_ξ, Fin.castAdd_inj]
-        · have hne : Fin.castAdd k i ≠ Fin.natAdd s j' := fun h ↦ by
-            have := congrArg Fin.val h
-            simp at this
-            omega
-          simp only [prodEta_left, prodXi_right, map_zero, hne, ↓reduceIte]
-        · have hne : Fin.natAdd s j ≠ Fin.castAdd k i' := fun h ↦ by
-            have := congrArg Fin.val h
-            simp at this
-            omega
-          simp only [prodEta_right, prodXi_left, map_zero, PiLp.zero_apply, hne, ↓reduceIte]
-        · simp only [prodEta_right, prodXi_right, ContinuousLinearEquiv.apply_symm_apply,
-            Fin.natAdd_inj]
-          change (EuclideanSpace.single j' (1 : ℝ) : EuclideanSpace ℝ (Fin k)) j =
-            if j = j' then 1 else 0
-          simp
-      φ_apply_φ w := by
-        apply (TauCeti.Manifold.tangentSpaceProdEquiv p).injective
-        rw [prodPhi_apply, prodPhi_apply, map_add, map_neg, map_sum,
-          S.φ_apply_φ, Fin.sum_univ_add]
-        simp only [prodEta_left, prodXi_left, prodEta_right, prodXi_right,
-          map_smul, Prod.smul_mk, smul_zero]
-        apply Prod.ext
-        · simp only [Prod.fst_add, Prod.fst_neg, Prod.fst_sum, Finset.sum_const_zero, add_zero]
-        · simp only [Prod.snd_add, Prod.snd_neg, Prod.snd_sum, Finset.sum_const_zero, zero_add]
-          simp_rw [← map_smul]
-          rw [← map_sum, sum_single_fin, ContinuousLinearEquiv.symm_apply_apply, neg_add_cancel]
-      φ_ξ a := by
-        apply (TauCeti.Manifold.tangentSpaceProdEquiv p).injective
-        rw [prodPhi_apply]
-        refine Fin.addCases (fun i ↦ ?_) (fun j ↦ ?_) a
-        · rw [prodXi_left]
-          simp only [S.φ_ξ, map_zero]
-          rfl
-        · rw [prodXi_right]
-          simp only [map_zero]
-          rfl
-      inner_φ_φ w₁ w₂ := by
-        rw [TauCeti.Manifold.inner_tangentSpace_prod, prodPhi_apply, prodPhi_apply,
-          inner_zero_right, add_zero, S.inner_φ_φ,
-          TauCeti.Manifold.inner_tangentSpace_prod, Fin.sum_univ_add]
-        simp only [prodEta_left, prodEta_right]
-        have hRk : inner ℝ (TauCeti.Manifold.tangentSpaceProdEquiv p w₁).2
-            (TauCeti.Manifold.tangentSpaceProdEquiv p w₂).2 =
-            ∑ j : Fin k,
-              (tangentSpaceCastModel 𝓘(ℝ, EuclideanSpace ℝ (Fin k)) p.2
-                (TauCeti.Manifold.tangentSpaceProdEquiv p w₁).2) j *
-              (tangentSpaceCastModel 𝓘(ℝ, EuclideanSpace ℝ (Fin k)) p.2
-                (TauCeti.Manifold.tangentSpaceProdEquiv p w₂).2) j := by
-          rw [TauCeti.Manifold.inner_tangentSpace_vectorSpace]
-          simp [NormedSpace.fromTangentSpace, PiLp.inner_apply, mul_comm]
-        rw [hRk]
-        ring }
+  toFramedPhi := prodFramedPhi S k
   contMDiff_ξ a := contMDiff_prodEuclidean_ξ S k a
   contMDiff_φ_apply _ hX := contMDiff_prodEuclidean_φ S k hX
+  inner_φ_φ p w₁ w₂ := by
+    change inner ℝ (prodPhi S p w₁) (prodPhi S p w₂) =
+      inner ℝ w₁ w₂ - ∑ a : Fin (s + k), prodEta S p a w₁ * prodEta S p a w₂
+    rw [TauCeti.Manifold.inner_tangentSpace_prod, prodPhi_apply, prodPhi_apply,
+      inner_zero_right, add_zero, MetricFPKStructure.inner_φ_φ S,
+      TauCeti.Manifold.inner_tangentSpace_prod, Fin.sum_univ_add]
+    simp only [prodEta_left, prodEta_right]
+    have hRk : inner ℝ (TauCeti.Manifold.tangentSpaceProdEquiv p w₁).2
+        (TauCeti.Manifold.tangentSpaceProdEquiv p w₂).2 =
+        ∑ j : Fin k,
+          (tangentSpaceCastModel 𝓘(ℝ, EuclideanSpace ℝ (Fin k)) p.2
+            (TauCeti.Manifold.tangentSpaceProdEquiv p w₁).2) j *
+          (tangentSpaceCastModel 𝓘(ℝ, EuclideanSpace ℝ (Fin k)) p.2
+            (TauCeti.Manifold.tangentSpaceProdEquiv p w₂).2) j := by
+      rw [TauCeti.Manifold.inner_tangentSpace_vectorSpace]
+      simp [NormedSpace.fromTangentSpace, PiLp.inner_apply, mul_comm]
+    rw [hRk]
+    ring
 
 /-- Component formula for `(S.prodEuclidean k).φ`. -/
 theorem prodEuclidean_φ (S : MetricFPKStructure I M s) (k : ℕ)
@@ -1192,7 +1111,7 @@ theorem isGeneralizedFPKSpaceForm_standardCosymplecticR3 :
   contMDiff_F _ _ := contMDiff_const
   curvatureTensor_eq x u v w := by
     rw [TauCeti.Manifold.curvatureTensor_leviCivitaConnection_model_space]
-    simp
+    simp only [LinearMap.zero_apply, zero_smul, Finset.sum_const_zero, add_zero]
 
 attribute [local instance] TauCeti.finrank_euclideanSpace_fin_succ_fact
 

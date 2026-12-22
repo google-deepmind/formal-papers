@@ -136,14 +136,14 @@ instance instOnePRegularSet [Fact p.Prime] : One (pRegularSet p G) :=
 
 /-- Group inversion on $G^0$. -/
 instance instInvPRegularSet : Inv (pRegularSet p G) :=
-  ⟨fun g ↦ ⟨g.1⁻¹, isPRegularElem_inv_iff.mpr g.2⟩⟩
+  ⟨fun g ↦ ⟨g.val⁻¹, isPRegularElem_inv_iff.mpr g.property⟩⟩
 
 @[simp, grind =] theorem val_inv_pRegularSet (g : pRegularSet p G) :
-    ((g⁻¹ : pRegularSet p G) : G) = g.1⁻¹ := (rfl)
+    ((g⁻¹ : pRegularSet p G) : G) = g.val⁻¹ := (rfl)
 
 /-- Inversion on $G^0$ is involutive. -/
 instance instInvolutiveInvPRegularSet : InvolutiveInv (pRegularSet p G) :=
-  ⟨fun g ↦ Subtype.ext (inv_inv g.1)⟩
+  ⟨fun g ↦ Subtype.ext (inv_inv g.val)⟩
 
 /-- If $G \⧸ H$ is a $p$-group, the $p$-regular locus $G^0$ is contained in $H$. -/
 theorem pRegularSet_subset_of_isPGroup_quotient [Fact p.Prime] {H : Subgroup G} [H.Normal]
@@ -172,7 +172,8 @@ variable (p : ℕ) (K G : Type*) [Semifield K] [Group G] [Fintype G]
 noncomputable def pRegularPairing : LinearMap.BilinForm K (pRegularSet p G → K) :=
   LinearMap.mk₂ K
     (fun f₁ f₂ ↦ (Nat.card G : K)⁻¹ * ∑ g ∈ (pRegularFinset p G).attach,
-      f₁ ⟨g.1, mem_pRegularFinset.mp g.2⟩ * f₂ (⟨g.1, mem_pRegularFinset.mp g.2⟩)⁻¹)
+      f₁ ⟨g.val, mem_pRegularFinset.mp g.property⟩ * f₂
+          (⟨g.val, mem_pRegularFinset.mp g.property⟩)⁻¹)
     (fun _ _ _ ↦ by simp [add_mul, Finset.sum_add_distrib, mul_add])
     (fun _ _ _ ↦ by simp [Finset.mul_sum, mul_left_comm, mul_assoc])
     (fun _ _ _ ↦ by simp [mul_add, Finset.sum_add_distrib])
@@ -181,7 +182,8 @@ variable {p K G}
 /-- Defining formula for `MonoidAlgebra.pRegularPairing`. -/
 theorem pRegularPairing_apply (f₁ f₂ : pRegularSet p G → K) :
     pRegularPairing p K G f₁ f₂ = (Nat.card G : K)⁻¹ * ∑ g ∈ (pRegularFinset p G).attach,
-      f₁ ⟨g.1, mem_pRegularFinset.mp g.2⟩ * f₂ (⟨g.1, mem_pRegularFinset.mp g.2⟩)⁻¹ := (rfl)
+      f₁ ⟨g.val, mem_pRegularFinset.mp g.property⟩ * f₂
+          (⟨g.val, mem_pRegularFinset.mp g.property⟩)⁻¹ := (rfl)
 
 @[simp] theorem pRegularPairing_comp_subtype (h₁ h₂ : G → K) :
     pRegularPairing p K G (h₁ ∘ Subtype.val) (h₂ ∘ Subtype.val) =
@@ -197,8 +199,8 @@ theorem pRegularPairing_symm (f₁ f₂ : pRegularSet p G → K) :
   refine Finset.sum_bij (fun g _ ↦ e g) (fun _ _ ↦ Finset.mem_attach _ _)
     (fun _ _ _ _ h ↦ e.injective h)
     (fun b _ ↦ ⟨e.symm b, Finset.mem_attach _ _, e.apply_symm_apply b⟩) fun g _ ↦ ?_
-  have hinv : (⟨(e g).1, mem_pRegularFinset.mp (e g).2⟩ : pRegularSet p G)⁻¹ =
-      ⟨g.1, mem_pRegularFinset.mp g.2⟩ := Subtype.ext (inv_inv g.1)
+  have hinv : (⟨(e g).val, mem_pRegularFinset.mp (e g).property⟩ : pRegularSet p G)⁻¹ =
+      ⟨g.val, mem_pRegularFinset.mp g.property⟩ := Subtype.ext (inv_inv g.val)
   rw [hinv, mul_comm]; rfl
 
 /-- Pointwise multiplication by $u$ with $u(g)\,u(g^{-1}) = 1$ preserves `pRegularPairing`. -/
@@ -207,7 +209,7 @@ theorem pRegularPairing_mul_of_mul_inv_eq_one {u : pRegularSet p G → K}
     pRegularPairing p K G (u * f₁) (u * f₂) = pRegularPairing p K G f₁ f₂ := by
   rw [pRegularPairing_apply, pRegularPairing_apply]; congr 1
   refine Finset.sum_congr rfl fun g _ ↦ ?_
-  let g' : pRegularSet p G := ⟨g.1, mem_pRegularFinset.mp g.2⟩
+  let g' : pRegularSet p G := ⟨g.val, mem_pRegularFinset.mp g.property⟩
   change (u g' * f₁ g') * (u g'⁻¹ * f₂ g'⁻¹) = f₁ g' * f₂ g'⁻¹
   rw [show (u g' * f₁ g') * (u g'⁻¹ * f₂ g'⁻¹) = (u g' * u g'⁻¹) * (f₁ g' * f₂ g'⁻¹) by ac_rfl,
     hu g', one_mul]
@@ -571,32 +573,33 @@ variable {p : ℕ} {R K F G : Type u} [CommRing R] [IsDomain R] [IsDiscreteValua
 noncomputable def brauerCharacterK0 :
     ExactK0 (finiteModulesExactStructure F[G]) →+* (pRegularSet p G → K) :=
   RingHom.pi fun g ↦
-    let H := Subgroup.zpowers g.1; let _ : Finite H := g.2.finite_zpowers
-    (Pi.evalRingHom (fun _ : H ↦ K) ⟨g.1, Subgroup.mem_zpowers g.1⟩).comp <|
+    let H := Subgroup.zpowers g.val; let _ : Finite H := g.property.finite_zpowers
+    (Pi.evalRingHom (fun _ : H ↦ K) ⟨g.val, Subgroup.mem_zpowers g.val⟩).comp <|
       (groupAlgebraCharacterK0 K H).comp <|
-        (pRegularLiftRingEquiv (K := K) hπ_surj hπ_ker g.2.not_dvd_natCard_zpowers).toRingHom.comp
+        (pRegularLiftRingEquiv (K :=
+            K) hπ_surj hπ_ker g.property.not_dvd_natCard_zpowers).toRingHom.comp
           (resK0RingHom F H.subtype)
 
 private lemma brauerCharacterK0_eq_pRegularLiftRingEquiv
     (x : ExactK0 (finiteModulesExactStructure F[G])) (g : pRegularSet p G) :
-    let H := Subgroup.zpowers g.1; let _ : Finite H := g.2.finite_zpowers
+    let H := Subgroup.zpowers g.val; let _ : Finite H := g.property.finite_zpowers
     brauerCharacterK0 (p := p) (K := K) hπ_surj hπ_ker x g =
       groupAlgebraCharacterK0 K H
-        (pRegularLiftRingEquiv (K := K) hπ_surj hπ_ker g.2.not_dvd_natCard_zpowers
-          (resK0 F H.subtype x)) ⟨g.1, Subgroup.mem_zpowers g.1⟩ := by
+        (pRegularLiftRingEquiv (K := K) hπ_surj hπ_ker g.property.not_dvd_natCard_zpowers
+          (resK0 F H.subtype x)) ⟨g.val, Subgroup.mem_zpowers g.val⟩ := by
   simp only [brauerCharacterK0, RingHom.pi_apply, RingHom.comp_apply, Pi.evalRingHom_apply,
     RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, coe_resK0RingHom]
 
 /-- Explicit cyclic-lift formula for `TauCeti.brauerCharacterK0`. -/
 theorem brauerCharacterK0_apply (x : ExactK0 (finiteModulesExactStructure F[G]))
     (g : pRegularSet p G) :
-    let H := Subgroup.zpowers g.1; let _ : Finite H := g.2.finite_zpowers
+    let H := Subgroup.zpowers g.val; let _ : Finite H := g.property.finite_zpowers
     have _ : NeZero (Nat.card H : F) :=
-      ⟨(CharP.cast_eq_zero_iff F p _).not.mpr g.2.not_dvd_natCard_zpowers⟩
+      ⟨(CharP.cast_eq_zero_iff F p _).not.mpr g.property.not_dvd_natCard_zpowers⟩
     brauerCharacterK0 (p := p) (K := K) hπ_surj hπ_ker x g =
       groupAlgebraCharacterK0 K H (brauerLiftK0 (K := K) hπ_surj hπ_ker
         ((cartanLinearEquivK0 F H).symm (resK0 F H.subtype x)))
-        ⟨g.1, Subgroup.mem_zpowers g.1⟩ := by
+        ⟨g.val, Subgroup.mem_zpowers g.val⟩ := by
   rw [brauerCharacterK0_eq_pRegularLiftRingEquiv, pRegularLiftRingEquiv_apply]; rfl
 
 /-- **Brauer character** $\varphi_M : G^0 \to K$ of a finitely generated left $F[G]$-module $M$. -/
@@ -612,8 +615,9 @@ theorem brauerCharacter_def (M : FGModuleCat.{u} F[G]) :
 @[simp, grind =] theorem brauerCharacterK0_apply_one
     (x : ExactK0 (finiteModulesExactStructure F[G])) :
     brauerCharacterK0 (p := p) (K := K) hπ_surj hπ_ker x 1 = (finrankK0 F F[G] x : K) := by
-  let H := Subgroup.zpowers (1 : G); let _ : Finite H := (1 : pRegularSet p G).2.finite_zpowers
-  have hH : ¬ p ∣ Nat.card H := (1 : pRegularSet p G).2.not_dvd_natCard_zpowers
+  let H := Subgroup.zpowers (1 : G); let _ : Finite H :=
+      (1 : pRegularSet p G).property.finite_zpowers
+  have hH : ¬ p ∣ Nat.card H := (1 : pRegularSet p G).property.not_dvd_natCard_zpowers
   let z := pRegularLiftRingEquiv (K := K) hπ_surj hπ_ker hH (resK0 F H.subtype x)
   rw [brauerCharacterK0_eq_pRegularLiftRingEquiv]
   change groupAlgebraCharacterK0 K H z (1 : H) = _
@@ -669,7 +673,7 @@ theorem brauerCharacter_conj (M : FGModuleCat.{u} F[G]) (x g : G) (hg : IsPRegul
 @[simp, grind =] theorem brauerCharacterK0_decompositionMapK0
     (z : ExactK0 (finiteModulesExactStructure K[G])) (g : pRegularSet p G) :
     brauerCharacterK0 (p := p) (K := K) hπ_surj hπ_ker
-        (decompositionMapK0 (K := K) hπ_surj hπ_ker z) g = groupAlgebraCharacterK0 K G z g.1 := by
+        (decompositionMapK0 (K := K) hπ_surj hπ_ker z) g = groupAlgebraCharacterK0 K G z g.val := by
   rw [brauerCharacterK0_eq_pRegularLiftRingEquiv, ← decompositionMapK0_resK0,
     pRegularLiftRingEquiv_apply, pRegularLiftK0_decompositionMapK0,
     groupAlgebraCharacterK0_resK0]; rfl
@@ -682,12 +686,13 @@ theorem character_eq_sum_decompositionMatrix_mul_brauerCharacter {J I : Type*} [
     (let _ : Module K (V r).obj := Module.restrictScalars K K[G] (V r).obj
     have _ : IsScalarTower K K[G] (V r).obj := IsScalarTower.restrictScalars K K[G] (V r).obj
     have _ : Module.Finite K (V r).obj := .trans K[G] (V r).obj
-    (_root_.Representation.ofModule' (k := K) (G := G) (V r).obj).character g.1) =
+    (_root_.Representation.ofModule' (k := K) (G := G) (V r).obj).character g.val) =
       ∑ i, (decompositionMatrix V S hπ_surj hπ_ker r i : K) *
         brauerCharacter (p := p) (K := K) hπ_surj hπ_ker (S i) g := by
   let _ : Module K (V r).obj := Module.restrictScalars K K[G] (V r).obj
   have : IsScalarTower K K[G] (V r).obj := IsScalarTower.restrictScalars K K[G] (V r).obj
-  have : Module.Finite K[G] (V r).obj := (V r).2; have : Module.Finite K (V r).obj := .trans K[G] _
+  have : Module.Finite K[G] (V r).obj := (V r).property; have : Module.Finite K (V r).obj :=
+      .trans K[G] _
   let W : FDRep K G := FDRep.of (_root_.Representation.ofModule' (k := K) (G := G) (V r).obj)
   let _ : Module.Finite K[G] (_root_.Representation.asModule W.ρ) :=
     Module.Finite.of_restrictScalars_finite K K[G] _
@@ -695,8 +700,8 @@ theorem character_eq_sum_decompositionMatrix_mul_brauerCharacter {J I : Type*} [
     rw [fdRepK0RingEquiv_of]
     exact ExactK0.of_congr
       (TauCeti.Representation.ofModule'AsModuleEquiv (V r).obj).toFGModuleCatIso
-  have hch : (_root_.Representation.ofModule' (k := K) (G := G) (V r).obj).character g.1 =
-      groupAlgebraCharacterK0 K G (ExactK0.of (V r)) g.1 := by
+  have hch : (_root_.Representation.ofModule' (k := K) (G := G) (V r).obj).character g.val =
+      groupAlgebraCharacterK0 K G (ExactK0.of (V r)) g.val := by
     rw [← hW, groupAlgebraCharacterK0_fdRepK0RingEquiv_of]; rfl
   rw [hch, ← brauerCharacterK0_decompositionMapK0 (p := p) hπ_surj hπ_ker,
     decompositionMapK0_of_eq_sum V S hSnoniso hSexhaustive hπ_surj hπ_ker r, map_sum,
@@ -709,7 +714,7 @@ theorem character_fdRep_eq_sum_brauerCharacter {I : Type*} [Fintype I] [IsArtini
     (V : FDRep K G) (S : I → FGModuleCat.{u} F[G]) [∀ i, IsSimpleModule F[G] (S i)]
     (hSnoniso : Pairwise fun i j ↦ IsEmpty ((S i : Type u) ≃ₗ[F[G]] S j))
     (hSexhaustive : IsExhaustiveSimpleFamily S) (g : pRegularSet p G) :
-    V.character g.1 = ∑ i,
+    V.character g.val = ∑ i,
       (jordanHolderCoordinate F[G] (S i) (decompositionMapK0 (K := K) hπ_surj hπ_ker
         (fdRepK0RingEquiv K G (ExactK0.of V))) : K) *
         brauerCharacter (p := p) (K := K) hπ_surj hπ_ker (S i) g := by
@@ -718,7 +723,7 @@ theorem character_fdRep_eq_sum_brauerCharacter {I : Type*} [Fintype I] [IsArtini
   let Vfam : Unit → FGModuleCat.{u} K[G] :=
     fun _ ↦ FGModuleCat.of K[G] (_root_.Representation.asModule V.ρ)
   conv_lhs =>
-    rw [← congrFun (groupAlgebraCharacterK0_fdRepK0RingEquiv_of V) g.1,
+    rw [← congrFun (groupAlgebraCharacterK0_fdRepK0RingEquiv_of V) g.val,
       ← brauerCharacterK0_decompositionMapK0 (p := p) hπ_surj hπ_ker, fdRepK0RingEquiv_of,
       decompositionMapK0_of_eq_sum Vfam S hSnoniso hSexhaustive hπ_surj hπ_ker (),
       map_sum, Finset.sum_apply]
@@ -745,25 +750,25 @@ theorem brauerCharacter_tensor_fdRep (V W : FDRep F G) (g : pRegularSet p G) :
     (y : ExactK0 (finiteModulesExactStructure F[G])) (g : pRegularSet p G) :
     brauerCharacterK0 (p := p) (K := K) hπ_surj hπ_ker (groupAlgebraDualK0 F G y) g =
       brauerCharacterK0 (p := p) (K := K) hπ_surj hπ_ker y g⁻¹ := by
-  let H := Subgroup.zpowers g.1; let H' := Subgroup.zpowers g.1⁻¹
-  let _ : Finite H := g.2.finite_zpowers; let _ : Finite H' := g⁻¹.2.finite_zpowers
+  let H := Subgroup.zpowers g.val; let H' := Subgroup.zpowers g.val⁻¹
+  let _ : Finite H := g.property.finite_zpowers; let _ : Finite H' := g⁻¹.property.finite_zpowers
   let eInv : H ≃* H' := MulEquiv.subgroupCongr Subgroup.zpowers_inv.symm
   have hsub : H'.subtype.comp eInv.toMonoidHom = H.subtype := by ext; rfl
-  let z := pRegularLiftRingEquiv (K := K) hπ_surj hπ_ker g.2.not_dvd_natCard_zpowers
+  let z := pRegularLiftRingEquiv (K := K) hπ_surj hπ_ker g.property.not_dvd_natCard_zpowers
     (resK0 F H.subtype y)
-  let z' := pRegularLiftRingEquiv (K := K) hπ_surj hπ_ker g⁻¹.2.not_dvd_natCard_zpowers
+  let z' := pRegularLiftRingEquiv (K := K) hπ_surj hπ_ker g⁻¹.property.not_dvd_natCard_zpowers
     (resK0 F H'.subtype y)
   have hz' : z = resK0 K eInv.toMonoidHom z' := by
     rw [pRegularLiftRingEquiv_eq_iff, decompositionMapK0_resK0,
       (pRegularLiftRingEquiv_eq_iff (K := K) hπ_surj hπ_ker _ _ z').mp rfl,
       ← AddMonoidHom.comp_apply, ← resK0_comp, hsub]
-  have hdual : pRegularLiftRingEquiv (K := K) hπ_surj hπ_ker g.2.not_dvd_natCard_zpowers
+  have hdual : pRegularLiftRingEquiv (K := K) hπ_surj hπ_ker g.property.not_dvd_natCard_zpowers
       (resK0 F H.subtype (groupAlgebraDualK0 F G y)) = groupAlgebraDualK0 K H z := by
     rw [pRegularLiftRingEquiv_eq_iff, decompositionMapK0_groupAlgebraDualK0,
       (pRegularLiftRingEquiv_eq_iff (K := K) hπ_surj hπ_ker _ _ z).mp rfl, resK0_groupAlgebraDualK0]
   rw [brauerCharacterK0_eq_pRegularLiftRingEquiv, brauerCharacterK0_eq_pRegularLiftRingEquiv,
     hdual, groupAlgebraCharacterK0_groupAlgebraDualK0]
-  change groupAlgebraCharacterK0 K H z ⟨g.1⁻¹, _⟩ = _
+  change groupAlgebraCharacterK0 K H z ⟨g.val⁻¹, _⟩ = _
   rw [hz', groupAlgebraCharacterK0_resK0]; rfl
 
 /-- Contragredient inversion $\varphi_{V^*}(g) = \varphi_V(g^{-1})$ on $G^0$ for any
@@ -855,7 +860,7 @@ theorem projectiveModuleCharacter_def (P : (finiteProjectiveModules F[G]).FullSu
 @[simp, grind =] theorem projectiveModuleCharacterK0_apply_pRegular [IsFractionRing R K]
     [Fact p.Prime] [CharP F p]
     (u : ExactK0.{u} (finiteProjectiveModulesExactStructure F[G])) (g : pRegularSet p G) :
-    projectiveModuleCharacterK0 (K := K) hπ_surj hπ_ker u g.1 =
+    projectiveModuleCharacterK0 (K := K) hπ_surj hπ_ker u g.val =
       brauerCharacterK0 (p := p) (K := K) hπ_surj hπ_ker (cartanMap F[G] u) g := by
   rw [projectiveModuleCharacterK0_apply,
     ← decompositionMapK0_brauerLiftK0 (K := K) hπ_surj hπ_ker u,
@@ -865,7 +870,7 @@ theorem projectiveModuleCharacter_def (P : (finiteProjectiveModules F[G]).FullSu
 @[simp, grind =] theorem projectiveModuleCharacter_apply_pRegular [IsFractionRing R K]
     [Fact p.Prime] [CharP F p]
     (P : (finiteProjectiveModules F[G]).FullSubcategory) (g : pRegularSet p G) :
-    projectiveModuleCharacter (K := K) hπ_surj hπ_ker P g.1 =
+    projectiveModuleCharacter (K := K) hπ_surj hπ_ker P g.val =
       brauerCharacter (p := p) (K := K) hπ_surj hπ_ker (FGModuleCat.of F[G] P.obj) g := by
   rw [projectiveModuleCharacter_def, projectiveModuleCharacterK0_apply_pRegular, cartanMap_of,
     brauerCharacter_def]
@@ -885,7 +890,7 @@ theorem projectiveModuleCharacterK0_apply_of_not_isPRegularElem
     (hg : ¬ IsPRegularElem p g) :
     projectiveModuleCharacterK0 (K := K) hπ_surj hπ_ker u g = 0 := by
   obtain ⟨a, ha⟩ := exists_linearCombination_indK0_resK0_eq_sum_artinCoeff (k := F) (G := G) p
-  have h1 : ∑ D ∈ a.support, a D • indK0 F D.1 1 =
+  have h1 : ∑ D ∈ a.support, a D • indK0 F D.val 1 =
       Nat.card G • (1 : ExactK0 (finiteModulesExactStructure F[G])) := by
     simpa only [resK0_one, Finsupp.linearCombination_apply, Finsupp.sum] using
       (ha 1).trans (natCard_nsmul_eq_sum_artinCoeff_indK0_resK0 F G 1).symm
@@ -893,20 +898,21 @@ theorem projectiveModuleCharacterK0_apply_of_not_isPRegularElem
   rw [Finset.sum_smul, map_sum, Finset.sum_apply, smul_assoc, one_smul, map_nsmul, Pi.smul_apply,
     nsmul_eq_mul] at hact
   have hzero : ∀ D ∈ a.support,
-      projectiveModuleCharacterK0 (K := K) hπ_surj hπ_ker ((a D • indK0 F D.1 1) • u) g = 0 := by
+      projectiveModuleCharacterK0 (K := K) hπ_surj hπ_ker ((a D • indK0 F D.val 1) • u) g = 0 := by
     intro D _
     rw [smul_assoc, map_zsmul, Pi.smul_apply, ← projIndK0_smul_resK0, one_smul,
       projectiveModuleCharacterK0_apply, brauerLiftK0_projIndK0, groupAlgebraCharacterK0_indK0]
-    suffices h0 : D.1.indClassFun (groupAlgebraCharacterK0 K D.1
-        (brauerLiftK0 hπ_surj hπ_ker (projResK0 F D.1 u))) g = 0 by rw [h0, smul_zero]
+    suffices h0 : D.val.indClassFun (groupAlgebraCharacterK0 K D.val
+        (brauerLiftK0 hπ_surj hπ_ker (projResK0 F D.val u))) g = 0 by rw [h0, smul_zero]
     classical
     rw [Subgroup.indClassFun_apply]
     refine Finset.sum_eq_zero fun t _ ↦ ?_
     split_ifs with ht
     · exfalso; refine hg ((isPRegularElem_conj_iff (Quotient.out t)⁻¹ g).mp ?_)
-      rw [inv_inv, ← isPRegularElem_subtype_iff (H := D.1) (x := ⟨_, ht⟩),
+      rw [inv_inv, ← isPRegularElem_subtype_iff (H := D.val) (x := ⟨_, ht⟩),
         isPRegularElem_of_prime_iff Fact.out]
-      exact ⟨isOfFinOrder_of_finite _, fun hdvd ↦ D.2.2 (dvd_trans hdvd (orderOf_dvd_natCard _))⟩
+      exact ⟨isOfFinOrder_of_finite _, fun hdvd ↦ D.property.2 (dvd_trans hdvd
+          (orderOf_dvd_natCard _))⟩
     · rfl
   rw [Finset.sum_eq_zero hzero] at hact
   exact (mul_eq_zero.mp hact.symm).resolve_left (Nat.cast_ne_zero.mpr Nat.card_pos.ne')

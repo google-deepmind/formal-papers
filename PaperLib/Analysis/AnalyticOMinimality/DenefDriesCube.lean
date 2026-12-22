@@ -69,12 +69,12 @@ theorem hasCubeElim_succ {m : ℕ} (ih : HasCubeElim m) : HasCubeElim (m + 1) :=
         (Fin n → ℝ) × (Fin (m + 1) → ℝ) → ℝ := fun _ x q ↦
       match x with
       | Sum.inl α => eqs α (shiftMap q)
-      | Sum.inr l => bndFun l.1 q
+      | Sum.inr l => bndFun l.val q
     let fP_raw : (S : BndIdx → Bool) → (Fin k₂ ⊕ {l : BndIdx // S l = false}) →
         (Fin n → ℝ) × (Fin (m + 1) → ℝ) → ℝ := fun _ x q ↦
       match x with
       | Sum.inl β => pos β (shiftMap q)
-      | Sum.inr l => bndFun l.1 q
+      | Sum.inr l => bndFun l.val q
     have hsplit : ∀ S : BndIdx → Bool,
         let EIdx := Fin k₁ ⊕ {l : BndIdx // S l = true}
         let PIdx := Fin k₂ ⊕ {l : BndIdx // S l = false}
@@ -110,12 +110,12 @@ theorem hasCubeElim_succ {m : ℕ} (ih : HasCubeElim m) : HasCubeElim (m + 1) :=
         dsimp only [fE, fE_raw]
         cases eE a with
         | inl α => exact (heqs α p₀ hp₀).comp_of_eq hshift_an hshift_zero
-        | inr l => exact hbnd_an l.1
+        | inr l => exact hbnd_an l.val
       have hfP : ∀ b, AnalyticAt ℝ (fP b) (0, 0) := fun b ↦ by
         dsimp only [fP, fP_raw]
         cases eP b with
         | inl β => exact (hpos β p₀ hp₀).comp_of_eq hshift_an hshift_zero
-        | inr l => exact hbnd_an l.1
+        | inr l => exact hbnd_an l.val
       exact exists_qf_local_germ_step ih fE fP hfE hfP
     choose ρS hρS_pos hE_on hP_on hS_step using hsplit
     let ρ : ℝ := Finset.univ.fold min 1 ρS
@@ -367,7 +367,7 @@ theorem hasCubeElim_succ {m : ℕ} (ih : HasCubeElim m) : HasCubeElim (m + 1) :=
           rw [hcg, ← hxy_eval hy_cube (eqs α) (heqs α) hgr]
           exact hy_eq α
         | inr l =>
-          have h1 : AnalyticOnNhd ℝ (rescalePair 0 0 ρ ρ (bndFun l.1))
+          have h1 : AnalyticOnNhd ℝ (rescalePair 0 0 ρ ρ (bndFun l.val))
               (Real.unitCube (n + (m + 1))) := by
             have h := analyticOnNhd_rescalePair hρ_pos.le hρ_pos.le
               ((hE_on S a).mono (Set.prod_mono
@@ -380,7 +380,7 @@ theorem hasCubeElim_succ {m : ℕ} (ih : HasCubeElim m) : HasCubeElim (m + 1) :=
                 (Metric.closedBall_subset_closedBall (hρ_le S))
                 (Metric.closedBall_subset_closedBall (hρ_le S)))))
             h1 (fun _ _ ↦ by dsimp only; rw [ha]) M huv_cube
-          rw [hcg, hbnd_eval l.1 h1]
+          rw [hcg, hbnd_eval l.val h1]
           rcases l with ⟨j | j, hl⟩ <;> simpa [S] using hl
       · intro b
         cases hb : (Fintype.equivFin _).symm b with
@@ -401,7 +401,7 @@ theorem hasCubeElim_succ {m : ℕ} (ih : HasCubeElim m) : HasCubeElim (m + 1) :=
           rw [hcg, ← hxy_eval hy_cube (pos β) (hpos β) hgr]
           exact hy_pos β
         | inr l =>
-          have h1 : AnalyticOnNhd ℝ (rescalePair 0 0 ρ ρ (bndFun l.1))
+          have h1 : AnalyticOnNhd ℝ (rescalePair 0 0 ρ ρ (bndFun l.val))
               (Real.unitCube (n + (m + 1))) := by
             have h := analyticOnNhd_rescalePair hρ_pos.le hρ_pos.le
               ((hP_on S b).mono (Set.prod_mono
@@ -414,7 +414,7 @@ theorem hasCubeElim_succ {m : ℕ} (ih : HasCubeElim m) : HasCubeElim (m + 1) :=
                 (Metric.closedBall_subset_closedBall (hρ_le S))
                 (Metric.closedBall_subset_closedBall (hρ_le S)))))
             h1 (fun _ _ ↦ by dsimp only; rw [hb]) M huv_cube
-          rw [hcg, hbnd_eval l.1 h1]
+          rw [hcg, hbnd_eval l.val h1]
           rcases l with ⟨j | j, hl⟩
           · have hne : 1 + y j ≠ 0 := by simpa [S] using hl
             have hge : 0 ≤ 1 + y j := by linarith [(hy_cube j).1]
@@ -431,14 +431,14 @@ theorem hasCubeElim_succ {m : ℕ} (ih : HasCubeElim m) : HasCubeElim (m + 1) :=
   obtain ⟨T, hT_mem, hT_cov⟩ := exists_fin_closedBall_cover_unitCube hrad_pos
   let varsN : Fin n → anDivInvLang.Term (Fin n ⊕ Fin 0) := fun i ↦ Term.var (Sum.inl i)
   let pieceF : {p₀ // p₀ ∈ T} → anDivInvLang.Formula (Fin n) := fun p₀ ↦
-    let h := hlocal p₀.1 (hT_mem p₀.1 p₀.2)
-    anInClosedBox (fun i ↦ p₀.1 (Fin.castAdd (m + 1) i)) h.choose varsN ⊓
+    let h := hlocal p₀.val (hT_mem p₀.val p₀.property)
+    anInClosedBox (fun i ↦ p₀.val (Fin.castAdd (m + 1) i)) h.choose varsN ⊓
       h.choose_spec.choose_spec.choose
   let ψ : anDivInvLang.Formula (Fin n) := BoundedFormula.listSup (T.attach.toList.map pieceF)
   have hψ_qf : ψ.IsQF := isQF_listSup fun χ hχ ↦ by
     rcases List.mem_map.mp hχ with ⟨p₀, _, rfl⟩
     exact BoundedFormula.IsQF.inf (isQF_anInClosedBox _ _ _)
-      (hlocal p₀.1 (hT_mem p₀.1 p₀.2)).choose_spec.choose_spec.choose_spec.1
+      (hlocal p₀.val (hT_mem p₀.val p₀.property)).choose_spec.choose_spec.choose_spec.1
   refine ⟨ψ, hψ_qf, fun M _ _ x hx ↦ ?_⟩
   simp only [ψ, Formula.Realize, BoundedFormula.realize_listSup, List.mem_map, Finset.mem_toList,
     Finset.mem_attach, true_and, exists_exists_eq_and]
@@ -452,12 +452,12 @@ theorem hasCubeElim_succ {m : ℕ} (ih : HasCubeElim m) : HasCubeElim (m + 1) :=
   · rintro ⟨y, hy, hy_eq, hy_pos⟩
     let eT := Fintype.equivFin {p₀ // p₀ ∈ T}
     obtain ⟨j₀, hbox_xy⟩ := inClosedBoxM_cover_of_real_cover
-      (c := fun j ↦ (eT.symm j).1) (ρ := fun j ↦ rad (eT.symm j).1)
+      (c := fun j ↦ (eT.symm j).val) (ρ := fun j ↦ rad (eT.symm j).val)
       (fun p hp ↦ let ⟨p₀, hp₀, h⟩ := hT_cov p hp
         ⟨eT ⟨p₀, hp₀⟩, by simpa only [eT.symm_apply_apply] using h⟩)
       M (inUnitCubeM_append.mpr ⟨hx, hy⟩)
-    let p₀ : Fin (n + (m + 1)) → ℝ := (eT.symm j₀).1
-    have hp₀ : p₀ ∈ T := (eT.symm j₀).2
+    let p₀ : Fin (n + (m + 1)) → ℝ := (eT.symm j₀).val
+    have hp₀ : p₀ ∈ T := (eT.symm j₀).property
     have hrad_eq : rad p₀ = (hlocal p₀ (hT_mem p₀ hp₀)).choose := by
       simp only [rad, hT_mem p₀ hp₀, ↓reduceDIte]
     have hbox_xy' : InClosedBoxM M p₀ (hlocal p₀ (hT_mem p₀ hp₀)).choose (Fin.append x y) := by

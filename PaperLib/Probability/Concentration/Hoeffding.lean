@@ -40,6 +40,11 @@ API (`Mathlib.Probability.Moments.SubGaussian`):
 - `ProbabilityTheory.hoeffding_mean_lt_empiricalMean_add`,
   `ProbabilityTheory.hoeffding_mean_le_empiricalMean_add`.
 - `ProbabilityTheory.exists_nontrivial_hoeffding_witness`.
+
+## References
+
+* A. A. Balinsky, A. D. Balinsky, *When Can We Reuse a Calibration Set for Multiple Conformal
+  Predictions?*, arXiv:2506.19689 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

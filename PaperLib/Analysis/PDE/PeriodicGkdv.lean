@@ -46,6 +46,11 @@ $s \ge \frac{1}{2} - \frac{1}{k}$.
   unconditional local well-posedness predicate and canonical open conjecture for $k \ge 3$.
 * `PeriodicGKdV.isClassicalGKdVWeakSol_const`: verification that constant profiles are classical
   weak solutions for all $k \ge 1$, $\sigma \in \mathbb{R}$, and $T > 0$.
+
+## References
+
+* Nicholas Gismondi, Kunyi, Ma, Mandon Pathak, Alexandru F. Radu, *Non-unique solutions to the
+  periodic gKdV equation*, arXiv:2606.06916 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -223,8 +228,8 @@ theorem toLpTwo_const {s : ℝ} (hs : 0 ≤ s) (c : ℝ) :
         (ContinuousMap.const (AddCircle (1 : ℝ)) (c : ℂ)) := by
     rw [const_toCircleSobolev, CircleSobolev.inclusion_single, CircleSobolev.toLpₗᵢ_single]
     apply Lp.ext
-    filter_upwards [Lp.coeFn_smul (c : ℂ) (fourierLp (T := (1 : ℝ)) 2 0),
-      coeFn_fourierLp (T := (1 : ℝ)) 2 0,
+    filter_upwards [Lp.coeFn_smul (c : ℂ) (AddCircle.fourierLp (T := (1 : ℝ)) 2 0),
+      AddCircle.coeFn_fourierLp (T := (1 : ℝ)) 2 0,
       ContinuousMap.coeFn_toLp (p := 2) (𝕜 := ℂ) (haarAddCircle (T := (1 : ℝ)))
         (ContinuousMap.const (AddCircle (1 : ℝ)) (c : ℂ))]
       with x hx hf hcmap
@@ -752,13 +757,13 @@ def IsGKdVLocalWellPosedIn (k : ℕ) (σ : ℝ) (s : ℝ) : Prop :=
           C(Set.Icc (0 : ℝ) T, RealCircleSobolev s),
         Continuous S ∧
         (∀ u₀ : {u₀ : RealCircleSobolev s // ‖u₀‖ ≤ R},
-          S u₀ ⟨0, left_mem_Icc.mpr hT.le⟩ = u₀.1) ∧
+          S u₀ ⟨0, left_mem_Icc.mpr hT.le⟩ = u₀.val) ∧
         (∀ u₀ : {u₀ : RealCircleSobolev s // ‖u₀‖ ≤ R},
-          IsClassicalGKdVWeakSolInHs k σ T hs u₀.1 (S u₀)) ∧
+          IsClassicalGKdVWeakSolInHs k σ T hs u₀.val (S u₀)) ∧
         (∀ (u₀ : {u₀ : RealCircleSobolev s // ‖u₀‖ ≤ R})
            (v : C(Set.Icc (0 : ℝ) T, RealCircleSobolev s)),
-          v ⟨0, left_mem_Icc.mpr hT.le⟩ = u₀.1 →
-          IsClassicalGKdVWeakSolInHs k σ T hs u₀.1 v →
+          v ⟨0, left_mem_Icc.mpr hT.le⟩ = u₀.val →
+          IsClassicalGKdVWeakSolInHs k σ T hs u₀.val v →
           v = S u₀)
 
 /-- Definitional unfolding of `PeriodicGKdV.IsGKdVLocalWellPosedIn`. -/
@@ -771,13 +776,13 @@ theorem isGKdVLocalWellPosedIn_def (k : ℕ) (σ : ℝ) (s : ℝ) :
               C(Set.Icc (0 : ℝ) T, RealCircleSobolev s),
             Continuous S ∧
             (∀ u₀ : {u₀ : RealCircleSobolev s // ‖u₀‖ ≤ R},
-              S u₀ ⟨0, left_mem_Icc.mpr hT.le⟩ = u₀.1) ∧
+              S u₀ ⟨0, left_mem_Icc.mpr hT.le⟩ = u₀.val) ∧
             (∀ u₀ : {u₀ : RealCircleSobolev s // ‖u₀‖ ≤ R},
-              IsClassicalGKdVWeakSolInHs k σ T hs u₀.1 (S u₀)) ∧
+              IsClassicalGKdVWeakSolInHs k σ T hs u₀.val (S u₀)) ∧
             (∀ (u₀ : {u₀ : RealCircleSobolev s // ‖u₀‖ ≤ R})
                (v : C(Set.Icc (0 : ℝ) T, RealCircleSobolev s)),
-              v ⟨0, left_mem_Icc.mpr hT.le⟩ = u₀.1 →
-              IsClassicalGKdVWeakSolInHs k σ T hs u₀.1 v →
+              v ⟨0, left_mem_Icc.mpr hT.le⟩ = u₀.val →
+              IsClassicalGKdVWeakSolInHs k σ T hs u₀.val v →
               v = S u₀) := by
   rfl
 

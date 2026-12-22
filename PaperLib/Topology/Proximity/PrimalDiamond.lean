@@ -58,6 +58,11 @@ and the canonical topological basis of the induced primal topology `Primal.topol
   `Primal.isOpen_topology_iff_forall_exists_isOpen`, `Primal.isOpen_topology_of_notMem`,
   `Primal.topology_bot`, `Primal.topology_top`, `Primal.isTopologicalBasis_topology`,
   `Primal.exists_localFun_strict_idem_real`: primal closure, topology basis, and separation witness.
+
+## References
+
+* Murad Özkoç, Büşra Köstel, *On the Topology $\tau_R^{\diamond}$ of Primal Topological Spaces*,
+  arXiv:2402.08572 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -235,7 +240,8 @@ lemma avoidSet_def (S : Set X) : (avoidSet S : Set (Set X)) = {A : Set X | ¬ S 
 
 /-- The empty set belongs to `Primal.avoidSet S` if and only if `S` is nonempty. -/
 lemma empty_mem_avoidSet_iff {S : Set X} : ∅ ∈ avoidSet S ↔ S.Nonempty := by
-  rw [mem_avoidSet_iff, subset_empty_iff, nonempty_iff_ne_empty]
+  rw [mem_avoidSet_iff, subset_empty_iff]
+  exact Set.ne_empty_iff_nonempty
 
 /-- For a singleton `{x}`, `Primal.avoidSet {x}` coincides with `Primal.avoidPoint x`. -/
 @[simp] lemma avoidSet_singleton (x : X) : avoidSet ({x} : Set X) = avoidPoint x := by

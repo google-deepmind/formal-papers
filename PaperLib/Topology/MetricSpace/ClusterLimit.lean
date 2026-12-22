@@ -45,6 +45,12 @@ be connected; consequently, a finite cluster set is a singleton and the sequence
   `Filter.setOf_mapClusterPt_unitSawtoothSeq_eq_Icc`,
   `Filter.not_isPreconnected_setOf_mapClusterPt_neg_one_pow`: nontrivial positive and negative
   sharpness witnesses on $\mathbb{R}$.
+
+## References
+
+* Vance Faber, Jarek Liesen, Jörg Liesen, Petr Tichý, *On the cyclic limiting behavior of the
+  restarted Arnoldi algorithm for real symmetric matrices with restart length $s=2$*,
+  arXiv:2610.16492 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

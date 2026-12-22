@@ -183,7 +183,8 @@ private noncomputable def liftPoissonModuleLieHom {M : Type*} [AddCommGroup M] [
     [Module P M] [IsScalarTower R P M] (hB : B.IsPoissonBracket) {conn : P →ₗ[R] Module.End R M}
     (hconn : B.IsPoissonModule conn) : hB.CotangentLieRinehart →ₗ⁅R⁆ Module.End R M :=
   { (liftPoissonModuleLinear hB hconn).restrictScalars R with
-    map_lie' := fun {x y} ↦ liftPoissonModuleLinear_koszulBracket hB hconn x.1 y.1 }
+    map_lie' := fun {x y} ↦
+      liftPoissonModuleLinear_koszulBracket hB hconn x.ofCotangent y.ofCotangent }
 
 private lemma isModule_liftPoissonModuleLieHom {M : Type*} [AddCommGroup M] [Module R M]
     [Module P M] [IsScalarTower R P M] (hB : B.IsPoissonBracket) {conn : P →ₗ[R] Module.End R M}
@@ -192,7 +193,7 @@ private lemma isModule_liftPoissonModuleLieHom {M : Type*} [AddCommGroup M] [Mod
   ⟨fun a x m ↦ by
     change liftPoissonModuleLinear hB hconn (a • x) m = a • liftPoissonModuleLinear hB hconn x m
     rw [LinearMap.map_smul, LinearMap.smul_apply],
-    fun x a m ↦ liftPoissonModuleLinear_leibniz_smul hB hconn x.1 a m⟩
+    fun x a m ↦ liftPoissonModuleLinear_leibniz_smul hB hconn x.ofCotangent a m⟩
 
 /-- **Huebschmann's module equivalence**: pullback along `d : P → Ω[P⁄R]` establishes a canonical
 equivalence between Lie–Rinehart module structures on a `P`-module `M` over
@@ -202,26 +203,28 @@ noncomputable def IsPoissonBracket.cotangentLieRinehartModuleEquiv (hB : B.IsPoi
     {ρ : hB.CotangentLieRinehart →ₗ⁅R⁆ Module.End R M //
       LieRinehartAlgebra.IsModule R P hB.CotangentLieRinehart ρ} ≃
       {conn : P →ₗ[R] Module.End R M // B.IsPoissonModule conn} where
-  toFun ρ := ⟨pullbackCotangentAction hB ρ.1, isPoissonModule_pullbackCotangentAction hB ρ.2⟩
-  invFun conn := ⟨liftPoissonModuleLieHom hB conn.2, isModule_liftPoissonModuleLieHom hB conn.2⟩
+  toFun ρ :=
+    ⟨pullbackCotangentAction hB ρ.val, isPoissonModule_pullbackCotangentAction hB ρ.property⟩
+  invFun conn :=
+    ⟨liftPoissonModuleLieHom hB conn.property, isModule_liftPoissonModuleLieHom hB conn.property⟩
   left_inv ρ := by
     ext x m
     let ρP : Ω[P⁄R] →ₗ[P] Module.End R M :=
-      { toFun := fun ω ↦ ρ.1 (hB.toCotangentLieRinehart ω)
+      { toFun := fun ω ↦ ρ.val (hB.toCotangentLieRinehart ω)
         map_add' := fun _ _ ↦ by simp only [map_add]
         map_smul' := fun a ω ↦ LinearMap.ext fun k ↦
-          ρ.2.map_smul_apply a (hB.toCotangentLieRinehart ω) k }
-    let dConn := poissonModuleAsDerivation (isPoissonModule_pullbackCotangentAction hB ρ.2)
+          ρ.property.map_smul_apply a (hB.toCotangentLieRinehart ω) k }
+    let dConn := poissonModuleAsDerivation (isPoissonModule_pullbackCotangentAction hB ρ.property)
     have heq : dConn.liftKaehlerDifferential = ρP :=
       Derivation.liftKaehlerDifferential_unique _ _ <| Derivation.ext fun f ↦
         LinearMap.ext fun k ↦ by
           change (dConn.liftKaehlerDifferential (KaehlerDifferential.D R P f)) k = _
           rw [Derivation.liftKaehlerDifferential_comp_D]; rfl
-    exact LinearMap.congr_fun (LinearMap.congr_fun heq x.1) m
+    exact LinearMap.congr_fun (LinearMap.congr_fun heq x.ofCotangent) m
   right_inv conn := by
     ext f m
     exact LinearMap.congr_fun
-      (Derivation.liftKaehlerDifferential_comp_D (poissonModuleAsDerivation conn.2) f) m
+      (Derivation.liftKaehlerDifferential_comp_D (poissonModuleAsDerivation conn.property) f) m
 
 /-- Forward evaluation formula for `IsPoissonBracket.cotangentLieRinehartModuleEquiv`. -/
 @[simp, grind =]
@@ -229,17 +232,17 @@ theorem IsPoissonBracket.cotangentLieRinehartModuleEquiv_apply (hB : B.IsPoisson
     {M : Type*} [AddCommGroup M] [Module R M] [Module P M] [IsScalarTower R P M]
     (ρ : {ρ : hB.CotangentLieRinehart →ₗ⁅R⁆ Module.End R M //
       LieRinehartAlgebra.IsModule R P hB.CotangentLieRinehart ρ}) (f : P) :
-    (hB.cotangentLieRinehartModuleEquiv M ρ).1 f =
-      ρ.1 (hB.toCotangentLieRinehart (KaehlerDifferential.D R P f)) := by rfl
+    (hB.cotangentLieRinehartModuleEquiv M ρ).val f =
+      ρ.val (hB.toCotangentLieRinehart (KaehlerDifferential.D R P f)) := by rfl
 
 /-- Backward evaluation formula for `IsPoissonBracket.cotangentLieRinehartModuleEquiv`. -/
 @[simp, grind =]
 theorem IsPoissonBracket.cotangentLieRinehartModuleEquiv_symm_apply (hB : B.IsPoissonBracket)
     {M : Type*} [AddCommGroup M] [Module R M] [Module P M] [IsScalarTower R P M]
     (conn : {conn : P →ₗ[R] Module.End R M // B.IsPoissonModule conn}) (f : P) :
-    ((hB.cotangentLieRinehartModuleEquiv M).symm conn).1
-      (hB.toCotangentLieRinehart (KaehlerDifferential.D R P f)) = conn.1 f :=
-  Derivation.liftKaehlerDifferential_comp_D (poissonModuleAsDerivation conn.2) f
+    ((hB.cotangentLieRinehartModuleEquiv M).symm conn).val
+      (hB.toCotangentLieRinehart (KaehlerDifferential.D R P f)) = conn.val f :=
+  Derivation.liftKaehlerDifferential_comp_D (poissonModuleAsDerivation conn.property) f
 end HuebschmannEquivalence
 
 /-! ### `[Nontrivial R]` non-vacuity and separation witnesses -/
@@ -261,7 +264,7 @@ theorem exists_isModule_and_exists_not_isModule_heisenberg :
         ¬ LieRinehartAlgebra.IsModule R H hB.CotangentLieRinehart ρ := by
   intro H hB
   let ρ_reg := (hB.cotangentLieRinehartModuleEquiv H).symm ⟨_, hB.isPoissonModule_self⟩
-  refine ⟨⟨ρ_reg.1, fun h0 ↦ ?_, ρ_reg.2⟩, ⟨0, fun h0 ↦ ?_⟩⟩
+  refine ⟨⟨ρ_reg.val, fun h0 ↦ ?_, ρ_reg.property⟩, ⟨0, fun h0 ↦ ?_⟩⟩
   · have hxy : (SymmetricAlgebra.liePoissonBracket R (TauCeti.heisenberg R))
         (SymmetricAlgebra.ι R (TauCeti.heisenberg R) (TauCeti.heisenbergX R))
         (SymmetricAlgebra.ι R (TauCeti.heisenberg R) (TauCeti.heisenbergY R)) = 0 := by
@@ -269,9 +272,9 @@ theorem exists_isModule_and_exists_not_isModule_heisenberg :
         (hB.cotangentLieRinehartModuleEquiv_symm_apply ⟨_, hB.isPoissonModule_self⟩
           (SymmetricAlgebra.ι R (TauCeti.heisenberg R) (TauCeti.heisenbergX R)))
         (SymmetricAlgebra.ι R (TauCeti.heisenberg R) (TauCeti.heisenbergY R))
-      change (ρ_reg.1 _) _ = _ at happ; rw [h0] at happ; exact happ.symm
+      change (ρ_reg.val _) _ = _ at happ; rw [h0] at happ; exact happ.symm
     exact SymmetricAlgebra.liePoissonBracket_heisenbergX_heisenbergY_ne_zero R hxy
   · exact not_isPoissonModule_heisenberg_zero R
-      (hB.cotangentLieRinehartModuleEquiv H ⟨0, h0⟩).2
+      (hB.cotangentLieRinehartModuleEquiv H ⟨0, h0⟩).property
 end Witnesses
 end LinearMap

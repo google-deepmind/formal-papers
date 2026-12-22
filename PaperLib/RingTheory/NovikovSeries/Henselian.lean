@@ -91,6 +91,11 @@ the complete Hausdorff linearly topologized ring `nonnegSubring R N`, this modul
 - `TauCeti.NovikovSeries.existsUnique_sq_add_eq_single_rat_dense`,
   `TauCeti.NovikovSeries.exists_nontrivial_idempotent_zmod_six`,
   `TauCeti.NovikovSeries.exists_sq_eq_single_algClosure_rat_dense`
+
+## References
+
+* Mohammed Abouzaid, Yohsuke Imagi, *Nearby Special Lagrangians*, arXiv:2112.10385 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -114,7 +119,7 @@ private lemma isClosed_periodIdeal (C : ℝ) :
     ext a
     exact mem_periodIdeal
   rw [hpre]
-  exact (isClosed_periodFiltration C).preimage continuous_subtype_val
+  exact (isClosed_periodFiltration C).preimage continuous_subtypeVal
 
 private lemma tendsto_zero_of_mem_periodIdeal_two_pow {u : ℕ → nonnegSubring R N} {C : ℝ}
     (hC : 0 < C) (hu : ∀ n, u n ∈ periodIdeal R N ((2 ^ n : ℕ) • C)) :
@@ -225,7 +230,7 @@ theorem exists_isRoot_and_sub_mem_periodIdeal (f : (nonnegSubring R N)[X])
         mem_periodIdeal.2 (antitone_periodFiltration hle (mem_periodIdeal.1 hstep_d))
       rw [← sub_add_sub_cancel (c (m + (d + 1))) (c (m + d)) (c m)]
       exact (periodIdeal R N _).add_mem hstep_m ih
-  let cVal : ℕ → NovikovSeries R H N := fun n ↦ (c n).1
+  let cVal : ℕ → NovikovSeries R H N := fun n ↦ (c n).val
   have hcau_seq : CauchySeq cVal := by
     rw [hasBasis_uniformity.cauchySeq_iff']
     intro D _
@@ -238,7 +243,8 @@ theorem exists_isRoot_and_sub_mem_periodIdeal (f : (nonnegSubring R N)[X])
     simpa [Set.mem_ofPred_eq] using neg_mem hmem
   obtain ⟨a_raw, ha_raw⟩ := cauchySeq_tendsto_of_complete hcau_seq
   let a : nonnegSubring R N :=
-    ⟨a_raw, isClosed_nonnegSubring.mem_of_tendsto ha_raw (Eventually.of_forall fun n ↦ (c n).2)⟩
+    ⟨a_raw, isClosed_nonnegSubring.mem_of_tendsto ha_raw
+      (Eventually.of_forall fun n ↦ (c n).property)⟩
   have ha : Tendsto c atTop (𝓝 a) := Topology.IsInducing.subtypeVal.tendsto_nhds_iff.2 ha_raw
   refine ⟨a, ?_, ?_⟩
   · have hfeval : Tendsto (fun n ↦ f.eval (c n)) atTop (𝓝 (f.eval a)) :=
@@ -446,10 +452,8 @@ theorem eq_ofPeriodKernel_periodZeroSlice_of_isIdempotentElem {e : nonnegSubring
     (he : IsIdempotentElem e) : e = ofPeriodKernel (periodZeroSlice e) := by
   have he' : IsIdempotentElem (ofPeriodKernel (periodZeroSlice e)) :=
     (he.map periodZeroSlice).map ofPeriodKernel
-  have hjac : posIdeal R N ≤ Ideal.jacobson ⊥ := by
-    simpa only [Ideal.jacobson_bot] using (posIdeal_le_jacobson (R := R) (N := N))
-  exact he.eq_of_sub_mem_of_le_jacobson_bot hjac he'
-    (sub_ofPeriodKernel_periodZeroSlice_mem_posIdeal e)
+  exact he.eq_of_commute_of_sub_mem_jacobson he' (Commute.all _ _)
+    (posIdeal_le_jacobson (sub_ofPeriodKernel_periodZeroSlice_mem_posIdeal e))
 
 /-- An element of `nonnegSubring R N` is idempotent if and only if its period-zero slice is
 idempotent in `R[ker N]` and all strictly positive period coefficients vanish. -/
@@ -465,24 +469,24 @@ of `AddMonoidAlgebra R (AddMonoidHom.mker N)`. -/
 def idempotentNonnegSubringEquiv :
     {e : nonnegSubring R N // IsIdempotentElem e} ≃
       {e₀ : AddMonoidAlgebra R (AddMonoidHom.mker N) // IsIdempotentElem e₀} where
-  toFun e := ⟨periodZeroSlice e.1, e.2.map periodZeroSlice⟩
-  invFun e₀ := ⟨ofPeriodKernel e₀.1, e₀.2.map ofPeriodKernel⟩
-  left_inv e := Subtype.ext (eq_ofPeriodKernel_periodZeroSlice_of_isIdempotentElem e.2).symm
-  right_inv e₀ := Subtype.ext (periodZeroSlice_ofPeriodKernel e₀.1)
+  toFun e := ⟨periodZeroSlice e.val, e.property.map periodZeroSlice⟩
+  invFun e₀ := ⟨ofPeriodKernel e₀.val, e₀.property.map ofPeriodKernel⟩
+  left_inv e := Subtype.ext (eq_ofPeriodKernel_periodZeroSlice_of_isIdempotentElem e.property).symm
+  right_inv e₀ := Subtype.ext (periodZeroSlice_ofPeriodKernel e₀.val)
 
 /-- Evaluating `idempotentNonnegSubringEquiv e` yields `periodZeroSlice e.1`. -/
 @[simp, grind =]
 theorem coe_idempotentNonnegSubringEquiv_apply
     (e : {e : nonnegSubring R N // IsIdempotentElem e}) :
     (idempotentNonnegSubringEquiv e : AddMonoidAlgebra R (AddMonoidHom.mker N)) =
-      periodZeroSlice e.1 := by rfl
+      periodZeroSlice e.val := by rfl
 
 /-- Evaluating `(idempotentNonnegSubringEquiv).symm e₀` yields `ofPeriodKernel e₀.1`. -/
 @[simp, grind =]
 theorem coe_idempotentNonnegSubringEquiv_symm_apply
     (e₀ : {e₀ : AddMonoidAlgebra R (AddMonoidHom.mker N) // IsIdempotentElem e₀}) :
     ((idempotentNonnegSubringEquiv (R := R) (N := N)).symm e₀ : nonnegSubring R N) =
-      ofPeriodKernel e₀.1 := by rfl
+      ofPeriodKernel e₀.val := by rfl
 
 /-- When `ker N = {0}`, every idempotent `e : nonnegSubring R N` equals the constant series
 `constNonnegSubring (constantTermHom hN e)`. -/
@@ -496,21 +500,21 @@ theorem eq_constNonnegSubring_of_isIdempotentElem (hN : ∀ h : H, N h = 0 → h
 bijections between the idempotents of `nonnegSubring R N` and the idempotents of `R`. -/
 def idempotentNonnegSubringConstEquiv (hN : ∀ h : H, N h = 0 → h = 0) :
     {e : nonnegSubring R N // IsIdempotentElem e} ≃ {r : R // IsIdempotentElem r} where
-  toFun e := ⟨constantTermHom hN e.1, e.2.map (constantTermHom hN)⟩
-  invFun r := ⟨constNonnegSubring r.1, r.2.map constNonnegSubring⟩
-  left_inv e := Subtype.ext (eq_constNonnegSubring_of_isIdempotentElem hN e.2).symm
-  right_inv r := Subtype.ext (constantTermHom_constNonnegSubring hN r.1)
+  toFun e := ⟨constantTermHom hN e.val, e.property.map (constantTermHom hN)⟩
+  invFun r := ⟨constNonnegSubring r.val, r.property.map constNonnegSubring⟩
+  left_inv e := Subtype.ext (eq_constNonnegSubring_of_isIdempotentElem hN e.property).symm
+  right_inv r := Subtype.ext (constantTermHom_constNonnegSubring hN r.val)
 
 /-- Unfolding characterization of `idempotentNonnegSubringConstEquiv hN e`. -/
 theorem idempotentNonnegSubringConstEquiv_def (hN : ∀ h : H, N h = 0 → h = 0)
     (e : {e : nonnegSubring R N // IsIdempotentElem e}) :
-    (idempotentNonnegSubringConstEquiv hN e).1 = constantTermHom hN e.1 := by rfl
+    (idempotentNonnegSubringConstEquiv hN e).val = constantTermHom hN e.val := by rfl
 
 /-- Evaluating `idempotentNonnegSubringConstEquiv hN e` yields `(e.1).coeff 0`. -/
 @[simp, grind =]
 theorem coe_idempotentNonnegSubringConstEquiv_apply (hN : ∀ h : H, N h = 0 → h = 0)
     (e : {e : nonnegSubring R N // IsIdempotentElem e}) :
-    (idempotentNonnegSubringConstEquiv hN e : R) = (e.1 : NovikovSeries R H N).coeff 0 := by
+    (idempotentNonnegSubringConstEquiv hN e : R) = (e.val : NovikovSeries R H N).coeff 0 := by
   rw [idempotentNonnegSubringConstEquiv_def, constantTermHom_apply]
 
 /-- Evaluating `(idempotentNonnegSubringConstEquiv hN).symm r` yields `constNonnegSubring r.1`. -/
@@ -518,7 +522,7 @@ theorem coe_idempotentNonnegSubringConstEquiv_apply (hN : ∀ h : H, N h = 0 →
 theorem coe_idempotentNonnegSubringConstEquiv_symm_apply (hN : ∀ h : H, N h = 0 → h = 0)
     (r : {r : R // IsIdempotentElem r}) :
     ((idempotentNonnegSubringConstEquiv (R := R) hN).symm r : nonnegSubring R N) =
-      constNonnegSubring r.1 := by rfl
+      constNonnegSubring r.val := by rfl
 
 end Idempotents
 
@@ -594,7 +598,7 @@ theorem existsUnique_principalUnit_pow_eq {n : ℕ} (hn : IsUnit (n : R))
     ∃! v : (posIdeal R N).principalUnitGroup, v ^ n = u := by
   obtain ⟨a, hpow, ha1⟩ := TauCeti.HenselianRing.exists_pow_eq_and_sub_one_mem_of_sub_one_mem
     (le_refl (posIdeal R N)) (isUnit_cast_nonnegSubring hn)
-    (Ideal.mem_principalUnitGroup.1 u.2)
+    (Ideal.mem_principalUnitGroup.1 u.property)
   have ha_eq : 1 - (1 - a) = a := sub_sub_cancel 1 a
   have ha_unit : IsUnit a :=
     ha_eq ▸ isUnit_one_sub_of_mem_posIdeal (by simpa using (posIdeal R N).neg_mem ha1)
@@ -608,7 +612,7 @@ theorem existsUnique_principalUnit_pow_eq {n : ℕ} (hn : IsUnit (n : R))
       hv'
     simpa [hpow] using h1
   have hv'_eq : ((v' : (nonnegSubring R N)ˣ) : nonnegSubring R N) = a :=
-    eq_of_pow_eq_of_sub_mem_posIdeal hn hv'_pow (Ideal.mem_principalUnitGroup.1 v'.2) ha1
+    eq_of_pow_eq_of_sub_mem_posIdeal hn hv'_pow (Ideal.mem_principalUnitGroup.1 v'.property) ha1
   exact Subtype.ext (Units.ext (by simpa [v] using hv'_eq))
 
 /-- The `n`-th power endomorphism `v ↦ v ^ n` on the commutative group
@@ -729,7 +733,7 @@ theorem existsUnique_sq_add_eq_single_rat_dense :
     have ht0 : t = 0 := by
       rw [← ha_eq, ha0]
       simp
-    have hc := congrArg (fun x : nonnegSubring ℚ Nℚ ↦ x.1.coeff (1 / 3 : ℚ)) ht0
+    have hc := congrArg (fun x : nonnegSubring ℚ Nℚ ↦ x.val.coeff (1 / 3 : ℚ)) ht0
     have hcoeff : (single (1 / 3 : ℚ) (1 : ℚ) : NovikovSeries ℚ ℚ Nℚ).coeff (1 / 3 : ℚ) = 0 := hc
     rw [coeff_single_same] at hcoeff
     exact one_ne_zero hcoeff

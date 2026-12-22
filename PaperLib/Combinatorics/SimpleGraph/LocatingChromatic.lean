@@ -54,6 +54,12 @@ witnesses:
   `SimpleGraph.Connected.join_left`, `SimpleGraph.coronaComplTopFinOneIsoUnit`,
   `SimpleGraph.locatingChromaticNumber_corona_compl_top_fin_one_eq`,
   `SimpleGraph.locatingChromaticNumber_corona_bot_eq_compl_top`.
+
+## References
+
+* Dian Kastika Syofyan, Suhadi Wido Saputro, Edy Tri Baskoro, Ira Apni Purwasih, *On the
+  locating-chromatic number of corona product of graphs*, arXiv:2408.06746 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -330,12 +336,12 @@ theorem LocatingColorable.exists_surjective {G : SimpleGraph V} {k : ℕ}
   let l : ℕ := S.card
   let e : S ≃ Fin l := S.equivFin
   let c' : V → Fin l := fun v ↦ e ⟨c v, Finset.mem_filter.mpr ⟨Finset.mem_univ _, v, rfl⟩⟩
-  let f : Fin l → Fin k := fun j ↦ (e.symm j).1
+  let f : Fin l → Fin k := fun j ↦ (e.symm j).val
   have hf : Function.Injective f := Subtype.val_injective.comp e.symm.injective
   have hfc : f ∘ c' = c := funext fun v ↦ congrArg Subtype.val (e.symm_apply_apply _)
   refine ⟨l, (Finset.card_filter_le _ _).trans (by simp), c',
     (isLocatingColoring_comp_iff_of_injective hf).mp (hfc ▸ hc), fun j ↦ ?_⟩
-  obtain ⟨v, hv⟩ := (Finset.mem_filter.mp (e.symm j).2).2
+  obtain ⟨v, hv⟩ := (Finset.mem_filter.mp (e.symm j).property).2
   exact ⟨v, hf (by simpa only [Function.comp_apply] using (congrFun hfc v).trans hv)⟩
 
 /-- Every finite simple graph is locating `Nat.card V`-colorable. -/

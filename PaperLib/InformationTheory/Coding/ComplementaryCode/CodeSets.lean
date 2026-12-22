@@ -62,6 +62,11 @@ Core definitions and algebraic identities for complementary matrix code families
   `PaperLib.InformationTheory.not_isSymmetricalZCCS_constOneTwoByTwo`,
   `PaperLib.InformationTheory.not_isNondegenerateSymmetricalZCCS_zero`: positive and negative
   witnesses.
+
+## References
+
+* Rajen Kumar, Prashant Kumar Srivastava, Sudhan Majhi, *A New Construction of Optimal
+  Symmetrical ZCCS*, arXiv:2405.16048 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

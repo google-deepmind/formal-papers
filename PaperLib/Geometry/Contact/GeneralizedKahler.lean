@@ -6,10 +6,17 @@ public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 
 import all PaperLib.Geometry.Contact.GeneralizedContact
 import PaperLib.Geometry.Manifold.CartanCalculus
-import TauCeti.Geometry.Manifold.DifferentialForm.Closed
+import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
+import TauCeti.Geometry.Manifold.DifferentialForm.Closed.CechClass
+import TauCeti.Geometry.Manifold.DifferentialForm.Closed.CechDeRham
+import TauCeti.Geometry.Manifold.DifferentialForm.Closed.ModPresheaf
+import TauCeti.Geometry.Manifold.DifferentialForm.Closed.ShortExact
 import TauCeti.Geometry.Manifold.DifferentialForm.VectorField
 import TauCeti.Geometry.Manifold.VectorBundle.ContinuousAlternatingMap
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 import TauCeti.Geometry.Manifold.VectorBundle.Prod
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
@@ -46,6 +53,11 @@ This module introduces:
   and gauge invariance.
 - `PaperLib.GeneralizedContact.exists_isClosed_tames_of_isGeneralizedKahler_ofAlmostComplex`:
   existence of a closed `2`-form taming `J` when `(ofAlmostComplex J, 𝓙₂)` is generalized Kähler.
+
+## References
+
+* Janet Talvacchia, *CR structures, k-contact structures, and generalized Sasakian structures*,
+  arXiv:2408.13835 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -166,10 +178,10 @@ def lineGeneralizedMetric : GeneralizedMetricStructure 𝓘(ℝ) ℝ where
     let TI := 𝓘(ℝ).prod 𝓘(ℝ, ℝ × (ℝ →L[ℝ] ℝ))
     let Tot := TotalSpace (ℝ × (ℝ →L[ℝ] ℝ)) (GeneralizedTangentFiber 𝓘(ℝ) ℝ)
     have hq : ContMDiffAt TI (𝓘(ℝ).prod 𝓘(ℝ, ℝ)) ∞
-        (fun r : Tot ↦ TotalSpace.mk' ℝ (E := TangentSpace 𝓘(ℝ)) r.proj r.2.1) q ∧
+        (fun r : Tot ↦ TotalSpace.mk' ℝ (E := TangentSpace 𝓘(ℝ)) r.proj r.snd.1) q ∧
         ContMDiffAt TI (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) ∞
         (fun r : Tot ↦ TotalSpace.mk' (ℝ →L[ℝ] ℝ)
-          (E := CotangentFiber 𝓘(ℝ) ℝ) r.proj r.2.2) q :=
+          (E := CotangentFiber 𝓘(ℝ) ℝ) r.proj r.snd.2) q :=
       (Bundle.contMDiffAt_totalSpace_prod_iff (E₁ := TangentSpace 𝓘(ℝ))
         (E₂ := CotangentFiber 𝓘(ℝ) ℝ)).mp contMDiffAt_id
     have hproj : ContMDiffAt TI 𝓘(ℝ) ∞ (fun r : Tot ↦ r.proj) q :=
@@ -177,13 +189,13 @@ def lineGeneralizedMetric : GeneralizedMetricStructure 𝓘(ℝ) ℝ where
     have he1 : ContMDiffAt TI (𝓘(ℝ).prod 𝓘(ℝ, ℝ)) ∞
         (fun r : Tot ↦ TotalSpace.mk' ℝ (E := TangentSpace 𝓘(ℝ)) r.proj (lineEPlusVec r.proj)) q :=
       (lineEPlusVec.contMDiff q.proj).comp q hproj
-    have hs1 : ContMDiffAt TI 𝓘(ℝ) ∞ (fun r : Tot ↦ r.2.2 (lineEPlusVec r.proj)) q :=
+    have hs1 : ContMDiffAt TI 𝓘(ℝ) ∞ (fun r : Tot ↦ r.snd.2 (lineEPlusVec r.proj)) q :=
       contMDiffAt_of_trivialReal (hq.2.clm_bundle_apply he1)
     have htan : ContMDiffAt TI (𝓘(ℝ).prod 𝓘(ℝ, ℝ)) ∞
-        (fun r : Tot ↦ TotalSpace.mk' ℝ (E := TangentSpace 𝓘(ℝ)) r.proj (r.2.2 1 : ℝ)) q := by
+        (fun r : Tot ↦ TotalSpace.mk' ℝ (E := TangentSpace 𝓘(ℝ)) r.proj (r.snd.2 1 : ℝ)) q := by
       refine (hs1.smul_totalSpace he1).congr_of_eventuallyEq
         (Filter.Eventually.of_forall fun r ↦ TotalSpace.ext rfl (heq_of_eq ?_))
-      change r.2.2 (1 : ℝ) = r.2.2 (1 : ℝ) • (1 : ℝ)
+      change r.snd.2 (1 : ℝ) = r.snd.2 (1 : ℝ) • (1 : ℝ)
       rw [smul_eq_mul, mul_one]
     have hdt : ContMDiffAt TI (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) ∞
         (fun r : Tot ↦ TotalSpace.mk' (ℝ →L[ℝ] ℝ) (E := CotangentFiber 𝓘(ℝ) ℝ) r.proj
@@ -191,32 +203,32 @@ def lineGeneralizedMetric : GeneralizedMetricStructure 𝓘(ℝ) ℝ where
       ((SmoothForm.degreeOneEquiv SmoothForm.realLineCoordForm).contMDiff q.proj).comp q hproj
     have hs2_raw : ContMDiffAt TI (𝓘(ℝ).prod 𝓘(ℝ, ℝ)) ∞
         (fun r : Tot ↦ TotalSpace.mk' ℝ (E := Bundle.Trivial ℝ ℝ) r.proj
-          (SmoothForm.degreeOneEquiv SmoothForm.realLineCoordForm r.proj r.2.1)) q :=
+          (SmoothForm.degreeOneEquiv SmoothForm.realLineCoordForm r.proj r.snd.1)) q :=
       hdt.clm_bundle_apply hq.1
-    have hs2 : ContMDiffAt TI 𝓘(ℝ) ∞ (fun r : Tot ↦ (r.2.1 : ℝ)) q := by
+    have hs2 : ContMDiffAt TI 𝓘(ℝ) ∞ (fun r : Tot ↦ (r.snd.1 : ℝ)) q := by
       refine (contMDiffAt_of_trivialReal hs2_raw).congr_of_eventuallyEq
         (Filter.Eventually.of_forall fun r ↦ ?_)
       exact ((SmoothForm.degreeOneEquiv_apply_apply_vec SmoothForm.realLineCoordForm r.proj
-        r.2.1).trans (SmoothForm.realLineCoordForm_apply r.proj ![r.2.1])).symm
+        r.snd.1).trans (SmoothForm.realLineCoordForm_apply r.proj ![r.snd.1])).symm
     have hcot : ContMDiffAt TI (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) ∞
         (fun r : Tot ↦ TotalSpace.mk' (ℝ →L[ℝ] ℝ) (E := CotangentFiber 𝓘(ℝ) ℝ) r.proj
-          ((show ℝ from r.2.1) • SmoothForm.degreeOneEquiv SmoothForm.realLineCoordForm r.proj))
+          ((show ℝ from r.snd.1) • SmoothForm.degreeOneEquiv SmoothForm.realLineCoordForm r.proj))
         q :=
       hs2.smul_totalSpace hdt
     have hprod : ContMDiffAt TI (𝓘(ℝ).prod 𝓘(ℝ, ℝ × (ℝ →L[ℝ] ℝ))) ∞
         (fun r : Tot ↦ TotalSpace.mk' (ℝ × (ℝ →L[ℝ] ℝ))
           (E := GeneralizedTangentFiber 𝓘(ℝ) ℝ) r.proj
-          ((r.2.2 (1 : ℝ) : ℝ),
-            ((show ℝ from r.2.1) •
+          ((r.snd.2 (1 : ℝ) : ℝ),
+            ((show ℝ from r.snd.1) •
               SmoothForm.degreeOneEquiv SmoothForm.realLineCoordForm r.proj))) q :=
       (Bundle.contMDiffAt_totalSpace_prod_iff (E₁ := TangentSpace 𝓘(ℝ))
         (E₂ := CotangentFiber 𝓘(ℝ) ℝ)).mpr ⟨htan, hcot⟩
     refine hprod.congr_of_eventuallyEq
       (Filter.Eventually.of_forall fun r ↦ TotalSpace.ext rfl (heq_of_eq ?_))
     refine Prod.ext rfl (ContinuousLinearMap.ext fun t ↦ ?_)
-    have hsm : ((show ℝ from r.2.1) •
+    have hsm : ((show ℝ from r.snd.1) •
         SmoothForm.degreeOneEquiv SmoothForm.realLineCoordForm r.proj) t =
-        (show ℝ from r.2.1) *
+        (show ℝ from r.snd.1) *
           (SmoothForm.degreeOneEquiv SmoothForm.realLineCoordForm r.proj t) := by
       rw [smul_apply, smul_eq_mul]
     rw [hsm, SmoothForm.degreeOneEquiv_apply_apply_vec, SmoothForm.realLineCoordForm_apply]
@@ -327,7 +339,7 @@ private lemma courantBracket_line_ePlus_eMinus_eq_zero :
       SmoothForm.ofFunction (1 : C^∞⟮𝓘(ℝ), ℝ; ℝ⟯) := by
     refine SmoothBundleForm.ext fun y v ↦ ?_
     rw [SmoothForm.interior_apply, SmoothForm.realLineCoordForm_apply, Subsingleton.elim v 0]
-    change (1 : ℝ) = (SmoothForm.ofFunction (1 : C^∞⟮𝓘(ℝ), ℝ; ℝ⟯)).1 y 0
+    change (1 : ℝ) = (SmoothForm.ofFunction (1 : C^∞⟮𝓘(ℝ), ℝ; ℝ⟯)).val y 0
     rw [congrFun (SmoothForm.ofFunction_apply_zero (1 : C^∞⟮𝓘(ℝ), ℝ; ℝ⟯)) y]
     rfl
   have hlift_fst : (courantDiffLift (I := 𝓘(ℝ)) (1 : C^∞⟮𝓘(ℝ), ℝ; ℝ⟯)).1 = 0 := by
@@ -374,7 +386,7 @@ theorem isNormal_lineAlmostGeneralizedContact : lineAlmostGeneralizedContact.IsN
     have hform (s : ComplexGeneralizedSection 𝓘(ℝ) ℝ)
         (hs : ∀ y, s.evalAt y ∈ (lineAlmostGeneralizedContact.atPoint y).lPlus) :
         s.1.2 = 0 ∧ s.2.2 = 0 := by
-      have hpt (y : ℝ) : s.1.2.1 y = 0 ∧ s.2.2.1 y = 0 := by
+      have hpt (y : ℝ) : s.1.2.val y = 0 ∧ s.2.2.val y = 0 := by
         obtain ⟨c, hc⟩ := (mem_lPlus_line_iff y _).mp (hs y)
         rw [evalAt_def'] at hc
         have hre := congrArg (fun z ↦ (TauCeti.realPart _ z).2) hc
@@ -481,7 +493,7 @@ theorem isNormal_lineAlmostGeneralizedContact : lineAlmostGeneralizedContact.IsN
       have hp : courantPairing a b = 0 := by
         ext y
         simp only [courantPairing_apply, ha0, hb0, ContMDiffMap.coe_zero, Pi.zero_apply]
-        rw [(a.2.1 y).map_coord_zero 0 rfl, (b.2.1 y).map_coord_zero 0 rfl, add_zero]
+        rw [(a.2.val y).map_coord_zero 0 rfl, (b.2.val y).map_coord_zero 0 rfl, add_zero]
       have hd : courantDiffLift (I := 𝓘(ℝ)) (0 : C^∞⟮𝓘(ℝ), ℝ; ℝ⟯) = 0 := by
         rw [courantDiffLift_def, show SmoothForm.ofFunction (0 : C^∞⟮𝓘(ℝ), ℝ; ℝ⟯) = 0 from by
           rw [← SmoothForm.ofFunctionLinearMap_apply, map_zero], map_zero]; rfl
@@ -734,7 +746,7 @@ private lemma gkTwoForm_isClosed [T2Space M]
         ext y
         simp only [courantPairing_apply, ContMDiffMap.coe_zero, Pi.zero_apply,
           SmoothForm.interior_apply]
-        rw [(ωf.1 y).map_coord_zero 1 rfl, (ωf.1 y).map_coord_zero 1 rfl, add_zero]
+        rw [(ωf.val y).map_coord_zero 1 rfl, (ωf.val y).map_coord_zero 1 rfl, add_zero]
       have hd : courantDiffLift (I := I) (0 : C^∞⟮I, M; ℝ⟯) = 0 := by
         rw [courantDiffLift_def, show SmoothForm.ofFunction (0 : C^∞⟮I, M; ℝ⟯) = 0 from by
           rw [← SmoothForm.ofFunctionLinearMap_apply, map_zero], map_zero]; rfl
@@ -749,23 +761,23 @@ private lemma gkTwoForm_isClosed [T2Space M]
       change (courantBracket (0, ωf.interior Us) (0, ωf.interior Vs)).1 x = 0
       rw [h0]; rfl
     rw [h01, sub_zero, courantBracket_fst, LieAlgebroid.tangent_bracket_apply]
-  have hω_br : ωf.eval₂ x (mlieBracket I Us Vs x) (Ws x) = br.2.2.1 x ![Ws x] := by
+  have hω_br : ωf.eval₂ x (mlieBracket I Us Vs x) (Ws x) = br.2.2.val x ![Ws x] := by
     rw [hω_eval₂, ← hbr1_vec, hR_br, SmoothForm.degreeOneEquiv_apply_apply_vec]
   have hcb_eval (A B : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯)
       (γ : SmoothForm I M ℝ 1) :
-      (courantBracket (A, γ) (0, ωf.interior B)).2.1 x ![Ws x] =
-        mvfderiv I (fun y ↦ ωf.1 y ![B y, Ws y]) x (A x) -
-          ωf.1 x ![B x, mlieBracket I A Ws x] -
-          (2⁻¹ : ℝ) * mvfderiv I (fun y ↦ ωf.1 y ![B y, A y]) x (Ws x) := by
+      (courantBracket (A, γ) (0, ωf.interior B)).2.val x ![Ws x] =
+        mvfderiv I (fun y ↦ ωf.val y ![B y, Ws y]) x (A x) -
+          ωf.val x ![B x, mlieBracket I A Ws x] -
+          (2⁻¹ : ℝ) * mvfderiv I (fun y ↦ ωf.val y ![B y, A y]) x (Ws x) := by
     let g : C^∞⟮I, M; ℝ⟯ :=
       ⟨fun y ↦ ωf.eval₂ y (B y) (A y), ωf.contMDiff_apply B.contMDiff A.contMDiff⟩
-    have hg_fun : (g : M → ℝ) = fun y ↦ ωf.1 y ![B y, A y] :=
+    have hg_fun : (g : M → ℝ) = fun y ↦ ωf.val y ![B y, A y] :=
       funext fun y ↦ SmoothBundleForm.eval₂_apply ωf y (B y) (A y)
     have hp : courantPairing (A, γ) (0, ωf.interior B) = g := by
       ext y
       simp only [courantPairing_apply, ContMDiffSection.coe_zero, Pi.zero_apply]
-      change (γ.1 y) ![0] + (ωf.interior B).1 y ![A y] = g y
-      rw [(γ.1 y).map_coord_zero 0 rfl, zero_add, hg_fun, SmoothForm.interior_apply]
+      change (γ.val y) ![0] + (ωf.interior B).val y ![A y] = g y
+      rw [(γ.val y).map_coord_zero 0 rfl, zero_add, hg_fun, SmoothForm.interior_apply]
     have hcb2 : (courantBracket (A, γ) (0, ωf.interior B)).2 =
         SmoothForm.lieDeriv A (ωf.interior B) -
           (2⁻¹ : ℝ) • mextDerivₗ I 0 (SmoothForm.ofFunction g) := by
@@ -775,15 +787,15 @@ private lemma gkTwoForm_isClosed [T2Space M]
       rw [SmoothForm.interior_zero_field, sub_zero, SmoothForm.interior_zero_field, add_zero,
         courantDiffLift_snd]
     rw [hcb2]
-    change (SmoothForm.lieDeriv A (ωf.interior B)).1 x ![Ws x] -
-        (2⁻¹ : ℝ) * (mextDerivₗ I 0 (SmoothForm.ofFunction g)).1 x ![Ws x] = _
+    change (SmoothForm.lieDeriv A (ωf.interior B)).val x ![Ws x] -
+        (2⁻¹ : ℝ) * (mextDerivₗ I 0 (SmoothForm.ofFunction g)).val x ![Ws x] = _
     rw [SmoothForm.lieDeriv_apply_one,
       ← SmoothForm.degreeOneEquiv_apply_apply_vec (mextDerivₗ I 0 (SmoothForm.ofFunction g)),
       SmoothForm.degreeOneEquiv_mextDeriv_ofFunction, hg_fun]
     simp only [SmoothForm.interior_apply]
-  have hbr2_eval : br.2.2.1 x ![Ws x] =
-      (courantBracket (Us, (mkSec Us).1.2) (0, ωf.interior Vs)).2.1 x ![Ws x] -
-        (courantBracket (Vs, (mkSec Vs).1.2) (0, ωf.interior Us)).2.1 x ![Ws x] := by
+  have hbr2_eval : br.2.2.val x ![Ws x] =
+      (courantBracket (Us, (mkSec Us).1.2) (0, ωf.interior Vs)).2.val x ![Ws x] -
+        (courantBracket (Vs, (mkSec Vs).1.2) (0, ωf.interior Us)).2.val x ![Ws x] := by
     have hsw : courantBracket (mkSec Us).2 (mkSec Vs).1 =
         -courantBracket (mkSec Vs).1 (mkSec Us).2 := courantBracket_swap _ _
     dsimp only [br]
@@ -792,22 +804,22 @@ private lemma gkTwoForm_isClosed [T2Space M]
   have hcbUV := hcb_eval Us Vs (mkSec Us).1.2
   have hcbVU := hcb_eval Vs Us (mkSec Vs).1.2
   rw [hbr2_eval, hcbUV, hcbVU] at hω_br
-  have heval_swap (y : M) (u v : TangentSpace I y) : ωf.1 y ![u, v] = -ωf.1 y ![v, u] := by
+  have heval_swap (y : M) (u v : TangentSpace I y) : ωf.val y ![u, v] = -ωf.val y ![v, u] := by
     rw [← SmoothBundleForm.eval₂_apply, ← SmoothBundleForm.eval₂_apply, ωf.eval₂_swap]
-  have hswap1 : (fun y ↦ ωf.1 y ![Us y, Vs y]) = fun y ↦ -(ωf.1 y ![Vs y, Us y]) :=
+  have hswap1 : (fun y ↦ ωf.val y ![Us y, Vs y]) = fun y ↦ -(ωf.val y ![Vs y, Us y]) :=
     funext fun y ↦ heval_swap y (Us y) (Vs y)
-  have hm1 : ωf.1 x ![Vs x, mlieBracket I Us Ws x] = -ωf.1 x ![mlieBracket I Us Ws x, Vs x] :=
+  have hm1 : ωf.val x ![Vs x, mlieBracket I Us Ws x] = -ωf.val x ![mlieBracket I Us Ws x, Vs x] :=
     heval_swap x _ _
-  have hm2 : ωf.1 x ![Us x, mlieBracket I Vs Ws x] = -ωf.1 x ![mlieBracket I Vs Ws x, Us x] :=
+  have hm2 : ωf.val x ![Us x, mlieBracket I Vs Ws x] = -ωf.val x ![mlieBracket I Vs Ws x, Us x] :=
     heval_swap x _ _
   have hm_diff :
-      mvfderiv I (fun y ↦ ωf.1 y ![Us y, Vs y]) x (Ws x) =
-        -mvfderiv I (fun y ↦ ωf.1 y ![Vs y, Us y]) x (Ws x) := by
+      mvfderiv I (fun y ↦ ωf.val y ![Us y, Vs y]) x (Ws x) =
+        -mvfderiv I (fun y ↦ ωf.val y ![Vs y, Us y]) x (Ws x) := by
     rw [hswap1]
-    change mvfderiv I (-(fun y ↦ ωf.1 y ![Vs y, Us y])) x (Ws x) = _
+    change mvfderiv I (-(fun y ↦ ωf.val y ![Vs y, Us y])) x (Ws x) = _
     rw [mvfderiv_neg]; rfl
-  change mextDeriv ωf.1 x ![Us x, Vs x, Ws x] =
-    (0 : SmoothForm I M ℝ 3).1 x ![Us x, Vs x, Ws x]
+  change mextDeriv ωf.val x ![Us x, Vs x, Ws x] =
+    (0 : SmoothForm I M ℝ 3).val x ![Us x, Vs x, Ws x]
   rw [SmoothForm.mextDeriv_apply_two
     (Us.contMDiff.contMDiffAt.mdifferentiableAt (by simp))
     (Vs.contMDiff.contMDiffAt.mdifferentiableAt (by simp))
@@ -874,12 +886,12 @@ theorem exists_isClosed_tames_of_isGeneralizedKahler_ofAlmostComplex [T2Space M]
       ((contMDiff_zeroSection ℝ (TangentSpace I)).contMDiffAt).comp q hproj
     have hin : ContMDiffAt TI (I.prod 𝓘(ℝ, E × (E →L[ℝ] ℝ))) ∞
         (fun r : Tot ↦ TotalSpace.mk' (E × (E →L[ℝ] ℝ))
-          (E := GeneralizedTangentFiber I M) r.proj (0, r.2)) q :=
+          (E := GeneralizedTangentFiber I M) r.proj (0, r.snd)) q :=
       (Bundle.contMDiffAt_totalSpace_prod_iff (E₁ := TangentSpace I)
         (E₂ := CotangentFiber I M)).mpr ⟨h0, contMDiffAt_id⟩
     have happ : ContMDiffAt TI (I.prod 𝓘(ℝ, E × (E →L[ℝ] ℝ))) ∞
         (fun r : Tot ↦ TotalSpace.mk' (E × (E →L[ℝ] ℝ)) (E := GeneralizedTangentFiber I M)
-          r.proj ((𝓙₂.atPoint r.proj).toContinuousEndomorphism (0, r.2))) q :=
+          r.proj ((𝓙₂.atPoint r.proj).toContinuousEndomorphism (0, r.snd))) q :=
       ((𝓙₂.contMDiff_toEndomorphism q.proj).comp q hproj).clm_bundle_apply hin
     exact ((Bundle.contMDiffAt_totalSpace_prod_iff (E₁ := TangentSpace I)
       (E₂ := CotangentFiber I M)).mp happ).1

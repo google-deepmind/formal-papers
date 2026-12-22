@@ -22,6 +22,11 @@ characterization of the ordinal well-ordering (`Ordinal.cnfEval_lt_cnfEval_iff`,
   normal form.
 - `Ordinal.cnfEval_lt_cnfEval_iff`, `Ordinal.lt_iff_exists_cnfCoeff_lt`: reverse lexicographic
   characterization of `<` on ordinals via the highest differing base-$\omega$ exponent.
+
+## References
+
+* Joanna Boyland, William Gasarch, Nathan Hurtig, Robert Rust, *Big Ramsey Degrees of Countable
+  Ordinals*, arXiv:2305.07192 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -263,7 +268,7 @@ lemma cnfEval_lt_of_coeff_lt {f₁ f₂ : Ordinal.{u} →₀ ℕ} {e₀ : Ordina
       · exact (hne rfl).elim
       · exfalso
         apply hfc_ne
-        rw [heq c (hea.trans_lt hac), Finsupp.add_apply,
+        rw [heq c (hea.trans_lt hac), add_apply,
           Finsupp.single_eq_of_ne hac.ne', zero_add]
         exact Finsupp.notMem_support_iff.mp fun h ↦ (hf₂ c h).not_gt hac
     have hf₁_decomp : f₁ = Finsupp.single a (f₁ a) + f₁.erase a :=

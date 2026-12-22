@@ -36,6 +36,11 @@ Mixed-Moment Theorem under standard Lean axioms:
   `Polynomial.tendsto_circleAverage_rudinShapiroNormQ_pow_mul_conj`,
   `Polynomial.tendsto_realCircleAverage_rudinShapiroP_pow_mul_conj`,
   `Polynomial.tendsto_realCircleAverage_rudinShapiroQ_pow_mul_conj`.
+
+## References
+
+* Tamás Erdélyi, *Improved results on the oscillation of the modulus of the Rudin-Shapiro
+  polynomials on the unit circle*, arXiv:1802.02906 (2018) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -102,37 +107,38 @@ theorem rsDyadicMoment_zero_zero {a b i j : ℕ} (hi : i ≤ a) (hj : j ≤ b) :
 coordinates. -/
 def rsMomentVec (a b k : ℕ) : TransferHilb a b :=
   ofSlices a b fun ℓ ↦
-    WithLp.toLp 2 fun p ↦ (bombieriWeight a b p : ℂ) * rsDyadicMoment a b k ℓ p.1.1 p.2.1
+    WithLp.toLp 2 fun p ↦ (bombieriWeight a b p : ℂ) * rsDyadicMoment a b k ℓ p.1.val p.2.val
 
 /-- Unfolding equation for `Polynomial.rsMomentVec`. -/
 theorem rsMomentVec_def (a b k : ℕ) :
     rsMomentVec a b k =
       ofSlices a b fun ℓ ↦
         WithLp.toLp 2 fun p ↦
-          (bombieriWeight a b p : ℂ) * rsDyadicMoment a b k ℓ p.1.1 p.2.1 := by rfl
+          (bombieriWeight a b p : ℂ) * rsDyadicMoment a b k ℓ p.1.val p.2.val := by rfl
 
 /-- Frequency slices of `Polynomial.rsMomentVec`. -/
 theorem sliceOf_rsMomentVec (a b k : ℕ) (ℓ : ℤ) :
     sliceOf a b (rsMomentVec a b k) ℓ =
-      WithLp.toLp 2 fun p ↦ (bombieriWeight a b p : ℂ) * rsDyadicMoment a b k ℓ p.1.1 p.2.1 := by
+      WithLp.toLp 2 fun p ↦
+          (bombieriWeight a b p : ℂ) * rsDyadicMoment a b k ℓ p.1.val p.2.val := by
   rw [rsMomentVec_def, sliceOf_ofSlices]
   split_ifs with hℓ
   · rfl
   · ext p
-    simp [rsDyadicMoment_eq_zero_of_not_mem_rsFreqRange (Nat.lt_succ_iff.mp p.1.2)
-      (Nat.lt_succ_iff.mp p.2.2) hℓ]
+    simp [rsDyadicMoment_eq_zero_of_not_mem_rsFreqRange (Nat.lt_succ_iff.mp p.1.isLt)
+      (Nat.lt_succ_iff.mp p.2.isLt) hℓ]
 
 private lemma integral_mul_add_pow_mul_add_pow {a b : ℕ} (e f₁ g₁ f₂ g₂ : ℝ → ℂ)
     (he : Continuous e) (hf₁ : Continuous f₁) (hg₁ : Continuous g₁)
     (hf₂ : Continuous f₂) (hg₂ : Continuous g₂) :
     (2 * Real.pi : ℂ)⁻¹ *
         ∫ t in (0 : ℝ)..(2 * Real.pi), e t * (f₁ t + g₁ t) ^ a * (f₂ t + g₂ t) ^ b =
-      ∑ i : Fin (a + 1), ∑ j : Fin (b + 1), (a.choose i.1 : ℂ) * (b.choose j.1 : ℂ) *
+      ∑ i : Fin (a + 1), ∑ j : Fin (b + 1), (a.choose i.val : ℂ) * (b.choose j.val : ℂ) *
         ((2 * Real.pi : ℂ)⁻¹ * ∫ t in (0 : ℝ)..(2 * Real.pi),
-          e t * f₁ t ^ i.1 * g₁ t ^ (a - i.1) * f₂ t ^ j.1 * g₂ t ^ (b - j.1)) := by
+          e t * f₁ t ^ i.val * g₁ t ^ (a - i.val) * f₂ t ^ j.val * g₂ t ^ (b - j.val)) := by
   let F : Fin (a + 1) → Fin (b + 1) → ℝ → ℂ := fun i j t ↦
-    (a.choose i.1 : ℂ) * (b.choose j.1 : ℂ) *
-      (e t * f₁ t ^ i.1 * g₁ t ^ (a - i.1) * f₂ t ^ j.1 * g₂ t ^ (b - j.1))
+    (a.choose i.val : ℂ) * (b.choose j.val : ℂ) *
+      (e t * f₁ t ^ i.val * g₁ t ^ (a - i.val) * f₂ t ^ j.val * g₂ t ^ (b - j.val))
   have hFcont : ∀ i j, Continuous (F i j) := fun i j ↦ by dsimp only [F]; fun_prop
   have hexp : ∀ t : ℝ, e t * (f₁ t + g₁ t) ^ a * (f₂ t + g₂ t) ^ b = ∑ i, ∑ j, F i j t := fun t ↦ by
     rw [mul_assoc, add_pow, add_pow, ← Fin.sum_univ_eq_sum_range, ← Fin.sum_univ_eq_sum_range,
@@ -167,27 +173,28 @@ theorem evalBihomog_toBihomogCoeff_sliceOf_rsMomentVec (a b k : ℕ) (ℓ : ℤ)
   refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
   have hint : ∫ t in (0 : ℝ)..(2 * Real.pi),
       Complex.exp (-Complex.I * ((ℓ : ℂ) * (2 ^ k : ℂ)) * (t : ℂ)) *
-        (u * rudinShapiroNormP k t) ^ i.1 * (v * rudinShapiroNormQ k t) ^ (a - i.1) *
-        (u' * starRingEnd ℂ (rudinShapiroNormP k t)) ^ j.1 *
-        (v' * starRingEnd ℂ (rudinShapiroNormQ k t)) ^ (b - j.1) =
-      u ^ i.1 * v ^ (a - i.1) * u' ^ j.1 * v' ^ (b - j.1) *
+        (u * rudinShapiroNormP k t) ^ i.val * (v * rudinShapiroNormQ k t) ^ (a - i.val) *
+        (u' * starRingEnd ℂ (rudinShapiroNormP k t)) ^ j.val *
+        (v' * starRingEnd ℂ (rudinShapiroNormQ k t)) ^ (b - j.val) =
+      u ^ i.val * v ^ (a - i.val) * u' ^ j.val * v' ^ (b - j.val) *
         ∫ t in (0 : ℝ)..(2 * Real.pi),
           Complex.exp (-Complex.I * ((ℓ : ℂ) * (2 ^ k : ℂ)) * (t : ℂ)) *
-            (rudinShapiroNormP k t) ^ i.1 * (rudinShapiroNormQ k t) ^ (a - i.1) *
-            (starRingEnd ℂ (rudinShapiroNormP k t)) ^ j.1 *
-            (starRingEnd ℂ (rudinShapiroNormQ k t)) ^ (b - j.1) := by
+            (rudinShapiroNormP k t) ^ i.val * (rudinShapiroNormQ k t) ^ (a - i.val) *
+            (starRingEnd ℂ (rudinShapiroNormP k t)) ^ j.val *
+            (starRingEnd ℂ (rudinShapiroNormQ k t)) ^ (b - j.val) := by
     rw [← intervalIntegral.integral_const_mul]
     exact intervalIntegral.integral_congr fun t _ ↦ by simp only [mul_pow]; ring
   have hsq : (bombieriWeight a b (i, j) : ℂ) * (bombieriWeight a b (i, j) : ℂ) =
-      (a.choose i.1 : ℂ) * (b.choose j.1 : ℂ) := by
+      (a.choose i.val : ℂ) * (b.choose j.val : ℂ) := by
     rw [← sq]; exact_mod_cast (bombieriWeight_sq a b (i, j)).trans (Nat.cast_mul _ _)
   rw [hint, toBihomogCoeff_apply, sliceOf_rsMomentVec, WithLp.ofLp_toLp, rsDyadicMoment_def]
-  linear_combination (2 * Real.pi : ℂ)⁻¹ * u ^ i.1 * v ^ (a - i.1) * u' ^ j.1 * v' ^ (b - j.1) *
+  linear_combination (2 * Real.pi : ℂ)⁻¹ * u ^ i.val * v ^ (a - i.val) * u' ^ j.val * v' ^ (b -
+      j.val) *
     (∫ t in (0 : ℝ)..(2 * Real.pi),
       Complex.exp (-Complex.I * ((ℓ : ℂ) * (2 ^ k : ℂ)) * (t : ℂ)) *
-        (rudinShapiroNormP k t) ^ i.1 * (rudinShapiroNormQ k t) ^ (a - i.1) *
-        (starRingEnd ℂ (rudinShapiroNormP k t)) ^ j.1 *
-        (starRingEnd ℂ (rudinShapiroNormQ k t)) ^ (b - j.1)) * hsq
+        (rudinShapiroNormP k t) ^ i.val * (rudinShapiroNormQ k t) ^ (a - i.val) *
+        (starRingEnd ℂ (rudinShapiroNormP k t)) ^ j.val *
+        (starRingEnd ℂ (rudinShapiroNormQ k t)) ^ (b - j.val)) * hsq
 
 /-- Moment recursion: `Φ_{k + 1} = T_{a, b} Φ_k` for all `a, b, k : ℕ`. -/
 theorem rsMomentVec_succ (a b k : ℕ) :
@@ -230,46 +237,48 @@ theorem rsMomentVec_succ (a b k : ℕ) :
   refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
   have hint : (2 * Real.pi : ℂ)⁻¹ * ∫ t in (0 : ℝ)..(2 * Real.pi),
       Complex.exp (-Complex.I * ((ℓ : ℂ) * (2 ^ (k + 1) : ℂ)) * (t : ℂ)) *
-        (u₁ * rudinShapiroNormP k t) ^ i.1 *
+        (u₁ * rudinShapiroNormP k t) ^ i.val *
         (v₁ * Complex.exp (Complex.I * (2 ^ k : ℂ) * (t : ℂ)) *
-          rudinShapiroNormQ k t) ^ (a - i.1) *
-        (u₂ * starRingEnd ℂ (rudinShapiroNormP k t)) ^ j.1 *
+          rudinShapiroNormQ k t) ^ (a - i.val) *
+        (u₂ * starRingEnd ℂ (rudinShapiroNormP k t)) ^ j.val *
         (v₂ * Complex.exp (-Complex.I * (2 ^ k : ℂ) * (t : ℂ)) *
-          starRingEnd ℂ (rudinShapiroNormQ k t)) ^ (b - j.1) =
-      u₁ ^ i.1 * v₁ ^ (a - i.1) * u₂ ^ j.1 * v₂ ^ (b - j.1) *
-        rsDyadicMoment a b k (2 * ℓ - rsWeight a b (i, j)) i.1 j.1 := by
-    rw [rsDyadicMoment_def, mul_left_comm (u₁ ^ i.1 * v₁ ^ (a - i.1) * u₂ ^ j.1 * v₂ ^ (b - j.1))]
+          starRingEnd ℂ (rudinShapiroNormQ k t)) ^ (b - j.val) =
+      u₁ ^ i.val * v₁ ^ (a - i.val) * u₂ ^ j.val * v₂ ^ (b - j.val) *
+        rsDyadicMoment a b k (2 * ℓ - rsWeight a b (i, j)) i.val j.val := by
+    rw [rsDyadicMoment_def, mul_left_comm (u₁ ^ i.val * v₁ ^ (a -
+        i.val) * u₂ ^ j.val * v₂ ^ (b - j.val))]
     congr 1; rw [← intervalIntegral.integral_const_mul]
     refine intervalIntegral.integral_congr fun t _ ↦ ?_
     have hexp : Complex.exp (-Complex.I * ((ℓ : ℂ) * (2 ^ (k + 1) : ℂ)) * (t : ℂ)) *
-          (Complex.exp (Complex.I * (2 ^ k : ℂ) * (t : ℂ)) ^ (a - i.1) *
-            Complex.exp (-Complex.I * (2 ^ k : ℂ) * (t : ℂ)) ^ (b - j.1)) =
+          (Complex.exp (Complex.I * (2 ^ k : ℂ) * (t : ℂ)) ^ (a - i.val) *
+            Complex.exp (-Complex.I * (2 ^ k : ℂ) * (t : ℂ)) ^ (b - j.val)) =
         Complex.exp (-Complex.I * (((2 * ℓ - rsWeight a b (i, j) : ℤ) : ℂ) * (2 ^ k : ℂ)) *
           (t : ℂ)) := by
-      rw [← Complex.exp_nat_mul, ← Complex.exp_nat_mul, ← Complex.exp_add, ← Complex.exp_add]
+      rw [← Complex.exp_natCast_mul, ← Complex.exp_natCast_mul, ← Complex.exp_add, ←
+          Complex.exp_add]
       congr 1; rw [rsWeight_def, pow_succ]; push_cast; ring
     simp only [mul_pow]
-    linear_combination u₁ ^ i.1 * v₁ ^ (a - i.1) * u₂ ^ j.1 * v₂ ^ (b - j.1) *
-      (rudinShapiroNormP k t) ^ i.1 * (rudinShapiroNormQ k t) ^ (a - i.1) *
-      (starRingEnd ℂ (rudinShapiroNormP k t)) ^ j.1 *
-      (starRingEnd ℂ (rudinShapiroNormQ k t)) ^ (b - j.1) * hexp
+    linear_combination u₁ ^ i.val * v₁ ^ (a - i.val) * u₂ ^ j.val * v₂ ^ (b - j.val) *
+      (rudinShapiroNormP k t) ^ i.val * (rudinShapiroNormQ k t) ^ (a - i.val) *
+      (starRingEnd ℂ (rudinShapiroNormP k t)) ^ j.val *
+      (starRingEnd ℂ (rudinShapiroNormQ k t)) ^ (b - j.val) * hexp
   have hpick : (∑ r ∈ rsFreqRange a b,
       (projWeight a b r (sliceOf a b (rsMomentVec a b k) (2 * ℓ - r))).ofLp (i, j)) =
       (bombieriWeight a b (i, j) : ℂ) *
-        rsDyadicMoment a b k (2 * ℓ - rsWeight a b (i, j)) i.1 j.1 := by
+        rsDyadicMoment a b k (2 * ℓ - rsWeight a b (i, j)) i.val j.val := by
     rw [Finset.sum_eq_single (rsWeight a b (i, j))
       (fun r _ hr ↦ by simp [projWeight_ofLp, hr.symm])
       (fun h ↦ (h (rsWeight_mem_rsFreqRange a b (i, j))).elim)]
     simp only [projWeight_ofLp, ↓reduceIte, sliceOf_rsMomentVec]
   have hsq : (bombieriWeight a b (i, j) : ℂ) * (bombieriWeight a b (i, j) : ℂ) =
-      (a.choose i.1 : ℂ) * (b.choose j.1 : ℂ) := by
+      (a.choose i.val : ℂ) * (b.choose j.val : ℂ) := by
     rw [← sq]; exact_mod_cast (bombieriWeight_sq a b (i, j)).trans (Nat.cast_mul _ _)
   rw [hint, toBihomogCoeff_apply, WithLp.ofLp_sum, Finset.sum_apply, hpick]
-  change (a.choose i.1 : ℂ) * (b.choose j.1 : ℂ) * _ =
+  change (a.choose i.val : ℂ) * (b.choose j.val : ℂ) * _ =
     (bombieriWeight a b (i, j) : ℂ) * ((bombieriWeight a b (i, j) : ℂ) * _) *
-      u₁ ^ i.1 * v₁ ^ (a - i.1) * u₂ ^ j.1 * v₂ ^ (b - j.1)
-  linear_combination -u₁ ^ i.1 * v₁ ^ (a - i.1) * u₂ ^ j.1 * v₂ ^ (b - j.1) *
-    rsDyadicMoment a b k (2 * ℓ - rsWeight a b (i, j)) i.1 j.1 * hsq
+      u₁ ^ i.val * v₁ ^ (a - i.val) * u₂ ^ j.val * v₂ ^ (b - j.val)
+  linear_combination -u₁ ^ i.val * v₁ ^ (a - i.val) * u₂ ^ j.val * v₂ ^ (b - j.val) *
+    rsDyadicMoment a b k (2 * ℓ - rsWeight a b (i, j)) i.val j.val * hsq
 
 /-- Closed-form iterate identity `Φ_k = T_{a, b}^k Φ_0`. -/
 theorem rsMomentVec_eq_pow (a b k : ℕ) :
@@ -294,7 +303,7 @@ theorem inner_rsInvTransferVec_rsMomentVec_zero (a : ℕ) :
   calc ∑ i : Fin (a + 1), ∑ j : Fin (a + 1),
         ⟪(sliceOf a a (rsInvTransferVec a) 0).ofLp (i, j),
           (sliceOf a a (rsMomentVec a a 0) 0).ofLp (i, j)⟫_ℂ
-      = ∑ i : Fin (a + 1), (a.choose i.1 : ℂ) * ((2 : ℂ) ^ a)⁻¹ := by
+      = ∑ i : Fin (a + 1), (a.choose i.val : ℂ) * ((2 : ℂ) ^ a)⁻¹ := by
         refine Finset.sum_congr rfl fun i _ ↦ ?_
         rw [Finset.sum_eq_single i
           (fun j _ hji ↦ by
@@ -302,8 +311,8 @@ theorem inner_rsInvTransferVec_rsMomentVec_zero (a : ℕ) :
               hji.symm, inner_zero_left])
           (fun hi ↦ (hi (Finset.mem_univ i)).elim)]
         simp only [sliceOf_rsInvTransferVec, sliceOf_rsMomentVec, ↓reduceIte, WithLp.ofLp_toLp,
-          bombieriWeight_diag, rsDyadicMoment_zero_zero (Nat.lt_succ_iff.mp i.2)
-            (Nat.lt_succ_iff.mp i.2), hsq, RCLike.inner_apply', map_one, one_mul,
+          bombieriWeight_diag, rsDyadicMoment_zero_zero (Nat.lt_succ_iff.mp i.isLt)
+            (Nat.lt_succ_iff.mp i.isLt), hsq, RCLike.inner_apply', map_one, one_mul,
           Complex.ofReal_natCast]
     _ = (∑ i ∈ Finset.range (a + 1), (a.choose i : ℂ)) * ((2 : ℂ) ^ a)⁻¹ := by
         rw [← Finset.sum_mul, Fin.sum_univ_eq_sum_range (fun i ↦ (a.choose i : ℂ))]

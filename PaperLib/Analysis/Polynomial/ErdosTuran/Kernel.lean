@@ -34,6 +34,11 @@ Erdős–Turán angular discrepancy inequality:
 - `Real.periodicTentMajorant`, `Real.periodicTentMajorant_def`,
   `Real.periodicTentMajorant_nonneg`, `Real.one_le_periodicTentMajorant`,
   `Real.periodic_periodicTentMajorant`, `Real.hasSum_periodicTentMajorant_fourier`.
+
+## References
+
+* Tamás Erdélyi, *On the oscillations of the modulus of Rudin-Shapiro polynomials around the
+  middle of their ranges*, arXiv:2210.04385 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -45,7 +50,8 @@ open MeasureTheory Filter Topology
 
 namespace Real
 
-local instance : Fact (0 < 2 * Real.pi) := ⟨Real.two_pi_pos⟩
+local instance instFactTwoPiPosErdosTuranKernel : Fact (0 < 2 * Real.pi) :=
+  ⟨Real.two_pi_pos⟩
 
 /-- Exact interval integral of `fun x ↦ Complex.exp (-(n : ℂ) * x * Complex.I)` for `n ≠ 0`. -/
 theorem intervalIntegral_exp_neg_int_mul {a b : ℝ} {n : ℤ} (hn : n ≠ 0) :
@@ -67,23 +73,23 @@ theorem intervalIntegral_exp_neg_int_mul {a b : ℝ} {n : ℤ} (hn : n ≠ 0) :
     (Continuous.intervalIntegrable (by fun_prop) a b), sub_div]
 
 private lemma fourier_two_pi_coe_eq (n : ℤ) (x : ℝ) :
-    fourier (T := 2 * Real.pi) n (x : AddCircle (2 * Real.pi)) =
+    AddCircle.fourier (T := 2 * Real.pi) n (x : AddCircle (2 * Real.pi)) =
       Complex.exp ((n : ℂ) * x * Complex.I) := by
-  rw [fourier_coe_apply]
+  rw [AddCircle.fourier_coe_apply]
   congr 1
   have h2pi : (2 * Real.pi : ℂ) ≠ 0 := by exact_mod_cast Real.two_pi_pos.ne'
   push_cast
   field_simp [h2pi]
 
 private lemma box_fourierCoeffOn_zero {δ : ℝ} (hδ0 : 0 < δ) (hδ2 : δ ≤ 2 * Real.pi) :
-    fourierCoeffOn (show -Real.pi < Real.pi by linarith [Real.pi_pos])
+    AddCircle.fourierCoeffOn (show -Real.pi < Real.pi by linarith [Real.pi_pos])
         (Set.indicator (Set.Ioc (-δ / 2) (δ / 2)) (fun _ ↦ (δ⁻¹ : ℂ))) 0 =
       ((2 * Real.pi)⁻¹ : ℂ) := by
   have hsub : Set.Ioc (-δ / 2) (δ / 2) ⊆ Set.Ioc (-Real.pi) Real.pi :=
     Set.Ioc_subset_Ioc (by linarith) (by linarith)
-  rw [fourierCoeffOn_eq_integral, neg_zero, sub_neg_eq_add, ← two_mul,
+  rw [AddCircle.fourierCoeffOn_eq_integral, neg_zero, sub_neg_eq_add, ← two_mul,
     intervalIntegral.integral_of_le (by linarith [Real.pi_pos] : -Real.pi ≤ Real.pi)]
-  have hfun : (fun x : ℝ ↦ fourier (T := 2 * Real.pi) 0 (x : AddCircle (2 * Real.pi)) •
+  have hfun : (fun x : ℝ ↦ AddCircle.fourier (T := 2 * Real.pi) 0 (x : AddCircle (2 * Real.pi)) •
         Set.indicator (Set.Ioc (-δ / 2) (δ / 2)) (fun _ ↦ (δ⁻¹ : ℂ)) x) =
       Set.indicator (Set.Ioc (-δ / 2) (δ / 2)) (fun _ ↦ (δ⁻¹ : ℂ)) := by
     ext x; simp
@@ -97,14 +103,14 @@ private lemma box_fourierCoeffOn_zero {δ : ℝ} (hδ0 : 0 < δ) (hδ2 : δ ≤ 
 
 private lemma box_fourierCoeffOn_ne_zero {δ : ℝ} (hδ0 : 0 < δ) (hδ2 : δ ≤ 2 * Real.pi)
     {n : ℤ} (hn : n ≠ 0) :
-    fourierCoeffOn (show -Real.pi < Real.pi by linarith [Real.pi_pos])
+    AddCircle.fourierCoeffOn (show -Real.pi < Real.pi by linarith [Real.pi_pos])
         (Set.indicator (Set.Ioc (-δ / 2) (δ / 2)) (fun _ ↦ (δ⁻¹ : ℂ))) n =
       (((Real.sin ((n : ℝ) * δ / 2) / ((n : ℝ) * δ / 2)) / (2 * Real.pi) : ℝ) : ℂ) := by
   have hsub : Set.Ioc (-δ / 2) (δ / 2) ⊆ Set.Ioc (-Real.pi) Real.pi :=
     Set.Ioc_subset_Ioc (by linarith) (by linarith)
-  rw [fourierCoeffOn_eq_integral, sub_neg_eq_add, ← two_mul,
+  rw [AddCircle.fourierCoeffOn_eq_integral, sub_neg_eq_add, ← two_mul,
     intervalIntegral.integral_of_le (by linarith [Real.pi_pos] : -Real.pi ≤ Real.pi)]
-  have hind : (fun x : ℝ ↦ fourier (T := 2 * Real.pi) (-n) (x : AddCircle (2 * Real.pi)) •
+  have hind : (fun x : ℝ ↦ AddCircle.fourier (T := 2 * Real.pi) (-n) (x : AddCircle (2 * Real.pi)) •
         Set.indicator (Set.Ioc (-δ / 2) (δ / 2)) (fun _ ↦ (δ⁻¹ : ℂ)) x) =
       Set.indicator (Set.Ioc (-δ / 2) (δ / 2))
         (fun x : ℝ ↦ Complex.exp (-(n : ℂ) * x * Complex.I) * (δ⁻¹ : ℂ)) := by
@@ -140,7 +146,7 @@ theorem hasSum_sq_sinc_half_mul {δ : ℝ} (hδ0 : 0 < δ) (hδ2 : δ ≤ 2 * Re
     have hc : MemLp (fun _ : ℝ ↦ (δ⁻¹ : ℂ)) 2 (volume.restrict (Set.Ioc (-Real.pi) Real.pi)) :=
       memLp_const _
     exact hc.indicator measurableSet_Ioc.nullMeasurableSet
-  have hparseval := hasSum_sq_fourierCoeffOn hab hf_mem
+  have hparseval := AddCircle.hasSum_sq_fourierCoeffOn hab hf_mem
   have hrhs : (Real.pi - -Real.pi)⁻¹ • ∫ x in (-Real.pi)..Real.pi, ‖f x‖ ^ 2 =
       (2 * Real.pi * δ)⁻¹ := by
     have hsub : Set.Ioc (-δ / 2) (δ / 2) ⊆ Set.Ioc (-Real.pi) Real.pi :=
@@ -160,13 +166,13 @@ theorem hasSum_sq_sinc_half_mul {δ : ℝ} (hδ0 : 0 < δ) (hδ2 : δ ≤ 2 * Re
   rw [hrhs] at hparseval
   have hpair := hparseval.nat_add_neg
   rw [← hasSum_nat_add_iff' 1] at hpair
-  have hf0_norm : ‖fourierCoeffOn hab f 0‖ ^ 2 = (2 * Real.pi)⁻¹ ^ 2 := by
+  have hf0_norm : ‖AddCircle.fourierCoeffOn hab f 0‖ ^ 2 = (2 * Real.pi)⁻¹ ^ 2 := by
     rw [box_fourierCoeffOn_zero hδ0 hδ2,
       show ((2 * Real.pi)⁻¹ : ℂ) = (((2 * Real.pi)⁻¹ : ℝ) : ℂ) by push_cast; rfl,
       Complex.norm_real, Real.norm_of_nonneg (inv_nonneg.mpr Real.two_pi_pos.le)]
-  simp only [Finset.sum_range_one, Nat.cast_zero, neg_zero, hf0_norm] at hpair
-  have hterm : (fun k : ℕ ↦ ‖fourierCoeffOn hab f ((k + 1 : ℕ) : ℤ)‖ ^ 2 +
-        ‖fourierCoeffOn hab f (-((k + 1 : ℕ) : ℤ))‖ ^ 2) =
+  simp only [Finset.sum_range_one, Nat.cast_zero, neg_zero] at hpair
+  have hterm : (fun k : ℕ ↦ ‖AddCircle.fourierCoeffOn hab f ((k + 1 : ℕ) : ℤ)‖ ^ 2 +
+        ‖AddCircle.fourierCoeffOn hab f (-((k + 1 : ℕ) : ℤ))‖ ^ 2) =
       fun k : ℕ ↦ (2 / (2 * Real.pi) ^ 2) *
         (Real.sin (((k + 1 : ℕ) : ℝ) * δ / 2) / (((k + 1 : ℕ) * δ / 2 : ℝ))) ^ 2 := by
     ext k
@@ -188,6 +194,7 @@ theorem hasSum_sq_sinc_half_mul {δ : ℝ} (hδ0 : 0 < δ) (hδ2 : δ ≤ 2 * Re
     field_simp [h2pi]
   · have hpi : Real.pi ≠ 0 := Real.pi_ne_zero
     have hδne : δ ≠ 0 := hδ0.ne'
+    rw [hf0_norm]
     field_simp [hpi, hδne]
     ring
 
@@ -342,10 +349,10 @@ private lemma tentBase_fourier_integral {δ : ℝ} (hδ0 : 0 < δ) {n : ℤ} (hn
     dsimp [E]
     have hexp1 : Complex.exp (-(n : ℂ) * (δ : ℂ) * Complex.I) =
         (Complex.exp (-(((n : ℝ) * δ / 2 : ℝ) : ℂ) * Complex.I)) ^ 2 := by
-      rw [← Complex.exp_nat_mul]; congr 1; push_cast; ring
+      rw [← Complex.exp_natCast_mul]; congr 1; push_cast; ring
     have hexp2 : Complex.exp (-(n : ℂ) * ((-δ : ℝ) : ℂ) * Complex.I) =
         (Complex.exp ((((n : ℝ) * δ / 2 : ℝ) : ℂ) * Complex.I)) ^ 2 := by
-      rw [← Complex.exp_nat_mul]; congr 1; push_cast; ring
+      rw [← Complex.exp_natCast_mul]; congr 1; push_cast; ring
     have hmul_one : Complex.exp ((((n : ℝ) * δ / 2 : ℝ) : ℂ) * Complex.I) *
         Complex.exp (-(((n : ℝ) * δ / 2 : ℝ) : ℂ) * Complex.I) = 1 := by
       rw [← Complex.exp_add]; simp
@@ -420,12 +427,13 @@ theorem periodicTentCMap_coe_of_mem_Icc {δ : ℝ} (hδ0 : 0 < δ) (hδpi : δ <
 
 /-- Zeroth Fourier coefficient of `Real.periodicTentCMap δ`: `(2π)⁻¹`. -/
 theorem fourierCoeff_periodicTentCMap_zero {δ : ℝ} (hδ0 : 0 < δ) (hδpi : δ < Real.pi) :
-    fourierCoeff (periodicTentCMap δ) 0 = ((2 * Real.pi)⁻¹ : ℂ) := by
+    AddCircle.fourierCoeff (periodicTentCMap δ) 0 = ((2 * Real.pi)⁻¹ : ℂ) := by
   have hfun : (periodicTentCMap δ : AddCircle (2 * Real.pi) → ℂ) =
       AddCircle.liftIoc (2 * Real.pi) (-Real.pi) (fun t ↦ (tentBase δ t : ℂ)) :=
     funext (periodicTentCMap_def δ)
-  rw [hfun, fourierCoeff_liftIoc_eq, fourierCoeffOn_eq_integral]
-  simp only [neg_zero, fourier_zero, one_smul, show -Real.pi + 2 * Real.pi = Real.pi by ring,
+  rw [hfun, AddCircle.fourierCoeff_liftIoc_eq, AddCircle.fourierCoeffOn_eq_integral]
+  simp only [neg_zero, AddCircle.fourier_zero, one_smul, show -Real.pi + 2 * Real.pi =
+      Real.pi by ring,
     show Real.pi - -Real.pi = 2 * Real.pi by ring]
   have hc : Continuous fun x : ℝ ↦ (tentBase δ x : ℂ) :=
     Complex.continuous_ofReal.comp tentBase_continuous
@@ -455,23 +463,23 @@ theorem fourierCoeff_periodicTentCMap_zero {δ : ℝ} (hδ0 : 0 < δ) (hδpi : �
 `c_n = (2π)⁻¹ (sin(nδ/2)/(nδ/2))²`. -/
 theorem fourierCoeff_periodicTentCMap_ne_zero {δ : ℝ} (hδ0 : 0 < δ) (hδpi : δ < Real.pi)
     {n : ℤ} (hn : n ≠ 0) :
-    fourierCoeff (periodicTentCMap δ) n =
+    AddCircle.fourierCoeff (periodicTentCMap δ) n =
       (((Real.sin ((n : ℝ) * δ / 2) / ((n : ℝ) * δ / 2)) ^ 2 / (2 * Real.pi) : ℝ) : ℂ) := by
   have hfun : (periodicTentCMap δ : AddCircle (2 * Real.pi) → ℂ) =
       AddCircle.liftIoc (2 * Real.pi) (-Real.pi) (fun t ↦ (tentBase δ t : ℂ)) :=
     funext (periodicTentCMap_def δ)
-  rw [hfun, fourierCoeff_liftIoc_eq, fourierCoeffOn_eq_integral]
+  rw [hfun, AddCircle.fourierCoeff_liftIoc_eq, AddCircle.fourierCoeffOn_eq_integral]
   let g : ℝ → ℂ := fun x ↦ Complex.exp (-(n : ℂ) * x * Complex.I) * (tentBase δ x : ℂ)
   have hg_cont : Continuous g :=
     (by fun_prop : Continuous fun x : ℝ ↦ Complex.exp (-(n : ℂ) * x * Complex.I)).mul
       (Complex.continuous_ofReal.comp tentBase_continuous)
   have hcongr :
       ∫ x in (-Real.pi)..(-Real.pi + 2 * Real.pi),
-        fourier (T := -Real.pi + 2 * Real.pi - -Real.pi) (-n)
+        AddCircle.fourier (T := -Real.pi + 2 * Real.pi - -Real.pi) (-n)
           (x : AddCircle (-Real.pi + 2 * Real.pi - -Real.pi)) • (tentBase δ x : ℂ) =
       ∫ x in (-Real.pi)..(-Real.pi + 2 * Real.pi), g x := by
     refine intervalIntegral.integral_congr fun x _ ↦ ?_
-    rw [smul_eq_mul, fourier_coe_apply]
+    rw [smul_eq_mul, AddCircle.fourier_coe_apply]
     have h2pi : (-Real.pi + 2 * Real.pi - -Real.pi : ℂ) ≠ 0 := by
       rw [show (-Real.pi + 2 * Real.pi - -Real.pi : ℂ) = 2 * Real.pi by ring]
       exact_mod_cast Real.two_pi_pos.ne'
@@ -506,7 +514,7 @@ theorem fourierCoeff_periodicTentCMap_ne_zero {δ : ℝ} (hδ0 : 0 < δ) (hδpi 
 
 private lemma fourierCoeff_periodicTentCMap_norm_le {δ : ℝ} (hδ0 : 0 < δ) (hδpi : δ < Real.pi)
     {n : ℤ} (hn : n ≠ 0) :
-    ‖fourierCoeff (periodicTentCMap δ) n‖ ≤
+    ‖AddCircle.fourierCoeff (periodicTentCMap δ) n‖ ≤
       (2 * Real.pi * (δ / 2) ^ 2)⁻¹ * (1 / ((n : ℝ) ^ 2)) := by
   rw [fourierCoeff_periodicTentCMap_ne_zero hδ0 hδpi hn, Complex.norm_real, Real.norm_eq_abs,
     abs_of_nonneg (div_nonneg (sq_nonneg _) Real.two_pi_pos.le)]
@@ -525,15 +533,17 @@ private lemma fourierCoeff_periodicTentCMap_norm_le {δ : ℝ} (hδ0 : 0 < δ) (
 
 /-- Absolute summability of the Fourier coefficients of `Real.periodicTentCMap δ`. -/
 theorem summable_fourierCoeff_periodicTentCMap {δ : ℝ} (hδ0 : 0 < δ) (hδpi : δ < Real.pi) :
-    Summable (fourierCoeff (periodicTentCMap δ)) := by
+    Summable (AddCircle.fourierCoeff (periodicTentCMap δ)) := by
   have hp2 : Summable (fun k : ℕ ↦ (1 : ℝ) / ((k : ℝ) ^ 2)) :=
     Real.summable_one_div_nat_pow.mpr (by decide)
-  have hbound_nat : Summable (fun k : ℕ ↦ ‖fourierCoeff (periodicTentCMap δ) (k : ℤ)‖) := by
+  have hbound_nat : Summable (fun k : ℕ ↦ ‖AddCircle.fourierCoeff (periodicTentCMap δ) (k : ℤ)‖)
+    := by
     rw [← summable_nat_add_iff 1]
     refine Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun k ↦ ?_)
       (((summable_nat_add_iff 1).mpr hp2).mul_left ((2 * Real.pi * (δ / 2) ^ 2)⁻¹))
     simpa using fourierCoeff_periodicTentCMap_norm_le hδ0 hδpi (by omega : ((k + 1 : ℕ) : ℤ) ≠ 0)
-  have hbound_neg : Summable (fun k : ℕ ↦ ‖fourierCoeff (periodicTentCMap δ) (-(k + 1 : ℤ))‖) := by
+  have hbound_neg : Summable (fun k : ℕ ↦ ‖AddCircle.fourierCoeff (periodicTentCMap δ) (-(k +
+    1 : ℤ))‖) := by
     refine Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun k ↦ ?_)
       (((summable_nat_add_iff 1).mpr hp2).mul_left ((2 * Real.pi * (δ / 2) ^ 2)⁻¹))
     have hle := fourierCoeff_periodicTentCMap_norm_le hδ0 hδpi (by omega : -(k + 1 : ℤ) ≠ 0)
@@ -608,30 +618,32 @@ theorem periodic_periodicTentMajorant (δ a b : ℝ) :
 theorem hasSum_periodicTentMajorant_fourier {δ : ℝ} (hδ0 : 0 < δ) (hδpi : δ < Real.pi)
     (a b θ : ℝ) :
     HasSum (fun n : ℤ ↦
-        (fourierCoeff (periodicTentCMap δ) n *
+        (AddCircle.fourierCoeff (periodicTentCMap δ) n *
           (∫ u in a..b, Complex.exp (-(n : ℂ) * u * Complex.I)) *
           Complex.exp ((n : ℂ) * θ * Complex.I)).re)
       (periodicTentMajorant δ a b θ) := by
   have hsum_coeff := summable_fourierCoeff_periodicTentCMap hδ0 hδpi
   have hpt : ∀ u : ℝ,
-      HasSum (fun n : ℤ ↦ fourierCoeff (periodicTentCMap δ) n *
+      HasSum (fun n : ℤ ↦ AddCircle.fourierCoeff (periodicTentCMap δ) n *
           Complex.exp ((n : ℂ) * ((θ - u : ℝ) : ℂ) * Complex.I))
         (periodicTentCMap δ ((θ - u : ℝ) : AddCircle (2 * Real.pi))) := fun u ↦ by
-    refine (has_pointwise_sum_fourier_series_of_summable hsum_coeff
+    refine (AddCircle.hasSum_fourier_series_apply_of_summable hsum_coeff
       ((θ - u : ℝ) : AddCircle (2 * Real.pi))).congr_fun fun n ↦ ?_
     rw [smul_eq_mul, fourier_two_pi_coe_eq]
-  have hnorm_sum : Summable (fun n : ℤ ↦ ‖fourierCoeff (periodicTentCMap δ) n‖ * |b - a|) :=
+  have hnorm_sum : Summable (fun n : ℤ ↦ ‖AddCircle.fourierCoeff (periodicTentCMap δ) n‖ * |b -
+    a|) :=
     hsum_coeff.norm.mul_right |b - a|
   let μ : Measure ℝ := volume.restrict (Set.uIoc a b)
   let F : ℤ → ℝ → ℂ := fun n u ↦
-    fourierCoeff (periodicTentCMap δ) n * Complex.exp ((n : ℂ) * ((θ - u : ℝ) : ℂ) * Complex.I)
+    AddCircle.fourierCoeff (periodicTentCMap δ) n * Complex.exp ((n : ℂ) * ((θ -
+      u : ℝ) : ℂ) * Complex.I)
   have hF_cont : ∀ n : ℤ, Continuous (F n) := fun n ↦ by
     dsimp [F]; fun_prop
   have hF_int : ∀ n : ℤ, Integrable (F n) μ := fun n ↦ (hF_cont n).integrableOn_uIoc
   have hF_sum : Summable (fun n : ℤ ↦ ∫ u, ‖F n u‖ ∂μ) := by
     refine Summable.of_nonneg_of_le (fun _ ↦ integral_nonneg fun _ ↦ norm_nonneg _)
       (fun n ↦ ?_) hnorm_sum
-    have hnorm_eq : ∀ u : ℝ, ‖F n u‖ = ‖fourierCoeff (periodicTentCMap δ) n‖ := fun u ↦ by
+    have hnorm_eq : ∀ u : ℝ, ‖F n u‖ = ‖AddCircle.fourierCoeff (periodicTentCMap δ) n‖ := fun u ↦ by
       dsimp [F]
       rw [norm_mul, show (n : ℂ) * ((θ - u : ℝ) : ℂ) * Complex.I =
         (((n : ℝ) * (θ - u) : ℝ) : ℂ) * Complex.I by push_cast; ring,
@@ -649,7 +661,7 @@ theorem hasSum_periodicTentMajorant_fourier {δ : ℝ} (hδ0 : 0 < δ) (hδpi : 
   rw [← intervalIntegral.intervalIntegral_eq_integral_uIoc] at hsign
   have hc_has :
       HasSum (fun n : ℤ ↦
-          fourierCoeff (periodicTentCMap δ) n *
+          AddCircle.fourierCoeff (periodicTentCMap δ) n *
             (∫ u in a..b, Complex.exp (-(n : ℂ) * u * Complex.I)) *
             Complex.exp ((n : ℂ) * θ * Complex.I))
         (∫ u in a..b, periodicTentCMap δ ((θ - u : ℝ) : AddCircle (2 * Real.pi))) := by
@@ -658,7 +670,8 @@ theorem hasSum_periodicTentMajorant_fourier {δ : ℝ} (hδ0 : 0 < δ) (hδpi : 
       (intervalIntegral.intervalIntegral_eq_integral_uIoc (F n) a b volume).symm
     rw [hfn_eq]
     have hsplit_exp : (fun u : ℝ ↦ F n u) =
-        fun u : ℝ ↦ (fourierCoeff (periodicTentCMap δ) n * Complex.exp ((n : ℂ) * θ * Complex.I)) *
+        fun u : ℝ ↦
+          (AddCircle.fourierCoeff (periodicTentCMap δ) n * Complex.exp ((n : ℂ) * θ * Complex.I)) *
           Complex.exp (-(n : ℂ) * u * Complex.I) := by
       ext u; dsimp [F]
       have hexp_split : Complex.exp ((n : ℂ) * ((θ - u : ℝ) : ℂ) * Complex.I) =

@@ -58,6 +58,11 @@ bounds.
   `Nat.IsPosSidonSeq.sidonRecipSum_lt_crossover_erdosTuran`,
   `Nat.IsPosSidonSeq.sidonRecipSum_lt_crossover_erdosTuran_rational`: telescoping shifted-difference
   series, Erdős–Turán crossover upper bound, and purely rational upper bound.
+
+## References
+
+* Raffaele Salvia, *A New Lower Bound for the Distinct Distance Constant*, arXiv:1412.7157
+  (2014) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -447,7 +452,7 @@ theorem two_mul_pi_div_sqrt_seven_mul_tanh_lt :
       |>.trans (by norm_num)
   have hexp8 : Real.exp 8 < (298104 : ℝ) / 100 := by
     have h1 : Real.exp 1 < (271829 : ℝ) / 100000 := by linarith [Real.exp_one_lt_d9]
-    rw [show Real.exp 8 = (Real.exp 1) ^ 8 by rw [← Real.exp_nat_mul]; norm_num]
+    rw [show Real.exp 8 = (Real.exp 1) ^ 8 by rw [← Real.exp_natCast_mul]; norm_num]
     exact (pow_lt_pow_left₀ h1 (Real.exp_pos 1).le (by decide)).trans (by norm_num)
   have hexp_frac : Real.exp ((39 : ℝ) / 125) < (13662 : ℝ) / 10000 := by
     have hb := Real.exp_bound' (x := (39 : ℝ) / 125) (by norm_num) (by norm_num)
@@ -507,7 +512,7 @@ private def natGeEquiv (k : ℕ) : ℕ ≃ {n : ℕ // k ≤ n} where
   toFun m := ⟨m + k, Nat.le_add_left k m⟩
   invFun n := (n : ℕ) - k
   left_inv m := Nat.add_sub_cancel m k
-  right_inv n := Subtype.ext (Nat.sub_add_cancel n.2)
+  right_inv n := Subtype.ext (Nat.sub_add_cancel n.property)
 
 private lemma summable_one_div_max_nat (c : ℝ) (k : ℕ) :
     Summable (fun n : ℕ ↦

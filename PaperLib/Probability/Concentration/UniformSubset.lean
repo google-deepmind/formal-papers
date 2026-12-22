@@ -43,6 +43,11 @@ subset intersections and random induced uniform hypergraphs:
   `TauCeti.UniformHypergraph.mean_card_edges_induce_powersetCard`,
   `TauCeti.UniformHypergraph.powersetCard_card_edges_induce_tail`,
   `TauCeti.UniformHypergraph.pow_div_sub_choose_div_choose_bounds`
+
+## References
+
+* Nikita Polyanskii, Yihan Zhang, *Codes for the Z-channel*, arXiv:2105.01427 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

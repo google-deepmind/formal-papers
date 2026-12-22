@@ -36,6 +36,12 @@ operators $M_\gamma$ on $\mathbb{C}[X]$:
 - `Polynomial.arestov_lintegral_sub_le`, `Polynomial.arestov_erealCircleIntegral_le`,
   `Polynomial.arestov_circleAverage_convex_log_le`, `Polynomial.arestov_rpow_integral_le`,
   `Polynomial.circleLpNorm_multiplierOp_le`, `Polynomial.circleHardyNorm_multiplierOp_le`.
+
+## References
+
+* Nisar. A. Rather, Suhail Gulzar, K. A. Thakur, *Zygmund-type inequalities for an operator
+  preserving inequalities between polynomials*, arXiv:1304.0444 (2013) (source licensed under
+  CC-PDDC).
 -/
 
 @[expose] public section

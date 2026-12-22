@@ -65,8 +65,6 @@ range projectors:
   `Matrix.rangeProjector_fromRows_one`, `Matrix.complRangeProjector_fromRows_one_le`,
   `Matrix.measurable_pinv`, `Matrix.measurable_rangeProjector`,
   `Matrix.measurable_complRangeProjector`.
-- `Matrix.exists_woodbury_inv_witness_fin_two`, `Matrix.exists_rangeProjector_witness_fin_two`,
-  `Matrix.exists_spectralCond_one_add_sharpness_witness_fin_two`.
 -/
 
 public section
@@ -1195,7 +1193,7 @@ section Witnesses
 /-- Concrete `2 × 2` / `2 × 1` witness for the symmetric Woodbury inverse identity
 `PosDef.woodbury_inv_one`: with `D = diagonal ![1, 2]` and `V = !![1; 1]`,
 `D + V * Vᵀ = !![2, 1; 1, 3]` has exact Woodbury inverse `!![3/5, -1/5; -1/5, 2/5]`. -/
-theorem exists_woodbury_inv_witness_fin_two :
+private theorem exists_woodbury_inv_witness_fin_two :
     ∃ (D : Matrix (Fin 2) (Fin 2) ℝ) (V : Matrix (Fin 2) (Fin 1) ℝ),
       D.PosDef ∧
       (D + V * Vᵀ)⁻¹ = D⁻¹ - D⁻¹ * V * (1 + Vᵀ * D⁻¹ * V)⁻¹ * Vᵀ * D⁻¹ ∧
@@ -1212,7 +1210,7 @@ theorem exists_woodbury_inv_witness_fin_two :
 /-- Concrete `2 × 1` witness for `Matrix.rangeProjector` and `Matrix.complRangeProjector`: for
 `A = !![1; 1]`, `A.rangeProjector = !![1/2, 1/2; 1/2, 1/2]` and
 `A.complRangeProjector = !![1/2, -1/2; -1/2, 1/2]` are both nonzero orthogonal projectors. -/
-theorem exists_rangeProjector_witness_fin_two :
+private theorem exists_rangeProjector_witness_fin_two :
     ∃ A : Matrix (Fin 2) (Fin 1) ℝ,
       A.rangeProjector = Matrix.of ![![(1 : ℝ) / 2, 1 / 2], ![1 / 2, 1 / 2]] ∧
       A.complRangeProjector = Matrix.of ![![(1 : ℝ) / 2, -1 / 2], ![-1 / 2, 1 / 2]] ∧
@@ -1267,7 +1265,7 @@ private lemma minEigenvalue_diagonal_fin_two {a b : ℝ} (hab : b ≤ a)
 /-- Concrete `2 × 2` sharpness witness for `PosSemidef.spectralCond_one_add_le`: the rank-1 PSD
 matrix `S₁ = diagonal ![3, 0]` attains equality `κ₂(1 + S₁) = 4`, while the nonsingular PSD
 matrix `S₂ = diagonal ![3, 1]` achieves strict inequality `κ₂(1 + S₂) = 2 < 4`. -/
-theorem exists_spectralCond_one_add_sharpness_witness_fin_two :
+private theorem exists_spectralCond_one_add_sharpness_witness_fin_two :
     ∃ (S₁ S₂ : Matrix (Fin 2) (Fin 2) ℝ) (hS₁ : S₁.PosSemidef)
       (hS₂ : S₂.PosSemidef),
       hS₁.posDef_one_add.spectralCond = 1 + hS₁.isHermitian.isSymm.maxEigenvalue ∧

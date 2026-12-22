@@ -723,7 +723,7 @@ theorem exists_finiteHolomorphicAtlas [CompactSpace M] [T2Space M]
     (fun p : M ↦ chartPreimage b p (rad0 p / 4))
     (fun p ↦ isOpen_chartPreimage b p (rad0 p / 4)) hcover
   let eFin : Fin s.card ≃ s := s.equivFin.symm
-  let pt : Fin s.card → M := fun k ↦ (eFin k).1
+  let pt : Fin s.card → M := fun k ↦ (eFin k).val
   let rad : Fin s.card → ℝ := fun k ↦ rad0 (pt k)
   have hrad_pos : ∀ k, 0 < rad k := fun k ↦ hrad0_pos (pt k)
   have hcl_sub : ∀ k, closedBall (L (extChartAt 𝓘(ℝ, E) (pt k) (pt k))) (rad k) ⊆

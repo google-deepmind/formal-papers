@@ -149,7 +149,7 @@ theorem strong_grid_to_domain {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 γ δ
       let KE : ℕ := Nat.ceil ((4 - 3 / 2 : ℝ) / h)
       let Kη : ℕ := Nat.ceil ((2 - ηmin) / h)
       ∀ (j : Fin (KE + 1)) (k : Fin (Kη + 1)),
-        let z : ℂ := ⟨natGrid (3 / 2) 4 h j.1, natGrid ηmin 2 h k.1⟩
+        let z : ℂ := ⟨natGrid (3 / 2) 4 h j.val, natGrid ηmin 2 h k.val⟩
         let vbar : ℂ := (N : ℂ)⁻¹ * ∑ i : Fin N, (E.res g z i i - blockResolvent E.B z i i)
         (∀ a b : Fin N, twoStepAdj E.T a b →
           ‖E.res g z a b - blockResolvent E.B z a b‖ ≤ (N : ℝ) ^ (δ / 2) * edgeControl N ε z) ∧
@@ -184,9 +184,9 @@ theorem strong_grid_to_domain {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 γ δ
   obtain ⟨k_nat, hk_le, hk_dist⟩ := exists_natGrid_close hh_pos hη_lo hη_hi
   let j_fin : Fin (Nat.ceil ((4 - 3 / 2 : ℝ) / h) + 1) := ⟨j_nat, Nat.lt_succ_of_le hj_le⟩
   let k_fin : Fin (Nat.ceil ((2 - ηmin) / h) + 1) := ⟨k_nat, Nat.lt_succ_of_le hk_le⟩
-  set z₀ : ℂ := ⟨natGrid (3 / 2) 4 h j_fin.1, natGrid ηmin 2 h k_fin.1⟩
-  have hz₀_re := natGrid_mem (a := 3 / 2) (b := 4) (by norm_num) hh_pos.le j_fin.1
-  have hz₀_im := natGrid_mem (a := ηmin) (b := 2) hηmin_le2 hh_pos.le k_fin.1
+  set z₀ : ℂ := ⟨natGrid (3 / 2) 4 h j_fin.val, natGrid ηmin 2 h k_fin.val⟩
+  have hz₀_re := natGrid_mem (a := 3 / 2) (b := 4) (by norm_num) hh_pos.le j_fin.val
+  have hz₀_im := natGrid_mem (a := ηmin) (b := 2) hηmin_le2 hh_pos.le k_fin.val
   have hz₀_pos : 0 < z₀.im := hηmin_pos.trans_le hz₀_im.1
   have hdist : ‖z - z₀‖ ≤ 2 * (N : ℝ) ^ (-6 : ℤ) := by
     have h1 := Complex.norm_le_abs_re_add_abs_im (z - z₀)
@@ -604,11 +604,11 @@ theorem strong_edge_local_law
       hC_dom hN_lip (fun j k ↦ by
         have hgjk := hΩ_grid g hg j k
         have hv := hgjk.2.2.2.2 hK1
-        set z_jk : ℂ := ⟨natGrid (3 / 2) 4 ((N : ℝ) ^ (-6 : ℤ)) j.1,
-          natGrid ((N : ℝ) ^ (-1 + γ)) 2 ((N : ℝ) ^ (-6 : ℤ)) k.1⟩
+        set z_jk : ℂ := ⟨natGrid (3 / 2) 4 ((N : ℝ) ^ (-6 : ℤ)) j.val,
+          natGrid ((N : ℝ) ^ (-1 + γ)) 2 ((N : ℝ) ^ (-6 : ℤ)) k.val⟩
         have hΨ_nn : 0 ≤ edgeControl N ε z_jk :=
           (edgeControl_pos E.hN ε (lt_of_lt_of_le (by positivity)
-            (natGrid_mem hηmin_le2 (by positivity) k.1).1)).le
+            (natGrid_mem hηmin_le2 (by positivity) k.val).1)).le
         have hΛ_le : min ((N : ℝ) ^ (-ρ₀)) ((N : ℝ) ^ (β_of K) * edgeControl N ε z_jk) ≤
             (N : ℝ) ^ (δ / 2) * edgeControl N ε z_jk :=
           (min_le_right _ _).trans (mul_le_mul_of_nonneg_right

@@ -29,6 +29,11 @@ difference-avoiding volume obstruction on `EuclideanSpace ℝ (Fin d)` under sta
 * `MeasureTheory.isSpectralSet_of_prodEuclideanSet_spectral`
 * `MeasureTheory.not_isSpectralSet_of_prodEuclideanSet_of_volume_gt_one`
 * `MeasureTheory.not_isSpectralSet_of_difference_avoiding`
+
+## References
+
+* Aditya Ramabadran, Johannes van Vliet, *Spectrality of Product Sets with a Perturbed Interval
+  Factor*, arXiv:2508.15159 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -70,7 +75,7 @@ private lemma lintegral_enorm_sq_fourierMeasure_restrict {d : ℕ}
         lintegral_indicator hE_meas, setLIntegral_one]
     rw [h2, one_div, hint]
   have hf_memLp : MemLp f 2 volume := by
-    rw [memLp_iff, heLp_f_eq]
+    rw [memLp_iff_eLpNorm_of_ne_zero (by norm_num), heLp_f_eq]
     exact ENNReal.rpow_lt_top_of_nonneg (by norm_num) hE_fin.ne
   have hhat_meas : AEStronglyMeasurable (𝓕 f) volume := by
     have : IsFiniteMeasure (volume.restrict E) :=
@@ -186,40 +191,40 @@ private lemma norm_inner_expCharLp_neg {d : ℕ} (μ : Measure (EuclideanSpace �
 private lemma mem_topologicalClosure_expCharLp_of_spectralSum_eq_one {d : ℕ}
     {μ : Measure (EuclideanSpace ℝ (Fin d))} [IsProbabilityMeasure μ]
     {Λ : Set (EuclideanSpace ℝ (Fin d))}
-    (horth : Orthonormal ℂ (fun η : Λ ↦ expCharLp μ η.1))
+    (horth : Orthonormal ℂ (fun η : Λ ↦ expCharLp μ η.val))
     {s : EuclideanSpace ℝ (Fin d)} (hs : spectralSum μ Λ s = 1) :
     expCharLp μ (-s) ∈
-      (Submodule.span ℂ (Set.range fun η : Λ ↦ expCharLp μ η.1)).topologicalClosure := by
-  have hhas : HasSum (fun η : Λ ↦ ‖⟪expCharLp μ η.1, expCharLp μ (-s)⟫_ℂ‖ ^ 2) 1 := by
-    have h' : HasSum (fun η : Λ ↦ ‖fourierMeasure μ (s + η.1)‖ ^ 2) 1 := by
+      (Submodule.span ℂ (Set.range fun η : Λ ↦ expCharLp μ η.val)).topologicalClosure := by
+  have hhas : HasSum (fun η : Λ ↦ ‖⟪expCharLp μ η.val, expCharLp μ (-s)⟫_ℂ‖ ^ 2) 1 := by
+    have h' : HasSum (fun η : Λ ↦ ‖fourierMeasure μ (s + η.val)‖ ^ 2) 1 := by
       rw [← hs, spectralSum_def]
       exact (summable_of_spectralSum_eq_one hs).hasSum
     exact h'.congr_fun fun η ↦ by rw [norm_inner_expCharLp_neg]
   change expCharLp μ (-s) ∈
-    closure (Submodule.span ℂ (Set.range fun η : Λ ↦ expCharLp μ η.1) : Set (Lp ℂ 2 μ))
+    closure (Submodule.span ℂ (Set.range fun η : Λ ↦ expCharLp μ η.val) : Set (Lp ℂ 2 μ))
   rw [Metric.mem_closure_iff]
   intro ε hε
   obtain ⟨u, hu⟩ := Metric.tendsto_atTop.mp hhas (ε ^ 2) (sq_pos_of_pos hε)
-  refine ⟨∑ η ∈ u, ⟪expCharLp μ η.1, expCharLp μ (-s)⟫_ℂ • expCharLp μ η.1,
+  refine ⟨∑ η ∈ u, ⟪expCharLp μ η.val, expCharLp μ (-s)⟫_ℂ • expCharLp μ η.val,
     Submodule.sum_mem _ fun η _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨η, rfl⟩), ?_⟩
   have hpyth := pythagorean_finset_sum_sub horth u (expCharLp μ (-s))
   rw [norm_expCharLp_eq_one, one_pow] at hpyth
   have hu' := hu u le_rfl
   rw [Real.dist_eq, abs_sub_comm] at hu'
   have hdist : dist (expCharLp μ (-s))
-      (∑ η ∈ u, ⟪expCharLp μ η.1, expCharLp μ (-s)⟫_ℂ • expCharLp μ η.1) ^ 2 < ε ^ 2 := by
+      (∑ η ∈ u, ⟪expCharLp μ η.val, expCharLp μ (-s)⟫_ℂ • expCharLp μ η.val) ^ 2 < ε ^ 2 := by
     rw [dist_eq_norm, hpyth]
     exact lt_of_le_of_lt (le_abs_self _) hu'
   nlinarith [dist_nonneg (x := expCharLp μ (-s))
-    (y := ∑ η ∈ u, ⟪expCharLp μ η.1, expCharLp μ (-s)⟫_ℂ • expCharLp μ η.1)]
+    (y := ∑ η ∈ u, ⟪expCharLp μ η.val, expCharLp μ (-s)⟫_ℂ • expCharLp μ η.val)]
 
 private lemma isSpectralPair_of_orthonormal_and_dense_spectralSum_eq_one {d : ℕ}
     {μ : Measure (EuclideanSpace ℝ (Fin d))} [IsProbabilityMeasure μ]
     {Λ S : Set (EuclideanSpace ℝ (Fin d))}
-    (horth : Orthonormal ℂ (fun η : Λ ↦ expCharLp μ η.1))
+    (horth : Orthonormal ℂ (fun η : Λ ↦ expCharLp μ η.val))
     (hS_dense : Dense S) (hS_sum : ∀ s ∈ S, spectralSum μ Λ s = 1) :
     IsSpectralPair μ Λ := by
-  let W := (Submodule.span ℂ (Set.range fun η : Λ ↦ expCharLp μ η.1)).topologicalClosure
+  let W := (Submodule.span ℂ (Set.range fun η : Λ ↦ expCharLp μ η.val)).topologicalClosure
   have hW_closed : IsClosed {ζ : EuclideanSpace ℝ (Fin d) | expCharLp μ (-ζ) ∈ W} :=
     (Submodule.isClosed_topologicalClosure _).preimage
       ((continuous_expCharLp μ).comp continuous_neg)
@@ -258,8 +263,8 @@ private def fiberSum (m n : ℕ) (y : EuclideanSpace ℝ (Fin m))
   ∑' l : Λ,
     D.indicator
       (fun _ ↦
-        ‖fourierMeasure (volume.restrict F) (ζ + ((prodEuclideanEquiv m n).symm l.1).2)‖ₑ ^ 2)
-      (y - ((prodEuclideanEquiv m n).symm l.1).1)
+        ‖fourierMeasure (volume.restrict F) (ζ + ((prodEuclideanEquiv m n).symm l.val).2)‖ₑ ^ 2)
+      (y - ((prodEuclideanEquiv m n).symm l.val).1)
 
 private lemma isSpectralPair_restrict_prod_of_isSpectralSet {m n : ℕ}
     {E : Set (EuclideanSpace ℝ (Fin m))} {F : Set (EuclideanSpace ℝ (Fin n))}
@@ -302,7 +307,7 @@ private lemma orthonormal_fiberSpectrum {m n : ℕ}
     {Λ : Set (EuclideanSpace ℝ (Fin (m + n)))}
     (hΛ : IsSpectralPair (volume.restrict (prodEuclideanSet E F)) Λ)
     (y : EuclideanSpace ℝ (Fin m)) :
-    Orthonormal ℂ (fun η : fiberSpectrum m n y D Λ ↦ expCharLp (volume.restrict F) η.1) := by
+    Orthonormal ℂ (fun η : fiberSpectrum m n y D Λ ↦ expCharLp (volume.restrict F) η.val) := by
   have : IsProbabilityMeasure (volume.restrict (prodEuclideanSet E F)) := hΛ.isProbabilityMeasure
   rw [orthonormal_expCharLp_iff]
   rintro η₁ ⟨w₁, hw₁, rfl⟩ η₂ ⟨w₂, hw₂, rfl⟩ hne
@@ -327,13 +332,13 @@ private lemma fiberSum_eq_ofReal_spectralSum {m n : ℕ}
     (y : EuclideanSpace ℝ (Fin m)) (ζ : EuclideanSpace ℝ (Fin n)) :
     fiberSum m n y ζ D Λ F =
       ENNReal.ofReal (spectralSum (volume.restrict F) (fiberSpectrum m n y D Λ) ζ) := by
-  let inj : fiberSlice m n y D Λ → Λ := fun w ↦ ⟨w.1, w.2.1⟩
-  have hinj : Function.Injective inj := fun _ _ h ↦ Subtype.ext (congrArg (fun l : Λ ↦ l.1) h)
+  let inj : fiberSlice m n y D Λ → Λ := fun w ↦ ⟨w.val, w.property.1⟩
+  have hinj : Function.Injective inj := fun _ _ h ↦ Subtype.ext (congrArg (fun l : Λ ↦ l.val) h)
   have hzero : ∀ l : Λ, l ∉ Set.range inj →
       D.indicator
         (fun _ ↦ ‖fourierMeasure (volume.restrict F)
-          (ζ + ((prodEuclideanEquiv m n).symm l.1).2)‖ₑ ^ 2)
-        (y - ((prodEuclideanEquiv m n).symm l.1).1) = 0 := by
+          (ζ + ((prodEuclideanEquiv m n).symm l.val).2)‖ₑ ^ 2)
+        (y - ((prodEuclideanEquiv m n).symm l.val).1) = 0 := by
     rintro ⟨l, hl⟩ hnot
     by_cases hlD : y - ((prodEuclideanEquiv m n).symm l).1 ∈ D
     · exact absurd ⟨⟨l, hl, hlD⟩, rfl⟩ hnot
@@ -341,23 +346,23 @@ private lemma fiberSum_eq_ofReal_spectralSum {m n : ℕ}
   have h1 : fiberSum m n y ζ D Λ F =
       ∑' w : fiberSlice m n y D Λ,
         ‖fourierMeasure (volume.restrict F)
-          (ζ + ((prodEuclideanEquiv m n).symm w.1).2)‖ₑ ^ 2 := by
+          (ζ + ((prodEuclideanEquiv m n).symm w.val).2)‖ₑ ^ 2 := by
     rw [fiberSum, ← hinj.tsum_eq (Function.support_subset_iff'.mpr hzero)]
     refine tsum_congr fun w ↦ ?_
-    exact Set.indicator_of_mem w.2.2 _
+    exact Set.indicator_of_mem w.property.2 _
   let e : fiberSlice m n y D Λ ≃ fiberSpectrum m n y D Λ :=
     Equiv.Set.imageOfInjOn (fun w ↦ ((prodEuclideanEquiv m n).symm w).2)
       (fiberSlice m n y D Λ) (fiberSlice_injOn hdiff hΛ y)
   have h2 : (∑' w : fiberSlice m n y D Λ,
-      ‖fourierMeasure (volume.restrict F) (ζ + ((prodEuclideanEquiv m n).symm w.1).2)‖ₑ ^ 2) =
+      ‖fourierMeasure (volume.restrict F) (ζ + ((prodEuclideanEquiv m n).symm w.val).2)‖ₑ ^ 2) =
       ∑' η : fiberSpectrum m n y D Λ,
-        ‖fourierMeasure (volume.restrict F) (ζ + η.1)‖ₑ ^ 2 := by
+        ‖fourierMeasure (volume.restrict F) (ζ + η.val)‖ₑ ^ 2 := by
     rw [← e.tsum_eq]
     rfl
   have horth := orthonormal_fiberSpectrum hdiff hΛ y
   have hsumm := summable_norm_fourierMeasure_sq_of_orthonormal horth ζ
   have h3 : (∑' η : fiberSpectrum m n y D Λ,
-      ‖fourierMeasure (volume.restrict F) (ζ + η.1)‖ₑ ^ 2) =
+      ‖fourierMeasure (volume.restrict F) (ζ + η.val)‖ₑ ^ 2) =
       ENNReal.ofReal (spectralSum (volume.restrict F) (fiberSpectrum m n y D Λ) ζ) := by
     rw [spectralSum_def, ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ sq_nonneg _) hsumm]
     refine tsum_congr fun η ↦ ?_
@@ -388,7 +393,7 @@ private lemma volume_eq_lintegral_fourier_mul_fiberSum {m n : ℕ}
   have : IsProbabilityMeasure (volume.restrict (prodEuclideanSet E F)) := hΛ.isProbabilityMeasure
   have : Countable Λ := hΛ.countable.to_subtype
   let p : Λ → EuclideanSpace ℝ (Fin m) × EuclideanSpace ℝ (Fin n) :=
-    fun l ↦ (prodEuclideanEquiv m n).symm l.1
+    fun l ↦ (prodEuclideanEquiv m n).symm l.val
   let c : Λ → ℝ≥0∞ := fun l ↦ ‖fourierMeasure (volume.restrict F) (ζ + (p l).2)‖ₑ ^ 2
   let φ : Λ → EuclideanSpace ℝ (Fin m) → ℝ≥0∞ := fun l z ↦
     ‖fourierMeasure (volume.restrict E) (z + (p l).1)‖ₑ ^ 2 * c l
@@ -398,15 +403,15 @@ private lemma volume_eq_lintegral_fourier_mul_fiberSum {m n : ℕ}
     have hsumm := summable_of_spectralSum_eq_one hQ
     rw [spectralSum_def] at hQ
     have hof : ENNReal.ofReal
-        (∑' l : Λ, ‖fourierMeasure (volume.restrict (prodEuclideanSet E F)) (w + l.1)‖ ^ 2) =
+        (∑' l : Λ, ‖fourierMeasure (volume.restrict (prodEuclideanSet E F)) (w + l.val)‖ ^ 2) =
         1 := by
       rw [hQ, ENNReal.ofReal_one]
     rw [ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ sq_nonneg _) hsumm] at hof
     refine (tsum_congr fun l ↦ ?_).trans hof
     rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm, fourierMeasure_restrict_prodEuclideanSet,
       eNorm_mul, mul_pow]
-    have hfst : ((prodEuclideanEquiv m n).symm (w + l.1)).1 = z + (p l).1 := by simp [w, p]
-    have hsnd : ((prodEuclideanEquiv m n).symm (w + l.1)).2 = ζ + (p l).2 := by simp [w, p]
+    have hfst : ((prodEuclideanEquiv m n).symm (w + l.val)).1 = z + (p l).1 := by simp [w, p]
+    have hsnd : ((prodEuclideanEquiv m n).symm (w + l.val)).2 = ζ + (p l).2 := by simp [w, p]
     rw [hfst, hsnd]
   have hcont_E : Continuous (fourierMeasure (volume.restrict E)) := continuous_fourierMeasure _
   have hmeas_E : Measurable (fun y : EuclideanSpace ℝ (Fin m) ↦

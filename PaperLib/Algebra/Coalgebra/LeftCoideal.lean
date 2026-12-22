@@ -152,12 +152,13 @@ theorem isRightCoideal_iSup {ι : Sort*} {X : ι → Submodule R C}
 
 /-- Any set-indexed supremum of left coideals is a left coideal. -/
 theorem isLeftCoideal_sSup {S : Set (Submodule R C)} (hS : ∀ X ∈ S, IsLeftCoideal R X) :
-    IsLeftCoideal R (sSup S) := by rw [sSup_eq_iSup']; exact isLeftCoideal_iSup R fun X ↦ hS X.1 X.2
+    IsLeftCoideal R (sSup S) := by
+        rw [sSup_eq_iSup']; exact isLeftCoideal_iSup R fun X ↦ hS X.val X.property
 
 /-- Any set-indexed supremum of right coideals is a right coideal. -/
 theorem isRightCoideal_sSup {S : Set (Submodule R C)} (hS : ∀ X ∈ S, IsRightCoideal R X) :
     IsRightCoideal R (sSup S) := by
-  rw [sSup_eq_iSup']; exact isRightCoideal_iSup R fun X ↦ hS X.1 X.2
+  rw [sSup_eq_iSup']; exact isRightCoideal_iSup R fun X ↦ hS X.val X.property
 
 /-- The binary sum of two left coideals is a left coideal. -/
 theorem isLeftCoideal_sup {X Y : Submodule R C}
@@ -206,7 +207,7 @@ private lemma mem_range_lTensor_subtype_iff (X : Submodule K C) (z : C ⊗[K] C)
         X.mkQ ∘ₗ (_root_.TensorProduct.lid K C).toLinearMap ∘ₗ f.rTensor C :=
       _root_.TensorProduct.ext' fun _ _ ↦ by simp
     have h := LinearMap.congr_fun hcomp z
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at h
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at h
     rw [h, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]; exact hf f
 
 private lemma mem_range_rTensor_subtype_iff (X : Submodule K C) (z : C ⊗[K] C) :
@@ -305,7 +306,7 @@ noncomputable def instLeftComodule (hX : IsLeftCoideal K X) : LeftComodule K C X
     LinearMap.codRestrictOfInjective ((Coalgebra.comul (R := K) (A := C)).comp X.subtype)
       (X.subtype.lTensor C)
       (Module.Flat.lTensor_preserves_injective_linearMap X.subtype Subtype.val_injective)
-      (fun x ↦ hX x.2)
+      (fun x ↦ hX x.property)
   have hρ : ∀ x : X, X.subtype.lTensor C (ρ x) = Coalgebra.comul (R := K) (x : C) :=
     LinearMap.codRestrictOfInjective_comp_apply _ _ _ _
   { lcoact := ρ
@@ -313,7 +314,7 @@ noncomputable def instLeftComodule (hX : IsLeftCoideal K X) : LeftComodule K C X
       ext x
       apply Module.Flat.lTensor_preserves_injective_linearMap (X.subtype.lTensor C)
         (Module.Flat.lTensor_preserves_injective_linearMap X.subtype Subtype.val_injective) (M := C)
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
       rw [← assoc_rTensor_lTensor Coalgebra.comul X.subtype, hρ x]
       have hcomp : (X.subtype.lTensor C).lTensor C ∘ₗ ρ.lTensor C =
           (Coalgebra.comul (R := K) (A := C)).lTensor C ∘ₗ X.subtype.lTensor C := by
@@ -358,7 +359,7 @@ def instLeftComoduleQuotient (hX : IsLeftCoideal K X) : LeftComodule K C (C ⧸ 
           (X.mkQ.lTensor C).lTensor C ∘ₗ (Coalgebra.comul (R := K) (A := C)).lTensor C := by
         rw [← LinearMap.lTensor_comp, ← LinearMap.lTensor_comp]; congr 1
       have hR := LinearMap.congr_fun hcomp (Coalgebra.comul c)
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, Submodule.mkQ_apply] at hR ⊢
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Submodule.mkQ_apply] at hR ⊢
       change _root_.TensorProduct.assoc K C C (C ⧸ X)
           ((Coalgebra.comul (R := K) (A := C)).rTensor (C ⧸ X)
             (X.mkQ.lTensor C (Coalgebra.comul c))) =
@@ -460,8 +461,8 @@ noncomputable def dualQuotientLinearEquivConvAnnihilator (hX : IsLeftCoideal K X
   let _ := hX.instLeftComoduleQuotient
   { toFun := fun φ ↦ ⟨WithConv.toConv (φ ∘ₗ X.mkQ), (mem_convAnnihilatorLeftIdeal hX).mpr fun x hx ↦
       by simp [(Submodule.Quotient.mk_eq_zero X).mpr hx]⟩
-    invFun := fun f ↦ X.liftQ f.1.ofConv fun x hx ↦
-      LinearMap.mem_ker.mpr ((mem_convAnnihilatorLeftIdeal hX).mp f.2 x hx)
+    invFun := fun f ↦ X.liftQ f.val.ofConv fun x hx ↦
+      LinearMap.mem_ker.mpr ((mem_convAnnihilatorLeftIdeal hX).mp f.property x hx)
     map_add' := fun _ _ ↦ Subtype.ext <| WithConv.ext <| LinearMap.ext fun _ ↦ rfl
     map_smul' := fun g φ ↦ Subtype.ext <| WithConv.ext <| by
       have h := hX.mkQLeftComodHom.dualLinearMap.map_smul g φ
@@ -472,7 +473,7 @@ noncomputable def dualQuotientLinearEquivConvAnnihilator (hX : IsLeftCoideal K X
       rwa [LeftComodule.smul_dual_self_eq_mul] at h
     left_inv := fun φ ↦ LinearMap.ext fun q ↦ by
       obtain ⟨c, rfl⟩ := Submodule.Quotient.mk_surjective X q; rfl
-    right_inv := fun f ↦ Subtype.ext <| WithConv.ext <| X.liftQ_mkQ f.1.ofConv _ }
+    right_inv := fun f ↦ Subtype.ext <| WithConv.ext <| X.liftQ_mkQ f.val.ofConv _ }
 
 @[simp, grind =] theorem dualQuotientLinearEquivConvAnnihilator_apply (hX : IsLeftCoideal K X)
     (φ : Module.Dual K (C ⧸ X)) (c : C) :
@@ -482,7 +483,7 @@ noncomputable def dualQuotientLinearEquivConvAnnihilator (hX : IsLeftCoideal K X
 @[simp, grind =] theorem dualQuotientLinearEquivConvAnnihilator_symm_apply_mk
     (hX : IsLeftCoideal K X) (f : hX.convAnnihilatorLeftIdeal) (c : C) :
     (hX.dualQuotientLinearEquivConvAnnihilator.symm f) (Submodule.Quotient.mk c) =
-      f.1.ofConv c := (rfl)
+      f.val.ofConv c := (rfl)
 
 /-- Every proper left coideal `X ≠ ⊤` over a field `K` is strictly contained in a left coideal `Y`
 with finite-dimensional quotient `Y ⧸ (X ∩ Y)`. -/
@@ -549,7 +550,7 @@ theorem leftComodEndOfDual_def (f : TauCeti.ConvolutionDual R C) :
 theorem counit_leftComodEndOfDual (f : TauCeti.ConvolutionDual R C) (c : C) :
     Coalgebra.counit (R := R) (leftComodEndOfDual f c) = f.ofConv c := by
   rw [leftComodEndOfDual_apply]
-  simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe, Coalgebra.rTensor_counit_comul,
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Coalgebra.rTensor_counit_comul,
     _root_.TensorProduct.lid_tmul, one_smul] using
     LinearMap.congr_fun
       (LinearMap.comp_tensorComponent (Coalgebra.counit (R := R) (A := C)) f.ofConv)
@@ -573,7 +574,7 @@ theorem leftComodEndOfDual_counit_comp (φ : LeftComodEnd R C C) :
     rw [LinearMap.lTensor_def, LinearMap.tensorComponent_map, LinearMap.id_apply]
   rw [hnat, ← LeftComodule.lcoact_self, φ.map_lcoact_apply, LeftComodule.lcoact_self,
     LinearMap.tensorComponent_def, LinearMap.comp_apply, Coalgebra.lTensor_counit_comul,
-    LinearEquiv.coe_coe, _root_.TensorProduct.rid_tmul, one_smul]
+    LinearEquiv.coe_toLinearMap, _root_.TensorProduct.rid_tmul, one_smul]
 
 end LeftComodEndOfDual
 
@@ -581,25 +582,26 @@ end LeftComodEndOfDual
 sending `f` to `overline{f}(c) = ∑ c₁ f(c₂)` with inverse `φ ↦ ε ∘ φ`. -/
 noncomputable def dualAlgEquivLeftComodEnd (R : Type u) (C : Type v) [CommSemiring R]
     [AddCommMonoid C] [Module R C] [Coalgebra R C] :
-    TauCeti.ConvolutionDual R C ≃ₐ[R] LeftComodEnd R C C where
-  toFun := leftComodEndOfDual
-  invFun φ := WithConv.toConv (Coalgebra.counit (R := R) (A := C) ∘ₗ φ.toLinearMap)
-  left_inv f := WithConv.ext <| LinearMap.ext fun c ↦ counit_leftComodEndOfDual f c
-  right_inv := leftComodEndOfDual_counit_comp
-  map_mul' f g := LeftComodHom.toLinearMap_injective <| by
-    rw [leftComodEndOfDual_def, LeftComodEnd.mul_toLinearMap, leftComodEndOfDual_def,
-      leftComodEndOfDual_def]
-    exact map_mul (TauCeti.Comodule.convolutionAction (R := R) (C := C) (M := C)) f g
-  map_add' f g := LeftComodHom.toLinearMap_injective <| by
-    change (leftComodEndOfDual (f + g)).toLinearMap =
-      (leftComodEndOfDual f).toLinearMap + (leftComodEndOfDual g).toLinearMap
-    rw [leftComodEndOfDual_def, leftComodEndOfDual_def, leftComodEndOfDual_def]
-    exact map_add (TauCeti.Comodule.convolutionAction (R := R) (C := C) (M := C)) f g
-  commutes' r := LeftComodHom.ext fun c ↦ by
-    change TauCeti.Comodule.convolutionAction (R := R) (C := C) (M := C)
-        (algebraMap R (TauCeti.ConvolutionDual R C) r) c = r • c
-    rw [(TauCeti.Comodule.convolutionAction (R := R) (C := C) (M := C)).commutes r,
-      Module.algebraMap_end_apply]
+    TauCeti.ConvolutionDual R C ≃ₐ[R] LeftComodEnd R C C :=
+  AlgEquiv.ofCommutes
+    { toFun := leftComodEndOfDual
+      invFun := fun φ ↦ WithConv.toConv (Coalgebra.counit (R := R) (A := C) ∘ₗ φ.toLinearMap)
+      left_inv := fun f ↦ WithConv.ext <| LinearMap.ext fun c ↦ counit_leftComodEndOfDual f c
+      right_inv := leftComodEndOfDual_counit_comp
+      map_mul' := fun f g ↦ LeftComodHom.toLinearMap_injective <| by
+        rw [leftComodEndOfDual_def, LeftComodEnd.mul_toLinearMap, leftComodEndOfDual_def,
+          leftComodEndOfDual_def]
+        exact map_mul (TauCeti.Comodule.convolutionAction (R := R) (C := C) (M := C)) f g
+      map_add' := fun f g ↦ LeftComodHom.toLinearMap_injective <| by
+        change (leftComodEndOfDual (f + g)).toLinearMap =
+          (leftComodEndOfDual f).toLinearMap + (leftComodEndOfDual g).toLinearMap
+        rw [leftComodEndOfDual_def, leftComodEndOfDual_def, leftComodEndOfDual_def]
+        exact map_add (TauCeti.Comodule.convolutionAction (R := R) (C := C) (M := C)) f g }
+    fun r ↦ LeftComodHom.ext fun c ↦ by
+      change TauCeti.Comodule.convolutionAction (R := R) (C := C) (M := C)
+          (algebraMap R (TauCeti.ConvolutionDual R C) r) c = r • c
+      rw [(TauCeti.Comodule.convolutionAction (R := R) (C := C) (M := C)).commutes r,
+        Module.algebraMap_end_apply]
 
 section RightComodEndOfDual
 
@@ -637,11 +639,12 @@ noncomputable def rightComodEndOfDual (f : TauCeti.ConvolutionDual R C) :
             (LinearMap.id : C →ₗ[R] C) ∘ₗ (_root_.TensorProduct.assoc R C C C).symm.toLinearMap =
           (_root_.TensorProduct.lid R (C ⊗[R] C)).toLinearMap ∘ₗ f.ofConv.rTensor (C ⊗[R] C) :=
       _root_.TensorProduct.ext_threefold' fun _ _ _ ↦ by simp [_root_.TensorProduct.smul_tmul']
-    simp only [LinearMap.comp_apply, TauCeti.Comodule.instSelf_coact, LinearEquiv.coe_coe]
+    simp only [LinearMap.comp_apply, TauCeti.Comodule.instSelf_coact, LinearEquiv.coe_toLinearMap]
     rw [← lid_rTensor_lTensor f.ofConv (Coalgebra.comul (R := R) (A := C)), ← LinearMap.rTensor_def]
     have h1 := LinearMap.congr_fun hcomm
       ((Coalgebra.comul (R := R) (A := C)).lTensor C (Coalgebra.comul c))
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, Coalgebra.coassoc_symm_apply] at h1
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Coalgebra.coassoc_symm_apply]
+      at h1
     rw [← h1]; simp only [LinearMap.rTensor_def, _root_.TensorProduct.map_map, LinearMap.comp_id]
     rfl
 
@@ -762,8 +765,8 @@ theorem exists_leftComodEndOfDual_eq_zero_and_id {M N : Submodule K C}
   let S : Submodule K C := M ⊔ N
   have hcompl : IsCompl (M.comap S.subtype) (N.comap S.subtype) := by
     refine ⟨?_, codisjoint_iff.mpr <| top_unique fun z _ ↦ ?_⟩
-    · rw [Submodule.disjoint_def] at hd ⊢; exact fun z h1 h2 ↦ Subtype.ext (hd z.1 h1 h2)
-    · obtain ⟨x, hx, y, hy, hxy⟩ := Submodule.mem_sup.mp z.2
+    · rw [Submodule.disjoint_def] at hd ⊢; exact fun z h1 h2 ↦ Subtype.ext (hd z.val h1 h2)
+    · obtain ⟨x, hx, y, hy, hxy⟩ := Submodule.mem_sup.mp z.property
       exact Submodule.mem_sup.mpr
         ⟨⟨x, Submodule.mem_sup_left hx⟩, hx, ⟨y, Submodule.mem_sup_right hy⟩, hy, Subtype.ext hxy⟩
   obtain ⟨h₀, hh₀⟩ := Subspace.dualRestrict_surjective (W := S)
@@ -772,19 +775,22 @@ theorem exists_leftComodEndOfDual_eq_zero_and_id {M N : Submodule K C}
   refine ⟨WithConv.toConv h₀, fun x hx ↦ ?_, fun y hy ↦ ?_⟩
   · obtain ⟨t, ht⟩ := hM hx
     have hcomp : h₀ ∘ₗ M.subtype = 0 := LinearMap.ext fun m ↦
-      (LinearMap.congr_fun hh₀ ⟨m.1, Submodule.mem_sup_left m.2⟩).trans
-        (LinearMap.ofIsCompl_apply_left hcompl ⟨⟨m.1, Submodule.mem_sup_left m.2⟩, m.2⟩)
+      (LinearMap.congr_fun hh₀ ⟨m.val, Submodule.mem_sup_left m.property⟩).trans
+        (LinearMap.ofIsCompl_apply_left hcompl ⟨⟨m.val, Submodule.mem_sup_left m.property⟩,
+            m.property⟩)
     rw [leftComodEndOfDual_apply, WithConv.ofConv_toConv, ← ht, LinearMap.lTensor_def,
       LinearMap.tensorComponent_map, hcomp, map_zero, LinearMap.zero_apply, LinearMap.id_apply]
   · obtain ⟨t, ht⟩ := hN hy
     have hcomp : h₀ ∘ₗ N.subtype = Coalgebra.counit (R := K) (A := C) ∘ₗ N.subtype :=
       LinearMap.ext fun n ↦
-        (LinearMap.congr_fun hh₀ ⟨n.1, Submodule.mem_sup_right n.2⟩).trans
-          (LinearMap.ofIsCompl_apply_right hcompl ⟨⟨n.1, Submodule.mem_sup_right n.2⟩, n.2⟩)
+        (LinearMap.congr_fun hh₀ ⟨n.val, Submodule.mem_sup_right n.property⟩).trans
+          (LinearMap.ofIsCompl_apply_right hcompl ⟨⟨n.val, Submodule.mem_sup_right n.property⟩,
+              n.property⟩)
     rw [leftComodEndOfDual_apply, WithConv.ofConv_toConv, ← ht, LinearMap.lTensor_def,
       LinearMap.tensorComponent_map, hcomp, ← LinearMap.tensorComponent_map,
       ← LinearMap.lTensor_def, ht, LinearMap.tensorComponent_def, LinearMap.comp_apply,
-      Coalgebra.lTensor_counit_comul, LinearEquiv.coe_coe, _root_.TensorProduct.rid_tmul, one_smul]
+      Coalgebra.lTensor_counit_comul, LinearEquiv.coe_toLinearMap, _root_.TensorProduct.rid_tmul,
+          one_smul]
 
 end PrincipalAndExtension
 
@@ -820,10 +826,10 @@ theorem dualRestrictAlgHom_surjective (D : Subcoalgebra K C) :
     (g.ofConv ∘ₗ (PaperLib.Subcoalgebra.toSubmoduleLinearEquiv D).toLinearMap)
   refine ⟨WithConv.toConv f, WithConv.ext <| LinearMap.ext fun d ↦ ?_⟩
   rw [dualRestrictAlgHom_apply, WithConv.ofConv_toConv]
-  have hd : PaperLib.Subcoalgebra.toSubmoduleLinearEquiv D ⟨d.1, d.2⟩ = d :=
-    Subtype.ext (PaperLib.Subcoalgebra.toSubmoduleLinearEquiv_def D ⟨d.1, d.2⟩)
-  simpa only [Submodule.dualRestrict_apply, LinearMap.comp_apply, LinearEquiv.coe_coe, hd]
-    using LinearMap.congr_fun hf ⟨d.1, d.2⟩
+  have hd : PaperLib.Subcoalgebra.toSubmoduleLinearEquiv D ⟨d.val, d.property⟩ = d :=
+    Subtype.ext (PaperLib.Subcoalgebra.toSubmoduleLinearEquiv_def D ⟨d.val, d.property⟩)
+  simpa only [Submodule.dualRestrict_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hd]
+    using LinearMap.congr_fun hf ⟨d.val, d.property⟩
 
 /-- The ring kernel of `D.dualRestrictAlgHom : C* →ₐ[K] D*` equals `D.convAnnihilatorIdeal`. -/
 theorem ker_dualRestrictAlgHom (D : Subcoalgebra K C) :
@@ -834,13 +840,24 @@ theorem ker_dualRestrictAlgHom (D : Subcoalgebra K C) :
   refine ⟨fun hf c hc ↦ ?_, fun hf ↦ WithConv.ext <| LinearMap.ext fun d ↦ ?_⟩
   · simpa only [dualRestrictAlgHom_apply, WithConv.ofConv_zero, LinearMap.zero_apply] using
       DFunLike.congr_fun (congrArg WithConv.ofConv hf) ⟨c, hc⟩
-  · rw [dualRestrictAlgHom_apply, WithConv.ofConv_zero, LinearMap.zero_apply]; exact hf d.1 d.2
+  · rw [dualRestrictAlgHom_apply, WithConv.ofConv_zero, LinearMap.zero_apply]; exact hf d.val
+      d.property
 
 /-- Canonical `K`-algebra isomorphism `(C* ⧸ D^⊥) ≃ₐ[K] D*` for any subcoalgebra `D`. -/
 noncomputable def quotientConvAnnihilatorAlgEquiv (D : Subcoalgebra K C) :
     (TauCeti.ConvolutionDual K C ⧸ D.convAnnihilatorIdeal) ≃ₐ[K] TauCeti.ConvolutionDual K D :=
-  (Ideal.quotientEquivAlgOfEq K (D.ker_dualRestrictAlgHom).symm).trans
-    (Ideal.quotientKerAlgEquivOfSurjective D.dualRestrictAlgHom_surjective)
+  AlgEquiv.ofBijective
+    (Ideal.Quotient.liftₐ D.convAnnihilatorIdeal D.dualRestrictAlgHom fun f hf ↦ by
+      rw [← D.ker_dualRestrictAlgHom, RingHom.mem_ker] at hf; exact hf)
+    ⟨fun x y hxy ↦ by
+       obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective x
+       obtain ⟨g, rfl⟩ := Ideal.Quotient.mk_surjective y
+       rw [Ideal.Quotient.eq, ← D.ker_dualRestrictAlgHom, RingHom.mem_ker,
+         AlgHom.toRingHom_eq_coe, map_sub]
+       exact sub_eq_zero.mpr hxy,
+     fun g ↦ by
+       obtain ⟨f, rfl⟩ := D.dualRestrictAlgHom_surjective g
+       exact ⟨Ideal.Quotient.mk D.convAnnihilatorIdeal f, rfl⟩⟩
 
 @[simp, grind =] theorem quotientConvAnnihilatorAlgEquiv_mk (D : Subcoalgebra K C)
     (f : TauCeti.ConvolutionDual K C) (d : D) :
@@ -864,7 +881,7 @@ theorem isLeftCoideal_subcoalgebra_iff {K : Type u} {C : Type v} [Field K] [AddC
         ((X.comap D.toSubmodule.subtype).map
           (PaperLib.Subcoalgebra.toSubmoduleLinearEquiv D).toLinearMap) := by
   let j := PaperLib.Subcoalgebra.toSubmoduleLinearEquiv D
-  have hjcoe : ∀ w : D.toSubmodule, (j.toLinearMap w : C) = w.1 :=
+  have hjcoe : ∀ w : D.toSubmodule, (j.toLinearMap w : C) = w.val :=
     PaperLib.Subcoalgebra.toSubmoduleLinearEquiv_def D
   rw [isLeftCoideal_iff_forall_mul_mem_convAnnihilator,
     isLeftCoideal_iff_forall_mul_mem_convAnnihilator]
@@ -876,12 +893,13 @@ theorem isLeftCoideal_subcoalgebra_iff {K : Type u} {C : Type v} [Field K] [AddC
     exact (mem_convAnnihilator.mp <| hL a' (mem_convAnnihilator.mpr fun x hx ↦ by
       have hmem : j.toLinearMap ⟨x, hX hx⟩ ∈ (X.comap D.toSubmodule.subtype).map j.toLinearMap :=
         ⟨⟨x, hX hx⟩, hx, rfl⟩
-      simpa only [TauCeti.Subcoalgebra.dualRestrictAlgHom_apply, hjcoe] using ha _ hmem) g') w.1 hw
+      simpa only [TauCeti.Subcoalgebra.dualRestrictAlgHom_apply, hjcoe] using ha _ hmem) g') w.val
+          hw
   · rw [mem_convAnnihilator] at ha ⊢; intro x hx
     have ha' : D.dualRestrictAlgHom a ∈ convAnnihilator (R := K)
         (((X.comap D.toSubmodule.subtype).map j.toLinearMap : Submodule K D) : Set D) := by
       rw [mem_convAnnihilator]; rintro _ ⟨w, hw, rfl⟩
-      rw [TauCeti.Subcoalgebra.dualRestrictAlgHom_apply, hjcoe]; exact ha w.1 hw
+      rw [TauCeti.Subcoalgebra.dualRestrictAlgHom_apply, hjcoe]; exact ha w.val hw
     have hmul := hL _ ha' (D.dualRestrictAlgHom g)
     rw [← map_mul, mem_convAnnihilator] at hmul
     have hmem : j.toLinearMap ⟨x, hX hx⟩ ∈ (X.comap D.toSubmodule.subtype).map j.toLinearMap :=
@@ -913,9 +931,10 @@ theorem exists_isLeftCoideal_and_not_isLeftCoideal_finsupp_rat :
         Submodule.smul_mem _ r (Submodule.subset_span rfl)⟩, by simp [Finsupp.comul_single]⟩
   · intro hY
     have hmem := (mem_range_lTensor_subtype_iff (Submodule.span ℚ {v}) (Coalgebra.comul v)).mp
-      (hY (Submodule.subset_span rfl)) (Finsupp.lapply (0 : Fin 2))
+      (hY (Submodule.subset_span rfl)) (FunLike.evalLinearMap ℚ (Fin 2 →₀ ℚ) (0 : Fin 2))
     have heval : _root_.TensorProduct.lid ℚ (Fin 2 →₀ ℚ)
-        ((Finsupp.lapply (0 : Fin 2)).rTensor (Fin 2 →₀ ℚ) (Coalgebra.comul v)) =
+        ((FunLike.evalLinearMap ℚ (Fin 2 →₀ ℚ) (0 : Fin 2)).rTensor (Fin 2 →₀ ℚ)
+          (Coalgebra.comul v)) =
         Finsupp.single (0 : Fin 2) (1 : ℚ) := by simp [v, Finsupp.comul_single]
     rw [heval, Submodule.mem_span_singleton] at hmem; obtain ⟨r, hr⟩ := hmem
     have h0 := congrArg (fun f : Fin 2 →₀ ℚ ↦ f 0) hr
@@ -933,8 +952,9 @@ theorem exists_isRightCoideal_and_not_isRightCoideal_finsupp_rat :
       (r • Finsupp.single (0 : Fin 2) (1 : ℚ)), by simp [Finsupp.comul_single]⟩
   · intro hY
     have hmem := (mem_range_rTensor_subtype_iff (Submodule.span ℚ {v}) (Coalgebra.comul v)).mp
-      (hY (Submodule.subset_span rfl)) (Finsupp.lapply (0 : Fin 2))
-    have heval : LinearMap.tensorComponent (Finsupp.lapply (0 : Fin 2)) (Coalgebra.comul v) =
+      (hY (Submodule.subset_span rfl)) (FunLike.evalLinearMap ℚ (Fin 2 →₀ ℚ) (0 : Fin 2))
+    have heval : LinearMap.tensorComponent (FunLike.evalLinearMap ℚ (Fin 2 →₀ ℚ) (0 : Fin 2))
+        (Coalgebra.comul v) =
         Finsupp.single (0 : Fin 2) (1 : ℚ) := by
       simp [v, Finsupp.comul_single, LinearMap.tensorComponent_tmul]
     rw [heval, Submodule.mem_span_singleton] at hmem; obtain ⟨r, hr⟩ := hmem

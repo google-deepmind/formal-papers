@@ -29,9 +29,14 @@ cannot be relaxed to `[a, b]`.
   `T' ⊆ Set.Ioo a b` and `2 * T'.card + 1 ≤ M`.
 * `Real.not_exists_nonneg_eq_zero_iff_mem_Icc_boundary`: counterexample on `Set.Icc 0 1` (`M = 3`)
   showing failure for the boundary singleton `T' = {0}`.
+
+## References
+
+* Bakytzhan Kurmanbek, Elina Robeva, *Multivariate Super-Resolution without Separation*,
+  arXiv:2210.09979 (2022) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter Function Metric Set Topology
 open scoped BigOperators Matrix
@@ -514,7 +519,7 @@ private lemma exists_node_seq_params {a b : ℝ} {k : ℕ} (hk : 0 < k)
     have hne : Nonempty (Fin (k - 1)) :=
       ⟨⟨0, Nat.sub_pos_of_lt (Nat.lt_of_lt_of_le (by omega) hk2)⟩⟩
     (Finset.univ : Finset (Fin (k - 1))).inf' Finset.univ_nonempty
-      (fun i ↦ (s_ord ⟨i.1 + 1, by omega⟩ - s_ord ⟨i.1, by omega⟩) / 3)
+      (fun i ↦ (s_ord ⟨i.val + 1, by omega⟩ - s_ord ⟨i.val, by omega⟩) / 3)
     else 1
   have hgap₁ : 0 < gap₁ := sub_pos.mpr (hs_oo ⟨0, hk⟩).1
   have hgap₂ : 0 < gap₂ := sub_pos.mpr (hs_oo ⟨k - 1, Nat.sub_lt hk zero_lt_one⟩).2
@@ -545,14 +550,14 @@ private lemma exists_node_seq_params {a b : ℝ} {k : ℕ} (hk : 0 < k)
     have hne : Nonempty (Fin (k - 1)) :=
       ⟨⟨0, Nat.sub_pos_of_lt (Nat.lt_of_lt_of_le (by omega) hk2)⟩⟩
     have hg3_eq : gap₃ = (Finset.univ : Finset (Fin (k - 1))).inf' Finset.univ_nonempty
-        (fun r ↦ (s_ord ⟨r.1 + 1, by omega⟩ - s_ord ⟨r.1, by omega⟩) / 3) := by
+        (fun r ↦ (s_ord ⟨r.val + 1, by omega⟩ - s_ord ⟨r.val, by omega⟩) / 3) := by
       dsimp [gap₃]; split_ifs; rfl
-    let idx₁ : Fin (k - 1) := ⟨i₁.1, by omega⟩
-    have hstep_le : gap₃ ≤ (s_ord ⟨idx₁.1 + 1, by omega⟩ - s_ord ⟨idx₁.1, by omega⟩) / 3 := by
+    let idx₁ : Fin (k - 1) := ⟨i₁.val, by omega⟩
+    have hstep_le : gap₃ ≤ (s_ord ⟨idx₁.val + 1, by omega⟩ - s_ord ⟨idx₁.val, by omega⟩) / 3 := by
       rw [hg3_eq]; exact Finset.inf'_le _ (Finset.mem_univ idx₁)
-    have hsucc_le : s_ord ⟨idx₁.1 + 1, by omega⟩ ≤ s_ord i₂ :=
-      s_ord.monotone (show (⟨idx₁.1 + 1, by omega⟩ : Fin k) ≤ i₂ from hlt)
-    have hi1_eq : (⟨idx₁.1, by omega⟩ : Fin k) = i₁ := Fin.ext rfl
+    have hsucc_le : s_ord ⟨idx₁.val + 1, by omega⟩ ≤ s_ord i₂ :=
+      s_ord.monotone (show (⟨idx₁.val + 1, by omega⟩ : Fin k) ≤ i₂ from hlt)
+    have hi1_eq : (⟨idx₁.val, by omega⟩ : Fin k) = i₁ := Fin.ext rfl
     rw [hi1_eq] at hstep_le; linarith
   refine ⟨ε, gap₃, hε_pos, hε_tendsto, hgap₃, fun n ↦ (hε_lt_gap n).trans_le (min_le_right _ _),
     fun n i ↦ ?_, fun n i₁ i₂ hlt ↦ ?_, fun n i ⟨i', s'⟩ hne ↦ ?_⟩
@@ -900,7 +905,8 @@ theorem IsTchebychevSystemOn.exists_nonneg_eq_zero_iff_mem_Icc
       hM_pos (by rw [hTZ_card]; omega)
     let φ_rev : Fin M → ℝ → ℝ := fun k x ↦ φ k (a + b - x)
     have hφ_rev : IsTchebychevSystemOn φ_rev (Set.Icc a b) := by
-      refine ⟨fun k ↦ (hφ.1 k).comp (continuous_const.sub continuous_id).continuousOn
+      refine isTchebychevSystemOn_iff.mpr ⟨fun k ↦ (hφ.1 k).comp
+        (continuous_const.sub continuous_id).continuousOn
         fun x hx ↦ ⟨by linarith [hx.2], by linarith [hx.1]⟩, fun t ht hts ↦ ?_⟩
       let t_rev : Fin M → ℝ := fun j ↦ a + b - t (Fin.revPerm j)
       have ht_rev_mono : StrictMono t_rev := fun j₁ j₂ hj ↦
@@ -911,7 +917,8 @@ theorem IsTchebychevSystemOn.exists_nonneg_eq_zero_iff_mem_Icc
           (Matrix.of fun j k ↦ φ k (t_rev j)).submatrix Fin.revPerm id := by
         ext j k; simp [φ_rev, t_rev]
       rw [hmat, Matrix.det_permute Fin.revPerm (Matrix.of fun j k ↦ φ k (t_rev j))]
-      exact mul_ne_zero (Int.cast_ne_zero.mpr (Units.ne_zero _)) (hφ.2 t_rev ht_rev_mono ht_rev_mem)
+      exact mul_ne_zero (Int.cast_ne_zero.mpr (Units.ne_zero _))
+        ((isTchebychevSystemOn_iff.mp hφ).2 t_rev ht_rev_mono ht_rev_mem)
     let S₂ : Finset ℝ := (T' ∪ W).image (fun x ↦ a + b - x)
     have hS₂_Ioo : ∀ y ∈ S₂, y ∈ Set.Ioo a b := fun y hy ↦ by
       obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hy
@@ -985,7 +992,7 @@ theorem not_exists_nonneg_eq_zero_iff_mem_Icc_boundary :
         Matrix.cons_val_one, Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons,
         z, w, v, u]
       ring
-    rw [hdet]
+    rw [discreteWronskian_apply, hdet]
     have hpoly : 0 < 9 / 4 * z * ((z - u / 2) ^ 2 + 3 / 4 * u ^ 2) +
         3 / 2 * w * ((z - u / 2) ^ 2 + 3 / 4 * u ^ 2) +
         2 * z ^ 3 + 25 / 4 * z ^ 2 * w + 11 / 4 * z ^ 2 * v + 4 * z * w ^ 2 +

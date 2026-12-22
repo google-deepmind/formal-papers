@@ -29,6 +29,11 @@ All declarations in this file are proved under standard Lean axioms.
   $[t_0, T)$ with $C([t_0, T); H_0^1(0, l)) \cap C^1((t_0, T); H_0^1(0, l))$ regularity, spatial
   $H^2(0, l) \cap H_0^1(0, l)$ regularity, and horizon-restriction, subinterval-restart,
   time-shift, and congruence invariances.
+
+## References
+
+* Sergey Dashkovskiy, Vitalii Slynko, *Dwell-time stability conditions for infinite dimensional
+  impulsive systems*, arXiv:2106.11224 (2021) (source licensed under CC0 1.0).
 -/
 
 public section

@@ -60,6 +60,8 @@ a cell `c = (c.1, c.2)` has column index `c.1 : ℕ` (ordered from right to left
   DOI `10.1017/cbo9780511805967`.
 - L. Comtet, *Advanced Combinatorics*, D. Reidel Publishing Company, Dordrecht, 1974,
   DOI `10.1007/978-94-010-2196-8`.
+* Ken Joffaniel Gonzales, *Cyclic and Linear Graph Partitions and Normal Ordering*,
+  arXiv:2106.08069 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -415,16 +417,16 @@ theorem qFileNumber_eq_of_colCount_eq {R : Type*} [Semiring R] (q : R)
   have hm₂ : ∀ {d : ℕ × ℕ}, d ∈ B₂ → d.2 ∈ s₂ d.1 := fun {d} hd ↦
     Finset.mem_image.mpr ⟨d, mem_colSlice.mpr ⟨hd, rfl⟩, rfl⟩
   let mapCell : ℕ × ℕ → ℕ × ℕ := fun c ↦
-    if hc : c ∈ B₁ then (c.1, (eCol c.1 ⟨c.2, hm₁ hc⟩).1) else c
+    if hc : c ∈ B₁ then (c.1, (eCol c.1 ⟨c.2, hm₁ hc⟩).val) else c
   let invCell : ℕ × ℕ → ℕ × ℕ := fun d ↦
-    if hd : d ∈ B₂ then (d.1, ((eCol d.1).symm ⟨d.2, hm₂ hd⟩).1) else d
+    if hd : d ∈ B₂ then (d.1, ((eCol d.1).symm ⟨d.2, hm₂ hd⟩).val) else d
   have hmap_mem : ∀ {c}, c ∈ B₁ → mapCell c ∈ B₂ := fun {c} hc ↦ by
     simp only [mapCell, hc, ↓reduceDIte]
-    obtain ⟨d, hd, hdeq⟩ := Finset.mem_image.mp (eCol c.1 ⟨c.2, hm₁ hc⟩).2
+    obtain ⟨d, hd, hdeq⟩ := Finset.mem_image.mp (eCol c.1 ⟨c.2, hm₁ hc⟩).property
     rw [← hdeq, ← (mem_colSlice.mp hd).2]; exact (mem_colSlice.mp hd).1
   have hinv_mem : ∀ {d}, d ∈ B₂ → invCell d ∈ B₁ := fun {d} hd ↦ by
     simp only [invCell, hd, ↓reduceDIte]
-    obtain ⟨c, hc, hceq⟩ := Finset.mem_image.mp ((eCol d.1).symm ⟨d.2, hm₂ hd⟩).2
+    obtain ⟨c, hc, hceq⟩ := Finset.mem_image.mp ((eCol d.1).symm ⟨d.2, hm₂ hd⟩).property
     rw [← hceq, ← (mem_colSlice.mp hc).2]; exact (mem_colSlice.mp hc).1
   have hmap_fst : ∀ c, (mapCell c).1 = c.1 := fun c ↦ by dsimp [mapCell]; split_ifs <;> rfl
   have hinv_fst : ∀ d, (invCell d).1 = d.1 := fun d ↦ by dsimp [invCell]; split_ifs <;> rfl
@@ -833,9 +835,9 @@ theorem rookEquiv_image_perm (B : Finset (ℕ × ℕ)) (f g : Equiv.Perm ℕ) :
   rookEquiv_image_prodMap B f.injective.injOn g.injective.injOn
 /-- The multiset of non-empty row lengths of `B`, sorted in weakly decreasing order. -/
 def sortedRowLengths (B : Finset (ℕ × ℕ)) : List ℕ :=
-  ((B.image Prod.snd).1.map (rowCount B)).sort (· ≥ ·)
+  ((B.image Prod.snd).val.map (rowCount B)).sort (· ≥ ·)
 lemma sortedRowLengths_def (B : Finset (ℕ × ℕ)) :
-    sortedRowLengths B = ((B.image Prod.snd).1.map (rowCount B)).sort (· ≥ ·) := by rfl
+    sortedRowLengths B = ((B.image Prod.snd).val.map (rowCount B)).sort (· ≥ ·) := by rfl
 lemma pairwise_sortedRowLengths (B : Finset (ℕ × ℕ)) :
     (sortedRowLengths B).Pairwise (· ≥ ·) := Multiset.pairwise_sort _ _
 
@@ -916,7 +918,7 @@ theorem sortedRowLengths_eq_of_isRightFlushedOn {n : ℕ} {B₁ B₂ : Finset (�
     sortedRowLengths B₁ = sortedRowLengths B₂ := by
   rw [sortedRowLengths_def, sortedRowLengths_def]; congr 1; rw [Multiset.ext]; intro t
   have hcount : ∀ (B : Finset (ℕ × ℕ)),
-      ((B.image Prod.snd).1.map (rowCount B)).count t =
+      ((B.image Prod.snd).val.map (rowCount B)).count t =
         #((B.image Prod.snd).filter fun j ↦ rowCount B j = t) := fun B ↦ by
     rw [Multiset.count_map]; simp_rw [eq_comm (a := t)]; rfl
   rw [hcount B₁, hcount B₂]

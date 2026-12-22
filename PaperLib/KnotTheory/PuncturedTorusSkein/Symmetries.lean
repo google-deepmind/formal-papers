@@ -33,6 +33,11 @@ used in skein multiplication algorithms:
   `KnotTheory.PuncturedTorusSkein.revEquiv_torusCurve`,
   `KnotTheory.PuncturedTorusSkein.revEquiv_torusCurvePrime`:
   $R$-linear algebra anti-involution fixing $w, \partial, \eta$.
+
+## References
+
+* Siki Wang, Helen Wong, *Fast Algorithm for Multiplication on the Skein Algebra of One-hole
+  Torus*, arXiv:2405.20159 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -6,8 +6,14 @@ public import PaperLib.AlgebraicGeometry.LangWeilHypersurface.ProgressionFourier
 import PaperLib.AlgebraicGeometry.LangWeilHypersurface.ArtinSchreierWeil
 import PaperLib.AlgebraicGeometry.LangWeilHypersurface.PlaneIntersection
 import PaperLib.AlgebraicGeometry.LangWeilHypersurface.ProjectiveHypersurface.SchwartzZippel
+import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-import TauCeti.Algebra.Polynomial.Bivariate
+import TauCeti.Algebra.Polynomial.Bivariate.Basic
+import TauCeti.Algebra.Polynomial.Bivariate.Evaluation
+import TauCeti.Algebra.Polynomial.Bivariate.PowerGraphs
+import TauCeti.Algebra.Polynomial.Bivariate.SchwartzZippel
+import TauCeti.Algebra.Polynomial.Bivariate.Specialization
+import TauCeti.Algebra.Polynomial.Bivariate.Vanishing
 import TauCeti.FieldTheory.FunctionField.Consequences.PlaneModel
 import TauCeti.FieldTheory.FunctionField.Divisor.ProductFormula
 import TauCeti.FieldTheory.FunctionField.Place.Existence
@@ -193,7 +199,7 @@ private lemma place_properties_of_eval_coords {p : ℕ} [Fact p.Prime]
       rw [map_inv₀] at hinv_le
       have hge : 1 ≤ Q.valuation (algebraMap (ZMod p) K (eval pt h)) := by
         have hpos : 0 < Q.valuation (algebraMap (ZMod p) K (eval pt h)) :=
-          zero_lt_iff.mpr ((Valuation.ne_zero_iff _).mpr hc_ne)
+          pos_iff_ne_zero.mpr ((Valuation.ne_zero_iff _).mpr hc_ne)
         rwa [inv_le_one₀ hpos] at hinv_le
       exact le_antisymm hle hge
     have hdiff_lt : Q.valuation (ι h - algebraMap (ZMod p) K (eval pt h)) < 1 := by
@@ -315,10 +321,8 @@ private lemma existsUnique_place_of_smooth_point {p : ℕ} [Fact p.Prime]
         have hge : 1 ≤ (X oth - C (pt oth) : MvPolynomial (Fin 2) (ZMod p)).totalDegree := by
           have hmem : Finsupp.single oth 1 ∈
               (X oth - C (pt oth) : MvPolynomial (Fin 2) (ZMod p)).support := by
-            rw [mem_support_iff, coeff_sub, coeff_X, coeff_C]
-            have hne0 : (0 : Fin 2 →₀ ℕ) ≠ Finsupp.single oth 1 :=
-              (Finsupp.single_ne_zero.mpr one_ne_zero).symm
-            simp [hne0]
+            rw [mem_support_iff, AddMonoidAlgebra.coeff_sub, sub_apply, coeff_X, coeff_C]
+            simp
           simpa [Finsupp.sum_single_index] using le_totalDegree hmem
         exact le_antisymm hle hge
       have hf_ne : f ≠ 0 := hf_irr.ne_zero
@@ -353,15 +357,15 @@ private lemma existsUnique_place_of_smooth_point {p : ℕ} [Fact p.Prime]
   let R : Subring K := ι.range.toSubring
   have hkR : ∀ c : ZMod p, algebraMap (ZMod p) K c ∈ R := fun c ↦ ⟨C c, hιC c⟩
   let I : Ideal R :=
-    { carrier := {r : R | ∀ h : MvPolynomial (Fin 2) (ZMod p), ι h = r.1 → eval pt h = 0}
+    { carrier := {r : R | ∀ h : MvPolynomial (Fin 2) (ZMod p), ι h = r.val → eval pt h = 0}
       zero_mem' := fun h hh ↦ by
         obtain ⟨q, hq⟩ := (hker h).mp hh
         rw [hq, map_mul, hpt, zero_mul]
       add_mem' := fun {r₁ r₂} hr₁ hr₂ h hh ↦ by
-        obtain ⟨h₁, hh₁⟩ := r₁.2
-        obtain ⟨h₂, hh₂⟩ := r₂.2
-        change ι h₁ = r₁.1 at hh₁
-        change ι h₂ = r₂.1 at hh₂
+        obtain ⟨h₁, hh₁⟩ := r₁.property
+        obtain ⟨h₂, hh₂⟩ := r₂.property
+        change ι h₁ = r₁.val at hh₁
+        change ι h₂ = r₂.val at hh₂
         have hdiff : ι (h - (h₁ + h₂)) = 0 := by
           rw [map_sub, map_add, hh, hh₁, hh₂, Subring.coe_add, sub_self]
         obtain ⟨q, hq⟩ := (hker _).mp hdiff
@@ -370,10 +374,10 @@ private lemma existsUnique_place_of_smooth_point {p : ℕ} [Fact p.Prime]
           sub_zero] at hev
         exact hev
       smul_mem' := fun r₁ {r₂} hr₂ h hh ↦ by
-        obtain ⟨h₁, hh₁⟩ := r₁.2
-        obtain ⟨h₂, hh₂⟩ := r₂.2
-        change ι h₁ = r₁.1 at hh₁
-        change ι h₂ = r₂.1 at hh₂
+        obtain ⟨h₁, hh₁⟩ := r₁.property
+        obtain ⟨h₂, hh₂⟩ := r₂.property
+        change ι h₁ = r₁.val at hh₁
+        change ι h₂ = r₂.val at hh₂
         have hdiff : ι (h - h₁ * h₂) = 0 := by
           rw [map_sub, map_mul, hh, hh₁, hh₂, smul_eq_mul, Subring.coe_mul, sub_self]
         obtain ⟨q, hq⟩ := (hker _).mp hdiff
@@ -664,7 +668,7 @@ private lemma exists_pderiv_ne_zero_of_lt_char {p : ℕ} [Fact p.Prime]
     coeff_pderiv] at hcoeff
   have hadd : s - Finsupp.single i 1 + Finsupp.single i 1 = s := by
     ext j
-    simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
+    simp only [add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
     split_ifs with hji
     · subst hji; omega
     · simp
@@ -708,9 +712,7 @@ private lemma not_dvd_aeval_X_of_irreducible_deg_ge_two {L : Type*} [Field L] [I
         have hu_ne : u ≠ 0 := by
           intro h0; rw [h0, mul_zero] at hu
           have hcf := congrArg (fun p ↦ p.coeff (Finsupp.single i 1)) hu
-          have hne0 : (0 : Fin 2 →₀ ℕ) ≠ Finsupp.single i 1 :=
-            (Finsupp.single_ne_zero.mpr one_ne_zero).symm
-          simp [coeff_X, coeff_C, hne0] at hcf
+          simp [coeff_X, coeff_C] at hcf
         have htot := congrArg totalDegree hu
         rw [totalDegree_mul_of_isDomain hg_irr.ne_zero hu_ne] at htot
         have hle : (X i - C r : MvPolynomial (Fin 2) L).totalDegree ≤ 1 := by

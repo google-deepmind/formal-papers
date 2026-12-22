@@ -9,6 +9,7 @@ public import Mathlib.Topology.Compactness.SigmaCompact
 public import Mathlib.Topology.ContinuousMap.ZeroAtInfty
 
 import PaperLib.Analysis.Fourier.PontryaginTopology
+import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
@@ -17,7 +18,7 @@ import Mathlib.Topology.UrysohnsLemma
 import TauCeti.MeasureTheory.Function.Lp.LocallyCompact
 import TauCeti.MeasureTheory.Group.OpenSubgroup
 import TauCeti.MeasureTheory.Group.SigmaCompactSupport
-import TauCeti.MeasureTheory.Integral.Bochner.Subtype
+import TauCeti.MeasureTheory.Integral.ComapSubtype
 import TauCeti.MeasureTheory.Integral.PeakFunction
 import TauCeti.Topology.Algebra.PontryaginDual
 
@@ -158,21 +159,21 @@ theorem map_continuousMonoidHom_id :
 /-- A continuous multiplicative isomorphism `e : G ≃ₜ* H` induces a contravariant continuous
 multiplicative isomorphism `PontryaginDual H ≃ₜ* PontryaginDual G`. -/
 def mapEquiv (e : G ≃ₜ* H) : PontryaginDual H ≃ₜ* PontryaginDual G where
-  toFun := PontryaginDual.map (e : G →ₜ* H)
-  invFun := PontryaginDual.map (e.symm : H →ₜ* G)
+  toFun := PontryaginDual.map e.toContinuousMonoidHom
+  invFun := PontryaginDual.map e.symm.toContinuousMonoidHom
   left_inv χ := PontryaginDual.ext fun h ↦ by
     change χ (e (e.symm h)) = χ h
     rw [e.apply_symm_apply]
   right_inv ψ := PontryaginDual.ext fun g ↦ by
     change ψ (e.symm (e g)) = ψ g
     rw [e.symm_apply_apply]
-  map_mul' := _root_.map_mul (PontryaginDual.map (e : G →ₜ* H))
-  continuous_toFun := map_continuous (PontryaginDual.map (e : G →ₜ* H))
-  continuous_invFun := map_continuous (PontryaginDual.map (e.symm : H →ₜ* G))
+  map_mul' := _root_.map_mul (PontryaginDual.map e.toContinuousMonoidHom)
+  continuous_toFun := map_continuous (PontryaginDual.map e.toContinuousMonoidHom)
+  continuous_invFun := map_continuous (PontryaginDual.map e.symm.toContinuousMonoidHom)
 
 /-- Underlying continuous homomorphism of `PontryaginDual.mapEquiv`. -/
 theorem mapEquiv_toContinuousMonoidHom (e : G ≃ₜ* H) :
-    (mapEquiv e : PontryaginDual H →ₜ* PontryaginDual G) = PontryaginDual.map (e : G →ₜ* H) := rfl
+    (mapEquiv e).toContinuousMonoidHom = PontryaginDual.map e.toContinuousMonoidHom := rfl
 
 /-- Evaluation formula for `PontryaginDual.mapEquiv`. -/
 @[simp, grind =]
@@ -827,8 +828,8 @@ private theorem integral_mul_integral_swap_of_continuous_kernel
   have hK_asm : AEStronglyMeasurable
       (fun p : Λ × H ↦ K ((p.2 : G), (p.1 : PontryaginDual G))) (νΛ.prod μH) :=
     aestronglyMeasurable_prod_of_continuous_of_sigmaCompact νΛ μH <|
-      hK_cont.comp ((continuous_subtype_val.comp continuous_snd).prodMk
-        (continuous_subtype_val.comp continuous_fst))
+      hK_cont.comp ((continuous_subtypeVal.comp continuous_snd).prodMk
+        (continuous_subtypeVal.comp continuous_fst))
   have hprod_int : Integrable
       (fun p : Λ × H ↦ k p.1 * (f p.2 * K ((p.2 : G), (p.1 : PontryaginDual G))))
       (νΛ.prod μH) := by
@@ -868,7 +869,7 @@ theorem integral_fourierTransform_mul_eq_integral_mul_fourierTransform
     ∫ χ, k χ * fourierTransform μ f χ ∂ν = ∫ g, f g * (∫ χ, k χ * (χ g : ℂ) ∂ν) ∂μ :=
   integral_mul_integral_swap_of_continuous_kernel hf hk
     (K := fun p ↦ (PontryaginDual.dualityPairing G p : ℂ))
-    (continuous_subtype_val.comp PontryaginDual.continuous_dualityPairing)
+    (continuous_subtypeVal.comp PontryaginDual.continuous_dualityPairing)
     (fun p ↦ by rw [Circle.norm_coe])
 
 /-- **Inverse-character Fubini swap for the $L^1$ Fourier transform**: on a Hausdorff LCA group `G`
@@ -880,7 +881,7 @@ theorem integral_fourierTransform_mul_eq_integral_mul_fourierTransform_inv
     {f : G → ℂ} (hf : Integrable f μ) {k : PontryaginDual G → ℂ} (hk : Integrable k ν) :
     ∫ χ, k χ * fourierTransform μ f χ⁻¹ ∂ν = ∫ g, f g * (∫ χ, k χ * (χ g⁻¹ : ℂ) ∂ν) ∂μ := by
   have hK_cont : Continuous (fun p : G × PontryaginDual G ↦ ((p.2 p.1⁻¹ : Circle) : ℂ)) :=
-    continuous_subtype_val.comp
+    continuous_subtypeVal.comp
       (PontryaginDual.continuous_dualityPairing.comp (continuous_inv.prodMap continuous_id))
   have hswap := integral_mul_integral_swap_of_continuous_kernel hf hk hK_cont
     (fun p ↦ by rw [Circle.norm_coe])

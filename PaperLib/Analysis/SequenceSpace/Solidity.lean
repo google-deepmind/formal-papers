@@ -23,6 +23,12 @@ monotone, whereas `MemConvergentSeq` is not monotone).
   `SequenceSpace.isPerfectSeqSpace_alphaDual`.
 * `SequenceSpace.isSolidSeqSpace_memLInftySeq`,
   `SequenceSpace.not_isMonotoneSeqSpace_memConvergentSeq`.
+
+## References
+
+* Salila Dutta, Saubhagyalaxmi Singh, Sagarika Dash, *Strongly summable Fibonacci Difference
+  Geometric Sequences derfined by Orlicz functions*, arXiv:2101.03811 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

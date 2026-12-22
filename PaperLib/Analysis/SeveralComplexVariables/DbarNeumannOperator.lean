@@ -30,6 +30,11 @@ Straube 2010).
   `Complex.HasDbarNeumannCoercivity`, and `Complex.dbarNeumannOperator` ($N_q$, self-adjointness,
   variational identity, norm bound $c^{-1}$, injectivity, and Hörmander coercivity on bounded
   pseudoconvex open sets).
+
+## References
+
+* Gian Maria Dall'Ara, Samuele Mongodi, John N. Treuer, *The Levi $q$-core and Property
+  ($P_q$)*, arXiv:2505.17693 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -160,16 +165,16 @@ private noncomputable def weakDbarGraphCLM {n q : ℕ}
     (L2DolbeaultForm n q Ω × L2DolbeaultForm n (q + 1) Ω) →L[ℂ] ℂ :=
   let P := L2DolbeaultForm n q Ω × L2DolbeaultForm n (q + 1) Ω
   let mη := memLp_restrict_of_continuous_compact Ω
-    (continuous_conj.comp η.2.1.continuous) (η.2.2.1.comp_left (map_zero _))
-  let lhs : P →L[ℂ] ℂ := (innerSL ℂ (mη.toLp fun z ↦ conj (η.1 z))).comp
+    (continuous_conj.comp η.property.1.continuous) (η.property.2.1.comp_left (map_zero _))
+  let lhs : P →L[ℂ] ℂ := (innerSL ℂ (mη.toLp fun z ↦ conj (η.val z))).comp
     ((PiLp.proj 2 (fun _ : Fin (q + 1) ↪o Fin n ↦ Lp ℂ 2 (volume.restrict Ω)) I).comp
       (ContinuousLinearMap.snd ℂ _ _))
   let term (r : Fin (q + 1)) : P →L[ℂ] ℂ :=
     let md := memLp_restrict_of_continuous_compact Ω
-      (continuous_conj.comp (continuous_dbarCoord_of_contDiff (η.2.1.of_le (by simp)) (I r)))
-      ((hasCompactSupport_dbarCoord η.2.2.1 (I r)).comp_left (map_zero _))
+      (continuous_conj.comp (continuous_dbarCoord_of_contDiff (η.property.1.of_le (by simp)) (I r)))
+      ((hasCompactSupport_dbarCoord η.property.2.1 (I r)).comp_left (map_zero _))
     ((-1 : ℂ) ^ (r : ℕ)) •
-      ((innerSL ℂ (md.toLp fun z ↦ conj (dbarCoord η.1 (I r) z))).comp
+      ((innerSL ℂ (md.toLp fun z ↦ conj (dbarCoord η.val (I r) z))).comp
         ((PiLp.proj 2 (fun _ : Fin q ↪o Fin n ↦ Lp ℂ 2 (volume.restrict Ω))
           (removeOrderEmb I r)).comp (ContinuousLinearMap.fst ℂ _ _)))
   lhs - (-∑ r : Fin (q + 1), term r)
@@ -182,18 +187,18 @@ private lemma hasL2WeakDbar_iff_forall_weakDbarGraphCLM_eq_zero {n q : ℕ}
         weakDbarGraphCLM Ω η I (u, w) = 0 := by
   have heval (η : SmoothTestIn Ω) (I : Fin (q + 1) ↪o Fin n) :
       weakDbarGraphCLM Ω η I (u, w) = 0 ↔
-        ∫ z in Ω, (w I : EuclideanSpace ℂ (Fin n) → ℂ) z * η.1 z =
+        ∫ z in Ω, (w I : EuclideanSpace ℂ (Fin n) → ℂ) z * η.val z =
           -∑ r : Fin (q + 1), (-1 : ℂ) ^ (r : ℕ) *
             ∫ z in Ω, (u (removeOrderEmb I r) : EuclideanSpace ℂ (Fin n) → ℂ) z *
-              dbarCoord η.1 (I r) z := by
+              dbarCoord η.val (I r) z := by
     simp only [weakDbarGraphCLM, sub_apply, neg_apply, sum_apply, smul_apply,
       ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_fst',
       ContinuousLinearMap.coe_snd', PiLp.proj_apply, innerSL_apply_apply, smul_eq_mul, sub_eq_zero]
-    rw [inner_conj_toLp_eq_setIntegral Ω η.2.1.continuous η.2.2.1 (w I)]
+    rw [inner_conj_toLp_eq_setIntegral Ω η.property.1.continuous η.property.2.1 (w I)]
     simp_rw [inner_conj_toLp_eq_setIntegral Ω
-      (continuous_dbarCoord_of_contDiff (η.2.1.of_le (by simp)) _)
-      (hasCompactSupport_dbarCoord η.2.2.1 _)]
-  exact ⟨fun h η I ↦ (heval η I).2 (h η.1 η.2.1 η.2.2.1 η.2.2.2 I),
+      (continuous_dbarCoord_of_contDiff (η.property.1.of_le (by simp)) _)
+      (hasCompactSupport_dbarCoord η.property.2.1 _)]
+  exact ⟨fun h η I ↦ (heval η I).2 (h η.val η.property.1 η.property.2.1 η.property.2.2 I),
     fun h η hη hηc hηs I ↦ (heval ⟨η, hη, hηc, hηs⟩ I).1 (h ⟨η, hη, hηc, hηs⟩ I)⟩
 
 /-- `∂̄ 0 = 0` in `L2DolbeaultForm`. -/
@@ -488,7 +493,7 @@ private lemma measurableSet_image_piEquiv {n : ℕ} {Ω : Set (EuclideanSpace �
   exact (piMeasEquiv n).symm.measurable hΩ
 
 private lemma orderEmbEquivPowersetCard_coe {n k : ℕ} (I : Fin k ↪o Fin n) :
-    (orderEmbEquivPowersetCard n k I).1 = orderEmbToFinset I := rfl
+    (orderEmbEquivPowersetCard n k I).val = orderEmbToFinset I := rfl
 
 private lemma measurePreserving_piMeasEquiv_symm_restrict {n : ℕ}
     (Ω : Set (EuclideanSpace ℂ (Fin n))) :
@@ -548,7 +553,7 @@ private lemma norm_sq_l2DolbeaultForm_eq_sum_integral_lift {n q : ℕ}
   refine setIntegral_congr_fun (measurableSet_image_piEquiv hΩ) fun w _ ↦ ?_
   change ‖(u J : EuclideanSpace ℂ (Fin n) → ℂ) ((piEquiv n).symm w)‖ ^ 2 =
     ‖liftDolbeaultForm (fun K z ↦ (u K : EuclideanSpace ℂ (Fin n) → ℂ) z)
-      (orderEmbEquivPowersetCard n q J).1 w‖ ^ 2
+      (orderEmbEquivPowersetCard n q J).val w‖ ^ 2
   rw [orderEmbEquivPowersetCard_coe, liftDolbeaultForm_orderEmbToFinset]
 
 private lemma setIntegral_lift_mul_comp_piEquiv {n q : ℕ}
@@ -636,14 +641,16 @@ private lemma hasL2WeakDbar_iff_hasWeakDelBarFormOn {n q : ℕ}
 
 private noncomputable def singleSmoothL2 {n q : ℕ} (Ω : Set (EuclideanSpace ℂ (Fin n)))
     (J₀ : Fin q ↪o Fin n) (η : SmoothTestIn Ω) : L2DolbeaultForm n q Ω :=
-  WithLp.toLp 2 fun J ↦ if J = J₀ then
-    (memLp_restrict_of_continuous_compact Ω η.2.1.continuous η.2.2.1).toLp η.1 else 0
+  WithLp.toLp 2 fun J ↦
+    if J = J₀ then
+      (memLp_restrict_of_continuous_compact Ω η.property.1.continuous η.property.2.1).toLp η.val
+    else 0
 
 private lemma inner_singleSmoothL2 {n q : ℕ} (Ω : Set (EuclideanSpace ℂ (Fin n)))
     (J₀ : Fin q ↪o Fin n) (η : SmoothTestIn Ω) (f : L2DolbeaultForm n q Ω) :
     ⟪singleSmoothL2 Ω J₀ η, f⟫_ℂ =
-      ∫ z in Ω, conj (η.1 z) * (f J₀ : EuclideanSpace ℂ (Fin n) → ℂ) z := by
-  have hm := memLp_restrict_of_continuous_compact Ω η.2.1.continuous η.2.2.1
+      ∫ z in Ω, conj (η.val z) * (f J₀ : EuclideanSpace ℂ (Fin n) → ℂ) z := by
+  have hm := memLp_restrict_of_continuous_compact Ω η.property.1.continuous η.property.2.1
   rw [PiLp.inner_apply, Finset.sum_eq_single J₀
     (fun J _ hne ↦ by simp [singleSmoothL2, hne]) (fun h ↦ absurd (Finset.mem_univ J₀) h)]
   simp only [singleSmoothL2, WithLp.ofLp_toLp, ↓reduceIte, L2.inner_def]
@@ -663,15 +670,15 @@ private lemma exists_hasL2WeakDbar_singleSmoothL2 {n q : ℕ}
     {Ω : Set (EuclideanSpace ℂ (Fin n))} (hΩ : IsOpen Ω)
     (J₀ : Fin q ↪o Fin n) (η : SmoothTestIn Ω) :
     ∃ dw : L2DolbeaultForm n (q + 1) Ω, HasL2WeakDbar Ω (singleSmoothL2 Ω J₀ η) dw := by
-  let f : DolbeaultForm n q := fun J z ↦ if J = J₀ then η.1 z else 0
+  let f : DolbeaultForm n q := fun J z ↦ if J = J₀ then η.val z else 0
   have hf_sm (J : Fin q ↪o Fin n) : ContDiff ℝ ∞ (f J) := by
-    dsimp only [f]; split_ifs; exacts [η.2.1, contDiff_const]
+    dsimp only [f]; split_ifs; exacts [η.property.1, contDiff_const]
   have hdf_cont (I : Fin (q + 1) ↪o Fin n) : Continuous (dbar f I) := by
     rw [funext (dbar_apply f I)]
     exact continuous_finsetSum Finset.univ fun r _ ↦
       continuous_const.mul (continuous_dbarCoord_of_contDiff ((hf_sm _).of_le (by simp)) (I r))
   have hdf_cpt (I : Fin (q + 1) ↪o Fin n) : HasCompactSupport (dbar f I) :=
-    η.2.2.1.of_isClosed_subset (isClosed_tsupport _) (closure_minimal (fun z hz ↦ by
+    η.property.2.1.of_isClosed_subset (isClosed_tsupport _) (closure_minimal (fun z hz ↦ by
       by_contra hnot
       have h0 := notMem_tsupport_iff_eventuallyEq.1 hnot
       exact hz (by
@@ -693,7 +700,7 @@ private lemma exists_hasL2WeakDbar_singleSmoothL2 {n q : ℕ}
   refine (HasWeakDelBarFormOn.of_contDiffOn (μ := piMeasure n) hU hft_c1).congr_ae hU ?_ ?_
   · intro K hK
     have hcard : K.card = q := (Finset.mem_powersetCard.1 hK).2
-    have hm_η := memLp_restrict_of_continuous_compact Ω η.2.1.continuous η.2.2.1
+    have hm_η := memLp_restrict_of_continuous_compact Ω η.property.1.continuous η.property.2.1
     have hae_J : (singleSmoothL2 Ω J₀ η (K.orderEmbOfFin hcard) : EuclideanSpace ℂ (Fin n) → ℂ)
         =ᵐ[volume.restrict Ω] f (K.orderEmbOfFin hcard) := by
       simp only [singleSmoothL2, WithLp.ofLp_toLp, f]
@@ -734,18 +741,19 @@ private lemma exists_hasL2DbarAdjointPrev_singleSmoothL2 {n k : ℕ}
     (Ω : Set (EuclideanSpace ℂ (Fin n)))
     (J₀ : Fin (k + 1) ↪o Fin n) (η : SmoothTestIn Ω) :
     ∃ v : L2DolbeaultForm n k Ω, HasL2DbarAdjointPrev Ω (singleSmoothL2 Ω J₀ η) v := by
-  let s := conjTest η.2.1 η.2.2.1 η.2.2.2
+  let s := conjTest η.property.1 η.property.2.1 η.property.2.2
   let v_fn (K : Fin k ↪o Fin n) (z : EuclideanSpace ℂ (Fin n)) : ℂ :=
     -∑ r : Fin (k + 1),
-      if removeOrderEmb J₀ r = K then (-1 : ℂ) ^ (r : ℕ) * conj (dbarCoord s.1 (J₀ r) z) else 0
+      if removeOrderEmb J₀ r = K then (-1 : ℂ) ^ (r : ℕ) * conj (dbarCoord s.val (J₀ r) z) else 0
   have hv_cont (K : Fin k ↪o Fin n) : Continuous (v_fn K) :=
     (continuous_finsetSum Finset.univ fun r _ ↦ by
       split_ifs
       · exact continuous_const.mul
-          (continuous_conj.comp (continuous_dbarCoord_of_contDiff (s.2.1.of_le (by simp)) (J₀ r)))
+          (continuous_conj.comp (continuous_dbarCoord_of_contDiff (s.property.1.of_le (by simp))
+              (J₀ r)))
       · exact continuous_const).neg
   have hv_cpt (K : Fin k ↪o Fin n) : HasCompactSupport (v_fn K) :=
-    s.2.2.1.of_isClosed_subset (isClosed_tsupport _) (closure_minimal (fun z hz ↦ by
+    s.property.2.1.of_isClosed_subset (isClosed_tsupport _) (closure_minimal (fun z hz ↦ by
       by_contra hnot
       have h0 := notMem_tsupport_iff_eventuallyEq.1 hnot
       exact hz (by
@@ -753,24 +761,25 @@ private lemma exists_hasL2DbarAdjointPrev_singleSmoothL2 {n k : ℕ}
         refine Finset.sum_eq_zero fun r _ ↦ ?_
         split_ifs
         · rw [dbarCoord_def, h0.conjWirtingerDeriv_eq, conjWirtingerDeriv_apply]; simp
-        · rfl)) (isClosed_tsupport s.1))
+        · rfl)) (isClosed_tsupport s.val))
   have hm_v (K) := memLp_restrict_of_continuous_compact Ω (hv_cont K) (hv_cpt K)
   let v : L2DolbeaultForm n k Ω := WithLp.toLp 2 fun K ↦ (hm_v K).toLp (v_fn K)
   refine ⟨v, fun g dg hg ↦ ?_⟩
-  have hid := congrArg conj (hg s.1 s.2.1 s.2.2.1 s.2.2.2 J₀)
-  have hL : conj (∫ z in Ω, (dg J₀ : EuclideanSpace ℂ (Fin n) → ℂ) z * s.1 z) =
+  have hid := congrArg conj (hg s.val s.property.1 s.property.2.1 s.property.2.2 J₀)
+  have hL : conj (∫ z in Ω, (dg J₀ : EuclideanSpace ℂ (Fin n) → ℂ) z * s.val z) =
       ⟪dg, singleSmoothL2 Ω J₀ η⟫_ℂ := by
     rw [← inner_conj_symm, inner_singleSmoothL2]
     exact congrArg conj (integral_congr_ae (.of_forall fun z ↦ by simp [s, conjTest, mul_comm]))
   have hd (r : Fin (k + 1)) :
-      MemLp (fun z ↦ conj (dbarCoord s.1 (J₀ r) z)) 2 (volume.restrict Ω) :=
+      MemLp (fun z ↦ conj (dbarCoord s.val (J₀ r) z)) 2 (volume.restrict Ω) :=
     memLp_restrict_of_continuous_compact Ω
-      (continuous_conj.comp (continuous_dbarCoord_of_contDiff (s.2.1.of_le (by simp)) (J₀ r)))
-      ((hasCompactSupport_dbarCoord s.2.2.1 (J₀ r)).comp_left (map_zero _))
+      (continuous_conj.comp (continuous_dbarCoord_of_contDiff (s.property.1.of_le (by simp))
+          (J₀ r)))
+      ((hasCompactSupport_dbarCoord s.property.2.1 (J₀ r)).comp_left (map_zero _))
   have hterm_int (K : Fin k ↪o Fin n) (r : Fin (k + 1)) :
       IntegrableOn (fun z ↦ conj ((g K : EuclideanSpace ℂ (Fin n) → ℂ) z) *
         (if removeOrderEmb J₀ r = K then
-          (-1 : ℂ) ^ (r : ℕ) * conj (dbarCoord s.1 (J₀ r) z) else 0)) Ω volume := by
+          (-1 : ℂ) ^ (r : ℕ) * conj (dbarCoord s.val (J₀ r) z) else 0)) Ω volume := by
     split_ifs
     · exact ((L2.integrable_inner (𝕜 := ℂ) (g K) ((hd r).toLp _)).const_mul
         ((-1 : ℂ) ^ (r : ℕ))).congr ((MemLp.coeFn_toLp (hd r)).mono fun z hz ↦ by
@@ -779,7 +788,7 @@ private lemma exists_hasL2DbarAdjointPrev_singleSmoothL2 {n k : ℕ}
   have hK_sum (K : Fin k ↪o Fin n) :
       ⟪g K, v K⟫_ℂ = -∑ r : Fin (k + 1), ∫ z in Ω, conj ((g K : EuclideanSpace ℂ (Fin n) → ℂ) z) *
         (if removeOrderEmb J₀ r = K then
-          (-1 : ℂ) ^ (r : ℕ) * conj (dbarCoord s.1 (J₀ r) z) else 0) := by
+          (-1 : ℂ) ^ (r : ℕ) * conj (dbarCoord s.val (J₀ r) z) else 0) := by
     have hK_int : ⟪g K, v K⟫_ℂ =
         ∫ z in Ω, conj ((g K : EuclideanSpace ℂ (Fin n) → ℂ) z) * v_fn K z := by
       simp only [v, L2.inner_def]
@@ -790,21 +799,21 @@ private lemma exists_hasL2DbarAdjointPrev_singleSmoothL2 {n k : ℕ}
   have hr_eval (r : Fin (k + 1)) :
       (∑ K : Fin k ↪o Fin n, ∫ z in Ω, conj ((g K : EuclideanSpace ℂ (Fin n) → ℂ) z) *
           (if removeOrderEmb J₀ r = K then
-            (-1 : ℂ) ^ (r : ℕ) * conj (dbarCoord s.1 (J₀ r) z) else 0)) =
+            (-1 : ℂ) ^ (r : ℕ) * conj (dbarCoord s.val (J₀ r) z) else 0)) =
         (-1 : ℂ) ^ (r : ℕ) * conj (∫ z in Ω, (g (removeOrderEmb J₀ r) :
-          EuclideanSpace ℂ (Fin n) → ℂ) z * dbarCoord s.1 (J₀ r) z) := by
+          EuclideanSpace ℂ (Fin n) → ℂ) z * dbarCoord s.val (J₀ r) z) := by
     rw [Finset.sum_eq_single (removeOrderEmb J₀ r)
       (fun K _ hne ↦ by simp [hne.symm]) (fun h ↦ absurd (Finset.mem_univ _) h)]
     simp only [↓reduceIte]
     rw [show (fun z ↦ conj ((g (removeOrderEmb J₀ r) : EuclideanSpace ℂ (Fin n) → ℂ) z) *
-        ((-1 : ℂ) ^ (r : ℕ) * conj (dbarCoord s.1 (J₀ r) z))) =
+        ((-1 : ℂ) ^ (r : ℕ) * conj (dbarCoord s.val (J₀ r) z))) =
         fun z ↦ (-1 : ℂ) ^ (r : ℕ) *
           conj ((g (removeOrderEmb J₀ r) : EuclideanSpace ℂ (Fin n) → ℂ) z *
-            dbarCoord s.1 (J₀ r) z) from funext fun z ↦ by rw [map_mul]; ring]
+            dbarCoord s.val (J₀ r) z) from funext fun z ↦ by rw [map_mul]; ring]
     rw [integral_const_mul, ← integral_conj]
   have hR : conj (-∑ r : Fin (k + 1), (-1 : ℂ) ^ (r : ℕ) *
         ∫ z in Ω, (g (removeOrderEmb J₀ r) : EuclideanSpace ℂ (Fin n) → ℂ) z *
-          dbarCoord s.1 (J₀ r) z) = ⟪g, v⟫_ℂ := by
+          dbarCoord s.val (J₀ r) z) = ⟪g, v⟫_ℂ := by
     rw [PiLp.inner_apply]; simp_rw [hK_sum, Finset.sum_neg_distrib]
     rw [Finset.sum_comm]; simp_rw [hr_eval]
     simp only [map_neg, map_sum, map_mul, map_pow, map_one]
@@ -990,20 +999,20 @@ private lemma cauchySeq_of_coercive_tendsto {H E : Type}
     [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
     [NormedAddCommGroup E] [InnerProductSpace ℂ E]
     {D : Submodule ℂ H} (J : D →ₗ[ℂ] E) {c : ℝ} (hc : 0 < c)
-    (hcoerc : ∀ u : D, c * ‖u.1‖ ^ 2 ≤ ‖J u‖ ^ 2)
+    (hcoerc : ∀ u : D, c * ‖u.val‖ ^ 2 ≤ ‖J u‖ ^ 2)
     {u_seq : ℕ → D} {y : E} (hJu : Tendsto (fun m ↦ J (u_seq m)) atTop (𝓝 y)) :
-    ∃ u : H, Tendsto (fun m ↦ (u_seq m).1) atTop (𝓝 u) := by
+    ∃ u : H, Tendsto (fun m ↦ (u_seq m).val) atTop (𝓝 u) := by
   refine cauchySeq_tendsto_of_complete (Metric.cauchySeq_iff.2 fun ε hε ↦ ?_)
   obtain ⟨M, hM⟩ := Metric.cauchySeq_iff.1 hJu.cauchySeq (√c * ε) (by positivity)
   refine ⟨M, fun m hm l hl ↦ ?_⟩
   have hdist := hM m hm l hl
   rw [dist_eq_norm, ← map_sub] at hdist
-  have hsq : c * ‖(u_seq m).1 - (u_seq l).1‖ ^ 2 < c * ε ^ 2 :=
-    calc c * ‖(u_seq m).1 - (u_seq l).1‖ ^ 2 ≤ ‖J (u_seq m - u_seq l)‖ ^ 2 :=
+  have hsq : c * ‖(u_seq m).val - (u_seq l).val‖ ^ 2 < c * ε ^ 2 :=
+    calc c * ‖(u_seq m).val - (u_seq l).val‖ ^ 2 ≤ ‖J (u_seq m - u_seq l)‖ ^ 2 :=
           hcoerc (u_seq m - u_seq l)
       _ < (√c * ε) ^ 2 := sq_lt_sq' (by linarith [norm_nonneg (J (u_seq m - u_seq l))]) hdist
       _ = c * ε ^ 2 := by rw [mul_pow, Real.sq_sqrt hc.le]
-  have hlt : ‖(u_seq m).1 - (u_seq l).1‖ ^ 2 < ε ^ 2 := by nlinarith
+  have hlt : ‖(u_seq m).val - (u_seq l).val‖ ^ 2 < ε ^ 2 := by nlinarith
   rw [dist_eq_norm]
   exact (abs_lt_of_sq_lt_sq' hlt hε.le).2
 
@@ -1012,10 +1021,10 @@ private noncomputable def buildCoerciveOperator {H E : Type}
     [NormedAddCommGroup E] [InnerProductSpace ℂ E] [CompleteSpace E]
     (D : Submodule ℂ H) (J : D →ₗ[ℂ] E)
     (hJ_closed : IsClosed (LinearMap.range J : Set E))
-    (c : ℝ) (hc : 0 < c) (hcoerc : ∀ u : D, c * ‖u.1‖ ^ 2 ≤ ‖J u‖ ^ 2) :
+    (c : ℝ) (hc : 0 < c) (hcoerc : ∀ u : D, c * ‖u.val‖ ^ 2 ≤ ‖J u‖ ^ 2) :
     { N : H →L[ℂ] H //
       IsSelfAdjoint N ∧ (∀ f : H, 0 ≤ (⟪f, N f⟫_ℂ).re) ∧
-      ∀ f : H, ∃ u : D, N f = u.1 ∧ ∀ φ : D, ⟪J φ, J u⟫_ℂ = ⟪φ.1, f⟫_ℂ } := by
+      ∀ f : H, ∃ u : D, N f = u.val ∧ ∀ φ : D, ⟪J φ, J u⟫_ℂ = ⟪φ.val, f⟫_ℂ } := by
   let W : Submodule ℂ E := LinearMap.range J
   have : CompleteSpace W := hJ_closed.completeSpace_coe
   have hJ_inj : Function.Injective J := fun u₁ u₂ hJu ↦ by
@@ -1023,14 +1032,14 @@ private noncomputable def buildCoerciveOperator {H E : Type}
     rw [map_sub, hJu, sub_self, norm_zero, zero_pow two_ne_zero] at hle
     exact sub_eq_zero.1 <| Subtype.ext <| norm_eq_zero.1 <|
       sq_eq_zero_iff.1 (le_antisymm (by nlinarith) (sq_nonneg _))
-  let S_pre (y : W) : D := y.2.choose
-  have hS_pre (y : W) : J (S_pre y) = y.1 := y.2.choose_spec
+  let S_pre (y : W) : D := y.property.choose
+  have hS_pre (y : W) : J (S_pre y) = y.val := y.property.choose_spec
   have hadd (y₁ y₂ : W) : S_pre (y₁ + y₂) = S_pre y₁ + S_pre y₂ :=
     hJ_inj (by rw [hS_pre, map_add, hS_pre, hS_pre]; rfl)
   have hsmul (a : ℂ) (y : W) : S_pre (a • y) = a • S_pre y :=
     hJ_inj (by rw [hS_pre, map_smul, hS_pre]; rfl)
   let S_lin : W →ₗ[ℂ] H :=
-    { toFun := fun y ↦ (S_pre y).1
+    { toFun := fun y ↦ (S_pre y).val
       map_add' := fun y₁ y₂ ↦ congrArg Subtype.val (hadd y₁ y₂)
       map_smul' := fun a y ↦ congrArg Subtype.val (hsmul a y) }
   have hS_bd (y : W) : ‖S_lin y‖ ≤ √(c⁻¹) * ‖y‖ := by
@@ -1038,8 +1047,8 @@ private noncomputable def buildCoerciveOperator {H E : Type}
     rw [hS_pre] at hle
     have hsq : ‖S_lin y‖ ^ 2 ≤ (√(c⁻¹) * ‖y‖) ^ 2 := by
       rw [mul_pow, Real.sq_sqrt (inv_nonneg.2 hc.le)]
-      calc ‖(S_pre y).1‖ ^ 2 = c⁻¹ * (c * ‖(S_pre y).1‖ ^ 2) := by field_simp [hc.ne']
-        _ ≤ c⁻¹ * ‖y.1‖ ^ 2 := mul_le_mul_of_nonneg_left hle (inv_nonneg.2 hc.le)
+      calc ‖(S_pre y).val‖ ^ 2 = c⁻¹ * (c * ‖(S_pre y).val‖ ^ 2) := by field_simp [hc.ne']
+        _ ≤ c⁻¹ * ‖y.val‖ ^ 2 := mul_le_mul_of_nonneg_left hle (inv_nonneg.2 hc.le)
     exact (abs_le_of_sq_le_sq' hsq (mul_nonneg (Real.sqrt_nonneg _) (norm_nonneg _))).2
   let S : W →L[ℂ] H := S_lin.mkContinuous (√(c⁻¹)) hS_bd
   refine ⟨S.comp S.adjoint, ?_, fun f ↦ ?_, fun f ↦ ⟨S_pre (S.adjoint f), rfl, fun φ ↦ ?_⟩⟩
@@ -1051,11 +1060,11 @@ private noncomputable def buildCoerciveOperator {H E : Type}
       inner_self_eq_norm_sq (𝕜 := ℂ)]
     exact sq_nonneg _
   · let yφ : W := ⟨J φ, φ, rfl⟩
-    have hSφ : S yφ = φ.1 := congrArg Subtype.val (hJ_inj (hS_pre yφ))
+    have hSφ : S yφ = φ.val := congrArg Subtype.val (hJ_inj (hS_pre yφ))
     calc ⟪J φ, J (S_pre (S.adjoint f))⟫_ℂ
-        = ⟪yφ, S.adjoint f⟫_ℂ := by rw [show J φ = yφ.1 from rfl, hS_pre]; rfl
+        = ⟪yφ, S.adjoint f⟫_ℂ := by rw [show J φ = yφ.val from rfl, hS_pre]; rfl
       _ = ⟪S yφ, f⟫_ℂ := ContinuousLinearMap.adjoint_inner_right S yφ f
-      _ = ⟪φ.1, f⟫_ℂ := by rw [hSφ]
+      _ = ⟪φ.val, f⟫_ℂ := by rw [hSφ]
 
 private noncomputable def dbarNeumannData {n q : ℕ} {Ω : Set (EuclideanSpace ℂ (Fin n))}
     (hc : HasDbarNeumannCoercivity Ω q) :
@@ -1072,16 +1081,16 @@ private noncomputable def dbarNeumannData {n q : ℕ} {Ω : Set (EuclideanSpace 
   | zero =>
     let D := dbarNeumannFormDomain Ω 0
     let J : D →ₗ[ℂ] L2DolbeaultForm n 1 Ω :=
-      { toFun := fun u ↦ weakDbarRep Ω u.1
+      { toFun := fun u ↦ weakDbarRep Ω u.val
         map_add' := fun u₁ u₂ ↦ weakDbarRep_eq_of_hasL2WeakDbar hΩ
-          ((hasL2WeakDbar_weakDbarRep u₁.2).add (hasL2WeakDbar_weakDbarRep u₂.2))
+          ((hasL2WeakDbar_weakDbarRep u₁.property).add (hasL2WeakDbar_weakDbarRep u₂.property))
         map_smul' := fun a u ↦ weakDbarRep_eq_of_hasL2WeakDbar hΩ
-          ((hasL2WeakDbar_weakDbarRep u.2).smul a) }
-    have hcoerc (u : D) : c * ‖u.1‖ ^ 2 ≤ ‖J u‖ ^ 2 := by
-      have hq : dbarNeumannQuadForm Ω u.1 = ‖J u‖ ^ 2 := by
+          ((hasL2WeakDbar_weakDbarRep u.property).smul a) }
+    have hcoerc (u : D) : c * ‖u.val‖ ^ 2 ≤ ‖J u‖ ^ 2 := by
+      have hq : dbarNeumannQuadForm Ω u.val = ‖J u‖ ^ 2 := by
         dsimp only [dbarNeumannQuadForm, dbarNeumannSesqForm]
         rw [← RCLike.re_to_complex]; exact inner_self_eq_norm_sq (𝕜 := ℂ) (J u)
-      exact hq ▸ hbound u.1 u.2
+      exact hq ▸ hbound u.val u.property
     have hJ_closed : IsClosed (LinearMap.range J : Set (L2DolbeaultForm n 1 Ω)) := by
       refine IsSeqClosed.isClosed fun {s y} hs hy ↦ ?_
       choose u_seq hu_seq using hs
@@ -1089,37 +1098,39 @@ private noncomputable def dbarNeumannData {n q : ℕ} {Ω : Set (EuclideanSpace 
       obtain ⟨u, hu_lim⟩ := cauchySeq_of_coercive_tendsto J hc_pos hcoerc hJu
       have hlim : HasL2WeakDbar Ω u y :=
         (isClosed_graph_hasL2WeakDbar Ω).mem_of_tendsto (hu_lim.prodMk_nhds hJu)
-          (.of_forall fun m ↦ hasL2WeakDbar_weakDbarRep (u_seq m).2)
+          (.of_forall fun m ↦ hasL2WeakDbar_weakDbarRep (u_seq m).property)
       exact ⟨⟨u, ⟨y, hlim⟩⟩, weakDbarRep_eq_of_hasL2WeakDbar hΩ hlim⟩
     obtain ⟨N, hN_sa, hN_nn, hN_var⟩ := buildCoerciveOperator D J hJ_closed c hc_pos hcoerc
-    refine ⟨N, hN_sa, hN_nn, fun f ↦ (hN_var f).choose_spec.1 ▸ (hN_var f).choose.2,
+    refine ⟨N, hN_sa, hN_nn, fun f ↦ (hN_var f).choose_spec.1 ▸ (hN_var f).choose.property,
       fun f φ hφ ↦ ?_⟩
     obtain ⟨u, hu_eq, hu_inn⟩ := hN_var f; exact hu_eq ▸ hu_inn ⟨φ, hφ⟩
   | succ k =>
     let D := dbarNeumannFormDomain Ω (k + 1)
     let J : D →ₗ[ℂ] WithLp 2 (L2DolbeaultForm n (k + 2) Ω × L2DolbeaultForm n k Ω) :=
-      { toFun := fun u ↦ WithLp.toLp 2 (weakDbarRep Ω u.1, weakDbarAdjRep Ω u.1)
+      { toFun := fun u ↦ WithLp.toLp 2 (weakDbarRep Ω u.val, weakDbarAdjRep Ω u.val)
         map_add' := fun u₁ u₂ ↦ WithLp.ofLp_injective 2 (by
           have h1 := weakDbarRep_eq_of_hasL2WeakDbar hΩ
-            ((hasL2WeakDbar_weakDbarRep u₁.2.1).add (hasL2WeakDbar_weakDbarRep u₂.2.1))
+            ((hasL2WeakDbar_weakDbarRep u₁.property.1).add
+                (hasL2WeakDbar_weakDbarRep u₂.property.1))
           have h2 := weakDbarAdjRep_eq_of_hasL2DbarAdjointPrev hΩ
-            ((hasL2DbarAdjointPrev_weakDbarAdjRep u₁.2.2).add
-              (hasL2DbarAdjointPrev_weakDbarAdjRep u₂.2.2))
+            ((hasL2DbarAdjointPrev_weakDbarAdjRep u₁.property.2).add
+              (hasL2DbarAdjointPrev_weakDbarAdjRep u₂.property.2))
           simp only [WithLp.ofLp_add, Prod.ext_iff, Prod.fst_add, Prod.snd_add]
           exact ⟨h1, h2⟩)
         map_smul' := fun a u ↦ WithLp.ofLp_injective 2 (by
-          have h1 := weakDbarRep_eq_of_hasL2WeakDbar hΩ ((hasL2WeakDbar_weakDbarRep u.2.1).smul a)
+          have h1 := weakDbarRep_eq_of_hasL2WeakDbar hΩ
+              ((hasL2WeakDbar_weakDbarRep u.property.1).smul a)
           have h2 := weakDbarAdjRep_eq_of_hasL2DbarAdjointPrev hΩ
-            ((hasL2DbarAdjointPrev_weakDbarAdjRep u.2.2).smul a)
+            ((hasL2DbarAdjointPrev_weakDbarAdjRep u.property.2).smul a)
           simp only [RingHom.id_apply, WithLp.ofLp_smul, Prod.ext_iff, Prod.smul_fst, Prod.smul_snd]
           exact ⟨h1, h2⟩) }
-    have hinn_eq (φ u : D) : ⟪J φ, J u⟫_ℂ = dbarNeumannSesqForm Ω φ.1 u.1 := by
+    have hinn_eq (φ u : D) : ⟪J φ, J u⟫_ℂ = dbarNeumannSesqForm Ω φ.val u.val := by
       rw [WithLp.prod_inner_apply]; rfl
-    have hcoerc (u : D) : c * ‖u.1‖ ^ 2 ≤ ‖J u‖ ^ 2 := by
-      have hq : dbarNeumannQuadForm Ω u.1 = ‖J u‖ ^ 2 := by
+    have hcoerc (u : D) : c * ‖u.val‖ ^ 2 ≤ ‖J u‖ ^ 2 := by
+      have hq : dbarNeumannQuadForm Ω u.val = ‖J u‖ ^ 2 := by
         rw [dbarNeumannQuadForm_apply, ← hinn_eq u u, ← RCLike.re_to_complex]
         exact inner_self_eq_norm_sq (𝕜 := ℂ) (J u)
-      exact hq ▸ hbound u.1 u.2
+      exact hq ▸ hbound u.val u.property
     have hJ_closed : IsClosed (LinearMap.range J :
         Set (WithLp 2 (L2DolbeaultForm n (k + 2) Ω × L2DolbeaultForm n k Ω))) := by
       refine IsSeqClosed.isClosed fun {s y} hs hy ↦ ?_
@@ -1130,17 +1141,17 @@ private noncomputable def dbarNeumannData {n q : ℕ} {Ω : Set (EuclideanSpace 
         (isClosed_graph_hasL2WeakDbar Ω).mem_of_tendsto
           (hu_lim.prodMk_nhds ((WithLp.fstL 2 ℂ (L2DolbeaultForm n (k + 2) Ω)
             (L2DolbeaultForm n k Ω)).continuous.continuousAt.tendsto.comp hJu))
-          (.of_forall fun m ↦ hasL2WeakDbar_weakDbarRep (u_seq m).2.1)
+          (.of_forall fun m ↦ hasL2WeakDbar_weakDbarRep (u_seq m).property.1)
       have hv_lim : HasL2DbarAdjointPrev Ω u y.ofLp.2 :=
         (isClosed_graph_hasL2DbarAdjointPrev Ω).mem_of_tendsto
           (hu_lim.prodMk_nhds ((WithLp.sndL 2 ℂ (L2DolbeaultForm n (k + 2) Ω)
             (L2DolbeaultForm n k Ω)).continuous.continuousAt.tendsto.comp hJu))
-          (.of_forall fun m ↦ hasL2DbarAdjointPrev_weakDbarAdjRep (u_seq m).2.2)
+          (.of_forall fun m ↦ hasL2DbarAdjointPrev_weakDbarAdjRep (u_seq m).property.2)
       refine ⟨⟨u, ⟨⟨y.ofLp.1, hw_lim⟩, ⟨y.ofLp.2, hv_lim⟩⟩⟩, WithLp.ofLp_injective 2 (Prod.ext
         (weakDbarRep_eq_of_hasL2WeakDbar hΩ hw_lim)
         (weakDbarAdjRep_eq_of_hasL2DbarAdjointPrev hΩ hv_lim))⟩
     obtain ⟨N, hN_sa, hN_nn, hN_var⟩ := buildCoerciveOperator D J hJ_closed c hc_pos hcoerc
-    refine ⟨N, hN_sa, hN_nn, fun f ↦ (hN_var f).choose_spec.1 ▸ (hN_var f).choose.2,
+    refine ⟨N, hN_sa, hN_nn, fun f ↦ (hN_var f).choose_spec.1 ▸ (hN_var f).choose.property,
       fun f φ hφ ↦ ?_⟩
     obtain ⟨u, hu_eq, hu_inn⟩ := hN_var f
     rw [hu_eq, ← hinn_eq ⟨φ, hφ⟩ u]; exact hu_inn ⟨φ, hφ⟩
@@ -1151,10 +1162,10 @@ $N_q = S_q S_q^*$ whenever `HasDbarNeumannCoercivity Ω q` holds, and `0` otherw
 noncomputable def dbarNeumannOperator {n : ℕ} (Ω : Set (EuclideanSpace ℂ (Fin n))) (q : ℕ) :
     L2DolbeaultForm n q Ω →L[ℂ] L2DolbeaultForm n q Ω :=
   @dite _ (HasDbarNeumannCoercivity Ω q) (Classical.propDecidable _)
-    (fun h ↦ (dbarNeumannData h).1) (fun _ ↦ 0)
+    (fun h ↦ (dbarNeumannData h).val) (fun _ ↦ 0)
 
 private lemma dbarNeumannOperator_eq_of_coercive {n q : ℕ} {Ω : Set (EuclideanSpace ℂ (Fin n))}
-    (hc : HasDbarNeumannCoercivity Ω q) : dbarNeumannOperator Ω q = (dbarNeumannData hc).1 := by
+    (hc : HasDbarNeumannCoercivity Ω q) : dbarNeumannOperator Ω q = (dbarNeumannData hc).val := by
   rw [dbarNeumannOperator]; split_ifs; rfl
 
 /-- Outside the coercive regime, `Complex.dbarNeumannOperator` vanishes. -/
@@ -1167,7 +1178,7 @@ theorem dbarNeumannOperator_of_not_coercive {n : ℕ} {Ω : Set (EuclideanSpace 
 theorem dbarNeumannOperator_mem_formDomain {n q : ℕ} {Ω : Set (EuclideanSpace ℂ (Fin n))}
     (hc : HasDbarNeumannCoercivity Ω q) (f : L2DolbeaultForm n q Ω) :
     dbarNeumannOperator Ω q f ∈ dbarNeumannFormDomain Ω q := by
-  rw [dbarNeumannOperator_eq_of_coercive hc]; exact (dbarNeumannData hc).2.2.2.1 f
+  rw [dbarNeumannOperator_eq_of_coercive hc]; exact (dbarNeumannData hc).property.2.2.1 f
 
 /-- **Riesz variational identity**: under coercivity, `Q_q(φ, N_q f) = ⟪φ, f⟫` for every test form
 `φ ∈ dbarNeumannFormDomain Ω q`. -/
@@ -1175,20 +1186,20 @@ theorem dbarNeumannSesqForm_dbarNeumannOperator {n q : ℕ} {Ω : Set (Euclidean
     (hc : HasDbarNeumannCoercivity Ω q) (f : L2DolbeaultForm n q Ω)
     {φ : L2DolbeaultForm n q Ω} (hφ : φ ∈ dbarNeumannFormDomain Ω q) :
     dbarNeumannSesqForm Ω φ (dbarNeumannOperator Ω q f) = ⟪φ, f⟫_ℂ := by
-  rw [dbarNeumannOperator_eq_of_coercive hc]; exact (dbarNeumannData hc).2.2.2.2 f φ hφ
+  rw [dbarNeumannOperator_eq_of_coercive hc]; exact (dbarNeumannData hc).property.2.2.2 f φ hφ
 
 /-- `Complex.dbarNeumannOperator` is self-adjoint on `L2DolbeaultForm n q Ω`. -/
 theorem isSelfAdjoint_dbarNeumannOperator {n q : ℕ} (Ω : Set (EuclideanSpace ℂ (Fin n))) :
     IsSelfAdjoint (dbarNeumannOperator Ω q) := by
   by_cases h : HasDbarNeumannCoercivity Ω q
-  · rw [dbarNeumannOperator_eq_of_coercive h]; exact (dbarNeumannData h).2.1
+  · rw [dbarNeumannOperator_eq_of_coercive h]; exact (dbarNeumannData h).property.1
   · rw [dbarNeumannOperator_of_not_coercive h]; exact IsSelfAdjoint.zero _
 
 /-- `Complex.dbarNeumannOperator` is positive semidefinite: `0 ≤ Re ⟪f, N_q f⟫`. -/
 theorem re_inner_dbarNeumannOperator_nonneg {n q : ℕ} (Ω : Set (EuclideanSpace ℂ (Fin n)))
     (f : L2DolbeaultForm n q Ω) : 0 ≤ (⟪f, dbarNeumannOperator Ω q f⟫_ℂ).re := by
   by_cases h : HasDbarNeumannCoercivity Ω q
-  · rw [dbarNeumannOperator_eq_of_coercive h]; exact (dbarNeumannData h).2.2.1 f
+  · rw [dbarNeumannOperator_eq_of_coercive h]; exact (dbarNeumannData h).property.2.1 f
   · simp [dbarNeumannOperator_of_not_coercive h]
 
 /-- **Operator norm bound**: if `c > 0` satisfies the coercivity lower bound on

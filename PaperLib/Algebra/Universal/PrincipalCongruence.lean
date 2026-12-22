@@ -81,11 +81,13 @@ theorem exists_fin_eq_sup_principal (θ : CompactCongruence L M) :
   classical
   obtain ⟨F, rfl⟩ := exists_finset_eq_sup_principal θ
   let e : Fin F.card ≃ F := F.equivFin.symm
-  refine ⟨F.card, fun i ↦ (e i).1.1, fun i ↦ (e i).1.2, le_antisymm (Finset.sup_le fun p hp ↦ ?_)
-    (Finset.sup_le fun i _ ↦ Finset.le_sup (f := fun p : M × M ↦ principal p.1 p.2) (e i).2)⟩
+  refine ⟨F.card, fun i ↦ (e i).val.1, fun i ↦ (e i).val.2, le_antisymm
+      (Finset.sup_le fun p hp ↦ ?_)
+    (Finset.sup_le fun i _ ↦ Finset.le_sup (f := fun p : M × M ↦ principal p.1 p.2) (e i).property)⟩
   let i : Fin F.card := e.symm ⟨p, hp⟩
-  have hi : (e i).1 = p := congrArg Subtype.val (e.apply_symm_apply ⟨p, hp⟩); rw [← hi]
-  exact Finset.le_sup (f := fun j : Fin F.card ↦ principal (e j).1.1 (e j).1.2) (Finset.mem_univ i)
+  have hi : (e i).val = p := congrArg Subtype.val (e.apply_symm_apply ⟨p, hp⟩); rw [← hi]
+  exact Finset.le_sup (f :=
+      fun j : Fin F.card ↦ principal (e j).val.1 (e j).val.2) (Finset.mem_univ i)
 
 /-- Covariant pushforward `map φ θ : CompactCongruence L N` along `φ : M →[L] N`. -/
 def map (φ : M →[L] N) (θ : CompactCongruence L M) : CompactCongruence L N :=
@@ -93,7 +95,7 @@ def map (φ : M →[L] N) (θ : CompactCongruence L M) : CompactCongruence L N :
 
 /-- Definitional unfolding of `CompactCongruence.map φ θ`. -/
 theorem map_def (φ : M →[L] N) (θ : CompactCongruence L M) :
-    map φ θ = ⟨(θ : L.Congruence M).map φ, Congruence.isCompactElement_map θ.2 φ⟩ := rfl
+    map φ θ = ⟨(θ : L.Congruence M).map φ, Congruence.isCompactElement_map θ.property φ⟩ := rfl
 
 /-- Underlying congruence of `map φ θ` is `(θ : L.Congruence M).map φ`. -/
 @[simp, norm_cast, grind =] theorem coe_map (φ : M →[L] N) (θ : CompactCongruence L M) :
@@ -360,11 +362,11 @@ theorem hasEDPC_classHSP_iff_hasPointwiseEDPC [L.IsAlgebraic]
       Congruence.bot_rel] at hd
   let wStep : ∀ {k : ℕ}, L.Term (Unit ⊕ Fin k) → Bool → FN := fun {k} t d ↦
     FreeAlgebra.quotMk K VN
-      (t.relabel (Sum.elim (fun _ ↦ ULift.up (if d then 1 else 0)) (fun j ↦ ULift.up (j.1 + 2))))
+      (t.relabel (Sum.elim (fun _ ↦ ULift.up (if d then 1 else 0)) (fun j ↦ ULift.up (j.val + 2))))
   have hstep : ∀ {k : ℕ} (t : L.Term (Unit ⊕ Fin k)) (b₀ : Bool) (i : Fin n),
       (p i).realize ![g 0, g 1, wStep t b₀, wStep t (!b₀)] =
         (q i).realize ![g 0, g 1, wStep t b₀, wStep t (!b₀)] := fun {k} t b₀ i ↦ by
-    let polyQ (x : Q) : Q := t.realize (Sum.elim (fun _ ↦ x) fun r ↦ upd ⊥ (g (r.1 + 2)))
+    let polyQ (x : Q) : Q := t.realize (Sum.elim (fun _ ↦ x) fun r ↦ upd ⊥ (g (r.val + 2)))
     have hpoly : IsUnaryPolyOp L polyQ := isUnaryPolyOp_iff_exists_term.mpr ⟨k, t, _, fun _ ↦ rfl⟩
     let pt : Bool → Q := fun d ↦ if d then upd ⊥ (g 1) else upd ⊥ (g 0)
     have hsrc : Congruence.principal (L := L) (upd ⊥ (g 0)) (upd ⊥ (g 1)) (pt b₀) (pt (!b₀)) := by
@@ -625,8 +627,8 @@ private lemma exists_finset_substructure_principal {M : Type w} [L.Structure M] 
     let gS : S → S := fun z ↦ t.realize (Sum.elim (fun _ ↦ z) u₂S)
     have hgS_poly : IsUnaryPolyOp L gS :=
       isUnaryPolyOp_iff_exists_term.mpr ⟨R₂, t, u₂S, fun _ ↦ rfl⟩
-    have hgS_coe : ∀ z : S, (gS z : M) = g z.1 := fun z ↦ by
-      rw [htu z.1]; change S.subtype (t.realize (Sum.elim (fun _ ↦ z) u₂S)) = _
+    have hgS_coe : ∀ z : S, (gS z : M) = g z.val := fun z ↦ by
+      rw [htu z.val]; change S.subtype (t.realize (Sum.elim (fun _ ↦ z) u₂S)) = _
       rw [← HomClass.realize_term S.subtype]
       exact congrArg t.realize (funext fun w ↦ by cases w <;> rfl)
     obtain ⟨b₀, rfl, rfl⟩ :
@@ -676,22 +678,22 @@ theorem hasEDPC_classHSP_iff_isDuallyBrouwerian_freeAlgebra [L.IsAlgebraic]
   · obtain ⟨F, hF_cg⟩ := exists_finset_substructure_principal hcd
     let eF : Fin F.card ≃ F := F.equivFin.symm
     let νExt : VN → M := fun r ↦ if r.down < N₀ then νBase r
-      else if hr : r.down - N₀ < F.card then (eF ⟨r.down - N₀, hr⟩).1 else a
+      else if hr : r.down - N₀ < F.card then (eF ⟨r.down - N₀, hr⟩).val else a
     let φ : FN →[L] M := FreeAlgebra.lift hSatN νExt; let S : L.Substructure M := φ.range
     let φS : FN →[L] S := ⟨fun x ↦ ⟨φ x, x, rfl⟩, fun f xs ↦ Subtype.ext (φ.map_fun f xs),
       fun {_} r _ _ ↦ isEmptyElim r⟩
     have hφS_surj : Function.Surjective φS := fun ⟨_, x, hx⟩ ↦ ⟨x, Subtype.ext hx⟩
     have : IsDuallyBrouwerian (CompactCongruence L S) :=
       CompactCongruence.isDuallyBrouwerian_of_surjective hφS_surj
-    have hν4 : ∀ j : Fin 4, νExt (ULift.up j.1) = (![a, b, c, d] : Fin 4 → M) j := fun j ↦ by
-      have hjN : j.1 < N₀ := lt_of_lt_of_le j.isLt hN₀_ge4
+    have hν4 : ∀ j : Fin 4, νExt (ULift.up j.val) = (![a, b, c, d] : Fin 4 → M) j := fun j ↦ by
+      have hjN : j.val < N₀ := lt_of_lt_of_le j.isLt hN₀_ge4
       simp [νExt, hjN, νBase, collapse4, j.isLt]
     have haS : a ∈ S := ⟨gN 0, hν4 0⟩; have hbS : b ∈ S := ⟨gN 1, hν4 1⟩
     have hcS : c ∈ S := ⟨gN 2, hν4 2⟩; have hdS : d ∈ S := ⟨gN 3, hν4 3⟩
     have hFS : (↑F : Set M) ⊆ S := fun w hw ↦ by
-      let j : Fin F.card := eF.symm ⟨w, hw⟩; refine ⟨gN (N₀ + j.1), ?_⟩
-      change νExt (ULift.up (N₀ + j.1)) = w; have hnot : ¬ N₀ + j.1 < N₀ := by omega
-      have hsub : N₀ + j.1 - N₀ = j.1 := by omega
+      let j : Fin F.card := eF.symm ⟨w, hw⟩; refine ⟨gN (N₀ + j.val), ?_⟩
+      change νExt (ULift.up (N₀ + j.val)) = w; have hnot : ¬ N₀ + j.val < N₀ := by omega
+      have hsub : N₀ + j.val - N₀ = j.val := by omega
       simp only [νExt, hnot, ↓reduceIte, hsub, j.isLt, ↓reduceDIte]
       exact congrArg Subtype.val (eF.apply_symm_apply ⟨w, hw⟩)
     have hmap_δN : CompactCongruence.map φS δN = ⊥ := by

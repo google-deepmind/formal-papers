@@ -3,8 +3,10 @@ module
 public import PaperLib.RingTheory.Idempotents.CleanExchange
 public import PaperLib.RingTheory.MvPowerSeries.Ideal
 public import Mathlib.RingTheory.PowerSeries.Inverse
+public import TauCeti.RingTheory.MvPowerSeries.Jacobson
+public import TauCeti.RingTheory.PowerSeries.Jacobson
 
-import PaperLib.RingTheory.KrullDimension.PowerSeries
+import Mathlib.Algebra.Group.Pi.Units
 import Mathlib.RingTheory.LocalRing.NonLocalRing
 import TauCeti.Algebra.Group.Idempotent
 import TauCeti.Algebra.Ring.Idempotent.Basic
@@ -35,10 +37,11 @@ This module establishes four foundational results:
 
 ## Main declarations
 
-* `MvPowerSeries.mem_jacobson_iff`, `PowerSeries.mem_jacobson_iff`,
-  `PowerSeries.jacobson_eq_map_C_sup_span_X`, `MvPowerSeries.quotientJacobsonRingEquiv`,
-  `PowerSeries.quotientJacobsonRingEquiv`, `MvPowerSeries.jacobson_eq_bot_iff`,
-  `PowerSeries.jacobson_ne_bot`: Jacobson radical, radical quotient, and semisimplicity criteria.
+* `PowerSeries.mem_jacobson_iff_constantCoeff`, `PowerSeries.jacobson_eq_map_C_sup_span_X`,
+  `MvPowerSeries.quotientJacobsonRingEquiv`, `PowerSeries.quotientJacobsonRingEquiv`,
+  `MvPowerSeries.jacobson_eq_bot_iff`, `PowerSeries.jacobson_ne_bot`: Jacobson radical, radical
+  quotient, and semisimplicity criteria (re-exporting commutative `MvPowerSeries.mem_jacobson_iff`
+  and `PowerSeries.mem_jacobson_iff` from `TauCeti`).
 * `IsIdempotentElem.mem_center_of_isReduced`, `MvPowerSeries.isIdempotentElem_iff_of_mem_center`,
   `PowerSeries.isIdempotentElem_iff_of_mem_center`, `MvPowerSeries.isIdempotentElem_iff`,
   `MvPowerSeries.idempotentEquiv`, `PowerSeries.matrixNonconstantIdempotent`: idempotent rigidity
@@ -62,32 +65,26 @@ namespace MvPowerSeries
 section JacobsonRing
 variable {σ R : Type*} [Ring R]
 
-/-- Over any associative unital ring `R` and variable index type `σ`, `f : MvPowerSeries σ R` lies
-in `Ring.jacobson (MvPowerSeries σ R)` if and only if `constantCoeff f ∈ Ring.jacobson R`. -/
-@[simp, grind =] theorem mem_jacobson_iff {f : MvPowerSeries σ R} :
-    f ∈ Ring.jacobson (MvPowerSeries σ R) ↔ constantCoeff f ∈ Ring.jacobson R :=
-  mem_jacobson_iff_constantCoeff
-
 /-- Pushing forward `Ring.jacobson (MvPowerSeries σ R)` along `MvPowerSeries.constantCoeff`
 recovers `Ring.jacobson R`. -/
 @[simp] theorem map_constantCoeff_jacobson :
     (Ring.jacobson (MvPowerSeries σ R)).map (constantCoeff (σ := σ) (R := R)) =
       Ring.jacobson R := by
   rw [jacobson_eq_comap_constantCoeff,
-    Ideal.map_comap_of_surjective constantCoeff constantCoeff_surjective]
+    Ideal.map_comap_of_surjective constantCoeff fun r ↦ ⟨C r, constantCoeff_C r⟩]
 
 /-- Contracting `Ring.jacobson (MvPowerSeries σ R)` along `MvPowerSeries.C` recovers
 `Ring.jacobson R`. -/
 @[simp] theorem comap_C_jacobson :
     (Ring.jacobson (MvPowerSeries σ R)).comap (C (σ := σ) (R := R)) = Ring.jacobson R := by
-  ext r; simp
+  ext r; simp [mem_jacobson_iff_constantCoeff]
 
 /-- The composite `(Ideal.Quotient.mk (Ring.jacobson R)).comp MvPowerSeries.constantCoeff` is
 surjective. -/
 theorem quotientMk_jacobson_comp_constantCoeff_surjective :
     Function.Surjective
       ((Ideal.Quotient.mk (Ring.jacobson R)).comp (constantCoeff (σ := σ) (R := R))) :=
-  Ideal.Quotient.mk_surjective.comp constantCoeff_surjective
+  Ideal.Quotient.mk_surjective.comp fun r ↦ ⟨C r, constantCoeff_C r⟩
 
 /-- The kernel of `(Ideal.Quotient.mk (Ring.jacobson R)).comp MvPowerSeries.constantCoeff` equals
 `Ring.jacobson (MvPowerSeries σ R)`. -/
@@ -95,7 +92,7 @@ theorem quotientMk_jacobson_comp_constantCoeff_surjective :
     RingHom.ker
         ((Ideal.Quotient.mk (Ring.jacobson R)).comp (constantCoeff (σ := σ) (R := R))) =
       Ring.jacobson (MvPowerSeries σ R) := by
-  ext f; simp [RingHom.mem_ker, Ideal.Quotient.eq_zero_iff_mem]
+  ext f; simp [RingHom.mem_ker, Ideal.Quotient.eq_zero_iff_mem, mem_jacobson_iff_constantCoeff]
 
 variable (σ R) in
 /-- Explicit ring isomorphism
@@ -107,17 +104,17 @@ noncomputable def quotientJacobsonRingEquiv :
       ((Ideal.Quotient.mk (Ring.jacobson R)).comp constantCoeff)
       fun _ hf ↦ by
         rw [RingHom.comp_apply, Ideal.Quotient.eq_zero_iff_mem]
-        exact mem_jacobson_iff.mp hf with
+        exact mem_jacobson_iff_constantCoeff.mp hf with
     invFun := Ideal.Quotient.lift (Ring.jacobson R)
       ((Ideal.Quotient.mk (Ring.jacobson (MvPowerSeries σ R))).comp C)
       fun _ hr ↦ by
         rw [RingHom.comp_apply, Ideal.Quotient.eq_zero_iff_mem]
-        exact mem_jacobson_iff.mpr (by simpa using hr)
+        exact mem_jacobson_iff_constantCoeff.mpr (by simpa using hr)
     left_inv := fun x ↦ by
       induction x using Submodule.Quotient.induction_on with | _ f =>
       change Ideal.Quotient.mk (Ring.jacobson (MvPowerSeries σ R)) (C (constantCoeff f)) =
         Ideal.Quotient.mk (Ring.jacobson (MvPowerSeries σ R)) f
-      exact Ideal.Quotient.eq.mpr (mem_jacobson_iff.mpr (by simp))
+      exact Ideal.Quotient.eq.mpr (mem_jacobson_iff_constantCoeff.mpr (by simp))
     right_inv := fun x ↦ by
       induction x using Submodule.Quotient.induction_on
       simp }
@@ -129,7 +126,7 @@ theorem quotientJacobsonRingEquiv_def :
         ((Ideal.Quotient.mk (Ring.jacobson R)).comp constantCoeff)
         (fun _ hf ↦ by
           rw [RingHom.comp_apply, Ideal.Quotient.eq_zero_iff_mem]
-          exact mem_jacobson_iff.mp hf) := by rfl
+          exact mem_jacobson_iff_constantCoeff.mp hf) := by rfl
 
 /-- Evaluating `MvPowerSeries.quotientJacobsonRingEquiv σ R` on a quotient class sends `f` to the
 class of `constantCoeff f`. -/
@@ -146,7 +143,7 @@ the class of `C r`. -/
 /-- When `σ` is empty, `Ring.jacobson (MvPowerSeries σ R) = ⊥` holds iff `Ring.jacobson R = ⊥`. -/
 @[simp] theorem jacobson_eq_bot_iff_of_isEmpty [IsEmpty σ] :
     Ring.jacobson (MvPowerSeries σ R) = ⊥ ↔ Ring.jacobson R = ⊥ := by
-  simp only [Submodule.eq_bot_iff, mem_jacobson_iff]
+  simp only [Submodule.eq_bot_iff, mem_jacobson_iff_constantCoeff]
   refine ⟨fun h r hr ↦ C_injective (by simpa using h (C r) (by simpa using hr)), fun h f hf ↦ ?_⟩
   ext n
   rw [Subsingleton.elim n 0, coeff_zero_eq_constantCoeff_apply, coeff_zero]
@@ -158,7 +155,8 @@ theorem jacobson_eq_bot_iff [Nontrivial R] :
     Ring.jacobson (MvPowerSeries σ R) = ⊥ ↔ IsEmpty σ ∧ Ring.jacobson R = ⊥ := by
   refine ⟨fun hJ ↦ ?_, fun ⟨_, hR⟩ ↦ jacobson_eq_bot_iff_of_isEmpty.mpr hR⟩
   have hσ : IsEmpty σ := ⟨fun s ↦ by
-    have hX : (X s : MvPowerSeries σ R) = 0 := Ideal.mem_bot.mp (hJ ▸ X_mem_jacobson s)
+    have hX : (X s : MvPowerSeries σ R) = 0 :=
+      Ideal.mem_bot.mp (hJ ▸ mem_jacobson_iff_constantCoeff.mpr (by simp))
     have h1 : (1 : R) = 0 := by simpa using congrArg (coeff (Finsupp.single s 1)) hX
     exact one_ne_zero h1⟩
   exact ⟨hσ, jacobson_eq_bot_iff_of_isEmpty.mp hJ⟩
@@ -171,9 +169,9 @@ variable {R : Type*} [Ring R]
 
 /-- Over any associative unital ring `R`, `f ∈ Ring.jacobson R⟦X⟧` iff
 `constantCoeff f ∈ Ring.jacobson R`. -/
-@[grind =] theorem mem_jacobson_iff {f : R⟦X⟧} :
+@[grind =] theorem mem_jacobson_iff_constantCoeff {f : R⟦X⟧} :
     f ∈ Ring.jacobson R⟦X⟧ ↔ constantCoeff f ∈ Ring.jacobson R :=
-  MvPowerSeries.mem_jacobson_iff
+  MvPowerSeries.mem_jacobson_iff_constantCoeff
 
 /-- `Ring.jacobson R⟦X⟧` equals `(Ring.jacobson R).comap PowerSeries.constantCoeff`. -/
 theorem jacobson_eq_comap_constantCoeff :
@@ -204,7 +202,7 @@ theorem quotientJacobsonRingEquiv_def :
         ((Ideal.Quotient.mk (Ring.jacobson R)).comp constantCoeff)
         (fun _ hf ↦ by
           rw [RingHom.comp_apply, Ideal.Quotient.eq_zero_iff_mem]
-          exact mem_jacobson_iff.mp hf) := by rfl
+          exact mem_jacobson_iff_constantCoeff.mp hf) := by rfl
 
 /-- Evaluating `PowerSeries.quotientJacobsonRingEquiv R` on a quotient class sends `f` to the class
 of `constantCoeff f`. -/
@@ -229,8 +227,18 @@ variable {R : Type*} [CommRing R]
 
 /-- Over a commutative ring `R`, `Ring.jacobson R⟦X⟧ = (Ring.jacobson R).map C ⊔ Ideal.span {X}`. -/
 theorem jacobson_eq_map_C_sup_span_X :
-    Ring.jacobson R⟦X⟧ = (Ring.jacobson R).map C ⊔ Ideal.span {(X : R⟦X⟧)} :=
-  jacobson_eq_comap_constantCoeff.trans (comap_constantCoeff_eq_map_C_sup_span_X (Ring.jacobson R))
+    Ring.jacobson R⟦X⟧ = (Ring.jacobson R).map C ⊔ Ideal.span {(X : R⟦X⟧)} := by
+  rw [jacobson_eq_comap_constantCoeff]
+  refine le_antisymm (fun f hf ↦ ?_) (sup_le ?_ ?_)
+  · rw [Ideal.mem_comap] at hf
+    rw [f.eq_shift_mul_X_add_const, add_comm]
+    exact Submodule.add_mem_sup (Ideal.mem_map_of_mem C hf)
+      (Submodule.mem_span_singleton.mpr ⟨mk fun p ↦ coeff (p + 1) f, rfl⟩)
+  · rw [Ideal.map_le_iff_le_comap]
+    intro r hr
+    simpa using hr
+  · rw [Ideal.span_singleton_le_iff_mem, Ideal.mem_comap, constantCoeff_X]
+    exact (Ring.jacobson R).zero_mem
 end JacobsonCommRing
 end PowerSeries
 
@@ -311,14 +319,14 @@ variable (σ R) in
 commutative ring `R`, sending `e` to `C e` with inverse `constantCoeff`. -/
 noncomputable def idempotentEquiv :
     {e : R // IsIdempotentElem e} ≃ {f : MvPowerSeries σ R // IsIdempotentElem f} where
-  toFun e := ⟨C e.1, e.2.map C⟩
-  invFun f := ⟨constantCoeff f.1, f.2.map constantCoeff⟩
-  left_inv e := Subtype.ext (constantCoeff_C e.1)
-  right_inv f := Subtype.ext (isIdempotentElem_iff.mp f.2).2.symm
+  toFun e := ⟨C e.val, e.property.map C⟩
+  invFun f := ⟨constantCoeff f.val, f.property.map constantCoeff⟩
+  left_inv e := Subtype.ext (constantCoeff_C e.val)
+  right_inv f := Subtype.ext (isIdempotentElem_iff.mp f.property).2.symm
 
 /-- Definitional formula for `MvPowerSeries.idempotentEquiv σ R`. -/
 theorem idempotentEquiv_def (e : {e : R // IsIdempotentElem e}) :
-    idempotentEquiv σ R e = ⟨C e.1, e.2.map C⟩ := by rfl
+    idempotentEquiv σ R e = ⟨C e.val, e.property.map C⟩ := by rfl
 
 /-- The underlying power series of `MvPowerSeries.idempotentEquiv σ R e` is `C e`. -/
 @[simp, grind =] theorem idempotentEquiv_apply_coe (e : {e : R // IsIdempotentElem e}) :
@@ -391,7 +399,7 @@ noncomputable def idempotentEquiv :
 
 /-- Definitional formula for `PowerSeries.idempotentEquiv R`. -/
 theorem idempotentEquiv_def (e : {e : R // IsIdempotentElem e}) :
-    idempotentEquiv R e = ⟨C e.1, e.2.map C⟩ := by rfl
+    idempotentEquiv R e = ⟨C e.val, e.property.map C⟩ := by rfl
 
 /-- The underlying power series of `PowerSeries.idempotentEquiv R e` is `C e`. -/
 @[simp, grind =] theorem idempotentEquiv_apply_coe (e : {e : R // IsIdempotentElem e}) :
@@ -676,7 +684,7 @@ instance instIsCleanRing [Ring.IsCleanRing R] : Ring.IsCleanRing (MvPowerSeries 
 variable index type `σ`, `MvPowerSeries σ R` is a clean ring if and only if `R` is a clean ring. -/
 @[simp] theorem isCleanRing_iff : Ring.IsCleanRing (MvPowerSeries σ R) ↔ Ring.IsCleanRing R :=
   ⟨fun _ ↦ Ring.IsCleanRing.of_ringHomClass_surjective
-      (constantCoeff (σ := σ) (R := R)) constantCoeff_surjective,
+      (constantCoeff (σ := σ) (R := R)) fun r ↦ ⟨C r, constantCoeff_C r⟩,
    fun _ ↦ inferInstance⟩
 end CleanPowerSeries
 end MvPowerSeries

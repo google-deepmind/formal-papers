@@ -40,6 +40,11 @@ under standard Lean axioms.
   4. $a$ is odd, $p \in \{2, 3\}$, and $\beta = \pm p^{(a+1)/2}$,
   5. $a$ is odd and $\beta = 0$,
   6. $a$ is even, $p \not\equiv 1 \pmod 4$, and $\beta = 0$.
+
+## References
+
+* Eleanor McSpirit, Ken Ono, *Hypergeometry and the AGM over Finite Fields*, arXiv:2302.10387
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -386,7 +391,7 @@ private theorem exists_twist_with_frobenius_eq {F : Type*} [Field F] [Finite F]
       VariableChange.map_map] at h2
     have hL : u₀.map (ιE.toRingHom.comp ι₀.toRingHom) = u := by
       have hc : ιE.toRingHom.comp ι₀.toRingHom = E₀.val.toRingHom := RingHom.ext fun x ↦ by
-        change ιE (algebraMap E₀ E x) = x.1; rw [AlgHom.commutes]; rfl
+        change ιE (algebraMap E₀ E x) = x.val; rw [AlgHom.commutes]; rfl
       rw [hc, hu₀_map]
     have hR : C_E.map (ιE.toRingHom.comp (τ : E →+* E)) =
         C.map (iterateFrobenius Kbar p a) := by
@@ -726,7 +731,7 @@ private lemma frobeniusTrace_shortCurve_zero_one_of_mod_three_eq_two {p : ℕ} [
         · rw [ZMod.pow_card_sub_one_eq_one hy, one_pow, one_mul] }
   let eqv : {P : ZMod p × ZMod p // (shortCurve (0 : ZMod p) 1).toAffine.Equation P.1 P.2} ≃
       ZMod p :=
-    { toFun := fun P ↦ P.1.2
+    { toFun := fun P ↦ P.val.2
       invFun := fun y ↦ ⟨(cub.symm (y ^ 2 - 1), y), by
         rw [Affine.equation_iff]
         simp only [shortCurve_a₁, shortCurve_a₂, shortCurve_a₃, shortCurve_a₄, shortCurve_a₆,
@@ -1216,7 +1221,7 @@ private lemma zmod_three_j_zero_pair :
   have h2sq : (2 : ZMod 3) ^ 2 = 1 := by norm_num; rfl
   have h2ne1 : (2 : ZMod 3) ≠ 1 := fun h ↦ by cases congrArg ZMod.val h
   let eqv : {P : ZMod 3 × ZMod 3 // W₀'.toAffine.Equation P.1 P.2} ≃ ZMod 3 × Bool :=
-    { toFun := fun P ↦ (P.1.1, decide (P.1.2 = 1))
+    { toFun := fun P ↦ (P.val.1, decide (P.val.2 = 1))
       invFun := fun p ↦ ⟨(p.1, if p.2 then 1 else 2), by
         rw [Affine.equation_iff]
         simp only [W₀', zero_mul, add_zero, neg_one_mul]

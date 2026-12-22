@@ -196,22 +196,22 @@ def const (K : Set E) : ConeField 𝓘(ℝ, E) E where cone _ := K
 
 /-- The total cone set `{(x, v) ∈ TM | v ∈ C.cone x}` inside `TangentBundle I M`. -/
 def totalSet (C : ConeField I M) : Set (TangentBundle I M) :=
-  {p : TangentBundle I M | p.2 ∈ C.cone p.1}
+  {p : TangentBundle I M | p.snd ∈ C.cone p.proj}
 /-- Definitional unfolding of `ConeField.totalSet`. -/
 theorem totalSet_def (C : ConeField I M) :
-    C.totalSet = {p : TangentBundle I M | p.2 ∈ C.cone p.1} := rfl
+    C.totalSet = {p : TangentBundle I M | p.snd ∈ C.cone p.proj} := rfl
 @[simp, grind =] theorem mem_totalSet_iff (C : ConeField I M) (p : TangentBundle I M) :
-    p ∈ C.totalSet ↔ p.2 ∈ C.cone p.1 := Iff.rfl
+    p ∈ C.totalSet ↔ p.snd ∈ C.cone p.proj := Iff.rfl
 
 /-- The total interior cone set `{(x, v) ∈ TM | v ∈ interior (C.cone x)}` inside
 `TangentBundle I M`. -/
 def interiorTotalSet (C : ConeField I M) : Set (TangentBundle I M) :=
-  {p : TangentBundle I M | p.2 ∈ interior (C.cone p.1)}
+  {p : TangentBundle I M | p.snd ∈ interior (C.cone p.proj)}
 /-- Definitional unfolding of `ConeField.interiorTotalSet`. -/
 theorem interiorTotalSet_def (C : ConeField I M) :
-    C.interiorTotalSet = {p : TangentBundle I M | p.2 ∈ interior (C.cone p.1)} := rfl
+    C.interiorTotalSet = {p : TangentBundle I M | p.snd ∈ interior (C.cone p.proj)} := rfl
 @[simp, grind =] theorem mem_interiorTotalSet_iff (C : ConeField I M) (p : TangentBundle I M) :
-    p ∈ C.interiorTotalSet ↔ p.2 ∈ interior (C.cone p.1) := Iff.rfl
+    p ∈ C.interiorTotalSet ↔ p.snd ∈ interior (C.cone p.proj) := Iff.rfl
 
 /-- A cone field `C` is *pointed and solid* if every fibre `C.cone x` is a closed convex pointed
 solid cone in `TangentSpace I x`. -/
@@ -331,24 +331,24 @@ theorem isUpperSemicontinuous_iff_trivialization {C : ConeField I M} :
     C.IsUpperSemicontinuous ↔
       ∀ x₀ : M, IsClosed
         {p : (trivializationAt E (TangentSpace I) x₀).target |
-          (trivializationAt E (TangentSpace I) x₀).symmL ℝ p.1.1 p.1.2 ∈ C.cone p.1.1} := by
+          (trivializationAt E (TangentSpace I) x₀).symmL ℝ p.val.1 p.val.2 ∈ C.cone p.val.1} := by
   constructor
   · intro hC x₀; let t := trivializationAt E (TangentSpace I) x₀
-    have hcont : Continuous (fun p : t.target ↦ t.toOpenPartialHomeomorph.symm p.1) :=
+    have hcont : Continuous (fun p : t.target ↦ t.toOpenPartialHomeomorph.symm p.val) :=
       continuousOn_iff_continuous_domRestrict.mp t.toOpenPartialHomeomorph.continuousOn_symm
     convert hC.preimage hcont using 1; ext ⟨⟨x, v⟩, hx⟩
     have hbase : x ∈ t.baseSet := t.mem_target.mp hx
     simp only [mem_preimage, mem_totalSet_iff, Set.mem_ofPred_eq]
     rw [← t.mk_symm hbase v, ← t.symmL_apply (R := ℝ) hbase]
   · intro hC; rw [isUpperSemicontinuous_iff, ← isOpen_compl_iff, isOpen_iff_forall_mem_open]
-    intro p hp; let t := trivializationAt E (TangentSpace I) p.1
+    intro p hp; let t := trivializationAt E (TangentSpace I) p.proj
     have hpsrc : p ∈ t.source := by simp [t]
-    obtain ⟨W, hWopen, hWeq⟩ := isOpen_induced_iff.mp (hC p.1).isOpen_compl
+    obtain ⟨W, hWopen, hWeq⟩ := isOpen_induced_iff.mp (hC p.proj).isOpen_compl
     have ht_mem : ∀ {q : TangentBundle I M} (hq : q ∈ t.source),
-        ((⟨t q, t.map_source hq⟩ : t.target) ∈ Subtype.val ⁻¹' W ↔ q.2 ∉ C.cone q.1) := by
-      intro q hq; have hqb : q.1 ∈ t.baseSet := t.mem_source.mp hq; rw [hWeq]
-      change t.symmL ℝ (t q).1 (t q).2 ∉ C.cone (t q).1 ↔ q.2 ∉ C.cone q.1
-      rw [TangentBundle.trivializationAt_fst p.1 q, t.symmL_apply hqb, t.symm_proj_apply q hqb]
+        ((⟨t q, t.map_source hq⟩ : t.target) ∈ Subtype.val ⁻¹' W ↔ q.snd ∉ C.cone q.proj) := by
+      intro q hq; have hqb : q.proj ∈ t.baseSet := t.mem_source.mp hq; rw [hWeq]
+      change t.symmL ℝ (t q).1 (t q).2 ∉ C.cone (t q).1 ↔ q.snd ∉ C.cone q.proj
+      rw [TangentBundle.trivializationAt_fst p.proj q, t.symmL_apply hqb, t.symm_proj_apply q hqb]
     exact ⟨t.source ∩ t.toOpenPartialHomeomorph ⁻¹' (W ∩ t.target),
       fun _ hq ↦ (ht_mem hq.1).mp hq.2.1,
       t.continuousOn.isOpen_inter_preimage t.open_source (hWopen.inter t.open_target),
@@ -1427,20 +1427,20 @@ theorem isContinuous_circleForwardConeField : circleForwardConeField.IsContinuou
   constructor
   · rw [ConeField.isUpperSemicontinuous_iff_trivialization]; intro x₀
     let t := trivializationAt ℝ (TangentSpace 𝓘(ℝ)) x₀
-    have heq : {p : t.target | t.symmL ℝ p.1.1 p.1.2 ∈ circleForwardConeField.cone p.1.1} =
-        {p : t.target | 0 ≤ p.1.2} := by
+    have heq : {p : t.target | t.symmL ℝ p.val.1 p.val.2 ∈ circleForwardConeField.cone p.val.1} =
+        {p : t.target | 0 ≤ p.val.2} := by
       ext ⟨⟨x, v⟩, hx⟩
       have hsrc : x ∈ (chartAt ℝ x₀).source := by
         simpa only [t, TangentBundle.trivializationAt_baseSet] using t.mem_target.mp hx
       simp only [Set.mem_ofPred_eq]; change t.symmL ℝ x v ∈ Set.Ici (0 : ℝ) ↔ 0 ≤ v
       rw [circle_trivializationAt_symmL_apply x₀ x hsrc v]; rfl
-    rw [heq]; exact isClosed_le continuous_const (continuous_snd.comp continuous_subtype_val)
+    rw [heq]; exact isClosed_le continuous_const (continuous_snd.comp continuous_subtypeVal)
   · rw [ConeField.isLowerSemicontinuous_iff, isOpen_iff_mem_nhds]; intro p hp
-    change (p.2 : ℝ) ∈ interior (Set.Ici (0 : ℝ)) at hp
-    let t := trivializationAt ℝ (TangentSpace 𝓘(ℝ)) p.1; have hpsrc : p ∈ t.source := by simp [t]
-    have htriv_snd : ∀ q ∈ t.source, (t q).2 = (q.2 : ℝ) := fun q hq ↦ by
-      have hqb : q.1 ∈ t.baseSet := t.mem_source.mp hq
-      have hsymm := (circle_trivializationAt_symmL_apply p.1 q.1
+    change (p.snd : ℝ) ∈ interior (Set.Ici (0 : ℝ)) at hp
+    let t := trivializationAt ℝ (TangentSpace 𝓘(ℝ)) p.proj; have hpsrc : p ∈ t.source := by simp [t]
+    have htriv_snd : ∀ q ∈ t.source, (t q).2 = (q.snd : ℝ) := fun q hq ↦ by
+      have hqb : q.proj ∈ t.baseSet := t.mem_source.mp hq
+      have hsymm := (circle_trivializationAt_symmL_apply p.proj q.proj
         (by simpa only [t, TangentBundle.trivializationAt_baseSet] using hqb) (t q).2).symm
       rwa [t.symmL_apply hqb, t.symm_proj_apply q hqb] at hsymm
     have hpre := (t.continuousOn.isOpen_inter_preimage t.open_source
@@ -1448,7 +1448,7 @@ theorem isContinuous_circleForwardConeField : circleForwardConeField.IsContinuou
       ⟨hpsrc, t.map_source hpsrc, by
         rw [mem_preimage, htriv_snd p hpsrc, ← interior_Ici]; exact hp⟩
     refine mem_of_superset hpre fun q hq ↦ ?_
-    change (q.2 : ℝ) ∈ interior (Set.Ici (0 : ℝ))
+    change (q.snd : ℝ) ∈ interior (Set.Ici (0 : ℝ))
     rw [interior_Ici, ← htriv_snd q hq.1]; exact hq.2.2
 /-- Every point on `AddCircle (1 : ℝ)` reaches itself via a strictly conal closed curve. -/
 theorem conalSLe_circleForwardConeField_self :

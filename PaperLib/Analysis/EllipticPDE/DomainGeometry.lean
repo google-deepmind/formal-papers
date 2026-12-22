@@ -457,8 +457,8 @@ theorem exists_finite_c2AlphaChart_cover {n : ℕ} {hn : 0 < n} {α : ℝ≥0}
       (∀ x ∈ closure Ω,
         (∃ i, ball x δ_cov ⊆ (charts i).subDomain ((charts i).ρ)) ∨
         ball x δ_cov ⊆ {z | closedBall z δ_int ⊆ Ω}) := by
-  have hchart : ∀ x : frontier Ω, ∃ c : C2AlphaChart hn Ω α, c.x₀ = x.1 :=
-    fun x ↦ exists_c2AlphaChart hΩ x.2
+  have hchart : ∀ x : frontier Ω, ∃ c : C2AlphaChart hn Ω α, c.x₀ = x.val :=
+    fun x ↦ exists_c2AlphaChart hΩ x.property
   choose ch hch using hchart
   have hfr_compact : IsCompact (frontier Ω) :=
     hΩ.isCompact_closure.of_isClosed_subset isClosed_frontier frontier_subset_closure
@@ -473,7 +473,7 @@ theorem exists_finite_c2AlphaChart_cover {n : ℕ} {hn : 0 < n} {α : ℝ≥0}
       ∃ (k : ℕ) (charts : Fin k → C2AlphaChart hn Ω α),
         frontier Ω ⊆ ⋃ i, (charts i).subDomain ((charts i).ρ / 2) := by
     let e : Fin (Fintype.card ↥t) ≃ ↥t := (Fintype.equivFin ↥t).symm
-    refine ⟨Fintype.card ↥t, fun i ↦ ch (e i).1, fun x hx ↦ ?_⟩
+    refine ⟨Fintype.card ↥t, fun i ↦ ch (e i).val, fun x hx ↦ ?_⟩
     obtain ⟨y, hy, hxy⟩ := mem_iUnion₂.mp (ht hx)
     refine mem_iUnion.mpr ⟨e.symm ⟨y, hy⟩, ?_⟩
     simpa only [Equiv.apply_symm_apply] using hxy
@@ -937,18 +937,18 @@ theorem exists_global_c2alpha_interpolation {n : ℕ} {hn : 0 < n} {α : ℝ≥0
         ∀ x ∈ Ω, ‖fderiv ℝ u x‖ ≤ ε * H + C * M₀ ∧
           ‖iteratedFDeriv ℝ 2 u x‖ ≤ ε * H + C * M₀ := by
   choose δ_fn c_fn ν_fn hδ_fn hc_fn hν_fn hcone_fn using
-    fun x₀ : frontier Ω ↦ exists_inward_cone_at_frontier hΩ x₀.2
+    fun x₀ : frontier Ω ↦ exists_inward_cone_at_frontier hΩ x₀.property
   have hfr_compact : IsCompact (frontier Ω) :=
     hΩ.isCompact_closure.of_isClosed_subset isClosed_frontier frontier_subset_closure
   obtain ⟨t, ht⟩ := hfr_compact.elim_finite_subcover
-    (fun x : frontier Ω ↦ ball x.1 (δ_fn x))
+    (fun x : frontier Ω ↦ ball x.val (δ_fn x))
     (fun _ ↦ isOpen_ball)
     (fun x hx ↦ mem_iUnion.mpr ⟨⟨x, hx⟩, mem_ball_self (hδ_fn ⟨x, hx⟩)⟩)
   have ht_ne : t.Nonempty := by
     obtain ⟨z, hz⟩ := frontier_nonempty_of_isC2AlphaDomain hΩ
     obtain ⟨y, hy, _⟩ := mem_iUnion₂.mp (ht hz)
     exact ⟨y, hy⟩
-  set W_bdry : Set (EuclideanSpace ℝ (Fin n)) := ⋃ x ∈ t, ball x.1 (δ_fn x)
+  set W_bdry : Set (EuclideanSpace ℝ (Fin n)) := ⋃ x ∈ t, ball x.val (δ_fn x)
   have hW_open : IsOpen W_bdry := isOpen_biUnion fun _ _ ↦ isOpen_ball
   set K_int : Set (EuclideanSpace ℝ (Fin n)) := closure Ω \ W_bdry
   have hK_compact : IsCompact K_int := hΩ.isCompact_closure.diff hW_open

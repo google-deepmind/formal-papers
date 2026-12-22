@@ -42,6 +42,11 @@ Laplace–logarithm integrals on `ℝ`.
   Glaisher–Kinkelin constant and half-interval log-Gamma ratio integrals.
 * `Real.integral_exp_neg_mul_abs_mul_log_abs`,
   `Real.integral_sq_mul_exp_neg_mul_abs_mul_log_abs`: even Laplace–log integrals on `ℝ`.
+
+## References
+
+* Robert Reynolds, *Extended Watson-Harkins Sum*, arXiv:2302.01907 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -721,13 +726,13 @@ private lemma trig_root_props {P p : ℕ} (hp1 : 1 ≤ p) (hp2 : p < P) :
   refine ⟨hθ0, hθpi, fun h ↦ ?_, ?_⟩
   · have him := congr_arg Complex.im h; rw [Complex.exp_ofReal_mul_I_im, Complex.one_im] at him
     exact (sin_pos_of_pos_of_lt_pi hθ0 hθpi).ne' him
-  · rw [← Complex.exp_nat_mul, show ((2 * P : ℕ) : ℂ) * (((π * (p : ℝ) / (P : ℝ) : ℝ) : ℂ) *
+  · rw [← Complex.exp_natCast_mul, show ((2 * P : ℕ) : ℂ) * (((π * (p : ℝ) / (P : ℝ) : ℝ) : ℂ) *
         Complex.I) = ((p : ℤ) : ℂ) * (2 * (π : ℂ) * Complex.I) by push_cast; field_simp [hPc],
       Complex.exp_eq_one_iff]; exact ⟨p, rfl⟩
 
 private lemma exp_pow_im {θ : ℝ} (a : ℕ) :
     (Complex.exp ((θ : ℂ) * Complex.I) ^ a).im = sin ((a : ℝ) * θ) := by
-  rw [← Complex.exp_nat_mul, show (a : ℂ) * ((θ : ℂ) * Complex.I) =
+  rw [← Complex.exp_natCast_mul, show (a : ℂ) * ((θ : ℂ) * Complex.I) =
       (((a : ℝ) * θ : ℝ) : ℂ) * Complex.I by push_cast; ring, Complex.exp_ofReal_mul_I_im]
 
 private lemma sum_sin_mul_eq_zero {P p : ℕ} (hp1 : 1 ≤ p) (hp2 : p < P) :
@@ -789,14 +794,14 @@ private lemma sum_sin_mul_exp_eq {P p : ℕ} (hp1 : 1 ≤ p) (hp2 : p < P) {ω :
   have him := congr_arg Complex.im (show ∑ a ∈ Finset.range (2 * P), w ^ a =
       (((1 - exp (-((2 * P : ℕ) : ℝ) * ω)) : ℝ) : ℂ) / (1 - w) by
     rw [geom_sum_eq hw1, show w ^ (2 * P) = ((exp (-((2 * P : ℕ) : ℝ) * ω) : ℝ) : ℂ) by
-        rw [mul_pow, hzN, mul_one, ← Complex.ofReal_pow, ← exp_nat_mul]; congr 2; ring,
+        rw [mul_pow, hzN, mul_one, ← Complex.ofReal_pow, ← exp_natCast_mul]; congr 2; ring,
       Complex.ofReal_sub, Complex.ofReal_one,
       show ((exp (-((2 * P : ℕ) : ℝ) * ω) : ℝ) : ℂ) - 1 =
         -(1 - ((exp (-((2 * P : ℕ) : ℝ) * ω) : ℝ) : ℂ)) by ring,
       show w - 1 = -(1 - w) by ring, neg_div_neg_eq])
   rw [Complex.im_sum, Finset.sum_congr rfl
       (g := fun a : ℕ ↦ sin (π * (p : ℝ) * (a : ℝ) / (P : ℝ)) * exp (-(a : ℝ) * ω)) fun a _ ↦ by
-        rw [mul_pow, ← Complex.ofReal_pow, ← exp_nat_mul, Complex.mul_im, Complex.ofReal_re,
+        rw [mul_pow, ← Complex.ofReal_pow, ← exp_natCast_mul, Complex.mul_im, Complex.ofReal_re,
           Complex.ofReal_im, exp_pow_im, zero_mul, add_zero, mul_comm,
           show (a : ℝ) * θ = π * (p : ℝ) * (a : ℝ) / (P : ℝ) by dsimp [θ]; ring,
           show (a : ℝ) * -ω = -(a : ℝ) * ω by ring],
@@ -1022,9 +1027,9 @@ private lemma odd_real_parseval_inner {f g : ℝ → ℝ}
       (hodd : ∀ x ∈ Ioo (0 : ℝ) 1, h (1 - x) = -h x) :
       HasSum (fun p : ℕ ↦ 2 * (∫ x in (0 : ℝ)..1, sin (2 * π * ((p : ℝ) + 1) * x) * h x) ^ 2)
         (∫ x in (0 : ℝ)..1, h x ^ 2) := by
-    have hcoeff (n : ℤ) : ‖fourierCoeffOn zero_lt_one (fun x : ℝ ↦ (h x : ℂ)) n‖ ^ 2 =
+    have hcoeff (n : ℤ) : ‖AddCircle.fourierCoeffOn zero_lt_one (fun x : ℝ ↦ (h x : ℂ)) n‖ ^ 2 =
         (∫ x in (0 : ℝ)..1, sin (2 * π * (n : ℝ) * x) * h x) ^ 2 := by
-      rw [fourierCoeffOn_eq_integral]; simp only [sub_zero, div_one, one_smul]
+      rw [AddCircle.fourierCoeffOn_eq_integral]; simp only [sub_zero, div_one, one_smul]
       have hcos_int := mul_bdd_int (to_L1 hh) (by fun_prop) fun x ↦ abs_cos_le_one (2 * π * n * x)
       have hsin_int := mul_bdd_int (to_L1 hh) (by fun_prop) fun x ↦ abs_sin_le_one (2 * π * n * x)
       have h1c := Complex.ofRealCLM.intervalIntegral_comp_comm hcos_int
@@ -1048,7 +1053,7 @@ private lemma odd_real_parseval_inner {f g : ℝ → ℝ}
       rw [intervalIntegral.integral_congr (g := fun x : ℝ ↦
             (((cos (2 * π * (n : ℝ) * x) * h x : ℝ) : ℂ) +
               ((-(sin (2 * π * (n : ℝ) * x) * h x) : ℝ) : ℂ) * Complex.I)) fun x _ ↦ by
-            rw [smul_eq_mul, fourier_coe_apply, sub_zero, Complex.ofReal_one, div_one,
+            rw [smul_eq_mul, AddCircle.fourier_coe_apply, sub_zero, Complex.ofReal_one, div_one,
               show 2 * (π : ℂ) * Complex.I * ((-n : ℤ) : ℂ) * (x : ℂ) =
                 ((-(2 * π * (n : ℝ) * x) : ℝ) : ℂ) * Complex.I by push_cast; ring,
               Complex.exp_ofReal_mul_I, cos_neg, sin_neg]; push_cast; ring,
@@ -1058,7 +1063,7 @@ private lemma odd_real_parseval_inner {f g : ℝ → ℝ}
         intervalIntegral.integral_mul_const, h1c, h2c, intervalIntegral.integral_neg, hcos_zero,
         Complex.ofReal_zero, zero_add, norm_mul, Complex.norm_I, mul_one, Complex.norm_real,
         Real.norm_eq_abs, abs_neg, sq_abs]
-    have hps := hasSum_sq_fourierCoeffOn zero_lt_one hh
+    have hps := AddCircle.hasSum_sq_fourierCoeffOn zero_lt_one hh
     simp only [sub_zero, inv_one, one_smul] at hps
     have hnat := (hasSum_nat_add_iff' 1).mpr ((show ∫ x in (0 : ℝ)..1, ‖(h x : ℂ)‖ ^ 2 =
       ∫ x in (0 : ℝ)..1, h x ^ 2 from intervalIntegral.integral_congr fun _ _ ↦ by

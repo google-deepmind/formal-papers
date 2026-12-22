@@ -59,6 +59,8 @@ All public declarations below live in `namespace PaperLib.CategoryTheory.Preabel
 * Ya. A. Kopylov and S.-A. Wegner, *On the notion of a semi-abelian category in the sense of
   Palamodov*, Applied Categorical Structures **20** (2012), 531–541,
   doi:10.1007/s10485-011-9249-0.
+* Yaroslav Kopylov, Max Zinchenko, *Some remarks about integral categories*, arXiv:2606.21248
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -707,15 +709,17 @@ private theorem nonempty_normalMono_biprod_map_id {X Y Z : C} {f : X ⟶ Y} (hf 
   ⟨{ Z := hf.Z, g := biprod.fst ≫ hf.g, w := by simp [hf.w]
      isLimit := KernelFork.IsLimit.ofι _ _
       (fun {W} k hk ↦ biprod.lift (NormalMono.lift' f (k ≫ biprod.fst)
-        (by simpa [Category.assoc] using hk)).1 (k ≫ biprod.snd))
+        (by simpa [Category.assoc] using hk)).val (k ≫ biprod.snd))
       (fun {W} k hk ↦ by
         apply biprod.hom_ext
-        · simp [(NormalMono.lift' f (k ≫ biprod.fst) (by simpa [Category.assoc] using hk)).2]
+        · simp [(NormalMono.lift' f (k ≫ biprod.fst)
+            (by simpa [Category.assoc] using hk)).property]
         · simp)
       (fun {W} k hk m hm ↦ by
         apply biprod.hom_ext
         · rw [biprod.lift_fst, ← cancel_mono f,
-            (NormalMono.lift' f (k ≫ biprod.fst) (by simpa [Category.assoc] using hk)).2]
+            (NormalMono.lift' f (k ≫ biprod.fst)
+              (by simpa [Category.assoc] using hk)).property]
           simpa [Category.assoc] using congrArg (· ≫ biprod.fst) hm
         · simpa [Category.assoc] using congrArg (· ≫ biprod.snd) hm) }⟩
 
@@ -1010,15 +1014,15 @@ theorem IsSemiStableKernel.of_comp_normalMono [IsRightSemiAbelian C]
             w := by rw [← Category.assoc, hnm.w], isLimit := ?_ }⟩
   exact KernelFork.IsLimit.ofι _ _
     (fun {T} u hu ↦ (NormalMono.lift' (j₁' ≫ pushout.inr j₂ g') (u ≫ pushout.inr j₂ g')
-      (by simpa [Category.assoc] using hu)).1)
+      (by simpa [Category.assoc] using hu)).val)
     (fun {T} u hu ↦ by
       rw [← cancel_mono (pushout.inr j₂ g'), Category.assoc]
       exact (NormalMono.lift' (j₁' ≫ pushout.inr j₂ g') (u ≫ pushout.inr j₂ g')
-        (by simpa [Category.assoc] using hu)).2)
+        (by simpa [Category.assoc] using hu)).property)
     (fun {T} u hu m hm ↦ by
       rw [← cancel_mono (j₁' ≫ pushout.inr j₂ g'),
         (NormalMono.lift' (j₁' ≫ pushout.inr j₂ g') (u ≫ pushout.inr j₂ g')
-          (by simpa [Category.assoc] using hu)).2, ← Category.assoc, hm])
+          (by simpa [Category.assoc] using hu)).property, ← Category.assoc, hm])
 
 /-- In a left semi-abelian category, if `p₁` and `p₂` are normal epimorphisms whose composite
 `p₁ ≫ p₂` is a semi-stable cokernel, then `p₂` is a semi-stable cokernel. -/

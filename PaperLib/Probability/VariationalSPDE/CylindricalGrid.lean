@@ -541,7 +541,7 @@ theorem martingale_cylindricalElemIntegral_min
         hgt.trans (hτ hi'.le (Nat.succ_le_of_lt hi') (Nat.le_succ i))
       simp only [min_eq_right hgt, min_eq_right hgt1, sub_self, zero_smul]
       exact stronglyMeasurable_zero
-  refine ⟨hadapt, fun s t hst ↦ ?_⟩
+  refine ⟨hadapt, fun {s t} hst ↦ ?_⟩
   have hint_t : Integrable (fun ω ↦ cylindricalElemIntegral e β (fun i ↦ min (τ i) t) Ψ F n ω) P :=
     (memLp_cylindricalElemIntegral_min hβ.isCylindricalPreBrownian e hτ hΨm hΨ₂ t).integrable
       one_le_two
@@ -627,7 +627,7 @@ theorem hs_norm_sq_isStronglyProgressiveOn
     (fun s p ↦ ∑ k ∈ s, ‖Φ p.1 p.2 (e k)‖ ^ 2) _ hsum ?_
   rw [tendsto_pi_nhds]
   intro p
-  have hhs := hΦ_hs p.1 (p.1.2.trans ht) p.2
+  have hhs := hΦ_hs p.1 (p.1.property.trans ht) p.2
   dsimp only
   rw [← hhs.tsum_norm_sq_apply e]
   exact (hhs.summable_norm_sq_apply e).hasSum

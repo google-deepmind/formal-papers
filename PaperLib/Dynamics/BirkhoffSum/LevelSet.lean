@@ -59,6 +59,11 @@ valued in topological $\mathbb{R}$-modules and real normed spaces:
 - `one_mem_birkhoffLevelSet_sq`, `zero_notMem_birkhoffLevelSet_sq`,
   `one_mem_birkhoffFamilyLevelSet_sq`, `zero_notMem_birkhoffFamilyLevelSet_sq`: nonlinear
   quadratic separation witnesses on $\mathbb{R}$.
+
+## References
+
+* Matias Alvarado, Nicolás Arévalo-Hurtado, *The Lyapunov spectrum for Schneider map on
+  $p\mathbb{Z}_p$*, arXiv:2601.05915 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

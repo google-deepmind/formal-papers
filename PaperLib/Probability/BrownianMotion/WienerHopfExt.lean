@@ -47,6 +47,12 @@ almost-surely finite stopping time `U`, proved under standard Lean axioms.
   Applications*, 2nd ed. (Springer, 2014); J. Bertoin, *Lévy Processes* (Cambridge Univ.
   Press, 1996); I. Karatzas and S. E. Shreve, *Brownian Motion and Stochastic Calculus*,
   2nd ed. (Springer, 1991).
+
+## References
+
+* Osvaldo Angtuncio Hernández, Oscar Peralta, *Matrix Representations for Scale Functions of
+  Spectrally Negative Lévy Processes with Rational Jumps*, arXiv:2604.08889 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -1357,7 +1363,7 @@ theorem IsBrownianReal.hasLaw_and_indep_brownianStageDrop_prod_rise_natural
         (fun (γ : ℝ≥0 → ℝ) (j : Set.Iic t) ↦ γ j) ∘ (fun ω u ↦ B u ω) := rfl
     rw [hcomp, ← MeasurableSpace.comap_comp]
     exact MeasurableSpace.comap_mono
-      (measurable_pi_iff.mpr fun j : Set.Iic t ↦ measurable_pi_apply j.1).comap_le
+      (measurable_pi_iff.mpr fun j : Set.Iic t ↦ measurable_pi_apply j.val).comap_le
   exact hfilt.hasLaw_and_indep_brownianStageDrop_prod_rise hcont hU hU_fin d hσ hr hE_meas hE
     (indep_of_indep_of_le_left (IndepFun_iff_Indep _ _ _ |>.mp hindep) hle)
 

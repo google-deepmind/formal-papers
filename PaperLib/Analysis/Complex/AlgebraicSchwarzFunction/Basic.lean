@@ -48,6 +48,11 @@ points.
   derivative identity.
 * `Complex.finite_singularPoints_of_irreducible`: an irreducible planar real algebraic curve has
   only finitely many singular points.
+
+## References
+
+* Tuen-Wai Ng, Xiao Yao, *Rationality of meromorphic functions between real algebraic sets in
+  the plane*, arXiv:2204.06753 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -930,7 +935,7 @@ theorem finite_singularPoints_of_irreducible {P : MvPolynomial (Fin 2) ℝ} (hP 
       ext m
       by_cases hm0 : m = 0
       · subst hm0; simp
-      · rw [MvPolynomial.coeff_C, ite_eq_right (Ne.symm hm0)]
+      · rw [MvPolynomial.coeff_C, ite_eq_right hm0]
         by_contra hcm
         have hm : m ∈ P.support := MvPolynomial.mem_support_iff.mpr hcm
         apply hm0; ext j; fin_cases j

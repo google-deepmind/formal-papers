@@ -45,6 +45,11 @@ composition `(α * β).1.unop x = β.1.unop (α.1.unop x)`:
   `Setoid.isTransversal_range_comp_of_isInnerInverse`,
   `Semigroup.isRegular_bijectiveInvariantEndOp`: unit characterizations, kernel transversals from
   inner inverses, and Laysirikul's regularity theorem.
+
+## References
+
+* Mosarof Sarkar, Shubh N. Singh, *On certain semigroups of transformations with an invariant
+  set*, arXiv:2107.00726 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -74,7 +79,7 @@ lemma invariantEndOp_def (X : Type*) (Y : Set X) :
 
 /-- Extensionality for `Semigroup.invariantEndOp X Y`. -/
 @[ext] theorem invariantEndOp_ext {X : Type*} {Y : Set X} {α β : invariantEndOp X Y}
-    (h : ∀ x : X, α.1.unop x = β.1.unop x) : α = β :=
+    (h : ∀ x : X, α.val.unop x = β.val.unop x) : α = β :=
   Subtype.ext (MulOpposite.unop_injective (funext h))
 
 /-- Constructs an element of `invariantEndOp X Y` from `f : X → X` with `Set.MapsTo f Y Y`. -/
@@ -87,7 +92,7 @@ lemma mkInvariantEndOp_def {X : Type*} {Y : Set X} (f : X → X) (hf : Set.MapsT
 
 /-- Pointwise evaluation of `Semigroup.mkInvariantEndOp`. -/
 @[simp, grind =] theorem mkInvariantEndOp_unop {X : Type*} {Y : Set X} (f : X → X)
-    (hf : Set.MapsTo f Y Y) (x : X) : (mkInvariantEndOp f hf).1.unop x = f x := rfl
+    (hf : Set.MapsTo f Y Y) (x : X) : (mkInvariantEndOp f hf).val.unop x = f x := rfl
 
 /-- The monoid $\overline{\Omega}(X, Y)$ of transformations mapping `Y` onto `Y`, realized as a
 submonoid of `(Function.End X)ᵐᵒᵖ`. -/
@@ -112,7 +117,7 @@ lemma surjectiveInvariantEndOp_def (X : Type*) (Y : Set X) :
 
 /-- Extensionality for `Semigroup.surjectiveInvariantEndOp X Y`. -/
 @[ext] theorem surjectiveInvariantEndOp_ext {X : Type*} {Y : Set X}
-    {α β : surjectiveInvariantEndOp X Y} (h : ∀ x : X, α.1.unop x = β.1.unop x) : α = β :=
+    {α β : surjectiveInvariantEndOp X Y} (h : ∀ x : X, α.val.unop x = β.val.unop x) : α = β :=
   Subtype.ext (MulOpposite.unop_injective (funext h))
 
 /-- Constructs an element of `surjectiveInvariantEndOp X Y` from `f : X → X` with `f '' Y = Y`. -/
@@ -125,7 +130,7 @@ lemma mkSurjectiveInvariantEndOp_def {X : Type*} {Y : Set X} (f : X → X) (hf :
 
 /-- Pointwise evaluation of `Semigroup.mkSurjectiveInvariantEndOp`. -/
 @[simp, grind =] theorem mkSurjectiveInvariantEndOp_unop {X : Type*} {Y : Set X} (f : X → X)
-    (hf : f '' Y = Y) (x : X) : (mkSurjectiveInvariantEndOp f hf).1.unop x = f x := rfl
+    (hf : f '' Y = Y) (x : X) : (mkSurjectiveInvariantEndOp f hf).val.unop x = f x := rfl
 
 /-- The monoid $\overline{S}(X, Y)$ of transformations restricting to a permutation of `Y`. -/
 def bijectiveInvariantEndOp (X : Type*) (Y : Set X) : Submonoid (Function.End X)ᵐᵒᵖ where
@@ -145,7 +150,7 @@ lemma bijectiveInvariantEndOp_def (X : Type*) (Y : Set X) :
 
 /-- Extensionality for `Semigroup.bijectiveInvariantEndOp X Y`. -/
 @[ext] theorem bijectiveInvariantEndOp_ext {X : Type*} {Y : Set X}
-    {α β : bijectiveInvariantEndOp X Y} (h : ∀ x : X, α.1.unop x = β.1.unop x) : α = β :=
+    {α β : bijectiveInvariantEndOp X Y} (h : ∀ x : X, α.val.unop x = β.val.unop x) : α = β :=
   Subtype.ext (MulOpposite.unop_injective (funext h))
 
 /-- Constructs an element of `bijectiveInvariantEndOp X Y` from `Set.BijOn f Y Y`. -/
@@ -158,7 +163,7 @@ lemma mkBijectiveInvariantEndOp_def {X : Type*} {Y : Set X} (f : X → X) (hf : 
 
 /-- Pointwise evaluation of `Semigroup.mkBijectiveInvariantEndOp`. -/
 @[simp, grind =] theorem mkBijectiveInvariantEndOp_unop {X : Type*} {Y : Set X} (f : X → X)
-    (hf : Set.BijOn f Y Y) (x : X) : (mkBijectiveInvariantEndOp f hf).1.unop x = f x := rfl
+    (hf : Set.BijOn f Y Y) (x : X) : (mkBijectiveInvariantEndOp f hf).val.unop x = f x := rfl
 
 /-- The monoid $\mathrm{Fix}(X, Y)$ of transformations fixing `Y` pointwise. -/
 def fixingEndOp (X : Type*) (Y : Set X) : Submonoid (Function.End X)ᵐᵒᵖ where
@@ -179,7 +184,7 @@ lemma fixingEndOp_def (X : Type*) (Y : Set X) :
 
 /-- Extensionality for `Semigroup.fixingEndOp X Y`. -/
 @[ext] theorem fixingEndOp_ext {X : Type*} {Y : Set X} {α β : fixingEndOp X Y}
-    (h : ∀ x : X, α.1.unop x = β.1.unop x) : α = β :=
+    (h : ∀ x : X, α.val.unop x = β.val.unop x) : α = β :=
   Subtype.ext (MulOpposite.unop_injective (funext h))
 
 /-- Constructs an element of `fixingEndOp X Y` from `Set.EqOn f id Y`. -/
@@ -192,7 +197,7 @@ lemma mkFixingEndOp_def {X : Type*} {Y : Set X} (f : X → X) (hf : Set.EqOn f i
 
 /-- Pointwise evaluation of `Semigroup.mkFixingEndOp`. -/
 @[simp, grind =] theorem mkFixingEndOp_unop {X : Type*} {Y : Set X} (f : X → X)
-    (hf : Set.EqOn f id Y) (x : X) : (mkFixingEndOp f hf).1.unop x = f x := rfl
+    (hf : Set.EqOn f id Y) (x : X) : (mkFixingEndOp f hf).val.unop x = f x := rfl
 
 /-- $\mathrm{Fix}(X, Y) \le \overline{S}(X, Y)$. -/
 theorem fixingEndOp_le_bijectiveInvariantEndOp (X : Type*) (Y : Set X) :
@@ -219,15 +224,15 @@ theorem bijectiveInvariantEndOp_le_invariantEndOp (X : Type*) (Y : Set X) :
 `surjectiveEndOp X`. -/
 def surjectiveInvariantEndOpUnivMulEquiv (X : Type*) :
     surjectiveInvariantEndOp X Set.univ ≃* surjectiveEndOp X where
-  toFun α := ⟨α.1, by
-    let αf : X → X := α.1.unop
+  toFun α := ⟨α.val, by
+    let αf : X → X := α.val.unop
     change Function.Surjective αf
     rw [← Set.range_eq_univ, ← Set.image_univ]
-    exact α.2⟩
-  invFun α := ⟨α.1, by
-    let αf : X → X := α.1.unop
+    exact α.property⟩
+  invFun α := ⟨α.val, by
+    let αf : X → X := α.val.unop
     change αf '' Set.univ = Set.univ
-    rw [Set.image_univ, Set.range_eq_univ.mpr α.2]⟩
+    rw [Set.image_univ, Set.range_eq_univ.mpr α.property]⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_mul' _ _ := rfl
@@ -235,46 +240,46 @@ def surjectiveInvariantEndOpUnivMulEquiv (X : Type*) :
 /-- Definitional unfolding of `Semigroup.surjectiveInvariantEndOpUnivMulEquiv`. -/
 lemma surjectiveInvariantEndOpUnivMulEquiv_def (X : Type*)
     (α : surjectiveInvariantEndOp X Set.univ) :
-    surjectiveInvariantEndOpUnivMulEquiv X α = ⟨α.1, by
-      let αf : X → X := α.1.unop
+    surjectiveInvariantEndOpUnivMulEquiv X α = ⟨α.val, by
+      let αf : X → X := α.val.unop
       change Function.Surjective αf
       rw [← Set.range_eq_univ, ← Set.image_univ]
-      exact α.2⟩ := rfl
+      exact α.property⟩ := rfl
 
 /-- Forward action of `Semigroup.surjectiveInvariantEndOpUnivMulEquiv`. -/
 @[simp, grind =] theorem surjectiveInvariantEndOpUnivMulEquiv_apply {X : Type*}
     (α : surjectiveInvariantEndOp X Set.univ) :
-    (surjectiveInvariantEndOpUnivMulEquiv X α).1 = α.1 := rfl
+    (surjectiveInvariantEndOpUnivMulEquiv X α).val = α.val := rfl
 
 /-- Inverse action of `Semigroup.surjectiveInvariantEndOpUnivMulEquiv`. -/
 @[simp, grind =] theorem surjectiveInvariantEndOpUnivMulEquiv_symm_apply {X : Type*}
     (α : surjectiveEndOp X) :
-    ((surjectiveInvariantEndOpUnivMulEquiv X).symm α).1 = α.1 := rfl
+    ((surjectiveInvariantEndOpUnivMulEquiv X).symm α).val = α.val := rfl
 
 /-- Restriction monoid homomorphism `invariantEndOp X Y →* (Function.End Y)ᵐᵒᵖ`. -/
 def invariantEndOp.restrictHom {X : Type*} {Y : Set X} :
     invariantEndOp X Y →* (Function.End Y)ᵐᵒᵖ where
-  toFun α := MulOpposite.op (α.2.restrict α.1.unop Y Y)
+  toFun α := MulOpposite.op (α.property.restrict α.val.unop Y Y)
   map_one' := rfl
   map_mul' _ _ := rfl
 
 /-- Definitional unfolding of `invariantEndOp.restrictHom`. -/
 lemma invariantEndOp.restrictHom_def {X : Type*} {Y : Set X} (α : invariantEndOp X Y) :
-    invariantEndOp.restrictHom α = MulOpposite.op (α.2.restrict α.1.unop Y Y) := rfl
+    invariantEndOp.restrictHom α = MulOpposite.op (α.property.restrict α.val.unop Y Y) := rfl
 
 /-- Evaluation of `invariantEndOp.restrictHom` on `y : Y`. -/
 @[simp, grind =] theorem invariantEndOp.restrictHom_apply_unop {X : Type*} {Y : Set X}
     (α : invariantEndOp X Y) (y : Y) :
-    ((invariantEndOp.restrictHom α).unop y).1 = α.1.unop y.1 := rfl
+    ((invariantEndOp.restrictHom α).unop y).val = α.val.unop y.val := rfl
 
 /-- Restriction monoid homomorphism `surjectiveInvariantEndOp X Y →* surjectiveEndOp Y`. -/
 def surjectiveInvariantEndOp.restrictHom {X : Type*} {Y : Set X} :
     surjectiveInvariantEndOp X Y →* surjectiveEndOp Y where
   toFun α :=
     mkSurjectiveEndOp
-      ((surjectiveInvariantEndOp_le_invariantEndOp X Y α.2).restrict α.1.unop Y Y)
+      ((surjectiveInvariantEndOp_le_invariantEndOp X Y α.property).restrict α.val.unop Y Y)
       (fun ⟨y, hy⟩ ↦ by
-        have hy' : y ∈ (α.1.unop : X → X) '' Y := α.2.symm ▸ hy
+        have hy' : y ∈ (α.val.unop : X → X) '' Y := α.property.symm ▸ hy
         obtain ⟨x, hx, hxy⟩ := hy'
         exact ⟨⟨x, hx⟩, Subtype.ext hxy⟩)
   map_one' := rfl
@@ -285,36 +290,36 @@ lemma surjectiveInvariantEndOp.restrictHom_def {X : Type*} {Y : Set X}
     (α : surjectiveInvariantEndOp X Y) :
     surjectiveInvariantEndOp.restrictHom α =
       mkSurjectiveEndOp
-        ((surjectiveInvariantEndOp_le_invariantEndOp X Y α.2).restrict α.1.unop Y Y)
+        ((surjectiveInvariantEndOp_le_invariantEndOp X Y α.property).restrict α.val.unop Y Y)
         (fun ⟨y, hy⟩ ↦ by
-          have hy' : y ∈ (α.1.unop : X → X) '' Y := α.2.symm ▸ hy
+          have hy' : y ∈ (α.val.unop : X → X) '' Y := α.property.symm ▸ hy
           obtain ⟨x, hx, hxy⟩ := hy'
           exact ⟨⟨x, hx⟩, Subtype.ext hxy⟩) := rfl
 
 /-- Evaluation of `surjectiveInvariantEndOp.restrictHom` on `y : Y`. -/
 @[simp, grind =] theorem surjectiveInvariantEndOp.restrictHom_apply_unop {X : Type*} {Y : Set X}
     (α : surjectiveInvariantEndOp X Y) (y : Y) :
-    ((surjectiveInvariantEndOp.restrictHom α).1.unop y).1 = α.1.unop y.1 := rfl
+    ((surjectiveInvariantEndOp.restrictHom α).val.unop y).val = α.val.unop y.val := rfl
 
 /-- Bijection `Y ≃ Y` induced by an element of `bijectiveInvariantEndOp X Y`. -/
 noncomputable def bijectiveInvariantEndOp.restrictEquiv {X : Type*} {Y : Set X}
     (α : bijectiveInvariantEndOp X Y) : Y ≃ Y :=
-  α.2.equiv α.1.unop
+  α.property.equiv α.val.unop
 
 /-- Definitional unfolding of `bijectiveInvariantEndOp.restrictEquiv`. -/
 lemma bijectiveInvariantEndOp.restrictEquiv_def {X : Type*} {Y : Set X}
     (α : bijectiveInvariantEndOp X Y) :
-    bijectiveInvariantEndOp.restrictEquiv α = α.2.equiv α.1.unop := rfl
+    bijectiveInvariantEndOp.restrictEquiv α = α.property.equiv α.val.unop := rfl
 
 /-- Forward action of `bijectiveInvariantEndOp.restrictEquiv` on `y : Y`. -/
 @[simp, grind =] theorem bijectiveInvariantEndOp.restrictEquiv_apply {X : Type*} {Y : Set X}
     (α : bijectiveInvariantEndOp X Y) (y : Y) :
-    (bijectiveInvariantEndOp.restrictEquiv α y).1 = α.1.unop y.1 := rfl
+    (bijectiveInvariantEndOp.restrictEquiv α y).val = α.val.unop y.val := rfl
 
 /-- Inverse action of `bijectiveInvariantEndOp.restrictEquiv` on `y : Y`. -/
 @[simp, grind =] theorem bijectiveInvariantEndOp.restrictEquiv_symm_apply {X : Type*} {Y : Set X}
     (α : bijectiveInvariantEndOp X Y) (y : Y) :
-    α.1.unop ((bijectiveInvariantEndOp.restrictEquiv α).symm y).1 = y.1 :=
+    α.val.unop ((bijectiveInvariantEndOp.restrictEquiv α).symm y).val = y.val :=
   congrArg Subtype.val ((bijectiveInvariantEndOp.restrictEquiv α).apply_symm_apply y)
 
 /-- Restriction monoid homomorphism `bijectiveInvariantEndOp X Y →* (Equiv.Perm Y)ᵐᵒᵖ`. -/
@@ -333,7 +338,7 @@ lemma bijectiveInvariantEndOp.restrictPermHom_def {X : Type*} {Y : Set X}
 /-- Every element of `bijectiveInvariantEndOp X Y` restricts on `Y` to `(Equiv.Perm Y)ᵐᵒᵖ`. -/
 @[simp, grind =] theorem bijectiveInvariantEndOp.restrictPermHom_apply_unop {X : Type*}
     {Y : Set X} (α : bijectiveInvariantEndOp X Y) (y : Y) :
-    ((bijectiveInvariantEndOp.restrictPermHom α).unop y).1 = α.1.unop y.1 := rfl
+    ((bijectiveInvariantEndOp.restrictPermHom α).unop y).val = α.val.unop y.val := rfl
 
 /-- **Ganyushkin–Mazorchuk**: $\overline{S}(X, Y) = \overline{\Omega}(X, Y)$ iff `Y` is finite.
 -/
@@ -347,17 +352,17 @@ theorem bijectiveInvariantEndOp_eq_surjectiveInvariantEndOp_iff_finite {X : Type
       rwa [isRegular_surjectiveEndOp_iff_finite]
     simp only [isRegular_iff, not_forall] at hnotreg
     obtain ⟨γ, hγ⟩ := hnotreg
-    have hnbij : ¬ Function.Bijective γ.1.unop := by
+    have hnbij : ¬ Function.Bijective γ.val.unop := by
       rwa [← isUnit_surjectiveEndOp_iff_bijective,
         ← isVonNeumannRegularElem_surjectiveEndOp_iff]
-    let f : X → X := fun x ↦ if hx : x ∈ Y then (γ.1.unop ⟨x, hx⟩).1 else x
+    let f : X → X := fun x ↦ if hx : x ∈ Y then (γ.val.unop ⟨x, hx⟩).val else x
     have hf_surj : f '' Y = Y := by
       ext y
       refine ⟨?_, fun hy ↦ ?_⟩
       · rintro ⟨x, hx, rfl⟩
         simp only [f, dite_eq_left hx]
-        exact (γ.1.unop ⟨x, hx⟩).2
-      · obtain ⟨⟨x, hx⟩, hxy⟩ := γ.2 ⟨y, hy⟩
+        exact (γ.val.unop ⟨x, hx⟩).property
+      · obtain ⟨⟨x, hx⟩, hxy⟩ := γ.property ⟨y, hy⟩
         refine ⟨x, hx, ?_⟩
         simp only [f, dite_eq_left hx]
         exact congrArg Subtype.val hxy
@@ -365,10 +370,10 @@ theorem bijectiveInvariantEndOp_eq_surjectiveInvariantEndOp_iff_finite {X : Type
     rw [← hEq] at hf_mem
     have hbij : Set.BijOn f Y Y := hf_mem
     refine hnbij ?_
-    have hres : (γ.1.unop : Y → Y) = hbij.mapsTo.restrict f Y Y := by
+    have hres : (γ.val.unop : Y → Y) = hbij.mapsTo.restrict f Y Y := by
       funext ⟨x, hx⟩
       refine Subtype.ext ?_
-      change (γ.1.unop ⟨x, hx⟩).1 = f x
+      change (γ.val.unop ⟨x, hx⟩).val = f x
       simp only [f, dite_eq_left hx]
     rw [hres]
     exact hbij.bijective
@@ -397,18 +402,18 @@ section UnitsAndRegularity
 /-- An element of `invariantEndOp X Y` is a unit iff its underlying map is a bijection of `X`
 mapping `Y` bijectively onto `Y`. -/
 theorem isUnit_invariantEndOp_iff {X : Type*} {Y : Set X} {α : invariantEndOp X Y} :
-    IsUnit α ↔ Function.Bijective α.1.unop ∧ Set.BijOn α.1.unop Y Y := by
+    IsUnit α ↔ Function.Bijective α.val.unop ∧ Set.BijOn α.val.unop Y Y := by
   refine ⟨?_, fun ⟨hbij, hbijOn⟩ ↦ ?_⟩
   · rintro ⟨u, rfl⟩
-    let αf : X → X := u.1.1.unop
-    let vf : X → X := (u⁻¹ : (invariantEndOp X Y)ˣ).1.1.unop
+    let αf : X → X := u.val.val.unop
+    let vf : X → X := (u⁻¹ : (invariantEndOp X Y)ˣ).val.val.unop
     have huv : ∀ x : X, vf (αf x) = x := fun x ↦
-      congrArg (fun γ : invariantEndOp X Y ↦ γ.1.unop x) u.mul_inv
+      congrArg (fun γ : invariantEndOp X Y ↦ γ.val.unop x) u.mul_inv
     have hvu : ∀ x : X, αf (vf x) = x := fun x ↦
-      congrArg (fun γ : invariantEndOp X Y ↦ γ.1.unop x) u.inv_mul
+      congrArg (fun γ : invariantEndOp X Y ↦ γ.val.unop x) u.inv_mul
     have hbij : Function.Bijective αf := Function.bijective_iff_has_inverse.mpr ⟨vf, huv, hvu⟩
-    exact ⟨hbij, u.1.2, hbij.1.injOn, fun y hy ↦ ⟨vf y, (u⁻¹ : _).1.2 hy, hvu y⟩⟩
-  · let e : X ≃ X := Equiv.ofBijective α.1.unop hbij
+    exact ⟨hbij, u.val.property, hbij.1.injOn, fun y hy ↦ ⟨vf y, (u⁻¹ : _).val.property hy, hvu y⟩⟩
+  · let e : X ≃ X := Equiv.ofBijective α.val.unop hbij
     have hinv_map : Set.MapsTo e.symm Y Y := fun y hy ↦ by
       obtain ⟨x, hx, hxy⟩ := hbijOn.surjOn hy
       exact (e.symm_apply_eq.mpr hxy.symm).symm ▸ hx
@@ -421,23 +426,23 @@ theorem isUnit_invariantEndOp_iff {X : Type*} {Y : Set X} {α : invariantEndOp X
 `X`. -/
 theorem isUnit_surjectiveInvariantEndOp_iff {X : Type*} {Y : Set X}
     {α : surjectiveInvariantEndOp X Y} :
-    IsUnit α ↔ Function.Bijective α.1.unop := by
+    IsUnit α ↔ Function.Bijective α.val.unop := by
   refine ⟨?_, fun hbij ↦ ?_⟩
   · rintro ⟨u, rfl⟩
-    let αf : X → X := u.1.1.unop
-    let vf : X → X := (u⁻¹ : (surjectiveInvariantEndOp X Y)ˣ).1.1.unop
+    let αf : X → X := u.val.val.unop
+    let vf : X → X := (u⁻¹ : (surjectiveInvariantEndOp X Y)ˣ).val.val.unop
     have huv : ∀ x : X, vf (αf x) = x := fun x ↦
-      congrArg (fun γ : surjectiveInvariantEndOp X Y ↦ γ.1.unop x) u.mul_inv
+      congrArg (fun γ : surjectiveInvariantEndOp X Y ↦ γ.val.unop x) u.mul_inv
     have hvu : ∀ x : X, αf (vf x) = x := fun x ↦
-      congrArg (fun γ : surjectiveInvariantEndOp X Y ↦ γ.1.unop x) u.inv_mul
+      congrArg (fun γ : surjectiveInvariantEndOp X Y ↦ γ.val.unop x) u.inv_mul
     exact Function.bijective_iff_has_inverse.mpr ⟨vf, huv, hvu⟩
-  · let e : X ≃ X := Equiv.ofBijective α.1.unop hbij
+  · let e : X ≃ X := Equiv.ofBijective α.val.unop hbij
     have hinv_img : (e.symm : X → X) '' Y = Y := by
       ext y
-      refine ⟨?_, fun hy ↦ ⟨α.1.unop y,
-        (surjectiveInvariantEndOp_le_invariantEndOp X Y α.2) hy, e.symm_apply_apply y⟩⟩
+      refine ⟨?_, fun hy ↦ ⟨α.val.unop y,
+        (surjectiveInvariantEndOp_le_invariantEndOp X Y α.property) hy, e.symm_apply_apply y⟩⟩
       rintro ⟨z, hz, rfl⟩
-      have hz' : z ∈ (α.1.unop : X → X) '' Y := by rw [α.2]; exact hz
+      have hz' : z ∈ (α.val.unop : X → X) '' Y := by rw [α.property]; exact hz
       obtain ⟨x, hx, hxz⟩ := hz'
       exact (e.symm_apply_eq.mpr hxz.symm).symm ▸ hx
     refine ⟨{ val := α
@@ -449,17 +454,17 @@ theorem isUnit_surjectiveInvariantEndOp_iff {X : Type*} {Y : Set X}
 `X`. -/
 theorem isUnit_bijectiveInvariantEndOp_iff {X : Type*} {Y : Set X}
     {α : bijectiveInvariantEndOp X Y} :
-    IsUnit α ↔ Function.Bijective α.1.unop := by
+    IsUnit α ↔ Function.Bijective α.val.unop := by
   refine ⟨fun h ↦ (isUnit_surjectiveInvariantEndOp_iff.mp
       (h.map ((Submonoid.inclusion (bijectiveInvariantEndOp_le_surjectiveInvariantEndOp X Y))))),
     fun hbij ↦ ?_⟩
-  let e : X ≃ X := Equiv.ofBijective α.1.unop hbij
+  let e : X ≃ X := Equiv.ofBijective α.val.unop hbij
   have hinv_bij : Set.BijOn e.symm Y Y :=
     ⟨fun y hy ↦ by
-      obtain ⟨x, hx, hxy⟩ := α.2.surjOn hy
+      obtain ⟨x, hx, hxy⟩ := α.property.surjOn hy
       exact (e.symm_apply_eq.mpr hxy.symm).symm ▸ hx,
      e.symm.injective.injOn,
-     fun x hx ↦ ⟨α.1.unop x, α.2.mapsTo hx, e.symm_apply_apply x⟩⟩
+     fun x hx ↦ ⟨α.val.unop x, α.property.mapsTo hx, e.symm_apply_apply x⟩⟩
   refine ⟨{ val := α
             inv := mkBijectiveInvariantEndOp e.symm hinv_bij
             val_inv := bijectiveInvariantEndOp_ext e.symm_apply_apply
@@ -467,14 +472,14 @@ theorem isUnit_bijectiveInvariantEndOp_iff {X : Type*} {Y : Set X}
 
 /-- An element of `fixingEndOp X Y` is a unit iff its underlying map is bijective on `X`. -/
 theorem isUnit_fixingEndOp_iff {X : Type*} {Y : Set X} {α : fixingEndOp X Y} :
-    IsUnit α ↔ Function.Bijective α.1.unop := by
+    IsUnit α ↔ Function.Bijective α.val.unop := by
   refine ⟨fun h ↦ isUnit_bijectiveInvariantEndOp_iff.mp
       (h.map (Submonoid.inclusion (fixingEndOp_le_bijectiveInvariantEndOp X Y))),
     fun hbij ↦ ?_⟩
-  let e : X ≃ X := Equiv.ofBijective α.1.unop hbij
+  let e : X ≃ X := Equiv.ofBijective α.val.unop hbij
   have hinv_fix : Set.EqOn e.symm id Y := fun y hy ↦ by
     change e.symm y = y
-    exact e.symm_apply_eq.mpr (α.2 hy).symm
+    exact e.symm_apply_eq.mpr (α.property hy).symm
   refine ⟨{ val := α
             inv := mkFixingEndOp e.symm hinv_fix
             val_inv := fixingEndOp_ext e.symm_apply_apply
@@ -504,20 +509,20 @@ theorem isRegular_bijectiveInvariantEndOp (X : Type*) (Y : Set X) :
     IsRegular (bijectiveInvariantEndOp X Y) := by
   classical
   intro α
-  let αf : X → X := α.1.unop
+  let αf : X → X := α.val.unop
   let eY : Y ≃ Y := bijectiveInvariantEndOp.restrictEquiv α
   let g : X → X := fun x ↦
-    if hxY : x ∈ Y then (eY.symm ⟨x, hxY⟩).1
+    if hxY : x ∈ Y then (eY.symm ⟨x, hxY⟩).val
     else if hxR : x ∈ Set.range αf then Classical.choose hxR
     else x
   have hg_bij : Set.BijOn g Y Y := by
-    have h_eq : ∀ y : Y, g y.1 = (eY.symm y).1 := fun y ↦ by
-      simp only [g, dite_eq_left y.2]
+    have h_eq : ∀ y : Y, g y.val = (eY.symm y).val := fun y ↦ by
+      simp only [g, dite_eq_left y.property]
     refine ⟨fun y hy ↦ ?_, fun x₁ hx₁ x₂ hx₂ hx ↦ ?_, fun y hy ↦ ?_⟩
-    · rw [h_eq ⟨y, hy⟩]; exact (eY.symm ⟨y, hy⟩).2
+    · rw [h_eq ⟨y, hy⟩]; exact (eY.symm ⟨y, hy⟩).property
     · rw [h_eq ⟨x₁, hx₁⟩, h_eq ⟨x₂, hx₂⟩] at hx
       exact congrArg Subtype.val (eY.symm.injective (Subtype.ext hx))
-    · refine ⟨(eY ⟨y, hy⟩).1, (eY ⟨y, hy⟩).2, ?_⟩
+    · refine ⟨(eY ⟨y, hy⟩).val, (eY ⟨y, hy⟩).property, ?_⟩
       rw [h_eq (eY ⟨y, hy⟩), eY.symm_apply_apply]
   refine ⟨mkBijectiveInvariantEndOp g hg_bij, bijectiveInvariantEndOp_ext fun a ↦ ?_⟩
   change αf (g (αf a)) = αf a

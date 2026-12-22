@@ -27,6 +27,12 @@ limits and pointed-protomodularity, standard varieties (`AbAlg`, `Com`, `ACom`, 
   `assocIdentities`, `cassocIdentities`, `altIdentities`, `lieIdentities`, `lieOperadicIdentities`,
   `jacobiJordanIdentities`, `acaAssocIdentities`, `rightLeibnizIdentities`, `boolRngIdentities`,
   `nilpotentIdentities`
+
+## References
+
+* Taoufik Chtioui, Sami Mabrouk, Abdenacer Makhlouf, *Jacobi-Jordan conformal algebras: Basics,
+  Constructions and related structures*, arXiv:2401.02206 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -107,19 +113,19 @@ theorem IsMultilinear.degree_eq {k : ℕ} {w : FreeMagma (Fin k)} (hw : w.IsMult
   simp only [hw _, Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul, mul_one]
 
 private lemma varCount_map_castAdd {m n : ℕ} (u : FreeMagma (Fin m)) (i : Fin (m + n)) :
-    (map (Fin.castAdd n) u).varCount i = if h : i.1 < m then u.varCount ⟨i.1, h⟩ else 0 := by
+    (map (Fin.castAdd n) u).varCount i = if h : i.val < m then u.varCount ⟨i.val, h⟩ else 0 := by
   induction u with
   | ih1 s =>
-    by_cases h : i.1 < m; · simp [h, Fin.ext_iff]
+    by_cases h : i.val < m; · simp [h, Fin.ext_iff]
     · simp only [h, ↓reduceDIte, map_of]; exact varCount_of_ne fun heq ↦ h (heq ▸ s.isLt)
   | ih2 _ _ ih₁ ih₂ => rw [map_mul, varCount_mul, ih₁, ih₂]; split_ifs <;> simp
 
 private lemma varCount_map_natAdd {m n : ℕ} (u : FreeMagma (Fin n)) (i : Fin (m + n)) :
     (map (Fin.natAdd m) u).varCount i =
-      if h : i.1 < m then 0 else u.varCount ⟨i.1 - m, by omega⟩ := by
+      if h : i.val < m then 0 else u.varCount ⟨i.val - m, by omega⟩ := by
   induction u with
   | ih1 s =>
-    by_cases h : i.1 < m
+    by_cases h : i.val < m
     · simp only [h, ↓reduceDIte, map_of]
       exact varCount_of_ne fun heq ↦ by have := congr_arg Fin.val heq; dsimp at this; omega
     · simp only [h, ↓reduceDIte, map_of, varCount_of, Fin.ext_iff, Fin.val_natAdd]
@@ -177,7 +183,7 @@ theorem support_def (p : FreeNonUnitalNonAssocAlgebra R S) : support p = p.coeff
 
 theorem support_nonempty_iff {p : FreeNonUnitalNonAssocAlgebra R S} :
     (support p).Nonempty ↔ p ≠ 0 := by
-  rw [Finset.nonempty_iff_ne_empty, not_iff_not, support_eq_empty_iff]
+  rw [← Finset.ne_empty_iff_nonempty, not_iff_not, support_eq_empty_iff]
 
 /-- Support of a nonzero single-word polynomial `{w}`. -/
 theorem support_single {w : FreeMagma S} {c : R} (hc : c ≠ 0) :
@@ -732,7 +738,8 @@ def eqSubalgebra {A B : NonAssocAlgCat.{v} R} (f g : A ⟶ B) : NonUnitalSubalge
 
 /-- Equalizer fork for `f, g : A ⟶ B` in `NonAssocAlgCat R`. -/
 def eqFork {A B : NonAssocAlgCat.{v} R} (f g : A ⟶ B) : Fork f g :=
-  Fork.ofι (ofHom (NonUnitalSubalgebraClass.subtype (eqSubalgebra f g))) (hom_ext fun x ↦ x.2)
+  Fork.ofι (ofHom (NonUnitalSubalgebraClass.subtype (eqSubalgebra f g)))
+      (hom_ext fun x ↦ x.property)
 
 /-- `eqFork f g` is a limit cone. -/
 def isLimitEqFork {A B : NonAssocAlgCat.{v} R} (f g : A ⟶ B) : IsLimit (eqFork f g) :=
@@ -760,7 +767,7 @@ def pbCone {X Y Z : NonAssocAlgCat.{v} R} (f : X ⟶ Z) (g : Y ⟶ Z) : Pullback
   PullbackCone.mk (W := of R (pbSubalgebra f g))
     ⟨(NonUnitalAlgHom.fst R X Y).comp (NonUnitalSubalgebraClass.subtype (pbSubalgebra f g))⟩
     ⟨(NonUnitalAlgHom.snd R X Y).comp (NonUnitalSubalgebraClass.subtype (pbSubalgebra f g))⟩
-    (hom_ext fun p ↦ p.2)
+    (hom_ext fun p ↦ p.property)
 
 /-- `pbCone f g` is a limit cone. -/
 def isLimitPbCone {X Y Z : NonAssocAlgCat.{v} R} (f : X ⟶ Z) (g : Y ⟶ Z) :
@@ -782,7 +789,7 @@ theorem injective_of_mono {A B : NonAssocAlgCat.{v} R} (f : A ⟶ B) [Mono f] :
   have hsub : f (x - y) = 0 := by
     change f.hom (x - y) = 0; rw [map_sub, show f.hom x = f.hom y from hxy, sub_self]
   let ι : of R (eqSubalgebra f 0) ⟶ A := ⟨NonUnitalSubalgebraClass.subtype (eqSubalgebra f 0)⟩
-  have hι : ι ≫ f = 0 ≫ f := by rw [zero_comp]; exact hom_ext fun z : eqSubalgebra f 0 ↦ z.2
+  have hι : ι ≫ f = 0 ≫ f := by rw [zero_comp]; exact hom_ext fun z : eqSubalgebra f 0 ↦ z.property
   exact sub_eq_zero.mp (ConcreteCategory.congr_hom ((cancel_mono f).mp hι) ⟨x - y, hsub⟩)
 
 /-- Every element mapped to `0` by `f : A ⟶ B` lifts to any categorical kernel `k : K ⟶ A`. -/
@@ -791,7 +798,7 @@ theorem exists_ker_lift {K A B : NonAssocAlgCat.{v} R} {k : K ⟶ A} {f : A ⟶ 
     ∃ x : K, k x = a := by
   obtain ⟨l, hl⟩ := KernelFork.IsLimit.lift' hk
     (⟨NonUnitalSubalgebraClass.subtype (eqSubalgebra f 0)⟩ : of R (eqSubalgebra f 0) ⟶ A)
-    (hom_ext fun z ↦ z.2)
+    (hom_ext fun z ↦ z.property)
   exact ⟨l ⟨a, ha⟩, ConcreteCategory.congr_hom hl ⟨a, ha⟩⟩
 
 private lemma eq_zero_of_isIso {A B : NonAssocAlgCat.{v} R} (g : A ⟶ B) [IsIso g] {a : A}
@@ -939,9 +946,9 @@ theorem isSplitShortExact_hom {K A B : NonAssocVarietyCat.{v} R I}
   let S := NonAssocAlgCat.eqSubalgebra f.hom 0
   let E : NonAssocVarietyCat.{v} R I := ⟨NonAssocAlgCat.of R S, A.property.subalgebra S⟩
   let j : E ⟶ A := homMk R I ⟨NonUnitalSubalgebraClass.subtype S⟩
-  have hj : j ≫ f = 0 := hom_ext R I (NonAssocAlgCat.hom_ext fun z : S ↦ z.2)
-  let q : E ⟶ K := (KernelFork.IsLimit.lift' h.isKernel j hj).1
-  have hqk' : q ≫ k = j := (KernelFork.IsLimit.lift' h.isKernel j hj).2
+  have hj : j ≫ f = 0 := hom_ext R I (NonAssocAlgCat.hom_ext fun z : S ↦ z.property)
+  let q : E ⟶ K := (KernelFork.IsLimit.lift' h.isKernel j hj).val
+  have hqk' : q ≫ k = j := (KernelFork.IsLimit.lift' h.isKernel j hj).property
   have hqk : q.hom ≫ k.hom = j.hom := congr_arg InducedCategory.Hom.hom hqk'
   let liftE {W : NonAssocAlgCat.{v} R} (u : W ⟶ A.obj) (hu : u ≫ f.hom = 0) : W ⟶ E.obj :=
     NonAssocAlgCat.ofHom (u.hom.codRestrict S fun w ↦ ConcreteCategory.congr_hom hu w)
@@ -964,12 +971,12 @@ theorem isSplitShortExact_of_hom {K A B : NonAssocVarietyCat.{v} R I}
     IsSplitShortExact k f s :=
   ⟨hom_ext R I h.w, ⟨KernelFork.IsLimit.ofι _ _
       (fun g hg ↦ homMk R I
-        (KernelFork.IsLimit.lift' h.isKernel g.hom (congr_arg InducedCategory.Hom.hom hg)).1)
+        (KernelFork.IsLimit.lift' h.isKernel g.hom (congr_arg InducedCategory.Hom.hom hg)).val)
       (fun g hg ↦ hom_ext R I
-        (KernelFork.IsLimit.lift' h.isKernel g.hom (congr_arg InducedCategory.Hom.hom hg)).2)
+        (KernelFork.IsLimit.lift' h.isKernel g.hom (congr_arg InducedCategory.Hom.hom hg)).property)
       (fun g hg _ hm ↦ hom_ext R I (Fork.IsLimit.hom_ext h.isKernel
         ((congr_arg InducedCategory.Hom.hom hm).trans (KernelFork.IsLimit.lift' h.isKernel g.hom
-          (congr_arg InducedCategory.Hom.hom hg)).2.symm)))⟩, hom_ext R I h.sec⟩
+          (congr_arg InducedCategory.Hom.hom hg)).property.symm)))⟩, hom_ext R I h.sec⟩
 
 /-- Push a bundled `SplitShortExact` in `NonAssocVarietyCat R I` forward to `NonAssocAlgCat R`. -/
 @[simps!] noncomputable def mapSplitShortExact (S : SplitShortExact (NonAssocVarietyCat.{v} R I)) :

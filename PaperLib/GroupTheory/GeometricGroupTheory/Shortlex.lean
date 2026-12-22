@@ -301,9 +301,9 @@ theorem isShortlexGeodesic_shortlexWord {O : Set Γ} (hO : O.Finite)
 noncomputable def shortlexGeodesicEquiv {O : Set Γ} (hO : O.Finite)
     (hgen : Submonoid.closure O = ⊤) : Γ ≃ {w : List Γ // IsShortlexGeodesic O w} where
   toFun g := ⟨shortlexWord O g, isShortlexGeodesic_shortlexWord hO hgen g⟩
-  invFun w := w.1.prod
+  invFun w := w.val.prod
   left_inv g := shortlexWord_prod hO hgen g
-  right_inv w := Subtype.ext w.2.shortlexWord_prod
+  right_inv w := Subtype.ext w.property.shortlexWord_prod
 
 /-- Underlying list of `Monoid.shortlexGeodesicEquiv` at $g$ is `Monoid.shortlexWord O g`. -/
 @[simp] lemma shortlexGeodesicEquiv_apply_coe {O : Set Γ} (hO : O.Finite)
@@ -314,7 +314,7 @@ noncomputable def shortlexGeodesicEquiv {O : Set Γ} (hO : O.Finite)
 /-- Inverse of `Monoid.shortlexGeodesicEquiv` evaluates `List.prod`. -/
 @[simp] lemma shortlexGeodesicEquiv_symm_apply {O : Set Γ} (hO : O.Finite)
     (hgen : Submonoid.closure O = ⊤) (w : {w : List Γ // IsShortlexGeodesic O w}) :
-    (shortlexGeodesicEquiv hO hgen).symm w = w.1.prod := rfl
+    (shortlexGeodesicEquiv hO hgen).symm w = w.val.prod := rfl
 
 /-- Prefix closure of the shortlex geodesic language over a finite subset $O \subseteq \Gamma$. -/
 theorem IsShortlexGeodesic.of_append_left {O : Set Γ} (hO : O.Finite) {u v : List Γ}

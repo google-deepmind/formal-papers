@@ -2,15 +2,17 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
 public import Mathlib.Combinatorics.Additive.Dissociation
+public import Mathlib.Combinatorics.Additive.SubsetSum
 
 import Mathlib.Analysis.Complex.ExponentialBounds
+import Mathlib.Data.Nat.Choose.Bounds
 
 /-!
 # Additive Dimension and the Additive Span Inequality
 
-This module develops the additive dimension `Finset.addDim` / `Multiset.addDim`, the subset-sum
-span `Finset.subsetSumSpan` / `Multiset.subsetSumSpan`, and the support-compression upper bound
-relating them over arbitrary abelian groups:
+This module develops the additive dimension `Finset.addDim` / `Multiset.addDim`, cardinality bounds
+for Mathlib's `Finset.subsetSum` and `Multiset.subsetSumSpan`, and the support-compression upper
+bound relating them over arbitrary abelian groups:
 
 1. **Coefficient characterization of dissociation**: `addDissociated_iff_forall_coeff` characterizes
    `AddDissociated (S : Set G)` by the absence of nontrivial `{-1, 0, 1}` linear relations.
@@ -19,8 +21,8 @@ relating them over arbitrary abelian groups:
    `D ⊆ S` of size `S.addDim` spans `S` with `{-1, 0, 1}` coefficients
    (`Finset.subset_addSpan_of_addDim`, `Multiset.subset_addSpan_of_addDim`), and any multiset with
    distinct submultiset sums has no duplicates (`Multiset.nodup_of_addDissociated`).
-3. **Subset-sum span**: `Finset.subsetSumSpan S` and `Multiset.subsetSumSpan Z` collect all sums
-   of sub(multi)sets, satisfying `2 ^ addDim ≤ #subsetSumSpan ≤ 2 ^ card` (and `≤ 2 ^ (card - 1)`
+3. **Subset-sum span**: Mathlib's `Finset.subsetSum S` and `Multiset.subsetSumSpan Z` collect all
+   sums of sub(multi)sets, satisfying `2 ^ addDim ≤ #subsetSum ≤ 2 ^ card` (and `≤ 2 ^ (card - 1)`
    when `0` belongs to the (multi)set, with equality `2 ^ card` when dissociated).
 4. **Support-compression and the additive span inequality**: for any finite family `z : ι → G` and
    cap `a : ℕ`, every tuple `k : ι → ℕ` with `∑ i, k i • z i = y` and `∑ i, k i ≤ a` minimizing
@@ -44,7 +46,7 @@ relating them over arbitrary abelian groups:
 * `Finset.addDim`, `Multiset.addDim`, `Finset.subset_addSpan_of_addDim`,
   `Multiset.subset_addSpan_of_addDim`, `Multiset.nodup_of_addDissociated`: additive dimension,
   cube spanning, and no-duplicate lemma.
-* `Finset.subsetSumSpan`, `Multiset.subsetSumSpan`, `Finset.two_pow_addDim_le_card_subsetSumSpan`,
+* `Multiset.subsetSumSpan`, `Finset.two_pow_addDim_le_card_subsetSum`,
   `Multiset.two_pow_addDim_le_card_subsetSumSpan`: subset-sum span API and cardinality bounds.
 * `Multiset.nodup_powerset_map_sum_of_min_support`, `Multiset.exists_addDissociated_coeff_sum_eq`,
   `Multiset.card_subsetSumSpan_le_choose_mul_choose`: support-compression and binomial bound.
@@ -53,6 +55,11 @@ relating them over arbitrary abelian groups:
   dimension ratio and exponential/logarithm additive span inequalities.
 * `Multiset.addDim_sum_replicate_single`, `Multiset.card_subsetSumSpan_sum_replicate_single`:
   sharpness witness in `Fin d → ℤ`.
+
+## References
+
+* Benjamin Bedert, *On unique sums in Abelian groups*, arXiv:2303.15134 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -441,61 +448,25 @@ end Multiset
 
 namespace Finset
 
-section SubsetSumSpan
+section SubsetSum
 
 section AddCommMonoid
 
 variable {G : Type*} [AddCommMonoid G] [DecidableEq G]
 
-/-- The additive (subset-sum) span `Σ(S)` of a finite set `S`, consisting of all sums of subsets
-of `S`. -/
-def subsetSumSpan (S : Finset G) : Finset G :=
-  S.powerset.image fun T ↦ ∑ x ∈ T, x
-
-/-- Definitional unfolding of `Finset.subsetSumSpan`. -/
-theorem subsetSumSpan_def (S : Finset G) :
-    S.subsetSumSpan = S.powerset.image fun T ↦ ∑ x ∈ T, x :=
-  rfl
-
-@[simp, grind =]
-theorem mem_subsetSumSpan_iff {S : Finset G} {y : G} :
-    y ∈ S.subsetSumSpan ↔ ∃ T ⊆ S, ∑ x ∈ T, x = y := by
-  simp [subsetSumSpan_def]
-
-/-- The empty subcollection sum `0` always belongs to `S.subsetSumSpan`. -/
-theorem zero_mem_subsetSumSpan (S : Finset G) : (0 : G) ∈ S.subsetSumSpan :=
-  mem_subsetSumSpan_iff.mpr ⟨∅, empty_subset S, sum_empty⟩
-
-/-- Every element of `S` lies in `S.subsetSumSpan`. -/
-theorem subset_subsetSumSpan (S : Finset G) : S ⊆ S.subsetSumSpan :=
-  fun x hx ↦ mem_subsetSumSpan_iff.mpr ⟨{x}, singleton_subset_iff.mpr hx, by simp⟩
-
-/-- Monotonicity of `Finset.subsetSumSpan` under inclusion. -/
-theorem subsetSumSpan_mono {S T : Finset G} (hST : S ⊆ T) :
-    S.subsetSumSpan ⊆ T.subsetSumSpan := by
-  intro y hy
-  obtain ⟨U, hUS, hsum⟩ := mem_subsetSumSpan_iff.mp hy
-  exact mem_subsetSumSpan_iff.mpr ⟨U, hUS.trans hST, hsum⟩
-
-/-- Trivial upper bound `#S.subsetSumSpan ≤ 2 ^ #S`. -/
-theorem card_subsetSumSpan_le_two_pow (S : Finset G) : #S.subsetSumSpan ≤ 2 ^ #S := by
-  rw [subsetSumSpan_def]
+/-- Trivial upper bound `#S.subsetSum ≤ 2 ^ #S`. -/
+theorem card_subsetSum_le_two_pow (S : Finset G) : #S.subsetSum ≤ 2 ^ #S := by
+  have heq : S.subsetSum = S.powerset.image fun T ↦ ∑ x ∈ T, x := by
+    ext y
+    simp [mem_subsetSum_iff]
+  rw [heq]
   exact card_image_le.trans (by rw [card_powerset])
 
-/-- If `0 ∈ S`, then `#S.subsetSumSpan ≤ 2 ^ (#S - 1)`. -/
-theorem card_subsetSumSpan_le_two_pow_pred_of_zero_mem {S : Finset G} (h0 : (0 : G) ∈ S) :
-    #S.subsetSumSpan ≤ 2 ^ (#S - 1) := by
-  have heq : S.subsetSumSpan = (S.erase 0).subsetSumSpan := by
-    refine subset_antisymm ?_ (subsetSumSpan_mono (erase_subset 0 S))
-    intro y hy
-    obtain ⟨T, hTS, hsum⟩ := mem_subsetSumSpan_iff.mp hy
-    refine mem_subsetSumSpan_iff.mpr ⟨T.erase 0, erase_subset_erase 0 hTS, ?_⟩
-    by_cases h0T : (0 : G) ∈ T
-    · have hadd : 0 + ∑ x ∈ T.erase 0, x = ∑ x ∈ T, x := add_sum_erase T (fun x ↦ x) h0T
-      simpa using hadd.trans hsum
-    · rw [erase_eq_of_notMem h0T, hsum]
-  rw [heq, ← card_erase_of_mem h0]
-  exact card_subsetSumSpan_le_two_pow (S.erase 0)
+/-- If `0 ∈ S`, then `#S.subsetSum ≤ 2 ^ (#S - 1)`. -/
+theorem card_subsetSum_le_two_pow_pred_of_zero_mem {S : Finset G} (h0 : (0 : G) ∈ S) :
+    #S.subsetSum ≤ 2 ^ (#S - 1) := by
+  rw [← subsetSum_erase_zero, ← card_erase_of_mem h0]
+  exact card_subsetSum_le_two_pow (S.erase 0)
 
 end AddCommMonoid
 
@@ -503,24 +474,26 @@ section AddCommGroup
 
 variable {G : Type*} [AddCommGroup G] [DecidableEq G]
 
-/-- An additively dissociated finite set `S` has subset-sum span of cardinality `2 ^ #S`. -/
-theorem card_subsetSumSpan_eq_two_pow_of_addDissociated {S : Finset G}
-    (hS : AddDissociated (S : Set G)) : #S.subsetSumSpan = 2 ^ #S := by
-  rw [subsetSumSpan_def, card_image_of_injOn, card_powerset]
+/-- An additively dissociated finite set `S` has subset-sum set of cardinality `2 ^ #S`. -/
+theorem card_subsetSum_eq_two_pow_of_addDissociated {S : Finset G}
+    (hS : AddDissociated (S : Set G)) : #S.subsetSum = 2 ^ #S := by
+  have heq : S.subsetSum = S.powerset.image fun T ↦ ∑ x ∈ T, x := by
+    ext y
+    simp [mem_subsetSum_iff]
+  rw [heq, card_image_of_injOn, card_powerset]
   intro T hT U hU hsum
   exact hS (coe_subset.mpr (mem_powerset.mp hT)) (coe_subset.mpr (mem_powerset.mp hU)) hsum
 
-/-- Lower bound `2 ^ S.addDim ≤ #S.subsetSumSpan` for any finite subset `S` of an abelian
-group. -/
-theorem two_pow_addDim_le_card_subsetSumSpan (S : Finset G) :
-    2 ^ S.addDim ≤ #S.subsetSumSpan := by
+/-- Lower bound `2 ^ S.addDim ≤ #S.subsetSum` for any finite subset `S` of an abelian group. -/
+theorem two_pow_addDim_le_card_subsetSum (S : Finset G) :
+    2 ^ S.addDim ≤ #S.subsetSum := by
   obtain ⟨D, hDS, hD, hcard⟩ := exists_addDissociated_card_eq_addDim S
-  rw [← hcard, ← card_subsetSumSpan_eq_two_pow_of_addDissociated hD]
-  exact card_le_card (subsetSumSpan_mono hDS)
+  rw [← hcard, ← card_subsetSum_eq_two_pow_of_addDissociated hD]
+  exact card_le_card (subsetSum_mono hDS)
 
 end AddCommGroup
 
-end SubsetSumSpan
+end SubsetSum
 
 end Finset
 
@@ -562,11 +535,12 @@ theorem subsetSumSpan_mono {Z₁ Z₂ : Multiset G} (h : Z₁ ≤ Z₂) :
   obtain ⟨T, hT, hsum⟩ := mem_subsetSumSpan_iff.mp hy
   exact mem_subsetSumSpan_iff.mpr ⟨T, hT.trans h, hsum⟩
 
-/-- Viewing a `Finset` as a `Multiset` preserves `subsetSumSpan`. -/
+/-- Viewing a `Finset` as a `Multiset` identifies `Multiset.subsetSumSpan` with
+`Finset.subsetSum`. -/
 theorem _root_.Finset.subsetSumSpan_val (S : Finset G) :
-    S.val.subsetSumSpan = S.subsetSumSpan := by
+    S.val.subsetSumSpan = S.subsetSum := by
   ext y
-  simp only [mem_subsetSumSpan_iff, Finset.mem_subsetSumSpan_iff]
+  simp only [mem_subsetSumSpan_iff, Finset.mem_subsetSum_iff]
   constructor
   · rintro ⟨T, hTS, hsum⟩
     have hnodup : T.Nodup := nodup_of_le hTS S.nodup
@@ -625,15 +599,15 @@ group. -/
 theorem two_pow_addDim_le_card_subsetSumSpan (Z : Multiset G) :
     2 ^ Z.addDim ≤ #Z.subsetSumSpan := by
   rw [addDim_def]
-  have hsub : Z.toFinset.subsetSumSpan ⊆ Z.subsetSumSpan := by
+  have hsub : Z.toFinset.subsetSum ⊆ Z.subsetSumSpan := by
     intro y hy
-    obtain ⟨T, hTZ, hsum⟩ := Finset.mem_subsetSumSpan_iff.mp hy
+    obtain ⟨T, hTZ, hsum⟩ := Finset.mem_subsetSum_iff.mp hy
     refine mem_subsetSumSpan_iff.mpr
       ⟨T.val, (le_iff_subset T.nodup).mpr fun x hx ↦ mem_toFinset.mp (hTZ (Finset.mem_val.mp hx)),
         ?_⟩
     have ht_sum : ∑ x ∈ T, x = T.val.sum := congr_arg Multiset.sum (map_id' T.val)
     exact ht_sum.symm.trans hsum
-  exact Z.toFinset.two_pow_addDim_le_card_subsetSumSpan.trans (Finset.card_le_card hsub)
+  exact Z.toFinset.two_pow_addDim_le_card_subsetSum.trans (Finset.card_le_card hsub)
 
 end AddCommGroup
 
@@ -888,11 +862,11 @@ theorem exists_addDissociated_coeff_sum_eq {G : Type*} [AddCommGroup G] [Decidab
   have hk_sum : ∑ g ∈ S, k g • g = y := by
     rw [← S.sum_attach (fun g ↦ k g • g), ← Finset.univ_eq_attach]
     refine (Finset.sum_congr rfl fun i _ ↦ ?_).trans hf_sum
-    simp [k, i.2]
+    simp [k, i.property]
   have hk_le : ∑ g ∈ S, k g ≤ Z.card := by
     have heq : ∑ g ∈ S, k g = ∑ i : S, f i := by
       rw [← S.sum_attach k, ← Finset.univ_eq_attach]
-      exact Finset.sum_congr rfl fun i _ ↦ by simp [k, i.2]
+      exact Finset.sum_congr rfl fun i _ ↦ by simp [k, i.property]
     exact heq.trans_le hf_le
   have hsupp_eq : ((S.filter fun g ↦ k g ≠ 0 : Finset G) : Set G) =
       Subtype.val '' {i : S | f i ≠ 0} := by
@@ -1053,7 +1027,7 @@ theorem card_subsetSumSpan_le_choose_mul_choose {G : Type*} [AddCommGroup G] [De
       exact hxN' (hKN' (Finset.mem_filter.mpr ⟨hxS, hkx⟩))
     have hsum_m : ∑ i : Fin d, m i = ∑ x ∈ N', k x := by
       rw [← Finset.sum_coe_sort N']
-      exact Fintype.sum_equiv e.symm _ (fun x : N' ↦ k x.1) fun _ ↦ rfl
+      exact Fintype.sum_equiv e.symm _ (fun x : N' ↦ k x.val) fun _ ↦ rfl
     have hm_mem : m ∈ boundedTuples d n := by
       rw [mem_boundedTuples_iff, hsum_m, hsum_N']
       exact hk_card
@@ -1062,7 +1036,7 @@ theorem card_subsetSumSpan_le_choose_mul_choose {G : Type*} [AddCommGroup G] [De
     intro hN'
     have hsum_smul : ∑ i : Fin d, m i • ((eqv N' hN').symm i : G) = ∑ x ∈ N', k x • x := by
       rw [← Finset.sum_coe_sort N']
-      exact Fintype.sum_equiv (eqv N' hN').symm _ (fun x : N' ↦ k x.1 • x.1) fun i ↦ rfl
+      exact Fintype.sum_equiv (eqv N' hN').symm _ (fun x : N' ↦ k x.val • x.val) fun i ↦ rfl
     rw [hsum_smul]
     have hsum_S : ∑ x ∈ N', k x • x = ∑ x ∈ S, k x • x := by
       refine Finset.sum_subset hN'S fun x hxS hxN' ↦ ?_
@@ -1179,7 +1153,7 @@ private lemma choose_le_exp_div_pow (m d : ℕ) (hd : 0 < d) :
   have h2 : (d : ℝ) ^ d / (d.factorial : ℝ) ≤ Real.exp (d : ℝ) :=
     Real.pow_div_factorial_le_exp (d : ℝ) hd_pos.le d
   have h3 : Real.exp (d : ℝ) = (Real.exp 1) ^ d := by
-    rw [← Nat.cast_one (R := ℝ), ← Real.exp_nat_mul]
+    rw [← Nat.cast_one (R := ℝ), ← Real.exp_natCast_mul]
     simp
   have h4 : (1 : ℝ) / (d.factorial : ℝ) ≤ (Real.exp 1 / (d : ℝ)) ^ d := by
     rw [div_pow, le_div_iff₀ (pow_pos hd_pos d), ← h3]

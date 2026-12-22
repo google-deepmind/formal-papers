@@ -74,6 +74,12 @@ multivariate polynomial specializations on `EuclideanSpace ℝ (Fin d)`:
   `MovingLeastSquares.masked_oneSided_fin_three_witness`,
   `MovingLeastSquares.zeroWeight_fixedPoint_fin_three_witness`,
   `MovingLeastSquares.not_posDef_gramMatrix_collinear_fin_three_witness`.
+
+## References
+
+* Rahul Bale, Amneet Pal Singh Bhalla, Boyce E. Griffith, Makoto Tsubokura, *A one-sided direct
+  forcing immersed boundary method using moving least squares*, arXiv:2104.07738 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -331,21 +337,21 @@ theorem span_range_centeredLinearBasis (d : ℕ) (X : EuclideanSpace ℝ (Fin d)
       (RadialBasis.euclideanMonomial_mem_euclideanPolySubspace (by simp))
       (RadialBasis.const_mem_euclideanPolySubspace d 1 (X j))
   · rw [RadialBasis.euclideanPolySubspace_def, Submodule.span_le]; rintro _ ⟨α, rfl⟩; dsimp only
-    by_cases hα0 : α.1 = 0
+    by_cases hα0 : α.val = 0
     · rw [hα0, show RadialBasis.euclideanMonomial d 0 = centeredLinearBasis d X 0 from
         funext fun _ ↦ by simp]
       exact Submodule.subset_span ⟨0, rfl⟩
-    · obtain ⟨j₀, hj₀⟩ : ∃ j₀ : Fin d, α.1 j₀ ≠ 0 := by
+    · obtain ⟨j₀, hj₀⟩ : ∃ j₀ : Fin d, α.val j₀ ≠ 0 := by
         by_contra hall; push Not at hall; exact hα0 (funext hall)
-      have hsingle : α.1 = Pi.single j₀ 1 := by
-        have hle1 : α.1 j₀ ≤ 1 :=
-          (Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ j₀)).trans α.2
+      have hsingle : α.val = Pi.single j₀ 1 := by
+        have hle1 : α.val j₀ ≤ 1 :=
+          (Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ j₀)).trans α.property
         ext j; by_cases hj : j = j₀
-        · subst hj; simp [show α.1 j = 1 by omega]
+        · subst hj; simp [show α.val j = 1 by omega]
         · have hle := (Finset.add_le_sum (fun _ _ ↦ Nat.zero_le _)
-            (Finset.mem_univ j) (Finset.mem_univ j₀) hj).trans α.2
-          simp [Pi.single_eq_of_ne hj, show α.1 j = 0 by omega]
-      rw [show RadialBasis.euclideanMonomial d α.1 =
+            (Finset.mem_univ j) (Finset.mem_univ j₀) hj).trans α.property
+          simp [Pi.single_eq_of_ne hj, show α.val j = 0 by omega]
+      rw [show RadialBasis.euclideanMonomial d α.val =
           centeredLinearBasis d X j₀.succ + X j₀ • centeredLinearBasis d X 0 by
         ext y; rw [hsingle, RadialBasis.euclideanMonomial_single_one]; simp]
       exact Submodule.add_mem _ (Submodule.subset_span ⟨j₀.succ, rfl⟩)
@@ -415,7 +421,7 @@ holds iff `p` restricted to `{i : ι // 0 < w i}` is linearly independent over `
 theorem posDef_gramMatrix_iff_linearIndependent [Finite κ] (p : κ → α → ℝ) (x : ι → α)
     {w : ι → ℝ} (hw : ∀ i, 0 ≤ w i) :
     (gramMatrix p x w).PosDef ↔
-      LinearIndependent ℝ (fun j (i : {i : ι // 0 < w i}) ↦ p j (x i.1)) := by
+      LinearIndependent ℝ (fun j (i : {i : ι // 0 < w i}) ↦ p j (x i.val)) := by
   cases nonempty_fintype κ
   rw [Matrix.posDef_iff_dotProduct_mulVec, Fintype.linearIndependent_iff]
   refine ⟨fun ⟨_, hpos⟩ c hc ↦ ?_,
@@ -429,7 +435,7 @@ theorem posDef_gramMatrix_iff_linearIndependent [Finite κ] (p : κ → α → �
     · have hi0 : ∑ j, c j * p j (x i) = 0 := by
         simpa [Finset.sum_apply, Pi.smul_apply, smul_eq_mul] using congrFun hc ⟨i, hwi_pos⟩
       rw [hi0, sq, zero_mul, mul_zero]
-  · have hex : ∃ i : {i : ι // 0 < w i}, ∑ j, c j * p j (x i.1) ≠ 0 := by
+  · have hex : ∃ i : {i : ι // 0 < w i}, ∑ j, c j * p j (x i.val) ≠ 0 := by
       by_contra hall; push Not at hall; refine hc (funext (hli c ?_))
       ext i; simpa [Finset.sum_apply, Pi.smul_apply, smul_eq_mul] using hall i
     obtain ⟨⟨i₀, hi₀⟩, hne⟩ := hex; dsimp only at hne
@@ -464,7 +470,7 @@ theorem posDef_gramMatrix_basis_iff_isPolyUnisolventOn {d deg : ℕ} [Finite κ]
     (B : Module.Basis κ ℝ (RadialBasis.euclideanPolySubspace d deg))
     (x : ι → EuclideanSpace ℝ (Fin d)) {w : ι → ℝ} (hw : ∀ i, 0 ≤ w i) :
     (gramMatrix (fun j ↦ (B j : EuclideanSpace ℝ (Fin d) → ℝ)) x w).PosDef ↔
-      RadialBasis.IsPolyUnisolventOn d deg (fun i : {i : ι // 0 < w i} ↦ x i.1) := by
+      RadialBasis.IsPolyUnisolventOn d deg (fun i : {i : ι // 0 < w i} ↦ x i.val) := by
   cases nonempty_fintype κ
   rw [posDef_gramMatrix_iff_linearIndependent _ x hw, Fintype.linearIndependent_iff,
     RadialBasis.isPolyUnisolventOn_iff]
@@ -481,7 +487,7 @@ theorem posDef_gramMatrix_basis_iff_isPolyUnisolventOn {d deg : ℕ} [Finite κ]
         hvan i
     ext z; rw [← hq_eval z]; simp [hc0]
   · let q : RadialBasis.euclideanPolySubspace d deg := ∑ j, c j • B j
-    have hq0 : (q : EuclideanSpace ℝ (Fin d) → ℝ) = 0 := huni q.1 q.2 fun i ↦ by
+    have hq0 : (q : EuclideanSpace ℝ (Fin d) → ℝ) = 0 := huni q.val q.property fun i ↦ by
       simpa only [q, Submodule.coe_sum, Submodule.coe_smul_of_tower, Finset.sum_apply,
         Pi.smul_apply, smul_eq_mul, Pi.zero_apply] using congrFun hc i
     exact Fintype.linearIndependent_iff.mp B.linearIndependent c (Subtype.ext hq0)
@@ -490,9 +496,9 @@ theorem posDef_gramMatrix_basis_iff_isPolyUnisolventOn {d deg : ℕ} [Finite κ]
 theorem posDef_gramMatrix_monomial_iff_isPolyUnisolventOn (d deg : ℕ)
     (x : ι → EuclideanSpace ℝ (Fin d)) {w : ι → ℝ} (hw : ∀ i, 0 ≤ w i) :
     (gramMatrix
-      (fun α : MvPolynomial.PrincipalLattice d deg ↦ RadialBasis.euclideanMonomial d α.1)
+      (fun α : MvPolynomial.PrincipalLattice d deg ↦ RadialBasis.euclideanMonomial d α.val)
       x w).PosDef ↔
-      RadialBasis.IsPolyUnisolventOn d deg (fun i : {i : ι // 0 < w i} ↦ x i.1) := by
+      RadialBasis.IsPolyUnisolventOn d deg (fun i : {i : ι // 0 < w i} ↦ x i.val) := by
   simpa only [RadialBasis.coe_euclideanPolyBasis] using
     posDef_gramMatrix_basis_iff_isPolyUnisolventOn (RadialBasis.euclideanPolyBasis d deg) x hw
 
@@ -501,7 +507,7 @@ theorem posDef_gramMatrix_centeredLinearBasis_iff_isPolyUnisolventOn (d : ℕ)
     (X : EuclideanSpace ℝ (Fin d)) (x : ι → EuclideanSpace ℝ (Fin d)) {w : ι → ℝ}
     (hw : ∀ i, 0 ≤ w i) :
     (gramMatrix (centeredLinearBasis d X) x w).PosDef ↔
-      RadialBasis.IsPolyUnisolventOn d 1 (fun i : {i : ι // 0 < w i} ↦ x i.1) := by
+      RadialBasis.IsPolyUnisolventOn d 1 (fun i : {i : ι // 0 < w i} ↦ x i.val) := by
   let B : Module.Basis (Fin (d + 1)) ℝ (RadialBasis.euclideanPolySubspace d 1) :=
     (Module.Basis.span (linearIndependent_centeredLinearBasis d X)).map
       (LinearEquiv.ofEq _ _ (span_range_centeredLinearBasis d X))
@@ -546,10 +552,10 @@ section MaskedGram
 variable {α κ ι : Type*} [Fintype ι]
 
 private lemma sum_subtype_eq_sum_of_notMem_eq_zero {s : Set ι} [Fintype s]
-    (f : ι → ℝ) (hf : ∀ i, i ∉ s → f i = 0) : (∑ i : s, f i.1) = ∑ i : ι, f i := by
+    (f : ι → ℝ) (hf : ∀ i, i ∉ s → f i = 0) : (∑ i : s, f i.val) = ∑ i : ι, f i := by
   classical
   let S : Finset ι := (Finset.univ : Finset s).map ⟨Subtype.val, Subtype.val_injective⟩
-  have hmap : (∑ i : s, f i.1) = ∑ i ∈ S, f i :=
+  have hmap : (∑ i : s, f i.val) = ∑ i ∈ S, f i :=
     (Finset.sum_map (Finset.univ : Finset s) ⟨Subtype.val, Subtype.val_injective⟩ f).symm
   rw [hmap]
   refine Finset.sum_subset (Finset.subset_univ S) fun i _ hiS ↦ hf i fun his ↦ hiS ?_
@@ -558,7 +564,7 @@ private lemma sum_subtype_eq_sum_of_notMem_eq_zero {s : Set ι} [Fintype s]
 /-- Restricting to any subset `s : Set ι` containing all nonzero weights preserves `gramMatrix`. -/
 theorem gramMatrix_subtype_eq_of_eq_zero (p : κ → α → ℝ) (x : ι → α) {w : ι → ℝ}
     {s : Set ι} [Fintype s] (hs : ∀ i, i ∉ s → w i = 0) :
-    gramMatrix p (fun i : s ↦ x i.1) (fun i : s ↦ w i.1) = gramMatrix p x w := by
+    gramMatrix p (fun i : s ↦ x i.val) (fun i : s ↦ w i.val) = gramMatrix p x w := by
   ext j k; simp only [gramMatrix_apply]
   exact sum_subtype_eq_sum_of_notMem_eq_zero (fun i ↦ p j (x i) * p k (x i) * w i)
     fun i hi ↦ by rw [hs i hi, mul_zero]
@@ -566,7 +572,7 @@ theorem gramMatrix_subtype_eq_of_eq_zero (p : κ → α → ℝ) (x : ι → α)
 /-- For `0 ≤ w i`, restricting to `{i : ι // 0 < w i}` preserves `gramMatrix`. -/
 theorem gramMatrix_posSupport_eq (p : κ → α → ℝ) (x : ι → α) {w : ι → ℝ} (hw : ∀ i, 0 ≤ w i)
     [Fintype {i : ι // 0 < w i}] :
-    gramMatrix p (fun i : {i : ι // 0 < w i} ↦ x i.1) (fun i ↦ w i.1) = gramMatrix p x w :=
+    gramMatrix p (fun i : {i : ι // 0 < w i} ↦ x i.val) (fun i ↦ w i.val) = gramMatrix p x w :=
   gramMatrix_subtype_eq_of_eq_zero (s := {i : ι | 0 < w i}) p x fun i hi ↦
     le_antisymm (not_lt.mp hi) (hw i)
 
@@ -717,8 +723,8 @@ recovers the generating vector computed on `s`. -/
 theorem generatingVec_subtype_eq_of_eq_zero
     (p : κ → α → ℝ) (x : ι → α) {w : ι → ℝ} {s : Set ι} [Fintype s]
     (hs : ∀ i, i ∉ s → w i = 0) (X : α) :
-    (fun i : s ↦ generatingVec p x w X i.1) =
-      generatingVec p (fun i : s ↦ x i.1) (fun i : s ↦ w i.1) X := by
+    (fun i : s ↦ generatingVec p x w X i.val) =
+      generatingVec p (fun i : s ↦ x i.val) (fun i : s ↦ w i.val) X := by
   ext i
   simp only [generatingVec_apply, factorVec_apply, multipliers_def,
     gramMatrix_subtype_eq_of_eq_zero p x hs]
@@ -727,7 +733,7 @@ theorem generatingVec_subtype_eq_of_eq_zero
 theorem quasiInterp_subtype_eq_of_eq_zero
     (p : κ → α → ℝ) (x : ι → α) {w : ι → ℝ} {s : Set ι} [Fintype s]
     (hs : ∀ i, i ∉ s → w i = 0) (g : α → ℝ) (X : α) :
-    quasiInterp p (fun i : s ↦ x i.1) (fun i : s ↦ w i.1) g X = quasiInterp p x w g X := by
+    quasiInterp p (fun i : s ↦ x i.val) (fun i : s ↦ w i.val) g X = quasiInterp p x w g X := by
   rw [quasiInterp_def, ← generatingVec_subtype_eq_of_eq_zero p x hs X, quasiInterp_def]
   exact sum_subtype_eq_sum_of_notMem_eq_zero (fun i ↦ g (x i) * generatingVec p x w X i)
     fun i hi ↦ by rw [generatingVec_eq_zero_of_weight_eq_zero p x (hs i hi) X, mul_zero]
@@ -736,8 +742,8 @@ theorem quasiInterp_subtype_eq_of_eq_zero
 theorem generatingVec_posSupport_eq
     (p : κ → α → ℝ) (x : ι → α) {w : ι → ℝ} (hw : ∀ i, 0 ≤ w i)
     [Fintype {i : ι // 0 < w i}] (X : α) :
-    (fun i : {i : ι // 0 < w i} ↦ generatingVec p x w X i.1) =
-      generatingVec p (fun i : {i : ι // 0 < w i} ↦ x i.1) (fun i ↦ w i.1) X :=
+    (fun i : {i : ι // 0 < w i} ↦ generatingVec p x w X i.val) =
+      generatingVec p (fun i : {i : ι // 0 < w i} ↦ x i.val) (fun i ↦ w i.val) X :=
   generatingVec_subtype_eq_of_eq_zero (s := {i : ι | 0 < w i}) p x
     (fun i hi ↦ le_antisymm (not_lt.mp hi) (hw i)) X
 
@@ -745,7 +751,7 @@ theorem generatingVec_posSupport_eq
 theorem quasiInterp_posSupport_eq
     (p : κ → α → ℝ) (x : ι → α) {w : ι → ℝ} (hw : ∀ i, 0 ≤ w i)
     [Fintype {i : ι // 0 < w i}] (g : α → ℝ) (X : α) :
-    quasiInterp p (fun i : {i : ι // 0 < w i} ↦ x i.1) (fun i ↦ w i.1) g X =
+    quasiInterp p (fun i : {i : ι // 0 < w i} ↦ x i.val) (fun i ↦ w i.val) g X =
       quasiInterp p x w g X :=
   quasiInterp_subtype_eq_of_eq_zero (s := {i : ι | 0 < w i}) p x
     (fun i hi ↦ le_antisymm (not_lt.mp hi) (hw i)) g X
@@ -1289,7 +1295,7 @@ theorem not_posDef_gramMatrix_collinear_fin_three_witness :
     simp [q] at h1
   have hnot_pos : ¬ (gramMatrix p x w).PosDef := by
     rw [posDef_gramMatrix_centeredLinearBasis_iff_isPolyUnisolventOn 2 X x hw]
-    exact fun huni_sub ↦ hnot_uni fun q hq hvan ↦ huni_sub q hq fun i ↦ hvan i.1
+    exact fun huni_sub ↦ hnot_uni fun q hq hvan ↦ huni_sub q hq fun i ↦ hvan i.val
   exact ⟨hw_pos, by decide, hnot_uni, hnot_pos,
     fun hunit ↦ hnot_pos ((posDef_gramMatrix_iff_isUnit p x hw).mpr hunit)⟩
 

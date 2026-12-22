@@ -40,10 +40,10 @@ private lemma step_bound_of_strictMono_step {N : ℕ} {δ : ℝ} (hδ : 0 ≤ δ
   have hmono : Monotone t := by
     refine Fin.monotone_iff_le_succ.mpr fun a ↦ ?_
     linarith [hstep a]
-  let i' : Fin N := ⟨i.1, by omega⟩
+  let i' : Fin N := ⟨i.val, by omega⟩
   have h1 : t i + δ ≤ t i'.succ := hstep i'
   have h2 : i'.succ ≤ j := by
-    change i.1 + 1 ≤ j.1
+    change i.val + 1 ≤ j.val
     exact Nat.succ_le_of_lt hij
   linarith [hmono h2]
 
@@ -64,7 +64,7 @@ private lemma exists_equiv_extending_inj {m n : ℕ} {f : Fin m → Fin n} (hf :
     rw [Finset.card_compl, Fintype.card_fin, himg_card]
   let eC : Fin (n - m) ≃ {x : Fin n // x ∈ imgᶜ} :=
     (Fintype.equivFinOfCardEq (by rw [Fintype.card_coe, hcompl_card])).symm
-  let g : Fin (m + (n - m)) → Fin n := Fin.addCases f (fun j ↦ (eC j).1)
+  let g : Fin (m + (n - m)) → Fin n := Fin.addCases f (fun j ↦ (eC j).val)
   have hg_inj : Function.Injective g := by
     intro a b
     refine Fin.addCases (fun i₁ ↦ ?_) (fun j₁ ↦ ?_) a
@@ -74,17 +74,17 @@ private lemma exists_equiv_extending_inj {m n : ℕ} {f : Fin m → Fin n} (hf :
         rw [hi]
       · intro h'
         exfalso
-        have hmem : (eC j₂).1 ∈ img := by
-          have hfeq : f i₁ = (eC j₂).1 := by simpa [g] using h'
+        have hmem : (eC j₂).val ∈ img := by
+          have hfeq : f i₁ = (eC j₂).val := by simpa [g] using h'
           rw [← hfeq]; exact Finset.mem_image_of_mem f (Finset.mem_univ i₁)
-        exact (Finset.mem_compl.mp (eC j₂).2) hmem
+        exact (Finset.mem_compl.mp (eC j₂).property) hmem
     · refine Fin.addCases (fun i₂ ↦ ?_) (fun j₂ ↦ ?_) b
       · intro h'
         exfalso
-        have hmem : (eC j₁).1 ∈ img := by
-          have hfeq : (eC j₁).1 = f i₂ := by simpa [g] using h'
+        have hmem : (eC j₁).val ∈ img := by
+          have hfeq : (eC j₁).val = f i₂ := by simpa [g] using h'
           rw [hfeq]; exact Finset.mem_image_of_mem f (Finset.mem_univ i₂)
-        exact (Finset.mem_compl.mp (eC j₁).2) hmem
+        exact (Finset.mem_compl.mp (eC j₁).property) hmem
       · intro h'
         have hj : j₁ = j₂ := eC.injective (Subtype.ext (by simpa [g] using h'))
         rw [hj]
@@ -214,15 +214,15 @@ theorem IsCompactLimit.snoc_tuple {D : OMinimalStructure} {r k : ℕ}
     refine Fin.lastCases ?_ (fun a' ↦ ?_) a
     · refine Fin.lastCases (fun _ ↦ rfl) (fun b' h' ↦ ?_) b
       exfalso
-      have hval : r + i.1 = b'.1 := by
+      have hval : r + i.val = b'.val := by
         simpa [f] using congrArg Fin.val h'
       omega
     · refine Fin.lastCases (fun h' ↦ ?_) (fun b' h' ↦ ?_) b
       · exfalso
-        have hval : a'.1 = r + i.1 := by
+        have hval : a'.val = r + i.val := by
           simpa [f] using congrArg Fin.val h'
         omega
-      · have hval : a'.1 = b'.1 := by
+      · have hval : a'.val = b'.val := by
           simpa [f] using congrArg Fin.val h'
         exact congrArg Fin.castSucc (Fin.ext hval)
   have hS : ∀ i : Fin k, IsCompactLimit D {z : Fin (r + k) → ℝ |
@@ -578,7 +578,7 @@ theorem IsCompactLimit.exists_bad_closure_zero_volume {D : OMinimalStructure} {r
   -- 5. Show `interior W = ∅` via Frontier Measure-Zero, Baire Category, Pigeonhole, and Fubini.
   have hW_int : interior W = ∅ := by
     by_contra hne
-    have hint_ne : (interior W).Nonempty := Set.nonempty_iff_ne_empty.mpr hne
+    have hint_ne : (interior W).Nonempty := Set.ne_empty_iff_nonempty.mp hne
     obtain ⟨Y, hY_lim, hY_fr, hY_vol⟩ := hBad_E.exists_frontier_subset_zero_volume
     have hY_int : interior Y = ∅ := interior_eq_empty_of_volume_eq_zero hY_vol
     let U₀ : Set (Fin r → ℝ) := interior W \ Y

@@ -41,6 +41,11 @@ resulting Catalan enumeration `Equiv.Perm.card_avoidsPattern_perm132_eq_catalan`
   `Equiv.Perm.westBijection_unique`, `Equiv.Perm.card_avoidsPattern_perm132_eq_catalan`:
   injectivity, explicit signature characterization, shared signature image, West's unique
   signature-preserving bijection, and Catalan enumeration of `132`-avoiding permutations.
+
+## References
+
+* Christopher Bao, Giulio Cerbai, Yunseo Choi, Katelyn Gan, Owen Zhang, *On a conjecture on
+  pattern-avoiding machines*, arXiv:2308.09344 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1252,23 +1257,27 @@ section WestBijectionPublic
 def westBijection (n : ℕ) :
     {ω : Perm (Fin n) // ω.AvoidsPattern PatternPerm.perm123} ≃
       {ω : Perm (Fin n) // ω.AvoidsPattern PatternPerm.perm132} where
-  toFun x := ⟨westBijectionFwdFun n x.1, (westBijectionFwd_spec n x.1 x.2).1⟩
-  invFun y := ⟨westBijectionBwdFun n y.1, (westBijectionBwd_spec n y.1 y.2).1⟩
+  toFun x := ⟨westBijectionFwdFun n x.val, (westBijectionFwd_spec n x.val x.property).1⟩
+  invFun y := ⟨westBijectionBwdFun n y.val, (westBijectionBwd_spec n y.val y.property).1⟩
   left_inv x := Subtype.ext <| westSignature_perm123_injOn n
-    (westBijectionBwd_spec n (westBijectionFwdFun n x.1) (westBijectionFwd_spec n x.1 x.2).1).1 x.2
-    ((westBijectionBwd_spec n (westBijectionFwdFun n x.1)
-      (westBijectionFwd_spec n x.1 x.2).1).2.trans (westBijectionFwd_spec n x.1 x.2).2)
+    (westBijectionBwd_spec n (westBijectionFwdFun n x.val)
+        (westBijectionFwd_spec n x.val x.property).1).1 x.property
+    ((westBijectionBwd_spec n (westBijectionFwdFun n x.val)
+      (westBijectionFwd_spec n x.val x.property).1).2.trans
+          (westBijectionFwd_spec n x.val x.property).2)
   right_inv y := Subtype.ext <| westSignature_perm132_injOn n
-    (westBijectionFwd_spec n (westBijectionBwdFun n y.1) (westBijectionBwd_spec n y.1 y.2).1).1 y.2
-    ((westBijectionFwd_spec n (westBijectionBwdFun n y.1)
-      (westBijectionBwd_spec n y.1 y.2).1).2.trans (westBijectionBwd_spec n y.1 y.2).2)
+    (westBijectionFwd_spec n (westBijectionBwdFun n y.val)
+        (westBijectionBwd_spec n y.val y.property).1).1 y.property
+    ((westBijectionFwd_spec n (westBijectionBwdFun n y.val)
+      (westBijectionBwd_spec n y.val y.property).1).2.trans
+          (westBijectionBwd_spec n y.val y.property).2)
 
 /-- `westBijection n` preserves West's generating-tree signature. -/
 theorem westSignature_westBijection (n : ℕ)
     (x : {ω : Perm (Fin n) // ω.AvoidsPattern PatternPerm.perm123}) :
-    westSignature PatternPerm.perm132 (westBijection n x).1 =
-      westSignature PatternPerm.perm123 x.1 :=
-  (westBijectionFwd_spec n x.1 x.2).2
+    westSignature PatternPerm.perm132 (westBijection n x).val =
+      westSignature PatternPerm.perm123 x.val :=
+  (westBijectionFwd_spec n x.val x.property).2
 
 /-- Any signature-preserving map from `123`-avoiding permutations to `132`-avoiding permutations
 agrees pointwise with `westBijection n`. -/
@@ -1276,10 +1285,10 @@ theorem eq_westBijection_of_westSignature (n : ℕ)
     (f : {ω : Perm (Fin n) // ω.AvoidsPattern PatternPerm.perm123} →
       {ω : Perm (Fin n) // ω.AvoidsPattern PatternPerm.perm132})
     (hsig : ∀ x,
-      westSignature PatternPerm.perm132 (f x).1 = westSignature PatternPerm.perm123 x.1)
+      westSignature PatternPerm.perm132 (f x).val = westSignature PatternPerm.perm123 x.val)
     (x : {ω : Perm (Fin n) // ω.AvoidsPattern PatternPerm.perm123}) :
     f x = westBijection n x :=
-  Subtype.ext <| westSignature_perm132_injOn n (f x).2 (westBijection n x).2
+  Subtype.ext <| westSignature_perm132_injOn n (f x).property (westBijection n x).property
     ((hsig x).trans (westSignature_westBijection n x).symm)
 
 /-- Uniqueness of West's bijection: `westBijection n` is the unique equivalence between
@@ -1289,7 +1298,7 @@ theorem westBijection_unique (n : ℕ)
     (e : {ω : Perm (Fin n) // ω.AvoidsPattern PatternPerm.perm123} ≃
       {ω : Perm (Fin n) // ω.AvoidsPattern PatternPerm.perm132})
     (hsig : ∀ x,
-      westSignature PatternPerm.perm132 (e x).1 = westSignature PatternPerm.perm123 x.1) :
+      westSignature PatternPerm.perm132 (e x).val = westSignature PatternPerm.perm123 x.val) :
     e = westBijection n :=
   Equiv.ext fun x ↦ eq_westBijection_of_westSignature n e hsig x
 
@@ -1357,9 +1366,9 @@ theorem westSignature_perm42153 :
 
 /-- Under `westBijection 5`, `42153` (`[3, 1, 0, 4, 2]`) maps to `45231` (`[3, 4, 1, 2, 0]`). -/
 theorem westBijection_perm42153 :
-    (westBijection 5 ⟨perm42153, perm42153_avoidsPattern_perm123⟩).1 = perm45231 :=
+    (westBijection 5 ⟨perm42153, perm42153_avoidsPattern_perm123⟩).val = perm45231 :=
   westSignature_perm132_injOn 5
-    (westBijection 5 ⟨perm42153, perm42153_avoidsPattern_perm123⟩).2
+    (westBijection 5 ⟨perm42153, perm42153_avoidsPattern_perm123⟩).property
     perm45231_avoidsPattern_perm132
     ((westSignature_westBijection 5 ⟨perm42153, perm42153_avoidsPattern_perm123⟩).trans
       (westSignature_perm42153.trans westSignature_perm45231.symm))

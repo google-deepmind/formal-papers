@@ -44,6 +44,12 @@ risk bounds, and a concrete non-uniform two-point witness on `Bool`.
 * `ProbabilityTheory.exists_pacBayes_nontrivial_witness`: non-vacuity witness on `Bool` with
   non-uniform prior and posterior, strictly positive finite KL divergence, and simultaneous
   satisfaction of the Hoeffding and self-normalized importance-weighted bounds.
+
+## References
+
+* Caolu Xu, Zhiyong Chen, Meixia Tao, Li Song, Feng Yang, et al., *Domain-Adaptive
+  Communication-Rate Optimization for Sim-to-Real Humanoid-Robot Wireless XR Teleoperation*,
+  arXiv:2605.19293 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -350,7 +356,7 @@ private lemma integral_exp_empiricalExpectation_sub_le {α : Type*} [MeasurableS
         · exact fun _ _ ↦ mgf_nonneg
         · exact hterm i hi
     _ = Real.exp ((n : ℝ) * psi1) := by
-        rw [Finset.prod_const, Finset.card_fin, ← Real.exp_nat_mul]
+        rw [Finset.prod_const, Finset.card_fin, ← exp_natCast_mul]
 
 private lemma one_lt_log_four_div {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ ≤ 1) :
     1 < Real.log (4 / δ) := by

@@ -136,7 +136,7 @@ private theorem stirling_ratio_eq {i : ℕ} (hi : 1 ≤ i) :
   have hi_pos : (0 : ℝ) < i := by exact_mod_cast hi
   rw [rpow_neg_three_halves_eq hi_pos, Real.sqrt_mul (by positivity : (0 : ℝ) ≤ 2 * Real.pi),
     div_pow, show Real.exp (-(i : ℝ)) = (Real.exp 1 ^ i)⁻¹ by
-      rw [Real.exp_neg, ← Real.exp_nat_mul, mul_one],
+      rw [Real.exp_neg, ← Real.exp_natCast_mul, mul_one],
     show (i : ℝ) ^ i = (i : ℝ) * (i : ℝ) ^ (i - 1) by rw [← pow_succ', Nat.sub_add_cancel hi]]
   field_simp [(Real.sqrt_pos.mpr (by positivity : (0 : ℝ) < 2 * Real.pi)).ne',
     (Real.sqrt_pos.mpr hi_pos).ne', (pow_ne_zero i (Real.exp_pos 1).ne'),
@@ -237,7 +237,7 @@ theorem parkingMarginal_pos (n : ℕ) (j : Fin n) : 0 < parkingMarginal n j := b
     rw [show (⟨m + 1 - 1, Nat.sub_lt hn Nat.one_pos⟩ : Fin (m + 1)) = Fin.last m from
       Fin.ext (by simp), parkingFirstCount_last m, card_parkingFunctions]; positivity
   exact div_pos (Nat.cast_pos.mpr (hlast.trans_le (parkingFirstCount_antitone n
-    (show j ≤ ⟨n - 1, Nat.sub_lt hn Nat.one_pos⟩ by change j.1 ≤ n - 1; omega)))) hden
+    (show j ≤ ⟨n - 1, Nat.sub_lt hn Nat.one_pos⟩ by change j.val ≤ n - 1; omega)))) hden
 
 /-- The one-coordinate marginals sum to `1` for every `n ≥ 1`. -/
 theorem sum_parkingMarginal {n : ℕ} (hn : 1 ≤ n) : ∑ j : Fin n, parkingMarginal n j = 1 := by
@@ -366,14 +366,14 @@ theorem parkingDelta_one {n : ℕ} (hn : 1 ≤ n) :
 
 /-- **Consecutive-difference identity** for `Combinatorics.parkingMarginalDev`:
 for `j.1 + 1 < n`, `g_n(j) - g_n(j + 1) = δ_n(j + 1)`. -/
-theorem parkingMarginalDev_sub_succ {n : ℕ} (j : Fin n) (hj : j.1 + 1 < n) :
-    parkingMarginalDev n j - parkingMarginalDev n ⟨j.1 + 1, hj⟩ = parkingDelta n (j.1 + 1) := by
-  let i : ℕ := j.1 + 1
-  have hi1 : 1 ≤ i := Nat.succ_pos j.1; have hin : i ≤ n := le_of_lt hj
+theorem parkingMarginalDev_sub_succ {n : ℕ} (j : Fin n) (hj : j.val + 1 < n) :
+    parkingMarginalDev n j - parkingMarginalDev n ⟨j.val + 1, hj⟩ = parkingDelta n (j.val + 1) := by
+  let i : ℕ := j.val + 1
+  have hi1 : 1 ≤ i := Nat.succ_pos j.val; have hin : i ≤ n := le_of_lt hj
   have hni : 1 ≤ n + 1 - i := by omega
-  have hsubR : (parkingFirstCount n j : ℝ) - (parkingFirstCount n ⟨j.1 + 1, hj⟩ : ℝ) =
-      ((n - 1).choose j.1 : ℝ) * ((parkingFunctions j.1).card : ℝ) *
-        ((parkingFunctions (n - 1 - j.1)).card : ℝ) := by
+  have hsubR : (parkingFirstCount n j : ℝ) - (parkingFirstCount n ⟨j.val + 1, hj⟩ : ℝ) =
+      ((n - 1).choose j.val : ℝ) * ((parkingFunctions j.val).card : ℝ) *
+        ((parkingFunctions (n - 1 - j.val)).card : ℝ) := by
     have h := congrArg (Nat.cast (R := ℝ)) (parkingFirstCount_sub_succ j hj)
     push_cast at h; linarith
   have hcard_pf : ∀ m : ℕ, 1 ≤ m → (m : ℝ) * ((parkingFunctions (m - 1)).card : ℝ) =
@@ -382,23 +382,23 @@ theorem parkingMarginalDev_sub_succ {n : ℕ} (j : Fin n) (hj : j.1 + 1 < n) :
     rcases eq_or_lt_of_le hm with rfl | hgt
     · simp
     · push_cast; rw [← pow_succ', show m - 1 - 1 + 1 = m - 1 by omega]
-  have hpf1 : (i : ℝ) * ((parkingFunctions j.1).card : ℝ) = (i : ℝ) ^ j.1 := by
+  have hpf1 : (i : ℝ) * ((parkingFunctions j.val).card : ℝ) = (i : ℝ) ^ j.val := by
     simpa [i] using hcard_pf i hi1
-  have hpf2 : ((n + 1 - i : ℕ) : ℝ) * ((parkingFunctions (n - 1 - j.1)).card : ℝ) =
-      ((n + 1 - i : ℕ) : ℝ) ^ (n - 1 - j.1) := by
-    rw [show n - 1 - j.1 = n + 1 - i - 1 by omega]; exact hcard_pf (n + 1 - i) hni
-  have hch : ((n - 1).choose j.1 : ℝ) * (j.1.factorial : ℝ) * ((n - 1 - j.1).factorial : ℝ) =
+  have hpf2 : ((n + 1 - i : ℕ) : ℝ) * ((parkingFunctions (n - 1 - j.val)).card : ℝ) =
+      ((n + 1 - i : ℕ) : ℝ) ^ (n - 1 - j.val) := by
+    rw [show n - 1 - j.val = n + 1 - i - 1 by omega]; exact hcard_pf (n + 1 - i) hni
+  have hch : ((n - 1).choose j.val : ℝ) * (j.val.factorial : ℝ) * ((n - 1 - j.val).factorial : ℝ) =
       ((n - 1).factorial : ℝ) := by
-    exact_mod_cast Nat.choose_mul_factorial_mul_factorial (show j.1 ≤ n - 1 by omega)
+    exact_mod_cast Nat.choose_mul_factorial_mul_factorial (show j.val ≤ n - 1 by omega)
   have hfac_n : ((n + 1).factorial : ℝ) = ((n : ℝ) + 1) * (n : ℝ) * ((n - 1).factorial : ℝ) := by
     exact_mod_cast (show (n + 1).factorial = (n + 1) * n * (n - 1).factorial by
       rw [Nat.factorial_succ, mul_assoc, Nat.mul_factorial_pred (by omega)])
-  have hfac_i : (i.factorial : ℝ) = (i : ℝ) * (j.1.factorial : ℝ) := by
-    exact_mod_cast Nat.factorial_succ j.1
+  have hfac_i : (i.factorial : ℝ) = (i : ℝ) * (j.val.factorial : ℝ) := by
+    exact_mod_cast Nat.factorial_succ j.val
   have hfac_ni : ((n + 1 - i).factorial : ℝ) =
-      ((n + 1 - i : ℕ) : ℝ) * ((n - 1 - j.1).factorial : ℝ) := by
-    exact_mod_cast (show (n + 1 - i).factorial = (n + 1 - i) * (n - 1 - j.1).factorial by
-      rw [show n - 1 - j.1 = (n + 1 - i) - 1 by omega, Nat.mul_factorial_pred (by omega)])
+      ((n + 1 - i : ℕ) : ℝ) * ((n - 1 - j.val).factorial : ℝ) := by
+    exact_mod_cast (show (n + 1 - i).factorial = (n + 1 - i) * (n - 1 - j.val).factorial by
+      rw [show n - 1 - j.val = (n + 1 - i) - 1 by omega, Nat.mul_factorial_pred (by omega)])
   have hexp : Real.exp (-(i : ℝ)) * Real.exp (-((n + 1 - i : ℕ) : ℝ)) =
       Real.exp (-((n + 1 : ℕ) : ℝ)) := by
     rw [← Real.exp_add]; congr 1
@@ -409,20 +409,20 @@ theorem parkingMarginalDev_sub_succ {n : ℕ} (j : Fin n) (hj : j.1 + 1 < n) :
     card_parkingFunctions, parkingDelta_of_mem hi1 hin,
     borelWeight_of_pos hi1, borelWeight_of_pos hni, borelWeight_of_pos (by omega)]
   have hlhs : (n : ℝ) * ((parkingFirstCount n j : ℝ) / (((n + 1) ^ (n - 1) : ℕ) : ℝ)) - 1 -
-      ((n : ℝ) * ((parkingFirstCount n ⟨j.1 + 1, hj⟩ : ℝ) / (((n + 1) ^ (n - 1) : ℕ) : ℝ)) - 1) =
-      (n : ℝ) * ((parkingFirstCount n j : ℝ) - (parkingFirstCount n ⟨j.1 + 1, hj⟩ : ℝ)) /
+      ((n : ℝ) * ((parkingFirstCount n ⟨j.val + 1, hj⟩ : ℝ) / (((n + 1) ^ (n - 1) : ℕ) : ℝ)) - 1) =
+      (n : ℝ) * ((parkingFirstCount n j : ℝ) - (parkingFirstCount n ⟨j.val + 1, hj⟩ : ℝ)) /
         ((n : ℝ) + 1) ^ (n - 1) := by push_cast; ring
   change _ = Real.exp (-(i : ℝ)) * (i : ℝ) ^ (i - 1) / (i.factorial : ℝ) *
     (Real.exp (-((n + 1 - i : ℕ) : ℝ)) * ((n + 1 - i : ℕ) : ℝ) ^ (n + 1 - i - 1) /
       ((n + 1 - i).factorial : ℝ)) /
     (Real.exp (-((n + 1 : ℕ) : ℝ)) * ((n + 1 : ℕ) : ℝ) ^ (n + 1 - 1) / ((n + 1).factorial : ℝ))
-  rw [hlhs, hsubR, show i - 1 = j.1 from rfl, show n + 1 - i - 1 = n - 1 - j.1 by omega,
+  rw [hlhs, hsubR, show i - 1 = j.val from rfl, show n + 1 - i - 1 = n - 1 - j.val by omega,
     show n + 1 - 1 = n from Nat.add_sub_cancel n 1]
-  have hnum : Real.exp (-(i : ℝ)) * (i : ℝ) ^ j.1 / (i.factorial : ℝ) *
-      (Real.exp (-((n + 1 - i : ℕ) : ℝ)) * ((n + 1 - i : ℕ) : ℝ) ^ (n - 1 - j.1) /
+  have hnum : Real.exp (-(i : ℝ)) * (i : ℝ) ^ j.val / (i.factorial : ℝ) *
+      (Real.exp (-((n + 1 - i : ℕ) : ℝ)) * ((n + 1 - i : ℕ) : ℝ) ^ (n - 1 - j.val) /
         ((n + 1 - i).factorial : ℝ)) =
       Real.exp (-((n + 1 : ℕ) : ℝ)) *
-        ((i : ℝ) ^ j.1 * ((n + 1 - i : ℕ) : ℝ) ^ (n - 1 - j.1)) /
+        ((i : ℝ) ^ j.val * ((n + 1 - i : ℕ) : ℝ) ^ (n - 1 - j.val)) /
         ((i.factorial : ℝ) * ((n + 1 - i).factorial : ℝ)) := by rw [← hexp]; ring
   rw [hnum, show ((n + 1 : ℕ) : ℝ) = (n : ℝ) + 1 by push_cast; ring, hfac_n, hfac_i, hfac_ni,
     ← hpf1, ← hpf2, ← hch,
@@ -430,18 +430,18 @@ theorem parkingMarginalDev_sub_succ {n : ℕ} (j : Fin n) (hj : j.1 + 1 < n) :
       rw [← pow_succ', Nat.sub_add_cancel (by omega : 1 ≤ n)]]
   field_simp [(Real.exp_pos _).ne', (Nat.cast_ne_zero.mpr (by omega : i ≠ 0)),
     (Nat.cast_ne_zero.mpr (by omega : n + 1 - i ≠ 0)), (by positivity : (n : ℝ) + 1 ≠ 0),
-    (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero j.1)),
-    (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero (n - 1 - j.1)))]
+    (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero j.val)),
+    (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero (n - 1 - j.val)))]
 
 /-- Telescoping representation of `Combinatorics.parkingMarginalDev`: for every `j : Fin n`,
 `g_n(j) = g_n(0) - ∑_{i=1}^{j} δ_n(i)`. -/
 theorem parkingMarginalDev_eq_zero_sub_sum_delta {n : ℕ} (j : Fin n) :
     parkingMarginalDev n j =
-      parkingMarginalDev n ⟨0, Fin.pos j⟩ - ∑ i ∈ Finset.Icc 1 j.1, parkingDelta n i := by
+      parkingMarginalDev n ⟨0, Fin.pos j⟩ - ∑ i ∈ Finset.Icc 1 j.val, parkingDelta n i := by
   suffices ∀ k : ℕ, (hk : k < n) →
       parkingMarginalDev n ⟨k, hk⟩ =
         parkingMarginalDev n ⟨0, by omega⟩ - ∑ i ∈ Finset.Icc 1 k, parkingDelta n i from
-    this j.1 j.2
+    this j.val j.isLt
   intro k; induction k with
   | zero => intro _; simp
   | succ k ih =>
@@ -837,7 +837,7 @@ theorem borelWeight_tail_asymptotic :
 theorem exp_neg_one_le_one_add_parkingMarginalDev {n : ℕ} (hn : 1 ≤ n) (j : Fin n) :
     Real.exp (-1) ≤ 1 + parkingMarginalDev n j := by
   have hle := parkingMarginalDev_antitone n (show j ≤ ⟨n - 1, Nat.sub_lt hn Nat.one_pos⟩ by
-    change j.1 ≤ n - 1; omega)
+    change j.val ≤ n - 1; omega)
   have hlast := one_add_parkingMarginalDev_last hn
   have hbase : Real.exp (-1) ≤ ((n : ℝ) / ((n : ℝ) + 1)) ^ (n - 1) := by
     have hn_pos : (0 : ℝ) < n := by exact_mod_cast hn
@@ -846,7 +846,7 @@ theorem exp_neg_one_le_one_add_parkingMarginalDev {n : ℕ} (hn : 1 ≤ n) (j : 
       calc (1 + 1 / (n : ℝ)) ^ (n - 1)
           ≤ (Real.exp (1 / (n : ℝ))) ^ (n - 1) :=
             pow_le_pow_left₀ (by positivity) (by linarith [Real.add_one_le_exp (1 / (n : ℝ))]) _
-        _ = Real.exp (((n - 1 : ℕ) : ℝ) / (n : ℝ)) := by rw [← Real.exp_nat_mul]; congr 1; ring
+        _ = Real.exp (((n - 1 : ℕ) : ℝ) / (n : ℝ)) := by rw [← Real.exp_natCast_mul]; congr 1; ring
         _ ≤ Real.exp 1 := Real.exp_le_exp.mpr ((div_le_one hn_pos).mpr
             (by exact_mod_cast Nat.sub_le n 1))
     rw [Real.exp_neg, show (n : ℝ) / ((n : ℝ) + 1) = (((n : ℝ) + 1) / (n : ℝ))⁻¹ by rw [inv_div],
@@ -858,75 +858,76 @@ theorem exp_neg_one_le_one_add_parkingMarginalDev {n : ℕ} (hn : 1 ≤ n) (j : 
 theorem one_add_parkingMarginalDev_le_two {n : ℕ} (hn : 1 ≤ n) (j : Fin n) :
     1 + parkingMarginalDev n j ≤ 2 := by
   have hle : parkingMarginalDev n j ≤ ((n : ℝ) - 1) / ((n : ℝ) + 1) :=
-    (parkingMarginalDev_antitone n (Nat.zero_le j.1)).trans_eq (parkingMarginalDev_zero hn)
+    (parkingMarginalDev_antitone n (Nat.zero_le j.val)).trans_eq (parkingMarginalDev_zero hn)
   have hlt1 : ((n : ℝ) - 1) / ((n : ℝ) + 1) ≤ 1 := (div_le_one (by positivity)).mpr (by linarith)
   linarith
 
 private theorem parkingMarginalDev_eq_borelTail_sub {n : ℕ} (j : Fin n) :
     parkingMarginalDev n j =
-      (∑' i : ℕ, if j.1 + 1 ≤ i then borelWeight i else 0) -
+      (∑' i : ℕ, if j.val + 1 ≤ i then borelWeight i else 0) -
         2 / ((n : ℝ) + 1) -
-        ∑ i ∈ Finset.Icc 1 j.1, (parkingDelta n i - borelWeight i) := by
+        ∑ i ∈ Finset.Icc 1 j.val, (parkingDelta n i - borelWeight i) := by
   have htel := parkingMarginalDev_eq_zero_sub_sum_delta j
   rw [parkingMarginalDev_zero (Fin.pos j)] at htel
-  have htail : (∑' i : ℕ, if j.1 + 1 ≤ i then borelWeight i else 0) =
-      1 - ∑ i ∈ Finset.Icc 1 j.1, borelWeight i := by
-    have h1 : ∑ i ∈ Finset.range (j.1 + 1), borelWeight i =
-        ∑' i : ℕ, if i < j.1 + 1 then borelWeight i else 0 := by
-      rw [tsum_eq_sum (s := Finset.range (j.1 + 1))]
+  have htail : (∑' i : ℕ, if j.val + 1 ≤ i then borelWeight i else 0) =
+      1 - ∑ i ∈ Finset.Icc 1 j.val, borelWeight i := by
+    have h1 : ∑ i ∈ Finset.range (j.val + 1), borelWeight i =
+        ∑' i : ℕ, if i < j.val + 1 then borelWeight i else 0 := by
+      rw [tsum_eq_sum (s := Finset.range (j.val + 1))]
       · exact Finset.sum_congr rfl fun i hi ↦
           (ite_eq_left_iff.mpr fun h ↦ absurd (Finset.mem_range.mp hi) h).symm
       · intro i hi; exact ite_eq_right_iff.mpr fun h ↦ absurd (Finset.mem_range.mpr h) hi
-    have hpart : (∑ i ∈ Finset.range (j.1 + 1), borelWeight i) +
-        (∑' i : ℕ, if j.1 + 1 ≤ i then borelWeight i else 0) = 1 := by
-      rw [h1, ← (summable_borelWeight_ite (· < j.1 + 1)).tsum_add
-        (summable_borelWeight_ite (j.1 + 1 ≤ ·))]
+    have hpart : (∑ i ∈ Finset.range (j.val + 1), borelWeight i) +
+        (∑' i : ℕ, if j.val + 1 ≤ i then borelWeight i else 0) = 1 := by
+      rw [h1, ← (summable_borelWeight_ite (· < j.val + 1)).tsum_add
+        (summable_borelWeight_ite (j.val + 1 ≤ ·))]
       convert tsum_borelWeight using 1
       congr 1; ext i; split_ifs <;> first | omega | ring
-    rw [sum_range_succ_borelWeight j.1] at hpart; linarith
+    rw [sum_range_succ_borelWeight j.val] at hpart; linarith
   have h0_eq : ((n : ℝ) - 1) / ((n : ℝ) + 1) = 1 - 2 / ((n : ℝ) + 1) := by
     field_simp [(by positivity : (n : ℝ) + 1 ≠ 0)]; ring
   rw [htel, h0_eq, htail, Finset.sum_sub_distrib]; ring
 
 private theorem parkingMarginalDev_first_half_approx :
-    ∃ C > 0, ∀ n : ℕ, 2 ≤ n → ∀ j : Fin n, 2 * j.1 ≤ n + 1 →
-      |parkingMarginalDev n j - Real.sqrt (2 / Real.pi) / Real.sqrt ((j.1 + 1 : ℕ) : ℝ)| ≤
-        C * (((j.1 + 1 : ℕ) : ℝ) ^ (-(3 / 2 : ℝ)) +
-          Real.sqrt ((j.1 + 1 : ℕ) : ℝ) / (n : ℝ)) := by
+    ∃ C > 0, ∀ n : ℕ, 2 ≤ n → ∀ j : Fin n, 2 * j.val ≤ n + 1 →
+      |parkingMarginalDev n j - Real.sqrt (2 / Real.pi) / Real.sqrt ((j.val + 1 : ℕ) : ℝ)| ≤
+        C * (((j.val + 1 : ℕ) : ℝ) ^ (-(3 / 2 : ℝ)) +
+          Real.sqrt ((j.val + 1 : ℕ) : ℝ) / (n : ℝ)) := by
   obtain ⟨C₀, hC₀, htail⟩ := borelWeight_tail_asymptotic
   refine ⟨C₀ + 22, by positivity, fun n hn j h2j ↦ ?_⟩
   have hn_pos : (0 : ℝ) < n := by exact_mod_cast (by omega : 1 ≤ n)
-  have hk_pos : (0 : ℝ) < (j.1 + 1 : ℕ) := by positivity
+  have hk_pos : (0 : ℝ) < (j.val + 1 : ℕ) := by positivity
   rw [parkingMarginalDev_eq_borelTail_sub j,
-    show Real.sqrt (2 / Real.pi) / Real.sqrt ((j.1 + 1 : ℕ) : ℝ) =
-      Real.sqrt (2 / Real.pi) * ((j.1 + 1 : ℕ) : ℝ) ^ (-(1 / 2 : ℝ)) by
+    show Real.sqrt (2 / Real.pi) / Real.sqrt ((j.val + 1 : ℕ) : ℝ) =
+      Real.sqrt (2 / Real.pi) * ((j.val + 1 : ℕ) : ℝ) ^ (-(1 / 2 : ℝ)) by
       rw [rpow_neg_half_eq_inv_sqrt hk_pos, div_eq_mul_inv]]
-  let x : ℝ := ((j.1 + 1 : ℕ) : ℝ) ^ (-(3 / 2 : ℝ))
-  let y : ℝ := Real.sqrt ((j.1 + 1 : ℕ) : ℝ) / (n : ℝ)
-  have ht := htail (j.1 + 1) (Nat.succ_pos j.1)
-  have hd : |∑ i ∈ Finset.Icc 1 j.1, (parkingDelta n i - borelWeight i)| ≤ 20 * y := by
-    have hsq_le : Real.sqrt (j.1 : ℝ) ≤ Real.sqrt ((j.1 + 1 : ℕ) : ℝ) :=
-      Real.sqrt_le_sqrt (by exact_mod_cast Nat.le_succ j.1)
+  let x : ℝ := ((j.val + 1 : ℕ) : ℝ) ^ (-(3 / 2 : ℝ))
+  let y : ℝ := Real.sqrt ((j.val + 1 : ℕ) : ℝ) / (n : ℝ)
+  have ht := htail (j.val + 1) (Nat.succ_pos j.val)
+  have hd : |∑ i ∈ Finset.Icc 1 j.val, (parkingDelta n i - borelWeight i)| ≤ 20 * y := by
+    have hsq_le : Real.sqrt (j.val : ℝ) ≤ Real.sqrt ((j.val + 1 : ℕ) : ℝ) :=
+      Real.sqrt_le_sqrt (by exact_mod_cast Nat.le_succ j.val)
     dsimp only [y]; rw [← mul_div_assoc]
     exact (abs_sum_delta_sub_borelWeight_le hn h2j).trans (by gcongr)
   have h2n : 2 / ((n : ℝ) + 1) ≤ 2 * y := by
-    have hsq1 : (1 : ℝ) ≤ Real.sqrt ((j.1 + 1 : ℕ) : ℝ) := by simp
+    have hsq1 : (1 : ℝ) ≤ Real.sqrt ((j.val + 1 : ℕ) : ℝ) := by simp
     dsimp only [y]; rw [mul_div_assoc', div_le_div_iff₀ (by positivity) hn_pos]; nlinarith
   have htri1 := abs_add_le
-    ((∑' i : ℕ, if j.1 + 1 ≤ i then borelWeight i else 0) -
-      Real.sqrt (2 / Real.pi) * ((j.1 + 1 : ℕ) : ℝ) ^ (-(1 / 2 : ℝ)))
-    (-(2 / ((n : ℝ) + 1)) - ∑ i ∈ Finset.Icc 1 j.1, (parkingDelta n i - borelWeight i))
-  have htri2 : |-(2 / ((n : ℝ) + 1)) - ∑ i ∈ Finset.Icc 1 j.1, (parkingDelta n i - borelWeight i)| ≤
-      2 / ((n : ℝ) + 1) + |∑ i ∈ Finset.Icc 1 j.1, (parkingDelta n i - borelWeight i)| :=
+    ((∑' i : ℕ, if j.val + 1 ≤ i then borelWeight i else 0) -
+      Real.sqrt (2 / Real.pi) * ((j.val + 1 : ℕ) : ℝ) ^ (-(1 / 2 : ℝ)))
+    (-(2 / ((n : ℝ) + 1)) - ∑ i ∈ Finset.Icc 1 j.val, (parkingDelta n i - borelWeight i))
+  have htri2 : |-(2 / ((n : ℝ) +
+      1)) - ∑ i ∈ Finset.Icc 1 j.val, (parkingDelta n i - borelWeight i)| ≤
+      2 / ((n : ℝ) + 1) + |∑ i ∈ Finset.Icc 1 j.val, (parkingDelta n i - borelWeight i)| :=
     (abs_sub _ _).trans_eq (by rw [abs_neg, abs_of_pos (show 0 < 2 / ((n : ℝ) + 1) by positivity)])
   have hCx : C₀ * x ≤ (C₀ + 22) * x := mul_le_mul_of_nonneg_right (by linarith) (by positivity)
   have h22y : 22 * y ≤ (C₀ + 22) * y := mul_le_mul_of_nonneg_right (by linarith) (by positivity)
-  rw [show (∑' i : ℕ, if j.1 + 1 ≤ i then borelWeight i else 0) - 2 / ((n : ℝ) + 1) -
-        (∑ i ∈ Finset.Icc 1 j.1, (parkingDelta n i - borelWeight i)) -
-        Real.sqrt (2 / Real.pi) * ((j.1 + 1 : ℕ) : ℝ) ^ (-(1 / 2 : ℝ)) =
-      ((∑' i : ℕ, if j.1 + 1 ≤ i then borelWeight i else 0) -
-        Real.sqrt (2 / Real.pi) * ((j.1 + 1 : ℕ) : ℝ) ^ (-(1 / 2 : ℝ))) +
-      (-(2 / ((n : ℝ) + 1)) - ∑ i ∈ Finset.Icc 1 j.1, (parkingDelta n i - borelWeight i)) by ring]
+  rw [show (∑' i : ℕ, if j.val + 1 ≤ i then borelWeight i else 0) - 2 / ((n : ℝ) + 1) -
+        (∑ i ∈ Finset.Icc 1 j.val, (parkingDelta n i - borelWeight i)) -
+        Real.sqrt (2 / Real.pi) * ((j.val + 1 : ℕ) : ℝ) ^ (-(1 / 2 : ℝ)) =
+      ((∑' i : ℕ, if j.val + 1 ≤ i then borelWeight i else 0) -
+        Real.sqrt (2 / Real.pi) * ((j.val + 1 : ℕ) : ℝ) ^ (-(1 / 2 : ℝ))) +
+      (-(2 / ((n : ℝ) + 1)) - ∑ i ∈ Finset.Icc 1 j.val, (parkingDelta n i - borelWeight i)) by ring]
   change _ ≤ (C₀ + 22) * (x + y)
   linarith
 
@@ -934,101 +935,101 @@ private theorem parkingMarginalDev_first_half_approx :
 `|g_n(j)| ≤ C / √(min (j + 1) (n - j))` uniformly for all `n ≥ 2` and `j : Fin n`. -/
 theorem abs_parkingMarginalDev_le :
     ∃ C > 0, ∀ n : ℕ, 2 ≤ n → ∀ j : Fin n,
-      |parkingMarginalDev n j| ≤ C / Real.sqrt ((min (j.1 + 1) (n - j.1) : ℕ) : ℝ) := by
+      |parkingMarginalDev n j| ≤ C / Real.sqrt ((min (j.val + 1) (n - j.val) : ℕ) : ℝ) := by
   obtain ⟨C₀, hC₀, happrox⟩ := parkingMarginalDev_first_half_approx
   let C₁ : ℝ := Real.sqrt (2 / Real.pi) + 3 * C₀
   refine ⟨C₁ + 2, by positivity, fun n hn j ↦ ?_⟩
   have hn_pos : (0 : ℝ) < n := by exact_mod_cast (by omega : 1 ≤ n)
-  have hfirst : ∀ k : Fin n, 2 * k.1 ≤ n + 1 →
-      |parkingMarginalDev n k| ≤ C₁ / Real.sqrt ((k.1 + 1 : ℕ) : ℝ) := fun k h2k ↦ by
-    have hk_pos : (0 : ℝ) < (k.1 + 1 : ℕ) := by positivity
-    have hsq_pos : 0 < Real.sqrt ((k.1 + 1 : ℕ) : ℝ) := Real.sqrt_pos.mpr hk_pos
+  have hfirst : ∀ k : Fin n, 2 * k.val ≤ n + 1 →
+      |parkingMarginalDev n k| ≤ C₁ / Real.sqrt ((k.val + 1 : ℕ) : ℝ) := fun k h2k ↦ by
+    have hk_pos : (0 : ℝ) < (k.val + 1 : ℕ) := by positivity
+    have hsq_pos : 0 < Real.sqrt ((k.val + 1 : ℕ) : ℝ) := Real.sqrt_pos.mpr hk_pos
     have ha := happrox n hn k h2k
-    have h1 : ((k.1 + 1 : ℕ) : ℝ) ^ (-(3 / 2 : ℝ)) ≤ 1 / Real.sqrt ((k.1 + 1 : ℕ) : ℝ) := by
+    have h1 : ((k.val + 1 : ℕ) : ℝ) ^ (-(3 / 2 : ℝ)) ≤ 1 / Real.sqrt ((k.val + 1 : ℕ) : ℝ) := by
       rw [rpow_neg_three_halves_eq hk_pos, one_div, inv_le_inv₀ (by positivity) hsq_pos]
-      have : (1 : ℝ) ≤ (k.1 + 1 : ℕ) := by exact_mod_cast Nat.succ_pos k.1
+      have : (1 : ℝ) ≤ (k.val + 1 : ℕ) := by exact_mod_cast Nat.succ_pos k.val
       nlinarith
-    have h2 : Real.sqrt ((k.1 + 1 : ℕ) : ℝ) / (n : ℝ) ≤ 2 / Real.sqrt ((k.1 + 1 : ℕ) : ℝ) := by
+    have h2 : Real.sqrt ((k.val + 1 : ℕ) : ℝ) / (n : ℝ) ≤ 2 / Real.sqrt ((k.val + 1 : ℕ) : ℝ) := by
       rw [div_le_div_iff₀ hn_pos hsq_pos, Real.mul_self_sqrt hk_pos.le]
-      exact_mod_cast (show k.1 + 1 ≤ 2 * n by omega)
+      exact_mod_cast (show k.val + 1 ≤ 2 * n by omega)
     have htri := abs_add_le
-      (parkingMarginalDev n k - Real.sqrt (2 / Real.pi) / Real.sqrt ((k.1 + 1 : ℕ) : ℝ))
-      (Real.sqrt (2 / Real.pi) / Real.sqrt ((k.1 + 1 : ℕ) : ℝ))
+      (parkingMarginalDev n k - Real.sqrt (2 / Real.pi) / Real.sqrt ((k.val + 1 : ℕ) : ℝ))
+      (Real.sqrt (2 / Real.pi) / Real.sqrt ((k.val + 1 : ℕ) : ℝ))
     rw [sub_add_cancel, abs_of_pos
-      (show 0 < Real.sqrt (2 / Real.pi) / Real.sqrt ((k.1 + 1 : ℕ) : ℝ) by positivity)] at htri
-    rw [show C₁ / Real.sqrt ((k.1 + 1 : ℕ) : ℝ) =
-        Real.sqrt (2 / Real.pi) / Real.sqrt ((k.1 + 1 : ℕ) : ℝ) +
-          C₀ * (1 / Real.sqrt ((k.1 + 1 : ℕ) : ℝ) + 2 / Real.sqrt ((k.1 + 1 : ℕ) : ℝ)) by
+      (show 0 < Real.sqrt (2 / Real.pi) / Real.sqrt ((k.val + 1 : ℕ) : ℝ) by positivity)] at htri
+    rw [show C₁ / Real.sqrt ((k.val + 1 : ℕ) : ℝ) =
+        Real.sqrt (2 / Real.pi) / Real.sqrt ((k.val + 1 : ℕ) : ℝ) +
+          C₀ * (1 / Real.sqrt ((k.val + 1 : ℕ) : ℝ) + 2 / Real.sqrt ((k.val + 1 : ℕ) : ℝ)) by
         dsimp only [C₁]; ring]
     nlinarith
-  have hmin_pos : (0 : ℝ) < (min (j.1 + 1) (n - j.1) : ℕ) := by
-    exact_mod_cast Nat.lt_min.mpr ⟨Nat.succ_pos j.1, Nat.sub_pos_of_lt j.2⟩
-  rcases le_or_gt (2 * j.1) (n + 1) with hle | hgt
+  have hmin_pos : (0 : ℝ) < (min (j.val + 1) (n - j.val) : ℕ) := by
+    exact_mod_cast Nat.lt_min.mpr ⟨Nat.succ_pos j.val, Nat.sub_pos_of_lt j.isLt⟩
+  rcases le_or_gt (2 * j.val) (n + 1) with hle | hgt
   · exact (hfirst j hle).trans (div_le_div₀ (by positivity) (by linarith)
       (Real.sqrt_pos.mpr hmin_pos) (Real.sqrt_le_sqrt (by exact_mod_cast Nat.min_le_left _ _)))
-  · let j' : Fin n := ⟨n - j.1, by omega⟩
+  · let j' : Fin n := ⟨n - j.val, by omega⟩
     have hrefl : parkingMarginalDev n j + parkingMarginalDev n j' = -(2 / ((n : ℝ) + 1)) := by
-      rw [← neg_div]; exact parkingMarginalDev_reflection hn (by omega : 1 ≤ j.1) j.2
+      rw [← neg_div]; exact parkingMarginalDev_reflection hn (by omega : 1 ≤ j.val) j.isLt
     have hgn : parkingMarginalDev n j = -parkingMarginalDev n j' - 2 / ((n : ℝ) + 1) := by linarith
     have hf' := hfirst j' (by dsimp only [j']; omega)
-    have hmin_le : ((min (j.1 + 1) (n - j.1) : ℕ) : ℝ) ≤ ((j'.1 + 1 : ℕ) : ℝ) := by
-      exact_mod_cast (Nat.min_le_right (j.1 + 1) (n - j.1)).trans (Nat.le_succ _)
-    have h2term : 2 / ((n : ℝ) + 1) ≤ 2 / Real.sqrt ((min (j.1 + 1) (n - j.1) : ℕ) : ℝ) := by
-      have hge1 : (1 : ℝ) ≤ (min (j.1 + 1) (n - j.1) : ℕ) := by
-        exact_mod_cast Nat.le_min.mpr ⟨Nat.succ_pos j.1, Nat.sub_pos_of_lt j.2⟩
-      have h1 : Real.sqrt ((min (j.1 + 1) (n - j.1) : ℕ) : ℝ) ≤
-          ((min (j.1 + 1) (n - j.1) : ℕ) : ℝ) := by nlinarith [Real.sq_sqrt hmin_pos.le]
-      have h2 : ((min (j.1 + 1) (n - j.1) : ℕ) : ℝ) ≤ (n : ℝ) + 1 := by
-        exact_mod_cast (Nat.min_le_right (j.1 + 1) (n - j.1)).trans (by omega)
+    have hmin_le : ((min (j.val + 1) (n - j.val) : ℕ) : ℝ) ≤ ((j'.val + 1 : ℕ) : ℝ) := by
+      exact_mod_cast (Nat.min_le_right (j.val + 1) (n - j.val)).trans (Nat.le_succ _)
+    have h2term : 2 / ((n : ℝ) + 1) ≤ 2 / Real.sqrt ((min (j.val + 1) (n - j.val) : ℕ) : ℝ) := by
+      have hge1 : (1 : ℝ) ≤ (min (j.val + 1) (n - j.val) : ℕ) := by
+        exact_mod_cast Nat.le_min.mpr ⟨Nat.succ_pos j.val, Nat.sub_pos_of_lt j.isLt⟩
+      have h1 : Real.sqrt ((min (j.val + 1) (n - j.val) : ℕ) : ℝ) ≤
+          ((min (j.val + 1) (n - j.val) : ℕ) : ℝ) := by nlinarith [Real.sq_sqrt hmin_pos.le]
+      have h2 : ((min (j.val + 1) (n - j.val) : ℕ) : ℝ) ≤ (n : ℝ) + 1 := by
+        exact_mod_cast (Nat.min_le_right (j.val + 1) (n - j.val)).trans (by omega)
       exact div_le_div_of_nonneg_left (by norm_num) (Real.sqrt_pos.mpr hmin_pos) (h1.trans h2)
     calc |parkingMarginalDev n j|
         ≤ |-parkingMarginalDev n j'| + |2 / ((n : ℝ) + 1)| := by rw [hgn]; exact abs_sub _ _
       _ = |parkingMarginalDev n j'| + 2 / ((n : ℝ) + 1) := by
           rw [abs_neg, abs_of_pos (show 0 < 2 / ((n : ℝ) + 1) by positivity)]
-      _ ≤ C₁ / Real.sqrt ((j'.1 + 1 : ℕ) : ℝ) +
-            2 / Real.sqrt ((min (j.1 + 1) (n - j.1) : ℕ) : ℝ) := add_le_add hf' h2term
-      _ ≤ C₁ / Real.sqrt ((min (j.1 + 1) (n - j.1) : ℕ) : ℝ) +
-            2 / Real.sqrt ((min (j.1 + 1) (n - j.1) : ℕ) : ℝ) := by gcongr
-      _ = (C₁ + 2) / Real.sqrt ((min (j.1 + 1) (n - j.1) : ℕ) : ℝ) := by ring
+      _ ≤ C₁ / Real.sqrt ((j'.val + 1 : ℕ) : ℝ) +
+            2 / Real.sqrt ((min (j.val + 1) (n - j.val) : ℕ) : ℝ) := add_le_add hf' h2term
+      _ ≤ C₁ / Real.sqrt ((min (j.val + 1) (n - j.val) : ℕ) : ℝ) +
+            2 / Real.sqrt ((min (j.val + 1) (n - j.val) : ℕ) : ℝ) := by gcongr
+      _ = (C₁ + 2) / Real.sqrt ((min (j.val + 1) (n - j.val) : ℕ) : ℝ) := by ring
 
 /-- Pointwise square-root lower bound on `Combinatorics.parkingMarginalDev` in the initial
 window `j + 1 ≤ max 1 ⌊ε * n⌋₊`. -/
 theorem parkingMarginalDev_ge_of_le :
     ∃ c > 0, ∃ ε > 0, ∀ n : ℕ, 2 ≤ n → ∀ j : Fin n,
-      j.1 + 1 ≤ max 1 ⌊ε * (n : ℝ)⌋₊ →
-        c / Real.sqrt ((j.1 + 1 : ℕ) : ℝ) ≤ parkingMarginalDev n j := by
+      j.val + 1 ≤ max 1 ⌊ε * (n : ℝ)⌋₊ →
+        c / Real.sqrt ((j.val + 1 : ℕ) : ℝ) ≤ parkingMarginalDev n j := by
   let c₁ : ℝ := Real.exp (-(1 / 12 : ℝ)) * Real.sqrt (2 / Real.pi)
   have hc₁ : 0 < c₁ := by positivity
   let ε : ℝ := min (1 / 2) (c₁ / 44)
   refine ⟨min (1 / 3) (c₁ / 2), lt_min (by norm_num) (by positivity),
     ε, lt_min (by norm_num) (by positivity), fun n hn j hj ↦ ?_⟩
   have hn_pos : (0 : ℝ) < n := by exact_mod_cast (by omega : 1 ≤ n)
-  rcases Nat.eq_zero_or_pos j.1 with hj0 | hjpos
+  rcases Nat.eq_zero_or_pos j.val with hj0 | hjpos
   · rw [show j = ⟨0, by omega⟩ from Fin.ext hj0, parkingMarginalDev_zero (by omega)]
     have hn2R : (2 : ℝ) ≤ n := by exact_mod_cast hn
     have hge : (1 / 3 : ℝ) ≤ ((n : ℝ) - 1) / ((n : ℝ) + 1) := by
       rw [div_le_div_iff₀ (by norm_num) (by positivity)]; linarith
     simpa [hj0] using (min_le_left (1 / 3 : ℝ) (c₁ / 2)).trans hge
-  · have hj_le_floor : j.1 + 1 ≤ ⌊ε * (n : ℝ)⌋₊ := by
+  · have hj_le_floor : j.val + 1 ≤ ⌊ε * (n : ℝ)⌋₊ := by
       rcases max_choice 1 ⌊ε * (n : ℝ)⌋₊ with hmax | hmax <;> [rw [hmax] at hj; rwa [hmax] at hj]
       omega
-    have hkj : ((j.1 + 1 : ℕ) : ℝ) ≤ ε * (n : ℝ) :=
+    have hkj : ((j.val + 1 : ℕ) : ℝ) ≤ ε * (n : ℝ) :=
       (Nat.le_floor_iff (by positivity)).mp hj_le_floor
-    have h2j : 2 * j.1 ≤ n + 1 := by
-      have h1 : ((j.1 + 1 : ℕ) : ℝ) ≤ (1 / 2 : ℝ) * (n : ℝ) :=
+    have h2j : 2 * j.val ≤ n + 1 := by
+      have h1 : ((j.val + 1 : ℕ) : ℝ) ≤ (1 / 2 : ℝ) * (n : ℝ) :=
         hkj.trans (mul_le_mul_of_nonneg_right (min_le_left _ _) hn_pos.le)
-      have h2 : 2 * (j.1 + 1) ≤ n := by
-        exact_mod_cast (show ((2 * (j.1 + 1) : ℕ) : ℝ) ≤ n by push_cast at h1 ⊢; linarith)
+      have h2 : 2 * (j.val + 1) ≤ n := by
+        exact_mod_cast (show ((2 * (j.val + 1) : ℕ) : ℝ) ≤ n by push_cast at h1 ⊢; linarith)
       omega
-    have htail_ge : c₁ / Real.sqrt ((j.1 + 1 : ℕ) : ℝ) ≤
-        ∑' i : ℕ, if j.1 + 1 ≤ i then borelWeight i else 0 := by
+    have htail_ge : c₁ / Real.sqrt ((j.val + 1 : ℕ) : ℝ) ≤
+        ∑' i : ℕ, if j.val + 1 ≤ i then borelWeight i else 0 := by
       have htel := (hasSum_telescoping_rpow (p := 1 / 2)
-        (by norm_num) (Nat.succ_pos j.1)).mul_left c₁
+        (by norm_num) (Nat.succ_pos j.val)).mul_left c₁
       have hpt : ∀ i : ℕ,
-          c₁ * (if j.1 + 1 ≤ i then (i : ℝ) ^ (-(1 / 2 : ℝ)) - ((i + 1 : ℕ) : ℝ) ^ (-(1 / 2 : ℝ))
-            else 0) ≤ if j.1 + 1 ≤ i then borelWeight i else 0 := fun i ↦ by
+          c₁ * (if j.val + 1 ≤ i then (i : ℝ) ^ (-(1 / 2 : ℝ)) - ((i + 1 : ℕ) : ℝ) ^ (-(1 / 2 : ℝ))
+            else 0) ≤ if j.val + 1 ≤ i then borelWeight i else 0 := fun i ↦ by
         split_ifs with hji
-        · have hi1 : 1 ≤ i := le_trans (Nat.succ_pos j.1) hji
+        · have hi1 : 1 ≤ i := le_trans (Nat.succ_pos j.val) hji
           have hexp_ge : Real.exp (-(1 / 12 : ℝ)) ≤ Real.exp (-(1 / (12 * (i : ℝ)))) := by
             refine Real.exp_le_exp.mpr ?_
             have : (1 : ℝ) ≤ i := by exact_mod_cast hi1
@@ -1050,34 +1051,34 @@ theorem parkingMarginalDev_ge_of_le :
                 linarith
             _ ≤ borelWeight i := (stirling_mul_exp_lt_borelWeight hi1).le
         · simp
-      have hts := htel.summable.tsum_le_tsum hpt (summable_borelWeight_ite (j.1 + 1 ≤ ·))
+      have hts := htel.summable.tsum_le_tsum hpt (summable_borelWeight_ite (j.val + 1 ≤ ·))
       rwa [htel.tsum_eq, rpow_neg_half_eq_inv_sqrt (by positivity), ← div_eq_mul_inv] at hts
     rw [parkingMarginalDev_eq_borelTail_sub j]
-    have hsq_pos : 0 < Real.sqrt ((j.1 + 1 : ℕ) : ℝ) := Real.sqrt_pos.mpr (by positivity)
-    have hk_le_sq : Real.sqrt ((j.1 + 1 : ℕ) : ℝ) / (n : ℝ) ≤
-        ε / Real.sqrt ((j.1 + 1 : ℕ) : ℝ) := by
+    have hsq_pos : 0 < Real.sqrt ((j.val + 1 : ℕ) : ℝ) := Real.sqrt_pos.mpr (by positivity)
+    have hk_le_sq : Real.sqrt ((j.val + 1 : ℕ) : ℝ) / (n : ℝ) ≤
+        ε / Real.sqrt ((j.val + 1 : ℕ) : ℝ) := by
       rw [div_le_div_iff₀ hn_pos hsq_pos, Real.mul_self_sqrt (Nat.cast_nonneg _)]; exact hkj
-    have h2n : 2 / ((n : ℝ) + 1) ≤ 2 * ε / Real.sqrt ((j.1 + 1 : ℕ) : ℝ) := by
-      have hsq1 : (1 : ℝ) ≤ Real.sqrt ((j.1 + 1 : ℕ) : ℝ) := by simp
-      have h1 : 2 / ((n : ℝ) + 1) ≤ 2 * (Real.sqrt ((j.1 + 1 : ℕ) : ℝ) / (n : ℝ)) := by
+    have h2n : 2 / ((n : ℝ) + 1) ≤ 2 * ε / Real.sqrt ((j.val + 1 : ℕ) : ℝ) := by
+      have hsq1 : (1 : ℝ) ≤ Real.sqrt ((j.val + 1 : ℕ) : ℝ) := by simp
+      have h1 : 2 / ((n : ℝ) + 1) ≤ 2 * (Real.sqrt ((j.val + 1 : ℕ) : ℝ) / (n : ℝ)) := by
         rw [mul_div_assoc', div_le_div_iff₀ (by positivity) hn_pos]; nlinarith
       exact (h1.trans (mul_le_mul_of_nonneg_left hk_le_sq (by norm_num))).trans_eq (by ring)
-    have hd' : ∑ i ∈ Finset.Icc 1 j.1, (parkingDelta n i - borelWeight i) ≤
-        20 * ε / Real.sqrt ((j.1 + 1 : ℕ) : ℝ) := by
-      have hsq_le : Real.sqrt (j.1 : ℝ) ≤ Real.sqrt ((j.1 + 1 : ℕ) : ℝ) :=
-        Real.sqrt_le_sqrt (by exact_mod_cast Nat.le_succ j.1)
-      have hd : |∑ i ∈ Finset.Icc 1 j.1, (parkingDelta n i - borelWeight i)| ≤
-          20 * (Real.sqrt ((j.1 + 1 : ℕ) : ℝ) / (n : ℝ)) := by
+    have hd' : ∑ i ∈ Finset.Icc 1 j.val, (parkingDelta n i - borelWeight i) ≤
+        20 * ε / Real.sqrt ((j.val + 1 : ℕ) : ℝ) := by
+      have hsq_le : Real.sqrt (j.val : ℝ) ≤ Real.sqrt ((j.val + 1 : ℕ) : ℝ) :=
+        Real.sqrt_le_sqrt (by exact_mod_cast Nat.le_succ j.val)
+      have hd : |∑ i ∈ Finset.Icc 1 j.val, (parkingDelta n i - borelWeight i)| ≤
+          20 * (Real.sqrt ((j.val + 1 : ℕ) : ℝ) / (n : ℝ)) := by
         rw [← mul_div_assoc]; exact (abs_sum_delta_sub_borelWeight_le hn h2j).trans (by gcongr)
       exact ((le_abs_self _).trans hd |>.trans
         (mul_le_mul_of_nonneg_left hk_le_sq (by norm_num))).trans_eq (by ring)
     have hε_c : 22 * ε ≤ c₁ / 2 := by linarith [min_le_right (1 / 2 : ℝ) (c₁ / 44)]
-    have hgoal : min (1 / 3) (c₁ / 2) / Real.sqrt ((j.1 + 1 : ℕ) : ℝ) ≤
-        (c₁ - 22 * ε) / Real.sqrt ((j.1 + 1 : ℕ) : ℝ) :=
+    have hgoal : min (1 / 3) (c₁ / 2) / Real.sqrt ((j.val + 1 : ℕ) : ℝ) ≤
+        (c₁ - 22 * ε) / Real.sqrt ((j.val + 1 : ℕ) : ℝ) :=
       div_le_div_of_nonneg_right ((min_le_right _ _).trans (by linarith)) hsq_pos.le
-    linarith [show (c₁ - 22 * ε) / Real.sqrt ((j.1 + 1 : ℕ) : ℝ) =
-      c₁ / Real.sqrt ((j.1 + 1 : ℕ) : ℝ) - 2 * ε / Real.sqrt ((j.1 + 1 : ℕ) : ℝ) -
-        20 * ε / Real.sqrt ((j.1 + 1 : ℕ) : ℝ) by ring]
+    linarith [show (c₁ - 22 * ε) / Real.sqrt ((j.val + 1 : ℕ) : ℝ) =
+      c₁ / Real.sqrt ((j.val + 1 : ℕ) : ℝ) - 2 * ε / Real.sqrt ((j.val + 1 : ℕ) : ℝ) -
+        20 * ε / Real.sqrt ((j.val + 1 : ℕ) : ℝ) by ring]
 
 private theorem sum_inv_sq_le (n : ℕ) :
     ∑ k ∈ Finset.Icc 1 n, (1 : ℝ) / ((k : ℝ) ^ 2) ≤ 2 := by
@@ -1143,10 +1144,10 @@ private theorem abs_parkingMarginalDev_le_one {n : ℕ} (hn : 1 ≤ n) (j : Fin 
   rw [abs_le]; exact ⟨by linarith [Real.exp_nonneg (-1 : ℝ)], by linarith⟩
 
 private theorem sum_sq_first_half_approx {C₀ : ℝ} (hC₀ : 0 < C₀)
-    (happrox : ∀ n : ℕ, 2 ≤ n → ∀ j : Fin n, 2 * j.1 ≤ n + 1 →
-      |parkingMarginalDev n j - Real.sqrt (2 / Real.pi) / Real.sqrt ((j.1 + 1 : ℕ) : ℝ)| ≤
-        C₀ * (((j.1 + 1 : ℕ) : ℝ) ^ (-(3 / 2 : ℝ)) +
-          Real.sqrt ((j.1 + 1 : ℕ) : ℝ) / (n : ℝ)))
+    (happrox : ∀ n : ℕ, 2 ≤ n → ∀ j : Fin n, 2 * j.val ≤ n + 1 →
+      |parkingMarginalDev n j - Real.sqrt (2 / Real.pi) / Real.sqrt ((j.val + 1 : ℕ) : ℝ)| ≤
+        C₀ * (((j.val + 1 : ℕ) : ℝ) ^ (-(3 / 2 : ℝ)) +
+          Real.sqrt ((j.val + 1 : ℕ) : ℝ) / (n : ℝ)))
     {n : ℕ} (hn : 2 ≤ n) :
     |(∑ k ∈ Finset.range (n / 2),
         if hk : k < n then (parkingMarginalDev n ⟨k, hk⟩) ^ 2 else 0) -
@@ -1329,7 +1330,7 @@ theorem sum_sq_parkingMarginalDev_sub_log_le :
   have hsum_all : ∑ j : Fin n, (parkingMarginalDev n j) ^ 2 =
       (∑ k ∈ Finset.range (n / 2), f k) + (∑ k ∈ Finset.Ico (n / 2) n, f k) := by
     have h1 : ∑ j : Fin n, (parkingMarginalDev n j) ^ 2 = ∑ k ∈ Finset.range n, f k := by
-      rw [← Fin.sum_univ_eq_sum_range]; exact Finset.sum_congr rfl fun j _ ↦ by simp [f, j.2]
+      rw [← Fin.sum_univ_eq_sum_range]; exact Finset.sum_congr rfl fun j _ ↦ by simp [f, j.isLt]
     rw [h1, Finset.sum_range_add_sum_Ico f (Nat.div_le_self n 2)]
   rw [hsum_all, show (∑ k ∈ Finset.range (n / 2), f k) + (∑ k ∈ Finset.Ico (n / 2) n, f k) -
         (4 / Real.pi) * Real.log (n : ℝ) =
@@ -1382,30 +1383,33 @@ theorem sum_abs_cube_parkingMarginalDev_le :
   obtain ⟨C₁, hC₁, hpt⟩ := abs_parkingMarginalDev_le
   refine ⟨6 * C₁ ^ 3, by positivity, fun n hn ↦ ?_⟩
   have hterm : ∀ j : Fin n, |parkingMarginalDev n j| ^ 3 ≤
-      C₁ ^ 3 * (((j.1 + 1 : ℕ) : ℝ) ^ (-(3 / 2 : ℝ)) + ((n - j.1 : ℕ) : ℝ) ^ (-(3 / 2 : ℝ))) := by
+      C₁ ^ 3 * (((j.val + 1 : ℕ) : ℝ) ^ (-(3 / 2 : ℝ)) +
+          ((n - j.val : ℕ) : ℝ) ^ (-(3 / 2 : ℝ))) := by
     intro j
-    have hm_pos : (0 : ℝ) < (min (j.1 + 1) (n - j.1) : ℕ) := by
-      exact_mod_cast Nat.lt_min.mpr ⟨Nat.succ_pos j.1, Nat.sub_pos_of_lt j.2⟩
+    have hm_pos : (0 : ℝ) < (min (j.val + 1) (n - j.val) : ℕ) := by
+      exact_mod_cast Nat.lt_min.mpr ⟨Nat.succ_pos j.val, Nat.sub_pos_of_lt j.isLt⟩
     have hpow := pow_le_pow_left₀ (abs_nonneg _) (hpt n hn j) 3
-    have hsq3 : (Real.sqrt ((min (j.1 + 1) (n - j.1) : ℕ) : ℝ)) ^ 3 =
-        ((min (j.1 + 1) (n - j.1) : ℕ) : ℝ) * Real.sqrt ((min (j.1 + 1) (n - j.1) : ℕ) : ℝ) := by
+    have hsq3 : (Real.sqrt ((min (j.val + 1) (n - j.val) : ℕ) : ℝ)) ^ 3 =
+        ((min (j.val + 1) (n - j.val) : ℕ) : ℝ) * Real.sqrt ((min (j.val +
+            1) (n - j.val) : ℕ) : ℝ) := by
       rw [pow_succ', Real.sq_sqrt hm_pos.le]; ring
     rw [div_pow, hsq3, div_eq_mul_inv, ← rpow_neg_three_halves_eq hm_pos] at hpow
-    have hmin_bound : ((min (j.1 + 1) (n - j.1) : ℕ) : ℝ) ^ (-(3 / 2 : ℝ)) ≤
-        ((j.1 + 1 : ℕ) : ℝ) ^ (-(3 / 2 : ℝ)) + ((n - j.1 : ℕ) : ℝ) ^ (-(3 / 2 : ℝ)) := by
-      rcases min_choice (j.1 + 1) (n - j.1) with hmin | hmin <;> rw [hmin]
+    have hmin_bound : ((min (j.val + 1) (n - j.val) : ℕ) : ℝ) ^ (-(3 / 2 : ℝ)) ≤
+        ((j.val + 1 : ℕ) : ℝ) ^ (-(3 / 2 : ℝ)) + ((n - j.val : ℕ) : ℝ) ^ (-(3 / 2 : ℝ)) := by
+      rcases min_choice (j.val + 1) (n - j.val) with hmin | hmin <;> rw [hmin]
       · exact le_add_of_nonneg_right (by positivity)
       · exact le_add_of_nonneg_left (by positivity)
     exact hpow.trans (mul_le_mul_of_nonneg_left hmin_bound (by positivity))
-  have hs1 : ∑ j : Fin n, ((j.1 + 1 : ℕ) : ℝ) ^ (-(3 / 2 : ℝ)) =
+  have hs1 : ∑ j : Fin n, ((j.val + 1 : ℕ) : ℝ) ^ (-(3 / 2 : ℝ)) =
       ∑ k ∈ Finset.Icc 1 n, (k : ℝ) ^ (-(3 / 2 : ℝ)) :=
-    Finset.sum_bij (fun j _ ↦ j.1 + 1) (fun j _ ↦ Finset.mem_Icc.mpr ⟨Nat.succ_pos j.1, j.2⟩)
+    Finset.sum_bij (fun j _ ↦ j.val + 1) (fun j _ ↦ Finset.mem_Icc.mpr ⟨Nat.succ_pos j.val, j.isLt⟩)
       (fun _ _ _ _ h ↦ Fin.ext (Nat.succ.inj h))
       (fun k hk ↦ ⟨⟨k - 1, by have := Finset.mem_Icc.mp hk; omega⟩, Finset.mem_univ _,
         by have := Finset.mem_Icc.mp hk; dsimp only; omega⟩) (fun _ _ ↦ rfl)
-  have hs2 : ∑ j : Fin n, ((n - j.1 : ℕ) : ℝ) ^ (-(3 / 2 : ℝ)) =
+  have hs2 : ∑ j : Fin n, ((n - j.val : ℕ) : ℝ) ^ (-(3 / 2 : ℝ)) =
       ∑ k ∈ Finset.Icc 1 n, (k : ℝ) ^ (-(3 / 2 : ℝ)) :=
-    Finset.sum_bij (fun j _ ↦ n - j.1) (fun j _ ↦ Finset.mem_Icc.mpr ⟨by omega, Nat.sub_le n j.1⟩)
+    Finset.sum_bij (fun j _ ↦ n -
+        j.val) (fun j _ ↦ Finset.mem_Icc.mpr ⟨by omega, Nat.sub_le n j.val⟩)
       (fun j₁ _ j₂ _ h ↦ Fin.ext (by omega))
       (fun k hk ↦ ⟨⟨n - k, by have := Finset.mem_Icc.mp hk; omega⟩, Finset.mem_univ _,
         by have := Finset.mem_Icc.mp hk; dsimp only; omega⟩) (fun _ _ ↦ rfl)

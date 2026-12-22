@@ -79,6 +79,12 @@ extending `PaperLib.ContinuousLinearMap.IsNormAttaining` from
   `PaperLib.Isometry.isAbsolutelyMinimumAttaining`,
   `PaperLib.ContinuousLinearMap.isAbsolutelyNormAttaining_of_finiteDimensional`,
   `PaperLib.ContinuousLinearMap.isAbsolutelyMinimumAttaining_of_finiteDimensional`.
+
+## References
+
+* G. Ramesh, Shanola S. Sequeira, *Representation and normality of Hyponormal operators in the
+  closure of $\mathcal{AN}$-operators*, arXiv:2208.06574 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -837,9 +843,9 @@ theorem IsAbsolutelyNormAttaining.comp_subtypeL {T : E →L[𝕜] F}
   have hnorm : ‖(T ∘L N.subtypeL) ∘L W.subtypeL‖ = ‖T ∘L M.subtypeL‖ := by
     refine le_antisymm
       (opNorm_le_bound _ (norm_nonneg _) fun w ↦
-        (T ∘L M.subtypeL).le_opNorm ⟨(w.1 : E), ⟨w.1, w.2, rfl⟩⟩)
+        (T ∘L M.subtypeL).le_opNorm ⟨(w.val : E), ⟨w.val, w.property, rfl⟩⟩)
       (opNorm_le_bound _ (norm_nonneg _) fun m ↦ ?_)
-    obtain ⟨w, hwW, hwm⟩ := m.2
+    obtain ⟨w, hwW, hwm⟩ := m.property
     have hwm' : (w : E) = (m : E) := hwm
     have h1 := ((T ∘L N.subtypeL) ∘L W.subtypeL).le_opNorm ⟨w, hwW⟩
     have hnm : ‖(⟨w, hwW⟩ : W)‖ = ‖m‖ := by
@@ -848,7 +854,7 @@ theorem IsAbsolutelyNormAttaining.comp_subtypeL {T : E →L[𝕜] F}
       change T (w : E) = T (m : E); rw [hwm']
     rwa [hnm, htm] at h1
   rw [isNormAttaining_iff] at hTM ⊢
-  obtain ⟨m, hm_le, hTm⟩ := hTM; obtain ⟨w, hwW, hwm⟩ := m.2
+  obtain ⟨m, hm_le, hTm⟩ := hTM; obtain ⟨w, hwW, hwm⟩ := m.property
   have hwm' : (w : E) = (m : E) := hwm
   refine ⟨⟨w, hwW⟩, ?_, ?_⟩
   · change ‖(w : E)‖ ≤ 1
@@ -889,7 +895,7 @@ theorem IsAbsolutelyMinimumAttaining.comp_subtypeL {T : E →L[𝕜] F}
   have hm : minimumModulus ((T ∘L N.subtypeL) ∘L W.subtypeL) =
       minimumModulus (T ∘L M.subtypeL) := by
     refine le_antisymm ?_ ?_
-    · rw [le_minimumModulus_iff]; intro m; obtain ⟨w, hwW, hwm⟩ := m.2
+    · rw [le_minimumModulus_iff]; intro m; obtain ⟨w, hwW, hwm⟩ := m.property
       have hwm' : (w : E) = (m : E) := hwm
       have h1 := minimumModulus_mul_norm_le_norm_apply ((T ∘L N.subtypeL) ∘L W.subtypeL)
         ⟨w, hwW⟩
@@ -900,9 +906,9 @@ theorem IsAbsolutelyMinimumAttaining.comp_subtypeL {T : E →L[𝕜] F}
       rwa [hnm, htm] at h1
     · rw [le_minimumModulus_iff]; intro w
       exact minimumModulus_mul_norm_le_norm_apply (T ∘L M.subtypeL)
-        ⟨(w.1 : E), ⟨w.1, w.2, rfl⟩⟩
+        ⟨(w.val : E), ⟨w.val, w.property, rfl⟩⟩
   rw [isMinimumAttaining_iff] at hTM ⊢
-  obtain ⟨m, hm1, hTm⟩ := hTM; obtain ⟨w, hwW, hwm⟩ := m.2
+  obtain ⟨m, hm1, hTm⟩ := hTM; obtain ⟨w, hwW, hwm⟩ := m.property
   have hwm' : (w : E) = (m : E) := hwm
   refine ⟨⟨w, hwW⟩, ?_, ?_⟩
   · change ‖(w : E)‖ = 1
@@ -991,7 +997,7 @@ variable {𝕜 E F : Type*} [RCLike 𝕜]
 /-- Every continuous linear isometry is absolutely norm-attaining. -/
 theorem Isometry.isAbsolutelyNormAttaining {T : E →L[𝕜] F} (hT : Isometry T) :
     ContinuousLinearMap.IsAbsolutelyNormAttaining T :=
-  fun _ _ _ ↦ Isometry.isNormAttaining (hT.comp isometry_subtype_coe)
+  fun _ _ _ ↦ Isometry.isNormAttaining (hT.comp isometry_subtypeVal)
 
 /-- Every continuous linear isometry is absolutely minimum-attaining. -/
 theorem Isometry.isAbsolutelyMinimumAttaining {T : E →L[𝕜] F} (hT : Isometry T) :

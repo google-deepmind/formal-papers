@@ -37,6 +37,11 @@ $\mathbb{Z}$-graded retracts over a field together with their graded depths and 
   `MvPolynomial.GradedAlgRetract.mvPolyGradedDepth_retractModule_zGradedPiece`,
   `MvPolynomial.GradedAlgRetract.finrank_piece_zGradedPiece`: classification, graded depth, and
   graded piece dimensions of $\mathbb{Z}$-graded $K$-algebra retracts.
+
+## References
+
+* Adrian Popescu, *An algorithm to compute the Hilbert depth*, arXiv:1307.6084 (2013) (source
+  licensed under CC-PDDC).
 -/
 
 @[expose] public section
@@ -82,7 +87,8 @@ lemma subalgebra_def (ρ : GradedAlgRetract ℛ) : ρ.subalgebra = ρ.endomorphi
   exact ⟨fun ⟨y, hy⟩ ↦ hy ▸ ρ.endomorphism_endomorphism y, fun hx ↦ ⟨x, hx⟩⟩
 
 @[simp, grind =] theorem endomorphism_coe_subalgebra (ρ : GradedAlgRetract ℛ)
-    (x : ρ.subalgebra) : ρ.endomorphism (x : MvPolynomial σ K) = x := mem_subalgebra_iff.mp x.2
+    (x : ρ.subalgebra) : ρ.endomorphism (x : MvPolynomial σ K) = x :=
+        mem_subalgebra_iff.mp x.property
 
 /-- Construct a `GradedAlgRetract ℛ` from an external $G$-graded $K$-algebra `(A, 𝒜)` equipped with
 homogeneous section `ι` and retraction `π` satisfying `π.comp ι = AlgHom.id K A`. -/
@@ -107,10 +113,10 @@ noncomputable def subalgebraEquivOfSectionRetraction {A : Type*} [CommSemiring A
     change ι ((π.comp ι) a) = ι a; rw [hπι, AlgHom.id_apply]⟩
   invFun y := π (y : MvPolynomial σ K)
   left_inv a := AlgHom.congr_fun hπι a
-  right_inv y := Subtype.ext (mem_subalgebra_iff.mp y.2)
+  right_inv y := Subtype.ext (mem_subalgebra_iff.mp y.property)
   map_mul' _ _ := Subtype.ext (map_mul ι _ _)
   map_add' _ _ := Subtype.ext (map_add ι _ _)
-  commutes' c := Subtype.ext (ι.commutes c)
+  map_smul' c a := Subtype.ext (map_smul ι c a)
 
 /-- Coarsen a $\mathbb{Z}^\sigma$-graded algebra retract to a $\mathbb{Z}$-graded retract. -/
 noncomputable def coarsen (ρ : GradedAlgRetract (multigradedPiece K σ)) :
@@ -118,12 +124,9 @@ noncomputable def coarsen (ρ : GradedAlgRetract (multigradedPiece K σ)) :
   endomorphism := ρ.endomorphism
   idem := ρ.idem
   map_mem d x hx := by
-    rw [← coarsenMultigradedPiece_multigradedPiece K σ, coarsenMultigradedPiece_apply,
-      iSup_subtype'] at hx ⊢
-    refine Submodule.iSup_induction
-      (fun a : {a : σ →₀ ℤ // totalIntDegree a = d} ↦ multigradedPiece K σ a.1)
-      (motive := fun y ↦ ρ.endomorphism y ∈ _) hx
-      (fun ⟨a, ha⟩ _ hy ↦ Submodule.mem_iSup_of_mem ⟨a, ha⟩ (ρ.map_mem a hy))
+    rw [← coarsenMultigradedPiece_multigradedPiece K σ] at hx ⊢
+    exact TauCeti.coarsenGrading_induction hx
+      (fun a ha _ hy ↦ ha ▸ TauCeti.mem_coarsenGrading_of_mem totalIntDegree (ρ.map_mem a hy))
       (by simp) (fun _ _ h₁ h₂ ↦ by rw [map_add]; exact Submodule.add_mem _ h₁ h₂)
 
 end Semiring
@@ -188,7 +191,7 @@ noncomputable instance instModuleKRetractModule (ρ : GradedAlgRetract ℛ) :
 noncomputable instance instModuleMvPolynomialRetractModule (ρ : GradedAlgRetract ℛ) :
     Module (MvPolynomial σ K) ρ.RetractModule where
   smul f y := ⟨⟨ρ.endomorphism f * (y.val : MvPolynomial σ K),
-    ρ.subalgebra.mul_mem ⟨f, rfl⟩ y.val.2⟩⟩
+    ρ.subalgebra.mul_mem ⟨f, rfl⟩ y.val.property⟩⟩
   one_smul y := RetractModule.ext <| Subtype.ext <| by
     change ρ.endomorphism 1 * (y.val : MvPolynomial σ K) = y.val; simp
   mul_smul f g y := RetractModule.ext <| Subtype.ext <| by
@@ -323,7 +326,7 @@ theorem monomial_coeff_mem_weightedHomogeneousSubmodule {K σ G : Type*} [CommSe
   classical
   rw [mem_weightedHomogeneousSubmodule] at hp ⊢; intro β hβ
   rw [coeff_monomial] at hβ
-  by_cases hβα : α = β
+  by_cases hβα : β = α
   · subst hβα; exact hp (by simpa using hβ)
   · simp [hβα] at hβ
 
@@ -412,7 +415,7 @@ theorem ker_coordGradedAlgRetract_endomorphism {K σ G : Type*} [CommRing K] [Ad
       · rw [hφ_mon α, ite_eq_left_iff.mpr fun hnot ↦ absurd hsub hnot, coeff_monomial,
           ite_eq_left_iff.mpr fun hne ↦ absurd rfl hne]
       · intro β _ hβα; rw [hφ_mon β]; split_ifs
-        · rw [coeff_monomial, ite_eq_right_iff.mpr fun heq ↦ absurd heq hβα]
+        · rw [coeff_monomial, ite_eq_right_iff.mpr fun heq ↦ absurd heq.symm hβα]
         · simp
       · exact fun hnot ↦ absurd hα hnot
     have hp0 : φ p = 0 := RingHom.mem_ker.mp hp
@@ -621,7 +624,7 @@ endomorphism of `zGradedPiece K σ 1`. -/
 noncomputable def linearPart {K σ : Type*} [CommSemiring K]
     (ρ : GradedAlgRetract (zGradedPiece K σ)) : zGradedPiece K σ 1 →ₗ[K] zGradedPiece K σ 1 :=
   (ρ.endomorphism.toLinearMap.comp (zGradedPiece K σ 1).subtype).codRestrict
-    (zGradedPiece K σ 1) fun x ↦ ρ.map_mem 1 x.2
+    (zGradedPiece K σ 1) fun x ↦ ρ.map_mem 1 x.property
 
 @[simp, grind =] theorem coe_linearPart_apply {K σ : Type*} [CommSemiring K]
     (ρ : GradedAlgRetract (zGradedPiece K σ)) (x : zGradedPiece K σ 1) :
@@ -630,7 +633,7 @@ noncomputable def linearPart {K σ : Type*} [CommSemiring K]
 /-- `ρ.linearPart` is idempotent: `ρ.linearPart ∘ₗ ρ.linearPart = ρ.linearPart`. -/
 theorem linearPart_comp_self {K σ : Type*} [CommSemiring K]
     (ρ : GradedAlgRetract (zGradedPiece K σ)) : ρ.linearPart ∘ₗ ρ.linearPart = ρ.linearPart :=
-  LinearMap.ext fun x ↦ Subtype.ext (ρ.endomorphism_endomorphism x.1)
+  LinearMap.ext fun x ↦ Subtype.ext (ρ.endomorphism_endomorphism x.val)
 
 /-- Rank `Module.finrank K (LinearMap.range ρ.linearPart)` of a $\mathbb{Z}$-graded retract `ρ`. -/
 noncomputable def zRank {K σ : Type*} [CommSemiring K]
@@ -710,11 +713,11 @@ theorem exists_zGradedAlgEquiv_coordGradedAlgRetract [Fintype σ]
     refine ⟨fun hp ↦ ?_, fun hp ↦ ?_⟩
     · rw [zGradedPiece_def, mem_weightedHomogeneousSubmodule] at hp ⊢
       exact IsWeightedHomogeneous.aeval hp fun t ↦
-        (mem_weightedHomogeneousSubmodule K _ _ _).mp ((bR₁ t).2)
+        (mem_weightedHomogeneousSubmodule K _ _ _).mp ((bR₁ t).property)
     · have hp' : Φ.symm (Φ p) ∈ zGradedPiece K τ d := by
         rw [zGradedPiece_def, mem_weightedHomogeneousSubmodule] at hp ⊢
         exact IsWeightedHomogeneous.aeval hp fun i ↦
-          (mem_weightedHomogeneousSubmodule K _ _ _).mp (L.symm (bσ i)).2
+          (mem_weightedHomogeneousSubmodule K _ _ _).mp (L.symm (bσ i)).property
       simpa using hp'
   have hΦ_𝔪 : (coordVarIdeal K (Set.univ : Set τ)).map Φ.toRingHom =
       coordVarIdeal K (Set.univ : Set σ) := by
@@ -745,7 +748,7 @@ theorem exists_zGradedAlgEquiv_coordGradedAlgRetract [Fintype σ]
           ((bIm.prod bKer) (Sum.inl j)) = (bIm j : R₁)
       rw [Submodule.coe_prodEquivOfIsCompl', Module.Basis.prod_apply_inl_fst,
         Module.Basis.prod_apply_inl_snd, Submodule.coe_zero, add_zero]
-    obtain ⟨w, hw⟩ := (bIm j).2
+    obtain ⟨w, hw⟩ := (bIm j).property
     have hfix : ρ.endomorphism ((bIm j : R₁) : MvPolynomial σ K) = (bIm j : R₁) := by
       change (ρ.linearPart (bIm j : R₁) : MvPolynomial σ K) = (bIm j : R₁)
       rw [← hw]; exact congrArg Subtype.val (LinearMap.congr_fun ρ.linearPart_comp_self w)
@@ -759,7 +762,7 @@ theorem exists_zGradedAlgEquiv_coordGradedAlgRetract [Fintype σ]
         Module.Basis.prod_apply_inr_snd, Submodule.coe_zero, zero_add]
     have hzero : ρ.endomorphism ((bKer j : R₁) : MvPolynomial σ K) = 0 := by
       change (ρ.linearPart (bKer j : R₁) : MvPolynomial σ K) = 0
-      rw [LinearMap.mem_ker.mp (bKer j).2, Submodule.coe_zero]
+      rw [LinearMap.mem_ker.mp (bKer j).property, Submodule.coe_zero]
     have hnot_inr : (Sum.inr j : τ) ∉ Finset.univ.map Function.Embedding.inl := by simp
     rw [coordGradedAlgRetract_X_of_notMem _ hnot_inr, map_zero, hΦX, hb, hzero]
 
@@ -800,7 +803,7 @@ instance instModuleFinitePieceZGraded [Finite σ] (ρ : GradedAlgRetract (zGrade
     (d : ℤ) : Module.Finite K (ρ.piece d) :=
   Module.Finite.of_injective
     ((ρ.valLinearMap.comp (ρ.piece d).subtype).codRestrict (zGradedPiece K σ d) fun y ↦
-      mem_piece_iff.mp y.2)
+      mem_piece_iff.mp y.property)
     fun _ _ h ↦ by
       have hv := congrArg Subtype.val h
       exact Subtype.ext (RetractModule.ext (Subtype.ext hv))
@@ -845,22 +848,24 @@ theorem finrank_piece_zGradedPiece [Finite σ] (ρ : GradedAlgRetract (zGradedPi
       rw [← hιπ, AlgHom.comp_apply, show π (ι p) = p from AlgHom.congr_fun hπι p]
     rw [hc, hρ₀]
   let e : zGradedPiece K (Fin ρ.zRank) d ≃ₗ[K] ρ.piece d :=
-    { toFun := fun p ↦ ⟨⟨⟨Φ (ι p.1), hsub p.1⟩⟩, mem_piece_iff.mpr (hι_deg p.1 p.2)⟩
-      invFun := fun y ↦ ⟨π (Φ.symm y.1.val.1), hπ_deg _
-        ((hΦ_deg d _).mpr (by rw [Φ.apply_symm_apply]; exact mem_piece_iff.mp y.2))⟩
+    { toFun := fun p ↦ ⟨⟨⟨Φ (ι p.val), hsub p.val⟩⟩, mem_piece_iff.mpr (hι_deg p.val p.property)⟩
+      invFun := fun y ↦ ⟨π (Φ.symm y.val.val.val), hπ_deg _
+        ((hΦ_deg d _).mpr (by rw [Φ.apply_symm_apply]; exact mem_piece_iff.mp y.property))⟩
       left_inv := fun p ↦ Subtype.ext <| by
-        change π (Φ.symm (Φ (ι p.1))) = p.1
-        rw [Φ.symm_apply_apply]; exact AlgHom.congr_fun hπι p.1
+        change π (Φ.symm (Φ (ι p.val))) = p.val
+        rw [Φ.symm_apply_apply]; exact AlgHom.congr_fun hπι p.val
       right_inv := fun y ↦ Subtype.ext <| RetractModule.ext <| Subtype.ext <| by
-        have hy_fix : ρ.endomorphism y.1.val.1 = y.1.val.1 := ρ.endomorphism_coe_subalgebra y.1.val
-        have hc : ρ.endomorphism (Φ (Φ.symm y.1.val.1)) = Φ (ρ₀.endomorphism (Φ.symm y.1.val.1)) :=
-          AlgHom.congr_fun hconj (Φ.symm y.1.val.1)
-        change Φ ((ι.comp π) (Φ.symm y.1.val.1)) = y.1.val.1
+        have hy_fix : ρ.endomorphism y.val.val.val = y.val.val.val :=
+            ρ.endomorphism_coe_subalgebra y.val.val
+        have hc : ρ.endomorphism (Φ (Φ.symm y.val.val.val)) =
+            Φ (ρ₀.endomorphism (Φ.symm y.val.val.val)) :=
+          AlgHom.congr_fun hconj (Φ.symm y.val.val.val)
+        change Φ ((ι.comp π) (Φ.symm y.val.val.val)) = y.val.val.val
         rw [hιπ, ← hc, Φ.apply_symm_apply, hy_fix]
       map_add' := fun p q ↦ Subtype.ext <| RetractModule.ext <| Subtype.ext <|
-        map_add (Φ.toAlgHom.comp ι) p.1 q.1
+        map_add (Φ.toAlgHom.comp ι) p.val q.val
       map_smul' := fun c p ↦ Subtype.ext <| RetractModule.ext <| Subtype.ext <|
-        map_smul (Φ.toAlgHom.comp ι) c p.1 }
+        map_smul (Φ.toAlgHom.comp ι) c p.val }
   rw [← e.finrank_eq, finrank_zGradedPiece_eq_natCard]
 
 end ZGradedClassification

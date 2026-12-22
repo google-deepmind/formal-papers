@@ -107,7 +107,8 @@ theorem neg (hH : LocallyBrownianIntegrable ℱ P H) : LocallyBrownianIntegrable
 theorem ae_integrableOn_sq (hH : LocallyBrownianIntegrable ℱ P H) :
     ∀ᵐ ω ∂P, ∀ T : ℝ≥0, IntegrableOn (fun s ↦ (H s ω) ^ 2) (Ioc 0 T) nnvolume :=
   hH.ae_memLp.mono fun _ hω T ↦ by
-    have hm := (hω T).integrable_sq; rwa [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def] at hm
+    have hm := (hω T).integrable_sq
+    rwa [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def] at hm
 
 /-- For `H, K ∈ LocallyBrownianIntegrable ℱ P`, almost every sample path has integrable product
 `s ↦ H s ω * K s ω` on `Ioc 0 T` with respect to `TauCeti.nnvolume` for all `T : ℝ≥0`. -/
@@ -116,14 +117,15 @@ theorem ae_integrableOn_mul (hH : LocallyBrownianIntegrable ℱ P H)
     ∀ᵐ ω ∂P, ∀ T : ℝ≥0, IntegrableOn (fun s ↦ H s ω * K s ω) (Ioc 0 T) nnvolume := by
   filter_upwards [hH.ae_memLp, hK.ae_memLp] with _ hω kω T
   have hm := (hω T).integrable_mul (kω T)
-  rwa [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def] at hm
+  rwa [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def] at hm
 
 /-- Almost every sample path of `H ∈ LocallyBrownianIntegrable ℱ P` is Lebesgue integrable on
 `Ioc 0 T` with respect to `TauCeti.nnvolume` simultaneously for all `T : ℝ≥0`. -/
 theorem ae_integrableOn (hH : LocallyBrownianIntegrable ℱ P H) :
     ∀ᵐ ω ∂P, ∀ T : ℝ≥0, IntegrableOn (fun s ↦ H s ω) (Ioc 0 T) nnvolume :=
   hH.ae_memLp.mono fun _ hω T ↦ by
-    have hm := hω T; rw [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def] at hm
+    have hm := hω T
+    rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def] at hm
     have : IsFiniteMeasure (nnvolume.restrict (Ioc 0 T)) :=
       ⟨by rw [Measure.restrict_apply_univ, nnvolume_Ioc]; exact ENNReal.coe_lt_top⟩
     exact hm.integrable one_le_two
@@ -300,12 +302,13 @@ private noncomputable def energyBirat {Ω E : Type*} [NormedAddCommGroup E]
 
 private lemma continuous_energyBirat {Ω E : Type*} [NormedAddCommGroup E]
     (H : ℝ≥0 → Ω → E) (ω : Ω) : Continuous (fun t ↦ energyBirat H t ω) :=
-  (continuous_subtype_val.comp ENNReal.orderIsoUnitIntervalBirational.toHomeomorph.continuous).comp
+  (continuous_subtypeVal.comp ENNReal.orderIsoUnitIntervalBirational.toHomeomorph.continuous).comp
     (continuous_accumulatedEnergy_finiteEnergyCutoff H ω)
 
 private noncomputable def energyHittingTime {Ω E : Type*} [NormedAddCommGroup E]
     (H : ℝ≥0 → Ω → E) (c : ℝ≥0) : Ω → WithTop ℝ≥0 :=
-  hittingAfter (energyBirat H) (Ici (ENNReal.orderIsoUnitIntervalBirational (c : ℝ≥0∞) : ℝ)) 0
+  fun ω ↦ Function.hittingAfter (energyBirat H · ω)
+    (Ici (ENNReal.orderIsoUnitIntervalBirational (c : ℝ≥0∞) : ℝ)) 0
 
 private noncomputable def energyStopTime {Ω E : Type*} [NormedAddCommGroup E]
     (H : ℝ≥0 → Ω → E) (n : ℕ) : Ω → WithTop ℝ≥0 := energyHittingTime H (n + 1)
@@ -316,7 +319,7 @@ private lemma isStoppingTime_energyHittingTime {Ω E : Type*} [NormedAddCommGrou
     IsStoppingTime ℱ (energyHittingTime H c) := by
   have hadp_E := ((hH.finiteEnergyCutoff nnvolume).isStronglyProgressive
     |>.isStronglyPredictable_accumulatedEnergy nnvolume).stronglyAdapted.adapted
-  have hbirat := continuous_subtype_val.comp
+  have hbirat := continuous_subtypeVal.comp
     ENNReal.orderIsoUnitIntervalBirational.toHomeomorph.continuous
   exact Adapted.isStoppingTime_hittingAfter_of_isClosed
     (fun t ↦ hbirat.measurable.comp (hadp_E t)) (continuous_energyBirat H) isClosed_Ici 0
@@ -332,7 +335,8 @@ private lemma lt_energyHittingTime_of_lt {Ω E : Type*} [NormedAddCommGroup E]
     (t : WithTop ℝ≥0) < energyHittingTime H c ω := by
   by_contra hle
   obtain ⟨u, hu, hmem⟩ :=
-    (isClosed_Ici.hittingAfter_le_iff (continuous_energyBirat H ω)).mp (le_of_not_gt hle)
+    (isClosed_Ici.hittingAfter_le_iff_of_isRightContinuous
+      (continuous_energyBirat H ω).isRightContinuous).mp (le_of_not_gt hle)
   change (ENNReal.orderIsoUnitIntervalBirational (c : ℝ≥0∞) : ℝ) ≤ energyBirat H u ω at hmem
   rw [energyBirat, Subtype.coe_le_coe, OrderIso.le_iff_le] at hmem
   exact (hmem.trans (nnvolume.monotone_accumulatedEnergy _ ω hu.2)).not_gt ht
@@ -343,8 +347,8 @@ private lemma energyStopTime_pos {Ω E : Type*} [NormedAddCommGroup E]
 
 private lemma mono_energyStopTime {Ω E : Type*} [NormedAddCommGroup E]
     (H : ℝ≥0 → Ω → E) : Monotone (energyStopTime H) := fun _ _ hmn ω ↦
-  hittingAfter_anti _ 0 (Ici_subset_Ici.mpr <| by
-    rw [Subtype.coe_le_coe, OrderIso.le_iff_le]; exact_mod_cast Nat.succ_le_succ hmn) ω
+  Function.hittingAfter_set_antitone (energyBirat H · ω) 0 (Ici_subset_Ici.mpr <| by
+    rw [Subtype.coe_le_coe, OrderIso.le_iff_le]; exact_mod_cast Nat.succ_le_succ hmn)
 
 private lemma accumulatedEnergy_le_of_energyHittingTime {Ω E : Type*} [NormedAddCommGroup E]
     (H : ℝ≥0 → Ω → E) (c : ℝ≥0) (T : ℝ≥0) (ω : Ω) :
@@ -377,12 +381,13 @@ private lemma accumulatedEnergy_le_of_energyHittingTime {Ω E : Type*} [NormedAd
       rw [NNReal.dist_eq, hv_coe, show (u : ℝ) - m - u = -m by ring, abs_neg, abs_of_pos hm_pos]
       linarith [min_le_left (δ / 2) ((u : ℝ) / 2)]
     exact (WithTop.coe_lt_coe.mpr (by rw [← NNReal.coe_lt_coe, hv_coe]; linarith : v < u)).not_ge
-      (hu.trans (hittingAfter_le_of_mem zero_le (hball hv_dist).le))
+      (hu.trans (Function.hittingAfter_le_of_mem zero_le (hball hv_dist).le))
   by_cases hT : (T : WithTop ℝ≥0) ≤ energyHittingTime H c ω
   · rw [stoppedProcess_eq_of_le hT]; exact (hIoc_le T).trans (hle_at_hit hT)
   · have hlt := lt_of_not_ge hT; rw [stoppedProcess_eq_of_ge hlt.le]
     obtain ⟨u, hu_eq, _, _⟩ :=
-      isClosed_Ici.exists_hittingAfter_eq (continuous_energyBirat H ω) hlt.ne_top
+      isClosed_Ici.exists_hittingAfter_eq_of_isRightContinuous
+        (continuous_energyBirat H ω).isRightContinuous hlt.ne_top
     have hu_eq' : energyHittingTime H c ω = u := hu_eq
     rw [show (energyHittingTime H c ω).untopA = u by rw [hu_eq']; rfl]
     exact (hIoc_le u).trans (hle_at_hit hu_eq'.symm.le)
@@ -397,7 +402,7 @@ private lemma ae_tendsto_energyStopTime {Ω : Type*} {mΩ : MeasurableSpace Ω} 
       simpa only [← eNorm_pow] using hasFiniteIntegral_iff_eNorm.mp (hω T).2
   refine ⟨hae_fin, hae_fin.mono fun ω hfin ↦ ?_⟩
   let U (n : ℕ) : Set ℝ := Iio (ENNReal.orderIsoUnitIntervalBirational ((n + 1 : ℕ) : ℝ≥0∞) : ℝ)
-  simp_rw [show ∀ n, energyStopTime H n ω = hittingAfter (energyBirat H) (U n)ᶜ 0 ω from
+  simp_rw [show ∀ n, energyStopTime H n ω = Function.hittingAfter (energyBirat H · ω) (U n)ᶜ 0 from
     fun _ ↦ by rw [energyStopTime, energyHittingTime, compl_Iio]; push_cast; rfl]
   refine (continuous_energyBirat H ω).tendsto_hittingAfter_compl (fun _ ↦ isOpen_Iio)
     (fun _ _ hmn ↦ Iio_subset_Iio (by
@@ -422,7 +427,7 @@ private lemma brownianIntegrable_energyCutoff {Ω : Type*} {mΩ : MeasurableSpac
   have hpred : IsStronglyPredictable ℱ (energyCutoffStage H n) :=
     (hH.finiteEnergyCutoff nnvolume).ite_le (isStoppingTime_energyStopTime hH n)
   refine ⟨hpred, fun T ↦ ?_⟩
-  rw [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def]
+  rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def]
   have haesm := (hpred.mono ℱ.predictable_le_prod).aestronglyMeasurable
     (μ := (nnvolume.restrict (Ioc 0 T)).prod P)
   refine (memLp_two_iff_integrable_sq haesm).mpr ⟨haesm.pow 2, hasFiniteIntegral_iff_eNorm.mpr ?_⟩
@@ -490,7 +495,7 @@ theorem exists_isLocalizingSequence_brownianIntegrable [IsFiniteMeasure P]
   refine (brownianIntegrable_energyCutoff (P := P) hH.isStronglyPredictable n).congr
     (hH.isStronglyPredictable.ite_le (isStoppingTime_energyStopTime hH.isStronglyPredictable n))
     fun T ↦ ?_
-  rw [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def]
+  rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def]
   have hs_ae : ∀ᵐ p : ℝ≥0 × Ω ∂((nnvolume.restrict (Ioc 0 T)).prod P), p.1 ∈ Ioc 0 T :=
     QuasiMeasurePreserving.ae Measure.quasiMeasurePreserving_fst
       (ae_restrict_mem measurableSet_Ioc)

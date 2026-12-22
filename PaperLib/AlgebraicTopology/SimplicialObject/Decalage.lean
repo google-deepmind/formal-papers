@@ -8,7 +8,7 @@ import Mathlib.Algebra.Homology.SingleHomology
 /-!
 # Initial and final décalage of simplicial objects
 
-This file constructs the vertex-join monads `SimplexCategory.joinInitialVertexMonad`
+This file constructs the vertex-join monads `SimplexCategory.vertexJoinMonad`
 (`⦋n⦌ ↦ ⦋0⦌ ⋆ ⦋n⦌`) and `SimplexCategory.joinVertexMonad` (`⦋n⦌ ↦ ⦋n⦌ ⋆ ⦋0⦌`) on
 `SimplexCategory`, dualizes them by left whiskering to the initial and final décalage comonads
 `CategoryTheory.SimplicialObject.decalageComonad` and
@@ -20,8 +20,8 @@ consequences.
 
 ## Main declarations
 
-* `SimplexCategory.joinInitialVertexUnit`, `SimplexCategory.joinInitialVertexMul`,
-  `SimplexCategory.joinInitialVertexMonad`: the monad structure on `joinInitialVertex` with unit
+* `SimplexCategory.vertexJoinUnit`, `SimplexCategory.vertexJoinMul`,
+  `SimplexCategory.vertexJoinMonad`: the monad structure on `vertexJoin` with unit
   `δ 0` and multiplication `σ 0`.
 * `SimplexCategory.joinVertexUnit`, `SimplexCategory.joinVertexMul`,
   `SimplexCategory.joinVertexMonad`: the dual monad structure on `joinVertex` with unit
@@ -62,101 +62,119 @@ open CategoryTheory Opposite Simplicial
 
 namespace SimplexCategory
 
-/-- The unit natural transformation `𝟭 SimplexCategory ⟶ joinInitialVertex` of the initial-vertex
-join monad, given at `m` by the zeroth coface inclusion `joinInitialVertexInr m : m ⟶ ⦋0⦌ ⋆ m`. -/
+/-- The unit natural transformation `𝟭 SimplexCategory ⟶ vertexJoin` of the initial-vertex
+join monad, given at `m` by the zeroth coface inclusion `vertexJoinInr m : m ⟶ ⦋0⦌ ⋆ m`. -/
 @[expose]
-def joinInitialVertexUnit : 𝟭 SimplexCategory ⟶ joinInitialVertex where
-  app := joinInitialVertexInr
-  naturality _ _ f := (joinInitialVertexInr_comp_joinInitialVertex_map f).symm
+def vertexJoinUnit : 𝟭 SimplexCategory ⟶ vertexJoin where
+  app := vertexJoinInr
+  naturality _ _ f := (vertexJoinInr_comp_vertexJoin_map f).symm
 
-/-- Componentwise definition of `SimplexCategory.joinInitialVertexUnit`. -/
-theorem joinInitialVertexUnit_def (m : SimplexCategory) :
-    joinInitialVertexUnit.app m = joinInitialVertexInr m :=
+/-- Componentwise definition of `SimplexCategory.vertexJoinUnit`. -/
+theorem vertexJoinUnit_def (m : SimplexCategory) :
+    vertexJoinUnit.app m = vertexJoinInr m :=
   (rfl)
 
-/-- On `⦋n⦌`, the unit of `joinInitialVertexMonad` is the zeroth coface `δ 0`. -/
+/-- On `⦋n⦌`, the unit of `vertexJoinMonad` is the zeroth coface `δ 0`. -/
 @[simp, grind =]
-theorem joinInitialVertexUnit_app_mk (n : ℕ) :
-    joinInitialVertexUnit.app ⦋n⦌ = δ 0 :=
-  joinInitialVertexInr_mk n
+theorem vertexJoinUnit_app_mk (n : ℕ) :
+    vertexJoinUnit.app ⦋n⦌ = δ 0 :=
+  vertexJoinInr_mk n
 
 /-- The multiplication natural transformation
-`joinInitialVertex ⋙ joinInitialVertex ⟶ joinInitialVertex` of the initial-vertex join monad,
+`vertexJoin ⋙ vertexJoin ⟶ vertexJoin` of the initial-vertex join monad,
 collapsing the two adjoined initial vertices via the zeroth codegeneracy `σ 0`. -/
 @[expose]
-def joinInitialVertexMul : joinInitialVertex ⋙ joinInitialVertex ⟶ joinInitialVertex where
+def vertexJoinMul : vertexJoin ⋙ vertexJoin ⟶ vertexJoin where
   app _ := σ 0
   naturality {m n} f := by
     rcases m with ⟨m⟩
     rcases n with ⟨n⟩
-    let g : ⦋m + 1⦌ ⟶ ⦋n + 1⦌ := joinInitialVertex.map f
-    change joinInitialVertex.map g ≫ σ (0 : Fin (n + 2)) = σ (0 : Fin (m + 2)) ≫ g
-    refine hom_ext_zero_succ (m := ⦋m + 1⦌) rfl (fun i ↦ ?_)
-    cases i using Fin.cases with
-    | zero => rfl
-    | succ j =>
-      change (σ (0 : Fin (n + 2))).toOrderHom ((joinInitialVertex.map g).toOrderHom j.succ.succ) =
-        g.toOrderHom ((σ (0 : Fin (m + 2))).toOrderHom j.succ.succ)
-      rw [joinInitialVertex_map_succ g j.succ]
-      have hσm : (σ (0 : Fin (m + 2))).toOrderHom j.succ.succ = j.succ :=
-        Fin.predAbove_of_castSucc_lt 0 j.succ.succ (Fin.succ_pos _)
-      rw [hσm]
-      exact Fin.predAbove_of_castSucc_lt 0 ((g.toOrderHom j.succ).succ) (Fin.succ_pos _)
+    let g : ⦋m + 1⦌ ⟶ ⦋n + 1⦌ := vertexJoin.map f
+    change vertexJoin.map g ≫ σ (0 : Fin (n + 2)) = σ (0 : Fin (m + 2)) ≫ g
+    refine hom_ext_zero_succ (m := ⦋m + 1⦌) ?_ (fun i ↦ ?_)
+    · change (σ (0 : Fin (n + 2))).toOrderHom ((vertexJoin.map g).toOrderHom 0) =
+        g.toOrderHom ((σ (0 : Fin (m + 2))).toOrderHom 0)
+      rw [vertexJoin_map_zero g]
+      have hg0 : g.toOrderHom 0 = 0 := vertexJoin_map_zero f
+      have hσm : (σ (0 : Fin (m + 2))).toOrderHom 0 = 0 :=
+        (σ_apply (0 : Fin (m + 2)) 0).trans (Fin.predAbove_of_le_castSucc 0 0 (Fin.zero_le _))
+      rw [hσm, hg0]
+      exact (σ_apply (0 : Fin (n + 2)) (0 : Fin (n + 3))).trans
+        (Fin.predAbove_of_le_castSucc 0 0 (Fin.zero_le _))
+    · cases i using Fin.cases with
+      | zero =>
+        change (σ (0 : Fin (n + 2))).toOrderHom
+            ((vertexJoin.map g).toOrderHom (0 : Fin (m + 2)).succ) =
+          g.toOrderHom ((σ (0 : Fin (m + 2))).toOrderHom (0 : Fin (m + 2)).succ)
+        rw [vertexJoin_map_succ g 0]
+        have hg0 : g.toOrderHom 0 = 0 := vertexJoin_map_zero f
+        have hσm : (σ (0 : Fin (m + 2))).toOrderHom (0 : Fin (m + 2)).succ = 0 :=
+          (σ_apply (0 : Fin (m + 2)) (0 : Fin (m + 2)).succ).trans Fin.predAbove_zero_succ
+        rw [hg0, hσm, hg0]
+        exact (σ_apply (0 : Fin (n + 2)) (0 : Fin (n + 2)).succ).trans Fin.predAbove_zero_succ
+      | succ j =>
+        change (σ (0 : Fin (n + 2))).toOrderHom ((vertexJoin.map g).toOrderHom j.succ.succ) =
+          g.toOrderHom ((σ (0 : Fin (m + 2))).toOrderHom j.succ.succ)
+        rw [vertexJoin_map_succ g j.succ]
+        have hσm : (σ (0 : Fin (m + 2))).toOrderHom j.succ.succ = j.succ :=
+          Fin.predAbove_of_castSucc_lt 0 j.succ.succ (Fin.succ_pos _)
+        rw [hσm]
+        exact Fin.predAbove_of_castSucc_lt 0 ((g.toOrderHom j.succ).succ) (Fin.succ_pos _)
 
-/-- Componentwise definition of `SimplexCategory.joinInitialVertexMul`. -/
-theorem joinInitialVertexMul_def (m : SimplexCategory) :
-    joinInitialVertexMul.app m = σ 0 :=
+/-- Componentwise definition of `SimplexCategory.vertexJoinMul`. -/
+theorem vertexJoinMul_def (m : SimplexCategory) :
+    vertexJoinMul.app m = σ 0 :=
   (rfl)
 
-/-- On `⦋n⦌`, the multiplication of `joinInitialVertexMonad` is the zeroth codegeneracy `σ 0`. -/
+/-- On `⦋n⦌`, the multiplication of `vertexJoinMonad` is the zeroth codegeneracy `σ 0`. -/
 @[simp, grind =]
-theorem joinInitialVertexMul_app_mk (n : ℕ) :
-    joinInitialVertexMul.app ⦋n⦌ = σ 0 :=
+theorem vertexJoinMul_app_mk (n : ℕ) :
+    vertexJoinMul.app ⦋n⦌ = σ 0 :=
   (rfl)
 
-/-- Left unit law for `SimplexCategory.joinInitialVertex`. -/
+/-- Left unit law for `SimplexCategory.vertexJoin`. -/
 @[reassoc (attr := simp)]
-theorem joinInitialVertexUnit_app_joinInitialVertex_comp_mul (m : SimplexCategory) :
-    joinInitialVertexUnit.app (joinInitialVertex.obj m) ≫ joinInitialVertexMul.app m =
-      𝟙 (joinInitialVertex.obj m) := by
+theorem vertexJoinUnit_app_vertexJoin_comp_mul (m : SimplexCategory) :
+    vertexJoinUnit.app (vertexJoin.obj m) ≫ vertexJoinMul.app m =
+      𝟙 (vertexJoin.obj m) := by
   rcases m with ⟨n⟩
-  change joinInitialVertexUnit.app ⦋n + 1⦌ ≫ σ (0 : Fin (n + 2)) = 𝟙 ⦋n + 1⦌
-  rw [joinInitialVertexUnit_app_mk]
+  change vertexJoinUnit.app ⦋n + 1⦌ ≫ σ (0 : Fin (n + 2)) = 𝟙 ⦋n + 1⦌
+  rw [vertexJoinUnit_app_mk]
   exact δ_comp_σ_self (i := (0 : Fin (n + 2)))
 
-/-- Right unit law for `SimplexCategory.joinInitialVertex`. -/
+/-- Right unit law for `SimplexCategory.vertexJoin`. -/
 @[reassoc (attr := simp)]
-theorem joinInitialVertex_map_unit_comp_mul (m : SimplexCategory) :
-    joinInitialVertex.map (joinInitialVertexUnit.app m) ≫ joinInitialVertexMul.app m =
-      𝟙 (joinInitialVertex.obj m) := by
+theorem vertexJoin_map_unit_comp_mul (m : SimplexCategory) :
+    vertexJoin.map (vertexJoinUnit.app m) ≫ vertexJoinMul.app m =
+      𝟙 (vertexJoin.obj m) := by
   rcases m with ⟨n⟩
-  have hu : joinInitialVertex.map (joinInitialVertexUnit.app ⦋n⦌) = δ (1 : Fin (n + 3)) :=
-    (congrArg joinInitialVertex.map (joinInitialVertexUnit_app_mk n)).trans
-      (joinInitialVertex_map_δ 0)
-  exact (congrArg (· ≫ joinInitialVertexMul.app ⦋n⦌) hu).trans
+  have hu : vertexJoin.map (vertexJoinUnit.app ⦋n⦌) = δ (1 : Fin (n + 3)) :=
+    (congrArg vertexJoin.map (vertexJoinUnit_app_mk n)).trans
+      (vertexJoin_map_δ 0)
+  exact (congrArg (· ≫ vertexJoinMul.app ⦋n⦌) hu).trans
     (δ_comp_σ_succ (i := (0 : Fin (n + 2))))
 
-/-- Associativity law for `SimplexCategory.joinInitialVertexMul`. -/
+/-- Associativity law for `SimplexCategory.vertexJoinMul`. -/
 @[reassoc]
-theorem joinInitialVertex_map_mul_comp_mul (m : SimplexCategory) :
-    joinInitialVertex.map (joinInitialVertexMul.app m) ≫ joinInitialVertexMul.app m =
-      joinInitialVertexMul.app (joinInitialVertex.obj m) ≫ joinInitialVertexMul.app m := by
+theorem vertexJoin_map_mul_comp_mul (m : SimplexCategory) :
+    vertexJoin.map (vertexJoinMul.app m) ≫ vertexJoinMul.app m =
+      vertexJoinMul.app (vertexJoin.obj m) ≫ vertexJoinMul.app m := by
   rcases m with ⟨n⟩
-  change joinInitialVertex.map (σ (0 : Fin (n + 2))) ≫ σ (0 : Fin (n + 2)) =
+  change vertexJoin.map (σ (0 : Fin (n + 2))) ≫ σ (0 : Fin (n + 2)) =
     σ (0 : Fin (n + 3)) ≫ σ (0 : Fin (n + 2))
-  rw [joinInitialVertex_map_σ]
+  rw [vertexJoin_map_σ]
   exact (σ_comp_σ (le_refl (0 : Fin (n + 2)))).symm
 
-/-- The monad on `SimplexCategory` whose underlying endofunctor is `joinInitialVertex`, with unit
+/-- The monad on `SimplexCategory` whose underlying endofunctor is `vertexJoin`, with unit
 `δ 0` and multiplication `σ 0`. -/
 @[expose, simps! coe η μ]
-def joinInitialVertexMonad : Monad SimplexCategory where
-  toFunctor := joinInitialVertex
-  η := joinInitialVertexUnit
-  μ := joinInitialVertexMul
-  assoc := joinInitialVertex_map_mul_comp_mul
-  left_unit := joinInitialVertexUnit_app_joinInitialVertex_comp_mul
-  right_unit := joinInitialVertex_map_unit_comp_mul
+def vertexJoinMonad : Monad SimplexCategory where
+  toFunctor := vertexJoin
+  η := vertexJoinUnit
+  μ := vertexJoinMul
+  assoc := vertexJoin_map_mul_comp_mul
+  left_unit := vertexJoinUnit_app_vertexJoin_comp_mul
+  right_unit := vertexJoin_map_unit_comp_mul
 
 /-- The unit natural transformation `𝟭 SimplexCategory ⟶ joinVertex` of the final-vertex join
 monad, given at `m` by the last coface inclusion `joinVertexInl m : m ⟶ m ⋆ ⦋0⦌`. -/
@@ -282,35 +300,35 @@ def joinVertexMonad : Monad SimplexCategory where
   left_unit := joinVertexUnit_app_joinVertex_comp_mul
   right_unit := joinVertex_map_unit_comp_mul
 
-/-- Order reversal carries the unit of `joinInitialVertexMonad` to the unit of
+/-- Order reversal carries the unit of `vertexJoinMonad` to the unit of
 `joinVertexMonad`. -/
 @[simp]
-theorem rev_map_joinInitialVertexUnit_app (m : SimplexCategory) :
-    rev.map (joinInitialVertexUnit.app m) = joinVertexUnit.app m :=
-  rev_map_joinInitialVertexInr m
+theorem rev_map_vertexJoinUnit_app (m : SimplexCategory) :
+    rev.map (vertexJoinUnit.app m) = joinVertexUnit.app m :=
+  rev_map_vertexJoinInr m
 
 /-- Order reversal carries the unit of `joinVertexMonad` to the unit of
-`joinInitialVertexMonad`. -/
+`vertexJoinMonad`. -/
 @[simp]
 theorem rev_map_joinVertexUnit_app (m : SimplexCategory) :
-    rev.map (joinVertexUnit.app m) = joinInitialVertexUnit.app m :=
+    rev.map (joinVertexUnit.app m) = vertexJoinUnit.app m :=
   rev_map_joinVertexInl m
 
-/-- Order reversal carries the multiplication of `joinInitialVertexMonad` to the multiplication of
+/-- Order reversal carries the multiplication of `vertexJoinMonad` to the multiplication of
 `joinVertexMonad`. -/
 @[simp]
-theorem rev_map_joinInitialVertexMul_app (m : SimplexCategory) :
-    rev.map (joinInitialVertexMul.app m) = joinVertexMul.app m := by
+theorem rev_map_vertexJoinMul_app (m : SimplexCategory) :
+    rev.map (vertexJoinMul.app m) = joinVertexMul.app m := by
   rcases m with ⟨n⟩
   exact (rev_map_σ (0 : Fin (n + 2))).trans (congrArg σ (Fin.rev_zero (n + 1)))
 
 /-- Order reversal carries the multiplication of `joinVertexMonad` to the multiplication of
-`joinInitialVertexMonad`. -/
+`vertexJoinMonad`. -/
 @[simp]
 theorem rev_map_joinVertexMul_app (m : SimplexCategory) :
-    rev.map (joinVertexMul.app m) = joinInitialVertexMul.app m :=
-  (congrArg rev.map (rev_map_joinInitialVertexMul_app m)).symm.trans
-    (rev_map_rev_map (joinInitialVertexMul.app m))
+    rev.map (joinVertexMul.app m) = vertexJoinMul.app m :=
+  (congrArg rev.map (rev_map_vertexJoinMul_app m)).symm.trans
+    (rev_map_rev_map (vertexJoinMul.app m))
 
 end SimplexCategory
 
@@ -323,16 +341,16 @@ section Comonads
 variable (C : Type u) [Category.{v} C]
 
 /-- Illusie's initial décalage endofunctor `Dec₀` on `SimplicialObject C`, given by precomposing
-with `SimplexCategory.joinInitialVertex.op` (`(Dec₀ X)_n = X_{n + 1}`, discarding `δ 0` and
+with `SimplexCategory.vertexJoin.op` (`(Dec₀ X)_n = X_{n + 1}`, discarding `δ 0` and
 `σ 0`). -/
 @[expose]
 def decalage : SimplicialObject C ⥤ SimplicialObject C :=
-  (Functor.whiskeringLeft _ _ C).obj SimplexCategory.joinInitialVertex.op
+  (Functor.whiskeringLeft _ _ C).obj SimplexCategory.vertexJoin.op
 
 /-- Definition of `CategoryTheory.SimplicialObject.decalage` via left whiskering by
-`SimplexCategory.joinInitialVertex.op`. -/
+`SimplexCategory.vertexJoin.op`. -/
 theorem decalage_def :
-    decalage C = (Functor.whiskeringLeft _ _ C).obj SimplexCategory.joinInitialVertex.op :=
+    decalage C = (Functor.whiskeringLeft _ _ C).obj SimplexCategory.vertexJoin.op :=
   (rfl)
 
 variable {C} in
@@ -347,14 +365,14 @@ variable {C} in
 @[simp]
 theorem decalage_obj_δ (X : SimplicialObject C) {n : ℕ} (i : Fin (n + 2)) :
     ((decalage C).obj X).δ i = X.δ i.succ :=
-  joinInitialVertex_op_comp_δ X i
+  vertexJoin_op_comp_δ X i
 
 variable {C} in
 /-- The `i`-th degeneracy map of `(decalage C).obj X` is the shifted degeneracy `X.σ i.succ`. -/
 @[simp]
 theorem decalage_obj_σ (X : SimplicialObject C) {n : ℕ} (i : Fin (n + 1)) :
     ((decalage C).obj X).σ i = X.σ i.succ :=
-  joinInitialVertex_op_comp_σ X i
+  vertexJoin_op_comp_σ X i
 
 variable {C} in
 /-- In degree `n`, `(decalage C).map f` is the component of `f` at `op ⦋n + 1⦌`. -/
@@ -411,10 +429,10 @@ def decalageForget : decalage C ⟶ 𝟭 (SimplicialObject C) where
   app := decalageAugmentation
   naturality X Y f := by
     ext m
-    change f.app (op (joinInitialVertex.obj m.unop)) ≫ (decalageAugmentation Y).app m =
+    change f.app (op (vertexJoin.obj m.unop)) ≫ (decalageAugmentation Y).app m =
       (decalageAugmentation X).app m ≫ f.app m
     rw [decalageAugmentation_def, decalageAugmentation_def]
-    exact (f.naturality (joinInitialVertexInr m.unop).op).symm
+    exact (f.naturality (vertexJoinInr m.unop).op).symm
 
 /-- Componentwise definition of `CategoryTheory.SimplicialObject.decalageForget`. -/
 theorem decalageForget_def (X : SimplicialObject C) :
@@ -429,22 +447,22 @@ theorem decalageForget_app_app_op_mk (X : SimplicialObject C) (n : ℕ) :
   decalageAugmentation_app_op_mk X n
 
 /-- The comultiplication natural transformation `decalage C ⟶ decalage C ⋙ decalage C` induced by
-`SimplexCategory.joinInitialVertexMul`, given in degree `n` by `X.σ 0`. -/
+`SimplexCategory.vertexJoinMul`, given in degree `n` by `X.σ 0`. -/
 @[expose]
 def decalageComul : decalage C ⟶ decalage C ⋙ decalage C where
   app X :=
-    { app m := X.map (joinInitialVertexMul.app m.unop).op
+    { app m := X.map (vertexJoinMul.app m.unop).op
       naturality _ _ f :=
         (X.map_comp _ _).symm.trans
-          ((congrArg (fun g ↦ X.map g.op) (joinInitialVertexMul.naturality f.unop).symm).trans
+          ((congrArg (fun g ↦ X.map g.op) (vertexJoinMul.naturality f.unop).symm).trans
             (X.map_comp _ _)) }
   naturality _ _ f := by
     ext m
-    exact (f.naturality (joinInitialVertexMul.app m.unop).op).symm
+    exact (f.naturality (vertexJoinMul.app m.unop).op).symm
 
 /-- Componentwise definition of `CategoryTheory.SimplicialObject.decalageComul`. -/
 theorem decalageComul_def (X : SimplicialObject C) (m : SimplexCategoryᵒᵖ) :
-    ((decalageComul C).app X).app m = X.map (joinInitialVertexMul.app m.unop).op :=
+    ((decalageComul C).app X).app m = X.map (vertexJoinMul.app m.unop).op :=
   (rfl)
 
 variable {C} in
@@ -577,20 +595,20 @@ def opFunctorCompDecalageIso :
     (fun X ↦
       NatIso.ofComponents
         (fun m ↦
-          _root_.SimplicialObject.opObjIso (X := X) (n := op (joinInitialVertex.obj m.unop)) ≪≫
+          _root_.SimplicialObject.opObjIso (X := X) (n := op (vertexJoin.obj m.unop)) ≪≫
             (_root_.SimplicialObject.opObjIso (X := (finalDecalage C).obj X) (n := m)).symm)
         (fun {m n} f ↦ by
           rcases m with ⟨⟨m⟩⟩
           rcases n with ⟨⟨n⟩⟩
           let u : ⦋n⦌ ⟶ ⦋m⦌ := f.unop
-          have hmap : X.map (rev.map (joinInitialVertex.map u)).op =
+          have hmap : X.map (rev.map (vertexJoin.map u)).op =
               X.map (joinVertex.map (rev.map u)).op :=
-            congrArg (fun g ↦ X.map (Quiver.Hom.op g)) (rev_map_joinInitialVertex_map u)
-          change (_root_.SimplicialObject.opFunctor.obj X).map (joinInitialVertex.map u).op ≫ _ =
+            congrArg (fun g ↦ X.map (Quiver.Hom.op g)) (rev_map_vertexJoin_map u)
+          change (_root_.SimplicialObject.opFunctor.obj X).map (vertexJoin.map u).op ≫ _ =
             _ ≫ (_root_.SimplicialObject.opFunctor.obj ((finalDecalage C).obj X)).map f
           rw [_root_.SimplicialObject.opFunctor_obj_map,
             _root_.SimplicialObject.opFunctor_obj_map]
-          change (𝟙 (X _⦋m + 1⦌) ≫ X.map (rev.map (joinInitialVertex.map u)).op ≫
+          change (𝟙 (X _⦋m + 1⦌) ≫ X.map (rev.map (vertexJoin.map u)).op ≫
               𝟙 (X _⦋n + 1⦌)) ≫ (𝟙 (X _⦋n + 1⦌) ≫ 𝟙 (X _⦋n + 1⦌)) =
             (𝟙 (X _⦋m + 1⦌) ≫ 𝟙 (X _⦋m + 1⦌)) ≫
               (𝟙 (X _⦋m + 1⦌) ≫ X.map (joinVertex.map (rev.map u)).op ≫ 𝟙 (X _⦋n + 1⦌))
@@ -612,7 +630,7 @@ variable {C} in
 @[simp]
 theorem opFunctorCompDecalageIso_hom_app_app (X : SimplicialObject C) (m : SimplexCategoryᵒᵖ) :
     ((opFunctorCompDecalageIso C).hom.app X).app m =
-      (_root_.SimplicialObject.opObjIso (X := X) (n := op (joinInitialVertex.obj m.unop))).hom ≫
+      (_root_.SimplicialObject.opObjIso (X := X) (n := op (vertexJoin.obj m.unop))).hom ≫
         (_root_.SimplicialObject.opObjIso (X := (finalDecalage C).obj X) (n := m)).inv :=
   (rfl)
 
@@ -623,7 +641,7 @@ theorem opFunctorCompDecalageIso_inv_app_app (X : SimplicialObject C) (m : Simpl
     ((opFunctorCompDecalageIso C).inv.app X).app m =
       (_root_.SimplicialObject.opObjIso (X := (finalDecalage C).obj X) (n := m)).hom ≫
         (_root_.SimplicialObject.opObjIso
-          (X := X) (n := op (joinInitialVertex.obj m.unop))).inv :=
+          (X := X) (n := op (vertexJoin.obj m.unop))).inv :=
   (rfl)
 
 /-- Natural isomorphism `_root_.SimplicialObject.opFunctor ⋙ finalDecalage C ≅
@@ -644,7 +662,7 @@ def opFunctorCompFinalDecalageIso :
           rcases n with ⟨⟨n⟩⟩
           let u : ⦋n⦌ ⟶ ⦋m⦌ := f.unop
           have hmap : X.map (rev.map (joinVertex.map u)).op =
-              X.map (joinInitialVertex.map (rev.map u)).op :=
+              X.map (vertexJoin.map (rev.map u)).op :=
             congrArg (fun g ↦ X.map (Quiver.Hom.op g)) (rev_map_joinVertex_map u)
           change (_root_.SimplicialObject.opFunctor.obj X).map (joinVertex.map u).op ≫ _ =
             _ ≫ (_root_.SimplicialObject.opFunctor.obj ((decalage C).obj X)).map f
@@ -653,7 +671,7 @@ def opFunctorCompFinalDecalageIso :
           change (𝟙 (X _⦋m + 1⦌) ≫ X.map (rev.map (joinVertex.map u)).op ≫
               𝟙 (X _⦋n + 1⦌)) ≫ (𝟙 (X _⦋n + 1⦌) ≫ 𝟙 (X _⦋n + 1⦌)) =
             (𝟙 (X _⦋m + 1⦌) ≫ 𝟙 (X _⦋m + 1⦌)) ≫
-              (𝟙 (X _⦋m + 1⦌) ≫ X.map (joinInitialVertex.map (rev.map u)).op ≫
+              (𝟙 (X _⦋m + 1⦌) ≫ X.map (vertexJoin.map (rev.map u)).op ≫
                 𝟙 (X _⦋n + 1⦌))
           simp only [Category.id_comp, Category.comp_id]
           exact congrArg (· ≫ 𝟙 (X _⦋n + 1⦌)) hmap))
@@ -731,19 +749,19 @@ section AugmentedDecalage
 variable {C : Type u} [Category.{v} C]
 
 /-- Illusie's canonical augmentation `(decalage C).obj X ⟶ (const C).obj (X _⦋0⦌)` induced by the
-initial-vertex inclusion `SimplexCategory.joinInitialVertexInl` (`⦋0⦌ ⟶ ⦋0⦌ ⋆ m`). -/
+initial-vertex inclusion `SimplexCategory.vertexJoinInl` (`⦋0⦌ ⟶ ⦋0⦌ ⋆ m`). -/
 def decalageToConstZero (X : SimplicialObject C) :
     (decalage C).obj X ⟶ (const C).obj (X _⦋0⦌) where
-  app m := X.map (SimplexCategory.joinInitialVertexInl m.unop).op
+  app m := X.map (SimplexCategory.vertexJoinInl m.unop).op
   naturality _ _ f :=
     ((X.map_comp _ _).symm.trans
       (congrArg (fun g ↦ X.map g.op)
-        (SimplexCategory.joinInitialVertexInl_comp_joinInitialVertex_map f.unop))).trans
+        (SimplexCategory.vertexJoinInl_comp_vertexJoin_map f.unop))).trans
       (Category.comp_id _).symm
 
 /-- Componentwise definition of `CategoryTheory.SimplicialObject.decalageToConstZero`. -/
 theorem decalageToConstZero_def (X : SimplicialObject C) (m : SimplexCategoryᵒᵖ) :
-    (decalageToConstZero X).app m = X.map (SimplexCategory.joinInitialVertexInl m.unop).op :=
+    (decalageToConstZero X).app m = X.map (SimplexCategory.vertexJoinInl m.unop).op :=
   (rfl)
 
 /-- In degree `0`, the augmentation `decalageToConstZero X` is the face map `X.δ 1`. -/
@@ -751,7 +769,7 @@ theorem decalageToConstZero_def (X : SimplicialObject C) (m : SimplexCategoryᵒ
 theorem decalageToConstZero_app_op_mk_zero (X : SimplicialObject C) :
     (decalageToConstZero X).app (op ⦋0⦌) = X.δ 1 := by
   refine congrArg (fun g ↦ X.map (Quiver.Hom.op g)) ?_
-  rw [joinInitialVertexInl_mk]
+  rw [vertexJoinInl_mk]
   exact Hom.ext_zero_left _ _ rfl
 
 /-- In degree `n`, the augmentation `decalageToConstZero X` evaluates `X` on the constant
@@ -759,7 +777,7 @@ initial-vertex map `⦋0⦌ ⟶ ⦋n + 1⦌`. -/
 @[simp]
 theorem decalageToConstZero_app_op_mk (X : SimplicialObject C) (n : ℕ) :
     (decalageToConstZero X).app (op ⦋n⦌) = X.map (SimplexCategory.const ⦋0⦌ ⦋n + 1⦌ 0).op :=
-  congrArg (fun g ↦ X.map (Quiver.Hom.op g)) (joinInitialVertexInl_mk n)
+  congrArg (fun g ↦ X.map (Quiver.Hom.op g)) (vertexJoinInl_mk n)
 
 variable (C) in
 /-- The functor sending a simplicial object `X` to its augmented initial décalage
@@ -775,7 +793,7 @@ def augmentedDecalage : SimplicialObject C ⥤ SimplicialObject.Augmented C wher
       right := f.app (op ⦋0⦌)
       w := by
         ext m
-        exact (f.naturality (SimplexCategory.joinInitialVertexInl m.unop).op).symm }
+        exact (f.naturality (SimplexCategory.vertexJoinInl m.unop).op).symm }
 
 /-- The underlying simplicial object of `(augmentedDecalage C).obj X` is `(decalage C).obj X`. -/
 @[simp]

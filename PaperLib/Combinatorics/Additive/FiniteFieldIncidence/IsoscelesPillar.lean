@@ -52,6 +52,12 @@ under standard Lean axioms:
 - `PaperLib.FiniteFieldIncidence.exists_prime_gt_and_not_isSquare_neg_one`
 - `PaperLib.FiniteFieldIncidence.card_isoscelesTriples_univ_ge`
 - `PaperLib.FiniteFieldIncidence.not_exists_const_nonzeroIsoscelesTriples_general_finiteField`
+
+## References
+
+* Clément Francois, Hossein Nassajian Mojarrad, Duc Hiep Pham, Chun-Yen Shen, *On the
+  two-parameter Erdős-Falconer distance problem over finite fields*, arXiv:2101.10959 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

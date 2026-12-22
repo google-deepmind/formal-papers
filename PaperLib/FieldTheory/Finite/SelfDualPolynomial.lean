@@ -58,6 +58,11 @@ $|E| = q^2$, and Zieve's permutation criterion for $X^r h(X^{q - 1})$ with self-
 - `FiniteField.isPermutation_X_pow_mul_comp_X_pow_sub_one_of_isConjSelfDual_iff`,
   `FiniteField.isPermutation_X_pow_mul_one_add_C_mul_X_pow_sub_one_iff`: Zieve's self-dual
   permutation criterion and binomial specialization.
+
+## References
+
+* Xiang-dong Hou, Vincenzo Pallozzi Lavorante, *A General Construction of Permutation
+  Polynomials of $\Bbb F_{q^2}$*, arXiv:2204.01545 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -327,17 +332,17 @@ private lemma natCard_eqLocusField_of_natCard_eq_sq {E : Type*} [Field E] [Finit
 
 private noncomputable def polyOfLowerCoeffs {E : Type*} [Semiring E] (t : ℕ) (a : Fin t → E) :
     E[X] :=
-  X ^ t + ∑ i : Fin t, monomial i.1 (a i)
+  X ^ t + ∑ i : Fin t, monomial i.val (a i)
 
 private lemma natDegree_sum_monomial_lt {E : Type*} [Semiring E] (t : ℕ) (a : Fin t → E) :
-    (∑ i : Fin t, monomial i.1 (a i)).degree < (t : WithBot ℕ) := by
+    (∑ i : Fin t, monomial i.val (a i)).degree < (t : WithBot ℕ) := by
   by_cases ht : t = 0
   · subst ht
     simp
   · refine (Polynomial.degree_sum_le Finset.univ
-        (fun i : Fin t ↦ monomial i.1 (a i))).trans_lt ?_
+        (fun i : Fin t ↦ monomial i.val (a i))).trans_lt ?_
     refine (Finset.sup_lt_iff (WithBot.bot_lt_coe t)).mpr fun i _ ↦ ?_
-    exact (Polynomial.degree_monomial_le i.1 (a i)).trans_lt (WithBot.coe_lt_coe.mpr i.2)
+    exact (Polynomial.degree_monomial_le i.val (a i)).trans_lt (WithBot.coe_lt_coe.mpr i.isLt)
 
 private lemma monic_polyOfLowerCoeffs {E : Type*} [Semiring E] [Nontrivial E]
     (t : ℕ) (a : Fin t → E) :
@@ -365,14 +370,14 @@ private lemma coeff_polyOfLowerCoeffs {E : Type*} [Semiring E] (t : ℕ) (a : Fi
   simp_rw [coeff_monomial_apply]
   by_cases hj : j < t
   · rw [dite_eq_left hj, ite_eq_right (Nat.ne_of_lt hj), zero_add,
-      Finset.sum_eq_single ⟨j, hj⟩ (fun i _ hne ↦ ite_eq_right (fun h ↦ hne (Fin.ext h)))
+      Finset.sum_eq_single ⟨j, hj⟩ (fun i _ hne ↦ ite_eq_right (fun h ↦ hne (Fin.ext h.symm)))
         (fun hmem ↦ (hmem (Finset.mem_univ _)).elim),
       ite_eq_left rfl]
   · rw [dite_eq_right hj, Finset.sum_eq_zero (fun i _ ↦ ite_eq_right (by omega)), add_zero]
 
 private lemma eq_polyOfLowerCoeffs_of_monic {E : Type*} [Semiring E]
     {t : ℕ} {f : E[X]} (hm : f.Monic) (hd : f.natDegree = t) :
-    f = polyOfLowerCoeffs t (fun i : Fin t ↦ f.coeff i.1) := by
+    f = polyOfLowerCoeffs t (fun i : Fin t ↦ f.coeff i.val) := by
   ext j
   rw [coeff_polyOfLowerCoeffs]
   split_ifs with hj1 hj2
@@ -386,8 +391,8 @@ private lemma isConjSelfDual_polyOfLowerCoeffs_iff {E : Type*} [Field E] [Finite
     {t : ℕ} (ht : 0 < t) (a : Fin t → E) :
     (polyOfLowerCoeffs t a).IsConjSelfDual σ ↔
       a ⟨0, ht⟩ ^ (q + 1) = 1 ∧
-        ∀ i : Fin t, (hi1 : 1 ≤ i.1) →
-          a ⟨t - i.1, Nat.sub_lt ht (Nat.lt_of_lt_of_le Nat.zero_lt_one hi1)⟩ =
+        ∀ i : Fin t, (hi1 : 1 ≤ i.val) →
+          a ⟨t - i.val, Nat.sub_lt ht (Nat.lt_of_lt_of_le Nat.zero_lt_one hi1)⟩ =
             a ⟨0, ht⟩ * (a i) ^ q := by
   have hσ_qi : IsQuadraticInvolution σ := isQuadraticInvolution_of_apply_eq_pow hq hσ
   have hσ_invol : Function.Involutive σ := hσ_qi.involutive
@@ -408,10 +413,10 @@ private lemma isConjSelfDual_polyOfLowerCoeffs_iff {E : Type*} [Field E] [Finite
       dite_eq_right (lt_irrefl t), ite_eq_left rfl, mul_one] at hct
     have ha0_pow : a ⟨0, ht⟩ ^ (q + 1) = 1 := by rw [pow_succ, hct, ← hc0]
     refine ⟨ha0_pow, fun i hi1 ↦ ?_⟩
-    have hci := congrArg (fun p : E[X] ↦ p.coeff i.1) heq
-    rw [coeff_mapReverse, hf_deg, ite_eq_left (Nat.le_of_lt i.2), hf_coeff (t - i.1),
+    have hci := congrArg (fun p : E[X] ↦ p.coeff i.val) heq
+    rw [coeff_mapReverse, hf_deg, ite_eq_left (Nat.le_of_lt i.isLt), hf_coeff (t - i.val),
       dite_eq_left (Nat.sub_lt ht (Nat.lt_of_lt_of_le Nat.zero_lt_one hi1)), coeff_C_mul,
-      hf_coeff i.1, dite_eq_left i.2, ← hct, ← hσ] at hci
+      hf_coeff i.val, dite_eq_left i.isLt, ← hct, ← hσ] at hci
     have hmap := congrArg σ hci
     rw [hσ_invol _, map_mul, hσ_invol _, hσ (a i)] at hmap
     exact hmap
@@ -472,12 +477,12 @@ theorem natCard_monicConjSelfDualSet {E : Type*} [Field E] [Finite E] {q : ℕ}
     have hcard_fix : Nat.card (σ.eqLocusField (RingHom.id E)) = q :=
       natCard_eqLocusField_of_natCard_eq_sq hq (σ := σ)
     let Coeffs := {a : Fin t → E // a ⟨0, ht⟩ ^ (q + 1) = 1 ∧
-      ∀ i : Fin t, (hi1 : 1 ≤ i.1) →
-        a ⟨t - i.1, Nat.sub_lt ht (Nat.lt_of_lt_of_le Nat.zero_lt_one hi1)⟩ =
+      ∀ i : Fin t, (hi1 : 1 ≤ i.val) →
+        a ⟨t - i.val, Nat.sub_lt ht (Nat.lt_of_lt_of_le Nat.zero_lt_one hi1)⟩ =
           a ⟨0, ht⟩ * (a i) ^ q}
     have hpoly_equiv : monicConjSelfDualSet E σ t ≃ Coeffs :=
       { toFun := fun ⟨f, hf_monic, hf_deg, hf_sd⟩ ↦
-          ⟨fun i : Fin t ↦ f.coeff i.1,
+          ⟨fun i : Fin t ↦ f.coeff i.val,
             (isConjSelfDual_polyOfLowerCoeffs_iff hq hσ ht _).mp
               ((eq_polyOfLowerCoeffs_of_monic hf_monic hf_deg) ▸ hf_sd)⟩
         invFun := fun ⟨a, ha⟩ ↦
@@ -488,7 +493,7 @@ theorem natCard_monicConjSelfDualSet {E : Type*} [Field E] [Finite E] {q : ℕ}
         right_inv := fun ⟨a, _⟩ ↦
           Subtype.ext (funext fun i ↦ by
             dsimp only
-            rw [coeff_polyOfLowerCoeffs, dite_eq_left i.2]) }
+            rw [coeff_polyOfLowerCoeffs, dite_eq_left i.isLt]) }
     rw [Nat.card_congr hpoly_equiv]
     have hilbert : ∀ a₀ : E, a₀ ^ (q + 1) = 1 → ∃ v : E, v ≠ 0 ∧ a₀ * v ^ q = v :=
       fun a₀ ha₀ ↦ by
@@ -510,16 +515,17 @@ theorem natCard_monicConjSelfDualSet {E : Type*} [Field E] [Finite E] {q : ℕ}
     rcases Nat.even_or_odd t with ⟨m, htm⟩ | ⟨m, htm⟩
     · obtain ⟨k, rfl⟩ : ∃ k, m = k + 1 := ⟨m - 1, by omega⟩
       subst htm
-      let witness : {x : E // x ^ (q + 1) = 1} → E := fun x ↦ Classical.choose (hilbert x.1 x.2)
+      let witness : {x : E // x ^ (q + 1) = 1} → E :=
+          fun x ↦ Classical.choose (hilbert x.val x.property)
       have hwit_ne (x : {x : E // x ^ (q + 1) = 1}) : witness x ≠ 0 :=
-        (Classical.choose_spec (hilbert x.1 x.2)).1
-      have hwit_eq (x : {x : E // x ^ (q + 1) = 1}) : x.1 * (witness x) ^ q = witness x :=
-        (Classical.choose_spec (hilbert x.1 x.2)).2
+        (Classical.choose_spec (hilbert x.val x.property)).1
+      have hwit_eq (x : {x : E // x ^ (q + 1) = 1}) : x.val * (witness x) ^ q = witness x :=
+        (Classical.choose_spec (hilbert x.val x.property)).2
       let Target := {x : E // x ^ (q + 1) = 1} × (Fin k → E) × σ.eqLocusField (RingHom.id E)
       have hev_even : Coeffs ≃ Target :=
         { toFun := fun ⟨a, ha0, hsym⟩ ↦
             ⟨⟨a ⟨0, ht⟩, ha0⟩,
-              fun j : Fin k ↦ a ⟨j.1 + 1, by omega⟩,
+              fun j : Fin k ↦ a ⟨j.val + 1, by omega⟩,
               ⟨(witness ⟨a ⟨0, ht⟩, ha0⟩)⁻¹ * a ⟨k + 1, by omega⟩, by
                 rw [RingHom.mem_eqLocusField, RingHom.id_apply, map_mul, map_inv₀, hσ, hσ]
                 have hmid := hsym ⟨k + 1, by omega⟩ (by dsimp only; omega)
@@ -538,12 +544,12 @@ theorem natCard_monicConjSelfDualSet {E : Type*} [Field E] [Finite E] {q : ℕ}
                   _ = (witness ⟨a ⟨0, ht⟩, ha0⟩)⁻¹ * a ⟨k + 1, by omega⟩ := by rw [hv, ← hmid]⟩⟩
           invFun := fun ⟨x, b, z⟩ ↦
             ⟨fun i : Fin (k + 1 + (k + 1)) ↦
-              if h0 : i.1 = 0 then x.1
-              else if hk : i.1 ≤ k then b ⟨i.1 - 1, by omega⟩
-              else if hmid : i.1 = k + 1 then witness x * (z : E)
-              else x.1 * (b ⟨2 * k + 1 - i.1, by omega⟩) ^ q,
+              if h0 : i.val = 0 then x.val
+              else if hk : i.val ≤ k then b ⟨i.val - 1, by omega⟩
+              else if hmid : i.val = k + 1 then witness x * (z : E)
+              else x.val * (b ⟨2 * k + 1 - i.val, by omega⟩) ^ q,
               by
-                refine ⟨by simpa using x.2, fun ⟨i, hi_lt⟩ hi1 ↦ ?_⟩
+                refine ⟨by simpa using x.property, fun ⟨i, hi_lt⟩ hi1 ↦ ?_⟩
                 dsimp only at hi1
                 simp only [Nat.ne_of_gt hi1, ↓reduceDIte]
                 by_cases hk : i ≤ k
@@ -558,7 +564,7 @@ theorem natCard_monicConjSelfDualSet {E : Type*} [Field E] [Finite E] {q : ℕ}
                     have hti2 : ¬ (k + 1 + (k + 1) - i ≤ k) := by omega
                     have hti3 : k + 1 + (k + 1) - i = k + 1 := by omega
                     rw [dite_eq_right hk, dite_eq_left hmid, dite_eq_right hti1,
-                      dite_eq_right hti2, dite_eq_left hti3, mul_pow, ← hσ (z : E), z.2,
+                      dite_eq_right hti2, dite_eq_left hti3, mul_pow, ← hσ (z : E), z.property,
                       RingHom.id_apply, ← mul_assoc, hwit_eq x]
                   · have hti1 : k + 1 + (k + 1) - i ≠ 0 := by omega
                     have hti2 : k + 1 + (k + 1) - i ≤ k := by omega
@@ -566,8 +572,8 @@ theorem natCard_monicConjSelfDualSet {E : Type*} [Field E] [Finite E] {q : ℕ}
                       dite_eq_left hti2]
                     have hidx : (⟨k + 1 + (k + 1) - i - 1, by omega⟩ : Fin k) =
                         ⟨2 * k + 1 - i, by omega⟩ := Fin.ext (by dsimp only; omega)
-                    rw [hidx, mul_pow, ← pow_mul, hqq, ← mul_assoc, mul_comm (x.1 : E) _,
-                      ← pow_succ, x.2, one_mul]⟩
+                    rw [hidx, mul_pow, ← pow_mul, hqq, ← mul_assoc, mul_comm (x.val : E) _,
+                      ← pow_succ, x.property, one_mul]⟩
           left_inv := fun ⟨a, ha0, hsym⟩ ↦ by
             apply Subtype.ext
             funext ⟨i, hi_lt⟩
@@ -595,14 +601,14 @@ theorem natCard_monicConjSelfDualSet {E : Type*} [Field E] [Finite E] {q : ℕ}
       let Target := {x : E // x ^ (q + 1) = 1} × (Fin m → E)
       have hev_odd : Coeffs ≃ Target :=
         { toFun := fun ⟨a, ha0, _⟩ ↦
-            ⟨⟨a ⟨0, ht⟩, ha0⟩, fun j : Fin m ↦ a ⟨j.1 + 1, by omega⟩⟩
+            ⟨⟨a ⟨0, ht⟩, ha0⟩, fun j : Fin m ↦ a ⟨j.val + 1, by omega⟩⟩
           invFun := fun ⟨x, b⟩ ↦
             ⟨fun i : Fin (2 * m + 1) ↦
-              if h0 : i.1 = 0 then x.1
-              else if hm : i.1 ≤ m then b ⟨i.1 - 1, by omega⟩
-              else x.1 * (b ⟨2 * m - i.1, by omega⟩) ^ q,
+              if h0 : i.val = 0 then x.val
+              else if hm : i.val ≤ m then b ⟨i.val - 1, by omega⟩
+              else x.val * (b ⟨2 * m - i.val, by omega⟩) ^ q,
               by
-                refine ⟨by simpa using x.2, fun ⟨i, hi_lt⟩ hi1 ↦ ?_⟩
+                refine ⟨by simpa using x.property, fun ⟨i, hi_lt⟩ hi1 ↦ ?_⟩
                 dsimp only at hi1
                 simp only [Nat.ne_of_gt hi1, ↓reduceDIte]
                 by_cases hm : i ≤ m
@@ -616,8 +622,8 @@ theorem natCard_monicConjSelfDualSet {E : Type*} [Field E] [Finite E] {q : ℕ}
                   rw [dite_eq_right hm, dite_eq_right hti1, dite_eq_left hti2]
                   have hidx : (⟨2 * m + 1 - i - 1, by omega⟩ : Fin m) =
                       ⟨2 * m - i, by omega⟩ := Fin.ext (by dsimp only; omega)
-                  rw [hidx, mul_pow, ← pow_mul, hqq, ← mul_assoc, mul_comm (x.1 : E) _,
-                    ← pow_succ, x.2, one_mul]⟩
+                  rw [hidx, mul_pow, ← pow_mul, hqq, ← mul_assoc, mul_comm (x.val : E) _,
+                    ← pow_succ, x.property, one_mul]⟩
           left_inv := fun ⟨a, ha0, hsym⟩ ↦ by
             apply Subtype.ext
             funext ⟨i, hi_lt⟩
@@ -717,9 +723,9 @@ section ZieveSelfDual
 private lemma bijOn_of_mapsTo_of_injOn_of_finite {α : Type*} [Finite α] {s : Set α} {f : α → α}
     (hmaps : Set.MapsTo f s s) (hinj : Set.InjOn f s) :
     Set.BijOn f s s := by
-  let g : s → s := fun x ↦ ⟨f x.1, hmaps x.2⟩
+  let g : s → s := fun x ↦ ⟨f x.val, hmaps x.property⟩
   have hg_inj : Function.Injective g := fun x₁ x₂ hgx ↦
-    Subtype.ext (hinj x₁.2 x₂.2 (congrArg Subtype.val hgx))
+    Subtype.ext (hinj x₁.property x₂.property (congrArg Subtype.val hgx))
   have hg_bij : Function.Bijective g := Finite.injective_iff_bijective.mp hg_inj
   refine ⟨hmaps, hinj, fun y hy ↦ ?_⟩
   obtain ⟨⟨x, hx⟩, hxy⟩ := hg_bij.2 ⟨y, hy⟩
@@ -882,7 +888,7 @@ private lemma exists_ringHom_apply_eq_pow_of_natCard_eq_sq {E : Type*} [Field E]
   have hm_even : (m : ℕ) = 2 * q.factorization p := by
     have hfac := congrArg (fun k : ℕ ↦ k.factorization p) hpm
     simp only [Nat.Prime.factorization_pow hp, Finsupp.single_eq_same, Nat.factorization_pow,
-      Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul] at hfac
+      FunLike.coe_smul, Pi.smul_apply, smul_eq_mul] at hfac
     exact hfac
   set n := q.factorization p
   have hqn : q = p ^ n := by

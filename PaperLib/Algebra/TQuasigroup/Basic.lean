@@ -46,6 +46,11 @@ separating witnesses.
   `TQuasigroup.exists_nontrivial_nonMedial_tQuasigroup`,
   `TQuasigroup.exists_nontrivial_isIdempotent_tQuasigroup`,
   `Quasigroup.not_isTQuasigroup_commLoop6`: nontrivial separating witnesses.
+
+## References
+
+* V. A. Shcherbacov, *Schröder T-quasigroups*, arXiv:2206.12844 (2022) (source licensed under
+  CC0 1.0).
 -/
 
 @[expose] public section

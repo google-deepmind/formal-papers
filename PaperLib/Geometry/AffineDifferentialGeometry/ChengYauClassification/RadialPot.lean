@@ -15,7 +15,10 @@ import TauCeti.Geometry.Manifold.MFDeriv.Opens
 import TauCeti.Geometry.Manifold.Riemannian.Restriction.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Immersion
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Regularity
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 
 /-!
 # Radial-Potential Construction of Hyperbolic Affine Spheres
@@ -149,7 +152,7 @@ variable {n : ℕ}
 noncomputable def cyOpenVec {Ω : Opens (EuclideanSpace ℝ (Fin n))} (p : Ω) :
     TangentSpace (𝓡 n) p ≃L[ℝ] EuclideanSpace ℝ (Fin n) :=
   (TauCeti.Manifold.tangentSpaceOpenEquiv (I := 𝓡 n) p).trans
-    (NormedSpace.fromTangentSpace (𝕜 := ℝ) p.1)
+    (NormedSpace.fromTangentSpace (𝕜 := ℝ) p.val)
 
 lemma openToVec_symm_apply_apply {Ω : Opens (EuclideanSpace ℝ (Fin n))} (p : Ω)
     (v : EuclideanSpace ℝ (Fin n)) :
@@ -159,32 +162,32 @@ lemma openToVec_symm_apply_apply {Ω : Opens (EuclideanSpace ℝ (Fin n))} (p : 
 lemma cyMvfderiv_comp_open {Ω : Opens (EuclideanSpace ℝ (Fin n))}
     {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
     (g : EuclideanSpace ℝ (Fin n) → W) (p : Ω) (X : TangentSpace (𝓡 n) p) :
-    mvfderiv (𝓡 n) (g ∘ Subtype.val) p X = fderiv ℝ g p.1 (cyOpenVec p X) := by
+    mvfderiv (𝓡 n) (g ∘ Subtype.val) p X = fderiv ℝ g p.val (cyOpenVec p X) := by
   calc mvfderiv (𝓡 n) (g ∘ Subtype.val) p X
-      = NormedSpace.fromTangentSpace (𝕜 := ℝ) (g p.1)
+      = NormedSpace.fromTangentSpace (𝕜 := ℝ) (g p.val)
           (mfderiv (𝓡 n) 𝓘(ℝ, W) (g ∘ Subtype.val) p X) := rfl
-    _ = NormedSpace.fromTangentSpace (𝕜 := ℝ) (g p.1)
-          (mfderiv (𝓡 n) 𝓘(ℝ, W) g p.1
+    _ = NormedSpace.fromTangentSpace (𝕜 := ℝ) (g p.val)
+          (mfderiv (𝓡 n) 𝓘(ℝ, W) g p.val
             (TauCeti.Manifold.tangentSpaceOpenEquiv (I := 𝓡 n) p X)) := by
         rw [TauCeti.Manifold.mfderiv_comp_subtype_val_apply (I := 𝓘(ℝ, W)) (J := 𝓡 n) X,
           TauCeti.Manifold.tangentSpaceOpenEquiv_apply]
-    _ = mvfderiv (𝓡 n) g p.1 (TauCeti.Manifold.tangentSpaceOpenEquiv (I := 𝓡 n) p X) := rfl
-    _ = fderiv ℝ g p.1 (cyOpenVec p X) := by rw [mvfderiv_eq_fderiv]; rfl
+    _ = mvfderiv (𝓡 n) g p.val (TauCeti.Manifold.tangentSpaceOpenEquiv (I := 𝓡 n) p X) := rfl
+    _ = fderiv ℝ g p.val (cyOpenVec p X) := by rw [mvfderiv_eq_fderiv]; rfl
 
 lemma mvfderiv_open_val {Ω : Opens (EuclideanSpace ℝ (Fin n))} (q : Ω)
     (v : TangentSpace (𝓡 n) q) :
     mvfderiv (𝓡 n) (Subtype.val : Ω → EuclideanSpace ℝ (Fin n)) q v = cyOpenVec q v := by
-  change NormedSpace.fromTangentSpace (𝕜 := ℝ) q.1
+  change NormedSpace.fromTangentSpace (𝕜 := ℝ) q.val
     (mfderiv (𝓡 n) (𝓡 n) (Subtype.val : Ω → EuclideanSpace ℝ (Fin n)) q v) = _
   rw [TauCeti.Manifold.mfderiv_subtype_val]
   rfl
 
 lemma contMDiff_comp_subtype_val_of_contDiffOn {Ω : Opens (EuclideanSpace ℝ (Fin n))}
     {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
-    {g : EuclideanSpace ℝ (Fin n) → W} (hg : ContDiffOn ℝ ∞ g Ω.1) :
+    {g : EuclideanSpace ℝ (Fin n) → W} (hg : ContDiffOn ℝ ∞ g Ω.carrier) :
     ContMDiff (𝓡 n) 𝓘(ℝ, W) ∞ (g ∘ (Subtype.val : Ω → EuclideanSpace ℝ (Fin n))) := fun x ↦ by
-  have hca : ContDiffAt ℝ ∞ g x.1 := hg.contDiffAt (Ω.isOpen.mem_nhds x.2)
-  exact hca.contMDiffAt.comp x contMDiff_subtype_val.contMDiffAt
+  have hca : ContDiffAt ℝ ∞ g x.val := hg.contDiffAt (Ω.isOpen.mem_nhds x.property)
+  exact hca.contMDiffAt.comp x contMDiff_subtypeVal.contMDiffAt
 
 private lemma eventually_openToVec_symmL_trivializationAt {Ω : Opens (EuclideanSpace ℝ (Fin n))}
     (x : Ω) :
@@ -194,13 +197,13 @@ private lemma eventually_openToVec_symmL_trivializationAt {Ω : Opens (Euclidean
             (TangentSpace (𝓡 n) : Ω → Type _) x).symmL ℝ y z) = z := by
   filter_upwards [TauCeti.Manifold.eventually_tangentSpaceOpenEquiv_symmL_trivializationAt_eq
       (I := 𝓡 n) x] with y hy z
-  change NormedSpace.fromTangentSpace (𝕜 := ℝ) y.1
+  change NormedSpace.fromTangentSpace (𝕜 := ℝ) y.val
     (TauCeti.Manifold.tangentSpaceOpenEquiv (I := 𝓡 n) y
       ((trivializationAt (EuclideanSpace ℝ (Fin n))
         (TangentSpace (𝓡 n) : Ω → Type _) x).symmL ℝ y z)) = z
   rw [hy z]
   rw [TangentBundle.symmL_trivializationAt_eq_core (by simp)]
-  exact tangentCoordChange_self (I := 𝓡 n) (x := y.1) (by simp)
+  exact tangentCoordChange_self (I := 𝓡 n) (x := y.val) (by simp)
 
 private lemma eventually_trivializationAt_continuousLinearMapAt_eq_openToVec
     {Ω : Opens (EuclideanSpace ℝ (Fin n))} (x : Ω) :
@@ -222,12 +225,12 @@ private lemma eventually_trivializationAt_continuousLinearMapAt_eq_openToVec
 noncomputable def openBilinearSection {Ω : Opens (EuclideanSpace ℝ (Fin n))}
     (B : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n) →L[ℝ]
       EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ)
-    (hB : ContDiffOn ℝ ∞ B Ω.1) :
+    (hB : ContDiffOn ℝ ∞ B Ω.carrier) :
     TauCeti.Manifold.BilinearSection (𝓡 n) (EuclideanSpace ℝ (Fin n))
       (fun x : Ω ↦ TangentSpace (𝓡 n) x) ℝ ∞ where
   toFun x :=
     let e := cyOpenVec x
-    e.symm.arrowCongr (e.symm.arrowCongr (ContinuousLinearEquiv.refl ℝ ℝ)) (B x.1)
+    e.symm.arrowCongr (e.symm.arrowCongr (ContinuousLinearEquiv.refl ℝ ℝ)) (B x.val)
   contMDiff_toFun := fun x ↦ by
     rw [contMDiffAt_section_iff]
     have hBx : ContMDiffAt (𝓡 n) 𝓘(ℝ, EuclideanSpace ℝ (Fin n) →L[ℝ]
@@ -260,12 +263,12 @@ lemma blaschkeBilinear_apply (u : EuclideanSpace ℝ (Fin n) → ℝ)
     blaschkeBilinear u x v w = (-u x)⁻¹ * ⟪fderiv ℝ (∇ u) x v, w⟫_ℝ := rfl
 
 lemma contDiffOn_blaschkeBilinear {Ω : Opens (EuclideanSpace ℝ (Fin n))}
-    {u : EuclideanSpace ℝ (Fin n) → ℝ} (hu : IsChengYauPotential Ω.1 u) :
-    ContDiffOn ℝ ∞ (blaschkeBilinear u) Ω.1 := by
-  have h1 : ContDiffOn ℝ ∞ (fun x ↦ (-u x)⁻¹) Ω.1 :=
+    {u : EuclideanSpace ℝ (Fin n) → ℝ} (hu : IsChengYauPotential Ω.carrier u) :
+    ContDiffOn ℝ ∞ (blaschkeBilinear u) Ω.carrier := by
+  have h1 : ContDiffOn ℝ ∞ (fun x ↦ (-u x)⁻¹) Ω.carrier :=
     (hu.contDiffOn.neg).inv fun x hx ↦ (neg_pos.mpr (hu.neg_on x hx)).ne'
   have h2 : ContDiffOn ℝ ∞ (fun x ↦ ((innerSL ℝ : EuclideanSpace ℝ (Fin n) →L[ℝ]
-      EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ).comp (fderiv ℝ (∇ u) x))) Ω.1 :=
+      EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ).comp (fderiv ℝ (∇ u) x))) Ω.carrier :=
     (ContinuousLinearMap.compL ℝ (EuclideanSpace ℝ (Fin n)) (EuclideanSpace ℝ (Fin n))
       (EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ) (innerSL ℝ)).contDiff.comp_contDiffOn
       (hu.contDiffOn_hessian Ω.isOpen)
@@ -273,7 +276,7 @@ lemma contDiffOn_blaschkeBilinear {Ω : Opens (EuclideanSpace ℝ (Fin n))}
 
 /-- The smooth Blaschke Riemannian metric `g_x(X, Y) = (-u x)⁻¹ ⟪D²u(x) X, Y⟫` on `Ω`. -/
 noncomputable def blaschkeMetric (Ω : Opens (EuclideanSpace ℝ (Fin n)))
-    (u : EuclideanSpace ℝ (Fin n) → ℝ) (hu : IsChengYauPotential Ω.1 u) :
+    (u : EuclideanSpace ℝ (Fin n) → ℝ) (hu : IsChengYauPotential Ω.carrier u) :
     Bundle.ContMDiffRiemannianMetric (𝓡 n) ∞ (EuclideanSpace ℝ (Fin n))
       (fun x : Ω ↦ TangentSpace (𝓡 n) x) :=
   Bundle.ContMDiffRiemannianMetric.ofPositiveDefiniteSection
@@ -281,24 +284,24 @@ noncomputable def blaschkeMetric (Ω : Opens (EuclideanSpace ℝ (Fin n)))
     ((TauCeti.Manifold.mem_positiveDefiniteBilinearSections _).2 ⟨by
       rw [TauCeti.Manifold.mem_symmetricBilinearSections]
       intro x v w
-      change (-u x.1)⁻¹ * ⟪fderiv ℝ (∇ u) x.1 (cyOpenVec x v), cyOpenVec x w⟫_ℝ =
-        (-u x.1)⁻¹ * ⟪fderiv ℝ (∇ u) x.1 (cyOpenVec x w), cyOpenVec x v⟫_ℝ
+      change (-u x.val)⁻¹ * ⟪fderiv ℝ (∇ u) x.val (cyOpenVec x v), cyOpenVec x w⟫_ℝ =
+        (-u x.val)⁻¹ * ⟪fderiv ℝ (∇ u) x.val (cyOpenVec x w), cyOpenVec x v⟫_ℝ
       congr 1
-      have hsym : ∀ a b, ⟪fderiv ℝ (∇ u) x.1 a, b⟫_ℝ = ⟪a, fderiv ℝ (∇ u) x.1 b⟫_ℝ :=
-        hu.isSymmetric_hessian Ω.isOpen x.2
+      have hsym : ∀ a b, ⟪fderiv ℝ (∇ u) x.val a, b⟫_ℝ = ⟪a, fderiv ℝ (∇ u) x.val b⟫_ℝ :=
+        hu.isSymmetric_hessian Ω.isOpen x.property
       rw [hsym, real_inner_comm],
     fun x v hv ↦ by
-      change 0 < (-u x.1)⁻¹ * ⟪fderiv ℝ (∇ u) x.1 (cyOpenVec x v), cyOpenVec x v⟫_ℝ
-      refine mul_pos (inv_pos.mpr (neg_pos.mpr (hu.neg_on x.1 x.2))) ?_
-      exact hu.posDef_hessian x.1 x.2 (cyOpenVec x v)
+      change 0 < (-u x.val)⁻¹ * ⟪fderiv ℝ (∇ u) x.val (cyOpenVec x v), cyOpenVec x v⟫_ℝ
+      refine mul_pos (inv_pos.mpr (neg_pos.mpr (hu.neg_on x.val x.property))) ?_
+      exact hu.posDef_hessian x.val x.property (cyOpenVec x v)
         (fun h0 ↦ hv ((cyOpenVec x).injective (by simpa using h0)))⟩)
 
 @[simp]
 lemma blaschkeMetric_inner (Ω : Opens (EuclideanSpace ℝ (Fin n)))
-    (u : EuclideanSpace ℝ (Fin n) → ℝ) (hu : IsChengYauPotential Ω.1 u)
+    (u : EuclideanSpace ℝ (Fin n) → ℝ) (hu : IsChengYauPotential Ω.carrier u)
     (x : Ω) (v w : TangentSpace (𝓡 n) x) :
     (blaschkeMetric Ω u hu).inner x v w =
-      (-u x.1)⁻¹ * ⟪fderiv ℝ (∇ u) x.1 (cyOpenVec x v), cyOpenVec x w⟫_ℝ := by
+      (-u x.val)⁻¹ * ⟪fderiv ℝ (∇ u) x.val (cyOpenVec x v), cyOpenVec x w⟫_ℝ := by
   rw [blaschkeMetric, Bundle.ContMDiffRiemannianMetric.ofPositiveDefiniteSection_inner]
   rfl
 
@@ -319,8 +322,8 @@ private lemma openToVec_leviCivita_open {Ω : Opens (EuclideanSpace ℝ (Fin n))
   have hG := (CovariantDerivative.isLeviCivitaConnection_leviCivitaConnection (𝓡 n)
     (M := Ω)).inner_apply_eq_inner_mvfderiv
     (f := (Subtype.val : Ω → EuclideanSpace ℝ (Fin n)))
-    (contMDiff_subtype_val.contMDiffAt.of_le le_top)
-    (fun y v w ↦ by
+    (contMDiff_subtypeVal.contMDiffAt.of_le le_top)
+    (Filter.Eventually.of_forall fun y v w ↦ by
       rw [mvfderiv_open_val, mvfderiv_open_val, TauCeti.Manifold.inner_tangentSpace_open]
       rfl)
     (FiberBundle.mdifferentiableAt_extend (𝓡 n) (EuclideanSpace ℝ (Fin n)) X)
@@ -333,7 +336,7 @@ private lemma openToVec_leviCivita_open {Ω : Opens (EuclideanSpace ℝ (Fin n))
   rw [mvfderiv_open_val, ContinuousLinearEquiv.apply_symm_apply,
     TauCeti.Manifold.inner_tangentSpace_open,
     show TauCeti.Manifold.tangentSpaceOpenEquiv (I := 𝓡 n) p ((cyOpenVec p).symm w) =
-      (NormedSpace.fromTangentSpace (𝕜 := ℝ) p.1).symm w by
+      (NormedSpace.fromTangentSpace (𝕜 := ℝ) p.val).symm w by
       simp only [cyOpenVec, ContinuousLinearEquiv.symm_trans_apply,
         ContinuousLinearEquiv.apply_symm_apply]] at hw
   exact hw
@@ -345,13 +348,13 @@ private noncomputable def openOneForm {Ω : Opens (EuclideanSpace ℝ (Fin n))}
     (x : Ω) :
     TangentSpace (𝓡 n) x →L[ℝ] TangentSpace (𝓡 n) x →L[ℝ] TangentSpace (𝓡 n) x :=
   let e := cyOpenVec x
-  e.symm.arrowCongr (e.symm.arrowCongr e.symm) (A x.1)
+  e.symm.arrowCongr (e.symm.arrowCongr e.symm) (A x.val)
 
 private lemma openToVec_openOneForm {Ω : Opens (EuclideanSpace ℝ (Fin n))}
     (A : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n) →L[ℝ]
       EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n))
     (x : Ω) (v w : TangentSpace (𝓡 n) x) :
-    cyOpenVec x (openOneForm A x v w) = A x.1 (cyOpenVec x v) (cyOpenVec x w) := by
+    cyOpenVec x (openOneForm A x v w) = A x.val (cyOpenVec x v) (cyOpenVec x w) := by
   simp [openOneForm]
 
 /-- Adding a smooth endomorphism-valued one-form `openOneForm A` to the Euclidean Levi-Civita
@@ -360,7 +363,7 @@ private lemma contMDiffCovariantDerivative_openAddOneForm
     {Ω : Opens (EuclideanSpace ℝ (Fin n))}
     (A : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n) →L[ℝ]
       EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n))
-    (hA : ContDiffOn ℝ ∞ A Ω.1) :
+    (hA : ContDiffOn ℝ ∞ A Ω.carrier) :
     CovariantDerivative.ContMDiffCovariantDerivative
       ((CovariantDerivative.leviCivitaConnection (𝓡 n) Ω).addOneForm (openOneForm A)) ∞ := by
   let _ : IsContMDiffRiemannianBundle (𝓡 n) ω (EuclideanSpace ℝ (Fin n))
@@ -379,7 +382,7 @@ private lemma contMDiffCovariantDerivative_openAddOneForm
     rwa [show (∞ + 1 : ℕ∞ω) = ∞ by simp] at h
   have hσ_vec : ContMDiff (𝓡 n) 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) ∞
       (fun y : Ω ↦ cyOpenVec y (σ y)) := by
-    have hm := (contMDiff_subtype_val (I := 𝓡 n) (U := Ω)).contMDiff_mvfderiv_apply
+    have hm := (contMDiff_subtypeVal (I := 𝓡 n) (U := Ω)).contMDiff_mvfderiv_apply
       (m := ∞) (n := ∞) (by simp) |>.comp hσ_inf
     exact hm.congr fun y ↦ (mvfderiv_open_val y (σ y)).symm
   have h2 : ContMDiffAt (𝓡 n) ((𝓡 n).prod 𝓘(ℝ, EuclideanSpace ℝ (Fin n) →L[ℝ]
@@ -391,7 +394,7 @@ private lemma contMDiffCovariantDerivative_openAddOneForm
         EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)) ∞ (A ∘ Subtype.val) x :=
       (contMDiff_comp_subtype_val_of_contDiffOn hA) x
     have happ : ContMDiffAt (𝓡 n) 𝓘(ℝ, EuclideanSpace ℝ (Fin n) →L[ℝ]
-        EuclideanSpace ℝ (Fin n)) ∞ (fun y : Ω ↦ A y.1 (cyOpenVec y (σ y))) x :=
+        EuclideanSpace ℝ (Fin n)) ∞ (fun y : Ω ↦ A y.val (cyOpenVec y (σ y))) x :=
       hA_md.clm_apply (hσ_vec x)
     refine happ.congr_of_eventuallyEq ?_
     filter_upwards [
@@ -552,9 +555,9 @@ lemma fderiv_radialConormal_apply {Ω : Set (EuclideanSpace ℝ (Fin n))} (hΩ :
 private noncomputable def primalOneForm (u : EuclideanSpace ℝ (Fin n) → ℝ)
     (x : EuclideanSpace ℝ (Fin n)) :
     EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n) :=
-  (-u x)⁻¹ • (ContinuousLinearMap.smulRightL ℝ (EuclideanSpace ℝ (Fin n))
+  (-u x)⁻¹ • (ContinuousLinearMap.smulRightL ℝ ℝ ℝ (EuclideanSpace ℝ (Fin n))
     (EuclideanSpace ℝ (Fin n)) (fderiv ℝ u x) +
-    (ContinuousLinearMap.smulRightL ℝ (EuclideanSpace ℝ (Fin n))
+    (ContinuousLinearMap.smulRightL ℝ ℝ ℝ (EuclideanSpace ℝ (Fin n))
       (EuclideanSpace ℝ (Fin n)) (fderiv ℝ u x)).flip)
 
 private lemma primalOneForm_apply (u : EuclideanSpace ℝ (Fin n) → ℝ)
@@ -569,12 +572,12 @@ private lemma contDiffOn_primalOneForm {Ω : Set (EuclideanSpace ℝ (Fin n))} (
   have hinv : ContDiffOn ℝ ∞ (fun x ↦ (-u x)⁻¹) Ω :=
     hu.contDiffOn.neg.inv fun x hx ↦ (neg_pos.mpr (hu.neg_on x hx)).ne'
   have hdu : ContDiffOn ℝ ∞ (fderiv ℝ u) Ω := hu.contDiffOn.fderiv_of_isOpen hΩ (by simp)
-  have hsr : ContDiffOn ℝ ∞ (fun x ↦ ContinuousLinearMap.smulRightL ℝ (EuclideanSpace ℝ (Fin n))
-      (EuclideanSpace ℝ (Fin n)) (fderiv ℝ u x)) Ω :=
-    (ContinuousLinearMap.smulRightL ℝ (EuclideanSpace ℝ (Fin n))
+  have hsr : ContDiffOn ℝ ∞ (fun x ↦ ContinuousLinearMap.smulRightL ℝ ℝ ℝ
+      (EuclideanSpace ℝ (Fin n)) (EuclideanSpace ℝ (Fin n)) (fderiv ℝ u x)) Ω :=
+    (ContinuousLinearMap.smulRightL ℝ ℝ ℝ (EuclideanSpace ℝ (Fin n))
       (EuclideanSpace ℝ (Fin n))).contDiff.comp_contDiffOn hdu
-  have hfl : ContDiffOn ℝ ∞ (fun x ↦ (ContinuousLinearMap.smulRightL ℝ (EuclideanSpace ℝ (Fin n))
-      (EuclideanSpace ℝ (Fin n)) (fderiv ℝ u x)).flip) Ω :=
+  have hfl : ContDiffOn ℝ ∞ (fun x ↦ (ContinuousLinearMap.smulRightL ℝ ℝ ℝ
+      (EuclideanSpace ℝ (Fin n)) (EuclideanSpace ℝ (Fin n)) (fderiv ℝ u x)).flip) Ω :=
     (ContinuousLinearMap.flipₗᵢ ℝ (EuclideanSpace ℝ (Fin n)) (EuclideanSpace ℝ (Fin n))
       (EuclideanSpace ℝ (Fin n))).toContinuousLinearEquiv.contDiff.comp_contDiffOn hsr
   exact hinv.smul (hsr.add hfl)
@@ -587,7 +590,7 @@ private noncomputable def dualOneForm (u : EuclideanSpace ℝ (Fin n) → ℝ)
   ((ContinuousLinearMap.compL ℝ (EuclideanSpace ℝ (Fin n)) (EuclideanSpace ℝ (Fin n))
       (EuclideanSpace ℝ (Fin n)) (Ring.inverse (fderiv ℝ (∇ u) x))).comp
       (fderiv ℝ (fderiv ℝ (∇ u)) x)).flip -
-    ((ContinuousLinearMap.smulRightL ℝ (EuclideanSpace ℝ (Fin n))
+    ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ (EuclideanSpace ℝ (Fin n))
       (EuclideanSpace ℝ (Fin n))).flip (Ring.inverse (fderiv ℝ (∇ u) x) (∇ u x))).comp
       (blaschkeBilinear u x)
 
@@ -596,7 +599,7 @@ private lemma dualOneForm_apply (u : EuclideanSpace ℝ (Fin n) → ℝ)
     dualOneForm u x y v =
       Ring.inverse (fderiv ℝ (∇ u) x) ((fderiv ℝ (fderiv ℝ (∇ u)) x v) y) -
         ((-u x)⁻¹ * ⟪fderiv ℝ (∇ u) x y, v⟫_ℝ) • Ring.inverse (fderiv ℝ (∇ u) x) (∇ u x) := by
-  simp [dualOneForm, blaschkeBilinear_apply]
+  simp [dualOneForm]
 
 private lemma contDiffOn_dualOneForm {Ω : Set (EuclideanSpace ℝ (Fin n))} (hΩ : IsOpen Ω)
     {u : EuclideanSpace ℝ (Fin n) → ℝ} (hu : IsChengYauPotential Ω u) :
@@ -625,9 +628,9 @@ private lemma contDiffOn_dualOneForm {Ω : Set (EuclideanSpace ℝ (Fin n))} (h�
   have hB : ContDiffOn ℝ ∞ (blaschkeBilinear u) Ω :=
     contDiffOn_blaschkeBilinear (Ω := ⟨Ω, hΩ⟩) hu
   have hsm : ContDiffOn ℝ ∞ (fun x ↦
-      (ContinuousLinearMap.smulRightL ℝ (EuclideanSpace ℝ (Fin n))
+      (ContinuousLinearMap.smulRightL ℝ ℝ ℝ (EuclideanSpace ℝ (Fin n))
         (EuclideanSpace ℝ (Fin n))).flip (Ring.inverse (fderiv ℝ (∇ u) x) (∇ u x))) Ω :=
-    ((ContinuousLinearMap.smulRightL ℝ (EuclideanSpace ℝ (Fin n))
+    ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ (EuclideanSpace ℝ (Fin n))
       (EuclideanSpace ℝ (Fin n))).flip).contDiff.comp_contDiffOn hvec
   exact hterm1.sub (hsm.clm_comp hB)
 
@@ -649,7 +652,7 @@ private lemma trace_smulRight_eq (L : EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ)
   rw [LinearMap.trace_eq_matrix_trace ℝ b]
   simp only [Matrix.trace, Matrix.diag, LinearMap.toMatrix_apply,
     ContinuousLinearMap.coe_coe, ContinuousLinearMap.smulRight_apply, map_smul,
-    Finsupp.smul_apply, smul_eq_mul]
+    smul_apply, smul_eq_mul]
   have hsum : ∑ i : Fin n, L (b i) * b.repr v i = L (∑ i : Fin n, b.repr v i • b i) := by
     rw [map_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -683,13 +686,12 @@ private lemma trace_primalOneForm_sub_dualOneForm {Ω : Set (EuclideanSpace ℝ 
       ((n : ℝ) + 1) * ((-u x)⁻¹ * fderiv ℝ u x v) := by
     have hu3 : ContDiffAt ℝ 3 u x :=
       (hu.contDiffOn.contDiffAt (hΩ.mem_nhds hx)).of_le (by simp)
-    have hdet_ne : (fderiv ℝ (∇ u) x).det ≠ 0 := (hu.det_hessian_pos hx).ne'
     let fdet : EuclideanSpace ℝ (Fin n) → ℝ := fun y ↦ ((-u y) ^ (n + 2))⁻¹
     have heq_fdet : (fun y ↦ (fderiv ℝ (∇ u) y).det) =ᶠ[𝓝 x] fdet := by
       filter_upwards [hΩ.mem_nhds hx] with y hy
       have hp := hu.pde y hy
       exact eq_inv_of_mul_eq_one_right hp
-    have hlin := TauCeti.trace_ringInverse_hessian_directional_eq hu3 hdet_ne heq_fdet v
+    have hlin := TauCeti.trace_ringInverse_hessian_directional_eq hu3 heq_fdet v
     -- Compute `fderiv ℝ fdet x v / fdet x = (n + 2) * (-u x)⁻¹ * fderiv ℝ u x v`
     have hfdet_ratio : fderiv ℝ fdet x v / fdet x =
         ((n : ℝ) + 2) * ((-u x)⁻¹ * fderiv ℝ u x v) := by
@@ -827,35 +829,35 @@ private lemma cyMvfderiv_smul {Ω : Opens (EuclideanSpace ℝ (Fin n))}
 /-- Primal Gauss equation on `Ω` for `radialImm u` and
 `cov₀.addOneForm (openOneForm (primalOneForm u))`. -/
 private lemma radialImm_primal_gauss {Ω : Opens (EuclideanSpace ℝ (Fin n))}
-    {u : EuclideanSpace ℝ (Fin n) → ℝ} (hu : IsChengYauPotential Ω.1 u)
+    {u : EuclideanSpace ℝ (Fin n) → ℝ} (hu : IsChengYauPotential Ω.carrier u)
     {Y : Π x : Ω, TangentSpace (𝓡 n) x} (hY : CMDiff ∞ (T% Y))
     (p : Ω) (X : TangentSpace (𝓡 n) p) :
     mvfderiv (𝓡 n) (fun q : Ω ↦ mvfderiv (𝓡 n) (radialImm u ∘ Subtype.val) q (Y q)) p X =
       mvfderiv (𝓡 n) (radialImm u ∘ Subtype.val) p
         (((CovariantDerivative.leviCivitaConnection (𝓡 n) Ω).addOneForm
           (openOneForm (primalOneForm u))) Y p X) +
-      (blaschkeMetric Ω u hu).inner p X (Y p) • ((1 : ℝ) • radialImm u p.1) := by
+      (blaschkeMetric Ω u hu).inner p X (Y p) • ((1 : ℝ) • radialImm u p.val) := by
   let y : Ω → EuclideanSpace ℝ (Fin n) := fun q ↦ cyOpenVec q (Y q)
   have hy_md : MDifferentiableAt (𝓡 n) 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) y p := by
     have hm := TauCeti.mdifferentiableAt_mvfderiv_apply
-      (contMDiff_subtype_val.contMDiffAt.of_le le_top :
+      (contMDiff_subtypeVal.contMDiffAt.of_le le_top :
         ContMDiffAt (𝓡 n) (𝓡 n) 2 (Subtype.val : Ω → EuclideanSpace ℝ (Fin n)) p)
       (by simp) (hY.mdifferentiable (by simp) p)
     simpa only [show (fun q : Ω ↦ mvfderiv (𝓡 n) (Subtype.val : Ω → _) q (Y q)) = y from
       funext fun q ↦ mvfderiv_open_val q (Y q)] using hm
   have hfun : (fun q : Ω ↦ mvfderiv (𝓡 n) (radialImm u ∘ Subtype.val) q (Y q)) =
-      (fun q : Ω ↦ (-u q.1)⁻¹ • (y q, (0 : ℝ))) +
-      (fun q : Ω ↦ ((-u q.1)⁻¹ * fderiv ℝ u q.1 (y q)) • radialImm u q.1) := by
+      (fun q : Ω ↦ (-u q.val)⁻¹ • (y q, (0 : ℝ))) +
+      (fun q : Ω ↦ ((-u q.val)⁻¹ * fderiv ℝ u q.val (y q)) • radialImm u q.val) := by
     funext q
-    rw [Pi.add_apply, cyMvfderiv_comp_open, fderiv_radialImm_apply Ω.isOpen hu q.2]
-  have hinv_md : MDifferentiableAt (𝓡 n) 𝓘(ℝ, ℝ) (fun q : Ω ↦ (-u q.1)⁻¹) p :=
+    rw [Pi.add_apply, cyMvfderiv_comp_open, fderiv_radialImm_apply Ω.isOpen hu q.property]
+  have hinv_md : MDifferentiableAt (𝓡 n) 𝓘(ℝ, ℝ) (fun q : Ω ↦ (-u q.val)⁻¹) p :=
     ((contMDiff_comp_subtype_val_of_contDiffOn (hu.contDiffOn.neg.inv fun x hx ↦
       (neg_pos.mpr (hu.neg_on x hx)).ne')).mdifferentiable (by simp) p)
   have hdu_md : MDifferentiableAt (𝓡 n) 𝓘(ℝ, StrongDual ℝ (EuclideanSpace ℝ (Fin n)))
-      (fun q : Ω ↦ fderiv ℝ u q.1) p :=
+      (fun q : Ω ↦ fderiv ℝ u q.val) p :=
     ((contMDiff_comp_subtype_val_of_contDiffOn
       (hu.contDiffOn.fderiv_of_isOpen Ω.isOpen (by simp))).mdifferentiable (by simp) p)
-  have hduy_md : MDifferentiableAt (𝓡 n) 𝓘(ℝ, ℝ) (fun q : Ω ↦ fderiv ℝ u q.1 (y q)) p :=
+  have hduy_md : MDifferentiableAt (𝓡 n) 𝓘(ℝ, ℝ) (fun q : Ω ↦ fderiv ℝ u q.val (y q)) p :=
     hdu_md.clm_apply hy_md
   have hf_md : MDifferentiableAt (𝓡 n) 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × ℝ)
       (radialImm u ∘ (Subtype.val : Ω → _)) p :=
@@ -864,62 +866,63 @@ private lemma radialImm_primal_gauss {Ω : Opens (EuclideanSpace ℝ (Fin n))}
       (fun q : Ω ↦ (y q, (0 : ℝ))) p :=
     hy_md.prodMk_space (mdifferentiableAt_const (c := (0 : ℝ)))
   have hterm1_md : MDifferentiableAt (𝓡 n) 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × ℝ)
-      (fun q : Ω ↦ (-u q.1)⁻¹ • (y q, (0 : ℝ))) p :=
+      (fun q : Ω ↦ (-u q.val)⁻¹ • (y q, (0 : ℝ))) p :=
     hinv_md.smul hy0_md
   have hterm2_md : MDifferentiableAt (𝓡 n) 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × ℝ)
-      (fun q : Ω ↦ ((-u q.1)⁻¹ * fderiv ℝ u q.1 (y q)) • radialImm u q.1) p :=
+      (fun q : Ω ↦ ((-u q.val)⁻¹ * fderiv ℝ u q.val (y q)) • radialImm u q.val) p :=
     (hinv_md.mul hduy_md).smul hf_md
   rw [hfun, mvfderiv_add hterm1_md hterm2_md, add_apply]
   -- Derivative of `q ↦ (-u q.1)⁻¹` at `p` along `X`
-  have hd_inv : mvfderiv (𝓡 n) (fun q : Ω ↦ (-u q.1)⁻¹) p X =
-      ((-u p.1) ^ 2)⁻¹ * fderiv ℝ u p.1 (cyOpenVec p X) := by
-    rw [show (fun q : Ω ↦ (-u q.1)⁻¹) = (fun x ↦ (-u x)⁻¹) ∘ Subtype.val from rfl,
+  have hd_inv : mvfderiv (𝓡 n) (fun q : Ω ↦ (-u q.val)⁻¹) p X =
+      ((-u p.val) ^ 2)⁻¹ * fderiv ℝ u p.val (cyOpenVec p X) := by
+    rw [show (fun q : Ω ↦ (-u q.val)⁻¹) = (fun x ↦ (-u x)⁻¹) ∘ Subtype.val from rfl,
       cyMvfderiv_comp_open]
-    have hu_diff : HasFDerivAt u (fderiv ℝ u p.1) p.1 :=
-      ((hu.contDiffOn.contDiffAt (Ω.isOpen.mem_nhds p.2)).differentiableAt (by simp)).hasFDerivAt
-    have h := (hasDerivAt_inv (neg_pos.mpr (hu.neg_on p.1 p.2)).ne').comp_hasFDerivAt p.1
+    have hu_diff : HasFDerivAt u (fderiv ℝ u p.val) p.val :=
+      ((hu.contDiffOn.contDiffAt (Ω.isOpen.mem_nhds p.property)).differentiableAt
+          (by simp)).hasFDerivAt
+    have h := (hasDerivAt_inv (neg_pos.mpr (hu.neg_on p.val p.property)).ne').comp_hasFDerivAt p.val
       hu_diff.neg
     rw [show (fun x ↦ (-u x)⁻¹) = (fun t : ℝ ↦ t⁻¹) ∘ (-u) from rfl, h.fderiv]
     simp
   -- Derivative of `q ↦ fderiv ℝ u q.1 (y q)` at `p` along `X`
-  have hd_duy : mvfderiv (𝓡 n) (fun q : Ω ↦ fderiv ℝ u q.1 (y q)) p X =
-      ⟪fderiv ℝ (∇ u) p.1 (cyOpenVec p X), y p⟫_ℝ +
-        fderiv ℝ u p.1 (mvfderiv (𝓡 n) y p X) := by
+  have hd_duy : mvfderiv (𝓡 n) (fun q : Ω ↦ fderiv ℝ u q.val (y q)) p X =
+      ⟪fderiv ℝ (∇ u) p.val (cyOpenVec p X), y p⟫_ℝ +
+        fderiv ℝ u p.val (mvfderiv (𝓡 n) y p X) := by
     rw [mvfderiv_clm_apply_apply hdu_md hy_md]
     congr 1
-    rw [show (fun q : Ω ↦ fderiv ℝ u q.1) = (fderiv ℝ u) ∘ Subtype.val from rfl,
+    rw [show (fun q : Ω ↦ fderiv ℝ u q.val) = (fderiv ℝ u) ∘ Subtype.val from rfl,
       cyMvfderiv_comp_open]
     have hg_eq : fderiv ℝ u =
         (InnerProductSpace.toDual ℝ (EuclideanSpace ℝ (Fin n))).toContinuousLinearMap ∘ (∇ u) :=
       funext fun z ↦ ContinuousLinearMap.ext fun w ↦
         (InnerProductSpace.toDual_symm_apply (𝕜 := ℝ)).symm
     have hgd := (InnerProductSpace.toDual ℝ
-        (EuclideanSpace ℝ (Fin n))).toContinuousLinearMap.hasFDerivAt.comp p.1
+        (EuclideanSpace ℝ (Fin n))).toContinuousLinearMap.hasFDerivAt.comp p.val
       (((hu.contDiffOn_gradient Ω.isOpen).contDiffAt
-        (Ω.isOpen.mem_nhds p.2)).differentiableAt (by simp)).hasFDerivAt
+        (Ω.isOpen.mem_nhds p.property)).differentiableAt (by simp)).hasFDerivAt
     rw [hg_eq, hgd.fderiv]
     simp
   -- Expand both terms via `cyMvfderiv_smul`
-  have h1_eq : mvfderiv (𝓡 n) (fun q : Ω ↦ (-u q.1)⁻¹ • (y q, (0 : ℝ))) p X =
-      (-u p.1)⁻¹ • (mvfderiv (𝓡 n) y p X, (0 : ℝ)) +
-        (((-u p.1) ^ 2)⁻¹ * fderiv ℝ u p.1 (cyOpenVec p X)) • (y p, (0 : ℝ)) := by
+  have h1_eq : mvfderiv (𝓡 n) (fun q : Ω ↦ (-u q.val)⁻¹ • (y q, (0 : ℝ))) p X =
+      (-u p.val)⁻¹ • (mvfderiv (𝓡 n) y p X, (0 : ℝ)) +
+        (((-u p.val) ^ 2)⁻¹ * fderiv ℝ u p.val (cyOpenVec p X)) • (y p, (0 : ℝ)) := by
     rw [cyMvfderiv_smul hinv_md hy0_md, hd_inv,
       mvfderiv_prodMk_apply hy_md (mdifferentiableAt_const (c := (0 : ℝ))), mvfderiv_const,
       zero_apply]
   have h2_eq : mvfderiv (𝓡 n)
-        (fun q : Ω ↦ ((-u q.1)⁻¹ * fderiv ℝ u q.1 (y q)) • radialImm u q.1) p X =
-      ((-u p.1)⁻¹ * fderiv ℝ u p.1 (y p)) •
-        ((-u p.1)⁻¹ • (cyOpenVec p X, (0 : ℝ)) +
-          ((-u p.1)⁻¹ * fderiv ℝ u p.1 (cyOpenVec p X)) • radialImm u p.1) +
-      ((((-u p.1) ^ 2)⁻¹ * fderiv ℝ u p.1 (cyOpenVec p X)) * fderiv ℝ u p.1 (y p) +
-        (-u p.1)⁻¹ * (⟪fderiv ℝ (∇ u) p.1 (cyOpenVec p X), y p⟫_ℝ +
-          fderiv ℝ u p.1 (mvfderiv (𝓡 n) y p X))) • radialImm u p.1 := by
+        (fun q : Ω ↦ ((-u q.val)⁻¹ * fderiv ℝ u q.val (y q)) • radialImm u q.val) p X =
+      ((-u p.val)⁻¹ * fderiv ℝ u p.val (y p)) •
+        ((-u p.val)⁻¹ • (cyOpenVec p X, (0 : ℝ)) +
+          ((-u p.val)⁻¹ * fderiv ℝ u p.val (cyOpenVec p X)) • radialImm u p.val) +
+      ((((-u p.val) ^ 2)⁻¹ * fderiv ℝ u p.val (cyOpenVec p X)) * fderiv ℝ u p.val (y p) +
+        (-u p.val)⁻¹ * (⟪fderiv ℝ (∇ u) p.val (cyOpenVec p X), y p⟫_ℝ +
+          fderiv ℝ u p.val (mvfderiv (𝓡 n) y p X))) • radialImm u p.val := by
     have hprod_md : MDifferentiableAt (𝓡 n) 𝓘(ℝ, ℝ)
-        (fun q : Ω ↦ (-u q.1)⁻¹ * fderiv ℝ u q.1 (y q)) p := hinv_md.mul hduy_md
+        (fun q : Ω ↦ (-u q.val)⁻¹ * fderiv ℝ u q.val (y q)) p := hinv_md.mul hduy_md
     have hsm := cyMvfderiv_smul hprod_md hf_md X
     change mvfderiv (𝓡 n)
-      (fun q : Ω ↦ ((-u q.1)⁻¹ * fderiv ℝ u q.1 (y q)) • (radialImm u ∘ Subtype.val) q) p X = _
-    rw [hsm, cyMvfderiv_comp_open, fderiv_radialImm_apply Ω.isOpen hu p.2]
+      (fun q : Ω ↦ ((-u q.val)⁻¹ * fderiv ℝ u q.val (y q)) • (radialImm u ∘ Subtype.val) q) p X = _
+    rw [hsm, cyMvfderiv_comp_open, fderiv_radialImm_apply Ω.isOpen hu p.property]
     simp only [comp_apply]
     congr 2
     have hmul := cyMvfderiv_smul hinv_md hduy_md X
@@ -928,13 +931,13 @@ private lemma radialImm_primal_gauss {Ω : Opens (EuclideanSpace ℝ (Fin n))}
     ring
   rw [h1_eq, h2_eq]
   -- Expand the RHS
-  rw [cyMvfderiv_comp_open, fderiv_radialImm_apply Ω.isOpen hu p.2]
+  rw [cyMvfderiv_comp_open, fderiv_radialImm_apply Ω.isOpen hu p.property]
   have hcov_vec : cyOpenVec p
       (((CovariantDerivative.leviCivitaConnection (𝓡 n) Ω).addOneForm
         (openOneForm (primalOneForm u))) Y p X) =
       mvfderiv (𝓡 n) y p X +
-        (-u p.1)⁻¹ • (fderiv ℝ u p.1 (cyOpenVec p X) • y p +
-          fderiv ℝ u p.1 (y p) • cyOpenVec p X) := by
+        (-u p.val)⁻¹ • (fderiv ℝ u p.val (cyOpenVec p X) • y p +
+          fderiv ℝ u p.val (y p) • cyOpenVec p X) := by
     rw [CovariantDerivative.addOneForm_apply, add_apply, map_add,
       openToVec_leviCivita_open hY p X, openToVec_openOneForm, primalOneForm_apply]
   rw [hcov_vec, blaschkeMetric_inner, one_smul]
@@ -949,18 +952,18 @@ private lemma radialImm_primal_gauss {Ω : Opens (EuclideanSpace ℝ (Fin n))}
 /-- Dual Gauss equation on `Ω` for `radialConormal u` and
 `cov₀.addOneForm (openOneForm (dualOneForm u))`. -/
 private lemma radialConormal_dual_gauss {Ω : Opens (EuclideanSpace ℝ (Fin n))}
-    {u : EuclideanSpace ℝ (Fin n) → ℝ} (hu : IsChengYauPotential Ω.1 u)
+    {u : EuclideanSpace ℝ (Fin n) → ℝ} (hu : IsChengYauPotential Ω.carrier u)
     {Y : Π x : Ω, TangentSpace (𝓡 n) x} (hY : CMDiff ∞ (T% Y))
     (p : Ω) (X : TangentSpace (𝓡 n) p) :
     mvfderiv (𝓡 n) (fun q : Ω ↦ mvfderiv (𝓡 n) (radialConormal u ∘ Subtype.val) q (Y q)) p X =
       mvfderiv (𝓡 n) (radialConormal u ∘ Subtype.val) p
         (((CovariantDerivative.leviCivitaConnection (𝓡 n) Ω).addOneForm
           (openOneForm (dualOneForm u))) Y p X) +
-      ((1 : ℝ) * (blaschkeMetric Ω u hu).inner p X (Y p)) • radialConormal u p.1 := by
+      ((1 : ℝ) * (blaschkeMetric Ω u hu).inner p X (Y p)) • radialConormal u p.val := by
   let y : Ω → EuclideanSpace ℝ (Fin n) := fun q ↦ cyOpenVec q (Y q)
   have hy_md : MDifferentiableAt (𝓡 n) 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) y p := by
     have hm := TauCeti.mdifferentiableAt_mvfderiv_apply
-      (contMDiff_subtype_val.contMDiffAt.of_le le_top :
+      (contMDiff_subtypeVal.contMDiffAt.of_le le_top :
         ContMDiffAt (𝓡 n) (𝓡 n) 2 (Subtype.val : Ω → EuclideanSpace ℝ (Fin n)) p)
       (by simp) (hY.mdifferentiable (by simp) p)
     simpa only [show (fun q : Ω ↦ mvfderiv (𝓡 n) (Subtype.val : Ω → _) q (Y q)) = y from
@@ -974,43 +977,43 @@ private lemma radialConormal_dual_gauss {Ω : Opens (EuclideanSpace ℝ (Fin n))
   refine ContinuousLinearMap.ext fun ⟨w, c⟩ ↦ ?_
   have heval_lhs : (mvfderiv (𝓡 n)
         (fun q : Ω ↦ mvfderiv (𝓡 n) (radialConormal u ∘ Subtype.val) q (Y q)) p X) (w, c) =
-      mvfderiv (𝓡 n) (fun q : Ω ↦ ⟪fderiv ℝ (∇ u) q.1 (y q), c • q.1 - w⟫_ℝ) p X := by
+      mvfderiv (𝓡 n) (fun q : Ω ↦ ⟪fderiv ℝ (∇ u) q.val (y q), c • q.val - w⟫_ℝ) p X := by
     have hL := (ContinuousLinearMap.apply ℝ ℝ (w, c)).mvfderiv_comp_apply hdν_md X
     rw [← ContinuousLinearMap.apply_apply (𝕜 := ℝ) (v := (w, c)), ← hL]
     congr 2
     funext q
     simp only [comp_apply, ContinuousLinearMap.apply_apply, cyMvfderiv_comp_open,
-      fderiv_radialConormal_apply Ω.isOpen hu q.2]
+      fderiv_radialConormal_apply Ω.isOpen hu q.property]
     rfl
   rw [heval_lhs]
   have hH_md : MDifferentiableAt (𝓡 n) 𝓘(ℝ, EuclideanSpace ℝ (Fin n) →L[ℝ]
-      EuclideanSpace ℝ (Fin n)) (fun q : Ω ↦ fderiv ℝ (∇ u) q.1) p :=
+      EuclideanSpace ℝ (Fin n)) (fun q : Ω ↦ fderiv ℝ (∇ u) q.val) p :=
     (contMDiff_comp_subtype_val_of_contDiffOn
       (hu.contDiffOn_hessian Ω.isOpen)).mdifferentiable (by simp) p
   have hHy_md : MDifferentiableAt (𝓡 n) 𝓘(ℝ, EuclideanSpace ℝ (Fin n))
-      (fun q : Ω ↦ fderiv ℝ (∇ u) q.1 (y q)) p :=
+      (fun q : Ω ↦ fderiv ℝ (∇ u) q.val (y q)) p :=
     hH_md.clm_apply hy_md
   have hval_md : MDifferentiableAt (𝓡 n) 𝓘(ℝ, EuclideanSpace ℝ (Fin n))
       (Subtype.val : Ω → EuclideanSpace ℝ (Fin n)) p :=
-    (contMDiff_subtype_val (I := 𝓡 n) (U := Ω) (n := ∞)).mdifferentiable (by simp) p
+    (contMDiff_subtypeVal (I := 𝓡 n) (U := Ω) (n := ∞)).mdifferentiable (by simp) p
   have hcw_md : MDifferentiableAt (𝓡 n) 𝓘(ℝ, EuclideanSpace ℝ (Fin n))
-      (fun q : Ω ↦ c • q.1 - w) p :=
+      (fun q : Ω ↦ c • q.val - w) p :=
     (hval_md.const_smul c).sub (mdifferentiableAt_const (c := w))
   rw [mvfderiv_inner_apply hHy_md hcw_md]
-  have hdHy : mvfderiv (𝓡 n) (fun q : Ω ↦ fderiv ℝ (∇ u) q.1 (y q)) p X =
-      (fderiv ℝ (fderiv ℝ (∇ u)) p.1 (cyOpenVec p X)) (y p) +
-        fderiv ℝ (∇ u) p.1 (mvfderiv (𝓡 n) y p X) := by
+  have hdHy : mvfderiv (𝓡 n) (fun q : Ω ↦ fderiv ℝ (∇ u) q.val (y q)) p X =
+      (fderiv ℝ (fderiv ℝ (∇ u)) p.val (cyOpenVec p X)) (y p) +
+        fderiv ℝ (∇ u) p.val (mvfderiv (𝓡 n) y p X) := by
     rw [mvfderiv_clm_apply_apply hH_md hy_md]
     congr 1
-    rw [show (fun q : Ω ↦ fderiv ℝ (∇ u) q.1) = (fderiv ℝ (∇ u)) ∘ Subtype.val from rfl,
+    rw [show (fun q : Ω ↦ fderiv ℝ (∇ u) q.val) = (fderiv ℝ (∇ u)) ∘ Subtype.val from rfl,
       cyMvfderiv_comp_open]
-  have hdcw : mvfderiv (𝓡 n) (fun q : Ω ↦ c • q.1 - w) p X = c • cyOpenVec p X := by
+  have hdcw : mvfderiv (𝓡 n) (fun q : Ω ↦ c • q.val - w) p X = c • cyOpenVec p X := by
     have hs := congrArg (fun L : TangentSpace (𝓡 n) p →L[ℝ] _ ↦ L X)
       (mvfderiv_sub (I := 𝓡 n) (hval_md.const_smul c) (mdifferentiableAt_const (c := w)))
     change mvfderiv (𝓡 n) (c • (Subtype.val : Ω → _) - fun _ : Ω ↦ w) p X = _
     rw [hs]
     simp only [mvfderiv_const, sub_zero]
-    change mvfderiv (𝓡 n) (fun y : Ω ↦ c • y.1) p X = _
+    change mvfderiv (𝓡 n) (fun y : Ω ↦ c • y.val) p X = _
     have hcs := congrArg (fun L : TangentSpace (𝓡 n) p →L[ℝ] _ ↦ L X)
       (mvfderiv_const_smul (I := 𝓡 n) hval_md c)
     rw [hcs, smul_apply, mvfderiv_open_val]
@@ -1018,31 +1021,32 @@ private lemma radialConormal_dual_gauss {Ω : Opens (EuclideanSpace ℝ (Fin n))
   -- Evaluate the RHS at `(w, c)`
   simp only [add_apply, smul_apply, smul_eq_mul,
     one_mul, blaschkeMetric_inner, radialConormal_apply, cyMvfderiv_comp_open,
-    fderiv_radialConormal_apply Ω.isOpen hu p.2]
+    fderiv_radialConormal_apply Ω.isOpen hu p.property]
   have hcov_vec : cyOpenVec p
       (((CovariantDerivative.leviCivitaConnection (𝓡 n) Ω).addOneForm
         (openOneForm (dualOneForm u))) Y p X) =
       mvfderiv (𝓡 n) y p X +
-        Ring.inverse (fderiv ℝ (∇ u) p.1) ((fderiv ℝ (fderiv ℝ (∇ u)) p.1 (cyOpenVec p X)) (y p)) -
-        ((-u p.1)⁻¹ * ⟪fderiv ℝ (∇ u) p.1 (y p), cyOpenVec p X⟫_ℝ) •
-          Ring.inverse (fderiv ℝ (∇ u) p.1) (∇ u p.1) := by
+        Ring.inverse (fderiv ℝ (∇ u) p.val) ((fderiv ℝ (fderiv ℝ (∇ u)) p.val (cyOpenVec p X))
+            (y p)) -
+        ((-u p.val)⁻¹ * ⟪fderiv ℝ (∇ u) p.val (y p), cyOpenVec p X⟫_ℝ) •
+          Ring.inverse (fderiv ℝ (∇ u) p.val) (∇ u p.val) := by
     rw [CovariantDerivative.addOneForm_apply, add_apply, map_add,
       openToVec_leviCivita_open hY p X, openToVec_openOneForm, dualOneForm_apply, add_sub_assoc]
   rw [hcov_vec, map_sub, map_add, map_smul]
   have hcancel : ∀ z : EuclideanSpace ℝ (Fin n),
-      fderiv ℝ (∇ u) p.1 (Ring.inverse (fderiv ℝ (∇ u) p.1) z) = z := fun z ↦ by
+      fderiv ℝ (∇ u) p.val (Ring.inverse (fderiv ℝ (∇ u) p.val) z) = z := fun z ↦ by
     simpa using congrArg (fun L : _ →L[ℝ] _ ↦ L z)
-      (Ring.mul_inverse_cancel _ (hu.isUnit_hessian p.2))
-  have hsym2 : ∀ a b, ⟪fderiv ℝ (∇ u) p.1 a, b⟫_ℝ = ⟪a, fderiv ℝ (∇ u) p.1 b⟫_ℝ :=
-    hu.isSymmetric_hessian Ω.isOpen p.2
+      (Ring.mul_inverse_cancel _ (hu.isUnit_hessian p.property))
+  have hsym2 : ∀ a b, ⟪fderiv ℝ (∇ u) p.val a, b⟫_ℝ = ⟪a, fderiv ℝ (∇ u) p.val b⟫_ℝ :=
+    hu.isSymmetric_hessian Ω.isOpen p.property
   rw [hcancel, hcancel, inner_sub_left, inner_add_left, inner_smul_left,
     inner_add_left, inner_smul_right,
     hsym2 (y p) (cyOpenVec p X),
-    real_inner_comm (y p) (fderiv ℝ (∇ u) p.1 (cyOpenVec p X))]
+    real_inner_comm (y p) (fderiv ℝ (∇ u) p.val (cyOpenVec p X))]
   simp only [inner_sub_right, inner_smul_right, conj_trivial]
-  rw [real_inner_comm (∇ u p.1) p.1]
-  have hneg_ne : -u p.1 ≠ 0 := (neg_pos.mpr (hu.neg_on p.1 p.2)).ne'
-  have hu_ne : u p.1 ≠ 0 := (hu.neg_on p.1 p.2).ne
+  rw [real_inner_comm (∇ u p.val) p.val]
+  have hneg_ne : -u p.val ≠ 0 := (neg_pos.mpr (hu.neg_on p.val p.property)).ne'
+  have hu_ne : u p.val ≠ 0 := (hu.neg_on p.val p.property).ne
   field_simp [hneg_ne, hu_ne]
   ring
 
@@ -1159,11 +1163,11 @@ private lemma pullback_gauss_withMetric
 
 private lemma radialPotential_exists_connections
     {Ω : Opens (EuclideanSpace ℝ (Fin n))} {u : EuclideanSpace ℝ (Fin n) → ℝ}
-    (hu : IsChengYauPotential Ω.1 u) :
+    (hu : IsChengYauPotential Ω.carrier u) :
     let g := blaschkeMetric Ω u hu
-    let f : WithMetric g → EuclideanSpace ℝ (Fin n) × ℝ := fun p ↦ radialImm u p.ofWithMetric.1
+    let f : WithMetric g → EuclideanSpace ℝ (Fin n) × ℝ := fun p ↦ radialImm u p.ofWithMetric.val
     let ν : WithMetric g → StrongDual ℝ (EuclideanSpace ℝ (Fin n) × ℝ) :=
-      fun p ↦ radialConormal u p.ofWithMetric.1
+      fun p ↦ radialConormal u p.ofWithMetric.val
     ∃ (cov covBar : CovariantDerivative (𝓡 n) (EuclideanSpace ℝ (Fin n)) (TangentSpace (𝓡 n))),
       cov.ContMDiffCovariantDerivative ∞ ∧ covBar.ContMDiffCovariantDerivative ∞ ∧
       cov.IsTorsionFree ∧ covBar.IsTorsionFree ∧
@@ -1215,7 +1219,7 @@ private lemma radialPotential_exists_connections
     CovariantDerivative.isTorsionFree_addOneForm hcov₀_tf fun x v w ↦
       (cyOpenVec x).injective (by
         rw [openToVec_openOneForm, openToVec_openOneForm]
-        exact dualOneForm_symm Ω.isOpen hu x.2 _ _)
+        exact dualOneForm_symm Ω.isOpen hu x.property _ _)
   refine ⟨pullbackCovariantDerivative Φ covΩ, pullbackCovariantDerivative Φ covBarΩ,
     contMDiff_pullbackCovariantDerivative Φ covΩ,
     contMDiff_pullbackCovariantDerivative Φ covBarΩ,
@@ -1223,12 +1227,12 @@ private lemma radialPotential_exists_connections
     isTorsionFree_pullbackCovariantDerivative Φ covBarΩ hcovBarΩ_tf, ?_, ?_, ?_⟩
   · exact fun Y hY p X ↦
       pullback_gauss_withMetric g (radialImm u ∘ Subtype.val) covΩ
-        (fun q ↦ (1 : ℝ) • radialImm u q.1)
+        (fun q ↦ (1 : ℝ) • radialImm u q.val)
         (fun Y' hY' q Z ↦ radialImm_primal_gauss hu hY' q Z) Y hY p X
   · intro Y hY p X
     rw [one_mul]
     exact pullback_gauss_withMetric g (radialConormal u ∘ Subtype.val) covBarΩ
-      (fun q ↦ radialConormal u q.1)
+      (fun q ↦ radialConormal u q.val)
       (fun Y' hY' q Z ↦ by
         have h := radialConormal_dual_gauss hu hY' q Z
         rwa [one_mul] at h) Y hY p X
@@ -1238,12 +1242,12 @@ private lemma radialPotential_exists_connections
     let Z : TangentSpace (𝓡 n) q := mfderiv (𝓡 n) (𝓡 n) Φ p X
     let e := (cyOpenVec q).toLinearEquiv
     have hdiff : ((covΩ.difference covBarΩ q).flip Z).toLinearMap =
-        e.symm.conj (((primalOneForm u q.1).flip (cyOpenVec q Z) -
-          (dualOneForm u q.1).flip (cyOpenVec q Z)).toLinearMap) := by
+        e.symm.conj (((primalOneForm u q.val).flip (cyOpenVec q Z) -
+          (dualOneForm u q.val).flip (cyOpenVec q Z)).toLinearMap) := by
       refine LinearMap.ext fun v ↦ ?_
       change covΩ.difference covBarΩ q v Z =
-        (cyOpenVec q).symm (primalOneForm u q.1 (cyOpenVec q v) (cyOpenVec q Z) -
-          dualOneForm u q.1 (cyOpenVec q v) (cyOpenVec q Z))
+        (cyOpenVec q).symm (primalOneForm u q.val (cyOpenVec q v) (cyOpenVec q Z) -
+          dualOneForm u q.val (cyOpenVec q v) (cyOpenVec q Z))
       rw [covΩ.difference_apply_eq_extend covBarΩ q v]
       simp only [sub_apply]
       apply (cyOpenVec q).injective
@@ -1251,16 +1255,16 @@ private lemma radialPotential_exists_connections
         map_add, map_add, FiberBundle.extend_apply_self, add_sub_add_left_eq_sub,
         openToVec_openOneForm, openToVec_openOneForm, openToVec_symm_apply_apply]
     rw [hdiff, LinearMap.trace_conj']
-    exact trace_primalOneForm_sub_dualOneForm Ω.isOpen hu q.2 (cyOpenVec q Z)
+    exact trace_primalOneForm_sub_dualOneForm Ω.isOpen hu q.property (cyOpenVec q Z)
 
 /-- The radial graph immersion `(radialImm u, radialConormal u, 1)` on
 `WithMetric (blaschkeMetric Ω u hu)` is a hyperbolic affine sphere with curvature parameter `1`. -/
 theorem isHyperbolicAffineSphere_radialPotential
     {Ω : Opens (EuclideanSpace ℝ (Fin n))} {u : EuclideanSpace ℝ (Fin n) → ℝ}
-    (hu : IsChengYauPotential Ω.1 u) :
+    (hu : IsChengYauPotential Ω.carrier u) :
     let g := blaschkeMetric Ω u hu
-    IsHyperbolicAffineSphere n (fun p : WithMetric g ↦ radialImm u p.ofWithMetric.1)
-      (fun p : WithMetric g ↦ radialConormal u p.ofWithMetric.1) 1 := by
+    IsHyperbolicAffineSphere n (fun p : WithMetric g ↦ radialImm u p.ofWithMetric.val)
+      (fun p : WithMetric g ↦ radialConormal u p.ofWithMetric.val) 1 := by
   intro g
   have hf_sm : ContMDiff (𝓡 n) 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × ℝ) ∞
       (radialImm u ∘ (Subtype.val : Ω → _)) :=
@@ -1269,46 +1273,47 @@ theorem isHyperbolicAffineSphere_radialPotential
       (radialConormal u ∘ (Subtype.val : Ω → _)) :=
     contMDiff_comp_subtype_val_of_contDiffOn (contDiffOn_radialConormal Ω.isOpen hu)
   have hdf : ∀ (p : WithMetric g) (X : TangentSpace (𝓡 n) p),
-      mvfderiv (𝓡 n) (fun q : WithMetric g ↦ radialImm u q.ofWithMetric.1) p X =
-        fderiv ℝ (radialImm u) p.ofWithMetric.1
+      mvfderiv (𝓡 n) (fun q : WithMetric g ↦ radialImm u q.ofWithMetric.val) p X =
+        fderiv ℝ (radialImm u) p.ofWithMetric.val
           (cyOpenVec p.ofWithMetric (mfderiv (𝓡 n) (𝓡 n) WithMetric.ofWithMetric p X)) :=
     fun p X ↦ by
       change mvfderiv (𝓡 n) ((radialImm u ∘ Subtype.val) ∘ WithMetric.ofWithMetric) p X = _
       rw [WithMetric.mvfderiv_comp_ofWithMetric_apply, cyMvfderiv_comp_open]
   have hdν : ∀ (p : WithMetric g) (X : TangentSpace (𝓡 n) p),
-      mvfderiv (𝓡 n) (fun q : WithMetric g ↦ radialConormal u q.ofWithMetric.1) p X =
-        fderiv ℝ (radialConormal u) p.ofWithMetric.1
+      mvfderiv (𝓡 n) (fun q : WithMetric g ↦ radialConormal u q.ofWithMetric.val) p X =
+        fderiv ℝ (radialConormal u) p.ofWithMetric.val
           (cyOpenVec p.ofWithMetric (mfderiv (𝓡 n) (𝓡 n) WithMetric.ofWithMetric p X)) :=
     fun p X ↦ by
       change mvfderiv (𝓡 n) ((radialConormal u ∘ Subtype.val) ∘ WithMetric.ofWithMetric) p X = _
       rw [WithMetric.mvfderiv_comp_ofWithMetric_apply, cyMvfderiv_comp_open]
   have hinner_eq : ∀ (p : WithMetric g) (X Y : TangentSpace (𝓡 n) p),
       inner ℝ X Y =
-        (-u p.ofWithMetric.1)⁻¹ *
-          ⟪fderiv ℝ (∇ u) p.ofWithMetric.1
+        (-u p.ofWithMetric.val)⁻¹ *
+          ⟪fderiv ℝ (∇ u) p.ofWithMetric.val
               (cyOpenVec p.ofWithMetric (mfderiv (𝓡 n) (𝓡 n) WithMetric.ofWithMetric p X)),
             cyOpenVec p.ofWithMetric (mfderiv (𝓡 n) (𝓡 n) WithMetric.ofWithMetric p Y)⟫_ℝ :=
     fun p X Y ↦ by
       rw [WithMetric.inner_def]
       exact blaschkeMetric_inner Ω u hu p.ofWithMetric _ _
-  have hν_f : ∀ p : WithMetric g, radialConormal u p.ofWithMetric.1
-      ((1 : ℝ) • radialImm u p.ofWithMetric.1) = 1 := fun p ↦ by
-    rw [one_smul]; exact radialConormal_radialImm hu p.ofWithMetric.2
+  have hν_f : ∀ p : WithMetric g, radialConormal u p.ofWithMetric.val
+      ((1 : ℝ) • radialImm u p.ofWithMetric.val) = 1 := fun p ↦ by
+    rw [one_smul]; exact radialConormal_radialImm hu p.ofWithMetric.property
   have hν_df : ∀ (p : WithMetric g) (X : TangentSpace (𝓡 n) p),
-      radialConormal u p.ofWithMetric.1
-        (mvfderiv (𝓡 n) (fun q : WithMetric g ↦ radialImm u q.ofWithMetric.1) p X) = 0 :=
+      radialConormal u p.ofWithMetric.val
+        (mvfderiv (𝓡 n) (fun q : WithMetric g ↦ radialImm u q.ofWithMetric.val) p X) = 0 :=
     fun p X ↦ by
-      rw [hdf]; exact radialConormal_fderiv_radialImm Ω.isOpen hu p.ofWithMetric.2 _
+      rw [hdf]; exact radialConormal_fderiv_radialImm Ω.isOpen hu p.ofWithMetric.property _
   have hdν_f : ∀ (p : WithMetric g) (X : TangentSpace (𝓡 n) p),
-      (mvfderiv (𝓡 n) (fun q : WithMetric g ↦ radialConormal u q.ofWithMetric.1) p X)
-        ((1 : ℝ) • radialImm u p.ofWithMetric.1) = 0 := fun p X ↦ by
+      (mvfderiv (𝓡 n) (fun q : WithMetric g ↦ radialConormal u q.ofWithMetric.val) p X)
+        ((1 : ℝ) • radialImm u p.ofWithMetric.val) = 0 := fun p X ↦ by
     rw [hdν, one_smul]
-    exact fderiv_radialConormal_radialImm Ω.isOpen hu p.ofWithMetric.2 _
+    exact fderiv_radialConormal_radialImm Ω.isOpen hu p.ofWithMetric.property _
   have hdν_df : ∀ (p : WithMetric g) (X Y : TangentSpace (𝓡 n) p),
-      (mvfderiv (𝓡 n) (fun q : WithMetric g ↦ radialConormal u q.ofWithMetric.1) p X)
-        (mvfderiv (𝓡 n) (fun q : WithMetric g ↦ radialImm u q.ofWithMetric.1) p Y) =
+      (mvfderiv (𝓡 n) (fun q : WithMetric g ↦ radialConormal u q.ofWithMetric.val) p X)
+        (mvfderiv (𝓡 n) (fun q : WithMetric g ↦ radialImm u q.ofWithMetric.val) p Y) =
         -inner ℝ X Y := fun p X Y ↦ by
-    rw [hdf, hdν, hinner_eq, fderiv_radialConormal_fderiv_radialImm Ω.isOpen hu p.ofWithMetric.2]
+    rw [hdf, hdν, hinner_eq, fderiv_radialConormal_fderiv_radialImm Ω.isOpen hu
+        p.ofWithMetric.property]
   refine ⟨zero_lt_one, hf_sm.comp WithMetric.contMDiff_ofWithMetric,
     hν_sm.comp WithMetric.contMDiff_ofWithMetric,
     fun p X₁ X₂ h ↦ by
@@ -1319,12 +1324,12 @@ theorem isHyperbolicAffineSphere_radialPotential
   rw [isCompl_iff, disjoint_iff, codisjoint_iff, eq_bot_iff, eq_top_iff]
   refine ⟨fun v ⟨⟨X, hX⟩, hspan⟩ ↦ ?_, fun ⟨w, c⟩ _ ↦ ?_⟩
   · obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.mp hspan
-    have h0 : radialConormal u p.ofWithMetric.1 (a • ((1 : ℝ) • radialImm u p.ofWithMetric.1)) =
+    have h0 : radialConormal u p.ofWithMetric.val (a • ((1 : ℝ) • radialImm u p.ofWithMetric.val)) =
         0 := by
       rw [← hX]; exact hν_df p X
     rw [map_smul, hν_f p, smul_eq_mul, mul_one] at h0
     simp [h0]
-  · let z : EuclideanSpace ℝ (Fin n) := (-u p.ofWithMetric.1) • (w - c • p.ofWithMetric.1)
+  · let z : EuclideanSpace ℝ (Fin n) := (-u p.ofWithMetric.val) • (w - c • p.ofWithMetric.val)
     let X : TangentSpace (𝓡 n) p :=
       mfderiv (𝓡 n) (𝓡 n) (WithMetric.toWithMetric g) p.ofWithMetric
         ((cyOpenVec p.ofWithMetric).symm z)
@@ -1333,12 +1338,12 @@ theorem isHyperbolicAffineSphere_radialPotential
       simp only [X]
       rw [WithMetric.mfderiv_ofWithMetric_apply, WithMetric.mfderiv_toWithMetric_apply,
         openToVec_symm_apply_apply]
-    let a : ℝ := radialConormal u p.ofWithMetric.1 (w, c)
+    let a : ℝ := radialConormal u p.ofWithMetric.val (w, c)
     refine Submodule.mem_sup.mpr ⟨mvfderiv (𝓡 n) _ p X, ⟨X, rfl⟩,
-      a • ((1 : ℝ) • radialImm u p.ofWithMetric.1),
+      a • ((1 : ℝ) • radialImm u p.ofWithMetric.val),
       Submodule.mem_span_singleton.mpr ⟨a, rfl⟩, ?_⟩
     rw [hdf, hX_vec]
-    exact radialImm_decomp_eq Ω.isOpen hu p.ofWithMetric.2 w c
+    exact radialImm_decomp_eq Ω.isOpen hu p.ofWithMetric.property w c
 
 end RadialSphere
 

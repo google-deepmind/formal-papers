@@ -3,8 +3,6 @@ module
 public import TauCeti.Order.Lattice.Submodular
 public import TauCeti.Probability.ProbabilityMassFunction.Finite
 
-import PaperLib.Optimization.Combinatorial.Submodular
-
 /-!
 # Partial Realizations, Conditional Marginal Utilities, and Adaptive Submodularity
 
@@ -67,6 +65,12 @@ observations.
   `AdaptiveSubmodular.exists_isPointwiseSubmodular_not_isAdaptiveSubmodular`: adaptive and pointwise
   monotonicity and submodularity, deterministic collapse under `PMF.pure`, singleton upper bounds,
   and two-way separation witnesses.
+
+## References
+
+* Shaojie Tang, *Beyond Pointwise Submodularity: Non-Monotone Adaptive Submodular Maximization
+  subject to Knapsack and $k$-System Constraints*, arXiv:2104.04853 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -118,7 +122,7 @@ noncomputable instance instFintype [Fintype E] [Fintype O] :
 
 /-- Two partial realizations with equal domains and pointwise equal values are equal. -/
 theorem eq_of_dom_eq {ψ₁ ψ₂ : PartialRealization E O} (hdom : ψ₁.dom = ψ₂.dom)
-    (hval : ∀ x : ψ₁.dom, ψ₁.val x = ψ₂.val ⟨x.1, hdom ▸ x.2⟩) : ψ₁ = ψ₂ := by
+    (hval : ∀ x : ψ₁.dom, ψ₁.val x = ψ₂.val ⟨x.val, hdom ▸ x.property⟩) : ψ₁ = ψ₂ := by
   cases ψ₁; cases ψ₂
   dsimp only at hdom hval
   subst hdom
@@ -129,7 +133,7 @@ theorem eq_of_dom_eq {ψ₁ ψ₂ : PartialRealization E O} (hdom : ψ₁.dom = 
 /-- A partial realization `ψ` is consistent with a full realization `φ : E → O` (`φ ∼ ψ`) when `φ`
 agrees with `ψ.val` on every element of `ψ.dom`. -/
 def ConsistentWith (ψ : PartialRealization E O) (φ : E → O) : Prop :=
-  ∀ x : ψ.dom, ψ.val x = φ x.1
+  ∀ x : ψ.dom, ψ.val x = φ x.val
 
 /-- Classical decidability of `ConsistentWith`, enabling indicator sums without
 `[DecidableEq O]`. -/
@@ -139,12 +143,12 @@ noncomputable instance instDecidableConsistentWith (ψ : PartialRealization E O)
 
 /-- Definitional formula for `ConsistentWith`. -/
 theorem consistentWith_def (ψ : PartialRealization E O) (φ : E → O) :
-    ψ.ConsistentWith φ = (∀ x : ψ.dom, ψ.val x = φ x.1) := rfl
+    ψ.ConsistentWith φ = (∀ x : ψ.dom, ψ.val x = φ x.val) := rfl
 
 /-- Subtype quantifier characterization of `ConsistentWith`. -/
 @[simp, grind =]
 theorem consistentWith_iff {ψ : PartialRealization E O} {φ : E → O} :
-    ψ.ConsistentWith φ ↔ ∀ x : ψ.dom, ψ.val x = φ x.1 := Iff.rfl
+    ψ.ConsistentWith φ ↔ ∀ x : ψ.dom, ψ.val x = φ x.val := Iff.rfl
 
 /-- Elementwise membership characterization of `ConsistentWith`. -/
 theorem consistentWith_iff_forall_mem {ψ : PartialRealization E O} {φ : E → O} :
@@ -154,17 +158,17 @@ theorem consistentWith_iff_forall_mem {ψ : PartialRealization E O} {φ : E → 
 /-- Sub-realization partial order on `PartialRealization E O`: `ψ₁ ≤ ψ₂` when `ψ₁.dom ⊆ ψ₂.dom`
 and `ψ₂` agrees with `ψ₁` on `ψ₁.dom`. -/
 instance instPartialOrder : PartialOrder (PartialRealization E O) where
-  le ψ₁ ψ₂ := ∃ h : ψ₁.dom ⊆ ψ₂.dom, ∀ x : ψ₁.dom, ψ₁.val x = ψ₂.val ⟨x.1, h x.2⟩
+  le ψ₁ ψ₂ := ∃ h : ψ₁.dom ⊆ ψ₂.dom, ∀ x : ψ₁.dom, ψ₁.val x = ψ₂.val ⟨x.val, h x.property⟩
   le_refl _ := ⟨Finset.Subset.rfl, fun _ ↦ rfl⟩
   le_trans _ _ _ := fun ⟨h₁₂, hv₁₂⟩ ⟨h₂₃, hv₂₃⟩ ↦
-    ⟨h₁₂.trans h₂₃, fun x ↦ (hv₁₂ x).trans (hv₂₃ ⟨x.1, h₁₂ x.2⟩)⟩
+    ⟨h₁₂.trans h₂₃, fun x ↦ (hv₁₂ x).trans (hv₂₃ ⟨x.val, h₁₂ x.property⟩)⟩
   le_antisymm _ _ := fun ⟨h₁₂, hv₁₂⟩ ⟨h₂₁, _⟩ ↦
     eq_of_dom_eq (Finset.Subset.antisymm h₁₂ h₂₁) hv₁₂
 
 /-- The empty partial realization `⊥` with empty observed domain `∅`. -/
 instance instOrderBot : OrderBot (PartialRealization E O) where
-  bot := ⟨∅, fun x ↦ False.elim (Finset.notMem_empty x.1 x.2)⟩
-  bot_le _ := ⟨Finset.empty_subset _, fun x ↦ False.elim (Finset.notMem_empty x.1 x.2)⟩
+  bot := ⟨∅, fun x ↦ False.elim (Finset.notMem_empty x.val x.property)⟩
+  bot_le _ := ⟨Finset.empty_subset _, fun x ↦ False.elim (Finset.notMem_empty x.val x.property)⟩
 
 /-- The bottom partial realization `⊥` has empty domain `∅`. -/
 @[simp]
@@ -172,11 +176,12 @@ theorem dom_bot : (⊥ : PartialRealization E O).dom = ∅ := rfl
 
 /-- Every full realization `φ : E → O` is consistent with the empty partial realization `⊥`. -/
 theorem bot_consistentWith (φ : E → O) : (⊥ : PartialRealization E O).ConsistentWith φ :=
-  fun x ↦ False.elim (Finset.notMem_empty x.1 x.2)
+  fun x ↦ False.elim (Finset.notMem_empty x.val x.property)
 
 /-- Characterization of the sub-realization order `ψ₁ ≤ ψ₂`. -/
 theorem le_iff {ψ₁ ψ₂ : PartialRealization E O} :
-    ψ₁ ≤ ψ₂ ↔ ∃ h : ψ₁.dom ⊆ ψ₂.dom, ∀ x : ψ₁.dom, ψ₁.val x = ψ₂.val ⟨x.1, h x.2⟩ := Iff.rfl
+    ψ₁ ≤ ψ₂ ↔ ∃ h : ψ₁.dom ⊆ ψ₂.dom, ∀ x : ψ₁.dom, ψ₁.val x = ψ₂.val ⟨x.val, h x.property⟩ :=
+        Iff.rfl
 
 /-- Domain projection `dom` is monotone with respect to the sub-realization order. -/
 theorem dom_mono {ψ₁ ψ₂ : PartialRealization E O} (h : ψ₁ ≤ ψ₂) : ψ₁.dom ⊆ ψ₂.dom := h.1
@@ -184,29 +189,29 @@ theorem dom_mono {ψ₁ ψ₂ : PartialRealization E O} (h : ψ₁ ≤ ψ₂) : 
 /-- If `ψ₁ ≤ ψ₂` and `ψ₂.dom ⊆ ψ₁.dom`, then `ψ₁ = ψ₂`. -/
 theorem eq_of_le_of_dom_subset {ψ₁ ψ₂ : PartialRealization E O} (hle : ψ₁ ≤ ψ₂)
     (hsub : ψ₂.dom ⊆ ψ₁.dom) : ψ₁ = ψ₂ :=
-  le_antisymm hle ⟨hsub, fun y ↦ (hle.2 ⟨y.1, hsub y.2⟩).symm⟩
+  le_antisymm hle ⟨hsub, fun y ↦ (hle.2 ⟨y.val, hsub y.property⟩).symm⟩
 
 /-- Consistency with `φ` is downward-closed along the sub-realization order. -/
 theorem ConsistentWith.of_le {ψ₁ ψ₂ : PartialRealization E O} {φ : E → O} (hle : ψ₁ ≤ ψ₂)
     (hφ : ψ₂.ConsistentWith φ) : ψ₁.ConsistentWith φ :=
-  fun x ↦ (hle.2 x).trans (hφ ⟨x.1, hle.1 x.2⟩)
+  fun x ↦ (hle.2 x).trans (hφ ⟨x.val, hle.1 x.property⟩)
 
 /-- Two partial realizations that are both consistent with a common full realization `φ` are
 ordered whenever their domains are nested. -/
 theorem le_of_dom_subset_of_consistentWith {ψ₁ ψ₂ : PartialRealization E O} {φ : E → O}
     (hsub : ψ₁.dom ⊆ ψ₂.dom) (h₁ : ψ₁.ConsistentWith φ) (h₂ : ψ₂.ConsistentWith φ) :
     ψ₁ ≤ ψ₂ :=
-  ⟨hsub, fun x ↦ (h₁ x).trans (h₂ ⟨x.1, hsub x.2⟩).symm⟩
+  ⟨hsub, fun x ↦ (h₁ x).trans (h₂ ⟨x.val, hsub x.property⟩).symm⟩
 
 /-! ### Restriction of a full realization to a finite set -/
 
 /-- The partial realization obtained by restricting a full realization `φ : E → O` to `S`. -/
 def ofRestrict (S : Finset E) (φ : E → O) : PartialRealization E O :=
-  ⟨S, fun x ↦ φ x.1⟩
+  ⟨S, fun x ↦ φ x.val⟩
 
 /-- Definitional formula for `ofRestrict`. -/
 theorem ofRestrict_def (S : Finset E) (φ : E → O) :
-    ofRestrict S φ = ⟨S, fun x ↦ φ x.1⟩ := rfl
+    ofRestrict S φ = ⟨S, fun x ↦ φ x.val⟩ := rfl
 
 /-- The domain of `ofRestrict S φ` is `S`. -/
 @[simp]
@@ -215,12 +220,13 @@ theorem dom_ofRestrict (S : Finset E) (φ : E → O) : (ofRestrict S φ).dom = S
 /-- Evaluating `ofRestrict S φ` on `x : S` returns `φ x.1`. -/
 @[simp]
 theorem val_ofRestrict (S : Finset E) (φ : E → O) (x : (ofRestrict S φ).dom) :
-    (ofRestrict S φ).val x = φ x.1 := rfl
+    (ofRestrict S φ).val x = φ x.val := rfl
 
 /-- Restricting any full realization `φ` to the empty set yields `⊥`. -/
 @[simp]
 theorem ofRestrict_empty (φ : E → O) : ofRestrict (∅ : Finset E) φ = ⊥ :=
-  eq_of_le_of_dom_subset ⟨Finset.Subset.rfl, fun x ↦ False.elim (Finset.notMem_empty x.1 x.2)⟩
+  eq_of_le_of_dom_subset ⟨Finset.Subset.rfl, fun x ↦ False.elim
+      (Finset.notMem_empty x.val x.property)⟩
     Finset.Subset.rfl
 
 /-- Every restriction `ofRestrict S φ` is consistent with `φ` itself. -/
@@ -251,8 +257,8 @@ noncomputable def extend (ψ : PartialRealization E O) (e : E) (o : O) :
     PartialRealization E O := by
   classical
   exact ⟨insert e ψ.dom, fun x ↦
-    if hx : x.1 = e then o
-    else ψ.val ⟨x.1, (Finset.mem_insert.mp x.2).resolve_left hx⟩⟩
+    if hx : x.val = e then o
+    else ψ.val ⟨x.val, (Finset.mem_insert.mp x.property).resolve_left hx⟩⟩
 
 /-- Membership in `(ψ.extend e o).dom` holds iff `x = e` or `x ∈ ψ.dom`. -/
 theorem mem_dom_extend_iff {ψ : PartialRealization E O} {e : E} {o : O} {x : E} :
@@ -269,24 +275,24 @@ theorem dom_extend [DecidableEq E] (ψ : PartialRealization E O) (e : E) (o : O)
   rw [mem_dom_extend_iff, Finset.mem_insert]
 
 private lemma val_extend_eq_of_eq (ψ : PartialRealization E O) (e : E) (o : O)
-    (x : (ψ.extend e o).dom) (hx : x.1 = e) : (ψ.extend e o).val x = o := by
+    (x : (ψ.extend e o).dom) (hx : x.val = e) : (ψ.extend e o).val x = o := by
   classical
-  change (if h : x.1 = e then o else _) = o
+  change (if h : x.val = e then o else _) = o
   simp only [hx, ↓reduceDIte]
 
 private lemma val_extend_eq_of_ne (ψ : PartialRealization E O) (e : E) (o : O)
-    (x : (ψ.extend e o).dom) (hx : x.1 ≠ e) :
-    (ψ.extend e o).val x = ψ.val ⟨x.1, (mem_dom_extend_iff.mp x.2).resolve_left hx⟩ := by
+    (x : (ψ.extend e o).dom) (hx : x.val ≠ e) :
+    (ψ.extend e o).val x = ψ.val ⟨x.val, (mem_dom_extend_iff.mp x.property).resolve_left hx⟩ := by
   classical
-  change (if h : x.1 = e then o else _) = _
+  change (if h : x.val = e then o else _) = _
   simp only [hx, ↓reduceDIte]
 
 /-- Extending `ψ` at an unobserved item `e ∉ ψ.dom` yields a partial realization above `ψ`. -/
 theorem le_extend_of_notMem {ψ : PartialRealization E O} {e : E} (he : e ∉ ψ.dom) (o : O) :
     ψ ≤ ψ.extend e o := by
   refine ⟨fun a ha ↦ mem_dom_extend_iff.mpr (Or.inr ha), fun x ↦ ?_⟩
-  have hxne : x.1 ≠ e := fun h ↦ he (h ▸ x.2)
-  exact (val_extend_eq_of_ne ψ e o ⟨x.1, mem_dom_extend_iff.mpr (Or.inr x.2)⟩ hxne).symm
+  have hxne : x.val ≠ e := fun h ↦ he (h ▸ x.property)
+  exact (val_extend_eq_of_ne ψ e o ⟨x.val, mem_dom_extend_iff.mpr (Or.inr x.property)⟩ hxne).symm
 
 /-- For `e ∉ ψ.dom`, `ψ.extend e o` is consistent with `φ` if and only if `ψ` is consistent with
 `φ` and `φ e = o`. -/
@@ -301,17 +307,17 @@ theorem extend_consistentWith_iff {ψ : PartialRealization E O} {e : E} (he : e 
     rw [val_extend_eq_of_eq ψ e o x₀ rfl] at heval
     exact ⟨hψ, heval.symm⟩
   · rintro ⟨hψ, hφe⟩ x
-    by_cases hx : x.1 = e
+    by_cases hx : x.val = e
     · rw [val_extend_eq_of_eq ψ e o x hx, hx, hφe]
     · rw [val_extend_eq_of_ne ψ e o x hx]
-      exact hψ ⟨x.1, (mem_dom_extend_iff.mp x.2).resolve_left hx⟩
+      exact hψ ⟨x.val, (mem_dom_extend_iff.mp x.property).resolve_left hx⟩
 
 /-- Extending `ofRestrict S φ` at `(e, φ e)` equals `ofRestrict (insert e S) φ`. -/
 theorem extend_eq_ofRestrict [DecidableEq E] (S : Finset E) (φ : E → O) (e : E) :
     (ofRestrict S φ).extend e (φ e) = ofRestrict (insert e S) φ := by
   have hcons : ((ofRestrict S φ).extend e (φ e)).ConsistentWith φ := by
     intro x
-    by_cases hx : x.1 = e
+    by_cases hx : x.val = e
     · rw [val_extend_eq_of_eq _ e (φ e) x hx, hx]
     · rw [val_extend_eq_of_ne _ e (φ e) x hx, val_ofRestrict]
   have hdom : ((ofRestrict S φ).extend e (φ e)).dom = (ofRestrict (insert e S) φ).dom := by
@@ -709,16 +715,81 @@ theorem isAdaptiveMonotone_of_forall_monotone [Fintype E] [Fintype O]
     IsAdaptiveMonotone f p :=
   IsPointwiseMonotone.isAdaptiveMonotone (fun φ _ ↦ hf φ)
 
+private lemma monotone_iff_insert_sub_nonneg [DecidableEq E] {g : Finset E → ℝ} :
+    Monotone g ↔ ∀ S e, e ∉ S → 0 ≤ g (insert e S) - g S := by
+  refine ⟨fun h S e _ ↦ sub_nonneg.mpr (h (Finset.subset_insert e S)), fun h S T hST ↦ ?_⟩
+  induction hcard : (T \ S).card generalizing S with
+  | zero =>
+    have hEq : S = T := Finset.Subset.antisymm hST
+      (Finset.sdiff_eq_empty_iff_subset.mp (Finset.card_eq_zero.mp hcard))
+    rw [hEq]
+  | succ n ih =>
+    obtain ⟨e, he⟩ := Finset.card_pos.mp (by omega : 0 < (T \ S).card)
+    obtain ⟨heT, heS⟩ := Finset.mem_sdiff.mp he
+    have hsub : insert e S ⊆ T := Finset.insert_subset heT hST
+    have hdiff : T \ insert e S = (T \ S).erase e := by
+      ext x; simp only [Finset.mem_sdiff, Finset.mem_insert, Finset.mem_erase, not_or]; tauto
+    have hcard' : (T \ insert e S).card = n := by
+      rw [hdiff, Finset.card_erase_of_mem he, hcard]; rfl
+    linarith [h S e heS, ih (insert e S) hsub hcard']
+
+private lemma isSubmodular_iff_insert_sub_antitone [DecidableEq E] {g : Finset E → ℝ} :
+    TauCeti.IsSubmodular g ↔
+      ∀ ⦃S T : Finset E⦄, S ⊆ T → ∀ ⦃e : E⦄, e ∉ T →
+        g (insert e T) - g T ≤ g (insert e S) - g S := by
+  constructor
+  · intro hg S T hST e heT
+    have hsup : insert e S ⊔ T = insert e T := by
+      ext x; simp only [Finset.mem_union, Finset.mem_insert]
+      exact ⟨fun h ↦ h.elim (fun h' ↦ h'.elim Or.inl (fun hx ↦ Or.inr (hST hx))) Or.inr,
+        fun h ↦ h.elim (fun hx ↦ Or.inl (Or.inl hx)) Or.inr⟩
+    have hinf : insert e S ⊓ T = S := by
+      ext x; simp only [Finset.mem_inter, Finset.mem_insert]
+      exact ⟨fun ⟨hx, hxT⟩ ↦ hx.elim (fun hxe ↦ False.elim (heT (hxe ▸ hxT))) id,
+        fun hx ↦ ⟨Or.inr hx, hST hx⟩⟩
+    have hle := hg.apply (insert e S) T
+    rw [hsup, hinf] at hle
+    linarith
+  · intro h
+    rw [TauCeti.isSubmodular_def]
+    intro A B
+    induction hcard : (A \ B).card generalizing A with
+    | zero =>
+      have hAB : A ⊆ B := Finset.sdiff_eq_empty_iff_subset.mp (Finset.card_eq_zero.mp hcard)
+      rw [sup_eq_right.mpr hAB, inf_eq_left.mpr hAB, add_comm]
+    | succ n ih =>
+      obtain ⟨e, he⟩ := Finset.card_pos.mp (by omega : 0 < (A \ B).card)
+      obtain ⟨heA, heB⟩ := Finset.mem_sdiff.mp he
+      set A' := A.erase e
+      have hA : insert e A' = A := Finset.insert_erase heA
+      have hdiff : A' \ B = (A \ B).erase e := by
+        ext x; simp only [A', Finset.mem_sdiff, Finset.mem_erase]; tauto
+      have hcard' : (A' \ B).card = n := by
+        rw [hdiff, Finset.card_erase_of_mem he, hcard]; rfl
+      have he_not_sup : e ∉ A' ⊔ B := by
+        simp only [Finset.mem_union, A', Finset.mem_erase, not_or]
+        exact ⟨fun h' ↦ h'.1 rfl, heB⟩
+      have hsup : A ⊔ B = insert e (A' ⊔ B) := by
+        rw [← hA]; ext x; simp only [Finset.mem_union, Finset.mem_insert]; tauto
+      have hinf : A ⊓ B = A' ⊓ B := by
+        rw [← hA]; ext x; simp only [Finset.mem_inter, Finset.mem_insert]
+        exact ⟨fun ⟨hx, hxB⟩ ↦ ⟨hx.elim (fun hxe ↦ False.elim (heB (hxe ▸ hxB))) id, hxB⟩,
+          fun ⟨hx, hxB⟩ ↦ ⟨Or.inr hx, hxB⟩⟩
+      have hstep := h (S := A') (T := A' ⊔ B) le_sup_left he_not_sup
+      rw [hA, ← hsup] at hstep
+      have hih := ih A' hcard'
+      rw [← hinf] at hih
+      linarith
+
 /-- Under a Dirac point mass `PMF.pure φ₀`, adaptive monotonicity of `f` is equivalent to
 deterministic monotonicity of `S ↦ f S φ₀`. -/
 theorem isAdaptiveMonotone_pure_iff [Fintype E] [Fintype O]
     (f : Finset E → (E → O) → ℝ) (φ₀ : E → O) :
     IsAdaptiveMonotone f (PMF.pure φ₀) ↔ Monotone (fun S ↦ f S φ₀) := by
   classical
-  refine ⟨fun hf ↦ monotone_iff_marginalReturn_nonneg.mpr fun S e _ ↦ ?_, fun hmono ↦
+  refine ⟨fun hf ↦ monotone_iff_insert_sub_nonneg.mpr fun S e _ ↦ ?_, fun hmono ↦
     IsPointwiseMonotone.isAdaptiveMonotone fun φ hφ ↦ ?_⟩
-  · rw [marginalReturn_def]
-    let ψ := PartialRealization.ofRestrict S φ₀
+  · let ψ := PartialRealization.ofRestrict S φ₀
     have hc : ψ.ConsistentWith φ₀ := PartialRealization.ofRestrict_consistentWith_self S φ₀
     have hpos : 0 < probConsistent (PMF.pure φ₀) ψ := by
       simp only [probConsistent_pure, hc, ↓reduceIte, zero_lt_one]
@@ -755,17 +826,14 @@ theorem isPointwiseSubmodular_iff_marginal [DecidableEq E] {f : Finset E → (E 
       ∀ φ ∈ p.support, ∀ ⦃E₁ E₂ : Finset E⦄, E₁ ⊆ E₂ →
         ∀ ⦃e : E⦄, e ∉ E₂ → f (insert e E₂) φ - f E₂ φ ≤ f (insert e E₁) φ - f E₁ φ := by
   rw [isPointwiseSubmodular_iff]
-  refine forall₂_congr fun φ _ ↦ ?_
-  rw [isSubmodular_iff_marginalReturn_antitone]
-  simp only [marginalReturn_def]
+  refine forall₂_congr fun φ _ ↦ isSubmodular_iff_insert_sub_antitone
 
 /-- Under a Dirac point mass `PMF.pure φ₀`, adaptive submodularity of `f` is equivalent to
 deterministic submodularity of `S ↦ f S φ₀`. -/
 theorem isAdaptiveSubmodular_pure_iff [DecidableEq E] [Fintype E] [Fintype O]
     (f : Finset E → (E → O) → ℝ) (φ₀ : E → O) :
     IsAdaptiveSubmodular f (PMF.pure φ₀) ↔ TauCeti.IsSubmodular (fun S ↦ f S φ₀) := by
-  rw [isSubmodular_iff_marginalReturn_antitone]
-  simp only [marginalReturn_def]
+  rw [isSubmodular_iff_insert_sub_antitone]
   constructor
   · intro hf S T hST e he
     let ψ := PartialRealization.ofRestrict S φ₀
@@ -871,7 +939,7 @@ private lemma eq_bot_or_ofRestrict_of_subset_singleton {α O : Type*}
     have hdom : ψ.dom = (PartialRealization.ofRestrict {a} (fun _ ↦ ψ.val ⟨a, ha⟩)).dom :=
       Finset.Subset.antisymm hsub (Finset.singleton_subset_iff.mpr ha)
     refine PartialRealization.eq_of_dom_eq hdom fun x ↦ ?_
-    have hxa : x.1 = a := Finset.mem_singleton.mp (hsub x.2)
+    have hxa : x.val = a := Finset.mem_singleton.mp (hsub x.property)
     have hxsub : x = ⟨a, ha⟩ := Subtype.ext hxa
     rw [hxsub, PartialRealization.val_ofRestrict]
   · left
@@ -918,7 +986,7 @@ private lemma condMarginal_monotoneAdaptiveNotPointwise_bot (e : Fin 2) :
       sum_finTwo_bool]
     simp only [uniformFinTwoBoolPMF, PMF.ofFintype_apply, ENNReal.coe_toReal, NNReal.coe_inv,
       NNReal.coe_ofNat, monotoneAdaptiveNotPointwiseFn, boolPairToFinTwo,
-      Finset.singleton_ne_empty, Finset.mem_singleton]
+      (Finset.singleton_nonempty _).ne_empty, Finset.mem_singleton]
     norm_num }
 
 private lemma condMarginal_monotoneAdaptiveNotPointwise_singleton_le (e : Fin 2) (o : Bool) :
@@ -931,7 +999,8 @@ private lemma condMarginal_monotoneAdaptiveNotPointwise_singleton_le (e : Fin 2)
     simp only [PartialRealization.ofRestrict_consistentWith_iff, Finset.mem_singleton, forall_eq,
       PartialRealization.dom_ofRestrict, uniformFinTwoBoolPMF, PMF.ofFintype_apply,
       ENNReal.coe_toReal, NNReal.coe_inv, NNReal.coe_ofNat, monotoneAdaptiveNotPointwiseFn,
-      boolPairToFinTwo, Finset.insert_ne_empty, Finset.singleton_ne_empty, Finset.mem_insert]
+      boolPairToFinTwo, (Finset.insert_nonempty _ _).ne_empty,
+      (Finset.singleton_nonempty _).ne_empty, Finset.mem_insert]
     norm_num }
 
 /-- **Uniform Monotone Adaptive Submodular Witness Failing Pointwise Submodularity**: under the
@@ -987,7 +1056,7 @@ theorem exists_uniform_monotone_isAdaptiveSubmodular_not_isPointwiseSubmodular :
           (1 : Fin 2) ∈ ({0} ⊔ {1} : Finset (Fin 2)) := by decide
       have hinter : ({0} ⊓ {1} : Finset (Fin 2)) = ∅ := by decide
       simp only [monotoneAdaptiveNotPointwiseFn, φ₀, hunion_ne, hunion.1, hunion.2, hinter,
-        Finset.singleton_ne_empty, Finset.mem_singleton]
+        (Finset.singleton_nonempty _).ne_empty, Finset.mem_singleton]
       norm_num
     linarith
 

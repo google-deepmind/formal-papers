@@ -369,9 +369,9 @@ def spinTLExactPairing (A : ℂˣ) (X : SpinTL A) : ExactPairing X X where
             rw [← congr_fun h (Fin.natAdd 0 i)]
             congr 1; exact Fin.ext (by simp)
           · intro h; ext i
-            have := h ⟨i.1, by omega⟩
+            have := h ⟨i.val, by omega⟩
             dsimp only [s0, t0] at this
-            have ht : Fin.natAdd 0 (⟨i.1, by omega⟩ : Fin X.len) = i := Fin.ext (by simp)
+            have ht : Fin.natAdd 0 (⟨i.val, by omega⟩ : Fin X.len) = i := Fin.ext (by simp)
             rw [ht] at this
             rw [← this]
             congr 1
@@ -457,7 +457,7 @@ lemma rightDualTensorIso_eq (A : ℂˣ) (X Y : SpinTL A) :
     simp only [Matrix.mul_apply, Matrix.of_apply, matTensor_apply, Matrix.one_apply, nestedCapMat,
       matCast_mul, mul_matCast]
     let u0 : Fin (Y.len + Y.len) → Bool := Fin.addCases
-      (fun j : Fin Y.len ↦ t (Fin.castAdd (X.len + Y.len) ⟨j.1, by dsimp; omega⟩))
+      (fun j : Fin Y.len ↦ t (Fin.castAdd (X.len + Y.len) ⟨j.val, by dsimp; omega⟩))
       (fun j : Fin Y.len ↦ t (Fin.natAdd (X.len + Y.len) (Fin.natAdd X.len j)))
     rw [Finset.sum_eq_single u0]
     · split_ifs with h1 h2
@@ -466,10 +466,10 @@ lemma rightDualTensorIso_eq (A : ℂˣ) (X Y : SpinTL A) :
             spinCap (A ^ 2) (t (Fin.castAdd (X.len + Y.len) i))
               (t (Fin.natAdd (X.len + Y.len) i.rev))) =
             (∏ j : Fin Y.len,
-              spinCap (A ^ 2) (t (Fin.castAdd (X.len + Y.len) ⟨j.1, by dsimp; omega⟩))
+              spinCap (A ^ 2) (t (Fin.castAdd (X.len + Y.len) ⟨j.val, by dsimp; omega⟩))
                 (t (Fin.natAdd (X.len + Y.len) (Fin.natAdd X.len j.rev)))) *
             (∏ i : Fin X.len,
-              spinCap (A ^ 2) (t (Fin.castAdd (X.len + Y.len) ⟨Y.len + i.1, by dsimp; omega⟩))
+              spinCap (A ^ 2) (t (Fin.castAdd (X.len + Y.len) ⟨Y.len + i.val, by dsimp; omega⟩))
                 (t (Fin.natAdd (X.len + Y.len) (Fin.castAdd Y.len i.rev)))) := by
           rw [← (Fin.castOrderIso (Nat.add_comm Y.len X.len)).toEquiv.prod_comp,
             Fin.prod_univ_add]
@@ -1008,32 +1008,32 @@ lemma delta_eq_spin (A : ℂˣ) :
 /-- The `i`-th Temperley--Lieb generator `e_i` as an endomorphism of `of A n`. -/
 def genAt (A : ℂˣ) (n : ℕ) (i : Fin (n - 1)) : of A n ⟶ of A n :=
   eqToHom (SpinTL.ext (by simp only [tensorObj_len, len_of]; omega)) ≫
-    ((of A i.1 ◁ gen2 A) ▷ of A (n - 2 - i.1)) ≫
+    ((of A i.val ◁ gen2 A) ▷ of A (n - 2 - i.val)) ≫
     eqToHom (SpinTL.ext (by simp only [tensorObj_len, len_of]; omega))
 
 lemma genAt_val (A : ℂˣ) (n : ℕ) (i : Fin (n - 1)) :
     ((genAt A n i).val : Matrix (Fin n → Bool) (Fin n → Bool) ℂ) =
-      spinGenerator (n := n) (A ^ 2) ⟨i.1, by omega⟩ ⟨i.1 + 1, by omega⟩ := by
-  have hi : i.1 + 1 < n := by omega
-  have hsum : i.1 + 2 + (n - 2 - i.1) = n := by omega
+      spinGenerator (n := n) (A ^ 2) ⟨i.val, by omega⟩ ⟨i.val + 1, by omega⟩ := by
+  have hi : i.val + 1 < n := by omega
+  have hsum : i.val + 2 + (n - 2 - i.val) = n := by omega
   simp only [genAt, gen2_def, comp_val, whiskerRight_val, whiskerLeft_val, eqToHom_val,
     cup_val, cap_val]
-  change (matCast hsum * matTensor (matTensor (1 : Matrix (Fin i.1 → Bool) (Fin i.1 → Bool) ℂ)
+  change (matCast hsum * matTensor (matTensor (1 : Matrix (Fin i.val → Bool) (Fin i.val → Bool) ℂ)
       (cupMat (A ^ 2) * capMat (A ^ 2)))
-      (1 : Matrix (Fin (n - 2 - i.1) → Bool) (Fin (n - 2 - i.1) → Bool) ℂ)) *
+      (1 : Matrix (Fin (n - 2 - i.val) → Bool) (Fin (n - 2 - i.val) → Bool) ℂ)) *
       matCast hsum.symm =
-    spinGenerator (n := n) (A ^ 2) ⟨i.1, by omega⟩ ⟨i.1 + 1, hi⟩
+    spinGenerator (n := n) (A ^ 2) ⟨i.val, by omega⟩ ⟨i.val + 1, hi⟩
   rw [matCast_mul, mul_matCast]
   ext s t
   simp only [Matrix.of_apply, matTensor_apply, Matrix.one_apply, Matrix.mul_apply,
     cupMat_apply, capMat_apply, spinGenerator_apply]
   have hsub : (∑ u : Fin 0 → Bool,
-      spinCup (A ^ 2) (s (Fin.cast hsum (Fin.castAdd (n - 2 - i.1) (Fin.natAdd i.1 0))))
-        (s (Fin.cast hsum (Fin.castAdd (n - 2 - i.1) (Fin.natAdd i.1 1)))) *
-      spinCap (A ^ 2) (t (Fin.cast hsum (Fin.castAdd (n - 2 - i.1) (Fin.natAdd i.1 0))))
-        (t (Fin.cast hsum (Fin.castAdd (n - 2 - i.1) (Fin.natAdd i.1 1))))) =
-      spinCup (A ^ 2) (s ⟨i.1, by omega⟩) (s ⟨i.1 + 1, hi⟩) *
-        spinCap (A ^ 2) (t ⟨i.1, by omega⟩) (t ⟨i.1 + 1, hi⟩) := by
+      spinCup (A ^ 2) (s (Fin.cast hsum (Fin.castAdd (n - 2 - i.val) (Fin.natAdd i.val 0))))
+        (s (Fin.cast hsum (Fin.castAdd (n - 2 - i.val) (Fin.natAdd i.val 1)))) *
+      spinCap (A ^ 2) (t (Fin.cast hsum (Fin.castAdd (n - 2 - i.val) (Fin.natAdd i.val 0))))
+        (t (Fin.cast hsum (Fin.castAdd (n - 2 - i.val) (Fin.natAdd i.val 1))))) =
+      spinCup (A ^ 2) (s ⟨i.val, by omega⟩) (s ⟨i.val + 1, hi⟩) *
+        spinCap (A ^ 2) (t ⟨i.val, by omega⟩) (t ⟨i.val + 1, hi⟩) := by
     simp only [Finset.univ_unique, Finset.sum_singleton]
     exact congrArg₂ (· * ·)
       (congrArg₂ (spinCup (A ^ 2))
@@ -1042,35 +1042,35 @@ lemma genAt_val (A : ℂˣ) (n : ℕ) (i : Fin (n - 1)) :
         (congrArg t (Fin.ext (by simp))) (congrArg t (Fin.ext (by simp))))
   rw [hsub]
   have hiff :
-      ((fun j : Fin i.1 ↦ s (Fin.cast hsum (Fin.castAdd (n - 2 - i.1) (Fin.castAdd 2 j)))) =
-          (fun j : Fin i.1 ↦ t (Fin.cast hsum (Fin.castAdd (n - 2 - i.1) (Fin.castAdd 2 j)))) ∧
-        (fun j : Fin (n - 2 - i.1) ↦ s (Fin.cast hsum (Fin.natAdd (i.1 + 2) j))) =
-          (fun j : Fin (n - 2 - i.1) ↦ t (Fin.cast hsum (Fin.natAdd (i.1 + 2) j)))) ↔
-      (∀ l ∉ ({(⟨i.1, by omega⟩ : Fin n), ⟨i.1 + 1, hi⟩} : Finset (Fin n)), s l = t l) := by
+      ((fun j : Fin i.val ↦ s (Fin.cast hsum (Fin.castAdd (n - 2 - i.val) (Fin.castAdd 2 j)))) =
+          (fun j : Fin i.val ↦ t (Fin.cast hsum (Fin.castAdd (n - 2 - i.val) (Fin.castAdd 2 j)))) ∧
+        (fun j : Fin (n - 2 - i.val) ↦ s (Fin.cast hsum (Fin.natAdd (i.val + 2) j))) =
+          (fun j : Fin (n - 2 - i.val) ↦ t (Fin.cast hsum (Fin.natAdd (i.val + 2) j)))) ↔
+      (∀ l ∉ ({(⟨i.val, by omega⟩ : Fin n), ⟨i.val + 1, hi⟩} : Finset (Fin n)), s l = t l) := by
     constructor
     · rintro ⟨h1, h2⟩ l hl
       simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hl
-      have hl1 : l.1 ≠ i.1 := fun h ↦ hl.1 (Fin.ext h)
-      have hl2 : l.1 ≠ i.1 + 1 := fun h ↦ hl.2 (Fin.ext h)
-      by_cases hlt : l.1 < i.1
-      · have h := congr_fun h1 ⟨l.1, hlt⟩
+      have hl1 : l.val ≠ i.val := fun h ↦ hl.1 (Fin.ext h)
+      have hl2 : l.val ≠ i.val + 1 := fun h ↦ hl.2 (Fin.ext h)
+      by_cases hlt : l.val < i.val
+      · have h := congr_fun h1 ⟨l.val, hlt⟩
         convert h using 2 <;> exact Fin.ext (by simp)
-      · have hgt : i.1 + 2 ≤ l.1 := by omega
-        have h := congr_fun h2 ⟨l.1 - (i.1 + 2), by omega⟩
+      · have hgt : i.val + 2 ≤ l.val := by omega
+        have h := congr_fun h2 ⟨l.val - (i.val + 2), by omega⟩
         convert h using 2 <;> exact Fin.ext (by simp; omega)
     · intro h
       refine ⟨funext fun j ↦ h _ ?_, funext fun j ↦ h _ ?_⟩
       · simp [Fin.ext_iff]; omega
       · simp [Fin.ext_iff]; omega
-  by_cases hall : ∀ l ∉ ({(⟨i.1, by omega⟩ : Fin n), ⟨i.1 + 1, hi⟩} : Finset (Fin n)), s l = t l
+  by_cases hall : ∀ l ∉ ({(⟨i.val, by omega⟩ : Fin n), ⟨i.val + 1, hi⟩} : Finset (Fin n)), s l = t l
   · obtain ⟨h1, h2⟩ := hiff.mpr hall
     simp only [h1, h2, ↓reduceIte, one_mul, mul_one]
     exact (ite_eq_left hall).symm
-  · have hnot : ¬ ((fun j : Fin i.1 ↦
-          s (Fin.cast hsum (Fin.castAdd (n - 2 - i.1) (Fin.castAdd 2 j)))) =
-        (fun j : Fin i.1 ↦ t (Fin.cast hsum (Fin.castAdd (n - 2 - i.1) (Fin.castAdd 2 j)))) ∧
-        (fun j : Fin (n - 2 - i.1) ↦ s (Fin.cast hsum (Fin.natAdd (i.1 + 2) j))) =
-        (fun j : Fin (n - 2 - i.1) ↦ t (Fin.cast hsum (Fin.natAdd (i.1 + 2) j)))) :=
+  · have hnot : ¬ ((fun j : Fin i.val ↦
+          s (Fin.cast hsum (Fin.castAdd (n - 2 - i.val) (Fin.castAdd 2 j)))) =
+        (fun j : Fin i.val ↦ t (Fin.cast hsum (Fin.castAdd (n - 2 - i.val) (Fin.castAdd 2 j)))) ∧
+        (fun j : Fin (n - 2 - i.val) ↦ s (Fin.cast hsum (Fin.natAdd (i.val + 2) j))) =
+        (fun j : Fin (n - 2 - i.val) ↦ t (Fin.cast hsum (Fin.natAdd (i.val + 2) j)))) :=
       fun hp ↦ hall (hiff.mp hp)
     rw [not_and_or] at hnot
     rcases hnot with h1 | h2
@@ -1094,7 +1094,7 @@ lemma spinRep_mem_TLMem (A : ℂˣ) (n : ℕ) (x : TemperleyLieb ℂ (delta A) n
     rw [← Algebra.map_top, ← adjoin_range_e, AlgHom.map_adjoin, Algebra.adjoin_le_iff]
     rintro _ ⟨_, ⟨i, rfl⟩, rfl⟩
     rw [SetLike.mem_coe, spinRep_e]
-    change TLMem (A ^ 2) (spinGenerator (A ^ 2) ⟨i.1, by omega⟩ ⟨i.1 + 1, by omega⟩)
+    change TLMem (A ^ 2) (spinGenerator (A ^ 2) ⟨i.val, by omega⟩ ⟨i.val + 1, by omega⟩)
     rw [← genAt_val A n i]
     exact (genAt A n i).mem
   exact hle ⟨x, rfl⟩

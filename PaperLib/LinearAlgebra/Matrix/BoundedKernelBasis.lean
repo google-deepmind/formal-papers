@@ -62,6 +62,8 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
 Wiley-Interscience
   Series in Discrete Mathematics, John Wiley & Sons, Chichester, Ch. 3 and §10.1,
   ISBN 978-0-471-90854-8.
+* Jack Stade, *Probabilistically checkable proofs for the Existential Theory of the Reals*,
+  arXiv:2605.23517 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -812,14 +814,14 @@ theorem exists_int_scaled_solution_in_box_ker_of_rowL1_le {m : Type*} [Finite m]
   let B_aug : _root_.Matrix (m ⊕ T) (Fin n) ℤ := _root_.Matrix.of fun idx j ↦
     match idx with
     | Sum.inl i => B i j
-    | Sum.inr t => (Pi.single t.1 (1 : ℤ) : Fin n → ℤ) j
+    | Sum.inr t => (Pi.single t.val (1 : ℤ) : Fin n → ℤ) j
   have hB_aug : ∀ idx : m ⊕ T, rowL1 B_aug idx ≤ (k : ℤ) := by
     intro idx
     cases idx with
     | inl i => exact hB i
     | inr t =>
-      change (∑ j : Fin n, |(Pi.single t.1 (1 : ℤ) : Fin n → ℤ) j|) ≤ (k : ℤ)
-      rw [Finset.sum_eq_single t.1]
+      change (∑ j : Fin n, |(Pi.single t.val (1 : ℤ) : Fin n → ℤ) j|) ≤ (k : ℤ)
+      rw [Finset.sum_eq_single t.val]
       · simp only [Pi.single_eq_same, abs_one]
         exact_mod_cast hk
       · intro j _ hj
@@ -892,7 +894,7 @@ theorem exists_int_scaled_solution_in_box_ker_of_rowL1_le {m : Type*} [Finite m]
     let p : Fin r := Fin.cast hr_eq.symm u
     match rowIdx p with
     | Sum.inl _ => 0
-    | Sum.inr t => if y t.1 = a t.1 then lo t.1 else hi t.1
+    | Sum.inr t => if y t.val = a t.val then lo t.val else hi t.val
   let pVec : Fin n → ℤ := A *ᵥ rhsInt
   have hL_ne : (L : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
   have hD_ne : (D : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
@@ -916,28 +918,28 @@ theorem exists_int_scaled_solution_in_box_ker_of_rowL1_le {m : Type*} [Finite m]
     change (L : ℝ) * ∑ x : Fin n, (B_aug (rowIdx p) x : ℝ) * y x =
       ((match rowIdx p with
         | Sum.inl _ => 0
-        | Sum.inr t => if y t.1 = a t.1 then lo t.1 else hi t.1 : ℤ) : ℝ)
+        | Sum.inr t => if y t.val = a t.val then lo t.val else hi t.val : ℤ) : ℝ)
     rcases hidx : rowIdx p with i | t
     · have hi := congrFun hy_ker i
       simp only [BK, _root_.Matrix.mulVecLin_apply, _root_.Matrix.mulVec, dotProduct,
         _root_.Matrix.map_apply, Int.coe_castRingHom, Pi.zero_apply] at hi
       simp [B_aug, hi]
-    · have hsum_t : (∑ x : Fin n, (B_aug (Sum.inr t) x : ℝ) * y x) = y t.1 := by
+    · have hsum_t : (∑ x : Fin n, (B_aug (Sum.inr t) x : ℝ) * y x) = y t.val := by
         simp only [B_aug, _root_.Matrix.of_apply]
-        rw [Finset.sum_eq_single t.1]
+        rw [Finset.sum_eq_single t.val]
         · simp
         · intro x _ hxt
           simp [Pi.single_eq_of_ne hxt]
         · intro h
           exact absurd (Finset.mem_univ _) h
       rw [hsum_t]
-      have ht_mem : y t.1 = a t.1 ∨ y t.1 = b t.1 := (Finset.mem_filter.mp t.2).2
+      have ht_mem : y t.val = a t.val ∨ y t.val = b t.val := (Finset.mem_filter.mp t.property).2
       dsimp only
       split_ifs with hya
       · rw [hya]
         dsimp [a]
         exact mul_div_cancel₀ _ hL_ne
-      · have hyb : y t.1 = b t.1 := ht_mem.resolve_left hya
+      · have hyb : y t.val = b t.val := ht_mem.resolve_left hya
         rw [hyb]
         dsimp [b]
         exact mul_div_cancel₀ _ hL_ne

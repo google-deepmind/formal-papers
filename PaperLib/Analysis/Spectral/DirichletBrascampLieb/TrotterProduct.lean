@@ -34,6 +34,11 @@ open set `Ω` and `T > 0` under standard Lean axioms.
   `‖ψ_T(R_{T/n}) - F_Ω(T/n)^n‖ ≤ 2n / (n - 1)^2`.
 * `Spectral.tendsto_killedHeatOp_pow_div`, `Spectral.tendsto_inner_killedHeatOp_pow_div`: strong
   and quadratic-form Trotter convergence `F_Ω(T/n)^n f → ψ_T(R₀) f` as `n → ∞`.
+
+## References
+
+* Trí Minh Lê, Khai-Hoan Nguyen-Dang, *Impossibility of a nontrivial Brunn--Minkowski inequality
+  for higher Dirichlet eigenvalue*, arXiv:2607.04418 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -103,7 +108,7 @@ theorem scalar_trotter_bound {n : ℕ} (hn : 2 ≤ n) {s : ℝ} (hs : s ∈ Set.
   have hy1 : y ≤ 1 := Real.exp_le_one_iff.2 (neg_nonpos.2 hu0)
   have hy_pow : y ^ n = Real.exp (-((n : ℝ) * (1 - s))) := by
     dsimp only [y, u]
-    rw [← Real.exp_nat_mul]
+    rw [← Real.exp_natCast_mul]
     ring_nf
   rw [← hy_pow]
   have hdiff_nonneg : 0 ≤ y ^ n - s ^ n :=
@@ -145,7 +150,7 @@ theorem scalar_trotter_bound {n : ℕ} (hn : 2 ≤ n) {s : ℝ} (hs : s ∈ Set.
   have hv0 : 0 ≤ v := mul_nonneg hm_pos.le hu0
   have hym : y ^ (n - 1) = Real.exp (-v) := by
     dsimp only [y, v, m]
-    rw [← Real.exp_nat_mul]
+    rw [← Real.exp_natCast_mul]
     ring_nf
   have halg : (n : ℝ) * y ^ (n - 1) * (u ^ 2 / 2) =
       ((n : ℝ) / (2 * (m : ℝ) ^ 2)) * (v ^ 2 * Real.exp (-v)) := by
@@ -271,7 +276,7 @@ theorem tendsto_cfc_of_strong_tendsto {H : Type*} [NormedAddCommGroup H]
     (hstrong : ∀ x : H, Tendsto (fun m ↦ A m x) atTop (𝓝 (A₀ x)))
     {g : ℝ → ℝ} (hg : ContinuousOn g (Set.Icc (0 : ℝ) 1)) (x : H) :
     Tendsto (fun m ↦ cfc g (A m) x) atTop (𝓝 (cfc g A₀ x)) := by
-  let gI : C(unitInterval, ℝ) := ⟨fun y ↦ g y.1, continuousOn_iff_continuous_domRestrict.1 hg⟩
+  let gI : C(unitInterval, ℝ) := ⟨fun y ↦ g y.val, continuousOn_iff_continuous_domRestrict.1 hg⟩
   have hnorm_A (m : ℕ) : ‖A m‖ ≤ 1 := norm_le_one_of_Icc_zero_one (hA0 m) (hA1 m)
   have hnorm_one : ‖(1 : H →L[ℝ] H)‖ ≤ 1 := by
     rw [ContinuousLinearMap.one_def]
@@ -306,7 +311,7 @@ theorem tendsto_cfc_of_strong_tendsto {H : Type*} [NormedAddCommGroup H]
     refine norm_cfc_le dist_nonneg fun s hs ↦ ?_
     have hsI : s ∈ Set.Icc (0 : ℝ) 1 := hsp hs
     let sx : unitInterval := ⟨s, hsI⟩
-    change ‖gI sx - bernsteinPoly n gI sx.1‖ ≤ dist (bernsteinApproximation n gI) gI
+    change ‖gI sx - bernsteinPoly n gI sx.val‖ ≤ dist (bernsteinApproximation n gI) gI
     rw [Real.norm_eq_abs, ← Real.dist_eq, dist_comm,
       bernsteinPoly_eq_bernsteinApproximation n gI sx]
     exact ContinuousMap.dist_apply_le_dist sx
@@ -371,7 +376,7 @@ theorem cfc_apply_eq_smul_of_apply_eq_smul {H : Type*} [NormedAddCommGroup H]
     {g : ℝ → ℝ} (hg : ContinuousOn g (Set.Icc (0 : ℝ) 1))
     {r : ℝ} (hr : r ∈ Set.Icc (0 : ℝ) 1) {x : H} (hx : A x = r • x) :
     cfc g A x = g r • x := by
-  let gI : C(unitInterval, ℝ) := ⟨fun y ↦ g y.1, continuousOn_iff_continuous_domRestrict.1 hg⟩
+  let gI : C(unitInterval, ℝ) := ⟨fun y ↦ g y.val, continuousOn_iff_continuous_domRestrict.1 hg⟩
   have hSA : IsSelfAdjoint A := hA0.isSelfAdjoint
   have hsp : spectrum ℝ A ⊆ Set.Icc (0 : ℝ) 1 := spectrum_subset_Icc_zero_one hA0 hA1
   have hsubx : (1 - A) x = (1 - r) • x := by
@@ -399,7 +404,7 @@ theorem cfc_apply_eq_smul_of_apply_eq_smul {H : Type*} [NormedAddCommGroup H]
       refine norm_cfc_le dist_nonneg fun s hs ↦ ?_
       have hsI : s ∈ Set.Icc (0 : ℝ) 1 := hsp hs
       let sx : unitInterval := ⟨s, hsI⟩
-      change ‖bernsteinPoly n gI sx.1 - gI sx‖ ≤ dist (bernsteinApproximation n gI) gI
+      change ‖bernsteinPoly n gI sx.val - gI sx‖ ≤ dist (bernsteinApproximation n gI) gI
       rw [Real.norm_eq_abs, ← Real.dist_eq, bernsteinPoly_eq_bernsteinApproximation n gI sx]
       exact ContinuousMap.dist_apply_le_dist sx
     exact (ContinuousLinearMap.le_opNorm _ x).trans
@@ -411,7 +416,7 @@ theorem cfc_apply_eq_smul_of_apply_eq_smul {H : Type*} [NormedAddCommGroup H]
       tendsto_iff_dist_tendsto_zero.1 (bernsteinApproximation_uniform gI)
     refine squeeze_zero (fun _ ↦ dist_nonneg) (fun n ↦ ?_) hd
     let rx : unitInterval := ⟨r, hr⟩
-    change dist (bernsteinPoly n gI rx.1) (gI rx) ≤ dist (bernsteinApproximation n gI) gI
+    change dist (bernsteinPoly n gI rx.val) (gI rx) ≤ dist (bernsteinApproximation n gI) gI
     rw [bernsteinPoly_eq_bernsteinApproximation n gI rx]
     exact ContinuousMap.dist_apply_le_dist rx
   have heq : (fun n ↦ cfc (bernsteinPoly n gI) A x) = fun n ↦ bernsteinPoly n gI r • x :=

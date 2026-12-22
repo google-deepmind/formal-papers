@@ -133,7 +133,7 @@ private theorem minorsIdeal_mulLeft_le_ker_iff (f : A →ₐ[R] B) (N : G(k, A �
     (s : S) :
     (N.toSubmodule.map
       (N.toSubmodule.mkQ ∘ₗ LinearMap.mulLeft A ((1 : A) ⊗ₜ[R] s))).minorsIdeal 1 ≤
-      RingHom.ker f ↔
+      RingHom.ker (f : A →+* B) ↔
       ∀ {z : B ⊗[R] S}, z ∈ (map f N).toSubmodule →
         ((1 : B) ⊗ₜ[R] s) * z ∈ (map f N).toSubmodule := by
   algebraize [f.toRingHom]
@@ -180,10 +180,10 @@ private theorem exists_ideal_restrictScalars_eq_iff_forall_mul_mem
     exact ⟨{ M.toAddSubmonoid with smul_mem' := fun c _ hz ↦ hmulAll c hz }, rfl⟩
 
 /-- Multiplier-stability universal property of `hilbIdealLocus`: for any `R`-algebra homomorphism
-`f : A →ₐ[R] B`, `N.hilbIdealLocus ≤ RingHom.ker f` if and only if `(map f N).toSubmodule` is
-closed under multiplication by `1 ⊗ₜ s` for every `s : S`. -/
+`f : A →ₐ[R] B`, `N.hilbIdealLocus ≤ RingHom.ker (f : A →+* B)` if and only if
+`(map f N).toSubmodule` is closed under multiplication by `1 ⊗ₜ s` for every `s : S`. -/
 theorem hilbIdealLocus_le_ker_iff_forall_mul_mem (f : A →ₐ[R] B) (N : G(k, A ⊗[R] S; A)) :
-    N.hilbIdealLocus ≤ RingHom.ker f ↔
+    N.hilbIdealLocus ≤ RingHom.ker (f : A →+* B) ↔
       ∀ (s : S) {z : B ⊗[R] S}, z ∈ (map f N).toSubmodule →
         ((1 : B) ⊗ₜ[R] s) * z ∈ (map f N).toSubmodule := by
   rw [hilbIdealLocus_def, iSup_le_iff]
@@ -194,7 +194,7 @@ theorem hilbIdealLocus_le_ker_iff_forall_mul_mem (f : A →ₐ[R] B) (N : G(k, A
 base-changed submodule `(map f N).toSubmodule` is the underlying `B`-submodule of an ideal of
 `B ⊗[R] S`. -/
 theorem hilbIdealLocus_le_ker_iff (f : A →ₐ[R] B) (N : G(k, A ⊗[R] S; A)) :
-    N.hilbIdealLocus ≤ RingHom.ker f ↔
+    N.hilbIdealLocus ≤ RingHom.ker (f : A →+* B) ↔
       ∃ I : Ideal (B ⊗[R] S), I.restrictScalars B = (map f N).toSubmodule :=
   (hilbIdealLocus_le_ker_iff_forall_mul_mem f N).trans
     (exists_ideal_restrictScalars_eq_iff_forall_mul_mem (map f N).toSubmodule).symm
@@ -205,7 +205,7 @@ theorem hilbIdealLocus_le_ker_iff (f : A →ₐ[R] B) (N : G(k, A ⊗[R] S; A)) 
 theorem hilbIdealLocus_eq_bot_iff (N : G(k, A ⊗[R] S; A)) :
     N.hilbIdealLocus = ⊥ ↔
       ∃ I : Ideal (A ⊗[R] S), I.restrictScalars A = N.toSubmodule := by
-  have hker : RingHom.ker (AlgHom.id R A) = ⊥ :=
+  have hker : RingHom.ker ((AlgHom.id R A : A →ₐ[R] A) : A →+* A) = ⊥ :=
     (RingHom.injective_iff_ker_eq_bot _).1 Function.injective_id
   rw [← le_bot_iff, ← hker, hilbIdealLocus_le_ker_iff, map_id k (.of R A) N]
 
@@ -246,13 +246,13 @@ theorem hilbIdealLocus_eq_bot_tfae (N : G(k, A ⊗[R] S; A)) :
 `f : A →ₐ[R] B`. -/
 @[simp]
 theorem hilbIdealLocus_map (f : A →ₐ[R] B) (N : G(k, A ⊗[R] S; A)) :
-    (map f N).hilbIdealLocus = Ideal.map f N.hilbIdealLocus := by
+    (map f N).hilbIdealLocus = Ideal.map (f : A →+* B) N.hilbIdealLocus := by
   refine le_antisymm ?_ (Ideal.map_le_iff_le_comap.2 ?_)
-  · let g := Ideal.Quotient.mkₐ R (Ideal.map f N.hilbIdealLocus)
+  · let g := Ideal.Quotient.mkₐ R (Ideal.map (f : A →+* B) N.hilbIdealLocus)
     have h := (hilbIdealLocus_le_ker_iff (g.comp f) N).1 fun x hx ↦ by
-      rw [RingHom.mem_ker, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk,
-        Ideal.Quotient.eq_zero_iff_mem]
-      exact Ideal.mem_map_of_mem f hx
+      rw [RingHom.mem_ker, RingHom.coe_coe, AlgHom.comp_apply,
+        Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem]
+      exact Ideal.mem_map_of_mem (f : A →+* B) hx
     rw [map_comp] at h
     exact ((hilbIdealLocus_le_ker_iff g (map f N)).2 h).trans (Ideal.Quotient.mkₐ_ker R _).le
   · let g := Ideal.Quotient.mkₐ R (map f N).hilbIdealLocus
@@ -260,8 +260,8 @@ theorem hilbIdealLocus_map (f : A →ₐ[R] B) (N : G(k, A ⊗[R] S; A)) :
     rw [← map_comp] at h
     intro x hx
     have hx' := (hilbIdealLocus_le_ker_iff (g.comp f) N).2 h hx
-    rwa [RingHom.mem_ker, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk,
-      Ideal.Quotient.eq_zero_iff_mem] at hx'
+    rwa [RingHom.mem_ker, RingHom.coe_coe, AlgHom.comp_apply,
+      Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem] at hx'
 
 /-- **Stability of the ideal locus under base change**: if `N.hilbIdealLocus = ⊥`, then
 `(map f N).hilbIdealLocus = ⊥` for every `f : A →ₐ[R] B`. -/
@@ -276,13 +276,13 @@ theorem hilbIdealLocus_eq_iSup_of_adjoin_eq_top {G : Set S} (hG : Algebra.adjoin
     (N : G(k, A ⊗[R] S; A)) :
     N.hilbIdealLocus =
       ⨆ g : G, (N.toSubmodule.map
-        (N.toSubmodule.mkQ ∘ₗ LinearMap.mulLeft A ((1 : A) ⊗ₜ[R] g.1))).minorsIdeal 1 := by
+        (N.toSubmodule.mkQ ∘ₗ LinearMap.mulLeft A ((1 : A) ⊗ₜ[R] g.val))).minorsIdeal 1 := by
   set JG : Ideal A :=
     ⨆ g : G, (N.toSubmodule.map
-      (N.toSubmodule.mkQ ∘ₗ LinearMap.mulLeft A ((1 : A) ⊗ₜ[R] g.1))).minorsIdeal 1
-  refine le_antisymm ?_ (iSup_le fun g ↦ le_iSup_of_le g.1 le_rfl)
+      (N.toSubmodule.mkQ ∘ₗ LinearMap.mulLeft A ((1 : A) ⊗ₜ[R] g.val))).minorsIdeal 1
+  refine le_antisymm ?_ (iSup_le fun g ↦ le_iSup_of_le g.val le_rfl)
   let q : A →ₐ[R] A ⧸ JG := Ideal.Quotient.mkₐ R JG
-  have hqker : RingHom.ker q = JG := Ideal.Quotient.mkₐ_ker R JG
+  have hqker : RingHom.ker (q : A →+* A ⧸ JG) = JG := Ideal.Quotient.mkₐ_ker R JG
   suffices hmul : ∀ (s : S) {z : (A ⧸ JG) ⊗[R] S},
       z ∈ (map q N).toSubmodule → ((1 : A ⧸ JG) ⊗ₜ[R] s) * z ∈ (map q N).toSubmodule by
     exact hqker ▸ (hilbIdealLocus_le_ker_iff_forall_mul_mem q N).2 hmul
@@ -292,7 +292,7 @@ theorem hilbIdealLocus_eq_iSup_of_adjoin_eq_top {G : Set S} (hG : Algebra.adjoin
     refine (minorsIdeal_mulLeft_le_ker_iff q N g).1 ?_
     rw [hqker]
     exact le_iSup (fun x : G ↦ (N.toSubmodule.map
-      (N.toSubmodule.mkQ ∘ₗ LinearMap.mulLeft A ((1 : A) ⊗ₜ[R] x.1))).minorsIdeal 1) ⟨g, hg⟩
+      (N.toSubmodule.mkQ ∘ₗ LinearMap.mulLeft A ((1 : A) ⊗ₜ[R] x.val))).minorsIdeal 1) ⟨g, hg⟩
   intro s
   have hs : s ∈ Algebra.adjoin R G := hG ▸ Algebra.mem_top
   induction hs using Algebra.adjoin_induction with
@@ -461,34 +461,34 @@ noncomputable def hilbIdealLocusEquiv :
       {I : Ideal (A ⊗[R] S) //
         Module.Finite A ((A ⊗[R] S) ⧸ I) ∧ Module.Projective A ((A ⊗[R] S) ⧸ I) ∧
           ∀ p : PrimeSpectrum A, Module.rankAtStalk ((A ⊗[R] S) ⧸ I) p = k} where
-  toFun N := ⟨N.1.hilbIdeal N.2,
-    ⟨inferInstance, inferInstance, rankAtStalk_quotient_hilbIdeal N.1 N.2⟩⟩
+  toFun N := ⟨N.val.hilbIdeal N.property,
+    ⟨inferInstance, inferInstance, rankAtStalk_quotient_hilbIdeal N.val N.property⟩⟩
   invFun I :=
-    have := I.2.1
-    have := I.2.2.1
-    ⟨{ toSubmodule := I.1.restrictScalars A
+    have := I.property.1
+    have := I.property.2.1
+    ⟨{ toSubmodule := I.val.restrictScalars A
        finite_quotient :=
-         Module.Finite.equiv (Submodule.Quotient.restrictScalarsEquiv A I.1).symm
+         Module.Finite.equiv (Submodule.Quotient.restrictScalarsEquiv A I.val).symm
        projective_quotient :=
-         Module.Projective.of_equiv (Submodule.Quotient.restrictScalarsEquiv A I.1).symm
+         Module.Projective.of_equiv (Submodule.Quotient.restrictScalarsEquiv A I.val).symm
        rankAtStalk_eq p := by
-         rw [Module.rankAtStalk_eq_of_equiv (Submodule.Quotient.restrictScalarsEquiv A I.1)]
-         exact I.2.2.2 p },
-      (hilbIdealLocus_eq_bot_iff _).2 ⟨I.1, rfl⟩⟩
-  left_inv N := Subtype.ext <| Grassmannian.ext <| restrictScalars_hilbIdeal N.1 N.2
+         rw [Module.rankAtStalk_eq_of_equiv (Submodule.Quotient.restrictScalarsEquiv A I.val)]
+         exact I.property.2.2 p },
+      (hilbIdealLocus_eq_bot_iff _).2 ⟨I.val, rfl⟩⟩
+  left_inv N := Subtype.ext <| Grassmannian.ext <| restrictScalars_hilbIdeal N.val N.property
   right_inv I := Subtype.ext <| Ideal.ext fun _ ↦ Iff.rfl
 
 /-- Explicit component description of `Module.Grassmannian.hilbIdealLocusEquiv` on subtypes. -/
 theorem hilbIdealLocusEquiv_def (N : {N : G(k, A ⊗[R] S; A) // N.hilbIdealLocus = ⊥}) :
     hilbIdealLocusEquiv N =
-      ⟨N.1.hilbIdeal N.2,
-        ⟨inferInstance, inferInstance, rankAtStalk_quotient_hilbIdeal N.1 N.2⟩⟩ :=
+      ⟨N.val.hilbIdeal N.property,
+        ⟨inferInstance, inferInstance, rankAtStalk_quotient_hilbIdeal N.val N.property⟩⟩ :=
   (rfl)
 
 /-- The underlying ideal of `hilbIdealLocusEquiv N` is `N.1.hilbIdeal N.2`. -/
 @[simp]
 theorem hilbIdealLocusEquiv_apply_coe (N : {N : G(k, A ⊗[R] S; A) // N.hilbIdealLocus = ⊥}) :
-    (hilbIdealLocusEquiv N).1 = N.1.hilbIdeal N.2 :=
+    (hilbIdealLocusEquiv N).val = N.val.hilbIdeal N.property :=
   (rfl)
 
 /-- The underlying `A`-submodule of `(hilbIdealLocusEquiv.symm I).1` is `I.1.restrictScalars A`. -/
@@ -497,7 +497,7 @@ theorem toSubmodule_hilbIdealLocusEquiv_symm_apply
     (I : {I : Ideal (A ⊗[R] S) //
       Module.Finite A ((A ⊗[R] S) ⧸ I) ∧ Module.Projective A ((A ⊗[R] S) ⧸ I) ∧
         ∀ p : PrimeSpectrum A, Module.rankAtStalk ((A ⊗[R] S) ⧸ I) p = k}) :
-    (hilbIdealLocusEquiv.symm I).1.toSubmodule = I.1.restrictScalars A :=
+    (hilbIdealLocusEquiv.symm I).val.toSubmodule = I.val.restrictScalars A :=
   (rfl)
 
 end HilbIdealLocusEquiv
@@ -511,7 +511,8 @@ variable {N : G(k, A ⊗[R] S; A)} (hN : N.hilbIdealLocus = ⊥)
 along `f ⊗ id_S` coincides with `(map f N).hilbIdeal _`. -/
 theorem map_hilbIdeal :
     (N.hilbIdeal hN).map
-      (Algebra.TensorProduct.map (IsScalarTower.toAlgHom R A B) (AlgHom.id R S)) =
+      ((Algebra.TensorProduct.map (IsScalarTower.toAlgHom R A B) (AlgHom.id R S) :
+          A ⊗[R] S →ₐ[R] B ⊗[R] S) : A ⊗[R] S →+* B ⊗[R] S) =
       (map (IsScalarTower.toAlgHom R A B) N).hilbIdeal (hilbIdealLocus_map_eq_bot hN _) := by
   rw [← span_toSubmodule_eq_hilbIdeal N hN, ← span_toSubmodule_map,
     span_toSubmodule_eq_hilbIdeal]
@@ -548,11 +549,13 @@ private theorem hilbBaseChangeAlgHom_surjective :
   exact ⟨x, by rw [hilbBaseChangeAlgHom_apply, hx, LinearEquiv.apply_symm_apply]⟩
 
 private theorem ker_hilbBaseChangeAlgHom :
-    RingHom.ker (hilbBaseChangeAlgHom (B := B) hN) =
+    RingHom.ker ((hilbBaseChangeAlgHom (B := B) hN) :
+      B ⊗[R] S →+* B ⊗[A] ((A ⊗[R] S) ⧸ N.hilbIdeal hN)) =
       (map (IsScalarTower.toAlgHom R A B) N).hilbIdeal (hilbIdealLocus_map_eq_bot hN _) := by
   ext x
-  rw [RingHom.mem_ker, mem_hilbIdeal, map_toAlgHom_toSubmodule, LinearMap.mem_ker,
-    hilbBaseChangeAlgHom_apply, LinearEquiv.map_eq_zero_iff]
+  rw [RingHom.mem_ker, RingHom.coe_coe, mem_hilbIdeal,
+    map_toAlgHom_toSubmodule, LinearMap.mem_ker, hilbBaseChangeAlgHom_apply,
+    LinearEquiv.map_eq_zero_iff]
 
 /-- **Base-change `B`-algebra isomorphism for quotient algebras on the ideal locus.**
 For `N : G(k, A ⊗[R] S; A)` with `N.hilbIdealLocus = ⊥` and any `A`-algebra `B` forming a scalar
@@ -628,7 +631,7 @@ private noncomputable def sqSubOneIntQuotAlg :
   (AdjoinRoot.mkₐ (X ^ 2 - 1 : ℤ[X])).comp (Algebra.TensorProduct.lid ℤ ℤ[X]).toAlgHom
 
 private noncomputable def sqSubOneIntIdeal : Ideal (ℤ ⊗[ℤ] ℤ[X]) :=
-  RingHom.ker sqSubOneIntQuotAlg
+  RingHom.ker (sqSubOneIntQuotAlg : ℤ ⊗[ℤ] ℤ[X] →+* AdjoinRoot (X ^ 2 - 1 : ℤ[X]))
 
 private noncomputable def sqSubOneIntQuotEquiv :
     ((ℤ ⊗[ℤ] ℤ[X]) ⧸ sqSubOneIntIdeal) ≃ₗ[ℤ] (Fin 2 → ℤ) :=
@@ -647,13 +650,13 @@ noncomputable def intPolySqSubOnePoint : G(2, ℤ ⊗[ℤ] ℤ[X]; ℤ) :=
       Module.Projective.of_equiv sqSubOneIntQuotEquiv.symm,
       fun p ↦ by
         rw [Module.rankAtStalk_eq_of_equiv sqSubOneIntQuotEquiv]
-        simp⟩).1
+        simp⟩).val
 
 /-- The Grassmannian point `intPolySqSubOnePoint` corresponding to `(X ^ 2 - 1) ⊆ ℤ[X]` lies on the
 ideal-multiplication locus (`hilbIdealLocus = ⊥`). -/
 @[simp]
 theorem hilbIdealLocus_intPolySqSubOnePoint : intPolySqSubOnePoint.hilbIdealLocus = ⊥ :=
-  (hilbIdealLocusEquiv.symm _).2
+  (hilbIdealLocusEquiv.symm _).property
 
 private noncomputable def nonIdealIntCoeffMap : ℤ ⊗[ℤ] ℤ[X] →ₗ[ℤ] (Fin 2 → ℤ) :=
   (LinearMap.pi fun i : Fin 2 ↦ lcoeff ℤ (if i = 0 then 0 else 2)).comp

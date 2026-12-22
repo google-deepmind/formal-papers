@@ -57,6 +57,11 @@ of length `ℓ`, together with canonical bridges to `Combinatorics.IsBinaryHadam
   `PeriodicSeq.isHadamard_twoCirculantHadamard_fin_three`,
   `PeriodicSeq.not_isHadamard_twoCirculantHadamard_all_ones_fin_three`,
   `PeriodicSeq.not_isHadamard_twoCirculantHadamard_fin_five`.
+
+## References
+
+* Ilias Kotsireas, Christoph Koutschan, *Legendre pairs of lengths $\ell \equiv 0$ (mod $3$)*,
+  arXiv:2101.03116 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

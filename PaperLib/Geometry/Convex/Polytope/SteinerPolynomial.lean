@@ -43,15 +43,21 @@ arbitrary finite-dimensional real inner product spaces with an additive Haar mea
 Textbook reference: R. Schneider (2014), *Convex Bodies: The Brunn-Minkowski Theory*, 2nd ed.,
 Cambridge University Press, Sections 1.2, 4.2, and 5.4.
 
-- `\label{sec:polytope-steiner-polynomial}`: module overview.
-- `\label{def:polytope-steiner-face-prism}`: `Convex.facePrism`, `Convex.facePrism_def`,
+- module overview.
+- `Convex.facePrism`, `Convex.facePrism_def`,
   `Convex.convex_facePrism`, `Convex.isClosed_facePrism`, `Convex.facePrism_subset_parallel`,
   `Convex.iUnion_facePrism_eq_parallel`.
-- `\label{prop:polytope-steiner-face-prism-measure}`:
+-
   `Convex.facePrism_volumeReal_and_setIntegral`.
-- `\label{thm:polytope-steiner-curvature-centroids}`:
+-
   `Convex.exists_polytope_steiner_and_curvature_centroids_canon`,
   `Convex.exists_polytope_steiner_and_curvature_centroids`.
+
+## References
+
+* Sreenivas Gollapudi, Guru Guruganesh, Kostas Kollias, Pasin Manurangsi, Renato Paes Leme, et
+  al., *Contextual Recommendations and Low-Regret Cutting-Plane Algorithms*, arXiv:2106.04819
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -393,12 +399,12 @@ private lemma facePrism_volumeReal_and_setIntegral_aux
       rw [Metric.mem_closedBall, dist_zero_right]; linarith
     exact (Set.inter_eq_right.mpr hsub) ▸
       (isCompact_closedBall_finDim (0 : V) (R + ‖p₀‖)).inter_right
-        ((hF.isClosed hP.isCompact.isClosed).preimage (continuous_subtype_val.add continuous_const))
+        ((hF.isClosed hP.isCompact.isClosed).preimage (continuous_subtypeVal.add continuous_const))
   have hNV_comp : IsCompact NV := by
     have hclosed : IsClosed NV := by
       rw [show NV = Subtype.val ⁻¹' (normalCone P F ∩ Metric.closedBall (0 : E) 1) by
         ext w; simp [NV, dist_zero_right]]
-      exact ((isClosed_normalCone P F).inter isClosed_closedBall).preimage continuous_subtype_val
+      exact ((isClosed_normalCone P F).inter isClosed_closedBall).preimage continuous_subtypeVal
     exact (Set.inter_eq_right.mpr fun (w : Vᗮ) (hw : w ∈ NV) ↦
       by rw [Metric.mem_closedBall, dist_zero_right]; exact hw.2) ▸
       (isCompact_closedBall_finDim (0 : Vᗮ) 1).inter_right hclosed
@@ -415,7 +421,7 @@ private lemma facePrism_volumeReal_and_setIntegral_aux
           (ENNReal.toReal_pos_iff.mp hpos).1))
       have heq_cent : (volume.real FV)⁻¹ • ∫ u in FV, ((u : E) + p₀) =
           (centroid (E := V) FV : E) + p₀ := by
-        rw [integral_add (continuous_subtype_val.continuousOn.integrableOn_compact hFV_comp)
+        rw [integral_add (continuous_subtypeVal.continuousOn.integrableOn_compact hFV_comp)
             (integrableOn_const hFV_comp.measure_lt_top.ne), setIntegral_const, smul_add,
           smul_smul, inv_mul_cancel₀ hpos.ne', one_smul, centroid_def, Submodule.coe_smul_of_tower]
         exact congrArg (fun z : E ↦ (volume.real FV)⁻¹ • z + p₀) (V.subtypeL.integral_comp_comm
@@ -682,11 +688,13 @@ private lemma exists_polytope_steiner_aux {P : Set E} (hP : IsConvexBody P)
       ((hP.isBounded.add ((isCompact_closedBall_finDim (0 : E) 1).smul r).isBounded).subset
         (facePrism_subset_parallel ((hℱ F).mp hF).1.subset hr.le))
   refine ⟨?_, ?_⟩
-  · have htsum : volume (⋃ F : ↥ℱ, facePrism P F.1 r) = ∑ F : ↥ℱ, volume (facePrism P F.1 r) := by
+  · have htsum : volume (⋃ F : ↥ℱ, facePrism P F.val r) =
+      ∑ F : ↥ℱ, volume (facePrism P F.val r) := by
       rw [TauCeti.addHaar_iUnion_of_convex
-        (fun F : ↥ℱ ↦ convex_facePrism hP.convex ((hℱ F.1).mp F.2).1 r)
-        (fun F₁ F₂ hne ↦ hdisj_int F₁.2 F₂.2 (Subtype.coe_ne_coe.mpr hne)), tsum_fintype]
-    rw [hunion, show (⋃ F ∈ ℱ, facePrism P F r) = ⋃ F : ↥ℱ, facePrism P F.1 r by ext; simp,
+        (fun F : ↥ℱ ↦ convex_facePrism hP.convex ((hℱ F.val).mp F.property).1 r)
+        (fun F₁ F₂ hne ↦ hdisj_int F₁.property F₂.property
+            (Subtype.coe_ne_coe.mpr hne)), tsum_fintype]
+    rw [hunion, show (⋃ F ∈ ℱ, facePrism P F r) = ⋃ F : ↥ℱ, facePrism P F.val r by ext; simp,
       measureReal_def, htsum, Finset.sum_coe_sort ℱ (fun F ↦ volume (facePrism P F r)),
       ENNReal.toReal_sum fun F hF ↦ (hprism_comp F hF).measure_lt_top.ne,
       ← Finset.sum_fiberwise_of_maps_to (g := codimF) (t := Finset.univ)

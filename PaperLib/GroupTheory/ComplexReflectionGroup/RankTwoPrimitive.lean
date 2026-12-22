@@ -26,6 +26,11 @@ reflection rank $2$.
   `fixedSubmodule_groupG4_eq_bot`–`fixedSubmodule_groupG22_eq_bot`,
   `reflectionRank_eq_two_of_fixedSubmodule_eq_bot`: trivial fixed subspaces and reflection rank
   $2$.
+
+## References
+
+* Shayne Waldron, *The quaternionic systems of imprimitivity for the reflection groups of rank
+  two*, arXiv:2601.17075 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

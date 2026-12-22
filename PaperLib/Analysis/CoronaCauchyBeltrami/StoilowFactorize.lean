@@ -209,7 +209,7 @@ theorem integral_conjWirtinger_comp_symm_of_contDiff {g : ℂ ≃ₜ ℂ}
     simpa [g.symm_apply_apply] using hz
   have hcomp : TauCeti.HasWeakFDerivOn volume V (fun w ↦ G (g.symm w))
       (fun w ↦ (DG (g.symm w)).comp (fderiv ℝ (g.symm : ℂ → ℂ) w)) :=
-    hG.comp_contDiffOn_diffeo hgs_cd.contDiffOn g.symm.injective.injOn hdet_symm hmaps
+    hG.comp_contDiffOn_diffeo hgs_cd.contDiffOn hdet_symm hmaps
   have hibp := hcomp.hasWeakConjWirtingerDerivOn
     |>.integral_lineDeriv_smul_add_I_smul_eq_neg_two_smul_integral_smul φ
   rw [hibp]
@@ -364,7 +364,7 @@ theorem integral_conjWirtinger_comp_symm_of_approx {g : ℂ ≃ₜ ℂ} {gs : �
     -- First show `c ∈ L²(K_U)` using a single `n₀` with `eLpNorm (d n₀ - c) p < 1`.
     obtain ⟨n₀, hn₀⟩ := (hlim_c.eventually (gt_mem_nhds (by norm_num : (0 : ℝ≥0∞) < 1))).exists
     have hdiff0_p : MemLp (fun z ↦ d n₀ z - c z) p (volume.restrict K_U) := by
-      rw [memLp_iff]
+      rw [memLp_iff_eLpNorm_of_isFiniteMeasure]
       exact (eLpNorm_mono_measure _ Measure.restrict_le_self).trans_lt
         (hn₀.trans ENNReal.one_lt_top)
     have hc_l2 : MemLp c 2 (volume.restrict K_U) := by
@@ -384,7 +384,7 @@ theorem integral_conjWirtinger_comp_symm_of_approx {g : ℂ ≃ₜ ℂ} {gs : �
     -- Integrability of `Dcomp * c` on `K_U` by Cauchy–Schwarz (`L² * L² → L¹`).
     have hDc_int : IntegrableOn (fun z ↦ Dcomp z * c z) K_U volume := by
       have hmem1 : MemLp (fun z ↦ Dcomp z * c z) 1 (volume.restrict K_U) := by
-        rw [memLp_iff]
+        rw [memLp_iff_eLpNorm_of_isFiniteMeasure]
         refine (eLpNorm_le_eLpNorm_mul_eLpNorm (p := 2) (q := 2) (r := 1)
           (· * ·) 1 continuous_mul hD_l2.aestronglyMeasurable hc_l2.aestronglyMeasurable
           (ae_of_all _ fun _ ↦ by simp [nnNorm_mul])).trans_lt ?_
@@ -491,7 +491,7 @@ theorem integral_conjWirtinger_comp_symm_of_approx {g : ℂ ≃ₜ ℂ} {gs : �
     filter_upwards [hlim_c.eventually (gt_mem_nhds (by norm_num : (0 : ℝ≥0∞) < 1))] with n hn
     have hdiff_l2 : MemLp (fun z ↦ d n z - c z) 2 (volume.restrict K_U) := by
       have hp_m : MemLp (fun z ↦ d n z - c z) p (volume.restrict K_U) := by
-        rw [memLp_iff]
+        rw [memLp_iff_eLpNorm_of_isFiniteMeasure]
         exact (eLpNorm_mono_measure _ Measure.restrict_le_self).trans_lt
           (hn.trans ENNReal.one_lt_top)
       exact hp_m.mono_exponent hp2
@@ -499,7 +499,7 @@ theorem integral_conjWirtinger_comp_symm_of_approx {g : ℂ ≃ₜ ℂ} {gs : �
         K_U volume := by
       have hprod_int : IntegrableOn (fun z ↦ Dcomp z * (d n z - c z)) K_U volume := by
         have hmem1 : MemLp (fun z ↦ Dcomp z * (d n z - c z)) 1 (volume.restrict K_U) := by
-          rw [memLp_iff]
+          rw [memLp_iff_eLpNorm_of_isFiniteMeasure]
           refine (eLpNorm_le_eLpNorm_mul_eLpNorm (p := 2) (q := 2) (r := 1)
             (· * ·) 1 continuous_mul hD_l2.aestronglyMeasurable hdiff_l2.aestronglyMeasurable
             (ae_of_all _ fun _ ↦ by simp [nnNorm_mul])).trans_lt ?_
@@ -594,7 +594,7 @@ theorem integral_conjWirtinger_comp_symm_of_approx {g : ℂ ≃ₜ ℂ} {gs : �
     obtain ⟨n₀, hn₀⟩ := (hlim_a.eventually (gt_mem_nhds (by norm_num : (0 : ℝ≥0∞) < 1))).exists
     have hdiff0_p : MemLp (fun z ↦ planarWirtingerDeriv (gs n₀) z - a z) p
         (volume.restrict K_U) := by
-      rw [memLp_iff]
+      rw [memLp_iff_eLpNorm_of_isFiniteMeasure]
       exact (eLpNorm_mono_measure _ Measure.restrict_le_self).trans_lt
         (hn₀.trans ENNReal.one_lt_top)
     have hd0_l2 : MemLp (planarWirtingerDeriv (gs n₀)) 2 (volume.restrict K_U) :=
@@ -608,7 +608,7 @@ theorem integral_conjWirtinger_comp_symm_of_approx {g : ℂ ≃ₜ ℂ} {gs : �
     obtain ⟨n₀, hn₀⟩ := (hlim_b.eventually (gt_mem_nhds (by norm_num : (0 : ℝ≥0∞) < 1))).exists
     have hdiff0_p : MemLp (fun z ↦ planarWirtingerDerivBar (gs n₀) z - b z) p
         (volume.restrict K_U) := by
-      rw [memLp_iff]
+      rw [memLp_iff_eLpNorm_of_isFiniteMeasure]
       exact (eLpNorm_mono_measure _ Measure.restrict_le_self).trans_lt
         (hn₀.trans ENNReal.one_lt_top)
     have hd0_l2 : MemLp (planarWirtingerDerivBar (gs n₀)) 2 (volume.restrict K_U) :=
@@ -624,7 +624,7 @@ theorem integral_conjWirtinger_comp_symm_of_approx {g : ℂ ≃ₜ ℂ} {gs : �
     intro f₁ f₂ hmap hhmap hf₁ hf₂
     have hprod_int : IntegrableOn (fun z ↦ f₁ z * f₂ z) K_U volume := by
       have hmem1 : MemLp (fun z ↦ f₁ z * f₂ z) 1 (volume.restrict K_U) := by
-        rw [memLp_iff]
+        rw [memLp_iff_eLpNorm_of_isFiniteMeasure]
         refine (eLpNorm_le_eLpNorm_mul_eLpNorm (p := 2) (q := 2) (r := 1)
           (· * ·) 1 continuous_mul hf₁.aestronglyMeasurable hf₂.aestronglyMeasurable
           (ae_of_all _ fun _ ↦ by simp [nnNorm_mul])).trans_lt ?_

@@ -12,12 +12,17 @@ import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Geometry.Manifold.PartitionOfUnity
 import TauCeti.Analysis.PDE.Regularity.LocalBoundedness.Basic
 import TauCeti.Analysis.PDE.Regularity.Smooth
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Sobolev.W1p.Zero
 import TauCeti.Geometry.Manifold.ContMDiff.ChartCutoff
 import TauCeti.Geometry.Manifold.Riemannian.ChartCutoff
-import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Basic
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary.Chart
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Weak
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Minimizing
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.ChartGram
+import TauCeti.Geometry.Manifold.VectorField.CoordinateFrame
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.Precomposition
 
@@ -35,6 +40,11 @@ subharmonic functions on geodesic balls.
   for weak resolvent solutions on `Ω`.
 * `PaperLib.ProbabilityTheory.exists_subharmonic_sq_le_mul_integral_ball`: local De Giorgi estimate
   `u(y)² ≤ C ∫_{B(y, a)} u² dV` for nonnegative smooth subharmonic functions on `B(y, a)`.
+
+## References
+
+* Karen Habermann, Emmanuel Hartman, *Brownian motion on spaces of discrete regular curves*,
+  arXiv:2510.24593 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -273,8 +283,10 @@ private lemma inner_mgradient_inChart [I.Boundaryless] (p : M) {y : M}
   have hcoord (w : C^∞⟮I, M; ℝ⟯) (j : Fin (Module.finrank ℝ E)) :
       inner ℝ (chartLocalFrame (I := I) p j y) (mgradient I w y) =
         ∇ (chartPullbackFn (I := I) p w) ξ j := by
-    rw [inner_mgradient_right,
-      mvfderiv_chartLocalFrame p hy_src (w.contMDiff.mdifferentiable (by simp) y) j]
+    rw [inner_mgradient_right, Riemannian.Tensor.chartLocalFrame_def,
+      Module.Basis.mvfderiv_localFrame_trivializationAt_eq_fderivWithin (Module.finBasis ℝ E)
+        p hy_src (w : M → ℝ) j,
+      ModelWithCorners.range_eq_univ, fderivWithin_univ]
     have hwc : DifferentiableAt ℝ (w ∘ (extChartAt I p).symm) (extChartAt I p y) :=
       ((contMDiffOn_iff_contDiffOn.1 ((w.contMDiff.of_le (by simp)).comp_contMDiffOn
         (contMDiffOn_extChartAt_symm p))).contDiffAt
@@ -435,9 +447,9 @@ private lemma exists_compL_on_chart {p : M} {r m : ℝ}
     exacts [smul_le_smul_left _ hmap_E, hmeas_inv.aemeasurable]
   have hK : (c : ℝ≥0∞) * ENNReal.ofReal m⁻¹ ≠ ⊤ :=
     ENNReal.mul_ne_top ENNReal.coe_ne_top ENNReal.ofReal_ne_top
-  refine ⟨Lp.compOfMapLeSmul ℝ hf hK hmap, fun {g G} hg ↦ ?_⟩
-  filter_upwards [Lp.coeFn_compOfMapLeSmul (𝕜 := ℝ) hf hK hmap g,
-    (QuasiMeasurePreserving.of_map_le_smul hf hmap).ae_eq_comp hg,
+  refine ⟨Lp.compOfMapLeSmul ℝ hf.aemeasurable hK hmap, fun {g G} hg ↦ ?_⟩
+  filter_upwards [Lp.coeFn_compOfMapLeSmul (𝕜 := ℝ) hf.aemeasurable hK hmap g,
+    (QuasiMeasurePreserving.of_map_le_smul hf.aemeasurable hmap).ae_eq_comp hg,
     ae_restrict_mem B.isOpen.measurableSet] with y h1 h2 hy
   simp only [Function.comp_apply] at h1 h2; rw [h1, h2, ballChartInv_of_mem (hB y hy)]; rfl
 omit [MeasurableSpace M] [BorelSpace M] [LindelofSpace M]
@@ -566,24 +578,22 @@ private lemma exists_domainH10_on_chart (Ω : Opens M) (p : M)
           ((congrArg P (congrArg DomainH10.toLp (map_add DomainH10.ofTest v w))).trans
             ((congrArg P (map_add DomainH10.toLp _ _)).trans (map_add P _ _))).trans <|
           (congrArg₂ (· + ·) (hval v).symm (hval w).symm).trans
-            (W1p.value_add (T₀ v) (T₀ w)).symm
+            (map_add W1p.value (T₀ v) (T₀ w)).symm
       map_smul' a v := W1p.ext_value <|
         (hval (a • v)).trans <|
           ((congrArg P (congrArg DomainH10.toLp (map_smul DomainH10.ofTest a v))).trans
             ((congrArg P (map_smul DomainH10.toLp a _)).trans (map_smul P a _))).trans <|
           (congrArg (a • ·) (hval v).symm).trans
-            (W1p.value_smul a (T₀ v)).symm }
+            (map_smul W1p.value a (T₀ v)).symm }
   let T := DomainH10.liftOfTestCLM T₀ₗ A hbound
   have hTu (u : DomainTestFn I Ω) : T (DomainH10.ofTest u) = T₀ u :=
     DomainH10.liftOfTestCLM_ofTest T₀ₗ A hbound u
-  have hTP : W1p.valueL.comp T = P.comp DomainH10.toLp := by
+  have hTP : W1p.value.comp T = P.comp DomainH10.toLp := by
     ext1 w; refine DomainH10.induction_on w
-      (isClosed_eq (W1p.valueL.comp T).continuous (P.comp DomainH10.toLp).continuous) fun u ↦ ?_
-    exact (W1p.valueL_apply (T (DomainH10.ofTest u))).trans
-      ((congrArg W1p.value (hTu u)).trans (hval u))
+      (isClosed_eq (W1p.value.comp T).continuous (P.comp DomainH10.toLp).continuous) fun u ↦ ?_
+    exact (congrArg W1p.value (hTu u)).trans (hval u)
   refine ⟨T, fun u ↦ ⟨hTu u ▸ (hT₀_ae u).1, hTu u ▸ (hT₀_ae u).2⟩, fun w ↦ ?_⟩
-  have h : W1p.value (T w) = P (DomainH10.toLp w) :=
-    (W1p.valueL_apply (T w)).symm.trans congr($hTP w)
+  have h : W1p.value (T w) = P (DomainH10.toLp w) := congr($hTP w)
   exact (Filter.EventuallyEq.of_eq (congrArg (⇑) h)).trans (hP (EventuallyEq.refl _ _))
 omit [IsManifold I ∞ M] [MeasurableSpace M] [BorelSpace M] [LindelofSpace M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
@@ -734,16 +744,16 @@ private lemma energyFormH1_eq_integral_w1p0_of_testFunction {d : ℕ}
     energyFormH1 a b c u (v : W1p volume B 2) =
       ∫ ξ in B, f ξ * W1p.value (v : W1p volume B 2) ξ := by
   let f_lp := hf.toLp f
-  have hclosed : IsClosed {v : W1p volume B 2 | energyFormH1L habc u v = ⟪f_lp, W1p.valueL v⟫_ℝ} :=
-    isClosed_eq (energyFormH1L habc u).continuous ((innerSL ℝ f_lp).comp W1p.valueL).continuous
+  have hclosed : IsClosed {v : W1p volume B 2 | energyFormH1L habc u v = ⟪f_lp, W1p.value v⟫_ℝ} :=
+    isClosed_eq (energyFormH1L habc u).continuous ((innerSL ℝ f_lp).comp W1p.value).continuous
   have hmem := w1p0Submodule_subset_of_isClosed hclosed fun φ ↦ by
-    rw [Set.mem_ofPred_eq, energyFormH1L_apply, hφ φ, W1p.valueL_apply, L2.inner_def]
+    rw [Set.mem_ofPred_eq, energyFormH1L_apply, hφ φ, L2.inner_def]
     refine integral_congr_ae ?_
     filter_upwards [hf.coeFn_toLp, W1p.value_ofTestFunctionₗ_ae (p := 2) φ] with ξ h1 h2
     have h1' : f_lp ξ = f ξ := h1; rw [RCLike.inner_apply, conj_trivial, h1', h2, mul_comm]
   have hv : energyFormH1L habc u (v : W1p volume B 2) =
-      ⟪f_lp, W1p.valueL (v : W1p volume B 2)⟫_ℝ := @hmem (v : W1p volume B 2) v.2
-  rw [← energyFormH1L_apply habc, hv, W1p.valueL_apply, L2.inner_def]
+      ⟪f_lp, W1p.value (v : W1p volume B 2)⟫_ℝ := @hmem (v : W1p volume B 2) v.property
+  rw [← energyFormH1L_apply habc, hv, L2.inner_def]
   refine integral_congr_ae <| Filter.Eventually.mono hf.coeFn_toLp fun ξ (h1 : f_lp ξ = f ξ) ↦
     by dsimp only; rw [RCLike.inner_apply, conj_trivial, h1, mul_comm]
 end ChartReduction
@@ -1037,9 +1047,8 @@ theorem exists_smooth_resolvent_step
         filter_upwards [ae_restrict_of_ae_restrict_of_subset inter_subset_left hae,
           ae_restrict_mem hW0_open.measurableSet] with y hy hyW
         exact lt_irrefl (0 : ℝ) (by simpa [hy] using (hyW.2 : 0 < |up p y - up q y|))
-      rw [ae_iff] at this
-      rwa [show ({y : M | ¬False} : Set M) = univ from by ext y; simp,
-        Measure.restrict_apply_univ] at this
+      rw [MeasureTheory.ae_iff] at this
+      simpa [Measure.restrict_apply_univ] using this
     exact (hW0_open.measure_pos _ ⟨x, hx, abs_pos.mpr (sub_ne_zero.mpr hne)⟩).ne' hzero_W0
   let w : M → ℝ := fun x ↦ by classical exact if hx : x ∈ (Ω : Set M) then up ⟨x, hx⟩ x else 0
   have hw_out : ∀ x, x ∉ (Ω : Set M) → w x = 0 := fun x hx ↦ by
@@ -1055,8 +1064,8 @@ theorem exists_smooth_resolvent_step
   have hw_ae_Ω : DomainH10.toLp W =ᵐ[(riemannianVolume I M).restrict (Ω : Set M)] w := by
     obtain ⟨S, hS_cnt, hS_cov⟩ := LindelofSpace.elim_nhds_subcover
       (fun p : Ω ↦ Subtype.val ⁻¹' U p)
-      fun p ↦ ((hU_open p).preimage continuous_subtype_val).mem_nhds (hpU p)
-    rw [EventuallyEq, ae_restrict_iff' Ω.isOpen.measurableSet, ae_iff]
+      fun p ↦ ((hU_open p).preimage continuous_subtypeVal).mem_nhds (hpU p)
+    rw [EventuallyEq, ae_restrict_iff' Ω.isOpen.measurableSet, MeasureTheory.ae_iff]
     have hsub : {x : M | ¬(x ∈ (Ω : Set M) → DomainH10.toLp W x = w x)} ⊆
         ⋃ p ∈ S, (U p ∩ {x : M | DomainH10.toLp W x ≠ w x}) := fun x hx ↦ by
       rw [Set.mem_ofPred_eq, Classical.not_imp] at hx
@@ -1066,7 +1075,7 @@ theorem exists_smooth_resolvent_step
       exact mem_iUnion₂.mpr ⟨p, hpS, hxp, hx.2⟩
     refine le_antisymm ((measure_mono hsub).trans ((measure_biUnion_le _ hS_cnt _).trans
       (le_of_eq (tsum_eq_zero_iff.mpr fun ⟨p, _⟩ ↦ ?_)))) bot_le
-    have h0 := ae_iff.mp (by
+    have h0 := MeasureTheory.ae_iff.mp (by
       filter_upwards [hup_ae p, ae_restrict_mem (hU_open p).measurableSet] with x hx hxU
       rw [hx, hw_eq_up p x hxU] :
         DomainH10.toLp W =ᵐ[(riemannianVolume I M).restrict (U p)] w)
@@ -1438,9 +1447,8 @@ theorem exists_subharmonic_sq_le_mul_integral_ball
         filter_upwards [ae_restrict_of_ae_restrict_of_subset inter_subset_left hae_uc,
           ae_restrict_mem hW_open.measurableSet] with ξ hle hξW
         exact not_lt_of_ge hle (sub_pos.mp hξW.2)
-      rw [ae_iff] at this
-      rwa [show ({ξ : EuclideanSpace ℝ _ | ¬False} : Set _) = univ from by ext; simp,
-        Measure.restrict_apply_univ] at this
+      rw [MeasureTheory.ae_iff] at this
+      simpa [Measure.restrict_apply_univ] using this
     exact (hW_open.measure_pos _ ⟨ξ₀, mem_ball_self (half_pos hR₁_pos), sub_pos.mpr hgt⟩).ne'
       hzero_W
   have huy_eq : u_c ξ₀ = u y := by

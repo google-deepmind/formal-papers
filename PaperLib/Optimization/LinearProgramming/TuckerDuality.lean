@@ -59,6 +59,11 @@ its homogeneous theorems of the alternative over arbitrary linearly ordered fiel
   `Matrix.not_nonneg_rpsMatrix_mulVec_single`, `Matrix.rpsMatrix_mulVec_ones`,
   `Matrix.rpsMatrix_tucker_ones_witness`,
   `Matrix.neg_one_fin2_not_skew_and_not_exists_tucker`.
+
+## References
+
+* Christian Elbracht, Jay Lilian Kneip, Maximilian Teegen, *Tangles are Decided by Weighted
+  Vertex Sets*, arXiv:1811.06821 (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

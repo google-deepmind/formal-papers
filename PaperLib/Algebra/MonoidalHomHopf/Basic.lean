@@ -32,6 +32,11 @@ over a commutative ring `R`, following Caenepeel–Goyvaerts ("Monoidal Hom-Hopf
   `MonoidalHom.IsRightHomIdeal`, `MonoidalHom.IsLeftHomIdeal`,
   `MonoidalHom.IsTwoSidedHomIdeal`, `MonoidalHom.isTwoSidedHomIdeal_ker`,
   `MonoidalHom.instMonoidalHomAlgebraQuotient`.
+
+## References
+
+* Serkan Karaçuha, *Covariant Differential Calculus Over Monoidal Hom-Hopf Algebras*,
+  arXiv:1905.10639 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -365,8 +370,8 @@ instance instIsHomSubmoduleSup (p q : Submodule R M) [IsHomSubmodule R p] [IsHom
 
 /-- The restricted `R`-linear automorphism on a Hom-submodule `p`. -/
 def HomModule.subtypeTwist {p : Submodule R M} (hp : IsHomSubmodule R p) : p ≃ₗ[R] p where
-  toFun x := ⟨twist (R := R) (x : M), hp.twist_mem' x.2⟩
-  invFun x := ⟨twistInv (R := R) (x : M), hp.twistInv_mem' x.2⟩
+  toFun x := ⟨twist (R := R) (x : M), hp.twist_mem' x.property⟩
+  invFun x := ⟨twistInv (R := R) (x : M), hp.twistInv_mem' x.property⟩
   left_inv x := Subtype.ext (twistInv_twist (R := R) (x : M))
   right_inv x := Subtype.ext (twist_twistInv (R := R) (x : M))
   map_add' x y := Subtype.ext (map_add (twist (R := R)) (x : M) (y : M))

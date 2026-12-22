@@ -41,6 +41,12 @@ hypothesis-sharpness witnesses. All proofs in this module are under standard Lea
 - `Nat.isExceptionalTernaryExpSol_two_three_three`,
   `Nat.isExceptionalTernaryExpSol_two_three_two`: concrete exceptional solutions demonstrating
   sharpness of the lower-bound hypotheses on $a$ and $b$.
+
+## References
+
+* Maohua Le, Gökhan Soydan, *On the Ternary Purely Exponential Diophantine Equation
+  $(ak)^x+(bk)^y=((a+b)k)^z$ with Prime Powers $a$ and $b$*, arXiv:2308.12094 (2023) (source
+  licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -228,8 +234,8 @@ private lemma lt_three_pow_sub_one {x : ℕ} (hx : 2 ≤ x) : x < 3 ^ (x - 1) :=
 
 private lemma factorization_pow_mul_pow_of_not_dvd {u k e f p : ℕ} (hu : u ≠ 0) (hk : k ≠ 0)
     (hpu : ¬ p ∣ u) : (u ^ e * k ^ f).factorization p = f * k.factorization p := by
-  rw [Nat.factorization_mul (pow_ne_zero e hu) (pow_ne_zero f hk), Finsupp.add_apply,
-    Nat.factorization_pow, Nat.factorization_pow, Finsupp.smul_apply, Finsupp.smul_apply,
+  rw [Nat.factorization_mul (pow_ne_zero e hu) (pow_ne_zero f hk), add_apply,
+    Nat.factorization_pow, Nat.factorization_pow, smul_apply, smul_apply,
     smul_eq_mul, smul_eq_mul, Nat.factorization_eq_zero_of_not_dvd hpu, mul_zero, zero_add]
 
 private lemma factorization_eq_of_add_eq_of_lt_left {u v w p : ℕ} (hp : p.Prime)
@@ -314,13 +320,12 @@ private lemma exists_smooth_split {k n : ℕ} (hk : 1 < k) (hn : n ≠ 0)
     intro p
     have hne : ∀ q ∈ k.primeFactors, q ^ n.factorization q ≠ 0 :=
       fun q hq ↦ pow_ne_zero _ (Nat.prime_of_mem_primeFactors hq).ne_zero
-    rw [Nat.factorization_prod hne, Finset.sum_apply']
+    rw [Nat.factorization_prod hne, sum_apply]
     have hterm :
         ∀ q ∈ k.primeFactors,
           (q ^ n.factorization q).factorization p = if p = q then n.factorization q else 0 := by
       intro q hq
       rw [(Nat.prime_of_mem_primeFactors hq).factorization_pow, Finsupp.single_apply]
-      by_cases hpq : p = q <;> simp [hpq, eq_comm]
     rw [Finset.sum_congr rfl hterm, Finset.sum_ite_eq]
   exact ⟨n₁, n₂, hn₁_pos, hn₂_pos, hmul, hn₁_gt, hcop, hfac⟩
 
@@ -397,7 +402,7 @@ private lemma not_eq_and_lt_of_isTernaryExpSol {a b k x z : ℕ} (hk : 0 < k) (h
     have hle : multiplicity p (a ^ x) ≤ multiplicity p ((a + b) ^ z - b ^ z) := by
       rw [Nat.multiplicity_eq_factorization hp, Nat.multiplicity_eq_factorization hp]
       exact (Nat.factorization_le_iff_dvd (pow_ne_zero x ha0) hsub_ne).mpr hdvd_sub p
-    rw [Nat.multiplicity_eq_factorization hp, Nat.factorization_pow, Finsupp.smul_apply,
+    rw [Nat.multiplicity_eq_factorization hp, Nat.factorization_pow, smul_apply,
       smul_eq_mul, ← Nat.multiplicity_eq_factorization hp, hlte] at hle
     have hva : 1 ≤ multiplicity p a := by
       rw [Nat.multiplicity_eq_factorization hp]
@@ -442,7 +447,7 @@ private lemma not_eq_and_lt_of_isTernaryExpSol {a b k x z : ℕ} (hk : 0 < k) (h
       rw [Nat.multiplicity_eq_factorization Nat.prime_two,
         Nat.multiplicity_eq_factorization Nat.prime_two]
       exact (Nat.factorization_le_iff_dvd (pow_ne_zero x ha0) hsub_ne).mpr hdvd_sub 2
-    rw [Nat.multiplicity_eq_factorization Nat.prime_two, Nat.factorization_pow, Finsupp.smul_apply,
+    rw [Nat.multiplicity_eq_factorization Nat.prime_two, Nat.factorization_pow, smul_apply,
       smul_eq_mul, ← Nat.multiplicity_eq_factorization Nat.prime_two, hlte] at hle
     have hva : 1 ≤ multiplicity 2 a := by
       rw [Nat.multiplicity_eq_factorization Nat.prime_two]
@@ -553,7 +558,7 @@ private lemma not_eq_and_gt_of_isTernaryExpSol {a b k x z : ℕ} (hk : 0 < k) (h
             have hpb : p ∣ b := (Nat.dvd_add_right hpa).mp hpab
             exact hp.not_dvd_one (hcop.gcd_eq_one ▸ Nat.dvd_gcd hpa hpb)
           have : Fact p.Prime := ⟨hp⟩
-          rw [Nat.factorization_mul (by omega) hx.ne', Finsupp.add_apply,
+          rw [Nat.factorization_mul (by omega) hx.ne', add_apply,
             Nat.factorization_def _ hp, Nat.factorization_def _ hp, Nat.factorization_def _ hp]
           by_cases hp2 : p = 2
           · subst hp2
@@ -619,7 +624,7 @@ private lemma not_lt_and_lt_of_isTernaryExpSol {a b k x y z : ℕ} (hk : 1 < k) 
   obtain ⟨c₁, c₂, hc₁_pos, _, hc_mul, hc₁_gt, _, hc₁_fac⟩ := exists_smooth_split hk hab0 hsub
   have hc₁_pow : c₁ ^ z = k ^ (y - z) := by
     refine Nat.eq_of_factorization_eq (pow_ne_zero z hc₁_pos.ne') (pow_ne_zero _ hk0) fun p ↦ ?_
-    rw [Nat.factorization_pow, Nat.factorization_pow, Finsupp.smul_apply, Finsupp.smul_apply,
+    rw [Nat.factorization_pow, Nat.factorization_pow, smul_apply, smul_apply,
       smul_eq_mul, smul_eq_mul, hc₁_fac p]
     by_cases hp : p ∈ k.primeFactors
     · simp only [hp, ↓reduceIte]
@@ -646,7 +651,7 @@ private lemma not_lt_and_lt_of_isTernaryExpSol {a b k x y z : ℕ} (hk : 1 < k) 
       have hult := factorization_add_eq_right_of_lt hp_prime
         (mul_ne_zero (pow_ne_zero y (by omega)) (pow_ne_zero _ hk0))
         (pow_ne_zero z hab0) heq1 hlt_fac
-      rw [Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul, hfb] at hult
+      rw [Nat.factorization_pow, smul_apply, smul_eq_mul, hfb] at hult
       exact hult
     · simp only [hp, ↓reduceIte, mul_zero]
       have hfk0 : k.factorization p = 0 := by
@@ -763,7 +768,7 @@ theorem radical_dvd_and_exists_split_of_isTernaryExpSol {a b k x y z : ℕ} (hk 
     exists_smooth_split hk hb0 hsub
   have hb₁_pow : b₁ ^ y = k ^ (z - y) := by
     refine Nat.eq_of_factorization_eq (pow_ne_zero y hb₁_pos.ne') (pow_ne_zero _ hk0) fun p ↦ ?_
-    rw [Nat.factorization_pow, Nat.factorization_pow, Finsupp.smul_apply, Finsupp.smul_apply,
+    rw [Nat.factorization_pow, Nat.factorization_pow, smul_apply, smul_apply,
       smul_eq_mul, smul_eq_mul, hb₁_fac p]
     by_cases hp : p ∈ k.primeFactors
     · simp only [hp, ↓reduceIte]
@@ -782,7 +787,7 @@ theorem radical_dvd_and_exists_split_of_isTernaryExpSol {a b k x y z : ℕ} (hk 
         exact Nat.mul_lt_mul_of_pos_right (by omega) hfk_pos
       have hult := factorization_eq_of_add_eq_of_lt_left hp_prime (pow_ne_zero y hb0)
         (mul_ne_zero (pow_ne_zero z hab0) (pow_ne_zero _ hk0)) heq1 hlt_fac
-      rw [Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul, hfw] at hult
+      rw [Nat.factorization_pow, smul_apply, smul_eq_mul, hfw] at hult
       exact hult
     · simp only [hp, ↓reduceIte, mul_zero]
       have hfk0 : k.factorization p = 0 := by

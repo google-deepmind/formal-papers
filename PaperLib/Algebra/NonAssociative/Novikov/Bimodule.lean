@@ -61,6 +61,11 @@ over arbitrary commutative rings:
   `LeftNovikovAlgebra.isOOperator_ne_zero_iff`, `LeftNovikovAlgebra.isOOperator_iff_scaledMul`,
   `LeftNovikovAlgebra.oOperatorGraphMap`, `LeftNovikovAlgebra.IsOOperator.graphSubalgebra`,
   `LeftNovikovAlgebra.OOperatorDescendant`.
+
+## References
+
+* Jianfeng Yu, Yanyong Hong, *Extended $\mathcal{O}$-operators, Novikov Yang-Baxter equations
+  and post-Novikov algebras*, arXiv:2505.20735 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

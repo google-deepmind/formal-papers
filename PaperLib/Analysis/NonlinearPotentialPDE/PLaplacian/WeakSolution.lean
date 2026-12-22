@@ -66,8 +66,7 @@ theorem pDirichletEnergy_nonneg (u : W1p m Ω p) : 0 ≤ pDirichletEnergy u :=
 @[simp, grind =] theorem pDirichletEnergy_zero (hp_top : p ≠ ∞) :
     pDirichletEnergy (0 : W1p m Ω p) = 0 := by
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : (1 : ℝ≥0∞) ≤ p)).ne'
-  have hgrad0 : W1p.gradient (0 : W1p m Ω p) = 0 := by rw [← W1p.gradientL_apply, map_zero]
-  simp [pDirichletEnergy, hgrad0, Real.zero_rpow (ENNReal.toReal_pos hp0 hp_top).ne']
+  simp [pDirichletEnergy, Real.zero_rpow (ENNReal.toReal_pos hp0 hp_top).ne']
 
 /-- Integral representation `E_p(u) = (∫_Ω ‖∇u(x)‖^p dm(x)) / p` for finite exponents `p ≠ ∞`. -/
 theorem pDirichletEnergy_eq_integral (hp_top : p ≠ ∞) (u : W1p m Ω p) :
@@ -80,8 +79,8 @@ theorem continuous_pDirichletEnergy (hp_top : p ≠ ∞) :
     Continuous (pDirichletEnergy : W1p m Ω p → ℝ) := by
   have hpos : 0 < p.toReal :=
     ENNReal.toReal_pos (zero_lt_one.trans_le (Fact.out : (1 : ℝ≥0∞) ≤ p)).ne' hp_top
-  exact (((W1p.gradientL (mu := m) (Omega := Ω) (p := p)).continuous.congr
-    fun u ↦ W1p.gradientL_apply u).norm.rpow_const fun _ ↦ Or.inr hpos.le).div_const p.toReal
+  exact ((W1p.gradient (mu := m) (Omega := Ω) (p := p)).continuous.norm.rpow_const
+    fun _ ↦ Or.inr hpos.le).div_const p.toReal
 
 /-- Convexity of `pDirichletEnergy` on `W1p m Ω p` for `p ≠ ∞`. -/
 theorem convexOn_univ_pDirichletEnergy (hp_top : p ≠ ∞) :
@@ -91,8 +90,7 @@ theorem convexOn_univ_pDirichletEnergy (hp_top : p ≠ ∞) :
   refine ⟨convex_univ, fun u _ v _ a b ha hb hab ↦ ?_⟩
   simp only [pDirichletEnergy, smul_eq_mul]
   have htri : ‖W1p.gradient (a • u + b • v)‖ ≤ a * ‖W1p.gradient u‖ + b * ‖W1p.gradient v‖ := by
-    rw [← W1p.gradientL_apply, map_add, map_smul, map_smul, W1p.gradientL_apply,
-      W1p.gradientL_apply]
+    rw [map_add, map_smul, map_smul]
     exact (norm_add_le _ _).trans_eq (by
       rw [norm_smul, norm_smul, Real.norm_of_nonneg ha, Real.norm_of_nonneg hb])
   have hrpow : ‖W1p.gradient (a • u + b • v)‖ ^ p.toReal ≤
@@ -171,7 +169,7 @@ def pLaplacePairingL (hp1 : 1 < p) (hp_top : p ≠ ∞) (u : W1p m Ω p) :
     ⟨ENNReal.HolderConjugate.one_le (ENNReal.conjExponent p) p⟩
   (((innerSL ℝ : E →L[ℝ] E →L[ℝ] ℝ).lpPairing (m.restrict Ω)
     (ENNReal.conjExponent p) p ((memLp_pLaplaceVec_gradient hp1 hp_top u).toLp _)).comp
-    W1p.gradientL)
+    W1p.gradient)
 
 /-- Evaluation of `pLaplacePairingL hp1 hp_top u` at `v` equals `pLaplacePairing u v`. -/
 @[simp, grind =] theorem pLaplacePairingL_apply (hp1 : 1 < p) (hp_top : p ≠ ∞)
@@ -179,13 +177,12 @@ def pLaplacePairingL (hp1 : 1 < p) (hp_top : p ≠ ∞) (u : W1p m Ω p) :
   let _ : Fact (1 ≤ ENNReal.conjExponent p) :=
     ⟨ENNReal.HolderConjugate.one_le (ENNReal.conjExponent p) p⟩
   simp only [pLaplacePairingL, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.lpPairing_eq_integral, W1p.gradientL_apply, pLaplacePairing]
+    ContinuousLinearMap.lpPairing_eq_integral, pLaplacePairing]
   refine integral_congr_ae ((memLp_pLaplaceVec_gradient hp1 hp_top u).coeFn_toLp.mono
     fun x hx ↦ ?_)
   dsimp only; rw [hx, innerSL_apply_apply]
 
-private lemma gradient_zero_eq : W1p.gradient (0 : W1p m Ω p) = 0 := by
-  rw [← W1p.gradientL_apply, map_zero]
+private lemma gradient_zero_eq : W1p.gradient (0 : W1p m Ω p) = 0 := map_zero _
 
 /-- The weak `p`-Laplace pairing vanishes when the test argument is `0`. -/
 @[simp, grind =] theorem pLaplacePairing_zero_right (u : W1p m Ω p) : pLaplacePairing u 0 = 0 := by
@@ -202,14 +199,14 @@ private lemma gradient_zero_eq : W1p.gradient (0 : W1p m Ω p) = 0 := by
 /-- Oddness of `pLaplacePairing` in the first argument: `A_p(-u, v) = -A_p(u, v)`. -/
 @[simp, grind =] theorem pLaplacePairing_neg_left (u v : W1p m Ω p) :
     pLaplacePairing (-u) v = -pLaplacePairing u v := by
-  rw [pLaplacePairing, pLaplacePairing, W1p.gradient_neg, ← integral_neg]
+  rw [pLaplacePairing, pLaplacePairing, map_neg, ← integral_neg]
   exact integral_congr_ae ((Lp.coeFn_neg (W1p.gradient u)).mono fun _ hx ↦ by
     dsimp only [Pi.neg_apply] at hx ⊢; rw [hx, pLaplaceVec_neg, inner_neg_left])
 
 /-- Oddness of `pLaplacePairing` in the test argument: `A_p(u, -v) = -A_p(u, v)`. -/
 @[simp, grind =] theorem pLaplacePairing_neg_right (u v : W1p m Ω p) :
     pLaplacePairing u (-v) = -pLaplacePairing u v := by
-  rw [pLaplacePairing, pLaplacePairing, W1p.gradient_neg, ← integral_neg]
+  rw [pLaplacePairing, pLaplacePairing, map_neg, ← integral_neg]
   exact integral_congr_ae ((Lp.coeFn_neg (W1p.gradient v)).mono fun _ hx ↦ by
     dsimp only [Pi.neg_apply] at hx ⊢; rw [hx, inner_neg_right])
 
@@ -286,7 +283,8 @@ theorem pDirichletEnergy_add_pLaplacePairing_sub_le (hp1 : 1 < p) (hp_top : p �
   rw [pDirichletEnergy_eq_integral hp_top u, pDirichletEnergy_eq_integral hp_top v,
     ← integral_div, ← integral_div, pLaplacePairing, ← integral_add hint_u hint_pair]
   refine integral_mono_ae (hint_u.add hint_pair) hint_v ?_
-  filter_upwards [W1p.gradient_sub v u ▸ Lp.coeFn_sub (W1p.gradient v) (W1p.gradient u)] with x hx
+  filter_upwards [map_sub W1p.gradient v u ▸ Lp.coeFn_sub (W1p.gradient v) (W1p.gradient u)] with
+    x hx
   simpa only [hx, Pi.sub_apply] using
     rpow_div_add_inner_pLaplaceVec_le hp_gt (W1p.gradient u x) (W1p.gradient v x)
 
@@ -310,8 +308,7 @@ theorem pLaplacePairing_sub_eq_zero_iff (hp1 : 1 < p) (hp_top : p ≠ ∞) {u v 
       ⟪pLaplaceVec p.toReal (W1p.gradient u x) - pLaplaceVec p.toReal (W1p.gradient v x),
         W1p.gradient u x - W1p.gradient v x⟫_ℝ
     have hsub : ⇑(W1p.gradient (u - v)) =ᵐ[m.restrict Ω] ⇑(W1p.gradient u) - ⇑(W1p.gradient v) := by
-      simpa only [← W1p.gradientL_apply, map_sub] using
-        Lp.coeFn_sub (W1p.gradient u) (W1p.gradient v)
+      simpa only [map_sub] using Lp.coeFn_sub (W1p.gradient u) (W1p.gradient v)
     have hφ_ae : (fun x ↦ ⟪pLaplaceVec p.toReal (W1p.gradient u x), W1p.gradient (u - v) x⟫_ℝ -
           ⟪pLaplaceVec p.toReal (W1p.gradient v x), W1p.gradient (u - v) x⟫_ℝ)
         =ᵐ[m.restrict Ω] φ :=
@@ -325,7 +322,7 @@ theorem pLaplacePairing_sub_eq_zero_iff (hp1 : 1 < p) (hp_top : p ≠ ∞) {u v 
         ((hint_u.sub hint_v).congr hφ_ae)).mp hint_eq
     exact Lp.ext (hφ_zero.mono fun x hx ↦ (inner_pLaplaceVec_sub_eq_zero_iff hp_gt).mp hx)
   · have hp_z : ∀ w : W1p m Ω p, pLaplacePairing w (u - v) = 0 := fun w ↦ by
-      rw [pLaplacePairing, W1p.gradient_sub, hgrad, sub_self, ← gradient_zero_eq]
+      rw [pLaplacePairing, map_sub, hgrad, sub_self, ← gradient_zero_eq]
       exact pLaplacePairing_zero_right w
     rw [hp_z u, hp_z v, sub_self]
 
@@ -345,7 +342,7 @@ theorem hasDerivAt_pDirichletEnergy_line (hp1 : 1 < p) (hp_top : p ≠ ∞) (u w
       fun t : ℝ ↦ ∫ x, F t x ∂m.restrict Ω := funext fun t ↦ by
     rw [pDirichletEnergy_eq_integral hp_top (u + t • w), ← integral_div]
     have hlin : W1p.gradient (u + t • w) = a + t • b := by
-      rw [← W1p.gradientL_apply, map_add, map_smul, W1p.gradientL_apply, W1p.gradientL_apply]
+      rw [map_add, map_smul]
     refine integral_congr_ae ?_; rw [hlin]
     filter_upwards [Lp.coeFn_add a (t • b), Lp.coeFn_smul t b] with x hx1 hx2
     dsimp only [F]; rw [hx1, Pi.add_apply, hx2, Pi.smul_apply]
@@ -536,18 +533,20 @@ theorem value_posPart_nonneg_ae (hp_top : p ≠ ∞) (v : W1p m Ω p) :
 theorem isWeakPHarmonic_iff_sub_and_super (hp1 : 1 < p) (hp_top : p ≠ ∞) {u : W1p m Ω p} :
     IsWeakPHarmonic u ↔ IsWeakPSubsolution u ∧ IsWeakPSupersolution u := by
   refine ⟨fun hu ↦ ⟨hu.isWeakPSubsolution, hu.isWeakPSupersolution⟩, fun ⟨hsub, hsup⟩ φ ↦ ?_⟩
-  let φ_pos : W1p0 m Ω p := ⟨W1p.posPart hp_top φ.1, W1p.posPart_mem_w1p0Submodule hp_top φ.2⟩
+  let φ_pos : W1p0 m Ω p :=
+    ⟨W1p.posPart hp_top φ.val, W1p.posPart_mem_w1p0Submodule hp_top φ.property⟩
   let φ_neg : W1p0 m Ω p :=
-    ⟨W1p.posPart hp_top (-φ.1), W1p.posPart_mem_w1p0Submodule hp_top (Submodule.neg_mem _ φ.2)⟩
-  have hpos_ae := value_posPart_nonneg_ae hp_top φ.1
-  have hneg_ae := value_posPart_nonneg_ae hp_top (-φ.1)
-  have hdecomp : (φ : W1p m Ω p) = φ_pos.1 - φ_neg.1 := W1p.ext_value <| Lp.ext <| by
-    filter_upwards [W1p.value_sub_ae φ_pos.1 φ_neg.1,
-      W1p.value_posPart hp_top φ.1 ▸ Lp.coeFn_posPart (W1p.value φ.1),
-      W1p.value_posPart hp_top (-φ.1) ▸ Lp.coeFn_posPart (W1p.value (-φ.1)),
-      W1p.value_neg_ae φ.1] with x hsub_x hp_x hn_x hneg_x
+    ⟨W1p.posPart hp_top (-φ.val),
+      W1p.posPart_mem_w1p0Submodule hp_top (Submodule.neg_mem _ φ.property)⟩
+  have hpos_ae := value_posPart_nonneg_ae hp_top φ.val
+  have hneg_ae := value_posPart_nonneg_ae hp_top (-φ.val)
+  have hdecomp : (φ : W1p m Ω p) = φ_pos.val - φ_neg.val := W1p.ext_value <| Lp.ext <| by
+    filter_upwards [W1p.value_sub_ae φ_pos.val φ_neg.val,
+      W1p.value_posPart hp_top φ.val ▸ Lp.coeFn_posPart (W1p.value φ.val),
+      W1p.value_posPart hp_top (-φ.val) ▸ Lp.coeFn_posPart (W1p.value (-φ.val)),
+      W1p.value_neg_ae φ.val] with x hsub_x hp_x hn_x hneg_x
     rw [hsub_x, Pi.sub_apply, hp_x, hn_x, hneg_x, Pi.neg_apply]
-    rcases le_total 0 (W1p.value φ.1 x) with hx | hx
+    rcases le_total 0 (W1p.value φ.val x) with hx | hx
     · rw [max_eq_left hx, max_eq_right (neg_nonpos.mpr hx), sub_zero]
     · rw [max_eq_right hx, max_eq_left (neg_nonneg.mpr hx), zero_sub, neg_neg]
   rw [hdecomp, pLaplacePairing_sub_right hp1 hp_top,

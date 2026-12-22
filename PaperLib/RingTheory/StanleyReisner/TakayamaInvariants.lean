@@ -53,6 +53,11 @@ All proofs use standard Lean axioms.
   `MvPolynomial.aInvariant_one_bot_fin_one`,
   `MvPolynomial.aInvariant_zero_span_fin_two_mul`,
   `MvPolynomial.zero_lt_idealOfVars_depth_quotient_span_fin_two_mul`.
+
+## References
+
+* Lizhong Chu, Dancheng Lu, *The $a_0$-invariants of powers of a two-dimensional squarefree
+  monomial ideal*, arXiv:2112.04844 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -216,7 +221,7 @@ private lemma subsingleton_augChainHomology_of_eq_bot {V : Type*} [LinearOrder V
     {Δ : LowerSet (Set V)} (hΔ : Δ = ⊥) (R : Type u) [CommRing R] (k : ℕ) :
     Subsingleton (Δ.AugChainHomology R k) := by
   have hempty : IsEmpty (Δ.OrderedFace k) := ⟨fun σ ↦ by
-    have hmem : (σ.1 : Set V) ∈ (⊥ : LowerSet (Set V)) := hΔ ▸ σ.2.2
+    have hmem : (σ.val : Set V) ∈ (⊥ : LowerSet (Set V)) := hΔ ▸ σ.property.2
     exact hmem⟩
   have hsub : Subsingleton (Δ.AugChain R k) :=
     ⟨fun x y ↦ Finsupp.ext fun σ ↦ hempty.elim σ⟩
@@ -226,7 +231,7 @@ private lemma subsingleton_augChainHomology_of_eq_bot {V : Type*} [LinearOrder V
       congrArg Submodule.Quotient.mk (Subsingleton.elim a b)⟩
   · rw [LowerSet.augChainHomology_succ]
     exact ⟨fun x y ↦ Quotient.inductionOn₂ x y fun a b ↦
-      congrArg Submodule.Quotient.mk (Subtype.ext (Subsingleton.elim a.1 b.1))⟩
+      congrArg Submodule.Quotient.mk (Subtype.ext (Subsingleton.elim a.val b.val))⟩
 
 private lemma mem_degreeComplex_of_nontrivial_link_augChainHomology {V : Type} [LinearOrder V]
     {K : Type u} [Field K] {I : Ideal (MvPolynomial V K)} {a : V →₀ ℕ} {F : Finset V} {k : ℕ}
@@ -500,8 +505,8 @@ theorem nontrivial_powerTorsion_idealOfVars_quotient_iff {V : Type w} [Finite V]
         obtain ⟨v, hv⟩ := hex
         refine monomial_one_mem_of_le (fun w ↦ ?_) (hf v)
         by_cases hwv : w = v
-        · subst hwv; simp only [Finsupp.add_apply, Finsupp.single_eq_same]; omega
-        · simp only [Finsupp.add_apply, Finsupp.single_eq_of_ne hwv, add_zero]
+        · subst hwv; simp only [add_apply, Finsupp.single_eq_same]; omega
+        · simp only [add_apply, Finsupp.single_eq_of_ne hwv, add_zero]
           exact Nat.le_add_right _ _
       · have hempty : IsEmpty V := not_nonempty_iff.mp hne
         have hid : idealOfVars V K = ⊥ := by
@@ -593,7 +598,7 @@ private lemma isZeroCriticalExponent_span_X_zero_sq_iff (a : Fin 1 →₀ ℕ) :
   · intro ha
     refine ⟨by omega, fun v ↦ ⟨2, ?_⟩⟩
     fin_cases v
-    simp only [Finsupp.add_apply, Finsupp.single_apply]
+    simp only [add_apply, Finsupp.single_apply]
     norm_num
 
 /-- Concrete `a_0`-invariant witness on `Fin 1`: for `I = (x_0^2) ⊆ ℚ[x_0]`,
@@ -667,7 +672,7 @@ theorem aInvariant_one_bot_fin_one :
       have hsub := LowerSet.subsingleton_augChainHomology_of_coneApex (V := Fin 1)
         (Δ := (⊤ : LowerSet (Set (Fin 1)))) (v := 0) (fun _ _ ↦ trivial) ℚ 1
       exact not_nontrivial_iff_subsingleton.mpr hsub hnt
-    obtain ⟨x, hx⟩ := Finset.nonempty_iff_ne_empty.mpr hFne
+    obtain ⟨x, hx⟩ := Finset.ne_empty_iff_nonempty.mp hFne
     have hFuniv : F = Finset.univ := Finset.eq_univ_iff_forall.mpr fun y ↦ by
       fin_cases x; fin_cases y; exact hx
     refine ⟨hFuniv, Finsupp.ext fun v ↦ ?_⟩
@@ -739,13 +744,13 @@ theorem aInvariant_zero_span_fin_two_mul :
   · obtain ⟨k, hk⟩ := hall 1
     have h0 := ((hmem_iff (a + Finsupp.single 1 k)).mp hk).1
     have hsingle : (Finsupp.single (1 : Fin 2) k) 0 = 0 := by simp
-    simp only [Finsupp.add_apply, hsingle] at h0
+    simp only [add_apply, hsingle] at h0
     omega
   · have ha1 : a 1 = 0 := by omega
     obtain ⟨k, hk⟩ := hall 0
     have h1 := ((hmem_iff (a + Finsupp.single 0 k)).mp hk).2
     have hsingle : (Finsupp.single (0 : Fin 2) k) 1 = 0 := by simp
-    simp only [Finsupp.add_apply, hsingle] at h1
+    simp only [add_apply, hsingle] at h1
     omega
 
 /-- Positive-depth witness on `Fin 2`:

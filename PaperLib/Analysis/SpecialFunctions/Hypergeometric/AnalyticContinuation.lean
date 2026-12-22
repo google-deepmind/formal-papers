@@ -74,6 +74,12 @@ hypergeometricAnalytic a b c x =
   `Hypergeometric.hypergeometricAnalytic_symm_neg_two_witness`,
   `Hypergeometric.hasDerivAt_rpow_mul_hypergeometricAnalytic_neg_witness`:
   concrete non-vacuity and divergence-contrast witnesses at `x = -2` and `u = 2`.
+
+## References
+
+* Hubert Woszczek, Agnieszka Wyłomańska, Aleksei Chechkin, *Riemann-Liouville fractional
+  Brownian motion with random Hurst exponent*, arXiv:2410.11546 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -819,8 +825,7 @@ theorem intervalIntegrable_euler_hypergeometricAnalytic {a : ℝ} (b : ℝ) {c x
     IntervalIntegrable (fun t : ℝ ↦ t ^ (a - 1) * (1 - t) ^ (c - a - 1) * (1 - x * t) ^ (-b))
       volume 0 1 := by
   have hbeta : IntervalIntegrable (fun t : ℝ ↦ t ^ (a - 1) * (1 - t) ^ (c - a - 1)) volume 0 1 :=
-    TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow ha (sub_pos.mpr hac) ⟨le_rfl, zero_le_one⟩
-      ⟨zero_le_one, le_rfl⟩
+    TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow ha (sub_pos.mpr hac)
   have hcont : ContinuousOn (fun t : ℝ ↦ (1 - x * t) ^ (-b)) (Set.Icc 0 1) := fun t ht ↦ by
     have h1xt : 1 - x * t ≠ 0 := by
       have ht0 : 0 ≤ t := ht.1

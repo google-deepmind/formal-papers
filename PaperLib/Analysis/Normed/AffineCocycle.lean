@@ -212,7 +212,7 @@ theorem ofLinearCocycle_def (π : G →* (E ≃ₗᵢ[𝕜] E)) (b : G → E)
 private lemma sigma_cocycle_ext {π₁ π₂ : G →* (E ≃ₗᵢ[𝕜] E)}
     {s₁ : {b : G → E // ∀ g h : G, b (g * h) = π₁ g (b h) + b g}}
     {s₂ : {b : G → E // ∀ g h : G, b (g * h) = π₂ g (b h) + b g}}
-    (hπ : π₁ = π₂) (hb : s₁.1 = s₂.1) :
+    (hπ : π₁ = π₂) (hb : s₁.val = s₂.val) :
     (⟨π₁, s₁⟩ : Σ π : G →* (E ≃ₗᵢ[𝕜] E),
         {b : G → E // ∀ g h : G, b (g * h) = π g (b h) + b g}) = ⟨π₂, s₂⟩ := by
   subst hπ; cases s₁; cases s₂; subst hb; rfl
@@ -223,20 +223,20 @@ def affineIsometryActionEquiv :
     (G →* (E ≃ᵃⁱ[𝕜] E)) ≃
       Σ (π : G →* (E ≃ₗᵢ[𝕜] E)), {b : G → E // ∀ g h : G, b (g * h) = π g (b h) + b g} where
   toFun α := ⟨linearPart α, ⟨cocycle α, cocycle_mul α⟩⟩
-  invFun p := ofLinearCocycle p.1 p.2.1 p.2.2
+  invFun p := ofLinearCocycle p.1 p.2.val p.2.property
   left_inv α := ofLinearCocycle_linearPart_cocycle α
-  right_inv p := sigma_cocycle_ext (linearPart_ofLinearCocycle p.1 p.2.1 p.2.2)
-    (cocycle_ofLinearCocycle p.1 p.2.1 p.2.2)
+  right_inv p := sigma_cocycle_ext (linearPart_ofLinearCocycle p.1 p.2.val p.2.property)
+    (cocycle_ofLinearCocycle p.1 p.2.val p.2.property)
 
 @[simp] theorem affineIsometryActionEquiv_apply_fst (α : G →* (E ≃ᵃⁱ[𝕜] E)) :
     (affineIsometryActionEquiv α).1 = linearPart α := by rfl
 
 @[simp] theorem affineIsometryActionEquiv_apply_snd (α : G →* (E ≃ᵃⁱ[𝕜] E)) :
-    (affineIsometryActionEquiv α).2.1 = cocycle α := by rfl
+    (affineIsometryActionEquiv α).2.val = cocycle α := by rfl
 
 @[simp] theorem affineIsometryActionEquiv_symm_apply
     (p : Σ (π : G →* (E ≃ₗᵢ[𝕜] E)), {b : G → E // ∀ g h : G, b (g * h) = π g (b h) + b g}) :
-    affineIsometryActionEquiv.symm p = ofLinearCocycle p.1 p.2.1 p.2.2 := by rfl
+    affineIsometryActionEquiv.symm p = ofLinearCocycle p.1 p.2.val p.2.property := by rfl
 
 end MonoidAction
 section GroupAction

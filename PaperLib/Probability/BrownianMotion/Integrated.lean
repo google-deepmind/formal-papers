@@ -547,7 +547,7 @@ theorem IsBrownianReal.isGaussianProcess_integratedBrownian (hB : IsBrownianReal
     let X_I : Ω → (I → ℝ) := fun ω ↦ I.restrict (integratedBrownian B · ω)
     have hX_I_aemeas : AEMeasurable X_I P :=
       AEMeasurable.of_eval fun i ↦
-        (hB.memLp_integratedBrownian i.1).aestronglyMeasurable.aemeasurable
+        (hB.memLp_integratedBrownian i.val).aestronglyMeasurable.aemeasurable
     refine ⟨hX_I_aemeas, isGaussian_of_map_eq_gaussianReal fun L ↦ ?_⟩
     let c : I → ℝ := fun i ↦ L (Pi.single i 1)
     have hL_eq (x : I → ℝ) : L x = ∑ i : I, c i * x i := by
@@ -557,10 +557,10 @@ theorem IsBrownianReal.isGaussianProcess_integratedBrownian (hB : IsBrownianReal
       conv_lhs => rw [hx, map_sum]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       rw [map_smul, smul_eq_mul, mul_comm]
-    let Z_seq : ℕ → Ω → ℝ := fun n ω ↦ ∑ i : I, c i * riemannApprox B i.1 n ω
+    let Z_seq : ℕ → Ω → ℝ := fun n ω ↦ ∑ i : I, c i * riemannApprox B i.val n ω
     let Z_seq_L2 : ℕ → Lp ℝ 2 P :=
-      fun n ↦ ∑ i : I, c i • riemannApproxL2 hB.toIsPreBrownianReal i.1 n
-    let Z_L2 : Lp ℝ 2 P := ∑ i : I, c i • ∫ u in (0 : ℝ)..(i.1 : ℝ),
+      fun n ↦ ∑ i : I, c i • riemannApproxL2 hB.toIsPreBrownianReal i.val n
+    let Z_L2 : Lp ℝ 2 P := ∑ i : I, c i • ∫ u in (0 : ℝ)..(i.val : ℝ),
       hB.toIsPreBrownianReal.toL2 u.toNNReal
     have hG_approx (n : ℕ) : IsGaussianProcess (fun t : ℝ≥0 ↦ riemannApprox B t n) P := by
       refine hB.isGaussianProcess.of_isGaussianProcess fun t ↦ ?_
@@ -569,7 +569,7 @@ theorem IsBrownianReal.isGaussianProcess_integratedBrownian (hB : IsBrownianReal
       let K : (J → ℝ) →L[ℝ] ℝ :=
         { toFun x := ∑ j ∈ (Finset.range (n + 1)).attach,
             ((t : ℝ) / ((n : ℝ) + 1)) *
-              x ⟨(j.1 : ℝ≥0) * t / ((n : ℝ≥0) + 1), Finset.mem_image_of_mem _ j.2⟩
+              x ⟨(j.val : ℝ≥0) * t / ((n : ℝ≥0) + 1), Finset.mem_image_of_mem _ j.property⟩
           map_add' x y := by
             simp only [Pi.add_apply, mul_add, Finset.sum_add_distrib]
           map_smul' r x := by
@@ -580,11 +580,11 @@ theorem IsBrownianReal.isGaussianProcess_integratedBrownian (hB : IsBrownianReal
       exact (Finset.sum_attach (Finset.range (n + 1))
         (fun j ↦ ((t : ℝ) / ((n : ℝ) + 1)) * B ((j : ℝ≥0) * t / ((n : ℝ≥0) + 1)) ω)).symm
     have hG_seq (n : ℕ) : HasGaussianLaw (Z_seq n) P := by
-      have hscaled : IsGaussianProcess (fun (i : I) ω ↦ c i * riemannApprox B i.1 n ω) P :=
-        ((hG_approx n).comp_right (fun i : I ↦ i.1)).smul c
+      have hscaled : IsGaussianProcess (fun (i : I) ω ↦ c i * riemannApprox B i.val n ω) P :=
+        ((hG_approx n).comp_right (fun i : I ↦ i.val)).smul c
       simpa only [Z_seq] using hscaled.hasGaussianLaw_fun_sum (I := Finset.univ)
     have hmean_seq (n : ℕ) : P[Z_seq n] = 0 := by
-      have hint_i (i : I) : Integrable (fun ω ↦ c i * riemannApprox B i.1 n ω) P := by
+      have hint_i (i : I) : Integrable (fun ω ↦ c i * riemannApprox B i.val n ω) P := by
         refine Integrable.const_mul ?_ _
         exact integrable_finsetSum _ fun j _ ↦
           (hB.toIsPreBrownianReal.integrable_eval _).const_mul _
@@ -597,11 +597,11 @@ theorem IsBrownianReal.isGaussianProcess_integratedBrownian (hB : IsBrownianReal
       simp [integral_const_mul, hB.toIsPreBrownianReal.integral_eval]
     have hZ_coe_seq (n : ℕ) : ⇑(Z_seq_L2 n) =ᵐ[P] Z_seq n := by
       have hsum := lp_coeFn_sum (Finset.univ : Finset I)
-        (fun i ↦ c i • riemannApproxL2 hB.toIsPreBrownianReal i.1 n)
-      have hterm (i : I) : ⇑(c i • riemannApproxL2 hB.toIsPreBrownianReal i.1 n) =ᵐ[P]
-          fun ω ↦ c i * riemannApprox B i.1 n ω := by
-        filter_upwards [Lp.coeFn_smul (c i) (riemannApproxL2 hB.toIsPreBrownianReal i.1 n),
-          riemannApproxL2_coeFn hB.toIsPreBrownianReal i.1 n] with ω h1 h2
+        (fun i ↦ c i • riemannApproxL2 hB.toIsPreBrownianReal i.val n)
+      have hterm (i : I) : ⇑(c i • riemannApproxL2 hB.toIsPreBrownianReal i.val n) =ᵐ[P]
+          fun ω ↦ c i * riemannApprox B i.val n ω := by
+        filter_upwards [Lp.coeFn_smul (c i) (riemannApproxL2 hB.toIsPreBrownianReal i.val n),
+          riemannApproxL2_coeFn hB.toIsPreBrownianReal i.val n] with ω h1 h2
         simp [h1, h2]
       filter_upwards [hsum, ae_all_iff.mpr hterm] with ω hωs hωt
       dsimp only [Z_seq_L2, Z_seq]
@@ -616,7 +616,7 @@ theorem IsBrownianReal.isGaussianProcess_integratedBrownian (hB : IsBrownianReal
       simp [hω, pow_two]
     have hlim_L2 : Tendsto Z_seq_L2 atTop (𝓝 Z_L2) :=
       tendsto_finsetSum _ fun i _ ↦
-        tendsto_const_nhds.smul (tendsto_riemannApproxL2 hB.toIsPreBrownianReal i.1)
+        tendsto_const_nhds.smul (tendsto_riemannApproxL2 hB.toIsPreBrownianReal i.val)
     have hvar_lim : Tendsto (fun n ↦ Var[Z_seq n; P]) atTop (𝓝 (‖Z_L2‖ ^ 2)) := by
       simp_rw [hvar_seq]
       exact (hlim_L2.norm).pow 2
@@ -624,15 +624,15 @@ theorem IsBrownianReal.isGaussianProcess_integratedBrownian (hB : IsBrownianReal
       filter_upwards [hB.cont] with ω hcont
       rw [hL_eq (X_I ω)]
       refine tendsto_finsetSum _ fun i _ ↦ tendsto_const_nhds.mul ?_
-      have h := tendsto_leftRiemannSum_of_continuous (hcont.comp continuous_real_toNNReal) i.1
-      have hfun : (fun n ↦ riemannApprox B i.1 n ω) = fun n ↦
+      have h := tendsto_leftRiemannSum_of_continuous (hcont.comp continuous_real_toNNReal) i.val
+      have hfun : (fun n ↦ riemannApprox B i.val n ω) = fun n ↦
           ∑ j ∈ Finset.range (n + 1),
-            ((i.1 : ℝ) / ((n : ℝ) + 1)) *
-              ((fun x ↦ B x ω) ∘ Real.toNNReal) ((j : ℝ) * (i.1 : ℝ) / ((n : ℝ) + 1)) := by
+            ((i.val : ℝ) / ((n : ℝ) + 1)) *
+              ((fun x ↦ B x ω) ∘ Real.toNNReal) ((j : ℝ) * (i.val : ℝ) / ((n : ℝ) + 1)) := by
         ext n
         refine Finset.sum_congr rfl fun j _ ↦ ?_
         congr 2
-        have hnn : (0 : ℝ) ≤ (j : ℝ) * (i.1 : ℝ) / ((n : ℝ) + 1) := by positivity
+        have hnn : (0 : ℝ) ≤ (j : ℝ) * (i.val : ℝ) / ((n : ℝ) + 1) := by positivity
         apply NNReal.eq
         rw [Real.coe_toNNReal _ hnn]
         simp

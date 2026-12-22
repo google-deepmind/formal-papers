@@ -13,9 +13,9 @@ public import PaperLib.Geometry.ComplexGeometricAnalysis.LocalHolderSpaces
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import PaperLib.Geometry.ComplexGeometricAnalysis.ManifoldPoisson
 import TauCeti.Analysis.Calculus.ContDiff.HessianLimit
 import TauCeti.Analysis.Normed.Operator.Holder
+import TauCeti.Analysis.PDE.Ellipticity.PosDef
 import TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.Scaled
 import TauCeti.Topology.MetricSpace.Holder
 
@@ -162,7 +162,7 @@ private lemma differenceQuotient_step {n : ℕ} {α Ka Kg : ℝ≥0} (hα : 0 < 
   -- Scaled interior Schauder estimate yields a uniform `C^{2,α}` bound on `closedBall x₀ r`.
   let M_a : ℝ≥0 := Ka * r.toNNReal ^ (α : ℝ)
   obtain ⟨C, -, hSchauder⟩ :=
-    exists_holderOnWith_iteratedFDeriv_two_closedBall_of_sum_smul_fderiv_fderiv_of_mul_rpow_le
+    exists_holderOnWith_iteratedFDeriv_two_closedBall_of_sum_smul_fderiv_fderiv_add_fderiv_add_mul
       (n := n) hα hα1 lam Lam M_a
   let H : ℝ≥0 := (C * (r ^ (-(2 + (α : ℝ))) * Mu + Kg)).toNNReal
   have hw_hol : ∀ h, 0 < |h| → |h| < r₁ →
@@ -181,67 +181,24 @@ private lemma differenceQuotient_step {n : ℕ} {α Ka Kg : ℝ≥0} (hα : 0 < 
       contDiffOn_const.mul
         ((hu.1.comp (contDiffOn_id.add contDiffOn_const) hshift).sub
           (hu.1.mono (ball_subset_ball (by linarith))))
-    have hw_qual : ∀ ρ < 2 * r, ∃ V : ℝ≥0,
-        HolderOnWith V α (iteratedFDeriv ℝ 2 (w h)) (closedBall x₀ ρ) := fun ρ hρ ↦ by
-      have hcl_sub2 : closedBall x₀ ρ ⊆ ball x₀ (2 * r) := closedBall_subset_ball hρ
-      have hcl_sub3 : closedBall x₀ ρ ⊆ ball x₀ (3 * r) :=
-        closedBall_subset_ball (by linarith)
-      have hshift_cl : closedBall (x₀ + h • ek) ρ ⊆ ball x₀ (3 * r) := fun z hz ↦ by
-        rw [mem_closedBall, dist_eq_norm] at hz
-        rw [mem_ball, dist_eq_norm]
-        calc ‖z - x₀‖ = ‖(z - (x₀ + h • ek)) + h • ek‖ := by abel_nf
-          _ ≤ ‖z - (x₀ + h • ek)‖ + ‖h • ek‖ := norm_add_le _ _
-          _ = ‖z - (x₀ + h • ek)‖ + |h| := by
-            rw [norm_smul, Real.norm_eq_abs, hek_norm, mul_one]
-          _ < 3 * r := by linarith
-      obtain ⟨V1, hV1⟩ := hu.2 (closedBall x₀ ρ) hcl_sub3 (isCompact_closedBall x₀ ρ)
-      obtain ⟨V2, hV2⟩ := hu.2 (closedBall (x₀ + h • ek) ρ) hshift_cl
-        (isCompact_closedBall (x₀ + h • ek) ρ)
-      have heq_w : ∀ z ∈ closedBall x₀ ρ,
-          iteratedFDeriv ℝ 2 (w h) z =
-            h⁻¹ • (iteratedFDeriv ℝ 2 u (z + h • ek) - iteratedFDeriv ℝ 2 u z) := by
-        intro z hz
-        exact iteratedFDeriv_two_diffQuot h
-          (hu.1.contDiffAt (isOpen_ball.mem_nhds (hshift (hcl_sub2 hz))))
-          (hu.1.contDiffAt (isOpen_ball.mem_nhds (hcl_sub3 hz)))
-      refine ⟨|h|⁻¹.toNNReal * (V2 + V1), HolderOnWith.of_dist_le fun x hx y hy ↦ ?_⟩
-      rw [heq_w x hx, heq_w y hy, dist_eq_norm, ← smul_sub, norm_smul, Real.norm_eq_abs,
-        NNReal.coe_mul, Real.coe_toNNReal _ (inv_nonneg.2 (abs_nonneg h)), ← dist_eq_norm]
-      have hx' : x + h • ek ∈ closedBall (x₀ + h • ek) ρ := by
-        rw [mem_closedBall, dist_eq_norm] at hx ⊢
-        simpa [add_sub_add_right_eq_sub] using hx
-      have hy' : y + h • ek ∈ closedBall (x₀ + h • ek) ρ := by
-        rw [mem_closedBall, dist_eq_norm] at hy ⊢
-        simpa [add_sub_add_right_eq_sub] using hy
-      have hd : dist (x + h • ek) (y + h • ek) = dist x y := by simp [dist_eq_norm]
-      have htri : dist (iteratedFDeriv ℝ 2 u (x + h • ek) - iteratedFDeriv ℝ 2 u x)
-          (iteratedFDeriv ℝ 2 u (y + h • ek) - iteratedFDeriv ℝ 2 u y) ≤
-          ((V2 + V1 : ℝ≥0) : ℝ) * dist x y ^ (α : ℝ) := by
-        calc _ ≤ dist (iteratedFDeriv ℝ 2 u (x + h • ek))
-              (iteratedFDeriv ℝ 2 u (y + h • ek)) +
-              dist (iteratedFDeriv ℝ 2 u x) (iteratedFDeriv ℝ 2 u y) := dist_sub_sub_le _ _ _ _
-          _ ≤ (V2 : ℝ) * dist (x + h • ek) (y + h • ek) ^ (α : ℝ) +
-              (V1 : ℝ) * dist x y ^ (α : ℝ) :=
-            add_le_add (hV2.dist_le hx' hy') (hV1.dist_le hx hy)
-          _ = ((V2 + V1 : ℝ≥0) : ℝ) * dist x y ^ (α : ℝ) := by rw [hd]; push_cast; ring
-      rw [abs_inv]
-      calc |h|⁻¹ * dist (iteratedFDeriv ℝ 2 u (x + h • ek) - iteratedFDeriv ℝ 2 u x)
-              (iteratedFDeriv ℝ 2 u (y + h • ek) - iteratedFDeriv ℝ 2 u y)
-          ≤ |h|⁻¹ * (((V2 + V1 : ℝ≥0) : ℝ) * dist x y ^ (α : ℝ)) :=
-            mul_le_mul_of_nonneg_left htri (inv_nonneg.2 (abs_nonneg h))
-        _ = |h|⁻¹ * ((V2 + V1 : ℝ≥0) : ℝ) * dist x y ^ (α : ℝ) := by ring
     have hM_le : (Ka : ℝ) * r ^ (α : ℝ) ≤ (M_a : ℝ) := by
       simp [M_a, Real.coe_toNNReal _ hr.le]
     have hKg_w : HolderOnWith Kg α
         (fun x ↦ ∑ i, ∑ j, a h x i j • fderiv ℝ (fderiv ℝ (w h)) x
-          (EuclideanSpace.single i (1 : ℝ)) (EuclideanSpace.single j (1 : ℝ)))
+          (EuclideanSpace.single i (1 : ℝ)) (EuclideanSpace.single j (1 : ℝ)) +
+          fderiv ℝ (w h) x 0 + 0 * w h x)
         (ball x₀ (2 * r)) := by
       refine HolderOnWith.of_dist_le fun x hx y hy ↦ ?_
-      simp only [smul_eq_mul]
+      simp only [map_zero, zero_mul, add_zero, smul_eq_mul]
       rw [hpde h hh0 hhr0 x hx, hpde h hh0 hhr0 y hy]
       exact (hg h hh0 hhr0).dist_le hx hy
-    have hres := hSchauder hr (hell h hh0 hhr0) (ha h hh0 hhr0) hM_le hw_c2
-      (hw_bd h hh0 hhr) hw_qual hKg_w
+    have hres := hSchauder (b := 0) (c := 0) (Kb := 0) (Mb := 0) (Kc := 0) (Mc := 0)
+      hr (hell h hh0 hhr0) (ha h hh0 hhr0) hM_le
+      (HolderOnWith.of_dist_le fun _ _ _ _ ↦ by simp) (fun _ _ ↦ by simp)
+      (by simp) (by simp)
+      (HolderOnWith.of_dist_le fun _ _ _ _ ↦ by simp) (fun _ _ ↦ by simp)
+      (by simp) (by simp)
+      hw_c2 (hw_bd h hh0 hhr) hKg_w
     exact (holderOnWith_fderiv_fderiv_iff_iteratedFDeriv_two.2 hres).mono ball_subset_closedBall
   -- Pass to `h → 0` (`h ≠ 0`) in `fderiv ℝ (w h) → fderiv ℝ (∂_k u)`.
   let l : Filter ℝ := 𝓝[≠] (0 : ℝ)
@@ -489,7 +446,7 @@ private lemma linear_one_step {n : ℕ} {α : ℝ≥0} (hα : 0 < α) (hα1 : α
   have ha_cont : ContinuousOn a (closedBall x₀ (3 * r)) :=
     continuousOn_pi.2 fun i ↦ continuousOn_pi.2 fun j ↦ (ha i j).1.continuousOn.mono hcl3
   obtain ⟨lam, Lam, hell3⟩ :=
-    TauCeti.Manifold.exists_uniformlyEllipticOn_of_continuousOn_posDef
+    exists_uniformlyEllipticOn_of_isCompact_of_posDef
       (isCompact_closedBall x₀ (3 * r)) ha_cont (fun y hy ↦ hpos y (hcl3 hy))
   -- Uniform Hölder bounds on `a`, `∂_k a`, `∂_k g`, and `D²w` on `closedBall x₀ (3 * r)`.
   have hex_a : ∀ p : Fin (n + 1) × Fin (n + 1), ∃ K : ℝ≥0,
@@ -919,8 +876,7 @@ private lemma locallyContDiffHolderOn_hessMat {d m : ℕ} {α : ℝ≥0}
   refine LocallyContDiffHolderOn.sum hΩ fun i _ ↦ LocallyContDiffHolderOn.sum hΩ fun j _ ↦ ?_
   let Lij : (EuclideanSpace ℝ (Fin d) →L[ℝ]
       EuclideanSpace ℝ (Fin d) →L[ℝ] ℝ) →L[ℝ] (Fin d → Fin d → ℝ) :=
-    (ContinuousLinearMap.smulRightL ℝ ℝ (Fin d → Fin d → ℝ)
-      (ContinuousLinearMap.id ℝ ℝ) (matBasis i j)).comp
+    ((ContinuousLinearMap.id ℝ ℝ).smulRight (matBasis i j)).comp
       ((ContinuousLinearMap.apply ℝ ℝ (EuclideanSpace.single j (1 : ℝ))).comp
         (ContinuousLinearMap.apply ℝ _ (EuclideanSpace.single i (1 : ℝ))))
   exact h2.clm_comp hΩ Lij
@@ -953,7 +909,7 @@ private lemma nonlinear_one_step {n : ℕ} {α : ℝ≥0} (hα : 0 < α) (hα1 :
   have hp₀U : p₀ ∈ U := hmaps x₀ hx₀
   -- Ellipticity constants at `p₀` and perturbation radius `ρ` on which `A_G` stays elliptic.
   obtain ⟨lam₀, Lam₀, hell₀⟩ :=
-    TauCeti.Manifold.exists_uniformlyEllipticOn_of_continuousOn_posDef
+    exists_uniformlyEllipticOn_of_isCompact_of_posDef
       (a := A_G) (isCompact_singleton (x := p₀)) (continuousOn_singleton A_G p₀)
       (fun p hp ↦ by rw [mem_singleton_iff.1 hp]; exact hpos x₀ hx₀)
   have hlam₀_pos : 0 < lam₀ := hell₀.pos

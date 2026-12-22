@@ -47,6 +47,11 @@ bilinear pairings, and configuration-space correlation functions on `TauCeti.For
   `cosimplicialCoboundary_comp_eq_zero`, `isGradingRestricted_zero_derivation_complex`,
   `isGradingRestricted_euler_polynomial_complex`,
   `not_isGradingRestricted_trivial_polynomial_complex`.
+
+## References
+
+* A. Zuevsky, *Product-type classes for vertex algebra cohomology of foliations on complex
+  curves*, arXiv:2106.06538 (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -94,7 +99,7 @@ theorem isGradingRestricted_iff {va : FormalVertexAxioms R V} {L0 : V →ₗ[R] 
       va.vacuum ∈ weight 0 ∧
       (∀ {m n : ℤ} (k : ℤ) {u v : V},
         u ∈ weight m → v ∈ weight n → ((va.field u)[[k]]) v ∈ weight (m + n - k - 1)) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5, h.6⟩,
+  ⟨fun h ↦ ⟨h.isInternal, h.eigenspace, h.lowerTrunc, h.finiteDim, h.vacuum_mem, h.ncoeff_mem⟩,
    fun ⟨h1, h2, h3, h4, h5, h6⟩ ↦ ⟨h1, h2, h3, h4, h5, h6⟩⟩
 
 namespace IsGradingRestricted
@@ -159,7 +164,7 @@ theorem mem_weight_iff [CharZero R] (h : va.IsGradingRestricted L0 weight) (n : 
   have hinter : L0 ∘ₗ DirectSum.coeLinearMap weight = DirectSum.coeLinearMap weight ∘ₗ
       DirectSum.lmap (fun i : ℤ ↦ ((i : R) • LinearMap.id : weight i →ₗ[R] weight i)) := by
     refine DirectSum.linearMap_ext R fun i ↦ ?_
-    ext x; simpa using h.eigenspace i x.2
+    ext x; simpa using h.eigenspace i x.property
   have hlmap : DirectSum.lmap (fun i : ℤ ↦ ((i : R) • LinearMap.id : weight i →ₗ[R] weight i)) f =
       (n : R) • f := e.injective <| by
     have h1 := LinearMap.congr_fun hinter f
@@ -176,7 +181,7 @@ theorem mem_weight_iff [CharZero R] (h : va.IsGradingRestricted L0 weight) (n : 
         (smul_eq_zero.mp hsub).resolve_left (sub_ne_zero.mpr (Int.cast_injective.ne hin))
       rw [hfi, DirectSum.lof_eq_of, DirectSum.of_eq_of_ne _ _ _ hin]
   rw [hf_eq, DirectSum.coeLinearMap_lof] at hcoe
-  exact hcoe ▸ (f n).2
+  exact hcoe ▸ (f n).property
 
 /-- Bridge to `HasConformalWeight`: when `L0 = va.virasoroMode ω 0`, `v ∈ weight n` implies
 `va.HasConformalWeight ω v (n : R)`. -/
@@ -452,7 +457,7 @@ private lemma perm_eq_one_of_strictMono {l : ℕ} {σ : Equiv.Perm (Fin l)}
 /-- Whenever `l ≤ s`, the only `(l, s)`-shuffle is `1`. -/
 theorem shuffles_of_le {l s : ℕ} (h : l ≤ s) : shuffles l s = {1} := by
   ext σ; simp only [mem_shuffles, mem_singleton]
-  exact ⟨fun hσ ↦ perm_eq_one_of_strictMono fun i j hij ↦ hσ.1 i j hij (lt_of_lt_of_le j.2 h),
+  exact ⟨fun hσ ↦ perm_eq_one_of_strictMono fun i j hij ↦ hσ.1 i j hij (lt_of_lt_of_le j.isLt h),
     fun hσ ↦ hσ ▸ isShuffle_one l s⟩
 
 /-- **Cardinality of `(l, s)`-shuffles**: for `s ≤ l`, `(shuffles l s).card = l.choose s`. -/
@@ -461,7 +466,7 @@ theorem card_shuffles {l s : ℕ} (h : s ≤ l) : (shuffles l s).card = l.choose
   have hI₀_card : I₀.card = s := by
     have hI₀_eq : I₀ = univ.map ⟨Fin.castLE h, Fin.castLE_injective h⟩ := by
       ext i; simp only [I₀, mem_filter, mem_univ, true_and, mem_map, Function.Embedding.coeFn_mk]
-      exact ⟨fun hi ↦ ⟨⟨i.val, hi⟩, rfl⟩, fun ⟨k, hk⟩ ↦ hk ▸ k.2⟩
+      exact ⟨fun hi ↦ ⟨⟨i.val, hi⟩, rfl⟩, fun ⟨k, hk⟩ ↦ hk ▸ k.isLt⟩
     rw [hI₀_eq, card_map, card_fin]
   have hbij : (shuffles l s).card = (powersetCard s (univ : Finset (Fin l))).card := by
     refine card_bij (fun σ _ ↦ I₀.image σ) ?_ ?_ ?_
@@ -558,7 +563,7 @@ lemma configSpace_def (n : ℕ) : configSpace n = {z | Function.Injective z} := 
 /-- `Complex.configSpace n` is open in `Fin n → ℂ`. -/
 theorem isOpen_configSpace (n : ℕ) : IsOpen (configSpace n) := by
   have heq : configSpace n =
-      (⋃ p : {p : Fin n × Fin n // p.1 ≠ p.2}, {z : Fin n → ℂ | z p.1.1 = z p.1.2})ᶜ := by
+      (⋃ p : {p : Fin n × Fin n // p.1 ≠ p.2}, {z : Fin n → ℂ | z p.val.1 = z p.val.2})ᶜ := by
     ext z
     simp only [mem_configSpace, Set.mem_compl_iff, Set.mem_iUnion, Set.mem_ofPred, Subtype.exists,
       Prod.exists, not_exists]
@@ -566,7 +571,7 @@ theorem isOpen_configSpace (n : ℕ) : IsOpen (configSpace n) := by
       fun hz i j hzij ↦ Decidable.byContradiction fun hij ↦ hz i j hij hzij⟩
   rw [heq]
   exact (isClosed_iUnion_of_finite fun p ↦
-    isClosed_eq (continuous_apply p.1.1) (continuous_apply p.1.2)).isOpen_compl
+    isClosed_eq (continuous_apply p.val.1) (continuous_apply p.val.2)).isOpen_compl
 
 /-- Permuting coordinates preserves `Complex.configSpace n`. -/
 theorem perm_mem_configSpace {n : ℕ} {z : Fin n → ℂ} (hz : z ∈ configSpace n)
@@ -724,7 +729,7 @@ theorem cosimplicialCoboundary_comp_eq_zero
       simp only [mem_filter, mem_univ, true_and, Fin.val_castSucc, not_lt]; exact hle
     · exact fun _ _ _ _ h ↦ Prod.ext (Fin.castSucc_injective _ (Prod.mk.inj h).1) (Prod.mk.inj h).2
     · intro p hp; have hle : p.1.val ≤ p.2.val := not_lt.mp (mem_filter.mp hp).2
-      refine ⟨(⟨p.1.val, lt_of_le_of_lt hle p.2.2⟩, p.2), ?_, Prod.ext (Fin.ext rfl) rfl⟩
+      refine ⟨(⟨p.1.val, lt_of_le_of_lt hle p.2.isLt⟩, p.2), ?_, Prod.ext (Fin.ext rfl) rfl⟩
       simp only [T, mem_filter, mem_univ, true_and, Fin.le_def]; exact hle
   rw [hS₁, hS₂, ← sum_add_distrib]
   refine sum_eq_zero fun q hq ↦ ?_

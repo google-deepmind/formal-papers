@@ -27,6 +27,11 @@ $L^p(\mathbb{R}^n)$ boundary convergence for all $0 < p < \infty$:
    `Complex.TubeHardy.ae_tendsto_tubeNTBL`,
    `Complex.TubeHardy.integrable_norm_tubeBoundaryValue_rpow`, and
    `Complex.TubeHardy.tendsto_tubeSlice_sub_tubeBoundaryValue`.
+
+## References
+
+* Guantie Deng, Haichou Li, Tao Qian, *Hardy Space Decompositions of $L^p(\mathbb{R}^n)$ for
+  $0<p<1$ with Rational Approximation*, arXiv:1711.04918 (2017) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -788,8 +793,9 @@ variable {n : ℕ} {p : ℝ} [Fact (0 < p)]
 `TubeHardy p (octantCone (fun _ : Fin n ↦ true))`. -/
 noncomputable def firstOctantEquiv :
     TubeHardy p (firstOctant n) ≃ₗ[ℂ] TubeHardy p (octantCone (fun _ : Fin n ↦ true)) where
-  toFun f := ⟨f.1, firstOctant_def n ▸ f.2, firstOctant_def n ▸ f.3⟩
-  invFun f := ⟨f.1, (firstOctant_def n).symm ▸ f.2, (firstOctant_def n).symm ▸ f.3⟩
+  toFun f := ⟨f.toFun, firstOctant_def n ▸ f.isTubeHardy', firstOctant_def n ▸ f.eq_zero_of_notMem'⟩
+  invFun f := ⟨f.toFun, (firstOctant_def n).symm ▸ f.isTubeHardy',
+      (firstOctant_def n).symm ▸ f.eq_zero_of_notMem'⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_add' _ _ := rfl

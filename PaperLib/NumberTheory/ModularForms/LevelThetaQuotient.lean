@@ -9,10 +9,13 @@ public import Mathlib.NumberTheory.ModularForms.DedekindEta
 public import PaperLib.Analysis.MacdonaldPolynomialsAt.QPochhammer
 public import TauCeti.NumberTheory.ModularForms.SiegelFunction.Basic
 
-import Mathlib.LinearAlgebra.Matrix.FixedDetMatrices
-import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ModularGroup
+import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
 import TauCeti.NumberTheory.ModularForms.DedekindEta.Basic
+import TauCeti.NumberTheory.ModularForms.DedekindEta.Power
+import TauCeti.NumberTheory.ModularForms.DedekindEta.Transformation
+import TauCeti.NumberTheory.ModularForms.Degeneracy.ConjScale
 import TauCeti.NumberTheory.ModularForms.SiegelFunction.Asymptotics
 import TauCeti.NumberTheory.ModularForms.SiegelFunction.Transform
 
@@ -29,9 +32,6 @@ $\sigma \in \mathrm{SL}(2, \mathbb{Z})$, following Kubert and Lang (*Modular Uni
 
 ## Main definitions
 
-* `ModularForm.scaleUpperHalfPlane`: positive integer scaling $\tau \mapsto L\tau$ on $\mathbb{H}$.
-* `ModularForm.gammaScaleConj`: level-$L$ scaling-conjugated matrix
-  $\tilde{\gamma} \in \mathrm{SL}(2, \mathbb{Z})$ for $\gamma \in \Gamma(L)$.
 * `ModularForm.etaLevelQuotientSq`: the squared level-$L$ Dedekind eta quotient
   $\eta(L\tau)^2 / \eta(\tau)^2$ on $\mathbb{H}$.
 * `ModularForm.levelThetaQuotientExponent`: explicit rational $q$-exponent correcting the
@@ -43,10 +43,6 @@ $\sigma \in \mathrm{SL}(2, \mathbb{Z})$, following Kubert and Lang (*Modular Uni
 
 ## Main results
 
-* `ModularForm.exists_eta_sq_smul_eq_mul`: weight-$1$ transformation of $\eta(\tau)^2$ on
-  $\mathrm{SL}(2, \mathbb{Z})$.
-* `ModularForm.gammaScaleConj_smul_scaleUpperHalfPlane`,
-  `ModularForm.gammaScaleConj_automorphy_eq`: intertwining of level-$L$ scaling with $\Gamma(L)$.
 * `ModularForm.mdifferentiable_etaLevelQuotientSq`, `ModularForm.etaLevelQuotientSq_ne_zero`,
   `ModularForm.exists_etaLevelQuotientSq_smul_eq_mul`,
   `ModularForm.qPochhammerInf_level_div_sq_eq_etaLevelQuotientSq`: holomorphy, nonvanishing,
@@ -76,6 +72,8 @@ $\sigma \in \mathrm{SL}(2, \mathbb{Z})$, following Kubert and Lang (*Modular Uni
   Mathematics 179, AMS, Providence, RI, 2017, `doi:10.1090/gsm/179`.
 * T. M. Apostol, *Modular Functions and Dirichlet Series in Number Theory*, 2nd ed., GTM 41,
   Springer-Verlag, New York, 1990, `doi:10.1007/978-1-4612-0999-7`.
+* Kenny Lau, Ken Ono, *Modularity of Point Counts for the Curves $X^a=Y^b$: New
+  Rogers--Ramanujan Identities*, arXiv:2608.05480 (2026) (source licensed under CC0 1.0).
 
 ## Tags
 
@@ -84,171 +82,28 @@ modular forms, Dedekind eta, Jacobi theta, Siegel functions, modular units, cong
 
 public section
 
-open Complex Filter Matrix TauCeti.Matrix.SpecialLinearGroup
+open Complex Filter Matrix
 open UpperHalfPlane hiding I
 open scoped Manifold MatrixGroups ModularForm Real Topology
 
 namespace ModularForm
 
-/-! ### 1. Weight-$1$ Transformation of $\eta(\tau)^2$ on $\mathrm{SL}(2, \mathbb{Z})$ -/
+/-! ### 1. Level-$L$ Dedekind Eta Quotient -/
 
-private def sl2zDenom (γ : SL(2, ℤ)) (z : ℂ) : ℂ :=
-  ((γ : Matrix (Fin 2) (Fin 2) ℤ) 1 0 : ℂ) * z + ((γ : Matrix (Fin 2) (Fin 2) ℤ) 1 1 : ℂ)
+private lemma eta_sq_smul_eq (γ : SL(2, ℤ)) (τ : ℍ) :
+    ModularForm.eta ↑(γ • τ) ^ 2 =
+      TauCeti.ModularForm.etaMultiplier γ ^ 2 *
+        (((γ : Matrix (Fin 2) (Fin 2) ℤ) 1 0 : ℂ) * (τ : ℂ) +
+          ((γ : Matrix (Fin 2) (Fin 2) ℤ) 1 1 : ℂ)) *
+        ModularForm.eta τ ^ 2 := by
+  simpa using TauCeti.ModularForm.eta_smul_zpow_two_mul γ τ 1
 
-private lemma sl2zDenom_ne_zero (γ : SL(2, ℤ)) (τ : ℍ) : sl2zDenom γ τ ≠ 0 := by
-  intro h
-  have him : ((γ : Matrix (Fin 2) (Fin 2) ℤ) 1 0 : ℝ) * τ.im = 0 := by
-    simpa [sl2zDenom, Complex.add_im, Complex.mul_im] using congrArg Complex.im h
-  have h10 : (γ : Matrix (Fin 2) (Fin 2) ℤ) 1 0 = 0 :=
-    (mul_eq_zero.mp him).elim (fun h0 ↦ by exact_mod_cast h0) (fun h0 ↦ absurd h0 τ.im_ne_zero)
-  have h11c : (((γ : Matrix (Fin 2) (Fin 2) ℤ) 1 1 : ℤ) : ℂ) = 0 := by
-    simpa [sl2zDenom, h10] using h
-  have hdet := γ.prop
-  rw [Matrix.det_fin_two, h10, Int.cast_eq_zero.mp h11c] at hdet
-  norm_num at hdet
-
-private lemma sl2zDenom_mul (g h : SL(2, ℤ)) (τ : ℍ) :
-    sl2zDenom (g * h) τ = sl2zDenom g ↑(h • τ) * sl2zDenom h τ := by
-  have hden : ((h : Matrix (Fin 2) (Fin 2) ℤ) 1 0 : ℂ) * (τ : ℂ) +
-      ((h : Matrix (Fin 2) (Fin 2) ℤ) 1 1 : ℂ) ≠ 0 := sl2zDenom_ne_zero h τ
-  rw [UpperHalfPlane.coe_specialLinearGroup_apply]
-  simp only [sl2zDenom, Matrix.SpecialLinearGroup.coe_mul, Matrix.mul_apply, Fin.sum_univ_two,
-    Int.cast_add, Int.cast_mul, algebraMap_int_eq, Int.coe_castRingHom, Complex.ofReal_intCast]
-  field_simp [hden]
-  ring
-
-private lemma eta_add_one (τ : ℂ) :
-    ModularForm.eta (τ + 1) = cexp (π * I / 12) * ModularForm.eta τ := by
-  have hq : cexp (2 * π * I * (τ + 1)) = cexp (2 * π * I * τ) := by
-    rw [mul_add, mul_one, Complex.exp_add, exp_two_pi_mul_I, mul_one]
-  have he : cexp (2 * π * I * (τ + 1) / 24) = cexp (π * I / 12) * cexp (2 * π * I * τ / 24) := by
-    rw [← Complex.exp_add]
-    congr 1
-    ring
-  rw [TauCeti.ModularForm.eta_eq_exp_mul_tprod, TauCeti.ModularForm.eta_eq_exp_mul_tprod, hq, he,
-    mul_assoc]
-
-/-- Weight-$1$ transformation of $\eta(\tau)^2$ under $\mathrm{SL}(2, \mathbb{Z})$. -/
-theorem exists_eta_sq_smul_eq_mul (γ : SL(2, ℤ)) : ∃ ε : ℂ, ε ^ 12 = 1 ∧ ∀ τ : ℍ,
-    ModularForm.eta ↑(γ • τ) ^ 2 = ε * (((γ : Matrix (Fin 2) (Fin 2) ℤ) 1 0 : ℂ) * (τ : ℂ) +
-      ((γ : Matrix (Fin 2) (Fin 2) ℤ) 1 1 : ℂ)) * ModularForm.eta τ ^ 2 := by
-  change ∃ ε : ℂ, ε ^ 12 = 1 ∧ ∀ τ : ℍ,
-    ModularForm.eta ↑(γ • τ) ^ 2 = ε * sl2zDenom γ τ * ModularForm.eta τ ^ 2
-  have hγ : γ ∈ Subgroup.closure {ModularGroup.S, ModularGroup.T} := by
-    simp [SpecialLinearGroup.SL2Z_generators]
-  induction hγ using Subgroup.closure_induction with
-  | one => exact ⟨1, one_pow _, fun τ ↦ by simp [sl2zDenom]⟩
-  | mem g hg =>
-    rcases hg with rfl | rfl
-    · refine ⟨-I, by rw [neg_pow, I_pow_eq_pow_mod]; norm_num, fun τ ↦ ?_⟩
-      rw [modular_S_smul, coe_mk, inv_neg, ← one_div, ← neg_div,
-        TauCeti.ModularForm.eta_neg_one_div_sq τ.im_pos]
-      simp [sl2zDenom, ModularGroup.coe_S]
-    · refine ⟨cexp (π * I / 6), TauCeti.ModularForm.exp_pi_mul_I_div_six_pow_twelve, fun τ ↦ ?_⟩
-      have hsq : cexp (π * I / 12) ^ 2 = cexp (π * I / 6) := by
-        rw [← Complex.exp_nat_mul]
-        congr 1
-        push_cast
-        ring
-      rw [modular_T_smul, coe_vadd, ofReal_one, add_comm, eta_add_one, mul_pow, hsq]
-      simp [sl2zDenom, ModularGroup.coe_T]
-  | mul g h _ _ hg hh =>
-    obtain ⟨ε₁, hε₁, hg⟩ := hg
-    obtain ⟨ε₂, hε₂, hh⟩ := hh
-    exact ⟨ε₁ * ε₂, by rw [mul_pow, hε₁, hε₂, one_mul], fun τ ↦ by
-      rw [mul_smul, hg, hh, sl2zDenom_mul]
-      ring⟩
-  | inv g _ hg =>
-    obtain ⟨ε, hε, hg⟩ := hg
-    have hε₀ : ε ≠ 0 := by
-      rintro rfl
-      simp at hε
-    refine ⟨ε⁻¹, by rw [inv_pow, hε, inv_one], fun τ ↦ ?_⟩
-    have h := hg (g⁻¹ • τ)
-    rw [smul_inv_smul] at h
-    have hcoc : sl2zDenom g ↑(g⁻¹ • τ) * sl2zDenom g⁻¹ τ = 1 := by
-      simpa [sl2zDenom] using (sl2zDenom_mul g g⁻¹ τ).symm
-    linear_combination -ε⁻¹ * sl2zDenom g⁻¹ τ * h - ModularForm.eta ↑(g⁻¹ • τ) ^ 2 *
-      (by rw [inv_mul_cancel₀ hε₀, hcoc, one_mul] :
-        (ε⁻¹ * ε) * (sl2zDenom g ↑(g⁻¹ • τ) * sl2zDenom g⁻¹ τ) = 1)
-
-/-! ### 2. Level-$L$ Scaling Conjugation and Eta Quotient -/
-
-/-- Positive integer scaling $\tau \mapsto L \tau$ on the Poincaré upper half-plane $\mathbb{H}$. -/
-def scaleUpperHalfPlane (L : ℕ) (hL : 0 < L) (τ : ℍ) : ℍ :=
-  ⟨(L : ℂ) * (τ : ℂ), by simpa [Complex.mul_im] using mul_pos (Nat.cast_pos.mpr hL) τ.im_pos⟩
-
-/-- Defining formula for `ModularForm.scaleUpperHalfPlane`. -/
-theorem scaleUpperHalfPlane_def (L : ℕ) (hL : 0 < L) (τ : ℍ) : scaleUpperHalfPlane L hL τ =
-    ⟨(L : ℂ) * (τ : ℂ), by simpa [Complex.mul_im] using mul_pos (Nat.cast_pos.mpr hL) τ.im_pos⟩ :=
-  by rw [scaleUpperHalfPlane]
-
-@[simp, grind =] theorem coe_scaleUpperHalfPlane (L : ℕ) (hL : 0 < L) (τ : ℍ) :
-    ((scaleUpperHalfPlane L hL τ : ℍ) : ℂ) = (L : ℂ) * (τ : ℂ) := by
-  rw [scaleUpperHalfPlane]
-
-@[simp, grind =] theorem im_scaleUpperHalfPlane (L : ℕ) (hL : 0 < L) (τ : ℍ) :
-    (scaleUpperHalfPlane L hL τ).im = (L : ℝ) * τ.im := by
-  simp [← UpperHalfPlane.coe_im, Complex.mul_im]
-
-private lemma dvd_entries_of_mem_Gamma {L : ℕ} {γ : SL(2, ℤ)}
-    (hγ : γ ∈ CongruenceSubgroup.Gamma L) :
-    (L : ℤ) ∣ (γ 0 0 - 1) ∧ (L : ℤ) ∣ γ 0 1 ∧ (L : ℤ) ∣ γ 1 0 ∧ (L : ℤ) ∣ (γ 1 1 - 1) := by
-  have hm (i j : Fin 2) := congr_arg (fun M : Matrix (Fin 2) (Fin 2) (ZMod L) ↦ M i j)
-    (CongruenceSubgroup.map_eq_one_of_mem_Gamma hγ)
-  refine ⟨?_, (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp (by simpa using hm 0 1),
-    (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp (by simpa using hm 1 0), ?_⟩
-  · rw [← ZMod.intCast_zmod_eq_zero_iff_dvd, Int.cast_sub, Int.cast_one,
-      (by simpa using hm 0 0 : ((γ 0 0 : ℤ) : ZMod L) = 1), sub_self]
-  · rw [← ZMod.intCast_zmod_eq_zero_iff_dvd, Int.cast_sub, Int.cast_one,
-      (by simpa using hm 1 1 : ((γ 1 1 : ℤ) : ZMod L) = 1), sub_self]
-
-/-- Conjugated matrix $\tilde{\gamma} \in \mathrm{SL}(2, \mathbb{Z})$ for $\gamma \in \Gamma(L)$. -/
-def gammaScaleConj {L : ℕ} {γ : SL(2, ℤ)} (hγ : γ ∈ CongruenceSubgroup.Gamma L) : SL(2, ℤ) :=
-  ⟨Matrix.of ![![γ 0 0, (L : ℤ) * γ 0 1], ![γ 1 0 / (L : ℤ), γ 1 1]], by
-    have hmul : (L : ℤ) * (γ 1 0 / (L : ℤ)) = γ 1 0 :=
-      Int.mul_ediv_cancel' (dvd_entries_of_mem_Gamma hγ).2.2.1
-    have hdet := γ.prop
-    rw [Matrix.det_fin_two] at hdet ⊢
-    simp only [Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
-    linear_combination hdet - γ 0 1 * hmul⟩
-
-/-- Underlying $2 \times 2$ integer matrix of `ModularForm.gammaScaleConj`. -/
-theorem coe_gammaScaleConj {L : ℕ} {γ : SL(2, ℤ)} (hγ : γ ∈ CongruenceSubgroup.Gamma L) :
-    (gammaScaleConj hγ : Matrix (Fin 2) (Fin 2) ℤ) =
-      Matrix.of ![![γ 0 0, (L : ℤ) * γ 0 1], ![γ 1 0 / (L : ℤ), γ 1 1]] := by
-  rw [gammaScaleConj]
-
-/-- Automorphy factor equality $\tilde{\gamma}_{10} (L\tau) + \tilde{\gamma}_{11} =
-\gamma_{10} \tau + \gamma_{11}$ for $\gamma \in \Gamma(L)$. -/
-theorem gammaScaleConj_automorphy_eq {L : ℕ} {γ : SL(2, ℤ)}
-    (hγ : γ ∈ CongruenceSubgroup.Gamma L) (τ : ℂ) :
-    ((gammaScaleConj hγ : Matrix (Fin 2) (Fin 2) ℤ) 1 0 : ℂ) * ((L : ℂ) * τ) +
-        ((gammaScaleConj hγ : Matrix (Fin 2) (Fin 2) ℤ) 1 1 : ℂ) =
-      ((γ : Matrix (Fin 2) (Fin 2) ℤ) 1 0 : ℂ) * τ + ((γ : Matrix (Fin 2) (Fin 2) ℤ) 1 1 : ℂ) := by
-  have hmul : ((γ 1 0 / (L : ℤ) : ℤ) : ℂ) * (L : ℂ) = (γ 1 0 : ℂ) := by
-    exact_mod_cast Int.ediv_mul_cancel (dvd_entries_of_mem_Gamma hγ).2.2.1
-  rw [coe_gammaScaleConj]
-  simp only [Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
-  rw [← mul_assoc, hmul]
-
-/-- Complex-coordinate intertwining $\tilde{\gamma} \cdot (L\tau) = L (\gamma \cdot \tau)$. -/
-theorem coe_gammaScaleConj_smul_scaleUpperHalfPlane {L : ℕ} (hL : 0 < L) {γ : SL(2, ℤ)}
-    (hγ : γ ∈ CongruenceSubgroup.Gamma L) (τ : ℍ) :
-    (↑(gammaScaleConj hγ • scaleUpperHalfPlane L hL τ) : ℂ) = (L : ℂ) * (↑(γ • τ) : ℂ) := by
-  rw [UpperHalfPlane.coe_specialLinearGroup_apply, UpperHalfPlane.coe_specialLinearGroup_apply,
-    coe_scaleUpperHalfPlane]
-  simp only [algebraMap_int_eq, Int.coe_castRingHom, Complex.ofReal_intCast]
-  rw [gammaScaleConj_automorphy_eq hγ (τ : ℂ), coe_gammaScaleConj]
-  simp only [Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
-    Int.cast_mul, Int.cast_natCast]
-  ring
-
-/-- Upper-half-plane intertwining $\tilde{\gamma} \cdot (L\tau) = L (\gamma \cdot \tau)$. -/
-theorem gammaScaleConj_smul_scaleUpperHalfPlane {L : ℕ} (hL : 0 < L) {γ : SL(2, ℤ)}
-    (hγ : γ ∈ CongruenceSubgroup.Gamma L) (τ : ℍ) :
-    gammaScaleConj hγ • scaleUpperHalfPlane L hL τ = scaleUpperHalfPlane L hL (γ • τ) :=
-  UpperHalfPlane.ext (coe_gammaScaleConj_smul_scaleUpperHalfPlane hL hγ τ)
+private lemma sl2z_denom_ne_zero (γ : SL(2, ℤ)) (τ : ℍ) :
+    ((γ : Matrix (Fin 2) (Fin 2) ℤ) 1 0 : ℂ) * (τ : ℂ) +
+      ((γ : Matrix (Fin 2) (Fin 2) ℤ) 1 1 : ℂ) ≠ 0 := by
+  simpa [UpperHalfPlane.denom, Matrix.SpecialLinearGroup.mapGL_coe_matrix,
+    Matrix.map_apply, algebraMap_int_eq] using
+    UpperHalfPlane.denom_ne_zero (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ
 
 /-- The squared level-$L$ Dedekind eta quotient $\eta(L\tau)^2 / \eta(\tau)^2$ on $\mathbb{H}$. -/
 noncomputable def etaLevelQuotientSq (L : ℕ) (τ : ℍ) : ℂ :=
@@ -281,29 +136,48 @@ theorem mdifferentiable_etaLevelQuotientSq {L : ℕ} (hL : 0 < L) : MDiff (etaLe
   simp [etaLevelQuotientSq_apply, Function.comp_apply, ofComplex_apply_of_im_pos hz]
 
 /-- For $L \ge 1$, $\eta(L\tau)^2 / \eta(\tau)^2$ vanishes nowhere on $\mathbb{H}$. -/
-theorem etaLevelQuotientSq_ne_zero {L : ℕ} (hL : 0 < L) (τ : ℍ) : etaLevelQuotientSq L τ ≠ 0 :=
-  div_ne_zero (pow_ne_zero 2 (ModularForm.eta_ne_zero (scaleUpperHalfPlane L hL τ).im_pos))
+theorem etaLevelQuotientSq_ne_zero {L : ℕ} (hL : 0 < L) (τ : ℍ) : etaLevelQuotientSq L τ ≠ 0 := by
+  have hLim : 0 < ((L : ℂ) * (τ : ℂ)).im := by
+    simpa [Complex.mul_im] using mul_pos (Nat.cast_pos.mpr hL) τ.im_pos
+  exact div_ne_zero (pow_ne_zero 2 (ModularForm.eta_ne_zero hLim))
     (pow_ne_zero 2 (ModularForm.eta_ne_zero τ.im_pos))
 
 /-- Twelfth-root-of-unity transformation of `ModularForm.etaLevelQuotientSq` on $\Gamma(L)$. -/
 theorem exists_etaLevelQuotientSq_smul_eq_mul {L : ℕ} (hL : 0 < L) {γ : SL(2, ℤ)}
     (hγ : γ ∈ CongruenceSubgroup.Gamma L) :
     ∃ ε : ℂ, ε ^ 12 = 1 ∧ ∀ τ : ℍ, etaLevelQuotientSq L (γ • τ) = ε * etaLevelQuotientSq L τ := by
-  obtain ⟨ε₁, hε₁, h₁⟩ := exists_eta_sq_smul_eq_mul (gammaScaleConj hγ)
-  obtain ⟨ε₂, hε₂, h₂⟩ := exists_eta_sq_smul_eq_mul γ
-  have hε₂₀ : ε₂ ≠ 0 := by
-    rintro rfl
-    simp at hε₂
-  refine ⟨ε₁ / ε₂, by rw [div_pow, hε₁, hε₂, div_one], fun τ ↦ ?_⟩
-  have hscale := h₁ (scaleUpperHalfPlane L hL τ)
-  have hbase := h₂ τ
-  rw [coe_gammaScaleConj_smul_scaleUpperHalfPlane hL hγ τ, coe_scaleUpperHalfPlane,
-    gammaScaleConj_automorphy_eq hγ (τ : ℂ)] at hscale
-  change ModularForm.eta ((L : ℂ) * ↑(γ • τ)) ^ 2 =
-    ε₁ * sl2zDenom γ τ * ModularForm.eta ((L : ℂ) * (τ : ℂ)) ^ 2 at hscale
-  change ModularForm.eta ↑(γ • τ) ^ 2 = ε₂ * sl2zDenom γ τ * ModularForm.eta τ ^ 2 at hbase
+  have : NeZero L := ⟨hL.ne'⟩
+  let γ₀ : CongruenceSubgroup.Gamma0 L := ⟨γ, CongruenceSubgroup.Gamma_le_Gamma0 L hγ⟩
+  let γ' : SL(2, ℤ) := TauCeti.conjScaleGamma0 (dvd_refl L) γ₀
+  have hε₁ : (TauCeti.ModularForm.etaMultiplier γ' ^ 2) ^ 12 = 1 := by
+    rw [← pow_mul]
+    exact TauCeti.ModularForm.etaMultiplier_pow_twentyFour γ'
+  have hε₂ : (TauCeti.ModularForm.etaMultiplier γ ^ 2) ^ 12 = 1 := by
+    rw [← pow_mul]
+    exact TauCeti.ModularForm.etaMultiplier_pow_twentyFour γ
+  have hε₂₀ : TauCeti.ModularForm.etaMultiplier γ ^ 2 ≠ 0 :=
+    pow_ne_zero 2 (TauCeti.ModularForm.etaMultiplier_ne_zero γ)
+  refine ⟨TauCeti.ModularForm.etaMultiplier γ' ^ 2 / TauCeti.ModularForm.etaMultiplier γ ^ 2,
+    by rw [div_pow, hε₁, hε₂, div_one], fun τ ↦ ?_⟩
+  have hc : γ 1 0 = (L : ℤ) * (γ 1 0 / (L : ℤ)) :=
+    (Int.mul_ediv_cancel' (CongruenceSubgroup.mem_Gamma0_iff_dvd.mp γ₀.prop)).symm
+  have hγ'_eq : γ' = TauCeti.conjScale L γ (γ 1 0 / (L : ℤ)) hc :=
+    TauCeti.conjScaleGamma0_apply (dvd_refl L) γ₀
+  have hconj : γ' • (TauCeti.scaleGL L • τ) = TauCeti.scaleGL L • (γ • τ) := by
+    rw [hγ'_eq, TauCeti.conjScale_smul_scaleGL_smul]
+  have hden : ((γ' : Matrix (Fin 2) (Fin 2) ℤ) 1 0 : ℂ) * ((L : ℂ) * (τ : ℂ)) +
+      ((γ' : Matrix (Fin 2) (Fin 2) ℤ) 1 1 : ℂ) =
+      ((γ : Matrix (Fin 2) (Fin 2) ℤ) 1 0 : ℂ) * (τ : ℂ) +
+        ((γ : Matrix (Fin 2) (Fin 2) ℤ) 1 1 : ℂ) := by
+    have hd := TauCeti.denom_conjScale_scaleGL_smul γ (γ 1 0 / (L : ℤ)) hc τ
+    rw [← hγ'_eq, TauCeti.coe_scaleGL_smul] at hd
+    simpa [UpperHalfPlane.denom, Matrix.SpecialLinearGroup.mapGL_coe_matrix,
+      Matrix.map_apply, algebraMap_int_eq] using hd
+  have hscale := eta_sq_smul_eq γ' (TauCeti.scaleGL L • τ)
+  have hbase := eta_sq_smul_eq γ τ
+  rw [hconj, TauCeti.coe_scaleGL_smul, TauCeti.coe_scaleGL_smul, hden] at hscale
   rw [etaLevelQuotientSq_apply, etaLevelQuotientSq_apply, hscale, hbase]
-  field_simp [hε₂₀, sl2zDenom_ne_zero γ τ, pow_ne_zero 2 (ModularForm.eta_ne_zero τ.im_pos)]
+  field_simp [hε₂₀, sl2z_denom_ne_zero γ τ, pow_ne_zero 2 (ModularForm.eta_ne_zero τ.im_pos)]
 
 private lemma qPochhammerInf_exp_eq_eta {z : ℂ} (hz : 0 < z.im) :
     TauCeti.qPochhammerInf (cexp (2 * π * I * z)) (cexp (2 * π * I * z)) =
@@ -327,12 +201,12 @@ theorem qPochhammerInf_level_div_sq_eq_etaLevelQuotientSq {L : ℕ} (hL : 0 < L)
   rw [harg, qPochhammerInf_exp_eq_eta hLim, qPochhammerInf_exp_eq_eta τ.im_pos, mul_pow, mul_pow,
     etaLevelQuotientSq_apply, mul_div_mul_comm]
   congr 1
-  rw [← Complex.exp_nat_mul, ← Complex.exp_nat_mul, ← Complex.exp_sub]
+  rw [← exp_natCast_mul, ← exp_natCast_mul, ← Complex.exp_sub]
   congr 1
   push_cast
   ring
 
-/-! ### 3. Level-$L$ Siegel Factors and Jacobi Theta Factors -/
+/-! ### 2. Level-$L$ Siegel Factors and Jacobi Theta Factors -/
 
 /-- Explicit representation of $\theta_{q^L}(q^d)$ via the Siegel function $g_{(d/L, 0)}(L\tau)$. -/
 theorem qTheta_level_eq_siegelFunction {L : ℕ} (hL : 0 < L) (d : ℕ) (τ : ℂ) :
@@ -382,31 +256,48 @@ private lemma siegel_index_not_int {L d : ℕ} (hd₁ : 1 ≤ d) (hdL : d < L) :
 
 /-- For $1 \le d < L$, $g_{(d/L, 0)}(L\tau)$ vanishes nowhere on $\mathbb{H}$. -/
 theorem siegelFunction_level_ne_zero {L d : ℕ} (hd₁ : 1 ≤ d) (hdL : d < L) (τ : ℍ) :
-    TauCeti.ModularForm.siegelFunction ![((d : ℝ) / L), 0] ((L : ℂ) * (τ : ℂ)) ≠ 0 :=
-  TauCeti.ModularForm.siegelFunction_ne_zero (siegel_index_not_int hd₁ hdL)
-    (scaleUpperHalfPlane L ((lt_of_lt_of_le Nat.zero_lt_one hd₁).trans hdL) τ).im_pos
+    TauCeti.ModularForm.siegelFunction ![((d : ℝ) / L), 0] ((L : ℂ) * (τ : ℂ)) ≠ 0 := by
+  have hL : 0 < L := (lt_of_lt_of_le Nat.zero_lt_one hd₁).trans hdL
+  have hLim : 0 < ((L : ℂ) * (τ : ℂ)).im := by
+    simpa [Complex.mul_im] using mul_pos (Nat.cast_pos.mpr hL) τ.im_pos
+  exact TauCeti.ModularForm.siegelFunction_ne_zero (siegel_index_not_int hd₁ hdL) hLim
+
+private lemma dvd_entries_of_mem_Gamma {L : ℕ} {γ : SL(2, ℤ)}
+    (hγ : γ ∈ CongruenceSubgroup.Gamma L) :
+    (L : ℤ) ∣ (γ 0 0 - 1) ∧ (L : ℤ) ∣ γ 0 1 ∧ (L : ℤ) ∣ γ 1 0 ∧ (L : ℤ) ∣ (γ 1 1 - 1) := by
+  have hm (i j : Fin 2) := congr_arg (fun M : Matrix (Fin 2) (Fin 2) (ZMod L) ↦ M i j)
+    (CongruenceSubgroup.map_eq_one_of_mem_Gamma hγ)
+  refine ⟨?_, (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp (by simpa using hm 0 1),
+    (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp (by simpa using hm 1 0), ?_⟩
+  · rw [← ZMod.intCast_zmod_eq_zero_iff_dvd, Int.cast_sub, Int.cast_one,
+      (by simpa using hm 0 0 : ((γ 0 0 : ℤ) : ZMod L) = 1), sub_self]
+  · rw [← ZMod.intCast_zmod_eq_zero_iff_dvd, Int.cast_sub, Int.cast_one,
+      (by simpa using hm 1 1 : ((γ 1 1 : ℤ) : ZMod L) = 1), sub_self]
 
 private lemma exists_siegelFunction_level_smul_eq_mul_twelve {L : ℕ} (hL : 0 < L) (d : ℕ)
     {γ : SL(2, ℤ)} (hγ : γ ∈ CongruenceSubgroup.Gamma L) : ∃ ε : ℂ, ε ^ 12 = 1 ∧ ∀ τ : ℍ,
       TauCeti.ModularForm.siegelFunction ![((d : ℝ) / L), 0] ((L : ℂ) * ↑(γ • τ)) =
         ε * TauCeti.ModularForm.siegelFunction ![((d : ℝ) / L), 0] ((L : ℂ) * (τ : ℂ)) := by
+  have : NeZero L := ⟨hL.ne'⟩
   have hL₀ : (L : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hL.ne'
   obtain ⟨hd00, hd01, _, _⟩ := dvd_entries_of_mem_Gamma hγ
-  obtain ⟨ε₁, hε₁, htr⟩ := TauCeti.ModularForm.exists_siegelFunction_smul_eq_mul (gammaScaleConj hγ)
+  let γ₀ : CongruenceSubgroup.Gamma0 L := ⟨γ, CongruenceSubgroup.Gamma_le_Gamma0 L hγ⟩
+  let γ' : SL(2, ℤ) := TauCeti.conjScaleGamma0 (dvd_refl L) γ₀
+  obtain ⟨ε₁, hε₁, htr⟩ := TauCeti.ModularForm.exists_siegelFunction_smul_eq_mul γ'
   let k₀ : ℤ := (γ 0 0 - 1) / (L : ℤ)
   let k₁ : ℤ := γ 0 1 / (L : ℤ)
   have hk₀ : (L : ℤ) * k₀ = γ 0 0 - 1 := Int.mul_ediv_cancel' hd00
   have hk₁ : (L : ℤ) * k₁ = γ 0 1 := Int.mul_ediv_cancel' hd01
   let r : Fin 2 → ℝ := ![((d : ℝ) / L), 0]
   let s : Fin 2 → ℤ := ![(d : ℤ) * k₀, (d : ℤ) * γ 0 1]
-  have hvec : r ᵥ* (gammaScaleConj hγ : Matrix (Fin 2) (Fin 2) ℤ).map (Int.castRingHom ℝ) =
+  have hvec : r ᵥ* (γ' : Matrix (Fin 2) (Fin 2) ℤ).map (Int.castRingHom ℝ) =
       r + fun i ↦ (s i : ℝ) := by
     ext i
     fin_cases i <;>
-      simp only [r, s, coe_gammaScaleConj, vecMul, dotProduct, Fin.sum_univ_two, Matrix.map_apply,
-        Int.coe_castRingHom, Matrix.of_apply, Fin.zero_eta, Fin.mk_one, Matrix.cons_val_zero,
-        Matrix.cons_val_one, Matrix.cons_val_fin_one, zero_mul, add_zero, Pi.add_apply,
-        Int.cast_mul, Int.cast_natCast]
+      simp only [r, s, γ', γ₀, TauCeti.coe_conjScaleGamma0, vecMul, dotProduct, Fin.sum_univ_two,
+        Matrix.map_apply, Int.coe_castRingHom, Matrix.of_apply, Fin.zero_eta, Fin.mk_one,
+        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, zero_mul, add_zero,
+        Pi.add_apply, Int.cast_mul, Int.cast_natCast]
     · have hcast : (γ 0 0 : ℝ) = 1 + (L : ℝ) * (k₀ : ℝ) := by
         exact_mod_cast (by linarith : γ 0 0 = 1 + (L : ℤ) * k₀)
       change ((d : ℝ) / L) * (γ 0 0 : ℝ) = (d : ℝ) / L + (d : ℝ) * (k₀ : ℝ)
@@ -424,7 +315,7 @@ private lemma exists_siegelFunction_level_smul_eq_mul_twelve {L : ℕ} (hL : 0 <
   have hexp : cexp (-(π * I * ((s 0 : ℂ) * r 1 - (s 1 : ℂ) * r 0))) ^ 12 = 1 := by
     have hL₀C : (L : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hL.ne'
     have hcast₁ : (γ 0 1 : ℂ) = (L : ℂ) * (k₁ : ℂ) := by exact_mod_cast hk₁.symm
-    rw [← Complex.exp_nat_mul, show ((12 : ℕ) : ℂ) * -(π * I * ((s 0 : ℂ) * r 1 - (s 1 : ℂ) * r 0))
+    rw [← exp_natCast_mul, show ((12 : ℕ) : ℂ) * -(π * I * ((s 0 : ℂ) * r 1 - (s 1 : ℂ) * r 0))
         = ((6 * (d : ℤ) ^ 2 * k₁ : ℤ) : ℂ) * (2 * π * I) by
       simp only [r, s, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
         ofReal_zero, mul_zero, zero_sub, ofReal_div, ofReal_natCast, Int.cast_mul,
@@ -433,12 +324,13 @@ private lemma exists_siegelFunction_level_smul_eq_mul_twelve {L : ℕ} (hL : 0 <
       field_simp [hL₀C]
       ring, exp_int_mul_two_pi_mul_I]
   refine ⟨ζ, by simp only [ζ, mul_pow, hε₁, hsign, hexp, mul_one], fun τ ↦ ?_⟩
-  have hsmul := htr r (scaleUpperHalfPlane L hL τ)
-  have hshift := TauCeti.ModularForm.siegelFunction_add_intCast r s
-    (scaleUpperHalfPlane L hL τ).im_pos
-  rw [coe_scaleUpperHalfPlane] at hshift
-  rw [coe_gammaScaleConj_smul_scaleUpperHalfPlane hL hγ τ, coe_scaleUpperHalfPlane, hvec,
-    hshift] at hsmul
+  have hconj : γ' • (TauCeti.scaleGL L • τ) = TauCeti.scaleGL L • (γ • τ) := by
+    dsimp only [γ']
+    rw [TauCeti.conjScaleGamma0_apply, TauCeti.conjScale_smul_scaleGL_smul]
+  have hsmul := htr r (TauCeti.scaleGL L • τ)
+  have hshift := TauCeti.ModularForm.siegelFunction_add_intCast r s (TauCeti.scaleGL L • τ).im_pos
+  rw [TauCeti.coe_scaleGL_smul] at hshift
+  rw [hconj, TauCeti.coe_scaleGL_smul, TauCeti.coe_scaleGL_smul, hvec, hshift] at hsmul
   simpa only [ζ, r, mul_assoc] using hsmul
 
 /-- Under $\gamma \in \Gamma(L)$ ($L \ge 1$), $g_{(d/L, 0)}(L\tau)$ transforms by a $(12 L)$-th
@@ -450,7 +342,7 @@ theorem exists_siegelFunction_level_smul_eq_mul {L : ℕ} (hL : 0 < L) (d : ℕ)
   obtain ⟨ε, hε, h⟩ := exists_siegelFunction_level_smul_eq_mul_twelve hL d hγ
   exact ⟨ε, by rw [pow_mul, hε, one_pow], h⟩
 
-/-! ### 4. Packaged Level-$L$ Eta--Theta Quotient Modularity -/
+/-! ### 3. Packaged Level-$L$ Eta--Theta Quotient Modularity -/
 
 /-- Explicit rational $q$-exponent correcting the level-$L$ eta--theta quotient. -/
 def levelThetaQuotientExponent (L : ℕ) {m : ℕ} (d : Fin m → ℕ) : ℚ :=
@@ -630,7 +522,7 @@ theorem levelThetaQuotientModularUnit_smul_of_mem {L : ℕ} (hL : 0 < L) {m : �
       (levelThetaQuotientCharacter L hL d hd ⟨γ, hγ⟩ : ℂ) * levelThetaQuotientModularUnit L d τ :=
   levelThetaQuotientModularUnit_smul L hL d hd ⟨γ, hγ⟩ τ
 
-/-! ### 5. Meromorphic Rational-$q$-Power Asymptotics at Every Cusp -/
+/-! ### 4. Meromorphic Rational-$q$-Power Asymptotics at Every Cusp -/
 
 private noncomputable def cuspAffineShift {a e : ℕ} (ha : 0 < a) (he : 0 < e) (b : ℤ) (τ : ℍ) :
     ℍ :=
@@ -650,11 +542,15 @@ private lemma norm_exp_cuspAffineShift {a e : ℕ} (ha : 0 < a) (he : 0 < e) (b 
     ‖cexp (2 * π * I * (cuspAffineShift ha he b τ : ℂ))‖ =
       ‖cexp (2 * π * I * (τ : ℂ))‖ ^ ((a : ℝ) / e) := by
   simpa [cuspAffineShift] using
-    TauCeti.UpperHalfPlane.norm_exp_two_pi_I_mul_add ((a : ℝ) / e) ((b : ℝ) / e) (τ : ℂ)
+    Complex.norm_exp_two_pi_mul_I_mul_ofReal_mul_add_ofReal ((a : ℝ) / e) ((b : ℝ) / e) (τ : ℂ)
 
 private lemma exists_cusp_scale_decomp {L : ℕ} (hL : 0 < L) (σ : SL(2, ℤ)) :
     ∃ (σ' : SL(2, ℤ)) (a e : ℕ) (ha : 0 < a) (he : 0 < e) (b : ℤ), a * e = L ∧
-      (∀ τ : ℍ, sl2zDenom σ' (cuspAffineShift ha he b τ) * (e : ℂ) = sl2zDenom σ τ) ∧
+      (∀ τ : ℍ,
+        (((σ' : Matrix (Fin 2) (Fin 2) ℤ) 1 0 : ℂ) * (cuspAffineShift ha he b τ : ℂ) +
+          ((σ' : Matrix (Fin 2) (Fin 2) ℤ) 1 1 : ℂ)) * (e : ℂ) =
+        ((σ : Matrix (Fin 2) (Fin 2) ℤ) 1 0 : ℂ) * (τ : ℂ) +
+          ((σ : Matrix (Fin 2) (Fin 2) ℤ) 1 1 : ℂ)) ∧
       (∀ τ : ℍ, (L : ℂ) * (↑(σ • τ) : ℂ) = (↑(σ' • cuspAffineShift ha he b τ) : ℂ)) := by
   -- Step 1: Factor `diag(L, 1) * σ = σ' * upper(a, b; 0, e)` via gcd and Bézout's identity.
   have hdetσ : σ 0 0 * σ 1 1 - σ 0 1 * σ 1 0 = 1 := by
@@ -710,29 +606,29 @@ private lemma exists_cusp_scale_decomp {L : ℕ} (hL : 0 < L) (σ : SL(2, ℤ)) 
     linear_combination (σ 1 1) * hbez.symm
   -- Step 2: Verify the automorphy-factor relation `j(σ', τ') * e = j(σ, τ)`.
   have he_ne : (e : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr he.ne'
-  have hden (τ : ℍ) : sl2zDenom σ' (cuspAffineShift ha he b τ) * (e : ℂ) = sl2zDenom σ τ := by
+  have hden (τ : ℍ) :
+      (((σ' : Matrix (Fin 2) (Fin 2) ℤ) 1 0 : ℂ) * (cuspAffineShift ha he b τ : ℂ) +
+        ((σ' : Matrix (Fin 2) (Fin 2) ℤ) 1 1 : ℂ)) * (e : ℂ) =
+      ((σ : Matrix (Fin 2) (Fin 2) ℤ) 1 0 : ℂ) * (τ : ℂ) +
+        ((σ : Matrix (Fin 2) (Fin 2) ℤ) 1 1 : ℂ) := by
     have h10C : ((σ : Matrix (Fin 2) (Fin 2) ℤ) 1 0 : ℂ) = (q : ℂ) * (a : ℂ) := by
       exact_mod_cast (by linarith : σ 1 0 = q * (a : ℤ))
     have h11C : ((σ : Matrix (Fin 2) (Fin 2) ℤ) 1 1 : ℂ) =
       (q : ℂ) * (b : ℂ) + (u : ℂ) * (e : ℂ) := by exact_mod_cast hm11
-    simp only [sl2zDenom, σ', cuspAffineShift, coe_mk, Matrix.of_apply, Matrix.cons_val_zero,
+    simp only [σ', cuspAffineShift, coe_mk, Matrix.of_apply, Matrix.cons_val_zero,
       Matrix.cons_val_one, Matrix.cons_val_fin_one, ofReal_div, ofReal_natCast, ofReal_intCast]
     rw [h10C, h11C]
     field_simp [he_ne]
     ring
   -- Step 3: Deduce the Möbius action intertwining `L * (σ • τ) = σ' • τ'`.
   refine ⟨σ', a, e, ha, he, b, hae, hden, fun τ ↦ ?_⟩
-  have hdenσ' : sl2zDenom σ' (cuspAffineShift ha he b τ) ≠ 0 := sl2zDenom_ne_zero σ' _
+  have hdenσ' := sl2z_denom_ne_zero σ' (cuspAffineShift ha he b τ)
   have h00C : (L : ℂ) * ((σ : Matrix (Fin 2) (Fin 2) ℤ) 0 0 : ℂ) = (p : ℂ) * (a : ℂ) := by
     exact_mod_cast (by linarith : (L : ℤ) * σ 0 0 = p * (a : ℤ))
   have h01C : (L : ℂ) * ((σ : Matrix (Fin 2) (Fin 2) ℤ) 0 1 : ℂ) =
       (p : ℂ) * (b : ℂ) - (v : ℂ) * (e : ℂ) := by exact_mod_cast hm01
   rw [UpperHalfPlane.coe_specialLinearGroup_apply, UpperHalfPlane.coe_specialLinearGroup_apply]
   simp only [algebraMap_int_eq, Int.coe_castRingHom, Complex.ofReal_intCast]
-  change (L : ℂ) * ((((σ : Matrix (Fin 2) (Fin 2) ℤ) 0 0 : ℂ) * (τ : ℂ) +
-      ((σ : Matrix (Fin 2) (Fin 2) ℤ) 0 1 : ℂ)) / sl2zDenom σ τ) =
-    (((σ' : Matrix (Fin 2) (Fin 2) ℤ) 0 0 : ℂ) * (cuspAffineShift ha he b τ : ℂ) +
-      ((σ' : Matrix (Fin 2) (Fin 2) ℤ) 0 1 : ℂ)) / sl2zDenom σ' (cuspAffineShift ha he b τ)
   rw [← hden τ, mul_div_assoc']
   have hnum : (L : ℂ) * (((σ : Matrix (Fin 2) (Fin 2) ℤ) 0 0 : ℂ) * (τ : ℂ) +
       ((σ : Matrix (Fin 2) (Fin 2) ℤ) 0 1 : ℂ)) =
@@ -747,31 +643,31 @@ private lemma exists_cusp_scale_decomp {L : ℕ} (hL : 0 < L) (σ : SL(2, ℤ)) 
   rw [hnum]
   field_simp [hdenσ', he_ne]
 
-private lemma norm_eq_one_of_pow_eq_one {z : ℂ} {n : ℕ} (hn : 0 < n) (hz : z ^ n = 1) : ‖z‖ = 1 :=
-  (pow_left_inj₀ (norm_nonneg z) zero_le_one hn.ne').mp (by rw [← norm_pow, hz, norm_one, one_pow])
-
 private lemma tendsto_norm_eta_sq_div_rpow : Tendsto (fun τ : ℍ ↦ ‖ModularForm.eta τ‖ ^ 2 /
     ‖cexp (2 * π * I * (τ : ℂ))‖ ^ ((1 / 12 : ℝ))) atImInfty (𝓝 1) := by
-  have hq : Tendsto (fun τ : ℍ ↦ cexp (2 * π * I * (τ : ℂ))) atImInfty (𝓝 0) := by
-    simpa using TauCeti.UpperHalfPlane.tendsto_exp_two_pi_I_mul_add (by norm_num : (0 : ℝ) < 1) 0
-  have hprod : Tendsto (fun τ : ℍ ↦ ∏' n : ℕ, (1 - cexp (2 * π * I * (τ : ℂ)) ^ (n + 1)))
+  have hcoe : Tendsto (fun τ : ℍ ↦ (τ : ℂ)) atImInfty (comap Complex.im atTop) := by
+    rw [UpperHalfPlane.atImInfty, tendsto_comap_iff]
+    have heq : (Complex.im ∘ fun τ : ℍ ↦ (τ : ℂ)) = UpperHalfPlane.im :=
+      funext fun τ ↦ UpperHalfPlane.coe_im τ
+    exact heq ▸ tendsto_comap
+  have hlim : Tendsto (fun τ : ℍ ↦ ‖ModularForm.eta (τ : ℂ) / cexp (2 * π * I * (τ : ℂ) / 24)‖ ^ 2)
       atImInfty (𝓝 1) := by
-    simpa using TauCeti.tendsto_tprod_one_sub_pow_mul hq (w := fun _ ↦ (1 : ℂ)) (by simpa using hq)
-  have hnorm : Tendsto (fun τ : ℍ ↦
-      ‖∏' n : ℕ, (1 - cexp (2 * π * I * (τ : ℂ)) ^ (n + 1))‖ ^ 2) atImInfty (𝓝 1) := by
-    simpa using hprod.norm.pow 2
-  refine hnorm.congr fun τ ↦ ?_
-  have hexp : ‖cexp (2 * π * I * (τ : ℂ) / 24)‖ ^ 2 =
-      ‖cexp (2 * π * I * (τ : ℂ))‖ ^ ((1 / 12 : ℝ)) := by
-    rw [← norm_pow, ← Complex.exp_nat_mul, show ((2 : ℕ) : ℂ) * (2 * π * I * (τ : ℂ) / 24) =
+    simpa using (TauCeti.ModularForm.tendsto_eta_div_exp.comp hcoe).norm.pow 2
+  refine hlim.congr fun τ ↦ ?_
+  rw [norm_div, div_pow]
+  congr 1
+  rw [← norm_pow, ← exp_natCast_mul,
+    show ((2 : ℕ) : ℂ) * (2 * π * I * (τ : ℂ) / 24) =
       2 * π * I * (((1 / 12 : ℝ) : ℂ) * (τ : ℂ) + ((0 : ℝ) : ℂ)) by push_cast; ring,
-      TauCeti.UpperHalfPlane.norm_exp_two_pi_I_mul_add]
-  rw [TauCeti.ModularForm.eta_eq_exp_mul_tprod, norm_mul, mul_pow, hexp,
-    mul_div_cancel_left₀ _ (Real.rpow_pos_of_pos (norm_pos_iff.mpr (Complex.exp_ne_zero _)) _).ne']
+    Complex.norm_exp_two_pi_mul_I_mul_ofReal_mul_add_ofReal]
 
 private lemma tendsto_norm_etaLevelQuotientSq_smul_div_rpow {L : ℕ} {σ σ' : SL(2, ℤ)}
     {a e : ℕ} (ha : 0 < a) (he : 0 < e) (b : ℤ)
-    (hdenom_rel : ∀ τ : ℍ, sl2zDenom σ' (cuspAffineShift ha he b τ) * (e : ℂ) = sl2zDenom σ τ)
+    (hdenom_rel : ∀ τ : ℍ,
+      (((σ' : Matrix (Fin 2) (Fin 2) ℤ) 1 0 : ℂ) * (cuspAffineShift ha he b τ : ℂ) +
+        ((σ' : Matrix (Fin 2) (Fin 2) ℤ) 1 1 : ℂ)) * (e : ℂ) =
+      ((σ : Matrix (Fin 2) (Fin 2) ℤ) 1 0 : ℂ) * (τ : ℂ) +
+        ((σ : Matrix (Fin 2) (Fin 2) ℤ) 1 1 : ℂ))
     (hsmul_rel : ∀ τ : ℍ, (L : ℂ) * (↑(σ • τ) : ℂ) = (↑(σ' • cuspAffineShift ha he b τ) : ℂ)) :
     Tendsto (fun τ : ℍ ↦ ‖etaLevelQuotientSq L (σ • τ)‖ /
       ‖cexp (2 * π * I * (τ : ℂ))‖ ^ ((((a : ℚ) / e - 1) / 12 : ℚ) : ℝ))
@@ -779,24 +675,26 @@ private lemma tendsto_norm_etaLevelQuotientSq_smul_div_rpow {L : ℕ} {σ σ' : 
   let τ' : ℍ → ℍ := cuspAffineShift ha he b
   have hτ'_tendsto : Tendsto τ' atImInfty atImInfty := tendsto_cuspAffineShift_atImInfty ha he b
   have he_ne : (e : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr he.ne'
-  obtain ⟨ε', hε', hη'⟩ := exists_eta_sq_smul_eq_mul σ'
-  obtain ⟨ε, hε, hη⟩ := exists_eta_sq_smul_eq_mul σ
   have hnorm_eta (τ : ℍ) : ‖etaLevelQuotientSq L (σ • τ)‖ =
       (1 / (e : ℝ)) * (‖ModularForm.eta (τ' τ)‖ ^ 2 / ‖ModularForm.eta τ‖ ^ 2) := by
-    rw [etaLevelQuotientSq_apply, hsmul_rel τ, hη' (τ' τ), hη τ]
-    change ‖ε' * sl2zDenom σ' (τ' τ) * ModularForm.eta (τ' τ) ^ 2 /
-      (ε * sl2zDenom σ τ * ModularForm.eta τ ^ 2)‖ = _
-    rw [← hdenom_rel τ]
-    have hε₀ : ε ≠ 0 := by
-      rintro rfl
-      simp at hε
-    have hcancel : ε' * sl2zDenom σ' (τ' τ) * ModularForm.eta (τ' τ) ^ 2 /
-        (ε * (sl2zDenom σ' (τ' τ) * (e : ℂ)) * ModularForm.eta τ ^ 2) =
-        (ε' / ε) * (1 / (e : ℂ)) * (ModularForm.eta (τ' τ) ^ 2 / ModularForm.eta τ ^ 2) := by
-      field_simp [sl2zDenom_ne_zero σ' (τ' τ), he_ne, hε₀,
+    rw [etaLevelQuotientSq_apply, hsmul_rel τ, eta_sq_smul_eq σ' (τ' τ), eta_sq_smul_eq σ τ,
+      ← hdenom_rel τ]
+    have hε₀ : TauCeti.ModularForm.etaMultiplier σ ^ 2 ≠ 0 :=
+      pow_ne_zero 2 (TauCeti.ModularForm.etaMultiplier_ne_zero σ)
+    have hcancel :
+        TauCeti.ModularForm.etaMultiplier σ' ^ 2 *
+            (((σ' : Matrix (Fin 2) (Fin 2) ℤ) 1 0 : ℂ) * (τ' τ : ℂ) +
+              ((σ' : Matrix (Fin 2) (Fin 2) ℤ) 1 1 : ℂ)) * ModularForm.eta (τ' τ) ^ 2 /
+          (TauCeti.ModularForm.etaMultiplier σ ^ 2 *
+            ((((σ' : Matrix (Fin 2) (Fin 2) ℤ) 1 0 : ℂ) * (τ' τ : ℂ) +
+              ((σ' : Matrix (Fin 2) (Fin 2) ℤ) 1 1 : ℂ)) * (e : ℂ)) * ModularForm.eta τ ^ 2) =
+        (TauCeti.ModularForm.etaMultiplier σ' ^ 2 / TauCeti.ModularForm.etaMultiplier σ ^ 2) *
+          (1 / (e : ℂ)) * (ModularForm.eta (τ' τ) ^ 2 / ModularForm.eta τ ^ 2) := by
+      field_simp [sl2z_denom_ne_zero σ' (τ' τ), he_ne, hε₀,
         pow_ne_zero 2 (ModularForm.eta_ne_zero τ.im_pos)]
     rw [hcancel, norm_mul, norm_mul, norm_div, norm_div, norm_div, norm_pow, norm_pow,
-      norm_eq_one_of_pow_eq_one (by decide) hε', norm_eq_one_of_pow_eq_one (by decide) hε]
+      norm_pow, norm_pow, TauCeti.ModularForm.norm_etaMultiplier,
+      TauCeti.ModularForm.norm_etaMultiplier]
     simp
   have h1 : Tendsto (fun τ : ℍ ↦ ‖ModularForm.eta (τ' τ)‖ ^ 2 /
       ‖cexp (2 * π * I * (τ : ℂ))‖ ^ (((a : ℝ) / e) * (1 / 12))) atImInfty (𝓝 1) :=
@@ -820,31 +718,23 @@ private lemma siegel_cusp_factor_asymptotics {r : Fin 2 → ℝ}
     (hr : ∀ s : Fin 2 → ℤ, r ≠ fun i ↦ (s i : ℝ)) (rq₀ : ℚ) (hr0 : r 0 = (rq₀ : ℝ)) :
     ∃ (μ : ℚ) (c : ℝ), 0 < c ∧ Tendsto (fun z : ℍ ↦ ‖TauCeti.ModularForm.siegelFunction r z‖ /
       ‖cexp (2 * π * I * (z : ℂ))‖ ^ (μ : ℝ)) atImInfty (𝓝 c) := by
-  let k : ℤ := ⌊rq₀⌋
   let fq : ℚ := Int.fract rq₀
   let r' : Fin 2 → ℝ := ![(fq : ℝ), r 1]
-  have hr_eq : r = r' + fun i ↦ (![k, 0] i : ℝ) := by
-    ext i
-    fin_cases i
-    · change r 0 = (fq : ℝ) + (k : ℝ)
-      rw [hr0]
-      exact_mod_cast (Int.fract_add_floor rq₀).symm
-    · simp [r']
+  have hfract : Int.fract (r 0) = (fq : ℝ) := by
+    rw [hr0]
+    exact (Rat.cast_fract rq₀).symm
   have hr'_not_int : ∀ s : Fin 2 → ℤ, r' ≠ fun i ↦ (s i : ℝ) := fun s hs ↦
-    hr (fun i ↦ s i + ![k, 0] i) (by ext i; rw [hr_eq, Pi.add_apply, hs]; push_cast; rfl)
+    hr (fun i ↦ s i + ![⌊rq₀⌋, 0] i) <| by
+      ext i
+      fin_cases i
+      · have h0 : (fq : ℝ) = (s 0 : ℝ) := by simpa [r'] using congr_fun hs 0
+        change r 0 = ((s 0 + ⌊rq₀⌋ : ℤ) : ℝ)
+        rw [hr0, Int.cast_add, ← h0]
+        exact_mod_cast (Int.fract_add_floor rq₀).symm
+      · simpa [r'] using congr_fun hs 1
   have hnorm_eq (z : ℍ) : ‖TauCeti.ModularForm.siegelFunction r z‖ =
       ‖TauCeti.ModularForm.siegelFunction r' z‖ := by
-    conv_lhs => rw [hr_eq]
-    rw [TauCeti.ModularForm.siegelFunction_add_intCast r' ![k, 0] z.im_pos, norm_mul, norm_mul]
-    have h1 : ‖(-1 : ℂ) ^ (![k, 0] 0 * ![k, 0] 1 + ![k, 0] 0 + ![k, 0] 1)‖ = 1 := by simp
-    have h2 : ‖cexp (-(π * I * ((![k, 0] 0 : ℂ) * r' 1 - (![k, 0] 1 : ℂ) * r' 0)))‖ = 1 := by
-      rw [show -(π * I * ((![k, 0] 0 : ℂ) * r' 1 - (![k, 0] 1 : ℂ) * r' 0)) =
-          ((-(π * (k : ℝ) * r' 1) : ℝ) : ℂ) * I by
-        simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
-          Int.cast_zero, zero_mul, sub_zero]
-        push_cast
-        ring, Complex.norm_exp_ofReal_mul_I]
-    rw [h1, h2, one_mul, one_mul]
+    simpa [r', hfract] using TauCeti.ModularForm.norm_siegelFunction_fract r z.im_pos
   let μ : ℚ := (fq ^ 2 - fq + 1 / 6) / 2
   have hμ : (μ : ℝ) = bernoulliFun 2 (r' 0) / 2 := by
     simp only [μ, r', bernoulliFun_two, Matrix.cons_val_zero]
@@ -854,10 +744,9 @@ private lemma siegel_cusp_factor_asymptotics {r : Fin 2 → ℝ}
   have hc_pos : 0 < c := by
     dsimp only [c]
     split_ifs with hz
-    · refine norm_pos_iff.mpr ?_
-      simpa only [ofReal_zero, zero_mul, zero_add] using
-        TauCeti.UpperHalfPlane.one_sub_exp_two_pi_I_ne_zero (x := 0) (y := r' 1) (τ := Complex.I)
-          (by simp) (fun m _ hm ↦ hr'_not_int ![0, m] (by ext i; fin_cases i <;> simp_all))
+    · refine norm_pos_iff.mpr (sub_ne_zero.mpr fun h ↦ ?_)
+      obtain ⟨m, hm⟩ := (Complex.exp_two_pi_mul_I_mul_ofReal_eq_one_iff (r' 1)).mp h.symm
+      exact hr'_not_int ![0, m] (by ext i; fin_cases i <;> simp_all)
     · exact zero_lt_one
   refine ⟨μ, c, hc_pos, ?_⟩
   rw [hμ]
@@ -877,8 +766,6 @@ theorem exists_rat_tendsto_norm_levelThetaQuotientModularUnit_smul_div_rpow {L :
   have heta_lim :=
     tendsto_norm_etaLevelQuotientSq_smul_div_rpow ha he b hdenom_rel hsmul_rel
   -- Step 2: Obtain the rational-$q$-power cusp limit for each Siegel factor `j : Fin m`.
-  obtain ⟨εσ, hεσ, hSσ⟩ := TauCeti.ModularForm.exists_siegelFunction_smul_eq_mul σ'
-  have hnorm_εσ : ‖εσ‖ = 1 := norm_eq_one_of_pow_eq_one (by decide) hεσ
   let rVec (j : Fin m) : Fin 2 → ℝ :=
     (![((d j : ℝ) / L), 0] : Fin 2 → ℝ) ᵥ* (σ' : Matrix (Fin 2) (Fin 2) ℤ).map (Int.castRingHom ℝ)
   have hrVec_not_int (j : Fin m) (s : Fin 2 → ℤ) : rVec j ≠ fun i ↦ (s i : ℝ) := fun hs ↦ by
@@ -902,7 +789,8 @@ theorem exists_rat_tendsto_norm_levelThetaQuotientModularUnit_smul_div_rpow {L :
         ‖cexp (2 * π * I * (τ : ℂ))‖ ^ ((((a : ℚ) / e * μf j : ℚ)) : ℝ)) atImInfty (𝓝 (cf j)) :=
     ((hcf_lim j).comp hτ'_tendsto).congr fun τ ↦ by
       dsimp only [Function.comp_apply]
-      rw [hsmul_rel τ, hSσ _ (τ' τ), norm_mul, hnorm_εσ, one_mul,
+      rw [hsmul_rel τ, TauCeti.ModularForm.siegelFunction_smul_eq_etaMultiplier_sq_mul σ' _ (τ' τ),
+        norm_mul, norm_pow, TauCeti.ModularForm.norm_etaMultiplier, one_pow, one_mul,
         norm_exp_cuspAffineShift ha he b τ,
         ← Real.rpow_mul (norm_nonneg (cexp (2 * π * I * (τ : ℂ))))]
       congr 2
@@ -942,7 +830,7 @@ theorem exists_tendsto_norm_levelThetaQuotientModularUnit_smul_div_rpow {L : ℕ
     exists_rat_tendsto_norm_levelThetaQuotientModularUnit_smul_div_rpow hL hd σ
   exact ⟨(ν : ℝ), c₀, hc₀, hlim⟩
 
-/-! ### 6. Concrete Non-Vacuity Evaluation at Level $L = 7$, $d = (2, 2, 3)$ -/
+/-! ### 5. Concrete Non-Vacuity Evaluation at Level $L = 7$, $d = (2, 2, 3)$ -/
 
 /-- At level $L = 7$ and shift tuple $d = (2, 2, 3)$, the modular-unit $q$-exponent is $-1 / 28$. -/
 theorem levelThetaQuotientExponent_seven_two_two_three :

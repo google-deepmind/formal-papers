@@ -28,6 +28,11 @@ closed neighborhoods, and Arak's infimal tail functionals $\beta_{r,m}$ and $\ga
   `ProbabilityTheory.arakBeta`, `ProbabilityTheory.IsGAPProj`, `ProbabilityTheory.arakGamma`:
   closed $\tau$-neighborhoods, CGAPs $\mathcal{K}_{r,m}$, GAP projections $\mathcal{P}_{r,s}$, and
   Arak's infimal tail functionals $\beta_{r,m}(W, \tau)$ and $\gamma_{r,s}(W, \tau)$.
+
+## References
+
+* Friedrich Götze, Andrei Yu. Zaitsev, *Improved applications of Arak's inequalities to the
+  Littlewood--Offord problem*, arXiv:2304.02268 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

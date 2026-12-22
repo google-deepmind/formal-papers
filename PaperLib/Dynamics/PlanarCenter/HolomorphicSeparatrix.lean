@@ -5,7 +5,8 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Topology.OpenPartialHomeomorph.Basic
 
-import PaperLib.Dynamics.LocalHolomorphicDynamics.RealNormalForm
+import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.Calculus.Deriv.Star
 import Mathlib.Analysis.Calculus.FDeriv.Analytic
 import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
 import Mathlib.Analysis.Complex.CauchyIntegral
@@ -47,6 +48,11 @@ velocity as $\dot{z} = -i\omega z(1 + G(z, \bar{z}))$.
 - **Concrete positive and resonant-sharpness witnesses**:
   `Dynamics.exists_analyticAt_briotBouquet_neg_two_const_one`,
   `Dynamics.not_exists_analyticAt_briotBouquet_pos_one`.
+
+## References
+
+* F. J. S. Nascimento, *Analytic conjugation between planar differential systems and potential
+  systems*, arXiv:2404.02036 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -350,28 +356,28 @@ theorem exists_analyticAt_briotBouquet_neg_two {H : ℂ × ℂ → ℂ} (hH : An
     ((differentiableAt_const (0 : ℂ)).congr_of_eventuallyEq (by
       filter_upwards [isOpen_ball.mem_nhds hz₀] with z hz
       have hzK : z ∈ K := hUK hz; simp [extFun, hzK])).differentiableWithinAt⟩⟩
-  have hscaleK : ∀ (z : K) (t : ℝ), (((max 0 (min 1 t) : ℝ) : ℂ) * z.1) ∈ K := fun z t ↦ by
+  have hscaleK : ∀ (z : K) (t : ℝ), (((max 0 (min 1 t) : ℝ) : ℂ) * z.val) ∈ K := fun z t ↦ by
     rw [mem_closedBall_zero_iff, norm_mul, Complex.norm_real, Real.norm_of_nonneg (le_max_left _ _)]
-    calc max 0 (min 1 t) * ‖z.1‖ ≤ 1 * δ :=
-          mul_le_mul (max_le zero_le_one (min_le_left _ _)) (mem_closedBall_zero_iff.mp z.2)
-            (norm_nonneg _) zero_le_one
+    calc max 0 (min 1 t) * ‖z.val‖ ≤ 1 * δ :=
+          mul_le_mul (max_le zero_le_one (min_le_left _ _))
+            (mem_closedBall_zero_iff.mp z.property) (norm_nonneg _) zero_le_one
       _ = δ := one_mul δ
   have hpair_mem : ∀ (χ : C(K, ℂ)), χ ∈ S → ∀ (z : K) (t : ℝ),
-      ((((max 0 (min 1 t) : ℝ) : ℂ) * z.1),
-        χ ⟨((max 0 (min 1 t) : ℝ) : ℂ) * z.1, hscaleK z t⟩) ∈ closedBall (0 : ℂ × ℂ) R₀ :=
+      ((((max 0 (min 1 t) : ℝ) : ℂ) * z.val),
+        χ ⟨((max 0 (min 1 t) : ℝ) : ℂ) * z.val, hscaleK z t⟩) ∈ closedBall (0 : ℂ × ℂ) R₀ :=
     fun χ hχ z t ↦ by
       rw [mem_closedBall_zero_iff, Prod.norm_def]
       exact max_le ((mem_closedBall_zero_iff.mp (hscaleK z t)).trans hδ_le) (hχ.1 _)
-  let briotRaw (χ : C(K, ℂ)) (z : K) : ℂ := z.1 * ∫ t in (0 : ℝ)..1,
-    (t : ℂ) ^ 2 * H (((max 0 (min 1 t) : ℝ) : ℂ) * z.1,
-      χ ⟨((max 0 (min 1 t) : ℝ) : ℂ) * z.1, hscaleK z t⟩)
+  let briotRaw (χ : C(K, ℂ)) (z : K) : ℂ := z.val * ∫ t in (0 : ℝ)..1,
+    (t : ℂ) ^ 2 * H (((max 0 (min 1 t) : ℝ) : ℂ) * z.val,
+      χ ⟨((max 0 (min 1 t) : ℝ) : ℂ) * z.val, hscaleK z t⟩)
   have hbriot_cont : ∀ χ ∈ S, Continuous (briotRaw χ) := fun χ hχ ↦ by
-    refine continuous_subtype_val.mul
+    refine continuous_subtypeVal.mul
       (intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' ?_ 0 1)
-    have hclamp : Continuous (fun q : K × ℝ ↦ ((max 0 (min 1 q.2) : ℝ) : ℂ) * q.1.1) :=
+    have hclamp : Continuous (fun q : K × ℝ ↦ ((max 0 (min 1 q.2) : ℝ) : ℂ) * q.1.val) :=
       (Complex.continuous_ofReal.comp
         (continuous_const.max (continuous_const.min continuous_snd))).mul
-        (continuous_subtype_val.comp continuous_fst)
+        (continuous_subtypeVal.comp continuous_fst)
     exact ((Complex.continuous_ofReal.comp continuous_snd).pow 2).mul
       ((hH_an.continuousOn.mono hsub).comp_continuous
         (hclamp.prodMk (χ.continuous.comp (hclamp.subtype_mk _)))
@@ -385,8 +391,8 @@ theorem exists_analyticAt_briotBouquet_neg_two {H : ℂ × ℂ → ℂ} (hH : An
         rw [norm_mul, norm_pow, Complex.norm_real, Real.norm_of_nonneg ht'.1]
         exact (mul_le_mul (pow_le_one₀ ht'.1 ht'.2) (hpM (hpair_mem χ hχ z t)) (norm_nonneg _)
           zero_le_one).trans_eq (one_mul M)
-      calc ‖z.1‖ * ‖∫ t in (0 : ℝ)..1, _‖
-          ≤ δ * (M * |1 - 0|) := mul_le_mul (mem_closedBall_zero_iff.mp z.2)
+      calc ‖z.val‖ * ‖∫ t in (0 : ℝ)..1, _‖
+          ≤ δ * (M * |1 - 0|) := mul_le_mul (mem_closedBall_zero_iff.mp z.property)
               (intervalIntegral.norm_integral_le_of_norm_le_const hbd) (norm_nonneg _) hδ.le
         _ = δ * M := by norm_num
         _ ≤ R₀ := hδM
@@ -413,47 +419,51 @@ theorem exists_analyticAt_briotBouquet_neg_two {H : ℂ × ℂ → ℂ} (hH : An
       exact ((differentiableAt_id.mul
         (hasDerivAt_integral_tsq_mul hg_diff hz₀).1.differentiableAt).congr_of_eventuallyEq
         hev).differentiableWithinAt
-  let T : ↥S → ↥S := fun χ ↦ ⟨⟨briotRaw χ.1, hbriot_cont χ.1 χ.2⟩, hbriot_mem χ.1 χ.2⟩
+  let T : ↥S → ↥S := fun χ ↦
+    ⟨⟨briotRaw χ.val, hbriot_cont χ.val χ.property⟩, hbriot_mem χ.val χ.property⟩
   have hT_contr : ContractingWith (1 / 2 : ℝ≥0) T := by
     refine ⟨by norm_num, LipschitzWith.of_dist_le_mul fun χ₁ χ₂ ↦ ?_⟩
-    change dist (⟨briotRaw χ₁.1, hbriot_cont χ₁.1 χ₁.2⟩ : C(K, ℂ))
-        ⟨briotRaw χ₂.1, hbriot_cont χ₂.1 χ₂.2⟩ ≤ ((1 / 2 : ℝ≥0) : ℝ) * dist χ₁.1 χ₂.1
+    change dist (⟨briotRaw χ₁.val, hbriot_cont χ₁.val χ₁.property⟩ : C(K, ℂ))
+        ⟨briotRaw χ₂.val, hbriot_cont χ₂.val χ₂.property⟩ ≤
+      ((1 / 2 : ℝ≥0) : ℝ) * dist χ₁.val χ₂.val
     rw [ContinuousMap.dist_le (mul_nonneg (by positivity) dist_nonneg)]; intro z
     simp only [ContinuousMap.coe_mk, briotRaw]; rw [dist_eq_norm, ← mul_sub, norm_mul]
     have hint : ∀ χ ∈ S, IntervalIntegrable (fun t : ℝ ↦ (t : ℂ) ^ 2 *
-        H (((max 0 (min 1 t) : ℝ) : ℂ) * z.1,
-          χ ⟨((max 0 (min 1 t) : ℝ) : ℂ) * z.1, hscaleK z t⟩)) volume 0 1 := fun χ hχ ↦ by
-      have hcl : Continuous (fun t : ℝ ↦ ((max 0 (min 1 t) : ℝ) : ℂ) * z.1) :=
+        H (((max 0 (min 1 t) : ℝ) : ℂ) * z.val,
+          χ ⟨((max 0 (min 1 t) : ℝ) : ℂ) * z.val, hscaleK z t⟩)) volume 0 1 := fun χ hχ ↦ by
+      have hcl : Continuous (fun t : ℝ ↦ ((max 0 (min 1 t) : ℝ) : ℂ) * z.val) :=
         (Complex.continuous_ofReal.comp
           (continuous_const.max (continuous_const.min continuous_id))).mul continuous_const
       exact ((Complex.continuous_ofReal.pow 2).mul ((hH_an.continuousOn.mono hsub).comp_continuous
         (hcl.prodMk (χ.continuous.comp (hcl.subtype_mk _)))
         fun t ↦ hpair_mem χ hχ z t)).intervalIntegrable 0 1
-    rw [← intervalIntegral.integral_sub (hint χ₁.1 χ₁.2) (hint χ₂.1 χ₂.2)]
+    rw [← intervalIntegral.integral_sub (hint χ₁.val χ₁.property) (hint χ₂.val χ₂.property)]
     have hbd : ∀ t ∈ uIoc (0 : ℝ) 1, ‖(t : ℂ) ^ 2 * H _ - (t : ℂ) ^ 2 * H _‖ ≤
-        L * dist χ₁.1 χ₂.1 := fun t ht ↦ by
+        L * dist χ₁.val χ₂.val := fun t ht ↦ by
       rw [uIoc_of_le zero_le_one] at ht; have ht' := Ioc_subset_Icc_self ht
       rw [← mul_sub, norm_mul, norm_pow, Complex.norm_real, Real.norm_of_nonneg ht'.1]
-      let zs : K := ⟨((max 0 (min 1 t) : ℝ) : ℂ) * z.1, hscaleK z t⟩
-      have hlip := hH_lip.dist_le_mul _ (hpair_mem χ₁.1 χ₁.2 z t) _ (hpair_mem χ₂.1 χ₂.2 z t)
+      let zs : K := ⟨((max 0 (min 1 t) : ℝ) : ℂ) * z.val, hscaleK z t⟩
+      have hlip := hH_lip.dist_le_mul _ (hpair_mem χ₁.val χ₁.property z t) _
+        (hpair_mem χ₂.val χ₂.property z t)
       rw [Real.coe_toNNReal _ hL_nn, dist_eq_norm] at hlip
-      have hp_dist : dist (zs.1, χ₁.1 zs) (zs.1, χ₂.1 zs) ≤ dist χ₁.1 χ₂.1 := by
+      have hp_dist : dist (zs.val, χ₁.val zs) (zs.val, χ₂.val zs) ≤ dist χ₁.val χ₂.val := by
         rw [Prod.dist_eq, dist_self, max_eq_right dist_nonneg]
         exact ContinuousMap.dist_apply_le_dist zs
       exact (mul_le_mul (pow_le_one₀ ht'.1 ht'.2) (hlip.trans (mul_le_mul_of_nonneg_left hp_dist
         hL_nn)) (norm_nonneg _) zero_le_one).trans_eq (one_mul _)
-    calc ‖z.1‖ * ‖∫ t in (0 : ℝ)..1, _‖
-        ≤ δ * ((L * dist χ₁.1 χ₂.1) * |1 - 0|) := mul_le_mul (mem_closedBall_zero_iff.mp z.2)
+    calc ‖z.val‖ * ‖∫ t in (0 : ℝ)..1, _‖
+        ≤ δ * ((L * dist χ₁.val χ₂.val) * |1 - 0|) :=
+          mul_le_mul (mem_closedBall_zero_iff.mp z.property)
             (intervalIntegral.norm_integral_le_of_norm_le_const hbd) (norm_nonneg _) hδ.le
-      _ = (δ * L) * dist χ₁.1 χ₂.1 := by norm_num; ring
-      _ ≤ ((1 / 2 : ℝ≥0) : ℝ) * dist χ₁.1 χ₂.1 :=
+      _ = (δ * L) * dist χ₁.val χ₂.val := by norm_num; ring
+      _ ≤ ((1 / 2 : ℝ≥0) : ℝ) * dist χ₁.val χ₂.val :=
           mul_le_mul_of_nonneg_right (by simpa using hδL) dist_nonneg
   let χ_fix : ↥S := hT_contr.fixedPoint T
-  let χ : ℂ → ℂ := extFun χ_fix.1
-  have hχ_an_U : AnalyticOnNhd ℂ χ U := χ_fix.2.2.analyticOnNhd isOpen_ball
-  have hχ_eq_briot : ∀ z : K, χ z.1 = briotRaw χ_fix.1 z := fun z ↦ by
-    have h1 := congrArg (fun x : ↥S ↦ x.1 z) hT_contr.fixedPoint_isFixedPt
-    have h2 : χ z.1 = χ_fix.1 z := by simp [χ, extFun]
+  let χ : ℂ → ℂ := extFun χ_fix.val
+  have hχ_an_U : AnalyticOnNhd ℂ χ U := χ_fix.property.2.analyticOnNhd isOpen_ball
+  have hχ_eq_briot : ∀ z : K, χ z.val = briotRaw χ_fix.val z := fun z ↦ by
+    have h1 := congrArg (fun x : ↥S ↦ x.val z) hT_contr.fixedPoint_isFixedPt
+    have h2 : χ z.val = χ_fix.val z := by simp [χ, extFun]
     rw [h2, ← h1]; rfl
   have hχ0 : χ 0 = 0 := by rw [hχ_eq_briot ⟨0, mem_closedBall_self hδ.le⟩]; simp [briotRaw]
   let g : ℂ → ℂ := fun w ↦ H (w, χ w)
@@ -462,7 +472,7 @@ theorem exists_analyticAt_briotBouquet_neg_two {H : ℂ × ℂ → ℂ} (hH : An
     have hmem_p : (w, χ w) ∈ ball (0 : ℂ × ℂ) R₁ := hsub <| by
       rw [mem_closedBall_zero_iff, Prod.norm_def]
       exact max_le ((mem_closedBall_zero_iff.mp hwK).trans hδ_le)
-        (by simpa [χ, extFun, hwK] using χ_fix.2.1 ⟨w, hwK⟩)
+        (by simpa [χ, extFun, hwK] using χ_fix.property.1 ⟨w, hwK⟩)
     exact ((hH_an _ hmem_p).differentiableAt.comp w
       (differentiableAt_id.prodMk (hχ_an_U w hw).differentiableAt)).differentiableWithinAt
   let ψ : ℂ → ℂ := fun z ↦ ∫ t in (0 : ℝ)..1, (t : ℂ) ^ 2 * g ((t : ℂ) * z)
@@ -728,10 +738,12 @@ theorem exists_realAnalytic_separatrix_straightening {X : ℝ × ℝ → ℝ × 
       (L := ContinuousLinearEquiv.refl ℝ (ℝ × ℝ)) hφ_hd.fderiv univ_mem
   have hΦ0 : Φ_sep (0, 0) = (0, 0) := by rw [hΦ_coe, hφ0]
   let ψ_tilde : ℂ → ℂ := fun ζ ↦ star (ψ (star ζ))
-  obtain ⟨hψt_an, hψt_d0_raw⟩ := analyticAt_conj_star (x₀ := 0) (by simpa using hψ_an)
-  have hψt_an0 : AnalyticAt ℂ ψ_tilde 0 := by simpa [ψ_tilde] using hψt_an
+  have hψt_an0 : AnalyticAt ℂ ψ_tilde 0 := by
+    simpa [ψ_tilde, Function.comp_def] using hψ_an.star_star
   have hψt_hd0 : HasDerivAt ψ_tilde 0 0 := by
-    have hd : deriv ψ_tilde 0 = 0 := by simpa [ψ_tilde, hψ_d0] using hψt_d0_raw
+    have hd : deriv ψ_tilde 0 = 0 := by
+      simpa [ψ_tilde, Function.comp_def, Complex.star_def, hψ_d0] using
+        congrFun (deriv_star_conj (f := ψ)) (0 : ℂ)
     have hda := hψt_an0.differentiableAt.hasDerivAt
     rwa [hd] at hda
   let Ψ_C : ℂ × ℂ → ℂ × ℂ := fun q ↦ (q.1 - ψ q.2, q.2 - ψ_tilde q.1)

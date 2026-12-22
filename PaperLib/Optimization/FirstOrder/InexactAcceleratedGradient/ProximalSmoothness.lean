@@ -1,12 +1,14 @@
 module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
-public import Mathlib.Analysis.Convex.Strong
+public import Mathlib.Analysis.Convex.Strong.Basic
+public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 public import Mathlib.Analysis.Normed.Operator.NormedSpace
 
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Convex.Deriv
+import Mathlib.Analysis.InnerProductSpace.Basic
 
 /-!
 # Strongly Convex Prox-Functions, Smooth Convexity, and Approximate Gradient Oracles
@@ -40,6 +42,11 @@ real normed spaces with $\delta$-approximate gradient oracles and strongly conve
   `PaperLib.Optimization.exists_isApproxProxStep`,
   `PaperLib.Optimization.IsApproxProxStep.apply_le_add_proxGradObj_add_delta`,
   `PaperLib.Optimization.IsApproxProxStep.apply_le_and_comparison`.
+
+## References
+
+* Jaewook J. Suh, Shiqian Ma, *An Adaptive and Parameter-Free Nesterov's Accelerated Gradient
+  Method for Convex Optimization*, arXiv:2505.11670 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

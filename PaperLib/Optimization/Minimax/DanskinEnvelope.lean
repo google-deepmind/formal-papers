@@ -58,6 +58,12 @@ admitting a continuous maximizer selection near `x₀`.
   `Optimization.danskin_quadratic_envelope_witness`,
   `Optimization.danskin_quadratic_envelope_gradient_witness`: nontrivial positive, sharpness, and
   concrete Danskin envelope witnesses.
+
+## References
+
+* Zhongruo Wang, Krishnakumar Balasubramanian, Shiqian Ma, Meisam Razaviyayn, *Zeroth-Order
+  Algorithms for Nonconvex Minimax Problems with Improved Complexities*, arXiv:2001.07819 (2020)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

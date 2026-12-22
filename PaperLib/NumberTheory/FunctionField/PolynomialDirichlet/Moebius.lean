@@ -24,12 +24,18 @@ and the generating-series bound for coprime degree-slice Möbius sums modulo a m
 * `PaperLib.Polynomial.polyMoebius`, `PaperLib.Polynomial.polyLiouville`: polynomial Möbius and
   Liouville functions `F[X] → ℤ`, multiplicativity, and
   `PaperLib.Polynomial.prod_polyMoebius_mul_prod_polyMoebius`.
-* `PaperLib.Polynomial.sum_monicDivisors_polyMoebius`: monic divisor Möbius inversion for `f ≠ 0`.
+* `PaperLib.Polynomial.sum_monicDivisors_polyMoebius`,
+  `PaperLib.Polynomial.sum_monicDivisors_sq_dvd_polyMoebius`: monic divisor Möbius inversion and
+  squarefree indicator sieve for `f ≠ 0`.
 * `PaperLib.Polynomial.sum_monicOfDegreeFinset_polyMoebius_zero`,
   `PaperLib.Polynomial.sum_monicOfDegreeFinset_polyMoebius_one`,
   `PaperLib.Polynomial.sum_monicOfDegreeFinset_polyMoebius_of_two_le`,
-  `PaperLib.Polynomial.abs_sum_monicOfDegreeFinset_coprime_polyMoebius_le`: exact degree-slice sums
-  and coprime degree-slice Möbius bound over finite fields, with `ZMod 2` and `ZMod 3` benchmarks.
+  `PaperLib.Polynomial.sum_monicOfDegreeFinset_if_squarefree`,
+  `PaperLib.Polynomial.sum_monicOfDegreeFinset_squarefree_indicator`,
+  `PaperLib.Polynomial.card_monicOfDegreeFinset_filter_squarefree`,
+  `PaperLib.Polynomial.abs_sum_monicOfDegreeFinset_coprime_polyMoebius_le`: exact degree-slice sums,
+  unified squarefree degree-slice sieve, and coprime degree-slice Möbius bound over finite fields,
+  with `ZMod 2` and `ZMod 3` benchmarks.
 -/
 
 public section
@@ -263,6 +269,15 @@ theorem polyMoebius_pow_of_two_le {f : F[X]} {k : ℕ} (hk : 2 ≤ k) (hf : ¬ I
   refine polyMoebius_eq_zero_of_not_squarefree fun hsq ↦ hf (hsq f ?_)
   rw [← sq]; exact pow_dvd_pow f hk
 
+/-- Prime-power evaluation of `polyMoebius`: `1` at `k = 0`, `-1` at `k = 1`, `0` at `k ≥ 2`. -/
+theorem polyMoebius_prime_pow {P : F[X]} (hP : Irreducible P) (k : ℕ) :
+    polyMoebius (P ^ k) = if k = 0 then 1 else if k = 1 then -1 else 0 := by
+  rcases k with _ | _ | k
+  · simp
+  · simpa using polyMoebius_irreducible hP
+  · rw [ite_eq_right (by omega), ite_eq_right (by omega)]
+    exact polyMoebius_pow_of_two_le (by omega) hP.not_isUnit
+
 /-- Multiplicativity of `polyMoebius` on coprime polynomials in `F[X]`. -/
 theorem polyMoebius_mul_of_isCoprime {f g : F[X]} (hfg : IsCoprime f g) :
     polyMoebius (f * g) = polyMoebius f * polyMoebius g := by
@@ -478,6 +493,101 @@ theorem sum_monicDivisors_polyMoebius {f : F[X]} (hf : f ≠ 0) :
       hdeg (natDegree_eq_zero_of_isUnit hu)
     rw [ite_eq_right hdeg]; exact Finset.prod_eq_zero (hS_mem.mpr ⟨hPi, hPm, hPf⟩) (by ring)
 
+private lemma normalizedFactors_finset_prod_pow [DecidableEq F] (T : Finset F[X])
+    (hT : ∀ P ∈ T, Irreducible P ∧ P.Monic) (e : F[X] → ℕ) :
+    UniqueFactorizationMonoid.normalizedFactors (∏ P ∈ T, P ^ e P) =
+      ∑ P ∈ T, e P • ({P} : Multiset F[X]) := by
+  induction T using Finset.induction_on with
+  | empty => simp
+  | @insert P s hPs ih =>
+    obtain ⟨hPi, hPm⟩ := hT P (Finset.mem_insert_self P s)
+    have hs_mon : (∏ Q ∈ s, Q ^ e Q).Monic :=
+      monic_prod_of_monic s _ fun Q hQ ↦ (hT Q (Finset.mem_insert_of_mem hQ)).2.pow _
+    rw [Finset.prod_insert hPs, Finset.sum_insert hPs,
+      UniqueFactorizationMonoid.normalizedFactors_mul (pow_ne_zero _ hPi.ne_zero) hs_mon.ne_zero,
+      UniqueFactorizationMonoid.normalizedFactors_pow,
+      UniqueFactorizationMonoid.normalizedFactors_irreducible hPi, hPm.normalize_eq_self,
+      ih fun Q hQ ↦ hT Q (Finset.mem_insert_of_mem hQ)]
+
+private lemma count_sum_nsmul_singleton {α : Type*} [DecidableEq α] (T : Finset α)
+    (e : α → ℕ) (Q : α) :
+    (∑ P ∈ T, e P • ({P} : Multiset α)).count Q = if Q ∈ T then e Q else 0 := by
+  induction T using Finset.induction_on with
+  | empty => simp
+  | @insert P s hPs ih =>
+    rw [Finset.sum_insert hPs, Multiset.count_add, Multiset.count_nsmul,
+      Multiset.count_singleton, ih]
+    by_cases hQP : Q = P
+    · subst hQP; simp [hPs]
+    · simp [hQP, Finset.mem_insert]
+
+/-- **Squarefree indicator sieve via `polyMoebius`**: for every nonzero `f ∈ F[X]`,
+`∑ C ∈ (monicDivisors f).filter (fun C ↦ C ^ 2 ∣ f), polyMoebius C` equals `1` if
+`Squarefree f` and `0` otherwise. -/
+theorem sum_monicDivisors_sq_dvd_polyMoebius {f : F[X]} (hf : f ≠ 0)
+    [DecidablePred (fun C : F[X] ↦ C ^ 2 ∣ f)] [Decidable (Squarefree f)] :
+    ∑ C ∈ (monicDivisors f).filter (fun C ↦ C ^ 2 ∣ f), polyMoebius C =
+      if Squarefree f then 1 else 0 := by
+  classical
+  have h1 : ‹DecidablePred (fun C : F[X] ↦ C ^ 2 ∣ f)› =
+      fun C ↦ Classical.propDecidable (C ^ 2 ∣ f) := Subsingleton.elim _ _
+  have h2 : ‹Decidable (Squarefree f)› = Classical.propDecidable (Squarefree f) :=
+    Subsingleton.elim _ _
+  subst h1; subst h2
+  let M := UniqueFactorizationMonoid.normalizedFactors f
+  have hM_mem : ∀ P ∈ M.toFinset, Irreducible P ∧ P.Monic := fun P hP ↦
+    let h := (Polynomial.mem_normalizedFactors_iff hf).mp (Multiset.mem_toFinset.mp hP)
+    ⟨h.1, h.2.1⟩
+  let A : F[X] := ∏ P ∈ M.toFinset, P ^ (M.count P / 2)
+  have hA_mon : A.Monic :=
+    monic_prod_of_monic M.toFinset _ fun P hP ↦ (hM_mem P hP).2.pow _
+  have hA_nf : ∀ Q : F[X], (UniqueFactorizationMonoid.normalizedFactors A).count Q =
+      M.count Q / 2 := fun Q ↦ by
+    rw [normalizedFactors_finset_prod_pow M.toFinset hM_mem, count_sum_nsmul_singleton]
+    split_ifs with hQ
+    · rfl
+    · rw [Multiset.count_eq_zero.mpr (mt Multiset.mem_toFinset.mpr hQ)]
+  have hfilt : (monicDivisors f).filter (fun C ↦ C ^ 2 ∣ f) = monicDivisors A := by
+    ext C
+    rw [Finset.mem_filter, mem_monicDivisors_of_ne_zero hf,
+      mem_monicDivisors_of_ne_zero hA_mon.ne_zero]
+    refine ⟨fun ⟨⟨hCm, _⟩, hC2⟩ ↦ ⟨hCm, ?_⟩, fun ⟨hCm, hCA⟩ ↦ ?_⟩
+    · have hle := (UniqueFactorizationMonoid.dvd_iff_normalizedFactors_le_normalizedFactors
+        (pow_ne_zero 2 hCm.ne_zero) hf).mp hC2
+      rw [UniqueFactorizationMonoid.normalizedFactors_pow] at hle
+      refine (UniqueFactorizationMonoid.dvd_iff_normalizedFactors_le_normalizedFactors
+        hCm.ne_zero hA_mon.ne_zero).mpr (Multiset.le_iff_count.mpr fun Q ↦ ?_)
+      have hQ := Multiset.le_iff_count.mp hle Q
+      rw [Multiset.count_nsmul] at hQ
+      rw [hA_nf Q]; exact Nat.le_div_iff_mul_le zero_lt_two |>.mpr (by rw [mul_comm]; exact hQ)
+    · have hle := (UniqueFactorizationMonoid.dvd_iff_normalizedFactors_le_normalizedFactors
+        hCm.ne_zero hA_mon.ne_zero).mp hCA
+      have hC2 : C ^ 2 ∣ f :=
+        (UniqueFactorizationMonoid.dvd_iff_normalizedFactors_le_normalizedFactors
+          (pow_ne_zero 2 hCm.ne_zero) hf).mpr (Multiset.le_iff_count.mpr fun Q ↦ by
+            rw [UniqueFactorizationMonoid.normalizedFactors_pow, Multiset.count_nsmul]
+            have hQ := Multiset.le_iff_count.mp hle Q
+            rw [hA_nf Q] at hQ; exact (Nat.mul_le_mul_left 2 hQ).trans (Nat.mul_div_le _ 2))
+      exact ⟨⟨hCm, (dvd_pow_self C two_ne_zero).trans hC2⟩, hC2⟩
+  rw [hfilt, sum_monicDivisors_polyMoebius hA_mon.ne_zero]
+  have hdeg_iff : A.natDegree = 0 ↔ Squarefree f := by
+    rw [UniqueFactorizationMonoid.squarefree_iff_nodup_normalizedFactors hf,
+      Multiset.nodup_iff_count_le_one]
+    refine ⟨fun hdeg Q ↦ ?_, fun hle ↦ ?_⟩
+    · have hA1 : A = 1 := eq_one_of_monic_natDegree_zero hA_mon hdeg
+      have h0 := hA_nf Q; rw [hA1, UniqueFactorizationMonoid.normalizedFactors_one,
+        Multiset.count_zero] at h0
+      exact Nat.le_of_lt_succ (Nat.div_eq_zero_iff.mp h0.symm |>.resolve_left (by decide))
+    · have hnf0 : UniqueFactorizationMonoid.normalizedFactors A = 0 := by
+        ext Q; rw [hA_nf Q, Multiset.count_zero]
+        exact Nat.div_eq_of_lt (by have := hle Q; dsimp [M]; omega)
+      have hass : Associated (1 : F[X]) A := by
+        simpa [hnf0] using UniqueFactorizationMonoid.prod_normalizedFactors hA_mon.ne_zero
+      exact natDegree_eq_zero_of_isUnit (hass.isUnit_iff.mp isUnit_one)
+  by_cases hsf : Squarefree f
+  · simp [hsf, hdeg_iff.mpr hsf]
+  · simp [hsf, mt hdeg_iff.mp hsf]
+
 end DivisorInversion
 
 /-! ### 4. Degree-Slice Möbius Sums and Coprime Generating-Series Bound over Finite Fields -/
@@ -544,20 +654,80 @@ theorem monicOfDegreeFinset_eq_monicPolysOfNatDegree (n : ℕ) :
     monicOfDegreeFinset F n = monicPolysOfNatDegree F n := by
   ext f; rw [mem_monicOfDegreeFinset, mem_monicPolysOfNatDegree]
 
+private lemma sum_monicOfDegreeFinset_monicDivisors_pow {R : Type*} [Ring R]
+    (c w : F[X] → R) {d : ℕ} (hd : 1 ≤ d) (n : ℕ)
+    [∀ f : F[X], DecidablePred fun C : F[X] ↦ C ^ d ∣ f] :
+    ∑ f ∈ monicOfDegreeFinset F n,
+      ∑ C ∈ (monicDivisors f).filter (fun C ↦ C ^ d ∣ f), c C * w f =
+      ∑ k ∈ Finset.range (n / d + 1),
+        ∑ C ∈ monicOfDegreeFinset F k, c C *
+          ∑ M ∈ monicOfDegreeFinset F (n - d * k), w (C ^ d * M) := by
+  classical
+  have hlhs : (∑ f ∈ monicOfDegreeFinset F n,
+      ∑ C ∈ (monicDivisors f).filter (fun C ↦ C ^ d ∣ f), c C * w f) =
+      ∑ p ∈ (monicOfDegreeFinset F n).sigma
+        (fun f ↦ (monicDivisors f).filter (fun C ↦ C ^ d ∣ f)),
+        c p.2 * w p.1 := by
+    rw [Finset.sum_sigma]
+  have hrhs : (∑ k ∈ Finset.range (n / d + 1),
+      ∑ C ∈ monicOfDegreeFinset F k, c C *
+        ∑ M ∈ monicOfDegreeFinset F (n - d * k), w (C ^ d * M)) =
+      ∑ p ∈ (Finset.range (n / d + 1)).sigma
+        (fun k ↦ monicOfDegreeFinset F k ×ˢ monicOfDegreeFinset F (n - d * k)),
+        c p.2.1 * w (p.2.1 ^ d * p.2.2) := by
+    rw [Finset.sum_sigma]; refine Finset.sum_congr rfl fun k _ ↦ ?_
+    rw [Finset.sum_product]; refine Finset.sum_congr rfl fun C _ ↦ ?_
+    rw [Finset.mul_sum]
+  rw [hlhs, hrhs]
+  refine (Finset.sum_bij (fun p _ ↦ ⟨p.2.1 ^ d * p.2.2, p.2.1⟩) ?_ ?_ ?_ (fun _ _ ↦ rfl)).symm
+  · rintro ⟨k, C, M⟩ hp
+    simp only [Finset.mem_sigma, Finset.mem_range, Finset.mem_product,
+      mem_monicOfDegreeFinset, Finset.mem_filter] at hp ⊢
+    obtain ⟨hk, ⟨hCm, hCdeg⟩, ⟨hMm, hMdeg⟩⟩ := hp
+    have hfm : (C ^ d * M).Monic := (hCm.pow d).mul hMm
+    have hdk : d * k ≤ n :=
+      (Nat.mul_le_mul_left d (Nat.lt_succ_iff.mp hk)).trans (Nat.mul_div_le n d)
+    have hdeg : (C ^ d * M).natDegree = n := by
+      rw [(hCm.pow d).natDegree_mul hMm, hCm.natDegree_pow, hCdeg, hMdeg]; omega
+    exact ⟨⟨hfm, hdeg⟩,
+      (mem_monicDivisors_of_ne_zero hfm.ne_zero).mpr
+        ⟨hCm, (dvd_pow_self C (by omega)).trans (dvd_mul_right _ _)⟩,
+      dvd_mul_right _ _⟩
+  · rintro ⟨k₁, C₁, M₁⟩ hp₁ ⟨k₂, C₂, M₂⟩ hp₂ heq
+    obtain ⟨hmul, rfl⟩ := Sigma.mk.injEq _ _ _ _ ▸ heq
+    simp only [Finset.mem_sigma, Finset.mem_product, mem_monicOfDegreeFinset] at hp₁ hp₂
+    obtain rfl : k₁ = k₂ := hp₁.2.1.2.symm.trans hp₂.2.1.2
+    obtain rfl : M₁ = M₂ := mul_left_cancel₀ (pow_ne_zero d hp₁.2.1.1.ne_zero) hmul; rfl
+  · rintro ⟨f, C⟩ hfC
+    simp only [Finset.mem_sigma, mem_monicOfDegreeFinset, Finset.mem_filter] at hfC
+    obtain ⟨⟨hfm, hfdeg⟩, hCdiv, ⟨M, hMC⟩⟩ := hfC
+    obtain ⟨hCm, _⟩ := (mem_monicDivisors_of_ne_zero hfm.ne_zero).mp hCdiv
+    have hMm : M.Monic := monic_of_mul_monic_left (hCm.pow d) (hMC ▸ hfm)
+    have hdeg_add : d * C.natDegree + M.natDegree = n := by
+      rw [← hCm.natDegree_pow, ← (hCm.pow d).natDegree_mul hMm, ← hMC, hfdeg]
+    have hk : C.natDegree < n / d + 1 :=
+      Nat.lt_succ_iff.mpr ((Nat.le_div_iff_mul_le hd).mpr (by rw [mul_comm]; omega))
+    refine ⟨⟨C.natDegree, C, M⟩, ?_, ?_⟩
+    · simp only [Finset.mem_sigma, Finset.mem_range, Finset.mem_product,
+        mem_monicOfDegreeFinset]
+      exact ⟨hk, ⟨hCm, trivial⟩, ⟨hMm, by omega⟩⟩
+    · ext <;> simp [hMC]
+
 private lemma sum_degree_slice_polyMoebius_convolution (n : ℕ) :
     ∑ j ∈ Finset.range (n + 1),
       (∑ g ∈ monicOfDegreeFinset F j, polyMoebius g) * (Fintype.card F : ℤ) ^ (n - j) =
       if n = 0 then 1 else 0 := by
   classical
-  have hlhs : ∑ j ∈ Finset.range (n + 1),
-      (∑ g ∈ monicOfDegreeFinset F j, polyMoebius g) * (Fintype.card F : ℤ) ^ (n - j) =
-      ∑ p ∈ (Finset.range (n + 1)).sigma
-        (fun j ↦ monicOfDegreeFinset F j ×ˢ monicOfDegreeFinset F (n - j)), polyMoebius p.2.1 := by
-    rw [Finset.sum_sigma]; refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [Finset.sum_product]
-    simp_rw [Finset.sum_const, card_monicOfDegreeFinset, Int.nsmul_eq_mul, Nat.cast_pow]
-    rw [← Finset.mul_sum, mul_comm]
-  have hrhs : ∑ f ∈ monicOfDegreeFinset F n, ∑ g ∈ monicDivisors f, polyMoebius g =
+  have hconv := sum_monicOfDegreeFinset_monicDivisors_pow (F := F) polyMoebius (fun _ ↦ 1) le_rfl n
+  simp only [mul_one, one_mul, Nat.div_one] at hconv
+  have hfilt : ∑ f ∈ monicOfDegreeFinset F n,
+      ∑ C ∈ (monicDivisors f).filter (fun C ↦ C ^ 1 ∣ f), polyMoebius C =
+        ∑ f ∈ monicOfDegreeFinset F n, ∑ C ∈ monicDivisors f, polyMoebius C := by
+    refine Finset.sum_congr rfl fun f hf ↦ ?_
+    refine Finset.sum_congr (Finset.filter_true_of_mem fun C hC ↦ ?_) fun _ _ ↦ rfl
+    rw [pow_one]
+    exact ((mem_monicDivisors_of_ne_zero (mem_monicOfDegreeFinset.mp hf).1.ne_zero).mp hC).2
+  have hrhs : ∑ f ∈ monicOfDegreeFinset F n, ∑ C ∈ monicDivisors f, polyMoebius C =
       if n = 0 then 1 else 0 := by
     rw [Finset.sum_congr rfl fun f hf ↦ by
       obtain ⟨hfm, hdeg⟩ := mem_monicOfDegreeFinset.mp hf
@@ -565,29 +735,43 @@ private lemma sum_degree_slice_polyMoebius_convolution (n : ℕ) :
     by_cases hn0 : n = 0
     · rw [hn0, monicOfDegreeFinset_zero, Finset.sum_singleton]
     · rw [ite_eq_right hn0, Finset.sum_const_zero]
-  rw [hlhs, ← hrhs, ← Finset.sum_sigma (monicOfDegreeFinset F n) monicDivisors
-    (fun p ↦ polyMoebius p.2)]
-  refine Finset.sum_bij (fun p _ ↦ ⟨p.2.1 * p.2.2, p.2.1⟩) ?_ ?_ ?_ (fun _ _ ↦ rfl)
-  · rintro ⟨j, g, h⟩ hp
-    simp only [Finset.mem_sigma, Finset.mem_range, Finset.mem_product,
-      mem_monicOfDegreeFinset] at hp ⊢
-    have hghm : (g * h).Monic := hp.2.1.1.mul hp.2.2.1
-    refine ⟨⟨hghm, ?_⟩,
-      (mem_monicDivisors_of_ne_zero hghm.ne_zero).mpr ⟨hp.2.1.1, dvd_mul_right g h⟩⟩
-    rw [hp.2.1.1.natDegree_mul hp.2.2.1, hp.2.1.2, hp.2.2.2]; omega
-  · rintro ⟨j₁, g₁, h₁⟩ hp₁ ⟨j₂, g₂, h₂⟩ hp₂ heq
-    obtain ⟨hmul, rfl⟩ := Sigma.mk.injEq _ _ _ _ ▸ heq
-    simp only [Finset.mem_sigma, Finset.mem_product, mem_monicOfDegreeFinset] at hp₁ hp₂
-    obtain rfl : j₁ = j₂ := hp₁.2.1.2.symm.trans hp₂.2.1.2
-    obtain rfl : h₁ = h₂ := mul_left_cancel₀ hp₁.2.1.1.ne_zero hmul; rfl
-  · rintro ⟨f, g⟩ hfg
-    simp only [Finset.mem_sigma, mem_monicOfDegreeFinset] at hfg
-    obtain ⟨hgm, ⟨h, rfl⟩⟩ := (mem_monicDivisors_of_ne_zero hfg.1.1.ne_zero).mp hfg.2
-    have hhm : h.Monic := monic_of_mul_monic_left hgm hfg.1.1
-    have hdeg_add : g.natDegree + h.natDegree = n := by rw [← hgm.natDegree_mul hhm, hfg.1.2]
-    refine ⟨⟨g.natDegree, g, h⟩, ?_, rfl⟩
-    simp only [Finset.mem_sigma, Finset.mem_range, Finset.mem_product, mem_monicOfDegreeFinset]
-    exact ⟨by omega, ⟨hgm, trivial⟩, ⟨hhm, by omega⟩⟩
+  rw [← hrhs, ← hfilt, hconv]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  simp_rw [Finset.sum_const, card_monicOfDegreeFinset, Int.nsmul_eq_mul, mul_one, Nat.cast_pow,
+    ← Finset.sum_mul]
+
+/-- **Squarefree degree-slice sieve**: for any ring `R`, weight `w : F[X] → R`, and `n : ℕ`,
+summing `w` over squarefree monic polynomials of degree `n` expands via `polyMoebius` as
+`∑ k ≤ n / 2, ∑ deg C = k, μ(C) * ∑ deg M = n - 2k, w (C ^ 2 * M)`. -/
+theorem sum_monicOfDegreeFinset_if_squarefree {R : Type*} [Ring R] (w : F[X] → R) (n : ℕ)
+    [DecidablePred fun f : F[X] ↦ Squarefree f] :
+    (∑ f ∈ monicOfDegreeFinset F n, if Squarefree f then w f else 0) =
+      ∑ k ∈ Finset.range (n / 2 + 1),
+        ∑ C ∈ monicOfDegreeFinset F k, (polyMoebius C : R) *
+          ∑ M ∈ monicOfDegreeFinset F (n - 2 * k), w (C ^ 2 * M) := by
+  classical
+  have hdec : ‹DecidablePred fun f : F[X] ↦ Squarefree f› =
+      fun f ↦ Classical.propDecidable (Squarefree f) := funext fun _ ↦ Subsingleton.elim _ _
+  subst hdec
+  rw [← sum_monicOfDegreeFinset_monicDivisors_pow (F := F)
+    (fun C ↦ (polyMoebius C : R)) w (by decide : 1 ≤ 2) n]
+  refine Finset.sum_congr rfl fun f hf ↦ ?_
+  have hfm := (mem_monicOfDegreeFinset.mp hf).1
+  rw [← Finset.sum_mul, ← Int.cast_sum, sum_monicDivisors_sq_dvd_polyMoebius hfm.ne_zero]
+  split_ifs <;> simp
+
+/-- **Unweighted squarefree degree-slice sieve**:
+`∑ f ∈ monicOfDegreeFinset F n, (if Squarefree f then 1 else 0)` equals
+`∑ k ≤ n / 2, (∑ C ∈ monicOfDegreeFinset F k, polyMoebius C) * |F| ^ (n - 2 * k)`. -/
+theorem sum_monicOfDegreeFinset_squarefree_indicator (n : ℕ)
+    [DecidablePred fun f : F[X] ↦ Squarefree f] :
+    (∑ f ∈ monicOfDegreeFinset F n, if Squarefree f then (1 : ℤ) else 0) =
+      ∑ k ∈ Finset.range (n / 2 + 1),
+        (∑ C ∈ monicOfDegreeFinset F k, polyMoebius C) * (Fintype.card F : ℤ) ^ (n - 2 * k) := by
+  rw [sum_monicOfDegreeFinset_if_squarefree (F := F) (fun _ ↦ (1 : ℤ)) n]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  simp_rw [Finset.sum_const, card_monicOfDegreeFinset, Int.nsmul_eq_mul, mul_one, Nat.cast_pow,
+    Int.cast_id, ← Finset.sum_mul]
 
 private noncomputable def filteredMoebiusSeries (T : Finset F[X]) : PowerSeries ℤ := by
   classical exact PowerSeries.mk fun n ↦
@@ -638,6 +822,38 @@ theorem sum_monicOfDegreeFinset_polyMoebius_of_two_le {n : ℕ} (hn : 2 ≤ n) :
   have h := congrArg (PowerSeries.coeff (m + 2)) (filteredMoebiusSeries_empty (F := F))
   rw [coeff_filteredMoebiusSeries, map_sub, PowerSeries.coeff_one, PowerSeries.coeff_C_mul,
     PowerSeries.coeff_X] at h; simpa using h
+
+/-- **Squarefree degree-slice count via Möbius degree-slice sums**:
+`((monicOfDegreeFinset F n).filter Squarefree).card` equals `1` at `n = 0`, `|F|` at `n = 1`,
+and `|F| ^ (n - 1) * (|F| - 1)` for `n ≥ 2`. -/
+theorem card_monicOfDegreeFinset_filter_squarefree (n : ℕ)
+    [DecidablePred fun f : F[X] ↦ Squarefree f] :
+    (((monicOfDegreeFinset F n).filter Squarefree).card : ℤ) =
+      if n = 0 then 1
+      else if n = 1 then (Fintype.card F : ℤ)
+      else (Fintype.card F : ℤ) ^ (n - 1) * ((Fintype.card F : ℤ) - 1) := by
+  classical
+  have hdec : ‹DecidablePred fun f : F[X] ↦ Squarefree f› =
+      fun f ↦ Classical.propDecidable (Squarefree f) := funext fun _ ↦ Subsingleton.elim _ _
+  subst hdec
+  rw [← Finset.sum_boole (s := monicOfDegreeFinset F n) (p := Squarefree)]
+  change (∑ f ∈ monicOfDegreeFinset F n, if Squarefree f then (1 : ℤ) else 0) = _
+  rw [sum_monicOfDegreeFinset_squarefree_indicator (F := F) n]
+  rcases n with _ | _ | m
+  · simp
+  · simp
+  · have hsplit : Finset.range ((m + 2) / 2 + 1) =
+        insert 0 (insert 1 ((Finset.range ((m + 2) / 2 + 1)).filter (2 ≤ ·))) := by
+      ext k; simp only [Finset.mem_insert, Finset.mem_filter, Finset.mem_range]; omega
+    have hrest : ∑ k ∈ (Finset.range ((m + 2) / 2 + 1)).filter (2 ≤ ·),
+        (∑ C ∈ monicOfDegreeFinset F k, polyMoebius C) *
+          (Fintype.card F : ℤ) ^ (m + 2 - 2 * k) = 0 :=
+      Finset.sum_eq_zero fun k hk ↦ by
+        rw [sum_monicOfDegreeFinset_polyMoebius_of_two_le (Finset.mem_filter.mp hk).2, zero_mul]
+    rw [hsplit, Finset.sum_insert (by simp), Finset.sum_insert (by simp), hrest, add_zero,
+      sum_monicOfDegreeFinset_polyMoebius_zero, sum_monicOfDegreeFinset_polyMoebius_one]
+    simp [show m + 2 - 2 = m by omega, show m + 2 - 1 = m + 1 by omega, pow_succ]
+    ring
 
 private lemma one_sub_X_pow_mul_filteredMoebiusSeries_insert [DecidableEq F[X]]
     {T : Finset F[X]} {P : F[X]} (hPT : P ∉ T)

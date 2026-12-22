@@ -76,16 +76,16 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] (p q : ℙ
 /-- Scale-invariant Fubini–Study cosine `‖⟪x, y⟫_ℂ‖ / (‖x‖ * ‖y‖)` on `ℙ ℂ E`. -/
 noncomputable def fubiniStudyCos : ℝ :=
   Projectivization.lift
-    (fun x ↦ Projectivization.lift (fun y ↦ ‖inner ℂ x.1 y.1‖ / (‖x.1‖ * ‖y.1‖))
+    (fun x ↦ Projectivization.lift (fun y ↦ ‖inner ℂ x.val y.val‖ / (‖x.val‖ * ‖y.val‖))
       (fun a b t ht ↦ by
-        have ht0 : t ≠ 0 := by rintro rfl; exact a.2 (by simpa using ht)
-        change ‖inner ℂ x.1 a.1‖ / (‖x.1‖ * ‖a.1‖) = _
-        rw [ht, inner_smul_right, norm_mul, norm_smul, ← mul_assoc, mul_comm ‖x.1‖ ‖t‖,
+        have ht0 : t ≠ 0 := by rintro rfl; exact a.property (by simpa using ht)
+        change ‖inner ℂ x.val a.val‖ / (‖x.val‖ * ‖a.val‖) = _
+        rw [ht, inner_smul_right, norm_mul, norm_smul, ← mul_assoc, mul_comm ‖x.val‖ ‖t‖,
           mul_assoc, mul_div_mul_left _ _ (norm_ne_zero_iff.mpr ht0)]) q)
     (fun a b t ht ↦ by
-      have ht0 : t ≠ 0 := by rintro rfl; exact a.2 (by simpa using ht)
+      have ht0 : t ≠ 0 := by rintro rfl; exact a.property (by simpa using ht)
       induction q using Projectivization.ind with | h y hy =>
-      simp only [Projectivization.lift_mk]; change ‖inner ℂ a.1 y‖ / (‖a.1‖ * ‖y‖) = _
+      simp only [Projectivization.lift_mk]; change ‖inner ℂ a.val y‖ / (‖a.val‖ * ‖y‖) = _
       rw [ht, inner_smul_left, norm_mul, RCLike.norm_conj, norm_smul, mul_assoc,
         mul_div_mul_left _ _ (norm_ne_zero_iff.mpr ht0)]) p
 
@@ -657,12 +657,12 @@ theorem welch_second_bound (hn : 0 < n) {x : Fin m → EuclideanSpace ℂ (Fin n
 private lemma sum_finset_fubiniStudyCos_pow (S : Finset (ℙ ℂ (EuclideanSpace ℂ (Fin n))))
     (k : ℕ) (e : Fin S.card ≃ S) :
     (∑ p ∈ S, ∑ q ∈ S, fubiniStudyCos p q ^ k) =
-      ∑ i : Fin S.card, ∑ j : Fin S.card, ‖inner ℂ (e i).1.unitRep (e j).1.unitRep‖ ^ k := by
+      ∑ i : Fin S.card, ∑ j : Fin S.card, ‖inner ℂ (e i).val.unitRep (e j).val.unitRep‖ ^ k := by
   rw [← Finset.sum_attach S]
-  refine (e.sum_comp (fun p : S ↦ ∑ q ∈ S, fubiniStudyCos p.1 q ^ k)).symm.trans ?_
+  refine (e.sum_comp (fun p : S ↦ ∑ q ∈ S, fubiniStudyCos p.val q ^ k)).symm.trans ?_
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [← Finset.sum_attach S]
-  refine (e.sum_comp (fun q : S ↦ fubiniStudyCos (e i).1 q.1 ^ k)).symm.trans ?_
+  refine (e.sum_comp (fun q : S ↦ fubiniStudyCos (e i).val q.val ^ k)).symm.trans ?_
   exact Finset.sum_congr rfl fun j _ ↦ by rw [fubiniStudyCos_eq_norm_inner_unitRep]
 
 /-- **First Welch bound on `ℙ ℂ (EuclideanSpace ℂ (Fin n))`**: for `0 < n` and any finite set `S`
@@ -671,7 +671,7 @@ theorem welch_first_bound_finset (hn : 0 < n) (S : Finset (ℙ ℂ (EuclideanSpa
     (S.card : ℝ) ^ 2 / (n : ℝ) ≤ ∑ p ∈ S, ∑ q ∈ S, fubiniStudyCos p q ^ 2 := by
   let e : Fin S.card ≃ S := S.equivFin.symm
   rw [sum_finset_fubiniStudyCos_pow S 2 e]
-  exact welch_first_bound hn (fun i ↦ (e i).1.norm_unitRep)
+  exact welch_first_bound hn (fun i ↦ (e i).val.norm_unitRep)
 
 /-- **Second Welch bound on `ℙ ℂ (EuclideanSpace ℂ (Fin n))`**: for `0 < n` and any finite set `S`
 of projective lines, `2 * S.card^2 / (n * (n + 1)) ≤ ∑_{p ∈ S} ∑_{q ∈ S} fubiniStudyCos p q ^ 4`. -/
@@ -680,7 +680,7 @@ theorem welch_second_bound_finset (hn : 0 < n) (S : Finset (ℙ ℂ (EuclideanSp
       ∑ p ∈ S, ∑ q ∈ S, fubiniStudyCos p q ^ 4 := by
   let e : Fin S.card ≃ S := S.equivFin.symm
   rw [sum_finset_fubiniStudyCos_pow S 4 e]
-  exact welch_second_bound hn (fun i ↦ (e i).1.norm_unitRep)
+  exact welch_second_bound hn (fun i ↦ (e i).val.norm_unitRep)
 
 namespace IsComplexEquiangularConfiguration
 
@@ -784,10 +784,11 @@ end IsComplexEquiangularConfiguration
 private lemma isComplexEquiangularConfiguration_unitRep_of_isEquiangularWith {α : ℝ}
     {S : Finset (ℙ ℂ (EuclideanSpace ℂ (Fin n)))} (hS : IsEquiangularWith α S)
     (e : Fin m ≃ S) :
-    IsComplexEquiangularConfiguration n m (α ^ 2) (fun i ↦ (e i).1.unitRep) := by
-  refine ⟨fun i ↦ (e i).1.norm_unitRep, fun i j hij ↦ ?_⟩
+    IsComplexEquiangularConfiguration n m (α ^ 2) (fun i ↦ (e i).val.unitRep) := by
+  refine ⟨fun i ↦ (e i).val.norm_unitRep, fun i j hij ↦ ?_⟩
   rw [← fubiniStudyCos_eq_norm_inner_unitRep,
-    hS (e i).1 (e i).2 (e j).1 (e j).2 (Subtype.coe_ne_coe.mpr (e.injective.ne hij))]
+    hS (e i).val (e i).property (e j).val (e j).property (Subtype.coe_ne_coe.mpr
+      (e.injective.ne hij))]
 
 private lemma subsingleton_projectivization_fin_one :
     Subsingleton (ℙ ℂ (EuclideanSpace ℂ (Fin 1))) := by
@@ -1029,10 +1030,10 @@ end IsComplexEquiangularConfiguration
 private lemma isComplexEquiangularConfiguration_unitRep_of_card_eq_sq {n : ℕ} (hn : 1 ≤ n)
     {S : Finset (ℙ ℂ (EuclideanSpace ℂ (Fin n)))} (hS : IsEquiangular S) (hcard : S.card = n ^ 2) :
     IsComplexEquiangularConfiguration n (n ^ 2) (1 / ((n : ℝ) + 1))
-      (fun i ↦ ((S.equivFinOfCardEq hcard).symm i).1.unitRep) := by
+      (fun i ↦ ((S.equivFinOfCardEq hcard).symm i).val.unitRep) := by
   let e : Fin (n ^ 2) ≃ S := (S.equivFinOfCardEq hcard).symm
   rcases eq_or_ne n 1 with rfl | hn1
-  · exact ⟨fun i ↦ (e i).1.norm_unitRep,
+  · exact ⟨fun i ↦ (e i).val.norm_unitRep,
       fun i j hij ↦ False.elim (hij (Fin.ext (by omega)))⟩
   · obtain ⟨α, hα⟩ := hS
     have hα_eq := hα.eq_one_div_sqrt_add_one (by omega) hcard
@@ -1045,14 +1046,14 @@ private lemma sum_finset_fubiniStudyCos_pow_of_card_eq {n m : ℕ}
     {S : Finset (ℙ ℂ (EuclideanSpace ℂ (Fin n)))} (hcard : S.card = m) (k : ℕ) :
     (∑ p ∈ S, ∑ q ∈ S, fubiniStudyCos p q ^ k) =
       ∑ i : Fin m, ∑ j : Fin m,
-        ‖inner ℂ (((S.equivFinOfCardEq hcard).symm i).1.unitRep)
-          (((S.equivFinOfCardEq hcard).symm j).1.unitRep)‖ ^ k := by
+        ‖inner ℂ (((S.equivFinOfCardEq hcard).symm i).val.unitRep)
+          (((S.equivFinOfCardEq hcard).symm j).val.unitRep)‖ ^ k := by
   let e : Fin m ≃ S := (S.equivFinOfCardEq hcard).symm
   let eqv : Fin S.card ≃ Fin m := (Fin.castOrderIso hcard).toEquiv
   rw [sum_finset_fubiniStudyCos_pow S k (eqv.trans e)]
   exact (Finset.sum_congr rfl fun i _ ↦ eqv.sum_comp
-    (fun j ↦ ‖inner ℂ (e (eqv i)).1.unitRep (e j).1.unitRep‖ ^ k)).trans
-    (eqv.sum_comp fun i ↦ ∑ j : Fin m, ‖inner ℂ (e i).1.unitRep (e j).1.unitRep‖ ^ k)
+    (fun j ↦ ‖inner ℂ (e (eqv i)).val.unitRep (e j).val.unitRep‖ ^ k)).trans
+    (eqv.sum_comp fun i ↦ ∑ j : Fin m, ‖inner ℂ (e i).val.unitRep (e j).val.unitRep‖ ^ k)
 
 /-- Every equiangular family `S` of `n ^ 2` lines in `ℙ ℂ (EuclideanSpace ℂ (Fin n))` (`1 ≤ n`) is
 a complex projective `1`-design. -/
@@ -1077,7 +1078,7 @@ theorem isEquiangular_and_isProjectiveTwoDesign_iff_card_eq_sq {n : ℕ} (hn : 1
     · obtain ⟨α, hα⟩ := hS
       let e : Fin S.card ≃ S := S.equivFin.symm
       have hx := isComplexEquiangularConfiguration_unitRep_of_isEquiangularWith hα e
-      have hdes_vec : IsComplexProjectiveTwoDesign n S.card (fun i ↦ (e i).1.unitRep) := by
+      have hdes_vec : IsComplexProjectiveTwoDesign n S.card (fun i ↦ (e i).val.unitRep) := by
         refine ⟨Finset.card_pos.mpr hdes.1, hdes.2.1, hx.norm_eq_one, ?_⟩
         rw [← sum_finset_fubiniStudyCos_pow S 4 e]; exact hdes.2.2
       exact le_antisymm (IsEquiangular.card_le_sq ⟨α, hα⟩)

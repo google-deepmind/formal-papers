@@ -89,6 +89,8 @@ This module develops the metric and restriction theory of generalized and binary
   North-Holland, 1977, `ISBN 0-444-85193-3`.
 * W. Cary Huffman and Vera Pless, *Fundamentals of Error-Correcting Codes*, Cambridge University
   Press, 2003, `ISBN 978-0-521-78280-7`.
+* Hao Chen, *Coordinate-ordering-free Upper Bounds for Linear Insertion-Deletion Codes*,
+  arXiv:2106.10782 (2021) (source licensed under CC0 1.0).
 
 ## Tags
 
@@ -347,16 +349,16 @@ theorem mem_reedMullerCode_succ_iff {F : Type*} [Field F] [Fintype F]
 /-- The canonical affine subcube of `Fin m → F` obtained by fixing the first `min u m`
 coordinates to `1`: `rmSubcube F u m = {x | ∀ j : Fin m, j.1 < u → x j = 1}`. -/
 def rmSubcube (F : Type*) [One F] (u m : ℕ) : Set (Fin m → F) :=
-  {x | ∀ j : Fin m, j.1 < u → x j = 1}
+  {x | ∀ j : Fin m, j.val < u → x j = 1}
 
 /-- Definitional characterization of `InformationTheory.Coding.rmSubcube`. -/
 theorem rmSubcube_def (F : Type*) [One F] (u m : ℕ) :
-    rmSubcube F u m = {x | ∀ j : Fin m, j.1 < u → x j = 1} := by
+    rmSubcube F u m = {x | ∀ j : Fin m, j.val < u → x j = 1} := by
   rfl
 
 @[simp, grind =]
 theorem mem_rmSubcube_iff {F : Type*} [One F] {u m : ℕ} {x : Fin m → F} :
-    x ∈ rmSubcube F u m ↔ ∀ j : Fin m, j.1 < u → x j = 1 := by
+    x ∈ rmSubcube F u m ↔ ∀ j : Fin m, j.val < u → x j = 1 := by
   rfl
 
 /-- Coordinate parametrization `(Fin (m - u) → F) ≃ ↥(rmSubcube F u m)` for `u ≤ m`,
@@ -364,50 +366,50 @@ prepending `1` on the first `u` coordinates. -/
 def rmSubcubeEquiv (F : Type*) [One F] {u m : ℕ} (hum : u ≤ m) :
     (Fin (m - u) → F) ≃ ↥(rmSubcube F u m) where
   toFun y :=
-    ⟨fun j : Fin m ↦ if h : j.1 < u then 1 else y ⟨j.1 - u, by omega⟩,
+    ⟨fun j : Fin m ↦ if h : j.val < u then 1 else y ⟨j.val - u, by omega⟩,
       mem_rmSubcube_iff.mpr fun j hj ↦ by simp [hj]⟩
-  invFun x t := x.1 ⟨u + t.1, by omega⟩
+  invFun x t := x.val ⟨u + t.val, by omega⟩
   left_inv y := by
     ext t
-    have hnot : ¬ u + t.1 < u := by omega
+    have hnot : ¬ u + t.val < u := by omega
     simp [hnot]
   right_inv x := by
     ext j
-    by_cases hj : j.1 < u
-    · simp [hj, mem_rmSubcube_iff.mp x.2 j hj]
+    by_cases hj : j.val < u
+    · simp [hj, mem_rmSubcube_iff.mp x.property j hj]
     · simp only [hj, ↓reduceDIte]
-      exact congrArg x.1 (Fin.ext (by dsimp; omega))
+      exact congrArg x.val (Fin.ext (by dsimp; omega))
 
 /-- Definitional formula for `InformationTheory.Coding.rmSubcubeEquiv`. -/
 theorem rmSubcubeEquiv_def (F : Type*) [One F] {u m : ℕ} (hum : u ≤ m) :
     rmSubcubeEquiv F hum =
       { toFun := fun y ↦
-          ⟨fun j : Fin m ↦ if h : j.1 < u then 1 else y ⟨j.1 - u, by omega⟩,
+          ⟨fun j : Fin m ↦ if h : j.val < u then 1 else y ⟨j.val - u, by omega⟩,
             mem_rmSubcube_iff.mpr fun j hj ↦ by simp [hj]⟩
-        invFun := fun x t ↦ x.1 ⟨u + t.1, by omega⟩
+        invFun := fun x t ↦ x.val ⟨u + t.val, by omega⟩
         left_inv := fun y ↦ by
           ext t
-          have hnot : ¬ u + t.1 < u := by omega
+          have hnot : ¬ u + t.val < u := by omega
           simp [hnot]
         right_inv := fun x ↦ by
           ext j
-          by_cases hj : j.1 < u
-          · simp [hj, mem_rmSubcube_iff.mp x.2 j hj]
+          by_cases hj : j.val < u
+          · simp [hj, mem_rmSubcube_iff.mp x.property j hj]
           · simp only [hj, ↓reduceDIte]
-            exact congrArg x.1 (Fin.ext (by dsimp; omega)) } := by
+            exact congrArg x.val (Fin.ext (by dsimp; omega)) } := by
   rfl
 
 @[simp, grind =]
 theorem rmSubcubeEquiv_apply (F : Type*) [One F] {u m : ℕ} (hum : u ≤ m)
     (y : Fin (m - u) → F) (j : Fin m) :
     ((rmSubcubeEquiv F hum y : ↥(rmSubcube F u m)) : Fin m → F) j =
-      if h : j.1 < u then 1 else y ⟨j.1 - u, by omega⟩ := by
+      if h : j.val < u then 1 else y ⟨j.val - u, by omega⟩ := by
   rfl
 
 @[simp, grind =]
 theorem rmSubcubeEquiv_symm_apply (F : Type*) [One F] {u m : ℕ} (hum : u ≤ m)
     (x : ↥(rmSubcube F u m)) (t : Fin (m - u)) :
-    (rmSubcubeEquiv F hum).symm x t = x.1 ⟨u + t.1, by omega⟩ := by
+    (rmSubcubeEquiv F hum).symm x t = x.val ⟨u + t.val, by omega⟩ := by
   rfl
 
 /-- Over a binary finite field ($|F| = 2$), the canonical subcube `rmSubcube F u m` has
@@ -422,17 +424,17 @@ theorem card_rmSubcube {F : Type*} [Field F] [Fintype F] (hF : Fintype.card F = 
 as the ordered product of `if j.1 < u then x j else 1` over `j : Fin m`. Over a commutative
 semiring this equals `∏ j : Fin m, if j.1 < u then x j else 1`. -/
 def rmSubcubeIndicator (F : Type*) [Semiring F] (u m : ℕ) : (Fin m → F) → F :=
-  fun x ↦ ((List.finRange m).map fun j ↦ if j.1 < u then x j else 1).prod
+  fun x ↦ ((List.finRange m).map fun j ↦ if j.val < u then x j else 1).prod
 
 /-- Definitional formula for `InformationTheory.Coding.rmSubcubeIndicator`. -/
 theorem rmSubcubeIndicator_def (F : Type*) [Semiring F] (u m : ℕ) :
     rmSubcubeIndicator F u m =
-      fun x ↦ ((List.finRange m).map fun j ↦ if j.1 < u then x j else 1).prod := by
+      fun x ↦ ((List.finRange m).map fun j ↦ if j.val < u then x j else 1).prod := by
   rfl
 
 @[simp, grind =]
 theorem rmSubcubeIndicator_apply (F : Type*) [CommSemiring F] (u m : ℕ) (x : Fin m → F) :
-    rmSubcubeIndicator F u m x = ∏ j : Fin m, if j.1 < u then x j else 1 := by
+    rmSubcubeIndicator F u m x = ∏ j : Fin m, if j.val < u then x j else 1 := by
   rw [rmSubcubeIndicator, Fin.prod_univ_def]
 
 /-- Over any nontrivial semiring $F$, `rmSubcubeIndicator F u m` is nonzero (attaining `1` at the
@@ -451,7 +453,7 @@ theorem rmSubcubeIndicator_ne_zero (F : Type*) [Semiring F] [Nontrivial F] (u m 
 `reedMullerCode F (u : ℤ) m`. -/
 theorem rmSubcubeIndicator_mem_reedMullerCode (F : Type*) [Field F] [Fintype F] (u m : ℕ) :
     rmSubcubeIndicator F u m ∈ reedMullerCode F (u : ℤ) m := by
-  let i : Fin m → ℕ := fun j ↦ if j.1 < u then 1 else 0
+  let i : Fin m → ℕ := fun j ↦ if j.val < u then 1 else 0
   have heq : rmSubcubeIndicator F u m = monomialFun F i := by
     ext x
     rw [rmSubcubeIndicator_apply, monomialFun_apply]
@@ -465,12 +467,12 @@ theorem rmSubcubeIndicator_mem_reedMullerCode (F : Type*) [Field F] [Fintype F] 
     split_ifs <;> omega
   · rw [← Nat.cast_sum]
     refine Int.ofNat_le.mpr ?_
-    have hcard : ∑ j : Fin m, i j = #(Finset.univ.filter fun j : Fin m ↦ j.1 < u) := by
+    have hcard : ∑ j : Fin m, i j = #(Finset.univ.filter fun j : Fin m ↦ j.val < u) := by
       rw [Finset.card_filter]
     rw [hcard]
     calc
-      #(Finset.univ.filter fun j : Fin m ↦ j.1 < u)
-        = #((Finset.univ.filter fun j : Fin m ↦ j.1 < u).image Fin.val) :=
+      #(Finset.univ.filter fun j : Fin m ↦ j.val < u)
+        = #((Finset.univ.filter fun j : Fin m ↦ j.val < u).image Fin.val) :=
           (Finset.card_image_of_injective _ Fin.val_injective).symm
       _ ≤ #(Finset.range u) := Finset.card_le_card fun k hk ↦ by
           rcases Finset.mem_image.mp hk with ⟨j, hj, rfl⟩
@@ -491,7 +493,7 @@ theorem support_rmSubcubeIndicator {F : Type*} [Field F] [Fintype F]
     · exact absurd hz hxj
     · exact h1
   · intro hx j _
-    by_cases hj : j.1 < u
+    by_cases hj : j.val < u
     · simp [hj, hx j hj]
     · simp [hj]
 
@@ -633,11 +635,11 @@ end PlotkinAndSubcube
 section SubcubePuncturing
 
 private def tailIndexEquiv {u m : ℕ} (hum : u ≤ m) :
-    Fin (m - u) ≃ {j : Fin m // ¬ j.1 < u} where
-  toFun k := ⟨⟨u + k.1, by omega⟩, by simp⟩
-  invFun j := ⟨j.1.1 - u, by omega⟩
+    Fin (m - u) ≃ {j : Fin m // ¬ j.val < u} where
+  toFun k := ⟨⟨u + k.val, by omega⟩, by simp⟩
+  invFun j := ⟨j.val.val - u, by omega⟩
   left_inv k := Fin.ext (by simp)
-  right_inv j := Subtype.ext (Fin.ext (by have _hj := Nat.le_of_not_lt j.2; dsimp; omega))
+  right_inv j := Subtype.ext (Fin.ext (by have _hj := Nat.le_of_not_lt j.property; dsimp; omega))
 
 /-- **Subcube puncturing theorem**: over any finite field $F$, for $u \le m$, puncturing
 `reedMullerCode F (u : ℤ) m` to the canonical subcube `rmSubcube F u m` and reindexing along
@@ -651,44 +653,44 @@ theorem reindex_puncture_reedMullerCode_rmSubcube (F : Type*) [Field F] [Fintype
       y ∈ reindex (puncture (reedMullerCode F (u : ℤ) m) (rmSubcube F u m))
           (rmSubcubeEquiv F hum) ↔
         ∃ f ∈ reedMullerCode F (u : ℤ) m,
-          ∀ t : Fin (m - u) → F, f (rmSubcubeEquiv F hum t).1 = y t := by
+          ∀ t : Fin (m - u) → F, f (rmSubcubeEquiv F hum t).val = y t := by
     rw [mem_reindex]
     simp only [mem_puncture]
     constructor
     · rintro ⟨z, ⟨f, hf, hfz⟩, hzy⟩
       exact ⟨f, hf, fun t ↦ (hfz (rmSubcubeEquiv F hum t)).trans (hzy t)⟩
     · rintro ⟨f, hf, hfy⟩
-      exact ⟨fun j ↦ f j.1, ⟨f, hf, fun _ ↦ rfl⟩, hfy⟩
+      exact ⟨fun j ↦ f j.val, ⟨f, hf, fun _ ↦ rfl⟩, hfy⟩
   refine le_antisymm ?_ ?_
   · let Φ : ((Fin m → F) → F) →ₗ[F] ((Fin (m - u) → F) → F) :=
-      { toFun := fun g t ↦ g (rmSubcubeEquiv F hum t).1
+      { toFun := fun g t ↦ g (rmSubcubeEquiv F hum t).val
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl }
     have hle : reedMullerCode F (u : ℤ) m ≤ (reedMullerCode F (u : ℤ) (m - u)).comap Φ := by
       rw [reedMullerCode_def, Submodule.span_le]
       rintro _ ⟨i, hi, rfl⟩
       rw [Finset.mem_coe, mem_reducedExponentsLE_iff, ← Nat.cast_sum] at hi
-      let i' : Fin (m - u) → ℕ := fun k ↦ i (tailIndexEquiv hum k).1
+      let i' : Fin (m - u) → ℕ := fun k ↦ i (tailIndexEquiv hum k).val
       have hphi : Φ (monomialFun F i) = monomialFun F i' := by
         ext t
         dsimp [Φ]
         rw [monomialFun_apply, monomialFun_apply,
-          ← Finset.prod_filter_mul_prod_filter_not Finset.univ (fun j : Fin m ↦ j.1 < u)]
+          ← Finset.prod_filter_mul_prod_filter_not Finset.univ (fun j : Fin m ↦ j.val < u)]
         have hones :
-            (∏ j ∈ Finset.univ.filter (fun j : Fin m ↦ j.1 < u),
-                ((rmSubcubeEquiv F hum t).1 j) ^ i j) = 1 :=
+            (∏ j ∈ Finset.univ.filter (fun j : Fin m ↦ j.val < u),
+                ((rmSubcubeEquiv F hum t).val j) ^ i j) = 1 :=
           Finset.prod_eq_one fun j hj ↦ by
-            have hjlt : j.1 < u := (Finset.mem_filter.mp hj).2
+            have hjlt : j.val < u := (Finset.mem_filter.mp hj).2
             rw [rmSubcubeEquiv_apply]
             simp [hjlt]
         have htail :
-            (∏ j ∈ Finset.univ.filter (fun j : Fin m ↦ ¬ j.1 < u),
-                ((rmSubcubeEquiv F hum t).1 j) ^ i j) =
+            (∏ j ∈ Finset.univ.filter (fun j : Fin m ↦ ¬ j.val < u),
+                ((rmSubcubeEquiv F hum t).val j) ^ i j) =
               ∏ k : Fin (m - u), t k ^ i' k := by
-          rw [Finset.prod_subtype (Finset.univ.filter fun j : Fin m ↦ ¬ j.1 < u)
-            (p := fun j : Fin m ↦ ¬ j.1 < u) (fun j ↦ by simp)]
+          rw [Finset.prod_subtype (Finset.univ.filter fun j : Fin m ↦ ¬ j.val < u)
+            (p := fun j : Fin m ↦ ¬ j.val < u) (fun j ↦ by simp)]
           refine Fintype.prod_equiv (tailIndexEquiv hum).symm _ _ fun j ↦ ?_
-          have hjnot : ¬ j.1.1 < u := j.2
+          have hjnot : ¬ j.val.val < u := j.property
           rw [rmSubcubeEquiv_apply]
           simp only [hjnot, ↓reduceDIte]
           exact congrArg₂ (· ^ ·) rfl
@@ -700,9 +702,9 @@ theorem reindex_puncture_reedMullerCode_rmSubcube (F : Type*) [Field F] [Fintype
         (mem_reducedExponents_iff.mpr fun k ↦ hi.1 _) ?_
       have hsum_le : ∑ k : Fin (m - u), i' k ≤ ∑ j : Fin m, i j := by
         have htail_sum : ∑ k : Fin (m - u), i' k =
-            ∑ j ∈ Finset.univ.filter (fun j : Fin m ↦ ¬ j.1 < u), i j := by
-          rw [Finset.sum_subtype (Finset.univ.filter fun j : Fin m ↦ ¬ j.1 < u)
-            (p := fun j : Fin m ↦ ¬ j.1 < u) (fun j ↦ by simp)]
+            ∑ j ∈ Finset.univ.filter (fun j : Fin m ↦ ¬ j.val < u), i j := by
+          rw [Finset.sum_subtype (Finset.univ.filter fun j : Fin m ↦ ¬ j.val < u)
+            (p := fun j : Fin m ↦ ¬ j.val < u) (fun j ↦ by simp)]
           exact Fintype.sum_equiv (tailIndexEquiv hum) _ _ fun _ ↦ rfl
         rw [htail_sum]
         exact Finset.sum_le_univ_sum_of_nonneg fun _ ↦ Nat.zero_le _
@@ -718,7 +720,7 @@ theorem reindex_puncture_reedMullerCode_rmSubcube (F : Type*) [Field F] [Fintype
     rintro _ ⟨i', hi', rfl⟩
     rw [Finset.mem_coe, mem_reducedExponentsLE_iff, ← Nat.cast_sum] at hi'
     rw [SetLike.mem_coe, hmem_iff]
-    let i : Fin m → ℕ := fun j ↦ if h : j.1 < u then 0 else i' ⟨j.1 - u, by omega⟩
+    let i : Fin m → ℕ := fun j ↦ if h : j.val < u then 0 else i' ⟨j.val - u, by omega⟩
     have hi_red : i ∈ reducedExponents (Fintype.card F) m := by
       rw [mem_reducedExponents_iff]
       intro j
@@ -727,18 +729,18 @@ theorem reindex_puncture_reedMullerCode_rmSubcube (F : Type*) [Field F] [Fintype
       · exact Fintype.card_pos
       · exact hi'.1 _
     have hi_sum : ∑ j : Fin m, i j = ∑ k : Fin (m - u), i' k := by
-      rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun j : Fin m ↦ j.1 < u)]
-      have hzero : (∑ j ∈ Finset.univ.filter (fun j : Fin m ↦ j.1 < u), i j) = 0 :=
+      rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun j : Fin m ↦ j.val < u)]
+      have hzero : (∑ j ∈ Finset.univ.filter (fun j : Fin m ↦ j.val < u), i j) = 0 :=
         Finset.sum_eq_zero fun j hj ↦ by
-          have hjlt : j.1 < u := (Finset.mem_filter.mp hj).2
+          have hjlt : j.val < u := (Finset.mem_filter.mp hj).2
           simp [i, hjlt]
       have htail :
-          (∑ j ∈ Finset.univ.filter (fun j : Fin m ↦ ¬ j.1 < u), i j) =
+          (∑ j ∈ Finset.univ.filter (fun j : Fin m ↦ ¬ j.val < u), i j) =
             ∑ k : Fin (m - u), i' k := by
-        rw [Finset.sum_subtype (Finset.univ.filter fun j : Fin m ↦ ¬ j.1 < u)
-          (p := fun j : Fin m ↦ ¬ j.1 < u) (fun j ↦ by simp)]
+        rw [Finset.sum_subtype (Finset.univ.filter fun j : Fin m ↦ ¬ j.val < u)
+          (p := fun j : Fin m ↦ ¬ j.val < u) (fun j ↦ by simp)]
         refine Fintype.sum_equiv (tailIndexEquiv hum).symm _ _ fun j ↦ ?_
-        have hjnot : ¬ j.1.1 < u := j.2
+        have hjnot : ¬ j.val.val < u := j.property
         simp [i, hjnot, tailIndexEquiv]
       rw [hzero, zero_add, htail]
     have hi_mem : monomialFun F i ∈ reedMullerCode F (u : ℤ) m := by
@@ -748,21 +750,21 @@ theorem reindex_puncture_reedMullerCode_rmSubcube (F : Type*) [Field F] [Fintype
       omega
     refine ⟨monomialFun F i, hi_mem, fun t ↦ ?_⟩
     rw [monomialFun_apply, monomialFun_apply,
-      ← Finset.prod_filter_mul_prod_filter_not Finset.univ (fun j : Fin m ↦ j.1 < u)]
+      ← Finset.prod_filter_mul_prod_filter_not Finset.univ (fun j : Fin m ↦ j.val < u)]
     have hones :
-        (∏ j ∈ Finset.univ.filter (fun j : Fin m ↦ j.1 < u),
-            ((rmSubcubeEquiv F hum t).1 j) ^ i j) = 1 :=
+        (∏ j ∈ Finset.univ.filter (fun j : Fin m ↦ j.val < u),
+            ((rmSubcubeEquiv F hum t).val j) ^ i j) = 1 :=
       Finset.prod_eq_one fun j hj ↦ by
-        have hjlt : j.1 < u := (Finset.mem_filter.mp hj).2
+        have hjlt : j.val < u := (Finset.mem_filter.mp hj).2
         simp [i, hjlt]
     have htail :
-        (∏ j ∈ Finset.univ.filter (fun j : Fin m ↦ ¬ j.1 < u),
-            ((rmSubcubeEquiv F hum t).1 j) ^ i j) =
+        (∏ j ∈ Finset.univ.filter (fun j : Fin m ↦ ¬ j.val < u),
+            ((rmSubcubeEquiv F hum t).val j) ^ i j) =
           ∏ k : Fin (m - u), t k ^ i' k := by
-      rw [Finset.prod_subtype (Finset.univ.filter fun j : Fin m ↦ ¬ j.1 < u)
-        (p := fun j : Fin m ↦ ¬ j.1 < u) (fun j ↦ by simp)]
+      rw [Finset.prod_subtype (Finset.univ.filter fun j : Fin m ↦ ¬ j.val < u)
+        (p := fun j : Fin m ↦ ¬ j.val < u) (fun j ↦ by simp)]
       refine Fintype.prod_equiv (tailIndexEquiv hum).symm _ _ fun j ↦ ?_
-      have hjnot : ¬ j.1.1 < u := j.2
+      have hjnot : ¬ j.val.val < u := j.property
       rw [rmSubcubeEquiv_apply]
       simp [i, hjnot, tailIndexEquiv]
     rw [hones, one_mul, htail]

@@ -37,6 +37,11 @@ $(\alpha, \varepsilon)$:
 - `SuperPlactic.SuperSkewTableau.concatInner`, `SuperPlactic.SuperSkewTableau.concatOuter`,
   `SuperPlactic.SuperSkewTableau.concat`, `SuperPlactic.SuperSkewTableau.colReading_concat`: skew
   concatenation and reading-word additivity.
+
+## References
+
+* Nohra Hage, *A super Robinson-Schensted-Knuth correspondence with symmetry and the super
+  Littlewood-Richardson rule*, arXiv:2206.15451 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -207,7 +212,7 @@ theorem colRel (T : SuperSkewTableau ε inner outer) {i₁ i₂ j : ℕ} (hi : i
   T.col_rel' hi h₁ h₂ (T.eq_some_get _ _) (T.eq_some_get _ _)
 
 theorem ext_iff_cells {T T' : SuperSkewTableau ε inner outer} :
-    T = T' ↔ ∀ c : ↥(outer.cells \ inner.cells), T c.1.1 c.1.2 = T' c.1.1 c.1.2 := by
+    T = T' ↔ ∀ c : ↥(outer.cells \ inner.cells), T c.val.1 c.val.2 = T' c.val.1 c.val.2 := by
   refine ⟨fun h c ↦ by rw [h], fun h ↦ ext fun i j ↦ ?_⟩
   by_cases hc : (i, j) ∈ outer.cells \ inner.cells
   · exact h ⟨(i, j), hc⟩
@@ -217,7 +222,7 @@ theorem ext_iff_cells {T T' : SuperSkewTableau ε inner outer} :
 def instDecidableEq (ε : α → ZMod 2) (inner outer : YoungDiagram) :
     DecidableEq (SuperSkewTableau ε inner outer) := fun T T' ↦
   decidable_of_iff
-    (∀ c : ↥(outer.cells \ inner.cells), T c.1.1 c.1.2 = T' c.1.1 c.1.2) ext_iff_cells.symm
+    (∀ c : ↥(outer.cells \ inner.cells), T c.val.1 c.val.2 = T' c.val.1 c.val.2) ext_iff_cells.symm
 
 attribute [instance] instDecidableEq
 
@@ -225,24 +230,25 @@ attribute [instance] instDecidableEq
 def IsSuperSkewCellFilling (ε : α → ZMod 2) (inner outer : YoungDiagram)
     (f : ↥(outer.cells \ inner.cells) → α) : Prop :=
   (∀ c₁ c₂ : ↥(outer.cells \ inner.cells),
-    c₁.1.1 = c₂.1.1 → c₁.1.2 < c₂.1.2 → superRowRel ε (f c₁) (f c₂)) ∧
+    c₁.val.1 = c₂.val.1 → c₁.val.2 < c₂.val.2 → superRowRel ε (f c₁) (f c₂)) ∧
     (∀ c₁ c₂ : ↥(outer.cells \ inner.cells),
-      c₁.1.2 = c₂.1.2 → c₁.1.1 < c₂.1.1 → superColRel ε (f c₁) (f c₂))
+      c₁.val.2 = c₂.val.2 → c₁.val.1 < c₂.val.1 → superColRel ε (f c₁) (f c₂))
 
 instance instDecidablePredIsSuperSkewCellFilling (ε : α → ZMod 2) (inner outer : YoungDiagram) :
     DecidablePred (IsSuperSkewCellFilling ε inner outer) := fun f ↦
   inferInstanceAs (Decidable
     ((∀ c₁ c₂ : ↥(outer.cells \ inner.cells),
-      c₁.1.1 = c₂.1.1 → c₁.1.2 < c₂.1.2 → superRowRel ε (f c₁) (f c₂)) ∧
+      c₁.val.1 = c₂.val.1 → c₁.val.2 < c₂.val.2 → superRowRel ε (f c₁) (f c₂)) ∧
       (∀ c₁ c₂ : ↥(outer.cells \ inner.cells),
-        c₁.1.2 = c₂.1.2 → c₁.1.1 < c₂.1.1 → superColRel ε (f c₁) (f c₂))))
+        c₁.val.2 = c₂.val.2 → c₁.val.1 < c₂.val.1 → superColRel ε (f c₁) (f c₂))))
 
 /-- Equivalence between `SuperSkewTableau ε inner outer` and valid skew cell fillings. -/
 def cellFillingEquiv (hle : inner ≤ outer) :
     SuperSkewTableau ε inner outer ≃
       { f : ↥(outer.cells \ inner.cells) → α // IsSuperSkewCellFilling ε inner outer f } where
   toFun T :=
-    ⟨fun c ↦ T.get c.1.1 c.1.2 (Finset.mem_sdiff.mp c.2).2 (Finset.mem_sdiff.mp c.2).1,
+    ⟨fun c ↦ T.get c.val.1 c.val.2 (Finset.mem_sdiff.mp c.property).2
+        (Finset.mem_sdiff.mp c.property).1,
       ⟨fun ⟨⟨i₁, j₁⟩, hc₁⟩ ⟨⟨i₂, j₂⟩, hc₂⟩ hrow hcol ↦ by
         dsimp at hrow hcol
         subst hrow
@@ -253,7 +259,7 @@ def cellFillingEquiv (hle : inner ≤ outer) :
         exact T.colRel hrow (Finset.mem_sdiff.mp hc₁).2 (Finset.mem_sdiff.mp hc₂).1⟩⟩
   invFun f :=
     { entry := fun i j ↦
-        if h : (i, j) ∈ outer.cells \ inner.cells then some (f.1 ⟨(i, j), h⟩) else none
+        if h : (i, j) ∈ outer.cells \ inner.cells then some (f.val ⟨(i, j), h⟩) else none
       le := hle
       isSome' := fun {i j} hin hout ↦ by
         simp [Finset.mem_sdiff.mpr ⟨hout, hin⟩]
@@ -268,7 +274,7 @@ def cellFillingEquiv (hle : inner ≤ outer) :
         rw [dite_eq_left h₂] at hy
         cases hx
         cases hy
-        exact f.2.1 ⟨(_, _), h₁⟩ ⟨(_, _), h₂⟩ rfl hj
+        exact f.property.1 ⟨(_, _), h₁⟩ ⟨(_, _), h₂⟩ rfl hj
       col_rel' := fun {i₁ i₂ j x y} hi hin₁ hout₂ hx hy ↦ by
         have hout₁ : (i₁, j) ∈ outer := outer.up_left_mem hi.le le_rfl hout₂
         have hin₂ : (i₂, j) ∉ inner := fun hc ↦ hin₁ (inner.up_left_mem hi.le le_rfl hc)
@@ -278,7 +284,7 @@ def cellFillingEquiv (hle : inner ≤ outer) :
         rw [dite_eq_left h₂] at hy
         cases hx
         cases hy
-        exact f.2.2 ⟨(_, _), h₁⟩ ⟨(_, _), h₂⟩ rfl hi }
+        exact f.property.2 ⟨(_, _), h₁⟩ ⟨(_, _), h₂⟩ rfl hi }
   left_inv T := ext fun i j ↦ by
     change (if h : (i, j) ∈ outer.cells \ inner.cells then
       some (T.get i j (Finset.mem_sdiff.mp h).2 (Finset.mem_sdiff.mp h).1) else none) = T i j
@@ -287,10 +293,11 @@ def cellFillingEquiv (hle : inner ≤ outer) :
     · exact (T.none_of_notMem_sdiff h).symm
   right_inv f := Subtype.ext <| funext fun c ↦ by
     apply Option.some.inj
-    rw [SuperSkewTableau.some_get _ (Finset.mem_sdiff.mp c.2).2 (Finset.mem_sdiff.mp c.2).1]
-    change (if h : (c.1.1, c.1.2) ∈ outer.cells \ inner.cells then
-      some (f.1 ⟨(c.1.1, c.1.2), h⟩) else none) = some (f.1 c)
-    rw [dite_eq_left c.2]
+    rw [SuperSkewTableau.some_get _ (Finset.mem_sdiff.mp c.property).2
+        (Finset.mem_sdiff.mp c.property).1]
+    change (if h : (c.val.1, c.val.2) ∈ outer.cells \ inner.cells then
+      some (f.val ⟨(c.val.1, c.val.2), h⟩) else none) = some (f.val c)
+    rw [dite_eq_left c.property]
 
 noncomputable instance instFintype [Fintype α] (ε : α → ZMod 2) (inner outer : YoungDiagram) :
     Fintype (SuperSkewTableau ε inner outer) := by
@@ -559,7 +566,7 @@ theorem mem_concatOuter_iff {outer₁ outer₂ : YoungDiagram} {i j : ℕ} :
   by_contra hi
   have hge : outer₂.colLen 0 + outer₁.colLen 0 ≤ i := not_lt.mp hi
   rw [ite_eq_right (not_lt.mpr ((Nat.le_add_right _ _).trans hge)),
-    YoungDiagram.rowLen_eq_zero_of_colLen_le (Nat.le_sub_of_add_le' hge)] at hj
+    YoungDiagram.rowLen_eq_zero_iff.mpr (Nat.le_sub_of_add_le' hge)] at hj
   exact Nat.not_lt_zero _ hj
 
 /-- Aligned inner Young diagram for skew concatenation `[S₁, S₂]`, using `outer₂.colLen 0` as the
@@ -598,7 +605,7 @@ theorem mem_concatInner_iff {inner₁ outer₁ inner₂ outer₂ : YoungDiagram}
   rw [ite_eq_right (not_lt.mpr ((Nat.le_add_right _ _).trans hge))] at hj
   have hzero : inner₁.rowLen (i - outer₂.colLen 0) = 0 :=
     Nat.eq_zero_of_le_zero ((YoungDiagram.rowLen_le_of_le hle₁ _).trans
-      (YoungDiagram.rowLen_eq_zero_of_colLen_le (Nat.le_sub_of_add_le' hge)).le)
+      (YoungDiagram.rowLen_eq_zero_iff.mpr (Nat.le_sub_of_add_le' hge)).le)
   rw [hzero] at hj
   exact Nat.not_lt_zero _ hj
 
@@ -722,12 +729,12 @@ theorem colReading_concat {inner₁ outer₁ inner₂ outer₂ : YoungDiagram}
     · rw [mem_concatOuter_iff] at h
       split_ifs at h with h₀
       · omega
-      · simp [YoungDiagram.rowLen_eq_zero_of_colLen_le (not_lt.mp h₀)] at h
+      · simp [YoungDiagram.rowLen_eq_zero_iff.mpr (not_lt.mp h₀)] at h
     · rw [Classical.not_not, mem_concatOuter_iff]
       split_ifs with h₀
       · omega
       · have hzero : outer₂.rowLen 0 = 0 :=
-          YoungDiagram.rowLen_eq_zero_of_colLen_le (not_lt.mp h₀)
+          YoungDiagram.rowLen_eq_zero_iff.mpr (not_lt.mp h₀)
         rw [hzero, Nat.add_zero] at hj
         simpa using hj
   have hcol0 : (concatOuter outer₁ outer₂).colLen 0 = outer₂.colLen 0 + outer₁.colLen 0 := by
@@ -735,7 +742,7 @@ theorem colReading_concat {inner₁ outer₁ inner₂ outer₂ : YoungDiagram}
     refine ⟨?_, fun i hi ↦ ?_⟩
     · change ¬ ((outer₂.colLen 0 + outer₁.colLen 0, 0) ∈ concatOuter outer₁ outer₂)
       rw [mem_concatOuter_iff]
-      simp [YoungDiagram.rowLen_eq_zero_of_colLen_le (i := outer₁.colLen 0) le_rfl]
+      simp [YoungDiagram.rowLen_eq_zero_iff]
     · rw [Classical.not_not, YoungDiagram.mem_cells, mem_concatOuter_iff]
       split_ifs with h₂
       · have ho2 : 0 < outer₂.rowLen i := YoungDiagram.mem_iff_lt_rowLen.mp
@@ -750,7 +757,7 @@ theorem colReading_concat {inner₁ outer₁ inner₂ outer₂ : YoungDiagram}
     have hbot : ((List.range (outer₁.colLen 0)).map (outer₂.colLen 0 + ·)).reverse.filterMap
         (fun i ↦ (S₁.concat S₂) i j) = S₁.colWord j := by
       rw [← List.map_reverse, List.filterMap_map]
-      exact List.filterMap_congr fun i _ ↦ by rw [Function.comp_apply, concat_apply]; simp
+      exact List.filterMap_congr rfl fun i _ ↦ by rw [Function.comp_apply, concat_apply]; simp
     have htop : (List.range (outer₂.colLen 0)).reverse.filterMap
         (fun i ↦ (S₁.concat S₂) i j) = [] := by
       rw [List.filterMap_eq_nil_iff]
@@ -775,7 +782,7 @@ theorem colReading_concat {inner₁ outer₁ inner₂ outer₂ : YoungDiagram}
     have htop : (List.range (outer₂.colLen 0)).reverse.filterMap
         (fun i ↦ (S₁.concat S₂) i (outer₁.rowLen 0 + j)) = S₂.colWord j := by
       rw [SuperSkewTableau.colWord]
-      refine List.filterMap_congr fun i hi ↦ ?_
+      refine List.filterMap_congr rfl fun i hi ↦ ?_
       have hii : i < outer₂.colLen 0 := List.mem_range.mp (List.mem_reverse.mp hi)
       rw [concat_apply, ite_eq_left hii, ite_eq_right (by omega), Nat.add_sub_cancel_left]
     rw [hbot, htop, List.nil_append]

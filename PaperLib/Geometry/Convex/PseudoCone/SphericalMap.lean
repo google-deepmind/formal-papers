@@ -45,6 +45,11 @@ and continuity theory of $C$-pseudo-cones over `Mathlib`, `TauCeti`, and `PaperL
   `Convex.isCPseudoCone_truncatedQuadrantFinTwo`,
   `Convex.mem_smoothInnerBoundary_truncatedQuadrantFinTwo`,
   `Convex.mem_singularDualDirections_truncatedQuadrantFinTwo`.
+
+## References
+
+* Rolf Schneider, *A weighted Minkowski theorem for pseudo-cones*, arXiv:2310.19562 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -104,20 +109,20 @@ theorem mem_innerFrontier {C : ProperCone ℝ E} {K : Set E} {y : E} :
 /-- The **reverse spherical image** $\bm{x}_K(\omega) = \{y \in \partial K \mid \exists u \in
 \omega,\, \langle y, u \rangle = h_K(u)\}$. -/
 def revSphericalImage (K : Set E) (ω : Set (Metric.sphere (0 : E) 1)) : Set E :=
-  {y ∈ frontier K | ∃ u ∈ ω, ⟪y, u.1⟫ = pseudoSupportFun K u.1}
+  {y ∈ frontier K | ∃ u ∈ ω, ⟪y, u.val⟫ = pseudoSupportFun K u.val}
 
 /-- Definitional unfolding of `Convex.revSphericalImage`. -/
 theorem revSphericalImage_def (K : Set E) (ω : Set (Metric.sphere (0 : E) 1)) :
-    revSphericalImage K ω = {y ∈ frontier K | ∃ u ∈ ω, ⟪y, u.1⟫ = pseudoSupportFun K u.1} := rfl
+    revSphericalImage K ω = {y ∈ frontier K | ∃ u ∈ ω, ⟪y, u.val⟫ = pseudoSupportFun K u.val} := rfl
 
 @[simp, grind =]
 theorem mem_revSphericalImage {K : Set E} {ω : Set (Metric.sphere (0 : E) 1)} {y : E} :
-    y ∈ revSphericalImage K ω ↔ y ∈ frontier K ∧ ∃ u ∈ ω, ⟪y, u.1⟫ = pseudoSupportFun K u.1 :=
+    y ∈ revSphericalImage K ω ↔ y ∈ frontier K ∧ ∃ u ∈ ω, ⟪y, u.val⟫ = pseudoSupportFun K u.val :=
   Iff.rfl
 
 private lemma inner_eq_pseudoSupportFun_of_mem_revSphericalImage_singleton {K : Set E}
     {u : Metric.sphere (0 : E) 1} {y : E} (hy : y ∈ revSphericalImage K {u}) :
-    ⟪y, u.1⟫ = pseudoSupportFun K u.1 := by
+    ⟪y, u.val⟫ = pseudoSupportFun K u.val := by
   obtain ⟨w, hw, heq⟩ := hy.2; rw [Set.mem_singleton_iff] at hw; rwa [hw] at heq
 
 /-- On `ω ⊆ closure (omegaDualCone C)`, membership in `revSphericalImage K ω` is equivalent to
@@ -125,7 +130,7 @@ having an outer unit normal in `ω`. -/
 theorem mem_revSphericalImage_iff_exists_isPseudoOuterNormal [FiniteDimensional ℝ E]
     {C : ProperCone ℝ E} {K : Set E} (hK : IsCPseudoCone C K)
     {ω : Set (Metric.sphere (0 : E) 1)} (hω : ω ⊆ closure (omegaDualCone C)) {y : E} :
-    y ∈ revSphericalImage K ω ↔ ∃ u ∈ ω, IsPseudoOuterNormal K y u.1 :=
+    y ∈ revSphericalImage K ω ↔ ∃ u ∈ ω, IsPseudoOuterNormal K y u.val :=
   ⟨fun ⟨hy, u, hu, heq⟩ ↦
     ⟨u, hu, (isPseudoOuterNormal_iff_inner_eq_pseudoSupportFun hK hy (hω hu)).mpr heq⟩,
    fun ⟨u, hu, hnor⟩ ↦ ⟨hnor.mem_frontier, u, hu,
@@ -134,52 +139,52 @@ theorem mem_revSphericalImage_iff_exists_isPseudoOuterNormal [FiniteDimensional 
 /-- The **singular boundary** $\sigma_K$: boundary points of `K` where the outer unit normal is
 not unique. -/
 def singularBoundary (K : Set E) : Set E :=
-  {y ∈ frontier K | ¬ ∃! u : Metric.sphere (0 : E) 1, IsPseudoOuterNormal K y u.1}
+  {y ∈ frontier K | ¬ ∃! u : Metric.sphere (0 : E) 1, IsPseudoOuterNormal K y u.val}
 
 /-- Definitional unfolding of `Convex.singularBoundary`. -/
 theorem singularBoundary_def (K : Set E) : singularBoundary K =
-    {y ∈ frontier K | ¬ ∃! u : Metric.sphere (0 : E) 1, IsPseudoOuterNormal K y u.1} := rfl
+    {y ∈ frontier K | ¬ ∃! u : Metric.sphere (0 : E) 1, IsPseudoOuterNormal K y u.val} := rfl
 
 @[simp, grind =]
 theorem mem_singularBoundary {K : Set E} {y : E} :
     y ∈ singularBoundary K ↔
-      y ∈ frontier K ∧ ¬ ∃! u : Metric.sphere (0 : E) 1, IsPseudoOuterNormal K y u.1 := Iff.rfl
+      y ∈ frontier K ∧ ¬ ∃! u : Metric.sphere (0 : E) 1, IsPseudoOuterNormal K y u.val := Iff.rfl
 
 /-- The **smooth inner boundary** $\partial' K$: nonsingular points of $\partial_i K$ whose
 outer unit normal lies in $\Omega_{C^\circ}$. -/
 def smoothInnerBoundary [FiniteDimensional ℝ E] (C : ProperCone ℝ E) (K : Set E) : Set E :=
   {y ∈ innerFrontier C K \ singularBoundary K |
-    ∃ u ∈ omegaDualCone C, IsPseudoOuterNormal K y u.1}
+    ∃ u ∈ omegaDualCone C, IsPseudoOuterNormal K y u.val}
 
 /-- Definitional unfolding of `Convex.smoothInnerBoundary`. -/
 theorem smoothInnerBoundary_def [FiniteDimensional ℝ E] (C : ProperCone ℝ E) (K : Set E) :
     smoothInnerBoundary C K = {y ∈ innerFrontier C K \ singularBoundary K |
-      ∃ u ∈ omegaDualCone C, IsPseudoOuterNormal K y u.1} := rfl
+      ∃ u ∈ omegaDualCone C, IsPseudoOuterNormal K y u.val} := rfl
 
 @[simp, grind =]
 theorem mem_smoothInnerBoundary [FiniteDimensional ℝ E] {C : ProperCone ℝ E} {K : Set E}
     {y : E} : y ∈ smoothInnerBoundary C K ↔ (y ∈ innerFrontier C K ∧ y ∉ singularBoundary K) ∧
-      ∃ u ∈ omegaDualCone C, IsPseudoOuterNormal K y u.1 := Iff.rfl
+      ∃ u ∈ omegaDualCone C, IsPseudoOuterNormal K y u.val := Iff.rfl
 
 /-- The **spherical image map** $\nu_K : E \to S_E$, selecting an outer unit normal of `K` at `y`
 when one exists, and an arbitrary unit vector otherwise. -/
 noncomputable def sphericalImageMap [Nontrivial E] (K : Set E) (y : E) :
     Metric.sphere (0 : E) 1 := by
-  classical exact if h : ∃ u : Metric.sphere (0 : E) 1, IsPseudoOuterNormal K y u.1
+  classical exact if h : ∃ u : Metric.sphere (0 : E) 1, IsPseudoOuterNormal K y u.val
     then h.choose else ⟨(exists_norm_eq E zero_le_one).choose,
       mem_sphere_zero_iff_norm.mpr (exists_norm_eq E zero_le_one).choose_spec⟩
 
 /-- Definitional unfolding of `Convex.sphericalImageMap`. -/
 theorem sphericalImageMap_def [Nontrivial E] (K : Set E) (y : E) :
     sphericalImageMap K y = by
-      classical exact if h : ∃ u : Metric.sphere (0 : E) 1, IsPseudoOuterNormal K y u.1
+      classical exact if h : ∃ u : Metric.sphere (0 : E) 1, IsPseudoOuterNormal K y u.val
         then h.choose else ⟨(exists_norm_eq E zero_le_one).choose,
           mem_sphere_zero_iff_norm.mpr (exists_norm_eq E zero_le_one).choose_spec⟩ := rfl
 
 /-- Whenever an outer unit normal of `K` exists at `y`, `sphericalImageMap K y` is one. -/
 theorem isPseudoOuterNormal_sphericalImageMap [Nontrivial E] {K : Set E} {y : E}
-    (hex : ∃ u : Metric.sphere (0 : E) 1, IsPseudoOuterNormal K y u.1) :
-    IsPseudoOuterNormal K y (sphericalImageMap K y).1 := by
+    (hex : ∃ u : Metric.sphere (0 : E) 1, IsPseudoOuterNormal K y u.val) :
+    IsPseudoOuterNormal K y (sphericalImageMap K y).val := by
   classical
   simp only [sphericalImageMap_def, hex, ↓reduceDIte]
   exact hex.choose_spec
@@ -188,9 +193,9 @@ theorem isPseudoOuterNormal_sphericalImageMap [Nontrivial E] {K : Set E} {y : E}
 equals `sphericalImageMap K y`. -/
 theorem eq_sphericalImageMap_of_isPseudoOuterNormal [Nontrivial E] {K : Set E} {y : E}
     (hy : y ∈ frontier K \ singularBoundary K) {u : Metric.sphere (0 : E) 1}
-    (hu : IsPseudoOuterNormal K y u.1) : u = sphericalImageMap K y :=
+    (hu : IsPseudoOuterNormal K y u.val) : u = sphericalImageMap K y :=
   (by by_contra hnot; exact hy.2 ⟨hy.1, hnot⟩ :
-    ∃! w : Metric.sphere (0 : E) 1, IsPseudoOuterNormal K y w.1).unique hu
+    ∃! w : Metric.sphere (0 : E) 1, IsPseudoOuterNormal K y w.val).unique hu
     (isPseudoOuterNormal_sphericalImageMap ⟨u, hu⟩)
 
 /-- For a salient cone `C` and $C$-pseudo-cone `K` with nonempty interior, `sphericalImageMap K y`
@@ -251,7 +256,7 @@ theorem revSphericalImageMap_mem [FiniteDimensional ℝ E] {C : ProperCone ℝ E
     obtain ⟨y, hyK, hy_eq⟩ := exists_mem_inner_eq_pseudoSupportFun hK hu
     refine ⟨y, ⟨subset_closure hyK, fun hy_int ↦ ?_⟩, u, rfl, by rw [real_inner_comm]; exact hy_eq⟩
     obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.mp (isOpen_interior.mem_nhds hy_int)
-    have hpert : y + (r / 2) • u.1 ∈ K := interior_subset <| hball <| by
+    have hpert : y + (r / 2) • u.val ∈ K := interior_subset <| hball <| by
       rw [Metric.mem_ball, dist_eq_norm, add_sub_cancel_left, norm_smul,
         Real.norm_of_nonneg (half_pos hr).le, norm_eq_of_mem_sphere u, mul_one]
       exact half_lt_self hr
@@ -271,16 +276,16 @@ theorem eq_revSphericalImageMap_of_mem [FiniteDimensional ℝ E] {C : ProperCone
 
 /-- The **radial map** $r_K(v) = \varrho_K(v) v$ on the unit sphere. -/
 noncomputable def pseudoRadialMap (K : Set E) (v : Metric.sphere (0 : E) 1) : E :=
-  pseudoRadialFun K v.1 • v.1
+  pseudoRadialFun K v.val • v.val
 
 /-- Definitional unfolding of `Convex.pseudoRadialMap`. -/
 theorem pseudoRadialMap_def (K : Set E) (v : Metric.sphere (0 : E) 1) :
-    pseudoRadialMap K v = pseudoRadialFun K v.1 • v.1 := rfl
+    pseudoRadialMap K v = pseudoRadialFun K v.val • v.val := rfl
 
 @[simp, grind =]
 theorem norm_pseudoRadialMap (K : Set E) (v : Metric.sphere (0 : E) 1) :
-    ‖pseudoRadialMap K v‖ = pseudoRadialFun K v.1 := by
-  rw [pseudoRadialMap_def, norm_smul, Real.norm_of_nonneg (pseudoRadialFun_nonneg K v.1),
+    ‖pseudoRadialMap K v‖ = pseudoRadialFun K v.val := by
+  rw [pseudoRadialMap_def, norm_smul, Real.norm_of_nonneg (pseudoRadialFun_nonneg K v.val),
     norm_eq_of_mem_sphere v, mul_one]
 
 /-- For `v ∈ omegaConeSet C K`, `pseudoRadialMap K v` lies on `frontier K`. -/
@@ -301,13 +306,13 @@ theorem pseudoRadialMap_mem_innerFrontier {C : ProperCone ℝ E} {K : Set E}
 theorem pseudoRadialMap_injOn {C : ProperCone ℝ E} {K : Set E} (hK : IsPseudoCone K) :
     Set.InjOn (pseudoRadialMap K) (omegaConeSet C K) := fun v₁ hv₁ v₂ _ heq ↦
   Subtype.ext <| smul_right_injective E (exists_smul_eq_pseudoRadialFun hK hv₁).1.ne' <| by
-    simpa [pseudoRadialMap_def, show pseudoRadialFun K v₁.1 = pseudoRadialFun K v₂.1 from by
+    simpa [pseudoRadialMap_def, show pseudoRadialFun K v₁.val = pseudoRadialFun K v₂.val from by
       simpa [norm_pseudoRadialMap] using congrArg norm heq] using heq
 
 /-- In finite dimensions, `pseudoRadialMap K` is continuous on `omegaCone C`. -/
 theorem continuousOn_pseudoRadialMap [FiniteDimensional ℝ E] {C : ProperCone ℝ E} {K : Set E}
     (hK : IsCPseudoCone C K) : ContinuousOn (pseudoRadialMap K) (omegaCone C) :=
-  (continuousOn_pseudoRadialFun_omegaCone hK).smul continuous_subtype_val.continuousOn
+  (continuousOn_pseudoRadialFun_omegaCone hK).smul continuous_subtypeVal.continuousOn
 
 /-- The **singular radial directions** $\eta_K = r_K^{-1}(\sigma_K)$ on the unit sphere. -/
 def singularRadialDirs (K : Set E) : Set (Metric.sphere (0 : E) 1) :=
@@ -324,14 +329,15 @@ theorem mem_singularRadialDirs {K : Set E} {v : Metric.sphere (0 : E) 1} :
 /-- The **radial Gauss map** $\alpha_K = \nu_K \circ r_K$ on the unit sphere. -/
 noncomputable def radialGaussMapPC (K : Set E) (v : Metric.sphere (0 : E) 1) :
     Metric.sphere (0 : E) 1 :=
-  let : Nontrivial E := ⟨⟨v.1, 0, fun h0 ↦ by have h1 := norm_eq_of_mem_sphere v; simp [h0] at h1⟩⟩
+  let : Nontrivial E :=
+    ⟨⟨v.val, 0, fun h0 ↦ by have h1 := norm_eq_of_mem_sphere v; simp [h0] at h1⟩⟩
   sphericalImageMap K (pseudoRadialMap K v)
 
 /-- Definitional unfolding of `Convex.radialGaussMapPC`. -/
 theorem radialGaussMapPC_def (K : Set E) (v : Metric.sphere (0 : E) 1) :
     radialGaussMapPC K v =
       let : Nontrivial E :=
-        ⟨⟨v.1, 0, fun h0 ↦ by have h1 := norm_eq_of_mem_sphere v; simp [h0] at h1⟩⟩
+        ⟨⟨v.val, 0, fun h0 ↦ by have h1 := norm_eq_of_mem_sphere v; simp [h0] at h1⟩⟩
       sphericalImageMap K (pseudoRadialMap K v) := rfl
 
 /-- On `omegaCone C`, `radialGaussMapPC K v` is an outer unit normal of `K` at
@@ -339,10 +345,11 @@ theorem radialGaussMapPC_def (K : Set E) (v : Metric.sphere (0 : E) 1) :
 theorem isPseudoOuterNormal_radialGaussMapPC [FiniteDimensional ℝ E]
     {C : ProperCone ℝ E} {K : Set E} (hK : IsCPseudoCone C K)
     {v : Metric.sphere (0 : E) 1} (hv : v ∈ omegaCone C) :
-    IsPseudoOuterNormal K (pseudoRadialMap K v) (radialGaussMapPC K v).1 := by
-  have : Nontrivial E := ⟨⟨v.1, 0, fun h0 ↦ by have h1 := norm_eq_of_mem_sphere v; simp [h0] at h1⟩⟩
+    IsPseudoOuterNormal K (pseudoRadialMap K v) (radialGaussMapPC K v).val := by
+  have : Nontrivial E :=
+    ⟨⟨v.val, 0, fun h0 ↦ by have h1 := norm_eq_of_mem_sphere v; simp [h0] at h1⟩⟩
   obtain ⟨u₀, hu₀⟩ := exists_isPseudoOuterNormal hK.convex hK.isClosed
-    (hK.interior_nonempty ⟨v.1, hv⟩)
+    (hK.interior_nonempty ⟨v.val, hv⟩)
     (pseudoRadialMap_mem_frontier hK.isPseudoCone (omegaCone_subset_omegaConeSet hK hv))
   exact isPseudoOuterNormal_sphericalImageMap
     ⟨⟨u₀, mem_sphere_zero_iff_norm.mpr hu₀.norm_eq_one⟩, hu₀⟩
@@ -378,11 +385,11 @@ private lemma inner_inv_smul_eq_neg_of_fderiv {E : Type*} [NormedAddCommGroup E]
 
 private lemma eq_sphere_of_inv_smul_eq_neg {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] (L : E →L[ℝ] ℝ) {u₁ u₂ : Metric.sphere (0 : E) 1} {c₁ c₂ : ℝ}
-    (hc₁ : 0 < c₁) (hc₂ : 0 < c₂) (h₁ : ∀ w : E, ⟪w, c₁⁻¹ • u₁.1⟫ = -L w)
-    (h₂ : ∀ w : E, ⟪w, c₂⁻¹ • u₂.1⟫ = -L w) : u₁ = u₂ := by
-  have h0 : ⟪c₁⁻¹ • u₁.1 - c₂⁻¹ • u₂.1, c₁⁻¹ • u₁.1 - c₂⁻¹ • u₂.1⟫ = 0 := by
+    (hc₁ : 0 < c₁) (hc₂ : 0 < c₂) (h₁ : ∀ w : E, ⟪w, c₁⁻¹ • u₁.val⟫ = -L w)
+    (h₂ : ∀ w : E, ⟪w, c₂⁻¹ • u₂.val⟫ = -L w) : u₁ = u₂ := by
+  have h0 : ⟪c₁⁻¹ • u₁.val - c₂⁻¹ • u₂.val, c₁⁻¹ • u₁.val - c₂⁻¹ • u₂.val⟫ = 0 := by
     rw [inner_sub_right, h₁ _, h₂ _, sub_self]
-  have hscaled : c₁⁻¹ • u₁.1 = c₂⁻¹ • u₂.1 := sub_eq_zero.mp (inner_self_eq_zero.mp h0)
+  have hscaled : c₁⁻¹ • u₁.val = c₂⁻¹ • u₂.val := sub_eq_zero.mp (inner_self_eq_zero.mp h0)
   have hnorms : c₁⁻¹ = c₂⁻¹ := by
     simpa only [norm_smul, norm_eq_of_mem_sphere u₁, norm_eq_of_mem_sphere u₂, mul_one,
       Real.norm_of_nonneg (inv_nonneg.mpr hc₁.le),
@@ -412,16 +419,16 @@ private lemma singularBoundary_image_addLeft (c : E) (S : Set E) :
   ext w
   refine ⟨fun ⟨hw_fr, hw_not⟩ ↦ ?_, fun ⟨y, ⟨hy_fr, hy_not⟩, hyw⟩ ↦
     ⟨hyw ▸ hfr ▸ mem_image_of_mem τ hy_fr, fun ⟨u, hu, huniq⟩ ↦ hy_not
-      ⟨u, (hnor_iff y u.1).mp (hyw ▸ hu), fun z hz ↦ huniq z (hyw ▸ (hnor_iff y z.1).mpr hz)⟩⟩⟩
+      ⟨u, (hnor_iff y u.val).mp (hyw ▸ hu), fun z hz ↦ huniq z (hyw ▸ (hnor_iff y z.val).mpr hz)⟩⟩⟩
   have h1 := hw_fr; rw [hfr] at h1; obtain ⟨y, hy_fr, hyw⟩ := h1
-  exact ⟨y, ⟨hy_fr, fun ⟨u, hu, huniq⟩ ↦ hw_not ⟨u, hyw ▸ (hnor_iff y u.1).mpr hu,
-    fun z hz ↦ huniq z ((hnor_iff y z.1).mp (hyw ▸ hz))⟩⟩, hyw⟩
+  exact ⟨y, ⟨hy_fr, fun ⟨u, hu, huniq⟩ ↦ hw_not ⟨u, hyw ▸ (hnor_iff y u.val).mpr hu,
+    fun z hz ↦ huniq z ((hnor_iff y z.val).mp (hyw ▸ hz))⟩⟩, hyw⟩
 
 private lemma existsUnique_isPseudoOuterNormal_of_differentiableAt_gauge
     (B₀ : ConvexBody E) (h0 : (0 : E) ∈ interior (B₀ : Set E))
     {y : E} (hy : y ∈ frontier (B₀ : Set E))
     (hdy : DifferentiableAt ℝ (gauge (B₀ : Set E)) y) :
-    ∃! u : Metric.sphere (0 : E) 1, IsPseudoOuterNormal (B₀ : Set E) y u.1 := by
+    ∃! u : Metric.sphere (0 : E) 1, IsPseudoOuterNormal (B₀ : Set E) y u.val := by
   have hnhds : (B₀ : Set E) ∈ 𝓝 (0 : E) := mem_interior_iff_mem_nhds.mp h0
   let g : E → ℝ := gauge (B₀ : Set E)
   have hgy : g y = 1 := (gauge_eq_one_iff_mem_frontier B₀.convex hnhds).mpr hy
@@ -433,18 +440,18 @@ private lemma existsUnique_isPseudoOuterNormal_of_differentiableAt_gauge
       rw [show g (t • y) = t * g y from gauge_smul_of_nonneg ht.le y, hgy, mul_one]
   have hLy : L y = 1 := (HasFDerivAt.comp_hasDerivAt 1 (by simpa using hdy.hasFDerivAt)
     (by simpa using (hasDerivAt_id (1 : ℝ)).smul_const y)).unique hconst
-  have hpos : ∀ v : Metric.sphere (0 : E) 1, IsPseudoOuterNormal (B₀ : Set E) y v.1 →
-      0 < ⟪y, v.1⟫ := fun v hv ↦ by
+  have hpos : ∀ v : Metric.sphere (0 : E) 1, IsPseudoOuterNormal (B₀ : Set E) y v.val →
+      0 < ⟪y, v.val⟫ := fun v hv ↦ by
     obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.mp hnhds
-    have hmem : (r / 2) • v.1 ∈ Metric.ball (0 : E) r := by
+    have hmem : (r / 2) • v.val ∈ Metric.ball (0 : E) r := by
       rw [Metric.mem_ball, dist_zero_right, norm_smul, Real.norm_of_nonneg (half_pos hr).le,
         norm_eq_of_mem_sphere v, mul_one]; exact half_lt_self hr
     have hle := hv.inner_sub_le (hball hmem)
     rw [inner_sub_left, real_inner_smul_left, real_inner_self_eq_norm_sq,
       norm_eq_of_mem_sphere v, one_pow, mul_one] at hle; linarith
-  have hdir : ∀ v : Metric.sphere (0 : E) 1, IsPseudoOuterNormal (B₀ : Set E) y v.1 →
-      ∀ w : E, ⟪w, ⟪y, v.1⟫⁻¹ • v.1⟫ = -((-L) w) := fun v hv w ↦ by
-    have hcone : ∀ z : E, 0 < L z → ⟪z, -v.1⟫ ≤ 0 := fun z hz ↦ by
+  have hdir : ∀ v : Metric.sphere (0 : E) 1, IsPseudoOuterNormal (B₀ : Set E) y v.val →
+      ∀ w : E, ⟪w, ⟪y, v.val⟫⁻¹ • v.val⟫ = -((-L) w) := fun v hv w ↦ by
+    have hcone : ∀ z : E, 0 < L z → ⟪z, -v.val⟫ ≤ 0 := fun z hz ↦ by
       have hmap : HasFDerivAt (fun t : ℝ ↦ y + t • (-z))
           ((1 : ℝ →L[ℝ] ℝ).smulRight (-z)) 0 := ((hasFDerivAt_id 0).smul_const (-z)).const_add y
       have hLz_neg : ((L.comp ((1 : ℝ →L[ℝ] ℝ).smulRight (-z))) 1) < 0 := by simp [map_neg, hz]
@@ -493,9 +500,9 @@ private lemma singularBoundary_convexBody_null [MeasurableSpace E] [BorelSpace E
       simp [g, gauge_smul_of_nonneg ha, gauge_smul_of_nonneg hb]⟩
   have hae := ae_toSphere_differentiableAt_of_convexOn_homogeneous (μ := (volume : Measure E))
     isOpen_univ (fun _ _ _ _ ↦ mem_univ _) hg_conv hg_hom
-  let N : Set (Metric.sphere (0 : E) 1) := {u | ¬ DifferentiableAt ℝ g u.1}
+  let N : Set (Metric.sphere (0 : E) 1) := {u | ¬ DifferentiableAt ℝ g u.val}
   have hN_haus : μHE[Module.finrank ℝ E - 1] (((↑) : Metric.sphere (0 : E) 1 → E) '' N) = 0 := by
-    rw [← (MeasurableEmbedding.subtype_coe
+    rw [← (MeasurableEmbedding.subtypeVal
         (Metric.isClosed_sphere (x := (0 : E)) (ε := 1)).measurableSet).comap_apply,
       ← TauCeti.toSphere_volume_eq_comap_euclideanHausdorffMeasure, ae_iff.mp (by simpa using hae)]
   obtain ⟨Lg, hLg⟩ := B₀.convex.lipschitz_gauge hnhds
@@ -540,7 +547,7 @@ private lemma singularBoundary_convexBody_null [MeasurableSpace E] [BorelSpace E
     let u : Metric.sphere (0 : E) 1 := ⟨‖y‖⁻¹ • y, by
       rw [mem_sphere_zero_iff_norm, norm_smul, norm_inv, norm_norm,
         inv_mul_cancel₀ (norm_ne_zero_iff.mpr hy_ne)]⟩
-    refine ⟨u.1, ⟨u, fun hd ↦ hy.2 ?_, rfl⟩, ?_⟩
+    refine ⟨u.val, ⟨u, fun hd ↦ hy.2 ?_, rfl⟩, ?_⟩
     · exact existsUnique_isPseudoOuterNormal_of_differentiableAt_gauge B₀ h0 hy.1 <|
         differentiableAt_of_smul_pos_of_homogeneous isOpen_univ hg_hom (mem_univ _)
           (inv_pos.mpr (norm_pos_iff.mpr hy_ne)) hd
@@ -551,7 +558,7 @@ private lemma singularBoundary_convexBody_null [MeasurableSpace E] [BorelSpace E
     rw [MeasureTheory.Measure.euclideanHausdorffMeasure_eq_zero_iff]
     have hN0 := MeasureTheory.Measure.euclideanHausdorffMeasure_eq_zero_iff.mp hN_haus
     have hle := (hF_lip.mono (s := ((↑) : Metric.sphere (0 : E) 1 → E) '' N)
-      (by rintro _ ⟨u, _, rfl⟩; exact u.2)).hausdorffMeasure_image_le
+      (by rintro _ ⟨u, _, rfl⟩; exact u.property)).hausdorffMeasure_image_le
       (Nat.cast_nonneg (Module.finrank ℝ E - 1))
     rw [hN0, mul_zero] at hle; exact nonpos_iff_eq_zero.mp hle
   have hsing_img : singularBoundary (B₀ : Set E) = τ '' singularBoundary (B : Set E) :=
@@ -621,8 +628,8 @@ theorem euclideanHausdorffMeasure_singularBoundary_eq_zero [MeasurableSpace E] [
       by linarith [min_le_right (1 / 2 : ℝ) (δ / 2)]⟩).le⟩
     have hsub : ((1 - t) • y + t • z) - y = t • (z - y) := by module
     rw [hsub, real_inner_smul_left] at hle; exact nonpos_of_mul_nonpos_right hle ht_pos
-  exact ⟨hfr_y, fun ⟨u, hu, huniq⟩ ↦ hy.2 ⟨u, (hnor_iff u.1).mpr hu,
-    fun w hw ↦ huniq w ((hnor_iff w.1).mp hw)⟩⟩
+  exact ⟨hfr_y, fun ⟨u, hu, huniq⟩ ↦ hy.2 ⟨u, (hnor_iff u.val).mpr hu,
+    fun w hw ↦ huniq w ((hnor_iff w.val).mp hw)⟩⟩
 
 /-- **Continuity of the spherical image map**: `sphericalImageMap K` is continuous on
 `frontier K \ singularBoundary K` for any closed convex set `K` with nonempty interior. -/
@@ -636,10 +643,10 @@ theorem continuousOn_sphericalImageMap [Nontrivial E] {K : Set E} (hconv : Conve
     isCompact_iff_compactSpace.mp (isCompact_sphere 0 1)
   obtain ⟨u, _, φ, hφ_mono, hφ_tend⟩ :=
     isCompact_univ.tendsto_subseq (fun n ↦ mem_univ (sphericalImageMap K (z n)))
-  have hnor_y : IsPseudoOuterNormal K y u.1 :=
+  have hnor_y : IsPseudoOuterNormal K y u.val :=
     ⟨hy.1, norm_eq_of_mem_sphere u, fun w hw ↦ le_of_tendsto
       ((tendsto_const_nhds.sub (hz_tend.comp hφ_mono.tendsto_atTop)).inner
-        ((continuous_subtype_val.continuousAt.tendsto).comp hφ_tend))
+        ((continuous_subtypeVal.continuousAt.tendsto).comp hφ_tend))
       (Eventually.of_forall fun k ↦ by
         obtain ⟨v, hv⟩ := exists_isPseudoOuterNormal hconv hclosed hint (hz_mem (φ k)).1
         exact (isPseudoOuterNormal_sphericalImageMap
@@ -659,27 +666,27 @@ theorem toSphere_singularDualDirections_eq_zero [MeasureSpace E] [BorelSpace E]
       (polarCone C).convex.interior)
     (fun x _ t ht ↦ by rw [pseudoSupportFun_smul_right K ht x, Real.rpow_one])
   have hnull : (volume : Measure E).toSphere {u : Metric.sphere (0 : E) 1 |
-      u.1 ∈ interior (polarCone C : Set E) ∧ ¬ DifferentiableAt ℝ (pseudoSupportFun K) u.1} =
+      u.val ∈ interior (polarCone C : Set E) ∧ ¬ DifferentiableAt ℝ (pseudoSupportFun K) u.val} =
       0 := by simpa [ae_iff, not_imp] using hae
   refine measure_mono_null ?_ hnull; intro u hu; refine ⟨hu.1, fun hdiff ↦ hu.2 ?_⟩
   intro y₁ hy₁ y₂ hy₂
-  have hfderiv : ∀ y ∈ K, ⟪y, u.1⟫ = pseudoSupportFun K u.1 →
-      ∀ w : E, ⟪w, y⟫ = fderiv ℝ (pseudoSupportFun K) u.1 w := fun y hyK hyu w ↦ by
-    have hdir : ∀ z : E, ⟪z, y⟫ ≤ fderiv ℝ (pseudoSupportFun K) u.1 z := fun z ↦ by
-      have hmap : HasFDerivAt (fun t : ℝ ↦ u.1 + t • z) ((1 : ℝ →L[ℝ] ℝ).smulRight z) 0 :=
-        ((hasFDerivAt_id 0).smul_const z).const_add u.1
+  have hfderiv : ∀ y ∈ K, ⟪y, u.val⟫ = pseudoSupportFun K u.val →
+      ∀ w : E, ⟪w, y⟫ = fderiv ℝ (pseudoSupportFun K) u.val w := fun y hyK hyu w ↦ by
+    have hdir : ∀ z : E, ⟪z, y⟫ ≤ fderiv ℝ (pseudoSupportFun K) u.val z := fun z ↦ by
+      have hmap : HasFDerivAt (fun t : ℝ ↦ u.val + t • z) ((1 : ℝ →L[ℝ] ℝ).smulRight z) 0 :=
+        ((hasFDerivAt_id 0).smul_const z).const_add u.val
       obtain ⟨δ, hδ, hball⟩ := (nhds_basis_Ioo_pos (0 : ℝ)).mem_iff.mp
         (hmap.continuousAt.preimage_mem_nhds (isOpen_interior.mem_nhds (by simpa using hu.1)))
       refine le_of_tendsto_of_tendsto tendsto_const_nhds
         (by simpa using ((by simpa using hdiff.hasFDerivAt : HasFDerivAt (pseudoSupportFun K)
-          (fderiv ℝ (pseudoSupportFun K) u.1) (u.1 + (0 : ℝ) • z)).comp 0
+          (fderiv ℝ (pseudoSupportFun K) u.val) (u.val + (0 : ℝ) • z)).comp 0
           hmap).hasDerivAt.tendsto_slope_zero_right) ?_
       rw [zero_sub, zero_add] at hball
       filter_upwards [Ioo_mem_nhdsGT hδ] with t ht
       have hle := inner_le_pseudoSupportFun hK.subset
         (interior_subset (hball ⟨by linarith [ht.1, hδ], ht.2⟩)) hyK
       rw [inner_add_left, real_inner_smul_left, real_inner_comm, hyu] at hle
-      change ⟪z, y⟫ ≤ t⁻¹ * (pseudoSupportFun K (u.1 + t • z) - pseudoSupportFun K u.1)
+      change ⟪z, y⟫ ≤ t⁻¹ * (pseudoSupportFun K (u.val + t • z) - pseudoSupportFun K u.val)
       rw [le_inv_mul_iff₀ ht.1]
       dsimp only at hle; linarith
     exact le_antisymm (hdir w)
@@ -697,7 +704,7 @@ theorem euclideanHausdorffMeasure_singularDualDirections_eq_zero [MeasurableSpac
     {C : ProperCone ℝ E} {K : Set E} (hK : IsCPseudoCone C K) :
     μHE[Module.finrank ℝ E - 1]
       (((↑) : Metric.sphere (0 : E) 1 → E) '' singularDualDirections C K) = 0 := by
-  rw [← (MeasurableEmbedding.subtype_coe
+  rw [← (MeasurableEmbedding.subtypeVal
       (Metric.isClosed_sphere (x := (0 : E)) (ε := 1)).measurableSet).comap_apply,
     ← TauCeti.toSphere_volume_eq_comap_euclideanHausdorffMeasure]
   exact toSphere_singularDualDirections_eq_zero hK
@@ -726,8 +733,8 @@ theorem continuousOn_revSphericalImageMap {C : ProperCone ℝ E} {K : Set E}
       (Metric.mem_closedBall.mpr ((hu_dist n).le.trans (min_le_left _ _)))
     have h2 := inner_eq_pseudoSupportFun_of_mem_revSphericalImage_singleton hmem
     have h3 := inner_le_pseudoSupportFun hK.subset (interior_subset (hu_mem n).1) hy₀
-    have h4 : -⟪(u n).1, y₀⟫ ≤ ‖y₀‖ := by
-      have hcs := abs_real_inner_le_norm (u n).1 y₀
+    have h4 : -⟪(u n).val, y₀⟫ ≤ ‖y₀‖ := by
+      have hcs := abs_real_inner_le_norm (u n).val y₀
       rw [norm_eq_of_mem_sphere (u n), one_mul] at hcs; linarith [(neg_le_abs _).trans hcs]
     rw [Metric.mem_closedBall, dist_zero_right]; exact (le_div_iff₀' ha).mpr (by linarith)
   obtain ⟨y, _, φ, hφ_mono, hφ_tend⟩ :=
@@ -736,12 +743,12 @@ theorem continuousOn_revSphericalImageMap {C : ProperCone ℝ E} {K : Set E}
     refine ⟨isClosed_frontier.mem_of_tendsto hφ_tend
         (Eventually.of_forall fun k ↦ (revSphericalImageMap_mem hK (hu_mem (φ k)).1).1),
       u₀, rfl, tendsto_nhds_unique
-        (hφ_tend.inner ((continuous_subtype_val.continuousAt.tendsto).comp
+        (hφ_tend.inner ((continuous_subtypeVal.continuousAt.tendsto).comp
           (hu_tend.comp hφ_mono.tendsto_atTop))) ?_⟩
     exact (((continuousOn_pseudoSupportFun hK.nonempty hK.subset).continuousWithinAt
         (mem_omegaDualCone.mp hu₀.1)).tendsto.comp
       (tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
-        ((continuous_subtype_val.continuousAt.tendsto).comp (hu_tend.comp hφ_mono.tendsto_atTop))
+        ((continuous_subtypeVal.continuousAt.tendsto).comp (hu_tend.comp hφ_mono.tendsto_atTop))
         (Eventually.of_forall fun k ↦ (hu_mem (φ k)).1))).congr fun k ↦
       (inner_eq_pseudoSupportFun_of_mem_revSphericalImage_singleton
         (revSphericalImageMap_mem hK (hu_mem (φ k)).1)).symm
@@ -752,18 +759,18 @@ theorem continuousOn_revSphericalImageMap {C : ProperCone ℝ E} {K : Set E}
 `volume.toSphere`-measure zero. -/
 theorem toSphere_frontier_cone_inter_sphere_eq_zero [MeasureSpace E] [BorelSpace E]
     [(volume : Measure E).IsAddHaarMeasure] (C : ProperCone ℝ E) :
-    (volume : Measure E).toSphere {u : Metric.sphere (0 : E) 1 | u.1 ∈ frontier (C : Set E)} =
+    (volume : Measure E).toSphere {u : Metric.sphere (0 : E) 1 | u.val ∈ frontier (C : Set E)} =
       0 := by
-  set S : Set (Metric.sphere (0 : E) 1) := {u | u.1 ∈ frontier (C : Set E)}
-  have hSm : MeasurableSet S := (isClosed_frontier.preimage continuous_subtype_val).measurableSet
+  set S : Set (Metric.sphere (0 : E) 1) := {u | u.val ∈ frontier (C : Set E)}
+  have hSm : MeasurableSet S := (isClosed_frontier.preimage continuous_subtypeVal).measurableSet
   rw [Measure.toSphere_apply' (volume : Measure E) hSm]
   have hsub : Ioo (0 : ℝ) 1 • (((↑) : Metric.sphere (0 : E) 1 → E) '' S) ⊆
       frontier (C : Set E) := by
     rintro _ ⟨t, ht, _, ⟨u, huS, rfl⟩, rfl⟩
-    have huC : u.1 ∈ (C : Set E) := by
+    have huC : u.val ∈ (C : Set E) := by
       have hcl := frontier_subset_closure huS; rwa [C.isClosed.closure_eq] at hcl
     refine ⟨subset_closure (C.smul_mem huC ht.1.le), fun hint ↦ huS.2 ?_⟩
-    exact (inv_smul_smul₀ ht.1.ne' u.1) ▸ smul_mem_interior_cone (inv_pos.mpr ht.1) hint
+    exact (inv_smul_smul₀ ht.1.ne' u.val) ▸ smul_mem_interior_cone (inv_pos.mpr ht.1) hint
   rw [measure_mono_null hsub (C.convex.addHaar_frontier volume), mul_zero]
 
 /-- **Radial singular-set nullity on `omegaCone C`**: for any $C$-pseudo-cone `K`,
@@ -781,10 +788,10 @@ theorem toSphere_singularRadialDirs_inter_omegaCone_eq_zero [MeasureSpace E] [Bo
   have hae := ae_toSphere_differentiableAt_of_concaveOn_homogeneous (μ := (volume : Measure E))
     isOpen_interior (fun _ hx _ ht ↦ smul_mem_interior_cone ht hx) hg_conc hg_hom
   have hnull : (volume : Measure E).toSphere {v : Metric.sphere (0 : E) 1 |
-      v.1 ∈ interior (C : Set E) ∧ ¬ DifferentiableAt ℝ g v.1} = 0 := by
+      v.val ∈ interior (C : Set E) ∧ ¬ DifferentiableAt ℝ g v.val} = 0 := by
     simpa [ae_iff, not_imp] using hae
   refine measure_mono_null ?_ hnull; intro v hv; refine ⟨hv.2, fun hdiff ↦ hv.1.2 ?_⟩
-  set r₀ := pseudoRadialFun K v.1
+  set r₀ := pseudoRadialFun K v.val
   obtain ⟨hr₀_pos, _, hr₀_fr⟩ := exists_smul_eq_pseudoRadialFun hK.isPseudoCone
     (omegaCone_subset_omegaConeSet hK hv.2)
   set x₀ := pseudoRadialMap K v
@@ -805,12 +812,12 @@ theorem toSphere_singularRadialDirs_inter_omegaCone_eq_zero [MeasureSpace E] [Bo
   have hLx₀ : L x₀ = 1 :=
     ((by simpa using hdiff_x₀.hasFDerivAt :
       HasFDerivAt g L ((fun t : ℝ ↦ t • x₀) 1)).comp_hasDerivAt 1 hline).unique hconst
-  have hx₀_neg : ∀ u : Metric.sphere (0 : E) 1, IsPseudoOuterNormal K x₀ u.1 → ⟪x₀, u.1⟫ < 0 :=
+  have hx₀_neg : ∀ u : Metric.sphere (0 : E) 1, IsPseudoOuterNormal K x₀ u.val → ⟪x₀, u.val⟫ < 0 :=
     fun u hu ↦ (interior_polarCone_iff (polarCone C) x₀).mp
-      (by rw [polarCone_polarCone]; exact hx₀_int) u.1 (hu.mem_polarCone hK)
+      (by rw [polarCone_polarCone]; exact hx₀_int) u.val (hu.mem_polarCone hK)
       (fun h0 ↦ by have h1 := norm_eq_of_mem_sphere u; simp [h0] at h1)
-  have huniq_dir : ∀ u : Metric.sphere (0 : E) 1, IsPseudoOuterNormal K x₀ u.1 →
-      ∀ w : E, ⟪w, (-⟪x₀, u.1⟫)⁻¹ • u.1⟫ = -L w := fun u hu w ↦ by
+  have huniq_dir : ∀ u : Metric.sphere (0 : E) 1, IsPseudoOuterNormal K x₀ u.val →
+      ∀ w : E, ⟪w, (-⟪x₀, u.val⟫)⁻¹ • u.val⟫ = -L w := fun u hu w ↦ by
     refine inner_inv_smul_eq_neg_of_fderiv L hLx₀ (hx₀_neg u hu) (fun z hz_pos ↦ ?_) w
     have hmap : HasFDerivAt (fun t : ℝ ↦ x₀ + t • z) ((1 : ℝ →L[ℝ] ℝ).smulRight z) 0 :=
       ((hasFDerivAt_id 0).smul_const z).const_add x₀
@@ -834,7 +841,7 @@ theorem toSphere_singularRadialDirs_inter_omegaCone_eq_zero [MeasureSpace E] [Bo
     have hle := hu.inner_sub_le hmemK; rw [add_sub_cancel_left, real_inner_smul_left] at hle
     exact nonpos_of_mul_nonpos_right hle ht_pos
   obtain ⟨u₀_vec, hu₀⟩ := exists_isPseudoOuterNormal hK.convex hK.isClosed
-    (hK.interior_nonempty ⟨v.1, hv.2⟩) hr₀_fr
+    (hK.interior_nonempty ⟨v.val, hv.2⟩) hr₀_fr
   let u₀ : Metric.sphere (0 : E) 1 := ⟨u₀_vec, mem_sphere_zero_iff_norm.mpr hu₀.norm_eq_one⟩
   exact ⟨u₀, hu₀, fun u hu ↦ eq_sphere_of_inv_smul_eq_neg L
     (neg_pos.mpr (hx₀_neg u hu)) (neg_pos.mpr (hx₀_neg u₀ hu₀)) (huniq_dir u hu) (huniq_dir u₀ hu₀)⟩
@@ -845,14 +852,15 @@ theorem toSphere_singularRadialDirs_eq_zero [MeasureSpace E] [BorelSpace E]
     [(volume : Measure E).IsAddHaarMeasure] {C : ProperCone ℝ E} {K : Set E}
     (hK : IsCPseudoCone C K) : (volume : Measure E).toSphere (singularRadialDirs K) = 0 := by
   have hsub : singularRadialDirs K ⊆ (singularRadialDirs K ∩ omegaCone C) ∪
-      {u : Metric.sphere (0 : E) 1 | u.1 ∈ frontier (C : Set E)} := fun v hv ↦ by
+      {u : Metric.sphere (0 : E) 1 | u.val ∈ frontier (C : Set E)} := fun v hv ↦ by
     by_cases hv_om : v ∈ omegaCone C
     · exact Or.inl ⟨hv, hv_om⟩
     · refine Or.inr ⟨subset_closure ?_, hv_om⟩; by_contra hv_notC
-      have hemp : {r : ℝ | 0 < r ∧ r • v.1 ∈ K} = ∅ := by
+      have hemp : {r : ℝ | 0 < r ∧ r • v.val ∈ K} = ∅ := by
         ext r; simp only [mem_ofPred_eq, mem_empty_iff_false, iff_false]
         rintro ⟨hr, hrK⟩
-        exact hv_notC ((inv_smul_smul₀ hr.ne' v.1) ▸ C.smul_mem (hK.subset hrK) (inv_pos.mpr hr).le)
+        exact hv_notC ((inv_smul_smul₀ hr.ne' v.val) ▸
+          C.smul_mem (hK.subset hrK) (inv_pos.mpr hr).le)
       have hzero : pseudoRadialMap K v = 0 := by
         rw [pseudoRadialMap_def, pseudoRadialFun_def, hemp, Real.sInf_empty, zero_smul]
       exact hK.zero_notMem (hK.isClosed.closure_eq ▸ frontier_subset_closure (hzero ▸ hv.1))
@@ -866,7 +874,7 @@ theorem euclideanHausdorffMeasure_singularRadialDirs_eq_zero [MeasurableSpace E]
     {C : ProperCone ℝ E} {K : Set E} (hK : IsCPseudoCone C K) :
     μHE[Module.finrank ℝ E - 1]
       (((↑) : Metric.sphere (0 : E) 1 → E) '' singularRadialDirs K) = 0 := by
-  rw [← (MeasurableEmbedding.subtype_coe
+  rw [← (MeasurableEmbedding.subtypeVal
       (Metric.isClosed_sphere (x := (0 : E)) (ε := 1)).measurableSet).comap_apply,
     ← TauCeti.toSphere_volume_eq_comap_euclideanHausdorffMeasure]
   exact toSphere_singularRadialDirs_eq_zero hK
@@ -898,7 +906,7 @@ private lemma norm_vecFinTwo (a b : ℝ) : ‖vecFinTwo a b‖ = Real.sqrt (a ^ 
   rw [EuclideanSpace.norm_eq, Fin.sum_univ_two]; simp [vecFinTwo, Real.norm_eq_abs, sq_abs]
 
 private lemma sq_add_sq_eq_one_of_sphere (w : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) :
-    w.1 0 ^ 2 + w.1 1 ^ 2 = 1 := by
+    w.val 0 ^ 2 + w.val 1 ^ 2 = 1 := by
   have hn := norm_eq_of_mem_sphere w
   rw [EuclideanSpace.norm_eq, Fin.sum_univ_two] at hn
   have h2 := congrArg (· ^ 2) hn
@@ -960,7 +968,7 @@ theorem mem_singularBoundary_shiftedQuadrantFinTwo_diag :
   let e₀ := vecFinTwo (-1) 0; let e₁ := vecFinTwo 0 (-1)
   have he₀ : ‖e₀‖ = 1 := by rw [norm_vecFinTwo]; norm_num
   have he₁ : ‖e₁‖ = 1 := by rw [norm_vecFinTwo]; norm_num
-  have h0 := congrArg (fun w : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ↦ w.1 0)
+  have h0 := congrArg (fun w : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ↦ w.val 0)
     ((huniq ⟨e₀, mem_sphere_zero_iff_norm.mpr he₀⟩ ⟨hp_fr, he₀, fun z hz ↦ by
         rw [show (EuclideanSpace.equiv (Fin 2) ℝ).symm ![1, 1] = vecFinTwo 1 1 from rfl,
           inner_sub_vecFinTwo]; simp [e₀]; linarith [hz.1]⟩).trans
@@ -987,9 +995,9 @@ theorem not_mem_singularBoundary_shiftedQuadrantFinTwo :
     ⟨show (1 : ℝ) ≤ 2 by norm_num, show (1 : ℝ) ≤ 2 by norm_num⟩)
   rw [show (EuclideanSpace.equiv (Fin 2) ℝ).symm ![1, 2] = vecFinTwo 1 2 from rfl] at h1 h2 h3
   simp only [inner_sub_vecFinTwo, vecFinTwo_zero, vecFinTwo_one] at h1 h2 h3
-  have hu1 : u.1 1 = 0 := by linarith
-  have hu0 : u.1 0 = -1 := by
-    nlinarith [show u.1 0 ^ 2 = 1 by simpa [hu1] using sq_add_sq_eq_one_of_sphere u]
+  have hu1 : u.val 1 = 0 := by linarith
+  have hu0 : u.val 0 = -1 := by
+    nlinarith [show u.val 0 ^ 2 = 1 by simpa [hu1] using sq_add_sq_eq_one_of_sphere u]
   ext i; fin_cases i <;> simp [hu0, hu1, e₀, vecFinTwo]
 
 /-- Negative singular-dual-direction witness: `(-1/√2, -1/√2) ∉ singularDualDirections
@@ -1038,7 +1046,7 @@ private lemma notMem_interior_truncatedQuadrantFinTwo {a b : ℝ} (hab : a + b =
     change 1 ≤ (a - r / 2) + (b - 0) at h0; linarith
 
 private lemma inner_diagNegUnit_le_truncatedQuadrantFinTwo {z : EuclideanSpace ℝ (Fin 2)}
-    (hz : z ∈ truncatedQuadrantFinTwo) : ⟪z, diagNegUnit.1⟫ ≤ -1 / Real.sqrt 2 := by
+    (hz : z ∈ truncatedQuadrantFinTwo) : ⟪z, diagNegUnit.val⟫ ≤ -1 / Real.sqrt 2 := by
   change ⟪z, vecFinTwo (-1 / Real.sqrt 2) (-1 / Real.sqrt 2)⟫ ≤ _
   rw [inner_vecFinTwo, neg_div, mul_neg, mul_neg]
   linarith [mul_le_mul_of_nonneg_right hz.2.2
@@ -1086,10 +1094,10 @@ theorem mem_smoothInnerBoundary_truncatedQuadrantFinTwo :
       exact ⟨by linarith [(abs_lt.mp (hc 0)).1, show p 0 = 1 / 2 from rfl],
         by linarith [(abs_lt.mp (hc 1)).1, show p 1 = 1 / 2 from rfl]⟩,
       Metric.isOpen_ball, Metric.mem_ball_self (by norm_num)⟩
-  have hu_nor : IsPseudoOuterNormal truncatedQuadrantFinTwo p diagNegUnit.1 := by
+  have hu_nor : IsPseudoOuterNormal truncatedQuadrantFinTwo p diagNegUnit.val := by
     refine ⟨hp_fr, norm_eq_of_mem_sphere diagNegUnit, fun z hz ↦ ?_⟩
     have hz_in := inner_diagNegUnit_le_truncatedQuadrantFinTwo hz
-    have hp_in : ⟪p, diagNegUnit.1⟫ = -1 / Real.sqrt 2 := by
+    have hp_in : ⟪p, diagNegUnit.val⟫ = -1 / Real.sqrt 2 := by
       change ⟪vecFinTwo (1 / 2) (1 / 2), vecFinTwo (-1 / Real.sqrt 2) (-1 / Real.sqrt 2)⟫ = _
       rw [inner_vecFinTwo]; simp; ring
     rw [inner_sub_left]; linarith
@@ -1103,13 +1111,13 @@ theorem mem_smoothInnerBoundary_truncatedQuadrantFinTwo :
   rw [show (EuclideanSpace.equiv (Fin 2) ℝ).symm ![1 / 2, 1 / 2] = vecFinTwo (1 / 2) (1 / 2)
     from rfl] at h1 h2 h3
   simp only [inner_sub_vecFinTwo, vecFinTwo_zero, vecFinTwo_one] at h1 h2 h3
-  have hw_eq : w.1 0 = w.1 1 := by linarith
-  have hw0_le : w.1 0 ≤ 0 := by linarith
-  have hsq : w.1 0 ^ 2 = (1 / Real.sqrt 2) ^ 2 := by
+  have hw_eq : w.val 0 = w.val 1 := by linarith
+  have hw0_le : w.val 0 ≤ 0 := by linarith
+  have hsq : w.val 0 ^ 2 = (1 / Real.sqrt 2) ^ 2 := by
     rw [div_pow, one_pow, Real.sq_sqrt zero_le_two]
     nlinarith [sq_add_sq_eq_one_of_sphere w, hw_eq]
-  have hw0 : w.1 0 = -1 / Real.sqrt 2 := by
-    rcases eq_or_eq_neg_of_sq_eq_sq (w.1 0) (1 / Real.sqrt 2) hsq with hpos | hneg
+  have hw0 : w.val 0 = -1 / Real.sqrt 2 := by
+    rcases eq_or_eq_neg_of_sq_eq_sq (w.val 0) (1 / Real.sqrt 2) hsq with hpos | hneg
     · have : 0 < 1 / Real.sqrt 2 := div_pos zero_lt_one (Real.sqrt_pos.mpr zero_lt_two); linarith
     · simpa [neg_div] using hneg
   ext i; fin_cases i
@@ -1125,8 +1133,9 @@ theorem mem_singularDualDirections_truncatedQuadrantFinTwo :
         simp [Real.norm_eq_abs, sq_abs, neg_div, Real.sq_sqrt zero_le_two]; norm_num⟩
     u ∈ singularDualDirections nonnegQuadrantFinTwo truncatedQuadrantFinTwo := by
   intro u; have hu_om : u ∈ omegaDualCone nonnegQuadrantFinTwo :=
-    show u.1 ∈ interior (polarCone nonnegQuadrantFinTwo : Set _) from diagNegUnit_mem_omegaDualCone
-  have hsup : pseudoSupportFun truncatedQuadrantFinTwo u.1 = -1 / Real.sqrt 2 := by
+    show u.val ∈ interior (polarCone nonnegQuadrantFinTwo : Set _) from
+      diagNegUnit_mem_omegaDualCone
+  have hsup : pseudoSupportFun truncatedQuadrantFinTwo u.val = -1 / Real.sqrt 2 := by
     refine le_antisymm ((pseudoSupportFun_le_iff isCPseudoCone_truncatedQuadrantFinTwo.nonempty
         isCPseudoCone_truncatedQuadrantFinTwo.subset (interior_subset hu_om)).mpr fun y hy ↦ by
       rw [real_inner_comm]; exact inner_diagNegUnit_le_truncatedQuadrantFinTwo hy) ?_

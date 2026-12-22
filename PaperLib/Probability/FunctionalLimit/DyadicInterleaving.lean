@@ -27,6 +27,11 @@ the coordinates of `dyadicSplit t = (u, v)` are formed from the even- and odd-in
 * `MeasureTheory.map_dyadicSplit_volume_Ioo`: pushforward identity
   `(volume.restrict (Set.Ioo (0 : ℝ) 1)).map dyadicSplit =
     (volume.restrict (Set.Ioo (0 : ℝ) 1)).prod (volume.restrict (Set.Ico (0 : ℝ) 1))`.
+
+## References
+
+* Francesco Tornabene, Marco Veneroni, Giuseppe Savaré, *Generalized Wasserstein Barycenters*,
+  arXiv:2411.06838 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

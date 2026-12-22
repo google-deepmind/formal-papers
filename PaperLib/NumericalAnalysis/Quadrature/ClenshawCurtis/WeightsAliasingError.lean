@@ -51,6 +51,12 @@ This module develops Clenshaw--Curtis quadrature on $[-1, 1]$ on top of `Lebesgu
 - `NumericalAnalysis.ClenshawCurtis.ccQuad_error_algebraic` and
   `NumericalAnalysis.ClenshawCurtis.ccQuad_error_geometric`: algebraic and geometric quadrature
   convergence rates.
+
+## References
+
+* Patrice Koehl, Stephan Tillmann, *An Edge-Based Formulation for the Exact Computation of
+  High-Order Zernike Moments of 2D Shapes and Images*, arXiv:2607.11158 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -1004,7 +1010,7 @@ theorem tendsto_ccQuad_of_continuousOn {f : ℝ → ℝ} (hf : ContinuousOn f (S
   rw [Metric.tendsto_atTop]
   intro ε hε
   let fC : C(Set.Icc (-1 : ℝ) 1, ℝ) :=
-    ⟨fun x ↦ f x.1, hf.comp_continuous continuous_subtype_val fun x ↦ x.2⟩
+    ⟨fun x ↦ f x.val, hf.comp_continuous continuous_subtypeVal fun x ↦ x.property⟩
   obtain ⟨p, hp⟩ := exists_polynomial_near_continuousMap (-1 : ℝ) 1 fC (ε / 4) (by linarith)
   refine ⟨p.natDegree, fun n hn ↦ ?_⟩
   rw [Real.dist_eq]
@@ -1012,7 +1018,7 @@ theorem tendsto_ccQuad_of_continuousOn {f : ℝ → ℝ} (hf : ContinuousOn f (S
     intro x hx
     have hpt := ContinuousMap.norm_coe_le_norm (p.toContinuousMapOn (Set.Icc (-1 : ℝ) 1) - fC)
       ⟨x, hx⟩
-    rw [Real.norm_eq_abs, ContinuousMap.sub_apply, abs_sub_comm] at hpt
+    rw [Real.norm_eq_abs, sub_apply, abs_sub_comm] at hpt
     exact lt_of_le_of_lt hpt hp
   have hexact := ccQuad_exact_of_natDegree_le n hn
   have hquad_diff : |ccQuad n f - ccQuad n (fun x ↦ p.eval x)| ≤ ε / 2 := by
@@ -1090,7 +1096,7 @@ theorem ccQuad_error_le_chebyshevTail {f : ℝ → ℝ}
       simp [chebyshevCoeff_def, Polynomial.Chebyshev.chebyshevCosCoeff_def]
     exact (summable_nat_add_iff 1).mp hshift
   let fC : C(Set.Icc (-1 : ℝ) 1, ℝ) :=
-    ⟨fun x ↦ f x.1, hf.comp_continuous continuous_subtype_val fun x ↦ x.2⟩
+    ⟨fun x ↦ f x.val, hf.comp_continuous continuous_subtypeVal fun x ↦ x.property⟩
   have hsup := Polynomial.Chebyshev.norm_sub_clenshawCurtisProjector_le_tsum_chebyshevCosCoeff
     hf hsum_cos hn
   have hnodes : chebyshevNodeSecond n = Polynomial.Chebyshev.clenshawCurtisNode n := by
@@ -1159,7 +1165,7 @@ theorem ccQuad_error_algebraic {ν : ℕ} (hν : 1 ≤ ν) :
   obtain ⟨C, hCpos, hrate⟩ := chebyshevInterp_algebraic_rate hν
   refine ⟨2 * C, by positivity, fun f V hV hf hderiv hvar n hνn ↦ ?_⟩
   let fC : C(Set.Icc (-1 : ℝ) 1, ℝ) :=
-    ⟨fun x ↦ f x.1, hf.continuousOn.comp_continuous continuous_subtype_val fun x ↦ x.2⟩
+    ⟨fun x ↦ f x.val, hf.continuousOn.comp_continuous continuous_subtypeVal fun x ↦ x.property⟩
   have hinterp := hrate f V hV hf hderiv hvar n hνn
   rw [ccQuad_eq_integral_lagrangeInterpolate]
   have hf_int : IntervalIntegrable f MeasureTheory.volume (-1) 1 :=
@@ -1202,7 +1208,7 @@ theorem ccQuad_error_geometric {f : ℝ → ℝ}
     {n : ℕ} (hn : 1 ≤ n) :
     |(∫ x in (-1 : ℝ)..1, f x) - ccQuad n f| ≤ 4 * M * ρ ^ (-(n : ℤ)) / (ρ - 1) := by
   let fC : C(Set.Icc (-1 : ℝ) 1, ℝ) :=
-    ⟨fun x ↦ f x.1, hf.comp_continuous continuous_subtype_val fun x ↦ x.2⟩
+    ⟨fun x ↦ f x.val, hf.comp_continuous continuous_subtypeVal fun x ↦ x.property⟩
   have hinterp := chebyshevInterp_geometric_rate hf hM hρ hdecay hn
   rw [ccQuad_eq_integral_lagrangeInterpolate]
   have hf_int : IntervalIntegrable f MeasureTheory.volume (-1) 1 :=

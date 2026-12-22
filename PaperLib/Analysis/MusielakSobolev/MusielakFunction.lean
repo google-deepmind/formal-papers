@@ -37,6 +37,12 @@ pointwise real $N$-function API in `PaperLib.MeasureTheory.Function.NFunction`:
 4. **Harjulehto--Hästö condition `(A1)` (`TwoPointA1`) & benchmark families**: homogeneous Orlicz,
    log-Hölder variable exponent, and `α`-Hölder double phase (`q / p ≤ 1 + α / d`), plus
    positive and negative witnesses.
+
+## References
+
+* Anouar Bahrouni, Hlel Missaoui, Hichem Ounaies, *On the fractional Musielak-Sobolev spaces in
+  R d : Embedding results & applications*, arXiv:2302.09073 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -57,11 +63,11 @@ private lemma measurable_intervalIntegral_zero_of_continuousOn_Ioi {X : Type*} [
     (hmeas : ∀ s ∈ Ioi (0 : ℝ), Measurable fun x ↦ f x s)
     (hcont : ∀ x, ContinuousOn (f x) (Ioi 0)) :
     Measurable fun x ↦ ∫ s in (0 : ℝ)..b, f x s := by
-  let u : Ioi (0 : ℝ) → X → ℝ := fun s x ↦ f x s.1
+  let u : Ioi (0 : ℝ) → X → ℝ := fun s x ↦ f x s.val
   have hu_meas : Measurable (Function.uncurry u) :=
     measurable_uncurry_of_continuous_of_measurable
       (fun x ↦ continuousOn_iff_continuous_domRestrict.1 (hcont x))
-      (fun s ↦ hmeas s.1 s.2)
+      (fun s ↦ hmeas s.val s.property)
   let κ : ℝ → Ioi (0 : ℝ) := fun t ↦
     ⟨if 0 < t then t else 1, by split_ifs with ht <;> [exact ht; exact zero_lt_one]⟩
   have hκ : Measurable κ :=
@@ -388,17 +394,17 @@ theorem IsGenNFunction.genComplement {X : Type*} [MeasurableSpace X] {Φ : X →
     (hΦ : IsGenNFunction Φ) : IsGenNFunction (MeasureTheory.genComplement Φ) := by
   refine ⟨fun s ↦ ?_, fun x ↦ (hΦ.isNFunction x).nComplement⟩
   have heq : (fun x ↦ MeasureTheory.genComplement Φ x s) =
-      fun x ↦ (⨆ q : {q : ℚ // 0 ≤ q}, ENNReal.ofReal ((q.1 : ℝ) * |s| - Φ x q.1)).toReal := by
+      fun x ↦ (⨆ q : {q : ℚ // 0 ≤ q}, ENNReal.ofReal ((q.val : ℝ) * |s| - Φ x q.val)).toReal := by
     ext x
     rw [genComplement_apply]
     have hx := hΦ.isNFunction x
-    have hsup : (⨆ q : {q : ℚ // 0 ≤ q}, ENNReal.ofReal ((q.1 : ℝ) * |s| - Φ x q.1)) =
+    have hsup : (⨆ q : {q : ℚ // 0 ≤ q}, ENNReal.ofReal ((q.val : ℝ) * |s| - Φ x q.val)) =
         ENNReal.ofReal (nComplement (Φ x) s) := by
       refine le_antisymm (iSup_le fun q ↦ ENNReal.ofReal_le_ofReal
-        (hx.sub_le_nComplement (Rat.cast_nonneg.2 q.2) s)) ?_
-      have hne : (⨆ q : {q : ℚ // 0 ≤ q}, ENNReal.ofReal ((q.1 : ℝ) * |s| - Φ x q.1)) ≠ ∞ :=
+        (hx.sub_le_nComplement (Rat.cast_nonneg.2 q.property) s)) ?_
+      have hne : (⨆ q : {q : ℚ // 0 ≤ q}, ENNReal.ofReal ((q.val : ℝ) * |s| - Φ x q.val)) ≠ ∞ :=
         ((iSup_le fun q ↦ ENNReal.ofReal_le_ofReal
-          (hx.sub_le_nComplement (Rat.cast_nonneg.2 q.2) s)).trans_lt
+          (hx.sub_le_nComplement (Rat.cast_nonneg.2 q.property) s)).trans_lt
           ENNReal.ofReal_lt_top).ne
       rw [ENNReal.ofReal_le_iff_le_toReal hne, nComplement_def]
       refine csSup_le ⟨0, 0, le_rfl, by simp [hx.map_zero]⟩ fun _ ⟨t, ht, h⟩ ↦ ?_
@@ -414,15 +420,15 @@ theorem IsGenNFunction.genComplement {X : Type*} [MeasurableSpace X] {Φ : X →
       have hv := hball hdist
       rw [Real.dist_eq, abs_lt] at hv
       have hle : ENNReal.ofReal ((q : ℝ) * |s| - Φ x q) ≤
-          ⨆ r : {r : ℚ // 0 ≤ r}, ENNReal.ofReal ((r.1 : ℝ) * |s| - Φ x r.1) :=
-        le_iSup (fun r : {r : ℚ // 0 ≤ r} ↦ ENNReal.ofReal ((r.1 : ℝ) * |s| - Φ x r.1))
+          ⨆ r : {r : ℚ // 0 ≤ r}, ENNReal.ofReal ((r.val : ℝ) * |s| - Φ x r.val) :=
+        le_iSup (fun r : {r : ℚ // 0 ≤ r} ↦ ENNReal.ofReal ((r.val : ℝ) * |s| - Φ x r.val))
           ⟨q, hq_nn⟩
       have hle' := (ENNReal.ofReal_le_iff_le_toReal hne).1 hle
       linarith
     rw [hsup, ENNReal.toReal_ofReal (hx.nComplement_nonneg s)]
   rw [heq]
   exact Measurable.ennreal_toReal (Measurable.iSup fun q ↦
-    ENNReal.measurable_ofReal.comp (measurable_const.sub (hΦ.measurable_eval q.1)))
+    ENNReal.measurable_ofReal.comp (measurable_const.sub (hΦ.measurable_eval q.val)))
 
 /-- Legendre--Fenchel biconjugation `genComplement (genComplement Φ) = Φ`. -/
 theorem IsGenNFunction.genComplement_genComplement {X : Type*} [MeasurableSpace X]

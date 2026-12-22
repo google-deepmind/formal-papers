@@ -4,10 +4,12 @@ public import PaperLib.Analysis.Fourier.QuantumHarmonic.FourierTransform
 
 import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
 import Mathlib.MeasureTheory.Function.AEEqOfLIntegral
+import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Extend
 import Mathlib.Topology.ContinuousMap.StoneWeierstrass
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Schmidt
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.SigmaCompact
 import TauCeti.MeasureTheory.Measure.FiniteMeasure.Ext
 import TauCeti.MeasureTheory.Measure.Regular
 
@@ -34,6 +36,11 @@ $\mathcal{F}_U(T) \in L^1(\widehat{G}, \nu_U)$.
 * `QuantumHarmonic.eq_invQuantumFourier_of_ae_eq`: **Strong Operator Reconstruction Formula**
   $T = \mathcal{F}_U^{-1}(f)$ in $\mathcal{B}(H)$ whenever $\mathcal{F}_U(T) = f$ $\nu_U$-a.e.
   for $f \in L^1(\widehat{G}, \nu_U)$.
+
+## References
+
+* Anaté K. Lakmon, Yaogan Mensah, *On quantum Sobolev spaces consisting of Hilbert-Schmidt
+  operators*, arXiv:2509.16575 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -54,10 +61,9 @@ variable {G H : Type*} [CommGroup G] [TopologicalSpace G] [IsTopologicalGroup G]
   [T2Space G] [LocallyCompactSpace G] [MeasurableSpace G] [BorelSpace G]
   {μ : Measure G} [μ.IsHaarMeasure] [μ.Regular]
   [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H] [Nontrivial H]
-  [TopologicalSpace.SeparableSpace H]
   {U : G → H →L[ℂ] H} {m : G → G → Circle}
 
-omit [Nontrivial H] [TopologicalSpace.SeparableSpace H] in
+omit [Nontrivial H] in
 private lemma norm_sq_sum_rankOne_two {ι : Type*} (s : Finset ι) (α β : ι → H) :
     ‖∑ i ∈ s, SchattenSpace.rankOne (𝕜 := ℂ) 2 one_le_two (α i) (β i)‖ ^ 2 =
       (∑ i ∈ s, ∑ j ∈ s, ⟪β i, β j⟫_ℂ * ⟪α j, α i⟫_ℂ).re := by
@@ -100,7 +106,7 @@ private lemma norm_sq_sum_rankOne_two {ι : Type*} (s : Finset ι) (α β : ι �
   rw [SchattenEnd.norm_two_sq_eq_re_operatorTrace, htr]
   rfl
 
-omit [T2Space G] [μ.Regular] [TopologicalSpace.SeparableSpace H] in
+omit [T2Space G] [μ.Regular] in
 private lemma memLp_quantumFourierOfTraceClass_two {hU : IsContUnitaryProjectiveRep U m}
     (hm : hU.IsHeisenbergMultiplier) (hirr : IsTopIrreducible U)
     (hsq : IsSquareIntegrableProjRep U μ) {ι : Type*} (s : Finset ι) (α β : ι → H) :
@@ -147,7 +153,7 @@ private lemma integral_finset_sum_complex {α ι : Type*} [MeasurableSpace α] {
       (integrable_finset_sum_complex t fun i hi ↦ hf i (Finset.mem_insert_of_mem hi)),
       ih fun i hi ↦ hf i (Finset.mem_insert_of_mem hi)]
 
-omit [T2Space G] [μ.Regular] [TopologicalSpace.SeparableSpace H] in
+omit [T2Space G] [μ.Regular] in
 private lemma norm_toLp_quantumFourierOfTraceClass_sum_rankOne {hU : IsContUnitaryProjectiveRep U m}
     (hm : hU.IsHeisenbergMultiplier) (hirr : IsTopIrreducible U)
     (hsq : IsSquareIntegrableProjRep U μ) {ι : Type*} (s : Finset ι) (α β : ι → H) :
@@ -187,7 +193,7 @@ private def rankOneSubmodule : Submodule ℂ (SchattenEnd ℂ H 2 one_le_two) :=
   Submodule.span ℂ
     (Set.range fun p : H × H ↦ SchattenSpace.rankOne (𝕜 := ℂ) 2 one_le_two p.1 p.2)
 
-omit [Nontrivial H] [TopologicalSpace.SeparableSpace H] in
+omit [Nontrivial H] in
 private lemma denseRange_rankOneSubmodule :
     DenseRange (rankOneSubmodule (H := H)).subtypeL := by
   rw [Metric.denseRange_iff]
@@ -201,7 +207,7 @@ private lemma denseRange_rankOneSubmodule :
   rw [dist_eq_norm, Submodule.coe_subtypeL, Submodule.coe_subtype]
   exact hlt
 
-omit [Nontrivial H] [TopologicalSpace.SeparableSpace H] in
+omit [Nontrivial H] in
 private lemma mem_traceClass_of_mem_rankOneSubmodule {R : SchattenEnd ℂ H 2 one_le_two}
     (hR : R ∈ (rankOneSubmodule (H := H))) :
     R.toContinuousLinearMap ∈
@@ -225,7 +231,7 @@ private def toTraceClassOfMem {R : SchattenEnd ℂ H 2 one_le_two}
     rw [TauCeti.OperatorIdealFamily.schatten_one]
     exact mem_traceClass_of_mem_rankOneSubmodule hR⟩
 
-omit [T2Space G] [μ.Regular] [TopologicalSpace.SeparableSpace H] in
+omit [T2Space G] [μ.Regular] in
 private lemma memLp_of_mem_rankOneSubmodule {hU : IsContUnitaryProjectiveRep U m}
     (hm : hU.IsHeisenbergMultiplier) (hirr : IsTopIrreducible U)
     (hsq : IsSquareIntegrableProjRep U μ) {R : SchattenEnd ℂ H 2 one_le_two}
@@ -287,25 +293,26 @@ private def rankOneQuantumFourierLI {hU : IsContUnitaryProjectiveRep U m}
     (hm : hU.IsHeisenbergMultiplier) (hirr : IsTopIrreducible U)
     (hsq : IsSquareIntegrableProjRep U μ) :
     (rankOneSubmodule (H := H)) →ₗᵢ[ℂ] Lp ℂ 2 (hm.plancherelMeasure hirr hsq) where
-  toFun z := (memLp_of_mem_rankOneSubmodule hm hirr hsq z.2).toLp
-    (quantumFourierOfTraceClass hm (toTraceClassOfMem z.2))
+  toFun z := (memLp_of_mem_rankOneSubmodule hm hirr hsq z.property).toLp
+    (quantumFourierOfTraceClass hm (toTraceClassOfMem z.property))
   map_add' z₁ z₂ := Lp.ext <| by
-    have heq : toTraceClassOfMem (Submodule.add_mem _ z₁.2 z₂.2) =
-        toTraceClassOfMem z₁.2 + toTraceClassOfMem z₂.2 := by ext v; rfl
-    have hadd := memLp_of_mem_rankOneSubmodule hm hirr hsq (Submodule.add_mem _ z₁.2 z₂.2)
+    have heq : toTraceClassOfMem (Submodule.add_mem _ z₁.property z₂.property) =
+        toTraceClassOfMem z₁.property + toTraceClassOfMem z₂.property := by ext v; rfl
+    have hadd := memLp_of_mem_rankOneSubmodule hm hirr hsq
+        (Submodule.add_mem _ z₁.property z₂.property)
     filter_upwards [hadd.coeFn_toLp,
-      Lp.coeFn_add ((memLp_of_mem_rankOneSubmodule hm hirr hsq z₁.2).toLp _)
-        ((memLp_of_mem_rankOneSubmodule hm hirr hsq z₂.2).toLp _),
-      (memLp_of_mem_rankOneSubmodule hm hirr hsq z₁.2).coeFn_toLp,
-      (memLp_of_mem_rankOneSubmodule hm hirr hsq z₂.2).coeFn_toLp] with ξ h1 h2 h3 h4
+      Lp.coeFn_add ((memLp_of_mem_rankOneSubmodule hm hirr hsq z₁.property).toLp _)
+        ((memLp_of_mem_rankOneSubmodule hm hirr hsq z₂.property).toLp _),
+      (memLp_of_mem_rankOneSubmodule hm hirr hsq z₁.property).coeFn_toLp,
+      (memLp_of_mem_rankOneSubmodule hm hirr hsq z₂.property).coeFn_toLp] with ξ h1 h2 h3 h4
     rw [h1, h2, Pi.add_apply, h3, h4, heq, quantumFourierOfTraceClass_add]
   map_smul' c z := Lp.ext <| by
-    have heq : toTraceClassOfMem (Submodule.smul_mem _ c z.2) =
-        c • toTraceClassOfMem z.2 := by ext v; rfl
-    have hsm := memLp_of_mem_rankOneSubmodule hm hirr hsq (Submodule.smul_mem _ c z.2)
+    have heq : toTraceClassOfMem (Submodule.smul_mem _ c z.property) =
+        c • toTraceClassOfMem z.property := by ext v; rfl
+    have hsm := memLp_of_mem_rankOneSubmodule hm hirr hsq (Submodule.smul_mem _ c z.property)
     filter_upwards [hsm.coeFn_toLp,
-      Lp.coeFn_smul c ((memLp_of_mem_rankOneSubmodule hm hirr hsq z.2).toLp _),
-      (memLp_of_mem_rankOneSubmodule hm hirr hsq z.2).coeFn_toLp] with ξ h1 h2 h3
+      Lp.coeFn_smul c ((memLp_of_mem_rankOneSubmodule hm hirr hsq z.property).toLp _),
+      (memLp_of_mem_rankOneSubmodule hm hirr hsq z.property).coeFn_toLp] with ξ h1 h2 h3
     rw [h1, RingHom.id_apply, h2, Pi.smul_apply, h3, heq, quantumFourierOfTraceClass_smul,
       smul_eq_mul]
   norm_map' z := by
@@ -316,8 +323,8 @@ private def rankOneQuantumFourierLI {hU : IsContUnitaryProjectiveRep U m}
     rw [Finsupp.mem_span_range_iff_exists_finsupp] at hspan
     obtain ⟨c, hc⟩ := hspan
     let s := c.support
-    let α : s → H := fun i ↦ i.1.1
-    let β : s → H := fun i ↦ c i.1 • i.1.2
+    let α : s → H := fun i ↦ i.val.1
+    let β : s → H := fun i ↦ c i.val • i.val.2
     have hR_eq : R = ∑ i : s, SchattenSpace.rankOne (𝕜 := ℂ) 2 one_le_two (α i) (β i) := by
       rw [← hc, Finsupp.sum, ← Finset.sum_coe_sort s]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -367,7 +374,7 @@ private def quantumFourierPlancherelLI {hU : IsContUnitaryProjectiveRep U m}
       exact isClosed_eq Fclm.continuous.norm continuous_norm |>.closure_subset_iff.mpr
         (Set.range_subset_iff.mpr hagree) (hdense A) }
 
-omit [T2Space G] [μ.Regular] [TopologicalSpace.SeparableSpace H] in
+omit [T2Space G] [μ.Regular] in
 private lemma quantumFourierPlancherelLI_of_mem {hU : IsContUnitaryProjectiveRep U m}
     (hm : hU.IsHeisenbergMultiplier) (hirr : IsTopIrreducible U)
     (hsq : IsSquareIntegrableProjRep U μ) {R : SchattenEnd ℂ H 2 one_le_two}
@@ -393,7 +400,7 @@ variable {G : Type*} [CommGroup G] [TopologicalSpace G] [IsTopologicalGroup G]
 private def evalBcf (y : G) : PontryaginDual G →ᵇ ℂ where
   toFun ξ := (ContinuousMonoidHom.toContinuousMap ξ y : ℂ)
   continuous_toFun :=
-    continuous_subtype_val.comp ((continuous_eval_const y).comp continuous_induced_dom)
+    continuous_subtypeVal.comp ((continuous_eval_const y).comp continuous_induced_dom)
   map_bounded' := ⟨2, fun ξ₁ ξ₂ ↦ by
     calc dist (ξ₁ y : ℂ) (ξ₂ y : ℂ) ≤ ‖(ξ₁ y : ℂ)‖ + ‖(ξ₂ y : ℂ)‖ := dist_le_norm_add_norm _ _
       _ = 1 + 1 := by simp
@@ -536,7 +543,7 @@ private lemma innerRegular_withDensity_of_isFiniteMeasure {α : Type*} [Topologi
       Set.inter_eq_left.mpr (hKAV.trans Set.inter_subset_right)]
     exact hrK
   have hac : PV ≪ νV := (withDensity_absolutelyContinuous ν w₀).restrict V
-  have hIR_PV := hac.innerRegularWRT hIR_νV.1
+  have hIR_PV := hac.innerRegularWRT hIR_νV.innerRegular
     (fun _ hK ↦ hK.measurableSet.nullMeasurableSet) (fun _ _ ↦ measure_ne_top νV _)
   have hr_PV : r < PV V := by
     dsimp only [PV]
@@ -713,7 +720,6 @@ variable {G H : Type*} [CommGroup G] [TopologicalSpace G] [IsTopologicalGroup G]
   [LocallyCompactSpace G] [MeasurableSpace G] [BorelSpace G]
   {μ : Measure G} [μ.IsHaarMeasure] [μ.Regular]
   [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H] [Nontrivial H]
-  [TopologicalSpace.SeparableSpace H]
   {U : G → H →L[ℂ] H} {m : G → G → Circle}
 
 private lemma surjective_quantumFourierPlancherelLI {hU : IsContUnitaryProjectiveRep U m}
@@ -781,26 +787,43 @@ private lemma surjective_quantumFourierPlancherelLI {hU : IsContUnitaryProjectiv
           rw [← hξx, hm.symplecticEquiv_apply_apply]
         rw [hm.dualOp_def ξ, hcomm, star_mul', star_star, hxi_eval]
       simp_rw [hpt, mul_assoc] at hshift; exact hshift
-    obtain ⟨e, he⟩ := TopologicalSpace.exists_dense_seq H
-    have hae_all : ∀ᵐ ξ ∂(hm.plancherelMeasure hirr hsq), ∀ m n : ℕ,
-        star ⟪hm.dualOp ξ (e m), e n⟫_ℂ * (g : PontryaginDual G → ℂ) ξ = 0 :=
-      ae_all_iff.mpr fun m ↦ ae_all_iff.mpr fun n ↦ hae_zero (e m) (e n)
+    obtain ⟨u, hu⟩ := exists_ne (0 : H)
+    let ν := hm.plancherelMeasure hirr hsq
+    have : ν.Regular := hm.regular_plancherelMeasure hirr hsq
+    obtain ⟨t, ⟨Kc, hKc, rfl⟩, ht_ae⟩ :=
+      (MemLp.aefinStronglyMeasurable (Lp.memLp g) (by simp)).exists_isSigmaCompact
+    have hK_sep : ∀ n : ℕ, ∃ C : Set H, C.Countable ∧
+        (fun ξ : PontryaginDual G ↦ hm.dualOp ξ u) '' Kc n ⊆ closure C :=
+      fun n ↦ ((hKc n).image (hm.continuous_dualOp_apply u)).isSeparable
+    choose C hCc hCsub using hK_sep
+    have hae_C : ∀ n : ℕ, ∀ᵐ ξ ∂ν,
+        ∀ b ∈ C n, star ⟪hm.dualOp ξ u, b⟫_ℂ * (g : PontryaginDual G → ℂ) ξ = 0 := by
+      intro n
+      have : Countable (C n) := (hCc n).to_subtype
+      exact (ae_all_iff.mpr fun b : C n ↦ hae_zero u b.val).mono fun ξ hξ b hb ↦ hξ ⟨b, hb⟩
+    have hae_all : ∀ᵐ ξ ∂ν, ∀ n : ℕ,
+        ∀ b ∈ C n, star ⟪hm.dualOp ξ u, b⟫_ℂ * (g : PontryaginDual G → ℂ) ξ = 0 :=
+      ae_all_iff.mpr hae_C
+    have hS_meas : MeasurableSet (⋃ n, Kc n) :=
+      MeasurableSet.iUnion fun n ↦ (hKc n).isClosed.measurableSet
+    have h_out : ∀ᵐ ξ ∂ν, ξ ∉ ⋃ n, Kc n → (g : PontryaginDual G → ℂ) ξ = 0 :=
+      (ae_restrict_iff' hS_meas.compl).mp (ht_ae : (g : PontryaginDual G → ℂ) =ᵐ[ν.restrict _] 0)
     apply Lp.ext
-    filter_upwards [hae_all, Lp.coeFn_zero ℂ 2 (hm.plancherelMeasure hirr hsq)] with ξ hξ h0
+    filter_upwards [hae_all, h_out, Lp.coeFn_zero ℂ 2 ν] with ξ hξ hξ_out h0
     rw [h0, Pi.zero_apply]
     by_contra hg_ne
-    have hinner_dense : ∀ m n : ℕ, ⟪hm.dualOp ξ (e m), e n⟫_ℂ = 0 := fun m n ↦
-      star_eq_zero.mp ((mul_eq_zero.mp (hξ m n)).resolve_right hg_ne)
-    have hinner_all : ∀ α β : H, ⟪hm.dualOp ξ α, β⟫_ℂ = 0 := by
-      intro α β
-      have h_α_dense : ∀ n : ℕ, ⟪hm.dualOp ξ α, e n⟫_ℂ = 0 := fun n ↦
-        isClosed_eq ((hm.dualOp ξ).continuous.inner continuous_const) continuous_const
-          |>.closure_subset_iff.mpr (Set.range_subset_iff.mpr fun m ↦ hinner_dense m n) (he α)
-      exact isClosed_eq (continuous_const.inner continuous_id) continuous_const
-        |>.closure_subset_iff.mpr (Set.range_subset_iff.mpr h_α_dense) (he β)
-    obtain ⟨u, hu⟩ := exists_ne (0 : H)
-    have hu0 : hm.dualOp ξ u = 0 :=
-      ext_inner_right ℂ fun β ↦ by rw [hinner_all u β, inner_zero_left]
+    have hξ_mem : ξ ∈ ⋃ n, Kc n := by
+      by_contra hnot
+      exact hg_ne (hξ_out hnot)
+    obtain ⟨n, hξn⟩ := Set.mem_iUnion.mp hξ_mem
+    have hinner_C : ∀ b ∈ C n, ⟪hm.dualOp ξ u, b⟫_ℂ = 0 := fun b hb ↦
+      star_eq_zero.mp ((mul_eq_zero.mp (hξ n b hb)).resolve_right hg_ne)
+    have hinner_cl : ∀ y ∈ closure (C n), ⟪hm.dualOp ξ u, y⟫_ℂ = 0 :=
+      (isClosed_eq (continuous_const.inner continuous_id) continuous_const).closure_subset_iff.mpr
+        hinner_C
+    have hu0 : ⟪hm.dualOp ξ u, hm.dualOp ξ u⟫_ℂ = 0 :=
+      hinner_cl _ (hCsub n ⟨ξ, hξn, rfl⟩)
+    rw [inner_self_eq_zero] at hu0
     have hnorm := hm.norm_dualOp_apply ξ u
     rw [hu0, norm_zero] at hnorm
     exact hu (norm_eq_zero.mp hnorm.symm)

@@ -32,6 +32,12 @@ Hausdorff spaces, and concrete `[Nontrivial]` positive and independence witnesse
 - `FuzzySet.exists_nontrivial_normalFuzzySet`, `FuzzySet.exists_nontrivial_not_upperSemicontinuous`,
   `FuzzySet.exists_nontrivial_not_isCompact_zeroCut`,
   `FuzzySet.exists_nontrivial_not_nonempty_oneCut`: `[Nontrivial]` witnesses on $\mathbb{R}$.
+
+## References
+
+* Illych Alvarez, Antoni López-Martínez, Alfred Peris, *Recurrence in collective dynamics: From
+  the hyperspace to fuzzy dynamical systems*, arXiv:2406.15826 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

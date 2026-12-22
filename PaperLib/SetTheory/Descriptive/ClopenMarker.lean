@@ -42,6 +42,11 @@ witnesses.
   `Descriptive.exists_clopen_marker_bool_intVec_two_two`,
   `Descriptive.exists_clopen_partition_orbitDist_ge_univ_two_six`,
   `Descriptive.not_isOrbitCovering_zero_bool_intVec`: non-vacuity and sharpness witnesses.
+
+## References
+
+* Su Gao, Tianhao Wang, *Strong marker sets and applications*, arXiv:2502.00598 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -437,11 +442,11 @@ private lemma isOrbitSeparated_freeCylinder_of_isSeparatingBoolPattern {n d N : 
   have hgh_dom : g + h ∈ supBallFinset n (N + (d - 1)) := by
     rw [mem_supBallFinset_iff]
     exact (intVecSupNorm_add_le g h).trans (by omega)
-  have hx_gh : x.1 (g + h) = extendBoolPattern (supBallFinset n (N + (d - 1))) p (g + h) :=
+  have hx_gh : x.val (g + h) = extendBoolPattern (supBallFinset n (N + (d - 1))) p (g + h) :=
     hx (g + h) hgh_dom
-  have hgx_h : (freeShift g x).1 h = extendBoolPattern (supBallFinset n (N + (d - 1))) p h :=
+  have hgx_h : (freeShift g x).val h = extendBoolPattern (supBallFinset n (N + (d - 1))) p h :=
     hgx h hh_dom
-  have heq : x.1 (g + h) = (freeShift g x).1 h := rfl
+  have heq : x.val (g + h) = (freeShift g x).val h := rfl
   exact hdiff (hx_gh.symm.trans (heq.trans hgx_h))
 
 private lemma exists_separatingBoolPattern_mem {n d : ℕ}
@@ -451,14 +456,14 @@ private lemma exists_separatingBoolPattern_mem {n d : ℕ}
         x ∈ freeCylinder (supBallFinset n (N + (d - 1)))
           (extendBoolPattern (supBallFinset n (N + (d - 1))) p) := by
   classical
-  have hw_ex : ∀ g : Fin n → ℤ, g ≠ 0 → ∃ h : Fin n → ℤ, x.1 (g + h) ≠ x.1 h := by
+  have hw_ex : ∀ g : Fin n → ℤ, g ≠ 0 → ∃ h : Fin n → ℤ, x.val (g + h) ≠ x.val h := by
     intro g hg0
-    have hne : SymbolicDynamics.FullShift.shift g x.1 ≠ x.1 := x.2 g hg0
+    have hne : SymbolicDynamics.FullShift.shift g x.val ≠ x.val := x.property g hg0
     exact Function.ne_iff.mp hne
   let w : (Fin n → ℤ) → (Fin n → ℤ) := fun g ↦
     if hg : g ≠ 0 then Classical.choose (hw_ex g hg) else 0
   let N : ℕ := ((supBallFinset n (d - 1)).erase 0).sup fun g ↦ intVecSupNorm (w g)
-  let p : supBallFinset n (N + (d - 1)) → Bool := fun v ↦ x.1 v.1
+  let p : supBallFinset n (N + (d - 1)) → Bool := fun v ↦ x.val v.val
   refine ⟨N, p, ?_, ?_⟩
   · intro g hgB hg0
     have hgE : g ∈ (supBallFinset n (d - 1)).erase 0 := Finset.mem_erase.mpr ⟨hg0, hgB⟩
@@ -472,7 +477,7 @@ private lemma exists_separatingBoolPattern_mem {n d : ℕ}
       exact (intVecSupNorm_add_le g (w g)).trans (by omega)
     refine ⟨w g, hwg_mem, ?_⟩
     rw [extendBoolPattern_of_mem p hgw_dom, extendBoolPattern_of_mem p hwg_dom]
-    have hspec : x.1 (g + w g) ≠ x.1 (w g) := by
+    have hspec : x.val (g + w g) ≠ x.val (w g) := by
       simpa [w, hg0] using Classical.choose_spec (hw_ex g hg0)
     exact hspec
   · intro v hv
@@ -487,7 +492,7 @@ theorem exists_clopen_separated_cover_bool_intVec (n d : ℕ) (hd : 1 ≤ d) :
   let Idx := Σ N : ℕ, {p : supBallFinset n (N + (d - 1)) → Bool // IsSeparatingBoolPattern n d N p}
   let cyl : Idx → Set (addFreePart Bool (Fin n → ℤ)) := fun idx ↦
     freeCylinder (supBallFinset n (idx.1 + (d - 1)))
-      (extendBoolPattern (supBallFinset n (idx.1 + (d - 1))) idx.2.1)
+      (extendBoolPattern (supBallFinset n (idx.1 + (d - 1))) idx.2.val)
   obtain ⟨e, he_inj⟩ := Countable.exists_injective_nat Idx
   let U : ℕ → Set (addFreePart Bool (Fin n → ℤ)) := fun k ↦
     if hk : ∃ idx : Idx, e idx = k then cyl (Classical.choose hk) else ∅
@@ -509,7 +514,8 @@ theorem exists_clopen_separated_cover_bool_intVec (n d : ℕ) (hd : 1 ≤ d) :
   · intro k
     by_cases hk : ∃ idx : Idx, e idx = k
     · simp only [U, dite_eq_left hk]
-      exact isOrbitSeparated_freeCylinder_of_isSeparatingBoolPattern hd (Classical.choose hk).2.2
+      exact isOrbitSeparated_freeCylinder_of_isSeparatingBoolPattern hd
+          (Classical.choose hk).2.property
     · simp only [U, dite_eq_right hk]
       exact isOrbitSeparated_empty d
 
@@ -552,7 +558,7 @@ theorem exists_clopen_partition_of_isClopenOrbitMarker [TopologicalSpace A] {d :
   let B := supBallFinset n (d - 1)
   let e : Fin B.card ≃ {g : Fin n → ℤ // g ∈ B} := B.equivFin.symm
   let cover : Fin B.card → Set (addFreePart A (Fin n → ℤ)) := fun h ↦
-    (freeShift (-(e h).1) ⁻¹' M) ∩ X
+    (freeShift (-(e h).val) ⁻¹' M) ∩ X
   let P : Fin B.card → Set (addFreePart A (Fin n → ℤ)) := fun h ↦
     cover h \ ⋃ j ∈ Finset.Iio h, cover j
   have hcover_clopen : ∀ h, IsClopen (cover h) := fun h ↦
@@ -578,7 +584,7 @@ theorem exists_clopen_partition_of_isClopenOrbitMarker [TopologicalSpace A] {d :
     let h₀ : Fin B.card := e.symm ⟨-g, hngB⟩
     have hx_h₀ : x ∈ cover h₀ := by
       refine ⟨?_, hxX⟩
-      have heh₀ : (e h₀).1 = -g := congr_arg Subtype.val (e.apply_symm_apply ⟨-g, hngB⟩)
+      have heh₀ : (e h₀).val = -g := congr_arg Subtype.val (e.apply_symm_apply ⟨-g, hngB⟩)
       simpa [heh₀] using hgxM
     let S : Finset (Fin B.card) := Finset.univ.filter fun h ↦ x ∈ cover h
     have hS : S.Nonempty := ⟨h₀, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hx_h₀⟩⟩
@@ -591,7 +597,7 @@ theorem exists_clopen_partition_of_isClopenOrbitMarker [TopologicalSpace A] {d :
     have hle : hmin ≤ j := Finset.min'_le S j hjS
     exact not_lt_of_ge hle (Finset.mem_Iio.mp hjlt)
   · intro h
-    have hsep_pre : IsOrbitSeparated d (freeShift (-(e h).1) ⁻¹' M) := hM.2.1.preimage_freeShift _
+    have hsep_pre : IsOrbitSeparated d (freeShift (-(e h).val) ⁻¹' M) := hM.2.1.preimage_freeShift _
     exact hsep_pre.subset fun _ hx ↦ hx.1.1
 
 /-- Clopen $R$-separated finite partition theorem: for every $n, R \in \mathbb{N}$ and every clopen

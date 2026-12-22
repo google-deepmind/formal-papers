@@ -10,7 +10,6 @@ public import PaperLib.Analysis.Matrix.SpectralPartition.Basic
 import PaperLib.Analysis.Matrix.SpectralPartition.BarrierBound
 import Mathlib.Analysis.Matrix.PosDef
 import TauCeti.Analysis.Matrix.GramFactorization
-import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
 /-!
 # Complex Isotropic Spectral Partition and Hermitian Contraction Paving
@@ -156,13 +155,6 @@ private lemma matrix_complex_le_iff_re {d : Type*} [Fintype d]
 private lemma isHermitian_real_smul_one_complex {d : Type*} [DecidableEq d] (r : ℝ) :
     (r • (1 : Matrix d d ℂ)).IsHermitian := by
   rw [Matrix.IsHermitian, Matrix.conjTranspose_smul, star_trivial, Matrix.isHermitian_one.eq]
-
-private lemma posSemidef_vecMulVec_star_complex' {d : Type*} (u : d → ℂ) :
-    (Matrix.vecMulVec u (star u)).PosSemidef := by
-  have heq : Matrix.vecMulVec u (star u) = fun a b ↦ star (star u a) * star u b := by
-    ext a b; simp [Matrix.vecMulVec_apply]
-  rw [heq]
-  exact TauCeti.posSemidef_rankOne (star u)
 
 private lemma re_star_dotProduct_vecMulVec_star (d : Type*) [Fintype d] (u y : d → ℂ) :
     (star y ⬝ᵥ (Matrix.vecMulVec u (star u)) *ᵥ y).re = ‖star u ⬝ᵥ y‖ ^ 2 := by
@@ -642,7 +634,7 @@ theorem exists_sumVecMulVec_le_one_add_sqrt_sq_complex
       linarith [show (1 + Real.sqrt ε) ^ 2 = 1 + 2 * Real.sqrt ε + Real.sqrt ε ^ 2 by ring]
     have hB_psd (i : Fin m) : (B i).PosSemidef :=
       Finset.sum_induction _ Matrix.PosSemidef (fun _ _ h₁ h₂ ↦ h₁.add h₂) Matrix.PosSemidef.zero
-        fun a _ ↦ (posSemidef_vecMulVec_star_complex' (v i a)).smul (hp_nn i a)
+        fun a _ ↦ (Matrix.posSemidef_vecMulVec_self_star (v i a)).smul (hp_nn i a)
     have hBh : ∀ i, (B i).IsHermitian := fun i ↦ (hB_psd i).isHermitian
     have hbase : (detSumPolyRe m B).IsRealAboveRoots (fun _ ↦ t) :=
       isRealAboveRoots_detSumPolyRe hB_psd hiso ht_pos
@@ -810,7 +802,7 @@ theorem exists_partition_sumVecMulVec_le_of_isotropic_complex
   let yHat : (Fin r × d) → ℂ := fun (b, j) ↦ if b = a then y j else 0
   have hquad := (matrix_complex_le_iff_re
     (Finset.sum_induction _ Matrix.IsHermitian (fun _ _ h₁ h₂ ↦ h₁.add h₂) Matrix.isHermitian_zero
-      fun i _ ↦ (posSemidef_vecMulVec_star_complex' (vHat i (x i))).isHermitian)
+      fun i _ ↦ (Matrix.posSemidef_vecMulVec_self_star (vHat i (x i))).isHermitian)
     (isHermitian_real_smul_one_complex _)).mp hx_le yHat
   simp only [Matrix.smul_mulVec, Matrix.one_mulVec, dotProduct_smul, Complex.real_smul,
     Complex.re_ofReal_mul, Matrix.sum_mulVec, dotProduct_sum, Complex.re_sum] at hquad

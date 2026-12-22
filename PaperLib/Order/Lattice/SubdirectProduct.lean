@@ -78,6 +78,9 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
 - G. Grätzer, *Lattice Theory: Foundation*, Springer, Basel, 2011, ISBN 978-3-0348-0018-1,
   doi:10.1007/978-3-0348-0018-1.
 - R. P. Stanley, *Enumerative Combinatorics*, Vol. 1, Cambridge University Press, 2012.
+* Igor Dolinka, James East, Nik Ruškuc, *Congruences of maximum regular subsemigroups of
+  variants of finite full transformation semigroups*, arXiv:2403.05191 (2024) (source licensed
+  under CC BY 4.0).
 
 ## Tags
 
@@ -856,14 +859,14 @@ private lemma prod_height_sum_step {α β : Type*} [PartialOrder α] [PartialOrd
 
 private lemma index_le_prod_height_sum {α β : Type*} [PartialOrder α] [PartialOrder β]
     (p : LTSeries (α × β)) :
-    ∀ i : Fin (p.length + 1), (i.1 : ℕ∞) ≤ height (p i).1 + height (p i).2 := by
+    ∀ i : Fin (p.length + 1), (i.val : ℕ∞) ≤ height (p i).1 + height (p i).2 := by
   intro i
   induction i using Fin.induction with
   | zero => simp
   | succ j ih =>
     have hstep := prod_height_sum_step (p.step j)
     calc
-      ((j.succ.1 : ℕ) : ℕ∞) = (j.1 : ℕ∞) + 1 := by simp [Fin.val_succ]
+      ((j.succ.val : ℕ) : ℕ∞) = (j.val : ℕ∞) + 1 := by simp [Fin.val_succ]
       _ ≤ (height (p j.castSucc).1 + height (p j.castSucc).2) + 1 := add_le_add ih le_rfl
       _ ≤ height (p j.succ).1 + height (p j.succ).2 := hstep
 
@@ -1005,7 +1008,7 @@ private lemma natCard_quotient_lt_of_lt {X : Type*} [Finite X] {s t : Setoid X} 
   exact hnsxy (Quotient.exact (hinj hfxy))
 
 private def prefixSetoid {n : ℕ} (k : Fin n) : Setoid (Fin n) where
-  r i j := i = j ∨ (i.1 ≤ k.1 ∧ j.1 ≤ k.1)
+  r i j := i = j ∨ (i.val ≤ k.val ∧ j.val ≤ k.val)
   iseqv :=
     { refl := fun _ ↦ Or.inl rfl
       symm := fun h ↦ h.imp Eq.symm And.symm
@@ -1028,7 +1031,7 @@ private lemma strictMono_prefixSetoid (n : ℕ) [NeZero n] :
     have hk₂ : (prefixSetoid k₂).r ⟨0, hn⟩ k₂ := Or.inr ⟨Nat.zero_le _, le_rfl⟩
     have hk₁ : (prefixSetoid k₁).r ⟨0, hn⟩ k₂ := heq ▸ hk₂
     rcases hk₁ with hzero | ⟨-, hle⟩
-    · have hk20 : k₂.1 = 0 := (congr_arg Fin.val hzero).symm
+    · have hk20 : k₂.val = 0 := (congr_arg Fin.val hzero).symm
       exact absurd hk20 (Nat.ne_of_gt (Nat.lt_of_le_of_lt (Nat.zero_le _) hk))
     · exact not_lt_of_ge hle hk
 

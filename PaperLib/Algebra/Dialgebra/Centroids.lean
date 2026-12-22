@@ -53,6 +53,11 @@ All results are proved under standard Lean axioms.
 - `HomDialgebra.homCenter_projDialgebra`,
   `HomDialgebra.not_isAlphaCentroid_projShearDerivation`: concrete witnesses on
   `Prod.projDialgebra`.
+
+## References
+
+* Ahmed Zahari, *Classification, $\alpha^k$-Derivations and Centroids of $4$-dimensional Complex
+  Hom-associative Dialgebras*, arXiv:2305.04041 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -592,18 +597,18 @@ theorem isAlphaCentroid_conjEnd_iff (e : HomDialgebraEquiv H₁ H₂) {ψ : A �
 induced by conjugation $\psi \mapsto e \circ \psi \circ e^{-1}$. -/
 def alphaCentroidEquiv (e : HomDialgebraEquiv H₁ H₂) :
     H₁.alphaCentroidSubmodule ≃ₗ[R] H₂.alphaCentroidSubmodule :=
-  LinearEquiv.mk ⟨⟨fun ψ ↦ ⟨e.conjEnd ψ.1, e.isAlphaCentroid_conjEnd ψ.2⟩,
+  LinearEquiv.mk ⟨⟨fun ψ ↦ ⟨e.conjEnd ψ.val, e.isAlphaCentroid_conjEnd ψ.property⟩,
     fun _ _ ↦ by ext y; simp [conjEnd_apply]⟩, fun _ _ ↦ by ext y; simp [conjEnd_apply]⟩
-    (fun ψ ↦ ⟨e.symm.conjEnd ψ.1, e.symm.isAlphaCentroid_conjEnd ψ.2⟩)
+    (fun ψ ↦ ⟨e.symm.conjEnd ψ.val, e.symm.isAlphaCentroid_conjEnd ψ.property⟩)
     (fun _ ↦ by ext x; simp) (fun _ ↦ by ext y; simp)
 
 @[simp, grind =] theorem alphaCentroidEquiv_apply (e : HomDialgebraEquiv H₁ H₂)
     (ψ : H₁.alphaCentroidSubmodule) :
-    (e.alphaCentroidEquiv ψ : Module.End R B) = e.conjEnd ψ.1 := by rfl
+    (e.alphaCentroidEquiv ψ : Module.End R B) = e.conjEnd ψ.val := by rfl
 
 @[simp, grind =] theorem alphaCentroidEquiv_symm_apply (e : HomDialgebraEquiv H₁ H₂)
     (ψ : H₂.alphaCentroidSubmodule) :
-    ((e.alphaCentroidEquiv).symm ψ : Module.End R A) = e.symm.conjEnd ψ.1 := by rfl
+    ((e.alphaCentroidEquiv).symm ψ : Module.End R A) = e.symm.conjEnd ψ.val := by rfl
 
 /-- Isomorphic Hom-associative dialgebras have equal centroid-submodule `Module.finrank`. -/
 theorem finrank_alphaCentroidSubmodule_eq (e : HomDialgebraEquiv H₁ H₂) :
@@ -657,16 +662,16 @@ theorem mem_homCenter_iff (e : HomDialgebraEquiv H₁ H₂) {x : A} :
 /-- Canonical $R$-linear isomorphism $Z_{\alpha_1}(H_1) \simeq_R Z_{\alpha_2}(H_2)$ induced by
 restricting $e : H_1 \simeq H_2$. -/
 def homCenterEquiv (e : HomDialgebraEquiv H₁ H₂) : H₁.homCenter ≃ₗ[R] H₂.homCenter :=
-  LinearEquiv.mk ⟨⟨fun x ↦ ⟨e x.1, e.map_mem_homCenter x.2⟩,
+  LinearEquiv.mk ⟨⟨fun x ↦ ⟨e x.val, e.map_mem_homCenter x.property⟩,
     fun _ _ ↦ by ext; simp⟩, fun _ _ ↦ by ext; simp⟩
-    (fun y ↦ ⟨e.symm y.1, e.symm.map_mem_homCenter y.2⟩)
+    (fun y ↦ ⟨e.symm y.val, e.symm.map_mem_homCenter y.property⟩)
     (fun _ ↦ by ext; simp) (fun _ ↦ by ext; simp)
 
 @[simp, grind =] theorem homCenterEquiv_apply (e : HomDialgebraEquiv H₁ H₂) (x : H₁.homCenter) :
-    (e.homCenterEquiv x : B) = e x.1 := by rfl
+    (e.homCenterEquiv x : B) = e x.val := by rfl
 
 @[simp, grind =] theorem homCenterEquiv_symm_apply (e : HomDialgebraEquiv H₁ H₂)
-    (y : H₂.homCenter) : ((e.homCenterEquiv).symm y : A) = e.symm y.1 := by rfl
+    (y : H₂.homCenter) : ((e.homCenterEquiv).symm y : A) = e.symm y.val := by rfl
 
 /-- Isomorphic Hom-associative dialgebras have equal twisted-center `Module.finrank`. -/
 theorem finrank_homCenter_eq (e : HomDialgebraEquiv H₁ H₂) :
@@ -691,18 +696,18 @@ theorem isCentralDerivation_conjEnd_iff (e : HomDialgebraEquiv H₁ H₂)
 conjugation $\psi \mapsto e \circ \psi \circ e^{-1}$. -/
 def centralDerivationEquiv (e : HomDialgebraEquiv H₁ H₂) :
     H₁.centralDerivationSubmodule ≃ₗ[R] H₂.centralDerivationSubmodule :=
-  LinearEquiv.mk ⟨⟨fun ψ ↦ ⟨e.conjEnd ψ.1, e.isCentralDerivation_conjEnd ψ.2⟩,
+  LinearEquiv.mk ⟨⟨fun ψ ↦ ⟨e.conjEnd ψ.val, e.isCentralDerivation_conjEnd ψ.property⟩,
     fun _ _ ↦ by ext y; simp [conjEnd_apply]⟩, fun _ _ ↦ by ext y; simp [conjEnd_apply]⟩
-    (fun ψ ↦ ⟨e.symm.conjEnd ψ.1, e.symm.isCentralDerivation_conjEnd ψ.2⟩)
+    (fun ψ ↦ ⟨e.symm.conjEnd ψ.val, e.symm.isCentralDerivation_conjEnd ψ.property⟩)
     (fun _ ↦ by ext x; simp) (fun _ ↦ by ext y; simp)
 
 @[simp, grind =] theorem centralDerivationEquiv_apply (e : HomDialgebraEquiv H₁ H₂)
     (ψ : H₁.centralDerivationSubmodule) :
-    (e.centralDerivationEquiv ψ : Module.End R B) = e.conjEnd ψ.1 := by rfl
+    (e.centralDerivationEquiv ψ : Module.End R B) = e.conjEnd ψ.val := by rfl
 
 @[simp, grind =] theorem centralDerivationEquiv_symm_apply (e : HomDialgebraEquiv H₁ H₂)
     (ψ : H₂.centralDerivationSubmodule) :
-    ((e.centralDerivationEquiv).symm ψ : Module.End R A) = e.symm.conjEnd ψ.1 := by rfl
+    ((e.centralDerivationEquiv).symm ψ : Module.End R A) = e.symm.conjEnd ψ.val := by rfl
 
 /-- Isomorphic Hom-associative dialgebras have equal central-derivation `Module.finrank`. -/
 theorem finrank_centralDerivationSubmodule_eq (e : HomDialgebraEquiv H₁ H₂) :
@@ -723,10 +728,10 @@ private lemma basis_repr_comp_bilin {ι : Type*} [Fintype ι] [DecidableEq ι]
     (b : Module.Basis ι R A) (f : A →ₗ[R] A) (μ : A →ₗ[R] A →ₗ[R] A) (i j k : ι) :
     b.repr (f (μ (b i) (b j))) k =
       ∑ t : ι, LinearMap.toMatrix b b f k t * b.repr (μ (b i) (b j)) t := by
-  let coord : (ι →₀ R) →ₗ[R] R := Finsupp.lapply k
+  let coord : (ι →₀ R) →ₗ[R] R := FunLike.evalLinearMap R (ι →₀ R) k
   change coord (b.repr (f (μ (b i) (b j)))) = _
   conv_lhs => rw [← b.sum_repr (μ (b i) (b j))]
-  simp only [map_sum, map_smul, coord, Finsupp.lapply_apply, smul_eq_mul,
+  simp only [map_sum, map_smul, coord, FunLike.evalLinearMap_apply, smul_eq_mul,
     LinearMap.toMatrix_apply, mul_comm]
 
 private lemma basis_repr_bilin_maps {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -734,11 +739,11 @@ private lemma basis_repr_bilin_maps {ι : Type*} [Fintype ι] [DecidableEq ι]
     b.repr (μ (f (b i)) (g (b j))) k =
       ∑ t : ι, ∑ s : ι,
         LinearMap.toMatrix b b f t i * LinearMap.toMatrix b b g s j * b.repr (μ (b t) (b s)) k := by
-  let coord : (ι →₀ R) →ₗ[R] R := Finsupp.lapply k
+  let coord : (ι →₀ R) →ₗ[R] R := FunLike.evalLinearMap R (ι →₀ R) k
   change coord (b.repr (μ (f (b i)) (g (b j)))) = _
   conv_lhs => rw [← b.sum_repr (f (b i)), ← b.sum_repr (g (b j))]
   simp only [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply, coord,
-    Finsupp.lapply_apply, smul_eq_mul, LinearMap.toMatrix_apply, Finset.mul_sum, mul_assoc]
+    FunLike.evalLinearMap_apply, smul_eq_mul, LinearMap.toMatrix_apply, Finset.mul_sum, mul_assoc]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun t _ ↦ Finset.sum_congr rfl fun s _ ↦ ?_
   ring
@@ -891,7 +896,7 @@ theorem isAlphaCentroid_iff_matrix {n : ℕ} (H : HomDialgebra R (Fin n → R))
           ∑ t : Fin n, ∑ s : Fin n,
             LinearMap.toMatrix' H.homMap t i * M s j *
               H.rightMul (Pi.single t 1) (Pi.single s 1) k)) := by
-  simpa [LinearMap.toMatrix_eq_toMatrix', LinearMap.toMatrix'_toLin', Pi.basisFun_apply,
+  simpa [LinearMap.toMatrix_eq_toMatrix', Matrix.toMatrix'_mulVecLin, Pi.basisFun_apply,
     Pi.basisFun_repr] using
     H.isAlphaCentroid_iff_basis_matrix (Pi.basisFun R (Fin n)) (Matrix.toLin' M)
 
@@ -923,7 +928,7 @@ theorem isQuadraticAlphaCentroid_iff_matrix {n : ℕ} (H : HomDialgebra R (Fin n
           ∑ t : Fin n, ∑ s : Fin n,
             LinearMap.toMatrix' H.homMap t i * M s j *
               H.rightMul (Pi.single t 1) (Pi.single s 1) k)) := by
-  simpa [LinearMap.toMatrix_eq_toMatrix', LinearMap.toMatrix'_toLin', Pi.basisFun_apply,
+  simpa [LinearMap.toMatrix_eq_toMatrix', Matrix.toMatrix'_mulVecLin, Pi.basisFun_apply,
     Pi.basisFun_repr] using
     H.isQuadraticAlphaCentroid_iff_basis_matrix (Pi.basisFun R (Fin n)) (Matrix.toLin' M)
 

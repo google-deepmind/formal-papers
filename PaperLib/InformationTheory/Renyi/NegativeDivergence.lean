@@ -54,6 +54,11 @@ $$D_\alpha^{\mathrm{neg}}(\mu \Vert \nu) =
   Hellinger integrals and Rényi divergences.
 - `InformationTheory.exists_bool_negRenyiDiv_not_concave_right`: finite witness at $\alpha = -2$
   showing that $D_\alpha^{\mathrm{neg}}(\nu \Vert \mu)$ is not concave in its second argument.
+
+## References
+
+* Amedeo Roberto Esposito, Adrien Vandenbroucque, Michael Gastpar, *On Sibson's $\alpha$-Mutual
+  Information*, arXiv:2202.03951 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -420,7 +425,7 @@ private lemma negHellingerIntegral_smul_add_smul_le {ν₁ ν₂ μ : Measure X}
   have hnegα : 0 < -α := neg_pos.2 hα
   let w₁ : ℝ≥0 := ⟨a, ha.le⟩
   let w₂ : ℝ≥0 := ⟨b, hb.le⟩
-  have hw : w₁ + w₂ = 1 := Subtype.ext hab
+  have hw : w₁ + w₂ = 1 := NNReal.eq hab
   have hw₁ : (w₁ : ℝ≥0∞) = ENNReal.ofReal a := (ENNReal.ofReal_eq_coe_nnreal ha.le).symm
   have hw₂ : (w₂ : ℝ≥0∞) = ENNReal.ofReal b := (ENNReal.ofReal_eq_coe_nnreal hb.le).symm
   let ν : Measure X := (w₁ : ℝ≥0∞) • ν₁ + (w₂ : ℝ≥0∞) • ν₂
@@ -876,15 +881,15 @@ theorem le_liminf_hellingerIntegral_of_setwise {ι : Type*} (l : Filter ι) [l.N
     let e : s ≃ Fin m := Finset.equivFin s
     let s' : Finset (Fin m) := Finset.univ
     let A' : Fin m → Set X := fun k ↦ A (e.symm k)
-    have hAm' : ∀ k ∈ s', MeasurableSet (A' k) := fun k _ ↦ hAm _ (e.symm k).2
+    have hAm' : ∀ k ∈ s', MeasurableSet (A' k) := fun k _ ↦ hAm _ (e.symm k).property
     have hAd' : PairwiseDisjoint (s' : Set (Fin m)) A' := fun k₁ _ k₂ _ hne ↦
-      hAd (e.symm k₁).2 (e.symm k₂).2 (fun h ↦ hne (e.symm.injective (Subtype.ext h)))
+      hAd (e.symm k₁).property (e.symm k₂).property (fun h ↦ hne (e.symm.injective (Subtype.ext h)))
     calc ∑ c ∈ s, μ (A c) ^ β * ν (A c) ^ (1 - β)
         = ∑ k ∈ s', μ (A' k) ^ β * ν (A' k) ^ (1 - β) := by
           rw [← Finset.sum_coe_sort s]
           refine Fintype.sum_equiv e _ _ fun k ↦ ?_
-          change μ (A k.1) ^ β * ν (A k.1) ^ (1 - β) =
-            μ (A (e.symm (e k)).1) ^ β * ν (A (e.symm (e k)).1) ^ (1 - β)
+          change μ (A k.val) ^ β * ν (A k.val) ^ (1 - β) =
+            μ (A (e.symm (e k)).val) ^ β * ν (A (e.symm (e k)).val) ^ (1 - β)
           rw [e.symm_apply_apply]
       _ ≤ Filter.liminf (fun i ↦ hellingerIntegral β (μs i) (νs i)) l :=
           hpart s' A' hAm' hAd'

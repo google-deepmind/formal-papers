@@ -47,6 +47,11 @@ estimate ($0 < p \le 2$) on `Complex.DiskHardySpace.ofMemDiskHardySpace`.
   `Fourier.exists_circleSobolevNorm_ofDiskHardySpace_le`,
   `Complex.DiskHardySpace.toPeriodicSobolev`: Hardy space boundary distribution, radial-slice
   convergence, `TauCeti.HardySpace` compatibility, and the Hardy--Sobolev embedding ($0 < p \le 2$).
+
+## References
+
+* Thomas Ransford, *On the coefficient formula for de Branges-Rovnyak norms*, arXiv:2605.30114
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -789,7 +794,7 @@ theorem exists_norm_prodSobolev_apply_le (s : ℝ) :
   let Sψ : ℝ := ∑ j ∈ Finset.range (k + 3), smoothSupNorm (smoothAngDeriv j ψ)
   have hSψ_nn : 0 ≤ Sψ := Finset.sum_nonneg fun j _ ↦ smoothSupNorm_nonneg _
   have hfc_bd : ∀ m : ℤ,
-      (1 + (m : ℝ) ^ 2) ^ (|s| / 2) * ‖_root_.fourierCoeff (circleFunOfSmooth ψ) (-m)‖ ≤
+      (1 + (m : ℝ) ^ 2) ^ (|s| / 2) * ‖AddCircle.fourierCoeff (circleFunOfSmooth ψ) (-m)‖ ≤
         w m * Sψ := fun m ↦ by
     by_cases hm : m = 0
     · subst hm
@@ -809,7 +814,7 @@ theorem exists_norm_prodSobolev_apply_le (s : ℝ) :
       have hk2 : smoothSupNorm (smoothAngDeriv (k + 2) ψ) ≤ Sψ :=
         Finset.single_le_sum (fun j _ ↦ smoothSupNorm_nonneg (smoothAngDeriv j ψ))
           (Finset.mem_range.mpr (Nat.lt_succ_self (k + 2)))
-      have h2 : ‖_root_.fourierCoeff (circleFunOfSmooth ψ) (-m)‖ ≤
+      have h2 : ‖AddCircle.fourierCoeff (circleFunOfSmooth ψ) (-m)‖ ≤
           |(m : ℝ)| ^ (-((k : ℝ) + 2)) * Sψ := by
         have hpow := (pow_mul_norm_fourierCoeff_circleFunOfSmooth_le ψ (k + 2) (-m)).trans hk2
         rw [Int.cast_neg, abs_neg, ← Real.rpow_natCast |(m : ℝ)| (k + 2),
@@ -827,7 +832,7 @@ theorem exists_norm_prodSobolev_apply_le (s : ℝ) :
     hw_sum.mul_left _
   have hm_bound : ∀ m : ℤ,
       ‖fourierCoeffDist (prodSobolev hu hv) (fun _ ↦ m) *
-          _root_.fourierCoeff (circleFunOfSmooth ψ) (-m)‖ ≤
+          AddCircle.fourierCoeff (circleFunOfSmooth ψ) (-m)‖ ≤
         ((2 : ℝ) ^ (|s| / 2) * circleSobolevNorm s u * circleSobolevNorm (-s) v * Sψ) * w m :=
     fun m ↦ by
       rw [norm_mul, fourierCoeffDist_prodSobolev]
@@ -840,24 +845,24 @@ theorem exists_norm_prodSobolev_apply_le (s : ℝ) :
       refine le_of_mul_le_mul_left ?_ hc_pos
       calc (1 + (m : ℝ) ^ 2) ^ (|s| / 2) * (‖∑' n : ℤ, fourierCoeffDist u (fun _ ↦ n) *
               fourierCoeffDist v (fun _ ↦ m - n)‖ *
-            ‖_root_.fourierCoeff (circleFunOfSmooth ψ) (-m)‖)
+            ‖AddCircle.fourierCoeff (circleFunOfSmooth ψ) (-m)‖)
           = ‖∑' n : ℤ, fourierCoeffDist u (fun _ ↦ n) * fourierCoeffDist v (fun _ ↦ m - n)‖ *
               ((1 + (m : ℝ) ^ 2) ^ (|s| / 2) *
-                ‖_root_.fourierCoeff (circleFunOfSmooth ψ) (-m)‖) := by ring
+                ‖AddCircle.fourierCoeff (circleFunOfSmooth ψ) (-m)‖) := by ring
         _ ≤ (2 : ℝ) ^ (|s| / 2) * (1 + (m : ℝ) ^ 2) ^ (|s| / 2) * circleSobolevNorm s u *
               circleSobolevNorm (-s) v * (w m * Sψ) := hm1
         _ = (1 + (m : ℝ) ^ 2) ^ (|s| / 2) * (((2 : ℝ) ^ (|s| / 2) * circleSobolevNorm s u *
               circleSobolevNorm (-s) v * Sψ) * w m) := by ring
   have hnorm_sum : Summable fun m : ℤ ↦
       ‖fourierCoeffDist (prodSobolev hu hv) (fun _ ↦ m) *
-        _root_.fourierCoeff (circleFunOfSmooth ψ) (-m)‖ :=
+        AddCircle.fourierCoeff (circleFunOfSmooth ψ) (-m)‖ :=
     Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) hm_bound hdom_sum
   calc ‖prodSobolev hu hv ψ‖
       = ‖∑' m : ℤ, fourierCoeffDist (prodSobolev hu hv) (fun _ ↦ m) *
-          _root_.fourierCoeff (circleFunOfSmooth ψ) (-m)‖ := by
+          AddCircle.fourierCoeff (circleFunOfSmooth ψ) (-m)‖ := by
         rw [PeriodicDist.apply_eq_tsum_fourierCoeffDist_circle (prodSobolev hu hv) ψ]
     _ ≤ ∑' m : ℤ, ‖fourierCoeffDist (prodSobolev hu hv) (fun _ ↦ m) *
-          _root_.fourierCoeff (circleFunOfSmooth ψ) (-m)‖ := norm_tsum_le_tsum_norm hnorm_sum
+          AddCircle.fourierCoeff (circleFunOfSmooth ψ) (-m)‖ := norm_tsum_le_tsum_norm hnorm_sum
     _ ≤ ∑' m : ℤ, ((2 : ℝ) ^ (|s| / 2) * circleSobolevNorm s u *
           circleSobolevNorm (-s) v * Sψ) * w m := Summable.tsum_le_tsum hm_bound hnorm_sum hdom_sum
     _ = ((2 : ℝ) ^ (|s| / 2) * ∑' m : ℤ, w m) * circleSobolevNorm s u *
@@ -935,12 +940,12 @@ theorem prodSobolev_congr_order {s₁ s₂ : ℝ} {u v : PeriodicDist 1 ℂ}
 `α : SmoothTwoPiFun 1`. -/
 theorem summable_norm_fourierCoeff_circleFunOfSmooth_mul_rpow (α : SmoothTwoPiFun 1) (r : ℝ) :
     Summable fun j : ℤ ↦
-      ‖_root_.fourierCoeff (circleFunOfSmooth α) j‖ * (1 + (j : ℝ) ^ 2) ^ r := by
+      ‖AddCircle.fourierCoeff (circleFunOfSmooth α) j‖ * (1 + (j : ℝ) ^ 2) ^ r := by
   let k : ℕ := Nat.ceil (max (2 * r) 0)
   have h2rk : 2 * r ≤ (k : ℝ) := (le_max_left (2 * r) 0).trans (Nat.le_ceil _)
   let C : ℝ := (2 : ℝ) ^ k * smoothSupNorm (smoothAngDeriv (k + 2) α)
   let g : ℤ → ℝ := fun j ↦
-    if j = 0 then ‖_root_.fourierCoeff (circleFunOfSmooth α) 0‖ else C * |(j : ℝ)| ^ (-2 : ℝ)
+    if j = 0 then ‖AddCircle.fourierCoeff (circleFunOfSmooth α) 0‖ else C * |(j : ℝ)| ^ (-2 : ℝ)
   have hC : 0 ≤ C := by dsimp [C]; positivity [smoothSupNorm_nonneg (smoothAngDeriv (k + 2) α)]
   have hg_sum : Summable g :=
     ((Real.summable_abs_int_rpow (by norm_num : (1 : ℝ) < 2)).mul_left C).congr_cofinite
@@ -963,20 +968,21 @@ theorem summable_norm_fourierCoeff_circleFunOfSmooth_mul_rpow (α : SmoothTwoPiF
           ((pow_le_pow_left₀ (by positivity) (by linarith) k).trans_eq (mul_pow _ _ _))
       · exact (Real.rpow_le_one_of_one_le_of_nonpos (one_le_one_add_sq _) hr.le).trans
           (one_le_mul_of_one_le_of_one_le (one_le_pow₀ one_le_two) (one_le_pow₀ hj_ge1))
-    have hdiv : |(j : ℝ)| ^ k * ‖_root_.fourierCoeff (circleFunOfSmooth α) j‖ ≤
+    have hdiv : |(j : ℝ)| ^ k * ‖AddCircle.fourierCoeff (circleFunOfSmooth α) j‖ ≤
         smoothSupNorm (smoothAngDeriv (k + 2) α) * |(j : ℝ)| ^ (-2 : ℝ) := by
       rw [show (-2 : ℝ) = -((2 : ℕ) : ℝ) by norm_num, Real.rpow_neg hj_pos.le,
         Real.rpow_natCast, ← div_eq_mul_inv, le_div_iff₀ (sq_pos_of_pos hj_pos)]
-      calc |(j : ℝ)| ^ k * ‖_root_.fourierCoeff (circleFunOfSmooth α) j‖ * |(j : ℝ)| ^ 2
-          = |(j : ℝ)| ^ (k + 2) * ‖_root_.fourierCoeff (circleFunOfSmooth α) j‖ := by
+      calc |(j : ℝ)| ^ k * ‖AddCircle.fourierCoeff (circleFunOfSmooth α) j‖ * |(j : ℝ)| ^ 2
+          = |(j : ℝ)| ^ (k + 2) * ‖AddCircle.fourierCoeff (circleFunOfSmooth α) j‖ := by
             rw [pow_add]; ring
         _ ≤ smoothSupNorm (smoothAngDeriv (k + 2) α) :=
             pow_mul_norm_fourierCoeff_circleFunOfSmooth_le α (k + 2) j
     simp only [g, hj, ↓reduceIte]
-    calc ‖_root_.fourierCoeff (circleFunOfSmooth α) j‖ * (1 + (j : ℝ) ^ 2) ^ r
-        ≤ ‖_root_.fourierCoeff (circleFunOfSmooth α) j‖ * ((2 : ℝ) ^ k * |(j : ℝ)| ^ k) :=
+    calc ‖AddCircle.fourierCoeff (circleFunOfSmooth α) j‖ * (1 + (j : ℝ) ^ 2) ^ r
+        ≤ ‖AddCircle.fourierCoeff (circleFunOfSmooth α) j‖ * ((2 : ℝ) ^ k * |(j : ℝ)| ^ k) :=
           mul_le_mul_of_nonneg_left hrpow_le (norm_nonneg _)
-      _ = (2 : ℝ) ^ k * (|(j : ℝ)| ^ k * ‖_root_.fourierCoeff (circleFunOfSmooth α) j‖) := by ring
+      _ = (2 : ℝ) ^ k * (|(j : ℝ)| ^ k * ‖AddCircle.fourierCoeff (circleFunOfSmooth α) j‖) := by
+          ring
       _ ≤ (2 : ℝ) ^ k * (smoothSupNorm (smoothAngDeriv (k + 2) α) * |(j : ℝ)| ^ (-2 : ℝ)) :=
           mul_le_mul_of_nonneg_left hdiv (by positivity)
       _ = C * |(j : ℝ)| ^ (-2 : ℝ) := by dsimp [C]; ring
@@ -985,10 +991,10 @@ private lemma mulSmooth_memCircleSobolevDist_terms {s : ℝ} (φ : SmoothTwoPiFu
     {u : PeriodicDist 1 ℂ} (hu : MemCircleSobolevDist s u) (m : ℤ) :
     let a : ℤ → ℝ := fun k ↦
       (2 : ℝ) ^ (|s| / 2) * (1 + (k : ℝ) ^ 2) ^ (|s| / 2) *
-        ‖_root_.fourierCoeff (circleFunOfSmooth φ) k‖
+        ‖AddCircle.fourierCoeff (circleFunOfSmooth φ) k‖
     let b : ℤ → ℝ := fun n ↦ (1 + (n : ℝ) ^ 2) ^ (s / 2) * ‖fourierCoeffDist u (fun _ ↦ n)‖
     Summable (fun n : ℤ ↦
-        ‖_root_.fourierCoeff (circleFunOfSmooth φ) (m - n) * fourierCoeffDist u (fun _ ↦ n)‖) ∧
+        ‖AddCircle.fourierCoeff (circleFunOfSmooth φ) (m - n) * fourierCoeffDist u (fun _ ↦ n)‖) ∧
       (1 + (m : ℝ) ^ 2) ^ s * ‖fourierCoeffDist (u.mulSmooth φ) (fun _ ↦ m)‖ ^ 2 ≤
         (∑' k : ℤ, a k) * ∑' n : ℤ, a (m - n) * b n ^ 2 := by
   intro a b
@@ -1018,17 +1024,17 @@ private lemma mulSmooth_memCircleSobolevDist_terms {s : ℝ} (φ : SmoothTwoPiFu
     hfg_sum.congr fun n ↦ by rw [← mul_assoc, Real.mul_self_sqrt (ha_nn _)]
   have hpt : ∀ n : ℤ,
       (1 + (m : ℝ) ^ 2) ^ (s / 2) *
-          ‖_root_.fourierCoeff (circleFunOfSmooth φ) (m - n) * fourierCoeffDist u (fun _ ↦ n)‖ ≤
+          ‖AddCircle.fourierCoeff (circleFunOfSmooth φ) (m - n) * fourierCoeffDist u (fun _ ↦ n)‖ ≤
         a (m - n) * b n := fun n ↦ by
     rw [norm_mul]
     have hp := mul_le_mul_of_nonneg_right (peetre_rpow_mul_le s m n)
-      (mul_nonneg (norm_nonneg (_root_.fourierCoeff (circleFunOfSmooth φ) (m - n)))
+      (mul_nonneg (norm_nonneg (AddCircle.fourierCoeff (circleFunOfSmooth φ) (m - n)))
         (norm_nonneg (fourierCoeffDist u (fun _ ↦ n))))
     refine hp.trans_eq ?_
     dsimp [a, b]; ring
   have hwt_pos : 0 < (1 + (m : ℝ) ^ 2) ^ (s / 2) := one_add_sq_rpow_pos _ _
   have hterm_sum : Summable fun n : ℤ ↦
-      ‖_root_.fourierCoeff (circleFunOfSmooth φ) (m - n) * fourierCoeffDist u (fun _ ↦ n)‖ := by
+      ‖AddCircle.fourierCoeff (circleFunOfSmooth φ) (m - n) * fourierCoeffDist u (fun _ ↦ n)‖ := by
     refine Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun n ↦ ?_)
       (hab_sum.mul_left ((1 + (m : ℝ) ^ 2) ^ (s / 2))⁻¹)
     rw [← div_eq_inv_mul, le_div_iff₀ hwt_pos, mul_comm _ ((1 + (m : ℝ) ^ 2) ^ (s / 2))]
@@ -1039,14 +1045,14 @@ private lemma mulSmooth_memCircleSobolevDist_terms {s : ℝ} (φ : SmoothTwoPiFu
     rw [fourierCoeffDist_mulSmooth_circle]
     calc
       (1 + (m : ℝ) ^ 2) ^ (s / 2) *
-          ‖∑' n : ℤ, _root_.fourierCoeff (circleFunOfSmooth φ) (m - n) *
+          ‖∑' n : ℤ, AddCircle.fourierCoeff (circleFunOfSmooth φ) (m - n) *
               fourierCoeffDist u (fun _ ↦ n)‖
           ≤ (1 + (m : ℝ) ^ 2) ^ (s / 2) *
-              ∑' n : ℤ, ‖_root_.fourierCoeff (circleFunOfSmooth φ) (m - n) *
+              ∑' n : ℤ, ‖AddCircle.fourierCoeff (circleFunOfSmooth φ) (m - n) *
                   fourierCoeffDist u (fun _ ↦ n)‖ :=
         mul_le_mul_of_nonneg_left (norm_tsum_le_tsum_norm hterm_sum) hwt_pos.le
       _ = ∑' n : ℤ, (1 + (m : ℝ) ^ 2) ^ (s / 2) *
-            ‖_root_.fourierCoeff (circleFunOfSmooth φ) (m - n) *
+            ‖AddCircle.fourierCoeff (circleFunOfSmooth φ) (m - n) *
                 fourierCoeffDist u (fun _ ↦ n)‖ := tsum_mul_left.symm
       _ ≤ ∑' n : ℤ, a (m - n) * b n :=
         Summable.tsum_le_tsum hpt (hterm_sum.mul_left _) hab_sum
@@ -1078,7 +1084,7 @@ theorem memCircleSobolevDist_mulSmooth {s : ℝ} (φ : SmoothTwoPiFun 1) {u : Pe
   rw [memCircleSobolevDist_iff]
   let a : ℤ → ℝ := fun k ↦
     (2 : ℝ) ^ (|s| / 2) * (1 + (k : ℝ) ^ 2) ^ (|s| / 2) *
-      ‖_root_.fourierCoeff (circleFunOfSmooth φ) k‖
+      ‖AddCircle.fourierCoeff (circleFunOfSmooth φ) k‖
   let b : ℤ → ℝ := fun n ↦ (1 + (n : ℝ) ^ 2) ^ (s / 2) * ‖fourierCoeffDist u (fun _ ↦ n)‖
   have ha_nn : ∀ k : ℤ, 0 ≤ a k := fun _ ↦ by dsimp [a]; positivity
   have ha_sum : Summable a := by
@@ -1108,24 +1114,24 @@ theorem mulSmooth_prodSobolev {s : ℝ} (φ : SmoothTwoPiFun 1) {u v : PeriodicD
     (prodSobolev hu hv).mulSmooth φ = prodSobolev (memCircleSobolevDist_mulSmooth φ hu) hv := by
   refine PeriodicDist.ext_circleFourierCoeff fun m ↦ ?_
   let G : ℤ × ℤ → ℂ := fun p ↦
-    _root_.fourierCoeff (circleFunOfSmooth φ) p.1 * fourierCoeffDist u (fun _ ↦ p.2) *
+    AddCircle.fourierCoeff (circleFunOfSmooth φ) p.1 * fourierCoeffDist u (fun _ ↦ p.2) *
       fourierCoeffDist v (fun _ ↦ m - p.1 - p.2)
   have hG_norm_sum : Summable fun p : ℤ × ℤ ↦ ‖G p‖ := by
     refine (summable_prod_of_nonneg fun _ ↦ norm_nonneg _).mpr ⟨fun a ↦ ?_, ?_⟩
     · refine ((summable_fourierCoeffDist_mul_of_memCircleSobolev hu hv (m - a)).mul_left
-        ‖_root_.fourierCoeff (circleFunOfSmooth φ) a‖).congr fun n ↦ ?_
+        ‖AddCircle.fourierCoeff (circleFunOfSmooth φ) a‖).congr fun n ↦ ?_
       dsimp [G]; rw [norm_mul, norm_mul, norm_mul, sub_sub, add_comm a n, ← sub_sub]; ring
     · let C : ℝ := (2 : ℝ) ^ |s| * (1 + (m : ℝ) ^ 2) ^ (|s| / 2) *
         circleSobolevNorm s u * circleSobolevNorm (-s) v
       have hC_nn : 0 ≤ C := by
         positivity [circleSobolevNorm_nonneg s u, circleSobolevNorm_nonneg (-s) v]
       have hdom : Summable fun a : ℤ ↦
-          C * (‖_root_.fourierCoeff (circleFunOfSmooth φ) a‖ * (1 + (a : ℝ) ^ 2) ^ (|s| / 2)) :=
+          C * (‖AddCircle.fourierCoeff (circleFunOfSmooth φ) a‖ * (1 + (a : ℝ) ^ 2) ^ (|s| / 2)) :=
         (summable_norm_fourierCoeff_circleFunOfSmooth_mul_rpow φ (|s| / 2)).mul_left C
       refine Summable.of_nonneg_of_le (fun _ ↦ tsum_nonneg fun _ ↦ norm_nonneg _)
         (fun a ↦ ?_) hdom
       have hrow : ∑' n : ℤ, ‖G (a, n)‖ =
-          ‖_root_.fourierCoeff (circleFunOfSmooth φ) a‖ *
+          ‖AddCircle.fourierCoeff (circleFunOfSmooth φ) a‖ *
             ∑' n : ℤ, ‖fourierCoeffDist u (fun _ ↦ n) *
               fourierCoeffDist v (fun _ ↦ (m - a) - n)‖ := by
         rw [← tsum_mul_left]; refine tsum_congr fun n ↦ ?_
@@ -1138,24 +1144,24 @@ theorem mulSmooth_prodSobolev {s : ℝ} (φ : SmoothTwoPiFun 1) {u v : PeriodicD
       have h2eq : (2 : ℝ) ^ (|s| / 2) * (2 : ℝ) ^ (|s| / 2) = (2 : ℝ) ^ |s| := by
         rw [← Real.rpow_add zero_lt_two, add_halves]
       calc ∑' n : ℤ, ‖G (a, n)‖
-          ≤ ‖_root_.fourierCoeff (circleFunOfSmooth φ) a‖ *
+          ≤ ‖AddCircle.fourierCoeff (circleFunOfSmooth φ) a‖ *
               ((2 : ℝ) ^ (|s| / 2) * (1 + ((m - a : ℤ) : ℝ) ^ 2) ^ (|s| / 2) *
                 circleSobolevNorm s u * circleSobolevNorm (-s) v) := by
             rw [hrow]; exact mul_le_mul_of_nonneg_left
               (tsum_norm_fourierCoeffDist_mul_le hu hv (m - a)) (norm_nonneg _)
-        _ ≤ ‖_root_.fourierCoeff (circleFunOfSmooth φ) a‖ *
+        _ ≤ ‖AddCircle.fourierCoeff (circleFunOfSmooth φ) a‖ *
               ((2 : ℝ) ^ (|s| / 2) * ((2 : ℝ) ^ (|s| / 2) * (1 + (m : ℝ) ^ 2) ^ (|s| / 2) *
                 (1 + (a : ℝ) ^ 2) ^ (|s| / 2)) *
                 circleSobolevNorm s u * circleSobolevNorm (-s) v) :=
             mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right
               (mul_le_mul_of_nonneg_left hpe (by positivity))
               (circleSobolevNorm_nonneg s u)) (circleSobolevNorm_nonneg (-s) v)) (norm_nonneg _)
-        _ = C * (‖_root_.fourierCoeff (circleFunOfSmooth φ) a‖ *
+        _ = C * (‖AddCircle.fourierCoeff (circleFunOfSmooth φ) a‖ *
               (1 + (a : ℝ) ^ 2) ^ (|s| / 2)) := by
             dsimp [C]
             linear_combination (1 + (m : ℝ) ^ 2) ^ (|s| / 2) * (1 + (a : ℝ) ^ 2) ^ (|s| / 2) *
               circleSobolevNorm s u * circleSobolevNorm (-s) v *
-              ‖_root_.fourierCoeff (circleFunOfSmooth φ) a‖ * h2eq
+              ‖AddCircle.fourierCoeff (circleFunOfSmooth φ) a‖ * h2eq
   have hG_sum : Summable G := hG_norm_sum.of_norm
   let e : ℤ × ℤ ≃ ℤ × ℤ :=
     ⟨fun p ↦ (p.1 - p.2, p.2), fun q ↦ (q.1 + q.2, q.2),
@@ -1164,13 +1170,13 @@ theorem mulSmooth_prodSobolev {s : ℝ} (φ : SmoothTwoPiFun 1) {u v : PeriodicD
   have hlhs : fourierCoeffDist ((prodSobolev hu hv).mulSmooth φ) (fun _ ↦ m) =
       ∑' p : ℤ × ℤ, G p := by
     rw [fourierCoeffDist_mulSmooth_circle]; simp_rw [fourierCoeffDist_prodSobolev]
-    have h1 : (∑' k : ℤ, _root_.fourierCoeff (circleFunOfSmooth φ) (m - k) *
+    have h1 : (∑' k : ℤ, AddCircle.fourierCoeff (circleFunOfSmooth φ) (m - k) *
           ∑' n : ℤ, fourierCoeffDist u (fun _ ↦ n) * fourierCoeffDist v (fun _ ↦ k - n)) =
-        ∑' k : ℤ, ∑' n : ℤ, _root_.fourierCoeff (circleFunOfSmooth φ) (m - k) *
+        ∑' k : ℤ, ∑' n : ℤ, AddCircle.fourierCoeff (circleFunOfSmooth φ) (m - k) *
           (fourierCoeffDist u (fun _ ↦ n) * fourierCoeffDist v (fun _ ↦ k - n)) :=
       tsum_congr fun k ↦
         ((summable_fourierCoeffDist_mul_of_memCircleSobolev hu hv k).of_norm.tsum_mul_left _).symm
-    have h2 : (∑' k : ℤ, ∑' n : ℤ, _root_.fourierCoeff (circleFunOfSmooth φ) (m - k) *
+    have h2 : (∑' k : ℤ, ∑' n : ℤ, AddCircle.fourierCoeff (circleFunOfSmooth φ) (m - k) *
           (fourierCoeffDist u (fun _ ↦ n) * fourierCoeffDist v (fun _ ↦ k - n))) =
         ∑' k : ℤ, ∑' n : ℤ, G (m - k, n) :=
       tsum_congr fun k ↦ tsum_congr fun n ↦ by dsimp [G]; rw [mul_assoc, sub_sub_cancel]
@@ -1180,7 +1186,7 @@ theorem mulSmooth_prodSobolev {s : ℝ} (φ : SmoothTwoPiFun 1) {u v : PeriodicD
       fourierCoeffDist (prodSobolev (memCircleSobolevDist_mulSmooth φ hu) hv) (fun _ ↦ m) =
         ∑' p : ℤ × ℤ, G p := by
     rw [fourierCoeffDist_prodSobolev]; simp_rw [fourierCoeffDist_mulSmooth_circle]
-    have h1 : (∑' l : ℤ, (∑' n : ℤ, _root_.fourierCoeff (circleFunOfSmooth φ) (l - n) *
+    have h1 : (∑' l : ℤ, (∑' n : ℤ, AddCircle.fourierCoeff (circleFunOfSmooth φ) (l - n) *
             fourierCoeffDist u (fun _ ↦ n)) * fourierCoeffDist v (fun _ ↦ m - l)) =
         ∑' l : ℤ, ∑' n : ℤ, (G ∘ e) (l, n) := by
       refine tsum_congr fun l ↦ ?_
@@ -1214,8 +1220,8 @@ theorem memCircleSobolevDist_zero_of_memLp {f : UnitAddCircle → ℂ}
   have : Fact (0 < (1 : ℝ)) := ⟨zero_lt_one⟩
   rw [memCircleSobolevDist_iff]
   simp only [Real.rpow_zero, one_mul, fourierCoeffDist_ofCircleIntegrable]
-  exact (hasSum_sq_fourierCoeff (hf.toLp f)).summable.congr fun n ↦ by
-    rw [_root_.fourierCoeff_congr_ae hf.coeFn_toLp]
+  exact (AddCircle.hasSum_sq_fourierCoeff (hf.toLp f)).summable.congr fun n ↦ by
+    rw [AddCircle.fourierCoeff_congr_ae hf.coeFn_toLp]
 
 /-- On $L^2(\mathbb{T}) \times L^2(\mathbb{T})$, `prodSobolev` agrees with the $L^1(\mathbb{T})$
 pointwise product distribution. -/
@@ -1283,7 +1289,7 @@ theorem fourierCoeffDist_ofDiskHardySpace_neg {φ : ℂ → ℂ} {p : ℝ}
 
 private lemma fourierCoeff_radialSlice_diskTaylor {φ : ℂ → ℂ}
     (hφ : DifferentiableOn ℂ φ (ball (0 : ℂ) 1)) {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1) (n : ℤ) :
-    _root_.fourierCoeff (circleFunOfSmooth (radialSlice hφ hr0 hr1)) n =
+    AddCircle.fourierCoeff (circleFunOfSmooth (radialSlice hφ hr0 hr1)) n =
       if 0 ≤ n then (r : ℂ) ^ n.toNat * Complex.diskTaylorCoeff φ n.toNat else 0 := by
   rw [fourierCoeff_radialSlice hφ hr0 hr1 n]
   split_ifs with hn
@@ -1306,16 +1312,16 @@ theorem tendstoInDist_ofDiskHardySpace_radialSlice {φ : ℂ → ℂ} {p : ℝ}
   let term : ℝ → ℤ → ℂ := fun r n ↦
     if 0 ≤ n then
       (r : ℂ) ^ n.toNat * Complex.diskTaylorCoeff φ n.toNat *
-        _root_.fourierCoeff (circleFunOfSmooth ψ) (-n)
+        AddCircle.fourierCoeff (circleFunOfSmooth ψ) (-n)
     else 0
   let target : ℤ → ℂ := fun n ↦
     fourierCoeffDist (PeriodicDist.ofDiskHardySpace hφ) (fun _ ↦ n) *
-      _root_.fourierCoeff (circleFunOfSmooth ψ) (-n)
+      AddCircle.fourierCoeff (circleFunOfSmooth ψ) (-n)
   let bound : ℤ → ℝ := fun n ↦ ‖target n‖
   obtain ⟨C, k, _, hbd⟩ := isTemperateFourier_fourierCoeffDist (PeriodicDist.ofDiskHardySpace hφ)
   have hbound_sum : Summable bound := by
     have hdec : Summable fun n : ℤ ↦
-        C * (‖_root_.fourierCoeff (circleFunOfSmooth ψ) (-n)‖ * (1 + (n : ℝ) ^ 2) ^ (k : ℝ)) :=
+        C * (‖AddCircle.fourierCoeff (circleFunOfSmooth ψ) (-n)‖ * (1 + (n : ℝ) ^ 2) ^ (k : ℝ)) :=
       (((Equiv.neg ℤ).summable_iff.mpr
         (summable_norm_fourierCoeff_circleFunOfSmooth_mul_rpow ψ (k : ℝ))).mul_left C).congr
         fun n ↦ by simp
@@ -1333,11 +1339,11 @@ theorem tendstoInDist_ofDiskHardySpace_radialSlice {φ : ℂ → ℂ} {p : ℝ}
       exact Real.rpow_le_rpow (by positivity) (by linarith) (Nat.cast_nonneg k)
     rw [norm_mul]
     calc ‖fourierCoeffDist (PeriodicDist.ofDiskHardySpace hφ) (fun _ ↦ n)‖ *
-          ‖_root_.fourierCoeff (circleFunOfSmooth ψ) (-n)‖
-        ≤ (C * (1 + |(n : ℝ)|) ^ k) * ‖_root_.fourierCoeff (circleFunOfSmooth ψ) (-n)‖ :=
+          ‖AddCircle.fourierCoeff (circleFunOfSmooth ψ) (-n)‖
+        ≤ (C * (1 + |(n : ℝ)|) ^ k) * ‖AddCircle.fourierCoeff (circleFunOfSmooth ψ) (-n)‖ :=
           mul_le_mul_of_nonneg_right hbdn (norm_nonneg _)
       _ ≤ (C * (1 + (n : ℝ) ^ 2) ^ (k : ℝ)) *
-            ‖_root_.fourierCoeff (circleFunOfSmooth ψ) (-n)‖ :=
+            ‖AddCircle.fourierCoeff (circleFunOfSmooth ψ) (-n)‖ :=
           mul_le_mul_of_nonneg_right
             (mul_le_mul_of_nonneg_left h1n (by linarith [hbd (fun _ ↦ 0)])) (norm_nonneg _)
       _ = _ := by ring
@@ -1346,7 +1352,7 @@ theorem tendstoInDist_ofDiskHardySpace_radialSlice {φ : ℂ → ℂ} {p : ℝ}
     by_cases hn : 0 ≤ n
     · have hcont : Continuous fun r : ℝ ↦
           (r : ℂ) ^ n.toNat * Complex.diskTaylorCoeff φ n.toNat *
-            _root_.fourierCoeff (circleFunOfSmooth ψ) (-n) := by fun_prop
+            AddCircle.fourierCoeff (circleFunOfSmooth ψ) (-n) := by fun_prop
       have h1 := (hcont.tendsto 1).mono_left (nhdsWithin_le_nhds (s := Set.Iio (1 : ℝ)))
       refine h1.congr' (Filter.Eventually.of_forall fun r ↦ by simp [term, hn]) |>.trans_eq ?_
       simp [target, fourierCoeffDist_ofDiskHardySpace, hn]

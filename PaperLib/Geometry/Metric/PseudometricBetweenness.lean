@@ -50,6 +50,11 @@ arbitrary types `V`:
 * `Metric.exists_isBetweennessLinearOrder_of_forall_isDegenerateFor`,
   `Metric.exists_isBetweennessLinearOrder_of_fintype`,
   `Metric.forall_isDegenerateFor_of_card_eq_six`.
+
+## References
+
+* Vašek Chvátal, Ida Kantor, *Metric spaces in which many triangles are degenerate*,
+  arXiv:2209.14361 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -750,7 +755,7 @@ section SixPointNineteen
 
 private instance instSubtypePseudometricBetweenness {V : Type*} (B : V → V → V → Prop)
     [IsPseudometricBetweenness B] (P : V → Prop) :
-    IsPseudometricBetweenness (fun a b c : {x : V // P x} ↦ B a.1 b.1 c.1) where
+    IsPseudometricBetweenness (fun a b c : {x : V // P x} ↦ B a.val b.val c.val) where
   ne_of_rel h := by
     obtain ⟨h1, h2, h3⟩ := IsPseudometricBetweenness.ne_of_rel h
     exact ⟨fun e ↦ h1 (congrArg Subtype.val e), fun e ↦ h2 (congrArg Subtype.val e),
@@ -764,7 +769,7 @@ private lemma exists_deleted_betweennessOrder {V : Type*} [Fintype V] {B : V →
     (hdeg_ne : ∀ T : Set V, T.ncard = 3 → T ≠ (T₀ : Set V) → IsDegenerateFor B T)
     {p : V} (hp : p ∈ T₀) :
     ∃ l : LinearOrder {x : V // x ≠ p},
-      IsBetweennessLinearOrder (fun a b c : {x : V // x ≠ p} ↦ B a.1 b.1 c.1) l := by
+      IsBetweennessLinearOrder (fun a b c : {x : V // x ≠ p} ↦ B a.val b.val c.val) l := by
   classical
   have hcard5 : 5 ≤ Fintype.card {x : V // x ≠ p} := by
     rw [Fintype.card_subtype_compl, Fintype.card_subtype_eq p, hV]
@@ -782,7 +787,7 @@ private lemma exists_deleted_betweennessOrder {V : Type*} [Fintype V] {B : V →
   rcases (hrst_eq ▸ by simp : s ∈ Subtype.val '' S) with ⟨s', hs'S, rfl⟩
   rcases (hrst_eq ▸ by simp : t ∈ Subtype.val '' S) with ⟨t', ht'S, rfl⟩
   refine ⟨r', s', t', Set.ext fun x ↦ ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩, hrst⟩
-  · have hx_val : x.1 ∈ ({r'.1, s'.1, t'.1} : Set V) := hrst_eq ▸ ⟨x, hx, rfl⟩
+  · have hx_val : x.val ∈ ({r'.val, s'.val, t'.val} : Set V) := hrst_eq ▸ ⟨x, hx, rfl⟩
     exact hx_val.imp Subtype.ext fun h ↦ h.imp Subtype.ext Subtype.ext
   · rcases hx with rfl | rfl | rfl <;> assumption
 
@@ -793,8 +798,8 @@ private lemma six_point_rel_of_aligned_orders {V : Type*} {B : V → V → V →
     {x y z : V} (hx : x ∈ T₀) (hy : y ∈ T₀) (hz : z ∈ T₀)
     (hxy : x ≠ y) (hyz : y ≠ z) (hxz : x ≠ z)
     (lx : LinearOrder {q : V // q ≠ x}) (lz : LinearOrder {q : V // q ≠ z})
-    (hlx : IsBetweennessLinearOrder (fun r s t : {q : V // q ≠ x} ↦ B r.1 s.1 t.1) lx)
-    (hlz : IsBetweennessLinearOrder (fun r s t : {q : V // q ≠ z} ↦ B r.1 s.1 t.1) lz)
+    (hlx : IsBetweennessLinearOrder (fun r s t : {q : V // q ≠ x} ↦ B r.val s.val t.val) lx)
+    (hlz : IsBetweennessLinearOrder (fun r s t : {q : V // q ≠ z} ↦ B r.val s.val t.val) lz)
     (huvx : lx.lt ⟨u, fun h ↦ hu_not (h ▸ hx)⟩ ⟨v, fun h ↦ hv_not (h ▸ hx)⟩)
     (hvwx : lx.lt ⟨v, fun h ↦ hv_not (h ▸ hx)⟩ ⟨w, fun h ↦ hw_not (h ▸ hx)⟩)
     (huvz : lz.lt ⟨u, fun h ↦ hu_not (h ▸ hz)⟩ ⟨v, fun h ↦ hv_not (h ▸ hz)⟩)
@@ -923,14 +928,14 @@ theorem forall_isDegenerateFor_of_card_eq_six {V : Type*} [Fintype V] {B : V →
     have hv_not : v ∉ T₀ := not_mem_of_uvw v (by simp)
     have hw_not : w ∉ T₀ := not_mem_of_uvw w (by simp)
     have aligned_order : ∀ (p : V) (hp : p ∈ T₀), ∃ l : LinearOrder {q : V // q ≠ p},
-        IsBetweennessLinearOrder (fun r s t : {q : V // q ≠ p} ↦ B r.1 s.1 t.1) l ∧
+        IsBetweennessLinearOrder (fun r s t : {q : V // q ≠ p} ↦ B r.val s.val t.val) l ∧
           l.lt ⟨u, fun h ↦ hu_not (h ▸ hp)⟩ ⟨v, fun h ↦ hv_not (h ▸ hp)⟩ ∧
           l.lt ⟨v, fun h ↦ hv_not (h ▸ hp)⟩ ⟨w, fun h ↦ hw_not (h ▸ hp)⟩ := by
       intro p hp
       obtain ⟨l, hl⟩ := exists_deleted_betweennessOrder hV hdeg_ne hp
-      have h_rel : B (⟨u, fun h ↦ hu_not (h ▸ hp)⟩ : {q : V // q ≠ p}).1
-          (⟨v, fun h ↦ hv_not (h ▸ hp)⟩ : {q : V // q ≠ p}).1
-          (⟨w, fun h ↦ hw_not (h ▸ hp)⟩ : {q : V // q ≠ p}).1 := huvw_B
+      have h_rel : B (⟨u, fun h ↦ hu_not (h ▸ hp)⟩ : {q : V // q ≠ p}).val
+          (⟨v, fun h ↦ hv_not (h ▸ hp)⟩ : {q : V // q ≠ p}).val
+          (⟨w, fun h ↦ hw_not (h ▸ hp)⟩ : {q : V // q ≠ p}).val := huvw_B
       rcases (hl.rel_iff).mp h_rel with ⟨h1, h2⟩ | ⟨h1, h2⟩
       · exact ⟨l, hl, h1, h2⟩
       · exact ⟨reverseLinearOrder l, hl.reverseLinearOrder, h2, h1⟩

@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Analysis.Prestarlike.Basic
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import PaperLib.Analysis.Complex.UnivalentDistortion.BoundaryUnivalence
 
 /-!
@@ -28,6 +29,12 @@ together with its Carathéodory specialization and Koebe extremal witness.
   `Complex.isStarlikeOfOrder_zero_koebeFun`,
   `Complex.isMaMindaStarlike_cayleyCaratheodoryKernel_koebeFun`: Ma–Minda starlike class and
   Koebe extremal witnesses.
+
+## References
+
+* Pradip Das, Nabadwip Sarkar, *Radii of Concavity for Subclasses of Univalent Functions
+  Associated with the Exponential Mapping*, arXiv:2609.26154 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section

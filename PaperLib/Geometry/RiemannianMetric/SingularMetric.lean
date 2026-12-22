@@ -21,6 +21,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.MeasureTheory.Measure.OpenPos
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
+import TauCeti.Geometry.Manifold.MFDeriv.Curve.Lift
 
 /-!
 # Singular Riemannian Metrics, Pullbacks, and Piecewise $C^1$ Pseudolength
@@ -55,6 +56,12 @@ maps, curve energy, and pseudolength along piecewise $C^1$ curves.
 * `Manifold.SingularRiemannianMetric.euclideanReal`, `fstPullbackMetric`: concrete non-degenerate
   and degenerate singular Riemannian metric benchmarks on $\mathbb{R}$ and $\mathbb{R} \times
   \mathbb{R}$.
+
+## References
+
+* Alessandro Benfenati, Alessio Marta, *A singular Riemannian geometry approach to Deep Neural
+  Networks I. Theoretical foundations*, arXiv:2201.09656 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public noncomputable section
@@ -300,27 +307,27 @@ $C^n$ map on `U` of positive semidefinite symmetric bilinear forms. -/
 def ofOpens (U : TopologicalSpace.Opens E) (B : E → E →L[ℝ] E →L[ℝ] ℝ)
     (hsymm : ∀ x ∈ U, ∀ v w, B x v w = B x w v) (hnonneg : ∀ x ∈ U, ∀ v, 0 ≤ B x v v)
     (hB : ContDiffOn ℝ n B U) : SingularRiemannianMetric 𝓘(ℝ, E) n U where
-  form x := (B x.1 : TangentSpace 𝓘(ℝ, E) x →L[ℝ] TangentSpace 𝓘(ℝ, E) x →L[ℝ] ℝ)
-  symm x v w := hsymm x.1 x.2 v w
-  nonneg x v := hnonneg x.1 x.2 v
+  form x := (B x.val : TangentSpace 𝓘(ℝ, E) x →L[ℝ] TangentSpace 𝓘(ℝ, E) x →L[ℝ] ℝ)
+  symm x v w := hsymm x.val x.property v w
+  nonneg x v := hnonneg x.val x.property v
   contMDiff x := by
     refine (contMDiffAt_section_iff x).mpr ?_
-    refine (((contMDiffWithinAt_iff_contDiffWithinAt.mpr (hB x.1 x.2)).comp x
-      (contMDiff_subtype_val x).contMDiffWithinAt (fun y _ ↦ y.2)).contMDiffAt
+    refine (((contMDiffWithinAt_iff_contDiffWithinAt.mpr (hB x.val x.property)).comp x
+      (contMDiff_subtypeVal x).contMDiffWithinAt (fun y _ ↦ y.property)).contMDiffAt
       Filter.univ_mem).congr_of_eventuallyEq ?_
     filter_upwards [(chartAt E x).open_source.mem_nhds (mem_chart_source E x)] with y hy
     ext v w
-    rw [Bundle.trivializationAt_bilinearForm_apply (x₀ := x) (x := y) hy (B y.1) v w,
+    rw [Bundle.trivializationAt_bilinearForm_apply (x₀ := x) (x := y) hy (B y.val) v w,
       tangentCoordChange_def]
-    have hU : (chartAt E x).target ∈ 𝓝 y.1 := (chartAt E x).open_target.mem_nhds
-      ((OpenPartialHomeomorph.refl E).map_subtype_source ⟨x⟩ (x := y) (mem_univ y.1))
-    have hev : extChartAt 𝓘(ℝ, E) y ∘ (extChartAt 𝓘(ℝ, E) x).symm =ᶠ[𝓝 y.1] id :=
+    have hU : (chartAt E x).target ∈ 𝓝 y.val := (chartAt E x).open_target.mem_nhds
+      ((OpenPartialHomeomorph.refl E).map_subtype_source ⟨x⟩ (x := y) (mem_univ y.val))
+    have hev : extChartAt 𝓘(ℝ, E) y ∘ (extChartAt 𝓘(ℝ, E) x).symm =ᶠ[𝓝 y.val] id :=
       Filter.eventuallyEq_of_mem hU fun z hz ↦ by
         simp only [Function.comp_apply, extChartAt, OpenPartialHomeomorph.extend_coe,
           OpenPartialHomeomorph.extend_coe_symm, modelWithCornersSelf_coe,
           modelWithCornersSelf_coe_symm, id_eq]
         exact (chartAt E x).right_inv hz
-    have hyx : extChartAt 𝓘(ℝ, E) x y = y.1 := rfl
+    have hyx : extChartAt 𝓘(ℝ, E) x y = y.val := rfl
     rw [hyx, modelWithCornersSelf_coe, range_id, fderivWithin_univ, hev.fderiv_eq, fderiv_id]
     rfl
 
@@ -328,7 +335,7 @@ def ofOpens (U : TopologicalSpace.Opens E) (B : E → E →L[ℝ] E →L[ℝ] �
 theorem ofOpens_form (U : TopologicalSpace.Opens E) (B : E → E →L[ℝ] E →L[ℝ] ℝ)
     (hsymm : ∀ x ∈ U, ∀ v w, B x v w = B x w v) (hnonneg : ∀ x ∈ U, ∀ v, 0 ≤ B x v v)
     (hB : ContDiffOn ℝ n B U) (x : U) (v w : TangentSpace 𝓘(ℝ, E) x) :
-    (ofOpens U B hsymm hnonneg hB).form x v w = B x.1 v w := by
+    (ofOpens U B hsymm hnonneg hB).form x v w = B x.val v w := by
   rfl
 
 end Simplified
@@ -866,9 +873,9 @@ theorem eqOn_const_of_pseudoLength_eq_zero [T2Space M]
         (g.seminorm_eq_zero_iff _ _).mp <|
           MeasureTheory.Measure.eqOn_Ioo_of_ae_eq (μ := volume) hae hcont_ioo
             continuousOn_const ht
-    have hlc : IsLocallyConstant (fun t : Ioo r s ↦ γ t.1) :=
+    have hlc : IsLocallyConstant (fun t : Ioo r s ↦ γ t.val) :=
       (IsLocallyConstant.iff_eventually_eq _).mpr fun ⟨t, ht⟩ ↦ by
-        change {y : Ioo r s | γ y.1 = γ t} ∈ 𝓝 (⟨t, ht⟩ : Ioo r s)
+        change {y : Ioo r s | γ y.val = γ t} ∈ 𝓝 (⟨t, ht⟩ : Ioo r s)
         rw [nhds_subtype_eq_comap]
         exact Filter.mem_comap.mpr ⟨{x | γ x = γ t},
           ((hpiece.mdifferentiableOn one_ne_zero).mono Ioo_subset_Icc_self

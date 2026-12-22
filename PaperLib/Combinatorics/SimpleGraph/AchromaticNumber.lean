@@ -36,6 +36,11 @@ complete $k$-colorability (`SimpleGraph.CompleteColorable`), and the achromatic 
   `SimpleGraph.chromaticNumber_le_achromaticNumber`, `SimpleGraph.Iso.achromaticNumber_eq`,
   `SimpleGraph.achromaticNumber_of_isEmpty`, `SimpleGraph.achromaticNumber_eq_zero_iff`,
   `SimpleGraph.achromaticNumber_bot`, `SimpleGraph.achromaticNumber_top`.
+
+## References
+
+* Mirko Horňák, *The achromatic number of $K_6\square K_q$ equals $2q+3$ if $q\ge41$ is odd*,
+  arXiv:2009.06955 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

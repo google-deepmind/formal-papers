@@ -1,6 +1,6 @@
 module
 
-public import PaperLib.Logic.Modal.Defs
+public import PaperLib.Logic.Modal.ScottMontague
 public import Mathlib.Data.Finset.Basic
 
 /-!
@@ -8,16 +8,19 @@ public import Mathlib.Data.Finset.Basic
 
 This module develops Scott–Montague neighborhood semantics for classical unimodal propositional
 logic over an arbitrary propositional-variable type $K$ and an arbitrary world carrier $W$
-(equipped with `[Nonempty W]` where frames are required to be nonempty):
+(equipped with `[Nonempty W]` where frames are required to be nonempty), factoring syntactic
+abbreviations, simultaneous substitution, and pointwise neighborhood semantics onto
+`PaperLib.Logic.Modal.ScottMontague`:
 
 - **Neighborhood frames and models**: a neighborhood frame is given by a global necessity operator
   $\Box : \mathcal{P}(W) \to \mathcal{P}(W)$ (`NeighborhoodFrame W`), together with the canonical
   equivalence `NeighborhoodFrame.equivLocal` between global box operators $\mathcal{P}(W) \to
   \mathcal{P}(W)$ and local neighborhood functions $W \to \mathcal{P}(\mathcal{P}(W))$.
 - **Truth sets, satisfaction, validity, and logical consequence**: recursive neighborhood truth
-  sets `ModalFormula.nbhdTruthSet`, pointwise satisfaction `ModalFormula.NbhdSatisfies`, frame
-  validity `ModalFormula.NbhdValidOnFrame`, class-based local logical consequence
-  `ModalFormula.NbhdEntails`, and finite-frame determination.
+  sets `ModalFormula.nbhdTruthSet` (definitional alias of `ModalFormula.smTruthSet F.toLocal`),
+  pointwise satisfaction `ModalFormula.NbhdSatisfies`, frame validity
+  `ModalFormula.NbhdValidOnFrame`, class-based local logical consequence `ModalFormula.NbhdEntails`,
+  and finite-frame determination.
 - **Frame properties and correspondence**: reflexivity (`NeighborhoodFrame.IsReflexive`),
   regularity (`NeighborhoodFrame.IsRegular`), monotonicity (`NeighborhoodFrame.IsMonotonic`),
   and transitivity (`NeighborhoodFrame.IsTransitive`), finite-intersection regularity, and exact
@@ -46,9 +49,24 @@ logic over an arbitrary propositional-variable type $K$ and an arbitrary world c
 - `NeighborhoodFrame.supplement`, `NeighborhoodFrame.interClosure`,
   `NeighborhoodFrame.rmClosure`, `NeighborhoodFrame.supplement_interClosure_eq`: supplementation,
   intersection closure, rm-closure, and property preservation.
+
+## References
+
+* Kirill Kopnev (2023), The Finite Model Property of Some Non-normal Modal Logics with the
+  Transitivity Axiom, arXiv:2305.08605 (CC-BY-4.0) — originating paper whose system selection
+  (S04, EMC4, EK4), separating results (EK4 != EMC4), rm-closure, and operator packaging are
+  directly mirrored.
+* Eric Pacuit (2017), Neighborhood Semantics for Modal Logic, Springer,
+  doi:10.1007/978-3-319-67149-9 — modern monograph for neighborhood frames, supplementation,
+  intersection closure, minimal filtrations, and canonical neighborhood models.
+* Brian F. Chellas (1980), Modal Logic: An Introduction, Cambridge University Press — classical
+  textbook for systems E, EM, EC, ET, and minimal/supplemented canonical neighborhood models.
+* Timothy J. Surendonk (1997), Canonicity for intensional logics without iterative axioms,
+  Journal of Philosophical Logic 26(4):391-409 — foundational completeness background explicitly
+  motivating Kopnev's paper.
 -/
 
-@[expose] public section
+public section
 
 universe u w
 
@@ -59,30 +77,28 @@ namespace ModalFormula
 variable {K : Type u}
 
 /-- Derived material implication $\varphi \to \psi := (\neg \varphi) \lor \psi$
-(matching `PaperLib.Logic.Modal.Correspondence`). -/
-def nbhdImp (φ ψ : ModalFormula K) : ModalFormula K := φ.neg.or ψ
+(definitional alias of `ModalFormula.imp`). -/
+@[expose] def nbhdImp (φ ψ : ModalFormula K) : ModalFormula K := φ.imp ψ
 
 /-- Definitional expansion of `ModalFormula.nbhdImp`. -/
 lemma nbhdImp_def (φ ψ : ModalFormula K) : φ.nbhdImp ψ = φ.neg.or ψ := rfl
 
+/-- `ModalFormula.nbhdImp` coincides with `ModalFormula.imp`. -/
+theorem nbhdImp_eq_imp (φ ψ : ModalFormula K) : φ.nbhdImp ψ = φ.imp ψ := rfl
+
 /-- Derived material biconditional $\varphi \leftrightarrow \psi := (\varphi \to \psi) \land
-(\psi \to \varphi)$. -/
-def iff (φ ψ : ModalFormula K) : ModalFormula K := (φ.nbhdImp ψ).and (ψ.nbhdImp φ)
+(\psi \to \varphi)$ (definitional alias of `ModalFormula.biff`). -/
+@[expose] def iff (φ ψ : ModalFormula K) : ModalFormula K := φ.biff ψ
 
 /-- Definitional expansion of `ModalFormula.iff`. -/
 lemma iff_def (φ ψ : ModalFormula K) : φ.iff ψ = (φ.nbhdImp ψ).and (ψ.nbhdImp φ) := rfl
 
+/-- `ModalFormula.iff` coincides with `ModalFormula.biff`. -/
+theorem iff_eq_biff (φ ψ : ModalFormula K) : φ.iff ψ = φ.biff ψ := rfl
+
 /-- Simultaneous substitution $\overline{\sigma}(\varphi)$ extending `σ : K → ModalFormula K`
-recursively to all modal formulas. -/
-def subst (σ : K → ModalFormula K) : ModalFormula K → ModalFormula K
-  | .var k => σ k
-  | .top => .top
-  | .bot => .bot
-  | .and φ ψ => (subst σ φ).and (subst σ ψ)
-  | .or φ ψ => (subst σ φ).or (subst σ ψ)
-  | .neg φ => (subst σ φ).neg
-  | .box φ => (subst σ φ).box
-  | .dia φ => (subst σ φ).dia
+recursively to all modal formulas (definitional alias of `ModalFormula.bindVar`). -/
+@[expose] def subst (σ : K → ModalFormula K) : ModalFormula K → ModalFormula K := bindVar σ
 
 /-- Structural match expansion of `ModalFormula.subst`. -/
 lemma subst_def (σ : K → ModalFormula K) (φ : ModalFormula K) :
@@ -92,6 +108,10 @@ lemma subst_def (σ : K → ModalFormula K) (φ : ModalFormula K) :
       | .or ψ χ => (ψ.subst σ).or (χ.subst σ)
       | .neg ψ => (ψ.subst σ).neg | .box ψ => (ψ.subst σ).box
       | .dia ψ => (ψ.subst σ).dia := by cases φ <;> rfl
+
+/-- `ModalFormula.subst` coincides with `ModalFormula.bindVar`. -/
+theorem subst_eq_bindVar (σ : K → ModalFormula K) (φ : ModalFormula K) :
+    φ.subst σ = φ.bindVar σ := rfl
 
 /-- Substitution on a propositional variable returns `σ k`. -/
 @[simp, grind =] theorem subst_var (σ : K → ModalFormula K) (k : K) :
@@ -134,16 +154,14 @@ lemma subst_def (σ : K → ModalFormula K) (φ : ModalFormula K) :
     (φ.iff ψ).subst σ = (φ.subst σ).iff (ψ.subst σ) := rfl
 
 /-- Substitution by `ModalFormula.var` is the identity map. -/
-@[simp] theorem subst_id (φ : ModalFormula K) : φ.subst var = φ := by
-  induction φ <;> simp [*]
+@[simp] theorem subst_id (φ : ModalFormula K) : φ.subst var = φ := bindVar_var_left φ
 
 /-- Composition law for simultaneous substitutions. -/
 theorem subst_comp (τ σ : K → ModalFormula K) (φ : ModalFormula K) :
-    (φ.subst σ).subst τ = φ.subst (fun k ↦ (σ k).subst τ) := by
-  induction φ <;> simp [*]
+    (φ.subst σ).subst τ = φ.subst (fun k ↦ (σ k).subst τ) := bindVar_comp σ τ φ
 
 /-- Predicate asserting that a modal formula contains no propositional variables. -/
-def IsVarFree : ModalFormula K → Prop
+@[expose] def IsVarFree : ModalFormula K → Prop
   | .var _ => False
   | .top => True
   | .bot => True
@@ -214,7 +232,7 @@ variable {W : Type w}
 
 /-- Local neighborhood function $N(w) = \{X \subseteq W \mid w \in \bm{\Box} X\}$ associated with
 a global neighborhood frame. -/
-def toLocal (F : NeighborhoodFrame W) (w : W) : Set (Set W) := {X : Set W | w ∈ F.box X}
+@[expose] def toLocal (F : NeighborhoodFrame W) (w : W) : Set (Set W) := {X : Set W | w ∈ F.box X}
 
 /-- Definitional expansion of `NeighborhoodFrame.toLocal`. -/
 lemma toLocal_def (F : NeighborhoodFrame W) (w : W) :
@@ -226,7 +244,7 @@ lemma toLocal_def (F : NeighborhoodFrame W) (w : W) :
 
 /-- Global neighborhood frame $\bm{\Box} X = \{w \in W \mid X \in N(w)\}$ induced by a local
 neighborhood function $N : W \to \mathcal{P}(\mathcal{P}(W))$. -/
-def ofLocal (N : W → Set (Set W)) : NeighborhoodFrame W where
+@[expose] def ofLocal (N : W → Set (Set W)) : NeighborhoodFrame W where
   box X := {w : W | X ∈ N w}
 
 /-- Definitional expansion of `NeighborhoodFrame.ofLocal`. -/
@@ -244,7 +262,7 @@ lemma ofLocal_def (N : W → Set (Set W)) : ofLocal N = ⟨fun X ↦ {w : W | X 
 
 /-- Canonical bijection between global neighborhood frames `NeighborhoodFrame W` and local
 neighborhood functions `W → Set (Set W)`. -/
-def equivLocal (W : Type w) : NeighborhoodFrame W ≃ (W → Set (Set W)) where
+@[expose] def equivLocal (W : Type w) : NeighborhoodFrame W ≃ (W → Set (Set W)) where
   toFun := toLocal
   invFun := ofLocal
   left_inv := ofLocal_toLocal
@@ -260,7 +278,7 @@ def equivLocal (W : Type w) : NeighborhoodFrame W ≃ (W → Set (Set W)) where
 
 /-- Every Kripke accessibility relation `R : SetRel W W` induces a neighborhood frame via its
 relational core `fun X ↦ R.core X`. -/
-def ofSetRel (R : SetRel W W) : NeighborhoodFrame W where
+@[expose] def ofSetRel (R : SetRel W W) : NeighborhoodFrame W where
   box X := R.core X
 
 /-- Definitional expansion of `NeighborhoodFrame.ofSetRel`. -/
@@ -270,8 +288,12 @@ lemma ofSetRel_def (R : SetRel W W) : ofSetRel R = ⟨fun X ↦ R.core X⟩ := r
 @[simp, grind =] theorem mem_ofSetRel_box_iff {R : SetRel W W} {X : Set W} {w : W} :
     w ∈ (ofSetRel R).box X ↔ ∀ v : W, (w, v) ∈ R → v ∈ X := Iff.rfl
 
+/-- The local neighborhood function of `ofSetRel R` coincides with `SetRel.toNbhd R`. -/
+theorem toLocal_ofSetRel (R : SetRel W W) : (ofSetRel R).toLocal = R.toNbhd := rfl
+
 /-- Transport of a neighborhood frame along a bijection `e : W₁ ≃ W₂`. -/
-def mapEquiv {W₁ W₂ : Type*} (e : W₁ ≃ W₂) (F : NeighborhoodFrame W₁) : NeighborhoodFrame W₂ where
+@[expose] def mapEquiv {W₁ W₂ : Type*} (e : W₁ ≃ W₂) (F : NeighborhoodFrame W₁) :
+    NeighborhoodFrame W₂ where
   box X := e '' F.box (e ⁻¹' X)
 
 /-- Definitional expansion of `NeighborhoodFrame.mapEquiv`. -/
@@ -295,16 +317,10 @@ namespace ModalFormula
 variable {K : Type u} {W : Type w}
 
 /-- Recursive truth set $|\varphi|_M \subseteq W$ of a modal formula $\varphi$ in the neighborhood
-model $(F, V)$, interpreting $\Diamond \varphi$ dually as $\neg \Box \neg \varphi$. -/
-def nbhdTruthSet (F : NeighborhoodFrame W) (V : K → Set W) : ModalFormula K → Set W
-  | .var k => V k
-  | .top => Set.univ
-  | .bot => ∅
-  | .and φ ψ => nbhdTruthSet F V φ ∩ nbhdTruthSet F V ψ
-  | .or φ ψ => nbhdTruthSet F V φ ∪ nbhdTruthSet F V ψ
-  | .neg φ => (nbhdTruthSet F V φ)ᶜ
-  | .box φ => F.box (nbhdTruthSet F V φ)
-  | .dia φ => (F.box (nbhdTruthSet F V φ)ᶜ)ᶜ
+model $(F, V)$, interpreting $\Diamond \varphi$ dually as $\neg \Box \neg \varphi$ (definitional
+alias of `ModalFormula.smTruthSet F.toLocal`). -/
+@[expose] def nbhdTruthSet (F : NeighborhoodFrame W) (V : K → Set W) (φ : ModalFormula K) : Set W :=
+  φ.smTruthSet F.toLocal V
 
 /-- Structural match expansion of `ModalFormula.nbhdTruthSet`. -/
 lemma nbhdTruthSet_def (F : NeighborhoodFrame W) (V : K → Set W) (φ : ModalFormula K) :
@@ -315,6 +331,10 @@ lemma nbhdTruthSet_def (F : NeighborhoodFrame W) (V : K → Set W) (φ : ModalFo
       | .neg ψ => (ψ.nbhdTruthSet F V)ᶜ
       | .box ψ => F.box (ψ.nbhdTruthSet F V)
       | .dia ψ => (F.box (ψ.nbhdTruthSet F V)ᶜ)ᶜ := by cases φ <;> rfl
+
+/-- `ModalFormula.nbhdTruthSet` coincides with `ModalFormula.smTruthSet F.toLocal`. -/
+theorem nbhdTruthSet_eq_smTruthSet (F : NeighborhoodFrame W) (V : K → Set W) (φ : ModalFormula K) :
+    φ.nbhdTruthSet F V = φ.smTruthSet F.toLocal V := rfl
 
 /-- Truth set of a propositional variable. -/
 @[simp, grind =] theorem nbhdTruthSet_var (F : NeighborhoodFrame W) (V : K → Set W) (k : K) :
@@ -370,31 +390,19 @@ theorem nbhdTruthSet_eq_of_isVarFree (F : NeighborhoodFrame W) (V₁ V₂ : K �
 $V$ equals evaluating $\varphi$ under the induced valuation $k \mapsto |\sigma(k)|_{F, V}$. -/
 theorem nbhdTruthSet_subst (F : NeighborhoodFrame W) (V : K → Set W) (σ : K → ModalFormula K)
     (φ : ModalFormula K) :
-    (φ.subst σ).nbhdTruthSet F V = φ.nbhdTruthSet F (fun k ↦ (σ k).nbhdTruthSet F V) := by
-  induction φ with
-  | var _ | top | bot => rfl
-  | and _ _ ih₁ ih₂ | or _ _ ih₁ ih₂ => simp [ih₁, ih₂]
-  | neg _ ih | box _ ih | dia _ ih => simp [ih]
+    (φ.subst σ).nbhdTruthSet F V = φ.nbhdTruthSet F (fun k ↦ (σ k).nbhdTruthSet F V) :=
+  smTruthSet_bindVar σ φ
 
 /-- Neighborhood truth sets on `NeighborhoodFrame.ofSetRel R` coincide with Kripke truth sets. -/
 theorem nbhdTruthSet_ofSetRel (R : SetRel W W) (V : K → Set W) (φ : ModalFormula K) :
     φ.nbhdTruthSet (NeighborhoodFrame.ofSetRel R) V = φ.truthSet R V := by
-  induction φ with
-  | var _ | top | bot => rfl
-  | and _ _ ih₁ ih₂ => simp [ih₁, ih₂]
-  | or _ _ ih₁ ih₂ => simp [ih₁, ih₂]
-  | neg _ ih => simp [ih]
-  | box _ ih =>
-    ext w
-    simp [ih, NeighborhoodFrame.mem_ofSetRel_box_iff]
-  | dia _ ih =>
-    ext w
-    simp [ih, NeighborhoodFrame.mem_ofSetRel_box_iff]
+  rw [nbhdTruthSet_eq_smTruthSet, NeighborhoodFrame.toLocal_ofSetRel, smTruthSet_toNbhd]
 
-/-- Pointwise satisfaction $(F, V), w \models \varphi$ in a neighborhood model, defined as
-membership in `φ.nbhdTruthSet F V`. -/
-def NbhdSatisfies (F : NeighborhoodFrame W) (V : K → Set W) (w : W) (φ : ModalFormula K) : Prop :=
-  w ∈ φ.nbhdTruthSet F V
+/-- Pointwise satisfaction $(F, V), w \models \varphi$ in a neighborhood model (definitional alias
+of `ModalFormula.SmSatisfies F.toLocal`). -/
+@[expose] def NbhdSatisfies (F : NeighborhoodFrame W) (V : K → Set W) (w : W)
+    (φ : ModalFormula K) : Prop :=
+  φ.SmSatisfies F.toLocal V w
 
 /-- Definitional expansion of `ModalFormula.NbhdSatisfies`. -/
 lemma nbhdSatisfies_def (F : NeighborhoodFrame W) (V : K → Set W) (w : W) (φ : ModalFormula K) :
@@ -403,6 +411,10 @@ lemma nbhdSatisfies_def (F : NeighborhoodFrame W) (V : K → Set W) (w : W) (φ 
 /-- Membership characterization of `ModalFormula.NbhdSatisfies`. -/
 lemma nbhdSatisfies_iff {F : NeighborhoodFrame W} {V : K → Set W} {w : W} {φ : ModalFormula K} :
     φ.NbhdSatisfies F V w ↔ w ∈ φ.nbhdTruthSet F V := Iff.rfl
+
+/-- `ModalFormula.NbhdSatisfies` coincides with `ModalFormula.SmSatisfies F.toLocal`. -/
+theorem nbhdSatisfies_iff_smSatisfies {F : NeighborhoodFrame W} {V : K → Set W} {w : W}
+    {φ : ModalFormula K} : φ.NbhdSatisfies F V w ↔ φ.SmSatisfies F.toLocal V w := Iff.rfl
 
 /-- Satisfaction clause for propositional variables. -/
 @[simp, grind =] theorem nbhdSatisfies_var {F : NeighborhoodFrame W} {V : K → Set W} {w : W}
@@ -442,14 +454,14 @@ lemma nbhdSatisfies_iff {F : NeighborhoodFrame W} {V : K → Set W} {w : W} {φ 
 /-- Satisfaction clause for derived implication. -/
 @[simp, grind =] theorem nbhdSatisfies_nbhdImp {F : NeighborhoodFrame W} {V : K → Set W} {w : W}
     {φ ψ : ModalFormula K} :
-    (φ.nbhdImp ψ).NbhdSatisfies F V w ↔ (φ.NbhdSatisfies F V w → ψ.NbhdSatisfies F V w) := by
-  classical simp [nbhdImp_def, imp_iff_not_or]
+    (φ.nbhdImp ψ).NbhdSatisfies F V w ↔ (φ.NbhdSatisfies F V w → ψ.NbhdSatisfies F V w) :=
+  smSatisfies_imp
 
 /-- Satisfaction clause for derived biconditional. -/
 @[simp, grind =] theorem nbhdSatisfies_bicond {F : NeighborhoodFrame W} {V : K → Set W} {w : W}
     {φ ψ : ModalFormula K} :
-    (φ.iff ψ).NbhdSatisfies F V w ↔ (φ.NbhdSatisfies F V w ↔ ψ.NbhdSatisfies F V w) := by
-  simp [iff_def, iff_iff_implies_and_implies]
+    (φ.iff ψ).NbhdSatisfies F V w ↔ (φ.NbhdSatisfies F V w ↔ ψ.NbhdSatisfies F V w) :=
+  smSatisfies_biff
 
 /-- Transport of truth sets along a bijection `e : W₁ ≃ W₂`. -/
 theorem nbhdTruthSet_mapEquiv {W₁ W₂ : Type*} (e : W₁ ≃ W₂) (F : NeighborhoodFrame W₁)
@@ -469,21 +481,28 @@ theorem nbhdTruthSet_mapEquiv {W₁ W₂ : Type*} (e : W₁ ≃ W₂) (F : Neigh
     ext w
     simp [ih, NeighborhoodFrame.mem_mapEquiv_box_iff, Set.preimage_image_eq _ e.injective]
 
-/-- Model validity $(F, V) \models \varphi$: $|\varphi|_{F, V} = W$. -/
-def NbhdValidInModel (F : NeighborhoodFrame W) (V : K → Set W) (φ : ModalFormula K) : Prop :=
+/-- Model validity $(F, V) \models \varphi$ (definitional alias of
+`ModalFormula.SmValidInModel F.toLocal`). -/
+@[expose] def NbhdValidInModel (F : NeighborhoodFrame W) (V : K → Set W) (φ : ModalFormula K) :
+    Prop :=
   ∀ w : W, φ.NbhdSatisfies F V w
 
 /-- Definitional expansion of `ModalFormula.NbhdValidInModel`. -/
 lemma nbhdValidInModel_def (F : NeighborhoodFrame W) (V : K → Set W) (φ : ModalFormula K) :
     φ.NbhdValidInModel F V = ∀ w : W, φ.NbhdSatisfies F V w := rfl
 
+/-- `ModalFormula.NbhdValidInModel` coincides with `ModalFormula.SmValidInModel F.toLocal`. -/
+theorem nbhdValidInModel_iff_smValidInModel {F : NeighborhoodFrame W} {V : K → Set W}
+    {φ : ModalFormula K} : φ.NbhdValidInModel F V ↔ φ.SmValidInModel F.toLocal V := Iff.rfl
+
 /-- Characterization of model validity as `φ.nbhdTruthSet F V = Set.univ`. -/
 theorem nbhdValidInModel_iff_truthSet_eq_univ {F : NeighborhoodFrame W} {V : K → Set W}
     {φ : ModalFormula K} : φ.NbhdValidInModel F V ↔ φ.nbhdTruthSet F V = Set.univ := by
   simp [NbhdValidInModel, Set.eq_univ_iff_forall, nbhdSatisfies_iff]
 
-/-- Frame validity $F \models \varphi$: for every valuation $V$, $|\varphi|_{F, V} = W$. -/
-def NbhdValidOnFrame (F : NeighborhoodFrame W) (φ : ModalFormula K) : Prop :=
+/-- Frame validity $F \models \varphi$: for every valuation $V$, $|\varphi|_{F, V} = W$
+(definitionally `ModalFormula.SmValidOnFrame F.toLocal`). -/
+@[expose] def NbhdValidOnFrame (F : NeighborhoodFrame W) (φ : ModalFormula K) : Prop :=
   ∀ V : K → Set W, φ.NbhdValidInModel F V
 
 /-- Definitional expansion of `ModalFormula.NbhdValidOnFrame`. -/
@@ -493,6 +512,10 @@ lemma nbhdValidOnFrame_def (F : NeighborhoodFrame W) (φ : ModalFormula K) :
 /-- Unfolding characterization of `ModalFormula.NbhdValidOnFrame`. -/
 @[simp, grind =] theorem nbhdValidOnFrame_iff {F : NeighborhoodFrame W} {φ : ModalFormula K} :
     φ.NbhdValidOnFrame F ↔ ∀ (V : K → Set W) (w : W), φ.NbhdSatisfies F V w := Iff.rfl
+
+/-- `ModalFormula.NbhdValidOnFrame` coincides with `ModalFormula.SmValidOnFrame F.toLocal`. -/
+theorem nbhdValidOnFrame_iff_smValidOnFrame {F : NeighborhoodFrame W} {φ : ModalFormula K} :
+    φ.NbhdValidOnFrame F ↔ φ.SmValidOnFrame F.toLocal := Iff.rfl
 
 /-- Frame validity is preserved by modus ponens. -/
 theorem NbhdValidOnFrame.mp {F : NeighborhoodFrame W} {φ ψ : ModalFormula K}
@@ -531,7 +554,7 @@ theorem nbhdValidOnFrame_mapEquiv_iff {W₁ W₂ : Type*} (e : W₁ ≃ W₂) (F
 
 /-- Local logical consequence $\Gamma \models_{\mathbf{F}} \varphi$ with respect to a class
 `P : ∀ (W : Type w) [Nonempty W], NeighborhoodFrame W → Prop` of nonempty neighborhood frames. -/
-def NbhdEntails (P : ∀ (W : Type w) [Nonempty W], NeighborhoodFrame W → Prop)
+@[expose] def NbhdEntails (P : ∀ (W : Type w) [Nonempty W], NeighborhoodFrame W → Prop)
     (Γ : Set (ModalFormula K)) (φ : ModalFormula K) : Prop :=
   ∀ (W : Type w) [Nonempty W] (F : NeighborhoodFrame W), P W F →
     ∀ (V : K → Set W) (w : W), (∀ ψ ∈ Γ, ψ.NbhdSatisfies F V w) → φ.NbhdSatisfies F V w
@@ -563,7 +586,7 @@ variable {W : Type w}
 
 /-- A neighborhood frame $(W, \bm{\Box})$ is *reflexive* if $\bm{\Box} X \subseteq X$ for all
 $X \subseteq W$. -/
-def IsReflexive (F : NeighborhoodFrame W) : Prop := ∀ X : Set W, F.box X ⊆ X
+@[expose] def IsReflexive (F : NeighborhoodFrame W) : Prop := ∀ X : Set W, F.box X ⊆ X
 
 /-- Definitional expansion of `NeighborhoodFrame.IsReflexive`. -/
 lemma isReflexive_def (F : NeighborhoodFrame W) :
@@ -575,7 +598,7 @@ lemma isReflexive_def (F : NeighborhoodFrame W) :
 
 /-- A neighborhood frame $(W, \bm{\Box})$ is *regular* if $\bm{\Box} X \cap \bm{\Box} Y \subseteq
 \bm{\Box}(X \cap Y)$ for all $X, Y \subseteq W$. -/
-def IsRegular (F : NeighborhoodFrame W) : Prop :=
+@[expose] def IsRegular (F : NeighborhoodFrame W) : Prop :=
   ∀ X Y : Set W, F.box X ∩ F.box Y ⊆ F.box (X ∩ Y)
 
 /-- Definitional expansion of `NeighborhoodFrame.IsRegular`. -/
@@ -630,7 +653,7 @@ theorem IsRegular.iInter_fin_subset {F : NeighborhoodFrame W} (hreg : F.IsRegula
 
 /-- A neighborhood frame $(W, \bm{\Box})$ is *monotonic* if $X \subseteq Y \implies
 \bm{\Box} X \subseteq \bm{\Box} Y$. -/
-def IsMonotonic (F : NeighborhoodFrame W) : Prop :=
+@[expose] def IsMonotonic (F : NeighborhoodFrame W) : Prop :=
   ∀ ⦃X Y : Set W⦄, X ⊆ Y → F.box X ⊆ F.box Y
 
 /-- Definitional expansion of `NeighborhoodFrame.IsMonotonic`. -/
@@ -643,7 +666,8 @@ lemma isMonotonic_def (F : NeighborhoodFrame W) :
 
 /-- A neighborhood frame $(W, \bm{\Box})$ is *transitive* if $\bm{\Box} X \subseteq
 \bm{\Box} \bm{\Box} X$ for all $X \subseteq W$. -/
-def IsTransitive (F : NeighborhoodFrame W) : Prop := ∀ X : Set W, F.box X ⊆ F.box (F.box X)
+@[expose] def IsTransitive (F : NeighborhoodFrame W) : Prop :=
+  ∀ X : Set W, F.box X ⊆ F.box (F.box X)
 
 /-- Definitional expansion of `NeighborhoodFrame.IsTransitive`. -/
 lemma isTransitive_def (F : NeighborhoodFrame W) :
@@ -792,7 +816,7 @@ theorem isTransitive_iff_valid_axiomFour {K : Type u} (p : K) (F : NeighborhoodF
 
 /-- The supplementation $F^{\#} = (W, \bm{\Box}^{\#})$ of a neighborhood frame $F$, defined by
 $\bm{\Box}^{\#} X = \bigcup \{ \bm{\Box} Y \mid Y \subseteq X \}$. -/
-def supplement (F : NeighborhoodFrame W) : NeighborhoodFrame W where
+@[expose] def supplement (F : NeighborhoodFrame W) : NeighborhoodFrame W where
   box X := ⋃ (Y : Set W) (_ : Y ⊆ X), F.box Y
 
 /-- Definitional expansion of `NeighborhoodFrame.supplement`. -/
@@ -845,7 +869,7 @@ theorem IsRegular.supplement {F : NeighborhoodFrame W} (hreg : F.IsRegular) :
 /-- The intersection closure $F^* = (W, \bm{\Box}^*)$ of a neighborhood frame $F$, defined by
 $\bm{\Box}^* X = \bigcup \{ \bm{\Box} X_1 \cap \cdots \cap \bm{\Box} X_n \mid
 n \ge 1,\; X = X_1 \cap \cdots \cap X_n \}$. -/
-def interClosure (F : NeighborhoodFrame W) : NeighborhoodFrame W where
+@[expose] def interClosure (F : NeighborhoodFrame W) : NeighborhoodFrame W where
   box X :=
     {w : W | ∃ (n : ℕ) (Xs : Fin (n + 1) → Set W),
       (⋂ i : Fin (n + 1), Xs i) = X ∧ ∀ i : Fin (n + 1), w ∈ F.box (Xs i)}
@@ -874,27 +898,35 @@ theorem isRegular_interClosure (F : NeighborhoodFrame W) : F.interClosure.IsRegu
   rcases mem_interClosure_box_iff.mp hwX with ⟨n, Xs, hXs, hwXs⟩
   rcases mem_interClosure_box_iff.mp hwY with ⟨m, Ys, hYs, hwYs⟩
   let Zs : Fin ((n + 1 + m) + 1) → Set W := fun k ↦
-    if hk : k.1 < n + 1 then Xs ⟨k.1, hk⟩ else Ys ⟨k.1 - (n + 1), by omega⟩
+    if hk : k.val < n + 1 then Xs ⟨k.val, hk⟩ else Ys ⟨k.val - (n + 1), by omega⟩
   refine ⟨n + 1 + m, Zs, ?_, ?_⟩
   · ext u
     rw [Set.mem_iInter, Set.mem_inter_iff, ← hXs, ← hYs, Set.mem_iInter, Set.mem_iInter]
     constructor
     · intro h
       refine ⟨fun i ↦ ?_, fun j ↦ ?_⟩
-      · have hi := h ⟨i.1, by omega⟩
-        simpa [Zs, i.2] using hi
-      · have hj := h ⟨n + 1 + j.1, by omega⟩
-        have hnot : ¬ (n + 1 + j.1 < n + 1) := by omega
-        have hsub : n + 1 + j.1 - (n + 1) = j.1 := by omega
-        simpa [Zs, hnot, hsub] using hj
+      · have hi := h ⟨i.val, by omega⟩
+        dsimp only [Zs] at hi
+        split_ifs at hi with hlt
+        · exact hi
+        · exact absurd i.isLt hlt
+      · have hj := h ⟨n + 1 + j.val, by omega⟩
+        dsimp only [Zs] at hj
+        split_ifs at hj with hlt
+        · exact absurd hlt (by omega)
+        · have hsub : (⟨n + 1 + j.val - (n + 1), by omega⟩ : Fin (m + 1)) = j := by
+            ext; dsimp; omega
+          rwa [hsub] at hj
     · rintro ⟨h1, h2⟩ k
-      by_cases hk : k.1 < n + 1
-      · simpa [Zs, hk] using h1 ⟨k.1, hk⟩
-      · simpa [Zs, hk] using h2 ⟨k.1 - (n + 1), by omega⟩
+      dsimp only [Zs]
+      split_ifs with hk
+      · exact h1 ⟨k.val, hk⟩
+      · exact h2 ⟨k.val - (n + 1), by omega⟩
   · intro k
-    by_cases hk : k.1 < n + 1
-    · simpa [Zs, hk] using hwXs ⟨k.1, hk⟩
-    · simpa [Zs, hk] using hwYs ⟨k.1 - (n + 1), by omega⟩
+    dsimp only [Zs]
+    split_ifs with hk
+    · exact hwXs ⟨k.val, hk⟩
+    · exact hwYs ⟨k.val - (n + 1), by omega⟩
 
 /-- Supplementation and intersection closure commute on every neighborhood frame:
 $(F^*)^{\#} = (F^{\#})^*$. -/
@@ -933,7 +965,7 @@ theorem supplement_interClosure_eq (F : NeighborhoodFrame W) :
     · exact mem_interClosure_box_iff.mpr ⟨n, Ys, rfl, hwYs⟩
 
 /-- The rm-closure $F^{\bullet} = (F^*)^{\#} = (F^{\#})^*$ of a neighborhood frame $F$. -/
-def rmClosure (F : NeighborhoodFrame W) : NeighborhoodFrame W := F.interClosure.supplement
+@[expose] def rmClosure (F : NeighborhoodFrame W) : NeighborhoodFrame W := F.interClosure.supplement
 
 /-- Definitional expansion of `NeighborhoodFrame.rmClosure`. -/
 lemma rmClosure_def (F : NeighborhoodFrame W) :

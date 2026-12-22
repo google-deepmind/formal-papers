@@ -16,6 +16,12 @@ Beaulieu--Hemachandra (2011) generalized-correlation multivariate Nakagami-m law
 the coordinatewise square root of `ProbabilityTheory.bealieuGammaMeasure`, with joint Lebesgue
 density, integral representation via `Complex.hypergeometric0F1`, coordinate Nakagami-m marginals,
 squaring recovery, and independent-coordinate specialization at `lam = 0`.
+
+## References
+
+* Zheng Shi, Haichuan Ding, Shaodan Ma, Kam-Weng Tam, Su Pan, *Inverse Moment Matching Based
+  Analysis of Cooperative HARQ-IR over Time-Correlated Nakagami Fading Channels*,
+  arXiv:2209.10946 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -179,7 +185,8 @@ theorem bealieuNakagamiMeasure_eq_withDensity {n : ℕ} (m : ℝ) (Ω lam : Fin 
         ((measurable_uncurry_nakagamiJacobianTerm m (Ω l) (lam l)).comp
           (measurable_fst.prodMk ((measurable_pi_apply l).comp measurable_snd))).ennreal_ofReal
     simp_rw [hpi_map]
-    rw [Measure.bind_withDensity (gammaMeasure m 1) (volume : Measure (Fin n → ℝ)) hmeas_u]
+    rw [Measure.bind_withDensity (gammaMeasure m 1) (volume : Measure (Fin n → ℝ))
+      hmeas_u.aemeasurable]
     refine withDensity_congr_ae (.of_forall fun y ↦ ?_); dsimp only
     by_cases hy : ∀ l, 0 < y l
     · have hprod_y : ∀ t : ℝ, (∏ l, ENNReal.ofReal (nakagamiJacobianTerm m (Ω l) (lam l) t (y l))) =

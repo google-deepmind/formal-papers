@@ -46,6 +46,12 @@ lemma under `C¹` sample-path regularity:
   `aemeasurable_dyadicDowncrossings`, `aemeasurable_dyadicLevelCrossings`,
   `aemeasurable_ncard_upcrossing_Icc`, `aemeasurable_ncard_downcrossing_Icc`,
   `aemeasurable_ncard_levelSet_Icc`, `exists_isGaussianProcess_c1_no_tangential_crossing_witness`
+
+## References
+
+* Shivang Rawat, Flaviano Morone, David J. Heeger, Stefano Martiniani, *Exact Variance and Fano
+  Factor for Arbitrary Level Crossings in Stationary Gaussian Processes*, arXiv:2605.25278
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -338,12 +344,13 @@ theorem dyadicUpcrossings_le_ncard {a b u : ℝ} (hab : a < b) (p : ℕ) {f : �
     · linarith [(dyadicGridPoint_strictMono hab p).monotone h21,
         (hz_ioo k₂ hk₂).2, (hz_ioo k₁ hk₁).1, heq]
   rw [Set.ncard_eq_toFinset_card _ hfin_up]
-  calc S.card = (S.attach.image fun k ↦ z k.1 k.2).card := by
+  calc S.card = (S.attach.image fun k ↦ z k.val k.property).card := by
         rw [Finset.card_image_of_injective _ (fun x y hxy ↦
-          Subtype.ext (hinj x.1 x.2 y.1 y.2 hxy)), Finset.card_attach]
+          Subtype.ext (hinj x.val x.property y.val y.property hxy)), Finset.card_attach]
     _ ≤ hfin_up.toFinset.card := Finset.card_le_card fun x hx ↦ by
         rcases Finset.mem_image.1 hx with ⟨k, _, rfl⟩
-        exact hfin_up.mem_toFinset.2 ⟨hz_ab k.1 k.2, hfz k.1 k.2, hdz k.1 k.2⟩
+        exact hfin_up.mem_toFinset.2
+          ⟨hz_ab k.val k.property, hfz k.val k.property, hdz k.val k.property⟩
 
 /-- On `[a, b]` (`a < b`), if `f` is continuous and has no tangential crossings of `u`,
 `dyadicDowncrossings` is bounded above by the strict downcrossing cardinality. -/
@@ -905,7 +912,7 @@ theorem exists_isGaussianProcess_c1_no_tangential_crossing_witness :
   have hgp : IsGaussianProcess Y P := by
     refine ⟨fun I ↦ ?_⟩
     let L0 : (ℝ × ℝ) →ₗ[ℝ] (I → ℝ) :=
-      { toFun ω t := ω.1 + ω.2 * (t.1 * |t.1|)
+      { toFun ω t := ω.1 + ω.2 * (t.val * |t.val|)
         map_add' _ _ := by ext t; simp; ring
         map_smul' _ _ := by ext t; simp; ring }
     rw [show (fun ω ↦ I.restrict (Y · ω)) = L0.toContinuousLinearMap ∘ id by

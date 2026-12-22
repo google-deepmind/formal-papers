@@ -52,6 +52,11 @@ Reusable convex-plank geometry over `ConvexBody E`, `Convex.Plank E`, and
   `Convex.relativeWidth_unitHorizPlank2_unitBall`,
   `Convex.tarski_sharpness_unitHorizPlank2`,
   `Convex.not_closedCovers_scaleWidth_unitHorizPlank2_of_lt_one`.
+
+## References
+
+* Oscar Ortega-Moreno, *The complex plank problem, revisited*, arXiv:2111.03961 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -642,19 +647,19 @@ theorem minimalWidth_le_totalWidth_of_closedCovers {E : Type*} [NormedAddCommGro
   refine Convex.Plank.le_totalWidth_of_closedCovers_of_forall_openCovers ?_ hP
   intro P' hP'
   by_contra hlt; push Not at hlt
-  let v : P' → E := fun p ↦ (1 / 2 : ℝ) • p.1.crossNormal
+  let v : P' → E := fun p ↦ (1 / 2 : ℝ) • p.val.crossNormal
   have hv_sum : ∑ p : P', 2 * ‖v p‖ = Convex.Plank.totalWidth P' := by
     rw [Convex.Plank.totalWidth_def, ← Finset.sum_coe_sort P' (fun p ↦ p.width)]
     refine Finset.sum_congr rfl fun p _ ↦ ?_
     simp [v, norm_smul, Convex.Plank.width_def]
   rcases exists_add_sum_signs_smul_mem (hv_sum.symm ▸ hlt) with ⟨x₀, hx₀⟩
-  rcases Convex.Plank.exists_bangPoint_add_notMem_openSet (fun p : P' ↦ p.1) x₀ with ⟨ε, hε⟩
-  have hbang_eq : Convex.Plank.bangPoint (fun p : P' ↦ p.1) ε =
+  rcases Convex.Plank.exists_bangPoint_add_notMem_openSet (fun p : P' ↦ p.val) x₀ with ⟨ε, hε⟩
+  have hbang_eq : Convex.Plank.bangPoint (fun p : P' ↦ p.val) ε =
       ∑ p : P', (if ε p then (1 : ℝ) else -1) • v p := by
     rw [Convex.Plank.bangPoint_def]
     refine Finset.sum_congr rfl fun p _ ↦ ?_
     dsimp only [v]; cases ε p <;> simp [smul_smul]
-  have hx_mem : x₀ + Convex.Plank.bangPoint (fun p : P' ↦ p.1) ε ∈ (C : Set E) := by
+  have hx_mem : x₀ + Convex.Plank.bangPoint (fun p : P' ↦ p.val) ε ∈ (C : Set E) := by
     rw [hbang_eq]; exact hx₀ ε
   rcases (Convex.Plank.openCovers_iff P' (C : Set E)).mp hP' _ hx_mem with ⟨p, hp, hxp⟩
   exact hε ⟨p, hp⟩ hxp

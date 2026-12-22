@@ -408,7 +408,7 @@ private lemma isAchievableRemoteRD_of_typicalSet_pos {α β γ κ : Type*} [Meas
       let e := F.equivFin
       let emb : Fin m → Fin S := Fin.castLE hm_le
       let encFun : (Fin m → κ) → Fin (F.card + 1) := fun u ↦
-        if h : u ∈ F then ⟨(e ⟨u, h⟩).1, Nat.lt_succ_of_lt (e ⟨u, h⟩).2⟩
+        if h : u ∈ F then ⟨(e ⟨u, h⟩).val, Nat.lt_succ_of_lt (e ⟨u, h⟩).isLt⟩
         else ⟨F.card, Nat.lt_succ_self F.card⟩
       let enc : (Fin S → γ) → Fin (F.card + 1) := fun y ↦ encFun (fun s : Fin m ↦ q (y (emb s)))
       have henc : Measurable enc := by
@@ -416,8 +416,8 @@ private lemma isAchievableRemoteRD_of_typicalSet_pos {α β γ κ : Type*} [Meas
           measurable_pi_iff.mpr fun s ↦ hq.comp (measurable_pi_apply (emb s))
         exact (measurable_of_countable encFun).comp hproj
       let dec : Fin (F.card + 1) → Fin S → β := fun idx i ↦
-        if h1 : idx.1 < F.card then
-          if h2 : i.1 < m then g ((e.symm ⟨idx.1, h1⟩).1 ⟨i.1, h2⟩) else z₀
+        if h1 : idx.val < F.card then
+          if h2 : i.val < m then g ((e.symm ⟨idx.val, h1⟩).val ⟨i.val, h2⟩) else z₀
         else z₀
       ⟨F.card + 1, ⟨enc, dec, henc⟩⟩
   refine ⟨fun S ↦ (build S).1, fun S ↦ (build S).2, fun S hS1 ↦ ?_, ?_⟩
@@ -476,12 +476,12 @@ private lemma isAchievableRemoteRD_of_typicalSet_pos {α β γ κ : Type*} [Meas
     let e := F.equivFin
     let emb : Fin m → Fin S := Fin.castLE hm_le
     let encFun : (Fin m → κ) → Fin (F.card + 1) := fun u ↦
-      if h : u ∈ F then ⟨(e ⟨u, h⟩).1, Nat.lt_succ_of_lt (e ⟨u, h⟩).2⟩
+      if h : u ∈ F then ⟨(e ⟨u, h⟩).val, Nat.lt_succ_of_lt (e ⟨u, h⟩).isLt⟩
       else ⟨F.card, Nat.lt_succ_self F.card⟩
     let enc : (Fin S → γ) → Fin (F.card + 1) := fun y ↦ encFun (fun s : Fin m ↦ q (y (emb s)))
     let dec : Fin (F.card + 1) → Fin S → β := fun idx i ↦
-      if h1 : idx.1 < F.card then
-        if h2 : i.1 < m then g ((e.symm ⟨idx.1, h1⟩).1 ⟨i.1, h2⟩) else z₀
+      if h1 : idx.val < F.card then
+        if h2 : i.val < m then g ((e.symm ⟨idx.val, h1⟩).val ⟨i.val, h2⟩) else z₀
       else z₀
     have hG := typicalSet_overflow_prob_le P q hq w hmem_rate hε_pos hR hm_pos hm_le
     set G : Set (Fin S → α × γ) :=
@@ -510,22 +510,22 @@ private lemma isAchievableRemoteRD_of_typicalSet_pos {α β γ κ : Type*} [Meas
       intro z
       simp only [F, Set.Finite.mem_toFinset]
       rfl
-    have hdec_good : ∀ (z : Fin S → α × γ) (i : Fin S) (hi : i.1 < m),
+    have hdec_good : ∀ (z : Fin S → α × γ) (i : Fin S) (hi : i.val < m),
         z ∈ G → dec (enc fun j ↦ (z j).2) i = g (q (z i).2) := by
       intro z i hi hz
       have hzF : (fun s : Fin m ↦ q (z (emb s)).2) ∈ F := (hmem_F_iff z).mpr hz
       have henc_eq : enc (fun j ↦ (z j).2) =
-          ⟨(e ⟨fun s : Fin m ↦ q (z (emb s)).2, hzF⟩).1,
-            Nat.lt_succ_of_lt (e ⟨fun s : Fin m ↦ q (z (emb s)).2, hzF⟩).2⟩ :=
+          ⟨(e ⟨fun s : Fin m ↦ q (z (emb s)).2, hzF⟩).val,
+            Nat.lt_succ_of_lt (e ⟨fun s : Fin m ↦ q (z (emb s)).2, hzF⟩).isLt⟩ :=
         dite_eq_left hzF
-      have hlt : (enc fun j ↦ (z j).2).1 < F.card := by
-        rw [henc_eq]; exact (e ⟨_, hzF⟩).2
+      have hlt : (enc fun j ↦ (z j).2).val < F.card := by
+        rw [henc_eq]; exact (e ⟨_, hzF⟩).isLt
       simp only [dec, dite_eq_left hlt, dite_eq_left hi]
-      have heq_idx : (⟨(enc fun j ↦ (z j).2).1, hlt⟩ : Fin F.card) =
+      have heq_idx : (⟨(enc fun j ↦ (z j).2).val, hlt⟩ : Fin F.card) =
           e ⟨fun s : Fin m ↦ q (z (emb s)).2, hzF⟩ := by
         ext; simp [henc_eq]
       rw [heq_idx, e.symm_apply_apply]
-      have hemb_eq : emb ⟨i.1, hi⟩ = i := Fin.ext rfl
+      have hemb_eq : emb ⟨i.val, hi⟩ = i := Fin.ext rfl
       dsimp only
       rw [hemb_eq]
     have hdec_bad : ∀ (z : Fin S → α × γ) (i : Fin S),
@@ -534,12 +534,12 @@ private lemma isAchievableRemoteRD_of_typicalSet_pos {α β γ κ : Type*} [Meas
       have hzF : (fun s : Fin m ↦ q (z (emb s)).2) ∉ F := by rwa [hmem_F_iff]
       have henc_eq : enc (fun j ↦ (z j).2) = ⟨F.card, Nat.lt_succ_self F.card⟩ :=
         dite_eq_right hzF
-      have hnot : ¬ (enc fun j ↦ (z j).2).1 < F.card := by rw [henc_eq]; simp
+      have hnot : ¬ (enc fun j ↦ (z j).2).val < F.card := by rw [henc_eq]; simp
       simp [dec, dite_eq_right hnot]
     have hdec_tail : ∀ (z : Fin S → α × γ) (i : Fin S),
-        ¬ i.1 < m → dec (enc fun j ↦ (z j).2) i = z₀ := by
+        ¬ i.val < m → dec (enc fun j ↦ (z j).2) i = z₀ := by
       intro z i hi
-      by_cases h1 : (enc fun j ↦ (z j).2).1 < F.card
+      by_cases h1 : (enc fun j ↦ (z j).2).val < F.card
       · simp [dec, dite_eq_left h1, dite_eq_right hi]
       · simp [dec, dite_eq_right h1]
     have hmeas_d_gq : Measurable fun p : α × γ ↦ d p.1 (g (q p.2)) :=
@@ -570,7 +570,7 @@ private lemma isAchievableRemoteRD_of_typicalSet_pos {α β γ κ : Type*} [Meas
       refine (hint_gq.add hint_z0).mono' hmeas_i.aestronglyMeasurable (ae_of_all _ fun z ↦ ?_)
       rw [Real.norm_of_nonneg (hd_nonneg _ _), Pi.add_apply]
       by_cases hzG : z ∈ G
-      · by_cases hi : i.1 < m
+      · by_cases hi : i.val < m
         · rw [hdec_good z i hi hzG]
           exact le_add_of_nonneg_right (hd_nonneg _ _)
         · rw [hdec_tail z i hi]
@@ -579,11 +579,11 @@ private lemma isAchievableRemoteRD_of_typicalSet_pos {α β γ κ : Type*} [Meas
         exact le_add_of_nonneg_left (hd_nonneg _ _)
     have hcoord_le : ∀ i : Fin S,
         (∫ z : Fin S → α × γ, d (z i).1 (dec (enc fun j ↦ (z j).2) i) ∂μS) ≤
-          if i.1 < m then D₀ + δ / 3 else D_z0 := by
+          if i.val < m then D₀ + δ / 3 else D_z0 := by
       intro i
       have hmp_i : MeasurePreserving (fun z : Fin S → α × γ ↦ z i) μS P :=
         measurePreserving_eval (fun _ : Fin S ↦ P) i
-      by_cases hi : i.1 < m
+      by_cases hi : i.val < m
       · rw [ite_eq_left hi]
         have hint_gq : Integrable (fun z : Fin S → α × γ ↦ d (z i).1 (g (q (z i).2))) μS :=
           (hmem_dist.comp_measurePreserving hmp_i).integrable one_le_two
@@ -653,17 +653,17 @@ private lemma isAchievableRemoteRD_of_typicalSet_pos {α β γ κ : Type*} [Meas
         (m : ℝ) * (D₀ + δ / 3) + ((S - m : ℕ) : ℝ) * D_z0 := by
       refine (Finset.sum_le_sum fun i _ ↦ hcoord_le i).trans_eq ?_
       let J : Finset (Fin S) := Finset.univ.map ⟨Fin.castLE hm_le, Fin.castLE_injective hm_le⟩
-      have hJ_mem : ∀ i : Fin S, i ∈ J ↔ i.1 < m := fun i ↦ by
+      have hJ_mem : ∀ i : Fin S, i ∈ J ↔ i.val < m := fun i ↦ by
         simp only [J, Finset.mem_map, Finset.mem_univ, Function.Embedding.coeFn_mk, true_and]
-        exact ⟨fun ⟨s, hs⟩ ↦ hs ▸ s.2, fun hi ↦ ⟨⟨i.1, hi⟩, by ext; rfl⟩⟩
+        exact ⟨fun ⟨s, hs⟩ ↦ hs ▸ s.isLt, fun hi ↦ ⟨⟨i.val, hi⟩, by ext; rfl⟩⟩
       have hJ_card : J.card = m := by simp [J]
       have hJc_card : Jᶜ.card = S - m := by
         rw [Finset.card_compl, Fintype.card_fin, hJ_card]
       rw [← Finset.sum_add_sum_compl J]
-      have h1 : ∑ i ∈ J, (if i.1 < m then D₀ + δ / 3 else D_z0) = (m : ℝ) * (D₀ + δ / 3) := by
+      have h1 : ∑ i ∈ J, (if i.val < m then D₀ + δ / 3 else D_z0) = (m : ℝ) * (D₀ + δ / 3) := by
         rw [Finset.sum_congr rfl fun i hi ↦ ite_eq_left ((hJ_mem i).mp hi),
           Finset.sum_const, hJ_card, nsmul_eq_mul]
-      have h2 : ∑ i ∈ Jᶜ, (if i.1 < m then D₀ + δ / 3 else D_z0) =
+      have h2 : ∑ i ∈ Jᶜ, (if i.val < m then D₀ + δ / 3 else D_z0) =
           ((S - m : ℕ) : ℝ) * D_z0 := by
         rw [Finset.sum_congr rfl fun i hi ↦
           ite_eq_right (fun h ↦ (Finset.mem_compl.mp hi) ((hJ_mem i).mpr h)),

@@ -50,6 +50,11 @@ $C$-attractors of continuous random dynamical systems (RDS) on Polish metric spa
 - `PaperLib.Dynamics.strongBAttractor_tfae_expContraction`
 - `PaperLib.Dynamics.strongCAttractor_tfae_expContraction`
 - `PaperLib.Dynamics.not_tailCompactAbsorption_add_right`
+
+## References
+
+* Hans Crauel, Sarah Geiss, Michael Scheutzow, *Correction to: Criteria for Strong and Weak
+  Random Attractors*, arXiv:2309.00571 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -204,24 +209,24 @@ private lemma exists_essSup_stronglyAttracts_of_tail_compact
       (∀ B ∈ 𝒟, StronglyAttracts φ ϑ P K B) := by
   have : IsProbabilityMeasure P := hϑ.isProbabilityMeasure
   let ι := {B : Set E // B ∈ 𝒟}
-  let F : ι → Ω → Set E := fun B ω ↦ randomOmegaLimit φ ϑ B.1 ω
+  let F : ι → Ω → Set E := fun B ω ↦ randomOmegaLimit φ ϑ B.val ω
   have hF_meas : ∀ B : ι, @IsEffrosMeasurable (NullMeasurableSpace Ω P) E _ _ (F B) := fun B ↦
     isEffrosMeasurable_null_randomOmegaLimit P hφ hϑ.measurable_uncurry
-      (h𝒟_closed B.1 B.2).measurableSet.analyticSet
+      (h𝒟_closed B.val B.property).measurableSet.analyticSet
   obtain ⟨K, hK_closed, hK_eff, hFK_ae, -, J, hJ_cnt, hJ_eq⟩ :=
     PaperLib.MeasureTheory.exists_essSup_closed_randomSet P F hF_meas
   have h_dir : ∀ s : Finset ι, ∃ k : ι, ∀ ω, (⋃ j ∈ s, F j ω) ⊆ F k ω := by
     intro s
     classical
-    have hU_mem : ∀ s' : Finset ι, (⋃ j ∈ s', j.1) ∈ 𝒟 := by
+    have hU_mem : ∀ s' : Finset ι, (⋃ j ∈ s', j.val) ∈ 𝒟 := by
       intro s'
       refine Finset.induction_on s' (by simpa using h𝒟_empty) fun a s' _ ih ↦ ?_
-      have h_eq : (⋃ j ∈ insert a s', j.1) = a.1 ∪ ⋃ j ∈ s', j.1 := by
+      have h_eq : (⋃ j ∈ insert a s', j.val) = a.val ∪ ⋃ j ∈ s', j.val := by
         ext x
         simp
       rw [h_eq]
-      exact h𝒟_union a.1 a.2 _ ih
-    refine ⟨⟨⋃ j ∈ s, j.1, hU_mem s⟩, fun ω ↦ Set.iUnion₂_subset fun j hj ↦ ?_⟩
+      exact h𝒟_union a.val a.property _ ih
+    refine ⟨⟨⋃ j ∈ s, j.val, hU_mem s⟩, fun ω ↦ Set.iUnion₂_subset fun j hj ↦ ?_⟩
     exact randomOmegaLimit_mono_left φ ϑ (Set.subset_biUnion_of_mem hj) ω
   have h_tight : ∀ ε : ℝ, 0 < ε → ∃ C : Set E, IsCompact C ∧
       ∀ B : ι, NullMeasurableSet {ω | F B ω ⊆ C} P ∧
@@ -229,7 +234,7 @@ private lemma exists_essSup_stronglyAttracts_of_tail_compact
     intro ε hε
     obtain ⟨C, hC_cpt, hC_tail⟩ := h_tail ε hε
     refine ⟨C, hC_cpt, fun B ↦ ?_⟩
-    have hB_ana : AnalyticSet B.1 := (h𝒟_closed B.1 B.2).measurableSet.analyticSet
+    have hB_ana : AnalyticSet B.val := (h𝒟_closed B.val B.property).measurableSet.analyticSet
     have h_null : NullMeasurableSet {ω | F B ω ⊆ C} P :=
       nullMeasurableSet_randomOmegaLimit_subset_of_isClosed P hφ hϑ.measurable_uncurry hB_ana
         hC_cpt.isClosed
@@ -244,9 +249,9 @@ private lemma exists_essSup_stronglyAttracts_of_tail_compact
         Metric.isClosed_cthickening
     have hE_ge : ∀ m : ℕ, 1 - ENNReal.ofReal ε ≤ P (E_m m) := by
       intro m
-      obtain ⟨T, hT_pos, hT_ge⟩ := hC_tail (1 / ((m : ℝ) + 1)) (by positivity) B.1 B.2
+      obtain ⟨T, hT_pos, hT_ge⟩ := hC_tail (1 / ((m : ℝ) + 1)) (by positivity) B.val B.property
       refine hT_ge.trans (measure_mono fun ω hω x hx ↦ ?_)
-      have hx_cl : x ∈ closure (pullbackTail φ ϑ B.1 T ω) :=
+      have hx_cl : x ∈ closure (pullbackTail φ ϑ B.val T ω) :=
         (mem_randomOmegaLimit_iff.mp hx) T hT_pos.le
       exact Metric.isClosed_cthickening.closure_subset_iff.mpr hω hx_cl
     have h_inter_eq : (⋂ m : ℕ, E_m m) = {ω | F B ω ⊆ C} := by

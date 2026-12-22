@@ -50,6 +50,11 @@ expander graphs:
 * `SimpleGraph.posa_booster_card_ge`, `SimpleGraph.posa_booster_card_ge_real`,
   `SimpleGraph.posa_booster_card_ge_of_one_le`, `SimpleGraph.posa_booster_card_ge_real_of_one_le`,
   `SimpleGraph.posa_k2_boundary_witness`.
+
+## References
+
+* Guorui Ma, Zhifei Yan, *Sharp threshold for Hamilton cycles in randomly perturbed sparse
+  graphs*, arXiv:2605.29553 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

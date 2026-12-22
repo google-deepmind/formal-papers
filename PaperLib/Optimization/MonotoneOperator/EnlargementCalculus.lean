@@ -6,7 +6,10 @@ public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 
 import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # $\varepsilon$-Enlargement Calculus, Domain-Restricted Perturbations, and Subspace Graph Limits
@@ -51,6 +54,12 @@ product and Hilbert spaces:
 - Witnesses: `isMonotoneOperatorOn_Ici_sqrt`, `not_lipschitzOnWith_Ici_sqrt`,
   `isMaximalMonotone_opAdd_Ici_sqrt_convexNormalCone`, `isCocoerciveOn_smul_id`,
   `not_mem_enlargement_ofFunOn_smul_of_lt`, `exists_isCocoerciveOn_not_mem_enlargement_of_lt`.
+
+## References
+
+* M. Marques Alves, J. E. Navarro Caballero, R. T. Marcavillaca, *An inexact inertial projective
+  splitting algorithm with strong convergence*, arXiv:2507.05382 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

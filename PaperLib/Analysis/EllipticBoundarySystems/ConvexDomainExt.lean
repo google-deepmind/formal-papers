@@ -46,6 +46,12 @@ face surface measures for orthogonal polyhedral boxes.
   `MeasureTheory.isBoundedLipschitzDomain_unitBox3`, `MeasureTheory.isConnected_unitBox3`,
   `MeasureTheory.euclideanSurfaceMeasure_unitBox3_face_pos`: concrete non-vacuity and
   sharpness witnesses.
+
+## References
+
+* Benedikt Klein, Mario Ohlberger, Thomas Schuster, *Adaptive Reduced-Basis Trust-Region Methods
+  for Defect Identification in Elastic Materials*, arXiv:2605.19896 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -81,7 +87,7 @@ theorem IsBoundedLipschitzDomain.of_isLipschitzDomainWith {d : ℕ} (hd : 0 < d)
       isCompact_of_isClosed_isBounded isClosed_frontier
         (hbdd.closure.subset frontier_subset_closure)
     choose ei φi ai bi heix hcharti using
-      fun x : frontier Ω ↦ (Set.isLipschitzDomainAtWith_iff ..).1 (hAt x.1 x.2)
+      fun x : frontier Ω ↦ (Set.isLipschitzDomainAtWith_iff ..).1 (hAt x.val x.property)
     have hcov_open : ∀ x : frontier Ω,
         IsOpen (ei x ⁻¹' TauCeti.normalCylinder (ai x / 2) (bi x / 2)) :=
       fun x ↦ (TauCeti.isOpen_normalCylinder _ _).preimage (ei x).continuous

@@ -57,6 +57,11 @@ without countability, standard-Borel, irreducibility, or reversibility assumptio
   `MeasureTheory.markovL2Op_eq_self_iff_eq_meanProjL2`.
 * `MeasureTheory.norm_centeredMarkovBochnerL2Op_le`,
   `MeasureTheory.norm_centeredMarkovBochnerL2Op_eq`.
+
+## References
+
+* Oleksii Kachaiev, Luc Brogat-Motte, Silvia Villa, Lorenzo Rosasco, *Markov Chain Convergence
+  in Kernel-Induced Geometry*, arXiv:2610.13916 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -194,7 +199,7 @@ lemma memLp_markovBochnerFun_of_lp (P : Kernel X X) [IsMarkovKernel P]
     simp only [ENNReal.toReal_ofNat, one_div]
     exact ENNReal.rpow_le_rpow
       (lintegral_enorm_sq_markovBochnerFun_le P hπ (Lp.stronglyMeasurable f)) (by positivity)
-  exact ⟨hle.trans_lt (Lp.eLpNorm_lt_top f), hle⟩
+  exact ⟨(memLp_iff_eLpNorm_of_ne_zero two_ne_zero).mpr (hle.trans_lt (Lp.eLpNorm_lt_top f)), hle⟩
 
 private lemma ae_integrable_kernel_of_lp (P : Kernel X X) [IsMarkovKernel P]
     {π : Measure X} (hπ : P.Invariant π)
@@ -700,7 +705,7 @@ def centeredMarkovBochnerL2Op (P : Kernel X X) [IsMarkovKernel P] {π : Measure 
     (H : Type*) [NormedAddCommGroup H] [NormedSpace ℝ H] :
     centeredBochnerL2 H π →L[ℝ] centeredBochnerL2 H π :=
   ((markovBochnerL2Op P hπ H).comp (centeredBochnerL2 H π).subtypeL).codRestrict
-    (centeredBochnerL2 H π) fun f ↦ markovBochnerL2Op_mem_centeredBochnerL2 P hπ H f.2
+    (centeredBochnerL2 H π) fun f ↦ markovBochnerL2Op_mem_centeredBochnerL2 P hπ H f.property
 
 /-- Restriction of `markovL2Op P hπ` to `centeredL2 π`. -/
 def centeredMarkovL2Op (P : Kernel X X) [IsMarkovKernel P] {π : Measure X} [IsFiniteMeasure π]
@@ -718,12 +723,12 @@ theorem coe_centeredMarkovBochnerL2Op_apply (P : Kernel X X) [IsMarkovKernel P] 
     (H : Type*) [NormedAddCommGroup H] [NormedSpace ℝ H]
     (f : centeredBochnerL2 H π) :
     ((centeredMarkovBochnerL2Op P hπ H f : centeredBochnerL2 H π) : Lp H 2 π) =
-      markovBochnerL2Op P hπ H f.1 := rfl
+      markovBochnerL2Op P hπ H f.val := rfl
 
 @[simp, grind =]
 theorem coe_centeredMarkovL2Op_apply (P : Kernel X X) [IsMarkovKernel P] {π : Measure X}
     [IsFiniteMeasure π] (hπ : P.Invariant π) (f : centeredL2 π) :
-    ((centeredMarkovL2Op P hπ f : centeredL2 π) : Lp ℝ 2 π) = markovL2Op P hπ f.1 := rfl
+    ((centeredMarkovL2Op P hπ f : centeredL2 π) : Lp ℝ 2 π) = markovL2Op P hπ f.val := rfl
 
 theorem centeredMarkovBochnerL2Op_pow (P : Kernel X X) [IsMarkovKernel P] {π : Measure X}
     [IsFiniteMeasure π] (hπ : P.Invariant π)
@@ -776,7 +781,7 @@ theorem norm_centeredMarkovBochnerL2Op_le_one (P : Kernel X X) [IsMarkovKernel P
     ‖centeredMarkovBochnerL2Op P hπ H‖ ≤ 1 := by
   refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun f ↦ ?_
   rw [one_mul, ← Submodule.norm_coe, coe_centeredMarkovBochnerL2Op_apply]
-  exact ((markovBochnerL2Op P hπ H).le_opNorm f.1).trans
+  exact ((markovBochnerL2Op P hπ H).le_opNorm f.val).trans
     (mul_le_of_le_one_left (norm_nonneg _) (norm_markovBochnerL2Op_le_one P hπ H))
 
 theorem markovSpectralRadius_le_one (P : Kernel X X) [IsMarkovKernel P] {π : Measure X}
@@ -791,14 +796,14 @@ theorem markovSpectralRadius_eq_norm_sub_meanProjL2 (P : Kernel X X) [IsMarkovKe
     markovSpectralRadius P hπ = ‖markovL2Op P hπ - meanProjL2 π‖ := by
   refine le_antisymm ?_ ?_
   · refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun g ↦ ?_
-    have hmean : meanProjL2 π g.1 = 0 := meanProjL2_eq_zero_iff.mpr g.2
-    have happly : (markovL2Op P hπ - meanProjL2 π) g.1 = markovL2Op P hπ g.1 := by
+    have hmean : meanProjL2 π g.val = 0 := meanProjL2_eq_zero_iff.mpr g.property
+    have happly : (markovL2Op P hπ - meanProjL2 π) g.val = markovL2Op P hπ g.val := by
       rw [sub_apply, hmean, sub_zero]
     rw [← Submodule.norm_coe, coe_centeredMarkovL2Op_apply, ← happly]
-    exact (markovL2Op P hπ - meanProjL2 π).le_opNorm g.1
+    exact (markovL2Op P hπ - meanProjL2 π).le_opNorm g.val
   · refine ContinuousLinearMap.opNorm_le_bound _ (markovSpectralRadius_nonneg P hπ) fun f ↦ ?_
     let g : centeredL2 π := ⟨f - meanProjL2 π f, sub_meanProjL2_mem_centeredL2 π f⟩
-    have happly : (markovL2Op P hπ - meanProjL2 π) f = (centeredMarkovL2Op P hπ g).1 := by
+    have happly : (markovL2Op P hπ - meanProjL2 π) f = (centeredMarkovL2Op P hπ g).val := by
       rw [coe_centeredMarkovL2Op_apply, sub_apply, map_sub,
         ← ContinuousLinearMap.comp_apply, markovL2Op_comp_meanProjL2]
     rw [happly, Submodule.norm_coe]
@@ -927,7 +932,7 @@ theorem norm_centeredMarkovBochnerL2Op_le (P : Kernel X X) [IsMarkovKernel P] {�
   set ρ := markovSpectralRadius P hπ
   have hρ0 : 0 ≤ ρ := markovSpectralRadius_nonneg P hπ
   refine ContinuousLinearMap.opNorm_le_bound _ hρ0 fun f ↦ ?_
-  set g : Lp H 2 π := (centeredMarkovBochnerL2Op P hπ H f).1
+  set g : Lp H 2 π := (centeredMarkovBochnerL2Op P hπ H f).val
   obtain ⟨w, b, _⟩ := exists_hilbertBasis ℝ H
   obtain ⟨D, hD_cnt, hD_dense⟩ := (Lp.stronglyMeasurable g).isSeparable_range
   let J : Set w := ⋃ d : D, {i : w | ⟪b i, (d : H)⟫_ℝ ≠ 0}
@@ -954,7 +959,7 @@ theorem norm_centeredMarkovBochnerL2Op_le (P : Kernel X X) [IsMarkovKernel P] {�
     rw [real_inner_self_eq_norm_sq] at htsum
     exact ⟨htsum.symm, hsum⟩
   have hg_norm_J : ∀ x : X,
-      ENNReal.ofReal (‖g x‖ ^ 2) = ∑' j : J, ENNReal.ofReal (⟪b j.1, g x⟫_ℝ ^ 2) := fun x ↦ by
+      ENNReal.ofReal (‖g x‖ ^ 2) = ∑' j : J, ENNReal.ofReal (⟪b j.val, g x⟫_ℝ ^ 2) := fun x ↦ by
     have hp := hparseval (g x)
     have hsub : Function.support (fun i : w ↦ ⟪b i, g x⟫_ℝ ^ 2) ⊆ J := fun i hi ↦ by
       by_contra hnotJ; exact hi (by simp [hg_zero_off_J x i hnotJ])
@@ -962,52 +967,55 @@ theorem norm_centeredMarkovBochnerL2Op_le (P : Kernel X X) [IsMarkovKernel P] {�
       ENNReal.ofReal_tsum_of_nonneg (fun j ↦ sq_nonneg _)
         (hp.2.comp_injective Subtype.val_injective)]
   have hf_norm_J : ∀ x : X,
-      ∑' j : J, ENNReal.ofReal (⟪b j.1, f.1 x⟫_ℝ ^ 2) ≤ ENNReal.ofReal (‖f.1 x‖ ^ 2) := fun x ↦ by
-    have hp := hparseval (f.1 x)
+      ∑' j : J, ENNReal.ofReal (⟪b j.val, f.val x⟫_ℝ ^ 2) ≤ ENNReal.ofReal (‖f.val x‖ ^ 2) :=
+        fun x ↦ by
+    have hp := hparseval (f.val x)
     rw [hp.1, ENNReal.ofReal_tsum_of_nonneg (fun i ↦ sq_nonneg _) hp.2]
     exact tsum_comp_le_tsum_of_injective Subtype.val_injective
-      (fun i : w ↦ ENNReal.ofReal (⟪b i, f.1 x⟫_ℝ ^ 2))
+      (fun i : w ↦ ENNReal.ofReal (⟪b i, f.val x⟫_ℝ ^ 2))
   have hcoord : ∀ j : J,
-      ∫⁻ x, ENNReal.ofReal (⟪b j.1, g x⟫_ℝ ^ 2) ∂π ≤
-        ENNReal.ofReal (ρ ^ 2) * ∫⁻ x, ENNReal.ofReal (⟪b j.1, f.1 x⟫_ℝ ^ 2) ∂π := fun j ↦ by
-    let φ : centeredL2 π := ⟨(innerSL ℝ (b j.1)).compLp f.1, innerSL_compLp_mem_centeredL2 _ f.2⟩
+      ∫⁻ x, ENNReal.ofReal (⟪b j.val, g x⟫_ℝ ^ 2) ∂π ≤
+        ENNReal.ofReal (ρ ^ 2) * ∫⁻ x, ENNReal.ofReal (⟪b j.val, f.val x⟫_ℝ ^ 2) ∂π := fun j ↦ by
+    let φ : centeredL2 π :=
+      ⟨(innerSL ℝ (b j.val)).compLp f.val, innerSL_compLp_mem_centeredL2 _ f.property⟩
     have hle_φ : ‖centeredMarkovL2Op P hπ φ‖ ^ 2 ≤ ρ ^ 2 * ‖φ‖ ^ 2 :=
       (pow_le_pow_left₀ (norm_nonneg _) ((centeredMarkovL2Op P hπ).le_opNorm φ) 2).trans_eq
         (mul_pow _ _ 2)
-    have hLHS_eq : ∫⁻ x, ENNReal.ofReal (⟪b j.1, g x⟫_ℝ ^ 2) ∂π =
+    have hLHS_eq : ∫⁻ x, ENNReal.ofReal (⟪b j.val, g x⟫_ℝ ^ 2) ∂π =
         ENNReal.ofReal (‖centeredMarkovL2Op P hπ φ‖ ^ 2) := by
-      have hg_def : markovBochnerL2Op P hπ H f.1 = g := rfl
+      have hg_def : markovBochnerL2Op P hπ H f.val = g := rfl
       rw [← Submodule.norm_coe, coe_centeredMarkovL2Op_apply,
-        show φ.1 = (innerSL ℝ (b j.1)).compLp f.1 from rfl,
-        markovL2Op_innerSL_compLp P hπ (b j.1) f.1, hg_def, ofReal_norm_sq_lp_eq_lintegral]
+        show φ.val = (innerSL ℝ (b j.val)).compLp f.val from rfl,
+        markovL2Op_innerSL_compLp P hπ (b j.val) f.val, hg_def, ofReal_norm_sq_lp_eq_lintegral]
       refine lintegral_congr_ae ?_
-      filter_upwards [(innerSL ℝ (b j.1)).coeFn_compLp g] with x hx
+      filter_upwards [(innerSL ℝ (b j.val)).coeFn_compLp g] with x hx
       rw [hx, innerSL_apply_apply, Real.norm_eq_abs, sq_abs]
-    have hRHS_eq : ∫⁻ x, ENNReal.ofReal (⟪b j.1, f.1 x⟫_ℝ ^ 2) ∂π =
+    have hRHS_eq : ∫⁻ x, ENNReal.ofReal (⟪b j.val, f.val x⟫_ℝ ^ 2) ∂π =
         ENNReal.ofReal (‖φ‖ ^ 2) := by
       rw [← Submodule.norm_coe, ofReal_norm_sq_lp_eq_lintegral]
       refine lintegral_congr_ae ?_
-      filter_upwards [(innerSL ℝ (b j.1)).coeFn_compLp f.1] with x hx
+      filter_upwards [(innerSL ℝ (b j.val)).coeFn_compLp f.val] with x hx
       rw [hx, innerSL_apply_apply, Real.norm_eq_abs, sq_abs]
     rw [hLHS_eq, hRHS_eq, ← ENNReal.ofReal_mul (sq_nonneg ρ)]
     exact ENNReal.ofReal_le_ofReal hle_φ
-  have hmeas_g : ∀ j : J, AEMeasurable (fun x ↦ ENNReal.ofReal (⟪b j.1, g x⟫_ℝ ^ 2)) π :=
-    fun j ↦ (((innerSL ℝ (b j.1)).continuous.comp_stronglyMeasurable
+  have hmeas_g : ∀ j : J, AEMeasurable (fun x ↦ ENNReal.ofReal (⟪b j.val, g x⟫_ℝ ^ 2)) π :=
+    fun j ↦ (((innerSL ℝ (b j.val)).continuous.comp_stronglyMeasurable
       (Lp.stronglyMeasurable g)).measurable.pow_const 2).ennreal_ofReal.aemeasurable
-  have hmeas_f : ∀ j : J, AEMeasurable (fun x ↦ ENNReal.ofReal (⟪b j.1, f.1 x⟫_ℝ ^ 2)) π :=
-    fun j ↦ (((innerSL ℝ (b j.1)).continuous.comp_stronglyMeasurable
-      (Lp.stronglyMeasurable f.1)).measurable.pow_const 2).ennreal_ofReal.aemeasurable
+  have hmeas_f : ∀ j : J, AEMeasurable (fun x ↦ ENNReal.ofReal (⟪b j.val, f.val x⟫_ℝ ^ 2)) π :=
+    fun j ↦ (((innerSL ℝ (b j.val)).continuous.comp_stronglyMeasurable
+      (Lp.stronglyMeasurable f.val)).measurable.pow_const 2).ennreal_ofReal.aemeasurable
   have htot : ENNReal.ofReal (‖g‖ ^ 2) ≤ ENNReal.ofReal ((ρ * ‖f‖) ^ 2) := by
     rw [ofReal_norm_sq_lp_eq_lintegral g, mul_pow, ENNReal.ofReal_mul (sq_nonneg ρ),
-      ← Submodule.norm_coe, ofReal_norm_sq_lp_eq_lintegral f.1]
+      ← Submodule.norm_coe, ofReal_norm_sq_lp_eq_lintegral f.val]
     calc ∫⁻ x, ENNReal.ofReal (‖g x‖ ^ 2) ∂π
-        = ∫⁻ x, ∑' j : J, ENNReal.ofReal (⟪b j.1, g x⟫_ℝ ^ 2) ∂π := lintegral_congr hg_norm_J
-      _ = ∑' j : J, ∫⁻ x, ENNReal.ofReal (⟪b j.1, g x⟫_ℝ ^ 2) ∂π := lintegral_tsum hmeas_g
-      _ ≤ ∑' j : J, ENNReal.ofReal (ρ ^ 2) * ∫⁻ x, ENNReal.ofReal (⟪b j.1, f.1 x⟫_ℝ ^ 2) ∂π :=
+        = ∫⁻ x, ∑' j : J, ENNReal.ofReal (⟪b j.val, g x⟫_ℝ ^ 2) ∂π := lintegral_congr hg_norm_J
+      _ = ∑' j : J, ∫⁻ x, ENNReal.ofReal (⟪b j.val, g x⟫_ℝ ^ 2) ∂π := lintegral_tsum hmeas_g
+      _ ≤ ∑' j : J, ENNReal.ofReal (ρ ^ 2) * ∫⁻ x, ENNReal.ofReal (⟪b j.val, f.val x⟫_ℝ ^ 2) ∂π :=
           tsum_le_tsum hcoord
-      _ = ENNReal.ofReal (ρ ^ 2) * ∫⁻ x, ∑' j : J, ENNReal.ofReal (⟪b j.1, f.1 x⟫_ℝ ^ 2) ∂π := by
+      _ = ENNReal.ofReal (ρ ^ 2) * ∫⁻ x, ∑' j : J, ENNReal.ofReal (⟪b j.val,
+        f.val x⟫_ℝ ^ 2) ∂π := by
           rw [ENNReal.tsum_mul_left, lintegral_tsum hmeas_f]
-      _ ≤ ENNReal.ofReal (ρ ^ 2) * ∫⁻ x, ENNReal.ofReal (‖f.1 x‖ ^ 2) ∂π :=
+      _ ≤ ENNReal.ofReal (ρ ^ 2) * ∫⁻ x, ENNReal.ofReal (‖f.val x‖ ^ 2) ∂π :=
           mul_le_mul_right (lintegral_mono hf_norm_J) _
   have hsq : ‖g‖ ^ 2 ≤ (ρ * ‖f‖) ^ 2 :=
     (ENNReal.ofReal_le_ofReal_iff (sq_nonneg (ρ * ‖f‖))).mp htot
@@ -1037,28 +1045,28 @@ theorem norm_centeredMarkovBochnerL2Op_eq (P : Kernel X X) [IsMarkovKernel P] {�
     rw [hx, ContinuousLinearMap.toSpanSingleton_apply, norm_smul, he_norm, mul_one]
   refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg (centeredMarkovBochnerL2Op P hπ H))
     fun φ ↦ ?_
-  have hΦ_mem : L.compLp φ.1 ∈ centeredBochnerL2 H π := by
-    rw [mem_centeredBochnerL2_iff, integral_congr_ae (L.coeFn_compLp φ.1)]
-    exact (L.integral_comp_comm ((Lp.memLp φ.1).integrable one_le_two)).trans
-      (by rw [mem_centeredL2_iff.mp φ.2, map_zero])
-  let Φ : centeredBochnerL2 H π := ⟨L.compLp φ.1, hΦ_mem⟩
+  have hΦ_mem : L.compLp φ.val ∈ centeredBochnerL2 H π := by
+    rw [mem_centeredBochnerL2_iff, integral_congr_ae (L.coeFn_compLp φ.val)]
+    exact (L.integral_comp_comm ((Lp.memLp φ.val).integrable one_le_two)).trans
+      (by rw [mem_centeredL2_iff.mp φ.property, map_zero])
+  let Φ : centeredBochnerL2 H π := ⟨L.compLp φ.val, hΦ_mem⟩
   have hΦ_norm : ‖Φ‖ = ‖φ‖ := by
     rw [← Submodule.norm_coe, ← Submodule.norm_coe]
-    exact hL_norm φ.1
-  have hTΦ : markovBochnerL2Op P hπ H Φ.1 = L.compLp (markovL2Op P hπ φ.1) := by
+    exact hL_norm φ.val
+  have hTΦ : markovBochnerL2Op P hπ H Φ.val = L.compLp (markovL2Op P hπ φ.val) := by
     ext1
-    have hcomp_φ : (L.compLp φ.1 : X → H) =ᵐ[P ∘ₘ π] fun y ↦ L (φ.1 y) := by
-      rw [hπ.def]; exact L.coeFn_compLp φ.1
-    filter_upwards [coeFn_markovBochnerL2Op P hπ H Φ.1,
-      L.coeFn_compLp (markovL2Op P hπ φ.1),
-      coeFn_markovL2Op P hπ φ.1,
+    have hcomp_φ : (L.compLp φ.val : X → H) =ᵐ[P ∘ₘ π] fun y ↦ L (φ.val y) := by
+      rw [hπ.def]; exact L.coeFn_compLp φ.val
+    filter_upwards [coeFn_markovBochnerL2Op P hπ H Φ.val,
+      L.coeFn_compLp (markovL2Op P hπ φ.val),
+      coeFn_markovL2Op P hπ φ.val,
       Measure.ae_ae_of_ae_comp hcomp_φ,
-      ae_integrable_kernel_of_lp P hπ φ.1] with x h1 h2 h3 h4 hint
+      ae_integrable_kernel_of_lp P hπ φ.val] with x h1 h2 h3 h4 hint
     rw [h1, markovBochnerFun_apply, integral_congr_ae h4, h2, h3, markovBochnerFun_apply]
     exact L.integral_comp_comm hint
   calc ‖centeredMarkovL2Op P hπ φ‖
-      = ‖markovL2Op P hπ φ.1‖ := rfl
-    _ = ‖L.compLp (markovL2Op P hπ φ.1)‖ := (hL_norm _).symm
+      = ‖markovL2Op P hπ φ.val‖ := rfl
+    _ = ‖L.compLp (markovL2Op P hπ φ.val)‖ := (hL_norm _).symm
     _ = ‖centeredMarkovBochnerL2Op P hπ H Φ‖ := by
         rw [← Submodule.norm_coe, coe_centeredMarkovBochnerL2Op_apply, hTΦ]
     _ ≤ ‖centeredMarkovBochnerL2Op P hπ H‖ * ‖Φ‖ := (centeredMarkovBochnerL2Op P hπ H).le_opNorm Φ

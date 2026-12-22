@@ -51,6 +51,11 @@ negative benchmark witnesses over $\mathbb{Q}$.
   `WeierstrassCurve.not_exists_eq_two_smul_splitCubic_zero_six_eight`: positive halving witness
   $(4, 0) = 2 \cdot (2, 2)$ on $y^2 = x(x - 3)(x - 4)$ and negative sharpness witness at $(8, 0)$
   on $y^2 = x(x - 6)(x - 8)$ over $\mathbb{Q}$.
+
+## References
+
+* Kalyan Chakraborty, Shubham Gupta, Azizul Hoque, *Diophantine triples with the property $D(n)$
+  for distinct $n$*, arXiv:2204.14208 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

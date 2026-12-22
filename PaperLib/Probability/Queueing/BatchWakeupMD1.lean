@@ -51,6 +51,12 @@ distribution $\nu$ supported on $\mathbb{N}_{\ge 1}$ ($\nu(\{0\}) = 0$):
   `batchWakeupMD1Stationary_real_singleton_zero`, `pgf_batchWakeupMD1Stationary_eq`.
 - **Mean queue length**: `batchWakeupMD1MeanQueueLength`, `batchWakeupMD1MeanQueueLength_dirac_one`,
   `integrable_sq_natCast_batchWakeupMD1Stationary`, `integral_natCast_batchWakeupMD1Stationary`.
+
+## References
+
+* Zhengru Fang, Jingjing Wang, Yong Ren, Zhu Han, H. Vincent Poor, et al., *Age of Information
+  in Energy Harvesting Aided Massive Multiple Access Networks*, arXiv:2112.12326 (2021) (source
+  licensed under CC0 1.0).
 -/
 
 public section
@@ -371,7 +377,7 @@ theorem isIrreducible_batchWakeupMD1Kernel (r : ℝ≥0) (ν : Measure ℕ)
   obtain ⟨b, hb_ne⟩ : ∃ b : ℕ, ν {b} ≠ 0 := by
     by_contra hall; push Not at hall
     have h0 : ν = 0 := Measure.ext_of_singleton hall
-    simp [h0] at ‹IsProbabilityMeasure ν›
+    exact absurd h0 (IsProbabilityMeasure.ne_zero ν)
   have hb0 : b ≠ 0 := fun h ↦ hb_ne (h ▸ hν0)
   have hb1 : 1 ≤ b := Nat.one_le_iff_ne_zero.mpr hb0
   have hzero_b : (batchWakeupMD1Kernel r ν).Reaches 0 b := by
@@ -404,7 +410,7 @@ private lemma ae_prod_one_le_of_zero_eq (r : ℝ≥0) {ν : Measure ℕ} (hν0 :
 
 private lemma integrable_pois_pow (r : ℝ≥0) (d : ℕ) :
     Integrable (fun a : ℕ ↦ (a : ℝ) ^ d) (poissonMeasure r) := by
-  simpa using integrable_natCast_rpow_poissonMeasure r (Nat.cast_nonneg d)
+  simpa using integrable_natCast_rpow_poissonMeasure r d
 
 private lemma integrable_pois_id (r : ℝ≥0) :
     Integrable (fun a : ℕ ↦ (a : ℝ)) (poissonMeasure r) := by
@@ -606,9 +612,7 @@ theorem existsUnique_invariant_probabilityMeasure_batchWakeupMD1Kernel (r : ℝ�
   have : (batchWakeupMD1Kernel r ν).IsIrreducible Measure.count :=
     isIrreducible_batchWakeupMD1Kernel r ν hν0 hr0
   have hpos := isPositiveRecurrent_batchWakeupMD1Kernel r ν hν0 hν1 hr0 hr1 0
-  exact ⟨Kernel.excursionProbMeasure (batchWakeupMD1Kernel r ν) 0,
-    ⟨hpos.isProbabilityMeasure_excursionProbMeasure, hpos.invariant_excursionProbMeasure⟩,
-    fun _ ⟨hprob, hinv⟩ ↦ by have := hprob; exact hinv.eq_excursionProbMeasure 0⟩
+  exact hpos.existsUnique_invariant_probability
 
 /-- The unique stationary probability distribution `batchWakeupMD1Stationary r ν` of the embedded
 departure-epoch $M/D/1$ Markov chain with batch wakeup when `0 < r < 1`, `[IsProbabilityMeasure ν]`,

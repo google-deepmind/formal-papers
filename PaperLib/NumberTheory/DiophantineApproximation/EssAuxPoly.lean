@@ -87,7 +87,7 @@ private lemma exists_leftInv_blockLinearForm_off {E : Type*} [Field E] {m N : �
       univ.erase (i₀ h) from by ext l; simp, Finset.card_erase_of_mem (mem_univ _),
       Finset.card_univ, Fintype.card_fin, Fintype.card_fin]
   let e (h : Fin m) : Fin (N - 1) ≃ {l : Fin N // l ≠ i₀ h} := Fintype.equivOfCardEq (hcard h)
-  let M : Fin m → Matrix (Fin (N - 1)) (Fin (N - 1)) E := fun h r a ↦ w h a (e h r).1
+  let M : Fin m → Matrix (Fin (N - 1)) (Fin (N - 1)) E := fun h r a ↦ w h a (e h r).val
   have hM_unit (h : Fin m) : IsUnit (M h).det := by
     rw [← Matrix.isUnit_iff_isUnit_det, ← Matrix.mulVec_injective_iff_isUnit]
     change Function.Injective (M h).mulVecLin
@@ -112,13 +112,13 @@ private lemma exists_leftInv_blockLinearForm_off {E : Type*} [Field E] {m N : �
     exact funext (Fintype.linearIndependent_iff.mp (hw_li h) c (funext fun l ↦
       (eq_or_ne l (i₀ h)).elim (fun heq ↦ heq ▸ hv_i0) (hv_off l)))
   let Ψ : MvPolynomial (Fin m × Fin (N - 1)) E →ₐ[E] MvPolynomial (Fin m × Fin N) E :=
-    aeval fun p ↦ ∑ r : Fin (N - 1), C ((M p.1)⁻¹ p.2 r) * X (p.1, (e p.1 r).1)
+    aeval fun p ↦ ∑ r : Fin (N - 1), C ((M p.1)⁻¹ p.2 r) * X (p.1, (e p.1 r).val)
   refine ⟨Ψ, fun h l hl ↦ ?_⟩
-  let s : Fin (N - 1) := (e h).symm ⟨l, hl⟩; have hes : (e h s).1 = l := by simp [s]
+  let s : Fin (N - 1) := (e h).symm ⟨l, hl⟩; have hes : (e h s).val = l := by simp [s]
   simp only [aeval_X, blockLinearForm_apply, map_sum, map_mul, algHom_C, algebraMap_eq, Ψ]
   rw [show ∑ a : Fin (N - 1), C (w h a l) *
-        ∑ r : Fin (N - 1), C ((M h)⁻¹ a r) * X (h, (e h r).1) =
-        ∑ r : Fin (N - 1), C (((M h) * (M h)⁻¹) s r) * X (h, (e h r).1) by
+        ∑ r : Fin (N - 1), C ((M h)⁻¹ a r) * X (h, (e h r).val) =
+        ∑ r : Fin (N - 1), C (((M h) * (M h)⁻¹) s r) * X (h, (e h r).val) by
       simp_rw [Finset.mul_sum]; rw [Finset.sum_comm]; refine Finset.sum_congr rfl fun r _ ↦ ?_
       rw [Matrix.mul_apply, map_sum, Finset.sum_mul]
       exact Finset.sum_congr rfl fun a _ ↦ by simp only [M, hes, map_mul, mul_assoc],
@@ -193,7 +193,7 @@ public theorem exists_hasseDeriv_blockLinearForm_ne_zero_of_formIndex_lt {E : Ty
     rw [coeff_sum, Finset.sum_eq_single i]
     · rw [hπ_mon, ite_eq_left (fun p hp ↦ by simp [i, diag, hp]), coeff_monomial]; simp
     · intro s _ hsi; rw [hπ_mon]; split_ifs
-      · rw [coeff_monomial, ite_eq_right hsi]
+      · rw [coeff_monomial, ite_eq_right hsi.symm]
       · simp
     · intro hnot; simp [MvPolynomial.notMem_support_iff.mp hnot]
   let Θ : MvPolynomial (Fin m × Fin N) E →+* MvPolynomial (Fin m × Fin N) S :=
@@ -249,7 +249,7 @@ public theorem exists_hasseDeriv_blockLinearForm_ne_zero_of_formIndex_lt {E : Ty
         change _ = (π_diag (taylor a (MvPolynomial.map C (substForm z i₀ G)))).coeff i
         rw [hπ_coeff, coeff_taylor, hasseDeriv_map, ← hFG, eval_map, aeval_def]; rfl,
       G.as_sum, map_sum, coeff_sum]
-    simp_rw [hΘ_mon, coeff_monomial]
+    simp_rw [hΘ_mon, coeff_monomial, eq_comm (a := i)]
     rw [← Finset.sum_filter, map_sum, Finset.mul_sum]
     refine Finset.sum_congr rfl fun n hn ↦ ?_
     have heq (h : Fin m) : n (h, i₀ h) = n₀ (h, i₀ h) := by
@@ -264,7 +264,7 @@ public theorem exists_hasseDeriv_blockLinearForm_ne_zero_of_formIndex_lt {E : Ty
           (Finsupp.filter_add_filter_not n (fun p ↦ p.2 = i₀ p.1)).symm.trans <|
             (congrArg₂ (· + ·) hn.2 heq).trans
               (Finsupp.filter_add_filter_not n₀ (fun p ↦ p.2 = i₀ p.1))
-        simp [coeff_monomial, hoff_ne]
+        simp [coeff_monomial, hoff_ne.symm]
       · exact fun hnot ↦
           absurd (show n₀ ∈ G.support.filter (fun n ↦ diag n = i) from
             Finset.mem_filter.mpr ⟨hn₀_supp, rfl⟩) hnot
@@ -403,7 +403,7 @@ public theorem normAbs_eval_map_int_le {E σ : Type*} [Field E] [NumberField E] 
       rwa [← Real.rpow_mul hnn, mul_inv_cancel₀ hα.ne', Real.rpow_one] at h1
     have hw_sum : w (∑ s ∈ R.support, (R.coeff s : E) * ∏ q : σ, y q ^ s q) ≤ L1 * M ^ α⁻¹ :=
       calc w (∑ s ∈ R.support, (R.coeff s : E) * ∏ q : σ, y q ^ s q)
-          ≤ ∑ s ∈ R.support, w ((R.coeff s : E) * ∏ q : σ, y q ^ s q) := w.1.sum_le _ _
+          ≤ ∑ s ∈ R.support, w ((R.coeff s : E) * ∏ q : σ, y q ^ s q) := w.val.sum_le _ _
         _ = ∑ s ∈ R.support, |(R.coeff s : ℝ)| * ∏ q : σ, w (y q) ^ s q :=
             Finset.sum_congr rfl fun s _ ↦ by
               rw [map_mul, map_prod]; simp_rw [map_pow]; congr 1
@@ -442,7 +442,7 @@ public theorem intL1_add_le {σ : Type*} (F G : MvPolynomial σ ℤ) :
   rw [hsub (F + G) MvPolynomial.support_add, hsub F Finset.subset_union_left,
     hsub G Finset.subset_union_right, ← Finset.sum_add_distrib]
   exact Finset.sum_le_sum fun u _ ↦ by
-    rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, Int.cast_add]; exact abs_add_le _ _
+    rw [AddMonoidAlgebra.coeff_add, add_apply, Int.cast_add]; exact abs_add_le _ _
 
 /-- Triangle inequality for `intL1` over finite sums. -/
 public theorem intL1_sum_le {α σ : Type*} (s : Finset α) (f : α → MvPolynomial σ ℤ) :
@@ -484,13 +484,13 @@ public theorem intL1_prod_le {α σ : Type*} (s : Finset α) (f : α → MvPolyn
     rw [Finset.prod_insert ha, Finset.prod_insert ha]
     exact (intL1_mul_le _ _).trans (mul_le_mul_of_nonneg_left ih (intL1_nonneg _))
 
-private lemma intL1_blockLinearSubst_hasseDeriv_le {m N H₀ : ℕ} (hN : 2 ≤ N) (hH₀ : 1 ≤ H₀)
+private lemma intL1_blockSubst_hasseDeriv_le {m N H₀ : ℕ} (hN : 2 ≤ N) (hH₀ : 1 ≤ H₀)
     {d : Fin m → ℕ} (hd : ∀ h, 0 < d h) {P : MvPolynomial (Fin m × Fin N) ℤ}
     (hPhom : ∀ s ∈ P.support, ∀ h : Fin m, ∑ k : Fin N, s (h, k) = d h)
     (hPbd : ∀ s, |(P.coeff s : ℝ)| ≤ ((2 : ℝ) ^ N * (N : ℝ) * (H₀ : ℝ)) ^ (∑ h : Fin m, d h))
     (j : Fin m × Fin N →₀ ℕ) {B : Matrix (Fin N) (Fin N) ℤ}
     (hB : ∀ r c, |(B r c : ℝ)| ≤ (H₀ : ℝ)) :
-    intL1 (blockLinearSubst B (MvPolynomial.hasseDeriv j P)) ≤
+    intL1 (blockSubst B (MvPolynomial.hasseDeriv j P)) ≤
       (2 * (8 : ℝ) ^ N * (N : ℝ) ^ 2 * (H₀ : ℝ) ^ 2) ^ (∑ h : Fin m, d h) := by
   classical
   let Dsum := ∑ h : Fin m, d h; let Q := MvPolynomial.hasseDeriv j P
@@ -519,7 +519,7 @@ private lemma intL1_blockLinearSubst_hasseDeriv_le {m N H₀ : ℕ} (hN : 2 ≤ 
     have hbin : ((j.prod fun q k ↦ (t q + k).choose k : ℕ) : ℝ) ≤ (2 : ℝ) ^ Dsum := by
       exact_mod_cast (by
         rw [show (j.prod fun q k ↦ (t q + k).choose k) = j.prod fun q k ↦ ((t + j) q).choose k from
-          Finsupp.prod_congr fun q _ ↦ by rw [Finsupp.add_apply],
+          Finsupp.prod_congr fun q _ ↦ by rw [add_apply],
           ← show (t + j).degree = Dsum by
             rw [Finsupp.degree_eq_sum, Fintype.sum_prod_type]
             exact Finset.sum_congr rfl fun h _ ↦ hPhom _ (hQ_supp t ht) h]
@@ -528,25 +528,25 @@ private lemma intL1_blockLinearSubst_hasseDeriv_le {m N H₀ : ℕ} (hN : 2 ≤ 
       abs_mul, abs_of_nonneg (Nat.cast_nonneg _)]
     exact (mul_le_mul hbin (hPbd (t + j)) (abs_nonneg _) (by positivity)).trans_eq
       (by rw [← mul_pow]; ring)
-  have hX (p : Fin m × Fin N) : intL1 (blockLinearSubst B (X p)) ≤ (N : ℝ) * (H₀ : ℝ) := by
-    rcases p with ⟨h, r⟩; rw [blockLinearSubst_X]
+  have hX (p : Fin m × Fin N) : intL1 (blockSubst B (X p)) ≤ (N : ℝ) * (H₀ : ℝ) := by
+    rcases p with ⟨h, r⟩; rw [blockSubst_X]
     exact ((intL1_sum_le _ _).trans_eq (Finset.sum_congr rfl fun k _ ↦ by
       rw [X, C_mul_monomial, mul_one, intL1_monomial])).trans
       ((Finset.sum_le_sum fun k _ ↦ hB r k).trans_eq (by simp))
   have hmon_bd (t : Fin m × Fin N →₀ ℕ) (ht : t ∈ Q.support) :
-      intL1 (blockLinearSubst B (monomial t (Q.coeff t))) ≤
+      intL1 (blockSubst B (monomial t (Q.coeff t))) ≤
         |(Q.coeff t : ℝ)| * ((N : ℝ) * (H₀ : ℝ)) ^ Dsum := by
     have hdeg_le : ∑ p : Fin m × Fin N, t p ≤ Dsum := by
       rw [← show ∑ p : Fin m × Fin N, (t + j) p = Dsum by
         rw [Fintype.sum_prod_type]; exact Finset.sum_congr rfl fun h _ ↦ hPhom _ (hQ_supp t ht) h]
       exact Finset.sum_le_sum fun p _ ↦ Nat.le_add_right _ _
-    rw [show blockLinearSubst B (monomial t (Q.coeff t)) =
-        C (Q.coeff t) * ∏ p : Fin m × Fin N, (blockLinearSubst B (X p)) ^ t p by
+    rw [show blockSubst B (monomial t (Q.coeff t)) =
+        C (Q.coeff t) * ∏ p : Fin m × Fin N, (blockSubst B (X p)) ^ t p by
       rw [monomial_eq, map_mul, algHom_C, algebraMap_eq,
         Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), map_prod]
       congr 1; exact Finset.prod_congr rfl fun p _ ↦ map_pow _ _ _]
-    calc intL1 (C (Q.coeff t) * ∏ p, (blockLinearSubst B (X p)) ^ t p)
-        ≤ |(Q.coeff t : ℝ)| * ∏ p, intL1 ((blockLinearSubst B (X p)) ^ t p) :=
+    calc intL1 (C (Q.coeff t) * ∏ p, (blockSubst B (X p)) ^ t p)
+        ≤ |(Q.coeff t : ℝ)| * ∏ p, intL1 ((blockSubst B (X p)) ^ t p) :=
           (intL1_mul_le _ _).trans (by
             rw [show intL1 (C (Q.coeff t) : MvPolynomial (Fin m × Fin N) ℤ) = |(Q.coeff t : ℝ)| by
               rw [← monomial_zero', intL1_monomial]]
@@ -557,8 +557,8 @@ private lemma intL1_blockLinearSubst_hasseDeriv_le {m N H₀ : ℕ} (hN : 2 ≤ 
       _ ≤ |(Q.coeff t : ℝ)| * ((N : ℝ) * (H₀ : ℝ)) ^ Dsum := by
           rw [Finset.prod_pow_eq_pow_sum]
           exact mul_le_mul_of_nonneg_left (pow_le_pow_right₀ hNH_ge1 hdeg_le) (abs_nonneg _)
-  calc intL1 (blockLinearSubst B Q)
-      ≤ ∑ t ∈ Q.support, intL1 (blockLinearSubst B (monomial t (Q.coeff t))) := by
+  calc intL1 (blockSubst B Q)
+      ≤ ∑ t ∈ Q.support, intL1 (blockSubst B (monomial t (Q.coeff t))) := by
         conv_lhs => rw [Q.as_sum, map_sum]
         exact intL1_sum_le _ _
     _ ≤ ((2 : ℝ) ^ N) ^ Dsum * ((2 * (2 : ℝ) ^ N * (N : ℝ) * (H₀ : ℝ)) ^ Dsum *
@@ -606,12 +606,12 @@ selects a positive scale `D` and positive integer degrees `d : Fin m → ℕ` su
 public theorem exists_balanced_degrees {m : ℕ} (hm : 0 < m) {σ η_d : ℝ}
     (hσ : 0 < σ) (hσ_half : σ ≤ 1 / 2) (hηd : 0 < η_d) (hηd_half : η_d < 1 / 2)
     {q : Fin m → ℝ} (hq_pos : ∀ h, 0 < q h)
-    (hqlac : ∀ h : Fin (m - 1), (2 / σ) * q ⟨h.1, Nat.lt_of_lt_of_le h.2 (Nat.sub_le m 1)⟩ ≤
-      q ⟨h.1 + 1, Nat.add_lt_of_lt_sub h.2⟩) :
+    (hqlac : ∀ h : Fin (m - 1), (2 / σ) * q ⟨h.val, Nat.lt_of_lt_of_le h.isLt (Nat.sub_le m 1)⟩ ≤
+      q ⟨h.val + 1, Nat.add_lt_of_lt_sub h.isLt⟩) :
     ∃ (D : ℝ) (d : Fin m → ℕ), 0 < D ∧ (∀ h, 0 < d h) ∧
       (∀ h, (1 - η_d) * D ≤ (d h : ℝ) * q h) ∧ (∀ h, (d h : ℝ) * q h ≤ D) ∧
-      (∀ h : Fin (m - 1), (d ⟨h.1 + 1, Nat.add_lt_of_lt_sub h.2⟩ : ℝ) ≤
-        σ * (d ⟨h.1, Nat.lt_of_lt_of_le h.2 (Nat.sub_le m 1)⟩ : ℝ)) ∧
+      (∀ h : Fin (m - 1), (d ⟨h.val + 1, Nat.add_lt_of_lt_sub h.isLt⟩ : ℝ) ≤
+        σ * (d ⟨h.val, Nat.lt_of_lt_of_le h.isLt (Nat.sub_le m 1)⟩ : ℝ)) ∧
       ∑ h : Fin m, (d h : ℝ) ≤ 2 * (d ⟨0, hm⟩ : ℝ) := by
   let D : ℝ := ((∑ h : Fin m, q h) + 1) / η_d
   have hD_pos : 0 < D := div_pos (by
@@ -628,10 +628,10 @@ public theorem exists_balanced_degrees {m : ℕ} (hm : 0 < m) {σ η_d : ℝ}
     rw [sub_mul, div_mul_cancel₀ D (hq_pos h).ne', one_mul] at hmul; linarith [hq_le_ηdD h]
   have hd_pos (h : Fin m) : 0 < d h := Nat.cast_pos.mp (pos_of_mul_pos_left
     (lt_of_lt_of_le (mul_pos (by linarith) hD_pos) (hd_ge h)) (hq_pos h).le)
-  have hd_dec (h : Fin (m - 1)) : (d ⟨h.1 + 1, Nat.add_lt_of_lt_sub h.2⟩ : ℝ) ≤
-      σ * (d ⟨h.1, Nat.lt_of_lt_of_le h.2 (Nat.sub_le m 1)⟩ : ℝ) := by
-    let h0 : Fin m := ⟨h.1, Nat.lt_of_lt_of_le h.2 (Nat.sub_le m 1)⟩
-    let h1 : Fin m := ⟨h.1 + 1, Nat.add_lt_of_lt_sub h.2⟩
+  have hd_dec (h : Fin (m - 1)) : (d ⟨h.val + 1, Nat.add_lt_of_lt_sub h.isLt⟩ : ℝ) ≤
+      σ * (d ⟨h.val, Nat.lt_of_lt_of_le h.isLt (Nat.sub_le m 1)⟩ : ℝ) := by
+    let h0 : Fin m := ⟨h.val, Nat.lt_of_lt_of_le h.isLt (Nat.sub_le m 1)⟩
+    let h1 : Fin m := ⟨h.val + 1, Nat.add_lt_of_lt_sub h.isLt⟩
     have h0_ge : (1 / 2) * (D / q h0) ≤ (d h0 : ℝ) := by
       rw [show (1 / 2 : ℝ) * (D / q h0) = ((1 / 2) * D) / q h0 by ring, div_le_iff₀ (hq_pos h0)]
       nlinarith [hd_ge h0]
@@ -656,7 +656,7 @@ public theorem exists_balanced_degrees {m : ℕ} (hm : 0 < m) {σ η_d : ℝ}
       rw [geom_sum_eq (by norm_num : (1 / 2 : ℝ) ≠ 1) m,
         show ((1 / 2 : ℝ) ^ m - 1) / (1 / 2 - 1) = 2 - 2 * (1 / 2 : ℝ) ^ m by ring]
       linarith [pow_nonneg (by norm_num : (0 : ℝ) ≤ 1 / 2) m]
-    exact (Finset.sum_le_sum fun h _ ↦ hpow h.1 h.2).trans <| by
+    exact (Finset.sum_le_sum fun h _ ↦ hpow h.val h.isLt).trans <| by
       rw [← Finset.sum_mul, Fin.sum_univ_eq_sum_range]
       exact mul_le_mul_of_nonneg_right hgeom (Nat.cast_nonneg _)
   exact ⟨D, d, hD_pos, hd_pos, hd_ge, hd_le, hd_dec, hsum⟩
@@ -686,7 +686,7 @@ private lemma local_eval_bound_aux {K E : Type*} [Field K] [NumberField K]
     {B_box ε_gap δ_cube η η_d ε₀ D : ℝ} (hB_nn : 0 ≤ B_box) (hδ_nn : 0 ≤ δ_cube) (hD_pos : 0 < D)
     {L : Place K → Fin N → Fin N → K} {c : Place K → Fin N → ℝ} {a_cube : Fin (N - 1) → ℝ}
     (ha_box : ∀ k, |a_cube k| ≤ B_box)
-    (ha_sum : ∑ k : Fin N, a_cube ⟨min k.1 (N - 2), by omega⟩ ≤ -ε_gap)
+    (ha_sum : ∑ k : Fin N, a_cube ⟨min k.val (N - 2), by omega⟩ ≤ -ε_gap)
     {Q : Fin m → ℝ} (hQ_pos : ∀ h, 0 < Q h) (hq_pos : ∀ h, 0 < Real.log (Q h))
     {d : Fin m → ℕ} (hd_pos : ∀ h, 0 < d h)
     (hd_ge : ∀ h, (1 - η_d) * D ≤ (d h : ℝ) * Real.log (Q h))
@@ -703,13 +703,14 @@ private lemma local_eval_bound_aux {K E : Type*} [Field K] [NumberField K]
     (hT1 : 1 ≤ T_place u) (hA1 : ∀ h, 1 ≤ A h u) {G : Matrix (Fin N) (Fin N) ℤ}
     (hG_det : IsUnit G.det) (hG_inv : ∀ r k, |(G⁻¹ r k : ℝ)| ≤ (H₀ : ℝ))
     (hL_eq : Matrix.of (L (placeComap K E u)) = G.map (Int.castRingHom K))
-    (hP_conc : ∀ s ∈ (blockLinearSubst (G⁻¹.submatrix id π₀) P).support, ∀ k : Fin N,
+    (hP_conc : ∀ s ∈ (blockSubst (G⁻¹.submatrix id π₀) P).support, ∀ k : Fin N,
       |(∑ h : Fin m, (s (h, k) : ℝ) / (d h : ℝ)) - (m : ℝ) / (N : ℝ)| ≤ (m : ℝ) * η)
     (hx_away : placeComap K E u ≠ Sum.inr w₀ → ∀ h k, normAbs u (pullbackForms K E L u (π₀ k) ⬝ᵥ
       x h) * (Q h) ^ (-pullbackWeights K E c u (π₀ k)) ≤ T_place u * A h u)
     (hx_above : placeComap K E u = Sum.inr w₀ → ∀ h k, normAbs u (pullbackForms K E L u (π₀ k) ⬝ᵥ
       x h) * (Q h) ^ (-pullbackWeights K E c u (π₀ k)) ≤ T_place u * A h u *
-      (μ h ⟨min k.1 (N - 2), by omega⟩) ^ ((placeLocalDeg K E u : ℝ) / (Module.finrank K E : ℝ))) :
+      (μ h ⟨min k.val (N -
+          2), by omega⟩) ^ ((placeLocalDeg K E u : ℝ) / (Module.finrank K E : ℝ))) :
     normAbs u (eval (fun p : Fin m × Fin N ↦ x p.1 p.2)
         (MvPolynomial.hasseDeriv j (MvPolynomial.map (Int.castRingHom E) P))) ≤
       localPlaceBound w₀ (H₀ := H₀) B_box ε_gap δ_cube (η_d + 2 * ε₀ + η) D c d π₀ T_place A u := by
@@ -717,15 +718,15 @@ private lemma local_eval_bound_aux {K E : Type*} [Field K] [NumberField K]
   let Dsum := ∑ h : Fin m, d h; let errCoef := η_d + 2 * ε₀ + η; let q h := Real.log (Q h)
   let Au := G.submatrix π₀ id; have hAu_det := det_submatrix_perm_isUnit G hG_det π₀
   have hBu_eq : Au⁻¹ = G⁻¹.submatrix id π₀ := inv_submatrix_perm G hG_det π₀
-  let Ru := blockLinearSubst Au⁻¹ (MvPolynomial.hasseDeriv j P)
+  let Ru := blockSubst Au⁻¹ (MvPolynomial.hasseDeriv j P)
   let yu (p : Fin m × Fin N) : E := pullbackForms K E L u (π₀ p.2) ⬝ᵥ x p.1
   have hval_Ru : eval yu (MvPolynomial.map (Int.castRingHom E) Ru) =
       eval (fun p : Fin m × Fin N ↦ x p.1 p.2)
         (MvPolynomial.hasseDeriv j (MvPolynomial.map (Int.castRingHom E) P)) := by
     rw [show eval yu (MvPolynomial.map (Int.castRingHom E) Ru) = aeval yu Ru by
         rw [eval_map, aeval_def]; congr 1,
-      show Ru = blockLinearSubst Au⁻¹ (MvPolynomial.hasseDeriv j P) from rfl,
-      aeval_blockLinearSubst]
+      show Ru = blockSubst Au⁻¹ (MvPolynomial.hasseDeriv j P) from rfl,
+      aeval_blockSubst]
     have harg : (fun p : Fin m × Fin N ↦ ∑ k : Fin N, algebraMap ℤ E (Au⁻¹ p.2 k) * yu (p.1, k)) =
         fun p : Fin m × Fin N ↦ x p.1 p.2 := funext fun ⟨h, r⟩ ↦ by
       have hy_exp (k : Fin N) : yu (h, k) = ∑ l : Fin N, (Au k l : E) * x h l :=
@@ -744,11 +745,11 @@ private lemma local_eval_bound_aux {K E : Type*} [Field K] [NumberField K]
     rw [harg, aeval_def, ← eval_map,
       show algebraMap ℤ E = Int.castRingHom E from RingHom.ext_int _ _, ← hasseDeriv_map]
   have hRu_l1 : intL1 Ru ≤ (2 * (8 : ℝ) ^ N * (N : ℝ) ^ 2 * (H₀ : ℝ) ^ 2) ^ Dsum :=
-    intL1_blockLinearSubst_hasseDeriv_le hN hH₀ hd_pos hP_hom hP_bd j
+    intL1_blockSubst_hasseDeriv_le hN hH₀ hd_pos hP_hom hP_bd j
       (fun r k ↦ by rw [hBu_eq]; exact hG_inv r (π₀ k))
   let μ_fac (h : Fin m) (k : Fin N) : ℝ :=
     if placeComap K E u = Sum.inr w₀ then
-      (μ h ⟨min k.1 (N - 2), by omega⟩) ^ ((placeLocalDeg K E u : ℝ) / (Module.finrank K E : ℝ))
+      (μ h ⟨min k.val (N - 2), by omega⟩) ^ ((placeLocalDeg K E u : ℝ) / (Module.finrank K E : ℝ))
     else 1
   have hfac (h : Fin m) (k : Fin N) : normAbs u (yu (h, k)) ≤
       (T_place u * A h u) * (Q h) ^ pullbackWeights K E c u (π₀ k) * μ_fac h k := by
@@ -773,9 +774,9 @@ private lemma local_eval_bound_aux {K E : Type*} [Field K] [NumberField K]
   have hmon_bd (s : Fin m × Fin N →₀ ℕ) (hs : s ∈ Ru.support) :
       ∏ p : Fin m × Fin N, normAbs u (yu p) ^ s p ≤
         (T_place u) ^ Dsum * (∏ h : Fin m, (A h u) ^ d h) * Fc_u * Fw0_u := by
-    obtain ⟨e, he_blk, hse_supp⟩ := hasseDeriv_blockLinearSubst_support hAu_det hs
+    obtain ⟨e, he_blk, hse_supp⟩ := hasseDeriv_blockSubst_support hAu_det hs
     have hse_hom (h : Fin m) : ∑ k : Fin N, (s + e) (h, k) = d h :=
-      isMultiHomogeneous_iff.mp (isMultiHomogeneous_blockLinearSubst
+      isMultiHomogeneous_iff.mp (IsMultiHomogeneous.blockSubst
         (isMultiHomogeneous_iff.mpr fun t ht ↦ hP_hom t (MvPolynomial.mem_support_iff.mpr ht)) Au⁻¹)
         (s + e) (MvPolynomial.mem_support_iff.mp hse_supp) h
     have hs_sum_le (h : Fin m) : ∑ k : Fin N, s (h, k) ≤ d h := by
@@ -790,7 +791,7 @@ private lemma local_eval_bound_aux {K E : Type*} [Field K] [NumberField K]
         rw [show ∑ h : Fin m, ((s + e) (h, k) : ℝ) / (d h : ℝ) =
             (∑ h : Fin m, (s (h, k) : ℝ) / (d h : ℝ)) + ∑ h : Fin m, (e (h, k) : ℝ) / (d h : ℝ) by
             rw [← Finset.sum_add_distrib]
-            exact Finset.sum_congr rfl fun h _ ↦ by simp [Finsupp.add_apply, add_div],
+            exact Finset.sum_congr rfl fun h _ ↦ by simp [add_apply, add_div],
           show ∑ h : Fin m, (s (h, k) : ℝ) * (q h - D / (d h : ℝ)) =
             (∑ h : Fin m, (s (h, k) : ℝ) * q h) - D * ∑ h : Fin m, (s (h, k) : ℝ) / (d h : ℝ) by
             rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
@@ -869,13 +870,13 @@ private lemma local_eval_bound_aux {K E : Type*} [Field K] [NumberField K]
       by_cases hu : placeComap K E u = Sum.inr w₀
       · let α : ℝ := (placeLocalDeg K E u : ℝ) / (Module.finrank K E : ℝ)
         have h1 (h : Fin m) (k : Fin N) : (μ_fac h k) ^ s (h, k) =
-            Real.exp (α * ((s (h, k) : ℝ) * Real.log (μ h ⟨min k.1 (N - 2), by omega⟩))) := by
+            Real.exp (α * ((s (h, k) : ℝ) * Real.log (μ h ⟨min k.val (N - 2), by omega⟩))) := by
           simp only [μ_fac, hu, ite_true]
           rw [← Real.rpow_natCast, ← Real.rpow_mul (hμ_pos h _).le,
             Real.rpow_def_of_pos (hμ_pos h _)]; congr 1; ring
         rw [show ∏ h : Fin m, ∏ k : Fin N, (μ_fac h k) ^ s (h, k) =
             Real.exp (α * ∑ k : Fin N, ∑ h : Fin m,
-              (s (h, k) : ℝ) * Real.log (μ h ⟨min k.1 (N - 2), by omega⟩)) by
+              (s (h, k) : ℝ) * Real.log (μ h ⟨min k.val (N - 2), by omega⟩)) by
           simp_rw [h1, ← Real.exp_sum]; congr 1; rw [Finset.sum_comm, Finset.mul_sum]
           exact Finset.sum_congr rfl fun k _ ↦ (Finset.mul_sum _ _ _).symm]
         dsimp only [Fw0_u]; rw [Set.indicator_of_mem hu]
@@ -890,29 +891,29 @@ private lemma local_eval_bound_aux {K E : Type*} [Field K] [NumberField K]
                   (hd_le h)
             _ = D * (m : ℝ) := by simp [mul_comm]
         have hstep : ∑ k : Fin N, ∑ h : Fin m,
-                (s (h, k) : ℝ) * Real.log (μ h ⟨min k.1 (N - 2), by omega⟩) ≤
-              (∑ k : Fin N, a_cube ⟨min k.1 (N - 2), by omega⟩) * (D * ((m : ℝ) / (N : ℝ))) +
-                (∑ k : Fin N, a_cube ⟨min k.1 (N - 2), by omega⟩ *
+                (s (h, k) : ℝ) * Real.log (μ h ⟨min k.val (N - 2), by omega⟩) ≤
+              (∑ k : Fin N, a_cube ⟨min k.val (N - 2), by omega⟩) * (D * ((m : ℝ) / (N : ℝ))) +
+                (∑ k : Fin N, a_cube ⟨min k.val (N - 2), by omega⟩ *
                   ((∑ h : Fin m, (s (h, k) : ℝ) * q h) - D * ((m : ℝ) / (N : ℝ)))) +
                 δ_cube * (∑ k : Fin N, ∑ h : Fin m, (s (h, k) : ℝ) * q h) :=
           calc ∑ k : Fin N, ∑ h : Fin m,
-                  (s (h, k) : ℝ) * Real.log (μ h ⟨min k.1 (N - 2), by omega⟩)
-              ≤ ∑ k : Fin N, (a_cube ⟨min k.1 (N - 2), by omega⟩ + δ_cube) *
+                  (s (h, k) : ℝ) * Real.log (μ h ⟨min k.val (N - 2), by omega⟩)
+              ≤ ∑ k : Fin N, (a_cube ⟨min k.val (N - 2), by omega⟩ + δ_cube) *
                   (∑ h : Fin m, (s (h, k) : ℝ) * q h) := Finset.sum_le_sum fun k _ ↦ by
                 rw [Finset.mul_sum]; refine Finset.sum_le_sum fun h _ ↦ ?_
-                have hc := (abs_sub_le_iff.mp (hμ_cube h ⟨min k.1 (N - 2), by omega⟩)).1
+                have hc := (abs_sub_le_iff.mp (hμ_cube h ⟨min k.val (N - 2), by omega⟩)).1
                 have hlog := (div_le_iff₀ (hq_pos h)).mp
-                  (show Real.log (μ h ⟨min k.1 (N - 2), by omega⟩) / q h ≤
-                    a_cube ⟨min k.1 (N - 2), by omega⟩ + δ_cube by dsimp only [q]; linarith)
+                  (show Real.log (μ h ⟨min k.val (N - 2), by omega⟩) / q h ≤
+                    a_cube ⟨min k.val (N - 2), by omega⟩ + δ_cube by dsimp only [q]; linarith)
                 exact (mul_le_mul_of_nonneg_left hlog (Nat.cast_nonneg _)).trans_eq (by ring)
             _ = _ := by
                 rw [Finset.sum_mul, Finset.mul_sum, ← Finset.sum_add_distrib,
                   ← Finset.sum_add_distrib]
                 exact Finset.sum_congr rfl fun k _ ↦ by ring
-        have hp1 : (∑ k : Fin N, a_cube ⟨min k.1 (N - 2), by omega⟩) * (D * ((m : ℝ) / (N : ℝ))) ≤
+        have hp1 : (∑ k : Fin N, a_cube ⟨min k.val (N - 2), by omega⟩) * (D * ((m : ℝ) / (N : ℝ))) ≤
             -(ε_gap / (N : ℝ)) * D * (m : ℝ) :=
           (mul_le_mul_of_nonneg_right ha_sum (by positivity)).trans_eq (by ring)
-        have hp2 : ∑ k : Fin N, a_cube ⟨min k.1 (N - 2), by omega⟩ *
+        have hp2 : ∑ k : Fin N, a_cube ⟨min k.val (N - 2), by omega⟩ *
             ((∑ h : Fin m, (s (h, k) : ℝ) * q h) - D * ((m : ℝ) / (N : ℝ))) ≤
             errCoef * ((N : ℝ) * B_box) * D * (m : ℝ) :=
           (Finset.sum_le_sum fun k _ ↦ ((le_abs_self _).trans_eq (abs_mul _ _)).trans
@@ -1073,7 +1074,7 @@ private lemma global_product_contradiction_aux {K E : Type*} [Field K] [NumberFi
       rw [← finsum_placeLocalDeg_div_eq_one K E (Sum.inr w₀), finsum_eq_sum_of_fintype]
       exact Finset.sum_bij (fun u hu ↦ ⟨u, hS_fin.mem_toFinset.mp hu⟩) (fun _ _ ↦ mem_univ _)
         (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-        (fun b _ ↦ ⟨b.1, hS_fin.mem_toFinset.mpr b.2, rfl⟩) (fun _ _ ↦ rfl), one_mul]
+        (fun b _ ↦ ⟨b.val, hS_fin.mem_toFinset.mpr b.property, rfl⟩) (fun _ _ ↦ rfl), one_mul]
   have h1_le_final : (1 : ℝ) ≤
       C_tail ^ Dsum * Real.exp ((errCoef * W_tot + coefW0) * D * (m : ℝ)) := by
     have h1 := hFcoeff_fin.mul hFT_fin; have h2 := h1.mul hFA_fin; have h3 := h2.mul hFc_fin
@@ -1162,13 +1163,13 @@ public theorem not_exists_lacunary_topGap_fixedPerm {K E : Type*} [Field K] [Num
     (hc_sum : ∑ᶠ v : Place K, ∑ i : Fin N, c v i = 0)
     (hc_abs : ∑ᶠ v : Place K, ∑ i : Fin N, |c v i| ≤ W_tot)
     {a_cube : Fin (N - 1) → ℝ} (ha_box : ∀ k, |a_cube k| ≤ B_box)
-    (ha_sum : ∑ k : Fin N, a_cube ⟨min k.1 (N - 2), by omega⟩ ≤ -ε_gap)
+    (ha_sum : ∑ k : Fin N, a_cube ⟨min k.val (N - 2), by omega⟩ ≤ -ε_gap)
     (Q : Fin m → ℝ) (μ : Fin m → Fin (N - 1) → ℝ)
     (w : Fin m → Fin (N - 1) → Fin N → E) (z : Fin m → Fin N → E)
     (π₀ : Equiv.Perm (Fin N)) (A : Fin m → Place E → ℝ) (hQ_pos : ∀ h, 0 < Q h)
     (hQ0 : ∀ h, q₀ ≤ Real.log (Q h))
     (hQlac : ∀ h : Fin (m - 1),
-      (2 / σ) * Real.log (Q ⟨h.1, by omega⟩) ≤ Real.log (Q ⟨h.1 + 1, by omega⟩))
+      (2 / σ) * Real.log (Q ⟨h.val, by omega⟩) ≤ Real.log (Q ⟨h.val + 1, by omega⟩))
     (hμ_pos : ∀ h a, 0 < μ h a) (hμ_mono : ∀ h, Monotone (μ h))
     (hμ_cube : ∀ h a, |Real.log (μ h a) / Real.log (Q h) - a_cube a| ≤ δ_cube)
     (hw_li : ∀ h, LinearIndependent E (w h)) (hz_ne : ∀ h, z h ≠ 0) (hwz : ∀ h a, w h a ⬝ᵥ z h = 0)
@@ -1181,7 +1182,8 @@ public theorem not_exists_lacunary_topGap_fixedPerm {K E : Type*} [Field K] [Num
     (habove : ∀ h (a : Fin (N - 1)) (u : Place E), placeComap K E u = Sum.inr w₀ → ∀ i : Fin N,
       normAbs u (pullbackForms K E L u (π₀ i) ⬝ᵥ w h a) *
         (Q h) ^ (-pullbackWeights K E c u (π₀ i)) ≤ A h u *
-        (μ h ⟨min i.1 a.1, by omega⟩) ^ ((placeLocalDeg K E u : ℝ) / (Module.finrank K E : ℝ))) :
+        (μ h ⟨min i.val a.val, by omega⟩) ^ ((placeLocalDeg K E u : ℝ) /
+            (Module.finrank K E : ℝ))) :
     False := by
   classical
   let C_tail : ℝ := (2 * (8 : ℝ) ^ N * (N : ℝ) ^ 2 * (H₀ : ℝ) ^ 2) *
@@ -1338,13 +1340,13 @@ public theorem not_exists_lacunary_topGap {K : Type*} [Field K] [NumberField K]
     (hc_sum : ∑ᶠ v : Place K, ∑ i : Fin N, c v i = 0)
     (hc_abs : ∑ᶠ v : Place K, ∑ i : Fin N, |c v i| ≤ W_tot)
     {a_cube : Fin (N - 1) → ℝ} (ha_box : ∀ k, |a_cube k| ≤ B_box)
-    (ha_sum : ∑ k : Fin N, a_cube ⟨min k.1 (N - 2), by omega⟩ ≤ -ε_gap)
+    (ha_sum : ∑ k : Fin N, a_cube ⟨min k.val (N - 2), by omega⟩ ≤ -ε_gap)
     (Q : Fin m' → ℝ)
     (y : Fin m' → Fin (N - 1) → Fin N → K)
     (z : Fin m' → Fin N → K) (hQ_pos : ∀ h, 0 < Q h)
     (hQ0 : ∀ h, q₀ ≤ Real.log (Q h))
     (hQlac : ∀ h : Fin (m' - 1),
-      (2 / σ) * Real.log (Q ⟨h.1, by omega⟩) ≤ Real.log (Q ⟨h.1 + 1, by omega⟩))
+      (2 / σ) * Real.log (Q ⟨h.val, by omega⟩) ≤ Real.log (Q ⟨h.val + 1, by omega⟩))
     (hy_li : ∀ h, LinearIndependent K (y h))
     (hy_mono : ∀ h, Monotone fun a : Fin (N - 1) ↦ twistedHeight L c (Q h) (y h a))
     (hz_ne : ∀ h, z h ≠ 0) (hyz : ∀ h a, y h a ⬝ᵥ z h = 0)
@@ -1379,16 +1381,16 @@ public theorem not_exists_lacunary_topGap {K : Type*} [Field K] [NumberField K]
   have hratio_ge1 : (1 : ℝ) ≤ 2 / σ := (one_le_div hσ_pos).mpr (by linarith)
   have hq_nn (r : Fin m') : 0 ≤ Real.log (Q r) := zero_le_one.trans (hq₀_ge1.trans (hQ0 r))
   have hlac_lt (a b : Fin m') (hab : a < b) : (2 / σ) * Real.log (Q a) ≤ Real.log (Q b) := by
-    have hstep : ∀ k : ℕ, (hk : a.1 + k + 1 < m') →
-        (2 / σ) * Real.log (Q a) ≤ Real.log (Q ⟨a.1 + k + 1, hk⟩) := by
+    have hstep : ∀ k : ℕ, (hk : a.val + k + 1 < m') →
+        (2 / σ) * Real.log (Q a) ≤ Real.log (Q ⟨a.val + k + 1, hk⟩) := by
       intro k; induction k with
-      | zero => intro hk; simpa [Fin.eta] using hQlac ⟨a.1, by omega⟩
+      | zero => intro hk; simpa [Fin.eta] using hQlac ⟨a.val, by omega⟩
       | succ k ih =>
         intro hk
         exact ((ih (by omega)).trans (le_mul_of_one_le_left (hq_nn _) hratio_ge1)).trans
-          (hQlac ⟨a.1 + k + 1, by omega⟩)
-    have hk_eq : a.1 + (b.1 - a.1 - 1) + 1 = b.1 := by have : a.1 < b.1 := hab; omega
-    simpa [Fin.ext_iff, hk_eq] using hstep (b.1 - a.1 - 1) (by rw [hk_eq]; exact b.2)
+          (hQlac ⟨a.val + k + 1, by omega⟩)
+    have hk_eq : a.val + (b.val - a.val - 1) + 1 = b.val := by have : a.val < b.val := hab; omega
+    simpa [Fin.ext_iff, hk_eq] using hstep (b.val - a.val - 1) (by rw [hk_eq]; exact b.isLt)
   let zE : Fin m → Fin N → E := fun h ↦ algebraMap K E ∘ z (idx h)
   have hzE_ne (h : Fin m) : zE h ≠ 0 := fun h0 ↦ hz_ne (idx h) <| funext fun j ↦
     (algebraMap K E).injective (by simpa [zE] using congrFun h0 j)
@@ -1421,9 +1423,9 @@ public theorem not_exists_lacunary_topGap {K : Type*} [Field K] [NumberField K]
     G_mat hG_det hG_inv_bound hL_mem hc hc_sum hc_abs ha_box ha_sum
     (fun h ↦ Q (idx h)) (fun h a ↦ twistedHeight L c (Q (idx h)) (y (idx h) a))
     (fun h ↦ wAll (idx h)) zE π₀ (fun h ↦ AAll (idx h)) (fun h ↦ hQ_pos (idx h))
-    (fun h ↦ hQ0 (idx h)) (fun h ↦ hlac_lt (idx ⟨h.1, by omega⟩) (idx ⟨h.1 + 1, by omega⟩)
-      (idx.strictMono (show (⟨h.1, by omega⟩ : Fin m) < ⟨h.1 + 1, by omega⟩ from
-        Nat.lt_succ_self h.1)))
+    (fun h ↦ hQ0 (idx h)) (fun h ↦ hlac_lt (idx ⟨h.val, by omega⟩) (idx ⟨h.val + 1, by omega⟩)
+      (idx.strictMono (show (⟨h.val, by omega⟩ : Fin m) < ⟨h.val + 1, by omega⟩ from
+        Nat.lt_succ_self h.val)))
     (fun h a ↦ twistedHeight_pos (hQ_pos (idx h)) hL_li ((hy_li (idx h)).ne_zero a))
     (fun h ↦ hy_mono (idx h)) (fun h a ↦ hcube (idx h) a) (fun h ↦ (htri (idx h)).1)
     hzE_ne hwzE hzE_ht (fun h ↦ (htri (idx h)).2.2.1) (fun h ↦ (htri (idx h)).2.2.2.1)

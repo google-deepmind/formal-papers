@@ -58,6 +58,11 @@ elementwise maxima, and exact interval and dual-norm $\ell_p$-ball affine bound 
   `Optimization.lpAffineUpper`, `Optimization.mulVec_mem_boxSet_lpAffine`,
   `Optimization.exists_piLp_norm_sub_le_mulVec_apply_eq_lpAffineUpper`,
   `Optimization.vecMax`, `Optimization.vecMax_mem_boxSet`.
+
+## References
+
+* Vinit Ranjan, Bartolomeo Stellato, *Verification of first-order methods for parametric
+  quadratic optimization*, arXiv:2403.03331 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

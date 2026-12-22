@@ -55,6 +55,12 @@ matrices `Matrix.blockRowOnes`, and matrix-weighted graph Laplacians
   `Matrix.inner_toEuclideanLin_blockWeightedLaplacian_eq_sum_lt`,
   `Matrix.inner_toEuclideanLin_neg_inv_blockDiagScalar_conj_nonpos`,
   `Matrix.toEuclideanLin_blockWeightedLaplacian_eq_zero_iff_const_of_connected`
+
+## References
+
+* Jingwei Hu, Samuel Q. Van Fleet, Andy T. S. Wan, *Fully discrete energy-dissipative and
+  conservative discrete gradient particle methods for a class of continuity equations*,
+  arXiv:2407.00533 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -798,7 +804,7 @@ theorem posSemidef_blockWeightedLaplacian [Ring R] [PartialOrder R] [StarRing R]
     fun x ↦ ?_⟩
   let s : Finset κ := x.support.image Prod.snd
   let K_s : Matrix ι ι (Matrix s s R) := of fun i j ↦ (K i j).submatrix Subtype.val Subtype.val
-  let y : ι × s → R := fun p ↦ x (p.1, p.2.1)
+  let y : ι × s → R := fun p ↦ x (p.1, p.2.val)
   have hKs_psd : K_s.blockWeightedLaplacian.PosSemidef := by
     refine PosSemidef.of_dotProduct_mulVec_nonneg (isHermitian_blockWeightedLaplacian
         (fun i j hij ↦ by simp only [K_s, of_apply, hswap i j hij])
@@ -821,16 +827,17 @@ theorem posSemidef_blockWeightedLaplacian [Ring R] [PartialOrder R] [StarRing R]
           ∑ q ∈ (Finset.univ : Finset ι) ×ˢ s, star (x p) * K.blockWeightedLaplacian p q * x q :=
       fun p _ ↦ Finsupp.sum_of_support_subset x hx_sub _ (fun _ _ ↦ by simp)
     have hK_entry : ∀ p q : ι × s,
-        K_s.blockWeightedLaplacian p q = K.blockWeightedLaplacian (p.1, p.2.1) (q.1, q.2.1) := by
+        K_s.blockWeightedLaplacian p q =
+          K.blockWeightedLaplacian (p.1, p.2.val) (q.1, q.2.val) := by
       intro ⟨i, a⟩ ⟨j, b⟩; by_cases hij : i = j <;> simp [K_s, hij]
     rw [Finset.sum_congr rfl hinner]; symm
     simp only [dotProduct, mulVec, Finset.mul_sum, Pi.star_apply]
-    refine Finset.sum_bij (fun p _ ↦ (p.1, p.2.1))
-      (fun p _ ↦ Finset.mem_product.mpr ⟨Finset.mem_univ _, p.2.2⟩)
+    refine Finset.sum_bij (fun p _ ↦ (p.1, p.2.val))
+      (fun p _ ↦ Finset.mem_product.mpr ⟨Finset.mem_univ _, p.2.property⟩)
       (fun _ _ _ _ h ↦ Prod.ext (Prod.mk.inj h).1 (Subtype.ext (Prod.mk.inj h).2))
       (fun p hp ↦ ⟨(p.1, ⟨p.2, (Finset.mem_product.mp hp).2⟩), Finset.mem_univ _, rfl⟩)
-      fun p _ ↦ Finset.sum_bij (fun q _ ↦ (q.1, q.2.1))
-        (fun q _ ↦ Finset.mem_product.mpr ⟨Finset.mem_univ _, q.2.2⟩)
+      fun p _ ↦ Finset.sum_bij (fun q _ ↦ (q.1, q.2.val))
+        (fun q _ ↦ Finset.mem_product.mpr ⟨Finset.mem_univ _, q.2.property⟩)
         (fun _ _ _ _ h ↦ Prod.ext (Prod.mk.inj h).1 (Subtype.ext (Prod.mk.inj h).2))
         (fun q hq ↦ ⟨(q.1, ⟨q.2, (Finset.mem_product.mp hq).2⟩), Finset.mem_univ _, rfl⟩)
         fun q _ ↦ by rw [hK_entry p q]; simp only [y, mul_assoc]

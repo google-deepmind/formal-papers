@@ -101,6 +101,9 @@ All declarations are proved under standard Lean axioms.
 - P. H. Vance, C. Barnhart, E. L. Johnson, and G. L. Nemhauser, *Solving binary cutting stock
   problems by column generation and branch-and-bound*, Computational Optimization and
   Applications (1994), doi:10.1007/bf01300970.
+* Louis Bouvier, Guillaume Dalle, Axel Parmentier, Thibaut Vidal, *Solving a Continent-Scale
+  Inventory Routing Problem at Renault*, arXiv:2209.00412 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section

@@ -74,6 +74,8 @@ This module formalizes the Tillich–Zémor hypergraph product construction of C
   no. 2, 1193–1202.
 * A. Yu. Kitaev, "Fault-tolerant quantum computation by anyons", *Ann. Physics* 303 (2003),
   no. 1, 2–30.
+* Shouzhen Gu, Mehdi Soleimanifar, *Power and Limitations of Linear Programming Decoder for
+  Quantum LDPC Codes*, arXiv:2508.04769 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -439,23 +441,23 @@ section RepetitionAndSurface
 /-- The `n × (n + 1)` binary parity-check matrix of the length-`(n + 1)` classical repetition
 code, with row `r` supported on `{r, r + 1}`. -/
 def repetitionParityCheck (n : ℕ) : Matrix (Fin n) (Fin (n + 1)) (ZMod 2) :=
-  Matrix.of fun r c ↦ if c.1 = r.1 ∨ c.1 = r.1 + 1 then 1 else 0
+  Matrix.of fun r c ↦ if c.val = r.val ∨ c.val = r.val + 1 then 1 else 0
 
 /-- Definitional expansion of `QuantumCoding.CSSCode.repetitionParityCheck`. -/
 theorem repetitionParityCheck_def (n : ℕ) :
     repetitionParityCheck n =
-      Matrix.of fun r c ↦ if c.1 = r.1 ∨ c.1 = r.1 + 1 then 1 else 0 :=
+      Matrix.of fun r c ↦ if c.val = r.val ∨ c.val = r.val + 1 then 1 else 0 :=
   rfl
 
 /-- Entrywise evaluation of `QuantumCoding.CSSCode.repetitionParityCheck`. -/
 @[simp, grind =]
 theorem repetitionParityCheck_apply (n : ℕ) (r : Fin n) (c : Fin (n + 1)) :
-    repetitionParityCheck n r c = if c.1 = r.1 ∨ c.1 = r.1 + 1 then 1 else 0 :=
+    repetitionParityCheck n r c = if c.val = r.val ∨ c.val = r.val + 1 then 1 else 0 :=
   rfl
 
 private lemma fin_castSucc_ne_succ {n : ℕ} (r : Fin n) : r.castSucc ≠ r.succ := by
   intro h
-  have hv : r.castSucc.1 = r.succ.1 := congrArg Fin.val h
+  have hv : r.castSucc.val = r.succ.val := congrArg Fin.val h
   simp only [Fin.val_castSucc, Fin.val_succ] at hv
   omega
 
@@ -477,7 +479,7 @@ theorem hammingNorm_repetitionParityCheck_row (n : ℕ) (r : Fin n) :
 theorem repetitionParityCheck_rank (n : ℕ) :
     (repetitionParityCheck n).rank = n := by
   let R : Matrix (Fin (n + 1)) (Fin n) (ZMod 2) :=
-    Matrix.of fun c r ↦ if c.1 ≤ r.1 then 1 else 0
+    Matrix.of fun c r ↦ if c.val ≤ r.val then 1 else 0
   have hmul : repetitionParityCheck n * R = 1 := by
     ext r₁ r₂
     rw [Matrix.mul_apply, Matrix.one_apply]
@@ -494,27 +496,27 @@ theorem repetitionParityCheck_rank (n : ℕ) :
         refine Finset.sum_eq_zero fun c hc ↦ ?_
         rw [Finset.mem_erase, Finset.mem_erase] at hc
         obtain ⟨hc2, hc1, _⟩ := hc
-        have hne1 : c.1 ≠ r₁.1 := fun h ↦ hc1 (Fin.ext h)
-        have hne2 : c.1 ≠ r₁.1 + 1 := fun h ↦ hc2 (Fin.ext h)
+        have hne1 : c.val ≠ r₁.val := fun h ↦ hc1 (Fin.ext h)
+        have hne2 : c.val ≠ r₁.val + 1 := fun h ↦ hc2 (Fin.ext h)
         simp [repetitionParityCheck_apply, hne1, hne2]
       rw [hzero, add_zero, repetitionParityCheck_apply, repetitionParityCheck_apply]
       simp
     rw [hsum]
     simp only [R, Matrix.of_apply, Fin.val_castSucc, Fin.val_succ]
-    by_cases hlt : r₁.1 < r₂.1
-    · have h1 : r₁.1 ≤ r₂.1 := Nat.le_of_lt hlt
-      have h2 : r₁.1 + 1 ≤ r₂.1 := hlt
+    by_cases hlt : r₁.val < r₂.val
+    · have h1 : r₁.val ≤ r₂.val := Nat.le_of_lt hlt
+      have h2 : r₁.val + 1 ≤ r₂.val := hlt
       have hne : r₁ ≠ r₂ := fun h ↦ Nat.lt_irrefl _ (h ▸ hlt)
       simp only [h1, h2, hne, ↓reduceIte]
       decide
     · by_cases heq : r₁ = r₂
       · subst heq
         simp
-      · have hgt : r₂.1 < r₁.1 := by
-          have : r₁.1 ≠ r₂.1 := fun h ↦ heq (Fin.ext h)
+      · have hgt : r₂.val < r₁.val := by
+          have : r₁.val ≠ r₂.val := fun h ↦ heq (Fin.ext h)
           omega
-        have h1 : ¬ r₁.1 ≤ r₂.1 := by omega
-        have h2 : ¬ r₁.1 + 1 ≤ r₂.1 := by omega
+        have h1 : ¬ r₁.val ≤ r₂.val := by omega
+        have h2 : ¬ r₁.val + 1 ≤ r₂.val := by omega
         simp [h1, h2, heq]
   have hle1 : n ≤ (repetitionParityCheck n).rank := by
     calc n = Fintype.card (Fin n) := (Fintype.card_fin n).symm
@@ -562,14 +564,14 @@ private lemma hgpCode_card_qubits [Fintype A] [Fintype B] [Fintype A'] [Fintype 
   simp
 
 /-- Upper bound on the rank of `(hgpCode H H').hX`. -/
-theorem hgpCode_rank_hX_le [Fintype A] [Fintype B] [Fintype A'] [Fintype B']
+theorem hgpCode_rank_hX_le [Fintype A] [Fintype B']
     [DecidableEq A] [DecidableEq B] [DecidableEq A'] [DecidableEq B']
     (H : Matrix B A (ZMod 2)) (H' : Matrix B' A' (ZMod 2)) :
     (hgpCode H H').hX.rank ≤ Fintype.card A * Fintype.card B' := by
   simpa using Matrix.rank_le_card_height (hgpCode H H').hX
 
 /-- Upper bound on the rank of `(hgpCode H H').hZ`. -/
-theorem hgpCode_rank_hZ_le [Fintype A] [Fintype B] [Fintype A'] [Fintype B']
+theorem hgpCode_rank_hZ_le [Fintype B] [Fintype A']
     [DecidableEq A] [DecidableEq B] [DecidableEq A'] [DecidableEq B']
     (H : Matrix B A (ZMod 2)) (H' : Matrix B' A' (ZMod 2)) :
     (hgpCode H H').hZ.rank ≤ Fintype.card B * Fintype.card A' := by

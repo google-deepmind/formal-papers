@@ -15,7 +15,6 @@ import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import Mathlib.Topology.ContinuousMap.Compact
 import Mathlib.Topology.ContinuousMap.SecondCountableSpace
 import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
-import TauCeti.Analysis.Distribution.TestFunction.FinalTopology
 import TauCeti.Analysis.Distribution.TestFunction.Frechet
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 
@@ -52,6 +51,11 @@ spaces `𝓓(Ω, ℝ)` on open subsets `Ω` of finite-dimensional real normed sp
   continuous inclusion `𝓓(⊤, ℝ) →L[ℝ] 𝓢(E, ℝ)`.
 - `TestFunction.nontrivial_euclideanSpace_fin_two`: positive non-vacuity witness on
   `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Jobst Ziebell, *$\theta$-splitting Densities and Reflection Positivity*, arXiv:2308.01051
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -181,7 +185,7 @@ private theorem complexify_bddAbove {V : Type*} [AddCommGroup V] [Module ℝ V]
     BddAbove (Set.range fun z : Metric.sphere (0 : ℂ) 1 ↦ p ((z : ℂ) • w)) :=
   ⟨p w + p ((Complex.I : ℂ) • w), by
     rintro _ ⟨z, rfl⟩
-    exact complexify_term_le p w z.2⟩
+    exact complexify_term_le p w z.property⟩
 
 private noncomputable def complexifySeminorm {V : Type*} [AddCommGroup V] [Module ℝ V]
     [Module ℂ V] [IsScalarTower ℝ ℂ V] (p : Seminorm ℝ V) : Seminorm ℂ V where
@@ -208,10 +212,10 @@ private noncomputable def complexifySeminorm {V : Type*} [AddCommGroup V] [Modul
       have hu_ne : u ≠ 0 := fun h0 ↦ by simp [h0] at hu_norm
       let e : Metric.sphere (0 : ℂ) 1 ≃ Metric.sphere (0 : ℂ) 1 :=
         { toFun := fun z ↦ ⟨(z : ℂ) * u, by
-            have hz1 : ‖(z : ℂ)‖ = 1 := mem_sphere_zero_iff_norm.mp z.2
+            have hz1 : ‖(z : ℂ)‖ = 1 := mem_sphere_zero_iff_norm.mp z.property
             simp [hz1, hu_norm]⟩
           invFun := fun z ↦ ⟨(z : ℂ) * u⁻¹, by
-            have hz1 : ‖(z : ℂ)‖ = 1 := mem_sphere_zero_iff_norm.mp z.2
+            have hz1 : ‖(z : ℂ)‖ = 1 := mem_sphere_zero_iff_norm.mp z.property
             simp [hz1, hu_norm]⟩
           left_inv := fun ⟨z, hz⟩ ↦ Subtype.ext <| by simp [mul_assoc, mul_inv_cancel₀ hu_ne]
           right_inv := fun ⟨z, hz⟩ ↦ Subtype.ext <| by simp [mul_assoc, inv_mul_cancel₀ hu_ne] }
@@ -255,7 +259,7 @@ private theorem continuous_complexifySeminorm {V : Type*} [AddCommGroup V] [Modu
     hp.add (hp.comp (continuous_const_smul (Complex.I : ℂ)))
   have hle : (complexifySeminorm p).restrictScalars ℝ ≤ r := fun x ↦ by
     have : Nonempty (Metric.sphere (0 : ℂ) 1) := ⟨⟨1, by simp⟩⟩
-    exact ciSup_le fun z ↦ complexify_term_le p x z.2
+    exact ciSup_le fun z ↦ complexify_term_le p x z.property
   exact Seminorm.continuous_of_le (p := (complexifySeminorm p).restrictScalars ℝ) hr_cont hle
 
 private noncomputable def localCompletionRestrictScalarsEquiv {V : Type*} [AddCommGroup V]
@@ -277,8 +281,17 @@ private noncomputable def localCompletionRestrictScalarsEquiv {V : Type*} [AddCo
     change invC ((q.toPre a : q.Pre) : UniformSpace.Completion q.Pre) = qR.toLocalCompletion a
     rw [h2]
     simp [invPre, fC]
-  ContinuousLinearEquiv.equivOfInverse fwd inv
-    (fun x ↦ by
+  ContinuousLinearEquiv.ofContinuousLinearMap fwd inv
+    (ContinuousLinearMap.ext fun y ↦ by
+      change fwd (inv y) = y
+      induction y using q.localCompletionInduction with
+      | hclosed => exact isClosed_eq (fwd.continuous.comp inv.continuous) continuous_id
+      | ih a =>
+        rw [hinv_coe]
+        exact Seminorm.localCompletionLift_apply_toLocalCompletion qR fR 1
+          (fun x ↦ by simp [fR, qR]) a)
+    (ContinuousLinearMap.ext fun x ↦ by
+      change inv (fwd x) = x
       induction x using qR.localCompletionInduction with
       | hclosed => exact isClosed_eq (inv.continuous.comp fwd.continuous) continuous_id
       | ih a =>
@@ -286,13 +299,6 @@ private noncomputable def localCompletionRestrictScalarsEquiv {V : Type*} [AddCo
           Seminorm.localCompletionLift_apply_toLocalCompletion qR fR 1
             (fun x ↦ by simp [fR, qR]) a
         rw [hfwd, hinv_coe])
-    (fun y ↦ by
-      induction y using q.localCompletionInduction with
-      | hclosed => exact isClosed_eq (fwd.continuous.comp inv.continuous) continuous_id
-      | ih a =>
-        rw [hinv_coe]
-        exact Seminorm.localCompletionLift_apply_toLocalCompletion qR fR 1
-          (fun x ↦ by simp [fR, qR]) a)
 
 private theorem localCompletionRestrictScalarsEquiv_apply {V : Type*} [AddCommGroup V]
     [Module ℝ V] [Module ℂ V] [IsScalarTower ℝ ℂ V] (q : Seminorm ℂ V) (a : V) :
@@ -366,11 +372,11 @@ private noncomputable def euclideanSpaceEquiv :
 private noncomputable def schwartzComplexEuclidCLE (F : Type*)
     [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace ℂ F] :
     𝓢(E, F) ≃L[ℂ] 𝓢(EuclideanSpace ℝ (Fin (Module.finrank ℝ E)), F) :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (compCLMOfContinuousLinearEquiv ℂ (euclideanSpaceEquiv E).symm)
     (compCLMOfContinuousLinearEquiv ℂ (euclideanSpaceEquiv E))
-    (fun f ↦ by ext x; simp)
-    (fun g ↦ by ext y; simp)
+    (ContinuousLinearMap.ext fun g ↦ by ext y; simp)
+    (ContinuousLinearMap.ext fun f ↦ by ext x; simp)
 
 /-- Every complex Schwartz space `𝓢(E, ℂ)` on a finite-dimensional real normed space `E` is
 nuclear over `ℂ`. -/
@@ -391,8 +397,9 @@ theorem isNuclearSpace_real : IsNuclearSpace ℝ 𝓢(E, ℝ) := by
   let S : Submodule ℝ 𝓢(E, ℂ) := LinearMap.range f.toLinearMap
   let fwd : 𝓢(E, ℝ) →L[ℝ] S := f.codRestrict S fun φ ↦ ⟨φ, rfl⟩
   let inv : S →L[ℝ] 𝓢(E, ℝ) := g.comp S.subtypeL
-  let e : 𝓢(E, ℝ) ≃L[ℝ] S := ContinuousLinearEquiv.equivOfInverse fwd inv
-    (fun φ ↦ hgf φ) (fun ⟨_, φ, rfl⟩ ↦ Subtype.ext (congrArg f (hgf φ)))
+  let e : 𝓢(E, ℝ) ≃L[ℝ] S := ContinuousLinearEquiv.ofContinuousLinearMap fwd inv
+    (ContinuousLinearMap.ext fun ⟨_, φ, rfl⟩ ↦ Subtype.ext (congrArg f (hgf φ)))
+    (ContinuousLinearMap.ext fun φ ↦ hgf φ)
   have _ : IsNuclearSpace ℝ S := IsNuclearSpace.submodule S
   exact IsNuclearSpace.of_continuousLinearEquiv e
 
@@ -435,10 +442,10 @@ private theorem separableSpace_euclideanSpace_complex (d : ℕ) :
     SchwartzMap.hasSum_hermite_expansion f
   obtain ⟨s, hs⟩ := (hsum.eventually (interior_mem_nhds.mpr hU)).exists
   let coeffMap : (s → ℂ) → 𝓢(EuclideanSpace ℝ (Fin d), ℂ) :=
-    fun c ↦ ∑ α : s, c α • hermitePiSchwartz d α.1
+    fun c ↦ ∑ α : s, c α • hermitePiSchwartz d α.val
   have hcont : Continuous coeffMap := by fun_prop
-  have hcoeff0 : coeffMap (fun α : s ↦ hermiteCoeffCLM d α.1 f) ∈ interior U := by
-    rw [show coeffMap (fun α : s ↦ hermiteCoeffCLM d α.1 f) =
+  have hcoeff0 : coeffMap (fun α : s ↦ hermiteCoeffCLM d α.val f) ∈ interior U := by
+    rw [show coeffMap (fun α : s ↦ hermiteCoeffCLM d α.val f) =
         ∑ α ∈ s, hermiteCoeffCLM d α f • hermitePiSchwartz d α from
       Finset.sum_coe_sort s fun α ↦ hermiteCoeffCLM d α f • hermitePiSchwartz d α]
     exact hs
@@ -446,9 +453,9 @@ private theorem separableSpace_euclideanSpace_complex (d : ℕ) :
       (fun q : s → ℚ × ℚ ↦ fun α : s ↦ ((q α).1 : ℂ) + ((q α).2 : ℂ) * Complex.I) :=
     DenseRange.piMap fun _ ↦ denseRange_rat_complex
   obtain ⟨q, hq⟩ := hdense_pi.exists_mem_open (isOpen_interior.preimage hcont) ⟨_, hcoeff0⟩
-  let t : Finset ((Fin d → ℕ) × ℚ × ℚ) := s.attach.image fun α ↦ (α.1, q α)
+  let t : Finset ((Fin d → ℕ) × ℚ × ℚ) := s.attach.image fun α ↦ (α.val, q α)
   refine ⟨Φ t, ?_, ⟨t, rfl⟩⟩
-  have hinj : Function.Injective (fun α : s ↦ (α.1, q α)) :=
+  have hinj : Function.Injective (fun α : s ↦ (α.val, q α)) :=
     fun α₁ α₂ h ↦ Subtype.ext (Prod.ext_iff.mp h).1
   have hsum_eq : Φ t = coeffMap (fun α : s ↦ ((q α).1 : ℂ) + ((q α).2 : ℂ) * Complex.I) := by
     simp [Φ, t, Finset.sum_image (fun α₁ _ α₂ _ h ↦ hinj h), coeffMap, term, Finset.univ_eq_attach]
@@ -768,7 +775,7 @@ theorem isNuclearSpace [FiniteDimensional ℝ E] {K : Compacts E} :
     { toLinearEquiv := leqv
       continuous_toFun := toSchwartzCLM.continuous.subtype_mk _
       continuous_invFun := (isInducing_toSchwartzCLM (E := E) (F := ℝ) (K := K)).continuous_iff.2
-        (hcomp ▸ continuous_subtype_val) }
+        (hcomp ▸ continuous_subtypeVal) }
   have _ : IsNuclearSpace ℝ S := IsNuclearSpace.submodule S
   exact IsNuclearSpace.of_continuousLinearEquiv e
 
@@ -789,25 +796,46 @@ namespace TestFunction
 
 section BarrelledAndBornological
 
+private theorem finalLocallyConvexTopology_eq_topologicalSpace {E F : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (Ω : Opens E) (n : ℕ∞) :
+    TauCeti.finalLocallyConvexTopology
+      (fun K : {K : Compacts E // (K : Set E) ⊆ Ω} ↦
+        (ofSupportedInCLM ℝ K.property : 𝓓^{n}_{K.val}(E, F) →L[ℝ] 𝓓^{n}(Ω, F)).toLinearMap) =
+      topologicalSpace Ω F n := by
+  let f := fun K : {K : Compacts E // (K : Set E) ⊆ Ω} ↦
+    (ofSupportedInCLM ℝ K.property : 𝓓^{n}_{K.val}(E, F) →L[ℝ] 𝓓^{n}(Ω, F)).toLinearMap
+  apply le_antisymm ((TauCeti.FinalLocallyConvexTopology.le_iff f _).2 fun K ↦
+    (ofSupportedInCLM ℝ K.property).continuous)
+  have hid : @Continuous 𝓓^{n}(Ω, F) 𝓓^{n}(Ω, F) (topologicalSpace Ω F n)
+      (TauCeti.finalLocallyConvexTopology f) id := by
+    let := TauCeti.finalLocallyConvexTopology f
+    apply (TestFunction.continuous_iff_continuous_comp
+      (LinearMap.id : 𝓓^{n}(Ω, F) →ₗ[ℝ] 𝓓^{n}(Ω, F))).2
+    intro K hK
+    exact TauCeti.FinalLocallyConvexTopology.continuous f ⟨K, hK⟩
+  exact (@continuous_id_iff_le _ (topologicalSpace Ω F n)
+    (TauCeti.finalLocallyConvexTopology f)).1 hid
+
 /-- Every test-function space `𝓓^{n}(Ω, F)` with complete target `F` is barrelled over `ℝ`. -/
 scoped instance barrelledSpace {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
     {Ω : Opens E} {n : ℕ∞} : BarrelledSpace ℝ 𝓓^{n}(Ω, F) := by
   let f := fun K : {K : Compacts E // (K : Set E) ⊆ Ω} ↦
-    (ofSupportedInCLM ℝ K.2 : 𝓓^{n}_{K.1}(E, F) →L[ℝ] 𝓓^{n}(Ω, F)).toLinearMap
+    (ofSupportedInCLM ℝ K.property : 𝓓^{n}_{K.val}(E, F) →L[ℝ] 𝓓^{n}(Ω, F)).toLinearMap
   have hbar : @BarrelledSpace ℝ 𝓓^{n}(Ω, F) _ _ _ (TauCeti.finalLocallyConvexTopology f) :=
     TauCeti.FinalLocallyConvexTopology.barrelledSpace f
-  rwa [TestFunction.finalLocallyConvexTopology_eq Ω n] at hbar
+  rwa [finalLocallyConvexTopology_eq_topologicalSpace Ω n] at hbar
 
 /-- Every test-function space `𝓓^{n}(Ω, F)` is bornological over `ℝ`. -/
 instance bornologicalSpace {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [NormedAddCommGroup F] [NormedSpace ℝ F]
     {Ω : Opens E} {n : ℕ∞} : BornologicalSpace ℝ 𝓓^{n}(Ω, F) := by
   let f := fun K : {K : Compacts E // (K : Set E) ⊆ Ω} ↦
-    (ofSupportedInCLM ℝ K.2 : 𝓓^{n}_{K.1}(E, F) →L[ℝ] 𝓓^{n}(Ω, F)).toLinearMap
+    (ofSupportedInCLM ℝ K.property : 𝓓^{n}_{K.val}(E, F) →L[ℝ] 𝓓^{n}(Ω, F)).toLinearMap
   have hborn : @BornologicalSpace ℝ 𝓓^{n}(Ω, F) _ _ _ (TauCeti.finalLocallyConvexTopology f) :=
     TauCeti.FinalLocallyConvexTopology.bornologicalSpace f
-  rwa [TestFunction.finalLocallyConvexTopology_eq Ω n] at hborn
+  rwa [finalLocallyConvexTopology_eq_topologicalSpace Ω n] at hborn
 
 end BarrelledAndBornological
 
@@ -1292,8 +1320,8 @@ theorem isNuclearSpace (Ω : Opens E) : IsNuclearSpace ℝ 𝓓(Ω, ℝ) := by
       (∀ᶠ x in 𝓝ˢ (openExhaustion Ω (m + 1) : Set E), ηm x = 1) ∧
       tsupport (ηm : E → ℝ) ⊆ interior (openExhaustion Ω (m + 2) : Set E) := fun m ↦
     TestFunction.exists_cutoff_tsupport_subset (openExhaustion Ω (m + 1)).isCompact
-      isOpen_interior (openExhaustion_subset_interior_succ Ω (m + 1))
-      (interior_subset.trans (openExhaustion_subset_opens Ω (m + 2)))
+      (isOpen_interior.mem_nhdsSet.mpr (openExhaustion_subset_interior_succ Ω (m + 1)))
+      (openExhaustion_subset_opens Ω (m + 1))
   choose η _ hη_one hη_int using hex
   have hη_supp : ∀ m, tsupport (η m : E → ℝ) ⊆ openExhaustion Ω (m + 2) := fun m ↦
     (hη_int m).trans interior_subset
@@ -1450,7 +1478,7 @@ theorem nontrivial_euclideanSpace_fin_two :
       BarrelledSpace ℝ 𝓓((⊤ : Opens (EuclideanSpace ℝ (Fin 2))), ℝ) := by
   obtain ⟨φ, -, hφ0⟩ := TestFunction.exists_tsupport_subset_apply_eq
     (E := EuclideanSpace ℝ (Fin 2)) (Ω := ⊤) (n := ⊤) (x := 0)
-    (s := Set.univ) Filter.univ_mem (subset_refl _) (1 : ℝ)
+    (s := Set.univ) Filter.univ_mem trivial (1 : ℝ)
   have hne : φ ≠ 0 := fun h ↦ by
     have h0 := congrArg (fun ψ : 𝓓((⊤ : Opens (EuclideanSpace ℝ (Fin 2))), ℝ) ↦ ψ 0) h
     simp [hφ0] at h0

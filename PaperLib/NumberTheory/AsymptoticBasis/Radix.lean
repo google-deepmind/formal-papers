@@ -37,6 +37,11 @@ multi-summand base-`g` carry sequence `Nat.multiRadixCarry`, and the `g`-adic di
   `Nat.existsUnique_mem_gadicSet_of_mem_iUnion`, `Nat.gadicSet_biUnion_Ico_eq_gadicSet_pow`:
   `g`-adic digit-support sets `A_g(W)`, digit-support characterization, disjointness from disjoint
   supports, and block-base reindexing `A_g(⋃_{m ∈ V} [m t, (m + 1) t)) = A_{g ^ t}(V)`.
+
+## References
+
+* Min Tang, *Minimal asymptotic \(g\)-adic bases from arbitrary partitions*, arXiv:2610.23152
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -309,7 +314,7 @@ theorem ncard_lt_pow_radixDigit_eq_zero_off {g m : ℕ} (hg : 2 ≤ g) (W : Set 
     ext n
     constructor
     · rintro ⟨hn_lt, hn_zero⟩
-      refine ⟨fun r ↦ ⟨radixDigit g r.1 n, radixDigit_lt (by omega) r.1 n⟩, ?_⟩
+      refine ⟨fun r ↦ ⟨radixDigit g r.val n, radixDigit_lt (by omega) r.val n⟩, ?_⟩
       dsimp [Φ]
       have hsub : S ⊆ Finset.range m := Finset.filter_subset _ _
       calc
@@ -355,14 +360,14 @@ theorem ncard_lt_pow_radixDigit_ne {g m d : ℕ} (hg : 2 ≤ g) (hd : d < g) (W 
   have hD_card : D.card = g - 1 := by
     simp [D, Finset.card_erase_of_mem (Finset.mem_univ _)]
   let coeff : (↥S → ↥D) × (↥T → Fin g) → ℕ → ℕ := fun p r ↦
-    if hrS : r ∈ S then ((p.1 ⟨r, hrS⟩).1 : ℕ)
+    if hrS : r ∈ S then ((p.1 ⟨r, hrS⟩).val : ℕ)
     else if hrT : r ∈ T then (p.2 ⟨r, hrT⟩ : ℕ)
     else 0
   have hcoeff_lt : ∀ p r, r < m → coeff p r < g := by
     intro p r _
     dsimp [coeff]
     split_ifs with hrS hrT
-    · exact ((p.1 ⟨r, hrS⟩).1).isLt
+    · exact ((p.1 ⟨r, hrS⟩).val).isLt
     · exact (p.2 ⟨r, hrT⟩).isLt
     · omega
   let Ψ : (↥S → ↥D) × (↥T → Fin g) → ℕ := fun p ↦
@@ -427,8 +432,8 @@ theorem ncard_lt_pow_radixDigit_ne {g m d : ℕ} (hg : 2 ≤ g) (hd : d < g) (W 
       rw [hΨ_digit p r hrm]
       dsimp [coeff]
       rw [dite_eq_left hrS]
-      have hmemD : (p.1 ⟨r, hrS⟩).1 ∈ D := (p.1 ⟨r, hrS⟩).2
-      have hne_fin : (p.1 ⟨r, hrS⟩).1 ≠ ⟨d, hd⟩ := (Finset.mem_erase.mp hmemD).1
+      have hmemD : (p.1 ⟨r, hrS⟩).val ∈ D := (p.1 ⟨r, hrS⟩).property
+      have hne_fin : (p.1 ⟨r, hrS⟩).val ≠ ⟨d, hd⟩ := (Finset.mem_erase.mp hmemD).1
       intro hval
       apply hne_fin
       exact Fin.ext hval

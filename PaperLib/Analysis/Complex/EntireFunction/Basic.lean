@@ -4,6 +4,7 @@ public import Mathlib.Analysis.Analytic.Order
 public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Analysis.Complex.HolomorphicFunctions.Basic
 
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Analysis.Meromorphic.NormalForm
 import Mathlib.Analysis.Meromorphic.Order
@@ -54,6 +55,11 @@ canonical algebra isomorphisms to the subalgebra of everywhere-differentiable fu
   `Complex.EntireFunction.orderAt_mul`, `Complex.EntireFunction.dvd_iff_forall_orderAt_le`,
   `Complex.EntireFunction.exists_mul_isUnit_of_orderAt_eq`,
   `Complex.EntireFunction.exists_eq_sub_mul_of_apply_eq_zero`
+
+## References
+
+* Béchir Amri, *On the structure of the ring of integer-valued entire functions*,
+  arXiv:2110.12872 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -156,7 +162,7 @@ instance : SMul ℂ EntireFunction where
   smul c f := ⟨fun z ↦ c * f z, (differentiable_const c).fun_mul f.differentiable⟩
 
 instance : Pow EntireFunction ℕ where
-  pow f n := ⟨fun z ↦ f z ^ n, f.differentiable.pow n⟩
+  pow f n := ⟨fun z ↦ f z ^ n, by exact f.differentiable.pow n⟩
 
 instance : NatCast EntireFunction where
   natCast n := ⟨fun _ ↦ n, differentiable_const (n : ℂ)⟩
@@ -319,15 +325,12 @@ instance instIsDomain : IsDomain EntireFunction := by
 `Complex.entireSubalgebra`. -/
 def equivSubalgebra : EntireFunction ≃ₐ[ℂ] entireSubalgebra where
   toFun f := ⟨f, f.differentiable⟩
-  invFun f := ⟨f.1, f.2⟩
+  invFun f := ⟨f.val, f.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_mul' _ _ := rfl
   map_add' _ _ := rfl
-  commutes' c := by
-    apply Subtype.ext
-    ext z
-    rfl
+  map_smul' _ _ := rfl
 
 /-- Canonical $\mathbb{C}$-algebra isomorphism between `Complex.EntireFunction` and
 `TauCeti.holomorphicFunctions ⊤`. -/
@@ -353,18 +356,18 @@ noncomputable def equivHolomorphicTop :
   map_mul' f g := by
     apply Subtype.ext
     ext ⟨z, _⟩
-    simp only [Subalgebra.coe_mul, ContinuousMap.coe_mul, Pi.mul_apply,
+    simp only [Subalgebra.coe_mul, FunLike.coe_mul, Pi.mul_apply,
       TauCeti.HolomorphicFunctions.of_apply, mul_apply]
   map_add' f g := by
     apply Subtype.ext
     ext ⟨z, _⟩
-    simp only [Subalgebra.coe_add, ContinuousMap.coe_add, Pi.add_apply,
+    simp only [Subalgebra.coe_add, FunLike.coe_add, Pi.add_apply,
       TauCeti.HolomorphicFunctions.of_apply, add_apply]
-  commutes' c := by
+  map_smul' c f := by
     apply Subtype.ext
     ext ⟨z, _⟩
-    change (TauCeti.HolomorphicFunctions.of ⊤ (⇑(algebraMap ℂ EntireFunction c)) _).val ⟨z, _⟩ = c
-    rw [TauCeti.HolomorphicFunctions.of_apply, algebraMap_apply]
+    simp only [Subalgebra.coe_smul, _root_.smul_apply, smul_eq_mul,
+      TauCeti.HolomorphicFunctions.of_apply, smul_apply]
 
 /-- Definitional evaluation formula for `Complex.EntireFunction.equivSubalgebra`. -/
 theorem equivSubalgebra_def (f : EntireFunction) :
@@ -385,7 +388,7 @@ theorem equivSubalgebra_apply (f : EntireFunction) (z : ℂ) :
 
 /-- Definitional inverse formula for `Complex.EntireFunction.equivSubalgebra`. -/
 theorem equivSubalgebra_symm_def (g : entireSubalgebra) :
-    equivSubalgebra.symm g = ⟨g.1, mem_entireSubalgebra.mp g.2⟩ := by
+    equivSubalgebra.symm g = ⟨g.val, mem_entireSubalgebra.mp g.property⟩ := by
   apply ext
   intro z
   rfl

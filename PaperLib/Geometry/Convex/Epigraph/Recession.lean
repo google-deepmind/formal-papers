@@ -235,9 +235,10 @@ theorem mem_intrinsicInterior_iff_starProjection_orthogonal_linealitySpace (K : 
       map_smul' := fun c p ↦ by simp [smul_add]
       left_inv := fun p ↦ by
         ext1 <;> ext <;> rw [Submodule.coe_orthogonalProjectionOnto_apply]
-        · exact Submodule.eq_starProjection_of_mem_orthogonal' p.1.2
-            (M.le_orthogonal_orthogonal p.2.2) rfl
-        · exact Submodule.eq_starProjection_of_mem_orthogonal' p.2.2 p.1.2 (add_comm _ _)
+        · exact Submodule.eq_starProjection_of_mem_orthogonal' p.1.property
+            (M.le_orthogonal_orthogonal p.2.property) rfl
+        · exact Submodule.eq_starProjection_of_mem_orthogonal' p.2.property p.1.property
+            (add_comm _ _)
       right_inv := fun y ↦ by
         simp [Submodule.coe_orthogonalProjectionOnto_apply,
           Submodule.starProjection_orthogonal_val] }
@@ -247,7 +248,8 @@ theorem mem_intrinsicInterior_iff_starProjection_orthogonal_linealitySpace (K : 
     · rintro ⟨⟨p, q⟩, ⟨hp, -⟩, rfl⟩
       rw [show (φ : Mᗮ × M → E) (p, q) = (p : E) + (q : E) from rfl,
         mem_iff_starProjection_orthogonal_linealitySpace,
-        Submodule.eq_starProjection_of_mem_orthogonal' p.2 (M.le_orthogonal_orthogonal q.2) rfl]
+        Submodule.eq_starProjection_of_mem_orthogonal' p.property
+          (M.le_orthogonal_orthogonal q.property) rfl]
       exact hp
     · intro hy
       refine ⟨(Mᗮ.orthogonalProjectionOnto y, M.orthogonalProjectionOnto y), ⟨?_, trivial⟩,
@@ -267,8 +269,8 @@ theorem mem_intrinsicInterior_iff_starProjection_orthogonal_linealitySpace (K : 
   rw [hriK, hriS]
   constructor
   · rintro ⟨⟨p, q⟩, ⟨hp, -⟩, rfl⟩
-    exact ⟨p, hp, (Submodule.eq_starProjection_of_mem_orthogonal' p.2
-      (M.le_orthogonal_orthogonal q.2) rfl).symm⟩
+    exact ⟨p, hp, (Submodule.eq_starProjection_of_mem_orthogonal' p.property
+      (M.le_orthogonal_orthogonal q.property) rfl).symm⟩
   · rintro ⟨p, hp, hpq⟩
     refine ⟨(p, M.orthogonalProjectionOnto x), ⟨hp, trivial⟩, ?_⟩
     simp [φ, Submodule.coe_orthogonalProjectionOnto_apply, hpq,
@@ -559,7 +561,7 @@ theorem exists_mem_intrinsicInterior_inter_intrinsicInterior_dualCone [FiniteDim
           (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num)) 2 (by norm_num)
         simpa [ι, smul_add, smul_smul] using h2
       zero_mem' := h0C
-      smul_mem' := fun c a ha ↦ hcone a ha c c.property
+      smul_mem' := fun c a ha ↦ hcone a ha c c.val_nonneg
       isClosed' := hclosed.preimage ι.continuous }
   have hCL_img : (ι : L → E) '' (CL : Set L) = C := by
     ext x; exact ⟨fun ⟨_, hy, h⟩ ↦ h ▸ hy, fun hx ↦ ⟨⟨x, hsub hx⟩, hx, rfl⟩⟩
@@ -574,7 +576,7 @@ theorem exists_mem_intrinsicInterior_inter_intrinsicInterior_dualCone [FiniteDim
       (ι : L → E) '' (ProperCone.innerDual (CL : Set L) : Set L) = dualCone L C := by
     ext x; constructor
     · rintro ⟨y, hy, rfl⟩
-      exact ⟨y.2, fun c hc ↦ by rw [real_inner_comm]; exact hy (x := ⟨c, hsub hc⟩) hc⟩
+      exact ⟨y.property, fun c hc ↦ by rw [real_inner_comm]; exact hy (x := ⟨c, hsub hc⟩) hc⟩
     · rintro ⟨hxL, hx⟩
       refine ⟨⟨x, hxL⟩, fun y hy ↦ ?_, rfl⟩
       change 0 ≤ ⟪y, ⟨x, hxL⟩⟫_ℝ; rw [real_inner_comm]; exact hx (y : E) hy

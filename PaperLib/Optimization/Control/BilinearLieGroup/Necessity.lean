@@ -46,7 +46,7 @@ The proof proceeds in four steps:
 * `Dynamics.lieWordProd`, `Dynamics.lieWordProd_def`, `Dynamics.lieWordProd_zero`,
   `Dynamics.lieWordProd_succ`, `Dynamics.contMDiff_lieWordProd`,
   `Dynamics.bilinearAttainableSet_subset_iUnion_range_lieWordProd`.
-* `Dynamics.isClosed_lieSubalgebra`, `Dynamics.Ad_lieExp_mem_of_mem`,
+* `Dynamics.isClosed_lieSubalgebra`,
   `Dynamics.Ad_bilinearWord_mem_of_mem`, `Dynamics.Ad_inv_bilinearWord_mem_of_mem`,
   `Dynamics.oneSubExpNegDivSelf_ad_mem_of_mem`.
 * `Dynamics.exists_mem_mfderiv_bilinearWord_one_eq`,
@@ -59,6 +59,11 @@ The proof proceeds in four steps:
   `Dynamics.bilinearGeneratedLieSubalgebra_eq_top_of_isBilinearAccessible`,
   `Dynamics.bilinearGeneratedLieSubalgebra_eq_top_of_isBilinearControllableFrom`,
   `Dynamics.bilinearGeneratedLieSubalgebra_eq_top_of_isBilinearControllable`.
+
+## References
+
+* A. Sanand Amita Dilip, Chirayu D. Athalye, *Structural Controllability of Bilinear Systems on
+  $\mathbb{SE(n)}$*, arXiv:2310.00589 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -129,7 +134,7 @@ theorem contMDiff_lieWordProd (k : ℕ) (L : LieSubalgebra ℝ (LeftInvariantDer
         { toFun := fun W ↦ (W 0 : LeftInvariantDerivation I G)
           map_add' := fun _ _ ↦ rfl
           map_smul' := fun _ _ ↦ rfl
-          cont := continuous_subtype_val.comp (continuous_apply 0) }
+          cont := continuous_subtypeVal.comp (continuous_apply 0) }
       let tailProj : (Fin (k + 1) → L) →L[ℝ] (Fin k → L) :=
         { toFun := fun W j ↦ W j.succ
           map_add' := fun _ _ ↦ rfl
@@ -203,37 +208,6 @@ theorem isClosed_lieSubalgebra (L : LieSubalgebra ℝ (LeftInvariantDerivation I
     finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
   exact Submodule.isClosed_of_finiteDimensional L.toSubmodule
 
-/-- Any Lie subalgebra $L \le \mathfrak{g}$ is invariant under $\mathrm{Ad}(\exp X)$ for
-$X \in L$. -/
-theorem Ad_lieExp_mem_of_mem (L : LieSubalgebra ℝ (LeftInvariantDerivation I G))
-    {X Y : LeftInvariantDerivation I G} (hX : X ∈ L) (hY : Y ∈ L) :
-    let _ : T2Space G := I.t2Space_of_lieGroup ∞
-    TauCeti.Lie.Ad (I := I) (lieExp X) Y ∈ L := by
-  let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  let _ : FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
-    finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
-  have hAd := LeftInvariantDerivation.Ad_lieExp_apply (I := I) (G := G) X Y
-  dsimp only at hAd ⊢
-  rw [hAd, NormedSpace.exp_eq_tsum ℝ]
-  let A : LeftInvariantDerivation I G →L[ℝ] LeftInvariantDerivation I G :=
-    LinearMap.toContinuousLinearMap (LieAlgebra.ad ℝ (LeftInvariantDerivation I G) X)
-  have hpow : ∀ n : ℕ, (A ^ n) Y ∈ L := by
-    intro n
-    induction n with
-    | zero => simpa using hY
-    | succ n ih =>
-      rw [pow_succ']
-      change A ((A ^ n) Y) ∈ L
-      exact L.lie_mem hX ih
-  have hsum : HasSum (fun n : ℕ ↦ ((n.factorial : ℝ)⁻¹ • (A ^ n)) Y)
-      ((∑' n : ℕ, (n.factorial : ℝ)⁻¹ • A ^ n) Y) :=
-    (NormedSpace.expSeries_summable' (𝕂 := ℝ) A).hasSum.mapL
-      (ContinuousLinearMap.apply ℝ (LeftInvariantDerivation I G) Y)
-  have hclosed : IsClosed (L : Set (LeftInvariantDerivation I G)) :=
-    Submodule.isClosed_of_finiteDimensional L.toSubmodule
-  refine hclosed.mem_of_tendsto hsum.tendsto_sum_nat (Filter.Eventually.of_forall fun s ↦ ?_)
-  exact L.toSubmodule.sum_mem fun n _ ↦ L.smul_mem _ (hpow n)
-
 /-- Any Lie subalgebra $L \le \mathfrak{g}$ is invariant under $\mathrm{Ad}(g)$ when $g$ is a
 product of exponentials of elements of $L$. -/
 theorem Ad_bilinearWord_mem_of_mem (L : LieSubalgebra ℝ (LeftInvariantDerivation I G))
@@ -245,11 +219,12 @@ theorem Ad_bilinearWord_mem_of_mem (L : LieSubalgebra ℝ (LeftInvariantDerivati
   dsimp only
   induction k generalizing Y with
   | zero =>
-    simp only [bilinearWord_zero, TauCeti.Lie.Ad_one, LieEquiv.refl_apply]
+    simp only [bilinearWord_zero, map_one, LieEquiv.one_eq_refl, LieEquiv.refl_apply]
     exact hY
   | succ k ih =>
-    rw [bilinearWord_succ, TauCeti.Lie.Ad_mul, LieEquiv.trans_apply]
-    exact Ad_lieExp_mem_of_mem L (L.smul_mem (t 0) (W 0).2)
+    rw [bilinearWord_succ, map_mul, LieEquiv.mul_eq_trans, LieEquiv.trans_apply]
+    exact TauCeti.Lie.Ad_lieExp_mem_of_forall_lie_mem (S := L.toSubmodule)
+      (fun _ hZ ↦ L.lie_mem (L.smul_mem (t 0) (W 0).property) hZ)
       (ih (W ∘ Fin.succ) (t ∘ Fin.succ) hY)
 
 /-- Any Lie subalgebra $L \le \mathfrak{g}$ is invariant under $\mathrm{Ad}(g^{-1})$ when $g$ is a
@@ -263,12 +238,14 @@ theorem Ad_inv_bilinearWord_mem_of_mem (L : LieSubalgebra ℝ (LeftInvariantDeri
   dsimp only
   induction k generalizing Y with
   | zero =>
-    simp only [bilinearWord_zero, inv_one, TauCeti.Lie.Ad_one, LieEquiv.refl_apply]
+    simp only [bilinearWord_zero, inv_one, map_one, LieEquiv.one_eq_refl, LieEquiv.refl_apply]
     exact hY
   | succ k ih =>
-    rw [bilinearWord_succ, mul_inv_rev, TauCeti.Lie.Ad_mul, LieEquiv.trans_apply, ← lieExp_neg]
+    rw [bilinearWord_succ, mul_inv_rev, map_mul, LieEquiv.mul_eq_trans, LieEquiv.trans_apply,
+      ← lieExp_neg]
     exact ih (W ∘ Fin.succ) (t ∘ Fin.succ)
-      (Ad_lieExp_mem_of_mem L (L.neg_mem (L.smul_mem (t 0) (W 0).2)) hY)
+      (TauCeti.Lie.Ad_lieExp_mem_of_forall_lie_mem (S := L.toSubmodule)
+        (fun _ hZ ↦ L.lie_mem (L.neg_mem (L.smul_mem (t 0) (W 0).property)) hZ) hY)
 
 /-- Any Lie subalgebra $L \le \mathfrak{g}$ is invariant under the regularized differential
 exponential operator $(1 - \exp(-\mathrm{ad}\, X)) / \mathrm{ad}\, X$ for $X \in L$. -/
@@ -364,7 +341,7 @@ theorem exists_mem_mfderiv_bilinearWord_one_eq (k : ℕ)
       { toFun := fun W' ↦ (W' 0 : LeftInvariantDerivation I G)
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl
-        cont := continuous_subtype_val.comp (continuous_apply 0) }
+        cont := continuous_subtypeVal.comp (continuous_apply 0) }
     let tailProj : (Fin (k + 1) → L) →L[ℝ] (Fin k → L) :=
       { toFun := fun W' j ↦ W' j.succ
         map_add' := fun _ _ ↦ rfl
@@ -440,7 +417,7 @@ theorem exists_mem_mfderiv_bilinearWord_one_eq (k : ℕ)
     obtain ⟨Z₂, hZ₂, hb_eq⟩ := hb_val
     let Z₁₀ := oneSubExpNegDivSelf ℝ (LinearMap.toContinuousLinearMap
       (LieAlgebra.ad ℝ (LeftInvariantDerivation I G) (W 0 : _))) (V0 0 : _)
-    have hZ₁₀ : Z₁₀ ∈ L := oneSubExpNegDivSelf_ad_mem_of_mem L (W 0).2 (V0 0).2
+    have hZ₁₀ : Z₁₀ ∈ L := oneSubExpNegDivSelf_ad_mem_of_mem L (W 0).property (V0 0).property
     let Z₁ := TauCeti.Lie.Ad (I := I) (b W)⁻¹ Z₁₀
     have hZ₁ : Z₁ ∈ L := Ad_inv_bilinearWord_mem_of_mem L k (tailProj W) (fun _ ↦ 1) hZ₁₀
     refine ⟨Z₁ + Z₂, L.add_mem hZ₁ hZ₂, ?_⟩

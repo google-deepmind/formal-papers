@@ -12,6 +12,11 @@ import Mathlib.Tactic.Positivity
 This module defines base-3 sign-vector encodings (`signCode`, `matchesSignCode`) for finite affine
 hyperplane arrangements in `ℝ^n` and proves soundness and completeness of finite rational Motzkin
 infeasibility certificates (`IsAffineMotzkinWitness`).
+
+## References
+
+* Ruiwen Dong, *Termination of linear loops under commutative updates*, arXiv:2302.01003 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

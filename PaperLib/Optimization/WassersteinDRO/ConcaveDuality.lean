@@ -59,6 +59,11 @@ under Slater's condition without primal attainment:
   `Optimization.esfahani_kuhn_concave_duality_eq`.
 - `Optimization.slater_duality_quadratic_witness`,
   `Optimization.esfahani_kuhn_concave_duality_witness`.
+
+## References
+
+* Yining Gu, Yanjun Wang, *Distributionally Robust Joint Chance-Constrained Programming with
+  Wasserstein Metric*, arXiv:2103.04790 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -19,6 +19,12 @@ matching `PaperLib.InformationTheory.RateDistortion.SideInfoConverse`.
   `InformationTheory.sideInfo_chebyshev_distortion_bound`.
 - `InformationTheory.rdThresholdSet`, `InformationTheory.rdThresholdSet_compl_prob_le_chebyshev`.
 - `InformationTheory.sideInfoRD_direct`, `InformationTheory.sideInfoRD_operational_iff`.
+
+## References
+
+* Jiakun Liu, H. Vincent Poor, Iickho Song, Wenyi Zhang, *A Rate-Distortion Analysis for
+  Composite Sources Under Subsource-Dependent Fidelity Criteria*, arXiv:2405.11818 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -86,13 +92,13 @@ private lemma piSplit_toReal {ι α : Type*} [Fintype ι] [DecidableEq ι] (μ :
   congr 1
   rw [← Finset.prod_coe_sort (Finset.univ.erase i)]
   let esub : ↥(Finset.univ.erase i) ≃ {k : ι // k ≠ i} :=
-    { toFun := fun k ↦ ⟨k.1, (Finset.mem_erase.mp k.2).1⟩
-      invFun := fun k ↦ ⟨k.1, Finset.mem_erase.mpr ⟨k.2, Finset.mem_univ _⟩⟩
+    { toFun := fun k ↦ ⟨k.val, (Finset.mem_erase.mp k.property).1⟩
+      invFun := fun k ↦ ⟨k.val, Finset.mem_erase.mpr ⟨k.property, Finset.mem_univ _⟩⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
   rw [← esub.symm.prod_comp]
   refine Finset.prod_congr rfl fun k _ ↦ ?_
-  have hk : eqv (a, rest) k.1 = rest k := by simp [eqv, k.2]
-  change (μ (eqv (a, rest) k.1)).toReal = (μ (rest k)).toReal
+  have hk : eqv (a, rest) k.val = rest k := by simp [eqv, k.property]
+  change (μ (eqv (a, rest) k.val)).toReal = (μ (rest k)).toReal
   rw [hk]
 
 private lemma sum_pi_eval_mul {α : Type*} [Fintype α] (n : ℕ) (μ : PMF α) (g : α → ℝ)
@@ -831,7 +837,7 @@ private lemma one_step_random_coding [Fintype S] [Fintype X] [Fintype Xhat] [Fin
       have hexp1 : 1 - α ≤ Real.exp (-α) := by linarith [Real.add_one_le_exp (-α)]
       calc (1 - α) ^ M
           ≤ (Real.exp (-α)) ^ M := pow_le_pow_left₀ (sub_nonneg.mpr hα_le1) hexp1 M
-        _ = Real.exp ((M : ℝ) * (-α)) := (Real.exp_nat_mul (-α) M).symm
+        _ = Real.exp ((M : ℝ) * (-α)) := (Real.exp_natCast_mul M (-α)).symm
         _ = Real.exp (-(M : ℝ) * α) := by ring_nf
     linarith
   have hexp_err : ∑ C : Fin M → (Fin n → Xhat), (codePMF C).toReal * err C ≤
@@ -1041,7 +1047,7 @@ theorem sideInfoRD_direct [Fintype S] [Fintype X] [Fintype Xhat] [Finite Λ]
       linarith
     calc Real.exp (-(M n : ℝ) * α n)
         ≤ Real.exp ((n : ℝ) * (-((b - 1) / 2))) := Real.exp_le_exp.mpr harg
-      _ = (Real.exp (-((b - 1) / 2))) ^ n := Real.exp_nat_mul (-((b - 1) / 2)) n
+      _ = (Real.exp (-((b - 1) / 2))) ^ n := Real.exp_natCast_mul n (-((b - 1) / 2))
   let U : ℕ → ℝ := fun n ↦
     (1 / ((n : ℝ) + 2) + Real.sqrt (ηₙ n)) + (Real.sqrt (ηₙ n) + 2 * ηₙ n) +
       (Real.exp (-((b - 1) / 2))) ^ n

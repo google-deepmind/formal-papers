@@ -62,6 +62,8 @@ All results are proved under standard Lean axioms.
 - I. J. Schoenberg, "Remarks to Maurice Fréchet's article *Sur la définition axiomatique d'une
   classe d'espaces distanciés vectoriellement applicable sur l'espace de Hilbert*", *Annals of
   Mathematics* **36** (1935), 724–732, doi:10.2307/1968654.
+* Oleg Mushkarov, Nikolai Nikolov, *On a geometric extremum problem for convex cones*,
+  arXiv:2502.19381 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -238,7 +240,7 @@ private lemma exists_mem_vectorSpan_forall_inner_eq {n : ℕ} (s : Simplex ℝ P
   have : CompleteSpace S := FiniteDimensional.completeSpace ℝ S
   let φ : StrongDual ℝ S := (b.constr ℝ (fun _ ↦ α)).toContinuousLinearMap
   let v₀ : S := (InnerProductSpace.toDual ℝ S).symm φ
-  refine ⟨(v₀ : V), v₀.2, fun j ↦ ?_⟩
+  refine ⟨(v₀ : V), v₀.property, fun j ↦ ?_⟩
   have hbj : (b j : V) = s.points j.succ -ᵥ s.points 0 := by simp [b, u]
   rw [← hbj, ← S.coe_inner v₀ (b j), InnerProductSpace.toDual_symm_apply]
   change (b.constr ℝ (fun _ ↦ α)) (b j) = α

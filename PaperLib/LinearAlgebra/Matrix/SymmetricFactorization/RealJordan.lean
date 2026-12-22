@@ -68,6 +68,8 @@ arbitrary real square matrices:
   Section 3.4 (DOI `10.1017/cbo9781139020411`, ISBN `978-0-521-54823-6`).
 * I. Gohberg, P. Lancaster, and L. Rodman, *Indefinite Linear Algebra and Applications*,
   Birkhäuser, 2005, Chapter 12 (DOI `10.1007/b137517`).
+* Andy Wathen, *On complex eigenvalues of a real nonsymmetric matrix*, arXiv:2503.18501 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -864,7 +866,7 @@ private theorem exists_realJordanBasis_complexPair {n : ℕ} (B : Matrix (Fin n)
       (Equiv.sigmaCongr eι.symm fun idx ↦ finCongr (by simp [l, eι.apply_symm_apply]))
   let zBasis : Module.Basis (Σ i : Fin m, Fin (l i)) ℂ V_μ := c.basis.reindex e_z
   let z (i : Fin m) (k : Fin (l i)) : Fin n → ℂ := (zBasis ⟨i, k⟩ : Fin n → ℂ)
-  have hz_mem (i : Fin m) (k : Fin (l i)) : z i k ∈ V_μ := (zBasis ⟨i, k⟩).2
+  have hz_mem (i : Fin m) (k : Fin (l i)) : z i k ∈ V_μ := (zBasis ⟨i, k⟩).property
   have hz_act (i : Fin m) (k : Fin (l i)) :
       f_ℂ (z i k) = μ • z i k +
         if hk : 0 < (k : ℕ) then z i ⟨(k : ℕ) - 1, by omega⟩ else 0 := by
@@ -1068,7 +1070,7 @@ private theorem exists_realJordanBasis_complexPair {n : ℕ} (B : Matrix (Fin n)
   have hb_ind : LinearIndependent ℝ b_vec := LinearIndependent.of_comp W_real.subtype hu_ind_ambient
   have hb_span : ⊤ ≤ Submodule.span ℝ (Set.range b_vec) := by
     intro w _
-    have hw_sub : w.1 ∈ W_real := w.2
+    have hw_sub : w.val ∈ W_real := w.property
     dsimp only [W_real, realBlockSubspace] at hw_sub
     rw [Submodule.mem_comap, Submodule.restrictScalars_mem, Submodule.mem_sup] at hw_sub
     obtain ⟨v₁, hv₁, v₂, hv₂, hv₁₂⟩ := hw_sub
@@ -1077,7 +1079,7 @@ private theorem exists_realJordanBasis_complexPair {n : ℕ} (B : Matrix (Fin n)
       rw [star_star] at h
       exact h
     have hv_sum : v₁ + star v₂ ∈ V_μ := Submodule.add_mem V_μ hv₁ hv₂_star
-    have hw_re : w.1 = reVec n (v₁ + star v₂) := by
+    have hw_re : w.val = reVec n (v₁ + star v₂) := by
       have hre := congrArg (reVec n) hv₁₂
       rw [reVec_ofRealVec, map_add] at hre
       rw [map_add, reVec_star]; exact hre.symm
@@ -1088,11 +1090,11 @@ private theorem exists_realJordanBasis_complexPair {n : ℕ} (B : Matrix (Fin n)
       rw [Submodule.coe_sum] at h; exact h.symm
     let γ : (Σ i : Fin m, Fin (l i)) → ℂ := fun q ↦ zBasis.repr ⟨v₁ + star v₂, hv_sum⟩ q
     have hw_comb :
-        w.1 = ∑ q : Σ i : Fin m, Fin (l i), ((γ q).re • x q.1 q.2 + (γ q).im • y q.1 q.2) := by
+        w.val = ∑ q : Σ i : Fin m, Fin (l i), ((γ q).re • x q.1 q.2 + (γ q).im • y q.1 q.2) := by
       rw [hw_re, hexp, map_sum]
       exact Finset.sum_congr rfl fun q _ ↦ reVec_smul_complex (γ q) (zBasis q : Fin n → ℂ)
     have h_in_ambient :
-        w.1 ∈ Submodule.span ℝ (Set.range (fun q : Σ i : Fin m, Fin (2 * l i) ↦ u q.1 q.2)) := by
+        w.val ∈ Submodule.span ℝ (Set.range (fun q : Σ i : Fin m, Fin (2 * l i) ↦ u q.1 q.2)) := by
       rw [hw_comb]
       refine Submodule.sum_mem _ fun q _ ↦ Submodule.add_mem _ ?_ ?_
       · exact Submodule.smul_mem _ _ (Submodule.subset_span
@@ -1100,7 +1102,7 @@ private theorem exists_realJordanBasis_complexPair {n : ℕ} (B : Matrix (Fin n)
       · exact Submodule.smul_mem _ _ (Submodule.subset_span
           ⟨⟨q.1, pairToTwoMulEquiv (l q.1) ⟨q.2, 1⟩⟩, hu_pair_eq q.1 ⟨q.2, 1⟩⟩)
     have hmap_span :
-        w.1 ∈ Submodule.map W_real.subtype (Submodule.span ℝ (Set.range b_vec)) := by
+        w.val ∈ Submodule.map W_real.subtype (Submodule.span ℝ (Set.range b_vec)) := by
       rw [Submodule.map_span, ← Set.range_comp]; exact h_in_ambient
     rw [Submodule.mem_map] at hmap_span
     obtain ⟨w', hw', hww'⟩ := hmap_span
@@ -1187,7 +1189,7 @@ theorem exists_isSimilar_realJordanMatrix {n : ℕ} (B : Matrix (Fin n) (Fin n) 
   have hfin : {ω : RealEigenIndex | realBlockSubspace B ω ≠ ⊥}.Finite :=
     Submodule.finite_ne_bot_of_iSupIndep hindep
   let F : Finset RealEigenIndex := hfin.toFinset
-  let W : F → Submodule ℝ (Fin n → ℝ) := fun ω ↦ realBlockSubspace B ω.1
+  let W : F → Submodule ℝ (Fin n → ℝ) := fun ω ↦ realBlockSubspace B ω.val
   have hW_indep : iSupIndep W := hindep.comp Subtype.coe_injective
   have hW_top : ⨆ ω : F, W ω = ⊤ := by
     rw [eq_top_iff]
@@ -1206,7 +1208,7 @@ theorem exists_isSimilar_realJordanMatrix {n : ℕ} (B : Matrix (Fin n) (Fin n) 
         (∀ i j,
           f (b ⟨i, j⟩ : Fin n → ℝ) =
             ∑ j' : Fin (spec i).dim, (spec i).toMatrix j' j • (b ⟨i, j'⟩ : Fin n → ℝ)) :=
-    fun ω ↦ exists_realJordanBasis_subspace B ω.1
+    fun ω ↦ exists_realJordanBasis_subspace B ω.val
   let m : F → ℕ := fun ω ↦ (hsub ω).choose
   let spec_ω : ∀ ω : F, Fin (m ω) → RealJordanBlock := fun ω ↦ (hsub ω).choose_spec.choose
   let b_ω : ∀ ω : F, Module.Basis (Σ i : Fin (m ω), Fin (spec_ω ω i).dim) ℝ (W ω) :=
@@ -1254,7 +1256,7 @@ theorem exists_isSimilar_realJordanMatrix {n : ℕ} (B : Matrix (Fin n) (Fin n) 
     by_cases h : ω = ω'
     · subst h
       rw [DFinsupp.single_eq_same, (b_ω ω).repr_self, Finsupp.single_apply_left sigma_mk_injective]
-    · rw [DFinsupp.single_eq_of_ne (Ne.symm h), map_zero, Finsupp.coe_zero, Pi.zero_apply,
+    · rw [DFinsupp.single_eq_of_ne (Ne.symm h), map_zero, FunLike.coe_zero, Pi.zero_apply,
         Finsupp.single_eq_of_ne (fun heq ↦ h (congrArg Sigma.fst heq).symm)]
   have hb_eq (k : Fin p) (j : Fin (specs k).dim) :
       b (e_idx ⟨k, j⟩) = (b_ω (eΩ k).1 ⟨(eΩ k).2, j⟩ : Fin n → ℝ) := by
@@ -1276,8 +1278,8 @@ theorem exists_isSimilar_realJordanMatrix {n : ℕ} (B : Matrix (Fin n) (Fin n) 
     obtain ⟨⟨k₁, j₁⟩, rfl⟩ := e_idx.surjective x
     obtain ⟨⟨k₂, j₂⟩, rfl⟩ := e_idx.surjective y
     rw [LinearMap.toMatrix_apply, hf_act k₂ j₂, map_sum,
-      ← Finsupp.lapply_apply (R := ℝ) (e_idx ⟨k₁, j₁⟩), map_sum]
-    simp only [Finsupp.lapply_apply, map_smul, b.repr_self, smul_eq_mul]
+      ← FunLike.evalLinearMap_apply ℝ _ (e_idx ⟨k₁, j₁⟩), map_sum]
+    simp only [FunLike.evalLinearMap_apply, map_smul, b.repr_self, smul_eq_mul]
     by_cases hk : k₁ = k₂
     · subst hk
       change ∑ j' : Fin (specs k₁).dim,

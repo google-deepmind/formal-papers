@@ -50,7 +50,7 @@ namespace PaperLib.SimpleGraph
 private lemma mem_support_map_induce {V : Type*} {G : SimpleGraph V} {s : Set V}
     {u v : s} {p : (G.induce s).Walk u v} {z : V}
     (hz : z ∈ (p.map (Embedding.induce s).toHom).support) :
-    ∃ w : s, w ∈ p.support ∧ w.1 = z := by
+    ∃ w : s, w ∈ p.support ∧ w.val = z := by
   have h : (p.map (Embedding.induce s).toHom).support =
       p.support.map (Embedding.induce s).toHom := Walk.support_map _ p
   rw [h, List.mem_map] at hz
@@ -105,22 +105,22 @@ theorem ExtCycle.IsLongest.component_circumference_bound
     have : Nonempty ↥S := hH_ne
     -- Every `x : S` with `H.degree x ≤ t - 1` has at least `d = δ - t + 1` neighbors on `c`.
     have hdegC_of_Hdeg : ∀ x : ↥S, H.degree x ≤ t - 1 →
-        d ≤ (Finset.univ.filter fun k : Fin c.length ↦ G.Adj x.1 (cycleVert c k)).card := by
+        d ≤ (Finset.univ.filter fun k : Fin c.length ↦ G.Adj x.val (cycleVert c k)).card := by
       intro x hxdeg
-      let NC : Finset V := (G.neighborFinset x.1).filter fun y ↦ y ∈ c.support
-      let NH : Finset V := (G.neighborFinset x.1).filter fun y ↦ y ∉ c.support
-      have hpart : (G.neighborFinset x.1).card = NC.card + NH.card := by
-        have h1 : G.neighborFinset x.1 = NC ∪ NH := by
+      let NC : Finset V := (G.neighborFinset x.val).filter fun y ↦ y ∈ c.support
+      let NH : Finset V := (G.neighborFinset x.val).filter fun y ↦ y ∉ c.support
+      have hpart : (G.neighborFinset x.val).card = NC.card + NH.card := by
+        have h1 : G.neighborFinset x.val = NC ∪ NH := by
           ext y; by_cases hyc : y ∈ c.support <;> simp [NC, NH, hyc]
         have hdisj : Disjoint NC NH := Finset.disjoint_filter.mpr fun _ _ h1 h2 ↦ h2 h1
         rw [h1, Finset.card_union_of_disjoint hdisj]
       have hNC_eq : NC.card =
-          (Finset.univ.filter fun k : Fin c.length ↦ G.Adj x.1 (cycleVert c k)).card := by
+          (Finset.univ.filter fun k : Fin c.length ↦ G.Adj x.val (cycleVert c k)).card := by
         refine (Finset.card_bij (fun k _ ↦ cycleVert c k) ?_
           (fun _ _ _ _ h ↦ cycleVert_injective hc h) ?_).symm
         · intro k hk
           exact Finset.mem_filter.mpr
-            ⟨(G.mem_neighborFinset x.1 _).mpr (Finset.mem_filter.mp hk).2,
+            ⟨(G.mem_neighborFinset x.val _).mpr (Finset.mem_filter.mp hk).2,
               cycleVert_mem_support c k⟩
         · intro y hy
           obtain ⟨hyN, hyC⟩ := Finset.mem_filter.mp hy
@@ -136,15 +136,15 @@ theorem ExtCycle.IsLongest.component_circumference_bound
           obtain ⟨hyN, hynot⟩ := Finset.mem_filter.mp hy
           have hyc : y ∈ S := fun h ↦ hynot ((hC_verts y).mp h)
           simp only [hyc, ↓reduceDIte]
-          exact (H.mem_neighborFinset x ⟨y, hyc⟩).mpr ((G.mem_neighborFinset x.1 y).mp hyN)
+          exact (H.mem_neighborFinset x ⟨y, hyc⟩).mpr ((G.mem_neighborFinset x.val y).mp hyN)
         · intro y1 hy1 y2 hy2 heq
           have hy1c : y1 ∈ S := fun h ↦ (Finset.mem_filter.mp hy1).2 ((hC_verts y1).mp h)
           have hy2c : y2 ∈ S := fun h ↦ (Finset.mem_filter.mp hy2).2 ((hC_verts y2).mp h)
           simp only [hy1c, hy2c, ↓reduceDIte] at heq
           exact congrArg Subtype.val heq
-      have hgx : δ ≤ (G.neighborFinset x.1).card := by
+      have hgx : δ ≤ (G.neighborFinset x.val).card := by
         rw [card_neighborFinset_eq_degree]
-        exact G.minDegree_le_degree x.1
+        exact G.minDegree_le_degree x.val
       omega
     -- Dispatch on `t`: `t = 1`, `t ∈ {2, 3}`, or `t ≥ 4`.
     rw [hC_order]
@@ -158,13 +158,13 @@ theorem ExtCycle.IsLongest.component_circumference_bound
         rw [mem_neighborFinset, hH_bot] at hy
         exact hy
       have hNx_ge :
-          d ≤ (Finset.univ.filter fun k : Fin c.length ↦ G.Adj x.1 (cycleVert c k)).card :=
+          d ≤ (Finset.univ.filter fun k : Fin c.length ↦ G.Adj x.val (cycleVert c k)).card :=
         hdegC_of_Hdeg x (by omega)
       have : NeZero c.length := ⟨by omega⟩
       let Nx : Finset (ZMod c.length) :=
-        Finset.univ.filter fun p ↦ G.Adj x.1 (cycleVert c ⟨p.val, ZMod.val_lt p⟩)
+        Finset.univ.filter fun p ↦ G.Adj x.val (cycleVert c ⟨p.val, ZMod.val_lt p⟩)
       have hNx_card : Nx.card =
-          (Finset.univ.filter fun k : Fin c.length ↦ G.Adj x.1 (cycleVert c k)).card := by
+          (Finset.univ.filter fun k : Fin c.length ↦ G.Adj x.val (cycleVert c k)).card := by
         refine Finset.card_bij (fun p _ ↦ (⟨p.val, ZMod.val_lt p⟩ : Fin c.length))
           (fun p hp ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hp).2⟩)
           (fun _ _ _ _ h ↦ ZMod.val_injective c.length (congrArg Fin.val h)) ?_
@@ -180,9 +180,9 @@ theorem ExtCycle.IsLongest.component_circumference_bound
         rw [Finset.disjoint_left]
         intro q hq hq_img
         rcases Finset.mem_image.mp hq_img with ⟨p, hp, rfl⟩
-        have hpx : G.Adj (cycleVert c ⟨p.val, ZMod.val_lt p⟩) x.1 :=
+        have hpx : G.Adj (cycleVert c ⟨p.val, ZMod.val_lt p⟩) x.val :=
           (Finset.mem_filter.mp hp).2.symm
-        have hxp1 : G.Adj x.1 (cycleVert c ⟨(p + 1).val, ZMod.val_lt (p + 1)⟩) :=
+        have hxp1 : G.Adj x.val (cycleVert c ⟨(p + 1).val, ZMod.val_lt (p + 1)⟩) :=
           (Finset.mem_filter.mp hq).2
         have h1val : (1 : ZMod c.length).val = 1 := by
           rw [← Nat.cast_one, ZMod.val_natCast_of_lt (by omega)]
@@ -193,7 +193,7 @@ theorem ExtCycle.IsLongest.component_circumference_bound
             add_left_cancel (h1.symm.trans (add_zero p).symm)
           have hv := congrArg ZMod.val h2
           rw [h1val, ZMod.val_zero] at hv; omega
-        have hxnot : x.1 ∉ c.support := fun h ↦ x.2 ((hC_verts x.1).mpr h)
+        have hxnot : x.val ∉ c.support := fun h ↦ x.property ((hC_verts x.val).mpr h)
         have hgap := cycle_forward_gap_ge_of_external_path hc hc_max hp_ne hpx hxp1
           .nil Walk.IsPath.nil (by simp [hxnot])
         have hval_p1 : (p + 1).val = (p.val + 1) % c.length := by
@@ -268,7 +268,7 @@ theorem ExtCycle.IsLongest.component_circumference_bound
           degree_le_extCircumference_sub_one_of_neighbors_on_path hP
             (fun w hw ↦ by
               have := hv_max w hw; rwa [Walk.support_reverse, List.mem_reverse] at this) ht2
-        let ψfun : Fin 2 → V := fun i ↦ if i.val = 0 then u.1 else v.1
+        let ψfun : Fin 2 → V := fun i ↦ if i.val = 0 then u.val else v.val
         have hψ_inj : Function.Injective ψfun := by
           intro i j hij
           fin_cases i <;> fin_cases j
@@ -288,21 +288,21 @@ theorem ExtCycle.IsLongest.component_circumference_bound
           fin_cases i <;> fin_cases j
           · refine ⟨.nil, Walk.IsPath.nil, by simp [p], fun z hz ↦ ?_⟩
             simp only [Walk.support_nil, List.mem_singleton] at hz
-            rw [hz]; exact fun h ↦ u.2 ((hC_verts u.1).mpr h)
-          · let PG : G.Walk u.1 v.1 := P.map (Embedding.induce _).toHom
+            rw [hz]; exact fun h ↦ u.property ((hC_verts u.val).mpr h)
+          · let PG : G.Walk u.val v.val := P.map (Embedding.induce _).toHom
             have hPG_len : PG.length = P.length := Walk.length_map _ P
             refine ⟨PG, hP.map Subtype.val_injective, by simp [p, hPG_len, hP_ge], fun z hz ↦ ?_⟩
             obtain ⟨w, _, rfl⟩ := mem_support_map_induce hz
-            exact fun h ↦ w.2 ((hC_verts w.1).mpr h)
-          · let PG : G.Walk v.1 u.1 := P.reverse.map (Embedding.induce _).toHom
+            exact fun h ↦ w.property ((hC_verts w.val).mpr h)
+          · let PG : G.Walk v.val u.val := P.reverse.map (Embedding.induce _).toHom
             have hPG_len : PG.length = P.reverse.length := Walk.length_map _ P.reverse
             refine ⟨PG, hP.reverse.map Subtype.val_injective,
               by simp [p, hPG_len, Walk.length_reverse, hP_ge], fun z hz ↦ ?_⟩
             obtain ⟨w, _, rfl⟩ := mem_support_map_induce hz
-            exact fun h ↦ w.2 ((hC_verts w.1).mpr h)
+            exact fun h ↦ w.property ((hC_verts w.val).mpr h)
           · refine ⟨.nil, Walk.IsPath.nil, by simp [p], fun z hz ↦ ?_⟩
             simp only [Walk.support_nil, List.mem_singleton] at hz
-            rw [hz]; exact fun h ↦ v.2 ((hC_verts v.1).mpr h)
+            rw [hz]; exact fun h ↦ v.property ((hC_verts v.val).mpr h)
         · intro i
           fin_cases i <;> simp [p]
         · intro i j hij
@@ -332,7 +332,7 @@ theorem ExtCycle.IsLongest.component_circumference_bound
         have hDB_max : ∀ (w : ↥VBset) (c' : B.Walk w w),
             c'.IsCycle → c'.length ≤ DB.length := by
           intro w c' hc'
-          let cH : H.Walk w.1 w.1 := c'.map fB
+          let cH : H.Walk w.val w.val := c'.map fB
           have hcH : cH.IsCycle := hc'.map Subtype.val_injective
           have hle : cH.length ≤ H.extCircumference := by
             have h1 := (ExtCycle.cycle cH hcH).order_le_extCircumference
@@ -342,7 +342,7 @@ theorem ExtCycle.IsLongest.component_circumference_bound
         obtain ⟨m, hm2, h2m, φ, p, hφ_deg, hadj, hall, hpathB⟩ :=
           exists_cycle_suborder_of_isVertexConnected_two hVB_2conn hDB_cyc hDB_max (by omega)
         rw [hDB_len] at h2m hφ_deg hadj hall
-        let ψfun : Fin m → V := fun i ↦ (τ (φ i)).1
+        let ψfun : Fin m → V := fun i ↦ (τ (φ i)).val
         have hψ_inj : Function.Injective ψfun := fun i j hij ↦
           φ.injective (hτ_inj (Subtype.ext hij))
         let ψ : Fin m ↪ V := ⟨ψfun, hψ_inj⟩
@@ -369,17 +369,17 @@ theorem ExtCycle.IsLongest.component_circumference_bound
                 exact (hnd.1 p'.end_mem_support).elim
             refine ⟨.nil, Walk.IsPath.nil, by omega, fun z hz ↦ ?_⟩
             simp only [Walk.support_nil, List.mem_singleton] at hz
-            rw [hz]; exact fun h ↦ (τ (φ i)).2 ((hC_verts _).mpr h)
+            rw [hz]; exact fun h ↦ (τ (φ i)).property ((hC_verts _).mpr h)
           · obtain ⟨PB, hPB, hPBlen⟩ := hpathB i j
-            let PH : H.Walk (φ i).1 (φ j).1 := PB.map fB
+            let PH : H.Walk (φ i).val (φ j).val := PB.map fB
             have hPH_path : PH.IsPath := hPB.map Subtype.val_injective
             have hPH_len : PH.length = PB.length := Walk.length_map fB PB
             have hPH_in_VB : ∀ z ∈ PH.support, z ∈ VB := by
               intro z hz
               obtain ⟨y, _, rfl⟩ := mem_support_map_induce hz
-              exact y.2
+              exact y.property
             have hφ_ne : φ i ≠ φ j := fun h ↦ hij (φ.injective h)
-            let Q1 : H.Walk (τ (φ i)) (φ j).1 := (T (φ i)).reverse.append PH
+            let Q1 : H.Walk (τ (φ i)) (φ j).val := (T (φ i)).reverse.append PH
             have hQ1_path : Q1.IsPath := by
               rw [Walk.isPath_def, Walk.support_append, List.nodup_append]
               refine ⟨(hT_spec (φ i)).1.reverse.support_nodup, hPH_path.support_nodup.tail,
@@ -387,7 +387,7 @@ theorem ExtCycle.IsLongest.component_circumference_bound
               subst hzw
               rw [Walk.support_reverse, List.mem_reverse] at hzi
               have hzeq := (hT_spec (φ i)).2 z hzi (hPH_in_VB z (List.mem_of_mem_tail hwp))
-              have hPH_eq : PH.support = (φ i).1 :: PH.support.tail := by
+              have hPH_eq : PH.support = (φ i).val :: PH.support.tail := by
                 have h := (List.cons_head_tail (Walk.support_ne_nil PH)).symm
                 rwa [Walk.head_support] at h
               have hnd := hPH_path.support_nodup; rw [hPH_eq, List.nodup_cons] at hnd
@@ -404,7 +404,7 @@ theorem ExtCycle.IsLongest.component_circumference_bound
               · rw [Walk.support_reverse, List.mem_reverse] at hzi
                 exact List.disjoint_left.mp (hT_disj (φ i) (φ j) hφ_ne) hzi hzj
               · have hzeq := (hT_spec (φ j)).2 z hzj (hPH_in_VB z (List.mem_of_mem_tail hzp))
-                have hTj_eq : (T (φ j)).support = (φ j).1 :: (T (φ j)).support.tail := by
+                have hTj_eq : (T (φ j)).support = (φ j).val :: (T (φ j)).support.tail := by
                   have h := (List.cons_head_tail (Walk.support_ne_nil (T (φ j)))).symm
                   rwa [Walk.head_support] at h
                 have hnd := (hT_spec (φ j)).1.support_nodup; rw [hTj_eq, List.nodup_cons] at hnd
@@ -416,6 +416,6 @@ theorem ExtCycle.IsLongest.component_circumference_bound
               omega
             refine ⟨QG, hQH_path.map Subtype.val_injective, by omega, fun z hz ↦ ?_⟩
             obtain ⟨w, _, rfl⟩ := mem_support_map_induce hz
-            exact fun h ↦ w.2 ((hC_verts w.1).mpr h)
+            exact fun h ↦ w.property ((hC_verts w.val).mpr h)
 
 end PaperLib.SimpleGraph

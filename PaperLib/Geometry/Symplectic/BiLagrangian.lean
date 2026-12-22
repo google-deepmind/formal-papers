@@ -45,6 +45,9 @@ structures on symplectic manifolds:
   43–68.
 * P. Libermann, C.-M. Marle, *Symplectic Geometry and Analytical Mechanics*, Reidel, 1987,
   Chapter III.
+* Prosper Rosaire Mama Assandje, Frédéric Barbaresco, Romain Nimpa Pefoukeu, Michel Bertrand
+  Djiadeu Ngaha, Nozah Mba Frankel, *Geometric Dissipation Structures and the Koszul Form*,
+  arXiv:2609.30976 (2026) (source licensed under CC0 1.0).
 -/
 
 public section

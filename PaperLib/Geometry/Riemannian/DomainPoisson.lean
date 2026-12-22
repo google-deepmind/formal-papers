@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.Riemannian.Laplacian
 
 import PaperLib.Geometry.Riemannian.BarrierLaplacian
 import TauCeti.Analysis.PDE.MaximumPrinciple.HopfLemma
-import TauCeti.Geometry.Manifold.Riemannian.Hessian.ChainRule
 import TauCeti.Geometry.Manifold.Riemannian.MaximumPrinciple
 import TauCeti.LinearAlgebra.Matrix.Trace.Square
 import TauCeti.Topology.Connected.Basic
@@ -20,8 +19,7 @@ import TauCeti.Topology.Connected.Basic
 1. **Poisson Hierarchy & Domain Maximum / Comparison Principles**:
    `isOpen_connectedComponentIn_of_isOpen`, `IsPoissonHierarchyOn`, `IsMeanExitFunctionOn`,
    `ne_univ_of_isMeanExitFunctionOn`, `ne_univ_of_isPoissonHierarchyOn`, local invariance and
-   chain rule (`mgradient_eq_of_eventuallyEq`, `laplaceBeltrami_comp_of_contDiffAt`,
-   `laplaceBeltrami_congr_of_eventuallyEq`, `laplaceBeltrami_sub_at`), strong minimum/maximum
+   linearity (`mgradient_eq_of_eventuallyEq`, `laplaceBeltrami_sub_at`), strong minimum/maximum
    principles on preconnected open sets
    (`eq_zero_of_isPreconnected_of_nonneg_of_laplaceBeltrami_le`,
    `eq_const_of_isPreconnected_of_le_of_laplaceBeltrami_nonneg`), weak maximum principles on
@@ -38,6 +36,12 @@ import TauCeti.Topology.Connected.Basic
 3. **Non-vacuity & Sharpness Witnesses**:
    `exists_not_isMeanExitFunctionOn`, `exists_not_isPoissonHierarchyOn`,
    `not_nonpos_of_laplaceBeltrami_nonneg_univ_sphere`, and `trace_riccati_ge_tan_sharp_witness`.
+
+## References
+
+* Ari Aiolfi, Leonardo Bonorino, Jaime Ripoll, Marc Soret, Marina Ville, *A Moser/Bernstein type
+  theorem in a Lie group with a left invariant metric under a gradient decay condition*,
+  arXiv:2108.02844 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -172,7 +176,7 @@ theorem ne_univ_of_isMeanExitFunctionOn [I.Boundaryless] [CompactSpace M] [Nonem
   obtain ⟨x₀, _, hmin⟩ := isCompact_univ.exists_isMinOn Set.univ_nonempty hcont
   have hΔ : 0 ≤ laplaceBeltrami I w x₀ :=
     laplaceBeltrami_nonneg_of_isLocalMin (hcmd.contMDiffAt Filter.univ_mem)
-      (hmin.isLocalMin Filter.univ_mem)
+      BoundarylessManifold.isInteriorPoint (hmin.isLocalMin Filter.univ_mem)
   linarith [hlap x₀ (mem_univ x₀)]
 
 /-- A domain on a nonempty compact boundaryless Riemannian manifold admitting a Poisson
@@ -191,51 +195,6 @@ theorem mgradient_eq_of_eventuallyEq {I : ModelWithCorners ℝ E H}
     mgradient I f x = mgradient I g x :=
   ext_inner_right ℝ fun v ↦ by rw [inner_mgradient, inner_mgradient, hfg.mvfderiv_eq]
 
-/-- Pointwise chain rule for the Laplace–Beltrami operator: if `h : ℝ → ℝ` is `C²` at `f x` and
-`f : M → ℝ` is `C²` at `x`, then `Δ(h ∘ f)(x) = h'(f x) Δf(x) + h''(f x) ‖∇f(x)‖²`. -/
-theorem laplaceBeltrami_comp_of_contDiffAt
-    {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-    [IsManifold I 2 M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-    [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
-    {h : ℝ → ℝ} {f : M → ℝ} {x : M}
-    (hh : ContDiffAt ℝ 2 h (f x)) (hf : ContMDiffAt I 𝓘(ℝ) 2 f x) :
-    laplaceBeltrami I (h ∘ f) x =
-      deriv h (f x) * laplaceBeltrami I f x +
-        deriv (deriv h) (f x) * ‖mgradient I f x‖ ^ 2 := by
-  let b := stdOrthonormalBasis ℝ (TangentSpace I x)
-  rw [laplaceBeltrami_eq_sum_hessian I (h ∘ f) x b, laplaceBeltrami_eq_sum_hessian I f x b]
-  simp_rw [hessian_comp hh hf (b _) (b _), Finset.sum_add_distrib, ← Finset.mul_sum]
-  congr 1
-  simp_rw [mul_assoc, ← Finset.mul_sum]
-  congr 1
-  rw [← b.sum_sq_norm_inner_right (mgradient I f x)]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [← inner_mgradient (I := I) (f := f) (x := x) (b i), real_inner_comm, Real.norm_eq_abs,
-    sq_abs, sq]
-
-/-- Local congruence for `laplaceBeltrami`: if `f =ᶠ[𝓝 x] g` and both are `C²` at `x`, then
-`laplaceBeltrami I f x = laplaceBeltrami I g x`. -/
-theorem laplaceBeltrami_congr_of_eventuallyEq
-    {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-    [IsManifold I 2 M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-    [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
-    {f g : M → ℝ} {x : M} (hfg : f =ᶠ[𝓝 x] g)
-    (hf : ContMDiffAt I 𝓘(ℝ) 2 f x) (hg : ContMDiffAt I 𝓘(ℝ) 2 g x) :
-    laplaceBeltrami I f x = laplaceBeltrami I g x := by
-  have : IsManifold I (1 + 1) M := by
-    simpa only [one_add_one_eq_two] using (inferInstance : IsManifold I 2 M)
-  have hgrad_ev : mgradient I f =ᶠ[𝓝 x] mgradient I g := by
-    filter_upwards [eventually_eventually_nhds.mpr hfg] with y hy
-    rw [mgradient_def, mgradient_def, Filter.EventuallyEq.mvfderiv_eq hy]
-  have hGf : MDiffAt (T% (mgradient I f)) x :=
-    (contMDiffAt_mgradient (n := 1) hf).mdifferentiableAt (by simp)
-  have hGg : MDiffAt (T% (mgradient I g)) x :=
-    (contMDiffAt_mgradient (n := 1) hg).mdifferentiableAt (by simp)
-  have hcov :=
-    (CovariantDerivative.leviCivitaConnection I M).isCovariantDerivativeOnUniv.congr_of_eventuallyEq
-      hGf hGg Filter.univ_mem hgrad_ev
-  rw [laplaceBeltrami_def, divergence_def, laplaceBeltrami_def, divergence_def, hcov]
-
 section MaximumPrinciples
 
 variable {I : ModelWithCorners ℝ E H} [I.Boundaryless]
@@ -243,54 +202,72 @@ variable {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
+omit [I.Boundaryless] in
 /-- Pointwise linearity of the Laplace–Beltrami operator under subtraction of `C²` functions at
 `x`. -/
-theorem laplaceBeltrami_sub_at (hdim : 1 ≤ Module.finrank ℝ E)
+theorem laplaceBeltrami_sub_at (_hdim : 1 ≤ Module.finrank ℝ E)
     {f g : M → ℝ} {x : M} (hf : ContMDiffAt I 𝓘(ℝ) 2 f x) (hg : ContMDiffAt I 𝓘(ℝ) 2 g x) :
     laplaceBeltrami I (fun y ↦ f y - g y) x =
       laplaceBeltrami I f x - laplaceBeltrami I g x := by
-  obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : Module.finrank ℝ E ≠ 0)
   have heq : (fun y ↦ f y - g y) = f + (-1 : ℝ) • g := by ext z; simp [sub_eq_add_neg]
-  rw [heq, laplaceBeltrami_add_smul_of_contMDiffAt hn hf hg (-1)]; ring
+  rw [heq, laplaceBeltrami_add_of_contMDiffAt I hf (hg.const_smul (-1 : ℝ)),
+    laplaceBeltrami_smul_of_contMDiffAt I (-1) hg]
+  ring
 
 /-- **Strong minimum principle on preconnected open subsets.**
 If `U` is open and preconnected, `f` is `C^2` and nonnegative on `U` with `Δ f ≤ 0` on `U`, and
 `f` vanishes at some point of `U`, then `f = 0` throughout `U`. -/
 theorem eq_zero_of_isPreconnected_of_nonneg_of_laplaceBeltrami_le
-    (hdim : 1 ≤ Module.finrank ℝ E) {U : Set M} (hU : IsOpen U) (hconn : IsPreconnected U)
+    (_hdim : 1 ≤ Module.finrank ℝ E) {U : Set M} (hU : IsOpen U) (hconn : IsPreconnected U)
     {f : M → ℝ} (hf : ContMDiffOn I 𝓘(ℝ) 2 f U)
     (hnn : ∀ x ∈ U, 0 ≤ f x) (hlap : ∀ x ∈ U, laplaceBeltrami I f x ≤ 0)
     (hzero : ∃ x₀ ∈ U, f x₀ = 0) :
     ∀ x ∈ U, f x = 0 := by
-  obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : Module.finrank ℝ E ≠ 0)
   obtain ⟨x₀, hx₀, hf₀⟩ := hzero
   refine fun x hx ↦ (IsPreconnected.eqOn_const_of_eventually_eq hconn hx₀
     (fun y hy ↦ (hf.contMDiffAt (hU.mem_nhds hy)).continuousAt) (fun y hy hfy ↦ ?_) hx).trans hf₀
   have hfy0 : f y = 0 := hfy.trans hf₀
-  set φ := coordToEuc I hn y; set φ_inv := coordFromEuc I hn y; set z₀ := φ y
-  have hy_src : y ∈ (chartAt H y).source := mem_chart_source H y
-  have hz₀_mem : z₀ ∈ coordTarget I hn y := coordToEuc_mem_coordTarget hn hy_src
-  have hinv_z₀ : φ_inv z₀ = y := coordFromEuc_coordToEuc hn hy_src
-  have hU_pre : φ_inv ⁻¹' U ∩ coordTarget I hn y ∈ 𝓝 z₀ := Filter.inter_mem
-    (((contMDiffOn_coordFromEuc hn y).continuousOn.continuousAt
-      ((isOpen_coordTarget hn y).mem_nhds hz₀_mem)).preimage_mem_nhds
-      (by rw [show coordFromEuc I hn y z₀ = y from hinv_z₀]; exact hU.mem_nhds hy))
-    ((isOpen_coordTarget hn y).mem_nhds hz₀_mem)
+  set e := (Module.finBasis ℝ E).euclideanEquivL
+  set φ : M → EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) := fun w ↦ e (extChartAt I y w)
+  set φ_inv : EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) → M := chartInvMap (I := I) y
+  set T : Set (EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) := e.symm ⁻¹' (extChartAt I y).target
+  set z₀ := φ y
+  have hy_src : y ∈ (extChartAt I y).source := mem_extChartAt_source y
+  have hT_open : IsOpen T := by
+    have hopen_tgt : IsOpen (extChartAt I y).target := by
+      rw [extChartAt_target, I.range_eq_univ, Set.inter_univ]
+      exact (chartAt H y).open_target.preimage I.continuous_symm
+    exact hopen_tgt.preimage e.symm.continuous
+  have hz₀_mem : z₀ ∈ T := by
+    simp only [T, z₀, φ, mem_preimage, ContinuousLinearEquiv.symm_apply_apply]
+    exact mem_extChartAt_target y
+  have hinv_z₀ : φ_inv z₀ = y := chartInvMap_euclideanEquivL_extChartAt hy_src
+  have hU_pre : φ_inv ⁻¹' U ∩ T ∈ 𝓝 z₀ := Filter.inter_mem
+    (((continuousOn_chartInvMap (I := I) y (mapsTo_preimage _ _)).continuousAt
+      (hT_open.mem_nhds hz₀_mem)).preimage_mem_nhds
+      (by rw [show chartInvMap (I := I) y z₀ = y from hinv_z₀]; exact hU.mem_nhds hy))
+    (hT_open.mem_nhds hz₀_mem)
   obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.mp hU_pre
-  set K : Set (EuclideanSpace ℝ (Fin (n + 1))) := closedBall z₀ (r / 2)
+  set K : Set (EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) := closedBall z₀ (r / 2)
   have hK_sub_ball : K ⊆ ball z₀ r := closedBall_subset_ball (half_lt_self hr)
-  have hK_sub_t : K ⊆ coordTarget I hn y := fun _ hz ↦ (hball (hK_sub_ball hz)).2
+  have hK_sub_t : MapsTo e.symm K (extChartAt I y).target := fun _ hz ↦ (hball (hK_sub_ball hz)).2
   obtain ⟨lam, Λ, β, hlam, hA, htr, hb⟩ :=
-    exists_nondivergence_bounds_on_compact hn y (isCompact_closedBall z₀ (r / 2)) hK_sub_t
-  set v : EuclideanSpace ℝ (Fin (n + 1)) → ℝ := fun z ↦ -(f (φ_inv z))
+    exists_nondivergence_bounds_on_compact (I := I) y (isCompact_closedBall z₀ (r / 2)) hK_sub_t
+  set v : EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) → ℝ := fun z ↦ -(f (φ_inv z))
   have hK_nhds : K ∈ 𝓝 z₀ := closedBall_mem_nhds z₀ (half_pos hr)
   have hf_at : ContMDiffAt I 𝓘(ℝ) 2 f (φ_inv z₀) :=
     by rw [hinv_z₀]; exact hf.contMDiffAt (hU.mem_nhds hy)
+  have hφ_inv_at : ContMDiffAt 𝓘(ℝ, EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) I 2 φ_inv z₀ :=
+    ((contMDiffOn_chartInvMap (I := I) y (mapsTo_preimage _ _)).contMDiffAt
+      (hT_open.mem_nhds hz₀_mem)).of_le (by simp)
+  have hv_cd : ContDiffAt ℝ 2 v z₀ :=
+    (contMDiffAt_iff_contDiffAt.mp (hf_at.comp z₀ hφ_inv_at)).neg
   have hv_eq_ev : ∀ᶠ z in 𝓝 z₀, v z = v z₀ := by
     refine eventually_eq_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv_of_isLocalMax
-      (a := chartMetricInv I hn y) (b := chartDrift I hn y) (c := fun _ ↦ (0 : ℝ))
+      (a := fun z ↦ Riemannian.Tensor.chartInvGramMatrix (I := I) y (φ_inv z))
+      (b := chartDrift I y) (c := fun _ ↦ (0 : ℝ))
       (lam := lam) (Λ := Λ) (β := β) (γ := 1)
-      (contDiffAt_comp_coordFromEuc hn hz₀_mem hf_at).neg hlam
+      hv_cd hlam
       (Filter.eventually_of_mem hK_nhds fun z hz ξ ↦ hA z hz ξ)
       (Filter.eventually_of_mem hK_nhds fun z hz ↦ htr z hz)
       (Filter.eventually_of_mem hK_nhds fun z hz ↦ hb z hz)
@@ -301,17 +278,21 @@ theorem eq_zero_of_isPreconnected_of_nonneg_of_laplaceBeltrami_le
         have hnn_z : 0 ≤ f (φ_inv z) := hnn _ (hball (hK_sub_ball hz)).1
         simp only [v, hinv_z₀, hfy0, neg_zero]; linarith)
     have hz_U : φ_inv z ∈ U := (hball (hK_sub_ball hz)).1
+    have hz_src : φ_inv z ∈ (chartAt H y).source := by
+      rw [← extChartAt_source I y, show φ_inv z = chartInvMap (I := I) y z from rfl,
+        chartInvMap_apply]
+      exact (extChartAt I y).map_target (hK_sub_t hz)
     have hineq := hlap (φ_inv z) hz_U
-    rw [laplaceBeltrami_eq_nondivergence hn y
-      (coordFromEuc_mem_chart_source hn (hK_sub_t hz)) (hf.contMDiffAt (hU.mem_nhds hz_U)),
-      coordToEuc_coordFromEuc hn (hK_sub_t hz)] at hineq
+    rw [laplaceBeltrami_eq_nondivergence (I := I) y hz_src (hf.contMDiffAt (hU.mem_nhds hz_U)),
+      euclideanEquivL_extChartAt_chartInvMap (hK_sub_t hz)] at hineq
     rw [show v = -(f ∘ φ_inv) from rfl, sum_mul_fderiv_fderiv_add_fderiv_neg]
     dsimp only [Pi.neg_apply, Function.comp_apply]; linarith
-  have hφ_cont : ContinuousAt φ y := (contMDiffOn_coordToEuc hn y).continuousOn.continuousAt
-    ((chartAt H y).open_source.mem_nhds hy_src)
-  filter_upwards [(chartAt H y).open_source.mem_nhds hy_src,
+  have hφ_cont : ContinuousAt φ y :=
+    e.continuous.continuousAt.comp
+      ((continuousOn_extChartAt y).continuousAt (extChartAt_source_mem_nhds y))
+  filter_upwards [extChartAt_source_mem_nhds (I := I) y,
     hφ_cont.tendsto.eventually hv_eq_ev] with w hw_src hw_eq
-  simp only [v, hinv_z₀, show φ_inv (φ w) = w from coordFromEuc_coordToEuc hn hw_src,
+  simp only [v, hinv_z₀, show φ_inv (φ w) = w from chartInvMap_euclideanEquivL_extChartAt hw_src,
     neg_inj] at hw_eq
   exact hw_eq.trans hfy
 
@@ -492,8 +473,8 @@ theorem IsPoissonHierarchyOn.pos_of_mem_interior
       ((isOpen_connectedComponentIn_of_isOpen (I := I) isOpen_interior x).mem_nhds
         (mem_connectedComponentIn hx)) hC_zero
     have hΔ0 : laplaceBeltrami I (w (m + 1)) x = 0 := by
-      rw [laplaceBeltrami_congr_of_eventuallyEq hev
-        ((hw.2 (m + 1) hk).2.1.contMDiffAt (isOpen_interior.mem_nhds hx)) contMDiffAt_const,
+      rw [laplaceBeltrami_congr_of_eventuallyEq I
+        ((hw.2 (m + 1) hk).2.1.contMDiffAt (isOpen_interior.mem_nhds hx)) hev,
         laplaceBeltrami_const]
     have hl := (hw.2 (m + 1) hk).2.2.1 x hx; rw [hΔ0, zero_add, Nat.add_sub_cancel] at hl
     nlinarith [mul_pos (Nat.cast_pos.mpr (Nat.succ_pos m)) (hprev_pos x hx)]

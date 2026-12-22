@@ -628,10 +628,10 @@ private def finitarySubMulAction {L : Language.{u, v}} [L.IsRelational] {V : Typ
     {K : Set (RelationalConfiguration L V)} (hKinv : IsomorphismInvariant K) :
     MulAction (Equiv.Perm.finitary V) K where
   smul g x :=
-    ⟨(g : Equiv.Perm V) • x.1,
-      isomorphismInvariant_iff.mp hKinv (isoSetoid_perm_smul (g : Equiv.Perm V) x.1) x.2⟩
-  one_smul x := Subtype.ext (one_smul (Equiv.Perm V) x.1)
-  mul_smul g h x := Subtype.ext (mul_smul (g : Equiv.Perm V) (h : Equiv.Perm V) x.1)
+    ⟨(g : Equiv.Perm V) • x.val,
+      isomorphismInvariant_iff.mp hKinv (isoSetoid_perm_smul (g : Equiv.Perm V) x.val) x.property⟩
+  one_smul x := Subtype.ext (one_smul (Equiv.Perm V) x.val)
+  mul_smul g h x := Subtype.ext (mul_smul (g : Equiv.Perm V) (h : Equiv.Perm V) x.val)
 
 /-- **Generic ergodicity from a dense finitary orbit.** Let `K` be an isomorphism-invariant set of
 configurations on a countable carrier `V` containing a configuration whose
@@ -642,17 +642,17 @@ theorem isMeagre_or_mem_residual_of_finitary_dense {L : Language.{u, v}} [L.IsRe
     (hKinv : IsomorphismInvariant K)
     (hdense : ∃ c ∈ K, K ⊆ closure (MulAction.orbit (Equiv.Perm.finitary V) c))
     {B : Set K} (hB : BaireMeasurableSet B)
-    (hBinv : ∀ ⦃x y : K⦄, isoSetoid L V x.1 y.1 → x ∈ B → y ∈ B) :
+    (hBinv : ∀ ⦃x y : K⦄, isoSetoid L V x.val y.val → x ∈ B → y ∈ B) :
     IsMeagre B ∨ B ∈ residual K := by
   let _ : MulAction (Equiv.Perm.finitary V) K := finitarySubMulAction hKinv
   have : ContinuousConstSMul (Equiv.Perm.finitary V) K :=
     ⟨fun g ↦ Continuous.subtype_mk
-      ((continuous_const_smul (g : Equiv.Perm V)).comp continuous_subtype_val) _⟩
+      ((continuous_const_smul (g : Equiv.Perm V)).comp continuous_subtypeVal) _⟩
   obtain ⟨c, hc, hc_dense⟩ := hdense
   let x₀ : K := ⟨c, hc⟩
   have hcoe (g : Equiv.Perm.finitary V) (x : K) :
-      ((g • x : K) : RelationalConfiguration L V) = g • x.1 :=
-    (Submonoid.smul_def g x.1).symm
+      ((g • x : K) : RelationalConfiguration L V) = g • x.val :=
+    (Submonoid.smul_def g x.val).symm
   have himg : Subtype.val '' MulAction.orbit (Equiv.Perm.finitary V) x₀ =
       MulAction.orbit (Equiv.Perm.finitary V) c := by
     ext z
@@ -664,15 +664,15 @@ theorem isMeagre_or_mem_residual_of_finitary_dense {L : Language.{u, v}} [L.IsRe
       exact ⟨g • x₀, ⟨g, rfl⟩, hcoe g x₀⟩
   have horb_dense : Dense (MulAction.orbit (Equiv.Perm.finitary V) x₀) := fun y ↦ by
     rw [Topology.IsInducing.subtypeVal.closure_eq_preimage_closure_image, himg]
-    exact hc_dense y.2
+    exact hc_dense y.property
   have : MulAction.IsTopologicallyTransitive (Equiv.Perm.finitary V) K :=
     isTopologicallyTransitive_of_dense_orbit horb_dense
   apply MulAction.isMeagre_or_mem_residual_of_orbitRel_invariant (G := Equiv.Perm.finitary V) hB
   refine (subset_preimage_image _ _).antisymm' ?_
   rintro y ⟨x, hxB, hxy⟩
   obtain ⟨g, hg⟩ := MulAction.orbitRel_apply.mp (Quotient.exact hxy)
-  have hval : (g : Equiv.Perm V) • y.1 = x.1 := congrArg Subtype.val hg
-  have hiso : isoSetoid L V x.1 y.1 :=
+  have hval : (g : Equiv.Perm V) • y.val = x.val := congrArg Subtype.val hg
+  have hiso : isoSetoid L V x.val y.val :=
     (isoSetoid L V).symm (isoSetoid_iff_exists_perm_smul_eq.mpr ⟨(g : Equiv.Perm V), hval⟩)
   exact hBinv hiso hxB
 
@@ -685,9 +685,9 @@ theorem isMeagre_or_mem_residual_isoClass_on {L : Language.{u, v}} [L.IsRelation
     {K : Set (RelationalConfiguration L V)} (hKinv : IsomorphismInvariant K)
     (hdense : ∃ c ∈ K, K ⊆ closure (MulAction.orbit (Equiv.Perm.finitary V) c))
     (d : RelationalConfiguration L V) :
-    IsMeagre {x : K | isoSetoid L V d x.1} ∨ {x : K | isoSetoid L V d x.1} ∈ residual K := by
-  have hmeas : MeasurableSet {x : K | isoSetoid L V d x.1} :=
-    (measurableSet_setOf_isoSetoid_left d).preimage measurable_subtype_coe
+    IsMeagre {x : K | isoSetoid L V d x.val} ∨ {x : K | isoSetoid L V d x.val} ∈ residual K := by
+  have hmeas : MeasurableSet {x : K | isoSetoid L V d x.val} :=
+    (measurableSet_setOf_isoSetoid_left d).preimage measurable_subtypeVal
   exact isMeagre_or_mem_residual_of_finitary_dense hKinv hdense hmeas.baireMeasurableSet
     fun _ _ hxy hdx ↦ (isoSetoid L V).trans hdx hxy
 
@@ -697,8 +697,8 @@ relational language `L` and carrier `V`), at most one isomorphism class has come
 theorem isoSetoid_of_mem_residual_on {L : Language.{u, v}} [L.IsRelational] {V : Type w}
     {K : Set (RelationalConfiguration L V)} (hK : IsClosed K) (hne : K.Nonempty)
     {d₁ d₂ : RelationalConfiguration L V}
-    (h₁ : {x : K | isoSetoid L V d₁ x.1} ∈ residual K)
-    (h₂ : {x : K | isoSetoid L V d₂ x.1} ∈ residual K) :
+    (h₁ : {x : K | isoSetoid L V d₁ x.val} ∈ residual K)
+    (h₂ : {x : K | isoSetoid L V d₂ x.val} ∈ residual K) :
     isoSetoid L V d₁ d₂ := by
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK.isCompact
   have : Nonempty K := hne.to_subtype
@@ -714,14 +714,14 @@ theorem not_countablySeparated_quotient_comap_isoSetoid_of_forall_isMeagre_on
     {V : Type w} [Countable V] {K : Set (RelationalConfiguration L V)}
     (hK : IsClosed K) (hKinv : IsomorphismInvariant K) (hne : K.Nonempty)
     (hdense : ∃ c ∈ K, K ⊆ closure (MulAction.orbit (Equiv.Perm.finitary V) c))
-    (hmeagre : ∀ d ∈ K, IsMeagre {x : K | isoSetoid L V d x.1}) :
+    (hmeagre : ∀ d ∈ K, IsMeagre {x : K | isoSetoid L V d x.val}) :
     ¬ MeasurableSpace.CountablySeparated
       (Quotient ((isoSetoid L V).comap (Subtype.val : K → _))) := by
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK.isCompact
   have : Nonempty K := hne.to_subtype
   let E : Setoid K := (isoSetoid L V).comap Subtype.val
   refine E.not_countablySeparated_quotient_of_isMeagre_or_mem_residual
-    (fun x ↦ hmeagre x.1 x.2) fun s hs ↦ ?_
+    (fun x ↦ hmeagre x.val x.property) fun s hs ↦ ?_
   exact isMeagre_or_mem_residual_of_finitary_dense hKinv hdense
     (measurableSet_quotient.mp hs).baireMeasurableSet
     fun x y hxy hx ↦ by
@@ -736,7 +736,7 @@ theorem not_isSmooth_comap_isoSetoid_of_forall_isMeagre_on
     {V : Type w} [Countable V] {K : Set (RelationalConfiguration L V)}
     (hK : IsClosed K) (hKinv : IsomorphismInvariant K) (hne : K.Nonempty)
     (hdense : ∃ c ∈ K, K ⊆ closure (MulAction.orbit (Equiv.Perm.finitary V) c))
-    (hmeagre : ∀ d ∈ K, IsMeagre {x : K | isoSetoid L V d x.1}) :
+    (hmeagre : ∀ d ∈ K, IsMeagre {x : K | isoSetoid L V d x.val}) :
     ¬ ((isoSetoid L V).comap (Subtype.val : K → _)).IsSmooth :=
   Setoid.isSmooth_iff_countablySeparated.not.mpr
     (not_countablySeparated_quotient_comap_isoSetoid_of_forall_isMeagre_on
@@ -751,11 +751,11 @@ theorem not_isSmooth_isoSetoid_of_forall_isMeagre_on
     {V : Type w} [Countable V] {K : Set (RelationalConfiguration L V)}
     (hK : IsClosed K) (hKinv : IsomorphismInvariant K) (hne : K.Nonempty)
     (hdense : ∃ c ∈ K, K ⊆ closure (MulAction.orbit (Equiv.Perm.finitary V) c))
-    (hmeagre : ∀ d ∈ K, IsMeagre {x : K | isoSetoid L V d x.1}) :
+    (hmeagre : ∀ d ∈ K, IsMeagre {x : K | isoSetoid L V d x.val}) :
     ¬ (isoSetoid L V).IsSmooth :=
   fun hsmooth ↦
     not_isSmooth_comap_isoSetoid_of_forall_isMeagre_on hK hKinv hne hdense hmeagre
-      ((Setoid.borelReducible_comap measurable_subtype_coe (isoSetoid L V)).isSmooth hsmooth)
+      ((Setoid.borelReducible_comap measurable_subtypeVal (isoSetoid L V)).isSmooth hsmooth)
 
 end GenericErgodicity
 
@@ -786,7 +786,7 @@ theorem isSmooth_comap_isoSetoid_of_countable_quotient {L : Language.{u, v}} [L.
     [Countable (Quotient ((isoSetoid L V).comap (Subtype.val : K → _)))] :
     ((isoSetoid L V).comap (Subtype.val : K → _)).IsSmooth :=
   Setoid.isSmooth_of_countable_quotient fun x ↦
-    (measurableSet_setOf_isoSetoid_left x.1).preimage measurable_subtype_coe
+    (measurableSet_setOf_isoSetoid_left x.val).preimage measurable_subtypeVal
 
 /-- Under the hypotheses of `isSmooth_comap_isoSetoid_of_countable_quotient`, the restricted
 quotient `Quotient ((isoSetoid L V).comap Subtype.val)` is countably separated. -/

@@ -8,7 +8,9 @@ public import TauCeti.Probability.Distributions.Uniform.Sphere.Basic
 
 import PaperLib.Geometry.Sphere.CapVolume
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import TauCeti.Probability.Density
+import Mathlib.Probability.HasLaw
+import Mathlib.Probability.Density
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Probability.Distributions.Beta.Symmetric
 import TauCeti.Probability.Distributions.Uniform.Sphere.Coordinate
 
@@ -48,6 +50,11 @@ probability measure on `Metric.sphere (0 : E) 1` yields Rankin's finite-dimensio
   `Metric.not_disjoint_closedSphericalCap_ortho_euclideanFinThree`,
   `Metric.not_disjoint_openSphericalCap_ortho_euclideanFinThree`: cross-polytope `2 * d`-cap
   packing, linear lower bound, and `α = π / 4` / `α > π / 4` threshold sharpness witnesses.
+
+## References
+
+* Miroslav Marinov, *Exponentially sized pointsets with angles less than 61 degrees*,
+  arXiv:2110.02415 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -415,7 +422,8 @@ theorem integral_max_inner_sub_uniformSphereMeasure {E : Type*} [NormedAddCommGr
       · simp [centeredBetaDensity, hz_1]
   rw [hcomm, ← integral_map hmeas_in.aemeasurable hmeas_g.aestronglyMeasurable, hlaw,
     betaMeasure_map_centered_eq_withDensity_centeredBetaDensity a,
-    TauCeti.Probability.integral_withDensity_ofReal (measurable_centeredBetaDensity a).aemeasurable
+    TauCeti.MeasureTheory.integral_withDensity_ofReal
+      (measurable_centeredBetaDensity a).aemeasurable
       (Filter.Eventually.of_forall (centeredBetaDensity_nonneg ha_pos))]
   simp only [hpoint]
   rw [integral_indicator measurableSet_Ioo, integral_const_mul, ← integral_Ioc_eq_integral_Ioo,
@@ -435,7 +443,7 @@ theorem rankinWeightIntegral_pos {d : ℕ} (hd : 2 ≤ d) {t₀ : ℝ} (ht₀ : 
   have : IsProbabilityMeasure ((ProbabilityTheory.betaMeasure a a).map (fun x ↦ -1 + 2 * x)) :=
     (Measure.isProbabilityMeasure_map_iff (by fun_prop)).mpr inferInstance
   have hρ_int : Integrable (centeredBetaDensity a) volume :=
-    TauCeti.Probability.integrable_of_eq_withDensity
+    TauCeti.MeasureTheory.integrable_of_eq_withDensity
       (betaMeasure_map_centered_eq_withDensity_centeredBetaDensity a)
       (measurable_centeredBetaDensity a).aemeasurable
       (Filter.Eventually.of_forall (centeredBetaDensity_nonneg ha_pos))
@@ -823,7 +831,7 @@ private lemma one_add_mul_exp_neg_le {x : ℝ} (hx : 1 ≤ x) :
   have h1 : 1 + x / 3 ≤ Real.exp (x / 3) := by linarith [Real.add_one_le_exp (x / 3)]
   have h2 : (1 + x / 3) ^ 3 ≤ Real.exp x := by
     have hexp : Real.exp x = Real.exp (x / 3) ^ 3 := by
-      rw [← Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul]
       congr 1
       ring
     rw [hexp]

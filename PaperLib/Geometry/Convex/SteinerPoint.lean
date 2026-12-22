@@ -84,6 +84,11 @@ spaces, building on `PaperLib.Geometry.Convex.SupportFunction` and
   `ConvexBody.inscribedRadiusAt_nonneg_of_mem`,
   `ConvexBody.inscribedRadiusAt_eq_inf'_of_polyhedron`, `ConvexBody.abs_inscribedRadiusAt_sub_le`,
   `ConvexBody.abs_inscribedRadiusAt_steinerPoint_sub_le`.
+
+## References
+
+* Devansh R. Agrawal, Haejoon Lee, Dimitra Panagou, *Reformulations of Quadratic Programs for
+  Lipschitz Continuity*, arXiv:2508.18530 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -813,7 +818,7 @@ private lemma bddBelow_inscribedRadiusAt_image (C : ConvexBody E) (p : E) :
   obtain ⟨u₀, hu₀⟩ := C.nonempty
   refine ⟨-‖u₀ - p‖, ?_⟩
   rintro _ ⟨v, -, rfl⟩
-  have hv : ‖(v : E)‖ = 1 := mem_sphere_zero_iff_norm.mp v.2
+  have hv : ‖(v : E)‖ = 1 := mem_sphere_zero_iff_norm.mp v.property
   have h1 : ⟪u₀, (v : E)⟫ ≤ C.innerSupportFun v := C.inner_le_innerSupportFun v hu₀
   have h2 : -‖u₀ - p‖ ≤ ⟪u₀ - p, (v : E)⟫ := by
     have := abs_real_inner_le_norm (u₀ - p) (v : E)
@@ -833,7 +838,7 @@ private lemma le_inscribedRadiusAt_of_closedBall_subset [Nontrivial E] {C : Conv
   rw [inscribedRadiusAt_def]
   refine le_csInf himg_ne ?_
   rintro _ ⟨v, -, rfl⟩
-  have hv : ‖(v : E)‖ = 1 := mem_sphere_zero_iff_norm.mp v.2
+  have hv : ‖(v : E)‖ = 1 := mem_sphere_zero_iff_norm.mp v.property
   have hx_mem : p + ρ • (v : E) ∈ Metric.closedBall p ρ := by
     rw [Metric.mem_closedBall, dist_eq_norm, add_sub_cancel_left, norm_smul,
       Real.norm_of_nonneg hρ, hv, mul_one]
@@ -870,7 +875,7 @@ theorem abs_inscribedRadiusAt_sub_le (C₁ C₂ : ConvexBody E) (p₁ p₂ : E) 
         rw [B.inscribedRadiusAt_def]
         refine le_csInf himg_ne ?_
         rintro _ ⟨v, -, rfl⟩
-        have hv : ‖(v : E)‖ = 1 := mem_sphere_zero_iff_norm.mp v.2
+        have hv : ‖(v : E)‖ = 1 := mem_sphere_zero_iff_norm.mp v.property
         have hA_le : A.inscribedRadiusAt q₁ ≤ A.innerSupportFun v - ⟪(v : E), q₁⟫ := by
           rw [A.inscribedRadiusAt_def]
           exact csInf_le (bddBelow_inscribedRadiusAt_image A q₁) ⟨v, mem_univ _, rfl⟩
@@ -886,7 +891,7 @@ theorem abs_inscribedRadiusAt_sub_le (C₁ C₂ : ConvexBody E) (p₁ p₂ : E) 
   · rw [not_nontrivial_iff_subsingleton] at hE
     have : IsEmpty (Metric.sphere (0 : E) 1) :=
       ⟨fun v ↦ by
-        have h1 : ‖(v : E)‖ = 1 := mem_sphere_zero_iff_norm.mp v.2
+        have h1 : ‖(v : E)‖ = 1 := mem_sphere_zero_iff_norm.mp v.property
         have h0 : (v : E) = 0 := Subsingleton.elim _ _
         simp [h0] at h1⟩
     have h1 : C₁.inscribedRadiusAt p₁ = 0 := by
@@ -971,7 +976,7 @@ theorem closedBall_subset_iff_le_inscribedRadiusAt {C : ConvexBody E} {p : E} {�
     have h3 : ‖w‖⁻¹ * ⟪w, u₀⟫ < ‖w‖⁻¹ * ⟪w, x⟫ :=
       mul_lt_mul_of_pos_left (h1.trans h2) (inv_pos.mpr hw_pos)
     simpa [v, ← hsup_eq, inner_smul_left, inner_smul_right, real_inner_comm] using h3
-  have hv_norm : ‖(v : E)‖ = 1 := mem_sphere_zero_iff_norm.mp v.2
+  have hv_norm : ‖(v : E)‖ = 1 := mem_sphere_zero_iff_norm.mp v.property
   have hrho_le : ρ ≤ C.innerSupportFun v - ⟪(v : E), p⟫ := by
     refine hle.trans ?_
     rw [inscribedRadiusAt_def]
@@ -1011,7 +1016,7 @@ theorem inscribedRadiusAt_closedBall (c : E) {r : ℝ} (hr : 0 ≤ r) :
     rw [inscribedRadiusAt_def]
     exact csInf_le (bddBelow_inscribedRadiusAt_image (ConvexBody.closedBall c _ hr) c)
       ⟨v, mem_univ _, rfl⟩
-  have hv_norm : ‖(v : E)‖ = 1 := mem_sphere_zero_iff_norm.mp v.2
+  have hv_norm : ‖(v : E)‖ = 1 := mem_sphere_zero_iff_norm.mp v.property
   have hsup : (ConvexBody.closedBall c _ hr).innerSupportFun v = ⟪(v : E), c⟫ + r := by
     rw [innerSupportFun_eq_supportFun_toDual, supportFun_closedBall,
       InnerProductSpace.toDual_apply_apply, LinearIsometryEquiv.norm_map, hv_norm, mul_one]

@@ -47,6 +47,12 @@ depth bounds, and Kantorovich–Rubinstein Wasserstein duality over $\mathrm{GS}
   `GroupSortNetwork.wassersteinEDist_one_eq_iSup_abs_groupSort2`,
   `GroupSortNetwork.wassersteinEDist_one_toReal_eq_sSup_groupSort2`,
   `GroupSortNetwork.wassersteinEDist_one_toReal_eq_sSup_abs_groupSort2`.
+
+## References
+
+* Benjamin Bobbia, Matthias Picard, *Active Learning for Regression based on Wasserstein
+  distance and GroupSort Neural Networks*, arXiv:2403.15108 (2024) (source licensed under CC0
+  1.0).
 -/
 
 public section
@@ -80,77 +86,77 @@ private lemma maxRowL1Norm_submatrix_cast_le_one {m n₁ n₂ : ℕ} (h : n₂ =
 
 private lemma maxRowL1Norm_indicator_le_one {m n : ℕ} (f : Fin m → ℕ) :
     Matrix.maxRowL1Norm
-      (Matrix.of fun (i : Fin m) (j : Fin n) ↦ if j.1 = f i then (1 : ℝ) else 0) ≤ 1 := by
+      (Matrix.of fun (i : Fin m) (j : Fin n) ↦ if j.val = f i then (1 : ℝ) else 0) ≤ 1 := by
   rw [Matrix.maxRowL1Norm_le_iff]
   refine ⟨zero_le_one, fun i ↦ ?_⟩
   rw [Matrix.rowL1Norm_def]
   by_cases h : f i < n
   · let k : Fin n := ⟨f i, h⟩
     have heq :
-        (∑ j : Fin n, ‖Matrix.of (fun i j ↦ if j.1 = f i then (1 : ℝ) else 0) i j‖) =
+        (∑ j : Fin n, ‖Matrix.of (fun i j ↦ if j.val = f i then (1 : ℝ) else 0) i j‖) =
           ∑ j : Fin n, if j = k then (1 : ℝ) else 0 := by
       refine Finset.sum_congr rfl fun j _ ↦ ?_
       simp only [Matrix.of_apply]
       by_cases hjk : j = k
       · subst hjk; simp [k]
-      · have hjne : j.1 ≠ f i := fun hval ↦ hjk (Fin.ext hval); simp [hjk, hjne]
+      · have hjne : j.val ≠ f i := fun hval ↦ hjk (Fin.ext hval); simp [hjk, hjne]
     rw [heq, Finset.sum_ite_eq']; simp
   · have hzero :
-        (∑ j : Fin n, ‖Matrix.of (fun i j ↦ if j.1 = f i then (1 : ℝ) else 0) i j‖) = 0 :=
-      Finset.sum_eq_zero fun j _ ↦ by simp [show j.1 ≠ f i from fun hval ↦ h (hval ▸ j.2)]
+        (∑ j : Fin n, ‖Matrix.of (fun i j ↦ if j.val = f i then (1 : ℝ) else 0) i j‖) = 0 :=
+      Finset.sum_eq_zero fun j _ ↦ by simp [show j.val ≠ f i from fun hval ↦ h (hval ▸ j.isLt)]
     rw [hzero]; exact zero_le_one
 
 private lemma mulVec_indicator_eq {m n : ℕ} (f : Fin m → ℕ) (x : Fin n → ℝ)
     (i : Fin m) (hi : f i < n) :
-    (Matrix.of (fun (r : Fin m) (j : Fin n) ↦ if j.1 = f r then (1 : ℝ) else 0) *ᵥ x) i =
+    (Matrix.of (fun (r : Fin m) (j : Fin n) ↦ if j.val = f r then (1 : ℝ) else 0) *ᵥ x) i =
       x ⟨f i, hi⟩ := by
   let k : Fin n := ⟨f i, hi⟩
   have hsum :
-      (Matrix.of (fun (r : Fin m) (j : Fin n) ↦ if j.1 = f r then (1 : ℝ) else 0) *ᵥ x) i =
+      (Matrix.of (fun (r : Fin m) (j : Fin n) ↦ if j.val = f r then (1 : ℝ) else 0) *ᵥ x) i =
         ∑ j : Fin n, if j = k then x j else 0 := by
     rw [Matrix.mulVec, dotProduct]
     refine Finset.sum_congr rfl fun j _ ↦ ?_; simp only [Matrix.of_apply]
     by_cases hjk : j = k
     · subst hjk; simp [k]
-    · have hjne : j.1 ≠ f i := fun hval ↦ hjk (Fin.ext hval); simp [hjk, hjne]
+    · have hjne : j.val ≠ f i := fun hval ↦ hjk (Fin.ext hval); simp [hjk, hjne]
   rw [hsum, Finset.sum_ite_eq']; simp [k]
 
 /-- Matrix selecting the even coordinates `2 * p` from a vector of length `2 * m`. -/
 def evenSelectMatrix (m : ℕ) : Matrix (Fin m) (Fin (2 * m)) ℝ :=
-  Matrix.of fun p j ↦ if j.1 = 2 * p.1 then 1 else 0
+  Matrix.of fun p j ↦ if j.val = 2 * p.val then 1 else 0
 
 @[simp] theorem evenSelectMatrix_apply (m : ℕ) (p : Fin m) (j : Fin (2 * m)) :
-    evenSelectMatrix m p j = if j.1 = 2 * p.1 then 1 else 0 := by rfl
+    evenSelectMatrix m p j = if j.val = 2 * p.val then 1 else 0 := by rfl
 
 theorem evenSelectMatrix_mulVec (m : ℕ) (x : Fin (2 * m) → ℝ) (p : Fin m) :
-    (evenSelectMatrix m *ᵥ x) p = x ⟨2 * p.1, by have := p.2; omega⟩ :=
-  mulVec_indicator_eq (fun q : Fin m ↦ 2 * q.1) x p (by have := p.2; omega)
+    (evenSelectMatrix m *ᵥ x) p = x ⟨2 * p.val, by have := p.isLt; omega⟩ :=
+  mulVec_indicator_eq (fun q : Fin m ↦ 2 * q.val) x p (by have := p.isLt; omega)
 
 theorem maxRowL1Norm_evenSelectMatrix_le (m : ℕ) :
     Matrix.maxRowL1Norm (evenSelectMatrix m) ≤ 1 :=
-  maxRowL1Norm_indicator_le_one (fun p : Fin m ↦ 2 * p.1)
+  maxRowL1Norm_indicator_le_one (fun p : Fin m ↦ 2 * p.val)
 
 /-- Matrix selecting the odd coordinates `2 * p + 1` from a vector of length `2 * m`. -/
 def oddSelectMatrix (m : ℕ) : Matrix (Fin m) (Fin (2 * m)) ℝ :=
-  Matrix.of fun p j ↦ if j.1 = 2 * p.1 + 1 then 1 else 0
+  Matrix.of fun p j ↦ if j.val = 2 * p.val + 1 then 1 else 0
 
 @[simp] theorem oddSelectMatrix_apply (m : ℕ) (p : Fin m) (j : Fin (2 * m)) :
-    oddSelectMatrix m p j = if j.1 = 2 * p.1 + 1 then 1 else 0 := by rfl
+    oddSelectMatrix m p j = if j.val = 2 * p.val + 1 then 1 else 0 := by rfl
 
 theorem oddSelectMatrix_mulVec (m : ℕ) (x : Fin (2 * m) → ℝ) (p : Fin m) :
-    (oddSelectMatrix m *ᵥ x) p = x ⟨2 * p.1 + 1, by have := p.2; omega⟩ :=
-  mulVec_indicator_eq (fun q : Fin m ↦ 2 * q.1 + 1) x p (by have := p.2; omega)
+    (oddSelectMatrix m *ᵥ x) p = x ⟨2 * p.val + 1, by have := p.isLt; omega⟩ :=
+  mulVec_indicator_eq (fun q : Fin m ↦ 2 * q.val + 1) x p (by have := p.isLt; omega)
 
 theorem maxRowL1Norm_oddSelectMatrix_le (m : ℕ) :
     Matrix.maxRowL1Norm (oddSelectMatrix m) ≤ 1 :=
-  maxRowL1Norm_indicator_le_one (fun p : Fin m ↦ 2 * p.1 + 1)
+  maxRowL1Norm_indicator_le_one (fun p : Fin m ↦ 2 * p.val + 1)
 
 /-- Row matrix selecting coordinate `0` from a vector of length `2 * m`. -/
 def pickEvenZero (m : ℕ) : Matrix (Fin 1) (Fin (2 * m)) ℝ :=
-  Matrix.of fun _ j ↦ if j.1 = 0 then 1 else 0
+  Matrix.of fun _ j ↦ if j.val = 0 then 1 else 0
 
 @[simp] theorem pickEvenZero_apply (m : ℕ) (i : Fin 1) (j : Fin (2 * m)) :
-    pickEvenZero m i j = if j.1 = 0 then 1 else 0 := by rfl
+    pickEvenZero m i j = if j.val = 0 then 1 else 0 := by rfl
 
 theorem pickEvenZero_mulVec {m : ℕ} (hm : 0 < m) (x : Fin (2 * m) → ℝ) :
     (pickEvenZero m *ᵥ x) 0 = x ⟨0, by omega⟩ :=
@@ -161,10 +167,10 @@ theorem maxRowL1Norm_pickEvenZero_le (m : ℕ) : Matrix.maxRowL1Norm (pickEvenZe
 
 /-- Row matrix selecting coordinate `1` from a vector of length `2 * m`. -/
 def pickOddZero (m : ℕ) : Matrix (Fin 1) (Fin (2 * m)) ℝ :=
-  Matrix.of fun _ j ↦ if j.1 = 1 then 1 else 0
+  Matrix.of fun _ j ↦ if j.val = 1 then 1 else 0
 
 @[simp] theorem pickOddZero_apply (m : ℕ) (i : Fin 1) (j : Fin (2 * m)) :
-    pickOddZero m i j = if j.1 = 1 then 1 else 0 := by rfl
+    pickOddZero m i j = if j.val = 1 then 1 else 0 := by rfl
 
 theorem pickOddZero_mulVec {m : ℕ} (hm : 0 < m) (x : Fin (2 * m) → ℝ) :
     (pickOddZero m *ᵥ x) 0 = x ⟨1, by omega⟩ :=
@@ -174,25 +180,26 @@ theorem maxRowL1Norm_pickOddZero_le (m : ℕ) : Matrix.maxRowL1Norm (pickOddZero
   maxRowL1Norm_indicator_le_one (fun _ : Fin 1 ↦ 1)
 
 private lemma block_idx_lt {a b : ℕ} (i : Fin (2 ^ b)) (r : Fin (2 ^ a)) :
-    i.1 * 2 ^ a + r.1 < 2 ^ (a + b) := by
-  calc i.1 * 2 ^ a + r.1 < i.1 * 2 ^ a + 2 ^ a := Nat.add_lt_add_left r.2 _
-    _ = (i.1 + 1) * 2 ^ a := (Nat.succ_mul i.1 _).symm
-    _ ≤ 2 ^ b * 2 ^ a := Nat.mul_le_mul_right _ i.2
+    i.val * 2 ^ a + r.val < 2 ^ (a + b) := by
+  calc i.val * 2 ^ a + r.val < i.val * 2 ^ a + 2 ^ a := Nat.add_lt_add_left r.isLt _
+    _ = (i.val + 1) * 2 ^ a := (Nat.succ_mul i.val _).symm
+    _ ≤ 2 ^ b * 2 ^ a := Nat.mul_le_mul_right _ i.isLt
     _ = 2 ^ (a + b) := by ring
 
 private lemma odd_block_idx_lt {a b : ℕ} (i : Fin (2 ^ b)) (r : Fin (2 ^ a)) :
-    2 * (i.1 * 2 ^ a + r.1) + 1 < 2 * 2 ^ (a + b) := by have := block_idx_lt i r; omega
+    2 * (i.val * 2 ^ a + r.val) + 1 < 2 * 2 ^ (a + b) := by have := block_idx_lt i r; omega
 
-private lemma two_mul_fin_lt_pow {k : ℕ} (s : Fin (2 ^ k)) : 2 * s.1 < 2 ^ (k + 1) := by
-  calc 2 * s.1 < 2 * 2 ^ k := by omega
+private lemma two_mul_fin_lt_pow {k : ℕ} (s : Fin (2 ^ k)) : 2 * s.val < 2 ^ (k + 1) := by
+  calc 2 * s.val < 2 * 2 ^ k := by omega
     _ = 2 ^ (k + 1) := by ring
 
-private lemma two_mul_add_one_fin_lt_pow {k : ℕ} (s : Fin (2 ^ k)) : 2 * s.1 + 1 < 2 ^ (k + 1) := by
-  calc 2 * s.1 + 1 < 2 * 2 ^ k := by omega
+private lemma two_mul_add_one_fin_lt_pow {k : ℕ} (s : Fin (2 ^ k)) : 2 * s.val + 1 < 2 ^ (k +
+    1) := by
+  calc 2 * s.val + 1 < 2 * 2 ^ k := by omega
     _ = 2 ^ (k + 1) := by ring
 
 private lemma block_add_lt_two_mul {a b : ℕ} (i : Fin (2 ^ b)) (r : Fin (2 ^ (a + 1))) :
-    i.1 * 2 ^ (a + 1) + r.1 < 2 * 2 ^ (a + b) := lt_of_lt_of_eq (block_idx_lt i r) (by ring)
+    i.val * 2 ^ (a + 1) + r.val < 2 * 2 ^ (a + b) := lt_of_lt_of_eq (block_idx_lt i r) (by ring)
 
 private lemma sup'_fin_one (f : Fin (2 ^ 0) → ℝ) :
     Finset.univ.sup' Finset.univ_nonempty f = f 0 := by
@@ -206,39 +213,39 @@ private lemma inf'_fin_one (f : Fin (2 ^ 0) → ℝ) :
 
 private lemma sup'_fin_two_mul_cast {k : ℕ} (f : Fin (2 ^ (k + 1)) → ℝ) :
     (Finset.univ.sup' Finset.univ_nonempty fun q : Fin (2 ^ k) ↦
-        max (f ⟨2 * q.1, two_mul_fin_lt_pow q⟩)
-          (f ⟨2 * q.1 + 1, two_mul_add_one_fin_lt_pow q⟩)) =
+        max (f ⟨2 * q.val, two_mul_fin_lt_pow q⟩)
+          (f ⟨2 * q.val + 1, two_mul_add_one_fin_lt_pow q⟩)) =
       Finset.univ.sup' Finset.univ_nonempty f := by
   refine le_antisymm ?_ ?_
   · rw [Finset.sup'_le_iff]; intro q _
     exact max_le (Finset.le_sup' f (Finset.mem_univ _)) (Finset.le_sup' f (Finset.mem_univ _))
   · rw [Finset.sup'_le_iff]; intro p _
-    let q : Fin (2 ^ k) := ⟨p.1 / 2, Nat.div_lt_of_lt_mul (lt_of_lt_of_eq p.2 (by ring))⟩
+    let q : Fin (2 ^ k) := ⟨p.val / 2, Nat.div_lt_of_lt_mul (lt_of_lt_of_eq p.isLt (by ring))⟩
     have hq := Finset.le_sup' (s := Finset.univ) (f := fun q : Fin (2 ^ k) ↦
-      max (f ⟨2 * q.1, two_mul_fin_lt_pow q⟩) (f ⟨2 * q.1 + 1, two_mul_add_one_fin_lt_pow q⟩))
+      max (f ⟨2 * q.val, two_mul_fin_lt_pow q⟩) (f ⟨2 * q.val + 1, two_mul_add_one_fin_lt_pow q⟩))
       (Finset.mem_univ q)
-    rcases Nat.even_or_odd' p.1 with ⟨c, hc | hc⟩
-    · have hpq : p = ⟨2 * q.1, two_mul_fin_lt_pow q⟩ := by ext; simp only [q, hc]; omega
+    rcases Nat.even_or_odd' p.val with ⟨c, hc | hc⟩
+    · have hpq : p = ⟨2 * q.val, two_mul_fin_lt_pow q⟩ := by ext; simp only [q, hc]; omega
       rw [hpq]; exact (le_max_left _ _).trans hq
-    · have hpq : p = ⟨2 * q.1 + 1, two_mul_add_one_fin_lt_pow q⟩ := by
+    · have hpq : p = ⟨2 * q.val + 1, two_mul_add_one_fin_lt_pow q⟩ := by
         ext; simp only [q, hc]; omega
       rw [hpq]; exact (le_max_right _ _).trans hq
 
 private lemma inf'_fin_two_mul_cast {k : ℕ} (f : Fin (2 ^ (k + 1)) → ℝ) :
     (Finset.univ.inf' Finset.univ_nonempty fun q : Fin (2 ^ k) ↦
-        min (f ⟨2 * q.1, two_mul_fin_lt_pow q⟩)
-          (f ⟨2 * q.1 + 1, two_mul_add_one_fin_lt_pow q⟩)) =
+        min (f ⟨2 * q.val, two_mul_fin_lt_pow q⟩)
+          (f ⟨2 * q.val + 1, two_mul_add_one_fin_lt_pow q⟩)) =
       Finset.univ.inf' Finset.univ_nonempty f := by
   refine le_antisymm ?_ ?_
   · rw [Finset.le_inf'_iff]; intro p _
-    let q : Fin (2 ^ k) := ⟨p.1 / 2, Nat.div_lt_of_lt_mul (lt_of_lt_of_eq p.2 (by ring))⟩
+    let q : Fin (2 ^ k) := ⟨p.val / 2, Nat.div_lt_of_lt_mul (lt_of_lt_of_eq p.isLt (by ring))⟩
     have hq := Finset.inf'_le (s := Finset.univ) (f := fun q : Fin (2 ^ k) ↦
-      min (f ⟨2 * q.1, two_mul_fin_lt_pow q⟩) (f ⟨2 * q.1 + 1, two_mul_add_one_fin_lt_pow q⟩))
+      min (f ⟨2 * q.val, two_mul_fin_lt_pow q⟩) (f ⟨2 * q.val + 1, two_mul_add_one_fin_lt_pow q⟩))
       (Finset.mem_univ q)
-    rcases Nat.even_or_odd' p.1 with ⟨c, hc | hc⟩
-    · have hpq : p = ⟨2 * q.1, two_mul_fin_lt_pow q⟩ := by ext; simp only [q, hc]; omega
+    rcases Nat.even_or_odd' p.val with ⟨c, hc | hc⟩
+    · have hpq : p = ⟨2 * q.val, two_mul_fin_lt_pow q⟩ := by ext; simp only [q, hc]; omega
       rw [hpq]; exact hq.trans (min_le_left _ _)
-    · have hpq : p = ⟨2 * q.1 + 1, two_mul_add_one_fin_lt_pow q⟩ := by
+    · have hpq : p = ⟨2 * q.val + 1, two_mul_add_one_fin_lt_pow q⟩ := by
         ext; simp only [q, hc]; omega
       rw [hpq]; exact hq.trans (min_le_right _ _)
   · rw [Finset.le_inf'_iff]; intro q _
@@ -278,7 +285,7 @@ theorem reduceMaxNet_isInnerNormBounded (b : ℕ) {K : ℝ} (hK : 0 ≤ K) :
 theorem reduceMaxNet_eval (b : ℕ) (z : Fin (2 * 2 ^ b) → ℝ) :
     (reduceMaxNet b).eval z 0 =
       Finset.univ.sup' Finset.univ_nonempty fun p : Fin (2 ^ b) ↦
-        z ⟨2 * p.1, by have := p.2; omega⟩ := by
+        z ⟨2 * p.val, by have := p.isLt; omega⟩ := by
   induction b with
   | zero =>
     rw [reduceMaxNet, GroupSortNet.eval_affine, Pi.add_apply, Pi.zero_apply, add_zero,
@@ -289,8 +296,8 @@ theorem reduceMaxNet_eval (b : ℕ) (z : Fin (2 * 2 ^ b) → ℝ) :
     let W := (evenSelectMatrix (2 * 2 ^ b)).submatrix id
       (Fin.cast (by ring : 2 * 2 ^ (b + 1) = 2 * (2 * 2 ^ b)))
     refine Eq.trans (Finset.sup'_congr Finset.univ_nonempty rfl fun q _ ↦ ?_)
-      (sup'_fin_two_mul_cast fun p : Fin (2 ^ (b + 1)) ↦ z ⟨2 * p.1, by have := p.2; omega⟩)
-    rw [add_zero, groupSort_two_even _ q.1 q.2, submatrix_cast_mulVec, evenSelectMatrix_mulVec,
+      (sup'_fin_two_mul_cast fun p : Fin (2 ^ (b + 1)) ↦ z ⟨2 * p.val, by have := p.isLt; omega⟩)
+    rw [add_zero, groupSort_two_even _ q.val q.isLt, submatrix_cast_mulVec, evenSelectMatrix_mulVec,
       submatrix_cast_mulVec, evenSelectMatrix_mulVec]
     rfl
 
@@ -349,11 +356,11 @@ theorem reduceMinMaxNet_eval (a b : ℕ) (z : Fin (2 * 2 ^ (a + b)) → ℝ) :
     (reduceMinMaxNet a b).eval z 0 =
       Finset.univ.sup' Finset.univ_nonempty fun i : Fin (2 ^ b) ↦
         Finset.univ.inf' Finset.univ_nonempty fun r : Fin (2 ^ a) ↦
-          z ⟨2 * (i.1 * 2 ^ a + r.1) + 1, by
-            have h1 : i.1 * 2 ^ a + r.1 < 2 ^ (a + b) := by
-              calc i.1 * 2 ^ a + r.1 < i.1 * 2 ^ a + 2 ^ a := Nat.add_lt_add_left r.2 _
-                _ = (i.1 + 1) * 2 ^ a := (Nat.succ_mul i.1 _).symm
-                _ ≤ 2 ^ b * 2 ^ a := Nat.mul_le_mul_right _ i.2
+          z ⟨2 * (i.val * 2 ^ a + r.val) + 1, by
+            have h1 : i.val * 2 ^ a + r.val < 2 ^ (a + b) := by
+              calc i.val * 2 ^ a + r.val < i.val * 2 ^ a + 2 ^ a := Nat.add_lt_add_left r.isLt _
+                _ = (i.val + 1) * 2 ^ a := (Nat.succ_mul i.val _).symm
+                _ ≤ 2 ^ b * 2 ^ a := Nat.mul_le_mul_right _ i.isLt
                 _ = 2 ^ (a + b) := by ring
             omega⟩ := by
   induction a generalizing b with
@@ -370,16 +377,17 @@ theorem reduceMinMaxNet_eval (a b : ℕ) (z : Fin (2 * 2 ^ (a + b)) → ℝ) :
       have hpow : 2 * 2 ^ (0 + (b + 1)) = 2 * 2 ^ (b + 1) := by ring
       have hcongr :
           (Finset.univ.sup' Finset.univ_nonempty fun q : Fin (2 ^ b) ↦
-              groupSort 2 (W *ᵥ z + 0) ⟨2 * q.1, by have := q.2; omega⟩) =
+              groupSort 2 (W *ᵥ z + 0) ⟨2 * q.val, by have := q.isLt; omega⟩) =
             Finset.univ.sup' Finset.univ_nonempty fun q : Fin (2 ^ b) ↦
-              max (z ⟨2 * (2 * q.1) + 1, by have := two_mul_fin_lt_pow q; omega⟩)
-                (z ⟨2 * (2 * q.1 + 1) + 1, by have := two_mul_add_one_fin_lt_pow q; omega⟩) := by
+              max (z ⟨2 * (2 * q.val) + 1, by have := two_mul_fin_lt_pow q; omega⟩)
+                (z ⟨2 * (2 * q.val + 1) + 1, by have := two_mul_add_one_fin_lt_pow q; omega⟩) := by
         refine Finset.sup'_congr Finset.univ_nonempty rfl fun q _ ↦ ?_
-        rw [add_zero, groupSort_two_even _ q.1 q.2, submatrix_cast_mulVec, oddSelectMatrix_mulVec,
+        rw [add_zero, groupSort_two_even _ q.val q.isLt, submatrix_cast_mulVec,
+            oddSelectMatrix_mulVec,
           submatrix_cast_mulVec, oddSelectMatrix_mulVec]
         rfl
       rw [hcongr, sup'_fin_two_mul_cast fun p : Fin (2 ^ (b + 1)) ↦
-        z ⟨2 * p.1 + 1, by have := p.2; omega⟩]
+        z ⟨2 * p.val + 1, by have := p.isLt; omega⟩]
       refine Finset.sup'_congr Finset.univ_nonempty rfl fun i _ ↦ ?_
       rw [inf'_fin_one]; congr 1; ext; simp
   | succ a ih =>
@@ -389,24 +397,25 @@ theorem reduceMinMaxNet_eval (a b : ℕ) (z : Fin (2 * 2 ^ (a + b)) → ℝ) :
     refine Finset.sup'_congr Finset.univ_nonempty rfl fun i _ ↦ ?_
     refine Eq.trans (Finset.inf'_congr Finset.univ_nonempty rfl fun s _ ↦ ?_)
       (inf'_fin_two_mul_cast fun r : Fin (2 ^ (a + 1)) ↦
-        z ⟨2 * (i.1 * 2 ^ (a + 1) + r.1) + 1, odd_block_idx_lt i r⟩)
-    rw [add_zero, groupSort_two_odd _ (i.1 * 2 ^ a + s.1) (block_idx_lt i s),
+        z ⟨2 * (i.val * 2 ^ (a + 1) + r.val) + 1, odd_block_idx_lt i r⟩)
+    rw [add_zero, groupSort_two_odd _ (i.val * 2 ^ a + s.val) (block_idx_lt i s),
       submatrix_cast_mulVec, oddSelectMatrix_mulVec, submatrix_cast_mulVec, oddSelectMatrix_mulVec]
-    have h0 : 2 * (2 * (i.1 * 2 ^ a + s.1)) + 1 = 2 * (i.1 * 2 ^ (a + 1) + 2 * s.1) + 1 := by ring
-    have h1 : 2 * (2 * (i.1 * 2 ^ a + s.1) + 1) + 1 =
-        2 * (i.1 * 2 ^ (a + 1) + (2 * s.1 + 1)) + 1 := by ring
+    have h0 : 2 * (2 * (i.val * 2 ^ a + s.val)) + 1 =
+        2 * (i.val * 2 ^ (a + 1) + 2 * s.val) + 1 := by ring
+    have h1 : 2 * (2 * (i.val * 2 ^ a + s.val) + 1) + 1 =
+        2 * (i.val * 2 ^ (a + 1) + (2 * s.val + 1)) + 1 := by ring
     simp_rw [Function.comp_apply, Fin.cast_mk]
     congr 1 <;> [congr 1; congr 1] <;> ext <;> simp [h0, h1]
 
 /-- First-layer weight matrix for the constructive max-min network `maxMinTreeNet`. -/
 def maxMinTreeW₁ {d : ℕ} (a b : ℕ) (u : Fin (2 ^ (a + 1)) → EuclideanSpace ℝ (Fin d)) :
     Matrix (Fin (2 * 2 ^ (a + b))) (Fin d) ℝ :=
-  Matrix.of fun row j ↦ u ⟨row.1 % 2 ^ (a + 1), Nat.mod_lt _ (by positivity)⟩ j
+  Matrix.of fun row j ↦ u ⟨row.val % 2 ^ (a + 1), Nat.mod_lt _ (by positivity)⟩ j
 
 @[simp] theorem maxMinTreeW₁_apply {d : ℕ} (a b : ℕ)
     (u : Fin (2 ^ (a + 1)) → EuclideanSpace ℝ (Fin d))
     (row : Fin (2 * 2 ^ (a + b))) (j : Fin d) :
-    maxMinTreeW₁ a b u row j = u ⟨row.1 % 2 ^ (a + 1), Nat.mod_lt _ (by positivity)⟩ j := by
+    maxMinTreeW₁ a b u row j = u ⟨row.val % 2 ^ (a + 1), Nat.mod_lt _ (by positivity)⟩ j := by
   rfl
 
 /-- First-layer bias vector for the constructive max-min network `maxMinTreeNet`. -/
@@ -416,8 +425,8 @@ def maxMinTreeB₁ {d : ℕ} (a b : ℕ)
     (f : EuclideanSpace ℝ (Fin d) → ℝ) : Fin (2 * 2 ^ (a + b)) → ℝ :=
   fun row ↦
     let i : Fin (2 ^ b) :=
-      ⟨row.1 / 2 ^ (a + 1), Nat.div_lt_of_lt_mul (lt_of_lt_of_eq row.2 (by ring))⟩
-    let r : Fin (2 ^ (a + 1)) := ⟨row.1 % 2 ^ (a + 1), Nat.mod_lt _ (by positivity)⟩
+      ⟨row.val / 2 ^ (a + 1), Nat.div_lt_of_lt_mul (lt_of_lt_of_eq row.isLt (by ring))⟩
+    let r : Fin (2 ^ (a + 1)) := ⟨row.val % 2 ^ (a + 1), Nat.mod_lt _ (by positivity)⟩
     f (ygrid i) - ⟪u r, ygrid i⟫
 
 @[simp] theorem maxMinTreeB₁_apply {d : ℕ} (a b : ℕ)
@@ -425,9 +434,10 @@ def maxMinTreeB₁ {d : ℕ} (a b : ℕ)
     (ygrid : Fin (2 ^ b) → EuclideanSpace ℝ (Fin d))
     (f : EuclideanSpace ℝ (Fin d) → ℝ) (row : Fin (2 * 2 ^ (a + b))) :
     maxMinTreeB₁ a b u ygrid f row =
-      f (ygrid ⟨row.1 / 2 ^ (a + 1), Nat.div_lt_of_lt_mul (lt_of_lt_of_eq row.2 (by ring))⟩) -
-        ⟪u ⟨row.1 % 2 ^ (a + 1), Nat.mod_lt _ (by positivity)⟩,
-          ygrid ⟨row.1 / 2 ^ (a + 1), Nat.div_lt_of_lt_mul (lt_of_lt_of_eq row.2 (by ring))⟩⟫ := by
+      f (ygrid ⟨row.val / 2 ^ (a + 1), Nat.div_lt_of_lt_mul (lt_of_lt_of_eq row.isLt (by ring))⟩) -
+        ⟪u ⟨row.val % 2 ^ (a + 1), Nat.mod_lt _ (by positivity)⟩,
+          ygrid ⟨row.val / 2 ^ (a +
+              1), Nat.div_lt_of_lt_mul (lt_of_lt_of_eq row.isLt (by ring))⟩⟫ := by
   rfl
 
 /-- Constructive `GroupSortNet 2` implementing
@@ -467,7 +477,7 @@ theorem maxMinTreeNet_isNormBounded {d : ℕ} (a b : ℕ)
   rw [maxMinTreeNet, GroupSortNet.isNormBounded_layer]
   refine ⟨?_, ?_, reduceMinMaxNet_isInnerNormBounded a b hK⟩
   · rw [Matrix.maxRowEuclideanNorm_le_iff _ zero_le_one]; intro row
-    let r : Fin (2 ^ (a + 1)) := ⟨row.1 % 2 ^ (a + 1), Nat.mod_lt _ (by positivity)⟩
+    let r : Fin (2 ^ (a + 1)) := ⟨row.val % 2 ^ (a + 1), Nat.mod_lt _ (by positivity)⟩
     have hrow : WithLp.toLp 2 (maxMinTreeW₁ a b u row) = u r := by
       ext j; simp [maxMinTreeW₁_apply, r]
     calc Real.sqrt (∑ j : Fin d, ‖maxMinTreeW₁ a b u row j‖ ^ 2)
@@ -492,18 +502,18 @@ theorem maxMinTreeNet_evalEuclidean {d : ℕ} (a b : ℕ)
   let z0 := maxMinTreeW₁ a b u *ᵥ x.ofLp + maxMinTreeB₁ a b u ygrid f
   have hrow :
       ∀ (i : Fin (2 ^ b)) (r : Fin (2 ^ (a + 1))),
-        let idx : Fin (2 * 2 ^ (a + b)) := ⟨i.1 * 2 ^ (a + 1) + r.1, block_add_lt_two_mul i r⟩
+        let idx : Fin (2 * 2 ^ (a + b)) := ⟨i.val * 2 ^ (a + 1) + r.val, block_add_lt_two_mul i r⟩
         z0 idx = f (ygrid i) + ⟪u r, x - ygrid i⟫ := by
     intro i r idx
-    have hdiv : idx.1 / 2 ^ (a + 1) = i.1 := by
+    have hdiv : idx.val / 2 ^ (a + 1) = i.val := by
       dsimp only [idx]
       rw [Nat.add_div_of_dvd_right (dvd_mul_left _ _), Nat.mul_div_cancel _ (by positivity),
-        Nat.div_eq_of_lt r.2, add_zero]
-    have hmod : idx.1 % 2 ^ (a + 1) = r.1 := by
-      dsimp only [idx]; rw [Nat.mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt r.2]
-    have hi : (⟨idx.1 / 2 ^ (a + 1), Nat.div_lt_of_lt_mul (lt_of_lt_of_eq idx.2 (by ring))⟩ :
+        Nat.div_eq_of_lt r.isLt, add_zero]
+    have hmod : idx.val % 2 ^ (a + 1) = r.val := by
+      dsimp only [idx]; rw [Nat.mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt r.isLt]
+    have hi : (⟨idx.val / 2 ^ (a + 1), Nat.div_lt_of_lt_mul (lt_of_lt_of_eq idx.isLt (by ring))⟩ :
         Fin (2 ^ b)) = i := by ext; exact hdiv
-    have hr : (⟨idx.1 % 2 ^ (a + 1), Nat.mod_lt _ (by positivity)⟩ : Fin (2 ^ (a + 1))) = r := by
+    have hr : (⟨idx.val % 2 ^ (a + 1), Nat.mod_lt _ (by positivity)⟩ : Fin (2 ^ (a + 1))) = r := by
       ext; exact hmod
     have hmul : (maxMinTreeW₁ a b u *ᵥ x.ofLp) idx = ⟪u r, x⟫ := by
       rw [Matrix.mulVec, EuclideanSpace.inner_eq_star_dotProduct, dotProduct, dotProduct]
@@ -512,14 +522,14 @@ theorem maxMinTreeNet_evalEuclidean {d : ℕ} (a b : ℕ)
   refine Finset.sup'_congr Finset.univ_nonempty rfl fun i _ ↦ ?_
   refine Eq.trans (Finset.inf'_congr Finset.univ_nonempty rfl fun s _ ↦ ?_)
     (inf'_fin_two_mul_cast fun r : Fin (2 ^ (a + 1)) ↦ f (ygrid i) + ⟪u r, x - ygrid i⟫)
-  rw [groupSort_two_odd z0 (i.1 * 2 ^ a + s.1) (block_idx_lt i s)]
-  let r0 : Fin (2 ^ (a + 1)) := ⟨2 * s.1, two_mul_fin_lt_pow s⟩
-  let r1 : Fin (2 ^ (a + 1)) := ⟨2 * s.1 + 1, two_mul_add_one_fin_lt_pow s⟩
-  have he0 : (⟨2 * (i.1 * 2 ^ a + s.1), by have := block_idx_lt i s; omega⟩ :
-      Fin (2 * 2 ^ (a + b))) = ⟨i.1 * 2 ^ (a + 1) + r0.1, block_add_lt_two_mul i r0⟩ := by
+  rw [groupSort_two_odd z0 (i.val * 2 ^ a + s.val) (block_idx_lt i s)]
+  let r0 : Fin (2 ^ (a + 1)) := ⟨2 * s.val, two_mul_fin_lt_pow s⟩
+  let r1 : Fin (2 ^ (a + 1)) := ⟨2 * s.val + 1, two_mul_add_one_fin_lt_pow s⟩
+  have he0 : (⟨2 * (i.val * 2 ^ a + s.val), by have := block_idx_lt i s; omega⟩ :
+      Fin (2 * 2 ^ (a + b))) = ⟨i.val * 2 ^ (a + 1) + r0.val, block_add_lt_two_mul i r0⟩ := by
     ext; simp [r0]; ring
-  have he1 : (⟨2 * (i.1 * 2 ^ a + s.1) + 1, by have := block_idx_lt i s; omega⟩ :
-      Fin (2 * 2 ^ (a + b))) = ⟨i.1 * 2 ^ (a + 1) + r1.1, block_add_lt_two_mul i r1⟩ := by
+  have he1 : (⟨2 * (i.val * 2 ^ a + s.val) + 1, by have := block_idx_lt i s; omega⟩ :
+      Fin (2 * 2 ^ (a + b))) = ⟨i.val * 2 ^ (a + 1) + r1.val, block_add_lt_two_mul i r1⟩ := by
     ext; simp [r1]; ring
   rw [he0, he1, hrow i r0, hrow i r1]
 
@@ -567,14 +577,14 @@ theorem norm_sub_radialProjUnit_le {d : ℕ} {u v : EuclideanSpace ℝ (Fin d)} 
       _ = 2 * ‖u - v‖ := by ring
 
 private noncomputable def midpointCoord (L : ℝ) (K : ℕ) (k : Fin K) : ℝ :=
-  -L + (2 * (k.1 : ℝ) + 1) * L / (K : ℝ)
+  -L + (2 * (k.val : ℝ) + 1) * L / (K : ℝ)
 
 private lemma abs_midpointCoord_le {L : ℝ} (hL : 0 ≤ L) {K : ℕ} (hK : 0 < K) (k : Fin K) :
     |midpointCoord L K k| ≤ L := by
   have hKR : (0 : ℝ) < (K : ℝ) := Nat.cast_pos.mpr hK
-  have hk_lt : ((k.1 : ℕ) : ℝ) + 1 ≤ (K : ℝ) := by exact_mod_cast k.isLt
-  have h1 : 0 ≤ (2 * (k.1 : ℝ) + 1) * L / (K : ℝ) := by positivity
-  have h2 : (2 * (k.1 : ℝ) + 1) * L / (K : ℝ) ≤ 2 * L := by rw [div_le_iff₀ hKR]; nlinarith
+  have hk_lt : ((k.val : ℕ) : ℝ) + 1 ≤ (K : ℝ) := by exact_mod_cast k.isLt
+  have h1 : 0 ≤ (2 * (k.val : ℝ) + 1) * L / (K : ℝ) := by positivity
+  have h2 : (2 * (k.val : ℝ) + 1) * L / (K : ℝ) ≤ 2 * L := by rw [div_le_iff₀ hKR]; nlinarith
   rw [midpointCoord]; exact abs_le.mpr ⟨by linarith, by linarith⟩
 
 private lemma exists_midpointCoord_dist_le {L : ℝ} (hL : 0 ≤ L) {K : ℕ} (hK : 0 < K)
@@ -652,11 +662,11 @@ private lemma exists_cubeGrid_dist_le (d : ℕ) {L : ℝ} (hL : 0 ≤ L) {K : �
     _ = (d : ℝ) * h ^ 2 := by simp [Finset.sum_const, nsmul_eq_mul]
 
 private noncomputable def padGrid {α : Type*} {N : ℕ} (hN : 0 < N) (g : Fin N → α) (m : ℕ) :
-    Fin (2 ^ m) → α := fun i ↦ g ⟨min i.1 (N - 1), by omega⟩
+    Fin (2 ^ m) → α := fun i ↦ g ⟨min i.val (N - 1), by omega⟩
 
 private lemma padGrid_mem {α : Type*} {N : ℕ} (hN : 0 < N) (g : Fin N → α) {m : ℕ}
     (hm : N ≤ 2 ^ m) (j : Fin N) : ∃ i : Fin (2 ^ m), padGrid hN g m i = g j :=
-  ⟨⟨j.1, j.2.trans_le hm⟩, by simp only [padGrid]; congr 1; ext; exact min_eq_left (by omega)⟩
+  ⟨⟨j.val, j.isLt.trans_le hm⟩, by simp only [padGrid]; congr 1; ext; exact min_eq_left (by omega)⟩
 
 private lemma two_pow_clog_lt_two_mul {N : ℕ} (hN : 0 < N) : 2 ^ Nat.clog 2 N < 2 * N := by
   cases hc : Nat.clog 2 N with
@@ -841,7 +851,7 @@ private lemma exists_groupSort2_approx_closedBall_small (d : ℕ) (hd : 1 ≤ d)
     by_cases hd1 : d = 1
     · subst hd1
       let u : Fin (2 ^ (0 + 1)) → EuclideanSpace ℝ (Fin 1) :=
-        fun r ↦ if r.1 = 0 then EuclideanSpace.single 0 1 else EuclideanSpace.single 0 (-1)
+        fun r ↦ if r.val = 0 then EuclideanSpace.single 0 1 else EuclideanSpace.single 0 (-1)
       have hu : ∀ r, ‖u r‖ ≤ 1 := fun r ↦ by dsimp only [u]; split_ifs <;> simp
       have hup : ∀ x ∈ Metric.closedBall (0 : EuclideanSpace ℝ (Fin 1)) R,
           ∀ i : Fin (2 ^ b), ∃ r : Fin (2 ^ (0 + 1)),
@@ -1154,7 +1164,7 @@ theorem wassersteinEDist_one_eq_iSup_groupSort2 {d : ℕ}
     (hP : P Kᶜ = 0) (hQ : Q Kᶜ = 0) :
     TauCeti.wassersteinEDist 1 P Q =
       ⨆ net : GSNet 2 d,
-        ENNReal.ofReal (∫ x, net.1.evalEuclidean x ∂P - ∫ x, net.1.evalEuclidean x ∂Q) := by
+        ENNReal.ofReal (∫ x, net.val.evalEuclidean x ∂P - ∫ x, net.val.evalEuclidean x ∂Q) := by
   have hPm := hasFiniteMoment_one_of_isCompact_support hK hP
   have hQm := hasFiniteMoment_one_of_isCompact_support hK hQ
   refine le_antisymm ?_ (iSup_le fun net ↦ ?_)
@@ -1175,18 +1185,19 @@ theorem wassersteinEDist_one_eq_iSup_groupSort2 {d : ℕ}
         (∫ x, net.evalEuclidean x ∂P - ∫ x, net.evalEuclidean x ∂Q) + (ε : ℝ) := by linarith
     let gnet : GSNet 2 d := ⟨net, ⟨Knet, hKnet, hnb⟩⟩
     calc ENNReal.ofReal (∫ x, f x ∂P - ∫ x, f x ∂Q)
-        ≤ ENNReal.ofReal ((∫ x, gnet.1.evalEuclidean x ∂P - ∫ x, gnet.1.evalEuclidean x ∂Q) +
+        ≤ ENNReal.ofReal ((∫ x, gnet.val.evalEuclidean x ∂P - ∫ x, gnet.val.evalEuclidean x ∂Q) +
             (ε : ℝ)) := ENNReal.ofReal_le_ofReal hle_real
-      _ ≤ ENNReal.ofReal (∫ x, gnet.1.evalEuclidean x ∂P - ∫ x, gnet.1.evalEuclidean x ∂Q) +
+      _ ≤ ENNReal.ofReal (∫ x, gnet.val.evalEuclidean x ∂P - ∫ x, gnet.val.evalEuclidean x ∂Q) +
             ENNReal.ofReal (ε : ℝ) := ENNReal.ofReal_add_le
       _ ≤ (⨆ net' : GSNet 2 d,
-            ENNReal.ofReal (∫ x, net'.1.evalEuclidean x ∂P - ∫ x, net'.1.evalEuclidean x ∂Q)) +
+            ENNReal.ofReal (∫ x, net'.val.evalEuclidean x ∂P - ∫ x, net'.val.evalEuclidean x ∂Q)) +
             (ε : ℝ≥0∞) := by
           rw [ENNReal.ofReal_coe_nnreal]
           exact add_le_add (le_iSup (fun net' : GSNet 2 d ↦
-            ENNReal.ofReal (∫ x, net'.1.evalEuclidean x ∂P - ∫ x, net'.1.evalEuclidean x ∂Q)) gnet)
+            ENNReal.ofReal (∫ x, net'.val.evalEuclidean x ∂P -
+                ∫ x, net'.val.evalEuclidean x ∂Q)) gnet)
             le_rfl
-  · obtain ⟨_, _, hnb⟩ := net.2
+  · obtain ⟨_, _, hnb⟩ := net.property
     have hlip := lipschitzWith_evalEuclidean_of_isNormBounded hnb
     exact TauCeti.ofReal_integral_sub_integral_le_wassersteinEDist_one hlip
       (hPm.integrable_of_lipschitzWith hlip) (hQm.integrable_of_lipschitzWith hlip)
@@ -1219,13 +1230,13 @@ theorem wassersteinEDist_one_eq_iSup_abs_groupSort2 {d : ℕ}
     (hP : P Kᶜ = 0) (hQ : Q Kᶜ = 0) :
     TauCeti.wassersteinEDist 1 P Q =
       ⨆ net : GSNet 2 d,
-        ENNReal.ofReal |∫ x, net.1.evalEuclidean x ∂P - ∫ x, net.1.evalEuclidean x ∂Q| := by
+        ENNReal.ofReal |∫ x, net.val.evalEuclidean x ∂P - ∫ x, net.val.evalEuclidean x ∂Q| := by
   refine le_antisymm ?_ (iSup_le fun net ↦ ?_)
   · rw [wassersteinEDist_one_eq_iSup_groupSort2 hK hP hQ]
     exact iSup_mono fun net ↦ ENNReal.ofReal_le_ofReal (le_abs_self _)
-  · obtain ⟨Knet, hKnet, hnb⟩ := net.2
+  · obtain ⟨Knet, hKnet, hnb⟩ := net.property
     exact ofReal_abs_integral_sub_le_wassersteinEDist_one hK hP hQ
-      (mem_GS_iff.mpr ⟨Knet, hKnet, net.1, hnb, rfl⟩)
+      (mem_GS_iff.mpr ⟨Knet, hKnet, net.val, hnb, rfl⟩)
 
 private lemma toReal_eq_sSup_of_iSup_ennreal {d : ℕ}
     {K : Set (EuclideanSpace ℝ (Fin d))} (hK : IsCompact K)
@@ -1233,7 +1244,7 @@ private lemma toReal_eq_sSup_of_iSup_ennreal {d : ℕ}
     (hP : P Kᶜ = 0) (hQ : Q Kᶜ = 0) (F : (EuclideanSpace ℝ (Fin d) → ℝ) → ℝ) (hF0 : F 0 = 0)
     (hF_le : ∀ φ ∈ GS 2 d, ENNReal.ofReal (F φ) ≤ TauCeti.wassersteinEDist 1 P Q)
     (hW_eq : TauCeti.wassersteinEDist 1 P Q =
-      ⨆ net : GSNet 2 d, ENNReal.ofReal (F net.1.evalEuclidean)) :
+      ⨆ net : GSNet 2 d, ENNReal.ofReal (F net.val.evalEuclidean)) :
     (TauCeti.wassersteinEDist 1 P Q).toReal = sSup (F '' GS 2 d) := by
   have hW_ne_top := wassersteinEDist_one_ne_top_of_compact hK hP hQ
   let S := F '' GS 2 d
@@ -1252,11 +1263,11 @@ private lemma toReal_eq_sSup_of_iSup_ennreal {d : ℕ}
   have hW_lt : ENNReal.ofReal r < TauCeti.wassersteinEDist 1 P Q :=
     (ENNReal.ofReal_lt_iff_lt_toReal hr_pos.le hW_ne_top).mpr hr_lt
   rw [hW_eq, lt_iSup_iff] at hW_lt; obtain ⟨net, hnet⟩ := hW_lt
-  have hr_lt_F : r < F net.1.evalEuclidean :=
+  have hr_lt_F : r < F net.val.evalEuclidean :=
     (ENNReal.ofReal_lt_ofReal_iff_of_nonneg hr_pos.le).mp hnet
-  obtain ⟨Knet, hKnet, hnb⟩ := net.2
+  obtain ⟨Knet, hKnet, hnb⟩ := net.property
   exact (not_le_of_gt (hsr.trans hr_lt_F)) (le_csSup hS_bdd
-    ⟨net.1.evalEuclidean, mem_GS_iff.mpr ⟨Knet, hKnet, net.1, hnb, rfl⟩, rfl⟩)
+    ⟨net.val.evalEuclidean, mem_GS_iff.mpr ⟨Knet, hKnet, net.val, hnb, rfl⟩, rfl⟩)
 
 /-- Real-valued Kantorovich–Rubinstein representation of `(wassersteinEDist 1 P Q).toReal` over
 `GS 2 d` for compactly supported probability measures on `EuclideanSpace ℝ (Fin d)`. -/

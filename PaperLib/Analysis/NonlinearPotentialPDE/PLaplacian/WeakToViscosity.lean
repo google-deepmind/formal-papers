@@ -5,8 +5,19 @@ public import TauCeti.Analysis.Calculus.Morse.Linearization
 
 import Mathlib.Analysis.InnerProductSpace.Trace
 import TauCeti.Analysis.InnerProductSpace.NormPow
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Sobolev.W1p.VanishingBoundary
-import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Basic
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.ChangeOfVariables
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.GradientEnergy
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.HessianEnergy
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.IntegrationByParts
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.LaplacianLeibniz
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Leibniz
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Linear
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Matrix
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Real
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Trace
 
 /-!
 # Unconditional Weak-to-Viscosity Equivalence for the Superquadratic `p`-Laplacian
@@ -170,7 +181,7 @@ theorem contDiff_one_pLaplaceVec {p : ℝ} (hp : 2 < p) :
     have h2 : ContinuousAt (fun y : E ↦ (p - 2) * ‖y‖ ^ (p - 4)) ξ :=
       continuousAt_const.mul (continuousAt_id.norm.rpow_const (Or.inl (norm_ne_zero_iff.mpr hξ)))
     have h3 : ContinuousAt (fun y : E ↦ (innerSL ℝ y).smulRight y) ξ :=
-      ((ContinuousLinearMap.smulRightL ℝ E E).continuous.continuousAt.comp
+      ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ E E).continuous.continuousAt.comp
         (ContinuousLinearMap.continuous (innerSL ℝ : E →L[ℝ] E →L[ℝ] ℝ)).continuousAt).clm_apply
         continuousAt_id
     exact h1.add (h2.smul h3)
@@ -381,14 +392,14 @@ theorem integral_inner_pLaplaceVec_gradient_eq_neg {U : Opens E}
   -- Assemble the continuous linear functional whose kernel characterizes the identity.
   let Φ : W1p m U p →L[ℝ] ℝ :=
     ((innerSL ℝ : E →L[ℝ] E →L[ℝ] ℝ).lpPairing (m.restrict U) q p (hg_lp.toLp g)).comp
-      W1p.gradientL +
+      W1p.gradient +
     ((ContinuousLinearMap.mul ℝ ℝ).lpPairing (m.restrict U) q p (hdiv_lp.toLp _)).comp
-      W1p.valueL
+      W1p.value
   have hΦ : ∀ v : W1p m U p, Φ v =
       (∫ x in U, ⟪g x, W1p.gradient v x⟫_ℝ ∂m) +
         ∫ x in U, pLaplaceDiv p.toReal φ x * W1p.value v x ∂m := fun v ↦ by
     simp only [Φ, add_apply, ContinuousLinearMap.comp_apply,
-      ContinuousLinearMap.lpPairing_eq_integral, W1p.gradientL_apply, W1p.valueL_apply]
+      ContinuousLinearMap.lpPairing_eq_integral]
     congr 1
     · refine integral_congr_ae (hg_lp.coeFn_toLp.mono fun x hx ↦ ?_)
       dsimp only; rw [hx, innerSL_apply_apply]
@@ -439,7 +450,7 @@ theorem integral_inner_pLaplaceVec_gradient_eq_neg {U : Opens E}
         simp [hη0]
     rw [hΦ, he1, he2, hibp, neg_add_cancel]
   have hzero : Φ (w : W1p m U p) = 0 :=
-    w1p0Submodule_subset_of_isClosed (ContinuousLinearMap.isClosed_ker Φ) htest w.2
+    w1p0Submodule_subset_of_isClosed (ContinuousLinearMap.isClosed_ker Φ) htest w.property
   linarith [hΦ (w : W1p m U p)]
 
 end ClassicalIBP
@@ -540,22 +551,24 @@ theorem isWeakPLaplaceSolOn_iff_sub_and_super (hp1 : 1 < p) (hp_top : p ≠ ∞)
       IsWeakPLaplaceSubsolOn m Ω p g u ∧ IsWeakPLaplaceSupersolOn m Ω p g u := by
   refine ⟨fun hu ↦ ⟨hu.isWeakPLaplaceSubsolOn, hu.isWeakPLaplaceSupersolOn⟩,
     fun ⟨hsub, hsup⟩ η ↦ ?_⟩
-  let η_pos : W1p0 m Ω p := ⟨W1p.posPart hp_top η.1, W1p.posPart_mem_w1p0Submodule hp_top η.2⟩
+  let η_pos : W1p0 m Ω p :=
+      ⟨W1p.posPart hp_top η.val, W1p.posPart_mem_w1p0Submodule hp_top η.property⟩
   let η_neg : W1p0 m Ω p :=
-    ⟨W1p.posPart hp_top (-η.1), W1p.posPart_mem_w1p0Submodule hp_top (Submodule.neg_mem _ η.2)⟩
-  have hpos_ae := value_posPart_nonneg_ae hp_top η.1
-  have hneg_ae := value_posPart_nonneg_ae hp_top (-η.1)
-  have hval_decomp : (W1p.value η.1 : E → ℝ) =ᵐ[m.restrict Ω]
-      fun x ↦ W1p.value η_pos.1 x - W1p.value η_neg.1 x := by
-    filter_upwards [W1p.value_posPart hp_top η.1 ▸ Lp.coeFn_posPart (W1p.value η.1),
-      W1p.value_posPart hp_top (-η.1) ▸ Lp.coeFn_posPart (W1p.value (-η.1)),
-      W1p.value_neg_ae η.1] with x hp_x hn_x hneg_x
+    ⟨W1p.posPart hp_top (-η.val), W1p.posPart_mem_w1p0Submodule hp_top
+        (Submodule.neg_mem _ η.property)⟩
+  have hpos_ae := value_posPart_nonneg_ae hp_top η.val
+  have hneg_ae := value_posPart_nonneg_ae hp_top (-η.val)
+  have hval_decomp : (W1p.value η.val : E → ℝ) =ᵐ[m.restrict Ω]
+      fun x ↦ W1p.value η_pos.val x - W1p.value η_neg.val x := by
+    filter_upwards [W1p.value_posPart hp_top η.val ▸ Lp.coeFn_posPart (W1p.value η.val),
+      W1p.value_posPart hp_top (-η.val) ▸ Lp.coeFn_posPart (W1p.value (-η.val)),
+      W1p.value_neg_ae η.val] with x hp_x hn_x hneg_x
     rw [hp_x, hn_x, hneg_x, Pi.neg_apply]
-    rcases le_total 0 (W1p.value η.1 x) with hx | hx
+    rcases le_total 0 (W1p.value η.val x) with hx | hx
     · rw [max_eq_left hx, max_eq_right (neg_nonpos.mpr hx), sub_zero]
     · rw [max_eq_right hx, max_eq_left (neg_nonneg.mpr hx), zero_sub, neg_neg]
-  have hdecomp : (η : W1p m Ω p) = η_pos.1 - η_neg.1 := W1p.ext_value <| Lp.ext <| by
-    filter_upwards [hval_decomp, W1p.value_sub_ae η_pos.1 η_neg.1] with x hx hsub_x
+  have hdecomp : (η : W1p m Ω p) = η_pos.val - η_neg.val := W1p.ext_value <| Lp.ext <| by
+    filter_upwards [hval_decomp, W1p.value_sub_ae η_pos.val η_neg.val] with x hx hsub_x
     rw [hx, hsub_x, Pi.sub_apply]
   have heq_pos := le_antisymm (hsub η_pos hpos_ae) (hsup η_pos hpos_ae)
   have heq_neg := le_antisymm (hsub η_neg hneg_ae) (hsup η_neg hneg_ae)
@@ -703,7 +716,7 @@ private lemma integral_inner_pLaplaceVec_posPart_le {m : Measure E} [m.IsAddHaar
   have hint_u := integrable_inner_pLaplaceVec_gradient hp1 hp_top u w
   have hsub_grad : (W1p.gradient (v - u) : E → E) =ᵐ[m.restrict B]
       (W1p.gradient v : E → E) - (W1p.gradient u : E → E) := by
-    simpa only [← W1p.gradientL_apply, map_sub] using Lp.coeFn_sub (W1p.gradient v) (W1p.gradient u)
+    simpa only [map_sub] using Lp.coeFn_sub (W1p.gradient v) (W1p.gradient u)
   have hnn : 0 ≤ ∫ x in B, (⟪pLaplaceVec p.toReal (g x), W1p.gradient w x⟫_ℝ -
       ⟪pLaplaceVec p.toReal (W1p.gradient u x), W1p.gradient w x⟫_ℝ) ∂m := by
     refine integral_nonneg_of_ae ?_
@@ -928,9 +941,7 @@ private lemma value_zero_ae_unitBall {p : ℝ≥0∞} [Fact (1 ≤ p)] :
         ⟨Metric.ball 0 1, Metric.isOpen_ball⟩ p)
       =ᵐ[(volume : Measure (EuclideanSpace ℝ (Fin 1))).restrict (Metric.ball 0 1)]
       (0 : EuclideanSpace ℝ (Fin 1) → ℝ) := by
-  have h0 : W1p.value (0 : W1p (volume : Measure (EuclideanSpace ℝ (Fin 1)))
-      ⟨Metric.ball 0 1, Metric.isOpen_ball⟩ p) = 0 := by rw [← W1p.valueL_apply, map_zero]
-  rw [h0]
+  rw [map_zero]
   exact Lp.coeFn_zero ℝ p _
 
 /-- Concrete non-vacuity witness on the unit ball of `EuclideanSpace ℝ (Fin 1)`: for every

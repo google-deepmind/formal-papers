@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Optimization.BigM.IntervalIndicator
+public import PaperLib.Optimization.IntegerProgramming.BilinearDiscretization.BinaryExpansion
 public import Mathlib.Analysis.Convex.Hull
 
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
@@ -11,15 +12,19 @@ import Mathlib.Tactic.Linarith
 
 Reusable mixed-integer linear programming infrastructure for linearizing bilinear products
 `g = s * w` between a bounded continuous scalar `s ∈ [L, U]` (and its nonnegative Glover
-specialization `s ∈ [0, M]`) and a binary indicator `w ∈ {0, 1}`, characterizing the continuous
-relaxation convex hull in `ℝ × ℝ × ℝ`, quantifying fractional LP-relaxation gaps and big-M
-bound inflation, and aggregating linearized mode products across finite `SOS1` binary-simplex
-constraints `∑ q ∈ Q, w q = 1`.
+specialization `s ∈ [0, M]`) and a binary indicator `w ∈ {0, 1}`, factored onto canonical
+`PaperLib.Optimization.IsMcCormickBinaryProductOn` and
+`PaperLib.Optimization.IsMcCormickBinaryProduct`, characterizing the continuous relaxation convex
+hull in `ℝ × ℝ × ℝ`, quantifying fractional LP-relaxation gaps and big-M bound inflation, and
+aggregating linearized mode products across finite `SOS1` binary-simplex constraints
+`∑ q ∈ Q, w q = 1`.
 
 ## Main declarations
 
 - **Two-sided McCormick and nonnegative Glover predicates**:
   `PaperLib.Optimization.IsMcCormickBinProduct`, `PaperLib.Optimization.IsNonnegBinProduct`,
+  `PaperLib.Optimization.isMcCormickBinProduct_iff_isMcCormickBinaryProductOn`,
+  `PaperLib.Optimization.isNonnegBinProduct_iff_isMcCormickBinaryProduct`,
   `PaperLib.Optimization.isNonnegBinProduct_iff_isMcCormickBinProduct`.
 - **Binary exactness, implicit box bounds, uniqueness, and monotonicity**:
   `PaperLib.Optimization.IsMcCormickBinProduct.eq_mul_of_isBinary`,
@@ -72,6 +77,8 @@ constraints `∑ q ∈ Q, w q = 1`.
   DOI: `10.1007/bf01580665`.
 - G. L. Nemhauser and L. A. Wolsey, *Integer and Combinatorial Optimization*, Wiley, 1988.
   DOI: `10.1002/9781118627372`.
+* Alexander Brown, Greg Droge, Jacob Gunther, *A Position Allocation Approach to the Scheduling
+  of Battery-Electric Bus Charging*, arXiv:2405.11365 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -84,134 +91,132 @@ namespace PaperLib.Optimization
 
 section DefinitionsAndExactness
 
-/-- Two-sided McCormick linearization of the continuous-binary product `g = s * w` on `[L, U]`:
+/-- Two-sided McCormick linearization of the continuous-binary product `g = s * w` on `[L, U]`,
+factored onto `IsMcCormickBinaryProductOn`:
 `L * w ≤ g ≤ U * w` and `s - U * (1 - w) ≤ g ≤ s - L * (1 - w)`. -/
 def IsMcCormickBinProduct (L U s w g : ℝ) : Prop :=
-  L * w ≤ g ∧ g ≤ U * w ∧ s - U * (1 - w) ≤ g ∧ g ≤ s - L * (1 - w)
-
-lemma isMcCormickBinProduct_def (L U s w g : ℝ) :
-    IsMcCormickBinProduct L U s w g =
-      (L * w ≤ g ∧ g ≤ U * w ∧ s - U * (1 - w) ≤ g ∧ g ≤ s - L * (1 - w)) := by rfl
+  IsMcCormickBinaryProductOn L U s w g
 
 @[grind =]
 lemma isMcCormickBinProduct_iff (L U s w g : ℝ) :
     IsMcCormickBinProduct L U s w g ↔
-      L * w ≤ g ∧ g ≤ U * w ∧ s - U * (1 - w) ≤ g ∧ g ≤ s - L * (1 - w) := Iff.rfl
+      L * w ≤ g ∧ g ≤ U * w ∧ s - U * (1 - w) ≤ g ∧ g ≤ s - L * (1 - w) :=
+  isMcCormickBinaryProductOn_iff
 
-/-- Nonnegative Glover linearization of the continuous-binary product `g = s * w` on `[0, M]`:
+lemma isMcCormickBinProduct_def (L U s w g : ℝ) :
+    IsMcCormickBinProduct L U s w g =
+      (L * w ≤ g ∧ g ≤ U * w ∧ s - U * (1 - w) ≤ g ∧ g ≤ s - L * (1 - w)) :=
+  propext (isMcCormickBinProduct_iff L U s w g)
+
+/-- Bridge equivalence identifying `IsMcCormickBinProduct` with canonical
+`IsMcCormickBinaryProductOn`. -/
+theorem isMcCormickBinProduct_iff_isMcCormickBinaryProductOn (L U s w g : ℝ) :
+    IsMcCormickBinProduct L U s w g ↔ IsMcCormickBinaryProductOn L U s w g :=
+  Iff.rfl
+
+/-- Nonnegative Glover linearization of the continuous-binary product `g = s * w` on `[0, M]`,
+factored onto `IsMcCormickBinaryProduct`:
 `s - (1 - w) * M ≤ g`, `g ≤ s`, `g ≤ M * w`, and `0 ≤ g`. -/
 def IsNonnegBinProduct (M s w g : ℝ) : Prop :=
-  s - (1 - w) * M ≤ g ∧ g ≤ s ∧ g ≤ M * w ∧ 0 ≤ g
-
-lemma isNonnegBinProduct_def (M s w g : ℝ) :
-    IsNonnegBinProduct M s w g =
-      (s - (1 - w) * M ≤ g ∧ g ≤ s ∧ g ≤ M * w ∧ 0 ≤ g) := by rfl
+  IsMcCormickBinaryProduct M s w g
 
 @[grind =]
 lemma isNonnegBinProduct_iff (M s w g : ℝ) :
     IsNonnegBinProduct M s w g ↔
-      s - (1 - w) * M ≤ g ∧ g ≤ s ∧ g ≤ M * w ∧ 0 ≤ g := Iff.rfl
+      s - (1 - w) * M ≤ g ∧ g ≤ s ∧ g ≤ M * w ∧ 0 ≤ g := by
+  rw [IsNonnegBinProduct, isMcCormickBinaryProduct_iff]
+  constructor <;> rintro ⟨h1, h2, h3, h4⟩ <;>
+    exact ⟨by linarith, by linarith, by linarith, by linarith⟩
+
+lemma isNonnegBinProduct_def (M s w g : ℝ) :
+    IsNonnegBinProduct M s w g =
+      (s - (1 - w) * M ≤ g ∧ g ≤ s ∧ g ≤ M * w ∧ 0 ≤ g) :=
+  propext (isNonnegBinProduct_iff M s w g)
+
+/-- Bridge equivalence identifying `IsNonnegBinProduct` with canonical
+`IsMcCormickBinaryProduct`. -/
+theorem isNonnegBinProduct_iff_isMcCormickBinaryProduct (M s w g : ℝ) :
+    IsNonnegBinProduct M s w g ↔ IsMcCormickBinaryProduct M s w g :=
+  Iff.rfl
 
 /-- The nonnegative Glover binary-product system with bound `M` is equivalent to the two-sided
 McCormick binary-product system on `[0, M]`. -/
 theorem isNonnegBinProduct_iff_isMcCormickBinProduct (M s w g : ℝ) :
-    IsNonnegBinProduct M s w g ↔ IsMcCormickBinProduct 0 M s w g := by
-  simp only [isNonnegBinProduct_iff, isMcCormickBinProduct_iff]
-  constructor <;> intro ⟨h1, h2, h3, h4⟩ <;>
-    exact ⟨by linarith, by linarith, by linarith, by linarith⟩
+    IsNonnegBinProduct M s w g ↔ IsMcCormickBinProduct 0 M s w g :=
+  (isMcCormickBinaryProductOn_zero_iff M s w g).symm
 
 /-- At `w = 1`, the two-sided McCormick system forces `g = s`. -/
 theorem IsMcCormickBinProduct.eq_self_of_eq_one {L U s w g : ℝ}
-    (h : IsMcCormickBinProduct L U s w g) (hw : w = 1) : g = s := by
-  subst hw
-  rw [isMcCormickBinProduct_iff] at h
-  linarith
+    (h : IsMcCormickBinProduct L U s w g) (hw : w = 1) : g = s :=
+  IsMcCormickBinaryProductOn.eq_of_one h hw
 
 /-- At `w = 0`, the two-sided McCormick system forces `g = 0`. -/
 theorem IsMcCormickBinProduct.eq_zero_of_eq_zero {L U s w g : ℝ}
-    (h : IsMcCormickBinProduct L U s w g) (hw : w = 0) : g = 0 := by
-  subst hw
-  rw [isMcCormickBinProduct_iff] at h
-  linarith
+    (h : IsMcCormickBinProduct L U s w g) (hw : w = 0) : g = 0 :=
+  IsMcCormickBinaryProductOn.eq_zero_of_zero h hw
 
 /-- For binary `w ∈ {0, 1}`, `IsMcCormickBinProduct L U s w g` forces `g = s * w`. -/
 theorem IsMcCormickBinProduct.eq_mul_of_isBinary {L U s w g : ℝ}
-    (h : IsMcCormickBinProduct L U s w g) (hw : IsBinary w) : g = s * w := by
-  rw [isBinary_iff] at hw
-  rcases hw with rfl | rfl
-  · simp [h.eq_zero_of_eq_zero rfl]
-  · simp [h.eq_self_of_eq_one rfl]
+    (h : IsMcCormickBinProduct L U s w g) (hw : IsBinary w) : g = s * w :=
+  IsMcCormickBinaryProductOn.eq_mul h hw
 
 /-- For binary `w ∈ {0, 1}`, `IsMcCormickBinProduct L U s w g` enforces `s ∈ [L, U]`. -/
 theorem IsMcCormickBinProduct.mem_Icc_of_isBinary {L U s w g : ℝ}
-    (h : IsMcCormickBinProduct L U s w g) (hw : IsBinary w) : s ∈ Set.Icc L U := by
-  rw [isBinary_iff] at hw
-  rw [isMcCormickBinProduct_iff] at h
-  rcases hw with rfl | rfl <;> exact ⟨by linarith, by linarith⟩
+    (h : IsMcCormickBinProduct L U s w g) (hw : IsBinary w) : s ∈ Set.Icc L U :=
+  IsMcCormickBinaryProductOn.mem_Icc_of_isBinary h hw
 
 /-- For binary `w ∈ {0, 1}`, `IsMcCormickBinProduct L U s w (s * w)` holds iff `s ∈ [L, U]`. -/
 theorem isMcCormickBinProduct_mul_iff {L U s w : ℝ} (hw : IsBinary w) :
-    IsMcCormickBinProduct L U s w (s * w) ↔ s ∈ Set.Icc L U := by
-  refine ⟨fun h ↦ h.mem_Icc_of_isBinary hw, fun ⟨hL, hU⟩ ↦ ?_⟩
-  rw [isBinary_iff] at hw
-  rw [isMcCormickBinProduct_iff]
-  rcases hw with rfl | rfl <;> exact ⟨by linarith, by linarith, by linarith, by linarith⟩
+    IsMcCormickBinProduct L U s w (s * w) ↔ s ∈ Set.Icc L U :=
+  isMcCormickBinaryProductOn_mul_iff hw
 
 /-- Exact characterization on binary `w ∈ {0, 1}`: `IsMcCormickBinProduct L U s w g` holds if and
 only if `g = s * w` and `s ∈ [L, U]`. -/
 theorem isMcCormickBinProduct_iff_of_isBinary {L U s w g : ℝ} (hw : IsBinary w) :
-    IsMcCormickBinProduct L U s w g ↔ g = s * w ∧ s ∈ Set.Icc L U := by
-  refine ⟨fun h ↦ ⟨h.eq_mul_of_isBinary hw, h.mem_Icc_of_isBinary hw⟩, ?_⟩
-  rintro ⟨rfl, hs⟩
-  exact (isMcCormickBinProduct_mul_iff hw).mpr hs
+    IsMcCormickBinProduct L U s w g ↔ g = s * w ∧ s ∈ Set.Icc L U :=
+  isMcCormickBinaryProductOn_iff_of_isBinary hw
 
 /-- Uniqueness of `g` in the two-sided McCormick system when `w` is binary. -/
 theorem IsMcCormickBinProduct.eq_of_isBinary {L U s w g₁ g₂ : ℝ}
     (h₁ : IsMcCormickBinProduct L U s w g₁) (h₂ : IsMcCormickBinProduct L U s w g₂)
     (hw : IsBinary w) : g₁ = g₂ :=
-  (h₁.eq_mul_of_isBinary hw).trans (h₂.eq_mul_of_isBinary hw).symm
+  IsMcCormickBinaryProductOn.eq_of_isBinary h₁ h₂ hw
 
 /-- For binary `w ∈ {0, 1}` and `s ∈ [L, U]`, there exists a unique `g` satisfying
 `IsMcCormickBinProduct L U s w g`. -/
 theorem existsUnique_isMcCormickBinProduct {L U s w : ℝ}
     (hw : IsBinary w) (hs : s ∈ Set.Icc L U) :
     ∃! g : ℝ, IsMcCormickBinProduct L U s w g :=
-  ⟨s * w, (isMcCormickBinProduct_mul_iff hw).mpr hs, fun _ hg ↦ hg.eq_mul_of_isBinary hw⟩
+  existsUnique_isMcCormickBinaryProductOn hw hs
 
 /-- Relaxing `[L, U]` to a wider interval `[L', U']` preserves `IsMcCormickBinProduct` whenever
 `w ∈ [0, 1]`. -/
 theorem IsMcCormickBinProduct.mono_bounds {L U L' U' s w g : ℝ}
     (h : IsMcCormickBinProduct L U s w g) (hw0 : 0 ≤ w) (hw1 : w ≤ 1)
     (hL : L' ≤ L) (hU : U ≤ U') :
-    IsMcCormickBinProduct L' U' s w g := by
-  rw [isMcCormickBinProduct_iff] at h ⊢
-  have h1w : 0 ≤ 1 - w := sub_nonneg.mpr hw1
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · exact (mul_le_mul_of_nonneg_right hL hw0).trans h.1
-  · exact h.2.1.trans (mul_le_mul_of_nonneg_right hU hw0)
-  · linarith [mul_le_mul_of_nonneg_right hU h1w]
-  · linarith [mul_le_mul_of_nonneg_right hL h1w]
+    IsMcCormickBinProduct L' U' s w g :=
+  IsMcCormickBinaryProductOn.mono_bounds h hw0 hw1 hL hU
 
 /-- Unconditional nonnegativity of `s`: `IsNonnegBinProduct M s w g` implies `0 ≤ s` directly from
 `0 ≤ g` and `g ≤ s`, without any integrality assumption on `w`. -/
 theorem IsNonnegBinProduct.nonneg_left {M s w g : ℝ}
     (h : IsNonnegBinProduct M s w g) : 0 ≤ s :=
-  h.2.2.2.trans h.2.1
+  h.nonneg.trans h.le_left
 
 /-- At `w = 1`, `IsNonnegBinProduct M s w g` forces `g = s`. -/
 theorem IsNonnegBinProduct.eq_self_of_eq_one {M s w g : ℝ}
     (h : IsNonnegBinProduct M s w g) (hw : w = 1) : g = s :=
-  ((isNonnegBinProduct_iff_isMcCormickBinProduct M s w g).mp h).eq_self_of_eq_one hw
+  IsMcCormickBinaryProduct.eq_of_one h hw
 
 /-- At `w = 0`, `IsNonnegBinProduct M s w g` forces `g = 0`. -/
 theorem IsNonnegBinProduct.eq_zero_of_eq_zero {M s w g : ℝ}
     (h : IsNonnegBinProduct M s w g) (hw : w = 0) : g = 0 :=
-  ((isNonnegBinProduct_iff_isMcCormickBinProduct M s w g).mp h).eq_zero_of_eq_zero hw
+  IsMcCormickBinaryProduct.eq_zero_of_zero h hw
 
 /-- For binary `w ∈ {0, 1}`, `IsNonnegBinProduct M s w g` forces `g = s * w`. -/
 theorem IsNonnegBinProduct.eq_mul_of_isBinary {M s w g : ℝ}
     (h : IsNonnegBinProduct M s w g) (hw : IsBinary w) : g = s * w :=
-  ((isNonnegBinProduct_iff_isMcCormickBinProduct M s w g).mp h).eq_mul_of_isBinary hw
+  IsMcCormickBinaryProduct.eq_mul h hw
 
 /-- For binary `w ∈ {0, 1}`, `IsNonnegBinProduct M s w g` enforces `s ∈ [0, M]`. -/
 theorem IsNonnegBinProduct.mem_Icc_of_isBinary {M s w g : ℝ}
@@ -246,8 +251,7 @@ theorem existsUnique_isNonnegBinProduct {M s w : ℝ}
 theorem IsNonnegBinProduct.mono_M {M M' s w g : ℝ}
     (h : IsNonnegBinProduct M s w g) (hw0 : 0 ≤ w) (hw1 : w ≤ 1) (hM : M ≤ M') :
     IsNonnegBinProduct M' s w g :=
-  (isNonnegBinProduct_iff_isMcCormickBinProduct M' s w g).mpr
-    (((isNonnegBinProduct_iff_isMcCormickBinProduct M s w g).mp h).mono_bounds hw0 hw1 le_rfl hM)
+  IsMcCormickBinaryProduct.mono_upper h hw0 hw1 hM
 
 /-- Increasing `M` to `M'` preserves `IsNonnegBinProduct` whenever `w` is binary. -/
 theorem IsNonnegBinProduct.mono_M_of_isBinary {M M' s w g : ℝ}

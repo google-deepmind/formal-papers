@@ -33,6 +33,11 @@ for classical Sierpiński graphs $S_p^n = S_{K_p}^n$
 
 All results in this module rely only on standard Lean axioms (`propext`, `Classical.choice`,
 `Quot.sound`).
+
+## References
+
+* Tanja Dravec, Daniel P. Johnston, Sandi Klavžar, *Domination game and total domination game
+  played on Sierpiński graphs*, arXiv:2608.21225 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -84,7 +89,7 @@ private lemma card_lt_pairs_fin (p : ℕ) :
       p * (p - 1) / 2 := by
   have hbij : ((Finset.univ : Finset (Fin p × Fin p)).filter fun ab ↦ ab.1 < ab.2).card =
       ((Finset.range p ×ˢ Finset.range p).filter fun xy ↦ xy.1 < xy.2).card := by
-    refine Finset.card_bij (fun ab _ ↦ (ab.1.1, ab.2.1)) (fun ab hab ↦ ?_) (fun _ _ _ _ h ↦ ?_)
+    refine Finset.card_bij (fun ab _ ↦ (ab.1.val, ab.2.val)) (fun ab hab ↦ ?_) (fun _ _ _ _ h ↦ ?_)
       (fun xy hxy ↦ ?_)
     · simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.lt_def] at hab
       simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_range, ab.1.isLt, ab.2.isLt,
@@ -140,8 +145,8 @@ private lemma card_typeA_fiber_le {p m : ℕ} {L : List (Fin (m + 2) → Fin p)}
   let Li : List (Fin (m + 1) → Fin p) := ks.map fun k ↦ Fin.tail L[k]
   have hLi : ((⊤ : SimpleGraph (Fin p)).sierpinskiGraph (m + 1)).IsGrundySeq Li := by
     rw [isGrundySeq_iff]; intro r
-    have hr : r.1 < ks.length := by simpa [Li] using r.2
-    let kr : Fin L.length := ks[r.1]
+    have hr : r.val < ks.length := by simpa [Li] using r.isLt
+    let kr : Fin L.length := ks[r.val]
     obtain ⟨hkr_head, v, hv⟩ := hS kr ((hks_mem kr).mp (List.getElem_mem hr))
     rw [mem_grundyFootprint_iff] at hv
     have hLir : Li[r] = Fin.tail L[kr] := by simp [Li, kr]
@@ -153,9 +158,9 @@ private lemma card_typeA_fiber_le {p m : ℕ} {L : List (Fin (m + 2) → Fin p)}
       rcases hv1 with heq | hadj
       · exact Or.inl (by simpa using congr_arg Fin.tail heq)
       · exact (sierpinskiConsAdj_iff.mp hadj).elim (fun h ↦ Or.inr h.2) fun h ↦ (h.1 rfl).elim
-    · have hq : q.1 < ks.length := lt_trans hqr hr
-      let kq : Fin L.length := ks[q.1]
-      have hlt_ks : kq < kr := List.pairwise_iff_getElem.mp hks_pair q.1 r.1 hq hr hqr
+    · have hq : q.val < ks.length := lt_trans hqr hr
+      let kq : Fin L.length := ks[q.val]
+      have hlt_ks : kq < kr := List.pairwise_iff_getElem.mp hks_pair q.val r.val hq hr hqr
       have hkq_head := (hS kq ((hks_mem kq).mp (List.getElem_mem hq))).1
       have hLiq : Li[q] = Fin.tail L[kq] := by simp [Li, kq]
       have hLq : L[kq] = Fin.cons i (Fin.tail L[kq]) :=
@@ -313,7 +318,7 @@ private lemma length_sierpinskiGrundyList {p : ℕ} (hp : 1 ≤ p) (m : ℕ) :
     rw [hconst, hpairs]
 
 private lemma sierpinskiExtreme_notMem_sierpinskiGrundyList {p : ℕ} (hp : 1 ≤ p) (m : ℕ)
-    {j : Fin p} (hj : j.1 ≠ 0) :
+    {j : Fin p} (hj : j.val ≠ 0) :
     sierpinskiExtreme p (m + 1) j ∉ sierpinskiGrundyList p hp m := by
   induction m with
   | zero =>
@@ -395,13 +400,14 @@ private lemma isSeqFrom_sierpinskiGrundyList {p : ℕ} (hp : 1 ≤ p)
       cov (m + 1) (Fin.cons i (sierpinskiExtreme p (m + 1) j)))
     (m : ℕ) : IsSeqFrom (cov m) ∅ (sierpinskiGrundyList p hp m) := by
   let A0 : (k : ℕ) → Set (Fin (k + 1) → Fin p) := fun k ↦
-    {u | ∃ r : Fin p, r.1 + 1 < p ∧ u = sierpinskiExtreme p (k + 1) r}
+    {u | ∃ r : Fin p, r.val + 1 < p ∧ u = sierpinskiExtreme p (k + 1) r}
   suffices ∀ k : ℕ, IsSeqFrom (cov k) (A0 k) (sierpinskiGrundyList p hp k) from
     isSeqFrom_mono (Set.empty_subset _) (this m)
   intro k; induction k with
   | zero =>
     refine ⟨⟨sierpinskiExtreme p 1 ⟨p - 1, by omega⟩, h0, ?_⟩, trivial⟩; rintro ⟨r, hr, heq⟩
-    have hval : p - 1 = r.1 := congr_arg Fin.val (sierpinskiExtreme_injective (le_rfl : 1 ≤ 1) heq)
+    have hval : p - 1 = r.val :=
+        congr_arg Fin.val (sierpinskiExtreme_injective (le_rfl : 1 ≤ 1) heq)
     omega
   | succ m ih =>
     let chunk : Fin p → List (Fin (m + 2) → Fin p) := fun i ↦
@@ -447,7 +453,7 @@ private lemma isSeqFrom_sierpinskiGrundyList {p : ℕ} (hp : 1 ≤ p)
         simp only [prev, List.mem_flatMap] at hx; obtain ⟨r, hr, hxr⟩ := hx
         obtain ⟨idx, hidx, hr_eq⟩ := List.getElem_of_mem hr
         have hidx_t : idx < t := lt_of_lt_of_le hidx (List.length_take_le _ _)
-        have hval : r.1 = idx := by
+        have hval : r.val = idx := by
           have := hr_eq.symm; rw [List.getElem_take] at this; simpa using congr_arg Fin.val this
         rw [hchunk_head r x hxr]; simp only [Fin.lt_def, i, hval, hidx_t]
       have hslice : (Fin.cons (α := fun _ ↦ Fin p) i ⁻¹' B₁) ⊆ A0 m := fun w hw ↦ by

@@ -40,6 +40,8 @@ across reflection pairs controlled by `KunzChainBound`.
   **11**, Universität Regensburg, 1987.
 - A. Zhai, *Fibonacci-like growth of numerical semigroups of a given genus*, Semigroup Forum **86**
   (2013), no. 3, 634–662.
+* Sogol Cyrusian, Nathan Kaplan, *Ordinarization numbers of numerical semigroups*,
+  arXiv:2506.10222 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -110,7 +112,7 @@ private theorem card_fiber_all_pos_kunzCoord_le (g m : ℕ) (hm : 2 ≤ m) :
   set z : ℝ := 5 / 8
   have hz_pos : 0 < z := by norm_num [z]
   let Ω := Fintype.piFinset fun _ : Fin (m - 1) ↦ Finset.Icc 1 4
-  let ψ : AddSubmonoid ℕ → (Fin (m - 1) → ℕ) := fun S i ↦ kunzCoord S (i.1 + 1)
+  let ψ : AddSubmonoid ℕ → (Fin (m - 1) → ℕ) := fun S i ↦ kunzCoord S (i.val + 1)
   have hzg : z ^ g * (Sset.ncard : ℝ) ≤
       ∑ f ∈ Ω, ∏ i : Fin (m - 1), z ^ (f i + 1) := by
     rw [Set.ncard_eq_toFinset_card _ hfin, mul_comm, ← nsmul_eq_mul, ← Finset.sum_const]
@@ -128,9 +130,9 @@ private theorem card_fiber_all_pos_kunzCoord_le (g m : ℕ) (hm : 2 ≤ m) :
       rw [Set.Finite.mem_toFinset] at hSm
       rw [Fintype.mem_piFinset]
       intro i
-      have hi := i.2
+      have hi := i.isLt
       rw [Finset.mem_Icc]
-      refine ⟨hSm.2.2.2 (i.1 + 1) (Finset.mem_Ico.mpr ⟨by omega, by omega⟩), ?_⟩
+      refine ⟨hSm.2.2.2 (i.val + 1) (Finset.mem_Ico.mpr ⟨by omega, by omega⟩), ?_⟩
       refine kunzCoord_le_of_add_one_mul_add_mem (mem_of_numericalConductor_le hSm.1.1 ?_)
       have hm_eq := hSm.2.1
       have hc_le := hSm.2.2.1
@@ -142,7 +144,7 @@ private theorem card_fiber_all_pos_kunzCoord_le (g m : ℕ) (hm : 2 ≤ m) :
       rw [hS.2.1, hS.1.2] at hg_eq
       rw [← hg_eq, Finset.sum_Ico_eq_sum_range]
       have hcongr : (∑ x : Fin (m - 1), (ψ S x + 1)) =
-          ∑ x : Fin (m - 1), (kunzCoord S (1 + x.1) + 1) :=
+          ∑ x : Fin (m - 1), (kunzCoord S (1 + x.val) + 1) :=
         Finset.sum_congr rfl fun x _ ↦ by
           dsimp only [ψ]
           rw [add_comm (x : ℕ) 1]
@@ -174,9 +176,9 @@ private theorem card_fiber_zero_kunzCoord_with_z_le {g m F a₁ D : ℕ} (hm : 2
     (hmid_le : ∑ a ∈ Finset.range (D + 1), z ^ (a + 1) ≤ 3)
     (hchain : z_inv ^ g *
       (∑ fA ∈ kunzPairChainSetA D (F % m) a₁,
-        ∏ k : Fin ((F % m - 1) / 2), z ^ (2 + (fA k).1.1 + (fA k).2.1)) *
+        ∏ k : Fin ((F % m - 1) / 2), z ^ (2 + (fA k).1.val + (fA k).2.val)) *
       (∑ fB ∈ kunzPairChainSetB D m (F % m) a₁,
-        ∏ k : Fin ((m - 1 - F % m) / 2), z ^ (2 + (fB k).1.1 + (fB k).2.1)) ≤
+        ∏ k : Fin ((m - 1 - F % m) / 2), z ^ (2 + (fB k).1.val + (fB k).2.val)) ≤
       8 * ((323 : ℝ) / 200) ^ g) :
     ({S ∈ numericalSemigroupsOfGenus g |
       S.numericalMultiplicity = m ∧ S.numericalConductor = F + 1 ∧
@@ -214,16 +216,16 @@ private theorem card_fiber_zero_kunzCoord_with_z_le {g m F a₁ D : ℕ} (hm : 2
     let wTarget : (ℕ × ℕ) × ((Fin P₁ → Fin (D + 1) × Fin (D + 1)) ×
         (Fin P₂ → Fin D × Fin D)) → ℝ := fun t ↦
       z ^ (D + 1) * wMA t.1.1 * wMB t.1.2 *
-        (∏ k : Fin P₁, z ^ (2 + (t.2.1 k).1.1 + (t.2.1 k).2.1)) *
-        (∏ k : Fin P₂, z ^ (2 + (t.2.2 k).1.1 + (t.2.2 k).2.1))
+        (∏ k : Fin P₁, z ^ (2 + (t.2.1 k).1.val + (t.2.1 k).2.val)) *
+        (∏ k : Fin P₂, z ^ (2 + (t.2.2 k).1.val + (t.2.2 k).2.val))
     let clampA : ℕ → Fin (D + 1) := fun x ↦ ⟨min x D, by omega⟩
     let clampB : ℕ → Fin D := fun x ↦ ⟨min x (D - 1), by omega⟩
     let Φ : AddSubmonoid ℕ → (ℕ × ℕ) × ((Fin P₁ → Fin (D + 1) × Fin (D + 1)) ×
         (Fin P₂ → Fin D × Fin D)) := fun S ↦
       ((if r₀ % 2 = 0 then kunzCoord S (r₀ / 2) else 0,
         if (m + r₀) % 2 = 0 then kunzCoord S ((m + r₀) / 2) else 0),
-       (fun k ↦ (clampA (kunzCoord S (k.1 + 1)), clampA (kunzCoord S (r₀ - (k.1 + 1)))),
-        fun k ↦ (clampB (kunzCoord S (r₀ + k.1 + 1)), clampB (kunzCoord S (m - 1 - k.1)))))
+       (fun k ↦ (clampA (kunzCoord S (k.val + 1)), clampA (kunzCoord S (r₀ - (k.val + 1)))),
+        fun k ↦ (clampB (kunzCoord S (r₀ + k.val + 1)), clampB (kunzCoord S (m - 1 - k.val)))))
     have hS_props : ∀ S ∈ Sset,
         kunzCoord S r₀ = D ∧
         (∀ r ∈ Finset.Ico 1 r₀,
@@ -273,14 +275,14 @@ private theorem card_fiber_zero_kunzCoord_with_z_le {g m F a₁ D : ℕ} (hm : 2
             rwa [hr_div] at hmA
           · by_cases hlo : r ≤ P₁
             · have hk_lt : r - 1 < P₁ := by omega
-              have hv := congr_arg (fun p ↦ p.1.1) (congr_fun hpA ⟨r - 1, hk_lt⟩)
+              have hv := congr_arg (fun p ↦ p.1.val) (congr_fun hpA ⟨r - 1, hk_lt⟩)
               dsimp only [Φ, clampA] at hv
               rw [Nat.sub_add_cancel hr.1, min_eq_left hle₁, min_eq_left hle₂] at hv
               exact hv
             · have hk_lt : r₀ - r - 1 < P₁ := by
                 dsimp only [P₁] at hlo ⊢
                 omega
-              have hv := congr_arg (fun p ↦ p.2.1) (congr_fun hpA ⟨r₀ - r - 1, hk_lt⟩)
+              have hv := congr_arg (fun p ↦ p.2.val) (congr_fun hpA ⟨r₀ - r - 1, hk_lt⟩)
               dsimp only [Φ, clampA] at hv
               have hidx : r₀ - (r₀ - r - 1 + 1) = r := by omega
               rw [hidx, min_eq_left hle₁, min_eq_left hle₂] at hv
@@ -298,7 +300,7 @@ private theorem card_fiber_zero_kunzCoord_with_z_le {g m F a₁ D : ℕ} (hm : 2
               rwa [hr_div] at hmB
             · by_cases hlo₂ : r ≤ r₀ + P₂
               · have hk_lt : r - r₀ - 1 < P₂ := by omega
-                have hv := congr_arg (fun p ↦ p.1.1) (congr_fun hpB ⟨r - r₀ - 1, hk_lt⟩)
+                have hv := congr_arg (fun p ↦ p.1.val) (congr_fun hpB ⟨r - r₀ - 1, hk_lt⟩)
                 dsimp only [Φ, clampB] at hv
                 have hidx : r₀ + (r - r₀ - 1) + 1 = r := by omega
                 rw [hidx, min_eq_left hle₁, min_eq_left hle₂] at hv
@@ -306,7 +308,7 @@ private theorem card_fiber_zero_kunzCoord_with_z_le {g m F a₁ D : ℕ} (hm : 2
               · have hk_lt : m - 1 - r < P₂ := by
                   dsimp only [P₂] at hlo₂ ⊢
                   omega
-                have hv := congr_arg (fun p ↦ p.2.1) (congr_fun hpB ⟨m - 1 - r, hk_lt⟩)
+                have hv := congr_arg (fun p ↦ p.2.val) (congr_fun hpB ⟨m - 1 - r, hk_lt⟩)
                 dsimp only [Φ, clampB] at hv
                 have hidx : m - 1 - (m - 1 - r) = r := by omega
                 rw [hidx, min_eq_left hle₁, min_eq_left hle₂] at hv
@@ -333,63 +335,63 @@ private theorem card_fiber_zero_kunzCoord_with_z_le {g m F a₁ D : ℕ} (hm : 2
         · dsimp only [PA]
           rw [mem_kunzPairChainSetA]
           have hvalA : ∀ k : Fin P₁,
-              ((Φ S).2.1 k).1.1 = kunzCoord S (k.1 + 1) ∧
-              ((Φ S).2.1 k).2.1 = kunzCoord S (r₀ - (k.1 + 1)) := by
+              ((Φ S).2.1 k).1.val = kunzCoord S (k.val + 1) ∧
+              ((Φ S).2.1 k).2.val = kunzCoord S (r₀ - (k.val + 1)) := by
             intro k
-            have hk := k.2
+            have hk := k.isLt
             dsimp only [P₁] at hk
-            have h₁ := (hSA (k.1 + 1) (Finset.mem_Ico.mpr ⟨by omega, by omega⟩)).1
-            have h₂ := (hSA (r₀ - (k.1 + 1)) (Finset.mem_Ico.mpr ⟨by omega, by omega⟩)).1
+            have h₁ := (hSA (k.val + 1) (Finset.mem_Ico.mpr ⟨by omega, by omega⟩)).1
+            have h₂ := (hSA (r₀ - (k.val + 1)) (Finset.mem_Ico.mpr ⟨by omega, by omega⟩)).1
             dsimp only [Φ, clampA]
             exact ⟨min_eq_left h₁, min_eq_left h₂⟩
           refine ⟨fun k ↦ ?_, fun k heq ↦ ?_, fun k hlt ↦ ?_,
             fun k hlt1 hlt2 ↦ ?_, fun k k' hk' ↦ ?_⟩
           · rw [(hvalA k).1, (hvalA k).2]
-            have hk := k.2
-            exact (hSA (k.1 + 1) (Finset.mem_Ico.mpr ⟨by omega, by omega⟩)).2
+            have hk := k.isLt
+            exact (hSA (k.val + 1) (Finset.mem_Ico.mpr ⟨by omega, by omega⟩)).2
           · rw [(hvalA k).1, heq, hSm.2.2.2.1]
           · rw [(hvalA k).1]
-            exact hSm.2.2.2.2 (k.1 + 1) (Finset.mem_Ico.mpr ⟨by omega, hlt⟩)
+            exact hSm.2.2.2.2 (k.val + 1) (Finset.mem_Ico.mpr ⟨by omega, hlt⟩)
           · rw [(hvalA k).2]
-            have hk := k.2
-            exact hSm.2.2.2.2 (r₀ - (k.1 + 1)) (Finset.mem_Ico.mpr ⟨by omega, hlt2⟩)
+            have hk := k.isLt
+            exact hSm.2.2.2.2 (r₀ - (k.val + 1)) (Finset.mem_Ico.mpr ⟨by omega, hlt2⟩)
           · rw [(hvalA k').1, (hvalA k).1, (hvalA k).2, (hvalA k').2]
-            have hk := k.2
-            have hk2 := k'.2
-            have hs1 : k'.1 + 1 = (k.1 + 1) + a₁ := by omega
-            have hs2 : r₀ - (k.1 + 1) = (r₀ - (k'.1 + 1)) + a₁ := by omega
+            have hk := k.isLt
+            have hk2 := k'.isLt
+            have hs1 : k'.val + 1 = (k.val + 1) + a₁ := by omega
+            have hs2 : r₀ - (k.val + 1) = (r₀ - (k'.val + 1)) + a₁ := by omega
             refine ⟨?_, ?_⟩
             · rw [hs1]
-              exact hstep (k.1 + 1) (by omega)
+              exact hstep (k.val + 1) (by omega)
             · rw [hs2]
-              exact hstep (r₀ - (k'.1 + 1)) (by omega)
+              exact hstep (r₀ - (k'.val + 1)) (by omega)
         · dsimp only [PB]
           rw [mem_kunzPairChainSetB]
           have hvalB : ∀ k : Fin P₂,
-              ((Φ S).2.2 k).1.1 = kunzCoord S (r₀ + k.1 + 1) ∧
-              ((Φ S).2.2 k).2.1 = kunzCoord S (m - 1 - k.1) := by
+              ((Φ S).2.2 k).1.val = kunzCoord S (r₀ + k.val + 1) ∧
+              ((Φ S).2.2 k).2.val = kunzCoord S (m - 1 - k.val) := by
             intro k
-            have hk := k.2
+            have hk := k.isLt
             dsimp only [P₂] at hk
-            have h₁ := (hSB (r₀ + k.1 + 1) (Finset.mem_Ico.mpr ⟨by omega, by omega⟩)).1
-            have h₂ := (hSB (m - 1 - k.1) (Finset.mem_Ico.mpr ⟨by omega, by omega⟩)).1
+            have h₁ := (hSB (r₀ + k.val + 1) (Finset.mem_Ico.mpr ⟨by omega, by omega⟩)).1
+            have h₂ := (hSB (m - 1 - k.val) (Finset.mem_Ico.mpr ⟨by omega, by omega⟩)).1
             dsimp only [Φ, clampB]
             exact ⟨min_eq_left h₁, min_eq_left h₂⟩
           refine ⟨fun k ↦ ?_, fun k hlt ↦ ?_, fun k k' hk' ↦ ?_⟩
           · rw [(hvalB k).1, (hvalB k).2]
-            have hk := k.2
-            have hsub : m + r₀ - (r₀ + k.1 + 1) = m - 1 - k.1 := by omega
-            have hc := (hSB (r₀ + k.1 + 1) (Finset.mem_Ico.mpr ⟨by omega, by omega⟩)).2
+            have hk := k.isLt
+            have hsub : m + r₀ - (r₀ + k.val + 1) = m - 1 - k.val := by omega
+            have hc := (hSB (r₀ + k.val + 1) (Finset.mem_Ico.mpr ⟨by omega, by omega⟩)).2
             rwa [hsub] at hc
           · rw [(hvalB k).1]
-            exact hSm.2.2.2.2 (r₀ + k.1 + 1) (Finset.mem_Ico.mpr ⟨by omega, hlt⟩)
+            exact hSm.2.2.2.2 (r₀ + k.val + 1) (Finset.mem_Ico.mpr ⟨by omega, hlt⟩)
           · rw [(hvalB k').1, (hvalB k).1, (hvalB k).2, (hvalB k').2]
-            have hk := k.2
-            have hk2 := k'.2
-            have hs1 : r₀ + k'.1 + 1 = (r₀ + k.1 + 1) + a₁ := by omega
-            have hs2 : m - 1 - k.1 = (m - 1 - k'.1) + a₁ := by omega
+            have hk := k.isLt
+            have hk2 := k'.isLt
+            have hs1 : r₀ + k'.val + 1 = (r₀ + k.val + 1) + a₁ := by omega
+            have hs2 : m - 1 - k.val = (m - 1 - k'.val) + a₁ := by omega
             rw [hs1, hs2]
-            exact ⟨hstep (r₀ + k.1 + 1) (by omega), hstep (m - 1 - k'.1) (by omega)⟩
+            exact ⟨hstep (r₀ + k.val + 1) (by omega), hstep (m - 1 - k'.val) (by omega)⟩
       · rw [Set.Finite.mem_toFinset] at hSm
         obtain ⟨hdr, hSA, hSB, _⟩ := hS_props S hSm
         dsimp only [wTarget, wMA, wMB]
@@ -437,36 +439,36 @@ private theorem card_fiber_zero_kunzCoord_with_z_le {g m F a₁ D : ℕ} (hm : 2
             rw [ite_eq_left hmod, ite_eq_left hmod, ite_eq_left hm', hd']
           · have hm' : (m - 1 - r₀) % 2 ≠ 1 := by omega
             rw [ite_eq_right hmod, ite_eq_right hm', pow_zero]
-        have hp1 : (∑ k : Fin P₁, (2 + ((Φ S).2.1 k).1.1 + ((Φ S).2.1 k).2.1)) =
+        have hp1 : (∑ k : Fin P₁, (2 + ((Φ S).2.1 k).1.val + ((Φ S).2.1 k).2.val)) =
             ∑ k ∈ Finset.range ((r₀ - 1) / 2), (gFn (k + 1) + gFn (r₀ - 1 - 1 - k + 1)) := by
-          have hcongr : (∑ k : Fin P₁, (2 + ((Φ S).2.1 k).1.1 + ((Φ S).2.1 k).2.1)) =
-              ∑ k : Fin P₁, (gFn (k.1 + 1) + gFn (r₀ - 1 - 1 - k.1 + 1)) := by
+          have hcongr : (∑ k : Fin P₁, (2 + ((Φ S).2.1 k).1.val + ((Φ S).2.1 k).2.val)) =
+              ∑ k : Fin P₁, (gFn (k.val + 1) + gFn (r₀ - 1 - 1 - k.val + 1)) := by
             refine Finset.sum_congr rfl fun k _ ↦ ?_
-            have hk := k.2
+            have hk := k.isLt
             dsimp only [P₁] at hk
-            have h₁ := (hSA (k.1 + 1) (Finset.mem_Ico.mpr ⟨by omega, by omega⟩)).1
-            have h₂ := (hSA (r₀ - (k.1 + 1)) (Finset.mem_Ico.mpr ⟨by omega, by omega⟩)).1
+            have h₁ := (hSA (k.val + 1) (Finset.mem_Ico.mpr ⟨by omega, by omega⟩)).1
+            have h₂ := (hSA (r₀ - (k.val + 1)) (Finset.mem_Ico.mpr ⟨by omega, by omega⟩)).1
             dsimp only [Φ, clampA, gFn]
             rw [min_eq_left h₁, min_eq_left h₂]
-            have hidx : r₀ - 1 - 1 - k.1 + 1 = r₀ - (k.1 + 1) := by omega
+            have hidx : r₀ - 1 - 1 - k.val + 1 = r₀ - (k.val + 1) := by omega
             rw [hidx]
             omega
           rw [hcongr, Fin.sum_univ_eq_sum_range
             (fun k ↦ gFn (k + 1) + gFn (r₀ - 1 - 1 - k + 1)) P₁]
-        have hp2 : (∑ k : Fin P₂, (2 + ((Φ S).2.2 k).1.1 + ((Φ S).2.2 k).2.1)) =
+        have hp2 : (∑ k : Fin P₂, (2 + ((Φ S).2.2 k).1.val + ((Φ S).2.2 k).2.val)) =
             ∑ k ∈ Finset.range ((m - 1 - r₀) / 2),
               (gFn (r₀ + 1 + k) + gFn (r₀ + 1 + (m - 1 - r₀ - 1 - k))) := by
-          have hcongr : (∑ k : Fin P₂, (2 + ((Φ S).2.2 k).1.1 + ((Φ S).2.2 k).2.1)) =
-              ∑ k : Fin P₂, (gFn (r₀ + 1 + k.1) + gFn (r₀ + 1 + (m - 1 - r₀ - 1 - k.1))) := by
+          have hcongr : (∑ k : Fin P₂, (2 + ((Φ S).2.2 k).1.val + ((Φ S).2.2 k).2.val)) =
+              ∑ k : Fin P₂, (gFn (r₀ + 1 + k.val) + gFn (r₀ + 1 + (m - 1 - r₀ - 1 - k.val))) := by
             refine Finset.sum_congr rfl fun k _ ↦ ?_
-            have hk := k.2
+            have hk := k.isLt
             dsimp only [P₂] at hk
-            have h₁ := (hSB (r₀ + k.1 + 1) (Finset.mem_Ico.mpr ⟨by omega, by omega⟩)).1
-            have h₂ := (hSB (m - 1 - k.1) (Finset.mem_Ico.mpr ⟨by omega, by omega⟩)).1
+            have h₁ := (hSB (r₀ + k.val + 1) (Finset.mem_Ico.mpr ⟨by omega, by omega⟩)).1
+            have h₂ := (hSB (m - 1 - k.val) (Finset.mem_Ico.mpr ⟨by omega, by omega⟩)).1
             dsimp only [Φ, clampB, gFn]
             rw [min_eq_left h₁, min_eq_left h₂]
-            have hidx1 : r₀ + 1 + k.1 = r₀ + k.1 + 1 := by omega
-            have hidx2 : r₀ + 1 + (m - 1 - r₀ - 1 - k.1) = m - 1 - k.1 := by omega
+            have hidx1 : r₀ + 1 + k.val = r₀ + k.val + 1 := by omega
+            have hidx2 : r₀ + 1 + (m - 1 - r₀ - 1 - k.val) = m - 1 - k.val := by omega
             rw [hidx1, hidx2]
             omega
           rw [hcongr, Fin.sum_univ_eq_sum_range
@@ -488,8 +490,8 @@ private theorem card_fiber_zero_kunzCoord_with_z_le {g m F a₁ D : ℕ} (hm : 2
           · exact pow_nonneg hz_pos.le _
           · exact zero_le_one
     -- Factor `∑ Target` into `z^(D+1) * sumMA * sumMB * sumPA * sumPB`:
-    set sumPA := ∑ fA ∈ PA, ∏ k : Fin P₁, z ^ (2 + (fA k).1.1 + (fA k).2.1)
-    set sumPB := ∑ fB ∈ PB, ∏ k : Fin P₂, z ^ (2 + (fB k).1.1 + (fB k).2.1)
+    set sumPA := ∑ fA ∈ PA, ∏ k : Fin P₁, z ^ (2 + (fA k).1.val + (fA k).2.val)
+    set sumPB := ∑ fB ∈ PB, ∏ k : Fin P₂, z ^ (2 + (fB k).1.val + (fB k).2.val)
     have hfact : ∑ t ∈ Target, wTarget t =
         z ^ (D + 1) * (∑ a ∈ MA, wMA a) * (∑ b ∈ MB, wMB b) * sumPA * sumPB := by
       dsimp only [Target, wTarget, sumPA, sumPB]
@@ -707,7 +709,7 @@ theorem ncard_conductor_three_four_multiplicity_le (g : ℕ) :
       obtain ⟨ha1_pos, ha1_lt, _, _⟩ := hminZero_spec S hSm
       have hm_le := numericalMultiplicity_le_of_mem_numericalSemigroupsOfGenus hSm.1.1
       have hc_le : S.numericalConductor ≤ 2 * g := by
-        have h := numericalConductor_le_two_mul_numericalGenus hSm.1.1.1
+        have h := numericalConductor_le_two_mul_numericalGenus S
         rwa [hSm.1.1.2] at h
       have hgt := hSm.1.2.1
       have hm2 := hm_ge2 S hSm.1

@@ -170,7 +170,7 @@ private lemma continuous_kick (K : ℝ) :
       ((K / (2 * Real.pi) * (AddCircle.toCircle q : ℂ).im : ℝ) : UnitAddCircle)) :=
   (AddCircle.continuous_mk' (1 : ℝ)).comp
     (continuous_const.mul
-      (Complex.continuous_im.comp (continuous_subtype_val.comp AddCircle.continuous_toCircle)))
+      (Complex.continuous_im.comp (continuous_subtypeVal.comp AddCircle.continuous_toCircle)))
 
 /-- Continuity of `Dynamics.standardMapTorus K` on `UnitAddCircle × UnitAddCircle`. -/
 @[fun_prop, continuity]
@@ -362,7 +362,7 @@ theorem unitCoord_zero : unitCoord 0 = 0 := by
 /-- Measurability of `Dynamics.unitCoord` on `UnitAddCircle`. -/
 @[fun_prop]
 theorem measurable_unitCoord : Measurable unitCoord :=
-  measurable_subtype_coe.comp (AddCircle.measurableEquivIco (1 : ℝ) 0).measurable
+  measurable_subtypeVal.comp (AddCircle.measurableEquivIco (1 : ℝ) 0).measurable
 
 /-- Pushforward of `volume` on `UnitAddCircle` under `Dynamics.unitCoord` is Lebesgue measure
 restricted to `[0, 1)`. -/

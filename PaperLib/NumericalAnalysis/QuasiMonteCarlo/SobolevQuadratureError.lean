@@ -31,6 +31,12 @@ mixed-`C^1` integrands (`QMC.IsMixedSmooth 1 f`).
   Carlo way*, Acta Numerica 22, 133--288, Sections 3--5.
 - F. J. Hickernell (1998), *Lattice rules: How well do they measure up?*, in *Random and
   Quasi-Random Point Sets*, Lecture Notes in Statistics 138, Springer, 109--166.
+
+## References
+
+* Huicong Zhong, Xiaobing Feng, *An efficient implementation algorithm for quasi-Monte Carlo
+  approximations of high-dimensional integrals*, arXiv:2404.08867 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -182,7 +188,7 @@ theorem norm_equalWeightErrorCLM_sq_weightedUnanchored {n d : ℕ} (hn : 0 < n)
     have hrest : ∑ ν ∈ Finset.univ.erase (∅ : Finset (Fin d)), γ ν *
           ∏ _j ∈ ν, ∫ y in Icc (0 : ℝ) 1, ∫ z in Icc (0 : ℝ) 1, unanchoredKernel1D z y = 0 :=
       Finset.sum_eq_zero fun ν hν ↦ by
-        obtain ⟨j, hj⟩ := Finset.nonempty_iff_ne_empty.2 (Finset.mem_erase.1 hν).1
+        obtain ⟨j, hj⟩ := Finset.ne_empty_iff_nonempty.1 (Finset.mem_erase.1 hν).1
         rw [Finset.prod_eq_zero hj setIntegral_double_unanchoredKernel1D, mul_zero]
     rw [hrest, add_zero, Finset.prod_empty, mul_one]
   have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn.ne'
@@ -194,7 +200,7 @@ theorem norm_equalWeightErrorCLM_sq_weightedUnanchored {n d : ℕ} (hn : 0 < n)
       have hrest : ∑ ν ∈ Finset.univ.erase (∅ : Finset (Fin d)), γ ν *
             ∏ j ∈ ν, (∫ y in Icc (0 : ℝ) 1, unanchoredKernel1D (P i j) y) = 0 :=
         Finset.sum_eq_zero fun ν hν ↦ by
-          obtain ⟨j, hj⟩ := Finset.nonempty_iff_ne_empty.2 (Finset.mem_erase.1 hν).1
+          obtain ⟨j, hj⟩ := Finset.ne_empty_iff_nonempty.1 (Finset.mem_erase.1 hν).1
           rw [Finset.prod_eq_zero hj (setIntegral_unanchoredKernel1D_right_all (P i j)), mul_zero]
       rw [hrest, add_zero, Finset.prod_empty, mul_one]
     simp_rw [hrow, Finset.sum_const, Finset.card_fin, nsmul_eq_mul]
@@ -1237,7 +1243,7 @@ theorem abs_sub_equalWeight_le_unanchoredSobolevInner {n d : ℕ} (hn : 0 < n)
             split_ifs <;> exact abs_le.2 ⟨by linarith [htj.1], by linarith [htj.2]⟩)]
       by_cases hν : ν = ∅
       · subst hν; simp
-      · obtain ⟨j, hj⟩ := Finset.nonempty_iff_ne_empty.2 hν
+      · obtain ⟨j, hj⟩ := Finset.ne_empty_iff_nonempty.1 hν
         rw [ite_eq_right_iff.mpr (fun h ↦ (hν h).elim)]
         exact Finset.prod_eq_zero hj (setIntegral_unanchoredFeature1D_first (ht j (Set.mem_univ j)))
     have hI_right : (n : ℝ)⁻¹ * ∑ i : Fin n, f (P i) =

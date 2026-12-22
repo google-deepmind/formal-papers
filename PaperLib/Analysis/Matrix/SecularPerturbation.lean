@@ -42,29 +42,35 @@ together with uniform-grid monotone Riemann sum comparisons.
 
 ## Source correspondence
 
-- `\label{def:secular-functions}`: `Matrix.rationalSecular`, `Matrix.complexRationalSecular`,
+- `Matrix.rationalSecular`, `Matrix.complexRationalSecular`,
   `Matrix.complexSecularShift`.
-- `\label{prop:secular-real-analytic}`: `Matrix.rationalSecular_continuousOn`,
+- `Matrix.rationalSecular_continuousOn`,
   `Matrix.rationalSecular_strictMono_of_disjoint`, `Matrix.tendsto_rationalSecular_atBot`,
   `Matrix.tendsto_rationalSecular_nhdsLT`, `Matrix.tendsto_rationalSecular_nhdsGT`.
-- `\label{thm:bns-rank-one-interlacing}`: `Matrix.det_sub_smul_vecMulVec_diagonal`,
+- `Matrix.det_sub_smul_vecMulVec_diagonal`,
   `Matrix.existsUnique_rankOneSub_eig`, `Matrix.strictMono_of_rankOneSub_interlacing`.
-- `\label{thm:bns-eigenvectors-bounds}`: `Matrix.rankOneSubEigenvector`,
+- `Matrix.rankOneSubEigenvector`,
   `Matrix.rankOneSub_mulVec_eigenvector`, `Matrix.dotProduct_rankOneSubEigenvector`,
   `Matrix.sq_rankOneSubEigenvector_apply`, `Matrix.sq_dotProduct_rankOneSubEigenvector_eq`,
   `Matrix.rankOneSub_eig_shift_bounds`, `Matrix.sq_dotProduct_rankOneSubEigenvector_bounds`.
-- `\label{thm:complex-secular-rouche}`: `Matrix.im_complexRationalSecular`,
+- `Matrix.im_complexRationalSecular`,
   `Matrix.im_pos_of_complexRationalSecular_eq_neg_I`,
   `Matrix.existsUnique_complexRationalSecular_ball`, `Matrix.complexRationalSecular_ball_bounds`.
-- `\label{thm:complex-secular-im-lower}`: `Matrix.im_ge_min_of_complexRationalSecular_eq_neg_I`.
-- `\label{prop:monotone-riemann-step}`: `MonotoneOn.step_mul_sum_le_integral`,
+- `Matrix.im_ge_min_of_complexRationalSecular_eq_neg_I`.
+- `MonotoneOn.step_mul_sum_le_integral`,
   `MonotoneOn.integral_le_step_mul_sum`, `AntitoneOn.integral_le_step_mul_sum`,
   `AntitoneOn.step_mul_sum_le_integral`, `MonotoneOn.step_mul_sum_Icc_bounds`,
   `AntitoneOn.step_mul_sum_Icc_bounds`.
-- `\label{prop:secular-witnesses}`: `Matrix.exists_rankOneSub_fin_two_witness`,
+- `Matrix.exists_rankOneSub_fin_two_witness`,
   `Matrix.exists_rankOneSub_degenerate_fin_two`,
   `Matrix.exists_complexRationalSecular_rouche_fin_two`,
   `Matrix.exists_complexRationalSecular_exact_fin_two`.
+
+## References
+
+* Simon Becker, Angeliki Menegaki, Jiming Yu, *Spectral analysis and phase transitions for
+  long-range interactions in harmonic chains of oscillators*, arXiv:2309.00945 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -154,16 +160,16 @@ theorem rationalSecular_strictMonoOn_Iio {a w : Fin n → ℝ} (ha : StrictMono 
     StrictMonoOn (rationalSecular a w) (Set.Iio (a ⟨0, hn⟩)) := by
   have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
   exact fun _ _ _ hy hxy ↦ rationalSecular_strictMono_of_disjoint hw hxy fun k hk ↦
-    absurd (hk.2.trans_lt hy) (not_lt_of_ge (ha.monotone (Fin.mk_le_mk.mpr (Nat.zero_le k.1))))
+    absurd (hk.2.trans_lt hy) (not_lt_of_ge (ha.monotone (Fin.mk_le_mk.mpr (Nat.zero_le k.val))))
 
 /-- On `(a (j - 1), a j)`, `rationalSecular` is strictly increasing when `StrictMono a` and
 `w > 0`. -/
 theorem rationalSecular_strictMonoOn_Ioo {a w : Fin n → ℝ} (ha : StrictMono a)
-    (hw : ∀ k, 0 < w k) {j : Fin n} (hj : 0 < j.1) :
-    StrictMonoOn (rationalSecular a w) (Set.Ioo (a ⟨j.1 - 1, by omega⟩) (a j)) := by
+    (hw : ∀ k, 0 < w k) {j : Fin n} (hj : 0 < j.val) :
+    StrictMonoOn (rationalSecular a w) (Set.Ioo (a ⟨j.val - 1, by omega⟩) (a j)) := by
   have : Nonempty (Fin n) := ⟨j⟩
   refine fun _ hx _ hy hxy ↦ rationalSecular_strictMono_of_disjoint hw hxy fun k hk ↦ ?_
-  by_cases hkj : k.1 < j.1
+  by_cases hkj : k.val < j.val
   · exact absurd (hx.1.trans_le hk.1) (not_lt_of_ge (ha.monotone (Fin.mk_le_mk.mpr (by omega))))
   · exact absurd (hk.2.trans_lt hy.2) (not_lt_of_ge (ha.monotone (Fin.mk_le_mk.mpr (by omega))))
 
@@ -250,14 +256,14 @@ theorem det_sub_smul_vecMulVec_diagonal (a v : Fin n → ℝ) (c x : ℝ) (hx : 
 strictly monotone and avoids every entry of `a`. -/
 theorem strictMono_of_rankOneSub_interlacing {a ξ : Fin n → ℝ} (ha : StrictMono a)
     (hlt : ∀ j, ξ j < a j)
-    (hgt : ∀ (j : Fin n) (hj : 0 < j.1), a ⟨j.1 - 1, by omega⟩ < ξ j) :
+    (hgt : ∀ (j : Fin n) (hj : 0 < j.val), a ⟨j.val - 1, by omega⟩ < ξ j) :
     StrictMono ξ ∧ ∀ j k, a k ≠ ξ j := by
   refine ⟨fun i j hij ↦ ?_, fun j k hEq ↦ ?_⟩
-  · have hj : 0 < j.1 := Nat.lt_of_le_of_lt (Nat.zero_le _) hij
+  · have hj : 0 < j.val := Nat.lt_of_le_of_lt (Nat.zero_le _) hij
     exact (hlt i).trans_le (ha.monotone (Fin.mk_le_mk.mpr (by omega))) |>.trans (hgt j hj)
-  · by_cases hkj : k.1 < j.1
-    · have hj : 0 < j.1 := Nat.lt_of_le_of_lt (Nat.zero_le _) hkj
-      linarith [hgt j hj, ha.monotone (Fin.mk_le_mk.mpr (by omega) : k ≤ ⟨j.1 - 1, by omega⟩)]
+  · by_cases hkj : k.val < j.val
+    · have hj : 0 < j.val := Nat.lt_of_le_of_lt (Nat.zero_le _) hkj
+      linarith [hgt j hj, ha.monotone (Fin.mk_le_mk.mpr (by omega) : k ≤ ⟨j.val - 1, by omega⟩)]
     · linarith [hlt j, ha.monotone (Fin.mk_le_mk.mpr (by omega) : j ≤ k)]
 
 private lemma existsUnique_secular_on_set {f : ℝ → ℝ} (s : Set ℝ) {x₁ x₂ c : ℝ} (hc : 0 < c)
@@ -275,18 +281,19 @@ theorem existsUnique_rankOneSub_eig {a v : Fin n → ℝ} (ha : StrictMono a)
     (hv : ∀ k, v k ≠ 0) {c : ℝ} (hc : 0 < c) :
     ∃! ξ : Fin n → ℝ,
       (∀ j, ξ j < a j) ∧
-      (∀ (j : Fin n) (hj : 0 < j.1), a ⟨j.1 - 1, by omega⟩ < ξ j) ∧
+      (∀ (j : Fin n) (hj : 0 < j.val), a ⟨j.val - 1, by omega⟩ < ξ j) ∧
       (∀ j, c * rationalSecular a (fun k ↦ v k ^ 2) (ξ j) = 1) := by
   let w : Fin n → ℝ := fun k ↦ v k ^ 2
   have hw : ∀ k, 0 < w k := fun k ↦ sq_pos_of_ne_zero (hv k)
   have hpoint : ∀ j : Fin n, ∃! x : ℝ,
-      x < a j ∧ (∀ hj : 0 < j.1, a ⟨j.1 - 1, by omega⟩ < x) ∧ c * rationalSecular a w x = 1 := by
+      x < a j ∧ (∀ hj : 0 < j.val, a ⟨j.val - 1, by omega⟩ < x) ∧
+        c * rationalSecular a w x = 1 := by
     intro j
     have hhi : ∀ᶠ x in 𝓝[<] (a j), c⁻¹ < rationalSecular a w x :=
       (tendsto_rationalSecular_nhdsLT ha.injective (hw j)).eventually
         (Filter.eventually_gt_atTop c⁻¹)
-    by_cases hj : j.1 = 0
-    · have hn : 0 < n := Nat.lt_of_le_of_lt (Nat.zero_le _) j.2
+    by_cases hj : j.val = 0
+    · have hn : 0 < n := Nat.lt_of_le_of_lt (Nat.zero_le _) j.isLt
       have hj0 : j = ⟨0, hn⟩ := Fin.ext hj
       obtain ⟨M, hM⟩ := Filter.eventually_atBot.mp <|
         (tendsto_rationalSecular_atBot a w).eventually (Iio_mem_nhds (inv_pos.mpr hc))
@@ -295,15 +302,15 @@ theorem existsUnique_rankOneSub_eig {a v : Fin n → ℝ} (ha : StrictMono a)
         (hhi.and (Ioo_mem_nhdsLT (by linarith [min_le_right M (a j - 1)] : x₁ < a j))).exists
       have hcont := rationalSecular_continuousOn (a := a) (w := w) (s := Set.Icc x₁ x₂)
         fun _ hx k ↦ ne_of_gt <| by
-          have := ha.monotone (Fin.mk_le_mk.mpr (Nat.zero_le k.1) : ⟨0, hn⟩ ≤ k)
+          have := ha.monotone (Fin.mk_le_mk.mpr (Nat.zero_le k.val) : ⟨0, hn⟩ ≤ k)
           rw [← hj0] at this; linarith [hx.2, hx₂_m.2]
       obtain ⟨ξ, ⟨hξ_s, hξ_eq⟩, hξ_u⟩ := existsUnique_secular_on_set (Set.Iio (a ⟨0, hn⟩)) hc
         hx₂_m.1.le (fun _ hx ↦ by rw [← hj0]; exact hx.2.trans_lt hx₂_m.2) hcont
         (rationalSecular_strictMonoOn_Iio ha hw hn) (hM _ (min_le_left _ _)).le hx₂_v.le
       exact ⟨ξ, ⟨by rw [hj0]; exact hξ_s, fun hp ↦ absurd hj (Nat.ne_of_gt hp), hξ_eq⟩,
         fun y ⟨hy_lt, _, hy_eq⟩ ↦ hξ_u y ⟨by rw [← hj0]; exact hy_lt, hy_eq⟩⟩
-    · have hj_pos : 0 < j.1 := Nat.pos_of_ne_zero hj
-      let j' : Fin n := ⟨j.1 - 1, by omega⟩
+    · have hj_pos : 0 < j.val := Nat.pos_of_ne_zero hj
+      let j' : Fin n := ⟨j.val - 1, by omega⟩
       have hlo : ∀ᶠ x in 𝓝[>] (a j'), rationalSecular a w x < c⁻¹ :=
         (tendsto_rationalSecular_nhdsGT ha.injective (hw j')).eventually
           (Filter.eventually_lt_atBot c⁻¹)
@@ -312,7 +319,7 @@ theorem existsUnique_rankOneSub_eig {a v : Fin n → ℝ} (ha : StrictMono a)
       obtain ⟨x₂, hx₂_v, hx₂_m⟩ := (hhi.and (Ioo_mem_nhdsLT hx₁_m.2)).exists
       have hcont := rationalSecular_continuousOn (a := a) (w := w) (s := Set.Icc x₁ x₂)
         fun _ hx k ↦ by
-          by_cases hkj : k.1 < j.1
+          by_cases hkj : k.val < j.val
           · exact ne_of_lt (by
               linarith [hx.1, hx₁_m.1, ha.monotone (Fin.mk_le_mk.mpr (by omega) : k ≤ j')])
           · exact ne_of_gt (by
@@ -825,7 +832,7 @@ secular roots `ξ = ![-√2, √2]` and an orthonormal eigenbasis. -/
 theorem exists_rankOneSub_fin_two_witness :
     ∃ (a v ξ : Fin 2 → ℝ) (c : ℝ),
       StrictMono a ∧ (∀ k, v k ≠ 0) ∧ 0 < c ∧ (∀ j, ξ j < a j) ∧
-      (∀ (j : Fin 2) (hj : 0 < j.1), a ⟨j.1 - 1, by omega⟩ < ξ j) ∧
+      (∀ (j : Fin 2) (hj : 0 < j.val), a ⟨j.val - 1, by omega⟩ < ξ j) ∧
       (∀ j, c * rationalSecular a (fun k ↦ v k ^ 2) (ξ j) = 1) ∧
       (∀ i j, rankOneSubEigenvector a v (ξ i) ⬝ᵥ rankOneSubEigenvector a v (ξ j) =
         if i = j then 1 else 0) := by
@@ -840,7 +847,7 @@ theorem exists_rankOneSub_fin_two_witness :
     fin_cases j
     · simp only [Fin.zero_eta, ξ, a, Matrix.cons_val_zero]; linarith
     · simp only [Fin.mk_one, ξ, a, Matrix.cons_val_one]; exact hs2_lt
-  have hgt : ∀ (j : Fin 2) (hj : 0 < j.1), a ⟨j.1 - 1, by omega⟩ < ξ j := fun j hj ↦ by
+  have hgt : ∀ (j : Fin 2) (hj : 0 < j.val), a ⟨j.val - 1, by omega⟩ < ξ j := fun j hj ↦ by
     fin_cases j <;> simp [ξ, a] at hj ⊢
   have hsec : ∀ j, (1 : ℝ) * rationalSecular a (fun k ↦ v k ^ 2) (ξ j) = 1 := fun j ↦ by
     fin_cases j

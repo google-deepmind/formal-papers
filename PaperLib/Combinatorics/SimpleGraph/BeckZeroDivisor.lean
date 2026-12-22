@@ -5,6 +5,7 @@ public import PaperLib.NumberTheory.PseudoCographsPolar.ZeroDivisorGraph
 public import Mathlib.Combinatorics.SimpleGraph.Diam
 public import Mathlib.Combinatorics.SimpleGraph.Star
 
+import Mathlib.Algebra.Field.ZMod
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -64,6 +65,11 @@ underlying type of a commutative monoid with zero `R` (distinct `x ≠ y` are ad
   `SimpleGraph.isThresholdGraph_beckZeroDivisorGraph_zmod_five`,
   `SimpleGraph.isThresholdGraph_beckZeroDivisorGraph_zmod_four`,
   `SimpleGraph.not_isThresholdGraph_beckZeroDivisorGraph_zmod_twelve`
+
+## References
+
+* Rameez Raja, Samir Ahmad Wagay, *Realization of zero-divisor graphs of finite commutative
+  rings as threshold graphs*, arXiv:2203.14217 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -116,7 +122,7 @@ def zeroDivisorGraphEmbeddingBeck (R : Type*) [CommMonoidWithZero R] :
 @[simp]
 theorem zeroDivisorGraphEmbeddingBeck_apply {R : Type*} [CommMonoidWithZero R]
     (x : Ring.nonZeroZeroDivisors R) :
-    zeroDivisorGraphEmbeddingBeck R x = x.1 := by
+    zeroDivisorGraphEmbeddingBeck R x = x.val := by
   rfl
 
 end BeckDefinition

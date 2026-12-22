@@ -64,6 +64,11 @@ images—are completely computable and proved exact under standard Lean axioms.
 - Standard literature: D. C. Cooper, *Theorem proving in arithmetic without multiplication*,
   Machine Intelligence 7 (1972), 91–99; M. Benson, *Growth series of finite extensions of
   $\mathbb{Z}^n$ are rational*, Invent. Math. 73 (1983), 251–269.
+
+## References
+
+* Alex Evetts, Maarten Lathouwers, *Twisted conjugacy growth series of virtually abelian
+  groups*, arXiv:2410.18753 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -336,7 +341,7 @@ def ElementaryConstraint.compl {k : ℕ} : ElementaryConstraint k → Desc k
   | .eq u a => [[.gt u a], [.gt (-u) (-a)]]
   | .gt u a => [[.gt (-u) (-(a + 1))]]
   | .modEq u a b =>
-    ((List.range b.1).filter (fun (r : ℕ) ↦ (r : ℤ) % (b : ℤ) ≠ a % (b : ℤ))).map
+    ((List.range b.val).filter (fun (r : ℕ) ↦ (r : ℤ) % (b : ℤ) ≠ a % (b : ℤ))).map
       (fun (r : ℕ) ↦ [.modEq u (r : ℤ) b])
 
 @[simp]
@@ -361,7 +366,7 @@ theorem ElementaryConstraint.toSet_compl {k : ℕ} (c : ElementaryConstraint k) 
     simp only [ElementaryConstraint.compl, Desc.mem_toSet, List.mem_map, List.mem_filter,
       decide_eq_true_eq, exists_exists_and_eq_and, List.mem_singleton, forall_eq,
       ElementaryConstraint.mem_toSet_modEq, Set.mem_compl_iff]
-    have hb : (0 : ℤ) < (b : ℤ) := Int.natCast_pos.mpr b.2
+    have hb : (0 : ℤ) < (b : ℤ) := Int.natCast_pos.mpr b.property
     constructor
     · rintro ⟨r, ⟨_, hne⟩, hmod⟩ hcontra
       exact hne (Eq.trans hmod.symm hcontra)
@@ -636,7 +641,7 @@ private def LinExpr.eval {k : ℕ} (e : LinExpr k) (z : Fin k → ℤ) : ℤ :=
   (∑ i, e.coeff i * z i) + e.const
 
 private def lcmPos (a b : ℕ+) : ℕ+ :=
-  ⟨Nat.lcm a.1 b.1, Nat.lcm_pos a.2 b.2⟩
+  ⟨Nat.lcm a.val b.val, Nat.lcm_pos a.property b.property⟩
 
 private def elimEqBasic {k : ℕ} (bs : BasicDesc (k + 1)) : BasicDesc (k + 1) :=
   bs.flatMap fun c ↦
@@ -690,7 +695,7 @@ private def lastCoeffLcm {k : ℕ} (bs : BasicDesc (k + 1)) : ℕ+ :=
 
 private lemma dvd_lastCoeffLcm {k : ℕ} {bs : BasicDesc (k + 1)} {c : ElementaryConstraint (k + 1)}
     (hc : c ∈ bs) (hne : lastCoeff c ≠ 0) :
-    (lastCoeff c).natAbs ∣ (lastCoeffLcm bs).1 := by
+    (lastCoeff c).natAbs ∣ (lastCoeffLcm bs).val := by
   induction bs with
   | nil => cases hc
   | cons c₀ bs ih =>
@@ -730,8 +735,8 @@ private lemma int_exists_min_bound (L : List ℤ) : ∃ m : ℤ, ∀ b ∈ L, m 
 private lemma cooper_elim_int_no_lower (uppers : List ℤ) (congs : List (ℤ × ℕ+)) (L : ℕ+)
     (hL : ∀ p ∈ congs, (p.2 : ℤ) ∣ (L : ℤ)) :
     (∃ y : ℤ, (∀ b ∈ uppers, y < b) ∧ (∀ p ∈ congs, y ≡ p.1 [ZMOD (p.2 : ℤ)])) ↔
-      ∃ j ∈ List.range L.1, ∀ p ∈ congs, (j : ℤ) + 1 ≡ p.1 [ZMOD (p.2 : ℤ)] := by
-  have hLpos : (0 : ℤ) < (L : ℤ) := Int.natCast_pos.mpr L.2
+      ∃ j ∈ List.range L.val, ∀ p ∈ congs, (j : ℤ) + 1 ≡ p.1 [ZMOD (p.2 : ℤ)] := by
+  have hLpos : (0 : ℤ) < (L : ℤ) := Int.natCast_pos.mpr L.property
   constructor
   · rintro ⟨y, _, hcongs⟩
     set r : ℤ := (y - 1) % (L : ℤ)
@@ -760,11 +765,11 @@ private lemma cooper_elim_int_with_lower (lowers uppers : List ℤ) (congs : Lis
     (L : ℕ+) (hlow : lowers ≠ []) (hL : ∀ p ∈ congs, (p.2 : ℤ) ∣ (L : ℤ)) :
     (∃ y : ℤ, (∀ a ∈ lowers, a < y) ∧ (∀ b ∈ uppers, y < b) ∧
       (∀ p ∈ congs, y ≡ p.1 [ZMOD (p.2 : ℤ)])) ↔
-      ∃ a ∈ lowers, ∃ j ∈ List.range L.1,
+      ∃ a ∈ lowers, ∃ j ∈ List.range L.val,
         (∀ a' ∈ lowers, a' < a + (j : ℤ) + 1) ∧
         (∀ b ∈ uppers, a + (j : ℤ) + 1 < b) ∧
         (∀ p ∈ congs, a + (j : ℤ) + 1 ≡ p.1 [ZMOD (p.2 : ℤ)]) := by
-  have hLpos : (0 : ℤ) < (L : ℤ) := Int.natCast_pos.mpr L.2
+  have hLpos : (0 : ℤ) < (L : ℤ) := Int.natCast_pos.mpr L.property
   constructor
   · rintro ⟨y, hlow_y, hup_y, hcong_y⟩
     obtain ⟨a, ha, hamax⟩ := int_exists_max_of_ne_nil lowers hlow
@@ -804,7 +809,7 @@ private def normalizeStep {k : ℕ} (M : ℕ+) (c : ElementaryConstraint (k + 1)
     if coeff = 0 then
       { sys with indep := .gt u' a :: sys.indep }
     else
-      let q : ℤ := (M.1 / coeff.natAbs : ℕ)
+      let q : ℤ := (M.val / coeff.natAbs : ℕ)
       if 0 < coeff then
         { sys with lowers := ⟨fun i ↦ -(q * u' i), q * a⟩ :: sys.lowers }
       else
@@ -815,9 +820,9 @@ private def normalizeStep {k : ℕ} (M : ℕ+) (c : ElementaryConstraint (k + 1)
     if coeff = 0 then
       { sys with indep := .modEq u' a b :: sys.indep }
     else
-      let qNat : ℕ := M.1 / coeff.natAbs
+      let qNat : ℕ := M.val / coeff.natAbs
       let qPos : ℕ+ := if hq : 0 < qNat then ⟨qNat, hq⟩ else 1
-      let q : ℤ := (qPos.1 : ℤ)
+      let q : ℤ := (qPos.val : ℤ)
       let D : ℕ+ := qPos * b
       if 0 < coeff then
         { sys with congs := (⟨fun i ↦ -(q * u' i), q * a⟩, D) :: sys.congs }
@@ -843,25 +848,25 @@ private lemma sum_snoc_mul {k : ℕ} (u : Fin (k + 1) → ℤ) (z' : Fin k → �
   rw [Fin.sum_univ_castSucc]
   simp
 
-private lemma q_mul_coeff_pos {M : ℕ+} {c : ℤ} (hc : 0 < c) (hdvd : c.natAbs ∣ M.1) :
-    ((M.1 / c.natAbs : ℕ) : ℤ) * c = (M : ℤ) ∧ 0 < M.1 / c.natAbs := by
-  have hmul : M.1 / c.natAbs * c.natAbs = M.1 := Nat.div_mul_cancel hdvd
-  have hqpos : 0 < M.1 / c.natAbs := by
+private lemma q_mul_coeff_pos {M : ℕ+} {c : ℤ} (hc : 0 < c) (hdvd : c.natAbs ∣ M.val) :
+    ((M.val / c.natAbs : ℕ) : ℤ) * c = (M : ℤ) ∧ 0 < M.val / c.natAbs := by
+  have hmul : M.val / c.natAbs * c.natAbs = M.val := Nat.div_mul_cancel hdvd
+  have hqpos : 0 < M.val / c.natAbs := by
     by_contra h
     rw [Nat.eq_zero_of_not_pos h, zero_mul] at hmul
-    exact Nat.ne_of_gt M.2 hmul.symm
+    exact Nat.ne_of_gt M.property hmul.symm
   refine ⟨?_, hqpos⟩
   rw [← Int.natAbs_of_nonneg (le_of_lt hc)]
   exact_mod_cast hmul
 
-private lemma q_mul_coeff_neg {M : ℕ+} {c : ℤ} (hc : c < 0) (hdvd : c.natAbs ∣ M.1) :
-    ((M.1 / c.natAbs : ℕ) : ℤ) * c = -(M : ℤ) ∧ 0 < M.1 / c.natAbs := by
-  have hmul : M.1 / c.natAbs * c.natAbs = M.1 := Nat.div_mul_cancel hdvd
-  have hqpos : 0 < M.1 / c.natAbs := by
+private lemma q_mul_coeff_neg {M : ℕ+} {c : ℤ} (hc : c < 0) (hdvd : c.natAbs ∣ M.val) :
+    ((M.val / c.natAbs : ℕ) : ℤ) * c = -(M : ℤ) ∧ 0 < M.val / c.natAbs := by
+  have hmul : M.val / c.natAbs * c.natAbs = M.val := Nat.div_mul_cancel hdvd
+  have hqpos : 0 < M.val / c.natAbs := by
     by_contra h
     rw [Nat.eq_zero_of_not_pos h, zero_mul] at hmul
-    exact Nat.ne_of_gt M.2 hmul.symm
-  have hmulZ : ((M.1 / c.natAbs : ℕ) : ℤ) * (c.natAbs : ℤ) = (M : ℤ) := by exact_mod_cast hmul
+    exact Nat.ne_of_gt M.property hmul.symm
+  have hmulZ : ((M.val / c.natAbs : ℕ) : ℤ) * (c.natAbs : ℤ) = (M : ℤ) := by exact_mod_cast hmul
   rw [Int.ofNat_natAbs_of_nonpos (le_of_lt hc)] at hmulZ
   exact ⟨by linarith, hqpos⟩
 
@@ -906,7 +911,7 @@ private lemma sum_mul_left {k : ℕ} (q : ℤ) (u : Fin k → ℤ) (z : Fin k �
 private lemma normalizeStep_holds {k : ℕ} (M : ℕ+) (c : ElementaryConstraint (k + 1))
     (sys : CooperSystem k) (z' : Fin k → ℤ) (x : ℤ)
     (hnoeq : ∀ u a, c ≠ .eq u a)
-    (hdvd : lastCoeff c ≠ 0 → (lastCoeff c).natAbs ∣ M.1) :
+    (hdvd : lastCoeff c ≠ 0 → (lastCoeff c).natAbs ∣ M.val) :
     (normalizeStep M c sys).holds z' ((M : ℤ) * x) ↔
       Fin.snoc z' x ∈ c.toSet ∧ sys.holds z' ((M : ℤ) * x) := by
   cases c with
@@ -918,7 +923,7 @@ private lemma normalizeStep_holds {k : ℕ} (M : ℕ+) (c : ElementaryConstraint
         ElementaryConstraint.mem_toSet_gt, sum_snoc_mul, zero_mul, add_zero]
       tauto
     · simp only [h0, ↓reduceIte]
-      have hd : (u (Fin.last k)).natAbs ∣ M.1 := hdvd h0
+      have hd : (u (Fin.last k)).natAbs ∣ M.val := hdvd h0
       by_cases hpos : 0 < u (Fin.last k)
       · obtain ⟨hqM, hqpos⟩ := q_mul_coeff_pos hpos hd
         simp only [hpos, ↓reduceIte, List.mem_cons, forall_eq_or_imp,
@@ -937,10 +942,10 @@ private lemma normalizeStep_holds {k : ℕ} (M : ℕ+) (c : ElementaryConstraint
         ElementaryConstraint.mem_toSet_modEq, sum_snoc_mul, zero_mul, add_zero]
       tauto
     · simp only [h0, ↓reduceIte]
-      have hd : (u (Fin.last k)).natAbs ∣ M.1 := hdvd h0
+      have hd : (u (Fin.last k)).natAbs ∣ M.val := hdvd h0
       by_cases hpos : 0 < u (Fin.last k)
       · obtain ⟨hqM, hqpos⟩ := q_mul_coeff_pos hpos hd
-        have hqne : ((M.1 / (u (Fin.last k)).natAbs : ℕ) : ℤ) ≠ 0 := by
+        have hqne : ((M.val / (u (Fin.last k)).natAbs : ℕ) : ℤ) ≠ 0 := by
           exact_mod_cast Nat.ne_of_gt hqpos
         simp only [hqpos, ↓reduceDIte, hpos, ↓reduceIte, List.mem_cons, forall_eq_or_imp,
           ElementaryConstraint.mem_toSet_modEq, sum_snoc_mul, LinExpr.eval, sum_neg_mul_left]
@@ -949,7 +954,7 @@ private lemma normalizeStep_holds {k : ℕ} (M : ℕ+) (c : ElementaryConstraint
         exact ⟨fun ⟨h1, h2, h3, h4, h5⟩ ↦ ⟨hmod.mp h4, h1, h2, h3, h5⟩,
           fun ⟨h0', h1, h2, h3, h5⟩ ↦ ⟨h1, h2, h3, hmod.mpr h0', h5⟩⟩
       · obtain ⟨hqM, hqpos⟩ := q_mul_coeff_neg (by omega) hd
-        have hqne : ((M.1 / (u (Fin.last k)).natAbs : ℕ) : ℤ) ≠ 0 := by
+        have hqne : ((M.val / (u (Fin.last k)).natAbs : ℕ) : ℤ) ≠ 0 := by
           exact_mod_cast Nat.ne_of_gt hqpos
         simp only [hqpos, ↓reduceDIte, hpos, ↓reduceIte, List.mem_cons, forall_eq_or_imp,
           ElementaryConstraint.mem_toSet_modEq, sum_snoc_mul, LinExpr.eval, sum_mul_left]
@@ -981,11 +986,11 @@ private lemma exists_snoc_iff_exists_cooper {k : ℕ} (bs : BasicDesc (k + 1)) (
     cases c₀ <;>
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hc₀ <;>
       rcases hc₀ with rfl | rfl <;> simp
-  have hdvd : ∀ c ∈ bs', lastCoeff c ≠ 0 → (lastCoeff c).natAbs ∣ M.1 :=
+  have hdvd : ∀ c ∈ bs', lastCoeff c ≠ 0 → (lastCoeff c).natAbs ∣ M.val :=
     fun c hc hne ↦ dvd_lastCoeffLcm hc hne
   have hmain : ∀ (l : BasicDesc (k + 1)),
       (∀ c ∈ l, ∀ u a, c ≠ .eq u a) →
-      (∀ c ∈ l, lastCoeff c ≠ 0 → (lastCoeff c).natAbs ∣ M.1) →
+      (∀ c ∈ l, lastCoeff c ≠ 0 → (lastCoeff c).natAbs ∣ M.val) →
       ∀ x : ℤ, (normalizeBasic l M).holds z' ((M : ℤ) * x) ↔
         Fin.snoc z' x ∈ basicToSet l := by
     intro l hne hl x
@@ -1021,7 +1026,7 @@ private def congsLcm {k : ℕ} (congs : List (LinExpr k × ℕ+)) : ℕ+ :=
 private lemma dvd_congsLcm {k : ℕ} {congs : List (LinExpr k × ℕ+)} {p : LinExpr k × ℕ+}
     (hp : p ∈ congs) :
     (p.2 : ℤ) ∣ (congsLcm congs : ℤ) := by
-  suffices p.2.1 ∣ (congsLcm congs).1 by exact_mod_cast this
+  suffices p.2.val ∣ (congsLcm congs).val by exact_mod_cast this
   induction congs with
   | nil => cases hp
   | cons q qs ih =>
@@ -1070,13 +1075,13 @@ private def projectLastBasic {k : ℕ} (bs : BasicDesc (k + 1)) : Desc k :=
   let sys := normalizeBasic bs' M
   let L := congsLcm sys.congs
   if sys.lowers.isEmpty then
-    (List.range L.1).map fun (j : ℕ) ↦
+    (List.range L.val).map fun (j : ℕ) ↦
       sys.indep ++
       sys.congs.map fun p ↦
         .modEq (fun i ↦ -p.1.coeff i) (p.1.const - ((j : ℤ) + 1)) p.2
   else
     sys.lowers.flatMap fun A ↦
-      (List.range L.1).map fun (j : ℕ) ↦
+      (List.range L.val).map fun (j : ℕ) ↦
         substCandidate sys ⟨A.coeff, A.const + (j : ℤ) + 1⟩
 
 private lemma toSet_projectLastBasic {k : ℕ} (bs : BasicDesc (k + 1)) :
@@ -1203,15 +1208,15 @@ private lemma fin_snoc_append {k l : ℕ} (z' : Fin k → ℤ) (y : Fin l → �
     Fin.snoc (α := fun _ ↦ ℤ) (Fin.append z' y) x =
       Fin.append z' (Fin.snoc (α := fun _ ↦ ℤ) y x) := by
   ext i
-  by_cases hi : i.1 < k
-  · have h1 : i = Fin.castSucc (Fin.castAdd l ⟨i.1, hi⟩) := by ext; simp
-    have h2 : i = Fin.castAdd (l + 1) ⟨i.1, hi⟩ := by ext; simp
+  by_cases hi : i.val < k
+  · have h1 : i = Fin.castSucc (Fin.castAdd l ⟨i.val, hi⟩) := by ext; simp
+    have h2 : i = Fin.castAdd (l + 1) ⟨i.val, hi⟩ := by ext; simp
     conv_lhs => rw [h1, Fin.snoc_castSucc, Fin.append_left]
     conv_rhs => rw [h2, Fin.append_left]
-  · by_cases hi2 : i.1 < k + l
-    · have hj : i.1 - k < l := by omega
-      have h1 : i = Fin.castSucc (Fin.natAdd k ⟨i.1 - k, hj⟩) := by ext; simp; omega
-      have h2 : i = Fin.natAdd k (Fin.castSucc ⟨i.1 - k, hj⟩) := by ext; simp; omega
+  · by_cases hi2 : i.val < k + l
+    · have hj : i.val - k < l := by omega
+      have h1 : i = Fin.castSucc (Fin.natAdd k ⟨i.val - k, hj⟩) := by ext; simp; omega
+      have h2 : i = Fin.natAdd k (Fin.castSucc ⟨i.val - k, hj⟩) := by ext; simp; omega
       conv_lhs => rw [h1, Fin.snoc_castSucc, Fin.append_right]
       conv_rhs => rw [h2, Fin.append_right, Fin.snoc_castSucc]
     · have h1 : i = Fin.last (k + l) := by ext; simp; omega

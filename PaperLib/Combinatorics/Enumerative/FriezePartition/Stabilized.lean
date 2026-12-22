@@ -35,6 +35,12 @@ non-vacuity and sharpness witnesses on `Fin 2` and `Fin 3`.
   of stabilized and block-fixed partial partitions.
 - `PartialFinpartition.friezePartition_witnesses`: concrete non-vacuity and sharpness witnesses on
   `Fin 2` and `Fin 3`.
+
+## References
+
+* IGOR DOLINKA, D. G. FITZGERALD, JAMES D. MITCHELL, *Semirigidity and the enumeration of
+  nilpotent semigroups of index three*, arXiv:2411.00466 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -170,7 +176,7 @@ variable {Y : Type*} [Fintype Y] [DecidableEq Y]
 /-- Lifting a frieze partition to `PartialFinpartition Finset.univ` is fixed by `π • ·`. -/
 theorem frieze_stabilized (π : Perm Y) (G : Finset (CycleQuotient π)) (hG : G.Nonempty)
     (d : ℕ) (hd : 0 < d) (hdiv : ∀ Γ ∈ G, d ∣ cycleLen π Γ) (E : G → Y)
-    (hE : ∀ Γ : G, Quotient.mk (SameCycle.setoid π) (E Γ) = Γ.1) :
+    (hE : ∀ Γ : G, Quotient.mk (SameCycle.setoid π) (E Γ) = Γ.val) :
     π • ((frieze π G hG d hd hdiv E hE).toPartialFinpartition.ofLE (Finset.subset_univ _)) =
       (frieze π G hG d hd hdiv E hE).toPartialFinpartition.ofLE (Finset.subset_univ _) := by
   ext B
@@ -181,7 +187,7 @@ theorem frieze_stabilized (π : Perm Y) (G : Finset (CycleQuotient π)) (hG : G.
 /-- A frieze of modulus `d` is block-fixed under `π` if and only if `d = 1`. -/
 theorem frieze_isBlockFixed_iff (π : Perm Y) (G : Finset (CycleQuotient π)) (hG : G.Nonempty)
     (d : ℕ) (hd : 0 < d) (hdiv : ∀ Γ ∈ G, d ∣ cycleLen π Γ) (E : G → Y)
-    (hE : ∀ Γ : G, Quotient.mk (SameCycle.setoid π) (E Γ) = Γ.1) :
+    (hE : ∀ Γ : G, Quotient.mk (SameCycle.setoid π) (E Γ) = Γ.val) :
     ((frieze π G hG d hd hdiv E hE).toPartialFinpartition).IsBlockFixed π ↔ d = 1 := by
   rw [PartialFinpartition.isBlockFixed_iff]
   simp only [Finpartition.toPartialFinpartition_parts, frieze_parts, Finset.mem_image,
@@ -234,22 +240,23 @@ noncomputable instance instFintypeAdmissibleModuli (π : Equiv.Perm Y)
     Fintype {d : Finset (Equiv.Perm.CycleQuotient π) → ℕ // IsAdmissibleModuli π G d} := by
   classical
   let bound (d : {d : Finset (Equiv.Perm.CycleQuotient π) → ℕ // IsAdmissibleModuli π G d})
-      (B : Finset (Equiv.Perm.CycleQuotient π)) : d.1 B < Fintype.card Y + 1 := by
+      (B : Finset (Equiv.Perm.CycleQuotient π)) : d.val B < Fintype.card Y + 1 := by
     by_cases hB : B ∈ G.parts
     · obtain ⟨Γ, hΓ⟩ := G.nonempty_of_mem_parts hB
-      exact ((Nat.le_of_dvd (Equiv.Perm.cycleLen_pos π Γ) ((d.2.1 B hB).2 Γ hΓ)).trans
+      exact ((Nat.le_of_dvd (Equiv.Perm.cycleLen_pos π Γ) ((d.property.1 B hB).2 Γ hΓ)).trans
         (Equiv.Perm.cycleLen_le_card π Γ)).trans_lt (Nat.lt_succ_self _)
-    · rw [d.2.2 B hB]; exact Nat.zero_lt_succ _
-  exact Fintype.ofInjective (fun d B ↦ (⟨d.1 B, bound d B⟩ : Fin (Fintype.card Y + 1)))
+    · rw [d.property.2 B hB]; exact Nat.zero_lt_succ _
+  exact Fintype.ofInjective (fun d B ↦ (⟨d.val B, bound d B⟩ : Fin (Fintype.card Y + 1)))
     fun _ _ h ↦ Subtype.ext (funext fun B ↦ congrArg Fin.val (congrFun h B))
 
 private noncomputable def permOnParts {π : Equiv.Perm Y}
     {P : PartialFinpartition (Finset.univ : Finset Y)} (hP : π • P = P) : Equiv.Perm P.parts where
-  toFun Q := ⟨Q.1.image π, by
-    have hmem : Q.1.image π ∈ (π • P).parts := by
-      rw [smul_parts]; exact Finset.mem_image_of_mem _ Q.2
+  toFun Q := ⟨Q.val.image π, by
+    have hmem : Q.val.image π ∈ (π • P).parts := by
+      rw [smul_parts]; exact Finset.mem_image_of_mem _ Q.property
     rwa [hP] at hmem⟩
-  invFun Q := ⟨Q.1.image (π⁻¹ : Equiv.Perm Y), (mem_smul_parts_iff π P Q.1).1 (hP.symm ▸ Q.2)⟩
+  invFun Q :=
+    ⟨Q.val.image (π⁻¹ : Equiv.Perm Y), (mem_smul_parts_iff π P Q.val).1 (hP.symm ▸ Q.property)⟩
   left_inv Q := Subtype.ext <| by
     dsimp only; rw [Finset.image_image, ← Equiv.Perm.coe_mul, inv_mul_cancel,
       Equiv.Perm.coe_one, Finset.image_id]
@@ -259,13 +266,13 @@ private noncomputable def permOnParts {π : Equiv.Perm Y}
 
 private lemma permOnParts_pow_coe {π : Equiv.Perm Y}
     {P : PartialFinpartition (Finset.univ : Finset Y)} (hP : π • P = P)
-    (Q : P.parts) (k : ℕ) : ((permOnParts hP ^ k) Q).1 = Q.1.image (π ^ k : Equiv.Perm Y) := by
+    (Q : P.parts) (k : ℕ) : ((permOnParts hP ^ k) Q).val = Q.val.image (π ^ k : Equiv.Perm Y) := by
   induction k generalizing Q with
   | zero => simp
   | succ k ih =>
     rw [pow_succ', Equiv.Perm.mul_apply]
-    have hstep : (permOnParts hP ((permOnParts hP ^ k) Q)).1 =
-        ((permOnParts hP ^ k) Q).1.image π := rfl
+    have hstep : (permOnParts hP ((permOnParts hP ^ k) Q)).val =
+        ((permOnParts hP ^ k) Q).val.image π := rfl
     rw [hstep, ih, Finset.image_image]
     congr 1; ext x; simp [pow_succ']
 
@@ -281,7 +288,7 @@ private lemma cycleUnion_perm_inv {π : Equiv.Perm Y}
     refine ⟨(permOnParts hP)⁻¹ Q, ?_, ?_⟩
     · rw [← hQ, Quotient.sound (Equiv.Perm.sameCycle_inv.1
         (Equiv.Perm.sameCycle_apply_left.2 (.refl (permOnParts hP)⁻¹ Q)))]
-    · change y ∈ Q.1.image (π⁻¹ : Equiv.Perm Y)
+    · change y ∈ Q.val.image (π⁻¹ : Equiv.Perm Y)
       exact Finset.mem_image.2 ⟨π y, hyQ, by simp⟩
   · rintro ⟨Q, hQ, hyQ⟩
     refine ⟨permOnParts hP Q, ?_, Finset.mem_image_of_mem π hyQ⟩
@@ -325,7 +332,7 @@ private lemma orbitBlock_nonempty {π : Equiv.Perm Y}
     {P : PartialFinpartition (Finset.univ : Finset Y)} (hP : π • P = P)
     (Δ : Equiv.Perm.CycleQuotient (permOnParts hP)) : (orbitBlock hP Δ).Nonempty := by
   obtain ⟨Q, hQ⟩ := Equiv.Perm.cycleFinset_nonempty (permOnParts hP) Δ
-  obtain ⟨y, hy⟩ := P.nonempty_of_mem_parts Q.2
+  obtain ⟨y, hy⟩ := P.nonempty_of_mem_parts Q.property
   exact ⟨Quotient.mk _ y, Finset.mem_image_of_mem _ (Finset.mem_biUnion.2 ⟨Q, hQ, hy⟩)⟩
 
 private lemma disjoint_orbitBlock_of_ne {π : Equiv.Perm Y}
@@ -342,7 +349,7 @@ private lemma disjoint_orbitBlock_of_ne {π : Equiv.Perm Y}
   rw [biUnion_orbitBlock] at hy₁ hy₂
   obtain ⟨Q₁, hQ₁, hyQ₁⟩ := Finset.mem_biUnion.1 hy₁
   obtain ⟨Q₂, hQ₂, hyQ₂⟩ := Finset.mem_biUnion.1 hy₂
-  have hQeq : Q₁ = Q₂ := Subtype.ext (P.eq_of_mem_parts Q₁.2 Q₂.2 hyQ₁ hyQ₂)
+  have hQeq : Q₁ = Q₂ := Subtype.ext (P.eq_of_mem_parts Q₁.property Q₂.property hyQ₁ hyQ₂)
   exact Finset.disjoint_left.1 (Equiv.Perm.disjoint_cycleFinset_of_ne h) hQ₁ (hQeq ▸ hQ₂)
 
 private lemma orbitBlock_injective {π : Equiv.Perm Y}
@@ -369,28 +376,29 @@ private noncomputable def orbitFriezeOn {π : Equiv.Perm Y}
   have hd_pos : 0 < d := Equiv.Perm.cycleLen_pos σ Δ
   let Q₀ := (Equiv.Perm.cycleFinset_nonempty σ Δ).choose
   have hQ₀ : Q₀ ∈ Equiv.Perm.cycleFinset σ Δ := (Equiv.Perm.cycleFinset_nonempty σ Δ).choose_spec
-  have hQ₀_cyc : ∀ Γ ∈ B, (Q₀.1 ∩ Equiv.Perm.cycleFinset π Γ).Nonempty := by
+  have hQ₀_cyc : ∀ Γ ∈ B, (Q₀.val ∩ Equiv.Perm.cycleFinset π Γ).Nonempty := by
     intro Γ hΓ; rw [← hB] at hΓ
     obtain ⟨x, hxR, rfl⟩ := Finset.mem_image.1 hΓ
     obtain ⟨Q, hQ, hxQ⟩ := Finset.mem_biUnion.1 hxR
     obtain ⟨i, ⟨_, hiQ⟩, -⟩ := Equiv.Perm.existsUnique_lt_cycleLen_pow_eq hQ hQ₀
-    have hmemQ₀ : (π ^ i) x ∈ Q₀.1 := by
+    have hmemQ₀ : (π ^ i) x ∈ Q₀.val := by
       rw [← hiQ, permOnParts_pow_coe]; exact Finset.mem_image_of_mem _ hxQ
     exact ⟨(π ^ i) x, Finset.mem_inter.2 ⟨hmemQ₀,
       (Equiv.Perm.pow_apply_mem_cycleFinset_iff π _ i x).2 (Equiv.Perm.mem_cycleFinset.2 rfl)⟩⟩
-  let E : B → Y := fun Γ ↦ (hQ₀_cyc Γ.1 Γ.2).choose
-  have hEQ₀ : ∀ Γ : B, E Γ ∈ Q₀.1 := fun Γ ↦ (Finset.mem_inter.1 (hQ₀_cyc Γ.1 Γ.2).choose_spec).1
-  have hE : ∀ Γ : B, Quotient.mk (Equiv.Perm.SameCycle.setoid π) (E Γ) = Γ.1 := fun Γ ↦
-    Equiv.Perm.mem_cycleFinset.1 (Finset.mem_inter.1 (hQ₀_cyc Γ.1 Γ.2).choose_spec).2
-  have hQ₀_div : ∀ Γ : B, ∀ k : ℕ, (π ^ k) (E Γ) ∈ Q₀.1 → d ∣ k := fun Γ k hkQ₀ ↦ by
-    have hmem : (π ^ k) (E Γ) ∈ ((σ ^ k) Q₀).1 := by
+  let E : B → Y := fun Γ ↦ (hQ₀_cyc Γ.val Γ.property).choose
+  have hEQ₀ : ∀ Γ : B, E Γ ∈ Q₀.val := fun Γ ↦
+    (Finset.mem_inter.1 (hQ₀_cyc Γ.val Γ.property).choose_spec).1
+  have hE : ∀ Γ : B, Quotient.mk (Equiv.Perm.SameCycle.setoid π) (E Γ) = Γ.val := fun Γ ↦
+    Equiv.Perm.mem_cycleFinset.1 (Finset.mem_inter.1 (hQ₀_cyc Γ.val Γ.property).choose_spec).2
+  have hQ₀_div : ∀ Γ : B, ∀ k : ℕ, (π ^ k) (E Γ) ∈ Q₀.val → d ∣ k := fun Γ k hkQ₀ ↦ by
+    have hmem : (π ^ k) (E Γ) ∈ ((σ ^ k) Q₀).val := by
       rw [permOnParts_pow_coe]; exact Finset.mem_image_of_mem _ (hEQ₀ Γ)
     exact ((Equiv.Perm.isCycleOn_cycleFinset σ Δ).pow_apply_eq hQ₀).1
-      (Subtype.ext (P.eq_of_mem_parts ((σ ^ k) Q₀).2 Q₀.2 hmem hkQ₀))
+      (Subtype.ext (P.eq_of_mem_parts ((σ ^ k) Q₀).property Q₀.property hmem hkQ₀))
   have hdiv : ∀ Γ ∈ B, d ∣ Equiv.Perm.cycleLen π Γ := fun Γ hΓ ↦ hQ₀_div ⟨Γ, hΓ⟩ _ <| by
     rw [Equiv.Perm.pow_cycleLen_apply (Equiv.Perm.mem_cycleFinset.2 (hE ⟨Γ, hΓ⟩))]; exact hEQ₀ _
   let F := Equiv.Perm.frieze π B hB_ne d hd_pos hdiv E hE
-  have hpow_block : ∀ i : ℕ, ((σ ^ i) Q₀).1 = Equiv.Perm.friezeBlock π B d E i := fun i ↦ by
+  have hpow_block : ∀ i : ℕ, ((σ ^ i) Q₀).val = Equiv.Perm.friezeBlock π B d E i := fun i ↦ by
     rw [permOnParts_pow_coe]; ext y; constructor
     · intro hy
       obtain ⟨x, hxQ₀, rfl⟩ := Finset.mem_image.1 hy
@@ -408,7 +416,7 @@ private noncomputable def orbitFriezeOn {π : Equiv.Perm Y}
       simp only [Equiv.Perm.friezeBlock_def, Finset.mem_biUnion, Finset.mem_attach, true_and,
         Finset.mem_image, Finset.mem_range] at hy
       obtain ⟨Γ, q, -, rfl⟩ := hy
-      have hmem_dq : (π ^ (d * q)) (E Γ) ∈ ((σ ^ (d * q)) Q₀).1 := by
+      have hmem_dq : (π ^ (d * q)) (E Γ) ∈ ((σ ^ (d * q)) Q₀).val := by
         rw [permOnParts_pow_coe]; exact Finset.mem_image_of_mem _ (hEQ₀ Γ)
       have hfix : (σ ^ (d * q)) Q₀ = Q₀ :=
         ((Equiv.Perm.isCycleOn_cycleFinset σ Δ).pow_apply_eq hQ₀).2 (dvd_mul_right d q)
@@ -474,33 +482,33 @@ private lemma sigma_frieze_ext {π : Equiv.Perm Y}
     {G₁ G₂ : PartialFinpartition (Finset.univ : Finset (Equiv.Perm.CycleQuotient π))}
     {d₁ : {d : Finset (Equiv.Perm.CycleQuotient π) → ℕ // IsAdmissibleModuli π G₁ d}}
     {d₂ : {d : Finset (Equiv.Perm.CycleQuotient π) → ℕ // IsAdmissibleModuli π G₂ d}}
-    {F₁ : ∀ B : G₁.parts, {F : Finpartition (B.1.biUnion (Equiv.Perm.cycleFinset π)) //
-      Equiv.Perm.IsFriezeOf π B.1 (d₁.1 B.1) F}}
-    {F₂ : ∀ B : G₂.parts, {F : Finpartition (B.1.biUnion (Equiv.Perm.cycleFinset π)) //
-      Equiv.Perm.IsFriezeOf π B.1 (d₂.1 B.1) F}}
-    (hG : G₁ = G₂) (hd : d₁.1 = d₂.1)
+    {F₁ : ∀ B : G₁.parts, {F : Finpartition (B.val.biUnion (Equiv.Perm.cycleFinset π)) //
+      Equiv.Perm.IsFriezeOf π B.val (d₁.val B.val) F}}
+    {F₂ : ∀ B : G₂.parts, {F : Finpartition (B.val.biUnion (Equiv.Perm.cycleFinset π)) //
+      Equiv.Perm.IsFriezeOf π B.val (d₂.val B.val) F}}
+    (hG : G₁ = G₂) (hd : d₁.val = d₂.val)
     (hF : ∀ (B : Finset (Equiv.Perm.CycleQuotient π)) (h₁ : B ∈ G₁.parts) (h₂ : B ∈ G₂.parts),
-      (F₁ ⟨B, h₁⟩).1.parts = (F₂ ⟨B, h₂⟩).1.parts) :
+      (F₁ ⟨B, h₁⟩).val.parts = (F₂ ⟨B, h₂⟩).val.parts) :
     (⟨G₁, d₁, F₁⟩ :
       Σ (G : PartialFinpartition (Finset.univ : Finset (Equiv.Perm.CycleQuotient π)))
         (d : {d : Finset (Equiv.Perm.CycleQuotient π) → ℕ // IsAdmissibleModuli π G d}),
-        (∀ B : G.parts, {F : Finpartition (B.1.biUnion (Equiv.Perm.cycleFinset π)) //
-          Equiv.Perm.IsFriezeOf π B.1 (d.1 B.1) F})) = ⟨G₂, d₂, F₂⟩ := by
+        (∀ B : G.parts, {F : Finpartition (B.val.biUnion (Equiv.Perm.cycleFinset π)) //
+          Equiv.Perm.IsFriezeOf π B.val (d.val B.val) F})) = ⟨G₂, d₂, F₂⟩ := by
   subst hG; obtain rfl : d₁ = d₂ := Subtype.ext hd
   refine congrArg (Sigma.mk _) (congrArg (Sigma.mk _) (funext fun B ↦ ?_))
-  exact Subtype.ext (Finpartition.ext (hF B.1 B.2 B.2))
+  exact Subtype.ext (Finpartition.ext (hF B.val B.property B.property))
 
 private lemma disjoint_of_mem_biUnion_cycleFinset {π : Equiv.Perm Y}
     {G : PartialFinpartition (Finset.univ : Finset (Equiv.Perm.CycleQuotient π))}
     {B₁ B₂ : G.parts} (hne : B₁ ≠ B₂) {A₁ A₂ : Finset Y}
-    (hA₁ : A₁ ⊆ B₁.1.biUnion (Equiv.Perm.cycleFinset π))
-    (hA₂ : A₂ ⊆ B₂.1.biUnion (Equiv.Perm.cycleFinset π)) : Disjoint A₁ A₂ := by
+    (hA₁ : A₁ ⊆ B₁.val.biUnion (Equiv.Perm.cycleFinset π))
+    (hA₂ : A₂ ⊆ B₂.val.biUnion (Equiv.Perm.cycleFinset π)) : Disjoint A₁ A₂ := by
   refine Finset.disjoint_left.2 fun y hy₁ hy₂ ↦ ?_
   obtain ⟨Γ₁, hΓ₁, hyΓ₁⟩ := Finset.mem_biUnion.1 (hA₁ hy₁)
   obtain ⟨Γ₂, hΓ₂, hyΓ₂⟩ := Finset.mem_biUnion.1 (hA₂ hy₂)
   have hΓeq : Γ₁ = Γ₂ :=
     (Equiv.Perm.mem_cycleFinset.1 hyΓ₁).symm.trans (Equiv.Perm.mem_cycleFinset.1 hyΓ₂)
-  exact Finset.disjoint_left.1 (G.disjoint B₁.2 B₂.2 (Subtype.coe_injective.ne hne))
+  exact Finset.disjoint_left.1 (G.disjoint B₁.property B₂.property (Subtype.coe_injective.ne hne))
     hΓ₁ (hΓeq ▸ hΓ₂)
 
 private noncomputable def stabilizedToFriezeG {π : Equiv.Perm Y}
@@ -520,13 +528,13 @@ private noncomputable def stabilizedToFriezeG {π : Equiv.Perm Y}
 private noncomputable def stabilizedToFriezeΔ {π : Equiv.Perm Y}
     {P : PartialFinpartition (Finset.univ : Finset Y)} (hP : π • P = P)
     (B : (stabilizedToFriezeG hP).parts) : Equiv.Perm.CycleQuotient (permOnParts hP) :=
-  (Finset.mem_image.1 B.2).choose
+  (Finset.mem_image.1 B.property).choose
 
 private lemma stabilizedToFriezeΔ_spec {π : Equiv.Perm Y}
     {P : PartialFinpartition (Finset.univ : Finset Y)} (hP : π • P = P)
     (B : (stabilizedToFriezeG hP).parts) :
-    orbitBlock hP (stabilizedToFriezeΔ hP B) = B.1 :=
-  (Finset.mem_image.1 B.2).choose_spec.2
+    orbitBlock hP (stabilizedToFriezeΔ hP B) = B.val :=
+  (Finset.mem_image.1 B.property).choose_spec.2
 
 private noncomputable def stabilizedToFriezeModuli {π : Equiv.Perm Y}
     {P : PartialFinpartition (Finset.univ : Finset Y)} (hP : π • P = P) :
@@ -538,51 +546,56 @@ private noncomputable def stabilizedToFriezeModuli {π : Equiv.Perm Y}
   refine ⟨fun B hB ↦ ?_, fun B hB ↦ dite_eq_right hB⟩
   dsimp only; rw [dite_eq_left hB]
   obtain ⟨_, hdpos, hdiv, _⟩ :=
-    (orbitFriezeOn hP (stabilizedToFriezeΔ hP ⟨B, hB⟩) B (stabilizedToFriezeΔ_spec hP ⟨B, hB⟩)).2.2
+    (orbitFriezeOn hP (stabilizedToFriezeΔ hP ⟨B, hB⟩) B
+      (stabilizedToFriezeΔ_spec hP ⟨B, hB⟩)).property.2
   exact ⟨hdpos, hdiv⟩
 
 private noncomputable def stabilizedToFriezeMap (π : Equiv.Perm Y)
     (P : {P : PartialFinpartition (Finset.univ : Finset Y) // π • P = P}) :
     Σ (G : PartialFinpartition (Finset.univ : Finset (Equiv.Perm.CycleQuotient π)))
       (d : {d : Finset (Equiv.Perm.CycleQuotient π) → ℕ // IsAdmissibleModuli π G d}),
-      (∀ B : G.parts, {F : Finpartition (B.1.biUnion (Equiv.Perm.cycleFinset π)) //
-        Equiv.Perm.IsFriezeOf π B.1 (d.1 B.1) F}) := by
+      (∀ B : G.parts, {F : Finpartition (B.val.biUnion (Equiv.Perm.cycleFinset π)) //
+        Equiv.Perm.IsFriezeOf π B.val (d.val B.val) F}) := by
   classical
-  refine ⟨stabilizedToFriezeG P.2, stabilizedToFriezeModuli P.2, fun B ↦ ?_⟩
-  let res := orbitFriezeOn P.2 (stabilizedToFriezeΔ P.2 B) B.1 (stabilizedToFriezeΔ_spec P.2 B)
-  have hd_eq : (stabilizedToFriezeModuli P.2).1 B.1 =
-      Equiv.Perm.cycleLen (permOnParts P.2) (stabilizedToFriezeΔ P.2 B) := by
-    simp [stabilizedToFriezeModuli, B.2]
-  exact ⟨res.1, hd_eq.symm ▸ res.2.2⟩
+  refine ⟨stabilizedToFriezeG P.property, stabilizedToFriezeModuli P.property, fun B ↦ ?_⟩
+  let res := orbitFriezeOn P.property (stabilizedToFriezeΔ P.property B) B.val
+    (stabilizedToFriezeΔ_spec P.property B)
+  have hd_eq : (stabilizedToFriezeModuli P.property).val B.val =
+      Equiv.Perm.cycleLen (permOnParts P.property) (stabilizedToFriezeΔ P.property B) := by
+    simp [stabilizedToFriezeModuli, B.property]
+  exact ⟨res.val, hd_eq.symm ▸ res.property.2⟩
 
 private def friezeDataToStabilized (π : Equiv.Perm Y)
     (x : Σ (G : PartialFinpartition (Finset.univ : Finset (Equiv.Perm.CycleQuotient π)))
       (d : {d : Finset (Equiv.Perm.CycleQuotient π) → ℕ // IsAdmissibleModuli π G d}),
-      (∀ B : G.parts, {F : Finpartition (B.1.biUnion (Equiv.Perm.cycleFinset π)) //
-        Equiv.Perm.IsFriezeOf π B.1 (d.1 B.1) F})) :
+      (∀ B : G.parts, {F : Finpartition (B.val.biUnion (Equiv.Perm.cycleFinset π)) //
+        Equiv.Perm.IsFriezeOf π B.val (d.val B.val) F})) :
     {P : PartialFinpartition (Finset.univ : Finset Y) // π • P = P} :=
-  ⟨{ parts := x.1.parts.attach.biUnion fun B ↦ (x.2.2 B).1.parts
+  ⟨{ parts := x.1.parts.attach.biUnion fun B ↦ (x.2.2 B).val.parts
      supIndep := by
        rw [Finset.supIndep_iff_pairwiseDisjoint]; intro A₁ hA₁ A₂ hA₂ hne
        obtain ⟨B₁, -, hA₁B⟩ := Finset.mem_biUnion.1 (Finset.mem_coe.1 hA₁)
        obtain ⟨B₂, -, hA₂B⟩ := Finset.mem_biUnion.1 (Finset.mem_coe.1 hA₂)
        by_cases hB : B₁ = B₂
-       · subst hB; exact (x.2.2 B₁).1.disjoint hA₁B hA₂B hne
-       · exact disjoint_of_mem_biUnion_cycleFinset hB ((x.2.2 B₁).1.le hA₁B) ((x.2.2 B₂).1.le hA₂B)
+       · subst hB; exact (x.2.2 B₁).val.disjoint hA₁B hA₂B hne
+       · exact disjoint_of_mem_biUnion_cycleFinset hB
+           ((x.2.2 B₁).val.le hA₁B) ((x.2.2 B₂).val.le hA₂B)
      sup_le := Finset.subset_univ _
      bot_notMem := by
        rw [Finset.bot_eq_empty, Finset.mem_biUnion]
-       rintro ⟨B, -, hB⟩; exact (x.2.2 B).1.ne_empty hB rfl },
+       rintro ⟨B, -, hB⟩; exact (x.2.2 B).val.ne_empty hB rfl },
    by
      ext A; simp only [smul_parts, Finset.mem_image, Finset.mem_biUnion, Finset.mem_attach,
        true_and]; constructor
      · rintro ⟨A', ⟨B, hA'B⟩, rfl⟩
-       obtain ⟨hG', hd', hdiv', E, hE, hFB⟩ := (x.2.2 B).2
-       have hstab := Equiv.Perm.frieze_stabilized_parts π B.1 hG' (x.2.1.1 B.1) hd' hdiv' E hE
+       obtain ⟨hG', hd', hdiv', E, hE, hFB⟩ := (x.2.2 B).property
+       have hstab :=
+         Equiv.Perm.frieze_stabilized_parts π B.val hG' (x.2.1.val B.val) hd' hdiv' E hE
        rw [← hFB] at hstab; exact ⟨B, hstab ▸ Finset.mem_image_of_mem _ hA'B⟩
      · rintro ⟨B, hAB⟩
-       obtain ⟨hG', hd', hdiv', E, hE, hFB⟩ := (x.2.2 B).2
-       have hstab := Equiv.Perm.frieze_stabilized_parts π B.1 hG' (x.2.1.1 B.1) hd' hdiv' E hE
+       obtain ⟨hG', hd', hdiv', E, hE, hFB⟩ := (x.2.2 B).property
+       have hstab :=
+         Equiv.Perm.frieze_stabilized_parts π B.val hG' (x.2.1.val B.val) hd' hdiv' E hE
        rw [← hFB] at hstab
        obtain ⟨A', hA'B, hA'⟩ := Finset.mem_image.1 (hstab.symm ▸ hAB)
        exact ⟨A', ⟨B, hA'B⟩, hA'⟩⟩
@@ -596,98 +609,104 @@ private lemma friezeDataToStabilized_left_inv (π : Equiv.Perm Y)
   constructor
   · rintro ⟨B, hB, hAB⟩
     obtain ⟨Δ, -, hBΔ⟩ := Finset.mem_image.1 hB
-    have hΔEq : stabilizedToFriezeΔ P.2 ⟨B, hB⟩ = Δ :=
-      orbitBlock_injective P.2 ((stabilizedToFriezeΔ_spec P.2 ⟨B, hB⟩).trans hBΔ.symm)
-    have hparts := (orbitFriezeOn P.2 (stabilizedToFriezeΔ P.2 ⟨B, hB⟩) B
-      (stabilizedToFriezeΔ_spec P.2 ⟨B, hB⟩)).2.1
+    have hΔEq : stabilizedToFriezeΔ P.property ⟨B, hB⟩ = Δ :=
+      orbitBlock_injective P.property
+        ((stabilizedToFriezeΔ_spec P.property ⟨B, hB⟩).trans hBΔ.symm)
+    have hparts := (orbitFriezeOn P.property (stabilizedToFriezeΔ P.property ⟨B, hB⟩) B
+      (stabilizedToFriezeΔ_spec P.property ⟨B, hB⟩)).property.1
     rw [hparts, hΔEq, Finset.mem_image] at hAB
-    obtain ⟨Q, -, rfl⟩ := hAB; exact Q.2
+    obtain ⟨Q, -, rfl⟩ := hAB; exact Q.property
   · intro hAP
-    let Q : P.1.parts := ⟨A, hAP⟩
-    let Δ : Equiv.Perm.CycleQuotient (permOnParts P.2) := Quotient.mk _ Q
-    have hBG : orbitBlock P.2 Δ ∈ (stabilizedToFriezeG P.2).parts :=
+    let Q : P.val.parts := ⟨A, hAP⟩
+    let Δ : Equiv.Perm.CycleQuotient (permOnParts P.property) := Quotient.mk _ Q
+    have hBG : orbitBlock P.property Δ ∈ (stabilizedToFriezeG P.property).parts :=
       Finset.mem_image_of_mem _ (Finset.mem_univ Δ)
-    refine ⟨orbitBlock P.2 Δ, hBG, ?_⟩
-    have hΔEq : stabilizedToFriezeΔ P.2 ⟨orbitBlock P.2 Δ, hBG⟩ = Δ :=
-      orbitBlock_injective P.2 (stabilizedToFriezeΔ_spec P.2 ⟨orbitBlock P.2 Δ, hBG⟩)
-    have hparts := (orbitFriezeOn P.2 (stabilizedToFriezeΔ P.2 ⟨orbitBlock P.2 Δ, hBG⟩)
-      (orbitBlock P.2 Δ) (stabilizedToFriezeΔ_spec P.2 ⟨orbitBlock P.2 Δ, hBG⟩)).2.1
+    refine ⟨orbitBlock P.property Δ, hBG, ?_⟩
+    have hΔEq : stabilizedToFriezeΔ P.property ⟨orbitBlock P.property Δ, hBG⟩ = Δ :=
+      orbitBlock_injective P.property
+        (stabilizedToFriezeΔ_spec P.property ⟨orbitBlock P.property Δ, hBG⟩)
+    have hparts := (orbitFriezeOn P.property
+      (stabilizedToFriezeΔ P.property ⟨orbitBlock P.property Δ, hBG⟩)
+      (orbitBlock P.property Δ)
+      (stabilizedToFriezeΔ_spec P.property ⟨orbitBlock P.property Δ, hBG⟩)).property.1
     rw [hparts, hΔEq]
     exact Finset.mem_image.2 ⟨Q, Equiv.Perm.mem_cycleFinset.2 rfl, rfl⟩
 
 private lemma friezeDataToStabilized_right_inv (π : Equiv.Perm Y)
     (x : Σ (G : PartialFinpartition (Finset.univ : Finset (Equiv.Perm.CycleQuotient π)))
       (d : {d : Finset (Equiv.Perm.CycleQuotient π) → ℕ // IsAdmissibleModuli π G d}),
-      (∀ B : G.parts, {F : Finpartition (B.1.biUnion (Equiv.Perm.cycleFinset π)) //
-        Equiv.Perm.IsFriezeOf π B.1 (d.1 B.1) F})) :
+      (∀ B : G.parts, {F : Finpartition (B.val.biUnion (Equiv.Perm.cycleFinset π)) //
+        Equiv.Perm.IsFriezeOf π B.val (d.val B.val) F})) :
     stabilizedToFriezeMap π (friezeDataToStabilized π x) = x := by
   classical
   obtain ⟨G, d, F⟩ := x
   let P := friezeDataToStabilized π ⟨G, d, F⟩
-  have hcyc_eq : ∀ (Δ : Equiv.Perm.CycleQuotient (permOnParts P.2)) (B₀ : G.parts)
-      (Q₀ : P.1.parts), Q₀ ∈ Equiv.Perm.cycleFinset (permOnParts P.2) Δ →
-      Q₀.1 ∈ (F B₀).1.parts →
-      (Equiv.Perm.cycleFinset (permOnParts P.2) Δ).image Subtype.val = (F B₀).1.parts := by
+  have hcyc_eq : ∀ (Δ : Equiv.Perm.CycleQuotient (permOnParts P.property)) (B₀ : G.parts)
+      (Q₀ : P.val.parts), Q₀ ∈ Equiv.Perm.cycleFinset (permOnParts P.property) Δ →
+      Q₀.val ∈ (F B₀).val.parts →
+      (Equiv.Perm.cycleFinset (permOnParts P.property) Δ).image Subtype.val = (F B₀).val.parts := by
     intro Δ B₀ Q₀ hQ₀ hQ₀B; ext A; simp only [Finset.mem_image]; constructor
     · rintro ⟨Q, hQ, rfl⟩
-      obtain ⟨k, hk⟩ := ((Equiv.Perm.isCycleOn_cycleFinset (permOnParts P.2) Δ).2
+      obtain ⟨k, hk⟩ := ((Equiv.Perm.isCycleOn_cycleFinset (permOnParts P.property) Δ).2
         hQ₀ hQ).exists_nat_pow_eq
-      exact (by rw [← hk, permOnParts_pow_coe] : Q.1 = Q₀.1.image (π ^ k : Equiv.Perm Y)) ▸
-        image_pow_mem_frieze (F B₀).2 hQ₀B k
+      exact (by rw [← hk, permOnParts_pow_coe] : Q.val = Q₀.val.image (π ^ k : Equiv.Perm Y)) ▸
+        image_pow_mem_frieze (F B₀).property hQ₀B k
     · intro hA
-      obtain ⟨k, hk⟩ := exists_pow_image_eq_of_mem_frieze (F B₀).2 hQ₀B hA
-      exact ⟨(permOnParts P.2 ^ k) Q₀,
-        (Equiv.Perm.pow_apply_mem_cycleFinset_iff (permOnParts P.2) Δ k Q₀).2 hQ₀,
-        (permOnParts_pow_coe P.2 Q₀ k).trans hk⟩
-  have h_match : ∀ (Δ : Equiv.Perm.CycleQuotient (permOnParts P.2)),
-      ∃ B₀ : G.parts, orbitBlock P.2 Δ = B₀.1 ∧
-        (Equiv.Perm.cycleFinset (permOnParts P.2) Δ).image Subtype.val = (F B₀).1.parts := by
+      obtain ⟨k, hk⟩ := exists_pow_image_eq_of_mem_frieze (F B₀).property hQ₀B hA
+      exact ⟨(permOnParts P.property ^ k) Q₀,
+        (Equiv.Perm.pow_apply_mem_cycleFinset_iff (permOnParts P.property) Δ k Q₀).2 hQ₀,
+        (permOnParts_pow_coe P.property Q₀ k).trans hk⟩
+  have h_match : ∀ (Δ : Equiv.Perm.CycleQuotient (permOnParts P.property)),
+      ∃ B₀ : G.parts, orbitBlock P.property Δ = B₀.val ∧
+        (Equiv.Perm.cycleFinset (permOnParts P.property) Δ).image Subtype.val =
+          (F B₀).val.parts := by
     intro Δ
-    obtain ⟨Q₀, hQ₀⟩ := Equiv.Perm.cycleFinset_nonempty (permOnParts P.2) Δ
-    obtain ⟨B₀, -, hQ₀B⟩ := Finset.mem_biUnion.1 Q₀.2
+    obtain ⟨Q₀, hQ₀⟩ := Equiv.Perm.cycleFinset_nonempty (permOnParts P.property) Δ
+    obtain ⟨B₀, -, hQ₀B⟩ := Finset.mem_biUnion.1 Q₀.property
     refine ⟨B₀, biUnion_cycleFinset_inj ?_, hcyc_eq Δ B₀ Q₀ hQ₀ hQ₀B⟩
-    dsimp only; rw [biUnion_orbitBlock, ← (F B₀).1.biUnion_parts, ← hcyc_eq Δ B₀ Q₀ hQ₀ hQ₀B]
+    dsimp only
+    rw [biUnion_orbitBlock, ← (F B₀).val.biUnion_parts, ← hcyc_eq Δ B₀ Q₀ hQ₀ hQ₀B]
     ext y; simp
-  have hG_eq : stabilizedToFriezeG P.2 = G := ext_parts fun B ↦ by
+  have hG_eq : stabilizedToFriezeG P.property = G := ext_parts fun B ↦ by
     simp only [stabilizedToFriezeG, Finset.mem_image, Finset.mem_univ, true_and]; constructor
-    · rintro ⟨Δ, rfl⟩; obtain ⟨B₀, hB₀, _⟩ := h_match Δ; exact hB₀ ▸ B₀.2
+    · rintro ⟨Δ, rfl⟩; obtain ⟨B₀, hB₀, _⟩ := h_match Δ; exact hB₀ ▸ B₀.property
     · intro hBG
       let B₀ : G.parts := ⟨B, hBG⟩
-      obtain ⟨hBne, hdpos, hdiv, E, hE, hF⟩ := (F B₀).2
-      obtain ⟨A₀, hA₀⟩ : (F B₀).1.parts.Nonempty := by
+      obtain ⟨hBne, hdpos, hdiv, E, hE, hF⟩ := (F B₀).property
+      obtain ⟨A₀, hA₀⟩ : (F B₀).val.parts.Nonempty := by
         rw [hF, Equiv.Perm.frieze_parts]
         exact ⟨_, Finset.mem_image_of_mem _ (Finset.mem_range.2 hdpos)⟩
-      let Q₀ : P.1.parts := ⟨A₀, Finset.mem_biUnion.2 ⟨B₀, Finset.mem_attach _ _, hA₀⟩⟩
-      let Δ : Equiv.Perm.CycleQuotient (permOnParts P.2) := Quotient.mk _ Q₀
+      let Q₀ : P.val.parts := ⟨A₀, Finset.mem_biUnion.2 ⟨B₀, Finset.mem_attach _ _, hA₀⟩⟩
+      let Δ : Equiv.Perm.CycleQuotient (permOnParts P.property) := Quotient.mk _ Q₀
       obtain ⟨B₁, hB₁, hparts₁⟩ := h_match Δ
       have hB01 : B₁ = B₀ := Subtype.ext <| biUnion_cycleFinset_inj <| by
-        dsimp only; rw [← (F B₁).1.biUnion_parts, ← hparts₁,
-          hcyc_eq Δ B₀ Q₀ (Equiv.Perm.mem_cycleFinset.2 rfl) hA₀, (F B₀).1.biUnion_parts]
+        dsimp only; rw [← (F B₁).val.biUnion_parts, ← hparts₁,
+          hcyc_eq Δ B₀ Q₀ (Equiv.Perm.mem_cycleFinset.2 rfl) hA₀, (F B₀).val.biUnion_parts]
       exact ⟨Δ, hB₁.trans (congrArg Subtype.val hB01)⟩
-  have hd_eq : (stabilizedToFriezeModuli P.2).1 = d.1 := funext fun B ↦ by
+  have hd_eq : (stabilizedToFriezeModuli P.property).val = d.val := funext fun B ↦ by
     by_cases hB : B ∈ G.parts
-    · have hB' : B ∈ (stabilizedToFriezeG P.2).parts := hG_eq ▸ hB
+    · have hB' : B ∈ (stabilizedToFriezeG P.property).parts := hG_eq ▸ hB
       simp only [stabilizedToFriezeModuli, dite_eq_left hB']
-      let Δ := stabilizedToFriezeΔ P.2 ⟨B, hB'⟩
-      have hΔB : orbitBlock P.2 Δ = B := stabilizedToFriezeΔ_spec P.2 ⟨B, hB'⟩
+      let Δ := stabilizedToFriezeΔ P.property ⟨B, hB'⟩
+      have hΔB : orbitBlock P.property Δ = B := stabilizedToFriezeΔ_spec P.property ⟨B, hB'⟩
       obtain ⟨B₀, hB₀, hparts⟩ := h_match Δ
       have hB₀' : B₀ = ⟨B, hB⟩ := Subtype.ext (hB₀.symm.trans hΔB)
-      obtain ⟨hBne, hdpos, hdiv, E, hE, hF⟩ := (F B₀).2
-      have hcard1 : Equiv.Perm.cycleLen (permOnParts P.2) Δ =
-          ((Equiv.Perm.cycleFinset (permOnParts P.2) Δ).image Subtype.val).card :=
+      obtain ⟨hBne, hdpos, hdiv, E, hE, hF⟩ := (F B₀).property
+      have hcard1 : Equiv.Perm.cycleLen (permOnParts P.property) Δ =
+          ((Equiv.Perm.cycleFinset (permOnParts P.property) Δ).image Subtype.val).card :=
         (Finset.card_image_of_injective _ Subtype.coe_injective).symm
-      have hcard2 : (F B₀).1.parts.card = d.1 B₀.1 := by
-        rw [hF]; exact Equiv.Perm.frieze_card_parts π B₀.1 hBne (d.1 B₀.1) hdpos hdiv E hE
+      have hcard2 : (F B₀).val.parts.card = d.val B₀.val := by
+        rw [hF]; exact Equiv.Perm.frieze_card_parts π B₀.val hBne (d.val B₀.val) hdpos hdiv E hE
       rw [hcard1, hparts, hcard2, hB₀']
-    · have hB' : B ∉ (stabilizedToFriezeG P.2).parts := hG_eq ▸ hB
-      simp only [stabilizedToFriezeModuli, dite_eq_right hB', d.2.2 B hB]
+    · have hB' : B ∉ (stabilizedToFriezeG P.property).parts := hG_eq ▸ hB
+      simp only [stabilizedToFriezeModuli, dite_eq_right hB', d.property.2 B hB]
   refine sigma_frieze_ext hG_eq hd_eq fun B h₁ h₂ ↦ ?_
-  let Δ := stabilizedToFriezeΔ P.2 ⟨B, h₁⟩
-  have hΔB : orbitBlock P.2 Δ = B := stabilizedToFriezeΔ_spec P.2 ⟨B, h₁⟩
+  let Δ := stabilizedToFriezeΔ P.property ⟨B, h₁⟩
+  have hΔB : orbitBlock P.property Δ = B := stabilizedToFriezeΔ_spec P.property ⟨B, h₁⟩
   obtain ⟨B₀, hB₀, hparts⟩ := h_match Δ
   have hB₀' : B₀ = ⟨B, h₂⟩ := Subtype.ext (hB₀.symm.trans hΔB)
-  exact ((orbitFriezeOn P.2 Δ B hΔB).2.1).trans
-    (hparts.trans (congrArg (fun x ↦ (F x).1.parts) hB₀'))
+  exact ((orbitFriezeOn P.property Δ B hΔB).property.1).trans
+    (hparts.trans (congrArg (fun x ↦ (F x).val.parts) hB₀'))
 
 /-- Exact characterization of `π`-stabilized partial partitions of `Finset.univ : Finset Y` in
 terms of a partial partition `G` of `CycleQuotient π`, an admissible modulus `d B` for each
@@ -696,8 +715,8 @@ noncomputable def stabilizedEquivFriezeData (π : Equiv.Perm Y) :
     {P : PartialFinpartition (Finset.univ : Finset Y) // π • P = P} ≃
       Σ (G : PartialFinpartition (Finset.univ : Finset (Equiv.Perm.CycleQuotient π)))
         (d : {d : Finset (Equiv.Perm.CycleQuotient π) → ℕ // IsAdmissibleModuli π G d}),
-        (∀ B : G.parts, {F : Finpartition (B.1.biUnion (Equiv.Perm.cycleFinset π)) //
-          Equiv.Perm.IsFriezeOf π B.1 (d.1 B.1) F}) where
+        (∀ B : G.parts, {F : Finpartition (B.val.biUnion (Equiv.Perm.cycleFinset π)) //
+          Equiv.Perm.IsFriezeOf π B.val (d.val B.val) F}) where
   toFun := stabilizedToFriezeMap π
   invFun := friezeDataToStabilized π
   left_inv := friezeDataToStabilized_left_inv π
@@ -705,43 +724,46 @@ noncomputable def stabilizedEquivFriezeData (π : Equiv.Perm Y) :
 
 private lemma card_parts_stabilizedEquivFriezeData (π : Equiv.Perm Y)
     (P : {P : PartialFinpartition (Finset.univ : Finset Y) // π • P = P}) :
-    #P.1.parts = ∑ B ∈ (stabilizedEquivFriezeData π P).1.parts,
-      (stabilizedEquivFriezeData π P).2.1.1 B := by
+    #P.val.parts = ∑ B ∈ (stabilizedEquivFriezeData π P).1.parts,
+      (stabilizedEquivFriezeData π P).2.1.val B := by
   classical
   let x := stabilizedEquivFriezeData π P
   have hP : P = friezeDataToStabilized π x :=
     ((stabilizedEquivFriezeData π).symm_apply_apply P).symm
-  have hparts : P.1.parts = x.1.parts.attach.biUnion fun B ↦ (x.2.2 B).1.parts :=
-    congrArg (fun q ↦ q.1.parts) hP
-  have hdisj : (x.1.parts.attach : Set x.1.parts).PairwiseDisjoint (fun B ↦ (x.2.2 B).1.parts) := by
+  have hparts : P.val.parts = x.1.parts.attach.biUnion fun B ↦ (x.2.2 B).val.parts :=
+    congrArg (fun q ↦ q.val.parts) hP
+  have hdisj :
+      (x.1.parts.attach : Set x.1.parts).PairwiseDisjoint (fun B ↦ (x.2.2 B).val.parts) := by
     intro B₁ _ B₂ _ hne; rw [Function.onFun, Finset.disjoint_left]; intro A hA₁ hA₂
-    obtain ⟨y, hy⟩ := (x.2.2 B₁).1.nonempty_of_mem_parts hA₁
+    obtain ⟨y, hy⟩ := (x.2.2 B₁).val.nonempty_of_mem_parts hA₁
     exact Finset.disjoint_left.1
-      (disjoint_of_mem_biUnion_cycleFinset hne ((x.2.2 B₁).1.le hA₁) ((x.2.2 B₂).1.le hA₂)) hy hy
+      (disjoint_of_mem_biUnion_cycleFinset hne
+        ((x.2.2 B₁).val.le hA₁) ((x.2.2 B₂).val.le hA₂)) hy hy
   rw [hparts, Finset.card_biUnion hdisj]
-  have hterm : ∀ B : x.1.parts, #(x.2.2 B).1.parts = x.2.1.1 B.1 := fun B ↦ by
-    obtain ⟨hBne, hdpos, hdiv, E, hE, hF⟩ := (x.2.2 B).2
-    rw [hF]; exact Equiv.Perm.frieze_card_parts π B.1 hBne (x.2.1.1 B.1) hdpos hdiv E hE
-  calc ∑ B ∈ x.1.parts.attach, #(x.2.2 B).1.parts
-      = ∑ B ∈ x.1.parts.attach, x.2.1.1 B.1 := Finset.sum_congr rfl fun B _ ↦ hterm B
-    _ = ∑ B ∈ x.1.parts, x.2.1.1 B := Finset.sum_attach x.1.parts (fun B ↦ x.2.1.1 B)
+  have hterm : ∀ B : x.1.parts, #(x.2.2 B).val.parts = x.2.1.val B.val := fun B ↦ by
+    obtain ⟨hBne, hdpos, hdiv, E, hE, hF⟩ := (x.2.2 B).property
+    rw [hF]; exact Equiv.Perm.frieze_card_parts π B.val hBne (x.2.1.val B.val) hdpos hdiv E hE
+  calc ∑ B ∈ x.1.parts.attach, #(x.2.2 B).val.parts
+      = ∑ B ∈ x.1.parts.attach, x.2.1.val B.val := Finset.sum_congr rfl fun B _ ↦ hterm B
+    _ = ∑ B ∈ x.1.parts, x.2.1.val B := Finset.sum_attach x.1.parts (fun B ↦ x.2.1.val B)
 
 private lemma card_frieze_pi (π : Equiv.Perm Y)
     (G : PartialFinpartition (Finset.univ : Finset (Equiv.Perm.CycleQuotient π)))
     (d : {d : Finset (Equiv.Perm.CycleQuotient π) → ℕ // IsAdmissibleModuli π G d}) :
-    Fintype.card (∀ B : G.parts, {F : Finpartition (B.1.biUnion (Equiv.Perm.cycleFinset π)) //
-        Equiv.Perm.IsFriezeOf π B.1 (d.1 B.1) F}) =
-      ∏ B ∈ G.parts, d.1 B ^ (B.card - 1) := by
+    Fintype.card (∀ B : G.parts, {F : Finpartition (B.val.biUnion (Equiv.Perm.cycleFinset π)) //
+        Equiv.Perm.IsFriezeOf π B.val (d.val B.val) F}) =
+      ∏ B ∈ G.parts, d.val B ^ (B.card - 1) := by
   classical
   rw [Fintype.card_pi]
   have hterm : ∀ B : G.parts,
-      Fintype.card {F : Finpartition (B.1.biUnion (Equiv.Perm.cycleFinset π)) //
-        Equiv.Perm.IsFriezeOf π B.1 (d.1 B.1) F} = d.1 B.1 ^ (B.1.card - 1) := fun B ↦ by
-    rw [Fintype.card_subtype]
-    exact Equiv.Perm.card_filter_isFriezeOf (G.nonempty_of_mem_parts B.2)
-      (d.2.1 B.1 B.2).1 (d.2.1 B.1 B.2).2
+      Fintype.card {F : Finpartition (B.val.biUnion (Equiv.Perm.cycleFinset π)) //
+        Equiv.Perm.IsFriezeOf π B.val (d.val B.val) F} = d.val B.val ^ (B.val.card - 1) := fun B ↦
+    by
+      rw [Fintype.card_subtype]
+      exact Equiv.Perm.card_filter_isFriezeOf (G.nonempty_of_mem_parts B.property)
+        (d.property.1 B.val B.property).1 (d.property.1 B.val B.property).2
   simp_rw [hterm]
-  exact Finset.prod_coe_sort G.parts (fun B ↦ d.1 B ^ (B.card - 1))
+  exact Finset.prod_coe_sort G.parts (fun B ↦ d.val B ^ (B.card - 1))
 
 /-- Exact enumeration of all `π`-stabilized partial partitions of `Finset.univ : Finset Y` via
 friezes over cycle-quotient partial partitions. -/
@@ -749,7 +771,7 @@ theorem card_filter_smul_eq (π : Equiv.Perm Y) :
     #{P : PartialFinpartition (Finset.univ : Finset Y) | π • P = P} =
       ∑ G : PartialFinpartition (Finset.univ : Finset (Equiv.Perm.CycleQuotient π)),
         ∑ d : {d : Finset (Equiv.Perm.CycleQuotient π) → ℕ // IsAdmissibleModuli π G d},
-          ∏ B ∈ G.parts, d.1 B ^ (B.card - 1) := by
+          ∏ B ∈ G.parts, d.val B ^ (B.card - 1) := by
   classical
   rw [← Fintype.card_subtype, Fintype.card_congr (stabilizedEquivFriezeData π),
     Fintype.card_sigma]
@@ -763,15 +785,16 @@ theorem card_filter_smul_eq_and_card_parts_eq (π : Equiv.Perm Y) (k : ℕ) :
     #{P : PartialFinpartition (Finset.univ : Finset Y) | π • P = P ∧ #P.parts = k} =
       ∑ G : PartialFinpartition (Finset.univ : Finset (Equiv.Perm.CycleQuotient π)),
         ∑ d ∈ (Finset.univ : Finset {d // IsAdmissibleModuli π G d}).filter
-            (fun d ↦ ∑ B ∈ G.parts, d.1 B = k),
-          ∏ B ∈ G.parts, d.1 B ^ (B.card - 1) := by
+            (fun d ↦ ∑ B ∈ G.parts, d.val B = k),
+          ∏ B ∈ G.parts, d.val B ^ (B.card - 1) := by
   classical
-  let LHS := {P : {P : PartialFinpartition (Finset.univ : Finset Y) // π • P = P} // #P.1.parts = k}
+  let LHS :=
+    {P : {P : PartialFinpartition (Finset.univ : Finset Y) // π • P = P} // #P.val.parts = k}
   let RHS := Σ (G : PartialFinpartition (Finset.univ : Finset (Equiv.Perm.CycleQuotient π)))
       (d : {d ∈ (Finset.univ : Finset {d // IsAdmissibleModuli π G d}) |
-        ∑ B ∈ G.parts, d.1 B = k}),
-      (∀ B : G.parts, {F : Finpartition (B.1.biUnion (Equiv.Perm.cycleFinset π)) //
-        Equiv.Perm.IsFriezeOf π B.1 (d.1.1 B.1) F})
+        ∑ B ∈ G.parts, d.val B = k}),
+      (∀ B : G.parts, {F : Finpartition (B.val.biUnion (Equiv.Perm.cycleFinset π)) //
+        Equiv.Perm.IsFriezeOf π B.val (d.val.val B.val) F})
   have heq1 : #{P : PartialFinpartition (Finset.univ : Finset Y) | π • P = P ∧ #P.parts = k} =
       Fintype.card LHS := by
     rw [← Fintype.card_subtype]
@@ -781,25 +804,25 @@ theorem card_filter_smul_eq_and_card_parts_eq (π : Equiv.Perm Y) (k : ℕ) :
   let Mid :=
     {x : Σ (G : PartialFinpartition (Finset.univ : Finset (Equiv.Perm.CycleQuotient π)))
       (d : {d : Finset (Equiv.Perm.CycleQuotient π) → ℕ // IsAdmissibleModuli π G d}),
-      (∀ B : G.parts, {F : Finpartition (B.1.biUnion (Equiv.Perm.cycleFinset π)) //
-        Equiv.Perm.IsFriezeOf π B.1 (d.1 B.1) F}) //
-      ∑ B ∈ x.1.parts, x.2.1.1 B = k}
+      (∀ B : G.parts, {F : Finpartition (B.val.biUnion (Equiv.Perm.cycleFinset π)) //
+        Equiv.Perm.IsFriezeOf π B.val (d.val B.val) F}) //
+      ∑ B ∈ x.1.parts, x.2.1.val B = k}
   have eLM : LHS ≃ Mid :=
     Equiv.subtypeEquiv (stabilizedEquivFriezeData π) fun P ↦ by
       rw [card_parts_stabilizedEquivFriezeData π P]
   have eMR : Mid ≃ RHS :=
     ⟨fun ⟨⟨G, d, F⟩, h⟩ ↦ ⟨G, ⟨d, Finset.mem_filter.2 ⟨Finset.mem_univ _, h⟩⟩, F⟩,
-     fun ⟨G, d, F⟩ ↦ ⟨⟨G, d.1, F⟩, (Finset.mem_filter.1 d.2).2⟩,
+     fun ⟨G, d, F⟩ ↦ ⟨⟨G, d.val, F⟩, (Finset.mem_filter.1 d.property).2⟩,
      fun ⟨⟨_, _, _⟩, _⟩ ↦ rfl, fun ⟨_, _, _⟩ ↦ rfl⟩
   rw [heq1, Fintype.card_congr (eLM.trans eMR), Fintype.card_sigma]
   refine Finset.sum_congr rfl fun G _ ↦ ?_
   rw [Fintype.card_sigma]
   let s := (Finset.univ : Finset {d // IsAdmissibleModuli π G d}).filter
-    (fun d ↦ ∑ B ∈ G.parts, d.1 B = k)
-  calc ∑ d : s, Fintype.card _ = ∑ d : s, ∏ B ∈ G.parts, d.1.1 B ^ (B.card - 1) :=
-        Finset.sum_congr rfl fun d _ ↦ card_frieze_pi π G d.1
-    _ = ∑ d ∈ s, ∏ B ∈ G.parts, d.1 B ^ (B.card - 1) :=
-        Finset.sum_coe_sort s (fun d ↦ ∏ B ∈ G.parts, d.1 B ^ (B.card - 1))
+    (fun d ↦ ∑ B ∈ G.parts, d.val B = k)
+  calc ∑ d : s, Fintype.card _ = ∑ d : s, ∏ B ∈ G.parts, d.val.val B ^ (B.card - 1) :=
+        Finset.sum_congr rfl fun d _ ↦ card_frieze_pi π G d.val
+    _ = ∑ d ∈ s, ∏ B ∈ G.parts, d.val B ^ (B.card - 1) :=
+        Finset.sum_coe_sort s (fun d ↦ ∏ B ∈ G.parts, d.val B ^ (B.card - 1))
 
 private lemma image_pow_eq_self_of_isBlockFixed {π : Equiv.Perm Y}
     {P : PartialFinpartition (Finset.univ : Finset Y)} (hP : P.IsBlockFixed π)
@@ -829,7 +852,7 @@ def blockFixedEquivCycleQuotient (π : Equiv.Perm Y) :
     {P : PartialFinpartition (Finset.univ : Finset Y) // P.IsBlockFixed π} ≃
       PartialFinpartition (Finset.univ : Finset (Equiv.Perm.CycleQuotient π)) where
   toFun P :=
-    { parts := P.1.parts.image (Finset.image (Quotient.mk (Equiv.Perm.SameCycle.setoid π)))
+    { parts := P.val.parts.image (Finset.image (Quotient.mk (Equiv.Perm.SameCycle.setoid π)))
       supIndep := by
         rw [Finset.supIndep_iff_pairwiseDisjoint]; intro B₁ hB₁ B₂ hB₂ hne
         obtain ⟨A₁, hA₁, rfl⟩ := Finset.mem_image.1 (Finset.mem_coe.1 hB₁)
@@ -839,14 +862,14 @@ def blockFixedEquivCycleQuotient (π : Equiv.Perm Y) :
         obtain ⟨y₂, hy₂, hmk₂⟩ := Finset.mem_image.1 hΓ₂
         obtain ⟨k, hky⟩ := (Quotient.exact (hmk₁.trans hmk₂.symm)).exists_nat_pow_eq
         have hy₂A₁ : y₂ ∈ A₁ := by
-          rw [← image_pow_eq_self_of_isBlockFixed P.2 hA₁ k, ← hky]
+          rw [← image_pow_eq_self_of_isBlockFixed P.property hA₁ k, ← hky]
           exact Finset.mem_image_of_mem _ hy₁
         exact congrArg (Finset.image (Quotient.mk (Equiv.Perm.SameCycle.setoid π)))
-          (P.1.eq_of_mem_parts hA₁ hA₂ hy₂A₁ hy₂)
+          (P.val.eq_of_mem_parts hA₁ hA₂ hy₂A₁ hy₂)
       sup_le := Finset.subset_univ _
       bot_notMem := by
         rw [Finset.bot_eq_empty, Finset.mem_image]
-        rintro ⟨A, hA, hAe⟩; exact P.1.ne_empty hA (Finset.image_eq_empty.1 hAe) }
+        rintro ⟨A, hA, hAe⟩; exact P.val.ne_empty hA (Finset.image_eq_empty.1 hAe) }
   invFun G :=
     ⟨{ parts := G.parts.image fun B ↦ B.biUnion (Equiv.Perm.cycleFinset π)
        supIndep := by
@@ -878,8 +901,8 @@ def blockFixedEquivCycleQuotient (π : Equiv.Perm Y) :
            (by simpa using hy)⟩, by simp⟩⟩
   left_inv P := Subtype.ext <| ext_parts fun A ↦ by
     dsimp only; rw [Finset.image_image, Finset.mem_image]; simp only [Function.comp_apply]
-    exact ⟨fun ⟨A₀, hA₀, hEq⟩ ↦ (biUnion_cycleFinset_image_mk P.2 hA₀ ▸ hEq) ▸ hA₀,
-      fun hA ↦ ⟨A, hA, biUnion_cycleFinset_image_mk P.2 hA⟩⟩
+    exact ⟨fun ⟨A₀, hA₀, hEq⟩ ↦ (biUnion_cycleFinset_image_mk P.property hA₀ ▸ hEq) ▸ hA₀,
+      fun hA ↦ ⟨A, hA, biUnion_cycleFinset_image_mk P.property hA⟩⟩
   right_inv G := ext_parts fun B ↦ by
     dsimp only; rw [Finset.image_image, Finset.mem_image]; simp only [Function.comp_apply]
     have hcomp : ∀ B₀ ∈ G.parts,
@@ -895,11 +918,12 @@ def blockFixedEquivCycleQuotient (π : Equiv.Perm Y) :
 
 private lemma card_parts_blockFixedEquivCycleQuotient (π : Equiv.Perm Y)
     (P : {P : PartialFinpartition (Finset.univ : Finset Y) // P.IsBlockFixed π}) :
-    #(blockFixedEquivCycleQuotient π P).parts = #P.1.parts := by
+    #(blockFixedEquivCycleQuotient π P).parts = #P.val.parts := by
   dsimp [blockFixedEquivCycleQuotient]
   refine Finset.card_image_of_injOn fun A₁ hA₁ A₂ hA₂ hEq ↦ ?_
   have h1 := congrArg (fun B ↦ B.biUnion (Equiv.Perm.cycleFinset π)) hEq
-  rwa [biUnion_cycleFinset_image_mk P.2 hA₁, biUnion_cycleFinset_image_mk P.2 hA₂] at h1
+  rwa [biUnion_cycleFinset_image_mk P.property hA₁,
+    biUnion_cycleFinset_image_mk P.property hA₂] at h1
 
 /-- The number of `π`-block-fixed partial partitions of `Finset.univ : Finset Y` with `k`
 blocks equals `(TauCeti.orbitCount π + 1).stirlingSecond (k + 1)`. -/
@@ -914,7 +938,7 @@ theorem card_filter_isBlockFixed_card_parts_eq (π : Equiv.Perm Y) (k : ℕ) :
   have he1 :
       {P : PartialFinpartition (Finset.univ : Finset Y) // P.IsBlockFixed π ∧ #P.parts = k} ≃
         {P : {P : PartialFinpartition (Finset.univ : Finset Y) // P.IsBlockFixed π} //
-          #P.1.parts = k} :=
+          #P.val.parts = k} :=
     ⟨fun ⟨P, h1, h2⟩ ↦ ⟨⟨P, h1⟩, h2⟩, fun ⟨⟨P, h1⟩, h2⟩ ↦ ⟨P, h1, h2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
   exact he1.trans (Equiv.subtypeEquiv (blockFixedEquivCycleQuotient π) fun P ↦ by
     rw [card_parts_blockFixedEquivCycleQuotient])
@@ -936,7 +960,7 @@ end StabilizedCharacterization
 section Witnesses
 
 /-- Concrete non-vacuity and sharpness witnesses on `Fin 2` and `Fin 3`
-(`\label{ex:enum-frieze-stabilized-small}`).
+.
 -/
 theorem friezePartition_witnesses :
     let π₂ : Equiv.Perm (Fin 2) := Equiv.swap 0 1
@@ -965,7 +989,8 @@ theorem friezePartition_witnesses :
       σ₃.partition.eta = 3 ∧
       σ₃.partition.zeta = 3 ∧
       #{τ : Equiv.Perm (Fin 3) | τ.partition.parts = σ₃.partition.parts} = 3 ∧
-      2 * σ₃.partition.beta + 2 * σ₃.support.card * 3 = 2 * 3 ^ 2 + σ₃.support.card ^ 2 ∧
+      2 * σ₃.partition.beta + 2 * σ₃.supportFinset.card * 3 =
+        2 * 3 ^ 2 + σ₃.supportFinset.card ^ 2 ∧
       ρ₃.partition.weight = 3 ∧
       ρ₃.partition.beta = 3 ∧
       ρ₃.partition.betaD 3 = 3 ∧
@@ -990,7 +1015,7 @@ theorem friezePartition_witnesses :
       · exact ⟨(0 : ℕ), rfl⟩
       · exact ⟨(1 : ℕ), rfl⟩
       · exact ⟨(2 : ℕ), rfl⟩
-    simpa [Fintype.card_fin] using Equiv.Perm.fullCycleType_of_forall_sameCycle (finRotate 3) hsc
+    exact (Equiv.Perm.fullCycleType_eq_singleton_iff _).2 ⟨⟨0, hsc⟩, Fintype.card_fin 3⟩
   have hπ₂_beta : (Equiv.swap 0 1 : Equiv.Perm (Fin 2)).partition.beta = 2 := by
     rw [Nat.Partition.beta_eq_sum, hπ₂_parts]; decide
   have hσ₃_w : (Equiv.swap 0 1 : Equiv.Perm (Fin 3)).partition.weight = 2 := by
@@ -1035,7 +1060,7 @@ theorem friezePartition_witnesses :
     rw [hflt, Equiv.Perm.card_filter_partition_eq p21]
     have hw : p21.weight = 2 := by rw [Nat.Partition.weight_def]; decide
     rw [hw]; decide
-  · have hsupp : (Equiv.swap 0 1 : Equiv.Perm (Fin 3)).support.card = 2 := by decide
+  · have hsupp : (Equiv.swap 0 1 : Equiv.Perm (Fin 3)).supportFinset.card = 2 := by decide
     rw [hσ₃_beta, hsupp]; decide
   · rw [Nat.Partition.betaD_def, hρ₃_parts]; decide
   · rw [Nat.Partition.delta_def, hρ₃_parts]; decide

@@ -16,11 +16,11 @@ and Bell-series identities of `PaperLib.NumberTheory.ArithmeticFunction.BellSeri
 analytic `LSeries` and number-field ideal Dirichlet series (`TauCeti.idealTerm` and
 `NumberField.dedekindZeta`):
 
-1. **Index-power shifts and square-stretched Dirichlet series**: proves that twisting an arithmetic
+1. **Index-power shifts and square-dilated Dirichlet series**: proves that twisting an arithmetic
    function by `_root_.ArithmeticFunction.pow k` translates `LSeriesSummable` and `LSeries` from
    `s` to `s - k` and shifts `LSeries.abscissaOfAbsConv` by `+ k`, while
-   `PaperLib.ArithmeticFunction.sqStretch` dilates `s` to `2 * s`. Specializes to `sqStretch ζ`
-   ($\zeta(2s)$) and `sqStretch μ` ($\zeta(2s)^{-1}$) with sharp convergence half-plane
+   `ArithmeticFunction.dilateSq` dilates `s` to `2 * s`. Specializes to `dilateSq ζ`
+   ($\zeta(2s)$) and `dilateSq μ` ($\zeta(2s)^{-1}$) with sharp convergence half-plane
    $\mathrm{Re}(s) > 1/2$, together with $L(\mu, s) = \zeta(s)^{-1}$ on $\mathrm{Re}(s) > 1$ and
    classical rational-zeta identities (`PaperLib.ArithmeticFunction.LSeries_pmul_moebius_self`,
    plus `LSeries_pow`, `LSeries_sigma`, `LSeries_totient`, `LSeries_liouville`, and
@@ -49,13 +49,13 @@ analytic `LSeries` and number-field ideal Dirichlet series (`TauCeti.idealTerm` 
   `PaperLib.ArithmeticFunction.LSeries_pmul_pow`,
   `PaperLib.ArithmeticFunction.abscissaOfAbsConv_pmul_pow`: index-power twist `f.pmul (pow k)`
   translates Dirichlet series to `s - k`.
-- `PaperLib.ArithmeticFunction.LSeriesSummable_sqStretch_iff`,
-  `PaperLib.ArithmeticFunction.LSeries_sqStretch`,
-  `PaperLib.ArithmeticFunction.LSeriesSummable_sqStretch_zeta_iff`,
-  `PaperLib.ArithmeticFunction.LSeries_sqStretch_zeta`,
-  `PaperLib.ArithmeticFunction.LSeriesSummable_sqStretch_moebius_iff`,
-  `PaperLib.ArithmeticFunction.LSeries_sqStretch_moebius`: square-stretched Dirichlet series at
-  `2 * s` and sharp $\mathrm{Re}(s) > 1/2$ evaluations for `sqStretch ζ` and `sqStretch μ`.
+- `PaperLib.ArithmeticFunction.LSeriesSummable_dilateSq_iff`,
+  `PaperLib.ArithmeticFunction.LSeries_dilateSq`,
+  `PaperLib.ArithmeticFunction.LSeriesSummable_dilateSq_zeta_iff`,
+  `PaperLib.ArithmeticFunction.LSeries_dilateSq_zeta`,
+  `PaperLib.ArithmeticFunction.LSeriesSummable_dilateSq_moebius_iff`,
+  `PaperLib.ArithmeticFunction.LSeries_dilateSq_moebius`: square-dilated Dirichlet series at
+  `2 * s` and sharp $\mathrm{Re}(s) > 1/2$ evaluations for `dilateSq ζ` and `dilateSq μ`.
 - `PaperLib.ArithmeticFunction.LSeries_moebius`,
   `PaperLib.ArithmeticFunction.LSeries_moebius_eulerProduct_hasProd`,
   `PaperLib.ArithmeticFunction.LSeriesSummable_pmul_moebius_self_iff`,
@@ -73,6 +73,11 @@ analytic `LSeries` and number-field ideal Dirichlet series (`TauCeti.idealTerm` 
   `PaperLib.summable_idealTerm_moebius`, `PaperLib.LSeries_normCoeff_moebius`,
   `PaperLib.tsum_idealTerm_moebius`: analytic inversion of number-field ideal Dirichlet series and
   the reciprocal Dedekind zeta formula for the ideal Möbius series.
+
+## References
+
+* Shai Haran, *Meditations on the Farey Fractal*, arXiv:2105.14537 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -82,9 +87,9 @@ namespace PaperLib.ArithmeticFunction
 open _root_.ArithmeticFunction
 open scoped zeta Moebius sigma LSeries.notation Topology
 
-/-! ### Index-power shifts and square-stretched Dirichlet series -/
+/-! ### Index-power shifts and square-dilated Dirichlet series -/
 
-section PowerShiftAndSqStretch
+section PowerShiftAndDilateSq
 
 /-- Twisting an arithmetic function `f : ArithmeticFunction ℂ` pointwise by `pow k` shifts each
 Dirichlet term from `s` to `s - k`. -/
@@ -124,56 +129,56 @@ theorem abscissaOfAbsConv_pmul_pow (f : ArithmeticFunction ℂ) (k : ℕ) :
   rw [hcongr, TauCeti.LSeries.abscissaOfAbsConv_mul_natCast_cpow_neg, Complex.neg_re,
     Complex.natCast_re, EReal.coe_neg, sub_eq_add_neg, neg_neg, EReal.coe_coe_eq_natCast]
 
-/-- At any square index `m ^ 2`, the Dirichlet term of `sqStretch f` at `s` equals the `m`-th
+/-- At any square index `m ^ 2`, the Dirichlet term of `f.dilateSq` at `s` equals the `m`-th
 Dirichlet term of `f` at `2 * s`. -/
-theorem term_sqStretch_sq (f : ArithmeticFunction ℂ) (s : ℂ) (m : ℕ) :
-    LSeries.term ↗(sqStretch f) s (m ^ 2) = LSeries.term ↗f (2 * s) m := by
+theorem term_dilateSq_sq (f : ArithmeticFunction ℂ) (s : ℂ) (m : ℕ) :
+    LSeries.term ↗(f.dilateSq) s (m ^ 2) = LSeries.term ↗f (2 * s) m := by
   rcases eq_or_ne m 0 with rfl | hm
   · simp
   · have hm2 : m ^ 2 ≠ 0 := pow_ne_zero 2 hm
-    rw [LSeries.term_of_ne_zero hm2, LSeries.term_of_ne_zero hm, sqStretch_apply_sq, Nat.cast_pow,
+    rw [LSeries.term_of_ne_zero hm2, LSeries.term_of_ne_zero hm, dilateSq_apply_sq, Nat.cast_pow,
       ← Complex.natCast_cpow_natCast_mul, Nat.cast_ofNat]
 
-private lemma term_sqStretch_eq_zero_of_notMem_range (f : ArithmeticFunction ℂ) (s : ℂ) {n : ℕ}
-    (hn : n ∉ Set.range (fun m : ℕ ↦ m ^ 2)) : LSeries.term ↗(sqStretch f) s n = 0 := by
+private lemma term_dilateSq_eq_zero_of_notMem_range (f : ArithmeticFunction ℂ) (s : ℂ) {n : ℕ}
+    (hn : n ∉ Set.range (fun m : ℕ ↦ m ^ 2)) : LSeries.term ↗(f.dilateSq) s n = 0 := by
   rcases eq_or_ne n 0 with rfl | hn0
   · simp
   · have hnsq : ¬ IsSquare n := fun ⟨m, hm⟩ ↦ hn ⟨m, hm.trans (sq m).symm ▸ rfl⟩
-    rw [LSeries.term_of_ne_zero hn0, sqStretch_apply_of_not_isSquare f hnsq, zero_div]
+    rw [LSeries.term_of_ne_zero hn0, dilateSq_apply_of_not_isSquare f hnsq, zero_div]
 
-/-- `L(sqStretch f, s)` converges absolutely if and only if `L(f, 2 * s)` converges absolutely. -/
+/-- `L(f.dilateSq, s)` converges absolutely if and only if `L(f, 2 * s)` converges absolutely. -/
 @[simp]
-theorem LSeriesSummable_sqStretch_iff (f : ArithmeticFunction ℂ) {s : ℂ} :
-    LSeriesSummable ↗(sqStretch f) s ↔ LSeriesSummable ↗f (2 * s) := by
+theorem LSeriesSummable_dilateSq_iff (f : ArithmeticFunction ℂ) {s : ℂ} :
+    LSeriesSummable ↗(f.dilateSq) s ↔ LSeriesSummable ↗f (2 * s) := by
   have hinj : Function.Injective (fun m : ℕ ↦ m ^ 2) := Nat.pow_left_injective (by norm_num)
   rw [LSeriesSummable,
-    ← hinj.summable_iff (fun _ hn ↦ term_sqStretch_eq_zero_of_notMem_range f s hn),
+    ← hinj.summable_iff (fun _ hn ↦ term_dilateSq_eq_zero_of_notMem_range f s hn),
     Function.comp_def]
-  simp_rw [term_sqStretch_sq]
+  simp_rw [term_dilateSq_sq]
   rfl
 
-/-- `LSeriesHasSum` equivalence for the square-supported stretch `sqStretch f`. -/
+/-- `LSeriesHasSum` equivalence for the square-dilated function `f.dilateSq`. -/
 @[simp]
-theorem LSeriesHasSum_sqStretch_iff (f : ArithmeticFunction ℂ) {s a : ℂ} :
-    LSeriesHasSum ↗(sqStretch f) s a ↔ LSeriesHasSum ↗f (2 * s) a := by
+theorem LSeriesHasSum_dilateSq_iff (f : ArithmeticFunction ℂ) {s a : ℂ} :
+    LSeriesHasSum ↗(f.dilateSq) s a ↔ LSeriesHasSum ↗f (2 * s) a := by
   have hinj : Function.Injective (fun m : ℕ ↦ m ^ 2) := Nat.pow_left_injective (by norm_num)
   rw [LSeriesHasSum,
-    ← hinj.hasSum_iff (fun _ hn ↦ term_sqStretch_eq_zero_of_notMem_range f s hn),
+    ← hinj.hasSum_iff (fun _ hn ↦ term_dilateSq_eq_zero_of_notMem_range f s hn),
     Function.comp_def]
-  simp_rw [term_sqStretch_sq]
+  simp_rw [term_dilateSq_sq]
   rfl
 
-/-- Square-stretched Dirichlet series identity: $L(\mathrm{sq}(f), s) = L(f, 2s)$ for all
+/-- Square-dilated Dirichlet series identity: $L(f_\square, s) = L(f, 2s)$ for all
 $s \in \mathbb{C}$. -/
 @[simp]
-theorem LSeries_sqStretch (f : ArithmeticFunction ℂ) (s : ℂ) :
-    LSeries ↗(sqStretch f) s = LSeries ↗f (2 * s) := by
+theorem LSeries_dilateSq (f : ArithmeticFunction ℂ) (s : ℂ) :
+    LSeries ↗(f.dilateSq) s = LSeries ↗f (2 * s) := by
   have hinj : Function.Injective (fun m : ℕ ↦ m ^ 2) := Nat.pow_left_injective (by norm_num)
-  have hsupp : Function.support (LSeries.term ↗(sqStretch f) s) ⊆
+  have hsupp : Function.support (LSeries.term ↗(f.dilateSq) s) ⊆
       Set.range (fun m : ℕ ↦ m ^ 2) :=
-    fun _ hn ↦ by_contra fun hnr ↦ hn (term_sqStretch_eq_zero_of_notMem_range f s hnr)
+    fun _ hn ↦ by_contra fun hnr ↦ hn (term_dilateSq_eq_zero_of_notMem_range f s hnr)
   rw [LSeries, ← hinj.tsum_eq hsupp]
-  simp_rw [term_sqStretch_sq]
+  simp_rw [term_dilateSq_sq]
   rfl
 
 /-- For $\mathrm{Re}(s) > 1$, $L(\mu, s) = \zeta(s)^{-1}$. -/
@@ -198,58 +203,58 @@ theorem LSeries_moebius_eulerProduct_tprod {s : ℂ} (hs : 1 < s.re) :
     ∏' p : Nat.Primes, (1 - (p : ℂ) ^ (-s)) = LSeries ↗μ s :=
   (LSeries_moebius_eulerProduct_hasProd hs).tprod_eq
 
-/-- `L(sqStretch ζ, s)` converges absolutely if and only if $\mathrm{Re}(s) > 1 / 2$. -/
-theorem LSeriesSummable_sqStretch_zeta_iff {s : ℂ} :
-    LSeriesSummable ↗(sqStretch ζ) s ↔ 1 / 2 < s.re := by
-  have hcoe : (↗(sqStretch ζ) : ℕ → ℂ) = ↗(sqStretch (ζ : ArithmeticFunction ℂ)) := by
-    ext n; by_cases h : IsSquare n <;> simp [sqStretch_apply, h]
-  rw [hcoe, LSeriesSummable_sqStretch_iff,
+/-- `L(dilateSq ζ, s)` converges absolutely if and only if $\mathrm{Re}(s) > 1 / 2$. -/
+theorem LSeriesSummable_dilateSq_zeta_iff {s : ℂ} :
+    LSeriesSummable ↗(dilateSq ζ) s ↔ 1 / 2 < s.re := by
+  have hcoe : (↗(dilateSq ζ) : ℕ → ℂ) = ↗((ζ : ArithmeticFunction ℂ).dilateSq) := by
+    ext n; by_cases h : IsSquare n <;> simp [dilateSq_apply, h]
+  rw [hcoe, LSeriesSummable_dilateSq_iff,
     show (↗(ζ : ArithmeticFunction ℂ) : ℕ → ℂ) = ↗ζ by ext n; simp, LSeriesSummable_zeta_iff]
   have hre : (2 * s).re = 2 * s.re := by simp
   rw [hre]; constructor <;> intro h <;> linarith
 
-/-- The abscissa of absolute convergence of `sqStretch ζ` is $1 / 2$. -/
-theorem abscissaOfAbsConv_sqStretch_zeta :
-    LSeries.abscissaOfAbsConv ↗(sqStretch ζ) = 1 / 2 := by
+/-- The abscissa of absolute convergence of `dilateSq ζ` is $1 / 2$. -/
+theorem abscissaOfAbsConv_dilateSq_zeta :
+    LSeries.abscissaOfAbsConv ↗(dilateSq ζ) = 1 / 2 := by
   rw [LSeries.abscissaOfAbsConv,
-    show {x : ℝ | LSeriesSummable ↗(sqStretch ζ) x} = Set.Ioi (1 / 2 : ℝ) by
-      ext x; simp [LSeriesSummable_sqStretch_zeta_iff],
+    show {x : ℝ | LSeriesSummable ↗(dilateSq ζ) x} = Set.Ioi (1 / 2 : ℝ) by
+      ext x; simp [LSeriesSummable_dilateSq_zeta_iff],
     EReal.image_coe_Ioi, csInf_Ioo (EReal.coe_lt_top _), EReal.coe_div]
   rfl
 
-/-- For $\mathrm{Re}(s) > 1 / 2$, $L(\mathrm{sq}(\zeta), s) = \zeta(2s)$. -/
-theorem LSeries_sqStretch_zeta {s : ℂ} (hs : 1 / 2 < s.re) :
-    LSeries ↗(sqStretch ζ) s = riemannZeta (2 * s) := by
-  have hcoe : (↗(sqStretch ζ) : ℕ → ℂ) = ↗(sqStretch (ζ : ArithmeticFunction ℂ)) := by
-    ext n; by_cases h : IsSquare n <;> simp [sqStretch_apply, h]
-  rw [hcoe, LSeries_sqStretch, show (↗(ζ : ArithmeticFunction ℂ) : ℕ → ℂ) = ↗ζ by ext n; simp,
+/-- For $\mathrm{Re}(s) > 1 / 2$, $L(\zeta_\square, s) = \zeta(2s)$. -/
+theorem LSeries_dilateSq_zeta {s : ℂ} (hs : 1 / 2 < s.re) :
+    LSeries ↗(dilateSq ζ) s = riemannZeta (2 * s) := by
+  have hcoe : (↗(dilateSq ζ) : ℕ → ℂ) = ↗((ζ : ArithmeticFunction ℂ).dilateSq) := by
+    ext n; by_cases h : IsSquare n <;> simp [dilateSq_apply, h]
+  rw [hcoe, LSeries_dilateSq, show (↗(ζ : ArithmeticFunction ℂ) : ℕ → ℂ) = ↗ζ by ext n; simp,
     LSeries_zeta_eq_riemannZeta (by simp; linarith)]
 
-/-- `L(sqStretch μ, s)` converges absolutely if and only if $\mathrm{Re}(s) > 1 / 2$. -/
-theorem LSeriesSummable_sqStretch_moebius_iff {s : ℂ} :
-    LSeriesSummable ↗(sqStretch μ) s ↔ 1 / 2 < s.re := by
-  have hcoe : (↗(sqStretch μ) : ℕ → ℂ) = ↗(sqStretch (μ : ArithmeticFunction ℂ)) := by
-    ext n; by_cases h : IsSquare n <;> simp [sqStretch_apply, h]
-  rw [hcoe, LSeriesSummable_sqStretch_iff,
+/-- `L(dilateSq μ, s)` converges absolutely if and only if $\mathrm{Re}(s) > 1 / 2$. -/
+theorem LSeriesSummable_dilateSq_moebius_iff {s : ℂ} :
+    LSeriesSummable ↗(dilateSq μ) s ↔ 1 / 2 < s.re := by
+  have hcoe : (↗(dilateSq μ) : ℕ → ℂ) = ↗((μ : ArithmeticFunction ℂ).dilateSq) := by
+    ext n; by_cases h : IsSquare n <;> simp [dilateSq_apply, h]
+  rw [hcoe, LSeriesSummable_dilateSq_iff,
     show (↗(μ : ArithmeticFunction ℂ) : ℕ → ℂ) = ↗μ by ext n; simp, LSeriesSummable_moebius_iff]
   have hre : (2 * s).re = 2 * s.re := by simp
   rw [hre]; constructor <;> intro h <;> linarith
 
-/-- The abscissa of absolute convergence of `sqStretch μ` is $1 / 2$. -/
-theorem abscissaOfAbsConv_sqStretch_moebius :
-    LSeries.abscissaOfAbsConv ↗(sqStretch μ) = 1 / 2 := by
+/-- The abscissa of absolute convergence of `dilateSq μ` is $1 / 2$. -/
+theorem abscissaOfAbsConv_dilateSq_moebius :
+    LSeries.abscissaOfAbsConv ↗(dilateSq μ) = 1 / 2 := by
   rw [LSeries.abscissaOfAbsConv,
-    show {x : ℝ | LSeriesSummable ↗(sqStretch μ) x} = Set.Ioi (1 / 2 : ℝ) by
-      ext x; simp [LSeriesSummable_sqStretch_moebius_iff],
+    show {x : ℝ | LSeriesSummable ↗(dilateSq μ) x} = Set.Ioi (1 / 2 : ℝ) by
+      ext x; simp [LSeriesSummable_dilateSq_moebius_iff],
     EReal.image_coe_Ioi, csInf_Ioo (EReal.coe_lt_top _), EReal.coe_div]
   rfl
 
-/-- For $\mathrm{Re}(s) > 1 / 2$, $L(\mathrm{sq}(\mu), s) = \zeta(2s)^{-1}$. -/
-theorem LSeries_sqStretch_moebius {s : ℂ} (hs : 1 / 2 < s.re) :
-    LSeries ↗(sqStretch μ) s = (riemannZeta (2 * s))⁻¹ := by
-  have hcoe : (↗(sqStretch μ) : ℕ → ℂ) = ↗(sqStretch (μ : ArithmeticFunction ℂ)) := by
-    ext n; by_cases h : IsSquare n <;> simp [sqStretch_apply, h]
-  rw [hcoe, LSeries_sqStretch, show (↗(μ : ArithmeticFunction ℂ) : ℕ → ℂ) = ↗μ by ext n; simp,
+/-- For $\mathrm{Re}(s) > 1 / 2$, $L(\mu_\square, s) = \zeta(2s)^{-1}$. -/
+theorem LSeries_dilateSq_moebius {s : ℂ} (hs : 1 / 2 < s.re) :
+    LSeries ↗(dilateSq μ) s = (riemannZeta (2 * s))⁻¹ := by
+  have hcoe : (↗(dilateSq μ) : ℕ → ℂ) = ↗((μ : ArithmeticFunction ℂ).dilateSq) := by
+    ext n; by_cases h : IsSquare n <;> simp [dilateSq_apply, h]
+  rw [hcoe, LSeries_dilateSq, show (↗(μ : ArithmeticFunction ℂ) : ℕ → ℂ) = ↗μ by ext n; simp,
     LSeries_moebius (by simp; linarith)]
 
 private lemma coe_pmul_moebius_self_eq :
@@ -271,38 +276,38 @@ theorem LSeries_pmul_moebius_self {s : ℂ} (hs : 1 < s.re) :
     LSeries ↗(pmul μ μ) s = riemannZeta s / riemannZeta (2 * s) := by
   rw [coe_pmul_moebius_self_eq, LSeries_moebius_sq hs]
 
-end PowerShiftAndSqStretch
+end PowerShiftAndDilateSq
 
 /-! ### Ramanujan's four-zeta identity and the unitary divisor Dirichlet series -/
 
 section RamanujanAndUnitary
 
-private lemma LSeriesSummable_sqStretch_moebius_pmul_pow (c : ℕ) {s : ℂ}
+private lemma LSeriesSummable_dilateSq_moebius_pmul_pow (c : ℕ) {s : ℂ}
     (hs : 1 + (c : ℝ) < 2 * s.re) :
-    LSeriesSummable ↗(sqStretch ((μ : ArithmeticFunction ℂ).pmul (pow c : ArithmeticFunction ℂ)))
+    LSeriesSummable ↗(((μ : ArithmeticFunction ℂ).pmul (pow c : ArithmeticFunction ℂ)).dilateSq)
       s := by
   have hs' : 1 < (2 * s - (c : ℂ)).re := by simp; linarith
-  rw [LSeriesSummable_sqStretch_iff, LSeriesSummable_pmul_pow_iff,
+  rw [LSeriesSummable_dilateSq_iff, LSeriesSummable_pmul_pow_iff,
     show (↗(μ : ArithmeticFunction ℂ) : ℕ → ℂ) = ↗μ by ext n; simp,
     LSeriesSummable_moebius_iff]
   exact hs'
 
-private lemma LSeries_sqStretch_moebius_pmul_pow (c : ℕ) {s : ℂ}
+private lemma LSeries_dilateSq_moebius_pmul_pow (c : ℕ) {s : ℂ}
     (hs : 1 + (c : ℝ) < 2 * s.re) :
-    LSeries ↗(sqStretch ((μ : ArithmeticFunction ℂ).pmul (pow c : ArithmeticFunction ℂ))) s =
+    LSeries ↗(((μ : ArithmeticFunction ℂ).pmul (pow c : ArithmeticFunction ℂ)).dilateSq) s =
       (riemannZeta (2 * s - c))⁻¹ := by
   have hs' : 1 < (2 * s - (c : ℂ)).re := by simp; linarith
-  rw [LSeries_sqStretch, LSeries_pmul_pow,
+  rw [LSeries_dilateSq, LSeries_pmul_pow,
     show (↗(μ : ArithmeticFunction ℂ) : ℕ → ℂ) = ↗μ by ext n; simp, LSeries_moebius hs']
 
 private lemma coe_pmul_sigma_complex_eq (a b : ℕ) :
     (↗(pmul (σ a) (σ b)) : ℕ → ℂ) =
       ↗((ζ : ArithmeticFunction ℂ) * (pow a : ArithmeticFunction ℂ) *
         (pow b : ArithmeticFunction ℂ) * (pow (a + b) : ArithmeticFunction ℂ) *
-        sqStretch ((μ : ArithmeticFunction ℂ).pmul (pow (a + b) : ArithmeticFunction ℂ))) := by
+        ((μ : ArithmeticFunction ℂ).pmul (pow (a + b) : ArithmeticFunction ℂ)).dilateSq) := by
   have h := congrArg (fun f : ArithmeticFunction ℤ ↦ (f : ArithmeticFunction ℂ))
     (coe_pmul_sigma_eq a b)
-  simp only [intCoe_mul, coe_coe, sqStretch_intCoe] at h
+  simp only [intCoe_mul, coe_coe, dilateSq_intCoe] at h
   have hpm : (((μ : ArithmeticFunction ℤ).pmul (pow (a + b) : ArithmeticFunction ℤ) :
       ArithmeticFunction ℤ) : ArithmeticFunction ℂ) =
       (μ : ArithmeticFunction ℂ).pmul (pow (a + b) : ArithmeticFunction ℂ) := by
@@ -335,7 +340,7 @@ theorem LSeriesSummable_pmul_sigma {a b : ℕ} {s : ℂ}
   have s4 : LSeriesSummable ↗(pow (a + b) : ArithmeticFunction ℂ) s := by
     rw [show (↗(pow (a + b) : ArithmeticFunction ℂ) : ℕ → ℂ) = ↗(pow (a + b)) by ext n; simp]
     exact LSeriesSummable_pow_iff.mpr hab
-  have s5 := LSeriesSummable_sqStretch_moebius_pmul_pow (a + b) h2
+  have s5 := LSeriesSummable_dilateSq_moebius_pmul_pow (a + b) h2
   exact LSeriesSummable_mul
     (LSeriesSummable_mul (LSeriesSummable_mul (LSeriesSummable_mul s1 s2) s3) s4) s5
 
@@ -403,14 +408,14 @@ theorem LSeries_pmul_sigma {a b : ℕ} {s : ℂ} (hs : 1 + (a : ℝ) + (b : ℝ)
     rw [hpb_coe]; exact LSeriesSummable_pow_iff.mpr hb
   have s4 : LSeriesSummable ↗(pow (a + b) : ArithmeticFunction ℂ) s := by
     rw [hpab_coe]; exact LSeriesSummable_pow_iff.mpr hab
-  have s5 := LSeriesSummable_sqStretch_moebius_pmul_pow (a + b) h2
+  have s5 := LSeriesSummable_dilateSq_moebius_pmul_pow (a + b) h2
   have s12 := LSeriesSummable_mul s1 s2
   have s123 := LSeriesSummable_mul s12 s3
   have s1234 := LSeriesSummable_mul s123 s4
   rw [coe_pmul_sigma_complex_eq, LSeries_mul' s1234 s5, LSeries_mul' s123 s4, LSeries_mul' s12 s3,
     LSeries_mul' s1 s2, hζ_coe, hpa_coe, hpb_coe, hpab_coe,
     LSeries_zeta_eq_riemannZeta h1, LSeries_pow ha, LSeries_pow hb, LSeries_pow hab,
-    LSeries_sqStretch_moebius_pmul_pow (a + b) h2, Nat.cast_add, sub_sub, sub_sub, div_eq_mul_inv]
+    LSeries_dilateSq_moebius_pmul_pow (a + b) h2, Nat.cast_add, sub_sub, sub_sub, div_eq_mul_inv]
 
 /-- Sharp convergence half-plane for Ramanujan's divisor-square series $L(\sigma_0^2, s)$:
 converges absolutely if and only if $\mathrm{Re}(s) > 1$. -/
@@ -450,16 +455,16 @@ theorem LSeriesSummable_unitaryDivisorCount_iff {s : ℂ} :
           simpa only [Complex.norm_natCast] using (Nat.cast_le (α := ℝ)).mpr hle)
     exact LSeriesSummable_zeta_iff.mp hz
   · have hcast : (↗unitaryDivisorCount : ℕ → ℂ) =
-        ↗((σ 0 : ArithmeticFunction ℂ) * sqStretch (μ : ArithmeticFunction ℂ)) := by
+        ↗((σ 0 : ArithmeticFunction ℂ) * (μ : ArithmeticFunction ℂ).dilateSq) := by
       have h := congrArg (fun f : ArithmeticFunction ℤ ↦ (f : ArithmeticFunction ℂ))
-        coe_unitaryDivisorCount_eq_sigma_zero_mul_sqStretch_moebius
-      simp only [intCoe_mul, coe_coe, sqStretch_intCoe] at h
+        coe_unitaryDivisorCount_eq_sigma_zero_mul_dilateSq_moebius
+      simp only [intCoe_mul, coe_coe, dilateSq_intCoe] at h
       ext n; simpa using congrArg (· n) h
     have hsig : LSeriesSummable ↗(σ 0 : ArithmeticFunction ℂ) s := by
       rw [show (↗(σ 0 : ArithmeticFunction ℂ) : ℕ → ℂ) = ↗(σ 0) by ext n; simp]
       exact LSeriesSummable_sigma_iff.mpr (by simpa using hs)
-    have hsq : LSeriesSummable ↗(sqStretch (μ : ArithmeticFunction ℂ)) s := by
-      rw [LSeriesSummable_sqStretch_iff,
+    have hsq : LSeriesSummable ↗((μ : ArithmeticFunction ℂ).dilateSq) s := by
+      rw [LSeriesSummable_dilateSq_iff,
         show (↗(μ : ArithmeticFunction ℂ) : ℕ → ℂ) = ↗μ by ext n; simp,
         LSeriesSummable_moebius_iff]
       simp; linarith
@@ -481,20 +486,20 @@ theorem LSeries_unitaryDivisorCount {s : ℂ} (hs : 1 < s.re) :
     LSeries ↗unitaryDivisorCount s = riemannZeta s ^ 2 / riemannZeta (2 * s) := by
   have hs0 : ((0 : ℕ) : ℝ) + 1 < s.re := by simpa using hs
   have hcast : (↗unitaryDivisorCount : ℕ → ℂ) =
-      ↗((σ 0 : ArithmeticFunction ℂ) * sqStretch (μ : ArithmeticFunction ℂ)) := by
+      ↗((σ 0 : ArithmeticFunction ℂ) * (μ : ArithmeticFunction ℂ).dilateSq) := by
     have h := congrArg (fun f : ArithmeticFunction ℤ ↦ (f : ArithmeticFunction ℂ))
-      coe_unitaryDivisorCount_eq_sigma_zero_mul_sqStretch_moebius
-    simp only [intCoe_mul, coe_coe, sqStretch_intCoe] at h
+      coe_unitaryDivisorCount_eq_sigma_zero_mul_dilateSq_moebius
+    simp only [intCoe_mul, coe_coe, dilateSq_intCoe] at h
     ext n; simpa using congrArg (· n) h
   have hsig_coe : (↗(σ 0 : ArithmeticFunction ℂ) : ℕ → ℂ) = ↗(σ 0) := by ext n; simp
   have hμ_coe : (↗(μ : ArithmeticFunction ℂ) : ℕ → ℂ) = ↗μ := by ext n; simp
   have h2s : 1 < (2 * s).re := by simp; linarith
   have hsig_sum : LSeriesSummable ↗(σ 0 : ArithmeticFunction ℂ) s := by
     rw [hsig_coe]; exact LSeriesSummable_sigma_iff.mpr hs0
-  have hsq_sum : LSeriesSummable ↗(sqStretch (μ : ArithmeticFunction ℂ)) s := by
-    rw [LSeriesSummable_sqStretch_iff, hμ_coe, LSeriesSummable_moebius_iff]
+  have hsq_sum : LSeriesSummable ↗((μ : ArithmeticFunction ℂ).dilateSq) s := by
+    rw [LSeriesSummable_dilateSq_iff, hμ_coe, LSeriesSummable_moebius_iff]
     exact h2s
-  rw [hcast, LSeries_mul' hsig_sum hsq_sum, hsig_coe, LSeries_sqStretch,
+  rw [hcast, LSeries_mul' hsig_sum hsq_sum, hsig_coe, LSeries_dilateSq,
     hμ_coe, LSeries_moebius h2s, div_eq_mul_inv]
   have h := LSeries_sigma (k := 0) hs0
   simpa [sq] using congrArg (· * (riemannZeta (2 * s))⁻¹) h

@@ -468,8 +468,8 @@ theorem intervalIntegrable_rpow_mul_one_sub_rpow_mul_eval_bernsteinPolynomial
       volume 0 1 := by
   have hbase := (TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow
     (by linarith : (0 : ℝ) < k + α + 1)
-    (by linarith : (0 : ℝ) < ((n - k : ℕ) : ℝ) + β + 1)
-    ⟨le_rfl, zero_le_one⟩ ⟨zero_le_one, le_rfl⟩).const_mul (n.choose k : ℝ)
+    (by linarith : (0 : ℝ) < ((n - k : ℕ) : ℝ) + β + 1) (u := 0) (v := 1)).const_mul
+    (n.choose k : ℝ)
   refine hbase.congr_uIoo fun x hx ↦ ?_
   rw [uIoo_of_le zero_le_one] at hx
   exact (rpow_mul_one_sub_rpow_mul_eval_bernsteinPolynomial_eq n k α β hx).symm
@@ -725,7 +725,7 @@ theorem tendstoUniformlyOn_intervalBernsteinApprox {a b : ℝ} (hab : a < b) {f 
       ⟨by nlinarith [ht.1, hba], by nlinarith [ht.2, hba]⟩
   let g : C(unitInterval, ℝ) :=
     ⟨fun t : unitInterval ↦ φ t,
-      hφ_cont.comp_continuous continuous_subtype_val Subtype.prop⟩
+      hφ_cont.comp_continuous continuous_subtypeVal Subtype.prop⟩
   rw [Metric.tendstoUniformlyOn_iff]
   intro ε hε
   obtain ⟨N, hN⟩ := Metric.tendsto_atTop.mp (bernsteinApproximation_uniform g) ε hε

@@ -54,6 +54,12 @@ yield a total-degree bound for general `n ≥ r` without a dimension-dependent t
   `n ≥ r` from `iteratedFDerivWithin`.
 * `MvPolynomial.not_pure_partial_totalDegree_jackson_three_two`: counterexample showing total
   degree `≤ 2` cannot match any pure coordinate-derivative Jackson bound at `(d, r, n) = (3, 2, 2)`.
+
+## References
+
+* Gilles Bareilles, Johannes Aspman, Jiri Nemecek, Jakub Marecek, *Piecewise Polynomial
+  Regression of Tame Functions via Integer Programming*, arXiv:2311.13544 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -355,12 +361,12 @@ private lemma coordJacksonCoeff_apply {d r m : ℕ} (hm : r - 1 ≤ m) (i : Fin 
 
 private def coordJacksonOp {d r m : ℕ} (hm : r - 1 ≤ m) (i : Fin d)
     (H : C(Fin d → Set.Icc (-1 : ℝ) 1, ℝ)) : C(Fin d → Set.Icc (-1 : ℝ) 1, ℝ) where
-  toFun x := (Polynomial.unitJacksonOp r m (sliceUnit i H x)).eval (x i).1
+  toFun x := (Polynomial.unitJacksonOp r m (sliceUnit i H x)).eval (x i).val
   continuous_toFun := by
     have heq : (fun x : Fin d → Set.Icc (-1 : ℝ) 1 ↦
-        (Polynomial.unitJacksonOp r m (sliceUnit i H x)).eval (x i).1) =
+        (Polynomial.unitJacksonOp r m (sliceUnit i H x)).eval (x i).val) =
         fun x ↦ ∑ k ∈ Finset.range (m + 1),
-          coordJacksonCoeff hm i H k x * (x i).1 ^ k := by
+          coordJacksonCoeff hm i H k x * (x i).val ^ k := by
       ext x
       rw [Polynomial.eval_eq_sum_range' (Nat.lt_succ_of_le
         (Polynomial.natDegree_unitJacksonOp_le hm _))]
@@ -368,11 +374,11 @@ private def coordJacksonOp {d r m : ℕ} (hm : r - 1 ≤ m) (i : Fin d)
     rw [heq]
     refine continuous_finsetSum _ fun k _ ↦ ?_
     exact (coordJacksonCoeff hm i H k).continuous.mul
-      (((continuous_subtype_val.comp (continuous_apply i)).pow k))
+      (((continuous_subtypeVal.comp (continuous_apply i)).pow k))
 
 private lemma coordJacksonOp_apply {d r m : ℕ} (hm : r - 1 ≤ m) (i : Fin d)
     (H : C(Fin d → Set.Icc (-1 : ℝ) 1, ℝ)) (x : Fin d → Set.Icc (-1 : ℝ) 1) :
-    coordJacksonOp hm i H x = (Polynomial.unitJacksonOp r m (sliceUnit i H x)).eval (x i).1 := rfl
+    coordJacksonOp hm i H x = (Polynomial.unitJacksonOp r m (sliceUnit i H x)).eval (x i).val := rfl
 
 private lemma coordJacksonOp_sub {d r m : ℕ} (hm : r - 1 ≤ m) (i : Fin d)
     (H₁ H₂ : C(Fin d → Set.Icc (-1 : ℝ) 1, ℝ)) :
@@ -380,7 +386,7 @@ private lemma coordJacksonOp_sub {d r m : ℕ} (hm : r - 1 ≤ m) (i : Fin d)
   ext x
   have hslice : sliceUnit i (H₁ - H₂) x = sliceUnit i H₁ x - sliceUnit i H₂ x := by
     ext t; simp [sliceUnit_apply]
-  simp only [coordJacksonOp_apply, ContinuousMap.sub_apply, hslice, map_sub, Polynomial.eval_sub]
+  simp only [coordJacksonOp_apply, sub_apply, hslice, map_sub, Polynomial.eval_sub]
 
 private lemma norm_coordJacksonOp_le {d r m : ℕ} (hm : r - 1 ≤ m) (i : Fin d) {Λ : ℝ}
     (hΛ_nn : 0 ≤ Λ) (hΛ : ∀ (g : C(Set.Icc (-1 : ℝ) 1, ℝ)) (t : ℝ),
@@ -390,7 +396,7 @@ private lemma norm_coordJacksonOp_le {d r m : ℕ} (hm : r - 1 ≤ m) (i : Fin d
   rw [ContinuousMap.norm_le _ (mul_nonneg hΛ_nn (norm_nonneg H))]
   intro x
   rw [coordJacksonOp_apply, Real.norm_eq_abs]
-  exact (hΛ (sliceUnit i H x) (x i).1 (x i).2).trans
+  exact (hΛ (sliceUnit i H x) (x i).val (x i).property).trans
     (mul_le_mul_of_nonneg_left (norm_sliceUnit_le i H x) hΛ_nn)
 
 private lemma eval_eq_of_eq_of_notMem_vars {d : ℕ} (P : MvPolynomial (Fin d) ℝ) {i₀ : Fin d}
@@ -423,9 +429,9 @@ private lemma exists_coordDegree_le_unitCube_jackson (d : ℕ) {r : ℕ} (hr : 1
   have hmr : r - 1 ≤ m := le_trans (Nat.sub_le r 1) hm
   have hm1 : 1 ≤ m := le_trans hr hm
   let U := boxIcc (fun _ : Fin d ↦ (-1 : ℝ)) (fun _ : Fin d ↦ (1 : ℝ))
-  have hF_cont : Continuous (fun x : Fin d → Set.Icc (-1 : ℝ) 1 ↦ f (fun j ↦ (x j).1)) :=
-    hf.continuousOn.comp_continuous (continuous_pi fun j ↦ continuous_subtype_val.comp
-      (continuous_apply j)) fun x ↦ mem_boxIcc.mpr fun j ↦ (x j).2
+  have hF_cont : Continuous (fun x : Fin d → Set.Icc (-1 : ℝ) 1 ↦ f (fun j ↦ (x j).val)) :=
+    hf.continuousOn.comp_continuous (continuous_pi fun j ↦ continuous_subtypeVal.comp
+      (continuous_apply j)) fun x ↦ mem_boxIcc.mpr fun j ↦ (x j).property
   let F : C(Fin d → Set.Icc (-1 : ℝ) 1, ℝ) := ⟨_, hF_cont⟩
   have hstep_err : ∀ j : Fin d,
       ‖F - coordJacksonOp hmr j F‖ ≤ K * (m : ℝ) ^ (-(r : ℝ)) * B j := by
@@ -434,9 +440,9 @@ private lemma exists_coordDegree_le_unitCube_jackson (d : ℕ) {r : ℕ} (hr : 1
       (hB j (fun _ ↦ 0) (mem_boxIcc.mpr fun _ ↦ ⟨by norm_num, by norm_num⟩))
     rw [ContinuousMap.norm_le _ (by positivity)]
     intro x
-    rw [ContinuousMap.sub_apply, coordJacksonOp_apply, Real.norm_eq_abs]
-    let xR : Fin d → ℝ := fun i ↦ (x i).1
-    have hxR_mem : xR ∈ U := mem_boxIcc.mpr fun i ↦ (x i).2
+    rw [sub_apply, coordJacksonOp_apply, Real.norm_eq_abs]
+    let xR : Fin d → ℝ := fun i ↦ (x i).val
+    have hxR_mem : xR ∈ U := mem_boxIcc.mpr fun i ↦ (x i).property
     let g : ℝ → ℝ := fun t ↦ f (Function.update xR j t)
     have hg_cd : ContDiffOn ℝ r g (Set.Icc (-1 : ℝ) 1) :=
       contDiffOn_update_boxIcc hf hxR_mem j
@@ -448,7 +454,7 @@ private lemma exists_coordDegree_le_unitCube_jackson (d : ℕ) {r : ℕ} (hr : 1
         rw [mem_boxIcc]; intro i
         by_cases hij : i = j
         · subst hij; simpa [y] using ht
-        · have hxi := (x i).2; simp only [y, Function.update_of_ne hij]; exact hxi
+        · have hxi := (x i).property; simp only [y, Function.update_of_ne hij]; exact hxi
       have hupd_eq : (fun s : ℝ ↦ f (Function.update y j s)) = g := by
         ext s; dsimp only [g, y]; rw [Function.update_idem]
       have hyj : y j = t := Function.update_self j t xR
@@ -456,29 +462,29 @@ private lemma exists_coordDegree_le_unitCube_jackson (d : ℕ) {r : ℕ} (hr : 1
       rw [iteratedCoordDerivWithin_boxIcc r j f hy_mem, hupd_eq, hyj] at hderiv
       exact hderiv
     have hslice_eq : sliceUnit j F x =
-        ⟨fun s ↦ g s.1, hg_cd.continuousOn.comp_continuous continuous_subtype_val
-          fun s ↦ s.2⟩ := by
+        ⟨fun s ↦ g s.val, hg_cd.continuousOn.comp_continuous continuous_subtypeVal
+          fun s ↦ s.property⟩ := by
       ext s
       rw [sliceUnit_apply]
-      change f (fun i ↦ (Function.update x j s i).1) = f (Function.update xR j s.1)
+      change f (fun i ↦ (Function.update x j s i).val) = f (Function.update xR j s.val)
       congr 1; ext i
       by_cases hij : i = j
       · subst hij; simp
       · simp [hij, xR]
     rw [hslice_eq]
     simpa only [F, ContinuousMap.coe_mk, g, xR, Function.update_eq_self] using
-      hK m hm1 g hg_cd (B j) hg_bd (x j).1 (x j).2
+      hK m hm1 g hg_cd (B j) hg_bd (x j).val (x j).property
   have htensor : ∀ k (hk : k ≤ d), ∃ H : C(Fin d → Set.Icc (-1 : ℝ) 1, ℝ),
       ‖F - H‖ ≤ K * (m : ℝ) ^ (-(r : ℝ)) *
-        (∑ l : Fin k, Λ ^ (k - 1 - l.1) * B ⟨l.1, lt_of_lt_of_le l.2 hk⟩) ∧
+        (∑ l : Fin k, Λ ^ (k - 1 - l.val) * B ⟨l.val, lt_of_lt_of_le l.isLt hk⟩) ∧
       ∃ (ι : Type) (_ : Fintype ι) (Ps : ι → MvPolynomial (Fin d) ℝ)
         (Φs : ι → C(Fin d → Set.Icc (-1 : ℝ) 1, ℝ)),
         (∀ q j, (Ps q).degreeOf j ≤ m) ∧
         (∀ q, (Ps q).totalDegree ≤ k * m) ∧
-        (∀ q, ∀ j ∈ (Ps q).vars, j.1 < k) ∧
-        (∀ q, ∀ j : Fin d, j.1 < k → ∀ x t,
+        (∀ q, ∀ j ∈ (Ps q).vars, j.val < k) ∧
+        (∀ q, ∀ j : Fin d, j.val < k → ∀ x t,
           Φs q (Function.update x j t) = Φs q x) ∧
-        (∀ x, H x = ∑ q : ι, MvPolynomial.eval (fun j ↦ (x j).1) (Ps q) * Φs q x) := by
+        (∀ x, H x = ∑ q : ι, MvPolynomial.eval (fun j ↦ (x j).val) (Ps q) * Φs q x) := by
     intro k hk
     induction k with
     | zero =>
@@ -492,8 +498,8 @@ private lemma exists_coordDegree_le_unitCube_jackson (d : ℕ) {r : ℕ} (hr : 1
       obtain ⟨H, hH_err, ι, _, Ps, Φs, hdeg, htot, hvars, hinv, hsum⟩ := ih (Nat.le_of_lt hk)
       let i₀ : Fin d := ⟨k, hk⟩
       refine ⟨coordJacksonOp hmr i₀ H, ?_, ι × Fin (m + 1), inferInstance,
-        fun p ↦ Ps p.1 * MvPolynomial.X i₀ ^ p.2.1,
-        fun p ↦ coordJacksonCoeff hmr i₀ (Φs p.1) p.2.1, ?_, ?_, ?_, ?_, ?_⟩
+        fun p ↦ Ps p.1 * MvPolynomial.X i₀ ^ p.2.val,
+        fun p ↦ coordJacksonCoeff hmr i₀ (Φs p.1) p.2.val, ?_, ?_, ?_, ?_, ?_⟩
       · have hsplit : F - coordJacksonOp hmr i₀ H =
             (F - coordJacksonOp hmr i₀ F) + coordJacksonOp hmr i₀ (F - H) := by
           rw [coordJacksonOp_sub]; ext x; simp
@@ -502,21 +508,21 @@ private lemma exists_coordDegree_le_unitCube_jackson (d : ℕ) {r : ℕ} (hr : 1
         have h1 := hstep_err i₀
         have h2 := (norm_coordJacksonOp_le hmr i₀ hΛ_nn (hΛ m) (F - H)).trans
           (mul_le_mul_of_nonneg_left hH_err hΛ_nn)
-        have hsum_succ : (∑ l : Fin (k + 1), Λ ^ (k + 1 - 1 - l.1) *
-            B ⟨l.1, lt_of_lt_of_le l.2 hk⟩) =
-            B i₀ + Λ * ∑ l : Fin k, Λ ^ (k - 1 - l.1) *
-              B ⟨l.1, lt_of_lt_of_le l.2 (Nat.le_of_lt hk)⟩ := by
+        have hsum_succ : (∑ l : Fin (k + 1), Λ ^ (k + 1 - 1 - l.val) *
+            B ⟨l.val, lt_of_lt_of_le l.isLt hk⟩) =
+            B i₀ + Λ * ∑ l : Fin k, Λ ^ (k - 1 - l.val) *
+              B ⟨l.val, lt_of_lt_of_le l.isLt (Nat.le_of_lt hk)⟩ := by
           rw [Fin.sum_univ_castSucc, Finset.mul_sum]
-          have hlast : Λ ^ (k + 1 - 1 - (Fin.last k).1) *
-              B ⟨(Fin.last k).1, lt_of_lt_of_le (Fin.last k).2 hk⟩ = B i₀ := by
+          have hlast : Λ ^ (k + 1 - 1 - (Fin.last k).val) *
+              B ⟨(Fin.last k).val, lt_of_lt_of_le (Fin.last k).isLt hk⟩ = B i₀ := by
             simp [i₀]
           rw [hlast, add_comm]
           congr 1
           refine Finset.sum_congr rfl fun l _ ↦ ?_
-          have hl : l.1 < k := l.2
-          have hexp : k + 1 - 1 - l.1 = (k - 1 - l.1) + 1 := by omega
-          change Λ ^ (k + 1 - 1 - l.1) * B ⟨l.1, _⟩ =
-            Λ * (Λ ^ (k - 1 - l.1) * B ⟨l.1, _⟩)
+          have hl : l.val < k := l.isLt
+          have hexp : k + 1 - 1 - l.val = (k - 1 - l.val) + 1 := by omega
+          change Λ ^ (k + 1 - 1 - l.val) * B ⟨l.val, _⟩ =
+            Λ * (Λ ^ (k - 1 - l.val) * B ⟨l.val, _⟩)
           rw [hexp, pow_succ']; ring
         rw [hsum_succ]
         nlinarith [h1, h2]
@@ -530,21 +536,21 @@ private lemma exists_coordDegree_le_unitCube_jackson (d : ℕ) {r : ℕ} (hr : 1
             exact hnot (mem_vars_iff_degreeOf_ne_zero.mpr hne)
           rw [hd0, zero_add]
           exact (degreeOf_pow_le _ _ _).trans
-            ((Nat.mul_le_mul_left l.1 (by simp :
+            ((Nat.mul_le_mul_left l.val (by simp :
               (MvPolynomial.X i₀ : MvPolynomial (Fin d) ℝ).degreeOf i₀ ≤ 1)).trans
-              (by simpa using Nat.lt_succ_iff.mp l.2))
-        · rw [degreeOf_X_pow_of_ne l.1 hij, add_zero]
+              (by simpa using Nat.lt_succ_iff.mp l.isLt))
+        · rw [degreeOf_X_pow_of_ne l.val hij, add_zero]
           exact hdeg q j
       · intro ⟨q, l⟩
         refine (totalDegree_mul _ _).trans ?_
-        have hX : (MvPolynomial.X i₀ ^ l.1 : MvPolynomial (Fin d) ℝ).totalDegree ≤ m :=
-          (totalDegree_X_pow i₀ l.1).trans_le (Nat.lt_succ_iff.mp l.2)
+        have hX : (MvPolynomial.X i₀ ^ l.val : MvPolynomial (Fin d) ℝ).totalDegree ≤ m :=
+          (totalDegree_X_pow i₀ l.val).trans_le (Nat.lt_succ_iff.mp l.isLt)
         exact (Nat.add_le_add (htot q) hX).trans_eq (by ring)
       · intro ⟨q, l⟩ j hj
-        have hsub := vars_mul (Ps q) (MvPolynomial.X i₀ ^ l.1) hj
+        have hsub := vars_mul (Ps q) (MvPolynomial.X i₀ ^ l.val) hj
         rcases Finset.mem_union.mp hsub with hq | hX
         · exact Nat.lt_succ_of_lt (hvars q j hq)
-        · have hX_sub : (MvPolynomial.X i₀ ^ l.1 : MvPolynomial (Fin d) ℝ).vars ⊆ {i₀} :=
+        · have hX_sub : (MvPolynomial.X i₀ ^ l.val : MvPolynomial (Fin d) ℝ).vars ⊆ {i₀} :=
             (vars_pow _ _).trans (by simp)
           rw [Finset.mem_singleton.mp (hX_sub hX)]
           exact Nat.lt_succ_self k
@@ -555,8 +561,8 @@ private lemma exists_coordDegree_le_unitCube_jackson (d : ℕ) {r : ℕ} (hr : 1
           rw [sliceUnit_apply, sliceUnit_apply]
           by_cases hij : j = i₀
           · subst hij; rw [Function.update_idem]
-          · have hjk : j.1 < k := by
-              have hj_le : j.1 ≤ k := Nat.lt_succ_iff.mp hj
+          · have hjk : j.val < k := by
+              have hj_le : j.val ≤ k := Nat.lt_succ_iff.mp hj
               exact Nat.lt_of_le_of_ne hj_le (fun h ↦ hij (Fin.ext h))
             rw [Function.update_comm hij]
             exact hinv q j hjk (Function.update x i₀ s) t
@@ -564,21 +570,21 @@ private lemma exists_coordDegree_le_unitCube_jackson (d : ℕ) {r : ℕ} (hr : 1
       · intro x
         rw [coordJacksonOp_apply]
         have hslice_H : sliceUnit i₀ H x =
-            ∑ q : ι, (MvPolynomial.eval (fun j ↦ (x j).1) (Ps q)) •
+            ∑ q : ι, (MvPolynomial.eval (fun j ↦ (x j).val) (Ps q)) •
               sliceUnit i₀ (Φs q) x := by
           ext s
-          simp only [sliceUnit_apply, ContinuousMap.coe_sum, ContinuousMap.coe_smul,
+          simp only [sliceUnit_apply, FunLike.coe_sum, FunLike.coe_smul,
             Finset.sum_apply, Pi.smul_apply, smul_eq_mul, hsum]
           refine Finset.sum_congr rfl fun q _ ↦ ?_
           have hnot : i₀ ∉ (Ps q).vars := fun hv ↦ (Nat.lt_irrefl k) (hvars q i₀ hv)
-          rw [eval_eq_of_eq_of_notMem_vars (Ps q) hnot (v := fun j ↦ (x j).1)
+          rw [eval_eq_of_eq_of_notMem_vars (Ps q) hnot (v := fun j ↦ (x j).val)
             fun j hj ↦ by simp [hj]]
         rw [hslice_H, map_sum, Polynomial.eval_finsetSum, Fintype.sum_prod_type]
         refine Finset.sum_congr rfl fun q _ ↦ ?_
         rw [map_smul, Polynomial.eval_smul, smul_eq_mul]
         set Q : Polynomial ℝ := Polynomial.unitJacksonOp r m (sliceUnit i₀ (Φs q) x)
-        have hQ_eval : Q.eval (x i₀).1 =
-            ∑ l : Fin (m + 1), (x i₀).1 ^ l.1 * coordJacksonCoeff hmr i₀ (Φs q) l.1 x := by
+        have hQ_eval : Q.eval (x i₀).val =
+            ∑ l : Fin (m + 1), (x i₀).val ^ l.val * coordJacksonCoeff hmr i₀ (Φs q) l.val x := by
           rw [Polynomial.eval_eq_sum_range' (Nat.lt_succ_of_le
             (Polynomial.natDegree_unitJacksonOp_le hmr _)), ← Fin.sum_univ_eq_sum_range]
           refine Finset.sum_congr rfl fun l _ ↦ ?_
@@ -591,22 +597,22 @@ private lemma exists_coordDegree_le_unitCube_jackson (d : ℕ) {r : ℕ} (hr : 1
   have hΦ_const : ∀ q : ι, ∀ x : Fin d → Set.Icc (-1 : ℝ) 1, Φs q x = Φs q x₀ := by
     intro q x
     have hprefix : ∀ k : ℕ, k ≤ d →
-        Φs q (fun j ↦ if j.1 < k then x₀ j else x j) = Φs q x := by
+        Φs q (fun j ↦ if j.val < k then x₀ j else x j) = Φs q x := by
       intro k hk
       induction k with
       | zero =>
         simp only [Nat.not_lt_zero, ↓reduceIte]
       | succ k ih =>
         let j₀ : Fin d := ⟨k, hk⟩
-        have heq_upd : (fun j : Fin d ↦ if j.1 < k + 1 then x₀ j else x j) =
-            Function.update (fun j : Fin d ↦ if j.1 < k then x₀ j else x j) j₀ (x₀ j₀) := by
+        have heq_upd : (fun j : Fin d ↦ if j.val < k + 1 then x₀ j else x j) =
+            Function.update (fun j : Fin d ↦ if j.val < k then x₀ j else x j) j₀ (x₀ j₀) := by
           ext j
-          by_cases hjk : j.1 < k
+          by_cases hjk : j.val < k
           · have hne : j ≠ j₀ := fun h ↦ by subst h; exact Nat.lt_irrefl k hjk
             simp [hne, hjk, Nat.lt_succ_of_lt hjk]
           · by_cases hjeq : j = j₀
             · subst hjeq; simp [j₀]
-            · have hj_ge : k + 1 ≤ j.1 := Nat.lt_of_le_of_ne (Nat.not_lt.mp hjk)
+            · have hj_ge : k + 1 ≤ j.val := Nat.lt_of_le_of_ne (Nat.not_lt.mp hjk)
                 (fun h ↦ hjeq (Fin.ext h.symm))
               simp [hjeq, not_lt.mpr hj_ge, hjk]
         rw [heq_upd, hinv q j₀ (by simpa [j₀] using hk)]
@@ -629,20 +635,20 @@ private lemma exists_coordDegree_le_unitCube_jackson (d : ℕ) {r : ℕ} (hr : 1
       rw [hp_eq]; rfl
     rw [hfx]
     have hnorm := ((F - H).norm_coe_le_norm xI).trans hH_err
-    have hpow_le : ∀ l : Fin d, Λ ^ (d - 1 - l.1) ≤ Λ ^ d := fun l ↦
+    have hpow_le : ∀ l : Fin d, Λ ^ (d - 1 - l.val) ≤ Λ ^ d := fun l ↦
       pow_le_pow_right₀ hΛ_ge (by omega)
-    have hsum_le : (∑ l : Fin d, Λ ^ (d - 1 - l.1) * B ⟨l.1, l.2⟩) ≤
+    have hsum_le : (∑ l : Fin d, Λ ^ (d - 1 - l.val) * B ⟨l.val, l.isLt⟩) ≤
         Λ ^ d * ∑ j : Fin d, B j := by
       rw [Finset.mul_sum]
       refine Finset.sum_le_sum fun l _ ↦ ?_
-      have hBl_nn : 0 ≤ B ⟨l.1, l.2⟩ := (abs_nonneg _).trans
-        (hB ⟨l.1, l.2⟩ (fun _ ↦ 0) (mem_boxIcc.mpr fun _ ↦ ⟨by norm_num, by norm_num⟩))
+      have hBl_nn : 0 ≤ B ⟨l.val, l.isLt⟩ := (abs_nonneg _).trans
+        (hB ⟨l.val, l.isLt⟩ (fun _ ↦ 0) (mem_boxIcc.mpr fun _ ↦ ⟨by norm_num, by norm_num⟩))
       exact mul_le_mul_of_nonneg_right (hpow_le l) hBl_nn
     have hm_pos : (0 : ℝ) < m := by exact_mod_cast hm1
     have hrpow : (m : ℝ) ^ (-(r : ℝ)) = 1 / (m : ℝ) ^ r := by
       rw [Real.rpow_neg hm_pos.le, Real.rpow_natCast, one_div]
     calc |(F - H) xI| ≤ K * (m : ℝ) ^ (-(r : ℝ)) *
-          ∑ l : Fin d, Λ ^ (d - 1 - l.1) * B ⟨l.1, l.2⟩ := by
+          ∑ l : Fin d, Λ ^ (d - 1 - l.val) * B ⟨l.val, l.isLt⟩ := by
             simpa only [Real.norm_eq_abs] using hnorm
       _ ≤ K * (m : ℝ) ^ (-(r : ℝ)) * (Λ ^ d * ∑ j : Fin d, B j) :=
             mul_le_mul_of_nonneg_left hsum_le (by positivity)

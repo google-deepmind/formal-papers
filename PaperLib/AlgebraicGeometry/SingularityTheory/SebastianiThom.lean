@@ -216,7 +216,7 @@ private lemma pderiv_rename_emb {σ τ k : Type*} [CommSemiring k] (e : σ ↪ �
       ext t; by_cases ht : t ∈ Set.range e
       · obtain ⟨s, rfl⟩ := ht
         have has := DFunLike.congr_fun ha (e s)
-        rw [Finsupp.embDomain_apply_self, Finsupp.add_apply] at has
+        rw [Finsupp.embDomain_apply_self, add_apply] at has
         rw [Finsupp.embDomain_apply_self, Finsupp.tsub_apply]
         by_cases hsi : s = i
         · subst hsi; simp only [Finsupp.single_eq_same] at has ⊢; omega
@@ -224,7 +224,7 @@ private lemma pderiv_rename_emb {σ τ k : Type*} [CommSemiring k] (e : σ ↪ �
           rw [Finsupp.single_eq_of_ne hne2, add_zero] at has
           rw [Finsupp.single_eq_of_ne hsi, tsub_zero, has]
       · have h0 := DFunLike.congr_fun ha t
-        rw [Finsupp.embDomain_of_notMem_range e a t ht, Finsupp.add_apply] at h0
+        rw [Finsupp.embDomain_of_notMem_range e a t ht, add_apply] at h0
         rw [Finsupp.embDomain_of_notMem_range e _ t ht]
         exact (Nat.eq_zero_of_add_eq_zero_right h0.symm).symm
     rw [coeff_pderiv, coeff_rename_eq_zero _ _ hnot2, zero_mul, coeff_rename_eq_zero _ _ hnot1]
@@ -287,7 +287,7 @@ section SliceLemmas
 variable {σ₁ σ₂ k : Type*} [CommRing k]
 
 private lemma coeff_sumAlgEquiv_rename_inl (u : MvPowerSeries σ₁ k) (a : σ₁ →₀ ℕ) :
-    coeff a (sumAlgEquiv k σ₁ σ₂ (rename Function.Embedding.inl u)) = C (coeff a u) := by
+    coeff a (sumAlgEquiv k k σ₁ σ₂ (rename Function.Embedding.inl u)) = C (coeff a u) := by
   classical
   let e : σ₁ ↪ σ₁ ⊕ σ₂ := Function.Embedding.inl
   ext b; rw [coeff_coeff_sumAlgEquiv, coeff_C]
@@ -304,7 +304,7 @@ private lemma coeff_sumAlgEquiv_rename_inl (u : MvPowerSeries σ₁ k) (a : σ�
       (fun ⟨i, hi⟩ ↦ Sum.inl_ne_inr hi) (by simpa using hj)
 
 private lemma sumAlgEquiv_rename_inr (v : MvPowerSeries σ₂ k) :
-    sumAlgEquiv k σ₁ σ₂ (rename Function.Embedding.inr v) = C v := by
+    sumAlgEquiv k k σ₁ σ₂ (rename Function.Embedding.inr v) = C v := by
   classical
   let e : σ₂ ↪ σ₁ ⊕ σ₂ := Function.Embedding.inr
   ext a b; rw [coeff_coeff_sumAlgEquiv, coeff_C]
@@ -323,11 +323,11 @@ private lemma sumAlgEquiv_rename_inr (v : MvPowerSeries σ₂ k) :
 
 private noncomputable def coeffSlice (g : MvPowerSeries σ₂ k) (ℓ : MilnorAlgebra g →ₗ[k] k) :
     MvPowerSeries (σ₁ ⊕ σ₂) k →ₗ[k] MvPowerSeries σ₁ k where
-  toFun w a := ℓ (mkMilnor g (coeff a (sumAlgEquiv k σ₁ σ₂ w)))
-  map_add' _ _ := by ext a; change ℓ _ = ℓ _ + ℓ _; simp [map_add]
+  toFun w a := ℓ (mkMilnor g (coeff a (sumAlgEquiv k k σ₁ σ₂ w)))
+  map_add' _ _ := by ext a; change ℓ _ = ℓ _ + ℓ _; simp
   map_smul' r w := by
     ext a
-    change ℓ (mkMilnor g (coeff a ((sumAlgEquiv k σ₁ σ₂).toAlgHom (r • w)))) = r * ℓ _
+    change ℓ (mkMilnor g (coeff a ((sumAlgEquiv k k σ₁ σ₂).toAlgHom (r • w)))) = r * ℓ _
     rw [AlgHom.map_smul_of_tower, LinearMap.map_smul_of_tower, AlgHom.map_smul_of_tower,
       LinearMap.map_smul, smul_eq_mul]; rfl
 
@@ -336,8 +336,8 @@ private lemma coeffSlice_mul_rename_inl (g : MvPowerSeries σ₂ k) (ℓ : Milno
     coeffSlice g ℓ (w * rename Function.Embedding.inl u) = coeffSlice g ℓ w * u := by
   classical
   ext a; rw [coeff_mul]
-  change ℓ (mkMilnor g (coeff a (sumAlgEquiv k σ₁ σ₂ (w * rename Function.Embedding.inl u)))) = _
-  rw [map_mul (sumAlgEquiv k σ₁ σ₂), coeff_mul, map_sum, map_sum]
+  change ℓ (mkMilnor g (coeff a (sumAlgEquiv k k σ₁ σ₂ (w * rename Function.Embedding.inl u)))) = _
+  rw [map_mul (sumAlgEquiv k k σ₁ σ₂), coeff_mul, map_sum, map_sum]
   refine Finset.sum_congr rfl fun x _ ↦ ?_
   rw [coeff_sumAlgEquiv_rename_inl, mul_comm _ (C (coeff x.2 u)), ← smul_eq_C_mul,
     AlgHom.map_smul_of_tower, LinearMap.map_smul, smul_eq_mul, mul_comm]; rfl
@@ -347,8 +347,8 @@ private lemma coeffSlice_mul_rename_inr_pderiv (g : MvPowerSeries σ₂ k)
     coeffSlice (σ₁ := σ₁) g ℓ (w * rename Function.Embedding.inr (pderiv j g)) = 0 := by
   ext a; rw [map_zero]
   change ℓ (mkMilnor g
-    (coeff a (sumAlgEquiv k σ₁ σ₂ (w * rename Function.Embedding.inr (pderiv j g))))) = 0
-  rw [map_mul (sumAlgEquiv k σ₁ σ₂), sumAlgEquiv_rename_inr, mul_comm _ (C _), coeff_C_mul,
+    (coeff a (sumAlgEquiv k k σ₁ σ₂ (w * rename Function.Embedding.inr (pderiv j g))))) = 0
+  rw [map_mul (sumAlgEquiv k k σ₁ σ₂), sumAlgEquiv_rename_inr, mul_comm _ (C _), coeff_C_mul,
     map_mul, RingTheory.mkMilnor_derivation (MvPowerSeries.pderiv (R := k)) g j, zero_mul, map_zero]
 
 private lemma coeffSlice_rename_mul_rename (g : MvPowerSeries σ₂ k)
@@ -359,7 +359,7 @@ private lemma coeffSlice_rename_mul_rename (g : MvPowerSeries σ₂ k)
   have hc : coeffSlice (σ₁ := σ₁) g ℓ (rename Function.Embedding.inr v) = C (ℓ (mkMilnor g v)) := by
     classical
     ext a; rw [coeff_C]
-    change ℓ (mkMilnor g (coeff a (sumAlgEquiv k σ₁ σ₂ (rename Function.Embedding.inr v)))) = _
+    change ℓ (mkMilnor g (coeff a (sumAlgEquiv k k σ₁ σ₂ (rename Function.Embedding.inr v)))) = _
     rw [sumAlgEquiv_rename_inr, coeff_C]; split_ifs <;> simp
   rw [hc, smul_eq_C_mul]
 
@@ -409,9 +409,8 @@ without any finiteness hypothesis. -/
 theorem sebastianiThomAlgHom_injective {σ₁ σ₂ k : Type*} [Field k]
     (f : MvPowerSeries σ₁ k) (g : MvPowerSeries σ₂ k) :
     Function.Injective (sebastianiThomAlgHom f g) := by
-  rw [RingHom.injective_iff_ker_eq_bot, Submodule.eq_bot_iff]
+  rw [injective_iff_map_eq_zero]
   intro z hz
-  change sebastianiThomAlgHom f g z = 0 at hz
   let b := Module.Free.chooseBasis k (MilnorAlgebra g)
   apply (TensorProduct.equivFinsuppOfBasisRight b).injective
   rw [map_zero]; ext q
@@ -419,7 +418,7 @@ theorem sebastianiThomAlgHom_injective {σ₁ σ₂ k : Type*} [Field k]
       (TensorProduct.rid k (MilnorAlgebra f)).toLinearMap.comp
         ((b.coord q).lTensor (MilnorAlgebra f)) :=
     TensorProduct.ext' fun ξ η ↦ by simp [descCoeffSlice_sebastianiThomAlgHom_tmul]
-  rw [TensorProduct.equivFinsuppOfBasisRight_apply, Finsupp.zero_apply]
+  rw [TensorProduct.equivFinsuppOfBasisRight_apply, zero_apply]
   simpa [hz] using (LinearMap.congr_fun hlin z).symm
 
 /-- **Algebraic Sebastiani--Thom isomorphism (formal power series)**: over a field $k$ and finite

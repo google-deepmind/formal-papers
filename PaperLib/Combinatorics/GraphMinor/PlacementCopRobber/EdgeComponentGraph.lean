@@ -90,39 +90,39 @@ in $H[X]$, and copies of $V(C) \cup N_H(V(C))$ for each connected component $C$ 
 $H \setminus X$. -/
 inductive EdgeCompVert {V β : Type*} (H : Graph V β) (X : Set V) : Type _ where
   /-- Copy of an endpoint `v` of an edge `e` in `H.induce X`. -/
-  | inSet (e : {e : β // e ∈ E(H.induce X)}) (v : {v : V // H.Inc e.1 v})
+  | inSet (e : {e : β // e ∈ E(H.induce X)}) (v : {v : V // H.Inc e.val v})
   /-- Copy of a vertex `v` in `V(C) ∪ N_H(V(C))` for a component `C` of `H.deleteVerts X`. -/
   | comp (C : (H.deleteVerts X).ConnectedComponent)
-      (v : {v : V // v ∈ V(C.1) ∨ (v ∈ V(H) ∧ ∃ w ∈ V(C.1), H.Adj v w)})
+      (v : {v : V // v ∈ V(C.val) ∨ (v ∈ V(H) ∧ ∃ w ∈ V(C.val), H.Adj v w)})
 
 /-- Underlying vertex of `H` represented by a vertex of `EdgeCompVert H X`. -/
 def EdgeCompVert.val {V β : Type*} {H : Graph V β} {X : Set V} : EdgeCompVert H X → V
-  | .inSet _ v => v.1
-  | .comp _ v => v.1
+  | .inSet _ v => v.val
+  | .comp _ v => v.val
 
 /-- The underlying vertex of `EdgeCompVert.inSet e v` is `v.1`. -/
 @[simp, grind =]
 theorem EdgeCompVert.val_inSet {V β : Type*} {H : Graph V β} {X : Set V}
-    (e : {e : β // e ∈ E(H.induce X)}) (v : {v : V // H.Inc e.1 v}) :
-    (EdgeCompVert.inSet (H := H) (X := X) e v).val = v.1 := by rfl
+    (e : {e : β // e ∈ E(H.induce X)}) (v : {v : V // H.Inc e.val v}) :
+    (EdgeCompVert.inSet (H := H) (X := X) e v).val = v.val := by rfl
 
 /-- The underlying vertex of `EdgeCompVert.comp C v` is `v.1`. -/
 @[simp, grind =]
 theorem EdgeCompVert.val_comp {V β : Type*} {H : Graph V β} {X : Set V}
     (C : (H.deleteVerts X).ConnectedComponent)
-    (v : {v : V // v ∈ V(C.1) ∨ (v ∈ V(H) ∧ ∃ w ∈ V(C.1), H.Adj v w)}) :
-    (EdgeCompVert.comp (H := H) (X := X) C v).val = v.1 := by rfl
+    (v : {v : V // v ∈ V(C.val) ∨ (v ∈ V(H) ∧ ∃ w ∈ V(C.val), H.Adj v w)}) :
+    (EdgeCompVert.comp (H := H) (X := X) C v).val = v.val := by rfl
 
 /-- Link relation in the edge component graph $H^X$. -/
 private def edgeCompIsLink {V β : Type*} (H : Graph V β) (X : Set V) (e : β) :
     EdgeCompVert H X → EdgeCompVert H X → Prop
-  | .inSet e₁ u₁, .inSet e₂ u₂ => e₁.1 = e ∧ e₂.1 = e ∧ H.IsLink e u₁.1 u₂.1
+  | .inSet e₁ u₁, .inSet e₂ u₂ => e₁.val = e ∧ e₂.val = e ∧ H.IsLink e u₁.val u₂.val
   | .comp C₁ u₁, .comp C₂ u₂ =>
-    C₁ = C₂ ∧ H.IsLink e u₁.1 u₂.1 ∧ (u₁.1 ∈ V(C₁.1) ∨ u₂.1 ∈ V(C₁.1))
+    C₁ = C₂ ∧ H.IsLink e u₁.val u₂.val ∧ (u₁.val ∈ V(C₁.val) ∨ u₂.val ∈ V(C₁.val))
   | _, _ => False
 
 private theorem notMem_of_mem_comp {V β : Type*} {H : Graph V β} {X : Set V}
-    {C : (H.deleteVerts X).ConnectedComponent} {z : V} (hz : z ∈ V(C.1)) : z ∉ X := by
+    {C : (H.deleteVerts X).ConnectedComponent} {z : V} (hz : z ∈ V(C.val)) : z ∉ X := by
   have hz' : z ∈ V(H.deleteVerts X) := C.property.le.vertexSet_mono hz
   rw [Graph.vertexSet_deleteVerts] at hz'
   exact hz'.2
@@ -140,18 +140,18 @@ private theorem not_mem_edgeSet_induce_of_isLink_notMem {V β : Type*} {H : Grap
 private theorem connectedComponent_eq_of_isLink_mem {V β : Type*} {H : Graph V β} {X : Set V}
     {C₁ C₂ : (H.deleteVerts X).ConnectedComponent} {e : β} {x y x' y' : V}
     (h : H.IsLink e x y) (h' : H.IsLink e x' y')
-    (hmem₁ : x ∈ V(C₁.1) ∨ y ∈ V(C₁.1)) (hmem₂ : x' ∈ V(C₂.1) ∨ y' ∈ V(C₂.1)) :
+    (hmem₁ : x ∈ V(C₁.val) ∨ y ∈ V(C₁.val)) (hmem₂ : x' ∈ V(C₂.val) ∨ y' ∈ V(C₂.val)) :
     C₁ = C₂ := by
   have lift_both : ∀ {C : (H.deleteVerts X).ConnectedComponent} {a b : V},
-      H.IsLink e a b → a ∈ V(C.1) → b ∈ V(C.1) ∨ b ∈ X := by
+      H.IsLink e a b → a ∈ V(C.val) → b ∈ V(C.val) ∨ b ∈ X := by
     intro C a b hab ha
     by_cases hb : b ∈ X
     · exact Or.inr hb
     · have hdel : (H.deleteVerts X).IsLink e a b :=
         (Graph.deleteVerts_isLink H X).mpr ⟨hab, notMem_of_mem_comp ha, hb⟩
       exact Or.inl ((C.property.isClosedSubgraph.mem_iff_of_isLink hdel).mp ha)
-  have hC₁ : x ∈ V(C₁.1) ∨ x ∈ X := hmem₁.elim Or.inl fun hy ↦ lift_both h.symm hy
-  have hC₁' : y ∈ V(C₁.1) ∨ y ∈ X := hmem₁.elim (fun hx ↦ lift_both h hx) Or.inl
+  have hC₁ : x ∈ V(C₁.val) ∨ x ∈ X := hmem₁.elim Or.inl fun hy ↦ lift_both h.symm hy
+  have hC₁' : y ∈ V(C₁.val) ∨ y ∈ X := hmem₁.elim (fun hx ↦ lift_both h hx) Or.inl
   rcases h.eq_and_eq_or_eq_and_eq h' with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
   · rcases hmem₂ with hx | hy
     · exact C₁.eq_of_mem_of_mem (hC₁.resolve_right (notMem_of_mem_comp hx)) hx
@@ -186,12 +186,12 @@ private theorem edgeCompIsLink_eq_or_eq {V β : Type*} {H : Graph V β} {X : Set
     rcases h₂ with ⟨-, h2, hmem⟩
     have hnot := not_mem_edgeSet_induce_of_isLink_notMem h2
       (hmem.imp notMem_of_mem_comp notMem_of_mem_comp)
-    exact (hnot e₁.2).elim
+    exact (hnot e₁.property).elim
   · rcases h₁ with ⟨-, h1, hmem⟩
     rcases h₂ with ⟨rfl, -, _⟩
     have hnot := not_mem_edgeSet_induce_of_isLink_notMem h1
       (hmem.imp notMem_of_mem_comp notMem_of_mem_comp)
-    exact (hnot f₁.2).elim
+    exact (hnot f₁.property).elim
   · rcases h₁ with ⟨rfl, h1, hmem₁⟩
     rcases h₂ with ⟨rfl, h2, hmem₂⟩
     have hC := connectedComponent_eq_of_isLink_mem h1 h2 hmem₁ hmem₂
@@ -223,20 +223,20 @@ def edgeComponentGraph {V β : Type*} (H : Graph V β) (X : Set V) :
             rw [Graph.vertexSet_deleteVerts]
             exact ⟨hxy.right_mem, hy⟩
           let C := (H.deleteVerts X).connectedComponentOf y hy_del
-          have hyC : y ∈ V(C.1) := Graph.mem_vertexSet_connectedComponentOf_self hy_del
+          have hyC : y ∈ V(C.val) := Graph.mem_vertexSet_connectedComponentOf_self hy_del
           refine ⟨.comp C ⟨x, Or.inr ⟨hxy.left_mem, y, hyC, hxy.adj⟩⟩,
             .comp C ⟨y, Or.inl hyC⟩, rfl, hxy, Or.inr hyC⟩
       · have hx_del : x ∈ V(H.deleteVerts X) := by
           rw [Graph.vertexSet_deleteVerts]
           exact ⟨hxy.left_mem, hx⟩
         let C := (H.deleteVerts X).connectedComponentOf x hx_del
-        have hxC : x ∈ V(C.1) := Graph.mem_vertexSet_connectedComponentOf_self hx_del
+        have hxC : x ∈ V(C.val) := Graph.mem_vertexSet_connectedComponentOf_self hx_del
         by_cases hy : y ∈ X
         · refine ⟨.comp C ⟨x, Or.inl hxC⟩,
             .comp C ⟨y, Or.inr ⟨hxy.right_mem, x, hxC, hxy.symm.adj⟩⟩, rfl, hxy, Or.inl hxC⟩
         · have hdel : (H.deleteVerts X).IsLink e x y :=
             (Graph.deleteVerts_isLink H X).mpr ⟨hxy, hx, hy⟩
-          have hyC : y ∈ V(C.1) := (C.property.isClosedSubgraph.mem_iff_of_isLink hdel).mp hxC
+          have hyC : y ∈ V(C.val) := (C.property.isClosedSubgraph.mem_iff_of_isLink hdel).mp hxC
           exact ⟨.comp C ⟨x, Or.inl hxC⟩, .comp C ⟨y, Or.inl hyC⟩, rfl, hxy, Or.inl hxC⟩
     · rintro ⟨u, v, huv⟩
       cases u <;> cases v <;> simp only [edgeCompIsLink] at huv
@@ -257,8 +257,8 @@ theorem edgeSet_edgeComponentGraph {V β : Type*} (H : Graph V β) (X : Set V) :
 /-- Natural bijection $\Psi : E(H^X) \simeq E(H)$ between edges of $H^X$ and edges of $H$. -/
 def edgeComponentGraphEdgeEquiv {V β : Type*} (H : Graph V β) (X : Set V) :
     E(edgeComponentGraph H X) ≃ E(H) where
-  toFun e := ⟨e.1, e.2⟩
-  invFun e := ⟨e.1, e.2⟩
+  toFun e := ⟨e.val, e.property⟩
+  invFun e := ⟨e.val, e.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -266,59 +266,59 @@ def edgeComponentGraphEdgeEquiv {V β : Type*} (H : Graph V β) (X : Set V) :
 @[simp, grind =]
 theorem edgeComponentGraphEdgeEquiv_apply {V β : Type*} (H : Graph V β) (X : Set V)
     (e : E(edgeComponentGraph H X)) :
-    (edgeComponentGraphEdgeEquiv H X e : β) = e.1 := by rfl
+    (edgeComponentGraphEdgeEquiv H X e : β) = e.val := by rfl
 
 /-- Underlying edge label of `(edgeComponentGraphEdgeEquiv H X).symm e`. -/
 @[simp, grind =]
 theorem edgeComponentGraphEdgeEquiv_symm_apply {V β : Type*} (H : Graph V β) (X : Set V)
     (e : E(H)) :
-    ((edgeComponentGraphEdgeEquiv H X).symm e : β) = e.1 := by rfl
+    ((edgeComponentGraphEdgeEquiv H X).symm e : β) = e.val := by rfl
 
 /-- Link characterization in `edgeComponentGraph H X` between two `inSet` vertices. -/
 @[simp, grind =]
 theorem edgeComponentGraph_isLink_inSet_iff {V β : Type*} {H : Graph V β} {X : Set V} {e : β}
-    {e₁ e₂ : {e : β // e ∈ E(H.induce X)}} {u₁ : {v : V // H.Inc e₁.1 v}}
-    {u₂ : {v : V // H.Inc e₂.1 v}} :
+    {e₁ e₂ : {e : β // e ∈ E(H.induce X)}} {u₁ : {v : V // H.Inc e₁.val v}}
+    {u₂ : {v : V // H.Inc e₂.val v}} :
     (edgeComponentGraph H X).IsLink e (.inSet e₁ u₁) (.inSet e₂ u₂) ↔
-      e₁.1 = e ∧ e₂.1 = e ∧ H.IsLink e u₁.1 u₂.1 := by rfl
+      e₁.val = e ∧ e₂.val = e ∧ H.IsLink e u₁.val u₂.val := by rfl
 
 /-- Link characterization in `edgeComponentGraph H X` between two `comp` vertices. -/
 @[simp, grind =]
 theorem edgeComponentGraph_isLink_comp_iff {V β : Type*} {H : Graph V β} {X : Set V} {e : β}
     {C₁ C₂ : (H.deleteVerts X).ConnectedComponent}
-    {u₁ : {v : V // v ∈ V(C₁.1) ∨ (v ∈ V(H) ∧ ∃ w ∈ V(C₁.1), H.Adj v w)}}
-    {u₂ : {v : V // v ∈ V(C₂.1) ∨ (v ∈ V(H) ∧ ∃ w ∈ V(C₂.1), H.Adj v w)}} :
+    {u₁ : {v : V // v ∈ V(C₁.val) ∨ (v ∈ V(H) ∧ ∃ w ∈ V(C₁.val), H.Adj v w)}}
+    {u₂ : {v : V // v ∈ V(C₂.val) ∨ (v ∈ V(H) ∧ ∃ w ∈ V(C₂.val), H.Adj v w)}} :
     (edgeComponentGraph H X).IsLink e (.comp C₁ u₁) (.comp C₂ u₂) ↔
-      C₁ = C₂ ∧ H.IsLink e u₁.1 u₂.1 ∧ (u₁.1 ∈ V(C₁.1) ∨ u₂.1 ∈ V(C₁.1)) := by rfl
+      C₁ = C₂ ∧ H.IsLink e u₁.val u₂.val ∧ (u₁.val ∈ V(C₁.val) ∨ u₂.val ∈ V(C₁.val)) := by rfl
 
 /-- No link in `edgeComponentGraph H X` connects an `inSet` vertex to a `comp` vertex. -/
 @[simp]
 theorem not_edgeComponentGraph_isLink_inSet_comp {V β : Type*} {H : Graph V β} {X : Set V}
-    {e : β} {e₁ : {e : β // e ∈ E(H.induce X)}} {u₁ : {v : V // H.Inc e₁.1 v}}
+    {e : β} {e₁ : {e : β // e ∈ E(H.induce X)}} {u₁ : {v : V // H.Inc e₁.val v}}
     {C₂ : (H.deleteVerts X).ConnectedComponent}
-    {u₂ : {v : V // v ∈ V(C₂.1) ∨ (v ∈ V(H) ∧ ∃ w ∈ V(C₂.1), H.Adj v w)}} :
+    {u₂ : {v : V // v ∈ V(C₂.val) ∨ (v ∈ V(H) ∧ ∃ w ∈ V(C₂.val), H.Adj v w)}} :
     ¬ (edgeComponentGraph H X).IsLink e (.inSet e₁ u₁) (.comp C₂ u₂) := id
 
 /-- No link in `edgeComponentGraph H X` connects a `comp` vertex to an `inSet` vertex. -/
 @[simp]
 theorem not_edgeComponentGraph_isLink_comp_inSet {V β : Type*} {H : Graph V β} {X : Set V}
     {e : β} {C₁ : (H.deleteVerts X).ConnectedComponent}
-    {u₁ : {v : V // v ∈ V(C₁.1) ∨ (v ∈ V(H) ∧ ∃ w ∈ V(C₁.1), H.Adj v w)}}
-    {e₂ : {e : β // e ∈ E(H.induce X)}} {u₂ : {v : V // H.Inc e₂.1 v}} :
+    {u₁ : {v : V // v ∈ V(C₁.val) ∨ (v ∈ V(H) ∧ ∃ w ∈ V(C₁.val), H.Adj v w)}}
+    {e₂ : {e : β // e ∈ E(H.induce X)}} {u₂ : {v : V // H.Inc e₂.val v}} :
     ¬ (edgeComponentGraph H X).IsLink e (.comp C₁ u₁) (.inSet e₂ u₂) := id
 
 /-- Characterization of `edgeComponentGraph H X` links. -/
 theorem edgeComponentGraph_def {V β : Type*} (H : Graph V β) (X : Set V) :
     V(edgeComponentGraph H X) = Set.univ ∧ E(edgeComponentGraph H X) = E(H) ∧
       ∀ e u v, (edgeComponentGraph H X).IsLink e u v ↔
-        (∃ (e₁ e₂ : {e : β // e ∈ E(H.induce X)}) (u₁ : {v : V // H.Inc e₁.1 v})
-            (u₂ : {v : V // H.Inc e₂.1 v}),
+        (∃ (e₁ e₂ : {e : β // e ∈ E(H.induce X)}) (u₁ : {v : V // H.Inc e₁.val v})
+            (u₂ : {v : V // H.Inc e₂.val v}),
           u = .inSet e₁ u₁ ∧ v = .inSet e₂ u₂ ∧
-            e₁.1 = e ∧ e₂.1 = e ∧ H.IsLink e u₁.1 u₂.1) ∨
+            e₁.val = e ∧ e₂.val = e ∧ H.IsLink e u₁.val u₂.val) ∨
         (∃ (C : (H.deleteVerts X).ConnectedComponent)
-            (u₁ u₂ : {v : V // v ∈ V(C.1) ∨ (v ∈ V(H) ∧ ∃ w ∈ V(C.1), H.Adj v w)}),
-          u = .comp C u₁ ∧ v = .comp C u₂ ∧ H.IsLink e u₁.1 u₂.1 ∧
-            (u₁.1 ∈ V(C.1) ∨ u₂.1 ∈ V(C.1))) := by
+            (u₁ u₂ : {v : V // v ∈ V(C.val) ∨ (v ∈ V(H) ∧ ∃ w ∈ V(C.val), H.Adj v w)}),
+          u = .comp C u₁ ∧ v = .comp C u₂ ∧ H.IsLink e u₁.val u₂.val ∧
+            (u₁.val ∈ V(C.val) ∨ u₂.val ∈ V(C.val))) := by
   refine ⟨rfl, rfl, fun e u v ↦ ?_⟩
   rcases u with ⟨e₁, u₁⟩ | ⟨C₁, u₁⟩ <;> rcases v with ⟨e₂, u₂⟩ | ⟨C₂, u₂⟩
   · simp only [edgeComponentGraph_isLink_inSet_iff]
@@ -396,30 +396,30 @@ private theorem compBlock_isClosedSubgraph {V β : Type*} (H : Graph V β) (X : 
     exact ⟨.comp C v, .comp C w₂, huw, ⟨v, rfl⟩, ⟨w₂, rfl⟩⟩
 
 private theorem reachable_inSetBlock {V β : Type*} {H : Graph V β} {X : Set V}
-    (e : {e : β // e ∈ E(H.induce X)}) (u₁ u₂ : {v : V // H.Inc e.1 v}) :
+    (e : {e : β // e ∈ E(H.induce X)}) (u₁ u₂ : {v : V // H.Inc e.val v}) :
     (edgeComponentGraph H X).Reachable (.inSet e u₁) (.inSet e u₂) := by
   by_cases h : u₁ = u₂
   · subst h; exact Graph.Reachable.refl (mem_univ _)
-  · have hval : u₁.1 ≠ u₂.1 := fun hv ↦ h (Subtype.ext hv)
-    obtain ⟨x, y, hxy⟩ := H.exists_isLink_of_mem_edgeSet u₁.2.edge_mem
-    have hlink : H.IsLink e.1 u₁.1 u₂.1 := by
-      rcases u₁.2.eq_or_eq_of_isLink hxy with hx1 | hy1 <;>
-        rcases u₂.2.eq_or_eq_of_isLink hxy with hx2 | hy2
+  · have hval : u₁.val ≠ u₂.val := fun hv ↦ h (Subtype.ext hv)
+    obtain ⟨x, y, hxy⟩ := H.exists_isLink_of_mem_edgeSet u₁.property.edge_mem
+    have hlink : H.IsLink e.val u₁.val u₂.val := by
+      rcases u₁.property.eq_or_eq_of_isLink hxy with hx1 | hy1 <;>
+        rcases u₂.property.eq_or_eq_of_isLink hxy with hx2 | hy2
       · exact (hval (hx1.trans hx2.symm)).elim
       · rw [hx1, hy2]; exact hxy
       · rw [hy1, hx2]; exact hxy.symm
       · exact (hval (hy1.trans hy2.symm)).elim
-    exact Graph.IsLink.reachable (e := e.1)
+    exact Graph.IsLink.reachable (e := e.val)
       (edgeComponentGraph_isLink_inSet_iff.mpr ⟨rfl, rfl, hlink⟩)
 
 private theorem reachable_compBlock_of_walk {V β : Type*} {H : Graph V β} {X : Set V}
-    (C : (H.deleteVerts X).ConnectedComponent) {x y : V} (p : C.1.Walk x y)
-    (hx : x ∈ V(C.1)) (hy : y ∈ V(C.1)) :
+    (C : (H.deleteVerts X).ConnectedComponent) {x y : V} (p : C.val.Walk x y)
+    (hx : x ∈ V(C.val)) (hy : y ∈ V(C.val)) :
     (edgeComponentGraph H X).Reachable (.comp C ⟨x, Or.inl hx⟩) (.comp C ⟨y, Or.inl hy⟩) := by
   induction p with
   | nil => exact Graph.Reachable.refl (mem_univ _)
   | @cons a b z f hab _ ih =>
-    have hb : b ∈ V(C.1) := hab.right_mem
+    have hb : b ∈ V(C.val) := hab.right_mem
     have habH : H.IsLink f a b := (hab.mono C.property.le).mono Graph.deleteVerts_le
     have hstep : (edgeComponentGraph H X).Reachable
         (.comp C ⟨a, Or.inl hx⟩) (.comp C ⟨b, Or.inl hb⟩) :=
@@ -428,17 +428,17 @@ private theorem reachable_compBlock_of_walk {V β : Type*} {H : Graph V β} {X :
     exact hstep.trans (ih hb hy)
 
 private theorem reachable_compBlock_of_mem {V β : Type*} {H : Graph V β} {X : Set V}
-    (C : (H.deleteVerts X).ConnectedComponent) {x y : V} (hx : x ∈ V(C.1)) (hy : y ∈ V(C.1)) :
+    (C : (H.deleteVerts X).ConnectedComponent) {x y : V} (hx : x ∈ V(C.val)) (hy : y ∈ V(C.val)) :
     (edgeComponentGraph H X).Reachable (.comp C ⟨x, Or.inl hx⟩) (.comp C ⟨y, Or.inl hy⟩) := by
   obtain ⟨_, ⟨p⟩⟩ := Graph.reachable_def.mp (C.property.connected.reachable hx hy)
   exact reachable_compBlock_of_walk C p hx hy
 
 private theorem reachable_compBlock {V β : Type*} {H : Graph V β} {X : Set V}
     (C : (H.deleteVerts X).ConnectedComponent)
-    (u₁ u₂ : {v : V // v ∈ V(C.1) ∨ (v ∈ V(H) ∧ ∃ w ∈ V(C.1), H.Adj v w)}) :
+    (u₁ u₂ : {v : V // v ∈ V(C.val) ∨ (v ∈ V(H) ∧ ∃ w ∈ V(C.val), H.Adj v w)}) :
     (edgeComponentGraph H X).Reachable (.comp C u₁) (.comp C u₂) := by
-  have to_core : ∀ (u : {v : V // v ∈ V(C.1) ∨ (v ∈ V(H) ∧ ∃ w ∈ V(C.1), H.Adj v w)}),
-      ∃ w : V, ∃ hw : w ∈ V(C.1),
+  have to_core : ∀ (u : {v : V // v ∈ V(C.val) ∨ (v ∈ V(H) ∧ ∃ w ∈ V(C.val), H.Adj v w)}),
+      ∃ w : V, ∃ hw : w ∈ V(C.val),
         (edgeComponentGraph H X).Reachable (.comp C u) (.comp C ⟨w, Or.inl hw⟩) := by
     rintro ⟨v, hv | ⟨_, w, hw, f, hvw⟩⟩
     · exact ⟨v, hv, Graph.Reachable.refl (mem_univ _)⟩
@@ -453,10 +453,10 @@ same `inSet e` block or the same `comp C` block. -/
 theorem edgeComponentGraph_reachable_iff {V β : Type*} {H : Graph V β} {X : Set V}
     {u v : EdgeCompVert H X} :
     (edgeComponentGraph H X).Reachable u v ↔
-      (∃ (e : {e : β // e ∈ E(H.induce X)}) (u₁ u₂ : {w : V // H.Inc e.1 w}),
+      (∃ (e : {e : β // e ∈ E(H.induce X)}) (u₁ u₂ : {w : V // H.Inc e.val w}),
         u = .inSet e u₁ ∧ v = .inSet e u₂) ∨
       (∃ (C : (H.deleteVerts X).ConnectedComponent)
-          (u₁ u₂ : {w : V // w ∈ V(C.1) ∨ (w ∈ V(H) ∧ ∃ z ∈ V(C.1), H.Adj w z)}),
+          (u₁ u₂ : {w : V // w ∈ V(C.val) ∨ (w ∈ V(H) ∧ ∃ z ∈ V(C.val), H.Adj w z)}),
         u = .comp C u₁ ∧ v = .comp C u₂) := by
   constructor
   · intro h
@@ -480,8 +480,8 @@ theorem isConnectedComponentOf_inSetBlock {V β : Type*} (H : Graph V β) (X : S
     (e : {e : β // e ∈ E(H.induce X)}) :
     ((edgeComponentGraph H X).induce (inSetBlockVerts H X e)).IsConnectedComponentOf
       (edgeComponentGraph H X) := by
-  obtain ⟨x, _, hxy, _, _⟩ : ∃ x y, H.IsLink e.1 x y ∧ x ∈ X ∧ y ∈ X := by
-    simpa only [Graph.edgeSet_induce, mem_ofPred_eq] using e.2
+  obtain ⟨x, _, hxy, _, _⟩ : ∃ x y, H.IsLink e.val x y ∧ x ∈ X ∧ y ∈ X := by
+    simpa only [Graph.edgeSet_induce, mem_ofPred_eq] using e.property
   let u₀ : EdgeCompVert H X := .inSet e ⟨x, hxy.inc_left⟩
   have hClosed := inSetBlock_isClosedSubgraph H X e
   refine Graph.isConnectedComponentOf_iff.mpr ⟨hClosed, ⟨u₀, ⟨x, hxy.inc_left⟩, rfl⟩, ?_⟩
@@ -568,15 +568,15 @@ theorem edgeComponentGraphComponentEquiv_inr {V β : Type*} (H : Graph V β) (X 
 @[simp, grind =]
 theorem edgeSet_inSetBlock {V β : Type*} (H : Graph V β) (X : Set V)
     (e : {e : β // e ∈ E(H.induce X)}) :
-    E((edgeComponentGraph H X).induce (inSetBlockVerts H X e)) = {e.1} := by
+    E((edgeComponentGraph H X).induce (inSetBlockVerts H X e)) = {e.val} := by
   ext f
   rw [Graph.edgeSet_induce, mem_ofPred_eq, mem_singleton_iff]
   constructor
   · rintro ⟨_, _, hlink, ⟨u₁, rfl⟩, ⟨u₂, rfl⟩⟩
     exact (edgeComponentGraph_isLink_inSet_iff.mp hlink).1.symm
   · rintro rfl
-    obtain ⟨x, y, hxy, _, _⟩ : ∃ x y, H.IsLink e.1 x y ∧ x ∈ X ∧ y ∈ X := by
-      simpa only [Graph.edgeSet_induce, mem_ofPred_eq] using e.2
+    obtain ⟨x, y, hxy, _, _⟩ : ∃ x y, H.IsLink e.val x y ∧ x ∈ X ∧ y ∈ X := by
+      simpa only [Graph.edgeSet_induce, mem_ofPred_eq] using e.property
     exact ⟨.inSet e ⟨x, hxy.inc_left⟩, .inSet e ⟨y, hxy.inc_right⟩,
       edgeComponentGraph_isLink_inSet_iff.mpr ⟨rfl, rfl, hxy⟩,
       ⟨⟨x, hxy.inc_left⟩, rfl⟩, ⟨⟨y, hxy.inc_right⟩, rfl⟩⟩
@@ -585,7 +585,7 @@ theorem edgeSet_inSetBlock {V β : Type*} (H : Graph V β) (X : Set V)
 theorem edgeSet_compBlock {V β : Type*} (H : Graph V β) (X : Set V)
     (C : (H.deleteVerts X).ConnectedComponent) :
     E((edgeComponentGraph H X).induce (compBlockVerts H X C)) =
-      {e' ∈ E(H) | ∃ w ∈ V(C.1), H.Inc e' w} := by
+      {e' ∈ E(H) | ∃ w ∈ V(C.val), H.Inc e' w} := by
   ext f
   rw [Graph.edgeSet_induce, mem_ofPred_eq, mem_sep_iff]
   constructor
@@ -593,10 +593,10 @@ theorem edgeSet_compBlock {V β : Type*} (H : Graph V β) (X : Set V)
     rcases edgeComponentGraph_isLink_comp_iff.mp hlink with ⟨-, hf, hmem⟩
     refine ⟨hf.edge_mem, ?_⟩
     rcases hmem with hu₁ | hu₂
-    · exact ⟨u₁.1, hu₁, hf.inc_left⟩
-    · exact ⟨u₂.1, hu₂, hf.inc_right⟩
+    · exact ⟨u₁.val, hu₁, hf.inc_left⟩
+    · exact ⟨u₂.val, hu₂, hf.inc_right⟩
   · rintro ⟨_, w, hw, z, hwz⟩
-    have hz_mem : z ∈ V(C.1) ∨ (z ∈ V(H) ∧ ∃ w' ∈ V(C.1), H.Adj z w') :=
+    have hz_mem : z ∈ V(C.val) ∨ (z ∈ V(H) ∧ ∃ w' ∈ V(C.val), H.Adj z w') :=
       Or.inr ⟨hwz.right_mem, w, hw, hwz.symm.adj⟩
     exact ⟨.comp C ⟨w, Or.inl hw⟩, .comp C ⟨z, hz_mem⟩,
       edgeComponentGraph_isLink_comp_iff.mpr ⟨rfl, hwz, Or.inl hw⟩,
@@ -608,12 +608,13 @@ theorem edgeSet_compBlock {V β : Type*} (H : Graph V β) (X : Set V)
 the edge set of the connected component of $H^X$ containing $e$ (and $\emptyset$ if
 $e \notin E(H)$). -/
 def edgeComponent {V β : Type*} (H : Graph V β) (X : Set V) (e : β) : Set β :=
-  {e' : β | ∃ D : (edgeComponentGraph H X).ConnectedComponent, e ∈ E(D.1) ∧ e' ∈ E(D.1)}
+  {e' : β | ∃ D : (edgeComponentGraph H X).ConnectedComponent, e ∈ E(D.val) ∧ e' ∈ E(D.val)}
 
 /-- Explicit set-builder definition of `edgeComponent`. -/
 theorem edgeComponent_def {V β : Type*} (H : Graph V β) (X : Set V) (e : β) :
     edgeComponent H X e =
-      {e' : β | ∃ D : (edgeComponentGraph H X).ConnectedComponent, e ∈ E(D.1) ∧ e' ∈ E(D.1)} := by
+      {e' : β | ∃ D : (edgeComponentGraph H X).ConnectedComponent, e ∈ E(D.val) ∧
+          e' ∈ E(D.val)} := by
   rfl
 
 /-- Membership in `edgeComponent H X e` in terms of connected components of
@@ -622,13 +623,13 @@ theorem edgeComponent_def {V β : Type*} (H : Graph V β) (X : Set V) (e : β) :
 theorem mem_edgeComponent_iff_exists_component {V β : Type*} {H : Graph V β} {X : Set V}
     {e e' : β} :
     e' ∈ edgeComponent H X e ↔
-      ∃ D : (edgeComponentGraph H X).ConnectedComponent, e ∈ E(D.1) ∧ e' ∈ E(D.1) := by rfl
+      ∃ D : (edgeComponentGraph H X).ConnectedComponent, e ∈ E(D.val) ∧ e' ∈ E(D.val) := by rfl
 
 private theorem eq_of_mem_edgeSet_component {V β : Type*} {H : Graph V β} {X : Set V}
     {D₁ D₂ : (edgeComponentGraph H X).ConnectedComponent} {e : β}
-    (h₁ : e ∈ E(D₁.1)) (h₂ : e ∈ E(D₂.1)) : D₁ = D₂ := by
-  obtain ⟨u₁, v₁, huv₁⟩ := D₁.1.exists_isLink_of_mem_edgeSet h₁
-  obtain ⟨u₂, v₂, huv₂⟩ := D₂.1.exists_isLink_of_mem_edgeSet h₂
+    (h₁ : e ∈ E(D₁.val)) (h₂ : e ∈ E(D₂.val)) : D₁ = D₂ := by
+  obtain ⟨u₁, v₁, huv₁⟩ := D₁.val.exists_isLink_of_mem_edgeSet h₁
+  obtain ⟨u₂, v₂, huv₂⟩ := D₂.val.exists_isLink_of_mem_edgeSet h₂
   have hlink₁ := huv₁.mono D₁.property.le
   have hlink₂ := huv₂.mono D₂.property.le
   rcases hlink₁.left_eq_or_eq hlink₂ with rfl | rfl
@@ -655,8 +656,8 @@ theorem mem_edgeComponent_self {V β : Type*} {H : Graph V β} {X : Set V} {e : 
     (he : e ∈ E(H)) : e ∈ edgeComponent H X e := by
   obtain ⟨u, v, huv⟩ := (edgeComponentGraph H X).exists_isLink_of_mem_edgeSet he
   let D := (edgeComponentGraph H X).connectedComponentOf u (mem_univ u)
-  have huD : u ∈ V(D.1) := Graph.mem_vertexSet_connectedComponentOf_self (mem_univ u)
-  have heD : e ∈ E(D.1) := D.property.isClosedSubgraph.closed huv.inc_left huD
+  have huD : u ∈ V(D.val) := Graph.mem_vertexSet_connectedComponentOf_self (mem_univ u)
+  have heD : e ∈ E(D.val) := D.property.isClosedSubgraph.closed huv.inc_left huD
   exact ⟨D, heD, heD⟩
 
 /-- If all endpoints of $e \in E(H)$ lie in $X$, then $\gamma^X_e = \{e\}$. -/
@@ -669,8 +670,8 @@ theorem edgeComponent_eq_singleton_of_captured {V β : Type*} {H : Graph V β} {
     exact ⟨x, y, hxy, hcap x hxy.inc_left, hcap y hxy.inc_right⟩
   let D : (edgeComponentGraph H X).ConnectedComponent :=
     ⟨_, isConnectedComponentOf_inSetBlock H X ⟨e, he_ind⟩⟩
-  have hED : E(D.1) = {e} := edgeSet_inSetBlock H X ⟨e, he_ind⟩
-  have heD : e ∈ E(D.1) := hED ▸ mem_singleton e
+  have hED : E(D.val) = {e} := edgeSet_inSetBlock H X ⟨e, he_ind⟩
+  have heD : e ∈ E(D.val) := hED ▸ mem_singleton e
   ext e'
   constructor
   · rintro ⟨D', heD', he'D'⟩
@@ -687,13 +688,13 @@ theorem edgeComponent_eq_comp_of_not_captured {V β : Type*} {H : Graph V β} {X
     let hu_del : u ∈ V(H.deleteVerts X) :=
       (Graph.vertexSet_deleteVerts H X).symm ▸ ⟨hinc.vertex_mem, huX⟩
     let C := (H.deleteVerts X).connectedComponentOf u hu_del
-    edgeComponent H X e = {e' ∈ E(H) | ∃ w ∈ V(C.1), H.Inc e' w} := by
+    edgeComponent H X e = {e' ∈ E(H) | ∃ w ∈ V(C.val), H.Inc e' w} := by
   intro hu_del C
   let D : (edgeComponentGraph H X).ConnectedComponent :=
     ⟨_, isConnectedComponentOf_compBlock H X C⟩
-  have hED : E(D.1) = {e' ∈ E(H) | ∃ w ∈ V(C.1), H.Inc e' w} := edgeSet_compBlock H X C
-  have huC : u ∈ V(C.1) := Graph.mem_vertexSet_connectedComponentOf_self hu_del
-  have heD : e ∈ E(D.1) := by
+  have hED : E(D.val) = {e' ∈ E(H) | ∃ w ∈ V(C.val), H.Inc e' w} := edgeSet_compBlock H X C
+  have huC : u ∈ V(C.val) := Graph.mem_vertexSet_connectedComponentOf_self hu_del
+  have heD : e ∈ E(D.val) := by
     rw [hED]
     exact ⟨hinc.edge_mem, u, huC, hinc⟩
   ext e'

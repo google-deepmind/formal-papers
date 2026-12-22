@@ -29,9 +29,12 @@ All results are proved under standard Lean axioms.
 ## Main declarations
 
 * `Nat.sumProperDivisors`: the sum-of-proper-divisors function $s(n) = \sum_{d \mid n,\, d < n} d$,
-  together with its definitional, special-value, multiplicative-shift, reciprocal-divisor,
-  composite lower-bound, and average-order API (`Nat.sumProperDivisors_add_self`,
-  `Nat.sumProperDivisors_eq_sigma_sub`, `Nat.sumProperDivisors_mul_prime_of_not_dvd`,
+  together with its definitional, special-value, prime-power, positivity, classification,
+  coprime-multiplicativity, multiplicative-shift, reciprocal-divisor, composite lower-bound,
+  and average-order API (`Nat.sumProperDivisors_add_self`, `Nat.sumProperDivisors_eq_sigma_sub`,
+  `Nat.sumProperDivisors_prime_pow`, `Nat.sumProperDivisors_eq_zero_iff`,
+  `Nat.sumProperDivisors_pos_iff`, `Nat.perfect_iff_sumProperDivisors_eq`,
+  `Nat.Coprime.sumProperDivisors_mul`, `Nat.sumProperDivisors_mul_prime_of_not_dvd`,
   `Nat.sumProperDivisors_div_self_eq_sum_inv`, `Nat.div_minFac_le_sumProperDivisors`,
   `Nat.sqrt_le_sumProperDivisors_of_not_prime`, `Nat.real_sqrt_le_sumProperDivisors_of_not_prime`,
   `Nat.sum_Icc_sumProperDivisors_div_le`).
@@ -48,6 +51,11 @@ All results are proved under standard Lean axioms.
 * `Nat.exists_card_not_dvd_sigma_le`: Pollack's uniform upper bound
   $\#\{1 \le n \le x \mid q \nmid \sigma_1(n)\} \le C\,x / (\log x)^{1/\varphi(q)}$ for all
   integers $q \ge 1$ and reals $x \ge 3$.
+
+## References
+
+* Kübra Benli, Cécile Dartyge, Charlotte Dombrowsky, Paul Pollack, Lola Thompson, *On the digits
+  of the sum of proper divisors*, arXiv:2607.18981 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -61,7 +69,7 @@ open scoped Topology
 
 /-- The sum of proper divisors of a natural number $n$, defined by
 $s(n) = \sum_{d \mid n,\, d < n} d$ (with $s(0) = s(1) = 0$). -/
-def sumProperDivisors (n : ℕ) : ℕ :=
+@[expose] def sumProperDivisors (n : ℕ) : ℕ :=
   ∑ d ∈ n.properDivisors, d
 
 /-- Definitional identity for `Nat.sumProperDivisors`. -/
@@ -125,6 +133,45 @@ theorem sumProperDivisors_pos_of_two_le {n : ℕ} (hn : 2 ≤ n) :
   have h1 : 1 ∈ n.properDivisors := Nat.mem_properDivisors.mpr ⟨one_dvd n, by omega⟩
   exact Nat.lt_of_lt_of_le Nat.zero_lt_one
     (Finset.single_le_sum (f := fun d ↦ d) (fun _ _ ↦ Nat.zero_le _) h1)
+
+/-- For a prime `p` and exponent `e`,
+`sumProperDivisors (p ^ e) = ∑ j ∈ Finset.range e, p ^ j`. -/
+theorem sumProperDivisors_prime_pow {p e : ℕ} (hp : p.Prime) :
+    sumProperDivisors (p ^ e) = ∑ j ∈ Finset.range e, p ^ j := by
+  simp [sumProperDivisors_eq_sum_properDivisors, properDivisors_prime_pow hp]
+
+/-- The sum of proper divisors vanishes if and only if `n = 0` or `n = 1`. -/
+@[simp, grind =]
+theorem sumProperDivisors_eq_zero_iff (n : ℕ) :
+    sumProperDivisors n = 0 ↔ n = 0 ∨ n = 1 := by
+  rcases le_or_gt n 1 with hle | hgt
+  · rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hle with rfl | rfl <;> simp
+  · refine ⟨fun h ↦ ?_, ?_⟩
+    · have h1mem : 1 ∈ n.properDivisors := one_mem_properDivisors_iff_one_lt.mpr hgt
+      have h1le : 1 ≤ sumProperDivisors n := by
+        rw [sumProperDivisors_eq_sum_properDivisors]
+        exact Finset.single_le_sum (f := fun d ↦ d) (fun _ _ ↦ Nat.zero_le _) h1mem
+      omega
+    · rintro (rfl | rfl) <;> simp at hgt
+
+/-- The sum of proper divisors is strictly positive if and only if `1 < n`. -/
+@[simp, grind =]
+theorem sumProperDivisors_pos_iff (n : ℕ) : 0 < sumProperDivisors n ↔ 1 < n := by
+  rw [Nat.pos_iff_ne_zero, ne_eq, sumProperDivisors_eq_zero_iff]
+  omega
+
+/-- A nonzero natural number `n` is perfect if and only if `sumProperDivisors n = n`. -/
+theorem perfect_iff_sumProperDivisors_eq {n : ℕ} (hn : n ≠ 0) :
+    n.Perfect ↔ sumProperDivisors n = n := by
+  rw [sumProperDivisors_eq_sum_properDivisors,
+    perfect_iff_sum_properDivisors (Nat.pos_of_ne_zero hn)]
+
+/-- For coprime `m` and `n`, `sumProperDivisors (m * n) = σ 1 m * σ 1 n - m * n`. -/
+theorem Coprime.sumProperDivisors_mul {m n : ℕ} (h : m.Coprime n) :
+    sumProperDivisors (m * n) =
+      ArithmeticFunction.sigma 1 m * ArithmeticFunction.sigma 1 n - m * n := by
+  rw [sumProperDivisors_eq_sigma_sub,
+    ArithmeticFunction.isMultiplicative_sigma.map_mul_of_coprime h]
 
 /-- Multiplicative shift identity for $s$: if $p$ is prime and $p \nmid m$, then
 $s(m p) = p\, s(m) + \sigma_1(m)$. -/
@@ -832,7 +879,7 @@ private lemma sigmaAvoidIndicator_isMultiplicative (q : ℕ) :
         (n ≠ 0 ∧ ∀ p ∈ n.primeFactors,
           ¬ (n.factorization p = 1 ∧ (p : ℤ) ≡ -1 [ZMOD (q : ℤ)])) := by
       simp only [hmn, hm, hn, ne_eq, not_false_eq_true, true_and, hpf, Finset.mem_union,
-        hfac, Finsupp.add_apply]
+        hfac, add_apply]
       constructor
       · intro h
         exact ⟨fun p hp ↦ by simpa [hzero_n p hp] using h p (Or.inl hp),

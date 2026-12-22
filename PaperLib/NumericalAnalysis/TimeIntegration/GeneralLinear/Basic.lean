@@ -55,6 +55,11 @@ Under standard Lean axioms, we establish three foundational results:
   `NumericalAnalysis.not_isStrictlyStable_parasiticOscillationGLM`,
   `NumericalAnalysis.parasiticOscillationGLM_no_asymptotic_expansion`: power-bounded parasitic-root
   counterexample refuting smooth global error expansions without strict stability.
+
+## References
+
+* Imre Fekete, Lajos Lóczi, *Linear multistep methods with repeated global Richardson
+  extrapolation*, arXiv:2307.01345 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

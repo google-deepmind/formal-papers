@@ -21,6 +21,7 @@ import Mathlib.Analysis.Calculus.TangentCone.Prod
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.PosDef
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # First-Order Differentiable Invexity and Stationarity-Optimality Equivalence
@@ -39,6 +40,12 @@ the Craven–Glover / Ben-Israel–Mond stationarity characterization under stan
 5. **Non-convex invex models**: complete optimality, boundary/infinity blow-up, stationarity,
    invexity, and non-convexity theory for `x ↦ a * Real.log x + b / x` on `(0, +∞)` and
    `X ↦ a * Real.log X.det + b * (X⁻¹ * P).trace` on `Optimization.spdCone n`.
+
+## References
+
+* Diyou Liu, Mohammad Khosravi, *Probabilistic Formulations for System Identification of Linear
+  Dynamics with Bilinear Observation Models*, arXiv:2502.15667 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -477,7 +484,7 @@ private def selfAdjointToPiCLM (n : Type*) :
   toFun X i j := (X : Matrix n n ℝ) i j
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
-  cont := continuous_subtype_val
+  cont := continuous_subtypeVal
 
 section NormBoundAux
 
@@ -526,11 +533,6 @@ end NormBoundAux
 section SpdAlgebraAndCalculus
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
-
-private lemma posDef_eigenvalues₀_pos {A : Matrix n n ℝ} (hA : A.PosDef)
-    (k : Fin (Fintype.card n)) : 0 < hA.isHermitian.eigenvalues₀ k := by
-  let e : Fin (Fintype.card n) ≃ n := Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card n))
-  rw [← hA.isHermitian.eigenvalues_apply_equivOfCardEq]; exact hA.eigenvalues_pos (e k)
 
 /-- Exact Stein-loss decomposition of `spdLogDetTraceInv` on `spdCone n`. -/
 theorem spdLogDetTraceInv_sub_eq_mul_logDetDiv {a b : ℝ} (ha : 0 < a) (hb : 0 < b)
@@ -589,7 +591,7 @@ theorem tendsto_spdLogDetTraceInv_atTop_of_not_posDef {α : Type*} {l : Filter �
   have h2a : 0 < 2 * a := mul_pos zero_lt_two ha
   have hneg_log : Tendsto (fun z ↦ -Real.log (f z : Matrix n n ℝ).det) l atTop :=
     Matrix.tendsto_neg_log_det_atTop_of_not_posDef
-      (continuous_subtype_val.continuousAt.tendsto.comp hf) hpd hX₀
+      (continuous_subtypeVal.continuousAt.tendsto.comp hf) hpd hX₀
   refine tendsto_atTop_mono' _ ?_
     ((Tendsto.const_mul_atTop ha hneg_log).atTop_add (tendsto_const_nhds (x := c₀)))
   filter_upwards [hpd] with z hz
@@ -645,7 +647,7 @@ theorem tendsto_spdLogDetTraceInv_atTop_of_norm_atTop {α : Type*} {l : Filter �
       let i₀ : Fin (Fintype.card n) := ⟨0, hcard_pos⟩
       have hX₀ : ((b / a) • P).PosDef := hP.smul (div_pos hb ha)
       let μ₀ : ℝ := hX₀.isHermitian.eigenvalues₀ i₀
-      have hμ₀ : 0 < μ₀ := posDef_eigenvalues₀_pos hX₀ i₀
+      have hμ₀ : 0 < μ₀ := hX₀.isHermitian.posDef_iff_eigenvalues₀_pos.mp hX₀ i₀
       let eigMax : selfAdjoint (Matrix n n ℝ) → ℝ := fun X ↦
         if h : (X : Matrix n n ℝ).PosDef then h.isHermitian.eigenvalues₀ i₀ else 1
       have heig_atTop : Tendsto (fun z ↦ eigMax (f z)) l atTop := by
@@ -676,7 +678,8 @@ theorem tendsto_spdLogDetTraceInv_atTop_of_norm_atTop {α : Type*} {l : Filter �
       have hsingle : PaperLib.Matrix.logDetScalar (μ₀ / hz.isHermitian.eigenvalues₀ i₀) ≤
           PaperLib.Matrix.logDetDiv ((b / a) • P) (f z : Matrix n n ℝ) :=
         (Finset.single_le_sum (fun k _ ↦ PaperLib.Matrix.logDetScalar_nonneg
-          (div_pos (posDef_eigenvalues₀_pos hX₀ k) (posDef_eigenvalues₀_pos hz k)))
+          (div_pos (hX₀.isHermitian.posDef_iff_eigenvalues₀_pos.mp hX₀ k)
+            (hz.isHermitian.posDef_iff_eigenvalues₀_pos.mp hz k)))
           (Finset.mem_univ i₀)).trans
           (PaperLib.Matrix.PosDef.sum_logDetScalar_eigenvalues₀_div_le_logDetDiv hX₀ hz)
       have hmul := mul_le_mul_of_nonneg_left hsingle ha.le
@@ -687,7 +690,7 @@ theorem tendsto_spdLogDetTraceInv_atTop_of_norm_atTop {α : Type*} {l : Filter �
           a * Real.log (hz.isHermitian.eigenvalues₀ i₀) +
             (a * μ₀) / hz.isHermitian.eigenvalues₀ i₀ - a * Real.log μ₀ - a := by
         rw [PaperLib.Matrix.logDetScalar_def,
-          Real.log_div hμ₀.ne' (posDef_eigenvalues₀_pos hz i₀).ne']
+          Real.log_div hμ₀.ne' (hz.isHermitian.posDef_iff_eigenvalues₀_pos.mp hz i₀).ne']
         ring
       linarith
     · have : IsEmpty n := not_nonempty_iff.mp hne
@@ -700,6 +703,10 @@ theorem tendsto_spdLogDetTraceInv_atTop_of_norm_atTop {α : Type*} {l : Filter �
 theorem differentiableAt_spdLogDetTraceInv (a b : ℝ) (P : Matrix n n ℝ)
     {X : selfAdjoint (Matrix n n ℝ)} (hX : X ∈ spdCone n) :
     DifferentiableAt ℝ (spdLogDetTraceInv a b P) X := by
+  have : ContinuousSMul ℝ (selfAdjoint (Matrix n n ℝ)) := by
+    refine ⟨(Topology.IsInducing.mk rfl : Topology.IsInducing
+      (Subtype.val : selfAdjoint (Matrix n n ℝ) → Matrix n n ℝ)).continuous_iff.mpr ?_⟩
+    exact continuous_fst.smul (continuous_subtypeVal.comp continuous_snd)
   have hd : HasFDerivAt (spdLogDetTraceInv a b P) _ X :=
     ((hasFDerivAt_spdLogDetTraceInv_pi a b P hX).comp X
       (selfAdjointToPiCLM n).hasFDerivAt).congr_of_eventuallyEq
@@ -715,7 +722,7 @@ theorem fderiv_spdLogDetTraceInv_apply (a b : ℝ) (P : Matrix n n ℝ)
   have : ContinuousSMul ℝ (selfAdjoint (Matrix n n ℝ)) := by
     refine ⟨(Topology.IsInducing.mk rfl : Topology.IsInducing
       (Subtype.val : selfAdjoint (Matrix n n ℝ) → Matrix n n ℝ)).continuous_iff.mpr ?_⟩
-    exact continuous_fst.smul (continuous_subtype_val.comp continuous_snd)
+    exact continuous_fst.smul (continuous_subtypeVal.comp continuous_snd)
   have hd : HasFDerivAt (spdLogDetTraceInv a b P) _ X :=
     ((hasFDerivAt_spdLogDetTraceInv_pi a b P hX).comp X
       (selfAdjointToPiCLM n).hasFDerivAt).congr_of_eventuallyEq

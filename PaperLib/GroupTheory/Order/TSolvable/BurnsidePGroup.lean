@@ -36,6 +36,11 @@ isomorphic to $C_p \times C_p$ and the resulting fixed-point-free coprime action
 - `IsPGroup.not_existsUnique_subgroup_card_eq_prime_multiplicative_zmod_one`
 - `IsPGroup.existsUnique_subgroup_card_eq_two_quaternion_two`
 - `IsPGroup.not_existsUnique_subgroup_card_eq_three_zmod_three_prod`
+
+## References
+
+* Marius Tărnăuceanu, *On a group-theoretical generalization of the Euler's totient function*,
+  arXiv:2110.13320 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -162,16 +167,16 @@ private lemma isCyclic_of_isMulCommutative_of_unique_order_p {A : Type*} [Group 
         · rw [hbot, Subgroup.card_bot]; exact hp.out.one_lt.le
         · have hnt : Nontrivial f.ker := (Subgroup.nontrivial_iff_ne_bot f.ker).mpr hbot
           obtain ⟨x, hx⟩ := exists_ne (1 : f.ker)
-          have hxp : x.1 ^ p = 1 := x.2
-          have hx_ord : orderOf x.1 = p :=
+          have hxp : x.val ^ p = 1 := x.property
+          have hx_ord : orderOf x.val = p :=
             orderOf_eq_prime_iff.mpr ⟨hxp, fun h ↦ hx (Subtype.ext h)⟩
-          have hle : f.ker ≤ Subgroup.zpowers x.1 := by
+          have hle : f.ker ≤ Subgroup.zpowers x.val := by
             intro y hy
             by_cases hy1 : y = 1
             · rw [hy1]; exact one_mem _
             · have hy_ord : orderOf y = p := orderOf_eq_prime_iff.mpr ⟨hy, hy1⟩
-              rw [← huniq y x.1 hy_ord hx_ord]; exact Subgroup.mem_zpowers y
-          calc Nat.card f.ker ≤ Nat.card (Subgroup.zpowers x.1) := Subgroup.card_le_of_le hle
+              rw [← huniq y x.val hy_ord hx_ord]; exact Subgroup.mem_zpowers y
+          calc Nat.card f.ker ≤ Nat.card (Subgroup.zpowers x.val) := Subgroup.card_le_of_le hle
             _ = p := by rw [Nat.card_zpowers, hx_ord]
       let S := Finset.univ.filter fun a : A ↦ a ^ p ^ (n + 1) = 1
       let T := Finset.univ.filter fun a : A ↦ a ^ p ^ n = 1
@@ -187,8 +192,9 @@ private lemma isCyclic_of_isMulCommutative_of_unique_order_p {A : Type*} [Group 
             let _ := Fintype.ofFinite f.ker
             rw [Nat.card_eq_fintype_card, ← Fintype.card_coe]
             refine Fintype.card_le_of_injective (fun x : ↥(S.filter fun a ↦ f a = b) ↦
-              (⟨x.1 * a₀⁻¹, by
-                rw [MonoidHom.mem_ker, map_mul, map_inv, (Finset.mem_filter.mp x.2).2, ha₀_eq,
+              (⟨x.val * a₀⁻¹, by
+                rw [MonoidHom.mem_ker, map_mul, map_inv,
+                    (Finset.mem_filter.mp x.property).2, ha₀_eq,
                   mul_inv_cancel]⟩ : f.ker)) fun x y h ↦ ?_
             exact Subtype.ext (mul_right_cancel (congrArg Subtype.val h))
           exact hcard_le.trans hker
@@ -297,14 +303,14 @@ private lemma isCyclic_subgroup_of_unique_order_p {A : Subgroup P} [IsMulCommuta
     (huniq : ∀ x y : P, orderOf x = p → orderOf y = p → Subgroup.zpowers x = Subgroup.zpowers y) :
     IsCyclic A :=
   isCyclic_of_isMulCommutative_of_unique_order_p (hP.to_subgroup A) fun x y hx hy ↦ by
-    have heq := huniq x.1 y.1 ((Subgroup.orderOf_coe x).trans hx)
+    have heq := huniq x.val y.val ((Subgroup.orderOf_coe x).trans hx)
       ((Subgroup.orderOf_coe y).trans hy)
     ext z; simp only [Subgroup.mem_zpowers_iff]
     constructor <;> rintro ⟨m, hm⟩
-    · obtain ⟨m', hm'⟩ := Subgroup.mem_zpowers_iff.mp (heq ▸ Subgroup.mem_zpowers x.1)
+    · obtain ⟨m', hm'⟩ := Subgroup.mem_zpowers_iff.mp (heq ▸ Subgroup.mem_zpowers x.val)
       refine ⟨m' * m, Subtype.ext ?_⟩
       rw [Subgroup.coe_zpow, zpow_mul, hm', ← Subgroup.coe_zpow, hm]
-    · obtain ⟨m', hm'⟩ := Subgroup.mem_zpowers_iff.mp (heq.symm ▸ Subgroup.mem_zpowers y.1)
+    · obtain ⟨m', hm'⟩ := Subgroup.mem_zpowers_iff.mp (heq.symm ▸ Subgroup.mem_zpowers y.val)
       refine ⟨m' * m, Subtype.ext ?_⟩
       rw [Subgroup.coe_zpow, zpow_mul, hm', ← Subgroup.coe_zpow, hm]
 
@@ -350,26 +356,26 @@ theorem isCyclic_of_odd_of_no_elemAbelian_sq (hp_odd : p ≠ 2) (hP : IsPGroup p
       have hsub : Subsingleton (P ⧸ A) := (Nat.card_eq_one_iff_unique.mp hcardQ1).1
       exact not_nontrivial (P ⧸ A) hQnt
     obtain ⟨a₀, ha₀⟩ := isCyclic_iff_exists_zpowers_eq_top.mp hAcyc
-    have ha₀_ord : orderOf a₀.1 = p ^ k := by
+    have ha₀_ord : orderOf a₀.val = p ^ k := by
       rw [Subgroup.orderOf_coe, ← Nat.card_zpowers, ha₀, Subgroup.card_top, hk_card]
-    have hconj_mem : x * a₀.1 * x⁻¹ ∈ A := hAnorm.conj_mem a₀.1 a₀.2 x
+    have hconj_mem : x * a₀.val * x⁻¹ ∈ A := hAnorm.conj_mem a₀.val a₀.property x
     obtain ⟨r, hr⟩ := Subgroup.mem_zpowers_iff.mp (ha₀.symm ▸ Subgroup.mem_top (⟨_, hconj_mem⟩ : A))
-    have hconj : x * a₀.1 * x⁻¹ = a₀.1 ^ r := (congrArg Subtype.val hr).symm
-    have hconj_pow : ∀ n : ℕ, x ^ n * a₀.1 * (x ^ n)⁻¹ = a₀.1 ^ (r ^ n) := fun n ↦ by
+    have hconj : x * a₀.val * x⁻¹ = a₀.val ^ r := (congrArg Subtype.val hr).symm
+    have hconj_pow : ∀ n : ℕ, x ^ n * a₀.val * (x ^ n)⁻¹ = a₀.val ^ (r ^ n) := fun n ↦ by
       induction n with
       | zero => simp
       | succ n ih =>
-        calc x ^ (n + 1) * a₀.1 * (x ^ (n + 1))⁻¹
-            = x * (x ^ n * a₀.1 * (x ^ n)⁻¹) * x⁻¹ := by rw [pow_succ', mul_inv_rev]; group
-          _ = x * a₀.1 ^ (r ^ n) * x⁻¹ := by rw [ih]
-          _ = (x * a₀.1 * x⁻¹) ^ (r ^ n) := by rw [conj_zpow]
-          _ = a₀.1 ^ (r ^ (n + 1)) := by rw [hconj, ← zpow_mul, pow_succ']
+        calc x ^ (n + 1) * a₀.val * (x ^ (n + 1))⁻¹
+            = x * (x ^ n * a₀.val * (x ^ n)⁻¹) * x⁻¹ := by rw [pow_succ', mul_inv_rev]; group
+          _ = x * a₀.val ^ (r ^ n) * x⁻¹ := by rw [ih]
+          _ = (x * a₀.val * x⁻¹) ^ (r ^ n) := by rw [conj_zpow]
+          _ = a₀.val ^ (r ^ (n + 1)) := by rw [hconj, ← zpow_mul, pow_succ']
     have hrp_dvd : ((p : ℤ) ^ k) ∣ r ^ p - 1 := by
-      have hcomm_xp : x ^ p * a₀.1 * (x ^ p)⁻¹ = a₀.1 := by
-        have hc' : x ^ p * a₀.1 = a₀.1 * x ^ p :=
+      have hcomm_xp : x ^ p * a₀.val * (x ^ p)⁻¹ = a₀.val := by
+        have hc' : x ^ p * a₀.val = a₀.val * x ^ p :=
           congrArg Subtype.val (hAcomm.is_comm.comm (⟨x ^ p, hxp_mem⟩ : A) a₀)
         rw [hc', mul_inv_cancel_right]
-      have hpow1 : a₀.1 ^ (r ^ p - 1) = 1 := by
+      have hpow1 : a₀.val ^ (r ^ p - 1) = 1 := by
         rw [zpow_sub, zpow_one, ← hconj_pow p, hcomm_xp, mul_inv_cancel]
       have hdvd := orderOf_dvd_iff_zpow_eq_one.mpr hpow1
       rwa [ha₀_ord, Nat.cast_pow] at hdvd
@@ -382,35 +388,35 @@ theorem isCyclic_of_odd_of_no_elemAbelian_sq (hp_odd : p ≠ 2) (hP : IsPGroup p
       have hpk_dvd : ((p : ℤ) ^ k) ∣ r - 1 := ⟨c', by
         rw [hc, hc', show (p : ℤ) ^ k = (p : ℤ) ^ (k - 1) * p by rw [← pow_succ]; congr 1; omega]
         ring⟩
-      have hfix : x * a₀.1 * x⁻¹ = a₀.1 := by
-        have h1 : a₀.1 ^ (r - 1) = 1 := by
+      have hfix : x * a₀.val * x⁻¹ = a₀.val := by
+        have h1 : a₀.val ^ (r - 1) = 1 := by
           obtain ⟨d, hd⟩ := hpk_dvd
           rw [hd, zpow_mul, show ((p : ℤ) ^ k) = ((p ^ k : ℕ) : ℤ) by push_cast; rfl,
             zpow_natCast, ← ha₀_ord, pow_orderOf_eq_one, one_zpow]
-        calc x * a₀.1 * x⁻¹ = a₀.1 ^ r := hconj
-          _ = a₀.1 ^ (1 + (r - 1)) := by congr 1; ring
-          _ = a₀.1 * a₀.1 ^ (r - 1) := by rw [zpow_add, zpow_one]
-          _ = a₀.1 := by rw [h1, mul_one]
+        calc x * a₀.val * x⁻¹ = a₀.val ^ r := hconj
+          _ = a₀.val ^ (1 + (r - 1)) := by congr 1; ring
+          _ = a₀.val * a₀.val ^ (r - 1) := by rw [zpow_add, zpow_one]
+          _ = a₀.val := by rw [h1, mul_one]
       have hx_cent : x ∈ Subgroup.centralizer (A : Set P) := by
         rw [Subgroup.mem_centralizer_iff]
         intro y hy
         obtain ⟨m, hm⟩ := Subgroup.mem_zpowers_iff.mp (ha₀.symm ▸ Subgroup.mem_top (⟨y, hy⟩ : A))
-        have hy_eq : a₀.1 ^ m = y := congrArg Subtype.val hm
+        have hy_eq : a₀.val ^ m = y := congrArg Subtype.val hm
         rw [← hy_eq]
-        have hcomm_a : Commute a₀.1 x := by
+        have hcomm_a : Commute a₀.val x := by
           rw [Commute, SemiconjBy]; exact (eq_mul_inv_iff_mul_eq.mp hfix.symm)
         exact hcomm_a.zpow_left m
       exact hx_notMem (hAcent ▸ hx_cent)
     obtain ⟨s, hs⟩ := Subgroup.mem_zpowers_iff.mp
       (ha₀.symm ▸ Subgroup.mem_top (⟨x ^ p, hxp_mem⟩ : A))
-    have hxp_eq : x ^ p = a₀.1 ^ s := (congrArg Subtype.val hs).symm
+    have hxp_eq : x ^ p = a₀.val ^ s := (congrArg Subtype.val hs).symm
     have hp_dvd_s : (p : ℤ) ∣ s := by
-      have hcomm_s : x * a₀.1 ^ s * x⁻¹ = a₀.1 ^ s := by rw [← hxp_eq]; group
-      have hpow1 : a₀.1 ^ (s * (r - 1)) = 1 := by
-        calc a₀.1 ^ (s * (r - 1)) = (a₀.1 ^ r) ^ s * (a₀.1 ^ s)⁻¹ := by
+      have hcomm_s : x * a₀.val ^ s * x⁻¹ = a₀.val ^ s := by rw [← hxp_eq]; group
+      have hpow1 : a₀.val ^ (s * (r - 1)) = 1 := by
+        calc a₀.val ^ (s * (r - 1)) = (a₀.val ^ r) ^ s * (a₀.val ^ s)⁻¹ := by
               rw [mul_sub, mul_one, zpow_sub, mul_comm s r, zpow_mul]
-          _ = (x * a₀.1 * x⁻¹) ^ s * (a₀.1 ^ s)⁻¹ := by rw [hconj]
-          _ = x * a₀.1 ^ s * x⁻¹ * (a₀.1 ^ s)⁻¹ := by rw [conj_zpow]
+          _ = (x * a₀.val * x⁻¹) ^ s * (a₀.val ^ s)⁻¹ := by rw [hconj]
+          _ = x * a₀.val ^ s * x⁻¹ * (a₀.val ^ s)⁻¹ := by rw [conj_zpow]
           _ = 1 := by rw [hcomm_s, mul_inv_cancel]
       have hdvd : ((p : ℤ) ^ k) ∣ s * (c * (p : ℤ) ^ (k - 1)) := by
         have := orderOf_dvd_iff_zpow_eq_one.mpr hpow1
@@ -427,25 +433,25 @@ theorem isCyclic_of_odd_of_no_elemAbelian_sq (hp_odd : p ≠ 2) (hP : IsPGroup p
       exact ((Int.prime_iff_natAbs_prime.mpr (by simpa using hp.out)).dvd_or_dvd
         hp_dvd_sc).resolve_right hc_not_dvd
     obtain ⟨t, ht⟩ := hp_dvd_s
-    let y : P := a₀.1 ^ (-t) * x
+    let y : P := a₀.val ^ (-t) * x
     have hy_notMem : y ∉ A := fun h ↦
-      hx_notMem (by simpa [y, mul_assoc] using mul_mem (inv_mem (A.zpow_mem a₀.2 (-t))) h)
-    have hpow_y : ∀ m : ℕ, (a₀.1 ^ (-t) * x) ^ m =
-        a₀.1 ^ ((-t) * ∑ j ∈ Finset.range m, r ^ j) * x ^ m := fun m ↦ by
+      hx_notMem (by simpa [y, mul_assoc] using mul_mem (inv_mem (A.zpow_mem a₀.property (-t))) h)
+    have hpow_y : ∀ m : ℕ, (a₀.val ^ (-t) * x) ^ m =
+        a₀.val ^ ((-t) * ∑ j ∈ Finset.range m, r ^ j) * x ^ m := fun m ↦ by
       induction m with
       | zero => simp
       | succ m ih =>
-        have hshift : x ^ m * a₀.1 ^ (-t) = a₀.1 ^ ((-t) * r ^ m) * x ^ m := by
-          have h2 : x ^ m * a₀.1 ^ (-t) * (x ^ m)⁻¹ = a₀.1 ^ ((-t) * r ^ m) := by
+        have hshift : x ^ m * a₀.val ^ (-t) = a₀.val ^ ((-t) * r ^ m) * x ^ m := by
+          have h2 : x ^ m * a₀.val ^ (-t) * (x ^ m)⁻¹ = a₀.val ^ ((-t) * r ^ m) := by
             rw [← conj_zpow, hconj_pow m, ← zpow_mul, mul_comm (r ^ m)]
           exact eq_mul_inv_iff_mul_eq.mp h2.symm |>.symm
-        calc (a₀.1 ^ (-t) * x) ^ (m + 1)
-            = (a₀.1 ^ (-t) * x) ^ m * (a₀.1 ^ (-t) * x) := pow_succ _ m
-          _ = a₀.1 ^ ((-t) * ∑ j ∈ Finset.range m, r ^ j) * (x ^ m * a₀.1 ^ (-t)) * x := by
+        calc (a₀.val ^ (-t) * x) ^ (m + 1)
+            = (a₀.val ^ (-t) * x) ^ m * (a₀.val ^ (-t) * x) := pow_succ _ m
+          _ = a₀.val ^ ((-t) * ∑ j ∈ Finset.range m, r ^ j) * (x ^ m * a₀.val ^ (-t)) * x := by
               rw [ih]; group
-          _ = a₀.1 ^ ((-t) * ∑ j ∈ Finset.range m, r ^ j) * a₀.1 ^ ((-t) * r ^ m) *
+          _ = a₀.val ^ ((-t) * ∑ j ∈ Finset.range m, r ^ j) * a₀.val ^ ((-t) * r ^ m) *
                 (x ^ m * x) := by rw [hshift]; group
-          _ = a₀.1 ^ ((-t) * ∑ j ∈ Finset.range (m + 1), r ^ j) * x ^ (m + 1) := by
+          _ = a₀.val ^ ((-t) * ∑ j ∈ Finset.range (m + 1), r ^ j) * x ^ (m + 1) := by
               rw [← zpow_add, ← pow_succ, Finset.sum_range_succ]; congr 2; ring
     have hsum_mod : ((p : ℤ) ^ k) ∣ (∑ j ∈ Finset.range p, r ^ j) - (p : ℤ) := by
       have hterm_mod : ∀ j : ℕ,
@@ -506,12 +512,12 @@ theorem isCyclic_of_odd_of_no_elemAbelian_sq (hp_odd : p ≠ 2) (hP : IsPGroup p
       rw [hexp_eq, zpow_mul, show ((p : ℤ) ^ k) = ((p ^ k : ℕ) : ℤ) by push_cast; rfl,
         zpow_natCast, ← ha₀_ord, pow_orderOf_eq_one, one_zpow]
     have hy_ord : orderOf y = p := orderOf_eq_prime_iff.mpr ⟨hyp, fun h ↦ hy_notMem (h ▸ one_mem A)⟩
-    have ha_elem_ord : orderOf (a₀.1 ^ (p ^ (k - 1))) = p := by
+    have ha_elem_ord : orderOf (a₀.val ^ (p ^ (k - 1))) = p := by
       rw [orderOf_pow, ha₀_ord, Nat.gcd_eq_right (pow_dvd_pow p (by omega : k - 1 ≤ k)),
         Nat.pow_div (by omega) hp.out.pos, show k - (k - 1) = 1 by omega, pow_one]
     have hmem_A : y ∈ A := by
-      have hy_in := huniq y (a₀.1 ^ (p ^ (k - 1))) hy_ord ha_elem_ord ▸ Subgroup.mem_zpowers y
-      exact Subgroup.zpowers_le.mpr (A.pow_mem a₀.2 _) hy_in
+      have hy_in := huniq y (a₀.val ^ (p ^ (k - 1))) hy_ord ha_elem_ord ▸ Subgroup.mem_zpowers y
+      exact Subgroup.zpowers_le.mpr (A.pow_mem a₀.property _) hy_in
     exact hy_notMem hmem_A
 
 /-- **Burnside's theorem ($p = 2$ case)**: every finite $2$-group containing no subgroup isomorphic
@@ -542,29 +548,29 @@ theorem isCyclic_or_quaternion_of_two_of_no_elemAbelian_sq (hP : IsPGroup 2 P)
         (Nat.card_eq_one_iff_unique.mp (Nat.eq_one_of_dvd_one hdvd)).1
       exact not_nontrivial (P ⧸ A) (QuotientGroup.nontrivial_iff.mpr hA_ne_top)
     obtain ⟨a₀, ha₀⟩ := isCyclic_iff_exists_zpowers_eq_top.mp hAcyc
-    have ha₀_ord : orderOf a₀.1 = 2 ^ k := by
+    have ha₀_ord : orderOf a₀.val = 2 ^ k := by
       rw [Subgroup.orderOf_coe, ← Nat.card_zpowers, ha₀, Subgroup.card_top, hk_card]
-    have hinv_A : orderOf (a₀.1 ^ (2 ^ (k - 1))) = 2 := by
+    have hinv_A : orderOf (a₀.val ^ (2 ^ (k - 1))) = 2 := by
       rw [orderOf_pow, ha₀_ord, Nat.gcd_eq_right (pow_dvd_pow 2 (by omega : k - 1 ≤ k)),
         Nat.pow_div (by omega) (by decide), show k - (k - 1) = 1 by omega, pow_one]
     have hidx2 : A.index = 2 := by
-      have hconj_eq_inv : ∀ x : P, x ∉ A → x ^ 2 ∈ A → x * a₀.1 * x⁻¹ = a₀.1⁻¹ := by
+      have hconj_eq_inv : ∀ x : P, x ∉ A → x ^ 2 ∈ A → x * a₀.val * x⁻¹ = a₀.val⁻¹ := by
         intro x hx_notMem hx2_mem
         obtain ⟨r, hr⟩ := Subgroup.mem_zpowers_iff.mp
-          (ha₀.symm ▸ Subgroup.mem_top (⟨x * a₀.1 * x⁻¹, hAnorm.conj_mem _ a₀.2 x⟩ : A))
-        have hconj : x * a₀.1 * x⁻¹ = a₀.1 ^ r := (congrArg Subtype.val hr).symm
-        have hconj2 : x * (x * a₀.1 * x⁻¹) * x⁻¹ = a₀.1 := by
-          have hc' : x ^ 2 * a₀.1 = a₀.1 * x ^ 2 :=
+          (ha₀.symm ▸ Subgroup.mem_top (⟨x * a₀.val * x⁻¹, hAnorm.conj_mem _ a₀.property x⟩ : A))
+        have hconj : x * a₀.val * x⁻¹ = a₀.val ^ r := (congrArg Subtype.val hr).symm
+        have hconj2 : x * (x * a₀.val * x⁻¹) * x⁻¹ = a₀.val := by
+          have hc' : x ^ 2 * a₀.val = a₀.val * x ^ 2 :=
             congrArg Subtype.val (hAcomm.is_comm.comm (⟨x ^ 2, hx2_mem⟩ : A) a₀)
-          calc x * (x * a₀.1 * x⁻¹) * x⁻¹ = x ^ 2 * a₀.1 * (x ^ 2)⁻¹ := by rw [sq]; group
-            _ = a₀.1 := by rw [hc', mul_inv_cancel_right]
+          calc x * (x * a₀.val * x⁻¹) * x⁻¹ = x ^ 2 * a₀.val * (x ^ 2)⁻¹ := by rw [sq]; group
+            _ = a₀.val := by rw [hc', mul_inv_cancel_right]
         have hsq_r : (r : ZMod (2 ^ k)) ^ 2 = 1 := by
-          have h1 : a₀.1 ^ (r ^ 2 - 1) = 1 := by
-            calc a₀.1 ^ (r ^ 2 - 1) = (a₀.1 ^ r) ^ r * a₀.1⁻¹ := by
+          have h1 : a₀.val ^ (r ^ 2 - 1) = 1 := by
+            calc a₀.val ^ (r ^ 2 - 1) = (a₀.val ^ r) ^ r * a₀.val⁻¹ := by
                   rw [zpow_sub, zpow_one, sq, zpow_mul]
-              _ = (x * a₀.1 * x⁻¹) ^ r * a₀.1⁻¹ := by rw [hconj]
-              _ = x * a₀.1 ^ r * x⁻¹ * a₀.1⁻¹ := by rw [conj_zpow]
-              _ = x * (x * a₀.1 * x⁻¹) * x⁻¹ * a₀.1⁻¹ := by rw [hconj]
+              _ = (x * a₀.val * x⁻¹) ^ r * a₀.val⁻¹ := by rw [hconj]
+              _ = x * a₀.val ^ r * x⁻¹ * a₀.val⁻¹ := by rw [conj_zpow]
+              _ = x * (x * a₀.val * x⁻¹) * x⁻¹ * a₀.val⁻¹ := by rw [hconj]
               _ = 1 := by rw [hconj2, mul_inv_cancel]
           have hdvd := orderOf_dvd_iff_zpow_eq_one.mpr h1
           rw [ha₀_ord, Nat.cast_pow] at hdvd
@@ -575,20 +581,20 @@ theorem isCyclic_or_quaternion_of_two_of_no_elemAbelian_sq (hP : IsPGroup 2 P)
           have hdvd : ((2 ^ k : ℕ) : ℤ) ∣ r - 1 :=
             (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp (by push_cast; exact sub_eq_zero.mpr h1)
           obtain ⟨d, hd⟩ := hdvd
-          have hfix : x * a₀.1 * x⁻¹ = a₀.1 := by
-            have h1' : a₀.1 ^ (r - 1) = 1 := by
+          have hfix : x * a₀.val * x⁻¹ = a₀.val := by
+            have h1' : a₀.val ^ (r - 1) = 1 := by
               rw [hd, zpow_mul, zpow_natCast, ← ha₀_ord, pow_orderOf_eq_one, one_zpow]
-            calc x * a₀.1 * x⁻¹ = a₀.1 ^ r := hconj
-              _ = a₀.1 ^ (1 + (r - 1)) := by congr 1; ring
-              _ = a₀.1 * a₀.1 ^ (r - 1) := by rw [zpow_add, zpow_one]
-              _ = a₀.1 := by rw [h1', mul_one]
+            calc x * a₀.val * x⁻¹ = a₀.val ^ r := hconj
+              _ = a₀.val ^ (1 + (r - 1)) := by congr 1; ring
+              _ = a₀.val * a₀.val ^ (r - 1) := by rw [zpow_add, zpow_one]
+              _ = a₀.val := by rw [h1', mul_one]
           have hx_cent : x ∈ Subgroup.centralizer (A : Set P) := by
             rw [Subgroup.mem_centralizer_iff]; intro y hy
             obtain ⟨m, hm⟩ := Subgroup.mem_zpowers_iff.mp
               (ha₀.symm ▸ Subgroup.mem_top (⟨y, hy⟩ : A))
-            have hy_eq : a₀.1 ^ m = y := congrArg Subtype.val hm
+            have hy_eq : a₀.val ^ m = y := congrArg Subtype.val hm
             rw [← hy_eq]
-            have hca : Commute a₀.1 x := by
+            have hca : Commute a₀.val x := by
               rw [Commute, SemiconjBy]; exact eq_mul_inv_iff_mul_eq.mp hfix.symm
             exact hca.zpow_left m
           exact hx_notMem (hAcent ▸ hx_cent)
@@ -596,7 +602,7 @@ theorem isCyclic_or_quaternion_of_two_of_no_elemAbelian_sq (hP : IsPGroup 2 P)
           have hdvd : ((2 ^ k : ℕ) : ℤ) ∣ r + 1 :=
             (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp (by push_cast; rw [hneg, neg_add_cancel])
           obtain ⟨d, hd⟩ := hdvd
-          have h1' : a₀.1 ^ (r + 1) = 1 := by
+          have h1' : a₀.val ^ (r + 1) = 1 := by
             rw [hd, zpow_mul, zpow_natCast, ← ha₀_ord, pow_orderOf_eq_one, one_zpow]
           rw [hconj]; exact eq_inv_of_mul_eq_one_left (by simpa [zpow_add] using h1')
         by_cases hk2 : k = 2
@@ -611,40 +617,41 @@ theorem isCyclic_or_quaternion_of_two_of_no_elemAbelian_sq (hP : IsPGroup 2 P)
             exfalso
             obtain ⟨s, hs⟩ := Subgroup.mem_zpowers_iff.mp
               (ha₀.symm ▸ Subgroup.mem_top (⟨x ^ 2, hx2_mem⟩ : A))
-            have hx2_eq : x ^ 2 = a₀.1 ^ s := (congrArg Subtype.val hs).symm
-            have hcomm_s : x * a₀.1 ^ s * x⁻¹ = a₀.1 ^ s := by rw [← hx2_eq]; group
-            have hpow_sr : a₀.1 ^ (s * (r - 1)) = 1 := by
-              calc a₀.1 ^ (s * (r - 1)) = (a₀.1 ^ r) ^ s * (a₀.1 ^ s)⁻¹ := by
+            have hx2_eq : x ^ 2 = a₀.val ^ s := (congrArg Subtype.val hs).symm
+            have hcomm_s : x * a₀.val ^ s * x⁻¹ = a₀.val ^ s := by rw [← hx2_eq]; group
+            have hpow_sr : a₀.val ^ (s * (r - 1)) = 1 := by
+              calc a₀.val ^ (s * (r - 1)) = (a₀.val ^ r) ^ s * (a₀.val ^ s)⁻¹ := by
                     rw [mul_sub, mul_one, zpow_sub, mul_comm s r, zpow_mul]
-                _ = (x * a₀.1 * x⁻¹) ^ s * (a₀.1 ^ s)⁻¹ := by rw [hconj]
-                _ = x * a₀.1 ^ s * x⁻¹ * (a₀.1 ^ s)⁻¹ := by rw [conj_zpow]
+                _ = (x * a₀.val * x⁻¹) ^ s * (a₀.val ^ s)⁻¹ := by rw [hconj]
+                _ = x * a₀.val ^ s * x⁻¹ * (a₀.val ^ s)⁻¹ := by rw [conj_zpow]
                 _ = 1 := by rw [hcomm_s, mul_inv_cancel]
             have hdvd_sr : ((2 ^ k : ℕ) : ℤ) ∣ s * (r - 1) := by
               have := orderOf_dvd_iff_zpow_eq_one.mpr hpow_sr; rwa [ha₀_ord] at this
-            have hsq_m : ∀ m : ℤ, (x * a₀.1 ^ m) ^ 2 = a₀.1 ^ (s + m * (r + 1)) := fun m ↦ by
-              have hconj_inv : x⁻¹ * a₀.1 * x = a₀.1 ^ r := by
-                calc x⁻¹ * a₀.1 * x = x⁻¹ * (x * (x * a₀.1 * x⁻¹) * x⁻¹) * x := by rw [hconj2]
-                  _ = x * a₀.1 * x⁻¹ := by group
-                  _ = a₀.1 ^ r := hconj
-              calc (x * a₀.1 ^ m) ^ 2 = x ^ 2 * (x⁻¹ * a₀.1 ^ m * x) * a₀.1 ^ m := by
+            have hsq_m : ∀ m : ℤ, (x * a₀.val ^ m) ^ 2 = a₀.val ^ (s + m * (r + 1)) := fun m ↦ by
+              have hconj_inv : x⁻¹ * a₀.val * x = a₀.val ^ r := by
+                calc x⁻¹ * a₀.val * x = x⁻¹ * (x * (x * a₀.val * x⁻¹) * x⁻¹) * x := by rw [hconj2]
+                  _ = x * a₀.val * x⁻¹ := by group
+                  _ = a₀.val ^ r := hconj
+              calc (x * a₀.val ^ m) ^ 2 = x ^ 2 * (x⁻¹ * a₀.val ^ m * x) * a₀.val ^ m := by
                     rw [sq]; group
-                _ = x ^ 2 * (x⁻¹ * a₀.1 * x) ^ m * a₀.1 ^ m := by
-                    have hci : (x⁻¹ * a₀.1 * x) ^ m = x⁻¹ * a₀.1 ^ m * x := by
-                      simpa using conj_zpow (a := x⁻¹) (b := a₀.1) (i := m)
+                _ = x ^ 2 * (x⁻¹ * a₀.val * x) ^ m * a₀.val ^ m := by
+                    have hci : (x⁻¹ * a₀.val * x) ^ m = x⁻¹ * a₀.val ^ m * x := by
+                      simpa using conj_zpow (a := x⁻¹) (b := a₀.val) (i := m)
                     rw [hci]
-                _ = a₀.1 ^ (s + m * (r + 1)) := by
+                _ = a₀.val ^ (s + m * (r + 1)) := by
                     rw [hconj_inv, ← zpow_mul, hx2_eq, ← zpow_add, ← zpow_add]; congr 1; ring
-            have hcontra_of_inv : ∀ m : ℤ, (x * a₀.1 ^ m) ^ 2 = 1 → False := fun m hm ↦ by
-              have hy_notMem : x * a₀.1 ^ m ∉ A := fun h ↦
-                hx_notMem (by simpa [mul_assoc] using mul_mem h (inv_mem (A.zpow_mem a₀.2 m)))
-              have hy_ord : orderOf (x * a₀.1 ^ m) = 2 :=
+            have hcontra_of_inv : ∀ m : ℤ, (x * a₀.val ^ m) ^ 2 = 1 → False := fun m hm ↦ by
+              have hy_notMem : x * a₀.val ^ m ∉ A := fun h ↦
+                hx_notMem (by simpa [mul_assoc] using mul_mem h (inv_mem
+                    (A.zpow_mem a₀.property m)))
+              have hy_ord : orderOf (x * a₀.val ^ m) = 2 :=
                 orderOf_eq_prime_iff.mpr ⟨hm, fun h ↦ hy_notMem (h ▸ one_mem A)⟩
-              have hmem_A : x * a₀.1 ^ m ∈ A := by
-                have := huniq (x * a₀.1 ^ m) (a₀.1 ^ (2 ^ (k - 1))) hy_ord hinv_A ▸
-                  Subgroup.mem_zpowers (x * a₀.1 ^ m)
-                exact Subgroup.zpowers_le.mpr (A.pow_mem a₀.2 _) this
+              have hmem_A : x * a₀.val ^ m ∈ A := by
+                have := huniq (x * a₀.val ^ m) (a₀.val ^ (2 ^ (k - 1))) hy_ord hinv_A ▸
+                  Subgroup.mem_zpowers (x * a₀.val ^ m)
+                exact Subgroup.zpowers_le.mpr (A.pow_mem a₀.property _) this
               exact hy_notMem hmem_A
-            have h2k_dvd_z : ∀ z : ℤ, (z : ZMod (2 ^ k)) = 0 → a₀.1 ^ z = 1 := fun z hz ↦ by
+            have h2k_dvd_z : ∀ z : ℤ, (z : ZMod (2 ^ k)) = 0 → a₀.val ^ z = 1 := fun z hz ↦ by
               obtain ⟨d, hd⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp hz
               rw [hd, zpow_mul, zpow_natCast, ← ha₀_ord, pow_orderOf_eq_one, one_zpow]
           · have h0 : ((s : ZMod (2 ^ k)) * ((2 : ZMod (2 ^ k)) ^ (k - 1))) = 0 := by
@@ -753,23 +760,23 @@ theorem isCyclic_or_quaternion_of_two_of_no_elemAbelian_sq (hP : IsPGroup 2 P)
           ext y
           obtain ⟨m, hm⟩ := Subgroup.mem_zpowers_iff.mp (ha₀.symm ▸ Subgroup.mem_top y)
           rw [Subgroup.quotientConjNormalHom_mk, MulAut.conjNormal_apply, ← hm]
-          change x * a₀.1 ^ m * x⁻¹ = (a₀.1 ^ m)⁻¹
+          change x * a₀.val ^ m * x⁻¹ = (a₀.val ^ m)⁻¹
           rw [← conj_zpow, hinv0, inv_zpow]
         have hno4 : ∀ q : P ⧸ A, orderOf q ≠ 4 := fun q hq4 ↦ by
           have hq2 : orderOf (q ^ 2) = 2 := by rw [orderOf_pow, hq4]; decide
           obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective q
           obtain ⟨r, hr⟩ := Subgroup.mem_zpowers_iff.mp
-            (ha₀.symm ▸ Subgroup.mem_top (⟨x * a₀.1 * x⁻¹, hAnorm.conj_mem _ a₀.2 x⟩ : A))
-          have hconj : x * a₀.1 * x⁻¹ = a₀.1 ^ r := (congrArg Subtype.val hr).symm
-          have hsq_act := congrArg (fun α : MulAut A ↦ (α a₀).1) (huniq_inv_Q _ hq2)
+            (ha₀.symm ▸ Subgroup.mem_top (⟨x * a₀.val * x⁻¹, hAnorm.conj_mem _ a₀.property x⟩ : A))
+          have hconj : x * a₀.val * x⁻¹ = a₀.val ^ r := (congrArg Subtype.val hr).symm
+          have hsq_act := congrArg (fun α : MulAut A ↦ (α a₀).val) (huniq_inv_Q _ hq2)
           rw [← QuotientGroup.mk_pow, Subgroup.quotientConjNormalHom_mk,
             MulAut.conjNormal_apply] at hsq_act
-          have hx2_conj : x ^ 2 * a₀.1 * (x ^ 2)⁻¹ = a₀.1 ^ (r ^ 2) := by
-            calc x ^ 2 * a₀.1 * (x ^ 2)⁻¹ = x * (x * a₀.1 * x⁻¹) * x⁻¹ := by rw [sq]; group
-              _ = x * a₀.1 ^ r * x⁻¹ := by rw [hconj]
-              _ = (x * a₀.1 * x⁻¹) ^ r := by rw [conj_zpow]
-              _ = a₀.1 ^ (r ^ 2) := by rw [hconj, ← zpow_mul, sq]
-          have hpow_eq : a₀.1 ^ (r ^ 2 + 1) = 1 := by
+          have hx2_conj : x ^ 2 * a₀.val * (x ^ 2)⁻¹ = a₀.val ^ (r ^ 2) := by
+            calc x ^ 2 * a₀.val * (x ^ 2)⁻¹ = x * (x * a₀.val * x⁻¹) * x⁻¹ := by rw [sq]; group
+              _ = x * a₀.val ^ r * x⁻¹ := by rw [hconj]
+              _ = (x * a₀.val * x⁻¹) ^ r := by rw [conj_zpow]
+              _ = a₀.val ^ (r ^ 2) := by rw [hconj, ← zpow_mul, sq]
+          have hpow_eq : a₀.val ^ (r ^ 2 + 1) = 1 := by
             rw [zpow_add, zpow_one, ← hx2_conj, hsq_act]; exact inv_mul_cancel _
           have hdvd := orderOf_dvd_iff_zpow_eq_one.mpr hpow_eq
           rw [ha₀_ord] at hdvd
@@ -981,7 +988,7 @@ theorem satisfiesFrobeniusCriterion_of_fixedPointFree_act {r q : ℕ} [hr : Fact
   let E := Multiplicative (ZMod r) × Multiplicative (ZMod r)
   let ψ : E →* MulAut N := φ.comp (H.subtype.comp e.symm.toMonoidHom)
   have hψ_fpf : ∀ g : E, g ≠ 1 → ∀ x : N, ψ g x = x → x = 1 := fun g hg x hx ↦
-    hfpf (e.symm g).1 (fun h1 ↦ hg (e.symm.injective (Subtype.ext (by simpa using h1)))) x hx
+    hfpf (e.symm g).val (fun h1 ↦ hg (e.symm.injective (Subtype.ext (by simpa using h1)))) x hx
   obtain ⟨v, hv_mem, hv_ord⟩ := hN.exists_mem_inf_center_orderOf_eq_prime (N := ⊤) top_ne_bot
   let Z := Subgroup.center N
   have hZ_inv : ∀ g : E, ∀ z ∈ Z, ψ g z ∈ Z := fun g z hz ↦ by
@@ -990,12 +997,12 @@ theorem satisfiesFrobeniusCriterion_of_fixedPointFree_act {r q : ℕ} [hr : Fact
     obtain ⟨w, rfl⟩ := (ψ g).surjective y
     rw [← map_mul, hz w, map_mul]
   let vz : Z := ⟨v, hv_mem.2⟩
-  let actZ : E → Z → Z := fun g z ↦ ⟨ψ g z.1, hZ_inv g z.1 z.2⟩
+  let actZ : E → Z → Z := fun g z ↦ ⟨ψ g z.val, hZ_inv g z.val z.property⟩
   have hactZ_one : ∀ z : Z, actZ 1 z = z := fun z ↦ Subtype.ext (by simp [actZ])
   have hactZ_mul : ∀ g h : E, ∀ z : Z, actZ (g * h) z = actZ g (actZ h z) := fun g h z ↦
     Subtype.ext (by simp [actZ])
   have hactZ_hom : ∀ g : E, ∀ x y : Z, actZ g (x * y) = actZ g x * actZ g y := fun g x y ↦
-    Subtype.ext (map_mul (ψ g) x.1 y.1)
+    Subtype.ext (map_mul (ψ g) x.val y.val)
   have hactZ_prod : ∀ (g : E) (s : Finset E) (f : E → Z),
       actZ g (∏ i ∈ s, f i) = ∏ i ∈ s, actZ g (f i) := by
     intro g s f
@@ -1008,19 +1015,19 @@ theorem satisfiesFrobeniusCriterion_of_fixedPointFree_act {r q : ℕ} [hr : Fact
     intro U hU
     have hntU : Nontrivial U := (Subgroup.nontrivial_iff_ne_bot U).mpr hU
     obtain ⟨h, hh⟩ := exists_ne (1 : U)
-    have hh1 : h.1 ≠ 1 := fun h1 ↦ hh (Subtype.ext h1)
+    have hh1 : h.val ≠ 1 := fun h1 ↦ hh (Subtype.ext h1)
     let P := ∏ g ∈ (Finset.univ.filter fun g : E ↦ g ∈ U), actZ g vz
-    have hfix : actZ h.1 P = P := by
+    have hfix : actZ h.val P = P := by
       dsimp only [P]
       rw [hactZ_prod]
-      refine Finset.prod_bij (fun g _ ↦ h.1 * g) ?_ ?_ ?_ ?_
+      refine Finset.prod_bij (fun g _ ↦ h.val * g) ?_ ?_ ?_ ?_
       · intro g hg; simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hg ⊢
-        exact mul_mem h.2 hg
+        exact mul_mem h.property hg
       · intro a _ b _ hab; exact mul_left_cancel hab
       · intro g hg; simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hg
-        exact ⟨h.1⁻¹ * g, by simp [mul_mem (inv_mem h.2) hg], by group⟩
-      · intro g _; exact (hactZ_mul h.1 g vz).symm
-    exact Subtype.ext (hψ_fpf h.1 hh1 P.1 (congrArg Subtype.val hfix))
+        exact ⟨h.val⁻¹ * g, by simp [mul_mem (inv_mem h.property) hg], by group⟩
+      · intro g _; exact (hactZ_mul h.val g vz).symm
+    exact Subtype.ext (hψ_fpf h.val hh1 P.val (congrArg Subtype.val hfix))
   let L : Option (ZMod r) → Subgroup E
     | none => Subgroup.zpowers (Multiplicative.ofAdd (1 : ZMod r), (1 : Multiplicative (ZMod r)))
     | some a => Subgroup.zpowers (Multiplicative.ofAdd a, Multiplicative.ofAdd (1 : ZMod r))

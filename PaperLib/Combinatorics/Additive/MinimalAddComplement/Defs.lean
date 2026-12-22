@@ -11,6 +11,7 @@ public import Mathlib.Data.Set.Finite.Basic
 public import Mathlib.Order.Int.ConditionallyCompleteOrder
 
 import Mathlib.Data.Int.Interval
+import Mathlib.Order.ConditionallyCompleteLattice.Basic
 
 /-!
 # Exact and Minimal Additive Complements: Definitions, Symmetries, and Residue Classes
@@ -93,6 +94,8 @@ benchmarks on `Set ℤ`. All results are proved unconditionally under standard L
   Springer, 1996, doi:10.1007/978-1-4757-3845-2.
 * T. Tao and V. H. Vu, *Additive Combinatorics*, Cambridge University Press, 2006,
   doi:10.1017/cbo9780511755149.
+* Min Tang, Wenjing He, *On a problem of minimal additive complements for not eventually
+  periodic $S$-difference sets*, arXiv:2607.27059 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -559,7 +562,7 @@ theorem exists_shift_subset_pos_of_bddBelow_nonempty {W : Set ℤ}
   have hw₀ : sInf W ∈ W := Int.csInf_mem hne hbdd
   refine ⟨?_, ?_, hasMinimalAddComplement_vadd_iff⟩
   · rintro n ⟨w, hw, rfl⟩
-    have hle : sInf W ≤ w := (ConditionallyCompleteLattice.isGLB_csInf W hne hbdd).1 hw
+    have hle : sInf W ≤ w := csInf_le hbdd hw
     change 0 < (1 - sInf W) + w
     omega
   · refine ⟨sInf W, hw₀, ?_⟩

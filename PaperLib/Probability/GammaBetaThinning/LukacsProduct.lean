@@ -69,6 +69,12 @@ conjugate disintegration:
   `ProbabilityTheory.hasCondDistrib_posterior_of_scaledPoisson`,
   `ProbabilityTheory.condDistrib_ae_eq_scaledGammaPoissonKernel`,
   `ProbabilityTheory.condDistrib_apply_eq_scaledGammaPoissonKernel`.
+
+## References
+
+* Jae Youn Ahn, Himchan Jeong, Yang Lu, Mario V. Wüthrich, *A Classification of
+  Observation-Driven State-Space Count Models for Panel Data*, arXiv:2308.16058 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

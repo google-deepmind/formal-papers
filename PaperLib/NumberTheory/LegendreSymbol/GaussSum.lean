@@ -6,7 +6,8 @@ public import TauCeti.NumberTheory.LegendreSymbol.KroneckerSymbol
 public import TauCeti.NumberTheory.Multiquadratic.Prime.Discriminant.Basic
 
 import Mathlib.NumberTheory.DirichletCharacter.GaussSum
-import TauCeti.Data.ZMod.Count
+import TauCeti.Data.ZMod.FinEquiv
+import TauCeti.NumberTheory.LegendreSymbol.AddCharacter
 import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.GaussSum
 import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.Values
@@ -350,7 +351,7 @@ theorem conj_mul_quadGaussSum_of_odd {a : ℤ} {m : ℕ} (hm : Odd m) (ha : a.gc
 private lemma exp_two_pi_I_div_pow_sub_inv_pow (m k : ℕ) :
     (exp (2 * π * I / m)) ^ k - (exp (2 * π * I / m))⁻¹ ^ k =
       2 * I * (Real.sin (2 * π * k / m) : ℂ) := by
-  rw [← exp_nat_mul, ← exp_neg, ← exp_nat_mul,
+  rw [← exp_natCast_mul, ← exp_neg, ← exp_natCast_mul,
     show (k : ℂ) * (2 * π * I / m) = ((2 * π * k / m : ℝ) : ℂ) * I by push_cast; ring,
     show (k : ℂ) * -(2 * π * I / m) = -(((2 * π * k / m : ℝ) : ℂ) * I) by push_cast; ring,
     ← neg_mul, ← ofReal_neg, exp_mul_I, exp_mul_I, ← ofReal_cos, ← ofReal_sin, ← ofReal_cos,
@@ -388,7 +389,8 @@ theorem quadGaussSum_one_of_odd_eq_I_pow {m : ℕ} (hm : Odd m) :
   have hζ : IsPrimitiveRoot ζ m := isPrimitiveRoot_exp m (by omega)
   have hsum : quadGaussSum 1 m = ∑ x ∈ range m, ζ ^ (x ^ 2) := by
     rw [quadGaussSum_def]
-    refine sum_congr rfl fun x _ ↦ by dsimp only [ζ]; rw [← exp_nat_mul]; congr 1; push_cast; ring
+    refine sum_congr rfl fun x _ ↦
+      by dsimp only [ζ]; rw [← exp_natCast_mul]; congr 1; push_cast; ring
   have hprod : ∏ k ∈ Icc 1 r, (ζ ^ k - ζ⁻¹ ^ k) = I ^ r * (P : ℂ) := by
     calc ∏ k ∈ Icc 1 r, (ζ ^ k - ζ⁻¹ ^ k)
       _ = ∏ k ∈ Icc 1 r, (I * ((2 * Real.sin (2 * π * k / m) : ℝ) : ℂ)) :=
@@ -457,9 +459,12 @@ theorem quadGaussSum_prime {p : ℕ} [Fact p.Prime] (hp : p ≠ 2) {a : ℤ}
       (legendreSym p a : ℂ) * Complex.I ^ ((p - 1) / 2 % 2) * (Real.sqrt p : ℂ) := by
   have h1 : quadGaussSum 1 p = ∑ x : ZMod p, ZMod.stdAddChar (x ^ 2) := by
     simpa using quadGaussSum_eq_sum_stdAddChar 1 p
-  rw [quadGaussSum_eq_sum_stdAddChar,
-    TauCeti.sum_addChar_mul_sq (by rwa [ZMod.ringChar_zmod_n]) (ZMod.isPrimitive_stdAddChar p) ha,
-    ← h1, quadGaussSum_one_of_odd_eq_I_pow ((Fact.out : p.Prime).odd_of_ne_two hp),
+  have hprim : (ZMod.stdAddChar : AddChar (ZMod p) ℂ) ≠ 1 :=
+    (ZMod.isPrimitive_stdAddChar p).ne_one
+  have htwist := TauCeti.quadraticExpSum_eq_quadraticChar_mul hprim ha
+  rw [TauCeti.quadraticExpSum_def, TauCeti.quadraticExpSum_one] at htwist
+  rw [quadGaussSum_eq_sum_stdAddChar, htwist, ← h1,
+    quadGaussSum_one_of_odd_eq_I_pow ((Fact.out : p.Prime).odd_of_ne_two hp),
     show quadraticChar (ZMod p) (a : ZMod p) = legendreSym p a from rfl, mul_assoc]
 
 /-- For an odd prime `p` and `a : ℤ` with `(a : ZMod p) ≠ 0`, the Legendre character Gauss sum
@@ -645,20 +650,20 @@ theorem sum_jacobiSym_mul_stdAddChar_of_squarefree {m : ℕ} [NeZero m] (hm : Od
 
 private lemma stdAddChar_zmod_four_natCast (k : ℕ) : ZMod.stdAddChar (k : ZMod 4) = I ^ k := by
   rw [show (k : ZMod 4) = ((k : ℤ) : ZMod 4) from (Int.cast_natCast k).symm, ZMod.stdAddChar_coe,
-    show I ^ k = exp ((k : ℂ) * (π / 2 * I)) by rw [exp_nat_mul, exp_pi_div_two_mul_I]]
+    show I ^ k = exp ((k : ℂ) * (π / 2 * I)) by rw [exp_natCast_mul, exp_pi_div_two_mul_I]]
   congr 1; push_cast; ring
 
 private lemma stdAddChar_zmod_eight_natCast (k : ℕ) :
     ZMod.stdAddChar (k : ZMod 8) = exp (π * I / 4) ^ k := by
   rw [show (k : ZMod 8) = ((k : ℤ) : ZMod 8) from (Int.cast_natCast k).symm, ZMod.stdAddChar_coe,
-    ← exp_nat_mul]; congr 1; push_cast; ring
+    ← exp_natCast_mul]; congr 1; push_cast; ring
 
 private lemma exp_pi_mul_I_div_four : exp (π * I / 4) = (Real.sqrt 2 : ℂ) / 2 * (1 + I) := by
   rw [show π * I / 4 = ((π / 4 : ℝ) : ℂ) * I by push_cast; ring, exp_mul_I, ← ofReal_cos,
     ← ofReal_sin, Real.cos_pi_div_four, Real.sin_pi_div_four]; push_cast; ring
 
 private lemma sq_exp_pi_mul_I_div_four : exp (π * I / 4) ^ 2 = I := by
-  rw [← exp_nat_mul, show (2 : ℕ) * (π * I / 4) = π / 2 * I by push_cast; ring,
+  rw [← exp_natCast_mul, show (2 : ℕ) * (π * I / 4) = π / 2 * I by push_cast; ring,
     exp_pi_div_two_mul_I]
 
 /-- Exact Gauss sum of the primitive quadratic character `χ₄` modulo `4`:

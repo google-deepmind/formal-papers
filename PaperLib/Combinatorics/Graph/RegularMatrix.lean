@@ -3,17 +3,16 @@ module
 public import PaperLib.Combinatorics.Graph.Biadjacency
 public import Mathlib.Analysis.Convex.DoublyStochasticMatrix
 public import Mathlib.LinearAlgebra.Matrix.Permutation
-public import TauCeti.Combinatorics.Graph.Matching.Regular
 
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Combinatorics.Hall.Basic
 
 /-!
 # König's Decomposition of Regular Nonnegative Integer Matrices
 
-This module bridges bipartite multigraph decomposition
-(`Graph.IsBipartition.exists_perfectMatching_decomposition`) with matrix algebra over `ℕ` and
-general semirings to establish **König's regular matrix decomposition theorem** (König, 1916;
-König, 1936, Ch. XI, Theorem B) under standard Lean axioms:
+This module establishes **König's regular matrix decomposition theorem** (König, 1916;
+König, 1936, Ch. XI, Theorem B) under standard Lean axioms via Hall's marriage theorem
+(`Fintype.all_card_le_filter_rel_iff_exists_injective`):
 every nonnegative integer matrix `A : Matrix X X ℕ` whose row sums and column sums all equal `k`
 decomposes as a sum of `k` permutation matrices, and conversely every sum of `k` permutation
 matrices has all row and column sums equal to `k`.
@@ -27,11 +26,8 @@ We develop:
 2. **Line-sum regularity (`Matrix.IsLineSumRegular`)**: predicate and algebraic closure laws
    (transpose, zero, identity, addition, finite sums, scalar multiplication, permutation matrices,
    `*ᵥ 1` / `1 ᵥ*` characterization, and equivalence with `Matrix.doublyStochastic` at `k = 1`).
-3. **Perfect matching correspondence on `Graph.ofBiadjMatrix` (`Graph`)**: equivalence between
-   `A.IsLineSumRegular k` and `(Graph.ofBiadjMatrix A).IsRegularOfDegree k`, canonical extraction
-   of a bijection `hM.ofBiadjMatrixEquiv : X ≃ Y` from any perfect matching `M` via
-   `Graph.IsPerfectMatching.existsUnique_inc`, characterization of existence of a perfect matching
-   of `Graph.ofBiadjMatrix A`, and exact matrix recovery from a perfect-matching decomposition.
+3. **Biadjacency regularity correspondence (`Graph`)**: equivalence between
+   `A.IsLineSumRegular k` and `(Graph.ofBiadjMatrix A).IsRegularOfDegree k`.
 4. **König's regular matrix decomposition (`Matrix`)**: rectangular bijection decomposition,
    square permutation-matrix decomposition (`Matrix.exists_eq_sum_permMatrix_of_sum_eq`,
    `Matrix.exists_eq_sum_permMatrix_iff`, `Matrix.exists_eq_sum_permMatrix_iff_mulVec_one`,
@@ -51,12 +47,8 @@ We develop:
 * `Matrix.IsLineSumRegular`, `Matrix.isLineSumRegular_iff`,
   `Matrix.isLineSumRegular_iff_mulVec_one`, `Matrix.mem_doublyStochastic_iff_isLineSumRegular`:
   constant row-and-column-sum predicate and equivalences.
-* `Graph.isLineSumRegular_iff_isRegularOfDegree_ofBiadjMatrix`,
-  `Graph.IsPerfectMatching.ofBiadjMatrixEquiv`,
-  `Graph.IsPerfectMatching.ofBiadjMatrixEquiv_apply_eq_iff`,
-  `Graph.exists_isPerfectMatching_ofBiadjMatrix_iff`,
-  `Graph.ofBiadjMatrix_eq_sum_toPEquiv_toMatrix_of_perfectMatching_decomposition`:
-  bijection extraction and matrix reconstruction on `Graph.ofBiadjMatrix`.
+* `Graph.isLineSumRegular_iff_isRegularOfDegree_ofBiadjMatrix`:
+  regularity equivalence between `A` and `Graph.ofBiadjMatrix A`.
 * `Matrix.exists_eq_sum_toPEquiv_toMatrix_of_sum_eq`,
   `Matrix.exists_eq_sum_toPEquiv_toMatrix_iff`, `Matrix.exists_eq_sum_permMatrix_of_sum_eq`,
   `Matrix.exists_eq_sum_permMatrix_iff`, `Matrix.exists_eq_sum_permMatrix_iff_isLineSumRegular`,
@@ -80,12 +72,14 @@ We develop:
   Determinantentheorie und Mengenlehre*, Math. Ann. 77 (1916), 453--465.
 * D. Kőnig, *Theorie der endlichen und unendlichen Graphen*, Akademische Verlagsgesellschaft,
   Leipzig, 1936, Chapter XI, Theorem B.
+* Wenjie Huo, Guangjun Zhu, Jiaxin Li, *The $\mathrm{v}$-number of powers of ideals associated
+  with chessboard complexes*, arXiv:2609.37112 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
 
 open Finset Function
-open scoped Graph Matrix
+open scoped Matrix
 
 universe u v
 
@@ -412,11 +406,11 @@ end LineSumRegular
 
 end Matrix
 
-/-! ### Perfect Matchings on `Graph.ofBiadjMatrix` and Bijection Extraction -/
+/-! ### Biadjacency Regularity Correspondence -/
 
 namespace Graph
 
-section MatchingBridge
+section RegularityBridge
 
 variable {X : Type u} {Y : Type v}
 
@@ -426,246 +420,7 @@ theorem isLineSumRegular_iff_isRegularOfDegree_ofBiadjMatrix [Fintype X] [Fintyp
     A.IsLineSumRegular k ↔ (ofBiadjMatrix A).IsRegularOfDegree k :=
   (isRegularOfDegree_ofBiadjMatrix_iff A k).symm
 
-private theorem eq_and_isLink_of_inc_inl {A : Matrix X Y ℕ} {e : E(ofBiadjMatrix A)} {x : X}
-    (h : (ofBiadjMatrix A).Inc e.1 (.inl x)) :
-    e.1.1 = x ∧ (ofBiadjMatrix A).IsLink e.1 (.inl x) (.inr e.1.2.1) := by
-  rcases h with ⟨v, hv⟩
-  rw [isLink_ofBiadjMatrix_iff] at hv
-  have he : e.1.2.2 < A e.1.1 e.1.2.1 := (mem_edgeSet_ofBiadjMatrix_iff A e.1).1 e.2
-  rcases hv.2 with ⟨hx, _⟩ | ⟨habs, _⟩
-  · exact ⟨(Sum.inl_injective hx).symm,
-      (isLink_ofBiadjMatrix_iff A e.1 (.inl x) (.inr e.1.2.1)).2 ⟨he, Or.inl ⟨hx, rfl⟩⟩⟩
-  · exact absurd habs Sum.inl_ne_inr
-
-private theorem eq_and_isLink_of_inc_inr {A : Matrix X Y ℕ} {e : E(ofBiadjMatrix A)} {y : Y}
-    (h : (ofBiadjMatrix A).Inc e.1 (.inr y)) :
-    e.1.2.1 = y ∧ (ofBiadjMatrix A).IsLink e.1 (.inl e.1.1) (.inr y) := by
-  rcases h with ⟨v, hv⟩
-  rw [isLink_ofBiadjMatrix_iff] at hv
-  have he : e.1.2.2 < A e.1.1 e.1.2.1 := (mem_edgeSet_ofBiadjMatrix_iff A e.1).1 e.2
-  rcases hv.2 with ⟨habs, _⟩ | ⟨hy, _⟩
-  · exact absurd habs Sum.inr_ne_inl
-  · exact ⟨(Sum.inr_injective hy).symm,
-      (isLink_ofBiadjMatrix_iff A e.1 (.inl e.1.1) (.inr y)).2 ⟨he, Or.inl ⟨rfl, hy⟩⟩⟩
-
-/-- Canonical bijection `X ≃ Y` induced by a perfect matching `M` of `Graph.ofBiadjMatrix A`
-via `Graph.IsPerfectMatching.existsUnique_inc`. -/
-noncomputable def IsPerfectMatching.ofBiadjMatrixEquiv {A : Matrix X Y ℕ}
-    {M : Set E(ofBiadjMatrix A)} (hM : (ofBiadjMatrix A).IsPerfectMatching M) :
-    X ≃ Y where
-  toFun x := (hM.existsUnique_inc ⟨.inl x, by simp⟩).choose.1.2.1
-  invFun y := (hM.existsUnique_inc ⟨.inr y, by simp⟩).choose.1.1
-  left_inv x := by
-    have hx := hM.existsUnique_inc ⟨.inl x, by simp⟩
-    let e := hx.choose
-    have heM : e ∈ M := hx.choose_spec.1.1
-    have heInc : (ofBiadjMatrix A).Inc e.1 (.inl x) := hx.choose_spec.1.2
-    obtain ⟨he1, heLink⟩ := eq_and_isLink_of_inc_inl heInc
-    have hy := hM.existsUnique_inc ⟨.inr e.1.2.1, by simp⟩
-    let e' := hy.choose
-    have he'eq : e = e' := hy.choose_spec.2 e ⟨heM, heLink.inc_right⟩
-    calc
-      e'.1.1 = e.1.1 := congrArg (fun f : E(ofBiadjMatrix A) ↦ f.1.1) he'eq.symm
-      _ = x := he1
-  right_inv y := by
-    have hy := hM.existsUnique_inc ⟨.inr y, by simp⟩
-    let e' := hy.choose
-    have he'M : e' ∈ M := hy.choose_spec.1.1
-    have he'Inc : (ofBiadjMatrix A).Inc e'.1 (.inr y) := hy.choose_spec.1.2
-    obtain ⟨he'2, he'Link⟩ := eq_and_isLink_of_inc_inr he'Inc
-    have hx := hM.existsUnique_inc ⟨.inl e'.1.1, by simp⟩
-    let e := hx.choose
-    have heeq : e' = e := hx.choose_spec.2 e' ⟨he'M, he'Link.inc_left⟩
-    calc
-      e.1.2.1 = e'.1.2.1 := congrArg (fun f : E(ofBiadjMatrix A) ↦ f.1.2.1) heeq.symm
-      _ = y := he'2
-
-/-- `hM.ofBiadjMatrixEquiv x = y` holds if and only if some edge of `M` links `Sum.inl x` and
-`Sum.inr y` in `Graph.ofBiadjMatrix A`. -/
-theorem IsPerfectMatching.ofBiadjMatrixEquiv_apply_eq_iff {A : Matrix X Y ℕ}
-    {M : Set E(ofBiadjMatrix A)} (hM : (ofBiadjMatrix A).IsPerfectMatching M)
-    (x : X) (y : Y) :
-    hM.ofBiadjMatrixEquiv x = y ↔
-      ∃ e ∈ M, (ofBiadjMatrix A).IsLink e.1 (.inl x) (.inr y) := by
-  constructor
-  · intro hxy
-    have hx := hM.existsUnique_inc ⟨.inl x, by simp⟩
-    refine ⟨hx.choose, hx.choose_spec.1.1, ?_⟩
-    obtain ⟨-, heLink⟩ := eq_and_isLink_of_inc_inl hx.choose_spec.1.2
-    have hval : hx.choose.1.2.1 = y := hxy
-    simpa only [hval] using heLink
-  · rintro ⟨e, heM, heLink⟩
-    have hx := hM.existsUnique_inc ⟨.inl x, by simp⟩
-    have hee : e = hx.choose := hx.choose_spec.2 e ⟨heM, heLink.inc_left⟩
-    obtain ⟨he2, -⟩ := eq_and_isLink_of_inc_inr heLink.inc_right
-    calc
-      hM.ofBiadjMatrixEquiv x = hx.choose.1.2.1 := rfl
-      _ = e.1.2.1 := congrArg (fun f : E(ofBiadjMatrix A) ↦ f.1.2.1) hee.symm
-      _ = y := he2
-
-/-- Inverse partner characterization for `IsPerfectMatching.ofBiadjMatrixEquiv`. -/
-theorem IsPerfectMatching.symm_ofBiadjMatrixEquiv_apply_eq_iff {A : Matrix X Y ℕ}
-    {M : Set E(ofBiadjMatrix A)} (hM : (ofBiadjMatrix A).IsPerfectMatching M)
-    (y : Y) (x : X) :
-    hM.ofBiadjMatrixEquiv.symm y = x ↔
-      ∃ e ∈ M, (ofBiadjMatrix A).IsLink e.1 (.inl x) (.inr y) := by
-  rw [Equiv.symm_apply_eq, eq_comm, hM.ofBiadjMatrixEquiv_apply_eq_iff]
-
-/-- Every matched pair `(x, hM.ofBiadjMatrixEquiv x)` has positive multiplicity `≥ 1` in `A`. -/
-theorem IsPerfectMatching.one_le_of_ofBiadjMatrixEquiv {A : Matrix X Y ℕ}
-    {M : Set E(ofBiadjMatrix A)} (hM : (ofBiadjMatrix A).IsPerfectMatching M) (x : X) :
-    1 ≤ A x (hM.ofBiadjMatrixEquiv x) := by
-  obtain ⟨e, -, heLink⟩ :=
-    (hM.ofBiadjMatrixEquiv_apply_eq_iff x (hM.ofBiadjMatrixEquiv x)).1 rfl
-  rw [isLink_ofBiadjMatrix_iff] at heLink
-  rcases heLink.2 with ⟨hx, hy⟩ | ⟨habs, _⟩
-  · have h1 : x = e.1.1 := Sum.inl_injective hx
-    have h2 : hM.ofBiadjMatrixEquiv x = e.1.2.1 := Sum.inr_injective hy
-    have hlt : e.1.2.2 < A x (hM.ofBiadjMatrixEquiv x) := by
-      simpa only [← h1, ← h2] using heLink.1
-    omega
-  · exact absurd habs Sum.inl_ne_inr
-
-/-- The bijection matrix of `hM.ofBiadjMatrixEquiv` is bounded entrywise by `A`. -/
-theorem IsPerfectMatching.toPEquiv_toMatrix_le [DecidableEq Y] {A : Matrix X Y ℕ}
-    {M : Set E(ofBiadjMatrix A)} (hM : (ofBiadjMatrix A).IsPerfectMatching M)
-    (x : X) (y : Y) :
-    (hM.ofBiadjMatrixEquiv.toPEquiv.toMatrix : Matrix X Y ℕ) x y ≤ A x y := by
-  rw [Matrix.toPEquiv_toMatrix_apply]
-  split_ifs with hxy
-  · simpa only [hxy] using hM.one_le_of_ofBiadjMatrixEquiv x
-  · exact Nat.zero_le _
-
-/-- `Graph.ofBiadjMatrix A` admits a perfect matching if and only if there exists a bijection
-`σ : X ≃ Y` contained in the positive support of `A`. -/
-theorem exists_isPerfectMatching_ofBiadjMatrix_iff (A : Matrix X Y ℕ) :
-    (∃ M : Set E(ofBiadjMatrix A), (ofBiadjMatrix A).IsPerfectMatching M) ↔
-      ∃ σ : X ≃ Y, ∀ x : X, 1 ≤ A x (σ x) := by
-  constructor
-  · rintro ⟨M, hM⟩
-    exact ⟨hM.ofBiadjMatrixEquiv, hM.one_le_of_ofBiadjMatrixEquiv⟩
-  · rintro ⟨σ, hσ⟩
-    let M : Set E(ofBiadjMatrix A) := {e | e.1 = (e.1.1, σ e.1.1, 0)}
-    refine ⟨M, isPerfectMatching_def.2 ⟨isMatching_def.2 ⟨?_, ?_⟩, ?_⟩⟩
-    · intro e _ u hu
-      exact (ofBiadjMatrix_loopless A).not_isLoopAt e.1 u hu
-    · intro e he f hf hef u ⟨heu, hfu⟩
-      rcases u with x | y
-      · obtain ⟨hex, _⟩ := eq_and_isLink_of_inc_inl heu
-        obtain ⟨hfx, _⟩ := eq_and_isLink_of_inc_inl hfu
-        apply hef
-        apply Subtype.ext
-        rw [he, hf, hex, hfx]
-      · obtain ⟨hey, _⟩ := eq_and_isLink_of_inc_inr heu
-        obtain ⟨hfy, _⟩ := eq_and_isLink_of_inc_inr hfu
-        have hey' : σ e.1.1 = y := by
-          have h1 : e.1.2.1 = σ e.1.1 := congrArg (fun p : X × Y × ℕ ↦ p.2.1) he
-          exact h1.symm.trans hey
-        have hfy' : σ f.1.1 = y := by
-          have h1 : f.1.2.1 = σ f.1.1 := congrArg (fun p : X × Y × ℕ ↦ p.2.1) hf
-          exact h1.symm.trans hfy
-        have hxf : e.1.1 = f.1.1 := σ.injective (hey'.trans hfy'.symm)
-        apply hef
-        apply Subtype.ext
-        rw [he, hf, hxf]
-    · intro v
-      rcases v with ⟨x | y, _⟩
-      · refine ⟨⟨(x, σ x, 0), (mem_edgeSet_ofBiadjMatrix_iff A _).2 (hσ x)⟩, rfl,
-          .inr (σ x), ?_⟩
-        exact (isLink_ofBiadjMatrix_iff A (x, σ x, 0) (.inl x) (.inr (σ x))).2
-          ⟨hσ x, Or.inl ⟨rfl, rfl⟩⟩
-      · have hpos : 0 < A (σ.symm y) y := by
-          have h1 := hσ (σ.symm y)
-          rw [Equiv.apply_symm_apply] at h1
-          omega
-        refine ⟨⟨(σ.symm y, y, 0), (mem_edgeSet_ofBiadjMatrix_iff A _).2 hpos⟩, ?_,
-          .inl (σ.symm y), ?_⟩
-        · simp [M]
-        · exact (isLink_ofBiadjMatrix_iff A (σ.symm y, y, 0) (.inr y) (.inl (σ.symm y))).2
-            ⟨hpos, Or.inr ⟨rfl, rfl⟩⟩
-
-/-- Given a decomposition of `E(Graph.ofBiadjMatrix A)` into `k` pairwise disjoint perfect
-matchings covering `Set.univ`, `A` equals the sum of their induced bijection matrices. -/
-theorem ofBiadjMatrix_eq_sum_toPEquiv_toMatrix_of_perfectMatching_decomposition
-    [DecidableEq Y] {A : Matrix X Y ℕ} {k : ℕ}
-    {M : Fin k → Set E(ofBiadjMatrix A)}
-    (hM : ∀ r : Fin k, (ofBiadjMatrix A).IsPerfectMatching (M r))
-    (hdisj : Pairwise (Disjoint on M))
-    (hcover : ⋃ r : Fin k, M r = Set.univ) :
-    A = ∑ r : Fin k, (hM r).ofBiadjMatrixEquiv.toPEquiv.toMatrix := by
-  classical
-  let σ : Fin k → X ≃ Y := fun r ↦ (hM r).ofBiadjMatrixEquiv
-  ext x y
-  rw [Matrix.sum_toPEquiv_toMatrix_apply_nat]
-  have hmem : ∀ m : Fin (A x y),
-      ∃ r : Fin k,
-        (⟨(x, y, m.1), (mem_edgeSet_ofBiadjMatrix_iff A _).2 m.2⟩ :
-          E(ofBiadjMatrix A)) ∈ M r := by
-    intro m
-    have hu :
-        (⟨(x, y, m.1), (mem_edgeSet_ofBiadjMatrix_iff A _).2 m.2⟩ :
-          E(ofBiadjMatrix A)) ∈ ⋃ r : Fin k, M r := by
-      rw [hcover]
-      exact Set.mem_univ _
-    exact Set.mem_iUnion.1 hu
-  let φ : Fin (A x y) ≃ {r : Fin k // σ r x = y} :=
-    { toFun := fun m ↦
-        ⟨(hmem m).choose, ((hM _).ofBiadjMatrixEquiv_apply_eq_iff x y).2
-          ⟨⟨(x, y, m.1), (mem_edgeSet_ofBiadjMatrix_iff A _).2 m.2⟩, (hmem m).choose_spec,
-            (isLink_ofBiadjMatrix_iff A (x, y, m.1) (.inl x) (.inr y)).2
-              ⟨m.2, Or.inl ⟨rfl, rfl⟩⟩⟩⟩
-      invFun := fun r ↦
-        let he := ((hM r.1).ofBiadjMatrixEquiv_apply_eq_iff x y).1 r.2
-        ⟨he.choose.1.2.2, by
-          have hlink := he.choose_spec.2
-          rw [isLink_ofBiadjMatrix_iff] at hlink
-          rcases hlink.2 with ⟨hx, hy⟩ | ⟨habs, _⟩
-          · rw [← Sum.inl_injective hx, ← Sum.inr_injective hy] at hlink
-            exact hlink.1
-          · exact absurd habs Sum.inl_ne_inr⟩
-      left_inv := fun m ↦ by
-        let r : Fin k := (hmem m).choose
-        let hr : σ r x = y := ((hM r).ofBiadjMatrixEquiv_apply_eq_iff x y).2
-          ⟨⟨(x, y, m.1), (mem_edgeSet_ofBiadjMatrix_iff A _).2 m.2⟩, (hmem m).choose_spec,
-            (isLink_ofBiadjMatrix_iff A (x, y, m.1) (.inl x) (.inr y)).2
-              ⟨m.2, Or.inl ⟨rfl, rfl⟩⟩⟩
-        let he := ((hM r).ofBiadjMatrixEquiv_apply_eq_iff x y).1 hr
-        have heq :
-            he.choose =
-              (⟨(x, y, m.1), (mem_edgeSet_ofBiadjMatrix_iff A _).2 m.2⟩ :
-                E(ofBiadjMatrix A)) :=
-          (isPerfectMatching_def.1 (hM r)).1.eq_of_inc he.choose_spec.1 (hmem m).choose_spec
-            he.choose_spec.2.inc_left
-            ((isLink_ofBiadjMatrix_iff A (x, y, m.1) (.inl x) (.inr y)).2
-              ⟨m.2, Or.inl ⟨rfl, rfl⟩⟩).inc_left
-        exact Fin.ext (congrArg (fun e : E(ofBiadjMatrix A) ↦ e.1.2.2) heq)
-      right_inv := fun ⟨r, hr⟩ ↦ by
-        let he := ((hM r).ofBiadjMatrixEquiv_apply_eq_iff x y).1 hr
-        have hlink := he.choose_spec.2
-        rw [isLink_ofBiadjMatrix_iff] at hlink
-        rcases hlink.2 with ⟨hx, hy⟩ | ⟨habs, _⟩
-        · have h1 : he.choose.1.1 = x := (Sum.inl_injective hx).symm
-          have h2 : he.choose.1.2.1 = y := (Sum.inr_injective hy).symm
-          let m : Fin (A x y) := ⟨he.choose.1.2.2, by
-            have hl := hlink.1
-            rwa [h1, h2] at hl⟩
-          have hem :
-              (⟨(x, y, m.1), (mem_edgeSet_ofBiadjMatrix_iff A _).2 m.2⟩ :
-                E(ofBiadjMatrix A)) = he.choose := by
-            exact Subtype.ext (Prod.ext h1.symm (Prod.ext h2.symm rfl))
-          have hmM : he.choose ∈ M (hmem m).choose := by
-            simpa only [hem] using (hmem m).choose_spec
-          have hr_eq : (hmem m).choose = r := by
-            by_contra hne
-            exact (Set.disjoint_left.1 (hdisj hne) hmM he.choose_spec.1).elim
-          exact Subtype.ext hr_eq
-        · exact absurd habs Sum.inl_ne_inr }
-  calc
-    A x y = Fintype.card (Fin (A x y)) := (Fintype.card_fin (A x y)).symm
-    _ = Fintype.card {r : Fin k // σ r x = y} := Fintype.card_congr φ
-    _ = #{r : Fin k | σ r x = y} := Fintype.card_subtype _
-
-end MatchingBridge
+end RegularityBridge
 
 end Graph
 
@@ -677,6 +432,37 @@ section KoenigDecomposition
 
 variable {X : Type u} {Y : Type v}
 
+private theorem exists_equiv_one_le_of_sum_eq_succ [Fintype X] [Fintype Y]
+    (A : Matrix X Y ℕ) (k : ℕ)
+    (hrow : ∀ i : X, ∑ j : Y, A i j = k + 1)
+    (hcol : ∀ j : Y, ∑ i : X, A i j = k + 1) :
+    ∃ e : X ≃ Y, ∀ i : X, 1 ≤ A i (e i) := by
+  let : DecidableRel (fun i j ↦ 0 < A i j) := fun i j ↦ inferInstance
+  have hcard : Fintype.card X = Fintype.card Y :=
+    IsLineSumRegular.card_eq_of_ne_zero ⟨hrow, hcol⟩ (Nat.succ_ne_zero k)
+  obtain ⟨f, hfinj, hfpos⟩ :=
+    (Fintype.all_card_le_filter_rel_iff_exists_injective (fun i j ↦ 0 < A i j)).1 fun S ↦ by
+      set T : Finset Y := {j : Y | ∃ i ∈ S, 0 < A i j}
+      have hmul : S.card * (k + 1) ≤ T.card * (k + 1) := by
+        calc
+          S.card * (k + 1) = ∑ _ ∈ S, (k + 1) := by simp
+          _ = ∑ i ∈ S, ∑ j : Y, A i j := Finset.sum_congr rfl fun i _ ↦ (hrow i).symm
+          _ = ∑ i ∈ S, ∑ j ∈ T, A i j := by
+            refine Finset.sum_congr rfl fun i hi ↦ ?_
+            symm
+            refine Finset.sum_subset (Finset.subset_univ T) fun j _ hjT ↦ ?_
+            by_contra hne
+            exact hjT (Finset.mem_filter.2 ⟨Finset.mem_univ j, i, hi, Nat.pos_of_ne_zero hne⟩)
+          _ = ∑ j ∈ T, ∑ i ∈ S, A i j := Finset.sum_comm
+          _ ≤ ∑ j ∈ T, ∑ i : X, A i j :=
+            Finset.sum_le_sum fun j _ ↦ Finset.sum_le_sum_of_subset (Finset.subset_univ S)
+          _ = ∑ _ ∈ T, (k + 1) := Finset.sum_congr rfl fun j _ ↦ hcol j
+          _ = T.card * (k + 1) := by simp
+      exact Nat.le_of_mul_le_mul_right hmul (Nat.succ_pos k)
+  have hfbij : Function.Bijective f :=
+    (Fintype.bijective_iff_injective_and_card f).2 ⟨hfinj, hcard⟩
+  exact ⟨Equiv.ofBijective f hfbij, fun i ↦ Nat.succ_le_of_lt (hfpos i)⟩
+
 /-- **König's regular matrix decomposition (rectangular bijection form)**: every nonnegative
 integer matrix `A : Matrix X Y ℕ` whose row sums and column sums all equal `k` decomposes as a
 sum of `k` bijection matrices `(σ r).toPEquiv.toMatrix`. -/
@@ -685,14 +471,54 @@ theorem exists_eq_sum_toPEquiv_toMatrix_of_sum_eq [Fintype X] [Fintype Y] [Decid
     (hrow : ∀ i : X, ∑ j : Y, A i j = k)
     (hcol : ∀ j : Y, ∑ i : X, A i j = k) :
     ∃ σ : Fin k → X ≃ Y, A = ∑ r : Fin k, (σ r).toPEquiv.toMatrix := by
-  have hB := Graph.isBipartition_ofBiadjMatrix A
-  have : Finite E(Graph.ofBiadjMatrix A) := Graph.finite_edgeSet_ofBiadjMatrix A
-  have hreg : (Graph.ofBiadjMatrix A).IsRegularOfDegree k :=
-    (Graph.isRegularOfDegree_ofBiadjMatrix_iff A k).2 ⟨hrow, hcol⟩
-  obtain ⟨M, hM, hdisj, hcover⟩ := hB.exists_perfectMatching_decomposition hreg
-  exact ⟨fun r ↦ (hM r).ofBiadjMatrixEquiv,
-    Graph.ofBiadjMatrix_eq_sum_toPEquiv_toMatrix_of_perfectMatching_decomposition
-      hM hdisj hcover⟩
+  induction k generalizing A with
+  | zero =>
+    refine ⟨Fin.elim0, ?_⟩
+    ext i j
+    have h0 : A i j = 0 :=
+      (Finset.sum_eq_zero_iff.1 (hrow i)) j (Finset.mem_univ j)
+    simp [h0]
+  | succ k ih =>
+    obtain ⟨e, he⟩ := exists_equiv_one_le_of_sum_eq_succ A k hrow hcol
+    let P : Matrix X Y ℕ := e.toPEquiv.toMatrix
+    have hPle : ∀ i j, P i j ≤ A i j := by
+      intro i j
+      rw [show P i j = if e i = j then 1 else 0 from toPEquiv_toMatrix_apply e i j]
+      split_ifs with hij
+      · simpa only [hij] using he i
+      · exact Nat.zero_le _
+    let A' : Matrix X Y ℕ := Matrix.of fun i j ↦ A i j - P i j
+    have hA'add : ∀ i j, A' i j + P i j = A i j := fun i j ↦ Nat.sub_add_cancel (hPle i j)
+    have hrow' : ∀ i : X, ∑ j : Y, A' i j = k := by
+      intro i
+      have hsum : (∑ j : Y, A' i j) + 1 = k + 1 := by
+        calc
+          (∑ j : Y, A' i j) + 1 = (∑ j : Y, A' i j) + ∑ j : Y, P i j := by
+            rw [sum_toPEquiv_toMatrix_row]
+          _ = ∑ j : Y, (A' i j + P i j) := (Finset.sum_add_distrib).symm
+          _ = ∑ j : Y, A i j := Finset.sum_congr rfl fun j _ ↦ hA'add i j
+          _ = k + 1 := hrow i
+      omega
+    have hcol' : ∀ j : Y, ∑ i : X, A' i j = k := by
+      intro j
+      have hsum : (∑ i : X, A' i j) + 1 = k + 1 := by
+        calc
+          (∑ i : X, A' i j) + 1 = (∑ i : X, A' i j) + ∑ i : X, P i j := by
+            rw [sum_toPEquiv_toMatrix_col]
+          _ = ∑ i : X, (A' i j + P i j) := (Finset.sum_add_distrib).symm
+          _ = ∑ i : X, A i j := Finset.sum_congr rfl fun i _ ↦ hA'add i j
+          _ = k + 1 := hcol j
+      omega
+    obtain ⟨σ, hσ⟩ := ih A' hrow' hcol'
+    refine ⟨Fin.cons e σ, ?_⟩
+    rw [Fin.sum_univ_succ]
+    simp only [Fin.cons_zero, Fin.cons_succ]
+    ext i j
+    have hA'ij : A' i j = (∑ r : Fin k, (σ r).toPEquiv.toMatrix : Matrix X Y ℕ) i j :=
+      congrFun (congrFun hσ i) j
+    have hadd := hA'add i j
+    rw [Matrix.add_apply, ← hA'ij, add_comm]
+    exact hadd.symm
 
 /-- **König's regular matrix decomposition (rectangular equivalence)**: a matrix `A : Matrix X Y ℕ`
 is a sum of `k` bijection matrices if and only if every row sum and every column sum of `A` equals
@@ -955,7 +781,7 @@ theorem exists_eq_sum_permMatrix_fin_two :
     refine ⟨fun i ↦ ?_, fun j ↦ ?_⟩ <;>
       [fin_cases i; fin_cases j] <;> simp [A, Fin.sum_univ_two]
   have h00 : A 0 0 = 2 := by simp [A]
-  let σ : Fin 3 → Equiv.Perm (Fin 2) := fun r ↦ if r.1 = 2 then Equiv.swap 0 1 else 1
+  let σ : Fin 3 → Equiv.Perm (Fin 2) := fun r ↦ if r.val = 2 then Equiv.swap 0 1 else 1
   have hdec : A = ∑ r : Fin 3, (σ r).permMatrix ℕ := by
     ext i j
     rw [sum_permMatrix_apply_nat]

@@ -156,7 +156,7 @@ private lemma exists_darboux_boxes_osc {g : ℝ → ℝ} {N : ℝ} (hN : 0 < N)
   obtain ⟨Y, hY⟩ := hg hN
   let I := TauCeti.BoxIntegral.intervalBox 0 N hN
   obtain ⟨r, hr_cond, hr⟩ := BoxIntegral.hasIntegral_iff.mp hY (ε / 4) (by linarith)
-  set δ : ℝ := (r 0 0 : ℝ); have hδ : 0 < δ := (r 0 0).2
+  set δ : ℝ := (r 0 0 : ℝ); have hδ : 0 < δ := (r 0 0).property
   have hr₀_eq (x : Fin 1 → ℝ) : (r 0 x : ℝ) = δ := congr_arg Subtype.val (hr_cond 0 rfl x)
   obtain ⟨π₀, hπ₀_base, hπ₀p⟩ :=
     BoxIntegral.IntegrationParams.Riemann.exists_memBaseSet_isPartition I (le_refl I.distortion)

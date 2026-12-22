@@ -1,10 +1,13 @@
 module
 
 public import PaperLib.AlgebraicTopology.Cohomology.ProjectiveModTwo
-public import Mathlib.Algebra.MvPolynomial.Rename
-public import TauCeti.AlgebraicTopology.ClassifyingSpace.Prod
-public import TauCeti.AlgebraicTopology.Cohomology.CrossProduct
-public import TauCeti.AlgebraicTopology.Cohomology.Kunneth
+public import Mathlib.Algebra.MvPolynomial.Basic
+public import TauCeti.AlgebraicTopology.ClassifyingSpace.Contractible
+import TauCeti.Algebra.MvPolynomial.Equiv
+import TauCeti.Algebra.MvPolynomial.Rename
+import TauCeti.AlgebraicTopology.ClassifyingSpace.Prod
+import TauCeti.AlgebraicTopology.Cohomology.Cross.Product
+import TauCeti.AlgebraicTopology.Cohomology.Kunneth
 
 /-!
 # Künneth Polynomial Extensions and Mod-Two Cohomology of Elementary Abelian $2$-Groups
@@ -24,8 +27,6 @@ presentation for finite elementary abelian $2$-groups:
      intertwining pullback along `MonoidHom.fst` with `Polynomial.C` and sending `Polynomial.X`
      to the pullback of `zmodTwoClassifyingGen` along `MonoidHom.snd`.
 2. **Multivariate polynomial presentation for elementary abelian $2$-groups**:
-   - `AlgebraicTopology.mvPolySnocAlgEquiv`: multivariate-to-univariate polynomial splitting
-     `MvPolynomial (Fin (m + 1)) R ≃ₐ[R] Polynomial (MvPolynomial (Fin m) R)`.
    - `AlgebraicTopology.ElemAbelianTwoGroup`, `AlgebraicTopology.elemAbelianTwoCohomologyGen`,
      `AlgebraicTopology.elemAbelianTwoCohomologyAlgEquiv`, and
      `AlgebraicTopology.elemAbelianEquivModTwoCohomologyAlgEquiv`: for every $m \in \mathbb{N}$
@@ -36,7 +37,6 @@ presentation for finite elementary abelian $2$-groups:
 
 ## Main declarations
 
-- `AlgebraicTopology.mvPolySnocAlgEquiv`
 - `AlgebraicTopology.classifyingSpaceProdZModTwoAlgEquiv`
 - `AlgebraicTopology.ElemAbelianTwoGroup`
 - `AlgebraicTopology.elemAbelianTwoSnocMulEquiv`
@@ -57,89 +57,7 @@ open scoped DirectSum
 
 namespace AlgebraicTopology
 
-private lemma algEquiv_dvd_iff {R A B : Type*} [CommSemiring R] [CommSemiring A] [CommSemiring B]
-    [Algebra R A] [Algebra R B] (e : A ≃ₐ[R] B) (x y : A) :
-    e x ∣ e y ↔ x ∣ y :=
-  ⟨fun ⟨q, hq⟩ ↦ ⟨e.symm q, e.injective (by simp [map_mul, hq])⟩,
-   fun ⟨q, hq⟩ ↦ ⟨e q, by simp [hq, map_mul]⟩⟩
-
-/-! ### 1. Multivariate-to-Univariate Polynomial Splitting -/
-
-/-- Multivariate-to-univariate polynomial splitting isomorphism
-`(MvPolynomial (Fin (m + 1)) R) ≃ₐ[R] Polynomial (MvPolynomial (Fin m) R)` sending
-`X (Fin.last m)` to `Polynomial.X` and `X i.castSucc` to `Polynomial.C (X i)`. -/
-def mvPolySnocAlgEquiv (R : Type*) [CommSemiring R] (m : ℕ) :
-    MvPolynomial (Fin (m + 1)) R ≃ₐ[R] Polynomial (MvPolynomial (Fin m) R) := by
-  let fwd : MvPolynomial (Fin (m + 1)) R →ₐ[R] Polynomial (MvPolynomial (Fin m) R) :=
-    MvPolynomial.aeval (Fin.lastCases Polynomial.X fun i : Fin m ↦ Polynomial.C (MvPolynomial.X i))
-  let cHom : MvPolynomial (Fin m) R →ₐ[R] MvPolynomial (Fin (m + 1)) R :=
-    MvPolynomial.rename Fin.castSucc
-  let bwd : Polynomial (MvPolynomial (Fin m) R) →ₐ[R] MvPolynomial (Fin (m + 1)) R :=
-    { toRingHom := Polynomial.eval₂RingHom cHom.toRingHom (MvPolynomial.X (Fin.last m))
-      commutes' := fun r ↦ by
-        change Polynomial.eval₂ cHom.toRingHom (MvPolynomial.X (Fin.last m))
-          (Polynomial.C (algebraMap R (MvPolynomial (Fin m) R) r)) = _
-        rw [Polynomial.eval₂_C]
-        exact cHom.commutes r }
-  have hcomp₁ : bwd.comp fwd = AlgHom.id R _ := by
-    apply MvPolynomial.algHom_ext
-    intro j
-    refine Fin.lastCases ?_ (fun i ↦ ?_) j
-    · simp [fwd, bwd]
-    · simp [fwd, bwd, cHom]
-  have hcomp₂ : fwd.comp bwd = AlgHom.id R _ := by
-    apply Polynomial.algHom_ext'
-    · apply MvPolynomial.algHom_ext
-      intro i
-      change fwd (bwd (Polynomial.C (MvPolynomial.X i))) = Polynomial.C (MvPolynomial.X i)
-      have hb : bwd (Polynomial.C (MvPolynomial.X i)) = MvPolynomial.X i.castSucc := by
-        change Polynomial.eval₂ cHom.toRingHom _ (Polynomial.C (MvPolynomial.X i)) = _
-        simp [cHom]
-      rw [hb]
-      simp [fwd]
-    · change fwd (bwd Polynomial.X) = Polynomial.X
-      have hb : bwd Polynomial.X = MvPolynomial.X (Fin.last m) := by
-        change Polynomial.eval₂ cHom.toRingHom _ Polynomial.X = _
-        simp
-      rw [hb]
-      simp [fwd]
-  exact AlgEquiv.ofAlgHom fwd bwd hcomp₂ hcomp₁
-
-@[simp]
-theorem mvPolySnocAlgEquiv_X_last (R : Type*) [CommSemiring R] (m : ℕ) :
-    mvPolySnocAlgEquiv R m (MvPolynomial.X (Fin.last m)) = Polynomial.X := by
-  simp [mvPolySnocAlgEquiv]
-
-@[simp]
-theorem mvPolySnocAlgEquiv_X_castSucc (R : Type*) [CommSemiring R] (m : ℕ) (i : Fin m) :
-    mvPolySnocAlgEquiv R m (MvPolynomial.X i.castSucc) = Polynomial.C (MvPolynomial.X i) := by
-  simp [mvPolySnocAlgEquiv]
-
-@[simp]
-theorem mvPolySnocAlgEquiv_symm_X (R : Type*) [CommSemiring R] (m : ℕ) :
-    (mvPolySnocAlgEquiv R m).symm Polynomial.X = MvPolynomial.X (Fin.last m) := by
-  apply (mvPolySnocAlgEquiv R m).injective
-  rw [AlgEquiv.apply_symm_apply, mvPolySnocAlgEquiv_X_last]
-
-@[simp]
-theorem mvPolySnocAlgEquiv_symm_C (R : Type*) [CommSemiring R] (m : ℕ)
-    (p : MvPolynomial (Fin m) R) :
-    (mvPolySnocAlgEquiv R m).symm (Polynomial.C p) = MvPolynomial.rename Fin.castSucc p := by
-  simp [mvPolySnocAlgEquiv]
-
-/-- Under `mvPolySnocAlgEquiv R m`, the kernel of evaluating `X (Fin.last m) ↦ 0`
-(`Polynomial.evalRingHom 0`) is the principal ideal generated by `MvPolynomial.X (Fin.last m)`. -/
-theorem mvPoly_evalLastZero_ker_eq_span_last (R : Type*) [CommRing R] (m : ℕ) :
-    RingHom.ker ((Polynomial.evalRingHom 0).comp (mvPolySnocAlgEquiv R m).toRingHom) =
-      Ideal.span {MvPolynomial.X (Fin.last m)} := by
-  ext f
-  rw [RingHom.mem_ker, Ideal.mem_span_singleton, RingHom.comp_apply]
-  change Polynomial.eval 0 (mvPolySnocAlgEquiv R m f) = 0 ↔ _
-  rw [← Polynomial.IsRoot.def, ← Polynomial.dvd_iff_isRoot, map_zero, sub_zero,
-    ← mvPolySnocAlgEquiv_X_last R m]
-  exact algEquiv_dvd_iff (mvPolySnocAlgEquiv R m) _ _
-
-/-! ### 2. Künneth Polynomial Extension for $\mathrm{B}(G \times \mathbb{Z}_2)$ -/
+/-! ### 1. Künneth Polynomial Extension for $\mathrm{B}(G \times \mathbb{Z}_2)$ -/
 
 /-- Pullback `(ZMod 2)`-algebra isomorphism on `classifyingSpace` induced contravariantly by a
 group isomorphism `e : G ≃* H`. -/
@@ -582,27 +500,7 @@ theorem classifyingSpaceProdZModTwoAlgEquiv_C (G : Type) [Group G]
   exact Polynomial.eval₂_C (TopCat.modTwoCohomologyRingMap
     (TopCat.ofHom (MonoidHom.fst G ZMod2Mul).classifyingSpaceMap)).toRingHom _
 
-/-! ### 3. Elementary Abelian $2$-Group Cohomology Presentations -/
-
-/-- For every subsingleton group `G`, Milnor's classifying space `classifyingSpace G` is
-homeomorphic to `universalGSpace G` and therefore contractible. -/
-instance instContractibleSpaceClassifyingSpaceOfSubsingleton (G : Type) [Group G]
-    [Subsingleton G] : ContractibleSpace (classifyingSpace G) := by
-  let q := classifyingSpaceProj G
-  have hinj : Function.Injective q := fun x y hxy ↦ by
-    obtain ⟨g, hg, _⟩ := (classifyingSpaceProj_eq_iff_existsUnique (G := G)).mp hxy
-    have hg1 : g = (1 : G) := Subsingleton.elim g 1
-    rw [hg1, one_smul] at hg
-    exact hg.symm
-  let e := Equiv.ofBijective q ⟨hinj, classifyingSpaceProj_surjective G⟩
-  have hcont_inv : Continuous e.symm :=
-    (isQuotientMap_classifyingSpaceProj G).continuous_iff.mpr
-      (continuous_id.congr fun x ↦ (e.left_inv x).symm)
-  let homeo : universalGSpace G ≃ₜ classifyingSpace G :=
-    { toEquiv := e
-      continuous_toFun := continuous_classifyingSpaceProj G
-      continuous_invFun := hcont_inv }
-  exact homeo.symm.contractibleSpace
+/-! ### 2. Elementary Abelian $2$-Group Cohomology Presentations -/
 
 /-- Elementary abelian $2$-group $E_m := \mathrm{Multiplicative}(\mathrm{Fin}\;m \to
 \mathbb{Z}/2\mathbb{Z})$ of rank $m$. -/
@@ -687,7 +585,7 @@ def elemAbelianTwoCohomologyAlgEquiv :
     (MvPolynomial.isEmptyAlgEquiv (ZMod 2) (Fin 0)).trans
       (TopCat.modTwoCohomologyRingPUnitAlgEquiv.symm.trans hfU.modTwoCohomologyRingEquiv)
   | m + 1 =>
-    (mvPolySnocAlgEquiv (ZMod 2) m).trans
+    (MvPolynomial.finSuccEquiv' (ZMod 2) (Fin.last m)).trans
       ((Polynomial.mapAlgEquiv (elemAbelianTwoCohomologyAlgEquiv m)).trans
         ((classifyingSpaceProdZModTwoAlgEquiv (ElemAbelianTwoGroup m)).trans
           (classifyingSpaceMulEquivModTwoCohomologyAlgEquiv (elemAbelianTwoSnocMulEquiv m))))
@@ -704,8 +602,9 @@ theorem elemAbelianTwoCohomologyAlgEquiv_X :
     · change classifyingSpaceMulEquivModTwoCohomologyAlgEquiv (elemAbelianTwoSnocMulEquiv m)
         (classifyingSpaceProdZModTwoAlgEquiv (ElemAbelianTwoGroup m)
           (Polynomial.map (elemAbelianTwoCohomologyAlgEquiv m).toRingHom
-            (mvPolySnocAlgEquiv (ZMod 2) m (MvPolynomial.X (Fin.last m))))) = _
-      rw [mvPolySnocAlgEquiv_X_last, Polynomial.map_X, classifyingSpaceProdZModTwoAlgEquiv_X,
+            (MvPolynomial.finSuccEquiv' (ZMod 2) (Fin.last m) (MvPolynomial.X (Fin.last m))))) = _
+      rw [MvPolynomial.finSuccEquiv'_X_self, Polynomial.map_X,
+        classifyingSpaceProdZModTwoAlgEquiv_X,
         classifyingSpaceMulEquivModTwoCohomologyAlgEquiv_apply, TopCat.modTwoCohomologyRingMap_of,
         TopCat.modTwoCohomologyRingMap_of]
       congr 1
@@ -721,8 +620,9 @@ theorem elemAbelianTwoCohomologyAlgEquiv_X :
     · change classifyingSpaceMulEquivModTwoCohomologyAlgEquiv (elemAbelianTwoSnocMulEquiv m)
         (classifyingSpaceProdZModTwoAlgEquiv (ElemAbelianTwoGroup m)
           (Polynomial.map (elemAbelianTwoCohomologyAlgEquiv m).toRingHom
-            (mvPolySnocAlgEquiv (ZMod 2) m (MvPolynomial.X j.castSucc)))) = _
-      rw [mvPolySnocAlgEquiv_X_castSucc, Polynomial.map_C]
+            (MvPolynomial.finSuccEquiv' (ZMod 2) (Fin.last m) (MvPolynomial.X j.castSucc)))) = _
+      rw [← Fin.succAbove_last_apply, MvPolynomial.finSuccEquiv'_X_succAbove,
+        Fin.succAbove_last_apply, Polynomial.map_C]
       change classifyingSpaceMulEquivModTwoCohomologyAlgEquiv (elemAbelianTwoSnocMulEquiv m)
         (classifyingSpaceProdZModTwoAlgEquiv (ElemAbelianTwoGroup m)
           (Polynomial.C (elemAbelianTwoCohomologyAlgEquiv m (MvPolynomial.X j)))) = _
@@ -808,54 +708,45 @@ theorem elemAbelianTwoInlPullback_ker_eq_span_last (m : ℕ) :
       ModuleCat.subsingleton_of_isZero hzeroU
     rw [Subsingleton.elim (TopCat.singularCohomologyMap
       (TopCat.ofHom fromUnit.classifyingSpaceMap) 1 zmodTwoClassifyingGen) 0, map_zero, map_zero]
-  let lhsHom : MvPolynomial (Fin (m + 1)) (ZMod 2) →+* MvPolynomial (Fin m) (ZMod 2) :=
-    (eqvM.symm.toAlgHom.comp (inlPull.comp eqv.toAlgHom)).toRingHom
-  let rhsHom : MvPolynomial (Fin (m + 1)) (ZMod 2) →+* MvPolynomial (Fin m) (ZMod 2) :=
-    (Polynomial.evalRingHom 0).comp (mvPolySnocAlgEquiv (ZMod 2) m).toRingHom
-  have hhom_eq : lhsHom = rhsHom := by
-    apply MvPolynomial.ringHom_ext
-    · intro r
-      change (eqvM.symm.toAlgHom.comp (inlPull.comp eqv.toAlgHom))
-          (algebraMap (ZMod 2) _ r) =
-        Polynomial.eval 0 (mvPolySnocAlgEquiv (ZMod 2) m (algebraMap (ZMod 2) _ r))
-      rw [AlgHom.commutes, AlgEquiv.commutes]
-      change algebraMap (ZMod 2) _ r =
-        Polynomial.eval 0 (Polynomial.C (algebraMap (ZMod 2) _ r))
-      rw [Polynomial.eval_C]
-    · intro i
-      refine Fin.lastCases ?_ (fun j ↦ ?_) i
-      · change eqvM.symm (inlPull (eqv (MvPolynomial.X (Fin.last m)))) =
-          Polynomial.eval 0 (mvPolySnocAlgEquiv (ZMod 2) m (MvPolynomial.X (Fin.last m)))
-        rw [elemAbelianTwoCohomologyAlgEquiv_X, hinl_X, map_zero, mvPolySnocAlgEquiv_X_last,
-          Polynomial.eval_X]
-      · change eqvM.symm (inlPull (eqv (MvPolynomial.X j.castSucc))) =
-          Polynomial.eval 0 (mvPolySnocAlgEquiv (ZMod 2) m (MvPolynomial.X j.castSucc))
-        rw [elemAbelianTwoCohomologyAlgEquiv_X, TopCat.modTwoCohomologyRingMap_of,
-          mvPolySnocAlgEquiv_X_castSucc, Polynomial.eval_C]
-        have hinl_j : TopCat.singularCohomologyMap
-            (TopCat.ofHom (elemAbelianTwoInl m).classifyingSpaceMap) 1
-            (elemAbelianTwoCohomologyGen j.castSucc) = elemAbelianTwoCohomologyGen j := by
-          dsimp only [elemAbelianTwoCohomologyGen]
-          rw [← ConcreteCategory.comp_apply, ← TopCat.singularCohomologyMap_comp,
-            ← TopCat.ofHom_comp, ← MonoidHom.classifyingSpaceMap_comp]
-          have hproj : (elemAbelianTwoCoordProj j.castSucc).comp (elemAbelianTwoInl m) =
-              elemAbelianTwoCoordProj j := by
-            ext g
-            apply Multiplicative.toAdd.injective
-            simp [elemAbelianTwoCoordProj, elemAbelianTwoInl, elemAbelianTwoSnocMulEquiv]
-          rw [hproj]
-        rw [hinl_j, ← elemAbelianTwoCohomologyAlgEquiv_X j]
-        exact eqvM.symm_apply_apply _
+  let lhsAlg : MvPolynomial (Fin (m + 1)) (ZMod 2) →ₐ[ZMod 2] MvPolynomial (Fin m) (ZMod 2) :=
+    eqvM.symm.toAlgHom.comp (inlPull.comp eqv.toAlgHom)
+  let rhsAlg : MvPolynomial (Fin (m + 1)) (ZMod 2) →ₐ[ZMod 2] MvPolynomial (Fin m) (ZMod 2) :=
+    MvPolynomial.killCompl (R := ZMod 2) (Fin.castSucc_injective m)
+  have hrange : Set.range (Fin.castSucc : Fin m → Fin (m + 1)) = {Fin.last m}ᶜ := by
+    rw [← Fin.succAbove_last, Fin.range_succAbove]
+  have hhom_eq : lhsAlg = rhsAlg := by
+    apply MvPolynomial.algHom_ext
+    intro i
+    refine Fin.lastCases ?_ (fun j ↦ ?_) i
+    · change eqvM.symm (inlPull (eqv (MvPolynomial.X (Fin.last m)))) =
+        rhsAlg (MvPolynomial.X (Fin.last m))
+      have hnot : Fin.last m ∉ Set.range (Fin.castSucc : Fin m → Fin (m + 1)) := by
+        rw [hrange]
+        simp
+      rw [elemAbelianTwoCohomologyAlgEquiv_X, hinl_X, map_zero,
+        MvPolynomial.killCompl_X_of_notMem_range _ hnot]
+    · change eqvM.symm (inlPull (eqv (MvPolynomial.X j.castSucc))) =
+        rhsAlg (MvPolynomial.X j.castSucc)
+      rw [elemAbelianTwoCohomologyAlgEquiv_X, TopCat.modTwoCohomologyRingMap_of,
+        MvPolynomial.killCompl_X]
+      have hinl_j : TopCat.singularCohomologyMap
+          (TopCat.ofHom (elemAbelianTwoInl m).classifyingSpaceMap) 1
+          (elemAbelianTwoCohomologyGen j.castSucc) = elemAbelianTwoCohomologyGen j := by
+        dsimp only [elemAbelianTwoCohomologyGen]
+        rw [← ConcreteCategory.comp_apply, ← TopCat.singularCohomologyMap_comp,
+          ← TopCat.ofHom_comp, ← MonoidHom.classifyingSpaceMap_comp,
+          elemAbelianTwoCoordProj_castSucc_comp_inl]
+      rw [hinl_j, ← elemAbelianTwoCohomologyAlgEquiv_X j]
+      exact eqvM.symm_apply_apply _
   ext z
   rw [RingHom.mem_ker, Ideal.mem_span_singleton]
   change inlPull z = 0 ↔ _
-  have hz : inlPull z = 0 ↔ lhsHom (eqv.symm z) = 0 := by
+  have hz : inlPull z = 0 ↔ lhsAlg (eqv.symm z) = 0 := by
     change inlPull z = 0 ↔ eqvM.symm (inlPull (eqv (eqv.symm z))) = 0
     rw [eqv.apply_symm_apply]
     exact ⟨fun h ↦ by rw [h, map_zero], fun h ↦ eqvM.symm.injective (h.trans (map_zero _).symm)⟩
-  rw [hz, hhom_eq, ← RingHom.mem_ker, mvPoly_evalLastZero_ker_eq_span_last,
-    Ideal.mem_span_singleton, ← algEquiv_dvd_iff eqv, eqv.apply_symm_apply,
-    elemAbelianTwoCohomologyAlgEquiv_X]
+  rw [hz, hhom_eq, MvPolynomial.killCompl_eq_zero_iff_X_dvd (Fin.castSucc_injective m) hrange,
+    ← map_dvd_iff eqv, eqv.apply_symm_apply, elemAbelianTwoCohomologyAlgEquiv_X]
 
 end AlgebraicTopology
 

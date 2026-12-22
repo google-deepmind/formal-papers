@@ -190,17 +190,17 @@ private lemma addFactorizationLength_mul_le_map_weight (w : M →+ ℝ) {δ : �
   refine z.induction ?_ ?_
   · simp
   · intro a n f _ _ ih
-    have ha0 : (toReducedEquiv M).symm a.1 ≠ 0 := by
+    have ha0 : (toReducedEquiv M).symm a.val ≠ 0 := by
       intro h0
-      have ha1 : a.1 = 0 := by
+      have ha1 : a.val = 0 := by
         simpa only [toReduced_toReducedEquiv_symm, map_zero] using congrArg toReduced h0
-      exact a.2.ne_zero ha1
-    have hwa : δ ≤ w ((toReducedEquiv M).symm a.1) := hw _ ha0
+      exact a.property.ne_zero ha1
+    have hwa : δ ≤ w ((toReducedEquiv M).symm a.val) := hw _ ha0
     rw [map_add (addFactorizationLength M), addFactorizationLength_single,
       map_add (addFactorizationMap M), addFactorizationMap_single,
       map_add (toReducedEquiv M).symm, map_nsmul (toReducedEquiv M).symm,
       map_add w, map_nsmul w, nsmul_eq_mul, Nat.cast_add, add_mul]
-    have hmul : (n : ℝ) * δ ≤ (n : ℝ) * w ((toReducedEquiv M).symm a.1) :=
+    have hmul : (n : ℝ) * δ ≤ (n : ℝ) * w ((toReducedEquiv M).symm a.val) :=
       mul_le_mul_of_nonneg_left hwa (Nat.cast_nonneg n)
     linarith
 
@@ -278,7 +278,7 @@ theorem isFiniteFactorizationAddMonoid_of_weight (w : M →+ ℝ) {δ : ℝ} (h�
   classical
   let _ : IsBoundedFactorizationAddMonoid M := isBoundedFactorizationAddMonoid_of_weight w hδ hw
   refine { finite_factorizations := fun x ↦ ?_ }
-  let g : {b : ReducedAddMonoid M // AddIrreducible b} → M := fun b ↦ (toReducedEquiv M).symm b.1
+  let g : {b : ReducedAddMonoid M // AddIrreducible b} → M := fun b ↦ (toReducedEquiv M).symm b.val
   have hg_inj : Injective g := (toReducedEquiv M).symm.injective.comp Subtype.val_injective
   have hw_nonneg : ∀ y : M, 0 ≤ w y := fun y ↦ by
     by_cases hy : y = 0
@@ -286,7 +286,7 @@ theorem isFiniteFactorizationAddMonoid_of_weight (w : M →+ ℝ) {δ : ℝ} (h�
     · exact le_trans hδ.le (hw y hy)
   let S_red : Set {b : ReducedAddMonoid M // AddIrreducible b} := {b | w (g b) ≤ w x}
   have hS_sub : S_red ⊆ g ⁻¹' {a : M | AddIrreducible a ∧ w a ≤ w x} := fun b hb ↦
-    ⟨addIrreducible_toReduced_iff.mp (by simpa [g] using b.2), hb⟩
+    ⟨addIrreducible_toReduced_iff.mp (by simpa [g] using b.property), hb⟩
   have hS_fin : S_red.Finite :=
     ((hfin (w x)).preimage hg_inj.injOn).subset hS_sub
   let F : Finset {b : ReducedAddMonoid M // AddIrreducible b} := hS_fin.toFinset
@@ -327,7 +327,7 @@ theorem isFiniteFactorizationAddMonoid_of_weight (w : M →+ ℝ) {δ : ℝ} (h�
     · rw [Finsupp.notMem_support_iff.mp hb]
       exact Nat.zero_le N
   let φ : addFactorizationsOf x → (F → Fin (N + 1)) := fun z b ↦
-    ⟨z.1 b.1, Nat.lt_succ_of_le (hbound z.1 z.2 b.1)⟩
+    ⟨z.val b.val, Nat.lt_succ_of_le (hbound z.val z.property b.val)⟩
   have hφ_inj : Injective φ := by
     rintro ⟨z₁, hz₁⟩ ⟨z₂, hz₂⟩ heq
     apply Subtype.ext
@@ -377,9 +377,9 @@ private lemma addMonoidHom_nat_apply_eq_length {M : Type*} [AddCommMonoid M]
     refine w.induction ?_ ?_
     · rw [map_zero, map_zero, map_zero]
     · intro a n f _ _ ih
-      obtain ⟨a₀, ha₀⟩ := toReduced_surjective a.1
-      have ha₀_irr : AddIrreducible a₀ := addIrreducible_toReduced_iff.mp (ha₀ ▸ a.2)
-      have ha_val : ℓ_red a.1 = 1 := by rw [← ha₀, hℓ_red, hℓ a₀ ha₀_irr]
+      obtain ⟨a₀, ha₀⟩ := toReduced_surjective a.val
+      have ha₀_irr : AddIrreducible a₀ := addIrreducible_toReduced_iff.mp (ha₀ ▸ a.property)
+      have ha_val : ℓ_red a.val = 1 := by rw [← ha₀, hℓ_red, hℓ a₀ ha₀_irr]
       rw [map_add (addFactorizationMap M), addFactorizationMap_single, map_add ℓ_red,
         map_nsmul ℓ_red, ha_val, smul_eq_mul, mul_one, ih, map_add (addFactorizationLength M),
         addFactorizationLength_single]
@@ -460,11 +460,11 @@ theorem AddSubmonoid.isUniqueFactorizationAddMonoid_iff_linearIndependent
     IsUniqueFactorizationAddMonoid M ↔
       LinearIndependent ℚ (fun a : {a : M // AddIrreducible a} ↦ ((a : M) : V)) := by
   let atomEquiv : {a : M // AddIrreducible a} ≃ {b : ReducedAddMonoid M // AddIrreducible b} :=
-    { toFun := fun a ↦ ⟨toReduced a.1, addIrreducible_toReduced_iff.mpr a.2⟩
-      invFun := fun b ↦ ⟨(toReducedEquiv M).symm b.1,
-        addIrreducible_toReduced_iff.mp (by simpa using b.2)⟩
-      left_inv := fun a ↦ Subtype.ext ((toReducedEquiv M).symm_apply_apply a.1)
-      right_inv := fun b ↦ Subtype.ext (toReduced_toReducedEquiv_symm b.1) }
+    { toFun := fun a ↦ ⟨toReduced a.val, addIrreducible_toReduced_iff.mpr a.property⟩
+      invFun := fun b ↦ ⟨(toReducedEquiv M).symm b.val,
+        addIrreducible_toReduced_iff.mp (by simpa using b.property)⟩
+      left_inv := fun a ↦ Subtype.ext ((toReducedEquiv M).symm_apply_apply a.val)
+      right_inv := fun b ↦ Subtype.ext (toReduced_toReducedEquiv_symm b.val) }
   let factEquiv : ({a : M // AddIrreducible a} →₀ ℕ) ≃+ AddFactorization M :=
     Finsupp.domCongr atomEquiv
   let evalM : ({a : M // AddIrreducible a} →₀ ℕ) →+ M :=
@@ -482,7 +482,7 @@ theorem AddSubmonoid.isUniqueFactorizationAddMonoid_iff_linearIndependent
       rw [map_add factEquiv, map_add (addFactorizationMap M), hsingle, addFactorizationMap_single,
         map_add (toReducedEquiv M).symm, map_nsmul (toReducedEquiv M).symm, ih, map_add evalM,
         Finsupp.liftAddHom_apply_single]
-      change n • (toReducedEquiv M).symm (toReduced a.1) + evalM g = n • a.1 + evalM g
+      change n • (toReducedEquiv M).symm (toReduced a.val) + evalM g = n • a.val + evalM g
       rw [← toReducedEquiv_apply, (toReducedEquiv M).symm_apply_apply]
   have hmem : ∀ (x : M) (f : {a : M // AddIrreducible a} →₀ ℕ),
       factEquiv f ∈ addFactorizationsOf x ↔ evalM f = x := fun x f ↦ by

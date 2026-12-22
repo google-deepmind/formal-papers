@@ -93,6 +93,8 @@ under standard Lean axioms.
   and Correlation Measure," in *Number-Theoretic Methods in Cryptology*, Lecture Notes in
   Computer Science, Springer, Cham, 2017, doi:10.1007/978-3-319-55357-3_15 (signed-digit
   subtraction weight transfer and correlation inequalities).
+* Zhixiong Chen, Zhihua Niu, Yuqi Sang, Chenhuang Wu, *Arithmetic Autocorrelation of Binary
+  $m$-Sequences*, arXiv:2111.11176 (2021) (source licensed under CC0 1.0).
 -/
 
 public section

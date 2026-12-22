@@ -58,6 +58,11 @@ on `ℝ`:
   `PaperLib.PDE.pvHalfLaplacian1D_log_cauchyHeatKernel1D`,
   `PaperLib.PDE.neg_pvHalfLaplacian1D_log_cauchyHeatKernel1D_ge`,
   `PaperLib.PDE.neg_pvHalfLaplacian1D_log_cauchyHeatKernel1D_eq_iff`
+
+## References
+
+* Mateusz Dembny, Mikołaj Sierżęga, *A sharp Harnack bound for a nonlocal heat equation*,
+  arXiv:2303.08186 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

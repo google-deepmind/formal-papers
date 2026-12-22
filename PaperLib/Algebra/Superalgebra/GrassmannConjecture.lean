@@ -69,6 +69,8 @@ sharpness of graded isomorphism versus equality.
   §7 (Exterior algebras and gradings), ISBN 3-540-64243-9, Zbl 0904.00001.
 * [S. Lang, *Algebra*][serge_lang_algebra] (2002), 3rd ed., Springer New York, NY, Ch. XIX
   (Exterior algebras), doi:10.1007/978-1-4613-0041-0, ISBN 978-0-387-95385-4.
+* Alan Guimarães, *Interplay between $\mathbb{Z}_2$-gradings and automorphisms in the Grassmann
+  algebra: a survey*, arXiv:2508.15628 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -133,7 +135,7 @@ theorem isHomogeneousGrassmannGrading_iff_exists_basis.{u} {F : Type*} {L : Type
   obtain ⟨B, hli, hsp, hhom⟩ := isHomogeneousGrassmannGrading_iff.mp h
   refine ⟨↥B, Module.Basis.mk hli (by simpa using hsp.ge), fun i ↦ ?_⟩
   rw [Module.Basis.mk_apply]
-  exact hhom i.1 i.2
+  exact hhom i.val i.property
 
 /-! ### Pullback of graded algebra structures and linear-equivalence transfer -/
 
@@ -248,7 +250,7 @@ theorem isHomogeneousGrassmannGrading_comap_iff {F L₁ L₂ : Type*} [Field F]
   · obtain ⟨B, hli, hsp, hhom⟩ := isHomogeneousGrassmannGrading_iff.mp h
     let b₁ : Module.Basis ↥B F L₁ := Module.Basis.mk hli (by simpa using hsp.ge)
     refine IsHomogeneousGrassmannGrading.of_basis (b₁.map e) fun i ↦ ?_
-    obtain ⟨d, hd⟩ := hhom i.1 i.2
+    obtain ⟨d, hd⟩ := hhom i.val i.property
     refine ⟨d, ?_⟩
     rw [mem_comapGrading_iff, AlgEquiv.toLinearEquiv_apply,
       exteriorAlgEquivOfLinearEquiv_ι] at hd
@@ -256,7 +258,7 @@ theorem isHomogeneousGrassmannGrading_comap_iff {F L₁ L₂ : Type*} [Field F]
   · obtain ⟨B, hli, hsp, hhom⟩ := isHomogeneousGrassmannGrading_iff.mp h
     let b₂ : Module.Basis ↥B F L₂ := Module.Basis.mk hli (by simpa using hsp.ge)
     refine IsHomogeneousGrassmannGrading.of_basis (b₂.map e.symm) fun i ↦ ?_
-    obtain ⟨d, hd⟩ := hhom i.1 i.2
+    obtain ⟨d, hd⟩ := hhom i.val i.property
     refine ⟨d, ?_⟩
     rw [mem_comapGrading_iff, AlgEquiv.toLinearEquiv_apply, exteriorAlgEquivOfLinearEquiv_ι]
     simpa [b₂] using hd
@@ -425,10 +427,10 @@ section SharpnessWitness
 noncomputable def grassmannTailProj : (ℕ+ →₀ ℚ) →ₗ[ℚ] (ℕ+ →₀ ℚ) where
   toFun v := v - v 1 • Finsupp.single (1 : ℕ+) (1 : ℚ)
   map_add' u v := by
-    simp only [Finsupp.add_apply, add_smul]
+    simp only [add_apply, add_smul]
     abel
   map_smul' c v := by
-    simp only [Finsupp.smul_apply, smul_eq_mul, RingHom.id_apply, smul_sub, smul_smul]
+    simp only [smul_apply, smul_eq_mul, RingHom.id_apply, smul_sub, smul_smul]
 
 /-- Definitional unfolding of `grassmannTailProj`. -/
 theorem grassmannTailProj_def (v : ℕ+ →₀ ℚ) :
@@ -671,13 +673,13 @@ theorem mem_span_single_one_of_ι_mem_grassmannShearGrading {v : ℕ+ →₀ ℚ
       rwa [(CliffordAlgebra.evenOdd_isCompl _).inf_eq_bot, Submodule.mem_bot] at hboth
     have hcon := congrArg
       (CliffordAlgebra.contractLeft (Q := (0 : QuadraticForm ℚ (ℕ+ →₀ ℚ)))
-        (Finsupp.lapply (1 : ℕ+)))
+        (FunLike.evalLinearMap ℚ (ℕ+ →₀ ℚ) (1 : ℕ+)))
       hprod_zero
     rw [CliffordAlgebra.contractLeft_ι_mul, CliffordAlgebra.contractLeft_ι, map_zero] at hcon
-    have hl1 : (Finsupp.lapply (1 : ℕ+) : (ℕ+ →₀ ℚ) →ₗ[ℚ] ℚ)
+    have hl1 : FunLike.evalLinearMap ℚ (ℕ+ →₀ ℚ) (1 : ℕ+)
         (Finsupp.single (1 : ℕ+) (1 : ℚ)) = 1 :=
       Finsupp.single_eq_same
-    have hl_tail : (Finsupp.lapply (1 : ℕ+) : (ℕ+ →₀ ℚ) →ₗ[ℚ] ℚ)
+    have hl_tail : FunLike.evalLinearMap ℚ (ℕ+ →₀ ℚ) (1 : ℕ+)
         (grassmannTailProj v) = 0 :=
       grassmannTailProj_apply_one v
     rw [hl1, hl_tail, one_smul, map_zero, mul_zero, sub_zero,

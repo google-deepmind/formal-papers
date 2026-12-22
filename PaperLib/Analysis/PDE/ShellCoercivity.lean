@@ -44,6 +44,11 @@ $\theta : V \to \mathbb{R}^3$ on an open neighborhood $V \supseteq \overline{\Om
   `ParametricSurface.shellModifiedBendingStrainL`,
   `ParametricSurface.two_smul_shellModifiedBendingStrain`,
   `ParametricSurface.shellStrainBendingNorm_coercive`.
+
+## References
+
+* Trung Hieu Giang, *Existence and uniqueness results for a nonlinear Budiansky-Sanders shell
+  model*, arXiv:2411.17405 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -132,7 +137,7 @@ def shellNormalRotL (hb : IsBounded (Ω : Set ℝ²)) (θ : ℝ² → ℝ³)
   let normComp : (SobolevH10Vec Ω × Wkp0 volume Ω 2 2) →L[ℝ] W1p volume Ω 2 :=
     (Wkp.lowerOrderL 1).comp ((wkp0Submodule volume Ω 2 2).toSubmodule.subtypeL.comp sndL)
   (w1pPartialDerivL β).comp normComp -
-    ∑ σ : Fin 2, (continuousOnClosureMulL hb (hb_mix σ β)).comp (W1p.valueL.comp (tanComp σ))
+    ∑ σ : Fin 2, (continuousOnClosureMulL hb (hb_mix σ β)).comp (W1p.value.comp (tanComp σ))
 
 theorem shellNormalRotL_apply (hb : IsBounded (Ω : Set ℝ²)) (θ : ℝ² → ℝ³)
     (hb_mix : ∀ α β : Fin 2,
@@ -141,7 +146,7 @@ theorem shellNormalRotL_apply (hb : IsBounded (Ω : Set ℝ²)) (θ : ℝ² → 
     shellNormalRotL hb θ hb_mix β η = shellNormalRot hb θ hb_mix η.1 η.2 β := by
   dsimp only [shellNormalRotL, shellNormalRot]
   simp only [sub_apply, sum_apply, ContinuousLinearMap.comp_apply,
-    Submodule.coe_subtypeL, Submodule.coe_subtype, PiLp.proj_apply, W1p.valueL_apply]
+    Submodule.coe_subtypeL, Submodule.coe_subtype, PiLp.proj_apply]
   exact congrArg₂ (· - ·)
     (congrArg (w1pPartialDerivL β) (Wkp.lowerOrderL_apply 1 (η.2 : Wkp volume Ω 2 2))) rfl
 
@@ -200,19 +205,7 @@ theorem shellNormalRotW1p0L_apply (hb : IsBounded (Ω : Set ℝ²)) {V : Set ℝ
 private lemma value_sub_sum_fin2 (u : W1p0 volume Ω 2) (f : Fin 2 → W1p0 volume Ω 2) :
     W1p.value ((u - ∑ σ : Fin 2, f σ : W1p0 volume Ω 2) : W1p volume Ω 2) =
       W1p.value (u : W1p volume Ω 2) - ∑ σ : Fin 2, W1p.value (f σ : W1p volume Ω 2) := by
-  simp only [Fin.sum_univ_two]
-  have h1 : ((u - (f 0 + f 1) : W1p0 volume Ω 2) : W1p volume Ω 2) =
-      (u : W1p volume Ω 2) - ((f 0 : W1p volume Ω 2) + (f 1 : W1p volume Ω 2)) :=
-    (AddSubgroupClass.coe_sub u (f 0 + f 1)).trans
-      (congrArg ((u : W1p volume Ω 2) - ·) (Submodule.coe_add (f 0) (f 1)))
-  calc W1p.value ((u - (f 0 + f 1) : W1p0 volume Ω 2) : W1p volume Ω 2)
-      = W1p.valueL ((u : W1p volume Ω 2) - ((f 0 : W1p volume Ω 2) + (f 1 : W1p volume Ω 2))) :=
-        (W1p.valueL_apply _).symm.trans (congrArg W1p.valueL h1)
-    _ = W1p.value (u : W1p volume Ω 2) -
-          (W1p.value (f 0 : W1p volume Ω 2) + W1p.value (f 1 : W1p volume Ω 2)) :=
-        ((map_sub _ _ _).trans (congrArg (W1p.valueL _ - ·) (map_add _ _ _))).trans
-          (congrArg₂ (· - ·) (W1p.valueL_apply _)
-            (congrArg₂ (· + ·) (W1p.valueL_apply _) (W1p.valueL_apply _)))
+  simp only [Fin.sum_univ_two, AddSubgroupClass.coe_sub, Submodule.coe_add, map_sub, map_add]
 
 @[simp]
 theorem value_shellNormalRotW1p0 (hb : IsBounded (Ω : Set ℝ²)) {V : Set ℝ²} (hV : IsOpen V)
@@ -767,8 +760,7 @@ private lemma shellStrainBending_ker_eqs_w1p0 (hb : IsBounded (Ω : Set ℝ²))
     have hφβ : W1p.value (φ β : W1p volume Ω 2) = 0 :=
       (congrArg (fun ψ : SobolevH10Vec Ω ↦ W1p.value (ψ β : W1p volume Ω 2)) hφ_zero).trans
         ((congrArg W1p.value Submodule.coe_zero).trans
-          ((W1p.valueL_apply (mu := volume) (Omega := Ω) (p := 2) (0 : W1p volume Ω 2)).symm.trans
-            (map_zero (W1p.valueL (mu := volume) (Omega := Ω) (p := 2)))))
+          (map_zero (W1p.value (mu := volume) (Omega := Ω) (p := 2))))
     exact sub_eq_zero.mp ((hφ_val β).symm.trans hφβ)
   exact ⟨heq00, heq11, heq01, heq_rot⟩
 

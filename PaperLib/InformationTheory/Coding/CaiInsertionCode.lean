@@ -56,6 +56,8 @@ axioms.
   1977, ISBN 0-444-85193-3.
 * R. M. Roth, *Introduction to Coding Theory*, Cambridge University Press, 2006,
   `doi:10.1017/cbo9780511808968`, ISBN 0-521-84504-1.
+* Zuo Ye, Xin Liu, Xiande Zhang, Gennian Ge, *Reconstruction of Sequences Distorted by Two
+  Insertions*, arXiv:2302.09798 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -263,7 +265,7 @@ private lemma altWord_cons_true_false_even (a b : Bool) :
     rw [ih]
 
 private def cliqueWord (L : ℕ) (j : Fin L) : List Bool :=
-  List.altWord false true (2 * j.1) ++ [true] ++ List.altWord false true (2 * (L - 1 - j.1))
+  List.altWord false true (2 * j.val) ++ [true] ++ List.altWord false true (2 * (L - 1 - j.val))
 
 private lemma length_cliqueWord {L : ℕ} (j : Fin L) : (cliqueWord L j).length = 2 * L - 1 := by
   have := j.isLt
@@ -272,22 +274,22 @@ private lemma length_cliqueWord {L : ℕ} (j : Fin L) : (cliqueWord L j).length 
 
 private lemma typeAConfusable_cliqueWord {L : ℕ} {j₁ j₂ : Fin L} (hne : j₁ ≠ j₂) :
     List.TypeAConfusable (cliqueWord L j₁) (cliqueWord L j₂) := by
-  have hlt_impl : ∀ {i₁ i₂ : Fin L}, i₁.1 < i₂.1 →
+  have hlt_impl : ∀ {i₁ i₂ : Fin L}, i₁.val < i₂.val →
       List.TypeAConfusable (cliqueWord L i₁) (cliqueWord L i₂) := fun {i₁ i₂} hlt ↦ by
-    let d := i₂.1 - i₁.1
-    have hw1 : cliqueWord L i₁ = List.altWord false true (2 * i₁.1) ++
+    let d := i₂.val - i₁.val
+    have hw1 : cliqueWord L i₁ = List.altWord false true (2 * i₁.val) ++
         List.altWord true false (2 * d) ++
-        ([true] ++ List.altWord false true (2 * (L - 1 - i₂.1))) := by
-      rw [cliqueWord, show L - 1 - i₁.1 = d + (L - 1 - i₂.1) by omega, Nat.mul_add,
+        ([true] ++ List.altWord false true (2 * (L - 1 - i₂.val))) := by
+      rw [cliqueWord, show L - 1 - i₁.val = d + (L - 1 - i₂.val) by omega, Nat.mul_add,
         List.altWord_add]
       simp only [Nat.mul_mod_right, ↓reduceIte]
-      rw [← List.append_assoc, List.append_assoc (List.altWord false true (2 * i₁.1)) [true],
+      rw [← List.append_assoc, List.append_assoc (List.altWord false true (2 * i₁.val)) [true],
         altWord_cons_true_false_even true false d, List.append_assoc, List.append_assoc,
         List.append_assoc]
-    have hw2 : cliqueWord L i₂ = List.altWord false true (2 * i₁.1) ++
+    have hw2 : cliqueWord L i₂ = List.altWord false true (2 * i₁.val) ++
         List.altWord false true (2 * d) ++
-        ([true] ++ List.altWord false true (2 * (L - 1 - i₂.1))) := by
-      rw [cliqueWord, show i₂.1 = i₁.1 + d by omega, Nat.mul_add, List.altWord_add]
+        ([true] ++ List.altWord false true (2 * (L - 1 - i₂.val))) := by
+      rw [cliqueWord, show i₂.val = i₁.val + d by omega, Nat.mul_add, List.altWord_add]
       simp only [Nat.mul_mod_right, ↓reduceIte, List.append_assoc]
     rw [List.typeAConfusable_iff]
     exact ⟨_, _, true, false, 2 * d, by decide, by omega, hw1, hw2⟩
@@ -298,39 +300,40 @@ private lemma cliqueWord_injective (L : ℕ) : Function.Injective (cliqueWord L)
   fun _ _ heq ↦ by_contra fun hne ↦ (typeAConfusable_cliqueWord hne).ne heq
 
 private def cliqueWordFn (L : ℕ) (j : Fin L) : Fin (2 * L - 1) → Bool := fun i ↦
-  (cliqueWord L j)[i.1]'(by rw [length_cliqueWord j]; exact i.isLt)
+  (cliqueWord L j)[i.val]'(by rw [length_cliqueWord j]; exact i.isLt)
 
 private lemma ofFn_cliqueWordFn {L : ℕ} (j : Fin L) :
     List.ofFn (cliqueWordFn L j) = cliqueWord L j :=
   List.ext_getElem (by simp [length_cliqueWord j]) fun i _ _ ↦ by simp [cliqueWordFn]
 
 private def blockOf {n : ℕ} (M : ℕ) (x : Fin n → Bool) (b : Fin (n / M)) : Fin M → Bool :=
-  fun i ↦ x ⟨b.1 * M + i.1, by
+  fun i ↦ x ⟨b.val * M + i.val, by
     have := Nat.div_mul_le_self n M
     have := Nat.mul_le_mul_right M b.isLt
     rw [Nat.succ_mul] at this
     omega⟩
 
 private lemma blockOf_get_div_mod {n M : ℕ} (hM : 0 < M) (x : Fin n → Bool) {m : Fin n}
-    (hm : m.1 < n / M * M) :
-    blockOf M x ⟨m.1 / M, (Nat.div_lt_iff_lt_mul hM).mpr hm⟩ ⟨m.1 % M, Nat.mod_lt _ hM⟩ = x m := by
-  have hm_val : (m.1 / M) * M + m.1 % M = m.1 := by
-    rw [Nat.mul_comm (m.1 / M) M, Nat.div_add_mod]
+    (hm : m.val < n / M * M) :
+    blockOf M x ⟨m.val / M, (Nat.div_lt_iff_lt_mul hM).mpr hm⟩ ⟨m.val % M, Nat.mod_lt _ hM⟩ =
+        x m := by
+  have hm_val : (m.val / M) * M + m.val % M = m.val := by
+    rw [Nat.mul_comm (m.val / M) M, Nat.div_add_mod]
   exact congrArg x (Fin.ext hm_val)
 
 private def replaceBlock {n M : ℕ} (hM : 0 < M) (x : Fin n → Bool) (b₀ : Fin (n / M))
     (u : Fin M → Bool) : Fin n → Bool :=
-  fun m ↦ if m.1 / M = b₀.1 ∧ m.1 < n / M * M then u ⟨m.1 % M, Nat.mod_lt _ hM⟩ else x m
+  fun m ↦ if m.val / M = b₀.val ∧ m.val < n / M * M then u ⟨m.val % M, Nat.mod_lt _ hM⟩ else x m
 
 private lemma blockOf_replaceBlock_self {n M : ℕ} (hM : 0 < M) (x : Fin n → Bool)
     (b₀ : Fin (n / M)) (u : Fin M → Bool) :
     blockOf M (replaceBlock hM x b₀ u) b₀ = u := by
   ext i
-  have hdiv : (b₀.1 * M + i.1) / M = b₀.1 := by
+  have hdiv : (b₀.val * M + i.val) / M = b₀.val := by
     rw [Nat.add_comm, Nat.add_mul_div_right _ _ hM, Nat.div_eq_of_lt i.isLt, zero_add]
-  have hmod : (b₀.1 * M + i.1) % M = i.1 := by
+  have hmod : (b₀.val * M + i.val) % M = i.val := by
     rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt i.isLt]
-  have hlt : b₀.1 * M + i.1 < n / M * M := by
+  have hlt : b₀.val * M + i.val < n / M * M := by
     have := Nat.mul_le_mul_right M b₀.isLt
     rw [Nat.succ_mul] at this
     omega
@@ -340,15 +343,15 @@ private lemma blockOf_replaceBlock_ne {n M : ℕ} (hM : 0 < M) (x : Fin n → Bo
     {b b₀ : Fin (n / M)} (hne : b ≠ b₀) (u : Fin M → Bool) :
     blockOf M (replaceBlock hM x b₀ u) b = blockOf M x b := by
   ext i
-  have hdiv : (b.1 * M + i.1) / M = b.1 := by
+  have hdiv : (b.val * M + i.val) / M = b.val := by
     rw [Nat.add_comm, Nat.add_mul_div_right _ _ hM, Nat.div_eq_of_lt i.isLt, zero_add]
   simp [blockOf, replaceBlock, hdiv, Fin.val_ne_of_ne hne]
 
 private lemma ofFn_split_block {n M b₀ : ℕ} (hb : (b₀ + 1) * M ≤ n) (x : Fin n → Bool) :
-    List.ofFn x = List.ofFn (fun i : Fin (b₀ * M) ↦ x ⟨i.1, by have := i.isLt; nlinarith⟩) ++
-      List.ofFn (fun i : Fin M ↦ x ⟨b₀ * M + i.1, by have := i.isLt; nlinarith⟩) ++
+    List.ofFn x = List.ofFn (fun i : Fin (b₀ * M) ↦ x ⟨i.val, by have := i.isLt; nlinarith⟩) ++
+      List.ofFn (fun i : Fin M ↦ x ⟨b₀ * M + i.val, by have := i.isLt; nlinarith⟩) ++
       List.ofFn (fun i : Fin (n - (b₀ * M + M)) ↦
-        x ⟨b₀ * M + M + i.1, by have := i.isLt; omega⟩) := by
+        x ⟨b₀ * M + M + i.val, by have := i.isLt; omega⟩) := by
   have hb' : b₀ * M + M ≤ n := by nlinarith
   refine List.ext_getElem
     (by simp only [List.length_append, List.length_ofFn]; omega) fun i _ _ ↦ ?_
@@ -384,7 +387,7 @@ private lemma card_goodBlocks_le {n L : ℕ} (hL : 1 ≤ L)
     ⟨b, Finset.mem_filter.mpr ⟨Finset.mem_univ _, j, hb⟩⟩
   let firstIdx x (hx : x ∈ C_good) : Fin k := (hasB x).min' (hneB hx)
   let φ : {p : Fin n → Bool // p ∈ C_good} × Fin L → Fin n → Bool :=
-    fun p ↦ replaceBlock hM_pos p.1.1 (firstIdx p.1.1 p.1.2) (cliqueWordFn L p.2)
+    fun p ↦ replaceBlock hM_pos p.1.val (firstIdx p.1.val p.1.property) (cliqueWordFn L p.2)
   -- Step 2: Show `φ` is injective via Type-A clique avoidance inside `C`.
   have hφ_inj : Function.Injective φ := fun ⟨⟨x₁, hx₁⟩, j₁'⟩ ⟨⟨x₂, hx₂⟩, j₂'⟩ hφ ↦ by
     obtain ⟨j₁, hj₁⟩ := (Finset.mem_filter.mp (Finset.min'_mem _ (hneB hx₁))).2
@@ -393,7 +396,7 @@ private lemma card_goodBlocks_le {n L : ℕ} (hL : 1 ≤ L)
     let b₂ := firstIdx x₂ hx₂
     have hno_lt {xa xb} (hxa : xa ∈ C_good) (hxb : xb ∈ C_good) {ja jb}
         (heq : φ ⟨⟨xa, hxa⟩, ja⟩ = φ ⟨⟨xb, hxb⟩, jb⟩) :
-        ¬ (firstIdx xa hxa).1 < (firstIdx xb hxb).1 := fun hlt ↦ by
+        ¬ (firstIdx xa hxa).val < (firstIdx xb hxb).val := fun hlt ↦ by
       have h1 : blockOf M (φ ⟨⟨xa, hxa⟩, ja⟩) (firstIdx xa hxa) = cliqueWordFn L ja :=
         blockOf_replaceBlock_self hM_pos xa (firstIdx xa hxa) (cliqueWordFn L ja)
       rw [heq] at h1
@@ -413,9 +416,9 @@ private lemma card_goodBlocks_le {n L : ℕ} (hL : 1 ≤ L)
       rw [← hb_eq] at h2
       rw [h1] at h2
       rw [← ofFn_cliqueWordFn j₁', ← ofFn_cliqueWordFn j₂', h2]
-    have hout (m : Fin n) (hm : ¬ (m.1 / M = b₁.1 ∧ m.1 < k * M)) : x₁ m = x₂ m := by
+    have hout (m : Fin n) (hm : ¬ (m.val / M = b₁.val ∧ m.val < k * M)) : x₁ m = x₂ m := by
       have h1 : φ ⟨⟨x₁, hx₁⟩, j₁'⟩ m = x₁ m := by dsimp only [φ, replaceBlock]; split_ifs <;> tauto
-      have hm2 : ¬ (m.1 / M = b₂.1 ∧ m.1 < k * M) := by simpa only [← hb_eq] using hm
+      have hm2 : ¬ (m.val / M = b₂.val ∧ m.val < k * M) := by simpa only [← hb_eq] using hm
       have h2 : φ ⟨⟨x₂, hx₂⟩, j₂'⟩ m = x₂ m := by dsimp only [φ, replaceBlock]; split_ifs <;> tauto
       rw [← h1, ← h2, hφ]
     have hx_eq : x₁ = x₂ := by_contra fun hne_x ↦ by
@@ -423,49 +426,50 @@ private lemma card_goodBlocks_le {n L : ℕ} (hL : 1 ≤ L)
         rintro rfl
         apply hne_x
         ext m
-        by_cases hm : m.1 / M = b₁.1 ∧ m.1 < k * M
-        · have hbm : (⟨m.1 / M, (Nat.div_lt_iff_lt_mul hM_pos).mpr hm.2⟩ : Fin k) = b₁ :=
+        by_cases hm : m.val / M = b₁.val ∧ m.val < k * M
+        · have hbm : (⟨m.val / M, (Nat.div_lt_iff_lt_mul hM_pos).mpr hm.2⟩ : Fin k) = b₁ :=
             Fin.ext hm.1
           rw [← blockOf_get_div_mod hM_pos x₁ hm.2, ← blockOf_get_div_mod hM_pos x₂ hm.2, hbm,
             hj₁, hb_eq, hj₂]
         · exact hout m hm
-      have hb_le : (b₁.1 + 1) * M ≤ n := (Nat.mul_le_mul_right M b₁.isLt).trans hk_mul
-      have hb_le' : b₁.1 * M + M ≤ n := by nlinarith
+      have hb_le : (b₁.val + 1) * M ≤ n := (Nat.mul_le_mul_right M b₁.isLt).trans hk_mul
+      have hb_le' : b₁.val * M + M ≤ n := by nlinarith
       have hseg {m : ℕ} (f : Fin m → Fin n)
-          (hf : ∀ i : Fin m, ¬ ((f i).1 / M = b₁.1 ∧ (f i).1 < k * M)) :
+          (hf : ∀ i : Fin m, ¬ ((f i).val / M = b₁.val ∧ (f i).val < k * M)) :
           List.ofFn (fun i ↦ x₁ (f i)) = List.ofFn (fun i ↦ x₂ (f i)) :=
         List.ext_getElem (by simp) fun i hi _ ↦ by
           simp only [List.getElem_ofFn]
           exact hout _ (hf ⟨i, by simp only [List.length_ofFn] at hi; exact hi⟩)
-      have hpref := hseg (fun i : Fin (b₁.1 * M) ↦ ⟨i.1, by omega⟩) fun i ⟨hdiv, _⟩ ↦ by
+      have hpref := hseg (fun i : Fin (b₁.val * M) ↦ ⟨i.val, by omega⟩) fun i ⟨hdiv, _⟩ ↦ by
         have := (Nat.div_lt_iff_lt_mul hM_pos).mpr i.isLt
         dsimp only at hdiv
         omega
-      have hsuff := hseg (fun i : Fin (n - (b₁.1 * M + M)) ↦ ⟨b₁.1 * M + M + i.1, by omega⟩)
+      have hsuff := hseg (fun i : Fin (n - (b₁.val * M + M)) ↦ ⟨b₁.val * M + M + i.val, by omega⟩)
         fun i ⟨hdiv, _⟩ ↦ by
           have := (Nat.le_div_iff_mul_le hM_pos).mpr
-            (by rw [Nat.succ_mul]; omega : (b₁.1 + 1) * M ≤ b₁.1 * M + M + i.1)
+            (by rw [Nat.succ_mul]; omega : (b₁.val + 1) * M ≤ b₁.val * M + M + i.val)
           dsimp only at hdiv
           omega
       have hcw := typeAConfusable_cliqueWord hjj
       rw [List.typeAConfusable_iff] at hcw
       rcases hcw with ⟨u', v', a', b', k', hab', hk', hu1, hu2⟩
       have hmid₁ :
-          List.ofFn (fun i : Fin M ↦ x₁ ⟨b₁.1 * M + i.1, by have := i.isLt; nlinarith⟩) =
+          List.ofFn (fun i : Fin M ↦ x₁ ⟨b₁.val * M + i.val, by have := i.isLt; nlinarith⟩) =
             cliqueWord L j₁ := by
         change List.ofFn (blockOf M x₁ b₁) = _
         rw [hj₁, ofFn_cliqueWordFn]
       have hmid₂ :
-          List.ofFn (fun i : Fin M ↦ x₂ ⟨b₁.1 * M + i.1, by have := i.isLt; nlinarith⟩) =
+          List.ofFn (fun i : Fin M ↦ x₂ ⟨b₁.val * M + i.val, by have := i.isLt; nlinarith⟩) =
             cliqueWord L j₂ := by
         change List.ofFn (blockOf M x₂ b₁) = _
         rw [hb_eq, hj₂, ofFn_cliqueWordFn]
       have hconf : List.TypeAConfusable (List.ofFn x₁) (List.ofFn x₂) := by
         rw [ofFn_split_block hb_le x₁, ofFn_split_block hb_le x₂, hpref, hsuff, hmid₁, hmid₂,
           List.typeAConfusable_iff]
-        exact ⟨(List.ofFn fun i : Fin (b₁.1 * M) ↦ x₂ ⟨i.1, by have := i.isLt; nlinarith⟩) ++ u',
-          v' ++ (List.ofFn fun i : Fin (n - (b₁.1 * M + M)) ↦
-            x₂ ⟨b₁.1 * M + M + i.1, by have := i.isLt; omega⟩),
+        exact ⟨(List.ofFn fun i : Fin (b₁.val * M) ↦ x₂ ⟨i.val, by
+            have := i.isLt; nlinarith⟩) ++ u',
+          v' ++ (List.ofFn fun i : Fin (n - (b₁.val * M + M)) ↦
+            x₂ ⟨b₁.val * M + M + i.val, by have := i.isLt; omega⟩),
           a', b', k', hab', hk',
           by rw [hu1]; simp [List.append_assoc], by rw [hu2]; simp [List.append_assoc]⟩
       have hcard2 := (List.card_inter_insertionBall_eq_two_iff_typeAConfusable
@@ -514,18 +518,18 @@ private lemma card_badBlocks_le {n : ℕ} (hn : 16 ≤ n) (C : Finset (Fin n →
   let C_bad := C.filter fun x ↦ ¬ ∃ b : Fin k, ∃ j : Fin L, blockOf M x b = cliqueWordFn L j
   let badEmb : {x : Fin n → Bool // x ∈ C_bad} →
       (Fin k → GoodBlocks) × (Fin (n - k * M) → Bool) := fun x ↦
-    (fun b ↦ ⟨blockOf M x.1 b, Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun j heq ↦
-      (Finset.mem_filter.mp x.2).2 ⟨b, j, heq⟩⟩⟩, fun r ↦ x.1 ⟨k * M + r.1, by omega⟩)
+    (fun b ↦ ⟨blockOf M x.val b, Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun j heq ↦
+      (Finset.mem_filter.mp x.property).2 ⟨b, j, heq⟩⟩⟩, fun r ↦ x.val ⟨k * M + r.val, by omega⟩)
   have hbad_inj : Function.Injective badEmb :=
     fun ⟨x₁, _⟩ ⟨x₂, _⟩ h ↦ Subtype.ext <| funext fun m ↦ by
-    by_cases hm : m.1 < k * M
+    by_cases hm : m.val < k * M
     · have h1 := congrFun (congrArg Subtype.val
-        (congrFun (congrArg Prod.fst h) ⟨m.1 / M, (Nat.div_lt_iff_lt_mul hM_pos).mpr hm⟩))
-        ⟨m.1 % M, Nat.mod_lt _ hM_pos⟩
+        (congrFun (congrArg Prod.fst h) ⟨m.val / M, (Nat.div_lt_iff_lt_mul hM_pos).mpr hm⟩))
+        ⟨m.val % M, Nat.mod_lt _ hM_pos⟩
       dsimp only [badEmb] at h1
       rwa [blockOf_get_div_mod hM_pos x₁ hm, blockOf_get_div_mod hM_pos x₂ hm] at h1
-    · have hm_eq : (⟨k * M + (m.1 - k * M), by omega⟩ : Fin n) = m := Fin.ext (by dsimp; omega)
-      have h2 := congrFun (congrArg Prod.snd h) ⟨m.1 - k * M, by omega⟩
+    · have hm_eq : (⟨k * M + (m.val - k * M), by omega⟩ : Fin n) = m := Fin.ext (by dsimp; omega)
+      have h2 := congrFun (congrArg Prod.snd h) ⟨m.val - k * M, by omega⟩
       dsimp only [badEmb] at h2
       rwa [hm_eq] at h2
   have hbad_nat : C_bad.card ≤ (2 ^ M - L) ^ k * 2 ^ (n - k * M) := by

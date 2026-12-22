@@ -175,14 +175,15 @@ def induceComplEmbedding (D : Digraph V) (S : Set V) :
   toFun := Subtype.val
   inj' := Subtype.val_injective
   map_rel_iff' {u v} := by
-    simp only [induce_adj, deleteVertices_adj]; exact ⟨fun h ↦ h.2.2, fun h ↦ ⟨u.2, v.2, h⟩⟩
+    simp only [induce_adj, deleteVertices_adj]; exact ⟨fun h ↦ h.2.2, fun h ↦ ⟨u.property,
+        v.property, h⟩⟩
 
 /-- Definitional unfolding of `Digraph.induceComplEmbedding`. -/
 lemma induceComplEmbedding_def (D : Digraph V) (S : Set V) :
     (D.induceComplEmbedding S : (Sᶜ : Set V) → V) = Subtype.val := rfl
 
 @[simp, grind =] theorem induceComplEmbedding_apply (D : Digraph V) (S : Set V)
-    (u : (Sᶜ : Set V)) : D.induceComplEmbedding S u = u.1 := rfl
+    (u : (Sᶜ : Set V)) : D.induceComplEmbedding S u = u.val := rfl
 
 /-- The arc set of `D.deleteVertices S` is the image of `(D.induce Sᶜ).arcSet` under
 `Prod.map Subtype.val Subtype.val`. -/
@@ -363,10 +364,10 @@ theorem arcCount_add_arcCount_induce_eq (D : Digraph V) (S : Finset V) :
       (fun p hp ↦ (⟨p.1, (mem_product.mp (mem_filter.mp (mem_inter.mp hp).1).1).1⟩,
         ⟨p.2, (mem_product.mp (mem_filter.mp (mem_inter.mp hp).2).1).2⟩))
       (fun p hp ↦ by simp only [mem_inter, mem_filter, Aout] at hp; simpa [induce_adj] using hp.1.2)
-      (fun _ _ _ _ h ↦ Prod.ext (congrArg (fun q ↦ q.1.1) h) (congrArg (fun q ↦ q.2.1) h))
+      (fun _ _ _ _ h ↦ Prod.ext (congrArg (fun q ↦ q.1.val) h) (congrArg (fun q ↦ q.2.val) h))
       (fun q hq ↦ by
-        have hq' : D.Adj q.1.1 q.2.1 := induce_adj.mp (mem_filter.mp hq).2
-        exact ⟨(q.1.1, q.2.1), by simp [Aout, Ain, hq'], rfl⟩)
+        have hq' : D.Adj q.1.val q.2.val := induce_adj.mp (mem_filter.mp hq).2
+        exact ⟨(q.1.val, q.2.val), by simp [Aout, Ain, hq'], rfl⟩)
   rw [Finset.sum_add_distrib, arcCount_eq_card_filter D,
     arcCount_eq_card_filter (D.deleteVertices (S : Set V)),
     ← card_filter_prod_left D S, ← card_filter_prod_right D S, ← hcard_inter]

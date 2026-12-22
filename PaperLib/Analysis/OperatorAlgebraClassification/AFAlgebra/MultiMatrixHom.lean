@@ -201,14 +201,14 @@ private lemma orderedK0OrderHom_eq_of_pi_eq {r₁ r₂ : ℕ} {d₁ : Fin r₁ �
     (OrderAddMonoidIso.symm_apply_apply _ _)
 
 private lemma sum_fin_padZero {S B : ℕ} (h : S ≤ B) (f : Fin B → ℂ) (g : Fin S → ℂ)
-    (hlo : ∀ k : Fin S, f (Fin.castLE h k) = g k) (hhi : ∀ k : Fin B, ¬ k.1 < S → f k = 0) :
+    (hlo : ∀ k : Fin S, f (Fin.castLE h k) = g k) (hhi : ∀ k : Fin B, ¬ k.val < S → f k = 0) :
     ∑ k : Fin B, f k = ∑ k : Fin S, g k := by
-  rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun k : Fin B ↦ k.1 < S),
+  rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun k : Fin B ↦ k.val < S),
     Finset.sum_eq_zero (fun k hk ↦ hhi k (Finset.mem_filter.mp hk).2), add_zero]; symm
   exact Finset.sum_nbij (fun k : Fin S ↦ Fin.castLE h k)
-    (fun k _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, k.2⟩)
+    (fun k _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, k.isLt⟩)
     (fun _ _ _ _ heq ↦ Fin.ext (by simpa using congrArg Fin.val heq))
-    (fun k hk ↦ ⟨⟨k.1, (Finset.mem_filter.mp hk).2⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+    (fun k hk ↦ ⟨⟨k.val, (Finset.mem_filter.mp hk).2⟩, Finset.mem_univ _, Fin.ext rfl⟩)
     (fun k _ ↦ (hlo k).symm)
 
 /-- Upper-left corner embedding $\mathrm{M}_S(\mathbb{C}) \hookrightarrow \mathrm{M}_B(\mathbb{C})$
@@ -216,7 +216,7 @@ for $S \le B$. -/
 def cornerEmbedHom {S B : ℕ} (h : S ≤ B) :
     CStarMatrix (Fin S) (Fin S) ℂ →⋆ₙₐ[ℂ] CStarMatrix (Fin B) (Fin B) ℂ where
   toFun x := ofMatrix <| Matrix.of fun i j ↦
-    if hi : i.1 < S then if hj : j.1 < S then x ⟨i.1, hi⟩ ⟨j.1, hj⟩ else 0 else 0
+    if hi : i.val < S then if hj : j.val < S then x ⟨i.val, hi⟩ ⟨j.val, hj⟩ else 0 else 0
   map_smul' _ _ := by
     ext i j; simp only [ofMatrix_apply, Matrix.of_apply, smul_apply]; split_ifs <;> simp
   map_zero' := by ext i j; simp
@@ -224,21 +224,21 @@ def cornerEmbedHom {S B : ℕ} (h : S ≤ B) :
     ext i j; simp only [ofMatrix_apply, Matrix.of_apply, add_apply]; split_ifs <;> simp
   map_mul' _ _ := by
     ext i j; rw [CStarMatrix.mul_apply]; simp only [ofMatrix_apply, Matrix.of_apply]
-    by_cases hi : i.1 < S <;> by_cases hj : j.1 < S
+    by_cases hi : i.val < S <;> by_cases hj : j.val < S
     · simp only [hi, hj, ↓reduceDIte, CStarMatrix.mul_apply]
-      exact (sum_fin_padZero h _ _ (fun k ↦ by simp [k.2]) (fun k hk ↦ by simp [hk])).symm
+      exact (sum_fin_padZero h _ _ (fun k ↦ by simp [k.isLt]) (fun k hk ↦ by simp [hk])).symm
     · simp only [hi, hj, ↓reduceDIte]
       exact (Finset.sum_eq_zero fun _ _ ↦ by split_ifs <;> simp).symm
     · simp only [hi, ↓reduceDIte]; exact (Finset.sum_eq_zero fun _ _ ↦ by simp).symm
     · simp only [hi, ↓reduceDIte]; exact (Finset.sum_eq_zero fun _ _ ↦ by simp).symm
   map_star' _ := by
     ext i j; simp only [star_apply, ofMatrix_apply, Matrix.of_apply]
-    by_cases hi : i.1 < S <;> by_cases hj : j.1 < S <;> simp [hi, hj]
+    by_cases hi : i.val < S <;> by_cases hj : j.val < S <;> simp [hi, hj]
 
 @[simp] lemma cornerEmbedHom_apply {S B : ℕ} (h : S ≤ B)
     (x : CStarMatrix (Fin S) (Fin S) ℂ) (i j : Fin B) :
     cornerEmbedHom h x i j =
-      if hi : i.1 < S then if hj : j.1 < S then x ⟨i.1, hi⟩ ⟨j.1, hj⟩ else 0 else 0 := rfl
+      if hi : i.val < S then if hj : j.val < S then x ⟨i.val, hi⟩ ⟨j.val, hj⟩ else 0 else 0 := rfl
 
 /-- Single-row non-unital Bratteli $*$-homomorphism $A_c \to \mathrm{M}_B(\mathbb{C})$ when
 $\sum_j \mathrm{row}_j c_j \le B$, embedding `bratteliRowHom` in the upper-left corner. -/
@@ -279,7 +279,7 @@ private lemma trace_flattenRect_bratteliRowNonUnitalHom {r m : ℕ} (row c : Fin
   calc ∑ i : Fin r, ∑ a : Fin B, bratteliRowNonUnitalHom row c hrow (P i i) a a
       = ∑ i : Fin r, ∑ b : Fin (∑ j, row j * c j), bratteliRowHom row c rfl (P i i) b b :=
         Finset.sum_congr rfl fun i _ ↦ sum_fin_padZero hrow _ _
-          (fun a ↦ by simp [bratteliRowNonUnitalHom, a.2])
+          (fun a ↦ by simp [bratteliRowNonUnitalHom, a.isLt])
           (fun a ha ↦ by simp [bratteliRowNonUnitalHom, ha])
     _ = ∑ i : Fin r, ∑ s : (Σ p : (Σ j : Fin m, Fin (row j)), Fin (c p.1)),
           Matrix.blockDiagonal' (fun p : (Σ j : Fin m, Fin (row j)) ↦
@@ -420,7 +420,7 @@ theorem orderedK0_map_eq_of_unitary_conj {A B : Type*} [NonUnitalSemiring A] [St
       map_mul' := fun a b ↦ by
         calc (u : B) * (a * b) * star (u : B)
             = (u : B) * a * (star (u : B) * (u : B)) * b * star (u : B) := by
-              rw [(Unitary.mem_iff.mp u.2).1]; simp only [mul_one, mul_assoc]
+              rw [(Unitary.mem_iff.mp u.property).1]; simp only [mul_one, mul_assoc]
           _ = (u : B) * a * star (u : B) * ((u : B) * b * star (u : B)) := by simp only [mul_assoc]
       map_star' := fun _ ↦ by simp [mul_assoc] }
   let φ' : A →⋆ₙ+* B :=
@@ -915,23 +915,23 @@ $\mathrm{M}_2(\mathbb{C})$ into $\mathrm{M}_4(\mathbb{C})$. -/
 def diagTwoToFourHom :
     CStarMatrix (Fin 2) (Fin 2) ℂ →⋆ₐ[ℂ] CStarMatrix (Fin 4) (Fin 4) ℂ where
   toFun x := ofMatrix <| Matrix.of fun i j ↦
-    if i.1 / 2 = j.1 / 2 then x ⟨i.1 % 2, Nat.mod_lt _ (by decide)⟩
-      ⟨j.1 % 2, Nat.mod_lt _ (by decide)⟩ else 0
+    if i.val / 2 = j.val / 2 then x ⟨i.val % 2, Nat.mod_lt _ (by decide)⟩
+      ⟨j.val % 2, Nat.mod_lt _ (by decide)⟩ else 0
   map_one' := by ext i j; fin_cases i <;> fin_cases j <;> simp [CStarMatrix.one_apply]
   map_mul' _ _ := by
     ext i j; fin_cases i <;> fin_cases j <;>
       simp [CStarMatrix.mul_apply, Fin.sum_univ_four, Fin.sum_univ_two]
   map_zero' := by ext i j; simp
-  map_add' _ _ := by ext i j; by_cases h : i.1 / 2 = j.1 / 2 <;> simp [h]
+  map_add' _ _ := by ext i j; by_cases h : i.val / 2 = j.val / 2 <;> simp [h]
   commutes' _ := by
     ext i j; fin_cases i <;> fin_cases j <;>
       simp [Algebra.algebraMap_eq_smul_one, CStarMatrix.one_apply]
   map_star' _ := by
-    ext i j; by_cases h : i.1 / 2 = j.1 / 2 <;> simp [CStarMatrix.star_apply, h, Ne.symm]
+    ext i j; by_cases h : i.val / 2 = j.val / 2 <;> simp [CStarMatrix.star_apply, h, Ne.symm]
 
 @[simp] lemma diagTwoToFourHom_apply (x : CStarMatrix (Fin 2) (Fin 2) ℂ) (i j : Fin 4) :
-    diagTwoToFourHom x i j = if i.1 / 2 = j.1 / 2 then
-      x ⟨i.1 % 2, Nat.mod_lt _ (by decide)⟩ ⟨j.1 % 2, Nat.mod_lt _ (by decide)⟩ else 0 := rfl
+    diagTwoToFourHom x i j = if i.val / 2 = j.val / 2 then
+      x ⟨i.val % 2, Nat.mod_lt _ (by decide)⟩ ⟨j.val % 2, Nat.mod_lt _ (by decide)⟩ else 0 := rfl
 
 /-- Involutive permutation unitary in $\mathcal{U}(\mathrm{M}_4(\mathbb{C}))$ swapping $1, 2$. -/
 def swapFourUnitary : unitary (CStarMatrix (Fin 4) (Fin 4) ℂ) :=

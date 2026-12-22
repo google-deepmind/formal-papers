@@ -5,6 +5,7 @@ Authors: The PaperLib contributors
 -/
 module
 
+public import PaperLib.Probability.ExtremeValue.TailEquivalence
 public import Mathlib.Analysis.Convolution
 public import Mathlib.MeasureTheory.Group.Convolution
 public import Mathlib.Probability.CDF
@@ -37,7 +38,8 @@ non-increasing (`𝒜`) tail classes, and `γ`-subexponential densities and prob
   `PaperLib.ProbabilityTheory.IsSubexpDensityGamma`,
   `PaperLib.ProbabilityTheory.IsSubexpDensity`,
   `PaperLib.ProbabilityTheory.IsSubexpMeasureGamma`,
-  `PaperLib.ProbabilityTheory.IsSubexpMeasure`, `PaperLib.ProbabilityTheory.expTilt`.
+  `PaperLib.ProbabilityTheory.IsSubexpMeasure` (factored onto
+  `ProbabilityTheory.HasSubexponentialRightTail`), `PaperLib.ProbabilityTheory.expTilt`.
 
 ## Main results
 
@@ -58,6 +60,8 @@ non-increasing (`𝒜`) tail classes, and `γ`-subexponential densities and prob
   `PaperLib.ProbabilityTheory.densityMeasure_conv`.
 * **Long-tailed & insensitivity stability**:
   `PaperLib.ProbabilityTheory.isLongTailedFn_iff`,
+  `PaperLib.ProbabilityTheory.isLongTailedFn_upperTailProb_iff`,
+  `PaperLib.ProbabilityTheory.hasLongRightTail_iff_isLongTailedFn_upperTailProb`,
   `PaperLib.ProbabilityTheory.IsLongTailedGamma.eventually_pos`,
   `PaperLib.ProbabilityTheory.IsLongTailedGamma.const_mul`,
   `PaperLib.ProbabilityTheory.IsLongTailedFn.shift_add`,
@@ -78,6 +82,7 @@ non-increasing (`𝒜`) tail classes, and `γ`-subexponential densities and prob
   `PaperLib.ProbabilityTheory.expMoment_zero`,
   `PaperLib.ProbabilityTheory.expMoment_pos_of_isProbDensity`,
   `PaperLib.ProbabilityTheory.isSubexpDensity_iff`,
+  `PaperLib.ProbabilityTheory.isSubexpMeasure_iff_hasSubexponentialRightTail`,
   `PaperLib.ProbabilityTheory.isSubexpMeasure_iff`,
   `PaperLib.ProbabilityTheory.isProbDensity_expTilt`,
   `PaperLib.ProbabilityTheory.isPosProbDensity_expTilt`,
@@ -107,6 +112,8 @@ non-increasing (`𝒜`) tail classes, and `γ`-subexponential densities and prob
   (`doi:10.1214/ejp.v15-732`).
 * M. Matsui, *Subexponentiality of densities of infinitely divisible distributions*,
   Electron. J. Probab. 28 (2023), 1-29.
+* Muneya Matsui, Toshiro Watanabe, *On convolution closure properties of subexponentiality
+  approaching from densities*, arXiv:2308.16727 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -255,9 +262,8 @@ theorem measurable_upperTailProb (μ : Measure ℝ) : Measurable (upperTailProb 
 
 /-- For a probability measure `μ` on `ℝ`, `upperTailProb μ x = μ.real (Ioi x)`. -/
 theorem upperTailProb_eq_measureReal_Ioi {μ : Measure ℝ} [IsProbabilityMeasure μ] (x : ℝ) :
-    upperTailProb μ x = μ.real (Ioi x) := by
-  rw [upperTailProb_def, cdf_eq_real μ x, ← probReal_univ (μ := μ),
-    ← compl_Iic, measureReal_compl measurableSet_Iic]
+    upperTailProb μ x = μ.real (Ioi x) :=
+  (Measure.measureReal_Ioi_eq_one_sub_cdf μ x).symm
 
 /-- For a probability density `f`, the upper tail probability of `densityMeasure f` at `x` is the
 upper tail integral `∫ t in Ioi x, f t`. -/
@@ -600,6 +606,29 @@ theorem IsLongTailedFn.of_isEquivalent (hβ_meas : Measurable β) (hβ_nn : ∀ 
   refine hcomb.congr' ?_
   filter_upwards [hα.eventually_pos, hα_pos_shift, hβ_pos] with x hαx hαxy _
   field_simp [hαx.ne', hαxy.ne']
+
+/-- For any Borel measure `μ` on `ℝ`, `upperTailProb μ` belongs to `IsLongTailedFn` if and only
+if `cdf μ` satisfies `ProbabilityTheory.IsLongTailed`. -/
+theorem isLongTailedFn_upperTailProb_iff {μ : Measure ℝ} :
+    IsLongTailedFn (upperTailProb μ) ↔ _root_.ProbabilityTheory.IsLongTailed (cdf μ) := by
+  rw [isLongTailedFn_iff, _root_.ProbabilityTheory.isLongTailed_iff]
+  refine ⟨fun ⟨hmeas, hnn, hlim⟩ ↦ ⟨isCdf_cdf μ, ?_, hlim⟩, fun ⟨_, _, hlim⟩ ↦
+    ⟨measurable_upperTailProb μ, upperTailProb_nonneg μ, hlim⟩⟩
+  have hev : ∀ᶠ x in atTop, 0 < upperTailProb μ x :=
+    (isLongTailedFn_iff.mpr ⟨hmeas, hnn, hlim⟩).eventually_pos
+  exact hasInfiniteRightEndpoint_iff.mpr fun x ↦ by
+    rw [← sub_pos]
+    rcases (hev.and (eventually_ge_atTop x)).exists with ⟨y, hy, hxy⟩
+    exact hy.trans_le (antitone_upperTailProb μ hxy)
+
+/-- For a Borel measure `μ` on `ℝ`, `HasLongRightTail μ` holds if and only if `μ` is a
+probability measure with `IsLongTailedFn (upperTailProb μ)`. -/
+theorem hasLongRightTail_iff_isLongTailedFn_upperTailProb {μ : Measure ℝ} :
+    _root_.ProbabilityTheory.HasLongRightTail μ ↔
+      IsProbabilityMeasure μ ∧ IsLongTailedFn (upperTailProb μ) := by
+  rw [_root_.ProbabilityTheory.hasLongRightTail_iff_isLongTailed]
+  exact ⟨fun ⟨hμ, hlt⟩ ↦ ⟨hμ, isLongTailedFn_upperTailProb_iff.mpr hlt⟩,
+    fun ⟨hμ, hlt⟩ ↦ ⟨hμ, isLongTailedFn_upperTailProb_iff.mp hlt⟩⟩
 
 /-- A function `f : ℝ → ℝ` is `α`-*insensitive* (for a scale function `α : ℝ → ℝ`) if `α(x) → ∞`,
 `α(x) < x / 2` eventually, and `sup_{|y| ≤ α(x)} |f(x - y) / f(x) - 1| → 0` as `x → ∞`. -/
@@ -1053,13 +1082,38 @@ theorem isSubexpMeasureGamma_def (γ : ℝ) (μ : Measure ℝ) :
           atTop (𝓝 1) :=
   Iff.rfl
 
-/-- A Borel probability measure `μ` on `ℝ` is *subexponential* (`μ ∈ 𝒮 := 𝒮_0`). -/
+/-- A Borel probability measure `μ` on `ℝ` is *subexponential* (`μ ∈ 𝒮 := 𝒮_0`), factored onto
+`ProbabilityTheory.HasSubexponentialRightTail`. -/
 def IsSubexpMeasure (μ : Measure ℝ) : Prop :=
-  IsSubexpMeasureGamma 0 μ
+  _root_.ProbabilityTheory.HasSubexponentialRightTail μ
+
+/-- Definitional bridge from `IsSubexpMeasure` to `HasSubexponentialRightTail`. -/
+theorem isSubexpMeasure_iff_hasSubexponentialRightTail (μ : Measure ℝ) :
+    IsSubexpMeasure μ ↔ _root_.ProbabilityTheory.HasSubexponentialRightTail μ :=
+  Iff.rfl
 
 theorem isSubexpMeasure_def (μ : Measure ℝ) :
-    IsSubexpMeasure μ ↔ IsSubexpMeasureGamma 0 μ :=
-  Iff.rfl
+    IsSubexpMeasure μ ↔ IsSubexpMeasureGamma 0 μ := by
+  rw [isSubexpMeasure_iff_hasSubexponentialRightTail,
+    _root_.ProbabilityTheory.hasSubexponentialRightTail_iff_tendsto,
+    hasLongRightTail_iff_isLongTailedFn_upperTailProb, isSubexpMeasureGamma_def,
+    ← isLongTailedFn_def]
+  constructor
+  · rintro ⟨⟨hμ, hlt⟩, hconv⟩
+    let _ := hμ
+    refine ⟨hμ, hlt, by simp, ?_⟩
+    have h := hconv.div_const (2 : ℝ)
+    rw [div_self two_ne_zero] at h
+    exact h.congr fun x ↦ by
+      rw [upperTailProb_def, upperTailProb_def, measureExpMoment_zero, mul_one, div_div, mul_comm]
+  · rintro ⟨hμ, hlt, -, hconv⟩
+    let _ := hμ
+    refine ⟨⟨hμ, hlt⟩, ?_⟩
+    rw [measureExpMoment_zero, mul_one] at hconv
+    have h := hconv.const_mul (2 : ℝ)
+    rw [mul_one] at h
+    exact h.congr fun x ↦ by
+      rw [upperTailProb_def, upperTailProb_def, mul_div_assoc', mul_div_mul_left _ _ two_ne_zero]
 
 /-- Characterization of `IsSubexpMeasure μ`: `μ` is a probability measure whose upper tail belongs
 to `ℒ` and satisfies `upperTailProb (μ ∗ μ) x / (2 * upperTailProb μ x) → 1` as `x → ∞`. -/

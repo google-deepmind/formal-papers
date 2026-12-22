@@ -5,24 +5,26 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import PaperLib.Geometry.Manifold.DeRham.SmoothSmallChains
 public import Mathlib.AlgebraicTopology.SimplicialSet.Homotopy
 public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
+public import Mathlib.Geometry.Manifold.Diffeomorph
 public import Mathlib.Topology.Homotopy.TopCat.Basic
 public import Mathlib.Topology.Homotopy.TopCat.ToSSet
+public import TauCeti.AlgebraicTopology.Cohomology.MayerVietoris.Basic
+public import TauCeti.Geometry.Manifold.ContMDiff.Subtype
+public import TauCeti.Geometry.Manifold.SmoothSingular.Homotopy
+public import TauCeti.Geometry.Manifold.SmoothSingular.Subdivision
 import Mathlib.AlgebraicTopology.SimplicialSet.Homology.HomotopyInvariance
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
-import Mathlib.CategoryTheory.Limits.Shapes.Opposites.Products
 import Mathlib.Geometry.Manifold.Algebra.SMul
 import TauCeti.Algebra.Category.ModuleCat.AB
 import TauCeti.Algebra.Homology.ShortComplex.Colimit
 import TauCeti.Algebra.Homology.ShortComplex.Limit
 import TauCeti.AlgebraicTopology.Cohomology.Additivity.Basic
 import TauCeti.AlgebraicTopology.SimplicialSet.Homology.HomotopyInvariance
-import TauCeti.AlgebraicTopology.SimplicialSet.TopAdj
 import TauCeti.AlgebraicTopology.Singular.Additivity
-import TauCeti.AlgebraicTopology.TopologicalSimplex
-import all TauCeti.Geometry.Manifold.ContMDiff.OnSubset
+import TauCeti.CategoryTheory.Subfunctor.Coproduct
+import TauCeti.Geometry.Manifold.SmoothSingular.ChainMap
 
 /-!
 # Smooth Singular Homotopy Invariance, Contractibility, and Additivity
@@ -54,6 +56,11 @@ boundary or corners).
   `Manifold.DeRham.quasiIso_chainComplexMap_smoothSingularSubcomplex_ι_of_disjointUnion`,
   `Manifold.DeRham.quasiIso_cochainComplexMap_smoothSingularSubcomplex_ι_of_disjointUnion`:
   additivity and quasi-isomorphism preservation under pairwise-disjoint open decompositions.
+
+## References
+
+* Alice Petrov, *The Essence of de Rham Cohomology*, arXiv:2411.06296 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -85,9 +92,9 @@ def smoothTopHomotopy {f₀ f₁ : M → N} (hf₀ : ContMDiff I J ∞ f₀)
     (hf₁ : ContMDiff I J ∞ f₁) (F : ℝ × M → N) (hF : ContMDiff (𝓘(ℝ, ℝ).prod I) J ∞ F)
     (h₀ : ∀ x, F (0, x) = f₀ x) (h₁ : ∀ x, F (1, x) = f₁ x) :
     TopCat.Homotopy (TopCat.ofHom ⟨f₀, hf₀.continuous⟩) (TopCat.ofHom ⟨f₁, hf₁.continuous⟩) where
-  toFun p := F (p.1.1, p.2)
+  toFun p := F (p.1.val, p.2)
   continuous_toFun := hF.continuous.comp
-    ((continuous_subtype_val.comp continuous_fst).prodMk continuous_snd)
+    ((continuous_subtypeVal.comp continuous_fst).prodMk continuous_snd)
   map_zero_left x := h₀ x
   map_one_left x := h₁ x
 
@@ -95,165 +102,17 @@ def smoothTopHomotopy {f₀ f₁ : M → N} (hf₀ : ContMDiff I J ∞ f₀)
 lemma smoothTopHomotopy_apply {f₀ f₁ : M → N} (hf₀ : ContMDiff I J ∞ f₀)
     (hf₁ : ContMDiff I J ∞ f₁) (F : ℝ × M → N) (hF : ContMDiff (𝓘(ℝ, ℝ).prod I) J ∞ F)
     (h₀ : ∀ x, F (0, x) = f₀ x) (h₁ : ∀ x, F (1, x) = f₁ x) (t : unitInterval) (x : M) :
-    smoothTopHomotopy hf₀ hf₁ F hF h₀ h₁ (t, x) = F (t.1, x) := by
+    smoothTopHomotopy hf₀ hf₁ F hF h₀ h₁ (t, x) = F (t.val, x) := by
   dsimp only [smoothTopHomotopy]; rfl
-
-/-- Evaluating `SSet.stdSimplex.toSSetObjI` on the canonical `1`-simplex `𝟙 ⦋1⦌` recovers
-`StdSimplex.homeomorphI`. -/
-private lemma homeomorph_toSSetObjI_id (w : StdSimplex ℝ (Fin 2)) :
-    TopCat.I.homeomorph.{w}
-      ((TopCat.I.toSSetObjEquiv (op ⦋1⦌)
-        (SSet.stdSimplex.toSSetObjI.{w}.app (op ⦋1⦌) (SSet.stdSimplex.objEquiv.symm (𝟙 ⦋1⦌)))) w) =
-      StdSimplex.homeomorphI w := by
-  have hun := sSetTopAdj_unit_app_app_down (Δ[1] : SSet.{w}) (op ⦋1⦌)
-    (SSet.stdSimplex.objEquiv.symm (𝟙 ⦋1⦌))
-  have hyon : SSet.yonedaEquiv.symm (SSet.stdSimplex.objEquiv.symm (𝟙 ⦋1⦌)) =
-      𝟙 (Δ[1] : SSet.{w}) := by
-    apply SSet.yonedaEquiv.injective
-    simp
-  have h1 : ((sSetTopAdj.{w}.unit.app Δ[1]).app (op ⦋1⦌)
-      (SSet.stdSimplex.objEquiv.symm (𝟙 ⦋1⦌))).down = SSet.toTopSimplex.inv.app ⦋1⦌ := by
-    refine hun.trans ?_
-    have hmap : SSet.toTop.map (SSet.yonedaEquiv.symm (SSet.stdSimplex.objEquiv.symm (𝟙 ⦋1⦌))) =
-        𝟙 (SSet.toTop.obj Δ[1]) := by
-      rw [hyon, CategoryTheory.Functor.map_id]
-    change SSet.toTopSimplex.inv.app ⦋1⦌ ≫
-      SSet.toTop.map (SSet.yonedaEquiv.symm (SSet.stdSimplex.objEquiv.symm (𝟙 ⦋1⦌))) = _
-    rw [hmap]
-    exact Category.comp_id (SSet.toTopSimplex.inv.app ⦋1⦌)
-  have h2 : (SSet.stdSimplex.toSSetObjI.{w}.app (op ⦋1⦌)
-      (SSet.stdSimplex.objEquiv.symm (𝟙 ⦋1⦌))).down =
-      SSet.toTopSimplex.inv.app ⦋1⦌ ≫ SSet.stdSimplex.toTopObjIsoI.hom := by
-    rw [SSet.stdSimplex.toSSetObjI, Adjunction.homEquiv_unit]
-    change ((sSetTopAdj.{w}.unit.app Δ[1]).app (op ⦋1⦌)
-        (SSet.stdSimplex.objEquiv.symm (𝟙 ⦋1⦌))).down ≫
-      SSet.stdSimplex.toTopObjIsoI.hom = _
-    rw [h1]
-  have h3 : (TopCat.I.toSSetObjEquiv (op ⦋1⦌)
-      (SSet.stdSimplex.toSSetObjI.{w}.app (op ⦋1⦌) (SSet.stdSimplex.objEquiv.symm (𝟙 ⦋1⦌)))) w =
-      (SSet.toTopSimplex.inv.app ⦋1⦌ ≫ SSet.stdSimplex.toTopObjIsoI.hom) (ULift.up w) :=
-    congrArg (fun f : SimplexCategory.toTop.{w}.obj ⦋1⦌ ⟶ TopCat.I.{w} ↦ f (ULift.up w)) h2
-  rw [h3]
-  change TopCat.I.homeomorph.{w}
-    (SSet.stdSimplex.toTopObjIsoI.{w}.hom (SSet.toTopSimplex.{w}.inv.app ⦋1⦌ (ULift.up w))) = _
-  simp only [SSet.stdSimplex.toTopObjIsoI, TopCat.isoOfHomeo_hom, SimplexCategory.toTopHomeo,
-    TopCat.stdSimplexHomeomorphI]
-  change TopCat.I.homeomorph.{w}
-    (Homeomorph.ulift.{w, 0}.symm (StdSimplex.homeomorphI
-      (Homeomorph.ulift.{w, 0} ((SSet.toTopSimplex.{w}.inv.app ⦋1⦌ ≫
-        SSet.toTopSimplex.{w}.hom.app ⦋1⦌) (ULift.up w))))) = _
-  rw [Iso.inv_hom_id_app]
-  rfl
-
-/-- Naturality of a morphism of simplicial sets evaluated on a simplex (parametrized by a generic
-`φ` to keep typechecking independent of the definition of `φ`). -/
-private lemma sset_hom_naturality_apply {X Y : SSet.{w}} (φ : X ⟶ Y) {m n : SimplexCategory}
-    (θ : m ⟶ n) (x : X.obj (op n)) :
-    φ.app (op m) (X.map θ.op x) = Y.map θ.op (φ.app (op n) x) :=
-  NatTrans.naturality_apply φ θ.op x
-
-/-- Evaluating `SSet.stdSimplex.toSSetObjI` on a `p`-simplex `α` of `Δ[1]` yields the first
-coordinate of the ambient affine map `simplexMapAmbient`. -/
-private lemma homeomorph_toSSetObjI_apply_coe {p : ℕ}
-    (α : (Δ[1] : SSet.{w}).obj (op ⦋p⦌)) (x : fullSimplex p) :
-    (TopCat.I.homeomorph.{w} ((TopCat.I.toSSetObjEquiv (op ⦋p⦌)
-        (SSet.stdSimplex.toSSetObjI.{w}.app (op ⦋p⦌) α))
-      (fullSimplexEquivStdSimplex p x)) : ℝ) =
-      simplexMapAmbient (SSet.stdSimplex.objEquiv α).toOrderHom x.val 0 := by
-  let θ : ⦋p⦌ ⟶ ⦋1⦌ := SSet.stdSimplex.objEquiv α
-  let z : StdSimplex ℝ (Fin (p + 1)) := fullSimplexEquivStdSimplex p x
-  have hα : α = (Δ[1] : SSet.{w}).map θ.op (SSet.stdSimplex.objEquiv.symm (𝟙 ⦋1⦌)) := by
-    rw [SSet.stdSimplex.map_objEquiv_symm]
-    change α = SSet.stdSimplex.objEquiv.symm (θ ≫ 𝟙 ⦋1⦌)
-    rw [Category.comp_id]
-    exact (SSet.stdSimplex.objEquiv.symm_apply_apply α).symm
-  have hnat := sset_hom_naturality_apply SSet.stdSimplex.toSSetObjI.{w} θ
-    (SSet.stdSimplex.objEquiv.symm (𝟙 ⦋1⦌))
-  have h1 : (TopCat.I.toSSetObjEquiv (op ⦋p⦌) (SSet.stdSimplex.toSSetObjI.{w}.app (op ⦋p⦌) α)) z =
-      (TopCat.I.toSSetObjEquiv (op ⦋1⦌)
-        (SSet.stdSimplex.toSSetObjI.{w}.app (op ⦋1⦌) (SSet.stdSimplex.objEquiv.symm (𝟙 ⦋1⦌))))
-        (StdSimplex.map θ.toOrderHom z) := by
-    rw [hα, hnat]
-    exact TopCat.toSSetObjEquiv_naturality_apply θ _ z
-  have h2 : TopCat.I.homeomorph.{w}
-      ((TopCat.I.toSSetObjEquiv (op ⦋p⦌) (SSet.stdSimplex.toSSetObjI.{w}.app (op ⦋p⦌) α)) z) =
-      StdSimplex.homeomorphI (StdSimplex.map θ.toOrderHom z) :=
-    (congrArg TopCat.I.homeomorph.{w} h1).trans (homeomorph_toSSetObjI_id _)
-  have h3 : (TopCat.I.homeomorph.{w} ((TopCat.I.toSSetObjEquiv (op ⦋p⦌)
-      (SSet.stdSimplex.toSSetObjI.{w}.app (op ⦋p⦌) α)) z) : ℝ) =
-      (StdSimplex.map θ.toOrderHom z).weights 1 :=
-    (congrArg Subtype.val h2).trans (StdSimplex.homeomorphI_apply_coe _)
-  have h4 : ((fullSimplexEquivStdSimplex 1).symm (StdSimplex.map θ.toOrderHom z)).val 0 =
-      (StdSimplex.map θ.toOrderHom z).weights 1 :=
-    fullSimplexEquivStdSimplex_symm_apply (StdSimplex.map θ.toOrderHom z) 0
-  have h5 : (simplexMapAmbient θ.toOrderHom x.val) 0 =
-      ((fullSimplexEquivStdSimplex 1).symm (StdSimplex.map θ.toOrderHom z)).val 0 :=
-    congrArg (fun v : EuclideanSpace ℝ (Fin 1) ↦ v 0) (simplexMapAmbient_coe θ.toOrderHom x)
-  exact h3.trans (h4.symm.trans h5.symm)
 
 /-- A `C^∞` homotopy `F : ℝ × M → N` induces a simplicial homotopy between the smooth singular
 subcomplex maps of `F (0, ·)` and `F (1, ·)`, obtained by restricting `TopCat.Homotopy.toSSet`. -/
 def smoothSingularHomotopy {f₀ f₁ : M → N} (hf₀ : ContMDiff I J ∞ f₀)
     (hf₁ : ContMDiff I J ∞ f₁) (F : ℝ × M → N) (hF : ContMDiff (𝓘(ℝ, ℝ).prod I) J ∞ F)
     (h₀ : ∀ x, F (0, x) = f₀ x) (h₁ : ∀ x, F (1, x) = f₁ x) :
-    SSet.Homotopy (smoothSingularSubcomplexMap f₀ hf₀) (smoothSingularSubcomplexMap f₁ hf₁) := by
-  let H := smoothTopHomotopy hf₀ hf₁ F hF h₀ h₁
-  let hLift : ((smoothSingularSubcomplex I M : SSet.{w}) ⊗ Δ[1]) ⟶
-      (smoothSingularSubcomplex J N : SSet.{w}) :=
-    SSet.Subcomplex.lift (((smoothSingularSubcomplex I M).ι ▷ Δ[1]) ≫ H.toSSet.h) (by
-      rintro ⟨⟨p⟩⟩ _ ⟨⟨σ, α⟩, rfl⟩
-      rw [mem_smoothSingularSubcomplex_iff]
-      intro x
-      have hσ := (mem_smoothSingularSubcomplex_iff σ.1).mp σ.2
-      obtain ⟨U, hU, g, hg, hgf⟩ := hσ x
-      let tAff : EuclideanSpace ℝ (Fin p) → ℝ :=
-        fun u ↦ simplexMapAmbient (SSet.stdSimplex.objEquiv α).toOrderHom u 0
-      have htAff : ContDiff ℝ ∞ tAff :=
-        (EuclideanSpace.proj (0 : Fin 1)).contDiff.comp (simplexMapAmbient _).contDiff
-      refine ⟨U, hU, fun u ↦ F (tAff u, g u),
-        hF.comp_contMDiffOn (htAff.contMDiff.contMDiffOn.prodMk hg), fun y hy ↦ ?_⟩
-      have hσy : g y = (TopCat.of M).toSSetObjEquiv (op ⦋p⦌) σ.1
-          (fullSimplexEquivStdSimplex p y) := hgf y hy
-      have hty : tAff y = (TopCat.I.homeomorph.{w} ((TopCat.I.toSSetObjEquiv (op ⦋p⦌)
-          (SSet.stdSimplex.toSSetObjI.{w}.app (op ⦋p⦌) α))
-          (fullSimplexEquivStdSimplex p y)) : ℝ) :=
-        (homeomorph_toSSetObjI_apply_coe α y).symm
-      dsimp only
-      rw [hσy, hty]
-      change F _ =
-        ((TopCat.of N).toSSetObjEquiv (op ⦋p⦌)
-          ((TopCat.toSSet.map H.h).app (op ⦋p⦌)
-            ((CategoryTheory.Functor.LaxMonoidal.μ TopCat.toSSet (TopCat.of M) TopCat.I).app
-              (op ⦋p⦌) ⟨σ.1, SSet.stdSimplex.toSSetObjI.app (op ⦋p⦌) α⟩)))
-          (fullSimplexEquivStdSimplex p y)
-      have hμ := TauCeti.TopCat.simplexMap_μ_apply σ.1
-        (SSet.stdSimplex.toSSetObjI.app (op ⦋p⦌) α)
-        (ULift.up (fullSimplexEquivStdSimplex p y))
-      have happ := TauCeti.TopCat.simplexMap_app H.h
-        ((CategoryTheory.Functor.LaxMonoidal.μ TopCat.toSSet (TopCat.of M) TopCat.I).app (op ⦋p⦌)
-          ⟨σ.1, SSet.stdSimplex.toSSetObjI.app (op ⦋p⦌) α⟩)
-      have hval := congrArg (fun f : C(SimplexCategory.toTop.{w}.obj ⦋p⦌, TopCat.of N) ↦
-        f (ULift.up (fullSimplexEquivStdSimplex p y))) happ
-      change _ = H.h.hom
-        ((TauCeti.TopCat.simplexMap
-          ((CategoryTheory.Functor.LaxMonoidal.μ TopCat.toSSet (TopCat.of M) TopCat.I).app (op ⦋p⦌)
-            ⟨σ.1, SSet.stdSimplex.toSSetObjI.app (op ⦋p⦌) α⟩))
-          (ULift.up (fullSimplexEquivStdSimplex p y))) at hval
-      rw [hμ] at hval
-      exact hval.symm)
-  refine SSet.Homotopy.mk' hLift ?_ ?_
-  · rw [← cancel_mono (smoothSingularSubcomplex J N).ι, Category.assoc]
-    have hl : hLift ≫ (smoothSingularSubcomplex J N).ι =
-        ((smoothSingularSubcomplex I M).ι ▷ Δ[1]) ≫ H.toSSet.h :=
-      SSet.Subcomplex.lift_ι _ _
-    rw [hl, ← Category.assoc, SSet.ι₀_comp, Category.assoc, H.toSSet.h₀,
-      smoothSingularSubcomplexMap_ι]
-  · rw [← cancel_mono (smoothSingularSubcomplex J N).ι, Category.assoc]
-    have hl : hLift ≫ (smoothSingularSubcomplex J N).ι =
-        ((smoothSingularSubcomplex I M).ι ▷ Δ[1]) ≫ H.toSSet.h :=
-      SSet.Subcomplex.lift_ι _ _
-    rw [hl, ← Category.assoc, SSet.ι₁_comp, Category.assoc, H.toSSet.h₁,
-      smoothSingularSubcomplexMap_ι]
+    SSet.Homotopy (smoothSingularSubcomplexMap f₀ hf₀) (smoothSingularSubcomplexMap f₁ hf₁) :=
+  TauCeti.smoothSingularSubcomplexHomotopy hf₀ hf₁ (smoothTopHomotopy hf₀ hf₁ F hF h₀ h₁) hF
+    fun _ ↦ rfl
 
 @[reassoc (attr := simp)]
 lemma smoothSingularHomotopy_h_ι {f₀ f₁ : M → N} (hf₀ : ContMDiff I J ∞ f₀)
@@ -261,9 +120,9 @@ lemma smoothSingularHomotopy_h_ι {f₀ f₁ : M → N} (hf₀ : ContMDiff I J �
     (h₀ : ∀ x, F (0, x) = f₀ x) (h₁ : ∀ x, F (1, x) = f₁ x) :
     (smoothSingularHomotopy hf₀ hf₁ F hF h₀ h₁).h ≫ (smoothSingularSubcomplex J N).ι =
       ((smoothSingularSubcomplex I M).ι ▷ Δ[1]) ≫
-        (smoothTopHomotopy hf₀ hf₁ F hF h₀ h₁).toSSet.h := by
-  dsimp only [smoothSingularHomotopy, SSet.Homotopy.mk']
-  exact SSet.Subcomplex.lift_ι _ _
+        (smoothTopHomotopy hf₀ hf₁ F hF h₀ h₁).toSSet.h :=
+  TauCeti.smoothSingularSubcomplexHomotopy_h_ι hf₀ hf₁ (smoothTopHomotopy hf₀ hf₁ F hF h₀ h₁) hF
+    fun _ ↦ rfl
 
 /-- The prism chain homotopy on smooth singular chains induced by a `C^∞` homotopy
 `F : ℝ × M → N`. -/
@@ -333,14 +192,11 @@ theorem quasiIso_chainComplexMap_smoothSingularSubcomplex_ι_of_smoothContractib
   let rTop : TopCat.of M ⟶ P := TopCat.ofHom (ContinuousMap.const (TopCat.of M) PUnit.unit)
   have hirTop : iTop ≫ rTop = 𝟙 P := by ext x
   let iSmooth : TopCat.toSSet.obj P ⟶ (smoothSingularSubcomplex I M : SSet.{w}) :=
-    SSet.Subcomplex.lift (TopCat.toSSet.map iTop) (by
-      rintro k _ ⟨σ, rfl⟩
-      rw [mem_smoothSingularSubcomplex_iff]
-      exact contMDiffOnSubset_const I ∞ x₀)
+    TauCeti.constToSmoothSingularSubcomplex I P x₀
   let rSmooth : (smoothSingularSubcomplex I M : SSet.{w}) ⟶ TopCat.toSSet.obj P :=
     (smoothSingularSubcomplex I M).ι ≫ TopCat.toSSet.map rTop
   have hiSmooth_ι : iSmooth ≫ (smoothSingularSubcomplex I M).ι = TopCat.toSSet.map iTop :=
-    SSet.Subcomplex.lift_ι _ _
+    TauCeti.constToSmoothSingularSubcomplex_ι P x₀
   have hirSmooth : iSmooth ≫ rSmooth = 𝟙 (TopCat.toSSet.obj P) := by
     rw [show rSmooth = (smoothSingularSubcomplex I M).ι ≫ TopCat.toSSet.map rTop from rfl,
       ← Category.assoc, hiSmooth_ι, ← CategoryTheory.Functor.map_comp, hirTop,
@@ -396,14 +252,11 @@ theorem quasiIso_cochainComplexMap_smoothSingularSubcomplex_ι_of_smoothContract
   let rTop : TopCat.of M ⟶ P := TopCat.ofHom (ContinuousMap.const (TopCat.of M) PUnit.unit)
   have hirTop : iTop ≫ rTop = 𝟙 P := by ext x
   let iSmooth : TopCat.toSSet.obj P ⟶ (smoothSingularSubcomplex I M : SSet.{w}) :=
-    SSet.Subcomplex.lift (TopCat.toSSet.map iTop) (by
-      rintro k _ ⟨σ, rfl⟩
-      rw [mem_smoothSingularSubcomplex_iff]
-      exact contMDiffOnSubset_const I ∞ x₀)
+    TauCeti.constToSmoothSingularSubcomplex I P x₀
   let rSmooth : (smoothSingularSubcomplex I M : SSet.{w}) ⟶ TopCat.toSSet.obj P :=
     (smoothSingularSubcomplex I M).ι ≫ TopCat.toSSet.map rTop
   have hiSmooth_ι : iSmooth ≫ (smoothSingularSubcomplex I M).ι = TopCat.toSSet.map iTop :=
-    SSet.Subcomplex.lift_ι _ _
+    TauCeti.constToSmoothSingularSubcomplex_ι P x₀
   have hirSmooth : iSmooth ≫ rSmooth = 𝟙 (TopCat.toSSet.obj P) := by
     rw [show rSmooth = (smoothSingularSubcomplex I M).ι ≫ TopCat.toSSet.map rTop from rfl,
       ← Category.assoc, hiSmooth_ι, ← CategoryTheory.Functor.map_comp, hirTop,
@@ -471,9 +324,9 @@ private lemma exists_smooth_contraction_of_relativelyConvex {V : Opens H}
     ∃ F : ℝ × ↥V → ↥V, ContMDiff (𝓘(ℝ, ℝ).prod I) I ∞ F ∧
       (∀ y, F (0, y) = x₀) ∧ (∀ y, F (1, y) = y) := by
   let G : ℝ × ↥V → E := fun p ↦
-    (1 - Real.smoothTransition p.1) • I x₀.1 + Real.smoothTransition p.1 • I p.2.1
+    (1 - Real.smoothTransition p.1) • I x₀.val + Real.smoothTransition p.1 • I p.2.val
   have hG_mem : ∀ p : ℝ × ↥V, G p ∈ I '' (V : Set H) := fun p ↦
-    hV ⟨x₀.1, x₀.2, rfl⟩ ⟨p.2.1, p.2.2, rfl⟩
+    hV ⟨x₀.val, x₀.property, rfl⟩ ⟨p.2.val, p.2.property, rfl⟩
       (sub_nonneg.2 (Real.smoothTransition.le_one p.1))
       (Real.smoothTransition.nonneg p.1) (sub_add_cancel _ _)
   have hG_V : ∀ p : ℝ × ↥V, I.symm (G p) ∈ V := fun p ↦ by
@@ -487,8 +340,8 @@ private lemma exists_smooth_contraction_of_relativelyConvex {V : Opens H}
     have h1χ : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) ∞
         (fun p : ℝ × ↥V ↦ 1 - Real.smoothTransition p.1) :=
       (contDiff_const.sub Real.smoothTransition.contDiff).contMDiff.comp contMDiff_fst
-    have hI : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, E) ∞ (fun p : ℝ × ↥V ↦ I p.2.1) :=
-      I.contMDiff.comp (contMDiff_subtype_val.comp contMDiff_snd)
+    have hI : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, E) ∞ (fun p : ℝ × ↥V ↦ I p.2.val) :=
+      I.contMDiff.comp (contMDiff_subtypeVal.comp contMDiff_snd)
     exact (h1χ.smul contMDiff_const).add (hχ.smul hI)
   have hF_smooth : ContMDiff (𝓘(ℝ, ℝ).prod I) I ∞ F :=
     (TauCeti.ContMDiff.subtypeVal_comp_iff V F).mp <|
@@ -496,9 +349,11 @@ private lemma exists_smooth_contraction_of_relativelyConvex {V : Opens H}
         obtain ⟨z, -, hIz⟩ := hG_mem p
         exact ⟨z, hIz⟩
   refine ⟨F, hF_smooth, fun y ↦ Subtype.ext ?_, fun y ↦ Subtype.ext ?_⟩
-  · change I.symm ((1 - Real.smoothTransition 0) • I x₀.1 + Real.smoothTransition 0 • I y.1) = x₀.1
+  · change I.symm ((1 - Real.smoothTransition 0) • I x₀.val +
+      Real.smoothTransition 0 • I y.val) = x₀.val
     simp [I.left_inv]
-  · change I.symm ((1 - Real.smoothTransition 1) • I x₀.1 + Real.smoothTransition 1 • I y.1) = y.1
+  · change I.symm ((1 - Real.smoothTransition 1) • I x₀.val +
+      Real.smoothTransition 1 • I y.val) = y.val
     simp [I.left_inv]
 
 /-- Any manifold diffeomorphic to a relatively convex open subset of `H` satisfies the chain
@@ -517,7 +372,7 @@ theorem quasiIso_chainComplexMap_smoothSingularSubcomplex_ι_of_diffeomorph_rela
     exact quasiIso_chainComplexMap_smoothSingularSubcomplex_ι_of_smoothContractible R x₀ F hF
       (fun x ↦ by simp [F, hFV₀]) (fun x ↦ by simp [F, hFV₁])
   · have : IsEmpty M := not_nonempty_iff.mp hne
-    exact quasiIso_chainComplexMap_smoothSingularSubcomplex_ι_of_isEmpty R I M
+    exact TauCeti.quasiIso_chainComplexMap_smoothSingularSubcomplex_ι_of_subsingleton R
 
 /-- Any manifold diffeomorphic to a relatively convex open subset of `H` satisfies the cochain
 quasi-isomorphism (with completely independent universes for `E`, `H`, and `M`). -/
@@ -537,7 +392,13 @@ theorem quasiIso_cochainComplexMap_smoothSingularSubcomplex_ι_of_diffeomorph_re
     exact quasiIso_cochainComplexMap_smoothSingularSubcomplex_ι_of_smoothContractible R k A x₀ F hF
       (fun x ↦ by simp [F, hFV₀]) (fun x ↦ by simp [F, hFV₁])
   · have : IsEmpty M := not_nonempty_iff.mp hne
-    exact quasiIso_cochainComplexMap_smoothSingularSubcomplex_ι_of_isEmpty R k A I M
+    have : IsIso (SSet.chainComplexMap (smoothSingularSubcomplex I M).ι R) :=
+      ((SSet.chainComplexFunctor.{w} C).obj R).map_isIso (smoothSingularSubcomplex I M).ι
+    have : IsIso (SSet.cochainComplexMap (R := R) (k := k) (M := A)
+        (smoothSingularSubcomplex I M).ι) :=
+      (TauCeti.ChainComplex.linearYonedaFunctor (α := ℕ) k A).map_isIso
+        (SSet.chainComplexMap (smoothSingularSubcomplex I M).ι R).op
+    infer_instance
 
 end RelativelyConvex
 
@@ -624,64 +485,14 @@ private lemma exists_range_subset_of_disjointUnion {X : Type*} [TopologicalSpace
     exact isOpen_iUnion fun j ↦ isOpen_iUnion fun _ ↦ (U j).isOpen.preimage f.continuous
   have huniv : f ⁻¹' (U i : Set M) = Set.univ :=
     (isClopen_iff.mp ⟨hclosed, hopen⟩).resolve_left
-      (Set.nonempty_iff_ne_empty.mp ⟨x₀, hi⟩)
+      (Set.ne_empty_iff_nonempty.mpr ⟨x₀, hi⟩)
   rintro _ ⟨x, rfl⟩
   exact Set.mem_preimage.mp (huniv.symm ▸ Set.mem_univ x)
-
-private lemma smoothSingularSubcomplexMap_subtypeVal_app_bijective {ι : Type w} (U : ι → Opens M)
-    (hU : Pairwise (Disjoint on U)) (htop : ⨆ i, U i = ⊤) (n : SimplexCategoryᵒᵖ) :
-    Function.Bijective (fun p : Σ i, (smoothSingularSubcomplex I ↥(U i) : SSet.{w}).obj n ↦
-      (smoothSingularSubcomplexMap (I := I) (J := I) (Subtype.val : U p.1 → M)
-        contMDiff_subtype_val).app n p.2) := by
-  constructor
-  · rintro ⟨i, σ⟩ ⟨j, τ⟩ h
-    have hev : ∀ z, ((TopCat.of ↥(U i)).toSSetObjEquiv n σ.1 z : M) =
-        ((TopCat.of ↥(U j)).toSSetObjEquiv n τ.1 z : M) := fun z ↦ by
-      have h1 := ConcreteCategory.congr_hom (NatTrans.congr_app
-        (smoothSingularSubcomplexMap_ι (I := I) (J := I) (M := ↥(U i)) (N := M)
-          (φ := Subtype.val) contMDiff_subtype_val) n) σ
-      have h2 := ConcreteCategory.congr_hom (NatTrans.congr_app
-        (smoothSingularSubcomplexMap_ι (I := I) (J := I) (M := ↥(U j)) (N := M)
-          (φ := Subtype.val) contMDiff_subtype_val) n) τ
-      have h12 : ((TopCat.toSSet.map (TopCat.ofHom ⟨Subtype.val, continuous_subtype_val⟩)).app n
-          σ.1) = ((TopCat.toSSet.map (TopCat.ofHom ⟨Subtype.val, continuous_subtype_val⟩)).app n
-          τ.1) := by
-        calc _ = ((smoothSingularSubcomplexMap (I := I) (J := I) (Subtype.val : U i → M)
-              contMDiff_subtype_val ≫ (smoothSingularSubcomplex I M).ι).app n σ) := h1.symm
-          _ = ((smoothSingularSubcomplexMap (I := I) (J := I) (Subtype.val : U j → M)
-              contMDiff_subtype_val ≫ (smoothSingularSubcomplex I M).ι).app n τ) :=
-            congrArg ((smoothSingularSubcomplex I M).ι.app n) h
-          _ = _ := h2
-      have h3 := congrArg (fun s ↦ ((TopCat.of M).toSSetObjEquiv n s) z) h12
-      exact h3
-    have hij : i = j := by
-      by_contra hne
-      let z₀ : StdSimplex ℝ (Fin (n.unop.len + 1)) := StdSimplex.single 0
-      have hi : ((TopCat.of ↥(U i)).toSSetObjEquiv n σ.1 z₀ : M) ∈ U i :=
-        ((TopCat.of ↥(U i)).toSSetObjEquiv n σ.1 z₀).2
-      have hj : ((TopCat.of ↥(U i)).toSSetObjEquiv n σ.1 z₀ : M) ∈ U j :=
-        (hev z₀).symm ▸ ((TopCat.of ↥(U j)).toSSetObjEquiv n τ.1 z₀).2
-      have hbot : ((TopCat.of ↥(U i)).toSSetObjEquiv n σ.1 z₀ : M) ∈ (U i ⊓ U j : Opens M) :=
-        ⟨hi, hj⟩
-      rw [(hU hne).eq_bot] at hbot
-      exact hbot
-    subst hij
-    refine Sigma.ext rfl (heq_of_eq ?_)
-    have : Mono (smoothSingularSubcomplexMap (I := I) (J := I) (Subtype.val : U i → M)
-        contMDiff_subtype_val) :=
-      mono_smoothSingularSubcomplexMap_of_injective contMDiff_subtype_val Subtype.val_injective
-    have : Mono ((smoothSingularSubcomplexMap (I := I) (J := I) (Subtype.val : U i → M)
-        contMDiff_subtype_val).app n) := inferInstance
-    exact (CategoryTheory.mono_iff_injective _).mp this h
-  · intro σ
-    obtain ⟨i, hi⟩ := exists_range_subset_of_disjointUnion U hU htop
-      ((TopCat.of M).toSSetObjEquiv n σ.1)
-    exact ⟨⟨i, smoothToOpensCodRestrict (U i) σ hi⟩, smoothToOpensCodRestrict_coe (U i) σ hi⟩
 
 private lemma toSSet_map_subtypeVal_app_bijective {ι : Type w} (U : ι → Opens M)
     (hU : Pairwise (Disjoint on U)) (htop : ⨆ i, U i = ⊤) (n : SimplexCategoryᵒᵖ) :
     Function.Bijective (fun p : Σ i, (TopCat.toSSet.obj (TopCat.of ↥(U i))).obj n ↦
-      (TopCat.toSSet.map (TopCat.ofHom ⟨(Subtype.val : U p.1 → M), continuous_subtype_val⟩)).app n
+      (TopCat.toSSet.map (TopCat.ofHom ⟨(Subtype.val : U p.1 → M), continuous_subtypeVal⟩)).app n
         p.2) := by
   constructor
   · rintro ⟨i, σ⟩ ⟨j, τ⟩ h
@@ -692,9 +503,9 @@ private lemma toSSet_map_subtypeVal_app_bijective {ι : Type w} (U : ι → Open
       by_contra hne
       let z₀ : StdSimplex ℝ (Fin (n.unop.len + 1)) := StdSimplex.single 0
       have hi : ((TopCat.of ↥(U i)).toSSetObjEquiv n σ z₀ : M) ∈ U i :=
-        ((TopCat.of ↥(U i)).toSSetObjEquiv n σ z₀).2
+        ((TopCat.of ↥(U i)).toSSetObjEquiv n σ z₀).property
       have hj : ((TopCat.of ↥(U i)).toSSetObjEquiv n σ z₀ : M) ∈ U j :=
-        (hev z₀).symm ▸ ((TopCat.of ↥(U j)).toSSetObjEquiv n τ z₀).2
+        (hev z₀).symm ▸ ((TopCat.of ↥(U j)).toSSetObjEquiv n τ z₀).property
       have hbot : ((TopCat.of ↥(U i)).toSSetObjEquiv n σ z₀ : M) ∈ (U i ⊓ U j : Opens M) :=
         ⟨hi, hj⟩
       rw [(hU hne).eq_bot] at hbot
@@ -716,30 +527,29 @@ private lemma toSSet_map_subtypeVal_app_bijective {ι : Type w} (U : ι → Open
     change (fU z : M) = ((TopCat.of M).toSSetObjEquiv n σ) z
     rfl
 
+/-- For a pairwise-disjoint open cover `U` of `M`, the singular simplicial set of `M` is the
+coproduct of the singular simplicial sets of `U i`. -/
+def isColimitCofanToSSetOpens {ι : Type w} (U : ι → Opens M)
+    (hU : Pairwise (Disjoint on U)) (htop : ⨆ i, U i = ⊤) :
+    IsColimit (Cofan.mk (TopCat.toSSet.obj (TopCat.of M))
+      (fun i ↦ TopCat.toSSet.map (TopCat.ofHom ⟨(Subtype.val : U i → M), continuous_subtypeVal⟩)) :
+      Cofan fun i ↦ TopCat.toSSet.obj (TopCat.of ↥(U i))) :=
+  evaluationJointlyReflectsColimits _ fun n ↦
+    ((isColimitMapCoconeCofanMkEquiv _ _ _).symm
+      (((Cofan.nonempty_isColimit_iff_bijective_fromSigma _).2
+        (toSSet_map_subtypeVal_app_bijective U hU htop n)).some))
+
 /-- For a pairwise-disjoint open cover `U` of `M`, the smooth singular simplicial set of `M` is
 the coproduct of the smooth singular simplicial sets of `U i`. -/
 def isColimitCofanSmoothSingularSubcomplex {ι : Type w} (U : ι → Opens M)
     (hU : Pairwise (Disjoint on U)) (htop : ⨆ i, U i = ⊤) :
     IsColimit (Cofan.mk (smoothSingularSubcomplex I M : SSet.{w})
       (fun i ↦ smoothSingularSubcomplexMap (I := I) (J := I) (Subtype.val : U i → M)
-        contMDiff_subtype_val) :
+        contMDiff_subtypeVal) :
       Cofan fun i ↦ (smoothSingularSubcomplex I ↥(U i) : SSet.{w})) :=
-  evaluationJointlyReflectsColimits _ fun n ↦
-    ((isColimitMapCoconeCofanMkEquiv _ _ _).symm
-      (((Cofan.nonempty_isColimit_iff_bijective_fromSigma _).2
-        (smoothSingularSubcomplexMap_subtypeVal_app_bijective U hU htop n)).some))
-
-/-- For a pairwise-disjoint open cover `U` of `M`, the singular simplicial set of `M` is the
-coproduct of the singular simplicial sets of `U i`. -/
-def isColimitCofanToSSetOpens {ι : Type w} (U : ι → Opens M)
-    (hU : Pairwise (Disjoint on U)) (htop : ⨆ i, U i = ⊤) :
-    IsColimit (Cofan.mk (TopCat.toSSet.obj (TopCat.of M))
-      (fun i ↦ TopCat.toSSet.map (TopCat.ofHom ⟨(Subtype.val : U i → M), continuous_subtype_val⟩)) :
-      Cofan fun i ↦ TopCat.toSSet.obj (TopCat.of ↥(U i))) :=
-  evaluationJointlyReflectsColimits _ fun n ↦
-    ((isColimitMapCoconeCofanMkEquiv _ _ _).symm
-      (((Cofan.nonempty_isColimit_iff_bijective_fromSigma _).2
-        (toSSet_map_subtypeVal_app_bijective U hU htop n)).some))
+  Subfunctor.isColimitCofanOfPreimageLE _ _ (isColimitCofanToSSetOpens U hU htop) _
+    (fun i ↦ (smoothSingularSubcomplex_preimage_subtypeVal (I := I) (U i)).le) _
+    (fun _ ↦ smoothSingularSubcomplexMap_ι contMDiff_subtypeVal)
 
 /-- **Additivity of smooth singular chains** for a pairwise-disjoint open cover. -/
 def isColimitCofanSmoothSingularChainComplex {C : Type u} [Category.{v} C] [Preadditive C]
@@ -748,7 +558,7 @@ def isColimitCofanSmoothSingularChainComplex {C : Type u} [Category.{v} C] [Prea
     IsColimit (Cofan.mk ((smoothSingularSubcomplex I M : SSet.{w}).chainComplex R)
       (fun i ↦ SSet.chainComplexMap
         (smoothSingularSubcomplexMap (I := I) (J := I) (Subtype.val : U i → M)
-          contMDiff_subtype_val) R) :
+          contMDiff_subtypeVal) R) :
       Cofan fun i ↦ (smoothSingularSubcomplex I ↥(U i) : SSet.{w}).chainComplex R) :=
   isColimitCofanMkObjOfIsColimit ((SSet.chainComplexFunctor.{w} C).obj R) _ _
     (isColimitCofanSmoothSingularSubcomplex (I := I) U hU htop)
@@ -761,7 +571,7 @@ def isColimitCofanSmoothSingularHomology {C : Type u} [Category.{v} C] [Abelian 
     IsColimit (Cofan.mk ((smoothSingularSubcomplex I M : SSet.{w}).homology R n)
       (fun i ↦ SSet.homologyMap
         (smoothSingularSubcomplexMap (I := I) (J := I) (Subtype.val : U i → M)
-          contMDiff_subtype_val) R n) :
+          contMDiff_subtypeVal) R n) :
       Cofan fun i ↦ (smoothSingularSubcomplex I ↥(U i) : SSet.{w}).homology R n) :=
   isColimitCofanMkObjOfIsColimit (HomologicalComplex.homologyFunctor C (ComplexShape.down ℕ) n) _ _
     (isColimitCofanSmoothSingularChainComplex (I := I) R U hU htop)
@@ -775,7 +585,7 @@ def isLimitFanSmoothSingularCochainComplex {C : Type u} [Category.{v} C] [Abelia
         k A)
       (fun i ↦ SSet.cochainComplexMap (R := R) (k := k) (M := A)
         (smoothSingularSubcomplexMap (I := I) (J := I) (Subtype.val : U i → M)
-          contMDiff_subtype_val)) :
+          contMDiff_subtypeVal)) :
       Fan fun i ↦ ((smoothSingularSubcomplex I ↥(U i) : SSet.{w}).chainComplex R).linearYonedaObj
         k A) :=
   isLimitFanMkObjOfIsLimit (TauCeti.ChainComplex.linearYonedaFunctor (α := ℕ) k A) _ _
@@ -792,7 +602,7 @@ def isLimitFanSmoothSingularCohomology {C : Type u} [Category.{v} C] [Abelian C]
       (fun i ↦ HomologicalComplex.homologyMap
         (SSet.cochainComplexMap (R := R) (k := k) (M := A)
           (smoothSingularSubcomplexMap (I := I) (J := I) (Subtype.val : U i → M)
-            contMDiff_subtype_val)) n) :
+            contMDiff_subtypeVal)) n) :
       Fan fun i ↦ (((smoothSingularSubcomplex I ↥(U i) : SSet.{w}).chainComplex R).linearYonedaObj
         k A).homology n) :=
   have : HasLimitsOfShape (Discrete ι) (ModuleCat.{v} k) := ModuleCat.hasLimitsOfShape
@@ -855,7 +665,7 @@ theorem quasiIso_chainComplexMap_smoothSingularSubcomplex_ι_of_disjointUnion
   have hcS := isColimitCofanSmoothSingularHomology (I := I) R U hU htop n
   have hcT : IsColimit (Cofan.mk ((TopCat.toSSet.obj (TopCat.of M)).homology R n)
       (fun i ↦ SSet.homologyMap
-        (TopCat.toSSet.map (TopCat.ofHom ⟨(Subtype.val : U i → M), continuous_subtype_val⟩)) R n) :
+        (TopCat.toSSet.map (TopCat.ofHom ⟨(Subtype.val : U i → M), continuous_subtypeVal⟩)) R n) :
       Cofan fun i ↦ (TopCat.toSSet.obj (TopCat.of ↥(U i))).homology R n) :=
     isColimitCofanMkObjOfIsColimit
       ((SSet.chainComplexFunctor.{w} C).obj R ⋙
@@ -888,7 +698,7 @@ theorem quasiIso_cochainComplexMap_smoothSingularSubcomplex_ι_of_disjointUnion
   have hcS := isLimitFanSmoothSingularCohomology (I := I) R k A U hU htop n
   have hlimC : IsLimit (Fan.mk ((TopCat.of M).singularCochainComplex R k A)
       (fun i ↦ SSet.cochainComplexMap (R := R) (k := k) (M := A)
-        (TopCat.toSSet.map (TopCat.ofHom ⟨(Subtype.val : U i → M), continuous_subtype_val⟩))) :
+        (TopCat.toSSet.map (TopCat.ofHom ⟨(Subtype.val : U i → M), continuous_subtypeVal⟩))) :
       Fan fun i ↦ (TopCat.of ↥(U i)).singularCochainComplex R k A) :=
     isLimitFanMkObjOfIsLimit (TauCeti.ChainComplex.linearYonedaFunctor (α := ℕ) k A) _ _
       (Cofan.IsColimit.op (isColimitCofanMkObjOfIsColimit ((SSet.chainComplexFunctor.{w} C).obj R)
@@ -897,7 +707,7 @@ theorem quasiIso_cochainComplexMap_smoothSingularSubcomplex_ι_of_disjointUnion
   have hcT : IsLimit (Fan.mk ((TopCat.of M).singularCohomology R k A n)
       (fun i ↦ HomologicalComplex.homologyMap
         (SSet.cochainComplexMap (R := R) (k := k) (M := A)
-          (TopCat.toSSet.map (TopCat.ofHom ⟨(Subtype.val : U i → M), continuous_subtype_val⟩)))
+          (TopCat.toSSet.map (TopCat.ofHom ⟨(Subtype.val : U i → M), continuous_subtypeVal⟩)))
           n) :
       Fan fun i ↦ (TopCat.of ↥(U i)).singularCohomology R k A n) :=
     isLimitFanMkObjOfIsLimit
@@ -918,11 +728,11 @@ theorem quasiIso_cochainComplexMap_smoothSingularSubcomplex_ι_of_disjointUnion
           HomologicalComplex.homologyMap
             (SSet.cochainComplexMap (R := R) (k := k) (M := A)
               (smoothSingularSubcomplexMap (I := I) (J := I) (Subtype.val : U i → M)
-                contMDiff_subtype_val)) n =
+                contMDiff_subtypeVal)) n =
         HomologicalComplex.homologyMap
             (SSet.cochainComplexMap (R := R) (k := k) (M := A)
               (TopCat.toSSet.map (TopCat.ofHom
-                ⟨(Subtype.val : U i → M), continuous_subtype_val⟩))) n ≫
+                ⟨(Subtype.val : U i → M), continuous_subtypeVal⟩))) n ≫
           HomologicalComplex.homologyMap
             (SSet.cochainComplexMap (R := R) (k := k) (M := A)
               (smoothSingularSubcomplex I ↥(U i)).ι) n

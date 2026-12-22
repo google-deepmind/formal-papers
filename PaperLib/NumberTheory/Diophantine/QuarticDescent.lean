@@ -34,6 +34,11 @@ classical exponential and quartic Diophantine equations over $\mathbb{Z}$:
   `Int.exists_pow_four_sub_three_mul_zero_pow_four_eq_sq`,
   `Int.exists_pow_four_add_pow_four_eq_pow_three_not_isCoprime`,
   `Int.exists_sq_add_pow_four_eq_sq`, `Int.exists_sq_add_pow_four_eq_pow_three`: sharpness.
+
+## References
+
+* Katerina Santicola, *Reverse Engineered Diophantine Equations over $\mathbb{Q}$*,
+  arXiv:2208.05145 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -159,7 +164,7 @@ private lemma two_pow_succ_dvd_choose_two_mul_pow {p w k : ℕ} (hp : 2 ≤ p) (
   have he_pos : 1 ≤ e := by
     obtain ⟨t, ht⟩ := hw_even; dsimp only [e]
     rw [ht, Nat.factorization_mul (by decide) (by omega)]
-    simp only [Finsupp.coe_add, Pi.add_apply, Nat.Prime.factorization_self Nat.prime_two]; omega
+    simp only [FunLike.coe_add, Pi.add_apply, Nat.Prime.factorization_self Nat.prime_two]; omega
   have hchoose_id : k * (2 * k - 1) * (n₀ + 2).choose (2 * k) = a * n₀.choose (2 * k - 2) := by
     obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
     have h1 := Nat.add_one_mul_choose_eq (n₀ + 1) (2 * j + 1)

@@ -11,7 +11,13 @@ import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 /-! # Laguerre Tessellations, Affine-Power Invariance, and Euclidean Cone Covering Bounds
 
 Deterministic Laguerre tessellations, half-space convexity, affine-power invariance, empty-ball and
-cone-covering bounds, Euclidean grid cones (`StdConeIdx`, `stdConeFamily`), and planar witnesses. -/
+cone-covering bounds, Euclidean grid cones (`StdConeIdx`, `stdConeFamily`), and planar witnesses.
+
+## References
+
+* Thomas van der Jagt, Geurt Jongbloed, Martina Vittorietti, *Inverting Poisson-Laguerre
+  tessellations*, arXiv:2606.02065 (2026) (source licensed under CC BY 4.0).
+-/
 
 @[expose] public section
 noncomputable section
@@ -84,7 +90,7 @@ lemma laguerreCell_iUnion {ι : Sort*} (S : ι → Set (E × ℝ)) (p : E × ℝ
 
 /-- A closed Laguerre cell coincides with a `PowerDiagram` cell with negated weights. -/
 theorem laguerreCell_eq_powerCell {S : Set (E × ℝ)} {p : E × ℝ} (hp : p ∈ S) :
-    laguerreCell S p = powerCell (fun q : S ↦ q.1.1) (fun q : S ↦ -q.1.2) ⟨p, hp⟩ := by
+    laguerreCell S p = powerCell (fun q : S ↦ q.val.1) (fun q : S ↦ -q.val.2) ⟨p, hp⟩ := by
   ext y; simp only [mem_laguerreCell_iff, mem_powerCell_iff, Subtype.forall,
     ← laguerreWeightPower_eq_laguerrePower]
 
@@ -525,7 +531,7 @@ private lemma exists_coneInterval_mem {d : ℕ} {u : ℝ} (hu : u ∈ Icc (-1 : 
 private lemma coneInterval_Ioo_disjoint {d : ℕ} {t₁ t₂ : Fin (4 * d + 1)} (hne : t₁ ≠ t₂) :
     Disjoint (Ioo (coneIntervalLo d t₁) (coneIntervalHi d t₁))
       (Ioo (coneIntervalLo d t₂) (coneIntervalHi d t₂)) := by
-  wlog h : t₁.1 < t₂.1
+  wlog h : t₁.val < t₂.val
   · exact (this hne.symm ((Fin.val_ne_of_ne hne).lt_or_gt.resolve_left h)).symm
   have : coneIntervalHi d t₁ ≤ coneIntervalLo d t₂ := by
     simp only [coneIntervalHi, coneIntervalLo]; gcongr; exact_mod_cast h
@@ -593,7 +599,7 @@ theorem iUnion_stdConeFamily {d : ℕ} (hd : 1 ≤ d) :
   have hMp : 0 < coneSign s * x k := hM.symm ▸ abs_pos.mpr hkne
   choose m hm using fun i : {i : Fin d // i ≠ k} ↦ exists_coneInterval_mem (d := d) <| by
     rw [mem_Icc, le_div_iff₀ hMp, div_le_iff₀ hMp, neg_one_mul, one_mul]
-    exact abs_le.mp (hM.symm ▸ hk i.1 (Finset.mem_univ i.1))
+    exact abs_le.mp (hM.symm ▸ hk i.val (Finset.mem_univ i.val))
   exact ⟨⟨k, s, m⟩, hMp.le, fun i hi ↦ by
     simpa [mem_Icc, le_div_iff₀ hMp, div_le_iff₀ hMp] using hm ⟨i, hi⟩⟩
 

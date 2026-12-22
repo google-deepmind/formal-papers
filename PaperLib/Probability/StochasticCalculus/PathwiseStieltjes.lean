@@ -283,7 +283,7 @@ theorem monotone_processRunningMax_of_isCadlag {Ω : Type*} {X : ℝ≥0 → Ω 
 
 private lemma exists_rat_in_Ioo_of_lt_of_isRightContinuous {f : ℝ≥0 → ℝ}
     (hf : IsRightContinuous f) {u t : ℝ≥0} {y : ℝ} (hut : u < t) (hy : y < f u) :
-    ∃ q : {q : ℚ // (0 : ℝ) ≤ q}, (⟨q.1, q.2⟩ : ℝ≥0) < t ∧ y < f ⟨q.1, q.2⟩ := by
+    ∃ q : {q : ℚ // (0 : ℝ) ≤ q}, (⟨q.val, q.property⟩ : ℝ≥0) < t ∧ y < f ⟨q.val, q.property⟩ := by
   have : (𝓝[>] u).NeBot := nhdsGT_neBot_of_exists_gt ⟨t, hut⟩
   obtain ⟨w, huw, hw⟩ := (mem_nhdsGT_iff_exists_Ioo_subset' hut).mp
     (Filter.inter_mem ((hf u) (Ioi_mem_nhds hy)) (Ioo_mem_nhdsGT hut))
@@ -301,7 +301,7 @@ theorem _root_.MeasureTheory.StronglyAdapted.processRunningMax_of_isRightContinu
   intro t
   let idx : Unit ⊕ {q : ℚ // (0 : ℝ) ≤ q} → ℝ≥0
     | Sum.inl () => t
-    | Sum.inr q => min t ⟨q.1, q.2⟩
+    | Sum.inr q => min t ⟨q.val, q.property⟩
   have hidx_mem (i) : idx i ∈ Icc 0 t := by
     cases i with | inl => exact ⟨bot_le, le_rfl⟩ | inr q => exact ⟨bot_le, min_le_left _ _⟩
   have hmeas_sup : StronglyMeasurable[ℱ t] (fun ω ↦ ⨆ i, X (idx i) ω) := by
@@ -320,7 +320,7 @@ theorem _root_.MeasureTheory.StronglyAdapted.processRunningMax_of_isRightContinu
       · by_contra! hlt
         obtain ⟨q, hqt, hfq⟩ := exists_rat_in_Ioo_of_lt_of_isRightContinuous (hc ω) hut hlt
         have h1 : X (idx (Sum.inr q)) ω ≤ M := hM ⟨Sum.inr q, rfl⟩
-        rw [show idx (Sum.inr q) = ⟨q.1, q.2⟩ from min_eq_right hqt.le] at h1; linarith⟩⟩
+        rw [show idx (Sum.inr q) = ⟨q.val, q.property⟩ from min_eq_right hqt.le] at h1; linarith⟩⟩
   by_cases hb : BddAbove ((fun u ↦ X u ω) '' Icc 0 t)
   · have hb' : BddAbove (range fun i ↦ X (idx i) ω) := heq_bdd.mp hb
     refine le_antisymm (csSup_le_csSup hb (range_nonempty _) hsub)
@@ -331,7 +331,7 @@ theorem _root_.MeasureTheory.StronglyAdapted.processRunningMax_of_isRightContinu
       obtain ⟨q, hqt, hfq⟩ := exists_rat_in_Ioo_of_lt_of_isRightContinuous (hc ω) hut
         (sub_lt_self (X u ω) hε)
       have h1 : X (idx (Sum.inr q)) ω ≤ ⨆ i, X (idx i) ω := le_ciSup hb' (Sum.inr q)
-      rw [show idx (Sum.inr q) = ⟨q.1, q.2⟩ from min_eq_right hqt.le] at h1; linarith
+      rw [show idx (Sum.inr q) = ⟨q.val, q.property⟩ from min_eq_right hqt.le] at h1; linarith
   · have hb' : ¬ BddAbove (range fun i ↦ X (idx i) ω) := fun h ↦ hb (heq_bdd.mpr h)
     rw [csSup_of_not_bddAbove hb, Real.iSup_of_not_bddAbove hb', Real.sSup_empty]
 
@@ -754,17 +754,17 @@ private lemma exists_finset_jump_rem_lt (g : StieltjesFunction ℝ≥0) (T : ℝ
   · have : Countable J := (g.countable_leftLim_ne.mono fun _ (ht : _ ∈ J) ↦ ht.2.ne).to_subtype
     have : Nonempty J := hne.to_subtype
     obtain ⟨e, he⟩ := exists_surjective_nat J
-    let Fn (n : ℕ) : Finset ℝ≥0 := (Finset.range n).image fun m ↦ (e m).1
+    let Fn (n : ℕ) : Finset ℝ≥0 := (Finset.range n).image fun m ↦ (e m).val
     have hsub (n : ℕ) : (Fn n : Set ℝ≥0) ⊆ J := fun _ hx ↦ by
       obtain ⟨m, _, rfl⟩ := by simpa [Fn] using hx
-      exact (e m).2
+      exact (e m).property
     have hmono : Monotone fun n ↦ (Fn n : Set ℝ≥0) := fun a b hab _ hx ↦ by
       obtain ⟨m, hm, rfl⟩ := by simpa [Fn] using hx
       exact Finset.mem_coe.mpr
         (Finset.mem_image.mpr ⟨m, Finset.mem_range.mpr (hm.trans_le hab), rfl⟩)
     have huni : (⋃ n, (Fn n : Set ℝ≥0)) = J := Set.ext fun x ↦ by
       simp only [mem_iUnion, Finset.coe_image, Finset.coe_range, Set.mem_image, Set.mem_Iio, Fn]
-      exact ⟨fun ⟨_, _, _, hx⟩ ↦ hx ▸ (e _).2, fun hx ↦
+      exact ⟨fun ⟨_, _, _, hx⟩ ↦ hx ▸ (e _).property, fun hx ↦
         let ⟨m, hm⟩ := he ⟨x, hx⟩; ⟨m + 1, m, Nat.lt_succ_self m, congrArg Subtype.val hm⟩⟩
     have htend : Tendsto (fun n ↦ (g.measure (J \ Fn n)).toReal) atTop (𝓝 0) := by
       have hdiff (n : ℕ) : (g.measure (J \ Fn n)).toReal =
@@ -988,7 +988,7 @@ private lemma stieltjes_comp_deficit (m : StieltjesFunction ℝ≥0) {φ : ℝ �
       · exact hlt.not_ge (by change y ≤ m (sInf A); rw [heq]; exact huA.2)
       · exact (hw ⟨hsu, huw⟩).not_ge huA.2
     have hs_pos : 0 < s y := by
-      by_contra! h0; exact hy.1.not_ge (by rwa [le_zero_iff.mp h0] at hy_le)
+      by_contra! h0; exact hy.1.not_ge (by rwa [nonpos_iff_eq_zero.mp h0] at hy_le)
     have hll_le : Function.leftLim m (s y) ≤ y := by
       have : (𝓝[<] s y).NeBot := nhdsLT_neBot_of_exists_lt ⟨0, hs_pos⟩
       refine le_of_tendsto (m.mono.tendsto_leftLim (s y)) ?_
@@ -1133,10 +1133,10 @@ theorem ae_eq_processRunningMax_of_isCadlag {f : ℝ≥0 → ℝ} (hf : IsCadlag
     exact le_antisymm (le_processRunningMax_of_mem_Icc_of_isCadlag (X := fun u _ ↦ f u)
       (ω := ()) hf ⟨bot_le, le_rfl⟩) (not_lt.mp fun hlt ↦ ht ⟨hmem, hlt⟩)
   let S (q : {q : ℚ // (0 : ℝ) < q}) : Set ℝ≥0 :=
-    {t ∈ Ioo 0 T | (t : ℝ) < q.1 ∧ m ⟨q.1, q.2.le⟩ = m t ∧ f t < m t}
+    {t ∈ Ioo 0 T | (t : ℝ) < q.val ∧ m ⟨q.val, q.property.le⟩ = m t ∧ f t < m t}
   have hS_zero (q : {q : ℚ // (0 : ℝ) < q}) : φSt.measure (S q) = 0 := by
     by_cases hne : (S q).Nonempty
-    · let a : ℝ≥0 := sInf (S q); let qR : ℝ≥0 := ⟨q.1, q.2.le⟩
+    · let a : ℝ≥0 := sInf (S q); let qR : ℝ≥0 := ⟨q.val, q.property.le⟩
       have hma_eq : m a = m qR := le_antisymm
         (m.mono ((csInf_le ⟨0, fun _ _ ↦ bot_le⟩ hne.some_mem).trans
           (NNReal.coe_le_coe.mp hne.some_mem.2.1.le))) <|

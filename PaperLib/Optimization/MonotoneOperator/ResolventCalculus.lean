@@ -5,7 +5,10 @@ public import PaperLib.Optimization.MonotoneOperator.Yosida
 public import PaperLib.Optimization.VariationalAnalysis.ProximalCalculus
 
 import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Set-Valued Resolvent Calculus and Operator-Property Characterizations

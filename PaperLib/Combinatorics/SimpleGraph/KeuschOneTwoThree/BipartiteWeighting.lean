@@ -5,7 +5,7 @@ Authors: The PaperLib contributors
 -/
 module
 
-/- Source paper attribution (adapted work):
+/- References (source attribution):
    Adapted (AI-generated Lean 4 formalization) from: Ralph Keusch, "A solution to the 1-2-3
    conjecture", arXiv:2303.02611, https://arxiv.org/abs/2303.02611, DOI:
    https://doi.org/10.1016/j.jctb.2024.01.002. Original paper copyright (c) 2024 the author(s),
@@ -67,7 +67,7 @@ variable {V : Type*}
 
 private noncomputable def incFin (G : SimpleGraph V) [Finite V] (v : V) : Finset G.edgeSet := by
   classical
-  exact (Set.toFinite {e : G.edgeSet | e.1 ∈ G.incidenceSet v}).toFinset
+  exact (Set.toFinite {e : G.edgeSet | e.val ∈ G.incidenceSet v}).toFinset
 
 private lemma inducedWeight_eq_sum_incFin [Finite V] {G : SimpleGraph V}
     (ω : G.EdgeLabeling ℕ) (v : V) :
@@ -88,7 +88,7 @@ private lemma card_incFin_eq_ncard_neighborSet [Finite V] (G : SimpleGraph V) (v
 private noncomputable def eoFin (G : SimpleGraph V) [Finite V] (E₀ : Set (Sym2 V)) (v : V) :
     Finset G.edgeSet := by
   classical
-  exact (incFin G v).filter fun e ↦ e.1 ∈ E₀
+  exact (incFin G v).filter fun e ↦ e.val ∈ E₀
 
 private lemma eoFin_subset_incFin [Finite V] (G : SimpleGraph V) (E₀ : Set (Sym2 V)) (v : V) :
     eoFin G E₀ v ⊆ incFin G v := by
@@ -96,7 +96,7 @@ private lemma eoFin_subset_incFin [Finite V] (G : SimpleGraph V) (E₀ : Set (Sy
   exact Finset.filter_subset _ _
 
 private lemma mem_eoFin_iff [Finite V] {G : SimpleGraph V} {E₀ : Set (Sym2 V)} {v : V}
-    {e : G.edgeSet} : e ∈ eoFin G E₀ v ↔ e.1 ∈ G.incidenceSet v ∧ e.1 ∈ E₀ := by
+    {e : G.edgeSet} : e ∈ eoFin G E₀ v ↔ e.val ∈ G.incidenceSet v ∧ e.val ∈ E₀ := by
   classical
   simp [eoFin, incFin]
 
@@ -108,7 +108,7 @@ private lemma card_eoFin_eq_ncard [Finite V] {G : SimpleGraph V} {E₀ : Set (Sy
   have hnc : {e ∈ E₀ | v ∈ e}.ncard = sE.card := by
     rw [← Set.ncard_coe_finset sE, Set.Finite.coe_toFinset]
   rw [hnc]
-  refine Finset.card_bij (fun e _ ↦ e.1) (fun e he ↦ ?_)
+  refine Finset.card_bij (fun e _ ↦ e.val) (fun e he ↦ ?_)
     (fun _ _ _ _ h ↦ Subtype.ext h) (fun e he ↦ ?_)
   · rw [mem_eoFin_iff] at he
     exact (Set.Finite.mem_toFinset _).mpr ⟨he.2, he.1.2⟩
@@ -116,7 +116,7 @@ private lemma card_eoFin_eq_ncard [Finite V] {G : SimpleGraph V} {E₀ : Set (Sy
     exact ⟨⟨e, hE₀ he.1⟩, mem_eoFin_iff.mpr ⟨⟨hE₀ he.1, he.2⟩, he.1⟩, rfl⟩
 
 private lemma bipartite_existsUnique_endpoint {G : SimpleGraph V} {B R : Set V}
-    (hBR : G.IsBipartiteWith B R) (e : G.edgeSet) : ∃! v : V, v ∈ B ∧ v ∈ e.1 := by
+    (hBR : G.IsBipartiteWith B R) (e : G.edgeSet) : ∃! v : V, v ∈ B ∧ v ∈ e.val := by
   rcases e with ⟨e, he⟩
   induction e using Sym2.ind with
   | _ x y =>
@@ -282,7 +282,7 @@ private noncomputable def bVertOf {G : SimpleGraph V} {B R : Set V}
     Classical.choose (bipartite_existsUnique_endpoint hBR e)
 
 private lemma bVertOf_eq {G : SimpleGraph V} {B R : Set V}
-    (hBR : G.IsBipartiteWith B R) {v : V} (hvB : v ∈ B) {e : G.edgeSet} (hve : v ∈ e.1) :
+    (hBR : G.IsBipartiteWith B R) {v : V} (hvB : v ∈ B) {e : G.edgeSet} (hve : v ∈ e.val) :
     bVertOf hBR e = v :=
   ((Classical.choose_spec (bipartite_existsUnique_endpoint hBR e)).2 v ⟨hvB, hve⟩).symm
 
@@ -290,15 +290,15 @@ private noncomputable def weightingOfSubsets {G : SimpleGraph V}
     {B R : Set V} (hBR : G.IsBipartiteWith B R) (E₀ : Set (Sym2 V))
     (A_of : V → Finset G.edgeSet) : G.EdgeLabeling ℕ := fun e ↦
   let _ := Classical.propDecidable
-  if e.1 ∈ E₀ then (if e ∈ A_of (bVertOf hBR e) then 1 else 3) else 2
+  if e.val ∈ E₀ then (if e ∈ A_of (bVertOf hBR e) then 1 else 3) else 2
 
 private lemma weightingOfSubsets_eval {G : SimpleGraph V}
     {B R : Set V} (hBR : G.IsBipartiteWith B R) (E₀ : Set (Sym2 V))
     (A_of : V → Finset G.edgeSet)
-    {v : V} (hvB : v ∈ B) {e : G.edgeSet} (hve : v ∈ e.1) :
+    {v : V} (hvB : v ∈ B) {e : G.edgeSet} (hve : v ∈ e.val) :
     weightingOfSubsets hBR E₀ A_of e =
       let _ := Classical.propDecidable
-      if e.1 ∈ E₀ then (if e ∈ A_of v then 1 else 3) else 2 := by
+      if e.val ∈ E₀ then (if e ∈ A_of v then 1 else 3) else 2 := by
   dsimp only [weightingOfSubsets]
   rw [bVertOf_eq hBR hvB hve]
 
@@ -326,7 +326,7 @@ private lemma weightingOfSubsets_spec [Finite V] {G : SimpleGraph V}
     rw [hind, eoFin, Finset.card_filter]
     have hsum_mod : ∀ s : Finset G.edgeSet,
         ((∑ e ∈ s, ω e : ℕ) : ZMod 2) =
-          ((∑ e ∈ s, (if e.1 ∈ E₀ then (1 : ℕ) else 0) : ℕ) : ZMod 2) := by
+          ((∑ e ∈ s, (if e.val ∈ E₀ then (1 : ℕ) else 0) : ℕ) : ZMod 2) := by
       intro s
       induction s using Finset.induction_on with
       | empty =>
@@ -334,9 +334,9 @@ private lemma weightingOfSubsets_spec [Finite V] {G : SimpleGraph V}
         rw [h0, Finset.sum_empty]
       | insert a s ha ih =>
         have h1 : ∑ e ∈ insert a s, ω e = ω a + ∑ e ∈ s, ω e := Finset.sum_insert ha
-        have h2 : ∑ e ∈ insert a s, (if e.1 ∈ E₀ then (1 : ℕ) else 0) =
-            (if a.1 ∈ E₀ then (1 : ℕ) else 0) +
-              ∑ e ∈ s, (if e.1 ∈ E₀ then (1 : ℕ) else 0) := Finset.sum_insert ha
+        have h2 : ∑ e ∈ insert a s, (if e.val ∈ E₀ then (1 : ℕ) else 0) =
+            (if a.val ∈ E₀ then (1 : ℕ) else 0) +
+              ∑ e ∈ s, (if e.val ∈ E₀ then (1 : ℕ) else 0) := Finset.sum_insert ha
         rw [h1, h2, Nat.cast_add, Nat.cast_add, ih]
         congr 1; dsimp only [ω, weightingOfSubsets]; split_ifs <;> decide
     exact hsum_mod (incFin G v)
@@ -352,13 +352,13 @@ private lemma weightingOfSubsets_spec [Finite V] {G : SimpleGraph V}
         ∑ e ∈ incFin G v,
           if e ∈ eoFin G E₀ v then (if e ∈ A_of v then (1 : ℕ) else 3) else 2 := by
       refine Finset.sum_congr rfl fun e he ↦ ?_
-      have he_inc : e.1 ∈ G.incidenceSet v := by
+      have he_inc : e.val ∈ G.incidenceSet v := by
         simpa only [incFin, Set.Finite.mem_toFinset, Set.mem_ofPred_eq] using he
       have hev := weightingOfSubsets_eval hBR E₀ A_of hvB he_inc.2
       change ω e = _
       dsimp only [ω]
       rw [hev]
-      by_cases heE : e.1 ∈ E₀ <;> simp [mem_eoFin_iff, he_inc, heE]
+      by_cases heE : e.val ∈ E₀ <;> simp [mem_eoFin_iff, he_inc, heE]
     rw [hsum, finset_sum_weight_of_subset (eoFin_subset_incFin G E₀ v) (hA_sub v hvB)]
     exact hA_sum v hvB
 
@@ -568,7 +568,7 @@ theorem exists_bipartite_target_edgeWeighting_with_path [Finite V] {G : SimpleGr
     have hev2 := weightingOfSubsets_eval hBR E₀ A_of hiB (e := e₂) (Sym2.mem_mk_left _ _)
     change ω e₁ = _ at hev1; change ω e₂ = _ at hev2
     rw [hev1, hev2]; dsimp only
-    by_cases h1E : e₁.1 ∈ E₀ <;> by_cases h2E : e₂.1 ∈ E₀
+    by_cases h1E : e₁.val ∈ E₀ <;> by_cases h2E : e₂.val ∈ E₀
     · have he1_eo : e₁ ∈ eoFin G E₀ (p.getVert i) :=
         mem_eoFin_iff.mpr ⟨⟨hprev, Sym2.mem_mk_right _ _⟩, h1E⟩
       have he2_eo : e₂ ∈ eoFin G E₀ (p.getVert i) :=

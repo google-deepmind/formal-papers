@@ -54,7 +54,7 @@ noncomputable def bottUnitary {R : Type*} [CStarAlgebra R] [PartialOrder R] [Sta
         UnitalLoop.mk ⟨fun t ↦ (1 - P) + (circlePhase (t : ℝ))⁻¹ • P,
           continuous_const.add
             (((continuous_circlePhase.inv₀ circlePhase_ne_zero).comp
-              continuous_subtype_val).smul continuous_const)⟩
+              continuous_subtypeVal).smul continuous_const)⟩
           (by
             change (1 - P) + (circlePhase (0 : ℝ))⁻¹ • P =
               (1 - P) + (circlePhase (1 : ℝ))⁻¹ • P
@@ -66,9 +66,9 @@ noncomputable def bottUnitary {R : Type*} [CStarAlgebra R] [PartialOrder R] [Sta
         circlePhase_neg]
     have h1 : star (linearLoop P) * linearLoop P = 1 := by
       refine UnitalLoop.ext fun t ↦ ?_
-      rw [UnitalLoop.toContinuousMap_mul, ContinuousMap.mul_apply, hst,
+      rw [UnitalLoop.toContinuousMap_mul, mul_apply, hst,
         UnitalLoop.toContinuousMap_mk, ContinuousMap.coe_mk, linearLoop_apply,
-        UnitalLoop.toContinuousMap_one, ContinuousMap.one_apply]
+        UnitalLoop.toContinuousMap_one, one_apply]
       have hz := circlePhase_ne_zero (t : ℝ)
       calc ((1 - P) + (circlePhase (t : ℝ))⁻¹ • P) * ((1 - P) + circlePhase (t : ℝ) • P)
           = (1 - P) * (1 - P) + circlePhase (t : ℝ) • ((1 - P) * P) +
@@ -82,9 +82,9 @@ noncomputable def bottUnitary {R : Type*} [CStarAlgebra R] [PartialOrder R] [Sta
         _ = 1 := by rw [add_zero, add_zero, one_smul]; abel
     have h2 : linearLoop P * star (linearLoop P) = 1 := by
       refine UnitalLoop.ext fun t ↦ ?_
-      simp only [UnitalLoop.toContinuousMap_mul, ContinuousMap.mul_apply, hst,
+      simp only [UnitalLoop.toContinuousMap_mul, mul_apply, hst,
         UnitalLoop.toContinuousMap_mk, ContinuousMap.coe_mk, linearLoop_apply,
-        UnitalLoop.toContinuousMap_one, ContinuousMap.one_apply]
+        UnitalLoop.toContinuousMap_one, one_apply]
       have hz := circlePhase_ne_zero (t : ℝ)
       calc ((1 - P) + circlePhase (t : ℝ) • P) * ((1 - P) + (circlePhase (t : ℝ))⁻¹ • P)
           = (1 - P) * (1 - P) + (circlePhase (t : ℝ))⁻¹ • ((1 - P) * P) +
@@ -513,7 +513,7 @@ theorem unitalBottLoop_surjective_ker_evalZero {R : Type*} [CStarAlgebra R] [Par
     exact k1OfUnitary_eq_of_unitPath
       (fun s ↦ (polarUnitaryOfUnit (Φ.toRingHom.isUnit_map (hγ_unit s)) :
         CStarMatrix (Fin M) (Fin M) (UnitalLoop R)))
-      (continuous_subtype_val.comp
+      (continuous_subtypeVal.comp
         (continuous_polarUnitaryOfUnit ((map_continuous Φ).comp hγ_cont)
           (fun s ↦ Φ.toRingHom.isUnit_map (hγ_unit s))))
       (fun s ↦ Unitary.isUnit_coe) rfl rfl

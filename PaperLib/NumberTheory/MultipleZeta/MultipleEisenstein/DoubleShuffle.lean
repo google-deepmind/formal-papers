@@ -60,6 +60,8 @@ connecting directly to `MultipleZeta.HoffmanAlgebra` via word reversal:
   Number Theory and Its Applications, World Scientific, 2015, `doi:10.1142/9634`.
 * M. Lothaire, *Algebraic Combinatorics on Words*, Cambridge University Press, 2002,
   `doi:10.1017/cbo9781107326019`.
+* Henrik Bachmann, *A Weighted Sum Formula for Double Eisenstein Series*, arXiv:2607.21358
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -280,7 +282,7 @@ noncomputable def hoffmanDescPosIndexEquiv :
     List ℕ+ ≃ {w : HoffmanWord // IsHoffmanDescOneWord w} where
   toFun ks := ⟨hoffmanDescWordOfIndex (ks.map PNat.val), isHoffmanDescOneWord_descWordOfIndex _⟩
   invFun w := (hoffmanPosIndexEquiv.symm
-    ⟨hoffmanWordRev w.1, (isHoffmanOneWord_hoffmanWordRev_iff w.1).mpr w.2⟩).reverse
+    ⟨hoffmanWordRev w.val, (isHoffmanOneWord_hoffmanWordRev_iff w.val).mpr w.property⟩).reverse
   left_inv ks := by
     dsimp only
     have h1 : (⟨hoffmanWordRev (hoffmanDescWordOfIndex (ks.map PNat.val)),
@@ -294,19 +296,19 @@ noncomputable def hoffmanDescPosIndexEquiv :
     apply Subtype.ext
     dsimp only
     have hrev := congrArg Subtype.val (hoffmanPosIndexEquiv.apply_symm_apply
-      ⟨hoffmanWordRev w.1, (isHoffmanOneWord_hoffmanWordRev_iff w.1).mpr w.2⟩)
+      ⟨hoffmanWordRev w.val, (isHoffmanOneWord_hoffmanWordRev_iff w.val).mpr w.property⟩)
     simp only [hoffmanPosIndexEquiv_apply] at hrev
     have hw : hoffmanWordOfIndex
-        ((hoffmanPosIndexEquiv.symm ⟨hoffmanWordRev w.1,
-          (isHoffmanOneWord_hoffmanWordRev_iff w.1).mpr w.2⟩).map PNat.val) =
-        hoffmanWordRev w.1 := hrev
+        ((hoffmanPosIndexEquiv.symm ⟨hoffmanWordRev w.val,
+          (isHoffmanOneWord_hoffmanWordRev_iff w.val).mpr w.property⟩).map PNat.val) =
+        hoffmanWordRev w.val := hrev
     rw [List.map_reverse, ← hoffmanWordRev_wordOfIndex, hw, hoffmanWordRev_involutive]
 
 @[simp, grind =]
 theorem hoffmanDescPosIndexEquiv_apply (ks : List ℕ+) :
-    (hoffmanDescPosIndexEquiv ks).1 = hoffmanDescWordOfIndex (ks.map PNat.val) := by rfl
+    (hoffmanDescPosIndexEquiv ks).val = hoffmanDescWordOfIndex (ks.map PNat.val) := by rfl
 
-theorem hoffmanDescPosIndexEquiv_nil : (hoffmanDescPosIndexEquiv []).1 = 1 := by rfl
+theorem hoffmanDescPosIndexEquiv_nil : (hoffmanDescPosIndexEquiv []).val = 1 := by rfl
 
 /-- The descending submodule $\mathfrak{H}^1_{\mathrm{desc}} = \mathbb{Q} + \mathfrak{H} y$. -/
 noncomputable def HoffmanDescOne : Submodule ℚ HoffmanAlgebra :=
@@ -651,7 +653,7 @@ noncomputable def wordDescStuffle (u v : HoffmanWord) : List HoffmanWord :=
   if hu : IsHoffmanDescOneWord u then
     if hv : IsHoffmanDescOneWord v then
       (indexStuffle (hoffmanDescPosIndexEquiv.symm ⟨u, hu⟩)
-        (hoffmanDescPosIndexEquiv.symm ⟨v, hv⟩)).map fun ks ↦ (hoffmanDescPosIndexEquiv ks).1
+        (hoffmanDescPosIndexEquiv.symm ⟨v, hv⟩)).map fun ks ↦ (hoffmanDescPosIndexEquiv ks).val
     else []
   else []
 
@@ -696,9 +698,9 @@ theorem hoffmanRev_hoffmanDescStuffle (f g : HoffmanAlgebra) :
           indexStuffle_perm_reverse (hoffmanDescPosIndexEquiv.symm ⟨u, hu⟩)
             (hoffmanDescPosIndexEquiv.symm ⟨v, hv⟩)
       have hmap_word : ∀ L : List (List ℕ+),
-          hoffmanRev (((L.map fun ks ↦ (hoffmanDescPosIndexEquiv ks).1).map
+          hoffmanRev (((L.map fun ks ↦ (hoffmanDescPosIndexEquiv ks).val).map
               fun w ↦ MonoidAlgebra.single w (1 : ℚ)).sum) =
-            (((L.map List.reverse).map fun ks ↦ (hoffmanPosIndexEquiv ks).1).map
+            (((L.map List.reverse).map fun ks ↦ (hoffmanPosIndexEquiv ks).val).map
               fun w ↦ MonoidAlgebra.single w (1 : ℚ)).sum := by
         intro L
         induction L with
@@ -711,11 +713,11 @@ theorem hoffmanRev_hoffmanDescStuffle (f g : HoffmanAlgebra) :
         (hoffmanDescPosIndexEquiv.symm ⟨v, hv⟩))
       have hwd : wordDescStuffle u v = (indexStuffle (hoffmanDescPosIndexEquiv.symm ⟨u, hu⟩)
           (hoffmanDescPosIndexEquiv.symm ⟨v, hv⟩)).map
-          fun ks ↦ (hoffmanDescPosIndexEquiv ks).1 := by
+          fun ks ↦ (hoffmanDescPosIndexEquiv ks).val := by
         rw [wordDescStuffle]
         simp only [hu, hv, ↓reduceDIte]
       rw [hwd, hL, wordStuffle_of_isHoffmanOneWord hu' hv']
-      exact ((hperm_idx.map fun ks ↦ (hoffmanPosIndexEquiv ks).1).map
+      exact ((hperm_idx.map fun ks ↦ (hoffmanPosIndexEquiv ks).val).map
         fun w ↦ MonoidAlgebra.single w (1 : ℚ)).sum_eq
     · have hv' : ¬ IsHoffmanOneWord (hoffmanWordRev v) :=
         (isHoffmanOneWord_hoffmanWordRev_iff v).not.mpr hv
@@ -756,29 +758,29 @@ theorem hoffmanDescStuffle_hoffmanDescZ_pair {a b : ℕ} (ha : 1 ≤ a) (hb : 1 
   have hb_rev : hoffmanRev (hoffmanDescZ b) = hoffmanZ b := hoffmanRev_descZ b
   let pa : ℕ+ := ⟨a, ha⟩
   let pb : ℕ+ := ⟨b, hb⟩
-  have hza : hoffmanZ a = MonoidAlgebra.single (hoffmanPosIndexEquiv [pa]).1 1 := by
+  have hza : hoffmanZ a = MonoidAlgebra.single (hoffmanPosIndexEquiv [pa]).val 1 := by
     rw [hoffmanPosIndexEquiv_apply, List.map_singleton, hoffmanWordOfIndex_cons,
       hoffmanWordOfIndex_nil, mul_one, hoffmanZ_def, hoffmanY_def, hoffmanX_def,
       MonoidAlgebra.single_pow, one_pow, MonoidAlgebra.single_mul_single, one_mul]
     rfl
-  have hzb : hoffmanZ b = MonoidAlgebra.single (hoffmanPosIndexEquiv [pb]).1 1 := by
+  have hzb : hoffmanZ b = MonoidAlgebra.single (hoffmanPosIndexEquiv [pb]).val 1 := by
     rw [hoffmanPosIndexEquiv_apply, List.map_singleton, hoffmanWordOfIndex_cons,
       hoffmanWordOfIndex_nil, mul_one, hoffmanZ_def, hoffmanY_def, hoffmanX_def,
       MonoidAlgebra.single_pow, one_pow, MonoidAlgebra.single_mul_single, one_mul]
     rfl
-  have hba : MonoidAlgebra.single (hoffmanPosIndexEquiv [pa, pb]).1 (1 : ℚ) =
+  have hba : MonoidAlgebra.single (hoffmanPosIndexEquiv [pa, pb]).val (1 : ℚ) =
       hoffmanZ a * hoffmanZ b := by
     rw [hoffmanPosIndexEquiv_apply, List.map_cons, List.map_singleton, hoffmanWordOfIndex_cons,
       hoffmanWordOfIndex_cons, hoffmanWordOfIndex_nil, mul_one, ← one_mul (1 : ℚ),
       ← MonoidAlgebra.single_mul_single, hza, hzb]
     simp [hoffmanPosIndexEquiv_apply]
-  have hab : MonoidAlgebra.single (hoffmanPosIndexEquiv [pb, pa]).1 (1 : ℚ) =
+  have hab : MonoidAlgebra.single (hoffmanPosIndexEquiv [pb, pa]).val (1 : ℚ) =
       hoffmanZ b * hoffmanZ a := by
     rw [hoffmanPosIndexEquiv_apply, List.map_cons, List.map_singleton, hoffmanWordOfIndex_cons,
       hoffmanWordOfIndex_cons, hoffmanWordOfIndex_nil, mul_one, ← one_mul (1 : ℚ),
       ← MonoidAlgebra.single_mul_single, hza, hzb]
     simp [hoffmanPosIndexEquiv_apply]
-  have hadd : MonoidAlgebra.single (hoffmanPosIndexEquiv [pa + pb]).1 (1 : ℚ) =
+  have hadd : MonoidAlgebra.single (hoffmanPosIndexEquiv [pa + pb]).val (1 : ℚ) =
       hoffmanZ (a + b) := by
     rw [hoffmanPosIndexEquiv_apply, List.map_singleton, hoffmanWordOfIndex_cons,
       hoffmanWordOfIndex_nil, mul_one, hoffmanZ_def, hoffmanY_def, hoffmanX_def,
@@ -844,7 +846,7 @@ theorem hoffmanDescEval_wordOfIndex {V : Type*} [AddCommGroup V] [Module ℚ V] 
     | nil => rfl
     | cons a as ih => exact congrArg (a :: ·) (ih fun c hc ↦ hk c (List.mem_cons_of_mem a hc))
   have hw : IsHoffmanDescOneWord (hoffmanDescWordOfIndex k) := by
-    rw [← hpk]; exact (hoffmanDescPosIndexEquiv pk).2
+    rw [← hpk]; exact (hoffmanDescPosIndexEquiv pk).property
   rw [hoffmanDescEval_single, one_smul]
   simp only [hw, ↓reduceDIte]
   have hsub : (⟨hoffmanDescWordOfIndex k, hw⟩ : {w : HoffmanWord // IsHoffmanDescOneWord w}) =

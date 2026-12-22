@@ -77,6 +77,8 @@ endomorphisms, and the periodic-eigenvalue conjecture.
   573–617, `doi:10.1016/j.aim.2013.08.019`.
 * V. T. Le, *Periodic eigenvalues of post-critically algebraic endomorphisms*, Conform. Geom.
   Dyn. **26** (2022), 95–118 (and PhD thesis, Université de Toulouse, 2020).
+* Van Tu Le, *Fixed points of Koch's maps*, arXiv:2110.09340 (2021) (source licensed under CC BY
+  4.0).
 
 ## Tags
 
@@ -160,7 +162,7 @@ private lemma cpowRoot_ne_zero (k : ℕ) (z : ℂ) : cpowRoot k z ≠ 0 :=
 private lemma cpowRoot_pow {k : ℕ} (hk : k ≠ 0) {z : ℂ} (hz : z ≠ 0) :
     (cpowRoot k z) ^ k = z := by
   have hk_c : (k : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hk
-  rw [cpowRoot, ← Complex.exp_nat_mul, mul_div_cancel₀ _ hk_c, Complex.exp_log hz]
+  rw [cpowRoot, ← Complex.exp_natCast_mul, mul_div_cancel₀ _ hk_c, Complex.exp_log hz]
 
 /-- The homogeneous polynomial lift $\widetilde{F} : \mathbb{C}^{n+1} \to \mathbb{C}^{n+1}$. -/
 @[expose] def affineLift (F : ProjectivePolyEndo n d) (v : Fin (n + 1) → ℂ) :
@@ -220,7 +222,7 @@ theorem one_le_degree (F : ProjectivePolyEndo n d) : 1 ≤ d := by
 def toProjectivizationMap (F : ProjectivePolyEndo n d) :
     ℙ ℂ (Fin (n + 1) → ℂ) → ℙ ℂ (Fin (n + 1) → ℂ) :=
   Projectivization.lift
-    (fun v ↦ Projectivization.mk ℂ (F.affineLift v.1) (F.affineLift_ne_zero.mpr v.2))
+    (fun v ↦ Projectivization.mk ℂ (F.affineLift v.val) (F.affineLift_ne_zero.mpr v.property))
     (fun _ _ t hab ↦ (Projectivization.mk_eq_mk_iff' ℂ _ _ _ _).mpr
       ⟨t ^ d, by rw [hab, F.affineLift_smul]⟩)
 
@@ -255,14 +257,14 @@ theorem coe_def (F : ProjectivePolyEndo n d) : ⇑F = fun p ↦ (projectivizatio
   rw [(isOpenQuotientMap_ofNeZeroSubtype (n := n)).isQuotientMap.continuous_iff]
   have hcomp : (⇑F ∘ ofNeZeroSubtype n) =
       fun x : {v : EuclideanSpace ℂ (Fin (n + 1)) // v ≠ 0} ↦
-        ofNeZero (WithLp.toLp 2 (F.affineLift (WithLp.ofLp x.1)))
+        ofNeZero (WithLp.toLp 2 (F.affineLift (WithLp.ofLp x.val)))
           ((WithLp.toLp_eq_zero 2).not.2
-            (F.affineLift_ne_zero.mpr ((WithLp.ofLp_eq_zero 2).not.2 x.2))) := by
+            (F.affineLift_ne_zero.mpr ((WithLp.ofLp_eq_zero 2).not.2 x.property))) := by
     ext x; simp [coe_def, ofNeZeroSubtype_apply]
   rw [hcomp]
   exact continuous_ofNeZero ((PiLp.continuous_toLp 2 _).comp
     (F.differentiable_affineLift.continuous.comp
-      ((PiLp.continuous_ofLp 2 _).comp continuous_subtype_val))) _
+      ((PiLp.continuous_ofLp 2 _).comp continuous_subtypeVal))) _
 
 /-- The identity projective polynomial endomorphism of degree $1$ on $\mathbb{CP}^n$. -/
 @[expose] def id : ProjectivePolyEndo n 1 :=

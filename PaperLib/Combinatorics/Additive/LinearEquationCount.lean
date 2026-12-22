@@ -11,7 +11,11 @@ import PaperLib.Combinatorics.Additive.LevSpectralBound
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 import Mathlib.Data.Fin.Tuple.Basic
-import TauCeti.Probability.Distributions.Uniform.Finite
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+import TauCeti.Probability.Distributions.Uniform.Finite.Hoeffding
+import TauCeti.Probability.Distributions.Uniform.Finite.Inclusion
+import TauCeti.Probability.Distributions.Uniform.Finite.Moments
+import TauCeti.Probability.Distributions.Uniform.Finite.TotalVariation
 
 /-!
 # Linear Equation Solution Counts and Lev's Exponential-Sum Bound in `ZMod p`
@@ -24,7 +28,7 @@ base cases, and hypothesis-sharpness counterexamples, all unconditionally under 
 axioms:
 
 1. **Exact tuple-sum identities and probability reduction
-   (`\label{def:lec_tuple_sum}`, `\label{prop:lec_exact_identities}`)**:
+**:
    - Solution-count carrier `ZMod.tupleSumCount`, evaluation at `ℓ = 0` and `ℓ = 1`, trivial fiber
      upper bound `A.card ^ (ℓ - 1)`, exact fiber identity `A.card ^ (ℓ - 1)` when `A` contains all
      compensating differences `x - ∑ j, b j`, and full-group equidistribution
@@ -35,7 +39,7 @@ axioms:
    - Lev's auxiliary factor `ZMod.levErrorTerm` together with nonnegativity and square-root
      rewriting (`ZMod.levErrorTerm_nonneg`, `ZMod.levErrorTerm_eq_div_sqrt`).
 2. **Base cases and hypothesis-sharpness counterexamples
-   (`\label{prop:lec_base_cases}`, `\label{prop:lec_sharpness}`)**:
+**:
    - Validity of Lev's bound for `A = Finset.univ` (`1 ≤ ℓ`, `[NeZero p]`) and for
      `ℓ = 1` (`[NeZero p]`) (`ZMod.tupleSumCount_univ_le_lev`, `ZMod.tupleSumCount_one_le_lev`).
    - Necessity of `2 ≤ A.card`: for prime `p = 5`, `A = {0}`, `ℓ = 36`, and `x = 0`,
@@ -45,7 +49,7 @@ axioms:
      `ℓ = 36`, and `x = 0`, `tupleSumCount A 36 0 = 2 ^ 35` strictly exceeds Lev's right-hand side
      (`ZMod.not_tupleSumCount_le_lev_composite_four`).
 3. **Lev's prime-field theorem and anticoncentration corollaries
-   (`\label{thm:lec_lev_bound}`, `\label{cor:lec_iid_uniform_bound}`)**:
+**:
    - `ZMod.tupleSumCount_le_lev` (V. F. Lev 2001, *Duke Math. J.* 107(2), 239–263; V. F. Lev 1998,
      *J. Combin. Theory Ser. A* 83(2), 251–267), proved via discrete Fourier inversion,
      spectral-angle subadditivity, Cauchy–Davenport level-set bounds, and cosine moment estimates.
@@ -65,6 +69,11 @@ axioms:
 * `ZMod.tupleSumCount_le_lev`
 * `ZMod.measureReal_iid_uniformOn_sum_eq_le_lev`,
   `ZMod.measureReal_iid_uniformOn_sum_eq_le_levErrorTerm`
+
+## References
+
+* Simone Costa, *Anticoncentration of Random Sums in $\mathbb{Z}_p$*, arXiv:2602.16595 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

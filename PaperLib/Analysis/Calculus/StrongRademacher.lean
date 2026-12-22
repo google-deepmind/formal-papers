@@ -55,6 +55,11 @@ Banach spaces.
   `not_contDiffOn_one_norm_euclideanFin2`,
   `not_mem_lipschitzClosure_contDiffOn_univ_norm_euclideanFin2`: nontrivial positive and negative
   witnesses for the Euclidean norm on `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Jameson Cahill, Joseph W. Iverson, Dustin G. Mixon, Nathan Willey, *Approximation theorems in
+  bilipschitz invariant theory*, arXiv:2603.23643 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

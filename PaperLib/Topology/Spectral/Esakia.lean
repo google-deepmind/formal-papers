@@ -67,6 +67,12 @@ This module develops the Priestley–Esakia bridge on spectral topological space
   `TopologicalSpace.OptionNatFiniteOrUniv.not_isHeytingLattice_compactOpens`,
   `TopologicalSpace.OptionNatFiniteOrUniv.not_esakiaSpace_priestleyDual`,
   `SpectralSpace.exists_nontrivial_spectralSpace_not_esakiaSpace_priestleyDual`: negative witness.
+
+## References
+
+* Evgeny Kuznetsov, *The Algebra of compact-open subsets in the spectrum of the ring $C(T)$ for
+  an infinite compact Hausdorff space $T$*, arXiv:2608.08251 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -102,7 +108,7 @@ instance instDistribLattice {X : Type*} [TopologicalSpace X] [QuasiSeparatedSpac
 def orderIsoOpens (X : Type*) [TopologicalSpace X] [NoetherianSpace X] :
     CompactOpens X ≃o Opens X where
   toFun := CompactOpens.toOpens
-  invFun U := ⟨⟨U.1, NoetherianSpace.isCompact U.1⟩, U.2⟩
+  invFun U := ⟨⟨U.carrier, NoetherianSpace.isCompact U.carrier⟩, U.is_open'⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := Iff.rfl
@@ -499,7 +505,7 @@ theorem isClopen_priestleyDual_iff_isConstructible [SpectralSpace X]
       @isTopologicalBasis_of_subbasis X (constructibleTopology X)
         {u : Set X | IsConstructible u} (constructibleTopology_eq_generateFrom_isConstructible X)
     have hpt : ∀ x : s, ∃ u : Set X,
-        IsConstructible u ∧ ofPriestleyDual x.1 ∈ u ∧ u ⊆ ofPriestleyDual '' s := by
+        IsConstructible u ∧ ofPriestleyDual x.val ∈ u ∧ u ⊆ ofPriestleyDual '' s := by
       rintro ⟨x, hxs⟩
       have hopen : IsOpen[constructibleTopology X] (ofPriestleyDual '' s) :=
         isOpen_iff.mp hs.isOpen
@@ -584,10 +590,10 @@ theorem lowerClosure_image_sdiff_eq_compl_heytingImp [IsHeytingLattice (CompactO
       hno ⟨toPriestleyDual y, ⟨y, hy, rfl⟩, toPriestleyDual_le_iff.mpr hyx⟩
     let Sub : Type _ := {Z : CompactOpens X // x ∈ Z}
     let F : Sub → Set (PriestleyDual X) := fun Z ↦
-      (toPriestleyDual '' ((Z.1 ⊓ U : CompactOpens X) : Set X)) \ (toPriestleyDual '' (V : Set X))
+      (toPriestleyDual '' ((Z.val ⊓ U : CompactOpens X) : Set X)) \ (toPriestleyDual '' (V : Set X))
     have hF_open : ∀ Z : Sub, IsOpen (F Z)ᶜ := fun Z ↦
-      ((isClopen_image_toPriestleyDual_of_isCompact_isOpen (Z.1 ⊓ U).isCompact
-        (Z.1 ⊓ U).isOpen).diff
+      ((isClopen_image_toPriestleyDual_of_isCompact_isOpen (Z.val ⊓ U).isCompact
+        (Z.val ⊓ U).isOpen).diff
         (isClopen_image_toPriestleyDual_of_isCompact_isOpen V.isCompact V.isOpen)).compl.isOpen
     have hcov : (Set.univ : Set (PriestleyDual X)) ⊆ ⋃ Z : Sub, (F Z)ᶜ := by
       intro q _
@@ -606,7 +612,7 @@ theorem lowerClosure_image_sdiff_eq_compl_heytingImp [IsHeytingLattice (CompactO
       exact hyZ₀ ((toPriestleyDual_injective (hqy.trans haq.symm)) ▸ ha.1)
     obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover (fun Z : Sub ↦ (F Z)ᶜ) hF_open hcov
     let Z₀ : CompactOpens X := t.inf Subtype.val
-    have hxZ₀ : x ∈ Z₀ := CompactOpens.mem_finsetInf_iff.mpr fun Z _ ↦ Z.2
+    have hxZ₀ : x ∈ Z₀ := CompactOpens.mem_finsetInf_iff.mpr fun Z _ ↦ Z.property
     have hZ₀U : Z₀ ⊓ U ≤ V := by
       intro y ⟨hyZ₀, hyU⟩
       by_contra hyV
@@ -921,7 +927,7 @@ theorem isOpen_liftFiniteOrUniv (S : Order.FiniteOrUniv ℕ) : IsOpen (liftFinit
 /-- `liftFiniteOrUniv S` is compact in `OptionNatFiniteOrUniv`. -/
 theorem isCompact_liftFiniteOrUniv (S : Order.FiniteOrUniv ℕ) :
     IsCompact (liftFiniteOrUniv S) := by
-  rcases S.2 with hfin | huniv
+  rcases S.property with hfin | huniv
   · have hne : (S : Set ℕ) ≠ Set.univ := fun h ↦ Set.infinite_univ (h ▸ hfin)
     have heq : liftFiniteOrUniv S = pt '' (S : Set ℕ) := by
       ext x; rcases eq_focal_or_exists_pt x with rfl | ⟨n, rfl⟩

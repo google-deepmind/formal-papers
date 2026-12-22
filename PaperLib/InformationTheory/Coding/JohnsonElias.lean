@@ -67,12 +67,19 @@ polynomials and the Hamming linear programming bound:
   `TauCeti.hammingLPBound_le_pow`, `TauCeti.maxHammingCodeCard_le_hammingLPBound`.
 * `TauCeti.maxHammingConstWeightCodeCard_two_four_four_two`,
   `TauCeti.maxHammingCodeCard_two_four_four`, `TauCeti.maxHammingCodeCard_elias_two_six_four`,
-  `TauCeti.hammingLPBound_two_four_three`, `TauCeti.maxHammingCodeCard_two_four_three`,
-  `TauCeti.not_isHammingLPFeasible_two_four_three_witness`,
-  `TauCeti.sum_hammingNorm_witness_fin_two_zmod_two`.
+  `TauCeti.hammingLPBound_two_four_three`, `TauCeti.maxHammingCodeCard_two_four_three`.
+
+## References
+
+* Florence J. MacWilliams and Neil J. A. Sloane,
+  *The Theory of Error-Correcting Codes*, North-Holland, 1977.
+* Selmer M. Johnson, *A new upper bound for error-correcting codes*,
+  IEEE Trans. Inform. Theory (1962).
+* Philippe Delsarte, *An algebraic approach to the association schemes of coding theory*,
+  Philips Res. Rep. Suppl. (1973).
 -/
 
-@[expose] public section
+public section
 
 namespace TauCeti
 
@@ -84,6 +91,7 @@ section ExtremalCodes
 
 /-- The extremal cardinality $A_q(n, d)$ of a code of block length `n` over an alphabet of size
 `q` whose distinct codewords have pairwise Hamming distance at least `d`. -/
+@[expose]
 noncomputable def maxHammingCodeCard (q n d : ℕ) : ℕ :=
   maxPrescribedDistCodeCard q n (Set.Ici d)
 
@@ -324,7 +332,7 @@ private lemma pair_dist_mul_le_sum_hammingDist {ι α : Type*} [Fintype ι] [Dec
           _ ≤ ∑ y ∈ C.erase x, hammingDist x y := Finset.sum_le_sum fun y hy ↦
             hd x hx y (Finset.mem_of_mem_erase hy) (Finset.ne_of_mem_erase hy).symm
       calc C.card * (C.card - 1) * d = ∑ _x ∈ C, (C.card - 1) * d := by
-            simp [Finset.sum_const, smul_eq_mul, mul_assoc]
+            simp [Finset.sum_const, mul_assoc]
         _ ≤ ∑ x ∈ C, ∑ y ∈ C, hammingDist x y := Finset.sum_le_sum hrow
     have hcast : (C.card : ℝ) * ((C.card : ℝ) - 1) * d =
         ((C.card * (C.card - 1) * d : ℕ) : ℝ) := by
@@ -662,7 +670,7 @@ theorem exists_card_inter_hammingBall_ge {ι α : Type*}
       = ∑ x : ι → α, (C ∩ hammingBall x w).card := hsum.symm
     _ ≤ ∑ _x : ι → α, (C ∩ hammingBall x₀ w).card := Finset.sum_le_sum hx₀_max
     _ = Fintype.card α ^ Fintype.card ι * (C ∩ hammingBall x₀ w).card := by
-      simp [Finset.sum_const, Finset.card_univ, Fintype.card_pi, smul_eq_mul]
+      simp [Finset.sum_const, Finset.card_univ, Fintype.card_pi]
 
 /-- **The Elias Bound**: for `0 < |ι|`, `1 < |α|`, a code `C : Finset (ι → α)` with pairwise
 distance at least `d`, and radius `w ≤ r * |ι|` (where `r = 1 - |α|⁻¹`) satisfying
@@ -846,28 +854,29 @@ section HammingLPBound
 /-- Feasibility predicate for the Delsarte Hamming linear program of parameters `(q, n, d)`:
 a distance-distribution vector `B : Fin (n + 1) → ℝ` satisfies `B 0 = 1`, `B i = 0` for
 `1 ≤ i < d`, `0 ≤ B i` for all `i`, and `0 ≤ ∑ i, B i * K_k(i)` for all `k`. -/
+@[expose]
 def IsHammingLPFeasible (q n d : ℕ) (B : Fin (n + 1) → ℝ) : Prop :=
   B 0 = 1 ∧
-    (∀ i : Fin (n + 1), 1 ≤ i.1 → i.1 < d → B i = 0) ∧
+    (∀ i : Fin (n + 1), 1 ≤ i.val → i.val < d → B i = 0) ∧
     (∀ i : Fin (n + 1), 0 ≤ B i) ∧
-    (∀ k : Fin (n + 1), 0 ≤ ∑ i : Fin (n + 1), B i * (krawtchouk q n k.1 i.1 : ℝ))
+    (∀ k : Fin (n + 1), 0 ≤ ∑ i : Fin (n + 1), B i * (krawtchouk q n k.val i.val : ℝ))
 
 /-- Definitional expansion of `TauCeti.IsHammingLPFeasible`. -/
 theorem isHammingLPFeasible_def (q n d : ℕ) (B : Fin (n + 1) → ℝ) :
     IsHammingLPFeasible q n d B =
       (B 0 = 1 ∧
-        (∀ i : Fin (n + 1), 1 ≤ i.1 → i.1 < d → B i = 0) ∧
+        (∀ i : Fin (n + 1), 1 ≤ i.val → i.val < d → B i = 0) ∧
         (∀ i : Fin (n + 1), 0 ≤ B i) ∧
-        (∀ k : Fin (n + 1), 0 ≤ ∑ i : Fin (n + 1), B i * (krawtchouk q n k.1 i.1 : ℝ))) := rfl
+        (∀ k : Fin (n + 1), 0 ≤ ∑ i : Fin (n + 1), B i * (krawtchouk q n k.val i.val : ℝ))) := rfl
 
 /-- Equivalence characterization of `TauCeti.IsHammingLPFeasible`. -/
-@[simp, grind =]
+@[grind =]
 theorem isHammingLPFeasible_iff {q n d : ℕ} {B : Fin (n + 1) → ℝ} :
     IsHammingLPFeasible q n d B ↔
       B 0 = 1 ∧
-        (∀ i : Fin (n + 1), 1 ≤ i.1 → i.1 < d → B i = 0) ∧
+        (∀ i : Fin (n + 1), 1 ≤ i.val → i.val < d → B i = 0) ∧
         (∀ i : Fin (n + 1), 0 ≤ B i) ∧
-        (∀ k : Fin (n + 1), 0 ≤ ∑ i : Fin (n + 1), B i * (krawtchouk q n k.1 i.1 : ℝ)) :=
+        (∀ k : Fin (n + 1), 0 ≤ ∑ i : Fin (n + 1), B i * (krawtchouk q n k.val i.val : ℝ)) :=
   Iff.rfl
 
 private lemma isHammingLPFeasible_single_zero {q : ℕ} (hq : 1 ≤ q) (n d : ℕ) :
@@ -884,7 +893,7 @@ private lemma isHammingLPFeasible_single_zero {q : ℕ} (hq : 1 ≤ q) (n d : �
       linarith
     positivity
   · intro a _ ha0; rw [Nat.choose_eq_zero_of_lt (Nat.pos_of_ne_zero ha0)]; simp
-  · intro hmem; exact absurd (Finset.mem_range.mpr (Nat.zero_lt_succ k.1)) hmem
+  · intro hmem; exact absurd (Finset.mem_range.mpr (Nat.zero_lt_succ k.val)) hmem
 
 /-- Every feasible vector `B` for the Hamming linear program satisfies `∑ i, B i ≤ q ^ n`. -/
 theorem sum_le_pow_of_isHammingLPFeasible {q n d : ℕ} {B : Fin (n + 1) → ℝ}
@@ -892,22 +901,22 @@ theorem sum_le_pow_of_isHammingLPFeasible {q n d : ℕ} {B : Fin (n + 1) → ℝ
     ∑ i : Fin (n + 1), B i ≤ (q : ℝ) ^ n := by
   obtain ⟨h0, -, -, hdual⟩ := isHammingLPFeasible_iff.mp hB
   calc ∑ i : Fin (n + 1), B i
-      = ∑ i : Fin (n + 1), B i * (krawtchouk q n (0 : Fin (n + 1)).1 i.1 : ℝ) := by
+      = ∑ i : Fin (n + 1), B i * (krawtchouk q n (0 : Fin (n + 1)).val i.val : ℝ) := by
         simp [krawtchouk_zero]
-    _ ≤ ∑ k : Fin (n + 1), ∑ i : Fin (n + 1), B i * (krawtchouk q n k.1 i.1 : ℝ) :=
+    _ ≤ ∑ k : Fin (n + 1), ∑ i : Fin (n + 1), B i * (krawtchouk q n k.val i.val : ℝ) :=
       Finset.single_le_sum (fun k _ ↦ hdual k) (Finset.mem_univ 0)
-    _ = ∑ i : Fin (n + 1), B i * ∑ k : Fin (n + 1), (krawtchouk q n k.1 i.1 : ℝ) := by
+    _ = ∑ i : Fin (n + 1), B i * ∑ k : Fin (n + 1), (krawtchouk q n k.val i.val : ℝ) := by
       rw [Finset.sum_comm]; exact Finset.sum_congr rfl fun i _ ↦ by rw [Finset.mul_sum]
-    _ = ∑ i : Fin (n + 1), B i * (if i.1 = 0 then (q : ℝ) ^ n else 0) := by
+    _ = ∑ i : Fin (n + 1), B i * (if i.val = 0 then (q : ℝ) ^ n else 0) := by
       refine Finset.sum_congr rfl fun i _ ↦ ?_; congr 1
-      have hcol := sum_krawtchouk_eq_pow_ite q n (Nat.lt_succ_iff.mp i.2)
+      have hcol := sum_krawtchouk_eq_pow_ite q n (Nat.lt_succ_iff.mp i.isLt)
       rw [← Fin.sum_univ_eq_sum_range] at hcol
-      have hcast : ((∑ k : Fin (n + 1), krawtchouk q n k.1 i.1 : ℤ) : ℝ) =
-          ((if i.1 = 0 then (q : ℤ) ^ n else 0 : ℤ) : ℝ) := by exact_mod_cast hcol
+      have hcast : ((∑ k : Fin (n + 1), krawtchouk q n k.val i.val : ℤ) : ℝ) =
+          ((if i.val = 0 then (q : ℤ) ^ n else 0 : ℤ) : ℝ) := by exact_mod_cast hcol
       simpa using hcast
     _ = (q : ℝ) ^ n := by
       have hterm (i : Fin (n + 1)) :
-          B i * (if i.1 = 0 then (q : ℝ) ^ n else 0) = if i = 0 then (q : ℝ) ^ n else 0 := by
+          B i * (if i.val = 0 then (q : ℝ) ^ n else 0) = if i = 0 then (q : ℝ) ^ n else 0 := by
         by_cases hi : i = 0
         · subst hi; simp [h0]
         · simp [hi, Fin.val_ne_zero_iff.mpr hi]
@@ -927,7 +936,8 @@ theorem exists_isGreatest_hammingLPObjective {q : ℕ} (hq : 1 ≤ q) (n d : ℕ
   have hS_closed : IsClosed S := by
     have h0 : IsClosed {B : Fin (n + 1) → ℝ | B 0 = 1} :=
       isClosed_singleton.preimage (continuous_apply 0)
-    have h1 : IsClosed {B : Fin (n + 1) → ℝ | ∀ i : Fin (n + 1), 1 ≤ i.1 → i.1 < d → B i = 0} := by
+    have h1 : IsClosed {B : Fin (n + 1) → ℝ | ∀ i : Fin (n + 1), 1 ≤ i.val → i.val < d →
+        B i = 0} := by
       simp only [Set.ofPred_forall]
       exact isClosed_iInter fun i ↦ isClosed_iInter fun _ ↦ isClosed_iInter fun _ ↦
         isClosed_singleton.preimage (continuous_apply i)
@@ -935,18 +945,18 @@ theorem exists_isGreatest_hammingLPObjective {q : ℕ} (hq : 1 ≤ q) (n d : ℕ
       simp only [Set.ofPred_forall]
       exact isClosed_iInter fun i ↦ isClosed_Ici.preimage (continuous_apply i)
     have h3 : IsClosed {B : Fin (n + 1) → ℝ |
-        ∀ k : Fin (n + 1), 0 ≤ ∑ i : Fin (n + 1), B i * (krawtchouk q n k.1 i.1 : ℝ)} := by
+        ∀ k : Fin (n + 1), 0 ≤ ∑ i : Fin (n + 1), B i * (krawtchouk q n k.val i.val : ℝ)} := by
       simp only [Set.ofPred_forall]
       refine isClosed_iInter fun k ↦ ?_
       change IsClosed
-        ((fun B : Fin (n + 1) → ℝ ↦ ∑ i : Fin (n + 1), B i * (krawtchouk q n k.1 i.1 : ℝ)) ⁻¹'
+        ((fun B : Fin (n + 1) → ℝ ↦ ∑ i : Fin (n + 1), B i * (krawtchouk q n k.val i.val : ℝ)) ⁻¹'
           Set.Ici 0)
       exact isClosed_Ici.preimage (by fun_prop)
     have hSeq : S = {B : Fin (n + 1) → ℝ | B 0 = 1} ∩
-        {B : Fin (n + 1) → ℝ | ∀ i : Fin (n + 1), 1 ≤ i.1 → i.1 < d → B i = 0} ∩
+        {B : Fin (n + 1) → ℝ | ∀ i : Fin (n + 1), 1 ≤ i.val → i.val < d → B i = 0} ∩
         {B : Fin (n + 1) → ℝ | ∀ i : Fin (n + 1), 0 ≤ B i} ∩
         {B : Fin (n + 1) → ℝ |
-          ∀ k : Fin (n + 1), 0 ≤ ∑ i : Fin (n + 1), B i * (krawtchouk q n k.1 i.1 : ℝ)} := by
+          ∀ k : Fin (n + 1), 0 ≤ ∑ i : Fin (n + 1), B i * (krawtchouk q n k.val i.val : ℝ)} := by
       ext B; simp only [S, Set.mem_inter_iff, Set.mem_ofPred_eq, isHammingLPFeasible_iff]; tauto
     rw [hSeq]; exact ((h0.inter h1).inter h2).inter h3
   have hS_compact : IsCompact S := (isCompact_univ_pi fun _ ↦ isCompact_Icc).of_isClosed_subset
@@ -958,6 +968,7 @@ theorem exists_isGreatest_hammingLPObjective {q : ℕ} (hq : 1 ≤ q) (n d : ℕ
   exact ⟨B, hBS, ⟨B, hBS, rfl⟩, by rintro _ ⟨B', hB', rfl⟩; exact hBmax hB'⟩
 
 /-- The Hamming linear programming upper bound $\mathrm{LP}_q(n, d)$. -/
+@[expose]
 noncomputable def hammingLPBound (q n d : ℕ) : ℝ :=
   sSup ((fun B : Fin (n + 1) → ℝ ↦ ∑ i, B i) '' {B | IsHammingLPFeasible q n d B})
 
@@ -993,24 +1004,24 @@ theorem maxHammingCodeCard_le_hammingLPBound {q : ℕ} (hq : 1 ≤ q) (n d : ℕ
   obtain ⟨C, hsep, hcard⟩ := exists_hammingCode_card_eq_maxHammingCodeCard q n d
   have hC_real : (0 : ℝ) < C.card := by
     exact_mod_cast (hcard.symm ▸ maxHammingCodeCard_pos hq n d)
-  let B : Fin (n + 1) → ℝ := fun i ↦ (codeDistCount C i.1 : ℝ) / C.card
+  let B : Fin (n + 1) → ℝ := fun i ↦ (codeDistCount C i.val : ℝ) / C.card
   have hB : IsHammingLPFeasible q n d B := by
     refine ⟨?_, fun i hi1 hid ↦ ?_, fun i ↦ by dsimp [B]; positivity, fun k ↦ ?_⟩
     · simp [B, codeDistCount_zero, hC_real.ne']
-    · have h0 : codeDistCount C i.1 = 0 := by
+    · have h0 : codeDistCount C i.val = 0 := by
         rw [codeDistCount_def, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
         rintro ⟨x, y⟩ hxy hdist; dsimp only at hdist
         rcases Finset.mem_product.mp hxy with ⟨hx, hy⟩
         have hne : x ≠ y := fun heq ↦ by rw [heq, hammingDist_self] at hdist; omega
         have hle := hsep x hx y hy hne; omega
       simp [B, h0]
-    · have hk := sum_codeDistCount_mul_krawtchouk_nonneg C k.1
+    · have hk := sum_codeDistCount_mul_krawtchouk_nonneg C k.val
       simp only [Fintype.card_fin] at hk
       have hkR : (0 : ℝ) ≤ ∑ i ∈ Finset.range (n + 1),
-          (codeDistCount C i : ℝ) * (krawtchouk q n k.1 i : ℝ) := by exact_mod_cast hk
-      have heq : ∑ i : Fin (n + 1), B i * (krawtchouk q n k.1 i.1 : ℝ) =
+          (codeDistCount C i : ℝ) * (krawtchouk q n k.val i : ℝ) := by exact_mod_cast hk
+      have heq : ∑ i : Fin (n + 1), B i * (krawtchouk q n k.val i.val : ℝ) =
           (C.card : ℝ)⁻¹ * ∑ i ∈ Finset.range (n + 1),
-            (codeDistCount C i : ℝ) * (krawtchouk q n k.1 i : ℝ) := by
+            (codeDistCount C i : ℝ) * (krawtchouk q n k.val i : ℝ) := by
         rw [← Fin.sum_univ_eq_sum_range, Finset.mul_sum]
         exact Finset.sum_congr rfl fun i _ ↦ by simp [B, div_eq_inv_mul, mul_assoc]
       rw [heq]; exact mul_nonneg (inv_nonneg.mpr hC_real.le) hkR
@@ -1037,8 +1048,8 @@ theorem maxHammingConstWeightCodeCard_two_four_four_two :
   have hub : maxHammingConstWeightCodeCard 2 4 4 2 ≤ 2 :=
     (maxHammingConstWeightCodeCard_le_restrictedJohnson (q := 2) (n := 4) (d := 4) (w := 2)
       (by norm_num) (by norm_num) (by norm_num)).trans_eq (by norm_num)
-  let x₀ : Fin 4 → Fin 2 := fun i ↦ if i.1 < 2 then 0 else 1
-  let x₁ : Fin 4 → Fin 2 := fun i ↦ if i.1 < 2 then 1 else 0
+  let x₀ : Fin 4 → Fin 2 := fun i ↦ if i.val < 2 then 0 else 1
+  let x₁ : Fin 4 → Fin 2 := fun i ↦ if i.val < 2 then 1 else 0
   have hne : x₀ ≠ x₁ := by decide
   have hlb := card_le_maxHammingConstWeightCodeCard (q := 2) (n := 4) (d := 4) (w := 2)
     (C := ({x₀, x₁} : Finset (Fin 4 → Fin 2)))
@@ -1072,7 +1083,7 @@ theorem maxHammingCodeCard_elias_two_six_four :
   exact ⟨hle, by omega⟩
 
 private lemma krawtchouk_two_four_eval (k i : Fin 5) :
-    krawtchouk 2 4 k.1 i.1 =
+    krawtchouk 2 4 k.val i.val =
       (match k with
       | 0 => ![1, 1, 1, 1, 1]
       | 1 => ![4, 2, 0, -2, -4]
@@ -1121,7 +1132,7 @@ theorem maxHammingCodeCard_two_four_three : maxHammingCodeCard 2 4 3 = 2 := by
 
 /-- **Hamming LP negative witness**: `![1, 0, 0, 2, 0]` violates `IsHammingLPFeasible 2 4 3` at
 `k = 4`. -/
-theorem not_isHammingLPFeasible_two_four_three_witness :
+example :
     ¬ IsHammingLPFeasible 2 4 3 (![1, 0, 0, 2, 0] : Fin 5 → ℝ) := by
   intro h
   have hk4 := (isHammingLPFeasible_iff.mp h).2.2.2 4
@@ -1129,7 +1140,7 @@ theorem not_isHammingLPFeasible_two_four_three_witness :
   simp [Fin.sum_univ_succ] at hk4
 
 /-- **Character-sum Krawtchouk witness** on `Fin 2 → ZMod 2` with primitive root `-1 : ℂ`. -/
-theorem sum_hammingNorm_witness_fin_two_zmod_two :
+example :
     ∑ v ∈ Finset.univ.filter (fun v : Fin 2 → ZMod 2 ↦ hammingNorm v = 1),
         (-1 : ℂ) ^ ((fun _ : Fin 2 ↦ (1 : ZMod 2)) ⬝ᵥ v).val =
       (krawtchouk 2 2 1 2 : ℂ) := by

@@ -66,6 +66,8 @@ proved under standard Lean axioms.
   Substructural Logics*, Elsevier, Amsterdam, 2007, DOI: 10.1016/s0049-237x(07)x8002-9.
 - J. Picado and A. Pultr, *Frames and Locales*, Springer, Basel, 2011,
   DOI: 10.1007/978-3-0348-0154-6.
+* Hongwei Wu, *The quantale of order-preserving maps*, arXiv:2202.08018 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

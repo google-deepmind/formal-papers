@@ -8,6 +8,7 @@ module
 public import PaperLib.Analysis.Complex.HardySpace.ToeplitzKernel.Basic
 public import PaperLib.Analysis.Complex.HardySpace.ToeplitzKernel.Multiplier
 
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Complex.Harmonic.Poisson
 import Mathlib.MeasureTheory.Integral.RieszMarkovKakutani.Real
 import TauCeti.Analysis.Complex.Conformal.Moebius
@@ -50,6 +51,11 @@ $H^\infty(\mathbb{T})$, and the induced isometric $*$-algebra automorphism
   `Hardy.memLp_weightMultiplierFn`, `Hardy.weightMultiplier`, `Hardy.coeFn_weightMultiplier_ae`,
   `Hardy.weightMultiplier_mem_hardyMultiplierAlgebra`,
   `Hardy.diskFunction_toeplitz_weightMultiplier`.
+
+## References
+
+* Yuxia Liang, Jonathan R. Partington, *Cyclic nearly invariant subspaces for semigroups of
+  isometries*, arXiv:2309.08306 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -71,7 +77,7 @@ private abbrev LinfT := Lp ℂ ∞ μT
 private abbrev toC (t : UnitAddCircle) : ℂ := (AddCircle.toCircle t : ℂ)
 
 private lemma cont_toC : Continuous toC :=
-  continuous_subtype_val.comp AddCircle.continuous_toCircle
+  continuous_subtypeVal.comp AddCircle.continuous_toCircle
 
 private def homeoCircle : UnitAddCircle ≃ₜ Circle :=
   AddCircle.homeomorphCircle (T := (1 : ℝ)) one_ne_zero
@@ -103,63 +109,64 @@ section DiskAutomorphism
 /-- The disc automorphism $\psi_{u, a}(z) = u\,(a - z)/(1 - \bar{a} z)$ for $u \in S^1$ and
 $a \in B(0, 1)$. -/
 def diskAutomorphism (u : Circle) (a : Metric.ball (0 : ℂ) 1) (z : ℂ) : ℂ :=
-  (u : ℂ) * ((a.1 - z) / (1 - starRingEnd ℂ a.1 * z))
+  (u : ℂ) * ((a.val - z) / (1 - starRingEnd ℂ a.val * z))
 
 /-- Explicit formula for `Hardy.diskAutomorphism`. -/
 theorem diskAutomorphism_def (u : Circle) (a : Metric.ball (0 : ℂ) 1) (z : ℂ) :
-    diskAutomorphism u a z = (u : ℂ) * ((a.1 - z) / (1 - starRingEnd ℂ a.1 * z)) :=
+    diskAutomorphism u a z = (u : ℂ) * ((a.val - z) / (1 - starRingEnd ℂ a.val * z)) :=
   (rfl)
 
 /-- The inverse disc automorphism $\psi_{u, a}^{-1}(w) = (a - \bar{u} w)/(1 - \bar{a}\bar{u} w)$
 for $u \in S^1$ and $a \in B(0, 1)$. -/
 def diskAutomorphismInv (u : Circle) (a : Metric.ball (0 : ℂ) 1) (w : ℂ) : ℂ :=
-  (a.1 - starRingEnd ℂ (u : ℂ) * w) / (1 - starRingEnd ℂ a.1 * (starRingEnd ℂ (u : ℂ) * w))
+  (a.val - starRingEnd ℂ (u : ℂ) * w) / (1 - starRingEnd ℂ a.val * (starRingEnd ℂ (u : ℂ) * w))
 
 /-- Explicit formula for `Hardy.diskAutomorphismInv`. -/
 theorem diskAutomorphismInv_def (u : Circle) (a : Metric.ball (0 : ℂ) 1) (w : ℂ) :
     diskAutomorphismInv u a w =
-      (a.1 - starRingEnd ℂ (u : ℂ) * w) /
-        (1 - starRingEnd ℂ a.1 * (starRingEnd ℂ (u : ℂ) * w)) :=
+      (a.val - starRingEnd ℂ (u : ℂ) * w) /
+        (1 - starRingEnd ℂ a.val * (starRingEnd ℂ (u : ℂ) * w)) :=
   (rfl)
 
 /-- Value of `Hardy.diskAutomorphism u a` at the origin. -/
 @[simp]
 theorem diskAutomorphism_apply_zero (u : Circle) (a : Metric.ball (0 : ℂ) 1) :
-    diskAutomorphism u a 0 = (u : ℂ) * a.1 := by
+    diskAutomorphism u a 0 = (u : ℂ) * a.val := by
   simp [diskAutomorphism_def]
 
 /-- `Hardy.diskAutomorphism u a` vanishes at its center $a$. -/
 @[simp]
 theorem diskAutomorphism_apply_center (u : Circle) (a : Metric.ball (0 : ℂ) 1) :
-    diskAutomorphism u a a.1 = 0 := by
+    diskAutomorphism u a a.val = 0 := by
   simp [diskAutomorphism_def]
 
 private lemma one_sub_conj_a_mul_ne_zero (a : Metric.ball (0 : ℂ) 1) {z : ℂ} (hz : ‖z‖ ≤ 1) :
-    1 - starRingEnd ℂ a.1 * z ≠ 0 :=
-  one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one hz (mem_ball_zero_iff.mp a.2)
+    1 - starRingEnd ℂ a.val * z ≠ 0 :=
+  one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one hz (mem_ball_zero_iff.mp a.property)
 
 private lemma one_sub_conj_au_mul_ne_zero (u : Circle) (a : Metric.ball (0 : ℂ) 1)
     {w : ℂ} (hw : ‖w‖ ≤ 1) :
-    1 - starRingEnd ℂ a.1 * (starRingEnd ℂ (u : ℂ) * w) ≠ 0 := by
+    1 - starRingEnd ℂ a.val * (starRingEnd ℂ (u : ℂ) * w) ≠ 0 := by
   refine one_sub_conj_a_mul_ne_zero a ?_
   rw [norm_mul, Complex.norm_conj, Circle.norm_coe, one_mul]
   exact hw
 
 private lemma one_sub_norm_a_sq_pos (a : Metric.ball (0 : ℂ) 1) :
-    0 < 1 - ‖a.1‖ ^ 2 := by
-  have ha : ‖a.1‖ < 1 := mem_ball_zero_iff.mp a.2
-  nlinarith [norm_nonneg a.1]
+    0 < 1 - ‖a.val‖ ^ 2 := by
+  have ha : ‖a.val‖ < 1 := mem_ball_zero_iff.mp a.property
+  nlinarith [norm_nonneg a.val]
 
 /-- `Hardy.diskAutomorphism u a` maps the open unit disc into itself. -/
 theorem mapsTo_ball_diskAutomorphism (u : Circle) (a : Metric.ball (0 : ℂ) 1) :
     MapsTo (diskAutomorphism u a) (Metric.ball 0 1) (Metric.ball 0 1) := by
   intro z hz
   rw [diskAutomorphism_def, mem_ball_zero_iff, norm_mul, Circle.norm_coe, one_mul,
-    show (a.1 - z) / (1 - starRingEnd ℂ a.1 * z) = -((z - a.1) / (1 - starRingEnd ℂ a.1 * z)) by
+    show (a.val - z) / (1 - starRingEnd ℂ a.val * z) =
+        -((z - a.val) / (1 - starRingEnd ℂ a.val * z)) by
       ring,
     norm_neg]
   exact mem_ball_zero_iff.mp
-    (mapsTo_ball_unitDiscMoebiusFormula_of_norm_lt_one (mem_ball_zero_iff.mp a.2) hz)
+    (mapsTo_ball_unitDiscMoebiusFormula_of_norm_lt_one (mem_ball_zero_iff.mp a.property) hz)
 
 /-- `Hardy.diskAutomorphismInv u a` maps the open unit disc into itself. -/
 theorem mapsTo_ball_diskAutomorphismInv (u : Circle) (a : Metric.ball (0 : ℂ) 1) :
@@ -175,11 +182,11 @@ theorem mapsTo_ball_diskAutomorphismInv (u : Circle) (a : Metric.ball (0 : ℂ) 
 theorem differentiableOn_diskAutomorphism (u : Circle) (a : Metric.ball (0 : ℂ) 1) :
     DifferentiableOn ℂ (diskAutomorphism u a) (Metric.ball 0 1) := by
   have hfun : diskAutomorphism u a =
-      fun z ↦ (-(u : ℂ)) * ((z - a.1) / (1 - starRingEnd ℂ a.1 * z)) := by
+      fun z ↦ (-(u : ℂ)) * ((z - a.val) / (1 - starRingEnd ℂ a.val * z)) := by
     funext z; rw [diskAutomorphism_def]; ring
   rw [hfun]
   exact (differentiableOn_const _).mul
-    (differentiableOn_unitDiscMoebiusFormula_of_norm_lt_one (mem_ball_zero_iff.mp a.2))
+    (differentiableOn_unitDiscMoebiusFormula_of_norm_lt_one (mem_ball_zero_iff.mp a.property))
 
 /-- `Hardy.diskAutomorphismInv u a` is holomorphic on the open unit disc. -/
 theorem differentiableOn_diskAutomorphismInv (u : Circle) (a : Metric.ball (0 : ℂ) 1) :
@@ -198,9 +205,9 @@ theorem differentiableOn_diskAutomorphismInv (u : Circle) (a : Metric.ball (0 : 
 theorem norm_diskAutomorphism_of_norm_eq_one (u : Circle) (a : Metric.ball (0 : ℂ) 1)
     {z : ℂ} (hz : ‖z‖ = 1) :
     ‖diskAutomorphism u a z‖ = 1 := by
-  have ha : ‖a.1‖ < 1 := mem_ball_zero_iff.mp a.2
+  have ha : ‖a.val‖ < 1 := mem_ball_zero_iff.mp a.property
   have hden_pos := norm_one_sub_conj_mul_pos_of_norm_le_one_of_norm_lt_one hz.le ha
-  have hid := norm_sq_one_sub_conj_mul_sub_norm_sq_sub z a.1
+  have hid := norm_sq_one_sub_conj_mul_sub_norm_sq_sub z a.val
   rw [hz, one_pow, sub_self, zero_mul, sub_eq_zero] at hid
   rw [diskAutomorphism_def, norm_mul, Circle.norm_coe, one_mul, norm_div, norm_sub_rev,
     (sq_eq_sq₀ (norm_nonneg _) hden_pos.le).mp hid.symm, div_self hden_pos.ne']
@@ -218,20 +225,20 @@ theorem norm_diskAutomorphismInv_of_norm_eq_one (u : Circle) (a : Metric.ball (0
 theorem diskAutomorphismInv_comp (u : Circle) (a : Metric.ball (0 : ℂ) 1)
     {z : ℂ} (hz : ‖z‖ ≤ 1) :
     diskAutomorphismInv u a (diskAutomorphism u a z) = z := by
-  have hden1 : 1 - starRingEnd ℂ a.1 * z ≠ 0 := one_sub_conj_a_mul_ne_zero a hz
+  have hden1 : 1 - starRingEnd ℂ a.val * z ≠ 0 := one_sub_conj_a_mul_ne_zero a hz
   have hu : starRingEnd ℂ (u : ℂ) * (u : ℂ) = 1 := by
     rw [Complex.conj_mul', Circle.norm_coe]; norm_num
-  have h1a : 1 - starRingEnd ℂ a.1 * a.1 ≠ 0 := by
+  have h1a : 1 - starRingEnd ℂ a.val * a.val ≠ 0 := by
     rw [Complex.conj_mul']
     exact_mod_cast (one_sub_norm_a_sq_pos a).ne'
   rw [diskAutomorphismInv_def, diskAutomorphism_def, ← mul_assoc, hu, one_mul]
-  have hden2 : 1 - starRingEnd ℂ a.1 * ((a.1 - z) / (1 - starRingEnd ℂ a.1 * z)) =
-      (1 - starRingEnd ℂ a.1 * a.1) / (1 - starRingEnd ℂ a.1 * z) := by
+  have hden2 : 1 - starRingEnd ℂ a.val * ((a.val - z) / (1 - starRingEnd ℂ a.val * z)) =
+      (1 - starRingEnd ℂ a.val * a.val) / (1 - starRingEnd ℂ a.val * z) := by
     refine eq_div_of_mul_eq hden1 ?_
     rw [sub_mul, one_mul, mul_assoc, div_mul_cancel₀ _ hden1]
     ring
-  have hnum2 : a.1 - (a.1 - z) / (1 - starRingEnd ℂ a.1 * z) =
-      z * (1 - starRingEnd ℂ a.1 * a.1) / (1 - starRingEnd ℂ a.1 * z) := by
+  have hnum2 : a.val - (a.val - z) / (1 - starRingEnd ℂ a.val * z) =
+      z * (1 - starRingEnd ℂ a.val * a.val) / (1 - starRingEnd ℂ a.val * z) := by
     refine eq_div_of_mul_eq hden1 ?_
     rw [sub_mul, div_mul_cancel₀ _ hden1]
     ring
@@ -241,22 +248,22 @@ theorem diskAutomorphismInv_comp (u : Circle) (a : Metric.ball (0 : ℂ) 1)
 theorem diskAutomorphism_comp_inv (u : Circle) (a : Metric.ball (0 : ℂ) 1)
     {w : ℂ} (hw : ‖w‖ ≤ 1) :
     diskAutomorphism u a (diskAutomorphismInv u a w) = w := by
-  have hden1 : 1 - starRingEnd ℂ a.1 * (starRingEnd ℂ (u : ℂ) * w) ≠ 0 :=
+  have hden1 : 1 - starRingEnd ℂ a.val * (starRingEnd ℂ (u : ℂ) * w) ≠ 0 :=
     one_sub_conj_au_mul_ne_zero u a hw
   have hu : (u : ℂ) * starRingEnd ℂ (u : ℂ) = 1 := by
     rw [Complex.mul_conj', Circle.norm_coe]; norm_num
-  have h1a : 1 - starRingEnd ℂ a.1 * a.1 ≠ 0 := by
+  have h1a : 1 - starRingEnd ℂ a.val * a.val ≠ 0 := by
     rw [Complex.conj_mul']
     exact_mod_cast (one_sub_norm_a_sq_pos a).ne'
   rw [diskAutomorphism_def, diskAutomorphismInv_def]
   set v : ℂ := starRingEnd ℂ (u : ℂ) * w
-  have hden2 : 1 - starRingEnd ℂ a.1 * ((a.1 - v) / (1 - starRingEnd ℂ a.1 * v)) =
-      (1 - starRingEnd ℂ a.1 * a.1) / (1 - starRingEnd ℂ a.1 * v) := by
+  have hden2 : 1 - starRingEnd ℂ a.val * ((a.val - v) / (1 - starRingEnd ℂ a.val * v)) =
+      (1 - starRingEnd ℂ a.val * a.val) / (1 - starRingEnd ℂ a.val * v) := by
     refine eq_div_of_mul_eq hden1 ?_
     rw [sub_mul, one_mul, mul_assoc, div_mul_cancel₀ _ hden1]
     ring
-  have hnum2 : a.1 - (a.1 - v) / (1 - starRingEnd ℂ a.1 * v) =
-      v * (1 - starRingEnd ℂ a.1 * a.1) / (1 - starRingEnd ℂ a.1 * v) := by
+  have hnum2 : a.val - (a.val - v) / (1 - starRingEnd ℂ a.val * v) =
+      v * (1 - starRingEnd ℂ a.val * a.val) / (1 - starRingEnd ℂ a.val * v) := by
     refine eq_div_of_mul_eq hden1 ?_
     rw [sub_mul, div_mul_cancel₀ _ hden1]
     ring
@@ -400,17 +407,17 @@ theorem diskFunction_toeplitz_diskAutomorphismMultiplier
 /-- The Poisson change-of-variables Jacobian density $(1 - |a|^2)/|1 - \bar{a} e^{2\pi i t}|^2$
 on $\mathbb{T}$. -/
 def poissonWeight (a : Metric.ball (0 : ℂ) 1) (t : UnitAddCircle) : ℝ :=
-  (1 - ‖a.1‖ ^ 2) / ‖1 - starRingEnd ℂ a.1 * toC t‖ ^ 2
+  (1 - ‖a.val‖ ^ 2) / ‖1 - starRingEnd ℂ a.val * toC t‖ ^ 2
 
 private lemma poissonWeight_eq_poissonKernel (a : Metric.ball (0 : ℂ) 1) (t : UnitAddCircle) :
-    poissonWeight a t = poissonKernel 0 a.1 (toC t) := by
+    poissonWeight a t = poissonKernel 0 a.val (toC t) := by
   have ht1 : ‖toC t‖ = 1 := Circle.norm_coe _
-  have hden : ‖toC t - a.1‖ = ‖1 - starRingEnd ℂ a.1 * toC t‖ := by
-    calc ‖toC t - a.1‖ = ‖starRingEnd ℂ (toC t - a.1)‖ := (Complex.norm_conj _).symm
-      _ = ‖starRingEnd ℂ (toC t) - starRingEnd ℂ a.1‖ := by rw [map_sub]
-      _ = ‖toC t‖ * ‖starRingEnd ℂ (toC t) - starRingEnd ℂ a.1‖ := by rw [ht1, one_mul]
-      _ = ‖toC t * (starRingEnd ℂ (toC t) - starRingEnd ℂ a.1)‖ := (norm_mul _ _).symm
-      _ = ‖1 - starRingEnd ℂ a.1 * toC t‖ := by
+  have hden : ‖toC t - a.val‖ = ‖1 - starRingEnd ℂ a.val * toC t‖ := by
+    calc ‖toC t - a.val‖ = ‖starRingEnd ℂ (toC t - a.val)‖ := (Complex.norm_conj _).symm
+      _ = ‖starRingEnd ℂ (toC t) - starRingEnd ℂ a.val‖ := by rw [map_sub]
+      _ = ‖toC t‖ * ‖starRingEnd ℂ (toC t) - starRingEnd ℂ a.val‖ := by rw [ht1, one_mul]
+      _ = ‖toC t * (starRingEnd ℂ (toC t) - starRingEnd ℂ a.val)‖ := (norm_mul _ _).symm
+      _ = ‖1 - starRingEnd ℂ a.val * toC t‖ := by
           congr 1
           have htc : toC t * starRingEnd ℂ (toC t) = 1 := by
             rw [Complex.mul_conj', ht1]; norm_num
@@ -422,18 +429,18 @@ private lemma poissonWeight_nonneg (a : Metric.ball (0 : ℂ) 1) (t : UnitAddCir
   div_nonneg (one_sub_norm_a_sq_pos a).le (sq_nonneg _)
 
 private lemma poissonWeight_le (a : Metric.ball (0 : ℂ) 1) (t : UnitAddCircle) :
-    poissonWeight a t ≤ (1 + ‖a.1‖) / (1 - ‖a.1‖) := by
-  have ha : ‖a.1‖ < 1 := mem_ball_zero_iff.mp a.2
-  have h1a : 0 < 1 - ‖a.1‖ := sub_pos.mpr ha
-  have hden_ge : 1 - ‖a.1‖ ≤ ‖1 - starRingEnd ℂ a.1 * toC t‖ := by
-    have htri := norm_sub_norm_le (1 : ℂ) (starRingEnd ℂ a.1 * toC t)
+    poissonWeight a t ≤ (1 + ‖a.val‖) / (1 - ‖a.val‖) := by
+  have ha : ‖a.val‖ < 1 := mem_ball_zero_iff.mp a.property
+  have h1a : 0 < 1 - ‖a.val‖ := sub_pos.mpr ha
+  have hden_ge : 1 - ‖a.val‖ ≤ ‖1 - starRingEnd ℂ a.val * toC t‖ := by
+    have htri := norm_sub_norm_le (1 : ℂ) (starRingEnd ℂ a.val * toC t)
     rw [norm_one, norm_mul, Complex.norm_conj, Circle.norm_coe, mul_one] at htri
     exact htri
-  have hden_pos : 0 < ‖1 - starRingEnd ℂ a.1 * toC t‖ := h1a.trans_le hden_ge
+  have hden_pos : 0 < ‖1 - starRingEnd ℂ a.val * toC t‖ := h1a.trans_le hden_ge
   rw [poissonWeight, div_le_div_iff₀ (sq_pos_of_pos hden_pos) h1a]
-  calc (1 - ‖a.1‖ ^ 2) * (1 - ‖a.1‖)
-      = (1 + ‖a.1‖) * (1 - ‖a.1‖) ^ 2 := by ring
-    _ ≤ (1 + ‖a.1‖) * ‖1 - starRingEnd ℂ a.1 * toC t‖ ^ 2 :=
+  calc (1 - ‖a.val‖ ^ 2) * (1 - ‖a.val‖)
+      = (1 + ‖a.val‖) * (1 - ‖a.val‖) ^ 2 := by ring
+    _ ≤ (1 + ‖a.val‖) * ‖1 - starRingEnd ℂ a.val * toC t‖ ^ 2 :=
         mul_le_mul_of_nonneg_left (pow_le_pow_left₀ h1a.le hden_ge 2) (by positivity)
 
 private lemma continuous_poissonWeight (a : Metric.ball (0 : ℂ) 1) :
@@ -447,22 +454,24 @@ private lemma continuous_poissonWeight (a : Metric.ball (0 : ℂ) 1) :
 theorem integral_poissonWeight_mul_fourier_comp
     (u : Circle) (a : Metric.ball (0 : ℂ) 1) (n : ℤ) :
     ∫ t : UnitAddCircle,
-        poissonWeight a t • fourier (T := 1) n (diskAutomorphismBoundary u a t)
+        poissonWeight a t • AddCircle.fourier (T := 1) n (diskAutomorphismBoundary u a t)
         ∂AddCircle.haarAddCircle =
-      ∫ t : UnitAddCircle, fourier (T := 1) n t ∂AddCircle.haarAddCircle := by
+      ∫ t : UnitAddCircle, AddCircle.fourier (T := 1) n t ∂AddCircle.haarAddCircle := by
   have hnat (k : ℕ) :
       ∫ t : UnitAddCircle,
-          poissonWeight a t • fourier (T := 1) (k : ℤ) (diskAutomorphismBoundary u a t) ∂μT =
+          poissonWeight a t • AddCircle.fourier (T :=
+              1) (k : ℤ) (diskAutomorphismBoundary u a t) ∂μT =
         if k = 0 then (1 : ℂ) else 0 := by
     have hfun : (fun t : UnitAddCircle ↦
-          poissonWeight a t • fourier (T := 1) (k : ℤ) (diskAutomorphismBoundary u a t)) =
-        fun t ↦ poissonKernel 0 a.1 (toC t) • (diskAutomorphism u a (toC t)) ^ k := by
+          poissonWeight a t • AddCircle.fourier (T := 1) (k : ℤ) (diskAutomorphismBoundary u a t)) =
+        fun t ↦ poissonKernel 0 a.val (toC t) • (diskAutomorphism u a (toC t)) ^ k := by
       funext t
-      rw [poissonWeight_eq_poissonKernel, fourier_apply, natCast_zsmul, AddCircle.toCircle_nsmul,
+      rw [poissonWeight_eq_poissonKernel, AddCircle.fourier_apply, natCast_zsmul,
+          AddCircle.toCircle_nsmul,
         Circle.coe_pow, toCircle_diskAutomorphismBoundary]
     rw [hfun]
     have htr := AddCircle.integral_haarAddCircle_comp_toCircle (T := 1)
-      (fun z : ℂ ↦ poissonKernel 0 a.1 z • (diskAutomorphism u a z) ^ k) 0 1
+      (fun z : ℂ ↦ poissonKernel 0 a.val z • (diskAutomorphism u a z) ^ k) 0 1
     simp only [Complex.ofReal_one, one_mul, add_zero] at htr
     rw [htr]
     have hdiff : DiffContOnCl ℂ (fun z : ℂ ↦ (diskAutomorphism u a z) ^ k) (Metric.ball 0 1) := by
@@ -473,20 +482,20 @@ theorem integral_poissonWeight_mul_fourier_comp
       exact continuousOn_const.mul ((continuousOn_const.sub continuousOn_id).div
         (continuousOn_const.sub (continuousOn_const.mul continuousOn_id))
         fun z hz ↦ one_sub_conj_a_mul_ne_zero a (mem_closedBall_zero_iff.mp hz))
-    have havg := hdiff.circleAverage_re_herglotzRieszKernel_smul a.2
+    have havg := hdiff.circleAverage_re_herglotzRieszKernel_smul a.property
     have hcongr : Real.circleAverage
-        (fun z : ℂ ↦ poissonKernel 0 a.1 z • (diskAutomorphism u a z) ^ k) 0 1 =
+        (fun z : ℂ ↦ poissonKernel 0 a.val z • (diskAutomorphism u a z) ^ k) 0 1 =
         Real.circleAverage
-        (Complex.re ∘ herglotzRieszKernel 0 a.1 • fun z ↦ (diskAutomorphism u a z) ^ k) 0 1 :=
+        (Complex.re ∘ herglotzRieszKernel 0 a.val • fun z ↦ (diskAutomorphism u a z) ^ k) 0 1 :=
       Real.circleAverage_congr_sphere fun z _ ↦ by
         simp [poissonKernel_eq_re_herglotzRieszKernel]
     rw [hcongr, havg, diskAutomorphism_apply_center]
     cases k <;> simp
-  have hRHS (m : ℤ) : ∫ t : UnitAddCircle, fourier (T := 1) m t ∂μT =
+  have hRHS (m : ℤ) : ∫ t : UnitAddCircle, AddCircle.fourier (T := 1) m t ∂μT =
       if m = 0 then (1 : ℂ) else 0 := by
-    have h := congrFun (fourierCoeff_fourier (T := 1) m) 0
-    rw [fourierCoeff] at h
-    simp only [neg_zero, fourier_zero, one_smul, Pi.single_apply] at h
+    have h := congrFun (AddCircle.fourierCoeff_fourier (T := 1) m) 0
+    rw [AddCircle.fourierCoeff] at h
+    simp only [neg_zero, AddCircle.fourier_zero, one_smul, Pi.single_apply] at h
     rw [h]
     by_cases hm : m = 0
     · simp [hm]
@@ -500,13 +509,15 @@ theorem integral_poissonWeight_mul_fourier_comp
     have hk0 : k ≠ 0 := by omega
     rw [hnk, ite_eq_right (by omega : -(k : ℤ) ≠ 0)]
     have hconj : ∫ t : UnitAddCircle,
-          poissonWeight a t • fourier (T := 1) (-(k : ℤ)) (diskAutomorphismBoundary u a t) ∂μT =
+          poissonWeight a t • AddCircle.fourier (T :=
+              1) (-(k : ℤ)) (diskAutomorphismBoundary u a t) ∂μT =
         starRingEnd ℂ (∫ t : UnitAddCircle,
-          poissonWeight a t • fourier (T := 1) (k : ℤ) (diskAutomorphismBoundary u a t) ∂μT) := by
+          poissonWeight a t • AddCircle.fourier (T :=
+              1) (k : ℤ) (diskAutomorphismBoundary u a t) ∂μT) := by
       rw [← integral_conj]
       refine integral_congr_ae (Eventually.of_forall fun t ↦ ?_)
       dsimp only
-      rw [Complex.real_smul, Complex.real_smul, map_mul, Complex.conj_ofReal, fourier_neg]
+      rw [Complex.real_smul, Complex.real_smul, map_mul, Complex.conj_ofReal, AddCircle.fourier_neg]
     rw [hconj, hnat k, ite_eq_right hk0, map_zero]
 
 private lemma integral_poissonWeight_mul_continuous_comp
@@ -525,16 +536,16 @@ private lemma integral_poissonWeight_mul_continuous_comp
     { toFun := fun g ↦ ∫ t : UnitAddCircle,
         poissonWeight a t • g (diskAutomorphismBoundary u a t) ∂μT
       map_add' := fun g₁ g₂ ↦ by
-        simp only [ContinuousMap.add_apply, smul_add]
+        simp only [add_apply, smul_add]
         exact integral_add (hint_L g₁) (hint_L g₂)
       map_smul' := fun c g ↦ by
-        simp only [ContinuousMap.smul_apply, smul_eq_mul, Complex.real_smul, RingHom.id_apply]
+        simp only [smul_apply, smul_eq_mul, Complex.real_smul, RingHom.id_apply]
         have h : (fun t ↦ (poissonWeight a t : ℂ) * (c * g (diskAutomorphismBoundary u a t))) =
             fun t ↦ c * ((poissonWeight a t : ℂ) * g (diskAutomorphismBoundary u a t)) :=
           funext fun _ ↦ by ring
         rw [h, integral_const_mul] }
-  let M : ℝ := (1 + ‖a.1‖) / (1 - ‖a.1‖)
-  have hM0 : 0 ≤ M := div_nonneg (by positivity) (sub_pos.mpr (mem_ball_zero_iff.mp a.2)).le
+  let M : ℝ := (1 + ‖a.val‖) / (1 - ‖a.val‖)
+  have hM0 : 0 ≤ M := div_nonneg (by positivity) (sub_pos.mpr (mem_ball_zero_iff.mp a.property)).le
   let L₁c : C(UnitAddCircle, ℂ) →L[ℂ] ℂ := L₁.mkContinuous M fun g ↦ by
     change ‖∫ t : UnitAddCircle, poissonWeight a t • g (diskAutomorphismBoundary u a t) ∂μT‖ ≤
       M * ‖g‖
@@ -549,7 +560,7 @@ private lemma integral_poissonWeight_mul_continuous_comp
     { toFun := fun g ↦ ∫ t : UnitAddCircle, g t ∂μT
       map_add' := fun g₁ g₂ ↦ integral_add (hint_R g₁) (hint_R g₂)
       map_smul' := fun c g ↦ by
-        simp only [ContinuousMap.smul_apply, smul_eq_mul, RingHom.id_apply]
+        simp only [smul_apply, smul_eq_mul, RingHom.id_apply]
         exact integral_const_mul c _ }
   let L₂c : C(UnitAddCircle, ℂ) →L[ℂ] ℂ := L₂.mkContinuous 1 fun g ↦ by
     rw [one_mul]
@@ -558,14 +569,14 @@ private lemma integral_poissonWeight_mul_continuous_comp
         (by simp [μT])
   have heq : L₁c = L₂c := by
     refine ContinuousLinearMap.ext fun g ↦ ?_
-    have hker : Submodule.span ℂ (Set.range (fourier (T := 1))) ≤ (L₁c - L₂c).ker := by
+    have hker : Submodule.span ℂ (Set.range (AddCircle.fourier (T := 1))) ≤ (L₁c - L₂c).ker := by
       refine Submodule.span_le.mpr ?_
       rintro _ ⟨n, rfl⟩
-      change L₁c (fourier (T := 1) n) - L₂c (fourier (T := 1) n) = 0
+      change L₁c (AddCircle.fourier (T := 1) n) - L₂c (AddCircle.fourier (T := 1) n) = 0
       rw [sub_eq_zero]
       exact integral_poissonWeight_mul_fourier_comp u a n
     have htop := Submodule.topologicalClosure_minimal _ hker (L₁c - L₂c).isClosed_ker
-    rw [span_fourier_closure_eq_top, top_le_iff] at htop
+    rw [AddCircle.span_fourier_closure_eq_top, top_le_iff] at htop
     have h0 : g ∈ (L₁c - L₂c).ker := htop.symm ▸ Submodule.mem_top
     exact sub_eq_zero.mp (LinearMap.mem_ker.mp h0)
   exact DFunLike.congr_fun heq f
@@ -581,7 +592,7 @@ private lemma map_haar_withDensity_poissonWeight_eq
     constructor
     rw [withDensity_apply _ MeasurableSet.univ, setLIntegral_univ]
     have hle : ∫⁻ t : UnitAddCircle, w t ∂μT ≤
-        ∫⁻ _ : UnitAddCircle, ENNReal.ofReal ((1 + ‖a.1‖) / (1 - ‖a.1‖)) ∂μT :=
+        ∫⁻ _ : UnitAddCircle, ENNReal.ofReal ((1 + ‖a.val‖) / (1 - ‖a.val‖)) ∂μT :=
       lintegral_mono fun t ↦ ENNReal.ofReal_le_ofReal (poissonWeight_le a t)
     exact hle.trans_lt (by simp [μT])
   refine Measure.ext_of_integral_eq_on_compactlySupported fun f ↦ ?_
@@ -628,24 +639,24 @@ private lemma map_haar_withDensity_poissonWeight_eq
 theorem map_haar_diskAutomorphismBoundary_le
     (u : Circle) (a : Metric.ball (0 : ℂ) 1) :
     (AddCircle.haarAddCircle (T := 1)).map (diskAutomorphismBoundary u a) ≤
-      ENNReal.ofReal ((1 + ‖a.1‖) / (1 - ‖a.1‖)) • AddCircle.haarAddCircle (T := 1) := by
+      ENNReal.ofReal ((1 + ‖a.val‖) / (1 - ‖a.val‖)) • AddCircle.haarAddCircle (T := 1) := by
   let w : UnitAddCircle → ℝ≥0∞ := fun t ↦ ENNReal.ofReal (poissonWeight a t)
   have hwd_eq := map_haar_withDensity_poissonWeight_eq u a
   have hw_ge (t : UnitAddCircle) :
-      ENNReal.ofReal ((1 - ‖a.1‖) / (1 + ‖a.1‖)) ≤ w t := by
+      ENNReal.ofReal ((1 - ‖a.val‖) / (1 + ‖a.val‖)) ≤ w t := by
     refine ENNReal.ofReal_le_ofReal ?_
-    have hden_le : ‖1 - starRingEnd ℂ a.1 * toC t‖ ≤ 1 + ‖a.1‖ := by
-      calc ‖1 - starRingEnd ℂ a.1 * toC t‖
-          ≤ ‖(1 : ℂ)‖ + ‖starRingEnd ℂ a.1 * toC t‖ := norm_sub_le _ _
-        _ = 1 + ‖a.1‖ := by rw [norm_one, norm_mul, Complex.norm_conj, Circle.norm_coe, mul_one]
-    have hden_pos : 0 < ‖1 - starRingEnd ℂ a.1 * toC t‖ :=
+    have hden_le : ‖1 - starRingEnd ℂ a.val * toC t‖ ≤ 1 + ‖a.val‖ := by
+      calc ‖1 - starRingEnd ℂ a.val * toC t‖
+          ≤ ‖(1 : ℂ)‖ + ‖starRingEnd ℂ a.val * toC t‖ := norm_sub_le _ _
+        _ = 1 + ‖a.val‖ := by rw [norm_one, norm_mul, Complex.norm_conj, Circle.norm_coe, mul_one]
+    have hden_pos : 0 < ‖1 - starRingEnd ℂ a.val * toC t‖ :=
       norm_pos_iff.mpr (one_sub_conj_a_mul_ne_zero a (Circle.norm_coe _).le)
     rw [poissonWeight, div_le_div_iff₀ (by positivity) (sq_pos_of_pos hden_pos)]
-    calc (1 - ‖a.1‖) * ‖1 - starRingEnd ℂ a.1 * toC t‖ ^ 2
-        ≤ (1 - ‖a.1‖) * (1 + ‖a.1‖) ^ 2 :=
+    calc (1 - ‖a.val‖) * ‖1 - starRingEnd ℂ a.val * toC t‖ ^ 2
+        ≤ (1 - ‖a.val‖) * (1 + ‖a.val‖) ^ 2 :=
           mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hden_pos.le hden_le 2)
-            (sub_pos.mpr (mem_ball_zero_iff.mp a.2)).le
-      _ = (1 - ‖a.1‖ ^ 2) * (1 + ‖a.1‖) := by ring
+            (sub_pos.mpr (mem_ball_zero_iff.mp a.property)).le
+      _ = (1 - ‖a.val‖ ^ 2) * (1 + ‖a.val‖) := by ring
   refine Measure.le_iff.mpr fun s hs ↦ ?_
   have h1 : μT.map (diskAutomorphismBoundary u a) s =
       μT (diskAutomorphismBoundary u a ⁻¹' s) :=
@@ -653,42 +664,42 @@ theorem map_haar_diskAutomorphismBoundary_le
   have h2 : μT s = (μT.withDensity w).map (diskAutomorphismBoundary u a) s := by rw [hwd_eq]
   rw [Measure.map_apply (continuous_diskAutomorphismBoundary u a).measurable hs,
     withDensity_apply _ ((continuous_diskAutomorphismBoundary u a).measurable hs)] at h2
-  have h3 : ENNReal.ofReal ((1 - ‖a.1‖) / (1 + ‖a.1‖)) *
+  have h3 : ENNReal.ofReal ((1 - ‖a.val‖) / (1 + ‖a.val‖)) *
         μT (diskAutomorphismBoundary u a ⁻¹' s) ≤ μT s := by
     rw [h2]
-    calc ENNReal.ofReal ((1 - ‖a.1‖) / (1 + ‖a.1‖)) *
+    calc ENNReal.ofReal ((1 - ‖a.val‖) / (1 + ‖a.val‖)) *
             μT (diskAutomorphismBoundary u a ⁻¹' s)
         = ∫⁻ _ in diskAutomorphismBoundary u a ⁻¹' s,
-            ENNReal.ofReal ((1 - ‖a.1‖) / (1 + ‖a.1‖)) ∂μT := by rw [setLIntegral_const]
+            ENNReal.ofReal ((1 - ‖a.val‖) / (1 + ‖a.val‖)) ∂μT := by rw [setLIntegral_const]
       _ ≤ ∫⁻ t in diskAutomorphismBoundary u a ⁻¹' s, w t ∂μT :=
             setLIntegral_mono' ((continuous_diskAutomorphismBoundary u a).measurable hs)
               fun t _ ↦ hw_ge t
-  have hinv : ENNReal.ofReal ((1 + ‖a.1‖) / (1 - ‖a.1‖)) *
-      ENNReal.ofReal ((1 - ‖a.1‖) / (1 + ‖a.1‖)) = 1 := by
+  have hinv : ENNReal.ofReal ((1 + ‖a.val‖) / (1 - ‖a.val‖)) *
+      ENNReal.ofReal ((1 - ‖a.val‖) / (1 + ‖a.val‖)) = 1 := by
     rw [← ENNReal.ofReal_mul (div_nonneg (by positivity)
-      (sub_pos.mpr (mem_ball_zero_iff.mp a.2)).le)]
-    have hmul : (1 + ‖a.1‖) / (1 - ‖a.1‖) * ((1 - ‖a.1‖) / (1 + ‖a.1‖)) = 1 := by
-      field_simp [(sub_pos.mpr (mem_ball_zero_iff.mp a.2)).ne',
-        (by positivity : (0 : ℝ) < 1 + ‖a.1‖).ne']
+      (sub_pos.mpr (mem_ball_zero_iff.mp a.property)).le)]
+    have hmul : (1 + ‖a.val‖) / (1 - ‖a.val‖) * ((1 - ‖a.val‖) / (1 + ‖a.val‖)) = 1 := by
+      field_simp [(sub_pos.mpr (mem_ball_zero_iff.mp a.property)).ne',
+        (by positivity : (0 : ℝ) < 1 + ‖a.val‖).ne']
     rw [hmul, ENNReal.ofReal_one]
   rw [h1, smul_apply, smul_eq_mul]
   calc μT (diskAutomorphismBoundary u a ⁻¹' s)
-      = ENNReal.ofReal ((1 + ‖a.1‖) / (1 - ‖a.1‖)) *
-          (ENNReal.ofReal ((1 - ‖a.1‖) / (1 + ‖a.1‖)) *
+      = ENNReal.ofReal ((1 + ‖a.val‖) / (1 - ‖a.val‖)) *
+          (ENNReal.ofReal ((1 - ‖a.val‖) / (1 + ‖a.val‖)) *
             μT (diskAutomorphismBoundary u a ⁻¹' s)) := by
           rw [← mul_assoc, hinv, one_mul]
-    _ ≤ ENNReal.ofReal ((1 + ‖a.1‖) / (1 - ‖a.1‖)) * μT s :=
+    _ ≤ ENNReal.ofReal ((1 + ‖a.val‖) / (1 - ‖a.val‖)) * μT s :=
           mul_le_mul_right h3 _
 
 /-- Pushforward domination of Haar measure by the inverse disc automorphism boundary map. -/
 theorem map_haar_diskAutomorphismBoundaryInv_le
     (u : Circle) (a : Metric.ball (0 : ℂ) 1) :
     (AddCircle.haarAddCircle (T := 1)).map (diskAutomorphismBoundaryInv u a) ≤
-      ENNReal.ofReal ((1 + ‖a.1‖) / (1 - ‖a.1‖)) • AddCircle.haarAddCircle (T := 1) := by
+      ENNReal.ofReal ((1 + ‖a.val‖) / (1 - ‖a.val‖)) • AddCircle.haarAddCircle (T := 1) := by
   let u' : Circle := u⁻¹
-  let a' : Metric.ball (0 : ℂ) 1 := ⟨(u : ℂ) * a.1, by
+  let a' : Metric.ball (0 : ℂ) 1 := ⟨(u : ℂ) * a.val, by
     rw [mem_ball_zero_iff, norm_mul, Circle.norm_coe, one_mul]
-    exact mem_ball_zero_iff.mp a.2⟩
+    exact mem_ball_zero_iff.mp a.property⟩
   have hfn : diskAutomorphismBoundaryInv u a = diskAutomorphismBoundary u' a' := by
     funext t
     apply homeoCircle.injective; apply Circle.ext
@@ -699,21 +710,21 @@ theorem map_haar_diskAutomorphismBoundaryInv_le
       diskAutomorphismInv_def, diskAutomorphism_def]
     have hu : (u' : ℂ) = starRingEnd ℂ (u : ℂ) := by
       dsimp only [u']; rw [Circle.coe_inv_eq_conj]
-    have ha' : a'.1 = (u : ℂ) * a.1 := rfl
+    have ha' : a'.val = (u : ℂ) * a.val := rfl
     have hu1 : starRingEnd ℂ (u : ℂ) * (u : ℂ) = 1 := by
       rw [Complex.conj_mul', Circle.norm_coe]; norm_num
     rw [hu, ha', map_mul]
-    calc (a.1 - starRingEnd ℂ (u : ℂ) * toC t) /
-            (1 - starRingEnd ℂ a.1 * (starRingEnd ℂ (u : ℂ) * toC t))
-        = (starRingEnd ℂ (u : ℂ) * ((u : ℂ) * a.1 - toC t)) /
-            (1 - starRingEnd ℂ (u : ℂ) * starRingEnd ℂ a.1 * toC t) := by
+    calc (a.val - starRingEnd ℂ (u : ℂ) * toC t) /
+            (1 - starRingEnd ℂ a.val * (starRingEnd ℂ (u : ℂ) * toC t))
+        = (starRingEnd ℂ (u : ℂ) * ((u : ℂ) * a.val - toC t)) /
+            (1 - starRingEnd ℂ (u : ℂ) * starRingEnd ℂ a.val * toC t) := by
             congr 1
-            · linear_combination -a.1 * hu1
+            · linear_combination -a.val * hu1
             · ring
-      _ = starRingEnd ℂ (u : ℂ) * (((u : ℂ) * a.1 - toC t) /
-            (1 - starRingEnd ℂ (u : ℂ) * starRingEnd ℂ a.1 * toC t)) := by ring
-  have hnorm : ‖a'.1‖ = ‖a.1‖ := by
-    change ‖(u : ℂ) * a.1‖ = ‖a.1‖
+      _ = starRingEnd ℂ (u : ℂ) * (((u : ℂ) * a.val - toC t) /
+            (1 - starRingEnd ℂ (u : ℂ) * starRingEnd ℂ a.val * toC t)) := by ring
+  have hnorm : ‖a'.val‖ = ‖a.val‖ := by
+    change ‖(u : ℂ) * a.val‖ = ‖a.val‖
     rw [norm_mul, Circle.norm_coe, one_mul]
   rw [hfn, ← hnorm]
   exact map_haar_diskAutomorphismBoundary_le u' a'
@@ -725,9 +736,9 @@ def compDiskAutomorphismLinf (u : Circle) (a : Metric.ball (0 : ℂ) 1) :
       Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1)) :=
   let e : LinfT ≃L[ℂ] LinfT :=
     Lp.compEquivOfMapLeSmul ℂ
-      (continuous_diskAutomorphismBoundary u a).measurable ENNReal.ofReal_ne_top
+      (continuous_diskAutomorphismBoundary u a).aemeasurable ENNReal.ofReal_ne_top
       (map_haar_diskAutomorphismBoundary_le u a)
-      (continuous_diskAutomorphismBoundaryInv u a).measurable ENNReal.ofReal_ne_top
+      (continuous_diskAutomorphismBoundaryInv u a).aemeasurable ENNReal.ofReal_ne_top
       (map_haar_diskAutomorphismBoundaryInv_le u a)
       (leftInverse_diskAutomorphismBoundary u a)
       (rightInverse_diskAutomorphismBoundary u a)
@@ -735,19 +746,19 @@ def compDiskAutomorphismLinf (u : Circle) (a : Metric.ball (0 : ℂ) 1) :
     norm_map' := fun f ↦ by
       have hle₁ : ‖e f‖ ≤ ‖f‖ := by
         rw [show e f = Lp.compOfMapLeSmul ℂ
-            (continuous_diskAutomorphismBoundary u a).measurable ENNReal.ofReal_ne_top
+            (continuous_diskAutomorphismBoundary u a).aemeasurable ENNReal.ofReal_ne_top
             (map_haar_diskAutomorphismBoundary_le u a) f from
           Lp.compEquivOfMapLeSmul_apply _ _ _ _ _ _ _ _ f]
         have h := Lp.norm_compOfMapLeSmul_le (𝕜 := ℂ)
-          (continuous_diskAutomorphismBoundary u a).measurable ENNReal.ofReal_ne_top
+          (continuous_diskAutomorphismBoundary u a).aemeasurable ENNReal.ofReal_ne_top
           (map_haar_diskAutomorphismBoundary_le u a) f
         simpa using h
       have hle₂ : ‖f‖ ≤ ‖e f‖ := by
         have h := Lp.norm_compOfMapLeSmul_le (𝕜 := ℂ)
-          (continuous_diskAutomorphismBoundaryInv u a).measurable ENNReal.ofReal_ne_top
+          (continuous_diskAutomorphismBoundaryInv u a).aemeasurable ENNReal.ofReal_ne_top
           (map_haar_diskAutomorphismBoundaryInv_le u a) (e f)
         have hsymm : Lp.compOfMapLeSmul ℂ
-            (continuous_diskAutomorphismBoundaryInv u a).measurable ENNReal.ofReal_ne_top
+            (continuous_diskAutomorphismBoundaryInv u a).aemeasurable ENNReal.ofReal_ne_top
             (map_haar_diskAutomorphismBoundaryInv_le u a) (e f) = e.symm (e f) :=
           (Lp.compEquivOfMapLeSmul_symm_apply _ _ _ _ _ _ _ _ (e f)).symm
         rw [hsymm, e.symm_apply_apply] at h
@@ -761,18 +772,18 @@ theorem coeFn_compDiskAutomorphismLinf_ae (u : Circle) (a : Metric.ball (0 : ℂ
       fun t ↦ f (diskAutomorphismBoundary u a t) := by
   have heq : compDiskAutomorphismLinf u a f =
       Lp.compOfMapLeSmul ℂ
-        (continuous_diskAutomorphismBoundary u a).measurable ENNReal.ofReal_ne_top
+        (continuous_diskAutomorphismBoundary u a).aemeasurable ENNReal.ofReal_ne_top
         (map_haar_diskAutomorphismBoundary_le u a) f :=
     Lp.compEquivOfMapLeSmul_apply _ _ _ _ _ _ _ _ f
   rw [heq]
   exact Lp.coeFn_compOfMapLeSmul (𝕜 := ℂ)
-    (continuous_diskAutomorphismBoundary u a).measurable ENNReal.ofReal_ne_top
+    (continuous_diskAutomorphismBoundary u a).aemeasurable ENNReal.ofReal_ne_top
     (map_haar_diskAutomorphismBoundary_le u a) f
 
 private lemma qmp_diskAutomorphismBoundary (u : Circle) (a : Metric.ball (0 : ℂ) 1) :
     QuasiMeasurePreserving (diskAutomorphismBoundary u a) μT μT :=
   QuasiMeasurePreserving.of_map_le_smul
-    (continuous_diskAutomorphismBoundary u a).measurable
+    (continuous_diskAutomorphismBoundary u a).aemeasurable
     (map_haar_diskAutomorphismBoundary_le u a)
 
 /-- `Hardy.compDiskAutomorphismLinf u a` preserves multiplication in $L^\infty(\mathbb{T})$. -/
@@ -818,7 +829,7 @@ theorem compDiskAutomorphismLinf_one (u : Circle) (a : Metric.ball (0 : ℂ) 1) 
 /-- The boundary Szegő weight function $t \mapsto \sqrt{1 - |a|^2}/(1 - \bar{a} e^{2\pi i t})$
 on $\mathbb{T}$. -/
 def weightMultiplierFn (a : Metric.ball (0 : ℂ) 1) (t : UnitAddCircle) : ℂ :=
-  (Real.sqrt (1 - ‖a.1‖ ^ 2) : ℂ) / (1 - starRingEnd ℂ a.1 * toC t)
+  (Real.sqrt (1 - ‖a.val‖ ^ 2) : ℂ) / (1 - starRingEnd ℂ a.val * toC t)
 
 /-- Essential boundedness of `Hardy.weightMultiplierFn`. -/
 theorem memLp_weightMultiplierFn (a : Metric.ball (0 : ℂ) 1) :
@@ -839,21 +850,21 @@ private lemma weightMultiplier_spec (a : Metric.ball (0 : ℂ) 1) :
     weightMultiplier a ∈ hardyMultiplierAlgebra ∧
       ∀ w ∈ Metric.ball (0 : ℂ) 1,
         (toeplitz (weightMultiplier a) (hardyBasis 0)).diskFunction w =
-          (Real.sqrt (1 - ‖a.1‖ ^ 2) : ℂ) / (1 - starRingEnd ℂ a.1 * w) := by
+          (Real.sqrt (1 - ‖a.val‖ ^ 2) : ℂ) / (1 - starRingEnd ℂ a.val * w) := by
   obtain ⟨r, hr0, hr1, hr_lim⟩ := radialSeq_spec
-  let F : ℂ → ℂ := fun w ↦ (Real.sqrt (1 - ‖a.1‖ ^ 2) : ℂ) / (1 - starRingEnd ℂ a.1 * w)
-  have h1a : 0 < 1 - ‖a.1‖ := sub_pos.mpr (mem_ball_zero_iff.mp a.2)
+  let F : ℂ → ℂ := fun w ↦ (Real.sqrt (1 - ‖a.val‖ ^ 2) : ℂ) / (1 - starRingEnd ℂ a.val * w)
+  have h1a : 0 < 1 - ‖a.val‖ := sub_pos.mpr (mem_ball_zero_iff.mp a.property)
   refine mem_hardyMultiplierAlgebra_and_diskFunction_eq_of_tendsto_ae
-    (M := Real.sqrt (1 - ‖a.1‖ ^ 2) / (1 - ‖a.1‖)) ?_ ?_ hr0 hr1 hr_lim ?_
+    (M := Real.sqrt (1 - ‖a.val‖ ^ 2) / (1 - ‖a.val‖)) ?_ ?_ hr0 hr1 hr_lim ?_
   · exact (differentiableOn_const _).div
       ((differentiableOn_const 1).sub ((differentiableOn_const _).mul differentiableOn_id))
       fun w hw ↦ one_sub_conj_a_mul_ne_zero a (mem_ball_zero_iff.mp hw).le
   · intro w hw
-    have hden_ge : 1 - ‖a.1‖ ≤ ‖1 - starRingEnd ℂ a.1 * w‖ := by
-      have htri := norm_sub_norm_le (1 : ℂ) (starRingEnd ℂ a.1 * w)
+    have hden_ge : 1 - ‖a.val‖ ≤ ‖1 - starRingEnd ℂ a.val * w‖ := by
+      have htri := norm_sub_norm_le (1 : ℂ) (starRingEnd ℂ a.val * w)
       rw [norm_one, norm_mul, Complex.norm_conj] at htri
       have hw1 : ‖w‖ ≤ 1 := (mem_ball_zero_iff.mp hw).le
-      nlinarith [norm_nonneg a.1, norm_nonneg w]
+      nlinarith [norm_nonneg a.val, norm_nonneg w]
     rw [norm_div, Complex.norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _)]
     exact div_le_div_of_nonneg_left (Real.sqrt_nonneg _) h1a hden_ge
   · filter_upwards [(memLp_weightMultiplierFn a).coeFn_toLp] with t ht
@@ -869,13 +880,13 @@ private lemma weightMultiplier_spec (a : Metric.ball (0 : ℂ) 1) :
 /-- Explicit formula for `Hardy.poissonWeight`. -/
 theorem poissonWeight_def (a : Metric.ball (0 : ℂ) 1) (t : UnitAddCircle) :
     poissonWeight a t =
-      (1 - ‖a.1‖ ^ 2) / ‖1 - starRingEnd ℂ a.1 * (AddCircle.toCircle t : ℂ)‖ ^ 2 :=
+      (1 - ‖a.val‖ ^ 2) / ‖1 - starRingEnd ℂ a.val * (AddCircle.toCircle t : ℂ)‖ ^ 2 :=
   (rfl)
 
 /-- Explicit formula for `Hardy.weightMultiplierFn`. -/
 theorem weightMultiplierFn_def (a : Metric.ball (0 : ℂ) 1) (t : UnitAddCircle) :
     weightMultiplierFn a t =
-      (Real.sqrt (1 - ‖a.1‖ ^ 2) : ℂ) / (1 - starRingEnd ℂ a.1 * (AddCircle.toCircle t : ℂ)) :=
+      (Real.sqrt (1 - ‖a.val‖ ^ 2) : ℂ) / (1 - starRingEnd ℂ a.val * (AddCircle.toCircle t : ℂ)) :=
   (rfl)
 
 /-- Almost-everywhere boundary formula for `Hardy.weightMultiplier`. -/
@@ -893,7 +904,7 @@ theorem weightMultiplier_mem_hardyMultiplierAlgebra (a : Metric.ball (0 : ℂ) 1
 theorem diskFunction_toeplitz_weightMultiplier (a : Metric.ball (0 : ℂ) 1)
     {w : ℂ} (hw : w ∈ Metric.ball (0 : ℂ) 1) :
     (toeplitz (weightMultiplier a) (hardyBasis 0)).diskFunction w =
-      (Real.sqrt (1 - ‖a.1‖ ^ 2) : ℂ) / (1 - starRingEnd ℂ a.1 * w) :=
+      (Real.sqrt (1 - ‖a.val‖ ^ 2) : ℂ) / (1 - starRingEnd ℂ a.val * w) :=
   (weightMultiplier_spec a).2 w hw
 
 end DiskAutomorphism

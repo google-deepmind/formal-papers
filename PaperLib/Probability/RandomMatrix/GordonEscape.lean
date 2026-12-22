@@ -32,6 +32,11 @@ Gaussian logarithmic Sobolev inequality.
 * `ProbabilityTheory.gordon_escape_through_mesh_singleton_le`,
   `ProbabilityTheory.gordon_escape_through_mesh_zero_rows`:
   concrete singleton and zero-row boundary cases.
+
+## References
+
+* Hang Zhang, Afshin Abdi, Faramarz Fekri, *Compressive Sensing with a Multiple Convex Sets
+  Domain*, arXiv:1901.07512 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -119,14 +124,14 @@ private lemma integrable_inf'_sup'_inner_stdGaussianMatrix {M N : ℕ}
     [Nonempty U] [Nonempty V] :
     Integrable (fun G : Matrix (Fin M) (Fin N) ℝ ↦
       Finset.univ.inf' Finset.univ_nonempty fun u : U ↦
-        Finset.univ.sup' Finset.univ_nonempty fun v : V ↦ ⟪G.toEuclideanLin u.1, v.1⟫)
+        Finset.univ.sup' Finset.univ_nonempty fun v : V ↦ ⟪G.toEuclideanLin u.val, v.val⟫)
       (stdGaussianMatrix M N) := by
   have hcont : Continuous (fun G : Matrix (Fin M) (Fin N) ℝ ↦
       Finset.univ.inf' Finset.univ_nonempty fun u : U ↦
-        Finset.univ.sup' Finset.univ_nonempty fun v : V ↦ ⟪G.toEuclideanLin u.1, v.1⟫) :=
+        Finset.univ.sup' Finset.univ_nonempty fun v : V ↦ ⟪G.toEuclideanLin u.val, v.val⟫) :=
     Continuous.finset_inf'_apply Finset.univ_nonempty fun u _ ↦
       Continuous.finset_sup'_apply Finset.univ_nonempty fun v _ ↦
-        (continuous_toEuclideanLin_apply u.1).inner continuous_const
+        (continuous_toEuclideanLin_apply u.val).inner continuous_const
   refine (integrable_sum_abs_stdGaussianMatrix M N).mono' hcont.aestronglyMeasurable
     (ae_of_all _ fun G ↦ ?_)
   obtain ⟨u₀⟩ := (inferInstance : Nonempty U)
@@ -134,19 +139,21 @@ private lemma integrable_inf'_sup'_inner_stdGaussianMatrix {M N : ℕ}
   rw [Real.norm_eq_abs, abs_le]
   constructor
   · refine Finset.le_inf' _ _ fun u _ ↦ le_trans ?_ (Finset.le_sup' _ (Finset.mem_univ v₀))
-    have hcs : |⟪G.toEuclideanLin u.1, v₀.1⟫| ≤ ∑ i : Fin M, ∑ j : Fin N, |G i j| := by
-      calc |⟪G.toEuclideanLin u.1, v₀.1⟫|
-          ≤ ‖G.toEuclideanLin u.1‖ * ‖v₀.1‖ := abs_real_inner_le_norm _ _
-        _ ≤ ((∑ i : Fin M, ∑ j : Fin N, |G i j|) * ‖u.1‖) * ‖v₀.1‖ :=
-            mul_le_mul_of_nonneg_right (norm_toEuclideanLin_le_sum_abs G u.1) (norm_nonneg _)
-        _ = ∑ i : Fin M, ∑ j : Fin N, |G i j| := by rw [hU u.1 u.2, hV v₀.1 v₀.2, mul_one, mul_one]
+    have hcs : |⟪G.toEuclideanLin u.val, v₀.val⟫| ≤ ∑ i : Fin M, ∑ j : Fin N, |G i j| := by
+      calc |⟪G.toEuclideanLin u.val, v₀.val⟫|
+          ≤ ‖G.toEuclideanLin u.val‖ * ‖v₀.val‖ := abs_real_inner_le_norm _ _
+        _ ≤ ((∑ i : Fin M, ∑ j : Fin N, |G i j|) * ‖u.val‖) * ‖v₀.val‖ :=
+            mul_le_mul_of_nonneg_right (norm_toEuclideanLin_le_sum_abs G u.val) (norm_nonneg _)
+        _ = ∑ i : Fin M, ∑ j : Fin N, |G i j| := by
+            rw [hU u.val u.property, hV v₀.val v₀.property, mul_one, mul_one]
     linarith [(abs_le.mp hcs).1]
   · refine (Finset.inf'_le _ (Finset.mem_univ u₀)).trans (Finset.sup'_le _ _ fun v _ ↦ ?_)
-    calc ⟪G.toEuclideanLin u₀.1, v.1⟫
-        ≤ ‖G.toEuclideanLin u₀.1‖ * ‖v.1‖ := real_inner_le_norm _ _
-      _ ≤ ((∑ i : Fin M, ∑ j : Fin N, |G i j|) * ‖u₀.1‖) * ‖v.1‖ :=
-          mul_le_mul_of_nonneg_right (norm_toEuclideanLin_le_sum_abs G u₀.1) (norm_nonneg _)
-      _ = ∑ i : Fin M, ∑ j : Fin N, |G i j| := by rw [hU u₀.1 u₀.2, hV v.1 v.2, mul_one, mul_one]
+    calc ⟪G.toEuclideanLin u₀.val, v.val⟫
+        ≤ ‖G.toEuclideanLin u₀.val‖ * ‖v.val‖ := real_inner_le_norm _ _
+      _ ≤ ((∑ i : Fin M, ∑ j : Fin N, |G i j|) * ‖u₀.val‖) * ‖v.val‖ :=
+          mul_le_mul_of_nonneg_right (norm_toEuclideanLin_le_sum_abs G u₀.val) (norm_nonneg _)
+      _ = ∑ i : Fin M, ∑ j : Fin N, |G i j| := by
+          rw [hU u₀.val u₀.property, hV v.val v.property, mul_one, mul_one]
 
 private lemma gordon_rhs_inf_sup_shift {M N : ℕ}
     (U : Finset (EuclideanSpace ℝ (Fin N))) (V : Finset (EuclideanSpace ℝ (Fin M)))
@@ -154,17 +161,17 @@ private lemma gordon_rhs_inf_sup_shift {M N : ℕ}
     (Finset.univ.inf' Finset.univ_nonempty fun u : U ↦
       Finset.univ.sup' Finset.univ_nonempty fun v : V ↦
         ∑ a : (Fin M × Fin N) ⊕ Unit,
-          (Sum.elim (fun p ↦ v.1 p.1 * u.1 p.2) (fun _ ↦ 1) :
+          (Sum.elim (fun p ↦ v.val p.1 * u.val p.2) (fun _ ↦ 1) :
             (Fin M × Fin N) ⊕ Unit → ℝ) a * x a) =
       (Finset.univ.inf' Finset.univ_nonempty fun u : U ↦
         Finset.univ.sup' Finset.univ_nonempty fun v : V ↦
-          ⟪(Matrix.of fun i j ↦ x (Sum.inl (i, j))).toEuclideanLin u.1, v.1⟫) +
+          ⟪(Matrix.of fun i j ↦ x (Sum.inl (i, j))).toEuclideanLin u.val, v.val⟫) +
         x (Sum.inr ()) := by
   have heval_sum (u : U) (v : V) :
       (∑ a : (Fin M × Fin N) ⊕ Unit,
-        (Sum.elim (fun p ↦ v.1 p.1 * u.1 p.2) (fun _ ↦ 1) :
+        (Sum.elim (fun p ↦ v.val p.1 * u.val p.2) (fun _ ↦ 1) :
           (Fin M × Fin N) ⊕ Unit → ℝ) a * x a) =
-        ⟪(Matrix.of fun i j ↦ x (Sum.inl (i, j))).toEuclideanLin u.1, v.1⟫ +
+        ⟪(Matrix.of fun i j ↦ x (Sum.inl (i, j))).toEuclideanLin u.val, v.val⟫ +
           x (Sum.inr ()) := by
     simp only [Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, Fintype.univ_punit,
       Finset.sum_singleton, one_mul, Fintype.sum_prod_type]
@@ -175,34 +182,34 @@ private lemma gordon_rhs_inf_sup_shift {M N : ℕ}
     exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
   simp_rw [heval_sum]
   have hsup (u : U) : (Finset.univ.sup' Finset.univ_nonempty fun v : V ↦
-      ⟪(Matrix.of fun i j ↦ x (Sum.inl (i, j))).toEuclideanLin u.1, v.1⟫ + x (Sum.inr ())) =
+      ⟪(Matrix.of fun i j ↦ x (Sum.inl (i, j))).toEuclideanLin u.val, v.val⟫ + x (Sum.inr ())) =
       (Finset.univ.sup' Finset.univ_nonempty fun v : V ↦
-        ⟪(Matrix.of fun i j ↦ x (Sum.inl (i, j))).toEuclideanLin u.1, v.1⟫) +
+        ⟪(Matrix.of fun i j ↦ x (Sum.inl (i, j))).toEuclideanLin u.val, v.val⟫) +
         x (Sum.inr ()) := by
     apply le_antisymm
     · refine Finset.sup'_le _ _ fun v _ ↦ ?_
       gcongr
       exact Finset.le_sup' (fun v' : V ↦
-        ⟪(Matrix.of fun i j ↦ x (Sum.inl (i, j))).toEuclideanLin u.1, v'.1⟫) (Finset.mem_univ v)
+        ⟪(Matrix.of fun i j ↦ x (Sum.inl (i, j))).toEuclideanLin u.val, v'.val⟫) (Finset.mem_univ v)
     · obtain ⟨v₀, _, hv₀⟩ := Finset.exists_mem_eq_sup' Finset.univ_nonempty
-        (fun v' : V ↦ ⟪(Matrix.of fun i j ↦ x (Sum.inl (i, j))).toEuclideanLin u.1, v'.1⟫)
+        (fun v' : V ↦ ⟪(Matrix.of fun i j ↦ x (Sum.inl (i, j))).toEuclideanLin u.val, v'.val⟫)
       rw [hv₀]
       exact Finset.le_sup' (fun v' : V ↦
-        ⟪(Matrix.of fun i j ↦ x (Sum.inl (i, j))).toEuclideanLin u.1, v'.1⟫ + x (Sum.inr ()))
+        ⟪(Matrix.of fun i j ↦ x (Sum.inl (i, j))).toEuclideanLin u.val, v'.val⟫ + x (Sum.inr ()))
         (Finset.mem_univ v₀)
   simp_rw [hsup]
   apply le_antisymm
   · obtain ⟨u₀, _, hu₀⟩ := Finset.exists_mem_eq_inf' Finset.univ_nonempty
       (fun u : U ↦ Finset.univ.sup' Finset.univ_nonempty fun v' : V ↦
-        ⟪(Matrix.of fun i j ↦ x (Sum.inl (i, j))).toEuclideanLin u.1, v'.1⟫)
+        ⟪(Matrix.of fun i j ↦ x (Sum.inl (i, j))).toEuclideanLin u.val, v'.val⟫)
     rw [hu₀]
     exact Finset.inf'_le (fun u : U ↦ (Finset.univ.sup' Finset.univ_nonempty fun v' : V ↦
-      ⟪(Matrix.of fun i j ↦ x (Sum.inl (i, j))).toEuclideanLin u.1, v'.1⟫) + x (Sum.inr ()))
+      ⟪(Matrix.of fun i j ↦ x (Sum.inl (i, j))).toEuclideanLin u.val, v'.val⟫) + x (Sum.inr ()))
       (Finset.mem_univ u₀)
   · refine Finset.le_inf' _ _ fun u _ ↦ ?_
     gcongr
     exact Finset.inf'_le (fun u' : U ↦ Finset.univ.sup' Finset.univ_nonempty fun v' : V ↦
-      ⟪(Matrix.of fun i j ↦ x (Sum.inl (i, j))).toEuclideanLin u'.1, v'.1⟫) (Finset.mem_univ u)
+      ⟪(Matrix.of fun i j ↦ x (Sum.inl (i, j))).toEuclideanLin u'.val, v'.val⟫) (Finset.mem_univ u)
 
 private lemma gordon_rhs_inf_sup_le_inf {M N : ℕ}
     (U : Finset (EuclideanSpace ℝ (Fin N))) (hUne : U.Nonempty)
@@ -210,19 +217,19 @@ private lemma gordon_rhs_inf_sup_le_inf {M N : ℕ}
     [Nonempty U] [Nonempty V] (G : Matrix (Fin M) (Fin N) ℝ) :
     (Finset.univ.inf' Finset.univ_nonempty fun u : U ↦
       Finset.univ.sup' Finset.univ_nonempty fun v : V ↦
-        ⟪G.toEuclideanLin u.1, v.1⟫) ≤
+        ⟪G.toEuclideanLin u.val, v.val⟫) ≤
       U.inf' hUne fun u ↦ ‖G.toEuclideanLin u‖ := by
   refine Finset.le_inf' _ _ fun u hu ↦ ?_
   let u₀ : U := ⟨u, hu⟩
   have hsup_le : (Finset.univ.sup' Finset.univ_nonempty fun v : V ↦
-      ⟪G.toEuclideanLin u₀.1, v.1⟫) ≤ ‖G.toEuclideanLin u₀.1‖ := by
+      ⟪G.toEuclideanLin u₀.val, v.val⟫) ≤ ‖G.toEuclideanLin u₀.val‖ := by
     refine Finset.sup'_le _ _ fun v _ ↦ ?_
-    calc ⟪G.toEuclideanLin u₀.1, v.1⟫
-        ≤ ‖G.toEuclideanLin u₀.1‖ * ‖v.1‖ := real_inner_le_norm _ _
-      _ = ‖G.toEuclideanLin u₀.1‖ := by rw [hV v.1 v.2, mul_one]
+    calc ⟪G.toEuclideanLin u₀.val, v.val⟫
+        ≤ ‖G.toEuclideanLin u₀.val‖ * ‖v.val‖ := real_inner_le_norm _ _
+      _ = ‖G.toEuclideanLin u₀.val‖ := by rw [hV v.val v.property, mul_one]
   have hinf_le : (Finset.univ.inf' Finset.univ_nonempty fun u' : U ↦
-      Finset.univ.sup' Finset.univ_nonempty fun v : V ↦ ⟪G.toEuclideanLin u'.1, v.1⟫) ≤
-      Finset.univ.sup' Finset.univ_nonempty fun v : V ↦ ⟪G.toEuclideanLin u₀.1, v.1⟫ :=
+      Finset.univ.sup' Finset.univ_nonempty fun v : V ↦ ⟪G.toEuclideanLin u'.val, v.val⟫) ≤
+      Finset.univ.sup' Finset.univ_nonempty fun v : V ↦ ⟪G.toEuclideanLin u₀.val, v.val⟫ :=
     Finset.inf'_le _ (Finset.mem_univ u₀)
   exact hinf_le.trans hsup_le
 
@@ -233,7 +240,7 @@ private lemma integral_gordon_rhs_le {M N : ℕ}
     (∫ x, (Finset.univ.inf' Finset.univ_nonempty fun u : U ↦
       Finset.univ.sup' Finset.univ_nonempty fun v : V ↦
         ∑ a : (Fin M × Fin N) ⊕ Unit,
-          (Sum.elim (fun p ↦ v.1 p.1 * u.1 p.2) (fun _ ↦ 1) :
+          (Sum.elim (fun p ↦ v.val p.1 * u.val p.2) (fun _ ↦ 1) :
             (Fin M × Fin N) ⊕ Unit → ℝ) a * x a)
       ∂Measure.pi fun _ : (Fin M × Fin N) ⊕ Unit ↦ gaussianReal 0 1) ≤
     ∫ G : Matrix (Fin M) (Fin N) ℝ,
@@ -265,15 +272,15 @@ private lemma integral_gordon_rhs_le {M N : ℕ}
     exact h.symm
   have hcont : Continuous (fun G : Matrix (Fin M) (Fin N) ℝ ↦
       Finset.univ.inf' Finset.univ_nonempty fun u : U ↦
-        Finset.univ.sup' Finset.univ_nonempty fun v : V ↦ ⟪G.toEuclideanLin u.1, v.1⟫) :=
+        Finset.univ.sup' Finset.univ_nonempty fun v : V ↦ ⟪G.toEuclideanLin u.val, v.val⟫) :=
     Continuous.finset_inf'_apply Finset.univ_nonempty fun u _ ↦
       Continuous.finset_sup'_apply Finset.univ_nonempty fun v _ ↦
-        (continuous_toEuclideanLin_apply u.1).inner continuous_const
+        (continuous_toEuclideanLin_apply u.val).inner continuous_const
   have hintG := integrable_inf'_sup'_inner_stdGaussianMatrix U hU V hV
   have hmain_int : Integrable (fun x : (Fin M × Fin N) ⊕ Unit → ℝ ↦
       Finset.univ.inf' Finset.univ_nonempty fun u : U ↦
         Finset.univ.sup' Finset.univ_nonempty fun v : V ↦
-          ⟪(Matrix.of fun i j ↦ x (Sum.inl (i, j))).toEuclideanLin u.1, v.1⟫) μ₁ :=
+          ⟪(Matrix.of fun i j ↦ x (Sum.inl (i, j))).toEuclideanLin u.val, v.val⟫) μ₁ :=
     (hmpG.integrable_comp hcont.aestronglyMeasurable).mpr hintG
   have hξ_int : Integrable (fun x : (Fin M × Fin N) ⊕ Unit → ℝ ↦ x (Sum.inr ())) μ₁ := by
     have hmp := measurePreserving_eval
@@ -286,11 +293,11 @@ private lemma integral_gordon_rhs_le {M N : ℕ}
   have hLHS_eq : (∫ x : (Fin M × Fin N) ⊕ Unit → ℝ,
       Finset.univ.inf' Finset.univ_nonempty fun u : U ↦
         Finset.univ.sup' Finset.univ_nonempty fun v : V ↦
-          ⟪(Matrix.of fun i j ↦ x (Sum.inl (i, j))).toEuclideanLin u.1, v.1⟫ ∂μ₁) =
+          ⟪(Matrix.of fun i j ↦ x (Sum.inl (i, j))).toEuclideanLin u.val, v.val⟫ ∂μ₁) =
       ∫ G : Matrix (Fin M) (Fin N) ℝ,
         Finset.univ.inf' Finset.univ_nonempty fun u : U ↦
           Finset.univ.sup' Finset.univ_nonempty fun v : V ↦
-            ⟪G.toEuclideanLin u.1, v.1⟫ ∂stdGaussianMatrix M N := by
+            ⟪G.toEuclideanLin u.val, v.val⟫ ∂stdGaussianMatrix M N := by
     rw [← hmpG.map_eq, integral_map hmpG.measurable.aemeasurable hcont.aestronglyMeasurable]
   rw [hLHS_eq]
   exact integral_mono hintG (integrable_inf'_norm_stdGaussianMatrix U hUne hU)
@@ -301,12 +308,12 @@ private lemma integral_gordon_lhs_ge {M N : ℕ}
     (V : Finset (EuclideanSpace ℝ (Fin M))) (hV : ∀ v ∈ V, ‖v‖ = 1)
     [Nonempty U] [Nonempty V] :
     (∫ g : EuclideanSpace ℝ (Fin M),
-        (Finset.univ.sup' Finset.univ_nonempty fun v : V ↦ ⟪g, v.1⟫) ∂stdGaussian _) -
+        (Finset.univ.sup' Finset.univ_nonempty fun v : V ↦ ⟪g, v.val⟫) ∂stdGaussian _) -
       gaussianWidthSet (U : Set (EuclideanSpace ℝ (Fin N))) ≤
     ∫ y, (Finset.univ.inf' Finset.univ_nonempty fun u : U ↦
       Finset.univ.sup' Finset.univ_nonempty fun v : V ↦
         ∑ b : Fin M ⊕ Fin N,
-          (Sum.elim (fun i ↦ v.1 i) (fun j ↦ u.1 j) : Fin M ⊕ Fin N → ℝ) b * y b)
+          (Sum.elim (fun i ↦ v.val i) (fun j ↦ u.val j) : Fin M ⊕ Fin N → ℝ) b * y b)
       ∂Measure.pi fun _ : Fin M ⊕ Fin N ↦ gaussianReal 0 1 := by
   let μ₂ := Measure.pi fun _ : Fin M ⊕ Fin N ↦ gaussianReal 0 1
   let μg := Measure.pi fun _ : Fin M ↦ gaussianReal 0 1
@@ -317,51 +324,51 @@ private lemma integral_gordon_lhs_ge {M N : ℕ}
     measurePreserving_sumPiEquivProdPi _
   have heval_sum (y : Fin M ⊕ Fin N → ℝ) (u : U) (v : V) :
       (∑ b : Fin M ⊕ Fin N,
-        (Sum.elim (fun i ↦ v.1 i) (fun j ↦ u.1 j) : Fin M ⊕ Fin N → ℝ) b * y b) =
-        ⟪(WithLp.toLp 2 fun i : Fin M ↦ y (Sum.inl i)), v.1⟫ +
-          ⟪(WithLp.toLp 2 fun j : Fin N ↦ y (Sum.inr j)), u.1⟫ := by
+        (Sum.elim (fun i ↦ v.val i) (fun j ↦ u.val j) : Fin M ⊕ Fin N → ℝ) b * y b) =
+        ⟪(WithLp.toLp 2 fun i : Fin M ↦ y (Sum.inl i)), v.val⟫ +
+          ⟪(WithLp.toLp 2 fun j : Fin N ↦ y (Sum.inr j)), u.val⟫ := by
     simp only [Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr]
     congr 1
   have hinf_sup_split (y : Fin M ⊕ Fin N → ℝ) :
       (Finset.univ.inf' Finset.univ_nonempty fun u : U ↦
         Finset.univ.sup' Finset.univ_nonempty fun v : V ↦
           ∑ b : Fin M ⊕ Fin N,
-            (Sum.elim (fun i ↦ v.1 i) (fun j ↦ u.1 j) : Fin M ⊕ Fin N → ℝ) b * y b) =
+            (Sum.elim (fun i ↦ v.val i) (fun j ↦ u.val j) : Fin M ⊕ Fin N → ℝ) b * y b) =
         (Finset.univ.sup' Finset.univ_nonempty fun v : V ↦
-          ⟪(WithLp.toLp 2 fun i : Fin M ↦ y (Sum.inl i)), v.1⟫) -
+          ⟪(WithLp.toLp 2 fun i : Fin M ↦ y (Sum.inl i)), v.val⟫) -
           (Finset.univ.sup' Finset.univ_nonempty fun u : U ↦
-            ⟪-(WithLp.toLp 2 fun j : Fin N ↦ y (Sum.inr j)), u.1⟫) := by
+            ⟪-(WithLp.toLp 2 fun j : Fin N ↦ y (Sum.inr j)), u.val⟫) := by
     simp_rw [heval_sum]
     have hsup (u : U) : (Finset.univ.sup' Finset.univ_nonempty fun v : V ↦
-        ⟪(WithLp.toLp 2 fun i : Fin M ↦ y (Sum.inl i)), v.1⟫ +
-          ⟪(WithLp.toLp 2 fun j : Fin N ↦ y (Sum.inr j)), u.1⟫) =
+        ⟪(WithLp.toLp 2 fun i : Fin M ↦ y (Sum.inl i)), v.val⟫ +
+          ⟪(WithLp.toLp 2 fun j : Fin N ↦ y (Sum.inr j)), u.val⟫) =
         (Finset.univ.sup' Finset.univ_nonempty fun v : V ↦
-          ⟪(WithLp.toLp 2 fun i : Fin M ↦ y (Sum.inl i)), v.1⟫) +
-          ⟪(WithLp.toLp 2 fun j : Fin N ↦ y (Sum.inr j)), u.1⟫ := by
+          ⟪(WithLp.toLp 2 fun i : Fin M ↦ y (Sum.inl i)), v.val⟫) +
+          ⟪(WithLp.toLp 2 fun j : Fin N ↦ y (Sum.inr j)), u.val⟫ := by
       apply le_antisymm
       · refine Finset.sup'_le _ _ fun v _ ↦ ?_
         gcongr
         exact Finset.le_sup' (fun v' : V ↦
-          ⟪(WithLp.toLp 2 fun i : Fin M ↦ y (Sum.inl i)), v'.1⟫) (Finset.mem_univ v)
+          ⟪(WithLp.toLp 2 fun i : Fin M ↦ y (Sum.inl i)), v'.val⟫) (Finset.mem_univ v)
       · obtain ⟨v₀, _, hv₀⟩ := Finset.exists_mem_eq_sup' Finset.univ_nonempty
-          (fun v' : V ↦ ⟪(WithLp.toLp 2 fun i : Fin M ↦ y (Sum.inl i)), v'.1⟫)
+          (fun v' : V ↦ ⟪(WithLp.toLp 2 fun i : Fin M ↦ y (Sum.inl i)), v'.val⟫)
         rw [hv₀]
         exact Finset.le_sup' (fun v' : V ↦
-          ⟪(WithLp.toLp 2 fun i : Fin M ↦ y (Sum.inl i)), v'.1⟫ +
-            ⟪(WithLp.toLp 2 fun j : Fin N ↦ y (Sum.inr j)), u.1⟫) (Finset.mem_univ v₀)
+          ⟪(WithLp.toLp 2 fun i : Fin M ↦ y (Sum.inl i)), v'.val⟫ +
+            ⟪(WithLp.toLp 2 fun j : Fin N ↦ y (Sum.inr j)), u.val⟫) (Finset.mem_univ v₀)
     simp_rw [hsup]
     apply le_antisymm
     · obtain ⟨u₀, _, hu₀⟩ := Finset.exists_mem_eq_sup' Finset.univ_nonempty
-        (fun u : U ↦ ⟪-(WithLp.toLp 2 fun j : Fin N ↦ y (Sum.inr j)), u.1⟫)
+        (fun u : U ↦ ⟪-(WithLp.toLp 2 fun j : Fin N ↦ y (Sum.inr j)), u.val⟫)
       have hle := Finset.inf'_le (fun u : U ↦
         (Finset.univ.sup' Finset.univ_nonempty fun v : V ↦
-          ⟪(WithLp.toLp 2 fun i : Fin M ↦ y (Sum.inl i)), v.1⟫) +
-          ⟪(WithLp.toLp 2 fun j : Fin N ↦ y (Sum.inr j)), u.1⟫) (Finset.mem_univ u₀)
+          ⟪(WithLp.toLp 2 fun i : Fin M ↦ y (Sum.inl i)), v.val⟫) +
+          ⟪(WithLp.toLp 2 fun j : Fin N ↦ y (Sum.inr j)), u.val⟫) (Finset.mem_univ u₀)
       rw [inner_neg_left] at hu₀
       linarith
     · refine Finset.le_inf' _ _ fun u _ ↦ ?_
       have hle := Finset.le_sup' (fun u' : U ↦
-        ⟪-(WithLp.toLp 2 fun j : Fin N ↦ y (Sum.inr j)), u'.1⟫) (Finset.mem_univ u)
+        ⟪-(WithLp.toLp 2 fun j : Fin N ↦ y (Sum.inr j)), u'.val⟫) (Finset.mem_univ u)
       rw [inner_neg_left] at hle
       linarith
   have hmpg : MeasurePreserving
@@ -391,76 +398,76 @@ private lemma integral_gordon_lhs_ge {M N : ℕ}
       simp [MeasurableEquiv.sumPiEquivProdPi]
     rwa [hfun] at h1
   have hsupV_cont : Continuous (fun g : EuclideanSpace ℝ (Fin M) ↦
-      Finset.univ.sup' Finset.univ_nonempty fun v : V ↦ ⟪g, v.1⟫) :=
+      Finset.univ.sup' Finset.univ_nonempty fun v : V ↦ ⟪g, v.val⟫) :=
     Continuous.finset_sup'_apply Finset.univ_nonempty fun v _ ↦ continuous_id.inner
       continuous_const
   have hsupU_cont : Continuous (fun h : EuclideanSpace ℝ (Fin N) ↦
-      Finset.univ.sup' Finset.univ_nonempty fun u : U ↦ ⟪h, u.1⟫) :=
+      Finset.univ.sup' Finset.univ_nonempty fun u : U ↦ ⟪h, u.val⟫) :=
     Continuous.finset_sup'_apply Finset.univ_nonempty fun u _ ↦ continuous_id.inner
       continuous_const
   have hsupV_int : Integrable (fun g : EuclideanSpace ℝ (Fin M) ↦
-      Finset.univ.sup' Finset.univ_nonempty fun v : V ↦ ⟪g, v.1⟫)
+      Finset.univ.sup' Finset.univ_nonempty fun v : V ↦ ⟪g, v.val⟫)
       (stdGaussian (EuclideanSpace ℝ (Fin M))) := by
     refine (integrable_norm_stdGaussian (E := EuclideanSpace ℝ (Fin M))).mono'
       hsupV_cont.aestronglyMeasurable (ae_of_all _ fun g ↦ ?_)
     rw [Real.norm_eq_abs, abs_le]
     obtain ⟨v₀⟩ := (inferInstance : Nonempty V)
     constructor
-    · refine le_trans ?_ (Finset.le_sup' (fun v : V ↦ ⟪g, v.1⟫) (Finset.mem_univ v₀))
-      have hcs : |⟪g, v₀.1⟫| ≤ ‖g‖ := by
-        simpa [hV v₀.1 v₀.2, mul_one] using abs_real_inner_le_norm g v₀.1
+    · refine le_trans ?_ (Finset.le_sup' (fun v : V ↦ ⟪g, v.val⟫) (Finset.mem_univ v₀))
+      have hcs : |⟪g, v₀.val⟫| ≤ ‖g‖ := by
+        simpa [hV v₀.val v₀.property, mul_one] using abs_real_inner_le_norm g v₀.val
       linarith [(abs_le.mp hcs).1]
     · refine Finset.sup'_le _ _ fun v _ ↦ ?_
-      simpa [hV v.1 v.2, mul_one] using real_inner_le_norm g v.1
+      simpa [hV v.val v.property, mul_one] using real_inner_le_norm g v.val
   have hsupU_int : Integrable (fun h : EuclideanSpace ℝ (Fin N) ↦
-      Finset.univ.sup' Finset.univ_nonempty fun u : U ↦ ⟪h, u.1⟫)
+      Finset.univ.sup' Finset.univ_nonempty fun u : U ↦ ⟪h, u.val⟫)
       (stdGaussian (EuclideanSpace ℝ (Fin N))) := by
     refine (integrable_norm_stdGaussian (E := EuclideanSpace ℝ (Fin N))).mono'
       hsupU_cont.aestronglyMeasurable (ae_of_all _ fun h ↦ ?_)
     rw [Real.norm_eq_abs, abs_le]
     obtain ⟨u₀⟩ := (inferInstance : Nonempty U)
     constructor
-    · refine le_trans ?_ (Finset.le_sup' (fun u : U ↦ ⟪h, u.1⟫) (Finset.mem_univ u₀))
-      have hcs : |⟪h, u₀.1⟫| ≤ ‖h‖ := by
-        simpa [hU u₀.1 u₀.2, mul_one] using abs_real_inner_le_norm h u₀.1
+    · refine le_trans ?_ (Finset.le_sup' (fun u : U ↦ ⟪h, u.val⟫) (Finset.mem_univ u₀))
+      have hcs : |⟪h, u₀.val⟫| ≤ ‖h‖ := by
+        simpa [hU u₀.val u₀.property, mul_one] using abs_real_inner_le_norm h u₀.val
       linarith [(abs_le.mp hcs).1]
     · refine Finset.sup'_le _ _ fun u _ ↦ ?_
-      simpa [hU u.1 u.2, mul_one] using real_inner_le_norm h u.1
+      simpa [hU u.val u.property, mul_one] using real_inner_le_norm h u.val
   have hV_eq : (∫ g : EuclideanSpace ℝ (Fin M),
-      (Finset.univ.sup' Finset.univ_nonempty fun v : V ↦ ⟪g, v.1⟫) ∂stdGaussian _) =
+      (Finset.univ.sup' Finset.univ_nonempty fun v : V ↦ ⟪g, v.val⟫) ∂stdGaussian _) =
       ∫ y : Fin M ⊕ Fin N → ℝ,
         (Finset.univ.sup' Finset.univ_nonempty fun v : V ↦
-          ⟪(WithLp.toLp 2 fun i : Fin M ↦ y (Sum.inl i)), v.1⟫) ∂μ₂ := by
+          ⟪(WithLp.toLp 2 fun i : Fin M ↦ y (Sum.inl i)), v.val⟫) ∂μ₂ := by
     rw [← hmpg.map_eq, integral_map hmpg.measurable.aemeasurable hsupV_cont.aestronglyMeasurable]
   have hU_eq : (∫ h : EuclideanSpace ℝ (Fin N),
-      (Finset.univ.sup' Finset.univ_nonempty fun u : U ↦ ⟪h, u.1⟫) ∂stdGaussian _) =
+      (Finset.univ.sup' Finset.univ_nonempty fun u : U ↦ ⟪h, u.val⟫) ∂stdGaussian _) =
       ∫ y : Fin M ⊕ Fin N → ℝ,
         (Finset.univ.sup' Finset.univ_nonempty fun u : U ↦
-          ⟪-(WithLp.toLp 2 fun j : Fin N ↦ y (Sum.inr j)), u.1⟫) ∂μ₂ := by
+          ⟪-(WithLp.toLp 2 fun j : Fin N ↦ y (Sum.inr j)), u.val⟫) ∂μ₂ := by
     rw [← hmph.map_eq, integral_map hmph.measurable.aemeasurable hsupU_cont.aestronglyMeasurable]
   have hterm2 : (∫ h : EuclideanSpace ℝ (Fin N),
-      (Finset.univ.sup' Finset.univ_nonempty fun u : U ↦ ⟪h, u.1⟫) ∂stdGaussian _) =
+      (Finset.univ.sup' Finset.univ_nonempty fun u : U ↦ ⟪h, u.val⟫) ∂stdGaussian _) =
       gaussianWidthSet (U : Set (EuclideanSpace ℝ (Fin N))) := by
     rw [gaussianWidthSet_def]
     refine integral_congr_ae (ae_of_all _ fun h ↦ ?_)
     dsimp only
     have himg : ((fun u ↦ ⟪h, u⟫) '' (U : Set (EuclideanSpace ℝ (Fin N)))) =
-        (fun u : U ↦ ⟪h, u.1⟫) '' ((Finset.univ : Finset U) : Set U) := by
+        (fun u : U ↦ ⟪h, u.val⟫) '' ((Finset.univ : Finset U) : Set U) := by
       ext r; simp
     rw [himg, Finset.sup'_eq_csSup_image]
   change _ ≤ ∫ y, _ ∂μ₂
   simp_rw [hinf_sup_split]
   have hsub_int : (∫ y : Fin M ⊕ Fin N → ℝ,
       ((Finset.univ.sup' Finset.univ_nonempty fun v : V ↦
-          ⟪(WithLp.toLp 2 fun i : Fin M ↦ y (Sum.inl i)), v.1⟫) -
+          ⟪(WithLp.toLp 2 fun i : Fin M ↦ y (Sum.inl i)), v.val⟫) -
         Finset.univ.sup' Finset.univ_nonempty fun u : U ↦
-          ⟪-(WithLp.toLp 2 fun j : Fin N ↦ y (Sum.inr j)), u.1⟫) ∂μ₂) =
+          ⟪-(WithLp.toLp 2 fun j : Fin N ↦ y (Sum.inr j)), u.val⟫) ∂μ₂) =
       (∫ y : Fin M ⊕ Fin N → ℝ,
         (Finset.univ.sup' Finset.univ_nonempty fun v : V ↦
-          ⟪(WithLp.toLp 2 fun i : Fin M ↦ y (Sum.inl i)), v.1⟫) ∂μ₂) -
+          ⟪(WithLp.toLp 2 fun i : Fin M ↦ y (Sum.inl i)), v.val⟫) ∂μ₂) -
       ∫ y : Fin M ⊕ Fin N → ℝ,
         (Finset.univ.sup' Finset.univ_nonempty fun u : U ↦
-          ⟪-(WithLp.toLp 2 fun j : Fin N ↦ y (Sum.inr j)), u.1⟫) ∂μ₂ :=
+          ⟪-(WithLp.toLp 2 fun j : Fin N ↦ y (Sum.inr j)), u.val⟫) ∂μ₂ :=
     integral_sub
       ((hmpg.integrable_comp hsupV_cont.aestronglyMeasurable).mpr hsupV_int)
       ((hmph.integrable_comp hsupU_cont.aestronglyMeasurable).mpr hsupU_int)
@@ -521,10 +528,10 @@ theorem integral_inf'_norm_stdGaussianMatrix_ge {M N : ℕ}
       obtain ⟨v, hv, _⟩ := Set.mem_iUnion₂.mp (hVcov hv0)
       exact ⟨v, hv⟩
     have : Nonempty V := hVne.coe_sort
-    have hVnorm (v : V) : ‖v.1‖ = 1 := by
-      simpa [Metric.mem_sphere] using hVsub v.2
+    have hVnorm (v : V) : ‖v.val‖ = 1 := by
+      simpa [Metric.mem_sphere] using hVsub v.property
     have hnet_norm (w : EuclideanSpace ℝ (Fin M)) :
-        (1 - δ) * ‖w‖ ≤ Finset.univ.sup' Finset.univ_nonempty fun v : V ↦ ⟪w, v.1⟫ := by
+        (1 - δ) * ‖w‖ ≤ Finset.univ.sup' Finset.univ_nonempty fun v : V ↦ ⟪w, v.val⟫ := by
       by_cases hw : w = 0
       · subst hw
         obtain ⟨v₀⟩ := (inferInstance : Nonempty V)
@@ -554,22 +561,22 @@ theorem integral_inf'_norm_stdGaussianMatrix_ge {M N : ℕ}
             _ = (‖w‖⁻¹ * ‖w‖) * ⟪w, v⟫ := by ring
             _ = ⟪w, v⟫ := by rw [inv_mul_cancel₀ hw_pos.ne', one_mul]
         exact hinner2.trans
-          (Finset.le_sup' (fun v' : V ↦ ⟪w, v'.1⟫) (Finset.mem_univ ⟨v, hvV⟩))
+          (Finset.le_sup' (fun v' : V ↦ ⟪w, v'.val⟫) (Finset.mem_univ ⟨v, hvV⟩))
     let A : U → V → (Fin M × Fin N) ⊕ Unit → ℝ := fun u v ↦
-      Sum.elim (fun p ↦ v.1 p.1 * u.1 p.2) (fun _ ↦ 1)
+      Sum.elim (fun p ↦ v.val p.1 * u.val p.2) (fun _ ↦ 1)
     let B : U → V → Fin M ⊕ Fin N → ℝ := fun u v ↦
-      Sum.elim (fun i ↦ v.1 i) (fun j ↦ u.1 j)
+      Sum.elim (fun i ↦ v.val i) (fun j ↦ u.val j)
     have hdiag (u : U) (v : V) :
         ∑ a : (Fin M × Fin N) ⊕ Unit, A u v a ^ 2 = ∑ b : Fin M ⊕ Fin N, B u v b ^ 2 := by
       simp only [A, B, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, Fintype.univ_punit,
         Finset.sum_singleton, one_pow, Fintype.sum_prod_type]
-      have h1 : ∑ i : Fin M, ∑ j : Fin N, (v.1 i * u.1 j) ^ 2 =
-          (∑ i : Fin M, v.1 i ^ 2) * ∑ j : Fin N, u.1 j ^ 2 := by
+      have h1 : ∑ i : Fin M, ∑ j : Fin N, (v.val i * u.val j) ^ 2 =
+          (∑ i : Fin M, v.val i ^ 2) * ∑ j : Fin N, u.val j ^ 2 := by
         simp_rw [mul_pow, ← Finset.mul_sum, ← Finset.sum_mul]
-      have hv1 : ∑ i : Fin M, v.1 i ^ 2 = 1 := by
+      have hv1 : ∑ i : Fin M, v.val i ^ 2 = 1 := by
         rw [← EuclideanSpace.real_norm_sq_eq, hVnorm v, one_pow]
-      have hu1 : ∑ j : Fin N, u.1 j ^ 2 = 1 := by
-        rw [← EuclideanSpace.real_norm_sq_eq, hU u.1 u.2, one_pow]
+      have hu1 : ∑ j : Fin N, u.val j ^ 2 = 1 := by
+        rw [← EuclideanSpace.real_norm_sq_eq, hU u.val u.property, one_pow]
       rw [h1, hv1, hu1]; ring
     have hsame (u : U) (v₁ v₂ : V) :
         ∑ b : Fin M ⊕ Fin N, (B u v₁ b - B u v₂ b) ^ 2 ≤
@@ -577,13 +584,14 @@ theorem integral_inf'_norm_stdGaussianMatrix_ge {M N : ℕ}
       simp only [A, B, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, Fintype.univ_punit,
         Finset.sum_singleton, sub_self, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
         add_zero, Fintype.sum_prod_type]
-      have h1 : ∑ i : Fin M, ∑ j : Fin N, (v₁.1 i * u.1 j - v₂.1 i * u.1 j) ^ 2 =
-          (∑ i : Fin M, (v₁.1 i - v₂.1 i) ^ 2) * ∑ j : Fin N, u.1 j ^ 2 := by
+      have h1 : ∑ i : Fin M, ∑ j : Fin N, (v₁.val i * u.val j - v₂.val i * u.val j) ^ 2 =
+          (∑ i : Fin M, (v₁.val i - v₂.val i) ^ 2) * ∑ j : Fin N, u.val j ^ 2 := by
         have hterm (i : Fin M) (j : Fin N) :
-            (v₁.1 i * u.1 j - v₂.1 i * u.1 j) ^ 2 = (v₁.1 i - v₂.1 i) ^ 2 * u.1 j ^ 2 := by ring
+            (v₁.val i * u.val j - v₂.val i * u.val j) ^ 2 =
+              (v₁.val i - v₂.val i) ^ 2 * u.val j ^ 2 := by ring
         simp_rw [hterm, ← Finset.mul_sum, ← Finset.sum_mul]
-      have hu1 : ∑ j : Fin N, u.1 j ^ 2 = 1 := by
-        rw [← EuclideanSpace.real_norm_sq_eq, hU u.1 u.2, one_pow]
+      have hu1 : ∑ j : Fin N, u.val j ^ 2 = 1 := by
+        rw [← EuclideanSpace.real_norm_sq_eq, hU u.val u.property, one_pow]
       rw [h1, hu1, mul_one]; simp
     have hdiff (u₁ u₂ : U) (v₁ v₂ : V) (_ : u₁ ≠ u₂) :
         ∑ a : (Fin M × Fin N) ⊕ Unit, (A u₁ v₁ a - A u₂ v₂ a) ^ 2 ≤
@@ -591,47 +599,48 @@ theorem integral_inf'_norm_stdGaussianMatrix_ge {M N : ℕ}
       simp only [A, B, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, Fintype.univ_punit,
         Finset.sum_singleton, sub_self, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
         add_zero, Fintype.sum_prod_type]
-      have hv1 : ∑ i : Fin M, v₁.1 i ^ 2 = 1 := by
+      have hv1 : ∑ i : Fin M, v₁.val i ^ 2 = 1 := by
         rw [← EuclideanSpace.real_norm_sq_eq, hVnorm v₁, one_pow]
-      have hv2 : ∑ i : Fin M, v₂.1 i ^ 2 = 1 := by
+      have hv2 : ∑ i : Fin M, v₂.val i ^ 2 = 1 := by
         rw [← EuclideanSpace.real_norm_sq_eq, hVnorm v₂, one_pow]
-      have hu1 : ∑ j : Fin N, u₁.1 j ^ 2 = 1 := by
-        rw [← EuclideanSpace.real_norm_sq_eq, hU u₁.1 u₁.2, one_pow]
-      have hu2 : ∑ j : Fin N, u₂.1 j ^ 2 = 1 := by
-        rw [← EuclideanSpace.real_norm_sq_eq, hU u₂.1 u₂.2, one_pow]
-      have hLHS : ∑ i : Fin M, ∑ j : Fin N, (v₁.1 i * u₁.1 j - v₂.1 i * u₂.1 j) ^ 2 =
-          2 - 2 * ⟪v₁.1, v₂.1⟫ * ⟪u₁.1, u₂.1⟫ := by
+      have hu1 : ∑ j : Fin N, u₁.val j ^ 2 = 1 := by
+        rw [← EuclideanSpace.real_norm_sq_eq, hU u₁.val u₁.property, one_pow]
+      have hu2 : ∑ j : Fin N, u₂.val j ^ 2 = 1 := by
+        rw [← EuclideanSpace.real_norm_sq_eq, hU u₂.val u₂.property, one_pow]
+      have hLHS : ∑ i : Fin M, ∑ j : Fin N, (v₁.val i * u₁.val j - v₂.val i * u₂.val j) ^ 2 =
+          2 - 2 * ⟪v₁.val, v₂.val⟫ * ⟪u₁.val, u₂.val⟫ := by
         have hterm (i : Fin M) (j : Fin N) :
-            (v₁.1 i * u₁.1 j - v₂.1 i * u₂.1 j) ^ 2 =
-              v₁.1 i ^ 2 * u₁.1 j ^ 2 + v₂.1 i ^ 2 * u₂.1 j ^ 2 -
-                2 * (v₁.1 i * v₂.1 i) * (u₁.1 j * u₂.1 j) := by ring
+            (v₁.val i * u₁.val j - v₂.val i * u₂.val j) ^ 2 =
+              v₁.val i ^ 2 * u₁.val j ^ 2 + v₂.val i ^ 2 * u₂.val j ^ 2 -
+                2 * (v₁.val i * v₂.val i) * (u₁.val j * u₂.val j) := by ring
         simp_rw [hterm, Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum,
           ← Finset.sum_mul, hv1, hv2, hu1, hu2]
-        have h2v : ∑ i : Fin M, 2 * (v₁.1 i * v₂.1 i) =
-            2 * ∑ i : Fin M, v₁.1 i * v₂.1 i := (Finset.mul_sum _ _ _).symm
-        have hiv : ∑ i : Fin M, v₁.1 i * v₂.1 i = ⟪v₁.1, v₂.1⟫ := by
+        have h2v : ∑ i : Fin M, 2 * (v₁.val i * v₂.val i) =
+            2 * ∑ i : Fin M, v₁.val i * v₂.val i := (Finset.mul_sum _ _ _).symm
+        have hiv : ∑ i : Fin M, v₁.val i * v₂.val i = ⟪v₁.val, v₂.val⟫ := by
           rw [PiLp.inner_apply]; exact Finset.sum_congr rfl fun i _ ↦ by simp [mul_comm]
-        have hiu : ∑ j : Fin N, u₁.1 j * u₂.1 j = ⟪u₁.1, u₂.1⟫ := by
+        have hiu : ∑ j : Fin N, u₁.val j * u₂.val j = ⟪u₁.val, u₂.val⟫ := by
           rw [PiLp.inner_apply]; exact Finset.sum_congr rfl fun j _ ↦ by simp [mul_comm]
         rw [h2v, hiv, hiu]; ring
-      have hRHS : (∑ i : Fin M, (v₁.1 i - v₂.1 i) ^ 2) + ∑ j : Fin N, (u₁.1 j - u₂.1 j) ^ 2 =
-          4 - 2 * ⟪v₁.1, v₂.1⟫ - 2 * ⟪u₁.1, u₂.1⟫ := by
-        have htv (i : Fin M) : (v₁.1 i - v₂.1 i) ^ 2 = v₁.1 i ^ 2 + v₂.1 i ^ 2 - 2 * (v₁.1
-          i * v₂.1 i) := by ring
-        have htu (j : Fin N) : (u₁.1 j - u₂.1 j) ^ 2 = u₁.1 j ^ 2 + u₂.1 j ^ 2 - 2 * (u₁.1
-          j * u₂.1 j) := by ring
+      have hRHS :
+          (∑ i : Fin M, (v₁.val i - v₂.val i) ^ 2) + ∑ j : Fin N, (u₁.val j - u₂.val j) ^ 2 =
+          4 - 2 * ⟪v₁.val, v₂.val⟫ - 2 * ⟪u₁.val, u₂.val⟫ := by
+        have htv (i : Fin M) : (v₁.val i - v₂.val i) ^ 2 = v₁.val i ^ 2 + v₂.val i ^ 2 - 2 * (v₁.val
+          i * v₂.val i) := by ring
+        have htu (j : Fin N) : (u₁.val j - u₂.val j) ^ 2 = u₁.val j ^ 2 + u₂.val j ^ 2 - 2 * (u₁.val
+          j * u₂.val j) := by ring
         simp_rw [htv, htu, Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum,
           hv1, hv2, hu1, hu2]
-        have hiv : ∑ i : Fin M, v₁.1 i * v₂.1 i = ⟪v₁.1, v₂.1⟫ := by
+        have hiv : ∑ i : Fin M, v₁.val i * v₂.val i = ⟪v₁.val, v₂.val⟫ := by
           rw [PiLp.inner_apply]; exact Finset.sum_congr rfl fun i _ ↦ by simp [mul_comm]
-        have hiu : ∑ j : Fin N, u₁.1 j * u₂.1 j = ⟪u₁.1, u₂.1⟫ := by
+        have hiu : ∑ j : Fin N, u₁.val j * u₂.val j = ⟪u₁.val, u₂.val⟫ := by
           rw [PiLp.inner_apply]; exact Finset.sum_congr rfl fun j _ ↦ by simp [mul_comm]
         rw [hiv, hiu]; ring
       rw [hLHS, hRHS]
-      have hcv : ⟪v₁.1, v₂.1⟫ ≤ 1 := by
-        simpa [hVnorm v₁, hVnorm v₂] using real_inner_le_norm v₁.1 v₂.1
-      have hcu : ⟪u₁.1, u₂.1⟫ ≤ 1 := by
-        simpa [hU u₁.1 u₁.2, hU u₂.1 u₂.2] using real_inner_le_norm u₁.1 u₂.1
+      have hcv : ⟪v₁.val, v₂.val⟫ ≤ 1 := by
+        simpa [hVnorm v₁, hVnorm v₂] using real_inner_le_norm v₁.val v₂.val
+      have hcu : ⟪u₁.val, u₂.val⟫ ≤ 1 := by
+        simpa [hU u₁.val u₁.property, hU u₂.val u₂.property] using real_inner_le_norm u₁.val u₂.val
       nlinarith
     have hgordon := integral_inf'_sup'_ge_of_gordon_pi_gaussianReal A B hdiag hsame hdiff
     have hVmem : ∀ v ∈ V, ‖v‖ = 1 := fun v hv ↦ hVnorm ⟨v, hv⟩
@@ -647,13 +656,13 @@ theorem integral_inf'_norm_stdGaussianMatrix_ge {M N : ℕ}
           ∂Measure.pi fun _ : Fin M ⊕ Fin N ↦ gaussianReal 0 1 := by
       have hterm1 : (1 - δ) * aM ≤
           ∫ g : EuclideanSpace ℝ (Fin M),
-            (Finset.univ.sup' Finset.univ_nonempty fun v : V ↦ ⟪g, v.1⟫) ∂stdGaussian _ := by
+            (Finset.univ.sup' Finset.univ_nonempty fun v : V ↦ ⟪g, v.val⟫) ∂stdGaussian _ := by
         rw [← integral_const_mul]
         refine integral_mono
           ((integrable_norm_stdGaussian (E := EuclideanSpace ℝ (Fin M))).const_mul _) ?_
           hnet_norm
         have hsupV_cont : Continuous (fun g : EuclideanSpace ℝ (Fin M) ↦
-            Finset.univ.sup' Finset.univ_nonempty fun v : V ↦ ⟪g, v.1⟫) :=
+            Finset.univ.sup' Finset.univ_nonempty fun v : V ↦ ⟪g, v.val⟫) :=
           Continuous.finset_sup'_apply Finset.univ_nonempty fun v _ ↦ continuous_id.inner
             continuous_const
         refine (integrable_norm_stdGaussian (E := EuclideanSpace ℝ (Fin M))).mono'
@@ -661,12 +670,12 @@ theorem integral_inf'_norm_stdGaussianMatrix_ge {M N : ℕ}
         rw [Real.norm_eq_abs, abs_le]
         obtain ⟨v₀⟩ := (inferInstance : Nonempty V)
         constructor
-        · refine le_trans ?_ (Finset.le_sup' (fun v : V ↦ ⟪g, v.1⟫) (Finset.mem_univ v₀))
-          have hcs : |⟪g, v₀.1⟫| ≤ ‖g‖ := by
-            simpa [hVnorm v₀, mul_one] using abs_real_inner_le_norm g v₀.1
+        · refine le_trans ?_ (Finset.le_sup' (fun v : V ↦ ⟪g, v.val⟫) (Finset.mem_univ v₀))
+          have hcs : |⟪g, v₀.val⟫| ≤ ‖g‖ := by
+            simpa [hVnorm v₀, mul_one] using abs_real_inner_le_norm g v₀.val
           linarith [(abs_le.mp hcs).1]
         · refine Finset.sup'_le _ _ fun v _ ↦ ?_
-          simpa [hVnorm v, mul_one] using real_inner_le_norm g v.1
+          simpa [hVnorm v, mul_one] using real_inner_le_norm g v.val
       have h2 := integral_gordon_lhs_ge U hU V hVmem
       linarith
     have hδ_err : δ * aM ≤ ε := by
@@ -777,10 +786,10 @@ theorem integral_sInf_norm_stdGaussianMatrix_ge {M N : ℕ}
     refine ⟨w, Finset.mem_filter.mpr ⟨hwW, u₀, hu₀, ?_⟩⟩
     change ‖u₀ - w‖ ≤ (ηnn : ℝ)
     simpa [dist_eq_norm] using hball
-  have hw_ex (w : W_S) : ∃ u ∈ S, ‖u - w.1‖ ≤ η := (Finset.mem_filter.mp w.2).2
+  have hw_ex (w : W_S) : ∃ u ∈ S, ‖u - w.val‖ ≤ η := (Finset.mem_filter.mp w.property).2
   let chooseU : W_S → EuclideanSpace ℝ (Fin N) := fun w ↦ Classical.choose (hw_ex w)
   have hchooseU_mem (w : W_S) : chooseU w ∈ S := (Classical.choose_spec (hw_ex w)).1
-  have hchooseU_dist (w : W_S) : ‖chooseU w - w.1‖ ≤ η := (Classical.choose_spec (hw_ex w)).2
+  have hchooseU_dist (w : W_S) : ‖chooseU w - w.val‖ ≤ η := (Classical.choose_spec (hw_ex w)).2
   let U_S : Finset (EuclideanSpace ℝ (Fin N)) := Finset.univ.image chooseU
   have hUSne : U_S.Nonempty := by
     obtain ⟨w₀, hw₀⟩ := hWSne

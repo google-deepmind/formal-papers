@@ -47,6 +47,9 @@ proved under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   57, PWN, Warsaw, 1974.
 * E. C. Titchmarsh, *The Theory of the Riemann Zeta-Function*, 2nd ed. (rev. by D. R. Heath-Brown),
   Oxford Univ. Press, 1986.
+* Adrian Barquero-Sanchez, Jack Heimrath, Bernd Sing, Nicolás Sirolli, Caylee Spivey, et al.,
+  *The distribution of $k$-free ideals in ray class groups*, arXiv:2608.13509 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -285,7 +288,7 @@ private lemma leading_phase_prod_eq_stdExp (d : ℕ) {N : ℕ} (hN : 0 < N) (σ 
     congr 1
     rw [Complex.cpow_def_of_ne_zero hN_ne, ← Complex.ofReal_log hN_pos.le]
     congr 1; push_cast; ring
-  rw [hpowN, mul_assoc, ← Complex.exp_nat_mul]
+  rw [hpowN, mul_assoc, ← Complex.exp_natCast_mul]
   congr 1
   simp only [stdExp_def, ← Complex.exp_add]
   congr 1

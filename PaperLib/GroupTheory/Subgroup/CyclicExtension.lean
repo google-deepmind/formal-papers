@@ -248,7 +248,7 @@ theorem relIndex_sup_zpowers (hx : x ∈ normalizer (H : Set G)) :
     simp [QuotientGroup.leftRel_apply, mem_subgroupOf]
   rw [relOrder_eq_relIndex_zpowers, relIndex, relIndex, index, index]
   refine (Nat.card_congr (Equiv.ofBijective (Quotient.map' (inclusion hle) fun a b ↦ (key a b).1)
-    ⟨Quotient.ind' fun a ↦ Quotient.ind' fun b h ↦
+    ⟨Quotient.ind fun a ↦ Quotient.ind fun b h ↦
       Quotient.sound' ((key a b).2 (Quotient.exact' h)),
       ?_⟩)).symm
   rintro ⟨g, hg⟩
@@ -394,14 +394,14 @@ variable {G D : Type*} [Group G] [Group D] {H : Subgroup G} {x : G}
 `x ^ H.relOrder x` to `d ^ H.relOrder x`. -/
 def IsCompatibleZPowersStep (H : Subgroup G) {x : G} (hx : x ∈ normalizer (H : Set G))
     (f : H →* D) (d : D) : Prop :=
-  (∀ h : H, f ⟨x * h * x⁻¹, (mem_normalizer_iff.mp hx h.1).mp h.2⟩ = d * f h * d⁻¹) ∧
+  (∀ h : H, f ⟨x * h * x⁻¹, (mem_normalizer_iff.mp hx h.val).mp h.property⟩ = d * f h * d⁻¹) ∧
     f ⟨x ^ H.relOrder x, H.pow_relOrder_mem x⟩ = d ^ H.relOrder x
 
 /-- Definitional unfolding of `Subgroup.IsCompatibleZPowersStep`. -/
 theorem isCompatibleZPowersStep_def (H : Subgroup G) {x : G} (hx : x ∈ normalizer (H : Set G))
     (f : H →* D) (d : D) : IsCompatibleZPowersStep H hx f d =
       ((∀ h : H,
-          f ⟨x * h * x⁻¹, (mem_normalizer_iff.mp hx h.1).mp h.2⟩ = d * f h * d⁻¹) ∧
+          f ⟨x * h * x⁻¹, (mem_normalizer_iff.mp hx h.val).mp h.property⟩ = d * f h * d⁻¹) ∧
         f ⟨x ^ H.relOrder x, H.pow_relOrder_mem x⟩ = d ^ H.relOrder x) := rfl
 
 /-- Characterization of `Subgroup.IsCompatibleZPowersStep` by conjugation and return-power laws. -/
@@ -409,7 +409,7 @@ theorem isCompatibleZPowersStep_def (H : Subgroup G) {x : G} (hx : x ∈ normali
 theorem isCompatibleZPowersStep_iff (H : Subgroup G) {x : G} (hx : x ∈ normalizer (H : Set G))
     (f : H →* D) (d : D) : IsCompatibleZPowersStep H hx f d ↔
       (∀ h : H,
-          f ⟨x * h * x⁻¹, (mem_normalizer_iff.mp hx h.1).mp h.2⟩ = d * f h * d⁻¹) ∧
+          f ⟨x * h * x⁻¹, (mem_normalizer_iff.mp hx h.val).mp h.property⟩ = d * f h * d⁻¹) ∧
         f ⟨x ^ H.relOrder x, H.pow_relOrder_mem x⟩ = d ^ H.relOrder x := Iff.rfl
 
 /-- Under `Subgroup.IsCompatibleZPowersStep`, the kernel of `(zpowersHom G x).rangeRestrict` is
@@ -473,7 +473,7 @@ theorem IsCompatibleZPowersStep.zpowersStepHom_conj {hx : x ∈ normalizer
       have h1 := hc.1 (α ⟨x ^ n, npow_mem_zpowers x n⟩ h)
       have hα1 : α ⟨x, mem_zpowers x⟩ (α ⟨x ^ n, npow_mem_zpowers x n⟩ h) =
           ⟨x * (α ⟨x ^ n, npow_mem_zpowers x n⟩ h : G) * x⁻¹,
-            (mem_normalizer_iff.mp hx _).mp (α ⟨x ^ n, npow_mem_zpowers x n⟩ h).2⟩ := rfl
+            (mem_normalizer_iff.mp hx _).mp (α ⟨x ^ n, npow_mem_zpowers x n⟩ h).property⟩ := rfl
       rw [hα1, h1, ih, pow_succ']; simp only [mul_inv_rev, mul_assoc]
   have hzpow (z : ℤ) (h : H) :
       f (α ⟨x ^ z, zpow_mem_zpowers x z⟩ h) = d ^ z * f h * (d ^ z)⁻¹ := by
@@ -578,7 +578,7 @@ theorem isCompatibleZPowersStep_of_monoidHom (hx : x ∈ normalizer (H : Set G))
       (F ⟨x, mem_sup_right (mem_zpowers x)⟩) := by
   refine ⟨fun h ↦ ?_, ?_⟩
   · have hconj : inclusion (le_sup_left : H ≤ H ⊔ zpowers x)
-        ⟨x * h * x⁻¹, (mem_normalizer_iff.mp hx h.1).mp h.2⟩ =
+        ⟨x * h * x⁻¹, (mem_normalizer_iff.mp hx h.val).mp h.property⟩ =
         ⟨x, mem_sup_right (mem_zpowers x)⟩ * inclusion le_sup_left h *
           (⟨x, mem_sup_right (mem_zpowers x)⟩)⁻¹ := by ext; rfl
     simp only [MonoidHom.comp_apply, hconj, map_mul, map_inv]
@@ -628,12 +628,12 @@ noncomputable def liftSupZPowersEquiv (hx : x ∈ normalizer (H : Set G)) : (↥
       {p : (H →* D) × D // IsCompatibleZPowersStep H hx p.1 p.2} where
   toFun F := ⟨(F.comp (inclusion le_sup_left), F ⟨x, mem_sup_right (mem_zpowers x)⟩),
     isCompatibleZPowersStep_of_monoidHom hx F⟩
-  invFun p := liftSupZPowers hx p.1.1 p.1.2 p.2
+  invFun p := liftSupZPowers hx p.val.1 p.val.2 p.property
   left_inv F :=
     (eq_liftSupZPowers hx _ _ (isCompatibleZPowersStep_of_monoidHom hx F) F rfl rfl).symm
   right_inv p := by
-    ext : 1; exact Prod.ext (liftSupZPowers_comp_left hx p.1.1 p.1.2 p.2)
-      (liftSupZPowers_generator hx p.1.1 p.1.2 p.2)
+    ext : 1; exact Prod.ext (liftSupZPowers_comp_left hx p.val.1 p.val.2 p.property)
+      (liftSupZPowers_generator hx p.val.1 p.val.2 p.property)
 
 /-- `Subgroup.liftSupZPowersEquiv` sends `F` to its restriction to `H` and value at `x`. -/
 @[simp, grind =]
@@ -645,7 +645,7 @@ theorem coe_liftSupZPowersEquiv_apply (hx : x ∈ normalizer (H : Set G))
 @[simp, grind =]
 theorem liftSupZPowersEquiv_symm_apply (hx : x ∈ normalizer (H : Set G))
     (p : {p : (H →* D) × D // IsCompatibleZPowersStep H hx p.1 p.2}) :
-    (liftSupZPowersEquiv hx).symm p = liftSupZPowers hx p.1.1 p.1.2 p.2 := rfl
+    (liftSupZPowersEquiv hx).symm p = liftSupZPowers hx p.val.1 p.val.2 p.property := rfl
 end LiftSupZPowers
 
 section CyclicTower

@@ -34,6 +34,8 @@ evaluations (`SonoSieveMain`, `CoupledMain`).
 - K. Sono, *Small gaps between the set of products of at most two primes*, J. Math. Soc. Japan
   **72** (2020), no. 1, 81--118, Propositions 3.1, 3.7, 5.4, and Section 6, eq. (6.3).
   DOI: 10.2969/jmsj/74937493.
+* Genheng Zhao, *A note on large clusters of $E_2$-numbers*, arXiv:2609.35548 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 open Filter Finset SemiprimeSieve

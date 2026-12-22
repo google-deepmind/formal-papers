@@ -30,6 +30,11 @@ strict $2$-categories (`CategoryTheory.TwoCat`):
 - `CategoryTheory.TwoCat`, `CategoryTheory.TwoCat.of`, `CategoryTheory.TwoCat.terminal`,
   `CategoryTheory.TwoCat.terminalFunctor`, `CategoryTheory.TwoCat.toStrictBicat`,
   `CategoryTheory.TwoCat.ofStrictBicat`, `CategoryTheory.TwoCat.cat0`.
+
+## References
+
+* Edward Morehouse, *$2$-Categories from a Gray Perspective*, arXiv:2203.08783 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

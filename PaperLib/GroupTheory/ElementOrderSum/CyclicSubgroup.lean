@@ -44,6 +44,11 @@ power-solution loci $S_m(G) = \{x \in G \mid x^m = 1\}$ and cyclic groups.
   `Monoid.setElementOrderSum_powSolSet_two_perm_fin_three`,
   `Group.exists_mul_not_mem_powSolSet_two_perm_fin_three`,
   `Group.cyclicSubgroupOrderSum_multiplicative_zmod_six`.
+
+## References
+
+* Marius Tărnăuceanu, *A new Menon-type identity derived from group actions*, arXiv:2105.12241
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -122,7 +127,7 @@ theorem setElementOrderSum_subgroup {G : Type*} [Group G] (H : Subgroup G) :
     rw [setElementOrderSum_eq_sum_toFinset hH, Monoid.elementOrderSum_eq_sum]
     refine Finset.sum_bij (fun x hx ↦ (⟨x, hH.mem_toFinset.mp hx⟩ : H))
       (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-      (fun y _ ↦ ⟨y.1, hH.mem_toFinset.mpr y.2, rfl⟩)
+      (fun y _ ↦ ⟨y.val, hH.mem_toFinset.mpr y.property, rfl⟩)
       fun x hx ↦ Subgroup.orderOf_coe ⟨x, hH.mem_toFinset.mp hx⟩
   · have : Infinite H := not_finite_iff_infinite.mp hH
     rw [setElementOrderSum_of_infinite hH, Monoid.elementOrderSum_of_infinite]
@@ -245,7 +250,7 @@ theorem cyclicSubgroupCount_one (G : Type*) [Group G] :
 equal to $0$ on infinite groups. -/
 noncomputable def cyclicSubgroupOrderSum (G : Type*) [Group G] : ℕ :=
   @dite ℕ (Finite G) (Classical.propDecidable (Finite G))
-    (fun _ ↦ let _ := Fintype.ofFinite (cyclicSubgroups G); ∑ H : cyclicSubgroups G, Nat.card H.1)
+    (fun _ ↦ let _ := Fintype.ofFinite (cyclicSubgroups G); ∑ H : cyclicSubgroups G, Nat.card H.val)
     (fun _ ↦ 0)
 
 /-- Definitional formula for `Group.cyclicSubgroupOrderSum`. -/
@@ -253,7 +258,7 @@ lemma cyclicSubgroupOrderSum_def (G : Type*) [Group G] :
     cyclicSubgroupOrderSum G =
       @dite ℕ (Finite G) (Classical.propDecidable (Finite G))
         (fun _ ↦ let _ := Fintype.ofFinite (cyclicSubgroups G);
-          ∑ H : cyclicSubgroups G, Nat.card H.1)
+          ∑ H : cyclicSubgroups G, Nat.card H.val)
         (fun _ ↦ 0) := rfl
 
 /-- On any infinite group $G$, `Group.cyclicSubgroupOrderSum G = 0`. -/
@@ -271,11 +276,11 @@ theorem cyclicSubgroupOrderSum_eq_sum (G : Type*) [Group G] [Finite G]
   dsimp only
   let _ := Fintype.ofFinite (cyclicSubgroups G)
   let e : ↥(cyclicSubgroups G) ≃ ↥(Finset.univ.filter (fun H : Subgroup G ↦ IsCyclic H)) :=
-    { toFun := fun H ↦ ⟨H.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, H.2⟩⟩
-      invFun := fun H ↦ ⟨H.1, (Finset.mem_filter.mp H.2).2⟩
+    { toFun := fun H ↦ ⟨H.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, H.property⟩⟩
+      invFun := fun H ↦ ⟨H.val, (Finset.mem_filter.mp H.property).2⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
-  rw [Fintype.sum_equiv e (fun H ↦ Nat.card H.1) (fun H ↦ Nat.card H.1) (fun _ ↦ rfl),
+  rw [Fintype.sum_equiv e (fun H ↦ Nat.card H.val) (fun H ↦ Nat.card H.val) (fun _ ↦ rfl),
     Finset.sum_coe_sort (Finset.univ.filter (fun H : Subgroup G ↦ IsCyclic H))
       (fun H ↦ Nat.card H)]
 
@@ -301,14 +306,14 @@ theorem cyclicSubgroupCount_eq {G H : Type*} [Group G] [Group H] (e : G ≃* H) 
     Group.cyclicSubgroupCount G d = Group.cyclicSubgroupCount H d := by
   rw [Group.cyclicSubgroupCount_def, Group.cyclicSubgroupCount_def]
   refine Nat.card_congr
-    { toFun := fun K ↦ ⟨e.mapSubgroup K.1,
-        (e.subgroupMap K.1).isCyclic.mp K.2.1,
-        (Nat.card_congr (e.subgroupMap K.1).toEquiv).symm.trans K.2.2⟩
-      invFun := fun L ↦ ⟨e.symm.mapSubgroup L.1,
-        (e.symm.subgroupMap L.1).isCyclic.mp L.2.1,
-        (Nat.card_congr (e.symm.subgroupMap L.1).toEquiv).symm.trans L.2.2⟩
-      left_inv := fun K ↦ Subtype.ext (e.mapSubgroup.left_inv K.1)
-      right_inv := fun L ↦ Subtype.ext (e.mapSubgroup.right_inv L.1) }
+    { toFun := fun K ↦ ⟨e.mapSubgroup K.val,
+        (e.subgroupMap K.val).isCyclic.mp K.property.1,
+        (Nat.card_congr (e.subgroupMap K.val).toEquiv).symm.trans K.property.2⟩
+      invFun := fun L ↦ ⟨e.symm.mapSubgroup L.val,
+        (e.symm.subgroupMap L.val).isCyclic.mp L.property.1,
+        (Nat.card_congr (e.symm.subgroupMap L.val).toEquiv).symm.trans L.property.2⟩
+      left_inv := fun K ↦ Subtype.ext (e.mapSubgroup.left_inv K.val)
+      right_inv := fun L ↦ Subtype.ext (e.mapSubgroup.right_inv L.val) }
 
 /-- Isomorphic groups have equal cyclic subgroup order sums $\sigma(G) = \sigma(H)$. -/
 theorem cyclicSubgroupOrderSum_eq {G H : Type*} [Group G] [Group H] (e : G ≃* H) :
@@ -360,8 +365,8 @@ theorem natCard_orderSlice_eq_totient_mul_cyclicSubgroupCount {G : Type*} [Group
     have hC_card : cyclicSubgroupCount G d = C.card := by
       rw [cyclicSubgroupCount_def, Nat.card_eq_fintype_card, ← Fintype.card_coe C]
       refine Fintype.card_congr
-        { toFun := fun H ↦ ⟨H.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, H.2⟩⟩
-          invFun := fun H ↦ ⟨H.1, (Finset.mem_filter.mp H.2).2⟩
+        { toFun := fun H ↦ ⟨H.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, H.property⟩⟩
+          invFun := fun H ↦ ⟨H.val, (Finset.mem_filter.mp H.property).2⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
     have hmaps : Set.MapsTo (fun x : G ↦ Subgroup.zpowers x) ↑Ω ↑C := fun x hx ↦ by
@@ -378,18 +383,18 @@ theorem natCard_orderSlice_eq_totient_mul_cyclicSubgroupCount {G : Type*} [Group
         rw [← Fintype.card_coe, ← Fintype.card_coe]
         refine Fintype.card_congr
           { toFun := fun x ↦
-              have hx_ord : orderOf x.1 = d :=
-                (Finset.mem_filter.mp (Finset.mem_filter.mp x.2).1).2
-              have hx_zp : Subgroup.zpowers x.1 = H := (Finset.mem_filter.mp x.2).2
-              ⟨⟨x.1, le_of_eq hx_zp (Subgroup.mem_zpowers x.1)⟩,
+              have hx_ord : orderOf x.val = d :=
+                (Finset.mem_filter.mp (Finset.mem_filter.mp x.property).1).2
+              have hx_zp : Subgroup.zpowers x.val = H := (Finset.mem_filter.mp x.property).2
+              ⟨⟨x.val, le_of_eq hx_zp (Subgroup.mem_zpowers x.val)⟩,
                 Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simpa using hx_ord⟩⟩
             invFun := fun y ↦
-              have hy_ord : orderOf y.1.1 = d := by
-                simpa [Subgroup.orderOf_coe] using (Finset.mem_filter.mp y.2).2
-              have hy_zp : Subgroup.zpowers y.1.1 = H :=
-                Subgroup.eq_of_le_of_card_ge (Subgroup.zpowers_le.mpr y.1.2)
+              have hy_ord : orderOf y.val.val = d := by
+                simpa [Subgroup.orderOf_coe] using (Finset.mem_filter.mp y.property).2
+              have hy_zp : Subgroup.zpowers y.val.val = H :=
+                Subgroup.eq_of_le_of_card_ge (Subgroup.zpowers_le.mpr y.val.property)
                   (by rw [Nat.card_zpowers, hy_ord, hH_card])
-              ⟨y.1.1, Finset.mem_filter.mpr
+              ⟨y.val.val, Finset.mem_filter.mpr
                 ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hy_ord⟩, hy_zp⟩⟩
             left_inv := fun _ ↦ by ext; rfl
             right_inv := fun _ ↦ by ext; rfl }
@@ -430,10 +435,10 @@ theorem cyclicSubgroupOrderSum_eq_sum_divisors (G : Type*) [Group G] [Finite G] 
       ← Fintype.card_coe (s.filter (fun H : Subgroup G ↦ Nat.card H = d))]
     refine Fintype.card_congr
       { toFun := fun H ↦
-          have hmem := Finset.mem_filter.mp H.2
-          ⟨H.1, (Finset.mem_filter.mp hmem.1).2, hmem.2⟩
-        invFun := fun H ↦ ⟨H.1, Finset.mem_filter.mpr
-          ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, H.2.1⟩, H.2.2⟩⟩
+          have hmem := Finset.mem_filter.mp H.property
+          ⟨H.val, (Finset.mem_filter.mp hmem.1).2, hmem.2⟩
+        invFun := fun H ↦ ⟨H.val, Finset.mem_filter.mpr
+          ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, H.property.1⟩, H.property.2⟩⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
   rw [hconst, hcard, mul_comm]

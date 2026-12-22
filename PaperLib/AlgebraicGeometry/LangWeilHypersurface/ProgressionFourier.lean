@@ -25,6 +25,12 @@ estimates for subsets and bivariate polynomial zero loci over $\mathbb{Z}/p\math
 - `ZMod.abs_card_mem_prod_sub_le_nine_mul_sq_log`,
   `ZMod.abs_card_bivariate_zero_mem_prod_sub_le_nine_mul_sq_log`: two-dimensional Fourier
   discrepancy bounds on products of arithmetic progressions in $(\mathbb{Z}/p\mathbb{Z})^2$.
+
+## References
+
+* Diana Al Zareef, Ahmad El Hajj, Hassan Ibrahim, Antoine Zurek, *Convergence of a semi-explicit
+  scheme for a one dimensional periodic nonlocal eikonal equation modeling dislocation
+  dynamics*, arXiv:2501.18428 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

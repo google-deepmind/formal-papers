@@ -43,6 +43,11 @@ $\iota_U : U \hookrightarrow V$ over semirings and rings:
 - `Submodule.splittingEquivHom`, `Submodule.piSplittingEquivPiHom`: basepointed equivalences
   $((V / U) \to_k U) \simeq \mathrm{Split}_k(U, V)$ and
   $(\prod_j ((V_j / U_j) \to_k U_j)) \simeq \prod_j \mathrm{Split}_k(U_j, V_j)$.
+
+## References
+
+* R. García-Delgado, *Homogeneous quadratic Lie super algebras*, arXiv:2411.08830 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -189,14 +194,14 @@ def RetractionSplitting (U : Submodule k V) : Type _ :=
 /-- Function-like coercion from `Submodule.RetractionSplitting U` to functions $V \to U$. -/
 instance instFunLikeRetractionSplitting {U : Submodule k V} :
     FunLike (RetractionSplitting U) V U where
-  coe r := r.1
+  coe r := r.val
   coe_injective _ _ h := Subtype.ext (DFunLike.coe_injective h)
 
 /-- $k$-linear map class instance on `Submodule.RetractionSplitting U` over a semiring $k$. -/
 instance instLinearMapClassRetractionSplitting {U : Submodule k V} :
     LinearMapClass (RetractionSplitting U) k V U where
-  map_add r := r.1.map_add
-  map_smulₛₗ r := r.1.map_smul
+  map_add r := r.val.map_add
+  map_smulₛₗ r := r.val.map_smul
 
 /-- Over a semiring $k$, two elements of `Submodule.RetractionSplitting U` are equal if they agree
 at every $v \in V$. -/
@@ -237,14 +242,14 @@ $V \to_k U$ satisfies `Submodule.IsRetractionSplitting`. -/
 theorem RetractionSplitting.isRetractionSplitting {U : Submodule k V}
     (r : RetractionSplitting U) :
     U.IsRetractionSplitting (r : V →ₗ[k] U) :=
-  r.2
+  r.property
 
 /-- Composing a bundled splitting $r$ in `Submodule.RetractionSplitting U` with `Submodule.subtype`
 yields `LinearMap.id` on $U$. -/
 @[simp]
 theorem RetractionSplitting.comp_subtype {U : Submodule k V} (r : RetractionSplitting U) :
     (r : V →ₗ[k] U) ∘ₗ U.subtype = LinearMap.id :=
-  r.2
+  r.property
 
 /-- Over a semiring $k$, evaluating a bundled splitting $r$ in `Submodule.RetractionSplitting U` at
 the coercion of $x \in U$ to $V$ recovers $x$. -/
@@ -346,7 +351,8 @@ theorem isRetractionSplitting_retractionOfMkQRightInverse (U : Submodule k V)
   rw [isRetractionSplitting_iff]
   intro x
   apply Subtype.ext
-  rw [coe_retractionOfMkQRightInverse_apply, mkQ_apply, (Quotient.mk_eq_zero U).mpr x.2, map_zero,
+  rw [coe_retractionOfMkQRightInverse_apply, mkQ_apply,
+      (Quotient.mk_eq_zero U).mpr x.property, map_zero,
     sub_zero]
 
 /-- Over a ring $k$, for any $k$-linear right inverse $s : (V / U) \to_k V$ of `Submodule.mkQ`,
@@ -435,7 +441,7 @@ vector $v \in V$ applies `Submodule.projectionOnto`. -/
 @[simp, grind =]
 theorem retractionSplittingEquivIsCompl_symm_apply (U : Submodule k V)
     (W : { W : Submodule k V // IsCompl U W }) (v : V) :
-    U.retractionSplittingEquivIsCompl.symm W v = U.projectionOnto W.1 W.2 v :=
+    U.retractionSplittingEquivIsCompl.symm W v = U.projectionOnto W.val W.property v :=
   rfl
 
 /-- Coercing the inverse of `Submodule.retractionSplittingEquivIsCompl` at a complement $W$ to a
@@ -443,7 +449,7 @@ $k$-linear map $V \to_k U$ recovers `Submodule.projectionOnto`. -/
 @[simp]
 theorem coe_retractionSplittingEquivIsCompl_symm_apply (U : Submodule k V)
     (W : { W : Submodule k V // IsCompl U W }) :
-    (U.retractionSplittingEquivIsCompl.symm W : V →ₗ[k] U) = U.projectionOnto W.1 W.2 :=
+    (U.retractionSplittingEquivIsCompl.symm W : V →ₗ[k] U) = U.projectionOnto W.val W.property :=
   rfl
 
 /-- Over a ring $k$, given a submodule $U \le V$ and any $k$-linear right inverse
@@ -556,7 +562,7 @@ theorem isRetractionSplitting_add_comp_mkQ {U : Submodule k V} {r : V →ₗ[k] 
   rw [isRetractionSplitting_iff]
   intro x
   simp only [LinearMap.add_apply, LinearMap.comp_apply, mkQ_apply,
-    (Quotient.mk_eq_zero U).mpr x.2, map_zero, add_zero, isRetractionSplitting_iff.mp hr x]
+    (Quotient.mk_eq_zero U).mpr x.property, map_zero, add_zero, isRetractionSplitting_iff.mp hr x]
 
 /-- Over a ring $k$, for any two $k$-linear maps $r, r_0 : V \to_k U$ satisfying
 `Submodule.IsRetractionSplitting`, the submodule $U$ is contained in $\ker(r - r_0)$. -/

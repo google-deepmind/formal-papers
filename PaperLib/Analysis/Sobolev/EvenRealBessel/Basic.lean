@@ -51,6 +51,11 @@ real-valued and even.
 * `BesselPotentialSpace.exists_notMem_evenRealSubmodule_odd`,
   `BesselPotentialSpace.exists_notMem_evenRealSubmodule_im`: sharpness witnesses showing both
   evenness and realness are strict conditions on `H^s(ℝ)`.
+
+## References
+
+* Evgueni Dinvay, *Travelling waves in the Boussinesq type systems*, arXiv:2011.09543 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -99,7 +104,8 @@ theorem weightedFourierEquiv_toBesselPotentialSpaceCLM (s : ℝ) (φ : 𝓢(ℝ,
       SchwartzMap.toLp_fourier_eq, SchwartzMap.fourierMultiplierCLM_apply, fourier_fourierInv_eq]
   rw [h]
   filter_upwards [SchwartzMap.coeFn_toLp (SchwartzMap.smulLeftCLM ℂ
-    (fun x : ℝ ↦ (((1 + ‖x‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)) (𝓕 φ)) 2 volume] with ξ hξ
+    (fun x : ℝ ↦ (((1 + ‖x‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)) (𝓕 φ)) (p := 2) two_ne_zero volume]
+    with ξ hξ
   rw [hξ, SchwartzMap.smulLeftCLM_apply_apply hw, Real.norm_eq_abs, sq_abs, smul_eq_mul]
 
 private def l2ReCLM : Lp ℂ 2 (volume : Measure ℝ) →L[ℝ] Lp ℂ 2 (volume : Measure ℝ) :=
@@ -284,7 +290,8 @@ theorem evenRealInner_eq_integral {s : ℝ} (u v : EvenRealBesselSpace s) :
   rw [evenRealInner_eq_re_inner, hinner, L2.inner_def, ← RCLike.re_eq_complex_re,
     ← integral_re (L2.integrable_inner (𝓕 (u : H^{s}(ℝ)).toLp) (𝓕 (v : H^{s}(ℝ)).toLp))]
   refine integral_congr_ae ?_
-  filter_upwards [(mem_evenRealSubmodule_iff.mp u.2).1, (mem_evenRealSubmodule_iff.mp v.2).1]
+  filter_upwards [(mem_evenRealSubmodule_iff.mp u.property).1,
+    (mem_evenRealSubmodule_iff.mp v.property).1]
     with ξ hu hv
   simp [RCLike.inner_apply, hu, hv, mul_comm]
 
@@ -321,11 +328,12 @@ theorem evenRealProj_coe (s : ℝ) (u : EvenRealBesselSpace s) :
   apply Subtype.ext; apply (weightedFourierEquiv s).injective
   change weightedFourierEquiv s ((weightedFourierEquiv s).symm
     (l2EvenRealProj (weightedFourierEquiv s (u : H^{s}(ℝ))))) = _
-  rw [LinearIsometryEquiv.apply_symm_apply]; exact u.2
+  rw [LinearIsometryEquiv.apply_symm_apply]; exact u.property
 
 theorem coe_evenRealProj_eq_self_iff {s : ℝ} {u : H^{s}(ℝ)} :
     (evenRealProj s u : H^{s}(ℝ)) = u ↔ u ∈ evenRealSubmodule s :=
-  ⟨fun h ↦ h ▸ (evenRealProj s u).2, fun hu ↦ congrArg Subtype.val (evenRealProj_coe s ⟨u, hu⟩)⟩
+  ⟨fun h ↦ h ▸ (evenRealProj s u).property, fun hu ↦ congrArg Subtype.val (evenRealProj_coe s ⟨u,
+    hu⟩)⟩
 
 theorem evenRealProj_idem (s : ℝ) (u : H^{s}(ℝ)) :
     evenRealProj s (evenRealProj s u : H^{s}(ℝ)) = evenRealProj s u :=
@@ -335,7 +343,7 @@ theorem evenRealProj_idem (s : ℝ) (u : H^{s}(ℝ)) :
 theorem re_inner_sub_evenRealProj_eq_zero (s : ℝ) (u : H^{s}(ℝ)) (v : EvenRealBesselSpace s) :
     (inner ℂ (u - (evenRealProj s u : H^{s}(ℝ))) (v : H^{s}(ℝ))).re = 0 := by
   have hv : l2EvenRealProj (weightedFourierEquiv s (v : H^{s}(ℝ))) =
-      weightedFourierEquiv s (v : H^{s}(ℝ)) := v.2
+      weightedFourierEquiv s (v : H^{s}(ℝ)) := v.property
   have hp : weightedFourierEquiv s (evenRealProj s u : H^{s}(ℝ)) =
       l2EvenRealProj (weightedFourierEquiv s u) := (weightedFourierEquiv s).apply_symm_apply _
   rw [← RCLike.re_eq_complex_re, inner_re_symm, RCLike.re_eq_complex_re,
@@ -474,14 +482,15 @@ private theorem fourier_l2NegLI (f : Lp ℂ 2 (volume : Measure ℝ)) :
   set φneg : 𝓢(ℝ, ℂ) := SchwartzMap.compCLMOfContinuousLinearEquiv ℂ
     (ContinuousLinearEquiv.neg ℝ) φ
   have hφneg : l2NegLI (φ.toLp 2) = φneg.toLp 2 := Lp.ext <| by
-    filter_upwards [coeFn_l2NegLI (φ.toLp 2), qmp_neg.ae_eq_comp (φ.coeFn_toLp 2),
-      φneg.coeFn_toLp 2] with x h1 h2 h3
+    filter_upwards [coeFn_l2NegLI (φ.toLp 2),
+      qmp_neg.ae_eq_comp (φ.coeFn_toLp (p := 2) two_ne_zero),
+      φneg.coeFn_toLp (p := 2) two_ne_zero] with x h1 h2 h3
     simp only [Function.comp_apply] at h2; rw [h1, h2, h3]; rfl
   change 𝓕 (l2NegLI (φ.toLp 2)) = l2NegLI (𝓕 (φ.toLp 2))
   rw [hφneg, SchwartzMap.toLp_fourier_eq, SchwartzMap.toLp_fourier_eq]
   refine Lp.ext ?_
-  filter_upwards [(𝓕 φneg).coeFn_toLp 2, coeFn_l2NegLI ((𝓕 φ).toLp 2),
-    qmp_neg.ae_eq_comp ((𝓕 φ).coeFn_toLp 2)] with ξ h1 h2 h3
+  filter_upwards [(𝓕 φneg).coeFn_toLp (p := 2) two_ne_zero, coeFn_l2NegLI ((𝓕 φ).toLp 2),
+    qmp_neg.ae_eq_comp ((𝓕 φ).coeFn_toLp (p := 2) two_ne_zero)] with ξ h1 h2 h3
   simp only [Function.comp_apply] at h3
   rw [h1, h2, h3, SchwartzMap.fourier_coe, SchwartzMap.fourier_coe]
   exact fourier_comp_neg_schwartz φ ξ
@@ -498,14 +507,16 @@ private theorem fourier_l2ConjCLM (f : Lp ℂ 2 (volume : Measure ℝ)) :
     (funext fun φ ↦ ?_)) f
   set φconj : 𝓢(ℝ, ℂ) := φ.postcompCLM Complex.conjCLE.toContinuousLinearMap
   have hφconj : l2ConjCLM (φ.toLp 2) = φconj.toLp 2 := Lp.ext <| by
-    filter_upwards [coeFn_l2ConjCLM (φ.toLp 2), φ.coeFn_toLp 2, φconj.coeFn_toLp 2] with x h1 h2 h3
+    filter_upwards [coeFn_l2ConjCLM (φ.toLp 2), φ.coeFn_toLp (p := 2) two_ne_zero,
+      φconj.coeFn_toLp (p := 2) two_ne_zero] with x h1 h2 h3
     rw [h1, h2, h3]; rfl
   change 𝓕 (l2ConjCLM (φ.toLp 2)) = l2NegLI (l2ConjCLM (𝓕 (φ.toLp 2)))
   rw [hφconj, SchwartzMap.toLp_fourier_eq, SchwartzMap.toLp_fourier_eq]
   refine Lp.ext ?_
-  filter_upwards [(𝓕 φconj).coeFn_toLp 2, coeFn_l2NegLI (l2ConjCLM ((𝓕 φ).toLp 2)),
+  filter_upwards [(𝓕 φconj).coeFn_toLp (p := 2) two_ne_zero,
+    coeFn_l2NegLI (l2ConjCLM ((𝓕 φ).toLp 2)),
     qmp_neg.ae_eq_comp (coeFn_l2ConjCLM ((𝓕 φ).toLp 2)),
-    qmp_neg.ae_eq_comp ((𝓕 φ).coeFn_toLp 2)] with ξ h1 h2 h3 h4
+    qmp_neg.ae_eq_comp ((𝓕 φ).coeFn_toLp (p := 2) two_ne_zero)] with ξ h1 h2 h3 h4
   simp only [Function.comp_apply] at h3 h4
   rw [h1, h2, h3, h4, SchwartzMap.fourier_coe, SchwartzMap.fourier_coe]
   exact fourier_conj_schwartz φ ξ
@@ -552,7 +563,7 @@ def evenRealInclusion {s₁ s₂ : ℝ} (h : s₁ ≤ s₂) :
     EvenRealBesselSpace s₂ →L[ℝ] EvenRealBesselSpace s₁ :=
   ContinuousLinearMap.codRestrict
     (((inclusion h).restrictScalars ℝ).comp (evenRealSubmodule s₂).subtypeL)
-    (evenRealSubmodule s₁) fun u ↦ (inclusion_mem_evenRealSubmodule_iff h).mpr u.2
+    (evenRealSubmodule s₁) fun u ↦ (inclusion_mem_evenRealSubmodule_iff h).mpr u.property
 
 @[simp]
 theorem coe_evenRealInclusion {s₁ s₂ : ℝ} (h : s₁ ≤ s₂) (u : EvenRealBesselSpace s₂) :
@@ -658,7 +669,7 @@ def evenRealSchwartzToSpace (s : ℝ) : evenRealSchwartzSubmodule →L[ℝ] Even
     (((SchwartzMap.toBesselPotentialSpaceCLM (E := ℝ) (F := ℂ) s 2).restrictScalars ℝ).comp
       evenRealSchwartzSubmodule.subtypeL)
     (evenRealSubmodule s) fun φ ↦
-      toBesselPotentialSpaceCLM_mem_evenRealSubmodule s φ.2.1 φ.2.2
+      toBesselPotentialSpaceCLM_mem_evenRealSubmodule s φ.property.1 φ.property.2
 
 @[simp]
 theorem coe_evenRealSchwartzToSpace (s : ℝ) (φ : evenRealSchwartzSubmodule) :
@@ -783,7 +794,7 @@ private theorem evenRealSchwartzToSpace_unitGaussian_ne_zero (s : ℝ) :
       (μ := (volume : Measure ℝ)) (p := 2)) ?_
     simpa [Lp.toTemperedDistribution_toLp_eq] using hd
   have hae : ((unitGaussianSchwartz : 𝓢(ℝ, ℂ)) : ℝ → ℂ) =ᵐ[volume] 0 := by
-    filter_upwards [(unitGaussianSchwartz : 𝓢(ℝ, ℂ)).coeFn_toLp 2,
+    filter_upwards [(unitGaussianSchwartz : 𝓢(ℝ, ℂ)).coeFn_toLp (p := 2) two_ne_zero,
       Lp.coeFn_zero ℂ 2 (volume : Measure ℝ)] with x h1 h2
     rw [hlp] at h1; rw [← h1, h2]
   have h0 := congrFun (((unitGaussianSchwartz : 𝓢(ℝ, ℂ)).continuous.ae_eq_iff_eq
@@ -842,7 +853,7 @@ theorem exists_notMem_evenRealSubmodule_im (s : ℝ) :
   let u := evenRealSchwartzToSpace s unitGaussianSchwartz
   refine ⟨Complex.I • (u : H^{s}(ℝ)), fun hmem ↦ ?_⟩
   have hmem' := mem_evenRealSubmodule_iff.mp hmem
-  have hu' := mem_evenRealSubmodule_iff.mp u.2
+  have hu' := mem_evenRealSubmodule_iff.mp u.property
   have hI : ((𝓕 (Complex.I • (u : H^{s}(ℝ))).toLp : Lp ℂ 2 (volume : Measure ℝ)) : ℝ → ℂ)
       =ᵐ[volume] fun ξ ↦ Complex.I * 𝓕 (u : H^{s}(ℝ)).toLp ξ := by
     rw [toLp_smul, FourierTransform.fourier_smul]
@@ -872,7 +883,8 @@ private theorem exists_even_zeroAtInfty_ae_eq {s : ℝ} (hs : 1 / 2 < s) (u : Ev
   have him : ∀ x : ℝ, (g x).im = 0 :=
     congrFun (((Complex.continuous_im.comp g.continuous).ae_eq_iff_eq
       volume continuous_zero).mp <| by
-        filter_upwards [hg, ((mem_evenRealSubmodule_iff_ae_real_even hs0).mp u.2).1] with x h1 h2
+        filter_upwards [hg,
+          ((mem_evenRealSubmodule_iff_ae_real_even hs0).mp u.property).1] with x h1 h2
         change (g x).im = 0; rw [← h1, h2])
   let gRe : C₀(ℝ, ℝ) :=
     ⟨⟨fun x ↦ (g x).re, Complex.continuous_re.comp g.continuous⟩, by
@@ -968,7 +980,7 @@ theorem evenRealToC0_neg {s : ℝ} (hs : 1 / 2 < s) (u : EvenRealBesselSpace s) 
   have h1 := coeFn_toLp_ae_eq_evenRealToC0 hs u
   have hae : (fun y : ℝ ↦ evenRealToC0 hs u (-y)) =ᵐ[volume] fun y : ℝ ↦ evenRealToC0 hs u y := by
     filter_upwards [h1, qmp_neg.ae_eq_comp h1,
-      ((mem_evenRealSubmodule_iff_ae_real_even hs0).mp u.2).2] with y hy1 hy2 hy3
+      ((mem_evenRealSubmodule_iff_ae_real_even hs0).mp u.property).2] with y hy1 hy2 hy3
     simp only [coe_evenRealInclusion, Function.comp_apply] at hy1 hy2
     exact Complex.ofReal_injective (by rw [← hy2, hy3, hy1])
   exact congrFun (((evenRealToC0 hs u).continuous.comp continuous_neg).ae_eq_iff_eq
@@ -1007,8 +1019,8 @@ theorem evenRealToC0_schwartz {s : ℝ} (hs : 1 / 2 < s) (φ : evenRealSchwartzS
         (evenRealSchwartzToSpace s φ) : H^{0}(ℝ)).toLp = (φ : 𝓢(ℝ, ℂ)).toLp 2 := by
       simp
     rw [h0]
-    filter_upwards [(φ : 𝓢(ℝ, ℂ)).coeFn_toLp 2] with y hy
-    rw [hy]; exact Complex.ext (by simp [g]) (φ.2.1 y)
+    filter_upwards [(φ : 𝓢(ℝ, ℂ)).coeFn_toLp (p := 2) two_ne_zero] with y hy
+    rw [hy]; exact Complex.ext (by simp [g]) (φ.property.1 y)
   exact congrArg (fun f : C₀(ℝ, ℝ) ↦ f x) heq
 
 theorem norm_evenRealToC0_apply_le {s : ℝ} (hs : 1 / 2 < s) (u : EvenRealBesselSpace s) (x : ℝ) :

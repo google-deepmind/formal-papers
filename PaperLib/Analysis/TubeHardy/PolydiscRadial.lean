@@ -11,7 +11,8 @@ import PaperLib.Analysis.CoronaCauchyBeltrami.BlaschkeFactor
 import PaperLib.Analysis.CoronaCauchyBeltrami.HardyBoundary
 import Mathlib.Analysis.Convex.Contractible
 import TauCeti.Analysis.Complex.BranchLogRoot
-import TauCeti.Analysis.Complex.Conformal.Montel.Basic
+import TauCeti.Analysis.Complex.HolomorphicFunctions.Montel.Basic
+import TauCeti.MeasureTheory.Measure.AddCircle
 
 /-!
 # Polydisc Polynomial Approximation, Stolz Oscillation, and 1D Radial Limits
@@ -25,6 +26,11 @@ This module proves the one-dimensional and polynomial-approximation ingredients 
 2. **One-dimensional Parseval and Blaschke–Montel radial limits**:
    `PolydiscHardy.tendsto_radDil_two_oneD` and `PolydiscHardy.ae_tendsto_radial_oneD` for all
    `0 < p < ∞`.
+
+## References
+
+* Guantie Deng, Haichou Li, Tao Qian, *Hardy Space Decompositions of $L^p(\mathbb{R}^n)$ for
+  $0<p<1$ with Rational Approximation*, arXiv:1711.04918 (2017) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -535,14 +541,6 @@ end MonomialApproxAndStolzOsc
 
 section OneDimRadialLimits
 
-private lemma integral_fourier_eq_zero {n : ℤ} (hn : n ≠ 0) :
-    ∫ ψ : AddCircle (1 : ℝ), fourier (T := 1) n ψ ∂unitCircleMeasure = 0 := by
-  have : Fact (0 < (1 : ℝ)) := ⟨zero_lt_one⟩
-  have hfc := congrFun (fourierCoeff_const (T := (1 : ℝ)) (1 : ℂ)) (-n)
-  simp only [Pi.single_apply, neg_eq_zero, hn, ↓reduceIte, fourierCoeff, neg_neg, smul_eq_mul,
-    mul_one] at hfc
-  exact hfc
-
 private lemma hasSum_integral_norm_sq_of_hasSum_pow {b : ℕ → ℂ} {f : AddCircle (1 : ℝ) → ℂ}
     (hb : Summable (fun n ↦ ‖b n‖))
     (hf : ∀ θ : AddCircle (1 : ℝ), HasSum (fun n : ℕ ↦ circleChar θ ^ n * b n) (f θ)) :
@@ -607,18 +605,18 @@ private lemma hasSum_integral_norm_sq_of_hasSum_pow {b : ℕ → ℂ} {f : AddCi
         rw [integral_mul_const]
         have hchar : ∀ θ : AddCircle (1 : ℝ),
             circleChar θ ^ n * starRingEnd ℂ (circleChar θ ^ m) =
-              fourier (T := 1) ((n : ℤ) - m) θ := fun θ ↦ by
+              AddCircle.fourier (T := 1) ((n : ℤ) - m) θ := fun θ ↦ by
           rw [← Complex.star_def, star_pow, ← circleChar_inv, inv_pow, ← circleChar_zpow,
             sub_eq_add_neg, zpow_add₀ (circleChar_ne_zero θ), zpow_neg, zpow_natCast, zpow_natCast]
+        have : Fact (0 < (1 : ℝ)) := ⟨zero_lt_one⟩
         simp_rw [hchar]
+        rw [unitCircleMeasure_def, AddCircle.integral_fourier_haarAddCircle]
         by_cases hnm : n = m
         · subst hnm
-          simp only [sub_self, fourier_zero, integral_const, probReal_univ, one_smul, one_mul,
-            ↓reduceIte]
+          simp only [sub_self, ↓reduceIte, one_mul]
           rw [Complex.conj_mul', Complex.ofReal_pow]
         · have hne : (n : ℤ) - m ≠ 0 := by omega
-          rw [integral_fourier_eq_zero hne, zero_mul]
-          simp [hnm]
+          simp [hne, hnm]
       rw [Finset.sum_congr rfl hterm,
         Finset.sum_eq_single m (fun n _ hne ↦ by simp [hne]) (fun hnot ↦ absurd hm hnot)]
       simp
@@ -1033,18 +1031,20 @@ theorem ae_tendsto_radial_oneD {p : ℝ} [Fact (0 < p)] (f : PolydiscHardy p 1) 
             have hw : z₀ / (ρ n : ℂ) ∈ Metric.ball (0 : ℂ) 1 := by
               rw [mem_ball_zero_iff, norm_div, Complex.norm_real, Real.norm_of_nonneg (hρ_pos n).le]
               exact (div_lt_one (hρ_pos n)).mpr (hρ_gt n)
-            have hev : Fn.1 ⟨z₀ / (ρ n : ℂ), hw⟩ = 0 := by rw [h0]; rfl
+            have hev : Fn.val ⟨z₀ / (ρ n : ℂ), hw⟩ = 0 := by rw [h0]; rfl
             rw [Complex.coe_toHInftyBanachAlg_apply,
               mul_div_cancel₀ _ (Complex.ofReal_ne_zero.mpr (hρ_pos n).ne')] at hev
             exact hfz₀ hev
           obtain ⟨Bn, Gn, hBn_bl, hFn_eq, hGn_nz, _, -⟩ :=
             Complex.exists_blaschke_mul_nonvanishing hFn_ne
-          have hBn_diff : DifferentiableOn ℂ (Complex.bcfZeroExtend Bn.1) (Metric.ball (0 : ℂ) 1) :=
+          have hBn_diff : DifferentiableOn ℂ (Complex.bcfZeroExtend Bn.val) (Metric.ball
+              (0 : ℂ) 1) :=
             (Complex.isBoundedHolomorphicOn_bcfZeroExtend Bn).1
-          have hGn_diff : DifferentiableOn ℂ (Complex.bcfZeroExtend Gn.1) (Metric.ball (0 : ℂ) 1) :=
+          have hGn_diff : DifferentiableOn ℂ (Complex.bcfZeroExtend Gn.val) (Metric.ball
+              (0 : ℂ) 1) :=
             (Complex.isBoundedHolomorphicOn_bcfZeroExtend Gn).1
           have hGn_mean : ∀ r : ℝ, 0 ≤ r → r < 1 →
-              ∫ θ : AddCircle (1 : ℝ), ‖Complex.bcfZeroExtend Gn.1 ((r : ℂ) * circleChar θ)‖ ^ p
+              ∫ θ : AddCircle (1 : ℝ), ‖Complex.bcfZeroExtend Gn.val ((r : ℂ) * circleChar θ)‖ ^ p
                 ∂unitCircleMeasure ≤ ‖f‖ ^ p := fun r hr0 hr1 ↦ by
             have hae_B := hBn_bl.isInnerElement.ae_tendsto_norm_radial_one
             have hae_G := Complex.fatouRadialLimitProperty Gn
@@ -1066,11 +1066,11 @@ theorem ae_tendsto_radial_oneD {p : ℝ} [Fact (0 < p)] (f : PolydiscHardy p 1) 
                   ((tendsto_natCast_atTop_atTop (R := ℝ)).atTop_add tendsto_const_nhds)
               simpa [sSeq] using tendsto_const_nhds.sub h1
             have hae_lim : ∀ᵐ t : AddCircle (1 : ℝ) ∂unitCircleMeasure, Tendsto (fun k : ℕ ↦
-                ‖Complex.bcfZeroExtend Gn.1 ((sSeq k : ℂ) * circleChar t)‖ ^ p) atTop
+                ‖Complex.bcfZeroExtend Gn.val ((sSeq k : ℂ) * circleChar t)‖ ^ p) atTop
                 (𝓝 (‖F ((ρ n : ℂ) * circleChar t)‖ ^ p)) := by
               filter_upwards [hae_B, hae_G] with t htB ⟨LG, htG⟩
               have hch : circleChar t = (AddCircle.toCircle t : ℂ) := by
-                rw [circleChar_def, fourier_one]
+                rw [circleChar_def, AddCircle.fourier_one]
               have htG' := (continuous_norm.tendsto LG).comp (htG.comp hs_tend)
               have hprod_lim := (htB.comp hs_tend).mul htG'
               rw [one_mul] at hprod_lim
@@ -1086,15 +1086,15 @@ theorem ae_tendsto_radial_oneD {p : ℝ} [Fact (0 < p)] (f : PolydiscHardy p 1) 
                 ((Complex.hasRadialBoundaryLimitAt_toHInftyBanachAlg_of_continuousAt
                   hFn_bh hFn_cont).comp hs_tend)
               have hprod' : Tendsto (fun k ↦
-                  ‖Complex.bcfZeroExtend Fn.1 ((sSeq k : ℂ) * (AddCircle.toCircle t : ℂ))‖)
+                  ‖Complex.bcfZeroExtend Fn.val ((sSeq k : ℂ) * (AddCircle.toCircle t : ℂ))‖)
                   atTop (𝓝 ‖LG‖) := hprod_lim.congr fun k ↦ by
                 have hm : (sSeq k : ℂ) * (AddCircle.toCircle t : ℂ) ∈ Metric.ball (0 : ℂ) 1 := by
                   rw [mem_ball_zero_iff, norm_mul, Complex.norm_real,
                     Real.norm_of_nonneg (hr0.trans (hs_gt k).le), Circle.norm_coe, mul_one]
                   exact hs_lt k
                 dsimp only [Function.comp_def]
-                rw [← norm_mul, Complex.bcfZeroExtend_of_mem Bn.1 hm,
-                  Complex.bcfZeroExtend_of_mem Gn.1 hm, Complex.bcfZeroExtend_of_mem Fn.1 hm,
+                rw [← norm_mul, Complex.bcfZeroExtend_of_mem Bn.val hm,
+                  Complex.bcfZeroExtend_of_mem Gn.val hm, Complex.bcfZeroExtend_of_mem Fn.val hm,
                   hFn_eq]
                 rfl
               have hLG_eq : ‖LG‖ = ‖F ((ρ n : ℂ) * circleChar t)‖ := by
@@ -1102,7 +1102,7 @@ theorem ae_tendsto_radial_oneD {p : ℝ} [Fact (0 < p)] (f : PolydiscHardy p 1) 
               simpa [Function.comp_def, ← hch, hLG_eq] using
                 ((Real.continuous_rpow_const hp0.le).tendsto ‖LG‖).comp htG'
             have hdct : Tendsto (fun k : ℕ ↦ ∫ θ : AddCircle (1 : ℝ),
-                ‖Complex.bcfZeroExtend Gn.1 ((sSeq k : ℂ) * circleChar θ)‖ ^ p ∂unitCircleMeasure)
+                ‖Complex.bcfZeroExtend Gn.val ((sSeq k : ℂ) * circleChar θ)‖ ^ p ∂unitCircleMeasure)
                 atTop (𝓝 (∫ θ : AddCircle (1 : ℝ), ‖F ((ρ n : ℂ) * circleChar θ)‖ ^ p
                   ∂unitCircleMeasure)) := by
               refine tendsto_integral_of_dominated_convergence (fun _ ↦ ‖Gn‖ ^ p)
@@ -1118,25 +1118,25 @@ theorem ae_tendsto_radial_oneD {p : ℝ} [Fact (0 < p)] (f : PolydiscHardy p 1) 
                 exact Real.rpow_le_rpow (_root_.norm_nonneg _)
                   (Complex.norm_bcfZeroExtend_le_norm Gn _) hp0.le
             have hmono_k : ∀ k : ℕ,
-                ∫ θ : AddCircle (1 : ℝ), ‖Complex.bcfZeroExtend Gn.1 ((r : ℂ) * circleChar θ)‖ ^ p
+                ∫ θ : AddCircle (1 : ℝ), ‖Complex.bcfZeroExtend Gn.val ((r : ℂ) * circleChar θ)‖ ^ p
                   ∂unitCircleMeasure ≤
                 ∫ θ : AddCircle (1 : ℝ),
-                    ‖Complex.bcfZeroExtend Gn.1 ((sSeq k : ℂ) * circleChar θ)‖ ^ p
+                    ‖Complex.bcfZeroExtend Gn.val ((sSeq k : ℂ) * circleChar θ)‖ ^ p
                   ∂unitCircleMeasure := fun k ↦ by
               have hGn_poly : DifferentiableOn ℂ
-                  (fun z : Fin 1 → ℂ ↦ Complex.bcfZeroExtend Gn.1 (z 0)) (unitPolydisc 1) :=
+                  (fun z : Fin 1 → ℂ ↦ Complex.bcfZeroExtend Gn.val (z 0)) (unitPolydisc 1) :=
                 hGn_diff.comp (differentiable_apply 0).differentiableOn fun z hz ↦
                   by simpa using mem_unitPolydisc_iff.mp hz 0
               have hm := polydiscRadialMean_mono hp0 hGn_poly (fun _ ↦ hr0)
                 (fun _ ↦ (hs_gt k).le) (fun _ ↦ hs_lt k)
               have hcg1 : Continuous fun φ : AddCircle (1 : ℝ) ↦
-                  ‖Complex.bcfZeroExtend Gn.1 ((r : ℂ) * circleChar φ)‖ ^ p :=
+                  ‖Complex.bcfZeroExtend Gn.val ((r : ℂ) * circleChar φ)‖ ^ p :=
                 ((hGn_diff.continuousOn.comp_continuous (continuous_circleChar.const_mul (r : ℂ))
                   fun θ ↦ by
                     rw [mem_ball_zero_iff, norm_mul, Complex.norm_real, Real.norm_of_nonneg hr0,
                       norm_circleChar, mul_one]; exact hr1).norm).rpow_const fun _ ↦ Or.inr hp0.le
               have hcg2 : Continuous fun φ : AddCircle (1 : ℝ) ↦
-                  ‖Complex.bcfZeroExtend Gn.1 ((sSeq k : ℂ) * circleChar φ)‖ ^ p :=
+                  ‖Complex.bcfZeroExtend Gn.val ((sSeq k : ℂ) * circleChar φ)‖ ^ p :=
                 ((hGn_diff.continuousOn.comp_continuous
                   (continuous_circleChar.const_mul (sSeq k : ℂ)) fun θ ↦ by
                     rw [mem_ball_zero_iff, norm_mul, Complex.norm_real,
@@ -1163,14 +1163,14 @@ theorem ae_tendsto_radial_oneD {p : ℝ} [Fact (0 < p)] (f : PolydiscHardy p 1) 
           obtain ⟨g_rt, hg_rt_diff, hg_rt_eq⟩ := TauCeti.exists_differentiableOn_pow_eq hsc
             isOpen_ball hGn_diff (by
               rintro ⟨w, hw, hw0⟩
-              rw [Complex.bcfZeroExtend_of_mem Gn.1 hw] at hw0
+              rw [Complex.bcfZeroExtend_of_mem Gn.val hw] at hw0
               exact hGn_nz ⟨w, hw⟩ hw0) hm_ne
           have h_mean_rt : ∀ r : ℝ, 0 ≤ r → r < 1 →
               ∫ θ : AddCircle (1 : ℝ), ‖g_rt ((r : ℂ) * circleChar θ)‖ ^ ((m : ℝ) * p)
                 ∂unitCircleMeasure ≤ ‖f‖ ^ p := fun r hr0 hr1 ↦ by
             have heq : (fun θ : AddCircle (1 : ℝ) ↦
                   ‖g_rt ((r : ℂ) * circleChar θ)‖ ^ ((m : ℝ) * p)) =
-                fun θ ↦ ‖Complex.bcfZeroExtend Gn.1 ((r : ℂ) * circleChar θ)‖ ^ p :=
+                fun θ ↦ ‖Complex.bcfZeroExtend Gn.val ((r : ℂ) * circleChar θ)‖ ^ p :=
               funext fun θ ↦ by
               have hm_ball : (r : ℂ) * circleChar θ ∈ Metric.ball (0 : ℂ) 1 := by
                 rw [mem_ball_zero_iff, norm_mul, Complex.norm_real, Real.norm_of_nonneg hr0,
@@ -1179,10 +1179,10 @@ theorem ae_tendsto_radial_oneD {p : ℝ} [Fact (0 < p)] (f : PolydiscHardy p 1) 
                 ← Real.rpow_mul (_root_.norm_nonneg _)]
             rw [heq]; exact hGn_mean r hr0 hr1
           have hB_bound : SatisfiesPolydiscHardyBound 2 1
-              (fun z : Fin 1 → ℂ ↦ Complex.bcfZeroExtend Bn.1 (z 0)) := by
+              (fun z : Fin 1 → ℂ ↦ Complex.bcfZeroExtend Bn.val (z 0)) := by
             refine (satisfiesPolydiscHardyBound_iff 2 1 _).mpr ⟨1, fun s hs ↦ ?_⟩
             have hcont_B : Continuous fun θ : AddCircle (1 : ℝ) ↦
-                ‖Complex.bcfZeroExtend Bn.1 ((s 0 : ℂ) * circleChar θ)‖ ^ (2 : ℝ) :=
+                ‖Complex.bcfZeroExtend Bn.val ((s 0 : ℂ) * circleChar θ)‖ ^ (2 : ℝ) :=
               ((hBn_diff.continuousOn.comp_continuous (continuous_circleChar.const_mul (s 0 : ℂ))
                 fun θ ↦ by
                   rw [mem_ball_zero_iff, norm_mul, Complex.norm_real, Real.norm_of_nonneg (hs 0).1,
@@ -1191,7 +1191,7 @@ theorem ae_tendsto_radial_oneD {p : ℝ} [Fact (0 < p)] (f : PolydiscHardy p 1) 
             have hs_const : s = fun _ ↦ s 0 := funext fun i ↦ by fin_cases i; rfl
             rw [hs_const, polydiscRadialMean_oneD_eq_complex 2 (hs 0).1 (hs 0).2 hcont_B]
             calc
-              ∫ θ, ‖Complex.bcfZeroExtend Bn.1 ((s 0 : ℂ) * circleChar θ)‖ ^ (2 : ℝ)
+              ∫ θ, ‖Complex.bcfZeroExtend Bn.val ((s 0 : ℂ) * circleChar θ)‖ ^ (2 : ℝ)
                   ∂unitCircleMeasure ≤ ∫ _θ : AddCircle (1 : ℝ), (1 : ℝ) ∂unitCircleMeasure := by
                     refine integral_mono
                       (hcont_B.integrable_of_hasCompactSupport
@@ -1220,7 +1220,7 @@ theorem ae_tendsto_radial_oneD {p : ℝ} [Fact (0 < p)] (f : PolydiscHardy p 1) 
             rw [hs_const, polydiscRadialMean_oneD_eq_complex 2 (hs 0).1 (hs 0).2 hcont2]
             exact hh_int_le (hs 0).1 (hs 0).2
           let B_n : PolydiscHardy 2 1 := mkOfDifferentiableOn
-            (fun z : Fin 1 → ℂ ↦ Complex.bcfZeroExtend Bn.1 (z 0))
+            (fun z : Fin 1 → ℂ ↦ Complex.bcfZeroExtend Bn.val (z 0))
             (hBn_diff.comp (differentiable_apply 0).differentiableOn fun z hz ↦ by
               simpa using mem_unitPolydisc_iff.mp hz 0) hB_bound
           let h_n : PolydiscHardy 2 1 := mkOfDifferentiableOn
@@ -1260,8 +1260,9 @@ theorem ae_tendsto_radial_oneD {p : ℝ} [Fact (0 < p)] (f : PolydiscHardy p 1) 
               mkOfDifferentiableOn_apply_of_mem _ _ hw_unit]
             dsimp only
             rw [show g_rt w ^ m = (fun z ↦ g_rt z ^ m) w from rfl, hg_rt_eq hw,
-              Complex.bcfZeroExtend_of_mem Bn.1 hw, Complex.bcfZeroExtend_of_mem Gn.1 hw]
-            have hmul : (Fn.1 ⟨w, hw⟩ : ℂ) = Bn.1 ⟨w, hw⟩ * Gn.1 ⟨w, hw⟩ := by rw [hFn_eq]; rfl
+              Complex.bcfZeroExtend_of_mem Bn.val hw, Complex.bcfZeroExtend_of_mem Gn.val hw]
+            have hmul : (Fn.val ⟨w, hw⟩ : ℂ) = Bn.val ⟨w, hw⟩ * Gn.val ⟨w, hw⟩ := by
+                rw [hFn_eq]; rfl
             rw [← hmul, Complex.coe_toHInftyBanachAlg_apply]
       have h2pos : Fact (0 < (2 : ℝ)) := ⟨zero_lt_two⟩
       choose B_n h_n hB_bnd hh_bnd hh_prod using hstep

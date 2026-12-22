@@ -51,6 +51,11 @@ positive, negative, and boundary-radius examples:
   `Complex.isPlurisubharmonicOn_coe_real_log_norm_punctured`,
   `Complex.circle_deficit_log_norm_lt_top_of_pos`, `Complex.circle_deficit_log_norm_zero_eq_top`:
   positive, negative, and boundary-radius sharpness witnesses.
+
+## References
+
+* Yuerang Li, Zipeng Wang, *On the converse of the Shimorin--Peláez--Rättyä--Wick theorem*,
+  arXiv:2604.10464 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -111,12 +116,12 @@ private lemma exists_real_upper_bound_of_usc_compact {K : Set ℂ} (hK : IsCompa
 
 private lemma lowerSemicontinuous_toENNReal_coe_sub_on_sphere {u : ℂ → EReal} {U : Set ℂ}
     (hu_usc : UpperSemicontinuousOn u U) {w : ℂ} {ρ : ℝ} (hsph : sphere w ρ ⊆ U) (M : ℝ) :
-    LowerSemicontinuous fun ζ : sphere w ρ ↦ ((M : EReal) - u ζ.1).toENNReal := by
-  have hu_sub : UpperSemicontinuous fun ζ : sphere w ρ ↦ u ζ.1 :=
-    upperSemicontinuousOn_iff_restrict.2 (hu_usc.mono hsph)
+    LowerSemicontinuous fun ζ : sphere w ρ ↦ ((M : EReal) - u ζ.val).toENNReal := by
+  have hu_sub : UpperSemicontinuous fun ζ : sphere w ρ ↦ u ζ.val :=
+    upperSemicontinuous_restrict_iff.2 (hu_usc.mono hsph)
   refine lowerSemicontinuous_iff_isOpen_preimage.2 fun a ↦ ?_
-  have hpre : (fun ζ : sphere w ρ ↦ ((M : EReal) - u ζ.1).toENNReal) ⁻¹' Ioi a =
-      (fun ζ : sphere w ρ ↦ u ζ.1) ⁻¹' Iio ((M : EReal) - (a : EReal)) := by
+  have hpre : (fun ζ : sphere w ρ ↦ ((M : EReal) - u ζ.val).toENNReal) ⁻¹' Ioi a =
+      (fun ζ : sphere w ρ ↦ u ζ.val) ⁻¹' Iio ((M : EReal) - (a : EReal)) := by
     ext ζ
     simp only [mem_preimage, mem_Ioi, mem_Iio, ← not_le, EReal.toENNReal_le_iff,
       EReal.coe_sub_le_comm]
@@ -156,7 +161,7 @@ private lemma exists_baire_sphere_approx {u : ℂ → EReal} {U : Set ℂ}
     refine continuousOn_iff_continuous_domRestrict.2 ?_
     have hres : (sphere w ρ).domRestrict (G k) = fun ζ : sphere w ρ ↦ ((g k ζ : ℝ≥0) : ℝ) := by
       ext ζ
-      exact hG_mem k ζ.2
+      exact hG_mem k ζ.property
     exact hres ▸ NNReal.continuous_coe.comp (g k).continuous
   have hG_nn : ∀ k, ∀ ζ ∈ sphere w ρ, 0 ≤ G k ζ := fun k ζ hζ ↦ by
     rw [hG_mem k hζ]; exact NNReal.coe_nonneg _
@@ -307,7 +312,7 @@ private lemma measurable_circle_eval {u : ℂ → EReal} {w : ℂ} {ρ : ℝ} (h
       (⟨w + circleMap 0 ρ θ, w_add_circleMap_zero_eq w ρ θ ▸
         circleMap_mem_closedBall w hρ.le θ⟩ : closedBall w ρ) :=
     Continuous.subtype_mk (continuous_const.add (continuous_circleMap 0 ρ)) _
-  exact (upperSemicontinuousOn_iff_restrict.2 hu_usc).measurable.comp hcont.measurable
+  exact (upperSemicontinuous_restrict_iff.2 hu_usc).measurable.comp hcont.measurable
 
 private lemma ae_circle_toReal_props {u : ℂ → EReal} {D : Set ℂ}
     (hu : IsPlurisubharmonicOn u D) {w : ℂ} {ρ M : ℝ} (hρ : 0 < ρ)

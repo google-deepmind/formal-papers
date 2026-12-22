@@ -31,6 +31,11 @@ convex vertex sets.
   isometric subhypergraphs/embeddings and metrically convex vertex sets.
 - `Hypergraph.exists_isIsometricSubhypergraph_and_not`,
   `Hypergraph.exists_isConvexSet_and_not`: `[Nontrivial]` witnesses on `Fin 3`.
+
+## References
+
+* Sandi Klavžar, Gašper Domen Romih, *The Cut Method on Hypergraphs for the Wiener Index*,
+  arXiv:2303.11644 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -124,9 +129,9 @@ def apply (φ : G.Iso H) (v : V(G)) : W := (φ.toEquiv v : W)
 lemma apply_def (φ : G.Iso H) (v : V(G)) : φ.apply v = (φ.toEquiv v : W) := rfl
 
 /-- Every image `φ.apply v` belongs to `V(H)`. -/
-theorem apply_mem_vertexSet (φ : G.Iso H) (v : V(G)) : φ.apply v ∈ V(H) := (φ.toEquiv v).2
+theorem apply_mem_vertexSet (φ : G.Iso H) (v : V(G)) : φ.apply v ∈ V(H) := (φ.toEquiv v).property
 
-@[simp] theorem refl_apply (H : Hypergraph V) (v : V(H)) : (Iso.refl H).apply v = v.1 := rfl
+@[simp] theorem refl_apply (H : Hypergraph V) (v : V(H)) : (Iso.refl H).apply v = v.val := rfl
 
 @[simp] theorem trans_apply {F : Hypergraph U} (φ : F.Iso G) (ψ : G.Iso H) (v : V(F)) :
     (φ.trans ψ).apply v = ψ.apply (φ.toEquiv v) := rfl
@@ -140,8 +145,8 @@ lemma mapSet_def (φ : G.Iso H) (s : Set V) : φ.mapSet s = Hypergraph.mapSet φ
 @[simp, grind =] theorem mem_mapSet_iff (φ : G.Iso H) {s : Set V} {w : W} :
     w ∈ φ.mapSet s ↔ ∃ hw : w ∈ V(H), (φ.toEquiv.symm ⟨w, hw⟩ : V) ∈ s := by
   rw [mapSet_def, Hypergraph.mem_mapSet_iff]
-  exact ⟨fun ⟨x, hx, hxw⟩ ↦ ⟨hxw ▸ (φ.toEquiv x).2, by
-      have : φ.toEquiv.symm ⟨w, hxw ▸ (φ.toEquiv x).2⟩ = x :=
+  exact ⟨fun ⟨x, hx, hxw⟩ ↦ ⟨hxw ▸ (φ.toEquiv x).property, by
+      have : φ.toEquiv.symm ⟨w, hxw ▸ (φ.toEquiv x).property⟩ = x :=
         φ.toEquiv.symm_apply_eq.mpr (Subtype.ext hxw.symm)
       simpa [this] using hx⟩,
     fun ⟨hw, hx⟩ ↦ ⟨φ.toEquiv.symm ⟨w, hw⟩, hx, by simp⟩⟩
@@ -177,24 +182,29 @@ theorem mapSet_mem_edgeSet_iff' (φ : G.Iso H) {e : Set V} (he : e ⊆ V(G)) :
 
 /-- The induced bijection between hyperedge sets `E(G) ≃ E(H)`. -/
 def edgeEquiv (φ : G.Iso H) : E(G) ≃ E(H) where
-  toFun e := ⟨φ.mapSet e.1, φ.mapSet_mem_edgeSet e.2⟩
-  invFun f := ⟨φ.symm.mapSet f.1, φ.symm_mapSet_mem_edgeSet f.2⟩
-  left_inv e := Subtype.ext (φ.symm_mapSet_mapSet (G.subset_vertexSet_of_mem_edgeSet e.2))
-  right_inv f := Subtype.ext (φ.mapSet_symm_mapSet (H.subset_vertexSet_of_mem_edgeSet f.2))
+  toFun e := ⟨φ.mapSet e.val, φ.mapSet_mem_edgeSet e.property⟩
+  invFun f := ⟨φ.symm.mapSet f.val, φ.symm_mapSet_mem_edgeSet f.property⟩
+  left_inv e := Subtype.ext (φ.symm_mapSet_mapSet (G.subset_vertexSet_of_mem_edgeSet e.property))
+  right_inv f := Subtype.ext (φ.mapSet_symm_mapSet (H.subset_vertexSet_of_mem_edgeSet f.property))
 
-@[simp] theorem edgeEquiv_apply (φ : G.Iso H) (e : E(G)) : (φ.edgeEquiv e : Set W) = φ.mapSet e.1 :=
+@[simp] theorem edgeEquiv_apply (φ : G.Iso H) (e : E(G)) : (φ.edgeEquiv e : Set W) =
+    φ.mapSet e.val :=
   rfl
 
 @[simp] theorem edgeEquiv_symm_apply (φ : G.Iso H) (f : E(H)) :
-    (φ.edgeEquiv.symm f : Set V) = φ.symm.mapSet f.1 := rfl
+    (φ.edgeEquiv.symm f : Set V) = φ.symm.mapSet f.val := rfl
 
 /-- Hypergraph isomorphisms preserve and reflect vertex adjacency on `V(G)`. -/
 theorem adj_iff (φ : G.Iso H) {u v : V(G)} : H.Adj (φ.toEquiv u) (φ.toEquiv v) ↔ G.Adj u v :=
-  ⟨fun ⟨f, hf, hu, hv⟩ ↦ ⟨φ.symm.mapSet f, φ.symm_mapSet_mem_edgeSet hf,
-      φ.symm.mem_mapSet_iff.mpr ⟨u.2, by simpa using hu⟩,
-      φ.symm.mem_mapSet_iff.mpr ⟨v.2, by simpa using hv⟩⟩,
-    fun ⟨e, he, hu, hv⟩ ↦ ⟨φ.mapSet e, φ.mapSet_mem_edgeSet he,
-      φ.apply_mem_mapSet_iff.mpr hu, φ.apply_mem_mapSet_iff.mpr hv⟩⟩
+  ⟨fun ⟨hne, f, hf, hu, hv⟩ ↦
+      ⟨fun huv ↦ hne (congrArg (fun x ↦ (φ.toEquiv x : W)) (Subtype.ext huv)),
+        φ.symm.mapSet f, φ.symm_mapSet_mem_edgeSet hf,
+        φ.symm.mem_mapSet_iff.mpr ⟨u.property, by simpa using hu⟩,
+        φ.symm.mem_mapSet_iff.mpr ⟨v.property, by simpa using hv⟩⟩,
+    fun ⟨hne, e, he, hu, hv⟩ ↦
+      ⟨fun huv ↦ hne (congrArg Subtype.val (φ.toEquiv.injective (Subtype.ext huv))),
+        φ.mapSet e, φ.mapSet_mem_edgeSet he,
+        φ.apply_mem_mapSet_iff.mpr hu, φ.apply_mem_mapSet_iff.mpr hv⟩⟩
 
 private theorem vertReachable_of_iso (φ : G.Iso H) {x y : V(G)} (h : G.VertReachable x y) :
     H.VertReachable (φ.toEquiv x) (φ.toEquiv y) := by
@@ -202,12 +212,12 @@ private theorem vertReachable_of_iso (φ : G.Iso H) {x y : V(G)} (h : G.VertReac
       H.VertReachable (φ.toEquiv ⟨a, ha⟩) (φ.toEquiv ⟨b, hb⟩) := by
     intro a b hr ha hb
     induction hr with
-    | refl => exact VertReachable.refl (φ.toEquiv ⟨a, ha⟩).2
+    | refl => exact VertReachable.refl (φ.toEquiv ⟨a, ha⟩).property
     | @tail c d _ hadj ih =>
-      obtain ⟨e, he, hc, hd⟩ := hadj; have hcV := G.mem_vertexSet_of_mem_edgeSet he hc
+      obtain ⟨hcd, e, he, hc, hd⟩ := hadj; have hcV := G.mem_vertexSet_of_mem_edgeSet he hc
       exact (ih hcV).trans (VertReachable.of_adj
-        ((φ.adj_iff (u := ⟨c, hcV⟩) (v := ⟨d, hb⟩)).mpr ⟨e, he, hc, hd⟩))
-  exact key h.2.2 x.2 y.2
+        ((φ.adj_iff (u := ⟨c, hcV⟩) (v := ⟨d, hb⟩)).mpr ⟨hcd, e, he, hc, hd⟩))
+  exact key h.2.2 x.property y.property
 
 /-- Hypergraph isomorphisms preserve and reflect vertex reachability on `V(G)`. -/
 theorem vertReachable_iff (φ : G.Iso H) {u v : V(G)} :
@@ -254,7 +264,7 @@ def toPrimalInduceWalk : ∀ {u v : V} (w : H.Walk u v),
     (H.primalGraph.induce V(H)).Walk ⟨u, w.start_mem⟩ ⟨v, w.end_mem⟩
   | _, _, .nil _ => .nil
   | _, _, .cons e he hu hv huv p =>
-    .cons (SimpleGraph.induce_adj.mpr (primalGraph_adj.mpr ⟨huv, e, he, hu, hv⟩))
+    .cons (SimpleGraph.induce_adj.mpr (primalGraph_adj.mpr ⟨huv, huv, e, he, hu, hv⟩))
       p.toPrimalInduceWalk
 
 @[simp] theorem length_toPrimalInduceWalk {u v : V} (w : H.Walk u v) :
@@ -263,12 +273,12 @@ def toPrimalInduceWalk : ∀ {u v : V} (w : H.Walk u v),
 
 /-- Lift a walk in `H.primalGraph.induce V(H)` to a Berge walk in `H` of the same length. -/
 noncomputable def ofPrimalWalk :
-    ∀ {u v : V(H)}, (H.primalGraph.induce V(H)).Walk u v → H.Walk u.1 v.1
-  | u, _, .nil => .nil u.2
+    ∀ {u v : V(H)}, (H.primalGraph.induce V(H)).Walk u v → H.Walk u.val v.val
+  | u, _, .nil => .nil u.property
   | _, _, .cons hadj p =>
     let h := primalGraph_adj.mp (SimpleGraph.induce_adj.mp hadj)
-    let he := Classical.choose_spec h.2
-    .cons (Classical.choose h.2) he.1 he.2.1 he.2.2 h.1 (ofPrimalWalk p)
+    let he := Classical.choose_spec h.2.2
+    .cons (Classical.choose h.2.2) he.1 he.2.1 he.2.2 h.1 (ofPrimalWalk p)
 
 @[simp] theorem length_ofPrimalWalk {u v : V(H)} (p : (H.primalGraph.induce V(H)).Walk u v) :
     (Walk.ofPrimalWalk p).length = p.length := by
@@ -420,14 +430,14 @@ theorem edist_triangle (H : Hypergraph V) (u v w : V) :
 
 @[simp, grind =] theorem edist_eq_one_iff {H : Hypergraph V} {u v : V} :
     H.edist u v = 1 ↔ u ≠ v ∧ H.Adj u v := by
-  refine ⟨fun h ↦ ?_, fun ⟨hne, e, he, hu, hv⟩ ↦ ?_⟩
+  refine ⟨fun h ↦ ?_, fun ⟨hne, _, e, he, hu, hv⟩ ↦ ?_⟩
   · have hr : H.VertReachable u v := edist_ne_top_iff_vertReachable.mp (by simp [h])
     have hp := H.edist_eq_primalGraph_induce_edist ⟨u, hr.mem_left⟩ ⟨v, hr.mem_right⟩
     exact primalGraph_adj.mp
       (SimpleGraph.induce_adj.mp (SimpleGraph.edist_eq_one_iff_adj.mp (h ▸ hp).symm))
   · rw [H.edist_eq_primalGraph_induce_edist ⟨u, H.mem_vertexSet_of_mem_edgeSet he hu⟩
         ⟨v, H.mem_vertexSet_of_mem_edgeSet he hv⟩, SimpleGraph.edist_eq_one_iff_adj]
-    exact SimpleGraph.induce_adj.mpr (primalGraph_adj.mpr ⟨hne, e, he, hu, hv⟩)
+    exact SimpleGraph.induce_adj.mpr (primalGraph_adj.mpr ⟨hne, hne, e, he, hu, hv⟩)
 
 /-- Moving along an adjacent pair increases extended distance by at most `1`. -/
 theorem edist_le_add_one_of_adj {H : Hypergraph V} {u v w : V} (hadj : H.Adj v w) :
@@ -629,9 +639,9 @@ private def isoImageSubhypergraph {G : Hypergraph V} {H : Hypergraph W} (φ : G.
 private def isoImageSubhypergraphIso {G : Hypergraph V} {H : Hypergraph W} (φ : G.Iso H)
     (G₀ : Hypergraph V) (hsub : G₀.IsSubhypergraph G) : G₀.Iso (isoImageSubhypergraph φ G₀) :=
   Iso.ofBijectiveEdges
-    { toFun := fun x ↦ ⟨φ.toEquiv ⟨x.1, hsub.1 x.2⟩, φ.apply_mem_mapSet_iff.mpr x.2⟩
-      invFun := fun y ↦ ⟨φ.toEquiv.symm ⟨y.1, φ.mapSet_subset_vertexSet _ y.2⟩,
-        (φ.mem_mapSet_iff.mp y.2).2⟩
+    { toFun := fun x ↦ ⟨φ.toEquiv ⟨x.val, hsub.1 x.property⟩, φ.apply_mem_mapSet_iff.mpr x.property⟩
+      invFun := fun y ↦ ⟨φ.toEquiv.symm ⟨y.val, φ.mapSet_subset_vertexSet _ y.property⟩,
+        (φ.mem_mapSet_iff.mp y.property).2⟩
       left_inv := fun _ ↦ by ext; simp
       right_inv := fun _ ↦ by ext; simp }
     (fun e he ↦ ⟨e, he, by
@@ -640,7 +650,7 @@ private def isoImageSubhypergraphIso {G : Hypergraph V} {H : Hypergraph W} (φ :
           ⟨⟨w, φ.mem_mapSet_iff.mpr ⟨hwH, hv0⟩⟩,
             ⟨⟨φ.toEquiv.symm ⟨w, hwH⟩, hv0⟩, hwe, by ext; simp⟩, rfl⟩,
         fun ⟨_, ⟨x, hxe, h1⟩, h2⟩ ↦ h2 ▸ h1 ▸
-          ⟨(φ.toEquiv ⟨x.1, hsub.1 x.2⟩).2, by simpa using hxe⟩⟩⟩)
+          ⟨(φ.toEquiv ⟨x.val, hsub.1 x.property⟩).property, by simpa using hxe⟩⟩⟩)
     (fun _ ⟨e, he, heq⟩ ↦ by
       subst heq; convert he using 1; ext v
       simp only [Hypergraph.mapSet_def, Equiv.coe_fn_symm_mk, Set.mem_image, Set.mem_preimage]
@@ -661,10 +671,11 @@ theorem IsIsometricEmb.trans {F : Hypergraph U} {G : Hypergraph V} {H : Hypergra
   let x' : V(G') := θ.toEquiv.symm ⟨x, hx⟩; let y' : V(G') := θ.toEquiv.symm ⟨y, hy⟩
   have hx_eq : (θ.toEquiv x' : W) = x := by simp [x']
   have hy_eq : (θ.toEquiv y' : W) = y := by simp [y']
-  have hψx : (ψ.toEquiv ⟨x'.1, hG'iso.1.1 x'.2⟩ : W) = x := hx_eq
-  have hψy : (ψ.toEquiv ⟨y'.1, hG'iso.1.1 y'.2⟩ : W) = y := hy_eq
-  rw [← hx_eq, ← hy_eq, θ.edist_eq, hG'iso.2 x'.1 x'.2 y'.1 y'.2,
-    ← ψ.edist_eq ⟨x'.1, hG'iso.1.1 x'.2⟩ ⟨y'.1, hG'iso.1.1 y'.2⟩, hψx, hψy, hx_eq, hy_eq]
+  have hψx : (ψ.toEquiv ⟨x'.val, hG'iso.1.1 x'.property⟩ : W) = x := hx_eq
+  have hψy : (ψ.toEquiv ⟨y'.val, hG'iso.1.1 y'.property⟩ : W) = y := hy_eq
+  rw [← hx_eq, ← hy_eq, θ.edist_eq, hG'iso.2 x'.val x'.property y'.val y'.property,
+    ← ψ.edist_eq ⟨x'.val, hG'iso.1.1 x'.property⟩ ⟨y'.val, hG'iso.1.1 y'.property⟩, hψx, hψy,
+        hx_eq, hy_eq]
 
 /-- A subset `X ⊆ V(H)` is *metrically convex* in `H` if every `z ∈ V(H)` lying on a shortest walk
 between mutually reachable vertices `u, v ∈ X` belongs to `X`. -/
@@ -775,10 +786,10 @@ private def pathFin3 : Hypergraph (Fin 3) where
   subset_vertexSet_of_mem_edgeSet' _ _ := Set.subset_univ _
 
 private lemma pathFin3_edist_0_1 : pathFin3.edist 0 1 = 1 :=
-  edist_eq_one_iff.mpr ⟨by decide, {0, 1}, Or.inl rfl, by simp, by simp⟩
+  edist_eq_one_iff.mpr ⟨by decide, by decide, {0, 1}, Or.inl rfl, by simp, by simp⟩
 
 private lemma pathFin3_edist_1_2 : pathFin3.edist 1 2 = 1 :=
-  edist_eq_one_iff.mpr ⟨by decide, {1, 2}, Or.inr rfl, by simp, by simp⟩
+  edist_eq_one_iff.mpr ⟨by decide, by decide, {1, 2}, Or.inr rfl, by simp, by simp⟩
 
 private lemma pathFin3_edist_0_2 : pathFin3.edist 0 2 = 2 := by
   refine le_antisymm ((pathFin3.edist_triangle 0 1 2).trans_eq
@@ -789,7 +800,7 @@ private lemma pathFin3_edist_0_2 : pathFin3.edist 0 2 = 2 := by
   have hlt' : pathFin3.dist 0 2 < 2 := by exact_mod_cast hlt
   have h0 : pathFin3.dist 0 2 ≠ 0 :=
     (pathFin3.dist_eq_zero_iff_of_vertReachable hr).not.mpr (by decide)
-  have h1 : pathFin3.dist 0 2 ≠ 1 := dist_eq_one_iff.not.mpr fun ⟨_, e, he, h0', h2'⟩ ↦ by
+  have h1 : pathFin3.dist 0 2 ≠ 1 := dist_eq_one_iff.not.mpr fun ⟨_, _, e, he, h0', h2'⟩ ↦ by
     rcases he with rfl | rfl <;> simp at h0' h2'
   omega
 
@@ -814,7 +825,7 @@ theorem exists_isIsometricSubhypergraph_and_not :
   refine ⟨pathFin3, H₁, H₂, pathFin3_isConnected, ?_, pathFin3.isSubhypergraph_deleteEdge _, ?_⟩
   · refine ⟨pathFin3.isSubhypergraph_induce _, fun u hu v hv ↦ ?_⟩
     have h01 : H₁.edist 0 1 = 1 := edist_eq_one_iff.mpr
-      ⟨by decide, {0, 1}, ⟨Or.inl rfl, Set.Subset.rfl⟩, by simp, by simp⟩
+      ⟨by decide, by decide, {0, 1}, ⟨Or.inl rfl, Set.Subset.rfl⟩, by simp, by simp⟩
     rcases hu.2 with rfl | rfl <;> rcases hv.2 with rfl | rfl
     · rw [H₁.edist_self_of_mem hu, pathFin3.edist_self_of_mem (Set.mem_univ _)]
     · rw [h01, pathFin3_edist_0_1]
@@ -828,7 +839,7 @@ theorem exists_isIsometricSubhypergraph_and_not :
         induction hr with
         | refl => exact hx
         | tail _ hadj _ =>
-          obtain ⟨_, ⟨he | he, hne⟩, -, hy⟩ := hadj; exacts [he ▸ hy, (hne he).elim]
+          obtain ⟨-, _, ⟨he | he, hne⟩, -, hy⟩ := hadj; exacts [he ▸ hy, (hne he).elim]
       exact absurd (hmem hrel (by simp)) (by simp)
     rw [edist_eq_top_iff_not_vertReachable.mpr hnot] at h12; exact absurd h12 (by decide)
 

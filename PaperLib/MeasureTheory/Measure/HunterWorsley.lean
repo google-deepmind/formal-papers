@@ -56,6 +56,9 @@ sharpness witnesses, proved under standard Lean axioms.
   no. 2, 297–302, doi:10.1093/biomet/69.2.297.
 * Patrick Billingsley, *Convergence of Probability Measures*, 2nd ed., John Wiley & Sons, 1999,
   ISBN 0-471-19745-9, doi:10.1002/9780470316962.
+* Oleg Pikhurko, Oleg Verbitsky, Maksim Zhukovskii, *New Bounds for the Optimal Density of
+  Covering Single-Insertion Codes via the Turán Density*, arXiv:2409.06425 (2024) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 

@@ -6,6 +6,7 @@ public import Mathlib.Analysis.Matrix.Order
 
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.RootsExtrema
 import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
+import TauCeti.LinearAlgebra.Matrix.Polynomial
 
 /-!
 # Conjugate Gradient Energy Optimality and Chebyshev Convergence
@@ -28,6 +29,12 @@ $\frac{\sqrt{\kappa} - 1}{\sqrt{\kappa} + 1}$ and $\kappa_2(A)$ convergence rate
   `Matrix.energyNorm_cgIterate_sub_le_chebyshev`,
   `Matrix.energyNorm_cgIterate_sub_le_l2CondNumber`,
   `Matrix.exists_energyNorm_cgIterate_fin_two`.
+
+## References
+
+* Wenqiang Yang, Wenyuan Wu, Robert M. Corless, *Optimal Solution of Linear Ordinary
+  Differential Equations by Conjugate Gradient Method*, arXiv:1805.01085 (2018) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -200,12 +207,14 @@ private lemma l2_opNorm_aeval_le_of_isHermitian {A : Matrix I I 𝕜} (hA : A.Is
     (p : 𝕜[X]) {M : ℝ} (hM0 : 0 ≤ M) (hM : ∀ i : I, ‖p.eval (hA.eigenvalues i : 𝕜)‖ ≤ M) :
     ‖aeval A p‖ ≤ M := by
   let U := hA.eigenvectorUnitary
-  have hU_inv : (U : Matrix I I 𝕜)⁻¹ = ((star U : unitaryGroup I 𝕜) : Matrix I I 𝕜) :=
-    Matrix.inv_eq_right_inv (Unitary.coe_mul_star_self U)
-  have hspec : A = (U : Matrix I I 𝕜) * diagonal (fun i ↦ (hA.eigenvalues i : 𝕜)) *
-      (U : Matrix I I 𝕜)⁻¹ := by rw [hU_inv]; exact hA.spectral_theorem.trans rfl
-  rw [aeval_conj_diagonal Unitary.isUnit_coe _ hspec p, hU_inv,
-    CStarRing.norm_mul_coe_unitary _ (star U), CStarRing.norm_coe_unitary_mul U, l2_opNorm_diagonal]
+  let k : (Matrix I I 𝕜)ˣ := Unitary.toUnits U
+  have hspec : A = (k : Matrix I I 𝕜) * diagonal (fun i ↦ (hA.eigenvalues i : 𝕜)) *
+      (↑k⁻¹ : Matrix I I 𝕜) := hA.spectral_theorem.trans rfl
+  rw [hspec, aeval_conj_diagonal k p]
+  change ‖(U : Matrix I I 𝕜) * diagonal (fun i ↦ p.eval (hA.eigenvalues i : 𝕜)) *
+      ((star U : unitaryGroup I 𝕜) : Matrix I I 𝕜)‖ ≤ M
+  rw [CStarRing.norm_mul_coe_unitary _ (star U), CStarRing.norm_coe_unitary_mul U,
+    l2_opNorm_diagonal]
   exact (pi_norm_le_iff_of_nonneg hM0).mpr hM
 
 private lemma energyNorm_aeval_le {A : Matrix I I 𝕜} (hA : A.PosSemidef) (p : 𝕜[X]) {M : ℝ}

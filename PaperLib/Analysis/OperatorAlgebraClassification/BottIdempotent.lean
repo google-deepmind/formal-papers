@@ -886,8 +886,8 @@ theorem isUnit_linearLoop_affine_circleIdempotent {x : B} (hx : IsUnit (linearLo
   · have hxs : ((1 - (s : ℝ) : ℝ) : ℂ) • x + ((s : ℝ) : ℂ) • e = e := by
       rw [hs1]; simp
     rw [hxs]; exact isUnit_linearLoop_of_isIdempotentElem he
-  have hs_pos : 0 < (s : ℝ) := lt_of_le_of_ne s.2.1 (Ne.symm hs0)
-  have hs_lt1 : (s : ℝ) < 1 := lt_of_le_of_ne s.2.2 hs1
+  have hs_pos : 0 < (s : ℝ) := lt_of_le_of_ne s.property.1 (Ne.symm hs0)
+  have hs_lt1 : (s : ℝ) < 1 := lt_of_le_of_ne s.property.2 hs1
   have hinv_cont : Continuous fun t : ℝ ↦ linInv x 1 t := by
     rw [continuous_iff_continuousAt]
     intro t
@@ -1171,13 +1171,13 @@ theorem exists_starProjection_unitPath_linearLoop [PartialOrder B] [StarOrderedR
   let q₂ : unitInterval → B :=
     fun s ↦ ((1 - (s : ℝ) : ℝ) : ℂ) • e + ((s : ℝ) : ℂ) • p
   have hq₁_cont : Continuous q₁ :=
-    ((Complex.continuous_ofReal.comp (continuous_const.sub continuous_subtype_val)).smul
+    ((Complex.continuous_ofReal.comp (continuous_const.sub continuous_subtypeVal)).smul
       continuous_const).add
-      ((Complex.continuous_ofReal.comp continuous_subtype_val).smul continuous_const)
+      ((Complex.continuous_ofReal.comp continuous_subtypeVal).smul continuous_const)
   have hq₂_cont : Continuous q₂ :=
-    ((Complex.continuous_ofReal.comp (continuous_const.sub continuous_subtype_val)).smul
+    ((Complex.continuous_ofReal.comp (continuous_const.sub continuous_subtypeVal)).smul
       continuous_const).add
-      ((Complex.continuous_ofReal.comp continuous_subtype_val).smul continuous_const)
+      ((Complex.continuous_ofReal.comp continuous_subtypeVal).smul continuous_const)
   let γ₁ : Path (linearLoop x) (linearLoop e) :=
     { toFun := fun s ↦ linearLoop (q₁ s)
       continuous_toFun := hlin_cont.comp hq₁_cont
@@ -1191,11 +1191,11 @@ theorem exists_starProjection_unitPath_linearLoop [PartialOrder B] [StarOrderedR
   let γ : Path (linearLoop x) (linearLoop p) := γ₁.trans γ₂
   refine ⟨p, hp, γ, γ.continuous, fun s ↦ ?_, γ.source, γ.target⟩
   by_cases hs : (s : ℝ) ≤ 2⁻¹
-  · have hval : γ s = γ₁ ⟨2 * (s : ℝ), by linarith [s.2.1], by linarith⟩ := by
+  · have hval : γ s = γ₁ ⟨2 * (s : ℝ), by linarith [s.property.1], by linarith⟩ := by
       simp [γ, Path.trans_apply, hs]
     rw [hval]
     exact isUnit_linearLoop_affine_circleIdempotent hx _
-  · have hval : γ s = γ₂ ⟨2 * (s : ℝ) - 1, by linarith, by linarith [s.2.2]⟩ := by
+  · have hval : γ s = γ₂ ⟨2 * (s : ℝ) - 1, by linarith, by linarith [s.property.2]⟩ := by
       simp [γ, Path.trans_apply, hs]
     rw [hval]
     exact isUnit_linearLoop_of_isIdempotentElem (he.affine_kaplanskyOrthogonalize _)

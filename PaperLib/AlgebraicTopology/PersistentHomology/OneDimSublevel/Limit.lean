@@ -16,6 +16,12 @@ persistence diagram $D_\infty$.
 
 - `AlgebraicTopology.exists_limit_of_cauchy`: existence of a limiting persistence diagram for any
   bottleneck-Cauchy sequence.
+
+## References
+
+* Thomas Bonis, Frédéric Chazal, Bertrand Michel, Wojciech Reise, *Topological phase estimation
+  method for reparameterized periodic functions*, arXiv:2205.14390 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -50,9 +56,9 @@ private lemma ballCount_eq_card_slots (D : LocallyFiniteDiagram) (x : ℝ × ℝ
       have h2 : |q.2 - x.2| < ρ := lt_of_le_of_lt (le_max_right _ _) hd
       rw [abs_lt] at h1 h2
       exact ⟨hq, by linarith⟩
-  let e : {s : D.Slot // dist (D.point s) x < ρ} ≃ Σ q : hfin.toFinset, Fin (D.mult q.1) :=
-    { toFun := fun s ↦ ⟨⟨s.1.1, hfin.mem_toFinset.mpr ⟨Fin.pos s.1.2, s.2⟩⟩, s.1.2⟩
-      invFun := fun u ↦ ⟨⟨u.1.1, u.2⟩, (hfin.mem_toFinset.mp u.1.2).2⟩
+  let e : {s : D.Slot // dist (D.point s) x < ρ} ≃ Σ q : hfin.toFinset, Fin (D.mult q.val) :=
+    { toFun := fun s ↦ ⟨⟨s.val.1, hfin.mem_toFinset.mpr ⟨Fin.pos s.val.2, s.property⟩⟩, s.val.2⟩
+      invFun := fun u ↦ ⟨⟨u.1.val, u.2⟩, (hfin.mem_toFinset.mp u.1.property).2⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   rw [Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_sigma]
@@ -82,40 +88,40 @@ private lemma ballCount_le_of_isBottleneckMatched {D₁ D₂ : LocallyFiniteDiag
       have hb : |q.2 - x.2| < ρ₂ := lt_of_le_of_lt (le_max_right _ _) hd
       rw [abs_lt] at ha hb
       exact ⟨hq, by linarith⟩
-  let eA : A ≃ Σ q : hfinA.toFinset, Fin (D₁.mult q.1) :=
-    { toFun := fun s ↦ ⟨⟨s.1.1, hfinA.mem_toFinset.mpr ⟨Fin.pos s.1.2, s.2⟩⟩, s.1.2⟩
-      invFun := fun u ↦ ⟨⟨u.1.1, u.2⟩, (hfinA.mem_toFinset.mp u.1.2).2⟩
+  let eA : A ≃ Σ q : hfinA.toFinset, Fin (D₁.mult q.val) :=
+    { toFun := fun s ↦ ⟨⟨s.val.1, hfinA.mem_toFinset.mpr ⟨Fin.pos s.val.2, s.property⟩⟩, s.val.2⟩
+      invFun := fun u ↦ ⟨⟨u.1.val, u.2⟩, (hfinA.mem_toFinset.mp u.1.property).2⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
-  let eB : B ≃ Σ q : hfinB.toFinset, Fin (D₂.mult q.1) :=
-    { toFun := fun t ↦ ⟨⟨t.1.1, hfinB.mem_toFinset.mpr ⟨Fin.pos t.1.2, t.2⟩⟩, t.1.2⟩
-      invFun := fun u ↦ ⟨⟨u.1.1, u.2⟩, (hfinB.mem_toFinset.mp u.1.2).2⟩
+  let eB : B ≃ Σ q : hfinB.toFinset, Fin (D₂.mult q.val) :=
+    { toFun := fun t ↦ ⟨⟨t.val.1, hfinB.mem_toFinset.mpr ⟨Fin.pos t.val.2, t.property⟩⟩, t.val.2⟩
+      invFun := fun u ↦ ⟨⟨u.1.val, u.2⟩, (hfinB.mem_toFinset.mp u.1.property).2⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   let instFA : Fintype A := Fintype.ofEquiv _ eA.symm
   let instFB : Fintype B := Fintype.ofEquiv _ eB.symm
-  have hfwd : ∀ s : A, ∃ t : B, m s.1 = some t.1 := by
+  have hfwd : ∀ s : A, ∃ t : B, m s.val = some t.val := by
     intro s
-    rcases hms : m s.1 with _ | t
-    · have hd := hleft s.1 hms
-      have htri := dist_triangle x (D₁.point s.1) (diagonalProj (D₁.point s.1))
+    rcases hms : m s.val with _ | t
+    · have hd := hleft s.val hms
+      have htri := dist_triangle x (D₁.point s.val) (diagonalProj (D₁.point s.val))
       have hproj := dist_diagonalProj_le_of_mem_diagonal x
-        (diagonalProj_mem_diagonal (D₁.point s.1))
+        (diagonalProj_mem_diagonal (D₁.point s.val))
       rw [dist_diagonalProj, abs_of_pos (sub_pos.mpr (by linarith))] at hproj
-      rw [dist_comm x (D₁.point s.1)] at htri
-      linarith [s.2]
-    · have hd := hpair s.1 t hms
-      have htri := dist_triangle (D₂.point t) (D₁.point s.1) x
-      rw [dist_comm (D₂.point t) (D₁.point s.1)] at htri
-      exact ⟨⟨t, by linarith [s.2]⟩, rfl⟩
+      rw [dist_comm x (D₁.point s.val)] at htri
+      linarith [s.property]
+    · have hd := hpair s.val t hms
+      have htri := dist_triangle (D₂.point t) (D₁.point s.val) x
+      rw [dist_comm (D₂.point t) (D₁.point s.val)] at htri
+      exact ⟨⟨t, by linarith [s.property]⟩, rfl⟩
   choose f hf using hfwd
   have hinj : Function.Injective f := by
     intro s₁ s₂ heq
     apply Subtype.ext
-    have h1' : m.symm (f s₂).1 = some s₁.1 :=
-      (m.eq_some_iff (a := s₁.1) (b := (f s₂).1)).mpr (by rw [hf s₁, heq])
-    have h2' : m.symm (f s₂).1 = some s₂.1 :=
-      (m.eq_some_iff (a := s₂.1) (b := (f s₂).1)).mpr (hf s₂)
+    have h1' : m.symm (f s₂).val = some s₁.val :=
+      (m.eq_some_iff (a := s₁.val) (b := (f s₂).val)).mpr (by rw [hf s₁, heq])
+    have h2' : m.symm (f s₂).val = some s₂.val :=
+      (m.eq_some_iff (a := s₂.val) (b := (f s₂).val)).mpr (hf s₂)
     exact Option.some.inj (h1'.symm.trans h2')
   rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card]
   exact @Fintype.card_le_of_injective A B instFA instFB f hinj
@@ -302,30 +308,30 @@ theorem exists_limit_of_cauchy (D : ℕ → LocallyFiniteDiagram) {δ : ℕ → 
       exact ⟨hxlt, hn⟩
     rcases (hev_eps.and (hev_F.and (Filter.eventually_ge_atTop m))).exists with
       ⟨n, hn_eps, hn_F, hmn⟩
-    let SmSlot := Σ q : hfinSm.toFinset, Fin ((E m).mult q.1)
+    let SmSlot := Σ q : hfinSm.toFinset, Fin ((E m).mult q.val)
     have hcard_Sm : Fintype.card SmSlot = K := by
       rw [Fintype.card_sigma]
       simp [K, Finset.sum_attach]
     rcases hE m n hmn with ⟨_, m_mn, hpair, _, hright⟩
     let U := {s : (E n).Slot // ∃ x ∈ F, dist ((E n).point s) x < ρ}
-    have hU_to_Sm : ∀ s : U, ∃ t : SmSlot, m_mn.symm s.1 = some ⟨t.1.1, t.2⟩ := by
+    have hU_to_Sm : ∀ s : U, ∃ t : SmSlot, m_mn.symm s.val = some ⟨t.1.val, t.2⟩ := by
       intro s
-      rcases s.2 with ⟨x, hxF, hsx⟩
+      rcases s.property with ⟨x, hxF, hsx⟩
       obtain ⟨hxc, _, _⟩ := hF_prop x hxF
-      have hs_pers : c / 2 < ((E n).point s.1).2 - ((E n).point s.1).1 := by
+      have hs_pers : c / 2 < ((E n).point s.val).2 - ((E n).point s.val).1 := by
         rw [Prod.dist_eq, Real.dist_eq, Real.dist_eq] at hsx
-        have h1 : |((E n).point s.1).1 - x.1| < ρ := lt_of_le_of_lt (le_max_left _ _) hsx
-        have h2 : |((E n).point s.1).2 - x.2| < ρ := lt_of_le_of_lt (le_max_right _ _) hsx
+        have h1 : |((E n).point s.val).1 - x.1| < ρ := lt_of_le_of_lt (le_max_left _ _) hsx
+        have h2 : |((E n).point s.val).2 - x.2| < ρ := lt_of_le_of_lt (le_max_right _ _) hsx
         rw [abs_lt] at h1 h2
         linarith
-      rcases hms : m_mn.symm s.1 with _ | t
-      · have hdiag := hright s.1 hms
-        rw [dist_diagonalProj, abs_of_pos (sub_pos.mpr ((E n).point_fst_lt_snd s.1))] at hdiag
+      rcases hms : m_mn.symm s.val with _ | t
+      · have hdiag := hright s.val hms
+        rw [dist_diagonalProj, abs_of_pos (sub_pos.mpr ((E n).point_fst_lt_snd s.val))] at hdiag
         linarith
-      · have hd := hpair t s.1 ((m_mn.eq_some_iff (a := t) (b := s.1)).mp hms)
+      · have hd := hpair t s.val ((m_mn.eq_some_iff (a := t) (b := s.val)).mp hms)
         rw [Prod.dist_eq, Real.dist_eq, Real.dist_eq] at hd
-        have h1 : |((E m).point t).1 - ((E n).point s.1).1| ≤ ε m := (le_max_left _ _).trans hd
-        have h2 : |((E m).point t).2 - ((E n).point s.1).2| ≤ ε m := (le_max_right _ _).trans hd
+        have h1 : |((E m).point t).1 - ((E n).point s.val).1| ≤ ε m := (le_max_left _ _).trans hd
+        have h2 : |((E m).point t).2 - ((E n).point s.val).2| ≤ ε m := (le_max_right _ _).trans hd
         rw [abs_le] at h1 h2
         have ht_mem : (E m).point t ∈ hfinSm.toFinset :=
           hfinSm.mem_toFinset.mpr ⟨Fin.pos t.2, by linarith⟩
@@ -334,65 +340,66 @@ theorem exists_limit_of_cauchy (D : ℕ → LocallyFiniteDiagram) {δ : ℕ → 
     have hg_inj : Function.Injective g := by
       intro s₁ s₂ heq
       apply Subtype.ext
-      have h1 : m_mn ⟨(g s₂).1.1, (g s₂).2⟩ = some s₁.1 :=
-        (m_mn.eq_some_iff (a := ⟨(g s₂).1.1, (g s₂).2⟩) (b := s₁.1)).mp
+      have h1 : m_mn ⟨(g s₂).1.val, (g s₂).2⟩ = some s₁.val :=
+        (m_mn.eq_some_iff (a := ⟨(g s₂).1.val, (g s₂).2⟩) (b := s₁.val)).mp
           (by rw [← heq]; exact hg s₁)
-      have h2 : m_mn ⟨(g s₂).1.1, (g s₂).2⟩ = some s₂.1 :=
-        (m_mn.eq_some_iff (a := ⟨(g s₂).1.1, (g s₂).2⟩) (b := s₂.1)).mp (hg s₂)
+      have h2 : m_mn ⟨(g s₂).1.val, (g s₂).2⟩ = some s₂.val :=
+        (m_mn.eq_some_iff (a := ⟨(g s₂).1.val, (g s₂).2⟩) (b := s₂.val)).mp (hg s₂)
       exact Option.some.inj (h1.symm.trans h2)
-    let Ux : F → Type := fun x ↦ {s : (E n).Slot // dist ((E n).point s) x.1 < ρ}
+    let Ux : F → Type := fun x ↦ {s : (E n).Slot // dist ((E n).point s) x.val < ρ}
     have hdisj : ∀ (x₁ x₂ : F) (s : (E n).Slot),
-        dist ((E n).point s) x₁.1 < ρ → dist ((E n).point s) x₂.1 < ρ → x₁ = x₂ := by
+        dist ((E n).point s) x₁.val < ρ → dist ((E n).point s) x₂.val < ρ → x₁ = x₂ := by
       intro x₁ x₂ s h1 h2
       apply Subtype.ext
       by_contra hne
-      have hsep : ρ ≤ dist x₁.1 x₂.1 / 3 := by
+      have hsep : ρ ≤ dist x₁.val x₂.val / 3 := by
         refine Finset.inf'_le (fun z ↦ z) ?_
         simp only [gaps, Finset.mem_union, Finset.mem_biUnion, Finset.mem_product]
-        exact Or.inl (Or.inr ⟨(x₁.1, x₂.1), ⟨x₁.2, x₂.2⟩,
+        exact Or.inl (Or.inr ⟨(x₁.val, x₂.val), ⟨x₁.property, x₂.property⟩,
           by rw [ite_eq_left hne]; exact Finset.mem_singleton_self _⟩)
-      have htri := dist_triangle x₁.1 ((E n).point s) x₂.1
-      rw [dist_comm x₁.1 ((E n).point s)] at htri
+      have htri := dist_triangle x₁.val ((E n).point s) x₂.val
+      rw [dist_comm x₁.val ((E n).point s)] at htri
       linarith
-    let embU : (Σ x : F, Ux x) → U := fun ⟨x, s⟩ ↦ ⟨s.1, ⟨x.1, x.2, s.2⟩⟩
+    let embU : (Σ x : F, Ux x) → U := fun ⟨x, s⟩ ↦ ⟨s.val, ⟨x.val, x.property, s.property⟩⟩
     have hembU_inj : Function.Injective embU := by
       rintro ⟨x₁, s₁⟩ ⟨x₂, s₂⟩ heq
-      have hs_eq : s₁.1 = s₂.1 := congrArg Subtype.val heq
-      have hx_eq : x₁ = x₂ := hdisj x₁ x₂ s₁.1 s₁.2 (hs_eq ▸ s₂.2)
+      have hs_eq : s₁.val = s₂.val := congrArg Subtype.val heq
+      have hx_eq : x₁ = x₂ := hdisj x₁ x₂ s₁.val s₁.property (hs_eq ▸ s₂.property)
       subst hx_eq
       exact Sigma.ext rfl (heq_of_eq (Subtype.ext hs_eq))
-    have hcard_Ux : ∀ x : F, Nat.card (Ux x) = M x.1 (hF_prop x.1 x.2).2.1 := by
+    have hcard_Ux : ∀ x : F, Nat.card (Ux x) = M x.val (hF_prop x.val x.property).2.1 := by
       intro x
-      obtain ⟨hxc, hxlt, _⟩ := hF_prop x.1 x.2
-      obtain ⟨hxlt', hbc⟩ := hn_F x.1 x.2
-      rw [← hbc, ballCount_eq_card_slots (E n) x.1 ρ (by linarith)]
+      obtain ⟨hxc, hxlt, _⟩ := hF_prop x.val x.property
+      obtain ⟨hxlt', hbc⟩ := hn_F x.val x.property
+      rw [← hbc, ballCount_eq_card_slots (E n) x.val ρ (by linarith)]
     have hUx_fin : ∀ x : F, Finite (Ux x) := fun x ↦ by
-      obtain ⟨hxc, _, _⟩ := hF_prop x.1 x.2
-      have hfinUx : {q ∈ (E n).supp | dist q x.1 < ρ}.Finite :=
-        ((E n).finite_supp_pers_gt (x.1.2 - x.1.1 - 2 * ρ) (by linarith)).subset
+      obtain ⟨hxc, _, _⟩ := hF_prop x.val x.property
+      have hfinUx : {q ∈ (E n).supp | dist q x.val < ρ}.Finite :=
+        ((E n).finite_supp_pers_gt (x.val.2 - x.val.1 - 2 * ρ) (by linarith)).subset
           fun q ⟨hq, hd⟩ ↦ by
             rw [Prod.dist_eq, Real.dist_eq, Real.dist_eq] at hd
-            have ha : |q.1 - x.1.1| < ρ := lt_of_le_of_lt (le_max_left _ _) hd
-            have hb : |q.2 - x.1.2| < ρ := lt_of_le_of_lt (le_max_right _ _) hd
+            have ha : |q.1 - x.val.1| < ρ := lt_of_le_of_lt (le_max_left _ _) hd
+            have hb : |q.2 - x.val.2| < ρ := lt_of_le_of_lt (le_max_right _ _) hd
             rw [abs_lt] at ha hb
             exact ⟨hq, by linarith⟩
-      let eUx : Ux x ≃ Σ q : hfinUx.toFinset, Fin ((E n).mult q.1) :=
-        { toFun := fun s ↦ ⟨⟨s.1.1, hfinUx.mem_toFinset.mpr ⟨Fin.pos s.1.2, s.2⟩⟩, s.1.2⟩
-          invFun := fun u ↦ ⟨⟨u.1.1, u.2⟩, (hfinUx.mem_toFinset.mp u.1.2).2⟩
+      let eUx : Ux x ≃ Σ q : hfinUx.toFinset, Fin ((E n).mult q.val) :=
+        { toFun := fun s ↦ ⟨⟨s.val.1, hfinUx.mem_toFinset.mpr ⟨Fin.pos s.val.2, s.property⟩⟩,
+            s.val.2⟩
+          invFun := fun u ↦ ⟨⟨u.1.val, u.2⟩, (hfinUx.mem_toFinset.mp u.1.property).2⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
       let instFUx : Fintype (Ux x) := Fintype.ofEquiv _ eUx.symm
       exact @Fintype.finite _ instFUx
     let instFUx_all : ∀ x : F, Fintype (Ux x) := fun x ↦ @Fintype.ofFinite _ (hUx_fin x)
     let instFSig : Fintype (Σ x : F, Ux x) := sigmaFintype inferInstance instFUx_all
-    have hF_le : F.card ≤ ∑ x : F, M x.1 (hF_prop x.1 x.2).2.1 := by
+    have hF_le : F.card ≤ ∑ x : F, M x.val (hF_prop x.val x.property).2.1 := by
       calc
         F.card = ∑ _ : F, 1 := by simp
-        _ ≤ ∑ x : F, M x.1 (hF_prop x.1 x.2).2.1 :=
-          Finset.sum_le_sum fun x _ ↦ (hF_prop x.1 x.2).2.2
-    have hsum_le : ∑ x : F, M x.1 (hF_prop x.1 x.2).2.1 ≤ K := by
+        _ ≤ ∑ x : F, M x.val (hF_prop x.val x.property).2.1 :=
+          Finset.sum_le_sum fun x _ ↦ (hF_prop x.val x.property).2.2
+    have hsum_le : ∑ x : F, M x.val (hF_prop x.val x.property).2.1 ≤ K := by
       have hcard_sig : @Fintype.card (Σ x : F, Ux x) instFSig =
-          ∑ x : F, M x.1 (hF_prop x.1 x.2).2.1 := by
+          ∑ x : F, M x.val (hF_prop x.val x.property).2.1 := by
         rw [@Fintype.card_sigma (↥F) Ux inferInstance instFUx_all]
         refine Finset.sum_congr rfl fun x _ ↦ ?_
         rw [← Nat.card_eq_fintype_card, hcard_Ux x]
@@ -455,12 +462,12 @@ theorem exists_limit_of_cauchy (D : ℕ → LocallyFiniteDiagram) {δ : ℕ → 
           ∀ x ∈ F, ρ ≤ dist ((E n).point s) x := fun k ↦ hnot (max m k)
       choose n_seq hn_ge s_seq hs_diag hs_far using hnot'
       have hfinH := (E m).finite_supp_dist_diagonalProj_gt (ε m) (hε_pos m)
-      let H := Σ q : hfinH.toFinset, Fin ((E m).mult q.1)
+      let H := Σ q : hfinH.toFinset, Fin ((E m).mult q.val)
       let instFH : Fintype H := sigmaFintype inferInstance (fun _ ↦ Fin.fintype _)
       have hfinH_type : Finite H := @Fintype.finite _ instFH
       have htoH : ∀ k : ℕ, ∃ t : H, ∃ m_mn : (E m).Slot ≃. (E (n_seq k)).Slot,
           (∀ a b, m_mn a = some b → dist ((E m).point a) ((E (n_seq k)).point b) ≤ ε m) ∧
-          m_mn.symm (s_seq k) = some ⟨t.1.1, t.2⟩ := by
+          m_mn.symm (s_seq k) = some ⟨t.1.val, t.2⟩ := by
         intro k
         rcases hE m (n_seq k) ((le_max_left m k).trans (hn_ge k)) with ⟨_, m_mn, hpair, _, hright⟩
         rcases hms : m_mn.symm (s_seq k) with _ | t
@@ -481,16 +488,16 @@ theorem exists_limit_of_cauchy (D : ℕ → LocallyFiniteDiagram) {δ : ℕ → 
       have hfreq : ∃ᶠ k in Filter.atTop, t_seq k = t₀ :=
         Nat.frequently_atTop_iff_infinite.mpr (Set.infinite_coe_iff.mp ht₀)
       obtain ⟨ψ, hψ_mono, hψ_eq⟩ := Filter.extraction_of_frequently_atTop hfreq
-      have hcomp : IsCompact (Metric.closedBall ((E m).point ⟨t₀.1.1, t₀.2⟩) (ε m)) :=
+      have hcomp : IsCompact (Metric.closedBall ((E m).point ⟨t₀.1.val, t₀.2⟩) (ε m)) :=
         isCompact_closedBall _ _
       have hmem : ∀ j : ℕ, (E (n_seq (ψ j))).point (s_seq (ψ j)) ∈
-          Metric.closedBall ((E m).point ⟨t₀.1.1, t₀.2⟩) (ε m) := by
+          Metric.closedBall ((E m).point ⟨t₀.1.val, t₀.2⟩) (ε m) := by
         intro j
         rw [Metric.mem_closedBall, dist_comm]
         have h1 := hm_symm (ψ j)
         rw [hψ_eq j] at h1
-        exact hm_pair (ψ j) ⟨t₀.1.1, t₀.2⟩ (s_seq (ψ j))
-          (((m_seq (ψ j)).eq_some_iff (a := ⟨t₀.1.1, t₀.2⟩) (b := s_seq (ψ j))).mp h1)
+        exact hm_pair (ψ j) ⟨t₀.1.val, t₀.2⟩ (s_seq (ψ j))
+          (((m_seq (ψ j)).eq_some_iff (a := ⟨t₀.1.val, t₀.2⟩) (b := s_seq (ψ j))).mp h1)
       obtain ⟨x, hx_closed, φ', hφ'_mono, hφ'_lim⟩ := hcomp.tendsto_subseq hmem
       have hx_diag : 2 * ε m ≤ dist x (diagonalProj x) := by
         have hdiag_lim : Filter.Tendsto
@@ -503,12 +510,12 @@ theorem exists_limit_of_cauchy (D : ℕ → LocallyFiniteDiagram) {δ : ℕ → 
       have hx_lt : x.1 < x.2 := by
         have hx_ball := Metric.mem_closedBall.mp hx_closed
         rw [Prod.dist_eq, Real.dist_eq, Real.dist_eq] at hx_ball
-        have h1 : |x.1 - ((E m).point ⟨t₀.1.1, t₀.2⟩).1| ≤ ε m := (le_max_left _ _).trans hx_ball
-        have h2 : |x.2 - ((E m).point ⟨t₀.1.1, t₀.2⟩).2| ≤ ε m := (le_max_right _ _).trans hx_ball
+        have h1 : |x.1 - ((E m).point ⟨t₀.1.val, t₀.2⟩).1| ≤ ε m := (le_max_left _ _).trans hx_ball
+        have h2 : |x.2 - ((E m).point ⟨t₀.1.val, t₀.2⟩).2| ≤ ε m := (le_max_right _ _).trans hx_ball
         rw [abs_le] at h1 h2
-        have ht₀_gt : ε m < dist ((E m).point ⟨t₀.1.1, t₀.2⟩)
-            (diagonalProj ((E m).point ⟨t₀.1.1, t₀.2⟩)) := (hfinH.mem_toFinset.mp t₀.1.2).2
-        rw [dist_diagonalProj, abs_of_pos (sub_pos.mpr ((E m).point_fst_lt_snd ⟨t₀.1.1, t₀.2⟩))]
+        have ht₀_gt : ε m < dist ((E m).point ⟨t₀.1.val, t₀.2⟩)
+            (diagonalProj ((E m).point ⟨t₀.1.val, t₀.2⟩)) := (hfinH.mem_toFinset.mp t₀.1.property).2
+        rw [dist_diagonalProj, abs_of_pos (sub_pos.mpr ((E m).point_fst_lt_snd ⟨t₀.1.val, t₀.2⟩))]
           at ht₀_gt
         linarith
       have hx_in_F : x ∈ F := by
@@ -542,9 +549,10 @@ theorem exists_limit_of_cauchy (D : ℕ → LocallyFiniteDiagram) {δ : ℕ → 
               exact ⟨hq, by linarith⟩
         let eU : {u : (E (n_seq (ψ (φ' j)))).Slot //
               dist ((E (n_seq (ψ (φ' j)))).point u) x < r} ≃
-            Σ q : hfinU.toFinset, Fin ((E (n_seq (ψ (φ' j)))).mult q.1) :=
-          { toFun := fun u ↦ ⟨⟨u.1.1, hfinU.mem_toFinset.mpr ⟨Fin.pos u.1.2, u.2⟩⟩, u.1.2⟩
-            invFun := fun v ↦ ⟨⟨v.1.1, v.2⟩, (hfinU.mem_toFinset.mp v.1.2).2⟩
+            Σ q : hfinU.toFinset, Fin ((E (n_seq (ψ (φ' j)))).mult q.val) :=
+          { toFun := fun u ↦ ⟨⟨u.val.1, hfinU.mem_toFinset.mpr ⟨Fin.pos u.val.2, u.property⟩⟩,
+              u.val.2⟩
+            invFun := fun v ↦ ⟨⟨v.1.val, v.2⟩, (hfinU.mem_toFinset.mp v.1.property).2⟩
             left_inv := fun _ ↦ rfl
             right_inv := fun _ ↦ rfl }
         rw [Nat.card_congr eU, Nat.card_eq_fintype_card, Fintype.card_pos_iff]
@@ -566,75 +574,76 @@ theorem exists_limit_of_cauchy (D : ℕ → LocallyFiniteDiagram) {δ : ℕ → 
     rcases (hev_F.and ((Filter.eventually_ge_atTop N₁).and (Filter.eventually_ge_atTop m))).exists
       with ⟨n, hn_F, hn_N₁, hmn⟩
     have hdisj : ∀ (x₁ x₂ : F) (s : (E n).Slot),
-        dist ((E n).point s) x₁.1 < ρ → dist ((E n).point s) x₂.1 < ρ → x₁ = x₂ := by
+        dist ((E n).point s) x₁.val < ρ → dist ((E n).point s) x₂.val < ρ → x₁ = x₂ := by
       intro x₁ x₂ s h1 h2
       apply Subtype.ext
       by_contra hne
-      have hsep : ρ ≤ dist x₁.1 x₂.1 / 3 := by
+      have hsep : ρ ≤ dist x₁.val x₂.val / 3 := by
         refine Finset.inf'_le (fun z ↦ z) ?_
         simp only [gaps, Finset.mem_union, Finset.mem_biUnion, Finset.mem_product]
-        exact Or.inl (Or.inr ⟨(x₁.1, x₂.1), ⟨x₁.2, x₂.2⟩,
+        exact Or.inl (Or.inr ⟨(x₁.val, x₂.val), ⟨x₁.property, x₂.property⟩,
           by rw [ite_eq_left hne]; exact Finset.mem_singleton_self _⟩)
-      have htri := dist_triangle x₁.1 ((E n).point s) x₂.1
-      rw [dist_comm x₁.1 ((E n).point s)] at htri
+      have htri := dist_triangle x₁.val ((E n).point s) x₂.val
+      rw [dist_comm x₁.val ((E n).point s)] at htri
       linarith
-    have hbij_x : ∀ x : F, {s : (E n).Slot // dist ((E n).point s) x.1 < ρ} ≃
-        {u : DLim.Slot // DLim.point u = x.1} := by
+    have hbij_x : ∀ x : F, {s : (E n).Slot // dist ((E n).point s) x.val < ρ} ≃
+        {u : DLim.Slot // DLim.point u = x.val} := by
       intro x
-      have hxlt : x.1.1 < x.1.2 := DLim.lt_of_mem_supp (hfinF.mem_toFinset.mp x.2).1
-      have hbc : ballCount (E n) x.1 ρ = M x.1 hxlt := by
-        obtain ⟨_, h⟩ := hn_F x.1 x.2
+      have hxlt : x.val.1 < x.val.2 := DLim.lt_of_mem_supp (hfinF.mem_toFinset.mp x.property).1
+      have hbc : ballCount (E n) x.val ρ = M x.val hxlt := by
+        obtain ⟨_, h⟩ := hn_F x.val x.property
         exact h
-      have hx_diag : ε m < dist x.1 (diagonalProj x.1) := (hfinF.mem_toFinset.mp x.2).2
+      have hx_diag : ε m < dist x.val (diagonalProj x.val) := (hfinF.mem_toFinset.mp x.property).2
       rw [dist_diagonalProj, abs_of_pos (sub_pos.mpr hxlt)] at hx_diag
-      have hfinUx : {q ∈ (E n).supp | dist q x.1 < ρ}.Finite :=
-        ((E n).finite_supp_pers_gt (x.1.2 - x.1.1 - 2 * ρ) (by linarith)).subset
+      have hfinUx : {q ∈ (E n).supp | dist q x.val < ρ}.Finite :=
+        ((E n).finite_supp_pers_gt (x.val.2 - x.val.1 - 2 * ρ) (by linarith)).subset
           fun q ⟨hq, hd⟩ ↦ by
             rw [Prod.dist_eq, Real.dist_eq, Real.dist_eq] at hd
-            have ha : |q.1 - x.1.1| < ρ := lt_of_le_of_lt (le_max_left _ _) hd
-            have hb : |q.2 - x.1.2| < ρ := lt_of_le_of_lt (le_max_right _ _) hd
+            have ha : |q.1 - x.val.1| < ρ := lt_of_le_of_lt (le_max_left _ _) hd
+            have hb : |q.2 - x.val.2| < ρ := lt_of_le_of_lt (le_max_right _ _) hd
             rw [abs_lt] at ha hb
             exact ⟨hq, by linarith⟩
-      let eUx : {s : (E n).Slot // dist ((E n).point s) x.1 < ρ} ≃
-          Σ q : hfinUx.toFinset, Fin ((E n).mult q.1) :=
-        { toFun := fun s ↦ ⟨⟨s.1.1, hfinUx.mem_toFinset.mpr ⟨Fin.pos s.1.2, s.2⟩⟩, s.1.2⟩
-          invFun := fun u ↦ ⟨⟨u.1.1, u.2⟩, (hfinUx.mem_toFinset.mp u.1.2).2⟩
+      let eUx : {s : (E n).Slot // dist ((E n).point s) x.val < ρ} ≃
+          Σ q : hfinUx.toFinset, Fin ((E n).mult q.val) :=
+        { toFun := fun s ↦ ⟨⟨s.val.1, hfinUx.mem_toFinset.mpr ⟨Fin.pos s.val.2, s.property⟩⟩,
+            s.val.2⟩
+          invFun := fun u ↦ ⟨⟨u.1.val, u.2⟩, (hfinUx.mem_toFinset.mp u.1.property).2⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
-      let instFUx : Fintype {s : (E n).Slot // dist ((E n).point s) x.1 < ρ} :=
+      let instFUx : Fintype {s : (E n).Slot // dist ((E n).point s) x.val < ρ} :=
         Fintype.ofEquiv _ eUx.symm
       have hcard_eq : @Fintype.card _ instFUx =
-          Fintype.card {u : DLim.Slot // DLim.point u = x.1} := by
-        rw [← Nat.card_eq_fintype_card, ← ballCount_eq_card_slots (E n) x.1 ρ (by linarith), hbc,
-          DLim.card_fiberSlot x.1, hDLim_mult x.1 hxlt]
+          Fintype.card {u : DLim.Slot // DLim.point u = x.val} := by
+        rw [← Nat.card_eq_fintype_card, ← ballCount_eq_card_slots (E n) x.val ρ (by linarith), hbc,
+          DLim.card_fiberSlot x.val, hDLim_mult x.val hxlt]
       exact @Fintype.equivOfCardEq _ _ instFUx _ hcard_eq
     have hbij_congr : ∀ (x₁ x₂ : F) (hx : x₁ = x₂)
-        (s₁ : {s : (E n).Slot // dist ((E n).point s) x₁.1 < ρ})
-        (s₂ : {s : (E n).Slot // dist ((E n).point s) x₂.1 < ρ}),
-        s₁.1 = s₂.1 → (hbij_x x₁ s₁).1 = (hbij_x x₂ s₂).1 := by
+        (s₁ : {s : (E n).Slot // dist ((E n).point s) x₁.val < ρ})
+        (s₂ : {s : (E n).Slot // dist ((E n).point s) x₂.val < ρ}),
+        s₁.val = s₂.val → (hbij_x x₁ s₁).val = (hbij_x x₂ s₂).val := by
       rintro x₁ _ rfl s₁ s₂ hs
       exact congrArg Subtype.val (congrArg (hbij_x x₁) (Subtype.ext hs))
     have hbij_symm_congr : ∀ (x₁ x₂ : F) (hx : x₁ = x₂)
-        (u₁ : {u : DLim.Slot // DLim.point u = x₁.1})
-        (u₂ : {u : DLim.Slot // DLim.point u = x₂.1}),
-        u₁.1 = u₂.1 → ((hbij_x x₁).symm u₁).1 = ((hbij_x x₂).symm u₂).1 := by
+        (u₁ : {u : DLim.Slot // DLim.point u = x₁.val})
+        (u₂ : {u : DLim.Slot // DLim.point u = x₂.val}),
+        u₁.val = u₂.val → ((hbij_x x₁).symm u₁).val = ((hbij_x x₂).symm u₂).val := by
       rintro x₁ _ rfl u₁ u₂ hu
       exact congrArg Subtype.val (congrArg (hbij_x x₁).symm (Subtype.ext hu))
     let pickF : ∀ s : (E n).Slot, (∃ x ∈ F, dist ((E n).point s) x < ρ) → F :=
       fun _ hs ↦ ⟨hs.choose, hs.choose_spec.1⟩
     have hpickF_dist : ∀ (s : (E n).Slot) (hs : ∃ x ∈ F, dist ((E n).point s) x < ρ),
-        dist ((E n).point s) (pickF s hs).1 < ρ := fun _ hs ↦ hs.choose_spec.2
+        dist ((E n).point s) (pickF s hs).val < ρ := fun _ hs ↦ hs.choose_spec.2
     have hpickF_eq : ∀ (s : (E n).Slot) (hs : ∃ x ∈ F, dist ((E n).point s) x < ρ)
-        (x : F), dist ((E n).point s) x.1 < ρ → pickF s hs = x :=
+        (x : F), dist ((E n).point s) x.val < ρ → pickF s hs = x :=
       fun s hs x hx ↦ hdisj (pickF s hs) x s (hpickF_dist s hs) hx
     let m_n : (E n).Slot ≃. DLim.Slot :=
       { toFun := fun s ↦
           if hs : ∃ x ∈ F, dist ((E n).point s) x < ρ then
-            some (hbij_x (pickF s hs) ⟨s, hpickF_dist s hs⟩).1
+            some (hbij_x (pickF s hs) ⟨s, hpickF_dist s hs⟩).val
           else none
         invFun := fun u ↦
           if hu : DLim.point u ∈ F then
-            some ((hbij_x ⟨DLim.point u, hu⟩).symm ⟨u, rfl⟩).1
+            some ((hbij_x ⟨DLim.point u, hu⟩).symm ⟨u, rfl⟩).val
           else none
         inv := fun s u ↦ by
           constructor
@@ -642,29 +651,29 @@ theorem exists_limit_of_cauchy (D : ℕ → LocallyFiniteDiagram) {δ : ℕ → 
             split_ifs at hb with hu
             simp only [Option.some.injEq] at hb
             have hsx : dist ((E n).point s) (DLim.point u) < ρ :=
-              hb ▸ ((hbij_x ⟨DLim.point u, hu⟩).symm ⟨u, rfl⟩).2
+              hb ▸ ((hbij_x ⟨DLim.point u, hu⟩).symm ⟨u, rfl⟩).property
             have hs : ∃ x' ∈ F, dist ((E n).point s) x' < ρ := ⟨DLim.point u, hu, hsx⟩
             rw [dite_eq_left hs]
             apply Option.some_inj.mpr
             calc
-              (hbij_x (pickF s hs) ⟨s, hpickF_dist s hs⟩).1
+              (hbij_x (pickF s hs) ⟨s, hpickF_dist s hs⟩).val
                 = (hbij_x ⟨DLim.point u, hu⟩
-                    ((hbij_x ⟨DLim.point u, hu⟩).symm ⟨u, rfl⟩)).1 :=
+                    ((hbij_x ⟨DLim.point u, hu⟩).symm ⟨u, rfl⟩)).val :=
                   hbij_congr (pickF s hs) ⟨DLim.point u, hu⟩
                     (hpickF_eq s hs ⟨DLim.point u, hu⟩ hsx) _ _ hb.symm
               _ = u := congrArg Subtype.val ((hbij_x ⟨DLim.point u, hu⟩).apply_symm_apply ⟨u, rfl⟩)
           · intro hf
             split_ifs at hf with hs
             simp only [Option.some.injEq] at hf
-            have hu_eq : DLim.point u = (pickF s hs).1 :=
-              hf ▸ (hbij_x (pickF s hs) ⟨s, hpickF_dist s hs⟩).2
-            have hu : DLim.point u ∈ F := hu_eq ▸ (pickF s hs).2
+            have hu_eq : DLim.point u = (pickF s hs).val :=
+              hf ▸ (hbij_x (pickF s hs) ⟨s, hpickF_dist s hs⟩).property
+            have hu : DLim.point u ∈ F := hu_eq ▸ (pickF s hs).property
             rw [dite_eq_left hu]
             apply Option.some_inj.mpr
             calc
-              ((hbij_x ⟨DLim.point u, hu⟩).symm ⟨u, rfl⟩).1
+              ((hbij_x ⟨DLim.point u, hu⟩).symm ⟨u, rfl⟩).val
                 = ((hbij_x (pickF s hs)).symm
-                    (hbij_x (pickF s hs) ⟨s, hpickF_dist s hs⟩)).1 :=
+                    (hbij_x (pickF s hs) ⟨s, hpickF_dist s hs⟩)).val :=
                   hbij_symm_congr ⟨DLim.point u, hu⟩ (pickF s hs)
                     (Subtype.ext hu_eq) _ _ hf.symm
               _ = s := congrArg Subtype.val
@@ -673,16 +682,16 @@ theorem exists_limit_of_cauchy (D : ℕ → LocallyFiniteDiagram) {δ : ℕ → 
       refine ⟨by linarith [hε_pos m], m_n, ?_, ?_, ?_⟩
       · intro s u hsu
         change (if hs : ∃ x ∈ F, dist ((E n).point s) x < ρ then
-          some (hbij_x (pickF s hs) ⟨s, hpickF_dist s hs⟩).1 else none) = some u at hsu
+          some (hbij_x (pickF s hs) ⟨s, hpickF_dist s hs⟩).val else none) = some u at hsu
         split_ifs at hsu with hs
         simp only [Option.some.injEq] at hsu
-        have hu_pt : DLim.point u = (pickF s hs).1 :=
-          hsu ▸ (hbij_x (pickF s hs) ⟨s, hpickF_dist s hs⟩).2
+        have hu_pt : DLim.point u = (pickF s hs).val :=
+          hsu ▸ (hbij_x (pickF s hs) ⟨s, hpickF_dist s hs⟩).property
         rw [hu_pt]
         linarith [hpickF_dist s hs, hε_pos m]
       · intro s hs_none
         change (if hs : ∃ x ∈ F, dist ((E n).point s) x < ρ then
-          some (hbij_x (pickF s hs) ⟨s, hpickF_dist s hs⟩).1 else none) = none at hs_none
+          some (hbij_x (pickF s hs) ⟨s, hpickF_dist s hs⟩).val else none) = none at hs_none
         split_ifs at hs_none with hs
         by_contra hgt
         push Not at hgt
@@ -690,7 +699,7 @@ theorem exists_limit_of_cauchy (D : ℕ → LocallyFiniteDiagram) {δ : ℕ → 
         exact hs ⟨x, hxF, hsx⟩
       · intro u hu_none
         change (if hu : DLim.point u ∈ F then
-          some ((hbij_x ⟨DLim.point u, hu⟩).symm ⟨u, rfl⟩).1 else none) = none at hu_none
+          some ((hbij_x ⟨DLim.point u, hu⟩).symm ⟨u, rfl⟩).val else none) = none at hu_none
         split_ifs at hu_none with hu
         by_contra hgt
         push Not at hgt

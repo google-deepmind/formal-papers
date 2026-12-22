@@ -35,6 +35,12 @@ completion of the square without eigenvector or resolvent correctors:
   `TauCeti.Manifold.courantFischer_sphereBlock_firstOrder_approx`.
 * `TauCeti.Manifold.threeDiagForm`, `TauCeti.Manifold.unitThreeForm`,
   `TauCeti.Manifold.witness_courantFischer_block_firstOrder_approx`.
+
+## References
+
+* Anandateertha Mangasuli, Aditya Tiwari, *On the eigenvalues of the Laplacian on ellipsoids
+  obtained as perturbation of unit sphere*, arXiv:2201.07015 (2022) (source licensed under CC0
+  1.0).
 -/
 
 public section
@@ -81,10 +87,10 @@ theorem dipoleBlockOffset_eq : dipoleBlockOffset = 4 := by
   norm_num [dipoleBlockOffset, blockOffset_two_mul_add_one]
 
 private def sigmaSuccEquiv (d : ℕ → ℕ) (l : ℕ) :
-    ((r : Fin (l + 1)) × Fin (d r.1)) ≃ ((r : Fin l) × Fin (d r.1)) ⊕ Fin (d l) where
-  toFun p := if hr : p.1.1 < l then Sum.inl ⟨⟨p.1.1, hr⟩, p.2⟩
-    else Sum.inr (Fin.cast (congrArg d (by omega : p.1.1 = l)) p.2)
-  invFun | Sum.inl ⟨r, s⟩ => ⟨⟨r.1, Nat.lt_succ_of_lt r.2⟩, s⟩
+    ((r : Fin (l + 1)) × Fin (d r.val)) ≃ ((r : Fin l) × Fin (d r.val)) ⊕ Fin (d l) where
+  toFun p := if hr : p.1.val < l then Sum.inl ⟨⟨p.1.val, hr⟩, p.2⟩
+    else Sum.inr (Fin.cast (congrArg d (by omega : p.1.val = l)) p.2)
+  invFun | Sum.inl ⟨r, s⟩ => ⟨⟨r.val, Nat.lt_succ_of_lt r.isLt⟩, s⟩
          | Sum.inr s => ⟨⟨l, Nat.lt_succ_self l⟩, s⟩
   left_inv := by
     rintro ⟨⟨rv, rlt⟩, s⟩
@@ -100,7 +106,7 @@ private def sigmaSuccEquiv (d : ℕ → ℕ) (l : ℕ) :
     · simp only [Nat.lt_irrefl l, ↓reduceDIte, Fin.cast_refl, id_eq]
 
 private def blockSigmaEquiv (d : ℕ → ℕ) :
-    (l : ℕ) → ((r : Fin l) × Fin (d r.1)) ≃ Fin (blockOffset d l)
+    (l : ℕ) → ((r : Fin l) × Fin (d r.val)) ≃ Fin (blockOffset d l)
   | 0 => { toFun := fun p ↦ Fin.elim0 p.1,
            invFun := fun q ↦ Fin.elim0 (Fin.cast (blockOffset_zero d) q),
            left_inv := fun p ↦ Fin.elim0 p.1,
@@ -187,8 +193,8 @@ private theorem lam₀_mono_of_le_succ {L : ℕ} {lam₀ : ℕ → ℝ}
   · exact le_rfl
   · exact (lam₀_strictMono_of_le_succ hlam₀ hlt hm).le
 
-private theorem sigma_fin_eq_iff {d : ℕ → ℕ} {n : ℕ} (p q : (r : Fin n) × Fin (d r.1)) :
-    p = q ↔ p.1.1 = q.1.1 ∧ p.2.1 = q.2.1 := by
+private theorem sigma_fin_eq_iff {d : ℕ → ℕ} {n : ℕ} (p q : (r : Fin n) × Fin (d r.val)) :
+    p = q ↔ p.1.val = q.1.val ∧ p.2.val = q.2.val := by
   rcases p with ⟨⟨r₁, _⟩, ⟨s₁, _⟩⟩
   rcases q with ⟨⟨r₂, _⟩, ⟨s₂, _⟩⟩
   refine ⟨fun h ↦ h ▸ ⟨rfl, rfl⟩, fun ⟨hr, hs⟩ ↦ ?_⟩
@@ -205,27 +211,28 @@ theorem tail_gap_of_ortho_le {X : Type*} [AddCommGroup X] [Module ℝ X]
     (hM₀_pos : M₀.IsPosDefOn U) (hlam₀ : ∀ l ≤ L, 0 ≤ lam₀ l ∧ lam₀ l < lam₀ (l + 1))
     (hb_mem : ∀ l ≤ L, ∀ j : Fin (d l), b l j ∈ U)
     (hM₀_ortho : ∀ l₁ ≤ L, ∀ l₂ ≤ L, ∀ (j₁ : Fin (d l₁)) (j₂ : Fin (d l₂)),
-      M₀ (b l₁ j₁) (b l₂ j₂) = if l₁ = l₂ ∧ j₁.1 = j₂.1 then 1 else 0)
+      M₀ (b l₁ j₁) (b l₂ j₂) = if l₁ = l₂ ∧ j₁.val = j₂.val then 1 else 0)
     (hD₀_eig : ∀ l ≤ L, ∀ j : Fin (d l), ∀ v ∈ U, D₀ (b l j) v = lam₀ l * M₀ (b l j) v)
     (htail : ∀ z ∈ U, (∀ l ≤ L, ∀ j : Fin (d l), M₀ (b l j) z = 0) →
       lam₀ (L + 1) * M₀ z z ≤ D₀ z z)
     {l : ℕ} (hl : l ≤ L) {z : X} (hz : z ∈ U)
     (horth : ∀ r ≤ l, ∀ j : Fin (d r), M₀ (b r j) z = 0) : lam₀ (l + 1) * M₀ z z ≤ D₀ z z := by
-  let coeff : ((r : Fin (L + 1)) × Fin (d r.1)) → ℝ :=
-    fun p ↦ if l < p.1.1 then M₀ (b p.1.1 p.2) z else 0
-  let w : X := ∑ p : (r : Fin (L + 1)) × Fin (d r.1), coeff p • b p.1.1 p.2
+  let coeff : ((r : Fin (L + 1)) × Fin (d r.val)) → ℝ :=
+    fun p ↦ if l < p.1.val then M₀ (b p.1.val p.2) z else 0
+  let w : X := ∑ p : (r : Fin (L + 1)) × Fin (d r.val), coeff p • b p.1.val p.2
   let zt : X := z - w
   have hw_mem : w ∈ U := Submodule.sum_mem U fun p _ ↦
-    U.smul_mem (coeff p) (hb_mem p.1.1 (Nat.lt_succ_iff.mp p.1.2) p.2)
+    U.smul_mem (coeff p) (hb_mem p.1.val (Nat.lt_succ_iff.mp p.1.isLt) p.2)
   have hzt_mem : zt ∈ U := U.sub_mem hz hw_mem
-  have hp_ortho : ∀ p q : (r : Fin (L + 1)) × Fin (d r.1),
-      M₀ (b p.1.1 p.2) (b q.1.1 q.2) = if p = q then 1 else 0 := fun p q ↦ by
-    rw [hM₀_ortho p.1.1 (Nat.lt_succ_iff.mp p.1.2) q.1.1 (Nat.lt_succ_iff.mp q.1.2) p.2 q.2]
+  have hp_ortho : ∀ p q : (r : Fin (L + 1)) × Fin (d r.val),
+      M₀ (b p.1.val p.2) (b q.1.val q.2) = if p = q then 1 else 0 := fun p q ↦ by
+    rw [hM₀_ortho p.1.val (Nat.lt_succ_iff.mp p.1.isLt) q.1.val
+        (Nat.lt_succ_iff.mp q.1.isLt) p.2 q.2]
     simp only [← sigma_fin_eq_iff p q]
   have hzt_orth : ∀ r₀ ≤ L, ∀ j₀ : Fin (d r₀), M₀ (b r₀ j₀) zt = 0 := fun r₀ hr₀ j₀ ↦ by
-    let p₀ : (r : Fin (L + 1)) × Fin (d r.1) := ⟨⟨r₀, Nat.lt_succ_of_le hr₀⟩, j₀⟩
+    let p₀ : (r : Fin (L + 1)) × Fin (d r.val) := ⟨⟨r₀, Nat.lt_succ_of_le hr₀⟩, j₀⟩
     have hw_eval : M₀ (b r₀ j₀) w = coeff p₀ := by
-      change M₀ (b p₀.1.1 p₀.2) (∑ p, coeff p • b p.1.1 p.2) = coeff p₀
+      change M₀ (b p₀.1.val p₀.2) (∑ p, coeff p • b p.1.val p.2) = coeff p₀
       simp only [map_sum, map_smul, smul_eq_mul, hp_ortho p₀]
       simp [mul_ite]
     change M₀ (b r₀ j₀) (z - w) = 0
@@ -234,20 +241,20 @@ theorem tail_gap_of_ortho_le {X : Type*} [AddCommGroup X] [Module ℝ X]
     split_ifs with hlt
     · ring
     · rw [horth r₀ (by omega) j₀, sub_zero]
-  have hM_w_zt : M₀ w zt = 0 := bilin_sum_left_eq_zero M₀ (fun p ↦ b p.1.1 p.2) coeff fun p ↦
-    hzt_orth p.1.1 (Nat.lt_succ_iff.mp p.1.2) p.2
-  have hD_w_zt : D₀ w zt = 0 := bilin_sum_left_eq_zero D₀ (fun p ↦ b p.1.1 p.2) coeff fun p ↦ by
-    rw [hD₀_eig p.1.1 (Nat.lt_succ_iff.mp p.1.2) p.2 zt hzt_mem,
-      hzt_orth p.1.1 (Nat.lt_succ_iff.mp p.1.2) p.2, mul_zero]
-  obtain ⟨hMw, hDw⟩ := eig_sum_smul_eq (fun p : (r : Fin (L + 1)) × Fin (d r.1) ↦ b p.1.1 p.2)
-    (fun p ↦ lam₀ p.1.1) (fun p ↦ hb_mem p.1.1 (Nat.lt_succ_iff.mp p.1.2) p.2) hp_ortho
-    (fun p v hv ↦ hD₀_eig p.1.1 (Nat.lt_succ_iff.mp p.1.2) p.2 v hv) coeff
+  have hM_w_zt : M₀ w zt = 0 := bilin_sum_left_eq_zero M₀ (fun p ↦ b p.1.val p.2) coeff fun p ↦
+    hzt_orth p.1.val (Nat.lt_succ_iff.mp p.1.isLt) p.2
+  have hD_w_zt : D₀ w zt = 0 := bilin_sum_left_eq_zero D₀ (fun p ↦ b p.1.val p.2) coeff fun p ↦ by
+    rw [hD₀_eig p.1.val (Nat.lt_succ_iff.mp p.1.isLt) p.2 zt hzt_mem,
+      hzt_orth p.1.val (Nat.lt_succ_iff.mp p.1.isLt) p.2, mul_zero]
+  obtain ⟨hMw, hDw⟩ := eig_sum_smul_eq (fun p : (r : Fin (L + 1)) × Fin (d r.val) ↦ b p.1.val p.2)
+    (fun p ↦ lam₀ p.1.val) (fun p ↦ hb_mem p.1.val (Nat.lt_succ_iff.mp p.1.isLt) p.2) hp_ortho
+    (fun p v hv ↦ hD₀_eig p.1.val (Nat.lt_succ_iff.mp p.1.isLt) p.2 v hv) coeff
   have hw_gap : lam₀ (l + 1) * M₀ w w ≤ D₀ w w := by
     rw [hMw, hDw, Finset.mul_sum]
     refine Finset.sum_le_sum fun p _ ↦ ?_
-    by_cases hlt : l < p.1.1
+    by_cases hlt : l < p.1.val
     · exact mul_le_mul_of_nonneg_right
-        (lam₀_mono_of_le_succ hlam₀ (Nat.succ_le_of_lt hlt) (Nat.le_of_lt p.1.2))
+        (lam₀_mono_of_le_succ hlam₀ (Nat.succ_le_of_lt hlt) (Nat.le_of_lt p.1.isLt))
         (sq_nonneg (coeff p))
     · simp [coeff, hlt]
   have hzt_gap : lam₀ (l + 1) * M₀ zt zt ≤ D₀ zt zt :=
@@ -275,7 +282,7 @@ private theorem shift_abs_bound {X : Type*} [AddCommGroup X] [Module ℝ X]
     (hlam₀ : ∀ l ≤ L, 0 ≤ lam₀ l ∧ lam₀ l < lam₀ (l + 1))
     (hb_mem : ∀ l ≤ L, ∀ j : Fin (d l), b l j ∈ U)
     (hM₀_ortho : ∀ l₁ ≤ L, ∀ l₂ ≤ L, ∀ (j₁ : Fin (d l₁)) (j₂ : Fin (d l₂)),
-      M₀ (b l₁ j₁) (b l₂ j₂) = if l₁ = l₂ ∧ j₁.1 = j₂.1 then 1 else 0)
+      M₀ (b l₁ j₁) (b l₂ j₂) = if l₁ = l₂ ∧ j₁.val = j₂.val then 1 else 0)
     (hD₀_eig : ∀ l ≤ L, ∀ j : Fin (d l), ∀ v ∈ U, D₀ (b l j) v = lam₀ l * M₀ (b l j) v)
     (hD₁_diag : ∀ l ≤ L, ∀ i j : Fin (d l),
       D₁ (b l i) (b l j) - lam₀ l * M₁ (b l i) (b l j) = if i = j then μ l i else 0)
@@ -351,7 +358,7 @@ variable {X : Type*} [AddCommGroup X] [Module ℝ X]
   (hlam₀ : ∀ l ≤ L, 0 ≤ lam₀ l ∧ lam₀ l < lam₀ (l + 1))
   (hb_mem : ∀ l ≤ L, ∀ j : Fin (d l), b l j ∈ U) (hμ_mono : ∀ l ≤ L, Monotone (μ l))
   (hM₀_ortho : ∀ l₁ ≤ L, ∀ l₂ ≤ L, ∀ (j₁ : Fin (d l₁)) (j₂ : Fin (d l₂)),
-    M₀ (b l₁ j₁) (b l₂ j₂) = if l₁ = l₂ ∧ j₁.1 = j₂.1 then 1 else 0)
+    M₀ (b l₁ j₁) (b l₂ j₂) = if l₁ = l₂ ∧ j₁.val = j₂.val then 1 else 0)
   (hD₀_eig : ∀ l ≤ L, ∀ j : Fin (d l), ∀ v ∈ U, D₀ (b l j) v = lam₀ l * M₀ (b l j) v)
   (hD₁_diag : ∀ l ≤ L, ∀ i j : Fin (d l),
     D₁ (b l i) (b l j) - lam₀ l * M₁ (b l i) (b l j) = if i = j then μ l i else 0)
@@ -372,36 +379,38 @@ private theorem block_upper_rayleigh {Dε Mε : BilinForm ℝ X} {ε Λ_max γ_m
     (hM_rem_ε : ∀ u ∈ U, |Mε u u - (M₀ u u + ε * M₁ u u)| ≤ C₀ * ε ^ 2 * M₀ u u)
     (hD_rem_ε : ∀ u ∈ U, |Dε u u - (D₀ u u + ε * D₁ u u)| ≤ C₀ * ε ^ 2 * D₀ u u)
     {l : ℕ} (hl : l ≤ L) (hlam_l_le : lam₀ l ≤ Λ_max) (j : Fin (d l)) (hμ_bound : |μ l j| ≤ M_μ) :
-    (Dε.courantFischerSet Mε U (blockOffset d l + j.1)).Nonempty ∧
-      Dε.courantFischer Mε U (blockOffset d l + j.1) ≤ lam₀ l + μ l j * ε + K * ε ^ 2 := by
-  set k : ℕ := blockOffset d l + j.1
+    (Dε.courantFischerSet Mε U (blockOffset d l + j.val)).Nonempty ∧
+      Dε.courantFischer Mε U (blockOffset d l + j.val) ≤ lam₀ l + μ l j * ε + K * ε ^ 2 := by
+  set k : ℕ := blockOffset d l + j.val
   have hlam_l_nn : 0 ≤ lam₀ l := (hlam₀ l hl).1
-  let eUpIdx : (((r : Fin l) × Fin (d r.1)) ⊕ Fin (j.1 + 1)) ≃ Fin (k + 1) :=
-    (Equiv.sumCongr (blockSigmaEquiv d l) (Equiv.refl (Fin (j.1 + 1)))).trans
-      (finSumFinEquiv.trans (finCongr (Nat.add_assoc (blockOffset d l) j.1 1).symm))
-  let rawUp : (((r : Fin l) × Fin (d r.1)) ⊕ Fin (j.1 + 1)) → X
-    | Sum.inl p => b p.1.1 p.2
-    | Sum.inr t => b l ⟨t.1, Nat.lt_of_lt_of_le t.2 j.2⟩
+  let eUpIdx : (((r : Fin l) × Fin (d r.val)) ⊕ Fin (j.val + 1)) ≃ Fin (k + 1) :=
+    (Equiv.sumCongr (blockSigmaEquiv d l) (Equiv.refl (Fin (j.val + 1)))).trans
+      (finSumFinEquiv.trans (finCongr (Nat.add_assoc (blockOffset d l) j.val 1).symm))
+  let rawUp : (((r : Fin l) × Fin (d r.val)) ⊕ Fin (j.val + 1)) → X
+    | Sum.inl p => b p.1.val p.2
+    | Sum.inr t => b l ⟨t.val, Nat.lt_of_lt_of_le t.isLt j.isLt⟩
   let eUp : Fin (k + 1) → X := fun p ↦ rawUp (eUpIdx.symm p)
   have hraw_mem : ∀ q, rawUp q ∈ U := by
     rintro (p | t)
-    · exact hb_mem p.1.1 (p.1.2.le.trans hl) p.2
-    · exact hb_mem l hl ⟨t.1, Nat.lt_of_lt_of_le t.2 j.2⟩
-  have hp_ortho : ∀ p₁ p₂ : (r : Fin l) × Fin (d r.1),
-      M₀ (b p₁.1.1 p₁.2) (b p₂.1.1 p₂.2) = if p₁ = p₂ then 1 else 0 := fun p₁ p₂ ↦ by
-    rw [hM₀_ortho p₁.1.1 (p₁.1.2.le.trans hl) p₂.1.1 (p₂.1.2.le.trans hl) p₁.2 p₂.2]
+    · exact hb_mem p.1.val (p.1.isLt.le.trans hl) p.2
+    · exact hb_mem l hl ⟨t.val, Nat.lt_of_lt_of_le t.isLt j.isLt⟩
+  have hp_ortho : ∀ p₁ p₂ : (r : Fin l) × Fin (d r.val),
+      M₀ (b p₁.1.val p₁.2) (b p₂.1.val p₂.2) = if p₁ = p₂ then 1 else 0 := fun p₁ p₂ ↦ by
+    rw [hM₀_ortho p₁.1.val (p₁.1.isLt.le.trans hl) p₂.1.val (p₂.1.isLt.le.trans hl) p₁.2 p₂.2]
     simp only [← sigma_fin_eq_iff p₁ p₂]
-  have ht_ortho : ∀ t₁ t₂ : Fin (j.1 + 1), M₀ (b l ⟨t₁.1, Nat.lt_of_lt_of_le t₁.2 j.2⟩)
-      (b l ⟨t₂.1, Nat.lt_of_lt_of_le t₂.2 j.2⟩) = if t₁ = t₂ then 1 else 0 := fun t₁ t₂ ↦ by
-    simpa [Fin.ext_iff] using hM₀_ortho l hl l hl ⟨t₁.1, Nat.lt_of_lt_of_le t₁.2 j.2⟩
-      ⟨t₂.1, Nat.lt_of_lt_of_le t₂.2 j.2⟩
+  have ht_ortho : ∀ t₁ t₂ : Fin (j.val + 1), M₀ (b l ⟨t₁.val, Nat.lt_of_lt_of_le t₁.isLt j.isLt⟩)
+      (b l ⟨t₂.val, Nat.lt_of_lt_of_le t₂.isLt j.isLt⟩) = if t₁ = t₂ then 1 else 0 := fun t₁ t₂ ↦ by
+    simpa [Fin.ext_iff] using hM₀_ortho l hl l hl ⟨t₁.val, Nat.lt_of_lt_of_le t₁.isLt j.isLt⟩
+      ⟨t₂.val, Nat.lt_of_lt_of_le t₂.isLt j.isLt⟩
   have hraw_ortho : ∀ q₁ q₂, M₀ (rawUp q₁) (rawUp q₂) = if q₁ = q₂ then 1 else 0 := by
     rintro (p₁ | t₁) (p₂ | t₂)
     · simpa [rawUp] using hp_ortho p₁ p₂
-    · simpa [rawUp, ne_of_lt p₁.1.2] using
-        hM₀_ortho p₁.1.1 (p₁.1.2.le.trans hl) l hl p₁.2 ⟨t₂.1, Nat.lt_of_lt_of_le t₂.2 j.2⟩
-    · simpa [rawUp, ne_of_gt p₂.1.2] using
-        hM₀_ortho l hl p₂.1.1 (p₂.1.2.le.trans hl) ⟨t₁.1, Nat.lt_of_lt_of_le t₁.2 j.2⟩ p₂.2
+    · simpa [rawUp, ne_of_lt p₁.1.isLt] using
+        hM₀_ortho p₁.1.val (p₁.1.isLt.le.trans hl) l hl p₁.2 ⟨t₂.val, Nat.lt_of_lt_of_le t₂.isLt
+            j.isLt⟩
+    · simpa [rawUp, ne_of_gt p₂.1.isLt] using
+        hM₀_ortho l hl p₂.1.val
+            (p₂.1.isLt.le.trans hl) ⟨t₁.val, Nat.lt_of_lt_of_le t₁.isLt j.isLt⟩ p₂.2
     · simpa [rawUp] using ht_ortho t₁ t₂
   have heUp_ortho : ∀ p₁ p₂ : Fin (k + 1),
       M₀ (eUp p₁) (eUp p₂) = if p₁ = p₂ then 1 else 0 := fun p₁ p₂ ↦ by
@@ -421,38 +430,40 @@ private theorem block_upper_rayleigh {Dε Mε : BilinForm ℝ X} {ε Λ_max γ_m
     hcf_bdd fun u huW ↦ ?_⟩
   have huU : u ∈ U := hW_up_U huW
   obtain ⟨c, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun ℝ).mp huW
-  let c_lo : ((r : Fin l) × Fin (d r.1)) → ℝ := fun p ↦ c (eUpIdx (Sum.inl p))
-  let c_hi : Fin (j.1 + 1) → ℝ := fun t ↦ c (eUpIdx (Sum.inr t))
-  let x : X := ∑ p : (r : Fin l) × Fin (d r.1), c_lo p • b p.1.1 p.2
-  let y : X := ∑ t : Fin (j.1 + 1), c_hi t • b l ⟨t.1, Nat.lt_of_lt_of_le t.2 j.2⟩
+  let c_lo : ((r : Fin l) × Fin (d r.val)) → ℝ := fun p ↦ c (eUpIdx (Sum.inl p))
+  let c_hi : Fin (j.val + 1) → ℝ := fun t ↦ c (eUpIdx (Sum.inr t))
+  let x : X := ∑ p : (r : Fin l) × Fin (d r.val), c_lo p • b p.1.val p.2
+  let y : X := ∑ t : Fin (j.val + 1), c_hi t • b l ⟨t.val, Nat.lt_of_lt_of_le t.isLt j.isLt⟩
   have hu_eq : (∑ p : Fin (k + 1), c p • eUp p) = x + y := by
     rw [Fintype.sum_equiv eUpIdx.symm (fun p : Fin (k + 1) ↦ c p • rawUp (eUpIdx.symm p))
       (fun q ↦ c (eUpIdx q) • rawUp q) (fun p ↦ by simp), Fintype.sum_sum_type]
   have hxU : x ∈ U :=
-    Submodule.sum_mem U fun p _ ↦ U.smul_mem (c_lo p) (hb_mem p.1.1 (p.1.2.le.trans hl) p.2)
+    Submodule.sum_mem U fun p _ ↦ U.smul_mem (c_lo p) (hb_mem p.1.val (p.1.isLt.le.trans hl) p.2)
   have hyU : y ∈ U := Submodule.sum_mem U fun t _ ↦
-    U.smul_mem (c_hi t) (hb_mem l hl ⟨t.1, Nat.lt_of_lt_of_le t.2 j.2⟩)
-  have hpy_zero : ∀ p : (r : Fin l) × Fin (d r.1), M₀ (b p.1.1 p.2) y = 0 := fun p ↦
-    bilin_sum_right_eq_zero M₀ (fun t : Fin (j.1 + 1) ↦ b l ⟨t.1, Nat.lt_of_lt_of_le t.2 j.2⟩)
+    U.smul_mem (c_hi t) (hb_mem l hl ⟨t.val, Nat.lt_of_lt_of_le t.isLt j.isLt⟩)
+  have hpy_zero : ∀ p : (r : Fin l) × Fin (d r.val), M₀ (b p.1.val p.2) y = 0 := fun p ↦
+    bilin_sum_right_eq_zero M₀ (fun t : Fin (j.val +
+        1) ↦ b l ⟨t.val, Nat.lt_of_lt_of_le t.isLt j.isLt⟩)
       c_hi fun t ↦ by
-        simpa [ne_of_lt p.1.2] using
-          hM₀_ortho p.1.1 (p.1.2.le.trans hl) l hl p.2 ⟨t.1, Nat.lt_of_lt_of_le t.2 j.2⟩
-  have hM_xy : M₀ x y = 0 := bilin_sum_left_eq_zero M₀ (fun p ↦ b p.1.1 p.2) c_lo hpy_zero
-  have hD_xy : D₀ x y = 0 := bilin_sum_left_eq_zero D₀ (fun p ↦ b p.1.1 p.2) c_lo fun p ↦ by
-    rw [hD₀_eig p.1.1 (p.1.2.le.trans hl) p.2 y hyU, hpy_zero p, mul_zero]
-  obtain ⟨hM_xx, hD_xx⟩ := eig_sum_smul_eq (fun p : (r : Fin l) × Fin (d r.1) ↦ b p.1.1 p.2)
-    (fun p ↦ lam₀ p.1.1) (fun p ↦ hb_mem p.1.1 (p.1.2.le.trans hl) p.2) hp_ortho
-    (fun p v hv ↦ hD₀_eig p.1.1 (p.1.2.le.trans hl) p.2 v hv) c_lo
+        simpa [ne_of_lt p.1.isLt] using
+          hM₀_ortho p.1.val (p.1.isLt.le.trans hl) l hl p.2 ⟨t.val, Nat.lt_of_lt_of_le t.isLt
+              j.isLt⟩
+  have hM_xy : M₀ x y = 0 := bilin_sum_left_eq_zero M₀ (fun p ↦ b p.1.val p.2) c_lo hpy_zero
+  have hD_xy : D₀ x y = 0 := bilin_sum_left_eq_zero D₀ (fun p ↦ b p.1.val p.2) c_lo fun p ↦ by
+    rw [hD₀_eig p.1.val (p.1.isLt.le.trans hl) p.2 y hyU, hpy_zero p, mul_zero]
+  obtain ⟨hM_xx, hD_xx⟩ := eig_sum_smul_eq (fun p : (r : Fin l) × Fin (d r.val) ↦ b p.1.val p.2)
+    (fun p ↦ lam₀ p.1.val) (fun p ↦ hb_mem p.1.val (p.1.isLt.le.trans hl) p.2) hp_ortho
+    (fun p v hv ↦ hD₀_eig p.1.val (p.1.isLt.le.trans hl) p.2 v hv) c_lo
   obtain ⟨hM_yy, hD_yy_sum⟩ := eig_sum_smul_eq
-    (fun t : Fin (j.1 + 1) ↦ b l ⟨t.1, Nat.lt_of_lt_of_le t.2 j.2⟩) (fun _ ↦ lam₀ l)
-    (fun t ↦ hb_mem l hl ⟨t.1, Nat.lt_of_lt_of_le t.2 j.2⟩) ht_ortho
-    (fun t v hv ↦ hD₀_eig l hl ⟨t.1, Nat.lt_of_lt_of_le t.2 j.2⟩ v hv) c_hi
+    (fun t : Fin (j.val + 1) ↦ b l ⟨t.val, Nat.lt_of_lt_of_le t.isLt j.isLt⟩) (fun _ ↦ lam₀ l)
+    (fun t ↦ hb_mem l hl ⟨t.val, Nat.lt_of_lt_of_le t.isLt j.isLt⟩) ht_ortho
+    (fun t v hv ↦ hD₀_eig l hl ⟨t.val, Nat.lt_of_lt_of_le t.isLt j.isLt⟩ v hv) c_hi
   have hD_yy : D₀ y y = lam₀ l * M₀ y y := by rw [hD_yy_sum, hM_yy, Finset.mul_sum]
   have hD_xx_gap : D₀ x x ≤ (lam₀ l - γ_min) * M₀ x x := by
     rw [hD_xx, hM_xx, Finset.mul_sum]
     refine Finset.sum_le_sum fun p _ ↦ ?_
-    have hlt_l : p.1.1 < l := p.1.2
-    have h1 : lam₀ p.1.1 ≤ lam₀ (l - 1) := lam₀_mono_of_le_succ hlam₀ (by omega) (by omega)
+    have hlt_l : p.1.val < l := p.1.isLt
+    have h1 : lam₀ p.1.val ≤ lam₀ (l - 1) := lam₀_mono_of_le_succ hlam₀ (by omega) (by omega)
     have hg := hγ_le (l - 1) (by omega)
     rw [show l - 1 + 1 = l by omega] at hg
     exact mul_le_mul_of_nonneg_right (by linarith) (sq_nonneg (c_lo p))
@@ -463,18 +474,19 @@ private theorem block_upper_rayleigh {Dε Mε : BilinForm ℝ X} {ε Λ_max γ_m
   have hD_yy_le : D₀ y y ≤ Λ_max * M₀ y y :=
     hD_yy.trans_le (mul_le_mul_of_nonneg_right hlam_l_le hMy_nn)
   have hD₁_yy : D₁ y y - lam₀ l * M₁ y y ≤ μ l j * M₀ y y := by
-    have ht_Q : ∀ t₁ t₂ : Fin (j.1 + 1),
-        (D₁ - lam₀ l • M₁) (b l ⟨t₁.1, Nat.lt_of_lt_of_le t₁.2 j.2⟩)
-          (b l ⟨t₂.1, Nat.lt_of_lt_of_le t₂.2 j.2⟩) =
-        if t₁ = t₂ then μ l ⟨t₁.1, Nat.lt_of_lt_of_le t₁.2 j.2⟩ else 0 := fun t₁ t₂ ↦ by
+    have ht_Q : ∀ t₁ t₂ : Fin (j.val + 1),
+        (D₁ - lam₀ l • M₁) (b l ⟨t₁.val, Nat.lt_of_lt_of_le t₁.isLt j.isLt⟩)
+          (b l ⟨t₂.val, Nat.lt_of_lt_of_le t₂.isLt j.isLt⟩) =
+        if t₁ = t₂ then μ l ⟨t₁.val, Nat.lt_of_lt_of_le t₁.isLt j.isLt⟩ else 0 := fun t₁ t₂ ↦ by
       simpa [Fin.ext_iff] using
-        hD₁_diag l hl ⟨t₁.1, Nat.lt_of_lt_of_le t₁.2 j.2⟩ ⟨t₂.1, Nat.lt_of_lt_of_le t₂.2 j.2⟩
+        hD₁_diag l hl ⟨t₁.val, Nat.lt_of_lt_of_le t₁.isLt j.isLt⟩ ⟨t₂.val, Nat.lt_of_lt_of_le
+            t₂.isLt j.isLt⟩
     change (D₁ - lam₀ l • M₁) y y ≤ μ l j * M₀ y y
     rw [bilin_sum_smul_diag (D₁ - lam₀ l • M₁)
-      (fun t ↦ b l ⟨t.1, Nat.lt_of_lt_of_le t.2 j.2⟩)
-      (fun t ↦ μ l ⟨t.1, Nat.lt_of_lt_of_le t.2 j.2⟩) ht_Q c_hi, hM_yy, Finset.mul_sum]
+      (fun t ↦ b l ⟨t.val, Nat.lt_of_lt_of_le t.isLt j.isLt⟩)
+      (fun t ↦ μ l ⟨t.val, Nat.lt_of_lt_of_le t.isLt j.isLt⟩) ht_Q c_hi, hM_yy, Finset.mul_sum]
     exact Finset.sum_le_sum fun t _ ↦ mul_le_mul_of_nonneg_right
-      (hμ_mono l hl (Fin.mk_le_of_le_val (Nat.lt_succ_iff.mp t.2))) (sq_nonneg (c_hi t))
+      (hμ_mono l hl (Fin.mk_le_of_le_val (Nat.lt_succ_iff.mp t.isLt))) (sq_nonneg (c_hi t))
   rw [hu_eq] at huU ⊢
   have hM_uu : M₀ (x + y) (x + y) = M₀ x x + M₀ y y := symm_apply_add_of_ortho hM₀_symm hM_xy
   have hD_uu : D₀ (x + y) (x + y) = D₀ x x + D₀ y y := symm_apply_add_of_ortho hD₀_symm hD_xy
@@ -579,23 +591,23 @@ private theorem block_lower_rayleigh
     (hD_rem_ε : ∀ u ∈ U, |Dε u u - (D₀ u u + ε * D₁ u u)| ≤ C₀ * ε ^ 2 * D₀ u u)
     {l : ℕ} (hl : l ≤ L) (hlam_l_le : lam₀ l ≤ Λ_max) (hlam_l1_le : lam₀ (l + 1) ≤ Λ_max)
     (j : Fin (d l)) (hμ_bound : |μ l j| ≤ M_μ)
-    (hcf_ne : (Dε.courantFischerSet Mε U (blockOffset d l + j.1)).Nonempty) :
-    lam₀ l + μ l j * ε - K * ε ^ 2 ≤ Dε.courantFischer Mε U (blockOffset d l + j.1) := by
-  set k : ℕ := blockOffset d l + j.1
+    (hcf_ne : (Dε.courantFischerSet Mε U (blockOffset d l + j.val)).Nonempty) :
+    lam₀ l + μ l j * ε - K * ε ^ 2 ≤ Dε.courantFischer Mε U (blockOffset d l + j.val) := by
+  set k : ℕ := blockOffset d l + j.val
   have hlam_l_nn : 0 ≤ lam₀ l := (hlam₀ l hl).1
-  let eLoIdx : (((r : Fin l) × Fin (d r.1)) ⊕ Fin j.1) ≃ Fin k :=
-    (Equiv.sumCongr (blockSigmaEquiv d l) (Equiv.refl (Fin j.1))).trans finSumFinEquiv
-  let rawLo : (((r : Fin l) × Fin (d r.1)) ⊕ Fin j.1) → X
-    | Sum.inl p => b p.1.1 p.2
-    | Sum.inr t => b l ⟨t.1, Nat.lt_trans t.2 j.2⟩
+  let eLoIdx : (((r : Fin l) × Fin (d r.val)) ⊕ Fin j.val) ≃ Fin k :=
+    (Equiv.sumCongr (blockSigmaEquiv d l) (Equiv.refl (Fin j.val))).trans finSumFinEquiv
+  let rawLo : (((r : Fin l) × Fin (d r.val)) ⊕ Fin j.val) → X
+    | Sum.inl p => b p.1.val p.2
+    | Sum.inr t => b l ⟨t.val, Nat.lt_trans t.isLt j.isLt⟩
   let φLo : Fin k → X →ₗ[ℝ] ℝ := fun p ↦ M₀ (rawLo (eLoIdx.symm p))
   refine LinearMap.BilinForm.le_courantFischer_of_forall_ker_le hMε_pos hcf_ne φLo
     fun u huU hker ↦ ?_
-  have hker_lo : ∀ r : Fin l, ∀ s : Fin (d r.1), M₀ (b r.1 s) u = 0 := fun r s ↦ by
+  have hker_lo : ∀ r : Fin l, ∀ s : Fin (d r.val), M₀ (b r.val s) u = 0 := fun r s ↦ by
     simpa [φLo, rawLo] using hker (eLoIdx (Sum.inl ⟨r, s⟩))
-  have hker_mid : ∀ s : Fin (d l), s.1 < j.1 → M₀ (b l s) u = 0 := fun s hs ↦ by
-    simpa [φLo, rawLo] using hker (eLoIdx (Sum.inr ⟨s.1, hs⟩))
-  let cy : Fin (d l) → ℝ := fun s ↦ if j.1 ≤ s.1 then M₀ (b l s) u else 0
+  have hker_mid : ∀ s : Fin (d l), s.val < j.val → M₀ (b l s) u = 0 := fun s hs ↦ by
+    simpa [φLo, rawLo] using hker (eLoIdx (Sum.inr ⟨s.val, hs⟩))
+  let cy : Fin (d l) → ℝ := fun s ↦ if j.val ≤ s.val then M₀ (b l s) u else 0
   let y : X := ∑ s : Fin (d l), cy s • b l s
   let z : X := u - y
   have hyU : y ∈ U := Submodule.sum_mem U fun s _ ↦ U.smul_mem (cy s) (hb_mem l hl s)
@@ -636,7 +648,7 @@ private theorem block_lower_rayleigh
     rw [bilin_sum_smul_diag (D₁ - lam₀ l • M₁) (b l) (μ l) (hD₁_diag l hl) cy, hM_yy,
       Finset.mul_sum]
     refine Finset.sum_le_sum fun s _ ↦ ?_
-    by_cases hjs : j.1 ≤ s.1
+    by_cases hjs : j.val ≤ s.val
     · exact mul_le_mul_of_nonneg_right (hμ_mono l hl (Fin.mk_le_of_le_val hjs)) (sq_nonneg (cy s))
     · have hc0 : cy s = 0 := by simp only [cy, hjs, ↓reduceIte]
       rw [hc0]
@@ -756,7 +768,7 @@ theorem courantFischer_block_firstOrder_approx {X : Type*} [AddCommGroup X] [Mod
     (hlam₀ : ∀ l ≤ L, 0 ≤ lam₀ l ∧ lam₀ l < lam₀ (l + 1))
     (hb_mem : ∀ l ≤ L, ∀ j : Fin (d l), b l j ∈ U) (hμ_mono : ∀ l ≤ L, Monotone (μ l))
     (hM₀_ortho : ∀ l₁ ≤ L, ∀ l₂ ≤ L, ∀ (j₁ : Fin (d l₁)) (j₂ : Fin (d l₂)),
-      M₀ (b l₁ j₁) (b l₂ j₂) = if l₁ = l₂ ∧ j₁.1 = j₂.1 then 1 else 0)
+      M₀ (b l₁ j₁) (b l₂ j₂) = if l₁ = l₂ ∧ j₁.val = j₂.val then 1 else 0)
     (hD₀_eig : ∀ l ≤ L, ∀ j : Fin (d l), ∀ v ∈ U, D₀ (b l j) v = lam₀ l * M₀ (b l j) v)
     (hD₁_diag : ∀ l ≤ L, ∀ i j : Fin (d l),
       D₁ (b l i) (b l j) - lam₀ l * M₁ (b l i) (b l j) = if i = j then μ l i else 0)
@@ -771,7 +783,7 @@ theorem courantFischer_block_firstOrder_approx {X : Type*} [AddCommGroup X] [Mod
     (hD₁_cs : ∀ u ∈ U, ∀ v ∈ U, |D₁ u v| ≤ C₀ * Real.sqrt (D₀ u u) * Real.sqrt (D₀ v v)) :
     ∃ ε₀ ∈ Set.Ioc 0 ε₁, ∃ K > 0, ∀ ε ∈ Set.Ioo 0 ε₀,
       (∀ l ≤ L, ∀ j : Fin (d l),
-        |(D_ε ε).courantFischer (M_ε ε) U (blockOffset d l + j.1) -
+        |(D_ε ε).courantFischer (M_ε ε) U (blockOffset d l + j.val) -
           (lam₀ l + μ l j * ε)| ≤ K * ε ^ 2) ∧
       (∀ i : ℕ, blockOffset d (L + 1) ≤ i → (D₀.courantFischerSet M₀ U i).Nonempty →
         lam₀ (L + 1) - K * ε ≤ (D_ε ε).courantFischer (M_ε ε) U i) := by
@@ -878,16 +890,16 @@ theorem courantFischer_block_firstOrder_approx {X : Type*} [AddCommGroup X] [Mod
     have hne_ε : ((D_ε ε).courantFischerSet (M_ε ε) U i).Nonempty :=
       ⟨(D_ε ε).subspaceRayleighSup (M_ε ε) W, W, ⟨hWU, hFin, hDim⟩, rfl⟩
     let eAll : Fin (blockOffset d (L + 1)) → X := fun p ↦
-      b ((blockSigmaEquiv d (L + 1)).symm p).1.1 ((blockSigmaEquiv d (L + 1)).symm p).2
+      b ((blockSigmaEquiv d (L + 1)).symm p).1.val ((blockSigmaEquiv d (L + 1)).symm p).2
     let φTail : Fin i → X →ₗ[ℝ] ℝ := fun p ↦
-      if hp : p.1 < blockOffset d (L + 1) then M₀ (eAll ⟨p.1, hp⟩) else 0
+      if hp : p.val < blockOffset d (L + 1) then M₀ (eAll ⟨p.val, hp⟩) else 0
     refine LinearMap.BilinForm.le_courantFischer_of_forall_ker_le hMε_pos hne_ε φTail
       fun v hvU hker ↦ ?_
     have hv_orth : ∀ l ≤ L, ∀ j : Fin (d l), M₀ (b l j) v = 0 := fun l hl j ↦ by
       let p₀ : Fin (blockOffset d (L + 1)) :=
         blockSigmaEquiv d (L + 1) ⟨⟨l, Nat.lt_succ_of_le hl⟩, j⟩
-      have hk := hker ⟨p₀.1, Nat.lt_of_lt_of_le p₀.2 hi⟩
-      simp only [φTail, p₀.2, ↓reduceDIte] at hk
+      have hk := hker ⟨p₀.val, Nat.lt_of_lt_of_le p₀.isLt hi⟩
+      simp only [φTail, p₀.isLt, ↓reduceDIte] at hk
       change M₀ (eAll p₀) v = 0 at hk
       dsimp only [eAll, p₀] at hk
       rwa [Equiv.symm_apply_apply] at hk
@@ -920,7 +932,7 @@ theorem courantFischer_sphereBlock_firstOrder_approx {X : Type*} [AddCommGroup X
     (hlam₀ : ∀ l ≤ L, 0 ≤ lam₀ l ∧ lam₀ l < lam₀ (l + 1))
     (hb_mem : ∀ l ≤ L, ∀ j : Fin (2 * l + 1), b l j ∈ U) (hμ_mono : ∀ l ≤ L, Monotone (μ l))
     (hM₀_ortho : ∀ l₁ ≤ L, ∀ l₂ ≤ L, ∀ (j₁ : Fin (2 * l₁ + 1)) (j₂ : Fin (2 * l₂ + 1)),
-      M₀ (b l₁ j₁) (b l₂ j₂) = if l₁ = l₂ ∧ j₁.1 = j₂.1 then 1 else 0)
+      M₀ (b l₁ j₁) (b l₂ j₂) = if l₁ = l₂ ∧ j₁.val = j₂.val then 1 else 0)
     (hD₀_eig : ∀ l ≤ L, ∀ j : Fin (2 * l + 1), ∀ v ∈ U, D₀ (b l j) v = lam₀ l * M₀ (b l j) v)
     (hD₁_diag : ∀ l ≤ L, ∀ i j : Fin (2 * l + 1),
       D₁ (b l i) (b l j) - lam₀ l * M₁ (b l i) (b l j) = if i = j then μ l i else 0)
@@ -935,7 +947,7 @@ theorem courantFischer_sphereBlock_firstOrder_approx {X : Type*} [AddCommGroup X
     (hD₁_cs : ∀ u ∈ U, ∀ v ∈ U, |D₁ u v| ≤ C₀ * Real.sqrt (D₀ u u) * Real.sqrt (D₀ v v)) :
     ∃ ε₀ ∈ Set.Ioc 0 ε₁, ∃ K > 0, ∀ ε ∈ Set.Ioo 0 ε₀,
       (∀ l ≤ L, ∀ j : Fin (2 * l + 1),
-        |(D_ε ε).courantFischer (M_ε ε) U (l ^ 2 + j.1) - (lam₀ l + μ l j * ε)| ≤ K * ε ^ 2) ∧
+        |(D_ε ε).courantFischer (M_ε ε) U (l ^ 2 + j.val) - (lam₀ l + μ l j * ε)| ≤ K * ε ^ 2) ∧
       (∀ i : ℕ, (L + 1) ^ 2 ≤ i → (D₀.courantFischerSet M₀ U i).Nonempty →
         lam₀ (L + 1) - K * ε ≤ (D_ε ε).courantFischer (M_ε ε) U i) := by
   obtain ⟨ε₀, hε₀, K, hK, hall⟩ := courantFischer_block_firstOrder_approx U D₀ M₀ D₁ M₁ D_ε M_ε
@@ -989,8 +1001,8 @@ a two-dimensional ground block (`lam₀ 0 = 1`) with shifts `(-1, 2)` and a high
 theorem witness_courantFischer_block_firstOrder_approx :
     ∃ ε₀ ∈ Set.Ioc (0 : ℝ) 1, ∃ K > 0, ∀ ε ∈ Set.Ioo 0 ε₀,
       (∀ j : Fin 2,
-        |(threeDiagForm 1 1 4 + ε • threeDiagForm (-1) 2 0).courantFischer unitThreeForm ⊤ j.1 -
-          (1 + (if j.1 = 0 then (-1 : ℝ) else 2) * ε)| ≤ K * ε ^ 2) ∧
+        |(threeDiagForm 1 1 4 + ε • threeDiagForm (-1) 2 0).courantFischer unitThreeForm ⊤ j.val -
+          (1 + (if j.val = 0 then (-1 : ℝ) else 2) * ε)| ≤ K * ε ^ 2) ∧
       4 - K * ε ≤
         (threeDiagForm 1 1 4 + ε • threeDiagForm (-1) 2 0).courantFischer unitThreeForm ⊤ 2 := by
   let D₀ : BilinForm ℝ (Fin 3 → ℝ) := threeDiagForm 1 1 4
@@ -998,7 +1010,7 @@ theorem witness_courantFischer_block_firstOrder_approx :
   let D₁ : BilinForm ℝ (Fin 3 → ℝ) := threeDiagForm (-1) 2 0
   let lam₀ : ℕ → ℝ := fun r ↦ if r = 0 then 1 else 4
   let b : ℕ → Fin 2 → (Fin 3 → ℝ) := fun _ j ↦ if j = 0 then Pi.single 0 1 else Pi.single 1 1
-  let μ : ℕ → Fin 2 → ℝ := fun _ j ↦ if j.1 = 0 then -1 else 2
+  let μ : ℕ → Fin 2 → ℝ := fun _ j ↦ if j.val = 0 then -1 else 2
   have hM₀_pos : M₀.IsPosDefOn ⊤ := fun u _ hune ↦ by
     change 0 < 1 * u 0 * u 0 + 1 * u 1 * u 1 + 1 * u 2 * u 2
     by_contra hle

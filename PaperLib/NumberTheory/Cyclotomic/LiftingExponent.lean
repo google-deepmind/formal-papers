@@ -49,6 +49,11 @@ prime-part formulas across odd and dyadic primes via the threshold modulus `Nat.
   `Nat.padicValNat_pow_add_one_eq_padicValNat_pow_two_mul_sub_one`,
   `Nat.mul_ordProj_le_ordProj_pow_add_one_of_odd_prime`: unified Lifting-the-Exponent valuation
   and $r$-part formulas for $t^f - 1$ and $t^f + 1$, with dyadic sharpness witnesses.
+
+## References
+
+* Eva Belmont, Daniel C. Isaksen, Hana Jia Kong, *$\mathbb{R}$-motivic $v_1$-periodic homotopy*,
+  arXiv:2204.05937 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -81,7 +86,7 @@ theorem ordProj_self {p : ℕ} (hp : p.Prime) : ordProj[p] p = p := by
 
 /-- For all $a, k, p \in \mathbb{N}$, $\mathrm{ordProj}[p](a^k) = (\mathrm{ordProj}[p]\, a)^k$. -/
 theorem ordProj_pow (a k p : ℕ) : ordProj[p] (a ^ k) = (ordProj[p] a) ^ k := by
-  rw [factorization_pow, Finsupp.smul_apply, smul_eq_mul, mul_comm, pow_mul]
+  rw [factorization_pow, smul_apply, smul_eq_mul, mul_comm, pow_mul]
 
 /-- For all $a, k, p \in \mathbb{N}$,
 $\mathrm{ordCompl}[p](a^k) = (\mathrm{ordCompl}[p]\, a)^k$. -/

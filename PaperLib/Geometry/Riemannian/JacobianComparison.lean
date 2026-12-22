@@ -29,6 +29,11 @@ dimensions `n ≥ 1` without assuming completeness or a pointwise Ricci curvatur
   `radialAreaDensity I M p v r` via the iterated weighted radial Ricci excess integral.
 * `TauCeti.Manifold.geodesicSphereMeanCurvature_eq_of_radialAreaDensity_eq_exp_integral`: equality
   in `radialAreaDensity_le_exp_integral` at radius `r` forces mean-curvature equality on `(0, r]`.
+
+## References
+
+* Kwok-Kun Kwong, *Effect of the average scalar curvature on Riemannian manifolds*,
+  arXiv:2209.00237 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -128,16 +133,18 @@ private theorem exists_adapted_frame {p : M} {v : TangentSpace I p} (hv : ‖v�
   let bOrth : OrthonormalBasis (Fin m) ℝ (Submodule.span ℝ {v₀})ᗮ :=
     (stdOrthonormalBasis ℝ (Submodule.span ℝ {v₀})ᗮ).reindex (finCongr hfin_orth)
   let e_vec : Option (Fin m) → TangentSpace I (riemannianExp I M p ((0 : ℝ) • v)) :=
-    Option.elim' v₀ (fun i ↦ (bOrth i).1)
+    Option.elim' v₀ (fun i ↦ (bOrth i).val)
   have horth_e : Orthonormal ℝ e_vec := ⟨fun k ↦ by
     cases k with | none => exact hv₀_norm | some i => exact bOrth.orthonormal.1 i,
     fun k l hkl ↦ by
       cases k with
       | none => cases l with
         | none => exact absurd rfl hkl
-        | some j => exact (bOrth j).2 v₀ (Submodule.mem_span_singleton_self v₀)
+        | some j => exact (bOrth j).property v₀ (Submodule.mem_span_singleton_self v₀)
       | some i => cases l with
-        | none => rw [real_inner_comm]; exact (bOrth i).2 v₀ (Submodule.mem_span_singleton_self v₀)
+        | none =>
+          rw [real_inner_comm]
+          exact (bOrth i).property v₀ (Submodule.mem_span_singleton_self v₀)
         | some j => exact bOrth.orthonormal.2 (fun h ↦ hkl (congrArg some h))⟩
   let bFull_raw := basisOfLinearIndependentOfCardEqFinrank horth_e.linearIndependent (by
     rw [Fintype.card_option, Fintype.card_fin, TauCeti.finrank_tangentSpace (I := I)]; omega)

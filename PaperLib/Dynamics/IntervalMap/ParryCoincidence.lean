@@ -36,6 +36,11 @@ characterizing when two non-integer bases $\alpha, \beta > 1$ share the same Par
 - `Dynamics.parryMeasure_eq_iff_of_lt`, `Dynamics.parryMeasure_eq_iff_of_ne`,
   `Dynamics.parryMeasure_eq_iff_of_not_nat`, `Dynamics.parryMeasure_ne_of_rat_of_ne`,
   `Dynamics.parryMeasure_goldenRatio_eq`.
+
+## References
+
+* Karma Dajani, Niels Langeveld, *Coincidence of invariant measure for the alternate base
+  transformations*, arXiv:2603.12877 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -330,8 +335,8 @@ private lemma measure_eq_of_forall_bv_integral_eq {μ₁ μ₂ : Measure Ico01}
     have heq := h ⟨χ, hbv⟩
     change ∫ x, (Subtype.val ⁻¹' Iic t).indicator (1 : Ico01 → ℝ) x ∂μ₁ =
       ∫ x, (Subtype.val ⁻¹' Iic t).indicator (1 : Ico01 → ℝ) x ∂μ₂ at heq
-    rw [integral_indicator_one (measurableSet_Iic.preimage measurable_subtype_coe),
-      integral_indicator_one (measurableSet_Iic.preimage measurable_subtype_coe),
+    rw [integral_indicator_one (measurableSet_Iic.preimage measurable_subtypeVal),
+      integral_indicator_one (measurableSet_Iic.preimage measurable_subtypeVal),
       Measure.real, Measure.real] at heq
     rw [liftIcoMeasure_apply _ measurableSet_Iic, liftIcoMeasure_apply _ measurableSet_Iic]
     exact (ENNReal.toReal_eq_toReal_iff' (measure_ne_top μ₁ _) (measure_ne_top μ₂ _)).mp heq
@@ -345,11 +350,11 @@ theorem IsPiecewiseMonotoneWith.ergodic_withDensity_of_eigenpair
     {φ : ℝ → ℝ} (hφ_bv : BoundedVariationOn φ (Set.Ico (0 : ℝ) 1))
     {lam : ℝ} (hlam : 0 < lam) {ν : Measure (Set.Ico (0 : ℝ) 1)} [IsProbabilityMeasure ν]
     (hν_conf : ∀ w : ℝ → ℝ, Measurable w → (∃ C, ∀ x ∈ Set.Ico (0 : ℝ) 1, |w x| ≤ C) →
-      ∫ x : Set.Ico (0 : ℝ) 1, intervalTransferOp T φ w x.1 ∂ν =
-        lam * ∫ x : Set.Ico (0 : ℝ) 1, w x.1 ∂ν)
+      ∫ x : Set.Ico (0 : ℝ) 1, intervalTransferOp T φ w x.val ∂ν =
+        lam * ∫ x : Set.Ico (0 : ℝ) 1, w x.val ∂ν)
     {h : BoundedVariationFun (Set.Ico (0 : ℝ) 1) ℝ} {a : ℝ} (ha : 0 < a) (ha_le : ∀ x, a ≤ h x)
     (hνh : ∫ x, h x ∂ν = 1)
-    (hpt_h : ∀ x : Set.Ico (0 : ℝ) 1, intervalTransferOp T φ (extendIco h) x.1 = lam * h x)
+    (hpt_h : ∀ x : Set.Ico (0 : ℝ) 1, intervalTransferOp T φ (extendIco h) x.val = lam * h x)
     {C₀ ρ : ℝ} (hC₀ : 0 < C₀) (hρ : ρ ∈ Set.Ioo (0 : ℝ) 1)
     (hgap : ∀ (w : BoundedVariationFun (Set.Ico (0 : ℝ) 1) ℝ) (n : ℕ),
       ‖((lam⁻¹ • intervalTransferCLM hd hφ_bv) ^ n) w - (∫ y, w y ∂ν) • h‖ ≤
@@ -409,14 +414,14 @@ private lemma liftIcoMeasure_restrictIcoMeasure_volume' :
     liftIcoMeasure (restrictIcoMeasure (volume : Measure ℝ)) =
       (volume : Measure ℝ).restrict (Ico (0 : ℝ) 1) := by
   ext A hA
-  rw [liftIcoMeasure_apply _ hA, restrictIcoMeasure_apply _ (hA.preimage measurable_subtype_coe),
+  rw [liftIcoMeasure_apply _ hA, restrictIcoMeasure_apply _ (hA.preimage measurable_subtypeVal),
     Subtype.image_preimage_coe, Measure.restrict_apply hA, inter_comm]
 
 private lemma restrictIcoMeasure_volume_beta_conformal {β : ℝ} (hβ : 0 < β) :
     ∀ w : ℝ → ℝ, Measurable w → (∃ C, ∀ x ∈ Ico (0 : ℝ) 1, |w x| ≤ C) →
-      ∫ x : Ico01, intervalTransferOp (betaMap β) 0 w x.1
+      ∫ x : Ico01, intervalTransferOp (betaMap β) 0 w x.val
           ∂(restrictIcoMeasure (volume : Measure ℝ)) =
-        β * ∫ x : Ico01, w x.1 ∂(restrictIcoMeasure (volume : Measure ℝ)) := by
+        β * ∫ x : Ico01, w x.val ∂(restrictIcoMeasure (volume : Measure ℝ)) := by
   rintro w hw ⟨C, hC⟩
   have hw_int : IntegrableOn w (Ico (0 : ℝ) 1) volume :=
     Integrable.of_bound hw.aestronglyMeasurable C
@@ -457,42 +462,42 @@ private lemma potentialTopRate_lt_transferVolRate_betaMap_zero {β : ℝ} (hβ :
 
 private lemma intervalTransferOp_betaMap_parryDensity {β : ℝ} (hβ : 1 < β) (x : Ico01) :
     intervalTransferOp (betaMap β) 0 (fun y ↦ if y ∈ Ico (0 : ℝ) 1 then parryDensity β y else 0)
-      x.1 = β * parryDensity β x.1 := by
+      x.val = β * parryDensity β x.val := by
   have hβ0 : 0 < β := zero_lt_one.trans hβ
-  let P : Fin (Nat.ceil β) → Set ℝ := fun k ↦ {y ∈ betaBranch β k.1 | betaMap β y = x.1}
-  have hunion : {y ∈ Ico (0 : ℝ) 1 | betaMap β y = x.1} = ⋃ k, P k := by
+  let P : Fin (Nat.ceil β) → Set ℝ := fun k ↦ {y ∈ betaBranch β k.val | betaMap β y = x.val}
+  have hunion : {y ∈ Ico (0 : ℝ) 1 | betaMap β y = x.val} = ⋃ k, P k := by
     ext y; simp only [P, mem_ofPred_eq, mem_iUnion]
     exact ⟨fun ⟨hyI, hyx⟩ ↦ let ⟨k, hk⟩ := mem_iUnion.mp ((iUnion_fin_betaBranch hβ0) ▸ hyI)
-        ⟨k, hk, hyx⟩, fun ⟨k, hk, hyx⟩ ↦ ⟨betaBranch_subset_Ico β k.1 hk, hyx⟩⟩
+        ⟨k, hk, hyx⟩, fun ⟨k, hk, hyx⟩ ↦ ⟨betaBranch_subset_Ico β k.val hk, hyx⟩⟩
   rw [intervalTransferOp_def, hunion,
     finsum_mem_iUnion (t := P)
       (fun _ _ hne ↦ (pairwise_disjoint_betaBranch β (Fin.val_ne_of_ne hne)).mono
         (fun _ h ↦ h.1) (fun _ h ↦ h.1))
-      (fun k ↦ (finite_preimage_iterate_betaMap hβ0 1 x.1).subset
-        fun _ hy ↦ ⟨betaBranch_subset_Ico β k.1 hy.1, hy.2⟩),
-    finsum_eq_sum_of_fintype, ← perronFrobenius_parryDensity hβ x.2, Finset.mul_sum]
+      (fun k ↦ (finite_preimage_iterate_betaMap hβ0 1 x.val).subset
+        fun _ hy ↦ ⟨betaBranch_subset_Ico β k.val hy.1, hy.2⟩),
+    finsum_eq_sum_of_fintype, ← perronFrobenius_parryDensity hβ x.property, Finset.mul_sum]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
-  by_cases hlt : (x.1 + (k.1 : ℝ)) / β < 1
-  · have hyBr : (x.1 + (k.1 : ℝ)) / β ∈ betaBranch β k.1 := by
+  by_cases hlt : (x.val + (k.val : ℝ)) / β < 1
+  · have hyBr : (x.val + (k.val : ℝ)) / β ∈ betaBranch β k.val := by
       rw [betaBranch_of_pos hβ0]
-      exact ⟨div_le_div_of_nonneg_right (by linarith [x.2.1]) hβ0.le,
-        lt_min (div_lt_div_of_pos_right (by linarith [x.2.2]) hβ0) hlt⟩
-    have hymap : betaMap β ((x.1 + (k.1 : ℝ)) / β) = x.1 := by
-      rw [betaMap_eq_on_betaBranch β k.1 hyBr, mul_div_cancel₀ _ hβ0.ne']; ring
-    have hPk : P k = {(x.1 + (k.1 : ℝ)) / β} := by
+      exact ⟨div_le_div_of_nonneg_right (by linarith [x.property.1]) hβ0.le,
+        lt_min (div_lt_div_of_pos_right (by linarith [x.property.2]) hβ0) hlt⟩
+    have hymap : betaMap β ((x.val + (k.val : ℝ)) / β) = x.val := by
+      rw [betaMap_eq_on_betaBranch β k.val hyBr, mul_div_cancel₀ _ hβ0.ne']; ring
+    have hPk : P k = {(x.val + (k.val : ℝ)) / β} := by
       ext y; simp only [P, mem_ofPred_eq, mem_singleton_iff]
-      exact ⟨fun hy ↦ (bijOn_betaMap_betaBranch hβ0 k.1).injOn hy.1 hyBr (hy.2.trans hymap.symm),
+      exact ⟨fun hy ↦ (bijOn_betaMap_betaBranch hβ0 k.val).injOn hy.1 hyBr (hy.2.trans hymap.symm),
         fun hy ↦ hy ▸ ⟨hyBr, hymap⟩⟩
-    have hyIco : (x.1 + (k.1 : ℝ)) / β ∈ Ico (0 : ℝ) 1 := betaBranch_subset_Ico β k.1 hyBr
+    have hyIco : (x.val + (k.val : ℝ)) / β ∈ Ico (0 : ℝ) 1 := betaBranch_subset_Ico β k.val hyBr
     rw [hPk, finsum_mem_singleton]; simp only [hyIco, hlt, ↓reduceIte]
-    change Real.exp 0 * parryDensity β ((x.1 + (k.1 : ℝ)) / β) = _
+    change Real.exp 0 * parryDensity β ((x.val + (k.val : ℝ)) / β) = _
     rw [Real.exp_zero, one_mul, ← mul_assoc, mul_one_div_cancel hβ0.ne', one_mul]
   · have hPk : P k = ∅ := by
       ext y; simp only [P, mem_ofPred_eq, mem_empty_iff_false, iff_false, not_and]
       intro hyBr hyx
-      have hy_eq : (x.1 + (k.1 : ℝ)) / β = y := by
-        rw [← hyx, betaMap_eq_on_betaBranch β k.1 hyBr]; field_simp [hβ0.ne']; ring
-      exact hlt (hy_eq.symm ▸ (betaBranch_subset_Ico β k.1 hyBr).2)
+      have hy_eq : (x.val + (k.val : ℝ)) / β = y := by
+        rw [← hyx, betaMap_eq_on_betaBranch β k.val hyBr]; field_simp [hβ0.ne']; ring
+      exact hlt (hy_eq.symm ▸ (betaBranch_subset_Ico β k.val hyBr).2)
     rw [hPk, finsum_mem_empty]; simp [hlt]
 
 /-- For every $\beta > 1$, the subspace restriction `restrictIcoMeasure (parryMeasure β)` is
@@ -508,20 +513,20 @@ theorem ergodic_restrictIcoMap_betaMap {β : ℝ} (hβ : 1 < β) :
       (by rintro _ ⟨_, _, rfl⟩; rfl))]
     exact ENNReal.zero_ne_top
   obtain ⟨hgap_rate, hvol_rate⟩ := potentialTopRate_lt_transferVolRate_betaMap_zero hβ
-  let h_parry : BV01 := ⟨fun x : Ico01 ↦ parryDensity β x.1, by
+  let h_parry : BV01 := ⟨fun x : Ico01 ↦ parryDensity β x.val, by
     rw [BoundedVariationOn, eVariationOn_subtype_eq]
     exact boundedVariationOn_parryDensity_Ico hβ⟩
   have hpt_parry : ∀ x : Ico01,
-      intervalTransferOp (betaMap β) 0 (extendIco h_parry) x.1 = β * h_parry x := fun x ↦ by
+      intervalTransferOp (betaMap β) 0 (extendIco h_parry) x.val = β * h_parry x := fun x ↦ by
     rw [intervalTransferOp_congr_Ico
       (w₂ := fun y ↦ if y ∈ Ico (0 : ℝ) 1 then parryDensity β y else 0)
-      (fun _ _ ↦ rfl) (fun y hy ↦ by simp [h_parry, hy]) x.1]
+      (fun _ _ ↦ rfl) (fun y hy ↦ by simp [h_parry, hy]) x.val]
     exact intervalTransferOp_betaMap_parryDensity hβ x
   have hCLM_parry : intervalTransferCLM hd hbv0 h_parry = β • h_parry := by
     ext x; rw [intervalTransferCLM_apply_eq_of_eqOn hd hbv0 h_parry (extendIco_coe h_parry) x,
       hpt_parry x, BoundedVariationFun.smul_apply, smul_eq_mul]
   have hleb_parry : ∫ x, h_parry x ∂leb = 1 := by
-    change ∫ x : Ico01, parryDensity β x.1 ∂leb = 1
+    change ∫ x : Ico01, parryDensity β x.val ∂leb = 1
     rw [← integral_liftIcoMeasure
         ((antitone_parryDensity hβ).measurable.indicator measurableSet_Ico),
       liftIcoMeasure_restrictIcoMeasure_volume', setIntegral_parryDensity_Ico hβ]
@@ -540,7 +545,7 @@ theorem ergodic_restrictIcoMap_betaMap {β : ℝ} (hβ : 1 < β) :
       rw [integral_congr_ae (Eventually.of_forall fun x ↦ extendIco_coe (u : Ico01 → ℝ) x)] at hconf
       change ∫ x, ((β⁻¹ • intervalTransferCLM hd hbv0) u) x ∂leb = ∫ x, w x ∂leb
       have hstep : ∫ x, ((β⁻¹ • intervalTransferCLM hd hbv0) u) x ∂leb =
-          β⁻¹ * ∫ x, intervalTransferOp (betaMap β) 0 (extendIco u) x.1 ∂leb := by
+          β⁻¹ * ∫ x, intervalTransferOp (betaMap β) 0 (extendIco u) x.val ∂leb := by
         rw [← integral_const_mul]
         exact integral_congr_ae (Eventually.of_forall fun x ↦
           congr_arg (β⁻¹ * ·) (intervalTransferCLM_apply_eq_of_eqOn hd hbv0 u (extendIco_coe u) x))
@@ -578,22 +583,22 @@ theorem ergodic_restrictIcoMap_betaMap {β : ℝ} (hβ : 1 < β) :
     simpa [hleb_h] using (hint_eq w).symm
   have hh_eq : h = h_parry := (huniq h_parry hCLM_parry (hν_eq ▸ hleb_parry)).symm
   have herg := hd.ergodic_withDensity_of_eigenpair hbv0 hβ0 hleb_conf
-    (ha := div_pos (sub_pos.mpr hβ) hβ0) (ha_le := fun x ↦ le_parryDensity_of_mem_Ico hβ x.2)
+    (ha := div_pos (sub_pos.mpr hβ) hβ0) (ha_le := fun x ↦ le_parryDensity_of_mem_Ico hβ x.property)
     hleb_parry hpt_parry hC₀_pos hρ_mem (fun w n ↦ by simpa only [hν_eq, hh_eq] using hgap w n)
   have hm_eq : leb.withDensity (fun x ↦ ENNReal.ofReal (h_parry x)) =
       restrictIcoMeasure (parryMeasure β) := by
     ext B hB
     have hB_img : MeasurableSet (Subtype.val '' B) :=
-      (MeasurableEmbedding.subtype_coe measurableSet_Ico).measurableSet_image.mpr hB
-    have hB_sub : Subtype.val '' B ⊆ Ico (0 : ℝ) 1 := by rintro _ ⟨x, _, rfl⟩; exact x.2
+      (MeasurableEmbedding.subtypeVal measurableSet_Ico).measurableSet_image.mpr hB
+    have hB_sub : Subtype.val '' B ⊆ Ico (0 : ℝ) 1 := by rintro _ ⟨x, _, rfl⟩; exact x.property
     rw [withDensity_apply _ hB, restrictIcoMeasure_apply _ hB, parryMeasure_def,
       withDensity_apply _ hB_img, Measure.restrict_restrict hB_img, inter_eq_left.mpr hB_sub,
       show ∫⁻ x in B, ENNReal.ofReal (h_parry x) ∂leb =
         ∫⁻ y in Subtype.val '' B, ENNReal.ofReal (parryDensity β y) ∂(liftIcoMeasure leb) by
-        rw [liftIcoMeasure_def, Measure.restrict_map measurable_subtype_coe hB_img,
+        rw [liftIcoMeasure_def, Measure.restrict_map measurable_subtypeVal hB_img,
           preimage_image_eq B Subtype.val_injective,
           lintegral_map ((antitone_parryDensity hβ).measurable.ennreal_ofReal)
-            measurable_subtype_coe]; rfl,
+            measurable_subtypeVal]; rfl,
       liftIcoMeasure_restrictIcoMeasure_volume', Measure.restrict_restrict hB_img,
       inter_eq_left.mpr hB_sub]
   rwa [hm_eq] at herg
@@ -606,7 +611,7 @@ theorem ergodic_betaMap_parryMeasure {β : ℝ} (hβ : 1 < β) :
       (measurePreserving_betaMap_parryMeasure hβ)
   have hg : MeasurePreserving (Subtype.val : Ico01 → ℝ)
       (restrictIcoMeasure (parryMeasure β)) (parryMeasure β) :=
-    ⟨measurable_subtype_coe, by rw [← liftIcoMeasure_def, liftIcoMeasure_restrictIcoMeasure hsupp]⟩
+    ⟨measurable_subtypeVal, by rw [← liftIcoMeasure_def, liftIcoMeasure_restrictIcoMeasure hsupp]⟩
   exact hg.ergodic_of_ergodic_semiconj (ergodic_restrictIcoMap_betaMap hβ)
     (measurable_betaMap β) (fun x ↦ coe_restrictIcoMap_of_mapsTo (mapsTo_betaMap_Ico β) x)
 
@@ -796,13 +801,13 @@ private lemma periodic_upperBetaOrbit_jump_profile {γ : ℝ} (hγ : 1 < γ)
     (hex : ∃ n : ℕ, 1 ≤ n ∧ upperBetaOrbit γ n = 1) :
     ∃ m : ℕ, 2 ≤ m ∧ upperBetaOrbit γ m = 1 ∧
       (∀ j : ℕ, 1 ≤ j → j < m → upperBetaOrbit γ j ∈ Ioo (0 : ℝ) 1) ∧
-      InjOn (fun j : Fin (m - 1) ↦ upperBetaOrbit γ (j.1 + 1)) univ ∧
+      InjOn (fun j : Fin (m - 1) ↦ upperBetaOrbit γ (j.val + 1)) univ ∧
       {x ∈ Ioo (0 : ℝ) 1 | 0 < parryJump γ x} =
-        (fun j : Fin (m - 1) ↦ upperBetaOrbit γ (j.1 + 1)) '' univ ∧
+        (fun j : Fin (m - 1) ↦ upperBetaOrbit γ (j.val + 1)) '' univ ∧
       {x ∈ Ioo (0 : ℝ) 1 | 0 < parryJump γ x}.ncard = m - 1 ∧
       parryDensity γ 0 / parryLeftLim γ 1 = ∑ j ∈ Finset.range m, (1 / γ) ^ j ∧
       (∀ j : Fin (m - 1),
-        parryJump γ (upperBetaOrbit γ (j.1 + 1)) / parryLeftLim γ 1 = (1 / γ) ^ (j.1 + 1)) := by
+        parryJump γ (upperBetaOrbit γ (j.val + 1)) / parryLeftLim γ 1 = (1 / γ) ^ (j.val + 1)) := by
   classical
   have hγ0 : 0 < γ := zero_lt_one.trans hγ
   let m : ℕ := Nat.find hex
@@ -826,7 +831,7 @@ private lemma periodic_upperBetaOrbit_jump_profile {γ : ℝ} (hγ : 1 < γ)
   have horb_mod : ∀ n : ℕ, upperBetaOrbit γ n = upperBetaOrbit γ (n % m) := fun n ↦ by
     conv_lhs => rw [← Nat.div_add_mod' n m]
     exact hper (n / m) (n % m)
-  have hinj_fin : InjOn (fun j : Fin (m - 1) ↦ upperBetaOrbit γ (j.1 + 1)) univ := by
+  have hinj_fin : InjOn (fun j : Fin (m - 1) ↦ upperBetaOrbit γ (j.val + 1)) univ := by
     intro i _ j _ hij; dsimp only at hij; by_contra hne
     have hshift : ∀ {a b : ℕ}, 1 ≤ a → a < b → b < m →
         upperBetaOrbit γ a = upperBetaOrbit γ b → False := fun {a b} ha hab hbm hab_eq ↦ by
@@ -840,7 +845,7 @@ private lemma periodic_upperBetaOrbit_jump_profile {γ : ℝ} (hγ : 1 < γ)
     · exact hshift (by omega) (by omega) (by omega) hij
     · exact hshift (by omega) (by omega) (by omega) hij.symm
   have hD_eq : {x ∈ Ioo (0 : ℝ) 1 | 0 < parryJump γ x} =
-      (fun j : Fin (m - 1) ↦ upperBetaOrbit γ (j.1 + 1)) '' univ := by
+      (fun j : Fin (m - 1) ↦ upperBetaOrbit γ (j.val + 1)) '' univ := by
     ext x; simp only [mem_ofPred_eq, mem_image, mem_univ, true_and]
     refine ⟨fun ⟨hx, hpos⟩ ↦ ?_, fun ⟨j, hj⟩ ↦ ?_⟩
     · obtain ⟨n, rfl⟩ := (parryJump_pos_iff hγ hx).mp hpos; rw [horb_mod n] at hx ⊢
@@ -849,8 +854,8 @@ private lemma periodic_upperBetaOrbit_jump_profile {γ : ℝ} (hγ : 1 < γ)
         by_contra h0; rw [show n % m = 0 by omega, upperBetaOrbit_zero] at hx
         exact lt_irrefl 1 hx.2
       exact ⟨⟨n % m - 1, by omega⟩, by simp [Nat.sub_add_cancel hmod_pos]⟩
-    · subst hj; have hj_mem := hmem_Ioo (j.1 + 1) (by omega) (by omega)
-      exact ⟨hj_mem, (parryJump_pos_iff hγ hj_mem).mpr ⟨j.1 + 1, rfl⟩⟩
+    · subst hj; have hj_mem := hmem_Ioo (j.val + 1) (by omega) (by omega)
+      exact ⟨hj_mem, (parryJump_pos_iff hγ hj_mem).mpr ⟨j.val + 1, rfl⟩⟩
   have hD_ncard : {x ∈ Ioo (0 : ℝ) 1 | 0 < parryJump γ x}.ncard = m - 1 := by
     rw [hD_eq, ncard_image_of_injective univ fun i j h ↦ hinj_fin trivial trivial h,
       ncard_univ, Nat.card_fin]
@@ -883,10 +888,10 @@ private lemma periodic_upperBetaOrbit_jump_profile {γ : ℝ} (hγ : 1 < γ)
       geom_sum_eq ((div_lt_one hγ0).mpr hγ).ne]
     field_simp [hγ0.ne', (sub_pos.mpr hγ).ne', (sub_neg.mpr hγ).ne]; ring
   have hratio_j : ∀ j : Fin (m - 1),
-      parryJump γ (upperBetaOrbit γ (j.1 + 1)) / parryLeftLim γ 1 = (1 / γ) ^ (j.1 + 1) :=
+      parryJump γ (upperBetaOrbit γ (j.val + 1)) / parryLeftLim γ 1 = (1 / γ) ^ (j.val + 1) :=
     fun j ↦ by
-      let xj := upperBetaOrbit γ (j.1 + 1)
-      let g : ℕ → ℕ := fun q ↦ q * m + (j.1 + 1)
+      let xj := upperBetaOrbit γ (j.val + 1)
+      let g : ℕ → ℕ := fun q ↦ q * m + (j.val + 1)
       have hg_inj : Injective g := fun q₁ q₂ hq ↦ by dsimp only [g] at hq; nlinarith
       have hsupp : Function.support
           (fun n : ℕ ↦ (1 / γ) ^ n * (if upperBetaOrbit γ n = xj then (1 : ℝ) else 0)) ⊆
@@ -898,21 +903,21 @@ private lemma periodic_upperBetaOrbit_jump_profile {γ : ℝ} (hγ : 1 < γ)
         have hmod_lt : n % m < m := Nat.mod_lt n hm_pos
         have hmod_pos : 1 ≤ n % m := by
           by_contra h0; rw [show n % m = 0 by omega, upperBetaOrbit_zero] at heq_xj
-          exact (hmem_Ioo (j.1 + 1) (by omega) (by omega)).2.ne' heq_xj
+          exact (hmem_Ioo (j.val + 1) (by omega) (by omega)).2.ne' heq_xj
         have hfin_eq : (⟨n % m - 1, by omega⟩ : Fin (m - 1)) = j :=
           hinj_fin trivial trivial (by
             dsimp only; rw [Nat.sub_add_cancel hmod_pos]; exact heq_xj)
-        have hrem : n % m = j.1 + 1 := by
+        have hrem : n % m = j.val + 1 := by
           have := congr_arg Fin.val hfin_eq; dsimp only at this; omega
         exact ⟨n / m, by dsimp [g]; rw [← hrem, Nat.div_add_mod' n m]⟩
       have htsum_j : (∑' n : ℕ,
           (1 / γ) ^ n * (if upperBetaOrbit γ n = xj then (1 : ℝ) else 0)) =
-          (1 / γ) ^ (j.1 + 1) * (1 - (1 / γ) ^ m)⁻¹ := by
+          (1 / γ) ^ (j.val + 1) * (1 - (1 / γ) ^ m)⁻¹ := by
         rw [← hg_inj.tsum_eq hsupp, show (fun q : ℕ ↦ (1 / γ) ^ (g q) *
             (if upperBetaOrbit γ (g q) = xj then (1 : ℝ) else 0)) =
-            fun q ↦ ((1 / γ) ^ m) ^ q * (1 / γ) ^ (j.1 + 1) from funext fun q ↦ by
+            fun q ↦ ((1 / γ) ^ m) ^ q * (1 / γ) ^ (j.val + 1) from funext fun q ↦ by
           dsimp only [g]
-          rw [hper q (j.1 + 1), show upperBetaOrbit γ (j.1 + 1) = xj from rfl]
+          rw [hper q (j.val + 1), show upperBetaOrbit γ (j.val + 1) = xj from rfl]
           simp only [↓reduceIte, mul_one, pow_add, mul_comm q m, pow_mul],
           tsum_mul_right, tsum_geometric_of_lt_one hr_nn hr_lt1, mul_comm]
       rw [parryJump_eq_tsum hγ xj, parryLeftLim_def, inv_mul_eq_div,
@@ -925,17 +930,17 @@ private lemma preperiodic_beta_jump_profile {β : ℝ} (hβ : 1 < β) {m : ℕ} 
     (hD_β : D = Set.range (fun k : ℕ ↦ upperBetaOrbit β (k + 1)))
     (hβ_lt1 : ∀ n : ℕ, 1 ≤ n → upperBetaOrbit β n ∈ Ioo (0 : ℝ) 1)
     (hleft_β1 : unnormParryLeftLim β 1 = 1) :
-    InjOn (fun r : Fin (m - 1) ↦ upperBetaOrbit β (r.1 + 1)) univ ∧
-    ((fun r : Fin (m - 1) ↦ upperBetaOrbit β (r.1 + 1)) '' univ = D) ∧
+    InjOn (fun r : Fin (m - 1) ↦ upperBetaOrbit β (r.val + 1)) univ ∧
+    ((fun r : Fin (m - 1) ↦ upperBetaOrbit β (r.val + 1)) '' univ = D) ∧
     ∃ s₀ : Fin (m - 1),
-      upperBetaOrbit β m = upperBetaOrbit β (s₀.1 + 1) ∧
+      upperBetaOrbit β m = upperBetaOrbit β (s₀.val + 1) ∧
       ∀ r : Fin (m - 1),
-        parryJump β (upperBetaOrbit β (r.1 + 1)) / parryLeftLim β 1 =
-          if r.1 + 1 < s₀.1 + 1 then (1 / β) ^ (r.1 + 1)
-          else (1 / β) ^ (r.1 + 1) / (1 - (1 / β) ^ (m - (s₀.1 + 1))) := by
+        parryJump β (upperBetaOrbit β (r.val + 1)) / parryLeftLim β 1 =
+          if r.val + 1 < s₀.val + 1 then (1 / β) ^ (r.val + 1)
+          else (1 / β) ^ (r.val + 1) / (1 - (1 / β) ^ (m - (s₀.val + 1))) := by
   classical
   have hβ0 : 0 < β := zero_lt_one.trans hβ
-  have hinj_β : InjOn (fun r : Fin (m - 1) ↦ upperBetaOrbit β (r.1 + 1)) univ := by
+  have hinj_β : InjOn (fun r : Fin (m - 1) ↦ upperBetaOrbit β (r.val + 1)) univ := by
     intro i _ j _ hij; dsimp only at hij; by_contra hne
     have hcoll : ∀ {a b : ℕ}, 1 ≤ a → a < b → b ≤ m - 1 →
         upperBetaOrbit β a = upperBetaOrbit β b → False := fun {a b} ha hab hbm hab_eq ↦ by
@@ -944,7 +949,7 @@ private lemma preperiodic_beta_jump_profile {β : ℝ} (hβ : 1 < β) {m : ℕ} 
           rw [show a + (k + 1) = (a + k) + 1 by omega, show b + (k + 1) = (b + k) + 1 by omega,
             upperBetaOrbit_succ, upperBetaOrbit_succ, ih]
       have hcov : ∀ n : ℕ, 1 ≤ n → ∃ r : Fin (b - 1),
-          upperBetaOrbit β n = upperBetaOrbit β (r.1 + 1) := fun n ↦
+          upperBetaOrbit β n = upperBetaOrbit β (r.val + 1) := fun n ↦
         Nat.strong_induction_on n fun n ih hn1 ↦
           if hlt_b : n < b then ⟨⟨n - 1, by omega⟩, by simp [Nat.sub_add_cancel hn1]⟩
           else
@@ -954,7 +959,7 @@ private lemma preperiodic_beta_jump_profile {β : ℝ} (hβ : 1 < β) {m : ℕ} 
               rw [show a + (n - b) = n - (b - a) by omega,
                 show b + (n - b) = n by omega] at hstep
               exact hstep.symm.trans hr⟩
-      have hsub : D ⊆ (fun r : Fin (b - 1) ↦ upperBetaOrbit β (r.1 + 1)) '' univ := by
+      have hsub : D ⊆ (fun r : Fin (b - 1) ↦ upperBetaOrbit β (r.val + 1)) '' univ := by
         rw [hD_β]; rintro _ ⟨k, rfl⟩
         obtain ⟨r, hr⟩ := hcov (k + 1) (by omega); exact ⟨r, trivial, hr.symm⟩
       have hcard_le : D.ncard ≤ b - 1 :=
@@ -964,8 +969,8 @@ private lemma preperiodic_beta_jump_profile {β : ℝ} (hβ : 1 < β) {m : ℕ} 
     rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hgt
     · exact hcoll (by omega) (by omega) (by omega) hij
     · exact hcoll (by omega) (by omega) (by omega) hij.symm
-  let Sβ : Set ℝ := (fun r : Fin (m - 1) ↦ upperBetaOrbit β (r.1 + 1)) '' univ
-  have hSβ_sub : Sβ ⊆ D := by rw [hD_β]; rintro _ ⟨r, _, rfl⟩; exact ⟨r.1, rfl⟩
+  let Sβ : Set ℝ := (fun r : Fin (m - 1) ↦ upperBetaOrbit β (r.val + 1)) '' univ
+  have hSβ_sub : Sβ ⊆ D := by rw [hD_β]; rintro _ ⟨r, _, rfl⟩; exact ⟨r.val, rfl⟩
   have hSβ_ncard : Sβ.ncard = m - 1 := by
     rw [ncard_image_of_injective univ fun i j h ↦ hinj_β trivial trivial h,
       ncard_univ, Nat.card_fin]
@@ -974,8 +979,8 @@ private lemma preperiodic_beta_jump_profile {β : ℝ} (hβ : 1 < β) {m : ℕ} 
   have hbm_mem : upperBetaOrbit β m ∈ Sβ := by
     rw [hSβ_eq_D, hD_β]; exact ⟨m - 1, by simp [Nat.sub_add_cancel (by omega : 1 ≤ m)]⟩
   obtain ⟨s₀, _, hs₀⟩ := hbm_mem
-  have hs0_lt : s₀.1 < m - 1 := s₀.2
-  obtain ⟨s, hs_def⟩ : ∃ s : ℕ, s = s₀.1 + 1 := ⟨s₀.1 + 1, rfl⟩
+  have hs0_lt : s₀.val < m - 1 := s₀.isLt
+  obtain ⟨s, hs_def⟩ : ∃ s : ℕ, s = s₀.val + 1 := ⟨s₀.val + 1, rfl⟩
   obtain ⟨L, hL_def⟩ : ∃ L : ℕ, L = m - s := ⟨m - s, rfl⟩
   have hL_pos : 0 < L := by omega
   have horb_βm : upperBetaOrbit β m = upperBetaOrbit β s := hs_def ▸ hs₀.symm
@@ -991,22 +996,22 @@ private lemma preperiodic_beta_jump_profile {β : ℝ} (hβ : 1 < β) {m : ℕ} 
   refine ⟨hinj_β, hSβ_eq_D, s₀, hs_def ▸ horb_βm, fun r ↦ ?_⟩
   rw [← hs_def, ← hL_def]
   have hs_le : s ≤ m - 1 := by omega
-  have hr_lt : r.1 < m - 1 := r.2
-  have hr_mem : upperBetaOrbit β (r.1 + 1) ∈ Ioo (0 : ℝ) 1 := hβ_lt1 (r.1 + 1) (by omega)
+  have hr_lt : r.val < m - 1 := r.isLt
+  have hr_mem : upperBetaOrbit β (r.val + 1) ∈ Ioo (0 : ℝ) 1 := hβ_lt1 (r.val + 1) (by omega)
   have hZβ_ne : parryNormConst β ≠ 0 := (parryNormConst_pos_of_one_lt hβ).ne'
   rw [parryJump_eq_tsum hβ, parryLeftLim_def, hleft_β1, inv_mul_eq_div,
     div_div_div_cancel_right₀ hZβ_ne, div_one]
-  have hchar : ∀ n : ℕ, upperBetaOrbit β n = upperBetaOrbit β (r.1 + 1) ↔
-      (if r.1 + 1 < s then n = r.1 + 1 else ∃ q : ℕ, n = q * L + (r.1 + 1)) := fun n ↦ by
+  have hchar : ∀ n : ℕ, upperBetaOrbit β n = upperBetaOrbit β (r.val + 1) ↔
+      (if r.val + 1 < s then n = r.val + 1 else ∃ q : ℕ, n = q * L + (r.val + 1)) := fun n ↦ by
     rcases Nat.eq_zero_or_pos n with rfl | hn_pos
     · rw [upperBetaOrbit_zero]; refine ⟨fun h1 ↦ (hr_mem.2.ne' h1).elim, fun h ↦ ?_⟩
-      by_cases hrs : r.1 + 1 < s
+      by_cases hrs : r.val + 1 < s
       · simp only [hrs, ↓reduceIte] at h; omega
       · simp only [hrs, ↓reduceIte] at h
         obtain ⟨q, hq⟩ := h
-        exact ((Nat.add_pos_right (q * L) (Nat.succ_pos r.1)).ne hq).elim
+        exact ((Nat.add_pos_right (q * L) (Nat.succ_pos r.val)).ne hq).elim
     · by_cases hns : n < s
-      · have hinj_eq : upperBetaOrbit β n = upperBetaOrbit β (r.1 + 1) ↔ n = r.1 + 1 :=
+      · have hinj_eq : upperBetaOrbit β n = upperBetaOrbit β (r.val + 1) ↔ n = r.val + 1 :=
           ⟨fun heq ↦ by
             have hfeq := hinj_β (x₁ := ⟨n - 1, by omega⟩) trivial (x₂ := r) trivial
               (by simpa [Nat.sub_add_cancel hn_pos] using heq)
@@ -1019,7 +1024,8 @@ private lemma preperiodic_beta_jump_profile {β : ℝ} (hβ : 1 < β) {m : ℕ} 
           ⟨(n - s) / L, (n - s) % L, Nat.mod_lt (n - s) hL_pos, by
             have := Nat.div_add_mod' (n - s) L; omega⟩
         rw [hn_eq, hper_β q k]
-        have hinj_eq : upperBetaOrbit β (s + k) = upperBetaOrbit β (r.1 + 1) ↔ s + k = r.1 + 1 :=
+        have hinj_eq : upperBetaOrbit β (s + k) = upperBetaOrbit β (r.val + 1) ↔
+            s + k = r.val + 1 :=
           ⟨fun heq ↦ by
             have hfeq := hinj_β (x₁ := ⟨s + k - 1, by omega⟩) trivial (x₂ := r) trivial
               (by simpa [Nat.sub_add_cancel (by omega : 1 ≤ s + k)] using heq)
@@ -1028,35 +1034,35 @@ private lemma preperiodic_beta_jump_profile {β : ℝ} (hβ : 1 < β) {m : ℕ} 
         rw [hinj_eq]; split_ifs with hrs
         · exact ⟨fun _ ↦ by omega, fun _ ↦ by omega⟩
         · refine ⟨fun _ ↦ ⟨q, by omega⟩, fun ⟨q', hq'⟩ ↦ ?_⟩
-          have hrem : (L * q + k) % L = (r.1 + 1 - s) % L := by
-            rw [show L * q + k = L * q' + (r.1 + 1 - s) by
+          have hrem : (L * q + k) % L = (r.val + 1 - s) % L := by
+            rw [show L * q + k = L * q' + (r.val + 1 - s) by
               rw [mul_comm L q, mul_comm L q']; omega, Nat.mul_add_mod]
           rw [Nat.mul_add_mod, Nat.mod_eq_of_lt hk_lt,
-            Nat.mod_eq_of_lt (by omega : r.1 + 1 - s < L)] at hrem
+            Nat.mod_eq_of_lt (by omega : r.val + 1 - s < L)] at hrem
           omega
   split_ifs with hrs
-  · rw [tsum_eq_single (r.1 + 1) fun n hn ↦ by
-      have hne : upperBetaOrbit β n ≠ upperBetaOrbit β (r.1 + 1) := fun h ↦ by
+  · rw [tsum_eq_single (r.val + 1) fun n hn ↦ by
+      have hne : upperBetaOrbit β n ≠ upperBetaOrbit β (r.val + 1) := fun h ↦ by
         have hc := (hchar n).mp h; simp only [hrs, ↓reduceIte] at hc; exact hn hc
       simp only [hne, ↓reduceIte, mul_zero]]
     simp only [↓reduceIte, mul_one]
-  · let g : ℕ → ℕ := fun q ↦ q * L + (r.1 + 1)
+  · let g : ℕ → ℕ := fun q ↦ q * L + (r.val + 1)
     have hg_inj : Injective g := fun q₁ q₂ hq ↦ by dsimp only [g] at hq; nlinarith
     have hsupp : Function.support
         (fun n : ℕ ↦ (1 / β) ^ n *
-          (if upperBetaOrbit β n = upperBetaOrbit β (r.1 + 1) then (1 : ℝ) else 0)) ⊆
+          (if upperBetaOrbit β n = upperBetaOrbit β (r.val + 1) then (1 : ℝ) else 0)) ⊆
         Set.range g := fun n hn ↦ by
       rw [Function.mem_support] at hn
-      have heq_r : upperBetaOrbit β n = upperBetaOrbit β (r.1 + 1) := by
+      have heq_r : upperBetaOrbit β n = upperBetaOrbit β (r.val + 1) := by
         by_contra hnot; exact hn (by simp only [hnot, ↓reduceIte, mul_zero])
       have hc := (hchar n).mp heq_r; simp only [hrs, ↓reduceIte] at hc
       obtain ⟨q, hq⟩ := hc; exact ⟨q, hq.symm⟩
     have hL_lt1 : (1 / β) ^ L < 1 :=
       pow_lt_one₀ (by positivity) ((div_lt_one hβ0).mpr hβ) hL_pos.ne'
     rw [← hg_inj.tsum_eq hsupp, show (fun q : ℕ ↦ (1 / β) ^ (g q) *
-        (if upperBetaOrbit β (g q) = upperBetaOrbit β (r.1 + 1) then (1 : ℝ) else 0)) =
-        fun q ↦ ((1 / β) ^ L) ^ q * (1 / β) ^ (r.1 + 1) from funext fun q ↦ by
-      have heq_g : upperBetaOrbit β (g q) = upperBetaOrbit β (r.1 + 1) :=
+        (if upperBetaOrbit β (g q) = upperBetaOrbit β (r.val + 1) then (1 : ℝ) else 0)) =
+        fun q ↦ ((1 / β) ^ L) ^ q * (1 / β) ^ (r.val + 1) from funext fun q ↦ by
+      have heq_g : upperBetaOrbit β (g q) = upperBetaOrbit β (r.val + 1) :=
         (hchar (g q)).mpr (by simp only [hrs, ↓reduceIte]; exact ⟨q, rfl⟩)
       simp only [heq_g, ↓reduceIte, mul_one, g]; rw [pow_add, mul_comm q L, pow_mul],
       tsum_mul_right, tsum_geometric_of_lt_one (by positivity) hL_lt1,
@@ -1064,12 +1070,12 @@ private lemma preperiodic_beta_jump_profile {β : ℝ} (hβ : 1 < β) {m : ℕ} 
 
 private lemma not_three_le_period_of_parryMeasure_eq {α β : ℝ} (hα : 1 < α) (hαβ : α < β)
     {m : ℕ} (hm3 : 3 ≤ m) (horb_αm : upperBetaOrbit α m = 1)
-    (hinj_α : InjOn (fun j : Fin (m - 1) ↦ upperBetaOrbit α (j.1 + 1)) univ)
+    (hinj_α : InjOn (fun j : Fin (m - 1) ↦ upperBetaOrbit α (j.val + 1)) univ)
     (hD_α : {x ∈ Ioo (0 : ℝ) 1 | 0 < parryJump α x} =
-      (fun j : Fin (m - 1) ↦ upperBetaOrbit α (j.1 + 1)) '' univ)
+      (fun j : Fin (m - 1) ↦ upperBetaOrbit α (j.val + 1)) '' univ)
     (hD_ncard : {x ∈ Ioo (0 : ℝ) 1 | 0 < parryJump α x}.ncard = m - 1)
     (hratio_αj : ∀ j : Fin (m - 1),
-      parryJump α (upperBetaOrbit α (j.1 + 1)) / parryLeftLim α 1 = (1 / α) ^ (j.1 + 1))
+      parryJump α (upperBetaOrbit α (j.val + 1)) / parryLeftLim α 1 = (1 / α) ^ (j.val + 1))
     (hβ_lt1 : ∀ n : ℕ, 1 ≤ n → upperBetaOrbit β n ∈ Ioo (0 : ℝ) 1)
     (hleft_β1 : unnormParryLeftLim β 1 = 1)
     (hsum_β : 1 / (β - 1) = ∑ j ∈ Finset.Ico 1 m, (1 / α) ^ j)
@@ -1092,23 +1098,23 @@ private lemma not_three_le_period_of_parryMeasure_eq {α β : ℝ} (hα : 1 < α
       exact ⟨hmem, (hjump_eq _ hmem).symm ▸ (parryJump_pos_iff hβ hmem).mpr ⟨k + 1, rfl⟩⟩
   obtain ⟨hinj_β, hSβ_eq_D, s₀, _, hJ_β_raw⟩ :=
     preperiodic_beta_jump_profile hβ hm3 hD_fin hD_ncard hD_β hβ_lt1 hleft_β1
-  have hs0_lt : s₀.1 < m - 1 := s₀.2
-  let s : ℕ := s₀.1 + 1
+  have hs0_lt : s₀.val < m - 1 := s₀.isLt
+  let s : ℕ := s₀.val + 1
   let L : ℕ := m - s
-  have hs_def : s = s₀.1 + 1 := rfl
+  have hs_def : s = s₀.val + 1 := rfl
   have hL_def : L = m - s := rfl
   have hL_pos : 0 < L := by omega
   let J : ℝ → ℝ := fun x ↦ parryJump α x / parryLeftLim α 1
-  have hJ_β : ∀ r : Fin (m - 1), J (upperBetaOrbit β (r.1 + 1)) =
-      if r.1 + 1 < s then (1 / β) ^ (r.1 + 1)
-      else (1 / β) ^ (r.1 + 1) / (1 - (1 / β) ^ L) := fun r ↦ by
+  have hJ_β : ∀ r : Fin (m - 1), J (upperBetaOrbit β (r.val + 1)) =
+      if r.val + 1 < s then (1 / β) ^ (r.val + 1)
+      else (1 / β) ^ (r.val + 1) / (1 - (1 / β) ^ L) := fun r ↦ by
     dsimp only [J]
-    rw [hjump_eq _ (hβ_lt1 (r.1 + 1) (by omega)), hlim1_eq, hJ_β_raw r]
-  have hSβ_sub : (fun r : Fin (m - 1) ↦ upperBetaOrbit β (r.1 + 1)) '' univ ⊆ D := hSβ_eq_D.subset
+    rw [hjump_eq _ (hβ_lt1 (r.val + 1) (by omega)), hlim1_eq, hJ_β_raw r]
+  have hSβ_sub : (fun r : Fin (m - 1) ↦ upperBetaOrbit β (r.val + 1)) '' univ ⊆ D := hSβ_eq_D.subset
   let idx0 : Fin (m - 1) := ⟨0, by omega⟩
   let idx1 : Fin (m - 1) := ⟨1, by omega⟩
-  have hidx0_val : idx0.1 = 0 := rfl
-  have hidx1_val : idx1.1 = 1 := rfl
+  have hidx0_val : idx0.val = 0 := rfl
+  have hidx1_val : idx1.val = 1 := rfl
   have hidx_ne : idx1 ≠ idx0 := fun h ↦ by
     have := congr_arg Fin.val h; omega
   let xmax : ℝ := upperBetaOrbit α 1
@@ -1116,10 +1122,10 @@ private lemma not_three_le_period_of_parryMeasure_eq {α β : ℝ} (hα : 1 < α
   have hJ_xmax : J xmax = 1 / α := by simpa [J, xmax, idx0] using hratio_αj idx0
   have hJ_le_max : ∀ x ∈ D, J x ≤ 1 / α ∧ (J x = 1 / α → x = xmax) := by
     rw [hD_α]; rintro _ ⟨j, _, rfl⟩; rw [show J _ = _ from hratio_αj j]
-    rcases Nat.eq_zero_or_pos j.1 with hj0 | hj_pos
+    rcases Nat.eq_zero_or_pos j.val with hj0 | hj_pos
     · rw [show j = idx0 from Fin.ext hj0]; simp [xmax, idx0]
     · have hlt := pow_lt_pow_right_of_lt_one₀ (by positivity) ((div_lt_one hα0).mpr hα)
-        (by omega : 1 < j.1 + 1)
+        (by omega : 1 < j.val + 1)
       rw [pow_one] at hlt; exact ⟨hlt.le, fun heq ↦ (hlt.ne heq).elim⟩
   let xsec : ℝ := upperBetaOrbit α 2
   have hxsec_D : xsec ∈ D := by rw [hD_α]; exact ⟨idx1, trivial, rfl⟩
@@ -1127,21 +1133,22 @@ private lemma not_three_le_period_of_parryMeasure_eq {α β : ℝ} (hα : 1 < α
   have hJ_xsec : J xsec = (1 / α) ^ 2 := by simpa [J, xsec, idx1] using hratio_αj idx1
   have hJ_rem_le : ∀ x ∈ D, x ≠ xmax → J x ≤ (1 / α) ^ 2 := by
     rw [hD_α]; rintro _ ⟨j, _, rfl⟩ hne; rw [show J _ = _ from hratio_αj j]
-    have hj_ge1 : 1 ≤ j.1 := by
-      by_contra h0; exact hne (congr_arg (fun k : Fin (m - 1) ↦ upperBetaOrbit α (k.1 + 1))
+    have hj_ge1 : 1 ≤ j.val := by
+      by_contra h0; exact hne (congr_arg (fun k : Fin (m - 1) ↦ upperBetaOrbit α (k.val + 1))
         (Fin.ext (by omega) : j = idx0))
     exact pow_le_pow_of_le_one (by positivity) ((div_lt_one hα0).mpr hα).le (by omega)
   have hdenom_pos : 0 < 1 - (1 / β) ^ L :=
     sub_pos.mpr (pow_lt_one₀ (by positivity) ((div_lt_one hβ0).mpr hβ) hL_pos.ne')
   by_cases hs1 : s = 1
   · have hJ_β_s1 : ∀ r : Fin (m - 1),
-        J (upperBetaOrbit β (r.1 + 1)) = (1 / β) ^ (r.1 + 1) / (1 - (1 / β) ^ L) := fun r ↦ by
-      rw [hJ_β r]; simp only [show ¬ r.1 + 1 < s by omega, ↓reduceIte]
+        J (upperBetaOrbit β (r.val + 1)) = (1 / β) ^ (r.val + 1) / (1 - (1 / β) ^ L) := fun r ↦ by
+      rw [hJ_β r]; simp only [show ¬ r.val + 1 < s by omega, ↓reduceIte]
     have hβ0_D : upperBetaOrbit β 1 ∈ D := hSβ_sub ⟨idx0, trivial, rfl⟩
     have hβ1_D : upperBetaOrbit β 2 ∈ D := hSβ_sub ⟨idx1, trivial, rfl⟩
     have hmax_β : ∀ x ∈ D, J x ≤ J (upperBetaOrbit β 1) := by
       rw [← hSβ_eq_D]; rintro _ ⟨r, _, rfl⟩
-      rw [hJ_β_s1 r, show upperBetaOrbit β 1 = upperBetaOrbit β (idx0.1 + 1) from rfl, hJ_β_s1 idx0]
+      rw [hJ_β_s1 r, show upperBetaOrbit β 1 =
+          upperBetaOrbit β (idx0.val + 1) from rfl, hJ_β_s1 idx0]
       exact div_le_div_of_nonneg_right
         (pow_le_pow_of_le_one (by positivity) ((div_lt_one hβ0).mpr hβ).le (by omega))
         hdenom_pos.le
@@ -1152,18 +1159,19 @@ private lemma not_three_le_period_of_parryMeasure_eq {α β : ℝ} (hα : 1 < α
       hidx_ne (hinj_β trivial trivial (heq.trans hxmax_eq_β1.symm))
     have hrem_β : ∀ x ∈ D, x ≠ xmax → J x ≤ J (upperBetaOrbit β 2) := by
       rw [← hSβ_eq_D]; rintro _ ⟨r, _, rfl⟩ hne; dsimp only at hne ⊢
-      have hr_ge1 : 1 ≤ r.1 := by
+      have hr_ge1 : 1 ≤ r.val := by
         by_contra h0
-        exact hne ((congr_arg (fun k : Fin (m - 1) ↦ upperBetaOrbit β (k.1 + 1))
+        exact hne ((congr_arg (fun k : Fin (m - 1) ↦ upperBetaOrbit β (k.val + 1))
           (Fin.ext (by omega) : r = idx0)).trans hxmax_eq_β1)
-      rw [hJ_β_s1 r, show upperBetaOrbit β 2 = upperBetaOrbit β (idx1.1 + 1) from rfl, hJ_β_s1 idx1]
+      rw [hJ_β_s1 r, show upperBetaOrbit β 2 =
+          upperBetaOrbit β (idx1.val + 1) from rfl, hJ_β_s1 idx1]
       exact div_le_div_of_nonneg_right
         (pow_le_pow_of_le_one (by positivity) ((div_lt_one hβ0).mpr hβ).le (by omega))
         hdenom_pos.le
     have hw2_eq : J (upperBetaOrbit β 2) = (1 / α) ^ 2 :=
       le_antisymm (hJ_rem_le _ hβ1_D hβ2_ne) (hJ_xsec ▸ hrem_β xsec hxsec_D hxsec_ne)
-    rw [show upperBetaOrbit β 1 = upperBetaOrbit β (idx0.1 + 1) from rfl, hJ_β_s1 idx0] at hw1_eq
-    rw [show upperBetaOrbit β 2 = upperBetaOrbit β (idx1.1 + 1) from rfl, hJ_β_s1 idx1] at hw2_eq
+    rw [show upperBetaOrbit β 1 = upperBetaOrbit β (idx0.val + 1) from rfl, hJ_β_s1 idx0] at hw1_eq
+    rw [show upperBetaOrbit β 2 = upperBetaOrbit β (idx1.val + 1) from rfl, hJ_β_s1 idx1] at hw2_eq
     rw [hidx0_val, zero_add, pow_one] at hw1_eq
     rw [hidx1_val] at hw2_eq
     have hdiv_eq : ((1 / β) / (1 - (1 / β) ^ L)) /
@@ -1171,17 +1179,17 @@ private lemma not_three_le_period_of_parryMeasure_eq {α β : ℝ} (hα : 1 < α
     field_simp [hα0.ne', hβ0.ne', hdenom_pos.ne'] at hdiv_eq; linarith
   · have hs_ge2 : 2 ≤ s := by omega
     obtain ⟨rmax, _, hrmax⟩ : ∃ r : Fin (m - 1), r ∈ univ ∧
-        upperBetaOrbit β (r.1 + 1) = xmax := by rwa [← hSβ_eq_D] at hxmax_D
+        upperBetaOrbit β (r.val + 1) = xmax := by rwa [← hSβ_eq_D] at hxmax_D
     have hJs_val : J (upperBetaOrbit β s) = (1 / β) ^ s / (1 - (1 / β) ^ L) := by
       simpa [s] using hJ_β s₀
     have hrmax_eq : rmax = s₀ := by
       by_contra hne
       have hval := hrmax ▸ hJ_xmax; rw [hJ_β rmax] at hval; split_ifs at hval with hrs
-      · have hle : (1 / β) ^ (rmax.1 + 1) ≤ 1 / β := by
+      · have hle : (1 / β) ^ (rmax.val + 1) ≤ 1 / β := by
           simpa using pow_le_pow_of_le_one (by positivity) ((div_lt_one hβ0).mpr hβ).le
-            (by omega : 1 ≤ rmax.1 + 1)
+            (by omega : 1 ≤ rmax.val + 1)
         linarith [one_div_lt_one_div_of_lt hα0 hαβ]
-      · have hr_gt : s < rmax.1 + 1 := by have := Fin.val_ne_of_ne hne; omega
+      · have hr_gt : s < rmax.val + 1 := by have := Fin.val_ne_of_ne hne; omega
         have hJs_le : J (upperBetaOrbit β s) ≤ 1 / α :=
           (hJ_le_max _ (hSβ_sub ⟨s₀, trivial, rfl⟩)).1
         linarith [div_lt_div_of_pos_right
@@ -1203,9 +1211,9 @@ private lemma not_three_le_period_of_parryMeasure_eq {α β : ℝ} (hα : 1 < α
       have hr_ne_s0 : r ≠ s₀ := fun heq ↦ by subst heq; exact hne hxmax_eq_βs
       rw [hJ_β r]; split_ifs with hrs
       · simpa using pow_le_pow_of_le_one (by positivity) ((div_lt_one hβ0).mpr hβ).le
-          (by omega : 1 ≤ r.1 + 1)
-      · have hr_ge : s + 1 ≤ r.1 + 1 := by have := Fin.val_ne_of_ne hr_ne_s0; omega
-        calc (1 / β) ^ (r.1 + 1) / (1 - (1 / β) ^ L)
+          (by omega : 1 ≤ r.val + 1)
+      · have hr_ge : s + 1 ≤ r.val + 1 := by have := Fin.val_ne_of_ne hr_ne_s0; omega
+        calc (1 / β) ^ (r.val + 1) / (1 - (1 / β) ^ L)
             ≤ (1 / β) ^ (s + 1) / (1 - (1 / β) ^ L) := div_le_div_of_nonneg_right
                 (pow_le_pow_of_le_one (by positivity) ((div_lt_one hβ0).mpr hβ).le hr_ge)
                 hdenom_pos.le

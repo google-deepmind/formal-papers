@@ -44,6 +44,11 @@ with `Cardinal.boundingNumber` ($\mathfrak{b}$) and `Cardinal.dominatingNumber` 
   `SetTheory.relBoundingNumber_eventuallyLeStrictMono`,
   `SetTheory.relDominatingNumber_eventuallyLeStrictMono`
 - `SetTheory.not_relTukeyLe_eventuallyLeNat_unit`
+
+## References
+
+* Miguel A. Cardona, Adam Marton, *Revisiting $\mathfrak b$ and $\mathfrak d$ through Interval
+  Structures*, arXiv:2605.21215 (2026) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -543,17 +548,17 @@ theorem le_strictMonoMajorant (f : ℕ → ℕ) (n : ℕ) : f n ≤ strictMonoMa
 /-- Eventual dominance $f \le^* g$ restricted to strictly increasing sequences
 $\omega^{\uparrow\omega}$ (`{f : ℕ → ℕ // StrictMono f}`). -/
 def eventuallyLeStrictMono (f g : {f : ℕ → ℕ // StrictMono f}) : Prop :=
-  ∀ᶠ n in Filter.atTop, f.1 n ≤ g.1 n
+  ∀ᶠ n in Filter.atTop, f.val n ≤ g.val n
 
 /-- Definitional formula for `SetTheory.eventuallyLeStrictMono`. -/
 theorem eventuallyLeStrictMono_def (f g : {f : ℕ → ℕ // StrictMono f}) :
-    eventuallyLeStrictMono f g = (∀ᶠ n in Filter.atTop, f.1 n ≤ g.1 n) :=
+    eventuallyLeStrictMono f g = (∀ᶠ n in Filter.atTop, f.val n ≤ g.val n) :=
   rfl
 
 /-- Characterization of `SetTheory.eventuallyLeStrictMono`. -/
 @[simp, grind =]
 theorem eventuallyLeStrictMono_iff (f g : {f : ℕ → ℕ // StrictMono f}) :
-    eventuallyLeStrictMono f g ↔ ∀ᶠ n in Filter.atTop, f.1 n ≤ g.1 n :=
+    eventuallyLeStrictMono f g ↔ ∀ᶠ n in Filter.atTop, f.val n ≤ g.val n :=
   Iff.rfl
 
 /-- Eventual dominance on $\omega^{\uparrow\omega}$ is Tukey equivalent to eventual dominance on

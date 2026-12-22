@@ -235,7 +235,8 @@ private lemma exists_inGap_of_not_mem_range {k : ℕ} {y : Fin k → ℝ} (hy : 
       exact Finset.mem_filter.mpr ⟨Finset.mem_univ b, (hy.monotone hba).trans_lt ha⟩
     have ht_card : t.card = a.val + 1 := by
       have hbi : t = (Finset.range (a.val + 1)).attach.image
-          (fun r ↦ (⟨r.1, Nat.lt_of_lt_of_le (Finset.mem_range.mp r.2) a.isLt⟩ : Fin k)) := by
+          (fun r ↦ (⟨r.val, Nat.lt_of_lt_of_le
+              (Finset.mem_range.mp r.property) a.isLt⟩ : Fin k)) := by
         ext b
         simp only [t, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image,
           Finset.mem_attach, true_and, Subtype.exists, Finset.mem_range]
@@ -253,7 +254,7 @@ private lemma exists_inGap_of_not_mem_range {k : ℕ} {y : Fin k → ℝ} (hy : 
       exact Finset.mem_filter.mpr ⟨Finset.mem_univ b, hy.lt_iff_lt.mp hlt⟩
     have ht_card : t.card = a.val := by
       have hbi : t = (Finset.range a.val).attach.image
-          (fun r ↦ (⟨r.1, (Finset.mem_range.mp r.2).trans a.isLt⟩ : Fin k)) := by
+          (fun r ↦ (⟨r.val, (Finset.mem_range.mp r.property).trans a.isLt⟩ : Fin k)) := by
         ext b
         simp only [t, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image,
           Finset.mem_attach, true_and, Subtype.exists, Finset.mem_range]
@@ -396,7 +397,7 @@ private lemma isExistentialDefinableIn_strictMono_coords {F : FunctionFamily} {N
     IsExistentialDefinableIn F
       {z : Fin N → ℝ | ∀ a b : Fin k, a < b → z (idx a) < z (idx b)} :=
   (IsExistentialDefinableIn.iInter_fin fun p : {p : Fin k × Fin k // p.1 < p.2} ↦
-    IsExistentialDefinableIn.of_lt_coord (F := F) (idx p.1.1) (idx p.1.2)).of_eq
+    IsExistentialDefinableIn.of_lt_coord (F := F) (idx p.val.1) (idx p.val.2)).of_eq
     (Set.ext fun z ↦ by
       simp only [Set.mem_iInter, Set.mem_ofPred_eq, Subtype.forall, Prod.forall])
 
@@ -591,12 +592,12 @@ theorem isExistentialDefinableIn_compl_of_finite_fiber_frontier {D : OMinimalStr
     let hGapL : IsExistentialDefinableIn F
         {z : Fin (n + (k + 1)) → ℝ | ∀ a : Fin k, a.val < j.val → z (idxY a) < z idxV} :=
       (IsExistentialDefinableIn.iInter_fin fun a : {a : Fin k // a.val < j.val} ↦
-        IsExistentialDefinableIn.of_lt_coord (F := F) (idxY a.1) idxV).of_eq
+        IsExistentialDefinableIn.of_lt_coord (F := F) (idxY a.val) idxV).of_eq
         (Set.ext fun _ ↦ by simp)
     let hGapR : IsExistentialDefinableIn F
         {z : Fin (n + (k + 1)) → ℝ | ∀ a : Fin k, j.val ≤ a.val → z idxV < z (idxY a)} :=
       (IsExistentialDefinableIn.iInter_fin fun a : {a : Fin k // j.val ≤ a.val} ↦
-        IsExistentialDefinableIn.of_lt_coord (F := F) idxV (idxY a.1)).of_eq
+        IsExistentialDefinableIn.of_lt_coord (F := F) idxV (idxY a.val)).of_eq
         (Set.ext fun _ ↦ by simp)
     have hMemS := isExistentialDefinableIn_snoc_mem hS (Fin.castAdd (k + 1)) idxV
     refine ((((hMono.inter hMemW).inter hGapL).inter hGapR).inter hMemS).proj_append.of_eq
@@ -643,13 +644,13 @@ theorem isExistentialDefinableIn_compl_of_finite_fiber_frontier {D : OMinimalStr
         {z : Fin ((n + 1) + k.val) → ℝ |
           ∀ a : Fin k.val, a.val < j.val → z (idxY a) < z idxU} :=
       (IsExistentialDefinableIn.iInter_fin fun a : {a : Fin k.val // a.val < j.val} ↦
-        IsExistentialDefinableIn.of_lt_coord (F := F) (idxY a.1) idxU).of_eq
+        IsExistentialDefinableIn.of_lt_coord (F := F) (idxY a.val) idxU).of_eq
         (Set.ext fun _ ↦ by simp)
     let hGapR : IsExistentialDefinableIn F
         {z : Fin ((n + 1) + k.val) → ℝ |
           ∀ a : Fin k.val, j.val ≤ a.val → z idxU < z (idxY a)} :=
       (IsExistentialDefinableIn.iInter_fin fun a : {a : Fin k.val // j.val ≤ a.val} ↦
-        IsExistentialDefinableIn.of_lt_coord (F := F) idxU (idxY a.1)).of_eq
+        IsExistentialDefinableIn.of_lt_coord (F := F) idxU (idxY a.val)).of_eq
         (Set.ext fun _ ↦ by simp)
     have hEx : IsExistentialDefinableIn F {z : Fin (n + 1) → ℝ |
         ∃ y : Fin k.val → ℝ, StrictMono y ∧
@@ -900,7 +901,7 @@ theorem isExistentialDefinableIn_compl_of_frontier_covered {D : OMinimalStructur
     have hU_bad_int : interior U_bad = ∅ := by
       by_contra hne
       obtain ⟨a, b, hab, hbox⟩ := nonempty_interior_iff_exists_openBox.mp
-        (Set.nonempty_iff_ne_empty.mpr hne)
+        (Set.ne_empty_iff_nonempty.mp hne)
       have hsubB : OpenBox (Fin.init a) (Fin.init b) ⊆ B := fun x hx ↦ by
         have hmid : a (Fin.last (m + 1)) < (a (Fin.last (m + 1)) + b (Fin.last (m + 1))) / 2 ∧
             (a (Fin.last (m + 1)) + b (Fin.last (m + 1))) / 2 < b (Fin.last (m + 1)) :=
@@ -1073,7 +1074,7 @@ lemma empty_interior_compactifyVec_image {n : ℕ} {W : Set (Fin n → ℝ)}
     (hW : interior W = ∅) :
     interior (compactifyVec '' (W ∩ openUnitCube n)) = ∅ := by
   by_contra hne
-  obtain ⟨x, hx⟩ := Set.nonempty_iff_ne_empty.mpr hne
+  obtain ⟨x, hx⟩ := Set.ne_empty_iff_nonempty.mp hne
   let U : Set (Fin n → ℝ) :=
     openUnitCube n ∩ compactifyVec ⁻¹' interior (compactifyVec '' (W ∩ openUnitCube n))
   have hU_open : IsOpen U :=

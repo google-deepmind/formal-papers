@@ -6,7 +6,8 @@ module
 
 public import PaperLib.Optimization.GameTheory.ZeroSum
 public import PaperLib.Optimization.OnlineConvex.DynamicRegret
-public import Mathlib.Analysis.Convex.Strong
+public import Mathlib.Analysis.Convex.Strong.Basic
+public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Order.SaddlePoint
 
@@ -70,9 +71,15 @@ real normed vector spaces and saddle-point duality-gap convergence in convex-con
   `Optimization.tendsto_saddlePoint_dualityGap_zero_shifted`,
   `Optimization.tendsto_saddlePoint_dualityGap_zero_of_compact`,
   `Optimization.exists_ftrl_tendsto_saddlePoint_dualityGap_zero_of_compact`.
-- `Optimization.ftrl_real_quadratic_witness`, `Optimization.ftrl_bilinear_saddlePoint_witness`,
-  `Optimization.exists_nonunique_and_linear_regret_of_zero_strongConvex`,
-  `Optimization.exists_unbounded_regularizer_and_regret_on_univ`.
+- `Optimization.exists_nonunique_and_linear_regret_of_zero_strongConvex`,
+  `Optimization.exists_unbounded_regularizer_and_regret_on_univ`
+  (positive 1D quadratic and bilinear saddle-point witnesses are `private`).
+
+## References
+
+* Oswin So, Eric Yang Yu, Songyuan Zhang, Matthew Cleaveland, Mitchell Black, et al., *Solving
+  Parameter-Robust Avoid Problems with Unknown Feasibility using Reinforcement Learning*,
+  arXiv:2602.15817 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1176,7 +1183,7 @@ private lemma ftrl_half_sq_complete_sq (t : ℕ) (z : ℝ) :
 `ℓ t x = x`, `L = 1`, `α = 1`, the clamped iterates `μ t = max (-1) (-(ftrlSqrtStep 1 1 1 t * t))`
 minimize `ftrlObj ψ 0 (ftrlSqrtStep 1 1 1 t) ℓ t` on `[-1, 1]` and satisfy the $O(\sqrt{T})$ regret
 bound `(3 / 2) * √T` against every comparator `u ∈ [-1, 1]`. -/
-theorem ftrl_real_quadratic_witness :
+private theorem ftrl_real_quadratic_witness :
     let M : Set ℝ := Set.Icc (-1 : ℝ) 1
     let ψ : ℝ → ℝ := fun x ↦ x ^ 2 / 2
     let ℓ : ℕ → ℝ → ℝ := fun _ x ↦ x
@@ -1242,7 +1249,7 @@ theorem ftrl_real_quadratic_witness :
 `M × Θ = [-1, 1] × [-1, 1]` with `ψ x = x ^ 2 / 2`, `(0, 0)` is a saddle point with common
 maximin/minimax value `0`, and `exists_ftrl_tendsto_saddlePoint_dualityGap_zero_of_compact` yields
 an FTRL + best-response trajectory whose time-averaged duality gap converges to `0`. -/
-theorem ftrl_bilinear_saddlePoint_witness :
+private theorem ftrl_bilinear_saddlePoint_witness :
     let M : Set ℝ := Set.Icc (-1 : ℝ) 1
     let Θ : Set ℝ := Set.Icc (-1 : ℝ) 1
     let J : ℝ → ℝ → ℝ := fun μ θ ↦ μ * θ

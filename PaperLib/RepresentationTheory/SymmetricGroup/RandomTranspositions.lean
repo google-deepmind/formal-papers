@@ -129,7 +129,7 @@ private lemma sum_isSwap_eq_sum_transpositionPairs {M : Type*} [AddCommMonoid M]
     have h1 := Equiv.Perm.mem_transpositionPairs_iff.mp hp₁
     have h2 := Equiv.Perm.mem_transpositionPairs_iff.mp hp₂
     have hsupp : ({p₁.1, p₁.2} : Finset (Fin n)) = {p₂.1, p₂.2} := by
-      rw [← Equiv.Perm.support_swap h1.ne, heq, Equiv.Perm.support_swap h2.ne]
+      rw [← Equiv.Perm.supportFinset_swap h1.ne, heq, Equiv.Perm.supportFinset_swap h2.ne]
     have hm1 : p₁.1 ∈ ({p₂.1, p₂.2} : Finset (Fin n)) := hsupp ▸ by simp
     have hm2 : p₁.2 ∈ ({p₂.1, p₂.2} : Finset (Fin n)) := hsupp ▸ by simp
     simp only [Finset.mem_insert, Finset.mem_singleton] at hm1 hm2
@@ -478,12 +478,12 @@ private lemma rowLen_zero_lt_of_ne_indiscrete {n : ℕ} {lam : n.Partition}
           fun h ↦ by have := (YoungDiagram.mem_row_iff.mp h).2; omega⟩
       have hlt := Finset.card_lt_card hsub
       rw [← YoungDiagram.rowLen_eq_card, heq] at hlt; exact lt_irrefl n (hlt.trans_eq hcard)
-    exact (YoungDiagram.eq_rectangle_of_card_eq_of_rowLen_le_of_colLen_le
-        (by rw [hcard, one_mul]) heq.le hcol1).trans
-      (YoungDiagram.eq_rectangle_of_card_eq_of_rowLen_le_of_colLen_le
-        (by rw [YoungDiagram.card_ofPartition, one_mul])
-        ((rowLen_zero_le_card _).trans_eq (YoungDiagram.card_ofPartition _))
-        (YoungDiagram.colLen_ofPartition_indiscrete_le_one n)).symm
+    apply YoungDiagram.ext
+    rw [YoungDiagram.cells_eq_of_colLen_le_one hcol1,
+      YoungDiagram.cells_eq_of_colLen_le_one (YoungDiagram.colLen_ofPartition_indiscrete_le_one n),
+      heq, ← YoungDiagram.card_eq_rowLen_of_colLen_le_one
+        (YoungDiagram.colLen_ofPartition_indiscrete_le_one n),
+      YoungDiagram.card_ofPartition]
 
 private lemma rowLen_zero_pos_of_pos {n : ℕ} (hn : 0 < n) (lam : n.Partition) :
     0 < (YoungDiagram.ofPartition lam).rowLen 0 := by
@@ -521,59 +521,18 @@ theorem randomTranspositionMultiplier_abs_le_one_sub_two_div {n : ℕ} (hn : 2 �
   exact abs_le.mpr
     ⟨by linarith [(abs_le.mp (randomTranspositionMultiplier_abs_le lam.conjugate)).2], hup⟩
 
-private def eraseFirstRow (μ : YoungDiagram) : YoungDiagram where
-  cells := (μ.cells.filter fun c ↦ 0 < c.1).image fun c ↦ (c.1 - 1, c.2)
-  isLowerSet := by
-    rintro ⟨i₁, j₁⟩ ⟨i₂, j₂⟩ hle hmem
-    simp only [Finset.coe_image, Set.mem_image, Finset.mem_coe, Finset.mem_filter,
-      YoungDiagram.mem_cells] at hmem ⊢
-    rcases hmem with ⟨⟨a, b⟩, ⟨hab, ha⟩, hpair⟩
-    have ha' : a - 1 = i₁ := (Prod.mk.inj hpair).1
-    have hb' : b = j₁ := (Prod.mk.inj hpair).2
-    have hle1 : i₂ ≤ i₁ := hle.1; have hle2 : j₂ ≤ j₁ := hle.2
-    exact ⟨(i₂ + 1, j₂),
-      ⟨μ.up_left_mem (by omega) (by omega) hab, Nat.succ_pos i₂⟩, by simp⟩
+private lemma card_dropRows_one (μ : YoungDiagram) :
+    (μ.dropRows 1).card + μ.rowLen 0 = μ.card := by
+  have hcol : (μ.dropRows 1).colLen 0 ≤ μ.colLen 0 := by
+    rw [YoungDiagram.colLen_dropRows]; exact Nat.sub_le _ _
+  rw [YoungDiagram.card_eq_sum_range_rowLen (μ.dropRows 1) hcol,
+    YoungDiagram.card_eq_sum_range_rowLen μ (Nat.le_succ (μ.colLen 0)),
+    Finset.sum_range_succ']
+  simp_rw [YoungDiagram.rowLen_dropRows, Nat.add_comm 1]
 
-private lemma mem_eraseFirstRow_iff (μ : YoungDiagram) (c : ℕ × ℕ) :
-    c ∈ eraseFirstRow μ ↔ (c.1 + 1, c.2) ∈ μ := by
-  simp only [← YoungDiagram.mem_cells, eraseFirstRow, Finset.mem_image, Finset.mem_filter]
-  exact ⟨fun ⟨⟨a, b⟩, ⟨hab, ha⟩, hpair⟩ ↦ by
-      have ha' : a - 1 = c.1 := (Prod.mk.inj hpair).1
-      have hb' : b = c.2 := (Prod.mk.inj hpair).2
-      rw [show c.1 + 1 = a by omega, ← hb']; exact hab,
-    fun hc ↦ ⟨(c.1 + 1, c.2), ⟨hc, Nat.succ_pos c.1⟩, by simp⟩⟩
-
-private lemma card_eraseFirstRow (μ : YoungDiagram) :
-    (eraseFirstRow μ).card + μ.rowLen 0 = μ.card := by
-  have hpart : μ.cells = μ.row 0 ∪ (μ.cells.filter fun c ↦ 0 < c.1) := by
-    ext ⟨i, j⟩
-    simp only [YoungDiagram.mem_cells, Finset.mem_union, YoungDiagram.mem_row_iff,
-      Finset.mem_filter]
-    exact ⟨fun h ↦ by
-        rcases Nat.eq_zero_or_pos i with rfl | hi
-        exacts [Or.inl ⟨h, rfl⟩, Or.inr ⟨h, hi⟩],
-      fun h ↦ by rcases h with ⟨h, _⟩ | ⟨h, _⟩ <;> exact h⟩
-  have hdisj : Disjoint (μ.row 0) (μ.cells.filter fun c ↦ 0 < c.1) :=
-    Finset.disjoint_left.mpr fun ⟨i, j⟩ h1 h2 ↦ by
-      have := (YoungDiagram.mem_row_iff.mp h1).2; have := (Finset.mem_filter.mp h2).2; omega
-  have hcard_er : (eraseFirstRow μ).card = (μ.cells.filter fun c ↦ 0 < c.1).card :=
-    Finset.card_image_of_injOn fun ⟨a₁, b₁⟩ h₁ ⟨a₂, b₂⟩ h₂ heq ↦
-      Prod.ext
-        (by
-          have := (Finset.mem_filter.mp h₁).2
-          have := (Finset.mem_filter.mp h₂).2
-          have := (Prod.mk.inj heq).1
-          omega)
-        (Prod.mk.inj heq).2
-  have hcard_tot : μ.card = (μ.row 0).card + (μ.cells.filter fun c ↦ 0 < c.1).card := by
-    change μ.cells.card = _
-    conv_lhs => rw [hpart]
-    exact Finset.card_union_of_disjoint hdisj
-  rw [hcard_er, hcard_tot, ← μ.rowLen_eq_card]; omega
-
-private lemma standardCount_le_choose_mul_eraseFirstRow (μ : YoungDiagram) :
-    standardCount μ ≤ μ.card.choose (μ.rowLen 0) * standardCount (eraseFirstRow μ) := by
-  have hkm := card_eraseFirstRow μ
+private lemma standardCount_le_choose_mul_dropRows_one (μ : YoungDiagram) :
+    standardCount μ ≤ μ.card.choose (μ.rowLen 0) * standardCount (μ.dropRows 1) := by
+  have hkm := card_dropRows_one μ
   have hrow0 : (μ.rowLen 0)! ≤ ∏ c ∈ μ.row 0, μ.hookLength c := by
     have hbij : ∏ c ∈ μ.row 0, μ.hookLength c =
         ∏ j ∈ Finset.range (μ.rowLen 0), μ.hookLength (0, j) :=
@@ -600,43 +559,21 @@ private lemma standardCount_le_choose_mul_eraseFirstRow (μ : YoungDiagram) :
       rw [YoungDiagram.hookLength_def, YoungDiagram.armLength_def]
       dsimp only
       have := Finset.mem_range.mp hj; omega
-  have hlower : ∏ c ∈ (eraseFirstRow μ).cells, (eraseFirstRow μ).hookLength c =
+  have hlower : ∏ c ∈ (μ.dropRows 1).cells, (μ.dropRows 1).hookLength c =
       ∏ c ∈ μ.cells.filter (fun c ↦ 0 < c.1), μ.hookLength c := by
-    refine Finset.prod_bij (fun c _ ↦ (c.1 + 1, c.2))
+    refine Finset.prod_bij (fun c _ ↦ (1 + c.1, c.2))
       (fun c hc ↦ Finset.mem_filter.mpr ⟨(YoungDiagram.mem_cells _).mpr
-        ((mem_eraseFirstRow_iff μ c).mp ((YoungDiagram.mem_cells c).mp hc)), Nat.succ_pos c.1⟩)
+        (YoungDiagram.mem_dropRows.mp ((YoungDiagram.mem_cells c).mp hc)), by omega⟩)
       (fun c₁ _ c₂ _ h ↦ Prod.ext (by have := (Prod.mk.inj h).1; omega) (Prod.mk.inj h).2)
       (fun ⟨i, j⟩ hc ↦ by
         have ⟨hm, hi⟩ := Finset.mem_filter.mp hc
-        exact ⟨(i - 1, j), (YoungDiagram.mem_cells _).mpr ((mem_eraseFirstRow_iff μ _).mpr
-          (by simpa [Nat.sub_add_cancel hi] using (YoungDiagram.mem_cells _).mp hm)),
-          Prod.ext (Nat.sub_add_cancel hi) rfl⟩)
-      (fun c hc ↦ ?_)
-    have hrow_eq : (eraseFirstRow μ).rowLen c.1 = μ.rowLen (c.1 + 1) := by
-      have hiff : ∀ j, j < (eraseFirstRow μ).rowLen c.1 ↔ j < μ.rowLen (c.1 + 1) := fun j ↦ by
-        rw [← YoungDiagram.mem_iff_lt_rowLen, ← YoungDiagram.mem_iff_lt_rowLen,
-          mem_eraseFirstRow_iff]
-      apply le_antisymm
-      · by_contra hgt
-        exact absurd ((hiff (μ.rowLen (c.1 + 1))).mp (by omega)) (lt_irrefl _)
-      · by_contra hlt
-        exact absurd ((hiff ((eraseFirstRow μ).rowLen c.1)).mpr (by omega)) (lt_irrefl _)
-    have hcol_eq : (eraseFirstRow μ).colLen c.2 + 1 = μ.colLen c.2 := by
-      have h1 : ∀ i, i < (eraseFirstRow μ).colLen c.2 ↔ i + 1 < μ.colLen c.2 := fun i ↦ by
-        rw [← YoungDiagram.mem_iff_lt_colLen, ← YoungDiagram.mem_iff_lt_colLen,
-          mem_eraseFirstRow_iff]
-      have hmem_c : (c.1 + 1, c.2) ∈ μ :=
-        (mem_eraseFirstRow_iff μ c).mp ((YoungDiagram.mem_cells c).mp hc)
-      have hpos : 0 < μ.colLen c.2 :=
-        lt_of_le_of_lt (Nat.zero_le (c.1 + 1)) (YoungDiagram.mem_iff_lt_colLen.mp hmem_c)
-      have hle : (eraseFirstRow μ).colLen c.2 ≤ μ.colLen c.2 - 1 := by
-        by_contra hgt; exact absurd ((h1 (μ.colLen c.2 - 1)).mp (by omega)) (by omega)
-      have hge : μ.colLen c.2 - 1 ≤ (eraseFirstRow μ).colLen c.2 := by
-        by_contra hlt
-        exact absurd ((h1 ((eraseFirstRow μ).colLen c.2)).mpr (by omega)) (lt_irrefl _)
-      omega
+        exact ⟨(i - 1, j), (YoungDiagram.mem_cells _).mpr
+          (YoungDiagram.mem_dropRows_sub ((YoungDiagram.mem_cells _).mp hm) hi),
+          Prod.ext (by omega) rfl⟩)
+      (fun c _ ↦ ?_)
     rw [YoungDiagram.hookLength_def, YoungDiagram.hookLength_def, YoungDiagram.armLength_def,
-      YoungDiagram.armLength_def, YoungDiagram.legLength_def, YoungDiagram.legLength_def, hrow_eq]
+      YoungDiagram.armLength_def, YoungDiagram.legLength_def, YoungDiagram.legLength_def,
+      YoungDiagram.rowLen_dropRows, YoungDiagram.colLen_dropRows]
     dsimp only
     omega
   have hpart : μ.cells = μ.row 0 ∪ (μ.cells.filter fun c ↦ 0 < c.1) := by
@@ -650,24 +587,24 @@ private lemma standardCount_le_choose_mul_eraseFirstRow (μ : YoungDiagram) :
   have hdisj : Disjoint (μ.row 0) (μ.cells.filter fun c ↦ 0 < c.1) :=
     Finset.disjoint_left.mpr fun ⟨i, j⟩ h1 h2 ↦ by
       have := (YoungDiagram.mem_row_iff.mp h1).2; have := (Finset.mem_filter.mp h2).2; omega
-  have hprod_mul : (μ.rowLen 0)! * ∏ c ∈ (eraseFirstRow μ).cells, (eraseFirstRow μ).hookLength c ≤
+  have hprod_mul : (μ.rowLen 0)! * ∏ c ∈ (μ.dropRows 1).cells, (μ.dropRows 1).hookLength c ≤
       ∏ c ∈ μ.cells, μ.hookLength c := by
     rw [hpart, Finset.prod_union hdisj, ← hlower]; exact Nat.mul_le_mul_right _ hrow0
-  have hpos_er := YoungDiagram.prod_hookLength_pos (eraseFirstRow μ)
+  have hpos_er := YoungDiagram.prod_hookLength_pos (μ.dropRows 1)
   have hch_eq :
-      μ.card ! = μ.card.choose (μ.rowLen 0) * (μ.rowLen 0)! * (eraseFirstRow μ).card ! := by
+      μ.card ! = μ.card.choose (μ.rowLen 0) * (μ.rowLen 0)! * (μ.dropRows 1).card ! := by
     have := Nat.choose_mul_factorial_mul_factorial (rowLen_zero_le_card μ)
-    rw [show μ.card - μ.rowLen 0 = (eraseFirstRow μ).card by omega] at this
+    rw [show μ.card - μ.rowLen 0 = (μ.dropRows 1).card by omega] at this
     exact this.symm
-  have hmul : standardCount μ * ((μ.rowLen 0)! * ∏ c ∈ (eraseFirstRow μ).cells,
-        (eraseFirstRow μ).hookLength c) ≤
-      (μ.card.choose (μ.rowLen 0) * standardCount (eraseFirstRow μ)) *
-        ((μ.rowLen 0)! * ∏ c ∈ (eraseFirstRow μ).cells, (eraseFirstRow μ).hookLength c) := by
+  have hmul : standardCount μ * ((μ.rowLen 0)! * ∏ c ∈ (μ.dropRows 1).cells,
+        (μ.dropRows 1).hookLength c) ≤
+      (μ.card.choose (μ.rowLen 0) * standardCount (μ.dropRows 1)) *
+        ((μ.rowLen 0)! * ∏ c ∈ (μ.dropRows 1).cells, (μ.dropRows 1).hookLength c) := by
     calc _ ≤ standardCount μ * ∏ c ∈ μ.cells, μ.hookLength c := Nat.mul_le_mul_left _ hprod_mul
       _ = μ.card ! := standardCount_mul_prod_hookLength μ
       _ = μ.card.choose (μ.rowLen 0) * (μ.rowLen 0)! *
-            (standardCount (eraseFirstRow μ) *
-              ∏ c ∈ (eraseFirstRow μ).cells, (eraseFirstRow μ).hookLength c) := by
+            (standardCount (μ.dropRows 1) *
+              ∏ c ∈ (μ.dropRows 1).cells, (μ.dropRows 1).hookLength c) := by
           rw [hch_eq, standardCount_mul_prod_hookLength]
       _ = _ := by ring
   exact Nat.le_of_mul_le_mul_right hmul (Nat.mul_pos (Nat.factorial_pos _) hpos_er)
@@ -682,45 +619,46 @@ private lemma sum_sq_finrank_filter_rowLen_eq (n m : ℕ) :
       n.choose m ^ 2 * (n - m)! := by
     calc ∑ lam ∈ S, (Module.finrank ℂ (spechtModuleℂ lam) : ℕ) ^ 2
         ≤ ∑ lam ∈ S, n.choose m ^ 2 *
-            standardCount (eraseFirstRow (YoungDiagram.ofPartition lam)) ^ 2 :=
+            standardCount ((YoungDiagram.ofPartition lam).dropRows 1) ^ 2 :=
           Finset.sum_le_sum fun lam hlam ↦ by
             rw [finrank_spechtModuleℂ, finrank_spechtModule]
-            have hle := standardCount_le_choose_mul_eraseFirstRow (YoungDiagram.ofPartition lam)
+            have hle := standardCount_le_choose_mul_dropRows_one (YoungDiagram.ofPartition lam)
             rw [YoungDiagram.card_ofPartition, (Finset.mem_filter.mp hlam).2] at hle
             exact (Nat.pow_le_pow_left hle 2).trans_eq (by ring)
       _ = n.choose m ^ 2 * ∑ lam ∈ S,
-            standardCount (eraseFirstRow (YoungDiagram.ofPartition lam)) ^ 2 := by
+            standardCount ((YoungDiagram.ofPartition lam).dropRows 1) ^ 2 := by
           rw [← Finset.mul_sum]
       _ ≤ n.choose m ^ 2 * (n - m)! := by
           refine Nat.mul_le_mul_left _ ?_; rw [← sum_sq_standardCount (n - m)]
           let ψ : n.Partition → (n - m).Partition := fun lam ↦
-            if h : (eraseFirstRow (YoungDiagram.ofPartition lam)).card = n - m then
+            if h : ((YoungDiagram.ofPartition lam).dropRows 1).card = n - m then
               Equiv.cast (congrArg Nat.Partition h)
-                (shapePartition (eraseFirstRow (YoungDiagram.ofPartition lam)))
+                (shapePartition ((YoungDiagram.ofPartition lam).dropRows 1))
             else Nat.Partition.indiscrete (n - m)
           have hof_ψ : ∀ lam ∈ S, YoungDiagram.ofPartition (ψ lam) =
-              eraseFirstRow (YoungDiagram.ofPartition lam) := fun lam hlam ↦ by
-            have hcard : (eraseFirstRow (YoungDiagram.ofPartition lam)).card = n - m := by
-              have h1 := card_eraseFirstRow (YoungDiagram.ofPartition lam)
+              (YoungDiagram.ofPartition lam).dropRows 1 := fun lam hlam ↦ by
+            have hcard : ((YoungDiagram.ofPartition lam).dropRows 1).card = n - m := by
+              have h1 := card_dropRows_one (YoungDiagram.ofPartition lam)
               rw [YoungDiagram.card_ofPartition, (Finset.mem_filter.mp hlam).2] at h1; omega
             have hcast : ∀ {a b : ℕ} (hab : a = b) (p : a.Partition),
                 YoungDiagram.ofPartition (Equiv.cast (congrArg Nat.Partition hab) p) =
                   YoungDiagram.ofPartition p := by rintro a _ rfl p; rfl
             rw [show ψ lam = Equiv.cast (congrArg Nat.Partition hcard)
-              (shapePartition (eraseFirstRow (YoungDiagram.ofPartition lam))) from
+              (shapePartition ((YoungDiagram.ofPartition lam).dropRows 1)) from
                 dite_eq_left hcard,
               hcast hcard, ofPartition_shapePartition]
           have hψ_inj : Set.InjOn ψ S := fun lam₁ h₁ lam₂ h₂ heq ↦ by
-            have her : eraseFirstRow (YoungDiagram.ofPartition lam₁) =
-                eraseFirstRow (YoungDiagram.ofPartition lam₂) := by
+            have her : (YoungDiagram.ofPartition lam₁).dropRows 1 =
+                (YoungDiagram.ofPartition lam₂).dropRows 1 := by
               rw [← hof_ψ lam₁ h₁, heq, hof_ψ lam₂ h₂]
             apply YoungDiagram.ofPartition_injective; ext ⟨i, j⟩
             simp only [YoungDiagram.mem_cells]
             rcases i with _ | i
             · simp only [YoungDiagram.mem_iff_lt_rowLen]
               rw [(Finset.mem_filter.mp h₁).2, (Finset.mem_filter.mp h₂).2]
-            · rw [← mem_eraseFirstRow_iff _ (i, j), ← mem_eraseFirstRow_iff _ (i, j), her]
-          calc ∑ lam ∈ S, standardCount (eraseFirstRow (YoungDiagram.ofPartition lam)) ^ 2
+            · rw [Nat.add_comm i 1, ← YoungDiagram.mem_dropRows (q := 1),
+                ← YoungDiagram.mem_dropRows (q := 1), her]
+          calc ∑ lam ∈ S, standardCount ((YoungDiagram.ofPartition lam).dropRows 1) ^ 2
               = ∑ κ ∈ S.image ψ, standardCount (YoungDiagram.ofPartition κ) ^ 2 := by
                 rw [Finset.sum_image hψ_inj]
                 exact Finset.sum_congr rfl fun lam hlam ↦ by rw [hof_ψ lam hlam]
@@ -732,7 +670,7 @@ private lemma one_sub_pow_le_exp {x : ℝ} (hx : x ≤ 1) (m : ℕ) :
     (1 - x) ^ m ≤ Real.exp (-(m : ℝ) * x) :=
   (pow_le_pow_left₀ (by linarith)
     (by simpa [sub_eq_add_neg, add_comm] using Real.add_one_le_exp (-x)) m).trans_eq
-    (by rw [← Real.exp_nat_mul]; congr 1; ring)
+    (by rw [← Real.exp_natCast_mul]; congr 1; ring)
 
 private lemma choose_sq_mul_factorial_le (n r : ℕ) :
     (n.choose r : ℝ) ^ 2 * (r ! : ℝ) ≤ (n : ℝ) ^ (2 * r) / (r ! : ℝ) := by
@@ -750,7 +688,7 @@ private lemma inv_factorial_le_exp_div_pow (r : ℕ) (hr : 1 ≤ r) :
   have hr_pos : (0 : ℝ) < (r : ℝ) := by exact_mod_cast hr
   have hrf_pos : (0 : ℝ) < (r ! : ℝ) := Nat.cast_pos.mpr (Nat.factorial_pos r)
   have hterm : (r : ℝ) ^ r / (r ! : ℝ) ≤ (Real.exp 1) ^ r := by
-    rw [← Real.exp_nat_mul, mul_one]
+    rw [← Real.exp_natCast_mul, mul_one]
     exact (Finset.single_le_sum (fun _ _ ↦ by positivity)
       (Finset.mem_range.mpr (Nat.lt_succ_self r))).trans
       (Real.sum_le_exp_of_nonneg hr_pos.le (r + 1))
@@ -760,7 +698,7 @@ private lemma inv_factorial_le_exp_div_pow (r : ℕ) (hr : 1 ≤ r) :
 private lemma quarter_lt_log_four_thirds : (1 / 4 : ℝ) < Real.log (4 / 3) := by
   rw [Real.lt_log_iff_exp_lt (by norm_num)]
   have hpow : Real.exp (1 / 4 : ℝ) ^ 4 < (4 / 3 : ℝ) ^ 4 := by
-    rw [← Real.exp_nat_mul, show (4 : ℕ) * (1 / 4 : ℝ) = 1 by norm_num]
+    rw [← Real.exp_natCast_mul, show (4 : ℕ) * (1 / 4 : ℝ) = 1 by norm_num]
     exact Real.exp_one_lt_three.trans (by norm_num)
   by_contra hle; push Not at hle; linarith [pow_le_pow_left₀ (by norm_num) hle 4]
 
@@ -808,10 +746,7 @@ private lemma sum_erased_le_sign_plus_two_mul_nonneg {n : ℕ} (hn : 2 ≤ n) (k
       rw [YoungDiagram.ofPartition_conjugate, YoungDiagram.colLen_transpose] at hc
       have hcol1 := YoungDiagram.colLen_ofPartition_indiscrete_le_one n
       have hrow_ind : (YoungDiagram.ofPartition (Nat.Partition.indiscrete n)).rowLen 0 = n := by
-        rw [YoungDiagram.eq_rectangle_of_card_eq_of_rowLen_le_of_colLen_le
-          (by rw [YoungDiagram.card_ofPartition, one_mul])
-          ((rowLen_zero_le_card _).trans_eq (YoungDiagram.card_ofPartition _)) hcol1,
-          YoungDiagram.rowLen_rectangle]; simp
+        rw [← YoungDiagram.card_eq_rowLen_of_colLen_le_one hcol1, YoungDiagram.card_ofPartition]
       omega
     dsimp [f]; rw [hdim, Nat.cast_one, one_pow, one_mul, pow_mul, ← sq_abs, ← pow_mul]
     exact pow_le_pow_left₀ (abs_nonneg _)
@@ -866,7 +801,7 @@ private lemma upper_bound_regime1 {n k : ℕ} [NeZero n] (hn : 2 ≤ n) {c : ℝ
   have h13_pow : (1 / 3 : ℝ) ^ (2 * k) ≤ (n : ℝ) ^ (-(n : ℝ)) * Real.exp (-4 * c) := by
     rw [show (1 / 3 : ℝ) = Real.exp (-Real.log 3) by
         rw [Real.exp_neg, Real.exp_log (by norm_num), one_div],
-      ← Real.exp_nat_mul, show (n : ℝ) ^ (-(n : ℝ)) = Real.exp (-(n : ℝ) * Real.log n) by
+      ← Real.exp_natCast_mul, show (n : ℝ) ^ (-(n : ℝ)) = Real.exp (-(n : ℝ) * Real.log n) by
         rw [Real.rpow_def_of_pos hn_pos]; ring_nf, ← Real.exp_add]
     refine Real.exp_le_exp.mpr ?_
     have hlog3 : (1 : ℝ) < Real.log 3 :=
@@ -958,7 +893,7 @@ private lemma upper_bound_regime2 {n k : ℕ} [NeZero n] (hn8 : 8 ≤ n) {c : �
     have hprod_le : (4 * Real.exp 1 * (n : ℝ)) ^ r * ((m : ℝ) / (n : ℝ)) ^ (2 * k) ≤
         Real.exp (-(n : ℝ)) * Real.exp (-4 * c) := by
       rw [← Real.exp_log (show 0 < 4 * Real.exp 1 * (n : ℝ) by positivity),
-        ← Real.exp_log (div_pos hm_pos hn_pos), ← Real.exp_nat_mul, ← Real.exp_nat_mul,
+        ← Real.exp_log (div_pos hm_pos hn_pos), ← Real.exp_natCast_mul, ← Real.exp_natCast_mul,
         ← Real.exp_add, ← Real.exp_add]
       refine Real.exp_le_exp.mpr ?_
       rw [Real.log_mul (by positivity) hn_pos.ne',
@@ -1048,7 +983,7 @@ private lemma upper_bound_regime3 {n k : ℕ} [NeZero n] (hn8 : 8 ≤ n) {c : �
       nlinarith
     have hn2r : (n : ℝ) ^ (2 * r) = Real.exp (2 * (r : ℝ) * Real.log (n : ℝ)) := by
       conv_lhs => rw [← Real.exp_log hn_pos]
-      rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
+      rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring
     calc ∑ lam ∈ P3.filter (fun lam ↦ n - (YoungDiagram.ofPartition lam).rowLen 0 = r), f lam
         ≤ (∑ lam ∈ P3.filter (fun lam ↦ n - (YoungDiagram.ofPartition lam).rowLen 0 = r),
             (Module.finrank ℂ (spechtModuleℂ lam) : ℝ) ^ 2) *
@@ -1113,7 +1048,7 @@ private lemma upper_bound_regime3 {n k : ℕ} [NeZero n] (hn8 : 8 ≤ n) {c : �
       have := (Finset.mem_Icc.mp (Finset.mem_filter.mp (Finset.mem_filter.mp hr).1).1).2; omega)
     calc ∑ r ∈ R3b, g r ≤ ∑ r ∈ R3b, (Real.exp (1 / 2)) ^ r / (r ! : ℝ) :=
           Finset.sum_le_sum fun r hr ↦ by
-            dsimp [g]; rw [one_div_mul_eq_div, ← Real.exp_nat_mul]
+            dsimp [g]; rw [one_div_mul_eq_div, ← Real.exp_natCast_mul]
             refine div_le_div_of_nonneg_right (Real.exp_le_exp.mpr ?_) (by positivity)
             rw [div_le_iff₀ hn_pos]
             have := (Finset.mem_filter.mp hr).2.2; have : (0 : ℝ) ≤ (r : ℝ) := Nat.cast_nonneg r
@@ -1131,7 +1066,7 @@ private lemma upper_bound_regime3 {n k : ℕ} [NeZero n] (hn8 : 8 ≤ n) {c : �
           have hr_pos : (0 : ℝ) < (r : ℝ) := by exact_mod_cast hr1
           have hexp_le : Real.exp (2 * (r : ℝ) * ((r : ℝ) - 1) * Real.log (n : ℝ) / (n : ℝ)) ≤
               (Real.sqrt (n : ℝ)) ^ r := by
-            rw [← Real.exp_log (Real.sqrt_pos.mpr hn_pos), ← Real.exp_nat_mul,
+            rw [← Real.exp_log (Real.sqrt_pos.mpr hn_pos), ← Real.exp_natCast_mul,
               Real.log_sqrt hn_pos.le]
             refine Real.exp_le_exp.mpr ?_; rw [div_le_iff₀ hn_pos]
             have h4r : 4 * (r : ℝ) ≤ (n : ℝ) := by exact_mod_cast h4r_lt.le
@@ -1213,7 +1148,7 @@ theorem diaconis_shahshahani_upper_bound_randomTranspositions :
         (uniformProb (Equiv.Perm (Fin n))) ^ 2 := sq_nonneg _
     have hle_sq : tvDistVec (groupConvPow (randomTranspositionDist n) k)
         (uniformProb (Equiv.Perm (Fin n))) ^ 2 ≤ (Real.sqrt A * Real.exp (-2 * c)) ^ 2 := by
-      rw [mul_pow, Real.sq_sqrt hA_pos.le, ← Real.exp_nat_mul,
+      rw [mul_pow, Real.sq_sqrt hA_pos.le, ← Real.exp_natCast_mul,
         show (2 : ℕ) * (-2 * c) = -4 * c by ring]
       linarith
     have hsqrt := Real.sqrt_le_sqrt hle_sq

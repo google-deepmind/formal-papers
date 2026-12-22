@@ -110,7 +110,7 @@ theorem exists_isPlanarMap_contractPartition {V₁ : Type u₁} {V₂ : Type u�
         obtain ⟨p⟩ := hψ_fib y₀ ⟨u, rfl⟩ ⟨v, hψuv.symm⟩
         cases p with
         | nil => exact (huv rfl).elim
-        | @cons _ b _ hab _ => exact ⟨u, b.1, hab, b.2.symm⟩
+        | @cons _ b _ hab _ => exact ⟨u, b.val, hab, b.property.symm⟩
       obtain ⟨a, b, hab, hψab⟩ := hex_edge
       obtain ⟨R', hPR', hrot'⟩ := exists_isPlanarMap_contractEdge hPK hab
       let e := s(a, b)
@@ -130,23 +130,25 @@ theorem exists_isPlanarMap_contractPartition {V₁ : Type u₁} {V₂ : Type u�
         intro y
         obtain ⟨⟨u₀, hu₀⟩⟩ := (hψ_fib y).nonempty
         refine { preconnected := fun p q ↦ ?_, nonempty := ⟨⟨π u₀, hu₀⟩⟩ }
-        obtain ⟨u, hu⟩ := Quotient.exists_rep p.1
-        obtain ⟨v, hv⟩ := Quotient.exists_rep q.1
-        have huy : ψ u = y := by change ψ' ⟦u⟧ = y; rw [hu]; exact p.2
-        have hvy : ψ v = y := by change ψ' ⟦v⟧ = y; rw [hv]; exact q.2
+        obtain ⟨u, hu⟩ := Quotient.exists_rep p.val
+        obtain ⟨v, hv⟩ := Quotient.exists_rep q.val
+        have huy : ψ u = y := by change ψ' ⟦u⟧ = y; rw [hu]; exact p.property
+        have hvy : ψ v = y := by change ψ' ⟦v⟧ = y; rw [hv]; exact q.property
         obtain ⟨w⟩ := hψ_fib y ⟨u, huy⟩ ⟨v, hvy⟩
         have lift_fib : ∀ {x z : (ψ ⁻¹' {y} : Set W)} (r : (K.induce (ψ ⁻¹' {y})).Walk x z),
-            (K'.induce (ψ' ⁻¹' {y})).Reachable ⟨π x.1, x.2⟩ ⟨π z.1, z.2⟩ := by
+            (K'.induce (ψ' ⁻¹' {y})).Reachable ⟨π x.val, x.property⟩ ⟨π z.val, z.property⟩ := by
           intro x z r
           induction r with
           | nil => exact Reachable.rfl
           | @cons c d f hcd s ih =>
-            by_cases hπcd : π c.1 = π d.1
-            · have hsub : (⟨π c.1, c.2⟩ : (ψ' ⁻¹' {y} : Set _)) = ⟨π d.1, d.2⟩ :=
+            by_cases hπcd : π c.val = π d.val
+            · have hsub : (⟨π c.val, c.property⟩ : (ψ' ⁻¹' {y} : Set _)) =
+                  ⟨π d.val, d.property⟩ :=
                 Subtype.ext hπcd
               rwa [hsub]
-            · have hadj' : (K'.induce (ψ' ⁻¹' {y})).Adj ⟨π c.1, c.2⟩ ⟨π d.1, d.2⟩ :=
-                contractEdge_adj_iff.mpr ⟨hπcd, c.1, d.1, hcd, rfl, rfl⟩
+            · have hadj' : (K'.induce (ψ' ⁻¹' {y})).Adj ⟨π c.val, c.property⟩
+                  ⟨π d.val, d.property⟩ :=
+                contractEdge_adj_iff.mpr ⟨hπcd, c.val, d.val, hcd, rfl, rfl⟩
               exact hadj'.reachable.trans ih
         have hr := lift_fib w
         have hp_eq : (⟨π u, huy⟩ : (ψ' ⁻¹' {y} : Set _)) = p := Subtype.ext hu
@@ -199,7 +201,7 @@ theorem exists_isPlanarMap_contractPartition {V₁ : Type u₁} {V₂ : Type u�
         let _ : Fintype (Quotient (edgeSetoid e)) := Fintype.ofFinite _
         rw [← hcard, Nat.card_eq_fintype_card, Nat.card_eq_fintype_card]
         have hle : Fintype.card (Quotient (edgeSetoid e)) ≤ Fintype.card {x : W // x ≠ b} := by
-          have hsurj' : Function.Surjective (fun x : {x : W // x ≠ b} ↦ π x.1) := by
+          have hsurj' : Function.Surjective (fun x : {x : W // x ≠ b} ↦ π x.val) := by
             intro q
             obtain ⟨u, rfl⟩ := hsurj_π q
             by_cases hub : u = b
@@ -250,13 +252,13 @@ theorem exists_isPlanarMap_componentContract_refine {G : SimpleGraph V} [G.Local
           ⟨(.inl ⟨d.fst, hsub hv1⟩, .inl ⟨d.snd, hsub hw1⟩),
             (componentContract_adj_inl_inl _ _).mpr d.adj⟩
         (R₁.rot d₁).fst = .inl ⟨d.fst, hv1⟩ ∧
-        ∃ u : B₁, (R₂.rot d₂).snd = .inl ⟨u.1, hsub u.2⟩ ∧ (R₁.rot d₁).snd = .inl u := by
+        ∃ u : B₁, (R₂.rot d₂).snd = .inl ⟨u.val, hsub u.property⟩ ∧ (R₁.rot d₁).snd = .inl u := by
   classical
   have _ : Finite (CompContractV G B₁) := finite_compContractV hconn hB₁fin hB₁ne
   have _ : Finite (CompContractV G B₂) := finite_compContractV hconn hB₂fin (hB₁ne.mono hsub)
   let φ : CompContractV G B₂ → CompContractV G B₁ := fun p ↦
     match p with
-    | .inl x => compProj G B₁ x.1
+    | .inl x => compProj G B₁ x.val
     | .inr D => compProj G B₁ (compBranch_nonempty G B₂ (.inr D)).choose
   have hφ_comp : ∀ v : V, φ (compProj G B₂ v) = compProj G B₁ v := by
     intro v
@@ -275,7 +277,7 @@ theorem exists_isPlanarMap_componentContract_refine {G : SimpleGraph V} [G.Local
       congr 1
       obtain ⟨q⟩ := ConnectedComponent.exact huC
       let ι : G.induce B₂ᶜ →g G.induce B₁ᶜ :=
-        { toFun := fun x ↦ ⟨x.1, fun h ↦ x.2 (hsub h)⟩, map_rel' := id }
+        { toFun := fun x ↦ ⟨x.val, fun h ↦ x.property (hsub h)⟩, map_rel' := id }
       exact ConnectedComponent.sound (q.map ι).reachable
   have hsurj : Function.Surjective φ := fun q ↦ by
     obtain ⟨v, hv⟩ := compBranch_nonempty G B₁ q
@@ -287,35 +289,37 @@ theorem exists_isPlanarMap_componentContract_refine {G : SimpleGraph V} [G.Local
     have hv₀_mem : compProj G B₂ v₀ ∈ φ ⁻¹' {q} :=
       (hφ_comp v₀).trans (mem_compBranch_iff_compProj_eq.mp hv₀)
     refine { preconnected := fun p₁ p₂ ↦ ?_, nonempty := ⟨⟨compProj G B₂ v₀, hv₀_mem⟩⟩ }
-    obtain ⟨u₁, hu₁⟩ := compBranch_nonempty G B₂ p₁.1
-    obtain ⟨u₂, hu₂⟩ := compBranch_nonempty G B₂ p₂.1
-    have hu₁_proj : compProj G B₂ u₁ = p₁.1 := mem_compBranch_iff_compProj_eq.mp hu₁
-    have hu₂_proj : compProj G B₂ u₂ = p₂.1 := mem_compBranch_iff_compProj_eq.mp hu₂
+    obtain ⟨u₁, hu₁⟩ := compBranch_nonempty G B₂ p₁.val
+    obtain ⟨u₂, hu₂⟩ := compBranch_nonempty G B₂ p₂.val
+    have hu₁_proj : compProj G B₂ u₁ = p₁.val := mem_compBranch_iff_compProj_eq.mp hu₁
+    have hu₂_proj : compProj G B₂ u₂ = p₂.val := mem_compBranch_iff_compProj_eq.mp hu₂
     have hu₁_q : u₁ ∈ compBranch G B₁ q :=
-      mem_compBranch_iff_compProj_eq.mpr ((hφ_comp u₁).symm.trans (hu₁_proj.symm ▸ p₁.2))
+      mem_compBranch_iff_compProj_eq.mpr ((hφ_comp u₁).symm.trans (hu₁_proj.symm ▸ p₁.property))
     have hu₂_q : u₂ ∈ compBranch G B₁ q :=
-      mem_compBranch_iff_compProj_eq.mpr ((hφ_comp u₂).symm.trans (hu₂_proj.symm ▸ p₂.2))
+      mem_compBranch_iff_compProj_eq.mpr ((hφ_comp u₂).symm.trans (hu₂_proj.symm ▸ p₂.property))
     obtain ⟨w⟩ := compBranch_connected G B₁ q ⟨u₁, hu₁_q⟩ ⟨u₂, hu₂_q⟩
     have lift_w : ∀ {a b : compBranch G B₁ q} (r : (G.induce (compBranch G B₁ q)).Walk a b),
         ((componentContract G B₂).induce (φ ⁻¹' {q})).Reachable
-          ⟨compProj G B₂ a.1, (hφ_comp a.1).trans (mem_compBranch_iff_compProj_eq.mp a.2)⟩
-          ⟨compProj G B₂ b.1, (hφ_comp b.1).trans (mem_compBranch_iff_compProj_eq.mp b.2)⟩ := by
+          ⟨compProj G B₂ a.val,
+            (hφ_comp a.val).trans (mem_compBranch_iff_compProj_eq.mp a.property)⟩
+          ⟨compProj G B₂ b.val,
+            (hφ_comp b.val).trans (mem_compBranch_iff_compProj_eq.mp b.property)⟩ := by
       intro a b r
       induction r with
       | nil => exact Reachable.rfl
       | @cons c d e hcd s ih =>
-        have hc_mem : compProj G B₂ c.1 ∈ φ ⁻¹' {q} :=
-          (hφ_comp c.1).trans (mem_compBranch_iff_compProj_eq.mp c.2)
-        have hd_mem : compProj G B₂ d.1 ∈ φ ⁻¹' {q} :=
-          (hφ_comp d.1).trans (mem_compBranch_iff_compProj_eq.mp d.2)
-        by_cases heq : compProj G B₂ c.1 = compProj G B₂ d.1
-        · have hsub' : (⟨compProj G B₂ c.1, hc_mem⟩ : (φ ⁻¹' {q} : Set _)) =
-              ⟨compProj G B₂ d.1, hd_mem⟩ := Subtype.ext heq
+        have hc_mem : compProj G B₂ c.val ∈ φ ⁻¹' {q} :=
+          (hφ_comp c.val).trans (mem_compBranch_iff_compProj_eq.mp c.property)
+        have hd_mem : compProj G B₂ d.val ∈ φ ⁻¹' {q} :=
+          (hφ_comp d.val).trans (mem_compBranch_iff_compProj_eq.mp d.property)
+        by_cases heq : compProj G B₂ c.val = compProj G B₂ d.val
+        · have hsub' : (⟨compProj G B₂ c.val, hc_mem⟩ : (φ ⁻¹' {q} : Set _)) =
+              ⟨compProj G B₂ d.val, hd_mem⟩ := Subtype.ext heq
           rwa [hsub']
         · have hadj : ((componentContract G B₂).induce (φ ⁻¹' {q})).Adj
-              ⟨compProj G B₂ c.1, hc_mem⟩ ⟨compProj G B₂ d.1, hd_mem⟩ :=
-            ⟨heq, c.1, mem_compBranch_iff_compProj_eq.mpr rfl,
-              d.1, mem_compBranch_iff_compProj_eq.mpr rfl, hcd⟩
+              ⟨compProj G B₂ c.val, hc_mem⟩ ⟨compProj G B₂ d.val, hd_mem⟩ :=
+            ⟨heq, c.val, mem_compBranch_iff_compProj_eq.mpr rfl,
+              d.val, mem_compBranch_iff_compProj_eq.mpr rfl, hcd⟩
           exact hadj.reachable.trans ih
     have hr := lift_w w
     have hp₁_eq : (⟨compProj G B₂ u₁,
@@ -521,7 +525,7 @@ theorem exists_isLocalPlanarScheme_of_threeConnected_isWagnerPlanar {G : SimpleG
       hB₀ne hB₀B (closedNbhd_spec hB₀sub) hPRB
     obtain ⟨_, u, huRB, huR₁⟩ := hrot₁ d₀ rfl
     rcases hPR₀.eq_or_eq_rev_of_threeConnected hB₀_3 hPR₁ with hEq | hRev
-    · have hu_eq : u.1 = u₀ := by
+    · have hu_eq : u.val = u₀ := by
         have h1 : (R₁.rot d₀B₀).snd = .inl u := huR₁
         rw [hEq, hrot0_snd] at h1
         exact congrArg Subtype.val (Sum.inl.inj h1).symm
@@ -535,7 +539,7 @@ theorem exists_isLocalPlanarScheme_of_threeConnected_isWagnerPlanar {G : SimpleG
         rcases hPR₀.eq_or_eq_rev_of_threeConnected hB₀_3 hPR₁' with h | h
         · exact h
         · exfalso
-          have hu_eq' : u'.1 = u.1 := by
+          have hu_eq' : u'.val = u.val := by
             have h1 : (R₁'.rot d₀B₀).snd = .inl u' := hu'R₁
             have h2 : (R₁.rot d₀B₀).snd = .inl u := huR₁
             rw [h] at h1; rw [hRev] at h2
@@ -549,7 +553,7 @@ theorem exists_isLocalPlanarScheme_of_threeConnected_isWagnerPlanar {G : SimpleG
             · rw [hu'RB, huRB]; exact congrArg Sum.inl (Subtype.ext hu_eq')
           exact RB.rot_rot_ne_self_of_threeConnected_gen hB3 _
             (by rw [← hRB_eq, RotationScheme.rev_rot, Equiv.Perm.inv_def, RB.rot.apply_symm_apply])
-      have hu'_eq : u'.1 = u₀ := by
+      have hu'_eq : u'.val = u₀ := by
         have h1 : (R₁'.rot d₀B₀).snd = .inl u' := hu'R₁
         rw [hR₁'_eq, hrot0_snd] at h1
         exact congrArg Subtype.val (Sum.inl.inj h1).symm
@@ -593,7 +597,7 @@ theorem exists_isLocalPlanarScheme_of_threeConnected_isWagnerPlanar {G : SimpleG
         ∃ u : Bi,
           (R₃.rot ⟨(.inl ⟨d.fst, hi3 (hNi (Or.inl rfl))⟩,
             .inl ⟨d.snd, hi3 (hNi (Or.inr (Set.mem_biUnion rfl d.adj)))⟩),
-            (componentContract_adj_inl_inl _ _).mpr d.adj⟩).snd = .inl ⟨u.1, hi3 u.2⟩ ∧
+            (componentContract_adj_inl_inl _ _).mpr d.adj⟩).snd = .inl ⟨u.val, hi3 u.property⟩ ∧
           (Ri.rot ⟨(.inl ⟨d.fst, hNi (Or.inl rfl)⟩,
             .inl ⟨d.snd, hNi (Or.inr (Set.mem_biUnion rfl d.adj))⟩),
             (componentContract_adj_inl_inl _ _).mpr d.adj⟩).snd = .inl u := by
@@ -608,7 +612,7 @@ theorem exists_isLocalPlanarScheme_of_threeConnected_isWagnerPlanar {G : SimpleG
       obtain ⟨Ri', hPRi', hroti'⟩ := exists_isPlanarMap_componentContract_refine hconn hifin hB₃fin
         (hB₀ne.mono hi0) hi3 hS_spec hPR₃
       obtain ⟨_, u_ref, hu_ref3, hu_refi'⟩ := hroti' d₀ (Or.inl rfl)
-      have hu_ref_eq : u_ref.1 = u₀ := by
+      have hu_ref_eq : u_ref.val = u₀ := by
         have := hu_ref3.symm.trans hnorm3
         exact congrArg Subtype.val (Sum.inl.inj this)
       have hRi'_eq : Ri' = Ri := by
@@ -628,8 +632,8 @@ theorem exists_isLocalPlanarScheme_of_threeConnected_isWagnerPlanar {G : SimpleG
       exact ⟨u, hu3, hRi'_eq ▸ hui'⟩
     obtain ⟨u₁, hu₁3, hu₁1⟩ := hstep_sub B₁ h1 h13 h1fin h14 h12 R₁ hPR₁ hnorm1 hN1
     obtain ⟨u₂, hu₂3, hu₂2⟩ := hstep_sub B₂ h2 h23 h2fin h24 h22 R₂ hPR₂ hnorm2 hN2
-    have heq : u₁.1 = u₂.1 := congrArg Subtype.val (Sum.inl.inj (hu₁3.symm.trans hu₂3))
-    refine ⟨u₁.1, u₁.2, heq ▸ u₂.2, hu₁1, ?_⟩
+    have heq : u₁.val = u₂.val := congrArg Subtype.val (Sum.inl.inj (hu₁3.symm.trans hu₂3))
+    refine ⟨u₁.val, u₁.property, heq ▸ u₂.property, hu₁1, ?_⟩
     rw [hu₂2]; exact congrArg Sum.inl (Subtype.ext heq.symm)
   -- For each vertex `v`, pick a finite 2-connected `Bv ⊇ B₀ ∪ N_G[{v}]` and normalized `Rv`.
   let chooseB (v : V) :=
@@ -788,7 +792,7 @@ theorem exists_isLocalPlanarScheme_of_threeConnected_isWagnerPlanar {G : SimpleG
     hcohere B' (Bv d.fst) hB₀B' (hBv_sub0 d.fst) hB'fin (hBv_fin d.fst) hB'4 (hBv_4 d.fst)
       hB'2 (hBv_2 d.fst) RB' hPRB' (Rv d.fst) (hPRv d.fst) hnormB' (hnormv d.fst) d
       hN_B' (hBv_subN d.fst)
-  have hu_eq_w : u.1 = w := congrArg Subtype.val (Sum.inl.inj (huB'.symm.trans hB'_w))
+  have hu_eq_w : u.val = w := congrArg Subtype.val (Sum.inl.inj (huB'.symm.trans hB'_w))
   have hw_eq_rot : w = (R.rot d).snd := by
     have h1 := (hrotFun_dToB d.fst d rfl).symm
     have h2 : ((Rv d.fst).rot (dToB d.fst d rfl)).snd = .inl ⟨(R.rot d).snd, _⟩ :=
@@ -896,10 +900,11 @@ lemma Iso.isLocalPlanarScheme_mapRotationScheme {W : Type*} {G : SimpleGraph V}
   have hB'4 : 4 ≤ B'.encard := by rwa [Function.Injective.encard_image e.symm.injective]
   let eB : G.induce B' ≃g H.induce B :=
     { toFun := fun x ↦
-        ⟨e x.1, by obtain ⟨y, hy, hxy⟩ := x.2; rw [← hxy, e.apply_symm_apply]; exact hy⟩
-      invFun := fun y ↦ ⟨e.symm y.1, ⟨y.1, y.2, rfl⟩⟩
-      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.1)
+        ⟨e x.val, by
+          obtain ⟨y, hy, hxy⟩ := x.property; rw [← hxy, e.apply_symm_apply]; exact hy⟩
+      invFun := fun y ↦ ⟨e.symm y.val, ⟨y.val, y.property, rfl⟩⟩
+      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.val)
       map_rel_iff' := fun {a b} ↦ e.map_rel_iff }
   have hB'2 : (G.induce B').IsVertexConnected 2 := by
     have hB2' := SimpleGraph.isVertexConnected_iff.mp hB2
@@ -908,10 +913,12 @@ lemma Iso.isLocalPlanarScheme_mapRotationScheme {W : Type*} {G : SimpleGraph V}
     have hT' : (eB '' T).encard < 2 := by rwa [Function.Injective.encard_image eB.injective]
     have hpre := hB2'.2 hT'
     let isoT : (G.induce B').induce Tᶜ ≃g (H.induce B).induce (eB '' T)ᶜ :=
-      { toFun := fun u ↦ ⟨eB u.1, by rintro ⟨v, hv, hvu⟩; exact u.2 (eB.injective hvu ▸ hv)⟩
-        invFun := fun v ↦ ⟨eB.symm v.1, fun h ↦ v.2 ⟨eB.symm v.1, h, eB.apply_symm_apply v.1⟩⟩
-        left_inv := fun u ↦ Subtype.ext (eB.symm_apply_apply u.1)
-        right_inv := fun v ↦ Subtype.ext (eB.apply_symm_apply v.1)
+      { toFun := fun u ↦
+          ⟨eB u.val, by rintro ⟨v, hv, hvu⟩; exact u.property (eB.injective hvu ▸ hv)⟩
+        invFun := fun v ↦
+          ⟨eB.symm v.val, fun h ↦ v.property ⟨eB.symm v.val, h, eB.apply_symm_apply v.val⟩⟩
+        left_inv := fun u ↦ Subtype.ext (eB.symm_apply_apply u.val)
+        right_inv := fun v ↦ Subtype.ext (eB.apply_symm_apply v.val)
         map_rel_iff' := fun {a b} ↦ eB.map_rel_iff }
     have hr := (hpre (isoT x) (isoT y)).map isoT.symm.toHom
     change ((G.induce B').induce Tᶜ).Reachable (isoT.symm (isoT x)) (isoT.symm (isoT y)) at hr
@@ -925,10 +932,10 @@ lemma Iso.isLocalPlanarScheme_mapRotationScheme {W : Type*} {G : SimpleGraph V}
   obtain ⟨RB', hPRB', hagree'⟩ := hL S' B' hS'fin hB'fin hB'4 hB'2 hSB'
   -- Build isomorphism `componentContract G B' ≃g componentContract H B`.
   let eCompl : G.induce B'ᶜ ≃g H.induce Bᶜ :=
-    { toFun := fun x ↦ ⟨e x.1, fun h ↦ x.2 ⟨e x.1, h, e.symm_apply_apply x.1⟩⟩
-      invFun := fun y ↦ ⟨e.symm y.1, fun ⟨z, hz, hzy⟩ ↦ y.2 ((e.symm.injective hzy) ▸ hz)⟩
-      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.1)
+    { toFun := fun x ↦ ⟨e x.val, fun h ↦ x.property ⟨e x.val, h, e.symm_apply_apply x.val⟩⟩
+      invFun := fun y ↦ ⟨e.symm y.val, fun ⟨z, hz, hzy⟩ ↦ y.property ((e.symm.injective hzy) ▸ hz)⟩
+      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.val)
       map_rel_iff' := fun {a b} ↦ e.map_rel_iff }
   let eComp : (G.induce B'ᶜ).ConnectedComponent ≃ (H.induce Bᶜ).ConnectedComponent :=
     { toFun := ConnectedComponent.map eCompl.toHom
@@ -1052,18 +1059,18 @@ def orientPresSubgroup {G : SimpleGraph V} (R : G.RotationScheme) : Subgroup (G 
 /-- Orientation-preserving automorphisms commute with `R.rot` on `G.Dart`. -/
 lemma orientPresSubgroup_smul_rot {G : SimpleGraph V} {R : G.RotationScheme}
     (g : orientPresSubgroup R) (d : G.Dart) :
-    g.1.dartEquiv (R.rot d) = R.rot (g.1.dartEquiv d) := by
-  have hg : g.1.mapRotationScheme R = R := g.2
-  have h1 := congrArg (fun S : G.RotationScheme ↦ S.rot (g.1.dartEquiv d)) hg
+    g.val.dartEquiv (R.rot d) = R.rot (g.val.dartEquiv d) := by
+  have hg : g.val.mapRotationScheme R = R := g.property
+  have h1 := congrArg (fun S : G.RotationScheme ↦ S.rot (g.val.dartEquiv d)) hg
   rw [Iso.mapRotationScheme_rot_apply] at h1
   exact h1
 
 lemma orientPresSubgroup_smul_facePerm {G : SimpleGraph V} {R : G.RotationScheme}
     (g : orientPresSubgroup R) (d : G.Dart) :
-    g.1.dartEquiv (R.facePerm d) = R.facePerm (g.1.dartEquiv d) := by
-  have h1 := congrArg (fun f : Equiv.Perm G.Dart ↦ f (g.1.dartEquiv d))
-    (g.1.facePerm_mapRotationScheme R)
-  have hg : g.1.mapRotationScheme R = R := g.2
+    g.val.dartEquiv (R.facePerm d) = R.facePerm (g.val.dartEquiv d) := by
+  have h1 := congrArg (fun f : Equiv.Perm G.Dart ↦ f (g.val.dartEquiv d))
+    (g.val.facePerm_mapRotationScheme R)
+  have hg : g.val.mapRotationScheme R = R := g.property
   rw [hg] at h1
   simpa [Equiv.permCongr_apply] using h1.symm
 
@@ -1071,9 +1078,9 @@ lemma orientPresSubgroup_smul_facePerm {G : SimpleGraph V} {R : G.RotationScheme
 fixing a single dart is the identity. -/
 theorem orientPresSubgroup_eq_one_of_fix_dart {G : SimpleGraph V} (hconn : G.Connected)
     {R : G.RotationScheme} (g : orientPresSubgroup R) {d₀ : G.Dart}
-    (hfix : g.1.dartEquiv d₀ = d₀) : g = 1 := by
-  have hfix_pow : ∀ (d : G.Dart), g.1.dartEquiv d = d → ∀ k : ℤ,
-      g.1.dartEquiv ((R.rot ^ k) d) = (R.rot ^ k) d := by
+    (hfix : g.val.dartEquiv d₀ = d₀) : g = 1 := by
+  have hfix_pow : ∀ (d : G.Dart), g.val.dartEquiv d = d → ∀ k : ℤ,
+      g.val.dartEquiv ((R.rot ^ k) d) = (R.rot ^ k) d := by
     intro d hd k
     induction k using Int.induction_on with
     | zero => exact hd
@@ -1081,8 +1088,8 @@ theorem orientPresSubgroup_eq_one_of_fix_dart {G : SimpleGraph V} (hconn : G.Con
       rw [add_comm, zpow_add, zpow_one, Equiv.Perm.mul_apply,
         orientPresSubgroup_smul_rot, ih]
     | pred n ih =>
-      have hinv : ∀ e : G.Dart, g.1.dartEquiv e = e →
-          g.1.dartEquiv (R.rot⁻¹ e) = R.rot⁻¹ e := by
+      have hinv : ∀ e : G.Dart, g.val.dartEquiv e = e →
+          g.val.dartEquiv (R.rot⁻¹ e) = R.rot⁻¹ e := by
         intro e he
         apply R.rot.injective
         rw [← orientPresSubgroup_smul_rot, Equiv.Perm.inv_def, R.rot.apply_symm_apply, he]
@@ -1090,24 +1097,24 @@ theorem orientPresSubgroup_eq_one_of_fix_dart {G : SimpleGraph V} (hconn : G.Con
         Equiv.Perm.mul_apply]
       exact hinv _ ih
   have hfix_same_fst : ∀ {d₁ d₂ : G.Dart}, d₁.fst = d₂.fst →
-      g.1.dartEquiv d₁ = d₁ → g.1.dartEquiv d₂ = d₂ := by
+      g.val.dartEquiv d₁ = d₁ → g.val.dartEquiv d₂ = d₂ := by
     intro d₁ d₂ hfst h1
     obtain ⟨k, hk⟩ := R.sameCycle_of_fst_eq hfst
     rw [← hk]; exact hfix_pow d₁ h1 k
-  have hfix_symm : ∀ {d : G.Dart}, g.1.dartEquiv d = d → g.1.dartEquiv d.symm = d.symm := by
+  have hfix_symm : ∀ {d : G.Dart}, g.val.dartEquiv d = d → g.val.dartEquiv d.symm = d.symm := by
     intro d hd
     apply Dart.ext; apply Prod.ext
     · exact congrArg (fun z : G.Dart ↦ z.snd) hd
     · exact congrArg (fun z : G.Dart ↦ z.fst) hd
   have hfix_walk : ∀ {u v : V} (p : G.Walk u v),
-      (∃ d : G.Dart, d.fst = u ∧ g.1.dartEquiv d = d) → g.1 v = v := by
+      (∃ d : G.Dart, d.fst = u ∧ g.val.dartEquiv d = d) → g.val v = v := by
     intro u v p
     induction p with
     | nil => rintro ⟨d, rfl, hd⟩; exact congrArg (fun z : G.Dart ↦ z.fst) hd
     | @cons a b c hab q ih =>
       rintro ⟨d, rfl, hd⟩
       let e : G.Dart := ⟨(d.fst, b), hab⟩
-      have he : g.1.dartEquiv e = e := hfix_same_fst (d₁ := d) (d₂ := e) rfl hd
+      have he : g.val.dartEquiv e = e := hfix_same_fst (d₁ := d) (d₂ := e) rfl hd
       exact ih ⟨e.symm, rfl, hfix_symm he⟩
   apply Subtype.ext; ext v
   obtain ⟨p⟩ := hconn d₀.fst v
@@ -1121,7 +1128,7 @@ theorem IsLocalPlanarScheme.isQuasiTransitiveAction_orientPres {G : SimpleGraph 
     (hL : G.IsLocalPlanarScheme R) (hqt : G.IsQuasiTransitive) :
     G.IsQuasiTransitiveAction (orientPresSubgroup R) := by
   classical
-  have hiso : G.IsIsometricAction (orientPresSubgroup R) := ⟨fun g ↦ g.1.map_rel_iff⟩
+  have hiso : G.IsIsometricAction (orientPresSubgroup R) := ⟨fun g ↦ g.val.map_rel_iff⟩
   refine ⟨?_, hiso⟩
   by_cases hex_rev : ∃ g₀ : G ≃g G, g₀.mapRotationScheme R = R.rev
   · obtain ⟨g₀, hg₀⟩ := hex_rev
@@ -1160,7 +1167,7 @@ theorem IsLocalPlanarScheme.isQuasiTransitiveAction_orientPres {G : SimpleGraph 
 theorem IsLocalPlanarScheme.finite_dart_orbits_orientPres {G : SimpleGraph V}
     [G.LocallyFinite] (h3 : G.IsVertexConnected 3) {R : G.RotationScheme}
     (hL : G.IsLocalPlanarScheme R) (hqt : G.IsQuasiTransitive) :
-    ∃ F : Finset G.Dart, ∀ d : G.Dart, ∃ g : orientPresSubgroup R, g.1.dartEquiv d ∈ F := by
+    ∃ F : Finset G.Dart, ∀ d : G.Dart, ∃ g : orientPresSubgroup R, g.val.dartEquiv d ∈ F := by
   classical
   have hqtP := hL.isQuasiTransitiveAction_orientPres h3 hqt
   have _ : Finite (MulAction.orbitRel.Quotient (orientPresSubgroup R) V) := hqtP.1
@@ -1169,19 +1176,19 @@ theorem IsLocalPlanarScheme.finite_dart_orbits_orientPres {G : SimpleGraph V}
     (Finset.univ : Finset (MulAction.orbitRel.Quotient (orientPresSubgroup R) V)).image Quotient.out
   let dartsAt (v : V) : Finset G.Dart :=
     (G.neighborFinset v).attach.map
-      ⟨fun w ↦ ⟨(v, w.1), (G.mem_neighborFinset v w.1).mp w.2⟩,
+      ⟨fun w ↦ ⟨(v, w.val), (G.mem_neighborFinset v w.val).mp w.property⟩,
        fun a b h ↦ Subtype.ext (congrArg (fun z : G.Dart ↦ z.snd) h)⟩
   let F : Finset G.Dart := repV.biUnion dartsAt
   refine ⟨F, fun d ↦ ?_⟩
   let q : MulAction.orbitRel.Quotient (orientPresSubgroup R) V := ⟦d.fst⟧
   obtain ⟨g, hg⟩ := Quotient.exact (Quotient.out_eq q)
-  have hgfst : g.1 d.fst = Quotient.out q := hg
+  have hgfst : g.val d.fst = Quotient.out q := hg
   refine ⟨g, Finset.mem_biUnion.mpr ⟨Quotient.out q,
     Finset.mem_image.mpr ⟨q, Finset.mem_univ q, rfl⟩, ?_⟩⟩
   rw [Finset.mem_map]
-  have hadj' : G.Adj (Quotient.out q) (g.1 d.snd) := by
-    rw [← hgfst]; exact g.1.map_rel_iff.mpr d.adj
-  refine ⟨⟨g.1 d.snd, (G.mem_neighborFinset _ _).mpr hadj'⟩, Finset.mem_attach _ _, ?_⟩
+  have hadj' : G.Adj (Quotient.out q) (g.val d.snd) := by
+    rw [← hgfst]; exact g.val.map_rel_iff.mpr d.adj
+  refine ⟨⟨g.val d.snd, (G.mem_neighborFinset _ _).mpr hadj'⟩, Finset.mem_attach _ _, ?_⟩
   apply Dart.ext; apply Prod.ext
   · exact hgfst.symm
   · rfl
@@ -1197,25 +1204,25 @@ theorem IsLocalPlanarScheme.exists_faceLen_bound {G : SimpleGraph V} [G.LocallyF
   let M : ℕ := F.sup fun d ↦ R.faceLen d
   refine ⟨M, fun d hfin ↦ ?_⟩
   obtain ⟨g, hg⟩ := hF d
-  have hpow_eq : ∀ n : ℕ, g.1.dartEquiv ((R.facePerm ^ n) d) =
-      (R.facePerm ^ n) (g.1.dartEquiv d) := by
+  have hpow_eq : ∀ n : ℕ, g.val.dartEquiv ((R.facePerm ^ n) d) =
+      (R.facePerm ^ n) (g.val.dartEquiv d) := by
     intro n
     induction n with
     | zero => rfl
     | succ n ih =>
       rw [pow_succ', Equiv.Perm.mul_apply, Equiv.Perm.mul_apply,
         orientPresSubgroup_smul_facePerm, ih]
-  have hlen_eq : R.faceLen d = R.faceLen (g.1.dartEquiv d) := by
-    have hfin' : R.HasFiniteFace (g.1.dartEquiv d) := by
+  have hlen_eq : R.faceLen d = R.faceLen (g.val.dartEquiv d) := by
+    have hfin' : R.HasFiniteFace (g.val.dartEquiv d) := by
       obtain ⟨n, hn_pos, hn_eq⟩ := hfin
       exact ⟨n, hn_pos, by rw [← hpow_eq, hn_eq]⟩
     apply le_antisymm
-    · have h1 : (R.facePerm ^ R.faceLen (g.1.dartEquiv d)) d = d := by
-        apply g.1.dartEquiv.injective
+    · have h1 : (R.facePerm ^ R.faceLen (g.val.dartEquiv d)) d = d := by
+        apply g.val.dartEquiv.injective
         rw [hpow_eq]; exact R.pow_faceLen_facePerm hfin'
       by_contra hlt; push Not at hlt
       exact R.pow_ne_self_of_lt_faceLen hfin (R.faceLen_pos hfin') hlt h1
-    · have h1 : (R.facePerm ^ R.faceLen d) (g.1.dartEquiv d) = g.1.dartEquiv d := by
+    · have h1 : (R.facePerm ^ R.faceLen d) (g.val.dartEquiv d) = g.val.dartEquiv d := by
         rw [← hpow_eq, R.pow_faceLen_facePerm hfin]
       by_contra hlt; push Not at hlt
       exact R.pow_ne_self_of_lt_faceLen hfin' (R.faceLen_pos hfin) hlt h1
@@ -1339,19 +1346,21 @@ theorem IsLocalPlanarScheme.faceWalk_nodup_and_three_le {G : SimpleGraph V} [G.L
   refine ⟨?_, hlen_ge⟩
   rw [List.nodup_iff_injective_getElem]
   intro i j hij
-  have hi' : i.1 < (RB.faceWalk d₀B).length := by
-    rw [RB.length_faceWalk, hlen_eq, ← R.length_faceWalk]; exact i.2
-  have hj' : j.1 < (RB.faceWalk d₀B).length := by
-    rw [RB.length_faceWalk, hlen_eq, ← R.length_faceWalk]; exact j.2
-  have hget_i : (RB.faceWalk d₀B)[i.1]'hi' =
-      .inl ⟨(R.faceWalk d₀)[i.1]'i.2, (closedNbhd_spec hBsub _ (List.getElem_mem i.2)).1⟩ := by
-    rw [RB.getElem_faceWalk d₀B hi', hpow i.1]
-    exact congrArg Sum.inl (Subtype.ext (R.getElem_faceWalk d₀ i.2).symm)
-  have hget_j : (RB.faceWalk d₀B)[j.1]'hj' =
-      .inl ⟨(R.faceWalk d₀)[j.1]'j.2, (closedNbhd_spec hBsub _ (List.getElem_mem j.2)).1⟩ := by
-    rw [RB.getElem_faceWalk d₀B hj', hpow j.1]
-    exact congrArg Sum.inl (Subtype.ext (R.getElem_faceWalk d₀ j.2).symm)
-  have heqB : (RB.faceWalk d₀B)[i.1]'hi' = (RB.faceWalk d₀B)[j.1]'hj' := by
+  have hi' : i.val < (RB.faceWalk d₀B).length := by
+    rw [RB.length_faceWalk, hlen_eq, ← R.length_faceWalk]; exact i.isLt
+  have hj' : j.val < (RB.faceWalk d₀B).length := by
+    rw [RB.length_faceWalk, hlen_eq, ← R.length_faceWalk]; exact j.isLt
+  have hget_i : (RB.faceWalk d₀B)[i.val]'hi' =
+      .inl ⟨(R.faceWalk d₀)[i.val]'i.isLt,
+        (closedNbhd_spec hBsub _ (List.getElem_mem i.isLt)).1⟩ := by
+    rw [RB.getElem_faceWalk d₀B hi', hpow i.val]
+    exact congrArg Sum.inl (Subtype.ext (R.getElem_faceWalk d₀ i.isLt).symm)
+  have hget_j : (RB.faceWalk d₀B)[j.val]'hj' =
+      .inl ⟨(R.faceWalk d₀)[j.val]'j.isLt,
+        (closedNbhd_spec hBsub _ (List.getElem_mem j.isLt)).1⟩ := by
+    rw [RB.getElem_faceWalk d₀B hj', hpow j.val]
+    exact congrArg Sum.inl (Subtype.ext (R.getElem_faceWalk d₀ j.isLt).symm)
+  have heqB : (RB.faceWalk d₀B)[i.val]'hi' = (RB.faceWalk d₀B)[j.val]'hj' := by
     rw [hget_i, hget_j]; exact congrArg Sum.inl (Subtype.ext hij)
   exact Fin.ext (hndB.getElem_inj_iff.mp heqB)
 

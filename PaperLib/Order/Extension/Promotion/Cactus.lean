@@ -8,7 +8,6 @@ import Mathlib.Tactic.FinCases
 
 /-!
 # Ordinal-Sum Splitting, Disjoint-Union Equivariance, and LE-Cactus Posets
-
 This module develops bundled linear extensions, Bender–Knuth involutions, promotion, and prefix and
 interval evacuation under ordinal sums and disjoint unions, culminating in LE-cactus posets and
 Chiang–Hoang–Kendall–Lynch–Nguyen–Przybocki–Xia's disjoint-union closure theorem:
@@ -75,16 +74,12 @@ Chiang–Hoang–Kendall–Lynch–Nguyen–Przybocki–Xia's disjoint-union clo
   DOI: `10.37236/75`.
 - A. Henriques and J. Kamnitzer, *Crystals and coboundary categories*, Duke Math. J. 132 (2006),
   no. 2. DOI: `10.1215/s0012-7094-06-13221-0`.
--/
+* Son Nguyen, *The Cactus Group Property for Ordinal Sums of Disjoint Unions of Chains*,
+  arXiv:2308.07240 (2023) (CC BY 4.0). -/
 
 public section
 
 namespace PaperLib.Order
-
-private lemma ite_true {α : Sort*} {c : Prop} [Decidable c] {a b : α} (h : c) :
-    (if c then a else b) = a := by split_ifs; rfl
-private lemma ite_false {α : Sort*} {c : Prop} [Decidable c] {a b : α} (h : ¬ c) :
-    (if c then a else b) = b := by split_ifs; rfl
 
 /-- `PaperLib.Order.AntichainPoset α` inherits `Finite` from `α`. -/
 instance AntichainPoset.instFinite {α : Type*} [Finite α] :
@@ -816,7 +811,7 @@ theorem sumFst_benderKnuth (i : ℕ) (f : LinearExtension (P ⊕ Q)) :
   · by_cases hi2 : i < Nat.card (P ⊕ Q)
     · set S := inlLabelSet f
       by_cases hboth : i ∈ S ∧ i + 1 ∈ S
-      · rw [ite_true hboth]
+      · rw [ite_eq_left hboth]
         obtain ⟨p₀, hp₀⟩ := (mem_inlLabelSet_iff f).mp hboth.1
         obtain ⟨p₁, hp₁⟩ := (mem_inlLabelSet_iff f).mp hboth.2
         have hS_inv : inlLabelSet (benderKnuth i f) = S := by
@@ -862,7 +857,7 @@ theorem sumFst_benderKnuth (i : ℕ) (f : LinearExtension (P ⊕ Q)) :
                 fun h ↦ hpb ((sumFst f).label_injective (h.trans hr_p1.symm))
               rw [label_benderKnuth_of_ne f hne0 hne1,
                 label_benderKnuth_of_ne (sumFst f) hpne0 hpne1, label_sumFst]
-      · rw [ite_false hboth]; refine ext_label fun p ↦ ?_
+      · rw [ite_eq_right hboth]; refine ext_label fun p ↦ ?_
         rw [label_sumFst, label_sumFst, inlLabelSet_benderKnuth hi1 hi2,
           label_inl_benderKnuth_of_not_both hi1 hi2 f hboth p, card_filter_map_perm]
         congr 1; apply Finset.filter_congr; intro v hv
@@ -903,15 +898,15 @@ private lemma promPerm_apply {k : ℕ} (hk : 1 ≤ k) (u : ℕ) :
     rw [hstep, ih]
     by_cases hu1 : u = 1
     · subst hu1; simp
-    · rw [ite_false hu1, ite_false hu1]
+    · rw [ite_eq_right hu1, ite_eq_right hu1]
       by_cases hum : 2 ≤ u ∧ u ≤ m
-      · rw [ite_true hum, ite_true (⟨hum.1, by omega⟩ : 2 ≤ u ∧ u ≤ m + 1),
+      · rw [ite_eq_left hum, ite_eq_left (⟨hum.1, by omega⟩ : 2 ≤ u ∧ u ≤ m + 1),
           Equiv.swap_apply_of_ne_of_ne (by omega) (by omega)]
-      · rw [ite_false hum]
+      · rw [ite_eq_right hum]
         by_cases hum1 : u = m + 1
-        · subst hum1; rw [ite_true (⟨by omega, le_rfl⟩ : 2 ≤ m + 1 ∧ m + 1 ≤ m + 1),
+        · subst hum1; rw [ite_eq_left (⟨by omega, le_rfl⟩ : 2 ≤ m + 1 ∧ m + 1 ≤ m + 1),
             Equiv.swap_apply_right]; omega
-        · rw [ite_false (by omega : ¬ (2 ≤ u ∧ u ≤ m + 1)),
+        · rw [ite_eq_right (by omega : ¬ (2 ≤ u ∧ u ≤ m + 1)),
             Equiv.swap_apply_of_ne_of_ne (by omega) hum1]
 
 private lemma inlLabelSet_promotion {k : ℕ} (hk1 : 1 ≤ k) (hk2 : k ≤ Nat.card (P ⊕ Q))
@@ -967,17 +962,18 @@ theorem sumFst_promotion {k : ℕ} (hk1 : 1 ≤ k) (hk2 : k ≤ Nat.card (P ⊕ 
     rw [promotion_succ_of_one_le hm]; change sumFst (benderKnuth m g) = _
     rw [sumFst_benderKnuth, ih (by omega), hcard_eq]
     by_cases h1 : 1 ∈ inlLabelSet f
-    · rw [ite_true h1, ite_true h1]
+    · rw [ite_eq_left h1, ite_eq_left h1]
       by_cases hm1 : m + 1 ∈ inlLabelSet f
-      · rw [ite_true (⟨hm_mem.mpr h1, hm1_mem.mpr hm1⟩ : m ∈ inlLabelSet g ∧ m + 1 ∈ inlLabelSet g)]
+      · rw [ite_eq_left
+          (⟨hm_mem.mpr h1, hm1_mem.mpr hm1⟩ : m ∈ inlLabelSet g ∧ m + 1 ∈ inlLabelSet g)]
         have hpos : 1 ≤ ((inlLabelSet f).filter (· ≤ m)).card :=
           Finset.card_pos.mpr ⟨1, Finset.mem_filter.mpr ⟨h1, hm⟩⟩
         rw [filter_le_succ_eq_insert hm1, Finset.card_insert_of_notMem (by simp),
           promotion_succ_of_one_le hpos]; rfl
       · have hflt : (inlLabelSet f).filter (· ≤ m + 1) = (inlLabelSet f).filter (· ≤ m) := by
           apply Finset.filter_congr; intro u hu; have : u ≠ m + 1 := fun h ↦ hm1 (h ▸ hu); omega
-        rw [ite_false (fun ⟨_, h2⟩ ↦ hm1 (hm1_mem.mp h2)), hflt]
-    · rw [ite_false h1, ite_false h1, ite_false (fun ⟨h0, _⟩ ↦ h1 (hm_mem.mp h0))]
+        rw [ite_eq_right (fun ⟨_, h2⟩ ↦ hm1 (hm1_mem.mp h2)), hflt]
+    · rw [ite_eq_right h1, ite_eq_right h1, ite_eq_right (fun ⟨h0, _⟩ ↦ h1 (hm_mem.mp h0))]
 
 private noncomputable def evacPerm : ℕ → Equiv.Perm ℕ
   | 0 => 1
@@ -1038,7 +1034,7 @@ theorem sumFst_evacuation {m : ℕ} (hm : m < Nat.card (P ⊕ Q))
       have hc_ins : ((inlLabelSet f).filter (· ≤ d + 2)).card =
           ((inlLabelSet f).filter fun u ↦ 2 ≤ u ∧ u ≤ d + 2).card + 1 := by
         rw [hflt_eq, Finset.card_insert_of_notMem (by simp)]
-      rw [ite_true h1, hc_ins, Nat.add_sub_cancel]
+      rw [ite_eq_left h1, hc_ins, Nat.add_sub_cancel]
       rcases ((inlLabelSet f).filter fun u ↦ 2 ≤ u ∧ u ≤ d + 2).card with _ | t
       · simp
       · change evacuation t (promotion (t + 2) (sumFst f)) = evacuation (t + 1) (sumFst f); rfl
@@ -1046,7 +1042,7 @@ theorem sumFst_evacuation {m : ℕ} (hm : m < Nat.card (P ⊕ Q))
           (inlLabelSet f).filter (· ≤ d + 2) := by
         apply Finset.filter_congr; intro u hu
         have := (bounds_of_mem_inlLabelSet hu).1; have : u ≠ 1 := fun heq ↦ h1 (heq ▸ hu); omega
-      rw [ite_false h1, hflt_eq]
+      rw [ite_eq_right h1, hflt_eq]
 
 private noncomputable def intEvacPerm (j k : ℕ) : Equiv.Perm ℕ :=
   evacPerm (k - 1) * evacPerm (k - j) * evacPerm (k - 1)
@@ -1110,8 +1106,8 @@ theorem sumFst_intervalEvacuation {j k : ℕ} (hj : 1 ≤ j) (hjk : j < k)
     sumFst_evacuation (by omega) f, hk_sub, hc2, hc1, hab]
   by_cases hb : b ≤ 1
   · have hb0 : b - 1 = 0 := by omega
-    rw [ite_true hb, hb0, evacuation_zero, Equiv.Perm.one_apply, evacuation_apply_apply]
-  · rw [ite_false hb]
+    rw [ite_eq_left hb, hb0, evacuation_zero, Equiv.Perm.one_apply, evacuation_apply_apply]
+  · rw [ite_eq_right hb]
     have h2 : (a + b) - (a + 1) = b - 1 := by omega
     change _ = evacuation ((a + b) - 1) (evacuation ((a + b) - (a + 1))
       (evacuation ((a + b) - 1) (sumFst f)))
@@ -1206,16 +1202,16 @@ private lemma swap_comm_intEvacPerm {i j k : ℕ} (hi : 1 ≤ i) (hij : i + 1 < 
     LinearExtension.intEvacPerm j k (Equiv.swap i (i + 1) u)
   rw [LinearExtension.intEvacPerm_apply hj1 hjk, LinearExtension.intEvacPerm_apply hj1 hjk]
   by_cases hju : j ≤ u ∧ u ≤ k
-  · rw [ite_true hju, Equiv.swap_apply_of_ne_of_ne (by omega) (by omega),
-      Equiv.swap_apply_of_ne_of_ne (by omega) (by omega), ite_true hju]
-  · rw [ite_false hju]
+  · rw [ite_eq_left hju, Equiv.swap_apply_of_ne_of_ne (by omega) (by omega),
+      Equiv.swap_apply_of_ne_of_ne (by omega) (by omega), ite_eq_left hju]
+  · rw [ite_eq_right hju]
     have hnj : ¬ (j ≤ Equiv.swap i (i + 1) u ∧ Equiv.swap i (i + 1) u ≤ k) := by
       by_cases h1 : u = i
       · subst h1; rw [Equiv.swap_apply_left]; omega
       · by_cases h2 : u = i + 1
         · subst h2; rw [Equiv.swap_apply_right]; omega
         · rwa [Equiv.swap_apply_of_ne_of_ne h1 h2]
-    rw [ite_false hnj]
+    rw [ite_eq_right hnj]
 
 private lemma swap_intEvacPerm_invariants {i j k : ℕ} (hij : i + 1 < j) (hjk : j < k) (u : ℕ) :
     (Equiv.swap i (i + 1) (LinearExtension.intEvacPerm j k u) < j ↔ u < j) ∧
@@ -1224,8 +1220,8 @@ private lemma swap_intEvacPerm_invariants {i j k : ℕ} (hij : i + 1 < j) (hjk :
         (j ≤ u ∧ u ≤ k)) := by
   rw [LinearExtension.intEvacPerm_apply (by omega) hjk]
   by_cases hju : j ≤ u ∧ u ≤ k
-  · rw [ite_true hju, Equiv.swap_apply_of_ne_of_ne (by omega) (by omega)]; omega
-  · rw [ite_false hju]
+  · rw [ite_eq_left hju, Equiv.swap_apply_of_ne_of_ne (by omega) (by omega)]; omega
+  · rw [ite_eq_right hju]
     by_cases hui : u = i
     · subst hui; rw [Equiv.swap_apply_left]; omega
     · by_cases hui1 : u = i + 1
@@ -1300,19 +1296,19 @@ private lemma sumFst_cactus_sq_eq {P Q : Type*} [PartialOrder P] [PartialOrder Q
   have hf2_sum : sumFst f₂ =
       if i ∈ S ∧ i + 1 ∈ S then benderKnuth i' (sumFst f₁) else sumFst f₁ := by
     by_cases hb0 : i ∈ S ∧ i + 1 ∈ S
-    · rw [sumFst_benderKnuth i f₁, ite_true (hboth1.mpr hb0), ite_true hb0, hi'_f1]
-    · rw [sumFst_benderKnuth i f₁, ite_false (mt hboth1.mp hb0), ite_false hb0]
+    · rw [sumFst_benderKnuth i f₁, ite_eq_left (hboth1.mpr hb0), ite_eq_left hb0, hi'_f1]
+    · rw [sumFst_benderKnuth i f₁, ite_eq_right (mt hboth1.mp hb0), ite_eq_right hb0]
   have hf1_sum : sumFst f₁ =
       if b ≤ 1 then sumFst f else intervalEvacuation (a + 1) (a + b) (sumFst f) :=
     sumFst_intervalEvacuation hj1 hjk hk f
   by_cases hboth : i ∈ S ∧ i + 1 ∈ S
   · have hS3_eq : inlLabelSet f₃ = S := by rw [hS3]; exact map_swap_eq_self hboth.1 hboth.2
-    rw [ite_true (hboth3.mpr hboth), hS3_eq]
-    rw [ite_true hboth] at hf2_sum
+    rw [ite_eq_left (hboth3.mpr hboth), hS3_eq]
+    rw [ite_eq_left hboth] at hf2_sum
     by_cases hb : b ≤ 1
-    · rw [ite_true hb] at hf3_sum hf1_sum
+    · rw [ite_eq_left hb] at hf3_sum hf1_sum
       rw [hf3_sum, hf2_sum, hf1_sum, benderKnuth_apply_apply]
-    · rw [ite_false hb] at hf3_sum hf1_sum
+    · rw [ite_eq_right hb] at hf3_sum hf1_sum
       rw [hf3_sum, hf2_sum, hf1_sum]
       have hi'1 : 1 ≤ i' := Finset.card_pos.mpr ⟨i, Finset.mem_filter.mpr ⟨hboth.1, le_rfl⟩⟩
       have hi'_lt_a : i' + 1 ≤ a := by
@@ -1336,10 +1332,10 @@ private lemma sumFst_cactus_sq_eq {P Q : Type*} [PartialOrder P] [PartialOrder Q
           _ = Nat.card P := card_inlLabelSet f
       exact congr_arg (fun σ : Equiv.Perm (LinearExtension P) ↦ σ (sumFst f))
         (hP hi'1 (by omega : i' + 1 < a + 1) (by omega : a + 1 < a + b) hab_le)
-  · rw [ite_false (mt hboth3.mp hboth)]; rw [ite_false hboth] at hf2_sum
+  · rw [ite_eq_right (mt hboth3.mp hboth)]; rw [ite_eq_right hboth] at hf2_sum
     by_cases hb : b ≤ 1
-    · rw [ite_true hb] at hf3_sum hf1_sum; rw [hf3_sum, hf2_sum, hf1_sum]
-    · rw [ite_false hb] at hf3_sum hf1_sum
+    · rw [ite_eq_left hb] at hf3_sum hf1_sum; rw [hf3_sum, hf2_sum, hf1_sum]
+    · rw [ite_eq_right hb] at hf3_sum hf1_sum
       rw [hf3_sum, hf2_sum, hf1_sum, intervalEvacuation_apply_apply]
 
 /-- **Binary Disjoint-Union Closure of LE-Cactus Posets**: if `P` and `Q` are finite LE-cactus
@@ -1389,16 +1385,17 @@ theorem IsLECactus.sigma {ι : Type*} [Finite ι] {D : ι → Type*}
     [∀ a, PartialOrder (D a)] [∀ a, Finite (D a)] (h : ∀ a, IsLECactus (D a)) :
     IsLECactus (Σ a, D a) := by
   let _ : Fintype ι := Fintype.ofFinite ι
-  have hfinset : ∀ s : Finset ι, IsLECactus (Σ a : {x // x ∈ s}, D a.1) := fun s ↦ by
+  have hfinset : ∀ s : Finset ι, IsLECactus (Σ a : {x // x ∈ s}, D a.val) := fun s ↦ by
     induction s using Finset.cons_induction with
     | empty =>
-      have : IsEmpty (Σ a : {x // x ∈ (∅ : Finset ι)}, D a.1) :=
-        ⟨fun x ↦ Finset.notMem_empty x.1.1 x.1.2⟩
+      have : IsEmpty (Σ a : {x // x ∈ (∅ : Finset ι)}, D a.val) :=
+        ⟨fun x ↦ Finset.notMem_empty x.1.val x.1.property⟩
       exact isLECactus_of_card_le_three (by simp)
     | cons a s ha ih =>
       exact (OrderIso.isLECactus_iff (_root_.OrderIso.sigmaConsOrderIso D ha)).mpr ((h a).sum ih)
-  let isoUniv : (Σ a : {x // x ∈ (Finset.univ : Finset ι)}, D a.1) ≃o Σ a : ι, D a :=
-    ⟨⟨fun x ↦ ⟨x.1.1, x.2⟩, fun x ↦ ⟨⟨x.1, Finset.mem_univ x.1⟩, x.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩, by
+  let isoUniv : (Σ a : {x // x ∈ (Finset.univ : Finset ι)}, D a.val) ≃o Σ a : ι, D a :=
+    ⟨⟨fun x ↦ ⟨x.1.val, x.2⟩, fun x ↦ ⟨⟨x.1, Finset.mem_univ x.1⟩, x.2⟩, fun _ ↦ rfl, fun _ ↦
+        rfl⟩, by
       rintro ⟨⟨_, _⟩, _⟩ ⟨⟨_, _⟩, _⟩
       exact ⟨fun hr ↦ by rcases hr with ⟨_, _, _, hle⟩; exact Sigma.LE.fiber _ _ _ hle,
         fun hr ↦ by rcases hr with ⟨_, _, _, hle⟩; exact Sigma.LE.fiber _ _ _ hle⟩⟩

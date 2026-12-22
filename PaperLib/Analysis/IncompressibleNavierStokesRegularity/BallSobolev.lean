@@ -162,7 +162,7 @@ private lemma unitBall_scalar_h1_l6
     (heLp_eq ▸ unitBallScalarConst_spec u).trans (mul_le_mul_right ((ofReal_norm u).symm.trans_le
       ((ENNReal.ofReal_le_ofReal (TauCeti.W1p.norm_compAffineIsometryEquivL_le _ _ v)).trans_eq
         (ofReal_norm v))) _)
-  refine ⟨hle_v.trans_lt (by finiteness), ?_⟩
+  refine ⟨(memLp_iff_eLpNorm_of_ne_zero (by norm_num)).2 (hle_v.trans_lt (by finiteness)), ?_⟩
   have hreal : (eLpNorm (TauCeti.W1p.value v) 6
       (volume.restrict (ball (0 : EuclideanSpace ℝ (Fin 3)) 1))).toReal ≤
         unitBallScalarConst * ‖v‖ := by
@@ -219,9 +219,12 @@ private lemma scalar_ball_h1_l6 {x₀ : EuclideanSpace ℝ (Fin 3)} {a : ℝ} (h
   have hint_ball : ∀ g : EuclideanSpace ℝ (Fin 3) → ℝ,
       ∫ x in ball x₀ a, g x = a ^ 3 * ∫ z in ball (0 : EuclideanSpace ℝ (Fin 3)) 1, g (Φ z) :=
     fun g ↦ by
-      rw [← himg, A.integral_image_affine x₀ g (ball 0 1) volume, hA_det,
-        abs_of_pos (pow_pos ha 3)]
-      simp only [smul_eq_mul, integral_const_mul, Φ]
+      rw [← himg]
+      have haff := (A : EuclideanSpace ℝ (Fin 3) →ₗ[ℝ] _).integral_image_affine x₀ g (ball 0 1)
+        volume
+      rw [hA_det, abs_of_pos (pow_pos ha 3)] at haff
+      simp only [smul_eq_mul, integral_const_mul] at haff
+      exact haff
   let U₁ : Opens (EuclideanSpace ℝ (Fin 3)) := ⟨ball 0 1, isOpen_ball⟩
   have hdiff : DifferentiableOn ℝ Φ (U₁ : Set (EuclideanSpace ℝ (Fin 3))) :=
     (A.differentiable.const_add x₀).differentiableOn

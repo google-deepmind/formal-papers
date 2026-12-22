@@ -44,6 +44,12 @@ independent symmetric `{-1, 0, 1}`-valued families, plus a concrete witness on `
 - `ProbabilityTheory.eLpNorm_two_orthogProj_indep_symm_le`,
   `ProbabilityTheory.eLpNorm_orthogProj_indep_threeValued_le`,
   `ProbabilityTheory.exists_nontrivial_rosenthal_symmetric_witness`.
+
+## References
+
+* Konstantinos Konstantos, Pavlos Motakis, *Orthogonal factors of operators on the Rosenthal
+  X_{p,w} spaces and the Bourgain-Rosenthal-Schechtman R_ω^p space*, arXiv:2401.09583 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -137,7 +143,7 @@ private lemma exp_one_gt_27 : (27 / 10 : ℝ) < Real.exp 1 :=
 
 private lemma half_lt_log_two : (1 / 2 : ℝ) < Real.log 2 := by
   rw [Real.lt_log_iff_exp_lt (by norm_num : (0 : ℝ) < 2)]
-  have hsq : Real.exp (1 / 2) ^ 2 = Real.exp 1 := by rw [← Real.exp_nat_mul]; norm_num
+  have hsq : Real.exp (1 / 2) ^ 2 = Real.exp 1 := by rw [← exp_natCast_mul]; norm_num
   nlinarith [Real.exp_one_lt_d9, Real.exp_pos (1 / 2 : ℝ)]
 
 private lemma exp_one_le_div_log {p : ℝ} (hp : 1 < p) : Real.exp 1 ≤ p / Real.log p := by
@@ -246,7 +252,7 @@ private lemma sharp_tail_upper_coeff_le {p : ℝ} (hp : 2 ≤ p) :
     have h4 : (4 : ℝ) ≤ Real.log 2 * t₀ := by nlinarith [half_lt_log_two]
     have he4 : (16 : ℝ) ≤ Real.exp 4 := by
       have h1 : (2 : ℝ) ≤ Real.exp 1 := by linarith [exp_one_gt_27]
-      rw [show Real.exp 4 = Real.exp 1 ^ 4 by rw [← Real.exp_nat_mul]; norm_num]
+      rw [show Real.exp 4 = Real.exp 1 ^ 4 by rw [← exp_natCast_mul]; norm_num]
       nlinarith [sq_nonneg (Real.exp 1 - 2), sq_nonneg (Real.exp 1 ^ 2 - 4)]
     calc Real.exp (-Real.log 2 * t₀) ≤ Real.exp (-4) := Real.exp_le_exp.mpr (by linarith)
       _ = (Real.exp 4)⁻¹ := Real.exp_neg 4
@@ -609,26 +615,26 @@ private lemma indep_lintegral_heavy_term [DecidableEq ι] {X : ι → Ω → ℝ
   have hI_m : Measurable (fun x : ℝ ↦ if 1 < |x| then (1 : ℝ) else 0) :=
     Measurable.ite hset_m measurable_const measurable_const
   let g : s → ℝ → ℝ := fun j x ↦
-    if j.1 = i then (if 1 < |x| then |x| else 0) else (if 1 < |x| then 1 else 0)
+    if j.val = i then (if 1 < |x| then |x| else 0) else (if 1 < |x| then 1 else 0)
   have hg_m : ∀ j : s, Measurable (g j) := fun j ↦ by
     dsimp only [g]; split_ifs <;> [exact hV_m; exact hI_m]
-  have hg_ae : ∀ j : s, AEMeasurable (g j ∘ X j.1) μ :=
-    fun j ↦ (hg_m j).comp_aemeasurable (hLp j.1 j.2).aemeasurable
+  have hg_ae : ∀ j : s, AEMeasurable (g j ∘ X j.val) μ :=
+    fun j ↦ (hg_m j).comp_aemeasurable (hLp j.val j.property).aemeasurable
   have hind_raw := ((h_indep.precomp Subtype.val_injective).comp g
     hg_m).indepFun_finsetSum_of_notMem₀ hg_ae (Finset.notMem_erase (⟨i, hi⟩ : s) Finset.univ)
-  have hsum_eq : (∑ j ∈ Finset.univ.erase (⟨i, hi⟩ : s), g j ∘ X j.1) =
+  have hsum_eq : (∑ j ∈ Finset.univ.erase (⟨i, hi⟩ : s), g j ∘ X j.val) =
       fun ω ↦ ∑ j ∈ s.erase i, I j ω := by
     ext ω; simp only [Finset.sum_apply, Function.comp_apply]
     refine Finset.sum_nbij Subtype.val
       (fun j hj ↦ Finset.mem_erase.mpr
-        ⟨fun h ↦ (Finset.mem_erase.mp hj).1 (Subtype.ext h), j.2⟩)
+        ⟨fun h ↦ (Finset.mem_erase.mp hj).1 (Subtype.ext h), j.property⟩)
       (fun _ _ _ _ hab ↦ Subtype.ext hab)
       (fun j hj ↦ ⟨⟨j, (Finset.mem_erase.mp hj).2⟩,
         by simp [Subtype.ext_iff, (Finset.mem_erase.mp hj).1], rfl⟩)
       (fun j hj ↦ by
-        have hne : j.1 ≠ i := fun h ↦ (Finset.mem_erase.mp hj).1 (Subtype.ext h)
+        have hne : j.val ≠ i := fun h ↦ (Finset.mem_erase.mp hj).1 (Subtype.ext h)
         simp [g, I, hne])
-  have hV_eq : g ⟨i, hi⟩ ∘ X (⟨i, hi⟩ : s).1 = V i := by ext ω; simp [g, V]
+  have hV_eq : g ⟨i, hi⟩ ∘ X (⟨i, hi⟩ : s).val = V i := by ext ω; simp [g, V]
   rw [hsum_eq, hV_eq] at hind_raw
   have hφ1 : Measurable (fun x : ℝ ↦ ENNReal.ofReal (x ^ p)) :=
     ENNReal.measurable_ofReal.comp (measurable_id.pow_const p)
@@ -945,16 +951,16 @@ private lemma indep_symm_pair_integral_eq [IsProbabilityMeasure μ] {X : ι → 
     {s : Finset ι} {r : ℝ} (h_indep : iIndepFun X μ)
     (hsym : ∀ i ∈ s, IdentDistrib (X i) (-X i) μ μ)
     (hLr : ∀ i ∈ s, MemLp (X i) (ENNReal.ofReal r) μ) {t : Finset s} {a : s} (ha : a ∉ t) :
-    ∫ ω, |(∑ j ∈ t, X j.1 ω) + X a.1 ω| ^ r ∂μ =
-      ∫ ω, |(∑ j ∈ t, X j.1 ω) - X a.1 ω| ^ r ∂μ := by
-  let A : Ω → ℝ := fun ω ↦ ∑ j ∈ t, X j.1 ω
-  have hind_pair : A ⟂ᵢ[μ] X a.1 := by
+    ∫ ω, |(∑ j ∈ t, X j.val ω) + X a.val ω| ^ r ∂μ =
+      ∫ ω, |(∑ j ∈ t, X j.val ω) - X a.val ω| ^ r ∂μ := by
+  let A : Ω → ℝ := fun ω ↦ ∑ j ∈ t, X j.val ω
+  have hind_pair : A ⟂ᵢ[μ] X a.val := by
     have h := (h_indep.precomp Subtype.val_injective).indepFun_finsetSum_of_notMem₀
-      (fun j ↦ (hLr j.1 j.2).aemeasurable) ha
-    have hsum_fn : (∑ j ∈ t, fun ω ↦ X j.1 ω) = A := by ext ω; simp [A]
+      (fun j ↦ (hLr j.val j.property).aemeasurable) ha
+    have hsum_fn : (∑ j ∈ t, fun ω ↦ X j.val ω) = A := by ext ω; simp [A]
     rwa [hsum_fn] at h
   exact ((identDistrib_add_sub_of_indepFun_symm hind_pair
-    (memLp_finsetSum t fun j _ ↦ hLr j.1 j.2).aemeasurable (hsym a.1 a.2)).comp
+    (memLp_finsetSum t fun j _ ↦ hLr j.val j.property).aemeasurable (hsym a.val a.property)).comp
     (measurable_norm.pow_const r)).integral_eq
 
 private lemma integral_symm_sum_ineq [IsProbabilityMeasure μ] {X : ι → Ω → ℝ}
@@ -965,40 +971,40 @@ private lemma integral_symm_sum_ineq [IsProbabilityMeasure μ] {X : ι → Ω �
     σ * ∫ ω, |∑ i ∈ s, X i ω| ^ r ∂μ ≤ σ * ∑ i ∈ s, ∫ ω, |X i ω| ^ r ∂μ := by
   classical
   have hsub : ∀ t : Finset s,
-      σ * ∫ ω, |∑ j ∈ t, X j.1 ω| ^ r ∂μ ≤ σ * ∑ j ∈ t, ∫ ω, |X j.1 ω| ^ r ∂μ := by
+      σ * ∫ ω, |∑ j ∈ t, X j.val ω| ^ r ∂μ ≤ σ * ∑ j ∈ t, ∫ ω, |X j.val ω| ^ r ∂μ := by
     intro t
     induction t using Finset.induction_on with
     | empty => simp [Real.zero_rpow hr.ne']
     | @insert a t ha ih =>
-      let A : Ω → ℝ := fun ω ↦ ∑ j ∈ t, X j.1 ω
-      have hA : MemLp A (ENNReal.ofReal r) μ := memLp_finsetSum t fun j _ ↦ hLr j.1 j.2
-      have hB : MemLp (X a.1) (ENNReal.ofReal r) μ := hLr a.1 a.2
+      let A : Ω → ℝ := fun ω ↦ ∑ j ∈ t, X j.val ω
+      have hA : MemLp A (ENNReal.ofReal r) μ := memLp_finsetSum t fun j _ ↦ hLr j.val j.property
+      have hB : MemLp (X a.val) (ENNReal.ofReal r) μ := hLr a.val a.property
       have heq := indep_symm_pair_integral_eq h_indep hsym hLr ha
-      have hI_add : Integrable (fun ω ↦ |A ω + X a.1 ω| ^ r) μ :=
+      have hI_add : Integrable (fun ω ↦ |A ω + X a.val ω| ^ r) μ :=
         integrable_abs_rpow_of_memLp hr (hA.add hB)
-      have hI_sub : Integrable (fun ω ↦ |A ω - X a.1 ω| ^ r) μ :=
+      have hI_sub : Integrable (fun ω ↦ |A ω - X a.val ω| ^ r) μ :=
         integrable_abs_rpow_of_memLp hr (hA.sub hB)
       have hI_A : Integrable (fun ω ↦ |A ω| ^ r) μ := integrable_abs_rpow_of_memLp hr hA
-      have hI_B : Integrable (fun ω ↦ |X a.1 ω| ^ r) μ := integrable_abs_rpow_of_memLp hr hB
+      have hI_B : Integrable (fun ω ↦ |X a.val ω| ^ r) μ := integrable_abs_rpow_of_memLp hr hB
       have hstep :
-          σ * ((∫ ω, |A ω + X a.1 ω| ^ r ∂μ) + ∫ ω, |A ω - X a.1 ω| ^ r ∂μ) ≤
-            σ * (2 * ((∫ ω, |A ω| ^ r ∂μ) + ∫ ω, |X a.1 ω| ^ r ∂μ)) := by
+          σ * ((∫ ω, |A ω + X a.val ω| ^ r ∂μ) + ∫ ω, |A ω - X a.val ω| ^ r ∂μ) ≤
+            σ * (2 * ((∫ ω, |A ω| ^ r ∂μ) + ∫ ω, |X a.val ω| ^ r ∂μ)) := by
         rw [← integral_add hI_add hI_sub, ← integral_const_mul,
           ← integral_add hI_A hI_B, ← integral_const_mul, ← integral_const_mul]
         exact integral_mono ((hI_add.add hI_sub).const_mul σ)
-          (((hI_A.add hI_B).const_mul 2).const_mul σ) fun ω ↦ hpt (A ω) (X a.1 ω)
-      have h2 : 2 * (σ * ∫ ω, |A ω + X a.1 ω| ^ r ∂μ) ≤
-          2 * (σ * (∫ ω, |A ω| ^ r ∂μ) + σ * ∫ ω, |X a.1 ω| ^ r ∂μ) := by
-        have hEq : ∫ ω, |A ω + X a.1 ω| ^ r ∂μ = ∫ ω, |A ω - X a.1 ω| ^ r ∂μ := heq
+          (((hI_A.add hI_B).const_mul 2).const_mul σ) fun ω ↦ hpt (A ω) (X a.val ω)
+      have h2 : 2 * (σ * ∫ ω, |A ω + X a.val ω| ^ r ∂μ) ≤
+          2 * (σ * (∫ ω, |A ω| ^ r ∂μ) + σ * ∫ ω, |X a.val ω| ^ r ∂μ) := by
+        have hEq : ∫ ω, |A ω + X a.val ω| ^ r ∂μ = ∫ ω, |A ω - X a.val ω| ^ r ∂μ := heq
         rw [← hEq] at hstep; nlinarith
       rw [Finset.sum_insert ha,
-        show (fun ω ↦ |∑ j ∈ insert a t, X j.1 ω| ^ r) = fun ω ↦ |A ω + X a.1 ω| ^ r by
+        show (fun ω ↦ |∑ j ∈ insert a t, X j.val ω| ^ r) = fun ω ↦ |A ω + X a.val ω| ^ r by
           ext ω; rw [Finset.sum_insert ha, add_comm]]
       linarith
   have h1 := hsub Finset.univ
-  have hsum : ∑ j : s, ∫ ω, |X j.1 ω| ^ r ∂μ = ∑ i ∈ s, ∫ ω, |X i ω| ^ r ∂μ :=
+  have hsum : ∑ j : s, ∫ ω, |X j.val ω| ^ r ∂μ = ∑ i ∈ s, ∫ ω, |X i ω| ^ r ∂μ :=
     Finset.sum_attach s fun i ↦ ∫ ω, |X i ω| ^ r ∂μ
-  have hfun : (fun ω ↦ |∑ j : s, X j.1 ω| ^ r) = fun ω ↦ |∑ i ∈ s, X i ω| ^ r := by
+  have hfun : (fun ω ↦ |∑ j : s, X j.val ω| ^ r) = fun ω ↦ |∑ i ∈ s, X i ω| ^ r := by
     ext ω; exact congrArg (fun x : ℝ ↦ |x| ^ r) (Finset.sum_attach s fun i ↦ X i ω)
   rwa [hsum, hfun] at h1
 

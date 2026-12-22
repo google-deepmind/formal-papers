@@ -82,6 +82,11 @@ $\tau_0 = 2\pi / (3\sqrt{3})$) and an absolute-stability witness ($J_0 = [-2]$, 
 * Stability-switch & absolute-stability witnesses:
   `ODE.scalar_delay_stability_switch_witness`,
   `ODE.scalar_delay_absolute_stability_witness`.
+
+## References
+
+* Ruqaya Hussein, Sergey Kryzhevich, Khosro Tajbakhsh, *Residual fertility and delay in sterile
+  insect population dynamics*, arXiv:2509.17519 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -304,11 +309,11 @@ section RuanWeiGeneral
 defined as `∑' z : {z : ℂ // 0 < z.re ∧ f z = 0}, analyticOrderNatAt f z.1` (and `0` when the
 open right-half-plane zero set is empty or not summable in `ℕ`). -/
 noncomputable def rhpZeroCount (f : ℂ → ℂ) : ℕ :=
-  ∑' z : {z : ℂ // 0 < z.re ∧ f z = 0}, analyticOrderNatAt f z.1
+  ∑' z : {z : ℂ // 0 < z.re ∧ f z = 0}, analyticOrderNatAt f z.val
 
 /-- Unfolding identity for `ODE.rhpZeroCount`. -/
 theorem rhpZeroCount_def (f : ℂ → ℂ) :
-    rhpZeroCount f = ∑' z : {z : ℂ // 0 < z.re ∧ f z = 0}, analyticOrderNatAt f z.1 :=
+    rhpZeroCount f = ∑' z : {z : ℂ // 0 < z.re ∧ f z = 0}, analyticOrderNatAt f z.val :=
   rfl
 
 private lemma finite_rhpZeros_of_bound {f : ℂ → ℂ} {R : ℝ} (hR : 0 < R)
@@ -336,7 +341,7 @@ private lemma rhpZeroCount_eq_finset_sum {f : ℂ → ℂ} {S : Finset ℂ}
     exact hset.to_subtype
   have : Fintype {z : ℂ // 0 < z.re ∧ f z = 0} := Fintype.ofFinite _
   rw [tsum_fintype]
-  refine Finset.sum_nbij (fun z ↦ z.1) (fun z _ ↦ (hS z.1).mpr z.2)
+  refine Finset.sum_nbij (fun z ↦ z.val) (fun z _ ↦ (hS z.val).mpr z.property)
     (fun _ _ _ _ h ↦ Subtype.ext h) ?_ (fun _ _ ↦ rfl)
   intro z hz
   exact ⟨⟨z, (hS z).mp hz⟩, Finset.mem_univ _, rfl⟩
@@ -527,14 +532,14 @@ private lemma continuousOn_rectBoundary_integral {F : ℝ → ℂ → ℂ} {a b 
       (∀ u ∈ Icc c d, γ u ∈ frontier (Complex.Rectangle z₁ z₂)) →
       ContinuousOn (fun t : ℝ ↦ ∫ u in c..d, logDeriv (F t) (γ u)) (Icc a b) := by
     intro c d hc γ hγ hγ_fr
-    let G : (Icc a b) → ℝ → ℂ := fun t u ↦ logDeriv (F t.1) (γ (Set.projIcc c d hc u))
+    let G : (Icc a b) → ℝ → ℂ := fun t u ↦ logDeriv (F t.val) (γ (Set.projIcc c d hc u))
     have hG_cont : Continuous (Function.uncurry G) := by
-      have hmap : Continuous (fun p : (Icc a b) × ℝ ↦ (p.1.1, γ (Set.projIcc c d hc p.2))) :=
-        (continuous_subtype_val.comp continuous_fst).prodMk
-          (hγ.comp (continuous_subtype_val.comp (continuous_projIcc.comp continuous_snd)))
+      have hmap : Continuous (fun p : (Icc a b) × ℝ ↦ (p.1.val, γ (Set.projIcc c d hc p.2))) :=
+        (continuous_subtypeVal.comp continuous_fst).prodMk
+          (hγ.comp (continuous_subtypeVal.comp (continuous_projIcc.comp continuous_snd)))
       have hmaps : ∀ p : (Icc a b) × ℝ,
-          (p.1.1, γ (Set.projIcc c d hc p.2)) ∈ Icc a b ×ˢ frontier (Complex.Rectangle z₁ z₂) :=
-        fun p ↦ ⟨p.1.2, hγ_fr _ (Set.projIcc c d hc p.2).2⟩
+          (p.1.val, γ (Set.projIcc c d hc p.2)) ∈ Icc a b ×ˢ frontier (Complex.Rectangle z₁ z₂) :=
+        fun p ↦ ⟨p.1.property, hγ_fr _ (Set.projIcc c d hc p.2).property⟩
       exact hlog_cont.comp_continuous hmap hmaps
     have hsub_cont : Continuous (fun t : Icc a b ↦ ∫ u in c..d, G t u) :=
       intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' hG_cont c d

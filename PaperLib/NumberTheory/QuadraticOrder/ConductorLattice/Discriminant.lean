@@ -4,6 +4,8 @@ public import TauCeti.Data.Rat.SquarefreePart
 public import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.OfSquarefree
 public import TauCeti.NumberTheory.NumberField.Global.Orders.IntAddMulOrder
 public import TauCeti.NumberTheory.QuadraticOrder.Field
+import Mathlib.Algebra.QuadraticAlgebra.IsQuadraticExtension
+import Mathlib.NumberTheory.NumberField.QuadraticField.Basic
 import TauCeti.NumberTheory.NumberField.Global.Orders.Quadratic.OrderOfConductor
 
 /-!
@@ -156,10 +158,11 @@ theorem eq_fundamentalDiscrPart_and_conductorPart_of_eq {D D₀ : ℤ} {f : ℕ}
 private theorem exists_sq_mul_fundamentalDiscrPart {D : ℤ}
     (hD : D.IsQuadraticDiscr) (hD0 : D ≠ 0) :
     ∃ f : ℕ, 0 < f ∧ D = (f : ℤ) ^ 2 * D.fundamentalDiscrPart := by
-  obtain ⟨s, b, hs, hb, hDsb⟩ := Int.exists_squarefree_mul_sq hD0
-  have hsqp : (D : ℚ).squarefreePart = s :=
-    (Rat.squarefreePart_eq_iff hs).mpr ⟨b, Int.cast_ne_zero.mpr hb, by exact_mod_cast hDsb⟩
-  rw [fundamentalDiscrPart_def, hsqp, TauCeti.Multiquadratic.fundamentalDiscriminant_def]
+  let s : ℤ := (D : ℚ).squarefreePart
+  have hs : Squarefree s := Rat.squarefree_squarefreePart (Int.cast_ne_zero.mpr hD0)
+  obtain ⟨b, hb, hDsb⟩ := Rat.exists_intCast_eq_squarefreePart_mul_sq D
+  rw [fundamentalDiscrPart_def, TauCeti.Multiquadratic.fundamentalDiscriminant_def]
+  change ∃ f : ℕ, 0 < f ∧ D = (f : ℤ) ^ 2 * if s % 4 = 1 then s else 4 * s
   have hbsq : (b.natAbs : ℤ) ^ 2 = b ^ 2 := Int.natAbs_sq b
   split_ifs with hs4
   · exact ⟨b.natAbs, Int.natAbs_pos.mpr hb, by rw [hbsq, mul_comm]; exact hDsb⟩
@@ -286,7 +289,7 @@ private theorem eq_fundamentalDiscrPart_and_index (D : ℤ) (hD : D % 4 = 0 ∨ 
     _root_.NumberField.discr (QuadraticAlgebra ℚ (D : ℚ) 0) = D.fundamentalDiscrPart ∧
       (numberFieldOrder D hD).index = D.conductorPart := by
   have hfund : (_root_.NumberField.discr (QuadraticAlgebra ℚ (D : ℚ) 0)).IsFundamentalDiscr :=
-    TauCeti.Multiquadratic.isFundamentalDiscr_discr (QuadraticAlgebra.finrank_eq_two (D : ℚ) 0)
+    _root_.NumberField.QuadraticField.isFundamentalDiscr_discr (QuadraticAlgebra ℚ (D : ℚ) 0)
   let O := numberFieldOrder D hD
   exact Int.eq_fundamentalDiscrPart_and_conductorPart_of_eq hfund
     (Nat.pos_of_ne_zero O.index_ne_zero)

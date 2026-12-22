@@ -37,6 +37,12 @@ rigidity (`Optimization.SumOfSquares`), together with nontrivial `Fin 2` witness
   `Optimization.SumOfSquares.mem_range_of_pointEvalMatrix_mem_convexHull`.
 - `Optimization.SumOfSquares.isSimpliciallyRegular_pointEvalMatrix_fin_two`,
   `Optimization.SumOfSquares.exists_mem_pseudoMomentCone_not_isSimpliciallyRegular_fin_two`.
+
+## References
+
+* Adam Evans, Alberto Fossa, Roberto Armellin, Didier Henrion, Renato Zanetti, *Polynomial-Based
+  Solutions to Targeting Problems for Onboard Applications*, arXiv:2607.15801 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -70,7 +76,7 @@ theorem isFaceOf_minFace (C : PointedCone R M) (x : M) :
 /-- Every element `x ∈ C` belongs to its own minimal face `C.minFace x`. -/
 @[simp] theorem mem_minFace {C : PointedCone R M} {x : M} (hx : x ∈ C) :
     x ∈ C.minFace x := by
-  change x ∈ (C ⊓ sInf {P : PointedCone R M | ∃ F : C.Face, x ∈ F ∧ F.1 = P})
+  change x ∈ (C ⊓ sInf {P : PointedCone R M | ∃ F : C.Face, x ∈ F ∧ F.toSubmodule = P})
   refine ⟨hx, ?_⟩
   rw [SetLike.mem_coe, Submodule.mem_sInf]
   rintro _ ⟨F, hxF, rfl⟩
@@ -199,17 +205,29 @@ theorem ker_add_eq_inf (hA : A.PosSemidef) (hB : B.PosSemidef) :
     (by simpa only [star_trivial] using hA.dotProduct_mulVec_nonneg x)
     (by simpa only [star_trivial] using hB.dotProduct_mulVec_nonneg x)
 
+end PsdRangeRank
+
+section PsdRankFinite
+
+variable {ι : Type*} [Finite ι] {A B : Matrix ι ι ℝ}
+
 /-- Rank monotonicity for sums of real positive semidefinite matrices: `A.rank ≤ (A + B).rank`. -/
 theorem rank_le_rank_add_left (hA : A.PosSemidef) (hB : B.PosSemidef) :
     A.rank ≤ (A + B).rank := by
+  have := Fintype.ofFinite ι
   have hfin_ker := Submodule.finrank_mono
     (show LinearMap.ker (A + B).mulVecLin ≤ LinearMap.ker A.mulVecLin by
       rw [ker_add_eq_inf hA hB]; exact inf_le_left)
   have h1 := LinearMap.finrank_range_add_finrank_ker A.mulVecLin
   have h2 := LinearMap.finrank_range_add_finrank_ker (A + B).mulVecLin
-  change Module.finrank ℝ (LinearMap.range A.mulVecLin) ≤
-    Module.finrank ℝ (LinearMap.range (A + B).mulVecLin)
+  rw [← Matrix.finrank_range_mulVecLin, ← Matrix.finrank_range_mulVecLin]
   omega
+
+end PsdRankFinite
+
+section PsdRangeRankCont
+
+variable {ι : Type*} [Fintype ι] {A B : Matrix ι ι ℝ}
 
 /-- If `A, B` are real positive semidefinite matrices with `(A + B).rank ≤ A.rank`, then
 `ker A.mulVecLin ≤ ker B.mulVecLin`. -/
@@ -221,8 +239,7 @@ theorem ker_le_of_rank_add_le (hA : A.PosSemidef) (hB : B.PosSemidef)
   have h1 := LinearMap.finrank_range_add_finrank_ker A.mulVecLin
   have h2 := LinearMap.finrank_range_add_finrank_ker (A + B).mulVecLin
   have hr_eq : (A + B).rank = A.rank := le_antisymm hr (rank_le_rank_add_left hA hB)
-  change Module.finrank ℝ (LinearMap.range (A + B).mulVecLin) =
-    Module.finrank ℝ (LinearMap.range A.mulVecLin) at hr_eq
+  rw [← Matrix.finrank_range_mulVecLin, ← Matrix.finrank_range_mulVecLin] at hr_eq
   rw [← Submodule.eq_of_le_of_finrank_eq hker_le (by omega), ker_add_eq_inf hA hB]
   exact inf_le_right
 
@@ -405,7 +422,7 @@ theorem range_le_iff_exists_pos_sub_posSemidef (hA : A.PosSemidef) (hB : B.PosSe
       simpa only [star_trivial] using hB.dotProduct_mulVec_nonneg x
     nlinarith
 
-end PsdRangeRank
+end PsdRangeRankCont
 
 end Matrix.PosSemidef
 
@@ -430,7 +447,7 @@ theorem pointEvalMatrix_def (d : ℕ) (x : σ → ℝ) :
 /-- Entry `(α, β)` of `Optimization.SumOfSquares.pointEvalMatrix d x`. -/
 @[simp, grind =] lemma pointEvalMatrix_apply (d : ℕ) (x : σ → ℝ)
     (α β : BoundedDegreeIndex σ d) :
-    pointEvalMatrix d x α β = eval x (monomial (α.1 + β.1) (1 : ℝ)) := by
+    pointEvalMatrix d x α β = eval x (monomial (α.val + β.val) (1 : ℝ)) := by
   simp [pointEvalMatrix_def]
 
 /-- The `(0, 0)`-entry of `pointEvalMatrix d x` equals `1`. -/
@@ -477,14 +494,15 @@ theorem posSemidef_pointEvalMatrix [Finite σ] (d : ℕ) (x : σ → ℝ) :
   posSemidef_momentMatrix_eval d x
 
 /-- Every point-evaluation moment matrix `pointEvalMatrix d x` has rank `1`. -/
-theorem rank_pointEvalMatrix [Fintype σ] (d : ℕ) (x : σ → ℝ) : (pointEvalMatrix d x).rank = 1 := by
+theorem rank_pointEvalMatrix [Finite σ] (d : ℕ) (x : σ → ℝ) : (pointEvalMatrix d x).rank = 1 := by
   classical
+  have := Fintype.ofFinite σ
   rw [pointEvalMatrix_eq_vecMulVec]
   refine le_antisymm (Matrix.rank_vecMulVec_le _ _) ?_
   by_contra hlt
   have hrange0 :
       LinearMap.range (Matrix.vecMulVec (monomialVec d x) (monomialVec d x)).mulVecLin = ⊥ :=
-    Submodule.finrank_eq_zero.mp (by change (Matrix.vecMulVec _ _).rank = 0; omega)
+    Submodule.finrank_eq_zero.mp (by rw [Matrix.finrank_range_mulVecLin]; omega)
   apply pointEvalMatrix_ne_zero d x
   rw [pointEvalMatrix_eq_vecMulVec]
   ext α β
@@ -514,7 +532,7 @@ noncomputable def pseudoMomentCone (σ : Type*) [Fintype σ] (d : ℕ) :
     rw [Matrix.zero_apply, momentMatrix_truncatedRieszMap_apply, Pi.zero_apply]⟩
   smul_mem' c {M} hM := by
     obtain ⟨hpsd, y, rfl⟩ := hM
-    refine ⟨hpsd.smul c.2, (c : ℝ) • y, Matrix.ext fun α β ↦ ?_⟩
+    refine ⟨hpsd.smul c.val_nonneg, (c : ℝ) • y, Matrix.ext fun α β ↦ ?_⟩
     change (c : ℝ) * momentMatrix d (truncatedRieszMap d y) α β =
       momentMatrix d (truncatedRieszMap d ((c : ℝ) • y)) α β
     rw [momentMatrix_truncatedRieszMap_apply, momentMatrix_truncatedRieszMap_apply, Pi.smul_apply,
@@ -561,7 +579,7 @@ theorem mem_pseudoMomentCone_iff_exists_linearMap {d : ℕ}
     M ∈ pseudoMomentCone σ d ↔
       M.PosSemidef ∧ ∃ L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ, M = momentMatrix d L := by
   refine ⟨fun ⟨hpsd, y, hM⟩ ↦ ⟨hpsd, truncatedRieszMap d y, hM⟩, fun ⟨hpsd, L, hML⟩ ↦
-    ⟨hpsd, fun α ↦ L (monomial α.1 1), hML.trans (Matrix.ext fun α β ↦ by
+    ⟨hpsd, fun α ↦ L (monomial α.val 1), hML.trans (Matrix.ext fun α β ↦ by
       rw [momentMatrix_apply, momentMatrix_truncatedRieszMap_apply])⟩⟩
 
 /-- Every point-evaluation moment matrix `pointEvalMatrix d x` belongs to
@@ -573,7 +591,7 @@ theorem pointEvalMatrix_mem_pseudoMomentCone (d : ℕ) (x : σ → ℝ) :
 
 /-- Helper: any real positive semidefinite matrix of rank at most `1` is an outer product
 `vecMulVec u u` for some vector `u`. -/
-private lemma exists_vecMulVec_of_posSemidef_rank_le_one {ι : Type*} [Fintype ι]
+private lemma exists_vecMulVec_of_posSemidef_rank_le_one {ι : Type*} [Finite ι]
     {M : Matrix ι ι ℝ} (hM : M.PosSemidef) (hr : M.rank ≤ 1) :
     ∃ u : ι → ℝ, M = Matrix.vecMulVec u u := by
   obtain ⟨A, hA⟩ := hM.exists_eq_conjTranspose_mul_self_of_rank_le (m := Fin 1) (by simpa using hr)
@@ -588,6 +606,12 @@ private lemma vecMulVec_mulVec {ι : Type*} [Fintype ι] (v w : ι → ℝ) :
   rw [Finset.sum_mul]
   exact Finset.sum_congr rfl fun β _ ↦ by ring
 
+end PseudoMomentCone
+
+section RankOneFinite
+
+variable {σ : Type*} [Finite σ]
+
 /-- **Rank-One Characterization (Explicit First-Moment Form)**: if `1 ≤ d`,
 `M = momentMatrix d L` is positive semidefinite with `M ⟨0, _⟩ ⟨0, _⟩ = 1` and `M.rank ≤ 1`, then
 `M = pointEvalMatrix d (fun i ↦ L (X i))`. -/
@@ -598,6 +622,7 @@ theorem eq_pointEvalMatrix_firstMoment_of_rank_le_one {d : ℕ} (hd : 1 ≤ d)
     (hr : (momentMatrix d L).rank ≤ 1) :
     momentMatrix d L = pointEvalMatrix d (fun i ↦ L (X i)) := by
   classical
+  have := Fintype.ofFinite σ
   obtain ⟨u, hu⟩ := exists_vecMulVec_of_posSemidef_rank_le_one hpsd hr
   let α₀ : BoundedDegreeIndex σ d := ⟨0, by simp⟩
   have hu0_sq : u α₀ * u α₀ = 1 :=
@@ -614,36 +639,36 @@ theorem eq_pointEvalMatrix_firstMoment_of_rank_le_one {d : ℕ} (hd : 1 ≤ d)
     have h := congrFun (congrFun hM_w α₀) αᵢ
     simp only [momentMatrix_apply, Matrix.vecMulVec_apply, α₀, αᵢ, zero_add, hw0, one_mul] at h
     simpa only [c, X] using h.symm
-  have hw_eq : ∀ n : ℕ, ∀ α : BoundedDegreeIndex σ d, α.1.degree = n →
+  have hw_eq : ∀ n : ℕ, ∀ α : BoundedDegreeIndex σ d, α.val.degree = n →
       w α = monomialVec d c α := by
     intro n
     induction n with
     | zero =>
       intro α hdeg
       have hα0 : α = α₀ := Subtype.ext <| Finsupp.ext fun i ↦ by
-        rw [Finsupp.zero_apply]; by_contra hne
-        have hle : α.1 i ≤ α.1.degree := Finset.single_le_sum (f := fun j ↦ α.1 j)
+        rw [zero_apply]; by_contra hne
+        have hle : α.val i ≤ α.val.degree := Finset.single_le_sum (f := fun j ↦ α.val j)
           (fun _ _ ↦ Nat.zero_le _) (Finsupp.mem_support_iff.mpr hne)
         omega
       subst hα0; simp [α₀, hw0, monomialVec_apply]
     | succ k ih =>
       intro α hdeg
-      obtain ⟨i, hi⟩ : α.1.support.Nonempty := by
+      obtain ⟨i, hi⟩ : α.val.support.Nonempty := by
         by_contra h; rw [Finset.not_nonempty_iff_eq_empty, Finsupp.support_eq_empty] at h
         rw [h, map_zero] at hdeg; omega
-      have hpos : 0 < α.1 i := Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hi)
-      let γval : σ →₀ ℕ := α.1 - Finsupp.single i 1
-      have hα_split : γval + Finsupp.single i 1 = α.1 := by
-        ext j; simp only [γval, Finsupp.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply,
+      have hpos : 0 < α.val i := Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hi)
+      let γval : σ →₀ ℕ := α.val - Finsupp.single i 1
+      have hα_split : γval + Finsupp.single i 1 = α.val := by
+        ext j; simp only [γval, FunLike.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply,
           Finsupp.single_apply]
-        by_cases hj : i = j
+        by_cases hj : j = i
         · subst hj; simp; omega
         · simp [hj]
       have hγ_deg : γval.degree = k := by
         have hsum : γval.degree + (Finsupp.single i 1).degree = k + 1 := by
           rw [← map_add, hα_split, hdeg]
         simp only [Finsupp.degree_single] at hsum; omega
-      let γ : BoundedDegreeIndex σ d := ⟨γval, by have := α.2; omega⟩
+      let γ : BoundedDegreeIndex σ d := ⟨γval, by have := α.property; omega⟩
       let αᵢ : BoundedDegreeIndex σ d := ⟨Finsupp.single i 1, by simp [hd]⟩
       have hw_mul : w α = w γ * w αᵢ := by
         have h1 := congrFun (congrFun hM_w α) α₀
@@ -659,7 +684,13 @@ theorem eq_pointEvalMatrix_firstMoment_of_rank_le_one {d : ℕ} (hd : 1 ≤ d)
         rw [monomial_mul_monomial, mul_one]
       rw [hprod, map_mul, eval_X]
   rw [hM_w, pointEvalMatrix_eq_vecMulVec]
-  congr 1 <;> exact funext fun α ↦ hw_eq α.1.degree α rfl
+  congr 1 <;> exact funext fun α ↦ hw_eq α.val.degree α rfl
+
+end RankOneFinite
+
+section PseudoMomentCone
+
+variable {σ : Type*} [Fintype σ]
 
 /-- **Rank-One Characterization in `pseudoMomentCone`**: if `1 ≤ d ∨ IsEmpty σ` and
 `M ∈ pseudoMomentCone σ d` satisfies `M ⟨0, _⟩ ⟨0, _⟩ = 1` and `M.rank ≤ 1`, then there exists a
@@ -717,7 +748,7 @@ theorem minFace_pointEvalMatrix {d : ℕ} (hd : 1 ≤ d ∨ IsEmpty σ) (x : σ 
       rw [Matrix.rank_smul_of_mem_nonZeroDivisors M (mem_nonZeroDivisors_of_ne_zero ha.ne'),
         ← ht_eq] at h1
       by_cases ht : t = 0
-      · subst ht; simp at h1; omega
+      · subst ht; rw [zero_smul, Matrix.rank_zero] at h1; omega
       · rwa [Matrix.rank_smul_of_mem_nonZeroDivisors _ (mem_nonZeroDivisors_of_ne_zero ht),
           rank_pointEvalMatrix] at h1
     have hrange_M := range_le_pointEvalMatrix_of_smul_add hM.1 hN.1 ha ht0 ht_eq

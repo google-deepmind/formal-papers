@@ -69,6 +69,11 @@ uniform-in-family Hankel bounds, and establishes pointwise Hankel inversion for 
   `MeasureTheory.unweightedHankel_fin_three_eq_sin`,
   `MeasureTheory.exists_unweightedHankel_ne_zero`,
   `MeasureTheory.radialBesselLift_not_continuousAt_zero`.
+
+## References
+
+* Markus Haltmeier, *Exact reconstruction formulas for a Radon transform over cones*,
+  arXiv:1310.0239 (2013) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section

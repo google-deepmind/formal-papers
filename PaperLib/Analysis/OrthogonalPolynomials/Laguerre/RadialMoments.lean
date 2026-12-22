@@ -65,6 +65,9 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
   Pergamon Press, Oxford, 1977, §36.
 * N. N. Lebedev, *Special Functions and Their Applications*, Dover Publications, New York, 1972,
   §4.17–4.18.
+* Sêcloka Lazare Guedezounme, Antonin Danvidé Kanfon, Dine Ousmane Samary, *Spherically
+  symmetric potential in noncommutative spacetime with a compactified extra dimensions*,
+  arXiv:1602.04610 (2016) (source licensed under CC0 1.0).
 
 ## Tags
 
@@ -448,7 +451,7 @@ theorem integral_genLaguerreRadialEigenfunction_sq_mul_sq {α ζ : ℝ} (hα : -
       congr 1
       ring
     have hexp2 : (Real.exp (-κ * r)) ^ 2 = Real.exp (-(2 * κ * r)) := by
-      rw [← Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul]
       congr 1
       push_cast
       ring

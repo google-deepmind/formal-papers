@@ -31,6 +31,11 @@ analytic orders 1 and 2 (`HasOrder 1`, `HasOrder 2`).
 - `ButcherTableau.IsOrderOne.hasLocalOrderAt_one`, `ButcherTableau.IsOrderTwo.hasLocalOrderAt_two`,
   `ButcherTableau.IsOrderOne.hasOrder_one`, `ButcherTableau.IsOrderTwo.hasOrder_two`,
   `ButcherTableau.forwardEulerTableau_hasOrder_one`, `ButcherTableau.heunTableau_hasOrder_two`.
+
+## References
+
+* Abhijit Biswas, David I. Ketcheson, *Multiple-Relaxation Runge Kutta Methods for Conservative
+  Dynamical Systems*, arXiv:2302.05235 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -189,9 +194,9 @@ theorem IsExplicit.tendsto_explicitStagesNonauto {s : ℕ} {T : ButcherTableau s
     (hf : ContinuousAt (Function.uncurry f) (t₀, u₀)) :
     Filter.Tendsto (fun h ↦ T.explicitStagesNonauto f t₀ h u₀) (𝓝 0) (𝓝 (fun _ ↦ u₀)) := by
   rw [tendsto_pi_nhds]; intro i
-  suffices hrec : ∀ k : ℕ, ∀ m : Fin s, m.1 = k →
+  suffices hrec : ∀ k : ℕ, ∀ m : Fin s, m.val = k →
       Filter.Tendsto (fun h ↦ T.explicitStagesNonauto f t₀ h u₀ m) (𝓝 0) (𝓝 u₀) from
-    hrec i.1 i rfl
+    hrec i.val i rfl
   intro k
   induction k using Nat.strong_induction_on with
   | ind k ih =>
@@ -204,15 +209,15 @@ theorem IsExplicit.tendsto_explicitStagesNonauto {s : ℕ} {T : ButcherTableau s
     rw [heq]
     have hsum : Filter.Tendsto (fun h ↦ ∑ j : Fin s,
         T.matrix m j • f (t₀ + h * T.nodes j) (T.explicitStagesNonauto f t₀ h u₀ j)) (𝓝 0)
-        (𝓝 (∑ j : Fin s, if j.1 < m.1 then T.matrix m j • f t₀ u₀ else 0)) := by
+        (𝓝 (∑ j : Fin s, if j.val < m.val then T.matrix m j • f t₀ u₀ else 0)) := by
       refine tendsto_finsetSum Finset.univ fun j _ ↦ ?_
-      by_cases hj : j.1 < m.1
+      by_cases hj : j.val < m.val
       · simp only [hj, ↓reduceIte]
         have ht_t : Filter.Tendsto (fun h : ℝ ↦ t₀ + h * T.nodes j) (𝓝 0) (𝓝 t₀) := by
           simpa using tendsto_const_nhds.add
             ((continuousAt_id (x := (0 : ℝ))).tendsto.mul tendsto_const_nhds)
         exact tendsto_const_nhds.smul
-          (hf.tendsto.comp (ht_t.prodMk_nhds (ih j.1 (hm ▸ hj) j rfl)))
+          (hf.tendsto.comp (ht_t.prodMk_nhds (ih j.val (hm ▸ hj) j rfl)))
       · have hij : m ≤ j := Fin.le_def.mpr (Nat.le_of_not_lt hj)
         simp only [hj, ↓reduceIte, (isExplicit_iff.mp hT) m j hij, zero_smul]
         exact tendsto_const_nhds
@@ -375,7 +380,7 @@ theorem isBigO_multilinearDiagSub {G H : Type*} [NormedAddCommGroup G] [NormedSp
   let K : ℝ := max |Cx| |Cy|
   refine Asymptotics.IsBigO.of_bound ((n + 1 : ℕ) * ‖M‖ * |Cd| * K ^ n) ?_
   filter_upwards [hCx, hCy, hCd] with h hx' hy' hd'
-  let v : ℕ → Fin (n + 1) → G := fun r j ↦ if j.1 < r then x h else y h
+  let v : ℕ → Fin (n + 1) → G := fun r j ↦ if j.val < r then x h else y h
   have hv0 : v 0 = fun _ ↦ y h := by ext j; simp [v]
   have hvn : v (n + 1) = fun _ ↦ x h := by ext j; simp [v, j.isLt]
   have hteles : M (fun _ ↦ y h) - M (fun _ ↦ x h) =
@@ -388,8 +393,8 @@ theorem isBigO_multilinearDiagSub {G H : Type*} [NormedAddCommGroup G] [NormedSp
     have hv_eq : v (r + 1) = Function.update (v r) rFin (x h) := by
       ext j; by_cases hj : j = rFin
       · subst hj; simp [v, rFin]
-      · have hjne : j.1 ≠ r := fun h0 ↦ hj (Fin.ext h0)
-        have hiff : j.1 < r + 1 ↔ j.1 < r := by omega
+      · have hjne : j.val ≠ r := fun h0 ↦ hj (Fin.ext h0)
+        have hiff : j.val < r + 1 ↔ j.val < r := by omega
         simp [v, Function.update_of_ne hj, hiff]
     have hvr_eq : v r = Function.update (v r) rFin (y h) :=
       (Function.update_eq_self_iff.mpr (by simp [v, rFin])).symm

@@ -64,6 +64,9 @@ proved under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
 * D. F. Holt, S. Rees, and C. E. Röver, *Groups, Languages and Automata*, London Mathematical
   Society Student Texts **88**, Cambridge University Press, Cambridge, 2017,
   `doi:10.1017/9781316588246`.
+* Krasimir Yordzhev, *On A. V. Anisimov's problem for finding a polynomial algorithm checking
+  inclusion of context-free languages in group languages*, arXiv:2602.18305 (2026) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 

@@ -37,6 +37,11 @@ Combinatorial degree, codegree, and neighborhood-growth estimates for list edge 
   `sum_card_le_card_biUnion_add_mul`.
 - `TauCeti.UniformHypergraph.setIncEdges`, `edgeVerts`, `card_setIncEdges_le`, `card_edgeVerts_le`,
   `colorDegree_fanoHypergraph_const`.
+
+## References
+
+* Anish Gupta, *A rate for the average vacancy of uniformly random matchings in linear
+  hypergraphs*, arXiv:2609.26133 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

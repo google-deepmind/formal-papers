@@ -13,18 +13,18 @@ import Mathlib.LinearAlgebra.Dual.Lemmas
 Foundational theory of pure-integer cut-generating functions (CGFs) on affine lattices
 $b + \mathbb{Z}^\iota$ and truncated affine lattices $b + \mathbb{Z}_+^\iota$:
 
-1. **Lattices, feasible sets, and scalar helpers** (`\label{def:cgf-lattices}`): `intCastVec`,
+1. **Lattices, feasible sets, and scalar helpers**: `intCastVec`,
    `natCastVec`, `affineLattice`, `truncatedAffineLattice`, `integerFeasibleSet`, `scalarLift`,
    `scalarConst`.
-2. **CGF hierarchy** (`\label{def:cgf-hierarchy}`): `IsCutGeneratingFunction`,
+2. **CGF hierarchy**: `IsCutGeneratingFunction`,
    `ValidLinearIneq`, `IsMinimalCGF`, `IsStronglyMinimalCGF`, `IsExtremeCGF`,
    `IsExtremeContinuousCGF`.
-3. **Gomory–Johnson and Cornuéjols–Yıldız characterizations** (`\label{thm:cgf-gomory-johnson}`,
-   `\label{thm:cgf-cornuejols-yildiz}`): `isStronglyMinimalCGF_affineLattice_iff_isMinimalCGF`,
+3. **Gomory–Johnson and Cornuéjols–Yıldız characterizations** (
+ ): `isStronglyMinimalCGF_affineLattice_iff_isMinimalCGF`,
    `isStronglyMinimalCGF_affineLattice_iff`, `periodic_intCastVec_of_subadditive`,
    `isStronglyMinimalCGF_truncatedAffineLattice_iff`, and convexity/unit-bound corollaries.
 4. **Hamel-basis obstruction, ambient extremality, and Gomory tent**
-   (`\label{thm:cgf-hamel-extremality}`): `not_isExtremeCGF_affineLattice`,
+: `not_isExtremeCGF_affineLattice`,
    `not_isExtremeCGF_truncatedAffineLattice`, conic non-domination for `IsExtremeContinuousCGF` and
    sign-constrained `Set.extremePoints ℝ`, `gomoryTent`, and `[Nontrivial]` witnesses on
    $\mathrm{Fin}\, 2 \to \mathbb{R}$.

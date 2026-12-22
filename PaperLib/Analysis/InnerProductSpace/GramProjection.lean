@@ -75,6 +75,11 @@ projection calculus, one-step normal augmentation, and linear-isometric transfer
   `Submodule.norm_sub_starProjection_sq_eq_iff_of_mem_orthogonal`,
   `Submodule.starProjection_map_linearIsometryEquiv`,
   `Submodule.norm_starProjection_map_linearIsometryEquiv`
+
+## References
+
+* Sunder Ram Krishnan, *Improving Cramér-Rao Bound And Its Variants: An Extrinsic Geometry
+  Perspective*, arXiv:2509.17886 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

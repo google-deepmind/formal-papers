@@ -427,7 +427,7 @@ theorem image_characterFiber_subset_clusterSet_of_hasCoronaProperty
     (fun φ ↦ φ f) '' characterFiber π x ⊆ clusterSet π ev f x := by
   rintro w ⟨φ, hφx, rfl⟩
   have heval : Continuous (fun ψ : WeakDual.characterSpace ℂ A ↦ ψ f) :=
-    (WeakDual.eval_continuous f).comp continuous_subtype_val
+    WeakDual.continuous_eval continuous_subtypeVal f
   refine ⟨Filter.comap ev (𝓝 φ),
     Filter.comap_neBot_iff.mpr fun _ hU ↦ (hasCoronaProperty_iff.mp hev).mem_nhds hU, ?_,
     (heval.tendsto φ).comp Filter.tendsto_comap⟩
@@ -501,7 +501,7 @@ theorem clusterSet_subset_image_characterFiber {π : WeakDual.characterSpace ℂ
     tendsto_nhds_unique ((hπ.tendsto φ).mono_left inf_le_left)
       ((Filter.tendsto_map'_iff.mpr hπl).mono_left inf_le_right)
   have heval : Continuous (fun ψ : WeakDual.characterSpace ℂ A ↦ ψ f) :=
-    (WeakDual.eval_continuous f).comp continuous_subtype_val
+    WeakDual.continuous_eval continuous_subtypeVal f
   exact ⟨φ, hπφ, tendsto_nhds_unique ((heval.tendsto φ).mono_left inf_le_left)
     ((Filter.tendsto_map'_iff.mpr hfl).mono_left inf_le_right)⟩
 

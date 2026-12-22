@@ -63,6 +63,11 @@ syntactic term characterizations:
   `FirstOrder.Language.not_isCongruencePermutable_boolLatChain3`,
   `FirstOrder.Language.boolRingPixleyTerm`, `FirstOrder.Language.isArithmetical_uliftZMod2`,
   `FirstOrder.Language.isArithmeticalClass_classHSP_uliftZMod2`.
+
+## References
+
+* Tekalign Regasa Ashale, Girum Aklilu Abebe, Kolluru Venkateswarlu, *Autometrized Lattice
+  Ordered Monoids*, arXiv:2402.00361 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

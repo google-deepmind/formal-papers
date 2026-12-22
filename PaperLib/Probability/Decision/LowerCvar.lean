@@ -26,6 +26,11 @@ composition, the dual bound, and Fréchet envelope differentiability with a `Boo
   `ProbabilityTheory.tendsto_lowerCVaR_nhdsLT_one`, `ProbabilityTheory.le_rvLowerCVaR_add`,
   `ProbabilityTheory.hasFDerivAt_rvLowerCVaR`,
   `ProbabilityTheory.exists_rvLowerCVaR_deriv_ne_tailConditional_fin2`.
+
+## References
+
+* Clinton Enwerem, John S. Baras, Calin Belta, *FIRMGrasp: A Friction-Informed Risk Margin for
+  Robust Grasp Synthesis*, arXiv:2607.25049 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -354,28 +359,28 @@ theorem tendsto_lowerCVaR_nhdsLT_one_of_ae_ge (μ : Measure ℝ) [IsProbabilityM
 theorem tendsto_lowerCVaR_nhdsLT_one (μ : Measure ℝ) [IsProbabilityMeasure μ]
     (hμ : Integrable id μ) :
     Tendsto (fun β ↦ (lowerCVaR μ β : EReal)) (𝓝[<] 1)
-      (𝓝 (⨅ x : μ.support, (x.1 : EReal))) := by
-  set a := ⨅ x : μ.support, (x.1 : EReal)
+      (𝓝 (⨅ x : μ.support, (x.val : EReal))) := by
+  set a := ⨅ x : μ.support, (x.val : EReal)
   obtain ⟨x, hx⟩ := μ.nonempty_support (IsProbabilityMeasure.ne_zero μ)
   have ha_top : a ≠ ⊤ :=
-    ne_of_lt ((iInf_le (fun y : μ.support ↦ (y.1 : EReal)) ⟨x, hx⟩).trans_lt (EReal.coe_lt_top x))
+    ne_of_lt ((iInf_le (fun y : μ.support ↦ (y.val : EReal)) ⟨x, hx⟩).trans_lt (EReal.coe_lt_top x))
   by_cases ha_bot : a = ⊥
   · rw [ha_bot]
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
       (by have hq := (Measure.tendsto_quantile_nhdsGT_zero μ).comp tendsto_one_sub_nhdsLT_one
-          rwa [show (⨅ x : μ.support, (x.1 : EReal)) = ⊥ from ha_bot] at hq)
+          rwa [show (⨅ x : μ.support, (x.val : EReal)) = ⊥ from ha_bot] at hq)
       (Filter.Eventually.of_forall fun _ ↦ bot_le) ?_
     filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with β hβ
     exact EReal.coe_le_coe_iff.mpr ((lowerCVaR_le_lowerVaR hμ hβ).trans_eq (lowerVaR_apply μ β))
   · have ha_coe : (a.toReal : EReal) = a := EReal.coe_toReal ha_top ha_bot
     rw [← ha_coe]; refine EReal.tendsto_coe.2 (tendsto_lowerCVaR_nhdsLT_one_of_ae_ge μ ?_ ?_)
     · filter_upwards [μ.support_mem_ae] with x hx
-      have hle : a ≤ (x : EReal) := iInf_le (fun y : μ.support ↦ (y.1 : EReal)) ⟨x, hx⟩
+      have hle : a ≤ (x : EReal) := iInf_le (fun y : μ.support ↦ (y.val : EReal)) ⟨x, hx⟩
       rw [← ha_coe] at hle; exact EReal.coe_le_coe_iff.mp hle
     · intro x hax
       obtain ⟨y, hy⟩ := iInf_lt_iff.mp
         (show a < (x : EReal) by rw [← ha_coe, EReal.coe_lt_coe_iff]; exact hax)
-      exact Measure.cdf_pos_of_mem_support_of_lt μ y.2 (EReal.coe_lt_coe_iff.mp hy)
+      exact Measure.cdf_pos_of_mem_support_of_lt μ y.property (EReal.coe_lt_coe_iff.mp hy)
 
 /-- Lower-tail CVaR of a Dirac measure `Measure.dirac a` equals `a` for `β ∈ Set.Ioo 0 1`. -/
 theorem lowerCVaR_dirac (a : ℝ) {β : ℝ} (hβ : β ∈ Set.Ioo 0 1) :
@@ -811,7 +816,7 @@ theorem exists_rvLowerCVaR_deriv_ne_tailConditional_fin2 :
       rvLowerCVaR P (1 / 4) (Z θ) = (1 + θ) / 3 := fun θ hθ ↦ by
     have hq1 : ∀ u ∈ Ioc (0 : ℝ) (1 / 2), (P.map (Z θ)).quantile u = 0 := fun u hu ↦ by
       rw [TauCeti.Probability.quantile_map_uniformOn_univ_eq_iff _
-          ⟨hu.1, hu.2.trans_lt (by norm_num)⟩,
+          ⟨hu.1, hu.2.trans (by norm_num)⟩,
         show (Finset.univ.filter fun b : Bool ↦ Z θ b < 0) = ∅ by
           ext b; cases b <;> simp [Z]; linarith [hθ.1],
         show (Finset.univ.filter fun b : Bool ↦ Z θ b ≤ 0) = {false} by
@@ -819,7 +824,7 @@ theorem exists_rvLowerCVaR_deriv_ne_tailConditional_fin2 :
       exact ⟨by norm_num [hu.1], by norm_num [hu.2]⟩
     have hq2 : ∀ u ∈ Ioo (1 / 2 : ℝ) (3 / 4), (P.map (Z θ)).quantile u = 1 + θ := fun u hu ↦ by
       rw [TauCeti.Probability.quantile_map_uniformOn_univ_eq_iff _
-          ⟨(by norm_num : (0 : ℝ) < 1 / 2).trans hu.1, hu.2.trans (by norm_num)⟩,
+          ⟨(by norm_num : (0 : ℝ) < 1 / 2).trans hu.1, hu.2.le.trans (by norm_num)⟩,
         show (Finset.univ.filter fun b : Bool ↦ Z θ b < 1 + θ) = {false} by
           ext b; cases b <;> simp [Z]; linarith [hθ.1],
         show (Finset.univ.filter fun b : Bool ↦ Z θ b ≤ 1 + θ) = Finset.univ by

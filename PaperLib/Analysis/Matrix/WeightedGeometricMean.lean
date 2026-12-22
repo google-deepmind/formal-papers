@@ -42,6 +42,11 @@ geometric mean $A \#_t B = A^{1/2} (A^{-1/2} B A^{-1/2})^t A^{1/2}$ with its ful
   `Matrix.PosDef.weightedGeometricMean_le_add`,
   `Matrix.PosDef.inv_add_inv_le_weightedGeometricMean`.
 - `Matrix.exists_weightedGeometricMean_fin_two`, `Matrix.exists_furuta_witness_fin_two`.
+
+## References
+
+* Tanvi Jain, *Sums and products of symplectic eigenvalues*, arXiv:2108.10741 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -165,7 +170,7 @@ theorem PosSemidef.rpow_unitary_conj {A U : Matrix n n 𝕜} (hA : A.PosSemidef)
 theorem PosDef.smul_rpow {A : Matrix n n 𝕜} (hA : A.PosDef) {c : ℝ} (hc : 0 < c) (t : ℝ) :
     (c • A) ^ t = c ^ t • A ^ t := by
   set U : Matrix n n 𝕜 := (hA.isHermitian.eigenvectorUnitary : Matrix n n 𝕜)
-  have hU : U ∈ unitaryGroup n 𝕜 := hA.isHermitian.eigenvectorUnitary.2
+  have hU : U ∈ unitaryGroup n 𝕜 := hA.isHermitian.eigenvectorUnitary.property
   have hspec : A = U * diagonal (fun i ↦ (hA.isHermitian.eigenvalues i : 𝕜)) * Uᴴ := by
     have h0 := hA.isHermitian.spectral_theorem; rw [Unitary.conjStarAlgAut_apply] at h0; exact h0
   have hdiag_psd : ∀ (f : n → ℝ), (∀ i, 0 ≤ f i) → (diagonal (fun i ↦ (f i : 𝕜))).PosSemidef :=

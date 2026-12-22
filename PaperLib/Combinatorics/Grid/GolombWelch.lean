@@ -23,6 +23,8 @@ together with $|B_r^2| = 2r^2 + 2r + 1$ and threshold sharpness ($d \ge 3$, $r \
   SIAM J. Appl. Math. **18** (1970), 302–317.
 - P. Horak and D. Kim, *50 years of the Golomb–Welch conjecture*, IEEE Trans. Inform. Theory
   **64** (2018), 3048–3061.
+* Jarkko Kari, *Expansivity and periodicity in algebraic subshifts*, arXiv:2301.06868 (2023)
+  (source licensed under CC BY 4.0).
 
 ## Main declarations
 
@@ -219,18 +221,19 @@ private lemma exists_stronglyPeriodic_gridTiling_of_zmod_inj {d m : ℕ} [NeZero
     (hinj : ∀ v₁ ∈ D, ∀ v₂ ∈ D,
       (intLinearForm w v₁ : ZMod m) = (intLinearForm w v₂ : ZMod m) → v₁ = v₂) :
     ∃ C : Set (Fin d → ℤ), IsGridTiling D C ∧ IsStronglyPeriodicGridSet C := by
-  let φ : ↥D → ZMod m := fun v ↦ (intLinearForm w v.1 : ZMod m)
-  have hφ_inj : Function.Injective φ := fun v₁ v₂ h ↦ Subtype.ext (hinj v₁.1 v₁.2 v₂.1 v₂.2 h)
+  let φ : ↥D → ZMod m := fun v ↦ (intLinearForm w v.val : ZMod m)
+  have hφ_inj : Function.Injective φ :=
+      fun v₁ v₂ h ↦ Subtype.ext (hinj v₁.val v₁.property v₂.val v₂.property h)
   have hφ_bij : Function.Bijective φ := (Fintype.bijective_iff_injective_and_card φ).mpr
     ⟨hφ_inj, by rw [Fintype.card_coe, hcard, ZMod.card]⟩
   refine ⟨{x | (intLinearForm w x : ZMod m) = 0}, isGridTiling_iff.mpr fun x ↦ ?_,
     m, Nat.pos_of_ne_zero (NeZero.ne m), fun x i ↦ ?_⟩
   · obtain ⟨v₀, hv₀⟩ := hφ_bij.2 (intLinearForm w x : ZMod m)
-    refine ⟨v₀.1, ⟨v₀.2, ?_⟩, fun v ⟨hvD, hvC⟩ ↦ ?_⟩
+    refine ⟨v₀.val, ⟨v₀.property, ?_⟩, fun v ⟨hvD, hvC⟩ ↦ ?_⟩
     · simp only [Set.mem_ofPred_eq, intLinearForm_sub, Int.cast_sub]
       exact sub_eq_zero.mpr hv₀.symm
     · simp only [Set.mem_ofPred_eq, intLinearForm_sub, Int.cast_sub, sub_eq_zero] at hvC
-      exact hinj v hvD v₀.1 v₀.2 (hvC.symm.trans hv₀.symm)
+      exact hinj v hvD v₀.val v₀.property (hvC.symm.trans hv₀.symm)
   · simp only [Set.mem_ofPred_eq, intLinearForm_add, intLinearForm_intAxisPoint, Int.cast_add,
       Int.cast_mul, Int.cast_natCast, ZMod.natCast_self, mul_zero, add_zero]
 
@@ -277,7 +280,7 @@ theorem exists_stronglyPeriodic_gridTiling_intL1Ball_one (d : ℕ) :
       IsGridTiling (intL1Ball (0 : Fin d → ℤ) 1) C ∧ IsStronglyPeriodicGridSet C := by
   let m : ℕ := 2 * d + 1
   have : NeZero m := ⟨by omega⟩
-  let w : Fin d → ℤ := fun i ↦ (i.1 : ℤ) + 1
+  let w : Fin d → ℤ := fun i ↦ (i.val : ℤ) + 1
   have hwt_bound : ∀ v ∈ intL1Ball (0 : Fin d → ℤ) 1, (intLinearForm w v).natAbs ≤ d := by
     intro v hv; rcases mem_intL1Ball_one_cases hv with rfl | ⟨i, rfl⟩ | ⟨i, rfl⟩
     · simp [intLinearForm_zero]

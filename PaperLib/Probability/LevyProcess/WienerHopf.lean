@@ -74,7 +74,7 @@ private lemma bdd_image_Icc_of_cadlag (h : IsLevyProcess P L) {t : ℝ} (ht : 0 
   have hbdd := isBounded_image_of_isCadlag_of_isCompact (h.isCadlag ω)
     (isCompact_Icc (a := (0 : ℝ≥0)) (b := ⟨t, ht⟩))
   rw [show (fun s : ℝ≥0 ↦ L (s : ℝ) ω) '' Icc 0 ⟨t, ht⟩ = (L · ω) '' Icc 0 t from by
-    ext y; exact ⟨fun ⟨s, ⟨_, hst⟩, hy⟩ ↦ ⟨s, ⟨s.2, hst⟩, hy⟩,
+    ext y; exact ⟨fun ⟨s, ⟨_, hst⟩, hy⟩ ↦ ⟨s, ⟨s.val_nonneg, hst⟩, hy⟩,
       fun ⟨s, ⟨hs0, hst⟩, hy⟩ ↦ ⟨⟨s, hs0⟩, ⟨bot_le, hst⟩, hy⟩⟩] at hbdd
   exact ⟨hbdd.bddAbove, hbdd.bddBelow⟩
 
@@ -373,21 +373,22 @@ private lemma iIndepFun_dyadicInc (h : IsLevyProcess P L) (n : ℕ) :
     iIndepFun (dyadicInc L n) P := by
   have hP := h.isProbabilityMeasure; rw [iIndepFun_iff_measure_inter_preimage_eq_mul]
   intro S sets hsets; let M : ℕ := S.sup id + 1; let δ : ℝ := ((2 : ℝ) ^ n)⁻¹
-  let τ : Fin (M + 1) → ℝ≥0 := fun j ↦ ⟨(j.1 : ℝ) * δ, by positivity⟩
+  let τ : Fin (M + 1) → ℝ≥0 := fun j ↦ ⟨(j.val : ℝ) * δ, by positivity⟩
   let S' : Finset (Fin M) := S.attach.map
-    ⟨fun x ↦ ⟨x.1, Nat.lt_succ_of_le (Finset.le_sup (f := id) x.2)⟩,
+    ⟨fun x ↦ ⟨x.val, Nat.lt_succ_of_le (Finset.le_sup (f := id) x.property)⟩,
       fun _ _ hab ↦ Subtype.ext (congrArg Fin.val hab)⟩
   have hS' := (iIndepFun_iff_measure_inter_preimage_eq_mul.mp (h.hasIndepIncrements M τ
     fun _ _ hij ↦ mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hij) (by positivity))) S'
-    (sets := fun i ↦ sets i.1) fun i hi ↦ by
-      rcases Finset.mem_map.mp hi with ⟨x, _, rfl⟩; exact hsets x.1 x.2
+    (sets := fun i ↦ sets i.val) fun i hi ↦ by
+      rcases Finset.mem_map.mp hi with ⟨x, _, rfl⟩; exact hsets x.val x.property
   simp_rw [show ∀ i : Fin M, (fun ω ↦ L (τ i.succ : ℝ) ω - L (τ i.castSucc : ℝ) ω) =
-      dyadicInc L n i.1 from fun i ↦ by ext ω; simp [τ, dyadicInc, δ, Nat.cast_add]; rfl] at hS'
-  rw [show (⋂ i ∈ S, dyadicInc L n i ⁻¹' sets i) = ⋂ i ∈ S', dyadicInc L n i.1 ⁻¹' sets i.1 by
+      dyadicInc L n i.val from fun i ↦ by ext ω; simp [τ, dyadicInc, δ, Nat.cast_add]; rfl] at hS'
+  rw [show (⋂ i ∈ S, dyadicInc L n i ⁻¹' sets i) = ⋂ i ∈ S', dyadicInc L n i.val ⁻¹' sets i.val by
         ext ω; simp only [mem_iInter, mem_preimage, S', Finset.mem_map, Finset.mem_attach, true_and,
           Subtype.exists, forall_exists_index]
         exact ⟨fun h1 _ x hx hfx ↦ hfx ▸ h1 x hx, fun h1 x hx ↦ h1 _ x hx rfl⟩,
-      show ∏ i ∈ S, P (dyadicInc L n i ⁻¹' sets i) = ∏ i ∈ S', P (dyadicInc L n i.1 ⁻¹' sets i.1)
+      show ∏ i ∈ S, P (dyadicInc L n i ⁻¹' sets i) =
+          ∏ i ∈ S', P (dyadicInc L n i.val ⁻¹' sets i.val)
         by rw [Finset.prod_map]; exact (Finset.prod_attach S _).symm, hS']
 
 private lemma identDistrib_dyadicInc (h : IsLevyProcess P L) (n k : ℕ) :
@@ -477,7 +478,7 @@ private lemma integral_exp_step_eq_tsum {q δ : ℝ} (hδ : 0 < δ) {a : ℕ →
     intervalIntegral.integral_eq_sub_of_hasDerivAt (f := fun s : ℝ ↦ -Real.exp (-q * s))
       (fun t _ ↦ (((hasDerivAt_id t).const_mul (-q)).exp.neg).congr_deriv (by dsimp [id]; ring))
       ((by fun_prop : Continuous fun t : ℝ ↦ q * Real.exp (-q * t)).intervalIntegrable _ _),
-    ← Real.exp_nat_mul,
+    ← Real.exp_natCast_mul,
     show Real.exp (-q * ((k : ℝ) * δ)) = Real.exp ((k : ℝ) * (-q * δ)) by congr 1; ring,
     show Real.exp (-q * (((k + 1 : ℕ) : ℝ) * δ)) =
       Real.exp ((k : ℝ) * (-q * δ)) * Real.exp (-q * δ) by
@@ -854,7 +855,7 @@ private lemma integral_right_riemann_eq_tsum {q δ : ℝ} (hδ : 0 < δ) {b : �
           ⟨by simpa using (lt_div_iff₀ hδ).mpr hs.1, (div_le_iff₀ hδ).mpr hs.2⟩]),
     setIntegral_const, Measure.real_def, Real.volume_Ioc,
     show (((k + 1 : ℕ) : ℝ) * δ) - (k : ℝ) * δ = δ by push_cast; ring,
-    ENNReal.toReal_ofReal hδ.le, smul_eq_mul, ← Real.exp_nat_mul,
+    ENNReal.toReal_ofReal hδ.le, smul_eq_mul, ← Real.exp_natCast_mul,
     show Real.exp (-q * (((k + 1 : ℕ) : ℝ) * δ)) = Real.exp (((k + 1 : ℕ) : ℝ) * (-q * δ)) by
       congr 1; ring]
   have hk : ((k + 1 : ℕ) : ℝ) ≠ 0 := by positivity

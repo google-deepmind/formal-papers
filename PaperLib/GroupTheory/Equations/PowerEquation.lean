@@ -5,6 +5,8 @@ public import TauCeti.GroupTheory.FreeGroup.Vaught
 public import TauCeti.GroupTheory.LimitGroup.Characterization
 public import TauCeti.GroupTheory.MalcevEquation
 
+import Mathlib.GroupTheory.FreeGroup.Center
+import Mathlib.GroupTheory.FreeGroup.NielsenSchreier
 import TauCeti.GroupTheory.FreeGroup.Basis
 import TauCeti.GroupTheory.FreeGroup.Rank
 
@@ -14,7 +16,7 @@ import TauCeti.GroupTheory.FreeGroup.Rank
 Cancellation between powers of reduced words in free groups is governed by simultaneous periodicity
 of finite words over an alphabet. Building on `TauCeti`'s `List.commonPrefixLength`,
 `FreeGroup.norm_inv_mul_add_two_mul_commonPrefixLength`,
-`IsFreeGroup.commute_iff_exists_common_zpow`, `TauCeti.HeisenbergGroup`, and `Group.IsVaught`, this
+`IsFreeGroup.commute_iff_exists_zpow`, `TauCeti.HeisenbergGroup`, and `Group.IsVaught`, this
 module develops:
 
 1. **Word periodicity and the sharp Fine–Wilf theorem**: `List.HasWordPeriod p w` ($w_{i+p} = w_i$
@@ -55,8 +57,7 @@ module develops:
   `FreeGroup.commute_of_pow_mul_pow_mul_pow_eq_one_of_isCyclicallyReduced`: cyclically reduced
   power normal form, Fine–Wilf overlap commutation, and high-exponent ($m, n, p \ge 4$) three-power
   commutation in `FreeGroup α`.
-* `FreeGroup.isVaught`,
-  `IsFreeGroup.exists_common_zpow_of_sq_mul_sq_mul_sq_eq_one`,
+* `IsFreeGroup.exists_common_zpow_of_sq_mul_sq_mul_sq_eq_one`,
   `IsFreeGroup.commute_of_sq_mul_sq_eq_sq`: Lyndon's square theorem consequences for free groups.
 * `Group.IsVaught.of_injective`, `MulEquiv.isVaught_iff`, `Group.IsVaught.subgroup`,
   `Group.IsVaught.prod`, `Group.IsVaught.pi`, `Group.IsVaught.of_forall_exists_monoidHom`,
@@ -64,6 +65,11 @@ module develops:
   `TauCeti.LimitGroup.IsLimitGroup.isVaught`: permanence and transfer of Vaught's square condition.
 * `FreeGroup.mul_sq_mul_eq_one_and_not_commute_of_ne`, `DihedralGroup.not_isVaught`: exponent-$1$
   and dihedral ($n \ge 3$) sharpness counterexamples.
+
+## References
+
+* Alex Bishop, Michal Ferov, *Density of Metric Small Cancellation in Finitely Presented
+  Groups*, arXiv:2002.07356 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -254,8 +260,8 @@ private lemma fine_wilf_orbit_lt {p₀ q₀ t : ℕ} (hp₀ : 2 ≤ p₀) (hq₀
 private lemma fine_wilf_orbit_surjective {p₀ q₀ : ℕ} (hp₀ : 2 ≤ p₀) (hq₀ : 2 ≤ q₀)
     (hcop : Nat.Coprime p₀ (p₀ + q₀)) :
     Function.Surjective (fun t : Fin (p₀ + q₀ - 1) ↦
-      (⟨(p₀ - 1 + t.1 * p₀) % (p₀ + q₀),
-        fine_wilf_orbit_lt hp₀ hq₀ hcop t.2⟩ : Fin (p₀ + q₀ - 1))) := by
+      (⟨(p₀ - 1 + t.val * p₀) % (p₀ + q₀),
+        fine_wilf_orbit_lt hp₀ hq₀ hcop t.isLt⟩ : Fin (p₀ + q₀ - 1))) := by
   set N := p₀ + q₀
   have hlt_ne {a b : ℕ} (hab : a < b) (hb : b < N - 1) :
       (p₀ - 1 + a * p₀) % N ≠ (p₀ - 1 + b * p₀) % N := by
@@ -268,10 +274,10 @@ private lemma fine_wilf_orbit_surjective {p₀ q₀ : ℕ} (hp₀ : 2 ≤ p₀) 
     omega
   refine Finite.surjective_of_injective fun t₁ t₂ h12 ↦ Fin.ext ?_
   have hmod := congrArg Fin.val h12
-  rcases lt_trichotomy t₁.1 t₂.1 with hlt | heq | hgt
-  · exact absurd hmod (hlt_ne hlt t₂.2)
+  rcases lt_trichotomy t₁.val t₂.val with hlt | heq | hgt
+  · exact absurd hmod (hlt_ne hlt t₂.isLt)
   · exact heq
-  · exact absurd hmod.symm (hlt_ne hgt t₁.2)
+  · exact absurd hmod.symm (hlt_ne hgt t₁.isLt)
 
 /-- **Fine–Wilf Periodicity Theorem**: if a finite word `w : List α` has positive periods `p > 0`
 and `q > 0` and satisfies the length bound `p + q - Nat.gcd p q ≤ w.length`, then `w` also has
@@ -361,10 +367,10 @@ theorem HasWordPeriod.gcd {p q : ℕ} {w : List α} (hp : 0 < p) (hq : 0 < q)
       omega
     obtain ⟨t₀, ht₀⟩ := hκ_surj ⟨0, by omega⟩
     obtain ⟨tk, htk⟩ := hκ_surj ⟨i / d, hk⟩
-    have h0_val : (p₀ - 1 + t₀.1 * p₀) % N = 0 := congrArg Fin.val ht₀
-    have hk_val : (p₀ - 1 + tk.1 * p₀) % N = i / d := congrArg Fin.val htk
-    have h1 := hconst_orbit (i % d) hr tk.1 tk.2
-    have h2 := hconst_orbit (i % d) hr t₀.1 t₀.2
+    have h0_val : (p₀ - 1 + t₀.val * p₀) % N = 0 := congrArg Fin.val ht₀
+    have hk_val : (p₀ - 1 + tk.val * p₀) % N = i / d := congrArg Fin.val htk
+    have h1 := hconst_orbit (i % d) hr tk.val tk.isLt
+    have h2 := hconst_orbit (i % d) hr t₀.val t₀.isLt
     simp only [hk_val, hi_eq] at h1
     simp only [h0_val, zero_mul, zero_add] at h2
     exact h1.trans h2.symm
@@ -518,13 +524,13 @@ theorem commute_of_zpow_eq_zpow {x y : F} {m n : ℤ} (hm : m ≠ 0) (hn : n ≠
     subst hy
     exact Commute.refl 1
   · have hxm : x ^ m ≠ 1 := fun h1 ↦ hm ((IsMulTorsionFree.zpow_eq_one_iff_right hx).mp h1)
-    exact commute_of_commute hxm (Commute.self_zpow x m) (h ▸ Commute.zpow_self y n)
+    exact IsFreeGroup.commute_trans (Commute.self_zpow x m) (h ▸ Commute.zpow_self y n) hxm
 
 /-- In any free group `F`, if `x ^ m = y ^ n` for nonzero integers `m, n : ℤ`, then `x` and `y`
 are integer powers of a common element `r : F`. -/
 theorem exists_common_zpow_of_zpow_eq_zpow {x y : F} {m n : ℤ} (hm : m ≠ 0) (hn : n ≠ 0)
     (h : x ^ m = y ^ n) : ∃ r : F, ∃ i j : ℤ, x = r ^ i ∧ y = r ^ j :=
-  (commute_iff_exists_common_zpow x y).mp (commute_of_zpow_eq_zpow hm hn h)
+  IsFreeGroup.commute_iff_exists_zpow.mp (commute_of_zpow_eq_zpow hm hn h)
 
 /-- Natural-exponent corollary: if `x ^ m = y ^ n` for nonzero natural numbers `m, n : ℕ` in a
 free group `F`, then `x` and `y` commute. -/
@@ -554,7 +560,7 @@ private lemma commute_triple_of_two_step {x y z : FreeGroup α} {m n p : ℕ}
     (hx1 : x ≠ 1) (hm : m ≠ 0)
     (hxyz : x ^ m * y ^ n * z ^ p = 1) (hyz : Commute y z) :
     Commute x y ∧ Commute x z ∧ Commute y z := by
-  obtain ⟨r, j, k, rfl, rfl⟩ := (IsFreeGroup.commute_iff_exists_common_zpow y z).mp hyz
+  obtain ⟨r, j, k, rfl, rfl⟩ := IsFreeGroup.commute_iff_exists_zpow.mp hyz
   have hyzp : (r ^ j) ^ n * (r ^ k) ^ p = r ^ (j * (n : ℤ) + k * (p : ℤ)) := by
     rw [← zpow_natCast, ← zpow_natCast, ← zpow_mul, ← zpow_mul, ← zpow_add]
   have hxm_eq : x ^ (m : ℤ) = r ^ (-(j * (n : ℤ) + k * (p : ℤ))) := by
@@ -770,7 +776,9 @@ theorem exists_common_zpow_of_sq_mul_sq_mul_sq_eq_one {F : Type*} [Group F] [IsF
     · exact hyz.symm
     · exact (hab rfl).elim
   have hcomm : IsMulCommutative H := Subgroup.isMulCommutative_closure hp
-  obtain ⟨r, hr⟩ := H.isCyclic_iff_exists_zpowers_eq.mp H.isCyclic_of_isMulCommutative
+  have : IsFreeGroup H := Subgroup.isFreeGroupOfIsFreeGroup H
+  obtain ⟨r, hr⟩ := H.isCyclic_iff_exists_zpowers_eq.mp
+    (IsFreeGroup.isCyclic_iff_isMulCommutative.mpr hcomm)
   have hmem (g : F) (hg : g ∈ ({x, y, z} : Set F)) : g ∈ Subgroup.zpowers r :=
     hr.symm ▸ Subgroup.subset_closure hg
   obtain ⟨i, hi⟩ := Subgroup.mem_zpowers_iff.mp (hmem x (by simp))
@@ -796,10 +804,6 @@ theorem commute_of_sq_mul_sq_eq_sq {F : Type*} [Group F] [IsFreeGroup F] {x y z 
 end IsFreeGroup
 
 namespace FreeGroup
-
-/-- Every explicit free group `FreeGroup α` satisfies Vaught's square condition. -/
-theorem isVaught (α : Type*) : Group.IsVaught (FreeGroup α) :=
-  IsFreeGroup.isVaught
 
 /-- **Exponent sharpness in `FreeGroup α`**: for any two distinct generators `a ≠ b`, the triple
 `(of a, of b, (of b)⁻¹ ^ 2 * (of a)⁻¹)` satisfies `(of a) ^ 1 * (of b) ^ 2 * z ^ 1 = 1`, whereas
@@ -944,7 +948,7 @@ theorem exists_nontrivial_isVaught :
     ∃ (G : Type) (_ : Group G), Nontrivial G ∧ ¬ IsMulCommutative G ∧ IsVaught G :=
   ⟨FreeGroup (Fin 2), inferInstance, inferInstance,
     fun hc ↦ not_subsingleton (Fin 2) (FreeGroup.isMulCommutative_iff_subsingleton.mp hc),
-    FreeGroup.isVaught (Fin 2)⟩
+    IsFreeGroup.isVaught⟩
 
 /-- Negative non-tautology witness: there exists a nontrivial group (`DihedralGroup 3`) failing
 Vaught's square condition. -/

@@ -49,6 +49,8 @@ reverse row insertion (`EdelmanGreene.egReverseRowInsert`):
 * P. Edelman and C. Greene, *Balanced tableaux*, Adv. Math. 63 (1987), 42--99.
 * R. P. Stanley, *On the number of reduced decompositions of elements of Coxeter groups*,
   European J. Combin. 5 (1984), 359--372.
+* Alex Bouquet, Andrés R. Vindas-Meléndez, *Combinatorial Results on Barcode Lattices*,
+  arXiv:2312.08705 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

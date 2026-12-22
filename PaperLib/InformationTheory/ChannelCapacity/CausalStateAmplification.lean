@@ -17,6 +17,11 @@ memoryless state-dependent channels with i.i.d.\ state observed causally at the 
 `exists_causalStateAmp_codes_of_inCausalAmpRegion`,
 `isDetCausalStateAmpAchievable_of_inCausalAmpRegion`,
 `isCausalStateAmpAchievable_of_inCausalAmpRegion`, and `exists_causalStateAmp_witness`.
+
+## References
+
+* Omur Ozel, Aylin Yener, Sennur Ulukus, *State Amplification and Masking While Timely
+  Updating*, arXiv:2202.11682 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -565,28 +570,28 @@ private def bmMsgEquiv (M_msg B : ℕ) : (Fin B → Fin M_msg) ≃ Fin (M_msg ^ 
   Fintype.equivFinOfCardEq (by simp)
 
 private def bmSlice {α : Type*} {B m N : ℕ} (hN : (B + 1) * m ≤ N) (b : Fin (B + 1)) (x : Fin N →
-    α) : Fin m → α := fun k ↦ x ⟨b.1 * m + k.1, by have := b.2; have := k.2; nlinarith⟩
+    α) : Fin m → α := fun k ↦ x ⟨b.val * m + k.val, by have := b.isLt; have := k.isLt; nlinarith⟩
 
 private def bmIdxRec [Fintype S] {B m M_msg r d : ℕ} (hM_msg : 1 ≤ M_msg) (hd : Fintype.card S ≤ 2
     ^ d) (A_mat : Fin (M_msg * 2 ^ r) → Matrix (Fin r) (Fin (m * d)) (ZMod 2)) (w : Fin B → Fin
     M_msg) : (b : ℕ) → (Fin (b * m) → S) → Fin (M_msg * 2 ^ r)
   | 0, _ => bmIdxEquiv M_msg r (if h : 0 < B then w ⟨0, h⟩ else ⟨0, hM_msg⟩, 0)
   | b + 1, s_past =>
-      let j := bmIdxRec hM_msg hd A_mat w b (fun i ↦ s_past ⟨i.1, by have := i.2; nlinarith⟩)
+      let j := bmIdxRec hM_msg hd A_mat w b (fun i ↦ s_past ⟨i.val, by have := i.isLt; nlinarith⟩)
       bmIdxEquiv M_msg r (if h : b + 1 < B then w ⟨b + 1, h⟩ else ⟨0, hM_msg⟩, linearHash (A_mat j)
-        (blockBitVecEmbed m d hd fun k ↦ s_past ⟨b * m + k.1, by have := k.2; nlinarith⟩))
+        (blockBitVecEmbed m d hd fun k ↦ s_past ⟨b * m + k.val, by have := k.isLt; nlinarith⟩))
 
 private lemma bmIdxRec_congr [Fintype S] {B m M_msg r d : ℕ} (hM_msg : 1 ≤ M_msg) (hd :
     Fintype.card S ≤ 2 ^ d) (A_mat : Fin (M_msg * 2 ^ r) → Matrix (Fin r) (Fin (m * d)) (ZMod 2))
     (w : Fin B → Fin M_msg) {b₁ b₂ : ℕ} (hb : b₁ = b₂) {s₁ : Fin (b₁ * m) → S} {s₂ : Fin (b₂ * m) →
     S} (hs : ∀ i (hi : i < b₁ * m), s₁ ⟨i, hi⟩ = s₂ ⟨i, hb ▸ hi⟩) :
     bmIdxRec hM_msg hd A_mat w b₁ s₁ = bmIdxRec hM_msg hd A_mat w b₂ s₂ := by
-  subst hb; congr 1; funext i; exact hs i.1 i.2
+  subst hb; congr 1; funext i; exact hs i.val i.isLt
 
 private def bmIdxFull [Fintype S] {B m N M_msg r d : ℕ} (hN : (B + 1) * m ≤ N) (hM_msg : 1 ≤ M_msg)
     (hd : Fintype.card S ≤ 2 ^ d) (A_mat : Fin (M_msg * 2 ^ r) → Matrix (Fin r) (Fin (m * d))
     (ZMod 2)) (w : Fin B → Fin M_msg) (b : Fin (B + 1)) (s : Fin N → S) : Fin (M_msg * 2 ^ r) :=
-  bmIdxRec hM_msg hd A_mat w b.1 (fun i ↦ s ⟨i.1, by have := b.2; have := i.2; nlinarith⟩)
+  bmIdxRec hM_msg hd A_mat w b.val (fun i ↦ s ⟨i.val, by have := b.isLt; have := i.isLt; nlinarith⟩)
 
 private def mkBlockMarkovCode [Fintype S] {B m N M_msg r d : ℕ} (hm : 1 ≤ m) (hN : (B + 1) * m ≤ N)
     (hM_msg : 1 ≤ M_msg) (hd : Fintype.card S ≤ 2 ^ d) (φ : U → S → X) (u₀ : U)
@@ -595,13 +600,14 @@ private def mkBlockMarkovCode [Fintype S] {B m N M_msg r d : ℕ} (hm : 1 ≤ m)
     CausalStateBlockCode S X Y N (M_msg ^ B) 1 where
   pK := PMF.pure 0
   encoder := fun t msg _ h ↦
-    if _ : t.1 < (B + 1) * m then
-      let j := bmIdxRec hM_msg hd A_mat ((bmMsgEquiv M_msg B).symm msg) (t.1 / m) (fun i ↦ h ⟨i.1,
-        by have := Nat.div_mul_le_self t.1 m; omega⟩)
-      φ (enc_U j ⟨t.1 % m, Nat.mod_lt _ hm⟩) (h ⟨t.1, Nat.lt_succ_self _⟩)
-    else φ u₀ (h ⟨t.1, Nat.lt_succ_self _⟩)
+    if _ : t.val < (B + 1) * m then
+      let j := bmIdxRec hM_msg hd A_mat ((bmMsgEquiv M_msg B).symm msg) (t.val / m)
+          (fun i ↦ h ⟨i.val,
+        by have := Nat.div_mul_le_self t.val m; omega⟩)
+      φ (enc_U j ⟨t.val % m, Nat.mod_lt _ hm⟩) (h ⟨t.val, Nat.lt_succ_self _⟩)
+    else φ u₀ (h ⟨t.val, Nat.lt_succ_self _⟩)
   decoder := fun y ↦ bmMsgEquiv M_msg B fun b : Fin B ↦
-    ((bmIdxEquiv M_msg r).symm (dec_U (bmSlice hN ⟨b.1, Nat.lt_succ_of_lt b.2⟩ y))).1
+    ((bmIdxEquiv M_msg r).symm (dec_U (bmSlice hN ⟨b.val, Nat.lt_succ_of_lt b.isLt⟩ y))).1
 
 private lemma blockMarkov_marginal_JSY [Fintype S] [Finite X] [Finite Y] (pS : PMF S) {pX : U → S →
     PMF X} (φ : U → S → X) (hφ : ∀ u s, pX u s = PMF.pure (φ u s)) (pY : X → S → PMF Y) {B m N
@@ -618,28 +624,31 @@ private lemma blockMarkov_marginal_JSY [Fintype S] [Finite X] [Finite Y] (pS : P
       j) = (P.map Jf) j * blockCondStateOutPMF pS pX pY (enc_U j) (s_b, y_b) := by
   classical
   have _ : Fintype X := Fintype.ofFinite X; have _ : Fintype Y := Fintype.ofFinite Y
-  intro hMB C P Jf; let InB (t : Fin N) : Prop := b.1 * m ≤ t.1 ∧ t.1 < (b.1 + 1) * m
+  intro hMB C P Jf; let InB (t : Fin N) : Prop := b.val * m ≤ t.val ∧ t.val < (b.val + 1) * m
   let Rest := {t : Fin N // ¬ InB t}
   let eSlot : Fin m ⊕ Rest ≃ Fin N :=
-    ⟨Sum.elim (fun k ↦ ⟨b.1 * m + k.1, by have := b.2; have := k.2; nlinarith⟩) Subtype.val,
-     fun t ↦ if ht : InB t then .inl ⟨t.1 - b.1 * m, by
+    ⟨Sum.elim (fun k ↦ ⟨b.val * m + k.val, by
+        have := b.isLt; have := k.isLt; nlinarith⟩) Subtype.val,
+     fun t ↦ if ht : InB t then .inl ⟨t.val - b.val * m, by
         have := ht.1; have h2 := ht.2; rw [Nat.add_mul, one_mul] at h2; omega⟩ else .inr ⟨t, ht⟩,
      fun x ↦ by rcases x with k | ⟨t, ht⟩
-                · simp [show InB ⟨b.1 * m + k.1, by have := b.2; have := k.2; nlinarith⟩ from
-                    ⟨Nat.le_add_right _ _, by have := k.2; nlinarith⟩]
+                · simp [show InB ⟨b.val * m + k.val, by
+                    have := b.isLt; have := k.isLt; nlinarith⟩ from
+                    ⟨Nat.le_add_right _ _, by have := k.isLt; nlinarith⟩]
                 · simp [ht],
      fun t ↦ by by_cases ht : InB t
                 · simp only [ht, ↓reduceDIte]; exact Fin.ext (Nat.add_sub_of_le ht.1)
                 · simp [ht]⟩
   let eS := splitArr (α := S) eSlot; let eY := splitArr (α := Y) eSlot
   let jOf (msg : Fin (M_msg ^ B)) (s_r : Rest → S) : Fin (M_msg * 2 ^ r) :=
-    bmIdxRec hM_msg hd A_mat ((bmMsgEquiv M_msg B).symm msg) b.1 (fun i ↦
-      s_r ⟨⟨i.1, by have := b.2; have := i.2; nlinarith⟩, fun h ↦ absurd i.2 (not_lt.mpr h.1)⟩)
+    bmIdxRec hM_msg hd A_mat ((bmMsgEquiv M_msg B).symm msg) b.val (fun i ↦
+      s_r ⟨⟨i.val, by
+          have := b.isLt; have := i.isLt; nlinarith⟩, fun h ↦ absurd i.isLt (not_lt.mpr h.1)⟩)
   have hJf_eq : ∀ msg s_b s_r, bmIdxFull hN hM_msg hd A_mat ((bmMsgEquiv M_msg B).symm msg) b (eS
       (s_b, s_r)) = jOf msg s_r := fun msg s_b s_r ↦ by
     dsimp [bmIdxFull, jOf]; congr 1; funext i
-    exact splitArr_inr eSlot s_b s_r ⟨⟨i.1, by have := b.2; have := i.2; nlinarith⟩,
-      fun h ↦ absurd i.2 (not_lt.mpr h.1)⟩
+    exact splitArr_inr eSlot s_b s_r ⟨⟨i.val, by have := b.isLt; have := i.isLt; nlinarith⟩,
+      fun h ↦ absurd i.isLt (not_lt.mpr h.1)⟩
   let c : Fin (M_msg * 2 ^ r) → ℝ≥0∞ := fun j ↦ ∑ msg : Fin (M_msg ^ B), ∑ s_r : Rest → S, if j =
     jOf msg s_r then ((M_msg ^ B : ℕ) : ℝ≥0∞)⁻¹ * ∏ t : Rest, pS (s_r t) else 0
   have hstep : ∀ s_b y_b j, (P.map fun z ↦ ((bmSlice hN b z.2.2.1, bmSlice hN b z.2.2.2), Jf z))
@@ -675,7 +684,7 @@ private lemma blockMarkov_marginal_JSY [Fintype S] [Finite X] [Finite Y] (pS : P
       · simp only [hj, ↓reduceIte]
         have hPsplit : ∀ y_r : Rest → Y, P (msg, 0, eS (s_b, s_r), eY (y_b, y_r)) = (((M_msg ^ B :
             ℕ) : ℝ≥0∞)⁻¹ * ∏ t : Rest, pS (s_r t)) * blockCondStateOutPMF pS pX pY (enc_U
-            (jOf msg s_r)) (s_b, y_b) * ∏ t : Rest, pY (C.encoder t.1 msg 0 (statePrefix t.1 (eS
+            (jOf msg s_r)) (s_b, y_b) * ∏ t : Rest, pY (C.encoder t.val msg 0 (statePrefix t.val (eS
             (s_b, s_r)))) (s_r t) (y_r t) := fun y_r ↦ by
           rw [CausalStateBlockCode.blockFullPMF_apply, show C.pK 0 = 1 by
               simp [C, mkBlockMarkovCode], mul_one, ← eSlot.prod_comp, Fintype.prod_sum_type,
@@ -686,14 +695,15 @@ private lemma blockMarkov_marginal_JSY [Fintype S] [Finite X] [Finite Y] (pS : P
               fun k ↦ by
             rw [splitArr_inl, splitArr_inl]; congr 1
             dsimp only [C, mkBlockMarkovCode, eSlot, Equiv.coe_fn_mk, Sum.elim]
-            rw [dite_eq_left (by have := b.2; have := k.2; nlinarith : b.1 * m + k.1 < (B + 1) * m),
-              show (⟨(b.1 * m + k.1) % m, Nat.mod_lt _ hm⟩ : Fin m) = k from
-                Fin.ext (Nat.mul_add_mod_of_lt k.2),
+            rw [dite_eq_left (by
+                have := b.isLt; have := k.isLt; nlinarith : b.val * m + k.val < (B + 1) * m),
+              show (⟨(b.val * m + k.val) % m, Nat.mod_lt _ hm⟩ : Fin m) = k from
+                Fin.ext (Nat.mul_add_mod_of_lt k.isLt),
               bmIdxRec_congr hM_msg hd A_mat _ (by rw [Nat.add_comm, Nat.add_mul_div_right _ _ hm,
-                Nat.div_eq_of_lt k.2, zero_add] : (b.1 * m + k.1) / m = b.1) (s₂ := fun i ↦
-                eS (s_b, s_r) ⟨i.1, by have := b.2; have := i.2; nlinarith⟩) (fun i _ ↦ by
+                Nat.div_eq_of_lt k.isLt, zero_add] : (b.val * m + k.val) / m = b.val) (s₂ := fun i ↦
+                eS (s_b, s_r) ⟨i.val, by have := b.isLt; have := i.isLt; nlinarith⟩) (fun i _ ↦ by
                 simp [statePrefix_def]), show bmIdxRec hM_msg hd A_mat ((bmMsgEquiv M_msg B).symm
-                msg) b.1 _ = jOf msg s_r from hJf_eq msg s_b s_r]
+                msg) b.val _ = jOf msg s_r from hJf_eq msg s_b s_r]
             simp only [statePrefix_def]; congr 2; exact splitArr_inl eSlot s_b s_r k
           simp_rw [hY_in]; dsimp only [eS, eY]; simp_rw [splitArr_inl, splitArr_inr]
           rw [show (∏ k : Fin m, condStateOutPMF pS pX pY (enc_U (jOf msg s_r) k) (s_b k,
@@ -704,7 +714,8 @@ private lemma blockMarkov_marginal_JSY [Fintype S] [Finite X] [Finite Y] (pS : P
                 simp,
             Finset.prod_mul_distrib]; dsimp only [eSlot, Equiv.coe_fn_mk, Sum.elim]; ring
         simp_rw [hPsplit, ← Finset.mul_sum]
-        rw [← Fintype.prod_sum fun (t : Rest) (y_t : Y) ↦ pY (C.encoder t.1 msg 0 (statePrefix t.1
+        rw [← Fintype.prod_sum fun (t : Rest) (y_t : Y) ↦ pY (C.encoder t.val msg 0
+            (statePrefix t.val
           (eS (s_b, s_r)))) (s_r t) y_t, Finset.prod_eq_one fun t _ ↦ (tsum_fintype _).symm.trans
           (PMF.tsum_coe _), mul_one]
       · simp [hj]
@@ -740,8 +751,8 @@ private lemma blockMarkov_error_and_esu_bounds [Fintype S] [Fintype U] [Finite X
       C.blockESUReduction pS pY hMB := by
   intro hMB C W; set P := C.blockFullPMF pS pY hMB
   let Ω := Fin (M_msg ^ B) × Fin 1 × (Fin N → S) × (Fin N → Y)
-  let f₀ (b : Fin B) : Fin (B + 1) := ⟨b.1, Nat.lt_succ_of_lt b.2⟩
-  let f₁ (b : Fin B) : Fin (B + 1) := ⟨b.1 + 1, Nat.succ_lt_succ b.2⟩
+  let f₀ (b : Fin B) : Fin (B + 1) := ⟨b.val, Nat.lt_succ_of_lt b.isLt⟩
+  let f₁ (b : Fin B) : Fin (B + 1) := ⟨b.val + 1, Nat.succ_lt_succ b.isLt⟩
   let Sf (b : Fin (B + 1)) (z : Ω) : Fin m → S := bmSlice hN b z.2.2.1
   let Yf (b : Fin (B + 1)) (z : Ω) : Fin m → Y := bmSlice hN b z.2.2.2
   let Jf (b : Fin (B + 1)) (z : Ω) : Fin (M_msg * 2 ^ r) :=
@@ -840,30 +851,33 @@ private lemma blockMarkov_error_and_esu_bounds [Fintype S] [Fintype U] [Finite X
         (hblk b₀).2.2.2.1, (hblk b₁).2.2.2.1]
     let S_all (z : Ω) : Fin B → (Fin m → S) := fun b ↦ Sf (f₀ b) z
     have hSall_law : P.map S_all = PMF.pi (fun _ : Fin B ↦ PMF.pi fun _ : Fin m ↦ pS) := by
-      let eSub : (Fin B × Fin m) ⊕ {t : Fin N // ¬ t.1 < B * m} ≃ Fin N :=
-        ⟨Sum.elim (fun p ↦ ⟨p.1.1 * m + p.2.1, by have := p.1.2; have := p.2.2; nlinarith⟩)
+      let eSub : (Fin B × Fin m) ⊕ {t : Fin N // ¬ t.val < B * m} ≃ Fin N :=
+        ⟨Sum.elim (fun p ↦ ⟨p.1.val * m + p.2.val, by
+            have := p.1.isLt; have := p.2.isLt; nlinarith⟩)
             Subtype.val,
-         fun t ↦ if ht : t.1 < B * m then .inl (⟨t.1 / m, Nat.div_lt_of_lt_mul (by linarith)⟩,
-            ⟨t.1 % m, Nat.mod_lt _ hm⟩) else .inr ⟨t, ht⟩,
+         fun t ↦ if ht : t.val < B * m then .inl (⟨t.val / m, Nat.div_lt_of_lt_mul (by linarith)⟩,
+            ⟨t.val % m, Nat.mod_lt _ hm⟩) else .inr ⟨t, ht⟩,
          fun x ↦ by rcases x with ⟨b, k⟩ | ⟨t, ht⟩
-                    · have hlt : b.1 * m + k.1 < B * m := by have := b.2; have := k.2; nlinarith
+                    · have hlt : b.val * m + k.val < B * m := by
+                        have := b.isLt; have := k.isLt; nlinarith
                       simp only [Sum.elim, hlt, ↓reduceDIte, Sum.inl.injEq, Prod.mk.injEq,
                         Fin.ext_iff]
                       exact ⟨by rw [Nat.add_comm, Nat.add_mul_div_right _ _ hm,
-                        Nat.div_eq_of_lt k.2, zero_add], Nat.mul_add_mod_of_lt k.2⟩
+                        Nat.div_eq_of_lt k.isLt, zero_add], Nat.mul_add_mod_of_lt k.isLt⟩
                     · simp [ht],
-         fun t ↦ by by_cases ht : t.1 < B * m <;> simp [ht, Nat.div_add_mod']⟩
-      let eV : (Fin N → S) ≃ (Fin B → Fin m → S) × ({t : Fin N // ¬ t.1 < B * m} → S) := (splitArr
+         fun t ↦ by by_cases ht : t.val < B * m <;> simp [ht, Nat.div_add_mod']⟩
+      let eV : (Fin N → S) ≃ (Fin B → Fin m → S) × ({t : Fin N // ¬ t.val < B * m} → S) := (splitArr
         (α := S) eSub).symm.trans (Equiv.prodCongr (Equiv.curry (Fin B) (Fin m) S) (Equiv.refl _))
       ext sb; rw [show S_all = (fun s ↦ (eV s).1) ∘ (fun z ↦ z.2.2.1) from rfl, ← PMF.map_comp,
         CausalStateBlockCode.map_state_blockFullPMF, pmf_map_fiber_sum _ eV sb, PMF.pi_apply]
       simp_rw [show ∀ sr, PMF.pi (fun _ : Fin N ↦ pS) (eV.symm (sb, sr)) = (∏ b : Fin B, ∏ k : Fin
-          m, pS (sb b k)) * ∏ t : {t : Fin N // ¬ t.1 < B * m}, pS (sr t) from fun sr ↦ by
+          m, pS (sb b k)) * ∏ t : {t : Fin N // ¬ t.val < B * m}, pS (sr t) from fun sr ↦ by
         rw [PMF.pi_apply, ← eSub.prod_comp, Fintype.prod_sum_type, Fintype.prod_prod_type]
         exact congrArg₂ (· * ·) (Finset.prod_congr rfl fun b _ ↦ Finset.prod_congr rfl fun k _ ↦
             congrArg pS (splitArr_inl eSub (Function.uncurry sb) sr (b, k))) (Finset.prod_congr
           rfl fun t _ ↦ congrArg pS (splitArr_inr eSub (Function.uncurry sb) sr t)),
-        ← Finset.mul_sum, ← Fintype.prod_sum fun (_ : {t : Fin N // ¬ t.1 < B * m}) (s : S) ↦ pS s,
+        ← Finset.mul_sum, ← Fintype.prod_sum fun (_ : {t : Fin N // ¬ t.val < B * m})
+            (s : S) ↦ pS s,
         Finset.prod_eq_one fun _ _ ↦ (tsum_fintype pS).symm.trans pS.tsum_coe, mul_one]
       exact Finset.prod_congr rfl fun b _ ↦ (PMF.pi_apply _ _).symm
     have hH_Sall : entropyRVBits P S_all = ∑ b : Fin B, entropyRVBits P (Sf (f₀ b)) := by
@@ -901,7 +915,7 @@ private lemma exists_eps_detCausalAmp [Fintype S] [Fintype U] [Fintype X] [Finty
     (pU : PMF U) {pX : U → S → PMF X} (φ : U → S → X) (hφ : ∀ u s, pX u s = PMF.pure (φ u s))
     (pY : X → S → PMF Y) {R Δ_a ε : ℝ} (hreg : InCausalAmpRegion pS pU pX pY R Δ_a) (hε : 0 < ε) :
     ∃ (M : ℕ → ℕ) (hM : ∀ n, 0 < M n) (C : ∀ n, CausalStateBlockCode S X Y n (M n) 1),
-      (∀ n t m k h, ∃ u : U, (C n).encoder t m k h = φ u (h ⟨t.1, Nat.lt_succ_self _⟩)) ∧
+      (∀ n t m k h, ∃ u : U, (C n).encoder t m k h = φ u (h ⟨t.val, Nat.lt_succ_self _⟩)) ∧
       Tendsto (fun n ↦ (C n).blockAvgError pS pY (hM n)) atTop (nhds 0) ∧ ∀ᶠ n in atTop,
         R - ε ≤ Real.logb 2 (M n) / (n : ℝ) ∧ Δ_a - ε ≤ (C n).blockESUReduction pS pY (hM n) := by
   classical
@@ -989,7 +1003,7 @@ private lemma exists_eps_detCausalAmp [Fintype S] [Fintype U] [Fintype X] [Finty
                 (le_ciSup (Set.finite_range _).bddAbove
                   (⟨0, hM1' m⟩ : Fin (M_msg m * 2 ^ 0))))
             have hj : (⟨0, hM1' m⟩ : Fin (M_msg m * 2 ^ 0)) = j := Fin.ext (by
-              have hlt := j.2; simp only [M_msg, hR0', ↓reduceIte, pow_zero, mul_one] at hlt
+              have hlt := j.isLt; simp only [M_msg, hR0', ↓reduceIte, pow_zero, mul_one] at hlt
               exact (Nat.lt_one_iff.mp hlt).symm)
             rw [decoderErrProb_def, hj]; simp
           simp_rw [herr0]
@@ -1082,7 +1096,7 @@ private lemma exists_eps_detCausalAmp [Fintype S] [Fintype U] [Fintype X] [Finty
       mkBlockMarkovCode hm (Nat.mul_div_le N (B + 1)) (hM1 _) hd φ u₀ (enc_U _) (dec_U _)
         (A_mat _)
     else
-      ⟨PMF.pure 0, fun t _ _ h ↦ φ u₀ (h ⟨t.1, Nat.lt_succ_self _⟩), fun _ ↦ ⟨0, hM_pos N⟩⟩
+      ⟨PMF.pure 0, fun t _ _ h ↦ φ u₀ (h ⟨t.val, Nat.lt_succ_self _⟩), fun _ ↦ ⟨0, hM_pos N⟩⟩
   have hdiv_top : Tendsto (fun N : ℕ ↦ N / (B + 1)) atTop atTop := tendsto_atTop_atTop.mpr fun K ↦
     ⟨K * (B + 1), fun N hN ↦ (Nat.le_div_iff_mul_le (by omega)).mpr hN⟩
   refine ⟨M, hM_pos, C, fun N t m k h ↦ by
@@ -1180,12 +1194,12 @@ section MainTheorems
 private lemma diagonalize_det_constrained_codes {S X Y : Type*} [Fintype S] [Fintype Y]
     (pS : PMF S) (pY : X → S → PMF Y) (P_in : S → X → Prop) (R Δ_a : ℝ)
     (h : ∀ ε > 0, ∃ (M : ℕ → ℕ) (hM : ∀ n, 0 < M n) (C : ∀ n, CausalStateBlockCode S X Y n (M n) 1),
-      (∀ n t m k h, P_in (h ⟨t.1, Nat.lt_succ_self _⟩) ((C n).encoder t m k h)) ∧
+      (∀ n t m k h, P_in (h ⟨t.val, Nat.lt_succ_self _⟩) ((C n).encoder t m k h)) ∧
       Tendsto (fun n ↦ (C n).blockAvgError pS pY (hM n)) atTop (nhds 0) ∧ ∀ᶠ n in atTop,
         R - ε ≤ Real.logb 2 (M n) / (n : ℝ) ∧ Δ_a - ε ≤ (C n).blockESUReduction pS pY (hM n)) :
     ∃ (M K : ℕ → ℕ) (hM : ∀ n, 0 < M n) (C : ∀ n, CausalStateBlockCode S X Y n (M n) (K n)),
       (∀ n, (C n).IsDeterministic) ∧
-      (∀ n t m k h, P_in (h ⟨t.1, Nat.lt_succ_self _⟩) ((C n).encoder t m k h)) ∧
+      (∀ n t m k h, P_in (h ⟨t.val, Nat.lt_succ_self _⟩) ((C n).encoder t m k h)) ∧
       Tendsto (fun n ↦ (C n).blockAvgError pS pY (hM n)) atTop (nhds 0) ∧ ∀ ε > 0, ∀ᶠ n in atTop,
         R - ε ≤ Real.logb 2 (M n) / (n : ℝ) ∧ Δ_a - ε ≤ (C n).blockESUReduction pS pY (hM n) := by
   choose Mf hMf Cf hPf herrf hlimf using fun k : ℕ ↦ h (1 / ((k : ℝ) + 1)) (by positivity)
@@ -1269,21 +1283,21 @@ private lemma exists_detCausalEncoder_of_causalState_constraint [DecidableEq S]
       ← eqv.sum_comp, Fintype.sum_prod_type]
     simp_rw [show ∀ x' g, (if eqv (x', g) s = x then pS s * (pU u * ∏ s' : S, pX u s' (eqv (x', g)
         s')) * pY x s y else 0) = if x' = x then (pS s * pU u * pX u s x * pY x s y) * ∏ s' : {s'
-        : S // s' ≠ s}, pX u s'.1 (g s') else 0 from fun x' g ↦ by
+        : S // s' ≠ s}, pX u s'.val (g s') else 0 from fun x' g ↦ by
       have hs0 : eqv (x', g) s = x' := by simp [eqv]
       rw [hs0]; split_ifs with hx'
       · subst hx'
         rw [← Finset.mul_prod_erase Finset.univ (fun s' ↦ pX u s' (eqv (x', g) s'))
           (Finset.mem_univ s), hs0, Finset.prod_subtype (Finset.univ.erase s)
             (p := fun s' ↦ s' ≠ s) (by simp) (fun s' ↦ pX u s' (eqv (x', g) s')),
-          Finset.prod_congr rfl (g := fun s' : {s' : S // s' ≠ s} ↦ pX u s'.1 (g s'))
-            fun s' _ ↦ by simp [eqv, s'.2]]; ring
+          Finset.prod_congr rfl (g := fun s' : {s' : S // s' ≠ s} ↦ pX u s'.val (g s'))
+            fun s' _ ↦ by simp [eqv, s'.property]]; ring
       · rfl]
     rw [Finset.sum_eq_single x (fun _ _ hx' ↦ Finset.sum_eq_zero fun _ _ ↦ by simp [hx'])
         (fun hm ↦ (hm (Finset.mem_univ _)).elim)]
     simp only [↓reduceIte, ← Finset.mul_sum]
-    rw [← Fintype.prod_sum fun (s' : {s' : S // s' ≠ s}) (x' : X) ↦ pX u s'.1 x',
-      Finset.prod_eq_one fun s' _ ↦ (tsum_fintype _).symm.trans (pX u s'.1).tsum_coe, mul_one]
+    rw [← Fintype.prod_sum fun (s' : {s' : S // s' ≠ s}) (x' : X) ↦ pX u s'.val x',
+      Finset.prod_eq_one fun s' _ ↦ (tsum_fintype _).symm.trans (pX u s'.val).tsum_coe, mul_one]
   set J := causalStateJointPMF pS pU' pX' pY
   refine ⟨pU', pX', (isDetCausalEncoder_iff pX').mpr fun u' s ↦ ⟨φ' u' s, rfl⟩, fun u' s x hx ↦
     ?_, ?_, ?_⟩
@@ -1312,7 +1326,7 @@ theorem exists_detCausalStateAmp_codes_of_inCausalAmpRegion (P_in : S → X → 
     (hreg : InCausalAmpRegion pS pU pX pY R Δ_a) :
     ∃ (M K : ℕ → ℕ) (hM : ∀ n, 0 < M n) (C : ∀ n, CausalStateBlockCode S X Y n (M n) (K n)),
       (∀ n, (C n).IsDeterministic) ∧
-      (∀ n t m k h, P_in (h ⟨t.1, Nat.lt_succ_self _⟩) ((C n).encoder t m k h)) ∧
+      (∀ n t m k h, P_in (h ⟨t.val, Nat.lt_succ_self _⟩) ((C n).encoder t m k h)) ∧
       Tendsto (fun n ↦ (C n).blockAvgError pS pY (hM n)) atTop (nhds 0) ∧ ∀ ε > 0, ∀ᶠ n in atTop,
         R - ε ≤ Real.logb 2 (M n) / (n : ℝ) ∧ Δ_a - ε ≤ (C n).blockESUReduction pS pY (hM n) := by
   choose φ hφ using (isDetCausalEncoder_iff pX).mp hdet
@@ -1329,7 +1343,7 @@ theorem exists_causalStateAmp_codes_of_inCausalAmpRegion (P_in : S → X → Pro
     (hP : ∀ u s x, pX u s x ≠ 0 → P_in s x) {R Δ_a : ℝ}
     (hreg : InCausalAmpRegion pS pU pX pY R Δ_a) :
     ∃ (M K : ℕ → ℕ) (hM : ∀ n, 0 < M n) (C : ∀ n, CausalStateBlockCode S X Y n (M n) (K n)),
-      (∀ n t m k h, P_in (h ⟨t.1, Nat.lt_succ_self _⟩) ((C n).encoder t m k h)) ∧
+      (∀ n t m k h, P_in (h ⟨t.val, Nat.lt_succ_self _⟩) ((C n).encoder t m k h)) ∧
       Tendsto (fun n ↦ (C n).blockAvgError pS pY (hM n)) atTop (nhds 0) ∧ ∀ ε > 0, ∀ᶠ n in atTop,
         R - ε ≤ Real.logb 2 (M n) / (n : ℝ) ∧ Δ_a - ε ≤ (C n).blockESUReduction pS pY (hM n) := by
   classical

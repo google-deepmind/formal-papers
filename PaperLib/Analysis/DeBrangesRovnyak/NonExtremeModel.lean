@@ -54,6 +54,11 @@ $S_b - \omega I$ with index $-1$ and range $(\mathbb{C} k_\omega^b)^\perp$ for $
   `DeBrangesRovnyak.DeBrangesRovnyakSpace.isFredholm_forwardShift_sub_smul`,
   `DeBrangesRovnyak.DeBrangesRovnyakSpace.index_forwardShift_sub_smul`: Fredholmness of
   $S_b - \omega I$ on $B(0, 1)$ with index $-1$ and range $(\mathbb{C} k_\omega^b)^\perp$.
+
+## References
+
+* Emmanuel Fricain, Jaydeb Sarkar, *The Cowen-Douglas class and de Branges-Rovnyak spaces*,
+  arXiv:2504.04068 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -85,7 +90,7 @@ private lemma isNormCompatible_sarasonKernelEvalFamily
     IsNormCompatible (sarasonKernelEvalFamily hab) := by
   refine (isNormCompatible_iff _).mpr fun p hp ↦ ?_
   refine SarasonPairSpace.eq_of_fst_eq hab ?_
-  change p.1.fst = 0
+  change p.val.fst = 0
   rw [← HardySpace.eqOn_diskFunction_zero_iff]
   intro z hz
   have h0 := hp ⟨z, hz⟩
@@ -125,7 +130,7 @@ private lemma gram_sarasonKernelEvalFamily_eq_dbrKernelFeatureFamily
     DeBrangesRovnyakSpace.inner_reproducingKernel,
     DeBrangesRovnyakSpace.diskFunction_reproducingKernel
       (mem_closedBall_zero_iff.mpr (Complex.isPythagoreanPair_iff.mp hab).2.1) w
-      (mem_ball_zero_iff.mp z.2)]
+      (mem_ball_zero_iff.mp z.property)]
 
 /-- **Sarason Pair Isometry ($\mathcal{G}_{a, b} \simeq_{\mathbb{C}} \mathcal{H}(b)$).** For every
 Pythagorean pair $(a, b)$, Kolmogorov's reproducing-kernel feature isomorphism induces a canonical
@@ -313,7 +318,7 @@ theorem ker_backwardShift_sub_conj_smul (b : Complex.HInftyBanachAlg (ball (0 : 
     have heig : backwardShift b hb f = starRingEnd ℂ (w : ℂ) • f :=
       sub_eq_zero.mp (LinearMap.mem_ker.mp hf)
     have hnorm : ‖starRingEnd ℂ (w : ℂ)‖ < 1 := by
-      simpa only [norm_conj] using mem_ball_zero_iff.mp w.2
+      simpa only [norm_conj] using mem_ball_zero_iff.mp w.property
     have hker : toHardy b f ∈
         LinearMap.ker ((hardyBackwardShift -
             starRingEnd ℂ (w : ℂ) • (1 : HardySpace →L[ℂ] HardySpace)) :
@@ -680,7 +685,7 @@ theorem diffQuotient_comp_forwardShift_sub_smul
     simp only [comp_apply, sub_apply, smul_apply, one_apply_eq_self, map_sub, map_smul,
       backwardShift_forwardShift]
   rw [diffQuotient_def, comp_assoc, hcomp]
-  exact Ring.inverse_mul_cancel _ (isUnit_one_sub_smul_backwardShift b hb ω.2)
+  exact Ring.inverse_mul_cancel _ (isUnit_one_sub_smul_backwardShift b hb ω.property)
 
 /-- For every `ω : ball 0 1`, `forwardShift b hb hnon - ω • 1` has trivial kernel. -/
 theorem ker_forwardShift_sub_smul_eq_bot
@@ -704,7 +709,7 @@ theorem range_forwardShift_sub_smul_eq_orthogonal
         (ω : ℂ) • (1 : DeBrangesRovnyakSpace b →L[ℂ] DeBrangesRovnyakSpace b)) :
       DeBrangesRovnyakSpace b →ₗ[ℂ] DeBrangesRovnyakSpace b) =
       (ℂ ∙ reproducingKernel b ω)ᗮ := by
-  have hω_lt : ‖(ω : ℂ)‖ < 1 := mem_ball_zero_iff.mp ω.2
+  have hω_lt : ‖(ω : ℂ)‖ < 1 := mem_ball_zero_iff.mp ω.property
   have hdisk_Y (f : DeBrangesRovnyakSpace b) {z : ℂ} (hz : ‖z‖ < 1) :
       (forwardShift b hb hnon f).diskFunction z = z * f.diskFunction z := by
     rw [diskFunction_def, toHardy_forwardShift, ← analyticToeplitz_hInftyCoord,
@@ -727,7 +732,8 @@ theorem range_forwardShift_sub_smul_eq_orthogonal
       (ω : ℂ) • (1 : DeBrangesRovnyakSpace b →L[ℂ] DeBrangesRovnyakSpace b))
       (diffQuotient b hb (ω : ℂ) g)).diskFunction z = g.diskFunction z
     rw [sub_apply, smul_apply, one_apply_eq_self, diskFunction_sub _ _ hz', diskFunction_smul,
-      hdisk_Y _ hz', ← sub_mul, mul_sub_diskFunction_diffQuotient b hb ω.2 g hz, hgω, sub_zero]
+      hdisk_Y _ hz', ← sub_mul, mul_sub_diskFunction_diffQuotient b hb ω.property g hz, hgω,
+          sub_zero]
 
 /-- Adjoint identity
 `(forwardShift b hb hnon - ω • 1)† = (forwardShift b hb hnon)† - conj ω • 1`. -/

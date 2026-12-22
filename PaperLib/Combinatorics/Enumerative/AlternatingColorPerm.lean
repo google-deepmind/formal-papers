@@ -8,9 +8,9 @@ public import Mathlib.Data.Finset.Card
 public import Mathlib.Data.Fintype.Fin
 public import Mathlib.Data.List.Chain
 public import Mathlib.Data.List.Perm.Basic
-public import Mathlib.Tactic.Push
 
 import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.Push
 
 /-!
 # Permutations Without Adjacent Equal Colors
@@ -43,6 +43,12 @@ ordering in which no two consecutive items share the same color:
   `Finset.tightColor_unique`, `Finset.hasNonAdjColorPerm_insert_iff`,
   `Finset.color_eq_tightColor_of_erase_hasNonAdjColorPerm`,
   `Finset.hasNonAdjColorPerm_erase_of_eq_tightColor`.
+
+## References
+
+* Renan F. F. da Silva, Yulle G. F. Borges, Rafael C. S. Schouery, *Fast Neighborhood Search
+  Heuristics for the Colored Bin Packing Problem*, arXiv:2310.04471 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -342,7 +348,7 @@ theorem hasNonAdjColorPerm_iff_of_maxFreq {B : Finset ι} {c : ι → κ} [Decid
 the same color occupy consecutive positions `(π i).1 = (π j).1 + 1`. -/
 theorem hasNonAdjColorPerm_iff_exists_equiv (B : Finset ι) (c : ι → κ) :
     B.HasNonAdjColorPerm c ↔
-      ∃ π : ↥B ≃ Fin B.card, ∀ i j : ↥B, c i.1 = c j.1 → (π i).1 ≠ (π j).1 + 1 := by
+      ∃ π : ↥B ≃ Fin B.card, ∀ i j : ↥B, c i.val = c j.val → (π i).val ≠ (π j).val + 1 := by
   classical
   constructor
   · rintro ⟨L, hperm, hchain⟩
@@ -352,7 +358,7 @@ theorem hasNonAdjColorPerm_iff_exists_equiv (B : Finset ι) (c : ι → κ) :
     let f : Fin L.length → ↥B := fun k ↦ ⟨L[k], (hmem _).mp (List.getElem_mem k.isLt)⟩
     have hf_inj : Function.Injective f := by
       intro a b hab
-      have hval : L[a.1] = L[b.1] := congrArg Subtype.val hab
+      have hval : L[a.val] = L[b.val] := congrArg Subtype.val hab
       exact Fin.ext ((List.Nodup.getElem_inj_iff hnodup).mp hval)
     have hf_surj : Function.Surjective f := by
       rintro ⟨x, hx⟩
@@ -361,23 +367,23 @@ theorem hasNonAdjColorPerm_iff_exists_equiv (B : Finset ι) (c : ι → κ) :
     let eqvL : Fin L.length ≃ ↥B := Equiv.ofBijective f ⟨hf_inj, hf_surj⟩
     let π : ↥B ≃ Fin B.card := eqvL.symm.trans (finCongr hlen)
     refine ⟨π, fun i j hcij hsucc ↦ ?_⟩
-    have hi_lt : (eqvL.symm i).1 < L.length := (eqvL.symm i).2
-    have hL_j : L[(eqvL.symm j).1] = j.1 :=
+    have hi_lt : (eqvL.symm i).val < L.length := (eqvL.symm i).isLt
+    have hL_j : L[(eqvL.symm j).val] = j.val :=
       congrArg Subtype.val (eqvL.apply_symm_apply j)
-    have hL_i : L[(eqvL.symm i).1] = i.1 :=
+    have hL_i : L[(eqvL.symm i).val] = i.val :=
       congrArg Subtype.val (eqvL.apply_symm_apply i)
-    have hπ_j : (π j).1 = (eqvL.symm j).1 := rfl
-    have hπ_i : (π i).1 = (eqvL.symm i).1 := rfl
-    have hidx : (eqvL.symm j).1 + 1 = (eqvL.symm i).1 := by
+    have hπ_j : (π j).val = (eqvL.symm j).val := rfl
+    have hπ_i : (π i).val = (eqvL.symm i).val := rfl
+    have hidx : (eqvL.symm j).val + 1 = (eqvL.symm i).val := by
       rw [← hπ_j, ← hπ_i, hsucc]
-    have hrel := (List.isChain_iff_getElem.mp hchain) (eqvL.symm j).1 (by
+    have hrel := (List.isChain_iff_getElem.mp hchain) (eqvL.symm j).val (by
       rw [List.length_map, hidx]; exact hi_lt)
     simp only [List.getElem_map] at hrel
-    have heq_elem : L[(eqvL.symm j).1 + 1] = L[(eqvL.symm i).1] := by congr 1
+    have heq_elem : L[(eqvL.symm j).val + 1] = L[(eqvL.symm i).val] := by congr 1
     rw [hL_j, heq_elem, hL_i] at hrel
     exact hrel hcij.symm
   · rintro ⟨π, hπ⟩
-    let L : List ι := List.ofFn fun k : Fin B.card ↦ (π.symm k).1
+    let L : List ι := List.ofFn fun k : Fin B.card ↦ (π.symm k).val
     have hnodup : L.Nodup := by
       rw [List.nodup_ofFn]
       intro a b hab
@@ -387,7 +393,7 @@ theorem hasNonAdjColorPerm_iff_exists_equiv (B : Finset ι) (c : ι → κ) :
       ext x
       simp only [List.mem_toFinset, List.mem_ofFn, mem_toList, L]
       constructor
-      · rintro ⟨k, rfl⟩; exact (π.symm k).2
+      · rintro ⟨k, rfl⟩; exact (π.symm k).property
       · intro hx; exact ⟨π ⟨x, hx⟩, by simp⟩
     refine ⟨L, hperm, ?_⟩
     rw [List.isChain_iff_getElem]
@@ -592,7 +598,7 @@ theorem hasNonAdjColorPerm_erase_of_eq_tightColor {B : Finset ι} {c : ι → κ
 
 /-- Valid `Fin 3` non-adjacent color witness: colors `(0, 1, 0)` admit `[0, 1, 2]` with tight
 color `0`. -/
-theorem hasNonAdjColorPerm_fin3_witness :
+private theorem hasNonAdjColorPerm_fin3_witness :
     let c : Fin 3 → ℕ := fun i ↦ match i with | 0 => 0 | 1 => 1 | 2 => 0
     (univ : Finset (Fin 3)).HasNonAdjColorPerm c ∧
       (univ : Finset (Fin 3)).tightColor c = some 0 := by
@@ -613,7 +619,7 @@ theorem hasNonAdjColorPerm_fin3_witness :
     decide
 
 /-- Sharpness witness on `Fin 3`: colors `(0, 0, 0)` fail the non-adjacent color condition. -/
-theorem not_hasNonAdjColorPerm_fin3_witness :
+private theorem not_hasNonAdjColorPerm_fin3_witness :
     ¬ (univ : Finset (Fin 3)).HasNonAdjColorPerm (fun _ : Fin 3 ↦ (0 : ℕ)) := by
   rw [hasNonAdjColorPerm_iff]
   push Not
@@ -622,7 +628,7 @@ theorem not_hasNonAdjColorPerm_fin3_witness :
 /-- Deletion sensitivity witness on `Fin 3`: colors `(0, 1, 0)` satisfy `HasNonAdjColorPerm`,
 yet erasing element `1` (color `1`) breaks the condition because the remaining two items both
 have color `0`. -/
-theorem not_hasNonAdjColorPerm_erase_fin3_witness :
+private theorem not_hasNonAdjColorPerm_erase_fin3_witness :
     let c : Fin 3 → ℕ := fun i ↦ match i with | 0 => 0 | 1 => 1 | 2 => 0
     (univ : Finset (Fin 3)).HasNonAdjColorPerm c ∧
       ¬ ((univ : Finset (Fin 3)).erase 1).HasNonAdjColorPerm c := by

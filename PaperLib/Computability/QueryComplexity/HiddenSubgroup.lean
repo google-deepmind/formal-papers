@@ -83,6 +83,8 @@ Simon's problem alongside batch-query, query-pullback, and queried-set agreement
   University Press, 2010, ISBN 978-1-107-00217-3.
 - S. Arora and B. Barak, *Computational Complexity: A Modern Approach*, Cambridge University Press,
   2009, ISBN 978-0-521-42426-4.
+* Ashwin Nayak, *Deterministic Algorithms for the Hidden Subgroup Problem*, arXiv:2104.14436
+  (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -233,11 +235,11 @@ private lemma mem_zmultiples_zmod2_iff {k : ℕ} (s z : Fin k → ZMod 2) :
 private noncomputable def zmultiplesZMod2EquivBool {k : ℕ} {s : Fin k → ZMod 2} (hs : s ≠ 0) :
     Bool ≃ AddSubgroup.zmultiples s where
   toFun b := if b then ⟨s, AddSubgroup.mem_zmultiples s⟩ else 0
-  invFun z := by classical exact decide (z.1 = s)
+  invFun z := by classical exact decide (z.val = s)
   left_inv b := by classical cases b <;> simp [hs.symm]
   right_inv z := by
     classical
-    rcases (mem_zmultiples_zmod2_iff s z.1).mp z.2 with h0 | h1 <;> ext i <;>
+    rcases (mem_zmultiples_zmod2_iff s z.val).mp z.property with h0 | h1 <;> ext i <;>
       first | simp [h0, hs.symm] | simp [h1]
 
 /-- Simon's problem oracle predicate: `f : (Fin k → ZMod 2) → S` hides `s : Fin k → ZMod 2` if

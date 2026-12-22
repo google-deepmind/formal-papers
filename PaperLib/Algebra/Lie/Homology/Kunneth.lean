@@ -51,6 +51,8 @@ commutative ring `R`. All results are proved unconditionally under standard Lean
   `doi:10.1017/s0017089500008107`.
 * C. A. Weibel, *An Introduction to Homological Algebra*, Cambridge University Press, 1994,
   `doi:10.1017/cbo9781139644136`.
+* Peyman Niroomand, Francesco G. Russo, *Estimations of the low dimensional homology of Lie
+  algebras with large abelian ideals*, arXiv:1302.6728 (2013) (source licensed under CC BY 3.0).
 
 ## Tags
 
@@ -350,12 +352,12 @@ private theorem jacobiSubmodule_prod_eq_comap :
     · induction y₁ using TensorProduct.inductionOn with
       | tmul d k =>
         rw [LinearMap.rTensor_tmul, Submodule.coe_subtype]
-        exact mixInj_tmul_left_mem R H K d.2 k
+        exact mixInj_tmul_left_mem R H K d.property k
       | add x y hx hy => rw [map_add, map_add]; exact add_mem hx hy
     · induction y₂ using TensorProduct.inductionOn with
       | tmul h d =>
         rw [LinearMap.lTensor_tmul, Submodule.coe_subtype]
-        exact mixInj_tmul_right_mem R H K h d.2
+        exact mixInj_tmul_right_mem R H K h d.property
       | add x y hx hy => rw [map_add, map_add]; exact add_mem hx hy
 
 private noncomputable def prodQuotientProj :
@@ -554,54 +556,54 @@ noncomputable def SecondHomology.prodEquiv :
       SecondHomology R H × SecondHomology R K × (Abelianization R H ⊗[R] Abelianization R K) :=
   LinearEquiv.ofLinearMap
     { toFun := fun z ↦
-        have hp : garlandCoverProdProj R H K (GarlandCover.prodEquiv R H K z.1) = 0 := by
+        have hp : garlandCoverProdProj R H K (GarlandCover.prodEquiv R H K z.val) = 0 := by
           change (garlandCoverProdProj R H K)
-              ((GarlandCover.prodEquiv R H K).toLinearMap z.1) = 0
+              ((GarlandCover.prodEquiv R H K).toLinearMap z.val) = 0
           rw [← LinearMap.comp_apply, garlandCoverProdProj_comp_prodEquiv,
             projLinear_eq_zero_iff_mem_secondHomology]
-          exact z.2
-        (⟨(GarlandCover.prodEquiv R H K z.1).1,
+          exact z.property
+        (⟨(GarlandCover.prodEquiv R H K z.val).1,
             (projLinear_eq_zero_iff_mem_secondHomology R _).mp (congrArg Prod.fst hp)⟩,
-          ⟨(GarlandCover.prodEquiv R H K z.1).2.1,
+          ⟨(GarlandCover.prodEquiv R H K z.val).2.1,
             (projLinear_eq_zero_iff_mem_secondHomology R _).mp (congrArg Prod.snd hp)⟩,
-          (GarlandCover.prodEquiv R H K z.1).2.2)
+          (GarlandCover.prodEquiv R H K z.val).2.2)
       map_add' := fun _ _ ↦ by ext <;> simp
       map_smul' := fun _ _ ↦ by ext <;> simp }
     { toFun := fun ⟨u, v, t⟩ ↦
-        ⟨(GarlandCover.prodEquiv R H K).symm (u.1, v.1, t), by
+        ⟨(GarlandCover.prodEquiv R H K).symm (u.val, v.val, t), by
           rw [← projLinear_eq_zero_iff_mem_secondHomology,
             ← garlandCoverProdProj_comp_prodEquiv R H K, LinearMap.comp_apply,
             LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
-          exact Prod.ext ((projLinear_eq_zero_iff_mem_secondHomology R u.1).mpr u.2)
-            ((projLinear_eq_zero_iff_mem_secondHomology R v.1).mpr v.2)⟩
+          exact Prod.ext ((projLinear_eq_zero_iff_mem_secondHomology R u.val).mpr u.property)
+            ((projLinear_eq_zero_iff_mem_secondHomology R v.val).mpr v.property)⟩
       map_add' := fun ⟨u₁, v₁, t₁⟩ ⟨u₂, v₂, t₂⟩ ↦ Subtype.ext <|
-        (GarlandCover.prodEquiv R H K).symm.map_add (u₁.1, v₁.1, t₁) (u₂.1, v₂.1, t₂)
+        (GarlandCover.prodEquiv R H K).symm.map_add (u₁.val, v₁.val, t₁) (u₂.val, v₂.val, t₂)
       map_smul' := fun r ⟨u, v, t⟩ ↦ Subtype.ext <|
-        (GarlandCover.prodEquiv R H K).symm.map_smul r (u.1, v.1, t) }
+        (GarlandCover.prodEquiv R H K).symm.map_smul r (u.val, v.val, t) }
     (LinearMap.ext fun ⟨u, v, t⟩ ↦ Prod.ext
       (Subtype.ext <| congrArg Prod.fst ((GarlandCover.prodEquiv R H K).apply_symm_apply _))
       (Prod.ext
         (Subtype.ext <|
           congrArg (fun p ↦ p.2.1) ((GarlandCover.prodEquiv R H K).apply_symm_apply _))
         (congrArg (fun p ↦ p.2.2) ((GarlandCover.prodEquiv R H K).apply_symm_apply _))))
-    (LinearMap.ext fun z ↦ Subtype.ext ((GarlandCover.prodEquiv R H K).symm_apply_apply z.1))
+    (LinearMap.ext fun z ↦ Subtype.ext ((GarlandCover.prodEquiv R H K).symm_apply_apply z.val))
 
 /-- First component of `SecondHomology.prodEquiv R H K z`, coerced to `GarlandCover R H`. -/
 @[simp]
 theorem SecondHomology.coe_prodEquiv_fst (z : SecondHomology R (H × K)) :
     ((SecondHomology.prodEquiv R H K z).1 : GarlandCover R H) =
-      (GarlandCover.prodEquiv R H K z.1).1 := by rfl
+      (GarlandCover.prodEquiv R H K z.val).1 := by rfl
 
 /-- Second component of `SecondHomology.prodEquiv R H K z`, coerced to `GarlandCover R K`. -/
 @[simp]
 theorem SecondHomology.coe_prodEquiv_snd_fst (z : SecondHomology R (H × K)) :
     ((SecondHomology.prodEquiv R H K z).2.1 : GarlandCover R K) =
-      (GarlandCover.prodEquiv R H K z.1).2.1 := by rfl
+      (GarlandCover.prodEquiv R H K z.val).2.1 := by rfl
 
 /-- Tensor cross component of `SecondHomology.prodEquiv R H K z`. -/
 @[simp]
 theorem SecondHomology.prodEquiv_snd_snd (z : SecondHomology R (H × K)) :
-    (SecondHomology.prodEquiv R H K z).2.2 = (GarlandCover.prodEquiv R H K z.1).2.2 := by rfl
+    (SecondHomology.prodEquiv R H K z).2.2 = (GarlandCover.prodEquiv R H K z.val).2.2 := by rfl
 
 /-- Coercion of `(SecondHomology.prodEquiv R H K).symm p` to `GarlandCover R (H × K)`. -/
 @[simp]
@@ -609,7 +611,7 @@ theorem SecondHomology.coe_prodEquiv_symm
     (p : SecondHomology R H × SecondHomology R K ×
       (Abelianization R H ⊗[R] Abelianization R K)) :
     ((SecondHomology.prodEquiv R H K).symm p : GarlandCover R (H × K)) =
-      (GarlandCover.prodEquiv R H K).symm (p.1.1, p.2.1.1, p.2.2) := by rfl
+      (GarlandCover.prodEquiv R H K).symm (p.1.val, p.2.1.val, p.2.2) := by rfl
 
 end KunnethEquiv
 

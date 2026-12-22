@@ -71,6 +71,12 @@ collocation pencils where algebraic/interface rows carry zero `λ²` terms and `
   `Matrix.exists_mulVec_eq_zero_quadPencilEval_iff_mem_spectrum`.
 * `Matrix.exists_quadPencil_singular_witness_fin_two`,
   `Matrix.exists_quadPencil_regular_witness_fin_two`.
+
+## References
+
+* Evripides Georgiades, Michael J. S. Lowe, Richard V. Craster, *Computing leaky Lamb waves for
+  waveguides between elastic half-spaces using spectral collocation*, arXiv:2306.10064 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -434,15 +440,15 @@ def quadPencilLinearizeKerEquiv (L₂ L₁ L₀ : Matrix n n R) (lam : R) :
     LinearMap.ker (quadPencilEval L₂ L₁ L₀ lam).mulVecLin ≃ₗ[R]
       LinearMap.ker (quadPencilLinearize L₂ L₁ L₀ lam).mulVecLin where
   toFun u :=
-    ⟨Sum.elim (lam • u.1) u.1, by
+    ⟨Sum.elim (lam • u.val) u.val, by
       rw [LinearMap.mem_ker, mulVecLin_apply]
-      have hu : quadPencilEval L₂ L₁ L₀ lam *ᵥ u.1 = 0 := LinearMap.mem_ker.mp u.2
-      exact (quadPencilLinearize_mulVec_elim_iff L₂ L₁ L₀ lam (lam • u.1) u.1).mpr ⟨rfl, hu⟩⟩
+      have hu : quadPencilEval L₂ L₁ L₀ lam *ᵥ u.val = 0 := LinearMap.mem_ker.mp u.property
+      exact (quadPencilLinearize_mulVec_elim_iff L₂ L₁ L₀ lam (lam • u.val) u.val).mpr ⟨rfl, hu⟩⟩
   invFun w :=
-    ⟨w.1 ∘ Sum.inr, by
+    ⟨w.val ∘ Sum.inr, by
       rw [LinearMap.mem_ker, mulVecLin_apply]
-      have hw : quadPencilLinearize L₂ L₁ L₀ lam *ᵥ w.1 = 0 := LinearMap.mem_ker.mp w.2
-      exact ((quadPencilLinearize_mulVec_iff L₂ L₁ L₀ lam w.1).mp hw).2⟩
+      have hw : quadPencilLinearize L₂ L₁ L₀ lam *ᵥ w.val = 0 := LinearMap.mem_ker.mp w.property
+      exact ((quadPencilLinearize_mulVec_iff L₂ L₁ L₀ lam w.val).mp hw).2⟩
   map_add' u v := by
     ext x
     rcases x with i | i <;> simp [smul_add]
@@ -456,8 +462,8 @@ def quadPencilLinearizeKerEquiv (L₂ L₁ L₀ : Matrix n n R) (lam : R) :
     ext i
     rfl
   right_inv w := by
-    have hw : quadPencilLinearize L₂ L₁ L₀ lam *ᵥ w.1 = 0 := LinearMap.mem_ker.mp w.2
-    have htop := ((quadPencilLinearize_mulVec_iff L₂ L₁ L₀ lam w.1).mp hw).1
+    have hw : quadPencilLinearize L₂ L₁ L₀ lam *ᵥ w.val = 0 := LinearMap.mem_ker.mp w.property
+    have htop := ((quadPencilLinearize_mulVec_iff L₂ L₁ L₀ lam w.val).mp hw).1
     ext x
     rcases x with i | i
     · exact (congrFun htop i).symm

@@ -8,8 +8,7 @@ import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
-
-import all PaperLib.Probability.RandomMatrixUniversality.DeterminantalCorrelation
+import PaperLib.Probability.RandomMatrixUniversality.DeterminantalCorrelation
 
 /-!
 # Shifted Jacobi Polynomials, Rodrigues Moments, and Unitary Selberg Ensembles
@@ -305,8 +304,7 @@ theorem integrableOn_Icc_betaWeight_mul {a b : ℝ} (ha : 0 < a) (hb : 0 < b)
     {f : ℝ → ℝ} (hf : ContinuousOn f (Icc 0 1)) :
     IntegrableOn (fun x : ℝ ↦ x ^ (a - 1) * (1 - x) ^ (b - 1) * f x) (Icc 0 1) volume :=
   ((intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).mp
-    ((TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow ha hb
-      (mem_Icc.mpr ⟨le_rfl, zero_le_one⟩) (mem_Icc.mpr ⟨zero_le_one, le_rfl⟩)).mul_continuousOn
+    ((TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow ha hb).mul_continuousOn
       (by simpa [Set.uIcc_of_le zero_le_one] using hf))).congr_set_ae Ioc_ae_eq_Icc.symm
 
 private lemma two_rpow_mul_integral_Icc_shifted (a b : ℝ) (g : ℝ → ℝ) :
@@ -709,18 +707,9 @@ theorem det_eval_monic_eq_vandermonde {R : Type*} [CommRing R] {N : ℕ}
     (p : Fin N → R[X]) (hmonic : ∀ j, (p j).Monic) (hdeg : ∀ j, (p j).natDegree = j.val)
     (x : Fin N → R) :
     (Matrix.of fun i j : Fin N ↦ (p j).eval (x i)).det =
-      ∏ i : Fin N, ∏ j ∈ Ioi i, (x j - x i) := by
-  let U : Matrix (Fin N) (Fin N) R := Matrix.of fun k j ↦ (p j).coeff k.val
-  have hU : U.det = 1 := by
-    rw [Matrix.det_of_isUpperTriangular fun k j hjk ↦ by
-      simpa [U] using coeff_eq_zero_of_natDegree_lt (by rw [hdeg j]; exact hjk)]
-    exact prod_eq_one fun j _ ↦ by simpa [U, ← hdeg j] using (hmonic j).leadingCoeff
-  have hM : (Matrix.of fun i j : Fin N ↦ (p j).eval (x i)) = Matrix.vandermonde x * U := by
-    ext i j; simp only [Matrix.of_apply, Matrix.mul_apply, Matrix.vandermonde_apply, U]
-    rw [eval_eq_sum_range' (n := N) (by rw [hdeg j]; exact j.isLt),
-      Fin.sum_univ_eq_sum_range (fun k ↦ x i ^ k * (p j).coeff k)]
-    exact sum_congr rfl fun _ _ ↦ mul_comm _ _
-  rw [hM, Matrix.det_mul, hU, mul_one, Matrix.det_vandermonde]
+      ∏ i : Fin N, ∏ j ∈ Ioi i, (x j - x i) :=
+  (Matrix.det_eval_matrixOfPolynomials_eq_det_vandermonde x p hdeg hmonic).symm.trans
+    (Matrix.det_vandermonde x)
 
 /-- The `n`-th `L²(ℝ)`-orthonormal shifted Jacobi function supported on `[0, 1]`. -/
 def orthonormalShiftedJacobiFun (a b : ℝ) (n : ℕ) : ℝ → ℝ :=
@@ -789,6 +778,7 @@ private lemma detDensity_orthoFun_eq {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (N : 
         (∏ j ∈ range N, monicShiftedJacobiNormSq a b j)⁻¹ * ((N ! : ℝ)⁻¹ * selbergW a b x)) x := by
   let ψ : Fin N → ℝ → ℝ := fun j ↦ orthonormalShiftedJacobiFun a b j.val
   let M : Matrix (Fin N) (Fin N) ℝ := Matrix.of fun i j ↦ ψ j (x i)
+  rw [ProbabilityTheory.detDensity_def]
   change ((N ! : ℕ) : ℝ)⁻¹ * M.det ^ 2 = _
   by_cases hx : x ∈ unitBox N
   · rw [indicator_of_mem hx]

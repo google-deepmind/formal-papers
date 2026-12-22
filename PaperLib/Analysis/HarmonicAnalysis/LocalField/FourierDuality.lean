@@ -57,6 +57,11 @@ identities, $L^1$ adjoint identities, and the unitary $L^2$ Fourier--Plancherel 
   `LocalFieldAnalysis.localVecFourierLp_norm`, `LocalFieldAnalysis.localVecFourierLp_inner`,
   `LocalFieldAnalysis.localVecFourier_duality_padic_two_witness`: unitary $L^2$
   Fourier--Plancherel linear isometry equivalence and $\mathbb{Q}_2^2$ witness.
+
+## References
+
+* Alexandra V. Antoniouk, Anatoly N. Kochubei, *Non-Archimedean Kelvin Transformation*,
+  arXiv:2511.02858 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -494,20 +499,21 @@ variable (K) in
 noncomputable def localSchwartzToLp (n : ℕ) [MeasurableSpace (Fin n → K)]
     [BorelSpace (Fin n → K)] :
     localSchwartz (Fin n → K) →ₗ[ℂ] Lp ℂ 2 (localVecHaar K n) where
-  toFun f := (localSchwartz_memLp (localVecHaar K n) f.2).toLp f.1
+  toFun f := (localSchwartz_memLp (localVecHaar K n) f.property).toLp f.val
   map_add' _ _ := MemLp.toLp_add _ _
   map_smul' c f := by
     ext1
-    filter_upwards [(localSchwartz_memLp (localVecHaar K n) (c • f).2).coeFn_toLp,
-      Lp.coeFn_smul c ((localSchwartz_memLp (localVecHaar K n) f.2).toLp f.1),
-      (localSchwartz_memLp (localVecHaar K n) f.2).coeFn_toLp] with x h1 h2 h3
+    filter_upwards [(localSchwartz_memLp (localVecHaar K n) (c • f).property).coeFn_toLp,
+      Lp.coeFn_smul c ((localSchwartz_memLp (localVecHaar K n) f.property).toLp f.val),
+      (localSchwartz_memLp (localVecHaar K n) f.property).coeFn_toLp] with x h1 h2 h3
     rw [RingHom.id_apply, h1, h2, Pi.smul_apply, h3]; rfl
 
 /-- Evaluation formula for `localSchwartzToLp`. -/
 @[simp, grind =]
 theorem localSchwartzToLp_apply {n : ℕ} [MeasurableSpace (Fin n → K)] [BorelSpace (Fin n → K)]
     (f : localSchwartz (Fin n → K)) :
-    localSchwartzToLp K n f = (localSchwartz_memLp (localVecHaar K n) f.2).toLp f.1 := by rfl
+    localSchwartzToLp K n f = (localSchwartz_memLp (localVecHaar K n) f.property).toLp f.val :=
+        by rfl
 
 /-- The image of `localSchwartzToLp` is dense in $L^2(K^n, \mu_{K^n})$. -/
 theorem denseRange_localSchwartzToLp {n : ℕ} [MeasurableSpace (Fin n → K)]
@@ -527,12 +533,12 @@ variable (K) in
 noncomputable def localVecFourierSchwartzEquiv (n : ℕ) [MeasurableSpace (Fin n → K)]
     [BorelSpace (Fin n → K)] (χ : AddChar K ℂ) (hχ : IsRankZeroAddChar K χ) :
     localSchwartz (Fin n → K) ≃ₗ[ℂ] localSchwartz (Fin n → K) where
-  toFun f := ⟨localVecFourier K n χ f.1, localVecFourier_mem_localSchwartz hχ f.2⟩
-  map_add' f g := Subtype.ext (localVecFourier_add hχ f.2 g.2)
-  map_smul' c f := Subtype.ext (localVecFourier_smul χ c f.1)
-  invFun g := ⟨localVecFourierInv K n χ g.1, localVecFourierInv_mem_localSchwartz hχ g.2⟩
-  left_inv f := Subtype.ext (localVecFourierInv_localVecFourier hχ f.2)
-  right_inv g := Subtype.ext (localVecFourier_localVecFourierInv hχ g.2)
+  toFun f := ⟨localVecFourier K n χ f.val, localVecFourier_mem_localSchwartz hχ f.property⟩
+  map_add' f g := Subtype.ext (localVecFourier_add hχ f.property g.property)
+  map_smul' c f := Subtype.ext (localVecFourier_smul χ c f.val)
+  invFun g := ⟨localVecFourierInv K n χ g.val, localVecFourierInv_mem_localSchwartz hχ g.property⟩
+  left_inv f := Subtype.ext (localVecFourierInv_localVecFourier hχ f.property)
+  right_inv g := Subtype.ext (localVecFourier_localVecFourierInv hχ g.property)
 
 /-- Underlying function of `localVecFourierSchwartzEquiv K n χ hχ f`. -/
 @[simp, grind =]
@@ -559,7 +565,7 @@ theorem localVecFourierSchwartzEquiv_isometry {n : ℕ} [MeasurableSpace (Fin n 
   refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp ?_
   rw [localSchwartzToLp_apply, localSchwartzToLp_apply, norm_sq_toLp_eq_integral,
     norm_sq_toLp_eq_integral, localVecFourierSchwartzEquiv_apply]
-  exact localVecFourier_plancherel_schwartz hχ f.2
+  exact localVecFourier_plancherel_schwartz hχ f.property
 
 variable (K) in
 /-- The $L^2$ unitary Fourier--Plancherel equivalence

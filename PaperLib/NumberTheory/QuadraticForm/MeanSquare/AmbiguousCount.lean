@@ -31,6 +31,11 @@ descent recurrence connecting `TauCeti.BinaryQuadraticForm.twoTorsionTwoFactor` 
   when `M.primeFactors = (-q).conductorPart.primeFactors` with the ambiguous-form Euler product.
 * `ModularForm.mullerPartialConst_recurrence`: algebraic conductor-descent recurrence
   `mullerPartialConst q M = mullerPartialConst q (p * M) + (1 / p ^ 2) * ...`.
+
+## References
+
+* Zhipeng Lu, Xianchang Meng, *Asymptotic estimate on the distance energy of lattices*,
+  arXiv:2211.12682 (2022) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -164,7 +169,7 @@ private lemma card_unitaryDivisors {N : ℕ} (hN : N ≠ 0) :
     refine Finset.prod_congr rfl fun p hp ↦ ?_
     have hnotq : ¬ p ∣ N / d := fun hpq ↦ (Nat.prime_of_mem_primeFactors hp).not_dvd_one
       (hcop.gcd_eq_one ▸ Nat.dvd_gcd (Nat.dvd_of_mem_primeFactors hp) hpq)
-    rw [← Nat.mul_div_cancel' hdvd, Nat.factorization_mul hd0 hq0, Finsupp.add_apply,
+    rw [← Nat.mul_div_cancel' hdvd, Nat.factorization_mul hd0 hq0, add_apply,
       Nat.factorization_eq_zero_of_not_dvd hnotq, add_zero]
 
 private lemma two_mul_card_unitaryDivisors_lt {N : ℕ} (hN : 2 ≤ N) :
@@ -789,7 +794,7 @@ theorem two_mul_card_ambiguousReducedForms {q : ℕ} (hq0 : q ≠ 0)
       omega
     have hfacq : q.factorization 2 = s + 2 := by
       rw [hqk, show (4 : ℕ) = 2 ^ 2 by rfl, Nat.factorization_mul (by decide) hk0,
-        Finsupp.add_apply, Nat.Prime.factorization_pow Nat.prime_two, Finsupp.single_eq_same]; ring
+        add_apply, Nat.Prime.factorization_pow Nat.prime_two, Finsupp.single_eq_same]; ring
     rw [primeFactors_erase_two_eq_of_mul_two_pow hm0 hm_odd (s := s + 2)
       (by rw [hqk, hkm, pow_add]; ring)]
     rcases eq_or_ne s 0 with hs0 | hspos
@@ -951,8 +956,8 @@ private lemma factorization_eq_of_not_dvd_conductor {q p : ℕ} (hq0 : q ≠ 0)
   have hnotc : ¬ p ∣ (-(q : ℤ)).conductorPart := fun h ↦
     hpc (Nat.mem_primeFactors.mpr ⟨Nat.prime_of_mem_primeFactors hp, h, hc0⟩)
   conv_lhs => rw [eq_conductorPart_sq_mul_natAbs hq0 hq4]
-  rw [Nat.factorization_mul (pow_ne_zero 2 hc0) hd0, Finsupp.add_apply, Nat.factorization_pow,
-    Finsupp.smul_apply, smul_eq_mul, Nat.factorization_eq_zero_of_not_dvd hnotc, mul_zero,
+  rw [Nat.factorization_mul (pow_ne_zero 2 hc0) hd0, add_apply, Nat.factorization_pow,
+    smul_apply, smul_eq_mul, Nat.factorization_eq_zero_of_not_dvd hnotc, mul_zero,
     zero_add]
 
 private lemma factorization_fundamental_odd {D₀ : ℤ} (hfund : D₀.IsFundamentalDiscr)
@@ -968,7 +973,7 @@ private lemma factorization_fundamental_odd {D₀ : ℤ} (hfund : D₀.IsFundame
         fun h ↦ hfund.ne_zero (by rw [hm, Int.natAbs_eq_zero.mp h, mul_zero])
       have hna : D₀.natAbs = 4 * m.natAbs := by
         simpa [Int.natAbs_mul] using congrArg Int.natAbs hm
-      rw [hna, Nat.factorization_mul (by decide) hm0, Finsupp.add_apply,
+      rw [hna, Nat.factorization_mul (by decide) hm0, add_apply,
         show (4 : ℕ) = 2 ^ 2 by rfl, Nat.Prime.factorization_pow Nat.prime_two,
         Finsupp.single_eq_of_ne hp2, zero_add]
       exact (Int.squarefree_natAbs.mpr hsf).natFactorization_le_one p
@@ -1004,7 +1009,7 @@ private lemma mullerLocalFactor_two_eq_twoTorsionTwoFactor_of_not_dvd_conductor 
     have hna : (-(q : ℤ)).fundamentalDiscrPart.natAbs = 4 * k := by
       simpa [Int.natAbs_mul, k] using congrArg Int.natAbs hm_eq
     have hfac2 : q.factorization 2 = 2 + k.factorization 2 := by
-      rw [hfac, hna, Nat.factorization_mul (by decide) hk0, Finsupp.add_apply,
+      rw [hfac, hna, Nat.factorization_mul (by decide) hk0, add_apply,
         show (4 : ℕ) = 2 ^ 2 by rfl, Nat.Prime.factorization_pow Nat.prime_two,
         Finsupp.single_eq_same]
     have hkle := hk_sf.natFactorization_le_one 2
@@ -1138,7 +1143,7 @@ private lemma twoTorsionTwoFactor_div_sq_of_odd {q p : ℕ} (hq0 : q ≠ 0) (hp 
   have hmod2 : q % 2 = q' % 2 := by
     rw [hq, Nat.mul_mod, show p ^ 2 % 2 = 1 by omega, one_mul, Nat.mod_mod]
   have hfac2 : q.factorization 2 = q'.factorization 2 := by
-    rw [hq, Nat.factorization_mul (pow_ne_zero 2 hp.ne_zero) hq'0, Finsupp.add_apply,
+    rw [hq, Nat.factorization_mul (pow_ne_zero 2 hp.ne_zero) hq'0, add_apply,
       hp.factorization_pow, Finsupp.single_eq_of_ne hp2.symm, zero_add]
   simp only [TauCeti.BinaryQuadraticForm.twoTorsionTwoFactor_def, hmod2, hfac2]
   by_cases hodd : q' % 2 = 1
@@ -1226,7 +1231,7 @@ theorem mullerPartialConst_recurrence {q M p : ℕ} (hq0 : q ≠ 0)
       if r = p then q.factorization p - 2 else q.factorization r := by
     have hmul : q.factorization r = (p ^ 2).factorization r + q'.factorization r := by
       conv_lhs => rw [hqq']
-      rw [Nat.factorization_mul (pow_ne_zero 2 hp.ne_zero) hq'0, Finsupp.add_apply]
+      rw [Nat.factorization_mul (pow_ne_zero 2 hp.ne_zero) hq'0, add_apply]
     rw [hp.factorization_pow] at hmul
     split_ifs with hrp
     · subst hrp; rw [Finsupp.single_eq_same] at hmul; omega

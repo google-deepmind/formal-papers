@@ -6,6 +6,7 @@ public import TauCeti.Analysis.BoundedVariation.Perimeter
 import TauCeti.Analysis.BoundedVariation.Dilation
 import TauCeti.Analysis.BoundedVariation.Isometry
 import TauCeti.Analysis.BoundedVariation.Submodularity
+import TauCeti.Analysis.BoundedVariation.Translation
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
@@ -30,8 +31,7 @@ $$\mathcal{E}(s) = P(s) + \mathcal{D}(s), \qquad
 * `PaperLib.LiquidDrop.liquidDropEnergy`, `PaperLib.LiquidDrop.liquidDropEnergyReal`:
   Gamow liquid-drop energy in `[0, ∞]` and `ℝ`, Euclidean invariance, dilation scaling, union
   subadditivity, and exact additivity across sets with disjoint closures
-  (`PaperLib.LiquidDrop.perimeter_union_of_disjoint_closure`,
-  `PaperLib.LiquidDrop.liquidDropEnergy_union_of_disjoint_closure`).
+  (`PaperLib.LiquidDrop.liquidDropEnergy_union_of_disjoint_closure`).
 * `PaperLib.LiquidDrop.lintegral_Ioi_indicator_ball_inv`,
   `PaperLib.LiquidDrop.coulombInteraction_le_symmetrizedBall`,
   `PaperLib.LiquidDrop.coulombEnergy_le_symmetrizedBall`: radial ball layer-cake identity and
@@ -39,6 +39,11 @@ $$\mathcal{E}(s) = P(s) + \mathcal{D}(s), \qquad
   $n$-dimensional Riesz rearrangement inequalities for mutual and self Coulomb energies.
 * `PaperLib.LiquidDrop.volume_ball_mul_volume_le_coulombEnergy_add_perimeter`:
   general-dimension ball-averaged BV–Coulomb screening inequality.
+
+## References
+
+* Otis Chodosh, Ian Ruohoniemi, *On minimizers in the liquid drop model*, arXiv:2401.04822
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -191,36 +196,6 @@ theorem lintegral_Ioi_indicator_ball_inv (z : E) :
     simp only [Pi.one_apply, lintegral_const, Measure.restrict_restrict measurableSet_Iio,
       Iio_inter_Ioi, Measure.restrict_apply_univ, Real.volume_Ioo, sub_zero, one_mul,
       ← ofReal_norm, ENNReal.ofReal_inv_of_pos hpos]
-
-private lemma exists_disjoint_open_closure_subset {s t : Set E}
-    (hdisj : Disjoint (closure s) (closure t)) :
-    ∃ U V : Opens E, closure s ⊆ U ∧ closure t ⊆ V ∧ Disjoint U V := by
-  let U : Set E := ⋃ (x ∈ closure s)
-    (r : {r : ℝ // 0 < r ∧ ball x (2 * r) ⊆ (closure t)ᶜ}), ball x r.1
-  let V : Set E := ⋃ (y ∈ closure t)
-    (ρ : {ρ : ℝ // 0 < ρ ∧ ball y (2 * ρ) ⊆ (closure s)ᶜ}), ball y ρ.1
-  refine ⟨⟨U, isOpen_biUnion fun _ _ ↦ isOpen_iUnion fun _ ↦ isOpen_ball⟩,
-    ⟨V, isOpen_biUnion fun _ _ ↦ isOpen_iUnion fun _ ↦ isOpen_ball⟩, ?_, ?_,
-    Opens.coe_disjoint.mp ?_⟩
-  · intro x hx
-    obtain ⟨δ, hδ, hb⟩ :=
-      Metric.isOpen_iff.mp isClosed_closure.isOpen_compl x (Set.disjoint_left.mp hdisj hx)
-    exact mem_biUnion hx (mem_iUnion.mpr ⟨⟨δ / 2, half_pos hδ, by ring_nf; exact hb⟩,
-      mem_ball_self (half_pos hδ)⟩)
-  · intro y hy
-    obtain ⟨δ, hδ, hb⟩ :=
-      Metric.isOpen_iff.mp isClosed_closure.isOpen_compl y (Set.disjoint_right.mp hdisj hy)
-    exact mem_biUnion hy (mem_iUnion.mpr ⟨⟨δ / 2, half_pos hδ, by ring_nf; exact hb⟩,
-      mem_ball_self (half_pos hδ)⟩)
-  · refine Set.disjoint_left.mpr fun z hzU hzV ↦ ?_
-    rcases mem_iUnion₂.mp hzU with ⟨x, hx, hzU'⟩
-    rcases mem_iUnion.mp hzU' with ⟨⟨r, _, hxr⟩, hzx⟩
-    rcases mem_iUnion₂.mp hzV with ⟨y, hy, hzV'⟩
-    rcases mem_iUnion.mp hzV' with ⟨⟨ρ, _, hyρ⟩, hzy⟩
-    have hzx' := mem_ball.mp hzx; have hzy' := mem_ball.mp hzy
-    rcases le_or_gt r ρ with hle | hgt
-    · exact hyρ (mem_ball.mpr ((dist_triangle_left x y z).trans_lt (by linarith))) hx
-    · exact hxr (mem_ball.mpr ((dist_triangle_left y x z).trans_lt (by linarith))) hy
 
 end LayerCake
 
@@ -444,7 +419,7 @@ theorem liquidDropEnergy_image_linearIsometryEquiv (e : E ≃ₗᵢ[ℝ] E) (s :
     liquidDropEnergy (e '' s) = liquidDropEnergy s := by
   rw [liquidDropEnergy_def, liquidDropEnergy_def,
     e.perimeter_image (V := ⊤) (Ω := ⊤) e.measurePreserving
-      (fun _ _ ↦ trivial) (fun _ _ ↦ trivial),
+      e.symm.continuous.measurable (fun _ _ ↦ trivial) (fun _ _ ↦ trivial),
     coulombEnergy_image_linearIsometryEquiv]
 
 /-- Positive scalar dilation preserves Borel measurability. -/
@@ -576,58 +551,6 @@ theorem liquidDropEnergy_union_le {s t : Set E}
     _ = perimeter volume ⊤ s + coulombEnergy s +
           (perimeter volume ⊤ t + coulombEnergy t) + coulombInteraction s t := by ring
 
-private lemma perimeter_eq_of_closure_subset_open {s : Set E} {U : Opens E}
-    (hs : NullMeasurableSet s volume) (hU : closure s ⊆ U) :
-    perimeter volume U s = perimeter volume ⊤ s := by
-  refine le_antisymm (perimeter_mono le_top) ?_
-  let W : Opens E := ⟨(closure s)ᶜ, isClosed_closure.isOpen_compl⟩
-  have htop : U ⊔ W = ⊤ := by
-    ext x; simp only [Opens.coe_sup, mem_union, Opens.coe_top, mem_univ, iff_true]
-    exact (Classical.em (x ∈ closure s)).imp_left fun hx ↦ hU hx
-  have hW0 : perimeter volume W s = 0 := by
-    rw [perimeter_congr_of_inter_eq (t := ∅) (by
-      ext x; simp only [mem_inter_iff, mem_empty_iff_false, false_and, iff_false, not_and]
-      exact fun hxs hxW ↦ hxW (subset_closure hxs)), perimeter_empty]
-  have hli : LocallyIntegrableOn (s.indicator (1 : E → ℝ)) (U ⊔ W) volume :=
-    locallyIntegrableOn_indicator_const (hs.mono Measure.restrict_le_self) 1
-  calc perimeter volume ⊤ s = perimeter volume (U ⊔ W) s := by rw [htop]
-    _ ≤ perimeter volume U s + perimeter volume W s := by
-        rw [perimeter_def, perimeter_def, perimeter_def]
-        exact totalVariationOn_sup_le hli
-    _ = perimeter volume U s := by rw [hW0, add_zero]
-
-/-- Exact additivity of De Giorgi perimeter across sets with disjoint closures. -/
-theorem perimeter_union_of_disjoint_closure {s t : Set E}
-    (hs : NullMeasurableSet s volume) (ht : NullMeasurableSet t volume)
-    (hdisj : Disjoint (closure s) (closure t)) :
-    perimeter volume ⊤ (s ∪ t) = perimeter volume ⊤ s + perimeter volume ⊤ t := by
-  refine le_antisymm
-    (perimeter_union_le (μ := volume) (Ω := ⊤)
-      (by simpa [Opens.coe_top] using hs) (by simpa [Opens.coe_top] using ht)) ?_
-  obtain ⟨U', V', hsU, htV, hUV'⟩ := exists_disjoint_open_closure_subset hdisj
-  have hUV : Disjoint (U' : Set E) (V' : Set E) := Opens.coe_disjoint.mpr hUV'
-  have hs_eq : (s ∪ t) ∩ (U' : Set E) = s ∩ (U' : Set E) := by
-    ext x; simp only [mem_inter_iff, mem_union]
-    exact ⟨fun ⟨h, hxU⟩ ↦ ⟨h.resolve_right fun hxt ↦
-      Set.disjoint_left.mp hUV hxU (htV (subset_closure hxt)), hxU⟩,
-      fun ⟨hxs, hxU⟩ ↦ ⟨Or.inl hxs, hxU⟩⟩
-  have ht_eq : (s ∪ t) ∩ (V' : Set E) = t ∩ (V' : Set E) := by
-    ext x; simp only [mem_inter_iff, mem_union]
-    exact ⟨fun ⟨h, hxV⟩ ↦ ⟨h.resolve_left fun hxs ↦
-      Set.disjoint_right.mp hUV hxV (hsU (subset_closure hxs)), hxV⟩,
-      fun ⟨hxt, hxV⟩ ↦ ⟨Or.inr hxt, hxV⟩⟩
-  have hli : LocallyIntegrableOn ((s ∪ t).indicator (1 : E → ℝ)) (U' ⊔ V') volume :=
-    locallyIntegrableOn_indicator_const ((hs.union ht).mono Measure.restrict_le_self) 1
-  calc perimeter volume ⊤ s + perimeter volume ⊤ t
-      = perimeter volume U' (s ∪ t) + perimeter volume V' (s ∪ t) := by
-        rw [← perimeter_eq_of_closure_subset_open hs hsU,
-          ← perimeter_eq_of_closure_subset_open ht htV,
-          perimeter_congr_of_inter_eq hs_eq, perimeter_congr_of_inter_eq ht_eq]
-    _ = perimeter volume (U' ⊔ V') (s ∪ t) := by
-        rw [perimeter_def, perimeter_def, perimeter_def]
-        exact (totalVariationOn_sup_of_disjoint hli hUV').symm
-    _ ≤ perimeter volume ⊤ (s ∪ t) := perimeter_mono le_top
-
 /-- Exact splitting of `PaperLib.LiquidDrop.liquidDropEnergy` across sets with disjoint closures:
 `liquidDropEnergy (s ∪ t) = liquidDropEnergy s + liquidDropEnergy t + coulombInteraction s t`. -/
 theorem liquidDropEnergy_union_of_disjoint_closure {s t : Set E}
@@ -639,7 +562,9 @@ theorem liquidDropEnergy_union_of_disjoint_closure {s t : Set E}
     rw [Set.disjoint_iff_inter_eq_empty.mp (hdisj.mono subset_closure subset_closure),
       measure_empty]
   rw [liquidDropEnergy_def, liquidDropEnergy_def, liquidDropEnergy_def,
-    perimeter_union_of_disjoint_closure hs ht hdisj, coulombEnergy_union ht hinter]
+    TauCeti.perimeter_union_of_disjoint_closure
+      (by simpa [Opens.coe_top] using hs) (by simpa [Opens.coe_top] using ht) hdisj,
+    coulombEnergy_union ht hinter]
   ring
 
 /-! ### 3. Riesz rearrangement bound and general-dimension screening -/

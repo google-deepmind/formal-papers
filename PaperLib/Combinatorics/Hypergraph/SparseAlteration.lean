@@ -28,6 +28,11 @@ extremal theorem with linear-order part separation over `TauCeti.UniformHypergra
   `exists_hasCompleteMultipartite_of_edges_ge`, `exists_order_separated_subsets`
 - `TauCeti.UniformHypergraph.twoEdgesFin4`,
   `exists_nontrivial_sparseAlteration_and_multipartite_witnesses`
+
+## References
+
+* Zilong Yan, Yuejian Peng, *Non-jumping Tur\'an densities of hypergraphs*, arXiv:2112.14943
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -642,7 +647,7 @@ theorem exists_hasCompleteMultipartite_of_edges_ge.{u} {p t : ℕ} (hp : 1 ≤ p
           fun _ he ↦ (mem_powersetCard.mp (mem_filter.mp he).1).2⟩
       have hL_edges : #L.edges = #(linkEdges T) := card_bij (fun e _ ↦ e.image Subtype.val)
         (fun e he ↦ mem_filter.mpr ⟨mem_powersetCard.mpr
-          ⟨fun _ hx ↦ let ⟨u, _, hu⟩ := mem_image.mp hx; hu ▸ u.2,
+          ⟨fun _ hx ↦ let ⟨u, _, hu⟩ := mem_image.mp hx; hu ▸ u.property,
             (card_image_of_injective _ Subtype.val_injective).trans (L.edge_card e he)⟩,
           (mem_filter.mp he).2⟩)
         (fun _ _ _ _ hEq ↦ Finset.image_injective Subtype.val_injective hEq)
@@ -662,7 +667,7 @@ theorem exists_hasCompleteMultipartite_of_edges_ge.{u} {p t : ℕ} (hp : 1 ≤ p
         ⟨A', hA'card, hA'disj, hA'edges⟩
       let A : Fin p → Finset V := Fin.cons T (fun j : Fin p' ↦ (A' j).image Subtype.val)
       have h0j (j : Fin p') : Disjoint T ((A' j).image Subtype.val) := disjoint_right.mpr
-        fun _ hx hy ↦ let ⟨u, _, hu⟩ := mem_image.mp hx; (mem_sdiff.mp (hu ▸ u.2)).2 hy
+        fun _ hx hy ↦ let ⟨u, _, hu⟩ := mem_image.mp hx; (mem_sdiff.mp (hu ▸ u.property)).2 hy
       refine hasCompleteMultipartite_iff.mpr ⟨A, fun i ↦ Fin.cases hTcard
           (fun j ↦ (card_image_of_injective _ Subtype.val_injective).trans (hA'card j)) i,
         fun i j hij ↦ ?_, fun f hf ↦ ?_⟩
@@ -672,7 +677,7 @@ theorem exists_hasCompleteMultipartite_of_edges_ge.{u} {p t : ℕ} (hp : 1 ≤ p
         · exact (h0j _).symm
         · exact (Finset.disjoint_image Subtype.val_injective).mpr
             (hA'disj fun hEq ↦ hij (congrArg Fin.succ hEq))
-      · have hf_succ (j : Fin p') : ∃ u ∈ A' j, u.1 = f j.succ := by
+      · have hf_succ (j : Fin p') : ∃ u ∈ A' j, u.val = f j.succ := by
           simpa only [A, Fin.cons_succ, mem_image] using hf j.succ
         let g : Fin p' → ↥Urem := fun j ↦ (hf_succ j).choose
         have hgL := (mem_filter.mp (hA'edges g fun j ↦ (hf_succ j).choose_spec.1)).2
@@ -723,8 +728,8 @@ theorem exists_order_separated_subsets {V : Type*} [LinearOrder V] {p T : ℕ}
         hi₀_eq ▸ min'_le Mimg (a i) (mem_image_of_mem a (mem_univ i))
       let idxLo (r : Fin T) : Fin #(A i₀) := Fin.castLE (hT_le i₀) r
       let idxHi (j : Fin p') (r : Fin (p' * T)) : Fin #(A (i₀.succAbove j)) :=
-        ⟨T + r.1, by
-          have hr_lt : r.1 < (m + 1) * T := r.2
+        ⟨T + r.val, by
+          have hr_lt : r.val < (m + 1) * T := r.isLt
           have hAi := hcard (i₀.succAbove j); rw [Nat.add_one_mul] at hAi; omega⟩
       let B₀ : Finset V := (univ : Finset (Fin T)).map
         ⟨fun r ↦ emb i₀ (idxLo r), (emb i₀).injective.comp (Fin.castLE_injective _)⟩

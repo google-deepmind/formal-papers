@@ -48,6 +48,12 @@ Hernández and Martín (2013) under standard Lean axioms.
   `Complex.IsStableHarmonicConvex.norm_bounds`,
   `Complex.IsStableHarmonicConvex.ball_half_subset_image`,
   `Complex.IsStableHarmonicConvex.half_le_koebeRadius`: Hernández–Martín Proposition 8.3.
+
+## References
+
+* Sujoy Majumder, Nabadwip Sarkar, Molla Basir Ahamed, *Differential Operators, Multiple Schwarz
+  Functions, and the Bohr Radius of Stable Harmonic Maps*, arXiv:2511.11064 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -172,7 +178,7 @@ private lemma joinedIn_of_segment_subset {s : Set ℂ} {a b : ℂ} (hseg : segme
     JoinedIn s a b := by
   refine ⟨⟨⟨fun t ↦ (1 - (t : ℝ)) • a + (t : ℝ) • b, by fun_prop⟩, by simp, by simp⟩,
     fun t ↦ ?_⟩
-  exact hseg ⟨1 - t, t, sub_nonneg.mpr t.2.2, t.2.1, sub_add_cancel 1 (t : ℝ), rfl⟩
+  exact hseg ⟨1 - t, t, sub_nonneg.mpr t.property.2, t.property.1, sub_add_cancel 1 (t : ℝ), rfl⟩
 
 private lemma not_mem_segment_of_perp {z₁ a q : ℂ} (hne : a ≠ z₁) (_hq : q ≠ z₁)
     (horth : ∃ t₀ : ℝ, 0 < t₀ ∧ ∃ w : ℂ, w ≠ 0 ∧ a - z₁ = (-t₀ : ℂ) * w ∧
@@ -1043,7 +1049,7 @@ theorem IsStableHarmonicUnivalent.quarter_le_koebeRadius {f : ℂ → ℂ}
   have hne : f '' ball (0 : ℂ) 1 ≠ Set.univ :=
     ne_univ_image_ball_of_harmonicOnNhd_injOn hf.harmonicOnNhd hf.injOn
   have hcompl : (f '' ball (0 : ℂ) 1)ᶜ.Nonempty := by
-    rw [Set.nonempty_iff_ne_empty, Ne, Set.compl_empty_iff]
+    rw [← Set.ne_empty_iff_nonempty, Ne, Set.compl_empty_iff]
     exact hne
   exact le_koebeRadius_of_ball_subset hcompl hf.ball_quarter_subset_image
 
@@ -1108,7 +1114,7 @@ theorem IsStableHarmonicConvex.half_le_koebeRadius {f : ℂ → ℂ}
     ne_univ_image_ball_of_harmonicOnNhd_injOn hf.isStableHarmonicUnivalent.harmonicOnNhd
       hf.isStableHarmonicUnivalent.injOn
   have hcompl : (f '' ball (0 : ℂ) 1)ᶜ.Nonempty := by
-    rw [Set.nonempty_iff_ne_empty, Ne, Set.compl_empty_iff]
+    rw [← Set.ne_empty_iff_nonempty, Ne, Set.compl_empty_iff]
     exact hne
   exact le_koebeRadius_of_ball_subset hcompl hf.ball_half_subset_image
 

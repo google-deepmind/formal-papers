@@ -106,7 +106,7 @@ private lemma heatSemigroup_eigMap_eq_of_charpoly_eq {N : ℕ} (hN : 0 < N)
           M_U * (gaussianEnsemble 2 N x + Real.sqrt t • gaussianEnsemble 2 N g) * M_Uᴴ by
           rw [Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul, Matrix.smul_mul],
         Matrix.charpoly_mul_comm, ← Matrix.mul_assoc,
-        show M_Uᴴ * M_U = 1 from by simpa [M_U, Matrix.star_eq_conjTranspose] using U.2.1,
+        show M_Uᴴ * M_U = 1 from by simpa [M_U, Matrix.star_eq_conjTranspose] using U.property.1,
         Matrix.one_mul]
     ext j; exact congr_fun (eigenvalues₀_eq_of_charpoly_eq (isHermitian_gaussianEnsemble 2 N _)
       (isHermitian_gaussianEnsemble 2 N _) hch) _
@@ -570,7 +570,7 @@ private lemma dense_injective (N : ℕ) : Dense {x : Fin N → ℝ | Function.In
   · rw [Metric.mem_ball, dist_eq_norm, pi_norm_lt_iff hε]
     intro i; simp only [Pi.sub_apply, add_sub_cancel_left, Real.norm_eq_abs, abs_mul,
       abs_of_pos hr_ioo.1, abs_of_nonneg (Nat.cast_nonneg (α := ℝ) (i : ℕ))]
-    have hi : (i : ℝ) < (N : ℝ) + 1 := by exact_mod_cast Nat.lt_succ_of_lt i.2
+    have hi : (i : ℝ) < (N : ℝ) + 1 := by exact_mod_cast Nat.lt_succ_of_lt i.isLt
     have h1 : r * (i : ℝ) ≤ (ε / ((N : ℝ) + 1)) * (i : ℝ) :=
       mul_le_mul_of_nonneg_right hr_ioo.2.le (Nat.cast_nonneg _)
     have h2 : (ε / ((N : ℝ) + 1)) * (i : ℝ) < (ε / ((N : ℝ) + 1)) * ((N : ℝ) + 1) :=

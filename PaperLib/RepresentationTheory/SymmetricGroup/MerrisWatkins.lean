@@ -45,6 +45,9 @@ all verified unconditionally under standard Lean axioms (`propext`, `Classical.c
   DOI: `10.1016/0024-3795(85)90279-4`.
 * Dudley E. Littlewood, *The Theory of Group Characters and Matrix Representations of Groups*,
   AMS Chelsea Publishing, Providence, RI, 2006. DOI: `10.1090/chel/357`.
+* Tingzeng Wu, Wenwei Zhang, Hong-Jian Lai, *On the edge reconstruction of the second immanantal
+  polynomials of undirected graph and digraph*, arXiv:2507.14607 (2025) (source licensed under
+  CC BY 4.0).
 
 ## Tags
 
@@ -155,7 +158,7 @@ private lemma subsetBlockPerm_image {a b : ℕ} {α : Finset (Fin (a + b))}
   ext z; simp only [Finset.mem_image]
   constructor
   · rintro ⟨w, ⟨i, _, rfl⟩, rfl⟩
-    rw [← finSumFinEquiv_apply_left]; simp [subsetBlockPerm, (e₁ i).2]
+    rw [← finSumFinEquiv_apply_left]; simp [subsetBlockPerm, (e₁ i).property]
   · intro hz
     obtain ⟨i, hi⟩ := e₁.surjective ⟨z, hz⟩
     refine ⟨Fin.castAdd b i, ⟨i, Finset.mem_univ i, rfl⟩, ?_⟩
@@ -174,7 +177,7 @@ private lemma hookChar_add_pred_eq_sum_sign {a b : ℕ} (ha : 1 ≤ a) (hb : 1 �
   have hdual := TauCeti.outerIndProd_spechtChar_ones_eq_sum (Nat.Partition.indiscrete a) π
   have hrhs : (∑ nu : {nu : (a + b).Partition //
       (ofPartition nu).IsVerticalStrip (ofPartition (Nat.Partition.indiscrete a))},
-      TauCeti.spechtChar nu.1 π) =
+      TauCeti.spechtChar nu.val π) =
       Nat.Partition.hookChar (a + b) (a + 1) π + Nat.Partition.hookChar (a + b) a π := by
     rw [← Finset.sum_subtype (Finset.univ.filter fun nu : (a + b).Partition ↦
         (ofPartition nu).IsVerticalStrip (ofPartition (Nat.Partition.indiscrete a)))
@@ -253,18 +256,18 @@ private lemma hookChar_add_pred_eq_sum_sign {a b : ℕ} (ha : 1 ≤ a) (hb : 1 �
   have hqsum :
       (@Finset.univ _ (Fintype.ofFinite (Equiv.Perm (Fin (a + b)) ⧸ S))).sum
         (fun t ↦ if h : (Quotient.out t)⁻¹ * π * Quotient.out t ∈ S then
-          φ.1 ⟨(Quotient.out t)⁻¹ * π * Quotient.out t, h⟩ else 0) =
+          φ.val ⟨(Quotient.out t)⁻¹ * π * Quotient.out t, h⟩ else 0) =
       ∑ α : ↥((Finset.univ : Finset (Fin (a + b))).powersetCard a),
-        Function.indTerm φ.1 π (Quotient.out (qEquiv.symm α)) := by
+        Function.indTerm φ.val π (Quotient.out (qEquiv.symm α)) := by
     have hcongr : (fun t : Equiv.Perm (Fin (a + b)) ⧸ S ↦
         if h : (Quotient.out t)⁻¹ * π * Quotient.out t ∈ S then
-          φ.1 ⟨(Quotient.out t)⁻¹ * π * Quotient.out t, h⟩ else 0) =
-        (fun t ↦ Function.indTerm φ.1 π (Quotient.out t)) := by
-      funext t; exact (Function.indTerm_apply φ.1 π (Quotient.out t)).symm
+          φ.val ⟨(Quotient.out t)⁻¹ * π * Quotient.out t, h⟩ else 0) =
+        (fun t ↦ Function.indTerm φ.val π (Quotient.out t)) := by
+      funext t; exact (Function.indTerm_apply φ.val π (Quotient.out t)).symm
     rw [hcongr]
     exact @Fintype.sum_equiv _ _ _ (Fintype.ofFinite _) inferInstance inferInstance qEquiv
-      (fun t ↦ Function.indTerm φ.1 π (Quotient.out t))
-      (fun α ↦ Function.indTerm φ.1 π (Quotient.out (qEquiv.symm α)))
+      (fun t ↦ Function.indTerm φ.val π (Quotient.out t))
+      (fun α ↦ Function.indTerm φ.val π (Quotient.out (qEquiv.symm α)))
       (fun t ↦ by simp)
   rw [hqsum, Finset.univ_eq_attach, ← Finset.sum_attach
     ((Finset.univ : Finset (Fin (a + b))).powersetCard a) (fun α ↦
@@ -279,8 +282,8 @@ private lemma hookChar_add_pred_eq_sum_sign {a b : ℕ} (ha : 1 ≤ a) (hb : 1 �
   let x := subsetBlockPerm α e₁ e₂
   have hxq : qEquiv (QuotientGroup.mk x) = ⟨α, hα⟩ := Subtype.ext (subsetBlockPerm_image e₁ e₂)
   have hqt : qEquiv.symm ⟨α, hα⟩ = QuotientGroup.mk x := by rw [← hxq, Equiv.symm_apply_apply]
-  have hind := Function.indTerm_eq_of_mk_eq_of_conj φ.1
-    (fun y s ↦ TauCeti.ClassFunction.mem_iff.mp φ.2 y s) π
+  have hind := Function.indTerm_eq_of_mk_eq_of_conj φ.val
+    (fun y s ↦ TauCeti.ClassFunction.mem_iff.mp φ.property y s) π
     (Quotient.out (qEquiv.symm ⟨α, hα⟩)) x (by rw [QuotientGroup.out_eq', hqt])
   rw [hind, Function.indTerm_apply]
   have hmem_iff : x⁻¹ * π * x ∈ S ↔ ∀ y ∈ α, π y ∈ α := by
@@ -301,7 +304,7 @@ private lemma hookChar_add_pred_eq_sum_sign {a b : ℕ} (ha : 1 ≤ a) (hb : 1 �
       rwa [← heqx]
     · intro h i
       have hy : x (Fin.castAdd b i) ∈ α := by
-        rw [← finSumFinEquiv_apply_left]; simp [x, subsetBlockPerm, (e₁ i).2]
+        rw [← finSumFinEquiv_apply_left]; simp [x, subsetBlockPerm, (e₁ i).property]
       obtain ⟨j, hj⟩ := e₁.surjective ⟨π (x (Fin.castAdd b i)), h _ hy⟩
       have hxj : x (Fin.castAdd b j) = π (x (Fin.castAdd b i)) := by
         rw [← finSumFinEquiv_apply_left]; simp [x, subsetBlockPerm, hj]
@@ -313,7 +316,7 @@ private lemma hookChar_add_pred_eq_sum_sign {a b : ℕ} (ha : 1 ≤ a) (hb : 1 �
   · rw [dite_eq_left hαπ, dite_eq_left (hmem_iff.mpr hαπ)]
     set hmem : x⁻¹ * π * x ∈ S := hmem_iff.mpr hαπ
     set p := (Equiv.Perm.finSumPermRangeEquiv a b).symm ⟨x⁻¹ * π * x, hmem⟩
-    have hφ : φ.1 ⟨x⁻¹ * π * x, hmem⟩ = (Equiv.Perm.sign p.2 : ℤ) := by
+    have hφ : φ.val ⟨x⁻¹ * π * x, hmem⟩ = (Equiv.Perm.sign p.2 : ℤ) := by
       simp [φ, p, FDRep.intClassFunction_apply, ← TauCeti.spechtChar_def,
         TauCeti.spechtChar_indiscrete, TauCeti.spechtChar_ones]
     rw [hφ]
@@ -328,7 +331,7 @@ private lemma hookChar_add_pred_eq_sum_sign {a b : ℕ} (ha : 1 ≤ a) (hb : 1 �
       have h2 := congrArg x h1
       have hxy : x (Fin.natAdd a (e₂.symm ⟨y, hy⟩)) = y := by
         rw [← finSumFinEquiv_apply_right]; simp [x, subsetBlockPerm]
-      have hxp : x (Fin.natAdd a (p.2 (e₂.symm ⟨y, hy⟩))) = (e₂ (p.2 (e₂.symm ⟨y, hy⟩))).1 := by
+      have hxp : x (Fin.natAdd a (p.2 (e₂.symm ⟨y, hy⟩))) = (e₂ (p.2 (e₂.symm ⟨y, hy⟩))).val := by
         rw [← finSumFinEquiv_apply_right]; simp [x, subsetBlockPerm]
       rw [Equiv.Perm.mul_apply, Equiv.Perm.mul_apply, Equiv.Perm.inv_def,
         Equiv.apply_symm_apply, hxy, hxp] at h2
@@ -373,15 +376,15 @@ private lemma hookImmanant_add_pred_fin {a b : ℕ} {R : Type*} [CommRing R]
         have hs : s.symm x = Sum.inl ⟨x, hx⟩ := s.symm_apply_eq.mpr rfl
         simp [Equiv.permCongr_apply, hs, s]⟩
       invFun := fun π ↦
-        (π.1.subtypePerm (fun x ↦ perm_mem_iff_of_forall_mem π.2 x),
-         π.1.subtypePerm (p := fun x ↦ x ∉ β)
-           (fun x ↦ not_congr (perm_mem_iff_of_forall_mem π.2 x)))
+        (π.val.subtypePerm (fun x ↦ perm_mem_iff_of_forall_mem π.property x),
+         π.val.subtypePerm (p := fun x ↦ x ∉ β)
+           (fun x ↦ not_congr (perm_mem_iff_of_forall_mem π.property x)))
       left_inv := fun ⟨σ, τ⟩ ↦ Prod.ext
         (Equiv.ext fun x ↦ Subtype.ext <| by
-          have hs : s.symm x.1 = Sum.inl x := s.symm_apply_eq.mpr rfl
+          have hs : s.symm x.val = Sum.inl x := s.symm_apply_eq.mpr rfl
           simp [Equiv.permCongr_apply, hs, s])
         (Equiv.ext fun y ↦ Subtype.ext <| by
-          have hs : s.symm y.1 = Sum.inr y := s.symm_apply_eq.mpr rfl
+          have hs : s.symm y.val = Sum.inr y := s.symm_apply_eq.mpr rfl
           simp [Equiv.permCongr_apply, hs, s])
       right_inv := fun π ↦ Subtype.ext <| Equiv.ext fun x ↦ by
         by_cases hx : x ∈ β
@@ -396,9 +399,9 @@ private lemma hookImmanant_add_pred_fin {a b : ℕ} {R : Type*} [CommRing R]
             ∏ i : Fin (a + b), B' (π i) i
         else 0) =
       ∑ π : {π : Equiv.Perm (Fin (a + b)) // ∀ x ∈ β, π x ∈ β},
-        (Equiv.Perm.sign (π.1.subtypePerm (p := fun x ↦ x ∉ β) fun x ↦
-          not_congr (perm_mem_iff_of_forall_mem π.2 x)) : R) *
-          ∏ i : Fin (a + b), B' (π.1 i) i := by
+        (Equiv.Perm.sign (π.val.subtypePerm (p := fun x ↦ x ∉ β) fun x ↦
+          not_congr (perm_mem_iff_of_forall_mem π.property x)) : R) *
+          ∏ i : Fin (a + b), B' (π.val i) i := by
     have hfilt : (∑ π : Equiv.Perm (Fin (a + b)),
         if h : ∀ x ∈ β, π x ∈ β then
           (Equiv.Perm.sign (π.subtypePerm (p := fun x ↦ x ∉ β) fun x ↦
@@ -419,30 +422,31 @@ private lemma hookImmanant_add_pred_fin {a b : ℕ} {R : Type*} [CommRing R]
     rw [hfilt, Finset.sum_subtype (Finset.univ.filter fun π : Equiv.Perm (Fin (a + b)) ↦
         ∀ x ∈ β, π x ∈ β) (p := fun π : Equiv.Perm (Fin (a + b)) ↦ ∀ x ∈ β, π x ∈ β)
       (fun _ ↦ by simp)]
-    refine Finset.sum_congr rfl fun π _ ↦ by rw [dite_eq_left π.2]
+    refine Finset.sum_congr rfl fun π _ ↦ by rw [dite_eq_left π.property]
   rw [hsub, ← Equiv.sum_comp permEquiv]
   -- Step 3: split the entrywise product across `β` and `βᶜ` to recognize `perm * det`.
   have hterm : ∀ p : Equiv.Perm ↥β × Equiv.Perm {y : Fin (a + b) // y ∉ β},
-      (Equiv.Perm.sign ((permEquiv p).1.subtypePerm (p := fun x ↦ x ∉ β) fun x ↦
-        not_congr (perm_mem_iff_of_forall_mem (permEquiv p).2 x)) : R) *
-        ∏ i : Fin (a + b), B' ((permEquiv p).1 i) i =
-      (∏ x : ↥β, B' (p.1 x).1 x.1) *
-        ((Equiv.Perm.sign p.2 : R) * ∏ y : {y : Fin (a + b) // y ∉ β}, B' (p.2 y).1 y.1) :=
+      (Equiv.Perm.sign ((permEquiv p).val.subtypePerm (p := fun x ↦ x ∉ β) fun x ↦
+        not_congr (perm_mem_iff_of_forall_mem (permEquiv p).property x)) : R) *
+        ∏ i : Fin (a + b), B' ((permEquiv p).val i) i =
+      (∏ x : ↥β, B' (p.1 x).val x.val) *
+        ((Equiv.Perm.sign p.2 : R) * ∏ y : {y : Fin (a + b) // y ∉ β}, B' (p.2 y).val y.val) :=
     fun ⟨σ, τ⟩ ↦ by
-      have hτ : (permEquiv (σ, τ)).1.subtypePerm (p := fun x ↦ x ∉ β)
-          (fun x ↦ not_congr (perm_mem_iff_of_forall_mem (permEquiv (σ, τ)).2 x)) = τ :=
+      have hτ : (permEquiv (σ, τ)).val.subtypePerm (p := fun x ↦ x ∉ β)
+          (fun x ↦ not_congr (perm_mem_iff_of_forall_mem (permEquiv (σ, τ)).property x)) = τ :=
         (Prod.ext_iff.mp (permEquiv.left_inv (σ, τ))).2
       rw [hτ]
-      have hprod : ∏ i : Fin (a + b), B' ((permEquiv (σ, τ)).1 i) i =
-          (∏ x : ↥β, B' (σ x).1 x.1) * ∏ y : {y : Fin (a + b) // y ∉ β}, B' (τ y).1 y.1 := by
-        refine (Equiv.prod_comp s (fun i ↦ B' ((permEquiv (σ, τ)).1 i) i)).symm.trans ?_
+      have hprod : ∏ i : Fin (a + b), B' ((permEquiv (σ, τ)).val i) i =
+          (∏ x : ↥β, B' (σ x).val x.val) * ∏ y : {y : Fin (a +
+              b) // y ∉ β}, B' (τ y).val y.val := by
+        refine (Equiv.prod_comp s (fun i ↦ B' ((permEquiv (σ, τ)).val i) i)).symm.trans ?_
         rw [Fintype.prod_sum_type]
         congr 1
         · exact Finset.prod_congr rfl fun x _ ↦ by
-            have hs : s.symm x.1 = Sum.inl x := s.symm_apply_eq.mpr rfl
+            have hs : s.symm x.val = Sum.inl x := s.symm_apply_eq.mpr rfl
             simp [permEquiv, Equiv.permCongr_apply, hs, s]
         · exact Finset.prod_congr rfl fun y _ ↦ by
-            have hs : s.symm y.1 = Sum.inr y := s.symm_apply_eq.mpr rfl
+            have hs : s.symm y.val = Sum.inr y := s.symm_apply_eq.mpr rfl
             simp [permEquiv, Equiv.permCongr_apply, hs, s]
       rw [hprod]; ring
   simp_rw [hterm, Fintype.sum_prod_type, ← Finset.mul_sum, ← Finset.sum_mul,
@@ -495,18 +499,18 @@ theorem hookImmanant_add_pred_eq_sum_permanent_mul_det {ι R : Type*} [Fintype �
       by ext y; simp⟩)
     (fun α _ ↦ ?_)
   let e₁ : ↥α ≃ ↥(α.map e.toEmbedding) :=
-    { toFun := fun x ↦ ⟨e x.1, Finset.mem_map.mpr ⟨x.1, x.2, rfl⟩⟩
-      invFun := fun y ↦ ⟨e.symm y.1, by
-        obtain ⟨x, hx, hxy⟩ := Finset.mem_map.mp y.2; simpa [← hxy] using hx⟩
-      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.1) }
+    { toFun := fun x ↦ ⟨e x.val, Finset.mem_map.mpr ⟨x.val, x.property, rfl⟩⟩
+      invFun := fun y ↦ ⟨e.symm y.val, by
+        obtain ⟨x, hx, hxy⟩ := Finset.mem_map.mp y.property; simpa [← hxy] using hx⟩
+      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.val) }
   let e₂ : {x : ι // x ∉ α} ≃ {y : Fin (a + b) // y ∉ α.map e.toEmbedding} :=
-    { toFun := fun x ↦ ⟨e x.1, fun h ↦ by
-        obtain ⟨z, hz, hzx⟩ := Finset.mem_map.mp h; exact x.2 (e.injective hzx ▸ hz)⟩
-      invFun := fun y ↦ ⟨e.symm y.1, fun h ↦
-        y.2 (Finset.mem_map.mpr ⟨e.symm y.1, h, e.apply_symm_apply y.1⟩)⟩
-      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.1) }
+    { toFun := fun x ↦ ⟨e x.val, fun h ↦ by
+        obtain ⟨z, hz, hzx⟩ := Finset.mem_map.mp h; exact x.property (e.injective hzx ▸ hz)⟩
+      invFun := fun y ↦ ⟨e.symm y.val, fun h ↦
+        y.property (Finset.mem_map.mpr ⟨e.symm y.val, h, e.apply_symm_apply y.val⟩)⟩
+      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.val) }
   congr 1
   · have hsub : B.submatrix ((↑) : α → ι) (↑) =
         (B'.submatrix ((↑) : ↥(α.map e.toEmbedding) → Fin (a + b)) (↑)).submatrix e₁ e₁ := by
@@ -523,20 +527,20 @@ theorem hookImmanant_add_pred_eq_sum_permanent_mul_det {ι R : Type*} [Fintype �
 /-- Non-diagonal symmetric $3 \times 3$ integer witness matrix. -/
 @[expose]
 def tridiagThreeWitness : Matrix (Fin 3) (Fin 3) ℤ :=
-  Matrix.of fun i j ↦ if i = j then 2 else if i.1 + 1 = j.1 ∨ j.1 + 1 = i.1 then 1 else 0
+  Matrix.of fun i j ↦ if i = j then 2 else if i.val + 1 = j.val ∨ j.val + 1 = i.val then 1 else 0
 
 /-- Definitional unfolding of `Matrix.tridiagThreeWitness`. -/
 theorem tridiagThreeWitness_def :
     tridiagThreeWitness =
       Matrix.of fun i j : Fin 3 ↦
-        if i = j then 2 else if i.1 + 1 = j.1 ∨ j.1 + 1 = i.1 then 1 else 0 :=
+        if i = j then 2 else if i.val + 1 = j.val ∨ j.val + 1 = i.val then 1 else 0 :=
   rfl
 
 /-- Entrywise evaluation of `Matrix.tridiagThreeWitness`. -/
 @[simp]
 theorem tridiagThreeWitness_apply (i j : Fin 3) :
     tridiagThreeWitness i j =
-      if i = j then 2 else if i.1 + 1 = j.1 ∨ j.1 + 1 = i.1 then 1 else 0 :=
+      if i = j then 2 else if i.val + 1 = j.val ∨ j.val + 1 = i.val then 1 else 0 :=
   rfl
 
 /-- Non-diagonal symmetric $4 \times 4$ integer witness matrix. -/
@@ -563,9 +567,9 @@ $\mathrm{Imm}_2(\mathrm{tridiagThreeWitness}) = 16$. -/
 theorem hookImmanant_two_tridiagThreeWitness : tridiagThreeWitness.hookImmanant 2 = 16 := by
   let eu : Fin 2 ≃ {x : Fin 3 // x ≠ 0} :=
     { toFun := fun j ↦ ⟨j.succ, Fin.succ_ne_zero j⟩
-      invFun := fun x ↦ x.1.pred x.2
+      invFun := fun x ↦ x.val.pred x.property
       left_inv := fun j ↦ Fin.pred_succ j
-      right_inv := fun x ↦ Subtype.ext (Fin.succ_pred x.1 x.2) }
+      right_inv := fun x ↦ Subtype.ext (Fin.succ_pred x.val x.property) }
   let euv : Fin 1 ≃ {x : Fin 3 // x ≠ 0 ∧ x ≠ 1} :=
     { toFun := fun _ ↦ ⟨2, by decide⟩
       invFun := fun _ ↦ 0
@@ -625,9 +629,9 @@ theorem hookImmanant_two_three_blockSwapFourWitness :
   -- Step 1: identify principal submatrices deleting `{0}` and `{0, 1}` with identity matrices.
   let eu : Fin 3 ≃ {x : Fin 4 // x ≠ 0} :=
     { toFun := fun j ↦ ⟨j.succ, Fin.succ_ne_zero j⟩
-      invFun := fun x ↦ x.1.pred x.2
+      invFun := fun x ↦ x.val.pred x.property
       left_inv := fun j ↦ Fin.pred_succ j
-      right_inv := fun x ↦ Subtype.ext (Fin.succ_pred x.1 x.2) }
+      right_inv := fun x ↦ Subtype.ext (Fin.succ_pred x.val x.property) }
   let euv : Fin 2 ≃ {x : Fin 4 // x ≠ 0 ∧ x ≠ 1} :=
     { toFun := fun j ↦ ⟨⟨j.val + 2, by omega⟩,
         fun h ↦ by have := congrArg Fin.val h; dsimp at this; omega,

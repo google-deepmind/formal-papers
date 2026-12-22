@@ -52,6 +52,8 @@ sharpness, and first Weyl algebra realization over $R[X]$.
   DOI `10.1090/gsm/030`.
 - T. Y. Lam, *A First Course in Noncommutative Rings*, Springer (2001),
   DOI `10.1007/978-1-4419-8616-0`.
+* Stéphane Launois, Isaac Oppong, *Is $A_1$ of type $B_2$*, arXiv:2411.15946 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -379,14 +381,14 @@ homomorphisms `GeneralizedWeylAlgebra R σ a →ₐ[R] A`. -/
 @[expose] def liftEquiv :
     {t : (D →ₐ[R] A) × A × A // IsGWATriple σ a t.1 t.2.1 t.2.2} ≃
       (GeneralizedWeylAlgebra R σ a →ₐ[R] A) where
-  toFun t := lift t.2
+  toFun t := lift t.property
   invFun Φ := ⟨(Φ.comp (ι σ a), Φ (x σ a), Φ (y σ a)), isGWATriple_ι_x_y.comp Φ⟩
   left_inv t := by ext d <;> simp
   right_inv Φ := (lift_unique (isGWATriple_ι_x_y.comp Φ) rfl rfl rfl).symm
 
 @[simp, grind =]
 theorem liftEquiv_apply (t : {t : (D →ₐ[R] A) × A × A // IsGWATriple σ a t.1 t.2.1 t.2.2}) :
-    liftEquiv σ a t = lift t.2 := rfl
+    liftEquiv σ a t = lift t.property := rfl
 
 @[simp, grind =]
 theorem liftEquiv_symm_apply (Φ : GeneralizedWeylAlgebra R σ a →ₐ[R] A) :
@@ -1121,7 +1123,7 @@ theorem isDomain [IsDomain D] (ha : a ≠ 0) : IsDomain (GeneralizedWeylAlgebra 
       exact Finset.sum_congr rfl fun m _ ↦ Finset.sum_congr rfl fun n _ ↦
         ι_mul_genPow_mul_ι_mul_genPow (cu m) (cw n) m n
     let proj : GeneralizedWeylAlgebra R σ a →ₗ[D] D :=
-      (Finsupp.lapply (m₀ + n₀)).comp (leftBasis σ a).repr.toLinearMap
+      (FunLike.evalLinearMap D (ℤ →₀ D) (m₀ + n₀)).comp (leftBasis σ a).repr.toLinearMap
     have htop := congrArg proj (huw.symm.trans hexpand)
     rw [map_zero, map_sum] at htop
     have houter : (∑ m ∈ cu.support, proj (∑ n ∈ cw.support,
@@ -1129,18 +1131,18 @@ theorem isDomain [IsDomain D] (ha : a ≠ 0) : IsDomain (GeneralizedWeylAlgebra 
         cu m₀ * (σ ^ m₀) (cw n₀) * mulFactor σ a m₀ n₀ := by
       rw [Finset.sum_eq_single m₀]
       · rw [map_sum, Finset.sum_eq_single n₀]
-        · rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Finsupp.lapply_apply,
+        · rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, FunLike.evalLinearMap_apply,
             leftBasis_repr_ι_mul_genPow, Finsupp.single_eq_same]
         · intro n hn hne_n
           have hlt : m₀ + n ≠ m₀ + n₀ := by have := Finset.le_max' cw.support n hn; omega
-          rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Finsupp.lapply_apply,
+          rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, FunLike.evalLinearMap_apply,
             leftBasis_repr_ι_mul_genPow, Finsupp.single_eq_of_ne hlt.symm]
         · intro habs; exact absurd hn₀_mem habs
       · intro m hm hne_m; rw [map_sum]
         refine Finset.sum_eq_zero fun n hn ↦ ?_
         have hlt : m + n ≠ m₀ + n₀ := by
           have := Finset.le_max' cu.support m hm; have := Finset.le_max' cw.support n hn; omega
-        rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Finsupp.lapply_apply,
+        rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, FunLike.evalLinearMap_apply,
           leftBasis_repr_ι_mul_genPow, Finsupp.single_eq_of_ne hlt.symm]
       · intro habs; exact absurd hm₀_mem habs
     rw [houter] at htop

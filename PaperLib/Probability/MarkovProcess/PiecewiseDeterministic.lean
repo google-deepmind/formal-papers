@@ -49,6 +49,12 @@ Poisson-thinning probability spaces with almost-sure non-explosion.
   state-dependent two-mechanism Dirac mixture Markov kernel, Lewis–Shedler thinning acceptance
   probability, and canonical Poisson-thinning product probability measure with almost-sure
   non-explosion of candidate event times.
+
+## References
+
+* Jonas Mayr, Amira Meddah, Irene Tubikanec, *Stochastic compliance/evasion dynamics in tax
+  models: a piecewise deterministic Markov process approach*, arXiv:2605.23919 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 open MeasureTheory Set Filter Topology

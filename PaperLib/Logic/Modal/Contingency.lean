@@ -50,6 +50,20 @@ arbitrary propositional-variable type $K$:
   `SetRel.DeltaBisimilarBetween.satisfies_contingencyFormula_iff`,
   `SetRel.exists_deltaBisimilarBetween_not_bisimilarBetween`: $\Delta$-bisimulations,
   $\mathcal{L}_\nabla$-invariance, and separation from Kripke bisimilarity.
+
+## References
+
+* Montgomery & Routley (1966), Contingency and non-contingency bases for normal modal logics,
+  Logique et Analyse — mentioned only by surnames in docstring; missing full citation and JSONL
+  metadata.
+* Kuhn (1995), Minimal non-contingency logic, Notre Dame Journal of Formal Logic — mentioned
+  only by surname in docstring; missing full citation and JSONL metadata.
+* Humberstone (1995), The logic of non-contingency, Notre Dame Journal of Formal Logic —
+  mentioned only by surname in docstring; missing full citation and JSONL metadata.
+* Fan, Wang, & van Ditmarsch (2015), Contingency and knowing whether, Review of Symbolic Logic —
+  mentioned only by surnames in docstring; missing full citation and JSONL metadata.
+* Jie Fan, *Axiomatizing Rumsfeld Ignorance*, arXiv:2507.17776 (2025) (source licensed under CC0
+  1.0).
 -/
 
 @[expose] public section

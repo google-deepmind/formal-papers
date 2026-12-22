@@ -46,6 +46,11 @@ Domain-agnostic tensor-product and spectral power operations on reproducing kern
   `RKHS.norm_mk_powerSpace_le`, `RKHS.norm_powerSpace_eq_sInf`, `RKHS.powerSpaceInclOfLe`,
   `RKHS.powerSpaceEquivLp`.
 * `RKHS.tensorProdSpace_finTwo_witnesses`, `RKHS.powerSpace_finTwo_witnesses`.
+
+## References
+
+* Ingo Steinwart, *When does a Gaussian process have its paths in a reproducing kernel Hilbert
+  space?*, arXiv:2407.11898 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1171,7 +1176,7 @@ theorem norm_powerSpaceInclOfLe_le (hM : 0 < M) (hμ : ∀ i, μ i ≤ M) (hβα
   let Kα := powerKer μ e α hsumα
   let p : Kαᗮ := Kα.quotientEquivOrthogonal f
   have hf_mk : f = Submodule.Quotient.mk (p : lp (fun _ : ι ↦ ℝ) 2) := by
-    rw [← Kα.quotientEquivOrthogonal_symm_eq_mk p p.2]
+    rw [← Kα.quotientEquivOrthogonal_symm_eq_mk p p.property]
     exact (Kα.quotientEquivOrthogonal.symm_apply_apply f).symm
   have hp_norm : ‖(p : lp (fun _ : ι ↦ ℝ) 2)‖ = ‖f‖ :=
     Kα.quotientEquivOrthogonal.norm_map f

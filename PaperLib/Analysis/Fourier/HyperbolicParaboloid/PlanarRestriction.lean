@@ -48,6 +48,11 @@ Hausdorff–Young inequality (`MeasureTheory.Integrable.eLpNorm_fourier_le`) at 
   `HyperbolicParaboloidRestrictionConjectureAt 1`.
 * `MeasureTheory.isHpExtensionBound_six_six_d2`, `MeasureTheory.hpExt_d2_nonempty_witness`:
   concrete `L^6 → L^6` restriction and non-vacuity witnesses.
+
+## References
+
+* Changkeun Oh, *On decoupling and restriction estimates*, arXiv:2503.14276 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -483,7 +488,7 @@ theorem fefferman_planar_restriction_unit {p : ℝ} (hp : 4 < p)
   by_cases hfp : MemLp f (ENNReal.ofReal p) (volume.restrict (hpUnitCube 1))
   swap
   · have htop : eLpNorm f (ENNReal.ofReal p) (volume.restrict (hpUnitCube 1)) = ∞ := by
-      simpa [MemLp, hf.aestronglyMeasurable] using hfp
+      simpa [memLp_iff_eLpNorm_of_ne_zero (ENNReal.ofReal_pos.mpr hp0).ne'] using hfp
     have hC0 : ENNReal.ofReal C ≠ 0 := (ENNReal.ofReal_pos.mpr hC_pos).ne'
     rw [htop, ENNReal.mul_top hC0]
     exact le_top
@@ -566,7 +571,7 @@ theorem fefferman_planar_restriction_unit {p : ℝ} (hp : 4 < p)
     intro x
     let g_x : ℝ → ℂ := fun t ↦ Real.fourierChar (x 0 * t + x 1 * t ^ 2) • f₀ t
     have hg_cont : Continuous fun t : ℝ ↦ (Real.fourierChar (x 0 * t + x 1 * t ^ 2) : ℂ) :=
-      continuous_subtype_val.comp (Real.continuous_fourierChar.comp
+      continuous_subtypeVal.comp (Real.continuous_fourierChar.comp
         ((continuous_const.mul continuous_id).add (continuous_const.mul (continuous_id.pow 2))))
     have hg_int : IntegrableOn g_x (Set.Icc (0 : ℝ) 1) volume := by
       have hg_meas : Measurable g_x := by

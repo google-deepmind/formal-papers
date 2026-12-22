@@ -39,6 +39,11 @@ iterated function systems satisfying the Open Set Condition (`Dynamics.Satisfies
   `Dynamics.exists_isFrostmanMeasure_naturalSelfSimilarMeasure`,
   `Dynamics.exists_lower_ahlfors_bound_of_naturalSelfSimilarMeasure`,
   `Dynamics.nullSingletonClass_naturalSelfSimilarMeasure`.
+
+## References
+
+* Mumtaz Hussain, Benjamin Ward, *Liminf approximation sets for abstract rationals*,
+  arXiv:2309.13338 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -569,8 +574,8 @@ private lemma greedy_interval_partition {ι : Type*} {r : ι → ℝ} {S : ι �
           exact ⟨hw₀_max v (Finset.erase_subset _ _ (hW'_sub k v hvWk)),
             (hy0.1.trans hyv.2).le⟩
         choose v hv_mem hv_in using hex
-        let S_bad : Finset (Word ι) := C.attach.image fun k ↦ v k.1 k.2
-        have hS_inj : Set.InjOn (fun k : {k : Fin M // k ∈ C} ↦ v k.1 k.2)
+        let S_bad : Finset (Word ι) := C.attach.image fun k ↦ v k.val k.property
+        have hS_inj : Set.InjOn (fun k : {k : Fin M // k ∈ C} ↦ v k.val k.property)
             (C.attach : Finset {k : Fin M // k ∈ C}) := by
           rintro ⟨k₁, hk₁⟩ _ ⟨k₂, hk₂⟩ _ heq
           obtain ⟨k, _, hk_uniq⟩ := hW'_uniq _ (hW'_sub k₁ _ (hv_mem k₁ hk₁))

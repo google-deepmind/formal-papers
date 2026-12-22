@@ -89,6 +89,9 @@ security under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`
   2009, ISBN 978-0-521-42426-4.
 - J. Håstad, R. Impagliazzo, L. A. Levin, and M. Luby, "A pseudorandom generator from any one-way
   function", *SIAM J. Comput.* **28** (1999), no. 4, 1364–1396.
+* Sidong Guo, Sajani Vithana, Atefeh Gilani, Lalitha Sankar, Oliver Kosut, et al., *Feedback
+  Coding Enables Inference-Time Covert Agentic Communication*, arXiv:2609.24994 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -558,7 +561,7 @@ theorem isFaithfulOn_boundedList {X : Type u} (B : ℕ) {c : BitCodec X} (hc : c
         ext j; rw [encodeSlot_slot c xs q.val (j.val + 1) (by omega), hget]
         simp [encodeSlot, j.isLt]
       exact (congrArg c.decode hbits).trans (hc x)
-  rw [List.filterMap_congr (fun q _ ↦ hslot q)]; exact filterMap_finRange_getElem? B xs hxs
+  rw [List.filterMap_congr rfl (fun q _ ↦ hslot q)]; exact filterMap_finRange_getElem? B xs hxs
 
 end StandardCodecs
 
@@ -1034,7 +1037,7 @@ private lemma map_first_bit_uniform (lam : ℕ) :
         Fintype.card Tail := by
     rw [← Fintype.card_subtype]
     refine Fintype.card_congr
-      { toFun := fun κ j ↦ κ.1 j.1
+      { toFun := fun κ j ↦ κ.val j.val
         invFun := fun g ↦ ⟨fun j ↦ if hj : j = 0 then O Fin.elim0 0 else g ⟨j, hj⟩, by simp⟩
         left_inv := fun ⟨κ, hκ⟩ ↦ by
           ext j; dsimp only; split_ifs with hj

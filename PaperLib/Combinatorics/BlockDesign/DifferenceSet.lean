@@ -410,7 +410,7 @@ theorem IsDifferenceSet.isSymmetricBIBD_differenceSetDevelopment {v k l : ℕ} {
 lemma IsDifferenceSet.pointCount_differenceSetDevelopment {v k l : ℕ} {D : Finset G}
     (hD : D.IsDifferenceSet v k l) (β : D.differenceSetDevelopment) :
     Configuration.pointCount G β = k :=
-  (pointCount_blockSubtype _ β).trans (hD.card_mem_differenceSetDevelopment β.2)
+  (pointCount_blockSubtype _ β).trans (hD.card_mem_differenceSetDevelopment β.property)
 
 /-- When `2 ≤ k < v`, distinct points in `D.differenceSetDevelopment` have `pairLineCount = l`. -/
 lemma IsDifferenceSet.pairLineCount_differenceSetDevelopment {v k l : ℕ} {D : Finset G}
@@ -893,19 +893,19 @@ theorem IsDifferenceSetMultiplier.image_differenceSetDevelopment_eq {φ : G ≃+
 def IsDifferenceSetMultiplier.developmentEquiv {φ : G ≃+ G} {D : Finset G}
     (hφ : IsDifferenceSetMultiplier φ D) :
     D.differenceSetDevelopment ≃ D.differenceSetDevelopment :=
-  ⟨fun β ↦ ⟨β.1.image φ, hφ.image_mem_differenceSetDevelopment β.2⟩,
-    fun β ↦ ⟨β.1.image φ.symm, hφ.symm.image_mem_differenceSetDevelopment β.2⟩,
+  ⟨fun β ↦ ⟨β.val.image φ, hφ.image_mem_differenceSetDevelopment β.property⟩,
+    fun β ↦ ⟨β.val.image φ.symm, hφ.symm.image_mem_differenceSetDevelopment β.property⟩,
     fun _ ↦ Subtype.ext (by ext x; simp), fun _ ↦ Subtype.ext (by ext x; simp)⟩
 
 /-- Forward block action of `Finset.IsDifferenceSetMultiplier.developmentEquiv`. -/
 @[simp, grind =] lemma IsDifferenceSetMultiplier.coe_developmentEquiv {φ : G ≃+ G} {D : Finset G}
     (hφ : IsDifferenceSetMultiplier φ D) (β : D.differenceSetDevelopment) :
-    (hφ.developmentEquiv β : Finset G) = β.1.image φ := rfl
+    (hφ.developmentEquiv β : Finset G) = β.val.image φ := rfl
 
 /-- Inverse block action of `Finset.IsDifferenceSetMultiplier.developmentEquiv`. -/
 @[simp, grind =] lemma IsDifferenceSetMultiplier.coe_developmentEquiv_symm {φ : G ≃+ G}
     {D : Finset G} (hφ : IsDifferenceSetMultiplier φ D) (β : D.differenceSetDevelopment) :
-    (hφ.developmentEquiv.symm β : Finset G) = β.1.image φ.symm := rfl
+    (hφ.developmentEquiv.symm β : Finset G) = β.val.image φ.symm := rfl
 
 /-- Every difference set multiplier `φ` induces a `Configuration.Collineation` of `dev(D)`. -/
 def IsDifferenceSetMultiplier.toCollineation {φ : G ≃+ G} {D : Finset G}
@@ -913,7 +913,7 @@ def IsDifferenceSetMultiplier.toCollineation {φ : G ≃+ G} {D : Finset G}
     Configuration.Collineation G D.differenceSetDevelopment where
   pointEquiv := φ.toEquiv
   lineEquiv := hφ.developmentEquiv
-  mem_iff' {p l} := by change φ p ∈ l.1.image φ ↔ p ∈ l.1; simp
+  mem_iff' {p l} := by change φ p ∈ l.val.image φ ↔ p ∈ l.val; simp
 
 /-- Definitional unfolding of `Finset.IsDifferenceSetMultiplier.toCollineation`. -/
 lemma IsDifferenceSetMultiplier.toCollineation_def {φ : G ≃+ G} {D : Finset G}

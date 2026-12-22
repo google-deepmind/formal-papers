@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Topology.SoftTopology.Basic
+public import PaperLib.Topology.SoftTopology.PointSeparation
 public import Mathlib.Topology.Separation.Regular
 
 /-!
@@ -9,8 +10,9 @@ public import Mathlib.Topology.Separation.Regular
 This module develops the Shabir–Naz separation axioms for soft topological spaces
 (`SoftTopologicalSpace`), their hierarchy and monotonicity under refinement of soft topologies,
 Min's constant-slice theorem for soft regular spaces and its consequences for induced crisp
-topologies, and positive and negative separation witnesses on the discrete and indiscrete soft
-topologies.
+topologies, positive and negative separation witnesses on the discrete and indiscrete soft
+topologies, and bridges to the point-wise soft separation axioms (`SoftTopology.IsT0`,
+`SoftTopology.IsT1`, `SoftTopology.IsT2`) from `PaperLib.Topology.SoftTopology.PointSeparation`.
 
 ## Main declarations
 
@@ -36,9 +38,19 @@ topologies.
   `discrete_not_softRegularSpace_bool`, `discrete_not_softT3Space_bool`,
   `indiscrete_softRegularSpace`, `indiscrete_softNormalSpace`, `indiscrete_not_softT0Space_bool`:
   positive and negative separation witnesses on the discrete and indiscrete soft topologies.
+- `SoftTopology.isT0_iff_softT0Space`, `SoftTopology.isT1_iff_softT1Space`,
+  `SoftTopology.isT2_iff_softT2Space`, `SoftTopology.softT0Space_ofConst_iff`,
+  `SoftTopology.softT1Space_ofConst_iff`, `SoftTopology.softT2Space_ofConst_iff`,
+  `SoftTopology.softT2Space_ofConst_bool`, `SoftTopology.not_isT0_ofConst_bool`:
+  bridges and separation witnesses relating point-wise and Shabir–Naz separation axioms.
+
+## References
+
+* Zanyar A. Ameen, Baravan A. Asaad, Ramadhan A Mohammed, *Methods of generating soft topologies
+  and soft separation axioms*, arXiv:2302.05691 (2023) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 section SoftSeparationClasses
 
@@ -438,5 +450,189 @@ theorem indiscrete_not_softT0Space_bool :
     · exact htrue (SoftSet.mem_univ true)
 
 end Witnesses
+
+/-! ### Bridges between point-wise and Shabir–Naz soft separation axioms -/
+
+namespace SoftTopology
+
+section ShabirNazBridge
+
+attribute [local instance 1050] SoftSet.instMembershipSoftPoint
+
+variable {Z : Type*} {E : Type*}
+
+/-- When the parameter set `E` is a singleton (`[Subsingleton E] [Nonempty E]`), point-wise soft
+$T_0$ separation (`SoftTopology.IsT0`) coincides with Shabir–Naz soft $T_0$ separation
+(`SoftT0Space`). -/
+theorem isT0_iff_softT0Space [Subsingleton E] [Nonempty E] (τ : SoftTopology Z E) :
+    τ.IsT0 ↔ @SoftT0Space Z E τ := by
+  let _ := τ
+  obtain ⟨e₀⟩ := ‹Nonempty E›
+  rw [isT0_iff, softT0Space_iff]
+  constructor
+  · intro h x y hxy
+    have hpq : (⟨x, e₀⟩ : SoftPoint Z E) ≠ ⟨y, e₀⟩ := fun h' ↦ hxy (SoftPoint.ext_iff.mp h').1
+    rcases h hpq with ⟨U, hU, ⟨hx, hy⟩ | ⟨hy, hx⟩⟩
+    · refine Or.inl ⟨U, hU, SoftSet.mem_iff.mpr fun e ↦ ?_,
+        fun hy' ↦ hy (SoftSet.mem_iff.mp hy' e₀)⟩
+      simpa [Subsingleton.elim e e₀] using SoftSet.mem_softPoint_iff.mp hx
+    · refine Or.inr ⟨U, hU, fun hx' ↦ hx (SoftSet.mem_iff.mp hx' e₀),
+        SoftSet.mem_iff.mpr fun e ↦ ?_⟩
+      simpa [Subsingleton.elim e e₀] using SoftSet.mem_softPoint_iff.mp hy
+  · intro h p q hpq
+    have hxy : p.point ≠ q.point := fun h' ↦
+      hpq (SoftPoint.ext h' (Subsingleton.elim p.param q.param))
+    rcases h hxy with ⟨U, hU, hx, hy⟩ | ⟨V, hV, hx, hy⟩
+    · refine ⟨U, hU, Or.inl ⟨SoftSet.mem_iff.mp hx p.param, fun hq ↦ hy ?_⟩⟩
+      exact SoftSet.mem_iff.mpr fun e ↦ by
+        simpa [Subsingleton.elim e q.param] using SoftSet.mem_softPoint_iff.mp hq
+    · refine ⟨V, hV, Or.inr ⟨SoftSet.mem_iff.mp hy q.param, fun hp ↦ hx ?_⟩⟩
+      exact SoftSet.mem_iff.mpr fun e ↦ by
+        simpa [Subsingleton.elim e p.param] using SoftSet.mem_softPoint_iff.mp hp
+
+/-- When the parameter set `E` is a singleton (`[Subsingleton E] [Nonempty E]`), point-wise soft
+$T_1$ separation (`SoftTopology.IsT1`) coincides with Shabir–Naz soft $T_1$ separation
+(`SoftT1Space`). -/
+theorem isT1_iff_softT1Space [Subsingleton E] [Nonempty E] (τ : SoftTopology Z E) :
+    τ.IsT1 ↔ @SoftT1Space Z E τ := by
+  let _ := τ
+  obtain ⟨e₀⟩ := ‹Nonempty E›
+  rw [isT1_iff, softT1Space_iff]
+  constructor
+  · intro h x y hxy
+    have hpq₁ : (⟨x, e₀⟩ : SoftPoint Z E) ≠ ⟨y, e₀⟩ := fun h' ↦ hxy (SoftPoint.ext_iff.mp h').1
+    have hpq₂ : (⟨y, e₀⟩ : SoftPoint Z E) ≠ ⟨x, e₀⟩ := hpq₁.symm
+    rcases h hpq₁ with ⟨U, hU, hxU, hyU⟩
+    rcases h hpq₂ with ⟨V, hV, hyV, hxV⟩
+    refine ⟨⟨U, hU, SoftSet.mem_iff.mpr fun e ↦ ?_,
+        fun hy' ↦ hyU (SoftSet.mem_iff.mp hy' e₀)⟩,
+      ⟨V, hV, fun hx' ↦ hxV (SoftSet.mem_iff.mp hx' e₀),
+        SoftSet.mem_iff.mpr fun e ↦ ?_⟩⟩
+    · simpa [Subsingleton.elim e e₀] using SoftSet.mem_softPoint_iff.mp hxU
+    · simpa [Subsingleton.elim e e₀] using SoftSet.mem_softPoint_iff.mp hyV
+  · intro h p q hpq
+    have hxy : p.point ≠ q.point := fun h' ↦
+      hpq (SoftPoint.ext h' (Subsingleton.elim p.param q.param))
+    obtain ⟨⟨U, hU, hp, hq⟩, _⟩ := h hxy
+    refine ⟨U, hU, SoftSet.mem_iff.mp hp p.param, fun hq' ↦ hq ?_⟩
+    exact SoftSet.mem_iff.mpr fun e ↦ by
+      simpa [Subsingleton.elim e q.param] using SoftSet.mem_softPoint_iff.mp hq'
+
+/-- When the parameter set `E` is a singleton (`[Subsingleton E] [Nonempty E]`), point-wise soft
+$T_2$ separation (`SoftTopology.IsT2`) coincides with Shabir–Naz soft $T_2$ separation
+(`SoftT2Space`). -/
+theorem isT2_iff_softT2Space [Subsingleton E] [Nonempty E] (τ : SoftTopology Z E) :
+    τ.IsT2 ↔ @SoftT2Space Z E τ := by
+  let _ := τ
+  obtain ⟨e₀⟩ := ‹Nonempty E›
+  rw [isT2_iff, softT2Space_iff]
+  constructor
+  · intro h x y hxy
+    have hpq : (⟨x, e₀⟩ : SoftPoint Z E) ≠ ⟨y, e₀⟩ := fun h' ↦ hxy (SoftPoint.ext_iff.mp h').1
+    rcases h hpq with ⟨U, V, hU, hV, hx, hy, hUV⟩
+    refine ⟨U, V, hU, hV, SoftSet.mem_iff.mpr fun e ↦ ?_, SoftSet.mem_iff.mpr fun e ↦ ?_,
+      SoftSet.disjoint_iff_inf_eq_bot.mp hUV⟩
+    · simpa [Subsingleton.elim e e₀] using SoftSet.mem_softPoint_iff.mp hx
+    · simpa [Subsingleton.elim e e₀] using SoftSet.mem_softPoint_iff.mp hy
+  · intro h p q hpq
+    have hxy : p.point ≠ q.point := fun h' ↦
+      hpq (SoftPoint.ext h' (Subsingleton.elim p.param q.param))
+    rcases h hxy with ⟨U, V, hU, hV, hp, hq, hUV⟩
+    exact ⟨U, V, hU, hV, SoftSet.mem_iff.mp hp p.param, SoftSet.mem_iff.mp hq q.param,
+      SoftSet.disjoint_iff_inf_eq_bot.mpr hUV⟩
+
+/-- When `E` is nonempty, `SoftTopology.ofConst t` is Shabir–Naz soft $T_0$ if and only if `t` is
+$T_0$ (`T0Space`). -/
+theorem softT0Space_ofConst_iff [Nonempty E] (t : TopologicalSpace Z) :
+    @SoftT0Space Z E (ofConst t) ↔ @T0Space Z t := by
+  let _ := ofConst (E := E) t
+  let _ := t
+  rw [softT0Space_iff, t0Space_iff_exists_isOpen_xor_mem]
+  constructor
+  · intro h x y hxy
+    rcases h hxy with ⟨U, hU, hx, hy⟩ | ⟨V, hV, hx, hy⟩
+    · rcases (isOpen_ofConst_iff (E := E) t).mp hU with ⟨S, hS, rfl⟩
+      exact ⟨S, hS, Or.inl ⟨SoftSet.mem_const_iff.mp hx,
+        fun hy' ↦ hy (SoftSet.mem_const_iff.mpr hy')⟩⟩
+    · rcases (isOpen_ofConst_iff (E := E) t).mp hV with ⟨S, hS, rfl⟩
+      exact ⟨S, hS, Or.inr ⟨SoftSet.mem_const_iff.mp hy,
+        fun hx' ↦ hx (SoftSet.mem_const_iff.mpr hx')⟩⟩
+  · intro h x y hxy
+    rcases h hxy with ⟨S, hS, ⟨hx, hy⟩ | ⟨hy, hx⟩⟩
+    · exact Or.inl ⟨SoftSet.const S, (isOpen_ofConst_iff t).mpr ⟨S, hS, rfl⟩,
+        SoftSet.mem_const_iff.mpr hx, fun hy' ↦ hy (SoftSet.mem_const_iff.mp hy')⟩
+    · exact Or.inr ⟨SoftSet.const S, (isOpen_ofConst_iff t).mpr ⟨S, hS, rfl⟩,
+        fun hx' ↦ hx (SoftSet.mem_const_iff.mp hx'), SoftSet.mem_const_iff.mpr hy⟩
+
+/-- When `E` is nonempty, `SoftTopology.ofConst t` is Shabir–Naz soft $T_1$ if and only if `t` is
+$T_1$ (`T1Space`). -/
+theorem softT1Space_ofConst_iff [Nonempty E] (t : TopologicalSpace Z) :
+    @SoftT1Space Z E (ofConst t) ↔ @T1Space Z t := by
+  let _ := ofConst (E := E) t
+  let _ := t
+  rw [softT1Space_iff, t1Space_iff_exists_open]
+  constructor
+  · intro h x y hxy
+    rcases (h hxy).1 with ⟨U, hU, hx, hy⟩
+    rcases (isOpen_ofConst_iff (E := E) t).mp hU with ⟨S, hS, rfl⟩
+    exact ⟨S, hS, SoftSet.mem_const_iff.mp hx, fun hy' ↦ hy (SoftSet.mem_const_iff.mpr hy')⟩
+  · intro h x y hxy
+    rcases h hxy with ⟨U, hU, hxU, hyU⟩
+    rcases h hxy.symm with ⟨V, hV, hyV, hxV⟩
+    exact ⟨⟨SoftSet.const U, (isOpen_ofConst_iff t).mpr ⟨U, hU, rfl⟩,
+        SoftSet.mem_const_iff.mpr hxU, fun hy' ↦ hyU (SoftSet.mem_const_iff.mp hy')⟩,
+      ⟨SoftSet.const V, (isOpen_ofConst_iff t).mpr ⟨V, hV, rfl⟩,
+        fun hx' ↦ hxV (SoftSet.mem_const_iff.mp hx'), SoftSet.mem_const_iff.mpr hyV⟩⟩
+
+/-- When `E` is nonempty, `SoftTopology.ofConst t` is Shabir–Naz soft $T_2$ if and only if `t` is
+Hausdorff (`T2Space`). -/
+theorem softT2Space_ofConst_iff [Nonempty E] (t : TopologicalSpace Z) :
+    @SoftT2Space Z E (ofConst t) ↔ @T2Space Z t := by
+  let _ := ofConst (E := E) t
+  let _ := t
+  rw [softT2Space_iff, t2Space_iff]
+  constructor
+  · intro h x y hxy
+    rcases h hxy with ⟨U, V, hU, hV, hx, hy, hUV⟩
+    rcases (isOpen_ofConst_iff (E := E) t).mp hU with ⟨S, hS, rfl⟩
+    rcases (isOpen_ofConst_iff (E := E) t).mp hV with ⟨T, hT, rfl⟩
+    obtain ⟨e₀⟩ := ‹Nonempty E›
+    refine ⟨S, T, hS, hT, SoftSet.mem_const_iff.mp hx, SoftSet.mem_const_iff.mp hy, ?_⟩
+    rw [Set.disjoint_iff_inter_eq_empty]
+    have he₀ := congrArg (fun F : SoftSet Z E ↦ F e₀) hUV
+    simpa [SoftSet.inter_apply, SoftSet.const_apply, SoftSet.empty_apply] using he₀
+  · intro h x y hxy
+    rcases h hxy with ⟨S, T, hS, hT, hx, hy, hST⟩
+    refine ⟨SoftSet.const S, SoftSet.const T, (isOpen_ofConst_iff t).mpr ⟨S, hS, rfl⟩,
+      (isOpen_ofConst_iff t).mpr ⟨T, hT, rfl⟩, SoftSet.mem_const_iff.mpr hx,
+      SoftSet.mem_const_iff.mpr hy, ?_⟩
+    exact SoftSet.ext fun _ ↦ hST.inter_eq
+
+/-- On `(Bool, Bool)`, the constant lift of the discrete topology is Shabir–Naz soft Hausdorff
+(`SoftT2Space`). -/
+theorem softT2Space_ofConst_bool :
+    @SoftT2Space Bool Bool (ofConst (⊥ : TopologicalSpace Bool)) := by
+  rw [softT2Space_ofConst_iff]
+  let _ : TopologicalSpace Bool := ⊥
+  have : DiscreteTopology Bool := ⟨rfl⟩
+  infer_instance
+
+/-- On `(Bool, Bool)`, the constant lift of the discrete topology fails point-wise soft $T_0$
+separation (`SoftTopology.IsT0`), demonstrating together with `softT2Space_ofConst_bool` that the
+Shabir–Naz and point-wise separation axioms diverge when `E` has at least two parameters. -/
+theorem not_isT0_ofConst_bool :
+    ¬ (ofConst (⊥ : TopologicalSpace Bool) : SoftTopology Bool Bool).IsT0 := by
+  intro hT0
+  have hpq : (⟨true, true⟩ : SoftPoint Bool Bool) ≠ ⟨true, false⟩ :=
+    fun h' ↦ Bool.noConfusion (SoftPoint.ext_iff.mp h').2
+  rcases hT0 hpq with ⟨U, hU, ⟨ht, hf⟩ | ⟨hf, ht⟩⟩
+  · rcases (isOpen_ofConst_iff (E := Bool) (⊥ : TopologicalSpace Bool)).mp hU with ⟨S, _, rfl⟩
+    exact hf (SoftSet.softPoint_mem_const_iff.mpr (SoftSet.softPoint_mem_const_iff.mp ht))
+  · rcases (isOpen_ofConst_iff (E := Bool) (⊥ : TopologicalSpace Bool)).mp hU with ⟨S, _, rfl⟩
+    exact ht (SoftSet.softPoint_mem_const_iff.mpr (SoftSet.softPoint_mem_const_iff.mp hf))
+
+end ShabirNazBridge
+
+end SoftTopology
 
 end

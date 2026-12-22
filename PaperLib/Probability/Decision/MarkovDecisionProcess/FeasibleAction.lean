@@ -44,6 +44,12 @@ Extends the finite-state discounted and unichain average-cost MDP framework (`Be
   `ProbabilityTheory.isFeasibleUnichainMDP_of_pos`,
   `ProbabilityTheory.eq_const_add_of_isFeasibleAvgBellmanSol_of_pos`,
   `ProbabilityTheory.policyAverageCost_feasible_eq_optimal_iff_of_pos`.
+
+## References
+
+* Oguzhan Alagoz, Sebastian A. Alvarez Avendaño, John Oruongo, Gabriel Zayas-Cabán, *Optimizing
+  Patient Transitions to Skilled Nursing Facilities*, arXiv:2203.04335 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

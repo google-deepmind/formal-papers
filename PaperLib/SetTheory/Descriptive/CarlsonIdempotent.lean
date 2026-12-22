@@ -98,24 +98,24 @@ private abbrev LaverWord := {l : List LaverLetter // l ≠ []}
 private abbrev LaverSymWord := {l : List (Option LaverLetter) // l ≠ []}
 
 private instance : Semigroup LaverWord where
-  mul u v := ⟨u.1 ++ v.1, List.append_ne_nil_of_left_ne_nil u.2 v.1⟩
-  mul_assoc u v w := Subtype.ext (List.append_assoc u.1 v.1 w.1)
+  mul u v := ⟨u.val ++ v.val, List.append_ne_nil_of_left_ne_nil u.property v.val⟩
+  mul_assoc u v w := Subtype.ext (List.append_assoc u.val v.val w.val)
 
 private instance : Semigroup LaverSymWord where
-  mul u v := ⟨u.1 ++ v.1, List.append_ne_nil_of_left_ne_nil u.2 v.1⟩
-  mul_assoc u v w := Subtype.ext (List.append_assoc u.1 v.1 w.1)
+  mul u v := ⟨u.val ++ v.val, List.append_ne_nil_of_left_ne_nil u.property v.val⟩
+  mul_assoc u v w := Subtype.ext (List.append_assoc u.val v.val w.val)
 
 private instance : Nonempty LaverWord := ⟨⟨[∅], by simp⟩⟩
 
 private instance : Nonempty LaverSymWord := ⟨⟨[none], by simp⟩⟩
 
-private def isVarWord (w : LaverSymWord) : Prop := none ∈ w.1
+private def isVarWord (w : LaverSymWord) : Prop := none ∈ w.val
 
 private def embedWord (u : LaverWord) : LaverSymWord :=
-  ⟨u.1.map some, by simp [u.2]⟩
+  ⟨u.val.map some, by simp [u.property]⟩
 
 private def substWord (a : LaverLetter) (w : LaverSymWord) : LaverWord :=
-  ⟨w.1.map (Option.elim' a id), by simp [w.2]⟩
+  ⟨w.val.map (Option.elim' a id), by simp [w.property]⟩
 
 private lemma substWord_mul (a : LaverLetter) (u v : LaverSymWord) :
     substWord a (u * v) = substWord a u * substWord a v :=
@@ -155,12 +155,12 @@ private lemma exists_carlson_ultrafilters :
     change ∀ᶠ x in U, ∀ᶠ y in W, isVarWord (x * y)
     refine Filter.Eventually.of_forall fun x ↦ ?_
     filter_upwards [hW] with y hy
-    exact List.mem_append_right x.1 hy
+    exact List.mem_append_right x.val hy
   have hV_mul_right : ∀ U ∈ V, ∀ W : Ultrafilter LaverSymWord, U * W ∈ V := by
     intro U hU W
     change ∀ᶠ x in U, ∀ᶠ y in W, isVarWord (x * y)
     filter_upwards [hU] with x hx
-    exact Filter.Eventually.of_forall fun y ↦ List.mem_append_left y.1 hx
+    exact Filter.Eventually.of_forall fun y ↦ List.mem_append_left y.val hx
   let E' : Ultrafilter LaverSymWord := E.map embedWord
   have hE'_subst : ∀ a : LaverLetter, E'.map (substWord a) = E := fun a ↦ by
     rw [Ultrafilter.map_map]
@@ -226,7 +226,7 @@ private lemma exists_modulus_continuous (f : (ℕ → (ℕ → Bool)) → unitIn
         dist (f y : ℝ) (f x : ℝ) < ε / 2 := by
     intro x
     have hpre : (fun y ↦ (f y : ℝ)) ⁻¹' Metric.ball (f x : ℝ) (ε / 2) ∈ 𝓝 x :=
-      (continuous_subtype_val.comp hf).continuousAt.preimage_mem_nhds
+      (continuous_subtypeVal.comp hf).continuousAt.preimage_mem_nhds
         (Metric.ball_mem_nhds _ (half_pos hε))
     rw [nhds_pi, Filter.mem_pi'] at hpre
     obtain ⟨I, t, ht, hIt⟩ := hpre
@@ -288,15 +288,15 @@ private def laverPrefixes : List LaverSymWord → Finset (List LaverLetter)
   | [] => {[]}
   | w :: ws =>
     (laverPrefixes ws).biUnion fun u ↦
-      (Finset.powerset (Finset.range (ws.length + 1))).image fun a ↦ u ++ (substWord a w).1
+      (Finset.powerset (Finset.range (ws.length + 1))).image fun a ↦ u ++ (substWord a w).val
 
 private def blockStart (w : ℕ → LaverSymWord) : ℕ → ℕ
   | 0 => 0
-  | j + 1 => blockStart w j + (w j).1.length
+  | j + 1 => blockStart w j + (w j).val.length
 
 private lemma strictMono_blockStart (w : ℕ → LaverSymWord) : StrictMono (blockStart w) :=
   strictMono_nat_of_lt_succ fun j ↦
-    Nat.lt_add_of_pos_right (List.length_pos_iff.mpr (w j).2)
+    Nat.lt_add_of_pos_right (List.length_pos_iff.mpr (w j).property)
 
 private lemma exists_lt_blockStart (w : ℕ → LaverSymWord) (i : ℕ) :
     ∃ j : ℕ, i < blockStart w (j + 1) :=
@@ -335,11 +335,11 @@ private noncomputable def laverEmb (w : ℕ → LaverSymWord) (m : ℕ) (z : ℕ
   fun i ↦
     let j := blockIdx w i
     let p := i - blockStart w j
-    have hp : p < (w j).1.length := by
+    have hp : p < (w j).val.length := by
       have h : blockStart w j ≤ i ∧ i < blockStart w (j + 1) := blockStart_le_and_lt w i
-      have hsucc : blockStart w (j + 1) = blockStart w j + (w j).1.length := rfl
+      have hsucc : blockStart w (j + 1) = blockStart w j + (w j).val.length := rfl
       omega
-    match (w j).1[p] with
+    match (w j).val[p] with
     | some a => decide (m ∈ a)
     | none => if m ≤ j then z (j - m) else false
 
@@ -348,7 +348,7 @@ private lemma continuous_laverEmb (w : ℕ → LaverSymWord) (m : ℕ) :
   refine continuous_pi fun i ↦ ?_
   dsimp only [laverEmb]
   generalize_proofs hp
-  cases (w (blockIdx w i)).1[i - blockStart w (blockIdx w i)]'hp with
+  cases (w (blockIdx w i)).val[i - blockStart w (blockIdx w i)]'hp with
   | some a => exact continuous_const
   | none =>
     split_ifs
@@ -368,7 +368,7 @@ private lemma injective_laverEmb (w : ℕ → LaverSymWord) (hw : ∀ j, isVarWo
   dsimp only [laverEmb] at hval
   generalize_proofs hp' at hval
   have hidx_eq : i - blockStart w (blockIdx w i) = p := by simp [i, hidx]
-  have hget : (w (blockIdx w i)).1[i - blockStart w (blockIdx w i)]'hp' = none := by
+  have hget : (w (blockIdx w i)).val[i - blockStart w (blockIdx w i)]'hp' = none := by
     convert hnone using 1
     simp [hidx, i]
   rw [hget] at hval
@@ -381,7 +381,7 @@ private def laverASeq (z : ℕ → (ℕ → Bool)) (j : ℕ) : LaverLetter :=
 
 private def laverUSeq (w : ℕ → LaverSymWord) (z : ℕ → (ℕ → Bool)) : ℕ → List LaverLetter
   | 0 => []
-  | r + 1 => laverUSeq w z r ++ (substWord (laverASeq z r) (w r)).1
+  | r + 1 => laverUSeq w z r ++ (substWord (laverASeq z r) (w r)).val
 
 private lemma length_laverUSeq (w : ℕ → LaverSymWord) (z : ℕ → (ℕ → Bool)) :
     ∀ r : ℕ, (laverUSeq w z r).length = blockStart w r
@@ -390,10 +390,10 @@ private lemma length_laverUSeq (w : ℕ → LaverSymWord) (z : ℕ → (ℕ → 
     simp [laverUSeq, blockStart, substWord, length_laverUSeq w z r]
 
 private lemma getElem_laverUSeq (w : ℕ → LaverSymWord) (z : ℕ → (ℕ → Bool)) :
-    ∀ {r j p : ℕ}, j < r → (hp : p < (w j).1.length) →
+    ∀ {r j p : ℕ}, j < r → (hp : p < (w j).val.length) →
       (hi : blockStart w j + p < (laverUSeq w z r).length) →
       (laverUSeq w z r)[blockStart w j + p]'hi =
-        Option.elim' (laverASeq z j) id ((w j).1[p]'hp)
+        Option.elim' (laverASeq z j) id ((w j).val[p]'hp)
   | 0, _, _, hj, _, _ => absurd hj (Nat.not_lt_zero _)
   | r + 1, j, p, hj, hp, hi => by
     have hlen : (laverUSeq w z r).length = blockStart w r := length_laverUSeq w z r
@@ -402,7 +402,7 @@ private lemma getElem_laverUSeq (w : ℕ → LaverSymWord) (z : ℕ → (ℕ →
         rw [hlen]
         have h1 : blockStart w (j + 1) ≤ blockStart w r :=
           (strictMono_blockStart w).monotone hlt
-        have h2 : blockStart w (j + 1) = blockStart w j + (w j).1.length := rfl
+        have h2 : blockStart w (j + 1) = blockStart w j + (w j).val.length := rfl
         omega
       simp only [laverUSeq]
       rw [List.getElem_append_left hlt']
@@ -423,20 +423,20 @@ private lemma laverEmb_eq_wordToPoint (w : ℕ → LaverSymWord) (z : ℕ → (�
     have hle : blockStart w r ≤ blockStart w j :=
       (strictMono_blockStart w).monotone (Nat.le_of_not_lt hge)
     omega
-  have hp : p < (w j).1.length := by
-    have hsucc : blockStart w (j + 1) = blockStart w j + (w j).1.length := rfl
+  have hp : p < (w j).val.length := by
+    have hsucc : blockStart w (j + 1) = blockStart w j + (w j).val.length := rfl
     omega
   have hi_len : i < (laverUSeq w z r).length := by rwa [length_laverUSeq]
   have hip : blockStart w j + p = i := Nat.add_sub_of_le hbounds.1
-  have hget : (laverUSeq w z r)[i]'hi_len = Option.elim' (laverASeq z j) id ((w j).1[p]'hp) := by
+  have hget : (laverUSeq w z r)[i]'hi_len = Option.elim' (laverASeq z j) id ((w j).val[p]'hp) := by
     have h := getElem_laverUSeq w z hjr hp (hip.symm ▸ hi_len)
     simpa [hip] using h
   simp only [wordToPoint, hi_len, ↓reduceDIte, hget, laverEmb]
-  change (match (w j).1[p]'_ with
+  change (match (w j).val[p]'_ with
     | some a => decide (m ∈ a)
     | none => if m ≤ j then z m (j - m) else false) =
-    decide (m ∈ Option.elim' (laverASeq z j) id ((w j).1[p]'hp))
-  cases (w j).1[p]'hp with
+    decide (m ∈ Option.elim' (laverASeq z j) id ((w j).val[p]'hp))
+  cases (w j).val[p]'hp with
   | some a => rfl
   | none =>
     simp only [Option.elim'_none, laverASeq, Finset.mem_filter, Finset.mem_range]
@@ -497,82 +497,83 @@ theorem laver_uniform_convergence (f : ℕ → (ℕ → (ℕ → Bool)) → unit
     have hKle : K ≤ M K := hM_strict.id_le K
     omega
   obtain ⟨E, F, hE_idem, hF_var, hF_subst⟩ := exists_carlson_ultrafilters
-  let fTilde : LaverWord → unitInterval := fun u ↦ f (idx u.1.length) (wordToPoint u.1)
+  let fTilde : LaverWord → unitInterval := fun u ↦ f (idx u.val.length) (wordToPoint u.val)
   let limVal : List LaverLetter → unitInterval := fun u ↦
     Ultrafilter.extend (fun x : LaverWord ↦
-      fTilde ⟨u ++ x.1, List.append_ne_nil_of_right_ne_nil u x.2⟩) E
+      fTilde ⟨u ++ x.val, List.append_ne_nil_of_right_ne_nil u x.property⟩) E
   have hmem_fTilde : ∀ (u : List LaverLetter) (ε : ℝ), 0 < ε →
       {x : LaverWord |
-        dist (fTilde ⟨u ++ x.1, List.append_ne_nil_of_right_ne_nil u x.2⟩ : ℝ)
+        dist (fTilde ⟨u ++ x.val, List.append_ne_nil_of_right_ne_nil u x.property⟩ : ℝ)
           (limVal u : ℝ) < ε} ∈ E := by
     intro u ε hε
     have htend : ↑(E.map fun x : LaverWord ↦
-        fTilde ⟨u ++ x.1, List.append_ne_nil_of_right_ne_nil u x.2⟩) ≤ 𝓝 (limVal u) :=
+        fTilde ⟨u ++ x.val, List.append_ne_nil_of_right_ne_nil u x.property⟩) ≤ 𝓝 (limVal u) :=
       ultrafilter_extend_eq_iff.mp rfl
     have hball : (Subtype.val ⁻¹' Metric.ball (limVal u : ℝ) ε) ∈ 𝓝 (limVal u) :=
-      continuous_subtype_val.continuousAt.preimage_mem_nhds (Metric.ball_mem_nhds _ hε)
+      continuous_subtypeVal.continuousAt.preimage_mem_nhds (Metric.ball_mem_nhds _ hε)
     exact htend hball
   have hmem_limVal : ∀ (u : List LaverLetter) (ε : ℝ), 0 < ε →
-      {y : LaverWord | dist (limVal (u ++ y.1) : ℝ) (limVal u : ℝ) < ε} ∈ E := by
+      {y : LaverWord | dist (limVal (u ++ y.val) : ℝ) (limVal u : ℝ) < ε} ∈ E := by
     intro u ε hε
     have hS : {z : LaverWord |
-        dist (fTilde ⟨u ++ z.1, List.append_ne_nil_of_right_ne_nil u z.2⟩ : ℝ)
+        dist (fTilde ⟨u ++ z.val, List.append_ne_nil_of_right_ne_nil u z.property⟩ : ℝ)
           (limVal u : ℝ) < ε / 2} ∈ E := hmem_fTilde u (ε / 2) (half_pos hε)
     have hmul : {y : LaverWord | {x : LaverWord |
-        dist (fTilde ⟨u ++ (y.1 ++ x.1),
+        dist (fTilde ⟨u ++ (y.val ++ x.val),
           List.append_ne_nil_of_right_ne_nil u
-            (List.append_ne_nil_of_left_ne_nil y.2 x.1)⟩ : ℝ)
+            (List.append_ne_nil_of_left_ne_nil y.property x.val)⟩ : ℝ)
           (limVal u : ℝ) < ε / 2} ∈ E} ∈ E := by
       have hEE : {z : LaverWord |
-          dist (fTilde ⟨u ++ z.1, List.append_ne_nil_of_right_ne_nil u z.2⟩ : ℝ)
+          dist (fTilde ⟨u ++ z.val, List.append_ne_nil_of_right_ne_nil u z.property⟩ : ℝ)
             (limVal u : ℝ) < ε / 2} ∈ E * E := by
         rwa [hE_idem]
       exact hEE
     filter_upwards [hmul] with y hy
-    have hy2 := hmem_fTilde (u ++ y.1) (ε / 2) (half_pos hε)
+    have hy2 := hmem_fTilde (u ++ y.val) (ε / 2) (half_pos hε)
     have hinter : ({x : LaverWord |
-        dist (fTilde ⟨u ++ (y.1 ++ x.1),
+        dist (fTilde ⟨u ++ (y.val ++ x.val),
           List.append_ne_nil_of_right_ne_nil u
-            (List.append_ne_nil_of_left_ne_nil y.2 x.1)⟩ : ℝ)
+            (List.append_ne_nil_of_left_ne_nil y.property x.val)⟩ : ℝ)
           (limVal u : ℝ) < ε / 2} ∩
         {x : LaverWord |
-        dist (fTilde ⟨(u ++ y.1) ++ x.1,
-          List.append_ne_nil_of_right_ne_nil (u ++ y.1) x.2⟩ : ℝ)
-          (limVal (u ++ y.1) : ℝ) < ε / 2}) ∈ E := E.inter_sets hy hy2
+        dist (fTilde ⟨(u ++ y.val) ++ x.val,
+          List.append_ne_nil_of_right_ne_nil (u ++ y.val) x.property⟩ : ℝ)
+          (limVal (u ++ y.val) : ℝ) < ε / 2}) ∈ E := E.inter_sets hy hy2
     obtain ⟨x, hx1, hx2⟩ := E.nonempty_of_mem hinter
-    have heq : (⟨u ++ (y.1 ++ x.1),
+    have heq : (⟨u ++ (y.val ++ x.val),
         List.append_ne_nil_of_right_ne_nil u
-          (List.append_ne_nil_of_left_ne_nil y.2 x.1)⟩ :
+          (List.append_ne_nil_of_left_ne_nil y.property x.val)⟩ :
         LaverWord) =
-      ⟨(u ++ y.1) ++ x.1, List.append_ne_nil_of_right_ne_nil (u ++ y.1) x.2⟩ :=
-      Subtype.ext (List.append_assoc u y.1 x.1).symm
-    change dist (fTilde ⟨u ++ (y.1 ++ x.1), _⟩ : ℝ) (limVal u : ℝ) < ε / 2 at hx1
+      ⟨(u ++ y.val) ++ x.val, List.append_ne_nil_of_right_ne_nil (u ++ y.val) x.property⟩ :=
+      Subtype.ext (List.append_assoc u y.val x.val).symm
+    change dist (fTilde ⟨u ++ (y.val ++ x.val), _⟩ : ℝ) (limVal u : ℝ) < ε / 2 at hx1
     rw [heq] at hx1
-    let wxy : LaverWord := ⟨(u ++ y.1) ++ x.1, List.append_ne_nil_of_right_ne_nil (u ++ y.1) x.2⟩
-    calc dist (limVal (u ++ y.1) : ℝ) (limVal u : ℝ)
-        ≤ dist (limVal (u ++ y.1) : ℝ) (fTilde wxy : ℝ) +
+    let wxy : LaverWord :=
+        ⟨(u ++ y.val) ++ x.val, List.append_ne_nil_of_right_ne_nil (u ++ y.val) x.property⟩
+    calc dist (limVal (u ++ y.val) : ℝ) (limVal u : ℝ)
+        ≤ dist (limVal (u ++ y.val) : ℝ) (fTilde wxy : ℝ) +
           dist (fTilde wxy : ℝ) (limVal u : ℝ) := dist_triangle _ _ _
-      _ = dist (fTilde wxy : ℝ) (limVal (u ++ y.1) : ℝ) +
-          dist (fTilde wxy : ℝ) (limVal u : ℝ) := by rw [dist_comm (limVal (u ++ y.1) : ℝ)]
+      _ = dist (fTilde wxy : ℝ) (limVal (u ++ y.val) : ℝ) +
+          dist (fTilde wxy : ℝ) (limVal u : ℝ) := by rw [dist_comm (limVal (u ++ y.val) : ℝ)]
       _ < ε / 2 + ε / 2 := add_lt_add hx2 hx1
       _ = ε := add_halves ε
   have hnext : ∀ ws : List LaverSymWord, ∃ w : LaverSymWord,
       isVarWord w ∧
       ∀ a ∈ Finset.powerset (Finset.range (ws.length + 1)),
         ∀ u ∈ laverPrefixes ws,
-          dist (fTilde ⟨u ++ (substWord a w).1,
-            List.append_ne_nil_of_right_ne_nil u (substWord a w).2⟩ : ℝ) (limVal u : ℝ) <
+          dist (fTilde ⟨u ++ (substWord a w).val,
+            List.append_ne_nil_of_right_ne_nil u (substWord a w).property⟩ : ℝ) (limVal u : ℝ) <
             (1 / 2 : ℝ) ^ ws.length ∧
-          dist (limVal (u ++ (substWord a w).1) : ℝ) (limVal u : ℝ) <
+          dist (limVal (u ++ (substWord a w).val) : ℝ) (limVal u : ℝ) <
             (1 / 2 : ℝ) ^ ws.length := by
     intro ws
     have hpow_pos : (0 : ℝ) < (1 / 2 : ℝ) ^ ws.length := by positivity
     let B : Set LaverWord :=
       ⋂ u ∈ laverPrefixes ws,
         ({x : LaverWord |
-          dist (fTilde ⟨u ++ x.1, List.append_ne_nil_of_right_ne_nil u x.2⟩ : ℝ)
+          dist (fTilde ⟨u ++ x.val, List.append_ne_nil_of_right_ne_nil u x.property⟩ : ℝ)
             (limVal u : ℝ) < (1 / 2 : ℝ) ^ ws.length} ∩
-         {y : LaverWord | dist (limVal (u ++ y.1) : ℝ) (limVal u : ℝ) <
+         {y : LaverWord | dist (limVal (u ++ y.val) : ℝ) (limVal u : ℝ) <
             (1 / 2 : ℝ) ^ ws.length})
     have hB : B ∈ E := (Filter.biInter_finset_mem (laverPrefixes ws)).mpr fun u _ ↦
       E.inter_sets (hmem_fTilde u _ hpow_pos) (hmem_limVal u _ hpow_pos)
@@ -603,7 +604,7 @@ theorem laver_uniform_convergence (f : ℕ → (ℕ → (ℕ → Bool)) → unit
     induction r with
     | zero => simp [laverUSeq, wsSeq, laverPrefixes]
     | succ r ih =>
-      change laverUSeq w z r ++ (substWord (laverASeq z r) (w r)).1 ∈
+      change laverUSeq w z r ++ (substWord (laverASeq z r) (w r)).val ∈
         laverPrefixes (w r :: wsSeq r)
       simp only [laverPrefixes, Finset.mem_biUnion, Finset.mem_image]
       refine ⟨laverUSeq w z r, ih, laverASeq z r, ?_, rfl⟩
@@ -636,8 +637,8 @@ theorem laver_uniform_convergence (f : ℕ → (ℕ → (ℕ → Bool)) → unit
     have hcauchy : CauchySeq (fun r ↦ (limVal (laverUSeq w z r) : ℝ)) :=
       cauchySeq_of_le_geometric_two hstep
     obtain ⟨cR, hcR⟩ := cauchySeq_tendsto_of_complete hcauchy
-    have hc0 : 0 ≤ cR := ge_of_tendsto' hcR fun r ↦ (limVal (laverUSeq w z r)).2.1
-    have hc1 : cR ≤ 1 := le_of_tendsto' hcR fun r ↦ (limVal (laverUSeq w z r)).2.2
+    have hc0 : 0 ≤ cR := ge_of_tendsto' hcR fun r ↦ (limVal (laverUSeq w z r)).property.1
+    have hc1 : cR ≤ 1 := le_of_tendsto' hcR fun r ↦ (limVal (laverUSeq w z r)).property.2
     refine ⟨⟨cR, hc0, hc1⟩, hcR, fun r ↦ ?_⟩
     have hle := dist_le_of_le_geometric_two_of_tendsto hstep hcR r
     calc dist (limVal (laverUSeq w z r) : ℝ) cR
@@ -711,7 +712,7 @@ theorem laver_uniform_convergence (f : ℕ → (ℕ → (ℕ → Bool)) → unit
     refine hunif.continuous (Filter.Eventually.of_forall fun k ↦ ?_).frequently
     have hΦ : Continuous (fun z : ℕ → (ℕ → Bool) ↦ fun m ↦ laverEmb w m (z m)) :=
       continuous_pi fun m ↦ (continuous_laverEmb w m).comp (continuous_apply m)
-    exact continuous_subtype_val.comp ((hf (N.enum k)).comp hΦ)
+    exact continuous_subtypeVal.comp ((hf (N.enum k)).comp hΦ)
   exact ⟨N, laverEmb w, g, fun m ↦ ⟨continuous_laverEmb w m, injective_laverEmb w hw_var m⟩,
     hg_cont, hunif⟩
 

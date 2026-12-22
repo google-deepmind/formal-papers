@@ -56,6 +56,12 @@ triangles in `EuclideanSpace ℝ (Fin 2)` built on `PaperLib.Geometry.Polygon.Pi
   `Polygon.intDet2_witness_doubleTriangle`,
   `Polygon.ncard_latticePoints_frontier_witness_doubleTriangle`,
   `Polygon.not_isPrimitiveVec_edges_witness_doubleTriangle`.
+
+## References
+
+* Jonathan Sakunkoo, Annabella Sakunkoo, Dana Paquin, *Collinear Interior Lattice Points in
+  Triangles Satisfying $B(T)\in\{4,5\}$*, arXiv:2608.00889 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

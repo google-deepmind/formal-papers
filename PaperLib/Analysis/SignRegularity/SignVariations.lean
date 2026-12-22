@@ -3,7 +3,7 @@ module
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.Order.LiminfLimsup
 public import Mathlib.Topology.Instances.Real.Lemmas
-public import TauCeti.Data.List.SignVariations
+public import TauCeti.Data.List.SignVariations.Basic
 
 import Mathlib.Algebra.BigOperators.Fin
 
@@ -114,13 +114,13 @@ nonzero `x : Fin n → R` with first nonzero index `i₀`, or `0` if `x = 0`. -/
 def firstStrongSign {n : ℕ} (x : Fin n → R) : SignType :=
   if h : (Finset.univ.filter fun i : Fin n ↦ x i ≠ 0).Nonempty then
     let i₀ := (Finset.univ.filter fun i : Fin n ↦ x i ≠ 0).min' h
-    (-1 : SignType) ^ i₀.1 * SignType.sign (x i₀)
+    (-1 : SignType) ^ i₀.val * SignType.sign (x i₀)
   else 0
 theorem firstStrongSign_def {n : ℕ} (x : Fin n → R) :
     firstStrongSign x =
       if h : (Finset.univ.filter fun i : Fin n ↦ x i ≠ 0).Nonempty then
         let i₀ := (Finset.univ.filter fun i : Fin n ↦ x i ≠ 0).min' h
-        (-1 : SignType) ^ i₀.1 * SignType.sign (x i₀)
+        (-1 : SignType) ^ i₀.val * SignType.sign (x i₀)
       else 0 := rfl
 
 /-- The unique terminal sign `(-1) ^ (n - 1 - i₁) * sign (x i₁)` of every `S⁺`-maximizing sign
@@ -128,13 +128,13 @@ completion of nonzero `x : Fin n → R` with last nonzero index `i₁`, or `0` i
 def lastStrongSign {n : ℕ} (x : Fin n → R) : SignType :=
   if h : (Finset.univ.filter fun i : Fin n ↦ x i ≠ 0).Nonempty then
     let i₁ := (Finset.univ.filter fun i : Fin n ↦ x i ≠ 0).max' h
-    (-1 : SignType) ^ (n - 1 - i₁.1) * SignType.sign (x i₁)
+    (-1 : SignType) ^ (n - 1 - i₁.val) * SignType.sign (x i₁)
   else 0
 theorem lastStrongSign_def {n : ℕ} (x : Fin n → R) :
     lastStrongSign x =
       if h : (Finset.univ.filter fun i : Fin n ↦ x i ≠ 0).Nonempty then
         let i₁ := (Finset.univ.filter fun i : Fin n ↦ x i ≠ 0).max' h
-        (-1 : SignType) ^ (n - 1 - i₁.1) * SignType.sign (x i₁)
+        (-1 : SignType) ^ (n - 1 - i₁.val) * SignType.sign (x i₁)
       else 0 := rfl
 
 end Defs
@@ -180,20 +180,20 @@ private lemma pos_of_ne_zero_fn {n : ℕ} {α : Type*} [Zero α] {x : Fin n → 
   · exact hn
 
 private lemma ofFn_take {n : ℕ} {α : Type*} (x : Fin n → α) (m : ℕ) (hm : m ≤ n) :
-    (List.ofFn x).take m = List.ofFn (fun i : Fin m ↦ x ⟨i.1, Nat.lt_of_lt_of_le i.2 hm⟩) :=
+    (List.ofFn x).take m = List.ofFn (fun i : Fin m ↦ x ⟨i.val, Nat.lt_of_lt_of_le i.isLt hm⟩) :=
   List.ext_getElem (by simp [hm]) fun _ _ _ ↦ by simp
 private lemma ofFn_drop {n : ℕ} {α : Type*} (x : Fin n → α) (m : ℕ) (hm : m ≤ n) :
-    (List.ofFn x).drop m = List.ofFn (fun j : Fin (n - m) ↦ x ⟨m + j.1, by omega⟩) :=
+    (List.ofFn x).drop m = List.ofFn (fun j : Fin (n - m) ↦ x ⟨m + j.val, by omega⟩) :=
   List.ext_getElem (by simp) fun _ _ _ ↦ by simp
 private lemma ofFn_drop_at {n : ℕ} {α : Type*} (x : Fin n → α) (i : Fin n) :
-    (List.ofFn x).drop i.1 = x i :: (List.ofFn x).drop (i.1 + 1) := by
+    (List.ofFn x).drop i.val = x i :: (List.ofFn x).drop (i.val + 1) := by
   rw [List.drop_eq_getElem_cons (by simp)]; simp
 private lemma ofFn_take_succ {n : ℕ} {α : Type*} (x : Fin n → α) (i : Fin n) :
-    (List.ofFn x).take (i.1 + 1) = (List.ofFn x).take i.1 ++ [x i] := by
+    (List.ofFn x).take (i.val + 1) = (List.ofFn x).take i.val ++ [x i] := by
   rw [List.take_succ_eq_append_getElem (by simp)]; simp
 private lemma ofFn_split_at {n : ℕ} {α : Type*} (x : Fin n → α) (i : Fin n) :
-    List.ofFn x = (List.ofFn x).take i.1 ++ x i :: (List.ofFn x).drop (i.1 + 1) := by
-  conv_lhs => rw [← List.take_append_drop i.1 (List.ofFn x)]
+    List.ofFn x = (List.ofFn x).take i.val ++ x i :: (List.ofFn x).drop (i.val + 1) := by
+  conv_lhs => rw [← List.take_append_drop i.val (List.ofFn x)]
   rw [ofFn_drop_at]
 private lemma ofFn_rev {n : ℕ} {α : Type*} (x : Fin n → α) :
     List.ofFn (x ∘ Fin.rev) = (List.ofFn x).reverse :=
@@ -328,10 +328,11 @@ private lemma firstNonzeroSign_eq_sign_min' {n : ℕ} {R : Type*} [Zero R] [Line
   let S := Finset.univ.filter fun i : Fin n ↦ x i ≠ 0; let i₀ := S.min' h
   have hi₀_ne : x i₀ ≠ 0 := (Finset.mem_filter.mp (Finset.min'_mem S h)).2
   rw [firstNonzeroSign_def, ofFn_split_at x i₀, List.firstSign_append]
-  have hpre : List.firstSign ((List.ofFn x).take i₀.1) = 0 := by
-    rw [ofFn_take x i₀.1 i₀.2.le, List.firstSign_eq_zero_iff]
+  have hpre : List.firstSign ((List.ofFn x).take i₀.val) = 0 := by
+    rw [ofFn_take x i₀.val i₀.isLt.le, List.firstSign_eq_zero_iff]
     intro a ha; obtain ⟨j, rfl⟩ := List.mem_ofFn.mp ha
-    by_contra hj; exact Nat.not_le_of_lt j.2 (Finset.min'_le S ⟨j.1, Nat.lt_trans j.2 i₀.2⟩
+    by_contra hj; exact Nat.not_le_of_lt j.isLt (Finset.min'_le S ⟨j.val,
+      Nat.lt_trans j.isLt i₀.isLt⟩
       (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hj⟩))
   rw [ite_eq_left hpre, List.firstSign_cons_of_ne_zero _ hi₀_ne]
 private lemma firstNonzeroSign_unitsInt {n : ℕ} (hn : 0 < n) (s : Fin n → ℤˣ) :
@@ -340,17 +341,17 @@ private lemma firstNonzeroSign_unitsInt {n : ℕ} (hn : 0 < n) (s : Fin n → �
   rw [firstNonzeroSign_def, List.ofFn_succ,
     List.firstSign_cons_of_ne_zero _ (unitsInt_coe_ne_zero _)]; rfl
 private lemma weakSignChanges_alt_unitsInt (r : ℕ) (θ : ℤˣ) :
-    weakSignChanges (fun j : Fin (r + 1) ↦ ((θ * (-1 : ℤˣ) ^ j.1 : ℤˣ) : ℤ)) = r := by
+    weakSignChanges (fun j : Fin (r + 1) ↦ ((θ * (-1 : ℤˣ) ^ j.val : ℤˣ) : ℤ)) = r := by
   induction r generalizing θ with
   | zero => rw [weakSignChanges_def, List.ofFn_succ, List.ofFn_zero, List.signVariations_singleton]
   | succ r ih =>
     rw [weakSignChanges_def, List.ofFn_succ, List.signVariations_cons]
-    have htail : (fun i : Fin (r + 1) ↦ ((θ * (-1 : ℤˣ) ^ i.succ.1 : ℤˣ) : ℤ)) =
-        fun i : Fin (r + 1) ↦ (((-θ) * (-1 : ℤˣ) ^ i.1 : ℤˣ) : ℤ) := by
+    have htail : (fun i : Fin (r + 1) ↦ ((θ * (-1 : ℤˣ) ^ i.succ.val : ℤˣ) : ℤ)) =
+        fun i : Fin (r + 1) ↦ (((-θ) * (-1 : ℤˣ) ^ i.val : ℤˣ) : ℤ) := by
       ext i; simp only [Fin.val_succ, pow_succ, Units.val_mul, Units.val_neg, Units.val_one]; ring
     rw [htail, ← firstNonzeroSign_def, firstNonzeroSign_unitsInt (Nat.succ_pos r)]
-    have hmul : SignType.sign ((θ * (-1 : ℤˣ) ^ (0 : Fin (r + 2)).1 : ℤˣ) : ℤ) *
-        SignType.sign (((-θ) * (-1 : ℤˣ) ^ (⟨0, Nat.succ_pos r⟩ : Fin (r + 1)).1 : ℤˣ) : ℤ) =
+    have hmul : SignType.sign ((θ * (-1 : ℤˣ) ^ (0 : Fin (r + 2)).val : ℤˣ) : ℤ) *
+        SignType.sign (((-θ) * (-1 : ℤˣ) ^ (⟨0, Nat.succ_pos r⟩ : Fin (r + 1)).val : ℤˣ) : ℤ) =
           -1 := by
       simp only [Fin.val_zero, pow_zero, mul_one, Units.val_neg, Left.sign_neg]
       exact signType_mul_neg_self (sign_unitsInt_ne_zero θ)
@@ -488,7 +489,7 @@ theorem card_zero_le_strongSignChanges {n : ℕ} (x : Fin n → R) :
       by_cases hy : y = 0
       · have hx0 : x 0 ≠ 0 := fun h0 ↦ hx (funext <| Fin.cases h0 fun j ↦ congr_fun hy j)
         let u₀ := unitsIntOfSign (SignType.sign (x 0))
-        have hs : IsSignCompletion x (fun i : Fin (n + 1) ↦ u₀ * (-1 : ℤˣ) ^ i.1) :=
+        have hs : IsSignCompletion x (fun i : Fin (n + 1) ↦ u₀ * (-1 : ℤˣ) ^ i.val) :=
           Fin.cases (fun _ ↦ by simpa [u₀] using (sign_unitsIntOfSign (sign_ne_zero.mpr hx0)).symm)
             (fun j hj ↦ absurd (congr_fun hy j) hj)
         have hle := weakSignChanges_le_strongSignChanges_of_isSignCompletion hx hs
@@ -564,7 +565,7 @@ theorem card_zero_le_strongSignChanges {n : ℕ} (x : Fin n → R) :
       (Finset.le_min' S' hS' (Fin.rev (S.max' hS)) fun i hi ↦ Fin.rev_le_rev.mp <| by
         simpa [Fin.rev_rev] using Finset.le_max' S (Fin.rev i)
           (Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hi).2⟩))
-    change (-1 : SignType) ^ (S'.min' hS').1 * SignType.sign ((x ∘ Fin.rev) (S'.min' hS')) = _
+    change (-1 : SignType) ^ (S'.min' hS').val * SignType.sign ((x ∘ Fin.rev) (S'.min' hS')) = _
     rw [hmin, Function.comp_apply, Fin.rev_rev, Fin.val_rev]
     congr 2; rw [Nat.add_comm, ← Nat.sub_sub]
   · rw [dite_eq_right (mt hiff.mp hS), dite_eq_right hS]
@@ -588,62 +589,66 @@ theorem sign_zero_eq_firstStrongSign_of_strongSignChanges {n : ℕ} (hn : 0 < n)
   let i₀ : Fin n := S.min' hS
   have hi₀_ne : x i₀ ≠ 0 := (Finset.mem_filter.mp (Finset.min'_mem S hS)).2
   rw [firstStrongSign_def, dite_eq_left hS]
-  change SignType.sign (s ⟨0, hn⟩ : ℤ) = (-1 : SignType) ^ i₀.1 * SignType.sign (x i₀)
-  let s' : Fin n → ℤˣ := fun i ↦ if i.1 < i₀.1 then s i₀ * (-1 : ℤˣ) ^ (i₀.1 - i.1) else s i
+  change SignType.sign (s ⟨0, hn⟩ : ℤ) = (-1 : SignType) ^ i₀.val * SignType.sign (x i₀)
+  let s' : Fin n → ℤˣ := fun i ↦ if i.val < i₀.val then s i₀ * (-1 : ℤˣ) ^ (i₀.val - i.val) else s i
   have hs' : IsSignCompletion x s' := fun i hi ↦ by
-    by_cases hlt : i.1 < i₀.1
+    by_cases hlt : i.val < i₀.val
     · exact absurd (Finset.min'_le S i (Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩))
         (Nat.not_le_of_lt hlt)
     · simp only [s', ite_eq_right hlt]; exact hs i hi
   have hsplit : ∀ (t : Fin n → ℤˣ),
       weakSignChanges (fun i ↦ (t i : ℤ)) =
-        List.signVariations ((List.ofFn fun i ↦ (t i : ℤ)).take (i₀.1 + 1)) +
-          List.signVariations ((List.ofFn fun i ↦ (t i : ℤ)).drop i₀.1) := fun t ↦ by
+        List.signVariations ((List.ofFn fun i ↦ (t i : ℤ)).take (i₀.val + 1)) +
+          List.signVariations ((List.ofFn fun i ↦ (t i : ℤ)).drop i₀.val) := fun t ↦ by
     rw [weakSignChanges_def, ofFn_take_succ (fun i ↦ (t i : ℤ)) i₀,
       ofFn_drop_at (fun i ↦ (t i : ℤ)) i₀]
     conv_lhs => rw [ofFn_split_at (fun i ↦ (t i : ℤ)) i₀]
     exact List.signVariations_append_cons_of_ne_zero _ _ (unitsInt_coe_ne_zero (t i₀))
-  have hs'_pre : List.signVariations ((List.ofFn fun i ↦ (s' i : ℤ)).take (i₀.1 + 1)) = i₀.1 := by
-    rw [ofFn_take _ (i₀.1 + 1) i₀.2, ← weakSignChanges_def]
+  have hs'_pre : List.signVariations ((List.ofFn fun i ↦ (s' i : ℤ)).take (i₀.val + 1)) =
+    i₀.val := by
+    rw [ofFn_take _ (i₀.val + 1) i₀.isLt, ← weakSignChanges_def]
     have hsq : ∀ k : ℕ, (-1 : ℤˣ) ^ k * (-1 : ℤˣ) ^ k = 1 := fun k ↦ by rw [← mul_pow]; norm_num
-    have hfun : (fun j : Fin (i₀.1 + 1) ↦ (s' ⟨j.1, Nat.lt_of_lt_of_le j.2 i₀.2⟩ : ℤ)) =
-        fun j : Fin (i₀.1 + 1) ↦ (((s i₀ * (-1 : ℤˣ) ^ i₀.1) * (-1 : ℤˣ) ^ j.1 : ℤˣ) : ℤ) := by
+    have hfun : (fun j : Fin (i₀.val + 1) ↦ (s' ⟨j.val, Nat.lt_of_lt_of_le j.isLt i₀.isLt⟩ : ℤ)) =
+        fun j : Fin (i₀.val +
+          1) ↦ (((s i₀ * (-1 : ℤˣ) ^ i₀.val) * (-1 : ℤˣ) ^ j.val : ℤˣ) : ℤ) := by
       ext j; simp only [s']; split_ifs with hlt
       · rw [mul_assoc]; congr 2
-        calc (-1 : ℤˣ) ^ (i₀.1 - j.1)
-            = (-1 : ℤˣ) ^ (i₀.1 - j.1 + j.1) * (-1 : ℤˣ) ^ j.1 := by
+        calc (-1 : ℤˣ) ^ (i₀.val - j.val)
+            = (-1 : ℤˣ) ^ (i₀.val - j.val + j.val) * (-1 : ℤˣ) ^ j.val := by
               rw [pow_add, mul_assoc, hsq, mul_one]
-          _ = (-1 : ℤˣ) ^ i₀.1 * (-1 : ℤˣ) ^ j.1 := by rw [Nat.sub_add_cancel hlt.le]
-      · have hj : j.1 = i₀.1 := by omega
-        rw [show (⟨j.1, Nat.lt_of_lt_of_le j.2 i₀.2⟩ : Fin n) = i₀ from Fin.ext hj, hj,
+          _ = (-1 : ℤˣ) ^ i₀.val * (-1 : ℤˣ) ^ j.val := by rw [Nat.sub_add_cancel hlt.le]
+      · have hj : j.val = i₀.val := by omega
+        rw [show (⟨j.val, Nat.lt_of_lt_of_le j.isLt i₀.isLt⟩ : Fin n) = i₀ from Fin.ext hj, hj,
           mul_assoc, hsq, mul_one]
     rw [hfun, weakSignChanges_alt_unitsInt]
-  have hs'_suf : (List.ofFn fun i ↦ (s' i : ℤ)).drop i₀.1 =
-      (List.ofFn fun i ↦ (s i : ℤ)).drop i₀.1 :=
+  have hs'_suf : (List.ofFn fun i ↦ (s' i : ℤ)).drop i₀.val =
+      (List.ofFn fun i ↦ (s i : ℤ)).drop i₀.val :=
     List.ext_getElem (by simp) fun r _ _ ↦ by
       simp only [List.getElem_drop, List.getElem_ofFn, s',
-        ite_eq_right (show ¬ (i₀.1 + r < i₀.1) by omega)]
-  let lpre := (List.ofFn fun i ↦ (s i : ℤ)).take (i₀.1 + 1)
+        ite_eq_right (show ¬ (i₀.val + r < i₀.val) by omega)]
+  let lpre := (List.ofFn fun i ↦ (s i : ℤ)).take (i₀.val + 1)
   have hle_max := hmax ▸ weakSignChanges_le_strongSignChanges_of_isSignCompletion hx hs'
   rw [hsplit s', hsplit s, hs'_pre, hs'_suf] at hle_max
-  change i₀.1 + _ ≤ List.signVariations lpre + _ at hle_max
-  have hlen : lpre.length = i₀.1 + 1 := by simp [lpre]
+  change i₀.val + _ ≤ List.signVariations lpre + _ at hle_max
+  have hlen : lpre.length = i₀.val + 1 := by simp [lpre]
   have hle_i0 := list_signVariations_le_length_sub_one lpre; rw [hlen] at hle_i0
   have hpar := list_lastSign_eq_pow_mul_firstSign lpre
-  rw [show List.signVariations lpre = i₀.1 by omega,
-    show lpre = List.ofFn fun j : Fin (i₀.1 + 1) ↦ (s ⟨j.1, Nat.lt_of_lt_of_le j.2 i₀.2⟩ : ℤ) from
-      ofFn_take _ (i₀.1 + 1) i₀.2,
+  rw [show List.signVariations lpre = i₀.val by omega,
+    show lpre = List.ofFn fun j : Fin (i₀.val +
+      1) ↦ (s ⟨j.val, Nat.lt_of_lt_of_le j.isLt i₀.isLt⟩ : ℤ) from
+      ofFn_take _ (i₀.val + 1) i₀.isLt,
     ← firstNonzeroSign_def, firstNonzeroSign_unitsInt (Nat.succ_pos _) _,
     ← lastNonzeroSign_def, ← firstNonzeroSign_rev,
-    show ((fun j : Fin (i₀.1 + 1) ↦ (s ⟨j.1, Nat.lt_of_lt_of_le j.2 i₀.2⟩ : ℤ)) ∘ Fin.rev) =
-      fun j ↦ (s ⟨(Fin.rev j).1, Nat.lt_of_lt_of_le (Fin.rev j).2 i₀.2⟩ : ℤ) from rfl,
+    show ((fun j : Fin (i₀.val +
+      1) ↦ (s ⟨j.val, Nat.lt_of_lt_of_le j.isLt i₀.isLt⟩ : ℤ)) ∘ Fin.rev) =
+      fun j ↦ (s ⟨(Fin.rev j).val, Nat.lt_of_lt_of_le (Fin.rev j).isLt i₀.isLt⟩ : ℤ) from rfl,
     firstNonzeroSign_unitsInt (Nat.succ_pos _)
-      (fun j : Fin (i₀.1 + 1) ↦ s ⟨(Fin.rev j).1, Nat.lt_of_lt_of_le (Fin.rev j).2 i₀.2⟩),
-    show (⟨(Fin.rev (⟨0, Nat.succ_pos i₀.1⟩ : Fin (i₀.1 + 1))).1,
-      Nat.lt_of_lt_of_le (Fin.rev _).2 i₀.2⟩ : Fin n) = i₀ from Fin.ext (by simp),
+      (fun j : Fin (i₀.val + 1) ↦ s ⟨(Fin.rev j).val, Nat.lt_of_lt_of_le (Fin.rev j).isLt i₀.isLt⟩),
+    show (⟨(Fin.rev (⟨0, Nat.succ_pos i₀.val⟩ : Fin (i₀.val + 1))).val,
+      Nat.lt_of_lt_of_le (Fin.rev _).isLt i₀.isLt⟩ : Fin n) = i₀ from Fin.ext (by simp),
     ← hs i₀ hi₀_ne] at hpar
   conv_lhs => rw [← one_mul (SignType.sign (s ⟨0, hn⟩ : ℤ)),
-    ← signType_neg_one_pow_mul_self i₀.1, mul_assoc, ← hpar]
+    ← signType_neg_one_pow_mul_self i₀.val, mul_assoc, ← hpar]
 
 /-- Every `S⁺`-maximizing sign completion of a nonzero vector `x : Fin n → R` ends with
 `lastStrongSign x`. -/
@@ -666,7 +671,7 @@ theorem firstStrongSign_eq_sign_zero_of_ne_zero {n : ℕ} (hn : 0 < n) {x : Fin 
   have hmem : (⟨0, hn⟩ : Fin n) ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_univ _, h0⟩
   have hS : S.Nonempty := ⟨⟨0, hn⟩, hmem⟩
   rw [firstStrongSign_def, dite_eq_left hS]
-  change (-1 : SignType) ^ (S.min' hS).1 * SignType.sign (x (S.min' hS)) = _
+  change (-1 : SignType) ^ (S.min' hS).val * SignType.sign (x (S.min' hS)) = _
   rw [show S.min' hS = ⟨0, hn⟩ from le_antisymm (Finset.min'_le S _ hmem) (Nat.zero_le _)]; simp
 
 /-- If the last entry of `x` is nonzero, then `lastStrongSign x = SignType.sign (x (n - 1))`. -/
@@ -726,11 +731,11 @@ theorem lastStrongSign_eq_pow_mul_firstStrongSign {n : ℕ} (x : Fin n → R) :
 theorem sign_eq_firstNonzeroSign_of_weakSignChanges_eq_zero {n : ℕ} {x : Fin n → R}
     (h0 : weakSignChanges x = 0) {i : Fin n} (hi : x i ≠ 0) :
     SignType.sign (x i) = firstNonzeroSign x := by
-  have hv : List.signVariations ((List.ofFn x).take i.1 ++ [x i]) = 0 := by
+  have hv : List.signVariations ((List.ofFn x).take i.val ++ [x i]) = 0 := by
     have := List.signVariations_append_cons_of_ne_zero
-      ((List.ofFn x).take i.1) ((List.ofFn x).drop (i.1 + 1)) hi
+      ((List.ofFn x).take i.val) ((List.ofFn x).drop (i.val + 1)) hi
     rw [← ofFn_split_at x i] at this; change weakSignChanges x = _ at this; omega
-  have hpar := list_lastSign_eq_pow_mul_firstSign ((List.ofFn x).take i.1 ++ [x i])
+  have hpar := list_lastSign_eq_pow_mul_firstSign ((List.ofFn x).take i.val ++ [x i])
   rw [hv, pow_zero, one_mul, List.lastSign_append, List.lastSign_singleton,
     ite_eq_right (sign_ne_zero.mpr hi)] at hpar
   rw [hpar, firstNonzeroSign_def]
@@ -1059,10 +1064,10 @@ private lemma mul_alt_pos_of_sign_eq {θ : ℤˣ} {k : ℕ} {a : R}
     sign_unitsInt_mul_self, signType_neg_one_pow_mul_self, one_mul]
 private lemma weakSignChanges_comp_of_alt_pos {n r : ℕ} {x : Fin n → R}
     {idx : Fin (r + 1) → Fin n} {θ : ℤˣ}
-    (hpos : ∀ j : Fin (r + 1), 0 < (θ : R) * (-1 : R) ^ j.1 * x (idx j)) :
+    (hpos : ∀ j : Fin (r + 1), 0 < (θ : R) * (-1 : R) ^ j.val * x (idx j)) :
     weakSignChanges (x ∘ idx) = r := by
   refine (?_ : weakSignChanges (x ∘ idx) =
-      weakSignChanges (fun j : Fin (r + 1) ↦ ((θ * (-1 : ℤˣ) ^ j.1 : ℤˣ) : ℤ))).trans
+      weakSignChanges (fun j : Fin (r + 1) ↦ ((θ * (-1 : ℤˣ) ^ j.val : ℤˣ) : ℤ))).trans
     (weakSignChanges_alt_unitsInt r θ)
   rw [weakSignChanges_def, weakSignChanges_def]; refine List.signVariations_congr ?_
   simp only [List.map_ofFn]; congr 1; ext j; simp only [Function.comp_apply]
@@ -1070,9 +1075,9 @@ private lemma weakSignChanges_comp_of_alt_pos {n r : ℕ} {x : Fin n → R}
     sign_pow, Units.val_neg, Units.val_one, Left.sign_neg, sign_one]
 private lemma isSignCompletion_comp_of_alt_nonneg {n r : ℕ} {x : Fin n → R}
     {idx : Fin (r + 1) → Fin n} {θ : ℤˣ}
-    (hnn : ∀ j : Fin (r + 1), 0 ≤ (θ : R) * (-1 : R) ^ j.1 * x (idx j)) :
-    IsSignCompletion (x ∘ idx) (fun j : Fin (r + 1) ↦ θ * (-1 : ℤˣ) ^ j.1) := fun j hj ↦ by
-  have hne : (θ : R) * (-1 : R) ^ j.1 * x (idx j) ≠ 0 :=
+    (hnn : ∀ j : Fin (r + 1), 0 ≤ (θ : R) * (-1 : R) ^ j.val * x (idx j)) :
+    IsSignCompletion (x ∘ idx) (fun j : Fin (r + 1) ↦ θ * (-1 : ℤˣ) ^ j.val) := fun j hj ↦ by
+  have hne : (θ : R) * (-1 : R) ^ j.val * x (idx j) ≠ 0 :=
     mul_ne_zero (mul_ne_zero (by exact_mod_cast unitsInt_coe_ne_zero θ)
       (pow_ne_zero _ (by norm_num))) hj
   rw [Function.comp_apply, sign_eq_of_mul_alt_pos (lt_of_le_of_ne (hnn j) hne.symm),
@@ -1088,9 +1093,9 @@ theorem exists_signBlockPartition {n : ℕ} {x : Fin n → R} (hx : x ≠ 0) :
       SignType.sign (σ : ℤ) = firstNonzeroSign x ∧
         StrictMono s ∧ s 0 = 0 ∧ s (Fin.last (r + 1)) = n ∧
         (∀ b : Fin (r + 1), ∀ k : Fin n,
-          s b.castSucc ≤ k.1 → k.1 < s b.succ → 0 ≤ (σ : R) * (-1 : R) ^ b.1 * x k) ∧
+          s b.castSucc ≤ k.val → k.val < s b.succ → 0 ≤ (σ : R) * (-1 : R) ^ b.val * x k) ∧
         (∀ b : Fin (r + 1), ∃ k : Fin n,
-          s b.castSucc ≤ k.1 ∧ k.1 < s b.succ ∧ x k ≠ 0) := by
+          s b.castSucc ≤ k.val ∧ k.val < s b.succ ∧ x k ≠ 0) := by
   dsimp only; generalize hr : weakSignChanges x = r
   induction r generalizing n with
   | zero =>
@@ -1106,7 +1111,7 @@ theorem exists_signBlockPartition {n : ℕ} {x : Fin n → R} (hx : x ≠ 0) :
       · rw [hxk, mul_zero]
       · simpa using (mul_alt_pos_of_sign_eq (k := 0) (θ := σ)
           (by simpa [hσ] using sign_eq_firstNonzeroSign_of_weakSignChanges_eq_zero hr hxk)).le
-    · intro b; fin_cases b; exact ⟨k₀, Nat.zero_le _, k₀.2, hk₀⟩
+    · intro b; fin_cases b; exact ⟨k₀, Nat.zero_le _, k₀.isLt, hk₀⟩
   | succ r ih =>
     let u := firstNonzeroSign x
     have hu : u ≠ 0 := (firstNonzeroSign_ne_zero_iff x).mpr hx
@@ -1134,19 +1139,20 @@ theorem exists_signBlockPartition {n : ℕ} {x : Fin n → R} (hx : x ≠ 0) :
     have hi₀_lt_m : i₀ < m := lt_of_le_of_ne
       (Finset.min'_le S m (Finset.mem_filter.mpr ⟨Finset.mem_univ m, hm_ne⟩))
       fun heq ↦ hu (SignType.self_eq_neg_iff.mp (hi₀_sign.symm.trans (heq ▸ hm_sign)))
-    let x₁ : Fin m.1 → R := fun i ↦ x ⟨i.1, Nat.lt_trans i.2 m.2⟩
-    let x₂ : Fin (n - m.1) → R := fun j ↦ x ⟨m.1 + j.1, by omega⟩
-    have hx₁_sign : ∀ i : Fin m.1, x₁ i ≠ 0 → SignType.sign (x₁ i) = u := fun i hi ↦
-      hne_neg (sign_ne_zero.mpr hi) hu fun h ↦ Nat.not_le_of_lt i.2 <|
-        Finset.min'_le T ⟨i.1, Nat.lt_trans i.2 m.2⟩ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩)
+    let x₁ : Fin m.val → R := fun i ↦ x ⟨i.val, Nat.lt_trans i.isLt m.isLt⟩
+    let x₂ : Fin (n - m.val) → R := fun j ↦ x ⟨m.val + j.val, by omega⟩
+    have hx₁_sign : ∀ i : Fin m.val, x₁ i ≠ 0 → SignType.sign (x₁ i) = u := fun i hi ↦
+      hne_neg (sign_ne_zero.mpr hi) hu fun h ↦ Nat.not_le_of_lt i.isLt <|
+        Finset.min'_le T ⟨i.val,
+          Nat.lt_trans i.isLt m.isLt⟩ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩)
     have hx₁_var : weakSignChanges x₁ = 0 := list_signVariations_eq_zero_of_forall_sign fun _ ha ↦
       let ⟨i, hi⟩ := List.mem_ofFn.mp ha; hi ▸ hx₁_sign i
     have hx₁_last : lastNonzeroSign x₁ = u := by
       rw [lastNonzeroSign_eq_pow_mul_firstNonzeroSign, hx₁_var, pow_zero, one_mul,
         ← sign_eq_firstNonzeroSign_of_weakSignChanges_eq_zero hx₁_var
-          (show x₁ ⟨i₀.1, hi₀_lt_m⟩ ≠ 0 from hi₀_ne)]; exact hi₀_sign
+          (show x₁ ⟨i₀.val, hi₀_lt_m⟩ ≠ 0 from hi₀_ne)]; exact hi₀_sign
     have hx₂_first : firstNonzeroSign x₂ = -u := by
-      rw [firstNonzeroSign_def, ← ofFn_drop x m.1 m.2.le, ofFn_drop_at x m,
+      rw [firstNonzeroSign_def, ← ofFn_drop x m.val m.isLt.le, ofFn_drop_at x m,
         List.firstSign_cons_of_ne_zero _ hm_ne, hm_sign]
     have hx₂_ne : x₂ ≠ 0 :=
       (firstNonzeroSign_ne_zero_iff x₂).mp (hx₂_first ▸ SignType.neg_eq_zero_iff.not.mpr hu)
@@ -1154,46 +1160,47 @@ theorem exists_signBlockPartition {n : ℕ} {x : Fin n → R} (hx : x ≠ 0) :
       have hv : weakSignChanges x = weakSignChanges x₁ +
           (if lastNonzeroSign x₁ * firstNonzeroSign x₂ = -1 then 1 else 0) +
             weakSignChanges x₂ := by
-        rw [weakSignChanges_def, ← List.take_append_drop m.1 (List.ofFn x),
-          ofFn_take x m.1 m.2.le, ofFn_drop x m.1 m.2.le, List.signVariations_append]; rfl
+        rw [weakSignChanges_def, ← List.take_append_drop m.val (List.ofFn x),
+          ofFn_take x m.val m.isLt.le, ofFn_drop x m.val m.isLt.le, List.signVariations_append]; rfl
       rw [hr, hx₁_var, hx₁_last, hx₂_first, ite_eq_left (signType_mul_neg_self hu)] at hv; omega
     obtain ⟨σ₂, s₂, hσ₂, hs₂_mono, hs₂_0, hs₂_last, hs₂_sign, hs₂_nz⟩ := ih hx₂_ne hx₂_var
     have hσ₂_eq : σ₂ = -σ :=
       (sign_unitsInt_eq_iff σ₂ (-σ)).mp (by rw [hσ₂, hx₂_first, ← hσ, Units.val_neg, Left.sign_neg])
-    let s : Fin (r + 3) → ℕ := Fin.cons 0 (fun b ↦ m.1 + s₂ b)
+    let s : Fin (r + 3) → ℕ := Fin.cons 0 (fun b ↦ m.val + s₂ b)
     have hs_mono : StrictMono s := fun a b ↦ by
       refine Fin.cases ?_ (fun a' ↦ ?_) a
       · refine Fin.cases (fun h ↦ absurd h (lt_irrefl _)) (fun b' _ ↦ ?_) b
         simp only [s, Fin.cons_zero, Fin.cons_succ]
-        have : 0 < m.1 := Nat.lt_of_le_of_lt (Nat.zero_le _) hi₀_lt_m; omega
+        have : 0 < m.val := Nat.lt_of_le_of_lt (Nat.zero_le _) hi₀_lt_m; omega
       · refine Fin.cases (fun h ↦ absurd h (Fin.not_lt_zero _)) (fun b' h ↦ ?_) b
         simp only [s, Fin.cons_succ]
-        exact Nat.add_lt_add_left (hs₂_mono (Fin.succ_lt_succ_iff.mp h)) m.1
-    refine ⟨σ, s, hσ, hs_mono, rfl, by change m.1 + s₂ (Fin.last (r + 1)) = n; rw [hs₂_last]; omega,
+        exact Nat.add_lt_add_left (hs₂_mono (Fin.succ_lt_succ_iff.mp h)) m.val
+    refine ⟨σ, s, hσ, hs_mono, rfl, (by
+        change m.val + s₂ (Fin.last (r + 1)) = n; rw [hs₂_last]; omega),
       fun b k hk1 hk2 ↦ ?_, fun b ↦ ?_⟩
     · refine Fin.cases (fun _ hk2 ↦ ?_) (fun b' hk1 hk2 ↦ ?_) b hk1 hk2
-      · have hklt : k.1 < m.1 := by
-          change k.1 < s (Fin.succ 0) at hk2; simpa [s, hs₂_0] using hk2
+      · have hklt : k.val < m.val := by
+          change k.val < s (Fin.succ 0) at hk2; simpa [s, hs₂_0] using hk2
         simp only [Fin.val_zero, pow_zero, mul_one]; by_cases hxk : x k = 0
         · rw [hxk, mul_zero]
         · simpa using (mul_alt_pos_of_sign_eq (k := 0) (θ := σ)
-            (by simpa [hσ] using hx₁_sign ⟨k.1, hklt⟩ hxk)).le
-      · have h1 : m.1 + s₂ b'.castSucc ≤ k.1 := by simpa [s] using hk1
-        have h2 : k.1 < m.1 + s₂ b'.succ := by simpa [s] using hk2
-        have hb := hs₂_sign b' ⟨k.1 - m.1, by omega⟩ (by simp; omega) (by simp; omega)
-        have hx2j : x₂ ⟨k.1 - m.1, by omega⟩ = x k := by
+            (by simpa [hσ] using hx₁_sign ⟨k.val, hklt⟩ hxk)).le
+      · have h1 : m.val + s₂ b'.castSucc ≤ k.val := by simpa [s] using hk1
+        have h2 : k.val < m.val + s₂ b'.succ := by simpa [s] using hk2
+        have hb := hs₂_sign b' ⟨k.val - m.val, by omega⟩ (by simp; omega) (by simp; omega)
+        have hx2j : x₂ ⟨k.val - m.val, by omega⟩ = x k := by
           simp only [x₂]; congr 1; ext; dsimp only; omega
         rw [hx2j, hσ₂_eq] at hb
-        have hcoe : (((-σ : ℤˣ) : ℤ) : R) * (-1 : R) ^ b'.1 * x k =
-            ((σ : ℤ) : R) * (-1 : R) ^ b'.succ.1 * x k := by
+        have hcoe : (((-σ : ℤˣ) : ℤ) : R) * (-1 : R) ^ b'.val * x k =
+            ((σ : ℤ) : R) * (-1 : R) ^ b'.succ.val * x k := by
           simp only [Units.val_neg, Int.cast_neg, Fin.val_succ, pow_succ, neg_mul, mul_neg, mul_one]
         rwa [hcoe] at hb
     · refine Fin.cases ?_ (fun b' ↦ ?_) b
       · exact ⟨i₀, Nat.zero_le _, by
-          change i₀.1 < s (Fin.succ 0); simpa [s, hs₂_0] using hi₀_lt_m, hi₀_ne⟩
+          change i₀.val < s (Fin.succ 0); simpa [s, hs₂_0] using hi₀_lt_m, hi₀_ne⟩
       · obtain ⟨j, hj1, hj2, hjn⟩ := hs₂_nz b'
-        exact ⟨⟨m.1 + j.1, by omega⟩, by change m.1 + s₂ b'.castSucc ≤ m.1 + j.1; omega,
-          by change m.1 + j.1 < m.1 + s₂ b'.succ; omega, hjn⟩
+        exact ⟨⟨m.val + j.val, by omega⟩, by change m.val + s₂ b'.castSucc ≤ m.val + j.val; omega,
+          by change m.val + j.val < m.val + s₂ b'.succ; omega, hjn⟩
 
 /-- Alternating subsequence characterization of `weakSignChanges`: for `x ≠ 0`,
 `r ≤ weakSignChanges x` iff there exist `r + 1` strictly increasing indices on which `x`
@@ -1201,7 +1208,7 @@ strictly alternates in sign. -/
 theorem le_weakSignChanges_iff_exists_strictMono {n : ℕ} {x : Fin n → R} (hx : x ≠ 0) (r : ℕ) :
     r ≤ weakSignChanges x ↔
       ∃ (idx : Fin (r + 1) → Fin n) (θ : ℤˣ),
-        StrictMono idx ∧ ∀ j : Fin (r + 1), 0 < (θ : R) * (-1 : R) ^ j.1 * x (idx j) := by
+        StrictMono idx ∧ ∀ j : Fin (r + 1), 0 < (θ : R) * (-1 : R) ^ j.val * x (idx j) := by
   constructor
   · intro hr
     obtain ⟨σ, s, _, hs_mono, _, _, hs_sign, hs_nz⟩ := exists_signBlockPartition hx
@@ -1209,7 +1216,7 @@ theorem le_weakSignChanges_iff_exists_strictMono {n : ℕ} {x : Fin n → R} (hx
     let emb : Fin (r + 1) → Fin (weakSignChanges x + 1) := Fin.castLE (Nat.add_le_add_right hr 1)
     refine ⟨fun j ↦ f (emb j), σ, fun a b hab ↦
       Nat.lt_of_lt_of_le (hf2 (emb a))
-        ((hs_mono.monotone (show a.1 + 1 ≤ b.1 from hab)).trans (hf1 (emb b))), fun j ↦ ?_⟩
+        ((hs_mono.monotone (show a.val + 1 ≤ b.val from hab)).trans (hf1 (emb b))), fun j ↦ ?_⟩
     exact lt_of_le_of_ne (hs_sign (emb j) (f (emb j)) (hf1 (emb j)) (hf2 (emb j)))
       (mul_ne_zero (mul_ne_zero (by exact_mod_cast unitsInt_coe_ne_zero σ)
         (pow_ne_zero _ (by norm_num))) (hfnz (emb j))).symm
@@ -1220,7 +1227,7 @@ theorem le_weakSignChanges_iff_exists_strictMono {n : ℕ} {x : Fin n → R} (hx
 `weakSignChanges x`, then its initial sign `θ` equals `firstNonzeroSign x`. -/
 theorem sign_eq_firstNonzeroSign_of_weakSignChanges_eq {n r : ℕ} {x : Fin n → R}
     (hr : weakSignChanges x = r) {idx : Fin (r + 1) → Fin n} (hidx : StrictMono idx) {θ : ℤˣ}
-    (hsign : ∀ j : Fin (r + 1), 0 < (θ : R) * (-1 : R) ^ j.1 * x (idx j)) :
+    (hsign : ∀ j : Fin (r + 1), 0 < (θ : R) * (-1 : R) ^ j.val * x (idx j)) :
     SignType.sign (θ : ℤ) = firstNonzeroSign x := by
   have h0_sign : SignType.sign (x (idx 0)) = SignType.sign (θ : ℤ) := by
     simpa using sign_eq_of_mul_alt_pos (hsign 0)
@@ -1236,7 +1243,7 @@ weakly alternates in sign. -/
 theorem le_strongSignChanges_iff_exists_strictMono {n : ℕ} {x : Fin n → R} (hx : x ≠ 0) (r : ℕ) :
     r ≤ strongSignChanges x ↔
       ∃ (idx : Fin (r + 1) → Fin n) (θ : ℤˣ),
-        StrictMono idx ∧ ∀ j : Fin (r + 1), 0 ≤ (θ : R) * (-1 : R) ^ j.1 * x (idx j) := by
+        StrictMono idx ∧ ∀ j : Fin (r + 1), 0 ≤ (θ : R) * (-1 : R) ^ j.val * x (idx j) := by
   constructor
   · intro hr; obtain ⟨s, hs, hmax⟩ := exists_isSignCompletion_strongSignChanges hx
     have hs_ne : (fun i : Fin n ↦ (s i : ℤ)) ≠ 0 := fun h0 ↦
@@ -1258,7 +1265,7 @@ theorem le_strongSignChanges_iff_exists_strictMono {n : ℕ} {x : Fin n → R} (
 `strongSignChanges x`, then its initial sign `θ` equals `firstStrongSign x`. -/
 theorem sign_eq_firstStrongSign_of_strongSignChanges_eq {n r : ℕ} {x : Fin n → R} (hx : x ≠ 0)
     (hr : strongSignChanges x = r) {idx : Fin (r + 1) → Fin n} (hidx : StrictMono idx) {θ : ℤˣ}
-    (hsign : ∀ j : Fin (r + 1), 0 ≤ (θ : R) * (-1 : R) ^ j.1 * x (idx j)) :
+    (hsign : ∀ j : Fin (r + 1), 0 ≤ (θ : R) * (-1 : R) ^ j.val * x (idx j)) :
     SignType.sign (θ : ℤ) = firstStrongSign x := by
   have hn : 0 < n := pos_of_ne_zero_fn hx
   obtain ⟨s, hs, hsf⟩ := extendSignCompletion hidx.injective
@@ -1422,7 +1429,7 @@ theorem signVariations_witness_one_zero_one_zero :
       List.signVariations_cons_zero_cons,
       List.signVariations_cons_cons_of_ne_zero _ (by norm_num) (by norm_num),
       List.signVariations_cons_zero_cons, List.signVariations_singleton]; simp
-  let s : Fin 4 → ℤˣ := fun i ↦ (-1 : ℤˣ) ^ i.1
+  let s : Fin 4 → ℤˣ := fun i ↦ (-1 : ℤˣ) ^ i.val
   have hs : IsSignCompletion x s := fun i hi ↦ by fin_cases i <;> simp [x, s] at hi ⊢
   have hval : weakSignChanges (fun i : Fin 4 ↦ (s i : ℤ)) = 3 := by
     simpa [s] using weakSignChanges_alt_unitsInt 3 1
@@ -1444,7 +1451,7 @@ theorem signVariations_witness_zero_one_zero :
     rw [weakSignChanges_def, show List.ofFn x = [(0 : ℝ), 1, 0] by simp [x, List.ofFn_succ],
       List.signVariations_zero_cons, List.signVariations_cons_zero_cons,
       List.signVariations_singleton]
-  let s : Fin 3 → ℤˣ := fun i ↦ (-1 : ℤˣ) * (-1 : ℤˣ) ^ i.1
+  let s : Fin 3 → ℤˣ := fun i ↦ (-1 : ℤˣ) * (-1 : ℤˣ) ^ i.val
   have hs : IsSignCompletion x s := fun i hi ↦ by fin_cases i <;> simp [x, s] at hi ⊢
   have hval : weakSignChanges (fun i : Fin 3 ↦ (s i : ℤ)) = 2 := weakSignChanges_alt_unitsInt 2 (-1)
   have hstrong : strongSignChanges x = 2 := le_antisymm (strongSignChanges_le_sub_one_of_ne_zero hx)

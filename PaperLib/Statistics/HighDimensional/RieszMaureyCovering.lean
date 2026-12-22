@@ -411,7 +411,7 @@ theorem rademacher_expect_sup'_sq_le {ι : Type*} {m : ℕ}
     simp only [p, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
     exact mul_inv_cancel₀ (Nat.cast_ne_zero.mpr Fintype.card_ne_zero)
   let Y : Fin A.card → (Fin m → ℤˣ) → ℝ :=
-    fun j ε ↦ ∑ i : Fin m, ((ε i : ℤ) : ℝ) * c (e j).1 i
+    fun j ε ↦ ∑ i : Fin m, ((ε i : ℤ) : ℝ) * c (e j).val i
   have hmgf : ∀ j : Fin A.card, ∀ t : ℝ,
       ∑ ε : Fin m → ℤˣ, p ε * Real.exp (t * Y j ε) ≤ Real.exp (t ^ 2 * σsq / 2) := by
     intro j t
@@ -419,8 +419,8 @@ theorem rademacher_expect_sup'_sq_le {ι : Type*} {m : ℕ}
         𝔼 ε : Fin m → ℤˣ, Real.exp (t * Y j ε) := by
       rw [Finset.expect_eq_sum_div_card, Finset.card_univ, div_eq_inv_mul, Finset.mul_sum]
     rw [heq]
-    refine (rademacher_mgf_le (c (e j).1) t).trans (Real.exp_le_exp.mpr ?_)
-    have hv := hvar (e j).1 (e j).2
+    refine (rademacher_mgf_le (c (e j).val) t).trans (Real.exp_le_exp.mpr ?_)
+    have hv := hvar (e j).val (e j).property
     nlinarith [sq_nonneg t]
   have hmain := sum_mul_topS_sq_le (m := A.card) (s := 1) Nat.one_pos hcard_pos hp_nn hp_sum
     hσ hmgf
@@ -441,12 +441,12 @@ theorem rademacher_expect_sup'_sq_le {ι : Type*} {m : ℕ}
         simp
       have hle := Finset.le_sup' (f := fun S : Finset (Fin A.card) ↦ ∑ i ∈ S, Y i ε ^ 2) hmem
       refine le_trans ?_ hle
-      have hej : (e j).1 = a := by simp [j]
+      have hej : (e j).val = a := by simp [j]
       simp [Y, hej]
     · refine Finset.sup'_le _ _ fun S hS ↦ ?_
       obtain ⟨j, rfl⟩ := Finset.card_eq_one.mp (Finset.mem_powersetCard.mp hS).2
       have hle := Finset.le_sup'
-        (f := fun a ↦ (∑ i : Fin m, ((ε i : ℤ) : ℝ) * c a i) ^ 2) (e j).2
+        (f := fun a ↦ (∑ i : Fin m, ((ε i : ℤ) : ℝ) * c a i) ^ 2) (e j).property
       refine le_trans ?_ hle
       simp [Y]
   rw [heq_lhs]

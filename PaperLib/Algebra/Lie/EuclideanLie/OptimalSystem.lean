@@ -96,6 +96,8 @@ system `{rotGen ℝ, p0 ℝ}` for `PaperLib.LieAlgebra.Euclidean (Fin 2) ℝ`:
 * J. Patera, P. Winternitz, and H. J. Zassenhaus, *Continuous subgroups of the fundamental groups
   of physics. I. General method and the Poincaré group*, Journal of Mathematical Physics **16**
   (1975), no. 8, 1597–1614. DOI: 10.1063/1.522729.
+* Yadollah AryaNejad, Nishteman Zandi, *2D viscoelastic equation from the perspective of Lie
+  groups*, arXiv:2110.06849 (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -121,89 +123,90 @@ section OrthEquiv
 variable {ι R : Type*} [CommRing R] [Fintype ι] [DecidableEq ι]
 
 private theorem inv_val_eq_transpose (Q : Matrix.specialOrthogonalGroup ι R) :
-    (Q⁻¹ : Matrix.specialOrthogonalGroup ι R).1 = Q.1ᵀ := by
-  have hmul : Q.1 * (Q⁻¹ : Matrix.specialOrthogonalGroup ι R).1 = 1 :=
+    (Q⁻¹ : Matrix.specialOrthogonalGroup ι R).val = Q.valᵀ := by
+  have hmul : Q.val * (Q⁻¹ : Matrix.specialOrthogonalGroup ι R).val = 1 :=
     congrArg Subtype.val (mul_inv_cancel Q)
-  have hQTQ : Q.1ᵀ * Q.1 = 1 := Q.2.1.1
+  have hQTQ : Q.valᵀ * Q.val = 1 := Q.property.1.1
   calc
-    (Q⁻¹ : Matrix.specialOrthogonalGroup ι R).1
-        = 1 * (Q⁻¹ : Matrix.specialOrthogonalGroup ι R).1 := (Matrix.one_mul _).symm
-    _ = (Q.1ᵀ * Q.1) * (Q⁻¹ : Matrix.specialOrthogonalGroup ι R).1 := by rw [hQTQ]
-    _ = Q.1ᵀ * (Q.1 * (Q⁻¹ : Matrix.specialOrthogonalGroup ι R).1) := Matrix.mul_assoc _ _ _
-    _ = Q.1ᵀ := by rw [hmul, Matrix.mul_one]
+    (Q⁻¹ : Matrix.specialOrthogonalGroup ι R).val
+        = 1 * (Q⁻¹ : Matrix.specialOrthogonalGroup ι R).val := (Matrix.one_mul _).symm
+    _ = (Q.valᵀ * Q.val) * (Q⁻¹ : Matrix.specialOrthogonalGroup ι R).val := by rw [hQTQ]
+    _ = Q.valᵀ * (Q.val * (Q⁻¹ : Matrix.specialOrthogonalGroup ι R).val) := Matrix.mul_assoc _ _ _
+    _ = Q.valᵀ := by rw [hmul, Matrix.mul_one]
 
 /-- Functorial Lie algebra automorphism of `Euclidean ι R` induced by
 `Q ∈ Matrix.specialOrthogonalGroup ι R`, acting by `(v, A) ↦ (Q v, Q A Qᵀ)`. -/
 def orthEquiv (Q : Matrix.specialOrthogonalGroup ι R) :
     Euclidean ι R ≃ₗ⁅R⁆ Euclidean ι R where
-  toFun x := ⟨Q.1 *ᵥ x.left, ⟨Q.1 * x.right.1 * Q.1ᵀ, by
-    have hA := (Orthogonal.mem_so ι R x.right.1).mp x.right.2
+  toFun x := ⟨Q.val *ᵥ x.left, ⟨Q.val * x.right.val * Q.valᵀ, by
+    have hA := (Orthogonal.mem_so ι R x.right.val).mp x.right.property
     rw [Orthogonal.mem_so, Matrix.transpose_mul, Matrix.transpose_mul,
       Matrix.transpose_transpose, hA, Matrix.neg_mul, Matrix.mul_neg, Matrix.mul_assoc]⟩⟩
-  invFun x := ⟨Q.1ᵀ *ᵥ x.left, ⟨Q.1ᵀ * x.right.1 * Q.1, by
-    have hA := (Orthogonal.mem_so ι R x.right.1).mp x.right.2
+  invFun x := ⟨Q.valᵀ *ᵥ x.left, ⟨Q.valᵀ * x.right.val * Q.val, by
+    have hA := (Orthogonal.mem_so ι R x.right.val).mp x.right.property
     rw [Orthogonal.mem_so, Matrix.transpose_mul, Matrix.transpose_mul,
       Matrix.transpose_transpose, hA, Matrix.neg_mul, Matrix.mul_neg, Matrix.mul_assoc]⟩⟩
   left_inv x := by
-    have hQTQ : Q.1ᵀ * Q.1 = 1 := Q.2.1.1
+    have hQTQ : Q.valᵀ * Q.val = 1 := Q.property.1.1
     ext1
     · simp [Matrix.mulVec_mulVec, hQTQ]
     · apply Subtype.ext
-      change Q.1ᵀ * (Q.1 * x.right.1 * Q.1ᵀ) * Q.1 = x.right.1
+      change Q.valᵀ * (Q.val * x.right.val * Q.valᵀ) * Q.val = x.right.val
       simp only [Matrix.mul_assoc]
-      rw [← Matrix.mul_assoc Q.1ᵀ, hQTQ, Matrix.one_mul, Matrix.mul_one]
+      rw [← Matrix.mul_assoc Q.valᵀ, hQTQ, Matrix.one_mul, Matrix.mul_one]
   right_inv x := by
-    have hQQT : Q.1 * Q.1ᵀ = 1 := Q.2.1.2
+    have hQQT : Q.val * Q.valᵀ = 1 := Q.property.1.2
     ext1
     · simp [Matrix.mulVec_mulVec, hQQT]
     · apply Subtype.ext
-      change Q.1 * (Q.1ᵀ * x.right.1 * Q.1) * Q.1ᵀ = x.right.1
+      change Q.val * (Q.valᵀ * x.right.val * Q.val) * Q.valᵀ = x.right.val
       simp only [Matrix.mul_assoc]
-      rw [← Matrix.mul_assoc Q.1, hQQT, Matrix.one_mul, Matrix.mul_one]
+      rw [← Matrix.mul_assoc Q.val, hQQT, Matrix.one_mul, Matrix.mul_one]
   map_add' x y := by
     ext1
     · simp [Matrix.mulVec_add]
     · apply Subtype.ext
-      change Q.1 * (x.right.1 + y.right.1) * Q.1ᵀ =
-        Q.1 * x.right.1 * Q.1ᵀ + Q.1 * y.right.1 * Q.1ᵀ
+      change Q.val * (x.right.val + y.right.val) * Q.valᵀ =
+        Q.val * x.right.val * Q.valᵀ + Q.val * y.right.val * Q.valᵀ
       simp only [Matrix.mul_add, Matrix.add_mul]
   map_smul' c x := by
     ext1
     · simp [Matrix.mulVec_smul]
     · apply Subtype.ext
-      change Q.1 * (c • x.right.1) * Q.1ᵀ = c • (Q.1 * x.right.1 * Q.1ᵀ)
+      change Q.val * (c • x.right.val) * Q.valᵀ = c • (Q.val * x.right.val * Q.valᵀ)
       simp only [Matrix.mul_smul, Matrix.smul_mul]
   map_lie' {x y} := by
-    have hQTQ : Q.1ᵀ * Q.1 = 1 := Q.2.1.1
+    have hQTQ : Q.valᵀ * Q.val = 1 := Q.property.1.1
     have hterm (A : Orthogonal.so ι R) (v : ι → R) :
-        (Q.1 * A.1 * Q.1ᵀ) *ᵥ (Q.1 *ᵥ v) = Q.1 *ᵥ (A.1 *ᵥ v) := by
+        (Q.val * A.val * Q.valᵀ) *ᵥ (Q.val *ᵥ v) = Q.val *ᵥ (A.val *ᵥ v) := by
       calc
-        (Q.1 * A.1 * Q.1ᵀ) *ᵥ (Q.1 *ᵥ v)
-            = (Q.1 * A.1) *ᵥ ((Q.1ᵀ * Q.1) *ᵥ v) := by
+        (Q.val * A.val * Q.valᵀ) *ᵥ (Q.val *ᵥ v)
+            = (Q.val * A.val) *ᵥ ((Q.valᵀ * Q.val) *ᵥ v) := by
               simp only [Matrix.mulVec_mulVec, Matrix.mul_assoc]
-        _ = Q.1 *ᵥ (A.1 *ᵥ v) := by rw [hQTQ, Matrix.one_mulVec, Matrix.mulVec_mulVec]
+        _ = Q.val *ᵥ (A.val *ᵥ v) := by rw [hQTQ, Matrix.one_mulVec, Matrix.mulVec_mulVec]
     have hmul (A B : Orthogonal.so ι R) :
-        (Q.1 * A.1 * Q.1ᵀ) * (Q.1 * B.1 * Q.1ᵀ) = Q.1 * (A.1 * B.1) * Q.1ᵀ := by
+        (Q.val * A.val * Q.valᵀ) * (Q.val * B.val * Q.valᵀ) = Q.val * (A.val * B.val) * Q.valᵀ := by
       calc
-        (Q.1 * A.1 * Q.1ᵀ) * (Q.1 * B.1 * Q.1ᵀ)
-            = Q.1 * A.1 * (Q.1ᵀ * Q.1) * B.1 * Q.1ᵀ := by simp only [Matrix.mul_assoc]
-        _ = Q.1 * (A.1 * B.1) * Q.1ᵀ := by rw [hQTQ, Matrix.mul_one]; simp only [Matrix.mul_assoc]
+        (Q.val * A.val * Q.valᵀ) * (Q.val * B.val * Q.valᵀ)
+            = Q.val * A.val * (Q.valᵀ * Q.val) * B.val * Q.valᵀ := by simp only [Matrix.mul_assoc]
+        _ = Q.val * (A.val * B.val) * Q.valᵀ := by
+          rw [hQTQ, Matrix.mul_one]; simp only [Matrix.mul_assoc]
     ext1
     · dsimp only
       rw [bracket_eq, bracket_eq, Matrix.mulVec_sub, hterm x.right y.left, hterm y.right x.left]
     · apply Subtype.ext
-      change Q.1 * (x.right.1 * y.right.1 - y.right.1 * x.right.1) * Q.1ᵀ =
-        (Q.1 * x.right.1 * Q.1ᵀ) * (Q.1 * y.right.1 * Q.1ᵀ) -
-          (Q.1 * y.right.1 * Q.1ᵀ) * (Q.1 * x.right.1 * Q.1ᵀ)
+      change Q.val * (x.right.val * y.right.val - y.right.val * x.right.val) * Q.valᵀ =
+        (Q.val * x.right.val * Q.valᵀ) * (Q.val * y.right.val * Q.valᵀ) -
+          (Q.val * y.right.val * Q.valᵀ) * (Q.val * x.right.val * Q.valᵀ)
       rw [hmul x.right y.right, hmul y.right x.right, Matrix.mul_sub, Matrix.sub_mul]
 
 @[simp, grind =]
 theorem orthEquiv_left (Q : Matrix.specialOrthogonalGroup ι R) (x : Euclidean ι R) :
-    (orthEquiv Q x).left = Q.1 *ᵥ x.left := by rfl
+    (orthEquiv Q x).left = Q.val *ᵥ x.left := by rfl
 
 @[simp, grind =]
 theorem orthEquiv_right (Q : Matrix.specialOrthogonalGroup ι R) (x : Euclidean ι R) :
-    ((orthEquiv Q x).right : Matrix ι ι R) = Q.1 * x.right.1 * Q.1ᵀ := by rfl
+    ((orthEquiv Q x).right : Matrix ι ι R) = Q.val * x.right.val * Q.valᵀ := by rfl
 
 @[simp, grind =]
 theorem orthEquiv_one :
@@ -217,9 +220,9 @@ theorem orthEquiv_symm (Q : Matrix.specialOrthogonalGroup ι R) :
   apply LieEquiv.ext; intro x; ext1
   · exact congrArg (· *ᵥ x.left) hinv.symm
   · apply Subtype.ext
-    change Q.1ᵀ * x.right.1 * Q.1 =
-      (Q⁻¹ : Matrix.specialOrthogonalGroup ι R).1 * x.right.1 *
-        ((Q⁻¹ : Matrix.specialOrthogonalGroup ι R).1)ᵀ
+    change Q.valᵀ * x.right.val * Q.val =
+      (Q⁻¹ : Matrix.specialOrthogonalGroup ι R).val * x.right.val *
+        ((Q⁻¹ : Matrix.specialOrthogonalGroup ι R).val)ᵀ
     rw [hinv, Matrix.transpose_transpose]
 
 @[simp, grind =]
@@ -231,7 +234,7 @@ theorem orthEquiv_mul (Q₁ Q₂ : Matrix.specialOrthogonalGroup ι R) :
 
 @[simp]
 theorem orthEquiv_inl (Q : Matrix.specialOrthogonalGroup ι R) (v : ι → R) :
-    orthEquiv Q (inl ι R v) = inl ι R (Q.1 *ᵥ v) := by
+    orthEquiv Q (inl ι R v) = inl ι R (Q.val *ᵥ v) := by
   ext1 <;> [simp; exact Subtype.ext (by simp)]
 
 end OrthEquiv
@@ -246,7 +249,7 @@ theorem sq_ad_inl_eq_zero (v : ι → R) :
   ext1 y
   rw [sq, mul_apply_eq_comp, _root_.LieAlgebra.ad_apply, _root_.LieAlgebra.ad_apply,
     LinearMap.zero_apply]
-  have h1 : ⁅inl ι R v, y⁆ = inl ι R (-(y.right.1 *ᵥ v)) := by
+  have h1 : ⁅inl ι R v, y⁆ = inl ι R (-(y.right.val *ᵥ v)) := by
     rw [bracket_eq]; ext1 <;> simp
   rw [h1, lie_inl_inl]
 
@@ -276,7 +279,7 @@ theorem expAdInl_apply (v : ι → R) (x : Euclidean ι R) :
 
 @[simp, grind =]
 theorem expAdInl_left (v : ι → R) (x : Euclidean ι R) :
-    (expAdInl v x).left = x.left - x.right.1 *ᵥ v := by
+    (expAdInl v x).left = x.left - x.right.val *ᵥ v := by
   rw [expAdInl_apply]
   simp [pi_lie_eq_zero, sub_eq_add_neg]
 
@@ -303,9 +306,9 @@ theorem expAdInl_trans (u v : ι → R) :
   · simp
 
 /-- Semidirect commutation relation between `orthEquiv Q` and `expAdInl v`:
-`(orthEquiv Q).trans (expAdInl v) = (expAdInl (Q.1ᵀ *ᵥ v)).trans (orthEquiv Q)`. -/
+`(orthEquiv Q).trans (expAdInl v) = (expAdInl (Q.valᵀ *ᵥ v)).trans (orthEquiv Q)`. -/
 theorem orthEquiv_trans_expAdInl (Q : Matrix.specialOrthogonalGroup ι R) (v : ι → R) :
-    (orthEquiv Q).trans (expAdInl v) = (expAdInl (Q.1ᵀ *ᵥ v)).trans (orthEquiv Q) := by
+    (orthEquiv Q).trans (expAdInl v) = (expAdInl (Q.valᵀ *ᵥ v)).trans (orthEquiv Q) := by
   apply LieEquiv.ext; intro x; ext1
   · simp only [LieEquiv.trans_apply, expAdInl_left, orthEquiv_left, orthEquiv_right,
       Matrix.mulVec_sub]
@@ -318,7 +321,7 @@ theorem expAdInl_apply_inl (v w : ι → R) :
   ext1 <;> simp
 
 theorem expAdInl_apply_inr (v : ι → R) (A : Orthogonal.so ι R) :
-    expAdInl v (inr ι R A) = inr ι R A - inl ι R (A.1 *ᵥ v) := by
+    expAdInl v (inr ι R A) = inr ι R A - inl ι R (A.val *ᵥ v) := by
   ext1 <;> simp
 
 end RatAlgebra
@@ -337,7 +340,7 @@ def jMat : Orthogonal.so (Fin 2) R :=
   ⟨Matrix.of ![![0, 1], ![-1, 0]], by
     rw [Orthogonal.mem_so]; ext i j; fin_cases i <;> fin_cases j <;> simp⟩
 
-@[simp, grind =] theorem jMat_val : (jMat R).1 = Matrix.of ![![0, 1], ![-1, 0]] := by rfl
+@[simp, grind =] theorem jMat_val : (jMat R).val = Matrix.of ![![0, 1], ![-1, 0]] := by rfl
 
 /-- Standard first translation generator $p_0 = (e_0, 0) \in \mathfrak{iso}_2(R)$. -/
 def p0 : Euclidean (Fin 2) R := inl (Fin 2) R ![1, 0]
@@ -408,35 +411,36 @@ theorem translationIdeal_le_derivedSeries_one_fin_two :
   exact Submodule.add_mem _ (Submodule.smul_mem _ _ hp0) (Submodule.smul_mem _ _ hp1)
 
 private theorem diag_bracket_so_fin_two_eq_zero (A B : Orthogonal.so (Fin 2) R) :
-    ⁅A, B⁆.1 0 0 = 0 ∧ ⁅A, B⁆.1 1 1 = 0 := by
-  have hA := (Orthogonal.mem_so (Fin 2) R A.1).mp A.2
-  have hB := (Orthogonal.mem_so (Fin 2) R B.1).mp B.2
-  have hA10 : A.1 1 0 = -A.1 0 1 := by simpa using congrFun (congrFun hA 0) 1
-  have hB10 : B.1 1 0 = -B.1 0 1 := by simpa using congrFun (congrFun hB 0) 1
-  have hA01 : A.1 0 1 = -A.1 1 0 := by simpa using congrFun (congrFun hA 1) 0
-  have hB01 : B.1 0 1 = -B.1 1 0 := by simpa using congrFun (congrFun hB 1) 0
+    ⁅A, B⁆.val 0 0 = 0 ∧ ⁅A, B⁆.val 1 1 = 0 := by
+  have hA := (Orthogonal.mem_so (Fin 2) R A.val).mp A.property
+  have hB := (Orthogonal.mem_so (Fin 2) R B.val).mp B.property
+  have hA10 : A.val 1 0 = -A.val 0 1 := by simpa using congrFun (congrFun hA 0) 1
+  have hB10 : B.val 1 0 = -B.val 0 1 := by simpa using congrFun (congrFun hB 0) 1
+  have hA01 : A.val 0 1 = -A.val 1 0 := by simpa using congrFun (congrFun hA 1) 0
+  have hB01 : B.val 0 1 = -B.val 1 0 := by simpa using congrFun (congrFun hB 1) 0
   constructor
-  · change (A.1 * B.1 - B.1 * A.1) 0 0 = 0
+  · change (A.val * B.val - B.val * A.val) 0 0 = 0
     simp only [Matrix.sub_apply, Matrix.mul_apply, Fin.sum_univ_two, hA10, hB10]
     ring
-  · change (A.1 * B.1 - B.1 * A.1) 1 1 = 0
+  · change (A.val * B.val - B.val * A.val) 1 1 = 0
     simp only [Matrix.sub_apply, Matrix.mul_apply, Fin.sum_univ_two, hA01, hB01]
     ring
 
 private theorem derivedSeries_one_so_fin_two_smul_jMat
     (z : _root_.LieAlgebra.derivedSeries R (Orthogonal.so (Fin 2) R) 1) :
-    z.1 = z.1.1 0 1 • jMat R := by
-  have hz : z.1 ∈ (_root_.LieAlgebra.derivedSeries R (Orthogonal.so (Fin 2) R) 1 : Submodule R _) :=
-    z.2
+    z.val = z.val.val 0 1 • jMat R := by
+  have hz : z.val ∈
+      (_root_.LieAlgebra.derivedSeries R (Orthogonal.so (Fin 2) R) 1 : Submodule R _) :=
+    z.property
   rw [coe_derivedSeries_one_eq] at hz
-  have hdiag : z.1.1 0 0 = 0 ∧ z.1.1 1 1 = 0 := by
+  have hdiag : z.val.val 0 0 = 0 ∧ z.val.val 1 1 = 0 := by
     refine Submodule.span_induction ?_ ⟨rfl, rfl⟩
       (fun u v _ _ hu hv ↦ ⟨by simp [hu.1, hv.1], by simp [hu.2, hv.2]⟩)
       (fun c u _ hu ↦ ⟨by simp [hu.1], by simp [hu.2]⟩) hz
     rintro - ⟨A, B, rfl⟩
     exact diag_bracket_so_fin_two_eq_zero R A B
-  have hzT := (Orthogonal.mem_so (Fin 2) R z.1.1).mp z.1.2
-  have hz10 : z.1.1 1 0 = -z.1.1 0 1 := by simpa using congrFun (congrFun hzT 0) 1
+  have hzT := (Orthogonal.mem_so (Fin 2) R z.val.val).mp z.val.property
+  have hz10 : z.val.val 1 0 = -z.val.val 0 1 := by simpa using congrFun (congrFun hzT 0) 1
   apply Subtype.ext; ext i j; fin_cases i <;> fin_cases j
   · simpa using hdiag.1
   · simp
@@ -460,9 +464,9 @@ theorem derivedSeries_three_fin_two_eq_bot :
         LieIdeal.mem_map hu
       rwa [LieIdeal.derivedSeries_map_eq 1 (projRot_surjective (ι := Fin 2) (R := R)),
         projRot_apply] at hm
-    have hx' : x.right = x.right.1 0 1 • jMat R :=
+    have hx' : x.right = x.right.val 0 1 • jMat R :=
       derivedSeries_one_so_fin_two_smul_jMat R ⟨x.right, hmap x hx⟩
-    have hy' : y.right = y.right.1 0 1 • jMat R :=
+    have hy' : y.right = y.right.val 0 1 • jMat R :=
       derivedSeries_one_so_fin_two_smul_jMat R ⟨y.right, hmap y hy⟩
     rw [hx', hy', smul_lie, lie_smul, lie_self, smul_zero, smul_zero]
   rw [eq_bot_iff, derivedSeries_def, derivedSeriesOfIdeal_succ, ← derivedSeries_def]
@@ -490,9 +494,9 @@ theorem center_fin_two_eq_bot :
   have hp1 : ⁅p1 R, x⁆ = 0 := hx (p1 R)
   have hrot : ⁅rotGen R, x⁆ = 0 := hx (rotGen R)
   rw [bracket_eq] at hp0 hp1 hrot
-  have hr0 : x.right.1 *ᵥ ![1, 0] = 0 := by
+  have hr0 : x.right.val *ᵥ ![1, 0] = 0 := by
     simpa [pi_lie_eq_zero, neg_eq_zero] using congrArg SemiDirectSum.left hp0
-  have hr1 : x.right.1 *ᵥ ![0, 1] = 0 := by
+  have hr1 : x.right.val *ᵥ ![0, 1] = 0 := by
     simpa [pi_lie_eq_zero, neg_eq_zero] using congrArg SemiDirectSum.left hp1
   have hright : x.right = 0 := by
     apply Subtype.ext; ext i j
@@ -501,7 +505,7 @@ theorem center_fin_two_eq_bot :
     · simpa [Matrix.mulVec, dotProduct] using congrFun hr1 0
     · simpa [Matrix.mulVec, dotProduct] using congrFun hr0 1
     · simpa [Matrix.mulVec, dotProduct] using congrFun hr1 1
-  have hl : (jMat R).1 *ᵥ x.left = 0 := by
+  have hl : (jMat R).val *ᵥ x.left = 0 := by
     simpa [hright] using congrArg SemiDirectSum.left hrot
   have hleft : x.left = 0 := by
     ext i; fin_cases i
@@ -533,13 +537,13 @@ private theorem diag_eq_zero_of_mem_so {A : Matrix (Fin 2) (Fin 2) R}
 `R` has no zero divisors and `2 ≠ 0` in `R`. -/
 def so2Equiv : R ≃ₗ[R] Orthogonal.so (Fin 2) R where
   toFun c := c • jMat R
-  invFun A := A.1 0 1
+  invFun A := A.val 0 1
   left_inv c := by simp
   right_inv A := by
-    have h00 := diag_eq_zero_of_mem_so R A.2 0
-    have h11 := diag_eq_zero_of_mem_so R A.2 1
-    have h10 : A.1 1 0 = -A.1 0 1 := by
-      simpa using congrFun (congrFun ((Orthogonal.mem_so (Fin 2) R A.1).mp A.2) 0) 1
+    have h00 := diag_eq_zero_of_mem_so R A.property 0
+    have h11 := diag_eq_zero_of_mem_so R A.property 1
+    have h10 : A.val 1 0 = -A.val 0 1 := by
+      simpa using congrFun (congrFun ((Orthogonal.mem_so (Fin 2) R A.val).mp A.property) 0) 1
     apply Subtype.ext; ext i j; fin_cases i <;> fin_cases j <;> simp [h00, h11, h10]
   map_add' a b := add_smul a b (jMat R)
   map_smul' a b := smul_eq_mul a b ▸ mul_smul a b (jMat R)
@@ -547,7 +551,7 @@ def so2Equiv : R ≃ₗ[R] Orthogonal.so (Fin 2) R where
 @[simp, grind =] theorem so2Equiv_apply (c : R) : so2Equiv R c = c • jMat R := by rfl
 
 @[simp, grind =] theorem so2Equiv_symm_apply (A : Orthogonal.so (Fin 2) R) :
-    (so2Equiv R).symm A = A.1 0 1 := by rfl
+    (so2Equiv R).symm A = A.val 0 1 := by rfl
 
 /-- Over a ring with `[NoZeroDivisors R] [NeZero (2 : R)]`, `Orthogonal.so (Fin 2) R` is
 abelian. -/
@@ -568,7 +572,7 @@ instance instIsLieAbelianRotationSubalgebraFinTwo :
 /-- Coordinate linear equivalence `Euclidean (Fin 2) R ≃ₗ[R] (Fin 3 → R)` sending
 `(![a, b], c • jMat R)` to `![a, b, c]`. -/
 def toFin3Equiv : Euclidean (Fin 2) R ≃ₗ[R] (Fin 3 → R) where
-  toFun x := ![x.left 0, x.left 1, x.right.1 0 1]
+  toFun x := ![x.left 0, x.left 1, x.right.val 0 1]
   invFun c := ⟨![c 0, c 1], so2Equiv R (c 2)⟩
   left_inv x := by
     ext1
@@ -580,7 +584,7 @@ def toFin3Equiv : Euclidean (Fin 2) R ≃ₗ[R] (Fin 3 → R) where
 
 @[simp, grind =]
 theorem toFin3Equiv_apply (x : Euclidean (Fin 2) R) :
-    toFin3Equiv R x = ![x.left 0, x.left 1, x.right.1 0 1] := by rfl
+    toFin3Equiv R x = ![x.left 0, x.left 1, x.right.val 0 1] := by rfl
 
 /-- Standard `R`-basis `(p0 R, p1 R, rotGen R)` of `Euclidean (Fin 2) R`. -/
 noncomputable def basisFin2 : Module.Basis (Fin 3) R (Euclidean (Fin 2) R) :=
@@ -608,10 +612,10 @@ theorem basisFin2_two : basisFin2 R 2 = rotGen R := by
     (basisFin2 R).repr x 1 = x.left 1 := by simp [basisFin2]
 
 @[simp] theorem basisFin2_repr_two (x : Euclidean (Fin 2) R) :
-    (basisFin2 R).repr x 2 = x.right.1 0 1 := by simp [basisFin2]
+    (basisFin2 R).repr x 2 = x.right.val 0 1 := by simp [basisFin2]
 
 theorem basisFin2_equivFun (x : Euclidean (Fin 2) R) :
-    (basisFin2 R).equivFun x = ![x.left 0, x.left 1, x.right.1 0 1] := by
+    (basisFin2 R).equivFun x = ![x.left 0, x.left 1, x.right.val 0 1] := by
   ext i; fin_cases i <;> simp [Module.Basis.equivFun_apply]
 
 /-- `Euclidean (Fin 2) R` is a free `R`-module over `[NoZeroDivisors R] [NeZero (2 : R)]`. -/
@@ -648,22 +652,22 @@ theorem derivedSeries_two_fin_two_eq_bot :
   infer_instance
 
 /-- **Exact Killing form formula on `Euclidean (Fin 2) R`**:
-`κ(x, y) = -2 * (x.right.1 0 1 * y.right.1 0 1)`. -/
+`κ(x, y) = -2 * (x.right.val 0 1 * y.right.val 0 1)`. -/
 theorem killingForm_fin_two_apply (x y : Euclidean (Fin 2) R) :
-    killingForm R (Euclidean (Fin 2) R) x y = -2 * (x.right.1 0 1 * y.right.1 0 1) := by
+    killingForm R (Euclidean (Fin 2) R) x y = -2 * (x.right.val 0 1 * y.right.val 0 1) := by
   rw [killingForm_apply_apply, LinearMap.trace_eq_matrix_trace R (basisFin2 R)]
   have hmat (w : Euclidean (Fin 2) R) :
       LinearMap.toMatrix (basisFin2 R) (basisFin2 R)
           (_root_.LieAlgebra.ad R (Euclidean (Fin 2) R) w) =
-        Matrix.of ![![0, w.right.1 0 1, -w.left 1],
-          ![-w.right.1 0 1, 0, w.left 0], ![0, 0, 0]] := by
-    have hw : w = w.left 0 • p0 R + w.left 1 • p1 R + w.right.1 0 1 • rotGen R := by
+        Matrix.of ![![0, w.right.val 0 1, -w.left 1],
+          ![-w.right.val 0 1, 0, w.left 0], ![0, 0, 0]] := by
+    have hw : w = w.left 0 • p0 R + w.left 1 • p1 R + w.right.val 0 1 • rotGen R := by
       rw [← (basisFin2 R).sum_repr w, Fin.sum_univ_three]; simp
-    have h0 : ⁅w, p0 R⁆ = (-w.right.1 0 1) • p1 R := by
+    have h0 : ⁅w, p0 R⁆ = (-w.right.val 0 1) • p1 R := by
       conv_lhs => rw [hw]
       rw [add_lie, add_lie, smul_lie, smul_lie, smul_lie, lie_self, smul_zero, zero_add,
         lie_p1_p0_aux, smul_zero, zero_add, lie_rotGen_p0, smul_neg, neg_smul]
-    have h1 : ⁅w, p1 R⁆ = w.right.1 0 1 • p0 R := by
+    have h1 : ⁅w, p1 R⁆ = w.right.val 0 1 • p0 R := by
       conv_lhs => rw [hw]
       rw [add_lie, add_lie, smul_lie, smul_lie, smul_lie, lie_p0_p1, smul_zero, zero_add,
         lie_self, smul_zero, zero_add, lie_rotGen_p1]
@@ -711,9 +715,9 @@ theorem not_isKilling_fin_two : ¬ _root_.LieAlgebra.IsKilling R (Euclidean (Fin
 theorem orthEquiv_right_fin_two (Q : Matrix.specialOrthogonalGroup (Fin 2) R)
     (x : Euclidean (Fin 2) R) :
     (orthEquiv Q x).right = x.right := by
-  set a := Q.1 0 0; set b := Q.1 0 1; set c := Q.1 1 0; set d := Q.1 1 1
-  have hQeq : Q.1 = !![a, b; c, d] := by ext i j; fin_cases i <;> fin_cases j <;> rfl
-  have hQ : !![a, b; c, d] ∈ Matrix.specialOrthogonalGroup (Fin 2) R := hQeq ▸ Q.2
+  set a := Q.val 0 0; set b := Q.val 0 1; set c := Q.val 1 0; set d := Q.val 1 1
+  have hQeq : Q.val = !![a, b; c, d] := by ext i j; fin_cases i <;> fin_cases j <;> rfl
+  have hQ : !![a, b; c, d] ∈ Matrix.specialOrthogonalGroup (Fin 2) R := hQeq ▸ Q.property
   obtain ⟨had, hbc, hnorm⟩ := Matrix.of_mem_specialOrthogonalGroup_fin_two_iff.mp hQ
   apply Subtype.ext; ext i j
   rw [orthEquiv_right, hQeq]
@@ -755,7 +759,7 @@ theorem derivedSeries_one_fin_two_ne_translationIdeal_of_two_eq_zero {R : Type*}
     rw [derivedSeries_def, derivedSeriesOfIdeal_succ, derivedSeriesOfIdeal_zero]
     exact LieSubmodule.lie_mem_lie (LieSubmodule.mem_top _) (LieSubmodule.mem_top _)
   rw [heq, mem_translationIdeal_iff] at hmem
-  have h01 : (⁅inr (Fin 2) R A, inr (Fin 2) R B⁆.right.1) 0 1 = 0 := by rw [hmem]; rfl
+  have h01 : (⁅inr (Fin 2) R A, inr (Fin 2) R B⁆.right.val) 0 1 = 0 := by rw [hmem]; rfl
   rw [lie_inr_inr, inr_right] at h01
   simp [A, B, Ring.lie_def] at h01
 
@@ -833,19 +837,19 @@ theorem hasDerivAt_expAdInl_zero (v : Fin 2 → ℝ) (x : Euclidean (Fin 2) ℝ)
       0 := by
   rw [hasDerivAt_pi]; intro i
   have hexp (s : ℝ) : (basisFin2 ℝ).equivFun (expAdInl (s • v) x) =
-      ![x.left 0 - s * (x.right.1 *ᵥ v) 0, x.left 1 - s * (x.right.1 *ᵥ v) 1,
-        x.right.1 0 1] := by
+      ![x.left 0 - s * (x.right.val *ᵥ v) 0, x.left 1 - s * (x.right.val *ᵥ v) 1,
+        x.right.val 0 1] := by
     rw [basisFin2_equivFun]; simp [Matrix.mulVec_smul]
   have had :
       (basisFin2 ℝ).equivFun (_root_.LieAlgebra.ad ℝ (Euclidean (Fin 2) ℝ) (inl (Fin 2) ℝ v) x) =
-        ![-(x.right.1 *ᵥ v) 0, -(x.right.1 *ᵥ v) 1, 0] := by
+        ![-(x.right.val *ᵥ v) 0, -(x.right.val *ᵥ v) 1, 0] := by
     rw [basisFin2_equivFun, _root_.LieAlgebra.ad_apply, bracket_eq]; simp
   rw [had]; simp_rw [hexp]; fin_cases i
   · simpa using (hasDerivAt_const (0 : ℝ) (x.left 0)).fun_sub
-      ((hasDerivAt_id (0 : ℝ)).mul_const ((x.right.1 *ᵥ v) 0))
+      ((hasDerivAt_id (0 : ℝ)).mul_const ((x.right.val *ᵥ v) 0))
   · simpa using (hasDerivAt_const (0 : ℝ) (x.left 1)).fun_sub
-      ((hasDerivAt_id (0 : ℝ)).mul_const ((x.right.1 *ᵥ v) 1))
-  · simpa using hasDerivAt_const (0 : ℝ) (x.right.1 0 1)
+      ((hasDerivAt_id (0 : ℝ)).mul_const ((x.right.val *ᵥ v) 1))
+  · simpa using hasDerivAt_const (0 : ℝ) (x.right.val 0 1)
 
 /-- Derivative at `s = 0` of `expAdInl (-(s • v)) x` in `basisFin2 ℝ` coordinates equals
 `-ad (inl v) x`. -/
@@ -889,11 +893,11 @@ theorem rot2_neg (θ : ℝ) : rot2 (-θ) = (rot2 θ)⁻¹ := by
 /-- Every element of `Matrix.specialOrthogonalGroup (Fin 2) ℝ` is `rot2 θ` for some `θ : ℝ`. -/
 theorem exists_rot2_eq_of_mem_specialOrthogonalGroup (Q : Matrix.specialOrthogonalGroup (Fin 2) ℝ) :
     ∃ θ : ℝ, rot2 θ = Q := by
-  have hQ := Matrix.mem_specialOrthogonalGroup_fin_two_iff.mp Q.2
-  set z : ℂ := ⟨Q.1 0 0, Q.1 0 1⟩
+  have hQ := Matrix.mem_specialOrthogonalGroup_fin_two_iff.mp Q.property
+  set z : ℂ := ⟨Q.val 0 0, Q.val 0 1⟩
   have hnorm : ‖z‖ = 1 := by simp [z, Complex.norm_def, Complex.normSq_apply, ← sq, hQ.2.2]
-  have hcos : Real.cos z.arg = Q.1 0 0 := by simpa [hnorm] using Complex.norm_mul_cos_arg z
-  have hsin : Real.sin z.arg = Q.1 0 1 := by simpa [hnorm] using Complex.norm_mul_sin_arg z
+  have hcos : Real.cos z.arg = Q.val 0 0 := by simpa [hnorm] using Complex.norm_mul_cos_arg z
+  have hsin : Real.sin z.arg = Q.val 0 1 := by simpa [hnorm] using Complex.norm_mul_sin_arg z
   refine ⟨z.arg, Subtype.ext ?_⟩
   ext i j; fin_cases i <;> fin_cases j <;> simp [hcos, hsin, hQ.1, hQ.2.1]
 
@@ -923,7 +927,7 @@ theorem hasDerivAt_orthEquiv_rot2_zero (x : Euclidean (Fin 2) ℝ) :
   rw [hasDerivAt_pi]; intro i
   have hrot (θ : ℝ) : (basisFin2 ℝ).equivFun (orthEquiv (rot2 θ) x) =
       ![Real.cos θ * x.left 0 + Real.sin θ * x.left 1,
-        -Real.sin θ * x.left 0 + Real.cos θ * x.left 1, x.right.1 0 1] := by
+        -Real.sin θ * x.left 0 + Real.cos θ * x.left 1, x.right.val 0 1] := by
     rw [basisFin2_equivFun, orthEquiv_left, rot2_mulVec, orthEquiv_right_fin_two]
     simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
   have had :
@@ -937,7 +941,7 @@ theorem hasDerivAt_orthEquiv_rot2_zero (x : Euclidean (Fin 2) ℝ) :
       ((Real.hasDerivAt_sin 0).mul_const (x.left 1))
   · simpa using ((Real.hasDerivAt_sin 0).fun_neg.mul_const (x.left 0)).fun_add
       ((Real.hasDerivAt_cos 0).mul_const (x.left 1))
-  · simpa using hasDerivAt_const (0 : ℝ) (x.right.1 0 1)
+  · simpa using hasDerivAt_const (0 : ℝ) (x.right.val 0 1)
 
 /-- Derivative at `θ = 0` of `orthEquiv (rot2 (-θ)) x` in `basisFin2 ℝ` coordinates equals
 `-ad (rotGen ℝ) x`. -/
@@ -1050,7 +1054,7 @@ private lemma rot2_mulVec_norm_arg (a b : ℝ) :
   · simpa [neg_mul] using h2
 
 private theorem rotGen_ne_zero : rotGen ℝ ≠ 0 := fun h ↦ by
-  have h01 : (rotGen ℝ).right.1 0 1 = 0 := by rw [h]; rfl
+  have h01 : (rotGen ℝ).right.val 0 1 = 0 := by rw [h]; rfl
   simp at h01
 
 private theorem p0_ne_zero : p0 ℝ ≠ 0 := fun h ↦ by
@@ -1064,7 +1068,7 @@ theorem isOptimalOneDimSystem_euclidean2 :
     _root_.LieAlgebra.IsOptimalOneDimSystem euclidean2InnerAutSet {rotGen ℝ, p0 ℝ} := by
   refine ⟨?_, fun x hx ↦ ?_, ?_⟩
   · rintro y (rfl | rfl) <;> [exact rotGen_ne_zero; exact p0_ne_zero]
-  · set c : ℝ := x.right.1 0 1
+  · set c : ℝ := x.right.val 0 1
     by_cases hc : c = 0
     · have hright0 : x.right = 0 := by
         rw [← (so2Equiv ℝ).apply_symm_apply x.right]; change so2Equiv ℝ c = 0; rw [hc, map_zero]
@@ -1094,9 +1098,9 @@ theorem isOptimalOneDimSystem_euclidean2 :
       · simp [hxright]
   · rintro x (rfl | rfl) y (rfl | rfl) ⟨g, hg, c, hc, hgx⟩
     · rfl
-    · have hr := congrArg (fun z : Euclidean (Fin 2) ℝ ↦ z.right.1 0 1) hgx
+    · have hr := congrArg (fun z : Euclidean (Fin 2) ℝ ↦ z.right.val 0 1) hgx
       rw [right_eq_of_mem_euclidean2InnerAutSet hg] at hr; simp at hr
-    · have hr := congrArg (fun z : Euclidean (Fin 2) ℝ ↦ z.right.1 0 1) hgx
+    · have hr := congrArg (fun z : Euclidean (Fin 2) ℝ ↦ z.right.val 0 1) hgx
       rw [right_eq_of_mem_euclidean2InnerAutSet hg] at hr
       have h0 : c = 0 := by simpa using hr.symm
       exact False.elim (hc h0)
@@ -1135,7 +1139,7 @@ theorem not_isOptimalOneDimSystem_euclidean2_singleton_rotGen :
   intro hopt
   obtain ⟨y, hy, g, hg, c, hc, hgp⟩ := hopt.2.1 (p0 ℝ) p0_ne_zero
   rw [Set.mem_singleton_iff] at hy; subst hy
-  have hr := congrArg (fun z : Euclidean (Fin 2) ℝ ↦ z.right.1 0 1) hgp
+  have hr := congrArg (fun z : Euclidean (Fin 2) ℝ ↦ z.right.val 0 1) hgp
   rw [right_eq_of_mem_euclidean2InnerAutSet hg] at hr
   have h0 : c = 0 := by simpa using hr.symm
   exact hc h0
@@ -1147,7 +1151,7 @@ theorem not_isOptimalOneDimSystem_euclidean2_singleton_p0 :
   intro hopt
   obtain ⟨y, hy, g, hg, c, _, hgr⟩ := hopt.2.1 (rotGen ℝ) rotGen_ne_zero
   rw [Set.mem_singleton_iff] at hy; subst hy
-  have hr := congrArg (fun z : Euclidean (Fin 2) ℝ ↦ z.right.1 0 1) hgr
+  have hr := congrArg (fun z : Euclidean (Fin 2) ℝ ↦ z.right.val 0 1) hgr
   rw [right_eq_of_mem_euclidean2InnerAutSet hg] at hr; simp at hr
 
 end RealInnerAut

@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Combinatorics.SimpleGraph.CliqueCover
+public import PaperLib.Combinatorics.SimpleGraph.MatchingNumber
 public import PaperLib.Combinatorics.StructuralDecomposition.Twin
 public import Mathlib.Combinatorics.SimpleGraph.Matching
 
@@ -8,17 +9,20 @@ public import Mathlib.Combinatorics.SimpleGraph.Matching
 # Maximum Matchings, Triangle-Free Clique-Cover Duality, and False-Twin Colorings
 
 This module develops maximum matchings and the matching number `ν(G)` of simple graphs
-`SimpleGraph V`, proves the universal matching-induced clique-cover bound and exact triangle-free
-duality `θ(G) + ν(G) = |V|`, and establishes Grundy-monotone normalization of proper complement
-colorings along false-twin partitions on finite linearly ordered vertex types:
+`SimpleGraph V` (factored onto the canonical `SimpleGraph.matchingNumber` from
+`PaperLib.Combinatorics.SimpleGraph.MatchingNumber`), proves the universal matching-induced
+clique-cover bound and exact triangle-free duality `θ(G) + ν(G) = |V|`, and establishes
+Grundy-monotone normalization of proper complement colorings along false-twin partitions on finite
+linearly ordered vertex types:
 
 1. **Maximum matchings and matching number (`def:sg_max_matching`, `prop:sg_max_matching_basic`)**:
    - `SimpleGraph.MaxMatching.IsMaxMatching`: matchings `M : G.Subgraph` maximizing
      `M.edgeSet.ncard`.
-   - `SimpleGraph.MaxMatching.matchingNumber`: the supremum `ν(G) : ℕ` of `M.edgeSet.ncard` over
-     all matchings `M : G.Subgraph`, with `matchingNumber (⊥ : SimpleGraph V) = 0` and
-     isomorphism invariance `SimpleGraph.MaxMatching.matchingNumber_eq_of_iso` on arbitrary vertex
-     types.
+   - `SimpleGraph.MaxMatching.matchingNumber`: defined directly as the canonical
+     `SimpleGraph.matchingNumber G : ℕ` (preserving the subgraph-supremum characterization
+     `matchingNumber_def` and bridge `matchingNumber_eq`), with
+     `matchingNumber (⊥ : SimpleGraph V) = 0` and isomorphism invariance
+     `SimpleGraph.MaxMatching.matchingNumber_eq_of_iso` on arbitrary vertex types.
    - Finite graph identities and attainment: `2 * M.edgeSet.ncard = M.verts.ncard`,
      `2 * matchingNumber G ≤ Fintype.card V`, attainment of `matchingNumber G` by a maximum
      matching, equivalence `IsMaxMatching M ↔ M.IsMatching ∧ M.edgeSet.ncard = matchingNumber G`,
@@ -55,7 +59,8 @@ colorings along false-twin partitions on finite linearly ordered vertex types:
 
 ## Main declarations
 
-* `SimpleGraph.MaxMatching.IsMaxMatching`, `SimpleGraph.MaxMatching.matchingNumber`
+* `SimpleGraph.MaxMatching.IsMaxMatching`, `SimpleGraph.MaxMatching.matchingNumber`,
+  `SimpleGraph.MaxMatching.matchingNumber_eq`
 * `SimpleGraph.MaxMatching.two_mul_ncard_edgeSet_eq_ncard_verts`,
   `SimpleGraph.MaxMatching.exists_isMatching_ncard_edgeSet_eq_matchingNumber`,
   `SimpleGraph.MaxMatching.exists_isMaxMatching`,
@@ -76,9 +81,15 @@ colorings along false-twin partitions on finite linearly ordered vertex types:
   `SimpleGraph.MaxMatching.cliqueCoverNumber_pathGraph_four`,
   `SimpleGraph.MaxMatching.cliqueCoverNumber_lt_card_sub_matchingNumber_top_fin_three`,
   `SimpleGraph.MaxMatching.isFalseTwinPartition_cycleGraph_four`
+
+## References
+
+* Chaoyi Chen, Qing Xu, Mengchi Cai, Jiawei Wang, Biao Xu, et al., *A Graph-based Conflict-free
+  Cooperation Method for Intelligent Electric Vehicles at Unsignalized Intersections*,
+  arXiv:2103.14290 (2021) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open SimpleGraph
 open PaperLib.SimpleGraph (IsCliqueCoverable isCliqueCoverable_iff cliqueCoverNumber
@@ -95,7 +106,7 @@ variable {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
 
 /-- A subgraph `M` of `G` is a *maximum matching* if `M` is a matching of `G` whose edge-set
 cardinality `M.edgeSet.ncard` is at least that of every matching `M'` of `G`. -/
-def IsMaxMatching (M : G.Subgraph) : Prop :=
+@[expose] def IsMaxMatching (M : G.Subgraph) : Prop :=
   M.IsMatching ∧ ∀ M' : G.Subgraph, M'.IsMatching → M'.edgeSet.ncard ≤ M.edgeSet.ncard
 
 /-- Definitional expansion of `SimpleGraph.MaxMatching.IsMaxMatching`. -/
@@ -122,34 +133,52 @@ theorem IsMaxMatching.ncard_edgeSet_le {M M' : G.Subgraph} (hM : IsMaxMatching M
 @[simp]
 theorem isMatching_bot (G : SimpleGraph V) : (⊥ : G.Subgraph).IsMatching := fun _ hv ↦ hv.elim
 
-/-- The *matching number* `ν(G)` of a simple graph `G`, defined as the supremum of `M.edgeSet.ncard`
-over all matchings `M : G.Subgraph`. -/
-noncomputable def matchingNumber (G : SimpleGraph V) : ℕ :=
-  sSup {k : ℕ | ∃ M : G.Subgraph, M.IsMatching ∧ M.edgeSet.ncard = k}
+/-- The *matching number* `ν(G)` of a simple graph `G`, factored directly onto the canonical
+`SimpleGraph.matchingNumber`. -/
+@[expose] noncomputable def matchingNumber (G : SimpleGraph V) : ℕ :=
+  SimpleGraph.matchingNumber G
 
-/-- Definitional expansion of `SimpleGraph.MaxMatching.matchingNumber`. -/
+/-- `SimpleGraph.MaxMatching.matchingNumber` agrees definitionally with
+`SimpleGraph.matchingNumber`. -/
+theorem matchingNumber_eq (G : SimpleGraph V) :
+    matchingNumber G = SimpleGraph.matchingNumber G :=
+  rfl
+
+/-- Definitional characterization of `SimpleGraph.MaxMatching.matchingNumber` as the supremum of
+`M.edgeSet.ncard` over all matchings `M : G.Subgraph`. -/
 lemma matchingNumber_def (G : SimpleGraph V) :
-    matchingNumber G = sSup {k : ℕ | ∃ M : G.Subgraph, M.IsMatching ∧ M.edgeSet.ncard = k} := rfl
+    matchingNumber G = sSup {k : ℕ | ∃ M : G.Subgraph, M.IsMatching ∧ M.edgeSet.ncard = k} := by
+  rw [matchingNumber_eq, SimpleGraph.matchingNumber_def]
+  congr 1
+  ext k
+  simp only [Set.mem_ofPred_eq]
+  rw [cliqueUnion_two_isContained_iff_exists_isMatching]
+  constructor
+  · rintro ⟨M, hM, -, hcard⟩
+    refine ⟨M, hM, ?_⟩
+    rw [← M.image_coe_edgeSet_coe,
+      Set.ncard_image_of_injective _ (Sym2.map.injective Subtype.val_injective), hcard]
+  · rintro ⟨M, hM, hcard⟩
+    by_cases hfin : M.edgeSet.Finite
+    · have hverts_fin : M.verts.Finite := by
+        rw [hM.verts_eq_biUnion_edgeSet]
+        refine hfin.biUnion fun e _ ↦ ?_
+        induction e using Sym2.ind with | _ a b =>
+        have hsub : (s(a, b) : Set V) = {a, b} := by ext x; simp
+        rw [hsub]
+        exact (Set.finite_singleton b).insert a
+      refine ⟨M, hM, hverts_fin, ?_⟩
+      rw [← M.image_coe_edgeSet_coe,
+        Set.ncard_image_of_injective _ (Sym2.map.injective Subtype.val_injective)] at hcard
+      exact hcard
+    · have hk0 : k = 0 := by rw [← hcard, Set.Infinite.ncard hfin]
+      subst hk0
+      exact ⟨⊥, isMatching_bot G, Set.finite_empty, by simp⟩
 
 /-- On the edgeless graph `⊥`, the matching number is `0`. -/
 @[simp]
-theorem matchingNumber_bot : matchingNumber (⊥ : SimpleGraph V) = 0 := by
-  rw [matchingNumber_def]
-  have hset : {k : ℕ | ∃ M : (⊥ : SimpleGraph V).Subgraph, M.IsMatching ∧ M.edgeSet.ncard = k} =
-      {0} := by
-    ext k
-    simp only [Set.mem_singleton_iff]
-    change (∃ M : (⊥ : SimpleGraph V).Subgraph, M.IsMatching ∧ M.edgeSet.ncard = k) ↔ k = 0
-    refine ⟨?_, fun hk ↦ hk ▸ ⟨⊥, isMatching_bot ⊥, by simp⟩⟩
-    rintro ⟨M, -, rfl⟩
-    have hempty : M.edgeSet = ∅ := by
-      ext e
-      induction e using Sym2.ind with
-      | _ u v =>
-        simp only [Subgraph.mem_edgeSet, Set.mem_empty_iff_false, iff_false]
-        exact fun hadj ↦ M.adj_sub hadj
-    simp [hempty]
-  rw [hset, csSup_singleton]
+theorem matchingNumber_bot : matchingNumber (⊥ : SimpleGraph V) = 0 :=
+  SimpleGraph.matchingNumber_bot V
 
 private lemma ncard_edgeSet_map_iso (e : G ≃g H) (M : G.Subgraph) :
     (M.map e.toHom).edgeSet.ncard = M.edgeSet.ncard := by
@@ -183,16 +212,8 @@ theorem isMaxMatching_map (e : G ≃g H) {M : G.Subgraph} :
     rwa [ncard_edgeSet_map_iso e.symm M'] at hpull
 
 /-- Graph isomorphisms preserve the matching number on arbitrary vertex types. -/
-theorem matchingNumber_eq_of_iso (e : G ≃g H) : matchingNumber G = matchingNumber H := by
-  rw [matchingNumber_def, matchingNumber_def]
-  congr 1
-  ext k
-  refine ⟨?_, ?_⟩
-  · rintro ⟨M, hM, rfl⟩
-    exact ⟨M.map e.toHom, (Subgraph.Iso.isMatching_map e).mpr hM, ncard_edgeSet_map_iso e M⟩
-  · rintro ⟨M', hM', rfl⟩
-    exact ⟨M'.map e.symm.toHom, (Subgraph.Iso.isMatching_map e.symm).mpr hM',
-      ncard_edgeSet_map_iso e.symm M'⟩
+theorem matchingNumber_eq_of_iso (e : G ≃g H) : matchingNumber G = matchingNumber H :=
+  e.matchingNumber_eq
 
 /-- Double-counting identity for finite matchings: twice the number of edges in a matching `M`
 equals the number of vertices saturated by `M`. -/
@@ -249,37 +270,29 @@ theorem two_mul_ncard_edgeSet_le_card [Fintype V] {M : G.Subgraph}
   exact (Set.ncard_le_ncard (Set.subset_univ M.verts)).trans_eq
     ((Set.ncard_univ V).trans (Nat.card_eq_fintype_card (α := V)))
 
-private lemma bddAbove_matching_sizes [Finite V] (G : SimpleGraph V) :
-    BddAbove {k : ℕ | ∃ M : G.Subgraph, M.IsMatching ∧ M.edgeSet.ncard = k} := by
-  let _ : Fintype V := Fintype.ofFinite V
-  refine ⟨Fintype.card V / 2, ?_⟩
-  rintro k ⟨M, hM, rfl⟩
-  have hle := two_mul_ncard_edgeSet_le_card hM
-  omega
-
 /-- On a finite vertex type, every matching has at most `matchingNumber G` edges. -/
 theorem ncard_edgeSet_le_matchingNumber [Finite V] {M : G.Subgraph}
-    (hM : M.IsMatching) : M.edgeSet.ncard ≤ matchingNumber G :=
-  le_csSup (bddAbove_matching_sizes G) ⟨M, hM, rfl⟩
+    (hM : M.IsMatching) : M.edgeSet.ncard ≤ matchingNumber G := by
+  rw [matchingNumber_eq, ← M.image_coe_edgeSet_coe,
+    Set.ncard_image_of_injective _ (Sym2.map.injective Subtype.val_injective)]
+  exact hM.ncard_coe_edgeSet_le_matchingNumber
 
 /-- Twice the matching number of a finite graph is at most `Fintype.card V`. -/
 theorem two_mul_matchingNumber_le_card [Fintype V] (G : SimpleGraph V) :
     2 * matchingNumber G ≤ Fintype.card V := by
-  have hle : matchingNumber G ≤ Fintype.card V / 2 := by
-    rw [matchingNumber_def]
-    refine csSup_le ⟨0, ⊥, isMatching_bot G, by simp⟩ ?_
-    rintro k ⟨M, hM, rfl⟩
-    have := two_mul_ncard_edgeSet_le_card hM
-    omega
-  omega
+  simpa [matchingNumber_eq, Nat.card_eq_fintype_card] using G.matchingNumber_le_card_div_two
 
 /-- Every finite simple graph `G` admits a matching whose edge set has cardinality
 `matchingNumber G`. -/
 theorem exists_isMatching_ncard_edgeSet_eq_matchingNumber [Finite V] (G : SimpleGraph V) :
     ∃ M : G.Subgraph, M.IsMatching ∧ M.edgeSet.ncard = matchingNumber G := by
-  have hne : {k : ℕ | ∃ M : G.Subgraph, M.IsMatching ∧ M.edgeSet.ncard = k}.Nonempty :=
-    ⟨0, ⊥, isMatching_bot G, by simp⟩
-  exact Nat.sSup_mem hne (bddAbove_matching_sizes G)
+  obtain ⟨M, hM, -, hcard⟩ :=
+    cliqueUnion_two_isContained_iff_exists_isMatching.mp
+      (cliqueUnion_two_isContained_matchingNumber G)
+  refine ⟨M, hM, ?_⟩
+  rw [← M.image_coe_edgeSet_coe,
+    Set.ncard_image_of_injective _ (Sym2.map.injective Subtype.val_injective), hcard,
+    matchingNumber_eq]
 
 /-- Every finite simple graph `G` admits a maximum matching. -/
 theorem exists_isMaxMatching [Finite V] (G : SimpleGraph V) :
@@ -539,7 +552,7 @@ variable {V L : Type*}
 
 /-- A labeling `π : V → L` is a *false-twin partition* of `G` if any two distinct vertices sharing
 the same `π`-label are false twins in `G`. -/
-def IsFalseTwinPartition (G : SimpleGraph V) (π : V → L) : Prop :=
+@[expose] def IsFalseTwinPartition (G : SimpleGraph V) (π : V → L) : Prop :=
   ∀ ⦃u v : V⦄, π u = π v → u ≠ v → G.IsFalseTwin u v
 
 /-- Definitional expansion of `SimpleGraph.MaxMatching.IsFalseTwinPartition`. -/
@@ -586,7 +599,7 @@ private lemma IsFalseTwinPartition.adj_congr_left {G : SimpleGraph V} {π : V �
 
 /-- Any permutation `σ : V ≃ V` preserving the fibers of a false-twin partition `π` induces a
 graph automorphism `G ≃g G`. -/
-def IsFalseTwinPartition.isoOfFiberEquiv {G : SimpleGraph V} {π : V → L}
+@[expose] def IsFalseTwinPartition.isoOfFiberEquiv {G : SimpleGraph V} {π : V → L}
     (hπ : IsFalseTwinPartition G π) (σ : V ≃ V) (hσ : ∀ v : V, π (σ v) = π v) : G ≃g G where
   toEquiv := σ
   map_rel_iff' := by
@@ -631,16 +644,16 @@ private lemma exists_fiber_monotone_compl_coloring [Finite V] [LinearOrder V]
   have hcard : ∀ ℓ : L, (C ℓ).card = (F ℓ).card := fun ℓ ↦
     Finset.card_image_of_injOn (hc₁_inj ℓ)
   let eC : ∀ ℓ : L, F ℓ ≃ C ℓ := fun ℓ ↦
-    Equiv.ofBijective (fun x ↦ ⟨c₁ x.1, Finset.mem_image_of_mem c₁ x.2⟩)
-      ⟨fun x y h ↦ Subtype.ext (hc₁_inj ℓ x.2 y.2 (congrArg Subtype.val h)),
+    Equiv.ofBijective (fun x ↦ ⟨c₁ x.val, Finset.mem_image_of_mem c₁ x.property⟩)
+      ⟨fun x y h ↦ Subtype.ext (hc₁_inj ℓ x.property y.property (congrArg Subtype.val h)),
        fun y ↦ by
-         obtain ⟨x, hx, hEq⟩ := Finset.mem_image.mp y.2
+         obtain ⟨x, hx, hEq⟩ := Finset.mem_image.mp y.property
          exact ⟨⟨x, hx⟩, Subtype.ext hEq⟩⟩
   let oF : ∀ ℓ : L, Fin (F ℓ).card ≃o F ℓ := fun ℓ ↦ (F ℓ).orderIsoOfFin rfl
   let oC : ∀ ℓ : L, Fin (F ℓ).card ≃o C ℓ := fun ℓ ↦ (C ℓ).orderIsoOfFin (hcard ℓ)
   let eSub : ∀ ℓ : L, {v : V // π v = ℓ} ≃ F ℓ := fun ℓ ↦
-    { toFun := fun x ↦ ⟨x.1, Finset.mem_filter.mpr ⟨Finset.mem_univ x.1, x.2⟩⟩
-      invFun := fun x ↦ ⟨x.1, (Finset.mem_filter.mp x.2).2⟩
+    { toFun := fun x ↦ ⟨x.val, Finset.mem_filter.mpr ⟨Finset.mem_univ x.val, x.property⟩⟩
+      invFun := fun x ↦ ⟨x.val, (Finset.mem_filter.mp x.property).2⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   let τ : ∀ ℓ : L, {v : V // π v = ℓ} ≃ {v : V // π v = ℓ} := fun ℓ ↦
@@ -649,18 +662,19 @@ private lemma exists_fiber_monotone_compl_coloring [Finite V] [LinearOrder V]
   let σ : V ≃ V :=
     (Equiv.sigmaFiberEquiv π).symm.trans
       ((Equiv.sigmaCongrRight τ).trans (Equiv.sigmaFiberEquiv π))
-  have hσ_apply : ∀ (ℓ : L) (x : V) (hx : π x = ℓ), σ x = (τ ℓ ⟨x, hx⟩).1 := by
+  have hσ_apply : ∀ (ℓ : L) (x : V) (hx : π x = ℓ), σ x = (τ ℓ ⟨x, hx⟩).val := by
     intro ℓ x hx; subst hx; rfl
-  have hσ_fiber : ∀ v : V, π (σ v) = π v := fun v ↦ (τ (π v) ⟨v, rfl⟩).2
+  have hσ_fiber : ∀ v : V, π (σ v) = π v := fun v ↦ (τ (π v) ⟨v, rfl⟩).property
   let c₀ : Gᶜ.Coloring (Fin k) := c₁.comp (hπ.isoOfFiberEquiv σ hσ_fiber).compl.toHom
   refine ⟨c₀, fun u v huv hlt ↦ ?_⟩
   let ℓ : L := π v
   have hc₀_eval : ∀ (x : V) (hx : π x = ℓ),
-      c₀ x = (oC ℓ ((oF ℓ).symm (eSub ℓ ⟨x, hx⟩))).1 := by
+      c₀ x = (oC ℓ ((oF ℓ).symm (eSub ℓ ⟨x, hx⟩))).val := by
     intro x hx
-    change c₁ (σ x) = _
-    rw [hσ_apply ℓ x hx]
-    have hτ : (τ ℓ ⟨x, hx⟩).1 = ((eC ℓ).symm (oC ℓ ((oF ℓ).symm (eSub ℓ ⟨x, hx⟩)))).1 := rfl
+    change c₁ ((hπ.isoOfFiberEquiv σ hσ_fiber).compl x) = _
+    rw [Iso.compl_apply, IsFalseTwinPartition.isoOfFiberEquiv_apply, hσ_apply ℓ x hx]
+    have hτ : (τ ℓ ⟨x, hx⟩).val =
+        ((eC ℓ).symm (oC ℓ ((oF ℓ).symm (eSub ℓ ⟨x, hx⟩)))).val := rfl
     rw [hτ]
     exact congrArg Subtype.val ((eC ℓ).apply_symm_apply (oC ℓ ((oF ℓ).symm (eSub ℓ ⟨x, hx⟩))))
   rw [hc₀_eval u huv, hc₀_eval v rfl]
@@ -687,27 +701,27 @@ theorem IsFalseTwinPartition.exists_monotone_grundy_compl_coloring [Finite V] [L
     fun v rec ↦
       let S : Finset (Fin k) :=
         Finset.univ.filter fun d : Fin k ↦
-          d ≤ c₀ v ∧ ∀ (u : V) (hu : rel u v), Gᶜ.Adj u v → (rec u hu).1 ≠ d
+          d ≤ c₀ v ∧ ∀ (u : V) (hu : rel u v), Gᶜ.Adj u v → (rec u hu).val ≠ d
       have hc₀_mem : c₀ v ∈ S :=
         Finset.mem_filter.mpr ⟨Finset.mem_univ _, le_rfl,
-          fun u hu _ ↦ ((rec u hu).2.trans_lt hu).ne⟩
+          fun u hu _ ↦ ((rec u hu).property.trans_lt hu).ne⟩
       ⟨S.min' ⟨c₀ v, hc₀_mem⟩, (Finset.mem_filter.mp (S.min'_mem ⟨c₀ v, hc₀_mem⟩)).2.1⟩
   let cPack : ∀ v : V, {d : Fin k // d ≤ c₀ v} := WellFounded.fix wf step
-  let cFun : V → Fin k := fun v ↦ (cPack v).1
+  let cFun : V → Fin k := fun v ↦ (cPack v).val
   let candSet : V → Finset (Fin k) := fun v ↦
     Finset.univ.filter fun d : Fin k ↦
       d ≤ c₀ v ∧ ∀ u : V, c₀ u < c₀ v → Gᶜ.Adj u v → cFun u ≠ d
   have hcFun_eq : ∀ v : V, ∃ hne : (candSet v).Nonempty, cFun v = (candSet v).min' hne := by
     intro v
     have hfix : cPack v = step v (fun u _ ↦ cPack u) := WellFounded.fix_eq wf step v
-    have hval : cFun v = (step v (fun u _ ↦ cPack u)).1 := congrArg Subtype.val hfix
+    have hval : cFun v = (step v (fun u _ ↦ cPack u)).val := congrArg Subtype.val hfix
     have hS : (Finset.univ.filter fun d : Fin k ↦
-        d ≤ c₀ v ∧ ∀ (u : V) (hu : rel u v), Gᶜ.Adj u v → (cPack u).1 ≠ d) = candSet v := rfl
+        d ≤ c₀ v ∧ ∀ (u : V) (hu : rel u v), Gᶜ.Adj u v → (cPack u).val ≠ d) = candSet v := rfl
     dsimp only [step] at hval
     refine ⟨⟨c₀ v, Finset.mem_filter.mpr ⟨Finset.mem_univ _, le_rfl,
-      fun u hu _ ↦ ((cPack u).2.trans_lt hu).ne⟩⟩, ?_⟩
+      fun u hu _ ↦ ((cPack u).property.trans_lt hu).ne⟩⟩, ?_⟩
     exact hval
-  have hc_le : ∀ v : V, cFun v ≤ c₀ v := fun v ↦ (cPack v).2
+  have hc_le : ∀ v : V, cFun v ≤ c₀ v := fun v ↦ (cPack v).property
   have hc_avoid : ∀ {u v : V}, c₀ u < c₀ v → Gᶜ.Adj u v → cFun u ≠ cFun v := by
     intro u v huv hadj
     obtain ⟨hne, hEq⟩ := hcFun_eq v
@@ -763,26 +777,8 @@ theorem cliqueFree_three_pathGraph_four : (pathGraph 4).CliqueFree 3 := by
 
 /-- On `pathGraph 4`, the matching number is `2` (attained by the disjoint edges `{0, 1}` and
 `{2, 3}`). -/
-theorem matchingNumber_pathGraph_four : matchingNumber (pathGraph 4) = 2 := by
-  have hadj01 : (pathGraph 4).Adj 0 1 := by decide
-  have hadj23 : (pathGraph 4).Adj 2 3 := by decide
-  let M : (pathGraph 4).Subgraph :=
-    (pathGraph 4).subgraphOfAdj hadj01 ⊔ (pathGraph 4).subgraphOfAdj hadj23
-  have hdisj : Disjoint ((pathGraph 4).subgraphOfAdj hadj01).support
-      ((pathGraph 4).subgraphOfAdj hadj23).support := by
-    refine Set.disjoint_left.mpr fun v hv1 hv2 ↦ ?_
-    have hv1' : v ∈ ({0, 1} : Set (Fin 4)) := by
-      simpa using ((pathGraph 4).subgraphOfAdj hadj01).support_subset_verts hv1
-    have hv2' : v ∈ ({2, 3} : Set (Fin 4)) := by
-      simpa using ((pathGraph 4).subgraphOfAdj hadj23).support_subset_verts hv2
-    rcases hv1' with rfl | rfl <;> rcases hv2' with h | h <;> exact absurd h (by decide)
-  have hM : M.IsPerfectMatching := by
-    refine ⟨(Subgraph.IsMatching.subgraphOfAdj hadj01).sup
-      (Subgraph.IsMatching.subgraphOfAdj hadj23) hdisj, fun v ↦ ?_⟩
-    fin_cases v <;> simp [M]
-  have h2 := two_mul_matchingNumber_eq_card_of_isPerfectMatching hM
-  rw [Fintype.card_fin] at h2
-  omega
+theorem matchingNumber_pathGraph_four : matchingNumber (pathGraph 4) = 2 :=
+  SimpleGraph.matchingNumber_pathGraph_four
 
 /-- On `pathGraph 4`, the clique cover number equals `2` (`4 - 2 = 2`). -/
 theorem cliqueCoverNumber_pathGraph_four : cliqueCoverNumber (pathGraph 4) = 2 := by
@@ -797,18 +793,8 @@ theorem not_cliqueFree_three_top_fin_three : ¬ (⊤ : SimpleGraph (Fin 3)).Cliq
   exact hcf Finset.univ ⟨fun _ _ _ _ hne ↦ hne, Finset.card_fin 3⟩
 
 /-- On `(⊤ : SimpleGraph (Fin 3))` (`K₃`), the matching number is `1`. -/
-theorem matchingNumber_top_fin_three : matchingNumber (⊤ : SimpleGraph (Fin 3)) = 1 := by
-  have hle := two_mul_matchingNumber_le_card (⊤ : SimpleGraph (Fin 3))
-  rw [Fintype.card_fin] at hle
-  have hadj : (⊤ : SimpleGraph (Fin 3)).Adj 0 1 := by decide
-  have hM := Subgraph.IsMatching.subgraphOfAdj hadj
-  have hcard : ((⊤ : SimpleGraph (Fin 3)).subgraphOfAdj hadj).edgeSet.ncard = 1 := by
-    have h2 := two_mul_ncard_edgeSet_eq_ncard_verts hM
-    have hv : ((⊤ : SimpleGraph (Fin 3)).subgraphOfAdj hadj).verts.ncard = 2 := by
-      rw [subgraphOfAdj_verts, Set.ncard_pair (by decide)]
-    omega
-  have hge := hcard ▸ ncard_edgeSet_le_matchingNumber hM
-  omega
+theorem matchingNumber_top_fin_three : matchingNumber (⊤ : SimpleGraph (Fin 3)) = 1 :=
+  SimpleGraph.matchingNumber_completeGraph_fin3
 
 /-- On `(⊤ : SimpleGraph (Fin 3))` (`K₃`), the clique cover number is `1`. -/
 theorem cliqueCoverNumber_top_fin_three : cliqueCoverNumber (⊤ : SimpleGraph (Fin 3)) = 1 := by

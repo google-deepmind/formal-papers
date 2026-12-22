@@ -1,9 +1,13 @@
 module
 
+public import TauCeti.RingTheory.WittVector.Frobenius.Basic
+public import TauCeti.RingTheory.WittVector.PadicInt
 public import PaperLib.FieldTheory.PurelyInseparable.PBasis
 public import PaperLib.RingTheory.WittVector.Truncated
 public import Mathlib.RingTheory.AdicCompletion.Completeness
 public import Mathlib.RingTheory.PowerSeries.Inverse
+
+import Mathlib.RingTheory.WittVector.DiscreteValuationRing
 
 /-!
 # Cohen Rings for Arbitrary Fields and Complete DVR Cardinalities
@@ -23,10 +27,10 @@ digit-expansion cardinality formula for arbitrary complete discrete valuation ri
 * `WittVector.cohenTruncSubring`, `WittVector.exists_mem_cohenTruncSubring_coeff_eq`,
   `WittVector.mem_cohenTruncSubring_and_coeff_zero_eq_zero_iff`,
   `WittVector.cohenTruncSubring_truncate_surjective`, `WittVector.cohenSubring`,
-  `WittVector.charZero_wittVector`, `WittVector.charZero_cohenSubring`,
-  `WittVector.coeff_zero_eq_zero_iff_p_dvd`, `WittVector.isUnit_iff_coeff_zero_ne_zero`,
-  `WittVector.irreducible_p_cohenSubring`, `WittVector.isDiscreteValuationRing_cohenSubring`,
-  `WittVector.cohenResidueEquiv`, `WittVector.isAdicComplete_cohenSubring`.
+  `WittVector.charZero_cohenSubring`, `WittVector.coeff_zero_eq_zero_iff_p_dvd_cohenSubring`,
+  `WittVector.isUnit_iff_coeff_zero_ne_zero`, `WittVector.irreducible_p_cohenSubring`,
+  `WittVector.isDiscreteValuationRing_cohenSubring`, `WittVector.cohenResidueEquiv`,
+  `WittVector.isAdicComplete_cohenSubring`.
 * `Field.exists_complete_dvr_charZero`, `IsDiscreteValuationRing.digitEquiv`,
   `IsDiscreteValuationRing.card_eq_card_residueField_pow_aleph0`,
   `IsDiscreteValuationRing.card_coset_pow_eq`.
@@ -111,7 +115,7 @@ protected theorem finsuppProd_divMod_eq {ι R : Type*} [CommMonoid R] (f : ι �
 private theorem adjoin_powSubfield_one_eq_span_bounded (B : Set k) :
     (IntermediateField.adjoin (powSubfield k p 1) B).toSubmodule =
       Submodule.span (powSubfield k p 1)
-        (Set.range fun e : {e : B →₀ ℕ // ∀ b, e b < p} ↦ e.1.prod fun b n ↦ (b : k) ^ n) := by
+        (Set.range fun e : {e : B →₀ ℕ // ∀ b, e b < p} ↦ e.val.prod fun b n ↦ (b : k) ^ n) := by
   have halg : (IntermediateField.adjoin (powSubfield k p 1) B).toSubalgebra =
       Algebra.adjoin (powSubfield k p 1) B :=
     IntermediateField.adjoin_toSubalgebra_of_isAlgebraic fun x _ ↦
@@ -131,13 +135,14 @@ private theorem adjoin_powSubfield_one_eq_span_bounded (B : Set k) :
       (Submodule.subset_span ⟨⟨e.mapRange (· % p) (Nat.zero_mod p),
         fun _ ↦ by simp [Nat.mod_lt _ hp.out.pos]⟩, rfl⟩)
   · rintro _ ⟨⟨e, _⟩, rfl⟩
-    exact Submonoid.prod_mem _ fun b _ ↦ pow_mem (Submonoid.subset_closure b.2) _
+    exact Submonoid.prod_mem _ fun b _ ↦ pow_mem (Submonoid.subset_closure b.property) _
 
 /-- Adjoining `B` to `k^p` equals `⊤` iff the `p`-bounded monomials span `k` over `k^p`. -/
 theorem adjoin_powSubfield_one_eq_top_iff_span_eq_top (B : Set k) :
     IntermediateField.adjoin (powSubfield k p 1) B = ⊤ ↔
       Submodule.span (powSubfield k p 1)
-        (Set.range fun e : {e : B →₀ ℕ // ∀ b, e b < p} ↦ e.1.prod fun b n ↦ (b : k) ^ n) = ⊤ := by
+        (Set.range fun e : {e : B →₀ ℕ // ∀ b, e b < p} ↦ e.val.prod fun b n ↦ (b : k) ^ n) =
+            ⊤ := by
   rw [← adjoin_powSubfield_one_eq_span_bounded]
   exact ⟨fun h ↦ by rw [h]; rfl, fun h ↦ IntermediateField.ext fun x ↦ ⟨fun _ ↦ trivial, fun _ ↦ by
     change x ∈ (IntermediateField.adjoin (powSubfield k p 1) B).toSubmodule; rw [h]; trivial⟩⟩
@@ -146,40 +151,45 @@ theorem adjoin_powSubfield_one_eq_top_iff_span_eq_top (B : Set k) :
 theorem isPIndependentSet_iff_linearIndependent [ExpChar k p] (B : Set k) :
     IsPIndependentSet k p B ↔
       LinearIndependent (powSubfield k p 1)
-        (fun e : {e : B →₀ ℕ // ∀ b, e b < p} ↦ e.1.prod fun b n ↦ (b : k) ^ n) := by
+        (fun e : {e : B →₀ ℕ // ∀ b, e b < p} ↦ e.val.prod fun b n ↦ (b : k) ^ n) := by
   have : NeZero p := ⟨hp.out.ne_zero⟩
   have hsub : ∀ {n : ℕ} {f : PMonomialIndex p n → k},
       LinearIndependent (frobeniusSubfield k p) f ↔ LinearIndependent (powSubfield k p 1) f := by
     intro n f; rw [powSubfield_one_eq_frobeniusSubfield]
   constructor
   · intro hB; rw [linearIndependent_iff']; intro s g hsum e he; classical
-    let U : Finset B := s.biUnion fun d ↦ d.1.support
+    let U : Finset B := s.biUnion fun d ↦ d.val.support
     let embF : Fin U.card ↪ B := (U.equivFin.symm.toEmbedding).trans (Function.Embedding.subtype _)
-    let bTuple : Fin U.card → k := fun j ↦ (embF j).1
+    let bTuple : Fin U.card → k := fun j ↦ (embF j).val
     have hli_tuple := hsub.mp (isPIndependent_iff_linearIndependent.mp
       (hB U.card bTuple (Subtype.val_injective.comp embF.injective)
-        (by rintro _ ⟨j, rfl⟩; exact (embF j).2)))
-    let liftM : {d // d ∈ s} → PMonomialIndex p U.card := fun d j ↦ ⟨d.1.1 (embF j), d.1.2 (embF j)⟩
+        (by rintro _ ⟨j, rfl⟩; exact (embF j).property)))
+    let liftM : {d // d ∈ s} → PMonomialIndex p U.card :=
+        fun d j ↦ ⟨d.val.val (embF j), d.val.property (embF j)⟩
     have hlift_prod : ∀ d : {d // d ∈ s},
-        pMonomialEval (liftM d) bTuple = d.1.1.prod fun b n ↦ (b : k) ^ n := fun d ↦ by
-      have hsupp : d.1.1.support ⊆ U := fun x hx ↦ Finset.mem_biUnion.mpr ⟨d.1, d.2, hx⟩
-      rw [Finsupp.prod_of_support_subset d.1.1 hsupp _ (fun _ _ ↦ pow_zero _), pMonomialEval_apply]
-      exact Finset.prod_bij (fun j _ ↦ embF j) (fun j _ ↦ (U.equivFin.symm j).2)
+        pMonomialEval (liftM d) bTuple = d.val.val.prod fun b n ↦ (b : k) ^ n := fun d ↦ by
+      have hsupp : d.val.val.support ⊆ U :=
+          fun x hx ↦ Finset.mem_biUnion.mpr ⟨d.val, d.property, hx⟩
+      rw [Finsupp.prod_of_support_subset d.val.val hsupp _
+          (fun _ _ ↦ pow_zero _), pMonomialEval_apply]
+      exact Finset.prod_bij (fun j _ ↦ embF j) (fun j _ ↦ (U.equivFin.symm j).property)
         (fun _ _ _ _ h ↦ embF.injective h)
         (fun x hxU ↦ ⟨U.equivFin ⟨x, hxU⟩, Finset.mem_univ _, by simp [embF]⟩) (fun _ _ ↦ rfl)
     have hlift_inj : Function.Injective liftM := fun d₁ d₂ h ↦ Subtype.ext <| Subtype.ext <|
       Finsupp.ext fun x ↦ by
         by_cases hxU : x ∈ U
         · simpa [liftM, embF] using congrArg Fin.val (congrFun h (U.equivFin ⟨x, hxU⟩))
-        · have hx₁ : x ∉ d₁.1.1.support := fun hx ↦ hxU (Finset.mem_biUnion.mpr ⟨d₁.1, d₁.2, hx⟩)
-          have hx₂ : x ∉ d₂.1.1.support := fun hx ↦ hxU (Finset.mem_biUnion.mpr ⟨d₂.1, d₂.2, hx⟩)
+        · have hx₁ : x ∉ d₁.val.val.support :=
+            fun hx ↦ hxU (Finset.mem_biUnion.mpr ⟨d₁.val, d₁.property, hx⟩)
+          have hx₂ : x ∉ d₂.val.val.support :=
+              fun hx ↦ hxU (Finset.mem_biUnion.mpr ⟨d₂.val, d₂.property, hx⟩)
           rw [Finsupp.notMem_support_iff.mp hx₁, Finsupp.notMem_support_iff.mp hx₂]
     have hli_sub : LinearIndependent (powSubfield k p 1)
-        (fun d : {d // d ∈ s} ↦ d.1.1.prod fun b n ↦ (b : k) ^ n) := by
+        (fun d : {d // d ∈ s} ↦ d.val.val.prod fun b n ↦ (b : k) ^ n) := by
       simpa only [Function.comp_def, hlift_prod] using hli_tuple.comp liftM hlift_inj
-    exact linearIndependent_iff'.mp hli_sub Finset.univ (fun d ↦ g d.1)
+    exact linearIndependent_iff'.mp hli_sub Finset.univ (fun d ↦ g d.val)
       (by rw [Finset.univ_eq_attach,
-        Finset.sum_attach s fun d ↦ g d • (d.1.prod fun b n ↦ (b : k) ^ n)]; exact hsum)
+        Finset.sum_attach s fun d ↦ g d • (d.val.prod fun b n ↦ (b : k) ^ n)]; exact hsum)
       ⟨e, he⟩ (Finset.mem_univ _)
   · intro hli n b hb_inj hb_sub
     refine isPIndependent_iff_linearIndependent.mpr (hsub.mpr ?_)
@@ -192,9 +202,9 @@ theorem isPIndependentSet_iff_linearIndependent [ExpChar k p] (B : Set k) :
         · obtain ⟨j, rfl⟩ := hx; rw [Finsupp.embDomain_apply_self]; simp
         · rw [Finsupp.embDomain_of_notMem_range]; exacts [hp.out.pos, hx]⟩
     have hto_inj : Function.Injective toBounded := fun m₁ m₂ h ↦ funext fun j ↦ Fin.ext <| by
-      simpa [toBounded] using congrArg (fun e : {e : B →₀ ℕ // ∀ x, e x < p} ↦ e.1 (emb j)) h
+      simpa [toBounded] using congrArg (fun e : {e : B →₀ ℕ // ∀ x, e x < p} ↦ e.val (emb j)) h
     have hcomp : (fun m : PMonomialIndex p n ↦ pMonomialEval m b) =
-        (fun e : {e : B →₀ ℕ // ∀ x, e x < p} ↦ e.1.prod fun x s ↦ (x : k) ^ s) ∘ toBounded := by
+        (fun e : {e : B →₀ ℕ // ∀ x, e x < p} ↦ e.val.prod fun x s ↦ (x : k) ^ s) ∘ toBounded := by
       ext m; dsimp only [Function.comp_apply, toBounded]
       rw [Finsupp.prod_embDomain,
         Finsupp.prod_of_support_subset _ (Finset.subset_univ _) _ (fun _ _ ↦ pow_zero _),
@@ -206,9 +216,9 @@ theorem isPIndependentSet_iff_linearIndependent [ExpChar k p] (B : Set k) :
 theorem isPBasis_iff_span [ExpChar k p] (B : Set k) :
     IsPBasis k p B ↔
       LinearIndependent (powSubfield k p 1)
-          (fun e : {e : B →₀ ℕ // ∀ b, e b < p} ↦ e.1.prod fun b n ↦ (b : k) ^ n) ∧
+          (fun e : {e : B →₀ ℕ // ∀ b, e b < p} ↦ e.val.prod fun b n ↦ (b : k) ^ n) ∧
         Submodule.span (powSubfield k p 1)
-          (Set.range fun e : {e : B →₀ ℕ // ∀ b, e b < p} ↦ e.1.prod fun b n ↦ (b : k) ^ n) =
+          (Set.range fun e : {e : B →₀ ℕ // ∀ b, e b < p} ↦ e.val.prod fun b n ↦ (b : k) ^ n) =
           ⊤ := by
   have hadj : frobeniusAdjoin k p B = ⊤ ↔ IntermediateField.adjoin (powSubfield k p 1) B = ⊤ := by
     rw [frobeniusAdjoin_def, powSubfield_one_eq_frobeniusSubfield]
@@ -286,29 +296,31 @@ private noncomputable def divModBoundedEquiv {α : Type*} (p : ℕ) [hp : Fact p
     {e : B →₀ ℕ // ∀ b, e b < p ^ (m + 1)} ≃
       {q : B →₀ ℕ // ∀ b, q b < p ^ m} × {r : B →₀ ℕ // ∀ b, r b < p} where
   toFun e :=
-    (⟨e.1.mapRange (· / p) (Nat.zero_div p), fun b ↦ by
-      rw [Finsupp.mapRange_apply, Nat.div_lt_iff_lt_mul hp.out.pos, ← pow_succ]; exact e.2 b⟩,
-     ⟨e.1.mapRange (· % p) (Nat.zero_mod p), fun b ↦ by
+    (⟨e.val.mapRange (· / p) (Nat.zero_div p), fun b ↦ by
+      rw [Finsupp.mapRange_apply, Nat.div_lt_iff_lt_mul hp.out.pos, ← pow_succ]; exact e.property
+          b⟩,
+     ⟨e.val.mapRange (· % p) (Nat.zero_mod p), fun b ↦ by
       rw [Finsupp.mapRange_apply]; exact Nat.mod_lt _ hp.out.pos⟩)
   invFun qr :=
-    ⟨qr.1.1.mapRange (p * ·) (mul_zero p) + qr.2.1, fun b ↦ by
-      rw [Finsupp.add_apply, Finsupp.mapRange_apply, pow_succ']
-      calc p * qr.1.1 b + qr.2.1 b < p * qr.1.1 b + p := Nat.add_lt_add_left (qr.2.2 b) _
-        _ = p * (qr.1.1 b + 1) := (mul_add_one p _).symm
-        _ ≤ p * p ^ m := Nat.mul_le_mul_left p (Nat.succ_le_of_lt (qr.1.2 b))⟩
+    ⟨qr.1.val.mapRange (p * ·) (mul_zero p) + qr.2.val, fun b ↦ by
+      rw [add_apply, Finsupp.mapRange_apply, pow_succ']
+      calc p * qr.1.val b + qr.2.val b < p * qr.1.val b + p :=
+          Nat.add_lt_add_left (qr.2.property b) _
+        _ = p * (qr.1.val b + 1) := (mul_add_one p _).symm
+        _ ≤ p * p ^ m := Nat.mul_le_mul_left p (Nat.succ_le_of_lt (qr.1.property b))⟩
   left_inv e := by ext b; simp [Nat.div_add_mod]
   right_inv := fun ⟨q, r⟩ ↦ by
-    ext1 <;> ext b <;> simp only [Finsupp.mapRange_apply, Finsupp.add_apply]
-    · rw [Nat.mul_add_div hp.out.pos, Nat.div_eq_of_lt (r.2 b), add_zero]
-    · rw [Nat.mul_add_mod, Nat.mod_eq_of_lt (r.2 b)]
+    ext1 <;> ext b <;> simp only [Finsupp.mapRange_apply, add_apply]
+    · rw [Nat.mul_add_div hp.out.pos, Nat.div_eq_of_lt (r.property b), add_zero]
+    · rw [Nat.mul_add_mod, Nat.mod_eq_of_lt (r.property b)]
 
 private theorem prod_divModBoundedEquiv_symm {R : Type*} [CommMonoid R] (p : ℕ) [Fact p.Prime]
     (B : Set R) (m : ℕ) (q : {q : B →₀ ℕ // ∀ b, q b < p ^ m}) (r : {r : B →₀ ℕ // ∀ b, r b < p}) :
-    (((divModBoundedEquiv p B m).symm (q, r)).1.prod fun b n ↦ (b : R) ^ n) =
-      (q.1.prod fun b n ↦ (b : R) ^ n) ^ p * (r.1.prod fun b n ↦ (b : R) ^ n) := by
-  change ((q.1.mapRange (p * ·) (mul_zero p) + r.1).prod fun b n ↦ (b : R) ^ n) = _
+    (((divModBoundedEquiv p B m).symm (q, r)).val.prod fun b n ↦ (b : R) ^ n) =
+      (q.val.prod fun b n ↦ (b : R) ^ n) ^ p * (r.val.prod fun b n ↦ (b : R) ^ n) := by
+  change ((q.val.mapRange (p * ·) (mul_zero p) + r.val).prod fun b n ↦ (b : R) ^ n) = _
   rw [Finsupp.prod_add_index' (fun _ ↦ pow_zero _) (fun _ _ _ ↦ pow_add _ _ _)]; congr 1
-  have hq : (q.1.prod fun b n ↦ (b : R) ^ n) ^ p = q.1.prod fun b n ↦ (b : R) ^ (p * n) := by
+  have hq : (q.val.prod fun b n ↦ (b : R) ^ n) ^ p = q.val.prod fun b n ↦ (b : R) ^ (p * n) := by
     simp only [Finsupp.prod, ← Finset.prod_pow]
     exact Finset.prod_congr rfl fun _ _ ↦ by rw [← pow_mul, mul_comm]
   rw [hq, Finsupp.prod_of_support_subset _ Finsupp.support_mapRange _ (fun _ _ ↦ by simp)]
@@ -321,34 +333,36 @@ variable {k : Type u} [Field k] {p : ℕ} [hp : Fact p.Prime] [CharP k p]
 /-- The unique `p`-th root in `powSubfield k p m` of an element of `powSubfield k p (m + 1)`. -/
 protected noncomputable def pthRootPowSubfield (m : ℕ) (c : powSubfield k p (m + 1)) :
     powSubfield k p m :=
-  ⟨(powSubfieldEquiv k p 1).symm ⟨(c : k), powSubfield_antitone (Nat.le_add_left 1 m) c.2⟩, by
-    obtain ⟨a, ha⟩ := mem_powSubfield_iff.mp c.2
+  ⟨(powSubfieldEquiv k p 1).symm ⟨(c : k), powSubfield_antitone
+      (Nat.le_add_left 1 m) c.property⟩, by
+    obtain ⟨a, ha⟩ := mem_powSubfield_iff.mp c.property
     refine mem_powSubfield_iff.mpr ⟨a, (frobenius_inj k p) ?_⟩
     change (a ^ p ^ m) ^ p = _ ^ p
     have h1 : (((powSubfieldEquiv k p 1).symm
-        ⟨(c : k), powSubfield_antitone (Nat.le_add_left 1 m) c.2⟩) ^ p) = (c : k) := by
+        ⟨(c : k), powSubfield_antitone (Nat.le_add_left 1 m) c.property⟩) ^ p) = (c : k) := by
       simpa only [pow_one] using
-        powSubfieldEquiv_symm_pow 1 ⟨(c : k), powSubfield_antitone (Nat.le_add_left 1 m) c.2⟩
+        powSubfieldEquiv_symm_pow 1 ⟨(c : k), powSubfield_antitone (Nat.le_add_left 1 m) c.property⟩
     rw [← pow_mul, ← pow_succ, ha, h1]⟩
 
 protected theorem pthRootPowSubfield_pow (m : ℕ) (c : powSubfield k p (m + 1)) :
     (Field.pthRootPowSubfield m c : k) ^ p = (c : k) := by
   simpa only [Field.pthRootPowSubfield, pow_one] using
-    powSubfieldEquiv_symm_pow 1 ⟨(c : k), powSubfield_antitone (Nat.le_add_left 1 m) c.2⟩
+    powSubfieldEquiv_symm_pow 1 ⟨(c : k), powSubfield_antitone (Nat.le_add_left 1 m) c.property⟩
 
 /-- Over a `p`-basis `B` of `k`, the `p^m`-bounded monomials are linearly independent over
 `powSubfield k p m`. -/
 theorem IsPBasis.linearIndependent_pow [ExpChar k p] {B : Set k} (hB : IsPBasis k p B) (m : ℕ) :
     LinearIndependent (powSubfield k p m)
-      (fun e : {e : B →₀ ℕ // ∀ b, e b < p ^ m} ↦ e.1.prod fun b n ↦ (b : k) ^ n) := by
+      (fun e : {e : B →₀ ℕ // ∀ b, e b < p ^ m} ↦ e.val.prod fun b n ↦ (b : k) ^ n) := by
   induction m with
   | zero =>
     let e₀ : {e : B →₀ ℕ // ∀ b, e b < p ^ 0} := ⟨0, fun _ ↦ by simp⟩
-    have huniq : ∀ j, j = e₀ := fun j ↦ Subtype.ext (Finsupp.ext fun b ↦ Nat.lt_one_iff.mp (j.2 b))
+    have huniq : ∀ j, j = e₀ :=
+        fun j ↦ Subtype.ext (Finsupp.ext fun b ↦ Nat.lt_one_iff.mp (j.property b))
     rw [linearIndependent_iff']; intro s g hsum e he
     have hs : s = {e₀} := by
       ext j; rw [huniq j, Finset.mem_singleton]; exact ⟨fun _ ↦ rfl, fun _ ↦ huniq e ▸ he⟩
-    rw [hs, Finset.sum_singleton, show e₀.1 = 0 from rfl, Finsupp.prod_zero_index,
+    rw [hs, Finset.sum_singleton, show e₀.val = 0 from rfl, Finsupp.prod_zero_index,
       smul_eq_zero] at hsum
     simpa [huniq e, one_ne_zero] using hsum
   | succ m ih =>
@@ -358,14 +372,14 @@ theorem IsPBasis.linearIndependent_pow [ExpChar k p] {B : Set k} (hB : IsPBasis 
       IsScalarTower.of_algebraMap_eq' rfl
     have hli_q : LinearIndependent (powSubfield k p (m + 1))
         (fun q : {q : B →₀ ℕ // ∀ b, q b < p ^ m} ↦
-          (⟨(q.1.prod fun b n ↦ (b : k) ^ n) ^ p, pow_mem_powSubfield_one _⟩ :
+          (⟨(q.val.prod fun b n ↦ (b : k) ^ n) ^ p, pow_mem_powSubfield_one _⟩ :
             powSubfield k p 1)) := by
       rw [linearIndependent_iff']; intro s g hsum q hq
-      have hval : ∑ q' ∈ s, (g q' : k) * (q'.1.prod fun b n ↦ (b : k) ^ n) ^ p = 0 := by
+      have hval : ∑ q' ∈ s, (g q' : k) * (q'.val.prod fun b n ↦ (b : k) ^ n) ^ p = 0 := by
         have h0 := congrArg (powSubfield k p 1).subtype hsum
         rw [map_sum, map_zero] at h0; exact h0
       have hsum_k : ∑ q' ∈ s, Field.pthRootPowSubfield m (g q') •
-          (q'.1.prod fun b n ↦ (b : k) ^ n) = 0 := (frobenius_inj k p) <| by
+          (q'.val.prod fun b n ↦ (b : k) ^ n) = 0 := (frobenius_inj k p) <| by
         rw [frobenius_def, map_zero, sum_pow_char, ← hval]
         exact Finset.sum_congr rfl fun q' _ ↦ by
           change ((Field.pthRootPowSubfield m (g q') : k) * _) ^ p = _
@@ -377,15 +391,15 @@ theorem IsPBasis.linearIndependent_pow [ExpChar k p] {B : Set k} (hB : IsPBasis 
     have hli_smul := linearIndependent_smul hli_q
       ((isPIndependentSet_iff_linearIndependent B).mp hB.1)
     exact (linearIndependent_equiv' (divModBoundedEquiv p B m) (by
-      ext e; change ((divModBoundedEquiv p B m e).1.1.prod fun b n ↦ (b : k) ^ n) ^ p *
-        ((divModBoundedEquiv p B m e).2.1.prod fun b n ↦ (b : k) ^ n) = _
+      ext e; change ((divModBoundedEquiv p B m e).1.val.prod fun b n ↦ (b : k) ^ n) ^ p *
+        ((divModBoundedEquiv p B m e).2.val.prod fun b n ↦ (b : k) ^ n) = _
       rw [← prod_divModBoundedEquiv_symm p B m (divModBoundedEquiv p B m e).1
         (divModBoundedEquiv p B m e).2, Prod.mk.eta, Equiv.symm_apply_apply])).mpr hli_smul
 
 /-- Over a `p`-basis `B` of `k`, the `p^m`-bounded monomials span `k` over `powSubfield k p m`. -/
 theorem IsPBasis.span_pow_eq_top [ExpChar k p] {B : Set k} (hB : IsPBasis k p B) (m : ℕ) :
     Submodule.span (powSubfield k p m)
-      (Set.range fun e : {e : B →₀ ℕ // ∀ b, e b < p ^ m} ↦ e.1.prod fun b n ↦ (b : k) ^ n) =
+      (Set.range fun e : {e : B →₀ ℕ // ∀ b, e b < p ^ m} ↦ e.val.prod fun b n ↦ (b : k) ^ n) =
       ⊤ := by
   induction m with
   | zero =>
@@ -400,17 +414,17 @@ theorem IsPBasis.span_pow_eq_top [ExpChar k p] {B : Set k} (hB : IsPBasis k p B)
     obtain ⟨fr, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp
       (show x ∈ Submodule.span (powSubfield k p 1) _ by rw [hspan1]; trivial)
     refine Submodule.sum_mem _ fun r _ ↦ ?_; dsimp only
-    obtain ⟨a, ha⟩ := mem_powSubfield_iff.mp (fr r).2
+    obtain ⟨a, ha⟩ := mem_powSubfield_iff.mp (fr r).property
     obtain ⟨fq, hfq⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp
       (show a ∈ Submodule.span (powSubfield k p m) _ by rw [ih]; trivial)
-    have hfr_eq : (fr r) • (r.1.prod fun b n ↦ (b : k) ^ n) =
-        ∑ q ∈ fq.support, ((fq q : k) ^ p * (q.1.prod fun b n ↦ (b : k) ^ n) ^ p) *
-          (r.1.prod fun b n ↦ (b : k) ^ n) := by
+    have hfr_eq : (fr r) • (r.val.prod fun b n ↦ (b : k) ^ n) =
+        ∑ q ∈ fq.support, ((fq q : k) ^ p * (q.val.prod fun b n ↦ (b : k) ^ n) ^ p) *
+          (r.val.prod fun b n ↦ (b : k) ^ n) := by
       change (fr r : k) * _ = _
       rw [← Finset.sum_mul, ← ha, pow_one, ← hfq, Finsupp.sum, sum_pow_char]
       congr 1; exact Finset.sum_congr rfl fun q _ ↦ mul_pow (fq q : k) _ p
     rw [hfr_eq]; refine Submodule.sum_mem _ fun q _ ↦ ?_
-    obtain ⟨s₀, hs₀⟩ := mem_powSubfield_iff.mp (fq q).2
+    obtain ⟨s₀, hs₀⟩ := mem_powSubfield_iff.mp (fq q).property
     rw [mul_assoc, ← prod_divModBoundedEquiv_symm p B m q r]
     exact Submodule.smul_mem _
       (⟨(fq q : k) ^ p, mem_powSubfield_iff.mpr ⟨s₀, by rw [pow_succ, pow_mul, hs₀]⟩⟩ :
@@ -426,7 +440,7 @@ noncomputable def IsPBasis.powBasis [ExpChar k p] {B : Set k} (hB : IsPBasis k p
 @[simp, grind =]
 theorem IsPBasis.powBasis_apply [ExpChar k p] {B : Set k} (hB : IsPBasis k p B) (m : ℕ)
     (e : {e : B →₀ ℕ // ∀ b, e b < p ^ m}) :
-    Field.IsPBasis.powBasis hB m e = e.1.prod fun b n ↦ (b : k) ^ n :=
+    Field.IsPBasis.powBasis hB m e = e.val.prod fun b n ↦ (b : k) ^ n :=
   Module.Basis.mk_apply _ _ e
 
 end PBasisPow
@@ -523,13 +537,13 @@ private theorem teichmuller_prod_coeff_zero {R : Type*} [CommRing R] {n : ℕ} [
       e.prod fun b m ↦ (b : R) ^ m := by
   simpa only [TruncatedWittVector.constantCoeff_apply, map_pow,
     TruncatedWittVector.coeff_teichmuller_zero] using
-    map_finsuppProd (TruncatedWittVector.constantCoeff p n R) e
+    map_finsuppProd (TruncatedWittVector.constantCoeff (p := p) (n := n) (A := R)) e
       fun b m ↦ TruncatedWittVector.teichmuller (p := p) (n := n) (b : R) ^ m
 
 private theorem teichmuller_prod_mem_cohenTruncSubring {n : ℕ} {B : Set k} (e : B →₀ ℕ) :
     (e.prod fun b m ↦ TruncatedWittVector.teichmuller (p := p) (n := n) (b : k) ^ m) ∈
       cohenTruncSubring p B n :=
-  Subring.prod_mem _ fun b _ ↦ pow_mem (teichmuller_mem_cohenTruncSubring b.2) _
+  Subring.prod_mem _ fun b _ ↦ pow_mem (teichmuller_mem_cohenTruncSubring b.property) _
 
 private theorem teichmuller_mem_powTruncSubring_of_mem {n m : ℕ} {a : k}
     (ha : a ∈ Field.powSubfield k p m) :
@@ -552,7 +566,7 @@ private theorem exists_mul_p_eq_of_coeff_zero_eq_zero {n r : ℕ} [NeZero n]
     else 0
   refine ⟨z, fun j ↦ ?_, ?_⟩
   · rw [TruncatedWittVector.coeff_mk]; split_ifs with hj
-    · exact (Field.pthRootPowSubfield r ⟨d.coeff ⟨(j : ℕ) + 1, hj⟩, hd ⟨(j : ℕ) + 1, hj⟩⟩).2
+    · exact (Field.pthRootPowSubfield r ⟨d.coeff ⟨(j : ℕ) + 1, hj⟩, hd ⟨(j : ℕ) + 1, hj⟩⟩).property
     · exact zero_mem _
   · rw [mul_comm]; ext ⟨i, hi⟩
     cases i with
@@ -574,13 +588,13 @@ theorem exists_mem_cohenTruncSubring_coeff_eq [ExpChar k p] {B : Set k}
     let repr := (Field.IsPBasis.powBasis hB (n - 1)).repr a
     let v : TruncatedWittVector p n k := ∑ e ∈ repr.support,
       TruncatedWittVector.teichmuller (p := p) (n := n) (repr e : k) *
-        (e.1.prod fun b s ↦ TruncatedWittVector.teichmuller (p := p) (n := n) (b : k) ^ s)
+        (e.val.prod fun b s ↦ TruncatedWittVector.teichmuller (p := p) (n := n) (b : k) ^ s)
     have hv_cohen : v ∈ cohenTruncSubring p B n := sum_mem fun e _ ↦ mul_mem
       (mem_cohenTruncSubring_of_forall_coeff_mem
-        (mem_powTruncSubring_iff.mp (teichmuller_mem_powTruncSubring_of_mem (repr e).2)))
-      (teichmuller_prod_mem_cohenTruncSubring e.1)
+        (mem_powTruncSubring_iff.mp (teichmuller_mem_powTruncSubring_of_mem (repr e).property)))
+      (teichmuller_prod_mem_cohenTruncSubring e.val)
     have hv0 : v.coeff 0 = y.coeff 0 := by
-      have ha_repr : ∑ e ∈ repr.support, (repr e : k) * (e.1.prod fun b s ↦ (b : k) ^ s) = a := by
+      have ha_repr : ∑ e ∈ repr.support, (repr e : k) * (e.val.prod fun b s ↦ (b : k) ^ s) = a := by
         simpa only [Finsupp.linearCombination_apply, Finsupp.sum, Field.IsPBasis.powBasis_apply,
           Algebra.smul_def, Subfield.algebraMap_ofSubfield, Subfield.coe_subtype] using
           (Field.IsPBasis.powBasis hB (n - 1)).linearCombination_repr a
@@ -597,29 +611,30 @@ theorem exists_mem_cohenTruncSubring_coeff_eq [ExpChar k p] {B : Set k}
     let repr := (Field.IsPBasis.powBasis hB m).repr a
     let v : TruncatedWittVector p n k := ∑ e ∈ repr.support,
       TruncatedWittVector.teichmuller (p := p) (n := n) ((repr e : k) ^ p ^ (r + 1)) *
-        (e.1.prod fun b s ↦ TruncatedWittVector.teichmuller (p := p) (n := n) (b : k) ^ s) ^
+        (e.val.prod fun b s ↦ TruncatedWittVector.teichmuller (p := p) (n := n) (b : k) ^ s) ^
           p ^ (r + 1)
     have hv_cohen : v ∈ cohenTruncSubring p B n := by
-      refine sum_mem fun e _ ↦ mul_mem ?_ (pow_mem (teichmuller_prod_mem_cohenTruncSubring e.1) _)
-      obtain ⟨c₀, hc₀⟩ := Field.mem_powSubfield_iff.mp (repr e).2
+      refine sum_mem fun e _ ↦ mul_mem ?_ (pow_mem (teichmuller_prod_mem_cohenTruncSubring e.val) _)
+      obtain ⟨c₀, hc₀⟩ := Field.mem_powSubfield_iff.mp (repr e).property
       exact mem_cohenTruncSubring_of_forall_coeff_mem (mem_powTruncSubring_iff.mp
         (teichmuller_mem_powTruncSubring_of_mem
           (Field.mem_powSubfield_iff.mpr ⟨c₀, by rw [← hc₀, ← pow_mul, ← pow_add, hm_add]⟩)))
     have hv_pow : v ∈ powTruncSubring (p := p) n (r + 1) := by
       refine sum_mem fun e _ ↦ mul_mem
         (teichmuller_mem_powTruncSubring_of_mem (Field.pow_mem_powSubfield _ _)) ?_
-      rw [show (e.1.prod fun b s ↦ TruncatedWittVector.teichmuller (p := p) (n := n) (b : k) ^ s) ^
+      rw [show (e.val.prod fun b s ↦ TruncatedWittVector.teichmuller (p := p) (n :=
+          n) (b : k) ^ s) ^
           p ^ (r + 1) = TruncatedWittVector.teichmuller (p := p) (n := n)
-            ((e.1.prod fun b s ↦ (b : k) ^ s) ^ p ^ (r + 1)) by
+            ((e.val.prod fun b s ↦ (b : k) ^ s) ^ p ^ (r + 1)) by
         rw [map_pow, map_finsuppProd]; simp only [map_pow]]
       exact teichmuller_mem_powTruncSubring_of_mem (Field.pow_mem_powSubfield _ _)
     have hv0 : v.coeff 0 = y.coeff 0 := by
-      have ha_repr : ∑ e ∈ repr.support, (repr e : k) * (e.1.prod fun b s ↦ (b : k) ^ s) = a := by
+      have ha_repr : ∑ e ∈ repr.support, (repr e : k) * (e.val.prod fun b s ↦ (b : k) ^ s) = a := by
         simpa only [Finsupp.linearCombination_apply, Finsupp.sum, Field.IsPBasis.powBasis_apply,
           Algebra.smul_def, Subfield.algebraMap_ofSubfield, Subfield.coe_subtype] using
           (Field.IsPBasis.powBasis hB m).linearCombination_repr a
       have hc : v.coeff 0 = ∑ e ∈ repr.support,
-          (repr e : k) ^ p ^ (r + 1) * (e.1.prod fun b s ↦ (b : k) ^ s) ^ p ^ (r + 1) := by
+          (repr e : k) ^ p ^ (r + 1) * (e.val.prod fun b s ↦ (b : k) ^ s) ^ p ^ (r + 1) := by
         simp only [v, ← TruncatedWittVector.constantCoeff_apply, map_sum, map_mul, map_pow]
         exact Finset.sum_congr rfl fun e _ ↦ by
           rw [TruncatedWittVector.constantCoeff_apply, TruncatedWittVector.coeff_teichmuller_zero,
@@ -629,9 +644,9 @@ theorem exists_mem_cohenTruncSubring_coeff_eq [ExpChar k p] {B : Set k}
     have hd_pow : ∀ i : Fin n, d.coeff i ∈ Field.powSubfield k p (r + 1) :=
       mem_powTruncSubring_iff.mp (sub_mem (mem_powTruncSubring_iff.mpr hy) hv_pow)
     have hd0 : d.coeff 0 = 0 := by
-      change (TruncatedWittVector.constantCoeff p n k) (y - v) = 0
-      rw [map_sub, TruncatedWittVector.constantCoeff_apply,
-        TruncatedWittVector.constantCoeff_apply, hv0, sub_self]
+      rw [← TruncatedWittVector.constantCoeff_apply, map_sub,
+        TruncatedWittVector.constantCoeff_apply, TruncatedWittVector.constantCoeff_apply, hv0,
+        sub_self]
     obtain ⟨z, hz_pow, hzp⟩ := exists_mul_p_eq_of_coeff_zero_eq_zero hd_pow hd0
     obtain ⟨w, hw_cohen, hw_eq⟩ := ih (Nat.lt_of_succ_lt hr) hz_pow
     refine ⟨v + (p : TruncatedWittVector p n k) * w,
@@ -659,8 +674,8 @@ private def IsCohenExpanded (B : Set k) (n : ℕ) (z : TruncatedWittVector p n k
   ∃ (f : {e : B →₀ ℕ // ∀ b, e b < p ^ (n - 1)} →₀ powTruncSubring (p := p) n (n - 1))
     (y : TruncatedWittVector p n k),
     y ∈ cohenTruncSubring p B n ∧
-      z = (f.sum fun e u ↦ u.1 *
-          (e.1.prod fun b m ↦ TruncatedWittVector.teichmuller (p := p) (n := n) (b : k) ^ m)) +
+      z = (f.sum fun e u ↦ u.val *
+          (e.val.prod fun b m ↦ TruncatedWittVector.teichmuller (p := p) (n := n) (b : k) ^ m)) +
         (p : TruncatedWittVector p n k) * y
 
 private theorem isCohenExpanded_of_mem {B : Set k} {n : ℕ} (hn : 2 ≤ n)
@@ -670,13 +685,13 @@ private theorem isCohenExpanded_of_mem {B : Set k} {n : ℕ} (hn : 2 ≤ n)
   let teichProd : (B →₀ ℕ) → TruncatedWittVector p n k := fun e ↦
     e.prod fun b m ↦ TruncatedWittVector.teichmuller (p := p) (n := n) (b : k) ^ m
   let linSum : ({e : B →₀ ℕ // ∀ b, e b < p ^ (n - 1)} →₀ powTruncSubring (p := p) n (n - 1)) →
-      TruncatedWittVector p n k := fun f ↦ f.sum fun e u ↦ u.1 * teichProd e.1
+      TruncatedWittVector p n k := fun f ↦ f.sum fun e u ↦ u.val * teichProd e.val
   have hadd : ∀ {a b}, IsCohenExpanded B n a → IsCohenExpanded B n b →
       IsCohenExpanded B n (a + b) := by
     rintro a b ⟨fa, ya, hya, rfl⟩ ⟨fb, yb, hyb, rfl⟩
     refine ⟨fa + fb, ya + yb, add_mem hya hyb, ?_⟩; change _ = linSum (fa + fb) + _
     rw [show linSum (fa + fb) = linSum fa + linSum fb from
-      Finsupp.sum_add_index' (fun _ ↦ zero_mul _) (fun _ u₁ u₂ ↦ add_mul u₁.1 u₂.1 _)]
+      Finsupp.sum_add_index' (fun _ ↦ zero_mul _) (fun _ u₁ u₂ ↦ add_mul u₁.val u₂.val _)]
     dsimp only [linSum]; ring
   have hzero : IsCohenExpanded B n 0 := ⟨0, 0, zero_mem _, by simp⟩
   let e₀ : {e : B →₀ ℕ // ∀ b, e b < p ^ (n - 1)} := ⟨0, fun _ ↦ pow_pos hp.out.pos (n - 1)⟩
@@ -688,15 +703,15 @@ private theorem isCohenExpanded_of_mem {B : Set k} {n : ℕ} (hn : 2 ≤ n)
       neg_mem' := by
         rintro _ ⟨f, y, hy, rfl⟩; refine ⟨-f, -y, neg_mem hy, ?_⟩
         rw [Finsupp.sum_neg_index (fun _ ↦ zero_mul _)]
-        have hneg : (f.sum fun e u ↦ (-u).1 * teichProd e.1) = -linSum f := by
+        have hneg : (f.sum fun e u ↦ (-u).val * teichProd e.val) = -linSum f := by
           simp only [linSum, Finsupp.sum, ← Finset.sum_neg_distrib]
           exact Finset.sum_congr rfl fun _ _ ↦ neg_mul _ _
-        change -(linSum f + _) = (f.sum fun e u ↦ (-u).1 * teichProd e.1) + _; rw [hneg]; ring
+        change -(linSum f + _) = (f.sum fun e u ↦ (-u).val * teichProd e.val) + _; rw [hneg]; ring
       mul_mem' := by
         rintro z₁ z₂ ⟨f₁, y₁, hy₁, rfl⟩ ⟨f₂, y₂, hy₂, rfl⟩
         have hS : ∀ f, linSum f ∈ cohenTruncSubring p B n := fun f ↦ sum_mem fun e _ ↦ mul_mem
-          (mem_cohenTruncSubring_of_forall_coeff_mem (mem_powTruncSubring_iff.mp (f e).2))
-          (teichmuller_prod_mem_cohenTruncSubring e.1)
+          (mem_cohenTruncSubring_of_forall_coeff_mem (mem_powTruncSubring_iff.mp (f e).property))
+          (teichmuller_prod_mem_cohenTruncSubring e.val)
         suffices hSS : IsCohenExpanded B n (linSum f₁ * linSum f₂) by
           obtain ⟨f₃, y₃, hy₃, h₃⟩ := hSS
           exact ⟨f₃, y₃ + linSum f₁ * y₂ + y₁ * linSum f₂ +
@@ -708,12 +723,12 @@ private theorem isCohenExpanded_of_mem {B : Set k} {n : ℕ} (hn : 2 ≤ n)
         refine Finset.sum_induction _ (IsCohenExpanded B n) (fun _ _ ↦ hadd) hzero fun e₁ _ ↦ ?_
         rw [Finset.mul_sum]
         refine Finset.sum_induction _ (IsCohenExpanded B n) (fun _ _ ↦ hadd) hzero fun e₂ _ ↦ ?_
-        let esum := e₁.1 + e₂.1
+        let esum := e₁.val + e₂.val
         let q := esum.mapRange (· / p ^ (n - 1)) (Nat.zero_div _)
         let rem := esum.mapRange (· % p ^ (n - 1)) (Nat.zero_mod _)
         have hrem_lt : ∀ b, rem b < p ^ (n - 1) := fun b ↦
           by rw [Finsupp.mapRange_apply]; exact Nat.mod_lt _ (pow_pos hp.out.pos (n - 1))
-        have hsplit : teichProd e₁.1 * teichProd e₂.1 =
+        have hsplit : teichProd e₁.val * teichProd e₂.val =
             TruncatedWittVector.teichmuller (p := p) (n := n)
               ((q.prod fun b m ↦ (b : k) ^ m) ^ p ^ (n - 1)) * teichProd rem := by
           dsimp only [teichProd]
@@ -728,10 +743,11 @@ private theorem isCohenExpanded_of_mem {B : Set k} {n : ℕ} (hn : 2 ≤ n)
            teichmuller_mem_powTruncSubring_of_mem (Field.pow_mem_powSubfield _ _)⟩
         refine ⟨Finsupp.single ⟨rem, hrem_lt⟩ (f₁ e₁ * f₂ e₂ * uq), 0, zero_mem _, ?_⟩
         rw [Finsupp.sum_single_index (zero_mul _), mul_zero, add_zero]
-        change ((f₁ e₁).1 * teichProd e₁.1) * ((f₂ e₂).1 * teichProd e₂.1) =
-          ((f₁ e₁).1 * (f₂ e₂).1 * uq.1) * teichProd rem
-        rw [show ((f₁ e₁).1 * teichProd e₁.1) * ((f₂ e₂).1 * teichProd e₂.1) =
-            (f₁ e₁).1 * (f₂ e₂).1 * (teichProd e₁.1 * teichProd e₂.1) by ring, hsplit]; ring }
+        change ((f₁ e₁).val * teichProd e₁.val) * ((f₂ e₂).val * teichProd e₂.val) =
+          ((f₁ e₁).val * (f₂ e₂).val * uq.val) * teichProd rem
+        rw [show ((f₁ e₁).val * teichProd e₁.val) * ((f₂ e₂).val * teichProd e₂.val) =
+            (f₁ e₁).val * (f₂ e₂).val *
+                (teichProd e₁.val * teichProd e₂.val) by ring, hsplit]; ring }
   refine (show cohenTruncSubring p B n ≤ S from ?_) hz
   rw [cohenTruncSubring_def, Subring.closure_le]; rintro x (hx | ⟨b, hb, rfl⟩)
   · exact ⟨Finsupp.single e₀ ⟨x, mem_powTruncSubring_iff.mpr hx⟩, 0, zero_mem _, by simp [e₀]⟩
@@ -756,21 +772,21 @@ theorem mem_cohenTruncSubring_and_coeff_zero_eq_zero_iff [ExpChar k p] {B : Set 
     · obtain ⟨f, y, hy, rfl⟩ := isCohenExpanded_of_mem hn2 hx
       dsimp only [Finsupp.sum] at hx0 ⊢
       have hc_sum : ∑ e ∈ f.support,
-          (⟨(f e).1.coeff 0, (mem_powTruncSubring_iff.mp (f e).2) 0⟩ :
-            Field.powSubfield k p (n - 1)) • (e.1.prod fun b m ↦ (b : k) ^ m) = 0 := by
-        change ∑ e ∈ f.support, (f e).1.coeff 0 * (e.1.prod fun b m ↦ (b : k) ^ m) = 0
+          (⟨(f e).val.coeff 0, (mem_powTruncSubring_iff.mp (f e).property) 0⟩ :
+            Field.powSubfield k p (n - 1)) • (e.val.prod fun b m ↦ (b : k) ^ m) = 0 := by
+        change ∑ e ∈ f.support, (f e).val.coeff 0 * (e.val.prod fun b m ↦ (b : k) ^ m) = 0
         rw [← TruncatedWittVector.constantCoeff_apply, map_add, map_sum,
           TruncatedWittVector.constantCoeff_apply (_ * y), mul_comm _ y,
           trunc_mul_p_coeff_zero, add_zero] at hx0
         simpa only [map_mul, TruncatedWittVector.constantCoeff_apply,
           teichmuller_prod_coeff_zero] using hx0
       have hf_div : ∀ e ∈ f.support, ∃ w ∈ cohenTruncSubring p B n,
-          (f e).1 = (p : TruncatedWittVector p n k) * w := fun e he ↦ by
-        have hc0 : (f e).1.coeff 0 = 0 := congrArg Subtype.val
+          (f e).val = (p : TruncatedWittVector p n k) * w := fun e he ↦ by
+        have hc0 : (f e).val.coeff 0 = 0 := congrArg Subtype.val
           (linearIndependent_iff'.mp (Field.IsPBasis.linearIndependent_pow hB (n - 1))
             f.support _ hc_sum e he)
-        have hfe_pow : ∀ i : Fin n, (f e).1.coeff i ∈ Field.powSubfield k p ((n - 2) + 1) := by
-          rw [show n - 2 + 1 = n - 1 by omega]; exact mem_powTruncSubring_iff.mp (f e).2
+        have hfe_pow : ∀ i : Fin n, (f e).val.coeff i ∈ Field.powSubfield k p ((n - 2) + 1) := by
+          rw [show n - 2 + 1 = n - 1 by omega]; exact mem_powTruncSubring_iff.mp (f e).property
         obtain ⟨z, hz_pow, hzp⟩ := exists_mul_p_eq_of_coeff_zero_eq_zero hfe_pow hc0
         obtain ⟨w, hw_cohen, hw_eq⟩ :=
           exists_mem_cohenTruncSubring_coeff_eq hB (by omega : n - 2 < n) hz_pow
@@ -785,12 +801,13 @@ theorem mem_cohenTruncSubring_and_coeff_zero_eq_zero_iff [ExpChar k p] {B : Set 
             hw_eq ⟨j, Nat.lt_of_succ_lt hi⟩ (by simp; omega)]
       choose w hw_cohen hw_eq using hf_div
       refine ⟨(∑ e ∈ f.support.attach,
-          w e.1 e.2 * (e.1.1.prod fun b m ↦
+          w e.val e.property * (e.val.val.prod fun b m ↦
             TruncatedWittVector.teichmuller (p := p) (n := n) (b : k) ^ m)) + y,
         add_mem (sum_mem fun e _ ↦
-          mul_mem (hw_cohen e.1 e.2) (teichmuller_prod_mem_cohenTruncSubring e.1.1)) hy, ?_⟩
+          mul_mem (hw_cohen e.val e.property)
+              (teichmuller_prod_mem_cohenTruncSubring e.val.val)) hy, ?_⟩
       rw [mul_add, Finset.mul_sum, ← Finset.sum_attach f.support]
-      congr 1; exact Finset.sum_congr rfl fun e _ ↦ by rw [hw_eq e.1 e.2, mul_assoc]
+      congr 1; exact Finset.sum_congr rfl fun e _ ↦ by rw [hw_eq e.val e.property, mul_assoc]
   · rintro ⟨y, hy, rfl⟩
     exact ⟨mul_mem (natCast_mem _ p) hy, by rw [mul_comm, trunc_mul_p_coeff_zero]⟩
 
@@ -851,42 +868,24 @@ theorem mem_cohenSubring_iff {B : Set k} {x : WittVector p k} :
     x ∈ cohenSubring p B ↔ ∀ n : ℕ, 1 ≤ n → truncateFun n x ∈ cohenTruncSubring p B n :=
   Iff.rfl
 
-/-- Over any field `k` of prime characteristic `p`, `WittVector p k` has characteristic zero. -/
-instance charZero_wittVector : CharZero (WittVector p k) := by
-  refine charZero_of_inj_zero fun m hm ↦ ?_; by_contra hm0
-  have hdiv : ∀ r : ℕ, p ^ r ∣ m := fun r ↦ by
-    induction r with
-    | zero => simp
-    | succ r ih =>
-      obtain ⟨q, rfl⟩ := ih
-      have hq0 : (q : WittVector p k) = 0 :=
-        (mul_eq_zero.mp (by simpa [Nat.cast_mul, Nat.cast_pow] using hm)).resolve_left
-          (pow_ne_zero r (WittVector.p_ne_zero p k))
-      obtain ⟨t, rfl⟩ := (CharP.cast_eq_zero_iff k p q).mp
-        (by simpa only [map_natCast, map_zero] using
-          congrArg (constantCoeff : WittVector p k →+* k) hq0)
-      exact ⟨t, by ring⟩
-  exact Nat.not_lt.mpr (Nat.le_of_dvd (Nat.pos_of_ne_zero hm0) (hdiv m))
-    (Nat.lt_pow_self hp.out.one_lt)
-
 /-- The Cohen subring `cohenSubring p B` has characteristic zero. -/
 instance charZero_cohenSubring (B : Set k) : CharZero (cohenSubring p B) :=
   charZero_of_inj_zero fun _ hm ↦ Nat.cast_eq_zero.mp (congrArg Subtype.val hm)
 
 /-- **Exact `p`-divisibility in `cohenSubring`**: over a `p`-basis `B` of `k`, `x.1.coeff 0 = 0`
 if and only if `(p : cohenSubring p B) ∣ x`. -/
-theorem coeff_zero_eq_zero_iff_p_dvd [ExpChar k p] {B : Set k}
+theorem coeff_zero_eq_zero_iff_p_dvd_cohenSubring [ExpChar k p] {B : Set k}
     (hB : PaperLib.Field.IsPBasis k p B) (x : cohenSubring p B) :
-    x.1.coeff 0 = 0 ↔ (p : cohenSubring p B) ∣ x := by
+    x.val.coeff 0 = 0 ↔ (p : cohenSubring p B) ∣ x := by
   constructor
   · intro hx0
     have hex : ∀ n : ℕ, ∃ y ∈ cohenTruncSubring p B (n + 1),
-        truncate (n + 1) x.1 = (p : TruncatedWittVector p (n + 1) k) * y := fun n ↦
+        truncate (n + 1) x.val = (p : TruncatedWittVector p (n + 1) k) * y := fun n ↦
       (mem_cohenTruncSubring_and_coeff_zero_eq_zero_iff hB).mp
-        ⟨x.2 (n + 1) (by omega), by rw [coeff_truncate, Fin.val_zero, hx0]⟩
+        ⟨x.property (n + 1) (by omega), by rw [coeff_truncate, Fin.val_zero, hx0]⟩
     choose yn hyn_mem hyn_eq using hex
     have hyn_pow : ∀ (n j : ℕ) (hj : j < n),
-        (yn n).coeff ⟨j, Nat.lt_succ_of_lt hj⟩ ^ p = x.1.coeff (j + 1) := fun n j hj ↦ by
+        (yn n).coeff ⟨j, Nat.lt_succ_of_lt hj⟩ ^ p = x.val.coeff (j + 1) := fun n j hj ↦ by
       have hc := congrArg (TruncatedWittVector.coeff ⟨j + 1, Nat.succ_lt_succ hj⟩) (hyn_eq n)
       rw [coeff_truncate, mul_comm, trunc_mul_p_coeff_succ (yn n) (Nat.succ_lt_succ hj)] at hc
       exact hc.symm
@@ -898,33 +897,34 @@ theorem coeff_zero_eq_zero_iff_p_dvd [ExpChar k p] {B : Set k}
           (hyn_pow (j + 1) j (Nat.lt_succ_self j)).trans (hyn_pow n j hj).symm
       rw [htrunc]; exact truncate_mem_cohenTruncSubring (Nat.le_succ n) (hyn_mem n)
     refine ⟨⟨y, hy_mem⟩, Subtype.ext ?_⟩
-    change x.1 = (p : WittVector p k) * y; rw [mul_comm]; ext (_ | j)
+    change x.val = (p : WittVector p k) * y; rw [mul_comm]; ext (_ | j)
     · rw [hx0, mul_charP_coeff_zero]
     · rw [mul_charP_coeff_succ, WittVector.coeff_mk, hyn_pow (j + 1) j (Nat.lt_succ_self j)]
   · rintro ⟨y, rfl⟩
-    change ((p : WittVector p k) * y.1).coeff 0 = 0; rw [mul_comm, mul_charP_coeff_zero]
+    change ((p : WittVector p k) * y.val).coeff 0 = 0; rw [mul_comm, mul_charP_coeff_zero]
 
 /-- **Unit characterization in `cohenSubring`**: over a `p`-basis `B` of `k`, `x` is a unit in
 `cohenSubring p B` if and only if `x.1.coeff 0 ≠ 0`. -/
 theorem isUnit_iff_coeff_zero_ne_zero [ExpChar k p] {B : Set k}
     (hB : PaperLib.Field.IsPBasis k p B) (x : cohenSubring p B) :
-    IsUnit x ↔ x.1.coeff 0 ≠ 0 := by
+    IsUnit x ↔ x.val.coeff 0 ≠ 0 := by
   constructor
   · rintro ⟨u, rfl⟩ h0
-    have h1 := congrArg (fun z : cohenSubring p B ↦ z.1.coeff 0) u.val_inv
-    change (u.1.1 * (↑u⁻¹ : cohenSubring p B).1).coeff 0 = (1 : WittVector p k).coeff 0 at h1
+    have h1 := congrArg (fun z : cohenSubring p B ↦ z.val.coeff 0) u.val_inv
+    change (u.val.val * (↑u⁻¹ : cohenSubring p B).val).coeff 0 = (1 : WittVector p k).coeff 0 at h1
     rw [← constantCoeff_apply, map_mul, constantCoeff_apply, h0, zero_mul, one_coeff_zero] at h1
     exact zero_ne_one h1
   · intro hx0
-    obtain ⟨u, hu⟩ := isUnit_of_coeff_zero_ne_zero x.1 hx0
+    obtain ⟨u, hu⟩ := isUnit_of_coeff_zero_ne_zero x.val hx0
     have hu_inv : (↑u⁻¹ : WittVector p k) ∈ cohenSubring p B := fun n hn ↦ by
       have : NeZero n := ⟨by omega⟩
-      let xn := truncate n x.1
+      let xn := truncate n x.val
       obtain ⟨v₀, hv₀_mem, hv₀_c0⟩ := exists_mem_cohenTruncSubring_coeff_eq hB
-        (by omega : 0 < n) (y := TruncatedWittVector.teichmuller (x.1.coeff 0)⁻¹)
+        (by omega : 0 < n) (y := TruncatedWittVector.teichmuller (x.val.coeff 0)⁻¹)
         (fun _ ↦ by rw [Field.powSubfield_zero]; trivial)
       let r := 1 - xn * v₀
-      have hr_mem : r ∈ cohenTruncSubring p B n := sub_mem (one_mem _) (mul_mem (x.2 n hn) hv₀_mem)
+      have hr_mem : r ∈ cohenTruncSubring p B n :=
+          sub_mem (one_mem _) (mul_mem (x.property n hn) hv₀_mem)
       have hr0 : r.coeff 0 = 0 := by
         rw [← TruncatedWittVector.constantCoeff_apply, map_sub, map_one, map_mul,
           TruncatedWittVector.constantCoeff_apply, TruncatedWittVector.constantCoeff_apply,
@@ -950,29 +950,30 @@ theorem isUnit_iff_coeff_zero_ne_zero [ExpChar k p] {B : Set k}
           _ = wn := by rw [mul_assoc, hxu, mul_one]
       rw [heq]; exact mul_mem hv₀_mem (sum_mem fun i _ ↦ pow_mem hr_mem i)
     exact ⟨⟨x, ⟨↑u⁻¹, hu_inv⟩,
-      Subtype.ext (by change x.1 * ↑u⁻¹ = 1; rw [← hu, Units.mul_inv]),
-      Subtype.ext (by change ↑u⁻¹ * x.1 = 1; rw [← hu, Units.inv_mul])⟩, rfl⟩
+      Subtype.ext (by change x.val * ↑u⁻¹ = 1; rw [← hu, Units.mul_inv]),
+      Subtype.ext (by change ↑u⁻¹ * x.val = 1; rw [← hu, Units.inv_mul])⟩, rfl⟩
 
 private theorem pow_p_dvd_cohenSubring_iff [ExpChar k p] {B : Set k}
     (hB : PaperLib.Field.IsPBasis k p B) (m : ℕ) (x : cohenSubring p B) :
-    (p : cohenSubring p B) ^ m ∣ x ↔ ∀ i < m, x.1.coeff i = 0 := by
+    (p : cohenSubring p B) ^ m ∣ x ↔ ∀ i < m, x.val.coeff i = 0 := by
   induction m generalizing x with
   | zero => simp
   | succ m ih =>
     constructor
     · rintro ⟨y, rfl⟩ i hi
-      change ((p : WittVector p k) ^ (m + 1) * y.1).coeff i = 0
+      change ((p : WittVector p k) ^ (m + 1) * y.val).coeff i = 0
       rw [pow_succ', mul_assoc, mul_comm (p : WittVector p k)]
       cases i with
       | zero => exact mul_charP_coeff_zero _
       | succ j =>
-        have hj : ((p : WittVector p k) ^ m * y.1).coeff j = 0 :=
+        have hj : ((p : WittVector p k) ^ m * y.val).coeff j = 0 :=
           (ih ((p : cohenSubring p B) ^ m * y)).mp ⟨y, rfl⟩ j (Nat.lt_of_succ_lt_succ hi)
         rw [mul_charP_coeff_succ, hj, zero_pow hp.out.ne_zero]
     · intro h
-      obtain ⟨y, rfl⟩ := (coeff_zero_eq_zero_iff_p_dvd hB x).mp (h 0 (Nat.zero_lt_succ m))
+      obtain ⟨y, rfl⟩ :=
+        (coeff_zero_eq_zero_iff_p_dvd_cohenSubring hB x).mp (h 0 (Nat.zero_lt_succ m))
       obtain ⟨z, rfl⟩ := (ih y).mpr fun j hj ↦ (frobenius_inj k p) <| by
-        rw [frobenius_def, map_zero, ← mul_charP_coeff_succ y.1 j, mul_comm]
+        rw [frobenius_def, map_zero, ← mul_charP_coeff_succ y.val j, mul_comm]
         exact h (j + 1) (Nat.succ_lt_succ hj)
       exact ⟨z, by rw [pow_succ', mul_assoc]⟩
 
@@ -981,8 +982,8 @@ theorem irreducible_p_cohenSubring [ExpChar k p] {B : Set k} (hB : PaperLib.Fiel
     Irreducible (p : cohenSubring p B) := by
   refine ⟨by rw [isUnit_iff_coeff_zero_ne_zero hB]; exact not_not.mpr (coeff_p_zero p k),
     fun a b hab ↦ ?_⟩
-  by_cases ha0 : a.1.coeff 0 = 0
-  · obtain ⟨a', rfl⟩ := (coeff_zero_eq_zero_iff_p_dvd hB a).mp ha0
+  by_cases ha0 : a.val.coeff 0 = 0
+  · obtain ⟨a', rfl⟩ := (coeff_zero_eq_zero_iff_p_dvd_cohenSubring hB a).mp ha0
     have hp_ne : (p : cohenSubring p B) ≠ 0 :=
       fun h ↦ WittVector.p_ne_zero p k (congrArg Subtype.val h)
     have h1 : b * a' = 1 := mul_left_cancel₀ hp_ne (by linear_combination hab.symm)
@@ -996,14 +997,14 @@ theorem isDiscreteValuationRing_cohenSubring [ExpChar k p] {B : Set k}
     IsDiscreteValuationRing (cohenSubring p B) := by
   refine IsDiscreteValuationRing.ofHasUnitMulPowIrreducibleFactorization
     ⟨(p : cohenSubring p B), irreducible_p_cohenSubring hB, fun {x} hx ↦ ?_⟩; classical
-  have hex : ∃ m : ℕ, x.1.coeff m ≠ 0 := by
+  have hex : ∃ m : ℕ, x.val.coeff m ≠ 0 := by
     by_contra! hall
     exact hx (Subtype.ext (WittVector.ext fun m ↦ (hall m).trans (zero_coeff p k m).symm))
   let m := Nat.find hex
   obtain ⟨u, hxu⟩ := (pow_p_dvd_cohenSubring_iff hB m x).mpr
     fun i hi ↦ not_not.mp (Nat.find_min hex hi)
-  have hu0 : u.1.coeff 0 ≠ 0 := fun hu0 ↦ by
-    obtain ⟨v, rfl⟩ := (coeff_zero_eq_zero_iff_p_dvd hB u).mp hu0
+  have hu0 : u.val.coeff 0 ≠ 0 := fun hu0 ↦ by
+    obtain ⟨v, rfl⟩ := (coeff_zero_eq_zero_iff_p_dvd_cohenSubring hB u).mp hu0
     exact Nat.find_spec hex ((pow_p_dvd_cohenSubring_iff hB (m + 1) x).mp
       ⟨v, by rw [hxu, pow_succ, mul_assoc]⟩ m (Nat.lt_succ_self m))
   obtain ⟨u_unit, rfl⟩ := (isUnit_iff_coeff_zero_ne_zero hB u).mpr hu0
@@ -1018,23 +1019,24 @@ theorem constantCoeff_cohenSubring_surjective [ExpChar k p] {B : Set k}
   let step : ∀ n : ℕ, {z : TruncatedWittVector p (n + 1) k // z ∈ cohenTruncSubring p B (n + 1)} :=
     Nat.rec ⟨TruncatedWittVector.teichmuller a, by rw [cohenTruncSubring_one_eq_top]; trivial⟩
       fun n prev ↦
-        let hsurj := cohenTruncSubring_truncate_surjective hB (Nat.succ_pos n) prev.2
+        let hsurj := cohenTruncSubring_truncate_surjective hB (Nat.succ_pos n) prev.property
         ⟨hsurj.choose, hsurj.choose_spec.1⟩
   have hcompat : ∀ {m n : ℕ} (hmn : m ≤ n),
-      TruncatedWittVector.truncate (Nat.add_le_add_right hmn 1) (step n).1 = (step m).1 := by
+      TruncatedWittVector.truncate (Nat.add_le_add_right hmn 1) (step n).val = (step m).val := by
     intro m n hmn; induction hmn with
     | refl => ext i; rw [TruncatedWittVector.coeff_truncate]; rfl
     | @step r hmr ih =>
-      have hs := (cohenTruncSubring_truncate_surjective hB (Nat.succ_pos r) (step r).2).choose_spec
+      have hs := (cohenTruncSubring_truncate_surjective hB (Nat.succ_pos r)
+          (step r).property).choose_spec
       rw [← ih, ← hs.2, ← RingHom.comp_apply,
         TruncatedWittVector.truncate_comp (Nat.add_le_add_right hmr 1) (Nat.le_succ (r + 1))]
-  let w : WittVector p k := WittVector.mk p fun i ↦ (step i).1.coeff ⟨i, Nat.lt_succ_self i⟩
-  have hw_trunc : ∀ n : ℕ, truncateFun (n + 1) w = (step n).1 := fun n ↦ by
+  let w : WittVector p k := WittVector.mk p fun i ↦ (step i).val.coeff ⟨i, Nat.lt_succ_self i⟩
+  have hw_trunc : ∀ n : ℕ, truncateFun (n + 1) w = (step n).val := fun n ↦ by
     ext ⟨i, hi⟩; rw [coeff_truncateFun, WittVector.coeff_mk, ← hcompat (Nat.le_of_lt_succ hi),
       TruncatedWittVector.coeff_truncate]; rfl
   have hw_mem : w ∈ cohenSubring p B := fun n hn ↦ by
     rcases n with _ | n; · omega
-    rw [hw_trunc n]; exact (step n).2
+    rw [hw_trunc n]; exact (step n).property
   refine ⟨⟨w, hw_mem⟩, ?_⟩; change w.coeff 0 = a
   have h0 : (truncateFun 1 w).coeff 0 =
       (TruncatedWittVector.teichmuller (p := p) (n := 1) a).coeff 0 :=
@@ -1052,7 +1054,8 @@ noncomputable def cohenResidueEquiv [ExpChar k p] {B : Set k}
     (constantCoeff : WittVector p k →+* k).comp (cohenSubring p B).subtype
   have hker : IsLocalRing.maximalIdeal (cohenSubring p B) = RingHom.ker f := by
     rw [(irreducible_p_cohenSubring hB).maximalIdeal_eq]; ext x
-    rw [Ideal.mem_span_singleton, RingHom.mem_ker]; exact (coeff_zero_eq_zero_iff_p_dvd hB x).symm
+    rw [Ideal.mem_span_singleton, RingHom.mem_ker]
+    exact (coeff_zero_eq_zero_iff_p_dvd_cohenSubring hB x).symm
   exact (Ideal.quotEquivOfEq hker).trans
     (RingHom.quotientKerEquivOfSurjective (constantCoeff_cohenSubring_surjective hB))
 
@@ -1060,7 +1063,7 @@ noncomputable def cohenResidueEquiv [ExpChar k p] {B : Set k}
 theorem cohenResidueEquiv_residue [ExpChar k p] {B : Set k} (hB : PaperLib.Field.IsPBasis k p B)
     (x : cohenSubring p B) :
     let _ : IsDiscreteValuationRing (cohenSubring p B) := isDiscreteValuationRing_cohenSubring hB
-    cohenResidueEquiv hB (IsLocalRing.residue (cohenSubring p B) x) = x.1.coeff 0 := rfl
+    cohenResidueEquiv hB (IsLocalRing.residue (cohenSubring p B) x) = x.val.coeff 0 := rfl
 
 /-- **`p`-adic completeness of the Cohen ring**: `cohenSubring p B` is complete for `(p)`. -/
 theorem isAdicComplete_cohenSubring [ExpChar k p] {B : Set k} (hB : PaperLib.Field.IsPBasis k p B) :
@@ -1069,7 +1072,7 @@ theorem isAdicComplete_cohenSubring [ExpChar k p] {B : Set k} (hB : PaperLib.Fie
   let _ : IsDiscreteValuationRing (cohenSubring p B) := isDiscreteValuationRing_cohenSubring hB
   have hmem_pow : ∀ (n : ℕ) (z : cohenSubring p B),
       z ∈ IsLocalRing.maximalIdeal (cohenSubring p B) ^ n • (⊤ : Submodule (cohenSubring p B) _) ↔
-        ∀ i < n, z.1.coeff i = 0 := fun n z ↦ by
+        ∀ i < n, z.val.coeff i = 0 := fun n z ↦ by
     rw [Ideal.smul_eq_mul, Ideal.mul_top, (irreducible_p_cohenSubring hB).maximalIdeal_eq,
       Ideal.span_singleton_pow, Ideal.mem_span_singleton]
     exact pow_p_dvd_cohenSubring_iff hB n z
@@ -1077,21 +1080,21 @@ theorem isAdicComplete_cohenSubring [ExpChar k p] {B : Set k} (hB : PaperLib.Fie
   refine ⟨⟨fun x hx ↦ Subtype.ext (WittVector.ext fun i ↦ ?_)⟩, ⟨fun f hf ↦ ?_⟩⟩
   · exact ((hmem_pow (i + 1) x).mp (by simpa only [sub_zero] using SModEq.sub_mem.mp (hx (i + 1)))
       i (Nat.lt_succ_self i)).trans (zero_coeff p k i).symm
-  · have hstab : ∀ {m n : ℕ}, m ≤ n → ∀ i < m, (f m).1.coeff i = (f n).1.coeff i := by
+  · have hstab : ∀ {m n : ℕ}, m ≤ n → ∀ i < m, (f m).val.coeff i = (f n).val.coeff i := by
       intro m n hmn i hi
       have hsub := (hmem_pow m (f m - f n)).mp (SModEq.sub_mem.mp (hf hmn))
-      have htr : truncate m (f m).1 = truncate m (f n).1 := sub_eq_zero.mp <| by
-        rw [← map_sub, show (f m).1 - (f n).1 = (f m - f n).1 from rfl]; ext ⟨j, hj⟩
+      have htr : truncate m (f m).val = truncate m (f n).val := sub_eq_zero.mp <| by
+        rw [← map_sub, show (f m).val - (f n).val = (f m - f n).val from rfl]; ext ⟨j, hj⟩
         rw [coeff_truncate, TruncatedWittVector.coeff_zero, hsub j hj]
       simpa only [coeff_truncate] using congrArg (TruncatedWittVector.coeff ⟨i, hi⟩) htr
-    let w : WittVector p k := WittVector.mk p fun i ↦ (f (i + 1)).1.coeff i
-    have hw_trunc : ∀ n : ℕ, truncateFun n w = truncateFun n (f n).1 := fun n ↦ by
+    let w : WittVector p k := WittVector.mk p fun i ↦ (f (i + 1)).val.coeff i
+    have hw_trunc : ∀ n : ℕ, truncateFun n w = truncateFun n (f n).val := fun n ↦ by
       ext ⟨i, hi⟩; rw [coeff_truncateFun, coeff_truncateFun, WittVector.coeff_mk]
       exact hstab (Nat.succ_le_of_lt hi) i (Nat.lt_succ_self i)
-    let wc : cohenSubring p B := ⟨w, fun n hn ↦ by rw [hw_trunc n]; exact (f n).2 n hn⟩
+    let wc : cohenSubring p B := ⟨w, fun n hn ↦ by rw [hw_trunc n]; exact (f n).property n hn⟩
     refine ⟨wc, fun n ↦ SModEq.sub_mem.mpr ((hmem_pow n (f n - wc)).mpr fun i hi ↦ ?_)⟩
-    have htr : truncate n (f n - wc).1 = 0 := by
-      rw [show (f n - wc).1 = (f n).1 - w from rfl, map_sub]
+    have htr : truncate n (f n - wc).val = 0 := by
+      rw [show (f n - wc).val = (f n).val - w from rfl, map_sub]
       exact sub_eq_zero.mpr (hw_trunc n).symm
     simpa only [coeff_truncate, TruncatedWittVector.coeff_zero] using
       congrArg (TruncatedWittVector.coeff ⟨i, hi⟩) htr

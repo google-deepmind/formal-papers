@@ -53,6 +53,12 @@ and count processes:
   `ProbabilityTheory.tendsto_of_tendsto_complexJointPGF`,
   `ProbabilityTheory.pmf_eq_of_complexJointPGF_eq`,
   `ProbabilityTheory.tendsto_pmf_and_tv_of_tendsto_complexJointPGF`.
+
+## References
+
+* Jae Youn Ahn, Himchan Jeong, Yang Lu, Mario V. Wüthrich, *A Classification of
+  Observation-Driven State-Space Count Models for Panel Data*, arXiv:2308.16058 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -289,7 +295,7 @@ private lemma norm_rootUnity (N : ℕ) : ‖rootUnity N‖ = 1 := by
 
 private lemma rootUnity_pow_eq_one_iff {N : ℕ} (hN : 0 < N) (d : ℕ) :
     rootUnity N ^ d = 1 ↔ N ∣ d := by
-  rw [rootUnity, ← Complex.exp_nat_mul, Complex.exp_eq_one_iff]
+  rw [rootUnity, ← Complex.exp_natCast_mul, Complex.exp_eq_one_iff]
   constructor
   · rintro ⟨n, hn⟩
     have hpi : (2 * Real.pi * Complex.I : ℂ) ≠ 0 := by
@@ -386,8 +392,8 @@ private lemma sum_rootUnity_diff {N : ℕ} (hN : 0 < N) (y y' : ℕ) :
 
 private def rootUnityAvg (k N : ℕ) (p : (Fin k → ℕ) → ℝ) (y : Fin k → ℕ) : ℂ :=
   ((2 : ℝ) ^ (∑ j : Fin k, y j) : ℂ) / (N : ℂ) ^ k *
-    ∑ m : Fin k → Fin N, (∏ j : Fin k, rootUnityInv N ^ ((m j).1 * y j)) *
-      complexJointPGF k p (fun j => (1 / 2 : ℂ) * rootUnity N ^ (m j).1)
+    ∑ m : Fin k → Fin N, (∏ j : Fin k, rootUnityInv N ^ ((m j).val * y j)) *
+      complexJointPGF k p (fun j => (1 / 2 : ℂ) * rootUnity N ^ (m j).val)
 
 private lemma norm_rootUnity_term_le {k N : ℕ} (y y' : Fin k → ℕ) (hyN : ∀ j, y j < N)
     (hy' : y' ≠ y) (hall : ∀ j : Fin k, (N : ℤ) ∣ (y' j : ℤ) - (y j : ℤ)) :
@@ -427,17 +433,17 @@ private lemma norm_rootUnityAvg_sub_le {k N : ℕ} (hN : 0 < N)
     {y : Fin k → ℕ} (hyN : ∀ j, y j < N) :
     ‖rootUnityAvg k N p y - (p y : ℂ)‖ ≤ (2 : ℝ) ^ (∑ j : Fin k, y j) * (1 / 2 : ℝ) ^ N := by
   have hz_norm : ∀ m : Fin k → Fin N, ∀ j : Fin k,
-      ‖(1 / 2 : ℂ) * rootUnity N ^ (m j).1‖ ≤ 1 := by
+      ‖(1 / 2 : ℂ) * rootUnity N ^ (m j).val‖ ≤ 1 := by
     intro m j
     rw [norm_mul, norm_pow, norm_rootUnity, one_pow, mul_one]
     norm_num
   have hsum_pgf : ∀ m : Fin k → Fin N,
       Summable (fun y' : Fin k → ℕ =>
-        (p y' : ℂ) * ∏ j : Fin k, ((1 / 2 : ℂ) * rootUnity N ^ (m j).1) ^ y' j) :=
+        (p y' : ℂ) * ∏ j : Fin k, ((1 / 2 : ℂ) * rootUnity N ^ (m j).val) ^ y' j) :=
     fun m => summable_complexJointPGF hp_nonneg hp_sum.summable (hz_norm m)
   have hswap :
-      (∑ m : Fin k → Fin N, (∏ j : Fin k, rootUnityInv N ^ ((m j).1 * y j)) *
-        complexJointPGF k p (fun j => (1 / 2 : ℂ) * rootUnity N ^ (m j).1)) =
+      (∑ m : Fin k → Fin N, (∏ j : Fin k, rootUnityInv N ^ ((m j).val * y j)) *
+        complexJointPGF k p (fun j => (1 / 2 : ℂ) * rootUnity N ^ (m j).val)) =
       ∑' y' : Fin k → ℕ, (p y' : ℂ) * ((1 / 2 : ℂ) ^ (∑ j : Fin k, y' j)) *
         ∏ j : Fin k, ∑ a ∈ Finset.range N,
           rootUnityInv N ^ (a * y j) * rootUnity N ^ (a * y' j) := by
@@ -445,10 +451,10 @@ private lemma norm_rootUnityAvg_sub_le {k N : ℕ} (hN : 0 < N)
     rw [← Summable.tsum_finsetSum (fun m _ => (hsum_pgf m).mul_left _)]
     refine tsum_congr fun y' => ?_
     have hprod_split : ∀ m : Fin k → Fin N,
-        (∏ j : Fin k, rootUnityInv N ^ ((m j).1 * y j)) *
-          ((p y' : ℂ) * ∏ j : Fin k, ((1 / 2 : ℂ) * rootUnity N ^ (m j).1) ^ y' j) =
+        (∏ j : Fin k, rootUnityInv N ^ ((m j).val * y j)) *
+          ((p y' : ℂ) * ∏ j : Fin k, ((1 / 2 : ℂ) * rootUnity N ^ (m j).val) ^ y' j) =
         (p y' : ℂ) * ((1 / 2 : ℂ) ^ (∑ j : Fin k, y' j)) *
-          ∏ j : Fin k, (rootUnityInv N ^ ((m j).1 * y j) * rootUnity N ^ ((m j).1 * y' j)) := by
+          ∏ j : Fin k, (rootUnityInv N ^ ((m j).val * y j) * rootUnity N ^ ((m j).val * y' j)) := by
       intro m
       simp_rw [mul_pow, Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum, ← pow_mul,
         Finset.prod_pow_eq_pow_sum]
@@ -457,11 +463,11 @@ private lemma norm_rootUnityAvg_sub_le {k N : ℕ} (hN : 0 < N)
     congr 1
     have hpi :
         (∑ m : Fin k → Fin N, ∏ j : Fin k,
-          (rootUnityInv N ^ ((m j).1 * y j) * rootUnity N ^ ((m j).1 * y' j))) =
+          (rootUnityInv N ^ ((m j).val * y j) * rootUnity N ^ ((m j).val * y' j))) =
         ∏ j : Fin k, ∑ a : Fin N,
-          (rootUnityInv N ^ (a.1 * y j) * rootUnity N ^ (a.1 * y' j)) := by
+          (rootUnityInv N ^ (a.val * y j) * rootUnity N ^ (a.val * y' j)) := by
       simpa using (Finset.sum_prod_piFinset (Finset.univ : Finset (Fin N))
-        (fun j a => rootUnityInv N ^ (a.1 * y j) * rootUnity N ^ (a.1 * y' j)))
+        (fun j a => rootUnityInv N ^ (a.val * y j) * rootUnity N ^ (a.val * y' j)))
     rw [hpi]
     refine Finset.prod_congr rfl fun j _ => ?_
     rw [Finset.sum_fin_eq_sum_range]
@@ -591,8 +597,8 @@ theorem cauchySeq_of_tendsto_complexJointPGF {k : ℕ} {p : ℕ → (Fin k → �
     exact hd
   have havg_tendsto : Tendsto (fun t => rootUnityAvg k N (p t) y) atTop
       (𝓝 (((2 : ℝ) ^ (∑ j : Fin k, y j) : ℂ) / (N : ℂ) ^ k *
-        ∑ m : Fin k → Fin N, (∏ j : Fin k, rootUnityInv N ^ ((m j).1 * y j)) *
-          L (fun j => (1 / 2 : ℂ) * rootUnity N ^ (m j).1))) := by
+        ∑ m : Fin k → Fin N, (∏ j : Fin k, rootUnityInv N ^ ((m j).val * y j)) *
+          L (fun j => (1 / 2 : ℂ) * rootUnity N ^ (m j).val))) := by
     refine tendsto_const_nhds.mul (tendsto_finsetSum Finset.univ fun m _ => ?_)
     refine tendsto_const_nhds.mul (hL _ fun j => ?_)
     rw [norm_mul, norm_pow, norm_rootUnity, one_pow, mul_one]

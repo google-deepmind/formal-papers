@@ -5,6 +5,7 @@ public import PaperLib.Analysis.Complex.LogarithmicCapacity.Basic
 public import Mathlib.LinearAlgebra.Lagrange
 
 import Mathlib.Analysis.Calculus.DSlope
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.Harmonic.MeanValue
 import Mathlib.Analysis.Complex.Polynomial.Basic
@@ -42,6 +43,11 @@ closed discs and Euclidean segments.
   `Complex.tendstoUniformlyOn_jordanNode_interior`: uniform root-asymptotics of nodal polynomials
   at exterior conformal images of roots of unity off the closure and in the interior of a Jordan
   domain.
+
+## References
+
+* Davide Pradovera, *Interpolatory rational model order reduction of parametric problems lacking
+  uniform inf-sup stability*, arXiv:1905.12954 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -287,9 +293,9 @@ private lemma unitRoot_injective (S : ℕ) : Function.Injective (unitRoot S) := 
   have hj_lt : (j : ℝ) < (S : ℝ) := Nat.cast_lt.mpr j.isLt
   have hk_lt : (k : ℝ) < (S : ℝ) := Nat.cast_lt.mpr k.isLt
   have hm0 : m = 0 := by
-    have h1 : (m : ℝ) * (S : ℝ) < 1 * (S : ℝ) := by linarith [Nat.cast_nonneg (α := ℝ) k.1]
+    have h1 : (m : ℝ) * (S : ℝ) < 1 * (S : ℝ) := by linarith [Nat.cast_nonneg (α := ℝ) k.val]
     have h2 : (-1 : ℝ) * (S : ℝ) < (m : ℝ) * (S : ℝ) := by
-      linarith [Nat.cast_nonneg (α := ℝ) j.1]
+      linarith [Nat.cast_nonneg (α := ℝ) j.val]
     have hm_lt : m < 1 := by exact_mod_cast lt_of_mul_lt_mul_right h1 hS.le
     have hm_gt : -1 < m := by exact_mod_cast lt_of_mul_lt_mul_right h2 hS.le
     omega
@@ -298,29 +304,29 @@ private lemma unitRoot_injective (S : ℕ) : Function.Injective (unitRoot S) := 
   exact Fin.ext (Nat.cast_injective (R := ℝ) hdiff)
 
 private def unitRootInvEquiv (S : ℕ) : Fin S ≃ Fin S where
-  toFun k := if h : k.1 = 0 then k else ⟨S - k.1, by omega⟩
-  invFun k := if h : k.1 = 0 then k else ⟨S - k.1, by omega⟩
+  toFun k := if h : k.val = 0 then k else ⟨S - k.val, by omega⟩
+  invFun k := if h : k.val = 0 then k else ⟨S - k.val, by omega⟩
   left_inv k := by
-    by_cases hk : k.1 = 0
+    by_cases hk : k.val = 0
     · simp [hk]
-    · have hne : S - k.1 ≠ 0 := by omega
+    · have hne : S - k.val ≠ 0 := by omega
       ext; simp [hk, hne]; omega
   right_inv k := by
-    by_cases hk : k.1 = 0
+    by_cases hk : k.val = 0
     · simp [hk]
-    · have hne : S - k.1 ≠ 0 := by omega
+    · have hne : S - k.val ≠ 0 := by omega
       ext; simp [hk, hne]; omega
 
 private lemma unitRoot_inv_eq (S : ℕ) (k : Fin S) :
     (unitRoot S k)⁻¹ = unitRoot S (unitRootInvEquiv S k) := by
   have hS_pos : 0 < S := Nat.pos_of_ne_zero fun h0 ↦ Fin.elim0 (h0 ▸ k)
   have hS : (S : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hS_pos.ne'
-  by_cases hk : k.1 = 0
+  by_cases hk : k.val = 0
   · simp [unitRootInvEquiv, hk, unitRoot]
   · simp only [unitRootInvEquiv, Equiv.coe_fn_mk, hk, ↓reduceDIte, unitRoot, ← Complex.exp_neg]
     rw [Complex.exp_eq_exp_iff_exists_int]
     refine ⟨-1, ?_⟩
-    have hsub : ((S - k.1 : ℕ) : ℂ) = (S : ℂ) - (k.1 : ℂ) := Nat.cast_sub k.isLt.le
+    have hsub : ((S - k.val : ℕ) : ℂ) = (S : ℂ) - (k.val : ℂ) := Nat.cast_sub k.isLt.le
     rw [hsub]
     field_simp [hS]; ring
 
@@ -346,9 +352,9 @@ private lemma prod_X_sub_C_unitRoot {S : ℕ} (hS : 1 ≤ S) :
     have hpow : (unitRoot S k) ^ S = 1 := by
       have hS_ne : (S : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
       have hexp_arg : (S : ℂ) * (2 * (Real.pi : ℂ) * I * (k : ℂ) / (S : ℂ)) =
-          (k.1 : ℂ) * (2 * (Real.pi : ℂ) * I) := by field_simp [hS_ne]
-      rw [unitRoot, ← Complex.exp_nat_mul, hexp_arg]
-      exact Complex.exp_nat_mul_two_pi_mul_I k.1
+          (k.val : ℂ) * (2 * (Real.pi : ℂ) * I) := by field_simp [hS_ne]
+      rw [unitRoot, ← exp_natCast_mul, hexp_arg]
+      exact Complex.exp_nat_mul_two_pi_mul_I k.val
     rw [hpow, sub_self]
 
 private lemma prod_norm_unitRoot_sub {S : ℕ} (hS : 1 ≤ S) (u : ℂ) :

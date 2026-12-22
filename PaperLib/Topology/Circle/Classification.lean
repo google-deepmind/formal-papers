@@ -67,6 +67,11 @@ Riemannian metric, or second-countability assumptions), together with homologica
 * `TopologicalSpace.not_nonempty_homeomorph_real_circle`,
   `TopologicalSpace.not_nonempty_homeomorph_sum_circle_circle`,
   `TopologicalSpace.not_isHomologySphere_sum_circle_circle`: sharpness counterexamples.
+
+## References
+
+* Alexander Lytchak, Koichi Nagano, Stephan Stadler, *CAT(0) 4-manifolds are Euclidean*,
+  arXiv:2109.09438 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -103,16 +108,16 @@ private lemma continuousOn_piecewise_Ioi {X : Type*} [TopologicalSpace X]
   rw [continuousOn_iff_continuous_domRestrict, ← continuousOn_univ]
   let s₁ : Set (Ioi a) := {t | (t : ℝ) ≤ c}
   let s₂ : Set (Ioi a) := {t | c ≤ (t : ℝ)}
-  have hs1 : IsClosed s₁ := isClosed_Iic.preimage continuous_subtype_val
-  have hs2 : IsClosed s₂ := isClosed_Ici.preimage continuous_subtype_val
+  have hs1 : IsClosed s₁ := isClosed_Iic.preimage continuous_subtypeVal
+  have hs2 : IsClosed s₂ := isClosed_Ici.preimage continuous_subtypeVal
   have huniv : s₁ ∪ s₂ = Set.univ := by
     ext t
     simpa [s₁, s₂] using le_total (t : ℝ) c
   have hc1 : ContinuousOn ((Ioi a).domRestrict fun t ↦ if t ≤ c then f₁ t else f₂ t) s₁ :=
-    (h₁.comp continuous_subtype_val.continuousOn fun t ht ↦ ⟨t.2, ht⟩).congr
+    (h₁.comp continuous_subtypeVal.continuousOn fun t ht ↦ ⟨t.property, ht⟩).congr
       fun _ (ht : (_ : ℝ) ≤ c) ↦ ite_eq_left ht
   have hc2 : ContinuousOn ((Ioi a).domRestrict fun t ↦ if t ≤ c then f₁ t else f₂ t) s₂ := by
-    refine (h₂.comp continuous_subtype_val.continuousOn fun _ ht ↦ ht).congr fun t ht ↦ ?_
+    refine (h₂.comp continuous_subtypeVal.continuousOn fun _ ht ↦ ht).congr fun t ht ↦ ?_
     rcases eq_or_lt_of_le (show c ≤ (t : ℝ) from ht) with hct | hct
     · simp [Set.domRestrict_apply, ← hct, heq]
     · exact ite_eq_right fun hp ↦ absurd hp (not_le_of_gt hct)
@@ -690,11 +695,13 @@ private lemma nonempty_circle_homeomorph_union_of_two_arcs {M : Type u} [Topolog
     intro z₁ z₂ hz
     obtain ⟨x₁, hx₁, rfl⟩ : ∃ x₁ ∈ Ico (0 : ℝ) 1, (x₁ : AddCircle (1 : ℝ)) = z₁ :=
       ⟨AddCircle.equivIco 1 0 z₁,
-        ⟨(AddCircle.equivIco 1 0 z₁).2.1, by simpa using (AddCircle.equivIco 1 0 z₁).2.2⟩,
+        ⟨(AddCircle.equivIco 1 0 z₁).property.1, by simpa using
+            (AddCircle.equivIco 1 0 z₁).property.2⟩,
         (AddCircle.equivIco 1 0).symm_apply_apply z₁⟩
     obtain ⟨x₂, hx₂, rfl⟩ : ∃ x₂ ∈ Ico (0 : ℝ) 1, (x₂ : AddCircle (1 : ℝ)) = z₂ :=
       ⟨AddCircle.equivIco 1 0 z₂,
-        ⟨(AddCircle.equivIco 1 0 z₂).2.1, by simpa using (AddCircle.equivIco 1 0 z₂).2.2⟩,
+        ⟨(AddCircle.equivIco 1 0 z₂).property.1, by simpa using
+            (AddCircle.equivIco 1 0 z₂).property.2⟩,
         (AddCircle.equivIco 1 0).symm_apply_apply z₂⟩
     dsimp [g] at hz
     rw [AddCircle.liftIco_zero_coe_apply hx₁, AddCircle.liftIco_zero_coe_apply hx₂] at hz
@@ -740,7 +747,8 @@ private lemma nonempty_circle_homeomorph_union_of_two_arcs {M : Type u} [Topolog
     · rintro ⟨z, rfl⟩
       obtain ⟨x, hx, rfl⟩ : ∃ x ∈ Ico (0 : ℝ) 1, (x : AddCircle (1 : ℝ)) = z :=
         ⟨AddCircle.equivIco 1 0 z,
-          ⟨(AddCircle.equivIco 1 0 z).2.1, by simpa using (AddCircle.equivIco 1 0 z).2.2⟩,
+          ⟨(AddCircle.equivIco 1 0 z).property.1, by simpa using
+              (AddCircle.equivIco 1 0 z).property.2⟩,
           (AddCircle.equivIco 1 0).symm_apply_apply z⟩
       dsimp [g]
       rw [AddCircle.liftIco_zero_coe_apply hx]
@@ -1219,8 +1227,8 @@ theorem homeomorph_circle_of_compact_connected_openArcCover
   obtain ⟨s, hs⟩ := isCompact_univ.elim_finite_subcover (fun x ↦ Set.range (e x))
     (fun x ↦ (he x).isOpen_range) (fun x _ ↦ mem_iUnion.mpr ⟨x, hx x⟩)
   let eqv := s.equivFin
-  refine homeomorph_circle_of_fin_openArcCover s.card (fun i ↦ e (eqv.symm i).1)
-    (fun i ↦ he (eqv.symm i).1) ?_
+  refine homeomorph_circle_of_fin_openArcCover s.card (fun i ↦ e (eqv.symm i).val)
+    (fun i ↦ he (eqv.symm i).val) ?_
   ext x
   simp only [mem_iUnion, Set.mem_univ, iff_true]
   obtain ⟨y, hy_mem, hy_range⟩ := mem_iUnion₂.mp (hs (Set.mem_univ x))
@@ -1257,7 +1265,7 @@ theorem homeomorph_circle_of_compact_connected_finrank_one
     apply hball
     rw [Metric.mem_ball, dist_self_add_left]
     have ht_mem : (orderIsoIooNegOneOne ℝ t : ℝ) ∈ Ioo (-1 : ℝ) 1 :=
-      (orderIsoIooNegOneOne ℝ t).2
+      (orderIsoIooNegOneOne ℝ t).property
     have habs : |(orderIsoIooNegOneOne ℝ t : ℝ)| < 1 := abs_lt.mpr ht_mem
     have hsmul : eE.symm (c * (orderIsoIooNegOneOne ℝ t : ℝ)) =
         (c * (orderIsoIooNegOneOne ℝ t : ℝ)) • eE.symm 1 := by

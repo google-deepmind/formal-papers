@@ -45,6 +45,12 @@ traces of standard complex Gaussian random matrices.
   `integral_norm_pow_four_properComplexGaussianMeasure_finOne`,
   `integral_norm_pow_four_properComplexGaussianMeasure_ne_real`,
   `integral_sq_norm_sq_properComplexGaussianMeasure_finTwo`.
+
+## References
+
+* Anastasios Papazafeiropoulos, Pandelis Kourtessis, Symeon Chatzinotas, *STAR-RIS-Assisted
+  Communication Radar Coexistence: Analysis and Optimization*, arXiv:2404.16394 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

@@ -311,7 +311,7 @@ theorem mem_toListList_length {m n : ℕ} (A : Matrix (Fin m) (Fin n) ℤ) {row 
 theorem toListList_injective {m n : ℕ} : Function.Injective (@toListList m n) := by
   intro A B h
   ext i j
-  have hi := congrArg (fun L : List (List ℤ) ↦ (L.getD i.1 []).getD j.1 0) h
+  have hi := congrArg (fun L : List (List ℤ) ↦ (L.getD i.val []).getD j.val 0) h
   simpa [toListList, List.getD_eq_getElem?_getD] using hi
 
 /-- Two square integer matrices have the same row-major list encoding iff they have the same
@@ -359,9 +359,9 @@ theorem listDet_nil : listDet [] = 1 := by
   simp [listDet]
 
 private lemma list_ofFn_eraseIdx {n : ℕ} (f : Fin (n + 1) → ℤ) (j : Fin (n + 1)) :
-    (List.ofFn f).eraseIdx j.1 = List.ofFn (f ∘ j.succAbove) := by
+    (List.ofFn f).eraseIdx j.val = List.ofFn (f ∘ j.succAbove) := by
   refine List.ext_getElem ?_ ?_
-  · simp [List.length_eraseIdx, j.2]
+  · simp [List.length_eraseIdx, j.isLt]
   · intro k hk₁ hk₂
     simp only [List.length_ofFn] at hk₂
     rw [List.getElem_eraseIdx, List.getElem_ofFn]
@@ -374,8 +374,8 @@ private lemma listDetFold_ofFn_aux {k : ℕ} (f g : Fin k → ℤ) :
           let term := (List.ofFn f).getD j 0 * (List.ofFn g).getD j 0
           (if acc.2 then acc.1 + term else acc.1 - term, !acc.2))
         (0, true) =
-      (∑ j : Fin m, (-1 : ℤ) ^ (j : ℕ) * f ⟨j, lt_of_lt_of_le j.2 hm⟩ *
-          g ⟨j, lt_of_lt_of_le j.2 hm⟩,
+      (∑ j : Fin m, (-1 : ℤ) ^ (j : ℕ) * f ⟨j, lt_of_lt_of_le j.isLt hm⟩ *
+          g ⟨j, lt_of_lt_of_le j.isLt hm⟩,
         decide (Even m))
   | 0, _ => by simp
   | m + 1, hm => by
@@ -534,7 +534,7 @@ theorem isUnimodularList_iff (L : List (List ℤ)) :
       exact Int.isUnit_iff.mp ((Matrix.isUnit_iff_isUnit_det _).mp g.isUnit)
   · rintro ⟨hsq, hdet⟩
     let n := L.length
-    let A : Matrix (Fin n) (Fin n) ℤ := fun i j ↦ (L.getD i.1 []).getD j.1 0
+    let A : Matrix (Fin n) (Fin n) ℤ := fun i j ↦ (L.getD i.val []).getD j.val 0
     have hA : toListList A = L := by
       refine List.ext_getElem (by simp [n]) fun i hi₁ hi₂ ↦ ?_
       have hlen : L[i].length = n := hsq L[i] (List.getElem_mem hi₂)

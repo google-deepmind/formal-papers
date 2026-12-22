@@ -82,6 +82,8 @@ partial metric spaces:
 - N. Souayah and N. Mlaiki, *A coincident point principle for two weakly compatible mappings in
   partial $S$-metric spaces*, Journal of Nonlinear Sciences and Applications (2016),
   DOI: 10.22436/jnsa.009.05.25.
+* N. Mlaiki, N. Souayah, K. Abodayeh, T. Abdeljawad, *Contraction Principles in $M_s$-metric
+  Spaces*, arXiv:1610.02582 (2016) (source licensed under CC0 1.0).
 
 ## Tags
 

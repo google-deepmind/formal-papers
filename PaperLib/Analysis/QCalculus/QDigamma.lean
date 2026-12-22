@@ -54,6 +54,12 @@ $q$-digamma function $\psi_q(z) = \Gamma_q'(z) / \Gamma_q(z)$ for $0 < q < 1$:
   complex $q$-digamma function, logarithmic derivative identity
   $\Gamma_q'(z) / \Gamma_q(z) = \psi_q(z)$, difference equation, analyticity, real-axis reality,
   and third-order odd Taylor remainder around $z = 1$.
+
+## References
+
+* Aswathy KR, Rickmoy Samanta, *Collective Dynamics of Vortex Clusters in Compact Fluid Domains:
+  From Pair Interactions to a Quadrupole Description*, arXiv:2604.07373 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

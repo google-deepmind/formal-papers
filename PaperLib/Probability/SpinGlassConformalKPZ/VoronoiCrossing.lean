@@ -348,10 +348,10 @@ theorem equilateralTriangle_crossing_inter {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1
     intro t ht
     simpa [η₂, hcl_eq ht] using he_apply ⟨γ₂ (cl t), h₂cl (hcl_mem t)⟩
   have hη₁_cont : ContinuousOn η₁ (Icc 0 1) :=
-    (continuous_subtype_val.comp (e.symm.continuous.comp (Continuous.subtype_mk
+    (continuous_subtypeVal.comp (e.symm.continuous.comp (Continuous.subtype_mk
       (hγ₁.comp_continuous hcl_cont hcl_mem) _))).continuousOn
   have hη₂_cont : ContinuousOn η₂ (Icc 0 1) :=
-    (continuous_subtype_val.comp (e.symm.continuous.comp (Continuous.subtype_mk
+    (continuous_subtypeVal.comp (e.symm.continuous.comp (Continuous.subtype_mk
       (hγ₂.comp_continuous hcl_cont hcl_mem) _))).continuousOn
   have hη₁_0_v : (η₁ 0).2 = 0 := by
     obtain ⟨a, b, ha, hb, hab, hseg⟩ := h₁0
@@ -359,7 +359,7 @@ theorem equilateralTriangle_crossing_inter {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1
       rw [hη₁_eq ⟨le_rfl, zero_le_one⟩, ← hseg]; simp [Complex.real_smul]
     have h0' : equilateralSquareMap x (b, 0) = (b : ℂ) := by simp
     have hb_mem : (b, (0 : ℝ)) ∈ Q := ⟨⟨hb, by linarith⟩, ⟨le_rfl, zero_le_one⟩⟩
-    exact congrArg Prod.snd (hbij.injOn (e.symm _).2 hb_mem (h0.trans h0'.symm))
+    exact congrArg Prod.snd (hbij.injOn (e.symm _).property hb_mem (h0.trans h0'.symm))
   have hη₁_1_v : (η₁ 1).2 = 1 := by
     obtain ⟨a, b, ha, hb, hab, hseg⟩ := h₁1
     have h1 : equilateralSquareMap x (η₁ 1) =
@@ -372,7 +372,7 @@ theorem equilateralTriangle_crossing_inter {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1
         ((1 - x + x * b : ℝ) : ℂ) * equilateralTopVertex := by
       simp [equilateralSquareMap_def]
     have hb_mem : (b, (1 : ℝ)) ∈ Q := ⟨⟨hb, by linarith⟩, ⟨zero_le_one, le_rfl⟩⟩
-    exact congrArg Prod.snd (hbij.injOn (e.symm _).2 hb_mem (h1.trans h1'.symm))
+    exact congrArg Prod.snd (hbij.injOn (e.symm _).property hb_mem (h1.trans h1'.symm))
   have hη₂_0_u : (η₂ 0).1 = 0 := by
     obtain ⟨a, b, ha, hb, hab, hseg⟩ := h₂0
     have h0 : equilateralSquareMap x (η₂ 0) =
@@ -383,7 +383,7 @@ theorem equilateralTriangle_crossing_inter {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1
         ((b * (1 - x) : ℝ) : ℂ) * equilateralTopVertex := by
       simp [equilateralSquareMap_def]
     have hb_mem : ((0 : ℝ), b) ∈ Q := ⟨⟨le_rfl, zero_le_one⟩, ⟨hb, by linarith⟩⟩
-    exact congrArg Prod.fst (hbij.injOn (e.symm _).2 hb_mem (h0.trans h0'.symm))
+    exact congrArg Prod.fst (hbij.injOn (e.symm _).property hb_mem (h0.trans h0'.symm))
   have hη₂_1_u : (η₂ 1).1 = 1 := by
     obtain ⟨a, b, ha, hb, hab, hseg⟩ := h₂1
     have h1 : equilateralSquareMap x (η₂ 1) =
@@ -396,9 +396,9 @@ theorem equilateralTriangle_crossing_inter {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1
         ((1 - b : ℝ) : ℂ) + (b : ℂ) * equilateralTopVertex := by
       simp [equilateralSquareMap_def]
     have hb_mem : ((1 : ℝ), b) ∈ Q := ⟨⟨zero_le_one, le_rfl⟩, ⟨hb, by linarith⟩⟩
-    exact congrArg Prod.fst (hbij.injOn (e.symm _).2 hb_mem (h1.trans h1'.symm))
+    exact congrArg Prod.fst (hbij.injOn (e.symm _).property hb_mem (h1.trans h1'.symm))
   obtain ⟨t, ht, s, hs, heq⟩ := continuous_square_crossing_inter hη₂_cont hη₁_cont
-    (fun r _ ↦ (e.symm _).2) (fun r _ ↦ (e.symm _).2) hη₂_0_u hη₂_1_u hη₁_0_v hη₁_1_v
+    (fun r _ ↦ (e.symm _).property) (fun r _ ↦ (e.symm _).property) hη₂_0_u hη₂_1_u hη₁_0_v hη₁_1_v
   refine ⟨s, hs, t, ht, ?_⟩
   rw [← hη₁_eq hs, ← hη₂_eq ht, heq]
 

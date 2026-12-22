@@ -80,6 +80,11 @@ half-space in any real inner product space (including real Hilbert spaces).
   `InnerProductSpace.exists_mem_interior_gradient_eq_zero_of_isCompact`.
 * `InnerProductSpace.minNormHalfSpace_witness_fin2`: concrete half-space projection evaluation and
   minimality witness on `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Mohammed Alyaseen, Nikolay Atanasov, Jorge Cortés, *Continuity and Boundedness of Minimum-Norm
+  CBF-Safe Controllers*, arXiv:2306.07398 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

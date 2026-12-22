@@ -26,6 +26,11 @@ countable state spaces:
 3. **Foster–Lyapunov positive recurrence and steady-state zero drift**:
    `isPositiveRecurrent_unifKernel_of_drift`, `existsUnique_invariant_unifKernel_of_drift`,
    `tsum_ctmcDrift_eq_zero_of_invariant`, `tsum_ctmcDrift_eq_zero_of_invariant_of_summable`.
+
+## References
+
+* Weina Wang, Qiaomin Xie, Mor Harchol-Balter, *Zero Queueing for Multi-Server Jobs*,
+  arXiv:2011.10521 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -301,8 +306,7 @@ private lemma reaches_of_offDiag_le {q : S → S → ℝ} {Λ₁ Λ₂ : ℝ}
       exact lt_irrefl 0 hn
     subst hxy; exact Kernel.Reaches.refl x
   | succ n ih =>
-    let _ := isMarkovKernel_unifKernel hq₁
-    rw [Nat.add_comm n 1, Kernel.pow_add_apply_singleton _ 1 n, pow_one] at hn
+    rw [Nat.add_comm n 1, Kernel.pow_add_apply_eq_tsum _ 1 n, pow_one] at hn
     obtain ⟨z, hz⟩ : ∃ z, 0 < unifKernel q Λ₁ x {z} * ((unifKernel q Λ₁) ^ n) z {y} := by
       by_contra hall; push Not at hall; simp only [nonpos_iff_eq_zero] at hall
       rw [tsum_eq_zero_iff.mpr hall] at hn; exact lt_irrefl 0 hn
@@ -553,8 +557,7 @@ theorem integral_ctmcSemigroup_eq_of_invariant {q : S → S → ℝ} {Λ : ℝ}
   let _ := isMarkovKernel_unifKernel hq
   rw [ctmcSemigroup_def, integral_poissonSemigroup (unifKernel q Λ) (Λ * t) hf]
   have hinv (n : ℕ) : ∫ x, (∫ z, f z ∂(((unifKernel q Λ) ^ n) x)) ∂π = ∫ x, f x ∂π :=
-    Kernel.integral_integral_eq_of_invariant ((unifKernel q Λ) ^ n) (hπ.pow n)
-      hf.integrable_finite
+    (hπ.pow n).integral_integral hf.integrable_finite
   simp_rw [hinv, tsum_mul_right, ← mul_assoc]
   rw [← tsum_mul_left, (hasSum_poisson_weights_real (Λ * t)).tsum_eq, one_mul]
 

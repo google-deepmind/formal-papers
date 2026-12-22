@@ -6,7 +6,7 @@ public import TauCeti.Probability.Finance.Bond.PathwiseApproximation
 
 import Mathlib.MeasureTheory.Function.Floor
 import Mathlib.MeasureTheory.Integral.Prod
-import TauCeti.Analysis.ODE.Gronwall
+import TauCeti.Analysis.ODE.Gronwall.Integrable
 
 /-!
 # Filtered Backward Martingale Equations, Discounted Linear Pricing, and Grönwall Comparison
@@ -499,8 +499,9 @@ private lemma backward_gronwall_le_mul_exp {φ : ℝ → ℝ} {a b c K : ℝ}
     fun τ hτ ↦ by
       rw [intervalIntegral.integral_comp_sub_left, sub_zero]
       exact h (b - τ) ⟨by linarith [hτ.2], by linarith [hτ.1]⟩
-  simpa using TauCeti.le_mul_exp_of_le_add_mul_integral hψ_cont hK hψ_ineq (b - s)
-    ⟨by linarith [hs.2], by linarith [hs.1]⟩
+  have hmem : b - s ∈ Icc 0 (b - a) := ⟨by linarith [hs.2], by linarith [hs.1]⟩
+  simpa using TauCeti.le_mul_exp_of_le_add_mul_integral hψ_cont.integrableOn_Icc hK
+    ((ae_restrict_mem measurableSet_Icc).mono hψ_ineq) hmem (hψ_ineq (b - s) hmem)
 
 private lemma fubini_intervalIntegral_of_integrableOn {Ω : Type*} {mΩ : MeasurableSpace Ω}
     {P : Measure Ω} [IsFiniteMeasure P] {T : ℝ≥0} {f : ℝ → Ω → ℝ}

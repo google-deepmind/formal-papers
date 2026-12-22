@@ -64,6 +64,11 @@ separation on `Fin 3`).
   `Order.fin3_existsUnique_isImplicativeUltrafilter`,
   `Order.fin3_not_exists_isImplicativeUltrafilter_separating_two_one`: domain-authentic separation
   witnesses.
+
+## References
+
+* Francesca Guffanti, *Rich doctrines and Henkin's Theorem*, arXiv:2310.08374 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -593,21 +598,21 @@ variable {L : Type*} [SemilatticeInf L] [IsImplicativeSemilattice L]
 /-- Every principal downset `Set.Iic p = {x : L // x ≤ p}` of an implicative meet-semilattice
 inherits `Order.IsImplicativeSemilattice`, with relative pseudocomplement `(a → b) ⊓ p`. -/
 instance instIsImplicativeSemilattice (p : L) : IsImplicativeSemilattice (Set.Iic p) where
-  exists_imp a b := ⟨⟨semilatticeImp a.1 b.1 ⊓ p, inf_le_right⟩, fun x ↦ by
-    have hxp : x.1 ≤ p := x.2
-    change x.1 ≤ semilatticeImp a.1 b.1 ⊓ p ↔ x.1 ⊓ a.1 ≤ b.1
+  exists_imp a b := ⟨⟨semilatticeImp a.val b.val ⊓ p, inf_le_right⟩, fun x ↦ by
+    have hxp : x.val ≤ p := x.property
+    change x.val ≤ semilatticeImp a.val b.val ⊓ p ↔ x.val ⊓ a.val ≤ b.val
     rw [le_inf_iff, and_iff_left hxp, le_semilatticeImp_iff]⟩
 
 /-- Explicit subtype formula for `Order.semilatticeImp` on a principal downset `Set.Iic p`. -/
 theorem semilatticeImp_eq (p : L) (a b : Set.Iic p) :
-    semilatticeImp a b = ⟨semilatticeImp a.1 b.1 ⊓ p, inf_le_right⟩ :=
+    semilatticeImp a b = ⟨semilatticeImp a.val b.val ⊓ p, inf_le_right⟩ :=
   (eq_semilatticeImp_iff.mpr fun x ↦ by
-    have hxp : x.1 ≤ p := x.2
-    change x.1 ≤ semilatticeImp a.1 b.1 ⊓ p ↔ x.1 ⊓ a.1 ≤ b.1
+    have hxp : x.val ≤ p := x.property
+    change x.val ≤ semilatticeImp a.val b.val ⊓ p ↔ x.val ⊓ a.val ≤ b.val
     rw [le_inf_iff, and_iff_left hxp, le_semilatticeImp_iff]).symm
 
 @[simp, norm_cast, grind =] theorem coe_semilatticeImp (p : L) (a b : Set.Iic p) :
-    ((semilatticeImp a b : Set.Iic p) : L) = semilatticeImp a.1 b.1 ⊓ p :=
+    ((semilatticeImp a b : Set.Iic p) : L) = semilatticeImp a.val b.val ⊓ p :=
   congrArg Subtype.val (semilatticeImp_eq p a b)
 
 end Set.Iic

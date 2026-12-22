@@ -3,6 +3,8 @@ module
 public import PaperLib.Analysis.ODE.PlanarEquilibrium
 public import PaperLib.Topology.JordanCurve.Enclosure
 
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.ODE.Gronwall
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 
@@ -35,6 +37,12 @@ enclosed by an unstable limit cycle, and active subcritical Hopf / concentric-or
 * **Active and sharpness witnesses**: `ODE.stuartLandauSubcritical`,
   `ODE.stuartLandauSubcritical_roa_eq_ball`,
   `ODE.regionOfAttraction_ne_planarJordanInside_of_outer_orbit`.
+
+## References
+
+* Daijiafan Mao, Karun Potty, Jiankang Wang, *The Impact of Power-Electronics-Based Load
+  Dynamics on Large-disturbance Voltage Stability*, arXiv:1902.05693 (2019) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -165,12 +173,7 @@ section PlanarJordan
 
 /-- Continuous `ℝ`-linear equivalence identifying `ℝ × ℝ` with `ℂ` via `(u, v) ↦ ⟨u, v⟩`. -/
 noncomputable def prodComplexEquiv : (ℝ × ℝ) ≃L[ℝ] ℂ :=
-  ContinuousLinearEquiv.equivOfInverse
-    (Complex.ofRealCLM.comp (ContinuousLinearMap.fst ℝ ℝ ℝ) +
-      (Complex.I • Complex.ofRealCLM).comp (ContinuousLinearMap.snd ℝ ℝ ℝ))
-    (Complex.reCLM.prod Complex.imCLM)
-    (fun ⟨u, v⟩ ↦ by ext <;> simp)
-    (fun z ↦ by apply Complex.ext <;> simp)
+  Complex.equivRealProdCLM.symm
 
 @[simp, grind =]
 theorem prodComplexEquiv_apply (p : ℝ × ℝ) : prodComplexEquiv p = ⟨p.1, p.2⟩ := by
@@ -179,13 +182,15 @@ theorem prodComplexEquiv_apply (p : ℝ × ℝ) : prodComplexEquiv p = ⟨p.1, p
 
 @[simp, grind =]
 theorem prodComplexEquiv_symm_apply (z : ℂ) : prodComplexEquiv.symm z = (z.re, z.im) := by
-  unfold prodComplexEquiv; rfl
+  unfold prodComplexEquiv
+  simp
 
 theorem prodComplexEquiv_zero : prodComplexEquiv (0 : ℝ × ℝ) = 0 := by
   apply Complex.ext <;> simp
 
 theorem prodComplexEquiv_symm_zero : prodComplexEquiv.symm (0 : ℂ) = 0 := by
-  unfold prodComplexEquiv; ext <;> simp
+  unfold prodComplexEquiv
+  simp
 
 /-- A subset `Γ ⊆ ℝ × ℝ` is a **planar Jordan curve** if its image under `prodComplexEquiv` is a
 Jordan curve in `ℂ`. -/
@@ -319,18 +324,20 @@ theorem forall_path_inter_nonempty {Γ : Set (ℝ × ℝ)} (hΓ : IsPlanarJordan
   have hnot_joined := (hΓ.jordanSeparates_iff_not_joinedIn_compl
     (fun h ↦ hpΓ (prodComplexEquiv.injective.mem_set_image.mp h))
     (fun h ↦ hqΓ (prodComplexEquiv.injective.mem_set_image.mp h))).mp hsep
-  have hline : ContinuousOn (fun s : unitInterval ↦ a + (b - a) * s.1) univ :=
-    (continuous_const.add (continuous_const.mul continuous_subtype_val)).continuousOn
-  have hcomp : ContinuousOn (fun s : unitInterval ↦ γ (a + (b - a) * s.1)) univ :=
+  have hline : ContinuousOn (fun s : unitInterval ↦ a + (b - a) * s.val) univ :=
+    (continuous_const.add (continuous_const.mul continuous_subtypeVal)).continuousOn
+  have hcomp : ContinuousOn (fun s : unitInterval ↦ γ (a + (b - a) * s.val)) univ :=
     hγ.comp hline fun s _ ↦
-      ⟨by nlinarith [s.2.1, sub_nonneg.mpr hab], by nlinarith [s.2.2, sub_nonneg.mpr hab]⟩
-  refine hnot_joined ⟨⟨⟨fun s : unitInterval ↦ prodComplexEquiv (γ (a + (b - a) * s.1)),
+      ⟨by nlinarith [s.property.1, sub_nonneg.mpr hab],
+        by nlinarith [s.property.2, sub_nonneg.mpr hab]⟩
+  refine hnot_joined ⟨⟨⟨fun s : unitInterval ↦ prodComplexEquiv (γ (a + (b - a) * s.val)),
     continuousOn_univ.mp (prodComplexEquiv.continuous.comp_continuousOn hcomp)⟩,
     by simp [hγa], by simp [hγb]⟩, fun s hs ↦ ?_⟩
   obtain ⟨w, hwΓ, hw_eq⟩ := hs
-  have hpt : γ (a + (b - a) * s.1) = w := prodComplexEquiv.injective hw_eq.symm
-  exact hnone (a + (b - a) * s.1)
-    ⟨by nlinarith [s.2.1, sub_nonneg.mpr hab], by nlinarith [s.2.2, sub_nonneg.mpr hab]⟩
+  have hpt : γ (a + (b - a) * s.val) = w := prodComplexEquiv.injective hw_eq.symm
+  exact hnone (a + (b - a) * s.val)
+    ⟨by nlinarith [s.property.1, sub_nonneg.mpr hab],
+      by nlinarith [s.property.2, sub_nonneg.mpr hab]⟩
     (hpt ▸ hwΓ)
 
 end IsPlanarJordanCurve

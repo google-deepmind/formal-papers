@@ -497,12 +497,12 @@ private noncomputable def basisMilnorOfSection {k A σ ι : Type*} [CommRing k] 
       have hlhs : desc (inv (Finsupp.single m r)) = r • proj (v m) := by
         simp only [inv, Finsupp.lsum_single, LinearMap.toSpanSingleton_apply, map_smul, desc,
           RingTheory.liftMilnorLinear_mkMilnor]
-      rw [hlhs, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul]
+      rw [hlhs, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
       change r * (Finsupp.equivFunOnFinite.symm (c (v m))) m' = (Finsupp.single m r) m'
       simp only [Finsupp.equivFunOnFinite, Equiv.coe_fn_symm_mk, Finsupp.single_apply]
       by_cases hm : m = m'
       · subst hm; simp [hcv_same]
-      · simp [hcv_ne m m' hm, hm]
+      · simp [hcv_ne m m' hm, Ne.symm hm]
   · refine RingTheory.milnorAlgebra_linearMap_ext (LinearMap.ext fun x ↦ ?_)
     simp only [LinearMap.coe_comp, Function.comp_apply, AlgHom.toLinearMap_apply,
       LinearMap.id_coe, id_eq, desc, RingTheory.liftMilnorLinear_mkMilnor]
@@ -700,7 +700,7 @@ private lemma mem_span_X_pow_iff {σ k : Type*} [CommRing k] {b : σ → ℕ} {P
       rw [Ideal.span_le, Set.range_subset_iff]
       intro i d hd; rw [X_pow_eq_monomial, coeff_monomial]
       exact ite_eq_right_iff.mpr fun heq ↦
-        absurd (by simpa using DFunLike.congr_fun heq i) (hd i).ne'
+        absurd (by simpa using DFunLike.congr_fun heq i) (hd i).ne
     exact hle hP
   · rw [P.as_sum]; refine Ideal.sum_mem _ fun d hd ↦ ?_
     obtain ⟨i, hi⟩ : ∃ i, b i ≤ d i := by
@@ -728,7 +728,7 @@ noncomputable def brieskornPhamMilnorBasis {σ k : Type*} [Fintype σ] [Field k]
     (fun m ↦ by simp [prod_X_pow_eq_monomial_boxExp])
     (fun m m' hne ↦ by
       rw [prod_X_pow_eq_monomial_boxExp, coeff_monomial]
-      exact ite_eq_right_iff.mpr fun h ↦ absurd (boxExp_injective h) hne)
+      exact ite_eq_right_iff.mpr fun h ↦ absurd (boxExp_injective h.symm) hne)
     (fun P ↦ ?_)
   · change P ∈ jacobianIdeal (brieskornPham a) at hP
     rw [hJ, mem_span_X_pow_iff] at hP
@@ -738,12 +738,13 @@ noncomputable def brieskornPhamMilnorBasis {σ k : Type*} [Fintype σ] [Field k]
     intro d hd
     let m₀ : ∀ i : σ, Fin (a i - 1) := fun i ↦ ⟨d i, hd i⟩
     have hm₀ : boxExp m₀ = d := by ext i; simp [boxExp_apply, m₀]
-    rw [MvPolynomial.coeff_sub, coeff_sum, Finset.sum_eq_single m₀]
+    rw [AddMonoidAlgebra.coeff_sub, sub_apply, coeff_sum, Finset.sum_eq_single m₀]
     · simp [prod_X_pow_eq_monomial_boxExp, hm₀]
     · intro m _ hne
-      rw [coeff_smul, prod_X_pow_eq_monomial_boxExp, coeff_monomial, smul_eq_mul]
-      have hite : (if boxExp m = d then (1 : k) else 0) = 0 :=
-        ite_eq_right_iff.mpr fun h ↦ absurd (boxExp_injective (h.trans hm₀.symm)) hne
+      rw [AddMonoidAlgebra.coeff_smul, smul_apply, prod_X_pow_eq_monomial_boxExp,
+        coeff_monomial, smul_eq_mul]
+      have hite : (if d = boxExp m then (1 : k) else 0) = 0 :=
+        ite_eq_right_iff.mpr fun h ↦ absurd (boxExp_injective (h.symm.trans hm₀.symm)) hne
       rw [hite, mul_zero]
     · exact fun hm ↦ absurd (Finset.mem_univ m₀) hm
 

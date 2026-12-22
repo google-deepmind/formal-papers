@@ -31,6 +31,11 @@ matrices on any finite index type $\iota$, under standard Lean axioms:
    attained by applying the full unitary construction independently on each block $S \in P$
    (`Matrix.IsBlockUnitary`, `Matrix.norm_sq_dotProduct_mulVec_le_of_isBlockUnitary`,
    `Matrix.exists_isBlockUnitary_norm_sq_dotProduct_mulVec_eq`).
+
+## References
+
+* Matteo Nerini, Bruno Clerckx, *Dual-Polarized Beyond Diagonal RIS*, arXiv:2412.16097 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -372,19 +377,19 @@ private theorem isBlockUnitary_sum_block {ι : Type*} [Fintype ι] [DecidableEq 
     {P : Finpartition (Finset.univ : Finset ι)} {U : Matrix ι ι ℂ} (hU : IsBlockUnitary P U)
     (u v : ι → ℂ) {S : Finset ι} (hS : S ∈ P.parts) :
     (∑ i ∈ S, u i * U.mulVec v i) =
-      (fun x : ↥S ↦ u x.1) ⬝ᵥ (U.submatrix Subtype.val Subtype.val).mulVec (fun x : ↥S ↦ v x.1)
+      (fun x : ↥S ↦ u x.val) ⬝ᵥ (U.submatrix Subtype.val Subtype.val).mulVec (fun x : ↥S ↦ v x.val)
         := by
-  have hcoe1 : (∑ a : ↥S, u a.1 * U.mulVec v a.1) = ∑ i ∈ S, u i * U.mulVec v i :=
+  have hcoe1 : (∑ a : ↥S, u a.val * U.mulVec v a.val) = ∑ i ∈ S, u i * U.mulVec v i :=
     Finset.sum_coe_sort S fun i ↦ u i * U.mulVec v i
   rw [← hcoe1]
   simp only [dotProduct, Matrix.mulVec, Matrix.submatrix_apply]
   refine Finset.sum_congr rfl fun a _ ↦ ?_
   congr 1
-  have hcoe2 : (∑ j : ↥S, U a.1 j.1 * v j.1) = ∑ j ∈ S, U a.1 j * v j :=
-    Finset.sum_coe_sort S fun j ↦ U a.1 j * v j
+  have hcoe2 : (∑ j : ↥S, U a.val j.val * v j.val) = ∑ j ∈ S, U a.val j * v j :=
+    Finset.sum_coe_sort S fun j ↦ U a.val j * v j
   rw [hcoe2]
   refine (Finset.sum_subset (Finset.subset_univ S) fun j _ hj ↦ ?_).symm
-  simp [isBlockUnitary_eq_zero_of_mem_of_notMem hU hS a.2 hj]
+  simp [isBlockUnitary_eq_zero_of_mem_of_notMem hU hS a.property hj]
 
 private theorem isBlockUnitary_submatrix_mem_unitaryGroup {ι : Type*} [Fintype ι] [DecidableEq ι]
     {P : Finpartition (Finset.univ : Finset ι)} {U : Matrix ι ι ℂ} (hU : IsBlockUnitary P U)
@@ -393,25 +398,25 @@ private theorem isBlockUnitary_submatrix_mem_unitaryGroup {ι : Type*} [Fintype 
   rw [Matrix.mem_unitaryGroup_iff']
   ext a b
   simp only [Matrix.mul_apply, Matrix.star_apply, Matrix.submatrix_apply, Matrix.one_apply]
-  have hcoe : (∑ c : ↥S, star (U c.1 a.1) * U c.1 b.1) =
-      ∑ k ∈ S, star (U k a.1) * U k b.1 :=
-    Finset.sum_coe_sort S fun k ↦ star (U k a.1) * U k b.1
-  have hsum : (∑ c : ↥S, star (U c.1 a.1) * U c.1 b.1) =
-      ∑ k : ι, star (U k a.1) * U k b.1 := by
+  have hcoe : (∑ c : ↥S, star (U c.val a.val) * U c.val b.val) =
+      ∑ k ∈ S, star (U k a.val) * U k b.val :=
+    Finset.sum_coe_sort S fun k ↦ star (U k a.val) * U k b.val
+  have hsum : (∑ c : ↥S, star (U c.val a.val) * U c.val b.val) =
+      ∑ k : ι, star (U k a.val) * U k b.val := by
     rw [hcoe]
     refine Finset.sum_subset (Finset.subset_univ S) fun k _ hk ↦ ?_
-    have hka : U k a.1 = 0 := by
-      refine hU.2 k a.1 ?_
+    have hka : U k a.val = 0 := by
+      refine hU.2 k a.val ?_
       rintro ⟨S', hS', hk', ha'⟩
-      exact hk (eq_of_mem_parts_of_mem hS hS' a.2 ha' ▸ hk')
+      exact hk (eq_of_mem_parts_of_mem hS hS' a.property ha' ▸ hk')
     simp [hka]
-  have hUU : (star U * U) a.1 b.1 = (1 : Matrix ι ι ℂ) a.1 b.1 :=
-    congr_fun (congr_fun (Matrix.mem_unitaryGroup_iff'.mp hU.1) a.1) b.1
+  have hUU : (star U * U) a.val b.val = (1 : Matrix ι ι ℂ) a.val b.val :=
+    congr_fun (congr_fun (Matrix.mem_unitaryGroup_iff'.mp hU.1) a.val) b.val
   simp only [Matrix.mul_apply, Matrix.star_apply, Matrix.one_apply] at hUU
   rw [hsum, hUU]
   by_cases hab : a = b
   · subst hab; simp
-  · have hval : a.1 ≠ b.1 := fun h ↦ hab (Subtype.ext h)
+  · have hval : a.val ≠ b.val := fun h ↦ hab (Subtype.ext h)
     simp [hab, hval]
 
 /-- Upper bound for `‖u ⬝ᵥ U.mulVec v‖ ^ 2` when `U` is a block-diagonal unitary matrix with
@@ -432,18 +437,18 @@ theorem norm_sq_dotProduct_mulVec_le_of_isBlockUnitary {ι : Type*} [Fintype ι]
     intro S hS
     rw [isBlockUnitary_sum_block hU u v hS]
     have hsq := norm_sq_dotProduct_mulVec_le_of_mem_unitaryGroup
-      (fun x : ↥S ↦ u x.1) (fun x : ↥S ↦ v x.1)
+      (fun x : ↥S ↦ u x.val) (fun x : ↥S ↦ v x.val)
       (isBlockUnitary_submatrix_mem_unitaryGroup hU hS)
-    have hsumU : (∑ x : ↥S, ‖u x.1‖ ^ 2) = ∑ i ∈ S, ‖u i‖ ^ 2 :=
+    have hsumU : (∑ x : ↥S, ‖u x.val‖ ^ 2) = ∑ i ∈ S, ‖u i‖ ^ 2 :=
       Finset.sum_coe_sort S fun i ↦ ‖u i‖ ^ 2
-    have hsumV : (∑ x : ↥S, ‖v x.1‖ ^ 2) = ∑ i ∈ S, ‖v i‖ ^ 2 :=
+    have hsumV : (∑ x : ↥S, ‖v x.val‖ ^ 2) = ∑ i ∈ S, ‖v i‖ ^ 2 :=
       Finset.sum_coe_sort S fun i ↦ ‖v i‖ ^ 2
     rw [hsumU, hsumV] at hsq
     rw [← Real.sqrt_mul (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)]
     have hprod_nonneg : 0 ≤ (∑ i ∈ S, ‖u i‖ ^ 2) * (∑ i ∈ S, ‖v i‖ ^ 2) :=
       mul_nonneg (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _) (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)
-    nlinarith [norm_nonneg ((fun x : ↥S ↦ u x.1) ⬝ᵥ
-      (U.submatrix Subtype.val Subtype.val).mulVec (fun x : ↥S ↦ v x.1)),
+    nlinarith [norm_nonneg ((fun x : ↥S ↦ u x.val) ⬝ᵥ
+      (U.submatrix Subtype.val Subtype.val).mulVec (fun x : ↥S ↦ v x.val)),
       Real.sqrt_nonneg ((∑ i ∈ S, ‖u i‖ ^ 2) * (∑ i ∈ S, ‖v i‖ ^ 2)), Real.sq_sqrt hprod_nonneg]
   have hle : ‖u ⬝ᵥ U.mulVec v‖ ≤
       ∑ S ∈ P.parts, Real.sqrt (∑ i ∈ S, ‖u i‖ ^ 2) * Real.sqrt (∑ i ∈ S, ‖v i‖ ^ 2) := by
@@ -461,10 +466,10 @@ theorem exists_isBlockUnitary_norm_sq_dotProduct_mulVec_eq {ι : Type*} [Fintype
         (∑ S ∈ P.parts, Real.sqrt (∑ i ∈ S, ‖u i‖ ^ 2) * Real.sqrt (∑ i ∈ S, ‖v i‖ ^ 2)) ^ 2 := by
   let blockU (S : Finset ι) : Matrix ↥S ↥S ℂ :=
     Classical.choose (exists_mem_unitaryGroup_dotProduct_mulVec_eq
-      (fun x : ↥S ↦ u x.1) (fun x : ↥S ↦ v x.1))
+      (fun x : ↥S ↦ u x.val) (fun x : ↥S ↦ v x.val))
   have hblockSpec (S : Finset ι) :=
     Classical.choose_spec (exists_mem_unitaryGroup_dotProduct_mulVec_eq
-      (fun x : ↥S ↦ u x.1) (fun x : ↥S ↦ v x.1))
+      (fun x : ↥S ↦ u x.val) (fun x : ↥S ↦ v x.val))
   let U : Matrix ι ι ℂ := Matrix.of fun i j : ι ↦
     ∑ S ∈ P.parts, if hi : i ∈ S then if hj : j ∈ S then blockU S ⟨i, hi⟩ ⟨j, hj⟩ else 0 else 0
   have hU_entry : ∀ {S : Finset ι} (_ : S ∈ P.parts) {i j : ι} (hi : i ∈ S) (hj : j ∈ S),
@@ -504,10 +509,10 @@ theorem exists_isBlockUnitary_norm_sq_dotProduct_mulVec_eq {ι : Type*} [Fintype
     · subst hSij
       have hsum : (∑ k : ι, star (U k i) * U k j) =
           ∑ c : ↥Si, star (blockU Si c ⟨i, hiSi⟩) * blockU Si c ⟨j, hjSj⟩ := by
-        have hcongr : (∑ c : ↥Si, star (U c.1 i) * U c.1 j) =
+        have hcongr : (∑ c : ↥Si, star (U c.val i) * U c.val j) =
             ∑ c : ↥Si, star (blockU Si c ⟨i, hiSi⟩) * blockU Si c ⟨j, hjSj⟩ := by
           refine Finset.sum_congr rfl fun c _ ↦ ?_
-          rw [hU_entry hSi c.2 hiSi, hU_entry hSi c.2 hjSj]
+          rw [hU_entry hSi c.property hiSi, hU_entry hSi c.property hjSj]
         rw [← hcongr, Finset.sum_coe_sort Si fun k ↦ star (U k i) * U k j]
         symm
         refine Finset.sum_subset (Finset.subset_univ Si) fun k _ hk ↦ ?_
@@ -542,7 +547,7 @@ theorem exists_isBlockUnitary_norm_sq_dotProduct_mulVec_eq {ι : Type*} [Fintype
     rw [isBlockUnitary_sum_block hBlock u v hS]
     have hsubEq : U.submatrix (Subtype.val : ↥S → ι) Subtype.val = blockU S := by
       ext a b
-      exact hU_entry hS a.2 b.2
+      exact hU_entry hS a.property b.property
     rw [hsubEq, (hblockSpec S).2]
     congr 1
     rw [Finset.sum_coe_sort S fun i ↦ ‖u i‖ ^ 2, Finset.sum_coe_sort S fun i ↦ ‖v i‖ ^ 2,

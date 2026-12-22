@@ -51,6 +51,11 @@ Cartesian (box) products `G₁ □ G₂` of arbitrary multigraphs `G₁ : Graph 
   `Graph.Iso.card_edgeSet_eq`, `Graph.isoOfSimpleVertexEquiv`, `Graph.isoToSimpleGraphIso`,
   `Graph.isoInduce`, `Graph.induceBoxProdIso`, `Graph.isoLooplessIff`,
   `Graph.finite_factors_of_iso_boxProd`.
+
+## References
+
+* A. D. Mednykh, I. A. Mednykh, G. K. Sokolova, *One can hear a discrete rectangular torus*,
+  arXiv:2411.18120 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -97,19 +102,19 @@ scoped instance instSimpleBoxProd (G₁ : Graph α₁ β₁) (G₂ : Graph α₂
 /-- Canonical equivalence `V(G₁ □ G₂) ≃ V(G₁) × V(G₂)`. -/
 def boxProdVertexEquiv (G₁ : Graph α₁ β₁) (G₂ : Graph α₂ β₂) :
     V(G₁ □ G₂) ≃ V(G₁) × V(G₂) where
-  toFun x := (⟨x.1.1, x.2.1⟩, ⟨x.1.2, x.2.2⟩)
-  invFun p := ⟨(p.1.1, p.2.1), ⟨p.1.2, p.2.2⟩⟩
+  toFun x := (⟨x.val.1, x.property.1⟩, ⟨x.val.2, x.property.2⟩)
+  invFun p := ⟨(p.1.val, p.2.val), ⟨p.1.property, p.2.property⟩⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
 /-- Forward vertex action of `Graph.boxProdVertexEquiv`. -/
 theorem boxProdVertexEquiv_apply (G₁ : Graph α₁ β₁) (G₂ : Graph α₂ β₂) (x : V(G₁ □ G₂)) :
-    boxProdVertexEquiv G₁ G₂ x = (⟨x.1.1, x.2.1⟩, ⟨x.1.2, x.2.2⟩) := rfl
+    boxProdVertexEquiv G₁ G₂ x = (⟨x.val.1, x.property.1⟩, ⟨x.val.2, x.property.2⟩) := rfl
 
 /-- Inverse vertex action of `Graph.boxProdVertexEquiv`. -/
 theorem boxProdVertexEquiv_symm_apply (G₁ : Graph α₁ β₁) (G₂ : Graph α₂ β₂)
     (p : V(G₁) × V(G₂)) :
-    (boxProdVertexEquiv G₁ G₂).symm p = ⟨(p.1.1, p.2.1), ⟨p.1.2, p.2.2⟩⟩ := rfl
+    (boxProdVertexEquiv G₁ G₂).symm p = ⟨(p.1.val, p.2.val), ⟨p.1.property, p.2.property⟩⟩ := rfl
 
 /-- Canonical equivalence `E(G₁ □ G₂) ≃ (E(G₁) × V(G₂)) ⊕ (V(G₁) × E(G₂))`. -/
 def boxProdEdgeEquiv (G₁ : Graph α₁ β₁) (G₂ : Graph α₂ β₂) :
@@ -122,8 +127,10 @@ def boxProdEdgeEquiv (G₁ : Graph α₁ β₁) (G₂ : Graph α₂ β₂) :
       .inr (⟨a, ((mem_edgeSet_boxProd_inr G₁ G₂ a e₂).mp he).1⟩,
         ⟨e₂, ((mem_edgeSet_boxProd_inr G₁ G₂ a e₂).mp he).2⟩)
   invFun
-    | .inl (e₁, b) => ⟨.inl (e₁.1, b.1), Or.inl ⟨(e₁.1, b.1), ⟨e₁.2, b.2⟩, rfl⟩⟩
-    | .inr (a, e₂) => ⟨.inr (a.1, e₂.1), Or.inr ⟨(a.1, e₂.1), ⟨a.2, e₂.2⟩, rfl⟩⟩
+    | .inl (e₁, b) =>
+      ⟨.inl (e₁.val, b.val), Or.inl ⟨(e₁.val, b.val), ⟨e₁.property, b.property⟩, rfl⟩⟩
+    | .inr (a, e₂) =>
+      ⟨.inr (a.val, e₂.val), Or.inr ⟨(a.val, e₂.val), ⟨a.property, e₂.property⟩, rfl⟩⟩
   left_inv := by rintro ⟨⟨_, _⟩ | ⟨_, _⟩, _⟩ <;> rfl
   right_inv := by rintro (⟨_, _⟩ | ⟨_, _⟩) <;> rfl
 
@@ -150,8 +157,8 @@ def toSimpleGraphBoxProdIso (G₁ : Graph α₁ β₁) (G₂ : Graph α₂ β₂
   map_rel_iff' {x y} := by
     simp only [toSimpleGraph_adj, boxProd_adj_iff, SimpleGraph.boxProd_adj,
       boxProdVertexEquiv_apply, ne_eq, Subtype.ext_iff, Prod.ext_iff]
-    have hx1 : x.1.1 ∈ V(G₁) := x.2.1
-    have hx2 : x.1.2 ∈ V(G₂) := x.2.2
+    have hx1 : x.val.1 ∈ V(G₁) := x.property.1
+    have hx2 : x.val.2 ∈ V(G₂) := x.property.2
     tauto
 
 /-- A binary Cartesian box product `G₁ □ G₂` is connected if and only if both `G₁` and `G₂`
@@ -167,8 +174,8 @@ extended distances. -/
 theorem edist_toSimpleGraph_boxProd (G₁ : Graph α₁ β₁) (G₂ : Graph α₂ β₂)
     (x y : V(G₁ □ G₂)) :
     (G₁ □ G₂).toSimpleGraph.edist x y =
-      G₁.toSimpleGraph.edist ⟨x.1.1, x.2.1⟩ ⟨y.1.1, y.2.1⟩ +
-      G₂.toSimpleGraph.edist ⟨x.1.2, x.2.2⟩ ⟨y.1.2, y.2.2⟩ := by
+      G₁.toSimpleGraph.edist ⟨x.val.1, x.property.1⟩ ⟨y.val.1, y.property.1⟩ +
+      G₂.toSimpleGraph.edist ⟨x.val.2, x.property.2⟩ ⟨y.val.2, y.property.2⟩ := by
   rw [← (toSimpleGraphBoxProdIso G₁ G₂).edist_eq, SimpleGraph.edist_boxProd]; rfl
 
 /-- Natural-number distance on the underlying simple graph of `G₁ □ G₂` for connected factors
@@ -176,8 +183,8 @@ equals the sum of coordinate distances. -/
 theorem dist_toSimpleGraph_boxProd (G₁ : Graph α₁ β₁) (G₂ : Graph α₂ β₂)
     (hG₁ : G₁.Connected) (hG₂ : G₂.Connected) (x y : V(G₁ □ G₂)) :
     (G₁ □ G₂).toSimpleGraph.dist x y =
-      G₁.toSimpleGraph.dist ⟨x.1.1, x.2.1⟩ ⟨y.1.1, y.2.1⟩ +
-      G₂.toSimpleGraph.dist ⟨x.1.2, x.2.2⟩ ⟨y.1.2, y.2.2⟩ := by
+      G₁.toSimpleGraph.dist ⟨x.val.1, x.property.1⟩ ⟨y.val.1, y.property.1⟩ +
+      G₂.toSimpleGraph.dist ⟨x.val.2, x.property.2⟩ ⟨y.val.2, y.property.2⟩ := by
   rw [← (toSimpleGraphBoxProdIso G₁ G₂).dist_eq,
     PaperLib.SimpleGraph.dist_boxProd (connected_iff_toSimpleGraph_connected.mp hG₁)
       (connected_iff_toSimpleGraph_connected.mp hG₂)]; rfl
@@ -248,8 +255,10 @@ theorem degree_boxProd (G₁ : Graph α₁ β₁) (G₂ : Graph α₂ β₂)
 def boxProdAssoc (G₁ : Graph α₁ β₁) (G₂ : Graph α₂ β₂) (G₃ : Graph α₃ β₃) :
     (G₁ □ G₂) □ G₃ ≃g G₁ □ (G₂ □ G₃) where
   vertexEquiv :=
-    { toFun := fun x ↦ ⟨(x.1.1.1, (x.1.1.2, x.1.2)), x.2.1.1, x.2.1.2, x.2.2⟩
-      invFun := fun y ↦ ⟨((y.1.1, y.1.2.1), y.1.2.2), ⟨y.2.1, y.2.2.1⟩, y.2.2.2⟩
+    { toFun := fun x ↦
+        ⟨(x.val.1.1, (x.val.1.2, x.val.2)), x.property.1.1, x.property.1.2, x.property.2⟩
+      invFun := fun y ↦
+        ⟨((y.val.1, y.val.2.1), y.val.2.2), ⟨y.property.1, y.property.2.1⟩, y.property.2.2⟩
       left_inv := fun ⟨⟨⟨_, _⟩, _⟩, _⟩ ↦ rfl
       right_inv := fun ⟨⟨_, ⟨_, _⟩⟩, _⟩ ↦ rfl }
   edgeEquiv :=
@@ -309,20 +318,20 @@ def boxProdAssoc (G₁ : Graph α₁ β₁) (G₂ : Graph α₂ β₂) (G₃ : G
 theorem boxProdAssoc_apply (G₁ : Graph α₁ β₁) (G₂ : Graph α₂ β₂) (G₃ : Graph α₃ β₃)
     (x : V((G₁ □ G₂) □ G₃)) :
     ((boxProdAssoc G₁ G₂ G₃).vertexEquiv x : α₁ × α₂ × α₃) =
-      (x.1.1.1, (x.1.1.2, x.1.2)) := rfl
+      (x.val.1.1, (x.val.1.2, x.val.2)) := rfl
 
 /-- Inverse vertex action of `Graph.boxProdAssoc`. -/
 theorem boxProdAssoc_symm_apply (G₁ : Graph α₁ β₁) (G₂ : Graph α₂ β₂) (G₃ : Graph α₃ β₃)
     (y : V(G₁ □ (G₂ □ G₃))) :
     ((boxProdAssoc G₁ G₂ G₃).vertexEquiv.symm y : (α₁ × α₂) × α₃) =
-      ((y.1.1, y.1.2.1), y.1.2.2) := rfl
+      ((y.val.1, y.val.2.1), y.val.2.2) := rfl
 
 /-- Right unit isomorphism `G □ Graph.noEdge {()} Empty ≃g G`. -/
 def boxProdUnitRight (G : Graph α₁ β₁) :
     G □ Graph.noEdge ({()} : Set Unit) Empty ≃g G where
   vertexEquiv :=
-    { toFun := fun x ↦ ⟨x.1.1, x.2.1⟩
-      invFun := fun x ↦ ⟨(x.1, ()), x.2, Set.mem_singleton ()⟩
+    { toFun := fun x ↦ ⟨x.val.1, x.property.1⟩
+      invFun := fun x ↦ ⟨(x.val, ()), x.property, Set.mem_singleton ()⟩
       left_inv := fun ⟨⟨_, u⟩, _, hu⟩ ↦ by obtain rfl : u = () := hu; rfl
       right_inv := fun _ ↦ rfl }
   edgeEquiv :=
@@ -330,7 +339,8 @@ def boxProdUnitRight (G : Graph α₁ β₁) :
         | ⟨.inl (e₁, _), he⟩ => ⟨e₁, ((mem_edgeSet_boxProd_inl _ _ _ _).mp he).1⟩
         | ⟨.inr (_, e₂), _⟩ => Empty.elim e₂
       invFun := fun e₁ ↦
-        ⟨.inl (e₁.1, ()), (mem_edgeSet_boxProd_inl _ _ _ _).mpr ⟨e₁.2, Set.mem_singleton ()⟩⟩
+        ⟨.inl (e₁.val, ()),
+          (mem_edgeSet_boxProd_inl _ _ _ _).mpr ⟨e₁.property, Set.mem_singleton ()⟩⟩
       left_inv := by
         rintro ⟨⟨e₁, u⟩ | ⟨_, e₂⟩, he⟩
         · obtain rfl : u = () := ((mem_edgeSet_boxProd_inl _ _ _ _).mp he).2; rfl
@@ -370,10 +380,10 @@ noncomputable def isoOfSimpleVertexEquiv {α β α' β' : Type*}
         exact and_congr_right fun _ ↦ hadj u v }
   let ΦS : Graph.ofSimpleGraph G.toSimpleGraph ≃g Graph.ofSimpleGraph H.toSimpleGraph :=
     { vertexEquiv :=
-        { toFun := fun x ↦ ⟨eS x.1, Set.mem_univ _⟩
-          invFun := fun y ↦ ⟨eS.symm y.1, Set.mem_univ _⟩
-          left_inv := fun x ↦ Subtype.ext (eS.symm_apply_apply x.1)
-          right_inv := fun y ↦ Subtype.ext (eS.apply_symm_apply y.1) }
+        { toFun := fun x ↦ ⟨eS x.val, Set.mem_univ _⟩
+          invFun := fun y ↦ ⟨eS.symm y.val, Set.mem_univ _⟩
+          left_inv := fun x ↦ Subtype.ext (eS.symm_apply_apply x.val)
+          right_inv := fun y ↦ Subtype.ext (eS.apply_symm_apply y.val) }
       edgeEquiv :=
         { toFun := fun ⟨p, hp⟩ ↦ ⟨Sym2.map eS p, by
             induction p using Sym2.ind with | _ u v => exact eS.map_rel_iff.mpr hp⟩
@@ -387,7 +397,7 @@ noncomputable def isoOfSimpleVertexEquiv {α β α' β' : Type*}
         rw [and_iff_left (by
           induction p using Sym2.ind with | _ u v => exact eS.map_rel_iff.mpr hp)]
         rw [and_iff_left hpG]
-        have heq : s(eS x.1, eS y.1) = Sym2.map eS s(x.1, y.1) := rfl
+        have heq : s(eS x.val, eS y.val) = Sym2.map eS s(x.val, y.val) := rfl
         rw [heq, (Sym2.map.injective eS.injective).eq_iff] }
   G.ofSimpleGraphToSimpleGraphIso.symm.trans (ΦS.trans H.ofSimpleGraphToSimpleGraphIso)
 
@@ -411,27 +421,30 @@ noncomputable def isoInduce {α β α' β' : Type*} {G : Graph α β} {H : Graph
     (Φ : G ≃g H) {S : Set α} (hS : S ⊆ V(G)) :
     G.induce S ≃g H.induce (Φ.mapVertexSet S) where
   vertexEquiv :=
-    { toFun := fun x ↦ ⟨(Φ.vertexEquiv ⟨x.1, hS x.2⟩ : α'),
-        (Φ.mem_mapVertexSet_iff S (Φ.vertexEquiv ⟨x.1, hS x.2⟩)).mpr
-          (by simpa using x.2)⟩
-      invFun := fun y ↦ ⟨(Φ.vertexEquiv.symm ⟨y.1, Φ.mapVertexSet_subset_vertexSet S y.2⟩ : α), by
-        have hy := (Φ.mem_mapVertexSet_iff S ⟨y.1, Φ.mapVertexSet_subset_vertexSet S y.2⟩).mp y.2
+    { toFun := fun x ↦ ⟨(Φ.vertexEquiv ⟨x.val, hS x.property⟩ : α'),
+        (Φ.mem_mapVertexSet_iff S (Φ.vertexEquiv ⟨x.val, hS x.property⟩)).mpr
+          (by simpa using x.property)⟩
+      invFun := fun y ↦
+        ⟨(Φ.vertexEquiv.symm ⟨y.val, Φ.mapVertexSet_subset_vertexSet S y.property⟩ : α), by
+        have hy :=
+          (Φ.mem_mapVertexSet_iff S ⟨y.val, Φ.mapVertexSet_subset_vertexSet S y.property⟩).mp
+            y.property
         simpa using hy⟩
       left_inv := fun ⟨_, _⟩ ↦ Subtype.ext (by simp)
       right_inv := fun ⟨_, _⟩ ↦ Subtype.ext (by simp) }
   edgeEquiv :=
-    { toFun := fun e ↦ ⟨(Φ.edgeEquiv ⟨e.1, (G.induce_le hS).edgeSet_mono e.2⟩ : β'), by
-        obtain ⟨x, y, hxy, hxS, hyS⟩ := (G.induce S).exists_isLink_of_mem_edgeSet e.2
-        rw [← Φ.map_isLink_iff ⟨e.1, (G.induce_le hS).edgeSet_mono e.2⟩
+    { toFun := fun e ↦ ⟨(Φ.edgeEquiv ⟨e.val, (G.induce_le hS).edgeSet_mono e.property⟩ : β'), by
+        obtain ⟨x, y, hxy, hxS, hyS⟩ := (G.induce S).exists_isLink_of_mem_edgeSet e.property
+        rw [← Φ.map_isLink_iff ⟨e.val, (G.induce_le hS).edgeSet_mono e.property⟩
           ⟨x, hS hxS⟩ ⟨y, hS hyS⟩] at hxy
         exact IsLink.edge_mem (G := H.induce (Φ.mapVertexSet S)) ⟨hxy,
           (Φ.mem_mapVertexSet_iff S (Φ.vertexEquiv ⟨x, hS hxS⟩)).mpr (by simpa using hxS),
           (Φ.mem_mapVertexSet_iff S (Φ.vertexEquiv ⟨y, hS hyS⟩)).mpr (by simpa using hyS)⟩⟩
       invFun := fun e' ↦
-        ⟨(Φ.edgeEquiv.symm ⟨e'.1,
-          (H.induce_le (Φ.mapVertexSet_subset_vertexSet S)).edgeSet_mono e'.2⟩ : β), by
+        ⟨(Φ.edgeEquiv.symm ⟨e'.val,
+          (H.induce_le (Φ.mapVertexSet_subset_vertexSet S)).edgeSet_mono e'.property⟩ : β), by
         obtain ⟨x', y', hx'y', hx'S, hy'S⟩ :=
-          (H.induce (Φ.mapVertexSet S)).exists_isLink_of_mem_edgeSet e'.2
+          (H.induce (Φ.mapVertexSet S)).exists_isLink_of_mem_edgeSet e'.property
         have hx'V := Φ.mapVertexSet_subset_vertexSet S hx'S
         have hy'V := Φ.mapVertexSet_subset_vertexSet S hy'S
         have hxS : (Φ.vertexEquiv.symm ⟨x', hx'V⟩ : α) ∈ S := by
@@ -439,8 +452,8 @@ noncomputable def isoInduce {α β α' β' : Type*} {G : Graph α β} {H : Graph
         have hyS : (Φ.vertexEquiv.symm ⟨y', hy'V⟩ : α) ∈ S := by
           simpa using (Φ.mem_mapVertexSet_iff S ⟨y', hy'V⟩).mp hy'S
         have hlink : G.IsLink
-            (Φ.edgeEquiv.symm ⟨e'.1,
-              (H.induce_le (Φ.mapVertexSet_subset_vertexSet S)).edgeSet_mono e'.2⟩ : β)
+            (Φ.edgeEquiv.symm ⟨e'.val,
+              (H.induce_le (Φ.mapVertexSet_subset_vertexSet S)).edgeSet_mono e'.property⟩ : β)
             (Φ.vertexEquiv.symm ⟨x', hx'V⟩ : α) (Φ.vertexEquiv.symm ⟨y', hy'V⟩ : α) := by
           rw [← Φ.map_isLink_iff]
           simpa using hx'y'
@@ -470,8 +483,8 @@ noncomputable def induceBoxProdIso {α₁ β₁ α₂ β₂ : Type*}
     (hS₁ : S₁ ⊆ V(G₁)) (hS₂ : S₂ ⊆ V(G₂)) :
     G₁.induce S₁ □ G₂.induce S₂ ≃g (G₁ □ G₂).induce (S₁ ×ˢ S₂) where
   vertexEquiv :=
-    { toFun := fun x ↦ ⟨x.1, x.2⟩
-      invFun := fun x ↦ ⟨x.1, x.2⟩
+    { toFun := fun x ↦ ⟨x.val, x.property⟩
+      invFun := fun x ↦ ⟨x.val, x.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   edgeEquiv :=
@@ -540,18 +553,18 @@ theorem finite_factors_of_iso_boxProd {α β α₁ β₁ α₂ β₂ : Type*}
   have hpos' : 0 < Nat.card V(G₁ □ G₂) := Φ.card_vertexSet_eq ▸ hpos
   obtain ⟨⟨⟨v₁, v₂⟩, hv₁, hv₂⟩⟩ := Nat.card_pos_iff.mp hpos'
   have hV₁ : Finite V(G₁) :=
-    Finite.of_injective (fun x : V(G₁) ↦ (⟨(x.1, v₂), x.2, hv₂⟩ : V(G₁ □ G₂)))
+    Finite.of_injective (fun x : V(G₁) ↦ (⟨(x.val, v₂), x.property, hv₂⟩ : V(G₁ □ G₂)))
       (fun _ _ h ↦ Subtype.ext (congrArg Prod.fst (congrArg Subtype.val h)))
   have hV₂ : Finite V(G₂) :=
-    Finite.of_injective (fun y : V(G₂) ↦ (⟨(v₁, y.1), hv₁, y.2⟩ : V(G₁ □ G₂)))
+    Finite.of_injective (fun y : V(G₂) ↦ (⟨(v₁, y.val), hv₁, y.property⟩ : V(G₁ □ G₂)))
       (fun _ _ h ↦ Subtype.ext (congrArg Prod.snd (congrArg Subtype.val h)))
   have hE₁ : Finite E(G₁) :=
     Finite.of_injective (fun e₁ : E(G₁) ↦
-        (⟨Sum.inl (e₁.1, v₂), Or.inl ⟨(e₁.1, v₂), ⟨e₁.2, hv₂⟩, rfl⟩⟩ : E(G₁ □ G₂)))
+        (⟨Sum.inl (e₁.val, v₂), Or.inl ⟨(e₁.val, v₂), ⟨e₁.property, hv₂⟩, rfl⟩⟩ : E(G₁ □ G₂)))
       (fun _ _ h ↦ Subtype.ext (congrArg Prod.fst (Sum.inl.inj (congrArg Subtype.val h))))
   have hE₂ : Finite E(G₂) :=
     Finite.of_injective (fun e₂ : E(G₂) ↦
-        (⟨Sum.inr (v₁, e₂.1), Or.inr ⟨(v₁, e₂.1), ⟨hv₁, e₂.2⟩, rfl⟩⟩ : E(G₁ □ G₂)))
+        (⟨Sum.inr (v₁, e₂.val), Or.inr ⟨(v₁, e₂.val), ⟨hv₁, e₂.property⟩, rfl⟩⟩ : E(G₁ □ G₂)))
       (fun _ _ h ↦ Subtype.ext (congrArg Prod.snd (Sum.inr.inj (congrArg Subtype.val h))))
   exact ⟨hV₁, hE₁, hV₂, hE₂⟩
 

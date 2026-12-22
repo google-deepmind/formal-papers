@@ -42,6 +42,12 @@ rank-`m` Schur-complement update `wishartQueryDelta` plus an independent residua
   `ProbabilityTheory.wishart_adaptive_query_decomp_randomized`.
 * `ProbabilityTheory.exists_wishart_adaptive_query_decomp_fin_two_witness`,
   `ProbabilityTheory.exists_wishart_adaptive_query_counterexample_zero_query`.
+
+## References
+
+* Noah Amsel, Pratyush Avi, Tyler Chen, Feyza Duman Keles, Chinmay Hegde, et al., *Query
+  Efficient Structured Matrix Learning*, arXiv:2507.19290 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -467,7 +473,7 @@ private def wishartStep {n k : ℕ} (hk1 : k + 1 ≤ n)
   let U'k := Matrix.concatOrthonormalCols hr1 (Matrix.replicateCol (Fin 1) uk) V'k
   let H := U'kᵀ * Gk
   let h1 : Fin r → ℝ := H ⟨0, hr1⟩
-  let H2 : Matrix (Fin (r - 1)) (Fin r) ℝ := Matrix.of fun i j ↦ H ⟨1 + i.1, by omega⟩ j
+  let H2 : Matrix (Fin (r - 1)) (Fin r) ℝ := Matrix.of fun i j ↦ H ⟨1 + i.val, by omega⟩ j
   let wh := safeUnitVec hr1 h1
   let V'h := Matrix.householderComplement hr1 (Matrix.replicateCol (Fin 1) wh)
   let Ok := Vk1ᵀ * (Vk * V'k)
@@ -510,7 +516,7 @@ private lemma measurable_wishartStep_comp {α : Type*} [MeasurableSpace α] {n k
   let H : α → Matrix (Fin r) (Fin r) ℝ := fun p ↦ (U'k p)ᵀ * Gk p
   let h1 : α → Fin r → ℝ := fun p ↦ H p ⟨0, hr1⟩
   let H2 : α → Matrix (Fin (r - 1)) (Fin r) ℝ :=
-    fun p ↦ Matrix.of fun i j ↦ H p ⟨1 + i.1, by omega⟩ j
+    fun p ↦ Matrix.of fun i j ↦ H p ⟨1 + i.val, by omega⟩ j
   let rep_w : α → Matrix (Fin r) (Fin 1) ℝ :=
     fun p ↦ Matrix.replicateCol (Fin 1) (safeUnitVec hr1 (h1 p))
   let V'h : α → Matrix (Fin r) (Fin (r - 1)) ℝ :=
@@ -537,7 +543,7 @@ private lemma measurable_wishartStep_comp {α : Type*} [MeasurableSpace α] {n k
     measurable_pi_iff.mpr fun j ↦ (Matrix.measurable_iff.mp hH) ⟨0, hr1⟩ j
   have hH2 : Measurable H2 := by
     rw [Matrix.measurable_iff]; intro i j
-    exact (Matrix.measurable_iff.mp hH) ⟨1 + i.1, by omega⟩ j
+    exact (Matrix.measurable_iff.mp hH) ⟨1 + i.val, by omega⟩ j
   have hrep_w : Measurable rep_w :=
     measurable_replicateCol ((measurable_safeUnitVec hr1).comp hh1)
   have hV'h : Measurable V'h := (Matrix.measurable_householderComplement hr1).comp hrep_w
@@ -591,8 +597,8 @@ private def wishartNextHist {Ω : Type*} {n k : ℕ} (hk1 : k + 1 ≤ n)
   let Vk := wishartComplementFrame (by omega : k ≤ n) Qk
   let h1 : Fin (n - k) → ℝ := fun j ↦ y1 0 j
   let zv : Fin (n - k) → ℝ := fun i ↦
-    if hi : i.1 = 0 then h1 ⬝ᵥ h1
-    else Real.sqrt (h1 ⬝ᵥ h1) * c1 ⟨i.1 - 1, by omega⟩ 0
+    if hi : i.val = 0 then h1 ⬝ᵥ h1
+    else Real.sqrt (h1 ⬝ᵥ h1) * c1 ⟨i.val - 1, by omega⟩ 0
   let rk := Δk *ᵥ qk_of x + Vk *ᵥ (U'k_of x *ᵥ zv)
   ((@Fin.snoc k (fun _ ↦ Fin n → ℝ) x.1.1 (qk_of x),
     @Fin.snoc k (fun _ ↦ Fin n → ℝ) x.1.2 rk), x.2)
@@ -624,15 +630,15 @@ private lemma measurable_wishartNextHist {Ω : Type*} [MeasurableSpace Ω] {n k 
     Finset.measurable_sum _ fun j _ ↦
       ((measurable_pi_apply j).comp hh1).mul ((measurable_pi_apply j).comp hh1)
   have hzv : Measurable (fun z : Z ↦ fun i : Fin (n - k) ↦
-      if hi : i.1 = 0 then (fun j : Fin (n - k) ↦ z.1.2 0 j) ⬝ᵥ (fun j ↦ z.1.2 0 j)
+      if hi : i.val = 0 then (fun j : Fin (n - k) ↦ z.1.2 0 j) ⬝ᵥ (fun j ↦ z.1.2 0 j)
       else Real.sqrt ((fun j : Fin (n - k) ↦ z.1.2 0 j) ⬝ᵥ (fun j ↦ z.1.2 0 j)) *
-        z.2 ⟨i.1 - 1, by omega⟩ 0) := by
+        z.2 ⟨i.val - 1, by omega⟩ 0) := by
     refine measurable_pi_iff.mpr fun i ↦ ?_
-    by_cases hi : i.1 = 0
+    by_cases hi : i.val = 0
     · simp only [hi, ↓reduceDIte]; exact hdot
     · simp only [hi, ↓reduceDIte]
       exact (continuous_sqrt.measurable.comp hdot).mul
-        ((Matrix.measurable_iff.mp hc1) ⟨i.1 - 1, by omega⟩ 0)
+        ((Matrix.measurable_iff.mp hc1) ⟨i.val - 1, by omega⟩ 0)
   have hrk := (measurable_mulVec hΔ (hqk.comp hx)).add
     (measurable_mulVec hVk (measurable_mulVec (hU'k.comp hx) hzv))
   refine Measurable.prodMk (Measurable.prodMk (measurable_pi_iff.mpr fun j ↦ ?_)
@@ -736,7 +742,7 @@ private lemma wishartAdaptiveResidual_step_eq {m n : ℕ} (hmn : m ≤ n)
   let H := U'uᵀ * Gk
   let h1 : Fin (n - k) → ℝ := H ⟨0, hr1⟩
   let H2' : Matrix (Fin (n - k - 1)) (Fin (n - k)) ℝ :=
-    Matrix.of fun i j ↦ H ⟨1 + i.1, by omega⟩ j
+    Matrix.of fun i j ↦ H ⟨1 + i.val, by omega⟩ j
   let wh : Fin (n - k) → ℝ := (Real.sqrt (h1 ⬝ᵥ h1))⁻¹ • h1
   let V'h := Matrix.householderComplement hr1 (Matrix.replicateCol (Fin 1) wh)
   let G'' := H2' * V'h
@@ -1001,8 +1007,8 @@ private lemma wishartAdaptiveResidual_step {Ω : Type*} [MeasurableSpace Ω]
       h1_of (split1_fn M).1 = M ⟨0, hr1⟩ := fun M ↦ by
     ext j; change M (finCongr _ (Fin.castAdd (r - 1) 0)) j = M ⟨0, hr1⟩ j; congr 1
   have hsplit1_2 : ∀ M : Matrix (Fin r) (Fin r) ℝ,
-      (split1_fn M).2 = Matrix.of fun i j ↦ M ⟨1 + i.1, by omega⟩ j := fun M ↦ by
-    ext i j; change M (finCongr _ (Fin.natAdd 1 i)) j = M ⟨1 + i.1, by omega⟩ j; congr 1
+      (split1_fn M).2 = Matrix.of fun i j ↦ M ⟨1 + i.val, by omega⟩ j := fun M ↦ by
+    ext i j; change M (finCongr _ (Fin.natAdd 1 i)) j = M ⟨1 + i.val, by omega⟩ j; congr 1
   have hsplit2_1 : ∀ (M : Matrix (Fin (r - 1)) (Fin r) ℝ) (w : Fin r → ℝ)
       (V : Matrix (Fin r) (Fin (r - 1)) ℝ),
       (split2_fn (M * Matrix.concatOrthonormalCols hr1 (Matrix.replicateCol (Fin 1) w) V)).1 =
@@ -1019,10 +1025,10 @@ private lemma wishartAdaptiveResidual_step {Ω : Type*} [MeasurableSpace Ω]
         M * V := fun M w V ↦ by
     ext i j; change (M * Matrix.concatOrthonormalCols hr1 (Matrix.replicateCol (Fin 1) w) V) i
         (finCongr _ (Fin.natAdd 1 j)) = (M * V) i j
-    rw [show finCongr (by omega : 1 + (r - 1) = r) (Fin.natAdd 1 j) = ⟨1 + j.1, by omega⟩ from
+    rw [show finCongr (by omega : 1 + (r - 1) = r) (Fin.natAdd 1 j) = ⟨1 + j.val, by omega⟩ from
       Fin.ext rfl, Matrix.mul_apply, Matrix.mul_apply]
     refine Finset.sum_congr rfl fun l _ ↦ ?_
-    have hnot : ¬ (1 + j.1 < 1) := by omega
+    have hnot : ¬ (1 + j.val < 1) := by omega
     simp [Matrix.concatOrthonormalCols_apply, hnot]
   have halign : ∀ p : Matrix (Fin n) (Fin n) ℝ × Ω,
       U'k_safe (Xk p) = Matrix.concatOrthonormalCols hr1
@@ -1051,7 +1057,7 @@ private lemma wishartAdaptiveResidual_step {Ω : Type*} [MeasurableSpace Ω]
         (Matrix.replicateCol (Fin 1) (uk_raw (Xk p))) (V'k_raw (Xk p)))ᵀ * Gk p := by
       simp only [H_fun, hU'k_eq]
     have hh1_eq : h1_of (H1 p) = (H_fun p) ⟨0, hr1⟩ := hsplit1_1 (H_fun p)
-    have hH2_eq : H2 p = Matrix.of fun i j ↦ (H_fun p) ⟨1 + i.1, by omega⟩ j :=
+    have hH2_eq : H2 p = Matrix.of fun i j ↦ (H_fun p) ⟨1 + i.val, by omega⟩ j :=
       hsplit1_2 (H_fun p)
     have hG'_eq : G' p = H2 p * V'h_of (H1 p) := hsplit2_2 (H2 p) _ _
     change Ok_safe (Xk p) * G' p =
@@ -1072,21 +1078,21 @@ private lemma wishartAdaptiveResidual_step {Ω : Type*} [MeasurableSpace Ω]
       Φ ((Xk p, H1 p), C1 p) = Xk1 p := fun p hpos ↦ by
     obtain ⟨hU'k_eq, _⟩ := halign p
     have hh1_eq : h1_of (H1 p) = (H_fun p) ⟨0, hr1⟩ := hsplit1_1 (H_fun p)
-    have hH2_eq : H2 p = Matrix.of fun i j ↦ (H_fun p) ⟨1 + i.1, by omega⟩ j :=
+    have hH2_eq : H2 p = Matrix.of fun i j ↦ (H_fun p) ⟨1 + i.val, by omega⟩ j :=
       hsplit1_2 (H_fun p)
     have hC1_eq : C1 p = Matrix.replicateCol (Fin 1)
         (H2 p *ᵥ safeUnitVec hr1 (h1_of (H1 p))) := hsplit2_1 (H2 p) _ _
     have hzv_eq : (fun i : Fin r ↦
-        if hi : i.1 = 0 then h1_of (H1 p) ⬝ᵥ h1_of (H1 p)
-        else Real.sqrt (h1_of (H1 p) ⬝ᵥ h1_of (H1 p)) * (C1 p) ⟨i.1 - 1, by omega⟩ 0) =
+        if hi : i.val = 0 then h1_of (H1 p) ⬝ᵥ h1_of (H1 p)
+        else Real.sqrt (h1_of (H1 p) ⬝ᵥ h1_of (H1 p)) * (C1 p) ⟨i.val - 1, by omega⟩ 0) =
         (H_fun p) *ᵥ h1_of (H1 p) := by
-      ext i; by_cases hi : i.1 = 0
+      ext i; by_cases hi : i.val = 0
       · have hi0 : i = ⟨0, hr1⟩ := Fin.ext hi
         simp only [hi0, ↓reduceDIte, hh1_eq, Matrix.mulVec, dotProduct]
         exact Finset.sum_congr rfl fun _ _ ↦ rfl
       · simp only [hi, ↓reduceDIte, hC1_eq, Matrix.replicateCol_apply]
-        let i' : Fin (r - 1) := ⟨i.1 - 1, by omega⟩
-        have hi' : (⟨1 + i'.1, by omega⟩ : Fin r) = i := Fin.ext (by dsimp [i']; omega)
+        let i' : Fin (r - 1) := ⟨i.val - 1, by omega⟩
+        have hi' : (⟨1 + i'.val, by omega⟩ : Fin r) = i := Fin.ext (by dsimp [i']; omega)
         have hH_row : (H_fun p *ᵥ h1_of (H1 p)) i = (H2 p *ᵥ h1_of (H1 p)) i' := by
           rw [← hi', hH2_eq]; simp only [Matrix.mulVec, dotProduct, Matrix.of_apply]
           exact Finset.sum_congr rfl fun _ _ ↦ rfl
@@ -1121,8 +1127,8 @@ private lemma wishartAdaptiveResidual_step {Ω : Type*} [MeasurableSpace Ω]
       rw [Matrix.mulVec_mulVec, Matrix.mulVec_mulVec]
     have hrk_eq' : wishartQueryDelta (Qk_of (Xk p)) (Rk_of (Xk p)) *ᵥ qk_of (Xk p) +
         Vk_of (Xk p) *ᵥ (U'k_safe (Xk p) *ᵥ (fun i : Fin r ↦
-          if hi : i.1 = 0 then h1_of (H1 p) ⬝ᵥ h1_of (H1 p)
-          else Real.sqrt (h1_of (H1 p) ⬝ᵥ h1_of (H1 p)) * (C1 p) ⟨i.1 - 1, by omega⟩ 0)) =
+          if hi : i.val = 0 then h1_of (H1 p) ⬝ᵥ h1_of (H1 p)
+          else Real.sqrt (h1_of (H1 p) ⬝ᵥ h1_of (H1 p)) * (C1 p) ⟨i.val - 1, by omega⟩ 0)) =
         (p.1 * p.1ᵀ) *ᵥ qk_of (Xk p) := by rw [hzv_eq]; exact hrk_eq
     dsimp only [Φ, wishartNextHist, Xk1]; rw [adaptiveOrthonormalQueryHist_succ]
     exact congrArg (fun r_vec ↦ ((@Fin.snoc k (fun _ ↦ Fin n → ℝ) (Xk p).1.1 (qk_of (Xk p)),

@@ -71,6 +71,9 @@ None (uses `Optimization.ConvergesRLinearlyTo`, `VariationalAnalysis.HasSubdiffL
   DOI `10.1007/978-3-642-02431-3`.
 * Y. Nesterov, *Lectures on Convex Optimization*, 2nd ed., Springer, 2018,
   DOI `10.1007/978-3-319-91578-4`.
+* Peng Wang, Huikang Liu, Anthony Man-Cho So, *Linear Convergence of a Proximal Alternating
+  Minimization Method with Extrapolation for $\ell_1$-Norm Principal Component Analysis*,
+  arXiv:2107.07107 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

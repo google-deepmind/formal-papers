@@ -57,6 +57,8 @@ downward-closed Smolyak degree multi-index space.
 * F. Nobile, R. F. Tempone, and C. Webster, *A Sparse Grid Stochastic Collocation Method for
   Partial Differential Equations with Random Input Data*, SIAM Journal on Numerical Analysis 46
   (2008), 2309–2345. DOI: `10.1137/060663660`.
+* Bian Li, Yue Yu, Xiu Yang, *The Sparse-Grid-Based Adaptive Spectral Koopman Method*,
+  arXiv:2206.09955 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -341,22 +343,22 @@ theorem smolyakOneIdxSet_zero_right (d : ℕ) :
 by $\nu \mapsto (j \mapsto \nu_j + 1)$ and inverse $i \mapsto (j \mapsto i_j - 1)$. -/
 @[expose] def smolyakSimplexEquivOneIdxSet (d κ : ℕ) :
     smolyakSimplex d κ ≃ smolyakOneIdxSet d κ where
-  toFun ν := ⟨fun j ↦ ν.1 j + 1, mem_smolyakOneIdxSet.mpr
+  toFun ν := ⟨fun j ↦ ν.val j + 1, mem_smolyakOneIdxSet.mpr
     ⟨fun _ ↦ Nat.le_add_left 1 _, by
-      have h := mem_smolyakSimplex.mp ν.2
-      have hsum : ∑ j : Fin d, (ν.1 j + 1) = (∑ j : Fin d, ν.1 j) + d := by
+      have h := mem_smolyakSimplex.mp ν.property
+      have hsum : ∑ j : Fin d, (ν.val j + 1) = (∑ j : Fin d, ν.val j) + d := by
         rw [Finset.sum_add_distrib]; simp
       omega⟩⟩
-  invFun i := ⟨fun j ↦ i.1 j - 1, mem_smolyakSimplex.mpr <| by
-    obtain ⟨h1, hsum⟩ := mem_smolyakOneIdxSet.mp i.2
-    have hadd : (∑ j : Fin d, (i.1 j - 1)) + d = ∑ j : Fin d, i.1 j := by
-      calc (∑ j : Fin d, (i.1 j - 1)) + d
-          = ∑ j : Fin d, ((i.1 j - 1) + 1) := by rw [Finset.sum_add_distrib]; simp
-        _ = ∑ j : Fin d, i.1 j := Finset.sum_congr rfl fun j _ ↦ Nat.sub_add_cancel (h1 j)
+  invFun i := ⟨fun j ↦ i.val j - 1, mem_smolyakSimplex.mpr <| by
+    obtain ⟨h1, hsum⟩ := mem_smolyakOneIdxSet.mp i.property
+    have hadd : (∑ j : Fin d, (i.val j - 1)) + d = ∑ j : Fin d, i.val j := by
+      calc (∑ j : Fin d, (i.val j - 1)) + d
+          = ∑ j : Fin d, ((i.val j - 1) + 1) := by rw [Finset.sum_add_distrib]; simp
+        _ = ∑ j : Fin d, i.val j := Finset.sum_congr rfl fun j _ ↦ Nat.sub_add_cancel (h1 j)
     omega⟩
   left_inv _ := Subtype.ext <| funext fun _ ↦ Nat.add_sub_cancel _ 1
   right_inv i := Subtype.ext <| funext fun j ↦
-    Nat.sub_add_cancel ((mem_smolyakOneIdxSet.mp i.2).1 j)
+    Nat.sub_add_cancel ((mem_smolyakOneIdxSet.mp i.property).1 j)
 
 @[simp, grind =]
 theorem smolyakSimplexEquivOneIdxSet_apply {d κ : ℕ} (ν : smolyakSimplex d κ) :
@@ -637,7 +639,7 @@ theorem smolyakPointCount_eq_sum_smolyakSimplex (d κ : ℕ) :
   refine Fintype.sum_equiv (smolyakSimplexEquivOneIdxSet d κ).symm _ _ fun i ↦ ?_
   refine Finset.prod_congr rfl fun j _ ↦ ?_
   simp only [smolyakSimplexEquivOneIdxSet_symm_apply]
-  rw [Nat.sub_add_cancel ((mem_smolyakOneIdxSet.mp i.2).1 j)]
+  rw [Nat.sub_add_cancel ((mem_smolyakOneIdxSet.mp i.property).1 j)]
 
 @[simp, grind =]
 theorem smolyakPointCount_zero_left (κ : ℕ) : smolyakPointCount 0 κ = 1 := by

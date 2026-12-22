@@ -50,6 +50,12 @@ distribution matching over finite alphabets:
 * `InformationTheory.constCompWords_three_two_witness`,
   `InformationTheory.dyadicVal_three_bits_witness`,
   `InformationTheory.constCompWords_sum_mismatch_witness`.
+
+## References
+
+* Yunus Can Gültekin, Frans M. J. Willems, Alex Alvarado, *Log-CCDM: Distribution Matching via
+  Multiplication-free Arithmetic Coding*, arXiv:2207.04040 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -299,23 +305,23 @@ theorem card_constCompWords_finTwo (n₀ n₁ : ℕ) :
 def constCompWordsFinTwoEquivConstWeight (n₀ n₁ : ℕ) :
     {x : Fin (n₀ + n₁) → Fin 2 // x ∈ constCompWords (n₀ + n₁) ![n₀, n₁]} ≃
       {w : List (Fin 2) // w ∈ constWeightWords (n₀ + n₁) n₁} where
-  toFun x := ⟨List.ofFn x.1, by
+  toFun x := ⟨List.ofFn x.val, by
     rw [mem_constWeightWords, List.length_ofFn, List.count_ofFn]
     refine ⟨rfl, ?_⟩
-    have hx1 := (mem_constCompWords.mp x.2) 1
+    have hx1 := (mem_constCompWords.mp x.property) 1
     simpa only [Matrix.cons_val_one, Matrix.cons_val_fin_one] using hx1⟩
   invFun w :=
-    ⟨fun i ↦ w.1.get ⟨i.1, (mem_constWeightWords.mp w.2).1.symm ▸ i.2⟩, by
-      have hlen : w.1.length = n₀ + n₁ := (mem_constWeightWords.mp w.2).1
-      have hcnt1 : w.1.count 1 = n₁ := (mem_constWeightWords.mp w.2).2
+    ⟨fun i ↦ w.val.get ⟨i.val, (mem_constWeightWords.mp w.property).1.symm ▸ i.isLt⟩, by
+      have hlen : w.val.length = n₀ + n₁ := (mem_constWeightWords.mp w.property).1
+      have hcnt1 : w.val.count 1 = n₁ := (mem_constWeightWords.mp w.property).2
       rw [mem_constCompWords]
       intro a
-      let f : Fin (n₀ + n₁) → Fin 2 := fun i ↦ w.1.get ⟨i.1, hlen.symm ▸ i.2⟩
-      have hof : List.ofFn f = w.1 := by
+      let f : Fin (n₀ + n₁) → Fin 2 := fun i ↦ w.val.get ⟨i.val, hlen.symm ▸ i.isLt⟩
+      have hof : List.ofFn f = w.val := by
         refine List.ext_getElem? fun k ↦ ?_
         rw [List.getElem?_ofFn]
         split_ifs with hk
-        · have hk' : k < w.1.length := hlen.symm ▸ hk
+        · have hk' : k < w.val.length := hlen.symm ▸ hk
           rw [List.getElem?_eq_getElem hk']
           rfl
         · exact (List.getElem?_eq_none (hlen.symm ▸ Nat.not_lt.mp hk)).symm
@@ -332,11 +338,11 @@ def constCompWordsFinTwoEquivConstWeight (n₀ n₁ : ℕ) :
   left_inv x := Subtype.ext (funext fun i ↦ by
     simp only [List.get_eq_getElem, List.getElem_ofFn])
   right_inv w := Subtype.ext (by
-    have hlen : w.1.length = n₀ + n₁ := (mem_constWeightWords.mp w.2).1
+    have hlen : w.val.length = n₀ + n₁ := (mem_constWeightWords.mp w.property).1
     refine List.ext_getElem? fun k ↦ ?_
     rw [List.getElem?_ofFn]
     split_ifs with hk
-    · have hk' : k < w.1.length := hlen.symm ▸ hk
+    · have hk' : k < w.val.length := hlen.symm ▸ hk
       rw [List.getElem?_eq_getElem hk']
       rfl
     · exact (List.getElem?_eq_none (hlen.symm ▸ Nat.not_lt.mp hk)).symm)
@@ -344,14 +350,14 @@ def constCompWordsFinTwoEquivConstWeight (n₀ n₁ : ℕ) :
 /-- Forward evaluation of `constCompWordsFinTwoEquivConstWeight`. -/
 @[simp] lemma constCompWordsFinTwoEquivConstWeight_apply (n₀ n₁ : ℕ)
     (x : {x : Fin (n₀ + n₁) → Fin 2 // x ∈ constCompWords (n₀ + n₁) ![n₀, n₁]}) :
-    (constCompWordsFinTwoEquivConstWeight n₀ n₁ x : List (Fin 2)) = List.ofFn x.1 := by
+    (constCompWordsFinTwoEquivConstWeight n₀ n₁ x : List (Fin 2)) = List.ofFn x.val := by
   rfl
 
 /-- Inverse evaluation of `constCompWordsFinTwoEquivConstWeight`. -/
 @[simp] lemma constCompWordsFinTwoEquivConstWeight_symm_apply (n₀ n₁ : ℕ)
     (w : {w : List (Fin 2) // w ∈ constWeightWords (n₀ + n₁) n₁}) (i : Fin (n₀ + n₁)) :
-    ((constCompWordsFinTwoEquivConstWeight n₀ n₁).symm w).1 i =
-      w.1.get ⟨i.1, (mem_constWeightWords.mp w.2).1.symm ▸ i.2⟩ := by
+    ((constCompWordsFinTwoEquivConstWeight n₀ n₁).symm w).val i =
+      w.val.get ⟨i.val, (mem_constWeightWords.mp w.property).1.symm ▸ i.isLt⟩ := by
   rfl
 
 end ConstCompWords
@@ -361,11 +367,11 @@ section DyadicVal
 /-- Dyadic rational value `d(v) = ∑ i : Fin k, v i * 2 ^ (-(i + 1))` of a `k`-bit string
 `v : Fin k → Fin 2` in `[0, 1)`. -/
 noncomputable def dyadicVal {k : ℕ} (v : Fin k → Fin 2) : ℝ :=
-  ∑ i : Fin k, ((v i : ℕ) : ℝ) * (2 : ℝ)⁻¹ ^ (i.1 + 1)
+  ∑ i : Fin k, ((v i : ℕ) : ℝ) * (2 : ℝ)⁻¹ ^ (i.val + 1)
 
 /-- Definitional unfolding of `InformationTheory.dyadicVal`. -/
 lemma dyadicVal_def {k : ℕ} (v : Fin k → Fin 2) :
-    dyadicVal v = ∑ i : Fin k, ((v i : ℕ) : ℝ) * (2 : ℝ)⁻¹ ^ (i.1 + 1) := by
+    dyadicVal v = ∑ i : Fin k, ((v i : ℕ) : ℝ) * (2 : ℝ)⁻¹ ^ (i.val + 1) := by
   rfl
 
 /-- The dyadic value of the empty `0`-bit word is `0`. -/
@@ -384,12 +390,12 @@ lemma dyadicVal_le_one_sub {k : ℕ} (v : Fin k → Fin 2) :
   | zero => simp only [dyadicVal_zero, pow_zero, sub_self, le_refl]
   | succ k ih =>
     rw [dyadicVal_def, Fin.sum_univ_castSucc]
-    have hhead : ∑ i : Fin k, ((v i.castSucc : ℕ) : ℝ) * (2 : ℝ)⁻¹ ^ (i.castSucc.1 + 1) ≤
+    have hhead : ∑ i : Fin k, ((v i.castSucc : ℕ) : ℝ) * (2 : ℝ)⁻¹ ^ (i.castSucc.val + 1) ≤
         1 - (2 : ℝ)⁻¹ ^ k := by
       simpa only [dyadicVal_def, Fin.val_castSucc] using ih (fun i ↦ v i.castSucc)
     have hvk : ((v (Fin.last k) : ℕ) : ℝ) ≤ 1 := by
-      exact_mod_cast Nat.lt_succ_iff.mp (v (Fin.last k)).2
-    have hlast : ((v (Fin.last k) : ℕ) : ℝ) * (2 : ℝ)⁻¹ ^ ((Fin.last k).1 + 1) ≤
+      exact_mod_cast Nat.lt_succ_iff.mp (v (Fin.last k)).isLt
+    have hlast : ((v (Fin.last k) : ℕ) : ℝ) * (2 : ℝ)⁻¹ ^ ((Fin.last k).val + 1) ≤
         (2 : ℝ)⁻¹ ^ (k + 1) := by
       rw [Fin.val_last]
       exact mul_le_of_le_one_left (by positivity) hvk
@@ -409,7 +415,7 @@ lemma dyadicVal_eq_bitsToNat_mul {k : ℕ} (v : Fin k → Fin 2) :
   | succ k ih =>
     rw [dyadicVal_def, Fin.sum_univ_castSucc, List.ofFn_succ', List.concat_eq_append,
       bitsToNat_append_singleton]
-    have hhead : ∑ i : Fin k, ((v i.castSucc : ℕ) : ℝ) * (2 : ℝ)⁻¹ ^ (i.castSucc.1 + 1) =
+    have hhead : ∑ i : Fin k, ((v i.castSucc : ℕ) : ℝ) * (2 : ℝ)⁻¹ ^ (i.castSucc.val + 1) =
         (bitsToNat (List.ofFn fun i : Fin k ↦ v i.castSucc) : ℝ) * (2 : ℝ)⁻¹ ^ k := by
       simpa only [dyadicVal_def, Fin.val_castSucc] using ih (fun i ↦ v i.castSucc)
     rw [hhead, Fin.val_last]
@@ -422,55 +428,57 @@ lemma dyadicVal_lt_of_lex {k : ℕ} {v w : Fin k → Fin 2} (i : Fin k)
     (heq : ∀ j : Fin k, j < i → v j = w j) (hlt : v i < w i) :
     dyadicVal v < dyadicVal w := by
   have hvi0 : v i = 0 := by
-    have h1 := (v i).2
-    have h2 := (w i).2
-    have hlt' : (v i).1 < (w i).1 := hlt
+    have h1 := (v i).isLt
+    have h2 := (w i).isLt
+    have hlt' : (v i).val < (w i).val := hlt
     exact Fin.ext (by omega)
   have hwi1 : w i = 1 := by
-    have h1 := (v i).2
-    have h2 := (w i).2
-    have hlt' : (v i).1 < (w i).1 := hlt
+    have h1 := (v i).isLt
+    have h2 := (w i).isLt
+    have hlt' : (v i).val < (w i).val := hlt
     exact Fin.ext (by omega)
-  let r := k - (i.1 + 1)
-  have hkr : i.1 + 1 + r = k := Nat.add_sub_of_le i.2
-  let e : Fin (i.1 + 1 + r) ≃ Fin k := finCongr hkr
+  let r := k - (i.val + 1)
+  have hkr : i.val + 1 + r = k := Nat.add_sub_of_le i.isLt
+  let e : Fin (i.val + 1 + r) ≃ Fin k := finCongr hkr
   have hdecomp : ∀ u : Fin k → Fin 2,
       dyadicVal u =
-        (∑ j : Fin i.1, ((u ⟨j.1, Nat.lt_trans j.2 i.2⟩ : ℕ) : ℝ) * (2 : ℝ)⁻¹ ^ (j.1 + 1)) +
-          ((u i : ℕ) : ℝ) * (2 : ℝ)⁻¹ ^ (i.1 + 1) +
-          (2 : ℝ)⁻¹ ^ (i.1 + 1) *
-            dyadicVal (fun t : Fin r ↦ u ⟨i.1 + 1 + t.1, by omega⟩) := by
+        (∑ j : Fin i.val, ((u ⟨j.val, Nat.lt_trans j.isLt i.isLt⟩ : ℕ) : ℝ) * (2 : ℝ)⁻¹ ^
+            (j.val + 1)) +
+          ((u i : ℕ) : ℝ) * (2 : ℝ)⁻¹ ^ (i.val + 1) +
+          (2 : ℝ)⁻¹ ^ (i.val + 1) *
+            dyadicVal (fun t : Fin r ↦ u ⟨i.val + 1 + t.val, by omega⟩) := by
     intro u
-    rw [dyadicVal_def, ← e.sum_comp, Fin.sum_univ_add (a := i.1 + 1) (b := r),
-      Fin.sum_univ_castSucc (n := i.1)]
+    rw [dyadicVal_def, ← e.sum_comp, Fin.sum_univ_add (a := i.val + 1) (b := r),
+      Fin.sum_univ_castSucc (n := i.val)]
     refine congrArg₂ (· + ·) (congrArg₂ (· + ·) ?_ ?_) ?_
     · refine Finset.sum_congr rfl fun j _ ↦ ?_
-      have hj : e (Fin.castAdd r j.castSucc) = ⟨j.1, Nat.lt_trans j.2 i.2⟩ :=
+      have hj : e (Fin.castAdd r j.castSucc) = ⟨j.val, Nat.lt_trans j.isLt i.isLt⟩ :=
         Fin.ext (by simp only [e, finCongr_apply, Fin.val_cast, Fin.val_castAdd, Fin.val_castSucc])
       rw [hj]
-    · have hi' : e (Fin.castAdd r (Fin.last i.1)) = i :=
+    · have hi' : e (Fin.castAdd r (Fin.last i.val)) = i :=
         Fin.ext (by simp only [e, finCongr_apply, Fin.val_cast, Fin.val_castAdd, Fin.val_last])
       rw [hi']
     · rw [dyadicVal_def, Finset.mul_sum]
       refine Finset.sum_congr rfl fun t _ ↦ ?_
-      have ht : e (Fin.natAdd (i.1 + 1) t) = ⟨i.1 + 1 + t.1, by omega⟩ :=
+      have ht : e (Fin.natAdd (i.val + 1) t) = ⟨i.val + 1 + t.val, by omega⟩ :=
         Fin.ext (by simp only [e, finCongr_apply, Fin.val_cast, Fin.val_natAdd])
       rw [ht]
-      rw [show i.1 + 1 + t.1 + 1 = (i.1 + 1) + (t.1 + 1) by omega, pow_add]
+      rw [show i.val + 1 + t.val + 1 = (i.val + 1) + (t.val + 1) by omega, pow_add]
       ring
   rw [hdecomp v, hdecomp w]
   have hpre :
-      ∑ j : Fin i.1, ((v ⟨j.1, Nat.lt_trans j.2 i.2⟩ : ℕ) : ℝ) * (2 : ℝ)⁻¹ ^ (j.1 + 1) =
-      ∑ j : Fin i.1, ((w ⟨j.1, Nat.lt_trans j.2 i.2⟩ : ℕ) : ℝ) * (2 : ℝ)⁻¹ ^ (j.1 + 1) := by
+      ∑ j : Fin i.val, ((v ⟨j.val, Nat.lt_trans j.isLt i.isLt⟩ : ℕ) : ℝ) * (2 : ℝ)⁻¹ ^ (j.val + 1) =
+      ∑ j : Fin i.val, ((w ⟨j.val, Nat.lt_trans j.isLt i.isLt⟩ : ℕ) : ℝ) * (2 : ℝ)⁻¹ ^ (j.val +
+          1) := by
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [heq ⟨j.1, Nat.lt_trans j.2 i.2⟩ j.2]
-  have htail_v : dyadicVal (fun t : Fin r ↦ v ⟨i.1 + 1 + t.1, by omega⟩) < 1 :=
+    rw [heq ⟨j.val, Nat.lt_trans j.isLt i.isLt⟩ j.isLt]
+  have htail_v : dyadicVal (fun t : Fin r ↦ v ⟨i.val + 1 + t.val, by omega⟩) < 1 :=
     dyadicVal_lt_one _
-  have htail_w : 0 ≤ dyadicVal (fun t : Fin r ↦ w ⟨i.1 + 1 + t.1, by omega⟩) :=
+  have htail_w : 0 ≤ dyadicVal (fun t : Fin r ↦ w ⟨i.val + 1 + t.val, by omega⟩) :=
     dyadicVal_nonneg _
   rw [hpre, hvi0, hwi1]
   simp only [Fin.val_zero, CharP.cast_eq_zero, zero_mul, add_zero, Fin.val_one]
-  nlinarith [show (0 : ℝ) < (2 : ℝ)⁻¹ ^ (i.1 + 1) by positivity]
+  nlinarith [show (0 : ℝ) < (2 : ℝ)⁻¹ ^ (i.val + 1) by positivity]
 
 /-- Pointwise strict monotonicity of `dyadicVal` on `Fin k → Fin 2`. -/
 lemma dyadicVal_strictMono {k : ℕ} : StrictMono (dyadicVal (k := k)) := by
@@ -546,7 +554,7 @@ theorem exists_dyadicVal_mem_Ico_of_two_pow_inv_le {b w : ℝ} {k : ℕ}
       nlinarith [show (0 : ℝ) < (2 : ℝ) ^ k by positivity]
     exact_mod_cast hlt_real
   let bs : List (Fin 2) := natToBits k m
-  let v : Fin k → Fin 2 := fun i ↦ bs.get ⟨i.1, (length_natToBits k m).symm ▸ i.2⟩
+  let v : Fin k → Fin 2 := fun i ↦ bs.get ⟨i.val, (length_natToBits k m).symm ▸ i.isLt⟩
   have hof : List.ofFn v = bs := by
     refine List.ext_getElem? fun j ↦ ?_
     rw [List.getElem?_ofFn]

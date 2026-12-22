@@ -828,7 +828,7 @@ theorem stableQuadraticState_def :
 theorem stableQuadraticState_support :
     stableQuadraticState.support = stableQuadraticSupport := by
   ext j
-  simp only [stableQuadraticState, Finsupp.mem_support_iff, Finsupp.add_apply,
+  simp only [stableQuadraticState, Finsupp.mem_support_iff, add_apply,
     Finsupp.single_apply, mem_stableQuadraticSupport_iff]
   split_ifs <;> omega
 

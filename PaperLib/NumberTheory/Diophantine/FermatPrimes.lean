@@ -48,6 +48,8 @@ numbers $2^n + 1$ and $F_k = 2^{2^k} + 1$, together with the canonical open-conj
   Scientiarum Imperialis Petropolitanae 1, 20–48.
 - G. H. Hardy and E. M. Wright (2008), *An Introduction to the Theory of Numbers* (6th ed.),
   Oxford University Press, ISBN 978-0-19-921986-5.
+* William F. Klostermeyer, *Prime Nullspace Matrices and Even Dominating Sets*, arXiv:2610.31475
+  (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 

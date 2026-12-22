@@ -18,6 +18,11 @@ groups via an elementary finite-jump sunrise covering lemma:
 ## Main declarations
 
 - `AddChar.BohrSpec.exists_regular_dilate`
+
+## References
+
+* Michael Jaber, Shachar Lovett, Anthony Ostuni, *Strong Bounds for Skew-Corner-Free Sets*,
+  arXiv:2404.07380 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

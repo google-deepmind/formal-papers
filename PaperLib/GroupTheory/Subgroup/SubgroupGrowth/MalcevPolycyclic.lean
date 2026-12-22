@@ -60,19 +60,19 @@ public theorem fg_subgroup_of_isVirtuallyPolycyclic {G : Type*} [Group G]
   have hQ_fin : Finite (K ⧸ H.subgroupOf K) := by
     have : Finite (G ⧸ H) := Subgroup.finite_quotient_of_finiteIndex
     let φ : K ⧸ H.subgroupOf K → G ⧸ H :=
-      Quotient.lift (fun k : K ↦ QuotientGroup.mk k.1) fun a b h ↦ by
+      Quotient.lift (fun k : K ↦ QuotientGroup.mk k.val) fun a b h ↦ by
         have hab : a⁻¹ * b ∈ H.subgroupOf K := QuotientGroup.leftRel_apply.mp h
         exact QuotientGroup.eq.mpr hab
     have hφ : Function.Injective φ := fun q₁ q₂ h ↦ by
       obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective q₁
       obtain ⟨b, rfl⟩ := QuotientGroup.mk_surjective q₂
-      change (QuotientGroup.mk a.1 : G ⧸ H) = QuotientGroup.mk b.1 at h
-      have hab : a.1⁻¹ * b.1 ∈ H := QuotientGroup.eq.mp h
+      change (QuotientGroup.mk a.val : G ⧸ H) = QuotientGroup.mk b.val at h
+      have hab : a.val⁻¹ * b.val ∈ H := QuotientGroup.eq.mp h
       exact QuotientGroup.eq.mpr hab
     exact Finite.of_injective φ hφ
   have : Fintype (K ⧸ H.subgroupOf K) := Fintype.ofFinite _
   choose rep hrep using QuotientGroup.mk_surjective (s := H.subgroupOf K)
-  let S_K : Finset K := S.image (fun x : KH ↦ ⟨x.1.1, x.2⟩)
+  let S_K : Finset K := S.image (fun x : KH ↦ ⟨x.val.val, x.property⟩)
   let R_K : Finset K := Finset.univ.image rep
   refine Group.fg_iff'.mpr ⟨(S_K ∪ R_K).card, S_K ∪ R_K, rfl, ?_⟩
   rw [eq_top_iff]
@@ -81,12 +81,12 @@ public theorem fg_subgroup_of_isVirtuallyPolycyclic {G : Type*} [Group G]
   have hr_mem : rep q ∈ Subgroup.closure (↑(S_K ∪ R_K) : Set K) :=
     Subgroup.subset_closure (by simp [R_K])
   have hdiff : (rep q)⁻¹ * k ∈ H.subgroupOf K := QuotientGroup.eq.mp (hrep q)
-  have hdiffH : ((rep q)⁻¹ * k).1 ∈ H := hdiff
-  have hmem_KH : (⟨⟨((rep q)⁻¹ * k).1, hdiffH⟩, ((rep q)⁻¹ * k).2⟩ : KH) ∈
+  have hdiffH : ((rep q)⁻¹ * k).val ∈ H := hdiff
+  have hmem_KH : (⟨⟨((rep q)⁻¹ * k).val, hdiffH⟩, ((rep q)⁻¹ * k).property⟩ : KH) ∈
       Subgroup.closure (S : Set KH) := by
     rw [hS]; trivial
   have hmap_le : (Subgroup.closure (S : Set KH)).map
-      ({ toFun := fun x : KH ↦ (⟨x.1.1, x.2⟩ : K)
+      ({ toFun := fun x : KH ↦ (⟨x.val.val, x.property⟩ : K)
          map_one' := rfl
          map_mul' := fun _ _ ↦ rfl } : KH →* K) ≤
       Subgroup.closure (↑(S_K ∪ R_K) : Set K) := by
@@ -96,7 +96,7 @@ public theorem fg_subgroup_of_isVirtuallyPolycyclic {G : Type*} [Group G]
     simp only [Finset.coe_union, Set.mem_union, Finset.mem_coe, S_K, Finset.mem_image]
     exact Or.inl ⟨x, hx, rfl⟩
   have hdiff_mem : (rep q)⁻¹ * k ∈ Subgroup.closure (↑(S_K ∪ R_K) : Set K) :=
-    hmap_le ⟨⟨⟨((rep q)⁻¹ * k).1, hdiffH⟩, ((rep q)⁻¹ * k).2⟩, hmem_KH, rfl⟩
+    hmap_le ⟨⟨⟨((rep q)⁻¹ * k).val, hdiffH⟩, ((rep q)⁻¹ * k).property⟩, hmem_KH, rfl⟩
   have hprod := (Subgroup.closure (↑(S_K ∪ R_K) : Set K)).mul_mem hr_mem hdiff_mem
   simpa [mul_assoc] using hprod
 
@@ -114,34 +114,35 @@ public theorem exists_maximal_of_isVirtuallyPolycyclic {G : Type*} [Group G]
   obtain ⟨H₀, hH₀⟩ := hne
   let chain : ℕ → {H : Subgroup G // P H} :=
     Nat.rec ⟨H₀, hH₀⟩ fun _ cur ↦
-      ⟨(hstep cur.1 cur.2).choose, (hstep cur.1 cur.2).choose_spec.1⟩
-  have hlt : ∀ n : ℕ, (chain n).1 < (chain (n + 1)).1 := fun n ↦
-    (hstep (chain n).1 (chain n).2).choose_spec.2
-  have hmono : Monotone (fun n ↦ (chain n).1) :=
+      ⟨(hstep cur.val cur.property).choose, (hstep cur.val cur.property).choose_spec.1⟩
+  have hlt : ∀ n : ℕ, (chain n).val < (chain (n + 1)).val := fun n ↦
+    (hstep (chain n).val (chain n).property).choose_spec.2
+  have hmono : Monotone (fun n ↦ (chain n).val) :=
     monotone_nat_of_le_succ fun n ↦ le_of_lt (hlt n)
-  let U : Subgroup G := ⨆ n : ℕ, (chain n).1
+  let U : Subgroup G := ⨆ n : ℕ, (chain n).val
   have hU_fg : Group.FG U := fg_subgroup_of_isVirtuallyPolycyclic U
   obtain ⟨_, S, _, hS⟩ := Group.fg_iff'.mp hU_fg
-  have hmem_U : ∀ x : G, x ∈ U ↔ ∃ n : ℕ, x ∈ (chain n).1 := by
+  have hmem_U : ∀ x : G, x ∈ U ↔ ∃ n : ℕ, x ∈ (chain n).val := by
     intro x
-    have hdir : Directed (· ≤ ·) (fun n ↦ (chain n).1) := hmono.directed_le
+    have hdir : Directed (· ≤ ·) (fun n ↦ (chain n).val) := hmono.directed_le
     exact Subgroup.mem_iSup_of_directed hdir
-  have hex : ∀ s : {y // y ∈ S}, ∃ n : ℕ, s.1.1 ∈ (chain n).1 := fun s ↦ (hmem_U s.1.1).mp s.1.2
+  have hex : ∀ s : {y // y ∈ S}, ∃ n : ℕ, s.val.val ∈ (chain n).val :=
+      fun s ↦ (hmem_U s.val.val).mp s.val.property
   choose idx hidx using hex
   let N : ℕ := S.attach.sup fun s ↦ idx s
-  have hU_le : U ≤ (chain N).1 := by
+  have hU_le : U ≤ (chain N).val := by
     intro x hx
     have hxU : (⟨x, hx⟩ : U) ∈ Subgroup.closure (S : Set U) := by rw [hS]; trivial
     let emb : U →* G := U.subtype
-    have hle : (Subgroup.closure (S : Set U)).map emb ≤ (chain N).1 := by
+    have hle : (Subgroup.closure (S : Set U)).map emb ≤ (chain N).val := by
       rw [MonoidHom.map_closure, Subgroup.closure_le]
       rintro _ ⟨s, hs, rfl⟩
       have hleN : idx ⟨s, hs⟩ ≤ N :=
         Finset.le_sup (f := fun t : {y // y ∈ S} ↦ idx t) (Finset.mem_attach S ⟨s, hs⟩)
       exact hmono hleN (hidx ⟨s, hs⟩)
     exact hle ⟨⟨x, hx⟩, hxU, rfl⟩
-  have hN1_le : (chain (N + 1)).1 ≤ (chain N).1 :=
-    (le_iSup (fun n ↦ (chain n).1) (N + 1)).trans hU_le
+  have hN1_le : (chain (N + 1)).val ≤ (chain N).val :=
+    (le_iSup (fun n ↦ (chain n).val) (N + 1)).trans hU_le
   exact not_lt_of_ge hN1_le (hlt N)
 
 end Noetherianity
@@ -149,22 +150,6 @@ end Noetherianity
 /-! ### Section 2: Fitting's Theorem and Self-Centralizer Lemma -/
 
 section FittingTheory
-
-private theorem normal_lowerCentralSeries_of_normal {H : Type*} [Group H]
-    (A : Subgroup H) [A.Normal] (k : ℕ) : (A.lowerCentralSeries k).Normal := by
-  induction k with
-  | zero => simpa using (inferInstance : A.Normal)
-  | succ k ih =>
-    rw [Subgroup.lowerCentralSeries_succ]
-    refine ⟨fun x hx g ↦ ?_⟩
-    have hconj : ⁅A.lowerCentralSeries k, A⁆.map (MulAut.conj g).toMonoidHom ≤
-        ⁅A.lowerCentralSeries k, A⁆ := by
-      rw [Subgroup.commutator_def, MonoidHom.map_closure, Subgroup.closure_le]
-      rintro _ ⟨_, ⟨a, ha, b, hb, rfl⟩, rfl⟩
-      change g * ⁅a, b⁆ * g⁻¹ ∈ ⁅A.lowerCentralSeries k, A⁆
-      rw [conjugate_commutatorElement]
-      exact Subgroup.commutator_mem_commutator (ih.conj_mem a ha g) (‹A.Normal›.conj_mem b hb g)
-    exact hconj ⟨x, hx, rfl⟩
 
 /-- **Fitting's Theorem**: the join `A ⊔ B` of two normal nilpotent subgroups `A, B ◁ H` is
 nilpotent. -/
@@ -185,14 +170,11 @@ public theorem isNilpotent_sup_of_normal {H : Type*} [Group H]
     | zero =>
       cases j with
       | zero => exact inferInstance
-      | succ j => exact normal_lowerCentralSeries_of_normal B j
+      | succ j => exact inferInstance
     | succ i =>
       cases j with
-      | zero => exact normal_lowerCentralSeries_of_normal A i
-      | succ j =>
-        have := normal_lowerCentralSeries_of_normal A i
-        have := normal_lowerCentralSeries_of_normal B j
-        exact Subgroup.normal_inf_normal _ _
+      | zero => exact inferInstance
+      | succ j => exact Subgroup.normal_inf_normal _ _
   have hΦA : ∀ i j, 0 < i + j → ⁅Φ i j, A⁆ ≤ Φ (i + 1) j := by
     intro i j hij
     cases i with
@@ -200,7 +182,6 @@ public theorem isNilpotent_sup_of_normal {H : Type*} [Group H]
       cases j with
       | zero => omega
       | succ j =>
-        have := normal_lowerCentralSeries_of_normal B j
         refine le_inf ?_ ?_
         · exact Subgroup.commutator_le_right _ _
         · exact Subgroup.commutator_le_left _ _
@@ -210,7 +191,6 @@ public theorem isNilpotent_sup_of_normal {H : Type*} [Group H]
         change ⁅A.lowerCentralSeries i, A⁆ ≤ A.lowerCentralSeries (i + 1)
         rw [Subgroup.lowerCentralSeries_succ]
       | succ j =>
-        have := normal_lowerCentralSeries_of_normal B j
         refine le_inf ?_ ?_
         · rw [Subgroup.lowerCentralSeries_succ]
           exact Subgroup.commutator_mono_left inf_le_left
@@ -223,7 +203,6 @@ public theorem isNilpotent_sup_of_normal {H : Type*} [Group H]
       cases i with
       | zero => omega
       | succ i =>
-        have := normal_lowerCentralSeries_of_normal A i
         refine le_inf ?_ ?_
         · exact Subgroup.commutator_le_left _ _
         · exact Subgroup.commutator_le_right _ _
@@ -233,21 +212,20 @@ public theorem isNilpotent_sup_of_normal {H : Type*} [Group H]
         change ⁅B.lowerCentralSeries j, B⁆ ≤ B.lowerCentralSeries (j + 1)
         rw [Subgroup.lowerCentralSeries_succ]
       | succ i =>
-        have := normal_lowerCentralSeries_of_normal A i
         refine le_inf ?_ ?_
         · exact (Subgroup.commutator_mono_left inf_le_left).trans
             (Subgroup.commutator_le_left _ _)
         · rw [Subgroup.lowerCentralSeries_succ]
           exact Subgroup.commutator_mono_left inf_le_right
-  let S : ℕ → Subgroup H := fun n ↦ ⨆ i : Fin (n + 2), Φ i.1 (n + 1 - i.1)
+  let S : ℕ → Subgroup H := fun n ↦ ⨆ i : Fin (n + 2), Φ i.val (n + 1 - i.val)
   have hSnorm : ∀ n, (S n).Normal := fun n ↦ by
     refine ⟨fun x hx g ↦ ?_⟩
     have hle : (S n).map (MulAut.conj g).toMonoidHom ≤ S n := by
       rw [Subgroup.map_iSup]
       refine iSup_le fun i ↦ ?_
-      refine le_trans ?_ (le_iSup (fun j : Fin (n + 2) ↦ Φ j.1 (n + 1 - j.1)) i)
+      refine le_trans ?_ (le_iSup (fun j : Fin (n + 2) ↦ Φ j.val (n + 1 - j.val)) i)
       rintro _ ⟨y, hy, rfl⟩
-      exact (hΦnorm i.1 (n + 1 - i.1)).conj_mem y hy g
+      exact (hΦnorm i.val (n + 1 - i.val)).conj_mem y hy g
     exact hle ⟨x, hx, rfl⟩
   have hcomm_sup : ∀ (N : Subgroup H) [N.Normal] (K : Subgroup H) [K.Normal],
       ⁅N, A⁆ ≤ K → ⁅N, B⁆ ≤ K → ⁅N, A ⊔ B⁆ ≤ K := by
@@ -297,12 +275,12 @@ public theorem isNilpotent_sup_of_normal {H : Type*} [Group H]
                           simpa using
                             (hSnorm (n + 1)).conj_mem _ ((S (n + 1)).inv_mem hz) z⁻¹ } := by
         refine iSup_le fun i z hz ↦ ?_
-        have h1 : ⁅z, a⁆ ∈ Φ (i.1 + 1) (n + 1 - i.1) :=
-          hΦA i.1 (n + 1 - i.1) (by omega) (Subgroup.commutator_mem_commutator hz ha)
-        have hidx : n + 1 + 1 - (i.1 + 1) = n + 1 - i.1 := by omega
-        have h2 : Φ (i.1 + 1) (n + 1 - i.1) ≤ S (n + 1) := by
+        have h1 : ⁅z, a⁆ ∈ Φ (i.val + 1) (n + 1 - i.val) :=
+          hΦA i.val (n + 1 - i.val) (by omega) (Subgroup.commutator_mem_commutator hz ha)
+        have hidx : n + 1 + 1 - (i.val + 1) = n + 1 - i.val := by omega
+        have h2 : Φ (i.val + 1) (n + 1 - i.val) ≤ S (n + 1) := by
           rw [← hidx]
-          exact le_iSup (fun j : Fin (n + 3) ↦ Φ j.1 (n + 1 + 1 - j.1)) ⟨i.1 + 1, by omega⟩
+          exact le_iSup (fun j : Fin (n + 3) ↦ Φ j.val (n + 1 + 1 - j.val)) ⟨i.val + 1, by omega⟩
         exact h2 h1
       exact hT hx
     · rw [Subgroup.commutator_le]
@@ -321,12 +299,12 @@ public theorem isNilpotent_sup_of_normal {H : Type*} [Group H]
                           simpa using
                             (hSnorm (n + 1)).conj_mem _ ((S (n + 1)).inv_mem hz) z⁻¹ } := by
         refine iSup_le fun i z hz ↦ ?_
-        have h1 : ⁅z, b⁆ ∈ Φ i.1 (n + 1 - i.1 + 1) :=
-          hΦB i.1 (n + 1 - i.1) (by omega) (Subgroup.commutator_mem_commutator hz hb)
-        have hidx : n + 1 + 1 - i.1 = n + 1 - i.1 + 1 := by omega
-        have h2 : Φ i.1 (n + 1 - i.1 + 1) ≤ S (n + 1) := by
+        have h1 : ⁅z, b⁆ ∈ Φ i.val (n + 1 - i.val + 1) :=
+          hΦB i.val (n + 1 - i.val) (by omega) (Subgroup.commutator_mem_commutator hz hb)
+        have hidx : n + 1 + 1 - i.val = n + 1 - i.val + 1 := by omega
+        have h2 : Φ i.val (n + 1 - i.val + 1) ≤ S (n + 1) := by
           rw [← hidx]
-          exact le_iSup (fun j : Fin (n + 3) ↦ Φ j.1 (n + 1 + 1 - j.1)) ⟨i.1, by omega⟩
+          exact le_iSup (fun j : Fin (n + 3) ↦ Φ j.val (n + 1 + 1 - j.val)) ⟨i.val, by omega⟩
         exact h2 h1
       exact hT hx
   have hle_S : ∀ n, (A ⊔ B).lowerCentralSeries n ≤ S n := by
@@ -337,11 +315,11 @@ public theorem isNilpotent_sup_of_normal {H : Type*} [Group H]
       refine sup_le ?_ ?_
       · have hA1 : A ≤ Φ 1 0 := by simp [Φ]
         have hle : Φ 1 0 ≤ S 0 := by
-          simpa [S] using le_iSup (fun j : Fin (0 + 2) ↦ Φ j.1 (0 + 1 - j.1)) ⟨1, by omega⟩
+          simpa [S] using le_iSup (fun j : Fin (0 + 2) ↦ Φ j.val (0 + 1 - j.val)) ⟨1, by omega⟩
         exact hA1.trans hle
       · have hB1 : B ≤ Φ 0 1 := by simp [Φ]
         have hle : Φ 0 1 ≤ S 0 := by
-          simpa [S] using le_iSup (fun j : Fin (0 + 2) ↦ Φ j.1 (0 + 1 - j.1)) ⟨0, by omega⟩
+          simpa [S] using le_iSup (fun j : Fin (0 + 2) ↦ Φ j.val (0 + 1 - j.val)) ⟨0, by omega⟩
         exact hB1.trans hle
     | succ n ih =>
       rw [Subgroup.lowerCentralSeries_succ]
@@ -349,18 +327,18 @@ public theorem isNilpotent_sup_of_normal {H : Type*} [Group H]
   have hS_bot : S (cA + cB) = ⊥ := by
     rw [eq_bot_iff]
     refine iSup_le fun i ↦ ?_
-    by_cases hi : cA + 1 ≤ i.1
-    · obtain ⟨r, hr⟩ : ∃ r, i.1 = r + 1 := ⟨i.1 - 1, by omega⟩
+    by_cases hi : cA + 1 ≤ i.val
+    · obtain ⟨r, hr⟩ : ∃ r, i.val = r + 1 := ⟨i.val - 1, by omega⟩
       have hAr : A.lowerCentralSeries r = ⊥ :=
         eq_bot_iff.mpr ((Subgroup.lowerCentralSeries_antitone A (by omega)).trans hcA.le)
-      cases hj : cA + cB + 1 - i.1 with
+      cases hj : cA + cB + 1 - i.val with
       | zero => rw [hr]; exact hAr.le
       | succ k => rw [hr]; exact inf_le_left.trans hAr.le
-    · obtain ⟨s, hs⟩ : ∃ s, cA + cB + 1 - i.1 = s + 1 := ⟨cA + cB - i.1, by omega⟩
+    · obtain ⟨s, hs⟩ : ∃ s, cA + cB + 1 - i.val = s + 1 := ⟨cA + cB - i.val, by omega⟩
       have hBs : B.lowerCentralSeries s = ⊥ :=
         eq_bot_iff.mpr ((Subgroup.lowerCentralSeries_antitone B (by omega)).trans hcB.le)
       rw [hs]
-      cases i.1 with
+      cases i.val with
       | zero => exact hBs.le
       | succ r => exact inf_le_right.trans hBs.le
   rw [Subgroup.isNilpotent_iff_lowerCentralSeries]
@@ -452,9 +430,9 @@ public theorem exists_fittingSubgroup_of_isPolycyclic {H : Type*} [Group H] [Gro
       refine ⟨fun x hx g ↦ ?_⟩
       obtain ⟨u, hu, rfl⟩ := hx
       let conjC : C ≃* C :=
-        { toFun := fun v ↦ ⟨g * v.1 * g⁻¹, hCnorm.conj_mem v.1 v.2 g⟩
-          invFun := fun v ↦ ⟨g⁻¹ * v.1 * g, by
-            have := hCnorm.conj_mem v.1 v.2 g⁻¹; simpa using this⟩
+        { toFun := fun v ↦ ⟨g * v.val * g⁻¹, hCnorm.conj_mem v.val v.property g⟩
+          invFun := fun v ↦ ⟨g⁻¹ * v.val * g, by
+            have := hCnorm.conj_mem v.val v.property g⁻¹; simpa using this⟩
           left_inv := fun v ↦ by ext; group
           right_inv := fun v ↦ by ext; group
           map_mul' := fun a b ↦ by ext; simp only [Subgroup.coe_mul]; group }
@@ -464,7 +442,7 @@ public theorem exists_fittingSubgroup_of_isPolycyclic {H : Type*} [Group H] [Gro
         change u ∈ (Subgroup.derivedSeries C k).comap conjC.toMonoidHom
         rw [hfix]; exact hu
       exact ⟨conjC u, hmem, rfl⟩
-    have hAleC : A ≤ C := by rintro _ ⟨u, _, rfl⟩; exact u.2
+    have hAleC : A ≤ C := by rintro _ ⟨u, _, rfl⟩; exact u.property
     have hAcomm_le : ⁅A, A⁆ ≤ F := by
       rw [Subgroup.commutator_le]
       rintro _ ⟨u, hu, rfl⟩ _ ⟨v, hv, rfl⟩
@@ -578,11 +556,11 @@ private theorem finite_torsion_of_fg_commGroup {A : Type*} [CommGroup A] [Group.
   have : Group.IsPolycyclic (CommGroup.torsion A) := Group.IsPolycyclic.subgroup _
   have hT_fg : Group.FG (CommGroup.torsion A) := Group.IsPolycyclic.fg
   obtain ⟨_, S, _, hS⟩ := Group.fg_iff'.mp hT_fg
-  have hord : ∀ s : S, 0 < orderOf s.1 := fun s ↦
-    (Submonoid.isOfFinOrder_coe.mp s.1.2).orderOf_pos
-  let B : Type _ := ∀ s : S, Fin (orderOf s.1)
+  have hord : ∀ s : S, 0 < orderOf s.val := fun s ↦
+    (Submonoid.isOfFinOrder_coe.mp s.val.property).orderOf_pos
+  let B : Type _ := ∀ s : S, Fin (orderOf s.val)
   have hB_fin : Finite B := inferInstance
-  let f : B → CommGroup.torsion A := fun k ↦ ∏ s : S, s.1 ^ (k s).1
+  let f : B → CommGroup.torsion A := fun k ↦ ∏ s : S, s.val ^ (k s).val
   have hf_surj : Function.Surjective f := by
     intro x
     have hx : x ∈ Subgroup.closure (S : Set (CommGroup.torsion A)) := by rw [hS]; trivial
@@ -591,22 +569,23 @@ private theorem finite_torsion_of_fg_commGroup {A : Type*} [CommGroup A] [Group.
           one_mem' := ⟨fun s ↦ ⟨0, hord s⟩, by simp [f]⟩
           mul_mem' := by
             rintro _ _ ⟨k₁, rfl⟩ ⟨k₂, rfl⟩
-            refine ⟨fun s ↦ ⟨((k₁ s).1 + (k₂ s).1) % orderOf s.1, Nat.mod_lt _ (hord s)⟩, ?_⟩
+            refine ⟨fun s ↦ ⟨((k₁ s).val + (k₂ s).val) % orderOf s.val, Nat.mod_lt _ (hord s)⟩, ?_⟩
             simp only [f, ← Finset.prod_mul_distrib]
             refine Finset.prod_congr rfl fun s _ ↦ ?_
             rw [← pow_add, pow_mod_orderOf]
           inv_mem' := by
             rintro _ ⟨k, rfl⟩
-            refine ⟨fun s ↦ ⟨(orderOf s.1 - (k s).1) % orderOf s.1, Nat.mod_lt _ (hord s)⟩, ?_⟩
+            refine ⟨fun s ↦ ⟨(orderOf s.val -
+                (k s).val) % orderOf s.val, Nat.mod_lt _ (hord s)⟩, ?_⟩
             simp only [f, ← Finset.prod_inv_distrib]
             refine Finset.prod_congr rfl fun s _ ↦ ?_
             rw [pow_mod_orderOf]
-            have hmul : s.1 ^ (orderOf s.1 - (k s).1) * s.1 ^ (k s).1 = 1 := by
-              rw [← pow_add, Nat.sub_add_cancel (le_of_lt (k s).2), pow_orderOf_eq_one]
+            have hmul : s.val ^ (orderOf s.val - (k s).val) * s.val ^ (k s).val = 1 := by
+              rw [← pow_add, Nat.sub_add_cancel (le_of_lt (k s).isLt), pow_orderOf_eq_one]
             exact eq_inv_of_mul_eq_one_left hmul } := by
       rw [Subgroup.closure_le]
       intro s hs
-      refine ⟨fun t ↦ if t = ⟨s, hs⟩ then ⟨1 % orderOf t.1, Nat.mod_lt _ (hord t)⟩
+      refine ⟨fun t ↦ if t = ⟨s, hs⟩ then ⟨1 % orderOf t.val, Nat.mod_lt _ (hord t)⟩
         else ⟨0, hord t⟩, ?_⟩
       simp only [f]
       rw [Finset.prod_eq_single ⟨s, hs⟩]
@@ -624,7 +603,7 @@ private theorem exists_finiteIndex_unipotent_action_on_fg_commGroup {H A : Type*
     ∃ (K : Subgroup H) (_ : K.Normal), K.FiniteIndex ∧
       ∃ (r : ℕ) (B : Fin (r + 1) → Subgroup A),
         B 0 = ⊥ ∧ B (Fin.last r) = ⊤ ∧ (∀ j : Fin r, B j.castSucc ≤ B j.succ) ∧
-        ∀ g ∈ commutator K, ∀ j : Fin r, ∀ a ∈ B j.succ, a⁻¹ * α g.1 a ∈ B j.castSucc := by
+        ∀ g ∈ commutator K, ∀ j : Fin r, ∀ a ∈ B j.succ, a⁻¹ * α g.val a ∈ B j.castSucc := by
   let T : Subgroup A := CommGroup.torsion A
   have hT_fin : Finite T := finite_torsion_of_fg_commGroup
   have hT_char : T.Characteristic := Subgroup.characteristic_iff_comap_eq.mpr fun e ↦ by
@@ -634,15 +613,15 @@ private theorem exists_finiteIndex_unipotent_action_on_fg_commGroup {H A : Type*
       fun h ↦ e.toMonoidHom.isOfFinOrder h⟩
   let αT : H →* MulAut T :=
     { toFun := fun h ↦
-        { toFun := fun t ↦ ⟨α h t.1, by
+        { toFun := fun t ↦ ⟨α h t.val, by
             have := Subgroup.Characteristic.fixed hT_char (α h)⁻¹
-            change (α h) t.1 ∈ T
-            have h1 : (α h)⁻¹ ((α h) t.1) ∈ T := by simp [t.2]
-            exact (congrArg (fun S : Subgroup A ↦ (α h) t.1 ∈ S) this).mp h1⟩
-          invFun := fun t ↦ ⟨(α h)⁻¹ t.1, by
+            change (α h) t.val ∈ T
+            have h1 : (α h)⁻¹ ((α h) t.val) ∈ T := by simp [t.property]
+            exact (congrArg (fun S : Subgroup A ↦ (α h) t.val ∈ S) this).mp h1⟩
+          invFun := fun t ↦ ⟨(α h)⁻¹ t.val, by
             have := Subgroup.Characteristic.fixed hT_char (α h)
-            have h1 : (α h) ((α h)⁻¹ t.1) ∈ T := by simp [t.2]
-            exact (congrArg (fun S : Subgroup A ↦ (α h)⁻¹ t.1 ∈ S) this).mp h1⟩
+            have h1 : (α h) ((α h)⁻¹ t.val) ∈ T := by simp [t.property]
+            exact (congrArg (fun S : Subgroup A ↦ (α h)⁻¹ t.val ∈ S) this).mp h1⟩
           left_inv := fun t ↦ by ext; simp
           right_inv := fun t ↦ by ext; simp
           map_mul' := fun a b ↦ by ext; simp }
@@ -726,11 +705,11 @@ private theorem exists_finiteIndex_unipotent_action_on_fg_commGroup {H A : Type*
         have hf : T ≤ f.ker := fun t ht ↦ by
           change QuotientGroup.mk' T (α h t) = 1
           rw [QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff]
-          exact (αT h ⟨t, ht⟩).2
+          exact (αT h ⟨t, ht⟩).property
         have hfinv : T ≤ finv.ker := fun t ht ↦ by
           change QuotientGroup.mk' T ((α h)⁻¹ t) = 1
           rw [QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff]
-          exact ((αT h)⁻¹ ⟨t, ht⟩).2
+          exact ((αT h)⁻¹ ⟨t, ht⟩).property
         let eqMul : (A ⧸ T) ≃* (A ⧸ T) :=
           { toFun := QuotientGroup.lift T f hf
             invFun := QuotientGroup.lift T finv hfinv
@@ -780,7 +759,7 @@ private theorem exists_finiteIndex_unipotent_action_on_fg_commGroup {H A : Type*
             (c : ℂ) * ∑ j : ι, (bQ.repr (L (bQ j)) i : ℂ) * v j from zsmul_eq_mul _ _,
           Finset.mul_sum]
         refine Finset.sum_congr rfl fun j _ ↦ by
-          rw [LinearMap.smul_apply, map_zsmul, Finsupp.coe_smul, Pi.smul_apply, zsmul_eq_mul,
+          rw [LinearMap.smul_apply, map_zsmul, FunLike.coe_smul, Pi.smul_apply, zsmul_eq_mul,
             Int.cast_mul, Int.cast_id]; ring }
   have hextend_emb : ∀ (L : Q →ₗ[ℤ] Q) (x : Q), extendToV L (embV x) = embV (L x) := by
     intro L x
@@ -790,12 +769,13 @@ private theorem exists_finiteIndex_unipotent_action_on_fg_commGroup {H A : Type*
     change ∑ j : ι, (bQ.repr (L (bQ j)) i : ℂ) * (bQ.repr x j : ℂ) =
       ((bQ.repr (∑ j : ι, L (bQ.repr x j • bQ j))) i : ℂ)
     rw [map_sum]
-    change _ = ((Finsupp.applyAddHom i (∑ j : ι, bQ.repr (L (bQ.repr x j • bQ j))) : ℤ) : ℂ)
+    change _ =
+      ((FunLike.evalAddMonoidHom (ι →₀ ℤ) i (∑ j : ι, bQ.repr (L (bQ.repr x j • bQ j))) : ℤ) : ℂ)
     rw [map_sum, Int.cast_sum]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     change (bQ.repr (L (bQ j)) i : ℂ) * (bQ.repr x j : ℂ) =
       ((bQ.repr (L (bQ.repr x j • bQ j)) i : ℤ) : ℂ)
-    rw [map_zsmul, map_zsmul, Finsupp.coe_smul, Pi.smul_apply, zsmul_eq_mul, Int.cast_mul,
+    rw [map_zsmul, map_zsmul, FunLike.coe_smul, Pi.smul_apply, zsmul_eq_mul, Int.cast_mul,
       Int.cast_id, mul_comm]
   have hbasis : ∀ k : ι, embV (bQ k) = Pi.single k (1 : ℂ) := by
     intro k; funext i
@@ -861,7 +841,7 @@ private theorem exists_finiteIndex_unipotent_action_on_fg_commGroup {H A : Type*
       Quotient.lift (fun h : H ↦ QuotientGroup.mk (ρV.rangeRestrict h)) fun a b hab ↦ by
         have hmem : ρV (a⁻¹ * b) ∈ Δ := QuotientGroup.leftRel_apply.mp hab
         refine QuotientGroup.eq.mpr ?_
-        change ((ρV.rangeRestrict a)⁻¹ * ρV.rangeRestrict b).1 ∈ Δ
+        change ((ρV.rangeRestrict a)⁻¹ * ρV.rangeRestrict b).val ∈ Δ
         simpa [map_mul, map_inv] using hmem
     have hψ : Function.Injective ψ := fun q₁ q₂ h ↦ by
       obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective q₁
@@ -872,7 +852,7 @@ private theorem exists_finiteIndex_unipotent_action_on_fg_commGroup {H A : Type*
         QuotientGroup.eq.mp h
       refine QuotientGroup.eq.mpr ?_
       change ρV (a⁻¹ * b) ∈ Δ
-      have hmem' : ((ρV.rangeRestrict a)⁻¹ * ρV.rangeRestrict b).1 ∈ Δ := hmem
+      have hmem' : ((ρV.rangeRestrict a)⁻¹ * ρV.rangeRestrict b).val ∈ Δ := hmem
       simpa [map_mul, map_inv] using hmem'
     have : Finite (H ⧸ K₂) := Finite.of_injective ψ hψ
     exact Subgroup.finiteIndex_of_finite_quotient
@@ -898,72 +878,73 @@ private theorem exists_finiteIndex_unipotent_action_on_fg_commGroup {H A : Type*
   · intro j
     refine Fin.cases bot_le (fun i a ha ↦ hWmono i ha) j
   · have hcomm_unip : ∀ g ∈ commutator K, ∀ i : Fin m, ∀ v ∈ W i.succ,
-        ρV g.1 v - v ∈ W i.castSucc := by
+        ρV g.val v - v ∈ W i.castSucc := by
       intro g hg i
       let U : Subgroup K :=
-        { carrier := {k : K | ∀ v ∈ W i.succ, ρV k.1 v - v ∈ W i.castSucc}
+        { carrier := {k : K | ∀ v ∈ W i.succ, ρV k.val v - v ∈ W i.castSucc}
           one_mem' := fun v _ ↦ by simp
           mul_mem' := fun {k₁ k₂} hk₁ hk₂ v hv ↦ by
             have h1 := hk₂ v hv
-            have h2 := hk₁ (ρV k₂.1 v) (hWinv (ρV k₂.1) (hKle k₂.2).2 i.succ v hv)
-            have heq : ρV (k₁ * k₂).1 v - v =
-                (ρV k₁.1 (ρV k₂.1 v) - ρV k₂.1 v) + (ρV k₂.1 v - v) := by
-              rw [Subgroup.coe_mul, map_mul]; change ρV k₁.1 (ρV k₂.1 v) - v = _; abel
+            have h2 := hk₁ (ρV k₂.val v) (hWinv (ρV k₂.val) (hKle k₂.property).2 i.succ v hv)
+            have heq : ρV (k₁ * k₂).val v - v =
+                (ρV k₁.val (ρV k₂.val v) - ρV k₂.val v) + (ρV k₂.val v - v) := by
+              rw [Subgroup.coe_mul, map_mul]; change ρV k₁.val (ρV k₂.val v) - v = _; abel
             rw [heq]; exact (W i.castSucc).add_mem h2 h1
           inv_mem' := fun {k} hk v hv ↦ by
-            have hinv_v : ρV k⁻¹.1 v ∈ W i.succ := hWinv (ρV k⁻¹.1) (hKle k⁻¹.2).2 i.succ v hv
-            have h1 := hk (ρV k⁻¹.1 v) hinv_v
-            have h2 : ρV k.1 (ρV k⁻¹.1 v) = v := by
-              change (ρV k.1 * ρV k⁻¹.1) v = v
-              rw [← map_mul, show k.1 * k⁻¹.1 = 1 from mul_inv_cancel k.1, map_one]; rfl
+            have hinv_v : ρV k⁻¹.val v ∈ W i.succ :=
+                hWinv (ρV k⁻¹.val) (hKle k⁻¹.property).2 i.succ v hv
+            have h1 := hk (ρV k⁻¹.val v) hinv_v
+            have h2 : ρV k.val (ρV k⁻¹.val v) = v := by
+              change (ρV k.val * ρV k⁻¹.val) v = v
+              rw [← map_mul, show k.val * k⁻¹.val = 1 from mul_inv_cancel k.val, map_one]; rfl
             rw [h2] at h1
-            have heq : ρV k⁻¹.1 v - v = -(v - ρV k⁻¹.1 v) := by abel
+            have heq : ρV k⁻¹.val v - v = -(v - ρV k⁻¹.val v) := by abel
             rw [heq]; exact (W i.castSucc).neg_mem h1 }
       have hcomm_le : commutator K ≤ U := by
         rw [commutator_eq_closure, Subgroup.closure_le]
         rintro _ ⟨k₁, k₂, rfl⟩ v hv
-        obtain ⟨c₁, hc₁⟩ := hWsc (ρV k₁.1) (hKle k₁.2).2 i
-        obtain ⟨c₂, hc₂⟩ := hWsc (ρV k₂.1) (hKle k₂.2).2 i
-        obtain ⟨d₁, hd₁⟩ := hWsc (ρV k₁⁻¹.1) (hKle k₁⁻¹.2).2 i
-        obtain ⟨d₂, hd₂⟩ := hWsc (ρV k₂⁻¹.1) (hKle k₂⁻¹.2).2 i
-        have hstep_mod : ∀ (a : K) (c : ℂ), (∀ u ∈ W i.succ, ρV a.1 u - c • u ∈ W i.castSucc) →
+        obtain ⟨c₁, hc₁⟩ := hWsc (ρV k₁.val) (hKle k₁.property).2 i
+        obtain ⟨c₂, hc₂⟩ := hWsc (ρV k₂.val) (hKle k₂.property).2 i
+        obtain ⟨d₁, hd₁⟩ := hWsc (ρV k₁⁻¹.val) (hKle k₁⁻¹.property).2 i
+        obtain ⟨d₂, hd₂⟩ := hWsc (ρV k₂⁻¹.val) (hKle k₂⁻¹.property).2 i
+        have hstep_mod : ∀ (a : K) (c : ℂ), (∀ u ∈ W i.succ, ρV a.val u - c • u ∈ W i.castSucc) →
             ∀ u ∈ W i.succ, ∀ w : V, u - w ∈ W i.castSucc →
-              ρV a.1 u - c • w ∈ W i.castSucc := by
+              ρV a.val u - c • w ∈ W i.castSucc := by
           intro a c ha u hu w huw
           have h1 := ha u hu
           have h2 : c • (u - w) ∈ W i.castSucc := (W i.castSucc).smul_mem c huw
-          have heq : ρV a.1 u - c • w = (ρV a.1 u - c • u) + c • (u - w) := by
+          have heq : ρV a.val u - c • w = (ρV a.val u - c • u) + c • (u - w) := by
             rw [smul_sub]; abel
           rw [heq]; exact (W i.castSucc).add_mem h1 h2
         have hcd1 : (c₁ * d₁) • v - v ∈ W i.castSucc := by
           have h1 := hd₁ v hv
-          have h2 := hstep_mod k₁ c₁ hc₁ (ρV k₁⁻¹.1 v)
-            (hWinv _ (hKle k₁⁻¹.2).2 i.succ v hv) (d₁ • v) h1
-          have hkk : ρV k₁.1 (ρV k₁⁻¹.1 v) = v := by
-            change (ρV k₁.1 * ρV k₁⁻¹.1) v = v
-            rw [← map_mul, show k₁.1 * k₁⁻¹.1 = 1 from mul_inv_cancel k₁.1, map_one]; rfl
+          have h2 := hstep_mod k₁ c₁ hc₁ (ρV k₁⁻¹.val v)
+            (hWinv _ (hKle k₁⁻¹.property).2 i.succ v hv) (d₁ • v) h1
+          have hkk : ρV k₁.val (ρV k₁⁻¹.val v) = v := by
+            change (ρV k₁.val * ρV k₁⁻¹.val) v = v
+            rw [← map_mul, show k₁.val * k₁⁻¹.val = 1 from mul_inv_cancel k₁.val, map_one]; rfl
           rw [hkk, smul_smul] at h2
           simpa [neg_sub] using (W i.castSucc).neg_mem h2
         have hcd2 : (c₂ * d₂) • v - v ∈ W i.castSucc := by
           have h1 := hd₂ v hv
-          have h2 := hstep_mod k₂ c₂ hc₂ (ρV k₂⁻¹.1 v)
-            (hWinv _ (hKle k₂⁻¹.2).2 i.succ v hv) (d₂ • v) h1
-          have hkk : ρV k₂.1 (ρV k₂⁻¹.1 v) = v := by
-            change (ρV k₂.1 * ρV k₂⁻¹.1) v = v
-            rw [← map_mul, show k₂.1 * k₂⁻¹.1 = 1 from mul_inv_cancel k₂.1, map_one]; rfl
+          have h2 := hstep_mod k₂ c₂ hc₂ (ρV k₂⁻¹.val v)
+            (hWinv _ (hKle k₂⁻¹.property).2 i.succ v hv) (d₂ • v) h1
+          have hkk : ρV k₂.val (ρV k₂⁻¹.val v) = v := by
+            change (ρV k₂.val * ρV k₂⁻¹.val) v = v
+            rw [← map_mul, show k₂.val * k₂⁻¹.val = 1 from mul_inv_cancel k₂.val, map_one]; rfl
           rw [hkk, smul_smul] at h2
           simpa [neg_sub] using (W i.castSucc).neg_mem h2
         have hv1 := hd₂ v hv
-        have hv2 := hstep_mod k₁⁻¹ d₁ hd₁ (ρV k₂⁻¹.1 v)
-          (hWinv _ (hKle k₂⁻¹.2).2 i.succ v hv) (d₂ • v) hv1
-        have hv3 := hstep_mod k₂ c₂ hc₂ (ρV k₁⁻¹.1 (ρV k₂⁻¹.1 v))
-          (hWinv _ (hKle k₁⁻¹.2).2 i.succ _ (hWinv _ (hKle k₂⁻¹.2).2 i.succ v hv))
+        have hv2 := hstep_mod k₁⁻¹ d₁ hd₁ (ρV k₂⁻¹.val v)
+          (hWinv _ (hKle k₂⁻¹.property).2 i.succ v hv) (d₂ • v) hv1
+        have hv3 := hstep_mod k₂ c₂ hc₂ (ρV k₁⁻¹.val (ρV k₂⁻¹.val v))
+          (hWinv _ (hKle k₁⁻¹.property).2 i.succ _ (hWinv _ (hKle k₂⁻¹.property).2 i.succ v hv))
           (d₁ • d₂ • v) hv2
-        have hv4 := hstep_mod k₁ c₁ hc₁ (ρV k₂.1 (ρV k₁⁻¹.1 (ρV k₂⁻¹.1 v)))
-          (hWinv _ (hKle k₂.2).2 i.succ _
-            (hWinv _ (hKle k₁⁻¹.2).2 i.succ _ (hWinv _ (hKle k₂⁻¹.2).2 i.succ v hv)))
+        have hv4 := hstep_mod k₁ c₁ hc₁ (ρV k₂.val (ρV k₁⁻¹.val (ρV k₂⁻¹.val v)))
+          (hWinv _ (hKle k₂.property).2 i.succ _
+            (hWinv _ (hKle k₁⁻¹.property).2 i.succ _ (hWinv _ (hKle k₂⁻¹.property).2 i.succ v hv)))
           (c₂ • d₁ • d₂ • v) hv3
-        have hval : ρV ⁅k₁, k₂⁆.1 v = ρV k₁.1 (ρV k₂.1 (ρV k₁⁻¹.1 (ρV k₂⁻¹.1 v))) := by
+        have hval : ρV ⁅k₁, k₂⁆.val v = ρV k₁.val (ρV k₂.val (ρV k₁⁻¹.val (ρV k₂⁻¹.val v))) := by
           rw [commutatorElement_def]; simp only [Subgroup.coe_mul, map_mul]; rfl
         rw [hval]
         have hsc_diff : c₁ • c₂ • d₁ • d₂ • v - v ∈ W i.castSucc := by
@@ -975,8 +956,8 @@ private theorem exists_finiteIndex_unipotent_action_on_fg_commGroup {H A : Type*
             have hmul : c₁ * c₂ * d₁ * d₂ = c₁ * d₁ * (c₂ * d₂) := by ring
             rw [hmul]; abel
           rw [heq]; exact (W i.castSucc).add_mem h1 hcd1
-        have heq_tot : ρV k₁.1 (ρV k₂.1 (ρV k₁⁻¹.1 (ρV k₂⁻¹.1 v))) - v =
-            (ρV k₁.1 (ρV k₂.1 (ρV k₁⁻¹.1 (ρV k₂⁻¹.1 v))) - c₁ • c₂ • d₁ • d₂ • v) +
+        have heq_tot : ρV k₁.val (ρV k₂.val (ρV k₁⁻¹.val (ρV k₂⁻¹.val v))) - v =
+            (ρV k₁.val (ρV k₂.val (ρV k₁⁻¹.val (ρV k₂⁻¹.val v))) - c₁ • c₂ • d₁ • d₂ • v) +
               (c₁ • c₂ • d₁ • d₂ • v - v) := by abel
         rw [heq_tot]; exact (W i.castSucc).add_mem hv4 hsc_diff
       exact hcomm_le hg
@@ -991,23 +972,24 @@ private theorem exists_finiteIndex_unipotent_action_on_fg_commGroup {H A : Type*
         have h2 : πA a = 1 := Additive.ofMul.injective h1
         rw [QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff] at h2
         exact h2
-      have hfix : α g.1 a = a := by
-        have hgK₁ : g.1 ∈ K₁ := (hKle g.2).1
+      have hfix : α g.val a = a := by
+        have hgK₁ : g.val ∈ K₁ := (hKle g.property).1
         exact congrArg Subtype.val (MulEquiv.congr_fun hgK₁ ⟨a, haT⟩)
-      change a⁻¹ * α g.1 a ∈ (⊥ : Subgroup A)
+      change a⁻¹ * α g.val a ∈ (⊥ : Subgroup A)
       rw [hfix, inv_mul_cancel]; exact Subgroup.one_mem _
     · -- j = i.succ: use hcomm_unip!
       intro i a ha
-      have h1 : ρV g.1 (embV (Additive.ofMul (πA a))) - embV (Additive.ofMul (πA a)) ∈
+      have h1 : ρV g.val (embV (Additive.ofMul (πA a))) - embV (Additive.ofMul (πA a)) ∈
           W i.castSucc :=
         hcomm_unip g hg i (embV (Additive.ofMul (πA a))) ha
-      have h2 : ρV g.1 (embV (Additive.ofMul (πA a))) = embV (Additive.ofMul (πA (α g.1 a))) := by
-        change extendToV (αQ g.1).toLinearMap (embV (Additive.ofMul (πA a))) = _
+      have h2 : ρV g.val (embV (Additive.ofMul (πA a))) =
+          embV (Additive.ofMul (πA (α g.val a))) := by
+        change extendToV (αQ g.val).toLinearMap (embV (Additive.ofMul (πA a))) = _
         rw [hextend_emb]
         congr 1
-      change embV (Additive.ofMul (πA (a⁻¹ * α g.1 a))) ∈ W i.castSucc
-      have h3 : embV (Additive.ofMul (πA (a⁻¹ * α g.1 a))) =
-          embV (Additive.ofMul (πA (α g.1 a))) - embV (Additive.ofMul (πA a)) := by
+      change embV (Additive.ofMul (πA (a⁻¹ * α g.val a))) ∈ W i.castSucc
+      have h3 : embV (Additive.ofMul (πA (a⁻¹ * α g.val a))) =
+          embV (Additive.ofMul (πA (α g.val a))) - embV (Additive.ofMul (πA a)) := by
         rw [map_mul, map_inv, ofMul_mul, ofMul_inv, map_add, map_neg]; abel
       rw [h3, ← h2]
       exact h1
@@ -1047,15 +1029,15 @@ public theorem exists_malcev_nilpotent_by_abelian_of_isVirtuallyPolycyclic
   have hstep_factor : ∀ i : Fin s,
       ∃ (K : Subgroup H₀) (_ : K.Normal), K.FiniteIndex ∧
         ∃ (r : ℕ) (B : Fin (r + 1) → Subgroup H₀),
-          B 0 = Subgroup.derivedSeries H₀ (i.1 + 1) ∧
-          B (Fin.last r) = Subgroup.derivedSeries H₀ i.1 ∧
+          B 0 = Subgroup.derivedSeries H₀ (i.val + 1) ∧
+          B (Fin.last r) = Subgroup.derivedSeries H₀ i.val ∧
           (∀ j : Fin r, B j.castSucc ≤ B j.succ) ∧
-          (∀ g ∈ commutator K, ∀ j : Fin r, ∀ x ∈ B j.succ, ⁅x, g.1⁆ ∈ B j.castSucc) := by
+          (∀ g ∈ commutator K, ∀ j : Fin r, ∀ x ∈ B j.succ, ⁅x, g.val⁆ ∈ B j.castSucc) := by
     intro i
-    let D₀ : Subgroup H₀ := Subgroup.derivedSeries H₀ i.1
-    let D₁ : Subgroup H₀ := Subgroup.derivedSeries H₀ (i.1 + 1)
+    let D₀ : Subgroup H₀ := Subgroup.derivedSeries H₀ i.val
+    let D₁ : Subgroup H₀ := Subgroup.derivedSeries H₀ (i.val + 1)
     let D₁_in : Subgroup D₀ := D₁.subgroupOf D₀
-    have hD₁le : D₁ ≤ D₀ := Subgroup.derivedSeries_antitone H₀ (Nat.le_succ i.1)
+    have hD₁le : D₁ ≤ D₀ := Subgroup.derivedSeries_antitone H₀ (Nat.le_succ i.val)
     have hD₁_norm : D₁_in.Normal := Subgroup.normal_subgroupOf
     let A := D₀ ⧸ D₁_in
     have hA_comm : ∀ x y : A, x * y = y * x := by
@@ -1065,9 +1047,9 @@ public theorem exists_malcev_nilpotent_by_abelian_of_isVirtuallyPolycyclic
       rw [← commutatorElement_eq_one_iff_mul_comm]
       change QuotientGroup.mk ⁅a, b⁆ = (1 : A)
       rw [QuotientGroup.eq_one_iff]
-      change ⁅a.1, b.1⁆ ∈ Subgroup.derivedSeries H₀ (i.1 + 1)
+      change ⁅a.val, b.val⁆ ∈ Subgroup.derivedSeries H₀ (i.val + 1)
       rw [Subgroup.derivedSeries_succ]
-      exact Subgroup.commutator_mem_commutator a.2 b.2
+      exact Subgroup.commutator_mem_commutator a.property b.property
     let commA : CommGroup A := { (inferInstance : Group A) with mul_comm := hA_comm }
     have hD₀_poly : Group.IsPolycyclic D₀ := Group.IsPolycyclic.subgroup D₀
     have hA_fg : Group.FG A :=
@@ -1075,15 +1057,15 @@ public theorem exists_malcev_nilpotent_by_abelian_of_isVirtuallyPolycyclic
     have hD₀_n : D₀.Normal := inferInstance
     have hD₁_n : D₁.Normal := inferInstance
     let conjD : H₀ → D₀ →* D₀ := fun h ↦
-      { toFun := fun x ↦ ⟨h * x.1 * h⁻¹, hD₀_n.conj_mem x.1 x.2 h⟩
+      { toFun := fun x ↦ ⟨h * x.val * h⁻¹, hD₀_n.conj_mem x.val x.property h⟩
         map_one' := Subtype.ext (by change h * 1 * h⁻¹ = 1; group)
         map_mul' := fun a b ↦ Subtype.ext (by
-          change h * (a.1 * b.1) * h⁻¹ = (h * a.1 * h⁻¹) * (h * b.1 * h⁻¹); group) }
+          change h * (a.val * b.val) * h⁻¹ = (h * a.val * h⁻¹) * (h * b.val * h⁻¹); group) }
     have hconjD_ker : ∀ h : H₀,
         D₁_in ≤ ((QuotientGroup.mk' D₁_in).comp (conjD h)).ker := fun h x hx ↦ by
       change QuotientGroup.mk' D₁_in (conjD h x) = 1
       rw [QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff]
-      exact hD₁_n.conj_mem x.1 hx h
+      exact hD₁_n.conj_mem x.val hx h
     let α : H₀ →* MulAut A :=
       { toFun := fun h ↦
           { toFun := QuotientGroup.lift D₁_in
@@ -1094,24 +1076,24 @@ public theorem exists_malcev_nilpotent_by_abelian_of_isVirtuallyPolycyclic
               obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective q
               change QuotientGroup.mk (conjD h⁻¹ (conjD h x)) = QuotientGroup.mk x
               refine congrArg QuotientGroup.mk (Subtype.ext ?_)
-              change h⁻¹ * (h * x.1 * h⁻¹) * (h⁻¹)⁻¹ = x.1; group
+              change h⁻¹ * (h * x.val * h⁻¹) * (h⁻¹)⁻¹ = x.val; group
             right_inv := fun q ↦ by
               obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective q
               change QuotientGroup.mk (conjD h (conjD h⁻¹ x)) = QuotientGroup.mk x
               refine congrArg QuotientGroup.mk (Subtype.ext ?_)
-              change h * (h⁻¹ * x.1 * (h⁻¹)⁻¹) * h⁻¹ = x.1; group
+              change h * (h⁻¹ * x.val * (h⁻¹)⁻¹) * h⁻¹ = x.val; group
             map_mul' := fun a b ↦ map_mul _ a b }
         map_one' := MulEquiv.ext fun q ↦ by
           obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective q
           change QuotientGroup.mk (conjD 1 x) = QuotientGroup.mk x
           refine congrArg QuotientGroup.mk (Subtype.ext ?_)
-          change 1 * x.1 * 1⁻¹ = x.1; group
+          change 1 * x.val * 1⁻¹ = x.val; group
         map_mul' := fun h₁ h₂ ↦ MulEquiv.ext fun q ↦ by
           obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective q
           change QuotientGroup.mk (conjD (h₁ * h₂) x) =
             QuotientGroup.mk (conjD h₁ (conjD h₂ x))
           refine congrArg QuotientGroup.mk (Subtype.ext ?_)
-          change (h₁ * h₂) * x.1 * (h₁ * h₂)⁻¹ = h₁ * (h₂ * x.1 * h₂⁻¹) * h₁⁻¹; group }
+          change (h₁ * h₂) * x.val * (h₁ * h₂)⁻¹ = h₁ * (h₂ * x.val * h₂⁻¹) * h₁⁻¹; group }
     obtain ⟨K, hKn, hKfi, r, B_A, hB0, hBr, hBmono, hBact⟩ :=
       @exists_finiteIndex_unipotent_action_on_fg_commGroup H₀ A _ _ commA hA_fg α
     let B : Fin (r + 1) → Subgroup H₀ := fun j ↦
@@ -1127,7 +1109,7 @@ public theorem exists_malcev_nilpotent_by_abelian_of_isVirtuallyPolycyclic
       simp only [B, hBr, Subgroup.mem_map, Subgroup.mem_comap, Subgroup.mem_top,
         Subgroup.coe_subtype, true_and]
       constructor
-      · rintro ⟨u, rfl⟩; exact u.2
+      · rintro ⟨u, rfl⟩; exact u.property
       · intro hx; exact ⟨⟨x, hx⟩, rfl⟩
     · intro j x hx
       obtain ⟨u, hu, rfl⟩ := hx
@@ -1136,21 +1118,22 @@ public theorem exists_malcev_nilpotent_by_abelian_of_isVirtuallyPolycyclic
       obtain ⟨u, hu, rfl⟩ := hx
       have hu_inv : (QuotientGroup.mk u⁻¹ : A) ∈ B_A j.succ := (B_A j.succ).inv_mem hu
       have hcomm_A := hBact g hg j (QuotientGroup.mk u⁻¹) hu_inv
-      have hmem_D₀ : ⁅u.1, g.1⁆ ∈ D₀ := by
+      have hmem_D₀ : ⁅u.val, g.val⁆ ∈ D₀ := by
         rw [commutatorElement_def]
-        have h1 : g.1 * u.1⁻¹ * g.1⁻¹ ∈ D₀ := hD₀_n.conj_mem u.1⁻¹ (D₀.inv_mem u.2) g.1
-        have : u.1 * g.1 * u.1⁻¹ * g.1⁻¹ = u.1 * (g.1 * u.1⁻¹ * g.1⁻¹) := by group
-        rw [this]; exact D₀.mul_mem u.2 h1
-      refine ⟨⟨⁅u.1, g.1⁆, hmem_D₀⟩, ?_, rfl⟩
-      have hEq : QuotientGroup.mk' D₁_in (⟨⁅u.1, g.1⁆, hmem_D₀⟩ : D₀) =
-          (QuotientGroup.mk u⁻¹ : A)⁻¹ * α g.1 (QuotientGroup.mk u⁻¹) := by
-        change QuotientGroup.mk (⟨⁅u.1, g.1⁆, hmem_D₀⟩ : D₀) =
+        have h1 : g.val * u.val⁻¹ * g.val⁻¹ ∈ D₀ :=
+            hD₀_n.conj_mem u.val⁻¹ (D₀.inv_mem u.property) g.val
+        have : u.val * g.val * u.val⁻¹ * g.val⁻¹ = u.val * (g.val * u.val⁻¹ * g.val⁻¹) := by group
+        rw [this]; exact D₀.mul_mem u.property h1
+      refine ⟨⟨⁅u.val, g.val⁆, hmem_D₀⟩, ?_, rfl⟩
+      have hEq : QuotientGroup.mk' D₁_in (⟨⁅u.val, g.val⁆, hmem_D₀⟩ : D₀) =
+          (QuotientGroup.mk u⁻¹ : A)⁻¹ * α g.val (QuotientGroup.mk u⁻¹) := by
+        change QuotientGroup.mk (⟨⁅u.val, g.val⁆, hmem_D₀⟩ : D₀) =
           (QuotientGroup.mk u⁻¹ : A)⁻¹ *
-            QuotientGroup.mk (⟨g.1 * u.1⁻¹ * g.1⁻¹,
-              hD₀_n.conj_mem u.1⁻¹ (D₀.inv_mem u.2) g.1⟩ : D₀)
+            QuotientGroup.mk (⟨g.val * u.val⁻¹ * g.val⁻¹,
+              hD₀_n.conj_mem u.val⁻¹ (D₀.inv_mem u.property) g.val⟩ : D₀)
         rw [← QuotientGroup.mk_inv, inv_inv, ← QuotientGroup.mk_mul]
         congr 1; ext; simp only [Subgroup.coe_mul, commutatorElement_def]; group
-      change QuotientGroup.mk' D₁_in (⟨⁅u.1, g.1⁆, hmem_D₀⟩ : D₀) ∈ B_A j.castSucc
+      change QuotientGroup.mk' D₁_in (⟨⁅u.val, g.val⁆, hmem_D₀⟩ : D₀) ∈ B_A j.castSucc
       rw [hEq]
       exact hcomm_A
   choose K_i hK_n hK_fi r_i B_i hB_0 hB_last _ hB_act using hstep_factor
@@ -1175,7 +1158,7 @@ public theorem exists_malcev_nilpotent_by_abelian_of_isVirtuallyPolycyclic
         infer_instance
     exact haux s K_i hK_fi
   let K_G : Subgroup G := K_all.map H₀.subtype
-  have hKG_le : K_G ≤ H₀ := by rintro _ ⟨x, _, rfl⟩; exact x.2
+  have hKG_le : K_G ≤ H₀ := by rintro _ ⟨x, _, rfl⟩; exact x.property
   have hKG_fi : K_G.FiniteIndex := by
     have hsub : K_G.subgroupOf H₀ = K_all := by
       ext ⟨g, hg⟩
@@ -1199,14 +1182,14 @@ public theorem exists_malcev_nilpotent_by_abelian_of_isVirtuallyPolycyclic
     have : Group.IsPolycyclic (H₁.subgroupOf H₀) := Group.IsPolycyclic.subgroup _
     exact (Group.isPolycyclic_congr (Subgroup.subgroupOfEquivOfLe hH₁_le_H₀)).mp inferInstance
   let ι_H₁ : H₁ →* H₀ :=
-    { toFun := fun x ↦ ⟨x.1, hH₁_le_H₀ x.2⟩
+    { toFun := fun x ↦ ⟨x.val, hH₁_le_H₀ x.property⟩
       map_one' := rfl
       map_mul' := fun _ _ ↦ rfl }
   have hι_inj : Function.Injective ι_H₁ := fun a b h ↦
     Subtype.ext (congrArg (Subtype.val : H₀ → G) h)
   have hι_mem : ∀ (x : H₁) (i : Fin s), ι_H₁ x ∈ K_i i := by
     intro x i
-    obtain ⟨y, hy, hye⟩ := Subgroup.normalCore_le K_G x.2
+    obtain ⟨y, hy, hye⟩ := Subgroup.normalCore_le K_G x.property
     have hxy : ι_H₁ x = y := Subtype.ext hye.symm
     exact hxy ▸ (Subgroup.mem_iInf.mp hy i)
   have hι_in_comm : ∀ (i : Fin s) (g : H₁), g ∈ commutator H₁ →
@@ -1281,8 +1264,8 @@ public theorem exists_malcev_nilpotent_by_abelian_of_isVirtuallyPolycyclic
     refine ⟨fun x hx g ↦ ?_⟩
     obtain ⟨y, hy, rfl⟩ := hx
     let conjG : MulAut H₁ :=
-      { toFun := fun z ↦ ⟨g * z.1 * g⁻¹, hH₁_n.conj_mem z.1 z.2 g⟩
-        invFun := fun z ↦ ⟨g⁻¹ * z.1 * g, by simpa using hH₁_n.conj_mem z.1 z.2 g⁻¹⟩
+      { toFun := fun z ↦ ⟨g * z.val * g⁻¹, hH₁_n.conj_mem z.val z.property g⟩
+        invFun := fun z ↦ ⟨g⁻¹ * z.val * g, by simpa using hH₁_n.conj_mem z.val z.property g⁻¹⟩
         left_inv := fun z ↦ by ext; group
         right_inv := fun z ↦ by ext; group
         map_mul' := fun a b ↦ by ext; simp only [Subgroup.coe_mul]; group }
@@ -1292,7 +1275,7 @@ public theorem exists_malcev_nilpotent_by_abelian_of_isVirtuallyPolycyclic
     exact ⟨conjG y, hmem, rfl⟩
   let F : Subgroup G := F₁.map H₁.subtype
   have hF_n : F.Normal := char_in_normal_is_normal F₁ hF₁_char
-  have hF_le_H₁ : F ≤ H₁ := by rintro _ ⟨x, _, rfl⟩; exact x.2
+  have hF_le_H₁ : F ≤ H₁ := by rintro _ ⟨x, _, rfl⟩; exact x.property
   have hF_fg : Group.FG F := fg_subgroup_of_isVirtuallyPolycyclic F
   have hF_equiv : F₁ ≃* F := F₁.equivMapOfInjective H₁.subtype Subtype.val_injective
   have hF_nil : Group.IsNilpotent F := Group.nilpotent_of_mulEquiv hF_equiv
@@ -1301,7 +1284,7 @@ public theorem exists_malcev_nilpotent_by_abelian_of_isVirtuallyPolycyclic
     let ZF := Subgroup.center F
     let commZF : CommGroup ZF :=
       { (inferInstance : Group ZF) with
-        mul_comm := fun a b ↦ Subtype.ext (Subgroup.mem_center_iff.mp a.2 b).symm }
+        mul_comm := fun a b ↦ Subtype.ext (Subgroup.mem_center_iff.mp a.property b).symm }
     have hZF_fg : Group.FG ZF := by
       have h1 : Group.FG (ZF.map F.subtype) := fg_subgroup_of_isVirtuallyPolycyclic _
       let eZ : ZF ≃* ZF.map F.subtype := ZF.equivMapOfInjective F.subtype Subtype.val_injective
@@ -1317,30 +1300,31 @@ public theorem exists_malcev_nilpotent_by_abelian_of_isVirtuallyPolycyclic
     have hTZ_G_norm : TZ_G.Normal := by
       refine ⟨fun x hx g ↦ ?_⟩
       obtain ⟨t, ht, rfl⟩ := hx
-      have hgF : g * t.1.1 * g⁻¹ ∈ F := hF_n.conj_mem t.1.1 t.1.2 g
-      have hgZ : (⟨g * t.1.1 * g⁻¹, hgF⟩ : F) ∈ ZF := by
+      have hgF : g * t.val.val * g⁻¹ ∈ F := hF_n.conj_mem t.val.val t.val.property g
+      have hgZ : (⟨g * t.val.val * g⁻¹, hgF⟩ : F) ∈ ZF := by
         rw [Subgroup.mem_center_iff]
         intro f; ext
-        have hf' : g⁻¹ * f.1 * g ∈ F := by simpa using hF_n.conj_mem f.1 f.2 g⁻¹
-        have hc := congrArg Subtype.val (Subgroup.mem_center_iff.mp t.2 ⟨g⁻¹ * f.1 * g, hf'⟩)
+        have hf' : g⁻¹ * f.val * g ∈ F := by simpa using hF_n.conj_mem f.val f.property g⁻¹
+        have hc := congrArg Subtype.val
+            (Subgroup.mem_center_iff.mp t.property ⟨g⁻¹ * f.val * g, hf'⟩)
         simp only [Subgroup.coe_mul] at hc
-        change f.1 * (g * t.1.1 * g⁻¹) = (g * t.1.1 * g⁻¹) * f.1
-        calc f.1 * (g * t.1.1 * g⁻¹) = g * ((g⁻¹ * f.1 * g) * t.1.1) * g⁻¹ := by group
-          _ = g * (t.1.1 * (g⁻¹ * f.1 * g)) * g⁻¹ := by rw [hc]
-          _ = (g * t.1.1 * g⁻¹) * f.1 := by group
-      have hord : IsOfFinOrder (⟨⟨g * t.1.1 * g⁻¹, hgF⟩, hgZ⟩ : ZF) := by
+        change f.val * (g * t.val.val * g⁻¹) = (g * t.val.val * g⁻¹) * f.val
+        calc f.val * (g * t.val.val * g⁻¹) = g * ((g⁻¹ * f.val * g) * t.val.val) * g⁻¹ := by group
+          _ = g * (t.val.val * (g⁻¹ * f.val * g)) * g⁻¹ := by rw [hc]
+          _ = (g * t.val.val * g⁻¹) * f.val := by group
+      have hord : IsOfFinOrder (⟨⟨g * t.val.val * g⁻¹, hgF⟩, hgZ⟩ : ZF) := by
         have ht' : IsOfFinOrder t := ht
         rw [isOfFinOrder_iff_pow_eq_one] at ht' ⊢
         obtain ⟨m, hm, hmt⟩ := ht'
         refine ⟨m, hm, Subtype.ext (Subtype.ext ?_)⟩
-        have htm : t.1.1 ^ m = 1 := congrArg (fun a : ZF ↦ a.1.1) hmt
-        change (g * t.1.1 * g⁻¹) ^ m = 1
+        have htm : t.val.val ^ m = 1 := congrArg (fun a : ZF ↦ a.val.val) hmt
+        change (g * t.val.val * g⁻¹) ^ m = 1
         rw [conj_pow, htm, mul_one, mul_inv_cancel]
-      exact ⟨⟨⟨g * t.1.1 * g⁻¹, hgF⟩, hgZ⟩, hord, rfl⟩
+      exact ⟨⟨⟨g * t.val.val * g⁻¹, hgF⟩, hgZ⟩, hord, rfl⟩
     have hTZ_bot : TZ_G = ⊥ := hnoFin TZ_G hTZ_G_norm hTZ_G_fin
     have hz_ord : IsOfFinOrder (⟨z, hz⟩ : ZF) :=
       isOfFinOrder_iff_pow_eq_one.mpr ⟨k, hk, Subtype.ext hzk⟩
-    have hz_in : z.1 ∈ TZ_G := ⟨⟨z, hz⟩, hz_ord, rfl⟩
+    have hz_in : z.val ∈ TZ_G := ⟨⟨z, hz⟩, hz_ord, rfl⟩
     rw [hTZ_bot, Subgroup.mem_bot] at hz_in
     exact Subtype.ext hz_in
   have hF₁_n : F₁.Normal := inferInstance
@@ -1439,7 +1423,7 @@ public theorem exists_malcev_nilpotent_by_abelian_of_isVirtuallyPolycyclic
       exact QuotientGroup.eq.mpr hdiff'
   let H : Subgroup G := H_in.map H₁.subtype
   have hH_n : H.Normal := char_in_normal_is_normal H_in hH_in_char
-  have hH_le_H₁ : H ≤ H₁ := by rintro _ ⟨x, _, rfl⟩; exact x.2
+  have hH_le_H₁ : H ≤ H₁ := by rintro _ ⟨x, _, rfl⟩; exact x.property
   have hH_fi : H.FiniteIndex := by
     have hsub : H.subgroupOf H₁ = H_in := by
       ext ⟨g, hg⟩
@@ -1459,15 +1443,16 @@ public theorem exists_malcev_nilpotent_by_abelian_of_isVirtuallyPolycyclic
   have hF_le_H : F ≤ H := by rintro _ ⟨x, hx, rfl⟩; exact ⟨x, hF₁_le_Hin hx, rfl⟩
   have hC_H_F : ∀ x ∈ H, (∀ y ∈ F, x * y = y * x) → x ∈ F := by
     rintro _ ⟨x, _, rfl⟩ hcomm
-    exact ⟨x, hF₁_cent x fun y hy ↦ Subtype.ext (hcomm y.1 ⟨y, hy, rfl⟩), rfl⟩
+    exact ⟨x, hF₁_cent x fun y hy ↦ Subtype.ext (hcomm y.val ⟨y, hy, rfl⟩), rfl⟩
   have hcommH_le_F : commutator H ≤ F.subgroupOf H := by
     rw [commutator_eq_closure, Subgroup.closure_le]
     rintro _ ⟨a, b, rfl⟩
-    have h1 : ⁅(⟨a.1, hH_le_H₁ a.2⟩ : H₁), ⟨b.1, hH_le_H₁ b.2⟩⁆ ∈ F₁ :=
+    have h1 : ⁅(⟨a.val, hH_le_H₁ a.property⟩ : H₁), ⟨b.val, hH_le_H₁ b.property⟩⁆ ∈ F₁ :=
       hcommH₁_le_F₁ (Subgroup.commutator_mem_commutator (Subgroup.mem_top _) (Subgroup.mem_top _))
-    have hmemH : ⁅a.1, b.1⁆ ∈ H :=
-      H.mul_mem (H.mul_mem (H.mul_mem a.2 b.2) (H.inv_mem a.2)) (H.inv_mem b.2)
-    exact ⟨⟨⁅a.1, b.1⁆, hH_le_H₁ hmemH⟩, h1, rfl⟩
+    have hmemH : ⁅a.val, b.val⁆ ∈ H :=
+      H.mul_mem (H.mul_mem (H.mul_mem a.property b.property) (H.inv_mem a.property))
+          (H.inv_mem b.property)
+    exact ⟨⟨⁅a.val, b.val⁆, hH_le_H₁ hmemH⟩, h1, rfl⟩
   have hHF_tf : ∀ q : H ⧸ F.subgroupOf H, ∀ k : ℕ, 0 < k → q ^ k = 1 → q = 1 := by
     intro q k hk hqk
     obtain ⟨⟨x, hxH⟩, rfl⟩ := QuotientGroup.mk_surjective q

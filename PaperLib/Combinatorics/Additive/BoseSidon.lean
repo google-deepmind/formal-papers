@@ -72,6 +72,8 @@ $\{1, \dots, N\}$, all proved unconditionally under standard Lean axioms (`prope
   (2012), no. 5, 497–511, `doi:10.1007/s00493-012-2819-4`.
 * T. M. Apostol, *Introduction to Analytic Number Theory*, Springer, 1976,
   `doi:10.1007/978-3-662-28579-4`.
+* Yuchen Ding, Jie Wang, *Note on unique representation bases*, arXiv:2602.07743 (2026) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 

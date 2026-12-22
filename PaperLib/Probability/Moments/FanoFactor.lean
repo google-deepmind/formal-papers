@@ -87,6 +87,12 @@ under standard Lean axioms:
   `ProbabilityTheory.fanoFactor_id_bernoulliMeasure`,
   `ProbabilityTheory.isUnderdispersed_id_bernoulliMeasure`:
   Poisson, scaled Poisson, and Bernoulli dispersion benchmarks.
+
+## References
+
+* Antonio Di Crescenzo, Paola Paraggio, *Modelling the random spreading of fake news through a
+  two-dimensional time-inhomogeneous birth-death process*, arXiv:2405.06123 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

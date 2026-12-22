@@ -77,6 +77,11 @@ reduction, and extensions of `TauCeti.cauchyConv`:
   `TauCeti.cauchyConv_const_one_right`, `TauCeti.cauchyConv_const_one_left`,
   `TauCeti.cauchyConv_eq_zero_of_support_le`, `TauCeti.abs_cauchyConv_le_sum_abs_right`:
   extensions for `TauCeti.cauchyConv`.
+
+## References
+
+* Fang-Yu Ma, *A Note on Additive Complements*, arXiv:2205.04128 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

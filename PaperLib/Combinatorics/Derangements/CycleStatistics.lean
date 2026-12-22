@@ -55,6 +55,12 @@ De Médicis--Viennot and Sokal--Zeng inversion identities:
   `Equiv.Perm.mem_recordAntirecords_iff_pseudoNestingsAt_eq_zero`.
 - `Equiv.Perm.inversionCount`, `Equiv.Perm.inversionCount_eq_card_filter`,
   `Equiv.Perm.sign_eq_neg_one_pow_inversionCount`, `Equiv.Perm.inversionCount_eq_cycle_cross_nest`.
+
+## References
+
+* Bishal Deb, Alan D. Sokal, *A remark on continued fractions for permutations and
+  D-permutations with a weight $-1$ per cycle*, arXiv:2306.11500 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

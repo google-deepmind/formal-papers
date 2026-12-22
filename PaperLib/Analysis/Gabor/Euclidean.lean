@@ -1,10 +1,12 @@
 module
 
 public import PaperLib.Analysis.Gabor.ShortTimeFourier
-public import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreservingEquiv
+public import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 
 import Mathlib.Topology.UniformSpace.HeineCantor
-import TauCeti.MeasureTheory.Function.Lp.Multiplication
+import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
+import TauCeti.MeasureTheory.Function.Lp.Multiplication.Commutant
+import TauCeti.MeasureTheory.Function.Lp.Multiplication.Eigenspace
 import TauCeti.MeasureTheory.Function.Lp.Translation
 
 /-!
@@ -37,6 +39,11 @@ witnesses are developed in `PaperLib.Analysis.Gabor.Ambiguity`.
   `norm_stft_of_lpPhaseEquiv`, `stft_swap`, `norm_stft_swap`, `stft_timeFreqShiftLp_right`,
   `stft_timeFreqShiftLp_left`, `stft_fourierTransform`, `norm_stft_fourierTransform`,
   `continuous_stft`, `tendsto_stft_cocompact`, `uniformContinuous_stft`.
+
+## References
+
+* Philipp Grohs, Lukas Liehr, *Phaseless sampling on square-root lattices*, arXiv:2209.11127
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -436,7 +443,7 @@ theorem fourierTransform_timeFreqShiftLp (x ω : E) (f : Lp ℂ 2 (volume : Meas
     fun φ ↦ ?_
   dsimp only [SchwartzMap.toLpCLM_apply]
   have hφ1 : Integrable (φ : E → ℂ) volume := φ.integrable
-  have hφ2 : MemLp (φ : E → ℂ) 2 volume := φ.memLp 2 volume
+  have hφ2 : MemLp (φ : E → ℂ) 2 volume := φ.memLp 2 (by simp) volume
   have htr2 : MemLp (translateFun x φ) 2 volume :=
     hφ2.comp_measurePreserving (measurePreserving_sub_right volume x)
   have htfs_int : Integrable (timeFreqShiftFun x ω φ) volume :=
@@ -449,7 +456,7 @@ theorem fourierTransform_timeFreqShiftLp (x ω : E) (f : Lp ℂ 2 (volume : Meas
       ((memLp_top_exp_mod ω).aestronglyMeasurable.mul htr2.aestronglyMeasurable)
       (.of_forall fun t ↦ (norm_timeFreqShiftFun_apply x ω φ t).le)
   apply Lp.ext
-  rw [show φ.toLp 2 volume = hφ2.toLp φ from rfl,
+  rw [show φ.toLp 2 volume = hφ2.toLp φ from φ.toLp_of_ne_zero (by simp),
     Lp.ext ((coeFn_timeFreqShiftLp_toLp x ω hφ2).trans htfs_mem.coeFn_toLp.symm),
     show Lp.fourierTransformₗᵢ E ℂ (hφ2.toLp φ) =
       (hφ1.memLp_fourier_two hφ2).toLp (𝓕 (φ : E → ℂ)) from
@@ -757,8 +764,9 @@ private lemma tendsto_integral_schwartz_mul_shift_cocompact (φ ψ : 𝓢(E, ℂ
   have hK_bound : ∀ x : E, ‖x‖ * (∫ t : E, ‖ψ t‖ * ‖φ (t - x)‖) ≤ K := by
     intro x
     have hf_int : Integrable (fun t : E ↦ ‖ψ t‖ * ‖φ (t - x)‖) volume :=
-      (ψ.memLp 2 volume).norm.integrable_mul
-        ((φ.memLp 2 volume).comp_measurePreserving (measurePreserving_sub_right volume x)).norm
+      (ψ.memLp 2 (by simp) volume).norm.integrable_mul
+        ((φ.memLp 2 (by simp) volume).comp_measurePreserving
+          (measurePreserving_sub_right volume x)).norm
     rw [← integral_const_mul]
     refine integral_mono (hf_int.const_mul ‖x‖) hB_int fun t ↦ ?_
     dsimp only [B]
@@ -798,22 +806,19 @@ private lemma tendsto_stft_schwartz_cocompact (φ ψ : 𝓢(E, ℂ)) :
   have hbound_x : ∀ (α β : 𝓢(E, ℂ)) (x ω : E),
       ‖stft (α.toLp 2 volume) (β.toLp 2 volume) x ω‖ ≤ ∫ t : E, ‖β t‖ * ‖α (t - x)‖ := by
     intro α β x ω
-    rw [show α.toLp 2 volume = (α.memLp 2 volume).toLp α from rfl,
-      show β.toLp 2 volume = (β.memLp 2 volume).toLp β from rfl,
-      stft_toLp_eq_stftFun (α.memLp 2 volume) (β.memLp 2 volume) x ω, stftFun_apply]
+    rw [α.toLp_of_ne_zero (by simp), β.toLp_of_ne_zero (by simp),
+      stft_toLp_eq_stftFun (α.memLp 2 (by simp) volume) (β.memLp 2 (by simp) volume) x ω,
+      stftFun_apply]
     refine (norm_integral_le_integral_norm _).trans (integral_mono_of_nonneg
       (.of_forall fun _ ↦ norm_nonneg _)
-      ((β.memLp 2 volume).norm.integrable_mul
-        ((α.memLp 2 volume).comp_measurePreserving (measurePreserving_sub_right volume x)).norm)
+      ((β.memLp 2 (by simp) volume).norm.integrable_mul
+        ((α.memLp 2 (by simp) volume).comp_measurePreserving
+          (measurePreserving_sub_right volume x)).norm)
       (.of_forall fun t ↦ by
         dsimp only
         rw [norm_mul, norm_mul, norm_star, norm_exp_neg_two_pi_I_inner, mul_one, mul_comm]))
   have hF_eq : ∀ η : 𝓢(E, ℂ), Lp.fourierTransformₗᵢ E ℂ (η.toLp 2 volume) =
-      (SchwartzMap.fourierTransformCLM ℂ η).toLp 2 volume := fun η ↦ by
-    apply Lp.ext
-    have h1 := η.integrable.coeFn_fourier_toLp (η.memLp 2 volume)
-    have h2 := ((SchwartzMap.fourierTransformCLM ℂ η).memLp 2 volume).coeFn_toLp
-    exact h1.trans h2.symm
+      (SchwartzMap.fourierTransformCLM ℂ η).toLp 2 volume := fun η ↦ η.toLp_fourier_eq
   have hbound_ω : ∀ x ω : E,
       ‖stft (φ.toLp 2 volume) (ψ.toLp 2 volume) x ω‖ ≤ ∫ t : E, ‖Fψ t‖ * ‖Fφ (t - ω)‖ := by
     intro x ω

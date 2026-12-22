@@ -1,15 +1,17 @@
 module
 
 public import PaperLib.Combinatorics.MatroidHodge.LorentzianPolynomial
+public import TauCeti.RingTheory.MvPolynomial.Rescale
 
 import Mathlib.RingTheory.MvPolynomial.EulerIdentity
 import TauCeti.LinearAlgebra.QuadraticForm.Signature
+import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 
 /-!
 # M-Convexity, Lorentzian Polynomials, Normalization, and Variable Operations
 Develops M-convex sets (`IsMConvex`), full Brändén–Huh Lorentzian polynomials
 (`MvPolynomial.IsLorentzian`), factorial normalization (`MvPolynomial.normalizePoly`), and
-Lorentzianity-preserving variable operations (`rename`, `scaleVars`, `restrictVars`, `blowUpVars`),
+Lorentzianity-preserving variable operations (`rename`, `rescale`, `killCompl`, `blowUpVars`),
 proving Lorentzianity of `Matroid.basisGenPoly` for all finite matroids of arbitrary rank.
 
 ## Main declarations
@@ -23,10 +25,12 @@ proving Lorentzianity of `Matroid.basisGenPoly` for all finite matroids of arbit
 - `MvPolynomial.normalizePoly`, `MvPolynomial.{coeff,support}_normalizePoly`,
   `MvPolynomial.IsHomogeneous.normalizePoly`, `MvPolynomial.normalizePoly_coeff_nonneg`,
   `MvPolynomial.normalizePoly_eq_self_of_squarefree`, `Matroid.normalizePoly_basisGenPoly`.
-- `MvPolynomial.{scaleVars,blowUpVars,restrictVars}`,
-  `MvPolynomial.IsLorentzian.{rename_injective,rename_equiv,scaleVars,restrictVars,blowUpVars}`.
+- `PaperLib.MvPolynomial.pderiv_rescale`, `MvPolynomial.blowUpVars`,
+  `MvPolynomial.IsLorentzian.{rename_injective,rename_equiv,rescale,killCompl,blowUpVars}`.
 - `isMConvex_finTwo_quad_full`, `not_isMConvex_finTwo_quad_pure`,
   `MvPolynomial.{not_isLorentzian_of_not_isMConvex,isLorentzian_X_mul_X_finTwo}`,
+  `MvPolynomial.{isMConvex_support_bivarHomogenize_iff,isLorentzian_bivarHomogenize_iff}`,
+  `MvPolynomial.isUltraLogConcaveFin_of_isLorentzian_bivarHomogenize`,
   `MvPolynomial.not_isLorentzian_bivarHomogenize_of_not_isUltraLogConcaveFin`,
   `MvPolynomial.not_isLorentzian_completeHomog_finTwo`.
 -/
@@ -138,10 +142,10 @@ theorem IsMConvex.degree_eq {S : Set (I →₀ ℕ)} (hS : IsMConvex S)
       obtain ⟨j, hjlt, hz'⟩ := hS z hz y hy i hyi; have hij : i ≠ j := fun h ↦ by subst h; omega
       have hsub : (z - Finsupp.single i 1 + Finsupp.single j 1) - y =
           (z - y) - Finsupp.single i 1 := by
-        ext v; simp only [Finsupp.tsub_apply, Finsupp.add_apply, Finsupp.single_apply]
-        by_cases hvi : i = v
-        · subst hvi; simp only [↓reduceIte, hij.symm]; omega
-        · by_cases hvj : j = v
+        ext v; simp only [Finsupp.tsub_apply, add_apply, Finsupp.single_apply]
+        by_cases hvi : v = i
+        · subst hvi; simp only [↓reduceIte, hij]; omega
+        · by_cases hvj : v = j
           · subst hvj; simp only [hvi, ↓reduceIte]; omega
           · simp [hvi, hvj]
       have h1 := congr_arg Finsupp.degree (tsub_add_cancel_of_le (show Finsupp.single i 1 ≤ z - y
@@ -188,7 +192,7 @@ theorem IsMConvex.comap_mapDomain {S : Set (I →₀ ℕ)} (hS : IsMConvex S) (�
   have happly : ∀ (γ : W →₀ ℕ) (v : I) (T : Finset W), γ.support ⊆ T →
       (γ.mapDomain π) v = ∑ w ∈ T.filter (fun w : W ↦ π w = v), γ w := fun γ v T hT ↦ by
     rw [Finsupp.mapDomain, Finsupp.sum_of_support_subset γ hT _ (fun _ _ ↦ Finsupp.single_zero _),
-      Finset.sum_apply', Finset.sum_filter]
+      sum_apply, Finset.sum_filter]
     exact Finset.sum_congr rfl fun _ _ ↦ by simp [Finsupp.single_apply, eq_comm]
   intro a ha b hb w₁ hw₁
   by_cases hfib : ∃ w₂ : W, π w₂ = π w₁ ∧ a w₂ < b w₂
@@ -235,11 +239,11 @@ theorem IsMConvex.pderiv {R : Type*} [CommSemiring R] [CharZero R] [NoZeroDiviso
       exact and_iff_left (by rw [← Nat.cast_succ]; exact Nat.cast_ne_zero.mpr (Nat.succ_ne_zero _))
   intro a ha b hb k hbk
   obtain ⟨j, hjlt, hjmem⟩ := hf _ ((hs a).mp (Finset.mem_coe.mp ha)) _
-    ((hs b).mp (Finset.mem_coe.mp hb)) k (by simp only [Finsupp.add_apply]; omega)
-  refine ⟨j, by simp only [Finsupp.add_apply] at hjlt; omega, Finset.mem_coe.mpr ((hs _).mpr ?_)⟩
+    ((hs b).mp (Finset.mem_coe.mp hb)) k (by simp only [add_apply]; omega)
+  refine ⟨j, by simp only [add_apply] at hjlt; omega, Finset.mem_coe.mpr ((hs _).mpr ?_)⟩
   convert Finset.mem_coe.mp hjmem using 1; ext v
-  simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
-  by_cases hkv : k = v <;> [subst hkv; skip] <;> simp only [↓reduceIte, *] <;> omega
+  simp only [add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
+  by_cases hkv : v = k <;> [subst hkv; skip] <;> simp only [↓reduceIte, *] <;> omega
 
 /-- Iterated partial differentiation preserves $\mathrm{M}$-convexity of supports in char $0$. -/
 theorem IsMConvex.iterPDeriv {R : Type*} [CommSemiring R] [CharZero R] [NoZeroDivisors R]
@@ -264,7 +268,7 @@ theorem coeff_basisGenPoly_eq (M : Matroid I) [M.Finite] (m : I →₀ ℕ) :
   have sum_eq : ∀ s : Finset I, (∑ e ∈ s, Finsupp.single e (1 : ℕ)) = m ↔
       (s : Set I) = (m.support : Set I) ∧ ∀ i, m i ≤ 1 := fun s ↦ by
     have happ : ∀ i : I, (∑ e ∈ s, Finsupp.single e (1 : ℕ)) i = if i ∈ s then 1 else 0 := by
-      intro i; rw [Finset.sum_apply']; simp [Finsupp.single_apply, Finset.sum_ite_eq']
+      intro i; rw [sum_apply]; simp [Finsupp.single_apply]
     refine ⟨by rintro rfl; exact ⟨Set.ext fun i ↦ by simp [happ, Finsupp.mem_support_iff],
         fun i ↦ by rw [happ]; split_ifs <;> omega⟩,
       fun ⟨hset, hle⟩ ↦ Finsupp.ext fun i ↦ by
@@ -285,16 +289,16 @@ theorem coeff_basisGenPoly_eq (M : Matroid I) [M.Finite] (m : I →₀ ℕ) :
   rw [basisGenPoly_def, finsum_eq_sum_of_fintype, coeff_sum]
   simp_rw [show ∀ B : {B : Set I // M.IsBase B},
       (∏ᶠ e ∈ (B : Set I), (X e : MvPolynomial I R)).coeff m =
-        if (B.1 = (m.support : Set I) ∧ ∀ i, m i ≤ 1) then (1 : R) else 0 from fun B ↦ by
-    rw [finprod_mem_eq_finite_toFinset_prod _ B.2.finite, prodX, coeff_monomial]
-    congr 1; rw [sum_eq, Set.Finite.coe_toFinset]]
+        if (B.val = (m.support : Set I) ∧ ∀ i, m i ≤ 1) then (1 : R) else 0 from fun B ↦ by
+    rw [finprod_mem_eq_finite_toFinset_prod _ B.property.finite, prodX, coeff_monomial]
+    congr 1; rw [eq_comm (a := m), sum_eq, Set.Finite.coe_toFinset]]
   split_ifs with h
   · rw [Finset.sum_eq_single ⟨(m.support : Set I), h.1⟩
       (fun _ _ hne ↦ ite_eq_right_iff.mpr fun ⟨hB, _⟩ ↦ absurd (Subtype.ext hB) hne)
       (fun hnot ↦ absurd (Finset.mem_univ _) hnot)]
     exact ite_eq_left_iff.mpr fun hc ↦ absurd ⟨rfl, h.2⟩ hc
   · exact Finset.sum_eq_zero fun B _ ↦
-      ite_eq_right_iff.mpr fun ⟨hB, hle⟩ ↦ absurd ⟨hB ▸ B.2, hle⟩ h
+      ite_eq_right_iff.mpr fun ⟨hB, hle⟩ ↦ absurd ⟨hB ▸ B.property, hle⟩ h
 
 /-- Every coefficient of $g_M$ over an ordered semiring with $0 \le 1$ is nonnegative. -/
 theorem coeff_basisGenPoly_nonneg {S : Type*} [CommSemiring S] [PartialOrder S] [ZeroLEOneClass S]
@@ -324,14 +328,14 @@ theorem isMConvex_support_basisGenPoly [Nontrivial R] (M : Matroid I) [M.Finite]
   have hij : i ≠ j := by rintro rfl; omega
   refine ⟨j, by omega, (mem_support_basisGenPoly_iff (R := R) M _).mpr ⟨?_, fun k ↦ ?_⟩⟩
   · convert hB' using 1; ext k
-    simp only [Finset.mem_coe, Finsupp.mem_support_iff, Finsupp.add_apply, Finsupp.tsub_apply,
+    simp only [Finset.mem_coe, Finsupp.mem_support_iff, add_apply, Finsupp.tsub_apply,
       Set.mem_insert_iff, Set.mem_sdiff, Set.mem_singleton_iff]
     by_cases hkj : k = j
     · subst hkj; simp [hij]
     · by_cases hki : k = i
       · subst hki; simp [hai1, hkj]
       · simp [hkj, hki]
-  · simp only [Finsupp.add_apply, Finsupp.tsub_apply]; have := hale k
+  · simp only [add_apply, Finsupp.tsub_apply]; have := hale k
     by_cases hkj : j = k
     · subst hkj; simp [hij, haj0]
     · by_cases hki : i = k
@@ -552,7 +556,7 @@ theorem Matroid.isLorentzian_basisGenPoly {I K : Type*} [Field K] [LinearOrder K
     · rw [pderiv_basisGenPoly_of_isNonloop he]; have hrc := he.contractElem_rank_add_one_eq
       exact ih (d + 2) (by omega) (N.contract {e}) (by omega)
     · have h0 : MvPolynomial.pderiv e (N.basisGenPoly K) = 0 := by
-        ext m; simp only [coeff_pderiv, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply,
+        ext m; simp only [coeff_pderiv, AddMonoidAlgebra.coeff_zero, zero_apply,
           coeff_basisGenPoly_eq]
         split_ifs with hb
         · exact absurd (indep_singleton.mp (hb.1.indep.subset (Set.singleton_subset_iff.mpr
@@ -578,9 +582,9 @@ lemma normalizePoly_def (f : MvPolynomial I K) : normalizePoly f =
   classical
   rw [normalizePoly_def, coeff_sum]; simp_rw [coeff_monomial]
   by_cases hm : m ∈ f.support
-  · rw [Finset.sum_eq_single m (fun _ _ hne ↦ ite_eq_right_iff.mpr fun h ↦ absurd h hne)
+  · rw [Finset.sum_eq_single m (fun _ _ hne ↦ ite_eq_right_iff.mpr fun h ↦ absurd h.symm hne)
       (fun h ↦ absurd hm h), ite_eq_left_iff.mpr fun h ↦ absurd rfl h]
-  · rw [Finset.sum_eq_zero fun b hb ↦ ite_eq_right_iff.mpr fun (h : b = m) ↦ absurd (h ▸ hb) hm,
+  · rw [Finset.sum_eq_zero fun b hb ↦ ite_eq_right_iff.mpr fun (h : m = b) ↦ absurd hb (h ▸ hm),
       notMem_support_iff.mp hm, zero_div]
 
 @[simp] theorem normalizePoly_monomial (m : I →₀ ℕ) (a : K) :
@@ -650,84 +654,52 @@ private lemma eval_aeval_eq {σ τ R : Type*} [CommSemiring R] (g : σ → MvPol
 
 variable {W I R : Type*} [CommSemiring R]
 
-/-- Diagonal variable scaling on $R[x_i : i \in I]$, sending $X_i \mapsto c_i X_i$. -/
-noncomputable def scaleVars (c : I → R) : MvPolynomial I R →ₐ[R] MvPolynomial I R :=
-  aeval fun i ↦ C (c i) * X i
-
-lemma scaleVars_def (c : I → R) : scaleVars c = aeval fun i ↦ C (c i) * X i := rfl
-
-@[simp, grind =] theorem scaleVars_X (c : I → R) (i : I) :
-    scaleVars c (X i) = C (c i) * X i := aeval_X _ i
-
-@[simp, grind =] theorem coeff_scaleVars (c : I → R) (f : MvPolynomial I R) (m : I →₀ ℕ) :
-    (scaleVars c f).coeff m = (m.prod fun i e ↦ c i ^ e) * f.coeff m := by
+/-- Partial differentiation commutes with diagonal variable rescaling up to $C(c_i)$. -/
+theorem _root_.PaperLib.MvPolynomial.pderiv_rescale (c : I → R) (i : I) (f : MvPolynomial I R) :
+    MvPolynomial.pderiv i (rescale c f) = C (c i) * rescale c (MvPolynomial.pderiv i f) := by
   classical
-  induction f using MvPolynomial.induction_on generalizing m with
-  | C a =>
-    rw [algHom_C, algebraMap_eq, coeff_C]; by_cases hm : 0 = m <;> [subst hm; skip] <;> simp_all
-  | add _ _ hp hq => simp [map_add, hp, hq, mul_add]
-  | mul_X _ v hp =>
-    rw [map_mul, scaleVars_X, mul_left_comm, coeff_C_mul, coeff_mul_X', coeff_mul_X']
-    by_cases hv : v ∈ m.support
-    · simp only [hv, ↓reduceIte, hp]
-      have hprod : m.prod (fun w e ↦ c w ^ e) =
-          (m - Finsupp.single v 1).prod (fun w e ↦ c w ^ e) * c v := by
-        conv_lhs => rw [← tsub_add_cancel_of_le (Finsupp.single_le_iff.mpr
-          (Nat.one_le_iff_ne_zero.mpr (Finsupp.mem_support_iff.mp hv)))]
-        rw [Finsupp.prod_add_index' (fun _ ↦ pow_zero _) (fun _ _ _ ↦ pow_add _ _ _)]; simp
-      rw [hprod]; ring
-    · simp [hv]
-
-/-- Diagonal variable scaling preserves homogeneity of degree $d$. -/
-theorem IsHomogeneous.scaleVars (c : I → R) {d : ℕ} {f : MvPolynomial I R}
-    (hf : f.IsHomogeneous d) : (scaleVars c f).IsHomogeneous d := by
-  rw [scaleVars_def]; simpa [one_mul] using hf.aeval _ fun i ↦ isHomogeneous_C_mul_X (c i) i
-
-/-- Partial differentiation commutes with diagonal variable scaling up to $C(c_i)$. -/
-theorem pderiv_scaleVars (c : I → R) (i : I) (f : MvPolynomial I R) :
-    MvPolynomial.pderiv i (scaleVars c f) = C (c i) * scaleVars c (MvPolynomial.pderiv i f) := by
-  classical
-  ext m; rw [coeff_pderiv, coeff_C_mul, coeff_scaleVars, coeff_scaleVars, coeff_pderiv]
+  ext m; rw [coeff_pderiv, coeff_C_mul, coeff_rescale, coeff_rescale, coeff_pderiv]
   have hprod : (m + Finsupp.single i 1).prod (fun v e ↦ c v ^ e) =
       m.prod (fun v e ↦ c v ^ e) * c i := by
     rw [Finsupp.prod_add_index' (fun _ ↦ pow_zero _) (fun _ _ _ ↦ pow_add _ _ _)]; simp
   rw [hprod]; ring
 
-/-- Nonnegative diagonal variable scaling preserves Lorentzianity. -/
-theorem IsLorentzian.scaleVars {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+/-- Nonnegative diagonal variable rescaling preserves Lorentzianity. -/
+theorem IsLorentzian.rescale {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
     [Fintype I] {c : I → K} (hc : ∀ i : I, 0 ≤ c i) {d : ℕ} {f : MvPolynomial I K}
-    (hf : f.IsLorentzian d) : (MvPolynomial.scaleVars c f).IsLorentzian d := by
+    (hf : f.IsLorentzian d) : (MvPolynomial.rescale c f).IsLorentzian d := by
   have hM : ∀ g : MvPolynomial I K, IsMConvex (g.support : Set (I →₀ ℕ)) →
-      IsMConvex ((MvPolynomial.scaleVars c g).support : Set (I →₀ ℕ)) := fun g hg ↦ by
-    have hs : ((MvPolynomial.scaleVars c g).support : Set (I →₀ ℕ)) =
+      IsMConvex ((MvPolynomial.rescale c g).support : Set (I →₀ ℕ)) := fun g hg ↦ by
+    have hs : ((MvPolynomial.rescale c g).support : Set (I →₀ ℕ)) =
         {m ∈ (g.support : Set (I →₀ ℕ)) | ∀ i : I, m i ≠ 0 → c i ≠ 0} := by
-      ext m; simp only [Finset.mem_coe, mem_support_iff, coeff_scaleVars, mul_ne_zero_iff,
+      ext m; simp only [Finset.mem_coe, mem_support_iff, coeff_rescale, mul_ne_zero_iff,
         Finsupp.prod, Finset.prod_ne_zero_iff, Finsupp.mem_support_iff, ne_eq, pow_eq_zero_iff',
         not_and, Set.mem_ofPred_eq]
       exact ⟨fun ⟨h1, h2⟩ ↦ ⟨h2, fun i hi hci ↦ h1 i hi hci hi⟩,
         fun ⟨h2, h1⟩ ↦ ⟨fun i hi hci _ ↦ h1 i hi hci, h2⟩⟩
     exact hs ▸ hg.inter_supp_subset {i : I | c i ≠ 0}
   have hnn : ∀ g : MvPolynomial I K, (∀ m, 0 ≤ g.coeff m) →
-      ∀ m, 0 ≤ (MvPolynomial.scaleVars c g).coeff m := fun g hg m ↦ by
-    rw [coeff_scaleVars]
+      ∀ m, 0 ≤ (MvPolynomial.rescale c g).coeff m := fun g hg m ↦ by
+    rw [coeff_rescale]
     exact mul_nonneg (Finset.prod_nonneg fun i _ ↦ pow_nonneg (hc i) _) (hg m)
   induction d generalizing f with
-  | zero => exact isLorentzian_zero_iff.mpr ⟨hf.isHomogeneous.scaleVars c, hnn f hf.coeff_nonneg⟩
+  | zero => exact isLorentzian_zero_iff.mpr ⟨hf.isHomogeneous.rescale c, hnn f hf.coeff_nonneg⟩
   | succ d ih =>
     rcases d with _ | _ | d
-    · exact isLorentzian_one_iff.mpr ⟨hf.isHomogeneous.scaleVars c, hnn f hf.coeff_nonneg⟩
-    · refine isLorentzian_two_iff.mpr ⟨hf.isHomogeneous.scaleVars c, hnn f hf.coeff_nonneg,
+    · exact isLorentzian_one_iff.mpr ⟨hf.isHomogeneous.rescale c, hnn f hf.coeff_nonneg⟩
+    · refine isLorentzian_two_iff.mpr ⟨hf.isHomogeneous.rescale c, hnn f hf.coeff_nonneg,
         ?_, hM f hf.isMConvex_support⟩
       let L : (I → K) →ₗ[K] (I → K) :=
         { toFun := fun x i ↦ c i * x i, map_add' := fun _ _ ↦ funext fun _ ↦ mul_add _ _ _,
           map_smul' := fun _ _ ↦ funext fun _ ↦ (by
             simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply]; ring) }
       refine hasLorentzianSignature_scalarHessian_of_eval_eq hf.isHomogeneous
-        (hf.isHomogeneous.scaleVars c) (isLorentzian_two_iff.mp hf).2.2.1 zero_le_one L fun x ↦ ?_
-      rw [one_mul, scaleVars_def, eval_aeval_eq]; congr 1; simp [L]
+        (hf.isHomogeneous.rescale c) (isLorentzian_two_iff.mp hf).2.2.1 zero_le_one L fun x ↦ ?_
+      rw [one_mul, rescale_eq_aeval, eval_aeval_eq]; congr 1; simp [L]
     · refine isLorentzian_succ_succ_succ_iff.mpr
-        ⟨hf.isHomogeneous.scaleVars c, hM f hf.isMConvex_support, fun i ↦ ?_⟩
-      rw [pderiv_scaleVars, ← smul_eq_C_mul]; exact (ih (hf.pderiv i)).smul_of_nonneg (hc i)
+        ⟨hf.isHomogeneous.rescale c, hM f hf.isMConvex_support, fun i ↦ ?_⟩
+      rw [PaperLib.MvPolynomial.pderiv_rescale, ← smul_eq_C_mul]
+      exact (ih (hf.pderiv i)).smul_of_nonneg (hc i)
 
 /-- Fiber-sum variable blow-up along $\pi : W \to I$, sending
 $X_i \mapsto \sum_{\pi(w) = i} X_w$. -/
@@ -766,7 +738,7 @@ theorem coeff_blowUpVars [Fintype W] (π : W → I) (f : MvPolynomial I R) (m : 
       (blowUpVars (R := R) π (monomial β 1)).coeff n = 0 := by
     intro β; induction β using finsupp_unit_induction with
     | h0 => intro n hn; simp [monomial_zero', coeff_one,
-        Ne.symm (show n ≠ 0 from fun h ↦ hn (h ▸ Finsupp.mapDomain_zero))]
+        show n ≠ 0 from fun h ↦ hn (h ▸ Finsupp.mapDomain_zero)]
     | hstep β i ih =>
       intro n hn; rw [show monomial (β + Finsupp.single i 1) (1 : R) = monomial β 1 * X i by
         rw [X, monomial_mul_monomial, mul_one], coeff_blowUpVars_mul_X]
@@ -784,7 +756,7 @@ theorem coeff_blowUpVars [Fintype W] (π : W → I) (f : MvPolynomial I R) (m : 
         map_mul, algHom_C, algebraMap_eq, coeff_C_mul], coeff_monomial]
     by_cases hβ : m.mapDomain π = β
     · subst hβ; simp
-    · simp only [Ne.symm hβ, ↓reduceIte, zero_mul]; rw [hzero β m hβ, mul_zero]
+    · simp only [hβ, ↓reduceIte, zero_mul]; rw [hzero β m hβ, mul_zero]
   | add _ _ hp hq => simp [map_add, hp, hq, add_mul]
 
 /-- Chain rule for partial differentiation of `MvPolynomial.blowUpVars`. -/
@@ -828,7 +800,7 @@ theorem IsLorentzian.blowUpVars {K : Type*} [Field K] [LinearOrder K] [IsStrictO
           monomial (m.mapDomain π) 1 * X (π w₀) by rw [X, monomial_mul_monomial, mul_one],
         coeff_blowUpVars_mul_X]
       have hw₀ : w₀ ∈ (m + Finsupp.single w₀ 1).support := by
-        rw [Finsupp.mem_support_iff, Finsupp.add_apply, Finsupp.single_eq_same]; omega
+        rw [Finsupp.mem_support_iff, add_apply, Finsupp.single_eq_same]; omega
       let g : W → K := fun w ↦ if w ∈ (m + Finsupp.single w₀ 1).support then
         (MvPolynomial.blowUpVars (R := K) π (monomial (m.mapDomain π) 1)).coeff
           (m + Finsupp.single w₀ 1 - Finsupp.single w 1) else 0
@@ -877,10 +849,10 @@ theorem IsLorentzian.rename_injective {J K : Type*} [Field K] [LinearOrder K]
     have hπ : ∀ k, π (σ k) = k := fun k ↦ by
       have hex : ∃ u, σ u = σ k := ⟨k, rfl⟩
       simp only [π, hex, ↓reduceDIte]; exact hσ (Classical.choose_spec hex)
-    have heq : rename σ f = MvPolynomial.scaleVars c (MvPolynomial.blowUpVars π f) := by
+    have heq : rename σ f = MvPolynomial.rescale c (MvPolynomial.blowUpVars π f) := by
       refine AlgHom.congr_fun (algHom_ext (f := rename (R := K) σ)
-        (g := (MvPolynomial.scaleVars c).comp (MvPolynomial.blowUpVars π)) fun i ↦ ?_) f
-      simp only [AlgHom.coe_comp, Function.comp_apply, rename_X, blowUpVars_X, map_sum, scaleVars_X]
+        (g := (MvPolynomial.rescale c).comp (MvPolynomial.blowUpVars π)) fun i ↦ ?_) f
+      simp only [AlgHom.coe_comp, Function.comp_apply, rename_X, blowUpVars_X, map_sum, rescale_X]
       have hmem : σ i ∈ Finset.univ.filter (fun w : J ↦ π w = i) :=
         Finset.mem_filter.mpr ⟨Finset.mem_univ _, hπ i⟩
       rw [Finset.sum_eq_single (σ i) (fun w hw hne ↦ ?_) (fun h ↦ absurd hmem h)]
@@ -889,7 +861,7 @@ theorem IsLorentzian.rename_injective {J K : Type*} [Field K] [LinearOrder K]
         · obtain ⟨k, rfl⟩ := hwr
           exact absurd (congrArg σ ((hπ k).symm.trans (Finset.mem_filter.mp hw).2)) hne
         · simp only [c, hwr, ↓reduceIte, map_zero, zero_mul]
-    rw [heq]; exact (hf.blowUpVars π).scaleVars fun j ↦ by simp only [c]; split_ifs <;> positivity
+    rw [heq]; exact (hf.blowUpVars π).rescale fun j ↦ by simp only [c]; split_ifs <;> positivity
   · have hf0 : f = C (f.coeff 0) := by
       ext m; rw [coeff_C]; have hm0 : m = 0 := Finsupp.ext fun i ↦ False.elim (hI ⟨i⟩)
       subst hm0; simp
@@ -905,57 +877,140 @@ theorem IsLorentzian.rename_equiv {J K : Type*} [Field K] [LinearOrder K]
     {d : ℕ} {f : MvPolynomial I K} (hf : f.IsLorentzian d) : (rename e f).IsLorentzian d :=
   hf.rename_injective e.injective
 
-/-- Restrict a polynomial to $p \subseteq I$ (setting $X_i \mapsto 0$ for $i \notin p$). -/
-noncomputable def restrictVars (p : Set I) : MvPolynomial I R →ₐ[R] MvPolynomial p R := by
-  classical exact aeval fun i ↦ if h : i ∈ p then X ⟨i, h⟩ else 0
-
-lemma restrictVars_def (p : Set I) [DecidablePred (· ∈ p)] :
-    restrictVars (R := R) p = aeval fun i ↦ if h : i ∈ p then X ⟨i, h⟩ else 0 := by
-  unfold restrictVars; congr 1; funext i; split_ifs <;> rfl
-
-@[simp] theorem restrictVars_X_of_mem {p : Set I} {i : I} (hi : i ∈ p) :
-    restrictVars (R := R) p (X i) = X ⟨i, hi⟩ := by
-  classical rw [restrictVars_def, aeval_X, dite_eq_left hi]
-
-@[simp] theorem restrictVars_X_of_notMem {p : Set I} {i : I} (hi : i ∉ p) :
-    restrictVars (R := R) p (X i) = 0 := by
-  classical rw [restrictVars_def, aeval_X, dite_eq_right hi]
-
-@[simp, grind =] theorem coeff_restrictVars (p : Set I) (f : MvPolynomial I R) (m : p →₀ ℕ) :
-    (restrictVars p f).coeff m = f.coeff (m.mapDomain Subtype.val) := by
+/-- Restricting variables along an injection $\sigma : J \to I$ (setting variables outside
+`Set.range σ` to $0$) preserves Lorentzianity. -/
+theorem IsLorentzian.killCompl {J K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    [Fintype I] [Fintype J] {σ : J → I} (hσ : Function.Injective σ) {d : ℕ}
+    {f : MvPolynomial I K} (hf : f.IsLorentzian d) :
+    (MvPolynomial.killCompl hσ f).IsLorentzian d := by
   classical
-  have heq : restrictVars (R := R) p =
-      killCompl (Subtype.val_injective : Function.Injective (Subtype.val : p → I)) := by
-    refine algHom_ext fun v ↦ ?_; rw [restrictVars_def, killCompl, aeval_X, aeval_X]
-    by_cases hv : v ∈ p
-    · have hr : v ∈ Set.range (Subtype.val : p → I) := ⟨⟨v, hv⟩, rfl⟩
-      simp only [hv, hr, ↓reduceDIte]; congr 1
-      exact Subtype.ext (congr_arg Subtype.val
-        ((Equiv.ofInjective (Subtype.val : p → I) Subtype.val_injective).apply_symm_apply
-          ⟨v, hr⟩)).symm
-    · have hr : v ∉ Set.range (Subtype.val : p → I) := fun ⟨⟨_, hw⟩, h⟩ ↦ hv (h ▸ hw)
-      simp only [hv, hr, ↓reduceDIte]
-  rw [heq, coeff_killCompl]
-
-/-- Variable restriction preserves Lorentzianity. -/
-theorem IsLorentzian.restrictVars {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
-    [Fintype I] (p : Set I) [Fintype p] {d : ℕ} {f : MvPolynomial I K} (hf : f.IsLorentzian d) :
-    (MvPolynomial.restrictVars p f).IsLorentzian d := by
-  classical
-  have heq : MvPolynomial.restrictVars (R := K) p =
-      MvPolynomial.blowUpVars (Subtype.val : p → I) := by
-    refine algHom_ext fun i ↦ ?_; rw [blowUpVars_X]
-    by_cases hi : i ∈ p
-    · rw [restrictVars_X_of_mem hi]; symm
-      have hmem : (⟨i, hi⟩ : p) ∈ Finset.univ.filter (fun w : p ↦ (w : I) = i) :=
-        Finset.mem_filter.mpr ⟨Finset.mem_univ _, rfl⟩
-      exact Finset.sum_eq_single (⟨i, hi⟩ : p)
-        (fun w hw hne ↦ absurd (Subtype.ext (Finset.mem_filter.mp hw).2) hne)
-        (fun hnot ↦ absurd hmem hnot)
-    · rw [restrictVars_X_of_notMem hi]
-      exact (Finset.sum_eq_zero fun w hw ↦ absurd ((Finset.mem_filter.mp hw).2 ▸ w.2) hi).symm
-  rw [heq]; exact hf.blowUpVars Subtype.val
+  have heq : MvPolynomial.killCompl (R := K) hσ = MvPolynomial.blowUpVars σ := by
+    refine algHom_ext fun i ↦ ?_
+    rw [MvPolynomial.killCompl, aeval_X, blowUpVars_X]
+    by_cases hi : i ∈ Set.range σ
+    · simp only [hi, ↓reduceDIte]
+      set j : J := (Equiv.ofInjective σ hσ).symm ⟨i, hi⟩
+      have hσj : σ j = i :=
+        congrArg Subtype.val ((Equiv.ofInjective σ hσ).apply_symm_apply ⟨i, hi⟩)
+      have hmem : j ∈ Finset.univ.filter (fun w : J ↦ σ w = i) :=
+        Finset.mem_filter.mpr ⟨Finset.mem_univ j, hσj⟩
+      exact (Finset.sum_eq_single j
+        (fun w hw hne ↦ absurd (hσ ((Finset.mem_filter.mp hw).2.trans hσj.symm)) hne)
+        (fun hnot ↦ absurd hmem hnot)).symm
+    · simp only [hi, ↓reduceDIte]
+      exact (Finset.sum_eq_zero fun w hw ↦ absurd ⟨w, (Finset.mem_filter.mp hw).2⟩ hi).symm
+  rw [heq]; exact hf.blowUpVars σ
 end VariableOperations
+
+section BivariateLorentzian
+
+/-- For a nonnegative sequence $b : \mathrm{Fin}\, (d + 1) \to R$ over a linearly ordered
+commutative semiring, $\mathrm{supp}(F_b)$ is $\mathrm{M}$-convex if and only if $b$ has no
+internal zeros. -/
+theorem isMConvex_support_bivarHomogenize_iff {R : Type*} [CommSemiring R] [LinearOrder R]
+    {d : ℕ} {b : Fin (d + 1) → R} (hb : ∀ i, 0 ≤ b i) :
+    IsMConvex ((bivarHomogenize d b).support : Set (Fin 2 →₀ ℕ)) ↔
+      HasNoInternalZerosFin b := by
+  refine ⟨fun hM i j k hij hjk hi hk ↦ ?_, fun hnoz α hα β hβ u hβu ↦ ?_⟩
+  · have hstep : ∀ n : ℕ, i.val ≤ n → (hnk : n ≤ k.val) →
+        0 < b ⟨n, lt_of_le_of_lt hnk k.isLt⟩ := by
+      intro n hin
+      induction n, hin using Nat.le_induction with
+      | base =>
+        intro _
+        simpa using hi
+      | succ m him ih =>
+        intro hmk
+        have hm_pos : 0 < b ⟨m, lt_of_le_of_lt (Nat.le_of_succ_le hmk) k.isLt⟩ :=
+          ih (Nat.le_of_succ_le hmk)
+        let β : Fin 2 →₀ ℕ := Finsupp.single 0 m + Finsupp.single 1 (d - m)
+        let α : Fin 2 →₀ ℕ := Finsupp.single 0 k.val + Finsupp.single 1 (d - k.val)
+        have hβ_mem : β ∈ ((bivarHomogenize d b).support : Set (Fin 2 →₀ ℕ)) :=
+          Finset.mem_coe.mpr
+            (mem_support_bivarHomogenize_iff.mpr ⟨⟨m, by omega⟩, hm_pos.ne', rfl⟩)
+        have hα_mem : α ∈ ((bivarHomogenize d b).support : Set (Fin 2 →₀ ℕ)) :=
+          Finset.mem_coe.mpr (mem_support_bivarHomogenize_iff.mpr ⟨k, hk.ne', rfl⟩)
+        have hlt1 : α 1 < β 1 := by
+          have hk_le : k.val ≤ d := Nat.lt_succ_iff.mp k.isLt
+          have hα1 : α 1 = d - k.val := by simp [α]
+          have hβ1 : β 1 = d - m := by simp [β]
+          omega
+        obtain ⟨v, hβv, hmem⟩ := hM β hβ_mem α hα_mem 1 hlt1
+        have hv0 : v = 0 := by
+          fin_cases v
+          · rfl
+          · exact False.elim ((lt_asymm hlt1) hβv)
+        subst hv0
+        have heq : β - Finsupp.single 1 1 + Finsupp.single 0 1 =
+            Finsupp.single 0 (m + 1) + Finsupp.single 1 (d - (m + 1)) := by
+          have hk_le : k.val ≤ d := Nat.lt_succ_iff.mp k.isLt
+          ext w
+          fin_cases w
+          · simp [β]
+          · suffices d - m - 1 = d - (m + 1) by simpa [β] using this
+            omega
+        rw [heq] at hmem
+        have hne : b ⟨m + 1, lt_of_le_of_lt hmk k.isLt⟩ ≠ 0 := by
+          have hc := mem_support_iff.mp (Finset.mem_coe.mp hmem)
+          rwa [coeff_bivarHomogenize_pair d b ⟨m + 1, lt_of_le_of_lt hmk k.isLt⟩] at hc
+        exact lt_of_le_of_ne (hb _) hne.symm
+    simpa using hstep j.val (Fin.le_iff_val_le_val.mp hij) (Fin.le_iff_val_le_val.mp hjk)
+  · obtain ⟨r, hr_ne, rfl⟩ := mem_support_bivarHomogenize_iff.mp (Finset.mem_coe.mp hα)
+    obtain ⟨s, hs_ne, rfl⟩ := mem_support_bivarHomogenize_iff.mp (Finset.mem_coe.mp hβ)
+    have hr_pos : 0 < b r := lt_of_le_of_ne (hb r) hr_ne.symm
+    have hs_pos : 0 < b s := lt_of_le_of_ne (hb s) hs_ne.symm
+    have hr_le : r.val ≤ d := Nat.lt_succ_iff.mp r.isLt
+    have hs_le : s.val ≤ d := Nat.lt_succ_iff.mp s.isLt
+    fin_cases u
+    · have hsr : s.val < r.val := by simpa using hβu
+      have hmid_pos : 0 < b ⟨r.val - 1, by omega⟩ :=
+        hnoz (Fin.mk_le_mk.mpr (by omega)) (Fin.mk_le_mk.mpr (by omega)) hs_pos hr_pos
+      refine ⟨1, ?_, Finset.mem_coe.mpr (mem_support_bivarHomogenize_iff.mpr
+        ⟨⟨r.val - 1, by omega⟩, hmid_pos.ne', ?_⟩)⟩
+      · suffices d - r.val < d - s.val by simpa using this
+        omega
+      · ext w
+        fin_cases w
+        · simp
+        · suffices d - r.val + 1 = d - (r.val - 1) by simpa using this
+          omega
+    · have hrs : r.val < s.val := by
+        have hlt : d - s.val < d - r.val := by simpa using hβu
+        omega
+      have hmid_pos : 0 < b ⟨r.val + 1, by omega⟩ :=
+        hnoz (Fin.mk_le_mk.mpr (by omega)) (Fin.mk_le_mk.mpr (by omega)) hr_pos hs_pos
+      refine ⟨0, by simpa using hrs, Finset.mem_coe.mpr (mem_support_bivarHomogenize_iff.mpr
+        ⟨⟨r.val + 1, by omega⟩, hmid_pos.ne', ?_⟩)⟩
+      ext w
+      fin_cases w
+      · simp
+      · suffices d - r.val - 1 = d - (r.val + 1) by simpa using this
+        omega
+
+/-- **Exact Bivariate Lorentzian Characterization**: for a nonnegative sequence
+$b : \mathrm{Fin}\, (d + 1) \to K$ over a linearly ordered field $K$, its degree-$d$ bivariate
+homogenization is Lorentzian of degree $d$ if and only if $b$ is ultra-log-concave of order $d$ and
+has no internal zeros. -/
+theorem isLorentzian_bivarHomogenize_iff {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] {d : ℕ} {b : Fin (d + 1) → K} (hb : ∀ i, 0 ≤ b i) :
+    (bivarHomogenize d b).IsLorentzian d ↔
+      IsUltraLogConcaveFin b ∧ HasNoInternalZerosFin b := by
+  rw [isLorentzian_iff, hasLorentzianQuadDerivs_bivarHomogenize_iff hb,
+    isMConvex_support_bivarHomogenize_iff hb]
+
+/-- If the degree-$d$ bivariate homogenization of $b : \mathrm{Fin}\, (d + 1) \to K$ over a linearly
+ordered field $K$ is Lorentzian of degree $d$, then $b$ is entrywise nonnegative, ultra-log-concave
+of order $d$, and free of internal zeros. -/
+theorem isUltraLogConcaveFin_of_isLorentzian_bivarHomogenize {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] {d : ℕ} {b : Fin (d + 1) → K}
+    (hf : (bivarHomogenize d b).IsLorentzian d) :
+    (∀ i, 0 ≤ b i) ∧ IsUltraLogConcaveFin b ∧ HasNoInternalZerosFin b := by
+  have hb : ∀ i : Fin (d + 1), 0 ≤ b i := fun i ↦ by
+    rw [← coeff_bivarHomogenize_pair d b i]
+    exact hf.coeff_nonneg _
+  exact ⟨hb, (isLorentzian_bivarHomogenize_iff hb).mp hf⟩
+
+end BivariateLorentzian
 
 /-! ### 6. Non-Lorentzianity Criteria and Concrete Witnesses -/
 

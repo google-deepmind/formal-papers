@@ -41,9 +41,14 @@ matrix presentations $x \mapsto A x + v$ of unimodular affine equivalences.
   `LatticePolytope.isUnimodularAffineEquiv_iff_exists_gl`,
   `LatticePolytope.exists_gl_of_abs_det_eq_one`, `LatticePolytope.permMatrixGL`,
   `LatticePolytope.negRowGL`, `LatticePolytope.rowReplaceNegSum`.
+
+## References
+
+* Abdulrahman Alajmi, Sayok Chakravarty, Zachary Kaplan, Jenya Soprunova, *Lattice Size in
+  Higher Dimension*, arXiv:2209.00712 (2022) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped Matrix Pointwise
 
@@ -102,7 +107,7 @@ section PrimitiveVec
 variable {ι : Type*} [Fintype ι]
 
 /-- An integer vector $v \in \mathbb{Z}^\iota$ is primitive if the gcd of its entries is $1$. -/
-def IsPrimitiveVec (v : ι → ℤ) : Prop :=
+@[expose] def IsPrimitiveVec (v : ι → ℤ) : Prop :=
   Finset.univ.gcd (fun i ↦ (v i).natAbs) = 1
 
 /-- Definitional characterization of `LatticePolytope.IsPrimitiveVec`. -/
@@ -154,8 +159,8 @@ theorem IsPrimitiveVec.eq_one_or_neg_one_of_eq_smul {v w : ι → ℤ} {k : ℤ}
   exact Int.natAbs_eq_iff.mp (Nat.eq_one_of_dvd_one hdvd)
 
 /-- Transpose of a unimodular matrix in $\mathrm{GL}(\iota, R)$. -/
-def transposeGL {R : Type*} [DecidableEq ι] [CommRing R] (A : Matrix.GeneralLinearGroup ι R) :
-    Matrix.GeneralLinearGroup ι R where
+@[expose] def transposeGL {R : Type*} [DecidableEq ι] [CommRing R]
+    (A : Matrix.GeneralLinearGroup ι R) : Matrix.GeneralLinearGroup ι R where
   val := (A : Matrix ι ι R)ᵀ
   inv := ((A⁻¹ : Matrix.GeneralLinearGroup ι R) : Matrix ι ι R)ᵀ
   val_inv := by rw [← Matrix.transpose_mul, Units.inv_mul, Matrix.transpose_one]
@@ -282,7 +287,7 @@ variable {ι : Type*}
 
 /-- A subset $P \subseteq \mathbb{R}^\iota$ is a lattice polytope if it is the convex hull of a
 finite set of integer lattice points. -/
-def IsLatticePolytope (P : Set (ι → ℝ)) : Prop :=
+@[expose] def IsLatticePolytope (P : Set (ι → ℝ)) : Prop :=
   ∃ S : Finset (ι → ℤ), P = convexHull ℝ (intCast '' (S : Set (ι → ℤ)))
 
 /-- Definitional characterization of `LatticePolytope.IsLatticePolytope`. -/
@@ -338,6 +343,11 @@ theorem IsLatticePolytope.nsmul {P : Set (ι → ℝ)} (hP : IsLatticePolytope P
     exact ⟨(n : ℤ) • z, ⟨z, hz, rfl⟩, by rw [intCast_zsmul, Int.cast_natCast]⟩
   · rintro ⟨_, ⟨z, hz, rfl⟩, rfl⟩
     exact ⟨intCast z, ⟨z, hz, rfl⟩, by rw [intCast_zsmul, Int.cast_natCast]⟩
+
+/-- The inverse of a unimodular affine equivalence is unimodular. -/
+theorem IsUnimodularAffineEquiv.symm {ι κ : Type*} {f : (ι → ℝ) ≃ᵃ[ℝ] (κ → ℝ)}
+    (hf : IsUnimodularAffineEquiv f) : IsUnimodularAffineEquiv f.symm := by
+  rw [isUnimodularAffineEquiv_iff] at hf ⊢; exact ⟨hf.2, hf.1⟩
 
 /-- Unimodular affine equivalences preserve `LatticePolytope.IsLatticePolytope`. -/
 theorem IsLatticePolytope.image_affineEquiv {κ : Type*} {f : (ι → ℝ) ≃ᵃ[ℝ] (κ → ℝ)}
@@ -503,7 +513,7 @@ theorem IsLatticePolytope.exists_int_eq_sSup_sInf_linear [Fintype ι] {P : Set (
 
 /-- Two distinct lattice points $u, v \in \mathbb{Z}^\iota$ span a primitive lattice segment if the
 only lattice points on $[u, v]$ are its endpoints. -/
-def IsPrimitiveSegment (u v : ι → ℤ) : Prop :=
+@[expose] def IsPrimitiveSegment (u v : ι → ℤ) : Prop :=
   u ≠ v ∧ ∀ z : ι → ℤ, intCast z ∈ segment ℝ (intCast u) (intCast v) → z = u ∨ z = v
 
 /-- Definitional characterization of `LatticePolytope.IsPrimitiveSegment`. -/
@@ -518,7 +528,7 @@ theorem isPrimitiveSegment_def (u v : ι → ℤ) :
 
 /-- The lattice length of $[u, v]$ ($u, v \in \mathbb{Z}^\iota$), defined as one less than the
 number of lattice points it contains. -/
-noncomputable def latticeSegmentLength (u v : ι → ℤ) : ℕ :=
+@[expose] noncomputable def latticeSegmentLength (u v : ι → ℤ) : ℕ :=
   Set.ncard {z : ι → ℤ | intCast z ∈ segment ℝ (intCast u) (intCast v)} - 1
 
 /-- Definitional characterization of `LatticePolytope.latticeSegmentLength`. -/
@@ -667,7 +677,7 @@ theorem isPrimitiveSegment_iff_isPrimitiveVec_sub [Fintype ι] {u v : ι → ℤ
 
 /-- A lattice polytope $P \subseteq \mathbb{R}^\iota$ is empty if its only integer lattice points
 are its extreme points (vertices). -/
-def IsEmptyLatticePolytope (P : Set (ι → ℝ)) : Prop :=
+@[expose] def IsEmptyLatticePolytope (P : Set (ι → ℝ)) : Prop :=
   IsLatticePolytope P ∧ ∀ z : ι → ℤ, intCast z ∈ P → intCast z ∈ P.extremePoints ℝ
 
 /-- Definitional characterization of `LatticePolytope.IsEmptyLatticePolytope`. -/
@@ -702,7 +712,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- The affine unimodular map $x \mapsto A x + v$ associated to
 $A \in \mathrm{GL}(\iota, \mathbb{Z})$ and $v \in \mathbb{Z}^\iota$. -/
-noncomputable def matrixAffineEquiv (A : Matrix.GeneralLinearGroup ι ℤ) (v : ι → ℤ) :
+@[expose] noncomputable def matrixAffineEquiv (A : Matrix.GeneralLinearGroup ι ℤ) (v : ι → ℤ) :
     (ι → ℝ) ≃ᵃ[ℝ] (ι → ℝ) :=
   ((Matrix.GeneralLinearGroup.toLin
     (Matrix.GeneralLinearGroup.map (Int.castRingHom ℝ) A)).toLinearEquiv).toAffineEquiv.trans
@@ -830,7 +840,7 @@ theorem exists_gl_of_abs_det_eq_one {M : Matrix ι ι ℤ} (hM : M.det = 1 ∨ M
   ⟨Matrix.GeneralLinearGroup.mk'' M (Int.isUnit_iff.mpr hM), rfl⟩
 
 /-- Permutation matrix as an element of $\mathrm{GL}(\iota, \mathbb{Z})$. -/
-def permMatrixGL (σ : Equiv.Perm ι) : Matrix.GeneralLinearGroup ι ℤ where
+@[expose] def permMatrixGL (σ : Equiv.Perm ι) : Matrix.GeneralLinearGroup ι ℤ where
   val := Matrix.of fun i j ↦ if σ i = j then 1 else 0
   inv := Matrix.of fun i j ↦ if σ⁻¹ i = j then 1 else 0
   val_inv := by
@@ -863,7 +873,7 @@ def permMatrixGL (σ : Equiv.Perm ι) : Matrix.GeneralLinearGroup ι ℤ where
   simp [Matrix.mul_apply, permMatrixGL]
 
 /-- Unimodular matrix negating row `i₀` and leaving all other rows unchanged. -/
-def negRowGL (i₀ : ι) : Matrix.GeneralLinearGroup ι ℤ where
+@[expose] def negRowGL (i₀ : ι) : Matrix.GeneralLinearGroup ι ℤ where
   val := Matrix.of fun i j ↦ if i = j then (if i = i₀ then -1 else 1) else 0
   inv := Matrix.of fun i j ↦ if i = j then (if i = i₀ then -1 else 1) else 0
   val_inv := by
@@ -888,7 +898,7 @@ def negRowGL (i₀ : ι) : Matrix.GeneralLinearGroup ι ℤ where
 
 /-- Unimodular matrix obtained from $A \in \mathrm{GL}(\iota, \mathbb{Z})$ by replacing row `i₀`
 with the negated sum of all rows of $A$. -/
-def rowReplaceNegSum (A : Matrix.GeneralLinearGroup ι ℤ) (i₀ : ι) :
+@[expose] def rowReplaceNegSum (A : Matrix.GeneralLinearGroup ι ℤ) (i₀ : ι) :
     Matrix.GeneralLinearGroup ι ℤ :=
   let E : Matrix ι ι ℤ := Matrix.of fun i j ↦ if i = i₀ then -1 else if i = j then 1 else 0
   have hsq : E * E = 1 := by

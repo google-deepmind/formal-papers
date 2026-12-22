@@ -407,10 +407,10 @@ lemma hasEigenvalue_imp_eq_diag_of_hasSplitSpectrum {Kbar : Type u} [Field Kbar]
   have hm_mem : m ∈ (b.repr v).support := Finset.max'_mem _ hsupp
   have hm_ne : b.repr v m ≠ 0 := Finsupp.mem_support_iff.mp hm_mem
   have h1 : b.repr (f v) m = μ * b.repr v m := by
-    rw [hfv, map_smul, Finsupp.smul_apply, smul_eq_mul]
+    rw [hfv, map_smul, smul_apply, smul_eq_mul]
   have h2 : b.repr (f v) m = diag m * b.repr v m := by
     conv_lhs => rw [← b.sum_repr v, map_sum, map_sum]
-    rw [Finsupp.finsetSum_apply, Finset.sum_eq_single m]
+    rw [sum_apply, Finset.sum_eq_single m]
     · simp [h_diag m, mul_comm]
     · intro j _ hjm
       rcases lt_or_gt_of_ne hjm with hlt | hgt

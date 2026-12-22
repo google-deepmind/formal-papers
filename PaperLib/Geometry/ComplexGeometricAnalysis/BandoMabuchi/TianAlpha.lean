@@ -75,9 +75,9 @@ theorem lap2D_comp_holomorphic_curve_eq (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ,
     have h1 : ContMDiffAt 𝓘(ℝ, ℂ) 𝓘(ℝ, ℝ) 2 (φ ∘ γ) ζ₀ :=
       (φ.contMDiff.contMDiffAt.of_le (by simp)).comp ζ₀ hγ_r
     exact contMDiffAt_iff_contDiffAt.1 h1
-  let β : RoughForm 𝓘(ℝ, ℂ) ℂ ℝ 1 := mpullback 𝓘(ℝ, ℂ) 𝓘(ℝ, E) γ (realHalfDC E φ).1
+  let β : RoughForm 𝓘(ℝ, ℂ) ℂ ℝ 1 := mpullback 𝓘(ℝ, ℂ) 𝓘(ℝ, E) γ (realHalfDC E φ).val
   have hhalf_c1 : ContMDiffAt 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] ℝ)) 1
-      (fun y ↦ TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] ℝ) y ((realHalfDC E φ).1 y)) (γ ζ₀) :=
+      (fun y ↦ TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] ℝ) y ((realHalfDC E φ).val y)) (γ ζ₀) :=
     ((realHalfDC E φ).isSmoothForm.contMDiff.contMDiffAt).of_le (by simp)
   have hpull_eq := mpullback_mextDeriv_at (I := 𝓘(ℝ, ℂ)) (I' := 𝓘(ℝ, E)) hγ_r hhalf_c1
   have hlhs : (realIDelDelBar E φ).eval₂ (γ ζ₀)
@@ -90,7 +90,7 @@ theorem lap2D_comp_holomorphic_curve_eq (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ,
           mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, E) γ ζ₀ (Complex.I : ℂ)] := by
       ext i; fin_cases i <;> rfl
     rw [SmoothBundleForm.eval₂_apply, coe_realIDelDelBar, ← htuple,
-      ← mpullback_apply (I := 𝓘(ℝ, ℂ)) (I' := 𝓘(ℝ, E)) γ (mextDeriv (realHalfDC E φ).1) ζ₀ v2,
+      ← mpullback_apply (I := 𝓘(ℝ, ℂ)) (I' := 𝓘(ℝ, E)) γ (mextDeriv (realHalfDC E φ).val) ζ₀ v2,
       hpull_eq, mextDeriv_eq_extDeriv]
     rfl
   rw [hlhs]
@@ -105,7 +105,7 @@ theorem lap2D_comp_holomorphic_curve_eq (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ,
     have hcomp1 : (fun i : Fin 1 ↦ mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, E) γ ζ (v1 i)) =
         ![mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, E) γ ζ v] := by
       ext i; fin_cases i; rfl
-    change mpullback 𝓘(ℝ, ℂ) 𝓘(ℝ, E) γ (realHalfDC E φ).1 ζ v1 = _
+    change mpullback 𝓘(ℝ, ℂ) 𝓘(ℝ, E) γ (realHalfDC E φ).val ζ v1 = _
     rw [mpullback_apply, hcomp1, realHalfDC_apply]
     have hcomm' : ((SmoothAlmostComplexStructure.ofComplexManifold E M).toEndomorphism (γ ζ))
         (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, E) γ ζ v) =
@@ -372,7 +372,7 @@ private theorem exists_fin_cover_balls [CompactSpace M] [Nonempty M] :
     obtain ⟨y, hyt, _⟩ := mem_iUnion₂.1 (ht (mem_univ x₀))
     exact ⟨y, hyt⟩
   let e := t.equivFin
-  refine ⟨t.card, Finset.card_pos.2 ht_ne, fun i ↦ (e.symm i).1, fun i ↦ rad (e.symm i).1,
+  refine ⟨t.card, Finset.card_pos.2 ht_ne, fun i ↦ (e.symm i).val, fun i ↦ rad (e.symm i).val,
     fun i ↦ hrad_pos _, fun i ↦ hrad_sub _, ?_⟩
   ext x
   simp only [mem_iUnion, mem_univ, iff_true]
@@ -389,26 +389,26 @@ private theorem exists_chart_kahler_bound (σ : SmoothTwoForm 𝓘(ℝ, E) M) (p
           (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (extChartAt 𝓘(ℝ, E) p).symm y (Complex.I • v)) ≤
           A * ‖v‖ ^ 2 := by
   have : FiniteDimensional ℝ E := .trans ℝ ℂ E
-  have hcont : ContinuousOn (fun y : E ↦ ‖RoughForm.inChartAt (I := 𝓘(ℝ, E)) σ.1 p y‖)
+  have hcont : ContinuousOn (fun y : E ↦ ‖RoughForm.inChartAt (I := 𝓘(ℝ, E)) σ.val p y‖)
       (closedBall (extChartAt 𝓘(ℝ, E) p p) (8 * r)) :=
     ((σ.isSmoothForm.continuousOn_inChartAt p).mono hsub).norm
   obtain ⟨B, hB⟩ :=
     (isCompact_closedBall (extChartAt 𝓘(ℝ, E) p p) (8 * r)).exists_bound_of_continuousOn hcont
   refine ⟨max B 0, le_max_right B 0, fun y hy v ↦ ?_⟩
-  have hnorm_le : ‖RoughForm.inChartAt (I := 𝓘(ℝ, E)) σ.1 p y‖ ≤ max B 0 := by
+  have hnorm_le : ‖RoughForm.inChartAt (I := 𝓘(ℝ, E)) σ.val p y‖ ≤ max B 0 := by
     have h1 := hB y hy
     rw [Real.norm_eq_abs, abs_of_nonneg (norm_nonneg _)] at h1
     exact h1.trans (le_max_left B 0)
   have heq : σ.eval₂ ((extChartAt 𝓘(ℝ, E) p).symm y)
       (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (extChartAt 𝓘(ℝ, E) p).symm y v)
       (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (extChartAt 𝓘(ℝ, E) p).symm y (Complex.I • v)) =
-      RoughForm.inChartAt (I := 𝓘(ℝ, E)) σ.1 p y ![v, Complex.I • v] := by
+      RoughForm.inChartAt (I := 𝓘(ℝ, E)) σ.val p y ![v, Complex.I • v] := by
     rw [SmoothBundleForm.eval₂_apply, RoughForm.inChartAt_apply]
     have hrange : Set.range (𝓘(ℝ, E) : E → E) = Set.univ := Set.range_id
     rw [hrange, mfderivWithin_univ]
     congr 1; ext j; fin_cases j <;> rfl
   rw [heq]
-  have hop := (RoughForm.inChartAt (I := 𝓘(ℝ, E)) σ.1 p y).le_opNorm ![v, Complex.I • v]
+  have hop := (RoughForm.inChartAt (I := 𝓘(ℝ, E)) σ.val p y).le_opNorm ![v, Complex.I • v]
   have hprod : (∏ j : Fin 2, ‖(![v, Complex.I • v] : Fin 2 → E) j‖) = ‖v‖ ^ 2 := by
     rw [Fin.prod_univ_two]
     simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, norm_smul,

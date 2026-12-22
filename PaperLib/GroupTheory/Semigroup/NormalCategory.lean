@@ -56,6 +56,11 @@ witnesses:
 - `Semigroup.instNormalCategoryCodiscrete`, `Semigroup.instNontrivialConeCodiscrete`,
   `Semigroup.isEmpty_normalCategory_discrete_bool`, `Semigroup.NonemptySubCat`,
   `Semigroup.instNormalCategoryNonemptySubCat`, `Semigroup.instNontrivialConeNonemptySubCatBool`.
+
+## References
+
+* C S Preenu, A R Rajan, K S Zeenath, *Partial Order in the Normal Category Arising from Normal
+  Bands*, arXiv:2105.01135 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1287,31 +1292,31 @@ theorem isEmpty_normalCategory_discrete_bool : IsEmpty (NormalCategory (Discrete
 
 /-- Nambooripad's full powerset category of nonempty subsets of `α`. -/
 abbrev NonemptySubCat (α : Type u) :=
-  InducedCategory (Type u) (fun s : { s : Set α // s.Nonempty } ↦ (s.1 : Type u))
+  InducedCategory (Type u) (fun s : { s : Set α // s.Nonempty } ↦ (s.val : Type u))
 
 /-- The nonempty powerset category `NonemptySubCat α` is a category with subobjects under
 subset inclusion. -/
 instance instSubobjectCategoryNonemptySubCat (α : Type u) :
     SubobjectCategory (NonemptySubCat α) where
-  subLE s t := s.1 ⊆ t.1
+  subLE s t := s.val ⊆ t.val
   subLE_refl _ := Set.Subset.rfl
   subLE_trans h1 h2 := Set.Subset.trans h1 h2
   subLE_antisymm h1 h2 := Subtype.ext (Set.Subset.antisymm h1 h2)
-  incl h := InducedCategory.homMk (TypeCat.ofHom fun x ↦ ⟨x.1, h x.2⟩)
+  incl h := InducedCategory.homMk (TypeCat.ofHom fun x ↦ ⟨x.val, h x.property⟩)
   incl_refl _ := rfl
   incl_comp _ _ := rfl
   mono_incl _ := ⟨fun {z} g₁ g₂ hEq ↦ by
     ext x
-    simpa using congrArg (fun k ↦ (k.hom x).1) hEq⟩
+    simpa using congrArg (fun k ↦ (k.hom x).val) hEq⟩
   incl_of_comp {a b c} hab hcb k hEq := by
-    have hac : a.1 ⊆ c.1 := fun x hx ↦ by
-      have hx_eq : (k.hom ⟨x, hx⟩).1 = x := by
-        simpa using congrArg (fun m ↦ (m.hom ⟨x, hx⟩).1) hEq
+    have hac : a.val ⊆ c.val := fun x hx ↦ by
+      have hx_eq : (k.hom ⟨x, hx⟩).val = x := by
+        simpa using congrArg (fun m ↦ (m.hom ⟨x, hx⟩).val) hEq
       rw [← hx_eq]
-      exact (k.hom ⟨x, hx⟩).2
+      exact (k.hom ⟨x, hx⟩).property
     refine ⟨hac, ?_⟩
     ext x
-    simpa using congrArg (fun m ↦ (m.hom x).1) hEq
+    simpa using congrArg (fun m ↦ (m.hom x).val) hEq
 
 /-- The nonempty powerset category `NonemptySubCat α` is a normal category. -/
 noncomputable instance instNormalCategoryNonemptySubCat (α : Type u) :
@@ -1320,47 +1325,48 @@ noncomputable instance instNormalCategoryNonemptySubCat (α : Type u) :
   split_incl {a b} _ := by
     classical
     refine ⟨InducedCategory.homMk (TypeCat.ofHom fun y ↦
-      if hy : y.1 ∈ a.1 then ⟨y.1, hy⟩ else ⟨a.2.some, a.2.some_mem⟩), ?_⟩
+      if hy : y.val ∈ a.val then ⟨y.val, hy⟩ else ⟨a.property.some, a.property.some_mem⟩), ?_⟩
     ext x
-    change (if hy : x.1 ∈ a.1 then (⟨x.1, hy⟩ : a.1) else ⟨a.2.some, a.2.some_mem⟩).1 = x.1
-    simp [x.2]
+    change (if hy : x.val ∈ a.val then (⟨x.val, hy⟩ : a.val) else ⟨a.property.some,
+      a.property.some_mem⟩).val = x.val
+    simp [x.property]
   has_normal_fac {a b} f := by
     classical
-    let imSet : Set α := Set.range (fun x : a.1 ↦ (f.hom x).1)
-    have himNE : imSet.Nonempty := ⟨(f.hom ⟨a.2.some, a.2.some_mem⟩).1, ⟨_, rfl⟩⟩
+    let imSet : Set α := Set.range (fun x : a.val ↦ (f.hom x).val)
+    have himNE : imSet.Nonempty := ⟨(f.hom ⟨a.property.some, a.property.some_mem⟩).val, ⟨_, rfl⟩⟩
     let d : NonemptySubCat α := ⟨imSet, himNE⟩
-    let pre : d.1 → a.1 := fun y ↦ Classical.choose y.2
-    have hpre : ∀ y : d.1, (f.hom (pre y)).1 = y.1 := fun y ↦ Classical.choose_spec y.2
-    let coimSet : Set α := Set.range (fun y : d.1 ↦ (pre y).1)
-    have hcoimNE : coimSet.Nonempty := ⟨(pre ⟨_, himNE.some_mem⟩).1, ⟨_, rfl⟩⟩
+    let pre : d.val → a.val := fun y ↦ Classical.choose y.property
+    have hpre : ∀ y : d.val, (f.hom (pre y)).val = y.val := fun y ↦ Classical.choose_spec y.property
+    let coimSet : Set α := Set.range (fun y : d.val ↦ (pre y).val)
+    have hcoimNE : coimSet.Nonempty := ⟨(pre ⟨_, himNE.some_mem⟩).val, ⟨_, rfl⟩⟩
     let c : NonemptySubCat α := ⟨coimSet, hcoimNE⟩
-    have hca : c.1 ⊆ a.1 := by rintro _ ⟨y, rfl⟩; exact (pre y).2
-    have hdb : d.1 ⊆ b.1 := by rintro _ ⟨x, rfl⟩; exact (f.hom x).2
+    have hca : c.val ⊆ a.val := by rintro _ ⟨y, rfl⟩; exact (pre y).property
+    have hdb : d.val ⊆ b.val := by rintro _ ⟨x, rfl⟩; exact (f.hom x).property
     let q : a ⟶ c := InducedCategory.homMk (TypeCat.ofHom fun x ↦
-      ⟨(pre ⟨(f.hom x).1, ⟨x, rfl⟩⟩).1, ⟨_, rfl⟩⟩)
+      ⟨(pre ⟨(f.hom x).val, ⟨x, rfl⟩⟩).val, ⟨_, rfl⟩⟩)
     have hq_ret : IsRetraction q := ⟨hca, by
       ext z
       rcases z with ⟨_, y, rfl⟩
-      have hy_eq : (⟨(f.hom (pre y)).1, ⟨pre y, rfl⟩⟩ : d.1) = y := Subtype.ext (hpre y)
-      exact congrArg (fun w : d.1 ↦ (pre w).1) hy_eq⟩
+      have hy_eq : (⟨(f.hom (pre y)).val, ⟨pre y, rfl⟩⟩ : d.val) = y := Subtype.ext (hpre y)
+      exact congrArg (fun w : d.val ↦ (pre w).val) hy_eq⟩
     let u : c ⟶ d := InducedCategory.homMk (TypeCat.ofHom fun z ↦
-      ⟨(f.hom ⟨z.1, hca z.2⟩).1, ⟨_, rfl⟩⟩)
-    let uInv : d ⟶ c := InducedCategory.homMk (TypeCat.ofHom fun y ↦ ⟨(pre y).1, ⟨y, rfl⟩⟩)
+      ⟨(f.hom ⟨z.val, hca z.property⟩).val, ⟨_, rfl⟩⟩)
+    let uInv : d ⟶ c := InducedCategory.homMk (TypeCat.ofHom fun y ↦ ⟨(pre y).val, ⟨y, rfl⟩⟩)
     have hu_iso : IsIso u := ⟨⟨uInv, by
       ext z
       rcases z with ⟨_, y, rfl⟩
-      exact congrArg (fun w : d.1 ↦ (pre w).1) (Subtype.ext (hpre y)), by
+      exact congrArg (fun w : d.val ↦ (pre w).val) (Subtype.ext (hpre y)), by
       ext y
       exact hpre y⟩⟩
     refine ⟨c, d, q, u, hdb, hq_ret, hu_iso, ?_⟩
     ext x
-    exact (hpre ⟨(f.hom x).1, ⟨x, rfl⟩⟩).symm
+    exact (hpre ⟨(f.hom x).val, ⟨x, rfl⟩⟩).symm
   exists_idempotent_cone c := by
     classical
     refine ⟨{
       vertex := c
       app d := InducedCategory.homMk (TypeCat.ofHom fun x ↦
-        if hx : x.1 ∈ c.1 then ⟨x.1, hx⟩ else ⟨c.2.some, c.2.some_mem⟩)
+        if hx : x.val ∈ c.val then ⟨x.val, hx⟩ else ⟨c.property.some, c.property.some_mem⟩)
       naturality' _ := rfl
       exists_isIso' := ⟨c, ⟨⟨𝟙 c,
         by ext x; simp,
@@ -1376,8 +1382,8 @@ instance instNontrivialConeNonemptySubCatBool : Nontrivial (Cone (NonemptySubCat
   refine ⟨⟨μF, μT, fun hEq ↦ ?_⟩⟩
   have hv : sF = sT := hμF.symm.trans ((congrArg Cone.vertex hEq).trans hμT)
   have hmem : true ∈ ({false} : Set Bool) := by
-    have : sF.1 = sT.1 := congrArg Subtype.val hv
-    change true ∈ sF.1
+    have : sF.val = sT.val := congrArg Subtype.val hv
+    change true ∈ sF.val
     rw [this]
     exact rfl
   exact Bool.noConfusion hmem
@@ -1390,15 +1396,15 @@ theorem exists_cone_greenRLE_self_not_epi_app :
       ¬ IsIdempotentElem γ ∧ GreenRLE γ γ ∧ ¬ Epi (γ.app γ.vertex) := by
   let z : NonemptySubCat (Fin 3) := ⟨{0, 1}, ⟨0, Or.inl rfl⟩⟩
   let c : NonemptySubCat (Fin 3) := ⟨{0, 2}, ⟨0, Or.inl rfl⟩⟩
-  let α : Fin 3 → z.1 := fun
+  let α : Fin 3 → z.val := fun
     | 0 => ⟨0, Or.inl rfl⟩
     | 1 => ⟨0, Or.inl rfl⟩
     | 2 => ⟨1, Or.inr rfl⟩
-  let invMap : z.1 → c.1 := fun x ↦
-    if x.1 = 0 then ⟨0, Or.inl rfl⟩ else ⟨2, Or.inr rfl⟩
+  let invMap : z.val → c.val := fun x ↦
+    if x.val = 0 then ⟨0, Or.inl rfl⟩ else ⟨2, Or.inr rfl⟩
   let γ : Cone (NonemptySubCat (Fin 3)) :=
     { vertex := z
-      app d := InducedCategory.homMk (TypeCat.ofHom fun x ↦ α x.1)
+      app d := InducedCategory.homMk (TypeCat.ofHom fun x ↦ α x.val)
       naturality' _ := by ext x; rfl
       exists_isIso' := ⟨c, ⟨⟨InducedCategory.homMk (TypeCat.ofHom invMap), by
         ext x
@@ -1416,7 +1422,7 @@ theorem exists_cone_greenRLE_self_not_epi_app :
   refine ⟨γ, ?_, GreenRLE.refl γ, ?_⟩
   · intro hid
     have happ := isIdempotentElem_cone_iff.mp hid
-    have h01 := congrArg (fun k ↦ (k.hom ⟨1, Or.inr rfl⟩).1) happ
+    have h01 := congrArg (fun k ↦ (k.hom ⟨1, Or.inr rfl⟩).val) happ
     simp [γ, α] at h01
   · intro hEpi
     let g₁ : z ⟶ z := InducedCategory.homMk (TypeCat.ofHom fun _ ↦ ⟨0, Or.inl rfl⟩)
@@ -1429,7 +1435,7 @@ theorem exists_cone_greenRLE_self_not_epi_app :
       · simp [γ, α, g₁, g₂]
       · exact False.elim (by simp [z] at hi)
     have hg : g₁ = g₂ := (cancel_epi (γ.app z)).mp hcomp
-    have h01 := congrArg (fun k ↦ (k.hom ⟨1, Or.inr rfl⟩).1) hg
+    have h01 := congrArg (fun k ↦ (k.hom ⟨1, Or.inr rfl⟩).val) hg
     simp [g₁, g₂] at h01
 
 /-- Concrete separation witness on `NonemptySubCat Bool`: there exist a morphism that is a
@@ -1442,7 +1448,7 @@ theorem exists_retraction_not_inclusion_and_inclusion_not_retraction :
   let hba : subLE b a := fun _ _ ↦ Set.mem_univ _
   let q : a ⟶ b := InducedCategory.homMk (TypeCat.ofHom fun _ ↦ ⟨false, rfl⟩)
   let j : b ⟶ a := incl hba
-  refine ⟨a, b, q, j, ⟨hba, by ext x; exact x.2.symm⟩, ?_, isInclusion_incl _, ?_⟩
+  refine ⟨a, b, q, j, ⟨hba, by ext x; exact x.property.symm⟩, ?_, isInclusion_incl _, ?_⟩
   · rintro ⟨h, _⟩
     exact Bool.noConfusion (h (Set.mem_univ true)).symm
   · rintro ⟨h, _⟩

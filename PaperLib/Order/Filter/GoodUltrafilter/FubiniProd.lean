@@ -31,6 +31,8 @@ is also sequentially countably incomplete and good for the cofinite semilattice 
   (1965), 112–116, DOI: 10.2307/1970386.
 * W. W. Comfort and S. Negrepontis, *The Theory of Ultrafilters*, Grundlehren der mathematischen
   Wissenschaften **211**, Springer-Verlag, Berlin, 1974, DOI: 10.1007/978-3-642-65780-1.
+* Karel Hrbacek, Mikhail G. Katz, *Constructing nonstandard hulls and Loeb measures in internal
+  set theories*, arXiv:2301.00367 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -158,7 +160,7 @@ theorem isGood_fubiniProd_of_isSeqCountablyIncomplete {U : Ultrafilter α}
         (f ((PaperLib.Filter.powcofEquivFinset γ).symm s) : Set (α × β)) ∈ U.fubiniProd V := by
       exact _root_.Ultrafilter.mem_coe.mp
         (PaperLib.Filter.mem_toSublattice.mp
-          (f ((PaperLib.Filter.powcofEquivFinset γ).symm s)).2)
+          (f ((PaperLib.Filter.powcofEquivFinset γ).symm s)).property)
     have h2 : K s.card ×ˢ Set.univ ∈ U.fubiniProd V :=
       _root_.Ultrafilter.prod_mem_fubiniProd_iff.mpr
         ⟨_root_.Ultrafilter.mem_coe.mp (hK_mem s.card), Filter.univ_mem⟩
@@ -183,7 +185,7 @@ theorem isGood_fubiniProd_of_isSeqCountablyIncomplete {U : Ultrafilter α}
   have hG_mem : ∀ s : Finset γ, G s ∈ U := fun s ↦
     _root_.Ultrafilter.mem_coe.mp
       (PaperLib.Filter.mem_toSublattice.mp
-        (gU ((PaperLib.Filter.powcofEquivFinset γ).symm s)).2)
+        (gU ((PaperLib.Filter.powcofEquivFinset γ).symm s)).property)
   have hG_union : ∀ s t : Finset γ, G (s ∪ t) = G s ∩ G t := by
     intro s t
     have hinf : gU ((PaperLib.Filter.powcofEquivFinset γ).symm s ⊓

@@ -51,6 +51,11 @@ This module develops vertex-localized and edge-localized clique numbers on finit
   `SimpleGraph.edgeCliqueNum_trianglePendantGraph_two_three`,
   `SimpleGraph.vertexCliqueNum_trianglePendantGraph_two`,
   `SimpleGraph.vertexCliqueNum_trianglePendantGraph_three`.
+
+## References
+
+* Lele Liu, Bo Ning, *A new spectral Turán theorem for weighted graphs and consequences*,
+  arXiv:2510.26410 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -187,7 +192,7 @@ theorem vertexCliqueNum_top [Finite V] (v : V) :
 
 /-- The vertex clique number of an induced subgraph is at most that in the ambient graph. -/
 theorem vertexCliqueNum_induce_le [Finite V] (G : SimpleGraph V) (S : Set V) (v : S) :
-    (G.induce S).vertexCliqueNum v ≤ G.vertexCliqueNum v.1 := by
+    (G.induce S).vertexCliqueNum v ≤ G.vertexCliqueNum v.val := by
   obtain ⟨s, hs, hv⟩ := (G.induce S).exists_isNClique_vertexCliqueNum v
   rw [isNClique_induce_iff] at hs
   exact hs.le_vertexCliqueNum (Finset.mem_map.mpr ⟨v, hv, rfl⟩)
@@ -195,17 +200,17 @@ theorem vertexCliqueNum_induce_le [Finite V] (G : SimpleGraph V) (S : Set V) (v 
 /-- Restriction to a component-closed vertex subset preserves `SimpleGraph.vertexCliqueNum`. -/
 theorem IsCompClosed.vertexCliqueNum_induce [Finite V] {G : SimpleGraph V} {S : Set V}
     (hS : G.IsCompClosed S) (v : S) :
-    (G.induce S).vertexCliqueNum v = G.vertexCliqueNum v.1 := by
+    (G.induce S).vertexCliqueNum v = G.vertexCliqueNum v.val := by
   classical
   refine le_antisymm (G.vertexCliqueNum_induce_le S v) ?_
-  obtain ⟨K, hK, hvK⟩ := G.exists_isNClique_vertexCliqueNum v.1
+  obtain ⟨K, hK, hvK⟩ := G.exists_isNClique_vertexCliqueNum v.val
   have hmem : ∀ w ∈ K, w ∈ S := fun w hw ↦ by
-    by_cases hwv : w = v.1
-    · exact hwv ▸ v.2
-    · exact hS v.2 (hK.isClique hvK hw (Ne.symm hwv))
+    by_cases hwv : w = v.val
+    · exact hwv ▸ v.property
+    · exact hS v.property (hK.isClique hvK hw (Ne.symm hwv))
   let K' : Finset S := K.subtype (· ∈ S)
   have hmap : K'.map (.subtype _) = K := Finset.subtype_map_of_mem hmem
-  have hK' : (G.induce S).IsNClique (G.vertexCliqueNum v.1) K' :=
+  have hK' : (G.induce S).IsNClique (G.vertexCliqueNum v.val) K' :=
     (isNClique_induce_iff S K' _).mpr (hmap.symm ▸ hK)
   exact hK'.le_vertexCliqueNum (Finset.mem_subtype.mpr hvK)
 
@@ -299,7 +304,7 @@ theorem edgeCliqueNum_le_cliqueNum [Finite V] (G : SimpleGraph V) (e : Sym2 V) :
   by_cases hne : {n | ∃ s : Finset V, G.IsNClique n s ∧ ∀ v ∈ e, v ∈ s}.Nonempty
   · obtain ⟨s, hs, _⟩ := Nat.sSup_mem hne (bddAbove_edgeCliqueNum G e)
     exact le_of_eq_of_le hs.card_eq.symm hs.isClique.card_le_cliqueNum
-  · rw [edgeCliqueNum_def, Set.not_nonempty_iff_eq_empty.mp hne, csSup_empty]
+  · rw [edgeCliqueNum_def, Set.not_nonempty_iff_eq_empty.mp hne, sSup_empty]
     exact Nat.zero_le _
 
 /-- Edge clique numbers are monotone with respect to spanning subgraph inclusion. -/
@@ -309,7 +314,7 @@ theorem edgeCliqueNum_mono [Finite V] {G H : SimpleGraph V} (h : G ≤ H) (e : S
   by_cases hne : {n | ∃ s : Finset V, G.IsNClique n s ∧ ∀ v ∈ e, v ∈ s}.Nonempty
   · obtain ⟨s, hs, he⟩ := Nat.sSup_mem hne (bddAbove_edgeCliqueNum G e)
     exact (hs.mono h).le_edgeCliqueNum he
-  · rw [edgeCliqueNum_def, Set.not_nonempty_iff_eq_empty.mp hne, csSup_empty]
+  · rw [edgeCliqueNum_def, Set.not_nonempty_iff_eq_empty.mp hne, sSup_empty]
     exact Nat.zero_le _
 
 private lemma edgeCliqueNum_iso_le [Finite V] [Finite W] {G : SimpleGraph V}
@@ -320,7 +325,7 @@ private lemma edgeCliqueNum_iso_le [Finite V] [Finite W] {G : SimpleGraph V}
     refine (hs.map_iso e).le_edgeCliqueNum fun y hy ↦ ?_
     rcases Sym2.mem_map.mp hy with ⟨a, ha, rfl⟩
     exact Finset.mem_map_of_mem _ (hp a ha)
-  · rw [edgeCliqueNum_def, Set.not_nonempty_iff_eq_empty.mp hne, csSup_empty]
+  · rw [edgeCliqueNum_def, Set.not_nonempty_iff_eq_empty.mp hne, sSup_empty]
     exact Nat.zero_le _
 
 /-- Graph isomorphisms preserve `SimpleGraph.edgeCliqueNum`. -/
@@ -345,7 +350,7 @@ theorem edgeCliqueNum_bot {u v : V} (h : u ≠ v) :
     rw [Set.eq_empty_iff_forall_notMem]
     rintro n ⟨s, hs, hu, hv⟩
     exact hs.isClique hu hv h
-  rw [hem, csSup_empty, Nat.bot_eq_zero]
+  rw [hem, sSup_empty, Nat.bot_eq_zero]
 
 @[simp]
 theorem edgeCliqueNum_top [Finite V] (e : Sym2 V) :
@@ -367,23 +372,23 @@ theorem edgeCliqueNum_induce_le [Finite V] (G : SimpleGraph V) (S : Set V) (e : 
     refine hs.le_edgeCliqueNum fun w hw ↦ ?_
     rcases Sym2.mem_map.mp hw with ⟨x, hx, rfl⟩
     exact Finset.mem_map.mpr ⟨x, he x hx, rfl⟩
-  · rw [edgeCliqueNum_def, Set.not_nonempty_iff_eq_empty.mp hne, csSup_empty]
+  · rw [edgeCliqueNum_def, Set.not_nonempty_iff_eq_empty.mp hne, sSup_empty]
     exact Nat.zero_le _
 
 /-- Restriction to a component-closed vertex subset preserves `SimpleGraph.edgeCliqueNum`. -/
 theorem IsCompClosed.edgeCliqueNum_induce [Finite V] {G : SimpleGraph V} {S : Set V}
-    (hS : G.IsCompClosed S) {u v : S} (h : G.Adj u.1 v.1) :
-    (G.induce S).edgeCliqueNum s(u, v) = G.edgeCliqueNum s(u.1, v.1) := by
+    (hS : G.IsCompClosed S) {u v : S} (h : G.Adj u.val v.val) :
+    (G.induce S).edgeCliqueNum s(u, v) = G.edgeCliqueNum s(u.val, v.val) := by
   classical
   refine le_antisymm (by simpa [Sym2.map_mk] using G.edgeCliqueNum_induce_le S s(u, v)) ?_
   obtain ⟨K, hK, huK, hvK⟩ := exists_isNClique_edgeCliqueNum h
   have hmem : ∀ w ∈ K, w ∈ S := fun w hw ↦ by
-    by_cases hwu : w = u.1
-    · exact hwu ▸ u.2
-    · exact hS u.2 (hK.isClique huK hw (Ne.symm hwu))
+    by_cases hwu : w = u.val
+    · exact hwu ▸ u.property
+    · exact hS u.property (hK.isClique huK hw (Ne.symm hwu))
   let K' : Finset S := K.subtype (· ∈ S)
   have hmap : K'.map (.subtype _) = K := Finset.subtype_map_of_mem hmem
-  have hK' : (G.induce S).IsNClique (G.edgeCliqueNum s(u.1, v.1)) K' :=
+  have hK' : (G.induce S).IsNClique (G.edgeCliqueNum s(u.val, v.val)) K' :=
     (isNClique_induce_iff S K' _).mpr (hmap.symm ▸ hK)
   refine hK'.le_edgeCliqueNum fun w hw ↦ Finset.mem_subtype.mpr ?_
   rcases Sym2.mem_iff.mp hw with rfl | rfl <;> assumption
@@ -395,12 +400,12 @@ private lemma card_le_of_isClique_subset_iUnion_isIndepSet {G : SimpleGraph V} {
   have hpick : ∀ v ∈ K, ∃ i : Fin r, v ∈ P i := fun v hv ↦ by
     have hvU : v ∈ ⋃ i, (P i : Set V) := hK_sub hv
     simpa using hvU
-  let f : K → Fin r := fun v ↦ (hpick v.1 v.2).choose
-  have hf_mem : ∀ v : K, v.1 ∈ P (f v) := fun v ↦ (hpick v.1 v.2).choose_spec
+  let f : K → Fin r := fun v ↦ (hpick v.val v.property).choose
+  have hf_mem : ∀ v : K, v.val ∈ P (f v) := fun v ↦ (hpick v.val v.property).choose_spec
   have hf_inj : Function.Injective f := fun u v huv ↦ by
     by_contra hne
-    have hne' : u.1 ≠ v.1 := fun h ↦ hne (Subtype.ext h)
-    exact hindep (f u) (hf_mem u) (huv ▸ hf_mem v) hne' (hK u.2 v.2 hne')
+    have hne' : u.val ≠ v.val := fun h ↦ hne (Subtype.ext h)
+    exact hindep (f u) (hf_mem u) (huv ▸ hf_mem v) hne' (hK u.property v.property hne')
   simpa using Fintype.card_le_of_injective f hf_inj
 
 /-- Any family of `r` nonempty pairwise completely joined parts `P i` forces
@@ -507,7 +512,7 @@ section Witnesses
 /-- Triangle `{0, 1, 2}` with pendant edge `{2, 3}` on `Fin 4`, strictly separating
 `edgeCliqueNum`, `vertexCliqueNum`, and `cliqueNum`. -/
 @[expose] def trianglePendantGraph : SimpleGraph (Fin 4) where
-  Adj a b := (a.1 < 3 ∧ b.1 < 3 ∧ a ≠ b) ∨ (a = 2 ∧ b = 3) ∨ (a = 3 ∧ b = 2)
+  Adj a b := (a.val < 3 ∧ b.val < 3 ∧ a ≠ b) ∨ (a = 2 ∧ b = 3) ∨ (a = 3 ∧ b = 2)
   symm := ⟨fun a b hab ↦ by
     rcases hab with ⟨ha, hb, hne⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · exact Or.inl ⟨hb, ha, hne.symm⟩

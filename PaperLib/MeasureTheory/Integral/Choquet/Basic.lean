@@ -35,11 +35,6 @@ scalar homogeneity), we establish:
   `MeasureTheory.IsChoquetIntegrable`, `MeasureTheory.IsChoquetIntegrableOn`,
   `MeasureTheory.choquetIntegral_eq_add_profiles`: tail profiles, Choquet integrability, and
   equivalence with `MeasureTheory.choquetIntegral` for monotone capacities.
-- `MeasureTheory.SetCapacity.IsMonotone.isMonotoneCapacity`,
-  `MeasureTheory.SetCapacity.isMonotone_iff_isMonotoneCapacity`,
-  `MeasureTheory.SetCapacity.IsSubmodular.isSubmodularCapacity`,
-  `MeasureTheory.SetCapacity.isSubmodular_iff_isSubmodularCapacity`: bridges to
-  `IsMonotoneCapacity` and `IsSubmodularCapacity`.
 - `MeasureTheory.antitone_choquetUpperProfile`, `MeasureTheory.measurable_choquetUpperProfile`,
   `MeasureTheory.SetCapacity.IsCapacity.choquetIntegral_zero`,
   `MeasureTheory.SetCapacity.IsMonotone.choquetIntegral_const`,
@@ -65,42 +60,19 @@ scalar homogeneity), we establish:
   `MeasureTheory.SetCapacity.restrict`,
   `MeasureTheory.choquetIntegral_indicator_ne_restrict_unanimityBoolCapacity`: outer extension
   invariance, finite-measure equivalence, and restricted-capacity vs indicator counterexample.
+
+## References
+
+* Youcef Askoura, *The Dunford-Choquet integral*, arXiv:2606.15170 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter Set
 open scoped Topology ENNReal
 
 namespace MeasureTheory
-
-namespace SetCapacity
-
-variable {Ω : Type*} [MeasurableSpace Ω] {ν : Set Ω → ℝ}
-
-/-- Every `SetCapacity.IsMonotone ν` satisfies `IsMonotoneCapacity ν`. -/
-theorem IsMonotone.isMonotoneCapacity (hν : IsMonotone ν) : IsMonotoneCapacity ν :=
-  ⟨hν.empty, fun _ _ hA hB hAB ↦ hν.mono hA hB hAB⟩
-
-/-- Equivalence between `SetCapacity.IsMonotone` and `MeasureTheory.IsMonotoneCapacity`. -/
-theorem isMonotone_iff_isMonotoneCapacity : IsMonotone ν ↔ IsMonotoneCapacity ν :=
-  ⟨IsMonotone.isMonotoneCapacity, fun hν ↦
-    ⟨⟨fun _ hA ↦ hν.nonneg hA, hν.map_empty⟩, fun _ _ hA hB hAB ↦ hν.mono hA hB hAB⟩⟩
-
-/-- Combined `SetCapacity.IsMonotone ν` and `SetCapacity.IsSubmodular ν` yield
-`IsSubmodularCapacity ν`. -/
-theorem IsSubmodular.isSubmodularCapacity (hsub : IsSubmodular ν) (hν : IsMonotone ν) :
-    IsSubmodularCapacity ν :=
-  ⟨hν.isMonotoneCapacity, fun _ _ hA hB ↦ hsub hA hB⟩
-
-/-- Joint monotonicity and submodularity in `SetCapacity` coincide with `IsSubmodularCapacity`. -/
-theorem isSubmodular_iff_isSubmodularCapacity :
-    (IsMonotone ν ∧ IsSubmodular ν) ↔ IsSubmodularCapacity ν :=
-  ⟨fun ⟨hν, hsub⟩ ↦ hsub.isSubmodularCapacity hν, fun h ↦
-    ⟨isMonotone_iff_isMonotoneCapacity.mpr h.isMonotoneCapacity,
-      fun _ _ hA hB ↦ h.submodular hA hB⟩⟩
-
-end SetCapacity
 
 /-! ### Profiles and Integrability -/
 
@@ -109,7 +81,7 @@ variable {Ω : Type*}
 
 /-- Upper tail profile `t ↦ ν {ω | t < h ω}` of a real-valued function `h` with respect to a set
 function `ν`. -/
-def choquetUpperProfile (ν : Set Ω → ℝ) (h : Ω → ℝ) (t : ℝ) : ℝ := ν {ω | t < h ω}
+@[expose] def choquetUpperProfile (ν : Set Ω → ℝ) (h : Ω → ℝ) (t : ℝ) : ℝ := ν {ω | t < h ω}
 
 theorem choquetUpperProfile_def (ν : Set Ω → ℝ) (h : Ω → ℝ) :
     choquetUpperProfile ν h = fun t ↦ ν {ω | t < h ω} := rfl
@@ -119,7 +91,8 @@ theorem choquetUpperProfile_def (ν : Set Ω → ℝ) (h : Ω → ℝ) :
 
 /-- Lower tail profile `t ↦ ν {ω | t < h ω} - ν Set.univ` of a real-valued function `h` with
 respect to a set function `ν`. -/
-def choquetLowerProfile (ν : Set Ω → ℝ) (h : Ω → ℝ) (t : ℝ) : ℝ := ν {ω | t < h ω} - ν Set.univ
+@[expose] def choquetLowerProfile (ν : Set Ω → ℝ) (h : Ω → ℝ) (t : ℝ) : ℝ :=
+  ν {ω | t < h ω} - ν Set.univ
 
 theorem choquetLowerProfile_def (ν : Set Ω → ℝ) (h : Ω → ℝ) :
     choquetLowerProfile ν h = fun t ↦ ν {ω | t < h ω} - ν Set.univ := rfl
@@ -134,7 +107,7 @@ variable {Ω : Type*} [MeasurableSpace Ω] {ν : Set Ω → ℝ} {h : Ω → ℝ
 /-- A function `h : Ω → ℝ` is *Choquet integrable* with respect to `ν` if `h` is measurable, its
 upper tail profile is Lebesgue integrable on `(0, ∞)`, and its lower tail profile is Lebesgue
 integrable on `(-∞, 0)`. -/
-def IsChoquetIntegrable (ν : Set Ω → ℝ) (h : Ω → ℝ) : Prop :=
+@[expose] def IsChoquetIntegrable (ν : Set Ω → ℝ) (h : Ω → ℝ) : Prop :=
   Measurable h ∧ IntegrableOn (choquetUpperProfile ν h) (Set.Ioi (0 : ℝ)) volume ∧
     IntegrableOn (choquetLowerProfile ν h) (Set.Iio (0 : ℝ)) volume
 
@@ -161,7 +134,7 @@ theorem IsChoquetIntegrable.integrableOn_lower (hh : IsChoquetIntegrable ν h) :
 
 /-- A function `h : Ω → ℝ` is *Choquet integrable on `E`* with respect to `ν` if its indicator
 `E.indicator h` is Choquet integrable on `Ω`. -/
-def IsChoquetIntegrableOn (ν : Set Ω → ℝ) (h : Ω → ℝ) (E : Set Ω) : Prop :=
+@[expose] def IsChoquetIntegrableOn (ν : Set Ω → ℝ) (h : Ω → ℝ) (E : Set Ω) : Prop :=
   IsChoquetIntegrable ν (E.indicator h)
 
 theorem isChoquetIntegrableOn_def (ν : Set Ω → ℝ) (h : Ω → ℝ) (E : Set Ω) :
@@ -1132,7 +1105,7 @@ variable {Ω : Type*}
 
 /-- Restriction of a set function `ν : Set Ω → ℝ` to a subset `E : Set Ω`, sending `A : Set E` to
 `ν ((↑) '' A)`. -/
-def restrict (ν : Set Ω → ℝ) (E : Set Ω) (A : Set E) : ℝ := ν ((↑) '' A)
+@[expose] def restrict (ν : Set Ω → ℝ) (E : Set Ω) (A : Set E) : ℝ := ν ((↑) '' A)
 
 theorem restrict_def (ν : Set Ω → ℝ) (E : Set Ω) :
     restrict ν E = fun A : Set E ↦ ν ((↑) '' A) := rfl

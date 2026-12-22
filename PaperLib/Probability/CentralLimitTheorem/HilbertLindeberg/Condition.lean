@@ -34,6 +34,11 @@ tail condition.
   `ProbabilityTheory.IsHilbertLindebergArray.tendsto_sum_setIntegral_ge`,
   `ProbabilityTheory.isHilbertLindebergArray_of_norm`: strict/weak threshold equivalence and
   derivation from the norm Lindeberg condition.
+
+## References
+
+* Bruno Ebner, Daniel Hlubinka, *A goodness-of-fit test for the Zeta distribution with unknown
+  parameter*, arXiv:2512.24128 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

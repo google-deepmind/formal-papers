@@ -45,6 +45,11 @@ product and degree-elevation identities, and a weighted vector ratio inequality.
   `NumericalAnalysis.rationalBezierEval_degreeElevate`: degree elevation for polynomial and
   rational Bézier curves.
 * `NumericalAnalysis.norm_sum_smul_div_sum_le_max`: weighted vector ratio bound.
+
+## References
+
+* Mao Shi, *Counterexamples to a Conjecture on First Derivative Bounds of Rational Bézier
+  Curves*, arXiv:2510.17300 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

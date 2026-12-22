@@ -57,6 +57,11 @@ together with its Aharoni wave common-base consequences and sharpness witnesses:
   `Matroid.exists_isBase_indep_not_exists_common_isBase`,
   `Matroid.exists_ssubset_isBase_common_isBase`: positive non-vacuity, one-sided failure, and
   strict-inclusion sharpness witnesses.
+
+## References
+
+* Attila Joó, *Proof of Nash-Williams' Intersection Conjecture for countable matroids*,
+  arXiv:1912.13253 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -128,7 +133,7 @@ private lemma cbCands_finite_nonempty {M₀ : Matroid α} [M₀.Finitary] {B₁'
     (cbCands M₀ B₁' x₀ I).Finite ∧ (cbCands M₀ B₁' x₀ I).Nonempty := by
   have hC : M₀.IsCircuit (M₀.fundCircuit x₀ I) :=
     hI₀.fundCircuit_isCircuit (hB₁'.subset_ground hx₀B) hx₀I
-  refine ⟨hC.finite.sdiff.sdiff, nonempty_iff_ne_empty.2 fun hemp ↦ hC.not_indep (hB₁'.subset ?_)⟩
+  refine ⟨hC.finite.sdiff.sdiff, ne_empty_iff_nonempty.1 fun hemp ↦ hC.not_indep (hB₁'.subset ?_)⟩
   intro z hz
   by_cases hzx : z = x₀
   · exact hzx ▸ hx₀B

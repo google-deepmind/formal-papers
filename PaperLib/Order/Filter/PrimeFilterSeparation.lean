@@ -60,6 +60,8 @@ theorems for Mathlib's order filters `Order.PFilter` and prime filters `Order.PF
   **25**, Providence, RI (1967), ISBN 978-0-8218-1025-5.
 * B. A. Davey and H. A. Priestley, *Introduction to Lattices and Order*, 2nd ed., Cambridge
   University Press (2002), ISBN 978-0-521-78451-1 (Chapter 10).
+* Paweł Płaczek, *Complexity of Nonassociative Lambek Calculus with classical logic*,
+  arXiv:2501.00493 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 

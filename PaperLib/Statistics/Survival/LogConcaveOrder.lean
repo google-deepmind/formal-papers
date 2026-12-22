@@ -11,6 +11,7 @@ public import PaperLib.Statistics.Survival.Orderings
 
 import PaperLib.InformationTheory.Renyi.LogConcave
 import PaperLib.Probability.Density.Convolution
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
 # Dispersive Order Under Log-Concave Convolution
@@ -75,6 +76,8 @@ $F_{\mu * \nu}(Q_{\mu * \nu}(p) + Q_\mu(r) - Q_\mu(p)) \le r$ for all $0 < p < r
   Surveys **8** (2014), 45–114, `doi:10.1214/14-ss107`.
 - S. G. Bobkov, *Extremal properties of half-spaces for log-concave distributions*, Ann. Probab.
   **24** (1996), 35–48, `doi:10.1214/aop/1042644706`.
+* Suchandan Kayal, N. Balakrishnan, *Weighted fractional generalized cumulative past entropy and
+  its properties*, arXiv:2106.10312 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -165,7 +168,7 @@ private theorem cdf_conv_eq_integral_cdf_mul_sub {μ ν : Measure ℝ} [IsProbab
     (hμ : μ = volume.withDensity fun x ↦ ENNReal.ofReal (f₀ x)) (x c : ℝ) :
     cdf (μ ∗ ν) (x + c) = ∫ y : ℝ, cdf ν (y + c) * f₀ (x - y) := by
   rw [Measure.cdf_conv μ ν (x + c), hμ,
-    TauCeti.Probability.integral_withDensity_ofReal hf₀_meas.aemeasurable (ae_of_all _ hf₀_nn)]
+    TauCeti.MeasureTheory.integral_withDensity_ofReal hf₀_meas.aemeasurable (ae_of_all _ hf₀_nn)]
   rw [← integral_sub_left_eq_self (fun y : ℝ ↦ cdf ν (y + c) * f₀ (x - y)) volume x]
   refine integral_congr_ae (ae_of_all _ fun t ↦ ?_)
   simp only [smul_eq_mul, sub_sub_cancel, mul_comm (f₀ t)]
@@ -177,8 +180,8 @@ private theorem cdf_eq_setIntegral_Ici_sub {μ : Measure ℝ} [IsProbabilityMeas
     (hμ : μ = volume.withDensity fun x ↦ ENNReal.ofReal (f₀ x)) (x : ℝ) :
     cdf μ x = ∫ y in Set.Ici (0 : ℝ), f₀ (x - y) := by
   rw [cdf_eq_real, hμ,
-    TauCeti.Probability.measureReal_withDensity_ofReal (ae_of_all _ hf₀_nn) measurableSet_Iic
-      hf₀_int.aemeasurable.restrict,
+    TauCeti.MeasureTheory.measureReal_withDensity_ofReal (ae_of_all _ hf₀_nn)
+      measurableSet_Iic.nullMeasurableSet hf₀_int.aemeasurable.restrict,
     ← integral_indicator measurableSet_Iic]
   have hcongr : (fun t : ℝ ↦ (Set.Iic x).indicator f₀ t) =
       fun t ↦ (Set.Ici (0 : ℝ)).indicator (fun y ↦ f₀ (x - y)) (x - t) := by

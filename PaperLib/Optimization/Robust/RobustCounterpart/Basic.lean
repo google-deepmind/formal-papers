@@ -62,6 +62,12 @@ Reusable convex-duality infrastructure for reformulating linear robust constrain
   `PaperLib.Optimization.RobustCounterpart.supportFun_inter_transformedLpBall_two_boxSet_le_iff`,
   `PaperLib.Optimization.RobustCounterpart.supportFun_inter_transformedLpBall_top_boxSet_le_iff`.
 - `PaperLib.Optimization.RobustCounterpart.exists_supportFun_inter_witness_fin2`.
+
+## References
+
+* Akylas Stratigakos, Honglin Wen, Elina Spyrou, Pierre Pinson, *Decision-calibrated prediction
+  sets for robust power system operations*, arXiv:2606.02081 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section

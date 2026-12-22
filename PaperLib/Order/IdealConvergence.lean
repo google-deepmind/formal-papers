@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Order.Filter.Stationary
 public import Mathlib.Order.Ideal
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import Mathlib.Topology.Separation.Hausdorff
@@ -7,12 +8,14 @@ public import Mathlib.Topology.Separation.Hausdorff
 /-!
 # Ideal Filters, Cofinality Ideals, Trace Ideals, and Ideal Convergence of Nets
 
-This module develops the canonical duality between order ideals on power sets
-(`Order.Ideal (Set α)`) and filters (`Filter α`), together with the cofinality ideal
-`Order.Ideal.cofinal`, $D$-admissible ideals (`Order.Ideal.IsDAdmissible`), trace ideals on
-subsets (`Order.Ideal.trace`), ideal convergence characterizations in topological and
-pseudometric spaces via `Filter.Tendsto f I.toFilter (𝓝 x)`, and concrete separation witnesses on
-$\mathbb{N}$.
+This module develops ideal convergence on the canonical duality between order ideals on power
+sets (`Order.Ideal (Set α)`) and filters (`Filter α`) from `PaperLib.Order.Filter.Stationary`
+(`Order.Ideal.toFilter`, `Filter.toIdeal`, `Order.Ideal.complFilterOrderIso`, factored onto
+`Order.Ideal.complFilter`, `Filter.negligibleIdeal`, and `Filter.negligibleIdealOrderIso`),
+together with the cofinality ideal `Order.Ideal.cofinal`, $D$-admissible ideals
+(`Order.Ideal.IsDAdmissible`), trace ideals on subsets (`Order.Ideal.trace`), ideal convergence
+characterizations in topological and pseudometric spaces via `Filter.Tendsto f I.toFilter (𝓝 x)`,
+and concrete separation witnesses on $\mathbb{N}$.
 
 ## Main declarations
 
@@ -20,13 +23,15 @@ $\mathbb{N}$.
   `Order.Ideal.toFilter_bot`, `Order.Ideal.toFilter_top`, `Order.Ideal.toFilter_le_toFilter_iff`,
   `Order.Ideal.toFilter_injective`, `Order.Ideal.isProper_iff_neBot_toFilter`,
   `Order.Ideal.IsProper.neBot_toFilter`: the dual filter associated to an order ideal on
-  `Set α`, order-reversal, and properness equivalence with `Filter.NeBot`.
+  `Set α` (factored onto `Order.Ideal.complFilter`), order-reversal, and properness equivalence
+  with `Filter.NeBot`.
 - `Filter.toIdeal`, `Filter.toIdeal_def`, `Filter.mem_toIdeal_iff`, `Filter.toIdeal_bot`,
   `Filter.toIdeal_top`, `Filter.toIdeal_toFilter`, `Filter.toFilter_toIdeal`,
   `Filter.toIdeal_le_toIdeal_iff`, `Filter.toIdeal_injective`, `Filter.isProper_toIdeal_iff`,
   `Order.Ideal.complFilterOrderIso`, `Order.Ideal.complFilterOrderIso_apply`,
-  `Order.Ideal.complFilterOrderIso_symm_apply`: the dual ideal of a filter and the order
-  isomorphism `Order.Ideal (Set α) ≃o (Filter α)ᵒᵈ`.
+  `Order.Ideal.complFilterOrderIso_symm_apply`: the dual ideal of a filter (factored onto
+  `Filter.negligibleIdeal`) and the order isomorphism `Order.Ideal (Set α) ≃o (Filter α)ᵒᵈ`
+  (factored onto `Filter.negligibleIdealOrderIso`).
 - `Order.Ideal.IsNontrivial`, `Order.Ideal.isNontrivial_def`, `Order.Ideal.isNontrivial_iff`,
   `Order.Ideal.IsNontrivial.isProper`, `Order.Ideal.IsNontrivial.ne_bot`,
   `Order.Ideal.IsNontrivial.neBot_toFilter`, `Order.Ideal.IsNontrivial.nontrivial`: nontrivial
@@ -61,9 +66,14 @@ $\mathbb{N}$.
   `Order.Ideal.not_isProper_trace_evenExtensionIdeal_range_two_mul`,
   `Order.Ideal.exists_tendsto_evenExtensionIdeal_not_tendsto_atTop`: cofinite identification on
   $\mathbb{N}$ and separation witnesses for D-admissible ideal convergence and cofinal traces.
+
+## References
+
+* Prasanta Malik, Argha Ghosh, *Convergence of Partial maps via bornology through ideal and its
+  Characterization*, arXiv:1611.05166 (2016) (source licensed under CC0 1.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter Set Topology
 
@@ -74,143 +84,113 @@ variable {α : Type*}
 namespace Order.Ideal
 
 /-- The dual filter of `I : Order.Ideal (Set α)`, consisting of all subsets of `α` whose
-complements belong to `I`. -/
-def toFilter (I : Order.Ideal (Set α)) : Filter α where
-  sets := {s : Set α | sᶜ ∈ I}
-  univ_sets := by
-    change (Set.univ : Set α)ᶜ ∈ I
-    rw [Set.compl_univ, ← Set.bot_eq_empty]
-    exact I.bot_mem
-  sets_of_superset hx hxy := I.lower (Set.compl_subset_compl.mpr hxy) hx
-  inter_sets hx hy := by simpa [Set.compl_inter] using I.sup_mem hx hy
+complements belong to `I` (canonical `Order.Ideal.complFilter`). -/
+@[expose] def toFilter (I : Order.Ideal (Set α)) : Filter α :=
+  I.complFilter
 
 /-- Definitional formula for the carrier of `Order.Ideal.toFilter`. -/
 theorem toFilter_def (I : Order.Ideal (Set α)) :
     I.toFilter.sets = {s : Set α | sᶜ ∈ I} :=
-  rfl
+  I.complFilter_def
 
 /-- A set `s` belongs to `I.toFilter` if and only if its complement `sᶜ` belongs to `I`. -/
 @[simp, grind =]
 theorem mem_toFilter_iff {I : Order.Ideal (Set α)} {s : Set α} :
     s ∈ I.toFilter ↔ sᶜ ∈ I :=
-  Iff.rfl
+  Order.Ideal.mem_complFilter_iff
 
 /-- The dual filter of the bottom ideal `(⊥ : Order.Ideal (Set α))` is `⊤ : Filter α`. -/
 @[simp]
-theorem toFilter_bot : (⊥ : Order.Ideal (Set α)).toFilter = ⊤ := by
-  ext s
-  rw [mem_toFilter_iff, Filter.mem_top, ← Order.Ideal.principal_bot, Order.Ideal.mem_principal,
-    Set.bot_eq_empty, Set.subset_empty_iff, Set.compl_empty_iff]
+theorem toFilter_bot : (⊥ : Order.Ideal (Set α)).toFilter = ⊤ :=
+  complFilter_bot
 
 /-- The dual filter of the top ideal `(⊤ : Order.Ideal (Set α))` is `⊥ : Filter α`. -/
 @[simp]
-theorem toFilter_top : (⊤ : Order.Ideal (Set α)).toFilter = ⊥ := by
-  ext s
-  rw [mem_toFilter_iff, ← SetLike.mem_coe, Order.Ideal.coe_top]
-  simp
+theorem toFilter_top : (⊤ : Order.Ideal (Set α)).toFilter = ⊥ :=
+  complFilter_top
 
 /-- Dualization reverses order: `I.toFilter ≤ J.toFilter` if and only if `J ≤ I`. -/
 theorem toFilter_le_toFilter_iff {I J : Order.Ideal (Set α)} :
-    I.toFilter ≤ J.toFilter ↔ J ≤ I := by
-  refine ⟨fun h A hA ↦ ?_, fun h s hs ↦ h hs⟩
-  have hAc : Aᶜ ∈ J.toFilter := by simpa using hA
-  simpa using h hAc
+    I.toFilter ≤ J.toFilter ↔ J ≤ I :=
+  complFilter_le_iff
 
 /-- `Order.Ideal.toFilter` is injective. -/
 theorem toFilter_injective : Function.Injective (toFilter : Order.Ideal (Set α) → Filter α) :=
-  fun _ _ h ↦ le_antisymm (toFilter_le_toFilter_iff.mp h.ge) (toFilter_le_toFilter_iff.mp h.le)
+  complFilter_injective
 
 /-- An ideal `I : Order.Ideal (Set α)` is proper if and only if its dual filter `I.toFilter` is
 non-trivial (`Filter.NeBot`). -/
 theorem isProper_iff_neBot_toFilter {I : Order.Ideal (Set α)} :
-    I.IsProper ↔ I.toFilter.NeBot := by
-  rw [Order.Ideal.isProper_iff_top_notMem, Filter.neBot_iff, ne_eq, ← Filter.empty_mem_iff_bot,
-    mem_toFilter_iff, Set.compl_empty, Set.top_eq_univ]
+    I.IsProper ↔ I.toFilter.NeBot :=
+  isProper_iff_complFilter_neBot
 
 /-- If `I : Order.Ideal (Set α)` is proper, then `I.toFilter` is `Filter.NeBot`. -/
 theorem IsProper.neBot_toFilter {I : Order.Ideal (Set α)} (hI : I.IsProper) :
     I.toFilter.NeBot :=
-  isProper_iff_neBot_toFilter.mp hI
+  IsProper.complFilter_neBot hI
 
 end Order.Ideal
 
 namespace Filter
 
 /-- The dual order ideal of `F : Filter α`, consisting of all subsets of `α` whose complements
-belong to `F`. -/
-def toIdeal (F : Filter α) : Order.Ideal (Set α) where
-  carrier := {A : Set α | Aᶜ ∈ F}
-  lower' _ _ hAB hA := F.mem_of_superset hA (Set.compl_subset_compl.mpr hAB)
-  nonempty' := ⟨∅, by simp⟩
-  directed' _ hA _ hB :=
-    ⟨_ ∪ _, by simpa [Set.compl_union] using F.inter_mem hA hB,
-      Set.subset_union_left, Set.subset_union_right⟩
+belong to `F` (canonical `Filter.negligibleIdeal`). -/
+@[expose] def toIdeal (F : Filter α) : Order.Ideal (Set α) :=
+  F.negligibleIdeal
 
 /-- Definitional formula for the carrier of `Filter.toIdeal`. -/
 theorem toIdeal_def (F : Filter α) :
     (F.toIdeal : Set (Set α)) = {A : Set α | Aᶜ ∈ F} :=
-  rfl
+  F.negligibleIdeal_def
 
 /-- A set `A` belongs to `F.toIdeal` if and only if its complement `Aᶜ` belongs to `F`. -/
 @[simp, grind =]
 theorem mem_toIdeal_iff {F : Filter α} {A : Set α} :
     A ∈ F.toIdeal ↔ Aᶜ ∈ F :=
-  Iff.rfl
+  Filter.mem_negligibleIdeal_iff
 
 /-- The dual ideal of `(⊥ : Filter α)` is `⊤ : Order.Ideal (Set α)`. -/
 @[simp]
-theorem toIdeal_bot : (⊥ : Filter α).toIdeal = ⊤ := by
-  ext A
-  rw [SetLike.mem_coe, SetLike.mem_coe, mem_toIdeal_iff, ← SetLike.mem_coe, Order.Ideal.coe_top]
-  simp
+theorem toIdeal_bot : (⊥ : Filter α).toIdeal = ⊤ :=
+  negligibleIdeal_bot
 
 /-- The dual ideal of `(⊤ : Filter α)` is `⊥ : Order.Ideal (Set α)`. -/
 @[simp]
-theorem toIdeal_top : (⊤ : Filter α).toIdeal = ⊥ := by
-  ext A
-  rw [SetLike.mem_coe, SetLike.mem_coe, mem_toIdeal_iff, Filter.mem_top,
-    ← Order.Ideal.principal_bot, Order.Ideal.mem_principal, Set.bot_eq_empty,
-    Set.subset_empty_iff, Set.compl_univ_iff]
+theorem toIdeal_top : (⊤ : Filter α).toIdeal = ⊥ :=
+  negligibleIdeal_top
 
 /-- Passing from an ideal to its dual filter and back recovers the original ideal. -/
 @[simp]
-theorem toIdeal_toFilter (I : Order.Ideal (Set α)) : I.toFilter.toIdeal = I := by
-  ext A
-  simp
+theorem toIdeal_toFilter (I : Order.Ideal (Set α)) : I.toFilter.toIdeal = I :=
+  Order.Ideal.negligibleIdeal_complFilter I
 
 /-- Passing from a filter to its dual ideal and back recovers the original filter. -/
 @[simp]
-theorem toFilter_toIdeal (F : Filter α) : F.toIdeal.toFilter = F := by
-  ext s
-  simp
+theorem toFilter_toIdeal (F : Filter α) : F.toIdeal.toFilter = F :=
+  complFilter_negligibleIdeal F
 
 /-- Dualization reverses order: `F.toIdeal ≤ G.toIdeal` if and only if `G ≤ F`. -/
 theorem toIdeal_le_toIdeal_iff {F G : Filter α} :
-    F.toIdeal ≤ G.toIdeal ↔ G ≤ F := by
-  rw [← Order.Ideal.toFilter_le_toFilter_iff, toFilter_toIdeal, toFilter_toIdeal]
+    F.toIdeal ≤ G.toIdeal ↔ G ≤ F :=
+  negligibleIdeal_le_iff
 
 /-- `Filter.toIdeal` is injective. -/
 theorem toIdeal_injective : Function.Injective (toIdeal : Filter α → Order.Ideal (Set α)) :=
-  fun _ _ h ↦ le_antisymm (toIdeal_le_toIdeal_iff.mp h.ge) (toIdeal_le_toIdeal_iff.mp h.le)
+  negligibleIdeal_injective
 
 /-- The dual ideal `F.toIdeal` is proper if and only if `F.NeBot`. -/
-theorem isProper_toIdeal_iff {F : Filter α} : F.toIdeal.IsProper ↔ F.NeBot := by
-  rw [Order.Ideal.isProper_iff_neBot_toFilter, toFilter_toIdeal]
+theorem isProper_toIdeal_iff {F : Filter α} : F.toIdeal.IsProper ↔ F.NeBot :=
+  isProper_negligibleIdeal_iff
 
 end Filter
 
 namespace Order.Ideal
 
 variable (α) in
-/-- Complementation yields an order isomorphism `Order.Ideal (Set α) ≃o (Filter α)ᵒᵈ`. -/
-def complFilterOrderIso : Order.Ideal (Set α) ≃o (Filter α)ᵒᵈ where
-  toFun I := OrderDual.toDual I.toFilter
-  invFun F := (OrderDual.ofDual F).toIdeal
-  left_inv := Filter.toIdeal_toFilter
-  right_inv F := congrArg OrderDual.toDual (Filter.toFilter_toIdeal (OrderDual.ofDual F))
-  map_rel_iff' {I J} := by
-    change OrderDual.toDual I.toFilter ≤ OrderDual.toDual J.toFilter ↔ I ≤ J
-    rw [OrderDual.toDual_le_toDual, toFilter_le_toFilter_iff]
+/-- Complementation yields an order isomorphism `Order.Ideal (Set α) ≃o (Filter α)ᵒᵈ`
+(factored onto `Filter.negligibleIdealOrderIso`). -/
+@[expose] def complFilterOrderIso : Order.Ideal (Set α) ≃o (Filter α)ᵒᵈ :=
+  (Filter.negligibleIdealOrderIso α).symm.dual
 
 /-- Forward evaluation of `Order.Ideal.complFilterOrderIso`. -/
 @[simp, grind =]
@@ -226,7 +206,7 @@ theorem complFilterOrderIso_symm_apply (F : (Filter α)ᵒᵈ) :
 
 /-- An ideal `I : Order.Ideal (Set α)` is *nontrivial* if it differs from both `⊥` and `⊤`,
 meaning `I ≠ ⊥` and `I.IsProper`. -/
-def IsNontrivial (I : Order.Ideal (Set α)) : Prop :=
+@[expose] def IsNontrivial (I : Order.Ideal (Set α)) : Prop :=
   I ≠ ⊥ ∧ I.IsProper
 
 /-- Definitional unfolding of `Order.Ideal.IsNontrivial`. -/
@@ -236,14 +216,14 @@ theorem isNontrivial_def (I : Order.Ideal (Set α)) :
 
 /-- An ideal `I : Order.Ideal (Set α)` is nontrivial if and only if it contains at least one
 nonempty set and does not contain `Set.univ`. -/
-@[simp, grind =]
+@[grind =]
 theorem isNontrivial_iff {I : Order.Ideal (Set α)} :
     I.IsNontrivial ↔ (∃ A ∈ I, A.Nonempty) ∧ Set.univ ∉ I := by
   rw [isNontrivial_def, Order.Ideal.isProper_iff_top_notMem, Set.top_eq_univ]
   refine and_congr_left' ?_
-  rw [ne_eq, eq_bot_iff, ← Order.Ideal.principal_bot, IsConcreteLE.le_iff]
+  rw [ne_eq, eq_bot_iff, ← Order.Ideal.principal_bot, le_iff_mem_imp_mem]
   simp only [Order.Ideal.mem_principal, Set.bot_eq_empty, Set.subset_empty_iff, not_forall,
-    exists_prop, Set.nonempty_iff_ne_empty]
+    exists_prop, Set.ne_empty_iff_nonempty]
 
 /-- Every nontrivial ideal is proper. -/
 theorem IsNontrivial.isProper {I : Order.Ideal (Set α)} (hI : I.IsNontrivial) : I.IsProper :=
@@ -280,7 +260,7 @@ variable {Γ : Type*} [Preorder Γ]
 
 variable (Γ) in
 /-- The *cofinality ideal* on a preorder `Γ`, dual to `Filter.atTop`. -/
-def cofinal : Order.Ideal (Set Γ) :=
+@[expose] def cofinal : Order.Ideal (Set Γ) :=
   (Filter.atTop : Filter Γ).toIdeal
 
 variable (Γ) in
@@ -320,7 +300,7 @@ theorem isNontrivial_cofinal [IsDirectedOrder Γ] [Nonempty Γ] [NoMaxOrder Γ] 
 
 /-- An ideal `I : Order.Ideal (Set Γ)` on a preorder `Γ` is *$D$-admissible* if every terminal ray
 `Set.Ici n` belongs to `I.toFilter`. -/
-def IsDAdmissible (I : Order.Ideal (Set Γ)) : Prop :=
+@[expose] def IsDAdmissible (I : Order.Ideal (Set Γ)) : Prop :=
   ∀ n : Γ, Set.Ici n ∈ I.toFilter
 
 /-- Definitional unfolding of `Order.Ideal.IsDAdmissible`. -/
@@ -330,7 +310,7 @@ theorem isDAdmissible_def (I : Order.Ideal (Set Γ)) :
 
 /-- An ideal `I : Order.Ideal (Set Γ)` is $D$-admissible if and only if `(Set.Ici n)ᶜ ∈ I` for
 every `n : Γ`. -/
-@[simp, grind =]
+@[grind =]
 theorem isDAdmissible_iff {I : Order.Ideal (Set Γ)} :
     I.IsDAdmissible ↔ ∀ n : Γ, (Set.Ici n)ᶜ ∈ I :=
   Iff.rfl
@@ -362,7 +342,7 @@ theorem IsDAdmissible.isNontrivial [Nonempty Γ] [NoTopOrder Γ] {I : Order.Idea
 `n : L`. -/
 theorem isDAdmissible_iff_Iio_mem {L : Type*} [LinearOrder L] {I : Order.Ideal (Set L)} :
     I.IsDAdmissible ↔ ∀ n : L, Set.Iio n ∈ I := by
-  simp [Set.compl_Ici]
+  simp [isDAdmissible_iff, Set.compl_Ici]
 
 end Order.Ideal
 
@@ -376,7 +356,7 @@ namespace Order.Ideal
 
 /-- The *trace ideal* of `I : Order.Ideal (Set α)` on a subset `S : Set α`, consisting of all
 subsets `A : Set S` whose image under `Subtype.val` lies in `I`. -/
-def trace (I : Order.Ideal (Set α)) (S : Set α) : Order.Ideal (Set S) where
+@[expose] def trace (I : Order.Ideal (Set α)) (S : Set α) : Order.Ideal (Set S) where
   carrier := {A : Set S | Subtype.val '' A ∈ I}
   lower' _ _ hAB hA := I.lower (Set.image_mono hAB) hA
   nonempty' := ⟨∅, by
@@ -442,7 +422,7 @@ theorem IsDAdmissible.trace {Γ : Type*} [Preorder Γ] {I : Order.Ideal (Set Γ)
   rw [isDAdmissible_iff_toFilter_le_atTop, toFilter_trace]
   refine le_iInf fun s ↦ ?_
   rw [Filter.le_principal_iff]
-  exact ⟨Set.Ici s.1, hI s.1, fun _ h ↦ h⟩
+  exact ⟨Set.Ici s.val, hI s.val, fun _ h ↦ h⟩
 
 /-- The trace of the cofinality ideal `cofinal Γ` onto any cofinal subset `S : Set Γ` equals
 `cofinal S`. -/
@@ -453,7 +433,7 @@ theorem trace_cofinal_eq_cofinal {Γ : Type*} [Preorder Γ] {S : Set Γ} (hS : I
   refine le_antisymm ?_ ?_
   · refine le_iInf fun s ↦ ?_
     rw [Filter.le_principal_iff]
-    exact ⟨Set.Ici s.1, Filter.Ici_mem_atTop s.1, fun _ h ↦ h⟩
+    exact ⟨Set.Ici s.val, Filter.Ici_mem_atTop s.val, fun _ h ↦ h⟩
   · simp only [Filter.atTop, Filter.comap_iInf, Filter.comap_principal, le_iInf_iff,
       Filter.le_principal_iff]
     intro a
@@ -596,7 +576,7 @@ theorem isDAdmissible_nat_iff {I : Order.Ideal (Set ℕ)} :
 
 /-- The order ideal on `Set ℕ` consisting of all sets whose difference from `Set.range (2 * ·)`
 is finite. -/
-def evenExtensionIdeal : Order.Ideal (Set ℕ) where
+@[expose] def evenExtensionIdeal : Order.Ideal (Set ℕ) where
   carrier := {A : Set ℕ | (A \ Set.range (2 * ·)).Finite}
   lower' _ _ hAB hA := hA.subset (Set.sdiff_subset_sdiff_left hAB)
   nonempty' := ⟨∅, by simp⟩

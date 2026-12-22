@@ -28,6 +28,11 @@ axioms).
 * `PaperLib.Real.BetaExpansion.dimH_piBase_isCascadeSeq`,
   `PaperLib.Real.BetaExpansion.dimH_piBase_exists_shift_isCascadeSeq`: zero Hausdorff dimension of
   cascade sequences and eventually cascade sequences under `piBase ((M : ℝ) + 1)`.
+
+## References
+
+* Derong Kong, Wenxia Li, Fan Lü, Martijn de Vries, *Univoque bases and Hausdorff dimensions*,
+  arXiv:1606.03791 (2016) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -4,6 +4,7 @@ public import PaperLib.Analysis.SignRegularity.SignVariations
 public import PaperLib.Analysis.TotalPositivity.SignNonReversal
 
 import PaperLib.Analysis.SignRegularity.Density
+import PaperLib.Analysis.SignRegularity.VariationDiminishing
 
 /-!
 # Whitney Density, Pinkus Duality, and Order-Bounded Variation Diminishing
@@ -49,6 +50,12 @@ of `TP_k`, `TP`, `TN_k`, and `TN`, and concrete `Fin 2` / `Fin 3` witnesses.
 * Witnesses: `Matrix.exists_isTotallyPositiveOfOrder_abs_sub_lt_finTwo`,
   `Matrix.exists_isTotallyPositive_variationDiminishing_finTwo`,
   `Matrix.exists_isTotallyPositiveOfOrder_two_det_neg_variationDiminishing_finThree`.
+
+## References
+
+* Projesh Nath Choudhury, *Characterizing total positivity: Single vector tests via linear
+  complementarity, sign non‐reversal and variation diminution*, arXiv:2103.05624 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -66,25 +73,25 @@ section AltDefs
 /-- A vector `x : Fin n → R` has **strictly alternating sign** if every coordinate is nonzero and
 all adjacent coordinates satisfy `x i * x j < 0`. -/
 def IsAlternatingVec {n : ℕ} {R : Type*} [Mul R] [Zero R] [LT R] (x : Fin n → R) : Prop :=
-  (∀ i, x i ≠ 0) ∧ ∀ i j : Fin n, i.1 + 1 = j.1 → x i * x j < 0
+  (∀ i, x i ≠ 0) ∧ ∀ i j : Fin n, i.val + 1 = j.val → x i * x j < 0
 
 theorem isAlternatingVec_def {n : ℕ} {R : Type*} [Mul R] [Zero R] [LT R] (x : Fin n → R) :
     IsAlternatingVec x ↔
-      (∀ i, x i ≠ 0) ∧ ∀ i j : Fin n, i.1 + 1 = j.1 → x i * x j < 0 := Iff.rfl
+      (∀ i, x i ≠ 0) ∧ ∀ i j : Fin n, i.val + 1 = j.val → x i * x j < 0 := Iff.rfl
 
 theorem isAlternatingVec_iff {n : ℕ} {R : Type*} [Mul R] [Zero R] [LT R] (x : Fin n → R) :
     IsAlternatingVec x ↔
-      (∀ i, x i ≠ 0) ∧ ∀ i j : Fin n, i.1 + 1 = j.1 → x i * x j < 0 := Iff.rfl
+      (∀ i, x i ≠ 0) ∧ ∀ i j : Fin n, i.val + 1 = j.val → x i * x j < 0 := Iff.rfl
 
-/-- Canonical alternating-sign vector `i ↦ (-1 : R) ^ i.1` on `Fin n`. -/
-@[expose] def altVec (n : ℕ) {R : Type*} [Ring R] : Fin n → R := fun i ↦ (-1 : R) ^ i.1
+/-- Canonical alternating-sign vector `i ↦ (-1 : R) ^ i.val` on `Fin n`. -/
+@[expose] def altVec (n : ℕ) {R : Type*} [Ring R] : Fin n → R := fun i ↦ (-1 : R) ^ i.val
 
 theorem altVec_def (n : ℕ) {R : Type*} [Ring R] :
-    (altVec n : Fin n → R) = fun i : Fin n ↦ (-1 : R) ^ i.1 := rfl
+    (altVec n : Fin n → R) = fun i : Fin n ↦ (-1 : R) ^ i.val := rfl
 
 @[simp, grind =]
 theorem altVec_apply (n : ℕ) {R : Type*} [Ring R] (i : Fin n) :
-    (altVec n : Fin n → R) i = (-1 : R) ^ i.1 := rfl
+    (altVec n : Fin n → R) i = (-1 : R) ^ i.val := rfl
 
 private lemma neg_one_pow_mul_self_ring {R : Type*} [Ring R] (k : ℕ) :
     (-1 : R) ^ k * (-1 : R) ^ k = 1 := by
@@ -99,16 +106,16 @@ theorem isAlternatingVec_altVec (n : ℕ) {R : Type*} [Ring R] [LinearOrder R]
     neg_one_pow_mul_self_ring, one_mul]
   exact neg_one_lt_zero
 
-/-- Alternating sign flip `i ↦ (-1 : R) ^ i.1 * x i` on `Fin n → R`. -/
+/-- Alternating sign flip `i ↦ (-1 : R) ^ i.val * x i` on `Fin n → R`. -/
 @[expose] def altSign {n : ℕ} {R : Type*} [Ring R] (x : Fin n → R) : Fin n → R :=
-  fun i ↦ (-1 : R) ^ i.1 * x i
+  fun i ↦ (-1 : R) ^ i.val * x i
 
 theorem altSign_def {n : ℕ} {R : Type*} [Ring R] (x : Fin n → R) :
-    altSign x = fun i ↦ (-1 : R) ^ i.1 * x i := rfl
+    altSign x = fun i ↦ (-1 : R) ^ i.val * x i := rfl
 
 @[simp, grind =]
 theorem altSign_apply {n : ℕ} {R : Type*} [Ring R] (x : Fin n → R) (i : Fin n) :
-    altSign x i = (-1 : R) ^ i.1 * x i := rfl
+    altSign x i = (-1 : R) ^ i.val * x i := rfl
 
 @[simp, grind =]
 theorem altSign_altSign {n : ℕ} {R : Type*} [Ring R] (x : Fin n → R) :
@@ -159,13 +166,13 @@ theorem weakSignChanges_eq_sub_one_of_isAlternatingVec {n : ℕ} {R : Type*} [Ri
 theorem firstNonzeroSign_eq_sign_of_lt {n : ℕ} {R : Type*} [Zero R] [LinearOrder R]
     {x : Fin n → R} {i₀ : Fin n} (hi₀ : x i₀ ≠ 0) (hmin : ∀ i < i₀, x i = 0) :
     firstNonzeroSign x = SignType.sign (x i₀) := by
-  have htake : List.firstSign ((List.ofFn x).take i₀.1) = 0 := by
+  have htake : List.firstSign ((List.ofFn x).take i₀.val) = 0 := by
     rw [List.firstSign_eq_zero_iff]; intro a ha
     obtain ⟨j, hj, rfl⟩ := List.mem_iff_getElem.mp ha
     simp only [List.length_take, List.length_ofFn, lt_min_iff] at hj
     rw [List.getElem_take, List.getElem_ofFn]
-    exact hmin ⟨j, Nat.lt_trans hj.1 i₀.2⟩ hj.1
-  rw [firstNonzeroSign_def, ← List.take_append_drop i₀.1 (List.ofFn x),
+    exact hmin ⟨j, Nat.lt_trans hj.1 i₀.isLt⟩ hj.1
+  rw [firstNonzeroSign_def, ← List.take_append_drop i₀.val (List.ofFn x),
     List.drop_eq_getElem_cons (by simp), List.getElem_ofFn, Fin.eta, List.firstSign_append,
     ite_eq_left htake, List.firstSign_cons_of_ne_zero _ hi₀]
 
@@ -189,7 +196,7 @@ theorem lastNonzeroSign_eq_sign_last_of_ne_zero {n : ℕ} {R : Type*} [Zero R] [
     (hn : 0 < n) {x : Fin n → R} (hlast : x ⟨n - 1, Nat.sub_lt hn Nat.one_pos⟩ ≠ 0) :
     lastNonzeroSign x = SignType.sign (x ⟨n - 1, Nat.sub_lt hn Nat.one_pos⟩) :=
   lastNonzeroSign_eq_sign_of_lt hlast fun i hi ↦ by
-    exfalso; have := i.2; change n - 1 < i.1 at hi; omega
+    exfalso; have := i.isLt; change n - 1 < i.val at hi; omega
 
 /-- When weak and strong sign variations agree on a nonzero vector, `firstNonzeroSign` equals
 `firstStrongSign`. -/
@@ -218,36 +225,36 @@ section PinkusDuality
 private lemma weakSignChanges_unitsInt_add_alt :
     ∀ (n : ℕ), 0 < n → ∀ (s : Fin n → ℤˣ),
       weakSignChanges (fun i ↦ (s i : ℤ)) +
-        weakSignChanges (fun i ↦ (((-1 : ℤˣ) ^ i.1 * s i : ℤˣ) : ℤ)) = n - 1
+        weakSignChanges (fun i ↦ (((-1 : ℤˣ) ^ i.val * s i : ℤˣ) : ℤ)) = n - 1
   | 0, hn, _ => absurd hn (lt_irrefl 0)
   | 1, _, s => by
     have h1 := weakSignChanges_le_sub_one (fun i : Fin 1 ↦ (s i : ℤ))
     have h2 := weakSignChanges_le_sub_one
-      (fun i : Fin 1 ↦ (((-1 : ℤˣ) ^ i.1 * s i : ℤˣ) : ℤ))
+      (fun i : Fin 1 ↦ (((-1 : ℤˣ) ^ i.val * s i : ℤˣ) : ℤ))
     omega
   | m + 2, _, s => by
     have ih := weakSignChanges_unitsInt_add_alt (m + 1) (Nat.succ_pos m) (s ∘ Fin.succ)
     have htail :
-        (fun i : Fin (m + 1) ↦ (((-1 : ℤˣ) ^ i.succ.1 * s i.succ : ℤˣ) : ℤ)) =
-          -(fun i : Fin (m + 1) ↦ (((-1 : ℤˣ) ^ i.1 * (s ∘ Fin.succ) i : ℤˣ) : ℤ)) := by
+        (fun i : Fin (m + 1) ↦ (((-1 : ℤˣ) ^ i.succ.val * s i.succ : ℤˣ) : ℤ)) =
+          -(fun i : Fin (m + 1) ↦ (((-1 : ℤˣ) ^ i.val * (s ∘ Fin.succ) i : ℤˣ) : ℤ)) := by
       ext i; simp only [Pi.neg_apply, Fin.val_succ, pow_succ, Units.val_mul, Units.val_neg,
         Units.val_one, Function.comp_apply]; ring
     have hs_tail : weakSignChanges (fun i : Fin (m + 1) ↦ (s i.succ : ℤ)) =
         weakSignChanges (fun i : Fin (m + 1) ↦ ((s ∘ Fin.succ) i : ℤ)) := rfl
     have halt_tail :
-        weakSignChanges (fun i : Fin (m + 1) ↦ (((-1 : ℤˣ) ^ i.succ.1 * s i.succ : ℤˣ) : ℤ)) =
+        weakSignChanges (fun i : Fin (m + 1) ↦ (((-1 : ℤˣ) ^ i.succ.val * s i.succ : ℤˣ) : ℤ)) =
           weakSignChanges
-            (fun i : Fin (m + 1) ↦ (((-1 : ℤˣ) ^ i.1 * (s ∘ Fin.succ) i : ℤˣ) : ℤ)) := by
+            (fun i : Fin (m + 1) ↦ (((-1 : ℤˣ) ^ i.val * (s ∘ Fin.succ) i : ℤˣ) : ℤ)) := by
       rw [htail, weakSignChanges_neg]
     have hs1_ne : (s (Fin.succ 0) : ℤ) ≠ 0 := Units.ne_zero _
-    have ha1_ne : (((-1 : ℤˣ) ^ (Fin.succ 0 : Fin (m + 2)).1 * s (Fin.succ 0) : ℤˣ) : ℤ) ≠ 0 :=
+    have ha1_ne : (((-1 : ℤˣ) ^ (Fin.succ 0 : Fin (m + 2)).val * s (Fin.succ 0) : ℤˣ) : ℤ) ≠ 0 :=
       Units.ne_zero _
     have hf1 : List.firstSign (List.ofFn fun i : Fin (m + 1) ↦ (s i.succ : ℤ)) =
         SignType.sign (s 1 : ℤ) := by
       rw [List.ofFn_succ, List.firstSign_cons_of_ne_zero _ hs1_ne]; rfl
     have hf2 : List.firstSign
-        (List.ofFn fun i : Fin (m + 1) ↦ (((-1 : ℤˣ) ^ i.succ.1 * s i.succ : ℤˣ) : ℤ)) =
-        SignType.sign (((-1 : ℤˣ) ^ (1 : Fin (m + 2)).1 * s 1 : ℤˣ) : ℤ) := by
+        (List.ofFn fun i : Fin (m + 1) ↦ (((-1 : ℤˣ) ^ i.succ.val * s i.succ : ℤˣ) : ℤ)) =
+        SignType.sign (((-1 : ℤˣ) ^ (1 : Fin (m + 2)).val * s 1 : ℤˣ) : ℤ) := by
       rw [List.ofFn_succ, List.firstSign_cons_of_ne_zero _ ha1_ne]; rfl
     have hsplit1 : weakSignChanges (fun i : Fin (m + 2) ↦ (s i : ℤ)) =
         (if SignType.sign (s 0 : ℤ) * SignType.sign (s 1 : ℤ) = -1 then 1 else 0) +
@@ -255,18 +262,18 @@ private lemma weakSignChanges_unitsInt_add_alt :
       rw [weakSignChanges_def, List.ofFn_succ, List.signVariations_cons, hf1,
         ← weakSignChanges_def, hs_tail]
     have hsplit2 :
-        weakSignChanges (fun i : Fin (m + 2) ↦ (((-1 : ℤˣ) ^ i.1 * s i : ℤˣ) : ℤ)) =
-          (if SignType.sign (((-1 : ℤˣ) ^ (0 : Fin (m + 2)).1 * s 0 : ℤˣ) : ℤ) *
-              SignType.sign (((-1 : ℤˣ) ^ (1 : Fin (m + 2)).1 * s 1 : ℤˣ) : ℤ) = -1
+        weakSignChanges (fun i : Fin (m + 2) ↦ (((-1 : ℤˣ) ^ i.val * s i : ℤˣ) : ℤ)) =
+          (if SignType.sign (((-1 : ℤˣ) ^ (0 : Fin (m + 2)).val * s 0 : ℤˣ) : ℤ) *
+              SignType.sign (((-1 : ℤˣ) ^ (1 : Fin (m + 2)).val * s 1 : ℤˣ) : ℤ) = -1
             then 1 else 0) +
             weakSignChanges
-              (fun i : Fin (m + 1) ↦ (((-1 : ℤˣ) ^ i.1 * (s ∘ Fin.succ) i : ℤˣ) : ℤ)) := by
+              (fun i : Fin (m + 1) ↦ (((-1 : ℤˣ) ^ i.val * (s ∘ Fin.succ) i : ℤˣ) : ℤ)) := by
       rw [weakSignChanges_def, List.ofFn_succ, List.signVariations_cons, hf2,
         ← weakSignChanges_def, halt_tail]
     have hsum1 :
         (if SignType.sign (s 0 : ℤ) * SignType.sign (s 1 : ℤ) = -1 then 1 else 0) +
-          (if SignType.sign (((-1 : ℤˣ) ^ (0 : Fin (m + 2)).1 * s 0 : ℤˣ) : ℤ) *
-              SignType.sign (((-1 : ℤˣ) ^ (1 : Fin (m + 2)).1 * s 1 : ℤˣ) : ℤ) = -1
+          (if SignType.sign (((-1 : ℤˣ) ^ (0 : Fin (m + 2)).val * s 0 : ℤˣ) : ℤ) *
+              SignType.sign (((-1 : ℤˣ) ^ (1 : Fin (m + 2)).val * s 1 : ℤˣ) : ℤ) = -1
             then 1 else 0) = 1 := by
       rcases Int.units_eq_one_or (s 0) with h0 | h0 <;>
         rcases Int.units_eq_one_or (s 1) with h1 | h1 <;>
@@ -297,12 +304,12 @@ private lemma weakSignChanges_altSign_le_of_isSignCompletion {n : ℕ} {R : Type
     [LinearOrder R] [IsStrictOrderedRing R] {x : Fin n → R} {s : Fin n → ℤˣ}
     (hs : IsSignCompletion x s) :
     weakSignChanges (altSign x) ≤
-      weakSignChanges (fun i ↦ (((-1 : ℤˣ) ^ i.1 * s i : ℤˣ) : ℤ)) := by
+      weakSignChanges (fun i ↦ (((-1 : ℤˣ) ^ i.val * s i : ℤˣ) : ℤ)) := by
   by_cases hax : altSign x = 0
   · rw [hax, weakSignChanges_zero]; exact Nat.zero_le _
   · obtain ⟨idx, θ, hidx, hpos⟩ :=
       (le_weakSignChanges_iff_exists_strictMono hax (weakSignChanges (altSign x))).mp le_rfl
-    have hs_ne : (fun i : Fin n ↦ (((-1 : ℤˣ) ^ i.1 * s i : ℤˣ) : ℤ)) ≠ 0 := fun h0 ↦ by
+    have hs_ne : (fun i : Fin n ↦ (((-1 : ℤˣ) ^ i.val * s i : ℤˣ) : ℤ)) ≠ 0 := fun h0 ↦ by
       have hp := hpos 0; have hi := congrFun h0 (idx 0); exact Units.ne_zero _ hi
     refine (le_weakSignChanges_iff_exists_strictMono hs_ne _).mpr ⟨idx, θ, hidx, fun j ↦ ?_⟩
     have hj := hpos j
@@ -310,7 +317,7 @@ private lemma weakSignChanges_altSign_le_of_isSignCompletion {n : ℕ} {R : Type
       simp [altSign_apply, h0] at hj
     have hcomp : SignType.sign (x (idx j)) = SignType.sign (s (idx j) : ℤ) := hs (idx j) hx_ne
     have hsign_alt :
-        SignType.sign ((θ : R) * (-1 : R) ^ j.1 * altSign x (idx j)) = 1 := sign_pos hj
+        SignType.sign ((θ : R) * (-1 : R) ^ j.val * altSign x (idx j)) = 1 := sign_pos hj
     rw [altSign_apply, sign_mul, sign_mul, sign_mul, sign_intCast, sign_pow, sign_pow,
       Left.sign_neg, sign_one, hcomp] at hsign_alt
     rw [← sign_eq_one_iff, sign_mul, sign_mul, sign_intCast, sign_pow, Left.sign_neg, sign_one,
@@ -336,46 +343,48 @@ theorem strongSignChanges_add_weakSignChanges_altSign {n : ℕ} {R : Type*} [Rin
     let w := weakSignChanges (altSign x)
     obtain ⟨σ, s, _, hs_mono, hs0, hslast, hs_sign, _⟩ := exists_signBlockPartition hax
     let blkSet : Fin n → Finset (Fin (w + 1)) :=
-      fun k ↦ Finset.univ.filter fun b : Fin (w + 1) ↦ s b.castSucc ≤ k.1
+      fun k ↦ Finset.univ.filter fun b : Fin (w + 1) ↦ s b.castSucc ≤ k.val
     have hblk_ne (k : Fin n) : (blkSet k).Nonempty :=
       ⟨0, Finset.mem_filter.mpr
         ⟨Finset.mem_univ _, by rw [Fin.castSucc_zero, hs0]; exact Nat.zero_le _⟩⟩
     let b₀ : Fin n → Fin (w + 1) := fun k ↦ (blkSet k).max' (hblk_ne k)
-    have hs_le (k : Fin n) : s (b₀ k).castSucc ≤ k.1 :=
+    have hs_le (k : Fin n) : s (b₀ k).castSucc ≤ k.val :=
       (Finset.mem_filter.mp (Finset.max'_mem (blkSet k) (hblk_ne k))).2
-    have hs_lt (k : Fin n) : k.1 < s (b₀ k).succ := by
+    have hs_lt (k : Fin n) : k.val < s (b₀ k).succ := by
       by_contra hge_k; push Not at hge_k
       by_cases hlast : b₀ k = Fin.last w
       · have h1 : s (b₀ k).succ = n := by
           rw [hlast]; simpa [Fin.succ_last] using hslast
-        have hk2 := k.2; omega
-      · have hb_lt : (b₀ k).1 < w := lt_of_le_of_ne (Fin.is_le (b₀ k)) (fun h ↦
+        have hk2 := k.isLt; omega
+      · have hb_lt : (b₀ k).val < w := lt_of_le_of_ne (Fin.is_le (b₀ k)) (fun h ↦
           hlast (Fin.ext h))
-        let b' : Fin (w + 1) := ⟨(b₀ k).1 + 1, by omega⟩
+        let b' : Fin (w + 1) := ⟨(b₀ k).val + 1, by omega⟩
         have hb'_mem : b' ∈ blkSet k := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hge_k⟩
         have hb'_le : b' ≤ b₀ k := Finset.le_max' (blkSet k) b' hb'_mem
-        change (b₀ k).1 + 1 ≤ (b₀ k).1 at hb'_le; omega
+        change (b₀ k).val + 1 ≤ (b₀ k).val at hb'_le; omega
     have hb₀_mono : Monotone b₀ := fun k₁ k₂ hk ↦
       Finset.le_max' (blkSet k₂) (b₀ k₁)
         (Finset.mem_filter.mpr ⟨Finset.mem_univ _, (hs_le k₁).trans hk⟩)
-    let t : Fin n → ℤˣ := fun k ↦ σ * (-1 : ℤˣ) ^ (b₀ k).1 * (-1 : ℤˣ) ^ k.1
+    let t : Fin n → ℤˣ := fun k ↦ σ * (-1 : ℤˣ) ^ (b₀ k).val * (-1 : ℤˣ) ^ k.val
     have ht_comp : IsSignCompletion x t := isSignCompletion_of_unitsInt_pos fun k hk ↦ by
       have hnonneg := hs_sign (b₀ k) k (hs_le k) (hs_lt k)
-      have heq : ((σ : ℤ) : R) * (-1 : R) ^ (b₀ k).1 * altSign x k = ((t k : ℤ) : R) * x k := by
+      have heq :
+          ((σ : ℤ) : R) * (-1 : R) ^ (b₀ k).val * altSign x k = ((t k : ℤ) : R) * x k := by
         simp only [t, altSign_apply, Units.val_mul, Units.val_pow_eq_pow_val, Units.val_neg,
           Units.val_one, Int.cast_mul, Int.cast_pow, Int.cast_neg, Int.cast_one, mul_assoc]
       rw [heq] at hnonneg
       exact lt_of_le_of_ne hnonneg (mul_ne_zero (by exact_mod_cast Units.ne_zero (t k)) hk).symm
-    have halt_t : ∀ k : Fin n, (((-1 : ℤˣ) ^ k.1 * t k : ℤˣ) : ℤ) =
-        ((σ * (-1 : ℤˣ) ^ (b₀ k).1 : ℤˣ) : ℤ) := by
+    have halt_t : ∀ k : Fin n, (((-1 : ℤˣ) ^ k.val * t k : ℤˣ) : ℤ) =
+        ((σ * (-1 : ℤˣ) ^ (b₀ k).val : ℤˣ) : ℤ) := by
       intro k; simp only [t]
-      have hsq : (-1 : ℤˣ) ^ k.1 * (-1 : ℤˣ) ^ k.1 = 1 := by
+      have hsq : (-1 : ℤˣ) ^ k.val * (-1 : ℤˣ) ^ k.val = 1 := by
         rw [← pow_add, ← two_mul, pow_mul, neg_one_sq, one_pow]
       congr 1
-      rw [mul_comm ((-1 : ℤˣ) ^ k.1), mul_assoc, hsq, mul_one]
-    have hw_le : weakSignChanges (fun k : Fin n ↦ (((-1 : ℤˣ) ^ k.1 * t k : ℤˣ) : ℤ)) ≤ w := by
+      rw [mul_comm ((-1 : ℤˣ) ^ k.val), mul_assoc, hsq, mul_one]
+    have hw_le :
+        weakSignChanges (fun k : Fin n ↦ (((-1 : ℤˣ) ^ k.val * t k : ℤˣ) : ℤ)) ≤ w := by
       by_contra hgt; push Not at hgt
-      have hu_ne : (fun k : Fin n ↦ (((-1 : ℤˣ) ^ k.1 * t k : ℤˣ) : ℤ)) ≠ 0 := fun h0 ↦
+      have hu_ne : (fun k : Fin n ↦ (((-1 : ℤˣ) ^ k.val * t k : ℤˣ) : ℤ)) ≠ 0 := fun h0 ↦
         Units.ne_zero _ (congrFun h0 ⟨0, hn⟩)
       obtain ⟨idx, θ, hidx, hpos⟩ :=
         (le_weakSignChanges_iff_exists_strictMono hu_ne (w + 1)).mp hgt
@@ -383,23 +392,25 @@ theorem strongSignChanges_add_weakSignChanges_altSign {n : ℕ} {R : Type*} [Rin
         refine lt_of_le_of_ne (hb₀_mono (hidx (Fin.castSucc_lt_succ (i := j))).le) fun heq ↦ ?_
         have hj1 := hpos j.castSucc; have hj2 := hpos j.succ
         simp only [halt_t] at hj1 hj2
-        change 0 < (θ : ℤ) * (-1 : ℤ) ^ j.1 * ((σ * (-1 : ℤˣ) ^ (b₀ (idx j.castSucc)).1 : ℤˣ) : ℤ)
+        change 0 < (θ : ℤ) * (-1 : ℤ) ^ j.val *
+            ((σ * (-1 : ℤˣ) ^ (b₀ (idx j.castSucc)).val : ℤˣ) : ℤ)
           at hj1
-        change 0 < (θ : ℤ) * (-1 : ℤ) ^ (j.1 + 1) * ((σ * (-1 : ℤˣ) ^ (b₀ (idx j.succ)).1 : ℤˣ) : ℤ)
+        change 0 < (θ : ℤ) * (-1 : ℤ) ^ (j.val + 1) *
+            ((σ * (-1 : ℤˣ) ^ (b₀ (idx j.succ)).val : ℤˣ) : ℤ)
           at hj2
         dsimp only [Function.comp_apply] at heq
         rw [← heq] at hj2
         have hmul := mul_pos hj1 hj2
         have hneg :
-            ((θ : ℤ) * (-1 : ℤ) ^ j.1 *
-                ((σ * (-1 : ℤˣ) ^ (b₀ (idx j.castSucc)).1 : ℤˣ) : ℤ)) *
-              ((θ : ℤ) * (-1 : ℤ) ^ (j.1 + 1) *
-                ((σ * (-1 : ℤˣ) ^ (b₀ (idx j.castSucc)).1 : ℤˣ) : ℤ)) =
-            -(((θ : ℤ) * ((σ * (-1 : ℤˣ) ^ (b₀ (idx j.castSucc)).1 : ℤˣ) : ℤ)) ^ 2 *
-              ((-1 : ℤ) ^ j.1) ^ 2) := by rw [pow_succ]; ring
+            ((θ : ℤ) * (-1 : ℤ) ^ j.val *
+                ((σ * (-1 : ℤˣ) ^ (b₀ (idx j.castSucc)).val : ℤˣ) : ℤ)) *
+              ((θ : ℤ) * (-1 : ℤ) ^ (j.val + 1) *
+                ((σ * (-1 : ℤˣ) ^ (b₀ (idx j.castSucc)).val : ℤˣ) : ℤ)) =
+            -(((θ : ℤ) * ((σ * (-1 : ℤˣ) ^ (b₀ (idx j.castSucc)).val : ℤˣ) : ℤ)) ^ 2 *
+              ((-1 : ℤ) ^ j.val) ^ 2) := by rw [pow_succ]; ring
         rw [hneg] at hmul
-        nlinarith [sq_nonneg (((θ : ℤ) * ((σ * (-1 : ℤˣ) ^ (b₀ (idx j.castSucc)).1 : ℤˣ) : ℤ))),
-          sq_nonneg ((-1 : ℤ) ^ j.1)]
+        nlinarith [sq_nonneg ((θ : ℤ) * ((σ * (-1 : ℤˣ) ^ (b₀ (idx j.castSucc)).val : ℤˣ) : ℤ)),
+          sq_nonneg ((-1 : ℤ) ^ j.val)]
       have hcard := Fintype.card_le_of_injective _ hstrict.injective
       simp only [Fintype.card_fin] at hcard; omega
     have hsum_t := weakSignChanges_unitsInt_add_alt n hn t
@@ -413,7 +424,7 @@ theorem strongSignChanges_single {n : ℕ} {R : Type*} [Ring R] [LinearOrder R]
     strongSignChanges (Pi.single j (1 : R)) = n - 1 := by
   have hne : (Pi.single j (1 : R) : Fin n → R) ≠ 0 := fun h0 ↦
     one_ne_zero (by simpa using congrFun h0 j : (1 : R) = 0)
-  have halt : altSign (Pi.single j (1 : R)) = (-1 : R) ^ j.1 • Pi.single j (1 : R) := by
+  have halt : altSign (Pi.single j (1 : R)) = (-1 : R) ^ j.val • Pi.single j (1 : R) := by
     ext i; by_cases hij : i = j
     · subst hij; simp [altSign_apply]
     · simp [altSign_apply, hij]
@@ -454,14 +465,15 @@ private lemma gaussKernel_mul_tpOfOrder {m n k : ℕ} {A : Matrix (Fin m) (Fin n
   rw [det_submatrix_mul_eq_sum_powersetCard (gaussKernel m t * A) (gaussKernel n t) rows cols,
     Finset.sum_congr rfl fun s _ ↦ by
       rw [det_submatrix_mul_eq_sum_powersetCard (gaussKernel m t) A rows
-        (s.1.orderEmbOfFin s.2), Finset.sum_mul]]
+        (s.val.orderEmbOfFin s.property), Finset.sum_mul]]
   have hnn : ∀ (s : {s : Finset (Fin n) // s.card = j}) (u : {u : Finset (Fin m) // u.card = j}),
-      0 ≤ ((gaussKernel m t).submatrix rows (u.1.orderEmbOfFin u.2)).det *
-        (A.submatrix (u.1.orderEmbOfFin u.2) (s.1.orderEmbOfFin s.2)).det *
-        ((gaussKernel n t).submatrix (s.1.orderEmbOfFin s.2) cols).det := fun s u ↦
-    mul_nonneg (mul_nonneg (hGm hrows (u.1.orderEmbOfFin u.2).strictMono).le
-      (hA hjk (u.1.orderEmbOfFin u.2).strictMono (s.1.orderEmbOfFin s.2).strictMono))
-      (hGn (s.1.orderEmbOfFin s.2).strictMono hcols).le
+      0 ≤ ((gaussKernel m t).submatrix rows (u.val.orderEmbOfFin u.property)).det *
+        (A.submatrix (u.val.orderEmbOfFin u.property) (s.val.orderEmbOfFin s.property)).det *
+        ((gaussKernel n t).submatrix (s.val.orderEmbOfFin s.property) cols).det := fun s u ↦
+    mul_nonneg (mul_nonneg (hGm hrows (u.val.orderEmbOfFin u.property).strictMono).le
+      (hA hjk (u.val.orderEmbOfFin u.property).strictMono
+        (s.val.orderEmbOfFin s.property).strictMono))
+      (hGn (s.val.orderEmbOfFin s.property).strictMono hcols).le
   let u₀' : {u : Finset (Fin m) // u.card = j} :=
     ⟨Finset.univ.image u₀, by rw [Finset.card_image_of_injective _ hu₀.injective]; simp⟩
   let s₀' : {s : Finset (Fin n) // s.card = j} :=
@@ -529,14 +541,14 @@ theorem exists_tendsto_isTotallyPositiveOfOrder {m n k : ℕ} {A : Matrix (Fin m
 theorem isClosed_isTotallyNonnegOfOrder (m n k : ℕ) :
     IsClosed {A : Matrix (Fin m) (Fin n) ℝ | A.IsTotallyNonnegOfOrder k} := by
   rw [show {A : Matrix (Fin m) (Fin n) ℝ | A.IsTotallyNonnegOfOrder k} =
-      ⋂ (j : {j : ℕ // j ≤ k}) (r : {r : Fin j.1 → Fin m // StrictMono r})
-        (c : {c : Fin j.1 → Fin n // StrictMono c}),
-        (fun A : Matrix (Fin m) (Fin n) ℝ ↦ (A.submatrix r.1 c.1).det) ⁻¹' Set.Ici 0 from by
+      ⋂ (j : {j : ℕ // j ≤ k}) (r : {r : Fin j.val → Fin m // StrictMono r})
+        (c : {c : Fin j.val → Fin n // StrictMono c}),
+        (fun A : Matrix (Fin m) (Fin n) ℝ ↦ (A.submatrix r.val c.val).det) ⁻¹' Set.Ici 0 from by
     ext A; simp only [Set.mem_ofPred_eq, isTotallyNonnegOfOrder_def, Set.mem_iInter,
       Set.mem_preimage, Set.mem_Ici, Subtype.forall]
     exact ⟨fun h j hj r hr c hc ↦ h hj hr hc, fun h j hj r c hr hc ↦ h j hj r hr c hc⟩]
   exact isClosed_iInter fun _ ↦ isClosed_iInter fun r ↦ isClosed_iInter fun c ↦
-    isClosed_Ici.preimage (Continuous.matrix_det (continuous_id.matrix_submatrix r.1 c.1))
+    isClosed_Ici.preimage (Continuous.matrix_det (continuous_id.matrix_submatrix r.val c.val))
 
 /-- The closure of the set of real `m × n` matrices totally positive of order `k` equals the set of
 matrices totally nonnegative of order `k`. -/
@@ -552,11 +564,11 @@ theorem closure_isTotallyPositiveOfOrder (m n k : ℕ) :
 order `k` form a dense subset of all matrices totally nonnegative of order `k`. -/
 theorem dense_isTotallyPositiveOfOrder (m n k : ℕ) :
     Dense {B : {A : Matrix (Fin m) (Fin n) ℝ | A.IsTotallyNonnegOfOrder k} |
-      B.1.IsTotallyPositiveOfOrder k} := by
+      B.val.IsTotallyPositiveOfOrder k} := by
   rw [dense_iff_closure_eq]; ext ⟨A, hA⟩; simp only [Set.mem_univ, iff_true]
   rw [Topology.IsInducing.subtypeVal.closure_eq_preimage_closure_image, Set.mem_preimage,
     show Subtype.val '' {B : {A : Matrix (Fin m) (Fin n) ℝ | A.IsTotallyNonnegOfOrder k} |
-        B.1.IsTotallyPositiveOfOrder k} =
+        B.val.IsTotallyPositiveOfOrder k} =
       {B : Matrix (Fin m) (Fin n) ℝ | B.IsTotallyPositiveOfOrder k} from by
       ext B; simp only [Set.mem_image, Set.mem_ofPred_eq, Subtype.exists, exists_and_right,
         exists_eq_right]; exact ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨h.isTotallyNonnegOfOrder, h⟩⟩,
@@ -810,7 +822,7 @@ theorem exists_mulVec_eq_isTotallyPositive_altVec {m n : ℕ} {A : Matrix (Fin m
   let k := weakSignChanges x
   obtain ⟨σ, s, hσ, hs_mono, hs0, hslast, hs_sign, hs_nz⟩ := exists_signBlockPartition hx
   let S : Fin (k + 1) → Finset (Fin n) := fun b ↦
-    Finset.univ.filter fun j : Fin n ↦ s b.castSucc ≤ j.1 ∧ j.1 < s b.succ ∧ x j ≠ 0
+    Finset.univ.filter fun j : Fin n ↦ s b.castSucc ≤ j.val ∧ j.val < s b.succ ∧ x j ≠ 0
   have hne : ∀ b : Fin (k + 1), (S b).Nonempty := fun b ↦ by
     obtain ⟨j, hj1, hj2, hjnz⟩ := hs_nz b
     exact ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hj1, hj2, hjnz⟩⟩
@@ -819,9 +831,9 @@ theorem exists_mulVec_eq_isTotallyPositive_altVec {m n : ℕ} {A : Matrix (Fin m
     have h1 := (Finset.mem_filter.mp hj₁).2.2.1
     have h2 := (Finset.mem_filter.mp hj₂).2.1
     have hs_le : s b₁.succ ≤ s b₂.castSucc :=
-      hs_mono.monotone (show b₁.1 + 1 ≤ b₂.1 from hb)
-    change j₁.1 < j₂.1; omega
-  have hpos : ∀ (b : Fin (k + 1)) (j : Fin n), j ∈ S b → 0 < (σ : ℝ) * (-1 : ℝ) ^ b.1 * x j :=
+      hs_mono.monotone (show b₁.val + 1 ≤ b₂.val from hb)
+    change j₁.val < j₂.val; omega
+  have hpos : ∀ (b : Fin (k + 1)) (j : Fin n), j ∈ S b → 0 < (σ : ℝ) * (-1 : ℝ) ^ b.val * x j :=
     fun b j hj ↦ by
       obtain ⟨_, hj1, hj2, hjnz⟩ := Finset.mem_filter.mp hj
       exact lt_of_le_of_ne (hs_sign b j hj1 hj2)
@@ -830,23 +842,23 @@ theorem exists_mulVec_eq_isTotallyPositive_altVec {m n : ℕ} {A : Matrix (Fin m
   have hcov : ∀ j : Fin n, x j ≠ 0 → ∃ b : Fin (k + 1), j ∈ S b := by
     intro j hj
     let blkSet : Finset (Fin (k + 1)) :=
-      Finset.univ.filter fun b : Fin (k + 1) ↦ s b.castSucc ≤ j.1
+      Finset.univ.filter fun b : Fin (k + 1) ↦ s b.castSucc ≤ j.val
     have hblk_ne : blkSet.Nonempty :=
       ⟨0, Finset.mem_filter.mpr
         ⟨Finset.mem_univ _, by rw [Fin.castSucc_zero, hs0]; exact Nat.zero_le _⟩⟩
     let b₀ : Fin (k + 1) := blkSet.max' hblk_ne
-    have hle : s b₀.castSucc ≤ j.1 :=
+    have hle : s b₀.castSucc ≤ j.val :=
       (Finset.mem_filter.mp (Finset.max'_mem blkSet hblk_ne)).2
-    have hlt : j.1 < s b₀.succ := by
+    have hlt : j.val < s b₀.succ := by
       by_contra hge; push Not at hge
       by_cases hlast : b₀ = Fin.last k
       · have h1 : s b₀.succ = n := by rw [hlast]; simpa [Fin.succ_last] using hslast
-        have hj2 := j.2; omega
-      · have hb_lt : b₀.1 < k := lt_of_le_of_ne (Fin.is_le b₀) (fun h ↦ hlast (Fin.ext h))
-        let b' : Fin (k + 1) := ⟨b₀.1 + 1, by omega⟩
+        have hj2 := j.isLt; omega
+      · have hb_lt : b₀.val < k := lt_of_le_of_ne (Fin.is_le b₀) (fun h ↦ hlast (Fin.ext h))
+        let b' : Fin (k + 1) := ⟨b₀.val + 1, by omega⟩
         have hb'_le : b' ≤ b₀ := Finset.le_max' blkSet b'
           (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hge⟩)
-        change b₀.1 + 1 ≤ b₀.1 at hb'_le; omega
+        change b₀.val + 1 ≤ b₀.val at hb'_le; omega
     exact ⟨b₀, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hle, hlt, hj⟩⟩
   have hdisj : Set.PairwiseDisjoint (Finset.univ : Finset (Fin (k + 1))) S := fun t₁ _ t₂ _ hne ↦
     Finset.disjoint_left.mpr fun j hj₁ hj₂ ↦ (lt_or_gt_of_ne hne).elim
@@ -886,36 +898,18 @@ theorem exists_mulVec_eq_isTotallyPositive_altVec {m n : ℕ} {A : Matrix (Fin m
     simp only [mulVec, dotProduct, Pi.smul_apply, smul_eq_mul, B, Matrix.of_apply,
       altVec_apply, Finset.mul_sum, Finset.sum_mul]
     rw [Finset.sum_congr rfl fun t _ ↦ Finset.sum_congr rfl fun j hj ↦ by
-        have habs : |x j| = (σ : ℝ) * (-1 : ℝ) ^ t.1 * x j := by
+        have habs : |x j| = (σ : ℝ) * (-1 : ℝ) ^ t.val * x j := by
           rw [← abs_of_pos (hpos t j hj), abs_mul, abs_mul, abs_pow, abs_neg, abs_one, one_pow,
             mul_one, show |(σ : ℝ)| = 1 by rcases Int.units_eq_one_or σ with rfl | rfl <;> norm_num,
             one_mul]
-        rw [habs, show (σ : ℝ) * ((σ : ℝ) * (-1 : ℝ) ^ t.1 * x j * A i j * (-1 : ℝ) ^ t.1) =
-          ((σ : ℝ) * (σ : ℝ)) * ((-1 : ℝ) ^ t.1 * (-1 : ℝ) ^ t.1) * (A i j * x j) by ring,
+        rw [habs, show (σ : ℝ) * ((σ : ℝ) * (-1 : ℝ) ^ t.val * x j * A i j * (-1 : ℝ) ^ t.val) =
+          ((σ : ℝ) * (σ : ℝ)) * ((-1 : ℝ) ^ t.val * (-1 : ℝ) ^ t.val) * (A i j * x j) by ring,
           hσ_sq, neg_one_pow_mul_self_ring, one_mul, one_mul],
       ← Finset.sum_biUnion hdisj]
     exact (Finset.sum_subset (Finset.subset_univ _) fun j _ hj ↦ by
       have hx0 : x j = 0 := by_contra fun hxj ↦ let ⟨t, ht⟩ := hcov j hxj
         hj (Finset.mem_biUnion.mpr ⟨t, Finset.mem_univ t, ht⟩)
       rw [hx0, mul_zero]).symm
-
-private lemma det_eq_zero_of_mulVec_eq_zero {n : ℕ} {M : Matrix (Fin n) (Fin n) ℝ}
-    {v : Fin n → ℝ} (hv : v ≠ 0) (hMv : M *ᵥ v = 0) : M.det = 0 := by
-  have h1 : M.det • v = 0 := by
-    have := congrArg (M.adjugate *ᵥ ·) hMv
-    rwa [mulVec_mulVec, adjugate_mul, smul_mulVec, one_mulVec, mulVec_zero] at this
-  exact (smul_eq_zero.mp h1).resolve_right hv
-
-private lemma det_updateCol_zero_mulVec {k : ℕ} (N : Matrix (Fin (k + 1)) (Fin (k + 1)) ℝ)
-    (v : Fin (k + 1) → ℝ) : (N.updateCol 0 (N *ᵥ v)).det = v 0 * N.det := by
-  have htr : (N.updateCol 0 (N *ᵥ v))ᵀ = Nᵀ.updateRow 0 (∑ j : Fin (k + 1), v j • Nᵀ j) := by
-    ext i j; by_cases hi : i = 0
-    · subst hi; simp [mulVec, dotProduct, Finset.sum_apply, mul_comm]
-    · simp [hi]
-  rw [← det_transpose, htr, det_updateRow_sum, smul_eq_mul, det_transpose]
-
-private lemma altVec_ne_zero (k : ℕ) : (altVec (k + 1) : Fin (k + 1) → ℝ) ≠ 0 := fun h0 ↦ by
-  have h := congrFun h0 0; simp [altVec_apply] at h
 
 /-- **Order-bounded strict variation diminishing property**: if `A : Matrix (Fin m) (Fin n) ℝ` is
 totally positive of order `r` and `x ≠ 0` satisfies `weakSignChanges x < r`, then `A` satisfies
@@ -924,96 +918,11 @@ theorem IsTotallyPositiveOfOrder.hasStrictVariationDiminishingAt_of_weakSignChan
     {m n r : ℕ} {A : Matrix (Fin m) (Fin n) ℝ} (hA : A.IsTotallyPositiveOfOrder r)
     {x : Fin n → ℝ} (hx : x ≠ 0) (hlt : weakSignChanges x < r) :
     A.HasStrictVariationDiminishingAt x := by
-  let k := weakSignChanges x
-  obtain ⟨B, hB, hAx⟩ := exists_mulVec_eq_isTotallyPositive_altVec hx
-    (hA.mono (Nat.succ_le_of_lt hlt))
-  let ε : SignType := firstNonzeroSign x
-  have hε_ne_zero : ε ≠ 0 := (firstNonzeroSign_ne_zero_iff x).mpr hx
-  have hε_coe_ne : (ε : ℝ) ≠ 0 := by
-    cases h : ε with
-    | zero => exact absurd h hε_ne_zero
-    | pos => simp
-    | neg => simp
-  let z : Fin m → ℝ := B *ᵥ altVec (k + 1)
-  have hy_eq : A *ᵥ x = (ε : ℝ) • z := hAx
-  have hle_z : strongSignChanges z ≤ k := by
-    by_cases hz : z = 0
-    · rw [hz, strongSignChanges_zero]; by_contra hgt; push Not at hgt
-      let f : Fin (k + 1) → Fin m := Fin.castLE (by omega)
-      have hf : StrictMono f := fun _ _ h ↦ h
-      exact (hB hf strictMono_id).ne' (det_eq_zero_of_mulVec_eq_zero (altVec_ne_zero k)
-        (funext fun a ↦ by have ha : (B *ᵥ altVec (k + 1)) (f a) = 0 := congrFun hz (f a)
-                           simpa [mulVec, dotProduct] using ha))
-    · by_contra hgt; push Not at hgt
-      obtain ⟨idx, η, hidx, hge⟩ :=
-        (le_strongSignChanges_iff_exists_strictMono hz (k + 1)).mp (Nat.succ_le_of_lt hgt)
-      let M : Matrix (Fin (k + 2)) (Fin (k + 2)) ℝ :=
-        Matrix.of fun t c ↦ Fin.cases (z (idx t)) (fun j ↦ B (idx t) j) c
-      let w : Fin (k + 2) → ℝ := Fin.cons (-1 : ℝ) (altVec (k + 1))
-      have hM_det : M.det = 0 := det_eq_zero_of_mulVec_eq_zero (v := w)
-        (fun h0 ↦ by have := congrFun h0 0; norm_num [w] at this)
-        (funext fun t ↦ by change ∑ c : Fin (k + 2), M t c * w c = 0; rw [Fin.sum_univ_succ]
-                           have hz_t : ∑ j : Fin (k + 1), M t j.succ * w j.succ = z (idx t) := rfl
-                           rw [hz_t]; simp [M, w])
-      rw [Matrix.det_succ_column_zero] at hM_det
-      have hsum0 : ∑ t : Fin (k + 2),
-          ((η : ℝ) * (-1 : ℝ) ^ t.1 * z (idx t)) *
-            (B.submatrix (idx ∘ t.succAbove) id).det = 0 := by
-        have hmul := congrArg ((η : ℝ) * ·) hM_det
-        rw [mul_zero, Finset.mul_sum] at hmul; rw [← hmul]
-        refine Finset.sum_congr rfl fun t _ ↦ ?_
-        rw [show M.submatrix t.succAbove Fin.succ = B.submatrix (idx ∘ t.succAbove) id by
-          ext a b; simp [M]]; simp only [M, Matrix.of_apply, Fin.cases_zero]; ring
-      have hall0 := (Finset.sum_eq_zero_iff_of_nonneg fun t _ ↦
-        mul_nonneg (hge t) (hB (hidx.comp t.strictMono_succAbove) strictMono_id).le).mp hsum0
-      have hz_idx0 : ∀ t : Fin (k + 2), z (idx t) = 0 := fun t ↦
-        (mul_eq_zero.mp ((mul_eq_zero.mp (hall0 t (Finset.mem_univ t))).resolve_right
-          (hB (hidx.comp t.strictMono_succAbove) strictMono_id).ne')).resolve_left
-          (mul_ne_zero (by exact_mod_cast Units.ne_zero η)
-            (pow_ne_zero _ (neg_ne_zero.mpr one_ne_zero)))
-      exact (hB (hidx.comp Fin.strictMono_succ) strictMono_id).ne'
-        (det_eq_zero_of_mulVec_eq_zero (altVec_ne_zero k) (funext fun a ↦ by
-          have ha : (B *ᵥ altVec (k + 1)) (idx a.succ) = 0 := hz_idx0 a.succ
-          simpa [mulVec, dotProduct] using ha))
-  refine ⟨by rw [hy_eq, strongSignChanges_smul_of_ne_zero hε_coe_ne]; exact hle_z, fun heq hne ↦ ?_⟩
-  have hz_ne : z ≠ 0 := fun h0 ↦ hne (by simp [hy_eq, h0])
-  have hsz : strongSignChanges z = k := by
-    rwa [hy_eq, strongSignChanges_smul_of_ne_zero hε_coe_ne] at heq
-  obtain ⟨idx, η, hidx, hge⟩ := (le_strongSignChanges_iff_exists_strictMono hz_ne k).mp hsz.ge
-  have hη_eq : SignType.sign (η : ℤ) = firstStrongSign z :=
-    sign_eq_firstStrongSign_of_strongSignChanges_eq hz_ne hsz hidx hge
-  let N : Matrix (Fin (k + 1)) (Fin (k + 1)) ℝ := B.submatrix idx id
-  have hN_det : 0 < N.det := hB hidx strictMono_id
-  have hNv : N *ᵥ altVec (k + 1) = z ∘ idx := funext fun _ ↦ rfl
-  have hexp : (η : ℝ) * N.det = ∑ t : Fin (k + 1),
-      ((η : ℝ) * (-1 : ℝ) ^ t.1 * z (idx t)) *
-        (B.submatrix (idx ∘ t.succAbove) Fin.succ).det := by
-    have hcramer : (N.updateCol 0 (z ∘ idx)).det = N.det := by
-      rw [← hNv, det_updateCol_zero_mulVec]; simp [altVec_apply]
-    rw [← hcramer, Matrix.det_succ_column_zero, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun t _ ↦ ?_
-    rw [show (N.updateCol 0 (z ∘ idx)).submatrix t.succAbove Fin.succ =
-      B.submatrix (idx ∘ t.succAbove) Fin.succ by ext a b; simp [N]]
-    simp only [Matrix.updateCol_self, Function.comp_apply]; ring
-  obtain ⟨t₀, ht₀⟩ : ∃ t₀ : Fin (k + 1), z (idx t₀) ≠ 0 := by_contra fun hall ↦
-    hN_det.ne' (det_eq_zero_of_mulVec_eq_zero (altVec_ne_zero k)
-      (hNv.trans (funext (by push Not at hall; exact hall))))
-  have hηN_pos : 0 < (η : ℝ) * N.det := hexp ▸ Finset.sum_pos'
-    (fun t _ ↦ mul_nonneg (hge t) (hB (hidx.comp t.strictMono_succAbove) Fin.strictMono_succ).le)
-    ⟨t₀, Finset.mem_univ t₀, mul_pos (lt_of_le_of_ne (hge t₀) (mul_ne_zero
-      (mul_ne_zero (by exact_mod_cast Units.ne_zero η)
-        (pow_ne_zero _ (neg_ne_zero.mpr one_ne_zero)))
-      ht₀).symm) (hB (hidx.comp t₀.strictMono_succAbove) Fin.strictMono_succ)⟩
-  have hη_one : η = 1 := (Int.units_eq_one_or η).resolve_right fun h ↦ by
-    rw [h] at hηN_pos; norm_num at hηN_pos; linarith
-  have hfirst_z : firstStrongSign z = 1 := by
-    rw [← hη_eq, hη_one]; decide
-  have hε_sign : SignType.sign (ε : ℝ) = ε := by
-    cases ε <;> simp [sign_pos, sign_neg]
-  have hfirst : firstStrongSign (A *ᵥ x) = firstNonzeroSign x := by
-    rw [hy_eq, firstStrongSign_smul, hfirst_z, mul_one, hε_sign]
-  exact ⟨hfirst, by rw [lastStrongSign_eq_pow_mul_firstStrongSign,
-    lastNonzeroSign_eq_pow_mul_firstNonzeroSign, heq, hfirst]⟩
+  have hr : 1 ≤ r := Nat.lt_of_le_of_lt (Nat.zero_le _) hlt
+  have hvar : weakSignChanges x ≤ r - 1 := Nat.le_pred_of_lt hlt
+  exact ⟨hA.strongSignChanges_mulVec_le hr hx hvar, fun heq hne ↦
+    ⟨hA.firstStrongSign_mulVec_eq_of_eq hr hne hvar heq,
+      hA.lastStrongSign_mulVec_eq_of_eq hr hne hvar heq⟩⟩
 
 /-- **Order-bounded weak variation diminishing property**: if `A : Matrix (Fin m) (Fin n) ℝ` is
 totally nonnegative of order `r` and `weakSignChanges x < r`, then `A` satisfies the weak variation
@@ -1022,29 +931,11 @@ theorem IsTotallyNonnegOfOrder.hasWeakVariationDiminishingAt_of_weakSignChanges_
     {m n r : ℕ} {A : Matrix (Fin m) (Fin n) ℝ} (hA : A.IsTotallyNonnegOfOrder r)
     {x : Fin n → ℝ} (hlt : weakSignChanges x < r) :
     A.HasWeakVariationDiminishingAt x := by
-  by_cases hx : x = 0
-  · subst hx; exact hasWeakVariationDiminishingAt_zero A
-  · obtain ⟨B, hB_tp, hB_tend⟩ := exists_tendsto_isTotallyPositiveOfOrder hA
-    have hu_tend : Filter.Tendsto (fun l ↦ B l *ᵥ x) Filter.atTop (nhds (A *ᵥ x)) := by
-      let X : Matrix (Fin n) (Fin 1) ℝ := Matrix.of fun j _ ↦ x j
-      have hc : Continuous fun M : Matrix (Fin m) (Fin n) ℝ ↦ M *ᵥ x := by
-        rw [show (fun M : Matrix (Fin m) (Fin n) ℝ ↦ M *ᵥ x) = fun M i ↦ (M * X) i 0 from
-          funext fun M ↦ funext fun i ↦ by simp [X, Matrix.mul_apply, mulVec, dotProduct]]
-        exact continuous_pi fun i ↦ (continuous_apply_apply i 0).comp
-          (continuous_id.matrix_mul continuous_const)
-      exact hc.continuousAt.tendsto.comp hB_tend
-    have hvd_B : ∀ l, (B l).HasStrictVariationDiminishingAt x := fun l ↦
-      (hB_tp l).hasStrictVariationDiminishingAt_of_weakSignChanges_lt hx hlt
-    have hsemi := eventually_weakSignChanges_le_and_strongSignChanges_ge hu_tend
-    refine ⟨let ⟨l, hl⟩ := hsemi.exists
-      hl.1.trans ((weakSignChanges_le_strongSignChanges _).trans (hvd_B l).1), fun heq hne ↦ ?_⟩
-    obtain ⟨l, hsemil, hfirstl⟩ :=
-      (hsemi.and (eventually_firstStrongSign_eq_firstNonzeroSign hu_tend hne)).exists
-    have hmax_l : strongSignChanges (B l *ᵥ x) = weakSignChanges x :=
-      le_antisymm (hvd_B l).1 (heq ▸ hsemil.1.trans (weakSignChanges_le_strongSignChanges _))
-    obtain ⟨hf_end, hl_end⟩ := hfirstl.2 (hmax_l.trans heq.symm)
-    obtain ⟨hf_B, hl_B⟩ := (hvd_B l).2 hmax_l hfirstl.1
-    exact ⟨hf_end.symm.trans hf_B, hl_end.symm.trans hl_B⟩
+  have hr : 1 ≤ r := Nat.lt_of_le_of_lt (Nat.zero_le _) hlt
+  have hvar : weakSignChanges x ≤ r - 1 := Nat.le_pred_of_lt hlt
+  exact ⟨hA.weakSignChanges_mulVec_le hr hvar, fun heq hne ↦
+    ⟨hA.firstNonzeroSign_mulVec_eq_of_eq hr hne hvar heq,
+      hA.lastNonzeroSign_mulVec_eq_of_eq hr hne hvar heq⟩⟩
 
 end OrderBoundedVD
 
@@ -1078,8 +969,8 @@ theorem isTotallyPositiveOfOrder_of_contiguous_adjugate_strictVD {m n : ℕ} (k 
         let B := A.contiguousSubmatrix (s + 1) hi hj
         have hB_TPs : B.IsTotallyPositiveOfOrder s := by
           dsimp only [B]; rw [contiguousSubmatrix_def]
-          exact hTPs.submatrix (fun a b hab ↦ by change i₀ + a.1 < i₀ + b.1; omega)
-            (fun a b hab ↦ by change j₀ + a.1 < j₀ + b.1; omega)
+          exact hTPs.submatrix (fun a b hab ↦ by change i₀ + a.val < i₀ + b.val; omega)
+            (fun a b hab ↦ by change j₀ + a.val < j₀ + b.val; omega)
         let v : Fin (s + 1) → ℝ := B.adjugate *ᵥ Pi.single 0 1
         have hv_mem : v ∈ altSignOrthant (s + 1) := adjugate_col_zero_mem_altSignOrthant
           (Nat.succ_pos s) (fun r c hr hc ↦ hB_TPs le_rfl hr hc)
@@ -1121,10 +1012,10 @@ theorem isTotallyPositiveOfOrder_iff_variationDiminishing {m n : ℕ} (k : ℕ)
   refine ⟨fun hA _ hx hlt ↦ hA.hasStrictVariationDiminishingAt_of_weakSignChanges_lt hx hlt,
     fun h ↦ isTotallyPositiveOfOrder_of_contiguous_adjugate_strictVD k
       fun r hr hrk i₀ j₀ hi hj hv_ne ↦ ?_⟩
-  let rows : Fin r → Fin m := fun a ↦ ⟨i₀ + a.1, by omega⟩
-  let cols : Fin r → Fin n := fun b ↦ ⟨j₀ + b.1, by omega⟩
-  have hrows : StrictMono rows := fun a b hab ↦ by change i₀ + a.1 < i₀ + b.1; omega
-  have hcols : StrictMono cols := fun a b hab ↦ by change j₀ + a.1 < j₀ + b.1; omega
+  let rows : Fin r → Fin m := fun a ↦ ⟨i₀ + a.val, by omega⟩
+  let cols : Fin r → Fin n := fun b ↦ ⟨j₀ + b.val, by omega⟩
+  have hrows : StrictMono rows := fun a b hab ↦ by change i₀ + a.val < i₀ + b.val; omega
+  have hcols : StrictMono cols := fun a b hab ↦ by change j₀ + a.val < j₀ + b.val; omega
   let v : Fin r → ℝ := (A.contiguousSubmatrix r hi hj).adjugate *ᵥ Pi.single ⟨0, hr⟩ 1
   exact (h (extendZero cols v) (fun h0 ↦ hv_ne ((extendZero_eq_zero_iff hcols.injective v).mp h0))
     (by rw [weakSignChanges_extendZero hcols v]
@@ -1141,7 +1032,7 @@ theorem isTotallyPositive_iff_variationDiminishing {m n : ℕ} (A : Matrix (Fin 
     fun h x hx _ ↦ h x hx⟩
 
 private lemma alternating_sign_decomp {s : ℕ} {α : Fin (s + 1) → ℝ} (hα : IsAlternatingVec α) :
-    ∀ j : Fin (s + 1), α j = (-1 : ℝ) ^ j.1 * (SignType.sign (α 0) : ℝ) * |α j| := by
+    ∀ j : Fin (s + 1), α j = (-1 : ℝ) ^ j.val * (SignType.sign (α 0) : ℝ) * |α j| := by
   have hind : ∀ (m : ℕ) (hm : m < s + 1),
       α ⟨m, hm⟩ = (-1 : ℝ) ^ m * (SignType.sign (α 0) : ℝ) * |α ⟨m, hm⟩| := fun m ↦ by
     induction m with
@@ -1171,7 +1062,7 @@ private lemma alternating_sign_decomp {s : ℕ} {α : Fin (s + 1) → ℝ} (hα 
         rw [pow_succ, hp, hs, abs_of_pos (by nlinarith : 0 < α ⟨m + 1, hm⟩)]; ring
       · have : 0 < α ⟨m, by omega⟩ := by rw [ih', hp, hs]; linarith
         rw [pow_succ, hp, hs, abs_of_neg (by nlinarith : α ⟨m + 1, hm⟩ < 0)]; ring
-  intro j; exact hind j.1 j.2
+  intro j; exact hind j.val j.isLt
 
 /-- **Single-vector submatrix converse criterion for `TN_k`**: if every `r × r` submatrix `B`
 (`1 ≤ r ≤ k`) of `A` satisfies weak variation diminution at `B.adjugate *ᵥ α` for some strictly
@@ -1220,15 +1111,17 @@ theorem isTotallyNonnegOfOrder_of_submatrix_adjugate_weakVD {m n : ℕ} (k : ℕ
               Matrix.mul_apply] at hneg
             exact hneg.ne (Finset.sum_eq_zero fun j _ ↦ by rw [hrow0 j, zero_mul])
         let z : Fin (s + 1) → ℝ := B.adjugate *ᵥ α
-        have hz_eq : z = fun i ↦ (-1 : ℝ) ^ i.1 * (η : ℝ) * S i := by
+        have hz_eq : z = fun i ↦ (-1 : ℝ) ^ i.val * (η : ℝ) * S i := by
           ext i; simp only [z, mulVec, dotProduct, S, Finset.mul_sum]
           refine Finset.sum_congr rfl fun j _ ↦ ?_
           conv_lhs => rw [adjugate_fin_succ_eq_det_submatrix, alternating_sign_decomp hα j,
-            add_comm j.1 i.1, pow_add]
-          rw [show (-1 : ℝ) ^ i.1 * (-1 : ℝ) ^ j.1 * (B.submatrix j.succAbove i.succAbove).det *
-              ((-1 : ℝ) ^ j.1 * (η : ℝ) * |α j|) = ((-1 : ℝ) ^ j.1 * (-1 : ℝ) ^ j.1) *
-              ((-1 : ℝ) ^ i.1 * (η : ℝ) * (|α j| * (B.submatrix j.succAbove i.succAbove).det)) by
-                ring,
+            add_comm j.val i.val, pow_add]
+          rw [show (-1 : ℝ) ^ i.val * (-1 : ℝ) ^ j.val *
+                (B.submatrix j.succAbove i.succAbove).det *
+                ((-1 : ℝ) ^ j.val * (η : ℝ) * |α j|) =
+                ((-1 : ℝ) ^ j.val * (-1 : ℝ) ^ j.val) *
+                ((-1 : ℝ) ^ i.val * (η : ℝ) *
+                  (|α j| * (B.submatrix j.succAbove i.succAbove).det)) by ring,
             neg_one_pow_mul_self_ring, one_mul]
         have hz_alt : IsAlternatingVec z := ⟨fun i ↦ by
             rw [hz_eq]
@@ -1239,9 +1132,10 @@ theorem isTotallyNonnegOfOrder_of_submatrix_adjugate_weakVD {m n : ℕ} (k : ℕ
             | pos => simp
             | neg => simp,
           fun a b hab ↦ by
-            rw [hz_eq, show ((-1 : ℝ) ^ a.1 * (η : ℝ) * S a) * ((-1 : ℝ) ^ b.1 * (η : ℝ) * S b) =
-                ((-1 : ℝ) ^ a.1 * (-1 : ℝ) ^ b.1) * ((η : ℝ) * (η : ℝ)) * (S a * S b) by ring,
-              show (-1 : ℝ) ^ a.1 * (-1 : ℝ) ^ b.1 = -1 by
+            rw [hz_eq,
+              show ((-1 : ℝ) ^ a.val * (η : ℝ) * S a) * ((-1 : ℝ) ^ b.val * (η : ℝ) * S b) =
+                ((-1 : ℝ) ^ a.val * (-1 : ℝ) ^ b.val) * ((η : ℝ) * (η : ℝ)) * (S a * S b) by ring,
+              show (-1 : ℝ) ^ a.val * (-1 : ℝ) ^ b.val = -1 by
                 rw [← hab, pow_add, pow_one, ← mul_assoc, neg_one_pow_mul_self_ring, one_mul],
               hη_coe_sq, mul_one, neg_one_mul]
             exact neg_lt_zero.mpr (mul_pos (hS_pos a) (hS_pos b))⟩
@@ -1344,7 +1238,7 @@ theorem exists_isTotallyPositiveOfOrder_two_det_neg_variationDiminishing_finThre
         A.HasStrictVariationDiminishingAt ![1, 1, -1] ∧
         ¬ A.HasStrictVariationDiminishingAt ![1, -2, 1] := by
   let A : Matrix (Fin 3) (Fin 3) ℝ := Matrix.of fun i j ↦
-    match i.1, j.1 with
+    match i.val, j.val with
     | 0, 0 => 6 | 0, 1 => 4 | 0, 2 => 2
     | 1, 0 => 4 | 1, 1 => 3 | 1, 2 => 4
     | 2, 0 => 2 | 2, 1 => 4 | _, _ => 6
@@ -1366,9 +1260,9 @@ theorem exists_isTotallyPositiveOfOrder_two_det_neg_variationDiminishing_finThre
   have hx_sc : weakSignChanges x < 2 := by
     by_contra hge; push Not at hge
     obtain ⟨idx, θ, hidx, halt⟩ := (le_weakSignChanges_iff_exists_strictMono hx_ne 2).mp hge
-    have h01 : (idx 0).1 < (idx 1).1 := hidx (show (0 : Fin 3) < 1 by decide)
-    have h12 : (idx 1).1 < (idx 2).1 := hidx (show (1 : Fin 3) < 2 by decide)
-    have h2 : (idx 2).1 < 3 := (idx 2).2
+    have h01 : (idx 0).val < (idx 1).val := hidx (show (0 : Fin 3) < 1 by decide)
+    have h12 : (idx 1).val < (idx 2).val := hidx (show (1 : Fin 3) < 2 by decide)
+    have h2 : (idx 2).val < 3 := (idx 2).isLt
     have hp0 := halt 0; have hp1 := halt 1
     rw [show idx 0 = 0 from Fin.ext (by omega)] at hp0
     rw [show idx 1 = 1 from Fin.ext (by omega)] at hp1

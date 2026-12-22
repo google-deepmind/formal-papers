@@ -55,6 +55,11 @@ programming.
   `Optimization.rank_deficient_lq_kkt_fin_two_three_witness`,
   `Optimization.hyperplane_qp_fin_three_witness`: explicit `2 × 3` full-row-rank LQ + KKT
   witness, rank-deficient negative witness, and `Fin 3` hyperplane positive/negative witnesses.
+
+## References
+
+* Arkadijs Slobodkins, Johannes Tausch, *A Node Elimination Algorithm for Cubature of
+  High-Dimensional Polytopes*, arXiv:2207.10737 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

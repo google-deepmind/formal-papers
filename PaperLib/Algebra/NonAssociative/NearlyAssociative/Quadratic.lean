@@ -66,6 +66,9 @@ This module develops invariant bilinear forms and quadratic nearly associative a
   University Press, 1995, `doi:10.1017/cbo9780511524479`.
 - D. Burde, K. Dekimpe, and S. Deschamps, *LR-algebras*, Contemporary Mathematics, American
   Mathematical Society, 2009, `doi:10.1090/conm/491/09612`.
+* Elisabete Barreiro, Saïd Benayadi, Carla Rizzo, *Bialgebra theory for nearly associative
+  algebras and LR-algebras: Equivalence, characterization, and LR-Yang-Baxter equation*,
+  arXiv:2409.00390 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 

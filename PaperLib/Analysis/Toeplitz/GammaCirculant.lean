@@ -71,6 +71,8 @@ All results are proved unconditionally under standard Lean axioms.
   doi:10.1561/9781933019680.
 * A. Böttcher and B. Silbermann, *Analysis of Toeplitz Operators*, Springer, 2006,
   doi:10.1007/3-540-32436-4.
+* K. Monkman, J. Sirker, *Hidden zero modes and topology of multiband non-Hermitian systems*,
+  arXiv:2405.09728 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -98,9 +100,9 @@ private lemma rowCirculant_mul_rowCirculant {R : Type*} [CommSemiring R] {n : �
 
 private lemma smul_one_eq_rowCirculant {R : Type*} [Semiring R] {n : ℕ} (r : R) :
     r • (1 : Matrix (Fin n) (Fin n) R) =
-      rowCirculant (fun i : Fin n ↦ if i.1 = 0 then r else 0) := by
+      rowCirculant (fun i : Fin n ↦ if i.val = 0 then r else 0) := by
   have h1 : (1 : Matrix (Fin n) (Fin n) R) =
-      circulant (fun i : Fin n ↦ if i.1 = 0 then (1 : R) else 0) :=
+      circulant (fun i : Fin n ↦ if i.val = 0 then (1 : R) else 0) :=
     (Fin.circulant_ite R n).symm
   rw [rowCirculant_def]
   conv_lhs => rw [← transpose_one, h1, ← transpose_smul, ← circulant_smul]
@@ -278,7 +280,7 @@ theorem circulantEigenvalues_finThree (a : Fin 3 → ℂ) :
       (2 : ℕ) * (2 * ↑Real.pi * Complex.I / 3) by push_cast; ring,
     show (2 * ↑Real.pi * Complex.I * 2 * 2 / 3 : ℂ) =
       2 * ↑Real.pi * Complex.I / 3 + (1 : ℤ) * (2 * ↑Real.pi * Complex.I) by ring,
-    Complex.exp_zero, Complex.exp_nat_mul, Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I,
+    Complex.exp_zero, Complex.exp_natCast_mul, Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I,
     mul_one]
   exact ⟨by ring, by ring, by ring⟩
 
@@ -430,7 +432,7 @@ theorem gammaCirculant_mem_circulantSubalgebra (n : ℕ) {R : Type*} [CommRing R
 @[expose] def gammaCirculantEquiv (n : ℕ) {R : Type*} [CommRing R] :
     Matrix (Fin n) (Fin n) R ≃ₗ[R] circulantSubalgebra R (n * n) where
   toFun A := ⟨gammaCirculant n A, gammaCirculant_mem_circulantSubalgebra n A⟩
-  invFun C := _root_.Matrix.of fun i j ↦ C.1 ⟨0, Nat.mul_pos i.pos i.pos⟩ (finProdFinEquiv (i, j))
+  invFun C := _root_.Matrix.of fun i j ↦ C.val ⟨0, Nat.mul_pos i.pos i.pos⟩ (finProdFinEquiv (i, j))
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   left_inv A := by
@@ -454,7 +456,7 @@ theorem coe_gammaCirculantEquiv (n : ℕ) {R : Type*} [CommRing R] (A : Matrix (
 /-- Entrywise evaluation of the inverse `(PaperLib.Matrix.gammaCirculantEquiv n).symm`. -/
 theorem gammaCirculantEquiv_symm_apply (n : ℕ) [NeZero n] {R : Type*} [CommRing R]
     (C : circulantSubalgebra R (n * n)) (i j : Fin n) :
-    (gammaCirculantEquiv n).symm C i j = C.1 0 (finProdFinEquiv (i, j)) := rfl
+    (gammaCirculantEquiv n).symm C i j = C.val 0 (finProdFinEquiv (i, j)) := rfl
 
 /-- **Hilbert–Schmidt adjoint of `gammaCirculant`**:
 `((gammaCirculant n A)ᴴ * rowCirculant c).trace = (Aᴴ * ((n * n : ℂ) • M)).trace`,

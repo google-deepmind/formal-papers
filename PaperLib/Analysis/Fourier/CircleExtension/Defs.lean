@@ -36,6 +36,11 @@ under standard Lean axioms:
   `MeasureTheory.integral_besselJ_zero_pow_six_mul_pos`,
   `MeasureTheory.integrable_norm_pow_six_circleFourierExt_const`,
   `MeasureTheory.integral_norm_pow_six_circleFourierExt_const`.
+
+## References
+
+* Felipe Gonçalves, João Paulo Ferreira, *On a Sharp Fourier Extension Inequality on the Circle
+  with Lacunary Spectrum*, arXiv:2510.20934 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -57,9 +62,9 @@ private lemma norm_exp_neg_I_real (t : ℝ) : ‖Complex.exp (-Complex.I * (t : 
     Complex.norm_exp_ofReal_mul_I]
 
 private lemma fourier_two_pi_coe (n : ℤ) (θ : ℝ) :
-    fourier (T := 2 * π) n (θ : AddCircle (2 * π)) =
+    AddCircle.fourier (T := 2 * π) n (θ : AddCircle (2 * π)) =
       Complex.exp (Complex.I * (n : ℂ) * (θ : ℂ)) := by
-  rw [fourier_coe_apply]; congr 1; push_cast; field_simp [two_pi_ne_zero_complex]
+  rw [AddCircle.fourier_coe_apply]; congr 1; push_cast; field_simp [two_pi_ne_zero_complex]
 
 /-! ### Section 1: Unit circle parametrization and circle Fourier extension -/
 
@@ -122,14 +127,14 @@ theorem circleFourierExt_def (f : AddCircle (2 * π) → ℂ) (x : EuclideanSpac
       f w * Complex.exp (-Complex.I * (⟪x, unitCirclePoint w⟫_ℝ : ℂ)) := by rw [circleFourierExt]
 
 /-- The **Fourier spectrum** of a function on `AddCircle (2 * π)`. -/
-def fourierSpectrum (f : AddCircle (2 * π) → ℂ) : Set ℤ := {k : ℤ | fourierCoeff f k ≠ 0}
+def fourierSpectrum (f : AddCircle (2 * π) → ℂ) : Set ℤ := {k : ℤ | AddCircle.fourierCoeff f k ≠ 0}
 
 /-- Unfolding identity for `fourierSpectrum`. -/
 theorem fourierSpectrum_def (f : AddCircle (2 * π) → ℂ) :
-    fourierSpectrum f = {k : ℤ | fourierCoeff f k ≠ 0} := by rfl
+    fourierSpectrum f = {k : ℤ | AddCircle.fourierCoeff f k ≠ 0} := by rfl
 
 @[simp, grind =] theorem mem_fourierSpectrum_iff (f : AddCircle (2 * π) → ℂ) (k : ℤ) :
-    k ∈ fourierSpectrum f ↔ fourierCoeff f k ≠ 0 := by rfl
+    k ∈ fourierSpectrum f ↔ AddCircle.fourierCoeff f k ≠ 0 := by rfl
 
 /-- Interval-integral formula for `circleFourierExt` over `[0, 2π]`. -/
 theorem circleFourierExt_eq_intervalIntegral (f : AddCircle (2 * π) → ℂ)
@@ -221,15 +226,15 @@ theorem norm_circleFourierExt_le {f : AddCircle (2 * π) → ℂ} (hf : MemLp f 
 /-- **Exact mode evaluation** of the circle Fourier extension operator:
 `circleFourierExt (fourier n) (polarVec2D r φ) = 2π (-i)^n exp (i n φ) J_n(r)`. -/
 theorem circleFourierExt_fourier (n : ℤ) (r φ : ℝ) :
-    circleFourierExt (fourier (T := 2 * π) n) (polarVec2D r φ) =
+    circleFourierExt (AddCircle.fourier (T := 2 * π) n) (polarVec2D r φ) =
       2 * (π : ℂ) * (-Complex.I) ^ n * Complex.exp (Complex.I * (n : ℂ) * (φ : ℂ)) *
         (Real.besselJ (n : ℝ) r : ℂ) := by
   rw [circleFourierExt_def]
   have hpre := AddCircle.intervalIntegral_preimage (2 * π) 0
-    (fun w : AddCircle (2 * π) ↦ fourier (T := 2 * π) n w *
+    (fun w : AddCircle (2 * π) ↦ AddCircle.fourier (T := 2 * π) n w *
       Complex.exp (-Complex.I * (⟪polarVec2D r φ, unitCirclePoint w⟫_ℝ : ℂ)))
   rw [zero_add] at hpre; rw [← hpre]
-  have hcongr : (∫ θ in (0 : ℝ)..(2 * π), fourier (T := 2 * π) n (θ : AddCircle (2 * π)) *
+  have hcongr : (∫ θ in (0 : ℝ)..(2 * π), AddCircle.fourier (T := 2 * π) n (θ : AddCircle (2 * π)) *
         Complex.exp (-Complex.I *
           (⟪polarVec2D r φ, unitCirclePoint (θ : AddCircle (2 * π))⟫_ℝ : ℂ))) =
       ∫ θ in (0 : ℝ)..(2 * π),
@@ -244,7 +249,7 @@ theorem circleFourierExt_const_polar (c : ℂ) (r φ : ℝ) :
     circleFourierExt (fun _ : AddCircle (2 * π) ↦ c) (polarVec2D r φ) =
       2 * (π : ℂ) * c * (Real.besselJ 0 r : ℂ) := by
   rw [show (fun _ : AddCircle (2 * π) ↦ c) =
-      c • (fourier (T := 2 * π) 0 : AddCircle (2 * π) → ℂ) by ext w; simp,
+      c • (AddCircle.fourier (T := 2 * π) 0 : AddCircle (2 * π) → ℂ) by ext w; simp,
     circleFourierExt_smul, circleFourierExt_fourier]
   simp only [zpow_zero, Int.cast_zero, mul_zero, zero_mul, Complex.exp_zero, mul_one]; ring
 

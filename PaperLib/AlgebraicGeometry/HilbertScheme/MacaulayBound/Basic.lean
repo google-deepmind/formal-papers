@@ -86,7 +86,7 @@ theorem homogeneousQuotientLinearEquiv_mk (K : Type*) [Field K] (n : ℕ)
     (I : Ideal (MvPolynomial (Fin (n + 1)) K)) (m : ℕ)
     (x : homogeneousSubmodule (Fin (n + 1)) K m) :
     (homogeneousQuotientLinearEquiv K n I m (Submodule.Quotient.mk x) :
-        MvPolynomial (Fin (n + 1)) K ⧸ I) = Ideal.Quotient.mk I x.1 := rfl
+        MvPolynomial (Fin (n + 1)) K ⧸ I) = Ideal.Quotient.mk I x.val := rfl
 
 private lemma degree_eq_sum_univ {N : ℕ} (e : Fin N →₀ ℕ) :
     e.degree = ∑ i : Fin N, e i := by
@@ -95,7 +95,7 @@ private lemma degree_eq_sum_univ {N : ℕ} (e : Fin N →₀ ℕ) :
 
 private lemma tsub_add_single_of_le {N : ℕ} {e : Fin N →₀ ℕ} {j : Fin N} (hj : 1 ≤ e j) :
     e - Finsupp.single j 1 + Finsupp.single j 1 = e := by
-  ext i; simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
+  ext i; simp only [add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
   split_ifs with h <;> subst_vars <;> omega
 
 private noncomputable def standardExpFinset (K : Type*) [Field K] (n : ℕ)
@@ -113,16 +113,17 @@ private lemma hilbertFun_eq_card_standardExpFinset (K : Type*) [Field K] (n : �
   set U := standardExpFinset K n I m
   have hU_sub : U ⊆ monomialExpFinset n m := filter_subset _ _
   let v (e : U) : A ⧸ J :=
-    J.mkQ ⟨monomial e.1 1, isHomogeneous_monomial 1 (mem_monomialExpFinset.mp (hU_sub e.2))⟩
+    J.mkQ ⟨monomial e.val 1, isHomogeneous_monomial 1 (mem_monomialExpFinset.mp
+        (hU_sub e.property))⟩
   have hli : LinearIndependent K v := by
     rw [Fintype.linearIndependent_iff]
     intro c hc
     by_contra! hne
     obtain ⟨e₀, he₀⟩ := hne
-    let g : MvPolynomial (Fin (n + 1)) K := ∑ e : U, monomial e.1 (c e)
+    let g : MvPolynomial (Fin (n + 1)) K := ∑ e : U, monomial e.val (c e)
     have hg_hom : g.IsHomogeneous m :=
       IsHomogeneous.sum _ _ _ fun e _ ↦
-        isHomogeneous_monomial _ (mem_monomialExpFinset.mp (hU_sub e.2))
+        isHomogeneous_monomial _ (mem_monomialExpFinset.mp (hU_sub e.property))
     have hg_mem : g ∈ I := by
       have hsub : ∑ e : U, c e • v e = J.mkQ ⟨g, hg_hom⟩ := by
         simp only [v, ← LinearMap.map_smul, ← map_sum]; congr 1; ext1; simp [g, smul_monomial]
@@ -133,12 +134,13 @@ private lemma hilbertFun_eq_card_standardExpFinset (K : Type*) [Field K] (n : �
       split_ifs with heU
       · rw [sum_eq_single (⟨e, heU⟩ : U)]
         · simp
-        · intro x _ hxe; simp [show x.1 ≠ e from fun h ↦ hxe (Subtype.ext h)]
+        · intro x _ hxe; simp [show e ≠ x.val from fun h ↦ hxe (Subtype.ext h.symm)]
         · intro h; exact (h (mem_univ _)).elim
-      · exact sum_eq_zero fun x _ ↦ by simp [show x.1 ≠ e from fun h ↦ heU (h ▸ x.2)]
+      · exact sum_eq_zero fun x _ ↦ by
+          simp [show e ≠ x.val from fun h ↦ heU (h.symm ▸ x.property)]
     have hg0 : g ≠ 0 := fun h0 ↦ he₀ (by
-      have := congrArg (fun p : MvPolynomial (Fin (n + 1)) K ↦ p.coeff e₀.1) h0
-      rw [hg_coeff e₀.1] at this; simpa [e₀.2] using this)
+      have := congrArg (fun p : MvPolynomial (Fin (n + 1)) K ↦ p.coeff e₀.val) h0
+      rw [hg_coeff e₀.val] at this; simpa [e₀.property] using this)
     have hd_supp := MonomialOrder.lex.degree_mem_support hg0
     rw [mem_support_iff, hg_coeff] at hd_supp
     by_cases hdU : MonomialOrder.lex.degree g ∈ U
@@ -224,7 +226,7 @@ private lemma hilbertFun_eq_card_standardExpFinset (K : Type*) [Field K] (n : �
           by_cases hed : e = d
           · exact False.elim (he (hed ▸ hcg'))
           · exact MonomialOrder.lex.le_degree
-              (mem_support_iff.mpr (by simpa [g', coeff_monomial, Ne.symm hed] using he))
+              (mem_support_iff.mpr (by simpa [g', coeff_monomial, hed] using he))
         have hsplit : (⟨g, hg⟩ : A) = ⟨g', hg'm⟩ +
             g.coeff d • ⟨monomial d 1,
               isHomogeneous_monomial 1 (mem_monomialExpFinset.mp hd_mem)⟩ := by
@@ -281,7 +283,7 @@ private lemma standardExpFinset_span_monomial (K : Type*) [Field K] (n : ℕ)
   refine not_congr ⟨fun ⟨f, hfI, _, hf0, hfd⟩ ↦ ?_, fun ⟨g, hgG, hgle⟩ ↦ ?_⟩
   · exact mem_span_monomial_support _ hfI e (hfd ▸ MonomialOrder.lex.degree_mem_support hf0)
   · have hsum : (e - g) + g = e := by
-      ext i; simp only [Finsupp.add_apply, Finsupp.tsub_apply]; have := hgle i; omega
+      ext i; simp only [add_apply, Finsupp.tsub_apply]; have := hgle i; omega
     have hfI : monomial e (1 : K) ∈ Ideal.span ((fun g ↦ monomial g (1 : K)) '' (G : Set _)) := by
       have hm : monomial e (1 : K) = monomial (e - g) 1 * monomial g 1 := by
         rw [monomial_mul_monomial, one_mul, hsum]
@@ -384,7 +386,7 @@ theorem exists_monomial_ideal_hilbertFun_eq_macaulayUpper (K : Type*) [Field K] 
         exact hnot ⟨e - Finsupp.single j 1, mem_sdiff.mpr ⟨hgM, hnotL⟩, fun _ ↦ Nat.sub_le _ _⟩
       · obtain ⟨hgM, hg_notL⟩ := mem_sdiff.mp hgG
         have hsum_ge : (e - g) + g = e := by
-          ext i; simp only [Finsupp.add_apply, Finsupp.tsub_apply]; have := hgle i; omega
+          ext i; simp only [add_apply, Finsupp.tsub_apply]; have := hgle i; omega
         have hdeg_diff : (e - g).degree = 1 := by
           have hd0 := congrArg Finsupp.degree hsum_ge
           rw [map_add, mem_monomialExpFinset.mp hgM, mem_monomialExpFinset.mp heM] at hd0; omega
@@ -403,11 +405,11 @@ theorem exists_monomial_ideal_hilbertFun_eq_macaulayUpper (K : Type*) [Field K] 
             rw [← degree_eq_sum_univ, hdeg_diff, sum_pair hij] at hle; omega
         have hej : 1 ≤ e j := by
           have := congrArg (fun f : Fin (n + 1) →₀ ℕ ↦ f j) hsum_ge.symm
-          simp only [Finsupp.add_apply] at this; omega
+          simp only [add_apply] at this; omega
         have hg_eq : e - Finsupp.single j 1 = g := by
           ext i; have h1 := congrArg (fun f : Fin (n + 1) →₀ ℕ ↦ f i) hsum_ge.symm
           have h2 := congrArg (fun f : Fin (n + 1) →₀ ℕ ↦ f i) heg_eq
-          simp only [Finsupp.add_apply, Finsupp.tsub_apply] at h1 h2 ⊢; omega
+          simp only [add_apply, Finsupp.tsub_apply] at h1 h2 ⊢; omega
         exact hg_notL (hg_eq ▸ hall j hej)
     rw [heq, hexp_eq, hc_up]
 

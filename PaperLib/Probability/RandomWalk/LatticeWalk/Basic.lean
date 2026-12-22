@@ -79,7 +79,7 @@ open scoped ENNReal Finset
 
 namespace PaperLib.ProbabilityTheory
 
-/-! ### Definition of the Simple Symmetric Lattice Walk (`\label{def:rw-lw-basic-walk}`) -/
+/-! ### Definition of the Simple Symmetric Lattice Walk -/
 
 section WalkDefs
 
@@ -263,7 +263,7 @@ theorem latticeWalk_apply_add_signedBasis (d : ℕ) [NeZero d] (x : Fin d → �
 end WalkDefs
 
 /-! ### Basic Properties: Translation Invariance, Symmetry, Parity, Irreducibility, Period
-(`\label{prop:rw-lw-basic-props}`) -/
+-/
 
 section BasicProps
 

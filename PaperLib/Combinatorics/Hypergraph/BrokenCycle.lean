@@ -165,8 +165,8 @@ theorem bot_chromaticCount (k : ℕ) : (⊥ : Hypergraph V).chromaticCount k = 1
       ∀ e ∈ E((⊥ : Hypergraph V)),
         ∃ (u : V((⊥ : Hypergraph V))) (v : V((⊥ : Hypergraph V))),
           (u : V) ∈ e ∧ (v : V) ∈ e ∧ c u ≠ c v} :=
-    { default := ⟨fun u ↦ (Set.notMem_empty _ u.2).elim, by simp⟩
-      uniq := fun ⟨_, _⟩ ↦ Subtype.ext (funext fun u ↦ (Set.notMem_empty _ u.2).elim) }
+    { default := ⟨fun u ↦ (Set.notMem_empty _ u.property).elim, by simp⟩
+      uniq := fun ⟨_, _⟩ ↦ Subtype.ext (funext fun u ↦ (Set.notMem_empty _ u.property).elim) }
   exact Nat.card_unique
 
 /-- A total coloring `c' : V → C` extending `c : V(H) → C` on `V(H)` is proper if and only if `c`
@@ -190,9 +190,10 @@ def properColoringEquivOfVertexSetEqUniv {H : Hypergraph V} (hV : V(H) = Set.uni
     {c : V(H) → Fin k //
       ∀ e ∈ E(H), ∃ (u : V(H)) (v : V(H)), (u : V) ∈ e ∧ (v : V) ∈ e ∧ c u ≠ c v} ≃
       {c : V → Fin k // H.IsProperColoring c} where
-  toFun c := ⟨fun v ↦ c.1 ⟨v, hV ▸ Set.mem_univ v⟩,
-    (H.isProperColoring_iff_on_vertexSet (fun _ ↦ rfl)).mpr c.2⟩
-  invFun c := ⟨fun u ↦ c.1 u.1, (H.isProperColoring_iff_on_vertexSet (fun _ ↦ rfl)).mp c.2⟩
+  toFun c := ⟨fun v ↦ c.val ⟨v, hV ▸ Set.mem_univ v⟩,
+    (H.isProperColoring_iff_on_vertexSet (fun _ ↦ rfl)).mpr c.property⟩
+  invFun c := ⟨fun u ↦ c.val u.val, (H.isProperColoring_iff_on_vertexSet
+      (fun _ ↦ rfl)).mp c.property⟩
   left_inv _ := Subtype.ext (funext fun ⟨_, _⟩ ↦ rfl)
   right_inv _ := Subtype.ext rfl
 
@@ -204,13 +205,13 @@ theorem properColoringEquivOfVertexSetEqUniv_apply_coe {H : Hypergraph V} (hV : 
       ∀ e ∈ E(H), ∃ (u : V(H)) (v : V(H)), (u : V) ∈ e ∧ (v : V) ∈ e ∧ c u ≠ c v})
     (v : V) :
     (H.properColoringEquivOfVertexSetEqUniv hV k c : V → Fin k) v =
-      c.1 ⟨v, hV ▸ Set.mem_univ v⟩ := rfl
+      c.val ⟨v, hV ▸ Set.mem_univ v⟩ := rfl
 
 /-- Evaluation of the inverse map of `properColoringEquivOfVertexSetEqUniv` at `u : V(H)`. -/
 @[simp, grind =]
 theorem properColoringEquivOfVertexSetEqUniv_symm_apply_coe {H : Hypergraph V}
     (hV : V(H) = Set.univ) (k : ℕ) (c : {c : V → Fin k // H.IsProperColoring c}) (u : V(H)) :
-    ((H.properColoringEquivOfVertexSetEqUniv hV k).symm c : V(H) → Fin k) u = c.1 u.1 := rfl
+    ((H.properColoringEquivOfVertexSetEqUniv hV k).symm c : V(H) → Fin k) u = c.val u.val := rfl
 
 /-- When `V(H) = Set.univ`, `H.chromaticCount k = Nat.card {c : V → Fin k //
 H.IsProperColoring c}`. -/
@@ -342,7 +343,7 @@ theorem not_subset_of_mem_nbcAll_of_isDeltaCycle {H : Hypergraph V} (hV : V(H).F
   obtain ⟨m, hm, hmax⟩ := exists_max_of_isStrictTotalOrder r
     (s := htfin.toFinset) ⟨⟨e₀, hF.subset_edgeSet he₀F⟩, htfin.mem_toFinset.mpr he₀F⟩
   have hB : H.IsBrokenCycle r (F \ {(m : Set V)}) :=
-    ⟨F, hF, m.1, htfin.mem_toFinset.mp hm, fun f hf hne ↦ hmax ⟨f, hF.subset_edgeSet hf⟩
+    ⟨F, hF, m.val, htfin.mem_toFinset.mp hm, fun f hf hne ↦ hmax ⟨f, hF.subset_edgeSet hf⟩
       (htfin.mem_toFinset.mpr hf) fun heq ↦ hne (congrArg Subtype.val heq), rfl⟩
   exact (mem_nbcAll_iff.mp hS).2 _ hB (Set.sdiff_subset.trans hFS)
 
@@ -376,19 +377,19 @@ theorem sum_powerset_eq_sum_nbcFamily {M : Type*} [AddCommGroup M] {H : Hypergra
   have : Finite 𝒞 := h𝒞fin.to_subtype
   let _ : Fintype 𝒞 := Fintype.ofFinite 𝒞
   obtain ⟨_, ⟨emb⟩⟩ := Finite.exists_equiv_fin 𝒞
-  let Fb (b : 𝒞) : Set (Set V) := (h𝒞 b.2).choose
-  have hFb (b : 𝒞) : H.IsDeltaCycle (Fb b) := (h𝒞 b.2).choose_spec.choose
-  let eb (b : 𝒞) : Set V := (h𝒞 b.2).choose_spec.choose_spec.choose
-  have heb_mem (b : 𝒞) : eb b ∈ Fb b := (h𝒞 b.2).choose_spec.choose_spec.choose_spec.choose
+  let Fb (b : 𝒞) : Set (Set V) := (h𝒞 b.property).choose
+  have hFb (b : 𝒞) : H.IsDeltaCycle (Fb b) := (h𝒞 b.property).choose_spec.choose
+  let eb (b : 𝒞) : Set V := (h𝒞 b.property).choose_spec.choose_spec.choose
+  have heb_mem (b : 𝒞) : eb b ∈ Fb b := (h𝒞 b.property).choose_spec.choose_spec.choose_spec.choose
   have heb_E (b : 𝒞) : eb b ∈ E(H) := (hFb b).subset_edgeSet (heb_mem b)
   let ebSub (b : 𝒞) : E(H) := ⟨eb b, heb_E b⟩
   have heb_max (b : 𝒞) : ∀ f (hf : f ∈ Fb b), f ≠ eb b →
       r ⟨f, (hFb b).subset_edgeSet hf⟩ (ebSub b) :=
-    (h𝒞 b.2).choose_spec.choose_spec.choose_spec.choose_spec.1
-  have hb_eq (b : 𝒞) : b.1 = Fb b \ {eb b} :=
-    (h𝒞 b.2).choose_spec.choose_spec.choose_spec.choose_spec.2
-  have heb_notMem (b : 𝒞) : eb b ∉ b.1 := by rw [hb_eq b]; simp
-  have hb_union (b : 𝒞) : b.1 ∪ {eb b} = Fb b := by
+    (h𝒞 b.property).choose_spec.choose_spec.choose_spec.choose_spec.1
+  have hb_eq (b : 𝒞) : b.val = Fb b \ {eb b} :=
+    (h𝒞 b.property).choose_spec.choose_spec.choose_spec.choose_spec.2
+  have heb_notMem (b : 𝒞) : eb b ∉ b.val := by rw [hb_eq b]; simp
+  have hb_union (b : 𝒞) : b.val ∪ {eb b} = Fb b := by
     rw [hb_eq b, Set.sdiff_union_of_subset (Set.singleton_subset_iff.mpr (heb_mem b))]
   let prec (x y : 𝒞) : Prop := r (ebSub x) (ebSub y) ∨ (ebSub x = ebSub y ∧ emb x < emb y)
   have hSTO_prec : IsStrictTotalOrder 𝒞 prec :=
@@ -408,24 +409,24 @@ theorem sum_powerset_eq_sum_nbcFamily {M : Type*} [AddCommGroup M] {H : Hypergra
         · exact Or.inl (he₁.symm ▸ h₂)
         · exact Or.inr ⟨he₁.trans he₂, lt_trans hlt₁ hlt₂⟩ }
   set D := P₀ \ N₀
-  have hmemD : ∀ {S : Set (Set V)}, S ∈ D ↔ S ⊆ E(H) ∧ ∃ b : 𝒞, b.1 ⊆ S := by
+  have hmemD : ∀ {S : Set (Set V)}, S ∈ D ↔ S ⊆ E(H) ∧ ∃ b : 𝒞, b.val ⊆ S := by
     intro S; simp only [D, Finset.mem_sdiff, P₀, N₀, Set.Finite.mem_toFinset, Set.mem_powerset_iff,
       mem_nbcFamily_iff]
     exact ⟨fun ⟨hS, hn⟩ ↦ ⟨hS, by
         by_contra hall; push Not at hall; exact hn ⟨hS, fun B hB ↦ hall ⟨B, hB⟩⟩⟩,
-      fun ⟨hS, b, hbS⟩ ↦ ⟨hS, fun ⟨_, hn⟩ ↦ hn b.1 b.2 hbS⟩⟩
-  have hex_min : ∀ S, S ∈ D → ∃ m : 𝒞, m.1 ⊆ S ∧ ∀ b : 𝒞, b.1 ⊆ S → b ≠ m → prec m b := by
+      fun ⟨hS, b, hbS⟩ ↦ ⟨hS, fun ⟨_, hn⟩ ↦ hn b.val b.property hbS⟩⟩
+  have hex_min : ∀ S, S ∈ D → ∃ m : 𝒞, m.val ⊆ S ∧ ∀ b : 𝒞, b.val ⊆ S → b ≠ m → prec m b := by
     intro S hS; obtain ⟨_, b, hbS⟩ := hmemD.mp hS
     obtain ⟨m, hm, hmin⟩ := exists_max_of_isStrictTotalOrder (Function.swap prec)
-      (s := Finset.univ.filter fun x : 𝒞 ↦ x.1 ⊆ S) ⟨b, Finset.mem_filter.mpr ⟨Finset.mem_univ b,
+      (s := Finset.univ.filter fun x : 𝒞 ↦ x.val ⊆ S) ⟨b, Finset.mem_filter.mpr ⟨Finset.mem_univ b,
         hbS⟩⟩
     exact ⟨m, (Finset.mem_filter.mp hm).2, fun x hxS hxm ↦
       hmin x (Finset.mem_filter.mpr ⟨Finset.mem_univ x, hxS⟩) hxm⟩
   let bMin (S : Set (Set V)) (hS : S ∈ D) : 𝒞 := (hex_min S hS).choose
-  have hbMin_sub (S : Set (Set V)) (hS : S ∈ D) : (bMin S hS).1 ⊆ S :=
+  have hbMin_sub (S : Set (Set V)) (hS : S ∈ D) : (bMin S hS).val ⊆ S :=
     (hex_min S hS).choose_spec.1
   have hbMin_min (S : Set (Set V)) (hS : S ∈ D) :
-      ∀ b : 𝒞, b.1 ⊆ S → b ≠ bMin S hS → prec (bMin S hS) b := (hex_min S hS).choose_spec.2
+      ∀ b : 𝒞, b.val ⊆ S → b ≠ bMin S hS → prec (bMin S hS) b := (hex_min S hS).choose_spec.2
   let toggle (S : Set (Set V)) (e : Set V) : Set (Set V) := if e ∈ S then S \ {e} else S ∪ {e}
   let tau (S : Set (Set V)) (hS : S ∈ D) : Set (Set V) := toggle S (eb (bMin S hS))
   have htau_mem : ∀ S (hS : S ∈ D), tau S hS ∈ D := by
@@ -439,21 +440,21 @@ theorem sum_powerset_eq_sum_nbcFamily {M : Type*} [AddCommGroup M] {H : Hypergra
       · exact Or.inl (hbMin_sub S hS hf)
   have hbMin_tau : ∀ S (hS : S ∈ D), bMin (tau S hS) (htau_mem S hS) = bMin S hS := by
     intro S hS; set b₀ := bMin S hS; set S' := tau S hS; set b₁ := bMin S' (htau_mem S hS)
-    have hb₁S' : b₁.1 ⊆ S' := hbMin_sub S' (htau_mem S hS)
+    have hb₁S' : b₁.val ⊆ S' := hbMin_sub S' (htau_mem S hS)
     by_contra hne
-    have hb₀S' : b₀.1 ⊆ S' := by
+    have hb₀S' : b₀.val ⊆ S' := by
       intro f hf; dsimp only [S', tau, toggle]; split_ifs
       · exact ⟨hbMin_sub S hS hf, fun hfe ↦ heb_notMem b₀ (hfe ▸ hf)⟩
       · exact Or.inl (hbMin_sub S hS hf)
     have hprec₁₀ : prec b₁ b₀ := hbMin_min S' (htau_mem S hS) b₀ hb₀S' (Ne.symm hne)
-    have hnot_b₁S : ¬ b₁.1 ⊆ S := fun hb₁S ↦
+    have hnot_b₁S : ¬ b₁.val ⊆ S := fun hb₁S ↦
       hSTO_prec.irrefl b₁ (hSTO_prec.trans _ _ _ hprec₁₀ (hbMin_min S hS b₁ hb₁S hne))
     have heb₀_notS : eb b₀ ∉ S := by
       intro hin; have hS'eq : S' = S \ {eb b₀} := by simp [S', tau, toggle, b₀, hin]
       rw [hS'eq] at hb₁S'; exact hnot_b₁S (hb₁S'.trans Set.sdiff_subset)
     have hS'eq : S' = S ∪ {eb b₀} := by simp [S', tau, toggle, b₀, heb₀_notS]
     rw [hS'eq] at hb₁S'
-    have heb₀_b₁ : eb b₀ ∈ b₁.1 := by
+    have heb₀_b₁ : eb b₀ ∈ b₁.val := by
       by_contra hnot; refine hnot_b₁S fun f hf ↦ ?_
       rcases hb₁S' hf with hfS | hfe
       · exact hfS
@@ -463,10 +464,10 @@ theorem sum_powerset_eq_sum_nbcFamily {M : Type*} [AddCommGroup M] {H : Hypergra
       (hSTO_prec.trans _ _ _ (Or.inl (heb_max b₁ (eb b₀) heb₀_b₁.1 heb₀_b₁.2)) hprec₁₀)
   refine Finset.sum_involution tau ?_ ?_ htau_mem ?_
   · intro S hS; have hSE : S ⊆ E(H) := (hmemD.mp hS).1; set b₀ := bMin S hS
-    have hBpres : (H.spanningSub (b₀.1 ∪ {eb b₀})).componentCount =
-        (H.spanningSub b₀.1).componentCount := by
+    have hBpres : (H.spanningSub (b₀.val ∪ {eb b₀})).componentCount =
+        (H.spanningSub b₀.val).componentCount := by
       rw [hb_union b₀, hb_eq b₀]; exact ((hFb b₀).prop.2.2 (eb b₀) (heb_mem b₀)).symm
-    have hb₀_sdiff : b₀.1 ⊆ S \ {eb b₀} := fun f hf ↦
+    have hb₀_sdiff : b₀.val ⊆ S \ {eb b₀} := fun f hf ↦
       ⟨hbMin_sub S hS hf, fun hfe ↦ heb_notMem b₀ (hfe ▸ hf)⟩
     have hsdiff_pres := componentCount_spanningSub_union_singleton_eq_of_subset hV hb₀_sdiff
       (heb_E b₀) hBpres
@@ -518,34 +519,34 @@ private lemma forall_mem_eq_iff_vertReachable {H : Hypergraph V} {S : Set (Set V
     induction hr with
     | refl => rfl
     | @tail z w _ hadj ih =>
-      obtain ⟨e, he, hz, hw⟩ := hadj
+      obtain ⟨-, e, he, hz, hw⟩ := hadj
       have hzV : z ∈ V(H) := H.mem_vertexSet_of_mem_edgeSet he.2 hz
       exact (ih hzV).trans (hmono e he.1 ⟨z, hzV⟩ ⟨w, hy⟩ hz hw)
-  exact key u.2 v.2 hrel
+  exact key u.property v.property hrel
 
 private noncomputable def constOnComponentsEquiv (H : Hypergraph V) (S : Set (Set V)) (k : ℕ) :
     {c : V(H) → Fin k //
       ∀ u v : V(H), (H.spanningSub S).VertReachable (u : V) (v : V) → c u = c v} ≃
       ((H.spanningSub S).components → Fin k) where
   toFun c C :=
-    let hne := (H.spanningSub S).nonempty_of_mem_components C.2
-    c.1 ⟨hne.choose, by
-      simpa using (H.spanningSub S).subset_vertexSet_of_mem_components C.2 hne.choose_spec⟩
+    let hne := (H.spanningSub S).nonempty_of_mem_components C.property
+    c.val ⟨hne.choose, by
+      simpa using (H.spanningSub S).subset_vertexSet_of_mem_components C.property hne.choose_spec⟩
   invFun g :=
-    ⟨fun u ↦ g ⟨(H.spanningSub S).componentOf u.1,
-        (H.spanningSub S).componentOf_mem_components (by simp [u.2])⟩,
+    ⟨fun u ↦ g ⟨(H.spanningSub S).componentOf u.val,
+        (H.spanningSub S).componentOf_mem_components (by simp [u.property])⟩,
       fun u v huv ↦ congrArg g (Subtype.ext
-        (((H.spanningSub S).componentOf_eq_componentOf_iff (by simp [u.2])).mpr huv))⟩
+        (((H.spanningSub S).componentOf_eq_componentOf_iff (by simp [u.property])).mpr huv))⟩
   left_inv c := Subtype.ext <| funext fun u ↦ by
     dsimp only
     set C₀ : (H.spanningSub S).components :=
-      ⟨(H.spanningSub S).componentOf u.1,
-        (H.spanningSub S).componentOf_mem_components (by simp [u.2])⟩
-    set hne := (H.spanningSub S).nonempty_of_mem_components C₀.2
-    exact (c.2 u ⟨hne.choose, _⟩ (mem_componentOf_iff.mp hne.choose_spec)).symm
+      ⟨(H.spanningSub S).componentOf u.val,
+        (H.spanningSub S).componentOf_mem_components (by simp [u.property])⟩
+    set hne := (H.spanningSub S).nonempty_of_mem_components C₀.property
+    exact (c.property u ⟨hne.choose, _⟩ (mem_componentOf_iff.mp hne.choose_spec)).symm
   right_inv g := funext fun C ↦ by
-    dsimp only; set hne := (H.spanningSub S).nonempty_of_mem_components C.2
-    congr 1; exact Subtype.ext ((H.spanningSub S).componentOf_eq_of_mem_components C.2
+    dsimp only; set hne := (H.spanningSub S).nonempty_of_mem_components C.property
+    congr 1; exact Subtype.ext ((H.spanningSub S).componentOf_eq_of_mem_components C.property
       hne.choose_spec)
 
 /-- **Powerset chromatic counting formula (`Finset.sum`).** For any hypergraph `H` with finite
@@ -842,12 +843,12 @@ theorem exists_isDeltaCycle_isBrokenCycle_chromaticCount_fin_three :
       ¬ H.IsBrokenCycle r {{0, 1}, {1, 2}} ∧ H.chromaticCount 2 = 0 ∧ H.chromaticCount 3 = 6 := by
   classical
   let r : E(finThreeTriangle) → E(finThreeTriangle) → Prop :=
-    fun x y ↦ finThreeEdgeScore x.1 < finThreeEdgeScore y.1
+    fun x y ↦ finThreeEdgeScore x.val < finThreeEdgeScore y.val
   have hSTO : IsStrictTotalOrder E(finThreeTriangle) r :=
     { toTrichotomous := Std.trichotomous_of_rel_or_eq_or_rel_swap fun {x y} ↦ by
-        rcases lt_trichotomy (finThreeEdgeScore x.1) (finThreeEdgeScore y.1) with h₁ | h₂ | h₃
+        rcases lt_trichotomy (finThreeEdgeScore x.val) (finThreeEdgeScore y.val) with h₁ | h₂ | h₃
         · exact Or.inl h₁
-        · exact Or.inr (Or.inl (Subtype.ext (finThreeEdgeScore_injOn x.2 y.2 h₂)))
+        · exact Or.inr (Or.inl (Subtype.ext (finThreeEdgeScore_injOn x.property y.property h₂)))
         · exact Or.inr (Or.inr h₃)
       irrefl := fun _ ↦ lt_irrefl _
       trans := fun _ _ _ ↦ lt_trans }

@@ -836,7 +836,7 @@ noncomputable def paramElt (S : Subalgebra R[X] (FormalStarSeries c)) : S :=
 /-- The parameter `paramElt S` lies in the center of `S`. -/
 theorem paramElt_mem_center (S : Subalgebra R[X] (FormalStarSeries c)) :
     paramElt S ∈ Subalgebra.center R S :=
-  Subalgebra.mem_center_iff.mpr fun x ↦ Subtype.ext (formalParam_mul_comm x.1).symm
+  Subalgebra.mem_center_iff.mpr fun x ↦ Subtype.ext (formalParam_mul_comm x.val).symm
 
 /-- Left multiplication by `paramElt S` is injective on `S`. -/
 theorem paramElt_mul_injective (S : Subalgebra R[X] (FormalStarSeries c)) :
@@ -852,7 +852,7 @@ theorem mem_twoSidedIdeal_span_paramElt_iff (S : Subalgebra R[X] (FormalStarSeri
     (fun ⟨y, h⟩ ↦ ⟨-y, by rw [h, ← mul_neg]⟩)
     (fun {a x'} ⟨y, h⟩ ↦ ⟨a * y, Subtype.ext <| by
       simp only [Subalgebra.coe_mul, coe_paramElt, congrArg Subtype.val h]
-      rw [← mul_assoc, ← formalParam_mul_comm a.1, mul_assoc]⟩)
+      rw [← mul_assoc, ← formalParam_mul_comm a.val, mul_assoc]⟩)
     (fun {x' b} ⟨y, h⟩ ↦ ⟨y * b, by rw [h, mul_assoc]⟩)
   refine ⟨fun hx ↦ ?_, fun ⟨y, hy⟩ ↦ ?_⟩
   · have hxI : x ∈ I := TwoSidedIdeal.mem_span_iff.mp hx I fun z hz ↦ by
@@ -870,7 +870,7 @@ theorem twoSidedIdeal_span_paramElt_asIdeal (S : Subalgebra R[X] (FormalStarSeri
   ext x
   rw [TwoSidedIdeal.mem_asIdeal, mem_twoSidedIdeal_span_paramElt_iff, Ideal.mem_span_singleton']
   constructor <;> rintro ⟨y, hy⟩ <;> refine ⟨y, Subtype.ext ?_⟩ <;>
-    simpa only [Subalgebra.coe_mul, coe_paramElt, formalParam_mul_comm y.1] using
+    simpa only [Subalgebra.coe_mul, coe_paramElt, formalParam_mul_comm y.val] using
       (congrArg Subtype.val hy).symm
 
 /-- An `R[X]`-subalgebra `S ≤ FormalStarSeries c` is **`ħ`-saturated** if whenever
@@ -918,17 +918,17 @@ theorem ker_restrictEvalZero_eq_asIdeal_iff (S : Subalgebra R[X] (FormalStarSeri
     rw [hker, TwoSidedIdeal.mem_asIdeal, mem_twoSidedIdeal_span_paramElt_iff] at hmem
     obtain ⟨y, hy⟩ := hmem
     rw [formalParam_mul_injective (congrArg Subtype.val hy)]
-    exact y.2
+    exact y.property
   · ext x
     rw [RingHom.mem_ker, RingHom.coe_coe, restrictEvalZero_apply, TwoSidedIdeal.mem_asIdeal,
       mem_twoSidedIdeal_span_paramElt_iff]
     refine ⟨fun hx ↦ ?_, fun ⟨y, hy⟩ ↦ ?_⟩
-    · have hker0 : x.1 ∈ RingHom.ker (evalZero c : FormalStarSeries c →+* P) := by
+    · have hker0 : x.val ∈ RingHom.ker (evalZero c : FormalStarSeries c →+* P) := by
         simpa [RingHom.mem_ker, evalZero_apply] using hx
       rw [ker_evalZero, Ideal.mem_span_singleton'] at hker0
       obtain ⟨g, hg⟩ := hker0
       rw [← formalParam_mul_comm] at hg
-      exact ⟨⟨g, hsat g (hg.symm ▸ x.2)⟩, Subtype.ext hg.symm⟩
+      exact ⟨⟨g, hsat g (hg.symm ▸ x.property)⟩, Subtype.ext hg.symm⟩
     · rw [hy, Subalgebra.coe_mul, coe_paramElt, coeff_zero_formalParam_mul]
 
 /-- If `S` contains all constant series `constLinear c a`, then `restrictEvalZero S` is a
@@ -1034,9 +1034,9 @@ theorem semiclassicalPoissonBracket_restrictEvalZero_eq
         (y : FormalStarSeries c) * (x : FormalStarSeries c) :=
     congrArg Subtype.val (hπ.mul_commutatorDiv x y)
   have hdiv : (hπ.commutatorDiv x y : FormalStarSeries c) =
-      (isCentralRegularQuantization_evalZero c).commutatorDiv x.1 y.1 :=
+      (isCentralRegularQuantization_evalZero c).commutatorDiv x.val y.val :=
     (isCentralRegularQuantization_evalZero c).eq_commutatorDiv_iff.mpr hx'
-  change starPoissonBracket c (evalZero c x.1) (evalZero c y.1) =
+  change starPoissonBracket c (evalZero c x.val) (evalZero c y.val) =
     evalZero c (hπ.commutatorDiv x y : FormalStarSeries c)
   rw [hdiv, starPoissonBracket_eq_semiclassicalPoissonBracket,
     (isCentralRegularQuantization_evalZero c).semiclassicalPoissonBracket_mk]
@@ -1175,18 +1175,6 @@ theorem isStarProductCoeffs_projectionStarCoeffs (R : Type*) [CommRing R] :
           rcases i1 with _ | _ | i1 <;> rcases i2 with _ | _ | i2 <;> simp_all
       rw [Finset.sum_eq_zero fun i hi ↦ hz i hi a b, Finset.sum_eq_zero hz']
 
-private theorem pow_succ_smulCommutator_eq_zero {R A M N : Type*} [CommRing R] [CommRing A]
-    [Algebra R A] [AddCommGroup M] [Module A M] [Module R M] [IsScalarTower R A M]
-    [AddCommGroup N] [Module A N] [Module R N] [IsScalarTower R A N]
-    {D : M →ₗ[R] N} {k : ℕ} (hD : D ∈ TauCeti.differentialOperators R A M N k) (f : A) :
-    (TauCeti.smulCommutator R f ^ (k + 1)) D = 0 := by
-  induction k generalizing D with
-  | zero =>
-    rw [zero_add, pow_one, TauCeti.smulCommutator_eq_zero_of_mem_differentialOperators_zero hD f]
-  | succ k ih =>
-    rw [pow_succ, mul_apply_eq_comp]
-    exact ih (TauCeti.smulCommutator_mem_differentialOperators hD f)
-
 /-- Over any `[Nontrivial R]`, `projectionStarCoeffs R` fails `IsBidifferentialStarProduct`
 even though it satisfies `IsStarProductCoeffs`. -/
 theorem not_isBidifferentialStarProduct_projectionStarCoeffs (R : Type*)
@@ -1195,7 +1183,7 @@ theorem not_isBidifferentialStarProduct_projectionStarCoeffs (R : Type*)
   obtain ⟨k, _, hk⟩ := h.bidifferential 1
   let f : ℕ → R := fun m ↦ if m = 0 then 0 else 1
   have hvan : (TauCeti.smulCommutator R f ^ (k + 1)) (projectionStarCoeffs R 1 f) = 0 :=
-    pow_succ_smulCommutator_eq_zero (hk f 1).1 f
+    TauCeti.smulCommutator_pow_eq_zero (hk f 1).1 (Nat.lt_succ_self k) f
   let P0 : (ℕ → R) →ₗ[R] (ℕ → R) :=
     { toFun := fun b _ ↦ b 0
       map_add' := fun _ _ ↦ rfl
@@ -1292,7 +1280,7 @@ theorem mem_subdiagSubalgebra_iff_exists_polynomial_add
       · exact hN n (Nat.le_of_not_lt hlt) m hm
     · simp only [coeff_add, coeff_mk, Polynomial.coeff_coe, PowerSeries.coeff_mk]
       rw [← Polynomial.lcoeff_apply (R := ℕ → R) n, map_sum]
-      simp only [Polynomial.lcoeff_apply, Polynomial.coeff_monomial_apply, Finset.sum_ite_eq',
+      simp only [Polynomial.lcoeff_apply, Polynomial.coeff_monomial_apply, Finset.sum_ite_eq,
         Finset.mem_range]
       split_ifs <;> simp
   · refine ⟨p.natDegree + 1, fun n hn m hm ↦ ?_⟩
@@ -1357,10 +1345,10 @@ theorem not_isUnit_sub_param_one_subdiag :
   rintro ⟨u, hu⟩
   have hmul : (formalParam (LinearMap.classicalStarCoeffs R (ℕ → R)) -
       algebraMap R (FormalStarSeries (LinearMap.classicalStarCoeffs R (ℕ → R))) 1) *
-      (u⁻¹.1 : FormalStarSeries (LinearMap.classicalStarCoeffs R (ℕ → R))) = 1 := by
+      (u⁻¹.val : FormalStarSeries (LinearMap.classicalStarCoeffs R (ℕ → R))) = 1 := by
     simpa only [hu, Subalgebra.coe_mul, Subalgebra.coe_sub, coe_paramElt,
       Subalgebra.coe_algebraMap, Subalgebra.coe_one] using congrArg Subtype.val u.mul_inv
-  let v : FormalStarSeries (LinearMap.classicalStarCoeffs R (ℕ → R)) := (u⁻¹.1 : _)
+  let v : FormalStarSeries (LinearMap.classicalStarCoeffs R (ℕ → R)) := (u⁻¹.val : _)
   have hv_eq : ∀ n : ℕ, v.coeff n = -1 := fun n ↦ by
     induction n with
     | zero =>
@@ -1373,7 +1361,7 @@ theorem not_isUnit_sub_param_one_subdiag :
       rw [sub_mul, coeff_sub, coeff_succ_formalParam_mul, map_one, one_mul, coeff_succ_one,
         sub_eq_zero] at hk
       rw [← hk, ih]
-  obtain ⟨N, hN⟩ := (mem_subdiagSubalgebra_iff R).mp u⁻¹.1.2
+  obtain ⟨N, hN⟩ := (mem_subdiagSubalgebra_iff R).mp u⁻¹.val.property
   have h0 := hN N le_rfl N le_rfl
   rw [hv_eq N] at h0
   exact one_ne_zero (neg_eq_zero.mp h0)

@@ -59,6 +59,9 @@ Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   Cambridge University Press, ISBN 9780521265645, doi:10.1017/cbo9780511625756.
 - A. Granas and J. Dugundji, *Fixed Point Theory* (2003), Springer, ISBN 9781441918055,
   doi:10.1007/978-0-387-21593-8.
+* Yunru Bai, Nicușor Costea, Shengda Zeng, *Existence results for variational-hemivariational
+  inequality systems with nonlinear couplings*, arXiv:2207.07076 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -133,7 +136,7 @@ lemma isClosed_preimage_moscoLevelSet [TopologicalSpace E] {K : Set E} {φ : E �
   have heq : ((↑) : K → E) ⁻¹' moscoLevelSet K φ g a y =
       (K.domRestrict (fun x ↦ φ x + ((a - g x y : ℝ) : EReal))) ⁻¹' Set.Iic (φ y) := by
     ext x
-    exact ⟨fun hx ↦ hx.2, fun hx ↦ ⟨x.2, hx⟩⟩
+    exact ⟨fun hx ↦ hx.2, fun hx ↦ ⟨x.property, hx⟩⟩
   rw [heq]
   exact (lowerSemicontinuous_restrict_iff.mpr hsum).isClosed_preimage (φ y)
 

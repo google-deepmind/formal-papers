@@ -32,6 +32,11 @@ Chapter XIV §2).
   `rightLcmClosure_nonUnitMorphism_le`
 * `UnitCompletion.hasUnitFreeStarCond`,
   `witness_structureCategory_unitCompletion_codiscreteBoolXor`
+
+## References
+
+* Davide Ferri, Youichi Shibukawa, *Structure groupoids of quiver-theoretic Yang–Baxter maps*,
+  arXiv:2503.10327 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -93,14 +98,14 @@ theorem HasUnitFreeStarCond.not_isUnitEdge_of_star_eq_some
 
 private lemma star_mk_val_ne_of_ne {ε : ∀ a : V, a ⟶ a} {a b c : NonUnitQuiver V ε}
     {x : a ⟶ b} {y : a ⟶ c} (hne : Quiver.Star.mk x ≠ Quiver.Star.mk y) :
-    Quiver.Star.mk x.1 ≠ Quiver.Star.mk y.1 := by
+    Quiver.Star.mk x.val ≠ Quiver.Star.mk y.val := by
   intro h
   obtain ⟨hb, hx⟩ := Sigma.mk.inj h
   obtain rfl : b = c := NonUnitQuiver.ext hb
   exact hne (congrArg Quiver.Star.mk (Subtype.ext (eq_of_heq hx)))
 
 private lemma star_mk_eq_of_val_eq {ε : ∀ a : V, a ⟶ a} {a b c : NonUnitQuiver V ε}
-    {x : a ⟶ b} {y : a ⟶ c} (h : Quiver.Star.mk x.1 = Quiver.Star.mk y.1) :
+    {x : a ⟶ b} {y : a ⟶ c} (h : Quiver.Star.mk x.val = Quiver.Star.mk y.val) :
     Quiver.Star.mk x = Quiver.Star.mk y := by
   obtain ⟨hb, hx⟩ := Sigma.mk.inj h
   obtain rfl : b = c := NonUnitQuiver.ext hb
@@ -110,21 +115,22 @@ private def nonUnitStarAux
     (star : ∀ ⦃a b c : V⦄, (a ⟶ b) → (a ⟶ c) → Option (Quiver.Star b))
     {ε : ∀ a : V, a ⟶ a} (hUF : HasUnitFreeStarCond star ε)
     {a b c : NonUnitQuiver V ε} (x : a ⟶ b) (y : a ⟶ c)
-    (hne : Quiver.Star.mk x.1 ≠ Quiver.Star.mk y.1) :
-    ∀ o, star x.1 y.1 = o → Option (Quiver.PathStar b)
+    (hne : Quiver.Star.mk x.val ≠ Quiver.Star.mk y.val) :
+    ∀ o, star x.val y.val = o → Option (Quiver.PathStar b)
   | none, _ => none
   | some ⟨d, z⟩, hxy =>
     some ⟨NonUnitQuiver.of d,
-      Quiver.Hom.toPath (⟨z, hUF.not_isUnitEdge_of_star_eq_some x.1 y.1 x.2 y.2 hne hxy⟩ :
+      Quiver.Hom.toPath (⟨z, hUF.not_isUnitEdge_of_star_eq_some x.val y.val x.property y.property
+          hne hxy⟩ :
         b ⟶ NonUnitQuiver.of d)⟩
 
 private lemma nonUnitStarAux_congr
     {star : ∀ ⦃a b c : V⦄, (a ⟶ b) → (a ⟶ c) → Option (Quiver.Star b)}
     {ε : ∀ a : V, a ⟶ a} {hUF : HasUnitFreeStarCond star ε}
     {a b c : NonUnitQuiver V ε} {x : a ⟶ b} {y : a ⟶ c}
-    {hne : Quiver.Star.mk x.1 ≠ Quiver.Star.mk y.1} {o : Option (Quiver.Star b.val)}
-    (ho : star x.1 y.1 = o) :
-    nonUnitStarAux star hUF x y hne (star x.1 y.1) rfl =
+    {hne : Quiver.Star.mk x.val ≠ Quiver.Star.mk y.val} {o : Option (Quiver.Star b.val)}
+    (ho : star x.val y.val = o) :
+    nonUnitStarAux star hUF x y hne (star x.val y.val) rfl =
       nonUnitStarAux star hUF x y hne o ho := by
   cases ho; rfl
 
@@ -139,7 +145,7 @@ noncomputable def nonUnitStar
     if h : Quiver.Star.mk x = Quiver.Star.mk y then
       some ⟨b, .nil⟩
     else
-      nonUnitStarAux star hUF x y (star_mk_val_ne_of_ne h) (star x.1 y.1) rfl
+      nonUnitStarAux star hUF x y (star_mk_val_ne_of_ne h) (star x.val y.val) rfl
 
 @[simp] theorem nonUnitStar_self
     (star : ∀ ⦃a b c : V⦄, (a ⟶ b) → (a ⟶ c) → Option (Quiver.Star b))
@@ -157,11 +163,11 @@ theorem nonUnitStar_eq_some_iff
     (hne : Quiver.Star.mk x ≠ Quiver.Star.mk y) (u : Quiver.Path b d) :
     nonUnitStar star hUF x y = some ⟨d, u⟩ ↔
       ∃ (z : b.val ⟶ d.val) (hz : ¬ IsUnitEdge ε z),
-        star x.1 y.1 = some ⟨d.val, z⟩ ∧ u = Quiver.Hom.toPath (⟨z, hz⟩ : b ⟶ d) := by
+        star x.val y.val = some ⟨d.val, z⟩ ∧ u = Quiver.Hom.toPath (⟨z, hz⟩ : b ⟶ d) := by
   dsimp [nonUnitStar]; split_ifs with h
   · exact absurd h hne
-  · rcases (by cases star x.1 y.1 <;> simp :
-        star x.1 y.1 = none ∨ ∃ r, star x.1 y.1 = some r) with hxy | ⟨⟨d₀, z⟩, hxy⟩
+  · rcases (by cases star x.val y.val <;> simp :
+        star x.val y.val = none ∨ ∃ r, star x.val y.val = some r) with hxy | ⟨⟨d₀, z⟩, hxy⟩
     · rw [nonUnitStarAux_congr hxy, hxy]; simp only [nonUnitStarAux]
       exact ⟨(fun h0 ↦ by cases h0), by rintro ⟨_, _, h1, _⟩; cases h1⟩
     · rw [nonUnitStarAux_congr hxy]; simp only [nonUnitStarAux]; refine ⟨fun h0 ↦ ?_, ?_⟩
@@ -180,11 +186,11 @@ theorem nonUnitStar_eq_none_iff
     {ε : ∀ a : V, a ⟶ a} (hUF : HasUnitFreeStarCond star ε)
     {a b c : NonUnitQuiver V ε} {x : a ⟶ b} {y : a ⟶ c}
     (hne : Quiver.Star.mk x ≠ Quiver.Star.mk y) :
-    nonUnitStar star hUF x y = none ↔ star x.1 y.1 = none := by
+    nonUnitStar star hUF x y = none ↔ star x.val y.val = none := by
   dsimp [nonUnitStar]; split_ifs with h
   · exact absurd h hne
-  · rcases (by cases star x.1 y.1 <;> simp :
-        star x.1 y.1 = none ∨ ∃ r, star x.1 y.1 = some r) with hxy | ⟨⟨d₀, z⟩, hxy⟩
+  · rcases (by cases star x.val y.val <;> simp :
+        star x.val y.val = none ∨ ∃ r, star x.val y.val = some r) with hxy | ⟨⟨d₀, z⟩, hxy⟩
     · rw [nonUnitStarAux_congr hxy, hxy]; simp only [nonUnitStarAux]
     · rw [nonUnitStarAux_congr hxy, hxy]; simp only [nonUnitStarAux]
       exact ⟨(fun h0 ↦ by cases h0), (fun h0 ↦ by cases h0)⟩
@@ -271,8 +277,8 @@ theorem isShortRightComplemented_unitFreeStructRel
     · cases hxy : nonUnitStar star hUF x y with
       | none =>
         have h1 := (nonUnitStar_eq_none_iff star hUF h).mp hxy
-        have h2 : star y.1 x.1 = none := by
-          rw [← Option.not_isSome_iff_eq_none, ← IsWeakRC.symm (star := star) x.1 y.1, h1]; simp
+        have h2 : star y.val x.val = none := by
+          rw [← Option.not_isSome_iff_eq_none, ← IsWeakRC.symm (star := star) x.val y.val, h1]; simp
         rw [(nonUnitStar_eq_none_iff star hUF (Ne.symm h)).mpr h2]; rfl
       | some r =>
         rcases r with ⟨d, u⟩
@@ -280,7 +286,7 @@ theorem isShortRightComplemented_unitFreeStructRel
         obtain ⟨yx_s, h2, ht⟩ := IsWeakRC.exists_symm h1
         rcases yx_s with ⟨d', w⟩; dsimp at ht; subst d'
         have hw : ¬ IsUnitEdge ε w :=
-          hUF.not_isUnitEdge_of_star_eq_some y.1 x.1 y.2 x.2
+          hUF.not_isUnitEdge_of_star_eq_some y.val x.val y.property x.property
             (star_mk_val_ne_of_ne (Ne.symm h)) h2
         rw [(nonUnitStar_eq_some_iff star hUF (Ne.symm h)
           (Quiver.Hom.toPath (⟨w, hw⟩ : c ⟶ d))).mpr ⟨w, hw, h2, rfl⟩]; rfl
@@ -298,17 +304,17 @@ theorem isShortRightComplemented_unitFreeStructRel
 def embedNonUnitPath {ε : ∀ a : V, a ⟶ a} {a : NonUnitQuiver V ε} :
     ∀ {b : NonUnitQuiver V ε}, Quiver.Path a b → Quiver.Path a.val b.val
   | _, .nil => .nil
-  | _, .cons p e => (embedNonUnitPath p).cons e.1
+  | _, .cons p e => (embedNonUnitPath p).cons e.val
 
 @[simp] theorem embedNonUnitPath_nil {ε : ∀ a : V, a ⟶ a} (a : NonUnitQuiver V ε) :
     embedNonUnitPath (.nil : Quiver.Path a a) = .nil := by simp [embedNonUnitPath]
 
 @[simp] theorem embedNonUnitPath_cons {ε : ∀ a : V, a ⟶ a} {a b c : NonUnitQuiver V ε}
     (p : Quiver.Path a b) (e : b ⟶ c) :
-    embedNonUnitPath (p.cons e) = (embedNonUnitPath p).cons e.1 := by simp [embedNonUnitPath]
+    embedNonUnitPath (p.cons e) = (embedNonUnitPath p).cons e.val := by simp [embedNonUnitPath]
 
 @[simp] theorem embedNonUnitPath_toPath {ε : ∀ a : V, a ⟶ a} {a b : NonUnitQuiver V ε}
-    (e : a ⟶ b) : embedNonUnitPath e.toPath = e.1.toPath := by simp [Quiver.Hom.toPath]
+    (e : a ⟶ b) : embedNonUnitPath e.toPath = e.val.toPath := by simp [Quiver.Hom.toPath]
 
 @[simp] theorem embedNonUnitPath_comp {ε : ∀ a : V, a ⟶ a} {a b c : NonUnitQuiver V ε}
     (p : Quiver.Path a b) (q : Quiver.Path b c) :
@@ -404,7 +410,7 @@ theorem stripUnitsPath_length_zero_iff {ε : ∀ a : V, a ⟶ a} {a b : V}
   induction p with
   | nil => simp
   | cons p₀ e ih =>
-    rw [embedNonUnitPath_cons, stripUnitsPath_cons_of_not_isUnit _ e.1 e.2]
+    rw [embedNonUnitPath_cons, stripUnitsPath_cons_of_not_isUnit _ e.val e.property]
     exact congrArg (fun q ↦ q.cons e) ih
 
 /-- Every path in `V` is `unitEquiv` to the embedding of its unit-stripped path. -/
@@ -550,14 +556,15 @@ theorem varthetaStar_nonUnitStar_eq
     by_cases hxy : Quiver.Star.mk x = Quiver.Star.mk y
     · obtain ⟨hb, hx⟩ := Sigma.mk.inj hxy; subst hb
       obtain rfl : x = y := eq_of_heq hx
-      rw [nonUnitStar_self, hU.star_self x.1]; dsimp only [Option.map_some]
+      rw [nonUnitStar_self, hU.star_self x.val]; dsimp only [Option.map_some]
       rw [stripUnitsPath_toPath_of_isUnit (ε b.val) (isUnitEdge_self ε b.val)]
-    · cases hs : star x.1 y.1 with
+    · cases hs : star x.val y.val with
       | none => rw [(nonUnitStar_eq_none_iff star hUF hxy).mpr hs]; rfl
       | some r =>
         rcases r with ⟨d₀, z⟩
         have hz : ¬ IsUnitEdge ε z :=
-          hUF.not_isUnitEdge_of_star_eq_some x.1 y.1 x.2 y.2 (star_mk_val_ne_of_ne hxy) hs
+          hUF.not_isUnitEdge_of_star_eq_some x.val y.val x.property y.property
+              (star_mk_val_ne_of_ne hxy) hs
         rw [(nonUnitStar_eq_some_iff star hUF hxy
           (Quiver.Hom.toPath (⟨z, hz⟩ : b ⟶ NonUnitQuiver.of d₀))).mpr ⟨z, hz, hs, rfl⟩]
         dsimp only [Option.map_some]; rw [stripUnitsPath_toPath_of_not_isUnit z hz]
@@ -819,11 +826,11 @@ private def unitFreePresToStructureFunctor
           (nonUnitStar_eq_some_iff star hUF (Ne.symm hne) yx.toPath).mp hyx
         have hxz : xy = ⟨z, hz⟩ := eq_of_heq (Quiver.Path.cons.inj hxy_eq).2.2
         have hyw : yx = ⟨w, hw⟩ := eq_of_heq (Quiver.Path.cons.inj hyx_eq).2.2
-        obtain rfl : z = xy.1 := (congrArg Subtype.val hxz).symm
-        obtain rfl : w = yx.1 := (congrArg Subtype.val hyw).symm
+        obtain rfl : z = xy.val := (congrArg Subtype.val hxz).symm
+        obtain rfl : w = yx.val := (congrArg Subtype.val hyw).symm
         exact CategoryTheory.Quotient.sound (unitEquivRel star ε)
           (.of_unitEquiv (structPresWithUnitsRel_sound_unitEquiv star hU
-            (StructPresWithUnitsRel.swap x.1 y.1 xy.1 yx.1 x.2 y.2
+            (StructPresWithUnitsRel.swap x.val y.val xy.val yx.val x.property y.property
               (star_mk_val_ne_of_ne hne) hxy₀ hyx₀))))
 
 private lemma unitFreePres_left_inv
@@ -1151,10 +1158,10 @@ theorem StructureCategory.isAtom_iff
     have hq' : qMapUF star hUF e.toPath = F.map f :=
       (congrArg (qMapUF star hUF) hqe.symm).trans hq
     have hf_eq : f = G.map (F.map f) := (unitFreePres_left_inv star hU hUF f).symm
-    have he_map : G.map (qMapUF star hUF e.toPath) = (StructureCategory.iota star ε).map e.1 :=
+    have he_map : G.map (qMapUF star hUF e.toPath) = (StructureCategory.iota star ε).map e.val :=
       (ofUnitFreePathsFunctor_quotient_map star e.toPath).trans
         (by rw [embedNonUnitPath_toPath]; rfl)
-    exact ⟨e.1, e.2, (hf_eq.trans ((congrArg G.map hq'.symm).trans he_map)).symm⟩
+    exact ⟨e.val, e.property, (hf_eq.trans ((congrArg G.map hq'.symm).trans he_map)).symm⟩
   · rintro ⟨x, hx, rfl⟩
     let a : NonUnitQuiver V ε := NonUnitQuiver.of X.vert
     let b : NonUnitQuiver V ε := NonUnitQuiver.of Y.vert
@@ -1200,7 +1207,7 @@ private def iotaNonUnitPath
       Quiver.Path ((StructureCategory.iota star ε).obj a.val)
         ((StructureCategory.iota star ε).obj b.val)
   | _, .nil => .nil
-  | _, .cons p e => (iotaNonUnitPath star ε p).cons ((StructureCategory.iota star ε).map e.1)
+  | _, .cons p e => (iotaNonUnitPath star ε p).cons ((StructureCategory.iota star ε).map e.val)
 
 private lemma pathAll_iotaNonUnitPath
     (star : ∀ ⦃a b c : V⦄, (a ⟶ b) → (a ⟶ c) → Option (Quiver.Star b))
@@ -1208,7 +1215,7 @@ private lemma pathAll_iotaNonUnitPath
     PathAll (NonUnitMorphism star ε) (iotaNonUnitPath star ε p) := by
   induction p with
   | nil => simp [iotaNonUnitPath, pathAll_nil]
-  | cons p₀ e ih => simp only [iotaNonUnitPath, pathAll_cons]; exact ⟨ih, ⟨e.1, e.2, rfl⟩⟩
+  | cons p₀ e ih => simp only [iotaNonUnitPath, pathAll_cons]; exact ⟨ih, ⟨e.val, e.property, rfl⟩⟩
 
 private lemma composePath_iotaNonUnitPath
     (star : ∀ ⦃a b c : V⦄, (a ⟶ b) → (a ⟶ c) → Option (Quiver.Star b))
@@ -1219,7 +1226,7 @@ private lemma composePath_iotaNonUnitPath
   | cons p₀ e ih =>
     simp only [iotaNonUnitPath, composePath_cons]
     rw [ih, embedNonUnitPath_cons, ← Quiver.Path.comp_toPath_eq_cons]
-    exact (qMap_comp star ε (embedNonUnitPath p₀) e.1.toPath).symm
+    exact (qMap_comp star ε (embedNonUnitPath p₀) e.val.toPath).symm
 
 /-- `NonUnitMorphism star ε` generates `StructureCategory star ε`. -/
 theorem isGenerating_nonUnitMorphism
@@ -1259,7 +1266,7 @@ theorem isGarsideFamily_rightLcmClosure_nonUnitMorphism
   · let f' : NonUnitQuiver.of X.vert ⟶ NonUnitQuiver.of Y.vert := ⟨f, hf⟩
     let g' : NonUnitQuiver.of X.vert ⟶ NonUnitQuiver.of Z.vert := ⟨g, hg⟩
     have hne' : Quiver.Star.mk f' ≠ Quiver.Star.mk g' := fun heq ↦
-      hfg (congrArg (fun p : Quiver.Star (NonUnitQuiver.of X.vert) ↦ Quiver.Star.mk p.2.1) heq)
+      hfg (congrArg (fun p : Quiver.Star (NonUnitQuiver.of X.vert) ↦ Quiver.Star.mk p.2.val) heq)
     have hR := isShortRightComplemented_unitFreeStructRel star hUF
     have hcube := hasSharpArrowCube_nonUnitStar star hU hUF
     have hlcm := (isRightCompl_iff _ _ _).mp hh

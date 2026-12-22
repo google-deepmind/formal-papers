@@ -34,6 +34,11 @@ bounded linear operators to `C(S_X, Y)`.
 * `ContinuousMap.halfSpaces_witness_real`,
   `ContinuousLinearMap.isBirkhoffOrthogonal_zero_fin0_and_normAttainmentSet_eq_empty`:
   concrete `ℝ` half-space asymmetry witness and `Fin 0 → ℝ` empty unit-sphere witness.
+
+## References
+
+* Saikat Roy, Tanusri Senapati, Debmalya Sain, *Orthogonality of bilinear forms and application
+  to matrices*, arXiv:2407.13713 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -391,11 +396,11 @@ variable {𝕜 X Y : Type*} [Semiring 𝕜] [SeminormedAddCommGroup X] [Module �
 /-- Restrict a continuous linear map `T : X →L[𝕜] Y` to a continuous map on the unit sphere
 `Metric.sphere (0 : X) 1`. -/
 @[expose] def restrictSphere (T : X →L[𝕜] Y) : C(Metric.sphere (0 : X) 1, Y) :=
-  ⟨fun x ↦ T x, T.continuous.comp continuous_subtype_val⟩
+  ⟨fun x ↦ T x, T.continuous.comp continuous_subtypeVal⟩
 
 /-- Definitional characterization of `ContinuousLinearMap.restrictSphere`. -/
 theorem restrictSphere_def (T : X →L[𝕜] Y) :
-    T.restrictSphere = ⟨fun x ↦ T x, T.continuous.comp continuous_subtype_val⟩ :=
+    T.restrictSphere = ⟨fun x ↦ T x, T.continuous.comp continuous_subtypeVal⟩ :=
   rfl
 
 @[simp, grind =]
@@ -441,7 +446,7 @@ the operator norm `‖T‖`. -/
 theorem norm_restrictSphere (T : X →L[𝕜] Y) : ‖T.restrictSphere‖ = ‖T‖ := by
   refine le_antisymm ?_ ?_
   · refine (ContinuousMap.norm_le T.restrictSphere (norm_nonneg T)).mpr fun x ↦ ?_
-    have hx : ‖(x : X)‖ = 1 := mem_sphere_zero_iff_norm.mp x.2
+    have hx : ‖(x : X)‖ = 1 := mem_sphere_zero_iff_norm.mp x.property
     simpa [hx] using T.le_opNorm (x : X)
   · refine T.opNorm_le_bound (norm_nonneg T.restrictSphere) fun x ↦ ?_
     by_cases hx : x = 0
@@ -463,7 +468,7 @@ theorem norm_restrictSphere (T : X →L[𝕜] Y) : ‖T.restrictSphere‖ = ‖T
 theorem mem_normAttainmentSet_restrictSphere_iff (T : X →L[𝕜] Y)
     {x : Metric.sphere (0 : X) 1} :
     x ∈ T.restrictSphere.normAttainmentSet ↔ (x : X) ∈ T.normAttainmentSet := by
-  have hx : ‖(x : X)‖ = 1 := mem_sphere_zero_iff_norm.mp x.2
+  have hx : ‖(x : X)‖ = 1 := mem_sphere_zero_iff_norm.mp x.property
   rw [ContinuousMap.mem_normAttainmentSet_iff, mem_normAttainmentSet_iff,
     restrictSphere_apply, norm_restrictSphere]
   exact ⟨fun h ↦ ⟨hx, h⟩, fun h ↦ h.2⟩

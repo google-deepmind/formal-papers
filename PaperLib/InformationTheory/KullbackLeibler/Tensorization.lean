@@ -23,6 +23,12 @@ marginals.
   `∑ i, mutualInfo (ρ.map fun p ↦ (p.1 i, p.2)) ≤ mutualInfo ρ`.
 - `InformationTheory.sum_mutualInfo_eval_le_mutualInfo`: paired-coordinate corollary on
   `(∀ i, α i) × (∀ i, β i)` when `ρ.fst` factors as a product measure.
+
+## References
+
+* Mahdi Barzegar Khalilsarai, Yi Song, Tianyu Yang, Giuseppe Caire, *FDD Massive MIMO Channel
+  Training Optimal Rate Distortion Bounds and the Efficiency of one-shot Schemes*,
+  arXiv:2207.10591 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

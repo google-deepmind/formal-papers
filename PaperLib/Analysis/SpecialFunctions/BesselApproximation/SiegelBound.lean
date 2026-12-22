@@ -11,6 +11,7 @@ public import PaperLib.Analysis.SpecialFunctions.CentralBinom
 import PaperLib.Analysis.SpecialFunctions.BesselIntegral
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Real.Pi.Bounds
+import Mathlib.Analysis.SpecialFunctions.Sqrt
 
 /-!
 # Rayleigh–Kishore Majorants, Turning-Point Monotonicity, and Siegel's Bound
@@ -65,6 +66,11 @@ square-root Catalan generating series:
 * `Real.besselJ_one_one_half_lt_exp_siegelPsi`, `Real.deriv_besselJ_zero_one_neg`,
   `Real.besselJ_zero_one_half_gt_exp_siegelPsi`, `Real.besselJ_neg_one_half_gt_exp_siegelPsi`:
   concrete non-vacuity and hypothesis-sharpness witnesses.
+
+## References
+
+* Paul G. Beckman, Michael O’Neil, *A Nonuniform Fast Hankel Transform*, arXiv:2411.09583 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

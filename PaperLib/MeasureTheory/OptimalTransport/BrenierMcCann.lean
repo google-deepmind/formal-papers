@@ -7,7 +7,7 @@ public import TauCeti.MeasureTheory.OptimalTransport.Brenier
 import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.Analysis.Convex.SingularSet
-import TauCeti.Analysis.Convex.SubgradientImage
+import TauCeti.Analysis.Convex.Subgradient.Image
 import TauCeti.MeasureTheory.OptimalTransport.MeasurableSelection
 
 /-!
@@ -71,6 +71,11 @@ positive witness on the unit disk and a sharp counterexample on a vertical line 
   `MeasureTheory.not_vanishesOnLipschitzGraphs_planarVerticalSegmentProb`,
   `MeasureTheory.exists_ne_isOptimalCoupling_planarVerticalSegmentProb`:
   planar positive witness (`Q = 2 > 1`) and critical sharpness counterexample (`Q = 1 = d - 1`).
+
+## References
+
+* William Ford, *Quantitative Stability, Coercivity and Uniqueness of Optimal Transport Plans*,
+  arXiv:2609.35574 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -217,13 +222,13 @@ private lemma graph_eq_range_lipschitz {e : E} (he : ‖e‖ = 1) {K : ℝ≥0} 
     simp only [mem_range, mem_ofPred_eq, Φ]
     constructor
     · rintro ⟨y, rfl⟩
-      have hye : ⟪(y : E), e⟫ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.2
+      have hye : ⟪(y : E), e⟫ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.property
       have he_mem : e ∈ (ℝ ∙ e) := Submodule.mem_span_singleton_self e
       have hPe : (ℝ ∙ e)ᗮ.starProjection e = 0 := by
         rw [Submodule.starProjection_orthogonal_val,
           Submodule.starProjection_eq_self_iff.mpr he_mem, sub_self]
       have hPy : (ℝ ∙ e)ᗮ.starProjection ((y : E) + g y • e) = (y : E) := by
-        rw [map_add, map_smul, Submodule.starProjection_eq_self_iff.mpr y.2, hPe, smul_zero,
+        rw [map_add, map_smul, Submodule.starProjection_eq_self_iff.mpr y.property, hPe, smul_zero,
           add_zero]
       have hinner : ⟪(y : E) + g y • e, e⟫ = g y := by
         rw [inner_add_left, inner_smul_left, hye, real_inner_self_eq_norm_sq, he]
@@ -351,74 +356,13 @@ theorem hasGradientAt_toReal_of_subsingleton_subdifferential {u : E → EReal}
     ∃ y : E, subdifferential (innerₗ E) u x = {y} ∧
       HasGradientAt (fun z ↦ (u z).toReal) y x := by
   have hx_int : x ∈ interior {z | u z ≠ ⊤} := mem_interior_iff_mem_nhds.mpr hdom
-  obtain ⟨y, hy⟩ := nonempty_subdifferential_of_mem_interior hu hbot hx_int
-  have hsing : subdifferential (innerₗ E) u x = {y} :=
+  have hd : DifferentiableAt ℝ (fun z ↦ (u z).toReal) x :=
+    (differentiableAt_toReal_iff_subsingleton_subdifferential hu hbot hx_int).mpr hsub
+  have hy : ∇ (fun z ↦ (u z).toReal) x ∈ subdifferential (innerₗ E) u x :=
+    gradient_toReal_mem_subdifferential hu hbot (interior_subset hx_int) hd
+  have hsing : subdifferential (innerₗ E) u x = {∇ (fun z ↦ (u z).toReal) x} :=
     Set.eq_singleton_iff_unique_mem.mpr ⟨hy, fun y' hy' ↦ hsub hy' hy⟩
-  refine ⟨y, hsing, ?_⟩
-  obtain ⟨r, hr_pos, hrD⟩ : ∃ r > 0, closedBall x r ⊆ interior {z | u z ≠ ⊤} :=
-    Metric.nhds_basis_closedBall.mem_iff.mp (isOpen_interior.mem_nhds hx_int)
-  -- Outer semicontinuity of the compact subdifferential graph over `closedBall x r` at `x`:
-  have hosc : ∀ ε > 0, ∃ δ > 0, δ ≤ r ∧
-      ∀ z ∈ ball x δ, ∀ w ∈ subdifferential (innerₗ E) u z, ‖w - y‖ ≤ ε := by
-    intro ε hε
-    by_contra! hbad
-    let G : Set (E × E) :=
-      {p : E × E | p.1 ∈ closedBall x r ∧ p.2 ∈ subdifferential (innerₗ E) u p.1}
-    have hG_comp : IsCompact G :=
-      isCompact_setOf_mem_subdifferential hu hbot (isCompact_closedBall x r) hrD
-    let F : ℕ → Set (E × E) := fun n ↦
-      G ∩ {p : E × E | dist p.1 x ≤ 1 / ((n : ℝ) + 1) ∧ ε ≤ ‖p.2 - y‖}
-    have hF_closed : ∀ n, IsClosed (F n) := fun n ↦
-      hG_comp.isClosed.inter <|
-        (isClosed_le (continuous_fst.dist continuous_const) continuous_const).inter
-          (isClosed_le continuous_const (continuous_snd.sub continuous_const).norm)
-    have hF_step : ∀ n : ℕ, F (n + 1) ⊆ F n := fun n p hp ↦
-      ⟨hp.1, hp.2.1.trans (one_div_le_one_div_of_le (by positivity)
-        (by push_cast; linarith)), hp.2.2⟩
-    have hF_nonempty : ∀ n, (F n).Nonempty := fun n ↦ by
-      let δ := min (r / 2) (1 / (2 * ((n : ℝ) + 1)))
-      have hδ_pos : 0 < δ := by positivity
-      have hδ_le_r : δ ≤ r := (min_le_left _ _).trans (by linarith)
-      obtain ⟨z, hz_ball, w, hw_sub, hw_norm⟩ := hbad δ hδ_pos hδ_le_r
-      have hz_dist : dist z x < δ := mem_ball.mp hz_ball
-      refine ⟨(z, w), ⟨hz_dist.le.trans hδ_le_r, hw_sub⟩, ?_, hw_norm.le⟩
-      exact hz_dist.le.trans ((min_le_right _ _).trans
-        (one_div_le_one_div_of_le (by positivity) (by linarith)))
-    have hF_comp : IsCompact (F 0) := hG_comp.of_isClosed_subset (hF_closed 0) inter_subset_left
-    obtain ⟨⟨x₀, w₀⟩, hmem⟩ :=
-      IsCompact.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed F hF_step hF_nonempty
-        hF_comp hF_closed
-    have hx₀_eq : x₀ = x :=
-      dist_le_zero.mp (le_of_tendsto_of_tendsto' tendsto_const_nhds
-        tendsto_one_div_add_atTop_nhds_zero_nat fun n ↦ (mem_iInter.mp hmem n).2.1)
-    have hw₀_mem : w₀ ∈ subdifferential (innerₗ E) u x := by
-      simpa [hx₀_eq] using (mem_iInter.mp hmem 0).1.2
-    have hw₀_eq : w₀ = y := hsub hw₀_mem hy
-    have hnorm_ge : ε ≤ ‖w₀ - y‖ := (mem_iInter.mp hmem 0).2.2
-    rw [hw₀_eq, sub_self, norm_zero] at hnorm_ge
-    linarith
-  rw [hasGradientAt_iff_hasFDerivAt]
-  refine HasFDerivAt.of_isLittleO (Asymptotics.IsLittleO.of_bound fun ε hε ↦ ?_)
-  obtain ⟨δ, hδ_pos, hδ_le_r, hδ_bound⟩ := hosc ε hε
-  filter_upwards [ball_mem_nhds x hδ_pos] with z hz
-  have hz_int : z ∈ interior {w | u w ≠ ⊤} :=
-    hrD (ball_subset_closedBall (ball_subset_ball hδ_le_r hz))
-  obtain ⟨w, hw⟩ := nonempty_subdifferential_of_mem_interior hu hbot hz_int
-  have hlo := toReal_add_le_toReal_of_mem_subdifferential (innerₗ E) hy (interior_subset hz_int)
-  have hhi := toReal_add_le_toReal_of_mem_subdifferential (innerₗ E) hw (interior_subset hx_int)
-  simp only [innerₗ_apply_apply] at hlo hhi
-  have hw_close : ‖w - y‖ ≤ ε := hδ_bound z hz w hw
-  have hcs : ⟪z - x, w - y⟫ ≤ ε * ‖z - x‖ := calc
-    ⟪z - x, w - y⟫ ≤ ‖⟪z - x, w - y⟫‖ := le_abs_self _
-    _ ≤ ‖z - x‖ * ‖w - y‖ := norm_inner_le_norm _ _
-    _ ≤ ε * ‖z - x‖ := by nlinarith [norm_nonneg (z - x)]
-  have hswap : ⟪x - z, w⟫ = -⟪z - x, w⟫ := by rw [← neg_sub z x, inner_neg_left]
-  rw [hswap] at hhi
-  have hdiff_inner : ⟪z - x, w⟫ - ⟪z - x, y⟫ = ⟪z - x, w - y⟫ := (inner_sub_right _ _ _).symm
-  have hdual : InnerProductSpace.toDual ℝ E y (z - x) = ⟪z - x, y⟫ := by
-    rw [InnerProductSpace.toDual_apply_apply, real_inner_comm]
-  rw [hdual, Real.norm_eq_abs]
-  exact abs_le.mpr ⟨by linarith [norm_nonneg (z - x)], by linarith⟩
+  exact ⟨_, hsing, hd.hasGradientAt⟩
 
 end SingletonSubdifferential
 
@@ -465,18 +409,19 @@ theorem VanishesOnLipschitzGraphs.ae_inner_eq_of_mem_subdifferential {μ : Measu
   have hcont_fwd : Continuous fwd :=
     H.orthogonalProjectionOnto.continuous.prodMk (continuous_id.inner continuous_const)
   have hcont_inv : Continuous inv :=
-    (continuous_subtype_val.comp continuous_fst).add (continuous_snd.smul continuous_const)
+    (continuous_subtypeVal.comp continuous_fst).add (continuous_snd.smul continuous_const)
   have hleft : Function.LeftInverse inv fwd := fun x ↦ by
     dsimp [fwd, inv]
     exact starProjection_orthogonal_add_inner_smul he x
   have hright : Function.RightInverse inv fwd := fun p ↦ by
     rcases p with ⟨y, t⟩
-    have hye : ⟪(y : E), e⟫ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.2
+    have hye : ⟪(y : E), e⟫ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.property
     have hPe : H.starProjection e = 0 := by
       rw [Submodule.starProjection_orthogonal_val,
         Submodule.starProjection_eq_self_iff.mpr (Submodule.mem_span_singleton_self e), sub_self]
     have hPy : H.starProjection ((y : E) + t • e) = (y : E) := by
-      rw [map_add, map_smul, Submodule.starProjection_eq_self_iff.mpr y.2, hPe, smul_zero, add_zero]
+      rw [map_add, map_smul, Submodule.starProjection_eq_self_iff.mpr y.property, hPe, smul_zero,
+          add_zero]
     ext1
     · exact Subtype.ext hPy
     · dsimp [fwd, inv]

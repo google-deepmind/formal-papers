@@ -22,6 +22,11 @@ upper bounds used in Dirac's edge-density theorem for vertex-critical graphs.
   vertex of `B₀` has degree at most `r - 1` and is adjacent to both `x` and `y`.
 - `SimpleGraph.degree_induce_mergeDel_le`: degree bounds in induced subgraphs of `mergeDelGraph`
   away from `x`.
+
+## References
+
+* Leyou Xu, Bo Zhou, *Proving a conjecture concerning chromatic number, size and least
+  eigenvalue*, arXiv:2608.03271 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -40,9 +45,9 @@ abbrev MergeDelVert {V : Type*} (B₀ : Finset V) (y : V) : Type _ :=
 def mergeDelGraph {V : Type*} (G : SimpleGraph V) (B₀ : Finset V) (x y : V) :
     SimpleGraph (MergeDelVert B₀ y) where
   Adj a b :=
-    (a.1 ≠ x ∧ b.1 ≠ x ∧ G.Adj a.1 b.1) ∨
-    (a.1 = x ∧ b.1 ≠ x ∧ (G.Adj x b.1 ∨ G.Adj y b.1)) ∨
-    (a.1 ≠ x ∧ b.1 = x ∧ (G.Adj a.1 x ∨ G.Adj a.1 y))
+    (a.val ≠ x ∧ b.val ≠ x ∧ G.Adj a.val b.val) ∨
+    (a.val = x ∧ b.val ≠ x ∧ (G.Adj x b.val ∨ G.Adj y b.val)) ∨
+    (a.val ≠ x ∧ b.val = x ∧ (G.Adj a.val x ∨ G.Adj a.val y))
   symm := ⟨by
     rintro a b (⟨ha, hb, hab⟩ | ⟨ha, hb, hab⟩ | ⟨ha, hb, hab⟩)
     · exact Or.inl ⟨hb, ha, hab.symm⟩
@@ -50,7 +55,7 @@ def mergeDelGraph {V : Type*} (G : SimpleGraph V) (B₀ : Finset V) (x y : V) :
     · exact Or.inr (Or.inl ⟨hb, ha, hab.imp (fun h ↦ h.symm) (fun h ↦ h.symm)⟩)⟩
   loopless := ⟨by
     rintro a (⟨_, _, haa⟩ | ⟨ha, hna, _⟩ | ⟨hna, ha, _⟩)
-    · exact G.loopless.irrefl a.1 haa
+    · exact G.loopless.irrefl a.val haa
     · exact hna ha
     · exact hna ha⟩
 
@@ -58,9 +63,9 @@ def mergeDelGraph {V : Type*} (G : SimpleGraph V) (B₀ : Finset V) (x y : V) :
 lemma mergeDelGraph_def {G : SimpleGraph V} {B₀ : Finset V} {x y : V}
     (a b : MergeDelVert B₀ y) :
     (mergeDelGraph G B₀ x y).Adj a b ↔
-      (a.1 ≠ x ∧ b.1 ≠ x ∧ G.Adj a.1 b.1) ∨
-      (a.1 = x ∧ b.1 ≠ x ∧ (G.Adj x b.1 ∨ G.Adj y b.1)) ∨
-      (a.1 ≠ x ∧ b.1 = x ∧ (G.Adj a.1 x ∨ G.Adj a.1 y)) := by
+      (a.val ≠ x ∧ b.val ≠ x ∧ G.Adj a.val b.val) ∨
+      (a.val = x ∧ b.val ≠ x ∧ (G.Adj x b.val ∨ G.Adj y b.val)) ∨
+      (a.val ≠ x ∧ b.val = x ∧ (G.Adj a.val x ∨ G.Adj a.val y)) := by
   exact Iff.rfl
 
 /-- Simp/grind characterization of adjacency in `mergeDelGraph`. -/
@@ -68,9 +73,9 @@ lemma mergeDelGraph_def {G : SimpleGraph V} {B₀ : Finset V} {x y : V}
 lemma mergeDelGraph_adj {G : SimpleGraph V} {B₀ : Finset V} {x y : V}
     {a b : MergeDelVert B₀ y} :
     (mergeDelGraph G B₀ x y).Adj a b ↔
-      (a.1 ≠ x ∧ b.1 ≠ x ∧ G.Adj a.1 b.1) ∨
-      (a.1 = x ∧ b.1 ≠ x ∧ (G.Adj x b.1 ∨ G.Adj y b.1)) ∨
-      (a.1 ≠ x ∧ b.1 = x ∧ (G.Adj a.1 x ∨ G.Adj a.1 y)) := by
+      (a.val ≠ x ∧ b.val ≠ x ∧ G.Adj a.val b.val) ∨
+      (a.val = x ∧ b.val ≠ x ∧ (G.Adj x b.val ∨ G.Adj y b.val)) ∨
+      (a.val ≠ x ∧ b.val = x ∧ (G.Adj a.val x ∨ G.Adj a.val y)) := by
   exact Iff.rfl
 
 /-- Cardinality of `MergeDelVert B₀ y` when `y ∉ B₀`. -/
@@ -228,10 +233,10 @@ lemma degree_induce_mergeDel_le [Fintype V] {G : SimpleGraph V}
     [DecidableRel G.Adj] {B₀ : Finset V} {x y : V} (hyB : y ∉ B₀)
     {S_F : Set (MergeDelVert B₀ y)} [Fintype S_F]
     [DecidableRel ((mergeDelGraph G B₀ x y).induce S_F).Adj]
-    (v : S_F) (hvx : v.1.1 ≠ x) :
-    ((mergeDelGraph G B₀ x y).induce S_F).degree v ≤ G.degree v.1.1 ∧
-      ((∀ b ∈ B₀, G.Adj v.1.1 b) →
-        ((mergeDelGraph G B₀ x y).induce S_F).degree v + B₀.card ≤ G.degree v.1.1) := by
+    (v : S_F) (hvx : v.val.val ≠ x) :
+    ((mergeDelGraph G B₀ x y).induce S_F).degree v ≤ G.degree v.val.val ∧
+      ((∀ b ∈ B₀, G.Adj v.val.val b) →
+        ((mergeDelGraph G B₀ x y).induce S_F).degree v + B₀.card ≤ G.degree v.val.val) := by
   classical
   let K : Finset V := S_F.toFinset.image Subtype.val
   have hF_congr : ∀ f₁ f₂ : Fintype (((mergeDelGraph G B₀ x y).induce S_F).neighborSet v),
@@ -239,32 +244,32 @@ lemma degree_induce_mergeDel_le [Fintype V] {G : SimpleGraph V}
         @SimpleGraph.degree S_F ((mergeDelGraph G B₀ x y).induce S_F) v f₂ :=
     fun f₁ f₂ ↦ by congr 1; exact Subsingleton.elim _ _
   let F := (mergeDelGraph G B₀ x y).induce S_F
-  let N_F : Finset V := (F.neighborFinset v).image fun w ↦ w.1.1
+  let N_F : Finset V := (F.neighborFinset v).image fun w ↦ w.val.val
   have hN_F_card : N_F.card = F.degree v := by
     rw [Finset.card_image_of_injective _ (fun a b hab ↦ Subtype.ext (Subtype.ext hab)),
       card_neighborFinset_eq_degree]
   have hN_F_sub_K : N_F ⊆ K := fun u hu ↦ by
     rcases Finset.mem_image.mp hu with ⟨w, _, rfl⟩
-    exact Finset.mem_image.mpr ⟨w.1, Set.mem_toFinset.mpr w.2, rfl⟩
-  let φ : V → V := fun u ↦ if u = x then (if G.Adj v.1.1 x then x else y) else u
-  have hφ_mem : ∀ u ∈ N_F, φ u ∈ G.neighborFinset v.1.1 ∩ (K ∪ {y}) := by
+    exact Finset.mem_image.mpr ⟨w.val, Set.mem_toFinset.mpr w.property, rfl⟩
+  let φ : V → V := fun u ↦ if u = x then (if G.Adj v.val.val x then x else y) else u
+  have hφ_mem : ∀ u ∈ N_F, φ u ∈ G.neighborFinset v.val.val ∩ (K ∪ {y}) := by
     intro u hu
     rcases Finset.mem_image.mp hu with ⟨w, hw, rfl⟩
-    have hadj : (mergeDelGraph G B₀ x y).Adj v.1 w.1 :=
+    have hadj : (mergeDelGraph G B₀ x y).Adj v.val w.val :=
       (mem_neighborFinset F v w).mp hw
-    have hwK : w.1.1 ∈ K := Finset.mem_image.mpr ⟨w.1, Set.mem_toFinset.mpr w.2, rfl⟩
+    have hwK : w.val.val ∈ K := Finset.mem_image.mpr ⟨w.val, Set.mem_toFinset.mpr w.property, rfl⟩
     rcases mergeDelGraph_adj.mp hadj with ⟨_, hwx, hvw⟩ | ⟨hvx', _, _⟩ | ⟨_, hwx, hvw⟩
     · simp only [φ, hwx, ↓reduceIte]
-      exact Finset.mem_inter.mpr ⟨(mem_neighborFinset G v.1.1 w.1.1).mpr hvw,
+      exact Finset.mem_inter.mpr ⟨(mem_neighborFinset G v.val.val w.val.val).mpr hvw,
         Finset.mem_union_left _ hwK⟩
     · exact False.elim (hvx hvx')
     · simp only [φ, hwx, ↓reduceIte]
-      by_cases hadjx : G.Adj v.1.1 x
+      by_cases hadjx : G.Adj v.val.val x
       · simp only [hadjx, ↓reduceIte]
-        exact Finset.mem_inter.mpr ⟨(mem_neighborFinset G v.1.1 x).mpr hadjx,
+        exact Finset.mem_inter.mpr ⟨(mem_neighborFinset G v.val.val x).mpr hadjx,
           Finset.mem_union_left _ (hwx ▸ hwK)⟩
       · simp only [hadjx, ↓reduceIte]
-        exact Finset.mem_inter.mpr ⟨(mem_neighborFinset G v.1.1 y).mpr (hvw.resolve_left hadjx),
+        exact Finset.mem_inter.mpr ⟨(mem_neighborFinset G v.val.val y).mpr (hvw.resolve_left hadjx),
           Finset.mem_union_right _ (Finset.mem_singleton_self y)⟩
   have hφ_inj : Set.InjOn φ (N_F : Set V) := by
     intro u₁ hu₁ u₂ hu₂ heq
@@ -272,42 +277,42 @@ lemma degree_induce_mergeDel_le [Fintype V] {G : SimpleGraph V}
     have hu₂K := hN_F_sub_K hu₂
     rcases Finset.mem_image.mp hu₁K with ⟨w₁, _, rfl⟩
     rcases Finset.mem_image.mp hu₂K with ⟨w₂, _, rfl⟩
-    by_cases h1 : w₁.1 = x <;> by_cases h2 : w₂.1 = x
+    by_cases h1 : w₁.val = x <;> by_cases h2 : w₂.val = x
     · exact h1.trans h2.symm
     · simp only [φ, h1, h2, ↓reduceIte] at heq
       split_ifs at heq with hadjx
       · exact False.elim (h2 heq.symm)
-      · exact False.elim (w₂.2.2 heq.symm)
+      · exact False.elim (w₂.property.2 heq.symm)
     · simp only [φ, h1, h2, ↓reduceIte] at heq
       split_ifs at heq with hadjx
       · exact False.elim (h1 heq)
-      · exact False.elim (w₁.2.2 heq)
+      · exact False.elim (w₁.property.2 heq)
     · simp only [φ, h1, h2, ↓reduceIte] at heq
       exact heq
-  have hle_inter : F.degree v ≤ (G.neighborFinset v.1.1 ∩ (K ∪ {y})).card := by
+  have hle_inter : F.degree v ≤ (G.neighborFinset v.val.val ∩ (K ∪ {y})).card := by
     rw [← hN_F_card]
     exact Finset.card_le_card_of_injOn φ hφ_mem hφ_inj
-  have hle_deg : F.degree v ≤ G.degree v.1.1 :=
+  have hle_deg : F.degree v ≤ G.degree v.val.val :=
     hle_inter.trans ((Finset.card_le_card Finset.inter_subset_left).trans
-      (card_neighborFinset_eq_degree G v.1.1).le)
-  have hle_deg' : ((mergeDelGraph G B₀ x y).induce S_F).degree v ≤ G.degree v.1.1 := by
+      (card_neighborFinset_eq_degree G v.val.val).le)
+  have hle_deg' : ((mergeDelGraph G B₀ x y).induce S_F).degree v ≤ G.degree v.val.val := by
     have hFd : ((mergeDelGraph G B₀ x y).induce S_F).degree v = F.degree v := hF_congr _ _
     rw [hFd]
     exact hle_deg
   refine ⟨hle_deg', fun hB₀ ↦ ?_⟩
-  have hdisj : Disjoint (G.neighborFinset v.1.1 ∩ (K ∪ {y})) B₀ := by
+  have hdisj : Disjoint (G.neighborFinset v.val.val ∩ (K ∪ {y})) B₀ := by
     rw [Finset.disjoint_left]
     intro u hu huB
     rcases Finset.mem_union.mp (Finset.mem_inter.mp hu).2 with huK | huy
     · rcases Finset.mem_image.mp huK with ⟨w, _, rfl⟩
-      exact w.2.1 huB
+      exact w.property.1 huB
     · exact hyB (Finset.mem_singleton.mp huy ▸ huB)
-  have hB₀_sub : B₀ ⊆ G.neighborFinset v.1.1 := fun b hb ↦
-    (mem_neighborFinset G v.1.1 b).mpr (hB₀ b hb)
-  have hunion : (G.neighborFinset v.1.1 ∩ (K ∪ {y})) ∪ B₀ ⊆ G.neighborFinset v.1.1 :=
+  have hB₀_sub : B₀ ⊆ G.neighborFinset v.val.val := fun b hb ↦
+    (mem_neighborFinset G v.val.val b).mpr (hB₀ b hb)
+  have hunion : (G.neighborFinset v.val.val ∩ (K ∪ {y})) ∪ B₀ ⊆ G.neighborFinset v.val.val :=
     Finset.union_subset Finset.inter_subset_left hB₀_sub
   have hcard := (Finset.card_union_of_disjoint hdisj).symm.trans_le
-    ((Finset.card_le_card hunion).trans (card_neighborFinset_eq_degree G v.1.1).le)
+    ((Finset.card_le_card hunion).trans (card_neighborFinset_eq_degree G v.val.val).le)
   have hFd : ((mergeDelGraph G B₀ x y).induce S_F).degree v = F.degree v := hF_congr _ _
   rw [hFd]
   omega

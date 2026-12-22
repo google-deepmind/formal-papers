@@ -81,6 +81,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   Princeton University Press, Princeton, NJ, §§3.3–3.4, ISBN 0-691-00049-2.
 * [S. Lang, *Algebra*][serge_lang_algebra] (2002), 3rd ed., Graduate Texts in Mathematics **211**,
   Springer New York, NY, Ch. XVI, ISBN 978-0-387-95385-4, doi:10.1007/978-1-4613-0041-0.
+* Miguel Rodríguez Peña, *The Poincar\'e Problem for foliations on Compact Toric Orbifolds*,
+  arXiv:1904.12229 (2019) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -267,7 +269,7 @@ theorem eulerWeight_intCast (Φ : Fan i) {a : Φ.Ray → ℤ}
 
 private noncomputable def eulerWeightEvalLinearMap (Φ : Fan i) (R : Type*) [CommRing R]
     (α : Φ.ToricClassGroup) : Φ.rayRelationSubmodule R →ₗ[R] R where
-  toFun a := Φ.eulerWeight a.1 (Φ.mem_rayRelationSubmodule_iff.1 a.2) α
+  toFun a := Φ.eulerWeight a.val (Φ.mem_rayRelationSubmodule_iff.1 a.property) α
   map_add' _ _ := by
     obtain ⟨D, hD⟩ := Φ.toToricClassGroup_surjective α; rw [← hD]
     simp [Finsupp.sum, Finset.sum_add_distrib]
@@ -280,7 +282,7 @@ private noncomputable def eulerWeightEvalLinearMap (Φ : Fan i) (R : Type*) [Com
 @[simp] private theorem eulerWeightEvalLinearMap_apply (Φ : Fan i) (R : Type*) [CommRing R]
     (α : Φ.ToricClassGroup) (a : Φ.rayRelationSubmodule R) :
     Φ.eulerWeightEvalLinearMap R α a =
-      Φ.eulerWeight a.1 (Φ.mem_rayRelationSubmodule_iff.1 a.2) α := (rfl)
+      Φ.eulerWeight a.val (Φ.mem_rayRelationSubmodule_iff.1 a.property) α := (rfl)
 
 end RayRelationsAndEulerWeights
 
@@ -413,7 +415,7 @@ private noncomputable def rayRelationEquivLieAlgebraSpan (Φ : Fan i) (R : Type*
 @[simp] private theorem coe_rayRelationEquivLieAlgebraSpan_apply (Φ : Fan i) (R : Type*)
     [CommRing R] (a : Φ.rayRelationSubmodule R) :
     (Φ.rayRelationEquivLieAlgebraSpan R a : Derivation R (Φ.CoxRing R) (Φ.CoxRing R)) =
-      Φ.radialDerivation a.1 := Φ.radialDerivationLinearMap_apply R a.1
+      Φ.radialDerivation a.val := Φ.radialDerivationLinearMap_apply R a.val
 
 /-- Every two derivations in `Φ.lieAlgebraSpan R` commute under the Lie bracket. -/
 theorem lie_eq_zero_of_mem_lieAlgebraSpan (Φ : Fan i) {R : Type*} [CommRing R]
@@ -448,10 +450,10 @@ private theorem radialModule_eq_span_radialDerivation (Φ : Fan i) (R : Type*) [
 theorem mem_radialModule_iff (Φ : Fan i) {R : Type*} [CommRing R]
     {D : Derivation R (Φ.CoxRing R) (Φ.CoxRing R)} :
     D ∈ Φ.radialModule R ↔ ∃ c : Φ.rayRelationSubmodule R →₀ Φ.CoxRing R,
-      c.sum (fun a f ↦ f • Φ.radialDerivation a.1) = D := by
+      c.sum (fun a f ↦ f • Φ.radialDerivation a.val) = D := by
   have himg : (Φ.radialDerivation '' {a : Φ.Ray → R | Φ.IsRayRelation R a}) =
-      Set.range (fun a : Φ.rayRelationSubmodule R ↦ Φ.radialDerivation a.1) := by
-    ext E; exact ⟨fun ⟨a, ha, hE⟩ ↦ ⟨⟨a, ha⟩, hE⟩, fun ⟨a, hE⟩ ↦ ⟨a.1, a.2, hE⟩⟩
+      Set.range (fun a : Φ.rayRelationSubmodule R ↦ Φ.radialDerivation a.val) := by
+    ext E; exact ⟨fun ⟨a, ha, hE⟩ ↦ ⟨⟨a, ha⟩, hE⟩, fun ⟨a, hE⟩ ↦ ⟨a.val, a.property, hE⟩⟩
   rw [Φ.radialModule_eq_span_radialDerivation R, himg, Finsupp.mem_span_range_iff_exists_finsupp]
 
 end RadialDerivationsAndEulerKernel
@@ -591,17 +593,18 @@ private theorem exists_pos_nat_mul_eq_int_rayRelation (Φ : Fan i) {a : Φ.Ray �
 /-- Any `ℤ`-basis of `Φ.intRayRelationSubgroup` spans `Φ.rayRelationSubmodule ℚ` over `ℚ`. -/
 theorem span_rat_intRayRelationBasis (Φ : Fan i) {ι : Type*}
     (b : Module.Basis ι ℤ Φ.intRayRelationSubgroup) :
-    Submodule.span ℚ (Set.range fun j : ι ↦ fun ρ : Φ.Ray ↦ ((b j).1 ρ : ℚ)) =
+    Submodule.span ℚ (Set.range fun j : ι ↦ fun ρ : Φ.Ray ↦ ((b j).val ρ : ℚ)) =
       Φ.rayRelationSubmodule ℚ := by
-  refine le_antisymm (Submodule.span_le.2 fun _ ⟨j, hj⟩ ↦ hj ▸ ((b j).2).intCast ℚ) fun a ha ↦ ?_
+  refine le_antisymm (Submodule.span_le.2 fun _ ⟨j, hj⟩ ↦ hj ▸
+      ((b j).property).intCast ℚ) fun a ha ↦ ?_
   obtain ⟨d, hd_pos, z, hz, hdz⟩ := Φ.exists_pos_nat_mul_eq_int_rayRelation ha
   let zSub : Φ.intRayRelationSubgroup := ⟨z, hz⟩
-  have hz_repr : z = (b.repr zSub).sum fun j c ↦ c • (b j).1 := by
+  have hz_repr : z = (b.repr zSub).sum fun j c ↦ c • (b j).val := by
     have hsub := congrArg Φ.intRayRelationSubgroup.subtype (b.linearCombination_repr zSub).symm
     rwa [Finsupp.linearCombination_apply, Finsupp.sum, map_sum] at hsub
   have hd_ne : (d : ℚ) ≠ 0 := Nat.cast_ne_zero.2 hd_pos.ne'
   have ha_eq : a = (b.repr zSub).sum fun j c ↦
-      ((d : ℚ)⁻¹ * (c : ℚ)) • (fun ρ : Φ.Ray ↦ ((b j).1 ρ : ℚ)) := by
+      ((d : ℚ)⁻¹ * (c : ℚ)) • (fun ρ : Φ.Ray ↦ ((b j).val ρ : ℚ)) := by
     ext ρ; rw [show a ρ = (d : ℚ)⁻¹ * (z ρ : ℚ) by rw [← hdz ρ, inv_mul_cancel_left₀ hd_ne],
       hz_repr, Finsupp.sum, Finsupp.sum, Finset.sum_apply, Finset.sum_apply]
     simp only [Pi.smul_apply, smul_eq_mul, Int.cast_sum, Int.cast_mul, Finset.mul_sum, mul_assoc]
@@ -610,10 +613,10 @@ theorem span_rat_intRayRelationBasis (Φ : Fan i) {ι : Type*}
 
 private theorem linearIndependent_charZero_of_intBasis (Φ : Fan i) (K : Type*) [Field K]
     [CharZero K] {ι : Type*} (b : Module.Basis ι ℤ Φ.intRayRelationSubgroup) :
-    LinearIndependent K (fun j : ι ↦ (fun ρ : Φ.Ray ↦ ((b j).1 ρ : K))) := by
+    LinearIndependent K (fun j : ι ↦ (fun ρ : Φ.Ray ↦ ((b j).val ρ : K))) := by
   classical
   let _ := Fintype.ofFinite Φ.Ray
-  have hbZ : LinearIndependent ℤ (fun j : ι ↦ (b j).1) :=
+  have hbZ : LinearIndependent ℤ (fun j : ι ↦ (b j).val) :=
     b.linearIndependent.map' Φ.intRayRelationSubgroup.toIntSubmodule.subtype
       (Submodule.ker_subtype _)
   have htmul := Module.Flat.linearIndependent_one_tmul (S := K) hbZ
@@ -628,17 +631,18 @@ private theorem linearIndependent_charZero_of_intBasis (Φ : Fan i) (K : Type*) 
     (eZ.baseChange K).ext fun ρ ↦ by
       have hφb : φ (1 ⊗ₜ[ℤ] eZ ρ) = eK ρ := by
         ext ν; simp [φ, eZ, eK, Pi.basisFun_apply, Pi.single_apply]
-      rw [Module.Basis.baseChange_apply, hφb, LinearEquiv.coe_coe,
+      rw [Module.Basis.baseChange_apply, hφb, LinearEquiv.coe_toLinearMap,
         ← Module.Basis.baseChange_apply K eZ ρ, Module.Basis.equiv_apply, Equiv.refl_apply]
   have hmap := htmul.map' φ (LinearMap.ker_eq_bot.2 (heq ▸ LinearEquiv.injective _))
-  have hcomp : (φ ∘ fun j : ι ↦ (1 : K) ⊗ₜ[ℤ] (b j).1) = fun j ρ ↦ ((b j).1 ρ : K) := by
+  have hcomp : (φ ∘ fun j : ι ↦ (1 : K) ⊗ₜ[ℤ] (b j).val) = fun j ρ ↦ ((b j).val ρ : K) := by
     ext j ρ; simp [φ]
   rwa [hcomp] at hmap
 
 private theorem span_charZero_intRayRelationBasis (Φ : Fan i) (K : Type*) [Field K] [CharZero K]
     {ι : Type*} (b : Module.Basis ι ℤ Φ.intRayRelationSubgroup) :
     Submodule.span K (Set.range fun j : ι ↦
-      (⟨fun ρ ↦ ((b j).1 ρ : K), ((b j).2).intCast K⟩ : Φ.rayRelationSubmodule K)) = ⊤ := by
+      (⟨fun ρ ↦ ((b j).val ρ : K), ((b j).property).intCast K⟩ : Φ.rayRelationSubmodule K)) =
+          ⊤ := by
   classical
   let _ := Fintype.ofFinite Φ.Ray; let e := Module.Basis.ofVectorSpace ℚ K
   rw [eq_top_iff]; rintro ⟨a, ha⟩ _
@@ -646,10 +650,8 @@ private theorem span_charZero_intRayRelationBasis (Φ : Fan i) (K : Type*) [Fiel
   let S := Finset.univ.biUnion fun ρ : Φ.Ray ↦ (e.repr (a ρ)).support
   have ha_rat (κ : Module.Basis.ofVectorSpaceIndex ℚ K) :
       Φ.IsRayRelation ℚ (fun ρ ↦ e.repr (a ρ) κ) := Φ.isRayRelation_fintype_iff.2 fun m ↦ by
-    let lκ : K →ₗ[ℚ] ℚ := (Finsupp.lapply κ).comp e.repr.toLinearMap
-    simpa only [map_sum, map_zsmul, map_zero, lκ, LinearMap.comp_apply,
-      LinearEquiv.coe_toLinearMap, Finsupp.lapply_apply] using
-      congrArg lκ ((Φ.isRayRelation_fintype_iff.1 ha) m)
+    simpa only [map_sum, map_zsmul, map_zero, Module.Basis.coord_apply] using
+      congrArg (e.coord κ) ((Φ.isRayRelation_fintype_iff.1 ha) m)
   have ha_sum : (⟨a, ha⟩ : Φ.rayRelationSubmodule K) = ∑ κ ∈ S, e κ •
       (⟨fun ρ ↦ (e.repr (a ρ) κ : K), (ha_rat κ).ringHom (algebraMap ℚ K)⟩ :
         Φ.rayRelationSubmodule K) := by
@@ -663,12 +665,12 @@ private theorem span_charZero_intRayRelationBasis (Φ : Fan i) (K : Type*) [Fiel
   -- Step 2: Expand each `ℚ`-component in the `ℤ`-basis `b` and lift to `K`.
   rw [ha_sum]; refine Submodule.sum_mem _ fun κ _ ↦ Submodule.smul_mem _ (e κ) ?_
   have hmemQ : (fun ρ ↦ e.repr (a ρ) κ) ∈
-      Submodule.span ℚ (Set.range fun j : ι ↦ fun ρ : Φ.Ray ↦ ((b j).1 ρ : ℚ)) :=
+      Submodule.span ℚ (Set.range fun j : ι ↦ fun ρ : Φ.Ray ↦ ((b j).val ρ : ℚ)) :=
     (Φ.span_rat_intRayRelationBasis b).symm ▸ ha_rat κ
   obtain ⟨c, hc⟩ := Finsupp.mem_span_range_iff_exists_finsupp.1 hmemQ
   have hcast : (⟨fun ρ ↦ (e.repr (a ρ) κ : K), (ha_rat κ).ringHom (algebraMap ℚ K)⟩ :
       Φ.rayRelationSubmodule K) =
-      c.sum fun j q ↦ (q : K) • ⟨fun ρ ↦ ((b j).1 ρ : K), ((b j).2).intCast K⟩ := by
+      c.sum fun j q ↦ (q : K) • ⟨fun ρ ↦ ((b j).val ρ : K), ((b j).property).intCast K⟩ := by
     apply (Φ.rayRelationSubmodule K).subtype_injective; rw [Finsupp.sum, map_sum]; ext ρ
     have hcρ := congrFun hc ρ
     simp only [Finsupp.sum, Finset.sum_apply, Pi.smul_apply, smul_eq_mul] at hcρ
@@ -680,7 +682,8 @@ private theorem span_charZero_intRayRelationBasis (Φ : Fan i) (K : Type*) [Fiel
 private noncomputable def rayRelationSubmoduleBasis (Φ : Fan i) (K : Type*) [Field K] [CharZero K]
     {ι : Type*} (b : Module.Basis ι ℤ Φ.intRayRelationSubgroup) :
     Module.Basis ι K (Φ.rayRelationSubmodule K) :=
-  let u : ι → Φ.rayRelationSubmodule K := fun j ↦ ⟨fun ρ ↦ ((b j).1 ρ : K), ((b j).2).intCast K⟩
+  let u : ι → Φ.rayRelationSubmodule K :=
+      fun j ↦ ⟨fun ρ ↦ ((b j).val ρ : K), ((b j).property).intCast K⟩
   have hli : LinearIndependent K ((Φ.rayRelationSubmodule K).subtype ∘ u) :=
     Φ.linearIndependent_charZero_of_intBasis K b
   Module.Basis.mk (LinearIndependent.of_comp (Φ.rayRelationSubmodule K).subtype hli)
@@ -688,7 +691,7 @@ private noncomputable def rayRelationSubmoduleBasis (Φ : Fan i) (K : Type*) [Fi
 
 @[simp] private theorem coe_rayRelationSubmoduleBasis_apply (Φ : Fan i) (K : Type*) [Field K]
     [CharZero K] {ι : Type*} (b : Module.Basis ι ℤ Φ.intRayRelationSubgroup) (j : ι) :
-    (Φ.rayRelationSubmoduleBasis K b j : Φ.Ray → K) = fun ρ ↦ ((b j).1 ρ : K) := by
+    (Φ.rayRelationSubmoduleBasis K b j : Φ.Ray → K) = fun ρ ↦ ((b j).val ρ : K) := by
   simp [rayRelationSubmoduleBasis]
 
 /-- Over a characteristic-zero field `K`, any `ℤ`-basis `b` of `Φ.intRayRelationSubgroup` maps via
@@ -702,19 +705,19 @@ noncomputable def lieAlgebraSpanBasis (Φ : Fan i) (K : Type*) [Field K] [CharZe
 @[simp, grind =] theorem coe_lieAlgebraSpanBasis_apply (Φ : Fan i) (K : Type*) [Field K]
     [CharZero K] {ι : Type*} (b : Module.Basis ι ℤ Φ.intRayRelationSubgroup) (j : ι) :
     (Φ.lieAlgebraSpanBasis K b j : Derivation K (Φ.CoxRing K) (Φ.CoxRing K)) =
-      Φ.radialDerivation (fun ρ ↦ ((b j).1 ρ : K)) := by simp [lieAlgebraSpanBasis]
+      Φ.radialDerivation (fun ρ ↦ ((b j).val ρ : K)) := by simp [lieAlgebraSpanBasis]
 
 private theorem linearIndependent_radialModuleBasis_family (Φ : Fan i) (K : Type*) [Field K]
     [CharZero K] {ι : Type*} (b : Module.Basis ι ℤ Φ.intRayRelationSubgroup) :
     LinearIndependent (Φ.CoxRing K) fun j : ι ↦
-      (⟨Φ.radialDerivation (fun ρ ↦ ((b j).1 ρ : K)),
-        Φ.radialDerivation_mem_radialModule (((b j).2).intCast K)⟩ : Φ.radialModule K) := by
+      (⟨Φ.radialDerivation (fun ρ ↦ ((b j).val ρ : K)),
+        Φ.radialDerivation_mem_radialModule (((b j).property).intCast K)⟩ : Φ.radialModule K) := by
   refine linearIndependent_iff'.2 fun s f hf j hj ↦ ?_
   have hK_li := linearIndependent_iff'.1 (Φ.linearIndependent_charZero_of_intBasis K b)
   ext d; change (f j).coeff d = 0
   refine hK_li s (fun k ↦ (f k).coeff d) (funext fun ρ ↦ ?_) j hj
   simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply]
-  have hval : (∑ x ∈ s, f x • Φ.radialDerivation (fun ν ↦ ((b x).1 ν : K))) = 0 := by
+  have hval : (∑ x ∈ s, f x • Φ.radialDerivation (fun ν ↦ ((b x).val ν : K))) = 0 := by
     simpa only [map_sum, map_smul, map_zero, Submodule.subtype_apply] using
       congrArg (Φ.radialModule K).subtype hf
   have heval := congrArg (fun D : Derivation K (Φ.CoxRing K) (Φ.CoxRing K) ↦
@@ -722,11 +725,12 @@ private theorem linearIndependent_radialModuleBasis_family (Φ : Fan i) (K : Typ
   simp only [Derivation.coe_sum_linearMap, LinearMap.sum_apply, Derivation.coe_smul_linearMap,
     LinearMap.smul_apply, Derivation.coeFn_coe, radialDerivation_X, smul_eq_mul,
     Derivation.coe_zero_linearMap, LinearMap.zero_apply] at heval
-  have hmul : (∑ x ∈ s, ((b x).1 ρ : K) • f x) * MvPolynomial.X ρ = 0 := by
+  have hmul : (∑ x ∈ s, ((b x).val ρ : K) • f x) * MvPolynomial.X ρ = 0 := by
     rw [Finset.sum_mul, ← heval]
     exact Finset.sum_congr rfl fun _ _ ↦ by rw [Algebra.smul_mul_assoc, ← Algebra.mul_smul_comm]
-  simpa only [MvPolynomial.coeff_sum, MvPolynomial.coeff_smul, smul_eq_mul, mul_comm,
-    AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply] using
+  simpa only [MvPolynomial.coeff_sum, AddMonoidAlgebra.coeff_smul, FunLike.coe_smul,
+    Pi.smul_apply, smul_eq_mul, mul_comm, AddMonoidAlgebra.coeff_zero, FunLike.coe_zero,
+    Pi.zero_apply] using
     congrArg (fun p : Φ.CoxRing K ↦ p.coeff d)
       ((mul_eq_zero.1 hmul).resolve_right (MvPolynomial.X_ne_zero ρ))
 
@@ -734,12 +738,12 @@ private theorem mem_span_radialModuleBasis_family (Φ : Fan i) (K : Type*) [Fiel
     [CharZero K] {ι : Type*} (b : Module.Basis ι ℤ Φ.intRayRelationSubgroup)
     (x : Φ.radialModule K) :
     x ∈ Submodule.span (Φ.CoxRing K) (Set.range fun j : ι ↦
-      (⟨Φ.radialDerivation (fun ρ ↦ ((b j).1 ρ : K)),
-        Φ.radialDerivation_mem_radialModule (((b j).2).intCast K)⟩ : Φ.radialModule K)) := by
-  let v : ι → Φ.radialModule K := fun j ↦ ⟨Φ.radialDerivation (fun ρ ↦ ((b j).1 ρ : K)),
-    Φ.radialDerivation_mem_radialModule (((b j).2).intCast K)⟩
-  have hx : x.1 ∈ Submodule.span (Φ.CoxRing K) (Set.range fun j ↦ (v j).1) := by
-    refine (Submodule.span_le.2 fun D hD ↦ ?_) x.2
+      (⟨Φ.radialDerivation (fun ρ ↦ ((b j).val ρ : K)),
+        Φ.radialDerivation_mem_radialModule (((b j).property).intCast K)⟩ : Φ.radialModule K)) := by
+  let v : ι → Φ.radialModule K := fun j ↦ ⟨Φ.radialDerivation (fun ρ ↦ ((b j).val ρ : K)),
+    Φ.radialDerivation_mem_radialModule (((b j).property).intCast K)⟩
+  have hx : x.val ∈ Submodule.span (Φ.CoxRing K) (Set.range fun j ↦ (v j).val) := by
+    refine (Submodule.span_le.2 fun D hD ↦ ?_) x.property
     have hD' : (⟨D, hD⟩ : Φ.lieAlgebraSpan K) ∈
         Submodule.span K (Set.range (Φ.lieAlgebraSpanBasis K b)) := by
       rw [(Φ.lieAlgebraSpanBasis K b).span_eq]; trivial
@@ -747,12 +751,12 @@ private theorem mem_span_radialModuleBasis_family (Φ : Fan i) (K : Type*) [Fiel
     have hc' := congrArg (Φ.lieAlgebraSpan K).subtype hc.symm
     simp only [Finsupp.sum, map_sum, map_smul, Submodule.subtype_apply,
       coe_lieAlgebraSpanBasis_apply] at hc'
-    have hD_eq : D = c.sum fun j r ↦ (MvPolynomial.C r : Φ.CoxRing K) • (v j).1 :=
+    have hD_eq : D = c.sum fun j r ↦ (MvPolynomial.C r : Φ.CoxRing K) • (v j).val :=
       hc'.trans (Finset.sum_congr rfl fun _ _ ↦ by ext f; simp [v, mul_left_comm])
     rw [hD_eq, Finsupp.sum]
     exact Submodule.sum_mem _ fun j _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨j, rfl⟩)
   have hmap : (Submodule.span (Φ.CoxRing K) (Set.range v)).map (Φ.radialModule K).subtype =
-      Submodule.span (Φ.CoxRing K) (Set.range fun j ↦ (v j).1) := by
+      Submodule.span (Φ.CoxRing K) (Set.range fun j ↦ (v j).val) := by
     rw [Submodule.map_span, ← Set.range_comp]; rfl
   obtain ⟨y, hy, hyx⟩ := Submodule.mem_map.1 (hmap.symm ▸ hx)
   exact Subtype.ext hyx ▸ hy
@@ -769,7 +773,7 @@ noncomputable def radialModuleBasis (Φ : Fan i) (K : Type*) [Field K] [CharZero
 @[simp, grind =] theorem coe_radialModuleBasis_apply (Φ : Fan i) (K : Type*) [Field K]
     [CharZero K] {ι : Type*} (b : Module.Basis ι ℤ Φ.intRayRelationSubgroup) (j : ι) :
     (Φ.radialModuleBasis K b j : Derivation K (Φ.CoxRing K) (Φ.CoxRing K)) =
-      Φ.radialDerivation (fun ρ ↦ ((b j).1 ρ : K)) := by simp [radialModuleBasis]
+      Φ.radialDerivation (fun ρ ↦ ((b j).val ρ : K)) := by simp [radialModuleBasis]
 
 end CharacteristicZeroBases
 
@@ -788,12 +792,12 @@ theorem IsComplete.not_isOfFinAddOrder_coxDegreeHom {Φ : Fan i} (hcomp : Φ.IsC
   obtain ⟨m, hm⟩ := hk0
   have hm_nonneg (ρ : Φ.Ray) : 0 ≤ m (Φ.rayGenerator ρ) := by
     have hρ := DFunLike.congr_fun hm ρ
-    simp only [principalDivisorHom_apply, coxDivisorHom_apply, Finsupp.coe_smul, Pi.smul_apply,
+    simp only [principalDivisorHom_apply, coxDivisorHom_apply, FunLike.coe_smul, Pi.smul_apply,
       smul_eq_mul] at hρ; rw [hρ]; positivity
   obtain ⟨ρ₀, hρ₀⟩ : ∃ ρ₀ : Φ.Ray, b ρ₀ ≠ 0 := by by_contra! hall; exact hb (Finsupp.ext hall)
   have hm_pos : 0 < m (Φ.rayGenerator ρ₀) := by
     have hρ₀' := DFunLike.congr_fun hm ρ₀
-    simp only [principalDivisorHom_apply, coxDivisorHom_apply, Finsupp.coe_smul, Pi.smul_apply,
+    simp only [principalDivisorHom_apply, coxDivisorHom_apply, FunLike.coe_smul, Pi.smul_apply,
       smul_eq_mul] at hρ₀'; rw [hρ₀']; exact_mod_cast Nat.mul_pos hk_pos (Nat.pos_of_ne_zero hρ₀)
   obtain ⟨σ, hσ, hxσ⟩ := Φ.isComplete_iff.1 hcomp (-i (Φ.rayGenerator ρ₀))
   have hm_dual := (Φ.mem_dualSemigroup_iff_rayGenerator ⟨σ, hσ⟩ m).2 fun ρ _ ↦ hm_nonneg ρ
@@ -811,7 +815,7 @@ theorem IsComplete.not_isOfFinAddOrder_of_mem_coxHomogeneousSubmodule {Φ : Fan 
     by_contra! hall; refine hf_nc ⟨f.coeff 0, MvPolynomial.ext _ _ fun d ↦ ?_⟩
     rcases eq_or_ne d 0 with rfl | hd
     · simp
-    · rw [MvPolynomial.coeff_C, ite_eq_right_iff.2 fun h0 ↦ (hd h0.symm).elim]
+    · rw [MvPolynomial.coeff_C, ite_eq_right hd]
       exact (not_not.1 fun hcoeff ↦ hd (hall d (MvPolynomial.mem_support_iff.2 hcoeff))).symm
   exact (Φ.mem_coxHomogeneousSubmodule_iff.1 hf b hb_supp) ▸
     hcomp.not_isOfFinAddOrder_coxDegreeHom hb_ne
@@ -836,7 +840,7 @@ private theorem not_mem_span_rat_principalDivisors_of_not_isOfFinAddOrder (Φ : 
           dsimp only [evalρ, AddMonoidHom.coe_mk, ZeroHom.coe_mk] at hmap
           simpa only [AddMonoidHom.smul_apply, zsmul_eq_mul, Int.cast_id] using hmap
         change ((k • D) ρ : ℚ) = (Φ.principalDivisorHom m₀ ρ : ℚ)
-        rw [Finsupp.coe_smul, Pi.smul_apply, nsmul_eq_mul, Int.cast_mul, Int.cast_natCast, ← hcρ,
+        rw [FunLike.coe_smul, Pi.smul_apply, nsmul_eq_mul, Int.cast_mul, Int.cast_natCast, ← hcρ,
           Finset.mul_sum, principalDivisorHom_apply, hm₀_eval, Int.cast_sum]
         exact Finset.sum_congr rfl fun m hm ↦ by
           rw [← mul_assoc,
@@ -918,11 +922,11 @@ theorem IsComplete.exists_basis_eulerWeight_ne_zero {Φ : Fan i} (hcomp : Φ.IsC
     (b : Module.Basis ι ℤ Φ.intRayRelationSubgroup) {α : Φ.ToricClassGroup} {f : Φ.CoxRing K}
     (hf : f ∈ Φ.coxHomogeneousSubmodule K α)
     (hf_nc : f ∉ Set.range (MvPolynomial.C : K → Φ.CoxRing K)) :
-    ∃ j : ι, Φ.eulerWeight (fun ρ ↦ ((b j).1 ρ : K)) (((b j).2).intCast K) α ≠ 0 ∧
-      Φ.radialDerivation (fun ρ ↦ ((b j).1 ρ : K)) f ≠ 0 := by
-  obtain ⟨j, hj⟩ := hcomp.exists_eulerWeight_ne_zero_of_span_rat (fun j ↦ (b j).1)
-    (fun j ↦ (b j).2) (Φ.span_rat_intRayRelationBasis b).ge hf hf_nc
-  refine ⟨j, hj, ?_⟩; rw [Φ.radialDerivation_eq_eulerWeight_smul _ (((b j).2).intCast K) hf]
+    ∃ j : ι, Φ.eulerWeight (fun ρ ↦ ((b j).val ρ : K)) (((b j).property).intCast K) α ≠ 0 ∧
+      Φ.radialDerivation (fun ρ ↦ ((b j).val ρ : K)) f ≠ 0 := by
+  obtain ⟨j, hj⟩ := hcomp.exists_eulerWeight_ne_zero_of_span_rat (fun j ↦ (b j).val)
+    (fun j ↦ (b j).property) (Φ.span_rat_intRayRelationBasis b).ge hf hf_nc
+  refine ⟨j, hj, ?_⟩; rw [Φ.radialDerivation_eq_eulerWeight_smul _ (((b j).property).intCast K) hf]
   exact smul_ne_zero hj fun h0 ↦ hf_nc ⟨0, by simp [h0]⟩
 
 end CompleteFanNonvanishing

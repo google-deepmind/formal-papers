@@ -61,6 +61,8 @@ multiplicity codes.
 
 * V. Guruswami and S. Kopparty, *Explicit subspace designs*, Combinatorica 36 (2016), no. 2,
   161–185.
+* Yeyuan Chen, Zihan Zhang, *Explicit Folded Reed-Solomon and Multiplicity Codes Achieve Relaxed
+  Generalized Singleton Bounds*, arXiv:2408.15925 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -220,7 +222,7 @@ theorem isStrongSubspaceDesign_map_equiv_iff {V₂ : Type*} [AddCommGroup V₂] 
       ((H i).map (e : V →ₗ[F] V₂)) ⊓ (W.map (e : V →ₗ[F] V₂)) =
         (H i ⊓ W).map (e : V →ₗ[F] V₂) := fun i W ↦ by
     ext x
-    simp only [Submodule.mem_inf, Submodule.mem_map, LinearEquiv.coe_coe]
+    simp only [Submodule.mem_inf, Submodule.mem_map, LinearEquiv.coe_toLinearMap]
     constructor
     · rintro ⟨⟨a, ha, rfl⟩, ⟨b, hb, heq⟩⟩
       obtain rfl : b = a := e.injective heq
@@ -241,7 +243,7 @@ theorem isStrongSubspaceDesign_map_equiv_iff {V₂ : Type*} [AddCommGroup V₂] 
     let W : Submodule F V := W'.map (e.symm : V₂ →ₗ[F] V)
     have hWmap : W.map (e : V →ₗ[F] V₂) = W' := by
       ext x
-      simp only [W, Submodule.mem_map, LinearEquiv.coe_coe]
+      simp only [W, Submodule.mem_map, LinearEquiv.coe_toLinearMap]
       constructor
       · rintro ⟨_, ⟨y, hy, rfl⟩, rfl⟩
         simpa using hy
@@ -272,7 +274,7 @@ def frsKernelSubspace (s : ℕ) (γ : F) (α : ι → F) (k : ℕ) (i : ι) :
 @[simp, grind =]
 theorem mem_frsKernelSubspace {s : ℕ} {γ : F} {α : ι → F} {k : ℕ} {i : ι}
     {f : Polynomial.degreeLT F k} :
-    f ∈ frsKernelSubspace s γ α k i ↔ ∀ j : Fin s, f.1.eval (γ ^ (j : ℕ) * α i) = 0 := by
+    f ∈ frsKernelSubspace s γ α k i ↔ ∀ j : Fin s, f.val.eval (γ ^ (j : ℕ) * α i) = 0 := by
   simp [frsKernelSubspace, funext_iff]
 
 /-- The kernel subspace of `Polynomial.degreeLT F k` consisting of polynomials whose first `s`
@@ -286,7 +288,7 @@ def multKernelSubspace (s : ℕ) (α : ι → F) (k : ℕ) (i : ι) :
 theorem mem_multKernelSubspace {s : ℕ} {α : ι → F} {k : ℕ} {i : ι}
     {f : Polynomial.degreeLT F k} :
     f ∈ multKernelSubspace s α k i ↔
-      ∀ j : Fin s, (Polynomial.hasseDeriv (j : ℕ) f.1).eval (α i) = 0 := by
+      ∀ j : Fin s, (Polynomial.hasseDeriv (j : ℕ) f.val).eval (α i) = 0 := by
   simp [multKernelSubspace, funext_iff]
 
 end KernelSubspaces
@@ -313,8 +315,8 @@ private lemma exists_det_ne_zero_basis_extending {F V : Type*}
       A.det ≠ 0 := by
   let U : Submodule F W := (H ⊓ W).comap W.subtype
   have eU : U ≃ₗ[F] ↥(H ⊓ W) :=
-    { toFun := fun x ↦ ⟨x.1.1, x.2⟩
-      invFun := fun x ↦ ⟨⟨x.1, x.2.2⟩, x.2⟩
+    { toFun := fun x ↦ ⟨x.val.val, x.property⟩
+      invFun := fun x ↦ ⟨⟨x.val, x.property.2⟩, x.property⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
       left_inv := fun _ ↦ rfl
@@ -343,13 +345,13 @@ private lemma exists_det_ne_zero_basis_extending {F V : Type*}
   have hBA : B * A = 1 := by
     ext p r
     rw [Matrix.mul_apply, Matrix.one_apply]
-    let φ : W →ₗ[F] F := (Finsupp.lapply p).comp vBasis.repr.toLinearMap
+    let φ : W →ₗ[F] F := vBasis.coord p
     have hcongr : ∑ q : Fin ℓ, B p q * A q r = φ (∑ q : Fin ℓ, A q r • u q) := by
       rw [map_sum]
       refine Finset.sum_congr rfl fun q _ ↦ ?_
       simp [φ, B, mul_comm]
     rw [hcongr, ← hv_lin r]
-    simp [φ, Finsupp.single_apply, eq_comm]
+    simp [φ, Finsupp.single_apply]
   have hAdet : A.det ≠ 0 := by
     intro h0
     have hdet : (B * A).det = (1 : Matrix (Fin ℓ) (Fin ℓ) F).det := congrArg Matrix.det hBA
@@ -370,7 +372,7 @@ private lemma exists_det_ne_zero_basis_extending {F V : Type*}
       simpa [vBasis] using h1.trans h2
     dsimp only [Function.comp_apply]
     rw [hv_eq]
-    exact (bU a).2.1
+    exact (bU a).property.1
 
 end BasisHelper
 
@@ -406,7 +408,7 @@ theorem mul_sum_finrank_inf_frsKernelSubspace_le
     exact hsub.map' (Submodule.subtype (Polynomial.degreeLT F k)) (Submodule.ker_subtype _)
   let P : F[X] := foldedWronskian γ fun q ↦ (uPoly q : F[X])
   have hP0 : P ≠ 0 :=
-    (linearIndependent_iff_foldedWronskian_ne_zero γ (fun q ↦ (uPoly q).2) hγ).mp huLI
+    (linearIndependent_iff_foldedWronskian_ne_zero γ (fun q ↦ (uPoly q).property) hγ).mp huLI
   have hPdeg : P.natDegree ≤ ℓ * (k - 1) :=
     natDegree_foldedWronskian_le_of_degreeLT γ uPoly
   let t : ι → ℕ := fun i ↦ Module.finrank F ↥(frsKernelSubspace s γ α k i ⊓ W)
@@ -542,7 +544,7 @@ theorem mul_sum_finrank_inf_multKernelSubspace_le
         ext1 r
         have hv' := congrArg (fun x : W ↦ ((x : Polynomial.degreeLT F k) : F[X])) (hv_lin r)
         simpa [vPoly, uPoly, map_sum, map_smul] using hv'
-      rw [hv_eq, Polynomial.hasseWronskian_linearComb]
+      rw [hv_eq, Polynomial.hasseWronskian_sum_smul]
     have hdvd_v : (X - C (α i)) ^ ((s - ℓ + 1) * s₀.card) ∣
         Polynomial.hasseWronskian (fun r ↦ (vPoly r : F[X])) := by
       refine Polynomial.pow_X_sub_C_dvd_hasseWronskian ?_
@@ -683,7 +685,7 @@ theorem not_isStrongSubspaceDesign_frsKernelSubspace_zmod_seven_three {A : ℝ} 
     have hne : (⟨q, hqdeg⟩ : Polynomial.degreeLT (ZMod 7) 3) ∈ H i ⊓ ⊤ := ⟨hqmem, trivial⟩
     have hnonzero : (⟨⟨q, hqdeg⟩, hne⟩ : ↥(H i ⊓ ⊤)) ≠ 0 := by
       intro hz
-      exact hq0 (congrArg (fun x : ↥(H i ⊓ ⊤) ↦ (x.1 : (ZMod 7)[X])) hz)
+      exact hq0 (congrArg (fun x : ↥(H i ⊓ ⊤) ↦ (x.val : (ZMod 7)[X])) hz)
     exact Module.finrank_pos_iff_exists_ne_zero.mpr ⟨⟨⟨q, hqdeg⟩, hne⟩, hnonzero⟩
   have hsum3 : (3 : ℝ) ≤ ∑ i : Fin 3, (Module.finrank (ZMod 7) ↥(H i ⊓ ⊤) : ℝ) := by
     calc

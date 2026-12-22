@@ -1,6 +1,7 @@
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.Orders.NarrowPic.RayClass
+public import TauCeti.NumberTheory.NumberField.Global.Orders.Overorder
 public import TauCeti.NumberTheory.NumberField.Global.Orders.Quadratic.OrderOfConductor
 import TauCeti.NumberTheory.NumberField.Global.RayClass.Integral
 
@@ -10,7 +11,8 @@ import TauCeti.NumberTheory.NumberField.Global.RayClass.Integral
 This module establishes functoriality and surjectivity of the wide and narrow Picard extension
 homomorphisms $\mathrm{Pic}(\mathcal{O}) \twoheadrightarrow \mathrm{Pic}(\mathcal{O}')$ and
 $\mathrm{Pic}^+(\mathcal{O}) \twoheadrightarrow \mathrm{Pic}^+(\mathcal{O}')$ along arbitrary
-inclusions $\mathcal{O} \subseteq \mathcal{O}'$ of orders in a number field $K$, introduces the
+inclusions $\mathcal{O} \subseteq \mathcal{O}'$ of orders in a number field $K$ (building on
+`TauCeti.NumberTheory.NumberField.Global.Orders.Overorder`), introduces the
 order unit subgroup `orderUnitRange` inside $\mathcal{O}_K^\times$ with its multiplicative index
 tower, and proves the relative Picard cardinality formula connecting $|\mathrm{Pic}(\mathcal{O}_f)|$
 and $|\mathrm{Pic}(\mathcal{O}_g)|$ for $g \mid f$ in a quadratic number field.
@@ -18,15 +20,12 @@ and $|\mathrm{Pic}(\mathcal{O}_g)|$ for $g \mid f$ in a quadratic number field.
 ## Main declarations
 
 - `TauCeti.GlobalNumberFields.NumberFieldOrder.mapInvertible_ofLE_contraction`,
-  `TauCeti.GlobalNumberFields.NumberFieldOrder.mapPic_ofLE_picClass`,
   `TauCeti.GlobalNumberFields.NumberFieldOrder.narrowConductorModulus_dvd_narrowConductorModulus`,
   `TauCeti.GlobalNumberFields.NumberFieldOrder.mapNarrowPic_ofLE_narrowPicClass`,
-  `TauCeti.GlobalNumberFields.NumberFieldOrder.mapPic_ofLE_comp_rayClassToPic`,
   `TauCeti.GlobalNumberFields.NumberFieldOrder.mapNarrowPic_ofLE_comp_rayClassToNarrowPic`:
-  compatibility of ideal contraction and ray class surjections along $\mathcal{O} \subseteq
+  compatibility of ideal contraction and narrow ray class surjections along $\mathcal{O} \subseteq
   \mathcal{O}'$.
-- `TauCeti.GlobalNumberFields.NumberFieldOrder.mapPic_ofLE_surjective`,
-  `TauCeti.GlobalNumberFields.NumberFieldOrder.mapNarrowPic_ofLE_surjective`,
+- `TauCeti.GlobalNumberFields.NumberFieldOrder.mapNarrowPic_ofLE_surjective`,
   `TauCeti.GlobalNumberFields.NumberFieldOrder.Hom.ofLE_comp`,
   `TauCeti.GlobalNumberFields.NumberFieldOrder.mapPic_ofLE_comp`,
   `TauCeti.GlobalNumberFields.NumberFieldOrder.mapNarrowPic_ofLE_comp`,
@@ -76,7 +75,7 @@ theorem mapInvertible_ofLE_contraction {O O' : NumberFieldOrder K}
         mem_coeIdeal_map_toRingOfIntegersEquiv] at hw
       obtain ⟨z, hz, rfl⟩ := hw
       rw [coe_integralIdealsAwayConductorEquiv_symm_apply, Ideal.mem_comap] at hz
-      refine ⟨⟨z.1, toRingOfIntegers_le_toRingOfIntegers_iff.mpr h z.2⟩, ?_, by simp⟩
+      refine ⟨⟨z.val, toRingOfIntegers_le_toRingOfIntegers_iff.mpr h z.property⟩, ?_, by simp⟩
       rw [coe_integralIdealsAwayConductorEquiv_symm_apply,
         coe_integralIdealsPrimeToInclusion, Ideal.mem_comap]
       exact hz
@@ -92,7 +91,7 @@ theorem mapInvertible_ofLE_contraction {O O' : NumberFieldOrder K}
     rw [coe_integralIdealsAwayConductorEquiv_symm_apply,
       coe_integralIdealsPrimeToInclusion, Ideal.mem_comap] at hz
     have hcop := ((O.mem_integralIdealsAwayConductor_iff).mp
-      (O.integralIdealsAwayConductorEquiv.symm J).2).2
+      (O.integralIdealsAwayConductorEquiv.symm J).property).2
     obtain ⟨u, hu, c, hc, huc⟩ := Submodule.mem_sup.mp ((Ideal.eq_top_iff_one _).mp hcop)
     rw [Ideal.mem_comap] at hc
     set S := Submodule.span O'.toSubalgebra
@@ -123,15 +122,6 @@ theorem mapInvertible_ofLE_contraction {O O' : NumberFieldOrder K}
       linear_combination ((z : 𝓞 K) : K) * h1.symm
     rw [hsum]; exact add_mem hzu hzc
 
-/-- Extension on wide Picard classes commutes with contraction of conductor-coprime ideals along
-$\mathcal{O} \subseteq \mathcal{O}'$. -/
-theorem mapPic_ofLE_picClass {O O' : NumberFieldOrder K}
-    (h : O.toSubalgebra ≤ O'.toSubalgebra)
-    (J : integralIdealsPrimeTo O.conductorModulus) :
-    (Hom.ofLE h).mapPic (O.picClass J) =
-      O'.picClass (integralIdealsPrimeToInclusion (conductorModulus_dvd_conductorModulus h) J) := by
-  rw [O.picClass_apply, Hom.mapPic_mkPic, mapInvertible_ofLE_contraction h J, O'.picClass_apply]
-
 /-- Narrow conductor modulus divisibility along an order inclusion $\mathcal{O} \subseteq
 \mathcal{O}'$. -/
 theorem narrowConductorModulus_dvd_narrowConductorModulus {O O' : NumberFieldOrder K}
@@ -157,17 +147,6 @@ theorem mapNarrowPic_ofLE_narrowPicClass {O O' : NumberFieldOrder K}
     O'.narrowPicClass_apply]
   congr 3; ext1; simp only [coe_integralIdealsPrimeToInclusion]
 
-/-- Compatibility of `rayClassToPic` with the ray class transition map along an inclusion of orders
-$\mathcal{O} \subseteq \mathcal{O}'$. -/
-theorem mapPic_ofLE_comp_rayClassToPic {O O' : NumberFieldOrder K}
-    (h : O.toSubalgebra ≤ O'.toSubalgebra) :
-    (Hom.ofLE h).mapPic.comp O.rayClassToPic =
-      O'.rayClassToPic.comp (classMap (conductorModulus_dvd_conductorModulus h)) := by
-  refine MonoidHom.ext fun r ↦ ?_
-  obtain ⟨J, rfl⟩ := idealClass_surjective O.conductorModulus r
-  rw [MonoidHom.comp_apply, O.rayClassToPic_idealClass, mapPic_ofLE_picClass h J,
-    MonoidHom.comp_apply, classMap_idealClass, O'.rayClassToPic_idealClass]
-
 /-- Compatibility of `rayClassToNarrowPic` with the ray class transition map along an inclusion of
 orders $\mathcal{O} \subseteq \mathcal{O}'$. -/
 theorem mapNarrowPic_ofLE_comp_rayClassToNarrowPic {O O' : NumberFieldOrder K}
@@ -180,17 +159,6 @@ theorem mapNarrowPic_ofLE_comp_rayClassToNarrowPic {O O' : NumberFieldOrder K}
   rw [MonoidHom.comp_apply, O.rayClassToNarrowPic_idealClass,
     mapNarrowPic_ofLE_narrowPicClass h J, MonoidHom.comp_apply, classMap_idealClass,
     O'.rayClassToNarrowPic_idealClass]
-
-/-- For any inclusion $\mathcal{O} \subseteq \mathcal{O}'$ of orders in an arbitrary number field
-$K$, the induced homomorphism $\mathrm{Pic}(\mathcal{O}) \to \mathrm{Pic}(\mathcal{O}')$ is
-surjective. -/
-theorem mapPic_ofLE_surjective {O O' : NumberFieldOrder K}
-    (h : O.toSubalgebra ≤ O'.toSubalgebra) :
-    Function.Surjective (Hom.ofLE h).mapPic := by
-  intro c
-  obtain ⟨r, rfl⟩ := O'.rayClassToPic_surjective c
-  obtain ⟨r₀, rfl⟩ := classMap_surjective (conductorModulus_dvd_conductorModulus h) r
-  exact ⟨O.rayClassToPic r₀, DFunLike.congr_fun (mapPic_ofLE_comp_rayClassToPic h) r₀⟩
 
 /-- For any inclusion $\mathcal{O} \subseteq \mathcal{O}'$ of orders in an arbitrary number field
 $K$, the induced homomorphism $\mathrm{Pic}^+(\mathcal{O}) \to \mathrm{Pic}^+(\mathcal{O}')$ is
@@ -231,10 +199,8 @@ theorem mapNarrowPic_ofLE_comp {O O' O'' : NumberFieldOrder K}
 /-- For any inclusion $\mathcal{O} \subseteq \mathcal{O}'$ of orders in a number field $K$, the
 wide Picard number $|\mathrm{Pic}(\mathcal{O}')|$ divides $|\mathrm{Pic}(\mathcal{O})|$. -/
 theorem card_pic_dvd_of_le {O O' : NumberFieldOrder K} (h : O.toSubalgebra ≤ O'.toSubalgebra) :
-    Nat.card (Pic O') ∣ Nat.card (Pic O) := by
-  refine ⟨Nat.card (Hom.ofLE h).mapPic.ker, ?_⟩
-  rw [mul_comm, ← (Hom.ofLE h).mapPic.ker.card_mul_index, Subgroup.index_ker,
-    MonoidHom.range_eq_top.mpr (mapPic_ofLE_surjective h), Subgroup.card_top]
+    Nat.card (Pic O') ∣ Nat.card (Pic O) :=
+  ⟨Nat.card (Hom.ofLE h).mapPic.ker, (card_pic_eq_card_ker_mapPic_ofLE_mul h).trans (mul_comm _ _)⟩
 
 /-- For any inclusion $\mathcal{O} \subseteq \mathcal{O}'$ of orders in a number field $K$, the
 narrow Picard number $|\mathrm{Pic}^+(\mathcal{O}')|$ divides $|\mathrm{Pic}^+(\mathcal{O})|$. -/
@@ -263,7 +229,8 @@ theorem mem_orderUnitRange_iff (O : NumberFieldOrder K) {u : (𝓞 K)ˣ} :
       (u : 𝓞 K) ∈ O.toRingOfIntegers ∧ ((u⁻¹ : (𝓞 K)ˣ) : 𝓞 K) ∈ O.toRingOfIntegers := by
   constructor
   · rintro ⟨w, rfl⟩
-    exact ⟨(w : O.toRingOfIntegers).2, ((w⁻¹ : O.toRingOfIntegersˣ) : O.toRingOfIntegers).2⟩
+    exact ⟨(w : O.toRingOfIntegers).property,
+      ((w⁻¹ : O.toRingOfIntegersˣ) : O.toRingOfIntegers).property⟩
   · rintro ⟨hu, hinv⟩
     exact ⟨⟨⟨(u : 𝓞 K), hu⟩, ⟨((u⁻¹ : (𝓞 K)ˣ) : 𝓞 K), hinv⟩,
       Subtype.ext u.mul_inv, Subtype.ext u.inv_mul⟩, Units.ext rfl⟩
@@ -335,12 +302,12 @@ theorem card_pic_intAddMulOrder_mul_relIndex_mul_prod_eq (hK : Module.finrank �
         ∏ p ∈ g.primeFactors, (p : ℤ) ^ (g.factorization p - 1) *
           ((p : ℤ) - TauCeti.Multiquadratic.fundamentalDiscriminantChar
             (_root_.NumberField.discr K)
-            (TauCeti.Multiquadratic.isFundamentalDiscr_discr hK) p) =
+            (@_root_.NumberField.QuadraticField.isFundamentalDiscr_discr K _ _ ⟨hK⟩) p) =
       (Nat.card (Pic (intAddMulOrder K g)) : ℤ) *
         ∏ p ∈ f.primeFactors, (p : ℤ) ^ (f.factorization p - 1) *
           ((p : ℤ) - TauCeti.Multiquadratic.fundamentalDiscriminantChar
             (_root_.NumberField.discr K)
-            (TauCeti.Multiquadratic.isFundamentalDiscr_discr hK) p) := by
+            (@_root_.NumberField.QuadraticField.isFundamentalDiscr_discr K _ _ ⟨hK⟩) p) := by
   have hle : (intAddMulOrder K f).toSubalgebra ≤ (intAddMulOrder K g).toSubalgebra :=
     (intAddMulOrder_le_intAddMulOrder_iff (by omega)).mpr hgf
   have htower := congrArg (Nat.cast : ℕ → ℤ) (relIndex_orderUnitRange_mul_index hle)
@@ -353,10 +320,10 @@ theorem card_pic_intAddMulOrder_mul_relIndex_mul_prod_eq (hK : Module.finrank �
   refine mul_right_cancel₀ hidxg ?_
   set Ψg := ∏ p ∈ g.primeFactors, (p : ℤ) ^ (g.factorization p - 1) *
     ((p : ℤ) - TauCeti.Multiquadratic.fundamentalDiscriminantChar (_root_.NumberField.discr K)
-      (TauCeti.Multiquadratic.isFundamentalDiscr_discr hK) p)
+      (@_root_.NumberField.QuadraticField.isFundamentalDiscr_discr K _ _ ⟨hK⟩) p)
   set Ψf := ∏ p ∈ f.primeFactors, (p : ℤ) ^ (f.factorization p - 1) *
     ((p : ℤ) - TauCeti.Multiquadratic.fundamentalDiscriminantChar (_root_.NumberField.discr K)
-      (TauCeti.Multiquadratic.isFundamentalDiscr_discr hK) p)
+      (@_root_.NumberField.QuadraticField.isFundamentalDiscr_discr K _ _ ⟨hK⟩) p)
   linear_combination
     (Nat.card (Pic (intAddMulOrder K f)) : ℤ) * Ψg * htower + Ψg * hf - Ψf * hg
 

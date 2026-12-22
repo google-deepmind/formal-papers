@@ -47,6 +47,11 @@ symmetric Traveling Salesman Problem (Held–Karp 1970, Volgenant–Jonker 1982)
 * `SimpleGraph.isOneTree_cycleList_top_fin_three`,
   `SimpleGraph.exists_heldKarp_strict_gap_fin_four`,
   `SimpleGraph.exists_heldKarp_improvement_fin_four`.
+
+## References
+
+* Alberto Guastalla, Jean-François Côté, Roberto Aringhieri, *The Stochastic Team Orienteering
+  Problem*, arXiv:2608.29119 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -113,8 +118,8 @@ private lemma image_sym2Map_preimage_compl (v₀ : V) (T : Set (Sym2 V)) :
     | _ a b =>
       simp only [Sym2.map_mk, Sym2.eq_iff] at he he₀ ⊢
       rcases he with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-      · exact ⟨he₀, a.2.symm, b.2.symm⟩
-      · exact ⟨Sym2.eq_swap ▸ he₀, b.2.symm, a.2.symm⟩
+      · exact ⟨he₀, a.property.symm, b.property.symm⟩
+      · exact ⟨Sym2.eq_swap ▸ he₀, b.property.symm, a.property.symm⟩
 
 private lemma fromEdgeSet_preimage_sym2Map (v₀ : V) (T : Set (Sym2 V)) :
     fromEdgeSet (Sym2.map (Subtype.val : {v : V // v ≠ v₀} → V) ⁻¹' T) =
@@ -296,55 +301,56 @@ theorem IsOneTree.of_isTwoRegularSubgraph [Finite V] {G : SimpleGraph V} {H : Fi
   let b' : {v : V // v ≠ v₀} := ⟨b, hb_adj.ne.symm⟩
   have hK'_deg (z : {v : V // v ≠ v₀}) [Fintype (K'.neighborSet z)] :
       K'.degree z = if z = a' ∨ z = b' then 1 else 2 := by
-    have hbij : ((K.neighborFinset z.1).erase v₀).card = (K'.neighborFinset z).card :=
+    have hbij : ((K.neighborFinset z.val).erase v₀).card = (K'.neighborFinset z).card :=
       Finset.card_bij (fun w hw ↦ ⟨w, (Finset.mem_erase.mp hw).1⟩)
         (fun w hw ↦ by simpa [mem_neighborFinset, K', induce_adj] using
-          (mem_neighborFinset K z.1 w).mp (Finset.mem_erase.mp hw).2)
+          (mem_neighborFinset K z.val w).mp (Finset.mem_erase.mp hw).2)
         (fun _ _ _ _ h ↦ congrArg Subtype.val h)
         (fun w hw ↦
-          let hwK : K.Adj z.1 w.1 := by simpa [mem_neighborFinset, K', induce_adj] using hw
-          ⟨w.1, Finset.mem_erase.mpr ⟨w.2, (mem_neighborFinset K z.1 w.1).mpr hwK⟩, rfl⟩)
-    have hadj : K.Adj z.1 v₀ ↔ z = a' ∨ z = b' := by
-      rw [adj_comm, ← mem_neighborFinset K v₀ z.1, hnab, Finset.mem_insert,
+          let hwK : K.Adj z.val w.val := by simpa [mem_neighborFinset, K', induce_adj] using hw
+          ⟨w.val, Finset.mem_erase.mpr ⟨w.property,
+              (mem_neighborFinset K z.val w.val).mpr hwK⟩, rfl⟩)
+    have hadj : K.Adj z.val v₀ ↔ z = a' ∨ z = b' := by
+      rw [adj_comm, ← mem_neighborFinset K v₀ z.val, hnab, Finset.mem_insert,
         Finset.mem_singleton, Subtype.ext_iff, Subtype.ext_iff]
     rw [← K'.card_neighborFinset_eq_degree, ← hbij]
     split_ifs with h
-    · rw [Finset.card_erase_of_mem ((mem_neighborFinset K z.1 v₀).mpr (hadj.mpr h)),
-        K.card_neighborFinset_eq_degree, hKdeg z.1]
+    · rw [Finset.card_erase_of_mem ((mem_neighborFinset K z.val v₀).mpr (hadj.mpr h)),
+        K.card_neighborFinset_eq_degree, hKdeg z.val]
     · rw [Finset.erase_eq_of_notMem (by rw [mem_neighborFinset]; exact mt hadj.mp h),
-        K.card_neighborFinset_eq_degree, hKdeg z.1]
+        K.card_neighborFinset_eq_degree, hKdeg z.val]
   have hab_reach : K'.Reachable a' b' := by
     by_contra hnr
     let R := K'.induce {z : {v : V // v ≠ v₀} | K'.Reachable a' z}
-    have hR_deg (z) [Fintype (R.neighborSet z)] : R.degree z = K'.degree z.1 := by
-      have hcard : (R.neighborFinset z).card = (K'.neighborFinset z.1).card :=
-        Finset.card_bij (fun w _ ↦ w.1)
-          (fun w hw ↦ (mem_neighborFinset K' z.1 w.1).mpr
+    have hR_deg (z) [Fintype (R.neighborSet z)] : R.degree z = K'.degree z.val := by
+      have hcard : (R.neighborFinset z).card = (K'.neighborFinset z.val).card :=
+        Finset.card_bij (fun w _ ↦ w.val)
+          (fun w hw ↦ (mem_neighborFinset K' z.val w.val).mpr
             (by simpa [mem_neighborFinset, R, induce_adj] using hw))
           (fun _ _ _ _ h ↦ Subtype.ext h)
-          (fun w hw ↦ let hw' := (mem_neighborFinset K' z.1 w).mp hw
-            ⟨⟨w, z.2.trans hw'.reachable⟩,
+          (fun w hw ↦ let hw' := (mem_neighborFinset K' z.val w).mp hw
+            ⟨⟨w, z.property.trans hw'.reachable⟩,
               by simpa [mem_neighborFinset, R, induce_adj] using hw', rfl⟩)
       rw [← R.card_neighborFinset_eq_degree, ← K'.card_neighborFinset_eq_degree, hcard]
     let aR : ↑{z : {v : V // v ≠ v₀} | K'.Reachable a' z} := ⟨a', .refl _⟩
     have heven := R.even_card_odd_degree_vertices
     rw [Finset.card_eq_one.mpr ⟨aR, by
       ext z; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
-      have hzb : z.1 ≠ b' := fun h ↦ hnr (h ▸ z.2)
-      rw [hR_deg, hK'_deg z.1]
-      by_cases hza : z.1 = a'
-      · have h1 : z.1 = a' ∨ z.1 = b' := Or.inl hza
+      have hzb : z.val ≠ b' := fun h ↦ hnr (h ▸ z.property)
+      rw [hR_deg, hK'_deg z.val]
+      by_cases hza : z.val = a'
+      · have h1 : z.val = a' ∨ z.val = b' := Or.inl hza
         rw [ite_eq_left_iff.mpr fun h ↦ absurd h1 h, Subtype.ext_iff]
         exact iff_of_true (by decide) hza
-      · have h2 : ¬ (z.1 = a' ∨ z.1 = b') := not_or.mpr ⟨hza, hzb⟩
+      · have h2 : ¬ (z.val = a' ∨ z.val = b') := not_or.mpr ⟨hza, hzb⟩
         rw [ite_eq_right_iff.mpr fun h ↦ absurd h h2, Subtype.ext_iff]
         exact iff_of_false (by decide) hza⟩] at heven
     exact absurd heven (by decide)
   have hK'_conn : K'.Connected := by
     refine { preconnected := fun x y ↦ ?_, nonempty := ⟨a'⟩ }
     suffices h : ∀ u : {v : V // v ≠ v₀}, K'.Reachable a' u from (h x).symm.trans (h y)
-    intro u; obtain ⟨p, hp⟩ := hH.2.1.exists_isPath v₀ u.1
-    obtain ⟨y, hadj, q, rfl⟩ := Walk.exists_eq_cons_of_ne u.2.symm p
+    intro u; obtain ⟨p, hp⟩ := hH.2.1.exists_isPath v₀ u.val
+    obtain ⟨y, hadj, q, rfl⟩ := Walk.exists_eq_cons_of_ne u.property.symm p
     have hq_reach : K'.Reachable ⟨y, hadj.ne.symm⟩ u :=
       (q.induce {v : V | v ≠ v₀} fun z hz hzv ↦
         ((Walk.cons_isPath_iff hadj q).mp hp).2 (hzv ▸ hz)).reachable
@@ -678,7 +684,7 @@ private lemma mem_image_sym2Map_notMem [DecidableEq V] {v₀ : V}
     {S : Finset (Sym2 {v : V // v ≠ v₀})} {e : Sym2 V}
     (he : e ∈ S.image (Sym2.map Subtype.val)) : v₀ ∉ e := by
   obtain ⟨e₀, _, rfl⟩ := Finset.mem_image.mp he
-  induction e₀ using Sym2.ind with | _ a b => simp [Sym2.mem_iff, a.2.symm, b.2.symm]
+  induction e₀ using Sym2.ind with | _ a b => simp [Sym2.mem_iff, a.property.symm, b.property.symm]
 
 /-- `G.minOneTreeFinset v₀ c` is a `1`-tree of `G` rooted at `v₀` whenever `G.induce {v | v ≠ v₀}`
 is connected and `v₀` has at least `2` incident edges in `G`. -/
@@ -701,8 +707,8 @@ theorem isOneTree_minOneTreeFinset [Fintype V] [DecidableEq V] [LinearOrder K]
     hconn.isSpanningTree_kruskalFinset τ
   have he₁₂ : (σ ⟨0, by omega⟩).val ≠ (σ ⟨1, by omega⟩).val := fun h ↦ by
     have h01 := congrArg Fin.val (σ.injective (Subtype.ext h)); simp at h01
-  have he₁_mem := Finset.mem_filter.mp (σ ⟨0, by omega⟩).2
-  have he₂_mem := Finset.mem_filter.mp (σ ⟨1, by omega⟩).2
+  have he₁_mem := Finset.mem_filter.mp (σ ⟨0, by omega⟩).property
+  have he₂_mem := Finset.mem_filter.mp (σ ⟨1, by omega⟩).property
   have hE₀_inc : ∀ e ∈ E₀, v₀ ∈ e := fun e he ↦ by
     rcases Finset.mem_insert.mp he with rfl | he'
     · exact he₁_mem.2
@@ -756,9 +762,9 @@ theorem sum_minOneTreeFinset_le_sum_of_isOneTree [Fintype V] [DecidableEq V]
   have hdisj : Disjoint (T₀.image (Sym2.map Subtype.val)) E₀ :=
     Finset.disjoint_left.mpr fun e he1 he2 ↦ mem_image_sym2Map_notMem he1 <| by
       rcases Finset.mem_insert.mp he2 with rfl | he2'
-      · exact (Finset.mem_filter.mp (σ ⟨0, by omega⟩).2).2
+      · exact (Finset.mem_filter.mp (σ ⟨0, by omega⟩).property).2
       · obtain rfl := Finset.mem_singleton.mp he2'
-        exact (Finset.mem_filter.mp (σ ⟨1, by omega⟩).2).2
+        exact (Finset.mem_filter.mp (σ ⟨1, by omega⟩).property).2
   have hinj : Function.Injective (Sym2.map (Subtype.val : {v : V // v ≠ v₀} → V)) :=
     Sym2.map.injective Subtype.val_injective
   have hT_split : ∑ e ∈ T, c e = ∑ e ∈ T.filter (v₀ ∉ ·), c e + ∑ e ∈ T.filter (v₀ ∈ ·), c e := by

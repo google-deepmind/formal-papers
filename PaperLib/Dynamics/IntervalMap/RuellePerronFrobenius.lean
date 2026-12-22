@@ -80,13 +80,13 @@ lemma extendIco_def (f : Set.Ico (0 : ℝ) 1 → ℝ) (x : ℝ) :
   simp [extendIco_def, hx]
 
 @[grind =] lemma extendIco_coe (f : Set.Ico (0 : ℝ) 1 → ℝ) (x : Set.Ico (0 : ℝ) 1) :
-    extendIco f x.1 = f x := by simp [x.2]
+    extendIco f x.val = f x := by simp [x.property]
 
 /-- Borel measurability of `Dynamics.extendIco f` for measurable `f : Set.Ico (0 : ℝ) 1 → ℝ`. -/
 theorem measurable_extendIco {f : Set.Ico (0 : ℝ) 1 → ℝ} (hf : Measurable f) :
     Measurable (extendIco f) := fun s hs ↦ by
   have himg : MeasurableSet (Subtype.val '' (f ⁻¹' s)) :=
-    (MeasurableEmbedding.subtype_coe (measurableSet_Ico (a := (0 : ℝ)) (b := 1))
+    (MeasurableEmbedding.subtypeVal (measurableSet_Ico (a := (0 : ℝ)) (b := 1))
       ).measurableSet_image.mpr (hs.preimage hf)
   by_cases h0 : (0 : ℝ) ∈ s
   · rw [show extendIco f ⁻¹' s = (Subtype.val '' (f ⁻¹' s)) ∪ (Set.Ico (0 : ℝ) 1)ᶜ by
@@ -151,11 +151,11 @@ theorem norm_le_two_mul_bvL1Norm (f : BoundedVariationFun (Set.Ico (0 : ℝ) 1) 
 /-- Measure-theoretic free energy `(kolmogorovSinaiEntropy (restrictIcoMap T) μ).toReal + ∫ φ dμ`
 of a Borel measure `μ` on `[0, 1)` for `(T, φ)`. -/
 noncomputable def intervalMeasureFreeEnergy (T φ : ℝ → ℝ) (μ : Measure (Set.Ico (0 : ℝ) 1)) : ℝ :=
-  (MeasureTheory.kolmogorovSinaiEntropy (restrictIcoMap T) μ).toReal + ∫ x, φ x.1 ∂μ
+  (MeasureTheory.kolmogorovSinaiEntropy (restrictIcoMap T) μ).toReal + ∫ x, φ x.val ∂μ
 
 lemma intervalMeasureFreeEnergy_def (T φ : ℝ → ℝ) (μ : Measure (Set.Ico (0 : ℝ) 1)) :
     intervalMeasureFreeEnergy T φ μ =
-      (MeasureTheory.kolmogorovSinaiEntropy (restrictIcoMap T) μ).toReal + ∫ x, φ x.1 ∂μ := rfl
+      (MeasureTheory.kolmogorovSinaiEntropy (restrictIcoMap T) μ).toReal + ∫ x, φ x.val ∂μ := rfl
 
 /-- Variational topological pressure `sup_μ (h_μ(T) + ∫ φ dμ)` over `restrictIcoMap T`-invariant
 Borel probability measures on `[0, 1)`. -/
@@ -168,22 +168,22 @@ lemma intervalVariationalPressure_def (T φ : ℝ → ℝ) :
       sSup {r : ℝ | ∃ μ : Measure (Set.Ico (0 : ℝ) 1), IsProbabilityMeasure μ ∧
         MeasurePreserving (restrictIcoMap T) μ μ ∧ r = intervalMeasureFreeEnergy T φ μ} := rfl
 
-private lemma integrable_of_measurable_bdd {f : ℝ → ℝ} (hf : Measurable (fun x : Ico01 ↦ f x.1))
+private lemma integrable_of_measurable_bdd {f : ℝ → ℝ} (hf : Measurable (fun x : Ico01 ↦ f x.val))
     (hbdd : ∃ M, ∀ x ∈ Ico (0 : ℝ) 1, |f x| ≤ M) (μ : Measure Ico01) [IsProbabilityMeasure μ] :
-    Integrable (fun x : Ico01 ↦ f x.1) μ :=
+    Integrable (fun x : Ico01 ↦ f x.val) μ :=
   let ⟨M, hM⟩ := hbdd
   Integrable.of_bound hf.aestronglyMeasurable M
-    (Eventually.of_forall fun x ↦ by rw [Real.norm_eq_abs]; exact hM x.1 x.2)
+    (Eventually.of_forall fun x ↦ by rw [Real.norm_eq_abs]; exact hM x.val x.property)
 
 private lemma integral_comp_restrictIcoMap_eq {T u : ℝ → ℝ}
     (hT : MapsTo T (Ico (0 : ℝ) 1) (Ico 0 1)) {μ : Measure Ico01}
     (hμ : MeasurePreserving (restrictIcoMap T) μ μ)
-    (hu : Integrable (fun x : Ico01 ↦ u x.1) μ) :
-    Integrable (fun x : Ico01 ↦ u (T x.1)) μ ∧ ∫ x, u (T x.1) ∂μ = ∫ x, u x.1 ∂μ := by
-  have hfun : (fun x : Ico01 ↦ u (T x.1)) = fun x ↦ u (restrictIcoMap T x).1 :=
+    (hu : Integrable (fun x : Ico01 ↦ u x.val) μ) :
+    Integrable (fun x : Ico01 ↦ u (T x.val)) μ ∧ ∫ x, u (T x.val) ∂μ = ∫ x, u x.val ∂μ := by
+  have hfun : (fun x : Ico01 ↦ u (T x.val)) = fun x ↦ u (restrictIcoMap T x).val :=
     funext fun x ↦ by rw [coe_restrictIcoMap_of_mapsTo hT x]
   rw [hfun]
-  have hu' : Integrable (fun y : Ico01 ↦ u y.1) (Measure.map (restrictIcoMap T) μ) := by
+  have hu' : Integrable (fun y : Ico01 ↦ u y.val) (Measure.map (restrictIcoMap T) μ) := by
     rwa [hμ.map_eq]
   refine ⟨(integrable_map_measure hu'.aestronglyMeasurable hμ.measurable.aemeasurable).mp hu', ?_⟩
   rw [← integral_map hμ.measurable.aemeasurable hu'.aestronglyMeasurable, hμ.map_eq]
@@ -194,16 +194,18 @@ measure `μ`. -/
 theorem intervalMeasureFreeEnergy_add_const_add_coboundary {T φ u : ℝ → ℝ}
     (hT : MapsTo T (Ico (0 : ℝ) 1) (Ico 0 1)) {μ : Measure (Set.Ico (0 : ℝ) 1)}
     [IsProbabilityMeasure μ] (hμ : MeasurePreserving (restrictIcoMap T) μ μ)
-    (hφ : Integrable (fun x : Set.Ico (0 : ℝ) 1 ↦ φ x.1) μ)
-    (hu : Integrable (fun x : Set.Ico (0 : ℝ) 1 ↦ u x.1) μ) (c : ℝ) :
+    (hφ : Integrable (fun x : Set.Ico (0 : ℝ) 1 ↦ φ x.val) μ)
+    (hu : Integrable (fun x : Set.Ico (0 : ℝ) 1 ↦ u x.val) μ) (c : ℝ) :
     intervalMeasureFreeEnergy T (fun x ↦ φ x + c + (u (T x) - u x)) μ =
       intervalMeasureFreeEnergy T φ μ + c := by
   obtain ⟨huT_int, huT_eq⟩ := integral_comp_restrictIcoMap_eq hT hμ hu
-  have h1 := integral_add (f := fun x : Ico01 ↦ φ x.1 + c) (g := fun x : Ico01 ↦ u (T x.1) - u x.1)
+  have h1 := integral_add (f := fun x : Ico01 ↦ φ x.val + c) (g :=
+      fun x : Ico01 ↦ u (T x.val) - u x.val)
     (hφ.add (integrable_const c)) (huT_int.sub hu)
-  have h2 := integral_add (f := fun x : Ico01 ↦ φ x.1) (g := fun _ : Ico01 ↦ c)
+  have h2 := integral_add (f := fun x : Ico01 ↦ φ x.val) (g := fun _ : Ico01 ↦ c)
     hφ (integrable_const c)
-  have h3 := integral_sub (f := fun x : Ico01 ↦ u (T x.1)) (g := fun x : Ico01 ↦ u x.1) huT_int hu
+  have h3 := integral_sub (f := fun x : Ico01 ↦ u (T x.val)) (g :=
+      fun x : Ico01 ↦ u x.val) huT_int hu
   rw [intervalMeasureFreeEnergy_def, intervalMeasureFreeEnergy_def, h1, h2, h3, integral_const,
     probReal_univ, one_smul, huT_eq, sub_self, add_zero, add_assoc]
 
@@ -211,7 +213,7 @@ theorem intervalMeasureFreeEnergy_add_const_add_coboundary {T φ u : ℝ → ℝ
 theorem intervalMeasureFreeEnergy_add_const_add_coboundary_bv {T φ : ℝ → ℝ}
     (hT : MapsTo T (Ico (0 : ℝ) 1) (Ico 0 1)) {μ : Measure (Set.Ico (0 : ℝ) 1)}
     [IsProbabilityMeasure μ] (hμ : MeasurePreserving (restrictIcoMap T) μ μ)
-    (hφ : Integrable (fun x : Set.Ico (0 : ℝ) 1 ↦ φ x.1) μ)
+    (hφ : Integrable (fun x : Set.Ico (0 : ℝ) 1 ↦ φ x.val) μ)
     (u : BoundedVariationFun (Set.Ico (0 : ℝ) 1) ℝ) (c : ℝ) :
     intervalMeasureFreeEnergy T (fun x ↦ φ x + c + (extendIco u (T x) - extendIco u x)) μ =
       intervalMeasureFreeEnergy T φ μ + c :=
@@ -224,9 +226,9 @@ theorem intervalMeasureFreeEnergy_add_const_add_coboundary_bv {T φ : ℝ → �
 nonempty and bounded above. -/
 theorem intervalVariationalPressure_add_const_add_coboundary {T φ u : ℝ → ℝ}
     (hT : MapsTo T (Ico (0 : ℝ) 1) (Ico 0 1))
-    (hφ_meas : Measurable (fun x : Set.Ico (0 : ℝ) 1 ↦ φ x.1))
+    (hφ_meas : Measurable (fun x : Set.Ico (0 : ℝ) 1 ↦ φ x.val))
     (hφ_bdd : ∃ M, ∀ x ∈ Ico (0 : ℝ) 1, |φ x| ≤ M)
-    (hu_meas : Measurable (fun x : Set.Ico (0 : ℝ) 1 ↦ u x.1))
+    (hu_meas : Measurable (fun x : Set.Ico (0 : ℝ) 1 ↦ u x.val))
     (hu_bdd : ∃ M, ∀ x ∈ Ico (0 : ℝ) 1, |u x| ≤ M)
     (hne : ∃ μ : Measure (Set.Ico (0 : ℝ) 1),
       IsProbabilityMeasure μ ∧ MeasurePreserving (restrictIcoMap T) μ μ)
@@ -265,9 +267,9 @@ theorem intervalVariationalPressure_add_const_add_coboundary {T φ u : ℝ → �
 /-- Adding a constant and a bounded measurable coboundary preserves equilibrium states. -/
 theorem intervalMeasureFreeEnergy_eq_pressure_add_coboundary_iff {T φ u : ℝ → ℝ}
     (hT : MapsTo T (Ico (0 : ℝ) 1) (Ico 0 1))
-    (hφ_meas : Measurable (fun x : Set.Ico (0 : ℝ) 1 ↦ φ x.1))
+    (hφ_meas : Measurable (fun x : Set.Ico (0 : ℝ) 1 ↦ φ x.val))
     (hφ_bdd : ∃ M, ∀ x ∈ Ico (0 : ℝ) 1, |φ x| ≤ M)
-    (hu_meas : Measurable (fun x : Set.Ico (0 : ℝ) 1 ↦ u x.1))
+    (hu_meas : Measurable (fun x : Set.Ico (0 : ℝ) 1 ↦ u x.val))
     (hu_bdd : ∃ M, ∀ x ∈ Ico (0 : ℝ) 1, |u x| ≤ M)
     (hbdd : BddAbove {r : ℝ | ∃ μ : Measure (Set.Ico (0 : ℝ) 1), IsProbabilityMeasure μ ∧
       MeasurePreserving (restrictIcoMap T) μ μ ∧ r = intervalMeasureFreeEnergy T φ μ})
@@ -320,14 +322,14 @@ private lemma integral_smul_intervalTransferCLM {T : ℝ → ℝ} {N : ℕ} {b :
     (hd : IsPiecewiseMonotoneWith T b) {φ : ℝ → ℝ} (hφ_bv : BoundedVariationOn φ (Ico (0 : ℝ) 1))
     {lam : ℝ} (hlam : 0 < lam) {ν : Measure Ico01}
     (hν_conf : ∀ w : ℝ → ℝ, Measurable w → (∃ C, ∀ x ∈ Ico (0 : ℝ) 1, |w x| ≤ C) →
-      ∫ x : Ico01, intervalTransferOp T φ w x.1 ∂ν = lam * ∫ x : Ico01, w x.1 ∂ν) (w : BV01) :
+      ∫ x : Ico01, intervalTransferOp T φ w x.val ∂ν = lam * ∫ x : Ico01, w x.val ∂ν) (w : BV01) :
     ∫ x, (lam⁻¹ • intervalTransferCLM hd hφ_bv) w x ∂ν = ∫ x, w x ∂ν := by
   have h1 := hν_conf (extendIco w) (measurable_extendIco (measurable_boundedVariationFun w))
     ⟨w.supNorm, fun x hx ↦ by
       rw [extendIco_of_mem _ hx]; simpa [Real.norm_eq_abs] using w.norm_apply_le_supNorm ⟨x, hx⟩⟩
   rw [integral_congr_ae (Eventually.of_forall fun x ↦ extendIco_coe w x)] at h1
   calc ∫ x, (lam⁻¹ • intervalTransferCLM hd hφ_bv) w x ∂ν
-      = lam⁻¹ * ∫ x, intervalTransferOp T φ (extendIco w) x.1 ∂ν := integral_const_mul _ _
+      = lam⁻¹ * ∫ x, intervalTransferOp T φ (extendIco w) x.val ∂ν := integral_const_mul _ _
     _ = lam⁻¹ * (lam * ∫ x, w x ∂ν) := by rw [h1]
     _ = ∫ x, w x ∂ν := inv_mul_cancel_left₀ hlam.ne' _
 
@@ -336,7 +338,7 @@ private lemma spectral_radius_from_positive_eigenfunction {T : ℝ → ℝ} {N :
     {lam : ℝ} (hlam : 0 < lam) {h : BV01} (hLh : (lam⁻¹ • intervalTransferCLM hd hφ_bv) h = h)
     {a : ℝ} (ha : 0 < a) (ha_le : ∀ x, a ≤ h x) :
     Tendsto (fun n : ℕ ↦ (sSup (Set.range fun x : Ico01 ↦
-      (intervalTransferOp T φ)^[n] (fun _ ↦ 1) x.1)) ^ ((n : ℝ)⁻¹)) atTop (𝓝 lam) := by
+      (intervalTransferOp T φ)^[n] (fun _ ↦ 1) x.val)) ^ ((n : ℝ)⁻¹)) atTop (𝓝 lam) := by
   set M := h.supNorm
   have hh_le_M : ∀ x : Ico01, h x ≤ M := fun x ↦
     (le_abs_self _).trans (by simpa [Real.norm_eq_abs] using h.norm_apply_le_supNorm x)
@@ -348,12 +350,12 @@ private lemma spectral_radius_from_positive_eigenfunction {T : ℝ → ℝ} {N :
       rw [pow_succ]; change ((lam⁻¹ • intervalTransferCLM hd hφ_bv) ^ k)
         ((lam⁻¹ • intervalTransferCLM hd hφ_bv) h) = h; rw [hLh, ih]
   have hLhn : ∀ (n : ℕ) (x : Ico01),
-      (intervalTransferOp T φ)^[n] (extendIco h) x.1 = lam ^ n * h x := fun n x ↦ by
+      (intervalTransferOp T φ)^[n] (extendIco h) x.val = lam ^ n * h x := fun n x ↦ by
     have h1 := congrArg (fun f : BV01 ↦ f x) (hfix n)
     rw [pow_smul_intervalTransferCLM_apply] at h1
-    change lam⁻¹ ^ n * (intervalTransferOp T φ)^[n] (extendIco h) x.1 = h x at h1
-    calc (intervalTransferOp T φ)^[n] (extendIco h) x.1
-        = lam ^ n * (lam⁻¹ ^ n * (intervalTransferOp T φ)^[n] (extendIco h) x.1) := by
+    change lam⁻¹ ^ n * (intervalTransferOp T φ)^[n] (extendIco h) x.val = h x at h1
+    calc (intervalTransferOp T φ)^[n] (extendIco h) x.val
+        = lam ^ n * (lam⁻¹ ^ n * (intervalTransferOp T φ)^[n] (extendIco h) x.val) := by
           rw [← mul_assoc, ← mul_pow, mul_inv_cancel₀ hlam.ne', one_pow, one_mul]
       _ = lam ^ n * h x := by rw [h1]
   have hmono_it : ∀ (n : ℕ) (w₁ w₂ : ℝ → ℝ), (∀ y ∈ Ico (0 : ℝ) 1, w₁ y ≤ w₂ y) →
@@ -373,16 +375,16 @@ private lemma spectral_radius_from_positive_eigenfunction {T : ℝ → ℝ} {N :
         show (intervalTransferOp T φ)^[k] (c • w) = c • (intervalTransferOp T φ)^[k] w from
           funext (ih c w), intervalTransferOp_smul]
   have hbounds : ∀ (n : ℕ) (x : Ico01),
-      (a / M) * lam ^ n ≤ (intervalTransferOp T φ)^[n] (fun _ ↦ 1) x.1 ∧
-      (intervalTransferOp T φ)^[n] (fun _ ↦ 1) x.1 ≤ (M / a) * lam ^ n := fun n x ↦ by
+      (a / M) * lam ^ n ≤ (intervalTransferOp T φ)^[n] (fun _ ↦ 1) x.val ∧
+      (intervalTransferOp T φ)^[n] (fun _ ↦ 1) x.val ≤ (M / a) * lam ^ n := fun n x ↦ by
     have hlo2 := hmono_it n (M⁻¹ • extendIco h) (fun _ ↦ 1) (fun y hy ↦ by
       simp only [Pi.smul_apply, smul_eq_mul, extendIco_of_mem _ hy]
       exact (mul_le_mul_of_nonneg_left (hh_le_M ⟨y, hy⟩) (inv_nonneg.mpr hM_pos.le)).trans_eq
-        (inv_mul_cancel₀ hM_pos.ne')) x.1 x.2
+        (inv_mul_cancel₀ hM_pos.ne')) x.val x.property
     have hhi2 := hmono_it n (fun _ ↦ 1) (a⁻¹ • extendIco h) (fun y hy ↦ by
       simp only [Pi.smul_apply, smul_eq_mul, extendIco_of_mem _ hy]
       exact (inv_mul_cancel₀ ha.ne').symm.trans_le
-        (mul_le_mul_of_nonneg_left (ha_le ⟨y, hy⟩) (inv_nonneg.mpr ha.le))) x.1 x.2
+        (mul_le_mul_of_nonneg_left (ha_le ⟨y, hy⟩) (inv_nonneg.mpr ha.le))) x.val x.property
     rw [hsmul_it, hLhn n x] at hlo2 hhi2
     exact ⟨(show (a / M) * lam ^ n = M⁻¹ * (lam ^ n * a) by ring).trans_le
         ((mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (ha_le x) (pow_nonneg hlam.le n))
@@ -400,7 +402,7 @@ private lemma spectral_radius_from_positive_eigenfunction {T : ℝ → ℝ} {N :
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' (hcr (div_pos ha hM_pos))
     (hcr (div_pos hM_pos ha)) ?_ ?_ <;>
   · filter_upwards [eventually_ge_atTop 1] with n hn
-    set R := Set.range fun x : Ico01 ↦ (intervalTransferOp T φ)^[n] (fun _ ↦ 1) x.1
+    set R := Set.range fun x : Ico01 ↦ (intervalTransferOp T φ)^[n] (fun _ ↦ 1) x.val
     have hbdd : BddAbove R := ⟨(M / a) * lam ^ n, by rintro _ ⟨x, rfl⟩; exact (hbounds n x).2⟩
     have hge : (a / M) * lam ^ n ≤ sSup R :=
       (hbounds n ⟨0, le_rfl, zero_lt_one⟩).1.trans (le_csSup hbdd ⟨⟨0, le_rfl, zero_lt_one⟩, rfl⟩)
@@ -434,10 +436,10 @@ theorem IsPiecewiseMonotoneWith.exists_ruellePerronFrobenius_bv {T : ℝ → ℝ
       IsProbabilityMeasure ν ∧ (∀ y : Set.Ico (0 : ℝ) 1, ν {y} = 0) ∧
       (∀ a c : ℝ, 0 ≤ a → a < c → c ≤ 1 → 0 < ν (Subtype.val ⁻¹' Set.Ioo a c)) ∧
       (∀ w : ℝ → ℝ, Measurable w → (∃ C, ∀ x ∈ Set.Ico (0 : ℝ) 1, |w x| ≤ C) →
-        ∫ x : Set.Ico (0 : ℝ) 1, intervalTransferOp T φ w x.1 ∂ν =
-          lam * ∫ x : Set.Ico (0 : ℝ) 1, w x.1 ∂ν) ∧
+        ∫ x : Set.Ico (0 : ℝ) 1, intervalTransferOp T φ w x.val ∂ν =
+          lam * ∫ x : Set.Ico (0 : ℝ) 1, w x.val ∂ν) ∧
       intervalTransferCLM hd hφ_bv h = lam • h ∧
-      (∀ x : Set.Ico (0 : ℝ) 1, intervalTransferOp T φ (extendIco h) x.1 = lam * h x) ∧
+      (∀ x : Set.Ico (0 : ℝ) 1, intervalTransferOp T φ (extendIco h) x.val = lam * h x) ∧
       (∫ x, h x ∂ν = 1) ∧ (∃ a > 0, ∀ x, a ≤ h x) ∧
       (∀ h' : BoundedVariationFun (Set.Ico (0 : ℝ) 1) ℝ,
         intervalTransferCLM hd hφ_bv h' = lam • h' → ∫ x, h' x ∂ν = 1 → h' = h) ∧
@@ -446,7 +448,7 @@ theorem IsPiecewiseMonotoneWith.exists_ruellePerronFrobenius_bv {T : ℝ → ℝ
           ‖((lam⁻¹ • intervalTransferCLM hd hφ_bv) ^ n) w - (∫ y, w y ∂ν) • h‖ ≤
             C * ρ ^ n * ‖w‖) ∧
       Tendsto (fun n : ℕ ↦ (sSup (Set.range fun x : Set.Ico (0 : ℝ) 1 ↦
-        (intervalTransferOp T φ)^[n] (fun _ ↦ 1) x.1)) ^ ((n : ℝ)⁻¹)) atTop (𝓝 lam) := by
+        (intervalTransferOp T φ)^[n] (fun _ ↦ 1) x.val)) ^ ((n : ℝ)⁻¹)) atTop (𝓝 lam) := by
   intro lam
   obtain ⟨φ', hφ'_cont, hφ'_eq⟩ :=
     exists_continuousOn_Icc_of_continuousOn_Ico_boundedVariationOn hφ_cont hφ_bv
@@ -454,8 +456,8 @@ theorem IsPiecewiseMonotoneWith.exists_ruellePerronFrobenius_bv {T : ℝ → ℝ
   have hgap' : potentialTopRate T φ' < transferVolRate T φ' := by rwa [htop_eq, hvol_eq]
   let φ₀ : ℝ → ℝ := fun x ↦ φ' (Set.projIcc (0 : ℝ) 1 zero_le_one x)
   have hφ₀_cont : Continuous φ₀ :=
-    hφ'_cont.comp_continuous (continuous_subtype_val.comp continuous_projIcc) fun x ↦
-      (Set.projIcc (0 : ℝ) 1 zero_le_one x).2
+    hφ'_cont.comp_continuous (continuous_subtypeVal.comp continuous_projIcc) fun x ↦
+      (Set.projIcc (0 : ℝ) 1 zero_le_one x).property
   have hφ₀_eq : EqOn φ₀ φ (Ico (0 : ℝ) 1) := fun x hx ↦ by
     dsimp only [φ₀]; rw [Set.projIcc_of_mem zero_le_one (Ico_subset_Icc_self hx)]; exact hφ'_eq hx
   obtain ⟨Mφ, hMφ⟩ := hφ_bv.bddAbove_image_norm
@@ -470,22 +472,22 @@ theorem IsPiecewiseMonotoneWith.exists_ruellePerronFrobenius_bv {T : ℝ → ℝ
   obtain ⟨ν, hν_prob, hν_na, hν_conf', hν_open⟩ :=
     hd.exists_conformal_eigenmeasure hex hφ'_cont hgap'
   have hν_conf : ∀ w : ℝ → ℝ, Measurable w → (∃ C, ∀ x ∈ Ico (0 : ℝ) 1, |w x| ≤ C) →
-      ∫ x : Ico01, intervalTransferOp T φ w x.1 ∂ν = lam * ∫ x : Ico01, w x.1 ∂ν :=
+      ∫ x : Ico01, intervalTransferOp T φ w x.val ∂ν = lam * ∫ x : Ico01, w x.val ∂ν :=
     fun w hw hbdd ↦ by
       have h := hν_conf' w hw hbdd; rw [hvol_eq] at h
       exact (integral_congr_ae (Eventually.of_forall fun x : Ico01 ↦
-        (intervalTransferOp_congr_Ico hφ'_eq (fun _ _ ↦ rfl) x.1).symm)).trans h
+        (intervalTransferOp_congr_Ico hφ'_eq (fun _ _ ↦ rfl) x.val).symm)).trans h
   set L := lam⁻¹ • intervalTransferCLM hd hφ_bv
   have hL_pos : ∀ w : BV01, (∀ x, 0 ≤ w x) → ∀ x : Ico01, 0 ≤ L w x := fun w hw x ↦
     mul_nonneg (inv_nonneg.mpr hlam_pos.le)
-      (intervalTransferOp_nonneg (fun y hy ↦ by simp [hy, hw]) x.1)
+      (intervalTransferOp_nonneg (fun y hy ↦ by simp [hy, hw]) x.val)
   have hL_cons : ∀ w, ∫ x, L w x ∂ν = ∫ x, w x ∂ν :=
     integral_smul_intervalTransferCLM hd hφ_bv hlam_pos hν_conf
   have hLY := exists_lasotaYorke_intervalTransferCLM hd hφ_bv hν_open hlam_pos hgap
   have hcov : ∀ (K : ℕ), 1 ≤ K → ∀ (a c : Fin K → ℝ),
       (∀ j, 0 ≤ a j ∧ a j < c j ∧ c j ≤ 1) → ∀ m : ℕ, 1 ≤ m →
       ∃ N₁ ≥ 1, m ∣ N₁ ∧ ∃ c₀ > 0, ∀ (j : Fin K) (w : BV01), (∀ x, 0 ≤ w x) →
-        (∀ y : Ico01, y.1 ∈ Set.Ioo (a j) (c j) → (1 : ℝ) / 4 ≤ w y) →
+        (∀ y : Ico01, y.val ∈ Set.Ioo (a j) (c j) → (1 : ℝ) / 4 ≤ w y) →
         ∀ x, c₀ ≤ ((L ^ N₁) w) x := fun _ _ a c hac _ hm ↦
     exists_covering_lower_bound_intervalTransferCLM hd hex hφ_bv hlam_pos a c
       (fun j ↦ (hac j).1) (fun j ↦ (hac j).2.1) (fun j ↦ (hac j).2.2) hm
@@ -493,7 +495,7 @@ theorem IsPiecewiseMonotoneWith.exists_ruellePerronFrobenius_bv {T : ℝ → ℝ
     existsUnique_bv_eigenfunction_and_spectral_gap hν_na L hL_pos hL_cons hLY hcov
   have hCLM_h : intervalTransferCLM hd hφ_bv h = lam • h := by
     simpa [L, smul_smul, mul_inv_cancel₀ hlam_pos.ne'] using congrArg (lam • ·) hLh
-  have hpt_h : ∀ x : Ico01, intervalTransferOp T φ (extendIco h) x.1 = lam * h x := fun x ↦ by
+  have hpt_h : ∀ x : Ico01, intervalTransferOp T φ (extendIco h) x.val = lam * h x := fun x ↦ by
     have h1 := congrArg (fun f : BV01 ↦ f x) hCLM_h
     rwa [intervalTransferCLM_apply_eq_of_eqOn hd hφ_bv h (fun y ↦ extendIco_coe h y) x] at h1
   have huniq' : ∀ h' : BV01, intervalTransferCLM hd hφ_bv h' = lam • h' →
@@ -583,24 +585,24 @@ private lemma measurable_bdd_extendIco_mul_indicator {h : BV01} (hh_nn : ∀ x, 
 
 private lemma exp_normalizedPotential_eq {T φ : ℝ → ℝ} {lam : ℝ} (hlam : 0 < lam)
     {h : Ico01 → ℝ} (hh_pos : ∀ x, 0 < h x) (y : Ico01) :
-    Real.exp (normalizedPotential T φ lam h y.1) =
-      Real.exp (φ y.1) * lam⁻¹ * h y * (h (restrictIcoMap T y))⁻¹ := by
-  rw [normalizedPotential_of_mem T φ lam h y.2, Real.exp_sub, Real.exp_add, Real.exp_sub,
+    Real.exp (normalizedPotential T φ lam h y.val) =
+      Real.exp (φ y.val) * lam⁻¹ * h y * (h (restrictIcoMap T y))⁻¹ := by
+  rw [normalizedPotential_of_mem T φ lam h y.property, Real.exp_sub, Real.exp_add, Real.exp_sub,
     Real.exp_log hlam, Real.exp_log (hh_pos y), Real.exp_log (hh_pos (restrictIcoMap T y))]
   field_simp [hlam.ne', (hh_pos (restrictIcoMap T y)).ne']
 
 private lemma intervalTransferOp_normalizedPotential_eq {T : ℝ → ℝ} {N : ℕ} {b : Fin (N + 1) → ℝ}
     (hd : IsPiecewiseMonotoneWith T b) {φ : ℝ → ℝ} {lam : ℝ} (hlam : 0 < lam)
     {h : Ico01 → ℝ} (hh_pos : ∀ x, 0 < h x) (w : ℝ → ℝ) (x : Ico01) :
-    intervalTransferOp T (normalizedPotential T φ lam h) w x.1 =
+    intervalTransferOp T (normalizedPotential T φ lam h) w x.val =
       (h x)⁻¹ * (lam⁻¹ * intervalTransferOp T φ
-        (fun y ↦ if hy : y ∈ Ico (0 : ℝ) 1 then h ⟨y, hy⟩ * w y else 0) x.1) := by
+        (fun y ↦ if hy : y ∈ Ico (0 : ℝ) 1 then h ⟨y, hy⟩ * w y else 0) x.val) := by
   rw [intervalTransferOp_def, intervalTransferOp_def,
-    finsum_mem_eq_finite_toFinset_sum _ (hd.finite_preimage_Ico x.1),
-    finsum_mem_eq_finite_toFinset_sum _ (hd.finite_preimage_Ico x.1),
+    finsum_mem_eq_finite_toFinset_sum _ (hd.finite_preimage_Ico x.val),
+    finsum_mem_eq_finite_toFinset_sum _ (hd.finite_preimage_Ico x.val),
     Finset.mul_sum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun y hy ↦ ?_
-  obtain ⟨hyI, hyx⟩ := (hd.finite_preimage_Ico x.1).mem_toFinset.mp hy
+  obtain ⟨hyI, hyx⟩ := (hd.finite_preimage_Ico x.val).mem_toFinset.mp hy
   have hTy : restrictIcoMap T ⟨y, hyI⟩ = x :=
     Subtype.ext ((coe_restrictIcoMap_of_mapsTo hd.mapsTo_Ico ⟨y, hyI⟩).trans hyx)
   rw [exp_normalizedPotential_eq hlam hh_pos ⟨y, hyI⟩, hTy]; simp only [hyI, ↓reduceDIte]; ring
@@ -609,8 +611,8 @@ private lemma branchTransferOpOf_exp_normalizedPotential {T : ℝ → ℝ} {N : 
     {b : Fin (N + 1) → ℝ} (hd : IsPiecewiseMonotoneWith T b) (φ : ℝ → ℝ) (lam : ℝ)
     (h : Ico01 → ℝ) (f : Ico01 → ℝ) (x : Ico01) :
     branchTransferOpOf (refinedDomain T b) (refinedInv T b)
-        (fun y ↦ Real.exp (normalizedPotential T φ lam h y.1)) f x =
-      intervalTransferOp T (normalizedPotential T φ lam h) (extendIco f) x.1 := by
+        (fun y ↦ Real.exp (normalizedPotential T φ lam h y.val)) f x =
+      intervalTransferOp T (normalizedPotential T φ lam h) (extendIco f) x.val := by
   rw [branchTransferOpOf_def, hd.intervalTransferOp_eq_sum_refinedInv]
   refine Finset.sum_congr rfl fun a _ ↦ ?_
   by_cases hx : x ∈ refinedDomain T b a
@@ -621,10 +623,10 @@ private lemma normalizedPotential_branch_setup {T : ℝ → ℝ} {N : ℕ} {b : 
     (hd : IsPiecewiseMonotoneWith T b) {φ : ℝ → ℝ}
     (hφ_cont : ContinuousOn φ (Ico (0 : ℝ) 1)) (hφ_bv : BoundedVariationOn φ (Ico (0 : ℝ) 1))
     {lam : ℝ} (hlam : 0 < lam) {h : BV01} {a : ℝ} (ha : 0 < a) (ha_le : ∀ x, a ≤ h x)
-    (hpt_h : ∀ x : Ico01, intervalTransferOp T φ (extendIco h) x.1 = lam * h x)
+    (hpt_h : ∀ x : Ico01, intervalTransferOp T φ (extendIco h) x.val = lam * h x)
     {μ : Measure Ico01} [IsProbabilityMeasure μ]
     (hμ : MeasurePreserving (restrictIcoMap T) μ μ) :
-    let gψ : Ico01 → ℝ := fun y ↦ Real.exp (normalizedPotential T φ lam h y.1)
+    let gψ : Ico01 → ℝ := fun y ↦ Real.exp (normalizedPotential T φ lam h y.val)
     Measurable gψ ∧ (∀ y, 0 < gψ y) ∧ Integrable (fun y ↦ Real.log (gψ y)) μ ∧
       (∀ x : Ico01, ∑ i : Fin N ⊕ Fin N,
         branchWeightOf (refinedDomain T b) (refinedInv T b) gψ i x = 1) ∧
@@ -632,10 +634,10 @@ private lemma normalizedPotential_branch_setup {T : ℝ → ℝ} {N : ℕ} {b : 
         ∫ y, Real.log (gψ y) ∂μ = intervalMeasureFreeEnergy T φ μ - Real.log lam := by
   intro gψ
   have hh_pos : ∀ x, 0 < h x := fun x ↦ ha.trans_le (ha_le x)
-  have hφ_sub_meas : Measurable (fun x : Ico01 ↦ φ x.1) :=
+  have hφ_sub_meas : Measurable (fun x : Ico01 ↦ φ x.val) :=
     (continuousOn_iff_continuous_domRestrict.mp hφ_cont).measurable
   obtain ⟨Mφ, hMφ⟩ := hφ_bv.bddAbove_image_norm
-  have hφ_int : Integrable (fun x : Ico01 ↦ φ x.1) μ :=
+  have hφ_int : Integrable (fun x : Ico01 ↦ φ x.val) μ :=
     integrable_of_measurable_bdd hφ_sub_meas
       ⟨Mφ, fun x hx ↦ by simpa [Real.norm_eq_abs] using hMφ ⟨x, hx, rfl⟩⟩ μ
   have hlogh_meas : Measurable (fun x : Ico01 ↦ Real.log (h x)) :=
@@ -652,16 +654,17 @@ private lemma normalizedPotential_branch_setup {T : ℝ → ℝ} {N : ℕ} {b : 
       exact abs_le.mpr ⟨by linarith [neg_le_abs (Real.log a)],
         by linarith [le_abs_self (Real.log (max a h.supNorm))]⟩)
   have hlog_gψ : (fun y : Ico01 ↦ Real.log (gψ y)) =
-      fun y ↦ φ y.1 - Real.log lam + Real.log (h y) - Real.log (h (restrictIcoMap T y)) :=
-    funext fun y ↦ by dsimp only [gψ]; rw [Real.log_exp, normalizedPotential_of_mem T φ lam h y.2]
-  have hψ_meas : Measurable (fun y : Ico01 ↦ normalizedPotential T φ lam h y.1) := by
-    rw [show (fun y : Ico01 ↦ normalizedPotential T φ lam h y.1) =
-        fun y ↦ φ y.1 - Real.log lam + Real.log (h y) - Real.log (h (restrictIcoMap T y)) from
-      funext fun y ↦ normalizedPotential_of_mem T φ lam h y.2]
+      fun y ↦ φ y.val - Real.log lam + Real.log (h y) - Real.log (h (restrictIcoMap T y)) :=
+    funext fun y ↦ by dsimp only [gψ]; rw [Real.log_exp, normalizedPotential_of_mem T φ lam h
+        y.property]
+  have hψ_meas : Measurable (fun y : Ico01 ↦ normalizedPotential T φ lam h y.val) := by
+    rw [show (fun y : Ico01 ↦ normalizedPotential T φ lam h y.val) =
+        fun y ↦ φ y.val - Real.log lam + Real.log (h y) - Real.log (h (restrictIcoMap T y)) from
+      funext fun y ↦ normalizedPotential_of_mem T φ lam h y.property]
     exact ((hφ_sub_meas.sub measurable_const).add hlogh_meas).sub
       (hlogh_meas.comp hd.measurable_restrictIcoMap)
   let logh : Ico01 → ℝ := fun x ↦ Real.log (h x)
-  have hlogh_eq : (fun x : Ico01 ↦ extendIco logh (T x.1)) =
+  have hlogh_eq : (fun x : Ico01 ↦ extendIco logh (T x.val)) =
       fun y ↦ Real.log (h (restrictIcoMap T y)) := funext fun x ↦ by
     rw [← coe_restrictIcoMap_of_mapsTo hd.mapsTo_Ico x, extendIco_coe]
   have hloghT := integral_comp_restrictIcoMap_eq hd.mapsTo_Ico hμ (u := extendIco logh)
@@ -690,12 +693,12 @@ private lemma normalizedPotential_branch_setup {T : ℝ → ℝ} {N : ℕ} {b : 
   have hfree : (MeasureTheory.kolmogorovSinaiEntropy (restrictIcoMap T) μ).toReal +
       ∫ y : Ico01, Real.log (gψ y) ∂μ = intervalMeasureFreeEnergy T φ μ - Real.log lam := by
     rw [hlog_gψ]
-    have hsub1 := integral_sub (f := fun y : Ico01 ↦ φ y.1 - Real.log lam + Real.log (h y))
+    have hsub1 := integral_sub (f := fun y : Ico01 ↦ φ y.val - Real.log lam + Real.log (h y))
       (g := fun y : Ico01 ↦ Real.log (h (restrictIcoMap T y)))
       ((hφ_int.sub (integrable_const _)).add hlogh_int) hloghT_int
-    have hadd := integral_add (f := fun y : Ico01 ↦ φ y.1 - Real.log lam)
+    have hadd := integral_add (f := fun y : Ico01 ↦ φ y.val - Real.log lam)
       (g := fun y : Ico01 ↦ Real.log (h y)) (hφ_int.sub (integrable_const _)) hlogh_int
-    have hsub2 := integral_sub (f := fun y : Ico01 ↦ φ y.1) (g := fun _ : Ico01 ↦ Real.log lam)
+    have hsub2 := integral_sub (f := fun y : Ico01 ↦ φ y.val) (g := fun _ : Ico01 ↦ Real.log lam)
       hφ_int (integrable_const _)
     rw [hsub1, hadd, hsub2, integral_const, probReal_univ, one_smul, hloghT_eq,
       intervalMeasureFreeEnergy_def]; ring
@@ -712,11 +715,11 @@ theorem IsPiecewiseMonotoneWith.measurePreserving_withDensity_of_eigenpair
     {ν : Measure (Set.Ico (0 : ℝ) 1)} [IsProbabilityMeasure ν]
     (hν_na : ∀ y : Set.Ico (0 : ℝ) 1, ν {y} = 0)
     (hν_conf : ∀ w : ℝ → ℝ, Measurable w → (∃ C, ∀ x ∈ Set.Ico (0 : ℝ) 1, |w x| ≤ C) →
-      ∫ x : Set.Ico (0 : ℝ) 1, intervalTransferOp T φ w x.1 ∂ν =
-        lam * ∫ x : Set.Ico (0 : ℝ) 1, w x.1 ∂ν)
+      ∫ x : Set.Ico (0 : ℝ) 1, intervalTransferOp T φ w x.val ∂ν =
+        lam * ∫ x : Set.Ico (0 : ℝ) 1, w x.val ∂ν)
     {h : BoundedVariationFun (Set.Ico (0 : ℝ) 1) ℝ} (hh_pos : ∀ x, 0 < h x)
     (hνh : ∫ x, h x ∂ν = 1)
-    (hpt_h : ∀ x : Set.Ico (0 : ℝ) 1, intervalTransferOp T φ (extendIco h) x.1 = lam * h x) :
+    (hpt_h : ∀ x : Set.Ico (0 : ℝ) 1, intervalTransferOp T φ (extendIco h) x.val = lam * h x) :
     let m := ν.withDensity (fun x ↦ ENNReal.ofReal (h x))
     IsProbabilityMeasure m ∧ (∀ y : Set.Ico (0 : ℝ) 1, m {y} = 0) ∧
       MeasurePreserving (restrictIcoMap T) m m ∧
@@ -738,25 +741,25 @@ theorem IsPiecewiseMonotoneWith.measurePreserving_withDensity_of_eigenpair
     have hpreA : MeasurableSet (restrictIcoMap T ⁻¹' A) := hA.preimage hd.measurable_restrictIcoMap
     let w : ℝ → ℝ := extendIco (fun y ↦ h y * (restrictIcoMap T ⁻¹' A).indicator (1 : Ico01 → ℝ) y)
     obtain ⟨hw_meas, hw_bdd⟩ := measurable_bdd_extendIco_mul_indicator hh_nn hpreA
-    have hLw : ∀ x : Ico01, intervalTransferOp T φ w x.1 = lam * (h x * A.indicator 1 x) :=
+    have hLw : ∀ x : Ico01, intervalTransferOp T φ w x.val = lam * (h x * A.indicator 1 x) :=
       fun x ↦ by
         rw [intervalTransferOp_def,
-          finsum_mem_eq_finite_toFinset_sum _ (hd.finite_preimage_Ico x.1)]
-        have hfactor : ∑ y ∈ (hd.finite_preimage_Ico x.1).toFinset, Real.exp (φ y) * w y =
-            A.indicator 1 x * intervalTransferOp T φ (extendIco h) x.1 := by
+          finsum_mem_eq_finite_toFinset_sum _ (hd.finite_preimage_Ico x.val)]
+        have hfactor : ∑ y ∈ (hd.finite_preimage_Ico x.val).toFinset, Real.exp (φ y) * w y =
+            A.indicator 1 x * intervalTransferOp T φ (extendIco h) x.val := by
           rw [intervalTransferOp_def,
-            finsum_mem_eq_finite_toFinset_sum _ (hd.finite_preimage_Ico x.1), Finset.mul_sum]
+            finsum_mem_eq_finite_toFinset_sum _ (hd.finite_preimage_Ico x.val), Finset.mul_sum]
           refine Finset.sum_congr rfl fun y hy ↦ ?_
-          obtain ⟨hyI, hyx⟩ := (hd.finite_preimage_Ico x.1).mem_toFinset.mp hy
+          obtain ⟨hyI, hyx⟩ := (hd.finite_preimage_Ico x.val).mem_toFinset.mp hy
           have hTy : restrictIcoMap T ⟨y, hyI⟩ = x :=
             Subtype.ext ((coe_restrictIcoMap_of_mapsTo hd.mapsTo_Ico ⟨y, hyI⟩).trans hyx)
           by_cases hxA : x ∈ A <;> simp [w, hyI, hTy, hxA]
         rw [hfactor, hpt_h x]; ring
     have hconf := hν_conf w hw_meas hw_bdd
-    have hL_int : ∫ x : Ico01, intervalTransferOp T φ w x.1 ∂ν = lam * (m A).toReal := by
+    have hL_int : ∫ x : Ico01, intervalTransferOp T φ w x.val ∂ν = lam * (m A).toReal := by
       rw [integral_congr_ae (Eventually.of_forall hLw), integral_const_mul, ← Measure.real,
         ← integral_indicator_one (μ := m) hA, integral_withDensity_bv hh_nn]
-    have hR_int : ∫ x : Ico01, w x.1 ∂ν = (m (restrictIcoMap T ⁻¹' A)).toReal := by
+    have hR_int : ∫ x : Ico01, w x.val ∂ν = (m (restrictIcoMap T ⁻¹' A)).toReal := by
       rw [← Measure.real, ← integral_indicator_one (μ := m) hpreA, integral_withDensity_bv hh_nn]
       exact integral_congr_ae (Eventually.of_forall fun x ↦ by dsimp only [w]; rw [extendIco_coe])
     rw [hL_int, hR_int] at hconf
@@ -778,18 +781,18 @@ theorem IsPiecewiseMonotoneWith.dual_bv_pinsker_and_branch_discrepancy
     (hφ_bv : BoundedVariationOn φ (Set.Ico (0 : ℝ) 1))
     {lam : ℝ} (hlam : 0 < lam) {h : BoundedVariationFun (Set.Ico (0 : ℝ) 1) ℝ}
     {a : ℝ} (ha : 0 < a) (ha_le : ∀ x, a ≤ h x)
-    (hpt_h : ∀ x : Set.Ico (0 : ℝ) 1, intervalTransferOp T φ (extendIco h) x.1 = lam * h x)
+    (hpt_h : ∀ x : Set.Ico (0 : ℝ) 1, intervalTransferOp T φ (extendIco h) x.val = lam * h x)
     {μ : Measure (Set.Ico (0 : ℝ) 1)} [IsProbabilityMeasure μ]
     (hμ : MeasurePreserving (restrictIcoMap T) μ μ) :
     let ψ := normalizedPotential T φ lam h
-    let gψ : Set.Ico (0 : ℝ) 1 → ℝ := fun y ↦ Real.exp (ψ y.1)
+    let gψ : Set.Ico (0 : ℝ) 1 → ℝ := fun y ↦ Real.exp (ψ y.val)
     intervalMeasureFreeEnergy T φ μ ≤ Real.log lam ∧
     ∫ x, ∑ i : Fin N ⊕ Fin N,
         |branchCondProbOf (restrictIcoMap T) (refinedAtom b) μ i x -
           branchWeightOf (refinedDomain T b) (refinedInv T b) gψ i x| ∂μ ≤
       Real.sqrt (2 * (Real.log lam - intervalMeasureFreeEnergy T φ μ)) ∧
     ∀ g : BoundedVariationFun (Set.Ico (0 : ℝ) 1) ℝ,
-      |∫ x, (intervalTransferOp T ψ (extendIco g) x.1 - g x) ∂μ| ≤
+      |∫ x, (intervalTransferOp T ψ (extendIco g) x.val - g x) ∂μ| ≤
         ‖g‖ * Real.sqrt (2 * (Real.log lam - intervalMeasureFreeEnergy T φ μ)) := by
   intro ψ gψ
   obtain ⟨hgψ_meas, hgψ_pos, hlog_int, hsum_w, hfree_eq⟩ :=
@@ -852,10 +855,10 @@ theorem IsPiecewiseMonotoneWith.dual_bv_pinsker_and_branch_discrepancy
             (fun i ↦ branchWeightOf_nonneg (fun y ↦ (hgψ_pos y).le) i x) hq1 (hsum_w x) hacx))
     exact (Real.sqrt_sq (integral_nonneg hΔ_nn)).symm ▸ Real.sqrt_le_sqrt hsq
   refine ⟨hnonpos, hdisc, fun g ↦ ?_⟩
-  have hLg_eq : (fun x : Ico01 ↦ intervalTransferOp T ψ (extendIco g) x.1) =
+  have hLg_eq : (fun x : Ico01 ↦ intervalTransferOp T ψ (extendIco g) x.val) =
       branchTransferOpOf (refinedDomain T b) (refinedInv T b) gψ g :=
     funext fun x ↦ (branchTransferOpOf_exp_normalizedPotential hd φ lam h g x).symm
-  have hLg_int : Integrable (fun x : Ico01 ↦ intervalTransferOp T ψ (extendIco g) x.1) μ := by
+  have hLg_int : Integrable (fun x : Ico01 ↦ intervalTransferOp T ψ (extendIco g) x.val) μ := by
     rw [hLg_eq]
     refine Integrable.of_bound (measurable_branchTransferOpOf hbr.measurableSet_domain
       hbr.measurable_inv hgψ_meas (measurable_boundedVariationFun g)).aestronglyMeasurable ‖g‖
@@ -892,7 +895,7 @@ theorem IsPiecewiseMonotoneWith.dual_bv_resolvent_bound
     let m := ν.withDensity (fun x ↦ ENNReal.ofReal (h x))
     ∃ C₁ > 0, ∀ (μ : Measure (Set.Ico (0 : ℝ) 1)) [IsProbabilityMeasure μ], ∀ (M : ℝ), 0 ≤ M →
       (∀ g : BoundedVariationFun (Set.Ico (0 : ℝ) 1) ℝ,
-        |∫ x, (intervalTransferOp T ψ (extendIco g) x.1 - g x) ∂μ| ≤ M * ‖g‖) →
+        |∫ x, (intervalTransferOp T ψ (extendIco g) x.val - g x) ∂μ| ≤ M * ‖g‖) →
       ∀ f : BoundedVariationFun (Set.Ico (0 : ℝ) 1) ℝ,
         |∫ x, f x ∂μ - ∫ x, f x ∂m| ≤ C₁ * M * ‖f‖ := by
   intro ψ m
@@ -925,14 +928,14 @@ theorem IsPiecewiseMonotoneWith.dual_bv_resolvent_bound
     ext g x; change h x * (hInv x * g x) = g x
     rw [hhInv_apply, ← mul_assoc, mul_inv_cancel₀ (hh_pos x).ne', one_mul]
   let Lψ : BV01 →L[ℝ] BV01 := MhInv.comp (L.comp Mh)
-  have hLψ_apply : ∀ (g : BV01) (x : Ico01), Lψ g x = intervalTransferOp T ψ (extendIco g) x.1 :=
+  have hLψ_apply : ∀ (g : BV01) (x : Ico01), Lψ g x = intervalTransferOp T ψ (extendIco g) x.val :=
     fun g x ↦ by
       change hInv x * (lam⁻¹ * intervalTransferCLM hd hφ_bv (h * g) x) = _
       rw [hhInv_apply, intervalTransferCLM_apply]
       dsimp only [ψ]; rw [intervalTransferOp_normalizedPotential_eq hd (φ := φ) hlam hh_pos
         (extendIco g) x]
       congr 2; exact intervalTransferOp_congr_Ico (fun _ _ ↦ rfl)
-        (fun y hy ↦ by simp [extendIco_of_mem _ hy]) x.1
+        (fun y hy ↦ by simp [extendIco_of_mem _ hy]) x.val
   have hm_int_eq : ∀ g : BV01, ∫ x, g x ∂m = ∫ x, (h * g) x ∂ν := fun g ↦
     integral_withDensity_bv hh_nn g
   have hm_one : bvIntegralCLM m (1 : BV01) = 1 := by
@@ -1024,8 +1027,8 @@ private lemma measure_eq_of_forall_bv_integral_eq {μ₁ μ₂ : Measure Ico01}
     have heq := h ⟨χ, hbv⟩
     change ∫ x, (Subtype.val ⁻¹' Iic t).indicator (1 : Ico01 → ℝ) x ∂μ₁ =
       ∫ x, (Subtype.val ⁻¹' Iic t).indicator (1 : Ico01 → ℝ) x ∂μ₂ at heq
-    rw [integral_indicator_one (measurableSet_Iic.preimage measurable_subtype_coe),
-      integral_indicator_one (measurableSet_Iic.preimage measurable_subtype_coe),
+    rw [integral_indicator_one (measurableSet_Iic.preimage measurable_subtypeVal),
+      integral_indicator_one (measurableSet_Iic.preimage measurable_subtypeVal),
       Measure.real, Measure.real] at heq
     rw [liftIcoMeasure_apply _ measurableSet_Iic, liftIcoMeasure_apply _ measurableSet_Iic]
     exact (ENNReal.toReal_eq_toReal_iff' (measure_ne_top μ₁ _) (measure_ne_top μ₂ _)).mp heq
@@ -1038,9 +1041,9 @@ private lemma freeEnergy_eq_log_lam_of_eigenpair {T : ℝ → ℝ} {N : ℕ} {b 
     {lam : ℝ} (hlam : 0 < lam) {ν : Measure Ico01} [IsProbabilityMeasure ν]
     (hν_na : ∀ y : Ico01, ν {y} = 0)
     (hν_conf : ∀ w : ℝ → ℝ, Measurable w → (∃ C, ∀ x ∈ Ico (0 : ℝ) 1, |w x| ≤ C) →
-      ∫ x : Ico01, intervalTransferOp T φ w x.1 ∂ν = lam * ∫ x : Ico01, w x.1 ∂ν)
+      ∫ x : Ico01, intervalTransferOp T φ w x.val ∂ν = lam * ∫ x : Ico01, w x.val ∂ν)
     {h : BV01} {a : ℝ} (ha : 0 < a) (ha_le : ∀ x, a ≤ h x) (hνh : ∫ x, h x ∂ν = 1)
-    (hpt_h : ∀ x : Ico01, intervalTransferOp T φ (extendIco h) x.1 = lam * h x) :
+    (hpt_h : ∀ x : Ico01, intervalTransferOp T φ (extendIco h) x.val = lam * h x) :
     intervalMeasureFreeEnergy T φ (ν.withDensity (fun x ↦ ENNReal.ofReal (h x))) =
       Real.log lam := by
   have hh_pos : ∀ x, 0 < h x := fun x ↦ ha.trans_le (ha_le x)
@@ -1050,7 +1053,7 @@ private lemma freeEnergy_eq_log_lam_of_eigenpair {T : ℝ → ℝ} {N : ℕ} {b 
     hd.measurePreserving_withDensity_of_eigenpair hlam hν_na hν_conf hh_pos hνh hpt_h
   obtain ⟨hgψ_meas, hgψ_pos, hlog_int, hsum_w, hfree_eq⟩ :=
     normalizedPotential_branch_setup hd hφ_cont hφ_bv hlam ha ha_le hpt_h hm_mp
-  set gψ : Ico01 → ℝ := fun y ↦ Real.exp (normalizedPotential T φ lam h y.1)
+  set gψ : Ico01 → ℝ := fun y ↦ Real.exp (normalizedPotential T φ lam h y.val)
   have hcond_eq : ∀ i : Fin N ⊕ Fin N,
       branchCondProbOf (restrictIcoMap T) (refinedAtom b) m i =ᵐ[m]
         branchWeightOf (refinedDomain T b) (refinedInv T b) gψ i := fun i ↦ by
@@ -1071,7 +1074,7 @@ private lemma freeEnergy_eq_log_lam_of_eigenpair {T : ℝ → ℝ} {N : ℕ} {b 
     let w : ℝ → ℝ := extendIco (fun y ↦ h y *
       (refinedAtom b i ∩ restrictIcoMap T ⁻¹' s).indicator (1 : Ico01 → ℝ) y)
     obtain ⟨hw_meas, hw_bdd⟩ := measurable_bdd_extendIco_mul_indicator hh_nn hset_meas
-    have hLw : ∀ x : Ico01, intervalTransferOp T φ w x.1 =
+    have hLw : ∀ x : Ico01, intervalTransferOp T φ w x.val =
         lam * (h x * s.indicator (branchWeightOf (refinedDomain T b) (refinedInv T b) gψ i) x) :=
       fun x ↦ by
         rw [hd.intervalTransferOp_eq_sum_refinedInv, Finset.sum_eq_single i (fun j _ hji ↦ by
@@ -1101,11 +1104,11 @@ private lemma freeEnergy_eq_log_lam_of_eigenpair {T : ℝ → ℝ} {N : ℕ} {b 
           · rw [indicator_of_mem hxs, branchWeightOf_of_notMem hxi, mul_zero, mul_zero]
           · rw [indicator_of_notMem hxs, mul_zero, mul_zero]
     have hconf := hν_conf w hw_meas hw_bdd
-    have hL_eq : ∫ x : Ico01, intervalTransferOp T φ w x.1 ∂ν =
+    have hL_eq : ∫ x : Ico01, intervalTransferOp T φ w x.val ∂ν =
         lam * ∫ x in s, branchWeightOf (refinedDomain T b) (refinedInv T b) gψ i x ∂m := by
       rw [integral_congr_ae (Eventually.of_forall hLw), integral_const_mul, ← integral_indicator hs,
         integral_withDensity_bv hh_nn]
-    have hR_eq : ∫ x : Ico01, w x.1 ∂ν = m.real (refinedAtom b i ∩ restrictIcoMap T ⁻¹' s) := by
+    have hR_eq : ∫ x : Ico01, w x.val ∂ν = m.real (refinedAtom b i ∩ restrictIcoMap T ⁻¹' s) := by
       rw [← integral_indicator_one (μ := m) hset_meas, integral_withDensity_bv hh_nn]
       exact integral_congr_ae (Eventually.of_forall fun x ↦ by dsimp only [w]; rw [extendIco_coe])
     rw [hL_eq, hR_eq] at hconf; exact (mul_left_cancel₀ hlam.ne' hconf).symm
@@ -1283,16 +1286,17 @@ theorem intervalVariationalPressure_betaMap_two_zero_and_unique_equilibrium :
       Real.volume_singleton]
   have hleb_lift : liftIcoMeasure leb = volume.restrict (Ico (0 : ℝ) 1) := by
     ext A hA
-    rw [liftIcoMeasure_apply _ hA, restrictIcoMeasure_apply _ (hA.preimage measurable_subtype_coe),
+    rw [liftIcoMeasure_apply _ hA, restrictIcoMeasure_apply _ (hA.preimage measurable_subtypeVal),
       Subtype.image_preimage_coe, Measure.restrict_apply hA, inter_comm]
   have hleb_conf : ∀ w : ℝ → ℝ, Measurable w → (∃ C, ∀ x ∈ Ico (0 : ℝ) 1, |w x| ≤ C) →
-      ∫ x : Ico01, intervalTransferOp (betaMap 2) 0 w x.1 ∂leb = 2 * ∫ x : Ico01, w x.1 ∂leb := by
+      ∫ x : Ico01, intervalTransferOp (betaMap 2) 0 w x.val ∂leb =
+          2 * ∫ x : Ico01, w x.val ∂leb := by
     rintro w hw ⟨C, hC⟩
     let fL : ℝ → ℝ := fun x ↦ w (x / 2) + w ((x + 1) / 2)
     have hfL : Measurable fL :=
       (hw.comp (measurable_id.div_const 2)).add (hw.comp ((measurable_id.add_const 1).div_const 2))
-    have hL_eq : (fun x : Ico01 ↦ intervalTransferOp (betaMap 2) 0 w x.1) = fun x ↦ fL x.1 :=
-      funext fun x ↦ intervalTransferOp_betaMap_two_zero w x.2
+    have hL_eq : (fun x : Ico01 ↦ intervalTransferOp (betaMap 2) 0 w x.val) = fun x ↦ fL x.val :=
+      funext fun x ↦ intervalTransferOp_betaMap_two_zero w x.property
     rw [hL_eq, ← integral_liftIcoMeasure (hfL.indicator measurableSet_Ico),
       ← integral_liftIcoMeasure (hw.indicator measurableSet_Ico), hleb_lift]
     dsimp only [fL]
@@ -1328,10 +1332,10 @@ theorem intervalVariationalPressure_betaMap_two_zero_and_unique_equilibrium :
           (by rw [uIcc_of_le zero_le_one]; norm_num) right_mem_uIcc)),
       intervalIntegral.integral_of_le zero_le_one, ← integral_Ico_eq_integral_Ioc]
   have hpt1 : ∀ x : Ico01,
-      intervalTransferOp (betaMap 2) 0 (extendIco (1 : BV01)) x.1 = 2 * (1 : BV01) x := fun x ↦ by
-    rw [intervalTransferOp_betaMap_two_zero _ x.2,
-      extendIco_of_mem _ ⟨by linarith [x.2.1], by linarith [x.2.2]⟩,
-      extendIco_of_mem _ ⟨by linarith [x.2.1], by linarith [x.2.2]⟩]
+      intervalTransferOp (betaMap 2) 0 (extendIco (1 : BV01)) x.val = 2 * (1 : BV01) x := fun x ↦ by
+    rw [intervalTransferOp_betaMap_two_zero _ x.property,
+      extendIco_of_mem _ ⟨by linarith [x.property.1], by linarith [x.property.2]⟩,
+      extendIco_of_mem _ ⟨by linarith [x.property.1], by linarith [x.property.2]⟩]
     change (1 : ℝ) + 1 = 2 * 1; ring
   have hwd : leb.withDensity (fun x : Ico01 ↦ ENNReal.ofReal ((1 : BV01) x)) = leb := by
     change leb.withDensity (fun _ ↦ ENNReal.ofReal (1 : ℝ)) = leb

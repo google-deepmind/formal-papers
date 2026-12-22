@@ -30,6 +30,11 @@ forward power law, and Sinai's one-sided generator theorem.
   `MeasureTheory.IsOneSidedGenerator`,
   `MeasureTheory.MeasurePreserving.kolmogorovSinaiEntropy_iterate`,
   `MeasureTheory.MeasurePreserving.kolmogorovSinaiEntropy_eq_of_isOneSidedGenerator`.
+
+## References
+
+* Émilie Charlier, Célia Cisternino, Karma Dajani, *Dynamical behavior of alternate base
+  expansions*, arXiv:2102.08627 (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -102,8 +107,8 @@ theorem preimage_comp (P : Finpartition (Set.univ : Set Z)) (g : Y → Z) (f : X
   · have huniv : (Set.univ : Set X) = ⊥ := Set.eq_empty_of_isEmpty Set.univ
     exact (@Subsingleton.elim _ (huniv ▸ inferInstance)) _ _
   · obtain ⟨x₀⟩ := hX; have hY : (Set.univ : Set Y) ≠ ⊥ :=
-      Set.nonempty_iff_ne_empty.mp ⟨f x₀, Set.mem_univ _⟩
-    have hX' : (Set.univ : Set X) ≠ ⊥ := Set.nonempty_iff_ne_empty.mp ⟨x₀, Set.mem_univ _⟩
+      Set.ne_empty_iff_nonempty.mpr ⟨f x₀, Set.mem_univ _⟩
+    have hX' : (Set.univ : Set X) ≠ ⊥ := Set.ne_empty_iff_nonempty.mpr ⟨x₀, Set.mem_univ _⟩
     ext B; rw [parts_preimage, parts_top hY, parts_top hX', Finset.image_singleton,
       Set.preimage_univ, erase_eq_of_notMem (notMem_singleton.mpr (by simpa using hX'.symm))]
 
@@ -122,8 +127,8 @@ theorem preimage_inf : (P ⊓ Q).preimage f = P.preimage f ⊓ Q.preimage f := b
 @[gcongr] theorem preimage_mono {P Q : Finpartition (Set.univ : Set Y)} (hPQ : P ≤ Q) (f : X → Y) :
     P.preimage f ≤ Q.preimage f := fun _ hB ↦ by
   obtain ⟨hBne, A, hA, rfl⟩ := mem_parts_preimage_iff.mp hB; obtain ⟨C, hC, hAC⟩ := hPQ hA
-  exact ⟨f ⁻¹' C, mem_parts_preimage_iff.mpr ⟨Set.nonempty_iff_ne_empty.mp
-    ((Set.nonempty_iff_ne_empty.mpr hBne).mono (Set.preimage_mono hAC)), C, hC, rfl⟩,
+  exact ⟨f ⁻¹' C, mem_parts_preimage_iff.mpr ⟨Set.ne_empty_iff_nonempty.mpr
+    ((Set.ne_empty_iff_nonempty.mp hBne).mono (Set.preimage_mono hAC)), C, hC, rfl⟩,
     Set.preimage_mono hAC⟩
 
 private lemma sum_parts_preimage {M : Type*} [AddCommMonoid M] (g : Set X → M) (hg : g ∅ = 0) :
@@ -237,18 +242,16 @@ private lemma generateFrom_parts_mono_of_le {P Q : Finpartition (Set.univ : Set 
     @measurableSet_of_mem_of_le X (MeasurableSpace.generateFrom (Q.parts : Set (Set X)))
       Set.univ P Q (fun _ hB ↦ MeasurableSpace.measurableSet_generateFrom hB) hQP A hA
 
-private lemma le_bipartition_of_measurableSet_generateFrom {P : Finpartition (Set.univ : Set X)}
+private lemma le_splitPartition_of_measurableSet_generateFrom {P : Finpartition (Set.univ : Set X)}
     {A : Set X} (hA : MeasurableSet[MeasurableSpace.generateFrom (P.parts : Set (Set X))] A) :
-    P ≤ bipartition A := by
-  classical rw [← comap_indexedPartition_index_top] at hA; obtain ⟨S, -, rfl⟩ := hA; intro C hC
+    P ≤ splitPartition Set.univ A := by
+  rw [← comap_indexedPartition_index_top] at hA; obtain ⟨S, -, rfl⟩ := hA
+  rw [le_splitPartition_iff]; intro C hC
   have hidx (x : X) (hx : x ∈ C) : P.indexedPartition.index x = ⟨C, hC⟩ :=
     P.indexedPartition.mem_iff_index_eq.mp hx
   by_cases hmem : (⟨C, hC⟩ : P.parts) ∈ S
-  · have hsub : C ⊆ P.indexedPartition.index ⁻¹' S := fun x hx ↦ by simpa [hidx x hx] using hmem
-    exact ⟨_, mem_bipartition_of_ne_bot (ne_bot_of_le_ne_bot (P.ne_bot hC) hsub), hsub⟩
-  · have hsub : C ⊆ (P.indexedPartition.index ⁻¹' S)ᶜ := fun x hx ↦ by simpa [hidx x hx] using hmem
-    exact ⟨_, parts_bipartition (P.indexedPartition.index ⁻¹' S) ▸ mem_erase.mpr
-      ⟨ne_bot_of_le_ne_bot (P.ne_bot hC) hsub, mem_insert_of_mem (mem_singleton_self _)⟩, hsub⟩
+  · exact Or.inl fun x hx ↦ by simpa [hidx x hx] using hmem
+  · exact Or.inr (Set.disjoint_left.mpr fun x hx ↦ by simpa [hidx x hx] using hmem)
 end DynamicalRefinement
 end Finpartition
 
@@ -743,18 +746,19 @@ theorem IsOneSidedGenerator.of_generateFrom_eq [IsFiniteMeasure μ] (hmX : ‹Me
   obtain ⟨m, hm, hAm⟩ := Set.mem_iUnion₂.mp hAC
   exact ⟨m, Set.mem_Ici.mp hm, A, hAm, by rwa [symmDiff_comm]⟩
 
-private lemma condPartTerm_bipartition_le [IsProbabilityMeasure μ] {B A : Set X}
-    (hB : MeasurableSet B) : condPartTerm μ B (Finpartition.bipartition A) ≤
+private lemma condPartTerm_splitPartition_le [IsProbabilityMeasure μ] {B A : Set X}
+    (hB : MeasurableSet B) : condPartTerm μ B (Finpartition.splitPartition Set.univ A) ≤
       μ.real (B ∆ A) + Real.negMulLog (μ.real (B \ A)) := by
-  classical
   let f (E : Set X) : ℝ := μ.real E * Real.negMulLog (μ.real (B ∩ E) / μ.real E)
   have hf_nn (E : Set X) : 0 ≤ f E := mul_nonneg measureReal_nonneg
     (Real.negMulLog_nonneg (div_nonneg measureReal_nonneg measureReal_nonneg)
       (div_le_one_of_le₀ (measureReal_mono (μ := μ) Set.inter_subset_right) measureReal_nonneg))
-  have hsum_le : condPartTerm μ B (Finpartition.bipartition A) ≤ f A + f Aᶜ := by
+  have hsum_le : condPartTerm μ B (Finpartition.splitPartition Set.univ A) ≤ f A + f Aᶜ := by
     dsimp only [condPartTerm]
-    refine (sum_le_sum_of_subset_of_nonneg
-      (Finpartition.parts_bipartition A ▸ erase_subset _ _) fun E _ _ ↦ hf_nn E).trans ?_
+    have hparts : (Finpartition.splitPartition Set.univ A).parts ⊆ {A, Aᶜ} := by
+      rw [Finpartition.parts_splitPartition, Set.univ_inter, ← Set.compl_eq_univ_sdiff]
+      exact erase_subset _ _
+    refine (sum_le_sum_of_subset_of_nonneg hparts fun E _ _ ↦ hf_nn E).trans ?_
     by_cases hAA : A = Aᶜ <;> [simp [← hAA, hf_nn A]; rw [sum_pair hAA]]
   have hfA : f A ≤ μ.real (B ∆ A) := by
     by_cases hA0 : μ.real A = 0; · simp [f, hA0]
@@ -793,21 +797,21 @@ theorem MeasurePreserving.kolmogorovSinaiEntropy_eq_of_isOneSidedGenerator [IsPr
   obtain ⟨δ₁, hδ₁, hη⟩ := Metric.continuousAt_iff.mp
     (Real.continuous_negMulLog.continuousAt (x := 0)) (ε' / 2) (half_pos hε')
   let δ : ℝ := min (ε' / 2) δ₁; choose mB _ AB hAB_meas hAB_lt using fun B : R.parts ↦
-    hgen (hR B.1 B.2) (ENNReal.ofReal_pos.mpr (lt_min (half_pos hε') hδ₁))
+    hgen (hR B.val B.property) (ENNReal.ofReal_pos.mpr (lt_min (half_pos hε') hδ₁))
   let m : ℕ := Finset.univ.sup mB ⊔ 1
   have hPm : ∀ A ∈ (P.dynamicalRefinement T m).parts, MeasurableSet A := fun _ ↦
     P.measurableSet_of_mem_dynamicalRefinement hP hT.measurable m
-  have hlt_each (B : R.parts) : condPartTerm μ B.1 (P.dynamicalRefinement T m) < ε' := by
-    have href : P.dynamicalRefinement T m ≤ Finpartition.bipartition (AB B) :=
+  have hlt_each (B : R.parts) : condPartTerm μ B.val (P.dynamicalRefinement T m) < ε' := by
+    have href : P.dynamicalRefinement T m ≤ Finpartition.splitPartition Set.univ (AB B) :=
       (P.dynamicalRefinement_antitone T ((Finset.le_sup (mem_univ B)).trans
         (le_sup_left : _ ≤ m))).trans
-        (Finpartition.le_bipartition_of_measurableSet_generateFrom (hAB_meas B))
-    have hterm_le := (condPartTerm_mono (μ := μ) (hR B.1 B.2) hPm href).trans
-      (condPartTerm_bipartition_le (hR B.1 B.2))
-    have hreal_lt : μ.real (B.1 ∆ AB B) < δ := ENNReal.toReal_lt_of_lt_ofReal (hAB_lt B)
-    have hd := hη (x := μ.real (B.1 \ AB B)) (by
+        (Finpartition.le_splitPartition_of_measurableSet_generateFrom (hAB_meas B))
+    have hterm_le := (condPartTerm_mono (μ := μ) (hR B.val B.property) hPm href).trans
+      (condPartTerm_splitPartition_le (hR B.val B.property))
+    have hreal_lt : μ.real (B.val ∆ AB B) < δ := ENNReal.toReal_lt_of_lt_ofReal (hAB_lt B)
+    have hd := hη (x := μ.real (B.val \ AB B)) (by
       rw [Real.dist_eq, sub_zero, abs_of_nonneg measureReal_nonneg]
-      exact ((measureReal_mono (μ := μ) (s₁ := B.1 \ AB B) (s₂ := B.1 ∆ AB B)
+      exact ((measureReal_mono (μ := μ) (s₁ := B.val \ AB B) (s₂ := B.val ∆ AB B)
         fun _ hx ↦ Or.inl hx).trans_lt hreal_lt).trans_le (min_le_right _ _))
     rw [Real.dist_eq, Real.negMulLog_zero, sub_zero] at hd
     linarith [(le_abs_self _).trans_lt hd, hreal_lt.trans_le (min_le_left (ε' / 2) δ₁)]

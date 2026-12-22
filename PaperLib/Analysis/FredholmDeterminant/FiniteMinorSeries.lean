@@ -17,6 +17,11 @@ import Mathlib.Topology.Algebra.InfiniteSum.Basic
 Finite-dimensional determinant inequalities (`Matrix.norm_det_le_prod_col_norm`,
 `Matrix.norm_det_le_prod_row_norm`, `Matrix.norm_det_le_rpow_of_le`), principal-minor expansions,
 and second-derivative bounds for Fredholm determinant discretizations under standard Lean axioms.
+
+## References
+
+* Zhongzhichao Wan, Jieao Zhu, Linglong Dai, *Can Continuous Aperture MIMO Achieve Much Better
+  Performance than Discrete MIMO?*, arXiv:2301.08411 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -74,10 +79,10 @@ private lemma det_piecewise_one_eq_submatrix {α R : Type*} [Fintype α] [Decida
   have hblocks : A.submatrix e e = fromBlocks (M.submatrix Subtype.val Subtype.val)
       (M.submatrix Subtype.val (Subtype.val : { x : α // x ∉ S } → α)) 0 1 := by
     ext (i | i) (j | j) <;> dsimp [A, e] <;> simp only [Finset.piecewise]
-    · simp [i.2]
-    · simp [i.2]
-    · simp only [ite_eq_right i.2]; exact one_apply_ne fun h ↦ i.2 (h ▸ j.2)
-    · simp [i.2, Matrix.one_apply, Subtype.ext_iff]
+    · simp [i.property]
+    · simp [i.property]
+    · simp only [ite_eq_right i.property]; exact one_apply_ne fun h ↦ i.property (h ▸ j.property)
+    · simp [i.property, Matrix.one_apply, Subtype.ext_iff]
   rw [hblocks, det_fromBlocks_zero₂₁, det_one, mul_one]
 
 /-- Principal-minor powerset expansion of `(1 + z • M).det` over any commutative ring `R`. -/
@@ -137,7 +142,7 @@ private lemma sum_det_of_injective_eq {α 𝕜 : Type*} [Fintype α] [DecidableE
       congrArg (fun (e : Fin n ≃ S) ↦ (e a : α)) h) fun e _ ↦ ⟨fun a ↦ (e a : α), ?_, by
         ext a; rfl⟩
   refine mem_filter.mpr ⟨mem_filter.mpr ⟨mem_univ _, fun _ _ h ↦ e.injective (Subtype.ext h)⟩,
-    Finset.ext fun y ↦ ⟨fun hy ↦ by obtain ⟨a, _, rfl⟩ := mem_image.mp hy; exact (e a).2,
+    Finset.ext fun y ↦ ⟨fun hy ↦ by obtain ⟨a, _, rfl⟩ := mem_image.mp hy; exact (e a).property,
       fun hy ↦ mem_image.mpr ⟨e.symm ⟨y, hy⟩, mem_univ _, by simp⟩⟩⟩
 
 /-- Symmetrized finite-sum principal-minor expansion of `(1 + z • M).det` over a field of

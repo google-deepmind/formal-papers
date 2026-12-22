@@ -65,6 +65,12 @@ rank-counting power identity for Gaussian $q$-binomial coefficients $\binom{n}{k
 - `GaussianBinomial.cauchy_qBinom_two_one_three`,
   `GaussianBinomial.sum_qBinom_two_two_mul_prod_eq_sixteen`,
   `GaussianBinomial.sum_neg_one_pow_qBinom_two_inversion_witness`: concrete evaluations at $q = 2$.
+
+## References
+
+* Matteo Bertuzzo, Alberto Ravagnani, Eitan Yaakobi, *The DNA Coverage Depth Problem: Duality,
+  Weight Distributions, and Applications*, arXiv:2603.06489 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section

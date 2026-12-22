@@ -185,9 +185,9 @@ theorem exists_pow_sub_smul_eq_zero_of_isCompactOperator_genDerivation_pow
     fun x hv ↦ by
       obtain ⟨g, hg1, hg0⟩ := exists_dual_apply_last_one_and_castSucc_zero hv
       let Φ : StrongDual ℂ E →L[ℂ] StrongDual ℂ E :=
-        (compL ℂ E F ℂ g).comp ((genDerivation S T ^ n).comp ((smulRightL ℂ E F).flip x))
+        (compL ℂ E F ℂ g).comp ((genDerivation S T ^ n).comp ((smulRightL ℂ ℂ ℂ E F).flip x))
       have hΦ_comp : IsCompactOperator Φ :=
-        (hc.comp_clm ((smulRightL ℂ E F).flip x)).clm_comp (compL ℂ E F ℂ g)
+        (hc.comp_clm ((smulRightL ℂ ℂ ℂ E F).flip x)).clm_comp (compL ℂ E F ℂ g)
       have hΦ_id : (Φ : StrongDual ℂ E → StrongDual ℂ E) = _root_.id := funext fun f ↦
         ContinuousLinearMap.ext fun z ↦
           dual_genDerivation_pow_smulRight_eq S T n x g hg1 hg0 f z
@@ -206,12 +206,12 @@ theorem exists_pow_sub_smul_eq_zero_of_isCompactOperator_genDerivation_pow
     obtain ⟨f₀, hf₀⟩ := exists_dual_apply_eq_one hz₀
     let Ψ : V →L[ℂ] F :=
       (apply ℂ F z₀).comp
-        ((genDerivation S T ^ n).comp ((smulRightL ℂ E F f₀).comp V.subtypeL))
+        ((genDerivation S T ^ n).comp ((smulRightL ℂ ℂ ℂ E F f₀).comp V.subtypeL))
     have hΨ_comp : IsCompactOperator Ψ :=
-      (hc.comp_clm ((smulRightL ℂ E F f₀).comp V.subtypeL)).clm_comp (apply ℂ F z₀)
+      (hc.comp_clm ((smulRightL ℂ ℂ ℂ E F f₀).comp V.subtypeL)).clm_comp (apply ℂ F z₀)
     have hΨ_eq : (Ψ : V → F) = V.subtypeL := funext fun x ↦ by
-      have hSx : S x.1 = c • x.1 := sub_eq_zero.mp (by simpa [V] using x.2)
-      change (genDerivation S T ^ n) (f₀.smulRight x.1) z₀ = x.1
+      have hSx : S x.val = c • x.val := sub_eq_zero.mp (by simpa [V] using x.property)
+      change (genDerivation S T ^ n) (f₀.smulRight x.val) z₀ = x.val
       rw [genDerivation_pow_smulRight_of_apply_eq_smul T hSx n f₀ z₀, hf₀, one_smul]
     exact hV_inf (finiteDimensional_of_isClosed_of_isCompactOperator_subtypeL hV_closed
       (hΨ_eq ▸ hΨ_comp))
@@ -230,19 +230,19 @@ theorem exists_pow_sub_smul_eq_zero_of_isCompactOperator_genDerivation_pow
     obtain ⟨g₀, hg₀⟩ := exists_dual_apply_eq_one hx₀
     let Θ : W →L[ℂ] StrongDual ℂ E :=
       (compL ℂ E F ℂ g₀).comp
-        ((genDerivation S T ^ n).comp (((smulRightL ℂ E F).flip x₀).comp W.subtypeL))
+        ((genDerivation S T ^ n).comp (((smulRightL ℂ ℂ ℂ E F).flip x₀).comp W.subtypeL))
     have hΘ_comp : IsCompactOperator Θ :=
-      (hc.comp_clm (((smulRightL ℂ E F).flip x₀).comp W.subtypeL)).clm_comp
+      (hc.comp_clm (((smulRightL ℂ ℂ ℂ E F).flip x₀).comp W.subtypeL)).clm_comp
         (compL ℂ E F ℂ g₀)
     have hΘ_eq : (Θ : W → StrongDual ℂ E) = W.subtypeL := funext fun f ↦
       ContinuousLinearMap.ext fun z ↦ by
-        have hfT : f.1.comp T = c • f.1 := by
+        have hfT : f.val.comp T = c • f.val := by
           ext w
-          have hf0 : f.1 ((T - c • ContinuousLinearMap.id ℂ E) w) = 0 :=
-            DFunLike.congr_fun f.2 w
+          have hf0 : f.val ((T - c • ContinuousLinearMap.id ℂ E) w) = 0 :=
+            DFunLike.congr_fun f.property w
           rw [sub_apply, smul_apply, id_apply, map_sub, map_smul, smul_eq_mul] at hf0
           exact sub_eq_zero.mp hf0
-        change g₀ ((genDerivation S T ^ n) (f.1.smulRight x₀) z) = f.1 z
+        change g₀ ((genDerivation S T ^ n) (f.val.smulRight x₀) z) = f.val z
         rw [genDerivation_pow_smulRight_of_comp_eq_smul S hfT n x₀ z, map_smul, hg₀,
           smul_eq_mul, mul_one]
     exact hW_inf (finiteDimensional_of_isClosed_of_isCompactOperator_subtypeL hW_closed
@@ -326,8 +326,8 @@ theorem not_finiteDimensional_lp_two_complex :
     have hval : (∑ j : Fin (d + 1), c j • v j) (i : ℕ) = 0 := by
       rw [hc]
       rfl
-    simp only [v, lp.coeFn_sum, lp.coeFn_smul, lp.coeFn_single, Finset.sum_apply, Pi.smul_apply,
-      smul_eq_mul, Pi.single_apply, Fin.val_inj, mul_ite, mul_one, mul_zero,
+    simp only [v, FunLike.coe_sum, FunLike.coe_smul, lp.coeFn_single, Finset.sum_apply,
+      Pi.smul_apply, smul_eq_mul, Pi.single_apply, Fin.val_inj, mul_ite, mul_one, mul_zero,
       Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte] at hval
     exact hval
   have hle := hv.fintype_card_le_finrank

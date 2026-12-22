@@ -14,7 +14,8 @@ eigenpolynomials `Polynomial.awEigenPoly`, and explicit three-term recurrence (`
 ## Main declarations
 
 * `Polynomial.AWQuintic.quartic_ofRoots`, `Polynomial.eval_awDiffOp_awCoord`,
-  `Polynomial.awDiffOp_awBasis`, `Polynomial.awDiffOp_awPoly`, `Polynomial.awDiffOp_monicAWPoly`.
+  `Polynomial.awDiffOp_ofRoots_eq_smul_askeyWilsonOp`, `Polynomial.awDiffOp_awBasis`,
+  `Polynomial.awDiffOp_awPoly`, `Polynomial.awDiffOp_monicAWPoly`.
 * `Polynomial.awDiffOp_cubic_zero`, `Polynomial.awDiffOp_cubic_relation`,
   `Polynomial.awDiffOp_cubic_eigenpoly`, `Polynomial.awDiffOp_eigenpoly_of_threeTerm_step`.
 * `Polynomial.awDiffOp_eigenval_ne`, `Polynomial.exists_monic_awDiffOp_eigenpoly_step`,
@@ -29,8 +30,13 @@ eigenpolynomials `Polynomial.awEigenPoly`, and explicit three-term recurrence (`
 ## Formalization notes
 
 None.
+
+## References
+
+* K. Castillo, D. Mbouna, *Proof of two conjectures on Askey-Wilson polynomials*,
+  arXiv:2202.02637 (2022) (source licensed under CC0 1.0).
 -/
-@[expose] public section
+public section
 
 open PaperLib.Polynomial
 namespace Polynomial
@@ -169,6 +175,30 @@ theorem eval_awDiffOp_awCoord {r z : K} (hr0 : r ≠ 0) (hr2 : r ^ 2 ≠ 1)
   simp only [awDiffOpPolyF_def, awDiffOpPolyG_def, aw_quartic_eq, eval_add, eval_mul, eval_pow,
     eval_C, eval_X, awCoord_def, inv_pow]; field_simp [hr0, hz0, hq1, h1z, h1qz, h1zi, h]; ring
 
+/-- Relation between `awDiffOp r (AWQuintic.ofRoots a0 a b c d)` and
+`askeyWilsonOp a b c d (r ^ 2)`. -/
+theorem awDiffOp_ofRoots_eq_smul_askeyWilsonOp {r : K} (hr0 : r ≠ 0) (hr2 : r ^ 2 ≠ 1)
+    (a0 a b c d : K) (y : K[X]) :
+    awDiffOp r (AWQuintic.ofRoots a0 a b c d) y =
+      C (-(4 * a0 * r ^ 2 / (1 - r ^ 2) ^ 2)) * askeyWilsonOp a b c d (r ^ 2) y := by
+  refine eq_of_eval_awCoord_cofinite (S := ({0, 1, -1, r, -r, r⁻¹, -r⁻¹} : Set K)) (by simp)
+    fun z hz ↦ ?_
+  have hzS := hz
+  simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at hzS
+  rcases hzS with ⟨_, _, _, hzr, hznr, _, _⟩
+  obtain ⟨hz0, hz2, _, _, _, _, _, h1qz, _, _⟩ := awCoord_valid_seven hr0 hz
+  have hqz2 : r ^ 2 * z ^ 2 ≠ 1 := fun h ↦ h1qz (by rw [h, sub_self])
+  have hz2r : z ^ 2 ≠ r ^ 2 := fun h ↦ by
+    rcases eq_or_eq_neg_of_sq_eq_sq z r h with h1 | h1
+    · exact hzr h1
+    · exact hznr h1
+  rw [eval_awDiffOp_awCoord hr0 hr2 hz, eval_mul, eval_C, awCoord_def z,
+    eval_askeyWilsonOp_joukowsky a b c d (pow_ne_zero 2 hr0) y hz0 hz2 hqz2 hz2r]
+  simp only [AWQuintic.quartic_ofRoots, askeyWilsonPotential_def, awCoord_def]
+  have hdiv : z / r ^ 2 = (r ^ 2)⁻¹ * z := by rw [div_eq_mul_inv, mul_comm]
+  rw [hdiv]
+  ring
+
 private lemma eval_awBasis_succ_awCoord {a q z : K} (hz : z ≠ 0) (m : ℕ) :
     (awBasis a q (m + 1)).eval (awCoord z) =
       (awBasis a q m).eval (awCoord z) * (1 - a * z * q ^ m) * (1 - a * z⁻¹ * q ^ m) := by
@@ -185,12 +215,12 @@ private lemma awBasis_shift_div {a b c d q z : K} (hq0 : q ≠ 0) (hz0 : z ≠ 0
   have hshift : (1 - a * z) * (awBasis a q (m + 1)).eval (awCoord (q * z)) = (awBasis a q m).eval
       (awCoord z) * (1 - a * z * q ^ m) * (1 - a * z * q * q ^ m) * (1 - a * q⁻¹ * z⁻¹) := by
     rw [eval_awBasis_awCoord (mul_ne_zero hq0 hz0), ← mul_assoc, show (1 - a * z) *
-        QAnalogue.qPochhammer (a * (q * z)) q (m + 1) = QAnalogue.qPochhammer (a * z) q m *
-        (1 - a * z * q ^ m) * (1 - a * z * q * q ^ m) by rw [QAnalogue.qPochhammer_succ_right,
-        ← mul_assoc, show a * (q * z) = a * z * q by ring, ← QAnalogue.qPochhammer_succ_left,
-        QAnalogue.qPochhammer_succ_right], show QAnalogue.qPochhammer (a * (q * z)⁻¹) q (m + 1) =
-        (1 - a * q⁻¹ * z⁻¹) * QAnalogue.qPochhammer (a * z⁻¹) q m by rw [
-        QAnalogue.qPochhammer_succ_left, mul_inv, show a * (q⁻¹ * z⁻¹) * q = a * z⁻¹ by
+        TauCeti.qPochhammer (a * (q * z)) q (m + 1) = TauCeti.qPochhammer (a * z) q m *
+        (1 - a * z * q ^ m) * (1 - a * z * q * q ^ m) by rw [TauCeti.qPochhammer_succ,
+        ← mul_assoc, show a * (q * z) = a * z * q by ring, ← TauCeti.qPochhammer_succ',
+        TauCeti.qPochhammer_succ], show TauCeti.qPochhammer (a * (q * z)⁻¹) q (m + 1) =
+        (1 - a * q⁻¹ * z⁻¹) * TauCeti.qPochhammer (a * z⁻¹) q m by rw [
+        TauCeti.qPochhammer_succ', mul_inv, show a * (q⁻¹ * z⁻¹) * q = a * z⁻¹ by
         field_simp [hq0], ← mul_assoc], eval_awBasis_awCoord hz0]; ring
   have hdiff : (1 - a * z) * ((awBasis a q (m + 1)).eval (awCoord (q * z)) -
       (awBasis a q (m + 1)).eval (awCoord z)) = (awBasis a q m).eval (awCoord z) *
@@ -239,7 +269,7 @@ theorem awDiffOp_awPoly {r : K} (hr0 : r ≠ 0) (hr_pow : ∀ m : ℕ, 1 ≤ m �
       C ((AWQuintic.ofRoots a0 a b c d).eigenval r n) * awPoly a b c d (r ^ 2) n := by
   set q := r ^ 2; let A := AWQuintic.ofRoots a0 a b c d; have hr2 := sq_ne_one_of_pow hr_pow
   have hq0 : q ≠ 0 := pow_ne_zero 2 hr0; have hq1 : 1 - q ≠ 0 := sub_ne_zero.mpr hr2.symm
-  let P := @QAnalogue.qPochhammer K _
+  let P := @TauCeti.qPochhammer K _
   let w : ℕ → K := fun k ↦ (P (q⁻¹ ^ n) q k * P (a * b * c * d * q ^ (n - 1)) q k / P q q k) *
     P (a * b * q ^ k) q (n - k) * P (a * c * q ^ k) q (n - k) * P (a * d * q ^ k) q (n - k) *
     q ^ k
@@ -247,13 +277,13 @@ theorem awDiffOp_awPoly {r : K} (hr0 : r ≠ 0) (hr_pow : ∀ m : ℕ, 1 ≤ m �
     (1 - a * b * q ^ (k - 1)) * (1 - a * c * q ^ (k - 1)) * (1 - a * d * q ^ (k - 1)))
   have hrec : ∀ j < n, w (j + 1) * β (j + 1) = w j * (A.eigenval r j - A.eigenval r n) := by
     intro j hj; set u := q ^ j; set v := q ^ (n - j)
-    have hst : ∀ x : K, QAnalogue.qPochhammer (x * u) q (n - j) =
-        (1 - x * u) * QAnalogue.qPochhammer (x * q ^ (j + 1)) q (n - (j + 1)) := fun x ↦ by
-      rw [show n - j = (n - (j + 1)) + 1 by omega, QAnalogue.qPochhammer_succ_left, pow_succ q j,
+    have hst : ∀ x : K, TauCeti.qPochhammer (x * u) q (n - j) =
+        (1 - x * u) * TauCeti.qPochhammer (x * q ^ (j + 1)) q (n - (j + 1)) := fun x ↦ by
+      rw [show n - j = (n - (j + 1)) + 1 by omega, TauCeti.qPochhammer_succ', pow_succ q j,
         mul_assoc]
-    dsimp only [w, β, P]; rw [QAnalogue.qPochhammer_succ_right (q⁻¹ ^ n),
-      QAnalogue.qPochhammer_succ_right (a * b * c * d * q ^ (n - 1)),
-      QAnalogue.qPochhammer_succ_right q, hst (a * b), hst (a * c), hst (a * d),
+    dsimp only [w, β, P]; rw [TauCeti.qPochhammer_succ (q⁻¹ ^ n),
+      TauCeti.qPochhammer_succ (a * b * c * d * q ^ (n - 1)),
+      TauCeti.qPochhammer_succ q, hst (a * b), hst (a * c), hst (a * d),
       Nat.add_sub_cancel, ← neg_sub (A.eigenval r n), eigenval_sub hr0 hr2 A hj.le,
       show A = AWQuintic.ofRoots a0 a b c d from rfl, aw_ofRoots_eq]
     have hu0 : u ≠ 0 := pow_ne_zero j hq0; have hv0 : v ≠ 0 := pow_ne_zero (n - j) hq0
@@ -299,6 +329,7 @@ theorem awDiffOp_awPoly {r : K} (hr0 : r ≠ 0) (hr_pow : ∀ m : ℕ, 1 ≤ m �
         simp only [map_mul, map_sub] at hc ⊢; linear_combination (norm := ring) (-hc)]
     conv_rhs => rw [Finset.sum_range_succ _ n, mul_add, Finset.mul_sum]
     rw [← mul_assoc, ← map_mul, mul_comm (A.eigenval r n)]
+  rw [awPoly_def]
   change awDiffOp r A (C (a⁻¹ ^ n) * ∑ k ∈ Finset.range (n + 1), C (w k) * awBasis a q k) =
     C (A.eigenval r n) * (C (a⁻¹ ^ n) * ∑ k ∈ Finset.range (n + 1), C (w k) * awBasis a q k)
   rw [awDiffOp_C_mul, hsum]; ring
@@ -642,7 +673,7 @@ noncomputable def awEigenPoly (r : K) (A : AWQuintic K) (n : ℕ) : K[X] := by
 
 theorem awEigenPoly_def (r : K) (A : AWQuintic K) (n : ℕ) : awEigenPoly r A n = by
     classical exact if h : ∃ y : K[X], y.Monic ∧ y.natDegree = n ∧
-      awDiffOp r A y = C (A.eigenval r n) * y then h.choose else X ^ n := rfl
+      awDiffOp r A y = C (A.eigenval r n) * y then h.choose else X ^ n := by rfl
 
 /-- Every `awEigenPoly r A n` is monic (unconditionally). -/
 theorem monic_awEigenPoly (r : K) (A : AWQuintic K) (n : ℕ) : (awEigenPoly r A n).Monic := by
@@ -699,11 +730,13 @@ theorem awEigenPoly_eq_monicAWPoly {r : K} (hr0 : r ≠ 0)
     (hA : ∀ m : ℕ, (AWQuintic.ofRoots a0 a b c d).a0 ≠
       (AWQuintic.ofRoots a0 a b c d).a4 * (r ^ 2) ^ m) (n : ℕ) :
     awEigenPoly r (AWQuintic.ofRoots a0 a b c d) n = monicAWPoly a b c d (r ^ 2) n := by
-  have hqq : QAnalogue.qPochhammer (r ^ 2) (r ^ 2) n ≠ 0 := by
-    rw [QAnalogue.qPochhammer_self_eq_prod_range, Finset.prod_ne_zero_iff]
-    exact fun j _ ↦ sub_ne_zero.mpr (hr_pow (j + 1) (by omega)).symm
-  have habcd : QAnalogue.qPochhammer (a * b * c * d * (r ^ 2) ^ (n - 1)) (r ^ 2) n ≠ 0 := by
-    rw [QAnalogue.qPochhammer_def, Finset.prod_ne_zero_iff]; intro j _; rw [sub_ne_zero]; intro h
+  have hqq : TauCeti.qPochhammer (r ^ 2) (r ^ 2) n ≠ 0 := by
+    rw [TauCeti.qPochhammer_def, Finset.prod_ne_zero_iff]
+    intro j _
+    rw [← pow_succ']
+    exact sub_ne_zero.mpr (hr_pow (j + 1) (by omega)).symm
+  have habcd : TauCeti.qPochhammer (a * b * c * d * (r ^ 2) ^ (n - 1)) (r ^ 2) n ≠ 0 := by
+    rw [TauCeti.qPochhammer_def, Finset.prod_ne_zero_iff]; intro j _; rw [sub_ne_zero]; intro h
     apply hA (n - 1 + j); rw [aw_ofRoots_eq, pow_add]; linear_combination (norm := ring) a0 * h
   exact (awEigenPoly_unique hr0 hr_pow hA (monic_monicAWPoly ha (pow_ne_zero 2 hr0) n hqq habcd)
     (natDegree_monicAWPoly ha (pow_ne_zero 2 hr0) n hqq habcd)
@@ -739,26 +772,26 @@ end CubicAndEigenpoly
 section MapDefs
 variable {K : Type*}
 /-- Componentwise action of a function `φ : K → L` on `AWQuintic K`. -/
-def AWQuintic.map {L : Type*} (φ : K → L) (A : AWQuintic K) : AWQuintic L :=
+@[expose] def AWQuintic.map {L : Type*} (φ : K → L) (A : AWQuintic K) : AWQuintic L :=
   ⟨φ A.a0, φ A.a1, φ A.a2, φ A.a3, φ A.a4⟩
 
 theorem AWQuintic.map_def {L : Type*} (φ : K → L) (A : AWQuintic K) :
-    A.map φ = ⟨φ A.a0, φ A.a1, φ A.a2, φ A.a3, φ A.a4⟩ := rfl
+    A.map φ = ⟨φ A.a0, φ A.a1, φ A.a2, φ A.a3, φ A.a4⟩ := by rfl
 
 @[simp] theorem AWQuintic.map_a0 {L : Type*} (φ : K → L) (A : AWQuintic K) :
-    (A.map φ).a0 = φ A.a0 := rfl
+    (A.map φ).a0 = φ A.a0 := by rfl
 
 @[simp] theorem AWQuintic.map_a1 {L : Type*} (φ : K → L) (A : AWQuintic K) :
-    (A.map φ).a1 = φ A.a1 := rfl
+    (A.map φ).a1 = φ A.a1 := by rfl
 
 @[simp] theorem AWQuintic.map_a2 {L : Type*} (φ : K → L) (A : AWQuintic K) :
-    (A.map φ).a2 = φ A.a2 := rfl
+    (A.map φ).a2 = φ A.a2 := by rfl
 
 @[simp] theorem AWQuintic.map_a3 {L : Type*} (φ : K → L) (A : AWQuintic K) :
-    (A.map φ).a3 = φ A.a3 := rfl
+    (A.map φ).a3 = φ A.a3 := by rfl
 
 @[simp] theorem AWQuintic.map_a4 {L : Type*} (φ : K → L) (A : AWQuintic K) :
-    (A.map φ).a4 = φ A.a4 := rfl
+    (A.map φ).a4 = φ A.a4 := by rfl
 end MapDefs
 section CharZero4
 variable {K : Type*} [Field K] [CharZero K]
@@ -836,13 +869,13 @@ theorem awRecB_def (r : K) (A : AWQuintic K) (n : ℕ) : awRecB r A n = match n 
   cases n <;> rfl
 
 @[simp, grind =] theorem awRecB_zero (r : K) (A : AWQuintic K) :
-    awRecB r A 0 = (A.a1 - A.a3) / (2 * (A.a0 - A.a4)) := rfl
+    awRecB r A 0 = (A.a1 - A.a3) / (2 * (A.a0 - A.a4)) := by rfl
 
 @[simp, grind =] theorem awRecB_succ (r : K) (A : AWQuintic K) (m : ℕ) :
     awRecB r A (m + 1) = let q := r ^ 2; let u := q ^ m
       u * (A.a0 * (A.a1 * q - A.a3 * (q ^ 2 * u + q * u - 1)) + A.a4 * u * (A.a1 * (q ^ 2 * u -
         q - 1) + A.a3 * q * u)) / (2 * (A.a0 - A.a4 * u ^ 2) *
-          (A.a0 - A.a4 * q ^ 2 * u ^ 2)) := rfl
+          (A.a0 - A.a4 * q ^ 2 * u ^ 2)) := by rfl
 
 /-- Subdiagonal three-term recurrence coefficient `C_n(r, A)` (`q = r ^ 2`). -/
 def awRecC (r : K) (A : AWQuintic K) : ℕ → K
@@ -860,15 +893,15 @@ theorem awRecC_def (r : K) (A : AWQuintic K) (n : ℕ) : awRecC r A n = match n 
       (A.a0 - A.a4 * q ^ 2 * u ^ 2) ^ 2 * (A.a0 - A.a4 * q ^ 3 * u ^ 2)) := by
   rcases n with _ | _ | n <;> rfl
 
-@[simp, grind =] theorem awRecC_zero (r : K) (A : AWQuintic K) : awRecC r A 0 = 0 := rfl
+@[simp, grind =] theorem awRecC_zero (r : K) (A : AWQuintic K) : awRecC r A 0 = 0 := by rfl
 
 @[simp, grind =] theorem awRecC_one (r : K) (A : AWQuintic K) : awRecC r A 1 =
-    let q := r ^ 2; (1 - q) * A.phiPoly 1 / (4 * (A.a0 - A.a4) ^ 2 * (A.a0 - A.a4 * q)) := rfl
+    let q := r ^ 2; (1 - q) * A.phiPoly 1 / (4 * (A.a0 - A.a4) ^ 2 * (A.a0 - A.a4 * q)) := by rfl
 
 @[simp, grind =] theorem awRecC_succ_succ (r : K) (A : AWQuintic K) (k : ℕ) :
     awRecC r A (k + 2) = let q := r ^ 2; let u := q ^ k
       (1 - q ^ 2 * u) * (A.a0 - A.a4 * u) * A.phiPoly (q * u) / (4 * (A.a0 - A.a4 * q * u ^ 2) *
-        (A.a0 - A.a4 * q ^ 2 * u ^ 2) ^ 2 * (A.a0 - A.a4 * q ^ 3 * u ^ 2)) := rfl
+        (A.a0 - A.a4 * q ^ 2 * u ^ 2) ^ 2 * (A.a0 - A.a4 * q ^ 3 * u ^ 2)) := by rfl
 
 /-- Factored form of `AWQuintic.phiPoly` for `AWQuintic.ofRoots a0 a b c d`. -/
 theorem AWQuintic.phiPoly_ofRoots (a0 a b c d t : K) :

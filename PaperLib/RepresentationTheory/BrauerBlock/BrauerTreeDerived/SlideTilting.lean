@@ -24,6 +24,11 @@ and proves:
 2. Right-regularity of `α_{h₀}` on `e_Y Λ_Γ(K) e_U` (`Y ≠ U`) and vanishing of `(-1)`-shifted
    endomorphisms of `leafSlideTiltingObj`.
 3. Classical triangulated generation and `IsTilting (leafSlideTiltingObj K Γ h₀ hd)`.
+
+## References
+
+* Yanbo Li, Zeren Zheng, *Derivations and Hochschild cohomology of zigzag algebras*,
+  arXiv:2303.00349 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -74,8 +79,8 @@ private theorem moduleFinite_projSummand (K : Type w) [Field K] {H : Type u} [Fi
         (Γ.mem_projSummand_iff K X).mpr (by rw [mul_assoc, Γ.vertexIdem_mul_self K X])⟩
       map_add' := fun x y ↦ Subtype.ext (add_mul x y _)
       map_smul' := fun r x ↦ Subtype.ext (mul_assoc r x _) }
-  refine Module.Finite.of_surjective f fun y ↦ ⟨y.1, Subtype.ext ?_⟩
-  exact (Γ.mem_projSummand_iff K X).mp y.2
+  refine Module.Finite.of_surjective f fun y ↦ ⟨y.val, Subtype.ext ?_⟩
+  exact (Γ.mem_projSummand_iff K X).mp y.property
 
 /-- Indecomposable projective summand `P(X) = Λ_Γ(K) e_X` packaged as an object of
 `(TauCeti.finiteProjectiveModules (Γ.BrauerAlgebra K)).FullSubcategory`. -/
@@ -113,7 +118,7 @@ noncomputable def projCornerLinearEquiv (K : Type w) [Field K] {H : Type u} [Fin
     ext y
     apply Subtype.ext
     unfold projCornerHom projSummandObj at *
-    change y.1 * (c • a.1) = algebraMap K (Γ.BrauerAlgebra K) c * (y.1 * a.1)
+    change y.val * (c • a.val) = algebraMap K (Γ.BrauerAlgebra K) c * (y.val * a.val)
     rw [mul_smul_comm, Algebra.smul_def]
   invFun f := Γ.projHomEquivCorner K X Y f.hom.hom
   left_inv a := (Γ.projHomEquivCorner K X Y).apply_symm_apply a
@@ -141,7 +146,7 @@ theorem projCornerHom_comp (K : Type w) [Field K] {H : Type u} [Finite H]
     (Γ : BrauerConfiguration H) (X Y Z : Γ.Polygon)
     (a : Γ.projCorner K X Y) (b : Γ.projCorner K Y Z) :
     projCornerHom K Γ X Y a ≫ projCornerHom K Γ Y Z b =
-      projCornerHom K Γ X Z ⟨a.1 * b.1, Γ.mul_mem_projCorner K a.2 b.2⟩ := by
+      projCornerHom K Γ X Z ⟨a.val * b.val, Γ.mul_mem_projCorner K a.property b.property⟩ := by
   apply ObjectProperty.hom_ext
   apply ModuleCat.hom_ext
   exact Γ.projRightMulHom_comp K X Y Z a b
@@ -213,7 +218,7 @@ theorem exists_arrow_h₀_mul_of_mem_projCorner {Y : Γ.Polygon}
     (hYU : Y ≠ Γ.polygonOf (Γ.σ h₀)) {a : Γ.BrauerAlgebra K}
     (ha : a ∈ Γ.projCorner K (Γ.polygonOf (Γ.σ h₀)) Y) :
     ∃ g : Γ.projCorner K (Γ.polygonOf h₀) Y,
-      a = Γ.arrowElem K h₀ hd.not_isTruncated_s * g.1 := by
+      a = Γ.arrowElem K h₀ hd.not_isTruncated_s * g.val := by
   classical
   let _ : Γ.IsNondegenerate := hd.isNondegenerate
   let U := Γ.polygonOf (Γ.σ h₀)
@@ -225,7 +230,7 @@ theorem exists_arrow_h₀_mul_of_mem_projCorner {Y : Γ.Polygon}
     (BasisIndex.toAlgebra_properOrbit K h₀ 1 Nat.zero_lt_one hl₀
       (ht := hd.not_isTruncated_s)).trans (Γ.orbitElem_one K h₀ hd.not_isTruncated_s)
   have hbasis : ∀ b : Γ.BasisIndex, b.sourcePolygon = Y → b.targetPolygon = U →
-      ∃ g : Γ.projCorner K W Y, b.toAlgebra K = α₀ * g.1 := by
+      ∃ g : Γ.projCorner K W Y, b.toAlgebra K = α₀ * g.val := by
     intro b hsrc htgt
     cases b with
     | idem V =>
@@ -271,13 +276,13 @@ theorem exists_arrow_h₀_mul_of_mem_projCorner {Y : Γ.Polygon}
         exact hmul.symm
   have hcoord := (Γ.mem_projCorner_iff_coordLinear K U Y).mp ha
   choose g_fn hg_fn using fun (b : {b : Γ.BasisIndex // b.sourcePolygon = Y ∧
-    b.targetPolygon = U}) ↦ hbasis b.1 b.2.1 b.2.2
+    b.targetPolygon = U}) ↦ hbasis b.val b.property.1 b.property.2
   refine ⟨∑ b : {b : Γ.BasisIndex // b.sourcePolygon = Y ∧ b.targetPolygon = U},
-      Γ.coordLinear K b.1 a • g_fn b, ?_⟩
+      Γ.coordLinear K b.val a • g_fn b, ?_⟩
   rw [Submodule.coe_sum, Finset.mul_sum]
   conv_lhs => rw [← Γ.sum_coordLinear_smul_toAlgebra K a]
   symm
-  refine Finset.sum_bij_ne_zero (fun b _ _ ↦ b.1) (fun _ _ _ ↦ Finset.mem_univ _)
+  refine Finset.sum_bij_ne_zero (fun b _ _ ↦ b.val) (fun _ _ _ ↦ Finset.mem_univ _)
     (fun _ _ _ _ _ _ h ↦ Subtype.ext h)
     (fun b _ hb0 ↦ ?_)
     (fun b _ _ ↦ ?_)
@@ -430,7 +435,7 @@ variable (K : Type w) [Field K] {H : Type u} [Fintype H]
 /-- Direct sum `⨁_{X ≠ [σ h₀]} P(X)` of unchanged projective summands. -/
 noncomputable def leafSlideRestObj :
     (TauCeti.finiteProjectiveModules (Γ.BrauerAlgebra K)).FullSubcategory :=
-  ⨁ fun X : {X : Γ.Polygon // X ≠ Γ.polygonOf (Γ.σ h₀)} ↦ projSummandObj K Γ X.1
+  ⨁ fun X : {X : Γ.Polygon // X ≠ Γ.polygonOf (Γ.σ h₀)} ↦ projSummandObj K Γ X.val
 
 /-- Degree-`0` projective object `M₀ = P([h₀]) ⊞ ⨁_{X ≠ [σ h₀]} P(X)` of the Kauer leaf-slide
 tilting complex. -/
@@ -458,12 +463,12 @@ private noncomputable def sndLeafSlideRest :
 
 private noncomputable def ιRestSub (X : Γ.Polygon) (hX : X ≠ Γ.polygonOf (Γ.σ h₀)) :
     projSummandObj K Γ X ⟶ leafSlideRestObj K Γ h₀ :=
-  biproduct.ι (fun Y : {Y : Γ.Polygon // Y ≠ Γ.polygonOf (Γ.σ h₀)} ↦ projSummandObj K Γ Y.1)
+  biproduct.ι (fun Y : {Y : Γ.Polygon // Y ≠ Γ.polygonOf (Γ.σ h₀)} ↦ projSummandObj K Γ Y.val)
     ⟨X, hX⟩
 
 private noncomputable def πRestSub (X : Γ.Polygon) (hX : X ≠ Γ.polygonOf (Γ.σ h₀)) :
     leafSlideRestObj K Γ h₀ ⟶ projSummandObj K Γ X :=
-  biproduct.π (fun Y : {Y : Γ.Polygon // Y ≠ Γ.polygonOf (Γ.σ h₀)} ↦ projSummandObj K Γ Y.1)
+  biproduct.π (fun Y : {Y : Γ.Polygon // Y ≠ Γ.polygonOf (Γ.σ h₀)} ↦ projSummandObj K Γ Y.val)
     ⟨X, hX⟩
 
 private theorem inrLeafSlideRest_sndLeafSlideRest :
@@ -593,13 +598,14 @@ theorem leafSlideTermZeroObj_total
     [Fintype {X : Γ.Polygon // X ≠ Γ.polygonOf (Γ.σ h₀)}] :
     fstLeafSlideW K Γ h₀ ≫ inlLeafSlideW K Γ h₀ +
       ∑ x : {X : Γ.Polygon // X ≠ Γ.polygonOf (Γ.σ h₀)},
-        πLeafSlideRest K Γ h₀ x.1 x.2 ≫ ιLeafSlideRest K Γ h₀ x.1 x.2 =
+        πLeafSlideRest K Γ h₀ x.val x.property ≫ ιLeafSlideRest K Γ h₀ x.val x.property =
       𝟙 (leafSlideTermZeroObj K Γ h₀) := by
   apply leafSlideTermZeroObj_hom_ext'
   · rw [Preadditive.comp_add, Preadditive.comp_sum, ← Category.assoc, inlLeafSlideW_fstLeafSlideW,
       Category.id_comp, Category.comp_id]
     have h0 : ∑ x : {X : Γ.Polygon // X ≠ Γ.polygonOf (Γ.σ h₀)},
-        inlLeafSlideW K Γ h₀ ≫ πLeafSlideRest K Γ h₀ x.1 x.2 ≫ ιLeafSlideRest K Γ h₀ x.1 x.2 =
+        inlLeafSlideW K Γ h₀ ≫ πLeafSlideRest K Γ h₀ x.val x.property ≫ ιLeafSlideRest K Γ h₀
+            x.val x.property =
         0 := by
       refine Finset.sum_eq_zero fun x _ ↦ ?_
       rw [← Category.assoc, inlLeafSlideW_πLeafSlideRest, zero_comp]
@@ -611,7 +617,7 @@ theorem leafSlideTermZeroObj_total
     · rw [← Category.assoc, ιLeafSlideRest_πLeafSlideRest_self, Category.id_comp]
     · intro y _ hy
       rw [← Category.assoc,
-        ιLeafSlideRest_πLeafSlideRest_of_ne K Γ h₀ hX y.2 (fun h ↦ hy (Subtype.ext h.symm)),
+        ιLeafSlideRest_πLeafSlideRest_of_ne K Γ h₀ hX y.property (fun h ↦ hy (Subtype.ext h.symm)),
         zero_comp]
     · intro hnot
       exact absurd (Finset.mem_univ _) hnot
@@ -638,7 +644,7 @@ private theorem projSummandIncl_comp_proj_self (X : Γ.Polygon) :
     ModuleCat.ofHom (projSummandProjLinear K Γ X) = 𝟙 _
   apply ModuleCat.hom_ext
   ext y
-  exact (Γ.mem_projSummand_iff K X).mp y.2
+  exact (Γ.mem_projSummand_iff K X).mp y.property
 
 private theorem projSummandIncl_comp_proj_of_ne {X Y : Γ.Polygon} (hXY : X ≠ Y) :
     projSummandInclObjHom K Γ X ≫ projSummandProjObjHom K Γ Y = 0 := by
@@ -647,15 +653,16 @@ private theorem projSummandIncl_comp_proj_of_ne {X Y : Γ.Polygon} (hXY : X ≠ 
     ModuleCat.ofHom (projSummandProjLinear K Γ Y) = 0
   apply ModuleCat.hom_ext
   ext y
-  change y.1 * Γ.vertexIdem K Y = 0
-  rw [← (Γ.mem_projSummand_iff K X).mp y.2, mul_assoc, Γ.vertexIdem_mul_of_ne K hXY, mul_zero]
+  change y.val * Γ.vertexIdem K Y = 0
+  rw [← (Γ.mem_projSummand_iff K X).mp y.property, mul_assoc, Γ.vertexIdem_mul_of_ne K hXY,
+      mul_zero]
 
 private theorem sum_projSummandProj_comp_incl
     [Fintype {X : Γ.Polygon // X ≠ Γ.polygonOf (Γ.σ h₀)}] :
     projSummandProjObjHom K Γ (Γ.polygonOf (Γ.σ h₀)) ≫
         projSummandInclObjHom K Γ (Γ.polygonOf (Γ.σ h₀)) +
       ∑ x : {X : Γ.Polygon // X ≠ Γ.polygonOf (Γ.σ h₀)},
-        projSummandProjObjHom K Γ x.1 ≫ projSummandInclObjHom K Γ x.1 =
+        projSummandProjObjHom K Γ x.val ≫ projSummandInclObjHom K Γ x.val =
       𝟙 (TauCeti.finiteProjectiveRegularObj (Γ.BrauerAlgebra K)) := by
   classical
   let liftEnd : (Γ.BrauerAlgebra K →ₗ[Γ.BrauerAlgebra K] Γ.BrauerAlgebra K) →+
@@ -675,21 +682,21 @@ private theorem sum_projSummandProj_comp_incl
       liftEnd LinearMap.id := rfl
   rw [hterm, hid]
   have hsum : ∑ x : {X : Γ.Polygon // X ≠ Γ.polygonOf (Γ.σ h₀)},
-      projSummandProjObjHom K Γ x.1 ≫ projSummandInclObjHom K Γ x.1 =
+      projSummandProjObjHom K Γ x.val ≫ projSummandInclObjHom K Γ x.val =
       liftEnd (∑ x : {X : Γ.Polygon // X ≠ Γ.polygonOf (Γ.σ h₀)},
-        (Γ.projSummand K x.1).subtype.comp (projSummandProjLinear K Γ x.1)) := by
+        (Γ.projSummand K x.val).subtype.comp (projSummandProjLinear K Γ x.val)) := by
     rw [map_sum]
-    exact Finset.sum_congr rfl fun x _ ↦ hterm x.1
+    exact Finset.sum_congr rfl fun x _ ↦ hterm x.val
   rw [hsum, ← map_add]
   refine congrArg liftEnd (LinearMap.ext fun b ↦ ?_)
   simp only [LinearMap.add_apply, LinearMap.sum_apply, LinearMap.comp_apply,
     Submodule.coe_subtype, LinearMap.id_apply]
   change b * Γ.vertexIdem K (Γ.polygonOf (Γ.σ h₀)) +
-    ∑ x : {X : Γ.Polygon // X ≠ Γ.polygonOf (Γ.σ h₀)}, b * Γ.vertexIdem K x.1 = b
-  have hsub : ∑ x : {X : Γ.Polygon // X ≠ Γ.polygonOf (Γ.σ h₀)}, b * Γ.vertexIdem K x.1 =
+    ∑ x : {X : Γ.Polygon // X ≠ Γ.polygonOf (Γ.σ h₀)}, b * Γ.vertexIdem K x.val = b
+  have hsub : ∑ x : {X : Γ.Polygon // X ≠ Γ.polygonOf (Γ.σ h₀)}, b * Γ.vertexIdem K x.val =
       ∑ X ∈ Finset.univ.erase (Γ.polygonOf (Γ.σ h₀)), b * Γ.vertexIdem K X := by
-    refine Finset.sum_bij (fun x _ ↦ x.1)
-      (fun x _ ↦ Finset.mem_erase.mpr ⟨x.2, Finset.mem_univ _⟩)
+    refine Finset.sum_bij (fun x _ ↦ x.val)
+      (fun x _ ↦ Finset.mem_erase.mpr ⟨x.property, Finset.mem_univ _⟩)
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun X hX ↦ ⟨⟨X, (Finset.mem_erase.mp hX).1⟩, Finset.mem_univ _, rfl⟩)
       (fun _ _ ↦ rfl)
@@ -698,11 +705,11 @@ private theorem sum_projSummandProj_comp_incl
 
 private noncomputable def restInclObjHom :
     leafSlideRestObj K Γ h₀ ⟶ TauCeti.finiteProjectiveRegularObj (Γ.BrauerAlgebra K) :=
-  biproduct.desc fun X ↦ projSummandInclObjHom K Γ X.1
+  biproduct.desc fun X ↦ projSummandInclObjHom K Γ X.val
 
 private noncomputable def restProjObjHom :
     TauCeti.finiteProjectiveRegularObj (Γ.BrauerAlgebra K) ⟶ leafSlideRestObj K Γ h₀ :=
-  biproduct.lift fun X ↦ projSummandProjObjHom K Γ X.1
+  biproduct.lift fun X ↦ projSummandProjObjHom K Γ X.val
 
 private theorem projSummandIncl_comp_restProj :
     projSummandInclObjHom K Γ (Γ.polygonOf (Γ.σ h₀)) ≫ restProjObjHom K Γ h₀ = 0 := by
@@ -710,14 +717,14 @@ private theorem projSummandIncl_comp_restProj :
   apply biproduct.hom_ext
   intro X
   rw [Category.assoc, biproduct.lift_π, zero_comp,
-    projSummandIncl_comp_proj_of_ne K Γ X.2.symm]
+    projSummandIncl_comp_proj_of_ne K Γ X.property.symm]
 
 private theorem restIncl_comp_projSummandProj :
     restInclObjHom K Γ h₀ ≫ projSummandProjObjHom K Γ (Γ.polygonOf (Γ.σ h₀)) = 0 := by
   unfold leafSlideRestObj restInclObjHom
   apply biproduct.hom_ext'
   intro X
-  rw [biproduct.ι_desc_assoc, comp_zero, projSummandIncl_comp_proj_of_ne K Γ X.2]
+  rw [biproduct.ι_desc_assoc, comp_zero, projSummandIncl_comp_proj_of_ne K Γ X.property]
 
 private theorem restIncl_comp_restProj :
     restInclObjHom K Γ h₀ ≫ restProjObjHom K Γ h₀ = 𝟙 (leafSlideRestObj K Γ h₀) := by
@@ -737,7 +744,7 @@ private theorem restProj_comp_restIncl
     [Fintype {X : Γ.Polygon // X ≠ Γ.polygonOf (Γ.σ h₀)}] :
     restProjObjHom K Γ h₀ ≫ restInclObjHom K Γ h₀ =
       ∑ x : {X : Γ.Polygon // X ≠ Γ.polygonOf (Γ.σ h₀)},
-        projSummandProjObjHom K Γ x.1 ≫ projSummandInclObjHom K Γ x.1 := by
+        projSummandProjObjHom K Γ x.val ≫ projSummandInclObjHom K Γ x.val := by
   unfold leafSlideRestObj restInclObjHom restProjObjHom
   rw [← Category.id_comp (biproduct.desc _), ← biproduct.total,
     Preadditive.sum_comp, Preadditive.comp_sum]
@@ -818,7 +825,7 @@ theorem exists_comp_leafSlidePivotHom {Y : Γ.Polygon}
     ∃ ψ : projSummandObj K Γ (Γ.polygonOf h₀) ⟶ projSummandObj K Γ Y,
       φ = leafSlidePivotHom K Γ h₀ hd ≫ ψ := by
   obtain ⟨a, rfl⟩ := exists_projCornerHom K Γ _ Y φ
-  obtain ⟨g, hg⟩ := exists_arrow_h₀_mul_of_mem_projCorner K Γ h₀ hd hYU a.2
+  obtain ⟨g, hg⟩ := exists_arrow_h₀_mul_of_mem_projCorner K Γ h₀ hd hYU a.property
   refine ⟨projCornerHom K Γ (Γ.polygonOf h₀) Y g, ?_⟩
   unfold leafSlidePivotHom
   rw [projCornerHom_comp]
@@ -831,9 +838,9 @@ theorem eq_zero_of_comp_leafSlidePivotHom_eq_zero {Y : Γ.Polygon}
   obtain ⟨z, rfl⟩ := exists_projCornerHom K Γ Y _ φ
   unfold leafSlidePivotHom at h0
   rw [projCornerHom_comp, ← projCornerHom_zero K Γ Y (Γ.polygonOf h₀)] at h0
-  have hmul : z.1 * Γ.arrowElem K h₀ hd.not_isTruncated_s = 0 :=
+  have hmul : z.val * Γ.arrowElem K h₀ hd.not_isTruncated_s = 0 :=
     congrArg Subtype.val (projCornerHom_injective K Γ Y _ h0)
-  have hz0 : z = 0 := Subtype.ext (eq_zero_of_mul_arrow_h₀_eq_zero K Γ h₀ hd hYU z.2 hmul)
+  have hz0 : z = 0 := Subtype.ext (eq_zero_of_mul_arrow_h₀_eq_zero K Γ h₀ hd hYU z.property hmul)
   rw [hz0, projCornerHom_zero]
 
 theorem isPretilting_leafSlideTiltingObj :
@@ -847,11 +854,12 @@ theorem isPretilting_leafSlideTiltingObj :
     obtain ⟨gW, hgW⟩ := exists_comp_leafSlidePivotHom K Γ h₀ hd
       hd.polygonOf_σ_ne_polygonOf.symm (w ≫ fstLeafSlideW K Γ h₀)
     choose gRest hgRest using fun (X : {X : Γ.Polygon // X ≠ Γ.polygonOf (Γ.σ h₀)}) ↦
-      exists_comp_leafSlidePivotHom K Γ h₀ hd X.2 (w ≫ πLeafSlideRest K Γ h₀ X.1 X.2)
+      exists_comp_leafSlidePivotHom K Γ h₀ hd X.property
+          (w ≫ πLeafSlideRest K Γ h₀ X.val X.property)
     let g : projSummandObj K Γ (Γ.polygonOf h₀) ⟶ leafSlideTermZeroObj K Γ h₀ :=
       gW ≫ inlLeafSlideW K Γ h₀ +
         ∑ x : {X : Γ.Polygon // X ≠ Γ.polygonOf (Γ.σ h₀)},
-          gRest x ≫ ιLeafSlideRest K Γ h₀ x.1 x.2
+          gRest x ≫ ιLeafSlideRest K Γ h₀ x.val x.property
     refine ⟨0, fstLeafSlideW K Γ h₀ ≫ g, ?_⟩
     rw [zero_comp, zero_add]
     apply leafSlideTermZeroObj_hom_ext
@@ -859,7 +867,7 @@ theorem isPretilting_leafSlideTiltingObj :
         Category.assoc, Preadditive.add_comp, Preadditive.sum_comp, Category.assoc,
         inlLeafSlideW_fstLeafSlideW, Category.comp_id]
       have h0 : ∑ x : {X : Γ.Polygon // X ≠ Γ.polygonOf (Γ.σ h₀)},
-          (gRest x ≫ ιLeafSlideRest K Γ h₀ x.1 x.2) ≫ fstLeafSlideW K Γ h₀ = 0 := by
+          (gRest x ≫ ιLeafSlideRest K Γ h₀ x.val x.property) ≫ fstLeafSlideW K Γ h₀ = 0 := by
         refine Finset.sum_eq_zero fun x _ ↦ ?_
         rw [Category.assoc, ιLeafSlideRest_fstLeafSlideW, comp_zero]
       rw [h0, add_zero, hgW]
@@ -868,13 +876,13 @@ theorem isPretilting_leafSlideTiltingObj :
         Category.assoc, Preadditive.add_comp, Preadditive.sum_comp, Category.assoc,
         inlLeafSlideW_πLeafSlideRest, comp_zero, zero_add]
       have hsingle : ∑ x : {X : Γ.Polygon // X ≠ Γ.polygonOf (Γ.σ h₀)},
-          (gRest x ≫ ιLeafSlideRest K Γ h₀ x.1 x.2) ≫ πLeafSlideRest K Γ h₀ X hX =
+          (gRest x ≫ ιLeafSlideRest K Γ h₀ x.val x.property) ≫ πLeafSlideRest K Γ h₀ X hX =
           gRest ⟨X, hX⟩ := by
         rw [Finset.sum_eq_single ⟨X, hX⟩]
         · rw [Category.assoc, ιLeafSlideRest_πLeafSlideRest_self, Category.comp_id]
         · intro y _ hy
           rw [Category.assoc,
-            ιLeafSlideRest_πLeafSlideRest_of_ne K Γ h₀ y.2 hX
+            ιLeafSlideRest_πLeafSlideRest_of_ne K Γ h₀ y.property hX
               (fun h ↦ hy (Subtype.ext h)),
             comp_zero]
         · intro hnot
@@ -886,9 +894,9 @@ theorem isPretilting_leafSlideTiltingObj :
     rw [map_zero]
     apply Subtype.ext
     let u := (TauCeti.HomotopyCategory.Bounded.twoTermHomShiftNegOneAddEquiv
-      (leafSlideDiff K Γ h₀ hd) (leafSlideDiff K Γ h₀ hd) ψ).1
+      (leafSlideDiff K Γ h₀ hd) (leafSlideDiff K Γ h₀ hd) ψ).val
     have hu_mem := (TauCeti.HomotopyCategory.Bounded.twoTermHomShiftNegOneAddEquiv
-      (leafSlideDiff K Γ h₀ hd) (leafSlideDiff K Γ h₀ hd) ψ).2
+      (leafSlideDiff K Γ h₀ hd) (leafSlideDiff K Γ h₀ hd) ψ).property
     have hud : u ≫ leafSlideDiff K Γ h₀ hd = 0 :=
       ((_root_.HomotopyCategory.mem_twoTermNegShiftAddSubgroup_iff _ _ u).mp hu_mem).2
     have huμ : u ≫ leafSlidePivotHom K Γ h₀ hd = 0 := by
@@ -918,11 +926,11 @@ private noncomputable def additiveFunctorBiprodIso {A B : Type*} [Category* A] [
   inv_hom_id := by
     apply biprod.hom_ext'
     · apply biprod.hom_ext
-      · simp [← F.map_comp]
-      · simp [← F.map_comp]
+      · simp
+      · simp
     · apply biprod.hom_ext
-      · simp [← F.map_comp]
-      · simp [← F.map_comp]
+      · simp
+      · simp
 
 /-- **Tilting Theorem for Kauer Leaf-Slide**: `leafSlideTiltingObj K Γ h₀ hd` is a tilting complex
 in `K^b(proj - Γ.BrauerAlgebra K)`. -/
@@ -972,11 +980,11 @@ theorem isTilting_leafSlideTiltingObj :
       (S₀.obj (leafSlideRestObj K Γ h₀)) := by
     have hsum : TauCeti.additiveClosure (leafSlideTiltingObj K Γ h₀ hd)
         (⨁ fun X : {X : Γ.Polygon // X ≠ Γ.polygonOf (Γ.σ h₀)} ↦
-          S₀.obj (projSummandObj K Γ X.1)) :=
-      TauCeti.additiveClosure_biproduct_of_finite _ fun X ↦ hRest_single X.1 X.2
+          S₀.obj (projSummandObj K Γ X.val)) :=
+      TauCeti.additiveClosure_biproduct_of_finite _ fun X ↦ hRest_single X.val X.property
     have hIso : S₀.obj (leafSlideRestObj K Γ h₀) ≅
         ⨁ fun X : {X : Γ.Polygon // X ≠ Γ.polygonOf (Γ.σ h₀)} ↦
-          S₀.obj (projSummandObj K Γ X.1) := by
+          S₀.obj (projSummandObj K Γ X.val) := by
       unfold leafSlideRestObj
       exact S₀.mapBiproduct _
     exact (TauCeti.additiveClosure (leafSlideTiltingObj K Γ h₀ hd)).prop_of_iso hIso.symm hsum

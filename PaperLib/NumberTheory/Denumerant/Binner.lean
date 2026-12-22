@@ -38,6 +38,11 @@ ternary denumerants.
   `Nat.exists_binner_inverses`, `Int.binner_dvd_sub`, `Nat.binner_coord_decomp`,
   `Nat.binnerSolEquiv`, `Nat.binnerSolEquiv_apply`, `Nat.binnerSolEquiv_symm_apply`,
   `Nat.denumerant_binner_reduction`: Binner's pairwise-coprime reduction for ternary denumerants.
+
+## References
+
+* Max Aldrich, Daniel Gulbrandsen, Clara Keddy, *Enumerating Integral Points on Triangles in
+  $\mathbb{R}^3$*, arXiv:2610.20899 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -121,25 +126,25 @@ theorem denumerant_pos_fin_three_eq (a b c n : ℕ) :
       denumerant ![a, b, c] ((n : ℤ) - a - b - c) := by
   rw [Set.ncard_ofPred, denumerant_eq_natCard]
   refine Nat.card_congr
-    { toFun := fun x ↦ ⟨fun i ↦ x.1 i - 1, by
-        have hx1 := x.2.1
-        have hx2 := x.2.2
+    { toFun := fun x ↦ ⟨fun i ↦ x.val i - 1, by
+        have hx1 := x.property.1
+        have hx2 := x.property.2
         simp only [Fin.sum_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one,
           Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons]
         zify [hx1 0, hx1 1, hx1 2] at hx2 ⊢
         linarith⟩
-      invFun := fun y ↦ ⟨fun i ↦ y.1 i + 1, ⟨fun _ ↦ Nat.succ_pos _, by
-        have hy := y.2
+      invFun := fun y ↦ ⟨fun i ↦ y.val i + 1, ⟨fun _ ↦ Nat.succ_pos _, by
+        have hy := y.property
         simp only [Fin.sum_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one,
           Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons] at hy
         zify
         linarith⟩⟩
       left_inv := fun x ↦ by
         ext i
-        exact Nat.sub_add_cancel (x.2.1 i)
+        exact Nat.sub_add_cancel (x.property.1 i)
       right_inv := fun y ↦ by
         ext i
-        exact Nat.add_sub_cancel (y.1 i) 1 }
+        exact Nat.add_sub_cancel (y.val i) 1 }
 
 /-! ### Denumerant recursion -/
 
@@ -172,31 +177,31 @@ theorem denumerant_snoc {k : ℕ} (a : Fin k → ℕ) {b : ℕ} (hb : 0 < b) (n 
   by_cases ha : ∀ j, 0 < a j
   · let e : {x : Fin (k + 1) → ℕ // ∑ j, (w j : ℤ) * (x j : ℤ) = (n : ℤ)} ≃
         Σ i : Finset.range (n / b + 1),
-          {y : Fin k → ℕ // ∑ j, (a j : ℤ) * (y j : ℤ) = ((n - i.1 * b : ℕ) : ℤ)} :=
+          {y : Fin k → ℕ // ∑ j, (a j : ℤ) * (y j : ℤ) = ((n - i.val * b : ℕ) : ℤ)} :=
       { toFun := fun x ↦
-          have hx : ∑ j, w j * x.1 j = n := by exact_mod_cast x.2
-          have hsum : (∑ j : Fin k, a j * x.1 (Fin.castSucc j)) + b * x.1 (Fin.last k) = n := by
+          have hx : ∑ j, w j * x.val j = n := by exact_mod_cast x.property
+          have hsum : (∑ j : Fin k, a j * x.val (Fin.castSucc j)) + b * x.val (Fin.last k) = n := by
             simpa [w, Fin.sum_univ_castSucc, Fin.snoc_castSucc, Fin.snoc_last] using hx
-          have hle : x.1 (Fin.last k) * b ≤ n := by
-            have hmul : b * x.1 (Fin.last k) = x.1 (Fin.last k) * b := mul_comm _ _
+          have hle : x.val (Fin.last k) * b ≤ n := by
+            have hmul : b * x.val (Fin.last k) = x.val (Fin.last k) * b := mul_comm _ _
             omega
-          have hi : x.1 (Fin.last k) ∈ Finset.range (n / b + 1) :=
+          have hi : x.val (Fin.last k) ∈ Finset.range (n / b + 1) :=
             Finset.mem_range.mpr (Nat.lt_succ_of_le ((Nat.le_div_iff_mul_le hb).mpr hle))
-          ⟨⟨x.1 (Fin.last k), hi⟩, ⟨fun j ↦ x.1 (Fin.castSucc j), by
+          ⟨⟨x.val (Fin.last k), hi⟩, ⟨fun j ↦ x.val (Fin.castSucc j), by
             dsimp only
-            have hmul : b * x.1 (Fin.last k) = x.1 (Fin.last k) * b := mul_comm _ _
-            exact_mod_cast (by omega : ∑ j : Fin k, a j * x.1 (Fin.castSucc j) =
-              n - x.1 (Fin.last k) * b)⟩⟩
+            have hmul : b * x.val (Fin.last k) = x.val (Fin.last k) * b := mul_comm _ _
+            exact_mod_cast (by omega : ∑ j : Fin k, a j * x.val (Fin.castSucc j) =
+              n - x.val (Fin.last k) * b)⟩⟩
         invFun := fun p ↦
-          let x : Fin (k + 1) → ℕ := Fin.snoc (α := fun _ ↦ ℕ) p.2.1 p.1.1
+          let x : Fin (k + 1) → ℕ := Fin.snoc (α := fun _ ↦ ℕ) p.2.val p.1.val
           ⟨x, by
-            have hle : p.1.1 * b ≤ n := (Nat.le_div_iff_mul_le hb).mp
-              (Nat.lt_succ_iff.mp (Finset.mem_range.mp p.1.2))
-            have hy : ∑ j, a j * p.2.1 j = n - p.1.1 * b := by exact_mod_cast p.2.2
+            have hle : p.1.val * b ≤ n := (Nat.le_div_iff_mul_le hb).mp
+              (Nat.lt_succ_iff.mp (Finset.mem_range.mp p.1.property))
+            have hy : ∑ j, a j * p.2.val j = n - p.1.val * b := by exact_mod_cast p.2.property
             have hx_nat : ∑ j, w j * x j = n := by
               simp only [w, x, Fin.sum_univ_castSucc, Fin.snoc_castSucc, Fin.snoc_last]
               rw [hy]
-              have hmul : b * p.1.1 = p.1.1 * b := mul_comm _ _
+              have hmul : b * p.1.val = p.1.val * b := mul_comm _ _
               omega
             exact_mod_cast hx_nat⟩
         left_inv := fun x ↦ by
@@ -209,8 +214,8 @@ theorem denumerant_snoc {k : ℕ} (a : Fin k → ℕ) {b : ℕ} (hb : 0 < b) (n 
           refine Sigma.ext (Subtype.ext (by simp)) ?_
           exact (Subtype.heq_iff_coe_eq (fun _ ↦ by simp)).mpr (funext fun j ↦ by simp) }
     have hfin_fib (i : Finset.range (n / b + 1)) :
-        Finite {y : Fin k → ℕ // ∑ j, (a j : ℤ) * (y j : ℤ) = ((n - i.1 * b : ℕ) : ℤ)} := by
-      have hf := (finite_coinRepSet ha ((n - i.1 * b : ℕ) : ℤ)).to_subtype
+        Finite {y : Fin k → ℕ // ∑ j, (a j : ℤ) * (y j : ℤ) = ((n - i.val * b : ℕ) : ℤ)} := by
+      have hf := (finite_coinRepSet ha ((n - i.val * b : ℕ) : ℤ)).to_subtype
       rwa [coinRepSet_def] at hf
     rw [denumerant_eq_natCard, Nat.card_congr e, Nat.card_sigma]
     simp_rw [denumerant_eq_natCard]
@@ -663,19 +668,19 @@ noncomputable def binnerSolEquiv {a b c : ℕ} (ha : 0 < a) (hb : 0 < b) (hc : 0
   have hn3_nonneg : 0 ≤ n₃ := Int.emod_nonneg _ (by exact_mod_cast hg₃.ne')
   exact
     { toFun := fun x ↦
-        ⟨![(((x.1 0 : ℤ) - n₁) / g₁).toNat, (((x.1 1 : ℤ) - n₂) / g₂).toNat,
-          (((x.1 2 : ℤ) - n₃) / g₃).toNat], by
-          have hx_z : (a : ℤ) * x.1 0 + (b : ℤ) * x.1 1 + (c : ℤ) * x.1 2 = n := by
-            simpa [Fin.sum_univ_three] using x.2
-          have hx' : a * x.1 0 + b * x.1 1 + c * x.1 2 = n := by exact_mod_cast hx_z
+        ⟨![(((x.val 0 : ℤ) - n₁) / g₁).toNat, (((x.val 1 : ℤ) - n₂) / g₂).toNat,
+          (((x.val 2 : ℤ) - n₃) / g₃).toNat], by
+          have hx_z : (a : ℤ) * x.val 0 + (b : ℤ) * x.val 1 + (c : ℤ) * x.val 2 = n := by
+            simpa [Fin.sum_univ_three] using x.property
+          have hx' : a * x.val 0 + b * x.val 1 + c * x.val 2 = n := by exact_mod_cast hx_z
           have hdec := binner_coord_decomp hg₁ hg₂ hg₃ ha' hb' hc' hx'
-          have hx0 : (g₁ : ℤ) * ((((x.1 0 : ℤ) - n₁) / g₁).toNat : ℤ) = (x.1 0 : ℤ) - n₁ := by
+          have hx0 : (g₁ : ℤ) * ((((x.val 0 : ℤ) - n₁) / g₁).toNat : ℤ) = (x.val 0 : ℤ) - n₁ := by
             rw [Int.toNat_of_nonneg (Int.ediv_nonneg hdec.2.1 (by positivity)),
               Int.mul_ediv_cancel' hdec.1]
-          have hx1 : (g₂ : ℤ) * ((((x.1 1 : ℤ) - n₂) / g₂).toNat : ℤ) = (x.1 1 : ℤ) - n₂ := by
+          have hx1 : (g₂ : ℤ) * ((((x.val 1 : ℤ) - n₂) / g₂).toNat : ℤ) = (x.val 1 : ℤ) - n₂ := by
             rw [Int.toNat_of_nonneg (Int.ediv_nonneg hdec.2.2.2.1 (by positivity)),
               Int.mul_ediv_cancel' hdec.2.2.1]
-          have hx2 : (g₃ : ℤ) * ((((x.1 2 : ℤ) - n₃) / g₃).toNat : ℤ) = (x.1 2 : ℤ) - n₃ := by
+          have hx2 : (g₃ : ℤ) * ((((x.val 2 : ℤ) - n₃) / g₃).toNat : ℤ) = (x.val 2 : ℤ) - n₃ := by
             rw [Int.toNat_of_nonneg (Int.ediv_nonneg hdec.2.2.2.2.2 (by positivity)),
               Int.mul_ediv_cancel' hdec.2.2.2.2.1]
           apply mul_left_cancel₀ hg_prod.ne'
@@ -683,26 +688,26 @@ noncomputable def binnerSolEquiv {a b c : ℕ} (ha : 0 < a) (hb : 0 < b) (hc : 0
           simp only [Fin.sum_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one,
             Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons]
           calc ((g₁ * g₂ * g₃ : ℕ) : ℤ) *
-              ((A : ℤ) * ((((x.1 0 : ℤ) - n₁) / g₁).toNat : ℤ) +
-                (B : ℤ) * ((((x.1 1 : ℤ) - n₂) / g₂).toNat : ℤ) +
-                (C : ℤ) * ((((x.1 2 : ℤ) - n₃) / g₃).toNat : ℤ))
-              = (A : ℤ) * g₂ * g₃ * ((g₁ : ℤ) * ((((x.1 0 : ℤ) - n₁) / g₁).toNat : ℤ)) +
-                (B : ℤ) * g₃ * g₁ * ((g₂ : ℤ) * ((((x.1 1 : ℤ) - n₂) / g₂).toNat : ℤ)) +
-                (C : ℤ) * g₁ * g₂ * ((g₃ : ℤ) * ((((x.1 2 : ℤ) - n₃) / g₃).toNat : ℤ)) := by
+              ((A : ℤ) * ((((x.val 0 : ℤ) - n₁) / g₁).toNat : ℤ) +
+                (B : ℤ) * ((((x.val 1 : ℤ) - n₂) / g₂).toNat : ℤ) +
+                (C : ℤ) * ((((x.val 2 : ℤ) - n₃) / g₃).toNat : ℤ))
+              = (A : ℤ) * g₂ * g₃ * ((g₁ : ℤ) * ((((x.val 0 : ℤ) - n₁) / g₁).toNat : ℤ)) +
+                (B : ℤ) * g₃ * g₁ * ((g₂ : ℤ) * ((((x.val 1 : ℤ) - n₂) / g₂).toNat : ℤ)) +
+                (C : ℤ) * g₁ * g₂ * ((g₃ : ℤ) * ((((x.val 2 : ℤ) - n₃) / g₃).toNat : ℤ)) := by
                   push_cast; ring
-            _ = (a : ℤ) * ((x.1 0 : ℤ) - n₁) + (b : ℤ) * ((x.1 1 : ℤ) - n₂) +
-                (c : ℤ) * ((x.1 2 : ℤ) - n₃) := by rw [← ha_eq, ← hb_eq, ← hc_eq, hx0, hx1, hx2]
+            _ = (a : ℤ) * ((x.val 0 : ℤ) - n₁) + (b : ℤ) * ((x.val 1 : ℤ) - n₂) +
+                (c : ℤ) * ((x.val 2 : ℤ) - n₃) := by rw [← ha_eq, ← hb_eq, ← hc_eq, hx0, hx1, hx2]
             _ = (n : ℤ) - a * n₁ - b * n₂ - c * n₃ := by linarith⟩
       invFun := fun u ↦
-        ⟨![g₁ * u.1 0 + n₁.toNat, g₂ * u.1 1 + n₂.toNat, g₃ * u.1 2 + n₃.toNat], by
-          have hu := u.2
+        ⟨![g₁ * u.val 0 + n₁.toNat, g₂ * u.val 1 + n₂.toNat, g₃ * u.val 2 + n₃.toNat], by
+          have hu := u.property
           simp only [Fin.sum_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one,
             Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons] at hu ⊢
           have hmul := congrArg (((g₁ * g₂ * g₃ : ℕ) : ℤ) * ·) hu
           rw [hN_mul] at hmul
-          set u₀ : ℕ := u.1 0
-          set u₁ : ℕ := u.1 1
-          set u₂ : ℕ := u.1 2
+          set u₀ : ℕ := u.val 0
+          set u₁ : ℕ := u.val 1
+          set u₂ : ℕ := u.val 2
           push_cast
           rw [Int.toNat_of_nonneg hn1_nonneg, Int.toNat_of_nonneg hn2_nonneg,
             Int.toNat_of_nonneg hn3_nonneg]
@@ -718,9 +723,9 @@ noncomputable def binnerSolEquiv {a b c : ℕ} (ha : 0 < a) (hb : 0 < b) (hc : 0
             push_cast; ring
           linarith⟩
       left_inv := fun x ↦ by
-        have hx_z : (a : ℤ) * x.1 0 + (b : ℤ) * x.1 1 + (c : ℤ) * x.1 2 = n := by
-          simpa [Fin.sum_univ_three] using x.2
-        have hx' : a * x.1 0 + b * x.1 1 + c * x.1 2 = n := by exact_mod_cast hx_z
+        have hx_z : (a : ℤ) * x.val 0 + (b : ℤ) * x.val 1 + (c : ℤ) * x.val 2 = n := by
+          simpa [Fin.sum_univ_three] using x.property
+        have hx' : a * x.val 0 + b * x.val 1 + c * x.val 2 = n := by exact_mod_cast hx_z
         have hdec := binner_coord_decomp hg₁ hg₂ hg₃ ha' hb' hc' hx'
         ext i
         fin_cases i <;> dsimp
@@ -739,17 +744,17 @@ noncomputable def binnerSolEquiv {a b c : ℕ} (ha : 0 < a) (hb : 0 < b) (hc : 0
       right_inv := fun u ↦ by
         ext i
         fin_cases i <;> dsimp
-        · have : ((g₁ : ℤ) * u.1 0 + n₁.toNat - n₁) / g₁ = (u.1 0 : ℤ) := by
+        · have : ((g₁ : ℤ) * u.val 0 + n₁.toNat - n₁) / g₁ = (u.val 0 : ℤ) := by
             rw [Int.toNat_of_nonneg hn1_nonneg, add_sub_cancel_right,
-              mul_comm (g₁ : ℤ) (u.1 0 : ℤ), Int.mul_ediv_cancel _ (by exact_mod_cast hg₁.ne')]
+              mul_comm (g₁ : ℤ) (u.val 0 : ℤ), Int.mul_ediv_cancel _ (by exact_mod_cast hg₁.ne')]
           rw [this]; simp
-        · have : ((g₂ : ℤ) * u.1 1 + n₂.toNat - n₂) / g₂ = (u.1 1 : ℤ) := by
+        · have : ((g₂ : ℤ) * u.val 1 + n₂.toNat - n₂) / g₂ = (u.val 1 : ℤ) := by
             rw [Int.toNat_of_nonneg hn2_nonneg, add_sub_cancel_right,
-              mul_comm (g₂ : ℤ) (u.1 1 : ℤ), Int.mul_ediv_cancel _ (by exact_mod_cast hg₂.ne')]
+              mul_comm (g₂ : ℤ) (u.val 1 : ℤ), Int.mul_ediv_cancel _ (by exact_mod_cast hg₂.ne')]
           rw [this]; simp
-        · have : ((g₃ : ℤ) * u.1 2 + n₃.toNat - n₃) / g₃ = (u.1 2 : ℤ) := by
+        · have : ((g₃ : ℤ) * u.val 2 + n₃.toNat - n₃) / g₃ = (u.val 2 : ℤ) := by
             rw [Int.toNat_of_nonneg hn3_nonneg, add_sub_cancel_right,
-              mul_comm (g₃ : ℤ) (u.1 2 : ℤ), Int.mul_ediv_cancel _ (by exact_mod_cast hg₃.ne')]
+              mul_comm (g₃ : ℤ) (u.val 2 : ℤ), Int.mul_ediv_cancel _ (by exact_mod_cast hg₃.ne')]
           rw [this]; simp }
 
 /-- Evaluation formula for the forward map of `Nat.binnerSolEquiv`. -/
@@ -760,10 +765,10 @@ theorem binnerSolEquiv_apply {a b c : ℕ} (ha : 0 < a) (hb : 0 < b) (hc : 0 < c
     (hb' : (b : ℤ) * b' ≡ 1 [ZMOD (a.gcd c : ℕ)])
     (hc' : (c : ℤ) * c' ≡ 1 [ZMOD (a.gcd b : ℕ)]) (n : ℕ)
     (x : {x : Fin 3 → ℕ // ∑ i, (![a, b, c] i : ℤ) * (x i : ℤ) = (n : ℤ)}) :
-    (binnerSolEquiv ha hb hc hgcd ha' hb' hc' n x).1 =
-      ![(((x.1 0 : ℤ) - ((n : ℤ) * a') % (b.gcd c : ℤ)) / (b.gcd c : ℤ)).toNat,
-        (((x.1 1 : ℤ) - ((n : ℤ) * b') % (a.gcd c : ℤ)) / (a.gcd c : ℤ)).toNat,
-        (((x.1 2 : ℤ) - ((n : ℤ) * c') % (a.gcd b : ℤ)) / (a.gcd b : ℤ)).toNat] :=
+    (binnerSolEquiv ha hb hc hgcd ha' hb' hc' n x).val =
+      ![(((x.val 0 : ℤ) - ((n : ℤ) * a') % (b.gcd c : ℤ)) / (b.gcd c : ℤ)).toNat,
+        (((x.val 1 : ℤ) - ((n : ℤ) * b') % (a.gcd c : ℤ)) / (a.gcd c : ℤ)).toNat,
+        (((x.val 2 : ℤ) - ((n : ℤ) * c') % (a.gcd b : ℤ)) / (a.gcd b : ℤ)).toNat] :=
   rfl
 
 /-- Evaluation formula for the inverse map of `Nat.binnerSolEquiv`. -/
@@ -779,10 +784,10 @@ theorem binnerSolEquiv_symm_apply {a b c : ℕ} (ha : 0 < a) (hb : 0 < b) (hc : 
         ((n : ℤ) - a * (((n : ℤ) * a') % (b.gcd c : ℤ)) -
           b * (((n : ℤ) * b') % (a.gcd c : ℤ)) - c * (((n : ℤ) * c') % (a.gcd b : ℤ))) /
           ((b.gcd c * a.gcd c * a.gcd b : ℕ) : ℤ)}) :
-    ((binnerSolEquiv ha hb hc hgcd ha' hb' hc' n).symm u).1 =
-      ![b.gcd c * u.1 0 + (((n : ℤ) * a') % (b.gcd c : ℤ)).toNat,
-        a.gcd c * u.1 1 + (((n : ℤ) * b') % (a.gcd c : ℤ)).toNat,
-        a.gcd b * u.1 2 + (((n : ℤ) * c') % (a.gcd b : ℤ)).toNat] :=
+    ((binnerSolEquiv ha hb hc hgcd ha' hb' hc' n).symm u).val =
+      ![b.gcd c * u.val 0 + (((n : ℤ) * a') % (b.gcd c : ℤ)).toNat,
+        a.gcd c * u.val 1 + (((n : ℤ) * b') % (a.gcd c : ℤ)).toNat,
+        a.gcd b * u.val 2 + (((n : ℤ) * c') % (a.gcd b : ℤ)).toNat] :=
   rfl
 
 /-- **Binner's pairwise-coprime reduction**: reduces any ternary denumerant

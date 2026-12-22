@@ -11,7 +11,9 @@ public import PaperLib.Analysis.DiscreteHarmonic.Maximal
 import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.Analysis.MeanInequalities
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
-import TauCeti.MeasureTheory.Integral.RieszPotential
+import TauCeti.MeasureTheory.Integral.RieszPotential.Basic
+import TauCeti.MeasureTheory.Integral.RieszPotential.Bounded
+import TauCeti.MeasureTheory.Integral.RieszPotential.FiniteMeasure
 
 /-!
 # Discrete Riesz Potentials and Fractional Maximal Operators on `ℤ^n`
@@ -68,6 +70,11 @@ the integer lattice `ℤ^n` (`Fin n → ℤ`):
   `MeasureTheory.eLpNorm_discreteRieszPotential_le`,
   `MeasureTheory.not_eLpNorm_discreteRieszPotentialENorm_single_one_lt_top`,
   `MeasureTheory.discreteFractionalMaximalENorm_gt_dim_single`.
+
+## References
+
+* Pablo Rocha, *A note about the discrete Riesz potential on $\mathbb{Z}^n$*, arXiv:2407.15262
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

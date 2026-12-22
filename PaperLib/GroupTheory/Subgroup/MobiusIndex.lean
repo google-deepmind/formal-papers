@@ -5,6 +5,7 @@ Authors: The PaperLib contributors
 -/
 module
 
+public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
 public import PaperLib.RepresentationTheory.BurnsideRing.BurnsideModule
 public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
 public import Mathlib.Data.Nat.Totient
@@ -29,11 +30,10 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
    `Nat.radical_mul_dvd_mul_div_radical` and Euler-totient divisibility
    `Nat.dvd_totient_mul_radical_of_dvd` ($d \mid \varphi(d) \cdot \mathrm{rad}(m)$ whenever
    $d \mid m$ and $m \ne 0$).
-2. **Order-isomorphism invariance and prime-index covers**: `IncidenceAlgebra.mu_orderIso` for
-   arbitrary order isomorphisms `α ≃o β`, covering value `IncidenceAlgebra.mu_eq_neg_one_of_covBy`,
-   the conjugation order automorphism `Subgroup.orderIsoConj`, conjugacy invariance
-   `Subgroup.mu_conj_eq` and `Subgroup.mu_eq_of_isConjugate`, and prime-relative-index evaluation
-   `Subgroup.mu_eq_neg_one_of_relIndex_prime`.
+2. **Conjugacy invariance and prime-index covers**: the conjugation order automorphism
+   `Subgroup.orderIsoConj`, conjugacy invariance `Subgroup.mu_conj_eq` and
+   `Subgroup.mu_eq_of_isConjugate` (via `OrderIso.mu_map`), and prime-relative-index evaluation
+   `Subgroup.mu_eq_neg_one_of_relIndex_prime` (via `IncidenceAlgebra.mu_eq_neg_one_of_covBy`).
 3. **Dress's Cauchy–Frobenius Burnside congruence**: identification of `[N_G(H) : H]` with
    `Nat.card H.WeylGroup` and the Burnside-ring divisibility
    `BurnsideRing.weylCard_dvd_sum_mark_sup_zpowers` obtained by acting with `K.WeylGroup` on
@@ -55,8 +55,6 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
 
 * `Nat.radical_mul_dvd_mul_div_radical`, `Nat.dvd_totient_mul_radical_of_dvd`: radical
   product-quotient and Euler-totient divisibility bounds.
-* `IncidenceAlgebra.mu_orderIso`, `IncidenceAlgebra.mu_eq_neg_one_of_covBy`: order-isomorphism
-  invariance and covering evaluation of `IncidenceAlgebra.mu`.
 * `Subgroup.orderIsoConj_def`, `Subgroup.orderIsoConj_apply`, `Subgroup.orderIsoConj_symm_apply`,
   `Subgroup.orderIsoConj_symm`, `Subgroup.mu_conj_eq`, `Subgroup.mu_eq_of_isConjugate`,
   `Subgroup.covBy_of_relIndex_prime`, `Subgroup.mu_eq_neg_one_of_relIndex_prime`: conjugacy
@@ -81,6 +79,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   Mathematical Society, 2007 (reprint of 1968 ed.), ISBN 978-0-8218-4342-0.
 * [G. H. Hardy and E. M. Wright, *An Introduction to the Theory of Numbers*][hardy2008introduction],
   6th ed., Oxford University Press, 2008, ISBN 978-0-19-921986-5.
+* Benjamín García, Alberto G. Raggi-Cárdenas, *On fibered Burnside rings, fiber change maps and
+  cyclic fiber groups*, arXiv:2406.14513 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -148,60 +148,13 @@ theorem dvd_totient_mul_radical_of_dvd {d m : ℕ} (hd : d ∣ m) (hm : m ≠ 0)
     have hm_le : 1 ≤ (radical m).factorization p :=
       (hp.dvd_iff_one_le_factorization radical_ne_zero).mp
         ((prime_dvd_radical_iff hp hm).mpr (hpd.trans hd))
-    rw [Nat.factorization_mul htot0 radical_ne_zero, Finsupp.coe_add, Pi.add_apply]
+    rw [Nat.factorization_mul htot0 radical_ne_zero, FunLike.coe_add, Pi.add_apply]
     omega
   · simp [Nat.factorization_eq_zero_of_not_dvd hpd]
 
 end Nat
 
-/-! ### 2. Order-isomorphism invariance and prime-index covering values of `IncidenceAlgebra.mu` -/
-
-namespace IncidenceAlgebra
-
-/-- An order isomorphism `e : α ≃o β` between locally finite partial orders preserves the Möbius
-function: `mu 𝕜 (e a) (e b) = mu 𝕜 a b`. -/
-theorem mu_orderIso {α β 𝕜 : Type*} [PartialOrder α] [PartialOrder β]
-    [LocallyFiniteOrder α] [LocallyFiniteOrder β] [DecidableEq α] [DecidableEq β]
-    [Ring 𝕜] (e : α ≃o β) (a b : α) :
-    mu 𝕜 (e a) (e b) = mu 𝕜 a b := by
-  induction hn : #(Icc a b) using Nat.strong_induction_on generalizing b with
-  | _ n ih =>
-    by_cases hab : a = b
-    · subst hab; simp
-    · have heab : e a ≠ e b := fun h ↦ hab (e.injective h)
-      rw [mu_eq_neg_sum_Ico_of_ne heab, mu_eq_neg_sum_Ico_of_ne hab]
-      have hIco : (Ico a b).map e.toEquiv.toEmbedding = Ico (e a) (e b) := by
-        ext y
-        simp only [mem_map, Equiv.toEmbedding_apply, RelIso.coe_fn_toEquiv, mem_Ico]
-        constructor
-        · rintro ⟨x, ⟨hax, hxb⟩, rfl⟩
-          exact ⟨e.le_iff_le.mpr hax, e.lt_iff_lt.mpr hxb⟩
-        · rintro ⟨hay, hyb⟩
-          refine ⟨e.symm y, ⟨e.le_iff_le.mp ?_, e.lt_iff_lt.mp ?_⟩, e.apply_symm_apply y⟩
-          · simpa using hay
-          · simpa using hyb
-      rw [← hIco, sum_map]
-      congr 1
-      refine sum_congr rfl fun x hx ↦ ?_
-      obtain ⟨hax, hxb⟩ := mem_Ico.mp hx
-      have hlt : #(Icc a x) < n := by
-        rw [← hn]
-        exact card_lt_card (Icc_ssubset_Icc_right (hax.trans hxb.le) le_rfl hxb)
-      exact ih _ hlt x rfl
-
-/-- On any covering pair `a ⋖ b` in a locally finite partial order, `mu 𝕜 a b = -1`. -/
-theorem mu_eq_neg_one_of_covBy {α 𝕜 : Type*} [PartialOrder α] [LocallyFiniteOrder α]
-    [DecidableEq α] [AddCommGroup 𝕜] [One 𝕜] {a b : α} (hab : a ⋖ b) :
-    mu 𝕜 a b = -1 := by
-  rw [mu_eq_neg_sum_Ico_of_ne hab.ne]
-  have hIco : Ico a b = {a} := by
-    ext x
-    simp only [mem_Ico, mem_singleton]
-    exact ⟨fun hx ↦ (hx.1.eq_or_lt.resolve_right fun hlt ↦ hab.2 hlt hx.2).symm,
-      by rintro rfl; exact ⟨le_rfl, hab.1⟩⟩
-  rw [hIco, sum_singleton, mu_self]
-
-end IncidenceAlgebra
+/-! ### 2. Conjugacy invariance and prime-index covering values on `Subgroup G` -/
 
 namespace Subgroup
 
@@ -251,7 +204,7 @@ theorem mu_conj_eq [LocallyFiniteOrder (Subgroup G)] [DecidableEq (Subgroup G)]
     (g : G) (H K : Subgroup G) :
     IncidenceAlgebra.mu ℤ (MulAut.conj g • H) (MulAut.conj g • K) =
       IncidenceAlgebra.mu ℤ H K :=
-  IncidenceAlgebra.mu_orderIso (orderIsoConj g) H K
+  (orderIsoConj g).mu_map H K
 
 /-- Conjugate subgroups have equal Möbius values `IncidenceAlgebra.mu ℤ H N` against any normal
 subgroup `N` (in particular, `N = ⊤`). -/
@@ -270,7 +223,7 @@ theorem covBy_of_relIndex_prime {K H : Subgroup G} (hle : K ≤ H) (hp : (K.relI
 theorem mu_eq_neg_one_of_relIndex_prime [LocallyFiniteOrder (Subgroup G)]
     [DecidableEq (Subgroup G)] {K H : Subgroup G} (hle : K ≤ H) (hp : (K.relIndex H).Prime) :
     IncidenceAlgebra.mu ℤ K H = -1 :=
-  IncidenceAlgebra.mu_eq_neg_one_of_covBy (covBy_of_relIndex_prime hle hp)
+  IncidenceAlgebra.mu_eq_neg_one_of_covBy ℤ (covBy_of_relIndex_prime hle hp)
 
 end ConjugacyAndCovers
 
@@ -293,27 +246,28 @@ private def fixedByWeylEquivFixedPoints {G X : Type*} [Group G] [MulAction G X]
     MulAction.fixedBy
         (MulAction.fixedPoints ↥(K.subgroupOf (Subgroup.normalizer (K : Set G))) X) w ≃
       MulAction.fixedPoints ↥(K ⊔ Subgroup.zpowers (w.out : G)) X where
-  toFun x := ⟨x.1.1, by
+  toFun x := ⟨x.val.val, by
     rw [MulAction.mem_fixedPoints]
     rintro ⟨g, hg⟩
-    have hstab : K ⊔ Subgroup.zpowers (w.out : G) ≤ MulAction.stabilizer G x.1.1 := by
+    have hstab : K ⊔ Subgroup.zpowers (w.out : G) ≤ MulAction.stabilizer G x.val.val := by
       refine sup_le ?_ ?_
       · intro k hk
-        exact x.1.2 ⟨⟨k, Subgroup.le_normalizer hk⟩, Subgroup.mem_subgroupOf.mpr hk⟩
+        exact x.val.property ⟨⟨k, Subgroup.le_normalizer hk⟩, Subgroup.mem_subgroupOf.mpr hk⟩
       · rw [Subgroup.zpowers_le, MulAction.mem_stabilizer_iff]
-        have hx := x.2
+        have hx := x.property
         rw [MulAction.mem_fixedBy, ← MulAction.quotient_out_smul_fixedPoints] at hx
         exact congrArg Subtype.val hx
     exact hstab hg⟩
-  invFun y := ⟨⟨y.1, by
+  invFun y := ⟨⟨y.val, by
     rintro ⟨⟨k, hkn⟩, hk⟩
-    have hK : K ≤ MulAction.stabilizer G y.1 := fun z hz ↦
-      y.2 ⟨z, (le_sup_left : K ≤ K ⊔ Subgroup.zpowers (w.out : G)) hz⟩
+    have hK : K ≤ MulAction.stabilizer G y.val := fun z hz ↦
+      y.property ⟨z, (le_sup_left : K ≤ K ⊔ Subgroup.zpowers (w.out : G)) hz⟩
     exact hK (Subgroup.mem_subgroupOf.mp hk)⟩, by
     rw [MulAction.mem_fixedBy, ← MulAction.quotient_out_smul_fixedPoints]
     refine Subtype.ext ?_
-    have hz : Subgroup.zpowers (w.out : G) ≤ MulAction.stabilizer G y.1 := fun z hzp ↦
-      y.2 ⟨z, (le_sup_right : Subgroup.zpowers (w.out : G) ≤ K ⊔ Subgroup.zpowers (w.out : G)) hzp⟩
+    have hz : Subgroup.zpowers (w.out : G) ≤ MulAction.stabilizer G y.val := fun z hzp ↦
+      y.property ⟨z, (le_sup_right : Subgroup.zpowers (w.out : G) ≤
+          K ⊔ Subgroup.zpowers (w.out : G)) hzp⟩
     exact hz (Subgroup.mem_zpowers (w.out : G))⟩
   left_inv _ := rfl
   right_inv _ := rfl
@@ -576,7 +530,7 @@ private lemma weylCard_dvd_of_exists_sup_zpowers_eq_top {G : Type*} [Group G] [F
   obtain ⟨w₀, hw₀⟩ := hexists
   have hK_norm : K.Normal := by
     rw [← Subgroup.normalizer_eq_top_iff, eq_top_iff, ← hw₀]
-    exact sup_le Subgroup.le_normalizer (Subgroup.zpowers_le.mpr w₀.out.2)
+    exact sup_le Subgroup.le_normalizer (Subgroup.zpowers_le.mpr w₀.out.property)
   let e : K.WeylGroup ≃* G ⧸ K := K.normalizerQuotientEquivQuotientOfNormal
   have hcyc_weyl : IsCyclic K.WeylGroup :=
     isCyclic_iff_exists_zpowers_eq_top.mpr ⟨w₀, (sup_zpowers_out_eq_top_iff w₀).mp hw₀⟩

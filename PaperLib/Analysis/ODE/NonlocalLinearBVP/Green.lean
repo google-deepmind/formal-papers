@@ -39,6 +39,12 @@ function existence, uniqueness, and equivalence theory for `n`-th order linear t
 * `ODE.exists_isHomGreenFunctionOn_iff_hom_unique`,
   `ODE.exists_isHomGreenFunctionOn_iff_existsUnique_unitBC`,
   `ODE.existsUnique_isHomGreenFunctionOn_iff`: three-way equivalence and existence/uniqueness.
+
+## References
+
+* Alberto Cabada, Lucía López-Somoza, Mouhcine Yousfi, *Constant sign Green's function of a
+  second order perturbed periodic problem*, arXiv:2201.09843 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -57,8 +63,8 @@ private noncomputable def clampFun {a b : ℝ} (hab : a ≤ b) (f : ℝ → ℝ)
 
 private lemma continuous_clampFun {a b : ℝ} (hab : a ≤ b) {f : ℝ → ℝ}
     (hf : ContinuousOn f (Icc a b)) : Continuous (clampFun hab f) :=
-  hf.comp_continuous (continuous_subtype_val.comp continuous_projIcc)
-    fun _ ↦ (Set.projIcc a b hab _).2
+  hf.comp_continuous (continuous_subtypeVal.comp continuous_projIcc)
+    fun _ ↦ (Set.projIcc a b hab _).property
 
 private lemma clampFun_eq_of_mem {a b t : ℝ} (hab : a ≤ b) (f : ℝ → ℝ) (ht : t ∈ Icc a b) :
     clampFun hab f t = f t := by
@@ -67,10 +73,10 @@ private lemma clampFun_eq_of_mem {a b t : ℝ} (hab : a ≤ b) (f : ℝ → ℝ)
 private noncomputable def companionMatrix {a b : ℝ} (hab : a ≤ b) (n : ℕ)
     (coeff : Fin n → ℝ → ℝ) (M : ℝ) (t : ℝ) : Matrix (Fin n) (Fin n) ℝ :=
   Matrix.of fun i j ↦
-    if i.1 + 1 < n then
-      if j.1 = i.1 + 1 then 1 else 0
+    if i.val + 1 < n then
+      if j.val = i.val + 1 then 1 else 0
     else
-      -(clampFun hab (coeff j) t + if j.1 = 0 then M else 0)
+      -(clampFun hab (coeff j) t + if j.val = 0 then M else 0)
 
 private noncomputable def companionOp {a b : ℝ} (hab : a ≤ b) (n : ℕ)
     (coeff : Fin n → ℝ → ℝ) (M : ℝ) (t : ℝ) : (Fin n → ℝ) →L[ℝ] (Fin n → ℝ) :=
@@ -79,7 +85,7 @@ private noncomputable def companionOp {a b : ℝ} (hab : a ≤ b) (n : ℕ)
 private lemma companionOp_apply {a b : ℝ} (hab : a ≤ b) (n : ℕ)
     (coeff : Fin n → ℝ → ℝ) (M : ℝ) (t : ℝ) (v : Fin n → ℝ) :
     companionOp hab n coeff M t v = companionMatrix hab n coeff M t *ᵥ v := by
-  simp [companionOp, Matrix.toLin'_apply]
+  simp [companionOp]
 
 private lemma continuous_companionMatrix {a b : ℝ} (hab : a ≤ b) (n : ℕ)
     {coeff : Fin n → ℝ → ℝ} (hcoeff : ∀ k : Fin n, ContinuousOn (coeff k) (Icc a b)) (M : ℝ) :
@@ -101,31 +107,31 @@ private lemma continuous_companionOp {a b : ℝ} (hab : a ≤ b) (n : ℕ)
 
 private lemma companionOp_row_lt {a b : ℝ} (hab : a ≤ b) {n : ℕ}
     (coeff : Fin n → ℝ → ℝ) (M : ℝ) (f : ℝ → ℝ) (v : Fin n → ℝ) (t : ℝ)
-    (i : Fin n) (hi : i.1 + 1 < n) :
-    (companionOp hab n coeff M t v + fun k : Fin n ↦ if k.1 + 1 = n then f t else 0) i =
-      v ⟨i.1 + 1, hi⟩ := by
-  have hne : i.1 + 1 ≠ n := ne_of_lt hi
+    (i : Fin n) (hi : i.val + 1 < n) :
+    (companionOp hab n coeff M t v + fun k : Fin n ↦ if k.val + 1 = n then f t else 0) i =
+      v ⟨i.val + 1, hi⟩ := by
+  have hne : i.val + 1 ≠ n := ne_of_lt hi
   simp only [Pi.add_apply, companionOp_apply, Matrix.mulVec, dotProduct, companionMatrix,
     Matrix.of_apply, hi, ↓reduceIte, hne, add_zero]
-  rw [Finset.sum_eq_single ⟨i.1 + 1, hi⟩]
+  rw [Finset.sum_eq_single ⟨i.val + 1, hi⟩]
   · simp
   · intro j _ hj
-    have : j.1 ≠ i.1 + 1 := fun h ↦ hj (Fin.ext h)
+    have : j.val ≠ i.val + 1 := fun h ↦ hj (Fin.ext h)
     simp [this]
   · intro h; exact absurd (Finset.mem_univ _) h
 
 private lemma companionOp_row_last {a b : ℝ} (hab : a ≤ b) {n : ℕ} (hn : 1 ≤ n)
     (coeff : Fin n → ℝ → ℝ) (M : ℝ) (f : ℝ → ℝ) (v : Fin n → ℝ) (t : ℝ) :
-    (companionOp hab n coeff M t v + fun k : Fin n ↦ if k.1 + 1 = n then f t else 0)
+    (companionOp hab n coeff M t v + fun k : Fin n ↦ if k.val + 1 = n then f t else 0)
         ⟨n - 1, Nat.sub_lt hn Nat.one_pos⟩ =
       -(∑ k : Fin n, clampFun hab (coeff k) t * v k) - M * v ⟨0, hn⟩ + f t := by
   have heq : n - 1 + 1 = n := Nat.sub_add_cancel hn
   simp only [Pi.add_apply, companionOp_apply, Matrix.mulVec, dotProduct, companionMatrix,
     Matrix.of_apply, heq, lt_self_iff_false, ↓reduceIte]
   have hsplit :
-      (∑ x : Fin n, -(clampFun hab (coeff x) t + if x.1 = 0 then M else 0) * v x) =
+      (∑ x : Fin n, -(clampFun hab (coeff x) t + if x.val = 0 then M else 0) * v x) =
         -(∑ x : Fin n, clampFun hab (coeff x) t * v x) -
-          ∑ x : Fin n, (if x.1 = 0 then M else 0) * v x := by
+          ∑ x : Fin n, (if x.val = 0 then M else 0) * v x := by
     rw [← Finset.sum_neg_distrib, ← Finset.sum_sub_distrib]
     exact Finset.sum_congr rfl fun _ _ ↦ by ring
   rw [hsplit]
@@ -133,15 +139,15 @@ private lemma companionOp_row_last {a b : ℝ} (hab : a ≤ b) {n : ℕ} (hn : 1
   rw [Finset.sum_eq_single ⟨0, hn⟩]
   · simp
   · intro j _ hj
-    have : j.1 ≠ 0 := fun h ↦ hj (Fin.ext h)
+    have : j.val ≠ 0 := fun h ↦ hj (Fin.ext h)
     simp [this]
   · intro h; exact absurd (Finset.mem_univ _) h
 
 private lemma hasDerivAt_pi_companion_iff {a b : ℝ} (hab : a ≤ b) {n : ℕ} (hn : 1 ≤ n)
     (coeff : Fin n → ℝ → ℝ) (M : ℝ) (f : ℝ → ℝ) (Y : ℝ → Fin n → ℝ) (t : ℝ) :
     HasDerivAt Y (companionOp hab n coeff M t (Y t) +
-      (fun i : Fin n ↦ if i.1 + 1 = n then f t else 0)) t ↔
-    (∀ i : Fin n, (h : i.1 + 1 < n) → HasDerivAt (fun τ ↦ Y τ i) (Y t ⟨i.1 + 1, h⟩) t) ∧
+      (fun i : Fin n ↦ if i.val + 1 = n then f t else 0)) t ↔
+    (∀ i : Fin n, (h : i.val + 1 < n) → HasDerivAt (fun τ ↦ Y τ i) (Y t ⟨i.val + 1, h⟩) t) ∧
     HasDerivAt (fun τ ↦ Y τ ⟨n - 1, Nat.sub_lt hn Nat.one_pos⟩)
       (-(∑ k : Fin n, clampFun hab (coeff k) t * Y t k) - M * Y t ⟨0, hn⟩ + f t) t := by
   rw [hasDerivAt_pi]
@@ -151,10 +157,10 @@ private lemma hasDerivAt_pi_companion_iff {a b : ℝ} (hab : a ≤ b) {n : ℕ} 
       (hY ⟨n - 1, Nat.sub_lt hn Nat.one_pos⟩).congr_deriv
         (companionOp_row_last hab hn coeff M f (Y t) t)⟩
   · rintro ⟨hstep, hlast⟩ i
-    by_cases hi : i.1 + 1 < n
+    by_cases hi : i.val + 1 < n
     · exact (hstep i hi).congr_deriv (companionOp_row_lt hab coeff M f (Y t) t i hi).symm
     · have hi_eq : i = ⟨n - 1, Nat.sub_lt hn Nat.one_pos⟩ :=
-        Fin.ext (by dsimp; have := i.2; omega)
+        Fin.ext (by dsimp; have := i.isLt; omega)
       subst hi_eq
       exact hlast.congr_deriv (companionOp_row_last hab hn coeff M f (Y t) t).symm
 
@@ -177,15 +183,15 @@ private lemma companion_sol_to_scalar {a b : ℝ} (hab : a < b) {n : ℕ} (hn : 
     {coeff : Fin n → ℝ → ℝ} (hcoeff : ∀ k : Fin n, ContinuousOn (coeff k) (Icc a b)) (M : ℝ)
     {σ : ℝ → ℝ} (hσ : ContinuousOn σ (Icc a b)) {Y : ℝ → Fin n → ℝ}
     (hY : ∀ t : ℝ, HasDerivAt Y (companionOp hab.le n coeff M t (Y t) +
-      (fun i : Fin n ↦ if i.1 + 1 = n then clampFun hab.le σ t else 0)) t) :
+      (fun i : Fin n ↦ if i.val + 1 = n then clampFun hab.le σ t else 0)) t) :
     ContDiffOn ℝ n (fun t ↦ Y t ⟨0, hn⟩) (Icc a b) ∧
     (∀ (k : Fin n), ∀ t ∈ Icc a b,
       iteratedDerivWithin (k : ℕ) (fun τ ↦ Y τ ⟨0, hn⟩) (Icc a b) t = Y t k) ∧
     (∀ t ∈ Icc a b, monicNthOrderOpOn a b n coeff M (fun τ ↦ Y τ ⟨0, hn⟩) t = σ t) := by
   have hY_cont : ∀ i : Fin n, Continuous (fun t ↦ Y t i) := fun i ↦
     (continuous_apply i).comp (continuous_iff_continuousAt.mpr fun t ↦ (hY t).continuousAt)
-  have hstep : ∀ (i : Fin n) (hi : i.1 + 1 < n) (t : ℝ),
-      HasDerivAt (fun τ ↦ Y τ i) (Y t ⟨i.1 + 1, hi⟩) t := fun i hi t ↦
+  have hstep : ∀ (i : Fin n) (hi : i.val + 1 < n) (t : ℝ),
+      HasDerivAt (fun τ ↦ Y τ i) (Y t ⟨i.val + 1, hi⟩) t := fun i hi t ↦
     ((hasDerivAt_pi_companion_iff hab.le hn coeff M (clampFun hab.le σ) Y t).mp (hY t)).1 i hi
   have hlast : ∀ t : ℝ, HasDerivAt (fun τ ↦ Y τ ⟨n - 1, Nat.sub_lt hn Nat.one_pos⟩)
       (-(∑ k : Fin n, clampFun hab.le (coeff k) t * Y t k) -
@@ -210,21 +216,21 @@ private lemma companion_sol_to_scalar {a b : ℝ} (hab : a < b) {n : ℕ} (hn : 
       (continuous_clampFun hab.le (hcoeff k)).continuousOn.mul (hY_cont k).continuousOn).neg.sub
       (continuousOn_const.mul (hY_cont ⟨0, hn⟩).continuousOn)).add
       (continuous_clampFun hab.le hσ).continuousOn
-  have hY_cd : ∀ (m : ℕ) (k : Fin n), m + k.1 ≤ n → ContDiffOn ℝ m (fun t ↦ Y t k) (Icc a b) := by
+  have hY_cd : ∀ (m : ℕ) (k : Fin n), m + k.val ≤ n → ContDiffOn ℝ m (fun t ↦ Y t k) (Icc a b) := by
     intro m
     induction m with
     | zero => intro k _; exact contDiffOn_zero.mpr (hY_cont k).continuousOn
     | succ m ih =>
       intro k hmk
       rw [Nat.cast_add, Nat.cast_one, contDiffOn_succ_iff_derivWithin (uniqueDiffOn_Icc hab)]
-      by_cases hk : k.1 + 1 < n
+      by_cases hk : k.val + 1 < n
       · refine ⟨fun t ht ↦ (hstep k hk t).differentiableAt.differentiableWithinAt,
           by simp, ?_⟩
-        refine (ih ⟨k.1 + 1, hk⟩ (by dsimp; omega)).congr fun t ht ↦ ?_
+        refine (ih ⟨k.val + 1, hk⟩ (by dsimp; omega)).congr fun t ht ↦ ?_
         exact ((hstep k hk t).hasDerivWithinAt).derivWithin (uniqueDiffOn_Icc hab t ht)
       · have hm0 : m = 0 := by omega
         have hk_eq : k = ⟨n - 1, Nat.sub_lt hn Nat.one_pos⟩ :=
-          Fin.ext (by dsimp; have := k.2; omega)
+          Fin.ext (by dsimp; have := k.isLt; omega)
         subst hm0; subst hk_eq
         refine ⟨fun t ht ↦ (hlast t).differentiableAt.differentiableWithinAt, by simp, ?_⟩
         rw [Nat.cast_zero, contDiffOn_zero]
@@ -261,14 +267,14 @@ private lemma jetVec_eq_companion_sol {a b : ℝ} (hab : a < b) {n : ℕ} (hn : 
     ∀ t ∈ Icc a b, jetVec a b n u t =
       TauCeti.linearPropagator (companionOp hab.le n coeff M) t a (jetVec a b n u a) +
         ∫ s in a..t, TauCeti.linearPropagator (companionOp hab.le n coeff M) t s
-          (fun i : Fin n ↦ if i.1 + 1 = n then clampFun hab.le σ s else 0) := by
+          (fun i : Fin n ↦ if i.val + 1 = n then clampFun hab.le σ s else 0) := by
   let A := companionOp hab.le n coeff M
   have hA : Continuous A := continuous_companionOp hab.le n hcoeff M
-  let F : ℝ → Fin n → ℝ := fun s i ↦ if i.1 + 1 = n then clampFun hab.le σ s else 0
+  let F : ℝ → Fin n → ℝ := fun s i ↦ if i.val + 1 = n then clampFun hab.le σ s else 0
   have hF : Continuous F := by
     rw [continuous_pi_iff]
     intro i
-    by_cases hi : i.1 + 1 = n
+    by_cases hi : i.val + 1 = n
     · simpa [F, hi] using continuous_clampFun hab.le hσ
     · simpa [F, hi] using continuous_const
   let Z : ℝ → Fin n → ℝ := fun t ↦
@@ -285,15 +291,15 @@ private lemma jetVec_eq_companion_sol {a b : ℝ} (hab : a < b) {n : ℕ} (hn : 
     rw [hasDerivWithinAt_pi]
     intro i
     have hdiff_i : DifferentiableWithinAt ℝ (iteratedDerivWithin (i : ℕ) u (Icc a b)) (Icc a b) t :=
-      hu.differentiableOn_iteratedDerivWithin (by exact_mod_cast i.2) (uniqueDiffOn_Icc hab) t ht
+      hu.differentiableOn_iteratedDerivWithin (by exact_mod_cast i.isLt) (uniqueDiffOn_Icc hab) t ht
     have hderiv_i : HasDerivWithinAt (fun x ↦ jetVec a b n u x i)
-        (iteratedDerivWithin (i.1 + 1) u (Icc a b) t) (Icc a b) t := by
+        (iteratedDerivWithin (i.val + 1) u (Icc a b) t) (Icc a b) t := by
       simpa only [jetVec, iteratedDerivWithin_succ] using hdiff_i.hasDerivWithinAt
-    by_cases hi : i.1 + 1 < n
+    by_cases hi : i.val + 1 < n
     · exact hderiv_i.congr_deriv
         (companionOp_row_lt hab.le coeff M (clampFun hab.le σ) (jetVec a b n u t) t i hi).symm
     · have hi_eq : i = ⟨n - 1, Nat.sub_lt hn Nat.one_pos⟩ :=
-        Fin.ext (by dsimp; have := i.2; omega)
+        Fin.ext (by dsimp; have := i.isLt; omega)
       subst hi_eq
       refine hderiv_i.congr_deriv ?_
       have hlast := companionOp_row_last hab.le hn coeff M (clampFun hab.le σ) (jetVec a b n u t) t
@@ -358,7 +364,7 @@ private lemma boundaryVec_inhom_sol {a b : ℝ} (hab : a < b) {n : ℕ} (hn : 1 
     twoPointBoundaryFunctional a b n (α i) (β i) u =
       (boundaryMatrix hab.le n coeff M α β *ᵥ jetVec a b n u a +
         Matrix.of β *ᵥ ∫ s in a..b, TauCeti.linearPropagator (companionOp hab.le n coeff M) b s
-          (fun k : Fin n ↦ if k.1 + 1 = n then clampFun hab.le σ s else 0)) i := by
+          (fun k : Fin n ↦ if k.val + 1 = n then clampFun hab.le σ s else 0)) i := by
   rw [twoPointBoundaryFunctional_eq_mulVec,
     jetVec_eq_companion_sol hab hn hcoeff M hσ hu hode b (right_mem_Icc.mpr hab.le),
     Matrix.mulVec_add, ← add_assoc, boundaryMatrix, Matrix.add_mulVec]
@@ -366,7 +372,7 @@ private lemma boundaryVec_inhom_sol {a b : ℝ} (hab : a < b) {n : ℕ} (hn : 1 
       (TauCeti.linearPropagator (companionOp hab.le n coeff M) b a).toLinearMap *ᵥ
       jetVec a b n u a =
       TauCeti.linearPropagator (companionOp hab.le n coeff M) b a (jetVec a b n u a) := by
-    rw [← Matrix.toLin'_apply, Matrix.toLin'_toMatrix']; rfl
+    rw [← Matrix.mulVecLin_apply, LinearMap.mulVecLin_toMatrix']; rfl
   have hbm : Matrix.of β *ᵥ TauCeti.linearPropagator (companionOp hab.le n coeff M) b a
       (jetVec a b n u a) =
       (Matrix.of β * LinearMap.toMatrix'
@@ -384,14 +390,14 @@ private lemma boundaryVec_hom_sol {a b : ℝ} (hab : a < b) {n : ℕ} (hn : 1 �
       (boundaryMatrix hab.le n coeff M α β *ᵥ jetVec a b n u a) i := by
   have hb := boundaryVec_inhom_sol hab hn hcoeff M α β continuousOn_const hu hode i
   have hint0 : (∫ s in a..b, TauCeti.linearPropagator (companionOp hab.le n coeff M) b s
-      (fun k : Fin n ↦ if k.1 + 1 = n then clampFun hab.le (fun _ : ℝ ↦ (0 : ℝ)) s else 0)) =
+      (fun k : Fin n ↦ if k.val + 1 = n then clampFun hab.le (fun _ : ℝ ↦ (0 : ℝ)) s else 0)) =
       0 := by
     have hfun : (fun s ↦ TauCeti.linearPropagator (companionOp hab.le n coeff M) b s
-        (fun k : Fin n ↦ if k.1 + 1 = n then clampFun hab.le (fun _ : ℝ ↦ (0 : ℝ)) s else 0)) =
+        (fun k : Fin n ↦ if k.val + 1 = n then clampFun hab.le (fun _ : ℝ ↦ (0 : ℝ)) s else 0)) =
         fun _ ↦ 0 := by
       ext s k
       have h0 : (fun j : Fin n ↦
-          if j.1 + 1 = n then clampFun hab.le (fun _ : ℝ ↦ (0 : ℝ)) s else 0) = 0 := by
+          if j.val + 1 = n then clampFun hab.le (fun _ : ℝ ↦ (0 : ℝ)) s else 0) = 0 := by
         ext j; simp [clampFun]
       rw [h0, map_zero]
     rw [hfun]
@@ -412,11 +418,12 @@ private lemma isInhomTwoPointBVPSol_companion {a b : ℝ} (hab : a < b) {n : ℕ
   have hA : Continuous A := continuous_companionOp hab.le n hcoeff M
   let Y : ℝ → Fin n → ℝ := fun t ↦ TauCeti.linearPropagator A t a v₀
   have hY : ∀ t : ℝ, HasDerivAt Y (A t (Y t) +
-      (fun i : Fin n ↦ if i.1 + 1 = n then clampFun hab.le (fun _ : ℝ ↦ (0 : ℝ)) t else 0)) t := by
+      (fun i : Fin n ↦ if i.val + 1 =
+          n then clampFun hab.le (fun _ : ℝ ↦ (0 : ℝ)) t else 0)) t := by
     intro t
     have h1 := TauCeti.hasDerivAt_linearPropagator_apply hA a v₀ t
     have h0 : (fun i : Fin n ↦
-        if i.1 + 1 = n then clampFun hab.le (fun _ : ℝ ↦ (0 : ℝ)) t else 0) = 0 := by
+        if i.val + 1 = n then clampFun hab.le (fun _ : ℝ ↦ (0 : ℝ)) t else 0) = 0 := by
       ext i; simp [clampFun]
     rw [h0, add_zero]
     exact h1
@@ -446,14 +453,14 @@ private lemma isUnit_boundaryMatrix_iff_hom_unique {a b : ℝ} (hab : a < b) {n 
         _ = 0 := by rw [hDv, Matrix.mulVec_zero]
     have hjb := jetVec_eq_companion_sol hab hn hcoeff M continuousOn_const hcd hode t ht
     have hint0 : (∫ s in a..t, TauCeti.linearPropagator (companionOp hab.le n coeff M) t s
-        (fun k : Fin n ↦ if k.1 + 1 = n then clampFun hab.le (fun _ : ℝ ↦ (0 : ℝ)) s else 0)) =
+        (fun k : Fin n ↦ if k.val + 1 = n then clampFun hab.le (fun _ : ℝ ↦ (0 : ℝ)) s else 0)) =
         0 := by
       have hfun : (fun s ↦ TauCeti.linearPropagator (companionOp hab.le n coeff M) t s
-          (fun k : Fin n ↦ if k.1 + 1 = n then clampFun hab.le (fun _ : ℝ ↦ (0 : ℝ)) s else 0)) =
+          (fun k : Fin n ↦ if k.val + 1 = n then clampFun hab.le (fun _ : ℝ ↦ (0 : ℝ)) s else 0)) =
           fun _ ↦ 0 := by
         ext s k
         have h0 : (fun j : Fin n ↦
-            if j.1 + 1 = n then clampFun hab.le (fun _ : ℝ ↦ (0 : ℝ)) s else 0) = 0 := by
+            if j.val + 1 = n then clampFun hab.le (fun _ : ℝ ↦ (0 : ℝ)) s else 0) = 0 := by
           ext j; simp [clampFun]
         rw [h0, map_zero]
       rw [hfun]
@@ -481,7 +488,7 @@ private lemma isUnit_boundaryMatrix_iff_hom_unique {a b : ℝ} (hab : a < b) {n 
       (σ := fun _ ↦ 0) fun t ↦ by
         have h1 := TauCeti.hasDerivAt_linearPropagator_apply hA a v₀ t
         have h0 : (fun i : Fin n ↦
-            if i.1 + 1 = n then clampFun hab.le (fun _ : ℝ ↦ (0 : ℝ)) t else 0) = 0 := by
+            if i.val + 1 = n then clampFun hab.le (fun _ : ℝ ↦ (0 : ℝ)) t else 0) = 0 := by
           ext i; simp [clampFun]
         rw [h0, add_zero]
         exact h1).2.1
@@ -572,14 +579,14 @@ private noncomputable def constructedGreenBase {a b : ℝ} (hab : a ≤ b) {n : 
     (coeff : Fin n → ℝ → ℝ) (M : ℝ) (α β : Fin n → Fin n → ℝ) (t s : ℝ) : ℝ :=
   let A := companionOp hab n coeff M
   let D := boundaryMatrix hab n coeff M α β
-  let eLast : Fin n → ℝ := fun k ↦ if k.1 + 1 = n then 1 else 0
+  let eLast : Fin n → ℝ := fun k ↦ if k.val + 1 = n then 1 else 0
   let v₀ : Fin n → ℝ := -(D⁻¹ *ᵥ (Matrix.of β *ᵥ (TauCeti.linearPropagator A b s eLast)))
   TauCeti.linearPropagator A t a v₀ ⟨0, hn⟩
 
 private noncomputable def constructedGreen {a b : ℝ} (hab : a ≤ b) {n : ℕ} (hn : 1 ≤ n)
     (coeff : Fin n → ℝ → ℝ) (M : ℝ) (α β : Fin n → Fin n → ℝ) (t s : ℝ) : ℝ :=
   let A := companionOp hab n coeff M
-  let eLast : Fin n → ℝ := fun k ↦ if k.1 + 1 = n then 1 else 0
+  let eLast : Fin n → ℝ := fun k ↦ if k.val + 1 = n then 1 else 0
   let base : ℝ := constructedGreenBase hab hn coeff M α β t s
   if s ≤ t then base + TauCeti.linearPropagator A t s eLast ⟨0, hn⟩ else base
 
@@ -590,7 +597,7 @@ private lemma continuous_constructedGreenBase {a b : ℝ} (hab : a ≤ b) {n : �
   let A := companionOp hab n coeff M
   have hA : Continuous A := continuous_companionOp hab n hcoeff M
   let D := boundaryMatrix hab n coeff M α β
-  let eLast : Fin n → ℝ := fun k ↦ if k.1 + 1 = n then 1 else 0
+  let eLast : Fin n → ℝ := fun k ↦ if k.val + 1 = n then 1 else 0
   let L : (Fin n → ℝ) →L[ℝ] (Fin n → ℝ) :=
     LinearMap.toContinuousLinearMap (Matrix.toLin' (-(D⁻¹ * Matrix.of β)))
   have hprop : Continuous (fun q : ℝ × ℝ ↦ TauCeti.linearPropagator A q.1 q.2) :=
@@ -599,7 +606,7 @@ private lemma continuous_constructedGreenBase {a b : ℝ} (hab : a ≤ b) {n : �
     fun s ↦ -(D⁻¹ *ᵥ (Matrix.of β *ᵥ (TauCeti.linearPropagator A b s eLast)))
   have hv₀ : Continuous vFn := by
     have hfun : vFn = fun s ↦ L (TauCeti.linearPropagator A b s eLast) := by
-      ext s i; simp [vFn, L, Matrix.toLin'_apply, Matrix.mulVec_mulVec]
+      ext s i; simp [vFn, L, Matrix.mulVec_mulVec]
     rw [hfun]
     exact L.continuous.comp
       ((hprop.comp ((continuous_const : Continuous fun _ : ℝ ↦ b).prodMk continuous_id)).clm_apply
@@ -615,7 +622,7 @@ private lemma constructedGreen_continuousOn_lower {a b : ℝ} (hab : a ≤ b) {n
       {p : ℝ × ℝ | p ∈ Icc a b ×ˢ Icc a b ∧ p.2 ≤ p.1} := by
   let A := companionOp hab n coeff M
   have hA : Continuous A := continuous_companionOp hab n hcoeff M
-  let eLast : Fin n → ℝ := fun k ↦ if k.1 + 1 = n then 1 else 0
+  let eLast : Fin n → ℝ := fun k ↦ if k.val + 1 = n then 1 else 0
   have hprop : Continuous (fun q : ℝ × ℝ ↦ TauCeti.linearPropagator A q.1 q.2) :=
     TauCeti.continuous_linearPropagator hA
   have hbase : Continuous (Function.uncurry (constructedGreenBase hab hn coeff M α β)) :=
@@ -685,7 +692,7 @@ private lemma constructedGreen_isHomGreenFunctionOn {a b : ℝ} (hab : a < b) {n
   let D := boundaryMatrix hab.le n coeff M α β
   have hD_det : IsUnit D.det := (Matrix.isUnit_iff_isUnit_det D).mp hD
   have hDDinv : D * D⁻¹ = 1 := Matrix.mul_nonsing_inv D hD_det
-  let eLast : Fin n → ℝ := fun k ↦ if k.1 + 1 = n then 1 else 0
+  let eLast : Fin n → ℝ := fun k ↦ if k.val + 1 = n then 1 else 0
   let v₀ : ℝ → Fin n → ℝ :=
     fun s ↦ -(D⁻¹ *ᵥ (Matrix.of β *ᵥ (TauCeti.linearPropagator A b s eLast)))
   have hprop : Continuous (fun q : ℝ × ℝ ↦ TauCeti.linearPropagator A q.1 q.2) :=
@@ -694,7 +701,7 @@ private lemma constructedGreen_isHomGreenFunctionOn {a b : ℝ} (hab : a < b) {n
     let L : (Fin n → ℝ) →L[ℝ] (Fin n → ℝ) :=
       LinearMap.toContinuousLinearMap (Matrix.toLin' (-(D⁻¹ * Matrix.of β)))
     have hfun : v₀ = fun s ↦ L (TauCeti.linearPropagator A b s eLast) := by
-      ext s i; simp [v₀, L, Matrix.toLin'_apply, Matrix.mulVec_mulVec]
+      ext s i; simp [v₀, L, Matrix.mulVec_mulVec]
     rw [hfun]
     exact L.continuous.comp
       ((hprop.comp ((continuous_const : Continuous fun _ : ℝ ↦ b).prodMk continuous_id)).clm_apply
@@ -713,7 +720,7 @@ private lemma constructedGreen_isHomGreenFunctionOn {a b : ℝ} (hab : a < b) {n
   have hY_deriv : ∀ t : ℝ, HasDerivAt Y (A t (Y t) + F t) t :=
     fun t ↦ TauCeti.hasDerivAt_linearPropagator_apply_add_integral hA hF a x₀ t
   have hY_deriv' : ∀ t : ℝ, HasDerivAt Y (A t (Y t) +
-      (fun i : Fin n ↦ if i.1 + 1 = n then clampFun hab.le σ t else 0)) t := fun t ↦ by
+      (fun i : Fin n ↦ if i.val + 1 = n then clampFun hab.le σ t else 0)) t := fun t ↦ by
     convert hY_deriv t using 2
     ext i; simp [F, eLast, σtilde]
   have ⟨hcdY, hjetY, hodeY⟩ := companion_sol_to_scalar hab hn hcoeff M hσ hY_deriv'
@@ -847,19 +854,18 @@ private lemma constructedGreen_isHomGreenFunctionOn {a b : ℝ} (hab : a < b) {n
         rw [← intervalIntegral.integral_neg]
         refine intervalIntegral.integral_congr fun s _ ↦ ?_
         ext k
-        simp [L₂, M₂, M₁, Matrix.toLin'_apply, Matrix.mulVec_mulVec, v₀, F, map_smul, smul_eq_mul]
-      calc D *ᵥ x₀ = LD x₀ := by simp [LD, Matrix.toLin'_apply]
+        simp [L₂, M₂, M₁, Matrix.mulVec_mulVec, v₀, F, map_smul, smul_eq_mul]
+      calc D *ᵥ x₀ = LD x₀ := by simp [LD]
         _ = -(D *ᵥ (D⁻¹ *ᵥ
               (Matrix.of β *ᵥ ∫ s in a..b, TauCeti.linearPropagator A b s (F s)))) := by
-            rw [hx₀_eq]; simp [LD, L₂, M₂, M₁, Matrix.toLin'_apply, Matrix.mulVec_neg,
-              Matrix.mulVec_mulVec]
+            rw [hx₀_eq]; simp [LD, L₂, M₂, M₁, Matrix.mulVec_neg, Matrix.mulVec_mulVec]
         _ = -((D * D⁻¹) *ᵥ
               (Matrix.of β *ᵥ ∫ s in a..b, TauCeti.linearPropagator A b s (F s))) := by
             rw [Matrix.mulVec_mulVec]
         _ = -(Matrix.of β *ᵥ ∫ s in a..b, TauCeti.linearPropagator A b s (F s)) := by
             rw [hDDinv, Matrix.one_mulVec]
     have hF_eq : (∫ s in a..b, TauCeti.linearPropagator A b s
-        (fun k : Fin n ↦ if k.1 + 1 = n then clampFun hab.le σ s else 0)) =
+        (fun k : Fin n ↦ if k.val + 1 = n then clampFun hab.le σ s else 0)) =
         ∫ s in a..b, TauCeti.linearPropagator A b s (F s) := by
       refine intervalIntegral.integral_congr fun s _ ↦ ?_
       congr 1; ext k; simp [F, eLast, σtilde]

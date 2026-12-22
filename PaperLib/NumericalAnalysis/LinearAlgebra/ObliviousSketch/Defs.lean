@@ -63,6 +63,11 @@ norm-form subspace embeddings `Matrix.IsNormSubspaceEmbedding`, and oblivious su
   `Matrix.exists_isNormSubspaceEmbedding_fin_two`,
   `Matrix.not_isNormSubspaceEmbedding_fin_two_proj`,
   `Matrix.isObliviousSubspaceEmbedding_dirac_one_fin_two`.
+
+## References
+
+* John M. Mango, Ronald Katende, *Preserving Extreme Singular Values with One Oblivious Sketch*,
+  arXiv:2511.12802 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -617,7 +622,7 @@ private lemma exists_le_submodule_finrank_eq {m r r' : ℕ}
   have hK_rank : Module.finrank ℝ K = r - r' := by
     dsimp only [K]
     rw [finrank_span_eq_card hv_lin, Fintype.card_fin]
-  have hK_le : K ≤ W'ᗮ := Submodule.span_le.mpr (Set.range_subset_iff.mpr fun j ↦ (b _).2)
+  have hK_le : K ≤ W'ᗮ := Submodule.span_le.mpr (Set.range_subset_iff.mpr fun j ↦ (b _).property)
   have hdisj : W' ⊓ K = ⊥ :=
     eq_bot_iff.mpr fun x ⟨hxW', hxK⟩ ↦ W'.orthogonal_disjoint.le_bot ⟨hxW', hK_le hxK⟩
   have hsup := Submodule.finrank_sup_add_finrank_inf_eq W' K
@@ -663,7 +668,7 @@ private lemma exists_orthonormalCols_range_eq {m r : ℕ}
     apply le_antisymm
     · rintro _ ⟨x, rfl⟩
       rw [hU_apply]
-      exact Submodule.sum_mem W fun j _ ↦ W.smul_mem _ (e j).2
+      exact Submodule.sum_mem W fun j _ ↦ W.smul_mem _ (e j).property
     · intro w hw
       refine ⟨WithLp.toLp 2 (fun j ↦ e.repr ⟨w, hw⟩ j), ?_⟩
       rw [hU_apply]

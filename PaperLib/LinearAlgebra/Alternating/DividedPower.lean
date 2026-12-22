@@ -53,6 +53,11 @@ graded-commutative, every `1`-form squares to zero without dividing by `2`, and 
   `AlternatingMap.exists_char_two_wedgePow_eq_zero_and_dividedPow_ne_zero`: endomorphism derivation
   chain rule `D_f(γ_{m+1}(ω)) = (D_f ω) ∧ γ_m(ω)` and characteristic-`2` separation witness on
   `Fin 4 → ZMod 2` where `ω^{∧ 2} = 0` while `γ_2(ω) ≠ 0`.
+
+## References
+
+* R. Azuaje, *Contact canonoid maps and their conserved and dissipated quantities*,
+  arXiv:2609.18661 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -634,7 +639,7 @@ theorem wedgePow_two_eq_factorial_smul_dividedPow (ω : M [⋀^Fin 2]→ₗ[R] A
 
 private def binomSummand (ω₁ ω₂ : M [⋀^Fin 2]→ₗ[R] A) (n : ℕ) (i : Fin (n + 1)) :
     M [⋀^Fin (2 * n)]→ₗ[R] A :=
-  (wedge (dividedPow ω₁ i.1) (dividedPow ω₂ (n - i.1))).domDomCongr (finCongr (by omega))
+  (wedge (dividedPow ω₁ i.val) (dividedPow ω₂ (n - i.val))).domDomCongr (finCongr (by omega))
 
 private theorem curryLeft_binomSummand_zero (ω₁ ω₂ : M [⋀^Fin 2]→ₗ[R] A) (n : ℕ) (x : M) :
     (binomSummand ω₁ ω₂ (n + 1) 0).curryLeft x =
@@ -665,55 +670,55 @@ private theorem curryLeft_binomSummand_interior (ω₁ ω₂ : M [⋀^Fin 2]→�
         (finCongr (Nat.add_comm 1 (2 * n))) +
       (wedge (ω₂.curryLeft x) (binomSummand ω₁ ω₂ n j.succ)).domDomCongr
         (finCongr (Nat.add_comm 1 (2 * n))) := by
-  obtain ⟨q, hq⟩ : ∃ q, n - j.1 = q + 1 := ⟨n - 1 - j.1, by omega⟩
-  have hsub1 : n + 1 - (j.1 + 1) = q + 1 := by omega
-  have hsub2 : n - (j.1 + 1) = q := by omega
+  obtain ⟨q, hq⟩ : ∃ q, n - j.val = q + 1 := ⟨n - 1 - j.val, by omega⟩
+  have hsub1 : n + 1 - (j.val + 1) = q + 1 := by omega
+  have hsub2 : n - (j.val + 1) = q := by omega
   have hterm :
       binomSummand ω₁ ω₂ (n + 1) j.castSucc.succ =
-        (wedge (dividedPow ω₁ (j.1 + 1)) (dividedPow ω₂ (q + 1))).domDomCongr
+        (wedge (dividedPow ω₁ (j.val + 1)) (dividedPow ω₂ (q + 1))).domDomCongr
           (finCongr (by omega)) := by
     dsimp [binomSummand]
     rw [dividedPow_congr_deg ω₂ hsub1, wedge_domDomCongr_finCongr_right,
       domDomCongr_finCongr_trans]
   have htermL :
       binomSummand ω₁ ω₂ n j.castSucc =
-        (wedge (dividedPow ω₁ j.1) (dividedPow ω₂ (q + 1))).domDomCongr
+        (wedge (dividedPow ω₁ j.val) (dividedPow ω₂ (q + 1))).domDomCongr
           (finCongr (by omega)) := by
     dsimp [binomSummand]
     rw [dividedPow_congr_deg ω₂ hq, wedge_domDomCongr_finCongr_right,
       domDomCongr_finCongr_trans]
   have htermR :
       binomSummand ω₁ ω₂ n j.succ =
-        (wedge (dividedPow ω₁ (j.1 + 1)) (dividedPow ω₂ q)).domDomCongr
+        (wedge (dividedPow ω₁ (j.val + 1)) (dividedPow ω₂ q)).domDomCongr
           (finCongr (by omega)) := by
     dsimp [binomSummand]
     rw [dividedPow_congr_deg ω₂ hsub2, wedge_domDomCongr_finCongr_right,
       domDomCongr_finCongr_trans]
-  have hpow : (-1 : ℤ) ^ (2 * j.1 + 1 + 1) = 1 := by
-    rw [show 2 * j.1 + 1 + 1 = 2 * (j.1 + 1) by omega, pow_mul]; simp
+  have hpow : (-1 : ℤ) ^ (2 * j.val + 1 + 1) = 1 := by
+    rw [show 2 * j.val + 1 + 1 = 2 * (j.val + 1) by omega, pow_mul]; simp
   rw [hterm, htermL, htermR, curryLeft_domDomCongr_finCongr,
-    curryLeft_wedge (dividedPow ω₁ (j.1 + 1)) (dividedPow ω₂ (q + 1)) x,
-    show (-1 : ℤ) ^ (Nat.mul 2 j.1 + 1 + 1) = 1 from hpow, one_smul,
+    curryLeft_wedge (dividedPow ω₁ (j.val + 1)) (dividedPow ω₂ (q + 1)) x,
+    show (-1 : ℤ) ^ (Nat.mul 2 j.val + 1 + 1) = 1 from hpow, one_smul,
     domDomCongr_add, domDomCongr_finCongr_trans, curryLeft_dividedPow_succ,
     curryLeft_dividedPow_succ]
   congr 1
   · rw [wedge_domDomCongr_finCongr_left, wedge_domDomCongr_finCongr_right,
       domDomCongr_finCongr_trans, domDomCongr_finCongr_trans]
     have hassoc := congrArg
-      (domDomCongr (finCongr (show 1 + (2 * j.1 + 2 * (q + 1)) = 2 * n + 1 by omega)))
-      (wedge_assoc (ω₁.curryLeft x) (dividedPow ω₁ j.1) (dividedPow ω₂ (q + 1)))
+      (domDomCongr (finCongr (show 1 + (2 * j.val + 2 * (q + 1)) = 2 * n + 1 by omega)))
+      (wedge_assoc (ω₁.curryLeft x) (dividedPow ω₁ j.val) (dividedPow ω₂ (q + 1)))
     rwa [domDomCongr_finCongr_trans] at hassoc
   · rw [wedge_domDomCongr_finCongr_right, wedge_domDomCongr_finCongr_right,
       domDomCongr_finCongr_trans, domDomCongr_finCongr_trans]
     have hassoc1 := (congrArg
-      (domDomCongr (finCongr (show 2 * (j.1 + 1) + (1 + 2 * q) = 2 * n + 1 by omega)))
-      (wedge_assoc (dividedPow ω₁ (j.1 + 1)) (ω₂.curryLeft x) (dividedPow ω₂ q))).symm
+      (domDomCongr (finCongr (show 2 * (j.val + 1) + (1 + 2 * q) = 2 * n + 1 by omega)))
+      (wedge_assoc (dividedPow ω₁ (j.val + 1)) (ω₂.curryLeft x) (dividedPow ω₂ q))).symm
     rw [domDomCongr_finCongr_trans, ← wedge_comm_one_even (ω₂.curryLeft x)
-      (dividedPow ω₁ (j.1 + 1)), wedge_domDomCongr_finCongr_left,
+      (dividedPow ω₁ (j.val + 1)), wedge_domDomCongr_finCongr_left,
       domDomCongr_finCongr_trans] at hassoc1
     have hassoc2 := congrArg
-      (domDomCongr (finCongr (show 1 + (2 * (j.1 + 1) + 2 * q) = 2 * n + 1 by omega)))
-      (wedge_assoc (ω₂.curryLeft x) (dividedPow ω₁ (j.1 + 1)) (dividedPow ω₂ q))
+      (domDomCongr (finCongr (show 1 + (2 * (j.val + 1) + 2 * q) = 2 * n + 1 by omega)))
+      (wedge_assoc (ω₂.curryLeft x) (dividedPow ω₁ (j.val + 1)) (dividedPow ω₂ q))
     rw [domDomCongr_finCongr_trans] at hassoc2
     exact hassoc1.trans hassoc2
 
@@ -721,7 +726,7 @@ private theorem curryLeft_binomSummand_interior (ω₁ ω₂ : M [⋀^Fin 2]→�
 theorem dividedPow_add (ω₁ ω₂ : M [⋀^Fin 2]→ₗ[R] A) (m : ℕ) :
     dividedPow (ω₁ + ω₂) m =
       ∑ i : Fin (m + 1),
-        (wedge (dividedPow ω₁ i.1) (dividedPow ω₂ (m - i.1))).domDomCongr
+        (wedge (dividedPow ω₁ i.val) (dividedPow ω₂ (m - i.val))).domDomCongr
           (finCongr (by omega)) := by
   change dividedPow (ω₁ + ω₂) m = ∑ i : Fin (m + 1), binomSummand ω₁ ω₂ m i
   induction m with
@@ -759,11 +764,11 @@ theorem dividedPow_add (ω₁ ω₂ : M [⋀^Fin 2]→ₗ[R] A) (m : ℕ) :
 theorem dividedPow_add_antidiagonal (ω₁ ω₂ : M [⋀^Fin 2]→ₗ[R] A) (m : ℕ) :
     dividedPow (ω₁ + ω₂) m =
       ∑ pq ∈ (Finset.antidiagonal m).attach,
-        (wedge (dividedPow ω₁ pq.1.1) (dividedPow ω₂ pq.1.2)).domDomCongr
-          (finCongr (by have := Finset.mem_antidiagonal.mp pq.2; omega)) := by
+        (wedge (dividedPow ω₁ pq.val.1) (dividedPow ω₂ pq.val.2)).domDomCongr
+          (finCongr (by have := Finset.mem_antidiagonal.mp pq.property; omega)) := by
   rw [dividedPow_add]
   refine Finset.sum_bij
-    (fun (i : Fin (m + 1)) _ ↦ ⟨(i.1, m - i.1), Finset.mem_antidiagonal.mpr (by omega)⟩)
+    (fun (i : Fin (m + 1)) _ ↦ ⟨(i.val, m - i.val), Finset.mem_antidiagonal.mpr (by omega)⟩)
     (fun _ _ ↦ Finset.mem_attach _ _)
     (fun i j _ _ h ↦ Fin.ext (congrArg (Prod.fst ∘ Subtype.val) h))
     (fun ⟨⟨p, q⟩, hpq⟩ _ ↦
@@ -957,7 +962,7 @@ def charTwoSymplecticTwoForm : (Fin 4 → ZMod 2) [⋀^Fin 2]→ₗ[ZMod 2] ZMod
     fun x ↦ by
       ext v
       simp only [curryLeft_apply_apply, LinearMap.coe_comp, Function.comp_apply,
-        LinearEquiv.coe_coe, ofSubsingletonLinearEquiv_apply, Matrix.cons_val_zero,
+        LinearEquiv.coe_toLinearMap, ofSubsingletonLinearEquiv_apply, Matrix.cons_val_zero,
         charTwoSymplecticBilin, LinearMap.mk₂_apply, zero_apply]
       ring
 
@@ -1007,7 +1012,7 @@ theorem exists_dividedPow_two_ne_zero {R₀ : Type*} [CommRing R₀] [Nontrivial
       fun x ↦ by
         ext v
         simp only [curryLeft_apply_apply, LinearMap.coe_comp, Function.comp_apply,
-          LinearEquiv.coe_coe, ofSubsingletonLinearEquiv_apply, Matrix.cons_val_zero, B,
+          LinearEquiv.coe_toLinearMap, ofSubsingletonLinearEquiv_apply, Matrix.cons_val_zero, B,
           LinearMap.mk₂_apply, zero_apply]
         ring
   have hω : ∀ u v : Fin 4 → R₀,
@@ -1038,7 +1043,7 @@ theorem exists_ne_zero_dividedPow_two_eq_zero {R₀ : Type*} [CommRing R₀] [No
       fun x ↦ by
         ext v
         simp only [curryLeft_apply_apply, LinearMap.coe_comp, Function.comp_apply,
-          LinearEquiv.coe_coe, ofSubsingletonLinearEquiv_apply, Matrix.cons_val_zero, B,
+          LinearEquiv.coe_toLinearMap, ofSubsingletonLinearEquiv_apply, Matrix.cons_val_zero, B,
           LinearMap.mk₂_apply, zero_apply]
         ring
   have hω : ∀ u v : Fin 4 → R₀, ω ![u, v] = u 0 * v 1 - u 1 * v 0 := fun u v ↦ by simp [ω, B]

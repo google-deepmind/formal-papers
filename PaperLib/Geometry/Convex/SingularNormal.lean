@@ -56,6 +56,11 @@ countable closed-set exhaustion for sequential uniqueness of linear optimization
   `Convex.ae_subsingleton_innerSupportArgmin_exhaust`.
 - `ConvexBody.singularNormals_closedBall_zero_euclideanFinTwo`,
   `Convex.mem_singularNormals_unitBox_euclideanFinTwo`.
+
+## References
+
+* Jiyoung Choi, Jiawang Nie, Xindong Tang, Suhan Zhong, *Generalized Nash equilibrium problems
+  with quasi-linear constraints*, arXiv:2405.03926 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -437,11 +442,11 @@ theorem ae_subsingleton_innerSupportArgmin_exhaust {F E : Type*} [TopologicalSpa
     ⟨S.map ⟨Subtype.val, Subtype.val_injective⟩, by
       intro x hx
       obtain ⟨y, _, rfl⟩ := Finset.mem_map.mp (Finset.mem_coe.mp hx)
-      exact y.2⟩
+      exact y.property⟩
   have hmap_surj : Function.Surjective mapIso := by
     rintro ⟨F₀, hF₀⟩
     let emb : {x // x ∈ F₀} ↪ Iso :=
-      ⟨fun x ↦ ⟨x.1, hF₀ (Finset.mem_coe.mpr x.2)⟩, fun a b h ↦
+      ⟨fun x ↦ ⟨x.val, hF₀ (Finset.mem_coe.mpr x.property)⟩, fun a b h ↦
         Subtype.ext (congrArg (Subtype.val : Iso → F) h)⟩
     refine ⟨F₀.attach.map emb, Subtype.ext ?_⟩
     ext x
@@ -449,22 +454,23 @@ theorem ae_subsingleton_innerSupportArgmin_exhaust {F E : Type*} [TopologicalSpa
     · intro hx
       obtain ⟨y, hy, rfl⟩ := Finset.mem_map.mp hx
       obtain ⟨z, _, rfl⟩ := Finset.mem_map.mp hy
-      exact z.2
+      exact z.property
     · intro hx
       refine Finset.mem_map.mpr ⟨emb ⟨x, hx⟩, ?_, rfl⟩
       exact Finset.mem_map.mpr ⟨⟨x, hx⟩, Finset.mem_attach _ _, rfl⟩
   have hae : ∀ p : ℕ × subSet, ∀ᵐ v ∂μ,
-      (φ '' ((Z ∩ B p.1) \ ((mapIso p.2).1 : Set F))).Nonempty →
-        (innerSupportArgmin (φ '' ((Z ∩ B p.1) \ ((mapIso p.2).1 : Set F))) v).Subsingleton := by
+      (φ '' ((Z ∩ B p.1) \ ((mapIso p.2).val : Set F))).Nonempty →
+        (innerSupportArgmin (φ '' ((Z ∩ B p.1) \ ((mapIso p.2).val : Set F))) v).Subsingleton := by
     rintro ⟨R, S⟩
-    by_cases hne : (φ '' ((Z ∩ B R) \ ((mapIso S).1 : Set F))).Nonempty
-    · have hcpt : IsCompact (φ '' ((Z ∩ B R) \ ((mapIso S).1 : Set F))) :=
-        (isCompact_diff_finite_isolatedPointsWithin hZ_closed (hB_cpt R) (mapIso S).2).image hφ
+    by_cases hne : (φ '' ((Z ∩ B R) \ ((mapIso S).val : Set F))).Nonempty
+    · have hcpt : IsCompact (φ '' ((Z ∩ B R) \ ((mapIso S).val : Set F))) :=
+        (isCompact_diff_finite_isolatedPointsWithin hZ_closed (hB_cpt R)
+            (mapIso S).property).image hφ
       exact (ae_subsingleton_innerSupportArgmin μ hcpt hne).mono fun v hv _ ↦ hv
     · exact Filter.Eventually.of_forall fun v hne' ↦ False.elim (hne hne')
   filter_upwards [ae_all_iff.mpr hae] with v hv R F₀ hF₀ hne
   obtain ⟨S, hS⟩ := hmap_surj ⟨F₀, hF₀⟩
-  have hF₀_eq : (mapIso S).1 = F₀ := congrArg Subtype.val hS
+  have hF₀_eq : (mapIso S).val = F₀ := congrArg Subtype.val hS
   rw [← hF₀_eq] at hne ⊢
   exact hv (R, S) hne
 

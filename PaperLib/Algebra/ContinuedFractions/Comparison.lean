@@ -37,6 +37,11 @@ counterexamples for finite and infinite simple continued fractions built on
 - **Counterexamples & witnesses**: `counterexample_unshared_prefix_fin`,
   `counterexample_unshared_prefix_inf`, `prefix_extension_parity_witness`,
   `alternating_comparison_witness`.
+
+## References
+
+* Amanda Burcroff, Eric Winsor, *Generalized Lyndon Factorizations of Infinite Words*,
+  arXiv:1905.04746 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -33,6 +33,12 @@ flows `(U(y), 0)` on `[a, b]` (`a < b`), governed by the Rayleigh eigenvalue pro
 * `TauCeti.PDE.howardDisplacement`, `TauCeti.PDE.IsRayleighEigenmodeOn.howard_divergence_eq_zero`,
   `TauCeti.PDE.IsRayleighEigenmodeOn.howard_semicircle_le`: Howard's reduced displacement
   `W = φ / (U - c)`, quadratic integral and moment identities, and semicircle bounds.
+
+## References
+
+* Dušan Božić, Anubhav Dwivedi, Mihailo R. Jovanović, *From oblique-wave forcing to streak
+  reinforcement: A perturbation-based frequency-response framework*, arXiv:2602.09137 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

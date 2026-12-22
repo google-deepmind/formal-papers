@@ -45,6 +45,8 @@ exact cardinality `n`), a unit `one : X`, and an inversion `nvInv : X → X`, sa
   Transform. Groups **2** (1997), 325–349, DOI `10.1007/bf01234539`.
 * V. M. Buchstaber, *n-valued groups: theory and applications*, Moscow Math. J. **6** (2006),
   57–84, DOI `10.17323/1609-4514-2006-6-1-57-84`.
+* Mikhail Kornev, *$n$-valued Coset Groups and Dynamics*, arXiv:2401.12718 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -56,21 +58,21 @@ variable {α β γ : Type*} {n m k : ℕ}
 /-- Flatten a nested symmetric power `S : Sym (Sym α n) m` into `Sym α (m * n)`. -/
 @[expose]
 def join (S : Sym (Sym α n) m) : Sym α (m * n) :=
-  ⟨(S.1.map (fun s : Sym α n ↦ s.1)).join, by
+  ⟨(S.val.map (fun s : Sym α n ↦ s.val)).join, by
     have hcard : ∀ M : Multiset (Sym α n),
-        Multiset.card (M.map (fun s : Sym α n ↦ s.1)).join = Multiset.card M * n := by
+        Multiset.card (M.map (fun s : Sym α n ↦ s.val)).join = Multiset.card M * n := by
       intro M
       induction M using Multiset.induction with
       | empty => simp
       | cons s M ih =>
         simp only [Multiset.map_cons, Multiset.join_cons, Multiset.card_add,
           Multiset.card_cons, Nat.succ_mul]
-        rw [ih, s.2, add_comm]
-    exact (hcard S.1).trans (congrArg (· * n) S.2)⟩
+        rw [ih, s.property, add_comm]
+    exact (hcard S.val).trans (congrArg (· * n) S.property)⟩
 
 /-- Defining characterization of `PaperLib.Sym.join`. -/
 theorem join_def (S : Sym (Sym α n) m) :
-    join S = ⟨(S.1.map (fun s : Sym α n ↦ s.1)).join, (join S).2⟩ :=
+    join S = ⟨(S.val.map (fun s : Sym α n ↦ s.val)).join, (join S).property⟩ :=
   rfl
 
 /-- Coercing `join S` to a multiset flattens the coerced inner multisets. -/
@@ -165,7 +167,7 @@ theorem mem_bind {b : β} {s : Sym α m} {f : α → Sym β n} :
 @[congr]
 theorem bind_congr {s : Sym α m} {f g : α → Sym β n} (h : ∀ a ∈ s, f a = g a) :
     bind s f = bind s g := by
-  rw [bind_def, bind_def, Sym.map_congr h]
+  rw [bind_def, bind_def, Sym.map_congr rfl h]
 
 /-- Binding over the empty symmetric power yields the cast empty symmetric power. -/
 @[simp]

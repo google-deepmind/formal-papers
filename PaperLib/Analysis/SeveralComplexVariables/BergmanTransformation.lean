@@ -35,6 +35,11 @@ with non-vacuity and sharpness witnesses under standard Lean axioms.
   `Complex.exists_bergmanKernel_biholomorphic_witness`,
   `Complex.exists_bergmanKernel_coveringQuotient_witness`: sharpness and joint non-vacuity
   witnesses.
+
+## References
+
+* Rasha Almughrabi, *Bergman Kernels of Two Dimensional Monomial Polyhedra*, arXiv:2303.14268
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

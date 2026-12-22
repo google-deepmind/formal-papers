@@ -44,6 +44,9 @@ application to i.i.d. standard Gaussian samples.
   doi:10.1093/acprof:oso/9780199535255.001.0001.
 * Bernard W. Silverman, *Density Estimation for Statistics and Data Analysis*, Routledge /
   Chapman & Hall, 2018, doi:10.1201/9781315140919.
+* Soumik Purkayastha, Peter X. -K. Song, *Quantification and cross-fitting inference of
+  asymmetric relations under generative exposure mapping models*, arXiv:2311.04696 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -61,7 +64,7 @@ private noncomputable def ecfL1Icc (T : ℝ) (φ : ℝ → ℂ) (n : ℕ) (y : F
   ∫ t in Icc (-T) T, ‖(n : ℂ)⁻¹ * ∑ k : Fin n, Complex.exp (Complex.I * t * y k) - φ t‖ ∂volume
 
 private lemma ecfL1Icc_comp_eq (T : ℝ) (φ : ℝ → ℂ) (n : ℕ) (x : ℕ → ℝ) :
-    ecfL1Icc T φ n (fun k : Fin n ↦ x k.1) =
+    ecfL1Icc T φ n (fun k : Fin n ↦ x k.val) =
       ∫ t in Icc (-T) T, ‖empiricalCharFun x n t - φ t‖ ∂volume := by
   dsimp only [ecfL1Icc]
   congr 1; funext t; congr 1; congr 1
@@ -429,10 +432,10 @@ private lemma tendsto_ecfL1Icc_ae {Ω : Type*} [MeasurableSpace Ω] {P : Measure
       have hmean : ∫ ω, ecfL1Icc (T n) (charFun μ) n (fun m : Fin n ↦ X m ω) ∂P < ε / 2 :=
         lt_of_le_of_lt (integral_ecfL1Icc_le hX hindep hident hTn0 hn_pos)
           (by simpa [mul_div_assoc] using hN₂ n hN2n)
-      have hpi : P.map (fun ω (m : Fin n) ↦ X m.1 ω) = Measure.pi (fun _ : Fin n ↦ μ) := by
-        have hind_fin : iIndepFun (fun m : Fin n ↦ X m.1) P := hindep.precomp Fin.val_injective
-        rw [hind_fin.map_fun_eq_pi_map (fun m : Fin n ↦ hX m.1)]
-        congr 1; funext m; exact hident m.1
+      have hpi : P.map (fun ω (m : Fin n) ↦ X m.val ω) = Measure.pi (fun _ : Fin n ↦ μ) := by
+        have hind_fin : iIndepFun (fun m : Fin n ↦ X m.val) P := hindep.precomp Fin.val_injective
+        rw [hind_fin.map_fun_eq_pi_map (fun m : Fin n ↦ hX m.val)]
+        congr 1; funext m; exact hident m.val
       have hchar_int : IntegrableOn (charFun μ) (Icc (-T n) (T n)) volume := by
         have : IsFiniteMeasure (volume.restrict (Icc (-T n) (T n))) :=
           ⟨by rw [Measure.restrict_apply_univ]; exact measure_Icc_lt_top⟩
@@ -444,7 +447,7 @@ private lemma tendsto_ecfL1Icc_ae {Ω : Type*} [MeasurableSpace Ω] {P : Measure
       have hF_bd : HasBoundedDifferences F (fun _ ↦ 4 * T n / n) :=
         hasBoundedDifferences_ecfL1Icc hTn0 hchar_int hn_pos
       have hF_mean : ∫ y, F y ∂(Measure.pi fun _ : Fin n ↦ μ) < ε / 2 := by
-        have hmap := integral_map (AEMeasurable.of_eval fun m : Fin n ↦ hX m.1)
+        have hmap := integral_map (AEMeasurable.of_eval fun m : Fin n ↦ hX m.val)
           hF_cont.aestronglyMeasurable
         rw [← hpi, hmap]
         exact hmean
@@ -466,7 +469,7 @@ private lemma tendsto_ecfL1Icc_ae {Ω : Type*} [MeasurableSpace Ω] {P : Measure
           (Measure.pi fun _ : Fin n ↦ μ).real
             {y : Fin n → ℝ | ε / 2 ≤ F y - ∫ y', F y' ∂(Measure.pi fun _ : Fin n ↦ μ)} := by
         have hmap_set := Measure.map_apply_of_aemeasurable
-          (AEMeasurable.of_eval fun m : Fin n ↦ hX m.1) hmeas_set
+          (AEMeasurable.of_eval fun m : Fin n ↦ hX m.val) hmeas_set
         rw [← hpi] at hmap_set
         simp only [measureReal_def, ← hpi]
         rw [hmap_set]
@@ -518,7 +521,7 @@ private lemma tendsto_ecfL1Icc_ae {Ω : Type*} [MeasurableSpace Ω] {P : Measure
     · exact lt_of_not_ge hn_not
   -- Step 2: Intersect the countably many full-measure events to get convergence to `0`.
   have hbc' : ∀ᵐ ω ∂P, ∀ k : ℕ, ∀ᶠ n in atTop,
-      ecfL1Icc (T n) (charFun μ) n (fun m : Fin n ↦ X m.1 ω) < 1 / ((k : ℝ) + 1) :=
+      ecfL1Icc (T n) (charFun μ) n (fun m : Fin n ↦ X m.val ω) < 1 / ((k : ℝ) + 1) :=
     ae_all_iff.mpr hbc
   filter_upwards [hbc'] with ω hω
   rw [Metric.tendsto_atTop]

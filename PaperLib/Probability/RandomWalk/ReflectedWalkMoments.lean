@@ -48,6 +48,12 @@ deviation bound, and establish quantitative $L^2$ and $(1 + \gamma)$-moment boun
   independent positive integer-valued random horizon $\Delta \ge 1$.
 - `ProbabilityTheory.rademacherWalk_reflectedWalk_witness`: concrete non-degenerate witness on the
   infinite Rademacher product space.
+
+## References
+
+* Rami Atar, Isaac Keslassy, Gal Mendelson, Ariel Orda, Shay Vargaftik, *On the Persistent-Idle
+  Load Distribution Policy Under Batch Arrivals and Random Service Capacity*, arXiv:2103.12140
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -734,8 +740,8 @@ theorem rademacherWalk_reflectedWalk_witness :
         IndepFun (({0} : Set ℕ).domRestrict) ((Set.Ici 1).domRestrict) P := by
       dsimp only [P]
       refine (indepFun_iff_map_prod_eq_prod_map_map
-        (measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1).aemeasurable
-        (measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1).aemeasurable).mpr ?_
+        (measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val).aemeasurable
+        (measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val).aemeasurable).mpr ?_
       rw [Measure.infinitePi_map_restrict', Measure.infinitePi_map_restrict']; exact hpair
     have hf1 : Measurable (fun u : ({0} : Set ℕ) → Bool ↦ boolStep (u ⟨0, rfl⟩)) := by
       change Measurable (boolStep ∘ fun u : ({0} : Set ℕ) → Bool ↦ u ⟨0, rfl⟩)

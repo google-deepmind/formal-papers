@@ -23,6 +23,11 @@ with at most one particle per site (hence total mass `≤ Λ.card`).
   `measureReal_totalSleepingCount_ge_le_of_card_bound`.
 - **Non-vacuity witness**: `exists_nontrivial_arw_truncation_witness` on `latticeBox 2 0` at
   `lam = 1`, `η₀ ≡ 5`, `B = 1 / 2`.
+
+## References
+
+* Yiping Hu, *Active Phase for Activated Random Walk on $\mathbb Z^2$*, arXiv:2203.14406 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -41,14 +46,14 @@ section GreedyCore
 variable {V : Type*}
 
 private def firstExcessSite (Λ : Finset V) (e : Fin Λ.card ≃ ↥Λ) (η : V → ℕ) : Option V :=
-  (List.finRange Λ.card).findSome? fun i ↦ if 2 ≤ η (e i).1 then some (e i).1 else none
+  (List.finRange Λ.card).findSome? fun i ↦ if 2 ≤ η (e i).val then some (e i).val else none
 
 private lemma firstExcessSite_eq_some {Λ : Finset V} {e : Fin Λ.card ≃ ↥Λ} {η : V → ℕ} {x : V}
     (h : firstExcessSite Λ e η = some x) : x ∈ Λ ∧ 2 ≤ η x := by
   unfold firstExcessSite at h; rw [List.findSome?_eq_some_iff] at h
   rcases h with ⟨_, i, _, _, hi, _⟩
-  by_cases h2 : 2 ≤ η (e i).1
-  · simp only [ite_eq_left h2, Option.some.injEq] at hi; subst hi; exact ⟨(e i).2, h2⟩
+  by_cases h2 : 2 ≤ η (e i).val
+  · simp only [ite_eq_left h2, Option.some.injEq] at hi; subst hi; exact ⟨(e i).property, h2⟩
   · simp [h2] at hi
 
 private lemma firstExcessSite_eq_none {Λ : Finset V} {e : Fin Λ.card ≃ ↥Λ} {η : V → ℕ}
@@ -422,14 +427,14 @@ theorem measure_totalSleepingCount_mem_le_of_unit_bound {adj : V → Finset V} {
   let S : Finset V := Λ ∪ Λ.biUnion adj
   let good (ws : List ↥S) : Prop := (greedyReplay Λ e η₀ 0 (ws.map Subtype.val)).isSome
   have hgood_extract : ∀ ws : {ws : List ↥S // good ws},
-      ∃ p : (V → ℕ) × (V → ℕ), greedyReplay Λ e η₀ 0 (ws.1.map Subtype.val) = some p :=
-    fun ws ↦ Option.isSome_iff_exists.mp ws.2
+      ∃ p : (V → ℕ) × (V → ℕ), greedyReplay Λ e η₀ 0 (ws.val.map Subtype.val) = some p :=
+    fun ws ↦ Option.isSome_iff_exists.mp ws.property
   choose p hp using hgood_extract
   let E : {ws : List ↥S // good ws} → Set (ARWStack V) := fun ws ↦
-    greedyTraceEvent Λ e η₀ 0 (ws.1.map Subtype.val)
+    greedyTraceEvent Λ e η₀ 0 (ws.val.map Subtype.val)
   have hE_meas : ∀ ws, MeasurableSet (E ws) := fun ws ↦
     (measurable_movePrefix Λ (p ws).2).comap_le _
-      (greedyTraceEvent_comap_movePrefix (ws.1.map Subtype.val) η₀ 0 (p ws).1 (p ws).2 (hp ws))
+      (greedyTraceEvent_comap_movePrefix (ws.val.map Subtype.val) η₀ 0 (p ws).1 (p ws).2 (hp ws))
   have hE_disj : Pairwise (fun i j ↦ Disjoint (E i) (E j)) := fun ws₁ ws₂ hne ↦
     greedyTraceEvent_disjoint _ _ η₀ 0 _ _ _ _ (hp ws₁) (hp ws₂) fun heq ↦
       hne (Subtype.ext (List.map_injective_iff.mpr Subtype.val_injective heq))

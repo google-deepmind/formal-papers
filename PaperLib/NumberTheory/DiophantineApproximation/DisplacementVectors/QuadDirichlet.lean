@@ -35,6 +35,11 @@ $\gamma_{\|\cdot\|_{a,c}}^{\mathrm{asymp}} < \gamma_{\|\cdot\|_{a,c}}$.
   `TauCeti.exists_isBestApproxSeq_mem_dirichletSpectrum_diagQuad`,
   `TauCeti.add_one_not_mem_dirichletSpectrum_diagQuad`,
   `TauCeti.not_isDefinite_diagQuadSeminorm_zero_right`.
+
+## References
+
+* Alon Agin, *Constructing Displacement Vectors*, arXiv:2308.03049 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

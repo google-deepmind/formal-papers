@@ -45,6 +45,11 @@ variables $Z_i \sim \mathcal{N}(0, 1)$ with nonnegative weights:
 - `ProbabilityTheory.exists_nontrivial_weighted_chi_sq_witness`
 - `ProbabilityTheory.measureReal_zero_weight_chi_sq_weak_tail_eq_one`
 - `ProbabilityTheory.exists_nontrivial_weighted_chi_sq_zero_sharpness`
+
+## References
+
+* Reihaneh Malekian, Hao Xing, Arian Maleki, *Is speckle noise more challenging to mitigate than
+  additive noise?*, arXiv:2409.16585 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -56,6 +56,11 @@ normed and inner product spaces $H$, extending `Optimization.IsDetContractiveCom
   `Optimization.norm_heavySignApply_sub_sq_le`, `Optimization.isDeviateCompressor_heavySign`.
 - **Witnesses**: `Optimization.not_isDeviateCompressor_topK_of_lt`,
   `Optimization.exists_unitSign_heavySign_noncontraction`.
+
+## References
+
+* Xiaoyun Li, Ping Li, *Analysis of Error Feedback in Federated Non-Convex Optimization with
+  Biased Compression*, arXiv:2211.14292 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

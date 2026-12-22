@@ -8,7 +8,7 @@ public import PaperLib.Analysis.Variational.MoreauDecomposition
 
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.FenchelMoreau
 import TauCeti.Data.EReal.Operations
 
@@ -57,6 +57,11 @@ extended Moreau decompositions, and nontrivial positive and sharpness witnesses 
 * `Optimization.nesterovSmooth_abs_one_two`, `Optimization.nesterovSmooth_abs_positive_witness`,
   `Optimization.nesterovSmooth_abs_one_zero`, `Optimization.nesterovSmooth_abs_sharpness_witness`:
   positive and sharpness witnesses for `abs` on `ℝ`.
+
+## References
+
+* Ganzhao Yuan, *ADMM for Structured Fractional Minimization*, arXiv:2411.07496 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

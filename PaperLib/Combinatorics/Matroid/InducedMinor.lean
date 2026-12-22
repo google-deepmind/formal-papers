@@ -37,6 +37,11 @@ Every declaration in this module is proved under standard Lean axioms.
   `Matroid.unif_three_five_hasInducedMinor_unif_two_four_and_not_hasInducedRestriction`:
   collinear-triple isomorphism criterion for simple rank-`3` matroids and uniform sharpness
   witnesses separating ordinary minors, induced minors, and induced restrictions.
+
+## References
+
+* Matthew Mizell, James Oxley, *Matroids Arising From Nested Sequences of Flats In Projective
+  And Affine Geometries*, arXiv:2307.02423 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

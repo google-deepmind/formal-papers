@@ -41,6 +41,11 @@ and Oscillatory Integrals*, Chapter VIII, §1, Proposition 2 and Corollary).
 - `MeasureTheory.norm_integral_exp_I_mul_sq_le`, `MeasureTheory.norm_integral_exp_I_mul_cube_le`,
   `MeasureTheory.norm_integral_exp_I_zero_phase_eq_one`: quadratic, cubic, and constant-phase
   sharpness witnesses.
+
+## References
+
+* Gaétan Leclerc, Mostafa Sabri, Tuomas Sahlsten, *Arbitrarily Fast Quantum Dispersion in
+  Long-Range Crystals*, arXiv:2608.27326 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

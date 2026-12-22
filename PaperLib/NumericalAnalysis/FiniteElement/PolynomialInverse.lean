@@ -139,20 +139,20 @@ noncomputable def orthonormalProjFunLM (b : ι → E → ℝ) (μ : Measure E) (
     (V : Submodule ℝ (E → ℝ))
     (hV : ∀ ρ ∈ V, ∀ i : ι, IntegrableOn (fun y ↦ ρ y * b i y) K μ) :
     V →ₗ[ℝ] (E → ℝ) where
-  toFun ρ := orthonormalProjFun b μ K ρ.1
-  map_add' ρ₁ ρ₂ := orthonormalProjFun_add b μ K (hV ρ₁.1 ρ₁.2) (hV ρ₂.1 ρ₂.2)
-  map_smul' c ρ := by simpa using orthonormalProjFun_smul b μ K c ρ.1
+  toFun ρ := orthonormalProjFun b μ K ρ.val
+  map_add' ρ₁ ρ₂ := orthonormalProjFun_add b μ K (hV ρ₁.val ρ₁.property) (hV ρ₂.val ρ₂.property)
+  map_smul' c ρ := by simpa using orthonormalProjFun_smul b μ K c ρ.val
 
 theorem orthonormalProjFunLM_def (b : ι → E → ℝ) (μ : Measure E) (K : Set E)
     (V : Submodule ℝ (E → ℝ))
     (hV : ∀ ρ ∈ V, ∀ i : ι, IntegrableOn (fun y ↦ ρ y * b i y) K μ) (ρ : V) :
-    orthonormalProjFunLM b μ K V hV ρ = orthonormalProjFun b μ K ρ.1 := rfl
+    orthonormalProjFunLM b μ K V hV ρ = orthonormalProjFun b μ K ρ.val := rfl
 
 @[simp, grind =]
 theorem orthonormalProjFunLM_apply (b : ι → E → ℝ) (μ : Measure E) (K : Set E)
     (V : Submodule ℝ (E → ℝ))
     (hV : ∀ ρ ∈ V, ∀ i : ι, IntegrableOn (fun y ↦ ρ y * b i y) K μ) (ρ : V) (x : E) :
-    orthonormalProjFunLM b μ K V hV ρ x = orthonormalProjFun b μ K ρ.1 x := rfl
+    orthonormalProjFunLM b μ K V hV ρ x = orthonormalProjFun b μ K ρ.val x := rfl
 
 /-- On an orthonormal family `b` on `K`, `orthonormalProjFun` reproduces each basis function `b j`.
 -/
@@ -542,7 +542,7 @@ theorem supNormOn_image_comp {F : Type*} (g : E → F) (K : Set E) (f : F → �
   rfl
 
 theorem supNormOn_eq_norm_continuousMap [TopologicalSpace E] {K : Set E} [CompactSpace K]
-    {g : E → ℝ} (f : C(K, ℝ)) (hg : ∀ x : K, g x.1 = f x) :
+    {g : E → ℝ} (f : C(K, ℝ)) (hg : ∀ x : K, g x.val = f x) :
     supNormOn K g = ‖f‖ := by
   rcases K.eq_empty_or_nonempty with rfl | hK
   · have _ : IsEmpty (∅ : Set E) := Set.isEmpty_coe_sort.mpr rfl
@@ -561,7 +561,7 @@ theorem supNormOn_eq_norm_continuousMap [TopologicalSpace E] {K : Set E} [Compac
         change |g y| ≤ ‖f‖
         rw [hg ⟨y, hy⟩]
         simpa [Real.norm_eq_abs] using ContinuousMap.norm_coe_le_norm f ⟨y, hy⟩
-      have hle := abs_apply_le_supNormOn hbdd x.2
+      have hle := abs_apply_le_supNormOn hbdd x.property
       simpa [hg x, Real.norm_eq_abs] using hle
 
 end SupNormOn
@@ -632,50 +632,50 @@ theorem polyFunSubmodule_eq_zero_of_eqOn_zero {k : ℕ} {K : Set E}
 function to its continuous restriction on `K`. -/
 noncomputable def polyFunRestrictLM (k : ℕ) (K : Set E) :
     Module.polyFunSubmodule E k →ₗ[ℝ] C(K, ℝ) where
-  toFun p := ⟨fun x ↦ p.1 x.1,
+  toFun p := ⟨fun x ↦ p.val x.val,
     (Differentiable.continuous
-      (differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule p.2).1).comp
-      continuous_subtype_val⟩
+      (differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule p.property).1).comp
+      continuous_subtypeVal⟩
   map_add' _ _ := by ext; rfl
   map_smul' _ _ := by ext; rfl
 
 theorem polyFunRestrictLM_def (k : ℕ) (K : Set E) (p : Module.polyFunSubmodule E k) :
-    polyFunRestrictLM k K p = ⟨fun x ↦ p.1 x.1,
+    polyFunRestrictLM k K p = ⟨fun x ↦ p.val x.val,
       (Differentiable.continuous
-        (differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule p.2).1).comp
-        continuous_subtype_val⟩ := rfl
+        (differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule p.property).1).comp
+        continuous_subtypeVal⟩ := rfl
 
 @[simp, grind =]
 theorem polyFunRestrictLM_apply (k : ℕ) (K : Set E) (p : Module.polyFunSubmodule E k) (x : K) :
-    polyFunRestrictLM k K p x = p.1 x.1 := rfl
+    polyFunRestrictLM k K p x = p.val x.val := rfl
 
 /-- Fréchet-derivative restriction linear map
 `Module.polyFunSubmodule E k →ₗ[ℝ] C(K, E →L[ℝ] ℝ)` sending a polynomial function to the
 continuous restriction of `fderiv ℝ p` on `K`. -/
 noncomputable def polyFunFDerivRestrictLM (k : ℕ) (K : Set E) :
     Module.polyFunSubmodule E k →ₗ[ℝ] C(K, E →L[ℝ] ℝ) where
-  toFun p := ⟨fun x ↦ fderiv ℝ p.1 x.1,
-    (differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule p.2).2.comp
-      continuous_subtype_val⟩
+  toFun p := ⟨fun x ↦ fderiv ℝ p.val x.val,
+    (differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule p.property).2.comp
+      continuous_subtypeVal⟩
   map_add' p q := by
     ext x v
-    have hp := (differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule p.2).1 x.1
-    have hq := (differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule q.2).1 x.1
-    change fderiv ℝ (p.1 + q.1) x.1 v = fderiv ℝ p.1 x.1 v + fderiv ℝ q.1 x.1 v
+    have hp := (differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule p.property).1 x.val
+    have hq := (differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule q.property).1 x.val
+    change fderiv ℝ (p.val + q.val) x.val v = fderiv ℝ p.val x.val v + fderiv ℝ q.val x.val v
     rw [fderiv_add hp hq, add_apply]
   map_smul' c p := by
     ext x v
-    have hp := (differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule p.2).1 x.1
-    change fderiv ℝ (c • p.1) x.1 v = c • fderiv ℝ p.1 x.1 v
+    have hp := (differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule p.property).1 x.val
+    change fderiv ℝ (c • p.val) x.val v = c • fderiv ℝ p.val x.val v
     rw [fderiv_const_smul hp, smul_apply]
 
 @[simp, grind =]
 theorem polyFunFDerivRestrictLM_apply (k : ℕ) (K : Set E) (p : Module.polyFunSubmodule E k)
-    (x : K) : polyFunFDerivRestrictLM k K p x = fderiv ℝ p.1 x.1 := rfl
+    (x : K) : polyFunFDerivRestrictLM k K p x = fderiv ℝ p.val x.val := rfl
 
 private lemma supNormOn_eq_norm_polyFunRestrictLM {k : ℕ} {KHat : Set E} [CompactSpace KHat]
     (p : Module.polyFunSubmodule E k) :
-    supNormOn KHat p.1 = ‖polyFunRestrictLM k KHat p‖ :=
+    supNormOn KHat p.val = ‖polyFunRestrictLM k KHat p‖ :=
   supNormOn_eq_norm_continuousMap (polyFunRestrictLM k KHat p) fun _ ↦ rfl
 
 /-- **Reference polynomial gradient inverse inequality**: on any finite-dimensional real normed
@@ -698,7 +698,7 @@ theorem exists_fderiv_norm_le_supNormOn_polyFunSubmodule (k : ℕ) {KHat : Set E
     intro v₁ v₂ hv
     apply e.injective
     have hsub : e v₁ - e v₂ = 0 := Subtype.ext <|
-      polyFunSubmodule_eq_zero_of_eqOn_zero hKHat_int (e v₁ - e v₂).2 fun x hx ↦
+      polyFunSubmodule_eq_zero_of_eqOn_zero hKHat_int (e v₁ - e v₂).property fun x hx ↦
         sub_eq_zero.mpr (DFunLike.congr_fun hv ⟨x, hx⟩)
     exact sub_eq_zero.mp hsub
   obtain ⟨c, _, hc_anti⟩ := ιVal.exists_antilipschitzWith (LinearMap.ker_eq_bot.mpr hιVal_inj)
@@ -840,7 +840,7 @@ theorem polyFunContinuousSubmodule_def (k : ℕ) (K : Set E) :
 @[simp, grind =]
 theorem mem_polyFunContinuousSubmodule_iff {k : ℕ} {K : Set E} {f : C(K, ℝ)} :
     f ∈ polyFunContinuousSubmodule k K ↔
-      ∃ p ∈ Module.polyFunSubmodule E k, ∀ x : K, f x = p x.1 := by
+      ∃ p ∈ Module.polyFunSubmodule E k, ∀ x : K, f x = p x.val := by
   rw [polyFunContinuousSubmodule_def, LinearMap.mem_range]
   constructor
   · rintro ⟨⟨p, hp⟩, rfl⟩
@@ -856,7 +856,7 @@ vanishing on a complementary subspace. -/
 noncomputable def polyFunGradLM (k : ℕ) {K : Set E} (hK : (interior K).Nonempty) :
     C(K, ℝ) →ₗ[ℝ] C(K, E →L[ℝ] ℝ) :=
   let hinj : Function.Injective (polyFunRestrictLM k K) := fun p₁ p₂ h ↦ Subtype.ext <|
-    sub_eq_zero.mp <| polyFunSubmodule_eq_zero_of_eqOn_zero hK (p₁ - p₂).2 fun x hx ↦
+    sub_eq_zero.mp <| polyFunSubmodule_eq_zero_of_eqOn_zero hK (p₁ - p₂).property fun x hx ↦
       sub_eq_zero.mpr (DFunLike.congr_fun h ⟨x, hx⟩)
   let e : Module.polyFunSubmodule E k ≃ₗ[ℝ] LinearMap.range (polyFunRestrictLM k K) :=
     LinearEquiv.ofInjective (polyFunRestrictLM k K) hinj
@@ -867,9 +867,9 @@ noncomputable def polyFunGradLM (k : ℕ) {K : Set E} (hK : (interior K).Nonempt
 
 theorem polyFunGradLM_apply_of_mem {k : ℕ} {K : Set E} (hK : (interior K).Nonempty)
     {p : E → ℝ} (hp : p ∈ Module.polyFunSubmodule E k) (x : K) :
-    polyFunGradLM k hK (polyFunRestrictLM k K ⟨p, hp⟩) x = fderiv ℝ p x.1 := by
+    polyFunGradLM k hK (polyFunRestrictLM k K ⟨p, hp⟩) x = fderiv ℝ p x.val := by
   let hinj : Function.Injective (polyFunRestrictLM k K) := fun p₁ p₂ h ↦ Subtype.ext <|
-    sub_eq_zero.mp <| polyFunSubmodule_eq_zero_of_eqOn_zero hK (p₁ - p₂).2 fun y hy ↦
+    sub_eq_zero.mp <| polyFunSubmodule_eq_zero_of_eqOn_zero hK (p₁ - p₂).property fun y hy ↦
       sub_eq_zero.mpr (DFunLike.congr_fun h ⟨y, hy⟩)
   let e : Module.polyFunSubmodule E k ≃ₗ[ℝ] LinearMap.range (polyFunRestrictLM k K) :=
     LinearEquiv.ofInjective (polyFunRestrictLM k K) hinj
@@ -887,7 +887,7 @@ theorem polyFunGradLM_apply_of_mem {k : ℕ} {K : Set E} (hK : (interior K).None
   change (polyFunFDerivRestrictLM k K
       (e.symm (((LinearMap.range (polyFunRestrictLM k K)).projectionOnto
         hcompl.choose hcompl.choose_spec) (polyFunRestrictLM k K ⟨p, hp⟩)))) x =
-    fderiv ℝ p x.1
+    fderiv ℝ p x.val
   rw [hproj, he]
   rfl
 
@@ -941,7 +941,7 @@ theorem exists_hasPolynomialInverseInequality_polyFunContinuousSubmodule (k : �
   have hsup : supNormOn K p = ‖polyFunRestrictLM k K ⟨p, hp⟩‖ :=
     supNormOn_eq_norm_polyFunRestrictLM (KHat := K) ⟨p, hp⟩
   rw [← hsup]
-  exact hC x₀ hh p hp x.1 x.2
+  exact hC x₀ hh p hp x.val x.property
 
 end PolynomialInverse
 
@@ -970,22 +970,22 @@ theorem exists_supNormOn_le_integral_abs_polyFunSubmodule (μ : Measure E) [μ.I
     (continuous_abs.comp
       (differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule hp).1.continuous
       ).continuousOn.integrableOn_compact hKHat_comp
-  let Φ : (Fin n → ℝ) → ℝ := fun v ↦ ∫ u in KHat, |(e v).1 u| ∂μ
+  let Φ : (Fin n → ℝ) → ℝ := fun v ↦ ∫ u in KHat, |(e v).val u| ∂μ
   have hΦ_lip : ∀ v₁ v₂ : Fin n → ℝ, |Φ v₁ - Φ v₂| ≤ (M * μ.real KHat) * ‖v₁ - v₂‖ :=
     fun v₁ v₂ ↦ by
       dsimp only [Φ]
-      rw [← integral_sub (hint_abs _ (e v₁).2) (hint_abs _ (e v₂).2)]
+      rw [← integral_sub (hint_abs _ (e v₁).property) (hint_abs _ (e v₂).property)]
       refine abs_integral_le_integral_abs.trans ?_
-      have hpt : ∀ u ∈ KHat, |(|(e v₁).1 u| - |(e v₂).1 u|)| ≤ M * ‖v₁ - v₂‖ := fun u hu ↦ by
-        calc |(|(e v₁).1 u| - |(e v₂).1 u|)|
-            ≤ |(e v₁).1 u - (e v₂).1 u| := abs_abs_sub_abs_le_abs_sub _ _
+      have hpt : ∀ u ∈ KHat, |(|(e v₁).val u| - |(e v₂).val u|)| ≤ M * ‖v₁ - v₂‖ := fun u hu ↦ by
+        calc |(|(e v₁).val u| - |(e v₂).val u|)|
+            ≤ |(e v₁).val u - (e v₂).val u| := abs_abs_sub_abs_le_abs_sub _ _
           _ = ‖ιVal (v₁ - v₂) ⟨u, hu⟩‖ := by
               rw [Real.norm_eq_abs]; simp [ιVal, map_sub]
           _ ≤ ‖ιVal (v₁ - v₂)‖ := ContinuousMap.norm_coe_le_norm _ _
           _ ≤ M * ‖v₁ - v₂‖ := hM_bound (v₁ - v₂)
-      have hint_diff : IntegrableOn (fun u ↦ |(|(e v₁).1 u| - |(e v₂).1 u|)|) KHat μ :=
-        ((hint_abs _ (e v₁).2).sub (hint_abs _ (e v₂).2)).norm
-      calc ∫ u in KHat, |(|(e v₁).1 u| - |(e v₂).1 u|)| ∂μ
+      have hint_diff : IntegrableOn (fun u ↦ |(|(e v₁).val u| - |(e v₂).val u|)|) KHat μ :=
+        ((hint_abs _ (e v₁).property).sub (hint_abs _ (e v₂).property)).norm
+      calc ∫ u in KHat, |(|(e v₁).val u| - |(e v₂).val u|)| ∂μ
           ≤ ∫ _ in KHat, M * ‖v₁ - v₂‖ ∂μ :=
             setIntegral_mono_on hint_diff (integrableOn_const hKHat_fin) hKHat_meas hpt
         _ = (M * μ.real KHat) * ‖v₁ - v₂‖ := by
@@ -1013,19 +1013,21 @@ theorem exists_supNormOn_le_integral_abs_polyFunSubmodule (μ : Measure E) [μ.I
       (isCompact_sphere (0 : Fin n → ℝ) 1).exists_isMinOn ⟨v₀, hv₀_mem⟩ hΦ_cont.continuousOn
     have hv_norm : ‖v_min‖ = 1 := by simpa [Metric.mem_sphere] using hv_sphere
     have hv_ne : v_min ≠ 0 := fun h0 ↦ by simp [h0] at hv_norm
-    have hp_ne : (e v_min).1 ≠ 0 := fun h0 ↦ hv_ne <| e.injective <| Subtype.ext (by simpa using h0)
-    have hex_int : ∃ u₀ ∈ interior KHat, (e v_min).1 u₀ ≠ 0 := by
+    have hp_ne : (e v_min).val ≠ 0 :=
+        fun h0 ↦ hv_ne <| e.injective <| Subtype.ext (by simpa using h0)
+    have hex_int : ∃ u₀ ∈ interior KHat, (e v_min).val u₀ ≠ 0 := by
       by_contra hall
       push Not at hall
       have hInt : (interior (interior KHat)).Nonempty := by rwa [interior_interior]
-      exact hp_ne (polyFunSubmodule_eq_zero_of_eqOn_zero hInt (e v_min).2 hall)
+      exact hp_ne (polyFunSubmodule_eq_zero_of_eqOn_zero hInt (e v_min).property hall)
     obtain ⟨u₀, hu₀_int, hu₀_nz⟩ := hex_int
-    let c₀ : ℝ := |(e v_min).1 u₀| / 2
+    let c₀ : ℝ := |(e v_min).val u₀| / 2
     have hc₀_pos : 0 < c₀ := half_pos (abs_pos.mpr hu₀_nz)
-    let U : Set E := interior KHat ∩ {u : E | c₀ < |(e v_min).1 u|}
+    let U : Set E := interior KHat ∩ {u : E | c₀ < |(e v_min).val u|}
     have hU_open : IsOpen U := isOpen_interior.inter <| isOpen_lt continuous_const <|
       continuous_abs.comp
-        (differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule (e v_min).2).1.continuous
+        (differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule
+            (e v_min).property).1.continuous
     have hu₀_U : u₀ ∈ U := ⟨hu₀_int, half_lt_self (abs_pos.mpr hu₀_nz)⟩
     have hU_sub : U ⊆ KHat := Set.inter_subset_left.trans interior_subset
     have hU_pos : 0 < μ U := hU_open.measure_pos μ ⟨u₀, hu₀_U⟩
@@ -1033,15 +1035,15 @@ theorem exists_supNormOn_le_integral_abs_polyFunSubmodule (μ : Measure E) [μ.I
     have hU_real_pos : 0 < μ.real U :=
       ENNReal.toReal_pos hU_pos.ne' hU_fin
     have hΦ_pos : 0 < Φ v_min := by
-      have h1 : c₀ * μ.real U ≤ ∫ u in U, |(e v_min).1 u| ∂μ := by
+      have h1 : c₀ * μ.real U ≤ ∫ u in U, |(e v_min).val u| ∂μ := by
         have hconst : c₀ * μ.real U = ∫ _ in U, c₀ ∂μ := by
           rw [setIntegral_const, smul_eq_mul, mul_comm]
         rw [hconst]
         exact setIntegral_mono_on (integrableOn_const hU_fin)
-          ((hint_abs _ (e v_min).2).mono_set hU_sub) hU_open.measurableSet
+          ((hint_abs _ (e v_min).property).mono_set hU_sub) hU_open.measurableSet
           fun u hu ↦ le_of_lt hu.2
-      have h2 : ∫ u in U, |(e v_min).1 u| ∂μ ≤ Φ v_min :=
-        setIntegral_mono_set (hint_abs _ (e v_min).2)
+      have h2 : ∫ u in U, |(e v_min).val u| ∂μ ≤ Φ v_min :=
+        setIntegral_mono_set (hint_abs _ (e v_min).property)
           (Filter.Eventually.of_forall fun _ ↦ abs_nonneg _) hU_sub.eventuallySubset
       exact lt_of_lt_of_le (mul_pos hc₀_pos hU_real_pos) (h1.trans h2)
     refine ⟨M * (Φ v_min)⁻¹, mul_nonneg hM_pos.le (inv_nonneg.mpr hΦ_pos.le), fun p hp ↦ ?_⟩
@@ -1064,7 +1066,7 @@ theorem exists_supNormOn_le_integral_abs_polyFunSubmodule (μ : Measure E) [μ.I
       have hmin_w : Φ v_min ≤ Φ w := isMinOn_iff.mp hv_min w hw_mem
       have hΦ_w : Φ w = ‖v‖⁻¹ * Φ v := by
         dsimp only [Φ, w]
-        have hpt : (fun u ↦ |(e (‖v‖⁻¹ • v)).1 u|) = fun u ↦ ‖v‖⁻¹ * |(e v).1 u| := by
+        have hpt : (fun u ↦ |(e (‖v‖⁻¹ • v)).val u|) = fun u ↦ ‖v‖⁻¹ * |(e v).val u| := by
           ext u
           rw [map_smul, Submodule.coe_smul, Pi.smul_apply, smul_eq_mul, abs_mul,
             abs_of_pos (inv_pos.mpr hvn_pos)]

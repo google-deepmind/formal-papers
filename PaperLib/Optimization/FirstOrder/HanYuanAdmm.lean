@@ -32,6 +32,11 @@ following Han–Yuan (2012), together with concrete non-vacuity and sharpness wi
   (3-block strongly convex convergence on `Fin 3`), and
   `Optimization.exists_isMultiBlockMin_not_kkt_not_dualMin_fin2` (primal minimizer without KKT or
   dual minimizer, demonstrating necessity of the KKT hypothesis).
+
+## References
+
+* João F. C. Mota, *Communication-Efficient Algorithms For Distributed Optimization*,
+  arXiv:1312.0263 (2013) (source licensed under CC-PDDC).
 -/
 
 @[expose] public section

@@ -8,7 +8,9 @@ module
 public import PaperLib.NumberTheory.RiemannZeta.NymanBeurling.Basic
 public import Mathlib.NumberTheory.LSeries.RiemannZeta
 
-import PaperLib.NumberTheory.RiemannHypothesis.Quasi
+import Mathlib.Analysis.Analytic.Uniqueness
+import PaperLib.NumberTheory.RiemannHypothesis.Generalized
+import TauCeti.Analysis.Complex.SlitPlane
 
 /-!
 # Noor's Logarithm Sequence, Invariant Subspace, and Mellin–Zeta Orthogonality
@@ -38,8 +40,7 @@ $\mathrm{Re}(s) > 1 / 2$ ($s \ne 1$), proved under standard Lean axioms:
 
 * `PaperLib.HardySpace.noorLogCoeff`, `PaperLib.HardySpace.noorLog`: Noor's logarithmic sequence
   $h_k \in H^2(\mathbb{D})$.
-* `PaperLib.HardySpace.one_sub_mem_slitPlane_of_norm_lt_one`,
-  `PaperLib.HardySpace.one_sub_pow_mem_slitPlane_of_norm_lt_one`,
+* `PaperLib.HardySpace.one_sub_pow_mem_slitPlane_of_norm_lt_one`,
   `PaperLib.HardySpace.noorLogArg_mem_slitPlane`,
   `PaperLib.HardySpace.log_div_one_sub_pow_eq`,
   `PaperLib.HardySpace.diskFunction_noorLog`, `PaperLib.HardySpace.noorOp_noorLog`: slit-plane
@@ -71,6 +72,8 @@ $\mathrm{Re}(s) > 1 / 2$ ($s \ne 1$), proved under standard Lean axioms:
   hypothesis*, Proc. Indian Acad. Sci. Math. Sci. (2006), DOI `10.1007/bf02829783`.
 * S. Waleed Noor, *A Hardy space analysis of the Báez-Duarte criterion for the RH*,
   Adv. Math. (2019), DOI `10.1016/j.aim.2019.04.064`.
+* Christopher Felder, *Forward operator monoids*, arXiv:2409.16489 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -348,7 +351,7 @@ theorem noorLog_ne_zero_of_two_le {k : ℕ} (hk : 2 ≤ k) : noorLog k ≠ 0 := 
   intro h0
   have hc := congrArg (fun f : HardySpace ↦ hardyBasis.repr f 0) h0
   simp only [hardyBasis_repr_noorLog, noorLogCoeff_zero_right (by omega : k ≠ 0), map_zero,
-    lp.coeFn_zero, Pi.zero_apply, Complex.ofReal_neg, neg_eq_zero, Complex.ofReal_eq_zero] at hc
+    FunLike.coe_zero, Pi.zero_apply, Complex.ofReal_neg, neg_eq_zero, Complex.ofReal_eq_zero] at hc
   exact (Real.log_pos (by exact_mod_cast hk : (1 : ℝ) < k)).ne' hc
 
 private lemma noorLogCoeff_succ_sub (k : ℕ) (hk : 1 ≤ k) (r : ℕ) :
@@ -409,25 +412,25 @@ theorem diskFunction_noorLog_eq_sub_log {k : ℕ} (hk : 1 ≤ k) {z : ℂ} (hz :
   suffices hF_val : F.diskFunction z =
       Complex.log (1 - z ^ k) - Complex.log (1 - z) - Real.log k by
     rw [← hF_val, hF_disk, inv_mul_cancel_left₀ hz_ne]
-  have hF_coeff0 : fourierCoeff (F : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) (0 : ℕ) =
+  have hF_coeff0 : AddCircle.fourierCoeff (F : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) (0 : ℕ) =
       -(Real.log k : ℂ) := by
     rw [← hardyBasis_repr]
     dsimp only [F]
-    rw [sub_apply, ContinuousLinearMap.id_apply, map_sub, lp.coeFn_sub, Pi.sub_apply,
+    rw [sub_apply, ContinuousLinearMap.id_apply, map_sub, FunLike.coe_sub, Pi.sub_apply,
       hardyBasis_repr_noorLog, noorLogCoeff_zero_right (by omega : k ≠ 0),
       hardyBasis_repr, coe_hardyShift_apply, fourierCoeff_fourierLp_smul,
       TauCeti.HardySpace.fourierCoeff_eq_zero _ (by omega)]
     simp
   have hF_coeff_succ : ∀ r : ℕ,
-      fourierCoeff (F : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) (r + 1 : ℕ) =
+      AddCircle.fourierCoeff (F : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) (r + 1 : ℕ) =
         ((r + 1 : ℕ) : ℂ)⁻¹ -
           if k ∣ r + 1 then (((r + 1) / k : ℕ) : ℂ)⁻¹ else 0 := fun r ↦ by
     rw [← hardyBasis_repr]
     dsimp only [F]
-    rw [sub_apply, ContinuousLinearMap.id_apply, map_sub, lp.coeFn_sub, Pi.sub_apply,
+    rw [sub_apply, ContinuousLinearMap.id_apply, map_sub, FunLike.coe_sub, Pi.sub_apply,
       hardyBasis_repr_noorLog, hardyBasis_repr, coe_hardyShift_apply,
       fourierCoeff_fourierLp_smul]
-    have hshift : fourierCoeff ((noorLog k : HardySpace) :
+    have hshift : AddCircle.fourierCoeff ((noorLog k : HardySpace) :
         Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) (((r + 1 : ℕ) : ℤ) - 1) =
         (noorLogCoeff k r : ℂ) := by
       rw [Nat.cast_add, Nat.cast_one, add_sub_cancel_right, ← hardyBasis_repr,
@@ -469,7 +472,8 @@ theorem diskFunction_noorLog_eq_sub_log {k : ℕ} (hk : 1 ≤ k) {z : ℂ} (hz :
       have h1 : k * (j + 1) - 1 + 1 = k * (j + 1) := Nat.sub_add_cancel hpos
       rw [h1, ite_eq_left ⟨j + 1, rfl⟩, Nat.mul_div_right _ (by omega : 0 < k), pow_mul]
   have htail : HasSum (fun r : ℕ ↦
-      fourierCoeff (F : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) (r + 1 : ℕ) * z ^ (r + 1))
+      AddCircle.fourierCoeff (F : Lp ℂ 2 (AddCircle.haarAddCircle (T :=
+          1))) (r + 1 : ℕ) * z ^ (r + 1))
       (Complex.log (1 - z ^ k) - Complex.log (1 - z)) := by
     have hsub : -Complex.log (1 - z) - -Complex.log (1 - z ^ k) =
         Complex.log (1 - z ^ k) - Complex.log (1 - z) := by ring
@@ -477,22 +481,13 @@ theorem diskFunction_noorLog_eq_sub_log {k : ℕ} (hk : 1 ≤ k) {z : ℂ} (hz :
     refine (hlog1.sub hlogk).congr_fun fun r ↦ ?_
     rw [hF_coeff_succ r, sub_mul]
   have hfull : HasSum (fun n : ℕ ↦
-      fourierCoeff (F : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) n * z ^ n)
+      AddCircle.fourierCoeff (F : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) n * z ^ n)
       (Complex.log (1 - z ^ k) - Complex.log (1 - z) - Real.log k) := by
     rw [← hasSum_nat_add_iff' 1]
     simp only [Finset.sum_range_one, hF_coeff0, pow_zero, mul_one]
     convert htail using 1
     ring
   exact (F.hasSum_diskFunction hz).unique hfull
-
-/-- For every $z$ in the open unit disc, $1 - z$ lies in the slit plane
-$\mathbb{C} \setminus (-\infty, 0]$. -/
-theorem one_sub_mem_slitPlane_of_norm_lt_one {z : ℂ} (hz : ‖z‖ < 1) :
-    1 - z ∈ Complex.slitPlane := by
-  refine Complex.mem_slitPlane_iff.mpr (Or.inl ?_)
-  have hle : z.re ≤ ‖z‖ := Complex.re_le_norm z
-  simp only [Complex.sub_re, Complex.one_re]
-  linarith
 
 /-- For every $k \ge 1$ and $z$ in the open unit disc, $1 - z^k$ lies in the slit plane
 $\mathbb{C} \setminus (-\infty, 0]$. -/
@@ -501,7 +496,7 @@ theorem one_sub_pow_mem_slitPlane_of_norm_lt_one {k : ℕ} (hk : 1 ≤ k) {z : �
   have hzk : ‖z ^ k‖ < 1 := by
     rw [norm_pow]
     exact pow_lt_one₀ (norm_nonneg z) hz (by omega)
-  exact one_sub_mem_slitPlane_of_norm_lt_one hzk
+  exact Complex.one_sub_mem_slitPlane_of_norm_lt_one hzk
 
 private lemma exp_sub_log_eq_and_im_bounds {k : ℕ} (hk : 1 ≤ k) {z : ℂ} (hz : ‖z‖ < 1) :
     let w : ℂ := Complex.log (1 - z ^ k) - Complex.log (1 - z) - (Real.log k : ℂ)
@@ -565,8 +560,8 @@ theorem noorOp_noorLog (j : ℕ+) (k : ℕ) (hk : 1 ≤ k) :
   have hj0 : (j : ℕ) ≠ 0 := j.ne_zero
   have hk0 : k ≠ 0 := by omega
   have hjk0 : (j : ℕ) * k ≠ 0 := mul_ne_zero hj0 hk0
-  simp only [map_sub, lp.coeFn_sub, Pi.sub_apply, hardyBasis_repr_noorOp, hardyBasis_repr_noorLog,
-    ← Complex.ofReal_sub]
+  simp only [map_sub, FunLike.coe_sub, Pi.sub_apply, hardyBasis_repr_noorOp,
+    hardyBasis_repr_noorLog, ← Complex.ofReal_sub]
   congr 1
   rw [noorLogCoeff_of_ne_zero hk0, noorLogCoeff_of_ne_zero hjk0, noorLogCoeff_of_ne_zero hj0,
     Nat.div_div_eq_div_mul, Nat.cast_mul,
@@ -587,11 +582,11 @@ section NoorSpan
 /-- Noor's subspace $\mathcal{N} = \mathrm{span}_{\mathbb{C}}\{h_k : k \ge 2\} \subseteq
 H^2(\mathbb{D})$. -/
 def noorSpan : Submodule ℂ HardySpace :=
-  Submodule.span ℂ (Set.range fun k : {k : ℕ // 2 ≤ k} ↦ noorLog k.1)
+  Submodule.span ℂ (Set.range fun k : {k : ℕ // 2 ≤ k} ↦ noorLog k.val)
 
 /-- Explicit definition of `PaperLib.HardySpace.noorSpan`. -/
 theorem noorSpan_def :
-    noorSpan = Submodule.span ℂ (Set.range fun k : {k : ℕ // 2 ≤ k} ↦ noorLog k.1) := (rfl)
+    noorSpan = Submodule.span ℂ (Set.range fun k : {k : ℕ // 2 ≤ k} ↦ noorLog k.val) := (rfl)
 
 /-- Including $k = 1$ leaves `noorSpan` unchanged since $h_1 = 0$. -/
 theorem noorSpan_eq_span_Ici_one :
@@ -797,7 +792,7 @@ theorem zetaTestHardy_ne_zero {s : ℂ} (hs : 1 / 2 < s.re) (hne : s ≠ 1) :
   intro h0
   have hc := congrArg (fun f : HardySpace ↦ hardyBasis.repr f 0) h0
   rw [hardyBasis_repr_zetaTestHardy, zetaTestCoeff_def, ite_eq_left ⟨hs, hne⟩,
-    ite_eq_left rfl, map_zero, lp.coeFn_zero, Pi.zero_apply] at hc
+    ite_eq_left rfl, map_zero hardyBasis.repr, FunLike.coe_zero, Pi.zero_apply] at hc
   simp only [Nat.cast_zero, zero_add, Complex.one_cpow, sub_zero, one_div, star_eq_zero,
     inv_eq_zero] at hc
   exact sub_ne_zero.mpr hne.symm hc
@@ -1189,8 +1184,7 @@ private lemma mem_topologicalClosure_orthogonal_of_forall_inner_eq_zero
 then `RiemannHypothesis` holds. -/
 theorem riemannHypothesis_of_noorSpan_topologicalClosure_eq_top
     (h : noorSpan.topologicalClosure = ⊤) : RiemannHypothesis := by
-  rw [← quasiRiemannHypothesis_half_iff,
-    quasiRiemannHypothesis_iff_ne_zero_of_lt_re (by norm_num : (0 : ℝ) ≤ 1 / 2)]
+  rw [riemannHypothesis_iff_ne_zero_of_half_lt_re]
   intro s hs hne hζ
   have horth : zetaTestHardy s ∈ noorSpan.topologicalClosureᗮ := by
     refine mem_topologicalClosure_orthogonal_of_forall_inner_eq_zero noorSpan fun f hf ↦ ?_

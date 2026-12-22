@@ -64,6 +64,11 @@ directed and undirected side-information graphs:
   `SimpleGraph.IsCliqueCoverable.exists_cliqueCoverIndexCode`
 - `SimpleGraph.indexCodingRate_top_fin_two`, `Digraph.indexCodingRate_bot_fin_two`,
   `Digraph.sideInfo_top_unit_and_indexCodingRate`
+
+## References
+
+* Dror Chawin, Ishay Haviv, *Improved Approximation Algorithms for Index Coding*,
+  arXiv:2408.08382 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -281,17 +286,17 @@ theorem isIndexEncoding_iff_forall_eq_of_eq_sideInfo {D : Digraph V} {α β : Ty
     {enc : (V → α) → β} : D.loopless.IsIndexEncoding enc ↔ D.IsIndexEncoding enc := by
   rw [isIndexEncoding_iff, isIndexEncoding_iff]
   refine forall_congr' fun i ↦ ?_
-  refine ⟨fun ⟨dec, hdec⟩ ↦ ⟨fun p ↦ dec (p.1, fun u ↦ p.2 ⟨u.1,
-      (Set.ext_iff.mp (sideInfo_loopless D i) u.1).mp u.2⟩), fun x ↦ hdec x⟩,
-    fun ⟨dec, hdec⟩ ↦ ⟨fun p ↦ dec (p.1, fun u ↦ p.2 ⟨u.1,
-      (Set.ext_iff.mp (sideInfo_loopless D i) u.1).mpr u.2⟩), fun x ↦ hdec x⟩⟩
+  refine ⟨fun ⟨dec, hdec⟩ ↦ ⟨fun p ↦ dec (p.1, fun u ↦ p.2 ⟨u.val,
+      (Set.ext_iff.mp (sideInfo_loopless D i) u.val).mp u.property⟩), fun x ↦ hdec x⟩,
+    fun ⟨dec, hdec⟩ ↦ ⟨fun p ↦ dec (p.1, fun u ↦ p.2 ⟨u.val,
+      (Set.ext_iff.mp (sideInfo_loopless D i) u.val).mpr u.property⟩), fun x ↦ hdec x⟩⟩
 
 /-- Monotonicity of `IsIndexEncoding`: adding side-information arcs preserves index encodings. -/
 theorem IsIndexEncoding.mono {D₁ D₂ : Digraph V} (h : D₁ ≤ D₂) {α β : Type*}
     {enc : (V → α) → β} (h₁ : D₁.IsIndexEncoding enc) : D₂.IsIndexEncoding enc := by
   intro i
   obtain ⟨dec, hdec⟩ := h₁ i
-  refine ⟨fun p ↦ dec (p.1, fun u ↦ p.2 ⟨u.1, sideInfo_mono h i u.2⟩), fun x ↦ ?_⟩
+  refine ⟨fun p ↦ dec (p.1, fun u ↦ p.2 ⟨u.val, sideInfo_mono h i u.property⟩), fun x ↦ ?_⟩
   exact hdec x
 
 /-- The identity map on `V → α` is always a valid index encoding. -/
@@ -346,8 +351,8 @@ theorem Iso.isIndexEncoding_comp_iff {D : Digraph V} {E : Digraph W} (φ : D.Iso
   constructor
   · intro h i
     obtain ⟨dec, hdec⟩ := h (φ i)
-    refine ⟨fun p ↦ dec (p.1, fun u ↦ p.2 ⟨φ.symm u.1, ?_⟩), fun x ↦ ?_⟩
-    · have hu : φ (φ.symm u.1) ∈ E.sideInfo (φ i) := by simp
+    refine ⟨fun p ↦ dec (p.1, fun u ↦ p.2 ⟨φ.symm u.val, ?_⟩), fun x ↦ ?_⟩
+    · have hu : φ (φ.symm u.val) ∈ E.sideInfo (φ i) := by simp
       exact φ.mem_sideInfo_iff.mp hu
     · have hx := hdec (x ∘ φ.symm)
       dsimp only at hx
@@ -355,15 +360,15 @@ theorem Iso.isIndexEncoding_comp_iff {D : Digraph V} {E : Digraph W} (φ : D.Iso
         ext v
         simp
       have hres : Set.domRestrict (E.sideInfo (φ i)) (x ∘ φ.symm) =
-          (fun u ↦ Set.domRestrict (D.sideInfo i) x ⟨φ.symm u.1,
+          (fun u ↦ Set.domRestrict (D.sideInfo i) x ⟨φ.symm u.val,
             φ.mem_sideInfo_iff.mp (by simp)⟩) := rfl
       rw [hcomp, hres] at hx
       dsimp only
       exact hx.trans (by simp)
   · intro h w
     obtain ⟨dec, hdec⟩ := h (φ.symm w)
-    refine ⟨fun p ↦ dec (p.1, fun u ↦ p.2 ⟨φ u.1, ?_⟩), fun y ↦ ?_⟩
-    · have hu := φ.mem_sideInfo_iff.mpr u.2
+    refine ⟨fun p ↦ dec (p.1, fun u ↦ p.2 ⟨φ u.val, ?_⟩), fun y ↦ ?_⟩
+    · have hu := φ.mem_sideInfo_iff.mpr u.property
       rwa [φ.apply_symm_apply] at hu
     · have hy := hdec (y ∘ φ)
       dsimp only
@@ -651,8 +656,8 @@ theorem blockIndexCodingCost_le_iff [Finite V] {D : Digraph V} {t k : ℕ} :
     obtain ⟨enc, henc⟩ := Nat.sInf_mem hne
     let pad : (Fin (sInf {m : ℕ | ∃ enc : (V → Fin t → Bool) → (Fin m → Bool),
           D.IsIndexEncoding enc}) → Bool) → (Fin k → Bool) :=
-      fun w i ↦ if hi : i.1 < sInf {m : ℕ | ∃ enc : (V → Fin t → Bool) → (Fin m → Bool),
-        D.IsIndexEncoding enc} then w ⟨i.1, hi⟩ else false
+      fun w i ↦ if hi : i.val < sInf {m : ℕ | ∃ enc : (V → Fin t → Bool) → (Fin m → Bool),
+        D.IsIndexEncoding enc} then w ⟨i.val, hi⟩ else false
     have hpad : Injective pad := by
       intro w₁ w₂ hw
       ext j
@@ -727,7 +732,7 @@ theorem mul_card_le_bitLength_of_isAcyclic {D : Digraph V} {S : Finset V}
   obtain ⟨σ, hσ⟩ := isAcyclic_iff_exists_equiv_fin.mp hS
   have hinj : Injective (fun u : S → α ↦ enc (ext u)) := by
     intro u₁ u₂ henc_eq
-    have hrev : ∀ r : ℕ, ∀ x : S, Fintype.card S - r ≤ (σ x).1 → u₁ x = u₂ x := by
+    have hrev : ∀ r : ℕ, ∀ x : S, Fintype.card S - r ≤ (σ x).val → u₁ x = u₂ x := by
       intro r
       induction r with
       | zero =>
@@ -735,11 +740,11 @@ theorem mul_card_le_bitLength_of_isAcyclic {D : Digraph V} {S : Finset V}
         exact absurd hx (not_le_of_gt (σ x).isLt)
       | succ r ih =>
         intro x hx
-        have hside : ∀ j ∈ D.sideInfo x.1, ext u₁ j = ext u₂ j := by
+        have hside : ∀ j ∈ D.sideInfo x.val, ext u₁ j = ext u₂ j := by
           intro j hj
           by_cases hjS : j ∈ S
           · have hadj : (D.induce (S : Set V)).Adj x ⟨j, hjS⟩ := induce_adj.mpr hj.1
-            have hlt : (σ x).1 < (σ ⟨j, hjS⟩).1 := hσ hadj
+            have hlt : (σ x).val < (σ ⟨j, hjS⟩).val := hσ hadj
             have hrec := ih ⟨j, hjS⟩ (by omega)
             dsimp only [ext]
             rw [dite_eq_left hjS, dite_eq_left hjS]
@@ -748,7 +753,7 @@ theorem mul_card_le_bitLength_of_isAcyclic {D : Digraph V} {S : Finset V}
             rw [dite_eq_right hjS, dite_eq_right hjS]
         have hx_eq := henc.eq_of_eq_sideInfo henc_eq hside
         dsimp only [ext] at hx_eq
-        rwa [dite_eq_left x.2, dite_eq_left x.2] at hx_eq
+        rwa [dite_eq_left x.property, dite_eq_left x.property] at hx_eq
     ext x
     exact hrev (Fintype.card S) x (by omega)
   have hbit : InformationTheory.bitLength (S → α) ≤ InformationTheory.bitLength β :=
@@ -958,8 +963,8 @@ theorem indepNum_le_indexCodingRate [Finite V] (G : SimpleGraph V) :
       ext u v
       simp only [Digraph.induce_adj, toDigraph_adj, Digraph.bot_adj, iff_false]
       rcases eq_or_ne u v with rfl | hne
-      · exact G.loopless.irrefl u.1
-      · exact hS.isIndepSet u.2 v.2 (Subtype.coe_ne_coe.mpr hne)
+      · exact G.loopless.irrefl u.val
+      · exact hS.isIndepSet u.property v.property (Subtype.coe_ne_coe.mpr hne)
     rw [hbot]
     exact Digraph.isAcyclic_bot
   have hle := Digraph.card_le_indexCodingRate_of_isAcyclic hac

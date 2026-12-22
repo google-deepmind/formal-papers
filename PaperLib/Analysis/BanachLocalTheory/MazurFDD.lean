@@ -39,6 +39,12 @@ extraction theorem:
   `Submodule.not_exists_continuousLinearEquiv_cofg_bound_twentyfive`
 * `NormedSpace.exists_mazur_fdd_of_isFinitelyCrudelyRepresentableInCof`,
   `NormedSpace.IsFinitelyCrudelyRepresentableInCof.exists_mazur_fdd`
+
+## References
+
+* François Netillard, *Almost bi-Lipschitz embeddings and proper subsets of a Banach space -- An
+  extension of a theorem by M.I. Ostrovskii*, arXiv:2209.11828 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 open Filter Set Topology
@@ -98,7 +104,7 @@ theorem exists_closed_cofg_mazur (W : Submodule 𝕜 X) (hW_closed : IsClosed (W
     have hyn : ‖(y : X)‖ = 1 := by simpa [Metric.mem_sphere, dist_zero_right] using hs_sub hy
     obtain ⟨g, hg1, hg2⟩ := exists_dual_vector 𝕜 (y : X) (by rw [hyn]; norm_num)
     exact ⟨g, hg1, by rw [hg2, hyn, RCLike.ofReal_one]⟩
-  choose g hg_norm hg_val using fun y : s ↦ hdual y.1 y.2
+  choose g hg_norm hg_val using fun y : s ↦ hdual y.val y.property
   let N : Submodule 𝕜 X := W ⊓ ⨅ y : s, (g y).ker
   have hN_closed : IsClosed (N : Set X) := hW_closed.inter <| by
     rw [show ((⨅ y : s, (g y).ker : Submodule 𝕜 X) : Set X) = ⋂ y : s, ((g y).ker : Set X) by
@@ -184,7 +190,8 @@ theorem exists_continuousLinearEquiv_codim_le_one_of_not_finiteDimensional
     have hEZ : E ≤ Z := fun x hx ↦ (show (⟨x, hx⟩ : E) ∈ E₀ from hE₀_top ▸ trivial).2
     let F : Submodule 𝕜 Z := E.comap Z.subtype
     let T₀ : E ≃ₗᵢ[𝕜] F :=
-      { toFun := fun x ↦ ⟨⟨x.1, hEZ x.2⟩, x.2⟩, invFun := fun y ↦ ⟨y.1.1, y.2⟩,
+      { toFun := fun x ↦ ⟨⟨x.val, hEZ x.property⟩, x.property⟩, invFun :=
+          fun y ↦ ⟨y.val.val, y.property⟩,
         map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl,
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl, norm_map' := fun _ ↦ rfl }
     refine ⟨F, T₀.toContinuousLinearEquiv, fun x ↦ ?_⟩
@@ -290,7 +297,8 @@ private lemma exists_continuousLinearEquiv_cofg_aux (d : ℕ) :
     have hZ_top : Z = ⊤ := Submodule.Quotient.subsingleton_iff.mp (Module.finrank_zero_iff.mp h0)
     let F : Submodule 𝕜 Z := E.comap Z.subtype
     let T₀ : E ≃ₗᵢ[𝕜] F :=
-      { toFun := fun x ↦ ⟨⟨x.1, hZ_top ▸ trivial⟩, x.2⟩, invFun := fun y ↦ ⟨y.1.1, y.2⟩,
+      { toFun := fun x ↦ ⟨⟨x.val, hZ_top ▸ trivial⟩, x.property⟩, invFun :=
+          fun y ↦ ⟨y.val.val, y.property⟩,
         map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl,
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl, norm_map' := fun _ ↦ rfl }
     exact ⟨F, T₀.toContinuousLinearEquiv, fun x ↦ by simp [T₀.norm_map x]⟩
@@ -321,19 +329,20 @@ private lemma exists_continuousLinearEquiv_cofg_aux (d : ℕ) :
     have hW_inf : ¬ FiniteDimensional 𝕜 W := fun _ ↦ hX_inf (Module.Finite.of_submodule_quotient W)
     let Z' : Submodule 𝕜 W := Z.comap W.subtype
     let qWZ : W →ₗ[𝕜] H' :=
-      (Z.mkQ.comp W.subtype).codRestrict H' fun w ↦ by rw [← hW_map]; exact ⟨w.1, w.2, rfl⟩
+      (Z.mkQ.comp W.subtype).codRestrict H' fun w ↦ by rw [← hW_map]; exact ⟨w.val, w.property, rfl⟩
     have hqWZ_ker : LinearMap.ker qWZ = Z' := by ext w; simp [qWZ, Z']
     have hqWZ_surj : Function.Surjective qWZ := fun y ↦ by
-      have hy : (y : X ⧸ Z) ∈ W.map Z.mkQ := hW_map.symm ▸ y.2
+      have hy : (y : X ⧸ Z) ∈ W.map Z.mkQ := hW_map.symm ▸ y.property
       obtain ⟨w, hwW, hwq⟩ := hy; exact ⟨⟨w, hwW⟩, Subtype.ext hwq⟩
     have hWZ'_equiv : (W ⧸ Z') ≃ₗ[𝕜] H' :=
       (Submodule.quotEquivOfEq _ _ hqWZ_ker.symm).trans
         (LinearMap.quotKerEquivOfSurjective qWZ hqWZ_surj)
     have hF₁_fin : FiniteDimensional 𝕜 F₁ := T₁.toLinearEquiv.finiteDimensional
-    obtain ⟨F₂, T₂, hT₂⟩ := ih hW_inf (hZc.preimage continuous_subtype_val)
+    obtain ⟨F₂, T₂, hT₂⟩ := ih hW_inf (hZc.preimage continuous_subtypeVal)
       (Module.Finite.equiv hWZ'_equiv.symm) (hWZ'_equiv.finrank_eq.trans hH'_fin) F₁
     let eZ : Z' ≃ₗᵢ[𝕜] Z :=
-      { toFun := fun z ↦ ⟨z.1.1, z.2⟩, invFun := fun z ↦ ⟨⟨z.1, hZW z.2⟩, z.2⟩,
+      { toFun := fun z ↦ ⟨z.val.val, z.property⟩, invFun :=
+          fun z ↦ ⟨⟨z.val, hZW z.property⟩, z.property⟩,
         map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl,
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl, norm_map' := fun _ ↦ rfl }
     let eF := F₂.mapLinearIsometryEquiv eZ.toLinearIsometry
@@ -377,7 +386,7 @@ theorem not_exists_continuousLinearEquiv_cofg_bound_twentyfive :
       (LinearMap.quotKerEquivOfSurjective (fstAB : X →ₗ[ℝ] A) fun a ↦ ⟨(a, 0), rfl⟩)
   have hZcofg : Z.CoFG := Module.Finite.equiv qZ.symm
   let eE : A ≃ₗᵢ[ℝ] E :=
-    { toFun := fun a ↦ ⟨(a, 0), rfl⟩, invFun := fun x ↦ x.1.1,
+    { toFun := fun a ↦ ⟨(a, 0), rfl⟩, invFun := fun x ↦ x.val.1,
       map_add' := fun _ _ ↦ Subtype.ext (Prod.ext rfl (add_zero (0 : B)).symm),
       map_smul' := fun c _ ↦ Subtype.ext (Prod.ext rfl (smul_zero c).symm),
       left_inv := fun _ ↦ rfl,
@@ -393,7 +402,7 @@ theorem not_exists_continuousLinearEquiv_cofg_bound_twentyfive :
   refine ⟨X, inferInstance, inferInstance, hX_inf, Z, hZc, hZcofg, E, hE_fin, ?_⟩
   rintro ⟨F, T, hT⟩
   let eZ : Z ≃ₗᵢ[ℝ] B :=
-    { toFun := fun z ↦ z.1.2, invFun := fun b ↦ ⟨(0, b), rfl⟩,
+    { toFun := fun z ↦ z.val.2, invFun := fun b ↦ ⟨(0, b), rfl⟩,
       map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl,
       left_inv := fun ⟨⟨_, _⟩, ha⟩ ↦ Subtype.ext (Prod.ext ha.symm rfl),
       right_inv := fun _ ↦ rfl,
@@ -497,10 +506,10 @@ private lemma exists_mazur_fdd_seq
   have hδ : 0 < δ := div_pos hγ hγ1
   have hδ_inv : (1 - δ) * (1 + γ) = 1 := by dsimp [δ]; field_simp [hγ1.ne']; ring
   let StepData (n : ℕ) :=
-    { d : (Σ H : Fin n → Submodule 𝕜 Y, ∀ i : Fin n, F i.1 ≃L[𝕜] H i) × Submodule 𝕜 Y //
+    { d : (Σ H : Fin n → Submodule 𝕜 Y, ∀ i : Fin n, F i.val ≃L[𝕜] H i) × Submodule 𝕜 Y //
       (∀ i : Fin n, FiniteDimensional 𝕜 (d.1.1 i) ∧
-        ‖(d.1.2 i : F i.1 →L[𝕜] d.1.1 i)‖ ≤ 1 ∧
-        ‖((d.1.2 i).symm : d.1.1 i →L[𝕜] F i.1)‖ < C) ∧
+        ‖(d.1.2 i : F i.val →L[𝕜] d.1.1 i)‖ ≤ 1 ∧
+        ‖((d.1.2 i).symm : d.1.1 i →L[𝕜] F i.val)‖ < C) ∧
       IsClosed (d.2 : Set Y) ∧ d.2.CoFG ∧
       (∀ y ∈ ⨆ i : Fin n, d.1.1 i, ∀ z ∈ d.2, ‖y‖ ≤ (1 + γ) * ‖y + z‖) }
   have hinit : StepData 0 :=
@@ -510,8 +519,8 @@ private lemma exists_mazur_fdd_seq
           Submodule.mem_bot] at hy
         rw [hy, norm_zero]; positivity⟩
   have hnext : ∀ n (s : StepData n), ∃ s' : StepData (n + 1),
-      (∀ i : Fin n, s'.1.1.1 i.castSucc = s.1.1.1 i) ∧
-      s'.1.1.1 (Fin.last n) ≤ s.1.2 ∧ s'.1.2 ≤ s.1.2 := by
+      (∀ i : Fin n, s'.val.1.1 i.castSucc = s.val.1.1 i) ∧
+      s'.val.1.1 (Fin.last n) ≤ s.val.2 ∧ s'.val.2 ≤ s.val.2 := by
     intro n ⟨⟨⟨Hn, en⟩, Zcur⟩, hHn, hZc, hZcofg, _⟩
     obtain ⟨H', T', hT'⟩ := hXY Zcur hZc hZcofg (F n) (hF n)
     let Hnew : Submodule 𝕜 Y := H'.map Zcur.subtype
@@ -530,7 +539,7 @@ private lemma exists_mazur_fdd_seq
       submoduleLIEOfEq (by simp [H'seq] : Hnew = H'seq (Fin.last n))
     let isoCast (j : Fin n) : Hn j ≃ₗᵢ[𝕜] H'seq j.castSucc :=
       submoduleLIEOfEq (by simp [H'seq] : Hn j = H'seq j.castSucc)
-    let e'seq : ∀ i : Fin (n + 1), F i.1 ≃L[𝕜] H'seq i := Fin.lastCases
+    let e'seq : ∀ i : Fin (n + 1), F i.val ≃L[𝕜] H'seq i := Fin.lastCases
       (unew.trans isoLast.toContinuousLinearEquiv)
       (fun j ↦ (en j).trans (isoCast j).toContinuousLinearEquiv)
     have hH'seq_fin : ∀ i : Fin (n + 1), FiniteDimensional 𝕜 (H'seq i) :=
@@ -557,25 +566,26 @@ private lemma exists_mazur_fdd_seq
         by simpa [e'seq, hn_cast.2] using (hHn j).2.2⟩
   let seq : ∀ n : ℕ, StepData n := fun n ↦
     Nat.recOn n hinit fun k prev ↦ Classical.choose (hnext k prev)
-  have hseq_ext : ∀ n (i : Fin n), (seq (n + 1)).1.1.1 i.castSucc = (seq n).1.1.1 i :=
+  have hseq_ext : ∀ n (i : Fin n), (seq (n + 1)).val.1.1 i.castSucc = (seq n).val.1.1 i :=
     fun n i ↦ (Classical.choose_spec (hnext n (seq n))).1 i
-  let H : ℕ → Submodule 𝕜 Y := fun j ↦ (seq (j + 1)).1.1.1 (Fin.last j)
-  let e : ∀ j : ℕ, F j ≃L[𝕜] H j := fun j ↦ (seq (j + 1)).1.1.2 (Fin.last j)
-  let Ztail : ℕ → Submodule 𝕜 Y := fun j ↦ (seq j).1.2
-  have hH_agree : ∀ n (i : Fin n), (seq n).1.1.1 i = H i.1 := fun n ↦ by
+  let H : ℕ → Submodule 𝕜 Y := fun j ↦ (seq (j + 1)).val.1.1 (Fin.last j)
+  let e : ∀ j : ℕ, F j ≃L[𝕜] H j := fun j ↦ (seq (j + 1)).val.1.2 (Fin.last j)
+  let Ztail : ℕ → Submodule 𝕜 Y := fun j ↦ (seq j).val.2
+  have hH_agree : ∀ n (i : Fin n), (seq n).val.1.1 i = H i.val := fun n ↦ by
     induction n with
     | zero => exact fun i ↦ i.elim0
     | succ n ih => exact fun i ↦ Fin.lastCases rfl (fun j ↦ by rw [hseq_ext n j, ih j]; rfl) i
-  have hSiSup_eq : ∀ j : ℕ, (⨆ i ≤ j, H i) = ⨆ i : Fin (j + 1), (seq (j + 1)).1.1.1 i := by
+  have hSiSup_eq : ∀ j : ℕ, (⨆ i ≤ j, H i) = ⨆ i : Fin (j + 1), (seq (j + 1)).val.1.1 i := by
     intro j; refine le_antisymm (iSup₂_le fun i hi ↦ ?_) (iSup_le fun i ↦ ?_)
     · rw [← hH_agree (j + 1) ⟨i, Nat.lt_succ_of_le hi⟩]
-      exact le_iSup (fun k : Fin (j + 1) ↦ (seq (j + 1)).1.1.1 k) ⟨i, Nat.lt_succ_of_le hi⟩
-    · rw [hH_agree (j + 1) i]; exact le_iSup₂ (f := fun k _ ↦ H k) i.1 (Nat.le_of_lt_succ i.2)
-  refine ⟨H, e, Ztail, fun j ↦ ((seq (j + 1)).2.1 (Fin.last j)).1,
-    fun j ↦ ((seq (j + 1)).2.1 (Fin.last j)).2, fun j ↦ ⟨(seq j).2.2.1, (seq j).2.2.2.1,
+      exact le_iSup (fun k : Fin (j + 1) ↦ (seq (j + 1)).val.1.1 k) ⟨i, Nat.lt_succ_of_le hi⟩
+    · rw [hH_agree (j + 1) i]; exact le_iSup₂ (f := fun k _ ↦ H k) i.val (Nat.le_of_lt_succ i.isLt)
+  refine ⟨H, e, Ztail, fun j ↦ ((seq (j + 1)).property.1 (Fin.last j)).1,
+    fun j ↦ ((seq (j +
+        1)).property.1 (Fin.last j)).2, fun j ↦ ⟨(seq j).property.2.1, (seq j).property.2.2.1,
       (Classical.choose_spec (hnext j (seq j))).2.1,
       (Classical.choose_spec (hnext j (seq j))).2.2, fun y hy z hz ↦ ?_⟩⟩
-  rw [hSiSup_eq j] at hy; exact (seq (j + 1)).2.2.2.2 y hy z hz
+  rw [hSiSup_eq j] at hy; exact (seq (j + 1)).property.2.2.2 y hy z hz
 
 /-- **Mazur FDD extraction**: if `X` is `C`-finitely crudely representable in every closed `CoFG`
 subspace of a Banach space `Y`, then for every `γ > 0` and sequence `(F j)` of finite-dimensional
@@ -654,15 +664,16 @@ theorem exists_mazur_fdd_of_isFinitelyCrudelyRepresentableInCof [CompleteSpace Y
       have hsum : (⟨x, hxU⟩ : U) = ⟨y, hS_le_U j hy⟩ + ⟨z, hT_le_U j hz⟩ := Subtype.ext hyz.symm
       rw [hsum]; exact Submodule.add_mem_sup hy hz
   let eUZ : U ≃ₗ[𝕜] U' :=
-    { toFun := fun u ↦ ⟨⟨u.1, hUZ u.2⟩, u.2⟩, invFun := fun u ↦ ⟨u.1.1, u.2⟩,
+    { toFun := fun u ↦ ⟨⟨u.val, hUZ u.property⟩, u.property⟩, invFun :=
+        fun u ↦ ⟨u.val.val, u.property⟩,
       map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl,
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
   let p₀ : ∀ j : ℕ, U' →ₗ[𝕜] Z := fun j ↦
     { toFun := fun u ↦
         ⟨(((S j).comap U.subtype).projectionOnto ((TailSpan j).comap U.subtype) (hU_compl j)
-          (eUZ.symm u) : U).1,
+          (eUZ.symm u) : U).val,
           hUZ (((S j).comap U.subtype).projectionOnto ((TailSpan j).comap U.subtype) (hU_compl j)
-            (eUZ.symm u)).1.2⟩
+            (eUZ.symm u)).val.property⟩
       map_add' := fun _ _ ↦ Subtype.ext (by simp)
       map_smul' := fun _ _ ↦ Subtype.ext (by simp) }
   have hp₀_eq : ∀ j (y z : Y) (hy : y ∈ S j) (_ : z ∈ TailSpan j),
@@ -676,12 +687,12 @@ theorem exists_mazur_fdd_of_isFinitelyCrudelyRepresentableInCof [CompleteSpace Y
         Submodule.projectionOnto_apply_right (hU_compl j) ⟨z', hz⟩, add_zero]
     apply Subtype.ext
     change (((S j).comap U.subtype).projectionOnto ((TailSpan j).comap U.subtype) (hU_compl j)
-      (eUZ.symm ⟨⟨y + z, hUZ hmem⟩, hmem⟩) : U).1 = y
+      (eUZ.symm ⟨⟨y + z, hUZ hmem⟩, hmem⟩) : U).val = y
     rw [hsplit, hproj]
   have hp₀_bound : ∀ j (u : U'), ‖p₀ j u‖ ≤ (1 + γ) * ‖U'.subtype u‖ := fun j u ↦ by
-    have huU : (u : Y) ∈ S j ⊔ TailSpan j := (hST_sup j).symm ▸ u.2
+    have huU : (u : Y) ∈ S j ⊔ TailSpan j := (hST_sup j).symm ▸ u.property
     obtain ⟨y, hy, z, hz, hyz⟩ := Submodule.mem_sup.mp huU
-    have hmem : y + z ∈ U := hyz ▸ u.2
+    have hmem : y + z ∈ U := hyz ▸ u.property
     have hu_eq : u = ⟨⟨y + z, hUZ hmem⟩, hmem⟩ := Subtype.ext (Subtype.ext hyz.symm)
     rw [hu_eq, hp₀_eq j y z hy hz hmem]
     exact (hZtail_props j).2.2.2.2 y hy z (hTail_le_Ztail j hz)
@@ -699,23 +710,23 @@ theorem exists_mazur_fdd_of_isFinitelyCrudelyRepresentableInCof [CompleteSpace Y
     exact h1.trans h2
   have hP_ran : ∀ j (z : Z), ((P j z : Z) : Y) ∈ S j := fun j z ↦ by
     have hS_fin : FiniteDimensional 𝕜 (S j) := by
-      have hS_eq : S j = ⨆ i : Fin (j + 1), H i.1 := by
-        refine le_antisymm (iSup₂_le fun i hi ↦ le_iSup (fun k : Fin (j + 1) ↦ H k.1)
-          ⟨i, Nat.lt_succ_of_le hi⟩) (iSup_le fun k ↦ le_iSup₂ (f := fun i _ ↦ H i) k.1
-          (Nat.le_of_lt_succ k.2))
-      rw [hS_eq]; exact finiteDimensional_iSup_fin fun i ↦ hH_fin i.1
+      have hS_eq : S j = ⨆ i : Fin (j + 1), H i.val := by
+        refine le_antisymm (iSup₂_le fun i hi ↦ le_iSup (fun k : Fin (j + 1) ↦ H k.val)
+          ⟨i, Nat.lt_succ_of_le hi⟩) (iSup_le fun k ↦ le_iSup₂ (f := fun i _ ↦ H i) k.val
+          (Nat.le_of_lt_succ k.isLt))
+      rw [hS_eq]; exact finiteDimensional_iSup_fin fun i ↦ hH_fin i.val
     refine isClosed_property hU'_dense
       ((S j).isClosed_of_finiteDimensional.preimage (Z.subtypeL.comp (P j)).continuous)
       (fun u ↦ ?_) z
     change ((P j (U'.subtype u) : Z) : Y) ∈ S j; rw [hP_on_U' j u]
     exact (((S j).comap U.subtype).projectionOnto ((TailSpan j).comap U.subtype) (hU_compl j)
-      (eUZ.symm u)).2
+      (eUZ.symm u)).property
   have hP_comp : ∀ j k : ℕ, P j ∘L P k = P (min j k) := fun j k ↦ by
     refine ContinuousLinearMap.ext fun z ↦ isClosed_property hU'_dense
       (isClosed_eq ((P j).comp (P k)).continuous (P (min j k)).continuous) (fun u ↦ ?_) z
-    have huU : (u : Y) ∈ S k ⊔ TailSpan k := (hST_sup k).symm ▸ u.2
+    have huU : (u : Y) ∈ S k ⊔ TailSpan k := (hST_sup k).symm ▸ u.property
     obtain ⟨y, hy, w, hw, hyw⟩ := Submodule.mem_sup.mp huU
-    have hmem : y + w ∈ U := hyw ▸ u.2
+    have hmem : y + w ∈ U := hyw ▸ u.property
     have hu_eq : U'.subtype u = ⟨y + w, hUZ hmem⟩ := Subtype.ext hyw.symm
     change P j (P k (U'.subtype u)) = P (min j k) (U'.subtype u)
     rw [hu_eq]
@@ -751,9 +762,9 @@ theorem exists_mazur_fdd_of_isFinitelyCrudelyRepresentableInCof [CompleteSpace Y
       ((TailSpan j).isClosed_topologicalClosure.preimage
         (Z.subtypeL.comp (ContinuousLinearMap.id 𝕜 Z - P j)).continuous)
       (fun u ↦ ?_) z
-    have huU : (u : Y) ∈ S j ⊔ TailSpan j := (hST_sup j).symm ▸ u.2
+    have huU : (u : Y) ∈ S j ⊔ TailSpan j := (hST_sup j).symm ▸ u.property
     obtain ⟨y, hy, w, hw, hyw⟩ := Submodule.mem_sup.mp huU
-    have hmem : y + w ∈ U := hyw ▸ u.2
+    have hmem : y + w ∈ U := hyw ▸ u.property
     have hu_eq : U'.subtype u = ⟨y + w, hUZ hmem⟩ := Subtype.ext hyw.symm
     change ((U'.subtype u - P j (U'.subtype u) : Z) : Y) ∈ (TailSpan j).topologicalClosure
     rw [hu_eq, show (⟨y + w, hUZ hmem⟩ : Z) = U'.subtype ⟨⟨y + w, hUZ hmem⟩, hmem⟩ from rfl,
@@ -779,10 +790,10 @@ theorem exists_mazur_fdd_of_isFinitelyCrudelyRepresentableInCof [CompleteSpace Y
       have hU_eq : U = ⨆ j, S j := le_antisymm
         (iSup_le fun i ↦ le_iSup_of_le i (le_iSup₂ (f := fun m _ ↦ H m) i le_rfl))
         (iSup_le fun j ↦ hS_le_U j)
-      have hu_sup : (u : Y) ∈ ⨆ j, S j := hU_eq ▸ u.2
+      have hu_sup : (u : Y) ∈ ⨆ j, S j := hU_eq ▸ u.property
       obtain ⟨j₀, hj₀⟩ := (Submodule.mem_iSup_of_directed S hmono.directed_le).mp hu_sup
       exact tendsto_atTop_of_eventually_const (i₀ := j₀) fun j hj ↦
-        hP_fix j (U'.subtype u) (hmono hj hj₀) (U'.subtype u).2
+        hP_fix j (U'.subtype u) (hmono hj hj₀) (U'.subtype u).property
     intro z; rw [Metric.tendsto_atTop]; intro ε hε
     obtain ⟨u, hu⟩ := Metric.denseRange_iff.mp hU'_dense z (ε / (2 * (2 + γ))) (by positivity)
     obtain ⟨J, hJ⟩ := Metric.tendsto_atTop.mp (hP_U' u) (ε / 2) (half_pos hε)

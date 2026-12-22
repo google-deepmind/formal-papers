@@ -281,8 +281,9 @@ theorem realize_toDelta0WithSet {M S A' : ZFSet.{u}} {A : Set ZFSet.{u}}
       rw [hcomp] at h1
       exact (ih (xs := Fin.snoc (α := fun _ ↦ ZFSet.{u}) xs z) hsnocS).mp h1
     · intro h z hzb
-      have hzS : z.1 ∈ S := hS.mem_trans hzb (hxs b)
-      have hsnocS : ∀ i : Fin (n + 1), Fin.snoc (α := fun _ ↦ ZFSet.{u}) xs z.1 i ∈ S := fun i ↦ by
+      have hzS : z.val ∈ S := hS.mem_trans hzb (hxs b)
+      have hsnocS : ∀ i : Fin (n + 1), Fin.snoc (α := fun _ ↦ ZFSet.{u}) xs z.val i ∈ S :=
+          fun i ↦ by
         cases i using Fin.lastCases with
         | last => simpa using hzS
         | cast j => simpa using hxs j
@@ -291,7 +292,7 @@ theorem realize_toDelta0WithSet {M S A' : ZFSet.{u}} {A : Set ZFSet.{u}}
             Fin.lastCases (Fin.last n).castSucc
               (Fin.lastCases (Fin.last (n + 1)) (fun i : Fin n ↦ i.castSucc.castSucc)) =
           Fin.snoc (fun i : Fin (n + 1) ↦
-            (⟨Fin.snoc (α := fun _ ↦ ZFSet.{u}) xs z.1 i, hSM (hsnocS i)⟩ :
+            (⟨Fin.snoc (α := fun _ ↦ ZFSet.{u}) xs z.val i, hSM (hsnocS i)⟩ :
               (M : ZFClass.{u}))) ⟨A', hA'M⟩ := by
         funext idx
         cases idx using Fin.lastCases with
@@ -301,7 +302,7 @@ theorem realize_toDelta0WithSet {M S A' : ZFSet.{u}} {A : Set ZFSet.{u}}
           | last => simp
           | cast i => simp
       rw [hcomp]
-      exact (ih (xs := Fin.snoc (α := fun _ ↦ ZFSet.{u}) xs z.1) hsnocS).mpr (h z.1 hzb)
+      exact (ih (xs := Fin.snoc (α := fun _ ↦ ZFSet.{u}) xs z.val) hsnocS).mpr (h z.val hzb)
 
 /-- Extract the bound-variable index from a `Language.set.Term (Empty ⊕ Fin n)`. -/
 def termVarIndex {n : ℕ} : Language.set.Term (Empty ⊕ Fin n) → Fin n
@@ -365,7 +366,7 @@ theorem eval_ofIsDelta0_zfset (A : Set ZFSet.{u})
 theorem eval_ofIsDelta0 {M : ZFSet.{u}} (hM : M.IsTransitive) (A : Set ZFSet.{u})
     {n : ℕ} {φ : Language.set.BoundedFormula Empty n} (hφ : φ.IsDelta0)
     (xs : Fin n → (M : ZFClass.{u})) :
-    (ofIsDelta0.{u} hφ).Eval A (fun i ↦ (xs i).1) ↔ φ.Realize Empty.elim xs := by
+    (ofIsDelta0.{u} hφ).Eval A (fun i ↦ (xs i).val) ↔ φ.Realize Empty.elim xs := by
   rw [eval_ofIsDelta0_zfset A hφ]
   have htr : ZFClass.IsTransitiveClass (M : ZFClass.{u}) :=
     ZFClass.isTransitiveClass_coe_iff.mpr hM
@@ -378,11 +379,11 @@ theorem eval_ofIsDelta0 {M : ZFSet.{u}} (hM : M.IsTransitive) (A : Set ZFSet.{u}
 /-- Prefix-free list encoding of `Delta0A n` into `List ℕ` for countability and Gödel coding. -/
 def encodeList : {n : ℕ} → Delta0A n → List ℕ
   | _, .falsum => [0]
-  | _, .eq i j => [1, i.1, j.1]
-  | _, .mem i j => [2, i.1, j.1]
-  | _, .pred i => [3, i.1]
+  | _, .eq i j => [1, i.val, j.val]
+  | _, .mem i j => [2, i.val, j.val]
+  | _, .pred i => [3, i.val]
   | _, .imp φ₁ φ₂ => 4 :: encodeList φ₁ ++ encodeList φ₂
-  | _, .bdAll b ψ => 5 :: b.1 :: encodeList ψ
+  | _, .bdAll b ψ => 5 :: b.val :: encodeList ψ
 
 private lemma encodeList_injective_aux :
     ∀ {n : ℕ} (φ₁ φ₂ : Delta0A n) (t₁ t₂ : List ℕ),
@@ -921,7 +922,7 @@ theorem unifDelta0A_exists_unique {ρ : Ordinal.{u}} {A : Set ZFSet.{u}} (hρ : 
   have hrc := isRudClosedSet_jensen_of_pos hρ
   obtain ⟨y₀, hy₀, z₀, hz₀, hφ₀⟩ := hex
   let P : sStage (Ordinal.omega0 * ρ) → Prop := fun w ↦
-    ∃ y ∈ jensen ρ, ∃ z ∈ jensen ρ, w.1 = pair y z ∧ φ.Eval A (Fin.snoc (Fin.snoc xs y) z)
+    ∃ y ∈ jensen ρ, ∃ z ∈ jensen ρ, w.val = pair y z ∧ φ.Eval A (Fin.snoc (Fin.snoc xs y) z)
   have hw₀J : pair y₀ z₀ ∈ sStage (Ordinal.omega0 * ρ) := by
     rw [sStage_omega0_mul]
     exact hrc.pair_mem hy₀ hz₀
@@ -931,19 +932,19 @@ theorem unifDelta0A_exists_unique {ρ : Ordinal.{u}} {A : Set ZFSet.{u}} (hρ : 
   let wMin : sStage (Ordinal.omega0 * ρ) := hwo.wf.min {w | P w} hne
   have hwMinP : P wMin := hwo.wf.min_mem {w | P w} hne
   obtain ⟨y, hyJ, z, hzJ, hwMin_eq, hφy⟩ := hwMinP
-  have hwMinJ : wMin.1 ∈ jensen ρ := sStage_omega0_mul ρ ▸ wMin.2
+  have hwMinJ : wMin.val ∈ jensen ρ := sStage_omega0_mul ρ ▸ wMin.property
   obtain ⟨o, ho, hwMinS⟩ := exists_sStage_of_mem_jensen hρ hwMinJ
   have hoJ : o.toZFSet ∈ jensen ρ := toZFSet_mem_jensen_iff.mpr ho
   have hFJ : sOrdSeq o ∈ jensen ρ := sOrdSeq_mem_jensen ho
   obtain ⟨hSJ, hRJ⟩ := sStage_sOrder_mem_jensen ho
-  let u : ZFSet.{u} := insert z (insert wMin.1 (insert o.toZFSet
+  let u : ZFSet.{u} := insert z (insert wMin.val (insert o.toZFSet
     (insert (sOrdSeq o) (insert (sStage o) {sOrder o}))))
   have huJ : u ∈ jensen ρ :=
     hrc.insert_mem hzJ (hrc.insert_mem hwMinJ (hrc.insert_mem hoJ
       (hrc.insert_mem hFJ (hrc.insert_mem hSJ (hrc.singleton_mem hRJ)))))
   have hu_eval : (unifDelta0A.{u} φ).Eval A (Fin.snoc (Fin.snoc xs y) u) :=
     (eval_unifDelta0A_iff φ A xs y u).mpr
-      ⟨z, by simp [u], wMin.1, by simp [u], o.toZFSet, by simp [u], sOrdSeq o, by simp [u],
+      ⟨z, by simp [u], wMin.val, by simp [u], o.toZFSet, by simp [u], sOrdSeq o, by simp [u],
         sStage o, by simp [u], sOrder o, by simp [u], ⟨o, rfl, rfl, rfl, rfl⟩, hwMin_eq, hwMinS,
         hφy, fun w' hw'S hlt y' hy'S z' hz'S hw'eq hφ' ↦ by
           have hw'J : w' ∈ sStage (Ordinal.omega0 * ρ) := sStage_subset_of_le ho.le hw'S

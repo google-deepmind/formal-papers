@@ -4,6 +4,7 @@ public import PaperLib.Analysis.NonlinearParabolicRegularity.HeatMaximalMixedLp.
 
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Lp.Duality
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
@@ -20,6 +21,11 @@ testing against explicit bounded compactly supported dual profiles.
 
 * `PDE.exists_mixedLp_hessOp_le`: uniform-in-`λ` mixed-norm `L^m_t L^r_x` bound for the heat
   resolvent spatial Hessian across the full range `1 < r < ∞`, `1 < m < ∞`.
+
+## References
+
+* Mohamed Ali Hamza, Hatem Zaag, *The Blow-Up Rate for a Non-Scaling Invariant Semilinear Heat
+  Equation*, arXiv:2102.00768 (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -69,9 +75,9 @@ private lemma exists_holderConjugate_upper_range {r m : ℝ≥0∞}
   have hconj_nr : nr.HolderConjugate nr' := NNReal.holderConjugate_coe_iff.1 hconj_r_real
   have hconj_nm : nm.HolderConjugate nm' := NNReal.holderConjugate_coe_iff.1 hconj_m_real
   have hnr_eq : (nr : ℝ≥0∞) = r := by
-    rw [show nr = r.toNNReal from Subtype.ext rfl, ENNReal.coe_toNNReal hrt.ne]
+    rw [show nr = r.toNNReal from NNReal.eq rfl, ENNReal.coe_toNNReal hrt.ne]
   have hnm_eq : (nm : ℝ≥0∞) = m := by
-    rw [show nm = m.toNNReal from Subtype.ext rfl, ENNReal.coe_toNNReal hmt.ne]
+    rw [show nm = m.toNNReal from NNReal.eq rfl, ENNReal.coe_toNNReal hmt.ne]
   refine ⟨(nr' : ℝ≥0∞), (nm' : ℝ≥0∞), ?_, ?_, ENNReal.coe_lt_top, ?_, ?_⟩
   · exact_mod_cast hmm'1
   · exact_mod_cast hmm'_lt_rr'
@@ -141,19 +147,19 @@ private lemma fourier_timeReflectLpST (N : ℕ) (f : Lp ℂ 2 (volume : Measure 
     have hL1 : Integrable (fun z : ST N => φ (timeReflectST N z)) (volume : Measure (ST N)) :=
       hJ_mp.integrable_comp_of_integrable φ.integrable
     have hL2 : MemLp (fun z : ST N => φ (timeReflectST N z)) 2 (volume : Measure (ST N)) :=
-      (φ.memLp 2).comp_measurePreserving hJ_mp
+      (φ.memLp 2 (by norm_num)).comp_measurePreserving hJ_mp
     have hclass : timeReflectLpST N (φ.toLp 2) = hL2.toLp (fun z => φ (timeReflectST N z)) := by
       apply Lp.ext
       filter_upwards [coeFn_timeReflectLpST N (φ.toLp 2),
-        hJ_mp.quasiMeasurePreserving.ae_eq_comp (φ.coeFn_toLp 2 volume), hL2.coeFn_toLp]
-        with z h1 h2 h3
+        hJ_mp.quasiMeasurePreserving.ae_eq_comp (φ.coeFn_toLp (p := 2) (by norm_num) volume),
+        hL2.coeFn_toLp] with z h1 h2 h3
       exact h1.trans (h2.trans h3.symm)
     change 𝓕 (timeReflectLpST N (φ.toLp 2)) = timeReflectLpST N (𝓕 (φ.toLp 2))
     rw [hclass, SchwartzMap.toLp_fourier_eq]
     apply Lp.ext
     filter_upwards [hL1.coeFn_fourier_toLp hL2,
       coeFn_timeReflectLpST N ((𝓕 φ).toLp 2 volume),
-      hJ_mp.quasiMeasurePreserving.ae_eq_comp ((𝓕 φ).coeFn_toLp 2 volume)]
+      hJ_mp.quasiMeasurePreserving.ae_eq_comp ((𝓕 φ).coeFn_toLp (p := 2) (by norm_num) volume)]
       with ξ h1 h2 h3
     simp only [Function.comp_apply] at h3
     rw [h1, h2, h3, SchwartzMap.fourier_coe, Real.fourier_eq, Real.fourier_eq]
@@ -291,21 +297,6 @@ private lemma integral_hessOp_mul_eq {N : ℕ} {lam : ℝ} (hlam : 0 < lam)
     hmp_of.integral_comp hme_of
       (fun z : Euc N × ℝ => f z * S' (hgr'.toLp (g ∘ timeRev N)) (timeRev N z))] at hadj_real
 
-/-- Power inequality `(liminf b_n)^α ≤ liminf (b_n^α)` in `ℝ≥0∞` for `0 < α`. -/
-private lemma rpow_liminf_le_liminf_rpow {b : ℕ → ℝ≥0∞} {α : ℝ} (hα : 0 < α) :
-    (liminf b atTop) ^ α ≤ liminf (fun n => b n ^ α) atTop := by
-  refine le_of_forall_lt fun y hy => ?_
-  have hy_inv : y ^ (1 / α) < liminf b atTop := by
-    have h1 := ENNReal.rpow_lt_rpow hy (one_div_pos.2 hα)
-    rwa [← ENNReal.rpow_mul, mul_one_div_cancel hα.ne', ENNReal.rpow_one] at h1
-  obtain ⟨z, hyz, hz_lt⟩ := exists_between hy_inv
-  have hy_lt_zα : y < z ^ α := by
-    have h1 := ENNReal.rpow_lt_rpow hyz hα
-    rwa [← ENNReal.rpow_mul, one_div_mul_cancel hα.ne', ENNReal.rpow_one] at h1
-  refine hy_lt_zα.trans_le (le_liminf_of_le (by isBoundedDefault) ?_)
-  filter_upwards [eventually_lt_of_lt_liminf hz_lt] with n hn
-  exact ENNReal.rpow_le_rpow hn.le hα.le
-
 /-- Fatou's lemma for `eMixedLpNorm` (`0 < r < ⊤`, `0 < m < ⊤`) along an a.e.-convergent sequence
 on `ℝ^N × ℝ`. -/
 private lemma eMixedLpNorm_le_of_ae_tendsto {N : ℕ} {r m : ℝ≥0∞}
@@ -345,14 +336,14 @@ private lemma eMixedLpNorm_le_of_ae_tendsto {N : ℕ} {r m : ℝ≥0∞}
       (lintegral_mono_ae hpt).trans
         (lintegral_liminf_le' fun n => (hfnt n).aemeasurable.eNorm.pow_const _)
     exact (ENNReal.rpow_le_rpow hfatou (one_div_nonneg.2 hr_pos.le)).trans
-      (rpow_liminf_le_liminf_rpow (one_div_pos.2 hr_pos))
+      (ENNReal.liminf_rpow _ (one_div_nonneg.2 hr_pos.le)).le
   rw [eMixedLpNorm_def, eLpNorm_eq_lintegral_rpow_eNorm_toReal hm0 hmt hf_meas.eLpNorm_prod_left]
   have houter_le : ∀ᵐ t : ℝ,
       ‖eLpNorm (fun x : Euc N => f (x, t)) r volume‖ₑ ^ m.toReal ≤
         liminf (fun n => (eLpNorm (fun x : Euc N => fn n (x, t)) r volume) ^ m.toReal) atTop := by
     filter_upwards [hslice_le] with t ht
     rw [eNorm_eq_self]
-    exact (ENNReal.rpow_le_rpow ht hm_pos.le).trans (rpow_liminf_le_liminf_rpow hm_pos)
+    exact (ENNReal.rpow_le_rpow ht hm_pos.le).trans (ENNReal.liminf_rpow _ hm_pos.le).le
   have hfatou_t : ∫⁻ t : ℝ, ‖eLpNorm (fun x : Euc N => f (x, t)) r volume‖ₑ ^ m.toReal ≤
       liminf (fun n => ∫⁻ t : ℝ, (eLpNorm (fun x : Euc N => fn n (x, t)) r volume) ^ m.toReal)
         atTop :=
@@ -500,8 +491,22 @@ private lemma memLp_of_bounded_cpt {N : ℕ} {g : Euc N × ℝ → ℝ} (k : ℕ
     (hg_bound : ∀ z, |g z| ≤ M)
     (hg_supp : ∀ z, ‖z.1‖ > (k : ℝ) ∨ |z.2| > (k : ℝ) → g z = 0) (q : ℝ≥0∞) :
     MemLp g q (volume : Measure (Euc N × ℝ)) := by
-  rw [Measure.volume_eq_prod, ← memMixedLp_same_iff]
-  exact memMixedLp_of_bounded_cpt k M hg_meas hg_bound hg_supp q q
+  rcases eq_or_ne q 0 with rfl | hq
+  · rw [Measure.volume_eq_prod, memLp_zero_iff]
+    refine ⟨hg_meas, ?_⟩
+    have hsub : Function.support (fun z : Euc N × ℝ => ‖g z‖ₑ) ⊆
+        closedBall (0 : Euc N) k ×ˢ Icc (-(k : ℝ)) k := fun z hz => by
+      by_contra hnot
+      have hout : ‖z.1‖ > (k : ℝ) ∨ |z.2| > (k : ℝ) := by
+        by_contra h
+        push Not at h
+        exact hnot ⟨by simpa [mem_closedBall_zero_iff] using h.1, abs_le.1 h.2⟩
+      exact hz (by simp [hg_supp z hout])
+    refine (measure_mono hsub).trans_lt ?_
+    rw [Measure.prod_prod]
+    exact ENNReal.mul_lt_top measure_closedBall_lt_top (by simp [Real.volume_Icc])
+  · rw [Measure.volume_eq_prod, ← memMixedLp_same_iff hq]
+    exact memMixedLp_of_bounded_cpt k M hg_meas hg_bound hg_supp q q
 
 private lemma memLp_two_st_of_bounded_cpt {N : ℕ} {g : Euc N × ℝ → ℝ} (k : ℕ) (M : ℝ)
     (hg_meas : AEStronglyMeasurable g ((volume : Measure (Euc N)).prod (volume : Measure ℝ)))
@@ -517,7 +522,7 @@ private lemma memLp_two_st_of_bounded_cpt {N : ℕ} {g : Euc N × ℝ → ℝ} (
       eLpNorm (fun z : ST N => g (WithLp.ofLp z)) 2 volume :=
     eLpNorm_congr_norm_ae hmeas_c hg2_real.aestronglyMeasurable
       (ae_of_all _ fun z => Complex.norm_real _)
-  exact heq.trans_lt hg2_real
+  exact (memLp_iff_eLpNorm_of_ne_zero (by norm_num)).2 (heq.trans_lt hg2_real.eLpNorm_lt_top)
 
 /-- Mixed-norm upper-range (`1 < r < m < ∞`) norming lemma by bounded compactly supported
 functions. -/
@@ -694,7 +699,7 @@ private lemma eMixedLpNorm_le_of_forall_bounded_cpt_pairing {N : ℕ} {r m r' m'
     rfl
   have hX_mm : X ^ mm = ∫⁻ t : ℝ, A_enn t ^ mm := by
     have h1 := eLpNorm_eq_lintegral_rpow_eNorm_toReal hm0 hmt.ne
-      (hu_meas.eLpNorm_prod_left (q := r))
+      (hu_meas.eLpNorm_prod_left (p := r))
     change X = _ at h1
     rw [h1, ← ENNReal.rpow_mul, one_div_mul_cancel (by positivity : mm ≠ 0), ENNReal.rpow_one]
     exact lintegral_congr fun t => by simp only [eNorm_eq_self]; rfl

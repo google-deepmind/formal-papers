@@ -55,6 +55,12 @@ unitary quantum control under standard Lean axioms:
   `QuantumInformation.unistochasticMatrix_pauliX_lipschitz`:
   unistochastic transition matrices, double stochasticity, $\ell_\infty$ contractivity, and
   transition Lipschitz bounds.
+
+## References
+
+* Chinonso Onah, Kristel Michielsen, *Exposing Finite-Depth, Finite-Shot Guarantees for
+  Constrained Quantum Optimization via Fejér Filtering*, arXiv:2603.01809 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

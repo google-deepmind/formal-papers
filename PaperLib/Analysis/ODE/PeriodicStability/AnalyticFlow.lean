@@ -24,6 +24,11 @@ real-analytic nonautonomous Picard flow theorem with explicit monodromy and para
 - `ODE.exists_analyticOnNhd_nonaut_picard_flow`: real-analytic nonautonomous Picard flow theorem
   via `HasStrictFDerivAt.analyticAt_jointImplicitFunctionOfProdDomain`, including Grönwall
   uniqueness and exact monodromy and parameter derivative formulas.
+
+## References
+
+* Ivan Polekhin, *Asymptotically Stable Non-Falling Solutions of the Kapitza-Whitney Pendulum*,
+  arXiv:2205.12057 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -76,7 +81,7 @@ private lemma continuous_iteratedFDeriv_snd_of_analyticOnNhd
     change (iteratedFDerivWithin ℝ n f U p).compContinuousLinearMap (fun _ ↦ ψ.contLinear) = _
     rw [hψ_lin, iteratedFDerivWithin_of_isOpen n hU hp]
     rfl
-  exact hcont_right.comp_continuous (continuous_subtype_val.prodMk g.continuous) hg
+  exact hcont_right.comp_continuous (continuous_subtypeVal.prodMk g.continuous) hg
 
 private lemma norm_inv_factorial_smul_iteratedFDeriv_le_of_hasFPowerSeriesOnBall
     {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -282,7 +287,7 @@ private lemma exists_uniform_geometric_snd_of_analyticOnNhd
   let V : Icc a b → Set (Icc a b) := fun x ↦
     {t : Icc a b | dist ((t : ℝ), g t) ((x : ℝ), g x) < r_x x}
   have hV_open : ∀ x : Icc a b, IsOpen (V x) := fun x ↦
-    isOpen_ball.preimage (continuous_subtype_val.prodMk g.continuous)
+    isOpen_ball.preimage (continuous_subtypeVal.prodMk g.continuous)
   have hV_cover : (univ : Set (Icc a b)) ⊆ ⋃ x : Icc a b, V x := fun t _ ↦
     mem_iUnion.mpr ⟨t, by simp [V, hr_x_pos t]⟩
   obtain ⟨S, hS⟩ := hcomp_univ.elim_finite_subcover V hV_open hV_cover
@@ -348,7 +353,7 @@ theorem analyticAt_mkD_comp_of_analyticOnNhd
             exact continuous_const.smul (continuous_eval.comp (hder.prodMk harg))⟩
         map_update_add' := fun v i x y ↦ by
           ext t
-          simp only [ContinuousMap.coe_mk, ContinuousMap.add_apply]
+          simp only [ContinuousMap.coe_mk, add_apply]
           have hupd : (fun j : Fin n ↦ Function.update v i (x + y) j t) =
               Function.update (fun j ↦ v j t) i (x t + y t) := by
             ext j; by_cases hj : j = i <;> simp [hj]
@@ -361,7 +366,7 @@ theorem analyticAt_mkD_comp_of_analyticOnNhd
           rw [hupd, hupd_x, hupd_y, ContinuousMultilinearMap.map_update_add, smul_add]
         map_update_smul' := fun v i c x ↦ by
           ext t
-          simp only [ContinuousMap.coe_mk, ContinuousMap.smul_apply]
+          simp only [ContinuousMap.coe_mk, smul_apply]
           have hupd : (fun j : Fin n ↦ Function.update v i (c • x) j t) =
               Function.update (fun j ↦ v j t) i (c • x t) := by
             ext j; by_cases hj : j = i <;> simp [hj]
@@ -405,9 +410,9 @@ theorem analyticAt_mkD_comp_of_analyticOnNhd
     calc B * ‖y‖ ≤ B * (1 / (2 * B)) := by gcongr
       _ = 1 / 2 := by field_simp [hB.ne']
   have hcont_gy : Continuous (fun t : Icc a b ↦ f ((t : ℝ), (g + y) t)) := by
-    refine hf.continuousOn.comp_continuous (continuous_subtype_val.prodMk (g + y).continuous)
+    refine hf.continuousOn.comp_continuous (continuous_subtypeVal.prodMk (g + y).continuous)
       fun t ↦ ?_
-    simpa [ContinuousMap.add_apply] using hmemU t (y t)
+    simpa [add_apply] using hmemU t (y t)
       ((ContinuousMap.norm_coe_le_norm y t).trans_lt hy_ρ)
   rw [ContinuousMap.mkD_of_continuous hcont_gy]
   have hy_nn : (‖y‖₊ : ℝ≥0∞) < (r₀ : ℝ≥0∞) := by
@@ -451,7 +456,7 @@ theorem analyticAt_mkD_comp_of_analyticOnNhd
       (∑ m ∈ Finset.range n, (m.factorial : ℝ)⁻¹ •
         iteratedFDeriv ℝ m (fun z ↦ f ((t : ℝ), z)) (g t) (fun _ ↦ y t)) -
       f ((t : ℝ), g t + y t) := by
-    simp only [ContinuousMap.coe_mk, ContinuousMap.add_apply]
+    simp only [ContinuousMap.coe_mk, add_apply]
     congr 1
     induction n with
     | zero => simp
@@ -502,7 +507,7 @@ theorem hasStrictFDerivAt_mkD_comp
     have hnear : ∀ᶠ h in 𝓝 g, ∀ s : Icc a b, ((s : ℝ), h s) ∈ U := by
       have hcomp : IsCompact (univ : Set (Icc a b)) := isCompact_univ
       have hcont : Continuous (fun p : C(Icc a b, E) × Icc a b ↦ ((p.2 : ℝ), p.1 p.2)) :=
-        (continuous_subtype_val.comp continuous_snd).prodMk
+        (continuous_subtypeVal.comp continuous_snd).prodMk
           (continuous_eval.comp (continuous_fst.prodMk continuous_snd))
       have hopen : IsOpen {p : C(Icc a b, E) × Icc a b | ((p.2 : ℝ), p.1 p.2) ∈ U} :=
         hU.preimage hcont
@@ -515,7 +520,7 @@ theorem hasStrictFDerivAt_mkD_comp
           ContinuousMap.mkD (fun s : Icc a b ↦ f ((s : ℝ), h s)) (0 : C(Icc a b, F))) := by
       filter_upwards [hnear] with h hh
       have hc : Continuous (fun s : Icc a b ↦ f ((s : ℝ), h s)) :=
-        hf.continuousOn.comp_continuous (continuous_subtype_val.prodMk h.continuous) hh
+        hf.continuousOn.comp_continuous (continuous_subtypeVal.prodMk h.continuous) hh
       simp only [Function.comp_apply, ContinuousMap.evalCLM_apply]
       rw [ContinuousMap.mkD_apply_of_continuous hc]
     have hf_t : HasFDerivAt (fun h : C(Icc a b, E) ↦ f ((t : ℝ), h t))
@@ -548,9 +553,9 @@ private lemma picardVolterraOp_apply {E : Type*} [NormedAddCommGroup E] [NormedS
   have hab : a ≤ b := ht₀.1.trans ht₀.2
   have hc : Continuous fun s : ℝ ↦ f (projIcc a b hab s) :=
     f.continuous.comp (continuous_projIcc (h := hab))
-  simp only [picardVolterraOp, FunLike.coe_sub, Pi.sub_apply, ContinuousMap.sub_apply,
-    ContinuousLinearMap.comp_apply, ContinuousLinearMap.const_apply_apply,
-    ContinuousMap.evalCLM_apply, ContinuousMap.intervalIntegralOperator_apply]
+  simp only [picardVolterraOp, sub_apply, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.const_apply_apply, ContinuousMap.evalCLM_apply,
+    ContinuousMap.intervalIntegralOperator_apply]
   rw [← intervalIntegral.integral_add_adjacent_intervals
     (hc.intervalIntegrable a t₀) (hc.intervalIntegrable t₀ t), add_sub_cancel_left]
 
@@ -567,7 +572,7 @@ private lemma isInvertible_sub_picardVolterraOp {E : Type*} [NormedAddCommGroup 
       L h t = h t - ∫ s in t₀..(t : ℝ), A (projIcc a b hab s) (h (projIcc a b hab s)) := by
     change (ContinuousLinearMap.id ℝ C(Icc a b, E) h -
       picardVolterraOp ht₀ (ContinuousMap.applyContinuousLinearMap A h)) t = _
-    simp only [ContinuousMap.sub_apply, ContinuousLinearMap.id_apply, picardVolterraOp_apply,
+    simp only [sub_apply, ContinuousLinearMap.id_apply, picardVolterraOp_apply,
       ContinuousMap.applyContinuousLinearMap_apply]
   have hinj : L.ker = ⊥ := by
     rw [LinearMap.ker_eq_bot']; intro h hh
@@ -592,8 +597,8 @@ private lemma isInvertible_sub_picardVolterraOp {E : Type*} [NormedAddCommGroup 
         exact ((A _).le_opNorm _).trans
           (mul_le_mul_of_nonneg_right (ContinuousMap.norm_coe_le_norm A _) (norm_nonneg _)))
     ext t
-    have ht0 := hgr t t.2; rw [gronwallBound_ε0_δ0] at ht0
-    simpa only [H, projIcc_of_mem hab t.2, ContinuousMap.zero_apply] using norm_le_zero_iff.mp ht0
+    have ht0 := hgr t t.property; rw [gronwallBound_ε0_δ0] at ht0
+    simpa only [H, projIcc_of_mem hab t.property, zero_apply] using norm_le_zero_iff.mp ht0
   have hsurj : L.range = ⊤ := by
     rw [LinearMap.range_eq_top]; intro g
     let M : ℝ → E →L[ℝ] E := fun s ↦ A (projIcc a b hab s)
@@ -606,7 +611,7 @@ private lemma isInvertible_sub_picardVolterraOp {E : Type*} [NormedAddCommGroup 
       simpa only [map_zero, zero_add] using
         TauCeti.hasDerivAt_linearPropagator_apply_add_integral hM_cont hf_cont t₀ (0 : E) s
     have hw_cont : Continuous w := continuous_iff_continuousAt.mpr fun s ↦ (hw_deriv s).continuousAt
-    refine ⟨⟨fun t ↦ w t + g t, (hw_cont.comp continuous_subtype_val).add g.continuous⟩, ?_⟩
+    refine ⟨⟨fun t ↦ w t + g t, (hw_cont.comp continuous_subtypeVal).add g.continuous⟩, ?_⟩
     ext t; rw [show (L.toLinearMap _) t = L _ t from rfl, hL_apply]
     have hw0 : w t₀ = 0 := by simp [w]
     have hderiv_eq : ∀ s : ℝ, HasDerivAt (fun r ↦ ∫ u in t₀..r,
@@ -628,7 +633,7 @@ private lemma isInvertible_sub_picardVolterraOp {E : Type*} [NormedAddCommGroup 
         (w (projIcc a b hab s) + g (projIcc a b hab s)) =
         ∫ s in t₀..(t : ℝ), M s (w s + g (projIcc a b hab s)) :=
       intervalIntegral.integral_congr fun s hs ↦ by
-        simp [M, projIcc_of_mem hab (uIcc_subset_Icc ht₀ t.2 hs)]
+        simp [M, projIcc_of_mem hab (uIcc_subset_Icc ht₀ t.property hs)]
     simpa only [ContinuousMap.coe_mk, hcongr, ← hw_eq t] using add_sub_cancel_left (w t) (g t)
   exact ⟨ContinuousLinearEquiv.ofBijective L hinj hsurj, rfl⟩
 
@@ -730,8 +735,7 @@ theorem exists_analyticOnNhd_nonaut_picard_flow
     rw [hfderiv_eq]
     ext v t
     simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.inr_apply,
-      FunLike.coe_sub, Pi.sub_apply, ContinuousLinearMap.coe_snd',
-      ContinuousLinearMap.id_apply, picardVolterraOp_apply, ContinuousMap.sub_apply,
+      ContinuousLinearMap.coe_snd', ContinuousLinearMap.id_apply, picardVolterraOp_apply, sub_apply,
       ContinuousMap.applyContinuousLinearMap_apply, A_E, hemb_apply]
     rfl
   have hinv : (fderiv ℝ R z₀ ∘L ContinuousLinearMap.inr ℝ P C(Icc a b, E)).IsInvertible := by
@@ -744,16 +748,16 @@ theorem exists_analyticOnNhd_nonaut_picard_flow
   have hR_z₀ : R z₀ = ContinuousMap.const (Icc a b) x₀ := by
     ext t
     have hcont_F : Continuous (fun s : Icc a b ↦ F ((s : ℝ), emb z₀ s)) :=
-      hF.continuousOn.comp_continuous (continuous_subtype_val.prodMk (emb z₀).continuous)
+      hF.continuousOn.comp_continuous (continuous_subtypeVal.prodMk (emb z₀).continuous)
         fun s ↦ by simpa [hemb_apply] using hγ₀_U s
     have hN_eq : N z₀ = ⟨fun s : Icc a b ↦ F ((s : ℝ), emb z₀ s), hcont_F⟩ :=
       ContinuousMap.mkD_of_continuous hcont_F
-    simp only [R, ContinuousMap.sub_apply, picardVolterraOp_apply, hN_eq, ContinuousMap.coe_mk,
+    simp only [R, sub_apply, picardVolterraOp_apply, hN_eq, ContinuousMap.coe_mk,
       hemb_apply, ContinuousMap.const_apply, z₀]
     have hcongr : ∫ s in t₀..(t : ℝ), F (projIcc a b hab s, p₀, γ₀ (projIcc a b hab s)) =
         ∫ s in t₀..(t : ℝ), F (s, p₀, γ₀ (projIcc a b hab s)) :=
       intervalIntegral.integral_congr fun s hs ↦ by
-        rw [projIcc_of_mem hab (uIcc_subset_Icc ht₀ t.2 hs)]
+        rw [projIcc_of_mem hab (uIcc_subset_Icc ht₀ t.property hs)]
     rw [hcongr]
     have ht := hγ₀_int t
     rw [ht]
@@ -781,7 +785,7 @@ theorem exists_analyticOnNhd_nonaut_picard_flow
     have htube : ∀ᶠ r in 𝓝 (p₀, γ₀), ∀ t : Icc a b, ((t : ℝ), r.1, r.2 t) ∈ U := by
       have hcont : Continuous (fun p : (P × C(Icc a b, E)) × Icc a b ↦
           ((p.2 : ℝ), p.1.1, p.1.2 p.2)) :=
-        (continuous_subtype_val.comp continuous_snd).prodMk
+        (continuous_subtypeVal.comp continuous_snd).prodMk
           ((continuous_fst.comp continuous_fst).prodMk
             (continuous_eval.comp ((continuous_snd.comp continuous_fst).prodMk continuous_snd)))
       have hopen : IsOpen {p : (P × C(Icc a b, E)) × Icc a b |
@@ -801,17 +805,17 @@ theorem exists_analyticOnNhd_nonaut_picard_flow
     intro q hq t
     have hRq := (hW_sub hq).2.1
     have hcont_F : Continuous (fun s : Icc a b ↦ F ((s : ℝ), emb (q.1, Φ q) s)) :=
-      hF.continuousOn.comp_continuous (continuous_subtype_val.prodMk (emb (q.1, Φ q)).continuous)
+      hF.continuousOn.comp_continuous (continuous_subtypeVal.prodMk (emb (q.1, Φ q)).continuous)
         fun s ↦ by simpa [hemb_apply] using hΦ_U q hq s
     have hN_eq : N (q.1, Φ q) = ⟨fun s : Icc a b ↦ F ((s : ℝ), emb (q.1, Φ q) s), hcont_F⟩ :=
       ContinuousMap.mkD_of_continuous hcont_F
     have hpt := congrArg (fun w : C(Icc a b, E) ↦ w t) hRq
-    simp only [R, ContinuousMap.sub_apply, picardVolterraOp_apply, hN_eq, ContinuousMap.coe_mk,
+    simp only [R, sub_apply, picardVolterraOp_apply, hN_eq, ContinuousMap.coe_mk,
       hemb_apply, ContinuousMap.const_apply] at hpt
     have hcongr : ∫ s in t₀..(t : ℝ), F (projIcc a b hab s, q.1, Φ q (projIcc a b hab s)) =
         ∫ s in t₀..(t : ℝ), F (s, q.1, Φ q (projIcc a b hab s)) :=
       intervalIntegral.integral_congr fun s hs ↦ by
-        rw [projIcc_of_mem hab (uIcc_subset_Icc ht₀ t.2 hs)]
+        rw [projIcc_of_mem hab (uIcc_subset_Icc ht₀ t.property hs)]
     rw [hcongr] at hpt
     exact eq_add_of_sub_eq hpt
   have hΦ_deriv : ∀ q ∈ W, ∀ t : Icc a b,
@@ -819,7 +823,7 @@ theorem exists_analyticOnNhd_nonaut_picard_flow
     intro q hq t
     have hcont_g : Continuous (fun s : ℝ ↦ F (projIcc a b hab s, q.1, Φ q (projIcc a b hab s))) :=
       hF.continuousOn.comp_continuous
-        ((continuous_subtype_val.comp (continuous_projIcc (h := hab))).prodMk
+        ((continuous_subtypeVal.comp (continuous_projIcc (h := hab))).prodMk
           (continuous_const.prodMk ((Φ q).continuous.comp (continuous_projIcc (h := hab)))))
         fun s ↦ hΦ_U q hq (projIcc a b hab s)
     have hprim := (hcont_g.integral_hasStrictDerivAt t₀ t).hasDerivAt.const_add q.2
@@ -834,8 +838,8 @@ theorem exists_analyticOnNhd_nonaut_picard_flow
           rw [projIcc_of_mem hab (uIcc_subset_Icc ht₀ hr hs)]
       rw [hcongr]
       exact hΦ_int q hq ⟨r, hr⟩
-    refine (hprim.hasDerivWithinAt.congr hEqOn (hEqOn t.2)).congr_deriv ?_
-    simp [projIcc_of_mem hab t.2]
+    refine (hprim.hasDerivWithinAt.congr hEqOn (hEqOn t.property)).congr_deriv ?_
+    simp [projIcc_of_mem hab t.property]
   have hΦ_uniq : ∀ q ∈ W, ∀ γ : ℝ → E, ContinuousOn γ (Icc a b) → γ t₀ = q.2 →
       (∀ t ∈ Icc a b, (t, q.1, γ t) ∈ U) →
       (∀ t ∈ Ioo a b, HasDerivAt γ (F (t, q.1, γ t)) t) →
@@ -857,7 +861,7 @@ theorem exists_analyticOnNhd_nonaut_picard_flow
       rw [isOpen_iff_mem_nhds]
       intro s hs
       have hmem_U : ((s : ℝ), q.1, ψ s) ∈ U := by
-        have hs' : projIcc a b hab s = s := projIcc_of_mem hab s.2
+        have hs' : projIcc a b hab s = s := projIcc_of_mem hab s.property
         change ((s : ℝ), q.1, Φ q (projIcc a b hab s)) ∈ U
         rw [hs']
         exact hΦ_U q hq s
@@ -866,12 +870,12 @@ theorem exists_analyticOnNhd_nonaut_picard_flow
       obtain ⟨K, V_lip, hV_lip, hLip⟩ := hcd.exists_lipschitzOnWith
       obtain ⟨δ, hδ, hball_V⟩ := Metric.mem_nhds_iff.mp hV_lip
       have hγ_nhds : ∀ᶠ t in 𝓝[(Icc a b)] (s : ℝ), dist (γ t) (ψ s) < δ := by
-        have h1 : ContinuousWithinAt γ (Icc a b) s := hγ_cont s s.2
+        have h1 : ContinuousWithinAt γ (Icc a b) s := hγ_cont s s.property
         have hs_eq : γ s = ψ s := hs
         rw [← hs_eq]
         exact h1.eventually (Metric.ball_mem_nhds (γ s) hδ)
       have hψ_nhds : ∀ᶠ t in 𝓝[(Icc a b)] (s : ℝ), dist (ψ t) (ψ s) < δ :=
-        (hψ_cont s s.2).eventually (Metric.ball_mem_nhds (ψ s) hδ)
+        (hψ_cont s s.property).eventually (Metric.ball_mem_nhds (ψ s) hδ)
       have htime_nhds : ∀ᶠ t in 𝓝[(Icc a b)] (s : ℝ), dist t (s : ℝ) < δ :=
         nhdsWithin_le_nhds (Metric.ball_mem_nhds (s : ℝ) hδ)
       obtain ⟨r_t, hr_t, hball_t⟩ := Metric.mem_nhdsWithin_iff.mp
@@ -882,7 +886,8 @@ theorem exists_analyticOnNhd_nonaut_picard_flow
           ((τ, q.1, γ τ) ∈ V_lip) ∧ ((τ, q.1, ψ τ) ∈ V_lip) := by
         intro τ hτ
         have hτ_Icc : τ ∈ Icc a b :=
-          ⟨(le_min s.2.1 t.2.1).trans hτ.1, hτ.2.trans (max_le s.2.2 t.2.2)⟩
+          ⟨(le_min s.property.1 t.property.1).trans hτ.1, hτ.2.trans
+              (max_le s.property.2 t.property.2)⟩
         have hτ_dist : dist τ (s : ℝ) ≤ dist (t : ℝ) (s : ℝ) := by
           rw [Real.dist_eq, Real.dist_eq]
           rcases le_total (s : ℝ) t with hst | hst
@@ -900,17 +905,18 @@ theorem exists_analyticOnNhd_nonaut_picard_flow
         · simpa [Prod.dist_eq, dist_self, hδ] using
             max_lt hmem_ball.1 (max_lt hδ hmem_ball.2.2)
       have hsub : Icc (min (s : ℝ) t) (max (s : ℝ) t) ⊆ Icc a b := fun τ hτ ↦
-        ⟨(le_min s.2.1 t.2.1).trans hτ.1, hτ.2.trans (max_le s.2.2 t.2.2)⟩
+        ⟨(le_min s.property.1 t.property.1).trans hτ.1, hτ.2.trans
+            (max_le s.property.2 t.property.2)⟩
       have hgr := TauCeti.norm_le_gronwallBound_of_norm_deriv_le
         (f := fun τ ↦ γ τ - ψ τ)
         (f' := fun τ ↦ F (τ, q.1, γ τ) - F (τ, q.1, ψ τ))
         (a := min (s : ℝ) t) (b := max (s : ℝ) t) (t₀ := s) (δ := 0) (K := K) (ε := 0)
         ⟨min_le_left _ _, le_max_left _ _⟩
         ((hγ_cont.mono hsub).sub (hψ_cont.mono hsub))
-        (fun τ hτ ↦ (hγ_deriv τ ⟨lt_of_le_of_lt (le_min s.2.1 t.2.1) hτ.1,
-          lt_of_lt_of_le hτ.2 (max_le s.2.2 t.2.2)⟩).sub
-          (hψ_deriv τ ⟨lt_of_le_of_lt (le_min s.2.1 t.2.1) hτ.1,
-            lt_of_lt_of_le hτ.2 (max_le s.2.2 t.2.2)⟩))
+        (fun τ hτ ↦ (hγ_deriv τ ⟨lt_of_le_of_lt (le_min s.property.1 t.property.1) hτ.1,
+          lt_of_lt_of_le hτ.2 (max_le s.property.2 t.property.2)⟩).sub
+          (hψ_deriv τ ⟨lt_of_le_of_lt (le_min s.property.1 t.property.1) hτ.1,
+            lt_of_lt_of_le hτ.2 (max_le s.property.2 t.property.2)⟩))
         (by simp [show γ s = ψ s from hs])
         (fun τ hτ ↦ by
           have hp := hpair τ (Ioo_subset_Icc_self hτ)
@@ -1073,12 +1079,12 @@ theorem exists_analyticOnNhd_nonaut_picard_flow
           exact ((A_E _).le_opNorm _).trans
             (mul_le_mul_of_nonneg_right (ContinuousMap.norm_coe_le_norm A_E _) (norm_nonneg _)))
         s ⟨min_le_right _ _, le_max_right _ _⟩
-    have ht_eq := hw_sub t.1 t.2
+    have ht_eq := hw_sub t.val t.property
     rw [gronwallBound_ε0_δ0] at ht_eq
-    have hw_t : w t.1 = TauCeti.linearPropagator M₀ t.1 t₀ v :=
+    have hw_t : w t.val = TauCeti.linearPropagator M₀ t.val t₀ v :=
       sub_eq_zero.mp (norm_le_zero_iff.mp ht_eq)
     rw [hw_path_eq t]
-    simpa [w, projIcc_of_mem hab t.2] using hw_t
+    simpa [w, projIcc_of_mem hab t.property] using hw_t
   have hparam_var : ∀ t : Icc a b, ∀ u : P,
       fderiv ℝ (fun p ↦ Φ (p, x₀) t) p₀ u =
         ∫ s in t₀..(t : ℝ), TauCeti.linearPropagator M₀ t s (B₀ s u) := by
@@ -1199,11 +1205,11 @@ theorem exists_analyticOnNhd_nonaut_picard_flow
           exact ((A_E _).le_opNorm _).trans
             (mul_le_mul_of_nonneg_right (ContinuousMap.norm_coe_le_norm A_E _) (norm_nonneg _)))
         s ⟨min_le_right _ _, le_max_right _ _⟩
-    have ht_eq := hy_sub t.1 t.2
+    have ht_eq := hy_sub t.val t.property
     rw [gronwallBound_ε0_δ0] at ht_eq
-    have hy_t : y t.1 = z t.1 := sub_eq_zero.mp (norm_le_zero_iff.mp ht_eq)
+    have hy_t : y t.val = z t.val := sub_eq_zero.mp (norm_le_zero_iff.mp ht_eq)
     rw [hy_path_eq t]
-    simpa [y, z, rhs, projIcc_of_mem hab t.2] using hy_t
+    simpa [y, z, rhs, projIcc_of_mem hab t.property] using hy_t
   exact ⟨W, hW_open, hp₀_W, Φ, hΦ_an, hΦ_eq_γ₀, hΦ_U, hΦ_int, hΦ_deriv, hΦ_uniq,
     hΦ_eval_an, hspatial_var, hparam_var⟩
 

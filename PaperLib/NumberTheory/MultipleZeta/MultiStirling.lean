@@ -28,6 +28,12 @@ the first kind and powers of $-\log(1 - X)$.
   any commutative $\mathbb{Q}$-algebra, its differential recurrences, and its logarithmic-power and
   Stirling specializations.
 - `PaperLib.PowerSeries.multiLog_one_two_ne_one_one`: concrete weight-separation evaluation on `ℚ`.
+
+## References
+
+* Taekyun Kim, Dae San Kim, Jin-Woo park, Jongkyum Kwon, *A note on multi-Euler-Genocchi and
+  degenerate multi-Euler-Genocchi polynomials*, arXiv:2301.05929 (2023) (source licensed under
+  CC0 1.0).
 -/
 
 public section
@@ -108,18 +114,18 @@ tuples `u : Fin k.length → Fin n` via $n_i = u(i) + 1$. -/
 theorem multiHarmonicSum_eq_sum_strictMono (n : ℕ) (k : List ℤ) :
     multiHarmonicSum n k =
       ∑ u : {u : Fin k.length → Fin n // StrictMono u},
-        ∏ i : Fin k.length, (((u.1 i : ℕ) + 1 : ℚ) ^ k[i])⁻¹ := by
+        ∏ i : Fin k.length, (((u.val i : ℕ) + 1 : ℚ) ^ k[i])⁻¹ := by
   let fs : List (ℕ → ℚ) := k.reverse.map fun ki m ↦ ((m : ℚ) ^ ki)⁻¹
   have hlen : fs.length = k.length := by simp [fs]
   let heqv :
       {v : Fin fs.length → Fin n // StrictAnti v} ≃
         {u : Fin k.length → Fin n // StrictMono u} :=
     { toFun := fun v ↦
-        ⟨fun i ↦ v.1 (i.rev.cast hlen.symm), fun i j hij ↦
-          v.2 ((Fin.castOrderIso hlen.symm).strictMono (Fin.rev_lt_rev.mpr hij))⟩
+        ⟨fun i ↦ v.val (i.rev.cast hlen.symm), fun i j hij ↦
+          v.property ((Fin.castOrderIso hlen.symm).strictMono (Fin.rev_lt_rev.mpr hij))⟩
       invFun := fun u ↦
-        ⟨fun i ↦ u.1 (i.cast hlen).rev, fun i j hij ↦
-          u.2 (Fin.rev_lt_rev.mpr ((Fin.castOrderIso hlen).strictMono hij))⟩
+        ⟨fun i ↦ u.val (i.cast hlen).rev, fun i j hij ↦
+          u.property (Fin.rev_lt_rev.mpr ((Fin.castOrderIso hlen).strictMono hij))⟩
       left_inv := fun v ↦ by
         ext i
         simp [Fin.rev_rev]
@@ -140,10 +146,10 @@ theorem multiHarmonicSum_eq_sum_strictMono (n : ℕ) (k : List ℤ) :
   have hrev_val : ((idxEqv i).rev.cast hlen.symm) = i := by
     ext
     simp [idxEqv]
-  have hval : (heqv v).1 (idxEqv i) = v.1 i := by
-    change v.1 ((idxEqv i).rev.cast hlen.symm) = v.1 i
+  have hval : (heqv v).val (idxEqv i) = v.val i := by
+    change v.val ((idxEqv i).rev.cast hlen.symm) = v.val i
     rw [hrev_val]
-  have hk_get : k.reverse[i.1]'(by simpa [fs] using i.isLt) = k[idxEqv i] := by
+  have hk_get : k.reverse[i.val]'(by simpa [fs] using i.isLt) = k[idxEqv i] := by
     rw [List.getElem_reverse]
     simp [hidx]
   simp only [fs, Fin.getElem_fin, List.getElem_map, hval, hk_get, Nat.cast_add, Nat.cast_one]
@@ -329,7 +335,7 @@ theorem multiLogCoeff_eq_sum_strictMono {k : List ℤ} (hk : k ≠ []) (n : ℕ)
     multiLogCoeff k n =
       ∑ u : {u : Fin k.length → Fin n //
           StrictMono u ∧ ∀ i : Fin k.length, (i : ℕ) + 1 = k.length → (u i : ℕ) + 1 = n},
-        ∏ i : Fin k.length, (((u.1 i : ℕ) + 1 : ℚ) ^ k[i])⁻¹ := by
+        ∏ i : Fin k.length, (((u.val i : ℕ) + 1 : ℚ) ^ k[i])⁻¹ := by
   rcases list_eq_nil_or_append_singleton k with rfl | ⟨k', a, rfl⟩
   · exact absurd rfl hk
   cases n with
@@ -340,7 +346,7 @@ theorem multiLogCoeff_eq_sum_strictMono {k : List ℤ} (hk : k ≠ []) (n : ℕ)
           StrictMono u ∧
             ∀ i : Fin (k' ++ [a]).length,
               (i : ℕ) + 1 = (k' ++ [a]).length → (u i : ℕ) + 1 = 0} :=
-      ⟨fun u ↦ Fin.elim0 (u.1 ⟨0, by simp⟩)⟩
+      ⟨fun u ↦ Fin.elim0 (u.val ⟨0, by simp⟩)⟩
     simp
   | succ m =>
     rw [multiLogCoeff_concat_succ, multiHarmonicSum_eq_sum_strictMono, Finset.mul_sum]
@@ -348,7 +354,7 @@ theorem multiLogCoeff_eq_sum_strictMono {k : List ℤ} (hk : k ≠ []) (n : ℕ)
     let toFn (v : {v : Fin k'.length → Fin m // StrictMono v}) :
         Fin (k' ++ [a]).length → Fin (m + 1) :=
       fun i ↦ if h : (i : ℕ) < k'.length then
-        ⟨(v.1 ⟨i, h⟩ : ℕ), Nat.lt_succ_of_lt (v.1 ⟨i, h⟩).isLt⟩
+        ⟨(v.val ⟨i, h⟩ : ℕ), Nat.lt_succ_of_lt (v.val ⟨i, h⟩).isLt⟩
       else ⟨m, Nat.lt_succ_self m⟩
     have hto_strict : ∀ v : {v : Fin k'.length → Fin m // StrictMono v},
         StrictMono (toFn v) := by
@@ -357,8 +363,8 @@ theorem multiLogCoeff_eq_sum_strictMono {k : List ℤ} (hk : k ≠ []) (n : ℕ)
       have hj_le : (j : ℕ) < k'.length + 1 := j.isLt.trans_eq hlen
       dsimp only [toFn]
       split_ifs with hi hj hj
-      · exact Fin.mk_lt_mk.mpr (v.2 (Fin.mk_lt_mk.mpr hij))
-      · exact Fin.mk_lt_mk.mpr (v.1 ⟨i, hi⟩).isLt
+      · exact Fin.mk_lt_mk.mpr (v.property (Fin.mk_lt_mk.mpr hij))
+      · exact Fin.mk_lt_mk.mpr (v.val ⟨i, hi⟩).isLt
       · omega
       · omega
     have hto_last : ∀ v : {v : Fin k'.length → Fin m // StrictMono v},
@@ -373,10 +379,10 @@ theorem multiLogCoeff_eq_sum_strictMono {k : List ℤ} (hk : k ≠ []) (n : ℕ)
             ∀ i : Fin (k' ++ [a]).length,
               (i : ℕ) + 1 = (k' ++ [a]).length → (u i : ℕ) + 1 = m + 1}) :
         Fin k'.length → Fin m :=
-      fun i ↦ ⟨(u.1 ⟨i, by omega⟩ : ℕ), by
-        have hlt : u.1 ⟨i, by omega⟩ < u.1 ⟨k'.length, by omega⟩ :=
-          u.2.1 (Fin.mk_lt_mk.mpr i.isLt)
-        have hlast := u.2.2 ⟨k'.length, by omega⟩ (by simp [hlen])
+      fun i ↦ ⟨(u.val ⟨i, by omega⟩ : ℕ), by
+        have hlt : u.val ⟨i, by omega⟩ < u.val ⟨k'.length, by omega⟩ :=
+          u.property.1 (Fin.mk_lt_mk.mpr i.isLt)
+        have hlast := u.property.2 ⟨k'.length, by omega⟩ (by simp [hlen])
         omega⟩
     let heqv :
         {v : Fin k'.length → Fin m // StrictMono v} ≃
@@ -386,7 +392,7 @@ theorem multiLogCoeff_eq_sum_strictMono {k : List ℤ} (hk : k ≠ []) (n : ℕ)
                 (i : ℕ) + 1 = (k' ++ [a]).length → (u i : ℕ) + 1 = m + 1} :=
       { toFun := fun v ↦ ⟨toFn v, hto_strict v, hto_last v⟩
         invFun := fun u ↦ ⟨invFn u, fun i j hij ↦
-          Fin.mk_lt_mk.mpr (u.2.1 (Fin.mk_lt_mk.mpr hij))⟩
+          Fin.mk_lt_mk.mpr (u.property.1 (Fin.mk_lt_mk.mpr hij))⟩
         left_inv := fun v ↦ by
           ext i
           simp [invFn, toFn, i.isLt]
@@ -396,15 +402,15 @@ theorem multiLogCoeff_eq_sum_strictMono {k : List ℤ} (hk : k ≠ []) (n : ℕ)
           dsimp only [toFn, invFn]
           split_ifs with hlt
           · rfl
-          · have hlast := u.2.2 i (by omega)
-            have hval : (u.1 i : ℕ) = m := by omega
+          · have hlast := u.property.2 i (by omega)
+            have hval : (u.val i : ℕ) = m := by omega
             exact hval.symm }
     refine Fintype.sum_equiv heqv _ _ fun v ↦ ?_
     let idxEqv : Fin (k'.length + 1) ≃ Fin (k' ++ [a]).length :=
       (Fin.castOrderIso hlen.symm).toEquiv
     refine Eq.trans ?_ (Fintype.prod_equiv idxEqv
       (fun i ↦ (((toFn v (idxEqv i) : ℕ) + 1 : ℚ) ^ (k' ++ [a])[idxEqv i])⁻¹)
-      (fun i ↦ ((((heqv v).1 i : ℕ) + 1 : ℚ) ^ (k' ++ [a])[i])⁻¹)
+      (fun i ↦ ((((heqv v).val i : ℕ) + 1 : ℚ) ^ (k' ++ [a])[i])⁻¹)
       fun _ ↦ rfl)
     rw [Fin.prod_univ_castSucc, mul_comm]
     congr 1

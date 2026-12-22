@@ -33,6 +33,11 @@ monotonicity via prefix truncation, and root-exclusion invariance.
   `SimpleGraph.pathPackingNumber_one_eq_ncard`, `SimpleGraph.pathPackingNumber_one_finset_eq`,
   `SimpleGraph.ncard_neighborSet_inter_le_pathPackingNumber`,
   `SimpleGraph.card_neighborFinset_inter_le_pathPackingNumber`
+
+## References
+
+* Christine Awofeso, Patrick Greaves, Oded Lachish, Felix Reidl, *A practical algorithm for
+  2-admissibility*, arXiv:2505.03419 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -311,20 +316,20 @@ theorem pathPackingNumber_mono_set (G : SimpleGraph V) (r : ℕ) {X Y : Set V}
     fun p hp ↦ exists_first_mem_support_of_not_of_mem p.walk (· ∈ Y') hvY'
       (Set.sdiff_subset_sdiff_left hXY (hP.1 p hp).2.2.2.1)
   let trunc : P → G.RootedWalk v := fun p ↦
-    let h := hex p.1 p.2
-    ⟨h.choose, p.1.walk.takeUntil h.choose h.choose_spec.1⟩
-  have htrunc_supp : ∀ p : P, (trunc p).walk.support ⊆ p.1.walk.support := fun p ↦
-    p.1.walk.support_takeUntil_subset_support (hex p.1 p.2).choose_spec.1
+    let h := hex p.val p.property
+    ⟨h.choose, p.val.walk.takeUntil h.choose h.choose_spec.1⟩
+  have htrunc_supp : ∀ p : P, (trunc p).walk.support ⊆ p.val.walk.support := fun p ↦
+    p.val.walk.support_takeUntil_subset_support (hex p.val p.property).choose_spec.1
   have htrunc_ne : ∀ p : P, (trunc p).target ≠ v :=
-    fun p heq ↦ hvY' (heq ▸ (hex p.1 p.2).choose_spec.2.1)
+    fun p heq ↦ hvY' (heq ▸ (hex p.val p.property).choose_spec.2.1)
   have htrunc_inj : Function.Injective trunc := by
     intro p q heq
     by_contra hpq
-    have hmem_p : (trunc p).target ∈ p.1.walk.support :=
+    have hmem_p : (trunc p).target ∈ p.val.walk.support :=
       htrunc_supp p (trunc p).walk.end_mem_support
-    have hmem_q : (trunc p).target ∈ q.1.walk.support := by
+    have hmem_q : (trunc p).target ∈ q.val.walk.support := by
       have h := htrunc_supp q (trunc q).walk.end_mem_support; rw [← heq] at h; exact h
-    exact htrunc_ne p (hP.2 p.2 q.2 (fun h ↦ hpq (Subtype.ext h)) _ hmem_p hmem_q)
+    exact htrunc_ne p (hP.2 p.property q.property (fun h ↦ hpq (Subtype.ext h)) _ hmem_p hmem_q)
   let Q : Finset (G.RootedWalk v) := P.attach.image trunc
   have hQ_card : #Q = #P := by
     rw [Finset.card_image_of_injective _ htrunc_inj, Finset.card_attach]
@@ -332,20 +337,20 @@ theorem pathPackingNumber_mono_set (G : SimpleGraph V) (r : ℕ) {X Y : Set V}
     refine ⟨?_, ?_⟩
     · intro q hq
       obtain ⟨p, -, rfl⟩ := Finset.mem_image.mp hq
-      obtain ⟨hpath, _, hlen, _, _⟩ := hP.1 p.1 p.2
-      have hspec := (hex p.1 p.2).choose_spec
+      obtain ⟨hpath, _, hlen, _, _⟩ := hP.1 p.val p.property
+      have hspec := (hex p.val p.property).choose_spec
       refine ⟨hpath.takeUntil hspec.1, ?_, ?_, hspec.2.1, fun x hx _ hxt hxY' ↦
         hspec.2.2 x hx hxt hxY'⟩
       · by_contra hzero
         exact htrunc_ne p (Walk.eq_of_length_eq_zero (Nat.eq_zero_of_not_pos hzero)).symm
-      · have hsum : (trunc p).walk.length + (p.1.walk.dropUntil _ hspec.1).length =
-            p.1.walk.length := by
-          rw [← Walk.length_append, Walk.take_spec p.1.walk hspec.1]
+      · have hsum : (trunc p).walk.length + (p.val.walk.dropUntil _ hspec.1).length =
+            p.val.walk.length := by
+          rw [← Walk.length_append, Walk.take_spec p.val.walk hspec.1]
         omega
     · intro q₁ hq₁ q₂ hq₂ hne x hx₁ hx₂
       obtain ⟨p₁, -, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hq₁)
       obtain ⟨p₂, -, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hq₂)
-      exact hP.2 p₁.2 p₂.2 (fun h ↦ hne (congrArg trunc (Subtype.ext h)))
+      exact hP.2 p₁.property p₂.property (fun h ↦ hne (congrArg trunc (Subtype.ext h)))
         x (htrunc_supp p₁ hx₁) (htrunc_supp p₂ hx₂)
   rw [← hQ_card]
   exact le_pathPackingNumber hY.sdiff hQ_pack
@@ -375,21 +380,21 @@ private lemma isPathPacking_one_of_finset {X : Set V} {v : V} {S : Finset V}
     ∃ P : Finset (G.RootedWalk v), G.IsPathPacking 1 X v P ∧ #P = #S := by
   classical
   let f : S → G.RootedWalk v := fun x ↦
-    ⟨x.1, Walk.cons (hS (Finset.mem_coe.mpr x.2)).1 Walk.nil⟩
+    ⟨x.val, Walk.cons (hS (Finset.mem_coe.mpr x.property)).1 Walk.nil⟩
   have hf_inj : Function.Injective f := fun x y h ↦
     Subtype.ext (congrArg RootedWalk.target h)
   refine ⟨S.attach.image f, ⟨?_, ?_⟩, ?_⟩
   · intro p hp
     obtain ⟨x, -, rfl⟩ := Finset.mem_image.mp hp
-    have hx := hS (Finset.mem_coe.mpr x.2)
+    have hx := hS (Finset.mem_coe.mpr x.property)
     refine ⟨Walk.IsPath.cons Walk.IsPath.nil (fun hm ↦ hx.1.ne (List.mem_singleton.mp hm)),
       le_rfl, le_rfl, hx.2, walk_avoids_cons_nil hx.1 X⟩
   · intro p hp q hq hpq z hzp hzq
     obtain ⟨x, -, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hp)
     obtain ⟨y, -, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hq)
-    have hxy : x.1 ≠ y.1 := fun h ↦ hpq (congrArg f (Subtype.ext h))
-    rcases (mem_support_cons_nil_iff (hS (Finset.mem_coe.mpr x.2)).1).mp hzp with h1 | h1 <;>
-      rcases (mem_support_cons_nil_iff (hS (Finset.mem_coe.mpr y.2)).1).mp hzq with h2 | h2
+    have hxy : x.val ≠ y.val := fun h ↦ hpq (congrArg f (Subtype.ext h))
+    rcases (mem_support_cons_nil_iff (hS (Finset.mem_coe.mpr x.property)).1).mp hzp with h1 | h1 <;>
+      rcases (mem_support_cons_nil_iff (hS (Finset.mem_coe.mpr y.property)).1).mp hzq with h2 | h2
     · exact h1
     · exact h1
     · exact h2

@@ -4,6 +4,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 
 import Mathlib.Analysis.Analytic.Uniqueness
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Analysis.PSeries
@@ -61,6 +62,11 @@ principle on right half-disks and the divergence of the harmonic series:
   holomorphic functions agreeing on a shifted natural tail.
 * `Complex.carlson_nonvacuous_witness`, `Complex.carlson_sharpness_sin_pi`: non-vacuity and
   exponential-type-$\pi$ sharpness witnesses.
+
+## References
+
+* Yuanchen Zhao, Dong E. Liu, *Extracting Error Thresholds through the Framework of Approximate
+  Quantum Error Correction Condition*, arXiv:2312.16991 (2023) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

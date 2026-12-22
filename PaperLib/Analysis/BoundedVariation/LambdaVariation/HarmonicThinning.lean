@@ -598,7 +598,7 @@ theorem pigeonhole_avoidance_2d {R : ℕ} (G : Finset (Fin R × Fin R))
     have hR0 : (0 : ℝ) ≤ R := Nat.cast_nonneg R
     nlinarith
   have hdiff : (G \ Bad).Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
+    rw [← Finset.ne_empty_iff_nonempty]
     intro hemp
     have hsub : G ⊆ Bad := Finset.sdiff_eq_empty_iff_subset.mp hemp
     have hle : (G.card : ℝ) ≤ (Bad.card : ℝ) := by exact_mod_cast Finset.card_le_card hsub

@@ -35,6 +35,12 @@ For finite matrices over `[RCLike 𝕜]` (`𝕜 ∈ {ℝ, ℂ}`), this module de
 ## Formalization Notes
 
 None.
+
+## References
+
+* Demyan Yarmoshik, Alexander Rogozin, Oleg. O. Khamisov, Pavel Dvurechensky, Alexander
+  Gasnikov, *Decentralized convex optimization under affine constraints for power systems
+  control*, arXiv:2203.16686 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

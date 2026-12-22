@@ -60,6 +60,10 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   Mathematics **37** (2021), 53–63, `doi:10.37193/cjm.2021.01.06`.
 * C. C. Chang, *Algebraic Analysis of Many Valued Logics*, Transactions of the American
   Mathematical Society **88** (1958), 467–490, `doi:10.1090/s0002-9947-1958-0094302-9`.
+* Cristina Flaut, Dana Piciu, Bianca Liana Bercea (2024), 'Some applications of fuzzy sets in
+  residuated lattices', arXiv:2401.15643 (CC-BY-4.0) — originating paper whose Section 2–3
+  framework, (fi_3)/(fi_4)/(fi_4') notation, Heyting algebra (Order.Frame) theorem on fuzzy
+  ideals, and constructive closure/witnesses are formalized without attribution.
 -/
 
 public section
@@ -836,7 +840,7 @@ theorem ofSet_def (s : Set L) (hs : IsResiduatedIdeal s) : ofSet s hs = ⟨⟨s,
 
 /-- `SetLike` instance for `ResiduatedIdeal L`. -/
 instance instSetLike : SetLike (ResiduatedIdeal L) L where
-  coe I := I.toSubtype.1
+  coe I := I.toSubtype.val
   coe_injective I J h := by cases I; cases J; congr; exact Subtype.ext h
 
 /-- Partial order on `ResiduatedIdeal L` by set inclusion. -/
@@ -857,7 +861,8 @@ theorem coe_inj {I J : ResiduatedIdeal L} : (I : Set L) = J ↔ I = J := SetLike
     x ∈ ofSet s hs ↔ x ∈ s := Iff.rfl
 
 /-- Every bundled `ResiduatedIdeal L` satisfies `IsResiduatedIdeal`. -/
-theorem isResiduatedIdeal (I : ResiduatedIdeal L) : IsResiduatedIdeal (I : Set L) := I.toSubtype.2
+theorem isResiduatedIdeal (I : ResiduatedIdeal L) : IsResiduatedIdeal (I : Set L) :=
+    I.toSubtype.property
 
 /-- Every residuated ideal is nonempty. -/
 theorem nonempty (I : ResiduatedIdeal L) : (I : Set L).Nonempty := I.isResiduatedIdeal.1

@@ -1,12 +1,12 @@
 module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
-public import PaperLib.Probability.RandomMatrix.ComplexGaussianMatrix
 public import PaperLib.Probability.RandomMatrix.SpectralPerturbation
 public import PaperLib.Probability.SpikedSampleCovariance.EnsembleFoundations
 public import PaperLib.Probability.SpikedSampleCovariance.GeneralizedMarchenkoPastur
 public import PaperLib.Probability.SpikedSampleCovariance.MarchenkoPastur
 public import TauCeti.Analysis.Matrix.SampleSecondMoment
+public import TauCeti.Probability.RandomMatrices.Ginibre.Basic
 
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Topology.MetricSpace.Sequences
@@ -15,13 +15,14 @@ import PaperLib.Probability.RandomMatrix.ComplexGaussianConcentration
 import PaperLib.Probability.RandomMatrix.ComplexGaussianSeries
 import PaperLib.Probability.RandomMatrix.QuadraticForm
 import PaperLib.Probability.RandomMatrix.SpectralConcentration
-import PaperLib.Probability.SpikedSampleCovariance.ResolventAlgebra
 import TauCeti.Analysis.Matrix.MeasurableSpace
 import TauCeti.Analysis.Matrix.Resolvent.RankBound
 import TauCeti.Analysis.Matrix.Resolvent.RankOne
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Basic
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Probability.Distributions.Exponential.Basic
+import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Modulus
+import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Moments
 import TauCeti.Probability.Distributions.MarchenkoPastur.ResolventTransform
 
 /-!
@@ -34,7 +35,12 @@ distribution of complex sample covariance matrices `n⁻¹ Z Zᴴ` to the Marche
 without Borel–Cantelli summability (`tendstoSpectralDistributionInProb_complexSampleCovariance`,
 `tendstoSpectralDistributionInProb_complexSampleCovariance_of_var`), and non-asymptotic
 expectation, sub-Gaussian tail, and normalized vanishing bounds for the `ℓ₂` operator norm of
-standard proper complex Gaussian matrices.
+complex Ginibre matrices (`TauCeti.Probability.ginibreComplex`).
+
+## References
+
+* Ruge Lin, *Entanglement Trajectory and its Boundary*, arXiv:2303.13587 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -127,88 +133,42 @@ theorem IsStandardizedComplexFourthMomentMatrix.aemeasurable
 
 end Projections
 
-private lemma map_star_stdComplexGaussianMeasure :
-    stdComplexGaussianMeasure.map star = stdComplexGaussianMeasure := by
-  have hA := map_star_row_complexGaussianMatrix 1 1 0 1 0
-  have hzero : star ((0 : Matrix (Fin 1) (Fin 1) ℂ) 0) = (0 : Fin 1 → ℂ) := by ext; simp
-  rw [hzero, ← stdComplexGaussianMatrix_def 1 1] at hA
-  have hm_s : Measurable (fun w : Fin 1 → ℂ ↦ star w) :=
-    measurable_pi_iff.mpr fun _ ↦ continuous_star.measurable.comp (measurable_pi_apply _)
-  have hm_ev : Measurable (fun w : Fin 1 → ℂ ↦ w 0) := measurable_pi_apply 0
-  rw [show (fun X : Matrix (Fin 1) (Fin 1) ℂ ↦ star (X 0)) = _ ∘ _ from rfl,
-    ← Measure.map_map hm_s (measurable_pi_iff.mpr fun _ ↦ Matrix.measurable_apply),
-    map_row_stdComplexGaussianMatrix 1 1 0] at hA
-  rw [stdComplexGaussianMeasure_def, Measure.map_map continuous_star.measurable hm_ev,
-    show ((star : ℂ → ℂ) ∘ fun w : Fin 1 → ℂ ↦ w 0) =
-      (fun w : Fin 1 → ℂ ↦ w 0) ∘ (fun w : Fin 1 → ℂ ↦ star w) from rfl,
-    ← Measure.map_map hm_ev hm_s, hA]
-
-private lemma map_entries_stdComplexGaussianMatrix (p n : ℕ) :
-    (stdComplexGaussianMatrix p n).map
-        (fun (X : Matrix (Fin p) (Fin n) ℂ) (ij : Fin p × Fin n) ↦ X ij.1 ij.2) =
-      Measure.pi (fun _ : Fin p × Fin n ↦ stdComplexGaussianMeasure) := by
-  have hm1 : Measurable (fun v : Fin p × Fin n → ℂ ↦ fun ij ↦ star (v ij)) :=
-    measurable_pi_iff.mpr fun _ ↦ continuous_star.measurable.comp (measurable_pi_apply _)
-  have hm2 : Measurable (fun X : Matrix (Fin p) (Fin n) ℂ ↦ (Xᴴ).vec) :=
-    measurable_pi_iff.mpr fun ⟨_, _⟩ ↦ continuous_star.measurable.comp Matrix.measurable_apply
-  rw [show (fun (X : Matrix (Fin p) (Fin n) ℂ) (ij : Fin p × Fin n) ↦ X ij.1 ij.2) =
-      (fun v : Fin p × Fin n → ℂ ↦ fun ij ↦ star (v ij)) ∘
-        (fun X : Matrix (Fin p) (Fin n) ℂ ↦ (Xᴴ).vec) from by funext X ⟨i, j⟩; simp,
-    ← Measure.map_map hm1 hm2, map_vec_conjTranspose_stdComplexGaussianMatrix,
-    properComplexGaussianMeasure_zero_one_eq_pi,
-    Measure.pi_map_pi (f := fun _ : Fin p × Fin n ↦ (star : ℂ → ℂ))
-      fun _ ↦ continuous_star.aemeasurable]
-  simp_rw [map_star_stdComplexGaussianMeasure]
-
-private lemma map_entry_stdComplexGaussianMatrix (p n : ℕ) (i : Fin p) (j : Fin n) :
-    (stdComplexGaussianMatrix p n).map (fun X : Matrix (Fin p) (Fin n) ℂ ↦ X i j) =
-      stdComplexGaussianMeasure := by
-  rw [show (fun X : Matrix (Fin p) (Fin n) ℂ ↦ X i j) = Function.eval (i, j) ∘
-      (fun (X : Matrix (Fin p) (Fin n) ℂ) (ij : Fin p × Fin n) ↦ X ij.1 ij.2) from rfl,
-    ← Measure.map_map (measurable_pi_apply (i, j))
-      (measurable_pi_iff.mpr fun _ ↦ Matrix.measurable_apply),
-    map_entries_stdComplexGaussianMatrix p n]
-  exact (measurePreserving_eval _ (i, j)).map_eq
-
-private lemma integral_norm_sq_comp_stdComplexGaussian (p n : ℕ) (i : Fin p) (j : Fin n)
+private lemma integral_norm_sq_comp_ginibreComplex (p n : ℕ) (i : Fin p) (j : Fin n)
     {f : ℝ → ℝ} (hf : Measurable f) :
-    ∫ X : Matrix (Fin p) (Fin n) ℂ, f (‖X i j‖ ^ 2) ∂(stdComplexGaussianMatrix p n) =
+    ∫ X : Matrix (Fin p) (Fin n) ℂ, f (‖X i j‖ ^ 2) ∂(ginibreComplex p n) =
       ∫ x : ℝ, f x ∂(expMeasure 1) := by
   have hm : Measurable (fun X : Matrix (Fin p) (Fin n) ℂ ↦ ‖X i j‖ ^ 2) :=
     (continuous_norm.measurable.comp Matrix.measurable_apply).pow_const 2
-  have hmap : (stdComplexGaussianMatrix p n).map
+  have hmap : (ginibreComplex p n).map
       (fun X : Matrix (Fin p) (Fin n) ℂ ↦ ‖X i j‖ ^ 2) = expMeasure 1 := by
     rw [show (fun X : Matrix (Fin p) (Fin n) ℂ ↦ ‖X i j‖ ^ 2) =
         (fun z : ℂ ↦ ‖z‖ ^ 2) ∘ fun X : Matrix (Fin p) (Fin n) ℂ ↦ X i j from rfl,
       ← Measure.map_map (continuous_norm.measurable.pow_const 2) Matrix.measurable_apply,
-      map_entry_stdComplexGaussianMatrix p n i j, map_norm_sq_stdComplexGaussianMeasure]
+      map_apply_ginibreComplex p n i j, map_norm_sq_properComplexGaussianScalar]
   rw [← hmap, integral_map hm.aemeasurable hf.aestronglyMeasurable]
 
-private lemma integral_norm_pow_four_entry_stdComplexGaussianMatrix (p n : ℕ) (i : Fin p)
-    (j : Fin n) :
-    ∫ X : Matrix (Fin p) (Fin n) ℂ, ‖X i j‖ ^ 4 ∂(stdComplexGaussianMatrix p n) = 2 := by
+private lemma integral_norm_pow_four_entry_ginibreComplex (p n : ℕ) (i : Fin p) (j : Fin n) :
+    ∫ X : Matrix (Fin p) (Fin n) ℂ, ‖X i j‖ ^ 4 ∂(ginibreComplex p n) = 2 := by
   rw [show (fun X : Matrix (Fin p) (Fin n) ℂ ↦ ‖X i j‖ ^ 4) =
       fun X ↦ (‖X i j‖ ^ 2) ^ 2 by funext; ring,
-    integral_norm_sq_comp_stdComplexGaussian p n i j (f := fun x : ℝ ↦ x ^ 2)
+    integral_norm_sq_comp_ginibreComplex p n i j (f := fun x : ℝ ↦ x ^ 2)
       (measurable_id.pow_const 2), TauCeti.Probability.integral_sq_expMeasure one_pos]; norm_num
 
-/-- The standard proper complex Gaussian matrix law `stdComplexGaussianMatrix p n` satisfies
+/-- The complex Ginibre law `ginibreComplex p n` satisfies
 `IsStandardizedComplexFourthMomentMatrix` with fourth-moment bound `M₄ = 2`. -/
-theorem stdComplexGaussianMatrix_isStandardizedComplexFourthMomentMatrix (p n : ℕ) :
+theorem ginibreComplex_isStandardizedComplexFourthMomentMatrix (p n : ℕ) :
     IsStandardizedComplexFourthMomentMatrix
-      (fun X : Matrix (Fin p) (Fin n) ℂ ↦ X) (stdComplexGaussianMatrix p n) 2 := by
-  refine ⟨?_, fun i j ↦ ?_, fun i j ↦ ?_, fun i j ↦ ?_,
-    fun i j ↦ (integral_norm_pow_four_entry_stdComplexGaussianMatrix p n i j).le⟩
-  · rw [iIndepFun_iff_map_fun_eq_pi_map fun _ ↦ Matrix.measurable_apply.aemeasurable,
-      show (fun ij : Fin p × Fin n ↦
-        (stdComplexGaussianMatrix p n).map (fun X : Matrix (Fin p) (Fin n) ℂ ↦ X ij.1 ij.2)) =
-        fun _ ↦ stdComplexGaussianMeasure from
-        funext fun ij ↦ map_entry_stdComplexGaussianMatrix p n ij.1 ij.2]
-    exact map_entries_stdComplexGaussianMatrix p n
-  · rw [stdComplexGaussianMatrix_def]
-    exact memLp_apply_complexGaussianMatrix p n 0 1 i j 4 (by simp)
-  · rw [stdComplexGaussianMatrix_def]; exact integral_apply_complexGaussianMatrix p n 0 1 i j
-  · exact (integral_norm_sq_comp_stdComplexGaussian p n i j (f := fun x : ℝ ↦ x)
+      (fun X : Matrix (Fin p) (Fin n) ℂ ↦ X) (ginibreComplex p n) 2 := by
+  refine ⟨iIndepFun_apply_ginibreComplex p n, fun i j ↦ ?_, fun i j ↦ ?_, fun i j ↦ ?_,
+    fun i j ↦ (integral_norm_pow_four_entry_ginibreComplex p n i j).le⟩
+  · have h := memLp_id_properComplexGaussianScalar 4 (by simp)
+    rw [← map_apply_ginibreComplex p n i j] at h
+    exact (memLp_map_measure_iff h.aestronglyMeasurable
+      Matrix.measurable_apply.aemeasurable).mp h
+  · simpa using (integral_map Matrix.measurable_apply.aemeasurable
+      (f := id) aestronglyMeasurable_id).symm.trans
+      (by rw [map_apply_ginibreComplex p n i j]; exact integral_id_properComplexGaussianScalar)
+  · exact (integral_norm_sq_comp_ginibreComplex p n i j (f := fun x : ℝ ↦ x)
       measurable_id).trans (by rw [TauCeti.Probability.integral_id_expMeasure one_pos, inv_one])
 
 end StandardizedComplexMatrix
@@ -425,10 +385,12 @@ private lemma rank_sampleCovCols_sub_le_two {p n : ℕ} {cols cols' : Fin n → 
         -(((n : ℝ)⁻¹ : ℂ) • vecMulVec (cols' j) (star (cols' j))) by
     rw [sampleCovCols_eq_erase_add cols j, sampleCovCols_eq_erase_add cols' j, herase,
       add_sub_add_left_eq_sub, sub_eq_add_neg]]
+  have hsmul_rank (c : ℂ) (u v : Fin p → ℂ) : (c • vecMulVec u v).rank ≤ 1 := by
+    rw [show c • vecMulVec u v = vecMulVec (c • u) v by ext i j; simp [vecMulVec_apply, mul_assoc]]
+    exact Matrix.rank_vecMulVec_le _ _
   exact (Matrix.rank_add_le _ _).trans (by
     rw [Matrix.rank_neg]
-    exact Nat.add_le_add (Matrix.rank_smul_vecMulVec_le_one _ _ _)
-      (Matrix.rank_smul_vecMulVec_le_one _ _ _))
+    exact Nat.add_le_add (hsmul_rank _ _ _) (hsmul_rank _ _ _))
 
 private lemma measurable_sum_inv_vecMulVec (p n : ℕ) (s : Finset (Fin n)) :
     Measurable (fun cols : Fin n → Fin p → ℂ ↦
@@ -499,11 +461,11 @@ private lemma indepFun_erase_col {Ω : Type*} [MeasurableSpace Ω] {P : Measure 
   have hφ_col : Measurable φ_col := measurable_pi_iff.mpr fun _ ↦ measurable_pi_apply _
   have hcomp := hind.comp ((measurable_sampleCovColsErase p n j).comp hφ_rest) hφ_col
   have hleft : (((fun cols ↦ sampleCovColsErase cols j) ∘ φ_rest) ∘
-      fun ω (q : S_rest) ↦ Z ω q.1.1 q.1.2) =
+      fun ω (q : S_rest) ↦ Z ω q.val.1 q.val.2) =
         fun ω ↦ sampleCovColsErase (fun l i ↦ Z ω i l) j := by
     funext ω; dsimp only [Function.comp_apply, sampleCovColsErase]
     refine Finset.sum_congr rfl fun l hl ↦ ?_
-    rw [show φ_rest (fun q : S_rest ↦ Z ω q.1.1 q.1.2) l = fun i ↦ Z ω i l from
+    rw [show φ_rest (fun q : S_rest ↦ Z ω q.val.1 q.val.2) l = fun i ↦ Z ω i l from
       funext fun i ↦ by simp [φ_rest, Finset.ne_of_mem_erase hl]]
   exact hleft ▸ hcomp
 
@@ -578,7 +540,7 @@ private lemma resolventTransform_sampleCovariance_eq {p n : ℕ} [Nonempty (Fin 
       ((p : ℂ)⁻¹) * ((sampleCovCols (fun j i ↦ Z i j) - z • 1)⁻¹).trace := by
   have hS := Matrix.isHermitian_sampleCovariance Z
   rw [Matrix.resolventTransform_spectralMeasure _ hS (hS.notMem_spectrum_of_im_ne_zero hz),
-    Fintype.card_fin, sampleCovariance_eq_sampleCovCols]
+    Matrix.normalizedResolventTrace_def, Fintype.card_fin, sampleCovariance_eq_sampleCovCols]
 
 private lemma resolvent_sub_mean_sq_le {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     [IsProbabilityMeasure P] {p n : ℕ} [Nonempty (Fin p)]
@@ -594,7 +556,7 @@ private lemma resolvent_sub_mean_sq_le {Ω : Type*} [MeasurableSpace Ω] {P : Me
         (posSemidef_sampleCovCols cols).isHermitian : Measure ℝ) z := by
     have hS := (posSemidef_sampleCovCols cols).isHermitian
     rw [Matrix.resolventTransform_spectralMeasure _ hS (hS.notMem_spectrum_of_im_ne_zero hz.ne'),
-      Fintype.card_fin]
+      Matrix.normalizedResolventTrace_def, Fintype.card_fin]
   have hF_bd (cols : Fin n → Fin p → ℂ) : ‖F cols‖ ≤ z.im⁻¹ := by
     rw [hF_eq]
     simpa [abs_of_pos hz, probReal_univ] using MeasureTheory.norm_resolventTransform_le
@@ -640,8 +602,11 @@ private lemma im_mul_resolvent_nonneg {p : ℕ}
   refine Finset.sum_nonneg fun i _ ↦ ?_
   rw [mul_left_comm z ((p : ℂ)⁻¹), ← Complex.ofReal_natCast, ← Complex.ofReal_inv,
     Complex.im_ofReal_mul]
-  exact mul_nonneg (inv_nonneg.mpr (Nat.cast_nonneg p))
-    (by simpa using Matrix.im_mul_inv_ofReal_sub_nonneg (hS.eigenvalues_nonneg i) hz)
+  refine mul_nonneg (inv_nonneg.mpr (Nat.cast_nonneg p)) ?_
+  rw [Complex.inv_def, ← mul_assoc, Complex.im_mul_ofReal]
+  refine mul_nonneg ?_ (inv_nonneg.mpr (Complex.normSq_nonneg _))
+  refine (mul_nonneg (hS.eigenvalues_nonneg i) hz.le).trans_eq ?_
+  simp [Complex.mul_im, Complex.sub_re, Complex.sub_im]; ring
 
 private lemma resolvent_mean_bounds {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     [IsProbabilityMeasure P] {p n : ℕ} [Nonempty (Fin p)]
@@ -725,17 +690,20 @@ private lemma sampleCov_resolvent_col_id {p n : ℕ} [Nonempty (Fin p)] (hn : 0 
         Matrix.trace_vecMulVec, dotProduct_comm, ← Matrix.dotProduct_mulVec]
     have hterm (j : Fin n) : ((n : ℝ)⁻¹ : ℂ) * (star (cols j) ⬝ᵥ (R *ᵥ cols j)) = 1 - d j := by
       have hSj := (posSemidef_sampleCovColsErase cols j).isHermitian
-      have hRu : R *ᵥ cols j = d j • ((sampleCovColsErase cols j - z • 1)⁻¹ *ᵥ cols j) := by
+      have hquad : star (cols j) ⬝ᵥ (R *ᵥ cols j) =
+          (star (cols j) ⬝ᵥ ((sampleCovColsErase cols j - z • 1)⁻¹ *ᵥ cols j)) /
+            (1 + ((n : ℝ)⁻¹ : ℂ) *
+              (star (cols j) ⬝ᵥ ((sampleCovColsErase cols j - z • 1)⁻¹ *ᵥ cols j))) := by
         dsimp only [R, S]; rw [sampleCovCols_eq_erase_add cols j]
-        simpa [d] using hSj.inv_add_smul_vecMulVec_sub_smul_one_mulVec (n : ℝ)⁻¹ (cols j) hz.ne'
+        simpa using hSj.dotProduct_inv_add_smul_vecMulVec_sub_smul_one_mulVec (n : ℝ)⁻¹
+          (cols j) hz.ne'
       set w : ℂ := ((n : ℝ)⁻¹ : ℂ) *
         (star (cols j) ⬝ᵥ ((sampleCovColsErase cols j - z • 1)⁻¹ *ᵥ cols j))
       have hden : 1 + w ≠ 0 := by simpa [w] using
         hSj.one_add_mul_dotProduct_inv_sub_smul_one_ne_zero (n : ℝ)⁻¹ (cols j) hz.ne'
-      rw [hRu, dotProduct_smul, smul_eq_mul,
-        show ((n : ℝ)⁻¹ : ℂ) * (d j * (star (cols j) ⬝ᵥ
-          ((sampleCovColsErase cols j - z • 1)⁻¹ *ᵥ cols j))) = d j * w by simp only [w]; ring,
-        show d j = (1 + w)⁻¹ from rfl]
+      rw [hquad, show ((n : ℝ)⁻¹ : ℂ) *
+          ((star (cols j) ⬝ᵥ ((sampleCovColsErase cols j - z • 1)⁻¹ *ᵥ cols j)) / (1 + w)) =
+          w / (1 + w) by simp only [w]; ring, show d j = (1 + w)⁻¹ from rfl]
       field_simp [hden]; ring
     rw [h1]; simp_rw [hterm, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_fin,
       nsmul_eq_mul, mul_one]
@@ -772,9 +740,9 @@ private lemma term_error_integral_le {Ω : Type*} [MeasurableSpace Ω] {P : Meas
   let u (ω : Ω) : Fin p → ℂ := fun i ↦ Z ω i j
   have hSj_herm (ω : Ω) : (Sj ω).IsHermitian := (posSemidef_sampleCovColsErase _ j).isHermitian
   have hd_norm (ω : Ω) : ‖d ω‖ ≤ ‖z‖ / z.im := by
-    simpa [d, q, u, Rj, Sj] using
-      Matrix.PosSemidef.norm_inv_one_add_mul_dotProduct_inv_sub_smul_one_le
-        (posSemidef_sampleCovColsErase _ j) (inv_nonneg.mpr (Nat.cast_nonneg n)) (u ω) hz
+    simpa [d, q, u, Rj, Sj, abs_of_pos hz] using
+      Matrix.PosSemidef.norm_inv_one_add_mul_dotProduct_inv_sub_smul_one_mulVec_le
+        (posSemidef_sampleCovColsErase _ j) (inv_nonneg.mpr (Nat.cast_nonneg n)) (u ω) hz.ne'
   have hcols_meas : AEMeasurable (fun ω (l : Fin n) (i : Fin p) ↦ Z ω i l) P :=
     aemeasurable_pi_iff.mpr fun l ↦ aemeasurable_pi_iff.mpr fun i ↦ hZ.aemeasurable_entry i l
   have hSj_meas : AEMeasurable Sj P :=
@@ -815,10 +783,11 @@ private lemma term_error_integral_le {Ω : Type*} [MeasurableSpace Ω] {P : Meas
     have hrank := Matrix.IsHermitian.norm_trace_inv_sub_smul_one_sub_le_rank (hSj_herm ω)
       (posSemidef_sampleCovCols (fun l i ↦ Z ω i l)).isHermitian hz.ne'
     have hr1 : ((Sj ω - S ω).rank : ℝ) ≤ 1 := by
-      rw [show Sj ω - S ω = (-((n : ℝ)⁻¹ : ℂ)) • vecMulVec (u ω) (star (u ω)) by
+      rw [show Sj ω - S ω = vecMulVec ((-((n : ℝ)⁻¹ : ℂ)) • u ω) (star (u ω)) by
         rw [show S ω = Sj ω + ((n : ℝ)⁻¹ : ℂ) • vecMulVec (u ω) (star (u ω)) from
-          sampleCovCols_eq_erase_add _ j]; simp [sub_eq_add_neg, neg_smul]]
-      exact_mod_cast Matrix.rank_smul_vecMulVec_le_one _ _ _
+          sampleCovCols_eq_erase_add _ j]
+        ext i l; simp [sub_eq_add_neg, vecMulVec_apply, mul_assoc]]
+      exact_mod_cast Matrix.rank_vecMulVec_le _ _
     rw [show ‖f2 ω‖ = (n : ℝ)⁻¹ * ‖(Rj ω).trace - (R ω).trace‖ by
         simp only [f2, norm_mul, hnorm_n],
       abs_of_pos hz] at *
@@ -1273,26 +1242,14 @@ private lemma complexMatrixVarianceStat_stdMatrixBasis_le (p n : ℕ) :
   rw [hleft, hright]
   exact max_le ((hsmul n p).trans (le_max_right _ _)) ((hsmul p n).trans (le_max_left _ _))
 
-private lemma map_of_properComplexGaussian_eq_std (p n : ℕ) :
-    (properComplexGaussianMeasure (0 : Fin p × Fin n → ℂ) 1).map
-        (fun g ↦ Matrix.of fun i j ↦ g (i, j)) = stdComplexGaussianMatrix p n := by
-  have hm_e : Measurable (fun X : Matrix (Fin p) (Fin n) ℂ ↦ fun ij : Fin p × Fin n ↦
-      X ij.1 ij.2) := measurable_pi_iff.mpr fun _ ↦ Matrix.measurable_apply
-  have hm_of : Measurable (fun g : Fin p × Fin n → ℂ ↦ Matrix.of fun i j ↦ g (i, j)) :=
-    Measurable.of_eval_matrix _ fun i j ↦ measurable_pi_apply (i, j)
-  rw [properComplexGaussianMeasure_zero_one_eq_pi, ← map_entries_stdComplexGaussianMatrix p n,
-    Measure.map_map hm_of hm_e, show ((fun g : Fin p × Fin n → ℂ ↦ Matrix.of fun i j ↦ g (i, j))
-      ∘ fun X : Matrix (Fin p) (Fin n) ℂ ↦ fun ij : Fin p × Fin n ↦ X ij.1 ij.2) = id by
-      funext X; ext i j; rfl, Measure.map_id]
-
-/-- **Expected `ℓ₂` operator norm bound for standard proper complex Gaussian matrices.**
-For `2 ≤ p + n`, `𝔼[‖X‖] ≤ √(2 · max(p, n) · log(p + n))` under `stdComplexGaussianMatrix p n`. -/
-theorem integral_opNorm_stdComplexGaussianMatrix_le {p n : ℕ} (hpn : 2 ≤ p + n) :
-    ∫ X : Matrix (Fin p) (Fin n) ℂ, ‖X‖ ∂(stdComplexGaussianMatrix p n) ≤
+/-- **Expected `ℓ₂` operator norm bound for complex Ginibre matrices.**
+For `2 ≤ p + n`, `𝔼[‖X‖] ≤ √(2 · max(p, n) · log(p + n))` under `ginibreComplex p n`. -/
+theorem integral_opNorm_ginibreComplex_le {p n : ℕ} (hpn : 2 ≤ p + n) :
+    ∫ X : Matrix (Fin p) (Fin n) ℂ, ‖X‖ ∂(ginibreComplex p n) ≤
       Real.sqrt (2 * (max (p : ℝ) n) * Real.log (p + n)) := by
   have hm_of : Measurable (fun g : Fin p × Fin n → ℂ ↦ Matrix.of fun i j ↦ g (i, j)) :=
     Measurable.of_eval_matrix _ fun i j ↦ measurable_pi_apply (i, j)
-  rw [← map_of_properComplexGaussian_eq_std p n, integral_map hm_of.aemeasurable
+  rw [ginibreComplex_eq_map_properComplexGaussianMeasure p n, integral_map hm_of.aemeasurable
     (continuous_norm (E := Matrix (Fin p) (Fin n) ℂ)).aestronglyMeasurable]
   simp_rw [← complexGaussianMatrixSeries_stdMatrixBasis p n]
   refine (integral_opNorm_complexGaussianMatrixSeries_le (m := Fin p) (n := Fin n)
@@ -1302,12 +1259,12 @@ theorem integral_opNorm_stdComplexGaussianMatrix_le {p n : ℕ} (hpn : 2 ≤ p +
     (mul_le_mul_of_nonneg_left (complexMatrixVarianceStat_stdMatrixBasis_le p n) zero_le_two)
     (Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ p + n)))
 
-/-- **Sub-Gaussian upper tail for the `ℓ₂` operator norm of `stdComplexGaussianMatrix p n`.**
+/-- **Sub-Gaussian upper tail for the `ℓ₂` operator norm of `ginibreComplex p n`.**
 For `2 ≤ p + n` and `0 ≤ t`,
 `ℙ(‖X‖ ≥ √(2 · max(p, n) · log(p + n)) + t) ≤ exp(-4 t² / π²)`. -/
-theorem measureReal_opNorm_stdComplexGaussianMatrix_ge_le {p n : ℕ} (hpn : 2 ≤ p + n)
+theorem measureReal_opNorm_ginibreComplex_ge_le {p n : ℕ} (hpn : 2 ≤ p + n)
     {t : ℝ} (ht : 0 ≤ t) :
-    (stdComplexGaussianMatrix p n).real
+    (ginibreComplex p n).real
         {X : Matrix (Fin p) (Fin n) ℂ |
           Real.sqrt (2 * (max (p : ℝ) n) * Real.log (p + n)) + t ≤ ‖X‖} ≤
       Real.exp (-(4 * t ^ 2) / Real.pi ^ 2) := by
@@ -1326,26 +1283,26 @@ theorem measureReal_opNorm_stdComplexGaussianMatrix_ge_le {p n : ℕ} (hpn : 2 �
   have htail := measureReal_setOf_le_sub_integral_properComplexGaussianMeasure_le
     (ι := Fin p × Fin n) (σsq := 1) zero_le_one (L := 1) (f := f) hlip ht
   have hmean_le : ∫ z, f z ∂μ ≤ Real.sqrt (2 * (max (p : ℝ) n) * Real.log (p + n)) := by
-    have h := integral_opNorm_stdComplexGaussianMatrix_le hpn
-    rw [← map_of_properComplexGaussian_eq_std p n, integral_map hφ_meas.aemeasurable
+    have h := integral_opNorm_ginibreComplex_le hpn
+    rw [ginibreComplex_eq_map_properComplexGaussianMeasure p n, integral_map hφ_meas.aemeasurable
       (continuous_norm (E := Matrix (Fin p) (Fin n) ℂ)).aestronglyMeasurable] at h
     exact h
-  rw [show (stdComplexGaussianMatrix p n).real {X : Matrix (Fin p) (Fin n) ℂ |
+  rw [show (ginibreComplex p n).real {X : Matrix (Fin p) (Fin n) ℂ |
         Real.sqrt (2 * (max (p : ℝ) n) * Real.log (p + n)) + t ≤ ‖X‖} =
       μ.real {g : Fin p × Fin n → ℂ |
         Real.sqrt (2 * (max (p : ℝ) n) * Real.log (p + n)) + t ≤ f g} by
-    rw [← map_of_properComplexGaussian_eq_std p n, measureReal_def,
+    rw [ginibreComplex_eq_map_properComplexGaussianMeasure p n, measureReal_def,
       Measure.map_apply hφ_meas (measurableSet_le measurable_const
         (continuous_norm (E := Matrix (Fin p) (Fin n) ℂ)).measurable), measureReal_def]; rfl]
   refine (measureReal_mono (fun g hg ↦ ?_) (measure_ne_top μ _)).trans (by simpa [μ] using htail)
   simp only [Set.mem_ofPred_eq] at hg ⊢; linarith
 
-/-- **Normalized vanishing of the complex Gaussian operator norm.** Under a Marchenko–Pastur
+/-- **Normalized vanishing of the complex Ginibre operator norm.** Under a Marchenko–Pastur
 schedule `IsMarchenkoPasturSchedule p n c`, `‖X‖ / √(p k · n k) → 0` in probability under
-`stdComplexGaussianMatrix (p k) (n k)`. -/
-theorem tendsto_opNorm_div_sqrt_stdComplexGaussianMatrix
+`ginibreComplex (p k) (n k)`. -/
+theorem tendsto_opNorm_div_sqrt_ginibreComplex
     {p n : ℕ → ℕ} {c : ℝ} (hS : IsMarchenkoPasturSchedule p n c) {ε : ℝ} (hε : 0 < ε) :
-    Tendsto (fun k ↦ (stdComplexGaussianMatrix (p k) (n k)).real
+    Tendsto (fun k ↦ (ginibreComplex (p k) (n k)).real
         {X : Matrix (Fin (p k)) (Fin (n k)) ℂ |
           ε ≤ ‖X‖ / Real.sqrt ((p k : ℝ) * (n k : ℝ))})
       atTop (𝓝 0) := by
@@ -1381,7 +1338,7 @@ theorem tendsto_opNorm_div_sqrt_stdComplexGaussianMatrix
   have hev_b : ∀ᶠ k in atTop, b k ≤ (ε / 2) * s k :=
     (hb_div_s.eventually (gt_mem_nhds (half_pos hε))).mono fun k hk ↦
       ((div_lt_iff₀ (Real.sqrt_pos.mpr (mul_pos (hp0 k) (hn0 k)))).mp hk).le
-  have hev_bound : ∀ᶠ k in atTop, (stdComplexGaussianMatrix (p k) (n k)).real
+  have hev_bound : ∀ᶠ k in atTop, (ginibreComplex (p k) (n k)).real
         {X : Matrix (Fin (p k)) (Fin (n k)) ℂ | ε ≤ ‖X‖ / s k} ≤
       Real.exp (-(ε ^ 2 * ((p k : ℝ) * (n k : ℝ))) / Real.pi ^ 2) := by
     filter_upwards [hev_b,
@@ -1391,7 +1348,7 @@ theorem tendsto_opNorm_div_sqrt_stdComplexGaussianMatrix
         {X : Matrix (Fin (p k)) (Fin (n k)) ℂ | b k + (ε / 2) * s k ≤ ‖X‖} := fun X hX ↦ by
       simp only [Set.mem_ofPred_eq] at hX ⊢; linarith [(le_div_iff₀ hs_pos).mp hX]
     refine (measureReal_mono hsub (measure_ne_top _ _)).trans
-      ((measureReal_opNorm_stdComplexGaussianMatrix_ge_le (by omega : 2 ≤ p k + n k)
+      ((measureReal_opNorm_ginibreComplex_ge_le (by omega : 2 ≤ p k + n k)
         (t := (ε / 2) * s k) (mul_nonneg (half_pos hε).le hs_pos.le)).trans_eq ?_)
     congr 1; rw [mul_pow, Real.sq_sqrt (mul_pos (hp0 k) (hn0 k)).le]; ring
   have hprod_lim : Tendsto (fun k ↦ (p k : ℝ) * (n k : ℝ)) atTop atTop :=
@@ -1409,16 +1366,16 @@ end GaussianOperatorNorm
 
 section Witnesses
 
-/-- Concrete `Fin 2 × Fin 2` non-vacuity witness showing `stdComplexGaussianMatrix 2 2` is a
+/-- Concrete `Fin 2 × Fin 2` non-vacuity witness showing `ginibreComplex 2 2` is a
 standardized complex fourth-moment matrix with entry second moment `1` and fourth moment `2`. -/
-theorem exists_stdComplexGaussianMatrix_isStandardized_fin_two :
+theorem exists_ginibreComplex_isStandardized_fin_two :
     ∃ (P : Measure (Matrix (Fin 2) (Fin 2) ℂ)) (_ : IsProbabilityMeasure P),
       IsStandardizedComplexFourthMomentMatrix (fun X : Matrix (Fin 2) (Fin 2) ℂ ↦ X) P 2 ∧
       (∫ X : Matrix (Fin 2) (Fin 2) ℂ, ‖X 0 0‖ ^ 2 ∂P = 1) ∧
       (∫ X : Matrix (Fin 2) (Fin 2) ℂ, ‖X 0 0‖ ^ 4 ∂P = 2) :=
-  let hst := stdComplexGaussianMatrix_isStandardizedComplexFourthMomentMatrix 2 2
-  ⟨stdComplexGaussianMatrix 2 2, inferInstance, hst, hst.integral_norm_sq_entry 0 0,
-    integral_norm_pow_four_entry_stdComplexGaussianMatrix 2 2 0 0⟩
+  let hst := ginibreComplex_isStandardizedComplexFourthMomentMatrix 2 2
+  ⟨ginibreComplex 2 2, inferInstance, hst, hst.integral_norm_sq_entry 0 0,
+    integral_norm_pow_four_entry_ginibreComplex 2 2 0 0⟩
 
 /-- Concrete non-vacuity witness for `scaledMarchenkoPasturDensity` and
 `scaledMarchenkoPasturMeasure` at `c = 4`, `σSq = 3`, `x = 12`, exhibiting both strictly positive

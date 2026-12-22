@@ -83,21 +83,21 @@ theorem oreDerivI_oreMulLeft (q : Matrix I I Kˣ) (i : I) (N : ℕ) (a : coinvSu
           nicholsRowTwist (valMatrix q) i x * nicholsBraidedAdjoint (valMatrix q) i y :=
     fun x y ↦ by
       simp only [nicholsBraidedAdjoint_apply, map_mul, mul_sub, sub_mul, mul_assoc]; abel
-  change a.1 * (nicholsBraidedAdjoint (valMatrix q) i (v r).1 +
+  change a.val * (nicholsBraidedAdjoint (valMatrix q) i (v r).val +
       (if h : (r : ℕ) + 1 < N then
-        c_r • coinvRowTwist q i i (v ⟨(r : ℕ) + 1, h⟩) else 0).1) -
-    (nicholsBraidedAdjoint (valMatrix q) i (nicholsInvRowTwist q i a.1 * (v r).1) +
+        c_r • coinvRowTwist q i i (v ⟨(r : ℕ) + 1, h⟩) else 0).val) -
+    (nicholsBraidedAdjoint (valMatrix q) i (nicholsInvRowTwist q i a.val * (v r).val) +
       (if h : (r : ℕ) + 1 < N then
-        c_r • coinvRowTwist q i i (coinvInvRowTwist q i i a * v ⟨(r : ℕ) + 1, h⟩) else 0).1) =
-    -(nicholsBraidedAdjoint (valMatrix q) i (nicholsInvRowTwist q i a.1)) * (v r).1
+        c_r • coinvRowTwist q i i (coinvInvRowTwist q i i a * v ⟨(r : ℕ) + 1, h⟩) else 0).val) =
+    -(nicholsBraidedAdjoint (valMatrix q) i (nicholsInvRowTwist q i a.val)) * (v r).val
   rw [had_mul, nicholsRowTwist_invRowTwist, mul_add, neg_mul]
   split_ifs with h
-  · change a.1 * nicholsBraidedAdjoint (valMatrix q) i (v r).1 +
-        a.1 * (c_r • nicholsRowTwist (valMatrix q) i (v ⟨(r : ℕ) + 1, h⟩).1) -
-      (nicholsBraidedAdjoint (valMatrix q) i (nicholsInvRowTwist q i a.1) * (v r).1 +
-          a.1 * nicholsBraidedAdjoint (valMatrix q) i (v r).1 +
-        c_r • nicholsRowTwist (valMatrix q) i (nicholsInvRowTwist q i a.1 *
-          (v ⟨(r : ℕ) + 1, h⟩).1)) = _
+  · change a.val * nicholsBraidedAdjoint (valMatrix q) i (v r).val +
+        a.val * (c_r • nicholsRowTwist (valMatrix q) i (v ⟨(r : ℕ) + 1, h⟩).val) -
+      (nicholsBraidedAdjoint (valMatrix q) i (nicholsInvRowTwist q i a.val) * (v r).val +
+          a.val * nicholsBraidedAdjoint (valMatrix q) i (v r).val +
+        c_r • nicholsRowTwist (valMatrix q) i (nicholsInvRowTwist q i a.val *
+          (v ⟨(r : ℕ) + 1, h⟩).val)) = _
     rw [map_mul, nicholsRowTwist_invRowTwist, Algebra.mul_smul_comm]
     abel
   · simp only [Subalgebra.coe_zero, mul_zero, add_zero]
@@ -137,80 +137,81 @@ theorem oreDerivI_oreZ (q : Matrix I I Kˣ) (i : I) {N : ℕ}
       nicholsColTwist_ι, ← nicholsRowTwist_colTwist_comm, Algebra.smul_mul_assoc,
       Algebra.mul_smul_comm, smul_sub]
     rfl
-  change ((oreZ q i N (oreDerivOpI q i N v) r).1 -
-      u • (oreDerivOpI q i N (oreZ q i N v) r).1) = (v r).1
+  change ((oreZ q i N (oreDerivOpI q i N v) r).val -
+      u • (oreDerivOpI q i N (oreZ q i N v) r).val) = (v r).val
   simp only [oreZ_apply, Subalgebra.coe_add]
   change (nicholsSkewDeriv (valMatrix q) i
-        (nicholsBraidedAdjoint (valMatrix q) i (v r).1 +
+        (nicholsBraidedAdjoint (valMatrix q) i (v r).val +
           (if h : (r : ℕ) + 1 < N then
-            c (r : ℕ) • coinvRowTwist q i i (v ⟨(r : ℕ) + 1, h⟩) else 0).1) +
+            c (r : ℕ) • coinvRowTwist q i i (v ⟨(r : ℕ) + 1, h⟩) else 0).val) +
       (if h : 0 < (r : ℕ) then
-        coinvColTwist q i i (oreDerivOpI q i N v ⟨(r : ℕ) - 1, by omega⟩) else 0).1) -
+        coinvColTwist q i i (oreDerivOpI q i N v ⟨(r : ℕ) - 1, by omega⟩) else 0).val) -
     u • (nicholsBraidedAdjoint (valMatrix q) i
-        (nicholsSkewDeriv (valMatrix q) i (v r).1 +
+        (nicholsSkewDeriv (valMatrix q) i (v r).val +
           (if h : 0 < (r : ℕ) then
-            coinvColTwist q i i (v ⟨(r : ℕ) - 1, by omega⟩) else 0).1) +
+            coinvColTwist q i i (v ⟨(r : ℕ) - 1, by omega⟩) else 0).val) +
       (if h : (r : ℕ) + 1 < N then
-        c (r : ℕ) • coinvRowTwist q i i (oreZ q i N v ⟨(r : ℕ) + 1, h⟩) else 0).1) = (v r).1
+        c (r : ℕ) • coinvRowTwist q i i (oreZ q i N v ⟨(r : ℕ) + 1, h⟩) else 0).val) = (v r).val
   rw [map_add, map_add, smul_add, smul_add]
   -- Decompose the shift-`Y_i` terms into `ad` and `R_i` pieces
   have hS_Y : (if h : 0 < (r : ℕ) then
-      coinvColTwist q i i (oreDerivOpI q i N v ⟨(r : ℕ) - 1, by omega⟩) else 0).1 =
+      coinvColTwist q i i (oreDerivOpI q i N v ⟨(r : ℕ) - 1, by omega⟩) else 0).val =
       (if h : 0 < (r : ℕ) then
         u • nicholsBraidedAdjoint (valMatrix q) i
-          (nicholsColTwist (valMatrix q) i (v ⟨(r : ℕ) - 1, by omega⟩).1) +
-        c ((r : ℕ) - 1) • nicholsColTwist (valMatrix q) i (nicholsRowTwist (valMatrix q) i (v r).1)
+          (nicholsColTwist (valMatrix q) i (v ⟨(r : ℕ) - 1, by omega⟩).val) +
+        c ((r : ℕ) - 1) • nicholsColTwist (valMatrix q) i (nicholsRowTwist (valMatrix q) i
+            (v r).val)
       else 0) := by
     split_ifs with h
     · have hlt : (r : ℕ) - 1 + 1 < N := by omega
       have hfin : (⟨(r : ℕ) - 1 + 1, hlt⟩ : Fin N) = r := Fin.ext (by dsimp; omega)
       change nicholsColTwist (valMatrix q) i
-        (nicholsBraidedAdjoint (valMatrix q) i (v ⟨(r : ℕ) - 1, by omega⟩).1 +
+        (nicholsBraidedAdjoint (valMatrix q) i (v ⟨(r : ℕ) - 1, by omega⟩).val +
           (if h' : (r : ℕ) - 1 + 1 < N then
-            c ((r : ℕ) - 1) • coinvRowTwist q i i (v ⟨(r : ℕ) - 1 + 1, h'⟩) else 0).1) = _
+            c ((r : ℕ) - 1) • coinvRowTwist q i i (v ⟨(r : ℕ) - 1 + 1, h'⟩) else 0).val) = _
       simp only [hlt, ↓reduceDIte, hfin, map_add, SetLike.val_smul, map_smul, hTad]
       rfl
     · rfl
   have hY_S : (if h : (r : ℕ) + 1 < N then
-      c (r : ℕ) • coinvRowTwist q i i (oreZ q i N v ⟨(r : ℕ) + 1, h⟩) else 0).1 =
+      c (r : ℕ) • coinvRowTwist q i i (oreZ q i N v ⟨(r : ℕ) + 1, h⟩) else 0).val =
       (if h : (r : ℕ) + 1 < N then
         c (r : ℕ) • nicholsRowTwist (valMatrix q) i
-          (nicholsSkewDeriv (valMatrix q) i (v ⟨(r : ℕ) + 1, h⟩).1) +
-        c (r : ℕ) • nicholsColTwist (valMatrix q) i (nicholsRowTwist (valMatrix q) i (v r).1)
+          (nicholsSkewDeriv (valMatrix q) i (v ⟨(r : ℕ) + 1, h⟩).val) +
+        c (r : ℕ) • nicholsColTwist (valMatrix q) i (nicholsRowTwist (valMatrix q) i (v r).val)
       else 0) := by
     split_ifs with h
     · have hpos : 0 < (r : ℕ) + 1 := Nat.succ_pos _
       have hfin : (⟨(r : ℕ) + 1 - 1, by omega⟩ : Fin N) = r := Fin.ext (by dsimp)
       change c (r : ℕ) • nicholsRowTwist (valMatrix q) i
-        (nicholsSkewDeriv (valMatrix q) i (v ⟨(r : ℕ) + 1, h⟩).1 +
+        (nicholsSkewDeriv (valMatrix q) i (v ⟨(r : ℕ) + 1, h⟩).val +
           (if h' : 0 < (r : ℕ) + 1 then
-            coinvColTwist q i i (v ⟨(r : ℕ) + 1 - 1, by omega⟩) else 0).1) = _
+            coinvColTwist q i i (v ⟨(r : ℕ) + 1 - 1, by omega⟩) else 0).val) = _
       simp only [hpos, ↓reduceDIte, hfin, map_add, smul_add]
-      exact congrArg (_ + c (r : ℕ) • ·) (nicholsRowTwist_colTwist_comm (valMatrix q) i i (v r).1)
+      exact congrArg (_ + c (r : ℕ) • ·) (nicholsRowTwist_colTwist_comm (valMatrix q) i i (v r).val)
     · rfl
   have hD_Y1 : nicholsSkewDeriv (valMatrix q) i
       (if h : (r : ℕ) + 1 < N then
-        c (r : ℕ) • coinvRowTwist q i i (v ⟨(r : ℕ) + 1, h⟩) else 0).1 =
+        c (r : ℕ) • coinvRowTwist q i i (v ⟨(r : ℕ) + 1, h⟩) else 0).val =
       u • (if h : (r : ℕ) + 1 < N then
         c (r : ℕ) • nicholsRowTwist (valMatrix q) i
-          (nicholsSkewDeriv (valMatrix q) i (v ⟨(r : ℕ) + 1, h⟩).1) else 0) := by
+          (nicholsSkewDeriv (valMatrix q) i (v ⟨(r : ℕ) + 1, h⟩).val) else 0) := by
     split_ifs with h
     · change nicholsSkewDeriv (valMatrix q) i
-        (c (r : ℕ) • nicholsRowTwist (valMatrix q) i (v ⟨(r : ℕ) + 1, h⟩).1) = _
+        (c (r : ℕ) • nicholsRowTwist (valMatrix q) i (v ⟨(r : ℕ) + 1, h⟩).val) = _
       rw [map_smul, nicholsSkewDeriv_rowTwist, smul_comm]
       rfl
     · simp
   have had_T : u • nicholsBraidedAdjoint (valMatrix q) i
-      (if h : 0 < (r : ℕ) then coinvColTwist q i i (v ⟨(r : ℕ) - 1, by omega⟩) else 0).1 =
+      (if h : 0 < (r : ℕ) then coinvColTwist q i i (v ⟨(r : ℕ) - 1, by omega⟩) else 0).val =
       (if h : 0 < (r : ℕ) then
         u • nicholsBraidedAdjoint (valMatrix q) i
-          (nicholsColTwist (valMatrix q) i (v ⟨(r : ℕ) - 1, by omega⟩).1) else 0) := by
+          (nicholsColTwist (valMatrix q) i (v ⟨(r : ℕ) - 1, by omega⟩).val) else 0) := by
     split_ifs with h
     · rfl
     · simp
   rw [hS_Y, hY_S, hD_Y1, had_T]
   -- Simplify the scalar coefficient of `T_i (R_i (v r))`
-  let tr := nicholsColTwist (valMatrix q) i (nicholsRowTwist (valMatrix q) i (v r).1)
+  let tr := nicholsColTwist (valMatrix q) i (nicholsRowTwist (valMatrix q) i (v r).val)
   have hcoeff :
       (if h : 0 < (r : ℕ) then c ((r : ℕ) - 1) else 0) -
         u * (if h : (r : ℕ) + 1 < N then c (r : ℕ) else 0) = 1 := by
@@ -240,34 +241,34 @@ theorem oreDerivI_oreZ (q : Matrix I I Kˣ) (i : I) {N : ℕ}
   have hcomb :
       (if h : 0 < (r : ℕ) then
           u • nicholsBraidedAdjoint (valMatrix q) i
-            (nicholsColTwist (valMatrix q) i (v ⟨(r : ℕ) - 1, by omega⟩).1) +
+            (nicholsColTwist (valMatrix q) i (v ⟨(r : ℕ) - 1, by omega⟩).val) +
           c ((r : ℕ) - 1) • tr else 0) -
         (if h : 0 < (r : ℕ) then
           u • nicholsBraidedAdjoint (valMatrix q) i
-            (nicholsColTwist (valMatrix q) i (v ⟨(r : ℕ) - 1, by omega⟩).1) else 0) +
+            (nicholsColTwist (valMatrix q) i (v ⟨(r : ℕ) - 1, by omega⟩).val) else 0) +
       (u • (if h : (r : ℕ) + 1 < N then
           c (r : ℕ) • nicholsRowTwist (valMatrix q) i
-            (nicholsSkewDeriv (valMatrix q) i (v ⟨(r : ℕ) + 1, h⟩).1) else 0) -
+            (nicholsSkewDeriv (valMatrix q) i (v ⟨(r : ℕ) + 1, h⟩).val) else 0) -
         u • (if h : (r : ℕ) + 1 < N then
           c (r : ℕ) • nicholsRowTwist (valMatrix q) i
-            (nicholsSkewDeriv (valMatrix q) i (v ⟨(r : ℕ) + 1, h⟩).1) +
+            (nicholsSkewDeriv (valMatrix q) i (v ⟨(r : ℕ) + 1, h⟩).val) +
           c (r : ℕ) • tr else 0)) =
       tr := by
     have hA : (if h : 0 < (r : ℕ) then
           u • nicholsBraidedAdjoint (valMatrix q) i
-            (nicholsColTwist (valMatrix q) i (v ⟨(r : ℕ) - 1, by omega⟩).1) +
+            (nicholsColTwist (valMatrix q) i (v ⟨(r : ℕ) - 1, by omega⟩).val) +
           c ((r : ℕ) - 1) • tr else 0) -
         (if h : 0 < (r : ℕ) then
           u • nicholsBraidedAdjoint (valMatrix q) i
-            (nicholsColTwist (valMatrix q) i (v ⟨(r : ℕ) - 1, by omega⟩).1) else 0) =
+            (nicholsColTwist (valMatrix q) i (v ⟨(r : ℕ) - 1, by omega⟩).val) else 0) =
         (if h : 0 < (r : ℕ) then c ((r : ℕ) - 1) else 0) • tr := by
       split_ifs <;> simp
     have hB : u • (if h : (r : ℕ) + 1 < N then
           c (r : ℕ) • nicholsRowTwist (valMatrix q) i
-            (nicholsSkewDeriv (valMatrix q) i (v ⟨(r : ℕ) + 1, h⟩).1) else 0) -
+            (nicholsSkewDeriv (valMatrix q) i (v ⟨(r : ℕ) + 1, h⟩).val) else 0) -
         u • (if h : (r : ℕ) + 1 < N then
           c (r : ℕ) • nicholsRowTwist (valMatrix q) i
-            (nicholsSkewDeriv (valMatrix q) i (v ⟨(r : ℕ) + 1, h⟩).1) +
+            (nicholsSkewDeriv (valMatrix q) i (v ⟨(r : ℕ) + 1, h⟩).val) +
           c (r : ℕ) • tr else 0) =
         -((u * (if h : (r : ℕ) + 1 < N then c (r : ℕ) else 0)) • tr) := by
       split_ifs with h
@@ -275,42 +276,43 @@ theorem oreDerivI_oreZ (q : Matrix I I Kˣ) (i : I) {N : ℕ}
       · simp
     rw [hA, hB, ← sub_eq_add_neg, Algebra.smul_def, Algebra.smul_def, ← sub_mul, ← map_sub,
       hcoeff, map_one, one_mul]
-  have hDad_v := hDad (v r).1
+  have hDad_v := hDad (v r).val
   calc
-    nicholsSkewDeriv (valMatrix q) i (nicholsBraidedAdjoint (valMatrix q) i (v r).1) +
+    nicholsSkewDeriv (valMatrix q) i (nicholsBraidedAdjoint (valMatrix q) i (v r).val) +
         u • (if h : (r : ℕ) + 1 < N then
           c (r : ℕ) • nicholsRowTwist (valMatrix q) i
-            (nicholsSkewDeriv (valMatrix q) i (v ⟨(r : ℕ) + 1, h⟩).1) else 0) +
+            (nicholsSkewDeriv (valMatrix q) i (v ⟨(r : ℕ) + 1, h⟩).val) else 0) +
         (if h : 0 < (r : ℕ) then
           u • nicholsBraidedAdjoint (valMatrix q) i
-            (nicholsColTwist (valMatrix q) i (v ⟨(r : ℕ) - 1, by omega⟩).1) +
+            (nicholsColTwist (valMatrix q) i (v ⟨(r : ℕ) - 1, by omega⟩).val) +
           c ((r : ℕ) - 1) • tr else 0) -
-      (u • nicholsBraidedAdjoint (valMatrix q) i (nicholsSkewDeriv (valMatrix q) i (v r).1) +
+      (u • nicholsBraidedAdjoint (valMatrix q) i (nicholsSkewDeriv (valMatrix q) i (v r).val) +
         (if h : 0 < (r : ℕ) then
           u • nicholsBraidedAdjoint (valMatrix q) i
-            (nicholsColTwist (valMatrix q) i (v ⟨(r : ℕ) - 1, by omega⟩).1) else 0) +
+            (nicholsColTwist (valMatrix q) i (v ⟨(r : ℕ) - 1, by omega⟩).val) else 0) +
         u • (if h : (r : ℕ) + 1 < N then
           c (r : ℕ) • nicholsRowTwist (valMatrix q) i
-            (nicholsSkewDeriv (valMatrix q) i (v ⟨(r : ℕ) + 1, h⟩).1) +
+            (nicholsSkewDeriv (valMatrix q) i (v ⟨(r : ℕ) + 1, h⟩).val) +
           c (r : ℕ) • tr else 0))
-        = (nicholsSkewDeriv (valMatrix q) i (nicholsBraidedAdjoint (valMatrix q) i (v r).1) -
-            u • nicholsBraidedAdjoint (valMatrix q) i (nicholsSkewDeriv (valMatrix q) i (v r).1)) +
+        = (nicholsSkewDeriv (valMatrix q) i (nicholsBraidedAdjoint (valMatrix q) i (v r).val) -
+            u • nicholsBraidedAdjoint (valMatrix q) i (nicholsSkewDeriv (valMatrix q) i
+                (v r).val)) +
           ((if h : 0 < (r : ℕ) then
               u • nicholsBraidedAdjoint (valMatrix q) i
-                (nicholsColTwist (valMatrix q) i (v ⟨(r : ℕ) - 1, by omega⟩).1) +
+                (nicholsColTwist (valMatrix q) i (v ⟨(r : ℕ) - 1, by omega⟩).val) +
               c ((r : ℕ) - 1) • tr else 0) -
             (if h : 0 < (r : ℕ) then
               u • nicholsBraidedAdjoint (valMatrix q) i
-                (nicholsColTwist (valMatrix q) i (v ⟨(r : ℕ) - 1, by omega⟩).1) else 0) +
+                (nicholsColTwist (valMatrix q) i (v ⟨(r : ℕ) - 1, by omega⟩).val) else 0) +
           (u • (if h : (r : ℕ) + 1 < N then
               c (r : ℕ) • nicholsRowTwist (valMatrix q) i
-                (nicholsSkewDeriv (valMatrix q) i (v ⟨(r : ℕ) + 1, h⟩).1) else 0) -
+                (nicholsSkewDeriv (valMatrix q) i (v ⟨(r : ℕ) + 1, h⟩).val) else 0) -
             u • (if h : (r : ℕ) + 1 < N then
               c (r : ℕ) • nicholsRowTwist (valMatrix q) i
-                (nicholsSkewDeriv (valMatrix q) i (v ⟨(r : ℕ) + 1, h⟩).1) +
+                (nicholsSkewDeriv (valMatrix q) i (v ⟨(r : ℕ) + 1, h⟩).val) +
               c (r : ℕ) • tr else 0))) := by abel
-    _ = ((v r).1 - tr) + tr := by rw [hDad_v, hcomb]
-    _ = (v r).1 := sub_add_cancel _ _
+    _ = ((v r).val - tr) + tr := by rw [hDad_v, hcomb]
+    _ = (v r).val := sub_add_cancel _ _
 
 private theorem tensor_eq_zero_of_forall_lid_map {M : Type*} [Ring M] [Algebra K M]
     {z : M ⊗[K] M}
@@ -497,8 +499,8 @@ theorem deltaK_one (q : Matrix I I Kˣ) (i k : I) : deltaK q i k 1 = 0 := by
   have hd_ne : rootStringLen (valMatrix q) i k • Finsupp.single i 1 + Finsupp.single k 1 ≠ 0 := by
     intro h0
     have hk := congrArg (fun f : I →₀ ℕ ↦ f k) h0
-    simp only [Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul, Finsupp.single_eq_same,
-      Finsupp.zero_apply] at hk
+    simp only [add_apply, smul_apply, smul_eq_mul, Finsupp.single_eq_same,
+      zero_apply] at hk
     omega
   have h1proj : nicholsMultiDegProj (valMatrix q)
       (rootStringLen (valMatrix q) i k • Finsupp.single i 1 + Finsupp.single k 1) 1 = 0 := by
@@ -528,7 +530,7 @@ theorem deltaK_mul_coinv (q : Matrix I I Kˣ) {i k : I} (hki : k ≠ i) {N : ℕ
     (hadm : ∀ j : I, IsAdmissibleAt (valMatrix q) i j)
     {a b : NicholsAlgebra (valMatrix q)} (ha : a ∈ coinvSubalg q i) (hb : b ∈ coinvSubalg q i) :
     deltaK q i k (a * b) =
-      a * deltaK q i k b + deltaK q i k a * (coinvTwistOp q i k ⟨b, hb⟩).1 := by
+      a * deltaK q i k b + deltaK q i k a * (coinvTwistOp q i k ⟨b, hb⟩).val := by
   classical
   rcases mk_surjective (valMatrix q) a with ⟨u, rfl⟩
   rcases mk_surjective (valMatrix q) b with ⟨v, rfl⟩
@@ -536,16 +538,16 @@ theorem deltaK_mul_coinv (q : Matrix I I Kˣ) {i k : I} (hki : k ≠ i) {N : ℕ
   have hd_ne : d_k ≠ 0 := by
     intro h0
     have hk := congrArg (fun f : I →₀ ℕ ↦ f k) h0
-    simp only [d_k, Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul, Finsupp.single_eq_same,
-      Finsupp.zero_apply] at hk
+    simp only [d_k, add_apply, smul_apply, smul_eq_mul, Finsupp.single_eq_same,
+      zero_apply] at hk
     omega
   have hmul := nicholsCoproduct_mul_map_functional (valMatrix q) (phiK q i k) hd_ne
     (phiK_multiDegProj q i k) u v fun a' b' ha' hb' hab x y hx hy ↦ by
       subst hx; subst hy
       have hk_sum : a' k + b' k = 1 := by
         have hk := congrArg (fun f : I →₀ ℕ ↦ f k) hab
-        simp only [d_k, Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul, Finsupp.single_apply,
-          Ne.symm hki, ↓reduceIte, mul_zero, zero_add] at hk
+        simp only [d_k, add_apply, smul_apply, smul_eq_mul, Finsupp.single_apply,
+          hki, ↓reduceIte, mul_zero, zero_add] at hk
         exact hk
       by_cases hak : a' k = 0
       · left
@@ -557,14 +559,14 @@ theorem deltaK_mul_coinv (q : Matrix I I Kˣ) {i k : I} (hki : k ≠ i) {N : ℕ
               by_cases hjk : j = k
               · exact Or.inr hjk
               · left
-                simp only [d_k, Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul,
-                  Finsupp.single_apply, Ne.symm hji, Ne.symm hjk, ↓reduceIte, mul_zero, add_zero]
+                simp only [d_k, add_apply, smul_apply, smul_eq_mul,
+                  Finsupp.single_apply, hji, hjk, ↓reduceIte, mul_zero, add_zero]
             have haj : a' j = 0 := by
               rcases hdj with hdj0 | rfl
               · have := congrArg (fun f : I →₀ ℕ ↦ f j) hab
-                rw [Finsupp.add_apply, hdj0] at this; omega
+                rw [add_apply, hdj0] at this; omega
               · exact hak
-            simp only [haj, Finsupp.smul_apply, smul_eq_mul, Finsupp.single_apply, Ne.symm hji,
+            simp only [haj, smul_apply, smul_eq_mul, Finsupp.single_apply, hji,
               ↓reduceIte, mul_zero]
         have hai_ne : a' i ≠ 0 := by
           intro h0; apply ha'; rw [ha'_eq, h0, zero_smul]
@@ -580,14 +582,14 @@ theorem deltaK_mul_coinv (q : Matrix I I Kˣ) {i k : I} (hki : k ≠ i) {N : ℕ
               by_cases hjk : j = k
               · exact Or.inr hjk
               · left
-                simp only [d_k, Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul,
-                  Finsupp.single_apply, Ne.symm hji, Ne.symm hjk, ↓reduceIte, mul_zero, add_zero]
+                simp only [d_k, add_apply, smul_apply, smul_eq_mul,
+                  Finsupp.single_apply, hji, hjk, ↓reduceIte, mul_zero, add_zero]
             have hbj : b' j = 0 := by
               rcases hdj with hdj0 | rfl
               · have := congrArg (fun f : I →₀ ℕ ↦ f j) hab
-                rw [Finsupp.add_apply, hdj0] at this; omega
+                rw [add_apply, hdj0] at this; omega
               · exact hbk
-            simp only [hbj, Finsupp.smul_apply, smul_eq_mul, Finsupp.single_apply, Ne.symm hji,
+            simp only [hbj, smul_apply, smul_eq_mul, Finsupp.single_apply, hji,
               ↓reduceIte, mul_zero]
         have hbi_ne : b' i ≠ 0 := by
           intro h0; apply hb'; rw [hb'_eq, h0, zero_smul]
@@ -676,13 +678,13 @@ theorem deltaK_rootVector_of_ne (q : Matrix I I Kˣ) {i k j : I} (hki : k ≠ i)
     by_cases hjk : j = k
     · subst hjk
       have hi := congrArg (fun f : I →₀ ℕ ↦ f i) heq
-      simp only [d_k, Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul,
-        Finsupp.single_apply, hki, ↓reduceIte, mul_one, add_zero] at hi
+      simp only [d_k, add_apply, smul_apply, smul_eq_mul,
+        Finsupp.single_apply, Ne.symm hki, ↓reduceIte, mul_one, add_zero] at hi
       exact ⟨rfl, by omega⟩
     · exfalso
       have hk := congrArg (fun f : I →₀ ℕ ↦ f k) heq
-      simp only [d_k, Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul,
-        Finsupp.single_apply, Ne.symm hki, hjk, ↓reduceIte, mul_zero, zero_add] at hk
+      simp only [d_k, add_apply, smul_apply, smul_eq_mul,
+        Finsupp.single_apply, hki, Ne.symm hjk, ↓reduceIte, mul_zero, zero_add] at hk
       omega
   change TensorProduct.rid K (NicholsAlgebra (valMatrix q))
     (TensorProduct.map LinearMap.id (phiK q i k)
@@ -715,14 +717,14 @@ theorem deltaK_mem_coinvSubalg (q : Matrix I I Kˣ) {i k : I} (hki : k ≠ i) {N
     have hyc : y ∈ coinvSubalg q i := (coinvSubalg_eq_adjoin_rootVectors q i hN hadm).symm ▸ hy
     rw [deltaK_mul_coinv q hki hN hadm hxc hyc]
     exact (coinvSubalg q i).add_mem ((coinvSubalg q i).mul_mem hxc ihy)
-      ((coinvSubalg q i).mul_mem ihx (coinvTwistOp q i k ⟨y, hyc⟩).2)
+      ((coinvSubalg q i).mul_mem ihx (coinvTwistOp q i k ⟨y, hyc⟩).property)
 
 /-- Restricted coproduct derivation `δ_k : coinvSubalg q i →ₗ[K] coinvSubalg q i` for `k ≠ i`. -/
 noncomputable def coinvDeltaK (q : Matrix I I Kˣ) {i k : I} (hki : k ≠ i) {N : ℕ}
     (hN : quantumTruncOrder (q i i : K) = (N : ℕ∞))
     (hadm : ∀ j : I, IsAdmissibleAt (valMatrix q) i j) :
     coinvSubalg q i →ₗ[K] coinvSubalg q i where
-  toFun a := ⟨deltaK q i k a.1, deltaK_mem_coinvSubalg q hki hN hadm a.2⟩
+  toFun a := ⟨deltaK q i k a.val, deltaK_mem_coinvSubalg q hki hN hadm a.property⟩
   map_add' _ _ := Subtype.ext (map_add _ _ _)
   map_smul' _ _ := Subtype.ext (map_smul _ _ _)
 
@@ -768,8 +770,8 @@ theorem coinvDeltaK_colTwist (q : Matrix I I Kˣ) {i k : I} (hki : k ≠ i) {N :
       rw [deltaK_mul_coinv q hki hN hadm hxc hyc, map_add, map_mul, map_mul, map_mul,
         deltaK_mul_coinv q hki hN hadm hTxc hTyc, smul_add, ihx, ihy, Algebra.mul_smul_comm,
         Algebra.smul_mul_assoc]
-      have hcomm : nicholsColTwist (valMatrix q) i (coinvTwistOp q i k ⟨y, hyc⟩).1 =
-          (coinvTwistOp q i k ⟨nicholsColTwist (valMatrix q) i y, hTyc⟩).1 :=
+      have hcomm : nicholsColTwist (valMatrix q) i (coinvTwistOp q i k ⟨y, hyc⟩).val =
+          (coinvTwistOp q i k ⟨nicholsColTwist (valMatrix q) i y, hTyc⟩).val :=
         (congrArg Subtype.val (coinvTwistOp_colTwist_comm q i k ⟨y, hyc⟩)).symm
       rw [hcomm]
   exact Subtype.ext (hgen x hx')
@@ -794,13 +796,13 @@ theorem oreDerivNe_oreMulLeft (q : Matrix I I Kˣ) {i k : I} (hki : k ≠ i) {N 
       oreMulLeft q i N (coinvDeltaK q hki hN hadm a) := by
   rw [oreConj_oreMulLeft]
   refine LinearMap.ext fun v ↦ funext fun r ↦ Subtype.ext ?_
-  change a.1 * -(deltaK q i k (coinvInvTwistOp q i k (v r)).1) -
-      -(deltaK q i k (coinvInvTwistOp q i k (coinvTwistOp q i k a * v r)).1) =
-    deltaK q i k a.1 * (v r).1
+  change a.val * -(deltaK q i k (coinvInvTwistOp q i k (v r)).val) -
+      -(deltaK q i k (coinvInvTwistOp q i k (coinvTwistOp q i k a * v r)).val) =
+    deltaK q i k a.val * (v r).val
   rw [map_mul, coinvInvTwistOp_self_inv]
-  change a.1 * -(deltaK q i k (coinvInvTwistOp q i k (v r)).1) -
-      -(deltaK q i k (a.1 * (coinvInvTwistOp q i k (v r)).1)) = _
-  rw [deltaK_mul_coinv q hki hN hadm a.2 (coinvInvTwistOp q i k (v r)).2,
+  change a.val * -(deltaK q i k (coinvInvTwistOp q i k (v r)).val) -
+      -(deltaK q i k (a.val * (coinvInvTwistOp q i k (v r)).val)) = _
+  rw [deltaK_mul_coinv q hki hN hadm a.property (coinvInvTwistOp q i k (v r)).property,
     coinvTwistOp_inv]
   rw [mul_neg, sub_neg_eq_add]
   abel
@@ -816,29 +818,29 @@ theorem oreDerivNe_oreZ (q : Matrix I I Kˣ) {i k : I} (hki : k ≠ i) {N : ℕ}
       if h : 0 < (r : ℕ) then
         coinvColTwist q i i
           (-(coinvDeltaK q hki hN hadm (coinvInvTwistOp q i k (v ⟨(r : ℕ) - 1, by omega⟩))))
-      else 0).1 -
+      else 0).val -
     ((reflMatrix q i k i : K) • -(coinvDeltaK q hki hN hadm
       (coinvInvTwistOp q i k (coinvSkewDeriv q i (v r) +
         if h : 0 < (r : ℕ) then
-          coinvColTwist q i i (v ⟨(r : ℕ) - 1, by omega⟩) else 0)))).1 = 0
+          coinvColTwist q i i (v ⟨(r : ℕ) - 1, by omega⟩) else 0)))).val = 0
   rw [map_neg, map_add, map_add, smul_neg, Subalgebra.coe_add, Subalgebra.coe_neg,
     Subalgebra.coe_neg, SetLike.val_smul, Subalgebra.coe_add]
-  have hD : (coinvSkewDeriv q i (coinvDeltaK q hki hN hadm (coinvInvTwistOp q i k (v r)))).1 =
+  have hD : (coinvSkewDeriv q i (coinvDeltaK q hki hN hadm (coinvInvTwistOp q i k (v r)))).val =
       (reflMatrix q i k i : K) •
-        (coinvDeltaK q hki hN hadm (coinvInvTwistOp q i k (coinvSkewDeriv q i (v r)))).1 := by
-    change nicholsSkewDeriv (valMatrix q) i (deltaK q i k (coinvInvTwistOp q i k (v r)).1) = _
+        (coinvDeltaK q hki hN hadm (coinvInvTwistOp q i k (coinvSkewDeriv q i (v r)))).val := by
+    change nicholsSkewDeriv (valMatrix q) i (deltaK q i k (coinvInvTwistOp q i k (v r)).val) = _
     rw [deltaK_skewDeriv]
     have hsk := congrArg Subtype.val (coinvSkewDeriv_invTwistOp q i k (v r))
-    change deltaK q i k (coinvSkewDeriv q i (coinvInvTwistOp q i k (v r))).1 = _
+    change deltaK q i k (coinvSkewDeriv q i (coinvInvTwistOp q i k (v r))).val = _
     rw [hsk, SetLike.val_smul, map_smul]
     rfl
   have hS : (if h : 0 < (r : ℕ) then
         coinvColTwist q i i
           (-(coinvDeltaK q hki hN hadm (coinvInvTwistOp q i k (v ⟨(r : ℕ) - 1, by omega⟩))))
-      else 0).1 =
+      else 0).val =
       -((reflMatrix q i k i : K) • (coinvDeltaK q hki hN hadm (coinvInvTwistOp q i k
         (if h : 0 < (r : ℕ) then
-          coinvColTwist q i i (v ⟨(r : ℕ) - 1, by omega⟩) else 0))).1) := by
+          coinvColTwist q i i (v ⟨(r : ℕ) - 1, by omega⟩) else 0))).val) := by
     split_ifs with h
     · rw [map_neg, Subalgebra.coe_neg, coinvDeltaK_colTwist q hki hN hadm,
         ← coinvInvTwistOp_colTwist_comm]

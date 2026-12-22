@@ -40,7 +40,7 @@ on nonempty compact metric spaces.
 
 ## Source correspondence
 
-- `\label{sec:gromov_hausdorff_correspondences}`:
+-
   `Metric.IsCorrespondence`,
   `Metric.edistortion`,
   `Metric.correspondenceEGHDist`,
@@ -48,7 +48,7 @@ on nonempty compact metric spaces.
   `Metric.kaltonOstrovskiiEGHDist_eq_correspondenceEGHDist`,
   `GromovHausdorff.optimalCorrespondence`,
   `GromovHausdorff.correspondenceEGHDist_eq_ofReal_ghDist`
-- `\label{def:correspondence_and_distortion}`:
+-
   `Metric.IsCorrespondence`,
   `Metric.isCorrespondence_def`,
   `Metric.isCorrespondence_iff`,
@@ -82,7 +82,7 @@ on nonempty compact metric spaces.
   `Metric.correspondenceEGHDist_def`,
   `Metric.kaltonOstrovskiiEGHDist`,
   `Metric.kaltonOstrovskiiEGHDist_def`
-- `\label{thm:correspondence_calculus_and_ko}`:
+-
   `Metric.isCorrespondence_diagonal`,
   `Metric.edistortion_diagonal`,
   `Metric.distortion_diagonal`,
@@ -101,7 +101,7 @@ on nonempty compact metric spaces.
   `Metric.IsCover.isCorrespondence_coverCorrespondence`,
   `Metric.edistortion_coverCorrespondence_le`,
   `Metric.IsCover.correspondenceEGHDist_subtype_le`
-- `\label{thm:bbi_correspondence_ghdist}`:
+-
   `Metric.edistortion_ne_top_of_boundedSpace`,
   `Metric.edistortion_ne_top_of_compactSpace`,
   `GromovHausdorff.ghDist_le_half_distortion`,
@@ -117,6 +117,11 @@ on nonempty compact metric spaces.
   `GromovHausdorff.instNonemptyIccOneTwo`,
   `GromovHausdorff.ghDist_Icc_zero_one_one_two`,
   `GromovHausdorff.ghDist_Icc_zero_one_zero_two_pos`
+
+## References
+
+* I. N. Mikhailov, *Ultrametric approximation and Gromov--Hausdorff clouds*, arXiv:2501.19346
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -456,20 +461,20 @@ theorem correspondenceEGHDist_triangle (X Y Z : Type*) [PseudoMetricSpace X]
       let _ : Nonempty {R : Set (X × Y) // IsCorrespondence R} := ⟨⟨R₀, hR₀⟩⟩
       let _ : Nonempty {S : Set (Y × Z) // IsCorrespondence S} := ⟨⟨S₀, hS₀⟩⟩
       have hsub₁ : (⨅ (R : Set (X × Y)) (_ : IsCorrespondence R), edistortion R) =
-          ⨅ R : {R : Set (X × Y) // IsCorrespondence R}, edistortion R.1 :=
-        le_antisymm (le_iInf fun R ↦ iInf₂_le R.1 R.2)
+          ⨅ R : {R : Set (X × Y) // IsCorrespondence R}, edistortion R.val :=
+        le_antisymm (le_iInf fun R ↦ iInf₂_le R.val R.property)
           (le_iInf₂ fun R hR ↦ iInf_le (fun R : {R : Set (X × Y) // IsCorrespondence R} ↦
-            edistortion R.1) ⟨R, hR⟩)
+            edistortion R.val) ⟨R, hR⟩)
       have hsub₂ : (⨅ (S : Set (Y × Z)) (_ : IsCorrespondence S), edistortion S) =
-          ⨅ S : {S : Set (Y × Z) // IsCorrespondence S}, edistortion S.1 :=
-        le_antisymm (le_iInf fun S ↦ iInf₂_le S.1 S.2)
+          ⨅ S : {S : Set (Y × Z) // IsCorrespondence S}, edistortion S.val :=
+        le_antisymm (le_iInf fun S ↦ iInf₂_le S.val S.property)
           (le_iInf₂ fun S hS ↦ iInf_le (fun S : {S : Set (Y × Z) // IsCorrespondence S} ↦
-            edistortion S.1) ⟨S, hS⟩)
+            edistortion S.val) ⟨S, hS⟩)
       rw [hsub₁, hsub₂, ENNReal.iInf_add]
       refine le_iInf fun R ↦ ?_
       rw [ENNReal.add_iInf]
-      exact le_iInf fun S ↦ iInf₂_le_of_le (SetRel.comp R.1 S.1) (R.2.comp S.2)
-        (edistortion_comp_le R.1 S.1)
+      exact le_iInf fun S ↦ iInf₂_le_of_le (SetRel.comp R.val S.val) (R.property.comp S.property)
+        (edistortion_comp_le R.val S.val)
     · push Not at hYZ
       have htop : (⨅ (S : Set (Y × Z)) (_ : IsCorrespondence S), edistortion S) = ⊤ :=
         iInf_eq_top.mpr fun S ↦ iInf_eq_top.mpr fun hS ↦ (hYZ S hS).elim
@@ -601,12 +606,12 @@ theorem ghDist_le_half_distortion {R : Set (X × Y)} (hR : Metric.IsCorresponden
   let _ : Nonempty R := ⟨⟨(x₀, y₀), hxy₀⟩⟩
   have hD : 0 ≤ Metric.distortion R := Metric.distortion_nonneg R
   have hε : 0 < Metric.distortion R / 2 + δ := by linarith
-  let Φ : R → X := fun p ↦ p.1.1
-  let Ψ : R → Y := fun p ↦ p.1.2
+  let Φ : R → X := fun p ↦ p.val.1
+  let Ψ : R → Y := fun p ↦ p.val.2
   have hfin : Metric.edistortion R ≠ ⊤ := Metric.edistortion_ne_top_of_compactSpace R
   have H : ∀ p q : R,
       |dist (Φ p) (Φ q) - dist (Ψ p) (Ψ q)| ≤ 2 * (Metric.distortion R / 2 + δ) := fun p q ↦ by
-    have hpq := Metric.abs_dist_sub_le_distortion hfin p.2 q.2
+    have hpq := Metric.abs_dist_sub_le_distortion hfin p.property q.property
     dsimp only [Φ, Ψ]
     linarith
   let _ : MetricSpace (X ⊕ Y) :=
@@ -753,8 +758,8 @@ distance zero. -/
 theorem ghDist_Icc_zero_one_one_two :
     ghDist (Set.Icc (0 : ℝ) 1) (Set.Icc (1 : ℝ) 2) = 0 := by
   let e : Set.Icc (0 : ℝ) 1 ≃ᵢ Set.Icc (1 : ℝ) 2 :=
-    { toFun := fun x ↦ ⟨(x : ℝ) + 1, ⟨by linarith [x.2.1], by linarith [x.2.2]⟩⟩
-      invFun := fun y ↦ ⟨(y : ℝ) - 1, ⟨by linarith [y.2.1], by linarith [y.2.2]⟩⟩
+    { toFun := fun x ↦ ⟨(x : ℝ) + 1, ⟨by linarith [x.property.1], by linarith [x.property.2]⟩⟩
+      invFun := fun y ↦ ⟨(y : ℝ) - 1, ⟨by linarith [y.property.1], by linarith [y.property.2]⟩⟩
       left_inv := fun x ↦ Subtype.ext (add_sub_cancel_right (x : ℝ) 1)
       right_inv := fun y ↦ Subtype.ext (sub_add_cancel (y : ℝ) 1)
       isometry_toFun := Isometry.of_dist_eq fun x y ↦ by
@@ -777,7 +782,7 @@ theorem ghDist_Icc_zero_one_zero_two_pos :
     norm_num [p₀, p₂]
   have hle : dist u v ≤ 1 := by
     rw [Subtype.dist_eq, Real.dist_eq, abs_le]
-    exact ⟨by linarith [u.2.1, v.2.2], by linarith [u.2.2, v.2.1]⟩
+    exact ⟨by linarith [u.property.1, v.property.2], by linarith [u.property.2, v.property.1]⟩
   linarith
 
 end IntervalWitnesses

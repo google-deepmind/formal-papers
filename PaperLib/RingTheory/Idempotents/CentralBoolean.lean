@@ -266,7 +266,7 @@ variable {R S : Type*} [Semiring R] [Semiring S]
 /-- Unfolding characterization of `Ring.IsIdempotentCentral`. -/
 @[grind =] theorem isIdempotentCentral_iff :
     Ring.IsIdempotentCentral R ↔ ∀ ⦃e : R⦄, IsIdempotentElem e → e ∈ Subsemiring.center R :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.mem_center_of_isIdempotentElem, fun h ↦ ⟨h⟩⟩
 
 /-- In an abelian semiring, every idempotent commutes with every element. -/
 theorem IsIdempotentCentral.commute_of_isIdempotentElem [Ring.IsIdempotentCentral R] {e : R}
@@ -362,7 +362,7 @@ instance instIsIdempotentCentralMulOpposite [Ring.IsIdempotentCentral R] :
 instance instIsIdempotentCentralCorner [Ring.IsIdempotentCentral R] {e : R}
     (he : IsIdempotentElem e) : Ring.IsIdempotentCentral he.Corner :=
   ⟨fun {_} hf ↦ Subsemiring.mem_center_iff.mpr fun g ↦ Subtype.ext <|
-    (IsIdempotentCentral.commute_of_isIdempotentElem (congrArg Subtype.val hf.eq) g.1).symm.eq⟩
+    (IsIdempotentCentral.commute_of_isIdempotentElem (congrArg Subtype.val hf.eq) g.val).symm.eq⟩
 end Semiring
 section Ring
 variable {R : Type*} [Ring R]
@@ -447,7 +447,7 @@ instance instIsIdempotentCentralOfIsLocalRing [IsLocalRing R] : Ring.IsIdempoten
 instance instIsIdempotentCentralSubring [Ring.IsIdempotentCentral R] (T : Subring R) :
     Ring.IsIdempotentCentral T :=
   ⟨fun {_} he ↦ Subsemiring.mem_center_iff.mpr fun g ↦ Subtype.ext <|
-    (IsIdempotentCentral.commute_of_isIdempotentElem (congrArg Subtype.val he.eq) g.1).symm.eq⟩
+    (IsIdempotentCentral.commute_of_isIdempotentElem (congrArg Subtype.val he.eq) g.val).symm.eq⟩
 end Ring
 
 /-- `ℤ × ℤ` is a `[Nontrivial]` abelian ring. -/
@@ -525,8 +525,8 @@ theorem sum_mem_centralIdempotents_of_orthogonal {I : Type*} {b : I → R}
 
 private def toCenterIdempotent (a : centralIdempotents R) :
     {z : Subring.center R // IsIdempotentElem z} :=
-  ⟨⟨a.1, (mem_centralIdempotents.mp a.2).2⟩,
-    Subtype.ext (isIdempotentElem_of_mem_centralIdempotents a.2).eq⟩
+  ⟨⟨a.val, (mem_centralIdempotents.mp a.property).2⟩,
+    Subtype.ext (isIdempotentElem_of_mem_centralIdempotents a.property).eq⟩
 
 /-- Canonical absorption order `e ≤ f ↔ e * f = e` on `TauCeti.centralIdempotents R`. -/
 instance (priority := 10000) instLECentralIdempotents : LE (centralIdempotents R) where
@@ -542,70 +542,74 @@ instance (priority := 10000) instPartialOrderCentralIdempotents :
   le := instLECentralIdempotents.le
   lt := instLTCentralIdempotents.lt
   lt_iff_le_not_ge _ _ := Iff.rfl
-  le_refl a := (isIdempotentElem_of_mem_centralIdempotents a.2).eq
+  le_refl a := (isIdempotentElem_of_mem_centralIdempotents a.property).eq
   le_trans a b c hab hbc := by
     calc (a : R) * (c : R) = ((a : R) * (b : R)) * (c : R) := by rw [hab]
       _ = (a : R) * ((b : R) * (c : R)) := mul_assoc _ _ _
       _ = (a : R) * (b : R) := by rw [hbc]
       _ = (a : R) := hab
   le_antisymm a b hab hba := Subtype.ext <|
-    hab.symm.trans ((mul_comm_of_mem_centralIdempotents a.2 b).trans hba)
+    hab.symm.trans ((mul_comm_of_mem_centralIdempotents a.property b).trans hba)
 
 /-- **Boolean Algebra of Central Idempotents** of an associative ring `R` under `e ≤ f ↔ e * f = e`,
 `e ⊓ f = e * f`, `e ⊔ f = e + f - e * f`, `eᶜ = 1 - e`, `⊥ = 0`, and `⊤ = 1`. -/
 instance (priority := 10000) instBooleanAlgebraCentralIdempotents :
     BooleanAlgebra (centralIdempotents R) where
   __ := instPartialOrderCentralIdempotents
-  inf a b := ⟨(a : R) * (b : R), mul_mem_centralIdempotents a.2 b.2⟩
+  inf a b := ⟨(a : R) * (b : R), mul_mem_centralIdempotents a.property b.property⟩
   inf_le_left a b := by
     change ((a : R) * (b : R)) * (a : R) = (a : R) * (b : R)
-    rw [mul_assoc, mul_comm_of_mem_centralIdempotents b.2, ← mul_assoc,
-      (isIdempotentElem_of_mem_centralIdempotents a.2).eq]
+    rw [mul_assoc, mul_comm_of_mem_centralIdempotents b.property, ← mul_assoc,
+      (isIdempotentElem_of_mem_centralIdempotents a.property).eq]
   inf_le_right a b := by
     change ((a : R) * (b : R)) * (b : R) = (a : R) * (b : R)
-    rw [mul_assoc, (isIdempotentElem_of_mem_centralIdempotents b.2).eq]
+    rw [mul_assoc, (isIdempotentElem_of_mem_centralIdempotents b.property).eq]
   le_inf a b c hab hac := by
     change (a : R) * ((b : R) * (c : R)) = (a : R); rw [← mul_assoc, hab, hac]
-  sup a b := ⟨(a : R) + (b : R) - (a : R) * (b : R), add_sub_mul_mem_centralIdempotents a.2 b.2⟩
+  sup a b := ⟨(a : R) +
+      (b : R) - (a : R) * (b : R), add_sub_mul_mem_centralIdempotents a.property b.property⟩
   le_sup_left a b := show (a : R) * ((a : R) + (b : R) - (a : R) * (b : R)) = (a : R) by
-    rw [mul_sub, mul_add, ← mul_assoc, (isIdempotentElem_of_mem_centralIdempotents a.2).eq,
+    rw [mul_sub, mul_add, ← mul_assoc, (isIdempotentElem_of_mem_centralIdempotents a.property).eq,
       add_sub_cancel_right]
   le_sup_right a b := show (b : R) * ((a : R) + (b : R) - (a : R) * (b : R)) = (b : R) by
-    rw [mul_sub, mul_add, ← mul_assoc, mul_comm_of_mem_centralIdempotents b.2 (a : R), mul_assoc,
-      (isIdempotentElem_of_mem_centralIdempotents b.2).eq, add_sub_cancel_left]
+    rw [mul_sub, mul_add, ← mul_assoc, mul_comm_of_mem_centralIdempotents b.property
+        (a : R), mul_assoc,
+      (isIdempotentElem_of_mem_centralIdempotents b.property).eq, add_sub_cancel_left]
   sup_le a b c hac hbc := show ((a : R) + (b : R) - (a : R) * (b : R)) * (c : R) = _ by
     rw [sub_mul, add_mul, mul_assoc, hac, hbc]
   le_sup_inf a b c := by
     have hval : ((a : R) + (b : R) - (a : R) * (b : R)) *
         ((a : R) + (c : R) - (a : R) * (c : R)) =
         (a : R) + (b : R) * (c : R) - (a : R) * ((b : R) * (c : R)) :=
-      congrArg (fun x : {z : Subring.center R // IsIdempotentElem z} ↦ (x.1 : R))
+      congrArg (fun x : {z : Subring.center R // IsIdempotentElem z} ↦ (x.val : R))
         (sup_inf_left (toCenterIdempotent a) (toCenterIdempotent b) (toCenterIdempotent c)).symm
     change ((a : R) + (b : R) - (a : R) * (b : R)) * ((a : R) + (c : R) - (a : R) * (c : R)) *
       ((a : R) + (b : R) * (c : R) - (a : R) * ((b : R) * (c : R))) =
       ((a : R) + (b : R) - (a : R) * (b : R)) * ((a : R) + (c : R) - (a : R) * (c : R))
     rw [hval]
     exact (isIdempotentElem_of_mem_centralIdempotents
-      (add_sub_mul_mem_centralIdempotents a.2 (mul_mem_centralIdempotents b.2 c.2))).eq
+      (add_sub_mul_mem_centralIdempotents a.property
+          (mul_mem_centralIdempotents b.property c.property))).eq
   top := ⟨1, one_mem_centralIdempotents⟩
   bot := ⟨0, zero_mem_centralIdempotents⟩
   le_top a := mul_one (a : R)
   bot_le a := zero_mul (a : R)
-  compl a := ⟨1 - (a : R), one_sub_mem_centralIdempotents a.2⟩
+  compl a := ⟨1 - (a : R), one_sub_mem_centralIdempotents a.property⟩
   inf_compl_le_bot a := show ((a : R) * (1 - (a : R))) * 0 = (a : R) * (1 - (a : R)) by
-    rw [mul_zero, (isIdempotentElem_of_mem_centralIdempotents a.2).mul_one_sub_self]
+    rw [mul_zero, (isIdempotentElem_of_mem_centralIdempotents a.property).mul_one_sub_self]
   top_le_sup_compl a := show 1 * ((a : R) + (1 - (a : R)) - (a : R) * (1 - (a : R))) = 1 by
-    rw [one_mul, (isIdempotentElem_of_mem_centralIdempotents a.2).mul_one_sub_self, sub_zero,
+    rw [one_mul, (isIdempotentElem_of_mem_centralIdempotents a.property).mul_one_sub_self, sub_zero,
       add_sub_cancel]
   sdiff a b := ⟨(a : R) * (1 - (b : R)),
-    mul_mem_centralIdempotents a.2 (one_sub_mem_centralIdempotents b.2)⟩
+    mul_mem_centralIdempotents a.property (one_sub_mem_centralIdempotents b.property)⟩
   sdiff_eq _ _ := rfl
   himp a b := ⟨1 - (a : R) * (1 - (b : R)),
     one_sub_mem_centralIdempotents
-      (mul_mem_centralIdempotents a.2 (one_sub_mem_centralIdempotents b.2))⟩
+      (mul_mem_centralIdempotents a.property (one_sub_mem_centralIdempotents b.property))⟩
   himp_eq a b := Subtype.ext <| by
     change 1 - (a : R) * (1 - (b : R)) = (b : R) + (1 - (a : R)) - (b : R) * (1 - (a : R))
-    rw [mul_sub, mul_one, mul_sub, mul_one, mul_comm_of_mem_centralIdempotents a.2 (b : R)]; abel
+    rw [mul_sub, mul_one, mul_sub, mul_one, mul_comm_of_mem_centralIdempotents a.property
+        (b : R)]; abel
 
 /-- Characterization of the absorption order on `TauCeti.centralIdempotents R`. -/
 @[simp, grind =] theorem centralIdempotents_le_iff (e f : centralIdempotents R) :
@@ -658,9 +662,10 @@ variable (R) in
 `{a : Subring.center R // IsIdempotentElem a}`. -/
 def centralIdempotentsOrderIsoCenterIdempotents :
     centralIdempotents R ≃o {a : Subring.center R // IsIdempotentElem a} where
-  toFun e := ⟨⟨e.1, (mem_centralIdempotents.mp e.2).2⟩,
-    Subtype.ext (isIdempotentElem_of_mem_centralIdempotents e.2).eq⟩
-  invFun a := ⟨a.1.1, mem_centralIdempotents.mpr ⟨congrArg Subtype.val a.2.eq, a.1.2⟩⟩
+  toFun e := ⟨⟨e.val, (mem_centralIdempotents.mp e.property).2⟩,
+    Subtype.ext (isIdempotentElem_of_mem_centralIdempotents e.property).eq⟩
+  invFun a := ⟨a.val.val, mem_centralIdempotents.mpr ⟨congrArg Subtype.val a.property.eq,
+      a.val.property⟩⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' {a b} := by
@@ -670,14 +675,15 @@ def centralIdempotentsOrderIsoCenterIdempotents :
 /-- Underlying ring element of `TauCeti.centralIdempotentsOrderIsoCenterIdempotents`. -/
 @[simp, grind =] theorem coe_centralIdempotentsOrderIsoCenterIdempotents_apply
     (e : centralIdempotents R) :
-    (((centralIdempotentsOrderIsoCenterIdempotents R e).1 : Subring.center R) : R) = (e : R) := rfl
+    (((centralIdempotentsOrderIsoCenterIdempotents R e).val : Subring.center R) : R) =
+        (e : R) := rfl
 
 /-- Underlying ring element of the inverse of
 `TauCeti.centralIdempotentsOrderIsoCenterIdempotents`. -/
 @[simp, grind =] theorem coe_centralIdempotentsOrderIsoCenterIdempotents_symm_apply
     (a : {z : Subring.center R // IsIdempotentElem z}) :
     (((centralIdempotentsOrderIsoCenterIdempotents R).symm a : centralIdempotents R) : R) =
-      (a.1 : R) := rfl
+      (a.val : R) := rfl
 
 variable (R) in
 /-- The principal left-ideal map `e ↦ R e` embeds `centralIdempotents R` into `Ideal R`. -/
@@ -685,12 +691,13 @@ def centralIdempotentsIdealOrderEmbedding : centralIdempotents R ↪o Ideal R wh
   toFun e := Ideal.span {(e : R)}
   inj' a b h := le_antisymm
     ((IsIdempotentElem.span_singleton_le_iff_mul_eq
-      (isIdempotentElem_of_mem_centralIdempotents b.2)).mp h.le)
+      (isIdempotentElem_of_mem_centralIdempotents b.property)).mp h.le)
     ((IsIdempotentElem.span_singleton_le_iff_mul_eq
-      (isIdempotentElem_of_mem_centralIdempotents a.2)).mp h.ge)
+      (isIdempotentElem_of_mem_centralIdempotents a.property)).mp h.ge)
   map_rel_iff' {a b} :=
     (IsIdempotentElem.span_singleton_le_iff_mul_eq
-      (isIdempotentElem_of_mem_centralIdempotents b.2)).trans (centralIdempotents_le_iff a b).symm
+      (isIdempotentElem_of_mem_centralIdempotents b.property)).trans
+          (centralIdempotents_le_iff a b).symm
 
 /-- Evaluation formula for `TauCeti.centralIdempotentsIdealOrderEmbedding`. -/
 @[simp, grind =] theorem centralIdempotentsIdealOrderEmbedding_apply (e : centralIdempotents R) :
@@ -701,26 +708,27 @@ central idempotents `c` of `R` absorbed by `b` (`c * b = c`). -/
 theorem mem_centralIdempotents_corner_iff {b : R} (hb : b ∈ centralIdempotents R)
     (c : (isIdempotentElem_of_mem_centralIdempotents hb).Corner) :
     c ∈ centralIdempotents (isIdempotentElem_of_mem_centralIdempotents hb).Corner ↔
-      c.1 ∈ centralIdempotents R ∧ c.1 * b = c.1 := by
+      c.val ∈ centralIdempotents R ∧ c.val * b = c.val := by
   let hb_idem := isIdempotentElem_of_mem_centralIdempotents hb
   rw [mem_centralIdempotents]
   refine ⟨fun ⟨hcidem, hccent⟩ ↦ ⟨mem_centralIdempotents.mpr ⟨congrArg Subtype.val hcidem.eq,
     Subring.mem_center_iff.mpr fun x ↦ ?_⟩, hb_idem.corner_val_mul c⟩, fun ⟨hcR, _⟩ ↦
     ⟨Subtype.ext (isIdempotentElem_of_mem_centralIdempotents hcR).eq,
       Subring.mem_center_iff.mpr fun g ↦ Subtype.ext
-        (mul_comm_of_mem_centralIdempotents hcR g.1).symm⟩⟩
-  have hval : (hb_idem.compress x).1 * c.1 = c.1 * (hb_idem.compress x).1 :=
+        (mul_comm_of_mem_centralIdempotents hcR g.val).symm⟩⟩
+  have hval : (hb_idem.compress x).val * c.val = c.val * (hb_idem.compress x).val :=
     congrArg Subtype.val (Subring.mem_center_iff.mp hccent (hb_idem.compress x))
   simp only [IsIdempotentElem.val_compress] at hval
-  calc x * c.1 = x * (b * c.1) := by rw [hb_idem.mul_corner_val c]
-    _ = (b * x) * (b * c.1) := by
-        rw [← mul_assoc x b c.1, mul_comm_of_mem_centralIdempotents hb x, hb_idem.mul_corner_val c]
-    _ = b * x * b * c.1 := by simp only [mul_assoc]
-    _ = c.1 * (b * x * b) := hval
-    _ = (c.1 * b) * (x * b) := by simp only [mul_assoc]
-    _ = c.1 * (b * x) := by
+  calc x * c.val = x * (b * c.val) := by rw [hb_idem.mul_corner_val c]
+    _ = (b * x) * (b * c.val) := by
+        rw [← mul_assoc x b c.val, mul_comm_of_mem_centralIdempotents hb x, hb_idem.mul_corner_val
+            c]
+    _ = b * x * b * c.val := by simp only [mul_assoc]
+    _ = c.val * (b * x * b) := hval
+    _ = (c.val * b) * (x * b) := by simp only [mul_assoc]
+    _ = c.val * (b * x) := by
         rw [hb_idem.corner_val_mul c, mul_comm_of_mem_centralIdempotents hb x]
-    _ = c.1 * x := by rw [← mul_assoc c.1 b x, hb_idem.corner_val_mul c]
+    _ = c.val * x := by rw [← mul_assoc c.val b x, hb_idem.corner_val_mul c]
 end BooleanAlgebra
 end TauCeti
 
@@ -835,9 +843,10 @@ theorem isBlockIdempotent_iff_exists_isAtom {b : R} :
     ⟨hb, fun hb0 ↦ hatom.1 (Subtype.ext hb0), fun c₁ c₂ hc₁ _ h12 hsum ↦ ?_⟩⟩
   · have hcb' : (c : R) * b = (c : R) := hcb
     have hortho : (c : R) * (b - (c : R)) = 0 := by
-      rw [mul_sub, hcb', (TauCeti.isIdempotentElem_of_mem_centralIdempotents c.2).eq, sub_self]
-    rcases hsplit (c : R) (b - (c : R)) c.2
-      (TauCeti.sub_mem_centralIdempotents_of_mul_eq c.2 hb hcb') hortho
+      rw [mul_sub, hcb', (TauCeti.isIdempotentElem_of_mem_centralIdempotents c.property).eq,
+          sub_self]
+    rcases hsplit (c : R) (b - (c : R)) c.property
+      (TauCeti.sub_mem_centralIdempotents_of_mul_eq c.property hb hcb') hortho
       (add_sub_cancel (c : R) b) with hc_zero | hdiff_zero
     · exact absurd (Subtype.ext hc_zero) hc0
     · exact (Subtype.ext (sub_eq_zero.mp hdiff_zero).symm).ge
@@ -860,10 +869,10 @@ theorem isAtom_centralIdempotents_iff_corner_eq_pair {b : R}
           (TauCeti.isIdempotentElem_of_mem_centralIdempotents hb).Corner = {0, 1} := by
   let hb_idem := TauCeti.isIdempotentElem_of_mem_centralIdempotents hb
   refine ⟨fun hatom ↦ ⟨⟨1, 0, fun h10 ↦ hatom.1 (Subtype.ext
-    (congrArg (fun x : hb_idem.Corner ↦ x.1) h10))⟩,
+    (congrArg (fun x : hb_idem.Corner ↦ x.val) h10))⟩,
     Set.eq_of_subset_of_subset (fun c hc ↦ ?_) fun c hc ↦ ?_⟩, fun ⟨hnt, hpair⟩ ↦ ?_⟩
   · obtain ⟨hcR, hcb⟩ := (TauCeti.mem_centralIdempotents_corner_iff hb c).mp hc
-    have hle : (⟨c.1, hcR⟩ : TauCeti.centralIdempotents R) ≤ ⟨b, hb⟩ := hcb
+    have hle : (⟨c.val, hcR⟩ : TauCeti.centralIdempotents R) ≤ ⟨b, hb⟩ := hcb
     rw [Set.mem_insert_iff, Set.mem_singleton_iff]
     rcases hatom.le_iff.mp hle with hbot | htop
     · exact Or.inl (Subtype.ext (congrArg (fun x : TauCeti.centralIdempotents R ↦ (x : R)) hbot))
@@ -881,12 +890,12 @@ theorem isAtom_centralIdempotents_iff_corner_eq_pair {b : R}
     have hcb' : (c : R) * b = (c : R) := hcb
     let c' : hb_idem.Corner := ⟨(c : R), (Subsemigroup.mem_corner_iff hb_idem).mpr
       ⟨(TauCeti.mul_comm_of_mem_centralIdempotents hb (c : R)).trans hcb', hcb'⟩⟩
-    have hc'mem := (TauCeti.mem_centralIdempotents_corner_iff hb c').mpr ⟨c.2, hcb'⟩
+    have hc'mem := (TauCeti.mem_centralIdempotents_corner_iff hb c').mpr ⟨c.property, hcb'⟩
     rw [hpair, Set.mem_insert_iff, Set.mem_singleton_iff] at hc'mem
     rcases hc'mem with hc'0 | hc'1
-    · have hc_zero : (c : R) = 0 := congrArg (fun x : hb_idem.Corner ↦ x.1) hc'0
+    · have hc_zero : (c : R) = 0 := congrArg (fun x : hb_idem.Corner ↦ x.val) hc'0
       exact absurd (Subtype.ext hc_zero) hc0
-    · have hc_eq : (c : R) = b := congrArg (fun x : hb_idem.Corner ↦ x.1) hc'1
+    · have hc_eq : (c : R) = b := congrArg (fun x : hb_idem.Corner ↦ x.val) hc'1
       exact (Subtype.ext hc_eq).ge
 
 /-- **Three-Way Characterization of Block Idempotents** in an associative ring `R`. -/
@@ -995,7 +1004,7 @@ noncomputable def TauCeti.centralIdempotentsOrderIsoFinset
         calc (∑ i ∈ Finset.univ.filter (fun i ↦ (c : R) * b i = b i), b i)
             = ∑ i ∈ Finset.univ, if (c : R) * b i = b i then b i else 0 := by rw [Finset.sum_filter]
           _ = ∑ i ∈ Finset.univ, (c : R) * b i := Finset.sum_congr rfl fun i _ ↦ by
-              rcases (hblock i).mul_eq_zero_or_eq c.2 with h0 | h1
+              rcases (hblock i).mul_eq_zero_or_eq c.property with h0 | h1
               · simp [h0, (hblock i).ne_zero.symm]
               · simp [h1]
           _ = (c : R) := by rw [← Finset.mul_sum, hb.complete, mul_one]
@@ -1014,14 +1023,14 @@ noncomputable def TauCeti.centralIdempotentsOrderIsoFinset
         · calc (c₁ : R) * (c₂ : R) = ∑ i, (c₁ : R) * (c₂ : R) * b i := by
                 rw [← Finset.mul_sum, hb.complete, mul_one]
             _ = ∑ i, (c₁ : R) * b i := Finset.sum_congr rfl fun i _ ↦ by
-                rcases (hblock i).mul_eq_zero_or_eq c₁.2 with h0 | h1
-                · rw [mul_assoc, TauCeti.mul_comm_of_mem_centralIdempotents c₂.2 (b i),
+                rcases (hblock i).mul_eq_zero_or_eq c₁.property with h0 | h1
+                · rw [mul_assoc, TauCeti.mul_comm_of_mem_centralIdempotents c₂.property (b i),
                     ← mul_assoc, h0, zero_mul]
                 · rw [mul_assoc, hsub h1, h1]
             _ = (c₁ : R) := by rw [← Finset.mul_sum, hb.complete, mul_one]
         · calc (c₂ : R) * b i = (c₂ : R) * ((c₁ : R) * b i) := by rw [hi]
             _ = ((c₁ : R) * (c₂ : R)) * b i := by
-                rw [← mul_assoc, TauCeti.mul_comm_of_mem_centralIdempotents c₂.2 (c₁ : R)]
+                rw [← mul_assoc, TauCeti.mul_comm_of_mem_centralIdempotents c₂.property (c₁ : R)]
             _ = b i := by rw [hle, hi] }
 
 /-- Membership characterization for `TauCeti.centralIdempotentsOrderIsoFinset`. -/
@@ -1049,9 +1058,10 @@ theorem CompleteOrthogonalIdempotents.setOf_isBlockIdempotent_eq_range
   obtain ⟨hx_mem, hx_atom⟩ := Ring.isBlockIdempotent_iff_exists_isAtom.mp hx
   let Φ := TauCeti.centralIdempotentsOrderIsoFinset hb hblock
   have hs_atom : IsAtom (Φ ⟨x, hx_mem⟩) := (Φ.isAtom_iff ⟨x, hx_mem⟩).mpr hx_atom
-  obtain ⟨i, hi_mem⟩ := Finset.nonempty_iff_ne_empty.mpr hs_atom.1
-  have hi : Φ ⟨x, hx_mem⟩ = {i} := ((hs_atom.le_iff.mp
-    (Finset.singleton_subset_iff.mpr hi_mem)).resolve_left (Finset.singleton_ne_empty i)).symm
+  obtain ⟨i, hi_mem⟩ := Finset.ne_empty_iff_nonempty.mp hs_atom.1
+  have hi : Φ ⟨x, hx_mem⟩ = {i} :=
+    ((hs_atom.le_iff.mp (Finset.singleton_subset_iff.mpr hi_mem)).resolve_left
+      (Finset.singleton_nonempty i).ne_empty).symm
   have hsymm : ((Φ.symm (Φ ⟨x, hx_mem⟩) : TauCeti.centralIdempotents R) : R) =
       ((Φ.symm {i} : TauCeti.centralIdempotents R) : R) :=
     congrArg (fun t ↦ ((Φ.symm t : TauCeti.centralIdempotents R) : R)) hi
@@ -1091,20 +1101,21 @@ theorem Ring.exists_completeOrthogonalIdempotents_isBlockIdempotent :
   obtain ⟨s, hatom, hindep, hsup⟩ :=
     TauCeti.exists_finset_isAtom_sup_eq (⊤ : TauCeti.centralIdempotents R)
   let σ : s ≃ Fin s.card := s.equivFin
-  let f : Fin s.card → TauCeti.centralIdempotents R := fun i ↦ (σ.symm i).1
+  let f : Fin s.card → TauCeti.centralIdempotents R := fun i ↦ (σ.symm i).val
   let b : Fin s.card → R := fun i ↦ (f i : R)
   have hortho : Pairwise (fun i j ↦ b i * b j = 0) := fun i j hij ↦
-    TauCeti.disjoint_centralIdempotents_iff.mp <| hindep.pairwiseDisjoint (σ.symm i).2
-      (σ.symm j).2 fun heq ↦ hij (σ.symm.injective (Subtype.ext heq))
+    TauCeti.disjoint_centralIdempotents_iff.mp <| hindep.pairwiseDisjoint (σ.symm i).property
+      (σ.symm j).property fun heq ↦ hij (σ.symm.injective (Subtype.ext heq))
   have hcomplete : ∑ i, b i = 1 := by
-    calc ∑ i, b i = ∑ x : s, ((x : s).1 : R) :=
-          Fintype.sum_equiv σ.symm _ (fun x : s ↦ (x.1 : R)) fun _ ↦ rfl
+    calc ∑ i, b i = ∑ x : s, ((x : s).val : R) :=
+          Fintype.sum_equiv σ.symm _ (fun x : s ↦ (x.val : R)) fun _ ↦ rfl
       _ = ∑ c ∈ s, (c : R) := Finset.sum_coe_sort s fun c ↦ (c : R)
       _ = ((s.sup id : TauCeti.centralIdempotents R) : R) :=
           (TauCeti.coe_finset_sup_centralIdempotents_of_supIndep hindep).symm
       _ = 1 := congrArg (fun x : TauCeti.centralIdempotents R ↦ (x : R)) hsup
   exact ⟨s.card, b, CompleteOrthogonalIdempotents.iff_ortho_complete.mpr ⟨hortho, hcomplete⟩,
-    fun i ↦ Ring.isBlockIdempotent_iff_exists_isAtom.mpr ⟨(f i).2, hatom (f i) (σ.symm i).2⟩⟩
+    fun i ↦ Ring.isBlockIdempotent_iff_exists_isAtom.mpr ⟨(f i).property, hatom (f i)
+        (σ.symm i).property⟩⟩
 
 /-- In any left Noetherian ring `R`, `TauCeti.centralIdempotents R` is finite. -/
 theorem TauCeti.finite_centralIdempotents_of_isNoetherianRing :

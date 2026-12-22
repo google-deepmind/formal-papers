@@ -52,6 +52,11 @@ This module builds reusable multiplicative and additive Ramsey infrastructure on
   product-of-sums Hindman theorems and equal sum-product configurations.
 - `Combinatorics.moreira_config_mem_of_step_chain`, `Combinatorics.exists_mono_moreira_config`:
   Moreira step-chain algebra and Moreira's theorem.
+
+## References
+
+* Matt Bowen, *Monochromatic products and sums in 2-colorings of N*, arXiv:2205.12921 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -69,7 +74,7 @@ variable {M : Type*} [CommMonoid M]
 /-- The set of products of nonempty subsets of `S : Finset M` in a commutative monoid `M`. -/
 @[to_additive nonemptySums
   /-- The set of sums of nonempty subsets of `S : Finset M` in a commutative additive monoid `M`.
-  -/]
+-/]
 def nonemptyProds (S : Finset M) : Set M :=
   {x | ∃ F : Finset M, F.Nonempty ∧ F ⊆ S ∧ ∏ s ∈ F, s = x}
 
@@ -347,7 +352,8 @@ theorem prodOfSums_biUnion {S : ℕ → Finset ℕ+} (hdis : Pairwise (Disjoint 
     (I : Finset ℕ) (H : ℕ → Finset ℕ+) (hH : ∀ i ∈ I, (H i).Nonempty ∧ H i ⊆ S i) :
     prodOfSums S (I.biUnion H) =
       ∏ i ∈ I.attach,
-        Nat.toPNat (∑ s ∈ H i.1, (s : ℕ)) (Finset.sum_pos (fun s _ ↦ s.pos) (hH i.1 i.2).1) := by
+        Nat.toPNat (∑ s ∈ H i.val, (s : ℕ)) (Finset.sum_pos (fun s _ ↦ s.pos)
+            (hH i.val i.property).1) := by
   have hI : ∀ i : ℕ, (S i ∩ I.biUnion H).Nonempty → i ∈ I := fun i ⟨s, hs⟩ ↦ by
     rw [Finset.mem_inter, Finset.mem_biUnion] at hs
     obtain ⟨hsSi, j, hjI, hsHj⟩ := hs
@@ -429,7 +435,7 @@ theorem IsSemigroupPiecewiseSyndetic.exists_finset_pnatNonemptySums_subset_gt {C
   obtain ⟨N, _, hFolk⟩ := Combinatorics.exists_folkman_bound_fin (κ := F) k
   obtain ⟨a, ha⟩ := isThickSet_iff.mp hT ((Finset.range N).image Nat.succPNat)
   have hcover : ∀ (m : ℕ) (hm1 : 1 ≤ m), m ≤ N →
-      ∃ t : F, t.1 * (Nat.toPNat m hm1 * a) ∈ C \ B := fun m hm1 hmN ↦ by
+      ∃ t : F, t.val * (Nat.toPNat m hm1 * a) ∈ C \ B := fun m hm1 hmN ↦ by
     have hmH : Nat.toPNat m hm1 ∈ (Finset.range N).image Nat.succPNat :=
       Finset.mem_image.mpr ⟨m - 1, Finset.mem_range.mpr (by omega),
         PNat.eq (by change m - 1 + 1 = m; omega)⟩
@@ -438,7 +444,7 @@ theorem IsSemigroupPiecewiseSyndetic.exists_finset_pnatNonemptySums_subset_gt {C
   let col : ℕ → F := fun m ↦
     if hm : 1 ≤ m ∧ m ≤ N then (hcover m hm.1 hm.2).choose else ⟨t₀, ht₀⟩
   obtain ⟨t, x, hx_pos, hx_mono, hsum⟩ := hFolk col
-  let g : Fin k → ℕ+ := fun j ↦ Nat.toPNat (x j) (hx_pos j) * (t.1 * a)
+  let g : Fin k → ℕ+ := fun j ↦ Nat.toPNat (x j) (hx_pos j) * (t.val * a)
   have hg_inj : Function.Injective g := fun j₁ j₂ heq ↦
     hx_mono.injective (congrArg PNat.val (mul_right_cancel heq))
   let S : Finset ℕ+ := Finset.univ.image g
@@ -455,17 +461,17 @@ theorem IsSemigroupPiecewiseSyndetic.exists_finset_pnatNonemptySums_subset_gt {C
     set m : ℕ := ∑ j ∈ I, x j
     have hm1 : 1 ≤ m := Finset.sum_pos (fun j _ ↦ hx_pos j) hIne
     obtain ⟨hmN, hcm⟩ := hsum I hIne
-    have hspec : t.1 * (Nat.toPNat m hm1 * a) ∈ C \ B := by
+    have hspec : t.val * (Nat.toPNat m hm1 * a) ∈ C \ B := by
       have hmN' : m ≤ N := hmN
       have h := (hcover m hm1 hmN').choose_spec
       have hcol : col m = (hcover m hm1 hmN').choose := by simp [col, hm1, hmN']
       rwa [← hcol, hcm] at h
-    have hyeq : y = t.1 * (Nat.toPNat m hm1 * a) := PNat.eq <| by
+    have hyeq : y = t.val * (Nat.toPNat m hm1 * a) := PNat.eq <| by
       rw [hyG, ← hIimg, Finset.sum_image (fun _ _ _ _ h ↦ hg_inj h), PNat.mul_coe, PNat.mul_coe]
-      have hg_val : ∀ j ∈ I, (g j : ℕ) = x j * ((t.1 : ℕ) * (a : ℕ)) := fun j _ ↦ by
+      have hg_val : ∀ j ∈ I, (g j : ℕ) = x j * ((t.val : ℕ) * (a : ℕ)) := fun j _ ↦ by
         dsimp only [g]; rw [PNat.mul_coe, PNat.mul_coe]; rfl
       rw [Finset.sum_congr rfl hg_val, ← Finset.sum_mul]
-      change m * ((t.1 : ℕ) * (a : ℕ)) = (t.1 : ℕ) * (m * (a : ℕ))
+      change m * ((t.val : ℕ) * (a : ℕ)) = (t.val : ℕ) * (m * (a : ℕ))
       ring
     exact hyeq ▸ hspec
   refine ⟨S, by rw [Finset.card_image_of_injective _ hg_inj, Finset.card_univ, Fintype.card_fin],
@@ -502,11 +508,11 @@ theorem IsAddSemigroupPiecewiseSyndetic.exists_ip_vdw_nat {A : Set ℕ}
   set T : Set ℕ := ⋃ t ∈ F, leftAddPreimageSet t A
   obtain ⟨n, hHJ⟩ := Combinatorics.Line.exists_fin_mono_line (Fin (k + 1)) F
   refine ⟨n, fun S hnS ↦ ?_⟩
-  let g : Fin n → ℕ := fun j ↦ (S.equivFin.symm (Fin.castLE hnS j)).1
-  have hg_mem : ∀ j : Fin n, g j ∈ S := fun j ↦ (S.equivFin.symm (Fin.castLE hnS j)).2
+  let g : Fin n → ℕ := fun j ↦ (S.equivFin.symm (Fin.castLE hnS j)).val
+  have hg_mem : ∀ j : Fin n, g j ∈ S := fun j ↦ (S.equivFin.symm (Fin.castLE hnS j)).property
   have hg_inj : Function.Injective g :=
     Subtype.val_injective.comp (S.equivFin.symm.injective.comp (Fin.castLE_injective hnS))
-  let φ : (Fin n → Fin (k + 1)) → ℕ := fun w ↦ ∑ j : Fin n, (w j).1 * g j
+  let φ : (Fin n → Fin (k + 1)) → ℕ := fun w ↦ ∑ j : Fin n, (w j).val * g j
   let T' : Set ℕ := ⋂ w : Fin n → Fin (k + 1), leftAddPreimageSet (φ w) T
   have hT'_thick : IsAddThickSet T' := by
     obtain ⟨L, hL, hLT⟩ := isAddThickSet_iff_exists_isMinimalAddLeftIdeal_subset.mp hT
@@ -524,8 +530,8 @@ theorem IsAddSemigroupPiecewiseSyndetic.exists_ip_vdw_nat {A : Set ℕ}
     fun l ↦ ∑ j ∈ (active l)ᶜ, ((l.idxFun j).map Fin.val).getD 0 * g j
   let dLine : Combinatorics.Line (Fin (k + 1)) (Fin n) → ℕ := fun l ↦ ∑ j ∈ active l, g j
   have hphi_line : ∀ (l : Combinatorics.Line (Fin (k + 1)) (Fin n)) (u : Fin (k + 1)),
-      φ (l u) = aLine l + u.1 * dLine l := fun l u ↦ by
-    change ∑ j : Fin n, (l u j).1 * g j = aLine l + u.1 * dLine l
+      φ (l u) = aLine l + u.val * dLine l := fun l u ↦ by
+    change ∑ j : Fin n, (l u j).val * g j = aLine l + u.val * dLine l
     rw [← Finset.sum_add_sum_compl (active l), add_comm]
     congr 1
     · refine Finset.sum_congr rfl fun j hj ↦ ?_
@@ -534,9 +540,9 @@ theorem IsAddSemigroupPiecewiseSyndetic.exists_ip_vdw_nat {A : Set ℕ}
     · rw [Finset.sum_congr rfl fun j hj ↦ by rw [l.apply_none u j (Finset.mem_filter.mp hj).2],
         ← Finset.mul_sum]
   have hcov : T' ⊆ ⋃ p ∈ (Finset.univ : Finset (F × Combinatorics.Line (Fin (k + 1)) (Fin n))),
-      leftAddPreimageSet (p.1.1 + aLine p.2)
+      leftAddPreimageSet (p.1.val + aLine p.2)
         (⋂ i ∈ Finset.range (k + 1), leftAddPreimageSet (i * dLine p.2) A) := fun x hx ↦ by
-    have hex : ∀ w : Fin n → Fin (k + 1), ∃ t : F, t.1 + (φ w + x) ∈ A := fun w ↦ by
+    have hex : ∀ w : Fin n → Fin (k + 1), ∃ t : F, t.val + (φ w + x) ∈ A := fun w ↦ by
       obtain ⟨t, htF, htx⟩ := Set.mem_iUnion₂.mp
         (mem_leftAddPreimageSet_iff.mp (Set.mem_iInter.mp hx w))
       exact ⟨⟨t, htF⟩, mem_leftAddPreimageSet_iff.mp htx⟩
@@ -548,7 +554,8 @@ theorem IsAddSemigroupPiecewiseSyndetic.exists_ip_vdw_nat {A : Set ℕ}
     have hmem := hC (l ⟨i, Finset.mem_range.mp hi⟩)
     rw [hlt _, hphi_line] at hmem
     rw [mem_leftAddPreimageSet_iff]
-    exact (show i * dLine l + (t.1 + aLine l + x) = t.1 + (aLine l + i * dLine l + x) by omega) ▸
+    exact (show i * dLine l + (t.val + aLine l + x) =
+        t.val + (aLine l + i * dLine l + x) by omega) ▸
       hmem
   obtain ⟨⟨t, l⟩, _, hps⟩ :=
     exists_isAddSemigroupPiecewiseSyndetic_of_biUnion_eq
@@ -706,22 +713,22 @@ theorem IsMinimalMulLeftIdeal.exists_prodOfSums_dichotomy_gt {L : Set (Ultrafilt
       prodOfSums_dichotomy_step hL heL he hBe (k := f (n + 1)) hMBnd hPA hPB
   let seq : (n : ℕ) → {st : Finset ℕ+ × Finset ℕ+ × Finset ℕ+ × ℕ // Good n st} :=
     Nat.rec ⟨hbase_ex.choose, hbase_ex.choose_spec.1⟩ fun n ih ↦
-      ⟨(hstep_ex n ih.1 ih.2).choose, (hstep_ex n ih.1 ih.2).choose_spec.1⟩
-  let S : ℕ → Finset ℕ+ := fun n ↦ (seq n).1.1
-  let PA : ℕ → Finset ℕ+ := fun n ↦ (seq n).1.2.1
-  let PB : ℕ → Finset ℕ+ := fun n ↦ (seq n).1.2.2.1
-  let Bnd : ℕ → ℕ := fun n ↦ (seq n).1.2.2.2
+      ⟨(hstep_ex n ih.val ih.property).choose, (hstep_ex n ih.val ih.property).choose_spec.1⟩
+  let S : ℕ → Finset ℕ+ := fun n ↦ (seq n).val.1
+  let PA : ℕ → Finset ℕ+ := fun n ↦ (seq n).val.2.1
+  let PB : ℕ → Finset ℕ+ := fun n ↦ (seq n).val.2.2.1
+  let Bnd : ℕ → ℕ := fun n ↦ (seq n).val.2.2.2
   have hrel : ∀ n : ℕ, (∀ s ∈ S (n + 1), Bnd n < (s : ℕ)) ∧ Bnd n ≤ Bnd (n + 1) ∧
       PA n ⊆ PA (n + 1) ∧ (∀ u ∈ PA n, ∀ y ∈ (S (n + 1)).pnatNonemptySums, u * y ∈ PA (n + 1)) ∧
       PB n ⊆ PB (n + 1) ∧ (∀ y ∈ (S (n + 1)).pnatNonemptySums, y ∈ PB (n + 1)) ∧
       (∀ u ∈ PB n, ∀ y ∈ (S (n + 1)).pnatNonemptySums, u * y ∈ PB (n + 1)) :=
-    fun n ↦ (hstep_ex n (seq n).1 (seq n).2).choose_spec.2
+    fun n ↦ (hstep_ex n (seq n).val (seq n).property).choose_spec.2
   have hBnd_mono : Monotone Bnd := monotone_nat_of_le_succ fun n ↦ (hrel n).2.1
   have hord : ∀ i j, i < j → ∀ x ∈ (S i).pnatNonemptySums, ∀ y ∈ S j, x < y := by
     intro i j hij x hx y hy
     have hj : j = (j - 1) + 1 := by omega
     have hxle : (x : ℕ) ≤ Bnd i :=
-      le_trans (Finset.le_sum_of_mem_pnatNonemptySums hx) (seq i).2.2.2.2.1
+      le_trans (Finset.le_sum_of_mem_pnatNonemptySums hx) (seq i).property.2.2.2.1
     exact (PNat.coe_lt_coe x y).mp
       (lt_of_le_of_lt (le_trans hxle (hBnd_mono (by omega))) ((hrel (j - 1)).1 y (hj ▸ hy)))
   have hdis : Pairwise (Disjoint on S) := fun i j hij ↦ by
@@ -779,15 +786,16 @@ theorem IsMinimalMulLeftIdeal.exists_prodOfSums_dichotomy_gt {L : Set (Ultrafilt
           have hd0' : Disjoint (S 0) F₁ := by
             rwa [Finset.disjoint_iff_inter_eq_empty, ← hS0, ← Finset.disjoint_iff_inter_eq_empty]
           exact hmul ▸ (hrel n).2.2.2.2.2.2 _ (hB1 hd0') _ hpos2
-  refine ⟨S, fun i ↦ (seq i).2.1, fun i ↦ (seq i).2.2.1, hord, hdis, fun F hFne hFsub ↦ ?_⟩
-  have hex : ∀ s : F, ∃ i : ℕ, s.1 ∈ S i := fun s ↦ by
-    simpa only [Set.mem_iUnion, Finset.mem_coe] using hFsub s.2
+  refine ⟨S, fun i ↦ (seq i).property.1, fun i ↦
+      (seq i).property.2.1, hord, hdis, fun F hFne hFsub ↦ ?_⟩
+  have hex : ∀ s : F, ∃ i : ℕ, s.val ∈ S i := fun s ↦ by
+    simpa only [Set.mem_iUnion, Finset.mem_coe] using hFsub s.property
   choose idx hidx using hex
   let N : ℕ := Finset.univ.sup idx
   obtain ⟨hAm, hBm⟩ := hind N F hFne fun s hs ↦
     ⟨idx ⟨s, hs⟩, Finset.le_sup (f := idx) (Finset.mem_univ (⟨s, hs⟩ : F)), hidx ⟨s, hs⟩⟩
-  exact ⟨fun h0 ↦ ((seq N).2.2.2.2.2.1 _ (hAm h0)).1,
-    fun hd0 ↦ ((seq N).2.2.2.2.2.2 _ (hBm hd0)).1⟩
+  exact ⟨fun h0 ↦ ((seq N).property.2.2.2.2.1 _ (hAm h0)).1,
+    fun hd0 ↦ ((seq N).property.2.2.2.2.2 _ (hBm hd0)).1⟩
 
 /-- Unbounded convenience form of `Ultrafilter.IsMinimalMulLeftIdeal.exists_prodOfSums_dichotomy_gt`
 with lower bound `M = 0`. -/
@@ -989,8 +997,8 @@ theorem moreira_config_mem_of_step_chain {k : ℕ} {A : ℕ → Set ℕ+} {y : �
         A (c ⟨n - 1, Nat.sub_lt hn Nat.zero_lt_one⟩))
     (i : Fin n) (d : Fin n → ℕ) (hd : ∀ j, d j ≤ k) :
     let x : Fin n → ℕ+ := fun r ↦
-      if r.1 = 0 then x0
-      else ∏ s ∈ Finset.Ico (c ⟨r.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ 1) r.2⟩) (c r), y s
+      if r.val = 0 then x0
+      else ∏ s ∈ Finset.Ico (c ⟨r.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ 1) r.isLt⟩) (c r), y s
     ⟨((∏ j ∈ Finset.univ.filter (· ≤ i), x j : ℕ+) : ℕ) +
         ∑ j ∈ Finset.univ.filter (i < ·), d j * (x j : ℕ),
       Nat.add_pos_left (∏ j ∈ Finset.univ.filter (· ≤ i), x j).pos _⟩ ∈ A (c i) := by
@@ -1009,7 +1017,7 @@ theorem moreira_config_mem_of_step_chain {k : ℕ} {A : ℕ → Set ℕ+} {y : �
       have hf : Finset.univ.filter (· ≤ r1) = insert r1 (Finset.univ.filter (· ≤ r0)) := by
         ext ⟨j, hj⟩; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
           Fin.le_def, Fin.ext_iff, r0, r1]; omega
-      rw [hf, Finset.prod_insert (by simp [Fin.le_def, r0, r1]), ih r0.2]
+      rw [hf, Finset.prod_insert (by simp [Fin.le_def, r0, r1]), ih r0.isLt]
       have hxr1 : x r1 = ∏ s ∈ Finset.Ico (c r0) (c r1), y s := by simp [x, r0, r1]
       rw [hxr1, mul_comm (∏ s ∈ Finset.Ico (c r0) (c r1), y s), mul_assoc,
         Finset.prod_Ico_consecutive y (hc.monotone (show zero ≤ r0 from Nat.zero_le _))
@@ -1020,7 +1028,7 @@ theorem moreira_config_mem_of_step_chain {k : ℕ} {A : ℕ → Set ℕ+} {y : �
     ⟨(x0 : ℕ) * P (c zero) m +
         ∑ j ∈ Finset.univ.filter (fun j : Fin n ↦ m < c j), d j * P (c i) m * (x j : ℕ),
       Nat.add_pos_left (Nat.mul_pos x0.pos (hP_pos (c zero) m)) _⟩
-  have hcilast : c i ≤ c last := hc.monotone (show i ≤ last by change i.1 ≤ n - 1; omega)
+  have hcilast : c i ≤ c last := hc.monotone (show i ≤ last by change i.val ≤ n - 1; omega)
   have hczero : c zero ≤ c i := hc.monotone (show zero ≤ i from Nat.zero_le _)
   have hind : ∀ t : ℕ, t ≤ c last - c i → W (c last - t) ∈ A (c last - t) := by
     intro t; induction t with
@@ -1029,7 +1037,7 @@ theorem moreira_config_mem_of_step_chain {k : ℕ} {A : ℕ → Set ℕ+} {y : �
       have hemp : Finset.univ.filter (fun j : Fin n ↦ c last < c j) = ∅ := by
         ext j; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty,
           iff_false, not_lt]
-        exact hc.monotone (show j ≤ last by change j.1 ≤ n - 1; omega)
+        exact hc.monotone (show j ≤ last by change j.val ≤ n - 1; omega)
       have heq : x0 * ∏ s ∈ Finset.Ico (c zero) (c last), y s = W (c last) := PNat.eq <| by
         change ((x0 * ∏ s ∈ Finset.Ico (c zero) (c last), y s : ℕ+) : ℕ) =
           (x0 : ℕ) * P (c zero) (c last) +
@@ -1055,12 +1063,12 @@ theorem moreira_config_mem_of_step_chain {k : ℕ} {A : ℕ → Set ℕ+} {y : �
         · exact Finset.sum_congr rfl fun j _ ↦ by ring
       by_cases hex : ∃ j₀ : Fin n, c j₀ = m + 1
       · obtain ⟨j₀, hj₀⟩ := hex
-        have hj₀_ne : j₀.1 ≠ 0 := by have : i.1 < j₀.1 := hc.lt_iff_lt.mp (by omega); omega
-        let j₀' : Fin n := ⟨j₀.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ 1) j₀.2⟩
+        have hj₀_ne : j₀.val ≠ 0 := by have : i.val < j₀.val := hc.lt_iff_lt.mp (by omega); omega
+        let j₀' : Fin n := ⟨j₀.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ 1) j₀.isLt⟩
         have hcj₀'_le : c j₀' ≤ m := by
-          have : c j₀' < c j₀ := hc (show j₀' < j₀ by change j₀.1 - 1 < j₀.1; omega); omega
+          have : c j₀' < c j₀ := hc (show j₀' < j₀ by change j₀.val - 1 < j₀.val; omega); omega
         have hxj₀ : (x j₀ : ℕ) = P (c j₀') m * (y m : ℕ) := by
-          change ((if j₀.1 = 0 then x0 else ∏ s ∈ Finset.Ico (c j₀') (c j₀), y s : ℕ+) : ℕ) = _
+          change ((if j₀.val = 0 then x0 else ∏ s ∈ Finset.Ico (c j₀') (c j₀), y s : ℕ+) : ℕ) = _
           simp only [hj₀_ne, ite_false, val_prod_pnat, hj₀]
           exact hP_succ (c j₀') hcj₀'_le
         have hfilt_eq : Finset.univ.filter (fun j : Fin n ↦ m < c j) =
@@ -1177,40 +1185,41 @@ theorem exists_mono_moreira_config {κ : Type*} [Finite κ] (c : ℕ+ → κ) {n
   let seq : ℕ → {st : Set ℕ+ × κ × ℕ //
       Set.IsAddSemigroupPiecewiseSyndetic st.1 ∧ ∀ z ∈ st.1, c z = st.2.1} :=
     Nat.rec ⟨hbase_ex.choose, hbase_ex.choose_spec.1, hbase_ex.choose_spec.2.1⟩ fun _ ih ↦
-      let q := hstep_ex ih.1.1 ih.2.1 ih.1.2.2
-      ⟨(q.choose.2.1, q.choose.2.2, ih.1.2.2 * (q.choose.1 : ℕ)),
+      let q := hstep_ex ih.val.1 ih.property.1 ih.val.2.2
+      ⟨(q.choose.2.1, q.choose.2.2, ih.val.2.2 * (q.choose.1 : ℕ)),
         q.choose_spec.2.1, q.choose_spec.2.2.1⟩
-  let A : ℕ → Set ℕ+ := fun m ↦ (seq m).1.1
-  let colSeq : ℕ → κ := fun m ↦ (seq m).1.2.1
-  let Pseq : ℕ → ℕ := fun m ↦ (seq m).1.2.2
-  let y : ℕ → ℕ+ := fun m ↦ (hstep_ex (seq m).1.1 (seq m).2.1 (seq m).1.2.2).choose.1
+  let A : ℕ → Set ℕ+ := fun m ↦ (seq m).val.1
+  let colSeq : ℕ → κ := fun m ↦ (seq m).val.2.1
+  let Pseq : ℕ → ℕ := fun m ↦ (seq m).val.2.2
+  let y : ℕ → ℕ+ := fun m ↦ (hstep_ex (seq m).val.1 (seq m).property.1 (seq m).val.2.2).choose.1
   have hPseq : ∀ m : ℕ, Pseq m = ∏ j ∈ Finset.range m, (y j : ℕ) := by
     intro m; induction m with
     | zero => exact hbase_ex.choose_spec.2.2
     | succ m ih => rw [Finset.prod_range_succ, ← ih]
   have hy_gt : ∀ m : ℕ, max M (∏ j ∈ Finset.range m, (y j : ℕ)) < (y m : ℕ) := fun m ↦ by
-    rw [← hPseq m]; exact (hstep_ex (seq m).1.1 (seq m).2.1 (seq m).1.2.2).choose_spec.1
+    rw [← hPseq m]; exact (hstep_ex (seq m).val.1 (seq m).property.1 (seq m).val.2.2).choose_spec.1
   have hstep : ∀ m : ℕ, A (m + 1) ⊆ (y m * ·) '' (A m ∩
       ⋂ (f : ℕ+) (_ : (f : ℕ) ≤ k * ∏ j ∈ Finset.range m, (y j : ℕ) ^ 2),
         Set.leftAddPreimageSet (f * y m) (A m)) := fun m ↦ by
     have hsq : ∏ j ∈ Finset.range m, (y j : ℕ) ^ 2 = Pseq m ^ 2 := by
       rw [hPseq m, Finset.prod_pow]
     rw [hsq]
-    exact (hstep_ex (seq m).1.1 (seq m).2.1 (seq m).1.2.2).choose_spec.2.2.2
+    exact (hstep_ex (seq m).val.1 (seq m).property.1 (seq m).val.2.2).choose_spec.2.2.2
   obtain ⟨col, hcol_ps⟩ := Set.exists_isAddSemigroupPiecewiseSyndetic_of_finite_cover colSeq
   have hcol_inf : {m : ℕ | colSeq m = col}.Infinite := hcol_ps.infinite
-  let idx : Fin n → ℕ := fun r ↦ Nat.nth (fun m ↦ colSeq m = col) r.1
+  let idx : Fin n → ℕ := fun r ↦ Nat.nth (fun m ↦ colSeq m = col) r.val
   have hidx_mono : StrictMono idx := fun _ _ hlt ↦ Nat.nth_strictMono hcol_inf hlt
-  have hidx_col : ∀ r : Fin n, colSeq (idx r) = col := fun r ↦ Nat.nth_mem_of_infinite hcol_inf r.1
+  have hidx_col : ∀ r : Fin n, colSeq (idx r) = col :=
+      fun r ↦ Nat.nth_mem_of_infinite hcol_inf r.val
   let zero : Fin n := ⟨0, hn⟩; let last : Fin n := ⟨n - 1, Nat.sub_lt hn Nat.zero_lt_one⟩
   let Ptop : ℕ+ := ∏ s ∈ Finset.Ico (idx zero) (idx last), y s
-  let tailVal : Fin n → ℕ := fun r ↦ if r.1 = 0 then 0 else
-    ((∏ s ∈ Finset.Ico (idx ⟨r.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ 1) r.2⟩) (idx r),
+  let tailVal : Fin n → ℕ := fun r ↦ if r.val = 0 then 0 else
+    ((∏ s ∈ Finset.Ico (idx ⟨r.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ 1) r.isLt⟩) (idx r),
       y s : ℕ+) : ℕ)
   let Bmax : ℕ := max M (Finset.univ.sup tailVal)
   have hAlast_inf : (A (idx last)).Infinite :=
     ((Set.isAddSemigroupPiecewiseSyndetic_pnat_iff_image_val.mp
-      (seq (idx last)).2.1).infinite).of_image PNat.val
+      (seq (idx last)).property.1).infinite).of_image PNat.val
   obtain ⟨u, huA, hu_not⟩ := (hAlast_inf.sdiff
     ((Set.finite_Iic (Bmax * (Ptop : ℕ))).preimage PNat.coe_injective.injOn)).nonempty
   obtain ⟨x0, hx0_eq⟩ := exists_mul_prod_Ico_eq_of_step_chain
@@ -1222,39 +1231,39 @@ theorem exists_mono_moreira_config {κ : Type*} [Finite κ] (c : ℕ+ → κ) {n
     have hval : (x0 : ℕ) * (Ptop : ℕ) = (u : ℕ) := by
       rw [← PNat.mul_coe]; exact congrArg PNat.val hx0_eq
     exact Nat.lt_of_mul_lt_mul_right (hval ▸ hu_gt)
-  let x : Fin n → ℕ+ := fun r ↦ if r.1 = 0 then x0 else
-    ∏ s ∈ Finset.Ico (idx ⟨r.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ 1) r.2⟩) (idx r), y s
-  have hx_lt_of_pos : ∀ {r₁ r₂ : Fin n}, r₁.1 ≠ 0 → r₁ < r₂ → (x r₁ : ℕ) < (x r₂ : ℕ) := by
+  let x : Fin n → ℕ+ := fun r ↦ if r.val = 0 then x0 else
+    ∏ s ∈ Finset.Ico (idx ⟨r.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ 1) r.isLt⟩) (idx r), y s
+  have hx_lt_of_pos : ∀ {r₁ r₂ : Fin n}, r₁.val ≠ 0 → r₁ < r₂ → (x r₁ : ℕ) < (x r₂ : ℕ) := by
     intro r₁ r₂ hr₁ h12
-    have hr₂ : r₂.1 ≠ 0 := by have : r₁.1 < r₂.1 := h12; omega
-    let r₁' : Fin n := ⟨r₁.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ 1) r₁.2⟩
-    let r₂' : Fin n := ⟨r₂.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ 1) r₂.2⟩
-    have hlt₂ : idx r₂' < idx r₂ := hidx_mono (show r₂' < r₂ by change r₂.1 - 1 < r₂.1; omega)
+    have hr₂ : r₂.val ≠ 0 := by have : r₁.val < r₂.val := h12; omega
+    let r₁' : Fin n := ⟨r₁.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ 1) r₁.isLt⟩
+    let r₂' : Fin n := ⟨r₂.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ 1) r₂.isLt⟩
+    have hlt₂ : idx r₂' < idx r₂ := hidx_mono (show r₂' < r₂ by change r₂.val - 1 < r₂.val; omega)
     set m₂ : ℕ := idx r₂ - 1
     have hle1 : (x r₁ : ℕ) ≤ ∏ s ∈ Finset.range m₂, (y s : ℕ) := by
-      change ((if r₁.1 = 0 then x0 else ∏ s ∈ Finset.Ico (idx r₁') (idx r₁), y s : ℕ+) : ℕ) ≤ _
+      change ((if r₁.val = 0 then x0 else ∏ s ∈ Finset.Ico (idx r₁') (idx r₁), y s : ℕ+) : ℕ) ≤ _
       simp only [hr₁, ite_false, val_prod_pnat]
       refine Finset.prod_le_prod_of_subset_of_one_le (fun s hs ↦ ?_) (fun s _ _ ↦ (y s).pos)
       have hs1 : s < idx r₁ := (Finset.mem_Ico.mp hs).2
       have h12' : idx r₁ ≤ idx r₂' := hidx_mono.monotone
-        (by change r₁.1 ≤ r₂.1 - 1; have : r₁.1 < r₂.1 := h12; omega)
+        (by change r₁.val ≤ r₂.val - 1; have : r₁.val < r₂.val := h12; omega)
       exact Finset.mem_range.mpr (by omega)
     have hle2 : (y m₂ : ℕ) ≤ (x r₂ : ℕ) := by
-      change _ ≤ ((if r₂.1 = 0 then x0 else ∏ s ∈ Finset.Ico (idx r₂') (idx r₂), y s : ℕ+) : ℕ)
+      change _ ≤ ((if r₂.val = 0 then x0 else ∏ s ∈ Finset.Ico (idx r₂') (idx r₂), y s : ℕ+) : ℕ)
       simp only [hr₂, ite_false, val_prod_pnat]
       exact Finset.single_le_prod (f := fun s ↦ (y s : ℕ)) (fun s _ ↦ (y s).pos)
         (Finset.mem_Ico.mpr ⟨by omega, by omega⟩)
     exact lt_of_le_of_lt hle1 (lt_of_lt_of_le (lt_of_le_of_lt (le_max_right _ _) (hy_gt m₂)) hle2)
   have hx_inj : Function.Injective x := fun r₁ r₂ heq ↦ by
     by_contra hne; have hval : (x r₁ : ℕ) = (x r₂ : ℕ) := congrArg PNat.val heq
-    by_cases h1 : r₁.1 = 0
-    · have h2 : r₂.1 ≠ 0 := fun h2 ↦ hne (Fin.ext (h1.trans h2.symm))
+    by_cases h1 : r₁.val = 0
+    · have h2 : r₂.val ≠ 0 := fun h2 ↦ hne (Fin.ext (h1.trans h2.symm))
       have hx1 : (x r₁ : ℕ) = (x0 : ℕ) := by simp [x, h1]
       have hx2 : (x r₂ : ℕ) ≤ Bmax := le_trans
         (by simpa [x, tailVal, h2] using Finset.le_sup (f := tailVal) (Finset.mem_univ r₂))
         (le_max_right _ _)
       omega
-    · by_cases h2 : r₂.1 = 0
+    · by_cases h2 : r₂.val = 0
       · have hx2 : (x r₂ : ℕ) = (x0 : ℕ) := by simp [x, h2]
         have hx1 : (x r₁ : ℕ) ≤ Bmax := le_trans
           (by simpa [x, tailVal, h1] using Finset.le_sup (f := tailVal) (Finset.mem_univ r₁))
@@ -1264,14 +1273,14 @@ theorem exists_mono_moreira_config {κ : Type*} [Finite κ] (c : ℕ+ → κ) {n
         · exact (hx_lt_of_pos h1 hlt).ne hval
         · exact (hx_lt_of_pos h2 hgt).ne hval.symm
   refine ⟨col, x, hx_inj, fun r ↦ ?_, fun i d hd ↦
-    ((seq (idx i)).2.2 _
+    ((seq (idx i)).property.2 _
       (moreira_config_mem_of_step_chain hstep hn hidx_mono (hx0_eq ▸ huA) i d hd)).trans
       (hidx_col i)⟩
-  by_cases hr : r.1 = 0
+  by_cases hr : r.val = 0
   · simp only [x, hr, ite_true]; exact lt_of_le_of_lt (le_max_left _ _) hx0_gt
-  · let r' : Fin n := ⟨r.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ 1) r.2⟩
-    have hlt : idx r' < idx r := hidx_mono (show r' < r by change r.1 - 1 < r.1; omega)
-    change M < ((if r.1 = 0 then x0 else ∏ s ∈ Finset.Ico (idx r') (idx r), y s : ℕ+) : ℕ)
+  · let r' : Fin n := ⟨r.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ 1) r.isLt⟩
+    have hlt : idx r' < idx r := hidx_mono (show r' < r by change r.val - 1 < r.val; omega)
+    change M < ((if r.val = 0 then x0 else ∏ s ∈ Finset.Ico (idx r') (idx r), y s : ℕ+) : ℕ)
     simp only [hr, ite_false, val_prod_pnat]
     exact lt_of_lt_of_le (lt_of_le_of_lt (le_max_left _ _) (hy_gt (idx r')))
       (Finset.single_le_prod (f := fun s ↦ (y s : ℕ)) (fun s _ ↦ (y s).pos)

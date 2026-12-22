@@ -143,7 +143,7 @@ theorem abs_inner_sub_c1OutwardNormal_le {n : ℕ} {α : ℝ≥0}
           euclideanSplitJoin_tangentialCoord_verticalCoord, C.fromCoord_toCoord]
       have hcgp_0 : C.graphPoint 0 = y := by
         have hz0 : @euclideanSplitJoin n 0 0 = 0 := by
-          ext i; by_cases hi : i.1 < n - 1 <;> simp [euclideanSplitJoin_apply, hi]
+          ext i; by_cases hi : i.val < n - 1 <;> simp [euclideanSplitJoin_apply, hi]
         rw [BoundaryGraphChart.graphPoint_apply, h0, hz0, BoundaryGraphChart.fromCoord_apply,
           map_zero, add_zero, hcent]
       have hy_ball : C.graphPoint 0 ∈ ball C.center r₀ := by
@@ -158,7 +158,7 @@ theorem abs_inner_sub_c1OutwardNormal_le {n : ℕ} {α : ℝ≥0}
           BoundaryGraphChart.fromCoord_apply, h0, add_sub_add_left_eq_sub, ← map_sub]
         congr 1
         ext i
-        by_cases hi : i.1 < n - 1 <;> simp [euclideanSplitJoin_apply, hi]
+        by_cases hi : i.val < n - 1 <;> simp [euclideanSplitJoin_apply, hi]
       have hinner_inward : ⟪x - y, C.inwardNormal 0⟫_ℝ =
           C.profile y' - fderiv ℝ C.profile 0 y' := by
         rw [hsub_eq, BoundaryGraphChart.inwardNormal_apply, C.rotation.symm.inner_map_map,

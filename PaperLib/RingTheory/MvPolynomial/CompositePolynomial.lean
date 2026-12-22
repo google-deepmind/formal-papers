@@ -11,7 +11,8 @@ import Mathlib.Algebra.MvPolynomial.Funext
 import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
 import Mathlib.RingTheory.Coprime.Lemmas
 import Mathlib.RingTheory.MvPolynomial.Homogeneous
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import Mathlib.RingTheory.MvPolynomial.IrreducibleQuadratic
+import TauCeti.Algebra.MvPolynomial.Degrees
 
 /-!
 # Composite Multivariate Polynomials, Inner Equivalence, and Coordinate Normalization
@@ -50,14 +51,17 @@ standard Lean axioms:
   `MvPolynomial.isInnerEquivalent_of_mem_range_C_right`,
   `MvPolynomial.isInnerEquivalent_of_eq_C_mul_add_C`,
   `MvPolynomial.IsInnerEquivalent.aeval_left_right`.
-* `MvPolynomial.totalDegree_aeval_le_of_le_one`, `MvPolynomial.totalDegree_aeval_eq`,
-  `MvPolynomial.totalDegree_C_mul_of_ne_zero`, `MvPolynomial.liftMvAlgEquiv`,
-  `MvPolynomial.liftMvAlgEquiv_map_sub_C`, `MvPolynomial.totalDegree_eq_zero_of_isUnit`,
-  `MvPolynomial.isUnit_iff_totalDegree_eq_zero_of_field`,
+* `MvPolynomial.totalDegree_aeval_eq`, `MvPolynomial.totalDegree_C_mul_of_ne_zero`,
+  `MvPolynomial.liftMvAlgEquiv`, `MvPolynomial.liftMvAlgEquiv_map_sub_C`,
   `MvPolynomial.irreducible_of_totalDegree_eq_one_of_field`,
   `MvPolynomial.totalDegree_map_sub_C_eq`, `MvPolynomial.exists_algEquiv_coeff_single_zero_eq_one`,
-  `MvPolynomial.irreducible_map_sub_C_X`, `MvPolynomial.exists_poly_comp_of_ratFunc_eval_eq_poly`,
-  `MvPolynomial.exists_map_eq_of_coeff_mem_range`.
+  `MvPolynomial.irreducible_map_sub_C_X`, `MvPolynomial.exists_poly_comp_of_ratFunc_eval_eq_poly`.
+
+## References
+
+* Hossein Nassajian Mojarrad, Thang Pham, Claudiu Valculescu, Frank de Zeeuw, *Schwartz-Zippel
+  bounds for two-dimensional products*, arXiv:1507.08181 (2015) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -392,26 +396,6 @@ end CompositeBasic
 
 section NormalizationAndLuroth
 
-/-- Substituting polynomials of total degree at most `1` does not increase total degree. -/
-theorem totalDegree_aeval_le_of_le_one {σ τ R : Type*} [CommSemiring R]
-    {v : σ → MvPolynomial τ R} (hv : ∀ i, (v i).totalDegree ≤ 1) (G : MvPolynomial σ R) :
-    (aeval v G).totalDegree ≤ G.totalDegree := by
-  classical
-  conv_lhs => rw [G.as_sum, map_sum]
-  refine (totalDegree_finsetSum _ _).trans (Finset.sup_le fun s hs ↦ ?_)
-  rw [aeval_monomial, algebraMap_eq]
-  calc (C (G.coeff s) * s.prod fun i k ↦ v i ^ k).totalDegree
-      ≤ (C (G.coeff s)).totalDegree + (s.prod fun i k ↦ v i ^ k).totalDegree :=
-        totalDegree_mul _ _
-    _ = (s.prod fun i k ↦ v i ^ k).totalDegree := by rw [totalDegree_C, zero_add]
-    _ ≤ ∑ i ∈ s.support, (v i ^ s i).totalDegree := totalDegree_finsetProd _ _
-    _ ≤ ∑ i ∈ s.support, s i * (v i).totalDegree :=
-        Finset.sum_le_sum fun i _ ↦ totalDegree_pow _ _
-    _ ≤ ∑ i ∈ s.support, s i * 1 :=
-        Finset.sum_le_sum fun i _ ↦ Nat.mul_le_mul_left _ (hv i)
-    _ = s.sum (fun _ k ↦ k) := by simp [Finsupp.sum]
-    _ ≤ G.totalDegree := le_totalDegree hs
-
 /-- Over an algebraically closed field `K`, any polynomial `F ∈ K[X₀, …, X_m]` of total degree
 `d ≥ 1` admits a `K`-algebra automorphism making it monic of total degree `d` in `X₀`. -/
 theorem exists_algEquiv_coeff_single_zero_eq_one {K : Type*} [Field K] [IsAlgClosed K]
@@ -488,17 +472,18 @@ theorem exists_algEquiv_coeff_single_zero_eq_one {K : Type*} [Field K] [IsAlgClo
   have hle_CX (c : K) (i : Fin (m + 1)) :
       (C c * X i : MvPolynomial (Fin (m + 1)) K).totalDegree ≤ 1 :=
     (totalDegree_mul _ _).trans (by rw [totalDegree_C, zero_add]; exact hle_X i)
-  have hdeg_fwd (G : MvPolynomial (Fin (m + 1)) K) : (τFwd G).totalDegree ≤ G.totalDegree :=
-    totalDegree_aeval_le_of_le_one (fun i ↦ Fin.cases (hle_CX _ 0)
-      (fun j ↦ (totalDegree_add _ _).trans (max_le (hle_X j.succ) (hle_CX _ 0))) i) G
-  have hdeg_inv (G : MvPolynomial (Fin (m + 1)) K) : (τInv G).totalDegree ≤ G.totalDegree :=
-    totalDegree_aeval_le_of_le_one (fun i ↦ by
+  have hdeg_fwd (G : MvPolynomial (Fin (m + 1)) K) : (τFwd G).totalDegree ≤ G.totalDegree := by
+    simpa using totalDegree_aeval_le (D := 1) G fun i _ ↦
+      Fin.cases (hle_CX _ 0)
+        (fun j ↦ (totalDegree_add _ _).trans (max_le (hle_X j.succ) (hle_CX _ 0))) i
+  have hdeg_inv (G : MvPolynomial (Fin (m + 1)) K) : (τInv G).totalDegree ≤ G.totalDegree := by
+    simpa using totalDegree_aeval_le (D := 1) G fun i _ ↦ by
       cases i using Fin.cases with
       | zero => exact hle_CX _ 0
       | succ j =>
         rw [Fin.cases_succ, sub_eq_add_neg]
         exact (totalDegree_add _ _).trans (max_le (hle_X j.succ)
-          ((totalDegree_neg _).trans_le (hle_CX _ 0)))) G
+          ((totalDegree_neg _).trans_le (hle_CX _ 0)))
   have he₁_deg : (e₁ F).totalDegree = d := by
     rw [← hdeg, totalDegree, totalDegree]
     change (rename (Equiv.swap 0 i₀) F).support.sup _ = _
@@ -533,8 +518,8 @@ theorem exists_algEquiv_coeff_single_zero_eq_one {K : Type*} [Field K] [IsAlgClo
           rw [hprod, Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, coeff_monomial]
           split_ifs with h1 h2 h2
           · exact mul_one _
-          · exact absurd (h1 ▸ hs_eq) h2
-          · exact absurd (by simpa using (congrArg (fun t ↦ t 0) h2).symm) h1
+          · exact absurd (h1 ▸ hs_eq.symm) h2
+          · exact absurd (by simpa using congrArg (fun t ↦ t 0) h2) h1
           · exact mul_zero _
         · push Not at hs_rest; obtain ⟨j, hj⟩ := hs_rest
           have hzero : (∏ i ∈ s.support,
@@ -544,7 +529,7 @@ theorem exists_algEquiv_coeff_single_zero_eq_one {K : Type*} [Field K] [IsAlgClo
           have hs_ne : Finsupp.single 0 d ≠ s := fun h ↦ hj <| by
             simpa [Fin.succ_ne_zero j] using (congrArg (fun t ↦ t j.succ) h).symm
           rw [hzero, mul_zero, Polynomial.coeff_zero, coeff_monomial,
-            ite_eq_right_iff.mpr fun h ↦ absurd h.symm hs_ne]
+            ite_eq_right_iff.mpr fun h ↦ absurd h hs_ne]
     rw [← hev₀_coeff (e F)]
     have hcomp : ev₀.comp (τFwd.comp e₁.toAlgHom) =
         aeval (fun i ↦ Polynomial.C (w i) * Polynomial.X) := by
@@ -654,7 +639,7 @@ theorem irreducible_map_sub_C_X {σ K : Type*} [Field K]
       simp_rw [coeff_monomial]
       by_cases hs : s ∈ P.support
       · rw [Finset.sum_eq_single s
-          (fun b _ hb ↦ ite_eq_right_iff.mpr fun h ↦ absurd h hb)
+          (fun b _ hb ↦ ite_eq_right_iff.mpr fun h ↦ absurd h.symm hb)
           (fun h ↦ absurd hs h), ite_eq_left_iff.mpr fun h ↦ absurd rfl h]
         rw [← Finset.mul_prod_erase P.support (fun t ↦ (P.coeff t).denom) hs]
         simp only [map_mul, map_prod]
@@ -670,7 +655,7 @@ theorem irreducible_map_sub_C_X {σ K : Type*} [Field K]
             _ = algebraMap (Polynomial K) KT (P.coeff s).denom * P.coeff s := by rw [hnd]
         rw [hnum]; ring
       · rw [Finset.sum_eq_zero fun b hb ↦
-          ite_eq_right_iff.mpr fun (heq : b = s) ↦ absurd (heq ▸ hb) hs]
+          ite_eq_right_iff.mpr fun (heq : s = b) ↦ absurd (heq.symm ▸ hb) hs]
         rw [notMem_support_iff.mp hs, mul_zero, map_zero]
     have hdeg_pos : 1 ≤ P_poly.totalDegree := by
       have hdeg_map :
@@ -1142,34 +1127,12 @@ theorem liftMvAlgEquiv_map_sub_C {σ K A : Type*} [CommRing K] [CommRing A] [Alg
   rw [map_sub, ← algebraMap_eq, AlgEquiv.commutes, algebraMap_eq]
   exact congrArg (· - C a) (aeval_map_algHom e.toAlgHom F)
 
-/-- Over an integral domain `R`, every unit in `R[σ]` has total degree `0`. -/
-theorem totalDegree_eq_zero_of_isUnit {σ R : Type*} [CommRing R] [IsDomain R]
-    {P : MvPolynomial σ R} (hP : IsUnit P) : P.totalDegree = 0 := by
-  obtain ⟨u, rfl⟩ := hP
-  have h1 : (u : MvPolynomial σ R).totalDegree +
-      ((u⁻¹ : (MvPolynomial σ R)ˣ) : MvPolynomial σ R).totalDegree = 0 := by
-    rw [← totalDegree_mul_of_isDomain u.ne_zero u⁻¹.ne_zero, Units.mul_inv, totalDegree_one]
-  omega
-
-/-- Over a field `F`, a nonzero multivariate polynomial is a unit iff its total degree is `0`. -/
-theorem isUnit_iff_totalDegree_eq_zero_of_field {σ F : Type*} [Field F]
-    {P : MvPolynomial σ F} (hP : P ≠ 0) : IsUnit P ↔ P.totalDegree = 0 :=
-  ⟨totalDegree_eq_zero_of_isUnit, fun h0 ↦ by
-    have hC : C (P.coeff 0) = P := (totalDegree_eq_zero_iff_eq_C.mp h0).symm
-    exact hC ▸ (Ne.isUnit fun h ↦ hP (by rw [← hC, h, map_zero])).map C⟩
-
 /-- Over a field `F`, every multivariate polynomial of total degree `1` is irreducible. -/
 theorem irreducible_of_totalDegree_eq_one_of_field {σ F : Type*} [Field F]
     {P : MvPolynomial σ F} (hP : P.totalDegree = 1) : Irreducible P := by
-  have hP_ne : P ≠ 0 := by intro h0; rw [h0, totalDegree_zero] at hP; omega
-  refine ⟨fun hu ↦ by have h0 := totalDegree_eq_zero_of_isUnit hu; omega, fun A B hAB ↦ ?_⟩
-  have hA_ne : A ≠ 0 := fun h0 ↦ hP_ne (by rw [hAB, h0, zero_mul])
-  have hB_ne : B ≠ 0 := fun h0 ↦ hP_ne (by rw [hAB, h0, mul_zero])
-  have hsum : A.totalDegree + B.totalDegree = 1 := by
-    rw [← totalDegree_mul_of_isDomain hA_ne hB_ne, ← hAB, hP]
-  rcases Nat.eq_zero_or_pos A.totalDegree with hA0 | _
-  · exact Or.inl ((isUnit_iff_totalDegree_eq_zero_of_field hA_ne).mpr hA0)
-  · exact Or.inr ((isUnit_iff_totalDegree_eq_zero_of_field hB_ne).mpr (by omega))
+  refine irreducible_of_totalDegree_eq_one hP fun x hx ↦ isUnit_iff_ne_zero.mpr fun hx0 ↦ ?_
+  have hP0 : P = 0 := by ext s; simpa [hx0] using hx s
+  simp [hP0] at hP
 
 /-- Mapping a multivariate polynomial over a field `F` of positive total degree into a nontrivial
 `F`-algebra `E` and subtracting any constant `a : E` preserves total degree. -/
@@ -1180,23 +1143,6 @@ theorem totalDegree_map_sub_C_eq {σ F E : Type*} [Field F] [CommRing E] [Nontri
     rw [totalDegree, totalDegree, support_map_of_injective P (algebraMap F E).injective]
   rw [sub_eq_add_neg, ← map_neg C a]
   exact (totalDegree_add_eq_left_of_totalDegree_lt (by rw [totalDegree_C, hmap]; omega)).trans hmap
-
-/-- If every coefficient of `P : MvPolynomial σ S` lies in the range of a ring homomorphism
-`f : R →+* S`, then `P` lifts to `MvPolynomial σ R`. -/
-theorem exists_map_eq_of_coeff_mem_range {σ R S : Type*} [CommRing R] [CommRing S]
-    (f : R →+* S) (P : MvPolynomial σ S) (h : ∀ s ∈ P.support, P.coeff s ∈ Set.range f) :
-    ∃ Q : MvPolynomial σ R, Q.map f = P := by
-  classical
-  refine ⟨∑ s ∈ P.support.attach, monomial s.1 (h s.1 s.2).choose, ?_⟩
-  ext s; rw [coeff_map, coeff_sum]; simp_rw [coeff_monomial]
-  by_cases hs : s ∈ P.support
-  · rw [Finset.sum_eq_single ⟨s, hs⟩
-      (fun b _ hb ↦ ite_eq_right_iff.mpr fun h0 ↦ absurd (Subtype.ext h0) hb)
-      (fun h0 ↦ absurd (Finset.mem_attach _ _) h0),
-      ite_eq_left_iff.mpr fun h0 ↦ absurd rfl h0, (h s hs).choose_spec]
-  · rw [Finset.sum_eq_zero fun b _ ↦
-        ite_eq_right_iff.mpr fun (h0 : b.1 = s) ↦ False.elim (hs (h0 ▸ b.2)),
-      notMem_support_iff.mp hs, map_zero]
 
 end NormalizationAndLuroth
 

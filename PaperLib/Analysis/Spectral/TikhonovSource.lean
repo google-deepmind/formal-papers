@@ -45,6 +45,11 @@ fractional `β`-source condition bias bounds for unconstrained and constrained T
   `norm_iteratedTikhonovSeq_one_sub_sq`, `norm_iteratedTikhonovSeq_one_euc2_sub_sq`,
   `norm_iteratedTikhonovSeq_one_real_sub_sq`,
   `norm_iteratedTikhonovSeq_smul_diagRankOneOp_sub_sq`.
+
+## References
+
+* Zihao Li, Hui Lan, Vasilis Syrgkanis, Mengdi Wang, Masatoshi Uehara, *Regularized DeepIV with
+  Model Selection*, arXiv:2403.04236 (2024) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

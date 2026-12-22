@@ -37,6 +37,11 @@ $2$-degenerate, and every finite outerplanar graph is $3$-choosable (and hence $
   `SimpleGraph.outerplanar_witness_diamondGraph`,
   `SimpleGraph.outerplanar_sharpness_cycleGraph_three`,
   `SimpleGraph.outerplanar_sharpness_completeGraph_fin_four`.
+
+## References
+
+* Sam Barr, Therese Biedl, *All Subgraphs of a Wheel are 5-Coupled-Choosable*, arXiv:2102.02918
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -73,7 +78,7 @@ theorem IsDegeneracyOrdering.hasListColoring {d n : ℕ} {G : SimpleGraph V}
       have hne : ord.symm w ≠ Fin.last m := fun heq ↦ hw (by simp [v_last, ← heq])
       exact ⟨(ord.symm w).castPred hne, Subtype.ext (by simp [f])⟩
     let ord' : Fin m ≃ S := Equiv.ofBijective f ⟨hf_inj, hf_surj⟩
-    have hord'_val : ∀ k : Fin m, (ord' k).1 = ord k.castSucc := fun _ ↦ rfl
+    have hord'_val : ∀ k : Fin m, (ord' k).val = ord k.castSucc := fun _ ↦ rfl
     have hord' : (G.induce S).IsDegeneracyOrdering d ord' := by
       intro k
       have hsub :
@@ -90,7 +95,7 @@ theorem IsDegeneracyOrdering.hasListColoring {d n : ℕ} {G : SimpleGraph V}
               G.Adj (ord j) (ord k.castSucc)} : Set (Fin (m + 1))).ncard :=
             Set.ncard_le_ncard hsub (Set.toFinite _)
         _ ≤ d := h k.castSucc
-    obtain ⟨C', hC'⟩ := ih hord' (fun w ↦ hL w.1)
+    obtain ⟨C', hC'⟩ := ih hord' (fun w ↦ hL w.val)
     let nbrs : Finset (Fin m) := Finset.univ.filter fun k ↦ G.Adj (ord k.castSucc) v_last
     have hnbrs_le : #nbrs ≤ d := by
       have hsub : nbrs.image Fin.castSucc ⊆ G.earlierNeighborFinset ord (Fin.last m) := by
@@ -150,11 +155,11 @@ variable {V : Type*}
 
 private lemma degree_induce_eq_of_forall_adj {V : Type*} [Fintype V] {G : SimpleGraph V}
     [DecidableRel G.Adj] {C : Set V} [Fintype C] [DecidableRel (G.induce C).Adj]
-    (u : C) (hclosed : ∀ ⦃y : V⦄, G.Adj u.1 y → y ∈ C) :
-    (G.induce C).degree u = G.degree u.1 := by
+    (u : C) (hclosed : ∀ ⦃y : V⦄, G.Adj u.val y → y ∈ C) :
+    (G.induce C).degree u = G.degree u.val := by
   classical
   let emb : C ↪ V := ⟨Subtype.val, Subtype.val_injective⟩
-  have hmap : ((G.induce C).neighborFinset u).map emb = G.neighborFinset u.1 := by
+  have hmap : ((G.induce C).neighborFinset u).map emb = G.neighborFinset u.val := by
     ext w
     simp only [Finset.mem_map, emb, Function.Embedding.coeFn_mk, mem_neighborFinset,
       Subtype.exists]
@@ -165,7 +170,7 @@ private lemma card_subtype_lt_of_notMem {V : Type*} [Fintype V] {S : Set V} [Fin
     {x : V} (hx : x ∉ S) : Fintype.card S < Fintype.card V := by
   classical
   exact Fintype.card_lt_of_injective_of_notMem (Subtype.val : S → V)
-    Subtype.val_injective (b := x) fun ⟨y, heq⟩ ↦ hx (heq ▸ y.2)
+    Subtype.val_injective (b := x) fun ⟨y, heq⟩ ↦ hx (heq ▸ y.property)
 
 private lemma exists_degree_le_two_ne_ind :
     ∀ (n : ℕ) {V : Type*} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj],
@@ -208,12 +213,13 @@ private lemma exists_degree_le_two_ne_ind :
           have hB_lt : Fintype.card B < n := hn ▸ card_subtype_lt_of_notMem hyB
           obtain ⟨u, hu_ne_c, hu_deg⟩ :=
             ih (Fintype.card B) hB_lt (G.induce B) rfl (hO.induce B) hB2 ⟨c, hcB⟩
-          have hu_ne : u.1 ≠ c := fun h ↦ hu_ne_c (Subtype.ext h)
-          have hu_ne_v₀ : u.1 ≠ v₀ := fun h ↦ hv₀B ⟨h ▸ u.2, h ▸ hu_ne⟩
-          have hu_not_cut : ¬ G.IsCutVertex u.1 := fun hucut ↦ hu_ne (hc_uniq u.1 u.2 hucut)
+          have hu_ne : u.val ≠ c := fun h ↦ hu_ne_c (Subtype.ext h)
+          have hu_ne_v₀ : u.val ≠ v₀ := fun h ↦ hv₀B ⟨h ▸ u.property, h ▸ hu_ne⟩
+          have hu_not_cut : ¬ G.IsCutVertex u.val :=
+              fun hucut ↦ hu_ne (hc_uniq u.val u.property hucut)
           rw [degree_induce_eq_of_forall_adj u fun _ hadj ↦
-            forall_adj_mem_isBlock_of_not_isCutVertex hB u.2 hu_not_cut hadj] at hu_deg
-          exact ⟨u.1, hu_ne_v₀, hu_deg⟩
+            forall_adj_mem_isBlock_of_not_isCutVertex hB u.property hu_not_cut hadj] at hu_deg
+          exact ⟨u.val, hu_ne_v₀, hu_deg⟩
         · push Not at hcut
           set m := Nat.card V
           have hm_eq : m = n := by rw [← hn]; exact Nat.card_eq_fintype_card
@@ -301,9 +307,10 @@ private lemma exists_degree_le_two_ne_ind :
         by_cases hC2 : 2 ≤ Fintype.card C
         · obtain ⟨u, _, hu_deg⟩ :=
             ih (Fintype.card C) hC_lt (G.induce C) rfl (hO.induce C) hC2 ⟨w, hwC⟩
-          have hu_ne : u.1 ≠ v₀ := fun h ↦ hv₀C (h ▸ u.2)
-          rw [degree_induce_eq_of_forall_adj u fun _ hadj ↦ u.2.trans hadj.reachable] at hu_deg
-          exact ⟨u.1, hu_ne, hu_deg⟩
+          have hu_ne : u.val ≠ v₀ := fun h ↦ hv₀C (h ▸ u.property)
+          rw [degree_induce_eq_of_forall_adj u
+            fun _ hadj ↦ u.property.trans hadj.reachable] at hu_deg
+          exact ⟨u.val, hu_ne, hu_deg⟩
         · have hw_ne : w ≠ v₀ := fun h ↦ hv₀C (h ▸ hwC)
           have hlt := (G.induce C).degree_lt_card_verts ⟨w, hwC⟩
           have hdeg_w : G.degree w = (G.induce C).degree ⟨w, hwC⟩ :=
@@ -343,11 +350,11 @@ private theorem IsOuterplanar.isSubgraphDegenerate_two {G : SimpleGraph V}
   have : Nonempty S := hSne.to_subtype
   classical
   obtain ⟨v, hv⟩ := (hO.induce S).exists_degree_le_two
-  have himg : Subtype.val '' (G.induce S).neighborSet v = {w ∈ S | G.Adj v.1 w} := by
+  have himg : Subtype.val '' (G.induce S).neighborSet v = {w ∈ S | G.Adj v.val w} := by
     ext w
     exact ⟨fun ⟨⟨_, hu⟩, hadj, rfl⟩ ↦ ⟨hu, hadj⟩, fun ⟨hw, hadj⟩ ↦ ⟨⟨w, hw⟩, hadj, rfl⟩⟩
   rw [← ncard_neighborSet, ← Set.ncard_image_of_injective _ Subtype.val_injective, himg] at hv
-  exact ⟨v.1, v.2, hv⟩
+  exact ⟨v.val, v.property, hv⟩
 
 /-- Every finite outerplanar simple graph is `2`-degenerate. -/
 private theorem IsOuterplanar.isDegenerate_two [Finite V] {G : SimpleGraph V}

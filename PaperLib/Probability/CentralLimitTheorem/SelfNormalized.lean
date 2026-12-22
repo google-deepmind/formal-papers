@@ -11,7 +11,9 @@ import Mathlib.MeasureTheory.Measure.LevyConvergence
 import Mathlib.Probability.BorelCantelli
 import Mathlib.Probability.ConditionalExpectation
 import Mathlib.Probability.Independence.InfinitePi
-import TauCeti.Probability.BrownianMotion.QuadraticVariation
+import TauCeti.Probability.BrownianMotion.QuadraticVariation.Basic
+import TauCeti.Probability.BrownianMotion.QuadraticVariation.Directional
+import TauCeti.Probability.BrownianMotion.QuadraticVariation.Uniform
 import TauCeti.Probability.Distributions.Rademacher.Basic
 
 /-!
@@ -48,6 +50,11 @@ witnesses under standard Lean axioms.
 * `ProbabilityTheory.IsMartingaleDiffArray.tendstoInDistribution_div_sqrt_of_condStab`
 * `ProbabilityTheory.exists_selfNormalized_randomVar_witness`
 * `ProbabilityTheory.exists_nonNested_selfNormalized_counterexample`
+
+## References
+
+* Gabriel Saco, *Fixed-Horizon Self-Normalized Inference for Adaptive Experiments via Martingale
+  AIPW/DML with Logged Propensities*, arXiv:2602.15559 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -846,8 +853,8 @@ theorem exists_selfNormalized_randomVar_witness :
         (tendsto_inv_atTop_zero.comp (Real.tendsto_sqrt_atTop.comp
           (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds))).const_mul 2
     refine tendsto_const_nhds.congr' ((hsqrt.eventually (gt_mem_nhds hε)).mono fun n hn ↦ ?_)
-    have hall : ∀ j : Fin (k n), ∀ᵐ ω ∂P₀, |ξ n j.1 ω| < ε := fun j ↦ by
-      rcases j.1 with _ | m
+    have hall : ∀ j : Fin (k n), ∀ᵐ ω ∂P₀, |ξ n j.val ω| < ε := fun j ↦ by
+      rcases j.val with _ | m
       · exact .of_forall fun _ ↦ by simpa [ξ] using hε
       · filter_upwards [TauCeti.Probability.ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure
           (hmp (m + 1)).map_eq] with ω hω
@@ -870,8 +877,8 @@ theorem exists_selfNormalized_randomVar_witness :
     intro ε hε
     refine tendsto_const_nhds.congr fun n ↦ ?_
     have hall : ∀ j : Fin (n + 1), ∀ᵐ ω ∂P₀,
-        ξ n (j.1 + 1) ω ^ 2 = v ω / ((n : ℝ) + 1) := fun j ↦ by
-      filter_upwards [hX_sq_ae (j.1 + 1)] with ω hω
+        ξ n (j.val + 1) ω ^ 2 = v ω / ((n : ℝ) + 1) := fun j ↦ by
+      filter_upwards [hX_sq_ae (j.val + 1)] with ω hω
       have hv_nn : 0 ≤ v ω := by dsimp only [v]; split_ifs <;> norm_num
       simp only [ξ, Nat.succ_ne_zero, ↓reduceIte, mul_pow, div_pow, hω, mul_one]
       rw [Real.sq_sqrt hv_nn, Real.sq_sqrt (by positivity)]
@@ -891,8 +898,8 @@ theorem exists_selfNormalized_randomVar_witness :
       ∫ ω, (Finset.range (k n)).fold max (0 : ℝ) (fun j ↦ ξ n j ω ^ 2) ∂P₀ ≤ B := by
     refine ⟨4, fun n ↦ ?_⟩
     have hae : ∀ᵐ ω ∂P₀, (Finset.range (k n)).fold max (0 : ℝ) (fun j ↦ ξ n j ω ^ 2) ≤ 4 := by
-      have hall : ∀ j : Fin (k n), ∀ᵐ ω ∂P₀, ξ n j.1 ω ^ 2 ≤ 4 := fun j ↦ by
-        rcases j.1 with _ | m
+      have hall : ∀ j : Fin (k n), ∀ᵐ ω ∂P₀, ξ n j.val ω ^ 2 ≤ 4 := fun j ↦ by
+        rcases j.val with _ | m
         · exact .of_forall fun _ ↦ by simp [ξ]
         · filter_upwards [hX_sq_ae (m + 1)] with ω hω
           have hv4 : v ω ≤ 4 := by dsimp only [v]; split_ifs <;> norm_num
@@ -1075,8 +1082,7 @@ theorem exists_nonNested_selfNormalized_counterexample :
       exact ⟨by rw [heq]; exact (hmul_sm_j.mono ((ℱ n).mono (Nat.le_succ j))).mul hΔ_sm1,
         hmem, hmem.integrable one_le_two, hcond⟩
   have hΔ4 (n j : ℕ) : Integrable (fun ω ↦ (W (t n (j + 1)) ω - W (t n j) ω) ^ 4) P₀ :=
-    ((hW_pre.memLp_sq_sub (t n (j + 1)) (t n j)).integrable_sq).congr
-      (.of_forall fun ω ↦ by ring)
+    hW_pre.integrable_pow_sub (t n j) (t n (j + 1)) 4
   have hpt4 (n j : ℕ) (ω : Ω₀) :
       ξ n j ω ^ 4 ≤ 9 * (W (t n (j + 1)) ω - W (t n j) ω) ^ 4 := by
     by_cases hlt : j < n + 1
@@ -1114,7 +1120,7 @@ theorem exists_nonNested_selfNormalized_counterexample :
     have hterm (j : ℕ) : ∫ ω, ξ n j ω ^ 4 ∂P₀ ≤ 27 / ((n : ℝ) + 1) ^ 2 := by
       have hint := (integral_mono (hξ4_int n j) ((hΔ4 n j).const_mul 9) (hpt4 n j)).trans_eq
         (integral_const_mul 9 _)
-      have h4 := hW_pre.integral_pow_four_sub_of_le (ht_mono n (Nat.le_succ j))
+      have h4 := hW_pre.integral_pow_four_sub (t n j) (t n (j + 1))
       have hdt : (t n (j + 1) : ℝ) - t n j = 1 / ((n : ℝ) + 1) := by
         dsimp only [t]; push_cast; field_simp; ring
       rw [h4, hdt] at hint; exact hint.trans_eq (by rw [one_div, inv_pow]; ring)
@@ -1177,10 +1183,10 @@ theorem exists_nonNested_selfNormalized_counterexample :
     have hle54 : 54 / ((n : ℝ) + 1) ≤ 54 := div_le_self (by norm_num) (by linarith)
     linarith [hfour_sum n]
   have hQ1_meas : TendstoInMeasure P₀
-      (fun n ω ↦ TauCeti.Probability.quadraticSum W (fun i : Fin (n + 2) ↦ t n i.1) ω)
+      (fun n ω ↦ TauCeti.Probability.quadraticSum W (fun i : Fin (n + 2) ↦ t n i.val) ω)
       atTop (fun _ ↦ (1 : ℝ)) := by
     simpa using hW_pre.tendstoInMeasure_quadraticSum (N := fun n ↦ n + 1)
-      (grid := fun n (i : Fin (n + 2)) ↦ t n i.1) (a := 0) (b := 1)
+      (grid := fun n (i : Fin (n + 2)) ↦ t n i.val) (a := 0) (b := 1)
       (fun n _ _ hab ↦ ht_mono n hab) (fun n ↦ by simp [t])
       (fun n ↦ by simpa using ht_one n) (δ := fun n ↦ 1 / ((n : ℝ) + 1))
       (fun n i ↦ by
@@ -1191,10 +1197,10 @@ theorem exists_nonNested_selfNormalized_counterexample :
       ((tendsto_const_nhds (x := (1 : ℝ))).div_atTop
         (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds))
   have hQ2_meas : TendstoInMeasure P₀
-      (fun n ω ↦ TauCeti.Probability.quadraticSum W (fun i : Fin (n + 2) ↦ t n (n + 1 + i.1)) ω)
+      (fun n ω ↦ TauCeti.Probability.quadraticSum W (fun i : Fin (n + 2) ↦ t n (n + 1 + i.val)) ω)
       atTop (fun _ ↦ (1 : ℝ)) := by
     have hq := hW_pre.tendstoInMeasure_quadraticSum (N := fun n ↦ n + 1)
-      (grid := fun n (i : Fin (n + 2)) ↦ t n (n + 1 + i.1)) (a := 1) (b := 2)
+      (grid := fun n (i : Fin (n + 2)) ↦ t n (n + 1 + i.val)) (a := 1) (b := 2)
       (fun n _ _ hab ↦ ht_mono n (Nat.add_le_add_left hab _))
       (fun n ↦ by simpa using ht_one n)
       (fun n ↦ by
@@ -1213,9 +1219,9 @@ theorem exists_nonNested_selfNormalized_counterexample :
       |(∑ j ∈ Finset.range (k n), ξ n j ω ^ 2) - v ω|}) atTop (𝓝 0) := by
     intro ε hε
     let Q1 (n : ℕ) (ω : Ω₀) : ℝ :=
-      TauCeti.Probability.quadraticSum W (fun i : Fin (n + 2) ↦ t n i.1) ω
+      TauCeti.Probability.quadraticSum W (fun i : Fin (n + 2) ↦ t n i.val) ω
     let Q2 (n : ℕ) (ω : Ω₀) : ℝ :=
-      TauCeti.Probability.quadraticSum W (fun i : Fin (n + 2) ↦ t n (n + 1 + i.1)) ω
+      TauCeti.Probability.quadraticSum W (fun i : Fin (n + 2) ↦ t n (n + 1 + i.val)) ω
     have hQ1_real : Tendsto (fun n ↦ P₀.real {ω | ε / 2 ≤ |Q1 n ω - 1|}) atTop (𝓝 0) :=
       ((tendsto_measure_zero_iff_tendsto_measureReal_zero (P := fun _ ↦ P₀)).mp
         ((tendstoInMeasure_iff_norm.mp hQ1_meas) (ε / 2) (by positivity))).congr fun _ ↦ by

@@ -420,7 +420,8 @@ theorem card_le_four_of_isCompleteMultipartite_induce_top_tensorProd_fin_three
   let L : SimpleGraph (Fin 3 × Fin 3) :=
     (⊤ : SimpleGraph (Fin 3)).tensorProd (⊤ : SimpleGraph (Fin 3))
   let t : Set (Fin 3 × Fin 3) := topTensorProdFinThreeComplIso.symm ⁻¹' s
-  have hs_cl : (Lᶜ.induce s).IsClusterGraph := compl_induce L s ▸ compl_isClusterGraph_iff.mpr hs
+  have hs_cl : (Lᶜ.induce s).IsClusterGraph := by
+    rw [induce_compl, compl_isClusterGraph_iff]; exact hs
   let iso : Lᶜ.induce s ≃g L.induce t :=
     { toFun := fun ⟨p, hp⟩ ↦ ⟨topTensorProdFinThreeComplIso p, by
         rw [Set.mem_preimage, topTensorProdFinThreeComplIso.symm_apply_apply]; exact hp⟩

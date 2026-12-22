@@ -471,7 +471,7 @@ theorem theorem_3_1_explicit
         (T_star : Set (Hypergraph α β × Hypergraph α β))
         (hT : IsGraphTangle G θ_G T_star),
         p ≤ θ_G → ¬ ControlsMinor G L T_star →
-        ∀ (i : Fin len), len - m ≤ i.1 →
+        ∀ (i : Fin len), len - m ≤ i.val →
         ∀ (H : Drawing (tower.Surf i)) (η : SpanEmbedding H G) (θ_span : ℕ)
           (T : Set (Hypergraph (tower.Surf i) (Set (tower.Surf i)) ×
             Hypergraph (tower.Surf i) (Set (tower.Surf i)))),
@@ -491,13 +491,13 @@ theorem theorem_3_1_explicit
       intro _
       refine ⟨le_rfl, ?_⟩
       intro α β G θ_G T_star hT _ _ i hi
-      exact absurd i.2 (not_lt_of_ge (by omega))
+      exact absurd i.isLt (not_lt_of_ge (by omega))
     | succ m ih =>
       intro hm_le
       obtain ⟨hθ_prev_pos, hprev⟩ := ih (by omega)
       let idx_m : Fin len := ⟨len - (m + 1), by omega⟩
-      let a_m := towerA (towerN eB) idx_m.1
-      let b_m := towerB (towerN eB) idx_m.1
+      let a_m := towerA (towerN eB) idx_m.val
+      let b_m := towerB (towerN eB) idx_m.val
       have he_m : Nonempty (tower.Surf idx_m ≃ₜ SurfaceModel a_m b_m 0) :=
         ⟨Homeomorph.ulift⟩
       let φ_m := (st m).2.2.2 + 1
@@ -524,8 +524,8 @@ theorem theorem_3_1_explicit
           · obtain ⟨j, hij, H_j, η_j, θ_span_j, T_j, hφ_j, hSpan_j⟩ :=
               tower.step_index idx_m hdraw G θ_G φ_m T_star S' H' η' θ_span' T'
                 hCS' hconnS' hAdd hφ_le' hSpan'
-            have hj_ge : len - m ≤ j.1 := by
-              have : idx_m.1 < j.1 := hij
+            have hj_ge : len - m ≤ j.val := by
+              have : idx_m.val < j.val := hij
               dsimp [idx_m] at this
               omega
             have hθ_prev_j : (st m).2.2.2 ≤ θ_span_j := (Nat.le_succ _).trans hφ_j
@@ -547,8 +547,8 @@ theorem theorem_3_1_explicit
                 (by simpa using hp_le)
             have hgm12_L := GM12.gm16_theorem42_explicit L hVL hEL hvB heB G θ_G T_star hT hgm12_Kp
             exact (hnot_L (controlsMinor_of_gm12 hgm12_L)).elim
-      · have hi_gt : len - m ≤ i.1 := by
-          have : i.1 ≠ len - (m + 1) := fun h => hi_eq (Fin.ext h)
+      · have hi_gt : len - m ≤ i.val := by
+          have : i.val ≠ len - (m + 1) := fun h => hi_eq (Fin.ext h)
           omega
         obtain ⟨Z, S_seg, S_out, htop_out, ht2_out, α_disc, α_pt,
           hZ_sub, hZ_le, hZ_lt, hCS_out, hconn_out, hnot_draw_out,

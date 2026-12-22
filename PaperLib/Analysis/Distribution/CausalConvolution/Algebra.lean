@@ -47,6 +47,11 @@ commutative `ℂ`-algebra and an integral domain (`IsDomain`):
   `Distribution.not_ae_eq_zero_deriv_of_ne_zero`,
   `Distribution.exists_wholeLine_convolution_zero_divisors`: sharpness counterexample showing
   failure of the integral-domain property without left-bounded support.
+
+## References
+
+* Ceren Özden, Arran Fernandez, *Unique axiomatisation of fractional integral operators on the
+  real line*, arXiv:2608.00021 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

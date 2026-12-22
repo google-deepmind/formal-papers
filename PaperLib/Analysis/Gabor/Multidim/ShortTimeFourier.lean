@@ -4,7 +4,7 @@ public import PaperLib.Analysis.Gabor.Multidim.Basic
 public import PaperLib.Analysis.Gabor.ShortTimeFourier
 
 import Mathlib.Analysis.InnerProductSpace.Adjoint
-import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreservingEquiv
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.MeasureTheory.Function.Lp.Star
 
 /-!
@@ -50,31 +50,36 @@ axioms.
 References: K. Gröchenig, *Foundations of Time-Frequency Analysis*, Birkhäuser, 2001, §§1.2,
 3.1–3.2; G. B. Folland, *Harmonic Analysis in Phase Space*, Princeton University Press, 1989, §1.3.
 
-- `\label{def:gabor-mstft-reflect-conj}`: `euclidReflectFun`, `euclidReflectLp`, `euclidConjLp`.
-- `\label{prop:gabor-mstft-intertwining}`: `fourierTransform_euclidReflectLp`,
+- `euclidReflectFun`, `euclidReflectLp`, `euclidConjLp`.
+- `fourierTransform_euclidReflectLp`,
   `fourierTransformInv_euclidReflectLp`, `euclidConjLp_fourierTransform`,
   `fourierTransform_euclidTranslateLp`, `fourierTransform_euclidModulateLp`,
   `euclidReflectLp_euclidTranslateLp`, `euclidReflectLp_euclidModulateLp`,
   `euclidConjLp_euclidTranslateLp`, `euclidConjLp_euclidModulateLp`,
   `continuous_euclidTranslateLp`, `continuous_euclidModulateLp`, `tendsto_euclidModulateLp`,
   `continuous_euclidTimeFreqShiftLp`.
-- `\label{def:gabor-mstft-stft}`: `euclidStftFun`, `euclidStft`, `euclidStft_eq_integral`,
+- `euclidStftFun`, `euclidStft`, `euclidStft_eq_integral`,
   `euclidStft_toLp_eq_euclidStftFun`, `euclidStft_eq_fourier_mul`, `euclidStftCLM`,
   `hasSum_euclidStft_right`, `norm_euclidStft_le`, `norm_euclidStft_of_lpPhaseEquiv`.
-- `\label{prop:gabor-mstft-continuity-covariance}`: `norm_euclidStft_sub_le`,
+- `norm_euclidStft_sub_le`,
   `uniformContinuous_euclidStft`, `continuous_euclidStft`, `euclidStft_translate_modulate`,
   `euclidStft_modulate_translate`, `star_euclidStft`, `euclidStft_conj_eq`,
   `euclidStft_euclidConjLp`.
-- `\label{thm:gabor-mstft-moyal}`: `memLp_euclidStft`, `integrable_norm_euclidStft_sq`,
+- `memLp_euclidStft`, `integrable_norm_euclidStft_sq`,
   `integral_norm_euclidStft_sq`, `euclidStftLp`, `coeFn_euclidStftLp`, `norm_euclidStftLp_apply`,
   `integrable_euclidStft_mul_star`, `integral_euclidStft_mul_star`.
-- `\label{thm:gabor-mstft-weyl-irreducibility}`: `exists_eq_smul_of_comm_euclidTimeFreqShiftLp`,
+- `exists_eq_smul_of_comm_euclidTimeFreqShiftLp`,
   `exists_unit_smul_of_unitary_comm_euclidTimeFreqShiftLp`,
   `euclidStft_lpRealEquivEuclideanFinOne`, `stft_lpRealEquivEuclideanFinOne_symm`.
-- `\label{prop:gabor-mstft-witnesses}`: `planarUnitSquareWindowLp`,
+- `planarUnitSquareWindowLp`,
   `euclidStft_planarUnitSquareWindowLp_zero_zero`,
   `integral_norm_euclidStft_planarUnitSquareWindowLp_sq`,
   `not_exists_eq_smul_euclidReflectLp_finTwo`.
+
+## References
+
+* Philipp Grohs, Lukas Liehr, *Non-uniqueness theory in sampled STFT phase retrieval*,
+  arXiv:2207.05628 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -254,12 +259,12 @@ theorem fourierTransform_euclidReflectLp
       ENNReal.ofNat_ne_top) f (isClosed_eq (by fun_prop) (by fun_prop)) fun φ ↦ ?_
   dsimp only [SchwartzMap.toLpCLM_apply]
   have hφ1 : Integrable (φ : EuclideanSpace ℝ (Fin d) → ℂ) volume := φ.integrable
-  have hφ2 : MemLp (φ : EuclideanSpace ℝ (Fin d) → ℂ) 2 volume := φ.memLp 2 volume
+  have hφ2 : MemLp (φ : EuclideanSpace ℝ (Fin d) → ℂ) 2 volume := φ.memLp 2 two_ne_zero volume
   have href1 : Integrable (euclidReflectFun φ) volume := hφ1.comp_neg
   have href2 : MemLp (euclidReflectFun φ) 2 volume :=
     hφ2.comp_measurePreserving (Measure.measurePreserving_neg volume)
   apply Lp.ext
-  rw [show φ.toLp 2 volume = hφ2.toLp φ from rfl,
+  rw [show φ.toLp 2 volume = hφ2.toLp φ from φ.toLp_of_ne_zero two_ne_zero,
     Lp.ext ((coeFn_euclidReflectLp_toLp hφ2).trans href2.coeFn_toLp.symm),
     show Lp.fourierTransformₗᵢ (EuclideanSpace ℝ (Fin d)) ℂ (hφ2.toLp φ) =
       (hφ1.memLp_fourier_two hφ2).toLp (𝓕 (φ : EuclideanSpace ℝ (Fin d) → ℂ)) from
@@ -306,7 +311,7 @@ theorem euclidConjLp_fourierTransform
       ENNReal.ofNat_ne_top) f (isClosed_eq hcont_l hcont_r) fun φ ↦ ?_
   dsimp only [SchwartzMap.toLpCLM_apply]
   have hφ1 : Integrable (φ : EuclideanSpace ℝ (Fin d) → ℂ) volume := φ.integrable
-  have hφ2 : MemLp (φ : EuclideanSpace ℝ (Fin d) → ℂ) 2 volume := φ.memLp 2 volume
+  have hφ2 : MemLp (φ : EuclideanSpace ℝ (Fin d) → ℂ) 2 volume := φ.memLp 2 two_ne_zero volume
   let cφ : EuclideanSpace ℝ (Fin d) → ℂ := fun x ↦ star (φ x)
   have hcφ1 : Integrable cφ volume :=
     hφ1.norm.mono' (continuous_star.comp φ.continuous).aestronglyMeasurable
@@ -315,7 +320,7 @@ theorem euclidConjLp_fourierTransform
     hφ2.norm.mono' (continuous_star.comp φ.continuous).aestronglyMeasurable
       (.of_forall fun x ↦ by simp [cφ])
   apply Lp.ext
-  rw [show φ.toLp 2 volume = hφ2.toLp φ from rfl,
+  rw [show φ.toLp 2 volume = hφ2.toLp φ from φ.toLp_of_ne_zero two_ne_zero,
     show Lp.fourierTransformₗᵢ (EuclideanSpace ℝ (Fin d)) ℂ (hφ2.toLp φ) =
       (hφ1.memLp_fourier_two hφ2).toLp (𝓕 (φ : EuclideanSpace ℝ (Fin d) → ℂ)) from
       Lp.ext ((hφ1.coeFn_fourier_toLp hφ2).trans (hφ1.memLp_fourier_two hφ2).coeFn_toLp.symm),
@@ -864,13 +869,14 @@ private lemma integrable_norm_euclidStft_sq_schwartz (φ ψ : 𝓢(Euc, ℂ)) :
       ‖ψ.toLp 2 volume‖ ^ 2 * ‖φ.toLp 2 volume‖ ^ 2 := by
   let gLp := φ.toLp 2 (volume : Measure Euc)
   let fLp := ψ.toLp 2 (volume : Measure Euc)
-  have hg2 : MemLp (φ : Euc → ℂ) 2 volume := φ.memLp 2 volume
-  have hf2 : MemLp (ψ : Euc → ℂ) 2 volume := ψ.memLp 2 volume
+  have hg2 : MemLp (φ : Euc → ℂ) 2 volume := φ.memLp 2 two_ne_zero volume
+  have hf2 : MemLp (ψ : Euc → ℂ) 2 volume := ψ.memLp 2 two_ne_zero volume
   have hcont : Continuous fun p : Euc × Euc ↦ ‖euclidStft gLp fLp p.1 p.2‖ ^ 2 :=
     (continuous_euclidStft gLp fLp).norm.pow 2
   have hstft_ft : ∀ x ω : Euc, euclidStft gLp fLp x ω =
       𝓕 (fun t : Euc ↦ (ψ : Euc → ℂ) t * star ((φ : Euc → ℂ) (t - x))) ω := fun x ω ↦ by
-    rw [show gLp = hg2.toLp φ from rfl, show fLp = hf2.toLp ψ from rfl,
+    rw [show gLp = hg2.toLp φ from φ.toLp_of_ne_zero two_ne_zero,
+      show fLp = hf2.toLp ψ from ψ.toLp_of_ne_zero two_ne_zero,
       euclidStft_toLp_eq_euclidStftFun hg2 hf2, euclidStftFun_apply, Real.fourier_eq']
     refine integral_congr_ae (.of_forall fun t ↦ ?_)
     dsimp only
@@ -935,13 +941,11 @@ private lemma integrable_norm_euclidStft_sq_schwartz (φ ψ : 𝓢(Euc, ℂ)) :
       have hcomp := hmp.lintegral_comp_emb (measurableEmbedding_subLeft t)
         (fun y : Euc ↦ ‖(φ : Euc → ℂ) y‖ₑ ^ (2 : ℝ))
       rw [hcomp, lintegral_enorm_sq_eq_ofReal_norm_sq hg2]
-      rw [show hg2.toLp (φ : Euc → ℂ) = gLp from
-        Lp.ext (hg2.coeFn_toLp.trans (φ.coeFn_toLp 2 volume).symm)]
+      rw [show hg2.toLp (φ : Euc → ℂ) = gLp from (φ.toLp_of_ne_zero two_ne_zero).symm]
     simp_rw [hinner]
     rw [lintegral_mul_const _ ((ψ.continuous.measurable.eNorm).pow_const 2),
       lintegral_enorm_sq_eq_ofReal_norm_sq hf2, ← ENNReal.ofReal_mul (sq_nonneg _),
-      show hf2.toLp (ψ : Euc → ℂ) = fLp from
-        Lp.ext (hf2.coeFn_toLp.trans (ψ.coeFn_toLp 2 volume).symm)]
+      show hf2.toLp (ψ : Euc → ℂ) = fLp from (ψ.toLp_of_ne_zero two_ne_zero).symm]
   have hint : Integrable (fun p : Euc × Euc ↦ ‖euclidStft gLp fLp p.1 p.2‖ ^ 2)
       (volume : Measure (Euc × Euc)) := by
     refine ⟨hcont.aestronglyMeasurable, ?_⟩

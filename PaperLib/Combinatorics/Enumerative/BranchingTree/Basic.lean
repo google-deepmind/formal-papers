@@ -56,6 +56,8 @@ the lowest common ancestor (LCA) trichotomy, and branch-subset pruning onto subt
   Cambridge University Press, 2012, ISBN: `978-1-107-60262-5`.
 * R. P. Stanley, *Catalan Numbers*, Cambridge University Press, 2015,
   DOI: `10.1017/cbo9781139871495`.
+* Thomas Muller, *Max-tree for d-permutations and pattern avoidance*, arXiv:2605.18274 (2026)
+  (source licensed under CC0 1.0).
 -/
 
 public section
@@ -720,7 +722,7 @@ theorem allBranchesIn_iff_no_prefix_outside {F : Set ι} {t : ArityTree ι} :
 /-- Forward pruning map sending an `ArityTree ι` whose branches lie in `F` to `ArityTree F`. -/
 @[expose] def pruneTo (F : Set ι) : (t : ArityTree ι) → t.AllBranchesIn F → ArityTree F
   | .leaf, _ => .leaf
-  | .node c, h => .node (fun i : F ↦ pruneTo F (c i.1) ((h i.1).1 i.2))
+  | .node c, h => .node (fun i : F ↦ pruneTo F (c i.val) ((h i.val).1 i.property))
 
 /-- Inverse embedding from `ArityTree F` into `ArityTree ι`, padding indices outside `F` with
 `.leaf`. -/
@@ -749,7 +751,7 @@ theorem pruneOf_allBranchesIn (F : Set ι) (s : ArityTree F) :
 unconstrained trees `ArityTree F`. -/
 @[expose] noncomputable def pruneEquiv (F : Set ι) :
     {t : ArityTree ι // t.AllBranchesIn F} ≃ ArityTree F where
-  toFun t := pruneTo F t.1 t.2
+  toFun t := pruneTo F t.val t.property
   invFun s := ⟨pruneOf F s, pruneOf_allBranchesIn F s⟩
   left_inv t := by
     classical
@@ -772,7 +774,7 @@ unconstrained trees `ArityTree F`. -/
       simp only [pruneTo, pruneOf]
       apply congrArg node
       ext i
-      simpa [i.2] using ih i
+      simpa [i.property] using ih i
 
 @[simp]
 theorem pruneEquiv_leaf (F : Set ι) : pruneEquiv F ⟨.leaf, allBranchesIn_leaf F⟩ = .leaf :=
@@ -780,7 +782,8 @@ theorem pruneEquiv_leaf (F : Set ι) : pruneEquiv F ⟨.leaf, allBranchesIn_leaf
 
 @[simp]
 theorem pruneEquiv_node (F : Set ι) (c : ι → ArityTree ι) (hc : (node c).AllBranchesIn F) :
-    pruneEquiv F ⟨.node c, hc⟩ = .node (fun i : F ↦ pruneEquiv F ⟨c i.1, (hc i.1).1 i.2⟩) :=
+    pruneEquiv F ⟨.node c, hc⟩ =
+      .node (fun i : F ↦ pruneEquiv F ⟨c i.val, (hc i.val).1 i.property⟩) :=
   rfl
 
 @[simp]
@@ -789,13 +792,13 @@ theorem pruneEquiv_symm_leaf (F : Set ι) :
   rfl
 
 @[simp]
-theorem coe_pruneEquiv_symm_leaf (F : Set ι) : ((pruneEquiv F).symm .leaf).1 = .leaf :=
+theorem coe_pruneEquiv_symm_leaf (F : Set ι) : ((pruneEquiv F).symm .leaf).val = .leaf :=
   rfl
 
 @[simp]
 theorem coe_pruneEquiv_symm_node (F : Set ι) [DecidablePred (· ∈ F)] (c : F → ArityTree F) :
-    ((pruneEquiv F).symm (.node c)).1 =
-      .node (fun i ↦ if hi : i ∈ F then ((pruneEquiv F).symm (c ⟨i, hi⟩)).1 else .leaf) := by
+    ((pruneEquiv F).symm (.node c)).val =
+      .node (fun i ↦ if hi : i ∈ F then ((pruneEquiv F).symm (c ⟨i, hi⟩)).val else .leaf) := by
   classical
   change pruneOf F (.node c) = _
   rw [pruneOf]
@@ -806,8 +809,8 @@ theorem coe_pruneEquiv_symm_node (F : Set ι) [DecidablePred (· ∈ F)] (c : F 
 @[simp]
 theorem subtreeAt?_coe_pruneEquiv_symm_node_of_mem {F : Set ι} (c : F → ArityTree F)
     {i : ι} (hi : i ∈ F) (w : List ι) :
-    ((pruneEquiv F).symm (.node c)).1.subtreeAt? (i :: w) =
-      ((pruneEquiv F).symm (c ⟨i, hi⟩)).1.subtreeAt? w := by
+    ((pruneEquiv F).symm (.node c)).val.subtreeAt? (i :: w) =
+      ((pruneEquiv F).symm (c ⟨i, hi⟩)).val.subtreeAt? w := by
   classical
   rw [coe_pruneEquiv_symm_node, subtreeAt?_node_cons]
   simp [hi]
@@ -815,7 +818,8 @@ theorem subtreeAt?_coe_pruneEquiv_symm_node_of_mem {F : Set ι} (c : F → Arity
 @[simp]
 theorem subtreeAt?_coe_pruneEquiv_symm_node_of_not_mem {F : Set ι} (c : F → ArityTree F)
     {i : ι} (hi : i ∉ F) (w : List ι) :
-    ((pruneEquiv F).symm (.node c)).1.subtreeAt? (i :: w) = (.leaf : ArityTree ι).subtreeAt? w := by
+    ((pruneEquiv F).symm (.node c)).val.subtreeAt? (i :: w) =
+      (.leaf : ArityTree ι).subtreeAt? w := by
   classical
   rw [coe_pruneEquiv_symm_node, subtreeAt?_node_cons]
   simp [hi]
@@ -823,20 +827,20 @@ theorem subtreeAt?_coe_pruneEquiv_symm_node_of_not_mem {F : Set ι} (c : F → A
 @[simp]
 theorem isInternalPath_pruneEquiv {F : Set ι}
     (t : {t : ArityTree ι // t.AllBranchesIn F}) (w : List F) :
-    (pruneEquiv F t).IsInternalPath w ↔ t.1.IsInternalPath (w.map Subtype.val) := by
+    (pruneEquiv F t).IsInternalPath w ↔ t.val.IsInternalPath (w.map Subtype.val) := by
   rcases t with ⟨t, ht⟩
   induction t generalizing w with
   | leaf => simp
   | node c ih =>
     cases w with
     | nil => simp
-    | cons i w' => simpa using ih i.1 w' ((ht i.1).1 i.2)
+    | cons i w' => simpa using ih i.val w' ((ht i.val).1 i.property)
 
 /-- Pruning preserves the number of internal vertices. -/
 @[simp, grind =]
 theorem numInternal_pruneEquiv [Fintype ι] (F : Set ι) [Fintype F]
     (t : {t : ArityTree ι // t.AllBranchesIn F}) :
-    (pruneEquiv F t).numInternal = t.1.numInternal := by
+    (pruneEquiv F t).numInternal = t.val.numInternal := by
   classical
   rcases t with ⟨t, ht⟩
   induction t with
@@ -848,13 +852,13 @@ theorem numInternal_pruneEquiv [Fintype ι] (F : Set ι) [Fintype F]
     have hzero : ∑ i ∈ Finset.univ.filter (· ∉ F), (c i).numInternal = 0 :=
       Finset.sum_eq_zero fun i hi ↦ by
         rw [(ht i).2 (Finset.mem_filter.mp hi).2, numInternal_leaf]
-    have hF : ∑ i : F, (pruneEquiv F ⟨c i.1, (ht i.1).1 i.2⟩).numInternal =
-        ∑ i : F, (c i.1).numInternal :=
-      Finset.sum_congr rfl fun i _ ↦ ih i.1 ((ht i.1).1 i.2)
-    have hbij : ∑ i : F, (c i.1).numInternal =
+    have hF : ∑ i : F, (pruneEquiv F ⟨c i.val, (ht i.val).1 i.property⟩).numInternal =
+        ∑ i : F, (c i.val).numInternal :=
+      Finset.sum_congr rfl fun i _ ↦ ih i.val ((ht i.val).1 i.property)
+    have hbij : ∑ i : F, (c i.val).numInternal =
         ∑ i ∈ Finset.univ.filter (· ∈ F), (c i).numInternal :=
-      Finset.sum_bij (fun (i : F) _ ↦ i.1)
-        (fun i _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.2⟩)
+      Finset.sum_bij (fun (i : F) _ ↦ i.val)
+        (fun i _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.property⟩)
         (fun _ _ _ _ h ↦ Subtype.ext h)
         (fun b hb ↦ ⟨⟨b, (Finset.mem_filter.mp hb).2⟩, Finset.mem_univ _, rfl⟩)
         (fun _ _ ↦ rfl)
@@ -862,7 +866,7 @@ theorem numInternal_pruneEquiv [Fintype ι] (F : Set ι) [Fintype F]
 
 @[simp, grind =]
 theorem numInternal_pruneEquiv_symm [Fintype ι] (F : Set ι) [Fintype F] (s : ArityTree F) :
-    ((pruneEquiv F).symm s).1.numInternal = s.numInternal := by
+    ((pruneEquiv F).symm s).val.numInternal = s.numInternal := by
   have h := numInternal_pruneEquiv F ((pruneEquiv F).symm s)
   simpa using h.symm
 
@@ -870,8 +874,9 @@ theorem numInternal_pruneEquiv_symm [Fintype ι] (F : Set ι) [Fintype F] (s : A
 @[expose] noncomputable def pruneSizedEquiv [Fintype ι] (F : Set ι) [Fintype F] (n : ℕ) :
     {t : ArityTree ι // t.AllBranchesIn F ∧ t.numInternal = n} ≃
       {s : ArityTree F // s.numInternal = n} where
-  toFun t := ⟨pruneEquiv F ⟨t.1, t.2.1⟩, by simpa using t.2.2⟩
-  invFun s := ⟨((pruneEquiv F).symm s.1).1, ((pruneEquiv F).symm s.1).2, by simpa using s.2⟩
+  toFun t := ⟨pruneEquiv F ⟨t.val, t.property.1⟩, by simpa using t.property.2⟩
+  invFun s := ⟨((pruneEquiv F).symm s.val).val, ((pruneEquiv F).symm s.val).property,
+    by simpa using s.property⟩
   left_inv t := by
     apply Subtype.ext
     simp
@@ -882,13 +887,13 @@ theorem numInternal_pruneEquiv_symm [Fintype ι] (F : Set ι) [Fintype F] (s : A
 @[simp]
 theorem coe_pruneSizedEquiv [Fintype ι] (F : Set ι) [Fintype F] (n : ℕ)
     (t : {t : ArityTree ι // t.AllBranchesIn F ∧ t.numInternal = n}) :
-    (pruneSizedEquiv F n t).1 = pruneEquiv F ⟨t.1, t.2.1⟩ :=
+    (pruneSizedEquiv F n t).val = pruneEquiv F ⟨t.val, t.property.1⟩ :=
   rfl
 
 @[simp]
 theorem coe_pruneSizedEquiv_symm [Fintype ι] (F : Set ι) [Fintype F] (n : ℕ)
     (s : {s : ArityTree F // s.numInternal = n}) :
-    (pruneSizedEquiv F n |>.symm s).1 = ((pruneEquiv F).symm s.1).1 :=
+    (pruneSizedEquiv F n |>.symm s).val = ((pruneEquiv F).symm s.val).val :=
   rfl
 
 end Pruning
@@ -920,10 +925,10 @@ private theorem witness_fin3_prune_to_fin2 :
     let F : Set (Fin 3) := {0, 1}
     let e : F ≃ Fin 2 :=
       { toFun := fun ⟨i, hi⟩ ↦
-          ⟨i.1, by
+          ⟨i.val, by
             simp only [F, Set.mem_insert_iff, Set.mem_singleton_iff] at hi
             rcases hi with rfl | rfl <;> omega⟩
-        invFun := fun j ↦ ⟨⟨j.1, by omega⟩, by fin_cases j <;> simp [F]⟩
+        invFun := fun j ↦ ⟨⟨j.val, by omega⟩, by fin_cases j <;> simp [F]⟩
         left_inv := fun ⟨i, _⟩ ↦ Subtype.ext (Fin.ext rfl)
         right_inv := fun ⟨j, _⟩ ↦ Fin.ext rfl }
     let tGood : ArityTree (Fin 3) := .node (fun i ↦ if i = 0 then corolla else .leaf)

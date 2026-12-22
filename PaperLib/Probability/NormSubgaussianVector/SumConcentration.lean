@@ -60,6 +60,11 @@ norm-sub-Gaussian random vectors in real Hilbert spaces:
 - `ProbabilityTheory.exists_nontrivial_normSubgaussian_sum_witness`,
   `ProbabilityTheory.exists_nonzero_mean_violates_norm_avg_concentration`,
   `ProbabilityTheory.exists_dependent_copies_violates_norm_avg_concentration`.
+
+## References
+
+* Feng Zhu, Robert W. Heath Jr., Aritra Mitra, *High-Probability Convergence of SGD via Batched
+  Updates*, arXiv:2609.12765 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -553,14 +558,14 @@ theorem iIndepFun.integral_normSubgaussianExpPot_sum_le
     Integrable (fun ω ↦ normSubgaussianExpPot lam (∑ i ∈ s, X i ω)) P ∧
       ∫ ω, normSubgaussianExpPot lam (∑ i ∈ s, X i ω) ∂P ≤
         Real.exp (1 + 9 * (#s : ℝ) * lam ^ 2 * σ ^ 2) := by
-  have h_indep_s : iIndepFun (fun i : ↥s ↦ X i.1) P :=
+  have h_indep_s : iIndepFun (fun i : ↥s ↦ X i.val) P :=
     h_indep.precomp Subtype.val_injective
   have hY := integral_normSubgaussianExpPot_sum_all_le (Finset.univ : Finset ↥s)
-    h_indep_s (fun i ↦ h_meas i.1 i.2) (fun i ↦ h_mean i.1 i.2)
-    (fun i ↦ h_nsg i.1 i.2) hlam0 hlam1
-  have hsum (ω : Ω) : ∑ i ∈ (Finset.univ : Finset ↥s), X i.1 ω = ∑ i ∈ s, X i ω :=
+    h_indep_s (fun i ↦ h_meas i.val i.property) (fun i ↦ h_mean i.val i.property)
+    (fun i ↦ h_nsg i.val i.property) hlam0 hlam1
+  have hsum (ω : Ω) : ∑ i ∈ (Finset.univ : Finset ↥s), X i.val ω = ∑ i ∈ s, X i ω :=
     Finset.sum_attach s (fun i ↦ X i ω)
-  have hfun : (fun ω ↦ normSubgaussianExpPot lam (∑ i ∈ (Finset.univ : Finset ↥s), X i.1 ω)) =
+  have hfun : (fun ω ↦ normSubgaussianExpPot lam (∑ i ∈ (Finset.univ : Finset ↥s), X i.val ω)) =
       fun ω ↦ normSubgaussianExpPot lam (∑ i ∈ s, X i ω) :=
     funext fun ω ↦ congrArg (normSubgaussianExpPot lam) (hsum ω)
   have hcard : (#(Finset.univ : Finset ↥s) : ℝ) = (#s : ℝ) := by simp
@@ -642,17 +647,17 @@ theorem iIndepFun.integral_exp_mul_norm_sum_le_general
       ∫ ω, Real.exp (lam * ‖∑ i ∈ s, X i ω‖) ∂P ≤
         Real.exp ((#s : ℝ) * (1 + lam ^ 2 * σ ^ 2 / 4)) := by
   have : IsProbabilityMeasure P := h_indep.isProbabilityMeasure
-  let Y : ↥s → Ω → H := fun i ↦ X i.1
+  let Y : ↥s → Ω → H := fun i ↦ X i.val
   let Z : ↥s → Ω → ℝ := fun i ω ↦ Real.exp (lam * ‖Y i ω‖)
   have hY_indep : iIndepFun Y P := h_indep.precomp Subtype.coe_injective
   have hZ_indep : iIndepFun Z P :=
     hY_indep.comp (fun _ x ↦ Real.exp (lam * ‖x‖)) (fun _ ↦ by fun_prop)
   have hZ_meas : ∀ i : ↥s, AEStronglyMeasurable (Z i) P := fun i ↦
     (Real.continuous_exp.comp (continuous_const.mul continuous_norm)).comp_aestronglyMeasurable
-      (h_meas i.1 i.2)
+      (h_meas i.val i.property)
   have hZ_step (i : ↥s) :=
     integrable_exp_mul_norm_and_integral_le_of_hasNormSubgaussian (lam := lam)
-      (h_nsg i.1 i.2) (h_meas i.1 i.2)
+      (h_nsg i.val i.property) (h_meas i.val i.property)
   have hZ_map_int (i : ↥s) : Integrable (id : ℝ → ℝ) (P.map (Z i)) :=
     (integrable_map_measure aestronglyMeasurable_id (hZ_meas i).aemeasurable).mpr (hZ_step i).1
   have hprod_int : Integrable (fun ω ↦ ∏ i : ↥s, Z i ω) P := by
@@ -690,7 +695,7 @@ theorem iIndepFun.integral_exp_mul_norm_sum_le_general
         gcongr with i
         exact (hZ_step i).2
     _ = Real.exp ((#s : ℝ) * (1 + lam ^ 2 * σ ^ 2 / 4)) := by
-        rw [Finset.prod_const, Finset.card_univ, Fintype.card_coe, ← Real.exp_nat_mul]
+        rw [Finset.prod_const, Finset.card_univ, Fintype.card_coe, ← Real.exp_natCast_mul]
 
 end IndependentSums
 
@@ -829,7 +834,7 @@ theorem iIndepFun.measureReal_norm_avg_gt_le_of_hasNormSubgaussian
       4 * Real.log (2 / δ) by field_simp; ring, sub_eq_add_neg, ← mul_neg, hlog_inv]
   have hbound : Real.exp (1 + 4 * Real.log (δ / 2)) ≤ δ := by
     rw [Real.exp_add, show (4 : ℝ) * Real.log (δ / 2) = ↑(4 : ℕ) * Real.log (δ / 2) by norm_num,
-      Real.exp_nat_mul, Real.exp_log (by positivity)]
+      Real.exp_natCast_mul, Real.exp_log (by positivity)]
     have hexp1 : Real.exp 1 < 16 := Real.exp_one_lt_three.trans (by norm_num)
     have hδ4 : δ ^ 4 ≤ δ := by
       have hδ3 : δ ^ 3 ≤ 1 := pow_le_one₀ hδ0.le hδ1.le

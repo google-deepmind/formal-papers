@@ -3,10 +3,10 @@ module
 public import PaperLib.Analysis.Sobolev.GagliardoWsp
 public import Mathlib.Analysis.Calculus.BumpFunction.Convolution
 
-import PaperLib.Analysis.NonlinearPotentialPDE.RenormalizedPLaplacian.Truncation
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Sobolev.LipschitzDomain.ContDiff
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Bilinear
 import TauCeti.MeasureTheory.Integral.NormRpow
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
@@ -37,6 +37,11 @@ compact support inside open domains and uniform `L^∞` bounds.
   and shrinking mollification of compactly supported `W^{s,p}(E)` functions inside an open domain.
 * `MeasureTheory.exists_ne_zero_shrinking_normed_convolution_tendsto_wspNorm`: concrete non-vacuity
   witness on the Euclidean unit ball `Metric.ball (0 : E) 1`.
+
+## References
+
+* Dingding Li, Chao Zhang, *On the solutions of nonlocal 1-Laplacian equation with $L^1$-data*,
+  arXiv:2311.00218 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -86,7 +91,7 @@ private lemma memLp_univ_of_memWsp {p s : ℝ} {u : E → ℝ} (hu : MemWsp p s 
 private lemma lintegral_enorm_rpow_ne_top_of_memWsp {p : ℝ} (hp : 0 < p) {s : ℝ} {u : E → ℝ}
     (hu : MemWsp p s Set.univ u) : ∫⁻ x : E, ‖u x‖ₑ ^ p ∂(volume : Measure E) ≠ ⊤ := by
   have hu_lp := memLp_univ_of_memWsp hu
-  have hv : eLpNorm u (ENNReal.ofReal p) (volume : Measure E) < ⊤ := hu_lp
+  have hv : eLpNorm u (ENNReal.ofReal p) (volume : Measure E) < ⊤ := hu_lp.eLpNorm_lt_top
   rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.mpr hp).ne' ENNReal.ofReal_ne_top
     hu_lp.aestronglyMeasurable, ENNReal.toReal_ofReal hp.le] at hv
   intro ht; rw [ht, ENNReal.top_rpow_of_pos (one_div_pos.mpr hp)] at hv; exact lt_irrefl ⊤ hv
@@ -138,8 +143,9 @@ private lemma memLp_gagliardoQuotient {p : ℝ} (hp : 0 < p) {s : ℝ} {u : E �
       ((volume : Measure E).prod (volume : Measure E)) := by
   have hu_m := (memLp_univ_of_memWsp hu).aestronglyMeasurable
   have hq_m := aestronglyMeasurable_gagliardoQuotient (p := p) (s := s) hu_m
-  rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.mpr hp).ne'
-    ENNReal.ofReal_ne_top hq_m, ENNReal.toReal_ofReal hp.le,
+  rw [memLp_iff_eLpNorm_of_pos (ENNReal.ofReal_pos.mpr hp),
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.mpr hp).ne'
+      ENNReal.ofReal_ne_top hq_m, ENNReal.toReal_ofReal hp.le,
     lintegral_enorm_gagliardoQuotient_rpow hp hu_m]
   exact ENNReal.rpow_lt_top_of_nonneg (one_div_nonneg.mpr hp.le) hu.gagliardoEnergy_ne_top
 
@@ -256,13 +262,12 @@ theorem tendsto_wspNorm_comp_sub_sub {p s : ℝ} (hp : 1 ≤ p) {u : E → ℝ}
     Tendsto (fun h : E ↦ wspNorm p s Set.univ (fun x ↦ u (x - h) - u x)) (𝓝 0) (𝓝 0) := by
   have hp_pos : 0 < p := zero_lt_one.trans_le hp
   set q : ℝ≥0∞ := ENNReal.ofReal p
-  have hq1 : 1 ≤ q := by rw [← ENNReal.ofReal_one]; exact ENNReal.ofReal_le_ofReal hp
   have hq0 : q ≠ 0 := (ENNReal.ofReal_pos.mpr hp_pos).ne'
   have hqt : q ≠ ∞ := ENNReal.ofReal_ne_top
   have hto : q.toReal = p := ENNReal.toReal_ofReal hp_pos.le
   have hu_lp := memLp_univ_of_memWsp hu
   refine tendsto_wspNorm_univ_zero_of_lintegral_and_gagliardoEnergy hp_pos ⟨?_, ?_⟩
-  · have he := (hu_lp.tendsto_eLpNorm_comp_add_sub hq1 hqt).comp
+  · have he := (hu_lp.tendsto_eLpNorm_comp_add_sub hqt).comp
       (show Tendsto (fun h : E ↦ -h) (𝓝 0) (𝓝 0) by simpa using continuous_neg.tendsto (0 : E))
     have hpow : Tendsto (fun h : E ↦
         eLpNorm (fun x ↦ u (x + -h) - u x) q (volume : Measure E) ^ p) (𝓝 0) (𝓝 0) := by
@@ -278,7 +283,7 @@ theorem tendsto_wspNorm_comp_sub_sub {p s : ℝ} (hp : 1 ≤ p) {u : E → ℝ}
   · have hdiag : Tendsto (fun h : E ↦ (-h, -h)) (𝓝 0) (𝓝 (0 : E × E)) := by
       simpa only [Prod.mk_zero_zero, neg_zero] using
         (continuous_neg.prodMk continuous_neg).tendsto (0 : E)
-    have heU := ((memLp_gagliardoQuotient hp_pos hu).tendsto_eLpNorm_comp_add_sub hq1 hqt).comp
+    have heU := ((memLp_gagliardoQuotient hp_pos hu).tendsto_eLpNorm_comp_add_sub hqt).comp
       hdiag
     have hpowU : Tendsto (fun h : E ↦
         eLpNorm (fun z : E × E ↦ gagliardoQuotient p s u (z + (-h, -h)) -
@@ -315,10 +320,11 @@ theorem memWsp_mul_of_contDiff_hasCompactSupport {p s : ℝ} (hp : 1 ≤ p) (hs0
   have hψ_le : ∀ x, ‖ψ x‖ ≤ M := fun x ↦ (hM₀ x).trans (le_max_left _ _)
   have hu_lp := memLp_univ_of_memWsp hu
   have hlp : MemLp (fun x ↦ ψ x * u x) (ENNReal.ofReal p) (μ.restrict Set.univ) := by
-    rw [Measure.restrict_univ, memLp_iff]
+    rw [Measure.restrict_univ, memLp_iff_eLpNorm_of_ne_zero hp0]
     refine (eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' (ENNReal.ofReal p) (c := ENNReal.ofReal M)
       (hψ.continuous.aestronglyMeasurable.mul hu_lp.aestronglyMeasurable)
-      (.of_forall fun x ↦ ?_)).trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hu_lp)
+      (.of_forall fun x ↦ ?_)).trans_lt
+        (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hu_lp.eLpNorm_lt_top)
     simp only [Pi.mul_apply, eNorm_mul]; gcongr
     rw [← ofReal_norm]; exact ENNReal.ofReal_le_ofReal (hψ_le x)
   by_cases hE : Nontrivial E
@@ -384,11 +390,12 @@ theorem memWsp_mul_of_contDiff_hasCompactSupport {p s : ℝ} (hp : 1 ≤ p) (hs0
     have hU := memLp_gagliardoQuotient hp_pos hu
     have hterm1 : MemLp (fun z : E × E ↦ ψ z.2 * gagliardoQuotient p s u z)
         (ENNReal.ofReal p) (μ.prod μ) := by
-      rw [memLp_iff]
+      rw [memLp_iff_eLpNorm_of_ne_zero hp0]
       have hsm :=
         (hψ.continuous.comp continuous_snd).aestronglyMeasurable.mul hU.aestronglyMeasurable
       refine (eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' (ENNReal.ofReal p) (c := ENNReal.ofReal M) hsm
-        (.of_forall fun z ↦ ?_)).trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hU)
+        (.of_forall fun z ↦ ?_)).trans_lt
+          (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hU.eLpNorm_lt_top)
       simp only [Pi.mul_apply, Function.comp_apply, eNorm_mul]; gcongr
       rw [← ofReal_norm]; exact ENNReal.ofReal_le_ofReal (hψ_le z.2)
     have hterm2 : MemLp (fun z : E × E ↦ u z.1 * gagliardoQuotient p s ψ z)
@@ -397,7 +404,8 @@ theorem memWsp_mul_of_contDiff_hasCompactSupport {p s : ℝ} (hp : 1 ≤ p) (hs0
           (μ.prod μ) := hu_lp.aestronglyMeasurable.comp_fst.mul
         (aestronglyMeasurable_gagliardoQuotient (p := p) (s := s)
           hψ.continuous.aestronglyMeasurable)
-      rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 ENNReal.ofReal_ne_top hsm,
+      rw [memLp_iff_eLpNorm_of_ne_zero hp0,
+        eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 ENNReal.ofReal_ne_top hsm,
         ENNReal.toReal_ofReal hp_pos.le]
       refine ENNReal.rpow_lt_top_of_nonneg (one_div_nonneg.mpr hp_pos.le) ?_
       rw [lintegral_prod _ (hsm.eNorm.pow_const p)]
@@ -417,7 +425,7 @@ theorem memWsp_mul_of_contDiff_hasCompactSupport {p s : ℝ} (hp : 1 ≤ p) (hs0
       ext ⟨x, y⟩; simp only [gagliardoQuotient, Pi.add_apply]; ring
     rw [← hq_eq] at hsum_lp
     have hv : eLpNorm (gagliardoQuotient p s (fun x ↦ ψ x * u x)) (ENNReal.ofReal p)
-        (μ.prod μ) < ⊤ := hsum_lp
+        (μ.prod μ) < ⊤ := hsum_lp.eLpNorm_lt_top
     have hprod_sm : AEStronglyMeasurable (fun x ↦ ψ x * u x) μ := by
       rw [← Measure.restrict_univ (μ := μ)]; exact hlp.aestronglyMeasurable
     rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 ENNReal.ofReal_ne_top
@@ -599,8 +607,9 @@ theorem memWsp_normed_convolution {p s : ℝ} (hp : 1 ≤ p) (ρ : ContDiffBump 
   have hfact : Fact (1 ≤ q) := ⟨by rw [← ENNReal.ofReal_one]; exact ENNReal.ofReal_le_ofReal hp⟩
   have hu_lp := memLp_univ_of_memWsp hu
   have hconv_lp : MemLp (ρ.normed μ ⋆[lsmul ℝ ℝ, μ] u) q (μ.restrict Set.univ) := by
-    rw [Measure.restrict_univ, memLp_iff]
-    exact (eLpNorm_normed_convolution_le ENNReal.ofReal_ne_top ρ hu_lp).trans_lt hu_lp
+    rw [Measure.restrict_univ, memLp_iff_eLpNorm_of_pos (ENNReal.ofReal_pos.mpr hp_pos)]
+    exact (eLpNorm_normed_convolution_le ENNReal.ofReal_ne_top ρ hu_lp).trans_lt
+      hu_lp.eLpNorm_lt_top
   have hdiff_g : gagliardoEnergy p s Set.univ
       (fun x ↦ (ρ.normed μ ⋆[lsmul ℝ ℝ, μ] u) x - u x) ≠ ⊤ := by
     refine ne_top_of_le_ne_top ?_ (gagliardoEnergy_normed_convolution_sub_le hp s ρ hu)
@@ -711,11 +720,10 @@ theorem exists_shrinking_normed_convolution_tendsto_wspNorm {Ω K : Set E} (hΩ 
       (ρ k).contDiff_normed hu_loc,
     HasCompactSupport.of_support_subset_isCompact ((isCompact_closedBall _ _).add hK)
       ((subset_tsupport _).trans htsupp_sub),
-    hsubΩ, memWsp_normed_convolution hp (ρ k) hu, fun B hB huB x ↦ ?_⟩
-  rw [convolution_normed_congr_ae (ρ k) (huB.mono fun y hy ↦ (PDE.symmTrunc_eq_self hy).symm),
-    ← Real.norm_eq_abs]
+    hsubΩ, memWsp_normed_convolution hp (ρ k) hu, fun B _ huB x ↦ ?_⟩
+  rw [← Real.norm_eq_abs]
   exact (ρ k).norm_normed_convolution_le (μ := μ)
-    (fun y ↦ by rw [Real.norm_eq_abs]; exact PDE.abs_symmTrunc_le hB (u y)) x
+    (huB.mono fun y hy ↦ by rwa [Real.norm_eq_abs]) x
 
 /-! ### Non-vacuity witness on the Euclidean unit ball -/
 

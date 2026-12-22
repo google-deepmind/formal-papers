@@ -22,9 +22,7 @@ which every cyclic left module `R ⧸ I` is projective
 (`isSemisimpleRing_iff_forall_quotient_projective`), rings over which every left module is
 injective (`isSemisimpleRing_iff_forall_injective`, Osofsky's theorem), rings over which every
 left ideal `I` is injective (`isSemisimpleRing_iff_forall_ideal_injective`), and rings of left
-global dimension at most zero (`TauCeti.globalDimension_le_zero_iff_isSemisimpleRing`), as well
-as the exact equality characterization `TauCeti.globalDimension_eq_zero_iff` separating nontrivial
-semisimple rings (`globalDimension = 0`) from the zero ring (`globalDimension = ⊥`).
+global dimension at most zero (`TauCeti.globalDimension_le_zero_iff_isSemisimpleRing`).
 
 Second, we introduce infinite pairwise-orthogonal sequences of nonzero idempotents
 (`Ring.IsOrthogonalIdempotentSeq`), prove that every semisimple ring is von Neumann regular
@@ -52,7 +50,7 @@ nontrivial separating witnesses on `ℕ → ℚ` and `ZMod 4`.
 
 - `isSemisimpleRing_iff_forall_quotient_projective`,
   `isSemisimpleRing_iff_forall_ideal_injective`, `isSemisimpleRing_iff_forall_injective`,
-  `TauCeti.globalDimension_le_zero_iff_isSemisimpleRing`, `TauCeti.globalDimension_eq_zero_iff`,
+  `TauCeti.globalDimension_le_zero_iff_isSemisimpleRing`,
   `isSemisimpleRing_homological_tfae`: cyclic projective, left-ideal injective, Osofsky injective,
   and left global dimension characterizations of semisimple rings.
 - `Ring.IsOrthogonalIdempotentSeq`, `RingEquiv.isOrthogonalIdempotentSeq_iff`,
@@ -150,16 +148,6 @@ theorem globalDimension_le_zero_iff_isSemisimpleRing (R : Type u) [Ring R] [Smal
   rw [← CategoryTheory.projective_iff_hasProjectiveDimensionLE_zero, ← IsProjective.iff_projective]
   exact ⟨fun _ ↦ Module.Projective.of_equiv (Shrink.linearEquiv.{v} R (R ⧸ I)),
     fun _ ↦ Module.Projective.of_equiv (Shrink.linearEquiv.{v} R (R ⧸ I)).symm⟩
-
-/-- For a `v`-small ring `R`, the left global dimension `TauCeti.globalDimension.{v} R` equals `0`
-if and only if `R` is semisimple and nontrivial (`1 ≠ 0` in `R`), whereas the zero ring has global
-dimension `⊥` (`TauCeti.globalDimension_eq_bot_iff`). -/
-theorem globalDimension_eq_zero_iff (R : Type u) [Ring R] [Small.{v} R] :
-    TauCeti.globalDimension.{v} R = 0 ↔ IsSemisimpleRing R ∧ Nontrivial R := by
-  refine ⟨fun h ↦ ?_, fun ⟨_, _⟩ ↦ TauCeti.globalDimension_eq_zero_of_isSemisimpleRing R⟩
-  refine ⟨(globalDimension_le_zero_iff_isSemisimpleRing.{v} R).mp h.le, ?_⟩
-  rw [← not_subsingleton_iff_nontrivial, ← TauCeti.globalDimension_eq_bot_iff.{v} R, h]
-  exact WithBot.zero_ne_bot
 
 end TauCeti
 
@@ -390,10 +378,8 @@ theorem jacobson_eq_bot : Ring.jacobson R = ⊥ := by
     calc
       (x * a) * (x * a) = x * (a * x * a) := by simp only [mul_assoc]
       _ = x * a := by rw [hx]
-  have he_jac : x * a ∈ Ideal.jacobson (⊥ : Ideal R) := by
-    rw [Ideal.jacobson_bot]
-    exact Ideal.mul_mem_left _ x ha
-  have he0 : x * a = 0 := he_idem.eq_zero_of_mem_jacobson_bot he_jac
+  have he_jac : x * a ∈ Ring.jacobson R := Ideal.mul_mem_left _ x ha
+  have he0 : x * a = 0 := he_idem.eq_zero_of_mem_jacobson he_jac
   calc
     a = a * (x * a) := ((mul_assoc a x a).symm.trans hx).symm
     _ = 0 := by rw [he0, mul_zero]
@@ -610,7 +596,7 @@ private lemma exists_absorb_step {R : Type*} [Ring R] [Ring.IsVonNeumannRegular 
     refine lt_of_le_of_ne hq_le fun heq ↦ hInotfg ?_
     rw [← heq]
     exact Submodule.fg_span_singleton q
-  obtain ⟨x, hxI, hxq⟩ := IsConcreteLE.exists_of_lt hlt
+  obtain ⟨x, hxI, hxq⟩ := exists_mem_notMem_of_lt hlt
   obtain ⟨p, hp, hspan⟩ := Ring.IsVonNeumannRegular.exists_isIdempotentElem_sup_span_singleton q x
   have hp_le : Ideal.span ({p} : Set R) ≤ I := by
     rw [← hspan]
@@ -641,22 +627,23 @@ private lemma exists_isOrthogonalIdempotentSeq_of_not_isNoetherianRing {R : Type
   obtain ⟨I, hInotfg⟩ := hnot
   let step : {q : R // IsIdempotentElem q ∧ q ∈ I} → {q : R // IsIdempotentElem q ∧ q ∈ I} :=
     fun s ↦
-      let h := exists_absorb_step hInotfg s.2.1 s.2.2
+      let h := exists_absorb_step hInotfg s.property.1 s.property.2
       ⟨Classical.choose h, (Classical.choose_spec h).1, (Classical.choose_spec h).2.1⟩
   let seq : ℕ → {q : R // IsIdempotentElem q ∧ q ∈ I} :=
     fun n ↦ step^[n] ⟨0, IsIdempotentElem.zero, I.zero_mem⟩
-  let q : ℕ → R := fun n ↦ (seq n).1
+  let q : ℕ → R := fun n ↦ (seq n).val
   have hseq_succ : ∀ n, seq (n + 1) = step (seq n) := fun n ↦
     Function.iterate_succ_apply' step n _
   have hstep_spec : ∀ n, q n ≠ q (n + 1) ∧ q n * q (n + 1) = q n ∧ q (n + 1) * q n = q n := by
     intro n
-    have hspec := Classical.choose_spec (exists_absorb_step hInotfg (seq n).2.1 (seq n).2.2)
+    have hspec := Classical.choose_spec (exists_absorb_step hInotfg (seq n).property.1
+        (seq n).property.2)
     have hq_succ : q (n + 1) =
-        Classical.choose (exists_absorb_step hInotfg (seq n).2.1 (seq n).2.2) :=
+        Classical.choose (exists_absorb_step hInotfg (seq n).property.1 (seq n).property.2) :=
       congrArg Subtype.val (hseq_succ n)
     rw [hq_succ]
     exact hspec.2.2
-  have hq_idem : ∀ n, IsIdempotentElem (q n) := fun n ↦ (seq n).2.1
+  have hq_idem : ∀ n, IsIdempotentElem (q n) := fun n ↦ (seq n).property.1
   have hle : ∀ {k n : ℕ}, k ≤ n → q k * q n = q k ∧ q n * q k = q k := by
     intro k n hkn
     induction hkn with

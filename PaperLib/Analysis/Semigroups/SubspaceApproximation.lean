@@ -48,6 +48,11 @@ This module generalizes Trotter–Kato resolvent approximation
   regularity-space identification, converse membership, and exact characterization.
 * `Semigroups.exists_subspace_trotter_kato_witness`:
   concrete non-vacuity and sharpness witness on `ℝ × ℝ`.
+
+## References
+
+* Adam Bobrowski, Elżbieta Ratajczyk, *From snapping out Brownian motions to Walsh's spider
+  processes on star-like graphs*, arXiv:2406.16800 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -125,7 +130,7 @@ private theorem hasDerivWithinAt_apply_realOperator_of_tendsto_map
 
 private theorem exists_resolvent_resolvent_eq_of_mem_domainPow_two
     (S : StronglyContinuousSemigroup E) {mu₀ : ℝ}
-    (hres : mu₀ ∈ LinearPMap.resolventSet S.generator) {x : E}
+    (hres : mu₀ ∈ LinearPMap.continuousResolventSet S.generator) {x : E}
     (hx : x ∈ S.generator.domainPow 2) :
     ∃ z : E, LinearPMap.resolvent S.generator mu₀
       (LinearPMap.resolvent S.generator mu₀ z) = x := by
@@ -161,8 +166,8 @@ private theorem hasDerivWithinAt_kato_interpolate_subspace {Y : Submodule ℝ X}
           LinearPMap.resolvent Ti.generator mu₀ ((S.realOperator s z : Y) : X)))
       (Ici s) s := by
   have : CompleteSpace Y := hY.completeSpace_coe
-  have hresS := S.mem_resolventSet_generator hbS hmu₀
-  have hresTi := Ti.mem_resolventSet_generator hbTi hmu₀
+  have hresS := S.mem_continuousResolventSet_generator hbS hmu₀
+  have hresTi := Ti.mem_continuousResolventSet_generator hbTi hmu₀
   let R : Y →L[ℝ] Y := LinearPMap.resolvent S.generator mu₀
   let Ri : X →L[ℝ] X := LinearPMap.resolvent Ti.generator mu₀
   let y : Y := R z
@@ -233,7 +238,7 @@ private theorem tendstoUniformlyOn_realOperator_subspace_resolvent_sq
   have hunif_y := tendstoUniformlyOn_apply_of_isCompact_map (L₀ := L₀) hLi_bound
     ((isCompact_Icc (a := (0 : ℝ)) (b := r)).image (S.continuous_realOperator_apply y))
     (fun w _ ↦ hres w)
-  have hresS := S.mem_resolventSet_generator hbS hmu₀
+  have hresS := S.mem_continuousResolventSet_generator hbS hmu₀
   rw [Metric.tendstoUniformlyOn_iff]; intro ε hε
   let η₁ : ℝ := ε / (3 * BT)
   let η₂ : ℝ := ε / (3 * (BT * r + 1))
@@ -324,7 +329,7 @@ theorem tendstoUniformlyOn_realOperator_subspace_of_tendsto_resolvent
       ((S.realOperator t).le_opNorm u).trans (mul_le_mul_of_nonneg_right
         (hbS.norm_le_mul_exp_max_zero_mul_of_le ht.1 ht.2) (norm_nonneg u))
   · obtain ⟨z, rfl⟩ := exists_resolvent_resolvent_eq_of_mem_domainPow_two S
-      (S.mem_resolventSet_generator hbS hmu₀) hw
+      (S.mem_continuousResolventSet_generator hbS hmu₀) hw
     exact S.tendstoUniformlyOn_realOperator_subspace_resolvent_sq hY hbS hbT hmu₀ hres z r hr
 
 /-- **Compact-set subspace forward Trotter–Kato theorem**: if `S` on a closed subspace `Y ≤ X` and
@@ -378,12 +383,12 @@ section RegularitySpace
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X]
 
 /-- **Regularity space identification via the range of the limit resolvent**: if `Y ≤ X` is a
-closed subspace, `S` is a $C_0$-semigroup on `Y` with `mu₀ ∈ LinearPMap.resolventSet S.generator`,
-and `R : X → X` maps all of `X` into `Y` while agreeing on `Y` with `R(mu₀, S.generator)`, then
-`closure (Set.range R) = (Y : Set X)`. -/
+closed subspace, `S` is a $C_0$-semigroup on `Y` with
+`mu₀ ∈ LinearPMap.continuousResolventSet S.generator`, and `R : X → X` maps all of `X` into `Y`
+while agreeing on `Y` with `R(mu₀, S.generator)`, then `closure (Set.range R) = (Y : Set X)`. -/
 theorem closure_range_eq_of_mapsTo_of_eq_resolvent {Y : Submodule ℝ X}
     (hY : IsClosed (Y : Set X)) (S : StronglyContinuousSemigroup Y)
-    {R : X → X} {mu₀ : ℝ} (hmu₀ : mu₀ ∈ LinearPMap.resolventSet S.generator)
+    {R : X → X} {mu₀ : ℝ} (hmu₀ : mu₀ ∈ LinearPMap.continuousResolventSet S.generator)
     (hR_mem : ∀ x : X, R x ∈ Y)
     (hR_eq : ∀ y : Y, R (y : X) = (LinearPMap.resolvent S.generator mu₀ y : X)) :
     closure (Set.range R) = (Y : Set X) := by
@@ -395,7 +400,7 @@ theorem closure_range_eq_of_mapsTo_of_eq_resolvent {Y : Submodule ℝ X}
     exact ⟨((mu₀ • u - S.generator ⟨u, hu_gen⟩ : Y) : X), by
       rw [hR_eq, LinearPMap.resolvent_smul_sub_apply hmu₀ ⟨u, hu_gen⟩]⟩
   exact closure_mono hdom_sub
-    (image_closure_subset_closure_image continuous_subtype_val
+    (image_closure_subset_closure_image continuous_subtypeVal
       ⟨⟨z, hz⟩, S.dense_domain ⟨z, hz⟩, rfl⟩)
 
 /-- **Converse regularity-space membership**: along a countably generated nontrivial filter `l`,
@@ -493,7 +498,7 @@ theorem mem_subspace_iff_exists_continuous_tendsto {ι : Type*} {l : Filter ι}
     x ∈ Y ↔ ∃ u : ℝ → X, Continuous u ∧ u 0 = x ∧
       ∀ t : ℝ, 0 ≤ t → Tendsto (fun i ↦ (T i).realOperator t x) l (𝓝 (u t)) :=
   ⟨fun hx ↦ ⟨fun t ↦ ((S.realOperator t ⟨x, hx⟩ : Y) : X),
-      continuous_subtype_val.comp (S.continuous_realOperator_apply ⟨x, hx⟩), by simp,
+      continuous_subtypeVal.comp (S.continuous_realOperator_apply ⟨x, hx⟩), by simp,
       fun t ht ↦ (S.tendstoUniformlyOn_realOperator_subspace_of_tendsto_resolvent hY hbS hbT hmu₀
         hresY ⟨x, hx⟩ t).tendsto_at (right_mem_Icc.mpr ht)⟩,
     fun ⟨_, hu_cont, hu0, hpt⟩ ↦
@@ -554,8 +559,8 @@ end ScalarBounded
 private lemma resolvent_prod_apply {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [NormedAddCommGroup F] [NormedSpace ℝ F]
     (Sa : StronglyContinuousSemigroup E) (Sb : StronglyContinuousSemigroup F) {mu : ℝ}
-    (ha : mu ∈ LinearPMap.resolventSet Sa.generator)
-    (hb : mu ∈ LinearPMap.resolventSet Sb.generator) (p : E × F) :
+    (ha : mu ∈ LinearPMap.continuousResolventSet Sa.generator)
+    (hb : mu ∈ LinearPMap.continuousResolventSet Sb.generator) (p : E × F) :
     LinearPMap.resolvent (Sa.prod Sb).generator mu p =
       (LinearPMap.resolvent Sa.generator mu p.1, LinearPMap.resolvent Sb.generator mu p.2) := by
   let L := (LinearPMap.resolvent Sa.generator mu).prodMap (LinearPMap.resolvent Sb.generator mu)
@@ -626,8 +631,8 @@ theorem exists_subspace_trotter_kato_witness :
         (𝓝 ((mu + 1)⁻¹ * p.1, (0 : ℝ))) := fun mu hmu p ↦ by
     have hres_n : ∀ n : ℕ, LinearPMap.resolvent (T n).generator mu p =
         ((mu + 1)⁻¹ * p.1, (mu + ((n : ℝ) + 1))⁻¹ * p.2) := fun n ↦ by
-      rw [resolvent_prod_apply S₁ (E₂ n) (S₁.mem_resolventSet_generator hb₁ hmu)
-        ((E₂ n).mem_resolventSet_generator (hb₂ n) hmu),
+      rw [resolvent_prod_apply S₁ (E₂ n) (S₁.mem_continuousResolventSet_generator hb₁ hmu)
+        ((E₂ n).mem_continuousResolventSet_generator (hb₂ n) hmu),
         resolvent_ofBounded_smul_id (by linarith : (-1 : ℝ) < mu),
         resolvent_ofBounded_smul_id (by linarith [Nat.cast_nonneg (α := ℝ) n])]
       simp only [sub_neg_eq_add, smul_eq_mul]
@@ -647,7 +652,8 @@ theorem exists_subspace_trotter_kato_witness :
   have h01_not_mem : ((0 : ℝ), (1 : ℝ)) ∉ Y := by simp [Y]
   refine ⟨Y, S, T, rfl, hY, hbS, hbT, fun n t p ↦ ?_, fun t y ↦ ?_, hT_res,
     fun mu hmu ↦ closure_range_eq_of_mapsTo_of_eq_resolvent hY S
-      (S.mem_resolventSet_generator hbS hmu) (fun _ ↦ rfl) (fun y ↦ (hS_res mu hmu y).symm),
+      (S.mem_continuousResolventSet_generator hbS hmu) (fun _ ↦ rfl)
+      (fun y ↦ (hS_res mu hmu y).symm),
     fun y r ↦ S.tendstoUniformlyOn_realOperator_subspace_of_tendsto_resolvent hY hbS hbT zero_lt_one
       (fun w ↦ by rw [hS_res 1 zero_lt_one w]; exact hT_res 1 zero_lt_one (w : ℝ × ℝ)) y r,
     h01_not_mem, fun ⟨u, hu_cont, hu0, hpt⟩ ↦ h01_not_mem

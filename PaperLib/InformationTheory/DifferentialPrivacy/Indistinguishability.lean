@@ -4,7 +4,7 @@ public import PaperLib.Probability.ProbabilityMassFunction.SimplexRounding
 public import Mathlib.InformationTheory.Hamming
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 
-import TauCeti.InformationTheory.KullbackLeibler.Tilted
+import TauCeti.InformationTheory.KullbackLeibler.Basic
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 
 /-!
@@ -23,7 +23,8 @@ measurable outcome spaces:
    Kullback--Leibler divergence (via `TauCeti.integrable_llr_of_ae_le`), and dimension-free
    `MeasureTheory.tvDist` bounds (via `MeasureTheory.etvDist_le_two_mul_iff`).
 3. **Dataset Hamming adjacency and measure-theoretic differential privacy**: single-coordinate
-   replacement adjacency on $Z^n$, bridges to `hammingDist`, measure-valued and seed-pushforward
+   replacement adjacency on $Z^n$, bridges to `hammingDist`, canonical relation-indexed
+   differential privacy (`InformationTheory.IsRelApproxDP`), measure-valued and seed-pushforward
    differential privacy, monotonicity, post-processing invariance, and witnesses.
 
 ## Main declarations
@@ -49,8 +50,18 @@ measurable outcome spaces:
   `MeasureTheory.tvDist` bound and finite-outcome singleton $\ell_1$ and `finTvDist` bounds.
 - `InformationTheory.AdjacentDatasets`, `InformationTheory.HammingDistOne`: at-most-one and exact
   single-coordinate difference relations on $n$-sample datasets $\mathrm{Fin}\,n \to Z$.
-- `InformationTheory.IsDifferentiallyPrivate`, `InformationTheory.IsSeedDifferentiallyPrivate`:
+- `InformationTheory.IsRelApproxDP`, `InformationTheory.IsRelApproxDP.mono`,
+  `InformationTheory.IsRelApproxDP.anti_rel`, `InformationTheory.IsRelApproxDP.map`,
+  `InformationTheory.isRelApproxDP_iff_forall_measurableSet`: canonical relation-indexed
+  $(\alpha, \beta)$-differential privacy for arbitrary binary adjacency relations.
+- `InformationTheory.IsDifferentiallyPrivate`, `InformationTheory.IsSeedDifferentiallyPrivate`,
+  `InformationTheory.isDifferentiallyPrivate_iff_isRelApproxDP`:
   measure-valued and seed-pushforward $(\alpha, \beta)$-differential privacy on $Z^n$.
+
+## References
+
+* Jinshuo Dong, Weijie J. Su, Linjun Zhang, *A Central Limit Theorem for Differentially Private
+  Query Answering*, arXiv:2103.08721 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -762,6 +773,76 @@ end DatasetAdjacency
 
 section MeasureDifferentialPrivacy
 
+section RelApproxDP
+
+variable {D Y : Type*} [MeasurableSpace Y]
+
+/-- A randomized mechanism $M : D \to \mathrm{Measure}\,Y$ is relationally
+$(\alpha, \beta)$-differentially private with respect to a binary adjacency relation
+$\mathrm{Adj}$ on $D$ if $M(x) \approx_{\alpha, \beta} M(x')$ whenever $\mathrm{Adj}(x, x')$. -/
+@[expose] def IsRelApproxDP (Adj : D → D → Prop) (M : D → Measure Y) (α β : ℝ) : Prop :=
+  ∀ ⦃x x' : D⦄, Adj x x' → IsApproxIndistinguishable α β (M x) (M x')
+
+/-- Unfolding formula for `InformationTheory.IsRelApproxDP`. -/
+lemma isRelApproxDP_def (Adj : D → D → Prop) (M : D → Measure Y) (α β : ℝ) :
+    IsRelApproxDP Adj M α β =
+      (∀ ⦃x x' : D⦄, Adj x x' → IsApproxIndistinguishable α β (M x) (M x')) := by
+  rfl
+
+/-- Characterization of `InformationTheory.IsRelApproxDP`. -/
+@[grind =]
+lemma isRelApproxDP_iff {Adj : D → D → Prop} {M : D → Measure Y} {α β : ℝ} :
+    IsRelApproxDP Adj M α β ↔
+      ∀ ⦃x x' : D⦄, Adj x x' → IsApproxIndistinguishable α β (M x) (M x') :=
+  Iff.rfl
+
+/-- Monotonicity in privacy parameters for `InformationTheory.IsRelApproxDP`. -/
+lemma IsRelApproxDP.mono {Adj : D → D → Prop} {M : D → Measure Y} {α₁ α₂ β₁ β₂ : ℝ}
+    (h : IsRelApproxDP Adj M α₁ β₁) (hα : α₁ ≤ α₂) (hβ : β₁ ≤ β₂) :
+    IsRelApproxDP Adj M α₂ β₂ :=
+  fun _ _ hAdj ↦ (h hAdj).mono hα hβ
+
+/-- Contravariance of `InformationTheory.IsRelApproxDP` in the adjacency relation. -/
+lemma IsRelApproxDP.anti_rel {Adj₁ Adj₂ : D → D → Prop} {M : D → Measure Y} {α β : ℝ}
+    (h : IsRelApproxDP Adj₂ M α β) (hrel : ∀ ⦃x x' : D⦄, Adj₁ x x' → Adj₂ x x') :
+    IsRelApproxDP Adj₁ M α β :=
+  fun _ _ hAdj ↦ h (hrel hAdj)
+
+/-- Any input-independent finite-measure mechanism is relationally $(0, 0)$-private. -/
+lemma isRelApproxDP_const (Adj : D → D → Prop) (P : Measure Y) [IsFiniteMeasure P] :
+    IsRelApproxDP Adj (fun _ ↦ P) 0 0 :=
+  fun _ _ _ ↦ isApproxIndistinguishable_zero_zero_refl P
+
+/-- Any input-independent finite-measure mechanism is relationally $(\alpha, \beta)$-private
+whenever $\alpha, \beta \ge 0$. -/
+lemma isRelApproxDP_const_of_nonneg (Adj : D → D → Prop) (P : Measure Y) [IsFiniteMeasure P]
+    {α β : ℝ} (hα : 0 ≤ α) (hβ : 0 ≤ β) :
+    IsRelApproxDP Adj (fun _ ↦ P) α β :=
+  (isRelApproxDP_const Adj P).mono hα hβ
+
+/-- Measurable post-processing invariance for `InformationTheory.IsRelApproxDP`. -/
+theorem IsRelApproxDP.map {Y' : Type*} [MeasurableSpace Y'] {Adj : D → D → Prop}
+    {M : D → Measure Y} {α β : ℝ} (h : IsRelApproxDP Adj M α β) {f : Y → Y'}
+    (hf : Measurable f) :
+    IsRelApproxDP Adj (fun x ↦ (M x).map f) α β :=
+  fun _ _ hAdj ↦ (h hAdj).map hf
+
+/-- Under a symmetric adjacency relation and finite output measures, `IsRelApproxDP` is
+equivalent to the one-sided measurable-event inequality
+$M(x)(E) \le e^\alpha M(x')(E) + \beta$. -/
+theorem isRelApproxDP_iff_forall_measurableSet {Adj : D → D → Prop}
+    (hSymm : ∀ ⦃x x' : D⦄, Adj x x' → Adj x' x)
+    (M : D → Measure Y) [∀ x, IsFiniteMeasure (M x)] (α β : ℝ) :
+    IsRelApproxDP Adj M α β ↔
+      ∀ ⦃x x' : D⦄, Adj x x' → ∀ E : Set Y, MeasurableSet E →
+        (M x).real E ≤ Real.exp α * (M x').real E + β := by
+  refine ⟨fun h _ _ hAdj E hE ↦ ((h hAdj).approxIndistinguishableReal hE).le_exp_mul_add_left,
+    fun h x x' hAdj ↦ ?_⟩
+  rw [isApproxIndistinguishable_iff_forall]
+  exact fun E hE ↦ ⟨h hAdj E hE, h (hSymm hAdj) E hE⟩
+
+end RelApproxDP
+
 section MeasureRule
 
 variable {Z Y : Type*} [MeasurableSpace Y] {n : ℕ}
@@ -801,6 +882,12 @@ theorem IsDifferentiallyPrivate.map {Y' : Type*} [MeasurableSpace Y']
     (h : IsDifferentiallyPrivate A α β) {f : Y → Y'} (hf : Measurable f) :
     IsDifferentiallyPrivate (fun S ↦ (A S).map f) α β :=
   fun S S' hAdj ↦ (h S S' hAdj).map hf
+
+/-- On $n$-sample datasets under `AdjacentDatasets`, `IsDifferentiallyPrivate` is equivalent to
+`IsRelApproxDP AdjacentDatasets`. -/
+lemma isDifferentiallyPrivate_iff_isRelApproxDP (A : (Fin n → Z) → Measure Y) (α β : ℝ) :
+    IsDifferentiallyPrivate A α β ↔ IsRelApproxDP AdjacentDatasets A α β :=
+  ⟨fun h _ _ hAdj ↦ h _ _ hAdj, fun h _ _ hAdj ↦ h hAdj⟩
 
 end MeasureRule
 

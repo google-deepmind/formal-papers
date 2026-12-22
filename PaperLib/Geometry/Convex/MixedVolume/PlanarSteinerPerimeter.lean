@@ -39,6 +39,11 @@ axioms.
   `ConvexBody.cauchyPerimeter_eq_euclideanHausdorffMeasure_frontier`: identification of planar
   Cauchy perimeter with De Giorgi perimeter and `1`-dimensional Euclidean Hausdorff measure of the
   frontier for convex bodies with nonempty interior.
+
+## References
+
+* Daoji Huang, June Huh, Daniel Soskin, Botong Wang, *Bounded ratios for Lorentzian matrices*,
+  arXiv:2510.25030 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -39,6 +39,12 @@ Volterra operators on `MeasureTheory.triangleIcc a b`:
   `MeasureTheory.integral_sq_sub_volterraUpperIntegral_le`,
   `MeasureTheory.integral_sq_add_volterraUpperIntegral_le`.
 * `MeasureTheory.exists_not_inverts_volterraLowerIntegral`.
+
+## References
+
+* Luke Bhan, Yuanyuan Shi, Iasson Karafyllis, Miroslav Krstic, James B. Rawlings,
+  *Moving-Horizon Estimators for Hyperbolic and Parabolic PDEs in 1-D*, arXiv:2401.02516 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -2,8 +2,11 @@ module
 
 public import Mathlib.Data.PNat.Prime
 public import Mathlib.NumberTheory.Divisors
+public import TauCeti.Algebra.Order.Ring.Square
 public import TauCeti.NumberTheory.NumberField.Global.Orders.Quadratic.OrderOfConductor
+import Mathlib.Algebra.QuadraticAlgebra.IsQuadraticExtension
 import Mathlib.LinearAlgebra.Unimodular
+import Mathlib.NumberTheory.NumberField.QuadraticField.Basic
 
 /-!
 # Divisibility Poset and the Antitone Lattice of Quadratic Orders
@@ -146,8 +149,8 @@ instance instOrderBotPNat : OrderBot (Divisibility ℕ+) where
 /-- Divisibility partial order on the finite subtype `{d // d ∈ n.divisors}` of positive divisors
 of `n : ℕ`. -/
 instance instPartialOrderDivisors {n : ℕ} : PartialOrder (Divisibility {d // d ∈ n.divisors}) where
-  le a b := a.val.1 ∣ b.val.1
-  le_refl a := dvd_refl a.val.1
+  le a b := a.val.val ∣ b.val.val
+  le_refl a := dvd_refl a.val.val
   le_trans _ _ _ := dvd_trans
   le_antisymm _ _ hab hba := ext (Subtype.ext (Nat.dvd_antisymm hab hba))
 
@@ -155,15 +158,15 @@ instance instPartialOrderDivisors {n : ℕ} : PartialOrder (Divisibility {d // d
 divisors. -/
 @[simp, grind =]
 theorem le_divisors_iff_dvd {n : ℕ} {a b : Divisibility {d // d ∈ n.divisors}} :
-    a ≤ b ↔ a.val.1 ∣ b.val.1 := Iff.rfl
+    a ≤ b ↔ a.val.val ∣ b.val.val := Iff.rfl
 
 end Divisibility
 
 namespace Nat
 
 /-- Every element of `n.divisors` is nonzero. -/
-instance instNeZeroSubtypeMemDivisors {n : ℕ} (d : {d // d ∈ n.divisors}) : NeZero d.1 :=
-  ⟨(Nat.pos_of_mem_divisors d.2).ne'⟩
+instance instNeZeroSubtypeMemDivisors {n : ℕ} (d : {d // d ∈ n.divisors}) : NeZero d.val :=
+  ⟨(Nat.pos_of_mem_divisors d.property).ne'⟩
 
 end Nat
 
@@ -513,28 +516,28 @@ noncomputable def overorderOrderIsoDivisors (hK : Module.finrank ℚ K = 2)
       (Divisibility {d // d ∈ O.index.divisors})ᵒᵈ :=
   Equiv.toOrderIso
     { toFun O' := OrderDual.toDual (Divisibility.toDiv
-        ⟨O'.1.index, Nat.mem_divisors.mpr ⟨index_dvd_index_of_le O'.2, O.index_ne_zero⟩⟩)
+        ⟨O'.val.index, Nat.mem_divisors.mpr ⟨index_dvd_index_of_le O'.property, O.index_ne_zero⟩⟩)
       invFun d :=
-        have : NeZero (OrderDual.ofDual d).val.1 :=
-          ⟨(Nat.pos_of_mem_divisors (OrderDual.ofDual d).val.2).ne'⟩
-        ⟨intAddMulOrder K (OrderDual.ofDual d).val.1, by
+        have : NeZero (OrderDual.ofDual d).val.val :=
+          ⟨(Nat.pos_of_mem_divisors (OrderDual.ofDual d).val.property).ne'⟩
+        ⟨intAddMulOrder K (OrderDual.ofDual d).val.val, by
           rw [le_iff_toSubalgebra_le]
           conv_lhs => rw [eq_intAddMulOrder_index hK O]
           exact (intAddMulOrder_le_intAddMulOrder_iff (by omega)).mpr
-            (Nat.dvd_of_mem_divisors (OrderDual.ofDual d).val.2)⟩
-      left_inv O' := Subtype.ext (eq_intAddMulOrder_index hK O'.1).symm
+            (Nat.dvd_of_mem_divisors (OrderDual.ofDual d).val.property)⟩
+      left_inv O' := Subtype.ext (eq_intAddMulOrder_index hK O'.val).symm
       right_inv d := by
         apply OrderDual.ofDual.injective; apply Divisibility.ext; apply Subtype.ext
-        have : NeZero (OrderDual.ofDual d).val.1 :=
-          ⟨(Nat.pos_of_mem_divisors (OrderDual.ofDual d).val.2).ne'⟩
-        change (intAddMulOrder K (OrderDual.ofDual d).val.1).index = (OrderDual.ofDual d).val.1
+        have : NeZero (OrderDual.ofDual d).val.val :=
+          ⟨(Nat.pos_of_mem_divisors (OrderDual.ofDual d).val.property).ne'⟩
+        change (intAddMulOrder K (OrderDual.ofDual d).val.val).index = (OrderDual.ofDual d).val.val
         rw [index_intAddMulOrder, hK]; simp }
     (fun _ _ h ↦ index_dvd_index_of_le h)
     (fun d₁ d₂ h ↦ by
-      have : NeZero (OrderDual.ofDual d₁).val.1 :=
-        ⟨(Nat.pos_of_mem_divisors (OrderDual.ofDual d₁).val.2).ne'⟩
-      have : NeZero (OrderDual.ofDual d₂).val.1 :=
-        ⟨(Nat.pos_of_mem_divisors (OrderDual.ofDual d₂).val.2).ne'⟩
+      have : NeZero (OrderDual.ofDual d₁).val.val :=
+        ⟨(Nat.pos_of_mem_divisors (OrderDual.ofDual d₁).val.property).ne'⟩
+      have : NeZero (OrderDual.ofDual d₂).val.val :=
+        ⟨(Nat.pos_of_mem_divisors (OrderDual.ofDual d₂).val.property).ne'⟩
       exact (intAddMulOrder_le_intAddMulOrder_iff (by omega)).mpr h)
 
 /-- Evaluating `overorderOrderIsoDivisors` at an overorder $\mathcal{O}' \supseteq \mathcal{O}$
@@ -542,7 +545,7 @@ yields its index $[\mathcal{O}_K : \mathcal{O}']$. -/
 @[simp]
 theorem val_ofDual_overorderOrderIsoDivisors_apply (hK : Module.finrank ℚ K = 2)
     (O : NumberFieldOrder K) (O' : {O' : NumberFieldOrder K // O ≤ O'}) :
-    ((OrderDual.ofDual (overorderOrderIsoDivisors hK O O')).val : ℕ) = O'.1.index := rfl
+    ((OrderDual.ofDual (overorderOrderIsoDivisors hK O O')).val : ℕ) = O'.val.index := rfl
 
 /-- The inverse of `overorderOrderIsoDivisors` sends a divisor
 $d \mid [\mathcal{O}_K : \mathcal{O}]$ to the order $\mathcal{O}_d = \mathbb{Z} + d \mathcal{O}_K$.
@@ -551,7 +554,7 @@ $d \mid [\mathcal{O}_K : \mathcal{O}]$ to the order $\mathcal{O}_d = \mathbb{Z} 
 theorem coe_overorderOrderIsoDivisors_symm_apply (hK : Module.finrank ℚ K = 2)
     (O : NumberFieldOrder K) (d : (Divisibility {d // d ∈ O.index.divisors})ᵒᵈ) :
     ((overorderOrderIsoDivisors hK O).symm d : NumberFieldOrder K) =
-      intAddMulOrder K (OrderDual.ofDual d).val.1 := rfl
+      intAddMulOrder K (OrderDual.ofDual d).val.val := rfl
 
 /-- In a quadratic field $K$, every order $\mathcal{O}$ has only finitely many overorders. -/
 theorem finite_overorders (hK : Module.finrank ℚ K = 2) (O : NumberFieldOrder K) :
@@ -578,14 +581,14 @@ the canonical order $\mathbb{Z}[(-12 + \sqrt{-12}) / 2] = \mathcal{O}_2$ is stri
 $\mathcal{O}_K$ and has $\tau(2) = 2$ overorders, whereas $\mathcal{O}_6 \subset \mathcal{O}_2$
 has $\tau(6) = 4$ overorders. -/
 theorem strict_lt_and_overorders_neg_twelve :
-    let _ : Fact (¬ IsSquare (-12 : ℤ)) := Int.instFactNotIsSquareNegNatCast 12
+    let _ : Fact (¬ IsSquare (-12 : ℤ)) := TauCeti.instFactNotIsSquareNegNatCast 12
     numberFieldOrder (-12) (Or.inl rfl) <
       GlobalNumberFields.maximalNumberFieldOrder (QuadraticAlgebra ℚ ((-12 : ℤ) : ℚ) 0) ∧
     Nat.card {O' : GlobalNumberFields.NumberFieldOrder (QuadraticAlgebra ℚ ((-12 : ℤ) : ℚ) 0) //
       numberFieldOrder (-12) (Or.inl rfl) ≤ O'} = 2 ∧
     Nat.card {O' : GlobalNumberFields.NumberFieldOrder (QuadraticAlgebra ℚ ((-12 : ℤ) : ℚ) 0) //
       GlobalNumberFields.intAddMulOrder (QuadraticAlgebra ℚ ((-12 : ℤ) : ℚ) 0) 6 ≤ O'} = 4 := by
-  let _ : Fact (¬ IsSquare (-12 : ℤ)) := Int.instFactNotIsSquareNegNatCast 12
+  let _ : Fact (¬ IsSquare (-12 : ℤ)) := TauCeti.instFactNotIsSquareNegNatCast 12
   have hfin : Module.finrank ℚ (QuadraticAlgebra ℚ ((-12 : ℤ) : ℚ) 0) = 2 :=
     QuadraticAlgebra.finrank_eq_two _ _
   have hidx : (numberFieldOrder (-12) (Or.inl rfl)).index = 2 := by
@@ -595,7 +598,8 @@ theorem strict_lt_and_overorders_neg_twelve :
         (numberFieldOrder (-12) (Or.inl rfl)).discr_eq_index_sq_mul).symm
     have hfund :
         (_root_.NumberField.discr (QuadraticAlgebra ℚ ((-12 : ℤ) : ℚ) 0)).IsFundamentalDiscr :=
-      TauCeti.Multiquadratic.isFundamentalDiscr_discr hfin
+      _root_.NumberField.QuadraticField.isFundamentalDiscr_discr
+        (QuadraticAlgebra ℚ ((-12 : ℤ) : ℚ) 0)
     have hnot12 : ¬ (-12 : ℤ).IsFundamentalDiscr := by
       have h4 : (-12 : ℤ) = 4 * (-3) := rfl
       rw [h4, Int.isFundamentalDiscr_four_mul]

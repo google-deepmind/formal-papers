@@ -1,9 +1,12 @@
 module
 
+public import Mathlib.Data.List.TFAE
 public import Mathlib.Data.Nat.PadicValNat
 public import Mathlib.NumberTheory.ArithmeticFunction.Carmichael
-public import Mathlib.Tactic.TFAE
+public import TauCeti.Data.Nat.Totient
 
+import Mathlib.Algebra.GCDMonoid.FinsetLemmas
+import Mathlib.Tactic.TFAE
 import PaperLib.NumberTheory.Sieve.BrunTitchmarsh
 
 /-!
@@ -12,10 +15,9 @@ import PaperLib.NumberTheory.Sieve.BrunTitchmarsh
 Reusable theory complementing Mathlib's `ArithmeticFunction.carmichael` ($\lambda$) and Euler's
 totient function `Nat.totient` ($\varphi$):
 
-1. **Factorization formulas for $\varphi$ and `Finset.lcm`**: exact prime-power multiplicity formula
-   `Nat.factorization_totient`, prime and square divisibility characterizations
-   (`Nat.prime_dvd_totient_iff`, `Nat.sq_dvd_totient_iff`), the prime-factor-contained product law
-   `Nat.totient_mul_of_primeFactors_subset`, and `Nat.factorization_finset_lcm`.
+1. **Factorization formulas for $\varphi$**: exact prime-power multiplicity formula
+   `Nat.factorization_totient` and prime and square divisibility characterizations
+   (`Nat.prime_dvd_totient_iff`, `Nat.sq_dvd_totient_iff`).
 2. **Basic API & exponent-of-$(\mathbb{Z}/n\mathbb{Z})^\times$ characterizations**: positivity,
    zero characterization, iterated positivity, unified prime-power evaluation
    `ArithmeticFunction.carmichael_prime_pow_eq`, odd-doubling invariance, existence of a unit
@@ -61,8 +63,7 @@ totient function `Nat.totient` ($\varphi$):
 
 ## Main declarations
 
-- `Nat.factorization_finset_lcm`, `Nat.factorization_totient`, `Nat.prime_dvd_totient_iff`,
-  `Nat.sq_dvd_totient_iff`, `Nat.totient_mul_of_primeFactors_subset`.
+- `Nat.factorization_totient`, `Nat.prime_dvd_totient_iff`, `Nat.sq_dvd_totient_iff`.
 - `ArithmeticFunction.carmichael_pos`, `ArithmeticFunction.carmichael_ne_zero`,
   `ArithmeticFunction.carmichael_eq_zero_iff`, `ArithmeticFunction.iterate_carmichael_pos`,
   `ArithmeticFunction.carmichael_le_totient`, `ArithmeticFunction.carmichael_prime_pow_eq`,
@@ -133,31 +134,7 @@ public section
 
 namespace Nat
 
-/-! ### Factorization formulas for `Finset.lcm` and Euler's totient -/
-
-private lemma finset_lcm_ne_zero {α : Type*} (s : Finset α) {f : α → ℕ}
-    (hf : ∀ x ∈ s, f x ≠ 0) : s.lcm f ≠ 0 := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a t hat ih =>
-    rw [Finset.lcm_insert, _root_.lcm_eq_nat_lcm]
-    exact Nat.lcm_ne_zero (hf a (Finset.mem_insert_self a t))
-      (ih fun x hx ↦ hf x (Finset.mem_insert_of_mem hx))
-
-/-- Prime-power multiplicity of a finite least common multiple of nonzero natural numbers:
-$\nu_q(\mathrm{lcm}_{x \in s} f(x)) = \sup_{x \in s} \nu_q(f(x))$ for every $q \in \mathbb{N}$. -/
-theorem factorization_finset_lcm {α : Type*} (s : Finset α) {f : α → ℕ}
-    (hf : ∀ x ∈ s, f x ≠ 0) (q : ℕ) :
-    (s.lcm f).factorization q = s.sup fun x ↦ (f x).factorization q := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a t hat ih =>
-    have hf_t : ∀ x ∈ t, f x ≠ 0 := fun x hx ↦ hf x (Finset.mem_insert_of_mem hx)
-    rw [Finset.lcm_insert, _root_.lcm_eq_nat_lcm,
-      Nat.factorization_lcm (hf a (Finset.mem_insert_self a t)) (finset_lcm_ne_zero t hf_t),
-      Finsupp.sup_apply, Finset.sup_insert, ih hf_t]
+/-! ### Factorization formulas for Euler's totient -/
 
 private lemma factorization_prime_pow_apply {p k q : ℕ} (hp : p.Prime) :
     (p ^ k).factorization q = if p = q then k else 0 := by
@@ -184,7 +161,7 @@ theorem factorization_totient {n : ℕ} (hn : n ≠ 0) (q : ℕ) :
     refine Finset.sum_congr rfl fun p hp ↦ ?_
     have hpp := Nat.prime_of_mem_primeFactors hp
     rw [Nat.factorization_mul (pow_ne_zero _ hpp.ne_zero) (Nat.sub_ne_zero_of_lt hpp.one_lt),
-      Finsupp.add_apply]
+      add_apply]
   rw [hsplit]
   congr 1
   by_cases hq_mem : q ∈ n.primeFactors
@@ -305,27 +282,6 @@ theorem sq_dvd_totient_iff {n q : ℕ} (hn : n ≠ 0) (hq : q.Prime) :
       have hle := Finset.single_le_sum (f := fun r ↦ (r - 1).factorization q)
         (fun _ _ ↦ Nat.zero_le _) hp
       omega
-
-/-- Exact multiplicative formula for Euler's totient when every prime dividing $b$ already divides
-$a$: $\varphi(a b) = \varphi(a) \cdot b$. -/
-theorem totient_mul_of_primeFactors_subset {a b : ℕ} (h : b.primeFactors ⊆ a.primeFactors) :
-    (a * b).totient = a.totient * b := by
-  rcases eq_or_ne a 0 with rfl | ha0
-  · simp
-  rcases eq_or_ne b 0 with rfl | hb0
-  · simp
-  have hab_pf : (a * b).primeFactors = a.primeFactors := by
-    rw [Nat.primeFactors_mul ha0 hb0, Finset.union_eq_left.mpr h]
-  have hprod_pos : 0 < ∏ p ∈ a.primeFactors, p :=
-    Finset.prod_pos fun p hp ↦ (Nat.prime_of_mem_primeFactors hp).pos
-  refine Nat.eq_of_mul_eq_mul_right hprod_pos ?_
-  calc (a * b).totient * ∏ p ∈ a.primeFactors, p
-      = (a * b).totient * ∏ p ∈ (a * b).primeFactors, p := by rw [hab_pf]
-    _ = a * b * ∏ p ∈ (a * b).primeFactors, (p - 1) := Nat.totient_mul_prod_primeFactors (a * b)
-    _ = (a * ∏ p ∈ a.primeFactors, (p - 1)) * b := by rw [hab_pf]; ring
-    _ = (a.totient * ∏ p ∈ a.primeFactors, p) * b := by
-        rw [← Nat.totient_mul_prod_primeFactors a]
-    _ = a.totient * b * ∏ p ∈ a.primeFactors, p := by ring
 
 end Nat
 
@@ -526,7 +482,7 @@ theorem factorization_carmichael_eq_sup {n : ℕ} (hn : n ≠ 0) (q : ℕ) :
       n.primeFactors.sup fun p ↦ (carmichael (p ^ n.factorization p)).factorization q := by
   have : NeZero n := ⟨hn⟩
   rw [carmichael_factorization n]
-  refine Nat.factorization_finset_lcm n.primeFactors (fun p hp ↦ ?_) q
+  refine Finset.factorization_lcm (fun p hp ↦ ?_) q
   exact carmichael_ne_zero (pow_ne_zero _ (Nat.prime_of_mem_primeFactors hp).ne_zero)
 
 /-- `multiplicity` form of the valuation supremum formula for $\lambda(n)$ ($n \ne 0$,
@@ -562,7 +518,7 @@ private lemma factorization_carmichael_prime_pow_of_ne_two {p e q : ℕ} (hp : p
     (carmichael (p ^ e)).factorization q = if p = q then e - 1 else (p - 1).factorization q := by
   rw [carmichael_pow_of_prime_ne_two e hp hp2, Nat.totient_prime_pow hp he,
     Nat.factorization_mul (pow_ne_zero _ hp.ne_zero) (Nat.sub_ne_zero_of_lt hp.one_lt),
-    Finsupp.add_apply, Nat.factorization_prime_pow_apply hp]
+    add_apply, Nat.factorization_prime_pow_apply hp]
   by_cases hpq : p = q
   · subst hpq; simp [factorization_sub_one_self_eq_zero hp]
   · simp [hpq]
@@ -1039,7 +995,7 @@ theorem carmichael_mul_dvd_carmichael_mul_of_primeFactors_subset {a b : ℕ}
   have he : 1 ≤ a.factorization p :=
     hpp.factorization_pos_of_dvd ha0 (Nat.dvd_of_mem_primeFactors hpa)
   have hfac : (a * b).factorization p = a.factorization p + b.factorization p := by
-    rw [Nat.factorization_mul ha0 hb0, Finsupp.add_apply]
+    rw [Nat.factorization_mul ha0 hb0, add_apply]
   rw [hfac]
   have hpow : carmichael (p ^ (a.factorization p + b.factorization p)) ∣
       carmichael (p ^ a.factorization p) * p ^ b.factorization p := by
@@ -1119,8 +1075,10 @@ theorem totient_totient_eq_totient_carmichael_mul_div (n : ℕ) :
   calc n.totient.totient
       = (carmichael n * (n.totient / carmichael n)).totient := by
           rw [Nat.mul_div_cancel' (carmichael_dvd_totient n)]
-    _ = (carmichael n).totient * (n.totient / carmichael n) :=
+    _ = (n.totient / carmichael n) * (carmichael n).totient :=
           Nat.totient_mul_of_primeFactors_subset hsub
+    _ = (carmichael n).totient * (n.totient / carmichael n) :=
+          mul_comm _ _
 
 /-- Division-free BLSS identity:
 $\varphi(\varphi(n)) \cdot \lambda(n) = \varphi(\lambda(n)) \cdot \varphi(n)$ for all
@@ -1159,7 +1117,7 @@ theorem factorization_carmichael_totient_le {n : ℕ} (hn : n ≠ 0) (q : ℕ) :
     (mul_ne_zero (carmichael_ne_zero (carmichael_ne_zero hn)) hdiv0)).mpr
     (carmichael_totient_dvd_carmichael_carmichael_mul_div n) q
   rw [Nat.factorization_mul (carmichael_ne_zero (carmichael_ne_zero hn)) hdiv0,
-    Finsupp.add_apply, factorization_totient_div_carmichael n q] at hle
+    add_apply, factorization_totient_div_carmichael n q] at hle
   exact hle
 
 /-- Exact valuation identity for $\varphi(\varphi(n))$ vs $\varphi(\lambda(n))$ ($n \ne 0$):
@@ -1173,7 +1131,7 @@ theorem factorization_totient_totient_eq {n : ℕ} (hn : n ≠ 0) (q : ℕ) :
     (Nat.div_pos (carmichael_le_totient n) (carmichael_pos hn)).ne'
   have hφc0 : (carmichael n).totient ≠ 0 := (Nat.totient_pos.mpr (carmichael_pos hn)).ne'
   rw [totient_totient_eq_totient_carmichael_mul_div n, Nat.factorization_mul hφc0 hdiv0,
-    Finsupp.add_apply, factorization_totient_div_carmichael n q]
+    add_apply, factorization_totient_div_carmichael n q]
 
 /-- `padicValNat` form of the BLSS valuation sandwich:
 $\nu_q(\lambda(\varphi(n))) - \nu_q(\lambda(\lambda(n))) \le

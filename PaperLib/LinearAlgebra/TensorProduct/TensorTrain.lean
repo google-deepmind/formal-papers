@@ -57,7 +57,7 @@ abbrev TTPrefixIdx {d : ℕ} (n : Fin d → ℕ) (k : ℕ) (hk : k ≤ d) : Type
 /-- Suffix multi-index type `(j : Fin (d - k)) → Fin (n ⟨k + j.1, _⟩)` for the last `d - k` modes
 of an order-`d` tensor with mode dimensions `n : Fin d → ℕ`. -/
 abbrev TTSuffixIdx {d : ℕ} (n : Fin d → ℕ) (k : ℕ) : Type :=
-  (j : Fin (d - k)) → Fin (n ⟨k + j.1, by omega⟩)
+  (j : Fin (d - k)) → Fin (n ⟨k + j.val, by omega⟩)
 
 private lemma fin_dep_val_eq {α : Type*} {m : α → ℕ} {a b : α} (f : (x : α) → Fin (m x))
     (h : a = b) : (f a : ℕ) = f b := by subst h; rfl
@@ -66,12 +66,12 @@ private lemma fin_dep_val_eq {α : Type*} {m : α → ℕ} {a b : α} (f : (x : 
 `0, …, k - 1` and suffix modes `k, …, d - 1`. -/
 def ttSplitEquiv (n : Fin d → ℕ) (k : ℕ) (hk : k ≤ d) :
     ((i : Fin d) → Fin (n i)) ≃ TTPrefixIdx n k hk × TTSuffixIdx n k where
-  toFun I := (fun i ↦ I (Fin.castLE hk i), fun j ↦ I ⟨k + j.1, by omega⟩)
+  toFun I := (fun i ↦ I (Fin.castLE hk i), fun j ↦ I ⟨k + j.val, by omega⟩)
   invFun p m :=
-    if hm : m.1 < k then Fin.cast (by congr 1) (p.1 ⟨m.1, hm⟩)
-    else Fin.cast (by congr 1; ext; dsimp; omega) (p.2 ⟨m.1 - k, by omega⟩)
+    if hm : m.val < k then Fin.cast (by congr 1) (p.1 ⟨m.val, hm⟩)
+    else Fin.cast (by congr 1; ext; dsimp; omega) (p.2 ⟨m.val - k, by omega⟩)
   left_inv I := by
-    funext m; by_cases hm : m.1 < k
+    funext m; by_cases hm : m.val < k
     · simp only [hm, ↓reduceDIte]; apply Fin.ext; rw [Fin.val_cast]
       exact fin_dep_val_eq I (Fin.ext rfl)
     · simp only [hm, ↓reduceDIte]; apply Fin.ext; rw [Fin.val_cast]
@@ -79,17 +79,17 @@ def ttSplitEquiv (n : Fin d → ℕ) (k : ℕ) (hk : k ≤ d) :
   right_inv p := by
     rcases p with ⟨I₁, I₂⟩; apply Prod.ext
     · funext i; apply Fin.ext
-      have hi : (Fin.castLE hk i).1 < k := i.2
+      have hi : (Fin.castLE hk i).val < k := i.isLt
       simp only [hi, ↓reduceDIte, Fin.val_cast]; exact fin_dep_val_eq I₁ (Fin.ext rfl)
     · funext j; apply Fin.ext
-      have hj : ¬ (k + j.1 < k) := by omega
+      have hj : ¬ (k + j.val < k) := by omega
       simp only [hj, ↓reduceDIte, Fin.val_cast]
-      exact fin_dep_val_eq I₂ (Fin.ext (Nat.add_sub_cancel_left k j.1))
+      exact fin_dep_val_eq I₂ (Fin.ext (Nat.add_sub_cancel_left k j.val))
 
 /-- Definitional expansion of `Matrix.ttSplitEquiv`. -/
 theorem ttSplitEquiv_def (n : Fin d → ℕ) (k : ℕ) (hk : k ≤ d) (I : (i : Fin d) → Fin (n i)) :
     ttSplitEquiv n k hk I =
-      (fun i ↦ I (Fin.castLE hk i), fun j : Fin (d - k) ↦ I ⟨k + j.1, by omega⟩) := by rfl
+      (fun i ↦ I (Fin.castLE hk i), fun j : Fin (d - k) ↦ I ⟨k + j.val, by omega⟩) := by rfl
 
 @[simp, grind =] theorem ttSplitEquiv_fst (n : Fin d → ℕ) (k : ℕ) (hk : k ≤ d)
     (I : (i : Fin d) → Fin (n i)) (i : Fin k) :
@@ -97,20 +97,20 @@ theorem ttSplitEquiv_def (n : Fin d → ℕ) (k : ℕ) (hk : k ≤ d) (I : (i : 
 
 @[simp, grind =] theorem ttSplitEquiv_snd (n : Fin d → ℕ) (k : ℕ) (hk : k ≤ d)
     (I : (i : Fin d) → Fin (n i)) (j : Fin (d - k)) :
-    (ttSplitEquiv n k hk I).2 j = I ⟨k + j.1, by omega⟩ := by rfl
+    (ttSplitEquiv n k hk I).2 j = I ⟨k + j.val, by omega⟩ := by rfl
 
 @[simp, grind =] theorem ttSplitEquiv_symm_castLE (n : Fin d → ℕ) (k : ℕ) (hk : k ≤ d)
     (I₁ : TTPrefixIdx n k hk) (I₂ : TTSuffixIdx n k) (i : Fin k) :
     (ttSplitEquiv n k hk).symm (I₁, I₂) (Fin.castLE hk i) = I₁ i := by
-  apply Fin.ext; simp only [ttSplitEquiv, Equiv.coe_fn_symm_mk, Fin.val_castLE, i.2, ↓reduceDIte,
+  apply Fin.ext; simp only [ttSplitEquiv, Equiv.coe_fn_symm_mk, Fin.val_castLE, i.isLt, ↓reduceDIte,
     Fin.val_cast]
 
 @[simp, grind =] theorem ttSplitEquiv_symm_add (n : Fin d → ℕ) (k : ℕ) (hk : k ≤ d)
     (I₁ : TTPrefixIdx n k hk) (I₂ : TTSuffixIdx n k) (j : Fin (d - k)) :
-    (ttSplitEquiv n k hk).symm (I₁, I₂) ⟨k + j.1, by omega⟩ = I₂ j := by
-  have hj : ¬ (k + j.1 < k) := by omega
+    (ttSplitEquiv n k hk).symm (I₁, I₂) ⟨k + j.val, by omega⟩ = I₂ j := by
+  have hj : ¬ (k + j.val < k) := by omega
   apply Fin.ext; simp only [ttSplitEquiv, Equiv.coe_fn_symm_mk, hj, ↓reduceDIte, Fin.val_cast]
-  exact fin_dep_val_eq I₂ (Fin.ext (Nat.add_sub_cancel_left k j.1))
+  exact fin_dep_val_eq I₂ (Fin.ext (Nat.add_sub_cancel_left k j.val))
 
 /-- The `k`-th unfolding `𝒜_{[k]}` of an order-`d` tensor `𝒜`, matricizing the first `k` modes as
 rows and the remaining `d - k` modes as columns. -/
@@ -230,13 +230,13 @@ def contractLastFirstColEquiv (n₁ : Fin (d₁ + 1) → ℕ) (n₂ : Fin (d₂ 
     TTSuffixIdx (Fin.append (n₁ ∘ (Fin.last d₁).succAbove) (n₂ ∘ (0 : Fin (d₂ + 1)).succAbove)) d₁ ≃
       TTSuffixIdx n₂ 1 where
   toFun I₂ j := Fin.cast (by
-    have h1 : (⟨d₁ + j.1, by omega⟩ : Fin (d₁ + d₂)) = Fin.natAdd d₁ ⟨j.1, by omega⟩ := rfl
+    have h1 : (⟨d₁ + j.val, by omega⟩ : Fin (d₁ + d₂)) = Fin.natAdd d₁ ⟨j.val, by omega⟩ := rfl
     rw [h1, Fin.append_right]; exact congrArg n₂ (Fin.ext (by simp [Fin.succAbove]; omega)))
-      (I₂ ⟨j.1, by omega⟩)
+      (I₂ ⟨j.val, by omega⟩)
   invFun J₂ j := Fin.cast (by
-    have h1 : (⟨d₁ + j.1, by omega⟩ : Fin (d₁ + d₂)) = Fin.natAdd d₁ ⟨j.1, by omega⟩ := rfl
+    have h1 : (⟨d₁ + j.val, by omega⟩ : Fin (d₁ + d₂)) = Fin.natAdd d₁ ⟨j.val, by omega⟩ := rfl
     rw [h1, Fin.append_right]; exact congrArg n₂ (Fin.ext (by simp [Fin.succAbove]; omega)))
-      (J₂ ⟨j.1, by omega⟩)
+      (J₂ ⟨j.val, by omega⟩)
   left_inv _ := by funext j; apply Fin.ext; rw [Fin.val_cast, Fin.val_cast]
   right_inv _ := by funext j; apply Fin.ext; rw [Fin.val_cast, Fin.val_cast]
 
@@ -249,7 +249,7 @@ def contractLastFirstMidEquiv (hab : n₁ (Fin.last d₁) = n₂ 0) :
     have h1 : Fin.castLE (Nat.succ_le_succ (Nat.zero_le d₂)) j = 0 := by ext; simp
     rw [h0, h1]; exact hab) (I ⟨0, by omega⟩)
   invFun J j := Fin.cast (by
-    have h0 : (⟨d₁ + j.1, by omega⟩ : Fin (d₁ + 1)) = Fin.last d₁ := by ext; dsimp; omega
+    have h0 : (⟨d₁ + j.val, by omega⟩ : Fin (d₁ + 1)) = Fin.last d₁ := by ext; dsimp; omega
     have h1 : Fin.castLE (Nat.succ_le_succ (Nat.zero_le d₂)) (0 : Fin 1) = 0 := by ext; rfl
     rw [h0, h1]; exact hab.symm) (J 0)
   left_inv I := by
@@ -280,33 +280,33 @@ theorem ttUnfold_contractLastFirst_eq_mul [Semiring R] (hab : n₁ (Fin.last d�
   refine Fintype.sum_equiv e _ _ fun s ↦ ?_
   simp only [submatrix_apply, id_eq, ttUnfold_apply]
   congr 1
-  · congr 1; funext m; by_cases hm : m.1 < d₁
-    · have hml : m = (Fin.last d₁).succAbove ⟨m.1, hm⟩ := by
+  · congr 1; funext m; by_cases hm : m.val < d₁
+    · have hml : m = (Fin.last d₁).succAbove ⟨m.val, hm⟩ := by
         ext; simp [Fin.succAbove, Fin.lt_def, hm]
       rw [hml, Fin.insertNth_apply_succAbove]; apply Fin.ext
-      have hm' : ((Fin.last d₁).succAbove ⟨m.1, hm⟩).1 < d₁ := by
+      have hm' : ((Fin.last d₁).succAbove ⟨m.val, hm⟩).val < d₁ := by
         simp [Fin.succAbove, Fin.lt_def, hm]
-      have hcast : (Fin.castAdd d₂ ⟨m.1, hm⟩ : Fin (d₁ + d₂)) =
-          Fin.castLE (Nat.le_add_right d₁ d₂) ⟨m.1, hm⟩ := rfl
+      have hcast : (Fin.castAdd d₂ ⟨m.val, hm⟩ : Fin (d₁ + d₂)) =
+          Fin.castLE (Nat.le_add_right d₁ d₂) ⟨m.val, hm⟩ := rfl
       rw [Fin.val_cast, hcast, ttSplitEquiv_symm_castLE]
       simp only [ttSplitEquiv, Equiv.coe_fn_symm_mk, hm', ↓reduceDIte, Fin.val_cast,
         contractLastFirstRowEquiv, Equiv.coe_fn_mk]
       exact fin_dep_val_eq I₁ (Fin.ext (by simp [Fin.succAbove, Fin.lt_def, hm]))
     · have hml : m = Fin.last d₁ := by ext; dsimp; omega
       subst hml; rw [Fin.insertNth_apply_same]; apply Fin.ext; simp [ttSplitEquiv, e]
-  · congr 1; funext m; by_cases hm : m.1 = 0
+  · congr 1; funext m; by_cases hm : m.val = 0
     · have hm0 : m = 0 := Fin.ext hm
       subst hm0; rw [Fin.insertNth_apply_same]; apply Fin.ext
       simp only [ttSplitEquiv, contractLastFirstMidEquiv, e, Equiv.coe_fn_symm_mk,
         Equiv.coe_fn_mk, Fin.val_zero, Nat.zero_lt_one, ↓reduceDIte]
       simp_rw [Fin.val_cast]; rfl
-    · have hms : m = (0 : Fin (d₂ + 1)).succAbove ⟨m.1 - 1, by omega⟩ := by
+    · have hms : m = (0 : Fin (d₂ + 1)).succAbove ⟨m.val - 1, by omega⟩ := by
         ext; simp [Fin.succAbove]; omega
       rw [hms, Fin.insertNth_apply_succAbove]; apply Fin.ext
-      have hnot : ¬ (((0 : Fin (d₂ + 1)).succAbove ⟨m.1 - 1, by omega⟩).1 < 1) := by
+      have hnot : ¬ (((0 : Fin (d₂ + 1)).succAbove ⟨m.val - 1, by omega⟩).val < 1) := by
         simp [Fin.succAbove]
-      have hnat : Fin.natAdd d₁ ⟨m.1 - 1, by omega⟩ =
-          (⟨d₁ + (⟨m.1 - 1, by omega⟩ : Fin (d₁ + d₂ - d₁)).1, by omega⟩ : Fin (d₁ + d₂)) := rfl
+      have hnat : Fin.natAdd d₁ ⟨m.val - 1, by omega⟩ =
+          (⟨d₁ + (⟨m.val - 1, by omega⟩ : Fin (d₁ + d₂ - d₁)).val, by omega⟩ : Fin (d₁ + d₂)) := rfl
       rw [Fin.val_cast, hnat, ttSplitEquiv_symm_add]
       simp only [ttSplitEquiv, Equiv.coe_fn_symm_mk, hnot, ↓reduceDIte, Fin.val_cast,
         contractLastFirstColEquiv, Equiv.coe_fn_mk]
@@ -486,8 +486,8 @@ variable {R : Type*} {d : ℕ} {n : Fin d → ℕ} {r : Fin (d + 1) → ℕ}
 @[ext]
 structure TTCore (R : Type*) {d : ℕ} (n : Fin d → ℕ) (r : Fin (d + 1) → ℕ) where
   /-- The `k`-th third-order TT-core of shape `r k × n k × r (k + 1)`. -/
-  core : (k : Fin d) → Fin (r ⟨k.1, Nat.lt_succ_of_lt k.2⟩) → Fin (n k) →
-    Fin (r ⟨k.1 + 1, Nat.succ_lt_succ k.2⟩) → R
+  core : (k : Fin d) → Fin (r ⟨k.val, Nat.lt_succ_of_lt k.isLt⟩) → Fin (n k) →
+    Fin (r ⟨k.val + 1, Nat.succ_lt_succ k.isLt⟩) → R
   /-- Left boundary TT-rank equals `1`. -/
   rank_zero : r 0 = 1
   /-- Right boundary TT-rank equals `1`. -/
@@ -496,8 +496,8 @@ structure TTCore (R : Type*) {d : ℕ} (n : Fin d → ℕ) (r : Fin (d + 1) → 
 /-- The 2nd unfolding `(𝒢_k)_{[2]} : Matrix (Fin (n k) × Fin (r k)) (Fin (r (k + 1))) R` of the
 `k`-th TT-core in reverse-lexicographic index order matching `(1_{n_k} ⊗ₖ ·)`. -/
 def TTCore.unfold2 (T : TTCore R n r) (k : Fin d) :
-    Matrix (Fin (n k) × Fin (r ⟨k.1, Nat.lt_succ_of_lt k.2⟩))
-      (Fin (r ⟨k.1 + 1, Nat.succ_lt_succ k.2⟩)) R :=
+    Matrix (Fin (n k) × Fin (r ⟨k.val, Nat.lt_succ_of_lt k.isLt⟩))
+      (Fin (r ⟨k.val + 1, Nat.succ_lt_succ k.isLt⟩)) R :=
   Matrix.of fun p α' ↦ T.core k p.2 p.1 α'
 
 /-- Definitional expansion of `Matrix.TTCore.unfold2`. -/
@@ -505,36 +505,38 @@ theorem TTCore.unfold2_def (T : TTCore R n r) (k : Fin d) :
     T.unfold2 k = Matrix.of fun p α' ↦ T.core k p.2 p.1 α' := by rfl
 
 @[simp, grind =] theorem TTCore.unfold2_apply (T : TTCore R n r) (k : Fin d)
-    (p : Fin (n k) × Fin (r ⟨k.1, Nat.lt_succ_of_lt k.2⟩))
-    (α' : Fin (r ⟨k.1 + 1, Nat.succ_lt_succ k.2⟩)) :
+    (p : Fin (n k) × Fin (r ⟨k.val, Nat.lt_succ_of_lt k.isLt⟩))
+    (α' : Fin (r ⟨k.val + 1, Nat.succ_lt_succ k.isLt⟩)) :
     T.unfold2 k p α' = T.core k p.2 p.1 α' := by rfl
 
 /-- A TT-core family `T` is *left-orthogonal through prefix `q ≤ d`* if the first `q` core
 unfoldings `T.unfold2 k` (`k < q`) have orthonormal columns. -/
 def TTCore.IsLeftOrthogonalPrefix [Semiring R] (T : TTCore R n r) (q : ℕ) : Prop :=
-  ∀ k : Fin d, k.1 < q → (T.unfold2 k).IsOrthonormalCols
+  ∀ k : Fin d, k.val < q → (T.unfold2 k).IsOrthonormalCols
 
 @[simp, grind =] theorem TTCore.isLeftOrthogonalPrefix_iff [Semiring R] (T : TTCore R n r) (q : ℕ) :
-    T.IsLeftOrthogonalPrefix q ↔ ∀ k : Fin d, k.1 < q → (T.unfold2 k).IsOrthonormalCols :=
+    T.IsLeftOrthogonalPrefix q ↔ ∀ k : Fin d, k.val < q → (T.unfold2 k).IsOrthonormalCols :=
   Iff.rfl
 
 /-- Explicit rank-sum Tensor-Train reconstruction:
 `ttReconstruct T I = ∑ α, ∏ k : Fin d, T.core k (α k.castSucc) (I k) (α k.succ)`. -/
 def ttReconstruct [CommSemiring R] (T : TTCore R n r) (I : (k : Fin d) → Fin (n k)) : R :=
   ∑ α : (j : Fin (d + 1)) → Fin (r j),
-    ∏ k : Fin d, T.core k (α ⟨k.1, Nat.lt_succ_of_lt k.2⟩) (I k) (α ⟨k.1 + 1, Nat.succ_lt_succ k.2⟩)
+    ∏ k : Fin d, T.core k (α ⟨k.val, Nat.lt_succ_of_lt k.isLt⟩) (I k) (α ⟨k.val +
+        1, Nat.succ_lt_succ k.isLt⟩)
 
 /-- Definitional expansion of `Matrix.ttReconstruct`. -/
 theorem ttReconstruct_def [CommSemiring R] (T : TTCore R n r) (I : (k : Fin d) → Fin (n k)) :
     ttReconstruct T I = ∑ α : (j : Fin (d + 1)) → Fin (r j),
       ∏ k : Fin d,
-        T.core k (α ⟨k.1, Nat.lt_succ_of_lt k.2⟩) (I k) (α ⟨k.1 + 1, Nat.succ_lt_succ k.2⟩) := by
+        T.core k (α ⟨k.val, Nat.lt_succ_of_lt k.isLt⟩) (I k) (α ⟨k.val +
+            1, Nat.succ_lt_succ k.isLt⟩) := by
   rfl
 
 /-- Mode dimension profile `(n 0, …, n (m - 1), r m)` for the `m`-th partial left-contracted
 TT tensor (`m ≤ d`). -/
 def ttPrefixDim (n : Fin d → ℕ) (r : Fin (d + 1) → ℕ) (m : ℕ) (hm : m ≤ d) : Fin (m + 1) → ℕ :=
-  Fin.snoc (fun i : Fin m ↦ n ⟨i.1, by omega⟩) (r ⟨m, by omega⟩)
+  Fin.snoc (fun i : Fin m ↦ n ⟨i.val, by omega⟩) (r ⟨m, by omega⟩)
 
 /-- Third-order array packaging the `m`-th TT-core `T.core ⟨m, hm⟩` as a tensor on `Fin 3`. -/
 def TTCore.coreAsOrder3 (T : TTCore R n r) {m : ℕ} (hm : m < d) :
@@ -546,15 +548,15 @@ private lemma ttPrefixDim_append_eq (n : Fin d → ℕ) (r : Fin (d + 1) → ℕ
     (Fin.append (ttPrefixDim n r m (Nat.le_of_lt hm) ∘ (Fin.last m).succAbove)
       (![r ⟨m, Nat.lt_succ_of_lt hm⟩, n ⟨m, hm⟩, r ⟨m + 1, Nat.succ_lt_succ hm⟩] ∘
         (0 : Fin 3).succAbove)) = ttPrefixDim n r (m + 1) hm := by
-  funext k; by_cases hk : k.1 < m
-  · have hka : k = Fin.castAdd 2 ⟨k.1, hk⟩ := by ext; rfl
+  funext k; by_cases hk : k.val < m
+  · have hka : k = Fin.castAdd 2 ⟨k.val, hk⟩ := by ext; rfl
     rw [hka, Fin.append_left]
-    change ttPrefixDim n r m (Nat.le_of_lt hm) ((Fin.last m).succAbove ⟨k.1, hk⟩) =
-      ttPrefixDim n r (m + 1) hm (Fin.castAdd 2 ⟨k.1, hk⟩)
+    change ttPrefixDim n r m (Nat.le_of_lt hm) ((Fin.last m).succAbove ⟨k.val, hk⟩) =
+      ttPrefixDim n r (m + 1) hm (Fin.castAdd 2 ⟨k.val, hk⟩)
     simp only [ttPrefixDim, Fin.snoc, Fin.succAbove, Fin.lt_def, Fin.val_last, hk, ↓reduceIte,
       Fin.val_castSucc, Fin.val_castAdd, Nat.lt_succ_of_lt hk, ↓reduceDIte, cast_eq]
     exact congrArg n (Fin.ext rfl)
-  · by_cases hkm : k.1 = m
+  · by_cases hkm : k.val = m
     · have hka : k = Fin.natAdd m (0 : Fin 2) := by ext; dsimp; omega
       rw [hka, Fin.append_right]
       simp only [ttPrefixDim, Fin.snoc, Function.comp_apply, Fin.succAbove, Fin.val_natAdd,
@@ -579,8 +581,8 @@ def ttSeqContractPrefix [Semiring R] (T : TTCore R n r) : (m : ℕ) → (hm : m 
 trailing singleton bond index `r (Fin.last d) = 1` of `ttSeqContractPrefix T d le_rfl`. -/
 def ttSeqContract [Semiring R] (T : TTCore R n r) (I : (k : Fin d) → Fin (n k)) : R :=
   ttSeqContractPrefix T d le_rfl fun k ↦
-    if hk : k.1 < d then
-      Fin.cast (by simp [ttPrefixDim, Fin.snoc, hk]) (I ⟨k.1, hk⟩)
+    if hk : k.val < d then
+      Fin.cast (by simp [ttPrefixDim, Fin.snoc, hk]) (I ⟨k.val, hk⟩)
     else
       Fin.cast (by
         have hkeq : k = Fin.last d := by ext; dsimp; omega
@@ -589,12 +591,12 @@ def ttSeqContract [Semiring R] (T : TTCore R n r) (I : (k : Fin d) → Fin (n k)
 private lemma ttSeqContractPrefix_eq_sum [CommSemiring R] (T : TTCore R n r) :
     ∀ (m : ℕ) (hm : m ≤ d) (I : (k : Fin (m + 1)) → Fin (ttPrefixDim n r m hm k)),
       ttSeqContractPrefix T m hm I =
-        ∑ α : (j : Fin m) → Fin (r ⟨j.1, by omega⟩),
-          ∏ k : Fin m, T.core ⟨k.1, by omega⟩ (α k)
-            (Fin.cast (by simp [ttPrefixDim, Fin.snoc, k.2]) (I k.castSucc))
-            (if hk : k.1 + 1 < m then α ⟨k.1 + 1, hk⟩
+        ∑ α : (j : Fin m) → Fin (r ⟨j.val, by omega⟩),
+          ∏ k : Fin m, T.core ⟨k.val, by omega⟩ (α k)
+            (Fin.cast (by simp [ttPrefixDim, Fin.snoc, k.isLt]) (I k.castSucc))
+            (if hk : k.val + 1 < m then α ⟨k.val + 1, hk⟩
               else Fin.cast (by
-                have hlast : (⟨m, by omega⟩ : Fin (d + 1)) = ⟨k.1 + 1, by omega⟩ := by
+                have hlast : (⟨m, by omega⟩ : Fin (d + 1)) = ⟨k.val + 1, by omega⟩ := by
                   ext; dsimp; omega
                 simp [ttPrefixDim, hlast]) (I (Fin.last m))) := by
   intro m hm; induction m with
@@ -603,17 +605,17 @@ private lemma ttSeqContractPrefix_eq_sum [CommSemiring R] (T : TTCore R n r) :
     intro I; rw [ttSeqContractPrefix, castDimTensor_apply]
     change ∑ s : Fin (ttPrefixDim n r m (Nat.le_of_succ_le hm) (Fin.last m)),
       ttSeqContractPrefix T m (Nat.le_of_succ_le hm) _ * T.coreAsOrder3 hm _ = _
-    let e : ((j : Fin (m + 1)) → Fin (r ⟨j.1, by omega⟩)) ≃
-        Fin (r ⟨m, by omega⟩) × ((j : Fin m) → Fin (r ⟨j.1, by omega⟩)) :=
+    let e : ((j : Fin (m + 1)) → Fin (r ⟨j.val, by omega⟩)) ≃
+        Fin (r ⟨m, by omega⟩) × ((j : Fin m) → Fin (r ⟨j.val, by omega⟩)) :=
       { toFun := fun α ↦ (α (Fin.last m), fun j ↦ α j.castSucc)
-        invFun := fun p j ↦ if hj : j.1 < m then p.2 ⟨j.1, hj⟩
+        invFun := fun p j ↦ if hj : j.val < m then p.2 ⟨j.val, hj⟩
           else Fin.cast (congrArg r (Fin.ext (by dsimp; omega))) p.1
         left_inv := fun α ↦ by
-          funext j; by_cases hj : j.1 < m
+          funext j; by_cases hj : j.val < m
           · simp only [hj, ↓reduceDIte]; rfl
           · simp only [hj, ↓reduceDIte]; apply Fin.ext; rw [Fin.val_cast]
             exact fin_dep_val_eq α (Fin.ext (by dsimp; omega))
-        right_inv := fun ⟨s, α⟩ ↦ Prod.ext (Fin.ext (by simp)) (funext fun j ↦ by simp [j.2]) }
+        right_inv := fun ⟨s, α⟩ ↦ Prod.ext (Fin.ext (by simp)) (funext fun j ↦ by simp [j.isLt]) }
     rw [← e.symm.sum_comp, Fintype.sum_prod_type]
     let es : Fin (ttPrefixDim n r m (Nat.le_of_succ_le hm) (Fin.last m)) ≃ Fin (r ⟨m, by omega⟩) :=
       finCongr (by simp [ttPrefixDim])
@@ -625,16 +627,16 @@ private lemma ttSeqContractPrefix_eq_sum [CommSemiring R] (T : TTCore R n r) :
       · simp [e]
       · apply Fin.ext; rw [Fin.val_cast, Fin.val_cast]
         have h1 : (k.castSucc : Fin (m + 1)) = (Fin.last m).succAbove k := by
-          ext; simp [Fin.succAbove, Fin.lt_def, k.2]
+          ext; simp [Fin.succAbove, Fin.lt_def, k.isLt]
         rw [h1, Fin.insertNth_apply_succAbove]; simp only [Fin.val_cast]
         exact fin_dep_val_eq I (Fin.ext (by simp))
-      · by_cases hkm : k.1 + 1 < m
+      · by_cases hkm : k.val + 1 < m
         · simp [e, hkm]
-        · have hlt : k.castSucc.1 + 1 < m + 1 := by dsimp; omega
+        · have hlt : k.castSucc.val + 1 < m + 1 := by dsimp; omega
           simp only [hkm, hlt, ↓reduceDIte]; apply Fin.ext
           rw [Fin.val_cast, Fin.insertNth_apply_same]; simp [e, hkm, es, finCongr]
     · simp only [TTCore.coreAsOrder3]
-      have hnot : ¬ ((Fin.last m).1 + 1 < m + 1) := by simp
+      have hnot : ¬ ((Fin.last m).val + 1 < m + 1) := by simp
       simp only [hnot, ↓reduceDIte]
       let f := Fin.insertNth (α := fun j : Fin 3 ↦
             Fin (![r ⟨m, Nat.lt_succ_of_lt hm⟩, n ⟨m, hm⟩, r ⟨m + 1, Nat.succ_lt_succ hm⟩] j))
@@ -660,26 +662,26 @@ contraction**. -/
 theorem ttSeqContract_eq_ttReconstruct [CommSemiring R] (T : TTCore R n r)
     (I : (k : Fin d) → Fin (n k)) : ttSeqContract T I = ttReconstruct T I := by
   rw [ttSeqContract, ttSeqContractPrefix_eq_sum, ttReconstruct_def]
-  let e : ((j : Fin d) → Fin (r ⟨j.1, by omega⟩)) ≃ ((j : Fin (d + 1)) → Fin (r j)) :=
-    { toFun := fun α j ↦ if hj : j.1 < d then α ⟨j.1, hj⟩
+  let e : ((j : Fin d) → Fin (r ⟨j.val, by omega⟩)) ≃ ((j : Fin (d + 1)) → Fin (r j)) :=
+    { toFun := fun α j ↦ if hj : j.val < d then α ⟨j.val, hj⟩
         else Fin.cast (by
           have hlast : j = Fin.last d := by ext; dsimp; omega
           rw [hlast, T.rank_last]) (0 : Fin 1)
       invFun := fun β j ↦ β j.castSucc
-      left_inv := fun α ↦ by funext j; simp [j.2]
+      left_inv := fun α ↦ by funext j; simp [j.isLt]
       right_inv := fun β ↦ by
-        funext j; by_cases hj : j.1 < d
+        funext j; by_cases hj : j.val < d
         · simp only [hj, ↓reduceDIte]; rfl
         · simp only [hj, ↓reduceDIte]
           have hlast : j = Fin.last d := by ext; dsimp; omega
           subst hlast; apply Fin.ext
-          have hval : (β (Fin.last d)).1 < 1 := T.rank_last ▸ (β (Fin.last d)).2
+          have hval : (β (Fin.last d)).val < 1 := T.rank_last ▸ (β (Fin.last d)).isLt
           simp; omega }
   refine Fintype.sum_equiv e _ _ fun α ↦ Finset.prod_congr rfl fun k _ ↦ ?_
   congr 1
-  · simp [e, k.2]
-  · apply Fin.ext; simp [k.2]
-  · by_cases hk : k.1 + 1 < d
+  · simp [e, k.isLt]
+  · apply Fin.ext; simp [k.isLt]
+  · by_cases hk : k.val + 1 < d
     · simp [e, hk]
     · simp only [hk, ↓reduceDIte]; apply Fin.ext; simp [e, hk]
 
@@ -724,8 +726,8 @@ theorem isOrthonormalCols_ttLeftChain [CommSemiring R] (T : TTCore R n r) (q : �
   | zero =>
     rw [isOrthonormalCols_iff]; ext i j
     have hij : i = j := Fin.ext (by
-      have hi : i.1 < 1 := lt_of_lt_of_eq i.2 T.rank_zero
-      have hj : j.1 < 1 := lt_of_lt_of_eq j.2 T.rank_zero
+      have hi : i.val < 1 := lt_of_lt_of_eq i.isLt T.rank_zero
+      have hj : j.val < 1 := lt_of_lt_of_eq j.isLt T.rank_zero
       omega)
     subst hij; rw [ttLeftChain_zero, Matrix.mul_apply, Matrix.one_apply_eq]
     change ∑ _ : Unit, (1 : R) * 1 = 1; simp
@@ -1078,8 +1080,8 @@ built from `Matrix.givensFinTwo`. -/
 noncomputable def ttCoreWitness222 : TTCore ℝ (fun _ : Fin 3 ↦ 2) ![1, 2, 2, 1] where
   core k := match k with
     | ⟨0, _⟩ => fun _ i₁ α₁ ↦ givensFinTwo i₁ α₁
-    | ⟨1, _⟩ => fun α₁ i₂ α₂ ↦ if i₂.1 = 0 then givensFinTwo α₁ α₂ else 0
-    | ⟨2, _⟩ => fun α₂ _ _ ↦ if α₂.1 = 0 then 1 else 0
+    | ⟨1, _⟩ => fun α₁ i₂ α₂ ↦ if i₂.val = 0 then givensFinTwo α₁ α₂ else 0
+    | ⟨2, _⟩ => fun α₂ _ _ ↦ if α₂.val = 0 then 1 else 0
   rank_zero := rfl
   rank_last := rfl
 
@@ -1104,7 +1106,8 @@ theorem isLeftOrthogonalPrefix_ttCoreWitness222 : ttCoreWitness222.IsLeftOrthogo
     let i' : Fin 2 := i; let j' : Fin 2 := j
     rw [Matrix.mul_apply, Fintype.sum_prod_type]
     change ∑ x : Fin 2, ∑ y : Fin 2,
-        (if x.1 = 0 then givensFinTwo y i' else 0) * (if x.1 = 0 then givensFinTwo y j' else 0) =
+        (if x.val = 0 then givensFinTwo y i' else 0) * (if x.val =
+            0 then givensFinTwo y j' else 0) =
       (1 : Matrix (Fin 2) (Fin 2) ℝ) i' j'
     rw [Fin.sum_univ_two]
     simpa only [Fin.val_zero, ↓reduceIte, Fin.val_one, one_ne_zero, mul_zero,
@@ -1134,10 +1137,10 @@ theorem exists_leftOrthogonal_ttCore_222 :
         | ⟨3, _⟩ => ⟨0, Nat.zero_lt_one⟩
       left_inv := fun α ↦ by
         funext j; match j with
-        | ⟨0, _⟩ => apply Fin.ext; exact (Nat.lt_one_iff.mp (α ⟨0, by decide⟩).2).symm
+        | ⟨0, _⟩ => apply Fin.ext; exact (Nat.lt_one_iff.mp (α ⟨0, by decide⟩).isLt).symm
         | ⟨1, _⟩ => rfl
         | ⟨2, _⟩ => rfl
-        | ⟨3, _⟩ => apply Fin.ext; exact (Nat.lt_one_iff.mp (α ⟨3, by decide⟩).2).symm
+        | ⟨3, _⟩ => apply Fin.ext; exact (Nat.lt_one_iff.mp (α ⟨3, by decide⟩).isLt).symm
       right_inv := fun ⟨_, _⟩ ↦ rfl }
   rw [← e.symm.sum_comp, Fintype.sum_prod_type] at h0
   simp only [Fin.prod_univ_three, Fin.sum_univ_two, e, Equiv.coe_fn_symm_mk, ttCoreWitness222,

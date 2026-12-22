@@ -104,7 +104,7 @@ theorem IsPrimary.mk'_mem_localized'_iff {Q : Submodule R M} (hQ : Q.IsPrimary)
     IsLocalizedModule.mk' f x u ∈ Q.localized' S U f ↔ x ∈ Q := by
   rw [Submodule.mk'_mem_localized'_iff]
   refine ⟨fun ⟨v, hv⟩ ↦ ?_, fun hx ↦ ⟨1, by simpa only [Submonoid.coe_one, one_smul] using hx⟩⟩
-  exact (hQ.mem_or_mem hv).resolve_right fun hvrad ↦ Set.disjoint_left.mp hdisj hvrad v.2
+  exact (hQ.mem_or_mem hv).resolve_right fun hvrad ↦ Set.disjoint_left.mp hdisj hvrad v.property
 
 /-- If `Q` is a primary `R`-submodule of `M` whose radical colon ideal `(Q.colon Set.univ).radical`
 is disjoint from `U`, then `f x ∈ Q.localized' S U f` if and only if `x ∈ Q`. -/
@@ -238,18 +238,19 @@ def primaryLocalizedOrderIso (U : Submonoid R) [IsLocalization U S] (f : M →�
     [IsLocalizedModule U f] :
     {Q : Submodule R M // Q.IsPrimary ∧ Disjoint ((Q.colon Set.univ).radical : Set R) (U : Set R)}
       ≃o {Q' : Submodule S N // Q'.IsPrimary} where
-  toFun Q := ⟨Q.1.localized' S U f, Q.2.1.isPrimary_localized' S f Q.2.2⟩
+  toFun Q := ⟨Q.val.localized' S U f, Q.property.1.isPrimary_localized' S f Q.property.2⟩
   invFun Q' :=
-    ⟨((Q'.1.restrictScalars R).comap f),
-      Q'.2.comap_restrictScalars U f,
-      Q'.2.disjoint_radical_colon_univ_comap_restrictScalars U f⟩
-  left_inv Q := Subtype.ext (Q.2.1.comap_restrictScalars_localized'_eq S f Q.2.2)
-  right_inv Q' := Subtype.ext (localized'_comap_restrictScalars S U f Q'.1)
+    ⟨((Q'.val.restrictScalars R).comap f),
+      Q'.property.comap_restrictScalars U f,
+      Q'.property.disjoint_radical_colon_univ_comap_restrictScalars U f⟩
+  left_inv Q := Subtype.ext (Q.property.1.comap_restrictScalars_localized'_eq S f Q.property.2)
+  right_inv Q' := Subtype.ext (localized'_comap_restrictScalars S U f Q'.val)
   map_rel_iff' := by
     intro Q₁ Q₂
     refine ⟨fun h ↦ ?_, fun h ↦ (localized'gi S U f).gc.monotone_l h⟩
-    rw [← Subtype.coe_le_coe, ← Q₁.2.1.comap_restrictScalars_localized'_eq S f Q₁.2.2,
-      ← Q₂.2.1.comap_restrictScalars_localized'_eq S f Q₂.2.2]
+    rw [← Subtype.coe_le_coe,
+      ← Q₁.property.1.comap_restrictScalars_localized'_eq S f Q₁.property.2,
+      ← Q₂.property.1.comap_restrictScalars_localized'_eq S f Q₂.property.2]
     exact comap_mono h
 
 /-- Explicit characterization of `Submodule.primaryLocalizedOrderIso` via its underlying equivalence
@@ -257,13 +258,15 @@ of primary submodules. -/
 theorem primaryLocalizedOrderIso_def (U : Submonoid R) [IsLocalization U S] (f : M →ₗ[R] N)
     [IsLocalizedModule U f] :
     (primaryLocalizedOrderIso S U f).toEquiv =
-      { toFun := fun Q ↦ ⟨Q.1.localized' S U f, Q.2.1.isPrimary_localized' S f Q.2.2⟩
+      { toFun := fun Q ↦
+          ⟨Q.val.localized' S U f, Q.property.1.isPrimary_localized' S f Q.property.2⟩
         invFun := fun Q' ↦
-          ⟨((Q'.1.restrictScalars R).comap f),
-            Q'.2.comap_restrictScalars U f,
-            Q'.2.disjoint_radical_colon_univ_comap_restrictScalars U f⟩
-        left_inv := fun Q ↦ Subtype.ext (Q.2.1.comap_restrictScalars_localized'_eq S f Q.2.2)
-        right_inv := fun Q' ↦ Subtype.ext (localized'_comap_restrictScalars S U f Q'.1) } :=
+          ⟨((Q'.val.restrictScalars R).comap f),
+            Q'.property.comap_restrictScalars U f,
+            Q'.property.disjoint_radical_colon_univ_comap_restrictScalars U f⟩
+        left_inv := fun Q ↦
+          Subtype.ext (Q.property.1.comap_restrictScalars_localized'_eq S f Q.property.2)
+        right_inv := fun Q' ↦ Subtype.ext (localized'_comap_restrictScalars S U f Q'.val) } :=
   rfl
 
 /-- Underlying submodule of `Submodule.primaryLocalizedOrderIso` applied to `Q`. -/
@@ -302,7 +305,7 @@ theorem IsPrime.mk'_mem_localized'_iff {P : Submodule R M} (hP : P.IsPrime)
     IsLocalizedModule.mk' f x u ∈ P.localized' S U f ↔ x ∈ P := by
   rw [Submodule.mk'_mem_localized'_iff]
   refine ⟨fun ⟨v, hv⟩ ↦ ?_, fun hx ↦ ⟨1, by simpa only [Submonoid.coe_one, one_smul] using hx⟩⟩
-  exact hP.mem_of_smul_mem hv fun hvcol ↦ Set.disjoint_left.mp hdisj hvcol v.2
+  exact hP.mem_of_smul_mem hv fun hvcol ↦ Set.disjoint_left.mp hdisj hvcol v.property
 
 /-- If `P` is a prime `R`-submodule of `M` whose colon ideal `P.colon Set.univ` is disjoint from
 `U`, then `f x ∈ P.localized' S U f` if and only if `x ∈ P`. -/
@@ -466,18 +469,19 @@ def primeLocalizedOrderIso (U : Submonoid R) [IsLocalization U S] (f : M →ₗ[
     [IsLocalizedModule U f] :
     {P : Submodule R M // P.IsPrime ∧ Disjoint (P.colon Set.univ : Set R) (U : Set R)}
       ≃o {P' : Submodule S N // P'.IsPrime} where
-  toFun P := ⟨P.1.localized' S U f, P.2.1.isPrime_localized' S f P.2.2⟩
+  toFun P := ⟨P.val.localized' S U f, P.property.1.isPrime_localized' S f P.property.2⟩
   invFun P' :=
-    ⟨((P'.1.restrictScalars R).comap f),
-      P'.2.comap_restrictScalars U f,
-      P'.2.disjoint_colon_univ_comap_restrictScalars U f⟩
-  left_inv P := Subtype.ext (P.2.1.comap_restrictScalars_localized'_eq S f P.2.2)
-  right_inv P' := Subtype.ext (localized'_comap_restrictScalars S U f P'.1)
+    ⟨((P'.val.restrictScalars R).comap f),
+      P'.property.comap_restrictScalars U f,
+      P'.property.disjoint_colon_univ_comap_restrictScalars U f⟩
+  left_inv P := Subtype.ext (P.property.1.comap_restrictScalars_localized'_eq S f P.property.2)
+  right_inv P' := Subtype.ext (localized'_comap_restrictScalars S U f P'.val)
   map_rel_iff' := by
     intro P₁ P₂
     refine ⟨fun h ↦ ?_, fun h ↦ (localized'gi S U f).gc.monotone_l h⟩
-    rw [← Subtype.coe_le_coe, ← P₁.2.1.comap_restrictScalars_localized'_eq S f P₁.2.2,
-      ← P₂.2.1.comap_restrictScalars_localized'_eq S f P₂.2.2]
+    rw [← Subtype.coe_le_coe,
+      ← P₁.property.1.comap_restrictScalars_localized'_eq S f P₁.property.2,
+      ← P₂.property.1.comap_restrictScalars_localized'_eq S f P₂.property.2]
     exact comap_mono h
 
 /-- Explicit characterization of `Submodule.primeLocalizedOrderIso` via its underlying equivalence
@@ -485,13 +489,15 @@ of prime submodules. -/
 theorem primeLocalizedOrderIso_def (U : Submonoid R) [IsLocalization U S] (f : M →ₗ[R] N)
     [IsLocalizedModule U f] :
     (primeLocalizedOrderIso S U f).toEquiv =
-      { toFun := fun P ↦ ⟨P.1.localized' S U f, P.2.1.isPrime_localized' S f P.2.2⟩
+      { toFun := fun P ↦
+          ⟨P.val.localized' S U f, P.property.1.isPrime_localized' S f P.property.2⟩
         invFun := fun P' ↦
-          ⟨((P'.1.restrictScalars R).comap f),
-            P'.2.comap_restrictScalars U f,
-            P'.2.disjoint_colon_univ_comap_restrictScalars U f⟩
-        left_inv := fun P ↦ Subtype.ext (P.2.1.comap_restrictScalars_localized'_eq S f P.2.2)
-        right_inv := fun P' ↦ Subtype.ext (localized'_comap_restrictScalars S U f P'.1) } :=
+          ⟨((P'.val.restrictScalars R).comap f),
+            P'.property.comap_restrictScalars U f,
+            P'.property.disjoint_colon_univ_comap_restrictScalars U f⟩
+        left_inv := fun P ↦
+          Subtype.ext (P.property.1.comap_restrictScalars_localized'_eq S f P.property.2)
+        right_inv := fun P' ↦ Subtype.ext (localized'_comap_restrictScalars S U f P'.val) } :=
   rfl
 
 /-- Underlying submodule of `Submodule.primeLocalizedOrderIso` applied to `P`. -/

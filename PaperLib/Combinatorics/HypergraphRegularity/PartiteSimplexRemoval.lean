@@ -20,12 +20,14 @@ import Mathlib.Topology.Instances.Discrete
 /-!
 # Partite Hypergraph Simplex Removal Lemma
 
-This module proves the partite `k`-uniform hypergraph simplex removal lemma
-`LoebProduct.partite_hypergraph_removal` via the Loeb ultraproduct correspondence and the Borel
-kernel removal lemma on hierarchical Cantor towers (`ProbabilityTheory.borel_kernel_removal`).
+This module proves the partite `k`-uniform hypergraph removal lemma for arbitrary nonempty
+`k`-uniform families (`LoebProduct.partite_hypergraph_removal_of_family`) and its specialization
+to complete `k`-simplices (`LoebProduct.partite_hypergraph_removal`) via the Loeb ultraproduct
+correspondence and the Borel kernel removal lemma on hierarchical Cantor towers
+(`ProbabilityTheory.borel_kernel_removal`).
 -/
 
-@[expose] public section
+public section
 
 open Filter MeasureTheory ProbabilityTheory Set
 open scoped ENNReal ProbabilityTheory Topology
@@ -36,7 +38,7 @@ section CantorPiSystem
 
 /-- Cylinder set on `ℕ → Bool` fixing the first `n` coordinates to `b`. -/
 private def bitCyl (n : ℕ) (b : Fin n → Bool) : Set (ℕ → Bool) :=
-  {w | ∀ i : Fin n, w i.1 = b i}
+  {w | ∀ i : Fin n, w i.val = b i}
 
 /-- The family of empty or prefix cylinder sets on `ℕ → Bool`. -/
 private def bitCyl₀ : Set (Set (ℕ → Bool)) :=
@@ -44,11 +46,11 @@ private def bitCyl₀ : Set (Set (ℕ → Bool)) :=
 
 private lemma measurableSet_bitCyl (n : ℕ) (b : Fin n → Bool) :
     MeasurableSet (bitCyl n b) := by
-  have hEq : bitCyl n b = ⋂ i : Fin n, (fun w : ℕ → Bool ↦ w i.1) ⁻¹' {b i} := by
+  have hEq : bitCyl n b = ⋂ i : Fin n, (fun w : ℕ → Bool ↦ w i.val) ⁻¹' {b i} := by
     ext w
     simp [bitCyl]
   rw [hEq]
-  exact MeasurableSet.iInter fun i ↦ measurable_pi_apply i.1 (measurableSet_singleton (b i))
+  exact MeasurableSet.iInter fun i ↦ measurable_pi_apply i.val (measurableSet_singleton (b i))
 
 private lemma measurableSet_of_mem_bitCyl₀ {s : Set (ℕ → Bool)} (hs : s ∈ bitCyl₀) :
     MeasurableSet s := by
@@ -65,18 +67,18 @@ private lemma isPiSystem_bitCyl₀ : IsPiSystem bitCyl₀ := by
   · simp at hne
   · simp at hne
   · rcases hne with ⟨w₀, hw₁, hw₂⟩
-    refine Or.inr ⟨max n₁ n₂, fun i ↦ w₀ i.1, ?_⟩
+    refine Or.inr ⟨max n₁ n₂, fun i ↦ w₀ i.val, ?_⟩
     ext w
     simp only [Set.mem_inter_iff, bitCyl, Set.mem_ofPred_eq]
     constructor
     · rintro ⟨h1, h2⟩ i
-      rcases lt_max_iff.mp i.2 with hi1 | hi2
-      · rw [h1 ⟨i.1, hi1⟩, hw₁ ⟨i.1, hi1⟩]
-      · rw [h2 ⟨i.1, hi2⟩, hw₂ ⟨i.1, hi2⟩]
+      rcases lt_max_iff.mp i.isLt with hi1 | hi2
+      · rw [h1 ⟨i.val, hi1⟩, hw₁ ⟨i.val, hi1⟩]
+      · rw [h2 ⟨i.val, hi2⟩, hw₂ ⟨i.val, hi2⟩]
     · intro h
       refine ⟨fun i ↦ ?_, fun i ↦ ?_⟩
-      · rw [h ⟨i.1, lt_of_lt_of_le i.2 (le_max_left n₁ n₂)⟩, hw₁ i]
-      · rw [h ⟨i.1, lt_of_lt_of_le i.2 (le_max_right n₁ n₂)⟩, hw₂ i]
+      · rw [h ⟨i.val, lt_of_lt_of_le i.isLt (le_max_left n₁ n₂)⟩, hw₁ i]
+      · rw [h ⟨i.val, lt_of_lt_of_le i.isLt (le_max_right n₁ n₂)⟩, hw₂ i]
 
 private lemma generateFrom_bitCyl₀ :
     (MeasurableSpace.pi : MeasurableSpace (ℕ → Bool)) = MeasurableSpace.generateFrom bitCyl₀ := by
@@ -89,23 +91,23 @@ private lemma generateFrom_bitCyl₀ :
         ((fun w : ℕ → Bool ↦ w k) ⁻¹' {b}) := by
     intro b
     have hEq : (fun w : ℕ → Bool ↦ w k) ⁻¹' {b} =
-        ⋃ c : {c : Fin (k + 1) → Bool // c ⟨k, Nat.lt_succ_self k⟩ = b}, bitCyl (k + 1) c.1 := by
+        ⋃ c : {c : Fin (k + 1) → Bool // c ⟨k, Nat.lt_succ_self k⟩ = b}, bitCyl (k + 1) c.val := by
       ext w
       simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_iUnion, bitCyl, Set.mem_ofPred_eq]
       constructor
       · intro hwk
-        exact ⟨⟨fun i ↦ w i.1, hwk⟩, fun _ ↦ rfl⟩
+        exact ⟨⟨fun i ↦ w i.val, hwk⟩, fun _ ↦ rfl⟩
       · rintro ⟨c, hc⟩
-        rw [hc ⟨k, Nat.lt_succ_self k⟩, c.2]
+        rw [hc ⟨k, Nat.lt_succ_self k⟩, c.property]
     rw [hEq]
     exact MeasurableSet.iUnion fun c ↦
-      MeasurableSpace.measurableSet_generateFrom (Or.inr ⟨k + 1, c.1, rfl⟩)
+      MeasurableSpace.measurableSet_generateFrom (Or.inr ⟨k + 1, c.val, rfl⟩)
   have hUnion : (fun w : ℕ → Bool ↦ w k) ⁻¹' t =
-      ⋃ b : {b : Bool // b ∈ t}, (fun w : ℕ → Bool ↦ w k) ⁻¹' {b.1} := by
+      ⋃ b : {b : Bool // b ∈ t}, (fun w : ℕ → Bool ↦ w k) ⁻¹' {b.val} := by
     ext w
     simp
   rw [hUnion]
-  exact MeasurableSet.iUnion fun b ↦ hSingle b.1
+  exact MeasurableSet.iUnion fun b ↦ hSingle b.val
 
 /-- Product boxes of prefix cylinders on `ι → (ℕ → Bool)`. -/
 private def piBitCyl (ι : Type*) : Set (Set (ι → (ℕ → Bool))) :=
@@ -296,7 +298,7 @@ private lemma exists_downward_cantor_tower (𝒰 : Ultrafilter ℕ) (h𝒰 : (�
       (∀ S n, MeasurableSet[MeasurableSpace.comap (ξ S) inferInstance] (seed S n)) ∧
       (∀ T, 1 ≤ T.card → T.card ≤ d₀ → ∀ (n : ℕ) (b : Fin n → Bool),
         @Measurable _ _
-          (MeasurableSpace.comap (fun ω (S : StrictSub T) ↦ ξ S.1 ω) inferInstance) _
+          (MeasurableSpace.comap (fun ω (S : StrictSub T) ↦ ξ S.val ω) inferInstance) _
           ((loebFullMeasure V 𝒰 h𝒰)[(ξ T ⁻¹' bitCyl n b).indicator (fun _ ↦ (1 : ℝ)) |
             ssubSigma V 𝒰 T])) := by
   classical
@@ -308,7 +310,8 @@ private lemma exists_downward_cantor_tower (𝒰 : Ultrafilter ℕ) (h𝒰 : (�
         (∀ S n, ∃ k, A S k = seed S n) ∧
         (∀ T, d₀ - r < T.card → T.card ≤ d₀ → ∀ (n : ℕ) (b : Fin n → Bool),
           @Measurable _ _
-            (MeasurableSpace.comap (fun ω (S : StrictSub T) ↦ cantorEncode (A S.1) ω) inferInstance)
+            (MeasurableSpace.comap (fun ω (S : StrictSub T) ↦ cantorEncode
+                (A S.val) ω) inferInstance)
             _ (μ[(cantorEncode (A T) ⁻¹' bitCyl n b).indicator (fun _ ↦ (1 : ℝ)) |
               ssubSigma V 𝒰 T])) := by
     intro r
@@ -324,19 +327,19 @@ private lemma exists_downward_cantor_tower (𝒰 : Ultrafilter ℕ) (h𝒰 : (�
       have hc1 : 1 ≤ c := by omega
       -- Extract countable strict-subset generators for every `T` of card `c` and cylinder `(n, b)`.
       have hGen : ∀ (T : LevelIdx m c) (p : Σ n : ℕ, Fin n → Bool),
-          ∃ G : StrictSub T.1 → ℕ → Set (FullSpace V 𝒰),
-            (∀ S k, MeasurableSet[subSigma V 𝒰 S.1] (G S k)) ∧
+          ∃ G : StrictSub T.val → ℕ → Set (FullSpace V 𝒰),
+            (∀ S k, MeasurableSet[subSigma V 𝒰 S.val] (G S k)) ∧
             @Measurable _ _ (MeasurableSpace.generateFrom (⋃ S, Set.range (G S))) _
-              (μ[(cantorEncode (A T.1) ⁻¹' bitCyl p.1 p.2).indicator (fun _ ↦ (1 : ℝ)) |
-                ssubSigma V 𝒰 T.1]) := by
+              (μ[(cantorEncode (A T.val) ⁻¹' bitCyl p.1 p.2).indicator (fun _ ↦ (1 : ℝ)) |
+                ssubSigma V 𝒰 T.val]) := by
         intro T p
-        have hM : @Measurable _ _ (⨆ S : StrictSub T.1, subSigma V 𝒰 S.1) _
-            (μ[(cantorEncode (A T.1) ⁻¹' bitCyl p.1 p.2).indicator (fun _ ↦ (1 : ℝ)) |
-              ssubSigma V 𝒰 T.1]) := by
-          rw [← ssubSigma_eq_iSup_strictSub V 𝒰 T.1]
+        have hM : @Measurable _ _ (⨆ S : StrictSub T.val, subSigma V 𝒰 S.val) _
+            (μ[(cantorEncode (A T.val) ⁻¹' bitCyl p.1 p.2).indicator (fun _ ↦ (1 : ℝ)) |
+              ssubSigma V 𝒰 T.val]) := by
+          rw [← ssubSigma_eq_iSup_strictSub V 𝒰 T.val]
           exact stronglyMeasurable_condExp.measurable
         exact exists_countable_generators_of_measurable_real_iSup
-          (fun S : StrictSub T.1 ↦ subSigma V 𝒰 S.1) hM
+          (fun S : StrictSub T.val ↦ subSigma V 𝒰 S.val) hM
       choose G hGm hGmeas using hGen
       obtain ⟨enum, henum⟩ :=
         exists_surjective_nat (Option (LevelIdx m c × (Σ n : ℕ, Fin n → Bool)))
@@ -346,7 +349,7 @@ private lemma exists_downward_cantor_tower (𝒰 : Ultrafilter ℕ) (h𝒰 : (�
           match enum (Nat.unpair idx).1 with
           | none => A S (Nat.unpair idx).2
           | some (T, p) =>
-            if hST : S ⊂ T.1 then G T p ⟨S, hS.1, hST⟩ (Nat.unpair idx).2 else ∅
+            if hST : S ⊂ T.val then G T p ⟨S, hS.1, hST⟩ (Nat.unpair idx).2 else ∅
         else
           A S idx
       have hA'_eq_ge : ∀ T : Finset (Fin m), c ≤ T.card → A' T = A T := by
@@ -390,25 +393,25 @@ private lemma exists_downward_cantor_tower (𝒰 : Ultrafilter ℕ) (h𝒰 : (�
           let p : Σ n : ℕ, Fin n → Bool := ⟨n, b⟩
           obtain ⟨a, ha⟩ := henum (some (T', p))
           have hSub : (⋃ S : StrictSub T, Set.range (G T' p S)) ⊆
-              (⋃ S : StrictSub T, Set.range (A' S.1)) := by
+              (⋃ S : StrictSub T, Set.range (A' S.val)) := by
             rintro s hs
             rcases Set.mem_iUnion.mp hs with ⟨S, k, rfl⟩
-            have hScard : 1 ≤ S.1.card ∧ S.1.card < c :=
-              ⟨S.2.1, hEq ▸ Finset.card_lt_card S.2.2⟩
+            have hScard : 1 ≤ S.val.card ∧ S.val.card < c :=
+              ⟨S.property.1, hEq ▸ Finset.card_lt_card S.property.2⟩
             refine Set.mem_iUnion.mpr ⟨S, Nat.pair a k, ?_⟩
             dsimp only [A']
             rw [dite_eq_left hScard, Nat.unpair_pair, ha]
             dsimp only
-            rw [dite_eq_left S.2.2]
+            rw [dite_eq_left S.property.2]
           rw [comap_pi_cantorEncode_eq_generateFrom]
           exact (hGmeas T' p).mono (MeasurableSpace.generateFrom_mono hSub) le_rfl
         · have hgt' : d₀ - r < T.card := by omega
           have hPrev := hAcond T hgt' hle n b
-          have hSub : (⋃ S : StrictSub T, Set.range (A S.1)) ⊆
-              (⋃ S : StrictSub T, Set.range (A' S.1)) := by
+          have hSub : (⋃ S : StrictSub T, Set.range (A S.val)) ⊆
+              (⋃ S : StrictSub T, Set.range (A' S.val)) := by
             rintro s hs
             rcases Set.mem_iUnion.mp hs with ⟨S, k, rfl⟩
-            obtain ⟨k', hk'⟩ := hA'_sub S.1 k
+            obtain ⟨k', hk'⟩ := hA'_sub S.val k
             exact Set.mem_iUnion.mpr ⟨S, k', hk'⟩
           rw [comap_pi_cantorEncode_eq_generateFrom] at hPrev ⊢
           exact hPrev.mono (MeasurableSpace.generateFrom_mono hSub) le_rfl
@@ -427,31 +430,31 @@ private lemma map_tower_eq_towerMeasure (𝒰 : Ultrafilter ℕ) (h𝒰 : (𝒰 
     (hξ_meas : ∀ S, @Measurable _ _ (subSigma V 𝒰 S) _ (ξ S))
     (hξ_cond : ∀ T, 1 ≤ T.card → T.card ≤ d₀ → ∀ (n : ℕ) (b : Fin n → Bool),
       @Measurable _ _
-        (MeasurableSpace.comap (fun ω (S : StrictSub T) ↦ ξ S.1 ω) inferInstance) _
+        (MeasurableSpace.comap (fun ω (S : StrictSub T) ↦ ξ S.val ω) inferInstance) _
         ((loebFullMeasure V 𝒰 h𝒰)[(ξ T ⁻¹' bitCyl n b).indicator (fun _ ↦ (1 : ℝ)) |
           ssubSigma V 𝒰 T])) :
     ∀ d ≤ d₀,
-      (loebFullMeasure V 𝒰 h𝒰).map (fun ω (T : SubIdx m d) ↦ ξ T.1 ω) =
+      (loebFullMeasure V 𝒰 h𝒰).map (fun ω (T : SubIdx m d) ↦ ξ T.val ω) =
         towerMeasure m
           (fun T ↦ ProbabilityTheory.condDistrib (ξ T)
-            (fun ω (S : StrictSub T) ↦ ξ S.1 ω) (loebFullMeasure V 𝒰 h𝒰)) d := by
+            (fun ω (S : StrictSub T) ↦ ξ S.val ω) (loebFullMeasure V 𝒰 h𝒰)) d := by
   classical
   let μ := loebFullMeasure V 𝒰 h𝒰
   let ξStrict : ∀ T : Finset (Fin m), FullSpace V 𝒰 → (StrictSub T → (ℕ → Bool)) :=
-    fun T ω S ↦ ξ S.1 ω
+    fun T ω S ↦ ξ S.val ω
   let ξTower : ∀ d : ℕ, FullSpace V 𝒰 → (SubIdx m d → (ℕ → Bool)) :=
-    fun _ ω T ↦ ξ T.1 ω
+    fun _ ω T ↦ ξ T.val ω
   let κ : ∀ T : Finset (Fin m), Kernel (StrictSub T → (ℕ → Bool)) (ℕ → Bool) :=
     fun T ↦ ProbabilityTheory.condDistrib (ξ T) (ξStrict T) μ
   have hξ_full : ∀ S, Measurable (ξ S) := fun S ↦
     (hξ_meas S).mono (subSigma_le_full V 𝒰 h𝒰 S) le_rfl
   have hξStrict_ssub : ∀ T, @Measurable _ _ (ssubSigma V 𝒰 T) _ (ξStrict T) := fun T ↦
     @Measurable.of_eval _ _ _ (ssubSigma V 𝒰 T) _ _ fun S ↦
-      (hξ_meas S.1).mono (subSigma_le_ssubSigma V 𝒰 S.2.2) le_rfl
+      (hξ_meas S.val).mono (subSigma_le_ssubSigma V 𝒰 S.property.2) le_rfl
   have hξStrict_full : ∀ T, Measurable (ξStrict T) := fun T ↦
     (hξStrict_ssub T).mono (ssubSigma_le_full V 𝒰 h𝒰 T) le_rfl
   have hξTower_full : ∀ d, Measurable (ξTower d) := fun d ↦
-    Measurable.of_eval fun T ↦ hξ_full T.1
+    Measurable.of_eval fun T ↦ hξ_full T.val
   -- Bridge conditional expectation over `ssubSigma T` to `κ T` on every `U ∈ bitCyl₀`.
   have hBridge : ∀ (T : Finset (Fin m)), 1 ≤ T.card → T.card ≤ d₀ →
       ∀ U ∈ bitCyl₀,
@@ -484,7 +487,7 @@ private lemma map_tower_eq_towerMeasure (𝒰 : Ultrafilter ℕ) (h𝒰 : (𝒰 
     intro _
     refine Measure.ext fun s hs ↦ ?_
     have hSub : Subsingleton (SubIdx m 0 → (ℕ → Bool)) := ⟨fun x y ↦ by
-      ext T; exact False.elim (by have := T.2.1; have := T.2.2; omega)⟩
+      ext T; exact False.elim (by have := T.property.1; have := T.property.2; omega)⟩
     rcases Set.subsingleton_of_subsingleton.eq_empty_or_singleton (s := s) with rfl | ⟨a, rfl⟩
     · simp
     · have hUniv : ({a} : Set (SubIdx m 0 → (ℕ → Bool))) = Set.univ := by
@@ -500,15 +503,15 @@ private lemma map_tower_eq_towerMeasure (𝒰 : Ultrafilter ℕ) (h𝒰 : (𝒰 
       (generateFrom_piBitCyl (SubIdx m (d + 1))) (isPiSystem_piBitCyl (SubIdx m (d + 1))) ?_ ?_
     · rintro _ ⟨B, hB, rfl⟩
       let Blow : SubIdx m d → Set (ℕ → Bool) := fun T ↦
-        B ⟨T.1, T.2.1, T.2.2.trans (Nat.le_succ d)⟩
+        B ⟨T.val, T.property.1, T.property.2.trans (Nat.le_succ d)⟩
       let Bhigh : LevelIdx m (d + 1) → Set (ℕ → Bool) := fun T ↦
-        B ⟨T.1, by have := T.2; omega, le_of_eq T.2⟩
+        B ⟨T.val, by have := T.property; omega, le_of_eq T.property⟩
       let indLow : SubIdx m d → FullSpace V 𝒰 → ℝ := fun T ↦
-        (ξ T.1 ⁻¹' Blow T).indicator (fun _ ↦ (1 : ℝ))
+        (ξ T.val ⁻¹' Blow T).indicator (fun _ ↦ (1 : ℝ))
       let indHigh : LevelIdx m (d + 1) → FullSpace V 𝒰 → ℝ := fun T ↦
-        (ξ T.1 ⁻¹' Bhigh T).indicator (fun _ ↦ (1 : ℝ))
+        (ξ T.val ⁻¹' Bhigh T).indicator (fun _ ↦ (1 : ℝ))
       let kerHigh : LevelIdx m (d + 1) → FullSpace V 𝒰 → ℝ := fun T ω ↦
-        (κ T.1 (ξStrict T.1 ω)).real (Bhigh T)
+        (κ T.val (ξStrict T.val ω)).real (Bhigh T)
       -- Telescope level `d + 1` indicators into conditional kernel densities.
       have hTele : ∀ J : Finset (LevelIdx m (d + 1)),
           ∫ ω, (∏ T : SubIdx m d, indLow T ω) * (∏ T ∈ J, indHigh T ω) *
@@ -524,59 +527,59 @@ private lemma map_tower_eq_towerMeasure (𝒰 : Ultrafilter ℕ) (h𝒰 : (𝒰 
           let idxSet : Finset (SubIdx m d ⊕ LevelIdx m (d + 1)) :=
             Finset.univ.image Sum.inl ∪ (J ∪ restHigh).image Sum.inr
           let R : (SubIdx m d ⊕ LevelIdx m (d + 1)) → Finset (Fin m) :=
-            Sum.elim (fun T ↦ T.1) (fun T ↦ T.1)
+            Sum.elim (fun T ↦ T.val) (fun T ↦ T.val)
           let hFun : (SubIdx m d ⊕ LevelIdx m (d + 1)) → FullSpace V 𝒰 → ℝ :=
             Sum.elim indLow (fun T ↦ if T ∈ J then indHigh T else kerHigh T)
-          have hnot : ∀ i ∈ idxSet, ¬ (T₀.1 ⊆ R i) := by
+          have hnot : ∀ i ∈ idxSet, ¬ (T₀.val ⊆ R i) := by
             intro i hi
             rcases Finset.mem_union.mp hi with hiL | hiR
             · rcases Finset.mem_image.mp hiL with ⟨T, _, rfl⟩
               intro hSub
               dsimp only [R, Sum.elim_inl] at hSub
               have := Finset.card_le_card hSub
-              have := T.2.2
-              have := T₀.2
+              have := T.property.2
+              have := T₀.property
               omega
             · rcases Finset.mem_image.mp hiR with ⟨T, hT, rfl⟩
               intro hSub
               dsimp only [R, Sum.elim_inr] at hSub
               have hEqT : T₀ = T := Subtype.ext (Finset.eq_of_subset_of_card_le hSub
-                (by rw [T.2, T₀.2]))
+                (by rw [T.property, T₀.property]))
               subst hEqT
               rcases Finset.mem_union.mp hT with hInJ | hInRest
               · exact hT₀ hInJ
               · exact (Finset.mem_sdiff.mp hInRest).2 (Finset.mem_insert_self T₀ J)
-          have hf_meas : @Measurable _ _ (subSigma V 𝒰 T₀.1) _ (indHigh T₀) :=
-            (@measurable_const ℝ (FullSpace V 𝒰) _ (subSigma V 𝒰 T₀.1) 1).indicator
-              ((hξ_meas T₀.1) (measurableSet_of_mem_bitCyl₀ (hB _)))
+          have hf_meas : @Measurable _ _ (subSigma V 𝒰 T₀.val) _ (indHigh T₀) :=
+            (@measurable_const ℝ (FullSpace V 𝒰) _ (subSigma V 𝒰 T₀.val) 1).indicator
+              ((hξ_meas T₀.val) (measurableSet_of_mem_bitCyl₀ (hB _)))
           have hf_bdd : ∃ C, ∀ ω, |indHigh T₀ ω| ≤ C := ⟨1, fun ω ↦ by
-            by_cases h : ω ∈ ξ T₀.1 ⁻¹' Bhigh T₀ <;> simp [indHigh, h]⟩
+            by_cases h : ω ∈ ξ T₀.val ⁻¹' Bhigh T₀ <;> simp [indHigh, h]⟩
           have hh_meas : ∀ i ∈ idxSet, @Measurable _ _ (subSigma V 𝒰 (R i)) _ (hFun i) := by
             intro i _
             cases i with
             | inl T =>
-              exact (@measurable_const ℝ (FullSpace V 𝒰) _ (subSigma V 𝒰 T.1) 1).indicator
-                ((hξ_meas T.1) (measurableSet_of_mem_bitCyl₀ (hB _)))
+              exact (@measurable_const ℝ (FullSpace V 𝒰) _ (subSigma V 𝒰 T.val) 1).indicator
+                ((hξ_meas T.val) (measurableSet_of_mem_bitCyl₀ (hB _)))
             | inr T =>
               dsimp only [hFun, R, Sum.elim_inr]
               split_ifs
-              · exact (@measurable_const ℝ (FullSpace V 𝒰) _ (subSigma V 𝒰 T.1) 1).indicator
-                  ((hξ_meas T.1) (measurableSet_of_mem_bitCyl₀ (hB _)))
-              · have hKmeas : Measurable (fun x : StrictSub T.1 → (ℕ → Bool) ↦
-                    (κ T.1 x).real (Bhigh T)) :=
-                  ((κ T.1).measurable_coe (measurableSet_of_mem_bitCyl₀ (hB _))).ennreal_toReal
+              · exact (@measurable_const ℝ (FullSpace V 𝒰) _ (subSigma V 𝒰 T.val) 1).indicator
+                  ((hξ_meas T.val) (measurableSet_of_mem_bitCyl₀ (hB _)))
+              · have hKmeas : Measurable (fun x : StrictSub T.val → (ℕ → Bool) ↦
+                    (κ T.val x).real (Bhigh T)) :=
+                  ((κ T.val).measurable_coe (measurableSet_of_mem_bitCyl₀ (hB _))).ennreal_toReal
                 exact hKmeas.comp
-                  ((hξStrict_ssub T.1).mono (ssubSigma_le_subSigma V 𝒰 h𝒰 T.1) le_rfl)
+                  ((hξStrict_ssub T.val).mono (ssubSigma_le_subSigma V 𝒰 h𝒰 T.val) le_rfl)
           have hh_bdd : ∀ i ∈ idxSet, ∃ C, ∀ ω, |hFun i ω| ≤ C := by
             intro i _
             refine ⟨1, fun ω ↦ ?_⟩
             cases i with
             | inl T =>
-              by_cases h : ω ∈ ξ T.1 ⁻¹' Blow T <;> simp [hFun, indLow, h]
+              by_cases h : ω ∈ ξ T.val ⁻¹' Blow T <;> simp [hFun, indLow, h]
             | inr T =>
               dsimp only [hFun, Sum.elim_inr]
               split_ifs
-              · by_cases h : ω ∈ ξ T.1 ⁻¹' Bhigh T <;> simp [indHigh, h]
+              · by_cases h : ω ∈ ξ T.val ⁻¹' Bhigh T <;> simp [indHigh, h]
               · rw [abs_of_nonneg measureReal_nonneg, measureReal_def]
                 exact ENNReal.toReal_le_of_le_ofReal zero_le_one (by simpa using prob_le_one)
           have hProdEq : ∀ ω, ∏ i ∈ idxSet, hFun i ω =
@@ -627,14 +630,14 @@ private lemma map_tower_eq_towerMeasure (𝒰 : Ultrafilter ℕ) (h𝒰 : (𝒰 
             intro ω
             rw [hProdEq ω, hSdiff, Finset.prod_insert hT₀NotRest]
             ring
-          have hStep := loeb_integral_mul_eq_condExp_mul V 𝒰 h𝒰 T₀.1 idxSet R hnot
+          have hStep := loeb_integral_mul_eq_condExp_mul V 𝒰 h𝒰 T₀.val idxSet R hnot
             hf_meas hf_bdd hh_meas hh_bdd
-          have hBr := hBridge T₀.1 (by have := T₀.2; omega) (by have := T₀.2; omega)
+          have hBr := hBridge T₀.val (by have := T₀.property; omega) (by have := T₀.property; omega)
             (Bhigh T₀) (hB _)
           calc ∫ ω, (∏ T : SubIdx m d, indLow T ω) * (∏ T ∈ insert T₀ J, indHigh T ω) *
                   (∏ T ∈ restHigh, kerHigh T ω) ∂μ
               = ∫ ω, indHigh T₀ ω * ∏ i ∈ idxSet, hFun i ω ∂μ := by simp_rw [hLhsEq]
-            _ = ∫ ω, μ[indHigh T₀ | ssubSigma V 𝒰 T₀.1] ω * ∏ i ∈ idxSet, hFun i ω ∂μ := hStep
+            _ = ∫ ω, μ[indHigh T₀ | ssubSigma V 𝒰 T₀.val] ω * ∏ i ∈ idxSet, hFun i ω ∂μ := hStep
             _ = ∫ ω, kerHigh T₀ ω * ∏ i ∈ idxSet, hFun i ω ∂μ := by
                 refine integral_congr_ae ?_
                 filter_upwards [hBr] with ω hω
@@ -649,33 +652,34 @@ private lemma map_tower_eq_towerMeasure (𝒰 : Ultrafilter ℕ) (h𝒰 : (𝒰 
       have hIndEq : ∀ ω, (ξTower (d + 1) ⁻¹' Set.univ.pi B).indicator (fun _ ↦ (1 : ℝ)) ω =
           (∏ T : SubIdx m d, indLow T ω) * (∏ T : LevelIdx m (d + 1), indHigh T ω) := by
         intro ω
-        by_cases hAll : ∀ T : SubIdx m (d + 1), ξ T.1 ω ∈ B T
+        by_cases hAll : ∀ T : SubIdx m (d + 1), ξ T.val ω ∈ B T
         · have hL : ω ∈ ξTower (d + 1) ⁻¹' Set.univ.pi B := fun T _ ↦ hAll T
           rw [Set.indicator_of_mem hL]
           have h1 : ∏ T : SubIdx m d, indLow T ω = 1 :=
             Finset.prod_eq_one fun T _ ↦ by
-              have hMem : ω ∈ ξ T.1 ⁻¹' Blow T := hAll ⟨T.1, T.2.1, T.2.2.trans (Nat.le_succ d)⟩
+              have hMem : ω ∈ ξ T.val ⁻¹' Blow T :=
+                  hAll ⟨T.val, T.property.1, T.property.2.trans (Nat.le_succ d)⟩
               exact Set.indicator_of_mem hMem _
           have h2 : ∏ T : LevelIdx m (d + 1), indHigh T ω = 1 :=
             Finset.prod_eq_one fun T _ ↦ by
-              have hMem : ω ∈ ξ T.1 ⁻¹' Bhigh T :=
-                hAll ⟨T.1, by have := T.2; omega, le_of_eq T.2⟩
+              have hMem : ω ∈ ξ T.val ⁻¹' Bhigh T :=
+                hAll ⟨T.val, by have := T.property; omega, le_of_eq T.property⟩
               exact Set.indicator_of_mem hMem _
           rw [h1, h2, mul_one]
         · have hL : ω ∉ ξTower (d + 1) ⁻¹' Set.univ.pi B := fun h ↦ hAll fun T ↦ h T trivial
           rw [Set.indicator_of_notMem hL]
           push Not at hAll
           rcases hAll with ⟨T, hT⟩
-          by_cases hTd : T.1.card ≤ d
-          · have hNot : ω ∉ ξ T.1 ⁻¹' Blow ⟨T.1, T.2.1, hTd⟩ := hT
+          by_cases hTd : T.val.card ≤ d
+          · have hNot : ω ∉ ξ T.val ⁻¹' Blow ⟨T.val, T.property.1, hTd⟩ := hT
             have h1 : ∏ S : SubIdx m d, indLow S ω = 0 :=
-              Finset.prod_eq_zero (Finset.mem_univ (⟨T.1, T.2.1, hTd⟩ : SubIdx m d))
+              Finset.prod_eq_zero (Finset.mem_univ (⟨T.val, T.property.1, hTd⟩ : SubIdx m d))
                 (Set.indicator_of_notMem hNot _)
             rw [h1, zero_mul]
-          · have hTeq : T.1.card = d + 1 := by have := T.2.2; omega
-            have hNot : ω ∉ ξ T.1 ⁻¹' Bhigh ⟨T.1, hTeq⟩ := hT
+          · have hTeq : T.val.card = d + 1 := by have := T.property.2; omega
+            have hNot : ω ∉ ξ T.val ⁻¹' Bhigh ⟨T.val, hTeq⟩ := hT
             have h2 : ∏ S : LevelIdx m (d + 1), indHigh S ω = 0 :=
-              Finset.prod_eq_zero (Finset.mem_univ (⟨T.1, hTeq⟩ : LevelIdx m (d + 1)))
+              Finset.prod_eq_zero (Finset.mem_univ (⟨T.val, hTeq⟩ : LevelIdx m (d + 1)))
                 (Set.indicator_of_notMem hNot _)
             rw [h2, mul_zero]
       have hLHS : (μ.map (ξTower (d + 1))).real (Set.univ.pi B) =
@@ -685,33 +689,34 @@ private lemma map_tower_eq_towerMeasure (𝒰 : Ultrafilter ℕ) (h𝒰 : (𝒰 
         congr 1; ext ω; exact hIndEq ω
       let F : (SubIdx m d → (ℕ → Bool)) → ℝ := fun z ↦
         (Set.univ.pi Blow).indicator (fun _ ↦ (1 : ℝ)) z *
-          ∏ T : LevelIdx m (d + 1), (κ T.1 (restrictStrictSub T.1 T.2 z)).real (Bhigh T)
+          ∏ T : LevelIdx m (d + 1), (κ T.val (restrictStrictSub T.val T.property z)).real (Bhigh T)
       have hF_meas : Measurable F := by
         have h1 : Measurable ((Set.univ.pi Blow).indicator (fun _ ↦ (1 : ℝ))) :=
           measurable_const.indicator
             (MeasurableSet.univ_pi fun T ↦ measurableSet_of_mem_bitCyl₀ (hB _))
         have h2 : Measurable (fun z : SubIdx m d → (ℕ → Bool) ↦
-            ∏ T : LevelIdx m (d + 1), (κ T.1 (restrictStrictSub T.1 T.2 z)).real (Bhigh T)) :=
+            ∏ T : LevelIdx m (d +
+                1), (κ T.val (restrictStrictSub T.val T.property z)).real (Bhigh T)) :=
           Finset.measurable_prod Finset.univ fun T _ ↦
-            (((κ T.1).measurable_coe (measurableSet_of_mem_bitCyl₀ (hB _))).comp
-              (measurable_restrictStrictSub T.1 T.2)).ennreal_toReal
+            (((κ T.val).measurable_coe (measurableSet_of_mem_bitCyl₀ (hB _))).comp
+              (measurable_restrictStrictSub T.val T.property)).ennreal_toReal
         exact h1.mul h2
       have hF_comp : ∀ ω, F (ξTower d ω) =
           (∏ T : SubIdx m d, indLow T ω) * (∏ T : LevelIdx m (d + 1), kerHigh T ω) := by
         intro ω
         dsimp only [F, kerHigh]
         congr 1
-        by_cases hAll : ∀ T : SubIdx m d, ξ T.1 ω ∈ Blow T
+        by_cases hAll : ∀ T : SubIdx m d, ξ T.val ω ∈ Blow T
         · have hMemZ : ξTower d ω ∈ Set.univ.pi Blow := fun T _ ↦ hAll T
           rw [Set.indicator_of_mem hMemZ]
           refine (Finset.prod_eq_one fun T _ ↦ ?_).symm
-          have hMem : ω ∈ ξ T.1 ⁻¹' Blow T := hAll T
+          have hMem : ω ∈ ξ T.val ⁻¹' Blow T := hAll T
           exact Set.indicator_of_mem hMem _
         · have hNotZ : ξTower d ω ∉ Set.univ.pi Blow := fun h ↦ hAll fun T ↦ h T trivial
           rw [Set.indicator_of_notMem hNotZ]
           push Not at hAll
           rcases hAll with ⟨T, hT⟩
-          have hNot : ω ∉ ξ T.1 ⁻¹' Blow T := hT
+          have hNot : ω ∉ ξ T.val ⁻¹' Blow T := hT
           exact (Finset.prod_eq_zero (Finset.mem_univ T) (Set.indicator_of_notMem hNot _)).symm
       have hSliceEq : ∀ z : SubIdx m d → (ℕ → Bool),
           F z = (levelKernel m d κ z
@@ -724,12 +729,12 @@ private lemma map_tower_eq_towerMeasure (𝒰 : Ultrafilter ℕ) (h𝒰 : (𝒰 
             simp only [Set.mem_ofPred_eq, Set.mem_univ_pi, splitTowerEquiv_symm_apply]
             constructor
             · intro h T
-              have hnot : ¬ T.1.card ≤ d := by have := T.2; omega
-              simpa [hnot, Bhigh] using h ⟨T.1, by have := T.2; omega, le_of_eq T.2⟩
+              have hnot : ¬ T.val.card ≤ d := by have := T.property; omega
+              simpa [hnot, Bhigh] using h ⟨T.val, by have := T.property; omega, le_of_eq T.property⟩
             · intro h T
-              by_cases hTd : T.1.card ≤ d
-              · simpa [hTd] using hz ⟨T.1, T.2.1, hTd⟩ trivial
-              · simpa [hTd] using h ⟨T.1, by have := T.2.2; omega⟩
+              by_cases hTd : T.val.card ≤ d
+              · simpa [hTd] using hz ⟨T.val, T.property.1, hTd⟩ trivial
+              · simpa [hTd] using h ⟨T.val, by have := T.property.2; omega⟩
           rw [hSet, levelKernel_apply, Measure.pi_pi, ENNReal.toReal_prod]
           simp [F, hz, measureReal_def]
         · have hSet : {w | (splitTowerEquiv m d).symm (z, w) ∈ Set.univ.pi B} = ∅ := by
@@ -739,7 +744,7 @@ private lemma map_tower_eq_towerMeasure (𝒰 : Ultrafilter ℕ) (h𝒰 : (𝒰 
             intro h
             apply hz
             intro T _
-            simpa [T.2.2] using h ⟨T.1, T.2.1, T.2.2.trans (Nat.le_succ d)⟩
+            simpa [T.property.2] using h ⟨T.val, T.property.1, T.property.2.trans (Nat.le_succ d)⟩
           rw [hSet, measure_empty, ENNReal.toReal_zero]
           simp [F, hz]
       have hRealEq : (μ.map (ξTower (d + 1))).real (Set.univ.pi B) =
@@ -774,28 +779,22 @@ end DownwardTower
 
 section Removal
 
-/-- Contradiction core for `partite_hypergraph_removal` when `2 ≤ k`: a sequence of counterexamples
-with vanishing simplex density and no small hitting set contradicts `borel_kernel_removal`. -/
-private lemma partite_hypergraph_removal_contra {m k : ℕ} (hk2 : 2 ≤ k) (hkm : k ≤ m)
+/-- Contradiction core for `partite_hypergraph_removal_of_family` when `2 ≤ k`: a sequence of
+counterexamples with vanishing `K`-copy density and no small hitting set contradicts
+`borel_kernel_removal`. -/
+private lemma partite_hypergraph_removal_contra {m k : ℕ} (hk2 : 2 ≤ k)
+    (K : Finset (Finset (Fin m))) (hK_card : ∀ e ∈ K, e.card = k) (hKne : K.Nonempty)
     {ε : ℝ} (hε : 0 < ε)
     (V : ℕ → Fin m → Type) [∀ n t, Fintype (V n t)] [∀ n t, Nonempty (V n t)]
     (H : ∀ n (e : Finset (Fin m)), Set (Coord V e n))
     (hDens : ∀ n,
-      ({x : ∀ t, V n t | ∀ e ∈ (Finset.univ : Finset (Fin m)).powersetCard k,
-          (fun t : e ↦ x t.1) ∈ H n e}.ncard : ℝ) ≤
+      ({x : ∀ t, V n t | ∀ e ∈ K, (fun t : e ↦ x t.val) ∈ H n e}.ncard : ℝ) ≤
         (1 / ((n : ℝ) + 1)) * (Fintype.card (∀ t, V n t) : ℝ))
     (hNoDel : ∀ n (D : ∀ e : Finset (Fin m), Set (Coord V e n)),
-      (∀ e ∈ (Finset.univ : Finset (Fin m)).powersetCard k,
-        ((D e).ncard : ℝ) ≤ ε * (Fintype.card (Coord V e n) : ℝ)) →
-      ∃ x : ∀ t, V n t, ∀ e ∈ (Finset.univ : Finset (Fin m)).powersetCard k,
-        (fun t : e ↦ x t.1) ∈ H n e \ D e) :
+      (∀ e ∈ K, ((D e).ncard : ℝ) ≤ ε * (Fintype.card (Coord V e n) : ℝ)) →
+      ∃ x : ∀ t, V n t, ∀ e ∈ K, (fun t : e ↦ x t.val) ∈ H n e \ D e) :
     False := by
   classical
-  let K : Finset (Finset (Fin m)) := (Finset.univ : Finset (Fin m)).powersetCard k
-  have hKne : K.Nonempty := by
-    obtain ⟨e, he, hcard⟩ := Finset.exists_subset_card_eq (s := (Finset.univ : Finset (Fin m)))
-      (by simpa using hkm)
-    exact ⟨e, Finset.mem_powersetCard.mpr ⟨he, hcard⟩⟩
   let d₀ : ℕ := k - 1
   have hd₀ : d₀ + 1 = k := by omega
   let 𝒰 : Ultrafilter ℕ := Ultrafilter.of Filter.atTop
@@ -819,14 +818,14 @@ private lemma partite_hypergraph_removal_contra {m k : ℕ} (hk2 : 2 ≤ k) (hkm
     have hFinLe : ∀ n, finProb V Finset.univ n (A_all n) ≤ 1 / ((n : ℝ) + 1) := by
       intro n
       let eqU : (∀ t, V n t) ≃ Coord V Finset.univ n :=
-        { toFun := fun x t ↦ x t.1
+        { toFun := fun x t ↦ x t.val
           invFun := fun x t ↦ x ⟨t, Finset.mem_univ t⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
       have hCardEq : Fintype.card (Coord V Finset.univ n) = Fintype.card (∀ t, V n t) :=
         (Fintype.card_congr eqU).symm
       have hSetEq : A_all n = eqU '' {x : ∀ t, V n t |
-          ∀ e ∈ K, (fun t : e ↦ x t.1) ∈ H n e} := by
+          ∀ e ∈ K, (fun t : e ↦ x t.val) ∈ H n e} := by
         ext z
         simp only [A_all, Set.mem_iInter, Set.mem_preimage, Set.mem_image, Set.mem_ofPred_eq]
         constructor
@@ -835,7 +834,7 @@ private lemma partite_hypergraph_removal_contra {m k : ℕ} (hk2 : 2 ≤ k) (hkm
         · rintro ⟨x, hx, rfl⟩ e he
           exact hx e he
       have hNcard : (A_all n).ncard =
-          ({x : ∀ t, V n t | ∀ e ∈ K, (fun t : e ↦ x t.1) ∈ H n e}).ncard := by
+          ({x : ∀ t, V n t | ∀ e ∈ K, (fun t : e ↦ x t.val) ∈ H n e}).ncard := by
         rw [hSetEq, Set.ncard_image_of_injective _ eqU.injective]
       rw [finProb_eq_div, hCardEq, hNcard]
       have hPos : (0 : ℝ) < (Fintype.card (∀ t, V n t) : ℝ) :=
@@ -919,7 +918,7 @@ private lemma partite_hypergraph_removal_contra {m k : ℕ} (hk2 : 2 ≤ k) (hkm
           · exact hJK hJ
           · exact (Finset.mem_sdiff.mp hR).1
         have hEq : e₀ = e := Finset.eq_of_subset_of_card_le hSub
-          (by rw [(Finset.mem_powersetCard.mp heK).2, (Finset.mem_powersetCard.mp he₀K).2])
+          (by rw [hK_card e heK, hK_card e₀ he₀K])
         subst hEq
         rcases Finset.mem_union.mp he with hJ | hR
         · exact he₀ hJ
@@ -1023,21 +1022,21 @@ private lemma partite_hypergraph_removal_contra {m k : ℕ} (hk2 : 2 ≤ k) (hkm
     exact ne_of_gt hPos
   -- Step 4: Build a downward Cantor tower seeded with generators of every `B_set e` (`e ∈ K`).
   have hB_gen : ∀ e : {e // e ∈ K},
-      ∃ A : StrictSub e.1 → ℕ → Set (FullSpace V 𝒰),
-        (∀ T n, MeasurableSet[subSigma V 𝒰 T.1] (A T n)) ∧
-        MeasurableSet[MeasurableSpace.generateFrom (⋃ T, Set.range (A T))] (B_set e.1) := by
+      ∃ A : StrictSub e.val → ℕ → Set (FullSpace V 𝒰),
+        (∀ T n, MeasurableSet[subSigma V 𝒰 T.val] (A T n)) ∧
+        MeasurableSet[MeasurableSpace.generateFrom (⋃ T, Set.range (A T))] (B_set e.val) := by
     intro e
-    have hM : MeasurableSet[⨆ T : StrictSub e.1, subSigma V 𝒰 T.1] (B_set e.1) := by
-      rw [← ssubSigma_eq_iSup_strictSub V 𝒰 e.1]
-      exact hB_ssub e.1
+    have hM : MeasurableSet[⨆ T : StrictSub e.val, subSigma V 𝒰 T.val] (B_set e.val) := by
+      rw [← ssubSigma_eq_iSup_strictSub V 𝒰 e.val]
+      exact hB_ssub e.val
     exact exists_countable_generators_of_measurableSet_iSup
-      (fun T : StrictSub e.1 ↦ subSigma V 𝒰 T.1) hM
+      (fun T : StrictSub e.val ↦ subSigma V 𝒰 T.val) hM
   choose A_B hAB_meas hAB_gen using hB_gen
   have hKtype_ne : Nonempty {e // e ∈ K} := ⟨⟨hKne.choose, hKne.choose_spec⟩⟩
   obtain ⟨enumK, henumK⟩ := exists_surjective_nat {e // e ∈ K}
   let seed : Finset (Fin m) → ℕ → Set (FullSpace V 𝒰) := fun S idx ↦
     let e := enumK (Nat.unpair idx).1
-    if h : 1 ≤ S.card ∧ S ⊂ e.1 then A_B e ⟨S, h⟩ (Nat.unpair idx).2 else ∅
+    if h : 1 ≤ S.card ∧ S ⊂ e.val then A_B e ⟨S, h⟩ (Nat.unpair idx).2 else ∅
   have hseed : ∀ S idx, MeasurableSet[subSigma V 𝒰 S] (seed S idx) := by
     intro S idx
     dsimp only [seed]
@@ -1046,13 +1045,13 @@ private lemma partite_hypergraph_removal_contra {m k : ℕ} (hk2 : 2 ≤ k) (hkm
     · exact @MeasurableSet.empty _ (subSigma V 𝒰 S)
   obtain ⟨ξ, hξ_meas, hξ_seed, hξ_cond⟩ :=
     exists_downward_cantor_tower V 𝒰 h𝒰 d₀ seed hseed
-  let ξTower : FullSpace V 𝒰 → (SubIdx m d₀ → (ℕ → Bool)) := fun ω T ↦ ξ T.1 ω
+  let ξTower : FullSpace V 𝒰 → (SubIdx m d₀ → (ℕ → Bool)) := fun ω T ↦ ξ T.val ω
   let κ : ∀ T : Finset (Fin m), Kernel (StrictSub T → (ℕ → Bool)) (ℕ → Bool) :=
-    fun T ↦ ProbabilityTheory.condDistrib (ξ T) (fun ω (S : StrictSub T) ↦ ξ S.1 ω) μ
+    fun T ↦ ProbabilityTheory.condDistrib (ξ T) (fun ω (S : StrictSub T) ↦ ξ S.val ω) μ
   have hMapLaw : μ.map ξTower = towerMeasure m κ d₀ :=
     map_tower_eq_towerMeasure V 𝒰 h𝒰 d₀ ξ hξ_meas hξ_cond d₀ le_rfl
   have hξTower_full : Measurable ξTower :=
-    Measurable.of_eval fun T ↦ (hξ_meas T.1).mono (subSigma_le_full V 𝒰 h𝒰 T.1) le_rfl
+    Measurable.of_eval fun T ↦ (hξ_meas T.val).mono (subSigma_le_full V 𝒰 h𝒰 T.val) le_rfl
   -- Step 5: Factor `B_set e` through `projSub e ∘ ξTower` and invoke `borel_kernel_removal`.
   have hFactorB : ∀ e (he : e ∈ K),
       ∃ Btilde : Set (SubIdxOf m d₀ e → (ℕ → Bool)),
@@ -1064,16 +1063,16 @@ private lemma partite_hypergraph_removal_contra {m k : ℕ} (hk2 : 2 ≤ k) (hkm
       refine MeasurableSpace.generateFrom_le ?_
       rintro _ hs
       rcases Set.mem_iUnion.mp hs with ⟨T, r, rfl⟩
-      have hSeedEq : seed T.1 (Nat.pair a r) = A_B ⟨e, he⟩ T r := by
+      have hSeedEq : seed T.val (Nat.pair a r) = A_B ⟨e, he⟩ T r := by
         dsimp only [seed]
-        rw [Nat.unpair_pair, ha, dite_eq_left T.2]
+        rw [Nat.unpair_pair, ha, dite_eq_left T.property]
       rw [← hSeedEq]
-      rcases hξ_seed T.1 (Nat.pair a r) with ⟨U, hUm, hUeq⟩
-      have hTcard : T.1.card ≤ d₀ := by
-        have hlt := Finset.card_lt_card T.2.2
-        have heCard := (Finset.mem_powersetCard.mp he).2
+      rcases hξ_seed T.val (Nat.pair a r) with ⟨U, hUm, hUeq⟩
+      have hTcard : T.val.card ≤ d₀ := by
+        have hlt := Finset.card_lt_card T.property.2
+        have heCard := hK_card e he
         omega
-      let Tsub : SubIdxOf m d₀ e := ⟨T.1, T.2.1, hTcard, T.2.2.subset⟩
+      let Tsub : SubIdxOf m d₀ e := ⟨T.val, T.property.1, hTcard, T.property.2.subset⟩
       refine ⟨(fun z : SubIdxOf m d₀ e → (ℕ → Bool) ↦ z Tsub) ⁻¹' U,
         measurable_pi_apply Tsub hUm, ?_⟩
       exact hUeq
@@ -1101,7 +1100,7 @@ private lemma partite_hypergraph_removal_contra {m k : ℕ} (hk2 : 2 ≤ k) (hkm
     intro e he
     have hProjMeas : @Measurable _ _ (subSigma V 𝒰 e) _ (ProbabilityTheory.projSub e ∘ ξTower) :=
       @Measurable.of_eval _ _ _ (subSigma V 𝒰 e) _ _ fun T ↦
-        (hξ_meas T.1).mono (subSigma_mono V 𝒰 h𝒰 T.2.2.2) le_rfl
+        (hξ_meas T.val).mono (subSigma_mono V 𝒰 h𝒰 T.property.2.2) le_rfl
     exact ((hE_sub e).diff (ssubSigma_le_subSigma V 𝒰 h𝒰 e _ (hB_ssub e))).union
       (hProjMeas (hNtilde_meas e he))
   have hN_zero : ∀ e (he : e ∈ K), μ (N e he) = 0 := by
@@ -1272,12 +1271,171 @@ private lemma partite_hypergraph_removal_contra {m k : ℕ} (hk2 : 2 ≤ k) (hkm
       Nat.cast_pos.mpr Fintype.card_pos
     exact ((div_le_iff₀ hPos).mp hLt.le)
   obtain ⟨x, hx⟩ := hNoDel n₀ (D_seq n₀) hCardBound
-  let z : Coord V Finset.univ n₀ := fun t ↦ x t.1
+  let z : Coord V Finset.univ n₀ := fun t ↦ x t.val
   have hz : z ∈ ⋂ (e : Finset (Fin m)) (he : e ∈ K),
       projCoord V (Finset.subset_univ e) n₀ ⁻¹' (H n₀ e \ D_seq n₀ e) :=
     Set.mem_iInter₂.mpr fun e he ↦ hx e he
   rw [hn₀_empty] at hz
   exact hz
+
+/-- **Partite `k`-uniform hypergraph removal lemma for an arbitrary `k`-uniform family**: if an
+`m`-partite `k`-uniform hypergraph on finite nonempty parts `V : Fin m → Type` has at most
+`δ ∏ |V_t|` partite copies of a nonempty `k`-uniform family `K`, then deleting at most
+`ε ∏_{t ∈ e} |V_t|` edges from each part `e ∈ K` destroys all partite copies of `K`. -/
+theorem partite_hypergraph_removal_of_family {m k : ℕ} (hk1 : 1 ≤ k)
+    (K : Finset (Finset (Fin m))) (hK_card : ∀ e ∈ K, e.card = k) (hKne : K.Nonempty)
+    {ε : ℝ} (hε : 0 < ε) :
+    ∃ δ : ℝ, 0 < δ ∧
+      ∀ (V : Fin m → Type) [∀ t, Fintype (V t)] [∀ t, Nonempty (V t)]
+        (H : ∀ e : Finset (Fin m), Set (∀ t : e, V t)),
+        ({x : ∀ t, V t | ∀ e ∈ K, (fun t : e ↦ x t.val) ∈ H e}.ncard : ℝ) ≤
+          δ * (Fintype.card (∀ t, V t) : ℝ) →
+        ∃ D : ∀ e : Finset (Fin m), Set (∀ t : e, V t),
+          (∀ e ∈ K, ((D e).ncard : ℝ) ≤ ε * (Fintype.card (∀ t : e, V t) : ℝ)) ∧
+          ∀ x : ∀ t, V t, ∃ e ∈ K, (fun t : e ↦ x t.val) ∉ H e \ D e := by
+  classical
+  by_cases hk2 : 2 ≤ k
+  · by_contra hNo
+    push Not at hNo
+    have hStep : ∀ n : ℕ,
+        ∃ (V : Fin m → Type) (_ : ∀ t, Fintype (V t)),
+          (∀ t, Nonempty (V t)) ∧
+          ∃ (H : ∀ e : Finset (Fin m), Set (∀ t : e, V t)),
+            ({x : ∀ t, V t | ∀ e ∈ K, (fun t : e ↦ x t.val) ∈ H e}.ncard : ℝ) ≤
+              (1 / ((n : ℝ) + 1)) * (Fintype.card (∀ t, V t) : ℝ) ∧
+            ∀ D : ∀ e : Finset (Fin m), Set (∀ t : e, V t),
+              (∀ e ∈ K, ((D e).ncard : ℝ) ≤ ε * (Fintype.card (∀ t : e, V t) : ℝ)) →
+              ∃ x : ∀ t, V t, ∀ e ∈ K, (fun t : e ↦ x t.val) ∈ H e \ D e := fun n ↦
+      hNo (1 / ((n : ℝ) + 1))
+        (div_pos one_pos (add_pos_of_nonneg_of_pos (Nat.cast_nonneg n) one_pos))
+    choose V hFin hNe H hDens hNoDel using hStep
+    exact @partite_hypergraph_removal_contra m k hk2 K hK_card hKne ε hε V hFin hNe H hDens hNoDel
+  · have hkEq : k = 1 := by omega
+    subst hkEq
+    let ε₁ : ℝ := min ε 1
+    have hε₁_pos : 0 < ε₁ := lt_min hε zero_lt_one
+    refine ⟨ε₁ ^ m, pow_pos hε₁_pos m, fun V _ _ H hSimp ↦ ?_⟩
+    by_cases hEx : ∃ e₀ ∈ K,
+        ((H e₀).ncard : ℝ) ≤ ε * (Fintype.card (∀ u : e₀, V u.val) : ℝ)
+    · rcases hEx with ⟨e₀, he₀K, he₀⟩
+      refine ⟨fun e ↦ if e = e₀ then H e else ∅, fun e _ ↦ ?_, fun x ↦ ?_⟩
+      · dsimp only
+        split_ifs with h
+        · subst h; exact he₀
+        · simp only [Set.ncard_empty, Nat.cast_zero]
+          exact mul_nonneg hε.le (Nat.cast_nonneg _)
+      · exact ⟨e₀, he₀K, by simp⟩
+    · exfalso
+      push Not at hEx
+      let S : ∀ t : Fin m, Set (V t) := fun t ↦
+        if ({t} : Finset (Fin m)) ∈ K then
+          {v | (fun u : ({t} : Finset (Fin m)) ↦
+            (Finset.mem_singleton.mp u.property).symm ▸ v) ∈ H {t}}
+        else
+          Set.univ
+      have hCardS_mem : ∀ t : Fin m, ({t} : Finset (Fin m)) ∈ K →
+          (S t).ncard = (H {t}).ncard := by
+        intro t ht
+        let eT : V t ≃ (∀ u : ({t} : Finset (Fin m)), V u.val) :=
+          { toFun := fun v u ↦ (Finset.mem_singleton.mp u.property).symm ▸ v
+            invFun := fun f ↦ f ⟨t, Finset.mem_singleton_self t⟩
+            left_inv := fun _ ↦ rfl
+            right_inv := fun f ↦ by
+              funext ⟨u, hu⟩
+              have hEq : u = t := Finset.mem_singleton.mp hu
+              subst hEq; rfl }
+        have hIm : H {t} = eT '' S t := by
+          ext f
+          simp only [Set.mem_image, S, ht, ↓reduceIte, Set.mem_ofPred_eq]
+          constructor
+          · intro hf
+            refine ⟨eT.symm f, ?_, eT.apply_symm_apply f⟩
+            change eT (eT.symm f) ∈ H {t}
+            rwa [eT.apply_symm_apply f]
+          · rintro ⟨v, hv, rfl⟩
+            exact hv
+        rw [hIm, Set.ncard_image_of_injective _ eT.injective]
+      have hCardV : ∀ t : Fin m,
+          Fintype.card (∀ u : ({t} : Finset (Fin m)), V u.val) = Fintype.card (V t) := by
+        intro t
+        refine Fintype.card_congr
+          { toFun := fun f ↦ f ⟨t, Finset.mem_singleton_self t⟩
+            invFun := fun v u ↦ (Finset.mem_singleton.mp u.property).symm ▸ v
+            left_inv := fun f ↦ by
+              funext ⟨u, hu⟩
+              have hEq : u = t := Finset.mem_singleton.mp hu
+              subst hEq; rfl
+            right_inv := fun _ ↦ rfl }
+      have hPiEq : {x : ∀ t, V t | ∀ e ∈ K, (fun t : e ↦ x t.val) ∈ H e} = Set.univ.pi S := by
+        ext x
+        simp only [Set.mem_ofPred_eq, Set.mem_univ_pi]
+        constructor
+        · intro hx t
+          dsimp only [S]
+          split_ifs with ht
+          · simp only [Set.mem_ofPred_eq]
+            convert hx {t} ht using 1
+            funext ⟨u, hu⟩
+            have hEq : u = t := Finset.mem_singleton.mp hu
+            subst hEq; rfl
+          · trivial
+        · intro hx e he
+          obtain ⟨t, rfl⟩ := Finset.card_eq_one.mp (hK_card e he)
+          have h1 := hx t
+          simp only [S, he, ↓reduceIte, Set.mem_ofPred_eq] at h1
+          convert h1 using 1
+          funext ⟨u, hu⟩
+          have hEq : u = t := Finset.mem_singleton.mp hu
+          subst hEq; rfl
+      have hNcardPi : (Set.univ.pi S).ncard = ∏ t : Fin m, (S t).ncard := by
+        have hFin : (Set.toFinite (Set.univ.pi S)).toFinset =
+            Fintype.piFinset (fun t ↦ (Set.toFinite (S t)).toFinset) := by
+          ext x
+          simp only [Fintype.mem_piFinset, Set.Finite.mem_toFinset, Set.mem_univ_pi]
+        rw [Set.ncard_eq_toFinset_card (Set.univ.pi S) (Set.toFinite _), hFin,
+          Fintype.card_piFinset]
+        exact Finset.prod_congr rfl fun t _ ↦
+          (Set.ncard_eq_toFinset_card (S t) (Set.toFinite _)).symm
+      have hS_ge : ∀ t : Fin m, ε₁ * (Fintype.card (V t) : ℝ) ≤ ((S t).ncard : ℝ) := by
+        intro t
+        by_cases ht : ({t} : Finset (Fin m)) ∈ K
+        · rw [hCardS_mem t ht, ← hCardV t]
+          exact le_trans (mul_le_mul_of_nonneg_right (min_le_left _ _) (Nat.cast_nonneg _))
+            (hEx {t} ht).le
+        · simp only [S, ht, ↓reduceIte, Set.ncard_univ, Nat.card_eq_fintype_card]
+          exact mul_le_of_le_one_left (Nat.cast_nonneg _) (min_le_right _ _)
+      obtain ⟨e₀, he₀K⟩ := hKne
+      obtain ⟨t₀, rfl⟩ := Finset.card_eq_one.mp (hK_card e₀ he₀K)
+      have ht₀_lt : ε₁ * (Fintype.card (V t₀) : ℝ) < ((S t₀).ncard : ℝ) := by
+        rw [hCardS_mem t₀ he₀K, ← hCardV t₀]
+        exact lt_of_le_of_lt
+          (mul_le_mul_of_nonneg_right (min_le_left _ _) (Nat.cast_nonneg _)) (hEx {t₀} he₀K)
+      have hProdLt : ε₁ ^ m * (Fintype.card (∀ t, V t) : ℝ) <
+          ({x : ∀ t, V t | ∀ e ∈ K, (fun t : e ↦ x t.val) ∈ H e}.ncard : ℝ) := by
+        rw [hPiEq, hNcardPi, Fintype.card_pi, Nat.cast_prod, Nat.cast_prod]
+        have hPow : ε₁ ^ m = ∏ _t : Fin m, ε₁ := by simp
+        rw [hPow, ← Finset.prod_mul_distrib]
+        rw [← Finset.mul_prod_erase Finset.univ (fun t : Fin m ↦ ε₁ * (Fintype.card (V t) : ℝ))
+          (Finset.mem_univ t₀),
+          ← Finset.mul_prod_erase Finset.univ (fun t : Fin m ↦ ((S t).ncard : ℝ))
+          (Finset.mem_univ t₀)]
+        have hRest_le : ∏ t ∈ Finset.univ.erase t₀, (ε₁ * (Fintype.card (V t) : ℝ)) ≤
+            ∏ t ∈ Finset.univ.erase t₀, ((S t).ncard : ℝ) :=
+          Finset.prod_le_prod₀
+            (fun t _ ↦ mul_nonneg hε₁_pos.le (Nat.cast_nonneg _))
+            (fun t _ ↦ hS_ge t)
+        have hRest_pos : 0 < ∏ t ∈ Finset.univ.erase t₀, (ε₁ * (Fintype.card (V t) : ℝ)) :=
+          Finset.prod_pos fun t _ ↦ mul_pos hε₁_pos (Nat.cast_pos.mpr Fintype.card_pos)
+        have hHead_pos : 0 < ((S t₀).ncard : ℝ) :=
+          (mul_pos hε₁_pos (Nat.cast_pos.mpr Fintype.card_pos)).trans ht₀_lt
+        calc (ε₁ * (Fintype.card (V t₀) : ℝ)) *
+              ∏ t ∈ Finset.univ.erase t₀, (ε₁ * (Fintype.card (V t) : ℝ))
+            < ((S t₀).ncard : ℝ) *
+              ∏ t ∈ Finset.univ.erase t₀, (ε₁ * (Fintype.card (V t) : ℝ)) :=
+                mul_lt_mul_of_pos_right ht₀_lt hRest_pos
+          _ ≤ ((S t₀).ncard : ℝ) * ∏ t ∈ Finset.univ.erase t₀, ((S t).ncard : ℝ) :=
+                mul_le_mul_of_nonneg_left hRest_le hHead_pos.le
+      exact not_lt_of_ge hSimp hProdLt
 
 /-- **Partite `k`-uniform hypergraph simplex removal lemma**: if an `m`-partite `k`-uniform
 hypergraph has at most `δ ∏ |V_t|` complete `k`-simplices, then deleting at most `ε ∏_{t ∈ e} |V_t|`
@@ -1288,141 +1446,21 @@ theorem partite_hypergraph_removal {m k : ℕ} (hk1 : 1 ≤ k) (hkm : k ≤ m)
       ∀ (V : Fin m → Type) [∀ t, Fintype (V t)] [∀ t, Nonempty (V t)]
         (H : ∀ e : Finset (Fin m), Set (∀ t : e, V t)),
         ({x : ∀ t, V t | ∀ e ∈ (Finset.univ : Finset (Fin m)).powersetCard k,
-            (fun t : e ↦ x t.1) ∈ H e}.ncard : ℝ) ≤
+            (fun t : e ↦ x t.val) ∈ H e}.ncard : ℝ) ≤
           δ * (Fintype.card (∀ t, V t) : ℝ) →
         ∃ D : ∀ e : Finset (Fin m), Set (∀ t : e, V t),
           (∀ e ∈ (Finset.univ : Finset (Fin m)).powersetCard k,
             ((D e).ncard : ℝ) ≤ ε * (Fintype.card (∀ t : e, V t) : ℝ)) ∧
           ∀ x : ∀ t, V t, ∃ e ∈ (Finset.univ : Finset (Fin m)).powersetCard k,
-            (fun t : e ↦ x t.1) ∉ H e \ D e := by
-  classical
-  by_cases hk2 : 2 ≤ k
-  · by_contra hNo
-    push Not at hNo
-    have hStep : ∀ n : ℕ,
-        ∃ (V : Fin m → Type) (_ : ∀ t, Fintype (V t)),
-          (∀ t, Nonempty (V t)) ∧
-          ∃ (H : ∀ e : Finset (Fin m), Set (∀ t : e, V t)),
-            ({x : ∀ t, V t | ∀ e ∈ (Finset.univ : Finset (Fin m)).powersetCard k,
-                (fun t : e ↦ x t.1) ∈ H e}.ncard : ℝ) ≤
-              (1 / ((n : ℝ) + 1)) * (Fintype.card (∀ t, V t) : ℝ) ∧
-            ∀ D : ∀ e : Finset (Fin m), Set (∀ t : e, V t),
-              (∀ e ∈ (Finset.univ : Finset (Fin m)).powersetCard k,
-                ((D e).ncard : ℝ) ≤ ε * (Fintype.card (∀ t : e, V t) : ℝ)) →
-              ∃ x : ∀ t, V t, ∀ e ∈ (Finset.univ : Finset (Fin m)).powersetCard k,
-                (fun t : e ↦ x t.1) ∈ H e \ D e := fun n ↦
-      hNo (1 / ((n : ℝ) + 1))
-        (div_pos one_pos (add_pos_of_nonneg_of_pos (Nat.cast_nonneg n) one_pos))
-    choose V hFin hNe H hDens hNoDel using hStep
-    exact @partite_hypergraph_removal_contra m k hk2 hkm ε hε V hFin hNe H hDens hNoDel
-  · have hkEq : k = 1 := by omega
-    subst hkEq
-    refine ⟨ε ^ m, pow_pos hε m, fun V _ _ H hSimp ↦ ?_⟩
-    by_cases hEx : ∃ t₀ : Fin m,
-        ((H {t₀}).ncard : ℝ) ≤ ε * (Fintype.card (∀ u : ({t₀} : Finset (Fin m)), V u.1) : ℝ)
-    · rcases hEx with ⟨t₀, ht₀⟩
-      refine ⟨fun e ↦ if h : e = {t₀} then h ▸ H {t₀} else ∅, fun e _ ↦ ?_, fun x ↦ ?_⟩
-      · dsimp only
-        split_ifs with h
-        · subst h; exact ht₀
-        · simp only [Set.ncard_empty, Nat.cast_zero]
-          exact mul_nonneg hε.le (Nat.cast_nonneg _)
-      · refine ⟨{t₀}, Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, Finset.card_singleton t₀⟩,
-          ?_⟩
-        simp
-    · exfalso
-      push Not at hEx
-      let S : ∀ t : Fin m, Set (V t) := fun t ↦
-        {v | (fun u : ({t} : Finset (Fin m)) ↦
-          (Finset.mem_singleton.mp u.2).symm ▸ v) ∈ H {t}}
-      have hCardS : ∀ t : Fin m, (S t).ncard = (H {t}).ncard := by
-        intro t
-        let eT : V t ≃ (∀ u : ({t} : Finset (Fin m)), V u.1) :=
-          { toFun := fun v u ↦ (Finset.mem_singleton.mp u.2).symm ▸ v
-            invFun := fun f ↦ f ⟨t, Finset.mem_singleton_self t⟩
-            left_inv := fun _ ↦ rfl
-            right_inv := fun f ↦ by
-              funext ⟨u, hu⟩
-              have hEq : u = t := Finset.mem_singleton.mp hu
-              subst hEq; rfl }
-        have hIm : H {t} = eT '' S t := by
-          ext f
-          simp only [Set.mem_image, S, Set.mem_ofPred_eq]
-          constructor
-          · intro hf
-            refine ⟨eT.symm f, ?_, eT.apply_symm_apply f⟩
-            change eT (eT.symm f) ∈ H {t}
-            rwa [eT.apply_symm_apply f]
-          · rintro ⟨v, hv, rfl⟩
-            exact hv
-        rw [hIm, Set.ncard_image_of_injective _ eT.injective]
-      have hCardV : ∀ t : Fin m,
-          Fintype.card (∀ u : ({t} : Finset (Fin m)), V u.1) = Fintype.card (V t) := by
-        intro t
-        refine Fintype.card_congr
-          { toFun := fun f ↦ f ⟨t, Finset.mem_singleton_self t⟩
-            invFun := fun v u ↦ (Finset.mem_singleton.mp u.2).symm ▸ v
-            left_inv := fun f ↦ by
-              funext ⟨u, hu⟩
-              have hEq : u = t := Finset.mem_singleton.mp hu
-              subst hEq; rfl
-            right_inv := fun _ ↦ rfl }
-      have hPiEq : {x : ∀ t, V t | ∀ e ∈ (Finset.univ : Finset (Fin m)).powersetCard 1,
-          (fun t : e ↦ x t.1) ∈ H e} = Set.univ.pi S := by
-        ext x
-        simp only [Set.mem_ofPred_eq, Finset.mem_powersetCard, Finset.subset_univ, true_and,
-          Finset.card_eq_one, Set.mem_univ_pi, S]
-        constructor
-        · intro hx t
-          have h1 := hx {t} ⟨t, rfl⟩
-          convert h1 using 1
-          funext ⟨u, hu⟩
-          have hEq : u = t := Finset.mem_singleton.mp hu
-          subst hEq; rfl
-        · rintro hx e ⟨t, rfl⟩
-          have h1 := hx t
-          convert h1 using 1
-          funext ⟨u, hu⟩
-          have hEq : u = t := Finset.mem_singleton.mp hu
-          subst hEq; rfl
-      have hNcardPi : (Set.univ.pi S).ncard = ∏ t : Fin m, (S t).ncard := by
-        have hFin : (Set.toFinite (Set.univ.pi S)).toFinset =
-            Fintype.piFinset (fun t ↦ (Set.toFinite (S t)).toFinset) := by
-          ext x; simp [S]
-        rw [Set.ncard_eq_toFinset_card (Set.univ.pi S) (Set.toFinite _), hFin,
-          Fintype.card_piFinset]
-        exact Finset.prod_congr rfl fun t _ ↦
-          (Set.ncard_eq_toFinset_card (S t) (Set.toFinite _)).symm
-      have hProdLt : ε ^ m * (Fintype.card (∀ t, V t) : ℝ) <
-          ({x : ∀ t, V t | ∀ e ∈ (Finset.univ : Finset (Fin m)).powersetCard 1,
-            (fun t : e ↦ x t.1) ∈ H e}.ncard : ℝ) := by
-        rw [hPiEq, hNcardPi, Fintype.card_pi, Nat.cast_prod, Nat.cast_prod]
-        have hPow : ε ^ m = ∏ _t : Fin m, ε := by simp
-        rw [hPow, ← Finset.prod_mul_distrib]
-        let t₀ : Fin m := ⟨0, by omega⟩
-        rw [← Finset.mul_prod_erase Finset.univ (fun t : Fin m ↦ ε * (Fintype.card (V t) : ℝ))
-          (Finset.mem_univ t₀),
-          ← Finset.mul_prod_erase Finset.univ (fun t : Fin m ↦ ((S t).ncard : ℝ))
-          (Finset.mem_univ t₀)]
-        have ht₀_lt : ε * (Fintype.card (V t₀) : ℝ) < ((S t₀).ncard : ℝ) := by
-          rw [hCardS t₀, ← hCardV t₀]; exact hEx t₀
-        have hRest_le : ∏ t ∈ Finset.univ.erase t₀, (ε * (Fintype.card (V t) : ℝ)) ≤
-            ∏ t ∈ Finset.univ.erase t₀, ((S t).ncard : ℝ) :=
-          Finset.prod_le_prod₀
-            (fun t _ ↦ mul_nonneg hε.le (Nat.cast_nonneg _))
-            (fun t _ ↦ by rw [hCardS t, ← hCardV t]; exact (hEx t).le)
-        have hRest_pos : 0 < ∏ t ∈ Finset.univ.erase t₀, (ε * (Fintype.card (V t) : ℝ)) :=
-          Finset.prod_pos fun t _ ↦ mul_pos hε (Nat.cast_pos.mpr Fintype.card_pos)
-        have hHead_pos : 0 < ((S t₀).ncard : ℝ) :=
-          (mul_pos hε (Nat.cast_pos.mpr Fintype.card_pos)).trans ht₀_lt
-        calc (ε * (Fintype.card (V t₀) : ℝ)) *
-              ∏ t ∈ Finset.univ.erase t₀, (ε * (Fintype.card (V t) : ℝ))
-            < ((S t₀).ncard : ℝ) *
-              ∏ t ∈ Finset.univ.erase t₀, (ε * (Fintype.card (V t) : ℝ)) :=
-                mul_lt_mul_of_pos_right ht₀_lt hRest_pos
-          _ ≤ ((S t₀).ncard : ℝ) * ∏ t ∈ Finset.univ.erase t₀, ((S t).ncard : ℝ) :=
-                mul_le_mul_of_nonneg_left hRest_le hHead_pos.le
-      exact not_lt_of_ge hSimp hProdLt
+            (fun t : e ↦ x t.val) ∉ H e \ D e :=
+  partite_hypergraph_removal_of_family hk1
+    ((Finset.univ : Finset (Fin m)).powersetCard k)
+    (fun _ he ↦ (Finset.mem_powersetCard.mp he).2)
+    (by
+      obtain ⟨e, he, hc⟩ := Finset.exists_subset_card_eq (s := (Finset.univ : Finset (Fin m)))
+        (by simpa using hkm)
+      exact ⟨e, Finset.mem_powersetCard.mpr ⟨he, hc⟩⟩)
+    hε
 
 end Removal
 

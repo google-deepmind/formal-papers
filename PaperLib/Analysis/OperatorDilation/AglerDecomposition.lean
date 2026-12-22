@@ -40,6 +40,11 @@ Hahn–Banach proper-cone separation and Stein telescoping:
   `OperatorDilation.aglerGenericNorm_le_aglerGammaNorm`
 - `OperatorDilation.exists_posSemidef_agler_decomposition_matrix`,
   `OperatorDilation.exists_posSemidef_agler_decomposition`
+
+## References
+
+* Jim Agler, Zinaida A. Lykova, N. J. Young, *On the Operators with Numerical Range in an
+  Ellipse*, arXiv:2311.00680 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -408,7 +413,7 @@ private lemma isClosed_aglerMatrixConeCarrier {n m : ℕ} (hm : 0 < m)
     continuous_pi fun a ↦ continuous_pi fun b ↦ by
       simp only [Matrix.sum_apply, Matrix.hadamard_apply]; fun_prop
   exact ⟨Γ₀, hΓ₀_mem.1, tendsto_nhds_unique
-    ((continuous_subtype_val.tendsto X).comp (hlim.comp hσ_mono.tendsto_atTop))
+    ((continuous_subtypeVal.tendsto X).comp (hlim.comp hσ_mono.tendsto_atTop))
     (((hL_cont.tendsto Γ₀).comp hσ_lim).congr fun k ↦ (hΓ_eq (σ k)).symm)⟩
 
 private lemma exists_hermitian_re_trace_eq {n : ℕ}
@@ -440,13 +445,13 @@ private lemma exists_hermitian_re_trace_eq {n : ℕ}
       simp [h1, h2, and_comm, eq_comm] <;> split_ifs <;> ring
   refine ⟨H, by ext a b; simp [H, conj_I, hEre_symm a b, hEim_neg a b], fun Y ↦ ?_⟩
   have hY_herm : (Y : Matrix (Fin n) (Fin n) ℂ).IsHermitian :=
-    Matrix.isHermitian_iff_isSelfAdjoint.mpr Y.2
-  have hre : ∀ a b, (Y.1 b a).re = (Y.1 a b).re := fun a b ↦ by
+    Matrix.isHermitian_iff_isSelfAdjoint.mpr Y.property
+  have hre : ∀ a b, (Y.val b a).re = (Y.val a b).re := fun a b ↦ by
     simpa using (congrArg Complex.re (hY_herm.apply b a)).symm
-  have him : ∀ a b, (Y.1 b a).im = -(Y.1 a b).im := fun a b ↦ by
+  have him : ∀ a b, (Y.val b a).im = -(Y.val a b).im := fun a b ↦ by
     simpa using (congrArg Complex.im (hY_herm.apply b a)).symm
   have hY_decomp : Y = ∑ a : Fin n, ∑ b : Fin n,
-      (1 / 2 : ℝ) • ((Y.1 a b).re • E_re a b + (Y.1 a b).im • E_im a b) := by
+      (1 / 2 : ℝ) • ((Y.val a b).re • E_re a b + (Y.val a b).im • E_im a b) := by
     apply Subtype.ext; ext i j
     have hcoe : ∀ (s : Finset (Fin n)) (g : Fin n → selfAdjoint (Matrix (Fin n) (Fin n) ℂ)),
         ((∑ x ∈ s, g x : selfAdjoint _) : Matrix (Fin n) (Fin n) ℂ) =
@@ -516,11 +521,11 @@ theorem exists_posSemidef_agler_decomposition_matrix {n m : ℕ} (hm : 0 < m)
   let C : ProperCone ℝ (selfAdjoint (Matrix (Fin n) (Fin n) ℂ)) :=
     { carrier := aglerMatrixConeCarrier w
       smul_mem' := fun c _ ⟨Γ, hΓ_psd, hΓ_eq⟩ ↦
-        ⟨fun j ↦ ((c : ℝ) : ℂ) • Γ j, fun j ↦ (hΓ_psd j).smul (by exact_mod_cast c.2), by
+        ⟨fun j ↦ ((c : ℝ) : ℂ) • Γ j, fun j ↦ (hΓ_psd j).smul (by exact_mod_cast c.val_nonneg), by
           have hsmul : ∀ Y : selfAdjoint (Matrix (Fin n) (Fin n) ℂ),
               ((c • Y : selfAdjoint _) : Matrix (Fin n) (Fin n) ℂ) =
                 ((c : ℝ) : ℂ) • (Y : Matrix (Fin n) (Fin n) ℂ) := fun Y ↦ by
-            ext a b; change (c : ℝ) • Y.1 a b = ((c : ℝ) : ℂ) * Y.1 a b; rw [real_smul]
+            ext a b; change (c : ℝ) • Y.val a b = ((c : ℝ) : ℂ) * Y.val a b; rw [real_smul]
           rw [hsmul, hΓ_eq, Finset.smul_sum]
           exact Finset.sum_congr rfl fun j _ ↦ (Matrix.hadamard_smul _ _ _).symm⟩
       add_mem' := fun {Y₁ Y₂} h₁ h₂ ↦ by

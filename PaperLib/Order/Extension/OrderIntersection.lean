@@ -76,6 +76,8 @@ order-intersection theorem for partially ordered sets:
 - B. A. Davey and H. A. Priestley, *Introduction to Lattices and Order*, 2nd ed., Cambridge
   University Press, New York, 2002, ISBN `0-521-78451-4`, `doi:10.1017/cbo9780511809088`,
   `MR1902334`
+* Calin Tataru, *Partial orders are the free conservative cocompletion of total orders*,
+  arXiv:2404.12924 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

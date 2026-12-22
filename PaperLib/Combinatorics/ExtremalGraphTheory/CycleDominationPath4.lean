@@ -112,7 +112,7 @@ theorem liNing_claim6 [Fintype V] [DecidableEq V] {G : SimpleGraph V} [Decidable
     have hx_not : x ∉ PG.support := fun h ↦ by
       have hm : x ∈ (P.map (Embedding.induce (G := G) ({x}ᶜ : Set V)).toHom).support := h
       rw [Walk.support_map, List.mem_map] at hm
-      obtain ⟨z, _, hz⟩ := hm; exact z.2 hz
+      obtain ⟨z, _, hz⟩ := hm; exact z.property hz
     have hlen : PG.length = P.length := Walk.length_map _ _
     exact hno ⟨Walk.cons hxx' PG, Walk.IsPath.cons (hPp.map Subtype.val_injective) hx_not,
       by rw [Walk.length_cons, hlen]; omega⟩
@@ -216,8 +216,8 @@ theorem liNing_claim7 [Fintype V] [DecidableEq V] {G : SimpleGraph V} [Decidable
   have hu_cl_Gx : ∀ a ∈ Gx.neighborFinset ⟨u, hux⟩, ∀ b ∈ Gx.neighborFinset ⟨u, hux⟩,
       a ≠ b → Gx.Adj a b := fun a ha b hb hab ↦ by
     rw [Gx.mem_neighborFinset] at ha hb
-    exact hcl3 a.1 ((G.mem_neighborFinset u a.1).mpr ha)
-      b.1 ((G.mem_neighborFinset u b.1).mpr hb) (fun h ↦ hab (Subtype.ext h))
+    exact hcl3 a.val ((G.mem_neighborFinset u a.val).mpr ha)
+      b.val ((G.mem_neighborFinset u b.val).mpr hb) (fun h ↦ hab (Subtype.ext h))
   have hGxu_2_raw :
       (Gx.induce ({(⟨u, hux⟩ : ({x}ᶜ : Set V))}ᶜ : Set ({x}ᶜ : Set V))).IsVertexConnected 2 :=
     isVertexConnected_two_erase_of_isClique_neighborFinset hGx2 hGx_card4 hu_cl_Gx
@@ -225,10 +225,11 @@ theorem liNing_claim7 [Fintype V] [DecidableEq V] {G : SimpleGraph V} [Decidable
   let G' := G.induce (U : Set V)
   have hG'2 : G'.IsVertexConnected 2 := by
     let e : Gx.induce ({(⟨u, hux⟩ : ({x}ᶜ : Set V))}ᶜ : Set ({x}ᶜ : Set V)) ≃g G' :=
-      { toFun := fun a ↦ ⟨a.1.1, Finset.mem_erase.mpr
-          ⟨fun h ↦ a.2 (Subtype.ext h), Finset.mem_erase.mpr ⟨a.1.2, Finset.mem_univ _⟩⟩⟩
-        invFun := fun a ↦ ⟨⟨a.1, (Finset.mem_erase.mp (Finset.mem_erase.mp a.2).2).1⟩,
-          fun h ↦ (Finset.mem_erase.mp a.2).1 (congrArg Subtype.val h)⟩
+      { toFun := fun a ↦ ⟨a.val.val, Finset.mem_erase.mpr
+          ⟨fun h ↦ a.property (Subtype.ext h), Finset.mem_erase.mpr ⟨a.val.property,
+              Finset.mem_univ _⟩⟩⟩
+        invFun := fun a ↦ ⟨⟨a.val, (Finset.mem_erase.mp (Finset.mem_erase.mp a.property).2).1⟩,
+          fun h ↦ (Finset.mem_erase.mp a.property).1 (congrArg Subtype.val h)⟩
         left_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl)
         right_inv := fun _ ↦ Subtype.ext rfl
         map_rel_iff' := fun {_ _} ↦ Iff.rfl }
@@ -336,7 +337,7 @@ theorem liNing_claim7 [Fintype V] [DecidableEq V] {G : SimpleGraph V} [Decidable
     have hm : x ∈ (P.map (Embedding.induce (G := G) (U : Set V)).toHom).support := h
     rw [Walk.support_map, List.mem_map] at hm
     obtain ⟨z, _, hz⟩ := hm
-    exact (Finset.mem_erase.mp (Finset.mem_erase.mp z.2).2).1 hz
+    exact (Finset.mem_erase.mp (Finset.mem_erase.mp z.property).2).1 hz
   have hlen : PG.length = P.length := Walk.length_map _ _
   exact hno ⟨Walk.cons hxx' PG, Walk.IsPath.cons (hPp.map Subtype.val_injective) hx_not,
     by rw [Walk.length_cons, hlen]; omega⟩
@@ -448,14 +449,14 @@ theorem liNing_claim8 [Fintype V] [DecidableEq V] {G : SimpleGraph V} [Decidable
     have hx'_not : x' ∉ PG.support := fun h ↦ by
       have hm : x' ∈ (P.map (Embedding.induce (G := G) ({x, x'}ᶜ : Set V)).toHom).support := h
       rw [Walk.support_map, List.mem_map] at hm
-      obtain ⟨z, _, hz⟩ := hm; exact z.2 (Or.inr hz)
+      obtain ⟨z, _, hz⟩ := hm; exact z.property (Or.inr hz)
     have hx_not : x ∉ (Walk.cons hx'x'' PG).support := fun h ↦ by
       rw [Walk.support_cons, List.mem_cons] at h
       rcases h with h1 | h1
       · exact hxx'.ne h1
       · have hm : x ∈ (P.map (Embedding.induce (G := G) ({x, x'}ᶜ : Set V)).toHom).support := h1
         rw [Walk.support_map, List.mem_map] at hm
-        obtain ⟨z, _, hz⟩ := hm; exact z.2 (Or.inl hz)
+        obtain ⟨z, _, hz⟩ := hm; exact z.property (Or.inl hz)
     have hlen : PG.length = P.length := Walk.length_map _ _
     exact hno ⟨Walk.cons hxx' (Walk.cons hx'x'' PG),
       Walk.IsPath.cons (Walk.IsPath.cons (hPp.map Subtype.val_injective) hx'_not) hx_not,
@@ -474,7 +475,7 @@ theorem liNing_claim8 [Fintype V] [DecidableEq V] {G : SimpleGraph V} [Decidable
         Si.Nonempty ∧ x ∉ Si ∧ x' ∉ Si ∧ y ∉ Si ∧
         (∀ a ∈ Si, ∀ b : V, G.Adj a b → b ≠ x → b ≠ x' → b ≠ y → b ∈ Si) := by
       rintro Si (rfl | rfl)
-      · refine ⟨⟨a0.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, a0.2, Reachable.refl _⟩⟩,
+      · refine ⟨⟨a0.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, a0.property, Reachable.refl _⟩⟩,
           fun h ↦ (Finset.mem_filter.mp h).2.1 (Or.inl rfl),
           fun h ↦ (Finset.mem_filter.mp h).2.1 (Or.inr (Or.inl rfl)),
           fun h ↦ (Finset.mem_filter.mp h).2.1 (Or.inr (Or.inr rfl)),
@@ -484,10 +485,10 @@ theorem liNing_claim8 [Fintype V] [DecidableEq V] {G : SimpleGraph V} [Decidable
         exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hbM,
           hra.trans (Adj.reachable
             (show (G.induce ({x, x', y}ᶜ : Set V)).Adj ⟨a, haM⟩ ⟨b, hbM⟩ from hab))⟩
-      · refine ⟨⟨b0.1, Finset.mem_sdiff.mpr ⟨Finset.mem_erase.mpr
-            ⟨fun h ↦ b0.2 (Or.inr (Or.inr h)), Finset.mem_erase.mpr
-              ⟨fun h ↦ b0.2 (Or.inr (Or.inl h)), Finset.mem_erase.mpr
-                ⟨fun h ↦ b0.2 (Or.inl h), Finset.mem_univ _⟩⟩⟩,
+      · refine ⟨⟨b0.val, Finset.mem_sdiff.mpr ⟨Finset.mem_erase.mpr
+            ⟨fun h ↦ b0.property (Or.inr (Or.inr h)), Finset.mem_erase.mpr
+              ⟨fun h ↦ b0.property (Or.inr (Or.inl h)), Finset.mem_erase.mpr
+                ⟨fun h ↦ b0.property (Or.inl h), Finset.mem_univ _⟩⟩⟩,
             fun h ↦ hab0 (Finset.mem_filter.mp h).2.2⟩⟩,
           fun h ↦ by have := (Finset.mem_sdiff.mp h).1; simp at this,
           fun h ↦ by have := (Finset.mem_sdiff.mp h).1; simp at this,
@@ -539,26 +540,26 @@ theorem liNing_claim8 [Fintype V] [DecidableEq V] {G : SimpleGraph V} [Decidable
           have := (Finset.mem_filter.mp hwF).2.2.2; omega
         -- `G - x` is `2`-connected, so `Gi = (G - x)[Si ∪ {x', y}] + x'y` is `2`-connected!
         let SiH : Finset ({x}ᶜ : Set V) := Si.attach.image fun a ↦
-          ⟨a.1, fun h ↦ hxSi (h ▸ a.2)⟩
+          ⟨a.val, fun h ↦ hxSi (h ▸ a.property)⟩
         have hSiH_ne : SiH.Nonempty := by
           obtain ⟨w, hw⟩ := hSi_ne
           exact ⟨⟨w, fun h ↦ hxSi (h ▸ hw)⟩,
             Finset.mem_image.mpr ⟨⟨w, hw⟩, Finset.mem_attach _ _, rfl⟩⟩
         have hx'SiH : (⟨x', hxx'.ne'⟩ : ({x}ᶜ : Set V)) ∉ SiH := fun h ↦ by
           obtain ⟨a, _, ha⟩ := Finset.mem_image.mp h
-          have h1 : a.1 = x' := congrArg Subtype.val ha
-          exact hx'Si (h1 ▸ a.2)
+          have h1 : a.val = x' := congrArg Subtype.val ha
+          exact hx'Si (h1 ▸ a.property)
         have hySiH : (⟨y, hxy.symm⟩ : ({x}ᶜ : Set V)) ∉ SiH := fun h ↦ by
           obtain ⟨a, _, ha⟩ := Finset.mem_image.mp h
-          have h1 : a.1 = y := congrArg Subtype.val ha
-          exact hySi (h1 ▸ a.2)
+          have h1 : a.val = y := congrArg Subtype.val ha
+          exact hySi (h1 ▸ a.property)
         have hSiH_cl : ∀ a ∈ SiH, ∀ b : ({x}ᶜ : Set V), (G.induce ({x}ᶜ : Set V)).Adj a b →
             b ≠ ⟨x', hxx'.ne'⟩ → b ≠ ⟨y, hxy.symm⟩ → b ∈ SiH := by
           intro a ha b hab hbx' hby
           obtain ⟨a0, _, rfl⟩ := Finset.mem_image.mp ha
-          have hbSi := hSi_cl a0.1 a0.2 b.1 hab b.2
+          have hbSi := hSi_cl a0.val a0.property b.val hab b.property
             (fun h ↦ hbx' (Subtype.ext h)) (fun h ↦ hby (Subtype.ext h))
-          exact Finset.mem_image.mpr ⟨⟨b.1, hbSi⟩, Finset.mem_attach _ _, rfl⟩
+          exact Finset.mem_image.mpr ⟨⟨b.val, hbSi⟩, Finset.mem_attach _ _, rfl⟩
         let Ui : Finset V := insert x' (insert y Si)
         let Gi : SimpleGraph (Ui : Set V) :=
           (G.induce (Ui : Set V)) ⊔ SimpleGraph.fromEdgeSet
@@ -568,28 +569,28 @@ theorem liNing_claim8 [Fintype V] [DecidableEq V] {G : SimpleGraph V} [Decidable
           have hraw := isVertexConnected_two_of_two_cut_add_edge hGx2
             (fun h ↦ hx'y (congrArg Subtype.val h)) hSiH_ne hx'SiH hySiH hSiH_cl
           refine isVertexConnected_two_of_iso
-            { toFun := fun a ↦ ⟨a.1.1, by
-                rcases Finset.mem_insert.mp a.2 with h1 | h1
+            { toFun := fun a ↦ ⟨a.val.val, by
+                rcases Finset.mem_insert.mp a.property with h1 | h1
                 · exact Finset.mem_insert.mpr (Or.inl (congrArg Subtype.val h1))
                 · rcases Finset.mem_insert.mp h1 with h2 | h2
                   · exact Finset.mem_insert_of_mem
                       (Finset.mem_insert.mpr (Or.inl (congrArg Subtype.val h2)))
                   · obtain ⟨a0, _, ha0⟩ := Finset.mem_image.mp h2
-                    have h3 : a0.1 = a.1.1 := congrArg Subtype.val ha0
-                    exact Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (h3 ▸ a0.2))⟩
-              invFun := fun a ↦ ⟨⟨a.1, by
-                rcases Finset.mem_insert.mp a.2 with h1 | h1
+                    have h3 : a0.val = a.val.val := congrArg Subtype.val ha0
+                    exact Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (h3 ▸ a0.property))⟩
+              invFun := fun a ↦ ⟨⟨a.val, by
+                rcases Finset.mem_insert.mp a.property with h1 | h1
                 · exact fun h ↦ hxx'.ne' (h1.symm.trans h)
                 · rcases Finset.mem_insert.mp h1 with h2 | h2
                   · exact fun h ↦ hxy.symm (h2.symm.trans h)
                   · exact fun h ↦ hxSi (h ▸ h2)⟩, by
-                rcases Finset.mem_insert.mp a.2 with h1 | h1
+                rcases Finset.mem_insert.mp a.property with h1 | h1
                 · exact Finset.mem_insert.mpr (Or.inl (Subtype.ext h1))
                 · rcases Finset.mem_insert.mp h1 with h2 | h2
                   · exact Finset.mem_insert_of_mem
                       (Finset.mem_insert.mpr (Or.inl (Subtype.ext h2)))
                   · exact Finset.mem_insert_of_mem (Finset.mem_insert_of_mem
-                      (Finset.mem_image.mpr ⟨⟨a.1, h2⟩, Finset.mem_attach _ _,
+                      (Finset.mem_image.mpr ⟨⟨a.val, h2⟩, Finset.mem_attach _ _,
                         Subtype.ext rfl⟩))⟩
               left_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl)
               right_inv := fun _ ↦ Subtype.ext rfl
@@ -598,28 +599,28 @@ theorem liNing_claim8 [Fintype V] [DecidableEq V] {G : SimpleGraph V} [Decidable
                 · rintro (hG | ⟨hm, hne⟩)
                   · exact Or.inl hG
                   · right
-                    refine ⟨?_, fun h ↦ hne (Subtype.ext (congrArg (fun z ↦ z.1.1) h))⟩
+                    refine ⟨?_, fun h ↦ hne (Subtype.ext (congrArg (fun z ↦ z.val.val) h))⟩
                     rcases Sym2.eq_iff.mp (Set.mem_singleton_iff.mp hm) with ⟨h1, h2⟩ | ⟨h1, h2⟩
-                    · have h1' : a.1.1 = x' := congrArg Subtype.val h1
-                      have h2' : b.1.1 = y := congrArg Subtype.val h2
+                    · have h1' : a.val.val = x' := congrArg Subtype.val h1
+                      have h2' : b.val.val = y := congrArg Subtype.val h2
                       exact Set.mem_singleton_iff.mpr (Sym2.eq_iff.mpr
                         (Or.inl ⟨Subtype.ext (Subtype.ext h1'), Subtype.ext (Subtype.ext h2')⟩))
-                    · have h1' : a.1.1 = y := congrArg Subtype.val h1
-                      have h2' : b.1.1 = x' := congrArg Subtype.val h2
+                    · have h1' : a.val.val = y := congrArg Subtype.val h1
+                      have h2' : b.val.val = x' := congrArg Subtype.val h2
                       exact Set.mem_singleton_iff.mpr (Sym2.eq_iff.mpr
                         (Or.inr ⟨Subtype.ext (Subtype.ext h1'), Subtype.ext (Subtype.ext h2')⟩))
                 · rintro (hG | ⟨hm, hne⟩)
                   · exact Or.inl hG
                   · right
                     refine ⟨?_, fun h ↦ hne (Subtype.ext (Subtype.ext
-                      (congrArg (fun z : (Ui : Set V) ↦ z.1) h)))⟩
+                      (congrArg (fun z : (Ui : Set V) ↦ z.val) h)))⟩
                     rcases Sym2.eq_iff.mp (Set.mem_singleton_iff.mp hm) with ⟨h1, h2⟩ | ⟨h1, h2⟩
-                    · have h1' : a.1.1 = x' := congrArg (fun z ↦ z.1.1) h1
-                      have h2' : b.1.1 = y := congrArg (fun z ↦ z.1.1) h2
+                    · have h1' : a.val.val = x' := congrArg (fun z ↦ z.val.val) h1
+                      have h2' : b.val.val = y := congrArg (fun z ↦ z.val.val) h2
                       exact Set.mem_singleton_iff.mpr (Sym2.eq_iff.mpr
                         (Or.inl ⟨Subtype.ext h1', Subtype.ext h2'⟩))
-                    · have h1' : a.1.1 = y := congrArg (fun z ↦ z.1.1) h1
-                      have h2' : b.1.1 = x' := congrArg (fun z ↦ z.1.1) h2
+                    · have h1' : a.val.val = y := congrArg (fun z ↦ z.val.val) h1
+                      have h2' : b.val.val = x' := congrArg (fun z ↦ z.val.val) h2
                       exact Set.mem_singleton_iff.mpr (Sym2.eq_iff.mpr
                         (Or.inr ⟨Subtype.ext h1', Subtype.ext h2'⟩)) } hraw
         have hF'_le : Fintype.card (Ui : Set V) - 1 ≤
@@ -703,7 +704,7 @@ theorem liNing_claim8 [Fintype V] [DecidableEq V] {G : SimpleGraph V} [Decidable
           have hm : x ∈ (P1.map (Embedding.induce (G := G) (Ui : Set V)).toHom).support := h
           rw [Walk.support_map, List.mem_map] at hm
           obtain ⟨z, _, hz⟩ := hm
-          rcases Finset.mem_insert.mp z.2 with h1 | h1
+          rcases Finset.mem_insert.mp z.property with h1 | h1
           · exact hxx'.ne (hz.symm.trans h1)
           · rcases Finset.mem_insert.mp h1 with h2 | h2
             · exact hxy (hz.symm.trans h2)
@@ -738,10 +739,10 @@ theorem liNing_claim8 [Fintype V] [DecidableEq V] {G : SimpleGraph V} [Decidable
       have hx'M : x' ∈ ({x, y}ᶜ : Set V) := by simp [hxx'.ne', hx'y]
       obtain ⟨p⟩ := hGxy_conn ⟨w, hwM⟩ ⟨x', hx'M⟩
       let q := p.toPath
-      have hq_in : ∀ z ∈ q.1.support, z.1 ≠ x' → z.1 ∈ Si := by
+      have hq_in : ∀ z ∈ q.val.support, z.val ≠ x' → z.val ∈ Si := by
         suffices ∀ {p1 p2 : ({x, y}ᶜ : Set V)} (r : (G.induce ({x, y}ᶜ : Set V)).Walk p1 p2),
-            r.IsPath → p1.1 ∈ Si → p2.1 = x' → ∀ z ∈ r.support, z.1 ≠ x' → z.1 ∈ Si from
-          this q.1 q.2 hwSi rfl
+            r.IsPath → p1.val ∈ Si → p2.val = x' → ∀ z ∈ r.support, z.val ≠ x' → z.val ∈ Si from
+          this q.val q.property hwSi rfl
         intro p1 p2 r hr hp1 hp2
         induction r with
         | nil => intro z hz _; rw [Walk.support_nil, List.mem_singleton] at hz; exact hz ▸ hp1
@@ -750,7 +751,7 @@ theorem liNing_claim8 [Fintype V] [DecidableEq V] {G : SimpleGraph V} [Decidable
           rw [Walk.support_cons, List.mem_cons] at hz
           rcases hz with rfl | hz
           · exact hp1
-          · by_cases hp3x' : p3.1 = x'
+          · by_cases hp3x' : p3.val = x'
             · have hp32 : p3 = p2 := Subtype.ext (hp3x'.trans hp2.symm)
               subst hp32
               have hrest0 : rest.length = 0 := by
@@ -766,26 +767,28 @@ theorem liNing_claim8 [Fintype V] [DecidableEq V] {G : SimpleGraph V} [Decidable
                 rw [Walk.support_nil, List.mem_singleton] at hz
                 exact (hzx' (hz ▸ hp3x')).elim
               | cons _ _ => simp at hrest0
-            · have hp3x : p3.1 ≠ x := fun h ↦ p3.2 (Or.inl h)
-              have hp3y : p3.1 ≠ y := fun h ↦ p3.2 (Or.inr h)
-              exact ih hr.of_cons (hSi_cl p1.1 hp1 p3.1 hp hp3x hp3x' hp3y) hp2 z hz hzx'
-      let qG : G.Walk w x' := q.1.map (Embedding.induce (G := G) ({x, y}ᶜ : Set V)).toHom
+            · have hp3x : p3.val ≠ x := fun h ↦ p3.property (Or.inl h)
+              have hp3y : p3.val ≠ y := fun h ↦ p3.property (Or.inr h)
+              exact ih hr.of_cons (hSi_cl p1.val hp1 p3.val hp hp3x hp3x' hp3y) hp2 z hz hzx'
+      let qG : G.Walk w x' := q.val.map (Embedding.induce (G := G) ({x, y}ᶜ : Set V)).toHom
       have hx_not : x ∉ qG.support := fun h ↦ by
-        have hm : x ∈ (q.1.map (Embedding.induce (G := G) ({x, y}ᶜ : Set V)).toHom).support := h
+        have hm : x ∈ (q.val.map (Embedding.induce (G := G) ({x, y}ᶜ : Set V)).toHom).support := h
         rw [Walk.support_map, List.mem_map] at hm
-        obtain ⟨z, _, hz⟩ := hm; exact z.2 (Or.inl hz)
-      have hqlen : qG.length = q.1.length := Walk.length_map _ _
-      refine ⟨Walk.cons hxw qG, Walk.IsPath.cons (q.2.map Subtype.val_injective) hx_not, ?_, ?_⟩
+        obtain ⟨z, _, hz⟩ := hm; exact z.property (Or.inl hz)
+      have hqlen : qG.length = q.val.length := Walk.length_map _ _
+      refine ⟨Walk.cons hxw qG, Walk.IsPath.cons
+          (q.property.map Subtype.val_injective) hx_not, ?_, ?_⟩
       · rw [Walk.length_cons, hqlen]
-        have hpos : 1 ≤ q.1.length := by
+        have hpos : 1 ≤ q.val.length := by
           by_contra h0
-          exact hwx' (congrArg Subtype.val (Walk.eq_of_length_eq_zero (p := q.1) (by omega)))
+          exact hwx' (congrArg Subtype.val (Walk.eq_of_length_eq_zero (p := q.val) (by omega)))
         omega
       · intro z hz hzx hzx'
         rw [Walk.support_cons, List.mem_cons] at hz
         rcases hz with rfl | hz
         · exact (hzx rfl).elim
-        · have hm : z ∈ (q.1.map (Embedding.induce (G := G) ({x, y}ᶜ : Set V)).toHom).support := hz
+        · have hm : z ∈ (q.val.map (Embedding.induce (G :=
+            G) ({x, y}ᶜ : Set V)).toHom).support := hz
           rw [Walk.support_map, List.mem_map] at hm; obtain ⟨u1, hu1, rfl⟩ := hm
           exact hq_in u1 hu1 hzx'
     -- Fact 2: for `i = 1, 2`, `2 * (Si ∩ F).card ≤ Si.card - 1`!
@@ -803,22 +806,23 @@ theorem liNing_claim8 [Fintype V] [DecidableEq V] {G : SimpleGraph V} [Decidable
       obtain ⟨_, ⟨Q, hQp, hQl, hQ_in⟩⟩ := hSi_props Sj hSj
       by_contra hgt; push Not at hgt
       -- `Gi = G[Si ∪ {x', y}] + x'y`, delete `vi` (clique nbr in `G`, hence in `Gi`)!
-      let SiH : Finset ({x}ᶜ : Set V) := Si.attach.image fun a ↦ ⟨a.1, fun h ↦ hxSi (h ▸ a.2)⟩
+      let SiH : Finset ({x}ᶜ : Set V) :=
+          Si.attach.image fun a ↦ ⟨a.val, fun h ↦ hxSi (h ▸ a.property)⟩
       have hSiH_ne : SiH.Nonempty := by
         obtain ⟨w, hw⟩ := hSi_ne
         exact ⟨⟨w, fun h ↦ hxSi (h ▸ hw)⟩,
           Finset.mem_image.mpr ⟨⟨w, hw⟩, Finset.mem_attach _ _, rfl⟩⟩
       have hx'SiH : (⟨x', hxx'.ne'⟩ : ({x}ᶜ : Set V)) ∉ SiH := fun h ↦ by
         obtain ⟨a, _, ha⟩ := Finset.mem_image.mp h
-        have h1 : a.1 = x' := congrArg Subtype.val ha; exact hx'Si (h1 ▸ a.2)
+        have h1 : a.val = x' := congrArg Subtype.val ha; exact hx'Si (h1 ▸ a.property)
       have hySiH : (⟨y, hxy.symm⟩ : ({x}ᶜ : Set V)) ∉ SiH := fun h ↦ by
         obtain ⟨a, _, ha⟩ := Finset.mem_image.mp h
-        have h1 : a.1 = y := congrArg Subtype.val ha; exact hySi (h1 ▸ a.2)
+        have h1 : a.val = y := congrArg Subtype.val ha; exact hySi (h1 ▸ a.property)
       have hSiH_cl : ∀ a ∈ SiH, ∀ b : ({x}ᶜ : Set V), (G.induce ({x}ᶜ : Set V)).Adj a b →
           b ≠ ⟨x', hxx'.ne'⟩ → b ≠ ⟨y, hxy.symm⟩ → b ∈ SiH := by
         intro a ha b hab hbx' hby
         obtain ⟨a0, _, rfl⟩ := Finset.mem_image.mp ha
-        exact Finset.mem_image.mpr ⟨⟨b.1, hSi_cl a0.1 a0.2 b.1 hab b.2
+        exact Finset.mem_image.mpr ⟨⟨b.val, hSi_cl a0.val a0.property b.val hab b.property
           (fun h ↦ hbx' (Subtype.ext h)) (fun h ↦ hby (Subtype.ext h))⟩,
           Finset.mem_attach _ _, rfl⟩
       let Ui : Finset V := insert x' (insert y Si)
@@ -830,28 +834,28 @@ theorem liNing_claim8 [Fintype V] [DecidableEq V] {G : SimpleGraph V} [Decidable
         have hraw := isVertexConnected_two_of_two_cut_add_edge hGx2
           (fun h ↦ hx'y (congrArg Subtype.val h)) hSiH_ne hx'SiH hySiH hSiH_cl
         refine isVertexConnected_two_of_iso
-          { toFun := fun a ↦ ⟨a.1.1, by
-              rcases Finset.mem_insert.mp a.2 with h1 | h1
+          { toFun := fun a ↦ ⟨a.val.val, by
+              rcases Finset.mem_insert.mp a.property with h1 | h1
               · exact Finset.mem_insert.mpr (Or.inl (congrArg Subtype.val h1))
               · rcases Finset.mem_insert.mp h1 with h2 | h2
                 · exact Finset.mem_insert_of_mem
                     (Finset.mem_insert.mpr (Or.inl (congrArg Subtype.val h2)))
                 · obtain ⟨a0, _, ha0⟩ := Finset.mem_image.mp h2
-                  have h3 : a0.1 = a.1.1 := congrArg Subtype.val ha0
-                  exact Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (h3 ▸ a0.2))⟩
-            invFun := fun a ↦ ⟨⟨a.1, by
-              rcases Finset.mem_insert.mp a.2 with h1 | h1
+                  have h3 : a0.val = a.val.val := congrArg Subtype.val ha0
+                  exact Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (h3 ▸ a0.property))⟩
+            invFun := fun a ↦ ⟨⟨a.val, by
+              rcases Finset.mem_insert.mp a.property with h1 | h1
               · exact fun h ↦ hxx'.ne' (h1.symm.trans h)
               · rcases Finset.mem_insert.mp h1 with h2 | h2
                 · exact fun h ↦ hxy.symm (h2.symm.trans h)
                 · exact fun h ↦ hxSi (h ▸ h2)⟩, by
-              rcases Finset.mem_insert.mp a.2 with h1 | h1
+              rcases Finset.mem_insert.mp a.property with h1 | h1
               · exact Finset.mem_insert.mpr (Or.inl (Subtype.ext h1))
               · rcases Finset.mem_insert.mp h1 with h2 | h2
                 · exact Finset.mem_insert_of_mem
                     (Finset.mem_insert.mpr (Or.inl (Subtype.ext h2)))
                 · exact Finset.mem_insert_of_mem (Finset.mem_insert_of_mem
-                    (Finset.mem_image.mpr ⟨⟨a.1, h2⟩, Finset.mem_attach _ _,
+                    (Finset.mem_image.mpr ⟨⟨a.val, h2⟩, Finset.mem_attach _ _,
                       Subtype.ext rfl⟩))⟩
             left_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl)
             right_inv := fun _ ↦ Subtype.ext rfl
@@ -860,28 +864,28 @@ theorem liNing_claim8 [Fintype V] [DecidableEq V] {G : SimpleGraph V} [Decidable
               · rintro (hG | ⟨hm, hne⟩)
                 · exact Or.inl hG
                 · right
-                  refine ⟨?_, fun h ↦ hne (Subtype.ext (congrArg (fun z ↦ z.1.1) h))⟩
+                  refine ⟨?_, fun h ↦ hne (Subtype.ext (congrArg (fun z ↦ z.val.val) h))⟩
                   rcases Sym2.eq_iff.mp (Set.mem_singleton_iff.mp hm) with ⟨h1, h2⟩ | ⟨h1, h2⟩
-                  · have h1' : a.1.1 = x' := congrArg Subtype.val h1
-                    have h2' : b.1.1 = y := congrArg Subtype.val h2
+                  · have h1' : a.val.val = x' := congrArg Subtype.val h1
+                    have h2' : b.val.val = y := congrArg Subtype.val h2
                     exact Set.mem_singleton_iff.mpr (Sym2.eq_iff.mpr
                       (Or.inl ⟨Subtype.ext (Subtype.ext h1'), Subtype.ext (Subtype.ext h2')⟩))
-                  · have h1' : a.1.1 = y := congrArg Subtype.val h1
-                    have h2' : b.1.1 = x' := congrArg Subtype.val h2
+                  · have h1' : a.val.val = y := congrArg Subtype.val h1
+                    have h2' : b.val.val = x' := congrArg Subtype.val h2
                     exact Set.mem_singleton_iff.mpr (Sym2.eq_iff.mpr
                       (Or.inr ⟨Subtype.ext (Subtype.ext h1'), Subtype.ext (Subtype.ext h2')⟩))
               · rintro (hG | ⟨hm, hne⟩)
                 · exact Or.inl hG
                 · right
                   refine ⟨?_, fun h ↦ hne (Subtype.ext (Subtype.ext
-                    (congrArg (fun z : (Ui : Set V) ↦ z.1) h)))⟩
+                    (congrArg (fun z : (Ui : Set V) ↦ z.val) h)))⟩
                   rcases Sym2.eq_iff.mp (Set.mem_singleton_iff.mp hm) with ⟨h1, h2⟩ | ⟨h1, h2⟩
-                  · have h1' : a.1.1 = x' := congrArg (fun z ↦ z.1.1) h1
-                    have h2' : b.1.1 = y := congrArg (fun z ↦ z.1.1) h2
+                  · have h1' : a.val.val = x' := congrArg (fun z ↦ z.val.val) h1
+                    have h2' : b.val.val = y := congrArg (fun z ↦ z.val.val) h2
                     exact Set.mem_singleton_iff.mpr (Sym2.eq_iff.mpr
                       (Or.inl ⟨Subtype.ext h1', Subtype.ext h2'⟩))
-                  · have h1' : a.1.1 = y := congrArg (fun z ↦ z.1.1) h1
-                    have h2' : b.1.1 = x' := congrArg (fun z ↦ z.1.1) h2
+                  · have h1' : a.val.val = y := congrArg (fun z ↦ z.val.val) h1
+                    have h2' : b.val.val = x' := congrArg (fun z ↦ z.val.val) h2
                     exact Set.mem_singleton_iff.mpr (Sym2.eq_iff.mpr
                       (Or.inr ⟨Subtype.ext h1', Subtype.ext h2'⟩)) } hraw
       have hSi2 : 2 ≤ Si.card := by
@@ -901,11 +905,11 @@ theorem liNing_claim8 [Fintype V] [DecidableEq V] {G : SimpleGraph V} [Decidable
       have hvi_cl : ∀ a ∈ Gi.neighborFinset ⟨vi, hviUi⟩, ∀ b ∈ Gi.neighborFinset ⟨vi, hviUi⟩,
           a ≠ b → Gi.Adj a b := fun a ha b hb hab ↦ by
         rw [Gi.mem_neighborFinset] at ha hb
-        have hva : G.Adj vi a.1 := ha.resolve_right fun ⟨hm, _⟩ ↦ by
+        have hva : G.Adj vi a.val := ha.resolve_right fun ⟨hm, _⟩ ↦ by
           rcases Sym2.eq_iff.mp (Set.mem_singleton_iff.mp hm) with ⟨h1, _⟩ | ⟨h1, _⟩
           · have h1' : vi = x' := congrArg Subtype.val h1; exact hx'Si (h1' ▸ hviSi)
           · have h1' : vi = y := congrArg Subtype.val h1; exact hySi (h1' ▸ hviSi)
-        have hvb : G.Adj vi b.1 := hb.resolve_right fun ⟨hm, _⟩ ↦ by
+        have hvb : G.Adj vi b.val := hb.resolve_right fun ⟨hm, _⟩ ↦ by
           rcases Sym2.eq_iff.mp (Set.mem_singleton_iff.mp hm) with ⟨h1, _⟩ | ⟨h1, _⟩
           · have h1' : vi = x' := congrArg Subtype.val h1; exact hx'Si (h1' ▸ hviSi)
           · have h1' : vi = y := congrArg Subtype.val h1; exact hySi (h1' ▸ hviSi)
@@ -914,8 +918,8 @@ theorem liNing_claim8 [Fintype V] [DecidableEq V] {G : SimpleGraph V} [Decidable
         have hdv : G.degree vi < k := by
           by_contra hge; push Not at hge
           exact hviNF (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hvx, hvy, hge⟩)
-        exact Or.inl (hcl3 vi hvx hvy hdv a.1 ((G.mem_neighborFinset vi a.1).mpr hva)
-          b.1 ((G.mem_neighborFinset vi b.1).mpr hvb) (fun h ↦ hab (Subtype.ext h)))
+        exact Or.inl (hcl3 vi hvx hvy hdv a.val ((G.mem_neighborFinset vi a.val).mpr hva)
+          b.val ((G.mem_neighborFinset vi b.val).mpr hvb) (fun h ↦ hab (Subtype.ext h)))
       have hGi'_raw := isVertexConnected_two_erase_of_isClique_neighborFinset hGi2
         (by rw [Fintype.card_of_subtype Ui (fun _ ↦ by simp), hUi_card]; omega) hvi_cl
       let Ui' : Finset V := Ui.erase vi
@@ -927,9 +931,10 @@ theorem liNing_claim8 [Fintype V] [DecidableEq V] {G : SimpleGraph V} [Decidable
         (G.induce (Ui' : Set V)) ⊔ SimpleGraph.fromEdgeSet {s(⟨x', hx'Ui'⟩, ⟨y, hyUi'⟩)}
       have hGi'2 : Gi'.IsVertexConnected 2 := by
         let e : Gi.induce ({(⟨vi, hviUi⟩ : (Ui : Set V))}ᶜ : Set (Ui : Set V)) ≃g Gi' :=
-          { toFun := fun a ↦ ⟨a.1.1, Finset.mem_erase.mpr ⟨fun h ↦ a.2 (Subtype.ext h), a.1.2⟩⟩
-            invFun := fun a ↦ ⟨⟨a.1, (Finset.mem_erase.mp a.2).2⟩,
-              fun h ↦ (Finset.mem_erase.mp a.2).1 (congrArg Subtype.val h)⟩
+          { toFun := fun a ↦ ⟨a.val.val, Finset.mem_erase.mpr ⟨fun h ↦ a.property
+              (Subtype.ext h), a.val.property⟩⟩
+            invFun := fun a ↦ ⟨⟨a.val, (Finset.mem_erase.mp a.property).2⟩,
+              fun h ↦ (Finset.mem_erase.mp a.property).1 (congrArg Subtype.val h)⟩
             left_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl)
             right_inv := fun _ ↦ Subtype.ext rfl
             map_rel_iff' := fun {a b} ↦ by
@@ -937,29 +942,29 @@ theorem liNing_claim8 [Fintype V] [DecidableEq V] {G : SimpleGraph V} [Decidable
               · rintro (hG | ⟨hm, hne⟩)
                 · exact Or.inl hG
                 · right
-                  refine ⟨?_, fun h ↦ hne (Subtype.ext (show a.1.1 = b.1.1 from
+                  refine ⟨?_, fun h ↦ hne (Subtype.ext (show a.val.val = b.val.val from
                     congrArg Subtype.val h))⟩
                   rcases Sym2.eq_iff.mp (Set.mem_singleton_iff.mp hm) with ⟨h1, h2⟩ | ⟨h1, h2⟩
-                  · have h1' : a.1.1 = x' := congrArg Subtype.val h1
-                    have h2' : b.1.1 = y := congrArg Subtype.val h2
+                  · have h1' : a.val.val = x' := congrArg Subtype.val h1
+                    have h2' : b.val.val = y := congrArg Subtype.val h2
                     exact Set.mem_singleton_iff.mpr (Sym2.eq_iff.mpr
                       (Or.inl ⟨Subtype.ext h1', Subtype.ext h2'⟩))
-                  · have h1' : a.1.1 = y := congrArg Subtype.val h1
-                    have h2' : b.1.1 = x' := congrArg Subtype.val h2
+                  · have h1' : a.val.val = y := congrArg Subtype.val h1
+                    have h2' : b.val.val = x' := congrArg Subtype.val h2
                     exact Set.mem_singleton_iff.mpr (Sym2.eq_iff.mpr
                       (Or.inr ⟨Subtype.ext h1', Subtype.ext h2'⟩))
               · rintro (hG | ⟨hm, hne⟩)
                 · exact Or.inl hG
                 · right
-                  refine ⟨?_, fun h ↦ hne (Subtype.ext (show a.1.1 = b.1.1 from
-                    congrArg (fun z : (Ui' : Set V) ↦ z.1) h))⟩
+                  refine ⟨?_, fun h ↦ hne (Subtype.ext (show a.val.val = b.val.val from
+                    congrArg (fun z : (Ui' : Set V) ↦ z.val) h))⟩
                   rcases Sym2.eq_iff.mp (Set.mem_singleton_iff.mp hm) with ⟨h1, h2⟩ | ⟨h1, h2⟩
-                  · have h1' : a.1.1 = x' := congrArg Subtype.val h1
-                    have h2' : b.1.1 = y := congrArg Subtype.val h2
+                  · have h1' : a.val.val = x' := congrArg Subtype.val h1
+                    have h2' : b.val.val = y := congrArg Subtype.val h2
                     exact Set.mem_singleton_iff.mpr (Sym2.eq_iff.mpr
                       (Or.inl ⟨Subtype.ext h1', Subtype.ext h2'⟩))
-                  · have h1' : a.1.1 = y := congrArg Subtype.val h1
-                    have h2' : b.1.1 = x' := congrArg Subtype.val h2
+                  · have h1' : a.val.val = y := congrArg Subtype.val h1
+                    have h2' : b.val.val = x' := congrArg Subtype.val h2
                     exact Set.mem_singleton_iff.mpr (Sym2.eq_iff.mpr
                       (Or.inr ⟨Subtype.ext h1', Subtype.ext h2'⟩)) }
         exact isVertexConnected_two_of_iso e hGi'_raw
@@ -1051,7 +1056,7 @@ theorem liNing_claim8 [Fintype V] [DecidableEq V] {G : SimpleGraph V} [Decidable
         intro z hzQ hzP
         have hm : z ∈ (P1.map (Embedding.induce (G := G) (Ui' : Set V)).toHom).support := hzP
         rw [Walk.support_map, List.mem_map] at hm; obtain ⟨u1, _, hz⟩ := hm
-        have hu1Ui : u1.1 ∈ Ui := (Finset.mem_erase.mp u1.2).2
+        have hu1Ui : u1.val ∈ Ui := (Finset.mem_erase.mp u1.property).2
         by_contra hzx'
         rcases Finset.mem_insert.mp hu1Ui with h1 | h1
         · exact hzx' (hz.symm.trans h1)

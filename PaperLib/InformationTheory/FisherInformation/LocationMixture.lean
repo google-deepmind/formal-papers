@@ -65,6 +65,8 @@ unconditionally under standard Lean axioms.
   Society, 2007, `doi:10.1090/mmono/191`.
 - Stéphane Boucheron, Gábor Lugosi, and Pascal Massart, *Concentration Inequalities*, Oxford
   University Press, 2013, `doi:10.1093/acprof:oso/9780199535255.001.0001`.
+* Wuchen Li, Jiaxi Zhao, *Scaling Limits of the Wasserstein information matrix on Gaussian
+  Mixture Models*, arXiv:2309.12997 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -38,6 +38,11 @@ Section 4.1):
   `SymplecticTableau.columnRMatrix_complement_prefix`, `SymplecticTableau.columnRMatrix_camel`,
   `SymplecticTableau.columnRMatrix_camel_inv`: involution law and Watanabe's Section 4.1
   identities.
+
+## References
+
+* Olga Azenhas, *The inverse reduction map of a symplectic column by decreasing the rank by
+  one*, arXiv:2607.25976 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

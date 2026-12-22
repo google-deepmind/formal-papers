@@ -67,6 +67,12 @@ complex inner products and polynomial-weighted Gaussian pairings.
 * `Complex.gaussianMoment_zero_one_zero_zero`, `Complex.gaussianMoment_two_one_zero_zero`,
   `Complex.not_integrable_paramGaussian_zero`, `Complex.integrable_paramGaussian_iff`:
   positive and negative benchmark witnesses.
+
+## References
+
+* Eddy de Leon, Caroline Lasser, *Residual-Based Time Discretization on Nonlinear Approximation
+  Manifolds: Analysis and Gaussian Applications*, arXiv:2607.15086 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -452,7 +458,7 @@ theorem cpow_half_re_pos {a : ℂ} (ha : 0 < a.re) : 0 < (a ^ (1 / 2 : ℂ)).re 
 distributes over `(r : ℂ) / a`. -/
 theorem ofReal_div_cpow_of_arg_ne_pi {r : ℝ} (hr : 0 ≤ r) {a : ℂ} (ha : a.arg ≠ Real.pi) (s : ℂ) :
     ((r : ℂ) / a) ^ s = (r : ℂ) ^ s / a ^ s := by
-  rw [div_eq_mul_inv, TauCeti.ofReal_mul_cpow hr, Complex.inv_cpow a s ha, div_eq_mul_inv]
+  rw [div_eq_mul_inv, Complex.ofReal_mul_cpow hr, Complex.inv_cpow a s ha, div_eq_mul_inv]
 
 /-- For `0 < a.re`,
 `(↑Real.pi / a) ^ (1 / 2 : ℂ) = (Real.pi : ℂ) ^ (1 / 2 : ℂ) / a ^ (1 / 2 : ℂ)`. -/

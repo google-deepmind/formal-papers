@@ -38,6 +38,11 @@ and `ε > 0`, there is a centrally symmetric compact convex body `K` with `0 ∈
 4. Sharpness and strict-inequality witnesses: `conformalBlock2 1 1` attains `ε = 0` on the
    unit disk, while `![![1, 1], ![0, 1]]` satisfies `4 * volume K < volume (K + J '' K)` for all
    compact `K` with `0 < volume K`.
+
+## References
+
+* D. Krachun, F. Petrov, *Tight lower bound on $|A+\lambda A|$ for algebraic integer $\lambda$*,
+  arXiv:2311.09399 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -84,7 +89,8 @@ theorem blockDiskBody_cons_inr (p : ℝ × ℝ) (bs : List (ℝ ⊕ ℝ × ℝ))
 
 @[simp]
 theorem mem_blockDiskBody_nil (x : Fin (blockSumDim []) → ℝ) : x ∈ blockDiskBody [] := by
-  have : IsEmpty (Fin (blockSumDim [])) := ⟨fun i ↦ Nat.not_lt_zero i.1 (blockSumDim_nil ▸ i.2)⟩
+  have : IsEmpty (Fin (blockSumDim [])) :=
+    ⟨fun i ↦ Nat.not_lt_zero i.val (blockSumDim_nil ▸ i.isLt)⟩
   rw [blockDiskBody_nil, Set.mem_singleton_iff]; exact Subsingleton.elim x 0
 
 @[simp, grind =]
@@ -172,7 +178,7 @@ theorem neg_mem_blockDiskBody_iff :
 theorem abs_apply_le_one_of_mem_blockDiskBody :
     ∀ {bs : List (ℝ ⊕ ℝ × ℝ)} {x : Fin (blockSumDim bs) → ℝ},
       x ∈ blockDiskBody bs → ∀ i : Fin (blockSumDim bs), |x i| ≤ 1
-  | [], _, _, i => False.elim (Nat.not_lt_zero i.1 (blockSumDim_nil ▸ i.2))
+  | [], _, _, i => False.elim (Nat.not_lt_zero i.val (blockSumDim_nil ▸ i.isLt))
   | Sum.inl r :: bs', x, hx, i => by
       rw [mem_blockDiskBody_cons_inl] at hx
       let c := Fin.cast (blockSumDim_cons_inl r bs').symm
@@ -372,47 +378,46 @@ private lemma splitBlock2Equiv_apply {n : ℕ} (x : Fin (n + 2) → ℝ) :
   ext i <;> [fin_cases i <;> rfl;
     (change x (splitTwoEquiv n (Sum.inr i)) = x i.succ.succ; rw [h2])]
 
-private lemma blockDiagPart_cons_inl {n : ℕ} {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+private lemma blockDiagonalPart_cons_inl {n : ℕ} {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
     {r : ℝ} {bs : List (ℝ ⊕ ℝ × ℝ)} (hA : A.IsRealBlockSchur (Sum.inl r :: bs))
     (y : Fin (n + 1) → ℝ) :
-    (blockDiagPart (fun i : Fin (n + 1) ↦ blockIndex (Sum.inl r :: bs) i.1) A) *ᵥ y =
-      Fin.cons (r * y 0) ((blockDiagPart (fun j : Fin n ↦ blockIndex bs j.1)
-        (A.submatrix Fin.succ Fin.succ)) *ᵥ (fun j : Fin n ↦ y j.succ)) := by
+    (A.blockDiagonalPart (fun i : Fin (n + 1) ↦ blockIndex (Sum.inl r :: bs) i.val)) *ᵥ y =
+      Fin.cons (r * y 0) (((A.submatrix Fin.succ Fin.succ).blockDiagonalPart
+        (fun j : Fin n ↦ blockIndex bs j.val)) *ᵥ (fun j : Fin n ↦ y j.succ)) := by
   rw [isRealBlockSchur_cons_inl] at hA; ext i; refine Fin.cases ?_ (fun k ↦ ?_) i
-  · simp [mulVec, dotProduct, Fin.sum_univ_succ, blockDiagPart_apply, hA.1, Fin.val_succ]
-  · simp [mulVec, dotProduct, Fin.sum_univ_succ, blockDiagPart_apply, Fin.val_succ,
-      blockIndex_cons_inl_succ]
+  · simp [mulVec, dotProduct, Fin.sum_univ_succ, blockDiagonalPart_apply, hA.1, Fin.val_succ]
+  · simp [mulVec, dotProduct, Fin.sum_univ_succ, blockDiagonalPart_apply, blockIndex_cons_inl_succ]
 
-private lemma blockDiagPart_cons_inr {n : ℕ} {A : Matrix (Fin (n + 2)) (Fin (n + 2)) ℝ}
+private lemma blockDiagonalPart_cons_inr {n : ℕ} {A : Matrix (Fin (n + 2)) (Fin (n + 2)) ℝ}
     {a b : ℝ} {bs : List (ℝ ⊕ ℝ × ℝ)} (hA : A.IsRealBlockSchur (Sum.inr (a, b) :: bs))
     (y : Fin (n + 2) → ℝ) :
-    (blockDiagPart (fun i : Fin (n + 2) ↦ blockIndex (Sum.inr (a, b) :: bs) i.1) A) *ᵥ y =
+    (A.blockDiagonalPart (fun i : Fin (n + 2) ↦ blockIndex (Sum.inr (a, b) :: bs) i.val)) *ᵥ y =
       let Bv := conformalBlock2 a b *ᵥ ![y 0, y 1]
-      Fin.cons (Bv 0) (Fin.cons (Bv 1) ((blockDiagPart (fun j : Fin n ↦ blockIndex bs j.1)
-        (A.submatrix (Fin.succ ∘ Fin.succ) (Fin.succ ∘ Fin.succ))) *ᵥ
-          (fun j : Fin n ↦ y j.succ.succ))) := by
+      Fin.cons (Bv 0) (Fin.cons (Bv 1)
+        (((A.submatrix (Fin.succ ∘ Fin.succ) (Fin.succ ∘ Fin.succ)).blockDiagonalPart
+          (fun j : Fin n ↦ blockIndex bs j.val)) *ᵥ (fun j : Fin n ↦ y j.succ.succ))) := by
   rw [isRealBlockSchur_cons_inr] at hA
   ext i; refine Fin.cases ?_ (Fin.cases ?_ (fun k ↦ ?_)) i
-  · simp [mulVec, dotProduct, Fin.sum_univ_succ, blockDiagPart_apply, hA.2.1, hA.2.2.1,
+  · simp [mulVec, dotProduct, Fin.sum_univ_succ, blockDiagonalPart_apply, hA.2.1, hA.2.2.1,
       Fin.val_succ]
-  · simp [mulVec, dotProduct, Fin.sum_univ_succ, blockDiagPart_apply, hA.2.2.2.1, hA.2.2.2.2.1,
+  · simp [mulVec, dotProduct, Fin.sum_univ_succ, blockDiagonalPart_apply, hA.2.2.2.1, hA.2.2.2.2.1,
       Fin.val_succ]
-  · simp [mulVec, dotProduct, Fin.sum_univ_succ, blockDiagPart_apply, Fin.val_succ,
+  · simp [mulVec, dotProduct, Fin.sum_univ_succ, blockDiagonalPart_apply,
       blockIndex_cons_inr_succ_succ]
 
-private lemma blockDiagPart_cast_mulVec {m n : ℕ} (h : m = n) (bs : List (ℝ ⊕ ℝ × ℝ))
+private lemma blockDiagonalPart_cast_mulVec {m n : ℕ} (h : m = n) (bs : List (ℝ ⊕ ℝ × ℝ))
     (A : Matrix (Fin m) (Fin m) ℝ) (x : Fin m → ℝ) :
     let e := MeasurableEquiv.piCongrLeft (fun _ : Fin n ↦ ℝ) (finCongr h)
-    e ((blockDiagPart (fun i : Fin m ↦ blockIndex bs i.1) A) *ᵥ x) =
-      (blockDiagPart (fun i : Fin n ↦ blockIndex bs i.1)
-        (A.submatrix (Fin.cast h.symm) (Fin.cast h.symm))) *ᵥ (e x) := by
+    e ((A.blockDiagonalPart (fun i : Fin m ↦ blockIndex bs i.val)) *ᵥ x) =
+      ((A.submatrix (Fin.cast h.symm) (Fin.cast h.symm)).blockDiagonalPart
+        (fun i : Fin n ↦ blockIndex bs i.val)) *ᵥ (e x) := by
   intro e; ext i
-  change ((blockDiagPart (fun i : Fin m ↦ blockIndex bs i.1) A) *ᵥ x) (Fin.cast h.symm i) = _
-  simp only [mulVec, dotProduct, blockDiagPart_apply]
+  change ((A.blockDiagonalPart (fun i : Fin m ↦ blockIndex bs i.val)) *ᵥ x) (Fin.cast h.symm i) = _
+  simp only [mulVec, dotProduct, blockDiagonalPart_apply]
   refine Fintype.sum_equiv (finCongr h) _ _ fun j ↦ ?_
   have hx : e x (finCongr h j) = x j := by
     change x (Fin.cast h.symm (Fin.cast h j)) = x j; simp
-  rw [hx]; simp only [finCongr, Equiv.coe_fn_mk, Fin.val_cast, submatrix_apply]; congr 3
+  rw [hx]; simp only [finCongr, Equiv.coe_fn_mk, submatrix_apply]; congr 3
 
 private lemma measurableSet_compact_add_linear {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
@@ -448,18 +453,18 @@ private lemma volume_prod_sum_step {α β γ : Type*} [Add α] [Add β] [Add γ]
 
 /-- Exact volume of `blockDiskBody bs + D_A '' blockDiskBody bs` for `A` in real conformal
 block-Schur form with block-diagonal part `D_A`. -/
-theorem volume_blockDiskBody_add_blockDiagPart_image :
+theorem volume_blockDiskBody_add_blockDiagonalPart_image :
     ∀ (bs : List (ℝ ⊕ ℝ × ℝ)) {A : Matrix (Fin (blockSumDim bs)) (Fin (blockSumDim bs)) ℝ},
       A.IsRealBlockSchur bs →
       volume (blockDiskBody bs +
-        (blockDiagPart (fun i : Fin (blockSumDim bs) ↦ blockIndex bs i.1) A).mulVecLin ''
+        (A.blockDiagonalPart (fun i : Fin (blockSumDim bs) ↦ blockIndex bs i.val)).mulVecLin ''
           blockDiskBody bs) =
         ENNReal.ofReal (blockDilateFactor bs) * volume (blockDiskBody bs)
   | [], A, _ => by
       have : IsEmpty (Fin (blockSumDim [])) :=
-        ⟨fun i ↦ Nat.not_lt_zero i.1 (blockSumDim_nil ▸ i.2)⟩
-      rw [show blockDiskBody [] + (blockDiagPart (fun i : Fin (blockSumDim []) ↦
-          blockIndex [] i.1) A).mulVecLin '' blockDiskBody [] = blockDiskBody [] by
+        ⟨fun i ↦ Nat.not_lt_zero i.val (blockSumDim_nil ▸ i.isLt)⟩
+      rw [show blockDiskBody [] + (A.blockDiagonalPart (fun i : Fin (blockSumDim []) ↦
+          blockIndex [] i.val)).mulVecLin '' blockDiskBody [] = blockDiskBody [] by
         ext x; rw [Subsingleton.elim x 0]; exact ⟨fun _ ↦ mem_blockDiskBody_nil 0, fun _ ↦
           ⟨0, mem_blockDiskBody_nil 0, _, ⟨0, mem_blockDiskBody_nil 0, rfl⟩, by simp⟩⟩,
         blockDilateFactor_nil, ENNReal.ofReal_one, one_mul]
@@ -475,7 +480,8 @@ theorem volume_blockDiskBody_add_blockDiagPart_image :
       have hA1 : A1.IsRealBlockSchur (Sum.inl r :: bs') :=
         (isRealBlockSchur_cast (Sum.inl r :: bs') hdim.symm A).mpr hA
       have hA' := ((isRealBlockSchur_cons_inl A1 r bs').mp hA1).2.2
-      let D' := blockDiagPart (fun j : Fin N ↦ blockIndex bs' j.1) (A1.submatrix Fin.succ Fin.succ)
+      let D' := (A1.submatrix Fin.succ Fin.succ).blockDiagonalPart
+        (fun j : Fin N ↦ blockIndex bs' j.val)
       obtain ⟨hvol_body, hvol_sum⟩ := volume_prod_sum_step (L₂ := D'.mulVecLin) e he_mp
         (fun x y ↦ by simp only [e, MeasurableEquiv.trans_apply, splitConsEquiv_apply]; ext <;> rfl)
         measurableSet_Icc (isCompact_Icc.smul (1 + |r|)).measurableSet
@@ -486,13 +492,13 @@ theorem volume_blockDiskBody_add_blockDiagPart_image :
           simp only [e, MeasurableEquiv.trans_apply, splitConsEquiv_apply, mem_Icc]; rfl)
         (fun x ↦ by
           simp only [e, MeasurableEquiv.trans_apply, splitConsEquiv_apply]
-          rw [blockDiagPart_cast_mulVec hdim _ A x, blockDiagPart_cons_inl hA1 (eCast x)]
+          rw [blockDiagonalPart_cast_mulVec hdim _ A x, blockDiagonalPart_cons_inl hA1 (eCast x)]
           ext <;> rfl)
         (interval_add_mul_image r)
-      change volume (blockDiskBody (Sum.inl r :: bs') + (blockDiagPart
-        (fun i ↦ blockIndex (Sum.inl r :: bs') i.1) A).mulVec '' _) = _
+      change volume (blockDiskBody (Sum.inl r :: bs') + (A.blockDiagonalPart
+        (fun i ↦ blockIndex (Sum.inl r :: bs') i.val)).mulVec '' _) = _
       rw [hvol_sum, hvol_body, Measure.addHaar_smul_of_nonneg volume (by positivity),
-        Module.finrank_self, pow_one, volume_blockDiskBody_add_blockDiagPart_image bs' hA',
+        Module.finrank_self, pow_one, volume_blockDiskBody_add_blockDiagonalPart_image bs' hA',
         blockDilateFactor_cons_inl, ENNReal.ofReal_mul (by positivity)]; ring
   | Sum.inr (a, b) :: bs', A, hA => by
       let N := blockSumDim bs'; have hdim := blockSumDim_cons_inr (a, b) bs'
@@ -508,8 +514,8 @@ theorem volume_blockDiskBody_add_blockDiagPart_image :
       have hA2 : A2.IsRealBlockSchur (Sum.inr (a, b) :: bs') :=
         (isRealBlockSchur_cast (Sum.inr (a, b) :: bs') hdim.symm A).mpr hA
       have hA' := ((isRealBlockSchur_cons_inr A2 a b bs').mp hA2).2.2.2.2.2.2
-      let D' := blockDiagPart (fun j : Fin N ↦ blockIndex bs' j.1)
-        (A2.submatrix (Fin.succ ∘ Fin.succ) (Fin.succ ∘ Fin.succ))
+      let D' := (A2.submatrix (Fin.succ ∘ Fin.succ) (Fin.succ ∘ Fin.succ)).blockDiagonalPart
+        (fun j : Fin N ↦ blockIndex bs' j.val)
       let B := conformalBlock2 a b; let ρ := Real.sqrt (a ^ 2 + b ^ 2)
       have hD2_sum : unitDisk2 + B.mulVecLin '' unitDisk2 = (1 + ρ) • unitDisk2 := by
         have hadd := convex_unitDisk2.add_smul zero_le_one (Real.sqrt_nonneg (a ^ 2 + b ^ 2))
@@ -528,14 +534,14 @@ theorem volume_blockDiskBody_add_blockDiagPart_image :
             splitBlock2Equiv_apply, unitDisk2, Set.mem_ofPred_eq]; rfl)
         (fun x ↦ by
           simp only [e, MeasurableEquiv.trans_apply, splitBlock2Equiv_apply, mulVecLin_apply]
-          rw [blockDiagPart_cast_mulVec hdim _ A x, blockDiagPart_cons_inr hA2 (eCast x)]
+          rw [blockDiagonalPart_cast_mulVec hdim _ A x, blockDiagonalPart_cons_inr hA2 (eCast x)]
           ext i <;> [fin_cases i <;> simp [B]; rfl])
         hD2_sum
-      change volume (blockDiskBody (Sum.inr (a, b) :: bs') + (blockDiagPart
-        (fun i ↦ blockIndex (Sum.inr (a, b) :: bs') i.1) A).mulVec '' _) = _
+      change volume (blockDiskBody (Sum.inr (a, b) :: bs') + (A.blockDiagonalPart
+        (fun i ↦ blockIndex (Sum.inr (a, b) :: bs') i.val)).mulVec '' _) = _
       rw [hvol_sum, hvol_body, Measure.addHaar_smul_of_nonneg volume (by positivity),
         Module.finrank_pi, Fintype.card_fin,
-        volume_blockDiskBody_add_blockDiagPart_image bs' hA', blockDilateFactor_cons_inr,
+        volume_blockDiskBody_add_blockDiagonalPart_image bs' hA', blockDilateFactor_cons_inr,
         ENNReal.ofReal_mul (by positivity)]; ring
 
 private lemma inv_smul_add_mem_blockDiskBody :
@@ -575,14 +581,15 @@ block-Schur form with strictly block-upper entries bounded by `δ ≥ 0`, then
 theorem volume_blockDiskBody_add_mulVec_le_of_isRealBlockSchur {bs : List (ℝ ⊕ ℝ × ℝ)}
     {A : Matrix (Fin (blockSumDim bs)) (Fin (blockSumDim bs)) ℝ} (hA : A.IsRealBlockSchur bs)
     {δ : ℝ} (hδ : 0 ≤ δ)
-    (hoff : ∀ i j : Fin (blockSumDim bs), blockIndex bs i.1 < blockIndex bs j.1 → |A i j| ≤ δ) :
+    (hoff : ∀ i j : Fin (blockSumDim bs),
+      blockIndex bs i.val < blockIndex bs j.val → |A i j| ≤ δ) :
     volume (blockDiskBody bs + A.mulVecLin '' blockDiskBody bs) ≤
       ENNReal.ofReal ((1 + Real.sqrt 2 * (blockSumDim bs : ℝ) * δ) ^ blockSumDim bs *
         blockDilateFactor bs) * volume (blockDiskBody bs) := by
-  let N := blockSumDim bs; let b : Fin N → ℕ := fun i ↦ blockIndex bs i.1
-  let D_A := blockDiagPart b A; let U_A := blockUpperPart b A
+  let N := blockSumDim bs; let b : Fin N → ℕ := fun i ↦ blockIndex bs i.val
+  let D_A := A.blockDiagonalPart b; let U_A := blockUpperPart b A
   have hsplit : D_A + U_A = A := by
-    have h := blockLowerPart_add_blockDiagPart_add_blockUpperPart b A
+    have h := blockLowerPart_add_blockDiagonalPart_add_blockUpperPart b A
     rwa [hA.blockLowerPart_eq_zero, zero_add] at h
   let r : ℝ := (N : ℝ) * δ; let s : ℝ := 1 + Real.sqrt 2 * r
   have hr_nonneg : 0 ≤ r := by positivity
@@ -615,7 +622,7 @@ theorem volume_blockDiskBody_add_mulVec_le_of_isRealBlockSchur {bs : List (ℝ �
     _ = ENNReal.ofReal (s ^ blockSumDim bs) *
           (ENNReal.ofReal (blockDilateFactor bs) * volume (blockDiskBody bs)) := by
         rw [Measure.addHaar_smul_of_nonneg volume hs_pos.le, Module.finrank_pi, Fintype.card_fin,
-          volume_blockDiskBody_add_blockDiagPart_image bs hA]
+          volume_blockDiskBody_add_blockDiagonalPart_image bs hA]
     _ = ENNReal.ofReal ((1 + Real.sqrt 2 * (blockSumDim bs : ℝ) * δ) ^ blockSumDim bs *
           blockDilateFactor bs) * volume (blockDiskBody bs) := by
         rw [← mul_assoc, ← ENNReal.ofReal_mul (pow_nonneg hs_pos.le _)]
@@ -794,7 +801,6 @@ theorem exists_convex_isCompact_addHaar_add_image_le {E : Type*} [NormedAddCommG
       ext i; rw [Module.Basis.map_apply, Pi.basisFun_apply]; apply b.repr.injective; ext j
       change ⇑(b.repr (e (Pi.single i (1 : ℝ)))) j = _
       rw [he_rep, Module.Basis.repr_self, Finsupp.single_apply, Pi.single_apply]
-      dsimp only [d]; by_cases hij : i = j <;> simp [hij, eq_comm]
     rwa [hvol, hbas] at hmap
   let c : ℝ≥0 := Measure.addHaarScalarFactor μ bHaar
   have hμ_img (S : Set (Fin d → ℝ)) (hS : MeasurableSet S) :
@@ -827,7 +833,8 @@ theorem exists_convex_isCompact_volume_pi_add_image_le {d : ℕ}
   let M : Matrix (Fin d) (Fin d) ℝ := LinearMap.toMatrix' T
   have hM : M.mulVecLin = T := by ext x i; simp [M]
   have hdil : M.dilateExpansion = T.dilateExpansion := by
-    dsimp [M]; rw [Matrix.dilateExpansion_eq_toLin', Matrix.toLin'_toMatrix']
+    rw [show M.dilateExpansion = M.mulVecLin.dilateExpansion from
+      Matrix.dilateExpansion_eq_toLin' M, hM]
   simpa only [hM, hdil] using Matrix.exists_convex_isCompact_volume_add_mulVec_le M hε
 
 /-- **Continuous sharpness of Mahler-type expansion factor (inner-product-space form)**:
@@ -932,8 +939,9 @@ theorem dilateExpansion_jordanBlock2_one :
   have hcp : J.charpoly = (Polynomial.X - Polynomial.C 1) ^ 2 := by
     rw [Matrix.charpoly_fin_two, show J.trace = 2 by rw [Matrix.trace, Fin.sum_univ_two]; norm_num
       [J], show J.det = 1 by rw [Matrix.det_fin_two]; norm_num [J], map_one, map_ofNat]; ring
-  rw [dilateExpansion_eq_toLin', LinearMap.dilateExpansion_eq_dilateFactor,
-    Matrix.charpoly_toLin', hcp, Polynomial.map_pow, Polynomial.map_sub, Polynomial.map_X,
+  rw [show J.dilateExpansion = J.mulVecLin.dilateExpansion from dilateExpansion_eq_toLin' J,
+    LinearMap.dilateExpansion_eq_dilateFactor, Matrix.charpoly_mulVecLin, hcp,
+    Polynomial.map_pow, Polynomial.map_sub, Polynomial.map_X,
     Polynomial.map_C, map_one, sq, Polynomial.dilateFactor_mul, Polynomial.dilateFactor_X_sub_C]
   norm_num
 
@@ -1309,8 +1317,8 @@ theorem jordanBlock2_one_strict_volume_lt {K : Set (Fin 2 → ℝ)} (hKc : IsCom
       simpa [vadd_eq_add, add_comm, add_left_comm, add_assoc] using hD_add x₁ y₁ x₂ y₂ h1 h2
     have hto := ENNReal.toReal_mono (hD_y_fin (y₁ + y₂)).ne
       ((TauCeti.Real.volume_add_volume_le_of_isCompact
-        (Set.nonempty_iff_ne_empty.mpr fun h ↦ by simp [p, h] at hp1) (hS_y_cpt y₁)
-        (Set.nonempty_iff_ne_empty.mpr fun h ↦ by simp [p, h] at hp2) (hS_y_cpt y₂)).trans
+        (Set.ne_empty_iff_nonempty.mp fun h ↦ by simp [p, h] at hp1) (hS_y_cpt y₁)
+        (Set.ne_empty_iff_nonempty.mp fun h ↦ by simp [p, h] at hp2) (hS_y_cpt y₂)).trans
           ((measure_vadd volume y₂ _).symm.trans_le (measure_mono hsub)))
     rwa [ENNReal.toReal_add (hS_y_cpt y₁).measure_lt_top.ne
       (hS_y_cpt y₂).measure_lt_top.ne] at hto

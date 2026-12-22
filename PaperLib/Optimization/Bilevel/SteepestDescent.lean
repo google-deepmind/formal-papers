@@ -68,6 +68,11 @@ lower-level KKT triple `(x, y, λ)` under standard Lean axioms:
   `SavardGauvinSubproblem.isLowerOptimal_along_kkt_path`,
   `SavardGauvinSubproblem.unique_isLowerOptimal_of_pos_def`,
   `SavardGauvinSubproblem.eq_of_isLowerOptimal_of_strict_sosc`.
+
+## References
+
+* Dhaval Pujara, Ankur Sinha, *A Review of Bilevel Optimization: Methods, Emerging Applications,
+  and Recent Advancements*, arXiv:2511.03448 (2025) (source licensed under CC BY 4.0).
 -/
 
 open Filter Set
@@ -448,8 +453,8 @@ noncomputable def toBilevelProgram :
     | .inr i, z, _ => z i - 1
   lowerCon
     | .inl q, z, w =>
-        fderiv ℝ (fun y' ↦ S.prog.lowerCon q.1 S.baseX y') S.baseY w +
-          fderiv ℝ (fun x' ↦ S.prog.lowerCon q.1 x' S.baseY) S.baseX z
+        fderiv ℝ (fun y' ↦ S.prog.lowerCon q.val S.baseX y') S.baseY w +
+          fderiv ℝ (fun x' ↦ S.prog.lowerCon q.val x' S.baseY) S.baseX z
     | .inr false, z, w =>
         fderiv ℝ (fun y' ↦ S.prog.lowerObj S.baseX y') S.baseY w +
           fderiv ℝ (fun x' ↦ S.prog.lowerObj x' S.baseY) S.baseX z -
@@ -480,8 +485,8 @@ lemma toBilevelProgram_upperCon_inr (i : Fin n) (z : Fin n → ℝ) (w : L) :
 @[simp, grind =]
 lemma toBilevelProgram_lowerCon_inl (q : {q // q ∈ S.activeIdx}) (z : Fin n → ℝ) (w : L) :
     S.toBilevelProgram.lowerCon (.inl q) z w =
-      fderiv ℝ (fun y' ↦ S.prog.lowerCon q.1 S.baseX y') S.baseY w +
-        fderiv ℝ (fun x' ↦ S.prog.lowerCon q.1 x' S.baseY) S.baseX z := by rfl
+      fderiv ℝ (fun y' ↦ S.prog.lowerCon q.val S.baseX y') S.baseY w +
+        fderiv ℝ (fun x' ↦ S.prog.lowerCon q.val x' S.baseY) S.baseX z := by rfl
 
 @[simp, grind =]
 lemma toBilevelProgram_lowerCon_inr_false (z : Fin n → ℝ) (w : L) :

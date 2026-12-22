@@ -54,6 +54,11 @@ semidefinite duality, kernel outer-product decompositions, and concrete benchmar
   `Matrix.SymmFrobenius.posSemidef_and_inner_eq_zero_iff_exists_outerSelf_ker`.
 * `Matrix.SymmFrobenius.convexNormalCone_elliptope_one`, `Matrix.SymmFrobenius.allOnes`,
   `Matrix.SymmFrobenius.isConvexVertex_elliptope_allOnes`.
+
+## References
+
+* Pedro Felzenszwalb, Caroline Klivans, Alice Paul, *Iterated Linear Optimization*,
+  arXiv:2012.02213 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

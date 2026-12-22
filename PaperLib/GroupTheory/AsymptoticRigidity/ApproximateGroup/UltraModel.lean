@@ -505,17 +505,17 @@ theorem ultraSet_S_conj_pow {m i : ℕ} {g x : UltraGroup seq.G}
 
 /-- The infinitesimal kernel subgroup `Γ = ⋂ i, S* i ≤ boundedSubgroup`. -/
 def kernelSubgroup : Subgroup seq.boundedSubgroup where
-  carrier := {g | ∀ i : ℕ, g.1 ∈ ultraSet (seq.S i)}
+  carrier := {g | ∀ i : ℕ, g.val ∈ ultraSet (seq.S i)}
   one_mem' := fun i ↦ Filter.Eventually.of_forall fun n ↦ (seq.hSprops i n).2.1
   mul_mem' := fun {a b} ha hb i ↦
     seq.ultraSet_S_sq_subset i (by rw [sq]; exact Set.mul_mem_mul (ha (i + 1)) (hb (i + 1)))
   inv_mem' := fun {a} ha i ↦ by
-    have h1 : a.1⁻¹ ∈ (ultraSet (seq.S i))⁻¹ := Set.inv_mem_inv.mpr (ha i)
+    have h1 : a.val⁻¹ ∈ (ultraSet (seq.S i))⁻¹ := Set.inv_mem_inv.mpr (ha i)
     rwa [seq.ultraSet_S_inv i] at h1
 
 instance instNormalKernelSubgroup : seq.kernelSubgroup.Normal where
   conj_mem := fun x hx g i ↦ by
-    rcases (seq.mem_boundedSubgroup_iff).mp g.2 with ⟨m, hm⟩
+    rcases (seq.mem_boundedSubgroup_iff).mp g.property with ⟨m, hm⟩
     exact seq.ultraSet_S_conj_pow hm (hx (i + m))
 
 /-- The locally compact Hausdorff topological group model `L = boundedSubgroup ⧸ kernelSubgroup`. -/
@@ -537,7 +537,7 @@ theorem proj_eq_one_iff {g : seq.boundedSubgroup} :
 
 /-- Lift of an internal set `E` bounded in some `(A*)^m` into `seq.boundedSubgroup`. -/
 def boundedSet (E : ∀ n, Set (seq.G n)) : Set seq.boundedSubgroup :=
-  {g : seq.boundedSubgroup | g.1 ∈ ultraSet E}
+  {g : seq.boundedSubgroup | g.val ∈ ultraSet E}
 
 /-- Projected Sanders neighborhood `U_i = π(S* i) ⊆ seq.Model`. -/
 def nbhd (i : ℕ) : Set seq.Model :=
@@ -555,11 +555,11 @@ theorem nbhd_inv (i : ℕ) : (seq.nbhd i)⁻¹ = seq.nbhd i := by
   constructor
   · rintro ⟨g, hg, hEq⟩
     refine ⟨g⁻¹, ?_, by rw [map_inv, hEq, inv_inv]⟩
-    have h1 : g.1⁻¹ ∈ (ultraSet (seq.S i))⁻¹ := Set.inv_mem_inv.mpr hg
+    have h1 : g.val⁻¹ ∈ (ultraSet (seq.S i))⁻¹ := Set.inv_mem_inv.mpr hg
     rwa [seq.ultraSet_S_inv i] at h1
   · rintro ⟨g, hg, hEq⟩
     refine ⟨g⁻¹, ?_, by rw [map_inv, hEq]⟩
-    have h1 : g.1⁻¹ ∈ (ultraSet (seq.S i))⁻¹ := Set.inv_mem_inv.mpr hg
+    have h1 : g.val⁻¹ ∈ (ultraSet (seq.S i))⁻¹ := Set.inv_mem_inv.mpr hg
     rwa [seq.ultraSet_S_inv i] at h1
 
 theorem nbhd_mul_subset (i : ℕ) : seq.nbhd (i + 1) * seq.nbhd (i + 1) ⊆ seq.nbhd i := by
@@ -595,7 +595,7 @@ def filterBasis : GroupFilterBasis seq.Model where
   conj' := by
     rintro x₀ _ ⟨i, rfl⟩
     obtain ⟨g, rfl⟩ := seq.proj_surjective x₀
-    rcases (seq.mem_boundedSubgroup_iff).mp g.2 with ⟨m, hm⟩
+    rcases (seq.mem_boundedSubgroup_iff).mp g.property with ⟨m, hm⟩
     refine ⟨seq.nbhd (i + m), ⟨i + m, rfl⟩, ?_⟩
     rintro _ ⟨y, hy, rfl⟩
     change seq.proj g * seq.proj y * (seq.proj g)⁻¹ ∈ seq.nbhd i
@@ -644,8 +644,8 @@ instance instT2SpaceModel : T2Space seq.Model := by
   rcases hmem with ⟨s, hs, hEq⟩
   have hker : s⁻¹ * g ∈ seq.kernelSubgroup := by
     rw [← seq.proj_eq_one_iff, map_mul, map_inv, hEq, inv_mul_cancel]
-  have h1 : g.1 = s.1 * (s⁻¹ * g).1 := by
-    change g.1 = s.1 * (s.1⁻¹ * g.1); group
+  have h1 : g.val = s.val * (s⁻¹ * g).val := by
+    change g.val = s.val * (s.val⁻¹ * g.val); group
   rw [h1]
   exact seq.ultraSet_S_sq_subset i (by rw [sq]; exact Set.mul_mem_mul hs (hker (i + 1)))
 
@@ -656,7 +656,7 @@ instance instFirstCountableTopologyModel : FirstCountableTopology seq.Model wher
 /-- Every bounded power `(A*)^m` is covered by finitely many left translates of `S* i`. -/
 theorem exists_finset_cover_pow (m i : ℕ) :
     ∃ F : Finset seq.boundedSubgroup,
-      (ultraSet seq.A) ^ m ⊆ ⋃ x ∈ F, x.1 • ultraSet (seq.S i) := by
+      (ultraSet seq.A) ^ m ⊆ ⋃ x ∈ F, x.val • ultraSet (seq.S i) := by
   classical
   have hcov_n : ∀ n : ℕ, ∃ Y : Set (seq.G n), Y.Finite ∧
       (Y.ncard : ℝ) ≤ seq.K ^ m * seq.M i ∧ seq.A n ^ m ⊆ Y * seq.S i n := by
@@ -758,7 +758,7 @@ theorem isCompact_proj_ultraSet {E : ∀ n, Set (seq.G n)} {m : ℕ}
     obtain ⟨F, hF⟩ := seq.exists_finset_cover_pow m (i + 1)
     refine ⟨F, ?_⟩
     rintro _ ⟨g, hg, rfl⟩
-    have hgAm : g.1 ∈ (ultraSet seq.A) ^ m := by
+    have hgAm : g.val ∈ (ultraSet seq.A) ^ m := by
       rw [← ultraSet_pow]; exact ultraSet_subset_of_eventually hEm hg
     rcases Set.mem_iUnion₂.mp (hF hgAm) with ⟨z, hz, s, hs, hEq⟩
     have hs_bd : s ∈ seq.boundedSubgroup := seq.mem_boundedSubgroup_of_mem_ultraSet_S hs
@@ -782,11 +782,11 @@ theorem isCompact_proj_ultraSet {E : ∀ n, Set (seq.G n)} {m : ℕ}
     exact hI (hfin_u.subset hunion)
   let recPair : ℕ → {p : Set ℕ × seq.boundedSubgroup // p.1.Infinite} :=
     Nat.rec ⟨(Set.univ, 1), Set.infinite_univ⟩ fun i prev ↦
-      let h := hstep i prev.1.1 prev.2
+      let h := hstep i prev.val.1 prev.property
       let z := Classical.choose h
-      ⟨(prev.1.1 ∩ {k | y k ∈ (seq.proj z) • seq.nbhd (i + 1)}, z), Classical.choose_spec h⟩
-  let Iseq : ℕ → Set ℕ := fun i ↦ (recPair i).1.1
-  let zseq : ℕ → seq.boundedSubgroup := fun i ↦ (recPair (i + 1)).1.2
+      ⟨(prev.val.1 ∩ {k | y k ∈ (seq.proj z) • seq.nbhd (i + 1)}, z), Classical.choose_spec h⟩
+  let Iseq : ℕ → Set ℕ := fun i ↦ (recPair i).val.1
+  let zseq : ℕ → seq.boundedSubgroup := fun i ↦ (recPair (i + 1)).val.2
   have hI_anti : ∀ {a b}, a ≤ b → Iseq b ⊆ Iseq a := by
     intro a b hab
     induction hab with
@@ -796,28 +796,29 @@ theorem isCompact_proj_ultraSet {E : ∀ n, Set (seq.G n)} {m : ℕ}
     fun i _ hk ↦ hk.2
   -- Extract strictly increasing subsequence φ with φ k ∈ Iseq (k + 1)
   have hnext : ∀ (k prev : ℕ), ∃ m : ℕ, prev < m ∧ m ∈ Iseq (k + 1) := fun k prev ↦ by
-    have hinf := (recPair (k + 1)).2
+    have hinf := (recPair (k + 1)).property
     obtain ⟨m, hm, hgt⟩ := hinf.exists_gt prev
     exact ⟨m, hgt, hm⟩
   let φ : ℕ → ℕ :=
-    Nat.rec ((recPair 1).2.nonempty.choose) fun k prev ↦ Classical.choose (hnext (k + 1) prev)
+    Nat.rec ((recPair 1).property.nonempty.choose) fun k prev ↦ Classical.choose (hnext (k +
+        1) prev)
   have hφ_strict : StrictMono φ :=
     strictMono_nat_of_lt_succ fun k ↦ (Classical.choose_spec (hnext (k + 1) (φ k))).1
   have hφ_mem : ∀ k, φ k ∈ Iseq (k + 1) := by
     intro k
     cases k with
-    | zero => exact (recPair 1).2.nonempty.choose_spec
+    | zero => exact (recPair 1).property.nonempty.choose_spec
     | succ k => exact (Classical.choose_spec (hnext (k + 1) (φ k))).2
   -- Lift y (φ k) to x k ∈ boundedSet E
   let x : ℕ → seq.boundedSubgroup := fun k ↦ Classical.choose (hy (φ k))
-  have hxE : ∀ k, (x k).1 ∈ ultraSet E := fun k ↦ (Classical.choose_spec (hy (φ k))).1
+  have hxE : ∀ k, (x k).val ∈ ultraSet E := fun k ↦ (Classical.choose_spec (hy (φ k))).1
   have hxproj : ∀ k, seq.proj (x k) = y (φ k) := fun k ↦ (Classical.choose_spec (hy (φ k))).2
   -- Choose sequence representatives for zseq i
-  let zrep : ℕ → ∀ n, seq.G n := fun i ↦ Classical.choose (UltraGroup.mk_surjective (zseq i).1)
-  have hzrep : ∀ i, UltraGroup.mk (zrep i) = (zseq i).1 :=
-    fun i ↦ Classical.choose_spec (UltraGroup.mk_surjective (zseq i).1)
+  let zrep : ℕ → ∀ n, seq.G n := fun i ↦ Classical.choose (UltraGroup.mk_surjective (zseq i).val)
+  have hzrep : ∀ i, UltraGroup.mk (zrep i) = (zseq i).val :=
+    fun i ↦ Classical.choose_spec (UltraGroup.mk_surjective (zseq i).val)
   have hx_in_trans : ∀ i k, i ≤ k →
-      (x k).1 ∈ (zseq i).1 • (ultraSet (seq.S (i + 1))) ^ 2 := by
+      (x k).val ∈ (zseq i).val • (ultraSet (seq.S (i + 1))) ^ 2 := by
     intro i k hik
     have hyk : seq.proj (x k) ∈ (seq.proj (zseq i)) • seq.nbhd (i + 1) := by
       rw [hxproj k]
@@ -827,19 +828,19 @@ theorem isCompact_proj_ultraSet {E : ∀ n, Set (seq.G n)} {m : ℕ}
       rw [← seq.proj_eq_one_iff, map_mul, map_inv, map_mul]
       have hEq' : seq.proj (zseq i) * seq.proj s = seq.proj (x k) := hEq
       rw [hEq', inv_mul_cancel]
-    have hprod : (x k).1 = (zseq i).1 * (s.1 * ((zseq i * s)⁻¹ * x k).1) := by
+    have hprod : (x k).val = (zseq i).val * (s.val * ((zseq i * s)⁻¹ * x k).val) := by
       simp only [Subgroup.coe_mul, InvMemClass.coe_inv]
       group
-    refine ⟨s.1 * ((zseq i * s)⁻¹ * x k).1, ?_, hprod.symm⟩
+    refine ⟨s.val * ((zseq i * s)⁻¹ * x k).val, ?_, hprod.symm⟩
     rw [sq]
     exact Set.mul_mem_mul hs (hker (i + 1))
   -- Apply countable saturation to B i n = E n ∩ (zrep i n • (S (i + 1) n) ^ 2)
   let B : ℕ → ∀ n, Set (seq.G n) := fun i n ↦ E n ∩ (zrep i n • (seq.S (i + 1) n) ^ 2)
   have hB_ultra : ∀ i, ultraSet (B i) =
-      ultraSet E ∩ ((zseq i).1 • (ultraSet (seq.S (i + 1))) ^ 2) := fun i ↦ by
+      ultraSet E ∩ ((zseq i).val • (ultraSet (seq.S (i + 1))) ^ 2) := fun i ↦ by
     rw [ultraSet_inter, ultraSet_smul, ultraSet_pow, hzrep i]
   have hfip : ∀ M : ℕ, (⋂ i ≤ M, ultraSet (B i)).Nonempty := fun M ↦ by
-    refine ⟨(x M).1, Set.mem_iInter₂.mpr fun i hi ↦ ?_⟩
+    refine ⟨(x M).val, Set.mem_iInter₂.mpr fun i hi ↦ ?_⟩
     rw [hB_ultra i]
     exact ⟨hxE M, hx_in_trans i M hi⟩
   obtain ⟨gLimVal, hgLim⟩ := iInter_ultraSet_nonempty B hfip
@@ -856,18 +857,18 @@ theorem isCompact_proj_ultraSet {E : ∀ n, Set (seq.G n)} {m : ℕ}
   rw [(seq.nhds_hasBasis_nbhd (seq.proj gLim)).tendsto_right_iff]
   intro i _
   refine Filter.eventually_atTop.mpr ⟨i, fun k hk ↦ ?_⟩
-  have h1 : gLim.1 ∈ (zseq i).1 • (ultraSet (seq.S (i + 1))) ^ 2 := by
+  have h1 : gLim.val ∈ (zseq i).val • (ultraSet (seq.S (i + 1))) ^ 2 := by
     have hi := Set.mem_iInter.mp hgLim i
     rw [hB_ultra i] at hi
     exact hi.2
-  have h2 : (x k).1 ∈ (zseq i).1 • (ultraSet (seq.S (i + 1))) ^ 2 := hx_in_trans i k hk
+  have h2 : (x k).val ∈ (zseq i).val • (ultraSet (seq.S (i + 1))) ^ 2 := hx_in_trans i k hk
   rcases h1 with ⟨u, hu, hgu⟩
   rcases h2 with ⟨v, hv, hxv⟩
-  have hdiff : (gLim⁻¹ * x k).1 ∈ ultraSet (seq.S i) := by
-    have hEq : (gLim⁻¹ * x k).1 = u⁻¹ * v := by
-      have hgu' : (zseq i).1 * u = gLim.1 := hgu
-      have hxv' : (zseq i).1 * v = (x k).1 := hxv
-      change gLim.1⁻¹ * (x k).1 = u⁻¹ * v
+  have hdiff : (gLim⁻¹ * x k).val ∈ ultraSet (seq.S i) := by
+    have hEq : (gLim⁻¹ * x k).val = u⁻¹ * v := by
+      have hgu' : (zseq i).val * u = gLim.val := hgu
+      have hxv' : (zseq i).val * v = (x k).val := hxv
+      change gLim.val⁻¹ * (x k).val = u⁻¹ * v
       rw [← hgu', ← hxv']; group
     rw [hEq]
     have huinv : u⁻¹ ∈ (ultraSet (seq.S (i + 1))) ^ 2 := by
@@ -919,29 +920,29 @@ theorem exists_internal_sandwich {C V : Set seq.Model} (hC : IsCompact C) (hV : 
   have hliftF : ∀ x, seq.proj (liftF x) = x :=
     fun x ↦ Classical.choose_spec (seq.proj_surjective x)
   let repF : seq.Model → ∀ n, seq.G n :=
-    fun x ↦ Classical.choose (UltraGroup.mk_surjective (liftF x).1)
-  have hrepF : ∀ x, UltraGroup.mk (repF x) = (liftF x).1 :=
-    fun x ↦ Classical.choose_spec (UltraGroup.mk_surjective (liftF x).1)
+    fun x ↦ Classical.choose (UltraGroup.mk_surjective (liftF x).val)
+  have hrepF : ∀ x, UltraGroup.mk (repF x) = (liftF x).val :=
+    fun x ↦ Classical.choose_spec (UltraGroup.mk_surjective (liftF x).val)
   let B : ∀ n, Set (seq.G n) := fun n ↦ ⋃ x ∈ Ff, repF x n • seq.S (idx x) n
-  have hB_ultra : ultraSet B = ⋃ x ∈ Ff, (liftF x).1 • ultraSet (seq.S (idx x)) := by
+  have hB_ultra : ultraSet B = ⋃ x ∈ Ff, (liftF x).val • ultraSet (seq.S (idx x)) := by
     have h1 : B = fun n ↦ ⋃ x ∈ Ff, repF x n • seq.S (idx x) n := rfl
     rw [h1, ultraSet_iUnion_finset]
     refine Set.iUnion₂_congr fun x _ ↦ ?_
     rw [ultraSet_smul, hrepF x]
   have hB_bd : ∃ m : ℕ, ∀ᶠ n in (ultraFilter : Filter ℕ), B n ⊆ seq.A n ^ m := by
-    have hmlift : ∀ x : seq.Model, ∃ m : ℕ, (liftF x).1 ∈ (ultraSet seq.A) ^ m :=
-      fun x ↦ (seq.mem_boundedSubgroup_iff).mp (liftF x).2
+    have hmlift : ∀ x : seq.Model, ∃ m : ℕ, (liftF x).val ∈ (ultraSet seq.A) ^ m :=
+      fun x ↦ (seq.mem_boundedSubgroup_iff).mp (liftF x).property
     let mF : ℕ := Ff.sup (fun x ↦ Classical.choose (hmlift x)) + 4
     refine ⟨mF, ?_⟩
     rw [← ultraSet_subset_iff, ultraSet_pow, hB_ultra]
     refine Set.iUnion₂_subset fun x hx ↦ ?_
-    have hx_pow : (liftF x).1 ∈ (ultraSet seq.A) ^ (Classical.choose (hmlift x)) :=
+    have hx_pow : (liftF x).val ∈ (ultraSet seq.A) ^ (Classical.choose (hmlift x)) :=
       Classical.choose_spec (hmlift x)
     have hS4 : ultraSet (seq.S (idx x)) ⊆ (ultraSet seq.A) ^ 4 := by
       rw [← ultraSet_pow]
       exact ultraSet_subset_of_eventually (Filter.Eventually.of_forall fun n ↦
         (seq.hSprops (idx x) n).2.2.2)
-    have h1 : (liftF x).1 • ultraSet (seq.S (idx x)) ⊆
+    have h1 : (liftF x).val • ultraSet (seq.S (idx x)) ⊆
         (ultraSet seq.A) ^ (Classical.choose (hmlift x) + 4) := by
       rintro _ ⟨s, hs, rfl⟩
       rw [pow_add]
@@ -957,12 +958,12 @@ theorem exists_internal_sandwich {C V : Set seq.Model} (hC : IsCompact C) (hV : 
     have hyx' : y ∈ x • seq.nbhd (idx x) := interior_subset hyx
     rcases hyx' with ⟨_, ⟨s, hs, rfl⟩, rfl⟩
     refine ⟨liftF x * s, ?_, ?_⟩
-    · change (liftF x).1 * s.1 ∈ ultraSet B
+    · change (liftF x).val * s.val ∈ ultraSet B
       rw [hB_ultra]
-      exact Set.mem_iUnion₂.mpr ⟨x, hFf_mem.mpr hxF, s.1, hs, rfl⟩
+      exact Set.mem_iUnion₂.mpr ⟨x, hFf_mem.mpr hxF, s.val, hs, rfl⟩
     · rw [map_mul, hliftF x]; rfl
   · intro g hg
-    change g.1 ∈ ultraSet B at hg
+    change g.val ∈ ultraSet B at hg
     rw [hB_ultra] at hg
     rcases Set.mem_iUnion₂.mp hg with ⟨x, hxFf, s, hs, hEq⟩
     have hs_bd : s ∈ seq.boundedSubgroup := seq.mem_boundedSubgroup_of_mem_ultraSet_S hs
@@ -1011,10 +1012,10 @@ theorem exists_internal_subgroup_of_compact_openSubgroup (H : OpenSubgroup seq.M
     rcases hnb1 with ⟨s, hs, hEq⟩
     have hker : s⁻¹ * ⟨g, hgb⟩ ∈ seq.kernelSubgroup := by
       rw [← seq.proj_eq_one_iff, map_mul, map_inv, hEq, inv_mul_cancel]
-    have hgEq : g = s.1 * (s⁻¹ * ⟨g, hgb⟩).1 := by
-      change g = s.1 * (s.1⁻¹ * g); group
+    have hgEq : g = s.val * (s⁻¹ * ⟨g, hgb⟩).val := by
+      change g = s.val * (s.val⁻¹ * g); group
     rw [hgEq]
-    have hS0 : s.1 * (s⁻¹ * ⟨g, hgb⟩).1 ∈ ultraSet (seq.S 0) :=
+    have hS0 : s.val * (s⁻¹ * ⟨g, hgb⟩).val ∈ ultraSet (seq.S 0) :=
       seq.ultraSet_S_sq_subset 0 (by rw [sq]; exact Set.mul_mem_mul hs (hker 1))
     have hS0_eq : ultraSet (seq.S 0) = ultraSet (fun n ↦ seq.A n ^ 4) := by
       congr 1; funext n; exact seq.hS0 n
@@ -1027,8 +1028,8 @@ theorem exists_internal_subgroup_of_compact_openSubgroup (H : OpenSubgroup seq.M
       rcases hC hgH with ⟨b, hb, hEq⟩
       have hker : b⁻¹ * g ∈ seq.kernelSubgroup := by
         rw [← seq.proj_eq_one_iff, map_mul, map_inv, hEq, inv_mul_cancel]
-      have hgEq : g.1 = b.1 * (b⁻¹ * g).1 := by
-        change g.1 = b.1 * (b.1⁻¹ * g.1); group
+      have hgEq : g.val = b.val * (b⁻¹ * g).val := by
+        change g.val = b.val * (b.val⁻¹ * g.val); group
       rw [hgEq, ultraSet_mul]
       exact Set.mul_mem_mul hb (hker i)
     · intro hgB'
@@ -1041,7 +1042,7 @@ theorem exists_internal_subgroup_of_compact_openSubgroup (H : OpenSubgroup seq.M
       have hgEq : g = ⟨b, hb_bd⟩ * ⟨s, hs_bd⟩ := Subtype.ext hEq.symm
       rw [hgEq, map_mul]
       exact H.mul_mem (hV hb) (hi ⟨⟨s, hs_bd⟩, hs, rfl⟩)
-  have hiff : ∀ g : seq.boundedSubgroup, seq.proj g ∈ H ↔ g.1 ∈ ultraSet B' := fun g ↦ by
+  have hiff : ∀ g : seq.boundedSubgroup, seq.proj g ∈ H ↔ g.val ∈ ultraSet B' := fun g ↦ by
     simpa [boundedSet] using Set.ext_iff.mp hpre_eq g
   have hB'_sub_bd : ∀ {u : UltraGroup seq.G}, u ∈ ultraSet B' → u ∈ seq.boundedSubgroup :=
     fun hu ↦ (seq.mem_boundedSubgroup_iff).mpr ⟨4, by rw [← ultraSet_pow]; exact hB'_sub_A4 hu⟩
@@ -1054,13 +1055,13 @@ theorem exists_internal_subgroup_of_compact_openSubgroup (H : OpenSubgroup seq.M
     · intro hu
       have hub : u⁻¹ ∈ seq.boundedSubgroup := hB'_sub_bd hu
       have huH : seq.proj ⟨u⁻¹, hub⟩ ∈ H := (hiff ⟨u⁻¹, hub⟩).mpr hu
-      have hinvB : (⟨u⁻¹, hub⟩⁻¹ : seq.boundedSubgroup).1 ∈ ultraSet B' :=
+      have hinvB : (⟨u⁻¹, hub⟩⁻¹ : seq.boundedSubgroup).val ∈ ultraSet B' :=
         (hiff _).mp (by rw [map_inv]; exact H.inv_mem huH)
       simpa using hinvB
     · intro hu
       have hub : u ∈ seq.boundedSubgroup := hB'_sub_bd hu
       have huH : seq.proj ⟨u, hub⟩ ∈ H := (hiff ⟨u, hub⟩).mpr hu
-      have hinvB : (⟨u, hub⟩⁻¹ : seq.boundedSubgroup).1 ∈ ultraSet B' :=
+      have hinvB : (⟨u, hub⟩⁻¹ : seq.boundedSubgroup).val ∈ ultraSet B' :=
         (hiff _).mp (by rw [map_inv]; exact H.inv_mem huH)
       exact hinvB
   have hmul_star : ultraSet B' * ultraSet B' = ultraSet B' := by
@@ -1099,7 +1100,7 @@ theorem exists_internal_subgroup_of_compact_openSubgroup (H : OpenSubgroup seq.M
 translates taken inside `A*`. -/
 theorem exists_finset_cover_ultraSet_A {V : Set seq.Model} (hV : V ∈ nhds (1 : seq.Model)) :
     ∃ X : Finset seq.boundedSubgroup,
-      (∀ x ∈ X, x.1 ∈ ultraSet seq.A) ∧
+      (∀ x ∈ X, x.val ∈ ultraSet seq.A) ∧
       seq.proj '' seq.boundedSet seq.A ⊆ ⋃ x ∈ X, (seq.proj x) • V := by
   classical
   rcases (seq.nhds_one_hasBasis_nbhd).mem_iff.mp hV with ⟨i, -, hi⟩

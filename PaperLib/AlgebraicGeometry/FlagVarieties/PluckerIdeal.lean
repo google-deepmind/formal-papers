@@ -459,10 +459,10 @@ theorem pluckerChartMatrix_def (R : Type*) [CommRing R] (J₀ : Set.powersetCard
 @[simp]
 theorem pluckerChartMatrix_of_notMem (R : Type*) [CommRing R] (J₀ : Set.powersetCard ι k)
     (s : Fin k) (q : {q : ι // q ∉ (J₀ : Finset ι)}) :
-    pluckerChartMatrix R J₀ s q.1 = MvPolynomial.X (s, q) := by
+    pluckerChartMatrix R J₀ s q.val = MvPolynomial.X (s, q) := by
   classical
   rw [pluckerChartMatrix_def]
-  simp only [q.2, not_false_eq_true, ↓reduceDIte]
+  simp only [q.property, not_false_eq_true, ↓reduceDIte]
 
 /-- Entry formula for `pluckerChartMatrix R J₀ s q` given an explicit proof
 `hq : q ∉ (J₀ : Finset ι)`. -/
@@ -502,7 +502,7 @@ recovers the affine chart variable `MvPolynomial.X (s, q)`. -/
 theorem aeval_pluckerChartMatrix_signedPluckerVar_update (R : Type*) [CommRing R]
     (J₀ : Set.powersetCard ι k) (s : Fin k) (q : {q : ι // q ∉ (J₀ : Finset ι)}) :
     MvPolynomial.aeval (TauCeti.plucker (pluckerChartMatrix R J₀))
-      (signedPluckerVar R (Function.update ⇑(Set.powersetCard.ofFinEmbEquiv.symm J₀) s q.1)) =
+      (signedPluckerVar R (Function.update ⇑(Set.powersetCard.ofFinEmbEquiv.symm J₀) s q.val)) =
       MvPolynomial.X (s, q) := by
   classical
   rw [aeval_plucker_signedPluckerVar, Matrix.det_apply]
@@ -528,7 +528,7 @@ theorem aeval_pluckerChartMatrix_signedPluckerVar_update (R : Type*) [CommRing R
       · exact hall j hjs
     obtain ⟨j, hjs, hσj⟩ := hex
     have hzero : pluckerChartMatrix R J₀ (σ j)
-        (Function.update ⇑(Set.powersetCard.ofFinEmbEquiv.symm J₀) s q.1 j) = 0 := by
+        (Function.update ⇑(Set.powersetCard.ofFinEmbEquiv.symm J₀) s q.val j) = 0 := by
       rw [Function.update_of_ne hjs, pluckerChartMatrix_ofFinEmbEquiv_symm]
       simp only [hσj, ↓reduceIte]
     rw [Finset.prod_eq_zero (Finset.mem_univ j) (by simpa using hzero), smul_zero]
@@ -632,7 +632,7 @@ noncomputable def chartToDehomogPluckerAlgHom (R : Type*) [CommRing R]
       (MvPolynomial (Set.powersetCard ι (m + 1)) R ⧸ dehomogPluckerIdeal R J₀) :=
   MvPolynomial.aeval fun p : PluckerChartIdx J₀ ↦
     Ideal.Quotient.mk (dehomogPluckerIdeal R J₀)
-      (signedPluckerVar R (Function.update ⇑(Set.powersetCard.ofFinEmbEquiv.symm J₀) p.1 p.2.1))
+      (signedPluckerVar R (Function.update ⇑(Set.powersetCard.ofFinEmbEquiv.symm J₀) p.1 p.2.val))
 
 /-- Action of `chartToDehomogPluckerAlgHom R J₀` on an affine chart indeterminate
 `MvPolynomial.X p`. -/
@@ -642,7 +642,7 @@ theorem chartToDehomogPluckerAlgHom_X (R : Type*) [CommRing R]
     chartToDehomogPluckerAlgHom R J₀ (MvPolynomial.X p) =
       Ideal.Quotient.mk (dehomogPluckerIdeal R J₀)
         (signedPluckerVar R
-          (Function.update ⇑(Set.powersetCard.ofFinEmbEquiv.symm J₀) p.1 p.2.1)) :=
+          (Function.update ⇑(Set.powersetCard.ofFinEmbEquiv.symm J₀) p.1 p.2.val)) :=
   MvPolynomial.aeval_X _ p
 
 private theorem dehomogPluckerToChartAlgHom_comp_chartToDehomogPluckerAlgHom (R : Type*)
@@ -946,7 +946,7 @@ theorem dehomogPluckerQuotientAlgEquiv_symm_X (R : Type*) [CommRing R]
     (dehomogPluckerQuotientAlgEquiv R J₀).symm (MvPolynomial.X p) =
       Ideal.Quotient.mk (dehomogPluckerIdeal R J₀)
         (signedPluckerVar R
-          (Function.update ⇑(Set.powersetCard.ofFinEmbEquiv.symm J₀) p.1 p.2.1)) :=
+          (Function.update ⇑(Set.powersetCard.ofFinEmbEquiv.symm J₀) p.1 p.2.val)) :=
   MvPolynomial.aeval_X _ p
 
 /-- The kernel of Plücker evaluation at `pluckerChartMatrix R J₀` equals

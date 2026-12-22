@@ -138,16 +138,16 @@ theorem IsConnBelow.simplyConnectedSpace {X : Type*} [TopologicalSpace X] (h : I
   intro s y hy
   rcases hy with rfl | rfl
   · change H (s, fun _ ↦ 0) = γ 0
-    exact (H.2 s (fun _ ↦ 0) ⟨0, Or.inl rfl⟩).trans rfl
+    exact (H.prop' s (fun _ ↦ 0) ⟨0, Or.inl rfl⟩).trans rfl
   · change H (s, fun _ ↦ 1) = γ 1
-    exact (H.2 s (fun _ ↦ 1) ⟨0, Or.inr rfl⟩).trans rfl
+    exact (H.prop' s (fun _ ↦ 1) ⟨0, Or.inr rfl⟩).trans rfl
 
 /-- If `X` is nonempty and every compact subset inclusion `s → X` is nullhomotopic, then
 `IsConnBelow m X` holds for every `m : ℕ`. -/
 theorem isConnBelow_of_forall_nullhomotopic_inclusion {X : Type*} [TopologicalSpace X]
     [hne : Nonempty X]
     (hcompact : ∀ s : Set X, IsCompact s →
-      (⟨Subtype.val, continuous_subtype_val⟩ : C(s, X)).Nullhomotopic) (m : ℕ) :
+      (⟨Subtype.val, continuous_subtypeVal⟩ : C(s, X)).Nullhomotopic) (m : ℕ) :
     IsConnBelow m X := by
   refine ⟨hne, fun x k _ ↦ ?_⟩
   cases k with
@@ -160,13 +160,13 @@ theorem isConnBelow_of_forall_nullhomotopic_inclusion {X : Type*} [TopologicalSp
     refine ⟨fun a b ↦ ?_⟩
     suffices h1 : ∀ u : HomotopyGroup (Fin (n + 1)) X x, u = 1 from (h1 a).trans (h1 b).symm
     intro u; induction u using Quotient.inductionOn with | h p =>
-    let s : Set X := Set.range p.1
-    have hs : IsCompact s := isCompact_range p.1.continuous
-    let x₀ : s := ⟨x, 0, p.2 0 ⟨default, Or.inl rfl⟩⟩
+    let s : Set X := Set.range p.val
+    have hs : IsCompact s := isCompact_range p.val.continuous
+    let x₀ : s := ⟨x, 0, p.property 0 ⟨default, Or.inl rfl⟩⟩
     let q : Ω^ (Fin (n + 1)) s x₀ :=
-      ⟨⟨fun z ↦ ⟨p.1 z, Set.mem_range_self z⟩, p.1.continuous.subtype_mk _⟩,
-        fun z hz ↦ Subtype.ext (p.2 z hz)⟩
-    have hmap : HomotopyGroup.map (⟨Subtype.val, continuous_subtype_val⟩ : C(s, X)) rfl
+      ⟨⟨fun z ↦ ⟨p.val z, Set.mem_range_self z⟩, p.val.continuous.subtype_mk _⟩,
+        fun z hz ↦ Subtype.ext (p.property z hz)⟩
+    have hmap : HomotopyGroup.map (⟨Subtype.val, continuous_subtypeVal⟩ : C(s, X)) rfl
         (⟦q⟧ : HomotopyGroup (Fin (n + 1)) s x₀) = (⟦p⟧ : HomotopyGroup (Fin (n + 1)) X x) := by
       rw [HomotopyGroup.map_mk]
       exact congrArg (Quotient.mk _) (_root_.GenLoop.ext _ _ fun z ↦
@@ -302,12 +302,12 @@ private lemma simplicialComplexity_le_of_mulEquiv {G H : Type u} [Group G] [Grou
       right_inv := fun q ↦ by induction q using Quotient.inductionOn with | h _ => rfl }
   classical
   let fEquiv : (L.quotient G).faces ≃ (L.quotient H).faces :=
-    { toFun := fun s ↦ ⟨s.1.image qEquiv, by
-        obtain ⟨σ, hσ, hs⟩ := mem_quotient_iff_image.mp s.2
+    { toFun := fun s ↦ ⟨s.val.image qEquiv, by
+        obtain ⟨σ, hσ, hs⟩ := mem_quotient_iff_image.mp s.property
         exact mem_quotient_iff_image.mpr ⟨σ, hσ, by
           rw [← hs, Finset.image_image]; ext q; simp [qEquiv]⟩⟩
-      invFun := fun s ↦ ⟨s.1.image qEquiv.symm, by
-        obtain ⟨σ, hσ, hs⟩ := mem_quotient_iff_image.mp s.2
+      invFun := fun s ↦ ⟨s.val.image qEquiv.symm, by
+        obtain ⟨σ, hσ, hs⟩ := mem_quotient_iff_image.mp s.property
         exact mem_quotient_iff_image.mpr ⟨σ, hσ, by
           rw [← hs, Finset.image_image]; ext q; simp [qEquiv]⟩⟩
       left_inv := fun s ↦ Subtype.ext <| by simp [Finset.image_image]
@@ -316,15 +316,15 @@ private lemma simplicialComplexity_le_of_mulEquiv {G H : Type u} [Group G] [Grou
   have hfinG : (L.quotient G).faces.Finite := Finite.of_equiv _ fEquiv.symm
   have hvol : (L.quotient G).skeletonVolume i = (L.quotient H).skeletonVolume i := by
     rw [skeletonVolume_def, skeletonVolume_def, simplicialVolume_def, simplicialVolume_def]
-    refine ENat.card_congr ⟨fun s ↦ ⟨fEquiv ⟨s.1, skeleton_le _ i s.2⟩, ?_⟩,
-      fun s ↦ ⟨fEquiv.symm ⟨s.1, skeleton_le _ i s.2⟩, ?_⟩,
+    refine ENat.card_congr ⟨fun s ↦ ⟨fEquiv ⟨s.val, skeleton_le _ i s.property⟩, ?_⟩,
+      fun s ↦ ⟨fEquiv.symm ⟨s.val, skeleton_le _ i s.property⟩, ?_⟩,
       fun s ↦ Subtype.ext (by dsimp [fEquiv]; simp [Finset.image_image]),
       fun s ↦ Subtype.ext (by dsimp [fEquiv]; simp [Finset.image_image])⟩
-    · obtain ⟨hs, hc⟩ := mem_skeleton.mp s.2
-      exact mem_skeleton.mpr ⟨(fEquiv ⟨s.1, hs⟩).2, by
+    · obtain ⟨hs, hc⟩ := mem_skeleton.mp s.property
+      exact mem_skeleton.mpr ⟨(fEquiv ⟨s.val, hs⟩).property, by
         simpa [fEquiv, Finset.card_image_of_injective _ qEquiv.injective] using hc⟩
-    · obtain ⟨hs, hc⟩ := mem_skeleton.mp s.2
-      exact mem_skeleton.mpr ⟨(fEquiv.symm ⟨s.1, hs⟩).2, by
+    · obtain ⟨hs, hc⟩ := mem_skeleton.mp s.property
+      exact mem_skeleton.mpr ⟨(fEquiv.symm ⟨s.val, hs⟩).property, by
         simpa [fEquiv, Finset.card_image_of_injective _ qEquiv.symm.injective] using hc⟩
   exact hvol ▸ simplicialComplexity_le_of L hdim hconn hfreeG hfinG
 
@@ -365,7 +365,8 @@ theorem simplicialComplexity_punit (i m : ℕ) : simplicialComplexity i m PUnit.
     have hle : ENat.card ((L.quotient PUnit.{u + 1}).skeleton i).faces ≤ ENat.card Unit :=
       ENat.card_le_card_of_injective (f := fun _ ↦ ()) fun s₁ s₂ _ ↦ Subtype.ext <| by
         classical
-        obtain ⟨hs₁, _⟩ := mem_skeleton.mp s₁.2; obtain ⟨hs₂, _⟩ := mem_skeleton.mp s₂.2
+        obtain ⟨hs₁, _⟩ := mem_skeleton.mp s₁.property; obtain ⟨hs₂, _⟩ :=
+            mem_skeleton.mp s₂.property
         obtain ⟨σ₁, hσ₁, h1⟩ := mem_quotient_iff_image.mp hs₁
         obtain ⟨σ₂, hσ₂, h2⟩ := mem_quotient_iff_image.mp hs₂
         obtain ⟨u, rfl⟩ := mem_bot.mp hσ₁; obtain ⟨v, rfl⟩ := mem_bot.mp hσ₂
@@ -403,7 +404,8 @@ theorem simplicialComplexity_zero (i : ℕ) (G : Type u) [Group G] :
     have hle : ENat.card ((L.quotient G).skeleton i).faces ≤ ENat.card Unit :=
       ENat.card_le_card_of_injective (f := fun _ ↦ ()) fun s₁ s₂ _ ↦ Subtype.ext <| by
         classical
-        obtain ⟨hs₁, _⟩ := mem_skeleton.mp s₁.2; obtain ⟨hs₂, _⟩ := mem_skeleton.mp s₂.2
+        obtain ⟨hs₁, _⟩ := mem_skeleton.mp s₁.property; obtain ⟨hs₂, _⟩ :=
+            mem_skeleton.mp s₂.property
         obtain ⟨σ₁, hσ₁, h1⟩ := mem_quotient_iff_image.mp hs₁
         obtain ⟨σ₂, hσ₂, h2⟩ := mem_quotient_iff_image.mp hs₂
         obtain ⟨u, rfl⟩ := mem_bot.mp hσ₁; obtain ⟨v, rfl⟩ := mem_bot.mp hσ₂
@@ -418,21 +420,21 @@ private lemma oneSkeleton_connected_of_pathConnectedSpace {V : Type*}
   obtain ⟨x₀⟩ := hpc.nonempty; obtain ⟨u₀, _⟩ := (L.isRelLowerSet_faces (L.support_mem x₀)).1
   let _ : Nonempty V := ⟨u₀⟩
   refine ⟨fun u v ↦ ?_⟩
-  let U : Set L.Realization := {x | ∃ w ∈ x.1.support, L.oneSkeleton.Reachable u w}
+  let U : Set L.Realization := {x | ∃ w ∈ x.val.support, L.oneSkeleton.Reachable u w}
   have hclopen : IsClopen U := by
     have step : ∀ (σ : Face L), faceInclusion L σ ⁻¹' U = ∅ ∨
         faceInclusion L σ ⁻¹' U = Set.univ := fun σ ↦ by
-      by_cases hex : ∃ w ∈ σ.1, L.oneSkeleton.Reachable u w
+      by_cases hex : ∃ w ∈ σ.val, L.oneSkeleton.Reachable u w
       · right; ext y; simp only [Set.mem_preimage, Set.mem_univ, iff_true, U]
         obtain ⟨w₀, hw₀, hreach⟩ := hex
         obtain ⟨w, hw⟩ := (L.isRelLowerSet_faces (L.support_mem (faceInclusion L σ y))).1
-        have hwσ : w ∈ σ.1 :=
+        have hwσ : w ∈ σ.val :=
           StandardSimplex.support_subset y (by simpa [faceInclusion_val] using hw)
         refine ⟨w, hw, hreach.trans ?_⟩
         by_cases hww : w₀ = w
         · subst hww; exact SimpleGraph.Reachable.refl _
         · exact SimpleGraph.Adj.reachable <| oneSkeleton_adj.mpr ⟨hww,
-            L.isRelLowerSet_faces.mem_of_le σ.2 (fun z hz ↦ by
+            L.isRelLowerSet_faces.mem_of_le σ.property (fun z hz ↦ by
               simp only [Finset.mem_insert, Finset.mem_singleton] at hz
               rcases hz with rfl | rfl <;> assumption) (Finset.insert_nonempty _ _)⟩
       · left; ext y; simp only [Set.mem_preimage, Set.mem_empty_iff_false, iff_false, U]
@@ -510,9 +512,9 @@ theorem simplicialComplexity_one_one_finsupp_int_eq_top :
       ⟨s, hfin.mem_toFinset.mpr hs, rfl⟩, hpk ▸ ha⟩,
       b, Finset.mem_biUnion.mpr ⟨pickFace s, Finset.mem_image.mpr
       ⟨s, hfin.mem_toFinset.mpr hs, rfl⟩, hpk ▸ hb⟩, k, rfl, rfl⟩
-  let stepRel : V₀ × V₀ → Set (Multiplicative (ℕ →₀ ℤ)) := fun p ↦ {h | h • p.1.1 = p.2.1}
+  let stepRel : V₀ × V₀ → Set (Multiplicative (ℕ →₀ ℤ)) := fun p ↦ {h | h • p.1.val = p.2.val}
   have hsub : ∀ p : V₀ × V₀, (stepRel p).Subsingleton := fun p h₁ hh₁ h₂ hh₂ ↦ by
-    have heq : (h₁⁻¹ * h₂) • p.1.1 = p.1.1 := by rw [mul_smul, hh₂, ← hh₁, inv_smul_smul]
+    have heq : (h₁⁻¹ * h₂) • p.1.val = p.1.val := by rw [mul_smul, hh₂, ← hh₁, inv_smul_smul]
     exact eq_of_inv_mul_eq_one (IsFreeSimplicialAction.eq_one_of_smul_vertex_eq L heq)
   have hfinS : (⋃ p : V₀ × V₀, stepRel p).Finite := Set.finite_iUnion fun p ↦ (hsub p).finite
   let S : Finset (Multiplicative (ℕ →₀ ℤ)) := hfinS.toFinset
@@ -670,11 +672,11 @@ private lemma nullhomotopic_restrict_metricInterval_aux (X : SimpleGraph V)
       refine ⟨(Finset.insert_nonempty _ _).image _, fun a ha b hb ↦ ?_⟩
       obtain ⟨a', ha', rfl⟩ := Finset.mem_image.mp ha
       obtain ⟨b', hb', rfl⟩ := Finset.mem_image.mp hb
-      have hda : X.dist v₀ a'.1 < k := hball a'.1 a'.2
-      have hdb : X.dist v₀ b'.1 < k := hball b'.1 b'.2
-      have htri := hconn.out.dist_triangle (u := a'.1) (v := v₀) (w := b'.1)
-      rw [SimpleGraph.dist_comm (u := a'.1) (v := v₀)] at htri
-      exact ⟨hconn.out a'.1 b'.1, by omega⟩
+      have hda : X.dist v₀ a'.val < k := hball a'.val a'.property
+      have hdb : X.dist v₀ b'.val < k := hball b'.val b'.property
+      have htri := hconn.out.dist_triangle (u := a'.val) (v := v₀) (w := b'.val)
+      rw [SimpleGraph.dist_comm (u := a'.val) (v := v₀)] at htri
+      exact ⟨hconn.out a'.val b'.val, by omega⟩
     have hc : ContractibleSpace (AbstractSimplicialComplex.Realization
         ((X.ripsComplex d).restrict (T : Set V))) :=
       AbstractSimplicialComplex.contractibleSpace_realization_of_isCone hcone
@@ -714,49 +716,49 @@ private lemma nullhomotopic_restrict_metricInterval_aux (X : SimpleGraph V)
       have her : X.dist v₀ x + ∑ z ∈ T.erase x, X.dist v₀ z = ∑ z ∈ T, X.dist v₀ z :=
         Finset.add_sum_erase T (fun z ↦ X.dist v₀ z) hxT
       omega
-    let f_val (y : (T : Set V)) : V := if y.1 = x then x' else y.1
+    let f_val (y : (T : Set V)) : V := if y.val = x then x' else y.val
     have hf_mem : ∀ y : (T : Set V), f_val y ∈ T' := fun y ↦ by
-      by_cases hy : y.1 = x <;> simp [f_val, hy, T', Finset.mem_erase]
+      by_cases hy : y.val = x <;> simp [f_val, hy, T', Finset.mem_erase]
     have hxy_d : ∀ {σ : Finset (T : Set V)},
         σ ∈ (X.ripsComplex d).restrict (T : Set V) →
-        ⟨x, hxT⟩ ∈ σ → ∀ z ∈ σ, X.dist x' z.1 ≤ d := fun {σ} hσ hxσ z hz ↦ by
+        ⟨x, hxT⟩ ∈ σ → ∀ z ∈ σ, X.dist x' z.val ≤ d := fun {σ} hσ hxσ z hz ↦ by
       rw [AbstractSimplicialComplex.mem_restrict_iff, mem_ripsComplex_iff] at hσ
-      have hzx : X.dist z.1 x ≤ d :=
-        (hσ.2 z.1 (Finset.mem_image_of_mem _ hz) x (Finset.mem_image_of_mem _ hxσ)).2
-      have hfp := hδ.dist_add_dist_le (WithGraphDist.ofVert x') (WithGraphDist.ofVert z.1)
+      have hzx : X.dist z.val x ≤ d :=
+        (hσ.2 z.val (Finset.mem_image_of_mem _ hz) x (Finset.mem_image_of_mem _ hxσ)).2
+      have hfp := hδ.dist_add_dist_le (WithGraphDist.ofVert x') (WithGraphDist.ofVert z.val)
         (WithGraphDist.ofVert v₀) (WithGraphDist.ofVert x)
       simp only [dist_withGraphDist, realDist_def] at hfp
-      have hzv : X.dist v₀ z.1 ≤ R := Finset.le_sup (f := fun w ↦ X.dist v₀ w) z.2
+      have hzv : X.dist v₀ z.val ≤ R := Finset.le_sup (f := fun w ↦ X.dist v₀ w) z.property
       have hk_le_R : ((R - k : ℕ) : ℝ) = (R : ℝ) - (k : ℝ) := Nat.cast_sub hkR
       rw [SimpleGraph.dist_comm (u := x') (v := v₀), hx'_dist.1, hx'_dist.2, hRx, hk_le_R,
-        SimpleGraph.dist_comm (u := z.1) (v := v₀)] at hfp
-      have hmax : (X.dist x' z.1 : ℝ) + R - 2 * δ ≤
-          max ((R : ℝ) - k + X.dist z.1 x) (k + X.dist v₀ z.1) := sub_le_iff_le_add.mpr hfp
-      have hreal : (X.dist x' z.1 : ℝ) ≤ d := by
+        SimpleGraph.dist_comm (u := z.val) (v := v₀)] at hfp
+      have hmax : (X.dist x' z.val : ℝ) + R - 2 * δ ≤
+          max ((R : ℝ) - k + X.dist z.val x) (k + X.dist v₀ z.val) := sub_le_iff_le_add.mpr hfp
+      have hreal : (X.dist x' z.val : ℝ) ≤ d := by
         rcases le_max_iff.mp hmax with h | h
-        · linarith [show (X.dist z.1 x : ℝ) ≤ d from mod_cast hzx]
+        · linarith [show (X.dist z.val x : ℝ) ≤ d from mod_cast hzx]
         · have hk2 : (2 * k : ℝ) ≤ d := mod_cast hd
-          linarith [show (X.dist v₀ z.1 : ℝ) ≤ R from mod_cast hzv]
+          linarith [show (X.dist v₀ z.val : ℝ) ≤ R from mod_cast hzv]
       exact Nat.cast_le.mp hreal
     have hstep : ∀ {σ : Finset (T : Set V)},
         σ ∈ (X.ripsComplex d).restrict (T : Set V) →
         ∀ u ∈ σ, ∀ w ∈ σ,
-          X.dist u.1 (f_val w) ≤ d ∧ X.dist (f_val u) (f_val w) ≤ d := fun {σ} hσ u hu w hw ↦ by
+          X.dist u.val (f_val w) ≤ d ∧ X.dist (f_val u) (f_val w) ≤ d := fun {σ} hσ u hu w hw ↦ by
       have hσ_mem : σ ∈ (X.ripsComplex d).restrict (T : Set V) := hσ
       rw [AbstractSimplicialComplex.mem_restrict_iff, mem_ripsComplex_iff] at hσ
-      have hpair : ∀ a ∈ σ, ∀ b ∈ σ, X.dist a.1 b.1 ≤ d := fun a ha b hb ↦
-        (hσ.2 a.1 (Finset.mem_image_of_mem _ ha) b.1 (Finset.mem_image_of_mem _ hb)).2
+      have hpair : ∀ a ∈ σ, ∀ b ∈ σ, X.dist a.val b.val ≤ d := fun a ha b hb ↦
+        (hσ.2 a.val (Finset.mem_image_of_mem _ ha) b.val (Finset.mem_image_of_mem _ hb)).2
       by_cases hxσ : ⟨x, hxT⟩ ∈ σ
-      · by_cases hux : u.1 = x <;> by_cases hwx : w.1 = x <;>
+      · by_cases hux : u.val = x <;> by_cases hwx : w.val = x <;>
           simp only [f_val, hux, ↓reduceIte, hwx]
         · refine ⟨by rw [SimpleGraph.dist_comm (u := x) (v := x')]
                      exact hux ▸ hxy_d hσ_mem hxσ u hu, by simp⟩
         · exact ⟨by simpa [hux] using hpair u hu w hw, hxy_d hσ_mem hxσ w hw⟩
-        · exact ⟨by rw [SimpleGraph.dist_comm (u := u.1) (v := x')]; exact hxy_d hσ_mem hxσ u hu,
-            by rw [SimpleGraph.dist_comm (u := u.1) (v := x')]; exact hxy_d hσ_mem hxσ u hu⟩
+        · exact ⟨by rw [SimpleGraph.dist_comm (u := u.val) (v := x')]; exact hxy_d hσ_mem hxσ u hu,
+            by rw [SimpleGraph.dist_comm (u := u.val) (v := x')]; exact hxy_d hσ_mem hxσ u hu⟩
         · exact ⟨hpair u hu w hw, hpair u hu w hw⟩
-      · have hune : u.1 ≠ x := fun h ↦ hxσ ((Subtype.ext h : u = ⟨x, hxT⟩) ▸ hu)
-        have hwne : w.1 ≠ x := fun h ↦ hxσ ((Subtype.ext h : w = ⟨x, hxT⟩) ▸ hw)
+      · have hune : u.val ≠ x := fun h ↦ hxσ ((Subtype.ext h : u = ⟨x, hxT⟩) ▸ hu)
+        have hwne : w.val ≠ x := fun h ↦ hxσ ((Subtype.ext h : w = ⟨x, hxT⟩) ▸ hw)
         simp only [f_val, hune, ↓reduceIte, hwne]
         exact ⟨hpair u hu w hw, hpair u hu w hw⟩
     let f : PreAbstractSimplicialComplex.SimplicialMap
@@ -789,7 +791,7 @@ private lemma nullhomotopic_restrict_metricInterval_aux (X : SimpleGraph V)
       obtain ⟨b', hb', rfl⟩ := Finset.mem_image.mp hb
       refine ⟨hconn.out _ _, ?_⟩
       have mem_cases : ∀ u ∈ σ.image ιT ∪ σ.image (ιT'.comp f),
-          ∃ y ∈ σ, u.1 = y.1 ∨ u.1 = f_val y := fun u hu ↦ by
+          ∃ y ∈ σ, u.val = y.val ∨ u.val = f_val y := fun u hu ↦ by
         rcases Finset.mem_union.mp hu with hu | hu <;> obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp hu
         · exact ⟨y, hy, Or.inl (by
             dsimp only [ιT]; rw [AbstractSimplicialComplex.coe_restrictInclusionOfSubset])⟩
@@ -801,9 +803,9 @@ private lemma nullhomotopic_restrict_metricInterval_aux (X : SimpleGraph V)
       obtain ⟨z, hz, hzv⟩ := mem_cases b' hb'
       rcases hyu with hyu | hyu <;> rcases hzv with hzv | hzv <;> rw [hyu, hzv]
       · rw [AbstractSimplicialComplex.mem_restrict_iff, mem_ripsComplex_iff] at hσ
-        exact (hσ.2 y.1 (Finset.mem_image_of_mem _ hy) z.1 (Finset.mem_image_of_mem _ hz)).2
+        exact (hσ.2 y.val (Finset.mem_image_of_mem _ hy) z.val (Finset.mem_image_of_mem _ hz)).2
       · exact (hstep hσ y hy z hz).1
-      · rw [SimpleGraph.dist_comm (u := f_val y) (v := z.1)]; exact (hstep hσ z hz y hy).1
+      · rw [SimpleGraph.dist_comm (u := f_val y) (v := z.val)]; exact (hstep hσ z hz y hy).1
       · exact (hstep hσ y hy z hz).2
     have hhom : ιT.realizationMap.Homotopic (ιT'.realizationMap.comp f.realizationMap) := by
       simpa [PreAbstractSimplicialComplex.SimplicialMap.realizationMap_comp] using
@@ -860,17 +862,17 @@ theorem nullhomotopic_of_isCompact_ripsComplex (X : SimpleGraph V) [Fact X.Conne
       (isCompact_range f.continuous)
     obtain ⟨v₀, _⟩ := ((X.ripsComplex d).restrict (S : Set V)).isRelLowerSet_faces
       (AbstractSimplicialComplex.support_mem _ (g y₀)) |>.1
-    have hS : S.Nonempty := ⟨v₀.1, v₀.2⟩
-    obtain ⟨c, hc⟩ := exists_nullhomotopic_restrict_metricInterval X hδ v₀.1 S hS hd
+    have hS : S.Nonempty := ⟨v₀.val, v₀.property⟩
+    obtain ⟨c, hc⟩ := exists_nullhomotopic_restrict_metricInterval X hδ v₀.val S hS hd
     let ιM :=
-      AbstractSimplicialComplex.restrictInclusion (X.ripsComplex d) (metricInterval X v₀.1 S)
+      AbstractSimplicialComplex.restrictInclusion (X.ripsComplex d) (metricInterval X v₀.val S)
     have hmap : (X.ripsComplex d).restrictInclusion (S : Set V) =
         ιM.comp (AbstractSimplicialComplex.restrictInclusionOfSubset (X.ripsComplex d)
-          (subset_metricInterval_self (X := X) v₀.1 S)) :=
+          (subset_metricInterval_self (X := X) v₀.val S)) :=
       (AbstractSimplicialComplex.restrictInclusion_comp_restrictInclusionOfSubset _ _).symm
     have hfac : f = ιM.realizationMap.comp
         ((AbstractSimplicialComplex.restrictInclusionOfSubset (X.ripsComplex d)
-          (subset_metricInterval_self (X := X) v₀.1 S)).realizationMap.comp g) := by
+          (subset_metricInterval_self (X := X) v₀.val S)).realizationMap.comp g) := by
       rw [← hg, hmap, PreAbstractSimplicialComplex.SimplicialMap.realizationMap_comp,
         ContinuousMap.comp_assoc]
     rw [hfac]
@@ -890,7 +892,7 @@ theorem isConnBelow_ripsComplex (X : SimpleGraph V) [Fact X.Connected] [Nonempty
     ⟨AbstractSimplicialComplex.vertex (X.ripsComplex d) (Classical.arbitrary V)⟩
   refine TopologicalSpace.isConnBelow_of_forall_nullhomotopic_inclusion (fun s hs ↦ ?_) m
   let _ : CompactSpace s := isCompact_iff_compactSpace.mp hs
-  exact nullhomotopic_of_isCompact_ripsComplex X hδ hd ⟨Subtype.val, continuous_subtype_val⟩
+  exact nullhomotopic_of_isCompact_ripsComplex X hδ hd ⟨Subtype.val, continuous_subtypeVal⟩
 
 end RipsComplex
 

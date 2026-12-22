@@ -166,13 +166,13 @@ lemma formalLaplacianFinsupp_add (b : X → X → ℝ) (hb : IsGraphWeight b)
     (hfin : IsLocallyFiniteWeight b) (u v : X →₀ ℝ) :
     formalLaplacianFinsupp b hb hfin (u + v) =
       formalLaplacianFinsupp b hb hfin u + formalLaplacianFinsupp b hb hfin v := by
-  ext x; simp only [formalLaplacianFinsupp_apply, Finsupp.coe_add, Pi.add_apply]
+  ext x; simp only [formalLaplacianFinsupp_apply, FunLike.coe_add, Pi.add_apply]
   exact formalLaplacian_add hb (inFormalDomain_finsupp b u) (inFormalDomain_finsupp b v) x
 
 lemma formalLaplacianFinsupp_smul (b : X → X → ℝ) (hb : IsGraphWeight b)
     (hfin : IsLocallyFiniteWeight b) (c : ℝ) (u : X →₀ ℝ) :
     formalLaplacianFinsupp b hb hfin (c • u) = c • formalLaplacianFinsupp b hb hfin u := by
-  ext x; simp only [formalLaplacianFinsupp_apply, Finsupp.coe_smul, Pi.smul_apply]
+  ext x; simp only [formalLaplacianFinsupp_apply, FunLike.coe_smul, Pi.smul_apply]
   exact formalLaplacian_smul b c u x
 
 /-- The pointwise discrete gradient inner product

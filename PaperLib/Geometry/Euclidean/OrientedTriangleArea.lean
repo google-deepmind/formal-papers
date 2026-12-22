@@ -39,6 +39,12 @@ summation identity, and explicit affine-combination area-vector and norm decompo
   vectors and planar subdivision identities.
 * `EuclideanGeometry.triangleAreaVec_witness_nondegenerate`,
   `EuclideanGeometry.triangleAreaVec_witness_collinear`: concrete 3D witnesses.
+
+## References
+
+* Zhong-Heng Tan, Tiexiang Li, Wen-Wei Lin, Shing-Tung Yau, *A Robust Hessian-based Trust Region
+  Algorithm for Spherical Conformal Parameterizations*, arXiv:2311.18474 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

@@ -281,11 +281,11 @@ theorem measure_diff_eq_zero_of_forall_pos_density {μ : Measure X} [IsFiniteMea
         ≤ ENNReal.ofReal c * μ (⋃ y ∈ u, Metric.ball y (5 * r y)) := by gcongr
       _ ≤ ENNReal.ofReal c * ∑' y : u, μ (Metric.ball y (5 * r y)) := by gcongr
       _ ≤ ENNReal.ofReal c * ∑' y : u, (ENNReal.ofReal C₅ * μ (Metric.ball y (r y))) := by
-          gcongr with y; exact (hr_spec y (huF y.2)).2.2.2.1
+          gcongr with y; exact (hr_spec y (huF y.property)).2.2.2.1
       _ = ENNReal.ofReal C₅ * ∑' y : u, (ENNReal.ofReal c * μ (Metric.ball y (r y))) := by
           simp_rw [ENNReal.tsum_mul_left]; ring
       _ ≤ ENNReal.ofReal C₅ * ∑' y : u, μ (E ∩ Metric.ball y (r y)) := by
-          gcongr with y; exact (hr_spec y (huF y.2)).2.2.2.2
+          gcongr with y; exact (hr_spec y (huF y.property)).2.2.2.2
       _ = ENNReal.ofReal C₅ * μ (⋃ y ∈ u, E ∩ Metric.ball y (r y)) := by
           rw [measure_biUnion₀ hu_cnt hdisj_E hmeas_E]
       _ ≤ ENNReal.ofReal C₅ * μ (E ∩ U) := by gcongr

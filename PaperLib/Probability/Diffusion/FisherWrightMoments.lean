@@ -47,6 +47,11 @@ Every result in this module is proved under the standard Lean axioms (`propext`,
   `ProbabilityTheory.continuous_fwPolyMomentReal`, `ProbabilityTheory.continuous_fwPolyMoment`.
 * `ProbabilityTheory.fwPolyMoment_half_witness`,
   `ProbabilityTheory.not_isMarkovGenerator_coalescentDeathGenerator_neg`.
+
+## References
+
+* Siva Athreya, Frank den Hollander, Adrian Röllin, *The Moran model with random resampling
+  rates*, arXiv:2402.01333 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -340,7 +345,7 @@ theorem hasDerivAt_fwPolyMomentReal (D u : ℝ) (n : ℕ) (s : ℝ) :
   have hterm (j : Fin (n + 1)) :
       HasDerivAt (fun r : ℝ ↦ NormedSpace.exp (r • Q) (Fin.last n) j * s ^ j.val)
         (((Q * NormedSpace.exp (u • Q)) (Fin.last n) j) * s ^ j.val) u := by
-    have hmat := Matrix.hasDerivAt_exp_smul_const_apply Q u (Fin.last n) j
+    have hmat := Matrix.hasDerivAt_exp_smul_apply Q (Fin.last n) j u
     rw [Matrix.exp_smul_mul_self Q u] at hmat
     exact hmat.mul_const (s ^ j.val)
   have hsum := HasDerivAt.fun_sum (u := Finset.univ) fun j _ ↦ hterm j
@@ -664,9 +669,9 @@ theorem fwPolyMoment_centered_four_le {D : ℝ} (hD : 0 ≤ D) (t : ℝ≥0) {s 
     have hy0 : 0 ≤ y := Real.exp_nonneg _
     have hy1 : y ≤ 1 := Real.exp_le_one_iff.mpr (by nlinarith)
     have hy_sq : Real.exp (-6 * D * r) = y ^ 3 := by
-      dsimp only [y]; rw [← Real.exp_nat_mul]; congr 1; ring
+      dsimp only [y]; rw [← Real.exp_natCast_mul]; congr 1; ring
     have hy_six : Real.exp (-12 * D * r) = y ^ 6 := by
-      dsimp only [y]; rw [← Real.exp_nat_mul]; congr 1; ring
+      dsimp only [y]; rw [← Real.exp_natCast_mul]; congr 1; ring
     have he1 := hasDerivAt_exp_const_mul_D (-2) D r
     have he3 := hasDerivAt_exp_const_mul_D (-6) D r
     have he6 := hasDerivAt_exp_const_mul_D (-12) D r
@@ -768,7 +773,7 @@ theorem continuous_fwPolyMoment (D : ℝ) (n : ℕ) :
   rw [h]
   exact (continuous_fwPolyMomentReal D n).comp
     ((NNReal.continuous_coe.comp continuous_fst).prodMk
-      (continuous_subtype_val.comp continuous_snd))
+      (continuous_subtypeVal.comp continuous_snd))
 
 /-- Concrete interior evaluation witness at `D = 1`, `t = 1`, and `s = 1 / 2`: the first moment
 equals `1 / 2`, the second moment equals `1 / 2 - (1 / 4) * Real.exp (-2)`, and the second moment

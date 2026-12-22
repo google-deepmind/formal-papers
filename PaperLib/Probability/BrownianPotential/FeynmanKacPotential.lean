@@ -30,6 +30,11 @@ contraction estimates, proved under standard Lean axioms.
   `ProbabilityTheory.brownianFeynmanKacBoundaryOp_sandwich`,
   `ProbabilityTheory.abs_sub_brownianFeynmanKacBoundaryOp_le`: Jensen gauge lower bound,
   two-sided slice bounds for $H_D^q \phi$, and exponential-difference contraction bound.
+
+## References
+
+* Lucian Beznea, Alexandra Teodor, *Positive solutions to semilinear Dirichlet problems with
+  general boundary data*, arXiv:2312.00126 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

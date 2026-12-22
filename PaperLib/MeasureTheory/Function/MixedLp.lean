@@ -21,8 +21,8 @@ Ladyzhenskaya–Solonnikov–Ural'ceva.
 ## Main declarations
 
 * `MeasureTheory.eMixedLpNorm`, `MeasureTheory.MemMixedLp`, `MeasureTheory.mixedLpNorm`.
-* `MeasureTheory.eMixedLpNorm_swap`, `MeasureTheory.AEStronglyMeasurable.eLpNorm_prod_left`,
-  `MeasureTheory.eMixedLpNorm_congr_ae`, `MeasureTheory.MemMixedLp.congr_ae`.
+* `MeasureTheory.eMixedLpNorm_swap`, `MeasureTheory.eMixedLpNorm_congr_ae`,
+  `MeasureTheory.MemMixedLp.congr_ae`.
 * `MeasureTheory.eMixedLpNorm_eq_eLpNorm_prod`, `MeasureTheory.memMixedLp_same_iff`.
 * `MeasureTheory.eMixedLpNorm_enorm_rpow`, `MeasureTheory.eMixedLpNorm_norm_rpow`.
 * `MeasureTheory.eMixedLpNorm_const_smul`, `MeasureTheory.eMixedLpNorm_neg`,
@@ -38,6 +38,11 @@ Ladyzhenskaya–Solonnikov–Ural'ceva.
 * `MeasureTheory.mixedLpSeparationWitness`,
   `MeasureTheory.memMixedLp_two_one_separationWitness`,
   `MeasureTheory.not_memMixedLp_two_two_separationWitness`.
+
+## References
+
+* Emilia Anna Alfano, Luisa Fattorusso, Lubomira Softova, *Boundedness of the solutions of a
+  kind of nonlinear parabolic systems*, arXiv:2201.13166 (2022) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -230,14 +235,6 @@ section ContinuousENormProps
 
 variable {ε : Type*} [TopologicalSpace ε] [ContinuousENorm ε]
 
-/-- For an almost-everywhere strongly measurable `f` on `μ.prod ν`, the section seminorms
-`t ↦ eLpNorm (fun x ↦ f (x, t)) q μ` form an almost-everywhere strongly measurable function
-on `(β, ν)`, for every exponent `q : ℝ≥0∞` including `q = ∞`. -/
-theorem AEStronglyMeasurable.eLpNorm_prod_left [SFinite μ] [SFinite ν]
-    {f : α × β → ε} (hf : AEStronglyMeasurable f (μ.prod ν)) {q : ℝ≥0∞} :
-    AEStronglyMeasurable (fun t ↦ eLpNorm (fun x ↦ f (x, t)) q μ) ν :=
-  hf.prod_swap.eLpNorm_prod_right
-
 @[simp]
 theorem eMixedLpNorm_exponent_zero_right [SFinite μ] [SFinite ν] {f : α × β → ε}
     (hf : AEStronglyMeasurable f (μ.prod ν)) (q : ℝ≥0∞) :
@@ -297,11 +294,24 @@ theorem mixedLpNorm_eq_lpNorm_prod [SFinite μ] [SFinite ν] {E : Type*} [Normed
     mixedLpNorm f q q μ ν = lpNorm f q (μ.prod ν) := by
   rw [mixedLpNorm_def, lpNorm, eMixedLpNorm_eq_eLpNorm_prod hf q]
 
-/-- Diagonal membership characterization: `MemMixedLp f q q μ ν ↔ MemLp f q (μ.prod ν)`. -/
-theorem memMixedLp_same_iff [SFinite μ] [SFinite ν] {f : α × β → ε} {q : ℝ≥0∞} :
+/-- Diagonal membership characterization for nonzero exponents:
+`MemMixedLp f q q μ ν ↔ MemLp f q (μ.prod ν)`. -/
+theorem memMixedLp_same_iff [SFinite μ] [SFinite ν] {f : α × β → ε} {q : ℝ≥0∞} (hq : q ≠ 0) :
     MemMixedLp f q q μ ν ↔ MemLp f q (μ.prod ν) := by
   refine ⟨fun hf ↦ ?_, fun hf ↦ ?_⟩
-  · rw [memLp_iff, ← eMixedLpNorm_eq_eLpNorm_prod hf.1]
+  · rw [memLp_iff_eLpNorm_of_ne_zero hq, ← eMixedLpNorm_eq_eLpNorm_prod hf.1]
+    exact hf.2
+  · exact ⟨hf.aestronglyMeasurable, by
+      rw [eMixedLpNorm_eq_eLpNorm_prod hf.aestronglyMeasurable]
+      exact hf.eLpNorm_lt_top⟩
+
+/-- Diagonal membership characterization on finite measure spaces for every exponent `q : ℝ≥0∞`:
+`MemMixedLp f q q μ ν ↔ MemLp f q (μ.prod ν)`. -/
+theorem memMixedLp_same_iff_of_isFiniteMeasure [IsFiniteMeasure μ] [IsFiniteMeasure ν]
+    {f : α × β → ε} {q : ℝ≥0∞} :
+    MemMixedLp f q q μ ν ↔ MemLp f q (μ.prod ν) := by
+  refine ⟨fun hf ↦ ?_, fun hf ↦ ?_⟩
+  · rw [memLp_iff_eLpNorm_of_isFiniteMeasure, ← eMixedLpNorm_eq_eLpNorm_prod hf.1]
     exact hf.2
   · exact ⟨hf.aestronglyMeasurable, by
       rw [eMixedLpNorm_eq_eLpNorm_prod hf.aestronglyMeasurable]
@@ -325,7 +335,7 @@ theorem eMixedLpNorm_enorm_rpow [SFinite μ] [SFinite ν] {ε : Type*} [Topologi
   rw [eLpNorm_congr_ae hsec, eMixedLpNorm_def (f := f)]
   have hrhs := eLpNorm_eNorm_rpow (p := r)
     (fun t ↦ eLpNorm (fun x ↦ f (x, t)) (q * ENNReal.ofReal p) μ)
-    (hf.eLpNorm_prod_left (q := q * ENNReal.ofReal p)) hp
+    (hf.eLpNorm_prod_left (p := q * ENNReal.ofReal p)) hp
   simpa only [eNorm_eq_self, mul_comm] using hrhs
 
 /-- Power scaling law for `eMixedLpNorm` of `‖f z‖ ^ p`:
@@ -344,7 +354,7 @@ theorem eMixedLpNorm_norm_rpow [SFinite μ] [SFinite ν] {E : Type*} [NormedAddC
   rw [eLpNorm_congr_ae hsec, eMixedLpNorm_def (f := f)]
   have hrhs := eLpNorm_eNorm_rpow (p := r)
     (fun t ↦ eLpNorm (fun x ↦ f (x, t)) (q * ENNReal.ofReal p) μ)
-    (hf.eLpNorm_prod_left (q := q * ENNReal.ofReal p)) hp
+    (hf.eLpNorm_prod_left (p := q * ENNReal.ofReal p)) hp
   simpa only [eNorm_eq_self, mul_comm] using hrhs
 
 end PowerLaw
@@ -389,10 +399,10 @@ theorem eMixedLpNorm_const_smul_le [SFinite μ] [SFinite ν] {𝕜 E : Type*} [N
     eMixedLpNorm (c • f) q r μ ν ≤ ‖c‖ₑ * eMixedLpNorm f q r μ ν := by
   rw [eMixedLpNorm_def, eMixedLpNorm_def]
   refine (eLpNorm_mono_eNorm (g := fun t ↦ ‖c‖ₑ * eLpNorm (fun x ↦ f (x, t)) q μ)
-    ((hf.const_smul c).eLpNorm_prod_left (q := q)) fun t ↦ ?_).trans ?_
+    ((hf.const_smul c).eLpNorm_prod_left (p := q)) fun t ↦ ?_).trans ?_
   · simp only [eNorm_eq_self, Pi.smul_apply]
     exact eLpNorm_const_smul_le (c := c) (f := fun x ↦ f (x, t))
-  · rw [eLpNorm_const_mul_ennreal (hf.eLpNorm_prod_left (q := q))]
+  · rw [eLpNorm_const_mul_ennreal (hf.eLpNorm_prod_left (p := q))]
 
 theorem eMixedLpNorm_const_smul [SFinite μ] [SFinite ν] {𝕜 E : Type*} [NormedDivisionRing 𝕜]
     [NormedAddCommGroup E] [Module 𝕜 E] [NormSMulClass 𝕜 E]
@@ -403,7 +413,7 @@ theorem eMixedLpNorm_const_smul [SFinite μ] [SFinite ν] {𝕜 E : Type*} [Norm
   have hsec : (fun t ↦ eLpNorm (fun x ↦ c • f (x, t)) q μ) =
       fun t ↦ ‖c‖ₑ * eLpNorm (fun x ↦ f (x, t)) q μ :=
     funext fun t ↦ eLpNorm_const_smul c (fun x ↦ f (x, t)) q μ
-  rw [hsec, eLpNorm_const_mul_ennreal (hf.eLpNorm_prod_left (q := q))]
+  rw [hsec, eLpNorm_const_mul_ennreal (hf.eLpNorm_prod_left (p := q))]
 
 theorem mixedLpNorm_const_smul [SFinite μ] [SFinite ν] {𝕜 E : Type*} [NormedDivisionRing 𝕜]
     [NormedAddCommGroup E] [Module 𝕜 E] [NormSMulClass 𝕜 E]
@@ -429,7 +439,7 @@ theorem eMixedLpNorm_add_le [SFinite μ] [SFinite ν] {ε : Type*} [TopologicalS
     (hq : 1 ≤ q) (hr : 1 ≤ r) (hfg : AEStronglyMeasurable (f + g) (μ.prod ν)) :
     eMixedLpNorm (f + g) q r μ ν ≤ eMixedLpNorm f q r μ ν + eMixedLpNorm g q r μ ν := by
   rw [eMixedLpNorm_def, eMixedLpNorm_def, eMixedLpNorm_def]
-  refine (eLpNorm_mono_eNorm (hfg.eLpNorm_prod_left (q := q)) fun t ↦ ?_).trans
+  refine (eLpNorm_mono_eNorm (hfg.eLpNorm_prod_left (p := q)) fun t ↦ ?_).trans
     (eLpNorm_add_le hr)
   simp only [eNorm_eq_self, Pi.add_apply]
   exact eLpNorm_add_le (f := fun x ↦ f (x, t)) (g := fun x ↦ g (x, t)) hq
@@ -491,7 +501,7 @@ theorem eMixedLpNorm_mono_measure [SFinite μ'] [SFinite ν'] {ε : Type*} [Topo
     (hμ : μ' ≤ μ) (hν : ν' ≤ ν) (q r : ℝ≥0∞) :
     eMixedLpNorm f q r μ' ν' ≤ eMixedLpNorm f q r μ ν := by
   rw [eMixedLpNorm_def, eMixedLpNorm_def]
-  refine (eLpNorm_mono_eNorm (hf.eLpNorm_prod_left (q := q)) fun t ↦ ?_).trans
+  refine (eLpNorm_mono_eNorm (hf.eLpNorm_prod_left (p := q)) fun t ↦ ?_).trans
     (eLpNorm_mono_measure _ hν)
   simpa only [eNorm_eq_self] using eLpNorm_mono_measure (fun x ↦ f (x, t)) hμ
 
@@ -511,7 +521,7 @@ theorem eMixedLpNorm_mono_enorm_ae [SFinite μ] [SFinite ν] {ε ε' : Type*} [T
   rw [eMixedLpNorm_def, eMixedLpNorm_def]
   have hswap : ∀ᵐ z ∂ν.prod μ, ‖f z.swap‖ₑ ≤ ‖g z.swap‖ₑ :=
     Measure.measurePreserving_swap.quasiMeasurePreserving.ae hfg
-  refine eLpNorm_mono_eNorm_ae (hf.eLpNorm_prod_left (q := q)) ?_
+  refine eLpNorm_mono_eNorm_ae (hf.eLpNorm_prod_left (p := q)) ?_
   filter_upwards [hf.prodMk_right, Measure.ae_ae_of_ae_prod hswap] with t ht htg
   simpa only [eNorm_eq_self, Prod.swap_prod_mk] using eLpNorm_mono_eNorm_ae ht htg
 
@@ -650,9 +660,9 @@ theorem eMixedLpNorm_mul_le [SFinite μ] [SFinite ν] {𝕜 : Type*} [NormedRing
     simpa only [ENNReal.coe_one, one_mul] using eLpNorm_le_eLpNorm_mul_eLpNorm
       (p := q₁) (q := q₂) (r := q) (· * ·) 1 continuous_mul hft hgt
       (Eventually.of_forall fun x ↦ by simp [nnNorm_mul_le])
-  refine (eLpNorm_mono_eNorm_ae (hprod_meas.eLpNorm_prod_left (q := q)) ?_).trans
+  refine (eLpNorm_mono_eNorm_ae (hprod_meas.eLpNorm_prod_left (p := q)) ?_).trans
     (eLpNorm_le_eLpNorm_mul_eLpNorm_ennreal (p := r₁) (q := r₂) (r := r)
-      (hf.eLpNorm_prod_left (q := q₁)) (hg.eLpNorm_prod_left (q := q₂)))
+      (hf.eLpNorm_prod_left (p := q₁)) (hg.eLpNorm_prod_left (p := q₂)))
   simpa only [eNorm_eq_self, Pi.mul_apply] using hsec_le
 
 theorem MemMixedLp.mul [SFinite μ] [SFinite ν] {𝕜 : Type*} [NormedRing 𝕜]
@@ -678,7 +688,7 @@ theorem MemMixedLp.integrable_mul [SFinite μ] [SFinite ν] {𝕜 : Type*} [Norm
     {q q' r r' : ℝ≥0∞} [ENNReal.HolderConjugate q q'] [ENNReal.HolderConjugate r r']
     {f g : α × β → 𝕜} (hf : MemMixedLp f q r μ ν) (hg : MemMixedLp g q' r' μ ν) :
     Integrable (fun z ↦ f z * g z) (μ.prod ν) :=
-  memLp_one_iff_integrable.1 <| (memMixedLp_same_iff).1 (hf.mul hg)
+  memLp_one_iff_integrable.1 <| (memMixedLp_same_iff one_ne_zero).1 (hf.mul hg)
 
 /-- **Anisotropic Hölder pairing inequality** for the integral of `|f z * g z|` under conjugate
 exponents `(q, q')` and `(r, r')`. -/
@@ -756,7 +766,8 @@ theorem not_memMixedLp_two_two_separationWitness :
     simp [hvol] at hnull
   have hv_top : eLpNorm v 2 μ = ∞ := by
     by_contra hne
-    have hmem : MemLp v 2 μ := lt_top_iff_ne_top.2 hne
+    have hmem : MemLp v 2 μ :=
+      (memLp_iff_eLpNorm_of_ne_zero (by norm_num)).2 (lt_top_iff_ne_top.2 hne)
     have hint : IntegrableOn (fun t : ℝ ↦ ‖v t‖ ^ (2 : ℝ)) (Ioo 0 1) :=
       (integrable_norm_rpow_iff hv_meas (by norm_num) ENNReal.ofNat_ne_top).2 hmem
     have hint' : IntegrableOn (fun t : ℝ ↦ t ^ (-1 : ℝ)) (Ioo 0 1) := by

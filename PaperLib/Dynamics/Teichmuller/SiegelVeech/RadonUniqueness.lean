@@ -149,7 +149,8 @@ private lemma ambient_axis_measure_zero (σ : Measure (EuclideanSpace ℝ (Fin 2
     exact hK_fin.not_ge hsum
   let Lpos : Set (EuclideanSpace ℝ (Fin 2)) := {v | 0 < v.ofLp 0 ∧ v.ofLp 1 = 0}
   have hLpos_sub : Lpos ⊆ ⋃ q : {q : ℚ // 0 < q},
-      sl2PlanarAct (sl2Diag (q.1 : ℝ) (by exact_mod_cast q.2.ne')) '' L0 := fun v ⟨hvx, hvy⟩ ↦ by
+      sl2PlanarAct (sl2Diag (q.val : ℝ) (by exact_mod_cast q.property.ne')) '' L0 :=
+          fun v ⟨hvx, hvy⟩ ↦ by
     obtain ⟨q, hq1, hq2⟩ := exists_rat_btwn (half_lt_self hvx)
     have hq_pos : (0 : ℝ) < (q : ℝ) := lt_trans (half_pos hvx) hq1
     let w : EuclideanSpace ℝ (Fin 2) := WithLp.toLp 2 ![v.ofLp 0 / q, 0]
@@ -514,32 +515,33 @@ theorem existsUnique_sl2Invariant_radon_punctured
       Measure.comap Subtype.val (volume : Measure (EuclideanSpace ℝ (Fin 2))) := by
   have hpunc_emb :
       MeasurableEmbedding (Subtype.val : {v : EuclideanSpace ℝ (Fin 2) // v ≠ 0} → _) :=
-    MeasurableEmbedding.subtype_coe isOpen_compl_singleton.measurableSet
+    MeasurableEmbedding.subtypeVal isOpen_compl_singleton.measurableSet
   let σa : Measure (EuclideanSpace ℝ (Fin 2)) := σ.map Subtype.val
   have hσa0 : σa {0} = 0 := by
-    rw [Measure.map_apply continuous_subtype_val.measurable (measurableSet_singleton 0)]
-    convert measure_empty (μ := σ); ext v; simp [v.2]
+    rw [Measure.map_apply continuous_subtypeVal.measurable (measurableSet_singleton 0)]
+    convert measure_empty (μ := σ); ext v; simp [v.property]
   have hσa_radon : ∀ K : Set (EuclideanSpace ℝ (Fin 2)),
       K ⊆ ({0} : Set (EuclideanSpace ℝ (Fin 2)))ᶜ → IsCompact K → σa K < ⊤ := fun K hK0 hK ↦ by
-    rw [Measure.map_apply continuous_subtype_val.measurable hK.isClosed.measurableSet]
-    have himg : range (fun w : K ↦ (⟨w.1, hK0 w.2⟩ : {v : EuclideanSpace ℝ (Fin 2) // v ≠ 0})) =
+    rw [Measure.map_apply continuous_subtypeVal.measurable hK.isClosed.measurableSet]
+    have himg : range (fun w : K ↦ (⟨w.val, hK0 w.property⟩ : {v : EuclideanSpace ℝ
+        (Fin 2) // v ≠ 0})) =
         Subtype.val ⁻¹' K := by
-      ext v; exact ⟨by rintro ⟨w, rfl⟩; exact w.2, fun hv ↦ ⟨⟨v.1, hv⟩, rfl⟩⟩
+      ext v; exact ⟨by rintro ⟨w, rfl⟩; exact w.property, fun hv ↦ ⟨⟨v.val, hv⟩, rfl⟩⟩
     have : CompactSpace K := isCompact_iff_compactSpace.mp hK
-    rw [← himg]; exact (isCompact_range (continuous_subtype_val.subtype_mk _)).measure_lt_top
+    rw [← himg]; exact (isCompact_range (continuous_subtypeVal.subtype_mk _)).measure_lt_top
   have hσa_inv : ∀ (g : Matrix.SpecialLinearGroup (Fin 2) ℝ) (E : Set (EuclideanSpace ℝ (Fin 2))),
       MeasurableSet E → (0 : EuclideanSpace ℝ (Fin 2)) ∉ E → σa (sl2PlanarAct g '' E) = σa E := by
     intro g E hE hE0; dsimp only [σa]
-    rw [Measure.map_apply continuous_subtype_val.measurable (measurableSet_image_sl2PlanarAct g hE),
-      Measure.map_apply continuous_subtype_val.measurable hE]
+    rw [Measure.map_apply continuous_subtypeVal.measurable (measurableSet_image_sl2PlanarAct g hE),
+      Measure.map_apply continuous_subtypeVal.measurable hE]
     have hpre : (Subtype.val ⁻¹' (sl2PlanarAct g '' E) :
         Set {v : EuclideanSpace ℝ (Fin 2) // v ≠ 0}) =
         sl2PuncturedHomeomorph g '' (Subtype.val ⁻¹' E) := by
       ext v
       exact ⟨fun ⟨w, hwE, hwv⟩ ↦
           ⟨⟨w, fun h ↦ hE0 (h ▸ hwE)⟩, hwE, Subtype.ext (by simpa using hwv)⟩,
-        by rintro ⟨w, hwE, rfl⟩; exact ⟨w.1, hwE, by simp⟩⟩
-    rw [hpre, h_inv g _ (continuous_subtype_val.measurable hE)]
+        by rintro ⟨w, hwE, rfl⟩; exact ⟨w.val, hwE, by simp⟩⟩
+    rw [hpre, h_inv g _ (continuous_subtypeVal.measurable hE)]
   obtain ⟨c, ⟨hc_nn, hc_eq⟩, hc_uniq⟩ :=
     existsUnique_sl2Invariant_radon_ambient σa hσa0 hσa_radon hσa_inv
   refine ⟨c, ⟨hc_nn, ?_⟩, fun c' ⟨hc'_nn, hc'_eq⟩ ↦ hc_uniq c' ⟨hc'_nn, ?_⟩⟩
@@ -547,7 +549,7 @@ theorem existsUnique_sl2Invariant_radon_punctured
     rw [hpunc_emb.comap_apply, smul_apply, smul_eq_mul, smul_apply, smul_eq_mul,
       hpunc_emb.comap_apply]
   · ext B hB
-    rw [Measure.map_apply continuous_subtype_val.measurable hB, hc'_eq, smul_apply, smul_eq_mul,
+    rw [Measure.map_apply continuous_subtypeVal.measurable hB, hc'_eq, smul_apply, smul_eq_mul,
       smul_apply, smul_eq_mul, hpunc_emb.comap_apply]
     rw [show Subtype.val '' (Subtype.val ⁻¹' B : Set {v : EuclideanSpace ℝ (Fin 2) // v ≠ 0}) =
       B \ {0} by ext x; simp [and_comm],

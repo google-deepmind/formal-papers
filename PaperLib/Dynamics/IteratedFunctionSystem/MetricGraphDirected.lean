@@ -1,11 +1,13 @@
 module
 
-public import PaperLib.Dynamics.IteratedFunctionSystem.Hutchinson
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 public import Mathlib.MeasureTheory.Measure.Real
+public import Mathlib.Topology.MetricSpace.Closeds
+public import Mathlib.Topology.MetricSpace.Contracting
 
 import Mathlib.MeasureTheory.Measure.Dirac.Basic
+import TauCeti.Topology.MetricSpace.HausdorffDistance
 
 /-!
 # Metric Graph-Directed Iterated Function Systems and Reference Measures
@@ -467,16 +469,20 @@ theorem contractingWith_gdHutchinsonOp [Fintype V] [Fintype Gamma] [MetricSpace 
   refine ⟨hr_lt, fun A B ↦ ?_⟩
   rw [edist_pi_def]
   refine Finset.sup_le fun i _ ↦ ?_
-  rw [NonemptyCompacts.edist_eq, coe_gdHutchinsonOp, coe_gdHutchinsonOp,
-    biUnion_eq_iUnion, biUnion_eq_iUnion]
+  change hausdorffEDist (gdHutchinsonOp I T Φ hout _ A i : Set X)
+      (gdHutchinsonOp I T Φ hout _ B i : Set X) ≤ _
+  rw [coe_gdHutchinsonOp, coe_gdHutchinsonOp, biUnion_eq_iUnion, biUnion_eq_iUnion]
   refine hausdorffEDist_iUnion_le.trans (iSup_le fun η ↦ ?_)
-  have hlip_r : LipschitzWith r (Φ η.1) :=
-    (hlip η.1).weaken (Finset.le_sup (f := fun e : Gamma ↦ Real.toNNReal (c e)) (Finset.mem_univ _))
-  calc hausdorffEDist (Φ η.1 '' (A (T η.1) : Set X)) (Φ η.1 '' (B (T η.1) : Set X))
-      ≤ r * hausdorffEDist (A (T η.1) : Set X) (B (T η.1) : Set X) :=
-        hlip_r.hausdorffEDist_image_le (A (T η.1)).nonempty (B (T η.1)).nonempty
-    _ = r * edist (A (T η.1)) (B (T η.1)) := rfl
-    _ ≤ r * edist A B := mul_le_mul_right (edist_le_pi_edist A B (T η.1)) _
+  have hlip_r : LipschitzWith r (Φ η.val) :=
+    (hlip η.val).weaken (Finset.le_sup (f :=
+      fun e : Gamma ↦ Real.toNNReal (c e)) (Finset.mem_univ _))
+  have hr_ne : r ≠ 0 := ne_of_gt <| lt_of_lt_of_le (Real.toNNReal_pos.mpr (hc η.val).1)
+    (Finset.le_sup (f := fun e : Gamma ↦ Real.toNNReal (c e)) (Finset.mem_univ _))
+  calc hausdorffEDist (Φ η.val '' (A (T η.val) : Set X)) (Φ η.val '' (B (T η.val) : Set X))
+      ≤ r * hausdorffEDist (A (T η.val) : Set X) (B (T η.val) : Set X) :=
+        hlip_r.hausdorffEDist_image_le hr_ne (A (T η.val) : Set X) (B (T η.val) : Set X)
+    _ = r * edist (A (T η.val)) (B (T η.val)) := rfl
+    _ ≤ r * edist A B := mul_le_mul_right (edist_le_pi_edist A B (T η.val)) _
 
 /-- Mauldin–Williams existence and uniqueness theorem: on a nonempty complete metric space $X$,
 every finite metric graph-directed contraction system with at least one outgoing edge per vertex

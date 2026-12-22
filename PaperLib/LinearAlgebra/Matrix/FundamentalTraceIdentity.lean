@@ -42,6 +42,11 @@ homomorphism from $M_n(R)$ (with $n$ nontrivial) into a reduced semiring is iden
   on the diagonal matrix units `fun i : n ↦ Matrix.single i i 1`.
 - `Matrix.nonUnitalRingHom_eq_zero`: vanishing of every non-unital ring homomorphism
   `Matrix n n R →ₙ+* B` when `Nontrivial n` and `IsReduced B`.
+
+## References
+
+* Darij Grinberg, *Compositions of $n$-homomorphisms*, arXiv:2604.13619 (2026) (source licensed
+  under CC0 1.0).
 -/
 
 public section
@@ -199,41 +204,41 @@ private lemma cycleTrace_of_mem_allCycles [Fintype I] [DecidableEq I]
     cycleTrace X c =
       ∑ g : { y : I // y ∈ c } → n,
         ∏ y : { y : I // y ∈ c },
-          X y.1 (g y) (g ⟨σ y.1, mem_cycle_apply_of_mem_allCycles hc y.2⟩) := by
+          X y.val (g y) (g ⟨σ y.val, mem_cycle_apply_of_mem_allCycles hc y.property⟩) := by
   obtain ⟨m, e, hc_eq, hstep, hwrap⟩ := σ.exists_finEquiv_of_mem_allCycles hc
   have hct : cycleTrace X c =
-      cycleTrace X ((List.ofFn fun j : Fin (m + 1) ↦ (e j).1) : Cycle I) :=
+      cycleTrace X ((List.ofFn fun j : Fin (m + 1) ↦ (e j).val) : Cycle I) :=
     congrArg (cycleTrace X) hc_eq
   rw [hct, cycleTrace_coe, List.map_ofFn, listOfFn_prod_trace]
   refine Fintype.sum_equiv (Equiv.arrowCongr e (Equiv.refl n))
     (fun v : Fin (m + 1) → n ↦
-      (∏ j : Fin m, (X ∘ fun j : Fin (m + 1) ↦ (e j).1) j.castSucc (v j.castSucc) (v j.succ)) *
-        (X ∘ fun j : Fin (m + 1) ↦ (e j).1) (Fin.last m) (v (Fin.last m)) (v 0))
+      (∏ j : Fin m, (X ∘ fun j : Fin (m + 1) ↦ (e j).val) j.castSucc (v j.castSucc) (v j.succ)) *
+        (X ∘ fun j : Fin (m + 1) ↦ (e j).val) (Fin.last m) (v (Fin.last m)) (v 0))
     (fun g : { y : I // y ∈ c } → n ↦
       ∏ y : { y : I // y ∈ c },
-        X y.1 (g y) (g ⟨σ y.1, mem_cycle_apply_of_mem_allCycles hc y.2⟩))
+        X y.val (g y) (g ⟨σ y.val, mem_cycle_apply_of_mem_allCycles hc y.property⟩))
     fun v ↦ ?_
   let g : { y : I // y ∈ c } → n := Equiv.arrowCongr e (Equiv.refl n) v
   have hv : ∀ j : Fin (m + 1), v j = g (e j) := fun j ↦ by simp [g]
   let F : { y : I // y ∈ c } → R := fun y ↦
-    X y.1 (g y) (g ⟨σ y.1, mem_cycle_apply_of_mem_allCycles hc y.2⟩)
+    X y.val (g y) (g ⟨σ y.val, mem_cycle_apply_of_mem_allCycles hc y.property⟩)
   have hprod_e : ∏ y : { y : I // y ∈ c }, F y = ∏ j : Fin (m + 1), F (e j) :=
     (Fintype.prod_equiv e (fun j ↦ F (e j)) F fun _ ↦ rfl).symm
   rw [hprod_e, Fin.prod_univ_castSucc]
   congr 1
   · refine Finset.prod_congr rfl fun j _ ↦ ?_
     have hstep_sub :
-        (⟨σ (e j.castSucc).1, mem_cycle_apply_of_mem_allCycles hc (e j.castSucc).2⟩ :
+        (⟨σ (e j.castSucc).val, mem_cycle_apply_of_mem_allCycles hc (e j.castSucc).property⟩ :
           { y : I // y ∈ c }) = e j.succ := Subtype.ext (hstep j)
     simp only [F, hv, hstep_sub, Function.comp_apply]
   · have hwrap_sub :
-        (⟨σ (e (Fin.last m)).1, mem_cycle_apply_of_mem_allCycles hc (e (Fin.last m)).2⟩ :
+        (⟨σ (e (Fin.last m)).val, mem_cycle_apply_of_mem_allCycles hc (e (Fin.last m)).property⟩ :
           { y : I // y ∈ c }) = e 0 := Subtype.ext hwrap
     simp only [F, hv, hwrap_sub, Function.comp_apply]
 
 private def cycleElemEquiv [Fintype I] [DecidableEq I] (σ : Equiv.Perm I) :
-    (Σ c : σ.allCycles, { y : I // y ∈ c.1 }) ≃ I where
-  toFun p := p.2.1
+    (Σ c : σ.allCycles, { y : I // y ∈ c.val }) ≃ I where
+  toFun p := p.2.val
   invFun i := ⟨⟨σ.fullCycleOf i, σ.fullCycleOf_mem_allCycles i⟩,
     ⟨i, Equiv.Perm.mem_fullCycleOf_iff.mpr Equiv.Perm.SameCycle.rfl⟩⟩
   left_inv p := by
@@ -255,34 +260,34 @@ theorem prod_allCycles_cycleTrace [Fintype I] [DecidableEq I]
     ∏ c ∈ σ.allCycles, cycleTrace X c = ∑ f : I → n, ∏ i : I, X i (f i) (f (σ i)) := by
   rw [← Finset.prod_attach σ.allCycles (cycleTrace X)]
   have hfac : ∀ c : σ.allCycles,
-      cycleTrace X c.1 =
-        ∑ g : { y : I // y ∈ c.1 } → n,
-          ∏ y : { y : I // y ∈ c.1 },
-            X y.1 (g y) (g ⟨σ y.1, mem_cycle_apply_of_mem_allCycles c.2 y.2⟩) :=
-    fun c ↦ cycleTrace_of_mem_allCycles X c.2
+      cycleTrace X c.val =
+        ∑ g : { y : I // y ∈ c.val } → n,
+          ∏ y : { y : I // y ∈ c.val },
+            X y.val (g y) (g ⟨σ y.val, mem_cycle_apply_of_mem_allCycles c.property y.property⟩) :=
+    fun c ↦ cycleTrace_of_mem_allCycles X c.property
   simp_rw [hfac]
-  change (∏ c : σ.allCycles, ∑ g : { y : I // y ∈ c.1 } → n, _) = _
+  change (∏ c : σ.allCycles, ∑ g : { y : I // y ∈ c.val } → n, _) = _
   rw [Fintype.prod_sum]
-  let eFn : (∀ c : σ.allCycles, { y : I // y ∈ c.1 } → n) ≃ (I → n) :=
+  let eFn : (∀ c : σ.allCycles, { y : I // y ∈ c.val } → n) ≃ (I → n) :=
     { toFun := fun G i ↦ G ⟨σ.fullCycleOf i, σ.fullCycleOf_mem_allCycles i⟩
         ⟨i, Equiv.Perm.mem_fullCycleOf_iff.mpr Equiv.Perm.SameCycle.rfl⟩
-      invFun := fun f _ y ↦ f y.1
+      invFun := fun f _ y ↦ f y.val
       left_inv := fun G ↦ by
         ext c y
         have hp := (cycleElemEquiv σ).left_inv ⟨c, y⟩
-        exact congrArg (fun p : (Σ d : σ.allCycles, { z : I // z ∈ d.1 }) ↦ G p.1 p.2) hp
+        exact congrArg (fun p : (Σ d : σ.allCycles, { z : I // z ∈ d.val }) ↦ G p.1 p.2) hp
       right_inv := fun _ ↦ rfl }
   refine Fintype.sum_equiv eFn _ _ fun G ↦ ?_
   let f : I → n := eFn G
-  have hGf : ∀ (c : σ.allCycles) (y : { y : I // y ∈ c.1 }), G c y = f y.1 := fun c y ↦ by
+  have hGf : ∀ (c : σ.allCycles) (y : { y : I // y ∈ c.val }), G c y = f y.val := fun c y ↦ by
     have hp := (cycleElemEquiv σ).left_inv ⟨c, y⟩
-    exact (congrArg (fun p : (Σ d : σ.allCycles, { z : I // z ∈ d.1 }) ↦ G p.1 p.2) hp).symm
+    exact (congrArg (fun p : (Σ d : σ.allCycles, { z : I // z ∈ d.val }) ↦ G p.1 p.2) hp).symm
   simp_rw [hGf]
   have hsig :
-      (∏ c : σ.allCycles, ∏ y : { y : I // y ∈ c.1 }, X y.1 (f y.1) (f (σ y.1))) =
-        ∏ p : (Σ c : σ.allCycles, { y : I // y ∈ c.1 }), X p.2.1 (f p.2.1) (f (σ p.2.1)) :=
-    (Fintype.prod_sigma (f := fun p : (Σ c : σ.allCycles, { y : I // y ∈ c.1 }) ↦
-      X p.2.1 (f p.2.1) (f (σ p.2.1)))).symm
+      (∏ c : σ.allCycles, ∏ y : { y : I // y ∈ c.val }, X y.val (f y.val) (f (σ y.val))) =
+        ∏ p : (Σ c : σ.allCycles, { y : I // y ∈ c.val }), X p.2.val (f p.2.val) (f (σ p.2.val)) :=
+    (Fintype.prod_sigma (f := fun p : (Σ c : σ.allCycles, { y : I // y ∈ c.val }) ↦
+      X p.2.val (f p.2.val) (f (σ p.2.val)))).symm
   rw [hsig]
   exact Fintype.prod_equiv (cycleElemEquiv σ) _ _ fun _ ↦ rfl
 

@@ -28,8 +28,8 @@ This module proves Vorushilov's Kronecker-type theorem in the remainder-1 regime
 ## Source correspondence
 
 Companion exposition
-(`\label{sec:sl-semidirect-rem-one}`):
-* `\label{thm:sl-rem-one-kronecker}`: `isKroneckerType_of_rem_one_zariski`.
+:
+* `isKroneckerType_of_rem_one_zariski`.
 -/
 
 public section
@@ -75,7 +75,7 @@ private lemma binary_sum_lt_shift {n i j r : ℕ} (hij : i < j) (hjn : j < n) :
 
 private lemma vandermonde_eq_zero_of_distinct {K : Type*} [Field K] {d : ℕ}
     {δ c : Fin d → K} (hdist : Function.Injective δ)
-    (hsum : ∀ r : Fin d, ∑ s : Fin d, c s * δ s ^ r.1 = 0) : ∀ s : Fin d, c s = 0 := by
+    (hsum : ∀ r : Fin d, ∑ s : Fin d, c s * δ s ^ r.val = 0) : ∀ s : Fin d, c s = 0 := by
   let V := (Matrix.vandermonde δ)ᵀ
   have hdet : V.det ≠ 0 := by
     rw [Matrix.det_transpose, Matrix.det_vandermonde]
@@ -106,7 +106,7 @@ private lemma krylovMat_shift_ker_eq {K : Type*} [Field K] {n k d : ℕ}
       W *ᵥ (D ^ r *ᵥ v) = 0 := by
     intro r hr hle
     have hcomb : ∀ m : ℕ, ∃ c : Fin (m + 1) → K,
-        D ^ m = ∑ s : Fin (m + 1), c s • (D - t • (1 : Matrix (Fin n) (Fin n) K)) ^ s.1 := by
+        D ^ m = ∑ s : Fin (m + 1), c s • (D - t • (1 : Matrix (Fin n) (Fin n) K)) ^ s.val := by
       intro m
       induction m with
       | zero =>
@@ -115,8 +115,8 @@ private lemma krylovMat_shift_ker_eq {K : Type*} [Field K] {n k d : ℕ}
         obtain ⟨c, hc⟩ := ih
         have hD : D = (D - t • (1 : Matrix (Fin n) (Fin n) K)) + t • 1 := by abel
         refine ⟨fun s ↦
-            (if h : s.1 = 0 then 0 else c ⟨s.1 - 1, by omega⟩) +
-            (if h : s.1 < m + 1 then t * c ⟨s.1, h⟩ else 0), ?_⟩
+            (if h : s.val = 0 then 0 else c ⟨s.val - 1, by omega⟩) +
+            (if h : s.val < m + 1 then t * c ⟨s.val, h⟩ else 0), ?_⟩
         conv_lhs => rw [pow_succ', hc]
         conv_lhs => lhs; rw [hD]
         rw [add_mul, Finset.mul_sum, Finset.mul_sum]
@@ -129,7 +129,7 @@ private lemma krylovMat_shift_ker_eq {K : Type*} [Field K] {n k d : ℕ}
           intro s _
           rw [Matrix.mul_smul, ← pow_succ']
         · conv_rhs => rw [Fin.sum_univ_castSucc]
-          have hlast : ¬((Fin.last (m + 1)).1 < m + 1) := by simp
+          have hlast : ¬((Fin.last (m + 1)).val < m + 1) := by simp
           simp only [hlast, ↓reduceDIte, zero_smul, add_zero]
           apply Finset.sum_congr rfl
           intro s _
@@ -138,9 +138,9 @@ private lemma krylovMat_shift_ker_eq {K : Type*} [Field K] {n k d : ℕ}
     rw [hc, Matrix.sum_mulVec, Matrix.mulVec_sum]
     apply Finset.sum_eq_zero
     intro s _
-    rw [Matrix.smul_mulVec, Matrix.mulVec_smul, hle s.1 (Nat.lt_succ_iff.mp s.2), smul_zero]
+    rw [Matrix.smul_mulVec, Matrix.mulVec_smul, hle s.val (Nat.lt_succ_iff.mp s.isLt), smul_zero]
   ext ⟨r, g⟩
-  have h1 := hstep r.1 r.2 (fun s hs ↦ by
+  have h1 := hstep r.val r.isLt (fun s hs ↦ by
     ext g'
     have h0 := congrFun hv (⟨s, by omega⟩, g')
     rw [krylovMat_mulVec_apply, ← Matrix.mulVec_mulVec] at h0
@@ -153,24 +153,24 @@ private lemma witness_minor_det_ne_zero {K : Type*} [Field K] [CharZero K] {k d 
     let eN : Fin (d * k + 1) ≃ Fin (k * d + 1) := finCongr (by ring)
     let eRow : Fin d × Fin k ≃ Fin (d * k) := finProdFinEquiv
     let D₀ : Matrix (Fin (k * d + 1)) (Fin (k * d + 1)) K :=
-      Matrix.diagonal fun i ↦ ((2 ^ i.1 : ℕ) : K)
+      Matrix.diagonal fun i ↦ ((2 ^ i.val : ℕ) : K)
     let D₁ : Matrix (Fin (k * d + 1)) (Fin (k * d + 1)) K :=
-      Matrix.diagonal fun i ↦ ((4 ^ i.1 : ℕ) : K)
+      Matrix.diagonal fun i ↦ ((4 ^ i.val : ℕ) : K)
     let X₀s : SpecialLinear.sl (Fin (k * d + 1)) K := tracelessShift hcard D₀
     let X₁s : SpecialLinear.sl (Fin (k * d + 1)) K := tracelessShift hcard D₁
     let cNat : ℕ → ℕ := fun p ↦ 2 ^ (k * d + 1 + 1) + p
     let W₀s : Matrix (Fin k) (Fin (k * d + 1)) K := Matrix.of fun g i ↦
-      let p := (eN.symm i).1
-      if p < d * k then (if g.1 = p / d then 1 else 0) else 1
+      let p := (eN.symm i).val
+      if p < d * k then (if g.val = p / d then 1 else 0) else 1
     let W₁s : Matrix (Fin k) (Fin (k * d + 1)) K := Matrix.of fun g i ↦
-      ((cNat (eN.symm i).1 : ℕ) : K) * W₀s g i
+      ((cNat (eN.symm i).val : ℕ) : K) * W₀s g i
     ∀ (μ lam : K) (j : Fin (d * k + 1)),
-      (∀ a : Fin (d * k), μ + (cNat (j.succAbove a).1 : K) * lam ≠ 0) →
+      (∀ a : Fin (d * k), μ + (cNat (j.succAbove a).val : K) * lam ≠ 0) →
       (∀ a b : Fin (d * k), a ≠ b →
-        μ * ((2 ^ (eN (j.succAbove a)).1 : ℕ) : K) +
-          lam * ((4 ^ (eN (j.succAbove a)).1 : ℕ) : K) ≠
-        μ * ((2 ^ (eN (j.succAbove b)).1 : ℕ) : K) +
-          lam * ((4 ^ (eN (j.succAbove b)).1 : ℕ) : K)) →
+        μ * ((2 ^ (eN (j.succAbove a)).val : ℕ) : K) +
+          lam * ((4 ^ (eN (j.succAbove a)).val : ℕ) : K) ≠
+        μ * ((2 ^ (eN (j.succAbove b)).val : ℕ) : K) +
+          lam * ((4 ^ (eN (j.succAbove b)).val : ℕ) : K)) →
       (Matrix.of fun u c : Fin (d * k) ↦
         krylovMat d (μ • W₀s + lam • W₁s) (μ • X₀s.val + lam • X₁s.val)
           (eRow.symm u) (eN (j.succAbove c))).det ≠ 0 := by
@@ -202,9 +202,9 @@ private lemma witness_minor_det_ne_zero {K : Type*} [Field K] [CharZero K] {k d 
     ring
   have hkvD : krylovMat d W D *ᵥ v = 0 :=
     krylovMat_shift_ker_eq W D tShift v (hX_eq ▸ hkvX)
-  let ω : Fin (d * k + 1) → K := fun p ↦ μ + (cNat p.1 : K) * lam
+  let ω : Fin (d * k + 1) → K := fun p ↦ μ + (cNat p.val : K) * lam
   let δ : Fin (d * k + 1) → K := fun p ↦
-    μ * ((2 ^ (eN p).1 : ℕ) : K) + lam * ((4 ^ (eN p).1 : ℕ) : K)
+    μ * ((2 ^ (eN p).val : ℕ) : K) + lam * ((4 ^ (eN p).val : ℕ) : K)
   have hD_diag : D = Matrix.diagonal fun i ↦ δ (eN.symm i) := by
     ext a b
     by_cases h : a = b
@@ -217,12 +217,12 @@ private lemma witness_minor_det_ne_zero {K : Type*} [Field K] [CharZero K] {k d 
       Equiv.symm_apply_apply]
     ring
   have hkv_eq : ∀ (g : Fin k) (r : Fin d),
-      ∑ p : Fin (d * k + 1), W₀s g (eN p) * (ω p * v (eN p)) * δ p ^ r.1 = 0 := by
+      ∑ p : Fin (d * k + 1), W₀s g (eN p) * (ω p * v (eN p)) * δ p ^ r.val = 0 := by
     intro g r
     have h0 := congrFun hkvD (r, g)
     rw [krylovMat_mulVec_apply, ← Matrix.mulVec_mulVec, hD_diag, Matrix.diagonal_pow] at h0
-    have hDv : Matrix.diagonal ((fun i ↦ δ (eN.symm i)) ^ r.1) *ᵥ v =
-        fun i ↦ δ (eN.symm i) ^ r.1 * v i := by
+    have hDv : Matrix.diagonal ((fun i ↦ δ (eN.symm i)) ^ r.val) *ᵥ v =
+        fun i ↦ δ (eN.symm i) ^ r.val * v i := by
       ext i; rw [Matrix.mulVec_diagonal, Pi.pow_apply]
     rw [hDv] at h0
     simp only [Matrix.mulVec, dotProduct, Pi.zero_apply] at h0
@@ -233,26 +233,26 @@ private lemma witness_minor_det_ne_zero {K : Type*} [Field K] [CharZero K] {k d 
     simp only [Equiv.symm_apply_apply, hW_apply]
     ring
   let idx : Fin k → Fin d → Fin (d * k + 1) := fun g s ↦
-    ⟨g.1 * d + s.1, by
-      have hg : g.1 + 1 ≤ k := g.isLt
-      have hs : s.1 < d := s.isLt
+    ⟨g.val * d + s.val, by
+      have hg : g.val + 1 ≤ k := g.isLt
+      have hs : s.val < d := s.isLt
       nlinarith⟩
   have hW₀_last : ∀ g : Fin k, W₀s g (eN (Fin.last (d * k))) = 1 := fun g ↦ by
     simp only [W₀s, Matrix.of_apply, Equiv.symm_apply_apply, Fin.val_last, lt_irrefl, ↓reduceIte]
   have hW₀_idx : ∀ (g g' : Fin k) (s : Fin d),
-      W₀s g (eN (idx g' s)) = if g.1 = g'.1 then 1 else 0 := by
+      W₀s g (eN (idx g' s)) = if g.val = g'.val then 1 else 0 := by
     intro g g' s
-    have hlt : g'.1 * d + s.1 < d * k := by
-      have hg : g'.1 + 1 ≤ k := g'.isLt
-      have hs : s.1 < d := s.isLt
+    have hlt : g'.val * d + s.val < d * k := by
+      have hg : g'.val + 1 ≤ k := g'.isLt
+      have hs : s.val < d := s.isLt
       nlinarith
-    have hdiv : (g'.1 * d + s.1) / d = g'.1 := by
-      rw [mul_comm g'.1 d, Nat.mul_add_div hd, Nat.div_eq_of_lt s.isLt, add_zero]
+    have hdiv : (g'.val * d + s.val) / d = g'.val := by
+      rw [mul_comm g'.val d, Nat.mul_add_div hd, Nat.div_eq_of_lt s.isLt, add_zero]
     simp only [W₀s, idx, Matrix.of_apply, Equiv.symm_apply_apply, hlt, ↓reduceIte, hdiv]
   have hgroup_sum : ∀ (g : Fin k) (r : Fin d),
-      (∑ s : Fin d, (ω (idx g s) * v (eN (idx g s))) * δ (idx g s) ^ r.1) +
+      (∑ s : Fin d, (ω (idx g s) * v (eN (idx g s))) * δ (idx g s) ^ r.val) +
         (ω (Fin.last (d * k)) * v (eN (Fin.last (d * k)))) *
-          δ (Fin.last (d * k)) ^ r.1 = 0 := by
+          δ (Fin.last (d * k)) ^ r.val = 0 := by
     intro g r
     have h0 := hkv_eq g r
     rw [Fin.sum_univ_castSucc, hW₀_last, one_mul] at h0
@@ -266,12 +266,12 @@ private lemma witness_minor_det_ne_zero {K : Type*} [Field K] [CharZero K] {k d 
     rw [Finset.sum_eq_single g]
     · simp only [↓reduceIte, one_mul]
     · intro g' _ hne
-      have hne' : g.1 ≠ g'.1 := fun h ↦ hne (Fin.ext h.symm)
+      have hne' : g.val ≠ g'.val := fun h ↦ hne (Fin.ext h.symm)
       simp [hne']
     · intro h; exact absurd (Finset.mem_univ g) h
   have hv_zero_of_ne : ∀ (q : Fin d → Fin (d * k + 1)),
       Function.Injective q → (∀ s : Fin d, q s ≠ j) →
-      (∀ r : Fin d, ∑ s : Fin d, (ω (q s) * v (eN (q s))) * δ (q s) ^ r.1 = 0) →
+      (∀ r : Fin d, ∑ s : Fin d, (ω (q s) * v (eN (q s))) * δ (q s) ^ r.val = 0) →
       ∀ s : Fin d, v (eN (q s)) = 0 := by
     intro q hq_inj hq_ne hsum s
     have hδ_inj : Function.Injective (fun t ↦ δ (q t)) := by
@@ -289,14 +289,14 @@ private lemma witness_minor_det_ne_zero {K : Type*} [Field K] [CharZero K] {k d 
     have hv_last : v (eN (Fin.last (d * k))) = 0 := by
       by_cases hj : j = Fin.last (d * k)
       · rw [← hj]; exact hv_j
-      · have hjlt : j.1 < d * k := by
+      · have hjlt : j.val < d * k := by
           have := j.isLt
-          have hne : j.1 ≠ d * k := fun h ↦ hj (Fin.ext h)
+          have hne : j.val ≠ d * k := fun h ↦ hj (Fin.ext h)
           omega
-        let g₀ : Fin k := ⟨j.1 / d, (Nat.div_lt_iff_lt_mul hd).mpr (by nlinarith)⟩
-        let s₀ : Fin d := ⟨j.1 % d, Nat.mod_lt j.1 hd⟩
+        let g₀ : Fin k := ⟨j.val / d, (Nat.div_lt_iff_lt_mul hd).mpr (by nlinarith)⟩
+        let s₀ : Fin d := ⟨j.val % d, Nat.mod_lt j.val hd⟩
         have hidx0 : idx g₀ s₀ = j := by
-          ext; dsimp only [idx, g₀, s₀]; rw [mul_comm]; exact Nat.div_add_mod j.1 d
+          ext; dsimp only [idx, g₀, s₀]; rw [mul_comm]; exact Nat.div_add_mod j.val d
         let q : Fin d → Fin (d * k + 1) := fun s ↦ if s = s₀ then Fin.last (d * k) else idx g₀ s
         have hq_inj : Function.Injective q := by
           intro a b hab
@@ -304,17 +304,17 @@ private lemma witness_minor_det_ne_zero {K : Type*} [Field K] [CharZero K] {k d 
           · rw [ha, hb]
           · exfalso
             simp only [q, ha, hb, ↓reduceIte] at hab
-            have hlt : (idx g₀ b).1 < d * k := by
-              have hg : g₀.1 + 1 ≤ k := g₀.isLt
-              have hb' : b.1 < d := b.isLt
+            have hlt : (idx g₀ b).val < d * k := by
+              have hg : g₀.val + 1 ≤ k := g₀.isLt
+              have hb' : b.val < d := b.isLt
               dsimp only [idx]; nlinarith
             have heq := congrArg Fin.val hab
             simp only [Fin.val_last] at heq; omega
           · exfalso
             simp only [q, ha, hb, ↓reduceIte] at hab
-            have hlt : (idx g₀ a).1 < d * k := by
-              have hg : g₀.1 + 1 ≤ k := g₀.isLt
-              have ha' : a.1 < d := a.isLt
+            have hlt : (idx g₀ a).val < d * k := by
+              have hg : g₀.val + 1 ≤ k := g₀.isLt
+              have ha' : a.val < d := a.isLt
               dsimp only [idx]; nlinarith
             have heq := congrArg Fin.val hab
             simp only [Fin.val_last] at heq; omega
@@ -332,17 +332,17 @@ private lemma witness_minor_det_ne_zero {K : Type*} [Field K] [CharZero K] {k d 
             dsimp only [idx] at hval
             exact hs (Fin.ext (by omega))
         have hq_sum : ∀ r : Fin d,
-            ∑ s : Fin d, (ω (q s) * v (eN (q s))) * δ (q s) ^ r.1 = 0 := by
+            ∑ s : Fin d, (ω (q s) * v (eN (q s))) * δ (q s) ^ r.val = 0 := by
           intro r
           have h0 := hgroup_sum g₀ r
           rw [← Finset.add_sum_erase _ _ (Finset.mem_univ s₀)]
           rw [← Finset.add_sum_erase _ _ (Finset.mem_univ s₀)] at h0
-          have h1 : (ω (idx g₀ s₀) * v (eN (idx g₀ s₀))) * δ (idx g₀ s₀) ^ r.1 = 0 := by
+          have h1 : (ω (idx g₀ s₀) * v (eN (idx g₀ s₀))) * δ (idx g₀ s₀) ^ r.val = 0 := by
             rw [hidx0, hv_j, mul_zero, zero_mul]
           rw [h1, zero_add] at h0
-          have h2 : ∑ s ∈ Finset.univ.erase s₀, (ω (q s) * v (eN (q s))) * δ (q s) ^ r.1 =
+          have h2 : ∑ s ∈ Finset.univ.erase s₀, (ω (q s) * v (eN (q s))) * δ (q s) ^ r.val =
               ∑ s ∈ Finset.univ.erase s₀,
-                (ω (idx g₀ s) * v (eN (idx g₀ s))) * δ (idx g₀ s) ^ r.1 := by
+                (ω (idx g₀ s) * v (eN (idx g₀ s))) * δ (idx g₀ s) ^ r.val := by
             apply Finset.sum_congr rfl
             intro s hs
             have hne : s ≠ s₀ := (Finset.mem_erase.mp hs).1
@@ -356,21 +356,21 @@ private lemma witness_minor_det_ne_zero {K : Type*} [Field K] [CharZero K] {k d 
     · rw [hpj]; exact hv_j
     · by_cases hplast : p = Fin.last (d * k)
       · rw [hplast]; exact hv_last
-      · have hplt : p.1 < d * k := by
+      · have hplt : p.val < d * k := by
           have := p.isLt
-          have hne : p.1 ≠ d * k := fun h ↦ hplast (Fin.ext h)
+          have hne : p.val ≠ d * k := fun h ↦ hplast (Fin.ext h)
           omega
-        let g : Fin k := ⟨p.1 / d, (Nat.div_lt_iff_lt_mul hd).mpr (by nlinarith)⟩
-        let s : Fin d := ⟨p.1 % d, Nat.mod_lt p.1 hd⟩
+        let g : Fin k := ⟨p.val / d, (Nat.div_lt_iff_lt_mul hd).mpr (by nlinarith)⟩
+        let s : Fin d := ⟨p.val % d, Nat.mod_lt p.val hd⟩
         have hidxp : idx g s = p := by
-          ext; dsimp only [idx, g, s]; rw [mul_comm]; exact Nat.div_add_mod p.1 d
+          ext; dsimp only [idx, g, s]; rw [mul_comm]; exact Nat.div_add_mod p.val d
         by_cases hjg : ∃ s' : Fin d, idx g s' = j
         · obtain ⟨s₀, hs₀⟩ := hjg
           have hj_ne_last : j ≠ Fin.last (d * k) := by
             intro h
-            have hlt : (idx g s₀).1 < d * k := by
-              have hg : g.1 + 1 ≤ k := g.isLt
-              have hs' : s₀.1 < d := s₀.isLt
+            have hlt : (idx g s₀).val < d * k := by
+              have hg : g.val + 1 ≤ k := g.isLt
+              have hs' : s₀.val < d := s₀.isLt
               dsimp only [idx]; nlinarith
             have heq := congrArg Fin.val (hs₀.trans h)
             simp only [Fin.val_last] at heq; omega
@@ -381,17 +381,17 @@ private lemma witness_minor_det_ne_zero {K : Type*} [Field K] [CharZero K] {k d 
             · rw [ha, hb]
             · exfalso
               simp only [q, ha, hb, ↓reduceIte] at hab
-              have hlt : (idx g b).1 < d * k := by
-                have hg : g.1 + 1 ≤ k := g.isLt
-                have hb' : b.1 < d := b.isLt
+              have hlt : (idx g b).val < d * k := by
+                have hg : g.val + 1 ≤ k := g.isLt
+                have hb' : b.val < d := b.isLt
                 dsimp only [idx]; nlinarith
               have heq := congrArg Fin.val hab
               simp only [Fin.val_last] at heq; omega
             · exfalso
               simp only [q, ha, hb, ↓reduceIte] at hab
-              have hlt : (idx g a).1 < d * k := by
-                have hg : g.1 + 1 ≤ k := g.isLt
-                have ha' : a.1 < d := a.isLt
+              have hlt : (idx g a).val < d * k := by
+                have hg : g.val + 1 ≤ k := g.isLt
+                have ha' : a.val < d := a.isLt
                 dsimp only [idx]; nlinarith
               have heq := congrArg Fin.val hab
               simp only [Fin.val_last] at heq; omega
@@ -409,18 +409,18 @@ private lemma witness_minor_det_ne_zero {K : Type*} [Field K] [CharZero K] {k d 
               dsimp only [idx] at hval
               exact ht (Fin.ext (by omega))
           have hq_sum : ∀ r : Fin d,
-              ∑ t : Fin d, (ω (q t) * v (eN (q t))) * δ (q t) ^ r.1 = 0 := by
+              ∑ t : Fin d, (ω (q t) * v (eN (q t))) * δ (q t) ^ r.val = 0 := by
             intro r
             have h0 := hgroup_sum g r
             rw [hv_last, mul_zero, zero_mul, add_zero] at h0
             rw [← Finset.add_sum_erase _ _ (Finset.mem_univ s₀)]
             rw [← Finset.add_sum_erase _ _ (Finset.mem_univ s₀)] at h0
-            have h1 : (ω (idx g s₀) * v (eN (idx g s₀))) * δ (idx g s₀) ^ r.1 = 0 := by
+            have h1 : (ω (idx g s₀) * v (eN (idx g s₀))) * δ (idx g s₀) ^ r.val = 0 := by
               rw [hs₀, hv_j, mul_zero, zero_mul]
             rw [h1, zero_add] at h0
-            have h2 : ∑ t ∈ Finset.univ.erase s₀, (ω (q t) * v (eN (q t))) * δ (q t) ^ r.1 =
+            have h2 : ∑ t ∈ Finset.univ.erase s₀, (ω (q t) * v (eN (q t))) * δ (q t) ^ r.val =
                 ∑ t ∈ Finset.univ.erase s₀,
-                  (ω (idx g t) * v (eN (idx g t))) * δ (idx g t) ^ r.1 := by
+                  (ω (idx g t) * v (eN (idx g t))) * δ (idx g t) ^ r.val := by
               apply Finset.sum_congr rfl
               intro t ht
               have hne : t ≠ s₀ := (Finset.mem_erase.mp ht).1
@@ -437,7 +437,7 @@ private lemma witness_minor_det_ne_zero {K : Type*} [Field K] [CharZero K] {k d 
             dsimp only [idx] at heq
             exact Fin.ext (by omega)
           have hsum : ∀ r : Fin d,
-              ∑ t : Fin d, (ω (idx g t) * v (eN (idx g t))) * δ (idx g t) ^ r.1 = 0 := by
+              ∑ t : Fin d, (ω (idx g t) * v (eN (idx g t))) * δ (idx g t) ^ r.val = 0 := by
             intro r
             have h0 := hgroup_sum g r
             rw [hv_last, mul_zero, zero_mul, add_zero] at h0
@@ -463,7 +463,7 @@ theorem isKroneckerType_of_rem_one_zariski
     rw [Fintype.card_fin]; exact Nat.cast_ne_zero.mpr (by omega)
   let eN : Fin (d * k + 1) ≃ Fin (k * d + 1) := finCongr (by ring)
   let eRow : Fin d × Fin k ≃ Fin (d * k) := finProdFinEquiv
-  let degRow : Fin (d * k) → ℕ := fun u ↦ (eRow.symm u).1.1 + 1
+  let degRow : Fin (d * k) → ℕ := fun u ↦ (eRow.symm u).1.val + 1
   let D : ℕ := ∑ u : Fin (d * k), degRow u
   have hDpos : 1 ≤ D := by
     have h0 : 1 ≤ degRow ⟨0, Nat.mul_pos hd hk⟩ := by dsimp [degRow]; omega
@@ -483,7 +483,7 @@ theorem isKroneckerType_of_rem_one_zariski
         Polynomial.C (slEntryPoly hn1 false i j) * Polynomial.X
   let minorPoly : Fin (d * k + 1) → Matrix (Fin (d * k)) (Fin (d * k)) (MvPolynomial V K)[X] :=
     fun j ↦ Matrix.of fun u c ↦
-      (Wp * Xp ^ (eRow.symm u).1.1) (eRow.symm u).2 (eN (j.succAbove c))
+      (Wp * Xp ^ (eRow.symm u).1.val) (eRow.symm u).2 (eN (j.succAbove c))
   -- Concrete evaluation helper for any `(X₀, X₁, W₀, W₁)`.
   let minorEvalPoly :
       SpecialLinear.sl (Fin (k * d + 1)) K → SpecialLinear.sl (Fin (k * d + 1)) K →
@@ -494,7 +494,7 @@ theorem isKroneckerType_of_rem_one_zariski
         Matrix.of fun r c ↦ Polynomial.C (W₁ r c) + Polynomial.C (W₀ r c) * Polynomial.X
       let Xpe : Matrix (Fin (k * d + 1)) (Fin (k * d + 1)) K[X] :=
         Matrix.of fun i l ↦ Polynomial.C (X₁.val i l) + Polynomial.C (X₀.val i l) * Polynomial.X
-      Matrix.of fun u c ↦ (Wpe * Xpe ^ (eRow.symm u).1.1) (eRow.symm u).2 (eN (j.succAbove c))
+      Matrix.of fun u c ↦ (Wpe * Xpe ^ (eRow.symm u).1.val) (eRow.symm u).2 (eN (j.succAbove c))
   have hminorEval_eq : ∀ (X₀ X₁ : SpecialLinear.sl (Fin (k * d + 1)) K)
       (W₀ W₁ : Matrix (Fin k) (Fin (k * d + 1)) K) (j : Fin (d * k + 1)),
       let ev := MvPolynomial.eval (Sum.elim (coordsOf hn1 X₀.val W₀) (coordsOf hn1 X₁.val W₁))
@@ -523,10 +523,10 @@ theorem isKroneckerType_of_rem_one_zariski
         Polynomial.map_add, Polynomial.map_mul, Polynomial.map_C, Polynomial.map_X,
         ev, eval_slEntryPoly, ↓reduceIte, Bool.false_eq_true]
     simp only [Matrix.map_apply, minorPoly, minorEvalPoly, Matrix.of_apply]
-    have hprod : (Wp * Xp ^ (eRow.symm u).1.1).map φ =
+    have hprod : (Wp * Xp ^ (eRow.symm u).1.val).map φ =
         (Matrix.of fun r s ↦ Polynomial.C (W₁ r s) + Polynomial.C (W₀ r s) * Polynomial.X) *
         (Matrix.of fun i l ↦ Polynomial.C (X₁.val i l) +
-          Polynomial.C (X₀.val i l) * Polynomial.X) ^ (eRow.symm u).1.1 := by
+          Polynomial.C (X₀.val i l) * Polynomial.X) ^ (eRow.symm u).1.val := by
       rw [Matrix.map_mul, Matrix.map_pow, hWp, hXp]
     have hentry := congrFun (congrFun hprod (eRow.symm u).2) (eN (j.succAbove c))
     simpa only [Matrix.map_apply] using hentry
@@ -539,17 +539,17 @@ theorem isKroneckerType_of_rem_one_zariski
       Matrix.of fun r c ↦ Polynomial.C (W₁ r c) + Polynomial.C (W₀ r c) * Polynomial.X
     let Xpe : Matrix (Fin (k * d + 1)) (Fin (k * d + 1)) K[X] :=
       Matrix.of fun i l ↦ Polynomial.C (X₁.val i l) + Polynomial.C (X₀.val i l) * Polynomial.X
-    change ((Wpe * Xpe ^ (eRow.symm u).1.1) (eRow.symm u).2 (eN (j.succAbove c))).natDegree ≤
-      (eRow.symm u).1.1 + 1
+    change ((Wpe * Xpe ^ (eRow.symm u).1.val) (eRow.symm u).2 (eN (j.succAbove c))).natDegree ≤
+      (eRow.symm u).1.val + 1
     have hWdeg : ∀ r s, (Wpe r s).natDegree ≤ 1 := fun r s ↦ natDegree_linPoly_le _ _
-    have hXdeg := (evalHomog_linMatPow X₀.val X₁.val (eRow.symm u).1.1).1
-    have h := natDegree_matMul_le Wpe (Xpe ^ (eRow.symm u).1.1) hWdeg hXdeg
+    have hXdeg := (evalHomog_linMatPow X₀.val X₁.val (eRow.symm u).1.val).1
+    have h := natDegree_matMul_le Wpe (Xpe ^ (eRow.symm u).1.val) hWdeg hXdeg
       (eRow.symm u).2 (eN (j.succAbove c))
     omega
   have hminorEval_homog : ∀ (X₀ X₁ : SpecialLinear.sl (Fin (k * d + 1)) K)
       (W₀ W₁ : Matrix (Fin k) (Fin (k * d + 1)) K)
       (j : Fin (d * k + 1)) (μ lam : K),
-      homogEval D (fun t ↦ (minorEvalPoly X₀ X₁ W₀ W₁ j).det.coeff t.1) μ lam =
+      homogEval D (fun t ↦ (minorEvalPoly X₀ X₁ W₀ W₁ j).det.coeff t.val) μ lam =
         (Matrix.of fun u c : Fin (d * k) ↦
           krylovMat d (μ • W₀ + lam • W₁) (μ • X₀.val + lam • X₁.val)
             (eRow.symm u) (eN (j.succAbove c))).det := by
@@ -559,38 +559,38 @@ theorem isKroneckerType_of_rem_one_zariski
     simp only [Matrix.of_apply, minorEvalPoly, krylovMat_apply]
     have hWdeg : ∀ r s, (Polynomial.C (W₁ r s) + Polynomial.C (W₀ r s) * Polynomial.X).natDegree ≤
         1 := fun r s ↦ natDegree_linPoly_le _ _
-    have hXpow := evalHomog_linMatPow X₀.val X₁.val (eRow.symm u).1.1
+    have hXpow := evalHomog_linMatPow X₀.val X₁.val (eRow.symm u).1.val
     have hWev : (Matrix.of fun r s ↦ evalHomog 1
         (Polynomial.C (W₁ r s) + Polynomial.C (W₀ r s) * Polynomial.X) μ lam) =
         μ • W₀ + lam • W₁ := by ext r s; simp [evalHomog_one_lin]
     have hmul := evalHomog_matMul
       (Matrix.of fun r s ↦ Polynomial.C (W₁ r s) + Polynomial.C (W₀ r s) * Polynomial.X)
       ((Matrix.of fun i l ↦ Polynomial.C (X₁.val i l) +
-          Polynomial.C (X₀.val i l) * Polynomial.X) ^ (eRow.symm u).1.1)
+          Polynomial.C (X₀.val i l) * Polynomial.X) ^ (eRow.symm u).1.val)
       hWdeg hXpow.1 μ lam
-    have hdeg_eq : degRow u = 1 + (eRow.symm u).1.1 := by dsimp [degRow]; omega
+    have hdeg_eq : degRow u = 1 + (eRow.symm u).1.val := by dsimp [degRow]; omega
     rw [hdeg_eq]
     have hentry := congrFun (congrFun hmul (eRow.symm u).2) (eN (j.succAbove c))
     simp only [Matrix.of_apply] at hentry
     rw [hentry, hWev, hXpow.2 μ lam]
   -- Construct concrete witness `(X₀*, X₁*, W₀*, W₁*)`.
   let D₀ : Matrix (Fin (k * d + 1)) (Fin (k * d + 1)) K :=
-    Matrix.diagonal fun i ↦ ((2 ^ i.1 : ℕ) : K)
+    Matrix.diagonal fun i ↦ ((2 ^ i.val : ℕ) : K)
   let D₁ : Matrix (Fin (k * d + 1)) (Fin (k * d + 1)) K :=
-    Matrix.diagonal fun i ↦ ((4 ^ i.1 : ℕ) : K)
+    Matrix.diagonal fun i ↦ ((4 ^ i.val : ℕ) : K)
   let X₀s : SpecialLinear.sl (Fin (k * d + 1)) K := tracelessShift hcard D₀
   let X₁s : SpecialLinear.sl (Fin (k * d + 1)) K := tracelessShift hcard D₁
   let cNat : ℕ → ℕ := fun p ↦ 2 ^ (k * d + 1 + 1) + p
   let W₀s : Matrix (Fin k) (Fin (k * d + 1)) K := Matrix.of fun g i ↦
-    let p := (eN.symm i).1
-    if p < d * k then (if g.1 = p / d then 1 else 0) else 1
+    let p := (eN.symm i).val
+    if p < d * k then (if g.val = p / d then 1 else 0) else 1
   let W₁s : Matrix (Fin k) (Fin (k * d + 1)) K := Matrix.of fun g i ↦
-    ((cNat (eN.symm i).1 : ℕ) : K) * W₀s g i
+    ((cNat (eN.symm i).val : ℕ) : K) * W₀s g i
   have hwitness_det := witness_minor_det_ne_zero hk hd hcard
   -- Show that at every `(μ, lam) ≠ (0, 0)`, at least one minor of the witness is nonzero.
   have hwitness_exists : ∀ μ lam : K, (μ, lam) ≠ (0, 0) →
       ∃ j : Fin (d * k + 1),
-        homogEval D (fun t ↦ (minorEvalPoly X₀s X₁s W₀s W₁s j).det.coeff t.1) μ lam ≠ 0 := by
+        homogEval D (fun t ↦ (minorEvalPoly X₀s X₁s W₀s W₁s j).det.coeff t.val) μ lam ≠ 0 := by
     intro μ lam hne
     by_cases hlam : lam = 0
     · subst hlam
@@ -602,25 +602,25 @@ theorem isKroneckerType_of_rem_one_zariski
       · intro a b hab heq
         simp only [zero_mul, add_zero] at heq
         have h2 := mul_left_cancel₀ hμ heq
-        have h2n : 2 ^ (eN ((Fin.last (d * k)).succAbove a)).1 =
-            2 ^ (eN ((Fin.last (d * k)).succAbove b)).1 := Nat.cast_injective h2
+        have h2n : 2 ^ (eN ((Fin.last (d * k)).succAbove a)).val =
+            2 ^ (eN ((Fin.last (d * k)).succAbove b)).val := Nat.cast_injective h2
         have hval := Nat.pow_right_injective (by omega : 2 ≤ 2) h2n
         exact hab ((Fin.succAbove_right_injective) (eN.injective (Fin.ext hval)))
     · have hcoll : ∀ (p q : Fin (d * k + 1)), p ≠ q →
-          ((μ * ((2 ^ (eN p).1 : ℕ) : K) + lam * ((4 ^ (eN p).1 : ℕ) : K) =
-            μ * ((2 ^ (eN q).1 : ℕ) : K) + lam * ((4 ^ (eN q).1 : ℕ) : K)) ↔
-           μ + ((2 ^ (eN p).1 + 2 ^ (eN q).1 : ℕ) : K) * lam = 0) := by
+          ((μ * ((2 ^ (eN p).val : ℕ) : K) + lam * ((4 ^ (eN p).val : ℕ) : K) =
+            μ * ((2 ^ (eN q).val : ℕ) : K) + lam * ((4 ^ (eN q).val : ℕ) : K)) ↔
+           μ + ((2 ^ (eN p).val + 2 ^ (eN q).val : ℕ) : K) * lam = 0) := by
         intro p q hpq
         have h4 : ∀ m : ℕ, ((4 ^ m : ℕ) : K) = ((2 ^ m : ℕ) : K) ^ 2 := fun m ↦ by
           push_cast; rw [show (4 : K) = 2 ^ 2 by norm_num, ← pow_mul, mul_comm, pow_mul]
-        have hsub_ne : ((2 ^ (eN p).1 : ℕ) : K) - ((2 ^ (eN q).1 : ℕ) : K) ≠ 0 := by
+        have hsub_ne : ((2 ^ (eN p).val : ℕ) : K) - ((2 ^ (eN q).val : ℕ) : K) ≠ 0 := by
           intro h0
-          have h2 : (2 ^ (eN p).1 : ℕ) = 2 ^ (eN q).1 := Nat.cast_injective (sub_eq_zero.mp h0)
+          have h2 : (2 ^ (eN p).val : ℕ) = 2 ^ (eN q).val := Nat.cast_injective (sub_eq_zero.mp h0)
           exact hpq (eN.injective (Fin.ext (Nat.pow_right_injective (by omega : 2 ≤ 2) h2)))
-        have hfac : (μ * ((2 ^ (eN p).1 : ℕ) : K) + lam * ((4 ^ (eN p).1 : ℕ) : K)) -
-            (μ * ((2 ^ (eN q).1 : ℕ) : K) + lam * ((4 ^ (eN q).1 : ℕ) : K)) =
-            (((2 ^ (eN p).1 : ℕ) : K) - ((2 ^ (eN q).1 : ℕ) : K)) *
-              (μ + ((2 ^ (eN p).1 + 2 ^ (eN q).1 : ℕ) : K) * lam) := by
+        have hfac : (μ * ((2 ^ (eN p).val : ℕ) : K) + lam * ((4 ^ (eN p).val : ℕ) : K)) -
+            (μ * ((2 ^ (eN q).val : ℕ) : K) + lam * ((4 ^ (eN q).val : ℕ) : K)) =
+            (((2 ^ (eN p).val : ℕ) : K) - ((2 ^ (eN q).val : ℕ) : K)) *
+              (μ + ((2 ^ (eN p).val + 2 ^ (eN q).val : ℕ) : K) * lam) := by
           rw [h4, h4]; push_cast; ring
         constructor
         · intro heq
@@ -630,25 +630,26 @@ theorem isKroneckerType_of_rem_one_zariski
         · intro h0
           apply sub_eq_zero.mp
           rw [hfac, h0, mul_zero]
-      by_cases hω_ex : ∃ r : Fin (d * k + 1), μ + (cNat r.1 : K) * lam = 0
+      by_cases hω_ex : ∃ r : Fin (d * k + 1), μ + (cNat r.val : K) * lam = 0
       · obtain ⟨r₀, hr₀⟩ := hω_ex
         refine ⟨r₀, ?_⟩
         rw [hminorEval_homog]
         apply hwitness_det μ lam r₀
         · intro a h0
-          have heq : (cNat (r₀.succAbove a).1 : K) * lam = (cNat r₀.1 : K) * lam := by
+          have heq : (cNat (r₀.succAbove a).val : K) * lam = (cNat r₀.val : K) * lam := by
             linear_combination h0 - hr₀
-          have hnat : cNat (r₀.succAbove a).1 = cNat r₀.1 :=
+          have hnat : cNat (r₀.succAbove a).val = cNat r₀.val :=
             Nat.cast_injective (mul_right_cancel₀ hlam heq)
-          have hval : (r₀.succAbove a).1 = r₀.1 := by dsimp [cNat] at hnat; omega
+          have hval : (r₀.succAbove a).val = r₀.val := by dsimp [cNat] at hnat; omega
           exact Fin.succAbove_ne r₀ a (Fin.ext hval)
         · intro a b hab heq
           have hsum0 := (hcoll _ _ (fun h ↦ hab (Fin.succAbove_right_injective h))).mp heq
-          have hce : ((2 ^ (eN (r₀.succAbove a)).1 + 2 ^ (eN (r₀.succAbove b)).1 : ℕ) : K) * lam =
-              (cNat r₀.1 : K) * lam := by linear_combination hsum0 - hr₀
-          have hnat : 2 ^ (eN (r₀.succAbove a)).1 + 2 ^ (eN (r₀.succAbove b)).1 = cNat r₀.1 :=
+          have hce :
+              ((2 ^ (eN (r₀.succAbove a)).val + 2 ^ (eN (r₀.succAbove b)).val : ℕ) : K) * lam =
+              (cNat r₀.val : K) * lam := by linear_combination hsum0 - hr₀
+          have hnat : 2 ^ (eN (r₀.succAbove a)).val + 2 ^ (eN (r₀.succAbove b)).val = cNat r₀.val :=
             Nat.cast_injective (mul_right_cancel₀ hlam hce)
-          have hne_val : (eN (r₀.succAbove a)).1 ≠ (eN (r₀.succAbove b)).1 := fun h ↦
+          have hne_val : (eN (r₀.succAbove a)).val ≠ (eN (r₀.succAbove b)).val := fun h ↦
             hab (Fin.succAbove_right_injective (eN.injective (Fin.ext h)))
           rcases lt_or_gt_of_ne hne_val with hlt | hgt
           · exact absurd hnat (ne_of_lt (binary_sum_lt_shift hlt (eN _).isLt))
@@ -656,7 +657,7 @@ theorem isKroneckerType_of_rem_one_zariski
             exact absurd hnat (ne_of_lt (binary_sum_lt_shift hgt (eN _).isLt))
       · push Not at hω_ex
         by_cases hδ_ex : ∃ p q : Fin (d * k + 1), p < q ∧
-            μ + ((2 ^ (eN p).1 + 2 ^ (eN q).1 : ℕ) : K) * lam = 0
+            μ + ((2 ^ (eN p).val + 2 ^ (eN q).val : ℕ) : K) * lam = 0
         · obtain ⟨p₀, q₀, hpq₀, h0⟩ := hδ_ex
           refine ⟨p₀, ?_⟩
           rw [hminorEval_homog]
@@ -665,13 +666,13 @@ theorem isKroneckerType_of_rem_one_zariski
           · intro a b hab heq
             have h1 := (hcoll _ _ (fun h ↦ hab (Fin.succAbove_right_injective h))).mp heq
             have hce :
-                ((2 ^ (eN (p₀.succAbove a)).1 + 2 ^ (eN (p₀.succAbove b)).1 : ℕ) : K) * lam =
-                ((2 ^ (eN p₀).1 + 2 ^ (eN q₀).1 : ℕ) : K) * lam := by linear_combination h1 - h0
-            have hnat : 2 ^ (eN (p₀.succAbove a)).1 + 2 ^ (eN (p₀.succAbove b)).1 =
-                2 ^ (eN p₀).1 + 2 ^ (eN q₀).1 :=
+                ((2 ^ (eN (p₀.succAbove a)).val + 2 ^ (eN (p₀.succAbove b)).val : ℕ) : K) * lam =
+                ((2 ^ (eN p₀).val + 2 ^ (eN q₀).val : ℕ) : K) * lam := by linear_combination h1 - h0
+            have hnat : 2 ^ (eN (p₀.succAbove a)).val + 2 ^ (eN (p₀.succAbove b)).val =
+                2 ^ (eN p₀).val + 2 ^ (eN q₀).val :=
               Nat.cast_injective (mul_right_cancel₀ hlam hce)
-            have hp0_lt : (eN p₀).1 < (eN q₀).1 := by simpa [eN] using hpq₀
-            have hne_val : (eN (p₀.succAbove a)).1 ≠ (eN (p₀.succAbove b)).1 := fun h ↦
+            have hp0_lt : (eN p₀).val < (eN q₀).val := by simpa [eN] using hpq₀
+            have hne_val : (eN (p₀.succAbove a)).val ≠ (eN (p₀.succAbove b)).val := fun h ↦
               hab (Fin.succAbove_right_injective (eN.injective (Fin.ext h)))
             rcases lt_or_gt_of_ne hne_val with hlt | hgt
             · have hu := (binary_sum_unique hlt (eN _).isLt hp0_lt (eN _).isLt hnat).1
@@ -688,18 +689,18 @@ theorem isKroneckerType_of_rem_one_zariski
             have h1 := (hcoll _ _ (fun h ↦ hab (Fin.succAbove_right_injective h))).mp heq
             rcases lt_or_gt_of_ne hab with hlt | hgt
             · exact hδ_ex _ _ (Fin.succAbove_lt_succAbove_iff.mpr hlt) h1
-            · rw [add_comm (2 ^ (eN ((Fin.last (d * k)).succAbove a)).1)] at h1
+            · rw [add_comm (2 ^ (eN ((Fin.last (d * k)).succAbove a)).val)] at h1
               exact hδ_ex _ _ (Fin.succAbove_lt_succAbove_iff.mpr hgt) h1
   -- Specifically, `j = last` is nonzero at `(1, 0)`.
   have hlast_10 : homogEval D (fun t ↦
-      (minorEvalPoly X₀s X₁s W₀s W₁s (Fin.last (d * k))).det.coeff t.1) 1 0 ≠ 0 := by
+      (minorEvalPoly X₀s X₁s W₀s W₁s (Fin.last (d * k))).det.coeff t.val) 1 0 ≠ 0 := by
     rw [hminorEval_homog]
     apply hwitness_det 1 0 (Fin.last (d * k))
     · intro a; simp
     · intro a b hab heq
       simp only [one_mul, zero_mul, add_zero] at heq
-      have h2n : 2 ^ (eN ((Fin.last (d * k)).succAbove a)).1 =
-          2 ^ (eN ((Fin.last (d * k)).succAbove b)).1 := Nat.cast_injective heq
+      have h2n : 2 ^ (eN ((Fin.last (d * k)).succAbove a)).val =
+          2 ^ (eN ((Fin.last (d * k)).succAbove b)).val := Nat.cast_injective heq
       exact hab (Fin.succAbove_right_injective
         (eN.injective (Fin.ext (Nat.pow_right_injective (by omega : 2 ≤ 2) h2n))))
   -- Choose scalars `β : Fin (d * k + 1) → K` so `M_last*` and `∑ β_j M_j*` have no common root.
@@ -712,7 +713,7 @@ theorem isKroneckerType_of_rem_one_zariski
   let prodAvoid : MvPolynomial (Fin (d * k + 1)) K :=
     ∏ t ∈ R, ∑ j : Fin (d * k + 1),
       MvPolynomial.C (homogEval D
-        (fun s ↦ (minorEvalPoly X₀s X₁s W₀s W₁s j).det.coeff s.1) t 1) * MvPolynomial.X j
+        (fun s ↦ (minorEvalPoly X₀s X₁s W₀s W₁s j).det.coeff s.val) t 1) * MvPolynomial.X j
   have hprodAvoid_ne : prodAvoid ≠ 0 := by
     apply Finset.prod_ne_zero_iff.mpr
     intro t _
@@ -725,8 +726,8 @@ theorem isKroneckerType_of_rem_one_zariski
     rw [Finset.sum_eq_single j₀] at hcoeff
     · simp only [↓reduceIte, mul_one] at hcoeff; exact hj₀ hcoeff
     · intro j _ hne
-      have : Finsupp.single j 1 ≠ Finsupp.single j₀ 1 := fun h ↦
-        hne ((Finsupp.single_left_injective (by omega : (1 : ℕ) ≠ 0)) h)
+      have : Finsupp.single j₀ 1 ≠ Finsupp.single j 1 := fun h ↦
+        hne.symm ((Finsupp.single_left_injective (by omega : (1 : ℕ) ≠ 0)) h)
       simp [this]
     · intro h; exact absurd (Finset.mem_univ _) h
   have hex_β : ∃ β : Fin (d * k + 1) → K, MvPolynomial.eval β prodAvoid ≠ 0 := by
@@ -735,7 +736,7 @@ theorem isKroneckerType_of_rem_one_zariski
     exact hprodAvoid_ne (MvPolynomial.funext fun β ↦ by rw [h β, map_zero])
   obtain ⟨β, hβ⟩ := hex_β
   have hβ_avoid : ∀ t ∈ R, ∑ j : Fin (d * k + 1), β j *
-      homogEval D (fun s ↦ (minorEvalPoly X₀s X₁s W₀s W₁s j).det.coeff s.1) t 1 ≠ 0 := by
+      homogEval D (fun s ↦ (minorEvalPoly X₀s X₁s W₀s W₁s j).det.coeff s.val) t 1 ≠ 0 := by
     intro t ht
     simp only [prodAvoid, map_prod, map_sum, map_mul, MvPolynomial.eval_C,
       MvPolynomial.eval_X] at hβ
@@ -743,17 +744,17 @@ theorem isKroneckerType_of_rem_one_zariski
     simpa [mul_comm] using hne
   -- Build the Sylvester resultant polynomial `P` in `MvPolynomial V K`.
   let coeff1 : Fin (D + 1) → MvPolynomial V K := fun s ↦
-    (minorPoly (Fin.last (d * k))).det.coeff s.1
+    (minorPoly (Fin.last (d * k))).det.coeff s.val
   let coeff2 : Fin (D + 1) → MvPolynomial V K := fun s ↦
-    ∑ j : Fin (d * k + 1), MvPolynomial.C (β j) * (minorPoly j).det.coeff s.1
+    ∑ j : Fin (d * k + 1), MvPolynomial.C (β j) * (minorPoly j).det.coeff s.val
   let P : MvPolynomial V K := (sylvesterMat D coeff1 coeff2).det
   have hP_eval : ∀ (X₀ X₁ : SpecialLinear.sl (Fin (k * d + 1)) K)
       (W₀ W₁ : Matrix (Fin k) (Fin (k * d + 1)) K),
       let ev := MvPolynomial.eval (Sum.elim (coordsOf hn1 X₀.val W₀) (coordsOf hn1 X₁.val W₁))
       ev P = (sylvesterMat D
-        (fun s ↦ (minorEvalPoly X₀ X₁ W₀ W₁ (Fin.last (d * k))).det.coeff s.1)
+        (fun s ↦ (minorEvalPoly X₀ X₁ W₀ W₁ (Fin.last (d * k))).det.coeff s.val)
         (fun s ↦ ∑ j : Fin (d * k + 1), β j *
-          (minorEvalPoly X₀ X₁ W₀ W₁ j).det.coeff s.1)).det := by
+          (minorEvalPoly X₀ X₁ W₀ W₁ j).det.coeff s.val)).det := by
     intro X₀ X₁ W₀ W₁
     let ev := MvPolynomial.eval (Sum.elim (coordsOf hn1 X₀.val W₀) (coordsOf hn1 X₁.val W₁))
     change ev (sylvesterMat D coeff1 coeff2).det = _
@@ -776,26 +777,26 @@ theorem isKroneckerType_of_rem_one_zariski
     dsimp only at h0
     rw [hP0, map_zero] at h0
     have hdet_ne : (sylvesterMat D
-        (fun s ↦ (minorEvalPoly X₀s X₁s W₀s W₁s (Fin.last (d * k))).det.coeff s.1)
+        (fun s ↦ (minorEvalPoly X₀s X₁s W₀s W₁s (Fin.last (d * k))).det.coeff s.val)
         (fun s ↦ ∑ j : Fin (d * k + 1), β j *
-          (minorEvalPoly X₀s X₁s W₀s W₁s j).det.coeff s.1)).det ≠ 0 := by
+          (minorEvalPoly X₀s X₁s W₀s W₁s j).det.coeff s.val)).det ≠ 0 := by
       apply det_sylvesterMat_ne_zero_of_no_common_root hDpos
       intro μ lam hne
       by_cases hlam : lam = 0
       · subst hlam
         have hμ : μ ≠ 0 := fun h ↦ hne (Prod.ext h rfl)
         left
-        have hscale : homogEval D (fun s ↦ fLast.coeff s.1) μ 0 =
-            μ ^ D * homogEval D (fun s ↦ fLast.coeff s.1) 1 0 := by
+        have hscale : homogEval D (fun s ↦ fLast.coeff s.val) μ 0 =
+            μ ^ D * homogEval D (fun s ↦ fLast.coeff s.val) 1 0 := by
           simp only [homogEval_def, Finset.mul_sum]
           apply Finset.sum_congr rfl
           intro s _
-          by_cases hs : s.1 = D
+          by_cases hs : s.val = D
           · simp [hs]; ring
-          · have hpos : D - s.1 ≠ 0 := by have := s.isLt; omega
+          · have hpos : D - s.val ≠ 0 := by have := s.isLt; omega
             simp [zero_pow hpos]
         exact hscale ▸ mul_ne_zero (pow_ne_zero D hμ) hlast_10
-      · by_cases h1 : homogEval D (fun s ↦ fLast.coeff s.1) μ lam ≠ 0
+      · by_cases h1 : homogEval D (fun s ↦ fLast.coeff s.val) μ lam ≠ 0
         · exact Or.inl h1
         · push Not at h1
           right
@@ -804,12 +805,12 @@ theorem isKroneckerType_of_rem_one_zariski
             simp only [homogEval_def, Finset.mul_sum]
             apply Finset.sum_congr rfl
             intro s _
-            have hs : s.1 ≤ D := Nat.lt_succ_iff.mp s.2
-            have hpow : lam ^ D = lam ^ s.1 * lam ^ (D - s.1) := by
+            have hs : s.val ≤ D := Nat.lt_succ_iff.mp s.isLt
+            have hpow : lam ^ D = lam ^ s.val * lam ^ (D - s.val) := by
               rw [← pow_add, Nat.add_sub_of_le hs]
             rw [div_pow, hpow, one_pow, mul_one]
-            field_simp [pow_ne_zero s.1 hlam]
-          have hroot_hom : homogEval D (fun s ↦ fLast.coeff s.1) (μ / lam) 1 = 0 := by
+            field_simp [pow_ne_zero s.val hlam]
+          have hroot_hom : homogEval D (fun s ↦ fLast.coeff s.val) (μ / lam) 1 = 0 := by
             rw [hhom] at h1
             exact (mul_eq_zero.mp h1).resolve_left (pow_ne_zero D hlam)
           have hdeg_last : fLast.natDegree ≤ D :=
@@ -822,9 +823,9 @@ theorem isKroneckerType_of_rem_one_zariski
             simp [R, Polynomial.mem_roots hfLast_ne, Polynomial.IsRoot.def, hroot_eval]
           have h2_eq : homogEval D
               (fun s ↦ ∑ j : Fin (d * k + 1), β j *
-                (minorEvalPoly X₀s X₁s W₀s W₁s j).det.coeff s.1) μ lam =
+                (minorEvalPoly X₀s X₁s W₀s W₁s j).det.coeff s.val) μ lam =
               lam ^ D * ∑ j : Fin (d * k + 1), β j *
-                homogEval D (fun s ↦ (minorEvalPoly X₀s X₁s W₀s W₁s j).det.coeff s.1)
+                homogEval D (fun s ↦ (minorEvalPoly X₀s X₁s W₀s W₁s j).det.coeff s.val)
                   (μ / lam) 1 := by
             rw [hhom]
             congr 1
@@ -856,9 +857,9 @@ theorem isKroneckerType_of_rem_one_zariski
       apply h2
       have hlin : homogEval D
           (fun s ↦ ∑ j : Fin (d * k + 1), β j *
-            (minorEvalPoly X₀ X₁ W₀ W₁ j).det.coeff s.1) μ lam =
+            (minorEvalPoly X₀ X₁ W₀ W₁ j).det.coeff s.val) μ lam =
           ∑ j : Fin (d * k + 1), β j *
-            homogEval D (fun s ↦ (minorEvalPoly X₀ X₁ W₀ W₁ j).det.coeff s.1) μ lam := by
+            homogEval D (fun s ↦ (minorEvalPoly X₀ X₁ W₀ W₁ j).det.coeff s.val) μ lam := by
         simp only [homogEval_def, Finset.sum_mul, Finset.mul_sum]
         rw [Finset.sum_comm]
         apply Finset.sum_congr rfl
@@ -876,19 +877,19 @@ theorem isKroneckerType_of_rem_one_zariski
   have hker_le : Module.finrank K (LinearMap.ker (krylovMat d W X).mulVecLin) ≤ 1 := by
     -- Inject `ker (krylovMat d W X).mulVecLin` into `K` via `v ↦ v (eN j₀)`.
     let proj : LinearMap.ker (krylovMat d W X).mulVecLin →ₗ[K] K :=
-      { toFun := fun v ↦ v.1 (eN j₀)
+      { toFun := fun v ↦ v.val (eN j₀)
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl }
     have hproj_inj : Function.Injective proj := by
       rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
       intro v hv
-      have hv0 : v.1 (eN j₀) = 0 := LinearMap.mem_ker.mp hv
+      have hv0 : v.val (eN j₀) = 0 := LinearMap.mem_ker.mp hv
       let B : Matrix (Fin (d * k)) (Fin (d * k)) K :=
         Matrix.of fun u c ↦ krylovMat d W X (eRow.symm u) (eN (j₀.succAbove c))
-      let w : Fin (d * k) → K := fun c ↦ v.1 (eN (j₀.succAbove c))
+      let w : Fin (d * k) → K := fun c ↦ v.val (eN (j₀.succAbove c))
       have hBw : B *ᵥ w = 0 := by
         ext u
-        have hkv := congrFun (LinearMap.mem_ker.mp v.2) (eRow.symm u)
+        have hkv := congrFun (LinearMap.mem_ker.mp v.property) (eRow.symm u)
         simp only [Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct, Pi.zero_apply] at hkv
         rw [← Equiv.sum_comp eN, Fin.sum_univ_succAbove _ j₀, hv0, mul_zero, zero_add] at hkv
         exact hkv

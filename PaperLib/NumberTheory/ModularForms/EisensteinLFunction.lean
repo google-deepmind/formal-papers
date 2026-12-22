@@ -7,6 +7,7 @@ public import TauCeti.NumberTheory.ModularForms.LFunction.Basic
 
 import TauCeti.NumberTheory.DirichletCharacter.Basic
 import TauCeti.NumberTheory.DirichletCharacter.Quadratic
+import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 import TauCeti.NumberTheory.ModularForms.QExpansion.BigO
 
 /-!
@@ -53,6 +54,11 @@ Dirichlet L-function factorizations for Eisenstein series with character.
   Dirichlet L-function factorizations on `Re s > k + 1` (for arbitrary `ψ, φ` with `φ` primitive
   and matching parity) and globally on `ℂ` when `ψ ≠ 1` and `φ ≠ 1`, plus mod-`5` non-vacuity and
   sharpness witnesses.
+
+## References
+
+* Johann Franke, *L-series of Eisenstein series vanishing at critical values*, arXiv:2401.08230
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -786,9 +792,9 @@ private lemma LSeries_ite_dvd_div (a : ℕ → ℂ) {t : ℕ} (ht : t ≠ 0) (s 
       simp only [LSeries.term_of_ne_zero htm, LSeries.term_of_ne_zero hm0, dvd_mul_right,
         ↓reduceIte, Nat.mul_div_right m (Nat.pos_of_ne_zero ht)]
       rw [show ((t * m : ℕ) : ℂ) = (t : ℂ) * (m : ℂ) by push_cast; rfl,
-        ← Complex.ofReal_natCast t, ← Complex.ofReal_natCast m,
-        Complex.mul_cpow_ofReal_nonneg (Nat.cast_nonneg t) (Nat.cast_nonneg m),
-        Complex.cpow_neg]
+        ← Complex.ofReal_natCast t,
+        Complex.ofReal_mul_cpow (Nat.cast_nonneg t),
+        Complex.ofReal_natCast t, Complex.cpow_neg]
       ring
 
 variable {u v N t k : ℕ} [NeZero N]
@@ -1063,7 +1069,8 @@ private def legendreModFive : DirichletCharacter ℂ 5 :=
 
 private lemma legendreModFive_ne_one : legendreModFive ≠ 1 := by
   have : Fact (Nat.Prime 5) := ⟨by decide⟩
-  exact DirichletCharacter.quadraticChar_ringHomComp_ne_one (R := ℂ) (p := 5) (by simp) (by decide)
+  exact TauCeti.quadraticChar_ringHomComp_ne_one (R := ℂ)
+    (by rw [ZMod.ringChar_zmod_n]; decide) (by simp)
 
 private lemma legendreModFive_isPrimitive : legendreModFive.IsPrimitive := by
   have : Fact (Nat.Prime 5) := ⟨by decide⟩

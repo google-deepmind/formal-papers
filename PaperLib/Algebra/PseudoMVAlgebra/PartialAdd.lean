@@ -29,6 +29,12 @@ non-symmetric (`PseudoMVAlgebra.TwistChang`) models.
 - `PseudoMVAlgebra.ThreeChain`, `PseudoMVAlgebra.TwistChang`: concrete nontrivial symmetric and
   non-symmetric pseudo MV-algebras witnessing both branches of
   `PseudoMVAlgebra.IsSymmetricPseudoMV` and `PseudoMVAlgebra.IsPartialAddDefined`.
+
+## References
+
+* Anatolij Dvurečenskij, Omid Zahiri, *Representation and Embedding of Pseudo MV-algebras with
+  Square Roots I. Strict Square Roots*, arXiv:2306.04623 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

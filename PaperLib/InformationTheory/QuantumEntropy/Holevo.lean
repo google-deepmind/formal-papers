@@ -45,6 +45,12 @@ states, and the Holevo `χ` quantity together with its nonnegativity and data pr
   `QuantumInformation.quantumConditionalMutualInformation`,
   `QuantumInformation.quantumConditionalMutualInformation_kronecker_of_isDensityMatrix`,
   `QuantumInformation.quantumConditionalMutualInformation_cqState_sub_tensorIdRight`.
+
+## References
+
+* Arindam Mitra, Gautam Sharma, Sibasish Ghosh, *Information leak and incompatibility of
+  physical context: A modified approach*, arXiv:2102.07732 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section

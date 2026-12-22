@@ -65,6 +65,9 @@ $\log G$ yields:
   Springer, 1983.
 * M. Haase, *The Functional Calculus for Sectorial Operators*, Operator Theory: Advances and
   Applications, vol. 169, Birkhäuser, 2006.
+* Bernd Hofmann, Chantal Klinkhammer, Robert Plato, *New results for variational regularization
+  with oversmoothing penalty term in Banach spaces*, arXiv:2305.00232 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

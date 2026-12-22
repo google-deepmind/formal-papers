@@ -112,77 +112,77 @@ section PolyDHJDefs
 
 /-- Ambient product space `∏_{m = 1}^d [k]^{[n]^m}` for Gowers' polynomial density Hales–Jewett
 conjecture, represented transparently as `∀ m : Fin d, (Fin (m.1 + 1) → Fin n) → Fin k`. -/
-abbrev PolyDHJSpace (k d n : ℕ) : Type := ∀ m : Fin d, (Fin (m.1 + 1) → Fin n) → Fin k
+abbrev PolyDHJSpace (k d n : ℕ) : Type := ∀ m : Fin d, (Fin (m.val + 1) → Fin n) → Fin k
 
 /-- Exact cardinality `∏_{m < d} k ^ (n ^ (m + 1))` of the ambient polynomial DHJ space. -/
 theorem card_polyDHJSpace (k d n : ℕ) :
-    Fintype.card (PolyDHJSpace k d n) = ∏ m : Fin d, k ^ (n ^ (m.1 + 1)) := by
+    Fintype.card (PolyDHJSpace k d n) = ∏ m : Fin d, k ^ (n ^ (m.val + 1)) := by
   simp [PolyDHJSpace, Fintype.card_pi, Fintype.card_fin]
 
 /-- Predicate asserting that `x` lies in the combinatorial polynomial-DHJ subspace determined by
 wildcard set `S ⊆ Fin n` and exterior assignment `y`: for every `m : Fin d`, `x m` is constant on
 `S ^ (m + 1)` and agrees with `y m` outside `S ^ (m + 1)`. -/
 def IsPolyDHJSubspacePoint {k d n : ℕ} (S : Finset (Fin n))
-    (y : ∀ m : Fin d, {u : Fin (m.1 + 1) → Fin n // ¬ ∀ i, u i ∈ S} → Fin k)
-    (x : ∀ m : Fin d, (Fin (m.1 + 1) → Fin n) → Fin k) : Prop :=
-  (∀ m : Fin d, ∃ c : Fin k, ∀ u : Fin (m.1 + 1) → Fin n, (∀ i, u i ∈ S) → x m u = c) ∧
-    (∀ (m : Fin d) (u : Fin (m.1 + 1) → Fin n) (hu : ¬ ∀ i, u i ∈ S), x m u = y m ⟨u, hu⟩)
+    (y : ∀ m : Fin d, {u : Fin (m.val + 1) → Fin n // ¬ ∀ i, u i ∈ S} → Fin k)
+    (x : ∀ m : Fin d, (Fin (m.val + 1) → Fin n) → Fin k) : Prop :=
+  (∀ m : Fin d, ∃ c : Fin k, ∀ u : Fin (m.val + 1) → Fin n, (∀ i, u i ∈ S) → x m u = c) ∧
+    (∀ (m : Fin d) (u : Fin (m.val + 1) → Fin n) (hu : ¬ ∀ i, u i ∈ S), x m u = y m ⟨u, hu⟩)
 
 /-- Unfolding equality for `Combinatorics.IsPolyDHJSubspacePoint`. -/
 lemma isPolyDHJSubspacePoint_def {k d n : ℕ} (S : Finset (Fin n))
-    (y : ∀ m : Fin d, {u : Fin (m.1 + 1) → Fin n // ¬ ∀ i, u i ∈ S} → Fin k)
-    (x : ∀ m : Fin d, (Fin (m.1 + 1) → Fin n) → Fin k) :
+    (y : ∀ m : Fin d, {u : Fin (m.val + 1) → Fin n // ¬ ∀ i, u i ∈ S} → Fin k)
+    (x : ∀ m : Fin d, (Fin (m.val + 1) → Fin n) → Fin k) :
     IsPolyDHJSubspacePoint S y x =
-      ((∀ m : Fin d, ∃ c : Fin k, ∀ u : Fin (m.1 + 1) → Fin n, (∀ i, u i ∈ S) → x m u = c) ∧
-        (∀ (m : Fin d) (u : Fin (m.1 + 1) → Fin n) (hu : ¬ ∀ i, u i ∈ S),
+      ((∀ m : Fin d, ∃ c : Fin k, ∀ u : Fin (m.val + 1) → Fin n, (∀ i, u i ∈ S) → x m u = c) ∧
+        (∀ (m : Fin d) (u : Fin (m.val + 1) → Fin n) (hu : ¬ ∀ i, u i ∈ S),
           x m u = y m ⟨u, hu⟩)) := rfl
 
 /-- Logical characterization of `Combinatorics.IsPolyDHJSubspacePoint`. -/
 @[simp, grind =]
 lemma isPolyDHJSubspacePoint_iff {k d n : ℕ} (S : Finset (Fin n))
-    (y : ∀ m : Fin d, {u : Fin (m.1 + 1) → Fin n // ¬ ∀ i, u i ∈ S} → Fin k)
-    (x : ∀ m : Fin d, (Fin (m.1 + 1) → Fin n) → Fin k) :
+    (y : ∀ m : Fin d, {u : Fin (m.val + 1) → Fin n // ¬ ∀ i, u i ∈ S} → Fin k)
+    (x : ∀ m : Fin d, (Fin (m.val + 1) → Fin n) → Fin k) :
     IsPolyDHJSubspacePoint S y x ↔
-      (∀ m : Fin d, ∃ c : Fin k, ∀ u : Fin (m.1 + 1) → Fin n, (∀ i, u i ∈ S) → x m u = c) ∧
-        (∀ (m : Fin d) (u : Fin (m.1 + 1) → Fin n) (hu : ¬ ∀ i, u i ∈ S),
+      (∀ m : Fin d, ∃ c : Fin k, ∀ u : Fin (m.val + 1) → Fin n, (∀ i, u i ∈ S) → x m u = c) ∧
+        (∀ (m : Fin d) (u : Fin (m.val + 1) → Fin n) (hu : ¬ ∀ i, u i ∈ S),
           x m u = y m ⟨u, hu⟩) := Iff.rfl
 
 /-- Explicit constructor for the polynomial-DHJ subspace point taking constant value `c m` on
 `S ^ (m + 1)` and agreeing with `y m` outside `S ^ (m + 1)`. -/
 def polyDHJPoint {k d n : ℕ} (S : Finset (Fin n))
-    (y : ∀ m : Fin d, {u : Fin (m.1 + 1) → Fin n // ¬ ∀ i, u i ∈ S} → Fin k)
-    (c : Fin d → Fin k) : ∀ m : Fin d, (Fin (m.1 + 1) → Fin n) → Fin k :=
+    (y : ∀ m : Fin d, {u : Fin (m.val + 1) → Fin n // ¬ ∀ i, u i ∈ S} → Fin k)
+    (c : Fin d → Fin k) : ∀ m : Fin d, (Fin (m.val + 1) → Fin n) → Fin k :=
   fun m u ↦ if h : ∀ i, u i ∈ S then c m else y m ⟨u, h⟩
 
 /-- Unfolding equality for `Combinatorics.polyDHJPoint`. -/
 lemma polyDHJPoint_def {k d n : ℕ} (S : Finset (Fin n))
-    (y : ∀ m : Fin d, {u : Fin (m.1 + 1) → Fin n // ¬ ∀ i, u i ∈ S} → Fin k)
+    (y : ∀ m : Fin d, {u : Fin (m.val + 1) → Fin n // ¬ ∀ i, u i ∈ S} → Fin k)
     (c : Fin d → Fin k) :
     polyDHJPoint S y c = fun m u ↦ if h : ∀ i, u i ∈ S then c m else y m ⟨u, h⟩ := rfl
 
 /-- Coordinate evaluation of `Combinatorics.polyDHJPoint`. -/
 @[simp, grind =]
 lemma polyDHJPoint_apply {k d n : ℕ} (S : Finset (Fin n))
-    (y : ∀ m : Fin d, {u : Fin (m.1 + 1) → Fin n // ¬ ∀ i, u i ∈ S} → Fin k)
-    (c : Fin d → Fin k) (m : Fin d) (u : Fin (m.1 + 1) → Fin n) :
+    (y : ∀ m : Fin d, {u : Fin (m.val + 1) → Fin n // ¬ ∀ i, u i ∈ S} → Fin k)
+    (c : Fin d → Fin k) (m : Fin d) (u : Fin (m.val + 1) → Fin n) :
     polyDHJPoint S y c m u = if h : ∀ i, u i ∈ S then c m else y m ⟨u, h⟩ := rfl
 
 /-- Evaluation of `Combinatorics.polyDHJPoint` on a tuple in `S ^ (m + 1)`. -/
 lemma polyDHJPoint_apply_of_forall_mem {k d n : ℕ} (S : Finset (Fin n))
-    (y : ∀ m : Fin d, {u : Fin (m.1 + 1) → Fin n // ¬ ∀ i, u i ∈ S} → Fin k)
-    (c : Fin d → Fin k) (m : Fin d) {u : Fin (m.1 + 1) → Fin n} (hu : ∀ i, u i ∈ S) :
+    (y : ∀ m : Fin d, {u : Fin (m.val + 1) → Fin n // ¬ ∀ i, u i ∈ S} → Fin k)
+    (c : Fin d → Fin k) (m : Fin d) {u : Fin (m.val + 1) → Fin n} (hu : ∀ i, u i ∈ S) :
     polyDHJPoint S y c m u = c m := by simp [polyDHJPoint, hu]
 
 /-- Evaluation of `Combinatorics.polyDHJPoint` on a tuple outside `S ^ (m + 1)`. -/
 lemma polyDHJPoint_apply_of_not_forall_mem {k d n : ℕ} (S : Finset (Fin n))
-    (y : ∀ m : Fin d, {u : Fin (m.1 + 1) → Fin n // ¬ ∀ i, u i ∈ S} → Fin k)
-    (c : Fin d → Fin k) (m : Fin d) {u : Fin (m.1 + 1) → Fin n} (hu : ¬ ∀ i, u i ∈ S) :
+    (y : ∀ m : Fin d, {u : Fin (m.val + 1) → Fin n // ¬ ∀ i, u i ∈ S} → Fin k)
+    (c : Fin d → Fin k) (m : Fin d) {u : Fin (m.val + 1) → Fin n} (hu : ¬ ∀ i, u i ∈ S) :
     polyDHJPoint S y c m u = y m ⟨u, hu⟩ := by simp [polyDHJPoint, hu]
 
 /-- Every point constructed via `Combinatorics.polyDHJPoint` satisfies
 `Combinatorics.IsPolyDHJSubspacePoint`. -/
 theorem isPolyDHJSubspacePoint_polyDHJPoint {k d n : ℕ} (S : Finset (Fin n))
-    (y : ∀ m : Fin d, {u : Fin (m.1 + 1) → Fin n // ¬ ∀ i, u i ∈ S} → Fin k)
+    (y : ∀ m : Fin d, {u : Fin (m.val + 1) → Fin n // ¬ ∀ i, u i ∈ S} → Fin k)
     (c : Fin d → Fin k) : IsPolyDHJSubspacePoint S y (polyDHJPoint S y c) :=
   ⟨fun m ↦ ⟨c m, fun _ hu ↦ polyDHJPoint_apply_of_forall_mem S y c m hu⟩,
     fun m _ hu ↦ polyDHJPoint_apply_of_not_forall_mem S y c m hu⟩
@@ -190,8 +190,8 @@ theorem isPolyDHJSubspacePoint_polyDHJPoint {k d n : ℕ} (S : Finset (Fin n))
 /-- Parametrization of polynomial-DHJ subspace points by their constant values `c : Fin d → Fin k`
 on `S, S ^ 2, …, S ^ d`. -/
 theorem isPolyDHJSubspacePoint_iff_exists_const {k d n : ℕ} (S : Finset (Fin n))
-    (y : ∀ m : Fin d, {u : Fin (m.1 + 1) → Fin n // ¬ ∀ i, u i ∈ S} → Fin k)
-    (x : ∀ m : Fin d, (Fin (m.1 + 1) → Fin n) → Fin k) :
+    (y : ∀ m : Fin d, {u : Fin (m.val + 1) → Fin n // ¬ ∀ i, u i ∈ S} → Fin k)
+    (x : ∀ m : Fin d, (Fin (m.val + 1) → Fin n) → Fin k) :
     IsPolyDHJSubspacePoint S y x ↔ ∃ c : Fin d → Fin k, x = polyDHJPoint S y c := by
   refine ⟨fun ⟨hconst, hout⟩ ↦ ?_, fun ⟨c, h⟩ ↦ h ▸ isPolyDHJSubspacePoint_polyDHJPoint S y c⟩
   choose c hc using hconst
@@ -204,7 +204,7 @@ theorem isPolyDHJSubspacePoint_iff_exists_const {k d n : ℕ} (S : Finset (Fin n
 /-- When `S` is nonempty, `Combinatorics.polyDHJPoint S y` injects `Fin d → Fin k` into the ambient
 space. -/
 theorem polyDHJPoint_injective {k d n : ℕ} {S : Finset (Fin n)} (hS : S.Nonempty)
-    (y : ∀ m : Fin d, {u : Fin (m.1 + 1) → Fin n // ¬ ∀ i, u i ∈ S} → Fin k) :
+    (y : ∀ m : Fin d, {u : Fin (m.val + 1) → Fin n // ¬ ∀ i, u i ∈ S} → Fin k) :
     Function.Injective (polyDHJPoint S y) := by
   obtain ⟨s₀, hs₀⟩ := hS
   exact fun c₁ c₂ h ↦ funext fun m ↦ by
@@ -212,7 +212,7 @@ theorem polyDHJPoint_injective {k d n : ℕ} {S : Finset (Fin n)} (hS : S.Nonemp
 
 /-- For nonempty `S`, the subspace image of `polyDHJPoint S y` has exact cardinality `k ^ d`. -/
 theorem card_image_polyDHJPoint {k d n : ℕ} {S : Finset (Fin n)} (hS : S.Nonempty)
-    (y : ∀ m : Fin d, {u : Fin (m.1 + 1) → Fin n // ¬ ∀ i, u i ∈ S} → Fin k) :
+    (y : ∀ m : Fin d, {u : Fin (m.val + 1) → Fin n // ¬ ∀ i, u i ∈ S} → Fin k) :
     (Finset.univ.image (polyDHJPoint S y)).card = k ^ d := by
   rw [Finset.card_image_of_injective _ (polyDHJPoint_injective hS y), Finset.card_univ,
     Fintype.card_fun, Fintype.card_fin, Fintype.card_fin]
@@ -223,20 +223,20 @@ theorem card_image_polyDHJPoint {k d n : ℕ} {S : Finset (Fin n)} (hS : S.Nonem
 nonempty wildcard set `S ⊆ [n]`. -/
 def PolynomialDensityHalesJewettConjectureAt (k d : ℕ) : Prop :=
   ∀ δ : ℝ, 0 < δ → ∃ N : ℕ, ∀ n : ℕ, N ≤ n →
-    ∀ 𝒜 : Finset (∀ m : Fin d, (Fin (m.1 + 1) → Fin n) → Fin k),
-      δ * (Fintype.card (∀ m : Fin d, (Fin (m.1 + 1) → Fin n) → Fin k) : ℝ) ≤ (𝒜.card : ℝ) →
+    ∀ 𝒜 : Finset (∀ m : Fin d, (Fin (m.val + 1) → Fin n) → Fin k),
+      δ * (Fintype.card (∀ m : Fin d, (Fin (m.val + 1) → Fin n) → Fin k) : ℝ) ≤ (𝒜.card : ℝ) →
       ∃ S : Finset (Fin n), S.Nonempty ∧
-        ∃ y : (∀ m : Fin d, {u : Fin (m.1 + 1) → Fin n // ¬ ∀ i, u i ∈ S} → Fin k),
+        ∃ y : (∀ m : Fin d, {u : Fin (m.val + 1) → Fin n // ¬ ∀ i, u i ∈ S} → Fin k),
           ∀ x, IsPolyDHJSubspacePoint S y x → x ∈ 𝒜
 
 /-- Unfolding equality for `Combinatorics.PolynomialDensityHalesJewettConjectureAt`. -/
 lemma polynomialDensityHalesJewettConjectureAt_def (k d : ℕ) :
     PolynomialDensityHalesJewettConjectureAt k d =
       (∀ δ : ℝ, 0 < δ → ∃ N : ℕ, ∀ n : ℕ, N ≤ n →
-        ∀ 𝒜 : Finset (∀ m : Fin d, (Fin (m.1 + 1) → Fin n) → Fin k),
-          δ * (Fintype.card (∀ m : Fin d, (Fin (m.1 + 1) → Fin n) → Fin k) : ℝ) ≤ (𝒜.card : ℝ) →
+        ∀ 𝒜 : Finset (∀ m : Fin d, (Fin (m.val + 1) → Fin n) → Fin k),
+          δ * (Fintype.card (∀ m : Fin d, (Fin (m.val + 1) → Fin n) → Fin k) : ℝ) ≤ (𝒜.card : ℝ) →
           ∃ S : Finset (Fin n), S.Nonempty ∧
-            ∃ y : (∀ m : Fin d, {u : Fin (m.1 + 1) → Fin n // ¬ ∀ i, u i ∈ S} → Fin k),
+            ∃ y : (∀ m : Fin d, {u : Fin (m.val + 1) → Fin n // ¬ ∀ i, u i ∈ S} → Fin k),
               ∀ x, IsPolyDHJSubspacePoint S y x → x ∈ 𝒜) := rfl
 
 /-- Logical characterization of `Combinatorics.PolynomialDensityHalesJewettConjectureAt`. -/
@@ -244,10 +244,10 @@ lemma polynomialDensityHalesJewettConjectureAt_def (k d : ℕ) :
 lemma polynomialDensityHalesJewettConjectureAt_iff (k d : ℕ) :
     PolynomialDensityHalesJewettConjectureAt k d ↔
       ∀ δ : ℝ, 0 < δ → ∃ N : ℕ, ∀ n : ℕ, N ≤ n →
-        ∀ 𝒜 : Finset (∀ m : Fin d, (Fin (m.1 + 1) → Fin n) → Fin k),
-          δ * (Fintype.card (∀ m : Fin d, (Fin (m.1 + 1) → Fin n) → Fin k) : ℝ) ≤ (𝒜.card : ℝ) →
+        ∀ 𝒜 : Finset (∀ m : Fin d, (Fin (m.val + 1) → Fin n) → Fin k),
+          δ * (Fintype.card (∀ m : Fin d, (Fin (m.val + 1) → Fin n) → Fin k) : ℝ) ≤ (𝒜.card : ℝ) →
           ∃ S : Finset (Fin n), S.Nonempty ∧
-            ∃ y : (∀ m : Fin d, {u : Fin (m.1 + 1) → Fin n // ¬ ∀ i, u i ∈ S} → Fin k),
+            ∃ y : (∀ m : Fin d, {u : Fin (m.val + 1) → Fin n // ¬ ∀ i, u i ∈ S} → Fin k),
               ∀ x, IsPolyDHJSubspacePoint S y x → x ∈ 𝒜 := Iff.rfl
 
 /-- **Gowers' Polynomial Density Hales–Jewett Conjecture** (Gowers 2009):
@@ -511,26 +511,26 @@ private def finsetEquivFinTwoFun (α : Type*) [Fintype α] [DecidableEq α] :
     rcases Fin.exists_fin_two.mp ⟨f u, rfl⟩ with h | h <;> simp [h]
 
 private lemma density_cylinder_iff {d n : ℕ} {α : Type*} [Fintype α] [DecidableEq α]
-    (m₀ : Fin d) (e : ((Fin (m₀.1 + 1) → Fin n) → Fin 2) ≃ α) (𝒜' : Finset α) (δ : ℝ) :
-    δ * (Fintype.card (∀ m : Fin d, (Fin (m.1 + 1) → Fin n) → Fin 2) : ℝ) ≤
+    (m₀ : Fin d) (e : ((Fin (m₀.val + 1) → Fin n) → Fin 2) ≃ α) (𝒜' : Finset α) (δ : ℝ) :
+    δ * (Fintype.card (∀ m : Fin d, (Fin (m.val + 1) → Fin n) → Fin 2) : ℝ) ≤
         ((Finset.univ.filter
-          (fun x : ∀ m : Fin d, (Fin (m.1 + 1) → Fin n) → Fin 2 ↦ e (x m₀) ∈ 𝒜')).card : ℝ) ↔
+          (fun x : ∀ m : Fin d, (Fin (m.val + 1) → Fin n) → Fin 2 ↦ e (x m₀) ∈ 𝒜')).card : ℝ) ↔
       δ * (Fintype.card α : ℝ) ≤ (𝒜'.card : ℝ) := by
-  let Rest := ∀ m : {m : Fin d // m ≠ m₀}, (Fin (m.1.1 + 1) → Fin n) → Fin 2
-  let Ψ : (∀ m : Fin d, (Fin (m.1 + 1) → Fin n) → Fin 2) ≃ α × Rest :=
-    (Equiv.piSplitAt m₀ (fun m : Fin d ↦ (Fin (m.1 + 1) → Fin n) → Fin 2)).trans
+  let Rest := ∀ m : {m : Fin d // m ≠ m₀}, (Fin (m.val.val + 1) → Fin n) → Fin 2
+  let Ψ : (∀ m : Fin d, (Fin (m.val + 1) → Fin n) → Fin 2) ≃ α × Rest :=
+    (Equiv.piSplitAt m₀ (fun m : Fin d ↦ (Fin (m.val + 1) → Fin n) → Fin 2)).trans
       (Equiv.prodCongr e (Equiv.refl Rest))
-  have hcardX : Fintype.card (∀ m : Fin d, (Fin (m.1 + 1) → Fin n) → Fin 2) =
+  have hcardX : Fintype.card (∀ m : Fin d, (Fin (m.val + 1) → Fin n) → Fin 2) =
       Fintype.card α * Fintype.card Rest := by rw [Fintype.card_congr Ψ, Fintype.card_prod]
   have hcyl_eq : Finset.univ.filter
-        (fun x : ∀ m : Fin d, (Fin (m.1 + 1) → Fin n) → Fin 2 ↦ e (x m₀) ∈ 𝒜') =
+        (fun x : ∀ m : Fin d, (Fin (m.val + 1) → Fin n) → Fin 2 ↦ e (x m₀) ∈ 𝒜') =
       (𝒜' ×ˢ (Finset.univ : Finset Rest)).map Ψ.symm.toEmbedding := by
     ext x
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,
       Equiv.toEmbedding_apply, Finset.mem_product, and_true]
     exact ⟨fun hx ↦ ⟨Ψ x, hx, Ψ.symm_apply_apply x⟩, fun ⟨_, hp, hpx⟩ ↦ hpx ▸ by simpa [Ψ] using hp⟩
   have hcardC : (Finset.univ.filter
-        (fun x : ∀ m : Fin d, (Fin (m.1 + 1) → Fin n) → Fin 2 ↦ e (x m₀) ∈ 𝒜')).card =
+        (fun x : ∀ m : Fin d, (Fin (m.val + 1) → Fin n) → Fin 2 ↦ e (x m₀) ∈ 𝒜')).card =
       𝒜'.card * Fintype.card Rest := by
     rw [hcyl_eq, Finset.card_map, Finset.card_product, Finset.card_univ]
   have hR_nonempty : Nonempty Rest := ⟨fun _ _ ↦ 0⟩
@@ -544,7 +544,7 @@ theorem polynomialDensityHalesJewettConjectureAt_one_left (d : ℕ) :
     PolynomialDensityHalesJewettConjectureAt 1 d := by
   intro δ hδ
   refine ⟨1, fun n hn 𝒜 hcard ↦ ?_⟩
-  have hcard1 : Fintype.card (∀ m : Fin d, (Fin (m.1 + 1) → Fin n) → Fin 1) = 1 := by simp
+  have hcard1 : Fintype.card (∀ m : Fin d, (Fin (m.val + 1) → Fin n) → Fin 1) = 1 := by simp
   rw [hcard1, Nat.cast_one, mul_one] at hcard
   have hpos : 0 < 𝒜.card := by exact_mod_cast hδ.trans_le hcard
   obtain ⟨x₀, hx₀⟩ := Finset.card_pos.mp hpos
@@ -557,7 +557,7 @@ theorem polynomialDensityHalesJewettConjectureAt_zero_right (k : ℕ) :
     PolynomialDensityHalesJewettConjectureAt k 0 := by
   intro δ hδ
   refine ⟨1, fun n hn 𝒜 hcard ↦ ?_⟩
-  have hcard1 : Fintype.card (∀ m : Fin 0, (Fin (m.1 + 1) → Fin n) → Fin k) = 1 := by simp
+  have hcard1 : Fintype.card (∀ m : Fin 0, (Fin (m.val + 1) → Fin n) → Fin k) = 1 := by simp
   rw [hcard1, Nat.cast_one, mul_one] at hcard
   have hpos : 0 < 𝒜.card := by exact_mod_cast hδ.trans_le hcard
   obtain ⟨x₀, hx₀⟩ := Finset.card_pos.mp hpos
@@ -567,7 +567,7 @@ theorem polynomialDensityHalesJewettConjectureAt_zero_right (k : ℕ) :
 /-- First-factor cylinder family `{x | x₀ ∈ 𝒜'}` in `[2]^{[n]} × ⋯ × [2]^{[n]^d}` associated to
 `𝒜' ⊆ [2]^{[n]}` for `1 ≤ d`. -/
 def firstFactorCylinder {d n : ℕ} (hd : 1 ≤ d) (𝒜' : Finset (Fin n → Fin 2)) :
-    Finset (∀ m : Fin d, (Fin (m.1 + 1) → Fin n) → Fin 2) :=
+    Finset (∀ m : Fin d, (Fin (m.val + 1) → Fin n) → Fin 2) :=
   Finset.univ.filter fun x ↦ (fun i : Fin n ↦ x ⟨0, hd⟩ (fun _ ↦ i)) ∈ 𝒜'
 
 /-- Unfolding equality for `Combinatorics.firstFactorCylinder`. -/
@@ -578,7 +578,7 @@ lemma firstFactorCylinder_def {d n : ℕ} (hd : 1 ≤ d) (𝒜' : Finset (Fin n 
 /-- Membership characterization for `Combinatorics.firstFactorCylinder`. -/
 @[simp, grind =]
 lemma mem_firstFactorCylinder {d n : ℕ} (hd : 1 ≤ d) (𝒜' : Finset (Fin n → Fin 2))
-    (x : ∀ m : Fin d, (Fin (m.1 + 1) → Fin n) → Fin 2) :
+    (x : ∀ m : Fin d, (Fin (m.val + 1) → Fin n) → Fin 2) :
     x ∈ firstFactorCylinder hd 𝒜' ↔ (fun i : Fin n ↦ x ⟨0, hd⟩ (fun _ ↦ i)) ∈ 𝒜' := by
   simp [firstFactorCylinder]
 
@@ -591,7 +591,7 @@ private def firstFactorCoordEquiv (n : ℕ) : ((Fin 1 → Fin n) → Fin 2) ≃ 
 /-- Exact density preservation for `Combinatorics.firstFactorCylinder`. -/
 theorem density_firstFactorCylinder_iff {d n : ℕ} (hd : 1 ≤ d)
     (𝒜' : Finset (Fin n → Fin 2)) (δ : ℝ) :
-    δ * (Fintype.card (∀ m : Fin d, (Fin (m.1 + 1) → Fin n) → Fin 2) : ℝ) ≤
+    δ * (Fintype.card (∀ m : Fin d, (Fin (m.val + 1) → Fin n) → Fin 2) : ℝ) ≤
         ((firstFactorCylinder hd 𝒜').card : ℝ) ↔
       δ * (2 ^ n : ℝ) ≤ (𝒜'.card : ℝ) := by
   have h := density_cylinder_iff (⟨0, hd⟩ : Fin d) (firstFactorCoordEquiv n) 𝒜' δ
@@ -607,7 +607,7 @@ theorem exists_isPolyDHJSubspacePoint_firstFactorCylinder_of_card_ge {d : ℕ} (
     ∃ N : ℕ, ∀ n : ℕ, N ≤ n → ∀ 𝒜' : Finset (Fin n → Fin 2),
       δ * (2 ^ n : ℝ) ≤ (𝒜'.card : ℝ) →
       ∃ S : Finset (Fin n), S.Nonempty ∧
-        ∃ y : (∀ m : Fin d, {u : Fin (m.1 + 1) → Fin n // ¬ ∀ i, u i ∈ S} → Fin 2),
+        ∃ y : (∀ m : Fin d, {u : Fin (m.val + 1) → Fin n // ¬ ∀ i, u i ∈ S} → Fin 2),
           ∀ x, IsPolyDHJSubspacePoint S y x → x ∈ firstFactorCylinder hd 𝒜' := by
   obtain ⟨N, hN⟩ := exists_ssubset_of_card_ge_mul_two_pow hδ
   refine ⟨N, fun n hn 𝒜' hcard ↦ ?_⟩
@@ -622,8 +622,8 @@ theorem exists_isPolyDHJSubspacePoint_firstFactorCylinder_of_card_ge {d : ℕ} (
     exact (hfeq ▸ e.apply_symm_apply f : e B = f) ▸ hf
   let S : Finset (Fin n) := B \ A
   have hSne : S.Nonempty := Finset.sdiff_nonempty.mpr hAB.2
-  let y : ∀ m : Fin d, {u : Fin (m.1 + 1) → Fin n // ¬ ∀ i, u i ∈ S} → Fin 2 :=
-    fun m u ↦ if m = ⟨0, hd⟩ then e A (u.1 0) else 0
+  let y : ∀ m : Fin d, {u : Fin (m.val + 1) → Fin n // ¬ ∀ i, u i ∈ S} → Fin 2 :=
+    fun m u ↦ if m = ⟨0, hd⟩ then e A (u.val 0) else 0
   refine ⟨S, hSne, y, fun x hx ↦ ?_⟩
   rw [mem_firstFactorCylinder]
   obtain ⟨c, rfl⟩ := (isPolyDHJSubspacePoint_iff_exists_const S y x).mp hx
@@ -647,10 +647,10 @@ theorem exists_isPolyDHJSubspacePoint_firstFactorCylinder_of_card_ge {d : ℕ} (
 theorem exists_isPolyDHJSubspacePoint_firstFactorCylinder {d : ℕ} (hd : 1 ≤ d)
     {δ : ℝ} (hδ : 0 < δ) :
     ∃ N : ℕ, ∀ n : ℕ, N ≤ n → ∀ 𝒜' : Finset (Fin n → Fin 2),
-      δ * (Fintype.card (∀ m : Fin d, (Fin (m.1 + 1) → Fin n) → Fin 2) : ℝ) ≤
+      δ * (Fintype.card (∀ m : Fin d, (Fin (m.val + 1) → Fin n) → Fin 2) : ℝ) ≤
         ((firstFactorCylinder hd 𝒜').card : ℝ) →
       ∃ S : Finset (Fin n), S.Nonempty ∧
-        ∃ y : (∀ m : Fin d, {u : Fin (m.1 + 1) → Fin n // ¬ ∀ i, u i ∈ S} → Fin 2),
+        ∃ y : (∀ m : Fin d, {u : Fin (m.val + 1) → Fin n // ¬ ∀ i, u i ∈ S} → Fin 2),
           ∀ x, IsPolyDHJSubspacePoint S y x → x ∈ firstFactorCylinder hd 𝒜' := by
   obtain ⟨N, hN⟩ := exists_isPolyDHJSubspacePoint_firstFactorCylinder_of_card_ge hd hδ
   exact ⟨N, fun n hn 𝒜' hdens ↦
@@ -664,7 +664,7 @@ theorem polynomialDensityHalesJewettConjectureAt_two_one :
   have hd1 : 1 ≤ 1 := le_rfl
   obtain ⟨N, hN⟩ := exists_isPolyDHJSubspacePoint_firstFactorCylinder hd1 hδ
   refine ⟨N, fun n hn 𝒜 hcard ↦ ?_⟩
-  let φ : (∀ m : Fin 1, (Fin (m.1 + 1) → Fin n) → Fin 2) ≃ (Fin n → Fin 2) :=
+  let φ : (∀ m : Fin 1, (Fin (m.val + 1) → Fin n) → Fin 2) ≃ (Fin n → Fin 2) :=
     { toFun := fun x i ↦ x 0 (fun _ ↦ i)
       invFun := fun f _ u ↦ f (u 0)
       left_inv := fun x ↦ funext fun m ↦ by
@@ -689,11 +689,11 @@ theorem powerDifferenceConjectureAt_of_polynomialDensityHalesJewettConjectureAt_
   obtain ⟨N, hN⟩ := h δ hδ
   refine ⟨N, fun n hn 𝒜' hcard ↦ ?_⟩
   let mLast : Fin d := ⟨d - 1, Nat.sub_lt hd zero_lt_one⟩
-  let σ : Fin (mLast.1 + 1) ≃ Fin d := finCongr (Nat.sub_add_cancel hd)
-  let eLast : ((Fin (mLast.1 + 1) → Fin n) → Fin 2) ≃ Finset (Fin d → Fin n) :=
+  let σ : Fin (mLast.val + 1) ≃ Fin d := finCongr (Nat.sub_add_cancel hd)
+  let eLast : ((Fin (mLast.val + 1) → Fin n) → Fin 2) ≃ Finset (Fin d → Fin n) :=
     (Equiv.arrowCongr (Equiv.arrowCongr σ (Equiv.refl (Fin n))) (Equiv.refl (Fin 2))).trans
       (finsetEquivFinTwoFun (Fin d → Fin n)).symm
-  let 𝒜 : Finset (∀ m : Fin d, (Fin (m.1 + 1) → Fin n) → Fin 2) :=
+  let 𝒜 : Finset (∀ m : Fin d, (Fin (m.val + 1) → Fin n) → Fin 2) :=
     Finset.univ.filter fun x ↦ eLast (x mLast) ∈ 𝒜'
   obtain ⟨S, hSne, y, hy⟩ :=
     hN n hn 𝒜 ((density_cylinder_iff mLast eLast 𝒜' δ).mpr hcard)
@@ -708,7 +708,7 @@ theorem powerDifferenceConjectureAt_of_polynomialDensityHalesJewettConjectureAt_
   have hmemB (v : Fin d → Fin n) : v ∈ B ↔ x₁ mLast (v ∘ σ) = 1 := by
     simp [B, eLast, finsetEquivFinTwoFun, Equiv.arrowCongr, Function.comp_def]
   have hall_iff (v : Fin d → Fin n) :
-      (∀ i : Fin (mLast.1 + 1), (v ∘ σ) i ∈ S) ↔ v ∈ Fintype.piFinset (fun _ : Fin d ↦ S) := by
+      (∀ i : Fin (mLast.val + 1), (v ∘ σ) i ∈ S) ↔ v ∈ Fintype.piFinset (fun _ : Fin d ↦ S) := by
     rw [Fintype.mem_piFinset]
     exact ⟨fun hv j ↦ by simpa using hv (σ.symm j), fun hv i ↦ hv (σ i)⟩
   have hsub : A ⊆ B := fun v hv ↦ by
@@ -778,10 +778,10 @@ section BoundaryAndWitnesses
 /-- Boundary refutation at `n = 0` and density `δ = 1` for polynomial-DHJ subspaces: `Finset.univ`
 has full density `1`, yet no nonempty `S ⊆ Fin 0` exists, showing threshold `N ≥ 1` is required. -/
 theorem not_exists_polyDHJSubspace_fin_zero (k d : ℕ) :
-    ∃ 𝒜 : Finset (∀ m : Fin d, (Fin (m.1 + 1) → Fin 0) → Fin k),
-      (1 : ℝ) * (Fintype.card (∀ m : Fin d, (Fin (m.1 + 1) → Fin 0) → Fin k) : ℝ) ≤ (𝒜.card : ℝ) ∧
+    ∃ 𝒜 : Finset (∀ m : Fin d, (Fin (m.val + 1) → Fin 0) → Fin k),
+      (1 : ℝ) * (Fintype.card (∀ m : Fin d, (Fin (m.val + 1) → Fin 0) → Fin k) : ℝ) ≤ (𝒜.card : ℝ) ∧
       ¬ ∃ S : Finset (Fin 0), S.Nonempty ∧
-        ∃ y : (∀ m : Fin d, {u : Fin (m.1 + 1) → Fin 0 // ¬ ∀ i, u i ∈ S} → Fin k),
+        ∃ y : (∀ m : Fin d, {u : Fin (m.val + 1) → Fin 0 // ¬ ∀ i, u i ∈ S} → Fin k),
           ∀ x, IsPolyDHJSubspacePoint S y x → x ∈ 𝒜 :=
   ⟨Finset.univ, by simp, fun ⟨_, ⟨i, _⟩, _⟩ ↦ Fin.elim0 i⟩
 

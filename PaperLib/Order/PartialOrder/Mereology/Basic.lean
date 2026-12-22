@@ -52,6 +52,11 @@ is relaxed.
   `PaperLib.Mereology.IsAcyclic.nodup_of_isChain`, `PaperLib.Mereology.IsTransitivelyClosed`,
   `PaperLib.Mereology.isTransitivelyClosed_univ_iff`,
   `PaperLib.Mereology.maximal_isTransitivelyClosed_iff_eq_univ`.
+
+## References
+
+* Andrzej Pietruszczak, *Different Theories of Parts*, arXiv:2412.06663 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

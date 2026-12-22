@@ -47,6 +47,8 @@ module proves:
 * J. Brian Conrey, *More than two fifths of the zeros of the Riemann zeta function are on the
   critical line*, *J. Reine Angew. Math.* 399 (1989), 1–26, doi:10.1515/crll.1989.399.1.
 * J. Moser, *Acta Arith.* 40 (1981), 97–107.
+* Jan Moser, *On statistical arc length of the Riemann $Z(t)$-curve*, arXiv:1506.02395 (2015)
+  (source licensed under CC BY 3.0).
 -/
 
 public section

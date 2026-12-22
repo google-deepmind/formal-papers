@@ -41,6 +41,11 @@ convex set `I ⊆ ℝ`:
   `MeasureTheory.wqmDyadicExt_strictMonoOn`, `MeasureTheory.wqmDyadicExt_continuousOn`,
   `MeasureTheory.wqmDyadicExt_image_eq`, `MeasureTheory.wqm_dyadic_approx_Icc`,
   `MeasureTheory.wqmDyadicExt_mid`.
+
+## References
+
+* Daniel Lazarev, *A Structural Characterization of Entropy Functionals*, arXiv:2608.13917
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -4,6 +4,7 @@ public import PaperLib.NumberTheory.BernoulliPolynomial.EulerPolynomial
 public import PaperLib.NumberTheory.LSeries.LerchKernel
 public import PaperLib.NumberTheory.LSeries.LerchZeta
 
+import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Normed.Module.Connected
 
 /-!

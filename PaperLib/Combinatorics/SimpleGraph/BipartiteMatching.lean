@@ -13,7 +13,7 @@ import Mathlib.Data.Set.Card
 # Bipartite Matchings, König's Minimax Theorem, and Greedy Matching
 
 This module bridges `TauCeti`'s multigraph König vertex-cover/matching theorem
-(`Graph.IsBipartition.exists_isCapacitatedMatching_isVertexCover_sum_eq`) to Mathlib's
+(`Graph.IsBipartition.exists_isMatching_isVertexCover_card_eq`) to Mathlib's
 `SimpleGraph` and `SimpleGraph.Subgraph.IsMatching` / `SimpleGraph.IsVertexCover`, develops an
 induced bipartite matching–cover theorem for `SimpleGraph.between`, proves a greedy matching lemma
 under linear degree growth, and records concrete positive and non-bipartite sharpness witnesses on
@@ -35,6 +35,11 @@ $K_{3,3}$ and $K_3$.
   $K_{3,3}$ with matching size and vertex cover number `3`.
 - `SimpleGraph.not_exists_isMatching_ncard_edgeSet_eq_vertexCoverNum_top_fin3`: sharpness witness
   showing König's equality fails on the non-bipartite graph $K_3$.
+
+## References
+
+* Jan Corsten, Louis DeBiasio, Ander Lamaison, Richard Lang, *Upper density of monochromatic
+  infinite paths*, arXiv:1808.03006 (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -54,7 +59,7 @@ theorem Subgraph.IsMatching.ncard_edgeSet_eq_ncard_inter_left {H : SimpleGraph V
     M.edgeSet.ncard = (M.verts ∩ L).ncard := by
   classical
   let f : ↑(M.verts ∩ L) → ↑M.edgeSet :=
-    fun v ↦ ⟨s(v.1, (hM v.2.1).choose), (hM v.2.1).choose_spec.1⟩
+    fun v ↦ ⟨s(v.val, (hM v.property.1).choose), (hM v.property.1).choose_spec.1⟩
   have hinj : Function.Injective f := by
     rintro ⟨u, hu⟩ ⟨v, hv⟩ heq
     have hs : s(u, (hM hu.1).choose) = s(v, (hM hv.1).choose) := congrArg Subtype.val heq
@@ -112,107 +117,65 @@ theorem IsBipartiteWith.exists_isMatching_and_isVertexCover_card_eq [Fintype V] 
     ext x
     simp only [L', Finset.coe_map, Set.mem_image, Finset.mem_coe]
     refine ⟨fun ⟨_, ⟨y, hy, rfl⟩, hax⟩ ↦ ?_, fun hx ↦ ⟨emb x, ⟨x, hx, rfl⟩, rfl⟩⟩
-    change y = x at hax
-    exact hax ▸ hy
+    change y = x at hax; exact hax ▸ hy
   have hR'_img : Subtype.val '' (R' : Set ↑G.vertexSet) = (R : Set V) := by
     ext x
     simp only [R', Finset.coe_map, Set.mem_image, Finset.mem_coe]
     refine ⟨fun ⟨_, ⟨y, hy, rfl⟩, hax⟩ ↦ ?_, fun hx ↦ ⟨emb x, ⟨x, hx, rfl⟩, rfl⟩⟩
-    change y = x at hax
-    exact hax ▸ hy
+    change y = x at hax; exact hax ▸ hy
   have hLR' : G.IsBipartition L' R' := by
     rw [SimpleGraph.isBipartition_ofSimpleGraph_iff, hL'_img, hR'_img]
-    refine ⟨hbip, ?_⟩
-    simp [← Finset.coe_union, hcov]
-  let : Fintype ↑G.edgeSet := Fintype.ofFinite ↑G.edgeSet
-  let : G.Loopless := hLR'.loopless
-  obtain ⟨x, C, hx, hC, hsum⟩ :=
-    hLR'.exists_isCapacitatedMatching_isVertexCover_sum_eq (fun _ ↦ 1)
-  simp only [Finset.sum_const, smul_eq_mul, mul_one] at hsum
-  let M_E : Set ↑G.edgeSet := {e | x e = 1}
-  have hME : G.IsMatching M_E := hx.isMatching_setOf_eq_one
-  let M_sub : Set (Sym2 V) := Subtype.val '' M_E
-  have hM_sub_edges : M_sub ⊆ H.edgeSet := fun e he ↦ by
-    obtain ⟨⟨e', he'⟩, -, rfl⟩ := he
-    exact he'
+    exact ⟨hbip, by simp [← Finset.coe_union, hcov]⟩
+  obtain ⟨M_E, C, hME, hC, hcard⟩ := hLR'.exists_isMatching_isVertexCover_card_eq
+  let M_sub : Set (Sym2 V) := Subtype.val '' (M_E : Set ↑G.edgeSet)
+  have hM_sub_edges : M_sub ⊆ H.edgeSet := fun _ ⟨⟨_, he'⟩, _, rfl⟩ ↦ he'
   let M : H.Subgraph :=
     { verts := {v : V | ∃ e ∈ M_E, G.Inc e v}
       Adj := fun u v ↦ s(u, v) ∈ M_sub
       adj_sub := fun {u v} hadj ↦ H.mem_edgeSet.mp (hM_sub_edges hadj)
       edge_vert := fun {u v} hadj ↦ by
         obtain ⟨e, he, hse⟩ := hadj
-        have hlink : G.IsLink e.1 u v := ⟨hse, e.2⟩
+        have hlink : G.IsLink e.val u v := ⟨hse, e.property⟩
         exact ⟨e, he, hlink.inc_left⟩
       symm := ⟨fun _ _ hadj ↦ by rwa [Sym2.eq_swap]⟩ }
   have hM_match : M.IsMatching := by
-    intro v hv
-    obtain ⟨e, heM, w, hlink⟩ := hv
-    have hse : e.1 = s(v, w) := hlink.1
-    have hne : v ≠ w := hlink.ne
-    refine ⟨w, ⟨e, heM, hse⟩, fun y hy ↦ ?_⟩
-    obtain ⟨f, hfM, hsf⟩ := hy
-    have hf_inc : G.Inc f v := ⟨y, ⟨hsf, f.2⟩⟩
-    have hfe : f = e := hME.eq_of_inc hfM heM hf_inc ⟨w, hlink⟩
+    intro v ⟨e, heM, w, hlink⟩
+    refine ⟨w, ⟨e, heM, hlink.1⟩, fun y ⟨f, hfM, hsf⟩ ↦ ?_⟩
+    have hfe : f = e := hME.eq_of_inc hfM heM ⟨y, ⟨hsf, f.property⟩⟩ ⟨w, hlink⟩
     subst hfe
-    have hvw_eq : s(v, y) = s(v, w) := hsf.symm.trans hse
-    rw [Sym2.eq_iff] at hvw_eq
-    rcases hvw_eq with ⟨_, hyw⟩ | ⟨hvy, _⟩
+    rcases Sym2.eq_iff.mp (hsf.symm.trans hlink.1) with ⟨_, hyw⟩ | ⟨hvy, _⟩
     · exact hyw
-    · exact absurd hvy hne
+    · exact absurd hvy hlink.ne
   have hM_edges : M.edgeSet = M_sub := by
-    ext e
-    induction e using Sym2.ind with
-    | _ u v =>
-      simp [M, Subgraph.mem_edgeSet]
+    ext e; induction e using Sym2.ind with | _ u v => simp [M, Subgraph.mem_edgeSet]
   have hM_card : M.edgeSet.ncard = C.card := by
-    rw [hM_edges, Set.ncard_image_of_injective _ Subtype.val_injective]
-    have hfin : M_E.Finite := Set.toFinite M_E
-    rw [Set.ncard_eq_toFinset_card M_E hfin, ← hsum]
-    have hfilter : hfin.toFinset = Finset.univ.filter (fun e ↦ x e = 1) := by
-      ext e
-      simp [M_E]
-    rw [hfilter, Finset.card_eq_sum_ones, Finset.sum_filter]
-    refine Finset.sum_congr rfl (fun e _ ↦ ?_)
-    have hle := hx.apply_le_one e
-    by_cases h1 : x e = 1
-    · simp [h1]
-    · have h0 : x e = 0 := by omega
-      simp [h0]
+    rw [hM_edges, Set.ncard_image_of_injective _ Subtype.val_injective, Set.ncard_coe_finset, hcard]
   let X : Finset V := C.image Subtype.val
   have hX_card : X.card = C.card := Finset.card_image_of_injective C Subtype.val_injective
   have hXC : H.IsVertexCover (X : Set V) := by
-    have hcoe : (X : Set V) = Subtype.val '' (C : Set ↑G.vertexSet) := by
-      ext v
-      simp [X]
-    rw [hcoe]
-    exact (SimpleGraph.isVertexCover_ofSimpleGraph_image_iff).mpr hC
-  have hvc_le : ∀ Y : Finset V, H.IsVertexCover (Y : Set V) → X.card ≤ Y.card := by
-    intro Y hY
+    have hcoe : (X : Set V) = Subtype.val '' (C : Set ↑G.vertexSet) := by ext v; simp [X]
+    rw [hcoe]; exact SimpleGraph.isVertexCover_ofSimpleGraph_image_iff.mpr hC
+  have hvc_le : ∀ Y : Finset V, H.IsVertexCover (Y : Set V) → X.card ≤ Y.card := fun Y hY ↦ by
     have hY' : G.IsVertexCover (Subtype.val ⁻¹' (Y : Set V)) :=
-      (SimpleGraph.isVertexCover_ofSimpleGraph_preimage_iff).mpr hY
+      SimpleGraph.isVertexCover_ofSimpleGraph_preimage_iff.mpr hY
     let Y' : Finset ↑G.vertexSet := (Subtype.val ⁻¹' (Y : Set V)).toFinset
     have hY'coe : (Y' : Set ↑G.vertexSet) = Subtype.val ⁻¹' (Y : Set V) := Set.coe_toFinset _
-    have hsum_le : ∑ e, x e ≤ ∑ _ ∈ Y', (1 : ℕ) :=
-      hx.sum_le_sum_of_isVertexCover (C := Y') (hY'coe ▸ hY')
-    rw [hsum, Finset.sum_const, smul_eq_mul, mul_one] at hsum_le
-    rw [hX_card]
-    refine hsum_le.trans ?_
-    have hinj : Function.Injective (Subtype.val : ↑G.vertexSet → V) := Subtype.val_injective
-    have hsub : Y'.image Subtype.val ⊆ Y := by
-      intro v hv
-      obtain ⟨w, hw, rfl⟩ := Finset.mem_image.mp hv
-      simpa [Y'] using hw
-    calc Y'.card = (Y'.image Subtype.val).card := (Finset.card_image_of_injective Y' hinj).symm
+    have hle : M_E.card ≤ Y'.card := hME.card_le_card_of_isVertexCover (hY'coe ▸ hY')
+    rw [hX_card, ← hcard]
+    refine hle.trans ?_
+    have hsub : Y'.image Subtype.val ⊆ Y := fun v hv ↦ by
+      obtain ⟨w, hw, rfl⟩ := Finset.mem_image.mp hv; simpa [Y'] using hw
+    calc Y'.card = (Y'.image Subtype.val).card :=
+          (Finset.card_image_of_injective Y' Subtype.val_injective).symm
       _ ≤ Y.card := Finset.card_le_card hsub
   have hvc_num : (X.card : ℕ∞) = H.vertexCoverNum := by
-    refine le_antisymm ?_ ?_
-    · obtain ⟨S, hSnum, hScov⟩ := H.vertexCoverNum_exists
-      have hSfin : S.Finite := Set.toFinite S
-      have hle := hvc_le hSfin.toFinset (by simpa using hScov)
-      calc (X.card : ℕ∞) ≤ (hSfin.toFinset.card : ℕ∞) := Nat.cast_le.mpr hle
-        _ = S.encard := by rw [hSfin.encard_eq_coe_toFinset_card]
-        _ = H.vertexCoverNum := hSnum
-    · simpa [Set.encard_coe_eq_coe_finsetCard] using hXC.vertexCoverNum_le
+    refine le_antisymm ?_ (by simpa [Set.encard_coe_eq_coe_finsetCard] using hXC.vertexCoverNum_le)
+    obtain ⟨S, hSnum, hScov⟩ := H.vertexCoverNum_exists
+    have hSfin : S.Finite := Set.toFinite S
+    calc (X.card : ℕ∞) ≤ (hSfin.toFinset.card : ℕ∞) :=
+          Nat.cast_le.mpr (hvc_le hSfin.toFinset (by simpa using hScov))
+      _ = S.encard := by rw [hSfin.encard_eq_coe_toFinset_card]
+      _ = H.vertexCoverNum := hSnum
   refine ⟨M, X, hM_match, hXC, hM_card.trans hX_card.symm, ?_, ?_, hvc_num, hvc_le⟩
   · rw [← hM_match.ncard_edgeSet_eq_ncard_inter_left hbip, hM_card, hX_card]
   · rw [← hM_match.ncard_edgeSet_eq_ncard_inter_right hbip, hM_card, hX_card]
@@ -323,7 +286,7 @@ theorem exists_isMatching_between_of_le_ncard_neighborSet {G : SimpleGraph V} {R
       exists_isMatching_between_of_le_ncard_neighborSet v' hv'_inj hv'_disj hv'_deg
     let R_used : Finset V := R.filter (· ∈ M₀.verts)
     have hR_used_card : R_used.card ≤ m := by
-      have hex : ∀ y : R_used, ∃ i : Fin m, M₀.Adj (v' i) y.1 := by
+      have hex : ∀ y : R_used, ∃ i : Fin m, M₀.Adj (v' i) y.val := by
         intro ⟨y, hy⟩
         have hyM : y ∈ M₀.verts := (Finset.mem_filter.mp hy).2
         have hyR : y ∈ (R : Set V) := Finset.mem_coe.mpr (Finset.mem_filter.mp hy).1
@@ -335,8 +298,8 @@ theorem exists_isMatching_between_of_le_ncard_neighborSet {G : SimpleGraph V} {R
       let f : R_used → Fin m := fun y ↦ (hex y).choose
       have hf : Function.Injective f := by
         intro y₁ y₂ hyeq
-        have h1 : M₀.Adj (v' (f y₁)) y₁.1 := (hex y₁).choose_spec
-        have h2 : M₀.Adj (v' (f y₂)) y₂.1 := (hex y₂).choose_spec
+        have h1 : M₀.Adj (v' (f y₁)) y₁.val := (hex y₁).choose_spec
+        have h2 : M₀.Adj (v' (f y₂)) y₂.val := (hex y₂).choose_spec
         rw [hyeq] at h1
         exact Subtype.ext (hM₀.eq_of_adj_left h1 h2)
       calc R_used.card = Fintype.card R_used := (Fintype.card_coe R_used).symm

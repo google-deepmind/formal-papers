@@ -38,6 +38,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   doi:10.2307/1969123.
 * I. Sason and S. Verdú, *$f$-Divergence Inequalities*, *IEEE Transactions on Information
   Theory* (2016), doi:10.1109/tit.2016.2603151.
+* Martin Tveten, *Which principal components are most sensitive to distributional changes?*,
+  arXiv:1905.06318 (2019) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -79,14 +81,14 @@ private lemma sqrt_gaussianPDFReal_mul (μ₁ μ₂ : ℝ) {v₁ v₂ v' : ℝ�
   have hC2 : C ^ 2 = (2 * Real.sqrt ((v₁ : ℝ) * v₂) / ((v₁ : ℝ) + v₂)) *
       Real.exp (-((μ₁ - μ₂) ^ 2 / (2 * ((v₁ : ℝ) + v₂)))) := by
     dsimp only [C]
-    rw [mul_pow, Real.sq_sqrt (by positivity), ← Real.exp_nat_mul]
+    rw [mul_pow, Real.sq_sqrt (by positivity), ← Real.exp_natCast_mul]
     congr 2
     field_simp
     ring
   rw [hC2]
   simp only [gaussianPDFReal_def, mul_pow, inv_pow,
     Real.sq_sqrt (by positivity : (0 : ℝ) ≤ 2 * Real.pi * (v' : ℝ)),
-    ← Real.exp_nat_mul]
+    ← Real.exp_natCast_mul]
   -- Step 1: Complete the square in the Gaussian exponent.
   have hexp :
       Real.exp (-(x - μ₁) ^ 2 / (2 * (v₁ : ℝ))) * Real.exp (-(x - μ₂) ^ 2 / (2 * (v₂ : ℝ))) =

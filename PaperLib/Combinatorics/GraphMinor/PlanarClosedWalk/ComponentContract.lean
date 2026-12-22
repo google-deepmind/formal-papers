@@ -33,11 +33,11 @@ abbrev CompContractV (G : SimpleGraph V) (B : Set V) :=
 
 /-- The branch set in `V` represented by each vertex of `CompContractV G B`. -/
 def compBranch (G : SimpleGraph V) (B : Set V) : CompContractV G B → Set V
-  | .inl x => {x.1}
+  | .inl x => {x.val}
   | .inr C => {v : V | ∃ hv : v ∉ B, (G.induce Bᶜ).connectedComponentMk ⟨v, hv⟩ = C}
 
 @[simp] lemma compBranch_inl (G : SimpleGraph V) (B : Set V) (x : B) :
-    compBranch G B (.inl x) = {x.1} := rfl
+    compBranch G B (.inl x) = {x.val} := rfl
 
 @[simp] lemma compBranch_inr (G : SimpleGraph V) (B : Set V)
     (C : (G.induce Bᶜ).ConnectedComponent) :
@@ -67,7 +67,7 @@ lemma mem_compBranch_iff_compProj_eq {G : SimpleGraph V} {B : Set V} {v : V}
   | inl x =>
     simp only [compBranch, Set.mem_singleton_iff]
     constructor
-    · rintro rfl; exact compProj_of_mem x.2
+    · rintro rfl; exact compProj_of_mem x.property
     · intro h
       by_cases hv : v ∈ B
       · rw [compProj_of_mem hv] at h
@@ -86,43 +86,43 @@ lemma mem_compBranch_iff_compProj_eq {G : SimpleGraph V} {B : Set V} {v : V}
 lemma compBranch_nonempty (G : SimpleGraph V) (B : Set V) (p : CompContractV G B) :
     (compBranch G B p).Nonempty := by
   cases p with
-  | inl x => exact ⟨x.1, rfl⟩
+  | inl x => exact ⟨x.val, rfl⟩
   | inr C =>
     obtain ⟨u, hu⟩ := C.exists_rep
-    exact ⟨u.1, u.2, hu⟩
+    exact ⟨u.val, u.property, hu⟩
 
 lemma compBranch_connected (G : SimpleGraph V) (B : Set V) (p : CompContractV G B) :
     (G.induce (compBranch G B p)).Connected := by
   cases p with
   | inl x =>
-    refine { preconnected := fun a b ↦ ?_, nonempty := ⟨⟨x.1, rfl⟩⟩ }
-    have ha : a.1 = x.1 := a.2
-    have hb : b.1 = x.1 := b.2
+    refine { preconnected := fun a b ↦ ?_, nonempty := ⟨⟨x.val, rfl⟩⟩ }
+    have ha : a.val = x.val := a.property
+    have hb : b.val = x.val := b.property
     have : a = b := Subtype.ext (ha.trans hb.symm)
     rw [this]
   | inr C =>
     obtain ⟨u₀, hu₀⟩ := C.exists_rep
-    refine { preconnected := fun a b ↦ ?_, nonempty := ⟨⟨u₀.1, u₀.2, hu₀⟩⟩ }
-    obtain ⟨haB, haC⟩ := a.2
-    obtain ⟨hbB, hbC⟩ := b.2
+    refine { preconnected := fun a b ↦ ?_, nonempty := ⟨⟨u₀.val, u₀.property, hu₀⟩⟩ }
+    obtain ⟨haB, haC⟩ := a.property
+    obtain ⟨hbB, hbC⟩ := b.property
     obtain ⟨q⟩ := ConnectedComponent.exact (haC.trans hbC.symm)
     have hlift : ∀ {x y : (Bᶜ : Set V)} (r : (G.induce Bᶜ).Walk x y),
         (G.induce Bᶜ).connectedComponentMk x = C →
-        ∃ (hx : x.1 ∈ compBranch G B (.inr C)) (hy : y.1 ∈ compBranch G B (.inr C)),
-          (G.induce (compBranch G B (.inr C))).Reachable ⟨x.1, hx⟩ ⟨y.1, hy⟩ := by
+        ∃ (hx : x.val ∈ compBranch G B (.inr C)) (hy : y.val ∈ compBranch G B (.inr C)),
+          (G.induce (compBranch G B (.inr C))).Reachable ⟨x.val, hx⟩ ⟨y.val, hy⟩ := by
       intro x y r
       induction r with
       | @nil u =>
         intro hxC
-        have hx : u.1 ∈ compBranch G B (.inr C) := ⟨u.2, hxC⟩
+        have hx : u.val ∈ compBranch G B (.inr C) := ⟨u.property, hxC⟩
         exact ⟨hx, hx, Reachable.rfl⟩
       | @cons x y z hxy r ih =>
         intro hxC
         have hyC : (G.induce Bᶜ).connectedComponentMk y = C :=
           (ConnectedComponent.sound hxy.symm.reachable).trans hxC
         obtain ⟨hy_mem, hz_mem, hr⟩ := ih hyC
-        have hx_mem : x.1 ∈ compBranch G B (.inr C) := ⟨x.2, hxC⟩
-        have hadj : (G.induce (compBranch G B (.inr C))).Adj ⟨x.1, hx_mem⟩ ⟨y.1, hy_mem⟩ := hxy
+        have hx_mem : x.val ∈ compBranch G B (.inr C) := ⟨x.property, hxC⟩
+        have hadj : (G.induce (compBranch G B (.inr C))).Adj ⟨x.val, hx_mem⟩ ⟨y.val, hy_mem⟩ := hxy
         exact ⟨hx_mem, hz_mem, hadj.reachable.trans hr⟩
     obtain ⟨_, _, hreach⟩ := hlift q haC
     exact hreach
@@ -143,14 +143,14 @@ def componentContract (G : SimpleGraph V) (B : Set V) : SimpleGraph (CompContrac
   loopless := ⟨fun _ h ↦ h.1 rfl⟩
 
 lemma componentContract_adj_inl_inl {G : SimpleGraph V} {B : Set V} (x y : B) :
-    (componentContract G B).Adj (.inl x) (.inl y) ↔ G.Adj x.1 y.1 := by
+    (componentContract G B).Adj (.inl x) (.inl y) ↔ G.Adj x.val y.val := by
   constructor
   · rintro ⟨_, u, hu, v, hv, hadj⟩
-    have hux : u = x.1 := hu
-    have hvy : v = y.1 := hv
+    have hux : u = x.val := hu
+    have hvy : v = y.val := hv
     rwa [← hux, ← hvy]
   · intro hadj
-    exact ⟨fun h ↦ hadj.ne (congrArg Subtype.val (Sum.inl.inj h)), x.1, rfl, y.1, rfl, hadj⟩
+    exact ⟨fun h ↦ hadj.ne (congrArg Subtype.val (Sum.inl.inj h)), x.val, rfl, y.val, rfl, hadj⟩
 
 lemma componentContract_not_adj_inr_inr {G : SimpleGraph V} {B : Set V}
     (C₁ C₂ : (G.induce Bᶜ).ConnectedComponent) :
@@ -173,7 +173,7 @@ private lemma exists_boundary_of_first_hit {G : SimpleGraph V} {B : Set V}
     {x y : V} (r : G.Walk x y) (hx : x ∉ B) (hy : y ∈ B)
     (hdl : ∀ z ∈ r.support.dropLast, z ∉ B) :
     ∃ (w : (Bᶜ : Set V)), (G.induce Bᶜ).connectedComponentMk w =
-      (G.induce Bᶜ).connectedComponentMk ⟨x, hx⟩ ∧ G.Adj w.1 y := by
+      (G.induce Bᶜ).connectedComponentMk ⟨x, hx⟩ ∧ G.Adj w.val y := by
   induction r with
   | nil => exact (hx hy).elim
   | @cons a c d hac s ih =>
@@ -203,12 +203,12 @@ adjacent to `B`. -/
 lemma exists_adj_of_componentCompl {G : SimpleGraph V} (hconn : G.Connected)
     {B : Set V} (hBne : B.Nonempty) (C : (G.induce Bᶜ).ConnectedComponent) :
     ∃ (w : (Bᶜ : Set V)) (b : B),
-      (G.induce Bᶜ).connectedComponentMk w = C ∧ G.Adj w.1 b.1 := by
+      (G.induce Bᶜ).connectedComponentMk w = C ∧ G.Adj w.val b.val := by
   obtain ⟨u, huC⟩ := C.exists_rep
   obtain ⟨b₀, hb₀⟩ := hBne
-  obtain ⟨p⟩ := hconn u.1 b₀
+  obtain ⟨p⟩ := hconn u.val b₀
   obtain ⟨b, q, hbB, hdrop, _⟩ := exists_first_hit_walk p hb₀
-  obtain ⟨w, hwC, hwb⟩ := exists_boundary_of_first_hit q u.2 hbB hdrop
+  obtain ⟨w, hwC, hwb⟩ := exists_boundary_of_first_hit q u.property hbB hdrop
   exact ⟨w, ⟨b, hbB⟩, hwC.trans huC, hwb⟩
 
 /-- When `G` is locally finite and connected and `B` is finite and nonempty, `CompContractV G B`
@@ -225,7 +225,7 @@ theorem finite_compContractV {G : SimpleGraph V} [G.LocallyFinite] (hconn : G.Co
   have hfinC : Finite (G.induce Bᶜ).ConnectedComponent := by
     let rep : (G.induce Bᶜ).ConnectedComponent → N := fun C ↦
       let h := exists_adj_of_componentCompl hconn hBne C
-      ⟨h.choose.1, Set.mem_biUnion h.choose_spec.choose.2 h.choose_spec.choose_spec.2.symm⟩
+      ⟨h.choose.val, Set.mem_biUnion h.choose_spec.choose.property h.choose_spec.choose_spec.2.symm⟩
     refine Finite.of_injective rep fun C₁ C₂ heq ↦ ?_
     have h1 := (exists_adj_of_componentCompl hconn hBne C₁).choose_spec.choose_spec.1
     have h2 := (exists_adj_of_componentCompl hconn hBne C₂).choose_spec.choose_spec.1
@@ -312,7 +312,7 @@ theorem isVertexConnected_three_componentContract {G : SimpleGraph V}
       intro b₁ b₂ hb₁ hb₂
       obtain ⟨w⟩ := hBconn ⟨b₁, hb₁⟩ ⟨b₂, hb₂⟩
       let f : ((G.induce B).induce SBᶜ) →g ((componentContract G B).induce Sᶜ) :=
-        { toFun := fun x ↦ ⟨.inl x.1, x.2⟩
+        { toFun := fun x ↦ ⟨.inl x.val, x.property⟩
           map_rel' := fun hadj ↦ (componentContract_adj_inl_inl _ _).mpr hadj }
       exact (w.map f).reachable
     -- Every vertex `r ∉ S` reaches some `inl b ∉ S` in `(componentContract G B).induce Sᶜ`.
@@ -328,16 +328,16 @@ theorem isVertexConnected_three_componentContract {G : SimpleGraph V}
           calc SV.encard ≤ SB.encard := Set.encard_image_le _ _
             _ < 2 := hSB_lt
             _ < 3 := by decide
-        have huSV : u.1 ∉ SV := by
-          rintro ⟨b, _, hbu⟩; exact u.2 (hbu ▸ b.2)
-        have hb₀SV : b₀.1.1 ∉ SV := by
+        have huSV : u.val ∉ SV := by
+          rintro ⟨b, _, hbu⟩; exact u.property (hbu ▸ b.property)
+        have hb₀SV : b₀.val.val ∉ SV := by
           rintro ⟨b, hb, hbb⟩
-          have : b = b₀.1 := Subtype.ext hbb
-          exact b₀.2 (this ▸ hb)
+          have : b = b₀.val := Subtype.ext hbb
+          exact b₀.property (this ▸ hb)
         obtain ⟨w, hw⟩ := isVertexReachable_iff_exists_walk.mp
-          ((isVertexConnected_def.mp h3).2 u.1 b₀.1.1) hSV_lt huSV hb₀SV
-        obtain ⟨b₁, q, hb₁B, hdrop, hqsub⟩ := exists_first_hit_walk w b₀.1.2
-        obtain ⟨z, hzC, hzb₁⟩ := exists_boundary_of_first_hit q u.2 hb₁B hdrop
+          ((isVertexConnected_def.mp h3).2 u.val b₀.val.val) hSV_lt huSV hb₀SV
+        obtain ⟨b₁, q, hb₁B, hdrop, hqsub⟩ := exists_first_hit_walk w b₀.val.property
+        obtain ⟨z, hzC, hzb₁⟩ := exists_boundary_of_first_hit q u.property hb₁B hdrop
         have hb₁S : Sum.inl (⟨b₁, hb₁B⟩ : B) ∉ S := by
           intro hmem
           have hmemSV : b₁ ∈ SV := ⟨⟨b₁, hb₁B⟩, hmem, rfl⟩
@@ -345,7 +345,7 @@ theorem isVertexConnected_three_componentContract {G : SimpleGraph V}
         refine ⟨⟨b₁, hb₁B⟩, hb₁S, ?_⟩
         have hadj : ((componentContract G B).induce Sᶜ).Adj
             ⟨.inr C, hr_mem⟩ ⟨.inl ⟨b₁, hb₁B⟩, hb₁S⟩ :=
-          ⟨by simp, z.1, ⟨z.2, hzC.trans huC⟩, b₁, rfl, hzb₁⟩
+          ⟨by simp, z.val, ⟨z.property, hzC.trans huC⟩, b₁, rfl, hzb₁⟩
         exact hadj.reachable
     obtain ⟨b₁, hb₁, hr₁⟩ := hreach_to_B p
     obtain ⟨b₂, hb₂, hr₂⟩ := hreach_to_B q
@@ -354,24 +354,25 @@ theorem isVertexConnected_three_componentContract {G : SimpleGraph V}
     push Not at hcomp
     let SV : Set V := {v : V | ∃ hv : v ∈ B, Sum.inl ⟨v, hv⟩ ∈ S}
     have hSV_le : SV.encard ≤ S.encard := by
-      let f : SV → S := fun x ↦ ⟨.inl ⟨x.1, x.2.1⟩, x.2.2⟩
+      let f : SV → S := fun x ↦ ⟨.inl ⟨x.val, x.property.1⟩, x.property.2⟩
       have hf : Function.Injective f := fun x y h ↦ by
-        have h1 : (Sum.inl ⟨x.1, x.2.1⟩ : CompContractV G B) = Sum.inl ⟨y.1, y.2.1⟩ :=
+        have h1 : (Sum.inl ⟨x.val, x.property.1⟩ : CompContractV G B) =
+            Sum.inl ⟨y.val, y.property.1⟩ :=
           congrArg Subtype.val h
         exact Subtype.ext (congrArg (Subtype.val : B → V) (Sum.inl.inj h1))
       rw [← ENat.card_coe_set_eq, ← ENat.card_coe_set_eq]
       exact ENat.card_le_card_of_injective hf
     have hSV_lt : SV.encard < 3 := lt_of_le_of_lt hSV_le hS
-    obtain ⟨u, hu⟩ := compBranch_nonempty G B p.1
-    obtain ⟨v, hv⟩ := compBranch_nonempty G B q.1
-    have hu_proj : compProj G B u = p.1 := mem_compBranch_iff_compProj_eq.mp hu
-    have hv_proj : compProj G B v = q.1 := mem_compBranch_iff_compProj_eq.mp hv
+    obtain ⟨u, hu⟩ := compBranch_nonempty G B p.val
+    obtain ⟨v, hv⟩ := compBranch_nonempty G B q.val
+    have hu_proj : compProj G B u = p.val := mem_compBranch_iff_compProj_eq.mp hu
+    have hv_proj : compProj G B v = q.val := mem_compBranch_iff_compProj_eq.mp hv
     have huSV : u ∉ SV := by
       rintro ⟨huB, huS⟩
-      exact p.2 (hu_proj ▸ (compProj_of_mem huB).symm ▸ huS)
+      exact p.property (hu_proj ▸ (compProj_of_mem huB).symm ▸ huS)
     have hvSV : v ∉ SV := by
       rintro ⟨hvB, hvS⟩
-      exact q.2 (hv_proj ▸ (compProj_of_mem hvB).symm ▸ hvS)
+      exact q.property (hv_proj ▸ (compProj_of_mem hvB).symm ▸ hvS)
     obtain ⟨w, hw⟩ := isVertexReachable_iff_exists_walk.mp
       ((isVertexConnected_def.mp h3).2 u v) hSV_lt huSV hvSV
     have hproj_not : ∀ z ∈ w.support, compProj G B z ∉ S := by
@@ -550,7 +551,7 @@ lemma isVertexConnected_two_induce_union_ear {G : SimpleGraph V} {B : Set V}
   let B' : Set V := B ∪ {v : V | v ∈ E.support}
   have hcard3 : (3 : ENat) ≤ ENat.card B' := by
     have h3B : (3 : ENat) ≤ ENat.card B := (isVertexConnected_iff.mp hB2).1
-    have hinj : Function.Injective (fun x : B ↦ (⟨x.1, Or.inl x.2⟩ : B')) :=
+    have hinj : Function.Injective (fun x : B ↦ (⟨x.val, Or.inl x.property⟩ : B')) :=
       fun _ _ h ↦ Subtype.ext (congrArg (Subtype.val : B' → V) h)
     exact le_trans h3B (ENat.card_le_card_of_injective hinj)
   rw [isVertexConnected_iff]
@@ -571,30 +572,32 @@ lemma isVertexConnected_two_induce_union_ear {G : SimpleGraph V} {B : Set V}
       exact not_lt_of_ge (le_trans this hT_sub) (by decide)
     · exact Or.inl (Set.not_nonempty_iff_eq_empty.mp hneT)
   -- Helper: any two vertices in `B \ TB` are connected in `(G.induce B').induce Tᶜ`.
-  let TB : Set B := {b : B | (⟨b.1, Or.inl b.2⟩ : B') ∈ T}
+  let TB : Set B := {b : B | (⟨b.val, Or.inl b.property⟩ : B') ∈ T}
   have hTB_lt : TB.encard < 2 := by
-    have hinj : Function.Injective (fun b : TB ↦ (⟨⟨b.1.1, Or.inl b.1.2⟩, b.2⟩ : T)) :=
-      fun a c h ↦ Subtype.ext (Subtype.ext (congrArg (fun q : T ↦ q.1.1) h))
+    have hinj : Function.Injective (fun b : TB ↦
+        (⟨⟨b.val.val, Or.inl b.val.property⟩, b.property⟩ : T)) :=
+      fun a c h ↦ Subtype.ext (Subtype.ext (congrArg (fun q : T ↦ q.val.val) h))
     have hle : TB.encard ≤ T.encard := by
       rw [← ENat.card_coe_set_eq, ← ENat.card_coe_set_eq]
       exact ENat.card_le_card_of_injective hinj
     exact lt_of_le_of_lt hle hT
   have hBconn : ((G.induce B).induce TBᶜ).Preconnected := (isVertexConnected_iff.mp hB2).2 hTB_lt
-  have hreach_B : ∀ (a b : B) (ha : (⟨a.1, Or.inl a.2⟩ : B') ∉ T)
-      (hb : (⟨b.1, Or.inl b.2⟩ : B') ∉ T),
-      ((G.induce B').induce Tᶜ).Reachable ⟨⟨a.1, Or.inl a.2⟩, ha⟩ ⟨⟨b.1, Or.inl b.2⟩, hb⟩ := by
+  have hreach_B : ∀ (a b : B) (ha : (⟨a.val, Or.inl a.property⟩ : B') ∉ T)
+      (hb : (⟨b.val, Or.inl b.property⟩ : B') ∉ T),
+      ((G.induce B').induce Tᶜ).Reachable ⟨⟨a.val, Or.inl a.property⟩, ha⟩ ⟨⟨b.val, Or.inl
+          b.property⟩, hb⟩ := by
     intro a b ha hb
     obtain ⟨w⟩ := hBconn ⟨a, ha⟩ ⟨b, hb⟩
     let f : ((G.induce B).induce TBᶜ) →g ((G.induce B').induce Tᶜ) :=
-      { toFun := fun u ↦ ⟨⟨u.1.1, Or.inl u.1.2⟩, u.2⟩
+      { toFun := fun u ↦ ⟨⟨u.val.val, Or.inl u.val.property⟩, u.property⟩
         map_rel' := id }
     exact (w.map f).reachable
   -- Every vertex `u ∈ Tᶜ` reaches some vertex of `B` in `((G.induce B').induce Tᶜ)`.
-  have hreach_to_B : ∀ u : (Tᶜ : Set B'), ∃ (b : B) (hb : (⟨b.1, Or.inl b.2⟩ : B') ∉ T),
-      ((G.induce B').induce Tᶜ).Reachable u ⟨⟨b.1, Or.inl b.2⟩, hb⟩ := by
+  have hreach_to_B : ∀ u : (Tᶜ : Set B'), ∃ (b : B) (hb : (⟨b.val, Or.inl b.property⟩ : B') ∉ T),
+      ((G.induce B').induce Tᶜ).Reachable u ⟨⟨b.val, Or.inl b.property⟩, hb⟩ := by
     intro u
-    rcases u.1.2 with huB | huE
-    · exact ⟨⟨u.1.1, huB⟩, u.2, Reachable.rfl⟩
+    rcases u.val.property with huB | huE
+    · exact ⟨⟨u.val.val, huB⟩, u.property, Reachable.rfl⟩
     · rcases hT_cases with rfl | ⟨z₀, rfl⟩
       · have hE_sub : ∀ v ∈ E.support, v ∈ B' := fun v hv ↦ Or.inr hv
         have lift0 : ∀ {a c : V} (q : G.Walk a c) (hq : ∀ v ∈ q.support, v ∈ B'),
@@ -612,13 +615,14 @@ lemma isVertexConnected_two_induce_union_ear {G : SimpleGraph V} {B : Set V}
                 ⟨⟨e, hs e (Walk.start_mem_support s)⟩, Set.notMem_empty _⟩ := hde
             exact hadj.reachable.trans (ih hs)
         refine ⟨⟨b₁, hb₁⟩, Set.notMem_empty _, ?_⟩
-        exact lift0 (E.takeUntil u.1.1 huE).reverse (fun v hv ↦ by
+        exact lift0 (E.takeUntil u.val.val huE).reverse (fun v hv ↦ by
           rw [Walk.support_reverse, List.mem_reverse] at hv
           exact hE_sub v (Walk.support_takeUntil_subset_support E huE hv))
-      · have huz : u.1.1 ≠ z₀.1 := fun h ↦ u.2 (Set.mem_singleton_iff.mpr (Subtype.ext h))
+      · have huz : u.val.val ≠ z₀.val :=
+          fun h ↦ u.property (Set.mem_singleton_iff.mpr (Subtype.ext h))
         have hE_sub : ∀ v ∈ E.support, v ∈ B' := fun v hv ↦ Or.inr hv
-        let f : G.induce (B' \ {z₀.1}) →g ((G.induce B').induce ({z₀} : Set B')ᶜ) :=
-          { toFun := fun w ↦ ⟨⟨w.1, w.2.1⟩, fun h ↦ w.2.2 (congrArg Subtype.val h)⟩
+        let f : G.induce (B' \ {z₀.val}) →g ((G.induce B').induce ({z₀} : Set B')ᶜ) :=
+          { toFun := fun w ↦ ⟨⟨w.val, w.property.1⟩, fun h ↦ w.property.2 (congrArg Subtype.val h)⟩
             map_rel' := id }
         rcases walk_reach_endpoint_avoid E hE hE_sub huE huz with ⟨ha_ne, hr⟩ | ⟨hb_ne, hr⟩
         · exact ⟨⟨b₁, hb₁⟩, fun h ↦ ha_ne (congrArg Subtype.val h), hr.map f⟩
@@ -649,18 +653,18 @@ private lemma exists_finite_twoConnected_insert {G : SimpleGraph V}
     obtain ⟨p⟩ := hconn v b₀
     obtain ⟨b₁, q, hb₁, hdrop, _⟩ := exists_first_hit_walk p hb₀
     let P := q.toPath
-    have hPdrop : ∀ x ∈ P.1.support.dropLast, x ∉ B := by
+    have hPdrop : ∀ x ∈ P.val.support.dropLast, x ∉ B := by
       intro x hx
       have hx_mem : x ∈ q.support :=
         Walk.support_toPath_subset_support q (List.mem_of_mem_dropLast hx)
       have hx_ne : x ≠ b₁ := by
         intro hxb
-        have hnd := P.2.support_nodup
-        rw [walk_support_eq_dropLast_append P.1] at hnd
+        have hnd := P.property.support_nodup
+        rw [walk_support_eq_dropLast_append P.val] at hnd
         exact (List.nodup_append.mp hnd).2.2 x hx b₁ (List.mem_singleton_self _) hxb
       rw [walk_support_eq_dropLast_append q, List.mem_append, List.mem_singleton] at hx_mem
       exact hdrop x (hx_mem.resolve_right hx_ne)
-    exact hstep P.1.length B hBfin hB2 b₁ P.1 hb₁ P.2 le_rfl hPdrop
+    exact hstep P.val.length B hBfin hB2 b₁ P.val hb₁ P.property le_rfl hPdrop
   intro n
   induction n with
   | zero =>
@@ -692,40 +696,40 @@ private lemma exists_finite_twoConnected_insert {G : SimpleGraph V}
       let Q := Q₁.toPath
       have hb'1 : b' ≠ b₁ := fun h ↦
         hQ₀ b' (hQ₁sub b' (Walk.end_mem_support Q₁)) (Set.mem_singleton_iff.mpr h)
-      have hQ_drop : ∀ x ∈ Q.1.support.dropLast, x ∉ B₀ := by
+      have hQ_drop : ∀ x ∈ Q.val.support.dropLast, x ∉ B₀ := by
         intro x hx
         have hx_mem : x ∈ Q₁.support :=
           Walk.support_toPath_subset_support Q₁ (List.mem_of_mem_dropLast hx)
         have hx_ne : x ≠ b' := by
           intro hxb
-          have hnd := Q.2.support_nodup
-          rw [walk_support_eq_dropLast_append Q.1] at hnd
+          have hnd := Q.property.support_nodup
+          rw [walk_support_eq_dropLast_append Q.val] at hnd
           exact (List.nodup_append.mp hnd).2.2 x hx b' (List.mem_singleton_self _) hxb
         rw [walk_support_eq_dropLast_append Q₁, List.mem_append, List.mem_singleton] at hx_mem
         exact hQ₁drop x (hx_mem.resolve_right hx_ne)
       -- Take the first hit of `Q.1.reverse` (from `b'` to `v`) on `P.support`.
       obtain ⟨w, Qrev, hwP, hQrev_drop, hQrev_sub⟩ :=
-        exists_first_hit_walk Q.1.reverse (T := {x | x ∈ P.support}) (Walk.start_mem_support P)
-      let Qsuf := Qrev.toPath.1.reverse
-      have hQsuf_path : Qsuf.IsPath := Qrev.toPath.2.reverse
+        exists_first_hit_walk Q.val.reverse (T := {x | x ∈ P.support}) (Walk.start_mem_support P)
+      let Qsuf := Qrev.toPath.val.reverse
+      have hQsuf_path : Qsuf.IsPath := Qrev.toPath.property.reverse
       have hw_ne_b1 : w ≠ b₁ := by
         intro hwb1
-        have hwQ : w ∈ Q.1.support := by
+        have hwQ : w ∈ Q.val.support := by
           have := hQrev_sub w (Walk.end_mem_support Qrev)
           rwa [Walk.support_reverse, List.mem_reverse] at this
         exact hQ₀ w (hQ₁sub w (Walk.support_toPath_subset_support Q₁ hwQ))
           (Set.mem_singleton_iff.mpr hwb1)
       have hQsuf_tail_notP : ∀ x ∈ Qsuf.support.tail, x ∉ P.support := by
         intro x hx
-        have hx' : x ∈ Qrev.toPath.1.support.dropLast := by
-          have hrev : Qsuf.support = Qrev.toPath.1.support.reverse := Walk.support_reverse _
-          rw [hrev, walk_support_eq_dropLast_append Qrev.toPath.1, List.reverse_append,
+        have hx' : x ∈ Qrev.toPath.val.support.dropLast := by
+          have hrev : Qsuf.support = Qrev.toPath.val.support.reverse := Walk.support_reverse _
+          rw [hrev, walk_support_eq_dropLast_append Qrev.toPath.val, List.reverse_append,
             List.reverse_singleton, List.singleton_append, List.tail_cons, List.mem_reverse] at hx
           exact hx
         have hx_ne_w : x ≠ w := by
           intro hxw
-          have hnd := Qrev.toPath.2.support_nodup
-          rw [walk_support_eq_dropLast_append Qrev.toPath.1] at hnd
+          have hnd := Qrev.toPath.property.support_nodup
+          rw [walk_support_eq_dropLast_append Qrev.toPath.val] at hnd
           exact (List.nodup_append.mp hnd).2.2 x hx' w (List.mem_singleton_self _) hxw
         have hx_mem : x ∈ Qrev.support :=
           Walk.support_toPath_subset_support Qrev (List.mem_of_mem_dropLast hx')
@@ -733,11 +737,11 @@ private lemma exists_finite_twoConnected_insert {G : SimpleGraph V}
         exact hQrev_drop x (hx_mem.resolve_right hx_ne_w)
       have hQsuf_notB : ∀ x ∈ Qsuf.support, x ≠ b' → x ∉ B₀ := by
         intro x hx hxb'
-        have hxQ : x ∈ Q.1.support := by
+        have hxQ : x ∈ Q.val.support := by
           rw [Walk.support_reverse, List.mem_reverse] at hx
           have := hQrev_sub x (Walk.support_toPath_subset_support Qrev hx)
           rwa [Walk.support_reverse, List.mem_reverse] at this
-        rw [walk_support_eq_dropLast_append Q.1, List.mem_append, List.mem_singleton] at hxQ
+        rw [walk_support_eq_dropLast_append Q.val, List.mem_append, List.mem_singleton] at hxQ
         exact hQ_drop x (hxQ.resolve_right hxb')
       let Psuf := P.dropUntil w hwP
       have hPsuf_path : Psuf.IsPath := hP.dropUntil hwP
@@ -770,12 +774,12 @@ private lemma exists_finite_twoConnected_insert {G : SimpleGraph V}
         omega
       obtain ⟨b'', P₂, hb''B₁, hP₂drop, hP₂sub⟩ := exists_first_hit_walk Ppre hwB₁
       let P' := P₂.toPath
-      have hP'_len : P'.1.length ≤ n := by
-        have hsub : P'.1.support ⊆ Ppre.support := fun x hx ↦
+      have hP'_len : P'.val.length ≤ n := by
+        have hsub : P'.val.support ⊆ Ppre.support := fun x hx ↦
           hP₂sub x (Walk.support_toPath_subset_support P₂ hx)
-        have hnodup := P'.2.support_nodup
-        have hcard_le : P'.1.support.length ≤ Ppre.support.length := by
-          have h1 : P'.1.support.toFinset.card ≤ Ppre.support.toFinset.card :=
+        have hnodup := P'.property.support_nodup
+        have hcard_le : P'.val.support.length ≤ Ppre.support.length := by
+          have h1 : P'.val.support.toFinset.card ≤ Ppre.support.toFinset.card :=
             Finset.card_le_card fun x hx ↦
               List.mem_toFinset.mpr (hsub (List.mem_toFinset.mp hx))
           rw [List.toFinset_card_of_nodup hnodup,
@@ -783,19 +787,19 @@ private lemma exists_finite_twoConnected_insert {G : SimpleGraph V}
           exact h1
         rw [Walk.length_support, Walk.length_support] at hcard_le
         omega
-      have hP'_drop : ∀ x ∈ P'.1.support.dropLast, x ∉ B₁ := by
+      have hP'_drop : ∀ x ∈ P'.val.support.dropLast, x ∉ B₁ := by
         intro x hx
         have hx_mem : x ∈ P₂.support :=
           Walk.support_toPath_subset_support P₂ (List.mem_of_mem_dropLast hx)
         have hx_ne : x ≠ b'' := by
           intro hxb
-          have hnd := P'.2.support_nodup
-          rw [walk_support_eq_dropLast_append P'.1] at hnd
+          have hnd := P'.property.support_nodup
+          rw [walk_support_eq_dropLast_append P'.val] at hnd
           exact (List.nodup_append.mp hnd).2.2 x hx b'' (List.mem_singleton_self _) hxb
         rw [walk_support_eq_dropLast_append P₂, List.mem_append, List.mem_singleton] at hx_mem
         exact hP₂drop x (hx_mem.resolve_right hx_ne)
       obtain ⟨B', hB'sub, hvB', hB'fin, hB'2⟩ :=
-        ih B₁ hB₁_fin hB₁_2 b'' P'.1 hb''B₁ P'.2 hP'_len hP'_drop
+        ih B₁ hB₁_fin hB₁_2 b'' P'.val hb''B₁ P'.property hP'_len hP'_drop
       exact ⟨B', Set.subset_union_left.trans hB'sub, hvB', hB'fin, hB'2⟩
 
 /-- **Finite 2-Connected Exhaustion**: in any 3-vertex-connected graph `G`, every finite set `B₀`
@@ -821,17 +825,17 @@ theorem exists_finite_twoConnected_superset {G : SimpleGraph V}
     (fun h ↦ hxy.ne' (Set.mem_singleton_iff.mp h))
     (fun h ↦ hxz.ne' (Set.mem_singleton_iff.mp h))
   let P := P₀.toPath
-  have hxP : x ∉ P.1.support := fun hx ↦
+  have hxP : x ∉ P.val.support := fun hx ↦
     hP₀ x (Walk.support_toPath_subset_support P₀ hx) (Set.mem_singleton x)
-  let B_init : Set V := insert x {v : V | v ∈ P.1.support}
-  have hB_init_fin : B_init.Finite := (List.finite_toSet P.1.support).insert x
+  let B_init : Set V := insert x {v : V | v ∈ P.val.support}
+  have hB_init_fin : B_init.Finite := (List.finite_toSet P.val.support).insert x
   have hB_init_2 : (G.induce B_init).IsVertexConnected 2 := by
     have hcard3 : (3 : ENat) ≤ ENat.card B_init := by
       have hsub : ({x, y, z} : Set V) ⊆ B_init := by
         rintro v (rfl | rfl | rfl)
         · exact Or.inl rfl
-        · exact Or.inr (Walk.start_mem_support P.1)
-        · exact Or.inr (Walk.end_mem_support P.1)
+        · exact Or.inr (Walk.start_mem_support P.val)
+        · exact Or.inr (Walk.end_mem_support P.val)
       have h3le : (3 : ENat) ≤ B_init.encard := by
         calc (3 : ENat) = ({x, y, z} : Set V).encard := by
               rw [Set.encard_insert_of_notMem
@@ -855,17 +859,17 @@ theorem exists_finite_twoConnected_superset {G : SimpleGraph V}
         rw [Set.encard_pair (Ne.symm hnw)] at this
         exact not_lt_of_ge (le_trans this hT_sub) (by decide)
       · exact Or.inl (Set.not_nonempty_iff_eq_empty.mp hneT)
-    have hPsub : ∀ v ∈ P.1.support, v ∈ B_init := fun v hv ↦ Or.inr hv
+    have hPsub : ∀ v ∈ P.val.support, v ∈ B_init := fun v hv ↦ Or.inr hv
     rcases hT_cases with rfl | ⟨z₀, rfl⟩
     · -- Every vertex connects to `y`.
       have hto_y : ∀ u : ((∅ : Set B_init)ᶜ : Set B_init),
           ((G.induce B_init).induce (∅ : Set B_init)ᶜ).Reachable u
-            ⟨⟨y, Or.inr (Walk.start_mem_support P.1)⟩, Set.notMem_empty _⟩ := by
+            ⟨⟨y, Or.inr (Walk.start_mem_support P.val)⟩, Set.notMem_empty _⟩ := by
         intro u
-        rcases u.1.2 with hux | huP
+        rcases u.val.property with hux | huP
         · have hadj : ((G.induce B_init).induce (∅ : Set B_init)ᶜ).Adj u
-              ⟨⟨y, Or.inr (Walk.start_mem_support P.1)⟩, Set.notMem_empty _⟩ := by
-            change G.Adj u.1.1 y
+              ⟨⟨y, Or.inr (Walk.start_mem_support P.val)⟩, Set.notMem_empty _⟩ := by
+            change G.Adj u.val.val y
             rw [hux]; exact hxy
           exact hadj.reachable
         · have lift0 : ∀ {c d : V} (q : G.Walk c d) (hq : ∀ v ∈ q.support, v ∈ B_init),
@@ -882,26 +886,27 @@ theorem exists_finite_twoConnected_superset {G : SimpleGraph V}
                   ⟨⟨e, hq e (Walk.start_mem_support _)⟩, Set.notMem_empty _⟩
                   ⟨⟨f, hs f (Walk.start_mem_support s)⟩, Set.notMem_empty _⟩ := hef
               exact hadj.reachable.trans (ih hs)
-          exact lift0 (P.1.takeUntil u.1.1 huP).reverse (fun v hv ↦ by
+          exact lift0 (P.val.takeUntil u.val.val huP).reverse (fun v hv ↦ by
             rw [Walk.support_reverse, List.mem_reverse] at hv
-            exact hPsub v (Walk.support_takeUntil_subset_support P.1 huP hv))
+            exact hPsub v (Walk.support_takeUntil_subset_support P.val huP hv))
       exact (hto_y a).trans (hto_y b).symm
-    · by_cases hz₀x : z₀.1 = x
+    · by_cases hz₀x : z₀.val = x
       · -- `x` is removed; remaining vertices are `P.1.support`, connected along `P.1`.
         have hto_y : ∀ u : (({z₀} : Set B_init)ᶜ : Set B_init),
             ((G.induce B_init).induce ({z₀} : Set B_init)ᶜ).Reachable u
-              ⟨⟨y, Or.inr (Walk.start_mem_support P.1)⟩,
+              ⟨⟨y, Or.inr (Walk.start_mem_support P.val)⟩,
                 fun h ↦ hxy.ne'
                   ((congrArg Subtype.val (Set.mem_singleton_iff.mp h)).trans hz₀x)⟩ := by
           intro u
-          have hux : u.1.1 ≠ x := fun h ↦
-            u.2 (Set.mem_singleton_iff.mpr (Subtype.ext (h.trans hz₀x.symm)))
-          have huP : u.1.1 ∈ P.1.support := u.1.2.resolve_left hux
-          let f : G.induce (B_init \ {z₀.1}) →g ((G.induce B_init).induce ({z₀} : Set B_init)ᶜ) :=
-            { toFun := fun w ↦ ⟨⟨w.1, w.2.1⟩, fun h ↦ w.2.2 (congrArg Subtype.val h)⟩
+          have hux : u.val.val ≠ x := fun h ↦
+            u.property (Set.mem_singleton_iff.mpr (Subtype.ext (h.trans hz₀x.symm)))
+          have huP : u.val.val ∈ P.val.support := u.val.property.resolve_left hux
+          let f : G.induce (B_init \ {z₀.val}) →g ((G.induce B_init).induce ({z₀} : Set B_init)ᶜ) :=
+            { toFun := fun w ↦ ⟨⟨w.val, w.property.1⟩, fun h ↦ w.property.2
+                (congrArg Subtype.val h)⟩
               map_rel' := id }
-          have lift_q : ∀ {c d : V} (q : G.Walk c d) (hq : ∀ v ∈ q.support, v ∈ P.1.support),
-              (G.induce (B_init \ {z₀.1})).Reachable
+          have lift_q : ∀ {c d : V} (q : G.Walk c d) (hq : ∀ v ∈ q.support, v ∈ P.val.support),
+              (G.induce (B_init \ {z₀.val})).Reachable
                 ⟨c, hPsub c (hq c (Walk.start_mem_support q)),
                     fun h ↦ hxP (((Set.mem_singleton_iff.mp h).trans hz₀x) ▸
                       hq c (Walk.start_mem_support q))⟩
@@ -912,9 +917,9 @@ theorem exists_finite_twoConnected_superset {G : SimpleGraph V}
             induction q with
             | nil => exact Reachable.rfl
             | @cons e g k heg s ih =>
-              have hs : ∀ v ∈ s.support, v ∈ P.1.support := fun v hv ↦
+              have hs : ∀ v ∈ s.support, v ∈ P.val.support := fun v hv ↦
                 hq v (by rw [Walk.support_cons]; exact List.mem_cons_of_mem _ hv)
-              have hadj : (G.induce (B_init \ {z₀.1})).Adj
+              have hadj : (G.induce (B_init \ {z₀.val})).Adj
                   ⟨e, hPsub e (hq e (Walk.start_mem_support _)),
                     fun h ↦ hxP (((Set.mem_singleton_iff.mp h).trans hz₀x) ▸
                       hq e (Walk.start_mem_support _))⟩
@@ -922,9 +927,9 @@ theorem exists_finite_twoConnected_superset {G : SimpleGraph V}
                     fun h ↦ hxP (((Set.mem_singleton_iff.mp h).trans hz₀x) ▸
                       hs g (Walk.start_mem_support s))⟩ := heg
               exact hadj.reachable.trans (ih hs)
-          exact (lift_q (P.1.takeUntil u.1.1 huP).reverse (fun v hv ↦ by
+          exact (lift_q (P.val.takeUntil u.val.val huP).reverse (fun v hv ↦ by
             rw [Walk.support_reverse, List.mem_reverse] at hv
-            exact Walk.support_takeUntil_subset_support P.1 huP hv)).map f
+            exact Walk.support_takeUntil_subset_support P.val huP hv)).map f
         exact (hto_y a).trans (hto_y b).symm
       · -- `z₀ ≠ x`; every vertex in `B_init \ {z₀}` reaches `x`.
         have hxT : (⟨x, Or.inl rfl⟩ : B_init) ∉ ({z₀} : Set B_init) :=
@@ -932,21 +937,25 @@ theorem exists_finite_twoConnected_superset {G : SimpleGraph V}
         have hto_x : ∀ u : (({z₀} : Set B_init)ᶜ : Set B_init),
             ((G.induce B_init).induce ({z₀} : Set B_init)ᶜ).Reachable u ⟨⟨x, Or.inl rfl⟩, hxT⟩ := by
           intro u
-          by_cases hux : u.1.1 = x
+          by_cases hux : u.val.val = x
           · have : u = ⟨⟨x, Or.inl rfl⟩, hxT⟩ := Subtype.ext (Subtype.ext hux)
             rw [this]
-          · have huP : u.1.1 ∈ P.1.support := u.1.2.resolve_left hux
-            have huz : u.1.1 ≠ z₀.1 := fun h ↦ u.2 (Set.mem_singleton_iff.mpr (Subtype.ext h))
-            let f : G.induce (B_init \ {z₀.1}) →g ((G.induce B_init).induce ({z₀} : Set B_init)ᶜ) :=
-              { toFun := fun w ↦ ⟨⟨w.1, w.2.1⟩, fun h ↦ w.2.2 (congrArg Subtype.val h)⟩
+          · have huP : u.val.val ∈ P.val.support := u.val.property.resolve_left hux
+            have huz : u.val.val ≠ z₀.val :=
+                fun h ↦ u.property (Set.mem_singleton_iff.mpr (Subtype.ext h))
+            let f : G.induce (B_init \ {z₀.val}) →g ((G.induce B_init).induce
+                ({z₀} : Set B_init)ᶜ) :=
+              { toFun := fun w ↦ ⟨⟨w.val, w.property.1⟩, fun h ↦ w.property.2
+                  (congrArg Subtype.val h)⟩
                 map_rel' := id }
-            rcases walk_reach_endpoint_avoid P.1 P.2 hPsub huP huz with ⟨hy_ne, hr⟩ | ⟨hz_ne, hr⟩
+            rcases walk_reach_endpoint_avoid P.val P.property hPsub huP huz with ⟨hy_ne, hr⟩ |
+                ⟨hz_ne, hr⟩
             · have hadj : ((G.induce B_init).induce ({z₀} : Set B_init)ᶜ).Adj
-                  (f ⟨y, hPsub y (Walk.start_mem_support P.1), hy_ne⟩) ⟨⟨x, Or.inl rfl⟩, hxT⟩ :=
+                  (f ⟨y, hPsub y (Walk.start_mem_support P.val), hy_ne⟩) ⟨⟨x, Or.inl rfl⟩, hxT⟩ :=
                 hxy.symm
               exact (hr.map f).trans hadj.reachable
             · have hadj : ((G.induce B_init).induce ({z₀} : Set B_init)ᶜ).Adj
-                  (f ⟨z, hPsub z (Walk.end_mem_support P.1), hz_ne⟩) ⟨⟨x, Or.inl rfl⟩, hxT⟩ :=
+                  (f ⟨z, hPsub z (Walk.end_mem_support P.val), hz_ne⟩) ⟨⟨x, Or.inl rfl⟩, hxT⟩ :=
                 hxz.symm
               exact (hr.map f).trans hadj.reachable
         exact (hto_x a).trans (hto_x b).symm

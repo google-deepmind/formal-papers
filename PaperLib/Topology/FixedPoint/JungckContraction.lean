@@ -29,6 +29,12 @@ spaces and separating witnesses on $\mathbb{R}$.
   `IsJungckContraction.existsUnique_commonFixedPt`: Jungck $g$-contractions, Jungck-iteration
   Cauchy convergence, uniqueness and existence of common fixed points on complete metric spaces,
   and positive and negative witnesses on $\mathbb{R}$.
+
+## References
+
+* Dev Raj Joshi, Sanjay Mishra, Piyush Kumar Tripathi, *Common Fixed Points of Co-Cyclic and
+  Sub-Cyclic Mappings in Complete Metric Spaces*, arXiv:2609.12492 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -279,11 +285,11 @@ theorem MetricCompatible.restrict {f g : X → X} (h : MetricCompatible f g) {s 
     (hf : Set.MapsTo f s s) (hg : Set.MapsTo g s s) :
     MetricCompatible (hf.restrict f s s) (hg.restrict g s s) := by
   intro x z hfx hgx
-  have hfx' : Tendsto (fun n ↦ f (x n).1) atTop (𝓝 z.1) :=
-    continuous_subtype_val.continuousAt.tendsto.comp hfx
-  have hgx' : Tendsto (fun n ↦ g (x n).1) atTop (𝓝 z.1) :=
-    continuous_subtype_val.continuousAt.tendsto.comp hgx
-  simpa [Subtype.dist_eq] using h (fun n ↦ (x n).1) z.1 hfx' hgx'
+  have hfx' : Tendsto (fun n ↦ f (x n).val) atTop (𝓝 z.val) :=
+    continuous_subtypeVal.continuousAt.tendsto.comp hfx
+  have hgx' : Tendsto (fun n ↦ g (x n).val) atTop (𝓝 z.val) :=
+    continuous_subtypeVal.continuousAt.tendsto.comp hgx
+  simpa [Subtype.dist_eq] using h (fun n ↦ (x n).val) z.val hfx' hgx'
 
 /-- If continuous self-maps $f, g$ on a metric space are compatible and $(f(x_n))$, $(g(x_n))$
 both converge to $z$, then $f(z) = g(z)$. -/

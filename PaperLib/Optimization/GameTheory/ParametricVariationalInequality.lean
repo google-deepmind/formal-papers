@@ -1,7 +1,8 @@
 module
 
 public import PaperLib.Optimization.GameTheory.ConcaveGame
-public import Mathlib.Analysis.Convex.Strong
+public import Mathlib.Analysis.Convex.Strong.Basic
+public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 
 import TauCeti.Analysis.Convex.Strong
 
@@ -75,6 +76,12 @@ Extends `PaperLib.Optimization.GameTheory.VariationalInequality` and `ConcaveGam
   `GameTheory.not_isUniqueParametricVISol_Icc_zero`,
   `GameTheory.not_exists_isUniqueParametricVISol_Icc_const_param`,
   `GameTheory.not_continuousAt_zero_of_isParametricVISol_Icc_const_param`.
+
+## References
+
+* Devansh Jalota, Jessica Lazarus, Alexandre Bayen, Marco Pavone, *Credit-Based Congestion
+  Pricing: Equilibrium Properties and Optimal Scheme Design*, arXiv:2210.15907 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -110,15 +117,15 @@ theorem viSolSet_subset : viSolSet K G ⊆ K := fun _ hy ↦ hy.mem
 theorem isClosed_viSolSet (hclosed : IsClosed K) (hG : ContinuousOn G K) :
     IsClosed (viSolSet K G) := by
   have heq : viSolSet K G =
-      Subtype.val '' (⋂ z : ↥K, {y : ↥K | 0 ≤ inner ℝ (G y.1) (z.1 - y.1)}) := by
+      Subtype.val '' (⋂ z : ↥K, {y : ↥K | 0 ≤ inner ℝ (G y.val) (z.val - y.val)}) := by
     ext z; simp only [mem_viSolSet_iff, isVariationalInequalitySol_iff, Set.mem_image,
       Set.mem_iInter, Set.mem_ofPred_eq, Subtype.exists]
-    exact ⟨fun ⟨hz, h⟩ ↦ ⟨z, hz, fun w ↦ h w.1 w.2, rfl⟩,
+    exact ⟨fun ⟨hz, h⟩ ↦ ⟨z, hz, fun w ↦ h w.val w.property, rfl⟩,
       fun ⟨_, hw, h, hwy⟩ ↦ hwy ▸ ⟨hw, fun w hw' ↦ h ⟨w, hw'⟩⟩⟩
   rw [heq]
   exact hclosed.isClosedEmbedding_subtypeVal.isClosedMap _ <| isClosed_iInter fun _ ↦
     isClosed_le continuous_const ((continuousOn_iff_continuous_domRestrict.mp hG).inner
-      (continuous_const.sub continuous_subtype_val))
+      (continuous_const.sub continuous_subtypeVal))
 
 /-- If `K` is compact and `G` is continuous on `K`, then `viSolSet K G` is compact. -/
 theorem isCompact_viSolSet (hcomp : IsCompact K) (hG : ContinuousOn G K) :

@@ -18,9 +18,11 @@ import TauCeti.Analysis.Normed.Operator.Compact.Interpolation
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Ball.Basic
 import TauCeti.Analysis.Sobolev.LipschitzDomain.RellichKondrachov
 import TauCeti.Analysis.Sobolev.LipschitzDomain.SobolevEmbedding
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Data.ENNReal.InterpolatedExponent
-import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreservingEquiv
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.MeasureTheory.Function.Lp.Const
+import TauCeti.MeasureTheory.Function.Lp.Exponent
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
@@ -75,6 +77,12 @@ under standard Lean axioms:
 * `TauCeti.BV.exists_setIntegral_sub_setAverage_le_of_isLipschitzDomain`
 * `TauCeti.BV.totalVariationOn_eq_zero_iff_ae_eq_const_of_isLipschitzDomain`
 * `TauCeti.BV.exists_sobolev_and_compact_embedding_unitBall_three`
+
+## References
+
+* Bogdan Toader, Jerome Boulanger, Yury Korolev, Martin O. Lenz, James Manton, et al., *Image
+  reconstruction in light-sheet microscopy: spatially varying deconvolution and mixed noise*,
+  arXiv:2108.03642 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -141,7 +149,7 @@ theorem exists_w1p_one_strict_approximation (u : BV μ Ω) :
     ((hf (m n)).continuousOn.aestronglyMeasurable Ω.isOpen.measurableSet).sub
       u.integrableOn.aestronglyMeasurable
   have hsub_mem (n : ℕ) : MemLp (fun x ↦ f (m n) x - u x) 1 (μ.restrict (Ω : Set F)) := by
-    rw [memLp_iff, eLpNorm_one_eq_lintegral_eNorm (hsub_meas n)]
+    rw [memLp_iff_eLpNorm_of_ne_zero one_ne_zero, eLpNorm_one_eq_lintegral_eNorm (hsub_meas n)]
     exact hmA n
   have hv_mem (n : ℕ) : MemLp (f (m n)) 1 (μ.restrict (Ω : Set F)) := by
     have hu_mem : MemLp (u : F → ℝ) 1 (μ.restrict (Ω : Set F)) :=
@@ -149,15 +157,14 @@ theorem exists_w1p_one_strict_approximation (u : BV μ Ω) :
     have hae : f (m n) =ᵐ[μ.restrict (Ω : Set F)]
         (fun x ↦ f (m n) x - u x) + (u : F → ℝ) :=
       Filter.Eventually.of_forall fun x ↦ (sub_add_cancel (f (m n) x) (u x)).symm
-    rw [memLp_iff, eLpNorm_congr_ae hae]
-    exact (hsub_mem n).add hu_mem
+    exact ((hsub_mem n).add hu_mem).ae_eq hae.symm
   have hg_enorm (n : ℕ) : eLpNorm (∇ (f (m n))) 1 (μ.restrict (Ω : Set F)) = B (m n) := by
     rw [eLpNorm_one_eq_lintegral_eNorm
       (TauCeti.measurable_gradient (f (m n))).aestronglyMeasurable]
     refine lintegral_congr fun x ↦ ?_
     simp [eNorm_eq_nnNorm, nnNorm, TauCeti.norm_gradient_eq_norm_fderiv]
   have hg_mem (n : ℕ) : MemLp (∇ (f (m n))) 1 (μ.restrict (Ω : Set F)) := by
-    rw [memLp_iff, hg_enorm n]
+    rw [memLp_iff_eLpNorm_of_ne_zero one_ne_zero, hg_enorm n]
     exact hmB n
   choose w hw_val hw_grad using fun n : ℕ ↦
     W1p.exists_value_gradient_ae_eq_of_contDiffOn ((hf (m n)).of_le (by simp))
@@ -262,7 +269,8 @@ theorem exists_lpEmbeddingL_of_eLpNorm_le {r : ℝ≥0∞} [Fact (1 ≤ r)]
       ∀ u : BV μ Ω, (S u : F → ℝ) =ᵐ[μ.restrict (Ω : Set F)] (u : F → ℝ) := by
   obtain ⟨C, hC⟩ := hbound
   have hm (u : BV μ Ω) : MemLp (u : F → ℝ) r (μ.restrict (Ω : Set F)) :=
-    (hC u).trans_lt (by finiteness)
+    (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le Fact.out)).mpr
+      ((hC u).trans_lt (by finiteness))
   let L : BV μ Ω →ₗ[ℝ] Lp ℝ r (μ.restrict (Ω : Set F)) :=
     { toFun u := (hm u).toLp (u : F → ℝ)
       map_add' u v := by
@@ -299,7 +307,8 @@ private lemma memBV_comp_linearIsometryEquiv (e : F ≃ₗᵢ[ℝ] G) {Ω : Open
   have hmaps₂ : MapsTo e.symm (Ω' : Set G) (Ω : Set F) := fun y hy ↦ by
     rw [hΩ, mem_preimage, e.apply_symm_apply]
     exact hy
-  rw [memBV_iff, LinearIsometryEquiv.totalVariationOn_comp e e.measurePreserving hmaps₁ hmaps₂]
+  rw [memBV_iff, LinearIsometryEquiv.totalVariationOn_comp e e.measurePreserving
+    e.symm.continuous.measurable hmaps₁ hmaps₂]
   exact ⟨hint, v.totalVariationOn_lt_top⟩
 
 private lemma norm_ofFunction_comp_linearIsometryEquiv (e : F ≃ₗᵢ[ℝ] G) {Ω : Opens F}
@@ -313,7 +322,8 @@ private lemma norm_ofFunction_comp_linearIsometryEquiv (e : F ≃ₗᵢ[ℝ] G) 
     rw [hΩ, mem_preimage, e.apply_symm_apply]
     exact hy
   rw [BV.norm_def, BV.norm_def, BV.totalVariationOn_ofFunction,
-    LinearIsometryEquiv.totalVariationOn_comp e e.measurePreserving hmaps₁ hmaps₂]
+    LinearIsometryEquiv.totalVariationOn_comp e e.measurePreserving
+      e.symm.continuous.measurable hmaps₁ hmaps₂]
   congr 1
   rw [Lp.norm_def, Lp.norm_def,
     eLpNorm_congr_ae (BV.coeFn_ofFunction _ (memBV_comp_linearIsometryEquiv e hΩ v)),
@@ -396,7 +406,8 @@ theorem totalVariationOn_compLinearIsometryEquiv (e : F ≃ₗᵢ[ℝ] G) {Ω : 
     rw [hΩ, mem_preimage, e.apply_symm_apply]
     exact hy
   rw [totalVariationOn_congr_ae (coeFn_compLinearIsometryEquiv e hΩ v),
-    LinearIsometryEquiv.totalVariationOn_comp e e.measurePreserving hmaps₁ hmaps₂]
+    LinearIsometryEquiv.totalVariationOn_comp e e.measurePreserving
+      e.symm.continuous.measurable hmaps₁ hmaps₂]
 
 private lemma coeFn_compLinearIsometryEquiv_symm_comp (e : F ≃ₗᵢ[ℝ] G) {Ω : Opens F}
     {Ω' : Opens G} (hΩ : (Ω : Set F) = e ⁻¹' (Ω' : Set G)) (u : BV volume Ω) :
@@ -536,8 +547,10 @@ theorem memLp_of_isLipschitzDomainWith {Ω : Opens (WithLp 2 (ℝ × E))} {L : �
     (hb : IsBounded (Ω : Set (WithLp 2 (ℝ × E)))) {q : ℝ≥0∞} (hq : q ≤ pstar)
     (u : BV volume Ω) :
     MemLp (u : WithLp 2 (ℝ × E) → ℝ) q (volume.restrict (Ω : Set (WithLp 2 (ℝ × E)))) := by
+  have : IsFiniteMeasure (volume.restrict (Ω : Set (WithLp 2 (ℝ × E)))) :=
+    isFiniteMeasure_restrict.2 hb.measure_lt_top.ne
   obtain ⟨C, hC⟩ := exists_eLpNorm_le_of_isLipschitzDomainWith hpstar hexp hΩ hb hq
-  exact (hC u).trans_lt (by finiteness)
+  exact memLp_iff_eLpNorm_of_isFiniteMeasure.mpr ((hC u).trans_lt (by finiteness))
 
 /-- **The `BV` Sobolev embedding on bounded Lipschitz domains in `ℝ × E`.** If `Ω ⊆ ℝ × E` is
 a bounded `L`-Lipschitz domain of dimension `n` and `1 / p⋆ + 1 / n = 1` with `p⋆ < ∞`, then
@@ -611,8 +624,11 @@ theorem exists_eLpNorm_le_of_isLipschitzDomain (E : Type*)
       eLpNorm (u : F → ℝ) q (volume.restrict (Ω : Set F)) ≤ C * ‖u‖ₑ := by
   let _ : Fact (1 ≤ pstar) := ⟨one_le_of_inv_add_eq_inv (p := 1) (by simpa using hexp)⟩
   obtain ⟨S, hS⟩ := exists_sobolevEmbeddingL_of_isLipschitzDomain E hpstar hexp hΩ hb
-  exact TauCeti.exists_eLpNorm_le_mul_enorm_of_ae_eq
-    (by rw [Measure.restrict_apply_univ]; exact hb.measure_lt_top.ne) hq S hS
+  exact MeasureTheory.exists_eLpNorm_le_mul_enorm_of_eLpNorm_le
+    (by rw [Measure.restrict_apply_univ]; exact hb.measure_lt_top.ne) hq (K := ‖S‖₊) fun u ↦ by
+    rw [← eLpNorm_congr_ae (hS u), ← Lp.eNorm_def, eNorm_eq_nnNorm, eNorm_eq_nnNorm,
+      ← ENNReal.coe_mul]
+    exact ENNReal.coe_le_coe.mpr (S.le_opNNNorm u)
 
 /-- **Sobolev integrability for `BV` on general bounded Lipschitz domains.** -/
 theorem memLp_of_isLipschitzDomain (E : Type*)
@@ -622,8 +638,10 @@ theorem memLp_of_isLipschitzDomain (E : Type*)
     (hΩ : (Ω : Set F).IsLipschitzDomain E) (hb : IsBounded (Ω : Set F))
     {q : ℝ≥0∞} (hq : q ≤ pstar) (u : BV volume Ω) :
     MemLp (u : F → ℝ) q (volume.restrict (Ω : Set F)) := by
+  have : IsFiniteMeasure (volume.restrict (Ω : Set F)) :=
+    isFiniteMeasure_restrict.2 hb.measure_lt_top.ne
   obtain ⟨C, hC⟩ := exists_eLpNorm_le_of_isLipschitzDomain E hpstar hexp hΩ hb hq
-  exact (hC u).trans_lt (by finiteness)
+  exact memLp_iff_eLpNorm_of_isFiniteMeasure.mpr ((hC u).trans_lt (by finiteness))
 
 end SobolevEmbeddingGeneral
 
@@ -647,8 +665,8 @@ theorem isCompactOperator_toL1CLM_of_isLipschitzDomainWith {Ω : Opens (WithLp 2
     Metric.totallyBounded_iff]
   intro ε hε
   have hK : TotallyBounded
-      ((W1p.valueL (mu := volume) (Omega := Ω) (p := 1)) '' Metric.closedBall 0 2) :=
-    (W1p.isCompactOperator_valueL_of_isLipschitzDomainWith (p := 1) hΩ hb
+      ((W1p.value (mu := volume) (Omega := Ω) (p := 1)) '' Metric.closedBall 0 2) :=
+    (W1p.isCompactOperator_value_of_isLipschitzDomain (p := 1) hΩ.isLipschitzDomain hb
       |>.totallyBounded_image_closedBall 2)
   obtain ⟨t, ht_fin, ht_cov⟩ := Metric.totallyBounded_iff.mp hK (ε / 2) (half_pos hε)
   refine ⟨t, ht_fin, ?_⟩
@@ -662,8 +680,8 @@ theorem isCompactOperator_toL1CLM_of_isLipschitzDomainWith {Ω : Opens (WithLp 2
       (by linarith [Nat.cast_nonneg (α := ℝ) n]) (by positivity)
     linarith [hw_norm n]
   have hwn_mem : W1p.value (w n) ∈
-      (W1p.valueL (mu := volume) (Omega := Ω) (p := 1)) '' Metric.closedBall 0 2 :=
-    ⟨w n, hwn_ball, W1p.valueL_apply (w n)⟩
+      (W1p.value (mu := volume) (Omega := Ω) (p := 1)) '' Metric.closedBall 0 2 :=
+    ⟨w n, hwn_ball, rfl⟩
   obtain ⟨y, hyt, hy_dist⟩ := mem_iUnion₂.mp (ht_cov hwn_mem)
   refine mem_iUnion₂.mpr ⟨y, hyt, ?_⟩
   rw [mem_ball, BV.toL1CLM_apply]
@@ -822,10 +840,10 @@ theorem exists_setIntegral_sub_setAverage_le_of_isLipschitzDomainWith
     ∃ C : ℝ, 0 ≤ C ∧ ∀ u : BV volume Ω,
       ∫ x in (Ω : Set (WithLp 2 (ℝ × E))), ‖u x - ⨍ y in S, u y‖ ≤
         C * (totalVariationOn volume Ω u).toReal := by
-  obtain ⟨C, hC0, hC⟩ :=
-    W1p.exists_eLpNorm_value_sub_setAverage_le_of_isLipschitzDomainWith (p := 1)
-      hΩ hb hconn hS hS0
-  refine ⟨C, hC0, fun u ↦ ?_⟩
+  obtain ⟨C, hC⟩ :=
+    W1p.exists_eLpNorm_value_sub_setAverage_le_of_isLipschitzDomain (p := 1)
+      hΩ.isLipschitzDomain hb hconn hS hS0
+  refine ⟨(C : ℝ), C.coe_nonneg, fun u ↦ ?_⟩
   have hfin : volume (Ω : Set (WithLp 2 (ℝ × E))) ≠ ∞ := hb.measure_lt_top.ne
   have : IsFiniteMeasure (volume.restrict (Ω : Set (WithLp 2 (ℝ × E)))) :=
     isFiniteMeasure_restrict.2 hfin
@@ -860,10 +878,10 @@ theorem exists_setIntegral_sub_setAverage_le_of_isLipschitzDomainWith
   have hstep (n : ℕ) :
       ‖W1p.value (w n) -
         Lp.const 1 (volume.restrict (Ω : Set (WithLp 2 (ℝ × E)))) (avgL (W1p.value (w n)))‖ ≤
-        C * ‖W1p.gradient (w n)‖ := by
+        (C : ℝ) * ‖W1p.gradient (w n)‖ := by
     rw [hnorm_eq]
     have h1 := hC (w n)
-    have hfin_rhs : ENNReal.ofReal C * ‖W1p.gradient (w n)‖ₑ ≠ ∞ := by finiteness
+    have hfin_rhs : (C : ℝ≥0∞) * ‖W1p.gradient (w n)‖ₑ ≠ ∞ := by finiteness
     have hto := ENNReal.toReal_mono hfin_rhs h1
     have hmeas : AEStronglyMeasurable
         (fun x ↦ W1p.value (w n) x - ⨍ y in S, W1p.value (w n) y)
@@ -872,7 +890,7 @@ theorem exists_setIntegral_sub_setAverage_le_of_isLipschitzDomainWith
         aestronglyMeasurable_const
     rw [eLpNorm_one_eq_lintegral_eNorm hmeas,
       ← integral_norm_eq_lintegral_eNorm hmeas,
-      ENNReal.toReal_mul, ENNReal.toReal_ofReal hC0, toReal_eNorm] at hto
+      ENNReal.toReal_mul, ENNReal.coe_toReal, toReal_eNorm] at hto
     exact hto
   have hlim_le := le_of_tendsto_of_tendsto hlhs_lim
     (tendsto_const_nhds.mul hw_grad) (Filter.Eventually.of_forall hstep)

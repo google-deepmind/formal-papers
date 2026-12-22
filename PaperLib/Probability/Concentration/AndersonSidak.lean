@@ -64,6 +64,11 @@ This module establishes foundational geometric and Gaussian concentration inequa
   multivariate, and countable Gaussian processes.
 - `ProbabilityTheory.sidak_multivariateGaussian`: Šidák's rectangular correlation inequality for
   centered multivariate Gaussians.
+
+## References
+
+* Marco Carfagnini, *A note on small probabilities for spherical random fields at a critical
+  regime*, arXiv:2508.08562 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -860,9 +865,9 @@ theorem anderson_gaussian_process_sup_le
     {X Y : T → Ω → ℝ}
     (hX_meas : ∀ t, Measurable (X t)) (hY_meas : ∀ t, Measurable (Y t))
     (hX_gauss : ∀ F : Finset T, ∃ S : Matrix F F ℝ,
-      P.map (fun ω ↦ WithLp.toLp 2 (fun i : F ↦ X i.1 ω)) = multivariateGaussian 0 S)
+      P.map (fun ω ↦ WithLp.toLp 2 (fun i : F ↦ X i.val ω)) = multivariateGaussian 0 S)
     (hY_gauss : ∀ F : Finset T, ∃ S : Matrix F F ℝ,
-      P.map (fun ω ↦ WithLp.toLp 2 (fun i : F ↦ Y i.1 ω)) = multivariateGaussian 0 S)
+      P.map (fun ω ↦ WithLp.toLp 2 (fun i : F ↦ Y i.val ω)) = multivariateGaussian 0 S)
     (hindep : IndepFun (fun ω t ↦ X t ω) (fun ω t ↦ Y t ω) P)
     {D₀ : Set T} (hD₀ : D₀.Countable) (u : ℝ) :
     P.real {ω | ∀ s ∈ D₀, ∀ t ∈ D₀, |(X t ω + Y t ω) - (X s ω + Y s ω)| ≤ u} ≤
@@ -872,17 +877,17 @@ theorem anderson_gaussian_process_sup_le
     {ω | ∀ s ∈ F, ∀ t ∈ F, |(X t ω + Y t ω) - (X s ω + Y s ω)| ≤ u} :=
     fun _ hω s hs t ht ↦ hω s (hFD₀ hs) t (hFD₀ ht); refine (measureReal_mono hsub).trans ?_
   obtain ⟨SX, hSX⟩ := hX_gauss F; obtain ⟨SY, hSY⟩ := hY_gauss F
-  let U : Ω → EuclideanSpace ℝ F := fun ω ↦ WithLp.toLp 2 (fun i : F ↦ X i.1 ω)
-  let V : Ω → EuclideanSpace ℝ F := fun ω ↦ WithLp.toLp 2 (fun i : F ↦ Y i.1 ω)
+  let U : Ω → EuclideanSpace ℝ F := fun ω ↦ WithLp.toLp 2 (fun i : F ↦ X i.val ω)
+  let V : Ω → EuclideanSpace ℝ F := fun ω ↦ WithLp.toLp 2 (fun i : F ↦ Y i.val ω)
   have hU_meas : Measurable U :=
-    (WithLp.measurable_toLp 2 _).comp (measurable_pi_iff.mpr fun i ↦ hX_meas i.1)
+    (WithLp.measurable_toLp 2 _).comp (measurable_pi_iff.mpr fun i ↦ hX_meas i.val)
   have hV_meas : Measurable V :=
-    (WithLp.measurable_toLp 2 _).comp (measurable_pi_iff.mpr fun i ↦ hY_meas i.1)
+    (WithLp.measurable_toLp 2 _).comp (measurable_pi_iff.mpr fun i ↦ hY_meas i.val)
   have hUV_map : P.map (fun ω ↦ (U ω, V ω)) =
     (multivariateGaussian 0 SX).prod (multivariateGaussian 0 SY) := by
-    let proj : (T → ℝ) → EuclideanSpace ℝ F := fun f ↦ WithLp.toLp 2 (fun i : F ↦ f i.1)
+    let proj : (T → ℝ) → EuclideanSpace ℝ F := fun f ↦ WithLp.toLp 2 (fun i : F ↦ f i.val)
     have hproj_meas : Measurable proj :=
-    (WithLp.measurable_toLp 2 _).comp (measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1)
+    (WithLp.measurable_toLp 2 _).comp (measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val)
     rw [← hSX, ← hSY]; exact ((hindep.comp hproj_meas hproj_meas).hasLaw_prod
     ⟨hU_meas.aemeasurable, rfl⟩ ⟨hV_meas.aemeasurable, rfl⟩).map_eq
   let K : Set (EuclideanSpace ℝ F) := {z | ∀ i j : F, |z j - z i| ≤ u}

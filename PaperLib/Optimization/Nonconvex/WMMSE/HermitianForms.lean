@@ -91,6 +91,12 @@ sequences:
   `PaperLib.Optimization.threeBlockBCD_step_diff_tendsto_zero`,
   `PaperLib.Optimization.threeBlockBCD_exists_step_diff_lt`,
   `PaperLib.Optimization.exists_nontrivial_threeBlockBCDSeq`.
+
+## References
+
+* Bojiang Li, Wen Chen, Zhendong Li, Qingqing Wu, Nan Cheng, et al., *Robust Weighted Sum-Rate
+  Maximization for Transmissive RIS Transmitter Enabled RSMA Networks*, arXiv:2307.12307 (2023)
+  (source licensed under CC0 1.0).
 -/
 
 public section

@@ -107,8 +107,8 @@ theorem sqrt_sum_coord_sq_le_two_concave (x : TsirelsonSpace 𝕜) (S : Finset �
   classical
   let e : Fin S.card ≃ S := (Fintype.equivFinOfCardEq (Fintype.card_coe S)).symm
   let y : Fin S.card → TsirelsonSpace 𝕜 :=
-    fun i ↦ x (e i).1 • TsirelsonConvexified.basisVec 𝕜 1 (e i).1
-  have hy_norm (i : Fin S.card) : ‖y i‖ = ‖x (e i).1‖ := by
+    fun i ↦ x (e i).val • TsirelsonConvexified.basisVec 𝕜 1 (e i).val
+  have hy_norm (i : Fin S.card) : ‖y i‖ = ‖x (e i).val‖ := by
     simp [y, norm_smul, TsirelsonConvexified.norm_basisVec]
   have hsq_eq : ∑ j ∈ S, ‖x j‖ ^ 2 = ∑ i : Fin S.card, ‖y i‖ ^ 2 := by
     rw [← Finset.sum_coe_sort S (fun j ↦ ‖x j‖ ^ 2), ← Equiv.sum_comp e]
@@ -120,13 +120,13 @@ theorem sqrt_sum_coord_sq_le_two_concave (x : TsirelsonSpace 𝕜) (S : Finset �
         rw [Finset.sum_eq_single i₀]
         · simp [y, i₀, TsirelsonConvexified.smul_apply, TsirelsonConvexified.basisVec_apply]
         · intro i _ hi
-          have hne : (e i).1 ≠ k :=
+          have hne : (e i).val ≠ k :=
             fun h ↦ hi (e.injective (Subtype.ext (by simpa [i₀] using h)))
           simp [y, TsirelsonConvexified.smul_apply, TsirelsonConvexified.basisVec_apply, hne.symm]
         · intro h; exact absurd (Finset.mem_univ _) h
       rw [hsum, Real.sqrt_sq (norm_nonneg _)]
     · have hsum : ∑ i : Fin S.card, ‖y i k‖ ^ 2 = 0 := Finset.sum_eq_zero fun i _ ↦ by
-        have hne : k ≠ (e i).1 := fun h ↦ hk (h ▸ (e i).2)
+        have hne : k ≠ (e i).val := fun h ↦ hk (h ▸ (e i).property)
         simp [y, TsirelsonConvexified.smul_apply, TsirelsonConvexified.basisVec_apply, hne]
       rw [hsum, Real.sqrt_zero]; exact norm_nonneg _
   rw [hsq_eq]
@@ -214,7 +214,7 @@ theorem norm_coord_le_one (u : UnconditionalSchauderBasis ℕ 𝕜 (TsirelsonSpa
 theorem norm_signed_sum_le_one {X : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X]
     [CompleteSpace X] (u : UnconditionalSchauderBasis ℕ 𝕜 X) (A : Finset ℕ) (a : ℕ → 𝕜)
     (ε : A → Bool) :
-    ‖∑ i : A, (boolSgn (ε i) : 𝕜) • a i.1 • u i.1‖ ≤
+    ‖∑ i : A, (boolSgn (ε i) : 𝕜) • a i.val • u i.val‖ ≤
       2 * (u.nnNormProjBound : ℝ) * ‖∑ n ∈ A, a n • u n‖ := by
   classical
   set x : X := ∑ n ∈ A, a n • u n
@@ -230,7 +230,7 @@ theorem norm_signed_sum_le_one {X : Type*} [NormedAddCommGroup X] [NormedSpace �
       exact Finset.sum_eq_zero fun j hj ↦ by
         have hjn : n ≠ j := fun h ↦ hn (h ▸ hj)
         simp [u.ortho, hjn]
-  have hsum_eq : ∑ i : A, (boolSgn (ε i) : 𝕜) • a i.1 • u i.1 =
+  have hsum_eq : ∑ i : A, (boolSgn (ε i) : 𝕜) • a i.val • u i.val =
       u.proj Ap x - u.proj Am x := by
     have hAp : u.proj Ap x = ∑ n ∈ Ap, a n • u n := by
       rw [GeneralSchauderBasis.proj_apply]
@@ -239,9 +239,9 @@ theorem norm_signed_sum_le_one {X : Type*} [NormedAddCommGroup X] [NormedSpace �
       rw [GeneralSchauderBasis.proj_apply]
       exact Finset.sum_congr rfl fun n hn ↦ by simp [hcoord n, (Finset.mem_filter.1 hn).1]
     rw [hAp, hAm]
-    have hsplit : ∑ i : A, (boolSgn (ε i) : 𝕜) • a i.1 • u i.1 =
-        (∑ i ∈ Finset.univ.filter (fun i : A ↦ ε i = true), a i.1 • u i.1) -
-        (∑ i ∈ Finset.univ.filter (fun i : A ↦ ε i = false), a i.1 • u i.1) := by
+    have hsplit : ∑ i : A, (boolSgn (ε i) : 𝕜) • a i.val • u i.val =
+        (∑ i ∈ Finset.univ.filter (fun i : A ↦ ε i = true), a i.val • u i.val) -
+        (∑ i ∈ Finset.univ.filter (fun i : A ↦ ε i = false), a i.val • u i.val) := by
       have hbt : boolSgn true = 1 := rfl
       have hbf : boolSgn false = -1 := rfl
       rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun i : A ↦ ε i = true),
@@ -253,15 +253,15 @@ theorem norm_signed_sum_le_one {X : Type*} [NormedAddCommGroup X] [NormedSpace �
         · ext i; simp
         · simp [(Finset.mem_filter.1 hi).2, hbf]
     rw [hsplit]; congr 1
-    · refine Finset.sum_bij (fun i _ ↦ i.1)
-        (fun i hi ↦ Finset.mem_filter.2 ⟨i.2, ⟨i.2, (Finset.mem_filter.1 hi).2⟩⟩)
+    · refine Finset.sum_bij (fun i _ ↦ i.val)
+        (fun i hi ↦ Finset.mem_filter.2 ⟨i.property, ⟨i.property, (Finset.mem_filter.1 hi).2⟩⟩)
         (fun _ _ _ _ h ↦ Subtype.ext h)
         (fun n hn ↦ by
           obtain ⟨hnA, _, hε⟩ := Finset.mem_filter.1 hn
           exact ⟨⟨n, hnA⟩, Finset.mem_filter.2 ⟨Finset.mem_univ _, hε⟩, rfl⟩)
         (fun _ _ ↦ rfl)
-    · refine Finset.sum_bij (fun i _ ↦ i.1)
-        (fun i hi ↦ Finset.mem_filter.2 ⟨i.2, ⟨i.2, (Finset.mem_filter.1 hi).2⟩⟩)
+    · refine Finset.sum_bij (fun i _ ↦ i.val)
+        (fun i hi ↦ Finset.mem_filter.2 ⟨i.property, ⟨i.property, (Finset.mem_filter.1 hi).2⟩⟩)
         (fun _ _ _ _ h ↦ Subtype.ext h)
         (fun n hn ↦ by
           obtain ⟨hnA, _, hε⟩ := Finset.mem_filter.1 hn
@@ -390,16 +390,16 @@ theorem norm_uncond_multiplier_le {X : Type*} [NormedAddCommGroup X] [NormedSpac
 theorem sqrt_sum_norm_sq_le_radAvg_one {m : ℕ} (y : Fin m → TsirelsonSpace 𝕜) :
     Real.sqrt (∑ r : Fin m, ‖y r‖ ^ 2) ≤
       2162 * radAvg (Finset.univ : Finset (Fin m))
-        (fun ε ↦ ‖∑ r : (Finset.univ : Finset (Fin m)), (boolSgn (ε r) : 𝕜) • y r.1‖) := by
+        (fun ε ↦ ‖∑ r : (Finset.univ : Finset (Fin m)), (boolSgn (ε r) : 𝕜) • y r.val‖) := by
   classical
   let A : Finset (Fin m) := Finset.univ
   have hcard : (0 : ℝ) < (Fintype.card (A → Bool) : ℝ) := by
     exact_mod_cast Fintype.card_pos (α := A → Bool)
-  let Z (ε : A → Bool) : TsirelsonSpace 𝕜 := ∑ r : A, (boolSgn (ε r) : 𝕜) • y r.1
+  let Z (ε : A → Bool) : TsirelsonSpace 𝕜 := ∑ r : A, (boolSgn (ε r) : 𝕜) • y r.val
   have hpt (j : ℕ) :
       Real.sqrt (∑ r : Fin m, ‖y r j‖ ^ 2) ≤ 2 * radAvg A (fun ε ↦ ‖Z ε j‖) := by
-    have h := (radAvg_norm_khintchine_bounds A (fun r : A ↦ y r.1 j)).2
-    have hsum_eq : ∑ r : A, ‖y r.1 j‖ ^ 2 = ∑ r : Fin m, ‖y r j‖ ^ 2 :=
+    have h := (radAvg_norm_khintchine_bounds A (fun r : A ↦ y r.val j)).2
+    have hsum_eq : ∑ r : A, ‖y r.val j‖ ^ 2 = ∑ r : Fin m, ‖y r j‖ ^ 2 :=
       Finset.sum_coe_sort Finset.univ (fun r : Fin m ↦ ‖y r j‖ ^ 2)
     rw [hsum_eq] at h
     refine h.trans_eq ?_
@@ -450,7 +450,7 @@ theorem sqrt_sum_norm_partition_le_one
     (u : UnconditionalSchauderBasis ℕ 𝕜 (TsirelsonSpace 𝕜))
     {m : ℕ} (A : Finset ℕ) (a : ℕ → 𝕜) (ω : A → Fin m) :
     let y : Fin m → TsirelsonSpace 𝕜 :=
-      fun r ↦ ∑ i ∈ Finset.univ.filter (fun i : A ↦ ω i = r), a i.1 • u i.1
+      fun r ↦ ∑ i ∈ Finset.univ.filter (fun i : A ↦ ω i = r), a i.val • u i.val
     Real.sqrt (∑ r : Fin m, ‖y r‖ ^ 2) ≤
       4324 * (u.nnNormProjBound : ℝ) * ‖∑ n ∈ A, a n • u n‖ := by
   classical
@@ -459,15 +459,15 @@ theorem sqrt_sum_norm_partition_le_one
   have hcard : (0 : ℝ) < (Fintype.card (U → Bool) : ℝ) := by
     exact_mod_cast Fintype.card_pos (α := U → Bool)
   have hrad_le (ε : U → Bool) :
-      ‖∑ r : U, (boolSgn (ε r) : 𝕜) • y r.1‖ ≤
+      ‖∑ r : U, (boolSgn (ε r) : 𝕜) • y r.val‖ ≤
         2 * (u.nnNormProjBound : ℝ) * ‖∑ n ∈ A, a n • u n‖ := by
     let ε' : A → Bool := fun i ↦ ε ⟨ω i, Finset.mem_univ _⟩
-    have hEq : ∑ r : U, (boolSgn (ε r) : 𝕜) • y r.1 =
-        ∑ i : A, (boolSgn (ε' i) : 𝕜) • a i.1 • u i.1 := by
+    have hEq : ∑ r : U, (boolSgn (ε r) : 𝕜) • y r.val =
+        ∑ i : A, (boolSgn (ε' i) : 𝕜) • a i.val • u i.val := by
       simp only [y, Finset.smul_sum]
       rw [Finset.sum_coe_sort U (fun r : Fin m ↦
         ∑ i ∈ Finset.univ.filter (fun i : A ↦ ω i = r),
-          (boolSgn (ε ⟨r, Finset.mem_univ r⟩) : 𝕜) • a i.1 • u i.1)]
+          (boolSgn (ε ⟨r, Finset.mem_univ r⟩) : 𝕜) • a i.val • u i.val)]
       symm
       rw [← Finset.sum_fiberwise_of_maps_to (g := ω) (t := U)
         (fun _ _ ↦ Finset.mem_univ _)]
@@ -475,10 +475,10 @@ theorem sqrt_sum_norm_partition_le_one
       simp [ε', (Finset.mem_filter.1 hi).2]
     rw [hEq]; exact norm_signed_sum_le_one u A a ε'
   have havg : radAvg U
-      (fun ε ↦ ‖∑ r : U, (boolSgn (ε r) : 𝕜) • y r.1‖) ≤
+      (fun ε ↦ ‖∑ r : U, (boolSgn (ε r) : 𝕜) • y r.val‖) ≤
         2 * (u.nnNormProjBound : ℝ) * ‖∑ n ∈ A, a n • u n‖ := by
     rw [radAvg_def, div_le_iff₀ hcard]
-    calc ∑ ε : U → Bool, ‖∑ r : U, (boolSgn (ε r) : 𝕜) • y r.1‖
+    calc ∑ ε : U → Bool, ‖∑ r : U, (boolSgn (ε r) : 𝕜) • y r.val‖
         ≤ ∑ _ε : U → Bool,
             (2 * (u.nnNormProjBound : ℝ) * ‖∑ n ∈ A, a n • u n‖) :=
           Finset.sum_le_sum fun ε _ ↦ hrad_le ε
@@ -486,7 +486,7 @@ theorem sqrt_sum_norm_partition_le_one
             (Fintype.card (U → Bool) : ℝ) := by
           simp [mul_comm]
   calc Real.sqrt (∑ r : Fin m, ‖y r‖ ^ 2)
-      ≤ 2162 * radAvg U (fun ε ↦ ‖∑ r : U, (boolSgn (ε r) : 𝕜) • y r.1‖) :=
+      ≤ 2162 * radAvg U (fun ε ↦ ‖∑ r : U, (boolSgn (ε r) : 𝕜) • y r.val‖) :=
         sqrt_sum_norm_sq_le_radAvg_one y
     _ ≤ 2162 * (2 * (u.nnNormProjBound : ℝ) * ‖∑ n ∈ A, a n • u n‖) :=
         mul_le_mul_of_nonneg_left havg (by norm_num)
@@ -501,7 +501,7 @@ section TailL1Approx
 variable {𝕜 : Type*} [RCLike 𝕜]
 
 private def gridScalar (L : ℕ) (k : Fin L) : ℝ :=
-  -1 + (2 * (k.1 : ℝ) + 1) / (L : ℝ)
+  -1 + (2 * (k.val : ℝ) + 1) / (L : ℝ)
 
 private def gridBucket {L : ℕ} (hL : 1 ≤ L) (x : ℝ) : Fin L :=
   ⟨min (Nat.floor ((x + 1) * (L : ℝ) / 2)) (L - 1), by omega⟩
@@ -515,7 +515,7 @@ private lemma abs_sub_gridScalar_le {L : ℕ} (hL : 1 ≤ L) {x : ℝ} (hx : |x|
   have hu_le : u ≤ (L : ℝ) := by dsimp only [u]; nlinarith
   set k : ℕ := Nat.floor u
   by_cases hlt : k < L
-  · have hmin : (gridBucket hL x).1 = k := Nat.min_eq_left (by omega : k ≤ L - 1)
+  · have hmin : (gridBucket hL x).val = k := Nat.min_eq_left (by omega : k ≤ L - 1)
     have hfl := Nat.floor_le hu_nn
     have hlt' := Nat.lt_floor_add_one u
     rw [gridScalar, hmin, abs_le]
@@ -526,7 +526,7 @@ private lemma abs_sub_gridScalar_le {L : ℕ} (hL : 1 ≤ L) {x : ℝ} (hx : |x|
     exact ⟨by rw [← neg_div, div_le_div_iff_of_pos_right hLpos]; linarith,
       by rw [div_le_div_iff_of_pos_right hLpos]; linarith⟩
   · have hkL : L ≤ k := by omega
-    have hmin : (gridBucket hL x).1 = L - 1 := Nat.min_eq_right (by omega : L - 1 ≤ k)
+    have hmin : (gridBucket hL x).val = L - 1 := Nat.min_eq_right (by omega : L - 1 ≤ k)
     have hu_eq : u = (L : ℝ) := le_antisymm hu_le ((Nat.cast_le.2 hkL).trans (Nat.floor_le hu_nn))
     have hx1 : x = 1 := by
       have : (x + 1) * (L : ℝ) = 2 * (L : ℝ) := by dsimp only [u] at hu_eq; linarith
@@ -609,24 +609,24 @@ theorem gridBucket_approx {M L : ℕ} (hL : 1 ≤ L) (y : Fin M → TsirelsonSpa
   let uVec (q : β) : TsirelsonSpace 𝕜 := ⟨fun n ↦ (uSeq q n : 𝕜), hu_enorm q⟩
   have hu_at (q : β) (n : ℕ) : uVec q n = (uSeq q n : 𝕜) := rfl
   let Γ := {q : β // uVec q ≠ 0}
-  let e : Γ → TsirelsonSpace 𝕜 := fun γ ↦ ((‖uVec γ.1‖ : 𝕜)⁻¹) • uVec γ.1
-  let Y : Fin M → Γ → 𝕜 := fun m γ ↦ gridVal (𝕜 := 𝕜) L (γ.1 m) * (‖uVec γ.1‖ : 𝕜)
+  let e : Γ → TsirelsonSpace 𝕜 := fun γ ↦ ((‖uVec γ.val‖ : 𝕜)⁻¹) • uVec γ.val
+  let Y : Fin M → Γ → 𝕜 := fun m γ ↦ gridVal (𝕜 := 𝕜) L (γ.val m) * (‖uVec γ.val‖ : 𝕜)
   have he_norm (γ : Γ) : ‖e γ‖ = 1 := by
-    have hpos : 0 < ‖uVec γ.1‖ := norm_pos_iff.2 γ.2
+    have hpos : 0 < ‖uVec γ.val‖ := norm_pos_iff.2 γ.property
     rw [norm_smul, norm_inv, RCLike.norm_ofReal, abs_of_pos hpos, inv_mul_cancel₀ hpos.ne']
   have he_tail (γ : Γ) (n : ℕ) (hn : n < d) : e γ n = 0 := by
     simp [e, TsirelsonConvexified.smul_apply, hu_at, uSeq, hg_tail hn]
   have hY_eq (m : Fin M) :
       ∑ γ : Γ, Y m γ • e γ = ∑ q : β, gridVal (𝕜 := 𝕜) L (q m) • uVec q := by
-    have hterm (γ : Γ) : Y m γ • e γ = gridVal (𝕜 := 𝕜) L (γ.1 m) • uVec γ.1 := by
-      have hne : (‖uVec γ.1‖ : 𝕜) ≠ 0 := by exact_mod_cast (norm_pos_iff.2 γ.2).ne'
+    have hterm (γ : Γ) : Y m γ • e γ = gridVal (𝕜 := 𝕜) L (γ.val m) • uVec γ.val := by
+      have hne : (‖uVec γ.val‖ : 𝕜) ≠ 0 := by exact_mod_cast (norm_pos_iff.2 γ.property).ne'
       dsimp only [Y, e]; rw [smul_smul, mul_assoc, mul_inv_cancel₀ hne, mul_one]
     simp_rw [hterm]
-    have hbij : ∑ γ : Γ, gridVal (𝕜 := 𝕜) L (γ.1 m) • uVec γ.1 =
+    have hbij : ∑ γ : Γ, gridVal (𝕜 := 𝕜) L (γ.val m) • uVec γ.val =
         ∑ q ∈ Finset.univ.filter (fun q : β ↦ uVec q ≠ 0),
           gridVal (𝕜 := 𝕜) L (q m) • uVec q :=
-      Finset.sum_bij (fun γ _ ↦ γ.1)
-        (fun γ _ ↦ Finset.mem_filter.2 ⟨Finset.mem_univ _, γ.2⟩)
+      Finset.sum_bij (fun γ _ ↦ γ.val)
+        (fun γ _ ↦ Finset.mem_filter.2 ⟨Finset.mem_univ _, γ.property⟩)
         (fun _ _ _ _ h ↦ Subtype.ext h)
         (fun q hq ↦ ⟨⟨q, (Finset.mem_filter.1 hq).2⟩, Finset.mem_univ _, rfl⟩)
         (fun _ _ ↦ rfl)
@@ -681,13 +681,13 @@ theorem gridBucket_approx {M L : ℕ} (hL : 1 ≤ L) (y : Fin M → TsirelsonSpa
   have hl1 (a : Γ → 𝕜) : ∑ γ : Γ, ‖a γ‖ ≤ 12 * ‖∑ γ : Γ, a γ • e γ‖ := by
     let c : β → 𝕜 := fun q ↦ if h : uVec q ≠ 0 then a ⟨q, h⟩ / (‖uVec q‖ : 𝕜) else 0
     have hsum_eq : ∑ γ : Γ, a γ • e γ = ∑ q : β, c q • uVec q := by
-      have hterm (γ : Γ) : a γ • e γ = c γ.1 • uVec γ.1 := by
-        dsimp only [e, c]; rw [dite_eq_left γ.2, smul_smul, div_eq_mul_inv]
+      have hterm (γ : Γ) : a γ • e γ = c γ.val • uVec γ.val := by
+        dsimp only [e, c]; rw [dite_eq_left γ.property, smul_smul, div_eq_mul_inv]
       simp_rw [hterm]
-      have hbij : ∑ γ : Γ, c γ.1 • uVec γ.1 =
+      have hbij : ∑ γ : Γ, c γ.val • uVec γ.val =
           ∑ q ∈ Finset.univ.filter (fun q : β ↦ uVec q ≠ 0), c q • uVec q :=
-        Finset.sum_bij (fun γ _ ↦ γ.1)
-          (fun γ _ ↦ Finset.mem_filter.2 ⟨Finset.mem_univ _, γ.2⟩)
+        Finset.sum_bij (fun γ _ ↦ γ.val)
+          (fun γ _ ↦ Finset.mem_filter.2 ⟨Finset.mem_univ _, γ.property⟩)
           (fun _ _ _ _ h ↦ Subtype.ext h)
           (fun q hq ↦ ⟨⟨q, (Finset.mem_filter.1 hq).2⟩, Finset.mem_univ _, rfl⟩)
           (fun _ _ ↦ rfl)
@@ -696,16 +696,16 @@ theorem gridBucket_approx {M L : ℕ} (hL : 1 ≤ L) (y : Fin M → TsirelsonSpa
         have h0 : uVec q = 0 := by simpa using hnot
         simp [h0]
     have hnorm_sum_eq : ∑ γ : Γ, ‖a γ‖ = ∑ q : β, ‖c q‖ * ‖uVec q‖ := by
-      have hterm (γ : Γ) : ‖a γ‖ = ‖c γ.1‖ * ‖uVec γ.1‖ := by
-        have hpos : 0 < ‖uVec γ.1‖ := norm_pos_iff.2 γ.2
+      have hterm (γ : Γ) : ‖a γ‖ = ‖c γ.val‖ * ‖uVec γ.val‖ := by
+        have hpos : 0 < ‖uVec γ.val‖ := norm_pos_iff.2 γ.property
         dsimp only [c]
-        rw [dite_eq_left γ.2, norm_div, RCLike.norm_ofReal,
+        rw [dite_eq_left γ.property, norm_div, RCLike.norm_ofReal,
           abs_of_pos hpos, div_mul_cancel₀ _ hpos.ne']
       simp_rw [hterm]
-      have hbij : ∑ γ : Γ, ‖c γ.1‖ * ‖uVec γ.1‖ =
+      have hbij : ∑ γ : Γ, ‖c γ.val‖ * ‖uVec γ.val‖ =
           ∑ q ∈ Finset.univ.filter (fun q : β ↦ uVec q ≠ 0), ‖c q‖ * ‖uVec q‖ :=
-        Finset.sum_bij (fun γ _ ↦ γ.1)
-          (fun γ _ ↦ Finset.mem_filter.2 ⟨Finset.mem_univ _, γ.2⟩)
+        Finset.sum_bij (fun γ _ ↦ γ.val)
+          (fun γ _ ↦ Finset.mem_filter.2 ⟨Finset.mem_univ _, γ.property⟩)
           (fun _ _ _ _ h ↦ Subtype.ext h)
           (fun q hq ↦ ⟨⟨q, (Finset.mem_filter.1 hq).2⟩, Finset.mem_univ _, rfl⟩)
           (fun _ _ ↦ rfl)
@@ -852,7 +852,7 @@ theorem sum_norm_Ico_le_fortyEight_mul_norm {N D : ℕ} (hN : 1 ≤ N)
     have hK0 : 1 ≤ K0 := Nat.mul_pos hN (by positivity)
     have hba' : b - a ≤ K0 := hba
     let w (i : Fin K0) (j : ℕ) : ℝ :=
-      if i.1 < b - a then Tsirelson.restrict (I (a + i.1)) (fun k ↦ ‖x k‖) j else 0
+      if i.val < b - a then Tsirelson.restrict (I (a + i.val)) (fun k ↦ ‖x k‖) j else 0
     have hw_nn (i : Fin K0) (j : ℕ) : 0 ≤ w i j := by
       dsimp only [w]; split_ifs <;> [simp only [restrict_apply]; exact le_rfl]
       split_ifs <;> [exact norm_nonneg _; exact le_rfl]
@@ -862,34 +862,34 @@ theorem sum_norm_Ico_le_fortyEight_mul_norm {N D : ℕ} (hN : 1 ≤ N)
         split_ifs with hjI
         · exfalso
           have h1 := (Finset.mem_Ico.1 hjI).1
-          have h2 : K0 ≤ N * 2 ^ (a + i.1) := Nat.mul_le_mul_left N
-            (Nat.pow_le_pow_right (by norm_num : 1 ≤ 2) (Nat.le_add_right a i.1))
+          have h2 : K0 ≤ N * 2 ^ (a + i.val) := Nat.mul_le_mul_left N
+            (Nat.pow_le_pow_right (by norm_num : 1 ≤ 2) (Nat.le_add_right a i.val))
           omega
         · rfl
       · rfl
     have h12 := sum_tENorm_le_twelve_mul_tENorm_sum (y := w) hK0 hw_nn hw_supp
     have hsum_le (j : ℕ) : ∑ i : Fin K0, w i j ≤ ‖x j‖ := by
-      by_cases hex : ∃ i : Fin K0, i.1 < b - a ∧ j ∈ I (a + i.1)
+      by_cases hex : ∃ i : Fin K0, i.val < b - a ∧ j ∈ I (a + i.val)
       · obtain ⟨i₀, hi₀, hj₀⟩ := hex
         rw [Finset.sum_eq_single i₀]
         · simp [w, hi₀, restrict_apply, hj₀]
         · intro i _ hne
           dsimp only [w]; split_ifs with hi
           · simp only [restrict_apply]
-            have hnot : j ∉ I (a + i.1) := by
+            have hnot : j ∉ I (a + i.val) := by
               intro hj1
-              have hdisj' : Disjoint (I (a + i₀.1)) (I (a + i.1)) := by
+              have hdisj' : Disjoint (I (a + i₀.val)) (I (a + i.val)) := by
                 rw [Finset.disjoint_left]; intro k hk1 hk2
                 obtain ⟨c1, d1⟩ := Finset.mem_Ico.1 hk1
                 obtain ⟨c2, d2⟩ := Finset.mem_Ico.1 hk2
                 rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hgt
                 · have := Nat.mul_le_mul_left N
                     (Nat.pow_le_pow_right (by norm_num : 1 ≤ 2)
-                      (by omega : a + i.1 + 1 ≤ a + i₀.1))
+                      (by omega : a + i.val + 1 ≤ a + i₀.val))
                   omega
                 · have := Nat.mul_le_mul_left N
                     (Nat.pow_le_pow_right (by norm_num : 1 ≤ 2)
-                      (by omega : a + i₀.1 + 1 ≤ a + i.1))
+                      (by omega : a + i₀.val + 1 ≤ a + i.val))
                   omega
               exact Finset.disjoint_left.1 hdisj' hj₀ hj1
             simp [hnot]
@@ -911,7 +911,7 @@ theorem sum_norm_Ico_le_fortyEight_mul_norm {N D : ℕ} (hN : 1 ≤ N)
         ∑ i : Fin K0, tENorm (w i) := by
       have hsub_eq : ∑ r ∈ Finset.Ico a b, ENNReal.ofReal
             (tNorm (Tsirelson.restrict (I r) (fun k ↦ ‖x k‖))) =
-          ∑ i ∈ Finset.univ.filter (fun i : Fin K0 ↦ i.1 < b - a), tENorm (w i) := by
+          ∑ i ∈ Finset.univ.filter (fun i : Fin K0 ↦ i.val < b - a), tENorm (w i) := by
         refine Finset.sum_bij (fun r hr ↦ ⟨r - a, by
             obtain ⟨hra, hrb⟩ := Finset.mem_Ico.1 hr; omega⟩)
           (fun r hr ↦ Finset.mem_filter.2 ⟨Finset.mem_univ _, by
@@ -921,7 +921,7 @@ theorem sum_norm_Ico_le_fortyEight_mul_norm {N D : ℕ} (hN : 1 ≤ N)
             have h2 := Finset.mem_Ico.1 hr₂
             have hv : r₁ - a = r₂ - a := congrArg Fin.val h
             omega)
-          (fun i hi ↦ ⟨a + i.1, Finset.mem_Ico.2 ⟨by omega, by
+          (fun i hi ↦ ⟨a + i.val, Finset.mem_Ico.2 ⟨by omega, by
               have := (Finset.mem_filter.1 hi).2; omega⟩,
             Fin.ext (by simp)⟩)
           (fun r hr ↦ by
@@ -1008,14 +1008,14 @@ theorem exists_tail_l1_approx {N M L : ℕ} (hN : 1 ≤ N) (hMN : M ≤ N) (hL :
   let Γ₁ := {j : ℕ // j ∈ Finset.Ico N D}
   let Γ := Γ₁ ⊕ Γ₂
   let e : Γ → TsirelsonSpace 𝕜 :=
-    Sum.elim (fun j ↦ TsirelsonConvexified.basisVec 𝕜 1 j.1) e₂
-  let Y : Fin M → Γ → 𝕜 := fun m ↦ Sum.elim (fun j ↦ y m j.1) (Y₂ m)
+    Sum.elim (fun j ↦ TsirelsonConvexified.basisVec 𝕜 1 j.val) e₂
+  let Y : Fin M → Γ → 𝕜 := fun m ↦ Sum.elim (fun j ↦ y m j.val) (Y₂ m)
   have he_norm (γ : Γ) : ‖e γ‖ = 1 := by
     cases γ with
-    | inl j => exact TsirelsonConvexified.norm_basisVec 𝕜 1 j.1
+    | inl j => exact TsirelsonConvexified.norm_basisVec 𝕜 1 j.val
     | inr γ₂ => exact he₂_norm γ₂
   have hPlow_eq (m : Fin M) :
-      P_low (y m) = ∑ j : Γ₁, y m j.1 • TsirelsonConvexified.basisVec 𝕜 1 j.1 := by
+      P_low (y m) = ∑ j : Γ₁, y m j.val • TsirelsonConvexified.basisVec 𝕜 1 j.val := by
     ext k
     rw [TsirelsonConvexified.unconditionalBasis_proj_apply, Tsirelson.restrict_apply,
       TsirelsonConvexified.finset_sum_apply]
@@ -1024,12 +1024,12 @@ theorem exists_tail_l1_approx {N M L : ℕ} (hN : 1 ≤ N) (hMN : M ≤ N) (hL :
       rw [Finset.sum_eq_single (⟨k, hk⟩ : Γ₁)]
       · simp [TsirelsonConvexified.smul_apply, TsirelsonConvexified.basisVec_apply]
       · intro j _ hj
-        have hne : k ≠ j.1 := fun h ↦ hj (Subtype.ext h.symm)
+        have hne : k ≠ j.val := fun h ↦ hj (Subtype.ext h.symm)
         simp [TsirelsonConvexified.smul_apply, TsirelsonConvexified.basisVec_apply, hne]
       · intro h; exact absurd (Finset.mem_univ _) h
     · simp only [hk, ↓reduceIte]
       symm; refine Finset.sum_eq_zero fun j _ ↦ ?_
-      have hne : k ≠ j.1 := fun h ↦ hk (h ▸ j.2)
+      have hne : k ≠ j.val := fun h ↦ hk (h ▸ j.property)
       simp [TsirelsonConvexified.smul_apply, TsirelsonConvexified.basisVec_apply, hne]
   have herr (m : Fin M) :
       ‖y m - ∑ γ : Γ, Y m γ • e γ‖ ≤
@@ -1045,7 +1045,7 @@ theorem exists_tail_l1_approx {N M L : ℕ} (hN : 1 ≤ N) (hMN : M ≤ N) (hL :
       ∑ γ : Γ, ‖a γ‖ ≤ 60 * ‖∑ γ : Γ, a γ • e γ‖ := by
     set z : TsirelsonSpace 𝕜 := ∑ γ : Γ, a γ • e γ
     set z₁ : TsirelsonSpace 𝕜 :=
-      ∑ j : Γ₁, a (Sum.inl j) • TsirelsonConvexified.basisVec 𝕜 1 j.1
+      ∑ j : Γ₁, a (Sum.inl j) • TsirelsonConvexified.basisVec 𝕜 1 j.val
     set z₂ : TsirelsonSpace 𝕜 := ∑ γ₂ : Γ₂, a (Sum.inr γ₂) • e₂ γ₂
     have hz_eq : z = z₁ + z₂ := by
       dsimp only [z, z₁, z₂, e]; rw [Fintype.sum_sum_type]; simp
@@ -1056,11 +1056,11 @@ theorem exists_tail_l1_approx {N M L : ℕ} (hN : 1 ≤ N) (hMN : M ≤ N) (hL :
       · rw [dite_eq_left hk, Finset.sum_eq_single (⟨k, hk⟩ : Γ₁)]
         · simp [TsirelsonConvexified.smul_apply, TsirelsonConvexified.basisVec_apply]
         · intro j _ hj
-          have hne : k ≠ j.1 := fun h ↦ hj (Subtype.ext h.symm)
+          have hne : k ≠ j.val := fun h ↦ hj (Subtype.ext h.symm)
           simp [TsirelsonConvexified.smul_apply, TsirelsonConvexified.basisVec_apply, hne]
         · intro h; exact absurd (Finset.mem_univ _) h
       · rw [dite_eq_right hk]; refine Finset.sum_eq_zero fun j _ ↦ ?_
-        have hne : k ≠ j.1 := fun h ↦ hk (h ▸ j.2)
+        have hne : k ≠ j.val := fun h ↦ hk (h ▸ j.property)
         simp [TsirelsonConvexified.smul_apply, TsirelsonConvexified.basisVec_apply, hne]
     have hz₂_tail (k : ℕ) (hk : k < D) : z₂ k = 0 := by
       dsimp only [z₂]; rw [TsirelsonConvexified.finset_sum_apply]
@@ -1083,7 +1083,7 @@ theorem exists_tail_l1_approx {N M L : ℕ} (hN : 1 ≤ N) (hMN : M ≤ N) (hL :
       have hEq : ∑ j : Γ₁, ‖a (Sum.inl j)‖ = ∑ k ∈ Finset.Ico N D, ‖z₁ k‖ := by
         rw [← Finset.sum_coe_sort (Finset.Ico N D) (fun k ↦ ‖z₁ k‖)]
         exact Finset.sum_congr rfl fun j _ ↦ by
-          rw [hz₁_coord j.1, dite_eq_left j.2]
+          rw [hz₁_coord j.val, dite_eq_left j.property]
       rw [hEq]
       exact (sum_norm_Ico_le_fortyEight_mul_norm hN hD_le z₁).trans
         (mul_le_mul_of_nonneg_left hz₁_le (by norm_num))
@@ -1126,7 +1126,7 @@ theorem not_complemented_l2_tsirelson {C : ℝ} (hC : 1 ≤ C) :
   refine ⟨m, by omega, fun J Q hQJ hJ hQ ↦ ?_⟩
   -- Step 1: Restrict `J` to the kernel of the first `d` coordinates (`finrank ≥ M`).
   let Tlow : EuclideanSpace 𝕜 (Fin m) →ₗ[𝕜] (Fin d → 𝕜) :=
-    { toFun := fun c i ↦ J c i.1
+    { toFun := fun c i ↦ J c i.val
       map_add' := fun c₁ c₂ ↦ by ext i; simp [TsirelsonConvexified.add_apply]
       map_smul' := fun r c ↦ by ext i; simp [TsirelsonConvexified.smul_apply] }
   let Ksub : Submodule 𝕜 (EuclideanSpace 𝕜 (Fin m)) := LinearMap.ker Tlow
@@ -1143,7 +1143,7 @@ theorem not_complemented_l2_tsirelson {C : ℝ} (hC : 1 ≤ C) :
   -- Pick an orthonormal family `b : Fin M → Ksub` via `stdOrthonormalBasis`.
   let ob := stdOrthonormalBasis 𝕜 Ksub
   let emb : Fin M ↪ Fin (Module.finrank 𝕜 Ksub) :=
-    ⟨fun r ↦ ⟨r.1, lt_of_lt_of_le r.2 hfin_K⟩,
+    ⟨fun r ↦ ⟨r.val, lt_of_lt_of_le r.isLt hfin_K⟩,
       fun _ _ h ↦ Fin.ext (by simpa using congrArg Fin.val h)⟩
   let b : Fin M → EuclideanSpace 𝕜 (Fin m) := fun r ↦ (ob (emb r) : EuclideanSpace 𝕜 (Fin m))
   have hb_ortho : Orthonormal 𝕜 b := by
@@ -1153,7 +1153,7 @@ theorem not_complemented_l2_tsirelson {C : ℝ} (hC : 1 ≤ C) :
   -- Define `J₀ : ℓ₂^M → T_{[d, ∞)}` and `Q₀ : T → ℓ₂^M` with `Q₀ (J₀ e_r) = e_r`.
   let y : Fin M → TsirelsonSpace 𝕜 := fun r ↦ J (b r)
   have hy_tail (r : Fin M) (n : ℕ) (hn : n < d) : y r n = 0 := by
-    have hmem : (ob (emb r) : EuclideanSpace 𝕜 (Fin m)) ∈ Ksub := (ob (emb r)).2
+    have hmem : (ob (emb r) : EuclideanSpace 𝕜 (Fin m)) ∈ Ksub := (ob (emb r)).property
     have h0 : Tlow (b r) = 0 := hmem
     exact congrFun h0 ⟨n, hn⟩
   have hy_norm (r : Fin M) : ‖y r‖ ≤ C := by

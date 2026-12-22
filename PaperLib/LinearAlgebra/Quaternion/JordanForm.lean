@@ -42,6 +42,11 @@ upper-triangularization and polymorphic Jordan blocks from
   `Matrix.exists_quat_fin_two_jordan_not_unitary_similar`,
   `Matrix.exists_quat_fin_two_sSpectrum_sq_collapse`: concrete $2 \times 2$ non-vacuity and
   sharpness witnesses.
+
+## References
+
+* Cailing Yao, Bingzhe Hou, Xiaoqi Feng, *Some invariants of $U(1,1;\mathbb{H})$ and
+  diagonalization*, arXiv:2306.12052 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -160,9 +165,9 @@ theorem exists_isUnit_quat_conj_jordanForm (n : ℕ) (A : Matrix (Fin n) (Fin n)
       funext row; simp [Matrix.mul_apply, Matrix.mulVec, dotProduct, Q]
     have hJ_col : (Q * Jmat).col k =
         (fun i' ↦ colVec k i' * (μ (e.symm k).1 : ℍ[ℝ])) +
-          if hp : 0 < (e.symm k).2.1 then
-            colVec (e ⟨(e.symm k).1, ⟨(e.symm k).2.1 - 1,
-              Nat.lt_of_le_of_lt (Nat.sub_le _ _) (e.symm k).2.2⟩⟩)
+          if hp : 0 < (e.symm k).2.val then
+            colVec (e ⟨(e.symm k).1, ⟨(e.symm k).2.val - 1,
+              Nat.lt_of_le_of_lt (Nat.sub_le _ _) (e.symm k).2.isLt⟩⟩)
           else 0 := by
       funext row
       rw [Matrix.col_apply, Matrix.mul_apply, Pi.add_apply]
@@ -170,11 +175,11 @@ theorem exists_isUnit_quat_conj_jordanForm (n : ℕ) (A : Matrix (Fin n) (Fin n)
       let p : Fin (s b) := (e.symm k).2
       have hk_eq : k = e ⟨b, p⟩ := (e.apply_symm_apply k).symm
       rw [← Finset.add_sum_erase Finset.univ (fun x ↦ Q row x * Jmat x k) (Finset.mem_univ k)]
-      by_cases hp : 0 < p.1
-      · let pprev : Fin (s b) := ⟨p.1 - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) p.2⟩
+      by_cases hp : 0 < p.val
+      · let pprev : Fin (s b) := ⟨p.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) p.isLt⟩
         let kprev : Fin n := e ⟨b, pprev⟩
         have hkprev_ne : kprev ≠ k := fun h ↦ by
-          have h1 := congrArg (fun z : Σ b : Fin r, Fin (s b) ↦ z.2.1)
+          have h1 := congrArg (fun z : Σ b : Fin r, Fin (s b) ↦ z.2.val)
             (e.injective (h.trans hk_eq))
           dsimp only [pprev] at h1; omega
         have hJkk : Jmat k k = (μ b : ℍ[ℝ]) := by
@@ -183,7 +188,7 @@ theorem exists_isUnit_quat_conj_jordanForm (n : ℕ) (A : Matrix (Fin n) (Fin n)
           rw [Matrix.map_apply, ringJordanMatrix_apply_equiv, ringJordanBlock_apply_diag]
         have hJkprev : Jmat kprev k = 1 := by
           conv_lhs => rw [hk_eq]
-          have hpsucc : pprev.1 + 1 = p.1 := by dsimp only [pprev]; omega
+          have hpsucc : pprev.val + 1 = p.val := by dsimp only [pprev]; omega
           dsimp only [Jmat, kprev]
           rw [Matrix.map_apply, ringJordanMatrix_apply_equiv,
             ringJordanBlock_apply_superdiag _ _ hpsucc]
@@ -199,7 +204,7 @@ theorem exists_isUnit_quat_conj_jordanForm (n : ℕ) (A : Matrix (Fin n) (Fin n)
               by_cases hb' : b' = b
               · subst hb'
                 have hne1 : p' ≠ p := fun heq ↦ hl.1 (by rw [hk_eq, heq])
-                have hne2 : p'.1 + 1 ≠ p.1 := fun heq ↦ hlkprev (by
+                have hne2 : p'.val + 1 ≠ p.val := fun heq ↦ hlkprev (by
                   dsimp only [kprev]
                   congr 2
                   exact Fin.ext (by dsimp only [pprev]; omega))
@@ -218,7 +223,7 @@ theorem exists_isUnit_quat_conj_jordanForm (n : ℕ) (A : Matrix (Fin n) (Fin n)
         split_ifs with hp'
         · rfl
         · exact (hp' hp).elim
-      · have hp0 : p.1 = 0 := by omega
+      · have hp0 : p.val = 0 := by omega
         have hJkk : Jmat k k = (μ b : ℍ[ℝ]) := by
           conv_lhs => rw [hk_eq]
           dsimp only [Jmat]
@@ -232,7 +237,7 @@ theorem exists_isUnit_quat_conj_jordanForm (n : ℕ) (A : Matrix (Fin n) (Fin n)
             by_cases hb' : b' = b
             · subst hb'
               have hne1 : p' ≠ p := fun heq ↦ hl.1 (by rw [hk_eq, heq])
-              have hne2 : p'.1 + 1 ≠ p.1 := by omega
+              have hne2 : p'.val + 1 ≠ p.val := by omega
               dsimp only [Jmat]
               rw [Matrix.map_apply, ringJordanMatrix_apply_equiv,
                 ringJordanBlock_apply_of_ne _ _ hne1 hne2]
@@ -248,9 +253,9 @@ theorem exists_isUnit_quat_conj_jordanForm (n : ℕ) (A : Matrix (Fin n) (Fin n)
           rfl
     have hvec_eq : A *ᵥ colVec k =
         (fun i' ↦ colVec k i' * (μ (e.symm k).1 : ℍ[ℝ])) +
-          if hp : 0 < (e.symm k).2.1 then
-            colVec (e ⟨(e.symm k).1, ⟨(e.symm k).2.1 - 1,
-              Nat.lt_of_le_of_lt (Nat.sub_le _ _) (e.symm k).2.2⟩⟩)
+          if hp : 0 < (e.symm k).2.val then
+            colVec (e ⟨(e.symm k).1, ⟨(e.symm k).2.val - 1,
+              Nat.lt_of_le_of_lt (Nat.sub_le _ _) (e.symm k).2.isLt⟩⟩)
           else 0 := by
       apply (Quaternion.vecToComplex (Fin n)).injective
       rw [vecToComplex_mulVec]
@@ -260,7 +265,7 @@ theorem exists_isUnit_quat_conj_jordanForm (n : ℕ) (A : Matrix (Fin n) (Fin n)
       have heq_f := d.apply_vec (eSig (e.symm k)).1 (eSig (e.symm k)).2
       change Matrix.toLin' A.quatToComplex
         (d.vec (eSig (e.symm k)).1 (eSig (e.symm k)).2) = _ at heq_f
-      rw [Matrix.toLin'_apply, ← hcol_vec] at heq_f
+      rw [Matrix.toLin'_apply', Matrix.mulVecLin_apply, ← hcol_vec] at heq_f
       rw [heq_f, map_add]
       have hμ_eq : d.eig (eSig (e.symm k)).1 = μ (e.symm k).1 := by
         simp [eSig, μ]
@@ -269,17 +274,17 @@ theorem exists_isUnit_quat_conj_jordanForm (n : ℕ) (A : Matrix (Fin n) (Fin n)
       · have hcoe : (μ (e.symm k).1 : ℍ[ℝ]) = Quaternion.ofComplex (μ (e.symm k).1) := rfl
         simp_rw [hcoe]
         rw [Quaternion.vecToComplex_mul_ofComplex]
-      · have hval_eq : (eSig (e.symm k)).2.1 = (e.symm k).2.1 := by simp [eSig]
+      · have hval_eq : (eSig (e.symm k)).2.val = (e.symm k).2.val := by simp [eSig]
         split_ifs with h1 h2 h2
         · simp only [colVec, LinearEquiv.apply_symm_apply]
           congr 1
           · simp [eSig]
           · exact Fin.heq_ext_iff (by simp [eSig]) |>.mpr (by
               simp only [eSig, Equiv.coe_fn_mk]
-              have hsub : (e.symm (e ⟨(e.symm k).1, ⟨(e.symm k).2.1 - 1,
-                  Nat.lt_of_le_of_lt (Nat.sub_le _ _) (e.symm k).2.2⟩⟩)).2.1 =
-                  (e.symm k).2.1 - 1 :=
-                congrArg (fun x : Σ b : Fin r, Fin (s b) ↦ x.2.1) (e.symm_apply_apply _)
+              have hsub : (e.symm (e ⟨(e.symm k).1, ⟨(e.symm k).2.val - 1,
+                  Nat.lt_of_le_of_lt (Nat.sub_le _ _) (e.symm k).2.isLt⟩⟩)).2.val =
+                  (e.symm k).2.val - 1 :=
+                congrArg (fun x : Σ b : Fin r, Fin (s b) ↦ x.2.val) (e.symm_apply_apply _)
               rw [hsub])
         · exact (h2 (hval_eq ▸ h1)).elim
         · exact (h1 (hval_eq.symm ▸ h2)).elim
@@ -426,9 +431,7 @@ theorem sSpectrum_conj_of_mul_eq_one {n : Type*} [Fintype n] [DecidableEq n]
           _ = (P * M) * (Q * P) * (N * Q) := by rw [hQP]
           _ = (P * M * Q) * (P * N * Q) := by simp only [Matrix.mul_assoc]
       map_add' := fun M N ↦ by simp [Matrix.add_mul, Matrix.mul_add]
-      commutes' := fun r ↦ by
-        simp only [Algebra.algebraMap_eq_smul_one, Matrix.mul_smul, Matrix.smul_mul,
-          Matrix.mul_one, hPQ] }
+      map_smul' := fun r M ↦ by simp only [Matrix.mul_smul, Matrix.smul_mul] }
   exact Quaternion.sSpectrum_algEquiv Φ A
 
 /-- Similarity invariance of `Quaternion.sSpectrum (Matrix n n ℍ[ℝ]) A` under an invertible matrix
@@ -460,11 +463,10 @@ theorem sSpectrum_reindex {m n : Type*} [Fintype m] [DecidableEq m] [Fintype n] 
     Quaternion.sSpectrum (Matrix n n ℍ[ℝ]) (Matrix.reindex e e A) =
       Quaternion.sSpectrum (Matrix m m ℍ[ℝ]) A := by
   let Φ : Matrix m m ℍ[ℝ] ≃ₐ[ℝ] Matrix n n ℍ[ℝ] :=
-    { Matrix.reindexRingEquiv ℍ[ℝ] e with
-      commutes' := fun r ↦ by
-        rw [Algebra.algebraMap_eq_smul_one, Algebra.algebraMap_eq_smul_one]
-        refine Matrix.ext fun i j ↦ ?_
-        simp [Matrix.reindexRingEquiv, Matrix.reindex_apply, Matrix.one_apply] }
+    AlgEquiv.ofCommutes (Matrix.reindexRingEquiv ℍ[ℝ] e) fun r ↦ by
+      rw [Algebra.algebraMap_eq_smul_one, Algebra.algebraMap_eq_smul_one]
+      refine Matrix.ext fun i j ↦ ?_
+      simp [Matrix.reindexRingEquiv, Matrix.reindex_apply, Matrix.one_apply]
   exact Quaternion.sSpectrum_algEquiv Φ A
 
 /-- Reindexing rows and columns along an equivalence `e : m ≃ n` preserves
@@ -550,7 +552,7 @@ theorem sSpectrum_eq_rightEigenvalues {n : Type*} [Fintype n] [DecidableEq n]
         algebraMap ℂ (Module.End ℂ (n ⊕ n → ℂ)) z - Matrix.toLin' A.quatToComplex := by
       rw [map_sub, Algebra.algebraMap_eq_smul_one, Algebra.algebraMap_eq_smul_one]
       ext v i; simp
-    rw [← Matrix.isUnit_toLin'_iff]
+    rw [← Matrix.isUnit_mulVecLin_iff, ← Matrix.toLin'_apply']
     have hmap : Matrix.toLin' (A.quatToComplex - z • (1 : Matrix (n ⊕ n) (n ⊕ n) ℂ)) =
         -(algebraMap ℂ (Module.End ℂ (n ⊕ n → ℂ)) z - Matrix.toLin' A.quatToComplex) := by
       have hsub : A.quatToComplex - z • (1 : Matrix (n ⊕ n) (n ⊕ n) ℂ) =
@@ -570,7 +572,7 @@ theorem sSpectrum_eq_rightEigenvalues {n : Type*} [Fintype n] [DecidableEq n]
         algebraMap ℂ (Module.End ℂ (n ⊕ n → ℂ)) (star z) - Matrix.toLin' A.quatToComplex := by
       rw [map_sub, Algebra.algebraMap_eq_smul_one, Algebra.algebraMap_eq_smul_one]
       ext v i; simp
-    rw [← Matrix.isUnit_toLin'_iff]
+    rw [← Matrix.isUnit_mulVecLin_iff, ← Matrix.toLin'_apply']
     have hmap : Matrix.toLin' (A.quatToComplex - (star z) • (1 : Matrix (n ⊕ n) (n ⊕ n) ℂ)) =
         -(algebraMap ℂ (Module.End ℂ (n ⊕ n → ℂ)) (star z) - Matrix.toLin' A.quatToComplex) := by
       have hsub : A.quatToComplex - (star z) • (1 : Matrix (n ⊕ n) (n ⊕ n) ℂ) =
@@ -668,9 +670,9 @@ theorem rightEigenvalues_aeval_real {n : Type*} [Fintype n] [DecidableEq n]
     rw [mem_rightEigenvalues_coeComplex_iff_hasEigenvalue_quatToComplex,
       Module.End.hasEigenvalue_iff_mem_spectrum] at hz_eig
     let toLinAlg : Matrix (n ⊕ n) (n ⊕ n) ℂ →ₐ[ℂ] Module.End ℂ (n ⊕ n → ℂ) :=
-      { toFun := Matrix.toLin'
-        map_one' := Matrix.toLin'_one
-        map_mul' := fun X Y ↦ Matrix.toLin'_mul X Y
+      { toFun := Matrix.mulVecLin
+        map_one' := Matrix.mulVecLin_one
+        map_mul' := fun X Y ↦ Matrix.mulVecLin_mul X Y
         map_zero' := map_zero Matrix.toLin'
         map_add' := fun X Y ↦ map_add Matrix.toLin' X Y
         commutes' := fun c ↦ by
@@ -997,8 +999,8 @@ theorem exists_quat_fin_two_jordanBlock_not_diagonalizable :
   norm_num at hk0
 
 private theorem mul_conjTranspose_self_unitary {n : Type*} [Fintype n] [DecidableEq n]
-    (U : unitary (Matrix n n ℍ[ℝ])) : U.1 * U.1ᴴ = 1 := by
-  simpa [Matrix.star_eq_conjTranspose] using U.2.2
+    (U : unitary (Matrix n n ℍ[ℝ])) : U.val * U.valᴴ = 1 := by
+  simpa [Matrix.star_eq_conjTranspose] using U.property.2
 
 /-- Concrete witness showing that Wiegmann's Jordan normal form theorem requires general invertible
 (`GL_n(ℍ)`) similarity and cannot always be achieved by unitary (`U_n(ℍ)`) similarity:
@@ -1015,7 +1017,7 @@ theorem exists_quat_fin_two_jordan_not_unitary_similar :
       ¬ ∃ (U : unitary (Matrix (Fin 2) (Fin 2) ℍ[ℝ])) (r : ℕ) (μ : Fin r → ℂ) (s : Fin r → ℕ)
           (e : (Σ b : Fin r, Fin (s b)) ≃ Fin 2),
           (∀ b : Fin r, 0 < s b) ∧
-          U.1ᴴ * C * U.1 = (ringJordanMatrix μ s e).map Quaternion.coeComplex := by
+          U.valᴴ * C * U.val = (ringJordanMatrix μ s e).map Quaternion.coeComplex := by
   intro j C Pm Qm
   have htwo : (2 : ℍ[ℝ]) = ⟨2, 0, 0, 0⟩ := by
     rw [← one_add_one_eq_two]
@@ -1068,10 +1070,10 @@ theorem exists_quat_fin_two_jordan_not_unitary_similar :
       simp [sq, Matrix.mul_apply, Fin.sum_univ_two, C]
   have hJ2 : ((ringJordanMatrix μ s e).map Quaternion.coeComplex) ^ 2 = 0 := by
     rw [← hUJ]
-    have h1 : (U.1ᴴ * C * U.1) ^ 2 = U.1ᴴ * C ^ 2 * U.1 := by
+    have h1 : (U.valᴴ * C * U.val) ^ 2 = U.valᴴ * C ^ 2 * U.val := by
       simp only [sq, Matrix.mul_assoc]
       congr 2
-      rw [← Matrix.mul_assoc U.1 U.1ᴴ, mul_conjTranspose_self_unitary U, Matrix.one_mul]
+      rw [← Matrix.mul_assoc U.val U.valᴴ, mul_conjTranspose_self_unitary U, Matrix.one_mul]
     rw [h1, hC2, Matrix.mul_zero, Matrix.zero_mul]
   have hdiag0 : ∀ b : Fin r, μ b = 0 := fun b ↦ by
     let p0 : Fin (s b) := ⟨0, hs b⟩
@@ -1118,21 +1120,21 @@ theorem exists_quat_fin_two_jordan_not_unitary_similar :
       simp_rw [hre]
       ring
     have htr_conj : ∀ M : Matrix (Fin 2) (Fin 2) ℍ[ℝ],
-        (Matrix.trace ((U.1ᴴ * M * U.1)ᴴ * (U.1ᴴ * M * U.1))).re =
+        (Matrix.trace ((U.valᴴ * M * U.val)ᴴ * (U.valᴴ * M * U.val))).re =
           (Matrix.trace (Mᴴ * M)).re := fun M ↦ by
-      have hconj_eq : (U.1ᴴ * M * U.1)ᴴ * (U.1ᴴ * M * U.1) =
-          U.1ᴴ * (Mᴴ * M) * U.1 := by
+      have hconj_eq : (U.valᴴ * M * U.val)ᴴ * (U.valᴴ * M * U.val) =
+          U.valᴴ * (Mᴴ * M) * U.val := by
         simp only [Matrix.conjTranspose_mul, Matrix.conjTranspose_conjTranspose,
           Matrix.mul_assoc]
         congr 2
-        rw [← Matrix.mul_assoc U.1 U.1ᴴ, mul_conjTranspose_self_unitary U, Matrix.one_mul]
+        rw [← Matrix.mul_assoc U.val U.valᴴ, mul_conjTranspose_self_unitary U, Matrix.one_mul]
       rw [hconj_eq]
       have hcyc : ∀ X Y : Matrix (Fin 2) (Fin 2) ℍ[ℝ],
           (Matrix.trace (X * Y)).re = (Matrix.trace (Y * X)).re := fun X Y ↦ by
         simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply, Fin.sum_univ_two,
           QuaternionAlgebra.re_add, QuaternionAlgebra.re_mul]
         ring
-      rw [hcyc (U.1ᴴ * (Mᴴ * M)) U.1, ← Matrix.mul_assoc U.1 U.1ᴴ (Mᴴ * M),
+      rw [hcyc (U.valᴴ * (Mᴴ * M)) U.val, ← Matrix.mul_assoc U.val U.valᴴ (Mᴴ * M),
         mul_conjTranspose_self_unitary U, Matrix.one_mul]
     rw [hsum_tr, hsum_tr, ← hUJ, htr_conj]
   have hfrob_C : (∑ a : Fin 2, ∑ b : Fin 2, Quaternion.normSq (C a b)) = 4 := by
@@ -1148,7 +1150,7 @@ theorem exists_quat_fin_two_jordan_not_unitary_similar :
     have hent : ∀ a b : Fin 2, Quaternion.normSq
         (((ringJordanMatrix μ s e).map Quaternion.coeComplex) a b) =
         if a ≠ b ∧ (((e.symm a).1 = (e.symm b).1) ∧
-          (e.symm a).2.1 + 1 = (e.symm b).2.1) then 1 else 0 := by
+          (e.symm a).2.val + 1 = (e.symm b).2.val) then 1 else 0 := by
       intro a b
       rw [Matrix.map_apply]
       obtain ⟨⟨b1, p1⟩, ha⟩ := e.surjective a
@@ -1162,12 +1164,12 @@ theorem exists_quat_fin_two_jordan_not_unitary_similar :
         · have hab : e ⟨b1, p1⟩ ≠ e ⟨b1, p2⟩ := fun heq ↦ h2 (by
             have := e.injective heq
             exact eq_of_heq (Sigma.ext_iff.mp this).2)
-          have h1eq : (e.symm (e ⟨b1, p1⟩)).2.1 = p1.1 :=
-            congrArg (fun x : Σ b : Fin r, Fin (s b) ↦ x.2.1) (e.symm_apply_apply ⟨b1, p1⟩)
-          have h2eq : (e.symm (e ⟨b1, p2⟩)).2.1 = p2.1 :=
-            congrArg (fun x : Σ b : Fin r, Fin (s b) ↦ x.2.1) (e.symm_apply_apply ⟨b1, p2⟩)
+          have h1eq : (e.symm (e ⟨b1, p1⟩)).2.val = p1.val :=
+            congrArg (fun x : Σ b : Fin r, Fin (s b) ↦ x.2.val) (e.symm_apply_apply ⟨b1, p1⟩)
+          have h2eq : (e.symm (e ⟨b1, p2⟩)).2.val = p2.val :=
+            congrArg (fun x : Σ b : Fin r, Fin (s b) ↦ x.2.val) (e.symm_apply_apply ⟨b1, p2⟩)
           rw [h1eq, h2eq]
-          by_cases h3 : p1.1 + 1 = p2.1
+          by_cases h3 : p1.val + 1 = p2.val
           · simp [h2, hab, h3]
           · simp [h2, h3]
       · rw [ringJordanMatrix_apply_equiv_of_ne _ _ _ h1]
@@ -1176,7 +1178,7 @@ theorem exists_quat_fin_two_jordan_not_unitary_similar :
         (((ringJordanMatrix μ s e).map Quaternion.coeComplex) a b)) ≤ 1 := by
       intro a
       by_cases hhit : ∃ b₀ : Fin 2, a ≠ b₀ ∧ (e.symm a).1 = (e.symm b₀).1 ∧
-          (e.symm a).2.1 + 1 = (e.symm b₀).2.1
+          (e.symm a).2.val + 1 = (e.symm b₀).2.val
       · obtain ⟨b₀, hne, hb, hp⟩ := hhit
         have huniq : ∀ b : Fin 2, b ≠ b₀ → Quaternion.normSq
             (((ringJordanMatrix μ s e).map Quaternion.coeComplex) a b) = 0 := by

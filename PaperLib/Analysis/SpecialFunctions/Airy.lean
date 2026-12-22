@@ -2,7 +2,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Bessel
 public import TauCeti.Analysis.SpecialFunctions.Airy.Basic
-public import TauCeti.Analysis.SpecialFunctions.BesselI
+public import TauCeti.Analysis.SpecialFunctions.Bessel.I
 
 import Mathlib.Analysis.Convex.Deriv
 import Mathlib.RingTheory.RootsOfUnity.Complex
@@ -27,9 +27,9 @@ $[0, \infty)$.
 - `TauCeti.airyAi_conj`, `TauCeti.airyBi_conj`, `TauCeti.airyAi_ofReal`, `TauCeti.airyBi_ofReal`,
   `Real.ofReal_airyAi`, `Real.ofReal_airyBi`, `TauCeti.analyticOnNhd_airyAi`,
   `TauCeti.analyticOnNhd_airyBi`: Schwarz reflection, real-axis coercion, and complex analyticity.
-- `Complex.hasDerivAt_regularizedHGFun_zero_singleton`, `TauCeti.deriv_deriv_airyAi`,
+- `TauCeti.deriv_deriv_airyAi`,
   `TauCeti.deriv_deriv_airyBi`, `Real.deriv_deriv_airyAi`, `Real.deriv_deriv_airyBi`:
-  parameter-shift differentiation of $ {}_0\tilde{F}_1(; b; w)$ and the Airy ODEs.
+  Airy ODEs.
 - `TauCeti.wronskian_airyAi_airyBi`, `Real.wronskian_airyAi_airyBi`,
   `Real.airyAi_ne_zero_or_airyBi_ne_zero`, `Real.linearIndependent_airyAi_airyBi`,
   `Real.eq_mul_airyAi_add_mul_airyBi_of_deriv_deriv_eq`,
@@ -54,21 +54,6 @@ open scoped Nat Topology
 
 namespace Complex
 
-/-- For every lower parameter `b : ℂ` and argument `w : ℂ`, `regularizedHGFun 0 {b}` has complex
-derivative `regularizedHGFun 0 {b + 1} w` at `w`. -/
-theorem hasDerivAt_regularizedHGFun_zero_singleton (b w : ℂ) :
-    HasDerivAt (regularizedHGFun 0 {b}) (regularizedHGFun 0 {b + 1} w) w := by
-  refine (analyticAt_regularizedHGFun_zero w).differentiableAt.hasDerivAt.congr_deriv ?_
-  have hd := hasSum_deriv_regularizedHGFun (a := 0) (b := {b}) (by simp) w
-  have hs := hasSum_regularizedHGFun (a := 0) (b := {b + 1}) (by simp) w
-  refine hd.unique (hs.congr_fun fun n ↦ ?_)
-  rw [regularizedHGFunCoeff_zero_singleton, regularizedHGFunCoeff_zero_singleton,
-    Nat.factorial_succ]
-  push_cast
-  have hn1 : (n : ℂ) + 1 ≠ 0 := Nat.cast_add_one_ne_zero n
-  rw [show b + ((n : ℂ) + 1) = b + 1 + n by ring]
-  field_simp [hn1]
-
 /-- Pointwise derivative formula `(d/dw) ₀F̃₁(; b; w) = ₀F̃₁(; b + 1; w)` on `ℂ`. -/
 theorem deriv_regularizedHGFun_zero_singleton (b w : ℂ) :
     deriv (regularizedHGFun 0 {b}) w = regularizedHGFun 0 {b + 1} w :=
@@ -77,27 +62,8 @@ theorem deriv_regularizedHGFun_zero_singleton (b w : ℂ) :
 /-- Schwarz reflection for `regularizedHGFun 0 {(b : ℂ)}` at a real parameter `b : ℝ`. -/
 theorem regularizedHGFun_zero_singleton_ofReal_conj (b : ℝ) (z : ℂ) :
     regularizedHGFun 0 {(b : ℂ)} (starRingEnd ℂ z) =
-      starRingEnd ℂ (regularizedHGFun 0 {(b : ℂ)} z) := by
-  have hs1 := hasSum_regularizedHGFun (a := 0) (b := {(b : ℂ)}) (by simp) (starRingEnd ℂ z)
-  have hs2 := conjCLE.toContinuousLinearMap.hasSum
-    (hasSum_regularizedHGFun (a := 0) (b := {(b : ℂ)}) (by simp) z)
-  refine hs1.unique (hs2.congr_fun fun n ↦ ?_)
-  have hreal : (n ! : ℂ) * Gamma ((b : ℂ) + n) = ((n ! * Real.Gamma (b + n) : ℝ) : ℂ) := by
-    push_cast [← Gamma_ofReal]; rfl
-  simp only [ContinuousLinearEquiv.coe_coe, conjCLE_apply,
-    regularizedHGFunCoeff_zero_singleton, hreal, map_mul, map_inv₀, map_pow, conj_ofReal]
-
-/-- For `b > 0` and `y ≥ 0`, `(regularizedHGFun 0 {(b : ℂ)} (y : ℂ)).re` is strictly positive. -/
-theorem regularizedHGFun_zero_singleton_ofReal_re_pos {b y : ℝ} (hb : 0 < b) (hy : 0 ≤ y) :
-    0 < (regularizedHGFun 0 {(b : ℂ)} (y : ℂ)).re := by
-  have hs := hasSum_regularizedHGFun_zero_singleton_ofReal_re b y
-  have hnonneg (n : ℕ) : 0 ≤ y ^ n / (n ! * Real.Gamma (b + n)) := by
-    have hG := Real.Gamma_pos_of_pos (by linarith [Nat.cast_nonneg (α := ℝ) n] : 0 < b + n)
-    positivity
-  have hzero : 0 < y ^ 0 / ((0 : ℕ)! * Real.Gamma (b + (0 : ℕ))) := by
-    have hG := Real.Gamma_pos_of_pos (by simp [hb] : 0 < b + (0 : ℕ))
-    positivity
-  exact hasSum_lt (f := 0) (i := 0) hnonneg hzero hasSum_zero hs
+      starRingEnd ℂ (regularizedHGFun 0 {(b : ℂ)} z) :=
+  regularizedHGFun_zero_ofReal_singleton_conj z b
 
 end Complex
 

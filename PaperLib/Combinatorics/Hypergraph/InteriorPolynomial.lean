@@ -32,6 +32,12 @@ zero-passivity spanning hypertree, and Kálmán's ordered interior polynomial
   `MultiHypergraph.interiorPoly_completeTwoThree`, `MultiHypergraph.completeTwoThree_witness_spec`:
   explicit `K_{2, 3}` hypertree count, interior polynomial `1 + 2 X`, and `[Nontrivial]` positive
   and negative activity witnesses.
+
+## References
+
+* Xiaxia Guan, Xian'an Jin, Tianlong Ma, *A direct and elementary proof of the well-definedness
+  of the interior and exterior polynomials of hypergraphs*, arXiv:2201.12496 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

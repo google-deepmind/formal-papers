@@ -4,7 +4,8 @@ public import PaperLib.LinearAlgebra.ExteriorPower.Pfaffian.Congruence
 public import Mathlib.LinearAlgebra.SymplecticGroup
 
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
-import TauCeti.LinearAlgebra.Matrix.Alternating
+import TauCeti.LinearAlgebra.Matrix.Alternating.Basic
+import TauCeti.LinearAlgebra.Matrix.Alternating.ModIdeal
 import TauCeti.LinearAlgebra.SymplecticGroup
 
 /-!
@@ -377,7 +378,8 @@ private theorem map_ofStrictUpper_eval₂Hom {n : ℕ} {S : Type*} [CommRing S]
     (ofStrictUpper
       (MvPolynomial.X : {p : Fin n × Fin n // p.1 < p.2} →
         MvPolynomial {p : Fin n × Fin n // p.1 < p.2} ℤ)).map
-      (MvPolynomial.eval₂Hom f (fun p : {p : Fin n × Fin n // p.1 < p.2} ↦ B p.1.1 p.1.2)) = B := by
+      (MvPolynomial.eval₂Hom f (fun p : {p : Fin n × Fin n // p.1 < p.2} ↦ B p.val.1 p.val.2)) =
+          B := by
   have htr :
       (ofStrictUpper
         (MvPolynomial.X : {p : Fin n × Fin n // p.1 < p.2} →
@@ -395,7 +397,7 @@ private theorem map_ofStrictUpper_eval₂Hom {n : ℕ} {S : Type*} [CommRing S]
         MvPolynomial.X ⟨(i, j), hij⟩ :=
     ofStrictUpper_apply_of_lt MvPolynomial.X ⟨(i, j), hij⟩
   rw [hlt]
-  exact MvPolynomial.eval₂Hom_X' f (fun p : {p : Fin n × Fin n // p.1 < p.2} ↦ B p.1.1 p.1.2)
+  exact MvPolynomial.eval₂Hom_X' f (fun p : {p : Fin n × Fin n // p.1 < p.2} ↦ B p.val.1 p.val.2)
     ⟨(i, j), hij⟩
 
 /-- **Cayley's determinant-square identity.** Over *every* commutative ring `R`, for every `m : ℕ`
@@ -413,7 +415,7 @@ theorem pfaffian_sq_eq_det {R : Type*} [CommRing R] {m : ℕ}
     intro h0
     set ψ : MvPolynomial {p : Fin (2 * m) × Fin (2 * m) // p.1 < p.2} ℤ →+* ℤ :=
       MvPolynomial.eval₂Hom (RingHom.id ℤ)
-        (fun p : {p : Fin (2 * m) × Fin (2 * m) // p.1 < p.2} ↦ altSymplectic ℤ m p.1.1 p.1.2)
+        (fun p : {p : Fin (2 * m) × Fin (2 * m) // p.1 < p.2} ↦ altSymplectic ℤ m p.val.1 p.val.2)
     have hU_psi : U.map ψ = altSymplectic ℤ m :=
       map_ofStrictUpper_eval₂Hom (RingHom.id ℤ) (altSymplectic ℤ m)
         (transpose_altSymplectic ℤ m) (altSymplectic_apply_self ℤ m)
@@ -443,7 +445,7 @@ theorem pfaffian_sq_eq_det {R : Type*} [CommRing R] {m : ℕ}
     exact hUF_eq
   set φ : MvPolynomial {p : Fin (2 * m) × Fin (2 * m) // p.1 < p.2} ℤ →+* R :=
     MvPolynomial.eval₂Hom (Int.castRingHom R)
-      (fun p : {p : Fin (2 * m) × Fin (2 * m) // p.1 < p.2} ↦ A p.1.1 p.1.2)
+      (fun p : {p : Fin (2 * m) × Fin (2 * m) // p.1 < p.2} ↦ A p.val.1 p.val.2)
   have hU_phi : U.map φ = A :=
     map_ofStrictUpper_eval₂Hom (Int.castRingHom R) A hA hd
   have hphi_eq := congrArg φ hU_eq
@@ -484,7 +486,7 @@ theorem det_eq_zero_of_isAlt_odd {R : Type*} [CommRing R] {m : ℕ}
     exact (mul_eq_zero.mp h2).resolve_left h2_ne
   set φ : MvPolynomial {p : Fin (2 * m + 1) × Fin (2 * m + 1) // p.1 < p.2} ℤ →+* R :=
     MvPolynomial.eval₂Hom (Int.castRingHom R)
-      (fun p : {p : Fin (2 * m + 1) × Fin (2 * m + 1) // p.1 < p.2} ↦ A p.1.1 p.1.2)
+      (fun p : {p : Fin (2 * m + 1) × Fin (2 * m + 1) // p.1 < p.2} ↦ A p.val.1 p.val.2)
   have hmap : U.map φ = A :=
     map_ofStrictUpper_eval₂Hom (Int.castRingHom R) A hA hd
   have hdet_map : φ U.det = A.det := by

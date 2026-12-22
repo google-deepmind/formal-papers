@@ -58,6 +58,8 @@ evaluations under standard Lean axioms:
 * S. Hill, M. N. Huxley, M. C. Lettington, and K. M. Schmidt, *Ramanujan J.* **51** (2020),
   611–628.
 * M. C. Lettington and K. M. Schmidt, *Integers* **20** (2020), #A61.
+* Harry Hylock, Matthew C. Lettington, Karl Michael Schmidt, *On c-polynomial factorisations*,
+  arXiv:2609.38567 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -373,10 +375,10 @@ private lemma two_pow_mul_three_factorization (e : ℕ) (he : e ≠ 0) :
   · rw [Nat.primeFactors_mul h20 (by decide), Nat.primeFactors_pow 2 he,
       Nat.Prime.primeFactors Nat.prime_two, Nat.Prime.primeFactors Nat.prime_three]
     rfl
-  · rw [Nat.factorization_mul h20 (by decide), Finsupp.add_apply,
+  · rw [Nat.factorization_mul h20 (by decide), add_apply,
       Nat.Prime.factorization_pow Nat.prime_two, Nat.Prime.factorization Nat.prime_three,
       Finsupp.single_eq_same, Finsupp.single_eq_of_ne (by decide), add_zero]
-  · rw [Nat.factorization_mul h20 (by decide), Finsupp.add_apply,
+  · rw [Nat.factorization_mul h20 (by decide), add_apply,
       Nat.Prime.factorization_pow Nat.prime_two, Nat.Prime.factorization Nat.prime_three,
       Finsupp.single_eq_of_ne (by decide), Finsupp.single_eq_same, zero_add]
 

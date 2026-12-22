@@ -46,6 +46,9 @@ arithmetic API under standard Lean axioms.
   Oxford University Press, 2008, DOI `10.1093/oso/9780199219858.001.0001`.
 - G. Tenenbaum, *Introduction to Analytic and Probabilistic Number Theory*, 3rd ed.,
   Graduate Studies in Mathematics **163**, AMS, 2015, DOI `10.1090/gsm/163`.
+* Phakhinkon Napp Phunphayap, Passawan Noppakaew, Prapanpong Pongsriiam, *Directed graphs of
+  integers with arcs determined by an arithmetic function*, arXiv:2303.13017 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

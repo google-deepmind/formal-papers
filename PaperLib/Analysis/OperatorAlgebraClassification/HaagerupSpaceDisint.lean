@@ -13,8 +13,8 @@ This module disintegrates vectors in a Hilbert space (`disintVec`) and in `Haage
 (`disintHaagerupVec`), establishing linearity, inner-product and norm formulas, compatibility
 with `disintOp`, and almost-everywhere convergence under geometric norm decay. It also defines
 coordinate blocks (`haagerupBlock`) for operators on `HaagerupSpace K` commuting with
-`lpDiagConst (sk.z n)` and establishes the almost-everywhere finite-sum disintegration norm
-bound (`HasHaagerupDisint`, `ae_hasHaagerupDisint`, and `hasHaagerupDisint_finset_general`).
+`lp.ampliation DyadicG 2 (sk.z n)` and establishes the almost-everywhere finite-sum disintegration
+norm bound (`HasHaagerupDisint`, `ae_hasHaagerupDisint`, and `hasHaagerupDisint_finset_general`).
 -/
 
 @[expose] public section
@@ -753,7 +753,7 @@ lemma ae_memℓp_disintVec (sk : CountableSkeleton K N) (ξ : HaagerupSpace K) :
       ae_of_all _ (cantorRealDensity_nonneg sk.z sk.hz_proj sk.hz_comm μ _)
     rw [lintegral_congr_ae ((disintVec_norm_sq sk (ξ g)).mono
       fun x hx ↦ congrArg ENNReal.ofReal hx)]
-    dsimp only [μ]; rw [skMeasure_def]
+    rw [skMeasure_def]
     rw [← ofReal_integral_eq_lintegral_ofReal hi hnn]
     congr 1
     have huniv : (Set.univ : Set CantorSpace) = cantorCyl 0 Fin.elim0 :=
@@ -766,7 +766,7 @@ lemma ae_memℓp_disintVec (sk : CountableSkeleton K N) (ξ : HaagerupSpace K) :
     rw [lintegral_tsum hmeas]
     simp_rw [hint]
     rw [← ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ by positivity)
-      (norm_sq_haagerupSpace ξ).summable]
+      (lp.hasSum_norm_sq ξ).summable]
     exact ENNReal.ofReal_lt_top
   have hcongr : ∫⁻ x, ∑' g, (hmeas g).mk
       (fun x ↦ ENNReal.ofReal (‖disintVec sk (ξ g) x‖ ^ 2)) x ∂μ =
@@ -846,7 +846,7 @@ lemma disintHaagerupVec_add (sk : CountableSkeleton K N) (ξ η : HaagerupSpace 
   filter_upwards [disintHaagerupVec_apply sk (ξ + η), disintHaagerupVec_apply sk ξ,
     disintHaagerupVec_apply sk η, hadd] with x h1 h2 h3 ha
   apply lp.ext; ext g
-  rw [lp.coeFn_add, Pi.add_apply, h1 g, h2 g, h3 g, lp.coeFn_add, Pi.add_apply, ha g]
+  rw [FunLike.coe_add, Pi.add_apply, h1 g, h2 g, h3 g, FunLike.coe_add, Pi.add_apply, ha g]
 
 lemma disintHaagerupVec_smul (sk : CountableSkeleton K N) (c : ℂ) (ξ : HaagerupSpace K) :
     ∀ᵐ x ∂skMeasure sk,
@@ -855,7 +855,7 @@ lemma disintHaagerupVec_smul (sk : CountableSkeleton K N) (c : ℂ) (ξ : Haager
   filter_upwards [disintHaagerupVec_apply sk (c • ξ), disintHaagerupVec_apply sk ξ,
     hsm] with x h1 h2 hs
   apply lp.ext; ext g
-  rw [lp.coeFn_smul, Pi.smul_apply, h1 g, h2 g, lp.coeFn_smul, Pi.smul_apply, hs g]
+  rw [FunLike.coe_smul, Pi.smul_apply, h1 g, h2 g, FunLike.coe_smul, Pi.smul_apply, hs g]
 
 lemma disintHaagerupVec_norm_sq (sk : CountableSkeleton K N) (ξ : HaagerupSpace K) :
     ∀ᵐ x ∂skMeasure sk,
@@ -863,7 +863,7 @@ lemma disintHaagerupVec_norm_sq (sk : CountableSkeleton K N) (ξ : HaagerupSpace
         ∑' g : DyadicG, cantorRealDensity sk.z sk.hz_proj sk.hz_comm (skMeasure sk) (ξ g) x := by
   have hnsq := ae_all_iff.mpr fun g : DyadicG ↦ disintVec_norm_sq sk (ξ g)
   filter_upwards [disintHaagerupVec_apply sk ξ, hnsq] with x hx hnx
-  have hs1 := norm_sq_haagerupSpace (disintHaagerupVec sk ξ x)
+  have hs1 := lp.hasSum_norm_sq (disintHaagerupVec sk ξ x)
   have hs2 : HasSum (fun g : DyadicG ↦
       cantorRealDensity sk.z sk.hz_proj sk.hz_comm (skMeasure sk) (ξ g) x)
       (‖disintHaagerupVec sk ξ x‖ ^ 2) :=
@@ -914,7 +914,7 @@ lemma ae_tendsto_disintHaagerupVec_of_geom (sk : CountableSkeleton K N)
     rw [hsub]
     have hs1 : HasSum (fun g : DyadicG ↦ ‖disintHaagerupVec sk (η j - ξ) x g‖ ^ 2)
         (‖disintHaagerupVec sk (η j - ξ) x‖ ^ 2) :=
-      norm_sq_haagerupSpace _
+      lp.hasSum_norm_sq _
     have hs2 : HasSum (fun g : DyadicG ↦
         cantorRealDensity sk.z sk.hz_proj sk.hz_comm μ ((η j - ξ) g) x)
         (‖disintHaagerupVec sk (η j - ξ) x‖ ^ 2) :=
@@ -946,7 +946,7 @@ lemma ae_tendsto_disintHaagerupVec_of_geom (sk : CountableSkeleton K N)
         cylProj_zero, one_apply_eq_self]
     simp_rw [hterm]
     rw [← ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ sq_nonneg _)
-      (norm_sq_haagerupSpace (η j - ξ)).summable, (norm_sq_haagerupSpace (η j - ξ)).tsum_eq]
+      (lp.hasSum_norm_sq (η j - ξ)).summable, (lp.hasSum_norm_sq (η j - ξ)).tsum_eq]
     exact ENNReal.ofReal_le_ofReal (hη j)
   have htsum_lt : ∫⁻ x, ∑' j, F j x ∂μ < ⊤ := by
     rw [lintegral_tsum (fun j ↦ (hF_meas j).aemeasurable)]
@@ -980,56 +980,51 @@ variable {K : Type} [NormedAddCommGroup K] [InnerProductSpace ℂ K]
 /-- Coordinate block `(g, h)` of a bounded operator on `HaagerupSpace K`. -/
 noncomputable def haagerupBlock (A : HaagerupSpace K →L[ℂ] HaagerupSpace K)
     (g h : DyadicG) : K →L[ℂ] K :=
-  (haagerupCoordCLM h).comp (A.comp (lp.singleContinuousLinearMap ℂ (fun _ : DyadicG ↦ K) 2 g))
+  (lp.evalCLM ℂ (fun _ : DyadicG ↦ K) 2 h).comp
+    (A.comp (lp.singleContinuousLinearMap ℂ (fun _ : DyadicG ↦ K) 2 g))
 
 omit [CompleteSpace K] [SeparableSpace K] in
 @[simp] lemma haagerupBlock_apply (A : HaagerupSpace K →L[ℂ] HaagerupSpace K)
     (g h : DyadicG) (v : K) :
-    haagerupBlock A g h v = (A (lp.single (E := fun _ : DyadicG ↦ K) 2 g v)) h := rfl
+    haagerupBlock A g h v = (A (lp.single (E := fun _ : DyadicG ↦ K) 2 g v)) h := by
+  simp [haagerupBlock, lp.evalCLM_apply]
 
 lemma haagerupBlock_comm_z (sk : CountableSkeleton K N)
     (A : HaagerupSpace K →L[ℂ] HaagerupSpace K)
-    (hA : ∀ n, A * lpDiagConst (sk.z n) = lpDiagConst (sk.z n) * A) (g h : DyadicG) :
+    (hA : ∀ n, A * lp.ampliation DyadicG 2 (sk.z n) = lp.ampliation DyadicG 2 (sk.z n) * A)
+    (g h : DyadicG) :
     ∀ n, haagerupBlock A g h * sk.z n = sk.z n * haagerupBlock A g h := fun n ↦ by
   ext v
-  change (A (lp.single (E := fun _ : DyadicG ↦ K) 2 g (sk.z n v))) h =
-    sk.z n ((A (lp.single (E := fun _ : DyadicG ↦ K) 2 g v)) h)
-  have h1 : lp.single (E := fun _ : DyadicG ↦ K) 2 g (sk.z n v) =
-      lpDiagConst (sk.z n) (lp.single (E := fun _ : DyadicG ↦ K) 2 g v) := by
-    ext k
-    rw [lpDiagConst_apply, lp.single_apply, lp.single_apply, Pi.single_apply, Pi.single_apply]
-    split_ifs <;> simp
-  rw [h1, ← mul_apply_eq_comp, hA n, mul_apply_eq_comp, lpDiagConst_apply]
+  simp only [mul_apply_eq_comp, haagerupBlock_apply]
+  rw [← lp.ampliation_single (ι := DyadicG) (p := 2) (sk.z n) g v,
+    ← mul_apply_eq_comp, hA n, mul_apply_eq_comp, lp.ampliation_apply_apply]
 
 lemma comm_lpDiagConst_cantorProj (sk : CountableSkeleton K N)
     (A : HaagerupSpace K →L[ℂ] HaagerupSpace K)
-    (hA : ∀ n, A * lpDiagConst (sk.z n) = lpDiagConst (sk.z n) * A)
+    (hA : ∀ n, A * lp.ampliation DyadicG 2 (sk.z n) = lp.ampliation DyadicG 2 (sk.z n) * A)
     {E : Set CantorSpace} (hE : MeasurableSet E) :
-    A * lpDiagConst (cantorProj sk hE) = lpDiagConst (cantorProj sk hE) * A := by
+    A * lp.ampliation DyadicG 2 (cantorProj sk hE) =
+      lp.ampliation DyadicG 2 (cantorProj sk hE) * A := by
   let P := cantorProj sk hE
   have hsingle : ∀ g (v : K),
-      (A * lpDiagConst P) (lp.single (E := fun _ : DyadicG ↦ K) 2 g v) =
-        (lpDiagConst P * A) (lp.single (E := fun _ : DyadicG ↦ K) 2 g v) := by
+      (A * lp.ampliation DyadicG 2 P) (lp.single (E := fun _ : DyadicG ↦ K) 2 g v) =
+        (lp.ampliation DyadicG 2 P * A) (lp.single (E := fun _ : DyadicG ↦ K) 2 g v) := by
     intro g v
     apply lp.ext; ext h
-    have h1 : lpDiagConst P (lp.single (E := fun _ : DyadicG ↦ K) 2 g v) =
-        lp.single (E := fun _ : DyadicG ↦ K) 2 g (P v) := by
-      ext k
-      rw [lpDiagConst_apply, lp.single_apply, lp.single_apply, Pi.single_apply, Pi.single_apply]
-      split_ifs <;> simp
-    rw [mul_apply_eq_comp, h1, mul_apply_eq_comp, lpDiagConst_apply]
-    change (haagerupBlock A g h * P) v = (P * haagerupBlock A g h) v
-    rw [cantorProj_comm_of_comm_z sk hE _ (haagerupBlock_comm_z sk A hA g h)]
+    rw [mul_apply_eq_comp, lp.ampliation_single, mul_apply_eq_comp, lp.ampliation_apply_apply]
+    simpa only [mul_apply_eq_comp, haagerupBlock_apply] using
+      congrArg (fun T : K →L[ℂ] K ↦ T v)
+        (cantorProj_comm_of_comm_z sk hE _ (haagerupBlock_comm_z sk A hA g h))
   ext1 ξ
   have hsum := lp.hasSum_single (p := (2 : ℝ≥0∞)) (by norm_num : (2 : ℝ≥0∞) ≠ ⊤) ξ
   have hL : HasSum (fun g : DyadicG ↦
-      (A * lpDiagConst P) (lp.single (E := fun _ : DyadicG ↦ K) 2 g (ξ g)))
-      ((A * lpDiagConst P) ξ) :=
-    hsum.map (A * lpDiagConst P).toLinearMap (A * lpDiagConst P).continuous
+      (A * lp.ampliation DyadicG 2 P) (lp.single (E := fun _ : DyadicG ↦ K) 2 g (ξ g)))
+      ((A * lp.ampliation DyadicG 2 P) ξ) :=
+    hsum.map (A * lp.ampliation DyadicG 2 P).toLinearMap (A * lp.ampliation DyadicG 2 P).continuous
   have hR : HasSum (fun g : DyadicG ↦
-      (lpDiagConst P * A) (lp.single (E := fun _ : DyadicG ↦ K) 2 g (ξ g)))
-      ((lpDiagConst P * A) ξ) :=
-    hsum.map (lpDiagConst P * A).toLinearMap (lpDiagConst P * A).continuous
+      (lp.ampliation DyadicG 2 P * A) (lp.single (E := fun _ : DyadicG ↦ K) 2 g (ξ g)))
+      ((lp.ampliation DyadicG 2 P * A) ξ) :=
+    hsum.map (lp.ampliation DyadicG 2 P * A).toLinearMap (lp.ampliation DyadicG 2 P * A).continuous
   exact hL.unique (hR.congr_fun fun g ↦ hsingle g (ξ g))
 
 /-- Disintegration norm bound for `A`. -/ def HasHaagerupDisint (sk : CountableSkeleton K N)
@@ -1163,7 +1158,7 @@ private lemma setIntegral_cantorRealDensity_eq_norm_sq {sk : CountableSkeleton K
 
 private lemma ae_hasHaagerupDisint_one (sk : CountableSkeleton K N)
     (A : HaagerupSpace K →L[ℂ] HaagerupSpace K)
-    (hA : ∀ n, A * lpDiagConst (sk.z n) = lpDiagConst (sk.z n) * A)
+    (hA : ∀ n, A * lp.ampliation DyadicG 2 (sk.z n) = lp.ampliation DyadicG 2 (sk.z n) * A)
     (F' : Finset DyadicG) (f : DyadicG →₀ (ℕ →₀ ℚ × ℚ)) :
     ∀ᵐ x ∂skMeasure sk,
       ∑ h ∈ F', ‖∑ g ∈ f.support, disintOp sk (haagerupBlock A g h) x
@@ -1190,8 +1185,8 @@ private lemma ae_hasHaagerupDisint_one (sk : CountableSkeleton K N)
       rw [← hx1, hx2]
     have hAξ : (A ξ) h = ∑ g ∈ f.support, haagerupBlock A g h (v_g g) := by
       dsimp only [ξ]
-      rw [map_sum, lp.coeFn_sum, Finset.sum_apply]
-      rfl
+      rw [map_sum, FunLike.coe_sum, Finset.sum_apply]
+      simp only [haagerupBlock_apply]
     have hvec_sum : ∀ (S : Finset DyadicG), ∀ᵐ x ∂skMeasure sk,
         disintVec sk (∑ g ∈ S, haagerupBlock A g h (v_g g)) x =
           ∑ g ∈ S, disintVec sk (haagerupBlock A g h (v_g g)) x := by
@@ -1242,27 +1237,25 @@ private lemma ae_hasHaagerupDisint_one (sk : CountableSkeleton K N)
       congr 1
       exact Finset.sum_congr rfl fun g _ ↦ setIntegral_cantorRealDensity_eq_norm_sq hE (v_g g)
     rw [hlhs_eq, hrhs_eq]
-    have hsum_le : ∑ h ∈ F', ‖P ((A ξ) h)‖ ^ 2 ≤ ‖lpDiagConst P (A ξ)‖ ^ 2 := by
-      have hlp := (norm_sq_haagerupSpace (lpDiagConst P (A ξ))).summable
-      exact (hlp.sum_le_tsum F' (fun _ _ ↦ sq_nonneg _)).trans_eq
-        (norm_sq_haagerupSpace (lpDiagConst P (A ξ))).tsum_eq
-    have hcomm_apply : lpDiagConst P (A ξ) = A (lpDiagConst P ξ) := by
+    have hsum_le : ∑ h ∈ F', ‖P ((A ξ) h)‖ ^ 2 ≤ ‖lp.ampliation DyadicG 2 P (A ξ)‖ ^ 2 := by
+      have hlp := (lp.hasSum_norm_sq (lp.ampliation DyadicG 2 P (A ξ))).summable
+      simpa only [lp.ampliation_apply_apply] using
+        (hlp.sum_le_tsum F' (fun _ _ ↦ sq_nonneg _)).trans_eq
+          (lp.hasSum_norm_sq (lp.ampliation DyadicG 2 P (A ξ))).tsum_eq
+    have hcomm_apply : lp.ampliation DyadicG 2 P (A ξ) = A (lp.ampliation DyadicG 2 P ξ) := by
       rw [← mul_apply_eq_comp, ← comm_lpDiagConst_cantorProj sk A hA hE, mul_apply_eq_comp]
-    have hPξ_sq : ‖lpDiagConst P ξ‖ ^ 2 = ∑ g ∈ f.support, ‖P (v_g g)‖ ^ 2 := by
-      have h1 : lpDiagConst P ξ =
+    have hPξ_sq : ‖lp.ampliation DyadicG 2 P ξ‖ ^ 2 = ∑ g ∈ f.support, ‖P (v_g g)‖ ^ 2 := by
+      have h1 : lp.ampliation DyadicG 2 P ξ =
           ∑ g ∈ f.support, lp.single (E := fun _ : DyadicG ↦ K) 2 g (P (v_g g)) := by
         dsimp only [ξ]
         rw [map_sum]
-        refine Finset.sum_congr rfl fun g _ ↦ ?_
-        ext k
-        rw [lpDiagConst_apply, lp.single_apply, lp.single_apply, Pi.single_apply, Pi.single_apply]
-        split_ifs <;> simp
-      rw [← (norm_sq_haagerupSpace (lpDiagConst P ξ)).tsum_eq, h1]
+        exact Finset.sum_congr rfl fun g _ ↦ lp.ampliation_single P g (v_g g)
+      rw [← (lp.hasSum_norm_sq (lp.ampliation DyadicG 2 P ξ)).tsum_eq, h1]
       have hzero : ∀ g : DyadicG, g ∉ f.support →
           ‖(∑ g' ∈ f.support,
             lp.single (E := fun _ : DyadicG ↦ K) 2 g' (P (v_g g'))) g‖ ^ 2 = 0 := by
         intro g hg
-        rw [lp.coeFn_sum, Finset.sum_apply]
+        rw [FunLike.coe_sum, Finset.sum_apply]
         have h0 : ∑ g' ∈ f.support,
             (lp.single (E := fun _ : DyadicG ↦ K) 2 g' (P (v_g g'))) g = 0 := by
           refine Finset.sum_eq_zero fun g' hg' ↦ ?_
@@ -1271,14 +1264,14 @@ private lemma ae_hasHaagerupDisint_one (sk : CountableSkeleton K N)
         rw [h0, norm_zero, zero_pow two_ne_zero]
       rw [tsum_eq_sum hzero]
       refine Finset.sum_congr rfl fun g hg ↦ ?_
-      rw [lp.coeFn_sum, Finset.sum_apply, Finset.sum_eq_single g]
+      rw [FunLike.coe_sum, Finset.sum_apply, Finset.sum_eq_single g]
       · rw [lp.single_apply, Pi.single_apply, ite_eq_left rfl]
       · intro g' _ hne; rw [lp.single_apply, Pi.single_apply, ite_eq_right hne.symm]
       · intro hg'; exact absurd hg hg'
     calc ∑ h ∈ F', ‖P ((A ξ) h)‖ ^ 2
-        ≤ ‖lpDiagConst P (A ξ)‖ ^ 2 := hsum_le
-      _ = ‖A (lpDiagConst P ξ)‖ ^ 2 := by rw [hcomm_apply]
-      _ ≤ (‖A‖ * ‖lpDiagConst P ξ‖) ^ 2 :=
+        ≤ ‖lp.ampliation DyadicG 2 P (A ξ)‖ ^ 2 := hsum_le
+      _ = ‖A (lp.ampliation DyadicG 2 P ξ)‖ ^ 2 := by rw [hcomm_apply]
+      _ ≤ (‖A‖ * ‖lp.ampliation DyadicG 2 P ξ‖) ^ 2 :=
           sq_le_sq₀ (norm_nonneg _) (by positivity) |>.mpr (A.le_opNorm _)
       _ = ‖A‖ ^ 2 * ∑ g ∈ f.support, ‖P (v_g g)‖ ^ 2 := by rw [mul_pow, hPξ_sq]
   have hae_le : lhs ≤ᵐ[skMeasure sk] rhs := by
@@ -1344,7 +1337,7 @@ private lemma countable_dyadic_finsupp : Countable (DyadicG →₀ (ℕ →₀ �
 
 lemma ae_hasHaagerupDisint (sk : CountableSkeleton K N)
     (A : HaagerupSpace K →L[ℂ] HaagerupSpace K)
-    (hA : ∀ n, A * lpDiagConst (sk.z n) = lpDiagConst (sk.z n) * A) :
+    (hA : ∀ n, A * lp.ampliation DyadicG 2 (sk.z n) = lp.ampliation DyadicG 2 (sk.z n) * A) :
     ∀ᵐ x ∂skMeasure sk, HasHaagerupDisint sk A x := by
   have _ : Countable (DyadicG →₀ (ℕ →₀ ℚ × ℚ)) := countable_dyadic_finsupp
   filter_upwards [ae_all_iff.mpr fun p :
@@ -1424,10 +1417,10 @@ lemma hasHaagerupDisint_finset_general {sk : CountableSkeleton K N}
         exact ⟨r, by simpa [dist_eq_norm] using hw⟩
       exact ⟨fun g ↦ Classical.choose (hex g), fun g _ ↦ Classical.choose_spec (hex g)⟩
   have hcontL : Continuous (fun v : F → fiberSubspace sk x ↦
-      ∑ h ∈ F', ‖∑ g : F, disintOp sk (haagerupBlock A g.1 h) x (v g)‖ ^ 2) := by
+      ∑ h ∈ F', ‖∑ g : F, disintOp sk (haagerupBlock A g.val h) x (v g)‖ ^ 2) := by
     refine finset_sum_continuous F' _ fun h _ ↦ ?_
     exact (finset_sum_continuous Finset.univ _ fun g _ ↦
-      (disintOp sk (haagerupBlock A g.1 h) x).continuous.comp
+      (disintOp sk (haagerupBlock A g.val h) x).continuous.comp
         (continuous_apply g)).norm.pow 2
   have hcontR : Continuous (fun v : F → fiberSubspace sk x ↦
       ‖A‖ ^ 2 * ∑ g : F, ‖v g‖ ^ 2) :=
@@ -1435,31 +1428,31 @@ lemma hasHaagerupDisint_finset_general {sk : CountableSkeleton K N}
       (finset_sum_continuous Finset.univ _ fun g _ ↦ (continuous_apply g).norm.pow 2)
   have hcont := hcontL.sub hcontR
   have hseq : ∀ n : ℕ, ∃ v_n : F → fiberSubspace sk x,
-      (∀ g : F, ‖u g.1 - v_n g‖ < (1 / ((n : ℝ) + 1))) ∧
-        (∑ h ∈ F', ‖∑ g : F, disintOp sk (haagerupBlock A g.1 h) x (v_n g)‖ ^ 2 -
+      (∀ g : F, ‖u g.val - v_n g‖ < (1 / ((n : ℝ) + 1))) ∧
+        (∑ h ∈ F', ‖∑ g : F, disintOp sk (haagerupBlock A g.val h) x (v_n g)‖ ^ 2 -
           ‖A‖ ^ 2 * ∑ g : F, ‖v_n g‖ ^ 2 ≤ 0) := fun n ↦ by
     obtain ⟨f, hf⟩ := happrox (1 / ((n : ℝ) + 1)) (by positivity)
-    refine ⟨fun g ↦ fiberSpanVec sk x (ratToComplexFinsupp (f g.1)),
-      fun g ↦ hf g.1 g.2, ?_⟩
+    refine ⟨fun g ↦ fiberSpanVec sk x (ratToComplexFinsupp (f g.val)),
+      fun g ↦ hf g.val g.property, ?_⟩
     have h1 := hx F F' f
-    have hL : ∀ h ∈ F', ∑ g : F, disintOp sk (haagerupBlock A g.1 h) x
-        (fiberSpanVec sk x (ratToComplexFinsupp (f g.1))) =
+    have hL : ∀ h ∈ F', ∑ g : F, disintOp sk (haagerupBlock A g.val h) x
+        (fiberSpanVec sk x (ratToComplexFinsupp (f g.val))) =
         ∑ g ∈ F, disintOp sk (haagerupBlock A g h) x
           (fiberSpanVec sk x (ratToComplexFinsupp (f g))) := fun h _ ↦
       Finset.sum_coe_sort F (fun g ↦ disintOp sk (haagerupBlock A g h) x
         (fiberSpanVec sk x (ratToComplexFinsupp (f g))))
-    have hR : ∑ g : F, ‖fiberSpanVec sk x (ratToComplexFinsupp (f g.1))‖ ^ 2 =
+    have hR : ∑ g : F, ‖fiberSpanVec sk x (ratToComplexFinsupp (f g.val))‖ ^ 2 =
         ∑ g ∈ F, ‖fiberSpanVec sk x (ratToComplexFinsupp (f g))‖ ^ 2 :=
       Finset.sum_coe_sort F (fun g ↦ ‖fiberSpanVec sk x (ratToComplexFinsupp (f g))‖ ^ 2)
     rw [hR]
-    have hLsum : ∑ h ∈ F', ‖∑ g : F, disintOp sk (haagerupBlock A g.1 h) x
-        (fiberSpanVec sk x (ratToComplexFinsupp (f g.1)))‖ ^ 2 =
+    have hLsum : ∑ h ∈ F', ‖∑ g : F, disintOp sk (haagerupBlock A g.val h) x
+        (fiberSpanVec sk x (ratToComplexFinsupp (f g.val)))‖ ^ 2 =
         ∑ h ∈ F', ‖∑ g ∈ F, disintOp sk (haagerupBlock A g h) x
           (fiberSpanVec sk x (ratToComplexFinsupp (f g)))‖ ^ 2 :=
       Finset.sum_congr rfl fun h hh ↦ by rw [hL h hh]
     rw [hLsum]; linarith
   let vseq : ℕ → F → fiberSubspace sk x := fun n ↦ Classical.choose (hseq n)
-  have htend : Tendsto vseq atTop (𝓝 (fun g : F ↦ u g.1)) := by
+  have htend : Tendsto vseq atTop (𝓝 (fun g : F ↦ u g.val)) := by
     rw [tendsto_pi_nhds]
     intro g
     rw [Metric.tendsto_atTop]
@@ -1470,16 +1463,16 @@ lemma hasHaagerupDisint_finset_general {sk : CountableSkeleton K N}
     rw [dist_eq_norm, norm_sub_rev]
     refine h1.trans_le ((one_div_le_one_div_of_le (by positivity) ?_).trans hN₀.le)
     exact_mod_cast Nat.succ_le_succ hn
-  have hlim : ∑ h ∈ F', ‖∑ g : F, disintOp sk (haagerupBlock A g.1 h) x (u g.1)‖ ^ 2 -
-      ‖A‖ ^ 2 * ∑ g : F, ‖u g.1‖ ^ 2 ≤ 0 :=
+  have hlim : ∑ h ∈ F', ‖∑ g : F, disintOp sk (haagerupBlock A g.val h) x (u g.val)‖ ^ 2 -
+      ‖A‖ ^ 2 * ∑ g : F, ‖u g.val‖ ^ 2 ≤ 0 :=
     le_of_tendsto (hcont.tendsto _ |>.comp htend)
       (Eventually.of_forall fun n ↦ (Classical.choose_spec (hseq n)).2)
-  have hL : ∀ h ∈ F', ∑ g : F, disintOp sk (haagerupBlock A g.1 h) x (u g.1) =
+  have hL : ∀ h ∈ F', ∑ g : F, disintOp sk (haagerupBlock A g.val h) x (u g.val) =
       ∑ g ∈ F, disintOp sk (haagerupBlock A g h) x (u g) := fun h _ ↦
     Finset.sum_coe_sort F (fun g ↦ disintOp sk (haagerupBlock A g h) x (u g))
-  have hR : ∑ g : F, ‖u g.1‖ ^ 2 = ∑ g ∈ F, ‖u g‖ ^ 2 :=
+  have hR : ∑ g : F, ‖u g.val‖ ^ 2 = ∑ g ∈ F, ‖u g‖ ^ 2 :=
     Finset.sum_coe_sort F (fun g ↦ ‖u g‖ ^ 2)
-  have hLsum : ∑ h ∈ F', ‖∑ g : F, disintOp sk (haagerupBlock A g.1 h) x (u g.1)‖ ^ 2 =
+  have hLsum : ∑ h ∈ F', ‖∑ g : F, disintOp sk (haagerupBlock A g.val h) x (u g.val)‖ ^ 2 =
       ∑ h ∈ F', ‖∑ g ∈ F, disintOp sk (haagerupBlock A g h) x (u g)‖ ^ 2 :=
     Finset.sum_congr rfl fun h hh ↦ by rw [hL h hh]
   rw [hLsum, hR] at hlim

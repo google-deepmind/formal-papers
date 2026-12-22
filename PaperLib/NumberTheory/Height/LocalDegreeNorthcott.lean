@@ -56,6 +56,11 @@ All results in this module are proved under standard Lean axioms.
 * `NumberField.exists_not_summable_totallySplit_rat` and
   `NumberField.not_northcott_absLogHeight₁_algebraicClosure`: concrete positive witness on `ℚ` and
   sharpness counterexample on `AlgebraicClosure ℚ`.
+
+## References
+
+* Sara Checcoli, Arno Fehm, *On Widmer's criteria for the Northcott property*, arXiv:2401.03730
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -190,7 +195,7 @@ theorem IsTotallySplitPrime.of_algEquiv {K K' : Type*} [Field K] [CharZero K]
   refine Set.ncard_congr (fun Q _ ↦ Q.comap φ.toRingHom) ?_ ?_ ?_
   · intro Q ⟨hQp, hover⟩
     have : Q.IsPrime := hQp
-    refine ⟨Ideal.comap_isPrime φ.toRingHom Q, ⟨?_⟩⟩
+    refine ⟨Ideal.comap_isPrime Q φ.toRingHom, ⟨?_⟩⟩
     have hcomp : φ.toRingHom.comp (algebraMap ℤ (𝓞 K)) = algebraMap ℤ (𝓞 K') :=
       Subsingleton.elim _ _
     rw [Ideal.under, Ideal.comap_comap, hcomp]
@@ -201,7 +206,7 @@ theorem IsTotallySplitPrime.of_algEquiv {K K' : Type*} [Field K] [CharZero K]
     simpa only [Ideal.comap_comap, h1, Ideal.comap_id] using hEq
   · intro Q' ⟨hQ'p, hover'⟩
     have : Q'.IsPrime := hQ'p
-    refine ⟨Q'.comap φ.symm.toRingHom, ⟨Ideal.comap_isPrime φ.symm.toRingHom Q', ⟨?_⟩⟩, ?_⟩
+    refine ⟨Q'.comap φ.symm.toRingHom, ⟨Ideal.comap_isPrime Q' φ.symm.toRingHom, ⟨?_⟩⟩, ?_⟩
     · have hcomp : φ.symm.toRingHom.comp (algebraMap ℤ (𝓞 K')) = algebraMap ℤ (𝓞 K) :=
         Subsingleton.elim _ _
       rw [Ideal.under, Ideal.comap_comap, hcomp]
@@ -226,7 +231,7 @@ theorem isTotallySplitPrime_rat (p : ℕ) : IsTotallySplitPrime ℚ p ↔ p.Prim
     rw [← hsum]
     exact Finset.single_le_sum
       (f := fun q : (Ideal.span {(p : ℤ)}).primesOver (𝓞 ℚ) ↦
-        q.1.ramificationIdx ℤ * q.1.inertiaDeg ℤ)
+        q.val.ramificationIdx ℤ * q.val.inertiaDeg ℤ)
       (fun _ _ ↦ Nat.zero_le _)
       (Finset.mem_univ (⟨P.asIdeal, P.isPrime, hover⟩ : (Ideal.span {(p : ℤ)}).primesOver (𝓞 ℚ)))
   have he : 0 < P.asIdeal.ramificationIdx ℤ := Ideal.ramificationIdx_pos ℤ P.asIdeal
@@ -296,7 +301,7 @@ theorem IsTotallySplitPrime.sup {Ω : Type*} [Field Ω] [CharZero Ω]
         · intro b hb
           refine ⟨⟨b, hle₂ hb⟩, ?_, rfl⟩
           exact (le_sup_right : i₂.fieldRange ≤ i₁.fieldRange ⊔ i₂.fieldRange) ⟨⟨b, hb⟩, rfl⟩
-      obtain ⟨z, hz, hzx⟩ := hsub x.2
+      obtain ⟨z, hz, hzx⟩ := hsub x.property
       have hzx' : z = x := Subtype.ext hzx
       subst hzx'
       exact hz
@@ -338,24 +343,24 @@ theorem IsTotallySplitPrime.sup {Ω : Type*} [Field Ω] [CharZero Ω]
 private lemma isTotallySplitPrime_iSup_finset {Ω : Type*} [Field Ω] [CharZero Ω] {ι : Type*}
     (E : ι → IntermediateField ℚ Ω) [∀ i, FiniteDimensional ℚ (E i)] (s : Finset ι)
     {p : ℕ} (hp : p.Prime) (hE : ∀ i ∈ s, IsTotallySplitPrime (E i) p) :
-    IsTotallySplitPrime ↥(⨆ i : s, E i.1) p := by
+    IsTotallySplitPrime ↥(⨆ i : s, E i.val) p := by
   classical
   induction s using Finset.induction with
   | empty =>
-    have hbot : (⨆ i : (∅ : Finset ι), E i.1) = ⊥ := by simp
+    have hbot : (⨆ i : (∅ : Finset ι), E i.val) = ⊥ := by simp
     exact (((isTotallySplitPrime_rat p).mpr hp).of_algEquiv
       (Algebra.botEquiv ℚ Ω).symm).of_algEquiv (IntermediateField.equivOfEq hbot.symm)
   | @insert a s ha ih =>
-    have h_eq : (⨆ i : ↥(insert a s), E i.1) = E a ⊔ ⨆ i : s, E i.1 := by
+    have h_eq : (⨆ i : ↥(insert a s), E i.val) = E a ⊔ ⨆ i : s, E i.val := by
       apply le_antisymm
       · refine iSup_le fun ⟨i, hi⟩ ↦ ?_
         rcases Finset.mem_insert.mp hi with rfl | his
         · exact le_sup_left
-        · exact le_sup_of_le_right (le_iSup (fun j : s ↦ E j.1) ⟨i, his⟩)
-      · exact sup_le (le_iSup (fun j : ↥(insert a s) ↦ E j.1) ⟨a, Finset.mem_insert_self a s⟩)
+        · exact le_sup_of_le_right (le_iSup (fun j : s ↦ E j.val) ⟨i, his⟩)
+      · exact sup_le (le_iSup (fun j : ↥(insert a s) ↦ E j.val) ⟨a, Finset.mem_insert_self a s⟩)
           (iSup_le fun ⟨i, his⟩ ↦
-            le_iSup (fun j : ↥(insert a s) ↦ E j.1) ⟨i, Finset.mem_insert_of_mem his⟩)
-    have hsup := IsTotallySplitPrime.sup (E a) (⨆ i : s, E i.1)
+            le_iSup (fun j : ↥(insert a s) ↦ E j.val) ⟨i, Finset.mem_insert_of_mem his⟩)
+    have hsup := IsTotallySplitPrime.sup (E a) (⨆ i : s, E i.val)
       (hE a (Finset.mem_insert_self a s))
       (ih fun i hi ↦ hE i (Finset.mem_insert_of_mem hi))
     exact hsup.of_algEquiv (IntermediateField.equivOfEq h_eq.symm)
@@ -369,25 +374,26 @@ theorem isTotallySplitPrime_of_le_iSup {Ω : Type*} [Field Ω] [CharZero Ω] {ι
     {p : ℕ} (hp : p.Prime) (hE : ∀ i, IsTotallySplitPrime (E i) p) :
     IsTotallySplitPrime M p := by
   classical
-  have hmono : ∀ (s₁ s₂ : Finset ι), s₁ ⊆ s₂ → (⨆ i : s₁, E i.1) ≤ ⨆ i : s₂, E i.1 :=
-    fun s₁ s₂ hsub ↦ iSup_le fun ⟨i, hi⟩ ↦ le_iSup (fun j : s₂ ↦ E j.1) ⟨i, hsub hi⟩
-  have hdir : Directed (· ≤ ·) (fun s : Finset ι ↦ ⨆ i : s, E i.1) :=
+  have hmono : ∀ (s₁ s₂ : Finset ι), s₁ ⊆ s₂ → (⨆ i : s₁, E i.val) ≤ ⨆ i : s₂, E i.val :=
+    fun s₁ s₂ hsub ↦ iSup_le fun ⟨i, hi⟩ ↦ le_iSup (fun j : s₂ ↦ E j.val) ⟨i, hsub hi⟩
+  have hdir : Directed (· ≤ ·) (fun s : Finset ι ↦ ⨆ i : s, E i.val) :=
     fun s₁ s₂ ↦ ⟨s₁ ∪ s₂, hmono _ _ Finset.subset_union_left,
       hmono _ _ Finset.subset_union_right⟩
-  have hiSup_eq : (⨆ i, E i) = ⨆ s : Finset ι, ⨆ i : s, E i.1 := by
+  have hiSup_eq : (⨆ i, E i) = ⨆ s : Finset ι, ⨆ i : s, E i.val := by
     apply le_antisymm
     · exact iSup_le fun i ↦
-        le_iSup_of_le {i} (le_iSup (fun j : ({i} : Finset ι) ↦ E j.1) ⟨i, mem_singleton_self i⟩)
-    · exact iSup_le fun s ↦ iSup_le fun j ↦ le_iSup E j.1
+        le_iSup_of_le {i} (le_iSup (fun j : ({i} : Finset ι) ↦ E j.val) ⟨i, mem_singleton_self i⟩)
+    · exact iSup_le fun s ↦ iSup_le fun j ↦ le_iSup E j.val
   let B := Module.finBasis ℚ M
-  have hmem : ∀ j, ∃ s : Finset ι, (B j : Ω) ∈ ⨆ i : s, E i.1 := by
+  have hmem : ∀ j, ∃ s : Finset ι, (B j : Ω) ∈ ⨆ i : s, E i.val := by
     intro j
-    have hj : (B j : Ω) ∈ (↑(⨆ s : Finset ι, ⨆ i : s, E i.1) : Set Ω) := hiSup_eq ▸ hM (B j).2
+    have hj : (B j : Ω) ∈ (↑(⨆ s : Finset ι, ⨆ i : s, E i.val) : Set Ω) :=
+      hiSup_eq ▸ hM (B j).property
     rw [IntermediateField.coe_iSup_of_directed hdir, Set.mem_iUnion] at hj
     exact hj
   choose s_of hs_of using hmem
   let S : Finset ι := Finset.univ.biUnion s_of
-  have hMS : M ≤ ⨆ i : S, E i.1 := by
+  have hMS : M ≤ ⨆ i : S, E i.val := by
     intro x hx
     have hxB : (⟨x, hx⟩ : M) = ∑ j, B.repr ⟨x, hx⟩ j • B j := (B.sum_repr ⟨x, hx⟩).symm
     have hxΩ : x = ∑ j, B.repr ⟨x, hx⟩ j • (B j : Ω) := by
@@ -397,8 +403,8 @@ theorem isTotallySplitPrime_of_le_iSup {Ω : Type*} [Field Ω] [CharZero Ω] {ι
     rw [hxΩ]
     refine sum_mem fun j _ ↦ Subalgebra.smul_mem _ ?_ _
     exact hmono _ _ (fun i hi ↦ Finset.mem_biUnion.mpr ⟨j, Finset.mem_univ j, hi⟩) (hs_of j)
-  let _ : Algebra M ↥(⨆ i : S, E i.1) := (IntermediateField.inclusion hMS).toAlgebra
-  exact IsTotallySplitPrime.of_algebra M ↥(⨆ i : S, E i.1)
+  let _ : Algebra M ↥(⨆ i : S, E i.val) := (IntermediateField.inclusion hMS).toAlgebra
+  exact IsTotallySplitPrime.of_algebra M ↥(⨆ i : S, E i.val)
     (isTotallySplitPrime_iSup_finset E S hp fun i _ ↦ hE i)
 
 /-! ### Ultrametric residue buckets and Bombieri–Zannier finite-set bound -/
@@ -539,7 +545,7 @@ private lemma pair_sum_log_absNorm_le {M : Type*} [Field M] [NumberField M]
       refine pow_le_pow_left₀ (by positivity) ?_ v.mult
       have htri : v (x - y) ≤ v x + v y := by
         simpa only [sub_eq_add_neg, InfinitePlace.coe_apply, AbsoluteValue.map_neg] using
-          v.1.add_le x (-y)
+          v.val.add_le x (-y)
       have hx1 : 1 ≤ max (v x) 1 := le_max_right _ _
       have hy1 : 1 ≤ max (v y) 1 := le_max_right _ _
       have hxm : v x ≤ max (v x) 1 := le_max_left _ _
@@ -778,7 +784,7 @@ theorem sum_log_div_ramification_inertia_le_of_absLogHeight₁_le
       let _ : Fintype (pI.primesOver (𝓞 M)) :=
         (Algebra.QuasiFinite.finite_primesOver (S := 𝓞 M) pI).fintype
       Finset.univ.image fun q : pI.primesOver (𝓞 M) ↦
-        FinitePlace.mk ⟨q.1, q.2.1, Ideal.ne_bot_of_liesOver_of_ne_bot hp_ne q.1⟩
+        FinitePlace.mk ⟨q.val, q.property.1, Ideal.ne_bot_of_liesOver_of_ne_bot hp_ne q.val⟩
     else ∅
   have hmem_placesAbove : ∀ {ℓ : ℕ}, ℓ.Prime → ∀ {w : FinitePlace M},
       w ∈ placesAbove ℓ ↔ w.maximalIdeal.asIdeal.LiesOver (Ideal.span {(ℓ : ℤ)}) := by
@@ -787,7 +793,7 @@ theorem sum_log_div_ramification_inertia_le_of_absLogHeight₁_le
     constructor
     · rintro ⟨q, rfl⟩
       rw [FinitePlace.maximalIdeal_mk]
-      exact q.2.2
+      exact q.property.2
     · intro hover
       refine ⟨⟨w.maximalIdeal.asIdeal, w.maximalIdeal.isPrime, hover⟩, ?_⟩
       exact FinitePlace.mk_maximalIdeal w
@@ -944,24 +950,24 @@ theorem sum_log_div_ramification_inertia_le_of_absLogHeight₁_le
       have hfund := Ideal.sum_ramification_inertia_eq_finrank (S := 𝓞 M) pI
       rw [NumberField.RingOfIntegers.rank M] at hfund
       have hsum_eq : ∑ w ∈ placesAbove ℓ, w.maximalIdeal.asIdeal.inertiaDeg ℤ =
-          ∑ q : pI.primesOver (𝓞 M), q.1.inertiaDeg ℤ := by
+          ∑ q : pI.primesOver (𝓞 M), q.val.inertiaDeg ℤ := by
         simp only [placesAbove, hℓ, ↓reduceDIte]
         rw [Finset.sum_image fun q₁ _ q₂ _ hEq ↦ by
           have h1 := FinitePlace.mk_eq_iff.mp hEq
           exact Subtype.ext (congrArg HeightOneSpectrum.asIdeal h1)]
         refine Finset.sum_congr rfl fun q _ ↦ ?_
         rw [FinitePlace.maximalIdeal_mk]
-      have hnat : D ≤ e ℓ * ∑ q : pI.primesOver (𝓞 M), q.1.inertiaDeg ℤ := by
-        calc D = ∑ q : pI.primesOver (𝓞 M), q.1.ramificationIdx ℤ * q.1.inertiaDeg ℤ :=
+      have hnat : D ≤ e ℓ * ∑ q : pI.primesOver (𝓞 M), q.val.inertiaDeg ℤ := by
+        calc D = ∑ q : pI.primesOver (𝓞 M), q.val.ramificationIdx ℤ * q.val.inertiaDeg ℤ :=
               hfund.symm
-          _ ≤ ∑ q : pI.primesOver (𝓞 M), e ℓ * q.1.inertiaDeg ℤ := by
+          _ ≤ ∑ q : pI.primesOver (𝓞 M), e ℓ * q.val.inertiaDeg ℤ := by
               refine Finset.sum_le_sum fun q _ ↦ ?_
-              have hover : q.1.LiesOver pI := q.2.2
-              have : q.1.IsPrime := q.2.1
-              have hmem_q : (ℓ : 𝓞 M) ∈ q.1 := (liesOver_span_int_iff_mem hℓ q.1).mp hover
-              have hne_q : q.1 ≠ ⊥ := Ideal.ne_bot_of_liesOver_of_ne_bot hp_ne q.1
-              exact Nat.mul_le_mul_right _ (hlocal ℓ hℓT ⟨q.1, q.2.1, hne_q⟩ hmem_q).1
-          _ = e ℓ * ∑ q : pI.primesOver (𝓞 M), q.1.inertiaDeg ℤ := (Finset.mul_sum _ _ _).symm
+              have hover : q.val.LiesOver pI := q.property.2
+              have : q.val.IsPrime := q.property.1
+              have hmem_q : (ℓ : 𝓞 M) ∈ q.val := (liesOver_span_int_iff_mem hℓ q.val).mp hover
+              have hne_q : q.val ≠ ⊥ := Ideal.ne_bot_of_liesOver_of_ne_bot hp_ne q.val
+              exact Nat.mul_le_mul_right _ (hlocal ℓ hℓT ⟨q.val, q.property.1, hne_q⟩ hmem_q).1
+          _ = e ℓ * ∑ q : pI.primesOver (𝓞 M), q.val.inertiaDeg ℤ := (Finset.mul_sum _ _ _).symm
       rw [← Nat.cast_sum, hsum_eq]
       exact_mod_cast hnat
     have he_pos : (0 : ℝ) < e ℓ := by exact_mod_cast heℓ
@@ -1043,7 +1049,7 @@ theorem northcott_absLogHeight₁_of_not_summable_local_degree
       ∀ ℓ ∈ S, ∀ P : HeightOneSpectrum (𝓞 M), (ℓ : 𝓞 M) ∈ P.asIdeal →
         P.asIdeal.ramificationIdx ℤ ≤ e ℓ ∧ P.asIdeal.inertiaDeg ℤ ≤ f ℓ)
     (hdiv : ¬ Summable (fun ℓ : S ↦
-      Real.log (ℓ.1 : ℝ) / ((e ℓ.1 : ℝ) * ((ℓ.1 : ℝ) ^ f ℓ.1 + 1)))) :
+      Real.log (ℓ.val : ℝ) / ((e ℓ.val : ℝ) * ((ℓ.val : ℝ) ^ f ℓ.val + 1)))) :
     Northcott (absLogHeight₁ (K := F)) := by
   classical
   rw [northcott_iff]
@@ -1053,14 +1059,14 @@ theorem northcott_absLogHeight₁_of_not_summable_local_degree
   let B₀ : ℝ := max B 0
   have hB₀ : 0 ≤ B₀ := le_max_right B 0
   have hnn : 0 ≤ (fun ℓ : S ↦
-      Real.log (ℓ.1 : ℝ) / ((e ℓ.1 : ℝ) * ((ℓ.1 : ℝ) ^ f ℓ.1 + 1))) := by
+      Real.log (ℓ.val : ℝ) / ((e ℓ.val : ℝ) * ((ℓ.val : ℝ) ^ f ℓ.val + 1))) := by
     intro ⟨ℓ, hℓS⟩
     have hℓ := (hprime ℓ hℓS).1
     have hlog : 0 ≤ Real.log (ℓ : ℝ) := Real.log_nonneg (by exact_mod_cast hℓ.one_lt.le)
     positivity
   have hex_T : ∃ u : Finset S,
       2 * Real.log 2 + 4 * B₀ <
-        ∑ x ∈ u, Real.log (x.1 : ℝ) / ((e x.1 : ℝ) * ((x.1 : ℝ) ^ f x.1 + 1)) := by
+        ∑ x ∈ u, Real.log (x.val : ℝ) / ((e x.val : ℝ) * ((x.val : ℝ) ^ f x.val + 1)) := by
     by_contra! hle
     exact hdiv (summable_of_sum_le hnn hle)
   obtain ⟨u, hu⟩ := hex_T
@@ -1068,9 +1074,9 @@ theorem northcott_absLogHeight₁_of_not_summable_local_degree
   have hT_sub : (T : Set ℕ) ⊆ S := by
     rintro ℓ hℓ
     obtain ⟨x, _, rfl⟩ := Finset.mem_image.mp hℓ
-    exact x.2
+    exact x.property
   have hsum_T : ∑ ℓ ∈ T, Real.log (ℓ : ℝ) / ((e ℓ : ℝ) * ((ℓ : ℝ) ^ f ℓ + 1)) =
-      ∑ x ∈ u, Real.log (x.1 : ℝ) / ((e x.1 : ℝ) * ((x.1 : ℝ) ^ f x.1 + 1)) :=
+      ∑ x ∈ u, Real.log (x.val : ℝ) / ((e x.val : ℝ) * ((x.val : ℝ) ^ f x.val + 1)) :=
     Finset.sum_image fun _ _ _ _ hEq ↦ Subtype.ext hEq
   let Kmax : ℕ := T.sup fun ℓ ↦ 2 * (ℓ ^ f ℓ + 1)
   obtain ⟨A, hA_sub, hA_card⟩ := hinf.exists_subset_card_eq Kmax
@@ -1080,7 +1086,7 @@ theorem northcott_absLogHeight₁_of_not_summable_local_degree
       (Algebra.IsAlgebraic.isAlgebraic x).isIntegral
   let _ : NumberField M := ⟨⟩
   let lift : {x : F // x ∈ A} → M := fun x ↦
-    ⟨x.1, IntermediateField.subset_adjoin ℚ (A : Set F) x.2⟩
+    ⟨x.val, IntermediateField.subset_adjoin ℚ (A : Set F) x.property⟩
   have hlift_inj : Function.Injective lift := by
     intro x₁ x₂ hEq
     exact Subtype.ext (congrArg (Subtype.val : M → F) hEq)
@@ -1090,8 +1096,8 @@ theorem northcott_absLogHeight₁_of_not_summable_local_degree
   have hA'_ht : ∀ y ∈ A', absLogHeight₁ y ≤ B₀ := by
     intro y hy
     obtain ⟨x, _, rfl⟩ := Finset.mem_image.mp hy
-    have hxB : absLogHeight₁ x.1 ≤ B := hA_sub x.2
-    have hmap : absLogHeight₁ (lift x) = absLogHeight₁ x.1 := by
+    have hxB : absLogHeight₁ x.val ≤ B := hA_sub x.property
+    have hmap : absLogHeight₁ (lift x) = absLogHeight₁ x.val := by
       simpa using (NumberField.absLogHeight₁_map M.val.toRingHom (lift x)).symm
     exact (hmap.trans_le hxB).trans (le_max_left B 0)
   have hA'_bound : ∀ ℓ ∈ T, 2 * (ℓ ^ f ℓ + 1) ≤ A'.card := by
@@ -1114,7 +1120,7 @@ theorem northcott_absLogHeight₁_of_not_summable_totallySplit
     (S : Set ℕ)
     (hsplit : ∀ ℓ ∈ S, ∀ (M : IntermediateField ℚ F) [FiniteDimensional ℚ M],
       IsTotallySplitPrime M ℓ)
-    (hdiv : ¬ Summable (fun ℓ : S ↦ Real.log (ℓ.1 : ℝ) / ((ℓ.1 : ℝ) + 1))) :
+    (hdiv : ¬ Summable (fun ℓ : S ↦ Real.log (ℓ.val : ℝ) / ((ℓ.val : ℝ) + 1))) :
     Northcott (absLogHeight₁ (K := F)) := by
   refine northcott_absLogHeight₁_of_not_summable_local_degree S (fun _ ↦ 1) (fun _ ↦ 1)
     (fun ℓ hℓ ↦ ⟨(hsplit ℓ hℓ (⊥ : IntermediateField ℚ F)).prime, le_rfl, le_rfl⟩)
@@ -1137,30 +1143,30 @@ theorem northcott_absLogHeight₁_iSup_of_not_summable_totallySplit
     (E : ι → IntermediateField ℚ Ω) [∀ i, FiniteDimensional ℚ (E i)]
     (S : Set ℕ) (hprime : ∀ ℓ ∈ S, ℓ.Prime)
     (hsplit : ∀ ℓ ∈ S, ∀ i, IsTotallySplitPrime (E i) ℓ)
-    (hdiv : ¬ Summable (fun ℓ : S ↦ Real.log (ℓ.1 : ℝ) / ((ℓ.1 : ℝ) + 1))) :
+    (hdiv : ¬ Summable (fun ℓ : S ↦ Real.log (ℓ.val : ℝ) / ((ℓ.val : ℝ) + 1))) :
     Northcott (absLogHeight₁ (K := ↥(⨆ i, E i))) := by
   classical
   let L := ⨆ i, E i
   have : Algebra.IsAlgebraic ℚ L := by
     constructor
     intro x
-    have hmono : ∀ (s₁ s₂ : Finset ι), s₁ ⊆ s₂ → (⨆ i : s₁, E i.1) ≤ ⨆ i : s₂, E i.1 :=
-      fun s₁ s₂ hsub ↦ iSup_le fun ⟨i, hi⟩ ↦ le_iSup (fun j : s₂ ↦ E j.1) ⟨i, hsub hi⟩
-    have hdir : Directed (· ≤ ·) (fun s : Finset ι ↦ ⨆ i : s, E i.1) :=
+    have hmono : ∀ (s₁ s₂ : Finset ι), s₁ ⊆ s₂ → (⨆ i : s₁, E i.val) ≤ ⨆ i : s₂, E i.val :=
+      fun s₁ s₂ hsub ↦ iSup_le fun ⟨i, hi⟩ ↦ le_iSup (fun j : s₂ ↦ E j.val) ⟨i, hsub hi⟩
+    have hdir : Directed (· ≤ ·) (fun s : Finset ι ↦ ⨆ i : s, E i.val) :=
       fun s₁ s₂ ↦ ⟨s₁ ∪ s₂, hmono _ _ Finset.subset_union_left,
         hmono _ _ Finset.subset_union_right⟩
-    have hiSup_eq : (⨆ i, E i) = ⨆ s : Finset ι, ⨆ i : s, E i.1 := by
+    have hiSup_eq : (⨆ i, E i) = ⨆ s : Finset ι, ⨆ i : s, E i.val := by
       apply le_antisymm
       · exact iSup_le fun i ↦
-          le_iSup_of_le {i} (le_iSup (fun j : ({i} : Finset ι) ↦ E j.1) ⟨i, mem_singleton_self i⟩)
-      · exact iSup_le fun s ↦ iSup_le fun j ↦ le_iSup E j.1
-    have hx : (x : Ω) ∈ (↑(⨆ s : Finset ι, ⨆ i : s, E i.1) : Set Ω) := hiSup_eq ▸ x.2
+          le_iSup_of_le {i} (le_iSup (fun j : ({i} : Finset ι) ↦ E j.val) ⟨i, mem_singleton_self i⟩)
+      · exact iSup_le fun s ↦ iSup_le fun j ↦ le_iSup E j.val
+    have hx : (x : Ω) ∈ (↑(⨆ s : Finset ι, ⨆ i : s, E i.val) : Set Ω) := hiSup_eq ▸ x.property
     rw [IntermediateField.coe_iSup_of_directed hdir, Set.mem_iUnion] at hx
     obtain ⟨s, hxs⟩ := hx
-    have halg_s : IsAlgebraic ℚ (⟨x.1, hxs⟩ : ↥(⨆ i : s, E i.1)) :=
+    have halg_s : IsAlgebraic ℚ (⟨x.val, hxs⟩ : ↥(⨆ i : s, E i.val)) :=
       Algebra.IsAlgebraic.isAlgebraic _
     have halg_Ω : IsAlgebraic ℚ (x : Ω) := by
-      simpa using IsAlgebraic.algebraMap (S := ↥(⨆ i : s, E i.1)) (A := Ω) halg_s
+      simpa using IsAlgebraic.algebraMap (S := ↥(⨆ i : s, E i.val)) (A := Ω) halg_s
     exact (isAlgebraic_algebraMap_iff (algebraMap L Ω).injective).mp halg_Ω
   refine northcott_absLogHeight₁_of_not_summable_totallySplit S (fun ℓ hℓ M _ ↦ ?_) hdiv
   let M' : IntermediateField ℚ Ω := M.map L.val
@@ -1168,7 +1174,7 @@ theorem northcott_absLogHeight₁_iSup_of_not_summable_totallySplit
   have : FiniteDimensional ℚ M' := LinearEquiv.finiteDimensional eM.toLinearEquiv
   have hM'_le : M' ≤ L := by
     rintro _ ⟨x, _, rfl⟩
-    exact x.2
+    exact x.property
   have hM'_split : IsTotallySplitPrime M' ℓ :=
     isTotallySplitPrime_of_le_iSup E M' hM'_le (hprime ℓ hℓ) (hsplit ℓ hℓ)
   exact hM'_split.of_algEquiv eM.symm
@@ -1183,16 +1189,16 @@ theorem exists_not_summable_totallySplit_rat :
     ∃ S : Set ℕ,
       (∀ ℓ ∈ S, ∀ (M : IntermediateField ℚ ℚ) [FiniteDimensional ℚ M],
         IsTotallySplitPrime M ℓ) ∧
-      ¬ Summable (fun ℓ : S ↦ Real.log (ℓ.1 : ℝ) / ((ℓ.1 : ℝ) + 1)) ∧
+      ¬ Summable (fun ℓ : S ↦ Real.log (ℓ.val : ℝ) / ((ℓ.val : ℝ) + 1)) ∧
       Northcott (absLogHeight₁ (K := ℚ)) := by
   let S : Set ℕ := {p : ℕ | p.Prime}
   have hsplit : ∀ ℓ ∈ S, ∀ (M : IntermediateField ℚ ℚ) [FiniteDimensional ℚ M],
       IsTotallySplitPrime M ℓ := by
     intro ℓ hℓ M _
     exact IsTotallySplitPrime.of_algebra M ℚ ((isTotallySplitPrime_rat ℓ).mpr hℓ)
-  have hdiv : ¬ Summable (fun ℓ : S ↦ Real.log (ℓ.1 : ℝ) / ((ℓ.1 : ℝ) + 1)) := by
+  have hdiv : ¬ Summable (fun ℓ : S ↦ Real.log (ℓ.val : ℝ) / ((ℓ.val : ℝ) + 1)) := by
     intro hsum
-    have hcomp : Summable (fun ℓ : S ↦ Real.log 2 / 2 * (ℓ.1 : ℝ)⁻¹) := by
+    have hcomp : Summable (fun ℓ : S ↦ Real.log 2 / 2 * (ℓ.val : ℝ)⁻¹) := by
       refine Summable.of_nonneg_of_le (fun ⟨ℓ, hℓ⟩ ↦ by
         have : 0 ≤ Real.log 2 := Real.log_nonneg (by norm_num)
         positivity) (fun ⟨ℓ, hℓ⟩ ↦ ?_) hsum
@@ -1206,25 +1212,25 @@ theorem exists_not_summable_totallySplit_rat :
     have hc_ne : Real.log 2 / 2 ≠ 0 := by
       have : 0 < Real.log 2 := Real.log_pos (by norm_num)
       linarith
-    have hinv_sum : Summable (fun ℓ : S ↦ (ℓ.1 : ℝ)⁻¹) := by
+    have hinv_sum : Summable (fun ℓ : S ↦ (ℓ.val : ℝ)⁻¹) := by
       have hmul := hcomp.mul_left (Real.log 2 / 2)⁻¹
       refine hmul.congr fun x ↦ ?_
       field_simp [hc_ne]
     obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp
       ((Nat.tendsto_sum_primesLE_filter_notMem_inv_atTop ∅).eventually_gt_atTop
-        (∑' ℓ : S, (ℓ.1 : ℝ)⁻¹))
+        (∑' ℓ : S, (ℓ.val : ℝ)⁻¹))
     have hgt := hN N le_rfl
     classical
     let liftP : {p : ℕ // p ∈ Nat.primesLE N} → S :=
-      fun p ↦ ⟨p.1, Nat.prime_of_mem_primesLE p.2⟩
+      fun p ↦ ⟨p.val, Nat.prime_of_mem_primesLE p.property⟩
     have hliftP_inj : Function.Injective liftP := by
       intro p₁ p₂ h
       exact Subtype.ext (congrArg (Subtype.val : S → ℕ) h)
     let u' : Finset S := (Nat.primesLE N).attach.map ⟨liftP, hliftP_inj⟩
-    have hle_tsum : ∑ x ∈ u', (x.1 : ℝ)⁻¹ ≤ ∑' ℓ : S, (ℓ.1 : ℝ)⁻¹ :=
+    have hle_tsum : ∑ x ∈ u', (x.val : ℝ)⁻¹ ≤ ∑' ℓ : S, (ℓ.val : ℝ)⁻¹ :=
       hinv_sum.sum_le_tsum u' fun _ _ ↦ by positivity
     have hsum_eq :
-        ∑ x ∈ u', (x.1 : ℝ)⁻¹ = ∑ p ∈ Nat.primesLE N with p ∉ (∅ : Finset ℕ), (p : ℝ)⁻¹ := by
+        ∑ x ∈ u', (x.val : ℝ)⁻¹ = ∑ p ∈ Nat.primesLE N with p ∉ (∅ : Finset ℕ), (p : ℝ)⁻¹ := by
       rw [Finset.sum_map]
       simp only [Function.Embedding.coeFn_mk, liftP]
       rw [Finset.sum_attach (Nat.primesLE N) (fun p ↦ (p : ℝ)⁻¹)]

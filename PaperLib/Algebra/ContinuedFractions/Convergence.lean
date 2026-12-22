@@ -53,6 +53,11 @@ sharp uniform disk bounds.
 * `ContFract.exists_divergent_and_convergent_real`,
   `GenContFract.exists_isWorpitzky_not_isPringsheim_real`,
   `GenContFract.exists_isPringsheim_not_isWorpitzky_real`: non-terminating real witnesses.
+
+## References
+
+* Xiaodong Cao, Hongmin Xu, Xu You, *Multiple-correction and Faster Approximation*,
+  arXiv:1409.0968 (2014) (source licensed under CC BY 3.0).
 -/
 
 public section

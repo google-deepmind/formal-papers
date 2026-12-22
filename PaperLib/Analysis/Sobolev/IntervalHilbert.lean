@@ -9,6 +9,8 @@ import Mathlib.Analysis.Normed.Operator.Compact.FiniteDimension
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Function.ContinuousMapDense
 import Mathlib.Topology.ContinuousMap.Weierstrass
+import TauCeti.Analysis.Calculus.IteratedGradient.Multilinear
+import TauCeti.Analysis.Normed.Operator.FiniteDimensional
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Compact
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.MinMax
 import TauCeti.Analysis.Sobolev.Wkp.Classical
@@ -23,14 +25,15 @@ This module establishes the Hilbert-space structure of 1D `L²`-Sobolev spaces
 bounded open intervals `(a, b)`, and proves a polynomial lower bound on the approximation
 numbers of the embedding on `(0, 1)` via trigonometric sine modes:
 
-1. **Parallelogram laws and 1D Hilbert structure**: `‖T‖ = ‖T 1‖` for `T : ℝ →L[ℝ] F` yields the
-   parallelogram law on `ℝ →L[ℝ] F`, `TauCeti.IteratedGradient ℝ j`, `Lp F 2 μ`,
-   `TauCeti.WeakDerivStep`, `(TauCeti.sobolevStage (mu := mu) (Omega := Omega) (p := 2) j).Space`,
-   and `TauCeti.Wkp mu Omega 2 k`, giving the diamond-free `InnerProductSpace ℝ` instance
-   `TauCeti.Wkp.instInnerProductSpaceOneD` and `TauCeti.Wkp.norm_sq_succ_succ_oneD`.
-2. **Interval embedding properties**: `Wkp.valueL` is injective (`Wkp.injective_valueL`), has
-   dense range on `(a, b)` (`Wkp.denseRange_valueL_interval`), fails to have closed range for
-   `1 ≤ k` (`Wkp.not_isClosed_range_valueL_interval`), has an infinite-dimensional domain
+1. **Parallelogram laws and 1D Hilbert structure**: `‖T‖ = ‖T 1‖` for `T : ℝ →L[ℝ] F` (via
+   `ContinuousLinearMap.opNorm_eq_norm_apply_of_finrank_eq_one`) yields the parallelogram law on
+   `ℝ →L[ℝ] F`, `TauCeti.IteratedGradient ℝ j`, `Lp F 2 μ`, `TauCeti.WeakDerivStep`,
+   `(TauCeti.sobolevStage (mu := mu) (Omega := Omega) (p := 2) j).Space`, and
+   `TauCeti.Wkp mu Omega 2 k`, giving the diamond-free `InnerProductSpace ℝ` instance
+   `TauCeti.Wkp.instInnerProductSpaceOneD`.
+2. **Interval embedding properties**: `Wkp.valueL` has dense range on `(a, b)`
+   (`Wkp.denseRange_valueL_interval`), fails to have closed range for `1 ≤ k`
+   (`Wkp.not_isClosed_range_valueL_interval`), has an infinite-dimensional domain
    (`Wkp.not_finiteDimensional_interval`), and has strictly positive approximation numbers
    (`Wkp.singularValue_valueL_interval_pos`).
 3. **Trigonometric singular-value lower bound on `(0, 1)`**: sine modes `TauCeti.Wkp.sinMode k m`
@@ -41,15 +44,14 @@ numbers of the embedding on `(0, 1)` via trigonometric sine modes:
 
 ## Main declarations
 
-* `ContinuousLinearMap.norm_apply_one`, `ContinuousLinearMap.parallelogram_real_dom`: norm
-  identification and parallelogram inheritance for `ℝ →L[ℝ] F`.
+* `ContinuousLinearMap.parallelogram_real_dom`: parallelogram inheritance for `ℝ →L[ℝ] F`.
 * `MeasureTheory.Lp.parallelogram_of_norm`: parallelogram identity on `Lp F 2 μ`.
 * `TauCeti.IteratedGradient.parallelogram_real`, `TauCeti.WeakDerivStep.parallelogram`,
   `TauCeti.SobolevStage.parallelogram_oneD`, `TauCeti.Wkp.parallelogram_oneD`: parallelogram
   identities for 1D iterated gradients, graph steps, stages, and `W^{k,2}`.
-* `TauCeti.SobolevStage.instInnerProductSpaceOneD`, `TauCeti.Wkp.instInnerProductSpaceOneD`,
-  `TauCeti.Wkp.norm_sq_succ_succ_oneD`: diamond-safe Hilbert structure on 1D `W^{k,2}`.
-* `TauCeti.Wkp.injective_valueL`, `TauCeti.Wkp.denseRange_valueL_interval`,
+* `TauCeti.SobolevStage.instInnerProductSpaceOneD`, `TauCeti.Wkp.instInnerProductSpaceOneD`:
+  diamond-safe Hilbert structure on 1D `W^{k,2}`.
+* `TauCeti.Wkp.denseRange_valueL_interval`,
   `TauCeti.Wkp.not_finiteDimensional_interval`, `TauCeti.Wkp.not_isClosed_range_valueL_interval`,
   `TauCeti.Wkp.singularValue_valueL_interval_pos`: interval embedding and approximation-number
   positivity.
@@ -59,6 +61,12 @@ numbers of the embedding on `(0, 1)` via trigonometric sine modes:
   `TauCeti.Wkp.linearIndependent_sinMode`, `TauCeti.Wkp.le_singularValue_valueL_unitInterval`,
   `TauCeti.Wkp.sinMode_two_one_ne_zero`, `TauCeti.Wkp.norm_value_sinMode_two_one_sq`:
   trigonometric singular-value lower bound on `(0, 1)` and concrete witnesses.
+
+## References
+
+* Bernd Hofmann, Peter Mathé, *The degree of ill-posedness of composite linear ill-posed
+  problems with focus on the impact of the non-compact Hausdorff moment operator*,
+  arXiv:2111.01036 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -72,18 +80,6 @@ open scoped ContDiff ENNReal InnerProductSpace Interval Real
 
 section ParallelogramHelpers
 
-/-- Every continuous linear map `T : ℝ →L[ℝ] F` has operator norm equal to `‖T 1‖`, since
-`T x = x • T 1`. -/
-theorem ContinuousLinearMap.norm_apply_one {F : Type*}
-    [NormedAddCommGroup F] [NormedSpace ℝ F] (T : ℝ →L[ℝ] F) :
-    ‖T‖ = ‖T 1‖ := by
-  refine le_antisymm ?_ ?_
-  · refine T.opNorm_le_bound (norm_nonneg (T 1)) fun x ↦ ?_
-    have hx : T x = x • T 1 := by
-      simpa only [smul_eq_mul, mul_one] using map_smul T x (1 : ℝ)
-    rw [hx, norm_smul, Real.norm_eq_abs, mul_comm]
-  · simpa only [norm_one, mul_one] using T.le_opNorm (1 : ℝ)
-
 /-- If `F` satisfies the parallelogram identity, then so does `ℝ →L[ℝ] F`. -/
 theorem ContinuousLinearMap.parallelogram_real_dom {F : Type*}
     [NormedAddCommGroup F] [NormedSpace ℝ F]
@@ -91,7 +87,9 @@ theorem ContinuousLinearMap.parallelogram_real_dom {F : Type*}
       ‖x + y‖ * ‖x + y‖ + ‖x - y‖ * ‖x - y‖ = 2 * (‖x‖ * ‖x‖ + ‖y‖ * ‖y‖))
     (S T : ℝ →L[ℝ] F) :
     ‖S + T‖ * ‖S + T‖ + ‖S - T‖ * ‖S - T‖ = 2 * (‖S‖ * ‖S‖ + ‖T‖ * ‖T‖) := by
-  simp only [ContinuousLinearMap.norm_apply_one, add_apply, sub_apply]
+  have h1 (U : ℝ →L[ℝ] F) : ‖U‖ = ‖U 1‖ :=
+    ContinuousLinearMap.opNorm_eq_norm_apply_of_finrank_eq_one (Module.finrank_self ℝ) U norm_one
+  simp only [h1, add_apply, sub_apply]
   exact hF (S 1) (T 1)
 
 /-- If `F` satisfies the parallelogram identity, then so does `Lp F 2 μ`. -/
@@ -251,12 +249,6 @@ and `k = 1` and induced by `InnerProductSpace.ofNorm` at orders `k + 2`
 scoped[TauCeti.Wkp.OneDHilbert] attribute [instance]
   SobolevStage.instInnerProductSpaceOneD instInnerProductSpaceOneD
 
-/-- Squared-norm recursion for `Wkp mu Omega 2 (k + 2)` under the 1D Hilbert structure. -/
-theorem norm_sq_succ_succ_oneD (mu : Measure ℝ) [mu.IsAddHaarMeasure] (Omega : Opens ℝ)
-    (k : ℕ) (u : Wkp mu Omega 2 (k + 2)) :
-    ‖u‖ ^ 2 = ‖Wkp.lowerOrder (k + 1) u‖ ^ 2 + ‖Wkp.iteratedGradient (k + 1) u‖ ^ 2 :=
-  Wkp.norm_sq_eq_norm_lowerOrder_sq_add_norm_iteratedGradient_sq_succ k u
-
 -- Diamond verification checks at `k = 0`, `k = 1`, and `k + 2`.
 section DiamondChecks
 open scoped TauCeti.Wkp.OneDHilbert
@@ -279,20 +271,6 @@ end DiamondChecks
 end OneDHilbert
 
 /-! ### Section 3: Bounded interval embedding properties for `Wkp.valueL` -/
-
-section GeneralInjectivity
-
-variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-  [FiniteDimensional ℝ E] [BorelSpace E] {mu : Measure E} [mu.IsAddHaarMeasure]
-  {Omega : Opens E} {p : ℝ≥0∞} [Fact (1 ≤ p)]
-
-/-- The canonical value projection `Wkp.valueL k : W^{k,p}(Ω) →L[ℝ] L^p(Ω)` is injective for
-every order `k`. -/
-theorem injective_valueL (k : ℕ) :
-    Function.Injective (Wkp.valueL (mu := mu) (Omega := Omega) (p := p) k) :=
-  fun _ _ h ↦ Wkp.ext k (by simpa only [Wkp.valueL_apply] using h)
-
-end GeneralInjectivity
 
 section IntervalEmbedding
 
@@ -417,7 +395,7 @@ theorem not_isClosed_range_valueL_interval (hab : a < b) {k : ℕ} (hk : 1 ≤ k
     exact Set.range_eq_univ.1 hrange
   have hinj : LinearMap.ker (T : Wkp volume Ω 2 k →ₗ[ℝ] Lp ℝ 2 (volume.restrict (Ω : Set ℝ))) =
       ⊥ :=
-    LinearMap.ker_eq_bot.2 (Wkp.injective_valueL (mu := volume) (Omega := Ω) (p := 2) k)
+    LinearMap.ker_eq_bot.2 (Wkp.valueL_injective (mu := volume) (Omega := Ω) (p := 2) k)
   let e := ContinuousLinearEquiv.ofBijective T hinj hsurj
   have hcomp : IsCompactOperator T :=
     Wkp.isCompactOperator_valueL_interval (p := 2) (by norm_num) hab hk
@@ -444,7 +422,7 @@ theorem singularValue_valueL_interval_pos (hab : a < b) (k n : ℕ) :
   have hrank : T.rank ≤ n := ContinuousLinearMap.singularValue_eq_zero_iff_rank_le.1 h0
   have hinj :
       Function.Injective (T : Wkp volume Ω 2 k →ₗ[ℝ] Lp ℝ 2 (volume.restrict (Ω : Set ℝ))) :=
-    Wkp.injective_valueL (mu := volume) (Omega := Ω) (p := 2) k
+    Wkp.valueL_injective (mu := volume) (Omega := Ω) (p := 2) k
   have hrank_eq : Module.rank ℝ (Wkp volume Ω 2 k) = T.rank := by
     rw [LinearMap.rank]
     exact (LinearEquiv.ofInjective _ hinj).rank_eq
@@ -508,29 +486,29 @@ private noncomputable def ofSmoothUnitAux (f : ℝ → ℝ) (hf : ContDiff ℝ �
         hc.continuousOn.memLp_restrict_of_subset_isCompact isCompact_Icc
           measurableSet_Ioo Ioo_subset_Icc_self 2
       have hweak : HasWeakFDerivOn volume ⟨Ioo (0 : ℝ) 1, isOpen_Ioo⟩
-          (Wkp.iteratedGradient k prev.1) (hD.toLp (iteratedGradientChain f (k + 1))) := by
+          (Wkp.iteratedGradient k prev.val) (hD.toLp (iteratedGradientChain f (k + 1))) := by
         have hcl : HasWeakFDerivOn volume ⟨Ioo (0 : ℝ) 1, isOpen_Ioo⟩
             (iteratedGradientChain f k) (iteratedGradientChain f (k + 1)) := by
           rw [iteratedGradientChain_succ]
           exact hasWeakFDerivOn_of_differentiableOn
             ((hs.continuous_fderiv one_ne_zero).continuousOn.locallyIntegrableOn measurableSet_Ioo)
             fun x _ ↦ hs.differentiable one_ne_zero x
-        have hgi := Wkp.iteratedGradient_ae_eq_of_contDiffOn k prev.1 (hf.of_le le_top).contDiffOn
-          prev.2
+        have hgi := Wkp.iteratedGradient_ae_eq_of_contDiffOn k prev.val (hf.of_le le_top).contDiffOn
+          prev.property
         exact (hcl.congr_ae hgi.symm).congr_ae_deriv hD.coeFn_toLp.symm
-      ⟨Wkp.mk k prev.1 (hD.toLp (iteratedGradientChain f (k + 1))) hweak, by
-        rw [Wkp.value_mk]; exact prev.2⟩
+      ⟨Wkp.mk k prev.val (hD.toLp (iteratedGradientChain f (k + 1))) hweak, by
+        rw [Wkp.value_mk]; exact prev.property⟩
 
 /-- Canonical sine mode `t ↦ sin (m * π * t)` in `W^{k,2}(0, 1)`. -/
 def sinMode (k m : ℕ) : Wkp volume ⟨Ioo (0 : ℝ) 1, isOpen_Ioo⟩ 2 k :=
-  (ofSmoothUnitAux (fun t ↦ Real.sin ((m : ℝ) * Real.pi * t)) (by fun_prop) k).1
+  (ofSmoothUnitAux (fun t ↦ Real.sin ((m : ℝ) * Real.pi * t)) (by fun_prop) k).val
 
 /-- Almost everywhere on `(0, 1)`, the `L²` value of `Wkp.sinMode k m` equals
 `t ↦ Real.sin ((m : ℝ) * Real.pi * t)`. -/
 theorem value_sinMode_ae (k m : ℕ) :
     (Wkp.value k (Wkp.sinMode k m) : ℝ → ℝ) =ᵐ[volume.restrict (Ioo 0 1)]
       fun t ↦ Real.sin ((m : ℝ) * Real.pi * t) :=
-  (ofSmoothUnitAux (fun t ↦ Real.sin ((m : ℝ) * Real.pi * t)) (by fun_prop) k).2
+  (ofSmoothUnitAux (fun t ↦ Real.sin ((m : ℝ) * Real.pi * t)) (by fun_prop) k).property
 
 /-- Forgetting the highest weak derivative of `Wkp.sinMode (k + 1) m` yields `Wkp.sinMode k m`. -/
 @[simp]
@@ -714,54 +692,54 @@ private lemma sq_neg_one_pow_mul (a c : ℝ) (q r : ℕ) :
 
 private lemma integral_iteratedDeriv_sinSum_sq (n : ℕ) (a : Fin n → ℝ) (r : ℕ) :
     ∫ t in (0 : ℝ)..1,
-        (iteratedDeriv r (fun s ↦ ∑ l : Fin n, a l * Real.sin (((l.1 + 1 : ℕ) : ℝ) * Real.pi * s))
+        (iteratedDeriv r (fun s ↦ ∑ l : Fin n, a l * Real.sin (((l.val + 1 : ℕ) : ℝ) * Real.pi * s))
           t) ^ 2 =
-      (1 / 2 : ℝ) * ∑ l : Fin n, a l ^ 2 * (((l.1 + 1 : ℕ) : ℝ) * Real.pi) ^ (2 * r) := by
-  let f : ℝ → ℝ := fun s ↦ ∑ l : Fin n, a l * Real.sin (((l.1 + 1 : ℕ) : ℝ) * Real.pi * s)
+      (1 / 2 : ℝ) * ∑ l : Fin n, a l ^ 2 * (((l.val + 1 : ℕ) : ℝ) * Real.pi) ^ (2 * r) := by
+  let f : ℝ → ℝ := fun s ↦ ∑ l : Fin n, a l * Real.sin (((l.val + 1 : ℕ) : ℝ) * Real.pi * s)
   have hlin : ∀ t : ℝ, iteratedDeriv r f t =
       ∑ l : Fin n, a l * iteratedDeriv r
-        (fun s ↦ Real.sin (((l.1 + 1 : ℕ) : ℝ) * Real.pi * s)) t := fun t ↦ by
+        (fun s ↦ Real.sin (((l.val + 1 : ℕ) : ℝ) * Real.pi * s)) t := fun t ↦ by
     have hsum := iteratedDeriv_fun_sum (I := Finset.univ)
-      (f := fun l s ↦ a l * Real.sin (((l.1 + 1 : ℕ) : ℝ) * Real.pi * s))
+      (f := fun l s ↦ a l * Real.sin (((l.val + 1 : ℕ) : ℝ) * Real.pi * s))
       (n := r) (x := t) fun l _ ↦ by fun_prop
     simp only [f]
     rw [hsum]
     refine Finset.sum_congr rfl fun l _ ↦ ?_
     exact iteratedDeriv_const_mul_field (a l)
-      (fun s ↦ Real.sin (((l.1 + 1 : ℕ) : ℝ) * Real.pi * s))
+      (fun s ↦ Real.sin (((l.val + 1 : ℕ) : ℝ) * Real.pi * s))
   rcases Nat.even_or_odd' r with ⟨q, rfl | rfl⟩
   · let b : Fin n → ℝ := fun l ↦
-      a l * (-1 : ℝ) ^ q * (((l.1 + 1 : ℕ) : ℝ) * Real.pi) ^ (2 * q)
+      a l * (-1 : ℝ) ^ q * (((l.val + 1 : ℕ) : ℝ) * Real.pi) ^ (2 * q)
     have hfn : (fun t ↦ (iteratedDeriv (2 * q) f t) ^ 2) =
-        fun t ↦ (∑ l : Fin n, b l * Real.sin (((l.1 + 1 : ℕ) : ℝ) * Real.pi * t)) ^ 2 := by
+        fun t ↦ (∑ l : Fin n, b l * Real.sin (((l.val + 1 : ℕ) : ℝ) * Real.pi * t)) ^ 2 := by
       ext t
       rw [hlin t]
       congr 1
       refine Finset.sum_congr rfl fun l _ ↦ ?_
-      rw [(iteratedDeriv_sin_mul_parity (((l.1 + 1 : ℕ) : ℝ) * Real.pi) q).1]
+      rw [(iteratedDeriv_sin_mul_parity (((l.val + 1 : ℕ) : ℝ) * Real.pi) q).1]
       dsimp only [b]; ring
     rw [hfn, integral_sum_mul_sq_unit b _ (fun l ↦ by fun_prop) fun l₁ l₂ ↦ by
-      rw [integral_sin_mul_sin_unit (Nat.succ_pos l₁.1) (Nat.succ_pos l₂.1)]
+      rw [integral_sin_mul_sin_unit (Nat.succ_pos l₁.val) (Nat.succ_pos l₂.val)]
       congr 1
       exact propext
-        ⟨fun h ↦ Fin.ext (Nat.succ.inj h), fun h ↦ congrArg (fun x : Fin n ↦ x.1 + 1) h⟩]
+        ⟨fun h ↦ Fin.ext (Nat.succ.inj h), fun h ↦ congrArg (fun x : Fin n ↦ x.val + 1) h⟩]
     congr 1
     exact Finset.sum_congr rfl fun l _ ↦ sq_neg_one_pow_mul _ _ q (2 * q)
   · let b : Fin n → ℝ := fun l ↦
-      a l * (-1 : ℝ) ^ q * (((l.1 + 1 : ℕ) : ℝ) * Real.pi) ^ (2 * q + 1)
+      a l * (-1 : ℝ) ^ q * (((l.val + 1 : ℕ) : ℝ) * Real.pi) ^ (2 * q + 1)
     have hfn : (fun t ↦ (iteratedDeriv (2 * q + 1) f t) ^ 2) =
-        fun t ↦ (∑ l : Fin n, b l * Real.cos (((l.1 + 1 : ℕ) : ℝ) * Real.pi * t)) ^ 2 := by
+        fun t ↦ (∑ l : Fin n, b l * Real.cos (((l.val + 1 : ℕ) : ℝ) * Real.pi * t)) ^ 2 := by
       ext t
       rw [hlin t]
       congr 1
       refine Finset.sum_congr rfl fun l _ ↦ ?_
-      rw [(iteratedDeriv_sin_mul_parity (((l.1 + 1 : ℕ) : ℝ) * Real.pi) q).2]
+      rw [(iteratedDeriv_sin_mul_parity (((l.val + 1 : ℕ) : ℝ) * Real.pi) q).2]
       dsimp only [b]; ring
     rw [hfn, integral_sum_mul_sq_unit b _ (fun l ↦ by fun_prop) fun l₁ l₂ ↦ by
-      rw [integral_cos_mul_cos_unit (Nat.succ_pos l₁.1) (Nat.succ_pos l₂.1)]
+      rw [integral_cos_mul_cos_unit (Nat.succ_pos l₁.val) (Nat.succ_pos l₂.val)]
       congr 1
       exact propext
-        ⟨fun h ↦ Fin.ext (Nat.succ.inj h), fun h ↦ congrArg (fun x : Fin n ↦ x.1 + 1) h⟩]
+        ⟨fun h ↦ Fin.ext (Nat.succ.inj h), fun h ↦ congrArg (fun x : Fin n ↦ x.val + 1) h⟩]
     congr 1
     exact Finset.sum_congr rfl fun l _ ↦ sq_neg_one_pow_mul _ _ q (2 * q + 1)
 
@@ -817,7 +795,7 @@ theorem norm_sinMode_sq_eq (k m : ℕ) (hm : 1 ≤ m) :
   obtain ⟨p, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : m ≠ 0)
   let a : Fin (p + 1) → ℝ := fun l ↦ if l = Fin.last p then 1 else 0
   let f : ℝ → ℝ :=
-    fun s ↦ ∑ l : Fin (p + 1), a l * Real.sin (((l.1 + 1 : ℕ) : ℝ) * Real.pi * s)
+    fun s ↦ ∑ l : Fin (p + 1), a l * Real.sin (((l.val + 1 : ℕ) : ℝ) * Real.pi * s)
   have hf_eq : f = fun s ↦ Real.sin (((p + 1 : ℕ) : ℝ) * Real.pi * s) := by
     ext s
     simp [f, a]
@@ -859,33 +837,33 @@ theorem norm_sinMode_sq_le (k m : ℕ) :
     linarith [mul_le_mul_of_nonneg_left hsum (by positivity : (0 : ℝ) ≤ 1 / 2)]
 
 private lemma value_sinSum_ae (k i : ℕ) (a : Fin i → ℝ) :
-    (Wkp.value k (∑ l : Fin i, a l • Wkp.sinMode k (l.1 + 1)) : ℝ → ℝ) =ᵐ[
+    (Wkp.value k (∑ l : Fin i, a l • Wkp.sinMode k (l.val + 1)) : ℝ → ℝ) =ᵐ[
       volume.restrict (Ioo 0 1)]
-      fun s ↦ ∑ l : Fin i, a l * Real.sin (((l.1 + 1 : ℕ) : ℝ) * Real.pi * s) := by
-  filter_upwards [Wkp.value_finsetSum_ae k Finset.univ (fun l ↦ a l • Wkp.sinMode k (l.1 + 1)),
+      fun s ↦ ∑ l : Fin i, a l * Real.sin (((l.val + 1 : ℕ) : ℝ) * Real.pi * s) := by
+  filter_upwards [Wkp.value_finsetSum_ae k Finset.univ (fun l ↦ a l • Wkp.sinMode k (l.val + 1)),
     (Filter.eventually_all_finset Finset.univ).2
-      (fun (l : Fin i) _ ↦ Lp.coeFn_smul (a l) (Wkp.value k (Wkp.sinMode k (l.1 + 1)))),
+      (fun (l : Fin i) _ ↦ Lp.coeFn_smul (a l) (Wkp.value k (Wkp.sinMode k (l.val + 1)))),
     (Filter.eventually_all_finset Finset.univ).2
-      (fun (l : Fin i) _ ↦ Wkp.value_sinMode_ae k (l.1 + 1))] with t h1 h2 h3
+      (fun (l : Fin i) _ ↦ Wkp.value_sinMode_ae k (l.val + 1))] with t h1 h2 h3
   rw [h1]
   refine Finset.sum_congr rfl fun l hl ↦ ?_
   rw [Wkp.value_smul, h2 l hl, Pi.smul_apply, smul_eq_mul, h3 l hl]
 
 private lemma norm_value_sinSum_sq (k i : ℕ) (a : Fin i → ℝ) :
-    ‖Wkp.value k (∑ l : Fin i, a l • Wkp.sinMode k (l.1 + 1))‖ ^ 2 =
+    ‖Wkp.value k (∑ l : Fin i, a l • Wkp.sinMode k (l.val + 1))‖ ^ 2 =
       (1 / 2 : ℝ) * ∑ l : Fin i, a l ^ 2 := by
   rw [norm_value_sq_eq_integral_unit _ (value_sinSum_ae k i a)]
   exact integral_sum_mul_sq_unit a _ (fun l ↦ by fun_prop) fun l₁ l₂ ↦ by
-    rw [integral_sin_mul_sin_unit (Nat.succ_pos l₁.1) (Nat.succ_pos l₂.1)]
+    rw [integral_sin_mul_sin_unit (Nat.succ_pos l₁.val) (Nat.succ_pos l₂.val)]
     congr 1
-    exact propext ⟨fun h ↦ Fin.ext (Nat.succ.inj h), fun h ↦ congrArg (fun x : Fin i ↦ x.1 + 1) h⟩
+    exact propext ⟨fun h ↦ Fin.ext (Nat.succ.inj h), fun h ↦ congrArg (fun x : Fin i ↦ x.val + 1) h⟩
 
 /-- The first `i` sine modes `m = 1, ..., i` are linearly independent in `W^{k,2}(0, 1)`. -/
 theorem linearIndependent_sinMode (k i : ℕ) :
-    LinearIndependent ℝ (fun l : Fin i ↦ Wkp.sinMode k (l.1 + 1)) := by
+    LinearIndependent ℝ (fun l : Fin i ↦ Wkp.sinMode k (l.val + 1)) := by
   rw [Fintype.linearIndependent_iff]
   intro a ha l
-  have hval0 : ‖Wkp.value k (∑ j : Fin i, a j • Wkp.sinMode k (j.1 + 1))‖ ^ 2 = 0 := by
+  have hval0 : ‖Wkp.value k (∑ j : Fin i, a j • Wkp.sinMode k (j.val + 1))‖ ^ 2 = 0 := by
     rw [ha, ← Wkp.valueL_apply, map_zero, norm_zero, zero_pow two_ne_zero]
   rw [norm_value_sinSum_sq] at hval0
   have hsum0 : ∑ j : Fin i, a j ^ 2 = 0 := by linarith
@@ -905,7 +883,7 @@ theorem le_singularValue_valueL_unitInterval (k i : ℕ) (hi : 1 ≤ i) :
   rw [hsub]
   let Ω : Opens ℝ := ⟨Ioo (0 : ℝ) 1, isOpen_Ioo⟩
   let T := Wkp.valueL (mu := volume) (Omega := Ω) (p := 2) k
-  let v : Fin (n + 1) → Wkp volume Ω 2 k := fun l ↦ Wkp.sinMode k (l.1 + 1)
+  let v : Fin (n + 1) → Wkp volume Ω 2 k := fun l ↦ Wkp.sinMode k (l.val + 1)
   let c₀ : ℝ :=
     (Real.sqrt ((k : ℝ) + 1))⁻¹ * Real.pi ^ (-(k : ℤ)) * ((n + 1 : ℕ) : ℝ) ^ (-(k : ℤ))
   refine T.le_singularValue_of_linearIndependent (Wkp.linearIndependent_sinMode k (n + 1)) ?_
@@ -915,7 +893,8 @@ theorem le_singularValue_valueL_unitInterval (k i : ℕ) (hi : 1 ≤ i) :
   have hnorm_x :
       ‖∑ l : Fin (n + 1), a l • v l‖ ^ 2 =
         ∑ r ∈ Finset.range (k + 1),
-          (1 / 2 : ℝ) * ∑ l : Fin (n + 1), a l ^ 2 * (((l.1 + 1 : ℕ) : ℝ) * Real.pi) ^ (2 * r) := by
+          (1 / 2 : ℝ) * ∑ l : Fin (n + 1), a l ^ 2 * (((l.val +
+              1 : ℕ) : ℝ) * Real.pi) ^ (2 * r) := by
     rw [norm_sq_eq_sum_integral_iteratedDeriv_sq_unit k _ (by fun_prop)
       (value_sinSum_ae k (n + 1) a)]
     refine Finset.sum_congr rfl fun r _ ↦ integral_iteratedDeriv_sinSum_sq (n + 1) a r
@@ -924,15 +903,15 @@ theorem le_singularValue_valueL_unitInterval (k i : ℕ) (hi : 1 ≤ i) :
     have h1 : (1 : ℝ) ≤ (n + 1 : ℕ) := by exact_mod_cast Nat.succ_pos n
     exact one_le_mul_of_one_le_of_one_le h1 hpi
   have hle_inner : ∀ r ∈ Finset.range (k + 1),
-      (1 / 2 : ℝ) * ∑ l : Fin (n + 1), a l ^ 2 * (((l.1 + 1 : ℕ) : ℝ) * Real.pi) ^ (2 * r) ≤
+      (1 / 2 : ℝ) * ∑ l : Fin (n + 1), a l ^ 2 * (((l.val + 1 : ℕ) : ℝ) * Real.pi) ^ (2 * r) ≤
         (((n + 1 : ℕ) : ℝ) * Real.pi) ^ (2 * k) * ((1 / 2 : ℝ) * ∑ l : Fin (n + 1), a l ^ 2) := by
     intro r hr
     have hle_l : ∀ l ∈ Finset.univ,
-        a l ^ 2 * (((l.1 + 1 : ℕ) : ℝ) * Real.pi) ^ (2 * r) ≤
+        a l ^ 2 * (((l.val + 1 : ℕ) : ℝ) * Real.pi) ^ (2 * r) ≤
           a l ^ 2 * (((n + 1 : ℕ) : ℝ) * Real.pi) ^ (2 * k) := fun l _ ↦ by
       refine mul_le_mul_of_nonneg_left ?_ (sq_nonneg _)
       calc
-        (((l.1 + 1 : ℕ) : ℝ) * Real.pi) ^ (2 * r)
+        (((l.val + 1 : ℕ) : ℝ) * Real.pi) ^ (2 * r)
             ≤ (((n + 1 : ℕ) : ℝ) * Real.pi) ^ (2 * r) := by
               refine pow_le_pow_left₀ (by positivity) ?_ _
               gcongr
@@ -940,7 +919,7 @@ theorem le_singularValue_valueL_unitInterval (k i : ℕ) (hi : 1 ≤ i) :
         _ ≤ (((n + 1 : ℕ) : ℝ) * Real.pi) ^ (2 * k) :=
             pow_le_pow_right₀ hn1 (by have := Finset.mem_range.1 hr; omega)
     calc
-      (1 / 2 : ℝ) * ∑ l : Fin (n + 1), a l ^ 2 * (((l.1 + 1 : ℕ) : ℝ) * Real.pi) ^ (2 * r)
+      (1 / 2 : ℝ) * ∑ l : Fin (n + 1), a l ^ 2 * (((l.val + 1 : ℕ) : ℝ) * Real.pi) ^ (2 * r)
           ≤ (1 / 2 : ℝ) * ∑ l : Fin (n + 1), a l ^ 2 * (((n + 1 : ℕ) : ℝ) * Real.pi) ^ (2 * k) :=
             mul_le_mul_of_nonneg_left (Finset.sum_le_sum hle_l) (by positivity)
       _ = (((n + 1 : ℕ) : ℝ) * Real.pi) ^ (2 * k) * ((1 / 2 : ℝ) * ∑ l : Fin (n + 1), a l ^ 2) := by

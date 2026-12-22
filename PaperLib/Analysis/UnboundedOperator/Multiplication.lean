@@ -33,7 +33,7 @@ by $(z - \varphi)^{-1}$.
 On $\ell^2(\iota, \mathbb{C})$ over an arbitrary index type $\iota$ (with no countability or
 nonemptiness restriction), the diagonal operator `lpDiagonalOp Λ` is densely defined, closed,
 satisfies `(lpDiagonalOp Λ)† = lpDiagonalOp (star ∘ Λ)`, and is self-adjoint if and only if
-`∀ i, (Λ i).im = 0`. Combining these results with unitary conjugation (`LinearPMap.unitaryConj`)
+`∀ i, (Λ i).im = 0`. Combining these results with unitary conjugation (`LinearPMap.conj`)
 yields self-adjointness characterizations for unitarily equivalent multiplication and
 Hilbert-basis diagonal operators.
 
@@ -81,6 +81,8 @@ Hilbert-basis diagonal operators.
   Academic Press (1980), Chapter VIII, Proposition 1.
 * K. Schmüdgen, *Unbounded Self-adjoint Operators on Hilbert Space*, Springer (2012), Section 1.5.
 * J. Weidmann, *Linear Operators in Hilbert Spaces*, Springer (1980), Section 4.1.
+* Dorin Ervin Dutkay, Palle E. T. Jorgensen, *The momentum operator on a union of intervals and
+  the Fuglede conjecture*, arXiv:2301.11377 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -133,18 +135,19 @@ theorem mem_l2MultOpDomain_iff (μ : Measure α) (φ : α → ℂ) (f : Lp ℂ 2
 def l2MultOp (μ : Measure α) (φ : α → ℂ) : (Lp ℂ 2 μ) →ₗ.[ℂ] (Lp ℂ 2 μ) where
   domain := l2MultOpDomain μ φ
   toFun :=
-    { toFun := fun f ↦ f.2.toLp (fun x ↦ φ x * (f : Lp ℂ 2 μ) x)
+    { toFun := fun f ↦ f.property.toLp (fun x ↦ φ x * (f : Lp ℂ 2 μ) x)
       map_add' := fun f g ↦ by
         apply Lp.ext
-        filter_upwards [(f + g).2.coeFn_toLp, Lp.coeFn_add (f.2.toLp _) (g.2.toLp _),
-          f.2.coeFn_toLp, g.2.coeFn_toLp, Lp.coeFn_add (f : Lp ℂ 2 μ) (g : Lp ℂ 2 μ)]
+        filter_upwards [(f + g).property.coeFn_toLp,
+          Lp.coeFn_add (f.property.toLp _) (g.property.toLp _), f.property.coeFn_toLp,
+          g.property.coeFn_toLp, Lp.coeFn_add (f : Lp ℂ 2 μ) (g : Lp ℂ 2 μ)]
           with x hfg hadd hf hg hcoe
         simp only [Submodule.coe_add, Pi.add_apply] at hfg hadd hcoe ⊢
         rw [hfg, hadd, hf, hg, hcoe, mul_add]
       map_smul' := fun c f ↦ by
         apply Lp.ext
-        filter_upwards [(c • f).2.coeFn_toLp, Lp.coeFn_smul c (f.2.toLp _),
-          f.2.coeFn_toLp, Lp.coeFn_smul c (f : Lp ℂ 2 μ)] with x hcf hsmul hf hcoe
+        filter_upwards [(c • f).property.coeFn_toLp, Lp.coeFn_smul c (f.property.toLp _),
+          f.property.coeFn_toLp, Lp.coeFn_smul c (f : Lp ℂ 2 μ)] with x hcf hsmul hf hcoe
         simp only [RingHom.id_apply, Submodule.coe_smul, Pi.smul_apply, smul_eq_mul]
           at hcf hsmul hcoe ⊢
         rw [hcf, hsmul, hf, hcoe]
@@ -158,7 +161,7 @@ theorem l2MultOp_domain (μ : Measure α) (φ : α → ℂ) :
 /-- Pointwise almost-everywhere action of `l2MultOp μ φ`. -/
 theorem l2MultOp_apply_ae (μ : Measure α) (φ : α → ℂ) (f : (l2MultOp μ φ).domain) :
     (l2MultOp μ φ f : Lp ℂ 2 μ) =ᵐ[μ] fun x ↦ φ x * (f : Lp ℂ 2 μ) x :=
-  f.2.coeFn_toLp
+  f.property.coeFn_toLp
 
 /-- Almost everywhere equal multipliers define the same `L²` multiplication operator. -/
 theorem l2MultOp_congr_ae {μ : Measure α} {φ ψ : α → ℂ} (h : φ =ᵐ[μ] ψ) :
@@ -440,8 +443,8 @@ theorem isSelfAdjoint_l2MultOp_iff {μ : Measure α} [SigmaFinite μ] {φ : α �
 operator. -/
 theorem l2MultOp_mem_resolventSet {μ : Measure α} {φ : α → ℂ} (hφ : AEMeasurable φ μ)
     (hreal : ∀ᵐ x ∂μ, (φ x).im = 0) {z : ℂ} (hz : z.im ≠ 0) :
-    z ∈ (l2MultOp μ φ).resolventSet :=
-  (isSelfAdjoint_l2MultOp_of_ae_im_eq_zero hφ hreal).mem_resolventSet_of_im_ne_zero hz
+    z ∈ (l2MultOp μ φ).continuousResolventSet :=
+  (isSelfAdjoint_l2MultOp_of_ae_im_eq_zero hφ hreal).mem_continuousResolventSet_of_im_ne_zero hz
 
 /-- **Resolvent multiplication formula (almost everywhere).** For `z ∈ ℂ \ ℝ` and an almost
 everywhere real-valued measurable multiplier `φ`, the resolvent `(z I - M_φ)⁻¹` acts almost
@@ -532,7 +535,7 @@ def lpDiagonalOpDomain (Λ : ι → ℂ) : Submodule ℂ (lp (fun _ : ι ↦ ℂ
     rw [Set.mem_ofPred_eq] at hf ⊢
     have hsmul : (fun i ↦ Λ i * (c • f) i) = fun i ↦ c • (Λ i * f i) := by
       ext i
-      simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]
+      simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
       ring
     rw [hsmul]
     exact hf.const_smul c
@@ -560,7 +563,7 @@ def lpDiagonalOp (Λ : ι → ℂ) :
     (lp (fun _ : ι ↦ ℂ) 2) →ₗ.[ℂ] (lp (fun _ : ι ↦ ℂ) 2) where
   domain := lpDiagonalOpDomain Λ
   toFun :=
-    { toFun := fun f ↦ ⟨fun i ↦ Λ i * (f : lp (fun _ : ι ↦ ℂ) 2) i, f.2⟩
+    { toFun := fun f ↦ ⟨fun i ↦ Λ i * (f : lp (fun _ : ι ↦ ℂ) 2) i, f.property⟩
       map_add' := fun f g ↦ by
         ext i
         change Λ i * ((f : lp (fun _ : ι ↦ ℂ) 2) i + (g : lp (fun _ : ι ↦ ℂ) 2) i) =
@@ -693,8 +696,8 @@ theorem isSelfAdjoint_lpDiagonalOp_ofReal (Λ : ι → ℝ) :
 /-- Every nonreal scalar `z` lies in the resolvent set of a real-valued diagonal operator. -/
 theorem lpDiagonalOp_mem_resolventSet {Λ : ι → ℂ} (hreal : ∀ i, (Λ i).im = 0)
     {z : ℂ} (hz : z.im ≠ 0) :
-    z ∈ (lpDiagonalOp Λ).resolventSet :=
-  ((isSelfAdjoint_lpDiagonalOp_iff Λ).mpr hreal).mem_resolventSet_of_im_ne_zero hz
+    z ∈ (lpDiagonalOp Λ).continuousResolventSet :=
+  ((isSelfAdjoint_lpDiagonalOp_iff Λ).mpr hreal).mem_continuousResolventSet_of_im_ne_zero hz
 
 /-- **Resolvent formula for a diagonal operator.** For `z ∈ ℂ \ ℝ` and real-valued `Λ`, the
 resolvent `(z I - D_Λ)⁻¹` acts coordinatewise by `(z - Λ i)⁻¹`. -/
@@ -706,7 +709,7 @@ theorem lpDiagonalOp_resolvent_apply {Λ : ι → ℂ} (hreal : ∀ i, (Λ i).im
   have hinv : z * r i - Λ i * r i = f i := by
     have h0 := congrArg (fun u : lp (fun _ : ι ↦ ℂ) 2 ↦ u i)
       (LinearPMap.smul_sub_apply_resolvent hres f)
-    simpa only [lp.coeFn_sub, lp.coeFn_smul, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
+    simpa only [FunLike.coe_sub, FunLike.coe_smul, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
       lpDiagonalOp_apply] using h0
   have hne : z - Λ i ≠ 0 := by
     intro h0
@@ -756,33 +759,40 @@ self-adjoint if and only if the multiplier is almost everywhere real-valued. -/
 theorem isSelfAdjoint_unitaryConj_l2MultOp_iff {α : Type*} [MeasurableSpace α]
     {μ : Measure α} [SigmaFinite μ] {φ : α → ℂ} (hφ : AEMeasurable φ μ)
     (U : Lp ℂ 2 μ ≃ₗᵢ[ℂ] H) :
-    IsSelfAdjoint (LinearPMap.unitaryConj U (l2MultOp μ φ)) ↔ ∀ᵐ x ∂μ, (φ x).im = 0 := by
-  rw [LinearPMap.isSelfAdjoint_unitaryConj_iff, isSelfAdjoint_l2MultOp_iff hφ]
+    IsSelfAdjoint ((l2MultOp μ φ).conj ((U : Lp ℂ 2 μ ≃L[ℂ] H) : Lp ℂ 2 μ ≃ₗ[ℂ] H)) ↔
+      ∀ᵐ x ∂μ, (φ x).im = 0 := by
+  rw [LinearPMap.isSelfAdjoint_conj_iff, isSelfAdjoint_l2MultOp_iff hφ]
 
 /-- Any unitary conjugate of a real-valued `L²` multiplication operator is self-adjoint. -/
 theorem isSelfAdjoint_unitaryConj_l2MultOp_ofReal {α : Type*} [MeasurableSpace α]
     {μ : Measure α} {φ : α → ℝ} (hφ : AEMeasurable φ μ) (U : Lp ℂ 2 μ ≃ₗᵢ[ℂ] H) :
-    IsSelfAdjoint (LinearPMap.unitaryConj U (l2MultOp μ (fun x ↦ (φ x : ℂ)))) :=
-  LinearPMap.isSelfAdjoint_unitaryConj (isSelfAdjoint_l2MultOp_ofReal hφ)
+    IsSelfAdjoint ((l2MultOp μ (fun x ↦ (φ x : ℂ))).conj
+      ((U : Lp ℂ 2 μ ≃L[ℂ] H) : Lp ℂ 2 μ ≃ₗ[ℂ] H)) :=
+  (isSelfAdjoint_l2MultOp_ofReal hφ).conj U
 
 /-- A unitary conjugate of a discrete diagonal operator is self-adjoint if and only if all diagonal
 entries are real. -/
 theorem isSelfAdjoint_unitaryConj_lpDiagonalOp_iff {ι : Type*} (Λ : ι → ℂ)
     (U : lp (fun _ : ι ↦ ℂ) 2 ≃ₗᵢ[ℂ] H) :
-    IsSelfAdjoint (LinearPMap.unitaryConj U (lpDiagonalOp Λ)) ↔ ∀ i, (Λ i).im = 0 := by
-  rw [LinearPMap.isSelfAdjoint_unitaryConj_iff, isSelfAdjoint_lpDiagonalOp_iff]
+    IsSelfAdjoint ((lpDiagonalOp Λ).conj
+      ((U : lp (fun _ : ι ↦ ℂ) 2 ≃L[ℂ] H) : lp (fun _ : ι ↦ ℂ) 2 ≃ₗ[ℂ] H)) ↔
+      ∀ i, (Λ i).im = 0 := by
+  rw [LinearPMap.isSelfAdjoint_conj_iff, isSelfAdjoint_lpDiagonalOp_iff]
 
 /-- Any unitary conjugate of a real-valued diagonal operator is self-adjoint. -/
 theorem isSelfAdjoint_unitaryConj_lpDiagonalOp_ofReal {ι : Type*} (Λ : ι → ℝ)
     (U : lp (fun _ : ι ↦ ℂ) 2 ≃ₗᵢ[ℂ] H) :
-    IsSelfAdjoint (LinearPMap.unitaryConj U (lpDiagonalOp (fun i ↦ (Λ i : ℂ)))) :=
-  LinearPMap.isSelfAdjoint_unitaryConj (isSelfAdjoint_lpDiagonalOp_ofReal Λ)
+    IsSelfAdjoint ((lpDiagonalOp (fun i ↦ (Λ i : ℂ))).conj
+      ((U : lp (fun _ : ι ↦ ℂ) 2 ≃L[ℂ] H) : lp (fun _ : ι ↦ ℂ) 2 ≃ₗ[ℂ] H)) :=
+  (isSelfAdjoint_lpDiagonalOp_ofReal Λ).conj U
 
 /-- A diagonal operator transported to a Hilbert space `H` along a Hilbert basis `b` is
 self-adjoint if and only if every eigenvalue `Λ i` is real. -/
 theorem isSelfAdjoint_hilbertBasis_diagonalOp_iff {ι : Type*} (b : HilbertBasis ι ℂ H)
     (Λ : ι → ℂ) :
-    IsSelfAdjoint (LinearPMap.unitaryConj b.repr.symm (lpDiagonalOp Λ)) ↔ ∀ i, (Λ i).im = 0 :=
+    IsSelfAdjoint ((lpDiagonalOp Λ).conj
+      ((b.repr.symm : lp (fun _ : ι ↦ ℂ) 2 ≃L[ℂ] H) : lp (fun _ : ι ↦ ℂ) 2 ≃ₗ[ℂ] H)) ↔
+      ∀ i, (Λ i).im = 0 :=
   isSelfAdjoint_unitaryConj_lpDiagonalOp_iff Λ b.repr.symm
 
 end UnitaryEquivalence

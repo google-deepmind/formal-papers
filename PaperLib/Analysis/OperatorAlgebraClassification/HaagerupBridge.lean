@@ -48,29 +48,26 @@ private lemma tomitaH_ae_open (M : VonNeumannAlgebra K) (Ω : K)
     (hΩ_cyc : M.IsCyclicVector Ω) (hΩ_sep : M.commutant.IsCyclicVector Ω) :
     let _ : IsStarNormal (tomitaH M Ω hΩ_cyc hΩ_sep) :=
       (tomitaH_isSelfAdjoint M Ω hΩ_cyc hΩ_sep).isStarNormal
-    ∀ᶠ z in (tomitaH M Ω hΩ_cyc hΩ_sep).spectralPVM.ae, 0 < z.1.re ∧ z.1.re < 2 := by
+    ∀ᶠ z in (tomitaH M Ω hΩ_cyc hΩ_sep).spectralPVM.ae, 0 < z.val.re ∧ z.val.re < 2 := by
   classical
   let H := tomitaH M Ω hΩ_cyc hΩ_sep
   have _ : IsStarNormal H := (tomitaH_isSelfAdjoint M Ω hΩ_cyc hΩ_sep).isStarNormal
-  have hre_m : Measurable (fun z : spectrum ℂ H ↦ z.1.re) :=
-    Complex.continuous_re.measurable.comp continuous_subtype_val.measurable
-  let Z0 : Set (spectrum ℂ H) := {z | z.1.re = 0}
-  let Z2 : Set (spectrum ℂ H) := {z | z.1.re = 2}
+  have hre_m : Measurable (fun z : spectrum ℂ H ↦ z.val.re) :=
+    Complex.continuous_re.measurable.comp continuous_subtypeVal.measurable
+  let Z0 : Set (spectrum ℂ H) := {z | z.val.re = 0}
+  let Z2 : Set (spectrum ℂ H) := {z | z.val.re = 2}
   have hZ0_m : MeasurableSet Z0 := measurableSet_eq_fun hre_m measurable_const
   have hZ2_m : MeasurableSet Z2 := measurableSet_eq_fun hre_m measurable_const
-  let id_sym : BoundedBorelFunction (spectrum ℂ H) :=
-    BoundedBorelFunction.ofContinuousMap
-      (ContinuousMap.restrict (spectrum ℂ H) (ContinuousMap.id ℂ))
   have hZ0_zero : H.spectralPVM.proj Z0 hZ0_m = 0 := by
     have hmul : H * H.spectralPVM.proj Z0 hZ0_m = 0 := by
       rw [show H * H.spectralPVM.proj Z0 hZ0_m =
-            H.borelCalculus (id_sym * BoundedBorelFunction.indicator Z0 hZ0_m 1) by
-          rw [map_mul H.borelCalculus, H.borelCalculus_restrict_id, H.borelCalculus_indicator],
+            H.borelCalculus (H.spectrumId * BoundedBorelFunction.indicator Z0 hZ0_m 1) by
+          rw [map_mul H.borelCalculus, H.borelCalculus_spectrumId, H.borelCalculus_indicator],
         ← map_zero H.borelCalculus]
       congr 1; ext z; by_cases hz : z ∈ Z0
-      · have hz0 : z.1 = 0 :=
-          Complex.ext hz (tomitaH_spectrum_bounds M Ω hΩ_cyc hΩ_sep z.2).1
-        simp [id_sym, hz, hz0]
+      · have hz0 : z.val = 0 :=
+          Complex.ext hz (tomitaH_spectrum_bounds M Ω hΩ_cyc hΩ_sep z.property).1
+        simp [hz, hz0]
       · simp [hz]
     ext1 u
     refine tomitaH_injective M Ω hΩ_cyc hΩ_sep ?_
@@ -79,15 +76,16 @@ private lemma tomitaH_ae_open (M : VonNeumannAlgebra K) (Ω : K)
     exact congr($hmul u)
   have hZ2_zero : H.spectralPVM.proj Z2 hZ2_m = 0 := by
     have hmul : ((2 : ℝ) • (1 : K →L[ℂ] K) - H) * H.spectralPVM.proj Z2 hZ2_m = 0 := by
-      rw [show (2 : ℝ) • (1 : K →L[ℂ] K) - H = H.borelCalculus ((2 : ℂ) • 1 - id_sym) by
+      rw [show (2 : ℝ) • (1 : K →L[ℂ] K) - H =
+            H.borelCalculus ((2 : ℂ) • 1 - H.spectrumId) by
             rw [map_sub H.borelCalculus, map_smul H.borelCalculus, map_one H.borelCalculus,
-              H.borelCalculus_restrict_id]; rfl,
+              H.borelCalculus_spectrumId]; rfl,
           ← H.borelCalculus_indicator hZ2_m, ← map_mul H.borelCalculus,
           ← map_zero H.borelCalculus]
       congr 1; ext z; by_cases hz : z ∈ Z2
-      · have hz2 : z.1 = 2 :=
-          Complex.ext hz (tomitaH_spectrum_bounds M Ω hΩ_cyc hΩ_sep z.2).1
-        simp [id_sym, hz, hz2]
+      · have hz2 : z.val = 2 :=
+          Complex.ext hz (tomitaH_spectrum_bounds M Ω hΩ_cyc hΩ_sep z.property).1
+        simp [hz, hz2]
       · simp [hz]
     ext1 u
     refine two_sub_tomitaH_injective M Ω hΩ_cyc hΩ_sep ?_
@@ -97,14 +95,14 @@ private lemma tomitaH_ae_open (M : VonNeumannAlgebra K) (Ω : K)
     exact congr($hmul u)
   filter_upwards [(H.spectralPVM.proj_eq_zero_iff_compl_mem_ae Z0 hZ0_m).mp hZ0_zero,
     (H.spectralPVM.proj_eq_zero_iff_compl_mem_ae Z2 hZ2_m).mp hZ2_zero] with z h0 h2
-  have ⟨_, hge0, hle2⟩ := tomitaH_spectrum_bounds M Ω hΩ_cyc hΩ_sep z.2
+  have ⟨_, hge0, hle2⟩ := tomitaH_spectrum_bounds M Ω hΩ_cyc hΩ_sep z.property
   exact ⟨lt_of_le_of_ne hge0 (Ne.symm h0), lt_of_le_of_ne hle2 h2⟩
 
 private lemma cfc_real_eq_borelCalculus {T : K →L[ℂ] K} (hT : IsSelfAdjoint T)
     (g : ℝ → ℝ) (hg : Continuous g) :
     let _ : IsStarNormal T := hT.isStarNormal
     cfc g T = T.borelCalculus (BoundedBorelFunction.ofContinuousMap
-      ⟨fun z : spectrum ℂ T ↦ (g z.1.re : ℂ), by fun_prop⟩) := by
+      ⟨fun z : spectrum ℂ T ↦ (g z.val.re : ℂ), by fun_prop⟩) := by
   have _ : IsStarNormal T := hT.isStarNormal
   rw [cfc_real_eq_complex g hT,
     ← T.borelCalculus_ofContinuousMap_domRestrict (fun z : ℂ ↦ (g z.re : ℂ)) (by fun_prop)]
@@ -116,17 +114,7 @@ lemma tomitaDeltaPow_comm_H (M : VonNeumannAlgebra K) (Ω : K)
       tomitaH M Ω hΩ_cyc hΩ_sep * tomitaDeltaPow M Ω hΩ_cyc hΩ_sep t := by
   let H := tomitaH M Ω hΩ_cyc hΩ_sep
   have _ : IsStarNormal H := (tomitaH_isSelfAdjoint M Ω hΩ_cyc hΩ_sep).isStarNormal
-  let id_sym : BoundedBorelFunction (spectrum ℂ H) :=
-    BoundedBorelFunction.ofContinuousMap
-      (ContinuousMap.restrict (spectrum ℂ H) (ContinuousMap.id ℂ))
-  let sym := tomitaDeltaPowSym M Ω hΩ_cyc hΩ_sep t
-  change H.borelCalculus sym * H = H * H.borelCalculus sym
-  calc H.borelCalculus sym * H
-      = H.borelCalculus sym * H.borelCalculus id_sym := by rw [H.borelCalculus_restrict_id]
-    _ = H.borelCalculus (sym * id_sym) := (map_mul H.borelCalculus _ _).symm
-    _ = H.borelCalculus (id_sym * sym) := by congr 1; ext z; exact mul_comm _ _
-    _ = H.borelCalculus id_sym * H.borelCalculus sym := map_mul H.borelCalculus _ _
-    _ = H * H.borelCalculus sym := by rw [H.borelCalculus_restrict_id]
+  exact (H.commute_borelCalculus (tomitaDeltaPowSym M Ω hΩ_cyc hΩ_sep t)).symm.eq
 
 private lemma clampedModLog_cont {ε : ℝ} (hε0 : 0 < ε) (hε1 : ε < 1) :
     Continuous (clampedModLog ε) := by
@@ -167,8 +155,8 @@ lemma tomitaDeltaPow_mul_cfc_spec (M : VonNeumannAlgebra K) (Ω : K)
   have hH_sa : IsSelfAdjoint H := tomitaH_isSelfAdjoint M Ω hΩ_cyc hΩ_sep
   have _ : IsStarNormal H := hH_sa.isStarNormal
   have hcl_cont : Continuous (clampedModLog ε) := clampedModLog_cont hε0 hε1
-  let fC : C(spectrum ℂ H, ℂ) := ⟨fun z ↦ (f z.1.re : ℂ), by fun_prop⟩
-  let gC : C(spectrum ℂ H, ℂ) := ⟨fun z ↦ (clampedModLog ε z.1.re : ℂ), by fun_prop⟩
+  let fC : C(spectrum ℂ H, ℂ) := ⟨fun z ↦ (f z.val.re : ℂ), by fun_prop⟩
+  let gC : C(spectrum ℂ H, ℂ) := ⟨fun z ↦ (clampedModLog ε z.val.re : ℂ), by fun_prop⟩
   have hf_eq : cfc f H = H.borelCalculus (BoundedBorelFunction.ofContinuousMap fC) :=
     cfc_real_eq_borelCalculus hH_sa f hf
   have hg_eq :
@@ -192,14 +180,14 @@ lemma tomitaDeltaPow_mul_cfc_spec (M : VonNeumannAlgebra K) (Ω : K)
   rw [← map_mul H.borelCalculus, ← map_mul H.borelCalculus]
   congr 1; ext z
   have hsym_z : tomitaDeltaPowSym M Ω hΩ_cyc hΩ_sep t z =
-      Complex.exp (↑(t * Real.log ((2 - z.1.re) / z.1.re)) * Complex.I) :=
+      Complex.exp (↑(t * Real.log ((2 - z.val.re) / z.val.re)) * Complex.I) :=
     BoundedBorelFunction.ofFunction_apply _ _ _ z
-  simp only [BoundedBorelFunction.mul_apply, BoundedBorelFunction.ofContinuousMap_apply,
-    hsym_z, fC, ContinuousMap.coe_mk]
-  by_cases hfz : f z.1.re = 0
+  simp only [mul_apply, BoundedBorelFunction.ofContinuousMap_apply, hsym_z, fC,
+    ContinuousMap.coe_mk]
+  by_cases hfz : f z.val.re = 0
   · simp [hfz]
-  · have ⟨hlo, hhi⟩ := hsupp z.1.re hfz
-    have hclamp : max ε (min (2 - ε) z.1.re) = z.1.re := by
+  · have ⟨hlo, hhi⟩ := hsupp z.val.re hfz
+    have hclamp : max ε (min (2 - ε) z.val.re) = z.val.re := by
       rw [min_eq_right hhi, max_eq_right hlo]
     have heval_cont : Continuous (fun h : C(spectrum ℂ H, ℂ) ↦ h z) :=
       (LipschitzWith.of_dist_le_mul (K := 1) fun f₁ f₂ ↦ by
@@ -213,8 +201,8 @@ lemma tomitaDeltaPow_mul_cfc_spec (M : VonNeumannAlgebra K) (Ω : K)
       simpa [Complex.exp_eq_exp_ℂ] using hmap
     rw [heval]
     congr 1
-    have hg_z : gC z = (Real.log ((2 - max ε (min (2 - ε) z.1.re)) /
-        max ε (min (2 - ε) z.1.re)) : ℂ) := rfl
+    have hg_z : gC z = (Real.log ((2 - max ε (min (2 - ε) z.val.re)) /
+        max ε (min (2 - ε) z.val.re)) : ℂ) := rfl
     rw [hg_z, hclamp]
     congr 1
     push_cast; ring
@@ -291,22 +279,22 @@ lemma tomitaJ_tomitaDeltaPow (M : VonNeumannAlgebra K) (Ω : K)
     simpa only [tomitaConjByJ_apply, J, tomitaJ_involutive] using h1
   have hbump_tendsto (v : K) : Tendsto (fun n : ℕ ↦ cfc (bump n) H v) atTop (𝓝 v) := by
     let F : ℕ → BoundedBorelFunction (spectrum ℂ H) := fun n ↦
-      BoundedBorelFunction.ofContinuousMap ⟨fun z ↦ (bump n z.1.re : ℂ), by fun_prop⟩
+      BoundedBorelFunction.ofContinuousMap ⟨fun z ↦ (bump n z.val.re : ℂ), by fun_prop⟩
     have hlim := H.spectralPVM.tendsto_integral_apply_filter_of_dominated_convergence (M := 1)
-      (l := atTop) (F := F) (f := (1 : BoundedBorelFunction (spectrum ℂ H)))
+      (l := atTop) (F := F) (f := (1 : BoundedBorelFunction (spectrum ℂ H))) v
       (Eventually.of_forall fun n ↦ Eventually.of_forall fun z ↦ by
         simp only [F, BoundedBorelFunction.ofContinuousMap_apply, ContinuousMap.coe_mk,
-          Complex.norm_real, Real.norm_of_nonneg (hbump_bounds n z.1.re).1]
-        exact (hbump_bounds n z.1.re).2)
+          Complex.norm_real, Real.norm_of_nonneg (hbump_bounds n z.val.re).1]
+        exact (hbump_bounds n z.val.re).2)
       (by
-        filter_upwards [tomitaH_ae_open M Ω hΩ_cyc hΩ_sep] with z ⟨h0, h2⟩
-        have hm_pos : 0 < min z.1.re (2 - z.1.re) := lt_min h0 (by linarith)
+        filter_upwards [H.spectralPVM.ae_diag_of_ae v (tomitaH_ae_open M Ω hΩ_cyc hΩ_sep)] with
+          z ⟨h0, h2⟩
+        have hm_pos : 0 < min z.val.re (2 - z.val.re) := lt_min h0 (by linarith)
         obtain ⟨N, hN⟩ := exists_nat_one_div_lt hm_pos
         refine tendsto_const_nhds.congr' ?_
         filter_upwards [eventually_ge_atTop N] with n hn
-        simp only [F, BoundedBorelFunction.ofContinuousMap_apply, ContinuousMap.coe_mk,
-          BoundedBorelFunction.one_apply]
-        have h2ε : 2 * ε n ≤ min z.1.re (2 - z.1.re) := by
+        simp only [F, BoundedBorelFunction.ofContinuousMap_apply, ContinuousMap.coe_mk, one_apply]
+        have h2ε : 2 * ε n ≤ min z.val.re (2 - z.val.re) := by
           dsimp only [ε]
           have h1 : 2 * (2 * ((n : ℝ) + 2))⁻¹ = 1 / ((n : ℝ) + 2) := by field_simp
           rw [h1]
@@ -315,11 +303,11 @@ lemma tomitaJ_tomitaDeltaPow (M : VonNeumannAlgebra K) (Ω : K)
             have hcast : (N : ℝ) ≤ (n : ℝ) := Nat.cast_le.mpr hn
             linarith
           exact hle.trans hN.le
-        have hge1 : 1 ≤ (min z.1.re (2 - z.1.re) - ε n) / ε n := by
+        have hge1 : 1 ≤ (min z.val.re (2 - z.val.re) - ε n) / ε n := by
           rw [one_le_div (hε_pos n)]; linarith
-        have hval : bump n z.1.re = 1 := by
+        have hval : bump n z.val.re = 1 := by
           dsimp only [bump]; rw [min_eq_left hge1, max_eq_right zero_le_one]
-        rw [hval, Complex.ofReal_one]) v
+        rw [hval, Complex.ofReal_one])
     have hF_eq (n : ℕ) : H.spectralPVM.integral (F n) v = cfc (bump n) H v := by
       rw [H.integral_spectralPVM, cfc_real_eq_borelCalculus hH_sa (bump n) (hbump_cont n)]
     have h1_eq : H.spectralPVM.integral (1 : BoundedBorelFunction (spectrum ℂ H)) v = v := by
@@ -416,10 +404,13 @@ theorem haagerup_subalg_injective_and_isAFD [SeparableSpace K]
       (N_seq n).subtype.toNonUnitalStarAlgHom
   let Φ : (HaagerupSpace K →L[ℂ] HaagerupSpace K) →CP
       (HaagerupSpace K →L[ℂ] HaagerupSpace K) :=
-    incl_n.comp (E_seq.comp (E_tilde.toCompletelyPositiveMap.comp toTopCP))
+    PaperLib.Analysis.OperatorAlgebraClassification.comp incl_n
+      (PaperLib.Analysis.OperatorAlgebraClassification.comp E_seq
+        (PaperLib.Analysis.OperatorAlgebraClassification.comp E_tilde.toCompletelyPositiveMap
+          toTopCP))
   have hNseq_inj : (N_seq n).IsInjective := by
     refine PaperLib.VonNeumannAlgebra.isInjective_of_ucp_projection Φ
-      (fun T ↦ (E_seq (E_tilde (toTopHom T))).2)
+      (fun T ↦ (E_seq (E_tilde (toTopHom T))).property)
       fun b hb ↦ ?_
     change ((E_seq (E_tilde (inclusion (le_top : N_tilde ≤ ⊤) ⟨b, hNseq_le n hb⟩)) : N_seq n) :
       HaagerupSpace K →L[ℂ] HaagerupSpace K) = b
@@ -433,17 +424,17 @@ theorem haagerup_subalg_injective_and_isAFD [SeparableSpace K]
     rw [one_apply_eq_self, inner_self_eq_norm_sq_to_K, hΩseq_norm n]
     norm_num
   have hτ_fa : τ.IsFaithful := fun x hx ↦ by
-    change ⟪haagerupTraceVec Ω n, (star x.1 * x.1) (haagerupTraceVec Ω n)⟫_ℂ = 0 at hx
-    have hnorm0 : x.1 (haagerupTraceVec Ω n) = 0 := by
-      have hadj : ⟪x.1 (haagerupTraceVec Ω n), x.1 (haagerupTraceVec Ω n)⟫_ℂ = 0 := by
-        calc ⟪x.1 (haagerupTraceVec Ω n), x.1 (haagerupTraceVec Ω n)⟫_ℂ
-            = ⟪haagerupTraceVec Ω n, (ContinuousLinearMap.adjoint x.1)
-                (x.1 (haagerupTraceVec Ω n))⟫_ℂ :=
+    change ⟪haagerupTraceVec Ω n, (star x.val * x.val) (haagerupTraceVec Ω n)⟫_ℂ = 0 at hx
+    have hnorm0 : x.val (haagerupTraceVec Ω n) = 0 := by
+      have hadj : ⟪x.val (haagerupTraceVec Ω n), x.val (haagerupTraceVec Ω n)⟫_ℂ = 0 := by
+        calc ⟪x.val (haagerupTraceVec Ω n), x.val (haagerupTraceVec Ω n)⟫_ℂ
+            = ⟪haagerupTraceVec Ω n, (ContinuousLinearMap.adjoint x.val)
+                (x.val (haagerupTraceVec Ω n))⟫_ℂ :=
               (ContinuousLinearMap.adjoint_inner_right _ _ _).symm
-          _ = ⟪haagerupTraceVec Ω n, (star x.1 * x.1) (haagerupTraceVec Ω n)⟫_ℂ := rfl
+          _ = ⟪haagerupTraceVec Ω n, (star x.val * x.val) (haagerupTraceVec Ω n)⟫_ℂ := rfl
           _ = 0 := hx
       exact inner_self_eq_zero.mp hadj
-    exact Subtype.ext (isSeparatingVector_iff.mp (hΩseq_sep n) x.2 hnorm0)
+    exact Subtype.ext (isSeparatingVector_iff.mp (hΩseq_sep n) x.property hnorm0)
   exact ⟨hNseq_inj, IsAFD.of_finite_tracial hNseq_inj hτ_tr hτ_fa
     (isUltraweakNormLimit_vectorFunctional (N_seq n) (haagerupTraceVec Ω n))⟩
 

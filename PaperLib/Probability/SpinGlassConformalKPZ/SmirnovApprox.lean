@@ -114,7 +114,7 @@ theorem isCompact_closure_Ω : IsCompact (closure S.Ω) := by
 def φHomeo : closure S.Ω ≃ₜ closure equilateralTriangle :=
   @Continuous.homeoOfEquivCompactToT2 (closure S.Ω) (closure equilateralTriangle) _ _
     (isCompact_iff_compactSpace.mp S.isCompact_closure_Ω) _ S.hφ_cl.equiv
-    (S.hφ_cont.domRestrict.codRestrict fun z ↦ S.hφ_cl.mapsTo z.2)
+    (S.hφ_cont.domRestrict.codRestrict fun z ↦ S.hφ_cl.mapsTo z.property)
 
 @[simp] theorem φHomeo_apply (z : closure S.Ω) : (S.φHomeo z : ℂ) = S.φ z := rfl
 
@@ -132,7 +132,7 @@ theorem φInv_def (w : ℂ) :
 theorem φInv_mem_closure {w : ℂ} (hw : w ∈ closure equilateralTriangle) :
     S.φInv w ∈ closure S.Ω := by
   simp only [φInv, hw, ↓reduceDIte]
-  exact (S.φHomeo.symm ⟨w, hw⟩).2
+  exact (S.φHomeo.symm ⟨w, hw⟩).property
 
 theorem φ_φInv {w : ℂ} (hw : w ∈ closure equilateralTriangle) : S.φ (S.φInv w) = w := by
   simp only [φInv, hw, ↓reduceDIte]
@@ -145,7 +145,7 @@ theorem φInv_φ {z : ℂ} (hz : z ∈ closure S.Ω) : S.φInv (S.φ z) = z := b
 
 theorem continuousOn_φInv : ContinuousOn S.φInv (closure equilateralTriangle) := by
   have hc : Continuous (fun w : closure equilateralTriangle ↦ (S.φHomeo.symm w : ℂ)) :=
-    continuous_subtype_val.comp S.φHomeo.symm.continuous
+    continuous_subtypeVal.comp S.φHomeo.symm.continuous
   rw [continuousOn_iff_continuous_domRestrict]
   refine hc.congr fun ⟨w, hw⟩ ↦ ?_
   simp only [Set.domRestrict_apply, φInv, hw, ↓reduceDIte]

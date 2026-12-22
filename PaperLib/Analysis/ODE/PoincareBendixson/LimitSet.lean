@@ -7,6 +7,7 @@ import PaperLib.Analysis.ODE.PiecewiseSmooth
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+import Mathlib.Topology.Algebra.Module.Equiv.Pi
 
 /-!
 # Two-Sided Autonomous ODEs, ω-Limit Set Invariance, and Planar Source Repulsion
@@ -49,6 +50,12 @@ Foundational limit-set infrastructure for planar Poincaré–Bendixson theory in
 * `PaperLib.ODE.exists_isTwoSidedODESol_omegaLimitSet`,
   `PaperLib.ODE.omegaLimitSet_isCompact_isConnected_invariant`.
 * `PaperLib.ODE.not_mem_omegaLimitSet_of_hasFDerivAt_neg_hurwitz`.
+
+## References
+
+* Lichen Wang, Yuyuan Liu, Ruqiang Guo, Liang Zhang, Linjie Liu, et al., *The paradigm of
+  tax-reward and tax-punishment strategies in the advancement of public resource management
+  dynamics*, arXiv:2404.00601 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -379,7 +386,7 @@ theorem exists_isTwoSidedODESol_omegaLimitSet {K : Set E} {F : E → E} {γ : �
   have hτ0 : ∀ k, 0 ≤ τ k := fun k ↦ hs0 (φ k)
   have hτ_top : Tendsto τ atTop atTop := hs_top.comp hφ.tendsto_atTop
   have hrat : ∀ q : ℚ, Tendsto (fun k ↦ g k (q : ℝ)) atTop (𝓝 (L q : E)) := fun q ↦
-    continuous_subtype_val.continuousAt.tendsto.comp ((tendsto_pi_nhds.mp hφ_lim) q)
+    continuous_subtypeVal.continuousAt.tendsto.comp ((tendsto_pi_nhds.mp hφ_lim) q)
   have hgK : ∀ k t, g k t ∈ K := fun k t ↦ hγK _ (le_max_right _ _)
   have hgLip : ∀ k t₁ t₂, ‖g k t₂ - g k t₁‖ ≤ M * |t₂ - t₁| := fun k t₁ t₂ ↦ by
     have h1 := hγLip (max (τ k + t₁) 0) (le_max_right _ _) (max (τ k + t₂) 0) (le_max_right _ _)
@@ -516,38 +523,28 @@ end OmegaLimitInvariance
 
 section PlanarSourceRepulsion
 
-private def prodFinTwoCLE : (ℝ × ℝ) ≃L[ℝ] (Fin 2 → ℝ) :=
-  ContinuousLinearEquiv.equivOfInverse
-    (ContinuousLinearMap.pi fun i : Fin 2 ↦
-      if i = 0 then ContinuousLinearMap.fst ℝ ℝ ℝ else ContinuousLinearMap.snd ℝ ℝ ℝ)
-    ((ContinuousLinearMap.proj (0 : Fin 2)).prod (ContinuousLinearMap.proj (1 : Fin 2)))
-    (fun ⟨_, _⟩ ↦ rfl) (fun y ↦ by ext i; fin_cases i <;> rfl)
-
-private lemma prodFinTwoCLE_apply_zero (p : ℝ × ℝ) : prodFinTwoCLE p 0 = p.1 := rfl
-
-private lemma prodFinTwoCLE_apply_one (p : ℝ × ℝ) : prodFinTwoCLE p 1 = p.2 := rfl
-
 private lemma prod_norm_sq_le_sum_sq (p : ℝ × ℝ) : ‖p‖ ^ 2 ≤ p.1 ^ 2 + p.2 ^ 2 := by
   change (max |p.1| |p.2|) ^ 2 ≤ p.1 ^ 2 + p.2 ^ 2
   rcases max_cases |p.1| |p.2| with ⟨hm, _⟩ | ⟨hm, _⟩ <;> rw [hm, sq_abs] <;>
     nlinarith [sq_nonneg p.1, sq_nonneg p.2]
 
-private lemma prodFinTwoCLE_prodMatrixCLM (M : Matrix (Fin 2) (Fin 2) ℝ) (p : ℝ × ℝ) :
-    prodFinTwoCLE (prodMatrixCLM M p) = M *ᵥ prodFinTwoCLE p := by
+private lemma finTwoArrow_symm_prodMatrixCLM (M : Matrix (Fin 2) (Fin 2) ℝ) (p : ℝ × ℝ) :
+    (ContinuousLinearEquiv.finTwoArrow ℝ ℝ).symm (prodMatrixCLM M p) =
+      M *ᵥ (ContinuousLinearEquiv.finTwoArrow ℝ ℝ).symm p := by
   ext i
-  fin_cases i <;> simp [prodFinTwoCLE_apply_zero, prodFinTwoCLE_apply_one,
-    Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+  fin_cases i <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two]
 
 private lemma abs_dotProduct_mulVec_le (Q : Matrix (Fin 2) (Fin 2) ℝ) (p q : ℝ × ℝ) :
-    |prodFinTwoCLE p ⬝ᵥ (Q *ᵥ prodFinTwoCLE q)| ≤
+    |(ContinuousLinearEquiv.finTwoArrow ℝ ℝ).symm p ⬝ᵥ
+        (Q *ᵥ (ContinuousLinearEquiv.finTwoArrow ℝ ℝ).symm q)| ≤
       (|Q 0 0| + |Q 0 1| + |Q 1 0| + |Q 1 1| + 1) * ‖p‖ * ‖q‖ := by
   have ht : ∀ a b c : ℝ, |a| ≤ ‖p‖ → |c| ≤ ‖q‖ → |a * (b * c)| ≤ |b| * ‖p‖ * ‖q‖ := by
     intro a b c ha hc; rw [abs_mul, abs_mul]
     nlinarith [mul_le_mul ha hc (abs_nonneg c) (norm_nonneg p), abs_nonneg b]
-  rw [show prodFinTwoCLE p ⬝ᵥ (Q *ᵥ prodFinTwoCLE q) =
+  rw [show (ContinuousLinearEquiv.finTwoArrow ℝ ℝ).symm p ⬝ᵥ
+      (Q *ᵥ (ContinuousLinearEquiv.finTwoArrow ℝ ℝ).symm q) =
       p.1 * (Q 0 0 * q.1) + p.1 * (Q 0 1 * q.2) + p.2 * (Q 1 0 * q.1) + p.2 * (Q 1 1 * q.2) by
-    simp [dotProduct, Matrix.mulVec, Fin.sum_univ_two, prodFinTwoCLE_apply_zero,
-      prodFinTwoCLE_apply_one]; ring]
+    simp [dotProduct, Matrix.mulVec, Fin.sum_univ_two]; ring]
   have ha1 := abs_add_le (p.1 * (Q 0 0 * q.1) + p.1 * (Q 0 1 * q.2) + p.2 * (Q 1 0 * q.1))
     (p.2 * (Q 1 1 * q.2))
   nlinarith [ht p.1 (Q 0 0) q.1 (le_max_left _ _) (le_max_left _ _),
@@ -560,19 +557,22 @@ private lemma abs_dotProduct_mulVec_le (Q : Matrix (Fin 2) (Fin 2) ℝ) (p q : �
 private lemma neg_hurwitz_quadForm_deriv {M : Matrix (Fin 2) (Fin 2) ℝ} {F : ℝ × ℝ → ℝ × ℝ}
     {x₀ : ℝ × ℝ} {γ : ℝ → ℝ × ℝ} {t : ℝ} (hγ : HasDerivWithinAt γ (F (γ t)) (Ici t) t) :
     let Q := planarHurwitzLyapunov (-M)
-    let w : ℝ → Fin 2 → ℝ := fun s ↦ prodFinTwoCLE (γ s - x₀)
-    let e : Fin 2 → ℝ := prodFinTwoCLE (F (γ t) - prodMatrixCLM M (γ t - x₀))
+    let w : ℝ → Fin 2 → ℝ := fun s ↦ (ContinuousLinearEquiv.finTwoArrow ℝ ℝ).symm (γ s - x₀)
+    let e : Fin 2 → ℝ :=
+      (ContinuousLinearEquiv.finTwoArrow ℝ ℝ).symm (F (γ t) - prodMatrixCLM M (γ t - x₀))
     HasDerivWithinAt (fun s ↦ w s ⬝ᵥ (Q *ᵥ w s))
       (2 * (-(-M).trace) * (-M).det * ((γ t - x₀).1 ^ 2 + (γ t - x₀).2 ^ 2) +
         2 * (e ⬝ᵥ (Q *ᵥ w t)))
       (Ici t) t := by
   intro Q w e
-  have hw : HasDerivWithinAt w (prodFinTwoCLE (F (γ t))) (Ici t) t := by
+  have hw : HasDerivWithinAt w
+      ((ContinuousLinearEquiv.finTwoArrow ℝ ℝ).symm (F (γ t))) (Ici t) t := by
     simpa only [w, Function.comp_def, ContinuousLinearEquiv.coe_coe] using
-      prodFinTwoCLE.hasFDerivAt.comp_hasDerivWithinAt t (hγ.sub_const x₀)
+      (ContinuousLinearEquiv.finTwoArrow ℝ ℝ).symm.hasFDerivAt.comp_hasDerivWithinAt t
+        (hγ.sub_const x₀)
   refine (hasDerivWithinAt_dotProduct_mulVec_finTwo Q hw).congr_deriv ?_
-  have hsplit : prodFinTwoCLE (F (γ t)) = M *ᵥ w t + e := by
-    rw [← prodFinTwoCLE_prodMatrixCLM]; simp [e]
+  have hsplit : (ContinuousLinearEquiv.finTwoArrow ℝ ℝ).symm (F (γ t)) = M *ᵥ w t + e := by
+    rw [← finTwoArrow_symm_prodMatrixCLM]; simp [e]
   have hlin : (M *ᵥ w t) ⬝ᵥ (Q *ᵥ w t) + w t ⬝ᵥ (Q *ᵥ (M *ᵥ w t)) =
       2 * (-(-M).trace) * (-M).det * ((γ t - x₀).1 ^ 2 + (γ t - x₀).2 ^ 2) := by
     have hneg_lin : ((-M) *ᵥ w t) ⬝ᵥ (Q *ᵥ w t) + w t ⬝ᵥ (Q *ᵥ ((-M) *ᵥ w t)) =
@@ -583,8 +583,7 @@ private lemma neg_hurwitz_quadForm_deriv {M : Matrix (Fin 2) (Fin 2) ℝ} {F : �
       simp [dotProduct, Matrix.mulVec, Fin.sum_univ_two]; ring
     rw [← neg_neg ((M *ᵥ w t) ⬝ᵥ (Q *ᵥ w t) + w t ⬝ᵥ (Q *ᵥ (M *ᵥ w t))), ← hmul, hneg_lin,
       planarHurwitzLyapunov_mul_add_transpose_mul]
-    simp [dotProduct, Matrix.mulVec, Fin.sum_univ_two, w, prodFinTwoCLE_apply_zero,
-      prodFinTwoCLE_apply_one]
+    simp [dotProduct, Matrix.mulVec, Fin.sum_univ_two, w]
     ring
   have hsym : w t ⬝ᵥ (Q *ᵥ e) = e ⬝ᵥ (Q *ᵥ w t) := by
     have h01 : Q 0 1 = Q 1 0 := by
@@ -610,17 +609,19 @@ theorem not_mem_omegaLimitSet_of_hasFDerivAt_neg_hurwitz {F : ℝ × ℝ → ℝ
   let η : ℝ := gconst / (2 * B)
   obtain ⟨ρ, hρ, hρ_ball⟩ := Metric.eventually_nhds_iff.mp
     ((Asymptotics.isLittleO_iff.mp hf'.isLittleO) (div_pos hgconst (by positivity) : 0 < η))
-  let V : (ℝ × ℝ) → ℝ := fun p ↦ prodFinTwoCLE (p - x₀) ⬝ᵥ (Q *ᵥ prodFinTwoCLE (p - x₀))
+  let e₂ := (ContinuousLinearEquiv.finTwoArrow ℝ ℝ).symm
+  let V : (ℝ × ℝ) → ℝ := fun p ↦ e₂ (p - x₀) ⬝ᵥ (Q *ᵥ e₂ (p - x₀))
   have hV_cont : Continuous V := by
-    simp only [V, dotProduct, Matrix.mulVec, Fin.sum_univ_two, prodFinTwoCLE_apply_zero,
-      prodFinTwoCLE_apply_one]
+    simp only [V, e₂, dotProduct, Matrix.mulVec, Fin.sum_univ_two,
+      ContinuousLinearEquiv.finTwoArrow_symm_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
+      Matrix.cons_val_fin_one]
     fun_prop
   have hV_low : ∀ p : ℝ × ℝ, (-M).det * ‖p - x₀‖ ^ 2 ≤ V p := fun p ↦
     (mul_le_mul_of_nonneg_left (prod_norm_sq_le_sum_sq (p - x₀)) hdet.le).trans
-      (planarHurwitzLyapunov_quadForm_lower (-M) (prodFinTwoCLE (p - x₀)))
+      (planarHurwitzLyapunov_quadForm_lower (-M) (e₂ (p - x₀)))
   let dV : (ℝ × ℝ) → ℝ := fun p ↦
     2 * gconst * ((p - x₀).1 ^ 2 + (p - x₀).2 ^ 2) +
-      2 * (prodFinTwoCLE (F p - prodMatrixCLM M (p - x₀)) ⬝ᵥ (Q *ᵥ prodFinTwoCLE (p - x₀)))
+      2 * (e₂ (F p - prodMatrixCLM M (p - x₀)) ⬝ᵥ (Q *ᵥ e₂ (p - x₀)))
   have hdV_pos : ∀ p : ℝ × ℝ, ‖p - x₀‖ < ρ → 0 ≤ dV p := fun p hp ↦ by
     have hrem : ‖F p - prodMatrixCLM M (p - x₀)‖ ≤ η * ‖p - x₀‖ := by
       simpa only [hf0, sub_zero] using hρ_ball (y := p) (by rwa [dist_eq_norm])
@@ -632,7 +633,7 @@ theorem not_mem_omegaLimitSet_of_hasFDerivAt_neg_hurwitz {F : ℝ × ℝ → ℝ
     have h4 : gconst * ‖p - x₀‖ ^ 2 ≤ gconst * ((p - x₀).1 ^ 2 + (p - x₀).2 ^ 2) :=
       mul_le_mul_of_nonneg_left (prod_norm_sq_le_sum_sq (p - x₀)) hgconst.le
     change 0 ≤ 2 * gconst * ((p - x₀).1 ^ 2 + (p - x₀).2 ^ 2) +
-      2 * (prodFinTwoCLE (F p - prodMatrixCLM M (p - x₀)) ⬝ᵥ (Q *ᵥ prodFinTwoCLE (p - x₀)))
+      2 * (e₂ (F p - prodMatrixCLM M (p - x₀)) ⬝ᵥ (Q *ᵥ e₂ (p - x₀)))
     nlinarith [sq_nonneg ((p - x₀).1), sq_nonneg ((p - x₀).2)]
   have hV0_pos : 0 < V (γ 0) :=
     (mul_pos hdet (sq_pos_of_pos (norm_pos_iff.mpr (sub_ne_zero.mpr hγ0)))).trans_le
@@ -664,7 +665,7 @@ theorem not_mem_omegaLimitSet_of_hasFDerivAt_neg_hurwitz {F : ℝ × ℝ → ℝ
   rw [mem_omegaLimitSet_iff_exists_seq_ge 0] at hx₀
   obtain ⟨s, hs0, _, hs_lim⟩ := hx₀
   have hV_lim : Tendsto (fun k ↦ V (γ (s k))) atTop (𝓝 0) := by
-    have hVx₀ : V x₀ = 0 := by simp [V, prodFinTwoCLE_apply_zero, prodFinTwoCLE_apply_one]
+    have hVx₀ : V x₀ = 0 := by simp [V, e₂]
     exact hVx₀ ▸ (hV_cont.tendsto x₀).comp hs_lim
   have h0_ge : c₀ ≤ 0 := ge_of_tendsto hV_lim (Eventually.of_forall fun k ↦ hc₀_le (s k) (hs0 k))
   linarith

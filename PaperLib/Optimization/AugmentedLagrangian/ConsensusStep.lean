@@ -35,6 +35,11 @@ worker and coordinate index types `(J D : Type*)`, proved under standard Lean ax
   `Optimization.ConsensusADMM.IsConsensusADMMStep.one_step_vi_le`,
   `Optimization.ConsensusADMM.IsConsensusADMMStep.cross_term_nonpos`,
   `Optimization.ConsensusADMM.IsConsensusADMMStep.step_diff_le_metric_sub`.
+
+## References
+
+* Jianping Ye, Caleb Wan, Samy Wu Fung, *Adaptive Uncertainty-Weighted ADMM for Distributed
+  Optimization*, arXiv:2109.01089 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -239,7 +244,7 @@ theorem isConsensusADMMStep_iff (f : J → (D → ℝ) → ℝ) (g : (D → ℝ)
       (∀ j : J, IsMinOn (uSubproblemObj (f j) (w j) yCur.v (yCur.lam j)) Set.univ (yNext.u j)) ∧
       IsMinOn (vSubproblemObj g w yNext.u yCur.lam) Set.univ yNext.v ∧
       (∀ j d, yNext.lam j d = yCur.lam j d + w j d * (yNext.v d - yNext.u j d)) := by
-  exact ⟨fun h ↦ ⟨h.1, h.2, h.3⟩, fun ⟨h1, h2, h3⟩ ↦ ⟨h1, h2, h3⟩⟩
+  exact ⟨fun h ↦ ⟨h.u_min, h.v_min, h.lam_eq⟩, fun ⟨h1, h2, h3⟩ ↦ ⟨h1, h2, h3⟩⟩
 
 /-- First-order subgradient optimality of the local `u_j`-update in a consensus ADMM step:
 `f_j(u⁺_j) - f_j(u) + ∑_d (u⁺_{j,d} - u_d) (-λ̂⁺_{j,d}) ≤ 0` for all `u : D → ℝ`. -/

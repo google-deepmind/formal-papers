@@ -23,6 +23,11 @@ function together with its self-affine planar graph attractor on $\mathbb{R} \ti
   `Dynamics.eqOn_univariateFIF_iff`, `Dynamics.univariateFIFGraph`,
   `Dynamics.univariateGraphCompacts_eq_attractor`,
   `Dynamics.toProd_image_attractor_eq_univariateFIFGraph`.
+
+## References
+
+* Aiswarya T, Srijanani Anurag Prasad, *Nonlinear Fractal Histopolation Function*,
+  arXiv:2509.18657 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -389,13 +394,13 @@ variable {M : ℕ} [NeZero M] {p q : Fin (M + 1) → ℝ} {α : Fin M → ℝ} {
 /-- Barnsley's univariate fractal interpolation function $\psi : \mathbb{R} \to \mathbb{R}$,
 clamping `Dynamics.IsRBCompatible.fixedPoint` to $[p_0, p_M]$ via $\min(\max(x, p_0), p_M)$. -/
 noncomputable def univariateFIF (x : ℝ) : ℝ :=
-  ((isRBCompatible_univariateFIF hp hV hjoin).fixedPoint hα).1
+  ((isRBCompatible_univariateFIF hp hV hjoin).fixedPoint hα).val
     ⟨min (max x (p 0)) (p (Fin.last M)),
       le_min (le_max_right x (p 0)) (hp.monotone (Fin.zero_le _)), min_le_right _ _⟩
 
 lemma univariateFIF_def (x : ℝ) :
     univariateFIF hp hα hV hjoin x =
-      ((isRBCompatible_univariateFIF hp hV hjoin).fixedPoint hα).1
+      ((isRBCompatible_univariateFIF hp hV hjoin).fixedPoint hα).val
         ⟨min (max x (p 0)) (p (Fin.last M)),
           le_min (le_max_right x (p 0)) (hp.monotone (Fin.zero_le _)),
           min_le_right _ _⟩ := rfl
@@ -412,7 +417,7 @@ theorem univariateFIF_eq_fif {x : ℝ} (hx : x ∈ Icc (p 0) (p (Fin.last M))) :
 
 /-- Global continuity of `Dynamics.univariateFIF` on $\mathbb{R}$. -/
 @[fun_prop] theorem continuous_univariateFIF : Continuous (univariateFIF hp hα hV hjoin) :=
-  ((isRBCompatible_univariateFIF hp hV hjoin).fixedPoint hα).1.continuous.comp
+  ((isRBCompatible_univariateFIF hp hV hjoin).fixedPoint hα).val.continuous.comp
     (((continuous_id.max continuous_const).min continuous_const).subtype_mk _)
 
 /-- Continuity of `Dynamics.univariateFIF` on $[p_0, p_M]$. -/

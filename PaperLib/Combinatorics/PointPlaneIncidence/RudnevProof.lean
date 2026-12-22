@@ -202,8 +202,8 @@ private theorem card_meets_balanced_skew_lines_le
           (Finset.mem_filter.mpr ⟨hx, fun g hg hvg ↦ h ⟨g, hg, hvg⟩⟩)
     exact (Finset.card_le_card hsub).trans (Finset.card_union_le _ _)
   -- Cross-component bound: `#I_cross ≤ D * #𝒜`.
-  have hM_cov : ∀ M : ℬ, ∃ g ∈ G, VanishesOnLine g M.1 := fun M ↦
-    hG_cov M.1 (hf_van M.1 (Finset.mem_union_right 𝒜 M.2))
+  have hM_cov : ∀ M : ℬ, ∃ g ∈ G, VanishesOnLine g M.val := fun M ↦
+    hG_cov M.val (hf_van M.val (Finset.mem_union_right 𝒜 M.property))
   choose gOf hgOf_mem hgOf_van using hM_cov
   have hI_cross_le : #I_cross ≤ D * #𝒜 := by
     have hsum_L : #I_cross =

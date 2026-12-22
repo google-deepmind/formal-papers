@@ -7,11 +7,11 @@ module
 
 public import PaperLib.GroupTheory.SpecificGroups.MatrixHeisenberg.Basic
 
-import PaperLib.GroupTheory.Presentation.Tietze.Abelianization
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.Nat.Factorization.Basic
 import Mathlib.RingTheory.Coprime.Lemmas
-import TauCeti.GroupTheory.FreeGroup.Nielsen
+import TauCeti.GroupTheory.FreeGroup.Abelianization.Basic
+import TauCeti.GroupTheory.FreeGroup.Nielsen.Basic
 
 /-!
 # Nielsen Normal Form, Free Two-Step Nilpotent Quotient, and Integral Verbal Closure
@@ -62,6 +62,8 @@ All results are proved unconditionally under standard Lean axioms.
 * R. C. Lyndon and P. E. Schupp, *Combinatorial Group Theory*, Springer, 1977 (Nielsen
   transformations on free groups).
 * M. Hall, *The Theory of Groups*, Macmillan, 1959 (free nilpotent groups and commutator calculus).
+* Filipp D. Denissov, *Finite normal subgroups of strongly verbally closed groups*,
+  arXiv:2301.02752 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -79,33 +81,35 @@ namespace FreeGroup
 
 section NielsenNormalForm
 
-private noncomputable def expCoord {α : Type*} (w : FreeGroup α) (i : α) : ℤ :=
-  Multiplicative.toAdd (FreeGroup.exponentSum w) i
+private def expCoord {α : Type*} [DecidableEq α] (w : FreeGroup α) (i : α) : ℤ :=
+  Multiplicative.toAdd (FreeGroup.expSum w) i
 
-private lemma expCoord_one {α : Type*} (i : α) : expCoord (1 : FreeGroup α) i = 0 := by
+private lemma expCoord_one {α : Type*} [DecidableEq α] (i : α) :
+    expCoord (1 : FreeGroup α) i = 0 := by
   simp [expCoord]
 
 private lemma expCoord_of {α : Type*} [DecidableEq α] (a i : α) :
     expCoord (FreeGroup.of a) i = if a = i then 1 else 0 := by
-  simp [expCoord, Finsupp.single_apply]
+  simp [expCoord, FreeGroup.expSum_of, Pi.single_apply, eq_comm]
 
-private lemma expCoord_inv {α : Type*} (w : FreeGroup α) (i : α) :
+private lemma expCoord_inv {α : Type*} [DecidableEq α] (w : FreeGroup α) (i : α) :
     expCoord w⁻¹ i = -expCoord w i := by
-  simp [expCoord, Finsupp.neg_apply]
+  simp [expCoord]
 
-private lemma expCoord_mul {α : Type*} (u v : FreeGroup α) (i : α) :
+private lemma expCoord_mul {α : Type*} [DecidableEq α] (u v : FreeGroup α) (i : α) :
     expCoord (u * v) i = expCoord u i + expCoord v i := by
-  simp [expCoord, Finsupp.add_apply]
+  simp [expCoord]
 
-private lemma expCoord_pow {α : Type*} (w : FreeGroup α) (n : ℕ) (i : α) :
+private lemma expCoord_pow {α : Type*} [DecidableEq α] (w : FreeGroup α) (n : ℕ) (i : α) :
     expCoord (w ^ n) i = (n : ℤ) * expCoord w i := by
-  simp [expCoord, Finsupp.smul_apply]
+  simp [expCoord]
 
-private lemma expCoord_zpow {α : Type*} (w : FreeGroup α) (k : ℤ) (i : α) :
+private lemma expCoord_zpow {α : Type*} [DecidableEq α] (w : FreeGroup α) (k : ℤ) (i : α) :
     expCoord (w ^ k) i = k * expCoord w i := by
-  simp [expCoord, Finsupp.smul_apply]
+  simp [expCoord]
 
-private lemma expCoord_generatorInversion {α : Type*} (w : FreeGroup α) (i : α) :
+private lemma expCoord_generatorInversion {α : Type*} [DecidableEq α]
+    (w : FreeGroup α) (i : α) :
     expCoord (TauCeti.FreeGroup.generatorInversion w) i = -expCoord w i := by
   induction w using FreeGroup.induction_on with
   | one => simp [expCoord_one]
@@ -230,7 +234,7 @@ theorem nielsen_normalForm_first_gen {s : ℕ} (w : FreeGroup (Fin (s + 1))) :
   let m : ℕ := (expCoord (e w) 0).toNat
   let w' : FreeGroup (Fin (s + 1)) := (FreeGroup.of 0 ^ m)⁻¹ * e w
   have hm_eq : (m : ℤ) = expCoord (e w) 0 := Int.toNat_of_nonneg hm0
-  have hexp_w' : FreeGroup.exponentSum w' = 1 := by
+  have hexp_w' : FreeGroup.expSum w' = 1 := by
     apply Multiplicative.toAdd.injective
     rw [toAdd_one]
     ext i
@@ -241,10 +245,8 @@ theorem nielsen_normalForm_first_gen {s : ℕ} (w : FreeGroup (Fin (s + 1))) :
     · subst hi0; simp [hm_eq]
     · simp [hi0, Ne.symm, hmi i hi0]
   have hw'_mem : w' ∈ _root_.commutator (FreeGroup (Fin (s + 1))) := by
-    rw [← Group.Abelianization.ker_of, MonoidHom.mem_ker]
-    apply Additive.ofMul.injective
-    apply FreeGroup.abelianizationFinsuppAddEquiv.injective
-    rw [FreeGroup.abelianizationFinsuppAddEquiv_ofMul_of, hexp_w', toAdd_one, ofMul_one, map_zero]
+    rw [← FreeGroup.ker_expSum, MonoidHom.mem_ker]
+    exact hexp_w'
   exact ⟨e, m, w', hw'_mem, by simp [w']⟩
 
 /-- Applying an isomorphism `e : FreeGroup α ≃* FreeGroup β` preserves the range of word
@@ -271,25 +273,6 @@ theorem range_evalWord_eq_of_mulEquiv {α β G : Type*} [Group G]
 end NielsenNormalForm
 
 section FreeNilpotentAndIntWords
-
-private lemma evalWord_commGroup {s : ℕ} {A : Type*} [CommGroup A]
-    (w : FreeGroup (Fin s)) (φ : Fin s → A) :
-    FreeGroup.evalWord w φ =
-      ∏ k : Fin s, φ k ^ (Multiplicative.toAdd (FreeGroup.exponentSum w) k) := by
-  induction w using FreeGroup.induction_on with
-  | one => simp
-  | of a =>
-    rw [FreeGroup.evalWord_of, FreeGroup.exponentSum_of, toAdd_ofAdd, Finset.prod_eq_single a]
-    · simp
-    · intro b _ hba; simp [hba]
-    · intro h; exact absurd (Finset.mem_univ a) h
-  | inv_of a ih =>
-    rw [FreeGroup.evalWord_inv, ih, MonoidHom.map_inv, toAdd_inv]
-    simp [Finset.prod_inv_distrib, zpow_neg, Finsupp.neg_apply]
-  | mul u v hu hv =>
-    rw [FreeGroup.evalWord_mul, hu, hv, MonoidHom.map_mul, toAdd_mul, ← Finset.prod_mul_distrib]
-    exact Finset.prod_congr rfl fun k _ ↦ by
-      rw [Finsupp.add_apply, zpow_add]
 
 private lemma zpow_mul_of_comm_central {Q : Type*} [Group Q] {a b c : Q}
     (hc : ∀ q : Q, Commute q c) (hab : a * b = b * a * c) (y : ℤ) :
@@ -471,14 +454,14 @@ theorem freeNilpotentClassTwoHeisenbergEquiv_symm_apply (h : HeisenbergGroup ℤ
 private lemma projXY_evalWord {R : Type*} [Ring R] {s : ℕ}
     (u : FreeGroup (Fin s)) (g : Fin s → HeisenbergGroup R) :
     (FreeGroup.evalWord u g).x =
-      ∑ i : Fin s, (Multiplicative.toAdd (FreeGroup.exponentSum u) i : R) * (g i).x ∧
+      ∑ i : Fin s, (Multiplicative.toAdd (FreeGroup.expSum u) i : R) * (g i).x ∧
     (FreeGroup.evalWord u g).y =
-      ∑ i : Fin s, (Multiplicative.toAdd (FreeGroup.exponentSum u) i : R) * (g i).y := by
+      ∑ i : Fin s, (Multiplicative.toAdd (FreeGroup.expSum u) i : R) * (g i).y := by
   have hproj : HeisenbergGroup.projXY (FreeGroup.evalWord u g) =
       ∏ k : Fin s, HeisenbergGroup.projXY (g k) ^
-        (Multiplicative.toAdd (FreeGroup.exponentSum u) k) := by
-    rw [FreeGroup.map_evalWord]
-    exact evalWord_commGroup u (HeisenbergGroup.projXY ∘ g)
+        (Multiplicative.toAdd (FreeGroup.expSum u) k) := by
+    rw [FreeGroup.map_evalWord, FreeGroup.evalWord_def]
+    exact FreeGroup.lift_apply_eq_prod_zpow (HeisenbergGroup.projXY ∘ g) u
   have h1 := congrArg Multiplicative.toAdd hproj
   rw [HeisenbergGroup.projXY_apply, toAdd_ofAdd, toAdd_prod] at h1
   simp only [toAdd_zpow, HeisenbergGroup.projXY_apply, toAdd_ofAdd] at h1
@@ -490,8 +473,8 @@ private lemma commutator_evalWord_eq_bilinear {s : ℕ} (u v : FreeGroup (Fin s)
       FreeGroup.evalWord ⁅u, v⁆ g =
         ⟨0, 0, ∑ i : Fin s, ∑ j : Fin s,
           if i < j then (c i j : R) * ((g i).x * (g j).y - (g j).x * (g i).y) else 0⟩ := by
-  let p : Fin s → ℤ := fun i ↦ Multiplicative.toAdd (FreeGroup.exponentSum u) i
-  let q : Fin s → ℤ := fun j ↦ Multiplicative.toAdd (FreeGroup.exponentSum v) j
+  let p : Fin s → ℤ := fun i ↦ Multiplicative.toAdd (FreeGroup.expSum u) i
+  let q : Fin s → ℤ := fun j ↦ Multiplicative.toAdd (FreeGroup.expSum v) j
   refine ⟨fun i j ↦ p i * q j - p j * q i, fun {R} _ g ↦ ?_⟩
   rw [FreeGroup.evalWord_commutatorElement, HeisenbergGroup.commutatorElement_eq]
   obtain ⟨hux, huy⟩ := projXY_evalWord u g

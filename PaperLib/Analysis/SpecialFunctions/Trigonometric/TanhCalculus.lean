@@ -1,7 +1,6 @@
 module
 
 public import PaperLib.Analysis.SpecialFunctions.HyperbolicSecant
-public import CslibFrontier.Foundations.Analysis.SpecialFunctions.Hyperbolic
 public import Mathlib.Analysis.Convex.Deriv
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Topology.MetricSpace.Lipschitz
@@ -11,6 +10,7 @@ import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Analysis.SpecialFunctions.Artanh
 
 /-!
 # Real Hyperbolic Tangent, Hyperbolic Secant, and Log-Cosh Calculus
@@ -30,8 +30,7 @@ This module develops a self-contained real calculus API for `Real.tanh`, `Real.s
 3. **Derivatives, chain rules, and Lipschitz bounds**: `HasDerivAt`/`deriv` identities in
    `1 - tanh x ^ 2` and `sech x ^ 2` forms, global differentiability of `Real.tanh` and
    `Real.sech`, second derivative `deriv (deriv tanh) x = -2 * tanh x * sech x ^ 2`, chain rules
-   `HasDerivAt.tanh` and `HasDerivAt.sech`, `1`-Lipschitzness of `Real.tanh`, and
-   `1 / 2`-Lipschitzness of `Real.sech`.
+   `HasDerivAt.tanh` and `HasDerivAt.sech`, and `1 / 2`-Lipschitzness of `Real.sech`.
 4. **Concavity, convexity, cubic lower bound, and small-argument limit**: strict concavity of
    `Real.tanh` on `[0, ∞)`, strict convexity on `(-∞, 0]`, the cubic lower bound
    `x - x ^ 3 / 3 ≤ tanh x` for `0 ≤ x` (and its odd reflection for `x ≤ 0`), and
@@ -56,16 +55,21 @@ All results are proved under standard Lean axioms.
 * `Real.hasDerivAt_tanh_one_sub_sq`, `Real.hasDerivAt_tanh_sech_sq`
 * `Real.hasDerivAt_deriv_tanh`, `Real.deriv_deriv_tanh`
 * `HasDerivAt.tanh`, `HasDerivAt.sech`
-* `Real.lipschitzWith_tanh`, `Real.abs_tanh_sub_tanh_le`
 * `Real.lipschitzWith_sech`, `Real.abs_sech_sub_sech_le`
 * `Real.strictConcaveOn_tanh_Ici`, `Real.strictConvexOn_tanh_Iic`
 * `Real.sub_cube_div_three_le_tanh`, `Real.tanh_le_sub_cube_div_three_of_nonpos`
 * `Real.tendsto_tanh_div_nhdsNE_zero`
 * `Real.log_cosh_zero`, `Real.log_cosh_neg`, `Real.contDiff_log_cosh`
 * `Real.strictConvexOn_log_cosh`, `Real.lipschitzWith_log_cosh`
-* `Real.log_cosh_le_half_sq`, `Real.log_cosh_le_abs`
+* `Real.log_cosh_le_half_sq`
 * `Real.integral_sech_sq_interval`, `Real.integral_tanh_interval`,
   `Real.integral_sech_mul_tanh_interval`
+
+## References
+
+* S. Y. Lou, Xia-zhi Hao, Man Jia, *Deformation Conjecture: Deforming Lower Dimensional
+  Integrable Systems to Higher Dimensional Ones by Using Conservation Laws*, arXiv:2211.06844
+  (2022) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -263,7 +267,7 @@ theorem abs_tanh_le_one (x : ℝ) : |tanh x| ≤ 1 :=
 /-- Compatibility of `Real.tanh` with absolute value: `tanh |x| = |tanh x|`. -/
 theorem tanh_abs (x : ℝ) : tanh |x| = |tanh x| := by
   rcases le_total 0 x with hx | hx
-  · rw [abs_of_nonneg hx, abs_of_nonneg (tanh_nonneg hx)]
+  · rw [abs_of_nonneg hx, abs_of_nonneg (tanh_nonneg_iff.mpr hx)]
   · rw [abs_of_nonpos hx, tanh_neg, abs_of_nonpos (tanh_nonpos_iff.mpr hx)]
 
 /-- Every value `tanh x` lies in the open interval `(-1, 1)`. -/
@@ -366,16 +370,6 @@ end HasDerivAt
 
 namespace Real
 
-/-- `Real.tanh` is `1`-Lipschitz on `ℝ`. -/
-theorem lipschitzWith_tanh : LipschitzWith 1 tanh := by
-  refine lipschitzWith_of_nnNorm_deriv_le differentiable_tanh (fun x ↦ ?_)
-  rw [← NNReal.coe_le_coe, coe_nnNorm, Real.norm_eq_abs, abs_of_pos (deriv_tanh_pos x)]
-  simpa using deriv_tanh_le_one x
-
-/-- Explicit Lipschitz inequality `|tanh x - tanh y| ≤ |x - y|`. -/
-theorem abs_tanh_sub_tanh_le (x y : ℝ) : |tanh x - tanh y| ≤ |x - y| := by
-  simpa [Real.dist_eq] using lipschitzWith_tanh.dist_le_mul x y
-
 /-- `Real.sech` is `(1 / 2)`-Lipschitz on `ℝ`. -/
 theorem lipschitzWith_sech : LipschitzWith (1 / 2 : ℝ≥0) sech := by
   refine lipschitzWith_of_nnNorm_deriv_le differentiable_sech (fun x ↦ ?_)
@@ -448,7 +442,7 @@ theorem sub_cube_div_three_le_tanh {x : ℝ} (hx : 0 ≤ x) : x - x ^ 3 / 3 ≤ 
       rw [interior_Ici] at ht
       rw [(hderiv t).deriv]
       have hle : tanh t ≤ t := tanh_le_self ht.le
-      have hnn : 0 ≤ tanh t := tanh_nonneg ht.le
+      have hnn : 0 ≤ tanh t := tanh_nonneg_iff.mpr ht.le
       nlinarith
   have h0 : g 0 ≤ g x := hmono le_rfl hx hx
   dsimp only [g] at h0
@@ -517,13 +511,6 @@ theorem log_cosh_le_half_sq (x : ℝ) : log (cosh x) ≤ x ^ 2 / 2 := by
   calc
     log (cosh x) ≤ log (exp (x ^ 2 / 2)) := log_le_log (cosh_pos x) (cosh_le_exp_half_sq x)
     _ = x ^ 2 / 2 := log_exp (x ^ 2 / 2)
-
-/-- Linear upper bound `log (cosh x) ≤ |x|` for every `x : ℝ`. -/
-theorem log_cosh_le_abs (x : ℝ) : log (cosh x) ≤ |x| := by
-  have h := lipschitzWith_log_cosh.dist_le_mul x 0
-  rw [Real.dist_eq, Real.dist_eq, log_cosh_zero, sub_zero, sub_zero, NNReal.coe_one, one_mul,
-    abs_of_nonneg (log_cosh_nonneg x)] at h
-  exact h
 
 /-! ### 6. Definite interval integrals -/
 

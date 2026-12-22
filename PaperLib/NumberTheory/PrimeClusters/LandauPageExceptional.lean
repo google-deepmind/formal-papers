@@ -14,10 +14,27 @@ import PaperLib.Dynamics.NilfactorGowers.ZeroFreeRegion
 import Mathlib.Data.Nat.MaxPrimeFac
 import TauCeti.NumberTheory.DirichletCharacter.Dyadic.Quadratic
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Bounds
-import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Basic
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Bounds
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Box
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.ChangeLevel
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.CoefficientBound
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.ExceptionalPole
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Horizontal
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.LeftContour
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Local
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.PoleRemoved
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.PowerLevel
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Principal
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Repulsion
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.ResidueClass
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.SafeHeight
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Taylor
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Truncation
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.ZeroFreeRegion
 import TauCeti.NumberTheory.DirichletCharacter.Quadratic
 import TauCeti.NumberTheory.DirichletCharacter.Quadratic.OddPart
-import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDerivNearOne
+import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDeriv.NearOne
 
 /-!
 # Landau–Page Exceptional-Modulus Theorem
@@ -47,6 +64,8 @@ exceptional modulus avoidance for Dirichlet $L$-functions and twisted Chebyshev 
   Cambridge University Press, doi:10.1017/cbo9780511618314.
 - James Maynard (2016), *Dense clusters of primes in subsets*, Compositio Mathematica,
   doi:10.1112/s0010437x16007296.
+* Yong-Gao Chen, Yuchen Ding, *Quantitative results of the Romanov type representation
+  functions*, arXiv:2204.12287 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -261,7 +280,7 @@ private lemma log_twelve_le_three_aux : Real.log 12 ≤ 3 := by
   have h3 : (12 : ℝ) ≤ Real.exp 3 := by
     have he := Real.exp_one_gt_d9
     have hpow : (2.718 : ℝ) ^ 3 ≤ Real.exp 3 := by
-      rw [show (3 : ℝ) = ((3 : ℕ) : ℝ) * 1 by norm_num, Real.exp_nat_mul]
+      rw [show (3 : ℝ) = ((3 : ℕ) : ℝ) * 1 by norm_num, Real.exp_natCast_mul]
       exact pow_le_pow_left₀ (by norm_num) (by linarith) 3
     linarith [show (12 : ℝ) ≤ (2.718 : ℝ) ^ 3 by norm_num]
   exact (Real.log_le_iff_le_exp (by norm_num)).mpr h3
@@ -712,7 +731,7 @@ private lemma exists_psiTwist_exp_bound_of_no_real_zero {c_LP0 : ℝ} (hc_LP0 : 
   have hy_gt4 : 4 < y := by
     have h4 : (4 : ℝ) < Real.exp 8 := by linarith [Real.add_one_le_exp (8 : ℝ)]
     have hexp8 : Real.exp 8 ≤ Real.sqrt x := by
-      rw [Real.le_sqrt (by positivity) hx_pos.le, ← Real.exp_nat_mul]
+      rw [Real.le_sqrt (by positivity) hx_pos.le, ← Real.exp_natCast_mul]
       exact (Real.exp_le_exp.mpr (by norm_num; linarith)).trans_eq (Real.exp_log hx_pos)
     linarith
   have hlogy_ge : Real.log x / 2 ≤ Real.log y := by

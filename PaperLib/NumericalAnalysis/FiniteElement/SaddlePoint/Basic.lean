@@ -44,6 +44,12 @@ forms `B : U →L[ℝ] V →L[ℝ] ℝ` via the trial inf–sup condition and ad
   `ContinuousLinearMap.not_isCoercive_indefiniteInfSupWitness`,
   `ContinuousLinearMap.not_satisfiesInfSupWith_degenerateInfSupWitness`,
   `ContinuousLinearMap.not_isAdjointNondegenerate_degenerateInfSupWitness`.
+
+## References
+
+* B. V. Rathish Kumar, Manisha Chowdhury, *Subgrid multiscale stabilized finite element analysis
+  of fully-coupled unified Stokes-Darcy-Brinkman/Transport model*, arXiv:1911.11392 (2019)
+  (source licensed under CC0 1.0).
 -/
 
 public section
@@ -162,14 +168,14 @@ lemma SatisfiesInfSupWith.injective {B : U →L[ℝ] V →L[ℝ] ℝ} {β : ℝ}
 `‖B u‖ / ‖u‖` over all nonzero `u : U` (and equal to `0` when `U` is a subsingleton, since
 `sInf ∅ = 0` in `ℝ`). -/
 def infSupConstant (B : U →L[ℝ] V →L[ℝ] ℝ) : ℝ :=
-  sInf ((fun u : {u : U // u ≠ 0} ↦ ‖B u.1‖ / ‖u.1‖) '' Set.univ)
+  sInf ((fun u : {u : U // u ≠ 0} ↦ ‖B u.val‖ / ‖u.val‖) '' Set.univ)
 
 /-- Definitional unfolding of `ContinuousLinearMap.infSupConstant`. -/
 lemma infSupConstant_def (B : U →L[ℝ] V →L[ℝ] ℝ) :
-    B.infSupConstant = sInf ((fun u : {u : U // u ≠ 0} ↦ ‖B u.1‖ / ‖u.1‖) '' Set.univ) := by rfl
+    B.infSupConstant = sInf ((fun u : {u : U // u ≠ 0} ↦ ‖B u.val‖ / ‖u.val‖) '' Set.univ) := by rfl
 
 private lemma bddBelow_infSup_set (B : U →L[ℝ] V →L[ℝ] ℝ) :
-    BddBelow ((fun u : {u : U // u ≠ 0} ↦ ‖B u.1‖ / ‖u.1‖) '' Set.univ) := by
+    BddBelow ((fun u : {u : U // u ≠ 0} ↦ ‖B u.val‖ / ‖u.val‖) '' Set.univ) := by
   refine ⟨0, ?_⟩
   rintro _ ⟨u, -, rfl⟩
   exact div_nonneg (norm_nonneg _) (norm_nonneg _)
@@ -178,7 +184,7 @@ private lemma bddBelow_infSup_set (B : U →L[ℝ] V →L[ℝ] ℝ) :
 @[simp]
 theorem infSupConstant_of_subsingleton [Subsingleton U] (B : U →L[ℝ] V →L[ℝ] ℝ) :
     B.infSupConstant = 0 := by
-  have hempty : IsEmpty {u : U // u ≠ 0} := ⟨fun u ↦ u.2 (Subsingleton.elim u.1 0)⟩
+  have hempty : IsEmpty {u : U // u ≠ 0} := ⟨fun u ↦ u.property (Subsingleton.elim u.val 0)⟩
   simp [infSupConstant_def, Set.image_univ, Set.range_eq_empty]
 
 /-- The inf–sup constant `B.infSupConstant` is always nonnegative. -/
@@ -217,12 +223,12 @@ theorem le_infSupConstant_iff [Nontrivial U] {B : U →L[ℝ] V →L[ℝ] ℝ} {
   refine ⟨fun h u ↦ (mul_le_mul_of_nonneg_right h (norm_nonneg u)).trans
       (B.infSupConstant_mul_norm_le u), fun h ↦ ?_⟩
   obtain ⟨u₀, hu₀⟩ := exists_ne (0 : U)
-  have hne : ((fun u : {u : U // u ≠ 0} ↦ ‖B u.1‖ / ‖u.1‖) '' Set.univ).Nonempty :=
+  have hne : ((fun u : {u : U // u ≠ 0} ↦ ‖B u.val‖ / ‖u.val‖) '' Set.univ).Nonempty :=
     ⟨‖B u₀‖ / ‖u₀‖, ⟨u₀, hu₀⟩, Set.mem_univ _, rfl⟩
   rw [infSupConstant_def]
   refine le_csInf hne ?_
   rintro _ ⟨u, -, rfl⟩
-  exact (le_div_iff₀ (norm_pos_iff.mpr u.2)).mpr (h u.1)
+  exact (le_div_iff₀ (norm_pos_iff.mpr u.property)).mpr (h u.val)
 
 /-- Greatest-lower-bound `IsGreatest` formulation of `B.infSupConstant` on nontrivial `U`. -/
 theorem isGreatest_infSupConstant [Nontrivial U] (B : U →L[ℝ] V →L[ℝ] ℝ) :

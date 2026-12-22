@@ -47,6 +47,8 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
 * M. Berger, *Geometry I*, Universitext, Springer-Verlag, 1987, ISBN 978-3-540-11658-5.
 * T. E. Cecil, *Lie Sphere Geometry: With Applications to Submanifolds*, 2nd ed., Universitext,
   Springer, 2008.
+* Alexey Kurnosenko, *Apollonius problem in terms of oriented circles*, arXiv:2601.05795 (2026)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 

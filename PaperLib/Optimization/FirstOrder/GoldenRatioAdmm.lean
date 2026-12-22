@@ -33,6 +33,12 @@ Glowinski, 1983; Glowinski, 1984; Fazel, Pong, Sun, and Tseng, 2013).
   `Optimization.tendsto_residual_of_isTwoBlockAdmmSeq`, `Optimization.twoBlockAdmm_convergence`,
   `Optimization.twoBlockAdmm_overrelaxed_witness`: Hilbert-space Lyapunov descent,
   finite-dimensional iterate convergence under standard Lean axioms, and over-relaxed witness.
+
+## References
+
+* Chengjing Wang, Peipei Tang, Wenling He, Meixia Lin, *Learning the Hub Graphical Lasso Model
+  with the Structured Sparsity via an Efficient Algorithm*, arXiv:2308.08852 (2023) (source
+  licensed under CC0 1.0).
 -/
 
 public section

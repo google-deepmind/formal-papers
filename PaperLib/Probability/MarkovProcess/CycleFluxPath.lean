@@ -6,13 +6,15 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Probability.MarkovProcess.CycleFluxChain
-public import TauCeti.Probability.Kernel.PMF
-public import TauCeti.Probability.MarkovChain.Occupation
+public import TauCeti.Probability.Kernel.Matrix.Basic
 public import TauCeti.Probability.MarkovChain.ClosedClass
-public import TauCeti.Probability.MarkovChain.Stationary
 public import TauCeti.Probability.Distributions.Exponential.Basic
 public import TauCeti.Probability.Renewal.StrongLaw
 public import TauCeti.Probability.StrongLaw
+import TauCeti.Probability.Kernel.ClosedClass.Invariance
+import TauCeti.Probability.Kernel.Matrix.Invariance
+import TauCeti.Probability.MarkovChain.Invariant
+import TauCeti.Probability.MarkovChain.Occupation
 import Mathlib.Data.Nat.Nth
 
 /-!
@@ -22,10 +24,7 @@ Sample-path probabilistic theory connecting the Qian--Qian--Qian algebraic cycle
 `Matrix.cycleFlux` to almost-sure long-run cycle-completion frequencies along jump-hold
 trajectories of a finite-state irreducible continuous-time Markov chain:
 * Markov kernels `Matrix.jumpKernel` and `Matrix.derivedPairKernel` constructed from
-  `Matrix.jumpMatrix` and `Matrix.derivedPairProb` via `ProbabilityTheory.Kernel.ofPMF`;
-* Kac's formula `ProbabilityTheory.Kernel.Invariant.apply_singleton_real_eq_inv_meanReturnTime`
-  identifying the unique invariant probability of a finite irreducible kernel with reciprocal mean
-  return times, yielding the occupation ergodic theorem for finite irreducible chains;
+  `Matrix.jumpMatrix` and `Matrix.derivedPairProb` via `Matrix.rowStochastic.toKernel`;
 * Closedness and irreducibility of the reachable derived-pair class
   `Matrix.reachableDerivedPairSet`, coupling of the embedded jump chain with the derived-pair
   chain `SimplePath.derivedPairSeq`, and discrete-time almost-sure cycle-popping frequency
@@ -37,8 +36,6 @@ trajectories of a finite-state irreducible continuous-time Markov chain:
 
 ## Main declarations
 
-* `ProbabilityTheory.Kernel.Invariant.apply_singleton_real_eq_inv_meanReturnTime`,
-  `ProbabilityTheory.Kernel.Invariant.ae_tendsto_visitCount_div_markovChainLaw`.
 * `Matrix.jumpKernel`, `Matrix.derivedPairKernel`, `Matrix.reachableDerivedPairSet`,
   `Matrix.isClosedSet_reachableDerivedPairSet`, `Matrix.isIrreducible_derivedPairKernel_subtype`,
   `SimplePath.derivedPairSeq`, `Matrix.ae_tendsto_pathCycleCount_div_jumpKernel`.
@@ -47,6 +44,12 @@ trajectories of a finite-state irreducible continuous-time Markov chain:
   `Matrix.ae_tendsto_ctmcJumpCount_div_canonical`,
   `Matrix.ae_tendsto_ctmcSampleCycleCount_div`,
   `Matrix.witness_ctmcSampleCycleCount_fin_three`.
+
+## References
+
+* Yong Chen, Wu-Jun Gao, Lu-Yao Qiao, Ying Sheng, *The limit of mesoscopic one-way fluxes in a
+  nonequilibrium chemical reaction with complex mechanism*, arXiv:2111.07497 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -57,71 +60,7 @@ open MeasureTheory ProbabilityTheory Filter Set Topology
 open TauCeti TauCeti.Probability
 open scoped BigOperators Matrix ENNReal NNReal
 
-/-! ### 1. Kac's identity and occupation ergodic theorem for finite irreducible kernels -/
-
-namespace ProbabilityTheory.Kernel
-
-variable {S : Type*} [MeasurableSpace S] [MeasurableSingletonClass S] [Finite S]
-
-/-- **Kac's Identity for Finite Irreducible Kernels**: for a finite irreducible Markov kernel `κ`
-and an invariant probability measure `π`, the stationary probability of every state `y` equals
-`(κ.meanReturnTime y)⁻¹.toReal`. -/
-theorem Invariant.apply_singleton_real_eq_inv_meanReturnTime {κ : Kernel S S} [IsMarkovKernel κ]
-    [IsIrreducible Measure.count κ] {π : Measure S} [IsProbabilityMeasure π]
-    (hπ : κ.Invariant π) (y : S) :
-    π.real {y} = (κ.meanReturnTime y)⁻¹.toReal := by
-  have hrec : κ.IsRecurrent y := isRecurrent_of_finite y
-  have hhit_ae : ∀ᵐ x ∂markovChainLaw π κ, hittingAfter (fun n x ↦ x n) {y} 0 x ≠ ⊤ :=
-    hrec.ae_hittingAfter_ne_top_of_isIrreducible π y
-  have hhit_prob :
-      (markovChainLaw π κ).real {x | hittingAfter (fun n x ↦ x n) {y} 0 x ≠ ⊤} = 1 := by
-    have hfull : {x : ℕ → S | hittingAfter (fun n x ↦ x n) {y} 0 x ≠ ⊤} =ᵐ[markovChainLaw π κ]
-        univ := hhit_ae.mono fun x hx ↦ by simp [hx]
-    rw [Measure.real, measure_congr hfull, measure_univ, ENNReal.toReal_one]
-  have hlim := Measure.tendsto_integral_visitCount_div_markovChainLaw π κ y
-  rw [hhit_prob, one_mul] at hlim
-  have hconst : ∀ᶠ n : ℕ in atTop,
-      (∫ x, (visitCount (fun k ↦ x (k + 1)) y n : ℝ) / n ∂markovChainLaw π κ) = π.real {y} := by
-    filter_upwards [eventually_gt_atTop (0 : ℕ)] with n hn
-    rw [integral_div, integral_visitCount (fun i (x : ℕ → S) ↦ x (i + 1))
-      (fun i ↦ measurable_pi_apply (i + 1))]
-    have hterm : ∀ i ∈ Finset.range n,
-        (markovChainLaw π κ).real {x | x (i + 1) = y} = π.real {y} := fun i _ ↦ by
-      rw [Measure.real, Measure.markovChainLaw_setOf_apply_eq_comp, hπ.pow_comp]; rfl
-    rw [Finset.sum_congr rfl hterm, Finset.sum_const, Finset.card_range, nsmul_eq_mul,
-      mul_div_cancel_left₀ _ (Nat.cast_ne_zero.mpr hn.ne')]
-  exact tendsto_nhds_unique (tendsto_const_nhds.congr' (hconst.mono fun _ h ↦ h.symm)) hlim
-
-/-- **Occupation Ergodic Theorem for Finite Irreducible Chains**: starting from any initial
-probability measure `ν`, the positive-time visit frequency of state `y` converges almost surely to
-`π.real {y}` for any invariant probability measure `π`. -/
-theorem Invariant.ae_tendsto_visitCount_div_markovChainLaw {κ : Kernel S S} [IsMarkovKernel κ]
-    [IsIrreducible Measure.count κ] {π : Measure S} [IsProbabilityMeasure π]
-    (hπ : κ.Invariant π) (ν : Measure S) (y : S) :
-    ∀ᵐ x ∂markovChainLaw ν κ,
-      Tendsto (fun n : ℕ ↦ (visitCount (fun k ↦ x (k + 1)) y n : ℝ) / n) atTop
-        (𝓝 (π.real {y})) := by
-  have hrec : κ.IsRecurrent y := isRecurrent_of_finite y
-  have hkac := hπ.apply_singleton_real_eq_inv_meanReturnTime y
-  filter_upwards [Measure.ae_tendsto_visitCount_div_markovChainLaw ν κ y,
-    hrec.ae_hittingAfter_ne_top_of_isIrreducible ν y] with x hx hhit
-  simpa [hhit, hkac] using hx
-
-/-- Zero-indexed version of the occupation ergodic theorem for finite irreducible chains: the
-proportion of times `0, …, n - 1` spent at `y` converges almost surely to `π.real {y}`. -/
-theorem Invariant.ae_tendsto_visitCount_zero_div_markovChainLaw {κ : Kernel S S} [IsMarkovKernel κ]
-    [IsIrreducible Measure.count κ] {π : Measure S} [IsProbabilityMeasure π]
-    (hπ : κ.Invariant π) (ν : Measure S) (y : S) :
-    ∀ᵐ x ∂markovChainLaw ν κ,
-      Tendsto (fun n : ℕ ↦ (visitCount x y n : ℝ) / n) atTop (𝓝 (π.real {y})) := by
-  filter_upwards [hπ.ae_tendsto_visitCount_div_markovChainLaw ν y] with x hx
-  have hshift : (fun k ↦ x (k + 1)) = (shift S)^[1] x := by ext k; simp
-  rw [hshift] at hx
-  exact (tendsto_visitCount_shift_iterate_div_iff x y 1 (π.real {y})).mp hx
-
-end ProbabilityTheory.Kernel
-
-/-! ### 2. Kernels from finite stochastic matrices and derived-pair ergodic theorem -/
+/-! ### 1. Derived-pair sequence and finite-state derived-pair ergodic theorem -/
 
 namespace SimplePath
 
@@ -167,105 +106,81 @@ end SimplePath
 
 namespace Matrix
 
-section StochasticKernel
-
-variable {α : Type*} [Fintype α]
-
-/-- Convert a finite probability vector `p : α → ℝ` (`0 ≤ p a`, `∑ p = 1`) into a `PMF α`. -/
-def pmfOfProbDist (p : α → ℝ) (hnn : ∀ a, 0 ≤ p a) (hsum : ∑ a, p a = 1) : PMF α :=
-  ⟨fun a ↦ ENNReal.ofReal (p a), by
-    have h := hasSum_fintype (fun a ↦ ENNReal.ofReal (p a))
-    rwa [← ENNReal.ofReal_sum_of_nonneg (fun a _ ↦ hnn a), hsum, ENNReal.ofReal_one] at h⟩
-
-@[simp] theorem pmfOfProbDist_apply (p : α → ℝ) (hnn : ∀ a, 0 ≤ p a) (hsum : ∑ a, p a = 1)
-    (a : α) : (pmfOfProbDist p hnn hsum) a = ENNReal.ofReal (p a) := rfl
-
-variable [MeasurableSpace α] [MeasurableSingletonClass α]
-
-theorem pmfOfProbDist_toMeasure_real_singleton (p : α → ℝ) (hnn : ∀ a, 0 ≤ p a)
-    (hsum : ∑ a, p a = 1) (a : α) :
-    (pmfOfProbDist p hnn hsum).toMeasure.real {a} = p a := by
-  rw [Measure.real, PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton a),
-    pmfOfProbDist_apply, ENNReal.toReal_ofReal (hnn a)]
-
-/-- Markov kernel on a finite measurable space constructed from a row-stochastic matrix `P`. -/
-def kernelOfStochasticMatrix {P : Matrix α α ℝ} (hP : ProbabilityTheory.IsStochasticMatrix P) :
-    Kernel α α :=
-  Kernel.ofPMF fun a ↦ pmfOfProbDist (P a) (hP.nonneg a) (hP.row_sum a)
-
-instance isMarkovKernel_kernelOfStochasticMatrix {P : Matrix α α ℝ}
-    (hP : ProbabilityTheory.IsStochasticMatrix P) :
-    IsMarkovKernel (kernelOfStochasticMatrix hP) := by
-  unfold kernelOfStochasticMatrix; infer_instance
-
-@[simp] theorem kernelOfStochasticMatrix_apply_singleton {P : Matrix α α ℝ}
-    (hP : ProbabilityTheory.IsStochasticMatrix P) (a b : α) :
-    kernelOfStochasticMatrix hP a {b} = ENNReal.ofReal (P a b) := by
-  rw [kernelOfStochasticMatrix, Kernel.ofPMF_apply_singleton, pmfOfProbDist_apply]
-
-/-- A finite probability vector `v` satisfying `v ᵥ* P = v` defines an invariant probability
-measure `(pmfOfProbDist v ...).toMeasure` for `kernelOfStochasticMatrix hP`. -/
-theorem invariant_pmfOfProbDist_of_vecMul_eq {P : Matrix α α ℝ}
-    (hP : ProbabilityTheory.IsStochasticMatrix P) {v : α → ℝ} (hnn : ∀ a, 0 ≤ v a)
-    (hsum : ∑ a, v a = 1) (hstat : v ᵥ* P = v) :
-    (kernelOfStochasticMatrix hP).Invariant (pmfOfProbDist v hnn hsum).toMeasure := by
-  rw [Kernel.Invariant]
-  refine Measure.ext_of_singleton fun b ↦ ?_
-  rw [Measure.bind_apply (measurableSet_singleton b) (kernelOfStochasticMatrix hP).aemeasurable,
-    lintegral_fintype]
-  have hterm : ∀ a : α,
-      kernelOfStochasticMatrix hP a {b} * (pmfOfProbDist v hnn hsum).toMeasure {a} =
-        ENNReal.ofReal (v a * P a b) := fun a ↦ by
-    rw [kernelOfStochasticMatrix_apply_singleton,
-      PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton a), pmfOfProbDist_apply,
-      mul_comm, ← ENNReal.ofReal_mul (hnn a)]
-  simp_rw [hterm, ← ENNReal.ofReal_sum_of_nonneg fun a _ ↦ mul_nonneg (hnn a) (hP.nonneg a b),
-    PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton b), pmfOfProbDist_apply]
-  congr 1
-  simpa [Matrix.vecMul, dotProduct] using congrFun hstat b
-
-end StochasticKernel
-
 section DerivedChainErgodic
 
 variable {S : Type*} [Fintype S] [DecidableEq S] [MeasurableSpace S] [MeasurableSingletonClass S]
 
-private lemma tendsto_sum_finset {ι : Type*} (s : Finset ι) {f : ι → ℕ → ℝ} {l : ι → ℝ}
-    (h : ∀ i ∈ s, Tendsto (f i) atTop (𝓝 (l i))) :
-    Tendsto (fun n ↦ ∑ i ∈ s, f i n) atTop (𝓝 (∑ i ∈ s, l i)) := by
-  classical
-  induction s using Finset.induction with
-  | empty => simp
-  | @insert a t ha ih =>
-    simp_rw [Finset.sum_insert ha]
-    exact (h a (Finset.mem_insert_self a t)).add
-      (ih fun i hi ↦ h i (Finset.mem_insert_of_mem hi))
+private lemma invariant_toKernel_of_vecMul_eq {α : Type*} [Fintype α] [DecidableEq α]
+    [MeasurableSpace α] [MeasurableSingletonClass α]
+    {P : Matrix α α ℝ} (hP : ProbabilityTheory.IsStochasticMatrix P)
+    {M : Matrix.rowStochastic ℝ≥0 α} (hM : M.val = P.map Real.toNNReal)
+    {v : α → ℝ} (hnn : ∀ a, 0 ≤ v a) (hsum : ∑ a, ENNReal.ofReal (v a) = 1)
+    (hstat : v ᵥ* P = v) :
+    (Matrix.rowStochastic.toKernel M).Invariant
+      (PMF.ofFintype (fun a ↦ ENNReal.ofReal (v a)) hsum).toMeasure := by
+  rw [Matrix.rowStochastic.invariant_toKernel_toMeasure_iff_vecMul]
+  ext b
+  have htoR : ∀ x, ((ENNReal.ofReal (v x)).toNNReal : ℝ) = v x := fun x ↦
+    ENNReal.toReal_ofReal (hnn x)
+  simp only [Matrix.vecMul, dotProduct, hM, Matrix.map_apply, PMF.ofFintype_apply,
+    NNReal.coe_sum, NNReal.coe_mul, htoR]
+  simpa [Matrix.vecMul, dotProduct, Real.coe_toNNReal _ (hP.nonneg _ _)] using congrFun hstat b
+
+private lemma ae_tendsto_visitCount_of_invariant {α : Type*} [MeasurableSpace α]
+    [MeasurableSingletonClass α] {κ : Kernel α α} [IsMarkovKernel κ]
+    [Kernel.IsIrreducible Measure.count κ] {π : Measure α} [IsProbabilityMeasure π]
+    (hπ : κ.Invariant π) (ν : Measure α) :
+    ∀ᵐ ω ∂markovChainLaw ν κ, ∀ y : α,
+      Tendsto (fun n : ℕ ↦ (visitCount ω y n : ℝ) / n) atTop (𝓝 (π.real {y})) := by
+  have := Kernel.countable_of_isIrreducible_count (κ := κ)
+  refine ae_all_iff.mpr fun y ↦ ?_
+  filter_upwards [Measure.ae_tendsto_visitCount_div_markovChainLaw ν κ y,
+    (hπ.isPositiveRecurrent y).isRecurrent.ae_hittingAfter_ne_top_of_isIrreducible ν y]
+    with ω hω hhit
+  simp only [ne_eq, hhit, not_false_eq_true, ↓reduceIte] at hω
+  rw [← hπ.apply_singleton_eq_inv_meanReturnTime y, ← measureReal_def,
+    ← funext (shift_apply ω), ← Function.iterate_one (shift α)] at hω
+  exact (tendsto_visitCount_shift_iterate_div_iff ω y 1 _).mp hω
 
 /-- Embedded jump-chain Markov kernel on `S` associated with a Markov generator `Q`. -/
 def jumpKernel {Q : Matrix S S ℝ} (hQ : Q.IsMarkovGenerator) : Kernel S S :=
-  kernelOfStochasticMatrix (isStochasticMatrix_jumpMatrix hQ)
+  Matrix.rowStochastic.toKernel ⟨Q.jumpMatrix.map Real.toNNReal,
+    Matrix.mem_rowStochastic_iff_sum.mpr ⟨fun _ _ ↦ zero_le, fun i ↦ by
+      have hJ := isStochasticMatrix_jumpMatrix hQ
+      apply NNReal.coe_injective
+      simp only [NNReal.coe_sum, Matrix.map_apply, NNReal.coe_one]
+      rw [Finset.sum_congr rfl fun j _ ↦ Real.coe_toNNReal _ (hJ.nonneg i j)]
+      exact hJ.row_sum i⟩⟩
 
 instance isMarkovKernel_jumpKernel {Q : Matrix S S ℝ} (hQ : Q.IsMarkovGenerator) :
-    IsMarkovKernel (jumpKernel hQ) :=
-  isMarkovKernel_kernelOfStochasticMatrix _
+    IsMarkovKernel (jumpKernel hQ) := by
+  unfold jumpKernel; infer_instance
 
 @[simp] theorem jumpKernel_apply_singleton {Q : Matrix S S ℝ} (hQ : Q.IsMarkovGenerator)
-    (i j : S) : jumpKernel hQ i {j} = ENNReal.ofReal (Q.jumpMatrix i j) :=
-  kernelOfStochasticMatrix_apply_singleton _ i j
+    (i j : S) : jumpKernel hQ i {j} = ENNReal.ofReal (Q.jumpMatrix i j) := by
+  rw [jumpKernel, Matrix.rowStochastic.toKernel_apply_singleton]
+  rfl
 
 /-- Derived-pair Markov kernel on `SimplePath S × S` associated with a Markov generator `Q`. -/
 def derivedPairKernel {Q : Matrix S S ℝ} (hQ : Q.IsMarkovGenerator) :
     Kernel (SimplePath S × S) (SimplePath S × S) :=
-  kernelOfStochasticMatrix (isStochasticMatrix_derivedPairProb hQ)
+  Matrix.rowStochastic.toKernel ⟨Q.derivedPairProb.map Real.toNNReal,
+    Matrix.mem_rowStochastic_iff_sum.mpr ⟨fun _ _ ↦ zero_le, fun p ↦ by
+      have hD := isStochasticMatrix_derivedPairProb hQ
+      apply NNReal.coe_injective
+      simp only [NNReal.coe_sum, Matrix.map_apply, NNReal.coe_one]
+      rw [Finset.sum_congr rfl fun q _ ↦ Real.coe_toNNReal _ (hD.nonneg p q)]
+      exact hD.row_sum p⟩⟩
 
 instance isMarkovKernel_derivedPairKernel {Q : Matrix S S ℝ} (hQ : Q.IsMarkovGenerator) :
-    IsMarkovKernel (derivedPairKernel hQ) :=
-  isMarkovKernel_kernelOfStochasticMatrix _
+    IsMarkovKernel (derivedPairKernel hQ) := by
+  unfold derivedPairKernel; infer_instance
 
 @[simp] theorem derivedPairKernel_apply_singleton {Q : Matrix S S ℝ} (hQ : Q.IsMarkovGenerator)
     (p q : SimplePath S × S) :
-    derivedPairKernel hQ p {q} = ENNReal.ofReal (Q.derivedPairProb p q) :=
-  kernelOfStochasticMatrix_apply_singleton _ p q
+    derivedPairKernel hQ p {q} = ENNReal.ofReal (Q.derivedPairProb p q) := by
+  rw [derivedPairKernel, Matrix.rowStochastic.toKernel_apply_singleton]
+  rfl
 
 /-- Stationary probability measure on `S` for `jumpKernel hQ`, given by
 `Q.stationaryWeight j * Q.departureSum j / (∑ k, Q.stationaryWeight k * Q.departureSum k)`. -/
@@ -275,10 +190,10 @@ def jumpStationaryMeasure [Nontrivial S] {Q : Matrix S S ℝ} (hQ : Q.IsIrreduci
   have hZ : 0 < Z := Finset.sum_pos (fun k _ ↦
     mul_pos (stationaryWeight_pos hQ k) (departureSum_pos_of_isIrreducibleGenerator hQ k))
     Finset.univ_nonempty
-  (pmfOfProbDist (fun j ↦ Q.stationaryWeight j * Q.departureSum j / Z)
-    (fun j ↦ div_nonneg (mul_nonneg (stationaryWeight_pos hQ j).le
-      (departureSum_pos_of_isIrreducibleGenerator hQ j).le) hZ.le)
-    (by rw [← Finset.sum_div]; exact div_self hZ.ne')).toMeasure
+  (PMF.ofFintype (fun j ↦ ENNReal.ofReal (Q.stationaryWeight j * Q.departureSum j / Z)) (by
+    rw [← ENNReal.ofReal_sum_of_nonneg fun j _ ↦ div_nonneg (mul_nonneg
+      (stationaryWeight_pos hQ j).le (departureSum_pos_of_isIrreducibleGenerator hQ j).le) hZ.le,
+      ← Finset.sum_div, div_self hZ.ne', ENNReal.ofReal_one])).toMeasure
 
 instance isProbabilityMeasure_jumpStationaryMeasure [Nontrivial S] {Q : Matrix S S ℝ}
     (hQ : Q.IsIrreducibleGenerator) : IsProbabilityMeasure (jumpStationaryMeasure hQ) := by
@@ -288,8 +203,14 @@ theorem jumpStationaryMeasure_real_singleton [Nontrivial S] {Q : Matrix S S ℝ}
     (hQ : Q.IsIrreducibleGenerator) (j : S) :
     (jumpStationaryMeasure hQ).real {j} =
       Q.stationaryWeight j * Q.departureSum j /
-        (∑ k : S, Q.stationaryWeight k * Q.departureSum k) :=
-  pmfOfProbDist_toMeasure_real_singleton _ _ _ j
+        (∑ k : S, Q.stationaryWeight k * Q.departureSum k) := by
+  have hZ : 0 < ∑ k : S, Q.stationaryWeight k * Q.departureSum k := Finset.sum_pos (fun k _ ↦
+    mul_pos (stationaryWeight_pos hQ k) (departureSum_pos_of_isIrreducibleGenerator hQ k))
+    Finset.univ_nonempty
+  rw [jumpStationaryMeasure, Measure.real,
+    PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton j), PMF.ofFintype_apply,
+    ENNReal.toReal_ofReal (div_nonneg (mul_nonneg (stationaryWeight_pos hQ j).le
+      (departureSum_pos_of_isIrreducibleGenerator hQ j).le) hZ.le)]
 
 /-- `jumpKernel hQ.isMarkovGenerator` is irreducible whenever `Q` is an irreducible generator on a
 nontrivial finite state space. -/
@@ -310,8 +231,13 @@ theorem isIrreducible_jumpKernel [Nontrivial S] {Q : Matrix S S ℝ}
 theorem invariant_jumpStationaryMeasure [Nontrivial S] {Q : Matrix S S ℝ}
     (hQ : Q.IsIrreducibleGenerator) :
     (jumpKernel hQ.isMarkovGenerator).Invariant (jumpStationaryMeasure hQ) := by
-  unfold jumpStationaryMeasure
-  refine invariant_pmfOfProbDist_of_vecMul_eq _ _ _ ?_
+  have hZ : 0 < ∑ k : S, Q.stationaryWeight k * Q.departureSum k := Finset.sum_pos (fun k _ ↦
+    mul_pos (stationaryWeight_pos hQ k) (departureSum_pos_of_isIrreducibleGenerator hQ k))
+    Finset.univ_nonempty
+  unfold jumpKernel jumpStationaryMeasure
+  refine invariant_toKernel_of_vecMul_eq (isStochasticMatrix_jumpMatrix hQ.isMarkovGenerator) rfl
+    (fun j ↦ div_nonneg (mul_nonneg (stationaryWeight_pos hQ j).le
+      (departureSum_pos_of_isIrreducibleGenerator hQ j).le) hZ.le) _ ?_
   ext j
   simp only [Matrix.vecMul, dotProduct, div_mul_eq_mul_div, ← Finset.sum_div]
   congr 1
@@ -360,26 +286,26 @@ theorem hasLaw_derivedPairSeq_jumpKernel {Q : Matrix S S ℝ} (hQ : Q.IsMarkovGe
     (fun n ↦ (hmeas_d n).aemeasurable)]
   intro n w
   have hpref : prefixLaw P (fun n X ↦ SimplePath.derivedPairSeq X n) (n + 1) {w} =
-      P {X | ∀ i : Fin (n + 1), SimplePath.derivedPairSeq X i.1 = w i} :=
+      P {X | ∀ i : Fin (n + 1), SimplePath.derivedPairSeq X i.val = w i} :=
     prefixLaw_singleton_eq_measure (fun i ↦ (hmeas_d i).aemeasurable) w
   rw [hpref]
-  let xs : Fin (n + 2) → S := fun k ↦ if hk : k.1 = 0 then z₀ else (w ⟨k.1 - 1, by omega⟩).2
+  let xs : Fin (n + 2) → S := fun k ↦ if hk : k.val = 0 then z₀ else (w ⟨k.val - 1, by omega⟩).2
   have hxs0 : xs 0 = z₀ := by simp [xs]
   have hxs_succ : ∀ i : Fin (n + 1), xs i.succ = (w i).2 := fun i ↦ by simp [xs]
   by_cases hcompat : (w 0).1 = SimplePath.singleton z₀ ∧
       ∀ i : Fin n, (w i.succ).1 = (w i.castSucc).1.loopEraseStep (w i.castSucc).2
-  · have hset_eq : {X : ℕ → S | ∀ i : Fin (n + 1), SimplePath.derivedPairSeq X i.1 = w i} =
-        {X : ℕ → S | ∀ k : Fin (n + 2), X k.1 = xs k} := by
+  · have hset_eq : {X : ℕ → S | ∀ i : Fin (n + 1), SimplePath.derivedPairSeq X i.val = w i} =
+        {X : ℕ → S | ∀ k : Fin (n + 2), X k.val = xs k} := by
       ext X; simp only [Set.mem_ofPred_eq]; constructor
       · intro hX k
-        by_cases hk : k.1 = 0
+        by_cases hk : k.val = 0
         · have hk0 : k = 0 := Fin.ext hk
           subst hk0; rw [hxs0]
           have h0 := congrArg (fun p : SimplePath S × S ↦ p.1.head) (hX 0)
           simpa [SimplePath.derivedPairSeq_zero, hcompat.1] using h0
-        · have hprev := congrArg Prod.snd (hX ⟨k.1 - 1, by omega⟩)
-          have hidx : k.1 - 1 + 1 = k.1 := by omega
-          have hxs_k : xs k = (w ⟨k.1 - 1, by omega⟩).2 := by
+        · have hprev := congrArg Prod.snd (hX ⟨k.val - 1, by omega⟩)
+          have hidx : k.val - 1 + 1 = k.val := by omega
+          have hxs_k : xs k = (w ⟨k.val - 1, by omega⟩).2 := by
             dsimp only [xs]; exact dite_eq_right hk
           rw [hxs_k]
           simpa [SimplePath.derivedPairSeq_def, hidx] using hprev
@@ -402,13 +328,13 @@ theorem hasLaw_derivedPairSeq_jumpKernel {Q : Matrix S S ℝ} (hQ : Q.IsMarkovGe
             have hsc : (⟨m, hm'⟩ : Fin n).succ = ⟨m + 1, hm⟩ := Fin.ext rfl
             rw [hcs, hsc] at hstep
             rw [SimplePath.derivedPath_succ, ih (by omega), hXm1, ← hstep]
-        refine Prod.ext (hpath i.1 i.2) ?_
+        refine Prod.ext (hpath i.val i.isLt) ?_
         have h1 := hX i.succ
         rw [hxs_succ] at h1
         exact h1
     rw [hset_eq,
       ← prefixLaw_singleton_eq_measure (X := fun k (X : ℕ → S) ↦ X k)
-        (fun k ↦ (measurable_pi_apply k).aemeasurable) xs,
+        (fun k ↦ (measurable_pi_apply k.val).aemeasurable) xs,
       Measure.markovChainLaw_prefixLaw_singleton, Measure.dirac_apply_of_mem (by simp [hxs0]),
       one_mul, Fin.prod_univ_succ]
     have hν₀ : ν₀ {w 0} = jumpKernel hQ z₀ {(w 0).2} := by
@@ -424,8 +350,8 @@ theorem hasLaw_derivedPairSeq_jumpKernel {Q : Matrix S S ℝ} (hQ : Q.IsMarkovGe
     have hics : i.succ.castSucc = i.castSucc.succ := rfl
     rw [hics, derivedPairKernel_apply_singleton, derivedPairProb_apply, ite_eq_left (hcompat.2 i),
       jumpKernel_apply_singleton, hxs_succ i.castSucc, hxs_succ i.succ]
-  · have hLHS : P {X : ℕ → S | ∀ i : Fin (n + 1), SimplePath.derivedPairSeq X i.1 = w i} = 0 := by
-      have hsub : {X : ℕ → S | ∀ i : Fin (n + 1), SimplePath.derivedPairSeq X i.1 = w i} ⊆
+  · have hLHS : P {X : ℕ → S | ∀ i : Fin (n + 1), SimplePath.derivedPairSeq X i.val = w i} = 0 := by
+      have hsub : {X : ℕ → S | ∀ i : Fin (n + 1), SimplePath.derivedPairSeq X i.val = w i} ⊆
           {X : ℕ → S | X 0 ≠ z₀} := by
         intro X hX hX0
         apply hcompat; refine ⟨?_, fun i ↦ ?_⟩
@@ -433,10 +359,10 @@ theorem hasLaw_derivedPairSeq_jumpKernel {Q : Matrix S S ℝ} (hQ : Q.IsMarkovGe
           simpa [SimplePath.derivedPairSeq_zero, hX0] using h0.symm
         · have h1 := congrArg Prod.fst (hX i.succ)
           have h0 := hX i.castSucc
-          have h1' : (SimplePath.derivedPairSeq X i.1).1.loopEraseStep
-              (SimplePath.derivedPairSeq X i.1).2 = (w i.succ).1 := by
+          have h1' : (SimplePath.derivedPairSeq X i.val).1.loopEraseStep
+              (SimplePath.derivedPairSeq X i.val).2 = (w i.succ).1 := by
             simpa [SimplePath.derivedPairSeq_succ] using h1
-          have h0' : SimplePath.derivedPairSeq X i.1 = w i.castSucc := h0
+          have h0' : SimplePath.derivedPairSeq X i.val = w i.castSucc := h0
           rw [h0'] at h1'
           exact h1'.symm
       exact measure_mono_null hsub (by
@@ -710,34 +636,29 @@ theorem ae_tendsto_pathCycleCount_div_jumpKernel [Nontrivial S] {Q : Matrix S S 
   have : Kernel.IsIrreducible Measure.count (κ.subtype hR_meas) :=
     isIrreducible_derivedPairKernel_subtype hQ z₀
   have hprob := isProbDist_derivedPairDist hQ z₀
+  have hsum_enn : ∑ p : SimplePath S × S, ENNReal.ofReal (Q.derivedPairDist z₀ p) = 1 := by
+    rw [← ENNReal.ofReal_sum_of_nonneg fun p _ ↦ hprob.1 p, hprob.2, ENNReal.ofReal_one]
   let π : Measure (SimplePath S × S) :=
-    (pmfOfProbDist (Q.derivedPairDist z₀) hprob.1 hprob.2).toMeasure
-  have hπ_inv : κ.Invariant π :=
-    invariant_pmfOfProbDist_of_vecMul_eq (isStochasticMatrix_derivedPairProb hQ.isMarkovGenerator)
-      hprob.1 hprob.2 (derivedPairDist_vecMul_derivedPairProb hQ z₀)
+    (PMF.ofFintype (fun p ↦ ENNReal.ofReal (Q.derivedPairDist z₀ p)) hsum_enn).toMeasure
+  have hπ_inv : κ.Invariant π := by
+    change (derivedPairKernel hQ.isMarkovGenerator).Invariant π
+    unfold derivedPairKernel
+    exact invariant_toKernel_of_vecMul_eq (isStochasticMatrix_derivedPairProb hQ.isMarkovGenerator)
+      rfl hprob.1 hsum_enn (derivedPairDist_vecMul_derivedPairProb hQ z₀)
   have hπ_compl : π Rᶜ = 0 := by
     refine (measure_null_iff_singleton (Set.to_countable Rᶜ)).mpr fun p hp ↦ ?_
-    rw [PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton p), pmfOfProbDist_apply,
+    rw [PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton p), PMF.ofFintype_apply,
       ENNReal.ofReal_eq_zero]
     exact le_of_not_gt hp
   let πR : Measure R := π.comap Subtype.val
   have hπR_map : πR.map Subtype.val = π := by
-    rw [map_comap_subtype_coe hR_meas]
+    rw [map_comap_subtypeVal hR_meas]
     exact Measure.restrict_eq_self_of_ae_mem (ae_iff.mpr hπ_compl)
   have : IsProbabilityMeasure πR := ⟨by
     have h1 : (πR.map Subtype.val) univ = 1 := by rw [hπR_map, measure_univ]
-    rwa [Measure.map_apply measurable_subtype_coe MeasurableSet.univ, Set.preimage_univ] at h1⟩
-  have hπR_inv : (κ.subtype hR_meas).Invariant πR := by
-    rw [Kernel.Invariant]
-    refine Measure.ext_of_singleton fun p ↦ ?_
-    rw [Measure.bind_apply (measurableSet_singleton p) (κ.subtype hR_meas).aemeasurable]
-    have hcom : πR {p} = π {p.1} := by
-      rw [(MeasurableEmbedding.subtype_coe hR_meas).comap_apply, Set.image_singleton]
-    rw [hcom, ← hπ_inv.def, Measure.bind_apply (measurableSet_singleton p.1) κ.aemeasurable,
-      ← hπR_map, lintegral_map (κ.measurable_coe (measurableSet_singleton p.1))
-        measurable_subtype_coe]
-    refine lintegral_congr fun q ↦ ?_
-    exact Kernel.subtype_apply_singleton κ hR_meas q p
+    rwa [Measure.map_apply measurable_subtypeVal MeasurableSet.univ, Set.preimage_univ] at h1⟩
+  have hπR_inv : (κ.subtype hR_meas).Invariant πR :=
+    (Kernel.invariant_comap_subtype_iff κ hR_meas hclosed π hπ_compl).mpr hπ_inv
   set ν₀ : Measure (SimplePath S × S) :=
     (jumpKernel hQ.isMarkovGenerator z₀).map (fun x ↦ (SimplePath.singleton z₀, x))
   have hν₀_compl : ν₀ Rᶜ = 0 := by
@@ -762,22 +683,20 @@ theorem ae_tendsto_pathCycleCount_div_jumpKernel [Nontrivial S] {Q : Matrix S S 
       rw [hpre, measure_empty]
   let ν₀R : Measure R := ν₀.comap Subtype.val
   have hν₀R_map : ν₀R.map Subtype.val = ν₀ := by
-    rw [map_comap_subtype_coe hR_meas]
+    rw [map_comap_subtypeVal hR_meas]
     exact Measure.restrict_eq_self_of_ae_mem (ae_iff.mpr hν₀_compl)
   have : IsFiniteMeasure ν₀R := ⟨by
     have h1 : (ν₀R.map Subtype.val) univ < ⊤ := by rw [hν₀R_map]; exact measure_lt_top ν₀ univ
-    rwa [Measure.map_apply measurable_subtype_coe MeasurableSet.univ, Set.preimage_univ] at h1⟩
-  have hae_R : ∀ᵐ ω ∂markovChainLaw ν₀R (κ.subtype hR_meas),
-      ∀ p : R, Tendsto (fun n : ℕ ↦ (visitCount ω p n : ℝ) / n) atTop (𝓝 (πR.real {p})) :=
-    ae_all_iff.mpr fun p ↦ hπR_inv.ae_tendsto_visitCount_zero_div_markovChainLaw ν₀R p
+    rwa [Measure.map_apply measurable_subtypeVal MeasurableSet.univ, Set.preimage_univ] at h1⟩
+  have hae_R := ae_tendsto_visitCount_of_invariant hπR_inv ν₀R
   have hae_amb : ∀ᵐ Y ∂markovChainLaw ν₀ κ,
       ∀ p : SimplePath S × S, Tendsto (fun n : ℕ ↦ (visitCount Y p n : ℝ) / n) atTop
         (𝓝 (Q.derivedPairDist z₀ p)) := by
     have hpush := Kernel.markovChainLaw_map_subtype κ hR_meas ν₀R
     rw [hν₀R_map] at hpush
     rw [← hpush]
-    have hmeas_inc : Measurable (fun ω : ℕ → R ↦ fun n ↦ (ω n).1) :=
-      measurable_pi_iff.mpr fun n ↦ measurable_subtype_coe.comp (measurable_pi_apply n)
+    have hmeas_inc : Measurable (fun ω : ℕ → R ↦ fun n ↦ (ω n).val) :=
+      measurable_pi_iff.mpr fun n ↦ measurable_subtypeVal.comp (measurable_pi_apply n)
     have hset_meas : MeasurableSet {Y : ℕ → SimplePath S × S |
         ∀ p : SimplePath S × S, Tendsto (fun n : ℕ ↦ (visitCount Y p n : ℝ) / n) atTop
           (𝓝 (Q.derivedPairDist z₀ p))} := by
@@ -789,19 +708,19 @@ theorem ae_tendsto_pathCycleCount_div_jumpKernel [Nontrivial S] {Q : Matrix S S 
     rw [ae_map_iff hmeas_inc.aemeasurable hset_meas]
     filter_upwards [hae_R] with ω hω p
     by_cases hp : p ∈ R
-    · have hvc : ∀ n, visitCount (fun n ↦ (ω n).1) p n = visitCount ω ⟨p, hp⟩ n := fun n ↦ by
+    · have hvc : ∀ n, visitCount (fun n ↦ (ω n).val) p n = visitCount ω ⟨p, hp⟩ n := fun n ↦ by
         simp only [visitCount_eq_count, Subtype.ext_iff]
       simp_rw [hvc]
       have hreal : πR.real {⟨p, hp⟩} = Q.derivedPairDist z₀ p := by
-        rw [Measure.real, (MeasurableEmbedding.subtype_coe hR_meas).comap_apply,
-          Set.image_singleton]
-        exact pmfOfProbDist_toMeasure_real_singleton _ _ _ p
+        rw [Measure.real, (MeasurableEmbedding.subtypeVal hR_meas).comap_apply,
+          Set.image_singleton, PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton p),
+          PMF.ofFintype_apply, ENNReal.toReal_ofReal (hprob.1 p)]
       simpa [hreal] using hω ⟨p, hp⟩
     · have hzero : Q.derivedPairDist z₀ p = 0 := le_antisymm (le_of_not_gt hp) (hprob.1 p)
-      have hvc : ∀ n, visitCount (fun n ↦ (ω n).1) p n = 0 := fun n ↦ by
+      have hvc : ∀ n, visitCount (fun n ↦ (ω n).val) p n = 0 := fun n ↦ by
         rw [visitCount_eq_count, Nat.count_eq_card_filter_range, Finset.card_eq_zero,
           Finset.filter_eq_empty_iff]
-        intro k _ heq; exact hp (heq ▸ (ω k).2)
+        intro k _ heq; exact hp (heq ▸ (ω k).property)
       simp [hvc, hzero]
   have hlaw := hasLaw_derivedPairSeq_jumpKernel hQ.isMarkovGenerator z₀
   have hae_X : ∀ᵐ X ∂markovChainLaw (Measure.dirac z₀) (jumpKernel hQ.isMarkovGenerator),
@@ -818,14 +737,14 @@ theorem ae_tendsto_pathCycleCount_div_jumpKernel [Nontrivial S] {Q : Matrix S S 
     ext n; rw [SimplePath.pathCycleCount_eq_sum_visitCount, Nat.cast_sum, Finset.sum_div]
     refine Finset.sum_congr rfl fun p _ ↦ by split_ifs <;> simp
   rw [heq_fun, ← sum_poppedCycle_derivedPairDist hQ z₀ hc]
-  refine tendsto_sum_finset Finset.univ fun p _ ↦ ?_
+  refine tendsto_finsetSum Finset.univ fun p _ ↦ ?_
   by_cases hp : p.1.poppedCycle? p.2 = some c
   · simpa [hp] using hX p
   · simp [hp]
 
 end DerivedChainErgodic
 
-/-! ### 3. Jump-hold CTMC sample paths and Qian--Qian--Qian ergodic theorem -/
+/-! ### 2. Jump-hold CTMC sample paths and Qian--Qian--Qian ergodic theorem -/
 
 section CTMCJumpHold
 
@@ -992,8 +911,7 @@ theorem ae_tendsto_ctmcArrival_div_canonical [Nontrivial S] {Q : Matrix S S ℝ}
     have hrec : (jumpKernel hQ.isMarkovGenerator).IsRecurrent z₀ :=
       Kernel.isRecurrent_of_finite z₀
     filter_upwards [hrec.ae_forall_infinite_setOf_eq (Measure.dirac z₀),
-      ae_all_iff.mpr fun j ↦
-        hinv.ae_tendsto_visitCount_zero_div_markovChainLaw (Measure.dirac z₀) j] with X hinf hocc
+      ae_tendsto_visitCount_of_invariant hinv (Measure.dirac z₀)] with X hinf hocc
     refine ⟨hinf, fun j ↦ ?_⟩
     simpa [jumpStationaryMeasure_real_singleton] using hocc j
   refine (Measure.ae_prod_iff_ae_ae hE_meas).mpr ?_
@@ -1050,7 +968,7 @@ theorem ae_tendsto_ctmcArrival_div_canonical [Nontrivial S] {Q : Matrix S S ℝ}
     simp_rw [hterm, ← Finset.sum_div, sum_stationaryWeight_eq_one hQ, one_div]
   simp_rw [hsplit]
   rw [hZ_inv]
-  refine tendsto_sum_finset Finset.univ fun j _ ↦ ?_
+  refine tendsto_finsetSum Finset.univ fun j _ ↦ ?_
   have hvc_inf : Tendsto (fun n ↦ visitCount X j n) atTop atTop := by
     rw [tendsto_atTop_atTop]
     intro M

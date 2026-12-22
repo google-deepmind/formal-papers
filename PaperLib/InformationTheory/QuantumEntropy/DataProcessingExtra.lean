@@ -26,6 +26,12 @@ Inequality for quantum relative entropy.
   `QuantumInformation.relativeEntropy_kronecker_of_isDensityMatrix`.
 - `QuantumInformation.relativeEntropy_add_le`,
   `QuantumInformation.IsQuantumChannel.relativeEntropy_le`.
+
+## References
+
+* Arindam Mitra, Gautam Sharma, Sibasish Ghosh, *Information leak and incompatibility of
+  physical context: A modified approach*, arXiv:2102.07732 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section

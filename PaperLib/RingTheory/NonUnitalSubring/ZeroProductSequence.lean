@@ -29,6 +29,12 @@ axioms.
 - `NonUnitalRing.exists_infinite_isMulCommutative_of_injective_tuple_mul_finite`: if all ordered
   $(m+2)$-fold products of distinct terms of an injective sequence lie in a finite set, then $R$
   contains an infinite multiplicatively commutative non-unital subring.
+
+## References
+
+* Ivan-Vanja Boroja, Damjana Kokol Bukovšek, Nik Stopar, *When does an infinite ring have a
+  finite compressed commuting graph?*, arXiv:2411.07358 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -76,14 +82,14 @@ private theorem exists_monochromatic_tuple_subseq {α : Type*} [Finite α] (m : 
     let emb := Infinite.natEmbedding {n : ℕ // c (fun _ ↦ n) = a}
     have hex := exists_gt_of_inj_nat fun _ _ h ↦ emb.injective (Subtype.ext h)
     let pick : ℕ → ℕ :=
-      Nat.rec (emb 0).1 (fun _ prev ↦ (emb (Classical.choose (hex prev))).1)
+      Nat.rec (emb 0).val (fun _ prev ↦ (emb (Classical.choose (hex prev))).val)
     refine ⟨a, pick, strictMono_nat_of_lt_succ fun n ↦ Classical.choose_spec (hex (pick n)),
       fun f _ ↦ ?_⟩
     have hf_eq : pick ∘ f = fun _ ↦ pick (f 0) := by ext i; rw [Fin.eq_zero i]; rfl
     rw [hf_eq]
     cases h0 : f 0 with
-    | zero => exact (emb 0).2
-    | succ k => exact (emb (Classical.choose (hex (pick k)))).2
+    | zero => exact (emb 0).property
+    | succ k => exact (emb (Classical.choose (hex (pick k)))).property
   | succ m ih_rec =>
     classical
     intro c
@@ -122,13 +128,13 @@ private theorem exists_monochromatic_tuple_subseq {α : Type*} [Finite α] (m : 
     let g_emb := Infinite.natEmbedding {k : ℕ // col_seq k = a}
     have hex_g := exists_gt_of_inj_nat fun _ _ h ↦ g_emb.injective (Subtype.ext h)
     let idx_g : ℕ → ℕ :=
-      Nat.rec (g_emb 0).1 (fun _ prev ↦ (g_emb (Classical.choose (hex_g prev))).1)
+      Nat.rec (g_emb 0).val (fun _ prev ↦ (g_emb (Classical.choose (hex_g prev))).val)
     have hidx_mono : StrictMono idx_g :=
       strictMono_nat_of_lt_succ fun k ↦ Classical.choose_spec (hex_g (idx_g k))
     have hidx_col : ∀ k : ℕ, col_seq (idx_g k) = a := fun k ↦ by
       cases k with
-      | zero => exact (g_emb 0).2
-      | succ k => exact (g_emb (Classical.choose (hex_g (idx_g k)))).2
+      | zero => exact (g_emb 0).property
+      | succ k => exact (g_emb (Classical.choose (hex_g (idx_g k)))).property
     refine ⟨a, fun k ↦ n_seq (idx_g k), hn_mono.comp hidx_mono, fun f hf ↦ ?_⟩
     let k₀ := idx_g (f 0); let n₀ := sInf (I_seq k₀)
     have hdiff_inf : (I_seq k₀ \ {n₀} : Set ℕ).Infinite :=
@@ -141,7 +147,7 @@ private theorem exists_monochromatic_tuple_subseq {α : Type*} [Finite α] (m : 
         ∀ i : Fin (m + 1), ∃ r : ℕ, n_seq (idx_g (f i.succ)) = e' (φ' r) :=
       fun i ↦ by
         obtain ⟨r, hr⟩ := hsub_le (k₀ + 1) (idx_g (f i.succ))
-          (Nat.succ_le_of_lt (hidx_mono (hf (Nat.zero_lt_succ i.1)))) (hn_mem _)
+          (Nat.succ_le_of_lt (hidx_mono (hf (Nat.zero_lt_succ i.val)))) (hn_mem _)
         exact ⟨r, hr.symm⟩
     let g : Fin (m + 1) → ℕ := fun i ↦ Classical.choose (hmem_tail i)
     have hg_spec : ∀ i : Fin (m + 1), e' (φ' (g i)) = n_seq (idx_g (f i.succ)) :=
@@ -317,7 +323,7 @@ private theorem false_of_injective_tuple_mul_zero {R : Type u} [NonUnitalRing R]
       let enum := Infinite.natEmbedding (Set.univ \ (B : Set ℕ) : Set ℕ)
       exact false_of_injective_pair_mul_finite hNoInf
         (fun _ _ h ↦ enum.injective (Subtype.ext (hw_inj h))) (T := T) fun i j hij ↦
-        hBT _ (enum i).2.2 _ (enum j).2.2 fun h ↦ hij (enum.injective (Subtype.ext h))
+        hBT _ (enum i).property.2 _ (enum j).property.2 fun h ↦ hij (enum.injective (Subtype.ext h))
     · push Not at hbound
       let step : ℕ → (ℕ × ℕ) × (Finset ℕ × Finset R) → (ℕ × ℕ) × (Finset ℕ × Finset R) :=
         fun _ st ↦
@@ -372,15 +378,17 @@ private theorem false_of_injective_tuple_mul_zero {R : Type u} [NonUnitalRing R]
       have hidx_inj : Function.Injective idx := fun i j hij ↦
         hg_inj (by rw [← hidx_spec i, ← hidx_spec j, hij])
       let flatIdx : Fin (2 * (m + 2)) → ℕ := fun k ↦
-        if k.1 % 2 = 0 then (p (idx ⟨k.1 / 2, by omega⟩)).1 else (p (idx ⟨k.1 / 2, by omega⟩)).2
+        if k.val % 2 =
+            0 then (p (idx ⟨k.val / 2, by omega⟩)).1 else (p (idx ⟨k.val / 2, by omega⟩)).2
       have hflat_inj : Function.Injective flatIdx := by
         intro k₁ k₂ hfeq; dsimp only [flatIdx] at hfeq
-        let q₁ : Fin (m + 2) := ⟨k₁.1 / 2, by omega⟩; let q₂ : Fin (m + 2) := ⟨k₂.1 / 2, by omega⟩
+        let q₁ : Fin (m + 2) := ⟨k₁.val / 2, by omega⟩; let q₂ : Fin (m + 2) :=
+            ⟨k₂.val / 2, by omega⟩
         by_cases hq : q₁ = q₂
-        · have hdiv : k₁.1 / 2 = k₂.1 / 2 := congrArg Fin.val hq
-          have hqfin : (⟨k₁.1 / 2, by omega⟩ : Fin (m + 2)) = ⟨k₂.1 / 2, by omega⟩ :=
+        · have hdiv : k₁.val / 2 = k₂.val / 2 := congrArg Fin.val hq
+          have hqfin : (⟨k₁.val / 2, by omega⟩ : Fin (m + 2)) = ⟨k₂.val / 2, by omega⟩ :=
             Fin.ext hdiv
-          by_cases hm1 : k₁.1 % 2 = 0 <;> by_cases hm2 : k₂.1 % 2 = 0
+          by_cases hm1 : k₁.val % 2 = 0 <;> by_cases hm2 : k₂.val % 2 = 0
           · exact Fin.ext (by omega)
           · simp only [hm1, hm2, ↓reduceIte, hqfin] at hfeq; exact absurd hfeq (hp_ne _)
           · simp only [hm1, hm2, ↓reduceIte, hqfin] at hfeq; exact absurd hfeq.symm (hp_ne _)
@@ -391,18 +399,18 @@ private theorem false_of_injective_tuple_mul_zero {R : Type u} [NonUnitalRing R]
             (lt_or_gt_of_ne (fun h ↦ hq (hidx_inj h))).elim
               (fun h ↦ let d := hp_disj _ _ h; ⟨d.1.symm, d.2.2.1.symm, d.2.1.symm, d.2.2.2.symm⟩)
               (fun h ↦ hp_disj _ _ h)
-          by_cases hm1 : k₁.1 % 2 = 0 <;> by_cases hm2 : k₂.1 % 2 = 0 <;>
+          by_cases hm1 : k₁.val % 2 = 0 <;> by_cases hm2 : k₂.val % 2 = 0 <;>
             simp only [hm1, hm2, ↓reduceIte] at hfeq
           · exact absurd hfeq h11
           · exact absurd hfeq h12
           · exact absurd hfeq h21
           · exact absurd hfeq h22
       have hprefix_zero : leftTupleProd (fun i : Fin (m + 3) ↦
-          w (flatIdx ⟨i.1, lt_of_lt_of_le i.2 (by omega : m + 3 ≤ 2 * (m + 2))⟩)) = 0 :=
+          w (flatIdx ⟨i.val, lt_of_lt_of_le i.isLt (by omega : m + 3 ≤ 2 * (m + 2))⟩)) = 0 :=
         hprod _ (fun _ ↦ ⟨_, rfl⟩) fun _ _ hij ↦ Fin.ext (Fin.mk.inj (hflat_inj (hw_inj hij)))
       have hpair_prod : ∀ n : ℕ, (hn : n ≤ m + 1) →
-          leftTupleProd (fun k : Fin (2 * n + 2) ↦ w (flatIdx ⟨k.1, by omega⟩)) =
-          leftTupleProd (fun i : Fin (n + 1) ↦ g ⟨i.1, by omega⟩) := by
+          leftTupleProd (fun k : Fin (2 * n + 2) ↦ w (flatIdx ⟨k.val, by omega⟩)) =
+          leftTupleProd (fun i : Fin (n + 1) ↦ g ⟨i.val, by omega⟩) := by
         intro n; induction n with
         | zero =>
           intro _
@@ -421,21 +429,21 @@ private theorem false_of_injective_tuple_mul_zero {R : Type u} [NonUnitalRing R]
             simp only [flatIdx, he, ho, ↓reduceIte, hd1, hd2]
             exact hidx_spec ⟨n + 1, by omega⟩
           have hstep1 :
-              leftTupleProd (fun k : Fin (2 * (n + 1) + 2) ↦ w (flatIdx ⟨k.1, by omega⟩)) =
-              leftTupleProd (fun k : Fin (2 * n + 2) ↦ w (flatIdx ⟨k.1, by omega⟩)) *
+              leftTupleProd (fun k : Fin (2 * (n + 1) + 2) ↦ w (flatIdx ⟨k.val, by omega⟩)) =
+              leftTupleProd (fun k : Fin (2 * n + 2) ↦ w (flatIdx ⟨k.val, by omega⟩)) *
               (w (flatIdx ⟨2 * n + 2, by omega⟩) * w (flatIdx ⟨2 * n + 3, by omega⟩)) := by
             simp only [leftTupleProd, mul_assoc]; rfl
           rw [hstep1, ihn (by omega), hpair_last]; rfl
       have htake_prod : ∀ r : ℕ, (hr1 : m + 2 ≤ r) → (hr2 : r ≤ 2 * (m + 1) + 1) →
-          leftTupleProd (fun k : Fin (r + 1) ↦ w (flatIdx ⟨k.1, by omega⟩)) = 0 := by
+          leftTupleProd (fun k : Fin (r + 1) ↦ w (flatIdx ⟨k.val, by omega⟩)) = 0 := by
         intro r hr1 hr2; obtain ⟨d, rfl⟩ : ∃ d, r = (m + 2) + d := ⟨r - (m + 2), by omega⟩
         induction d with
         | zero => exact hprefix_zero
         | succ d ihd =>
           change leftTupleProd
-            (fun k : Fin (m + 2 + d + 1) ↦ w (flatIdx ⟨k.1, by omega⟩)) * _ = 0
+            (fun k : Fin (m + 2 + d + 1) ↦ w (flatIdx ⟨k.val, by omega⟩)) * _ = 0
           rw [ihd (by omega) (by omega), zero_mul]
-      have hg_eq : g = fun i : Fin (m + 2) ↦ g ⟨i.1, by omega⟩ := rfl
+      have hg_eq : g = fun i : Fin (m + 2) ↦ g ⟨i.val, by omega⟩ := rfl
       rw [hg_eq, ← hpair_prod (m + 1) le_rfl, htake_prod (2 * (m + 1) + 1) (by omega) le_rfl]
 
 private theorem false_of_injective_tuple_mul_finite {R : Type u} [NonUnitalRing R]
@@ -450,12 +458,12 @@ private theorem false_of_injective_tuple_mul_finite {R : Type u} [NonUnitalRing 
       ⟨leftTupleProd (fun i : Fin (m + 2) ↦ w (f (σ i))),
         hprod _ (fun _ ↦ ⟨_, rfl⟩) fun _ _ hij ↦ σ.injective (hmono.injective (hw_inj hij))⟩
     else
-      ⟨leftTupleProd (fun i : Fin (m + 2) ↦ w i.1),
+      ⟨leftTupleProd (fun i : Fin (m + 2) ↦ w i.val),
         hprod _ (fun _ ↦ ⟨_, rfl⟩) fun _ _ hij ↦ Fin.ext (hw_inj hij)⟩
   obtain ⟨c₀, φ, hφ, hmono⟩ := exists_monochromatic_tuple_subseq (m + 1) col
   let v : ℕ → R := fun k ↦ w (φ k)
   have hv_const : ∀ (g : Fin (m + 2) → ℕ) (σ : Equiv.Perm (Fin (m + 2))),
-      StrictMono g → leftTupleProd (fun i : Fin (m + 2) ↦ v (g (σ i))) = (c₀ σ).1 :=
+      StrictMono g → leftTupleProd (fun i : Fin (m + 2) ↦ v (g (σ i))) = (c₀ σ).val :=
     fun g σ hg ↦ by
       have h := congrFun (hmono g hg) σ; dsimp only [col] at h
       rw [dite_eq_left_of_eq_true (eq_true (hφ.comp hg))] at h; exact congrArg Subtype.val h
@@ -470,7 +478,7 @@ private theorem false_of_injective_tuple_mul_finite {R : Type u} [NonUnitalRing 
   let sortEquiv : Fin (m + 2) ≃o Finset.univ.image idx :=
     Finset.orderIsoOfFin (Finset.univ.image idx)
       (by rw [Finset.card_image_of_injective _ hidx_inj, Finset.card_fin])
-  let g : Fin (m + 2) → ℕ := fun i ↦ (sortEquiv i).1
+  let g : Fin (m + 2) → ℕ := fun i ↦ (sortEquiv i).val
   have hg_mono : StrictMono g := fun _ _ hij ↦ sortEquiv.strictMono hij
   have hg_mem : ∀ i : Fin (m + 2), ∃ j : Fin (m + 2), g j = idx i := fun i ↦
     ⟨sortEquiv.symm ⟨idx i, Finset.mem_image_of_mem _ (Finset.mem_univ i)⟩,
@@ -482,7 +490,7 @@ private theorem false_of_injective_tuple_mul_finite {R : Type u} [NonUnitalRing 
       ⟨fun i j hij ↦ hidx_inj (by rw [← hσ_spec i, ← hσ_spec j, hij]), rfl⟩)
   have hsplit : ∀ (b : Fin (m + 2) → ℕ),
       (∀ i : Fin (m + 2), (pairRec (g (σ i))).1 ≤ b i ∧ b i ≤ (pairRec (g (σ i))).2) →
-      leftTupleProd (fun i : Fin (m + 2) ↦ v (b i)) = (c₀ σ).1 := fun b hb ↦ by
+      leftTupleProd (fun i : Fin (m + 2) ↦ v (b i)) = (c₀ σ).val := fun b hb ↦ by
     let b' : Fin (m + 2) → ℕ := fun j ↦ b (σ⁻¹ j)
     have hb'_mono : StrictMono b' := fun j₁ j₂ hj ↦ by
       have h1 := (hb (σ.symm j₁)).2; have h3 := (hb (σ.symm j₂)).1
@@ -497,16 +505,16 @@ private theorem false_of_injective_tuple_mul_finite {R : Type u} [NonUnitalRing 
     ext i; rw [← hidx_spec i, ← hσ_spec i]; rfl
   rw [hdiff_eq]
   have hind : ∀ (d : ℕ) (hd : d ≤ m + 1) (h : Fin (m + 2) → R),
-      (∀ i : Fin (m + 2), m + 1 - d ≤ i.1 →
+      (∀ i : Fin (m + 2), m + 1 - d ≤ i.val →
         h i = v (pairRec (g (σ i))).1 - v (pairRec (g (σ i))).2) →
-      (∀ i : Fin (m + 2), i.1 < m + 1 - d →
+      (∀ i : Fin (m + 2), i.val < m + 1 - d →
         ∃ bi : ℕ, (pairRec (g (σ i))).1 ≤ bi ∧ bi ≤ (pairRec (g (σ i))).2 ∧ h i = v bi) →
       leftTupleProd h = 0 := by
     intro d; induction d with
     | zero =>
       intro _ h hlast hprev; let kLast : Fin (m + 2) := Fin.last (m + 1)
       let b : Fin (m + 2) → ℕ := fun i ↦
-        if hi : i.1 < m + 1 then Classical.choose (hprev i hi) else (pairRec (g (σ i))).1
+        if hi : i.val < m + 1 then Classical.choose (hprev i hi) else (pairRec (g (σ i))).1
       have hb_bounds : ∀ i : Fin (m + 2),
           (pairRec (g (σ i))).1 ≤ b i ∧ b i ≤ (pairRec (g (σ i))).2 := fun i ↦ by
         dsimp only [b]; split_ifs with hi
@@ -516,14 +524,14 @@ private theorem false_of_injective_tuple_mul_finite {R : Type u} [NonUnitalRing 
           (v (pairRec (g (σ kLast))).1 - v (pairRec (g (σ kLast))).2) := by
         ext i; by_cases hik : i = kLast
         · subst hik; simp [hlast kLast (by simp [kLast])]
-        · have hi_lt : i.1 < m + 1 := by
-            have hne : i.1 ≠ m + 1 := fun heq ↦ hik (Fin.ext heq); omega
+        · have hi_lt : i.val < m + 1 := by
+            have hne : i.val ≠ m + 1 := fun heq ↦ hik (Fin.ext heq); omega
           rw [Function.update_of_ne hik]; dsimp only [b]
           rw [dite_eq_left_of_eq_true (eq_true hi_lt)]
           exact (Classical.choose_spec (hprev i hi_lt)).2.2
       rw [hh_upd, leftTupleProd_update_sub]
       have hterm : ∀ r : ℕ, (pairRec (g (σ kLast))).1 ≤ r → r ≤ (pairRec (g (σ kLast))).2 →
-          leftTupleProd (Function.update (fun i ↦ v (b i)) kLast (v r)) = (c₀ σ).1 :=
+          leftTupleProd (Function.update (fun i ↦ v (b i)) kLast (v r)) = (c₀ σ).val :=
         fun r hr1 hr2 ↦ by
           have heq : Function.update (fun i ↦ v (b i)) kLast (v r) =
               fun i ↦ v (Function.update b kLast r i) := by
@@ -536,7 +544,7 @@ private theorem false_of_injective_tuple_mul_finite {R : Type u} [NonUnitalRing 
         hterm _ (le_of_lt (hpair_lt _)) le_rfl, sub_self]
     | succ d ihd =>
       intro hd h hge hlt; let k : Fin (m + 2) := ⟨m + 1 - (d + 1), by omega⟩
-      have hk_val : k.1 = m + 1 - (d + 1) := rfl
+      have hk_val : k.val = m + 1 - (d + 1) := rfl
       have hk_eq : h k = v (pairRec (g (σ k))).1 - v (pairRec (g (σ k))).2 := hge k (by omega)
       have hh_upd : h = Function.update h k
           (v (pairRec (g (σ k))).1 - v (pairRec (g (σ k))).2) := by

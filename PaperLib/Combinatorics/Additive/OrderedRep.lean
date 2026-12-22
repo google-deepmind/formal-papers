@@ -61,6 +61,11 @@ This module develops reusable additive-combinatorial infrastructure on `Set ℕ`
 - `Set.orderedRep_univ_three_witness`, `Set.not_strictMono_orderedRep_even_two`,
   `Set.not_strictMono_orderedRep_even_three`:
   non-vacuity and sharpness witnesses.
+
+## References
+
+* Csaba Sándor, Quan-Hui Yang, *On the Monotonicity of Higher-Fold Representation Functions*,
+  arXiv:2606.28849 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

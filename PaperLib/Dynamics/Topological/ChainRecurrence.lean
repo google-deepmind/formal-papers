@@ -59,6 +59,11 @@ actions:
   `Dynamics.exists_nontrivial_isTopologicallyMixing_groupAction`,
   `Dynamics.exists_nontrivial_isTopologicallyTransitive_not_isTopologicallyMixing`: concrete
   computations and `[Nontrivial]` separation witnesses.
+
+## References
+
+* Tullio Ceccherini-Silberstein, Michel Coornaert, Xuan Kien Phung, *On linear shifts of finite
+  type and their endomorphisms*, arXiv:2011.14191 (2020) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -143,10 +148,10 @@ theorem image_limitSet_eq_iff_forall_backwardOrbit (f : X → X) :
       ∀ x ∈ limitSet f, ∃ s : ℕ → X, s 0 = x ∧ ∀ i, f (s (i + 1)) = s i := by
   constructor
   · intro h x hx
-    have hstep : ∀ y : {z // z ∈ limitSet f}, ∃ w : {z // z ∈ limitSet f}, f w.1 = y.1 := by
+    have hstep : ∀ y : {z // z ∈ limitSet f}, ∃ w : {z // z ∈ limitSet f}, f w.val = y.val := by
       rintro ⟨y, hy⟩; rcases (h.symm ▸ hy) with ⟨w, hw, hfw⟩; exact ⟨⟨w, hw⟩, hfw⟩
     choose g hg using hstep
-    refine ⟨fun i ↦ (g^[i] ⟨x, hx⟩).1, rfl, fun i ↦ ?_⟩
+    refine ⟨fun i ↦ (g^[i] ⟨x, hx⟩).val, rfl, fun i ↦ ?_⟩
     simpa only [Function.iterate_succ_apply'] using hg (g^[i] ⟨x, hx⟩)
   · intro h
     refine Subset.antisymm (image_subset_iff.mpr (mapsTo_limitSet f)) fun x hx ↦ ?_
@@ -428,18 +433,18 @@ theorem nonwanderingSet_subset_chainRecurrentSet {f : X → X} (hf : Continuous 
   rcases isNonwanderingPt_iff.mp hx (SetRel.ball V x ∩ f ⁻¹' SetRel.ball V (f x))
     (inter_mem (SetRel.ball_mem_nhds x hV) (hf.continuousAt (SetRel.ball_mem_nhds (f x) hV)))
     with ⟨n, hn, y, hyW, hfyW⟩
-  let t : Fin (n + 1) → X := fun j ↦ f^[j.1] y
+  let t : Fin (n + 1) → X := fun j ↦ f^[j.val] y
   let s : Fin (n + 1) → X := fun j ↦ if j = 0 ∨ j = Fin.last n then x else t j
   refine ⟨n, hn, s, by simp [s], by simp [s], fun i ↦ ?_⟩
   have hcast_ne_last : i.castSucc ≠ Fin.last n := fun h ↦
-    Nat.ne_of_lt i.2 (by simpa only [Fin.val_castSucc, Fin.val_last] using congrArg Fin.val h)
+    Nat.ne_of_lt i.isLt (by simpa only [Fin.val_castSucc, Fin.val_last] using congrArg Fin.val h)
   have hstep₁ : (f (s i.castSucc), f (t i.castSucc)) ∈ V := by
     by_cases h0 : i.castSucc = 0
     · simp only [s, h0, true_or, ↓reduceIte, t, Fin.val_zero, Function.iterate_zero_apply]
       exact hVsymm hyW.2
     · simp only [s, not_or.mpr ⟨h0, hcast_ne_last⟩, ↓reduceIte]; exact refl_mem_uniformity hV
   have hft : f (t i.castSucc) = t i.succ := by
-    simp only [t, Fin.val_castSucc, Fin.val_succ, ← Function.iterate_succ_apply' f i.1 y]
+    simp only [t, Fin.val_castSucc, Fin.val_succ, ← Function.iterate_succ_apply' f i.val y]
   have hstep₂ : (t i.succ, s i.succ) ∈ V := by
     by_cases hlast : i.succ = Fin.last n
     · simp only [s, hlast, or_true, ↓reduceIte, t, Fin.val_last]; exact hfyW.1
@@ -766,19 +771,19 @@ private lemma half_mem_chainRecurrentSet_circleShear :
     have := hk k le_rfl; rwa [Real.dist_eq, sub_zero, abs_of_pos (by positivity)] at this
   let b : AddCircle (1 : ℝ) := (((2 / 3 : ℝ) ^ k * (1 / 2 : ℝ) : ℝ) : AddCircle (1 : ℝ))
   let s : Fin (m + 1 + k + 1) → AddCircle (1 : ℝ) := fun j ↦
-    if j.1 ≤ m then circleShear^[j.1] (((1 / 2 : ℝ) : AddCircle (1 : ℝ)))
-    else circleShear^[j.1 - (m + 1)] b
+    if j.val ≤ m then circleShear^[j.val] (((1 / 2 : ℝ) : AddCircle (1 : ℝ)))
+    else circleShear^[j.val - (m + 1)] b
   refine ⟨m + 1 + k, by omega, s, by simp [s], ?_, fun i ↦ ?_⟩
   · simp only [s, Fin.val_last, show ¬ (m + 1 + k ≤ m) by omega, ↓reduceIte,
       show m + 1 + k - (m + 1) = k by omega]
     simpa only [b, Nat.sub_self, pow_zero, one_mul] using circleShear_iter_back k k le_rfl
-  · by_cases hi : i.1 < m
-    · rw [show s i.castSucc = circleShear^[i.1] (((1 / 2 : ℝ) : AddCircle (1 : ℝ))) by
+  · by_cases hi : i.val < m
+    · rw [show s i.castSucc = circleShear^[i.val] (((1 / 2 : ℝ) : AddCircle (1 : ℝ))) by
         simp only [s, Fin.val_castSucc]; exact ite_eq_left (by omega),
-        show s i.succ = circleShear^[i.1 + 1] (((1 / 2 : ℝ) : AddCircle (1 : ℝ))) by
+        show s i.succ = circleShear^[i.val + 1] (((1 / 2 : ℝ) : AddCircle (1 : ℝ))) by
           simp only [s, Fin.val_succ]; exact ite_eq_left (by omega), Function.iterate_succ_apply']
       exact hεE (by rw [dist_self]; exact hε)
-    · by_cases hieq : i.1 = m
+    · by_cases hieq : i.val = m
       · rw [show s i.castSucc = circleShear^[m] (((1 / 2 : ℝ) : AddCircle (1 : ℝ))) by
           simp only [s, Fin.val_castSucc, hieq, le_rfl, ↓reduceIte],
           show s i.succ = b by
@@ -798,11 +803,11 @@ private lemma half_mem_chainRecurrentSet_circleShear :
         have habs : |d - 0| = (1 / 2 : ℝ) ^ (m + 2) + (2 / 3 : ℝ) ^ k * (1 / 2 : ℝ) := by
           rw [sub_zero, abs_of_nonpos hneg, hd_def]; ring
         linarith
-      · rw [show s i.castSucc = circleShear^[i.1 - (m + 1)] b by
+      · rw [show s i.castSucc = circleShear^[i.val - (m + 1)] b by
           simp only [s, Fin.val_castSucc]; exact ite_eq_right (by omega),
-          show s i.succ = circleShear^[(i.1 - (m + 1)) + 1] b by
+          show s i.succ = circleShear^[(i.val - (m + 1)) + 1] b by
             simp only [s, Fin.val_succ]
-            rw [ite_eq_right (by omega), show i.1 + 1 - (m + 1) = (i.1 - (m + 1)) + 1 by omega],
+            rw [ite_eq_right (by omega), show i.val + 1 - (m + 1) = (i.val - (m + 1)) + 1 by omega],
           Function.iterate_succ_apply']
         exact hεE (by rw [dist_self]; exact hε)
 

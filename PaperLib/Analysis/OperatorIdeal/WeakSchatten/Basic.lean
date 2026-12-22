@@ -60,7 +60,7 @@ private theorem sq_singularValue_le_adjoint_comp_self (T : E →L[𝕜] F) (n : 
         exact le_of_sq_le_sq (by rwa [mul_pow, Real.sq_sqrt r.coe_nonneg]) (by positivity)
     exact (mul_le_mul hnorm hnorm (norm_nonneg _) (Real.sqrt_nonneg _)).trans_eq
       (Real.mul_self_sqrt r.coe_nonneg)
-  exact (pow_le_pow_left' (T.singularValue_le_nnnorm_comp_orthogonal hV) 2).trans hT
+  exact (pow_le_pow_left (T.singularValue_le_nnnorm_comp_orthogonal hV) 2).trans hT
 
 section CFCGram
 attribute [local instance] ContinuousLinearMap.realAlgebra ContinuousLinearMap.realIsScalarTower
@@ -168,7 +168,7 @@ private theorem adjoint_comp_self_singularValue_le_sq (T : E →L[𝕜] F) (n : 
   rw [sub_apply, inner_sub_right, map_sub, sub_nonneg, hdecomp, add_apply, hrsmul, hrsmul,
     RCLike.algebraMap_eq_ofReal, inner_add_right, map_add, inner_smul_right, inner_smul_right,
     RCLike.re_ofReal_mul, RCLike.re_ofReal_mul, hone, inner_self_eq_norm_sq, comp_apply,
-    hker x x.2, map_zero, inner_zero_right, map_zero, mul_zero, add_zero, ← hA_sq] at hre
+    hker x x.property, map_zero, inner_zero_right, map_zero, mul_zero, add_zero, ← hA_sq] at hre
   have hnorm_sq : ‖(T† ∘L T) x‖ ^ 2 = RCLike.re ⟪(x : E), ((T† ∘L T) ∘L (T† ∘L T)) x⟫_𝕜 := by
     rw [← inner_self_eq_norm_sq (𝕜 := 𝕜), ← adjoint_inner_right,
       T.isPositive_adjoint_comp_self.isSelfAdjoint.adjoint_eq]; rfl

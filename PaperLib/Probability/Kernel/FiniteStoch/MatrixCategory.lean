@@ -36,6 +36,11 @@ multiplication `g.val * f.val`).
 - `ProbabilityTheory.MatNNReal.isTwoComb_iff`,
   `ProbabilityTheory.MatNNReal.plugComb_discard_of_isTwoComb`: entrywise `2`-comb characterization
   and discard law under plugging.
+
+## References
+
+* Bart Jacobs, Aleks Kissinger, Fabio Zanasi, *Causal Inference by String Diagram Surgery*,
+  arXiv:1811.08338 (2018) (source licensed under CC BY 4.0).
 -/
 
 public section

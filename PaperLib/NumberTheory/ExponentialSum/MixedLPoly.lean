@@ -186,44 +186,44 @@ private lemma modByMonic_X_pow_X_sq_add_one (k : ℕ) :
 private def finSplitOne {n : ℕ} (j : Fin n) :
     F × ({i : Fin n // i ≠ j} → F) ≃ (Fin n → F) where
   toFun p i := if h : i = j then p.1 else p.2 ⟨i, h⟩
-  invFun c := (c j, fun i ↦ c i.1)
+  invFun c := (c j, fun i ↦ c i.val)
   left_inv p := Prod.ext (by simp) (funext fun ⟨i, hi⟩ ↦ by simp [hi])
   right_inv c := funext fun i ↦ by dsimp only; split_ifs with h <;> [rw [h]; rfl]
 
 private def finSplitTwo {n : ℕ} {j₀ j₁ : Fin n} (hj : j₀ ≠ j₁) :
     (F × F) × ({i : Fin n // i ≠ j₀ ∧ i ≠ j₁} → F) ≃ (Fin n → F) where
   toFun p i := if h0 : i = j₀ then p.1.1 else if h1 : i = j₁ then p.1.2 else p.2 ⟨i, h0, h1⟩
-  invFun c := ((c j₀, c j₁), fun i ↦ c i.1)
+  invFun c := ((c j₀, c j₁), fun i ↦ c i.val)
   left_inv p := Prod.ext (Prod.ext (by simp) (by simp [hj.symm]))
     (funext fun ⟨i, h0, h1⟩ ↦ by simp [h0, h1])
   right_inv c := funext fun i ↦ by dsimp only; split_ifs with h0 h1 <;> [rw [h0]; rw [h1]; rfl]
 
 private lemma mkMonic_finSplitOne {n : ℕ} (j : Fin n) (a : F) (r : {i : Fin n // i ≠ j} → F) :
-    mkMonic n (finSplitOne j (a, r)) = mkMonic n (finSplitOne j (0, r)) + C a * X ^ j.1 := by
+    mkMonic n (finSplitOne j (a, r)) = mkMonic n (finSplitOne j (0, r)) + C a * X ^ j.val := by
   ext k; rw [coeff_add, coeff_mkMonic, coeff_mkMonic, coeff_C_mul_X_pow]
   by_cases hkn : k < n
   · simp only [hkn, ↓reduceDIte, finSplitOne, Equiv.coe_fn_mk]
-    by_cases hkj : k = j.1
+    by_cases hkj : k = j.val
     · subst hkj; simp
     · simp [hkj, show (⟨k, hkn⟩ : Fin n) ≠ j from fun h ↦ hkj (congrArg Fin.val h)]
-  · simp [hkn, show k ≠ j.1 by omega]
+  · simp [hkn, show k ≠ j.val by omega]
 
 private lemma mkMonic_finSplitTwo {n : ℕ} {j₀ j₁ : Fin n} (hj : j₀ ≠ j₁) (a b : F)
     (r : {i : Fin n // i ≠ j₀ ∧ i ≠ j₁} → F) :
     mkMonic n (finSplitTwo hj ((a, b), r)) =
-      mkMonic n (finSplitTwo hj ((0, 0), r)) + C a * X ^ j₀.1 + C b * X ^ j₁.1 := by
+      mkMonic n (finSplitTwo hj ((0, 0), r)) + C a * X ^ j₀.val + C b * X ^ j₁.val := by
   ext k
   rw [coeff_add, coeff_add, coeff_mkMonic, coeff_mkMonic, coeff_C_mul_X_pow, coeff_C_mul_X_pow]
   by_cases hkn : k < n
   · simp only [hkn, ↓reduceDIte, finSplitTwo, Equiv.coe_fn_mk]
-    by_cases hk0 : k = j₀.1
-    · subst hk0; simp [show j₀.1 ≠ j₁.1 from fun h ↦ hj (Fin.ext h)]
-    · by_cases hk1 : k = j₁.1
+    by_cases hk0 : k = j₀.val
+    · subst hk0; simp [show j₀.val ≠ j₁.val from fun h ↦ hj (Fin.ext h)]
+    · by_cases hk1 : k = j₁.val
       · subst hk1
-        simp [show j₁ ≠ j₀ from hj.symm, show j₁.1 ≠ j₀.1 from fun h ↦ hj (Fin.ext h.symm)]
+        simp [show j₁ ≠ j₀ from hj.symm, show j₁.val ≠ j₀.val from fun h ↦ hj (Fin.ext h.symm)]
       · simp [hk0, hk1, show (⟨k, hkn⟩ : Fin n) ≠ j₀ from fun h ↦ hk0 (congrArg Fin.val h),
           show (⟨k, hkn⟩ : Fin n) ≠ j₁ from fun h ↦ hk1 (congrArg Fin.val h)]
-  · simp [hkn, show k ≠ j₀.1 by omega, show k ≠ j₁.1 by omega]
+  · simp [hkn, show k ≠ j₀.val by omega, show k ≠ j₁.val by omega]
 
 end RatMixedWeightAPI
 
@@ -438,9 +438,9 @@ theorem ratMixedLSeries_eq_seqZeta (ψ₁ ψ₂ : MulChar F ℂ) (χ : AddChar F
 
 private lemma coeff_ratMixedLSeries_eq_zero_of_free_pair {ψ₁ ψ₂ : MulChar F ℂ} (hψ₂ : ψ₂ ≠ 1)
     (χ : AddChar F ℂ) {u v : F} {n : ℕ} (j₀ j₁ : Fin n) (hj_ne : j₀ ≠ j₁)
-    (he₀ : Even j₀.1) (ho₁ : ¬ Even j₁.1) (h0_j₀ : j₀.1 ≠ 0) (h0_j₁ : j₁.1 ≠ 0)
-    (hv_j₀ : v = 0 ∨ j₀.1 ≠ 1) (hv_j₁ : v = 0 ∨ j₁.1 ≠ 1)
-    (hu_j₀ : u = 0 ∨ j₀.1 ≠ n - 1) (hu_j₁ : u = 0 ∨ j₁.1 ≠ n - 1) :
+    (he₀ : Even j₀.val) (ho₁ : ¬ Even j₁.val) (h0_j₀ : j₀.val ≠ 0) (h0_j₁ : j₁.val ≠ 0)
+    (hv_j₀ : v = 0 ∨ j₀.val ≠ 1) (hv_j₁ : v = 0 ∨ j₁.val ≠ 1)
+    (hu_j₀ : u = 0 ∨ j₀.val ≠ n - 1) (hu_j₁ : u = 0 ∨ j₁.val ≠ n - 1) :
     PowerSeries.coeff n (ratMixedLSeries ψ₁ ψ₂ χ u v) = 0 := by
   classical
   have hnpos : 0 < n := Nat.pos_of_ne_zero (by intro h0; subst h0; exact Fin.elim0 j₀)
@@ -449,7 +449,7 @@ private lemma coeff_ratMixedLSeries_eq_zero_of_free_pair {ψ₁ ψ₂ : MulChar 
     ← Equiv.sum_comp (finSplitTwo hj_ne), Fintype.sum_prod_type_right]
   refine sum_eq_zero fun r _ ↦ ?_
   set base : F[X] := mkMonic n (finSplitTwo hj_ne ((0, 0), r))
-  have hc_eq : ∀ k : ℕ, k ≠ j₀.1 → k ≠ j₁.1 → ∀ p : F × F,
+  have hc_eq : ∀ k : ℕ, k ≠ j₀.val → k ≠ j₁.val → ∀ p : F × F,
       (mkMonic n (finSplitTwo hj_ne (p, r))).coeff k = base.coeff k := fun k hk0 hk1 ⟨a, b⟩ ↦ by
     rw [mkMonic_finSplitTwo, coeff_add, coeff_add, coeff_C_mul_X_pow, coeff_C_mul_X_pow]
     simp [hk0, hk1]; rfl
@@ -472,17 +472,17 @@ private lemma coeff_ratMixedLSeries_eq_zero_of_free_pair {ψ₁ ψ₂ : MulChar 
   · exact sum_eq_zero fun p _ ↦ by rw [ratMixedWeight_def, hc0, hb0]; simp
   · set b₀ := (base %ₘ (X ^ 2 + 1 : F[X])).coeff 0
     set b₁ := (base %ₘ (X ^ 2 + 1 : F[X])).coeff 1
-    set s₀ : F := (-1 : F) ^ (j₀.1 / 2); set s₁ : F := (-1 : F) ^ (j₁.1 / 2)
+    set s₀ : F := (-1 : F) ^ (j₀.val / 2); set s₁ : F := (-1 : F) ^ (j₁.val / 2)
     have hs0 : s₀ ≠ 0 := pow_ne_zero _ (neg_ne_zero.mpr one_ne_zero)
     have hs1 : s₁ ≠ 0 := pow_ne_zero _ (neg_ne_zero.mpr one_ne_zero)
     have hev : ∀ p : F × F, evalXSqAddOneNorm (mkMonic n (finSplitTwo hj_ne (p, r))) =
         (b₀ + p.1 * s₀) ^ 2 + (b₁ + p.2 * s₁) ^ 2 := fun ⟨a, b⟩ ↦ by
       rw [mkMonic_finSplitTwo, evalXSqAddOneNorm_def]
-      have hmod : (base + C a * X ^ j₀.1 + C b * X ^ j₁.1) %ₘ (X ^ 2 + 1) =
+      have hmod : (base + C a * X ^ j₀.val + C b * X ^ j₁.val) %ₘ (X ^ 2 + 1) =
           C (b₀ + a * s₀) + C (b₁ + b * s₁) * X := by
         rw [add_modByMonic, add_modByMonic, ← smul_eq_C_mul, ← smul_eq_C_mul,
-          smul_modByMonic, smul_modByMonic, modByMonic_X_pow_X_sq_add_one j₀.1,
-          modByMonic_X_pow_X_sq_add_one j₁.1]
+          smul_modByMonic, smul_modByMonic, modByMonic_X_pow_X_sq_add_one j₀.val,
+          modByMonic_X_pow_X_sq_add_one j₁.val]
         simp only [he₀, ho₁, ↓reduceIte, smul_eq_C_mul]
         rw [modByMonic_X_sq_add_one_eq base]; simp only [b₀, b₁, s₀, s₁, map_add, map_mul]; ring
       rw [hmod]; simp
@@ -502,7 +502,7 @@ private lemma coeff_ratMixedLSeries_eq_zero_of_free_pair {ψ₁ ψ₂ : MulChar 
 
 private lemma coeff_ratMixedLSeries_eq_zero_of_char_two_free {ψ₁ ψ₂ : MulChar F ℂ} (hψ₂ : ψ₂ ≠ 1)
     (hc2 : ringChar F = 2) (χ : AddChar F ℂ) {u v : F} {n : ℕ} (j₀ : Fin n)
-    (h0_j₀ : j₀.1 ≠ 0) (hv_j₀ : v = 0 ∨ j₀.1 ≠ 1) (hu_j₀ : u = 0 ∨ j₀.1 ≠ n - 1) :
+    (h0_j₀ : j₀.val ≠ 0) (hv_j₀ : v = 0 ∨ j₀.val ≠ 1) (hu_j₀ : u = 0 ∨ j₀.val ≠ n - 1) :
     PowerSeries.coeff n (ratMixedLSeries ψ₁ ψ₂ χ u v) = 0 := by
   classical
   have _ : CharP F 2 := hc2 ▸ ringChar.charP F
@@ -512,7 +512,7 @@ private lemma coeff_ratMixedLSeries_eq_zero_of_char_two_free {ψ₁ ψ₂ : MulC
     ← Equiv.sum_comp (finSplitOne j₀), Fintype.sum_prod_type_right]
   refine sum_eq_zero fun r _ ↦ ?_
   set base : F[X] := mkMonic n (finSplitOne j₀ (0, r))
-  have hc_eq : ∀ k : ℕ, k ≠ j₀.1 → ∀ a : F,
+  have hc_eq : ∀ k : ℕ, k ≠ j₀.val → ∀ a : F,
       (mkMonic n (finSplitOne j₀ (a, r))).coeff k = base.coeff k := fun k hk a ↦ by
     rw [mkMonic_finSplitOne, coeff_add, coeff_C_mul_X_pow]; simp [hk]; rfl
   have hc0 : ∀ a, (mkMonic n (finSplitOne j₀ (a, r))).coeff 0 = base.coeff 0 :=
@@ -585,7 +585,7 @@ private lemma coeff_monicLSeries_ratNoX2Weight_eq_zero {ψ₁ : MulChar F ℂ} (
       rw [← Equiv.sum_comp (finSplitOne j), Fintype.sum_prod_type_right]
       refine sum_eq_zero fun r _ ↦ ?_
       set base : F[X] := mkMonic n (finSplitOne j (0, r))
-      have hc_eq : ∀ k : ℕ, k ≠ j.1 → ∀ a : F,
+      have hc_eq : ∀ k : ℕ, k ≠ j.val → ∀ a : F,
           (mkMonic n (finSplitOne j (a, r))).coeff k = base.coeff k := fun k hk a ↦ by
         rw [mkMonic_finSplitOne, coeff_add, coeff_C_mul_X_pow]; simp [hk]; rfl
       have hc0 : ∀ a, (mkMonic n (finSplitOne j (a, r))).coeff 0 = base.coeff 0 :=
@@ -832,7 +832,7 @@ lemma ratMixedLPoly_def (ψ₁ ψ₂ : MulChar F ℂ) (χ : AddChar F ℂ) (u v 
 theorem coeff_ratMixedLPoly (ψ₁ ψ₂ : MulChar F ℂ) (χ : AddChar F ℂ) (u v : F) (degBound k : ℕ) :
     (ratMixedLPoly ψ₁ ψ₂ χ u v degBound).coeff k =
       if k ≤ degBound then PowerSeries.coeff k (ratMixedLSeries ψ₁ ψ₂ χ u v) else 0 := by
-  simp only [ratMixedLPoly_def, finsetSum_coeff, coeff_monomial_apply, sum_ite_eq', mem_range,
+  simp only [ratMixedLPoly_def, finsetSum_coeff, coeff_monomial_apply, sum_ite_eq, mem_range,
     Nat.lt_succ_iff]
 
 /-- Degree bound `(ratMixedLPoly ψ₁ ψ₂ χ u v degBound).natDegree ≤ degBound`. -/

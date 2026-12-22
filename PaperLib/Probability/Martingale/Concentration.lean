@@ -67,6 +67,11 @@ and Freedman's (1975) predictable-quadratic-variation concentration inequalities
 * `MeasureTheory.exists_nontrivial_supermartingale_ville_tight`,
   `MeasureTheory.exists_nontrivial_martingale_freedman`: sharpness and non-vacuity witnesses on
   `Bool`.
+
+## References
+
+* Gen Li, Changxiao Cai, Yuxin Chen, Yuting Wei, Yuejie Chi, *Is Q-Learning Minimax Optimal? A
+  Tight Sample Complexity Analysis*, arXiv:2102.06548 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -114,10 +119,11 @@ private lemma mul_measureReal_partialSups_ge_le_of_nonneg [IsFiniteMeasure μ]
   have hE_meas : MeasurableSet E :=
     measurableSet_le measurable_const
       (stronglyMeasurable_partialSups hY.stronglyAdapted N).measurable
-  let τ : Ω → WithTop ℕ := fun ω ↦ (hittingBtwn Y (Set.Ici l) 0 N ω : ℕ)
+  let τ : Ω → WithTop ℕ := fun ω ↦ (Function.hittingBtwn (Y · ω) (Set.Ici l) 0 N : ℕ)
   have hτ : IsStoppingTime ℱ τ :=
     hY.stronglyAdapted.adapted.isStoppingTime_hittingBtwn measurableSet_Ici
-  have hbdd : ∀ ω, τ ω ≤ N := fun ω ↦ WithTop.coe_le_coe.mpr (hittingBtwn_le ω)
+  have hbdd : ∀ ω, τ ω ≤ N := fun ω ↦
+    WithTop.coe_le_coe.mpr (Function.hittingBtwn_le (Y · ω) (Set.Ici l) 0 N)
   have host_neg :=
     hY.neg.expected_stoppedValue_mono (isStoppingTime_const ℱ (0 : ℕ)) hτ (fun _ ↦ bot_le) hbdd
   have hneg_τ : stoppedValue (-Y) τ = -stoppedValue Y τ := by
@@ -139,7 +145,7 @@ private lemma mul_measureReal_partialSups_ge_le_of_nonneg [IsFiniteMeasure μ]
         exact ⟨j, ⟨Nat.zero_le j, hjN⟩, hlj⟩
       exact stoppedValue_hittingBtwn_mem hex
     · rw [Set.indicator_of_notMem hω]
-      exact hY0 (hittingBtwn Y (Set.Ici l) 0 N ω) ω
+      exact hY0 (Function.hittingBtwn (Y · ω) (Set.Ici l) 0 N) ω
   have hint_ind : Integrable (E.indicator (fun _ ↦ l)) μ :=
     (integrable_const l).indicator hE_meas
   have hle_int := integral_mono hint_ind hint_τ hpt

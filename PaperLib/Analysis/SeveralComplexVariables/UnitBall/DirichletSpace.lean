@@ -56,6 +56,11 @@ Structured outline in
 Following K. Zhu, *Spaces of Holomorphic
 Functions in the Unit Ball*, Graduate Texts in Mathematics 226, Springer, 2005, §2.1–2.2,
 W. S. Cohn and I. E. Verbitsky (1995), and D. Vavitsas, *Canad. Math. Bull.* 66(3):886–902, 2023.
+
+## References
+
+* Dimitrios Vavitsas, Konstantinos Zarvalis, *Non-cyclicity and polynomials in Dirichlet-type
+  spaces of the unit ball*, arXiv:2405.03020 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -265,10 +270,11 @@ noncomputable def ofMvPolynomial (n : ℕ) (α : ℝ) :
   toFun p := ⟨⟨polySeq n α p, polySeq_memℓp n α p⟩⟩
   map_add' p q := BallDirichletSpace.ext (lp.ext (funext fun k ↦ by
     have hc : (p + q).coeff = p.coeff + q.coeff := AddMonoidAlgebra.coeff_add p q
-    simp only [toLp_add, lp.coeFn_add, Pi.add_apply, polySeq, hc, Finsupp.add_apply]; ring))
+    simp only [toLp_add, add_apply, lp.coe_mk, polySeq, hc]; ring))
   map_smul' c p := BallDirichletSpace.ext (lp.ext (funext fun k ↦ by
-    simp only [RingHom.id_apply, toLp_smul, lp.coeFn_smul, Pi.smul_apply, polySeq,
-      MvPolynomial.coeff_smul, smul_eq_mul]; ring))
+    have hc : (c • p).coeff = c • p.coeff := AddMonoidAlgebra.coeff_smul c p
+    simp only [RingHom.id_apply, toLp_smul, smul_apply, lp.coe_mk, polySeq, hc, smul_eq_mul]
+    ring))
 
 @[simp] theorem toLp_ofMvPolynomial (n : ℕ) (α : ℝ) (p : MvPolynomial (Fin n) ℂ)
     (k : Fin n → ℕ) : (ofMvPolynomial n α p).toLp k = polySeq n α p k := rfl
@@ -300,16 +306,16 @@ theorem denseRange_ofMvPolynomial {n : ℕ} (hn : 1 ≤ n) (α : ℝ) :
     simp_rw [(fun k ↦ by
       have hp_k : (ofMvPolynomial n α p).toLp k = if k ∈ s₀ then f.toLp k else 0 := by
         simp only [toLp_ofMvPolynomial, polySeq, p, MvPolynomial.coeff_sum,
-          MvPolynomial.coeff_monomial, Finset.sum_ite_eq', (Equiv.injective _).eq_iff]
+          MvPolynomial.coeff_monomial, Finset.sum_ite_eq, (Equiv.injective _).eq_iff]
         split_ifs with hk
         · simp [coeff, mul_div_cancel₀ _ (ofReal_sqrt_weight_ne_zero hn α k)]
         · simp
-      simp only [toLp_sub, lp.coeFn_sub, Pi.sub_apply, hp_k]; split_ifs <;> simp :
+      simp only [toLp_sub, sub_apply, hp_k]; split_ifs <;> simp :
       ∀ k, ‖(ofMvPolynomial n α p - f).toLp k‖ ^ 2 = if k ∈ s₀ then 0 else ‖f.toLp k‖ ^ 2)]
     have hcompl : (∑' k, if k ∈ s₀ then (0 : ℝ) else ‖f.toLp k‖ ^ 2) =
         (∑' k, ‖f.toLp k‖ ^ 2) - ∑ k ∈ s₀, ‖f.toLp k‖ ^ 2 := by
       rw [← hsum.sum_add_tsum_compl (s := s₀)]
-      have htsum_compl : (∑' k : ↑(s₀ : Set (Fin n → ℕ))ᶜ, ‖f.toLp k.1‖ ^ 2) =
+      have htsum_compl : (∑' k : ↑(s₀ : Set (Fin n → ℕ))ᶜ, ‖f.toLp k.val‖ ^ 2) =
           ∑' k, if k ∈ s₀ then (0 : ℝ) else ‖f.toLp k‖ ^ 2 := by
         simpa [Set.indicator] using tsum_subtype (s₀ : Set (Fin n → ℕ))ᶜ (fun k ↦ ‖f.toLp k‖ ^ 2)
       linarith
@@ -385,10 +391,10 @@ noncomputable def shift (n : ℕ) (α : ℝ) (i : Fin n) :
   LinearMap.mkContinuous
     { toFun := fun f ↦ ⟨⟨shiftFun n α i f, shiftFun_memℓp n α i f⟩⟩
       map_add' := fun f g ↦ BallDirichletSpace.ext (lp.ext (funext fun k ↦ by
-        simp only [toLp_add, lp.coeFn_add, Pi.add_apply, shiftFun]
+        simp only [toLp_add, add_apply, lp.coe_mk, shiftFun]
         by_cases hki : k i = 0 <;> simp [hki, mul_add]))
       map_smul' := fun c f ↦ BallDirichletSpace.ext (lp.ext (funext fun k ↦ by
-        simp only [RingHom.id_apply, toLp_smul, lp.coeFn_smul, Pi.smul_apply, shiftFun]
+        simp only [RingHom.id_apply, toLp_smul, smul_apply, lp.coe_mk, shiftFun]
         by_cases hki : k i = 0 <;> simp [hki, smul_eq_mul]; ring)) }
     (Real.sqrt ((2 : ℝ) ^ (|α| + 1))) (fun f ↦ by
       let Sf : BallDirichletSpace n α := ⟨⟨shiftFun n α i f, shiftFun_memℓp n α i f⟩⟩
@@ -406,8 +412,8 @@ theorem shift_ofMvPolynomial {n : ℕ} (hn : 1 ≤ n) (α : ℝ) (i : Fin n)
     (p : MvPolynomial (Fin n) ℂ) :
     shift n α i (ofMvPolynomial n α p) = ofMvPolynomial n α (MvPolynomial.X i * p) := by
   apply BallDirichletSpace.ext; ext k
-  simp only [shift, LinearMap.mkContinuous_apply, LinearMap.coe_mk, AddHom.coe_mk, shiftFun,
-    toLp_ofMvPolynomial, polySeq, MvPolynomial.coeff_X_mul']
+  simp only [shift, LinearMap.mkContinuous_apply, LinearMap.coe_mk, AddHom.coe_mk, lp.coe_mk,
+    shiftFun, toLp_ofMvPolynomial, polySeq, MvPolynomial.coeff_X_mul']
   by_cases hki : k i = 0; · simp [hki]
   · have hmem : i ∈ (Finsupp.equivFunOnFinite.symm k).support := by simp [hki]
     have hsub : Finsupp.equivFunOnFinite.symm k - Finsupp.single i 1 =
@@ -503,9 +509,9 @@ theorem IsCyclic.of_le_alpha {n : ℕ} (hn : 1 ≤ n) {α₁ α₂ : ℝ} (hα :
     LinearMap.mkContinuous
       { toFun := fun f ↦ ⟨⟨ιFun f, hι_mem f⟩⟩
         map_add' := fun f g ↦ BallDirichletSpace.ext (lp.ext (funext fun k ↦ by
-          simp only [toLp_add, lp.coeFn_add, Pi.add_apply, ιFun]; ring))
+          simp only [toLp_add, add_apply, lp.coe_mk, ιFun]; ring))
         map_smul' := fun c f ↦ BallDirichletSpace.ext (lp.ext (funext fun k ↦ by
-          simp only [toLp_smul, lp.coeFn_smul, Pi.smul_apply, ιFun, RingHom.id_apply, smul_eq_mul]
+          simp only [toLp_smul, smul_apply, lp.coe_mk, ιFun, RingHom.id_apply, smul_eq_mul]
           ring)) } 1 (fun f ↦ by
         let ιf : BallDirichletSpace n α₁ := ⟨⟨ιFun f, hι_mem f⟩⟩
         have htsum := (summable_norm_sq_of_memℓp (hι_mem f)).tsum_le_of_sum_le (hι_sum f)
@@ -514,7 +520,7 @@ theorem IsCyclic.of_le_alpha {n : ℕ} (hn : 1 ≤ n) {α₁ α₂ : ℝ} (hα :
   have hι_poly : ∀ r : MvPolynomial (Fin n) ℂ,
       ι (ofMvPolynomial n α₂ r) = ofMvPolynomial n α₁ r := by
     intro r; apply BallDirichletSpace.ext; ext k
-    simp only [ι, LinearMap.mkContinuous_apply, LinearMap.coe_mk, AddHom.coe_mk, ιFun,
+    simp only [ι, LinearMap.mkContinuous_apply, LinearMap.coe_mk, AddHom.coe_mk, lp.coe_mk, ιFun,
       toLp_ofMvPolynomial, polySeq]
     linear_combination r.coeff (Finsupp.equivFunOnFinite.symm k) *
       sqrt_div_mul_sqrt_complex (ballDirichletWeight_pos hn α₁ k).le
@@ -653,7 +659,7 @@ private lemma summable_choose_rpow_mul_pow {n : ℕ} (hn : 1 ≤ n) (α : ℝ)
 
 private def piAntidiagSigmaEquiv (n : ℕ) :
     (Σ m : ℕ, {k : Fin n → ℕ // k ∈ Finset.piAntidiag Finset.univ m}) ≃ (Fin n → ℕ) where
-  toFun p := p.2.1; right_inv _ := rfl
+  toFun p := p.2.val; right_inv _ := rfl
   invFun k := ⟨∑ i, k i, ⟨k, Finset.mem_piAntidiag.mpr ⟨rfl, fun _ _ ↦ Finset.mem_univ _⟩⟩⟩
   left_inv p := by rcases p with ⟨_, ⟨_, hk⟩⟩; obtain ⟨rfl, _⟩ := Finset.mem_piAntidiag.mp hk; rfl
 
@@ -741,7 +747,7 @@ theorem not_isCyclic_of_eval_eq_zero_ball {n : ℕ} (hn : 1 ≤ n) (α : ℝ)
     have hsum : ∑ k ∈ s, inner ℂ (rk.toLp k) ((ofMvPolynomial n α r).toLp k) =
         ∑ k ∈ s, r.coeff (Finsupp.equivFunOnFinite.symm k) * ∏ i, z₀.ofLp i ^ k i :=
       Finset.sum_congr rfl fun k _ ↦ by
-        dsimp only [rk, reproducingKernelSeq, toLp_ofMvPolynomial, polySeq]
+        simp only [rk, lp.coe_mk, reproducingKernelSeq, toLp_ofMvPolynomial, polySeq]
         rw [RCLike.inner_apply, map_div₀, map_prod, Complex.conj_ofReal,
           mul_comm (((Real.sqrt (ballDirichletWeight n α k) : ℝ) : ℂ)), mul_assoc,
           mul_div_cancel₀ _ (ofReal_sqrt_weight_ne_zero hn α k)]
@@ -770,7 +776,8 @@ private lemma sum_range_succ_choose_add (d m : ℕ) :
   | succ m ih => rw [Finset.sum_range_succ, ih, show d + 1 + (m + 1) = d + 1 + m + 1 by omega,
       show d + (m + 1) = d + 1 + m by omega, Nat.choose_succ_succ]
 private def sigmaRangeEquivProd : (Σ m : ℕ, Finset.range (m + 1)) ≃ ℕ × ℕ where
-  toFun p := (p.2.1, p.1 - p.2.1); invFun q := ⟨q.1 + q.2, ⟨q.1, Finset.mem_range.mpr (by omega)⟩⟩
+  toFun p := (p.2.val, p.1 - p.2.val); invFun q :=
+      ⟨q.1 + q.2, ⟨q.1, Finset.mem_range.mpr (by omega)⟩⟩
   left_inv p := by rcases p with ⟨_, ⟨_, h⟩⟩; have := Finset.mem_range.mp h; ext <;> dsimp; omega
   right_inv q := by rcases q with ⟨_, _⟩; ext <;> dsimp; omega
 private lemma tsum_choose_mul_pow_eq {d : ℕ} (hd : 1 ≤ d) {w : ℂ} (hw : ‖w‖ < 1) :
@@ -792,10 +799,10 @@ private lemma tsum_choose_mul_pow_eq {d : ℕ} (hd : 1 ≤ d) {w : ℂ} (hw : �
       rw [tsum_fintype]
       have hfib : ∑ j : Finset.range (m + 1),
           f (sigmaRangeEquivProd ⟨m, j⟩).1 * g (sigmaRangeEquivProd ⟨m, j⟩).2 =
-          ∑ j : Finset.range (m + 1), (Nat.choose (d - 1 + j.1) j.1 : ℂ) * w ^ m :=
+          ∑ j : Finset.range (m + 1), (Nat.choose (d - 1 + j.val) j.val : ℂ) * w ^ m :=
         Finset.sum_congr rfl fun j _ ↦ by
           dsimp [sigmaRangeEquivProd, f, g]; rw [mul_assoc, ← pow_add,
-            Nat.add_sub_of_le (Nat.lt_succ_iff.mp (Finset.mem_range.mp j.2))]
+            Nat.add_sub_of_le (Nat.lt_succ_iff.mp (Finset.mem_range.mp j.property))]
       rw [hfib, Finset.sum_coe_sort (Finset.range (m + 1))
         (fun j ↦ (Nat.choose (d - 1 + j) j : ℂ) * w ^ m), ← Finset.sum_mul]
       congr 1; have hch := sum_range_succ_choose_add (d - 1) m
@@ -921,7 +928,7 @@ private lemma norm_tsum_choose_rpow_mul_pow_le {n : ℕ} (hn : 1 ≤ n) {α : �
     simp_rw [(fun m : ℕ ↦ by
       dsimp only [g]; rw [show Real.exp (-((n + m : ℝ) * t)) =
         Real.exp (-((n : ℝ) * t)) * Real.exp (-t) ^ m by
-        rw [← Real.exp_nat_mul, ← Real.exp_add]; congr 1; ring, mul_pow]; push_cast; ring :
+        rw [← Real.exp_natCast_mul, ← Real.exp_add]; congr 1; ring, mul_pow]; push_cast; ring :
       ∀ m : ℕ, g m t = (((t ^ (α - 1) * Real.exp (-((n : ℝ) * t)) : ℝ) : ℂ)) *
         ((Nat.choose (n - 1 + m) m : ℂ) * (((Real.exp (-t) : ℝ) : ℂ) * z) ^ m)),
       tsum_mul_left, tsum_choose_mul_pow_eq hn hw_lt]; rfl
@@ -1278,7 +1285,7 @@ theorem not_isCyclic_of_exists_measure_finite_energy {n : ℕ} (hn : 1 ≤ n) {�
         exact ⟨(hterm_int a).add ih.1, by rw [ih.2, integral_add (hterm_int a) ih.1]⟩
     have hterm_eq : ∀ k ∈ s, inner ℂ ((kernelVec hr₀ hr₁).toLp k) ((ofMvPolynomial n α q).toLp k) =
         ∫ ζ, term k ζ ∂μ := fun k _ ↦ by
-      simp only [kernelVec, radialKernelSeq, toLp_ofMvPolynomial, polySeq,
+      simp only [kernelVec, lp.coe_mk, radialKernelSeq, toLp_ofMvPolynomial, polySeq,
         RCLike.inner_apply, map_mul, Complex.conj_ofReal]
       rw [integral_conj_radial_monomial r k (hint_mon hr₀ k),
         ← integral_const_mul, ← integral_const_mul]

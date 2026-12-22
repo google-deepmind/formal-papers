@@ -17,6 +17,11 @@ commutative ring `R`.
 - `PreLie.alt2TermEval_apply`: pointwise evaluation formula for `PreLie.alt2TermEval`.
 - `PreLie.mnCircle1_firstSlot_branch_eq`: identification of the inner-argument branch of
   `(P ∘₁ Q) ∘₁ S` with `P ∘₁ (Q ∘₁ S)`.
+
+## References
+
+* Shanshan Liu, Liangyun Chen, *Deformations and abelian extensions of compatible pre-Lie
+  algebras*, arXiv:2302.07178 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -550,17 +555,17 @@ theorem mnCircle1_firstSlot_branch_eq {p' q r : ℕ} (P : PreLieCochain R g g (p
           · ext u
             refine congrArg xs' (Fin.ext ?_)
             simp only [finCongr_apply, Fin.val_cast]
-            exact congrArg (fun a ↦ (α₁ a).1) (Fin.ext (by simp))
+            exact congrArg (fun a ↦ (α₁ a).val) (Fin.ext (by simp))
           · refine congrArg xs' (Fin.ext ?_)
             simp only [finCongr_apply, Fin.val_cast]
-            exact congrArg (fun a ↦ (α₁ a).1) (Fin.ext (by simp))
+            exact congrArg (fun a ↦ (α₁ a).val) (Fin.ext (by simp))
         · ext i
           refine congrArg xs' (Fin.ext ?_)
           simp only [finCongr_apply, Fin.val_cast]
-          exact congrArg (fun a ↦ (α₁ a).1) (Fin.ext (by simp))
+          exact congrArg (fun a ↦ (α₁ a).val) (Fin.ext (by simp))
         · refine congrArg xs' (Fin.ext ?_)
           simp only [finCongr_apply, Fin.val_cast]
-          exact congrArg (fun a ↦ (α₁ a).1) (Fin.ext (by simp))
+          exact congrArg (fun a ↦ (α₁ a).val) (Fin.ext (by simp))
       have hG₂_rhs :
           ((Equiv.Perm.sign α₁ : ℤ) •
             ∑ γ₁ ∈ unshuffle2Finset ((r + 1) + q') 1, ∑ γ₂ ∈ unshuffle2Finset (r + 1) q',
@@ -727,29 +732,29 @@ theorem mnCircle1_firstSlot_branch_eq {p' q r : ℕ} (P : PreLieCochain R g g (p
         · ext u
           refine congrArg xs (Fin.ext ?_)
           simp only [Equiv.permCongr_apply, finCongr_apply, Fin.val_cast]
-          refine congrArg (fun a ↦ (α₁ a).1) (Fin.ext ?_)
+          refine congrArg (fun a ↦ (α₁ a).val) (Fin.ext ?_)
           simp only [Fin.val_castAdd, Fin.val_cast]
-          exact congrArg (fun b ↦ (γ₁ b).1) (Fin.ext (by simp [finCongr_apply]))
+          exact congrArg (fun b ↦ (γ₁ b).val) (Fin.ext (by simp [finCongr_apply]))
         · refine congrArg xs (Fin.ext ?_)
           simp only [Equiv.permCongr_apply, finCongr_apply, Fin.val_cast]
-          refine congrArg (fun a ↦ (α₁ a).1) (Fin.ext ?_)
+          refine congrArg (fun a ↦ (α₁ a).val) (Fin.ext ?_)
           simp only [Fin.val_castAdd, Fin.val_cast]
-          exact congrArg (fun b ↦ (γ₁ b).1) (Fin.ext (by simp [finCongr_apply]))
+          exact congrArg (fun b ↦ (γ₁ b).val) (Fin.ext (by simp [finCongr_apply]))
       · ext i
         refine congrArg xs (Fin.ext ?_)
         simp only [Equiv.permCongr_apply, finCongr_apply, Fin.val_cast]
-        refine congrArg (fun a ↦ (α₁ a).1) (Fin.ext ?_)
+        refine congrArg (fun a ↦ (α₁ a).val) (Fin.ext ?_)
         simp only [Fin.val_castAdd, Fin.val_cast]
-        exact congrArg (fun b ↦ (γ₁ b).1) (Fin.ext (by simp [finCongr_apply]))
+        exact congrArg (fun b ↦ (γ₁ b).val) (Fin.ext (by simp [finCongr_apply]))
       · refine congrArg xs (Fin.ext ?_)
         simp only [Equiv.permCongr_apply, finCongr_apply, Fin.val_cast]
-        refine congrArg (fun a ↦ (α₁ a).1) (Fin.ext ?_)
+        refine congrArg (fun a ↦ (α₁ a).val) (Fin.ext ?_)
         simp only [Fin.val_castAdd, Fin.val_cast]
-        exact congrArg (fun b ↦ (γ₁ b).1) (Fin.ext (by simp [finCongr_apply]))
+        exact congrArg (fun b ↦ (γ₁ b).val) (Fin.ext (by simp [finCongr_apply]))
     · ext k
       refine congrArg xs (Fin.ext ?_)
       simp only [Equiv.permCongr_apply, finCongr_apply, Fin.val_cast]
-      exact congrArg (fun a ↦ (α₁ a).1) (Fin.ext (by simp [finCongr_apply]))
+      exact congrArg (fun a ↦ (α₁ a).val) (Fin.ext (by simp [finCongr_apply]))
 
 end CircleFirstSlot
 

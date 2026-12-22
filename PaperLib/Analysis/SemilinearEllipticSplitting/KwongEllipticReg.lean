@@ -56,28 +56,22 @@ section MoserBootstrap
 private lemma bernoulli_rpow {r s : ℝ} (hr : 1 ≤ r) (hs : 0 ≤ s) :
     1 + r * s ≤ (1 + s) ^ r := by
   let h : ℝ → ℝ := fun t ↦ (1 + t) ^ r - (1 + r * t)
+  have hder : ∀ t ∈ interior (Ici (0 : ℝ)), HasDerivAt h (r * (1 + t) ^ (r - 1) - r) t := by
+    intro t ht
+    have h1t : 0 < 1 + t := by simp only [interior_Ici, mem_Ioi] at ht; linarith
+    have hd1 : HasDerivAt (fun x ↦ (1 + x) ^ r) (r * (1 + t) ^ (r - 1)) t := by
+      simpa only [id_eq, one_mul] using
+        ((hasDerivAt_id t).const_add 1).rpow_const (p := r) (Or.inl h1t.ne')
+    have hd2 : HasDerivAt (fun x ↦ 1 + r * x) r t := by
+      simpa using ((hasDerivAt_id t).const_mul r).const_add 1
+    exact hd1.sub hd2
   have hmono : MonotoneOn h (Ici 0) := by
-    refine monotoneOn_of_deriv_nonneg (convex_Ici 0) ?_ ?_ ?_
+    refine monotoneOn_of_deriv_nonneg (convex_Ici 0) ?_
+      (fun t ht ↦ (hder t ht).differentiableAt.differentiableWithinAt) fun t ht ↦ ?_
     · exact (((continuous_const.add continuous_id).rpow_const fun _ ↦ Or.inr (by linarith)).sub
         (continuous_const.add (continuous_const.mul continuous_id))).continuousOn
-    · intro t ht
-      have h1t : 0 < 1 + t := by simp only [interior_Ici, mem_Ioi] at ht; linarith
-      have hd1 : HasDerivAt (fun x ↦ (1 + x) ^ r) (r * (1 + t) ^ (r - 1)) t := by
-        simpa only [id_eq, one_mul] using
-          ((hasDerivAt_id t).const_add 1).rpow_const (p := r) (Or.inl h1t.ne')
-      have hd2 : HasDerivAt (fun x ↦ 1 + r * x) r t := by
-        simpa using ((hasDerivAt_id t).const_mul r).const_add 1
-      exact (hd1.sub hd2).differentiableAt.differentiableWithinAt
-    · intro t ht
-      have ht0 : 0 < t := by simpa only [interior_Ici, mem_Ioi] using ht
-      have h1t : 0 < 1 + t := by linarith
-      have hd1 : HasDerivAt (fun x ↦ (1 + x) ^ r) (r * (1 + t) ^ (r - 1)) t := by
-        simpa only [id_eq, one_mul] using
-          ((hasDerivAt_id t).const_add 1).rpow_const (p := r) (Or.inl h1t.ne')
-      have hd2 : HasDerivAt (fun x ↦ 1 + r * x) r t := by
-        simpa using ((hasDerivAt_id t).const_mul r).const_add 1
-      have hdh : HasDerivAt h (r * (1 + t) ^ (r - 1) - r) t := hd1.sub hd2
-      rw [hdh.deriv]
+    · have ht0 : 0 < t := by simpa only [interior_Ici, mem_Ioi] using ht
+      rw [(hder t ht).deriv]
       have hpow : 1 ≤ (1 + t) ^ (r - 1) := Real.one_le_rpow (by linarith) (by linarith)
       nlinarith
   have h0 : h 0 ≤ h s := hmono (mem_Ici.mpr le_rfl) hs hs
@@ -563,7 +557,8 @@ private lemma kwong_memLp_all_ge_two {N : ℕ} {p : ℝ} (hp : IsEnergySubcritic
   have hint_to_memLp : Integrable (fun x : ℝ^[N] ↦ |W1p.value (u : H¹(⊤Ω[N])) x| ^ S) volume →
       MemLp (W1p.value (u : H¹(⊤Ω[N]))) (ENNReal.ofReal S) volume := fun hint ↦ by
     have hne0 : ENNReal.ofReal S ≠ 0 := by positivity
-    rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal hne0 ENNReal.ofReal_ne_top hmeas_u,
+    rw [memLp_iff_eLpNorm_of_ne_zero hne0,
+      eLpNorm_eq_lintegral_rpow_eNorm_toReal hne0 ENNReal.ofReal_ne_top hmeas_u,
       ENNReal.toReal_ofReal hSpos.le]
     have hlt : (∫⁻ x : ℝ^[N], ‖W1p.value (u : H¹(⊤Ω[N])) x‖ₑ ^ S) < ∞ := by
       have h1 := hint.2
@@ -930,14 +925,12 @@ private lemma schauder_pos_exp_of_holder {n : ℕ} {p : ℝ} (hp2 : 2 < p)
           simp only [map_zero, add_zero, one_mul]
           linarith [hg_pde x, Real.rpow_nonneg (hg_nn x) (p - 1)])
         ha0.symm.le (fun x _ ↦ ha0 ▸ hg_nn x)
-      have hval0 : W1p.value uH = 0 := by
-        apply Lp.ext
-        have hz := Lp.coeFn_zero ℝ 2 (volume.restrict (⊤Ω[n + 1] : Set ℝ^[n + 1]))
-        filter_upwards [W1p.ae_eq_preciseRepresentative uH, hz] with x hgx hzx
-        rw [hgx, hzx, Pi.zero_apply]
-        change TauCeti.MeasureTheory.preciseRepresentative volume (W1p.value uH) x = 0
-        rw [← hg_def, hconst (mem_univ x), Function.const_apply, ← ha0]
-      exact hu_ne (W1p0.ext_value (hval0.trans W1p.value_zero.symm))
+      refine hu_ne (Subtype.ext (W1p.ext_value_ae (u := uH) (v := 0) ?_))
+      filter_upwards [W1p.ae_eq_preciseRepresentative uH,
+        W1p.value_zero_ae (mu := volume) (Omega := ⊤Ω[n + 1]) (p := 2)] with x hgx hzx
+      rw [hgx, hzx, Pi.zero_apply]
+      change TauCeti.MeasureTheory.preciseRepresentative volume (W1p.value uH) x = 0
+      rw [← hg_def, hconst (mem_univ x), Function.const_apply, ← ha0]
     · exact hpos
   have hexp : ∃ C : ℝ, 0 < C ∧ ∀ x : ℝ^[n + 1], g x ≤ C * Real.exp (-(1 / 2) * ‖x‖) := by
     have hpow0 : Tendsto (fun x : ℝ^[n + 1] ↦ (g x) ^ (p - 2)) (cocompact ℝ^[n + 1]) (𝓝 0) := by
@@ -993,14 +986,20 @@ private lemma degiorgi_holder_and_decay {n : ℕ} {u : H₀¹(⊤Ω[n + 1])} {fu
   have hug : (W1p.value uH : ℝ^[n + 1] → ℝ) =ᵐ[volume] g :=
     (W1p.ae_eq_preciseRepresentative uH).filter_mono
       (ae_mono (by rw [Opens.coe_top, Measure.restrict_univ]))
-  have hdg_ex := exists_holderOnWith_preciseRepresentative_of_memLp (ι := Fin (n + 1))
-    (mu := (volume : Measure ℝ^[n + 1])) (lam := 1) (Lam := 1) hr1 hrn
-  let α : ℝ≥0 := hdg_ex.choose
-  let Cdg : ℝ := hdg_ex.choose_spec.choose
-  have hαpos : 0 < α := hdg_ex.choose_spec.choose_spec.1
-  have hα1 : α ≤ 1 := hdg_ex.choose_spec.choose_spec.2.1
-  have hHolderUniv := hdg_ex.choose_spec.choose_spec.2.2.2 (Omega := ⊤Ω[n + 1]) (K := Set.univ)
-    (R := 1) (uniformlyEllipticOn_const_one_one _) aestronglyMeasurable_const hfu_r0 hweak_fu
+  obtain ⟨α₀, hα₀_pos, hα₀_le1, hdg_all⟩ := exists_holderOnWith_preciseRepresentative_of_memLp
+    (ι := Fin (n + 1)) (mu := (volume : Measure ℝ^[n + 1])) (lam := 1) (Lam := 1)
+  have hgain : 0 < 2 - (Fintype.card (Fin (n + 1)) : ℝ) / (r0 : ℝ) :=
+    sub_pos.mpr ((div_lt_iff₀ (NNReal.coe_pos.mpr (zero_lt_one.trans hr1))).mpr hrn)
+  set αr : ℝ := min (α₀ / 2) (2 - (Fintype.card (Fin (n + 1)) : ℝ) / (r0 : ℝ))
+  have hαr : 0 < αr := lt_min (half_pos hα₀_pos) hgain
+  let α : ℝ≥0 := αr.toNNReal
+  have hαpos : 0 < α := Real.toNNReal_pos.mpr hαr
+  have hα_coe : (α : ℝ) = αr := Real.coe_toNNReal _ hαr.le
+  have hα_lt : (α : ℝ) < α₀ := hα_coe ▸ (min_le_left _ _).trans_lt (half_lt_self hα₀_pos)
+  have hα1 : α ≤ 1 := by exact_mod_cast hα_lt.le.trans hα₀_le1
+  obtain ⟨Cdg, -, hHolder⟩ := hdg_all hr1 hrn hαpos hα_lt (hα_coe ▸ min_le_right _ _)
+  have hHolderUniv := hHolder (Omega := ⊤Ω[n + 1]) (K := Set.univ) (R := 1)
+    (uniformlyEllipticOn_const_one_one _) aestronglyMeasurable_const hfu_r0 hweak_fu
     zero_lt_one (by simp)
   let Cα : ℝ≥0 := (Cdg * (1 : ℝ) ^ (-(α : ℝ)) *
     ((1 : ℝ) ^ (-(Fintype.card (Fin (n + 1)) : ℝ) / 2) *
@@ -1062,8 +1061,8 @@ private lemma memLp_and_weak_fu {n : ℕ} {p : ℝ} (hp : IsEnergySubcritical (n
         hmeas_uH.aemeasurable).aestronglyMeasurable
     have hpow_mem : MemLp (fun x ↦ |W1p.value uH x| ^ (p - 2) * W1p.value uH x)
         (ENNReal.ofReal r) volume := by
-      rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal (by positivity)
-        ENNReal.ofReal_ne_top hpow_meas, ENNReal.toReal_ofReal (by linarith)]
+      rw [memLp_iff_eLpNorm_of_ne_zero (by positivity), eLpNorm_eq_lintegral_rpow_eNorm_toReal
+        (by positivity) ENNReal.ofReal_ne_top hpow_meas, ENNReal.toReal_ofReal (by linarith)]
       have hlt : (∫⁻ x : ℝ^[n + 1], ‖|W1p.value uH x| ^ (p - 2) * W1p.value uH x‖ₑ ^ r) < ∞ := by
         have h1 := hu_rp.1.2; rw [hasFiniteIntegral_iff_eNorm] at h1
         have hcongr : (∫⁻ x : ℝ^[n + 1], ‖|W1p.value uH x| ^ (r * (p - 1))‖ₑ) =

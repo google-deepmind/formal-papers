@@ -70,6 +70,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   Publishing, Vol. 301, 2007, ISBN 978-0-8218-4342-0), Chapter 5, Section 5.5.
 * B. Huppert, *Endliche Gruppen I*, Grundlehren der mathematischen Wissenschaften **134**,
   Springer, Berlin, 1967, doi:10.1007/978-3-642-64981-3, Kapitel III, §13.
+* Mihai-Silviu Lazorec, *A set theoretic version of equations on groups*, arXiv:2603.27026
+  (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -104,15 +106,16 @@ private lemma natCard_preimage_eq_mul_ker {A B : Type*} [Group A] [Group B]
   let q : B → A := fun b ↦ Classical.choose (hf b)
   have hq : ∀ b : B, f (q b) = b := fun b ↦ Classical.choose_spec (hf b)
   let e : {a : A // f a ∈ S} ≃ S × f.ker :=
-    { toFun := fun a ↦ (⟨f a.1, a.2⟩, ⟨(q (f a.1))⁻¹ * a.1, by simp [MonoidHom.mem_ker, hq]⟩)
-      invFun := fun bk ↦ ⟨q bk.1.1 * bk.2.1, by
-        have hmem : f (bk.2 : A) = 1 := bk.2.2
+    { toFun := fun a ↦ (⟨f a.val, a.property⟩,
+        ⟨(q (f a.val))⁻¹ * a.val, by simp [MonoidHom.mem_ker, hq]⟩)
+      invFun := fun bk ↦ ⟨q bk.1.val * bk.2.val, by
+        have hmem : f (bk.2 : A) = 1 := bk.2.property
         rw [map_mul, hq, hmem, mul_one]
-        exact bk.1.2⟩
-      left_inv := fun a ↦ Subtype.ext (mul_inv_cancel_left (q (f a.1)) a.1)
+        exact bk.1.property⟩
+      left_inv := fun a ↦ Subtype.ext (mul_inv_cancel_left (q (f a.val)) a.val)
       right_inv := fun bk ↦ by
-        have hmem : f (bk.2 : A) = 1 := bk.2.2
-        have hfq : f (q bk.1.1 * bk.2.1) = bk.1.1 := by rw [map_mul, hq, hmem, mul_one]
+        have hmem : f (bk.2 : A) = 1 := bk.2.property
+        have hfq : f (q bk.1.val * bk.2.val) = bk.1.val := by rw [map_mul, hq, hmem, mul_one]
         refine Prod.ext (Subtype.ext hfq) (Subtype.ext ?_)
         simp [hfq, inv_mul_cancel_left] }
   rw [Nat.card_congr e, Nat.card_prod]
@@ -178,7 +181,7 @@ private lemma natCard_powSolSet_two_centralProduct_mul_two
     · right; exact (θ.apply_symm_apply w).symm.trans (congrArg θ h)
   have hz₂_inv : (z₂ : G₂)⁻¹ = (z₂ : G₂) := by
     have hsq : (z₂ : G₂) ^ 2 = 1 :=
-      hP₂.pow_prime_eq_one_of_mem_center hΦ₂ hZ₂_comm z₂.2
+      hP₂.pow_prime_eq_one_of_mem_center hΦ₂ hZ₂_comm z₂.property
     exact inv_eq_of_mul_eq_one_right (by simpa [sq] using hsq)
   have hmem_iff : ∀ p : G₁ × G₂,
       π p ∈ Monoid.powSolSet 2 P ↔
@@ -221,18 +224,20 @@ private lemma natCard_powSolSet_two_centralProduct_mul_two
       ({a : G₁ // a ^ 2 = 1} × {b : G₂ // b ^ 2 = 1}) ⊕
         ({a : G₁ // a ^ 2 ≠ 1} × {b : G₂ // b ^ 2 ≠ 1}) :=
     { toFun := fun p ↦
-        if ha : p.1.1 ^ 2 = 1 then
-          Sum.inl (⟨p.1.1, ha⟩, ⟨p.1.2, ((hmem_iff p.1).mp p.2).resolve_right
+        if ha : p.val.1 ^ 2 = 1 then
+          Sum.inl (⟨p.val.1, ha⟩, ⟨p.val.2, ((hmem_iff p.val).mp p.property).resolve_right
             (fun h ↦ h.1 ha) |>.2⟩)
         else
-          Sum.inr (⟨p.1.1, ha⟩, ⟨p.1.2, ((hmem_iff p.1).mp p.2).resolve_left
+          Sum.inr (⟨p.val.1, ha⟩, ⟨p.val.2, ((hmem_iff p.val).mp p.property).resolve_left
             (fun h ↦ ha h.1) |>.2⟩)
       invFun := Sum.elim
-        (fun ab ↦ ⟨(ab.1.1, ab.2.1), (hmem_iff (ab.1.1, ab.2.1)).mpr (Or.inl ⟨ab.1.2, ab.2.2⟩)⟩)
-        (fun ab ↦ ⟨(ab.1.1, ab.2.1), (hmem_iff (ab.1.1, ab.2.1)).mpr (Or.inr ⟨ab.1.2, ab.2.2⟩)⟩)
+        (fun ab ↦ ⟨(ab.1.val, ab.2.val),
+          (hmem_iff (ab.1.val, ab.2.val)).mpr (Or.inl ⟨ab.1.property, ab.2.property⟩)⟩)
+        (fun ab ↦ ⟨(ab.1.val, ab.2.val),
+          (hmem_iff (ab.1.val, ab.2.val)).mpr (Or.inr ⟨ab.1.property, ab.2.property⟩)⟩)
       left_inv := fun ⟨⟨a, b⟩, _⟩ ↦ by dsimp only; split_ifs <;> rfl
       right_inv := by
-        rintro (⟨a, b⟩ | ⟨a, b⟩) <;> simp [a.2] }
+        rintro (⟨a, b⟩ | ⟨a, b⟩) <;> simp [a.property] }
   rw [← hpre, Nat.card_congr e, Nat.card_sum, Nat.card_prod, Nat.card_prod,
     natCard_pow_ne_one (G := G₁) 2, natCard_pow_ne_one (G := G₂) 2]
   rfl
@@ -240,10 +245,10 @@ private lemma natCard_powSolSet_two_centralProduct_mul_two
 private lemma natCard_center_extraspecialPlus_two (n : ℕ) :
     Nat.card ↥(Subgroup.center (ExtraspecialPlus 2 n)) = 2 := by
   have h : ↥(Subgroup.center (ExtraspecialPlus 2 n)) ≃ ZMod 2 :=
-    { toFun := fun z ↦ z.1.z
+    { toFun := fun z ↦ z.val.z
       invFun := fun c ↦ ⟨⟨0, c⟩, (ExtraspecialPlus.mem_center_iff _).mpr rfl⟩
       left_inv := fun z ↦ Subtype.ext
-        (ExtraspecialPlus.ext ((ExtraspecialPlus.mem_center_iff z.1).mp z.2).symm rfl)
+        (ExtraspecialPlus.ext ((ExtraspecialPlus.mem_center_iff z.val).mp z.property).symm rfl)
       right_inv := fun _ ↦ rfl }
   rw [Nat.card_congr h, Nat.card_zmod]
 

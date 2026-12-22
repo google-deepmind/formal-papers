@@ -244,8 +244,8 @@ private lemma mem_closure_image_Ioo_endpoints {a b : ℂ} (γ : _root_.Path a b)
     have hδ_lt : δ < ε := lt_of_le_of_lt (min_le_left _ _) (half_lt_self hε)
     have hδ_le : δ ≤ 1 / 2 := min_le_right _ _
     by_cases ht : (t : ℝ) ≤ 1 / 2
-    · let s : I := ⟨(t : ℝ) + δ / 2, by constructor <;> linarith [t.2.1, t.2.2]⟩
-      refine ⟨s, ⟨Subtype.mk_lt_mk.mpr (show (0 : ℝ) < (t : ℝ) + δ / 2 by linarith [t.2.1]),
+    · let s : I := ⟨(t : ℝ) + δ / 2, by constructor <;> linarith [t.property.1, t.property.2]⟩
+      refine ⟨s, ⟨Subtype.mk_lt_mk.mpr (show (0 : ℝ) < (t : ℝ) + δ / 2 by linarith [t.property.1]),
         Subtype.mk_lt_mk.mpr (show (t : ℝ) + δ / 2 < 1 by linarith)⟩, ?_⟩
       change dist (t : ℝ) ((t : ℝ) + δ / 2) < ε
       rw [Real.dist_eq]
@@ -253,9 +253,9 @@ private lemma mem_closure_image_Ioo_endpoints {a b : ℂ} (γ : _root_.Path a b)
       rw [hsub, abs_neg, abs_of_pos (half_pos hδ_pos)]
       linarith
     · push Not at ht
-      let s : I := ⟨(t : ℝ) - δ / 2, by constructor <;> linarith [t.2.1, t.2.2]⟩
+      let s : I := ⟨(t : ℝ) - δ / 2, by constructor <;> linarith [t.property.1, t.property.2]⟩
       refine ⟨s, ⟨Subtype.mk_lt_mk.mpr (show (0 : ℝ) < (t : ℝ) - δ / 2 by linarith),
-        Subtype.mk_lt_mk.mpr (show (t : ℝ) - δ / 2 < 1 by linarith [t.2.2])⟩, ?_⟩
+        Subtype.mk_lt_mk.mpr (show (t : ℝ) - δ / 2 < 1 by linarith [t.property.2])⟩, ?_⟩
       change dist (t : ℝ) ((t : ℝ) - δ / 2) < ε
       rw [Real.dist_eq]
       have hsub : (t : ℝ) - ((t : ℝ) - δ / 2) = δ / 2 := by ring
@@ -389,7 +389,7 @@ theorem exists_isOuterCycleDrawing [Finite V] {G : SimpleGraph V} {ν : V → �
   have hout_pt : ∃ z ∈ γ huv '' Ioo (0 : I) 1, z ∈ jordanOutside (cycleCurve ν γ C) := by
     rw [not_subset] at hnotSub
     obtain ⟨z, ⟨t, rfl⟩, hz_out⟩ := hnotSub
-    rcases eq_endpoints_or_mem_Ioo_of_mem_Icc (a := (0 : I)) (b := 1) t.2 with rfl | rfl | ht
+    rcases eq_endpoints_or_mem_Ioo_of_mem_Icc (a := (0 : I)) (b := 1) t.property with rfl | rfl | ht
     · rw [(γ huv).source] at hz_out; exact (hz_out (hallV u)).elim
     · rw [(γ huv).target] at hz_out; exact (hz_out (hallV v)).elim
     · exact ⟨γ huv t, ⟨t, ht, rfl⟩, mem_jordanOutside_iff.mpr hz_out⟩
@@ -546,7 +546,8 @@ theorem IsPlanarDrawing.mem_jordanOutside_of_walk_avoiding {G : SimpleGraph V} {
       have he_not : s(u, v) ∉ cycleEdgeSet C' := fun hmem ↦
         hu_not (mem_of_mem_cycleEdgeSet hmem).1
       obtain ⟨t, rfl⟩ := hzuv
-      rcases eq_endpoints_or_mem_Ioo_of_mem_Icc (a := (0 : I)) (b := 1) t.2 with rfl | rfl | ht
+      rcases eq_endpoints_or_mem_Ioo_of_mem_Icc (a := (0 : I)) (b :=
+          1) t.property with rfl | rfl | ht
       · rw [(γ huv).source] at hzC'
         exact hu_not ((IsPlanarDrawing.mem_cycleCurve_vertex_iff hD hC').mp hzC')
       · rw [(γ huv).target] at hzC'

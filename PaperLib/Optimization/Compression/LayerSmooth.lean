@@ -75,6 +75,12 @@ and one-step block-coordinate gradient descent inequalities:
   `Optimization.IsLayerSmooth.descent_step_young_le`.
 - **Witnesses**: `Optimization.exists_nontrivial_isLayerSmooth_witness`,
   `Optimization.not_isLayerSmooth_half_norm_sq_of_lt`.
+
+## References
+
+* Jihao Xin, Ivan Ilin, Shunkang Zhang, Marco Canini, Peter Richtárik, *Kimad: Adaptive Gradient
+  Compression with Bandwidth Awareness*, arXiv:2312.08053 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

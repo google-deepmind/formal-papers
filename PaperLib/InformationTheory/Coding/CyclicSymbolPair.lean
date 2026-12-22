@@ -20,6 +20,11 @@ Hamming distance `d_H(C) > 2`, together with concrete finite-field witnesses ove
 * `InformationTheory.repeatedRootCyclicCode_witness_len_six_zmod_three`,
   `InformationTheory.repeatedRootCyclicCode_witness_len_ten_zmod_five`: concrete witnesses verifying
   both parameters and the exact symbol-pair minimum distance `d_p = d_H + 3 = 6`.
+
+## References
+
+* Junru Ma, Jinquan Luo, *MDS Symbol-Pair Codes from Repeated-Root Cyclic Codes*,
+  arXiv:2012.05050 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -58,7 +63,7 @@ private lemma hammingNorm_sub_eq_hammingDist {R ι : Type*} [Ring R] [DecidableE
 
 private lemma two_mul_hammingNorm_le_bSymbolWeight_two_of_mod_eq {F : Type*} [Field F]
     [DecidableEq F] {l N j₀ : ℕ} (hl : 1 < l) (hN : 0 < N) {c : Fin (l * N) → F}
-    (hmod : ∀ i : Fin (l * N), c i ≠ 0 → i.1 % l = j₀) :
+    (hmod : ∀ i : Fin (l * N), c i ≠ 0 → i.val % l = j₀) :
     2 * hammingNorm c ≤ TauCeti.bSymbolWeight 2 c := by
   have hl_pos : 0 < l := zero_lt_one.trans hl
   have : NeZero (l * N) := ⟨Nat.ne_of_gt (Nat.mul_pos hl_pos hN)⟩
@@ -73,27 +78,27 @@ private lemma two_mul_hammingNorm_le_bSymbolWeight_two_of_mod_eq {F : Type*} [Fi
     intro k hkS hkS'
     rcases Finset.mem_image.mp hkS' with ⟨i, hiS, hki⟩
     have hik : σ k = i := by rw [← hki, σ.apply_symm_apply]
-    have hk_mod : k.1 % l = j₀ := hmod k (Finset.mem_filter.mp hkS).2
-    have hi_mod : (σ k).1 % l = j₀ := hik.symm ▸ hmod i (Finset.mem_filter.mp hiS).2
-    have hσk_mod : (σ k).1 % l = (k.1 + 1) % l := by
+    have hk_mod : k.val % l = j₀ := hmod k (Finset.mem_filter.mp hkS).2
+    have hi_mod : (σ k).val % l = j₀ := hik.symm ▸ hmod i (Finset.mem_filter.mp hiS).2
+    have hσk_mod : (σ k).val % l = (k.val + 1) % l := by
       rw [TauCeti.cyclicShiftPerm_apply_val]
-      exact if hlt : k.1 + 1 < l * N then by rw [Nat.mod_eq_of_lt hlt]
+      exact if hlt : k.val + 1 < l * N then by rw [Nat.mod_eq_of_lt hlt]
       else by
-        have heq : k.1 + 1 = l * N := by have := k.2; omega
+        have heq : k.val + 1 = l * N := by have := k.isLt; omega
         rw [heq, Nat.mod_self, Nat.mul_mod_right l N, Nat.zero_mod]
-    have hmod_eq : (k.1 + 1) % l = k.1 % l := by rw [← hσk_mod, hi_mod, hk_mod]
-    have hdiv := (Nat.div_add_mod k.1 l).symm
-    have hlt_mod : k.1 % l < l := Nat.mod_lt k.1 hl_pos
-    exact if hwrap : k.1 % l + 1 < l then by
-      have : k.1 + 1 = (k.1 % l + 1) + (k.1 / l) * l := by
-        rw [show (k.1 % l + 1) + (k.1 / l) * l = l * (k.1 / l) + k.1 % l + 1 by ring]; omega
-      have h1 : (k.1 + 1) % l = k.1 % l + 1 := by
+    have hmod_eq : (k.val + 1) % l = k.val % l := by rw [← hσk_mod, hi_mod, hk_mod]
+    have hdiv := (Nat.div_add_mod k.val l).symm
+    have hlt_mod : k.val % l < l := Nat.mod_lt k.val hl_pos
+    exact if hwrap : k.val % l + 1 < l then by
+      have : k.val + 1 = (k.val % l + 1) + (k.val / l) * l := by
+        rw [show (k.val % l + 1) + (k.val / l) * l = l * (k.val / l) + k.val % l + 1 by ring]; omega
+      have h1 : (k.val + 1) % l = k.val % l + 1 := by
         rw [this, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt hwrap]
       omega
     else by
-      have : k.1 + 1 = (k.1 / l + 1) * l := by
-        rw [show (k.1 / l + 1) * l = l * (k.1 / l) + l by ring]; omega
-      have h1 : (k.1 + 1) % l = 0 := by rw [this, Nat.mul_mod_left]
+      have : k.val + 1 = (k.val / l + 1) * l := by
+        rw [show (k.val / l + 1) * l = l * (k.val / l) + l by ring]; omega
+      have h1 : (k.val + 1) % l = 0 := by rw [this, Nat.mul_mod_left]
       omega
   have hsub : S ∪ S' ⊆ Finset.univ.filter fun i ↦ TauCeti.bSymbolRead 2 (l * N) c i ≠ 0 := by
     intro k hk
@@ -125,8 +130,8 @@ private lemma bSymbolWeight_comp_cyclicShiftPerm_pow (b n : ℕ) {α : Type*} [Z
     ext i j
     simp only [TauCeti.bSymbolRead_apply, Function.comp_apply]
     congr 1
-    change (((TauCeti.cyclicShiftPerm n) ^ m) * ((TauCeti.cyclicShiftPerm n) ^ j.1)) i =
-      (((TauCeti.cyclicShiftPerm n) ^ j.1) * ((TauCeti.cyclicShiftPerm n) ^ m)) i
+    change (((TauCeti.cyclicShiftPerm n) ^ m) * ((TauCeti.cyclicShiftPerm n) ^ j.val)) i =
+      (((TauCeti.cyclicShiftPerm n) ^ j.val) * ((TauCeti.cyclicShiftPerm n) ^ m)) i
     rw [← pow_add, ← pow_add, add_comm]
   rw [TauCeti.bSymbolWeight_def, TauCeti.bSymbolWeight_def, hread, Equiv.hammingNorm_comp]
 
@@ -156,7 +161,7 @@ private lemma comp_cyclicShiftPerm_pow_mem {F : Type*} [Field F] {n : ℕ} (hn :
 private lemma cyclicShiftPerm_pow_apply_val {n : ℕ} [NeZero n] (k : ℕ) (i : Fin n) :
     (((TauCeti.cyclicShiftPerm n) ^ k) i : ℕ) = ((i : ℕ) + k) % n := by
   induction k with
-  | zero => simp [Nat.mod_eq_of_lt i.2]
+  | zero => simp [Nat.mod_eq_of_lt i.isLt]
   | succ k ih =>
     rw [pow_succ', Equiv.Perm.mul_apply, TauCeti.cyclicShiftPerm_apply_val, ih, Nat.mod_add_mod,
       Nat.add_assoc]
@@ -184,54 +189,54 @@ private lemma hammingNorm_add_two_le_bSymbolWeight_two_of_mem_cyclicCodeOfGenPol
   obtain ⟨i₀, -, hi₀⟩ := Finset.exists_mem_notMem_of_card_lt_card hlt_univ
   have hi₀_zero : c i₀ = 0 := by
     simpa only [Finset.mem_filter, Finset.mem_univ, true_and, not_not] using hi₀
-  let y : Fin n → F := c ∘ ⇑((TauCeti.cyclicShiftPerm n) ^ i₀.1)
-  have hy_mem : y ∈ C := comp_cyclicShiftPerm_pow_mem hn hC_cyc hc_mem i₀.1
+  let y : Fin n → F := c ∘ ⇑((TauCeti.cyclicShiftPerm n) ^ i₀.val)
+  have hy_mem : y ∈ C := comp_cyclicShiftPerm_pow_mem hn hC_cyc hc_mem i₀.val
   have hy_wt : hammingNorm y = hammingNorm c :=
-    Equiv.hammingNorm_comp ((TauCeti.cyclicShiftPerm n) ^ i₀.1) c
+    Equiv.hammingNorm_comp ((TauCeti.cyclicShiftPerm n) ^ i₀.val) c
   have hy_bwt : TauCeti.bSymbolWeight 2 y = TauCeti.bSymbolWeight 2 c :=
-    bSymbolWeight_comp_cyclicShiftPerm_pow 2 n c i₀.1
+    bSymbolWeight_comp_cyclicShiftPerm_pow 2 n c i₀.val
   have hy0 : y ⟨0, hn⟩ = 0 := by
-    change c (((TauCeti.cyclicShiftPerm n) ^ i₀.1) ⟨0, hn⟩) = 0
-    have hidx : ((TauCeti.cyclicShiftPerm n) ^ i₀.1) ⟨0, hn⟩ = i₀ :=
-      Fin.ext (by rw [cyclicShiftPerm_pow_apply_val, zero_add, Nat.mod_eq_of_lt i₀.2])
+    change c (((TauCeti.cyclicShiftPerm n) ^ i₀.val) ⟨0, hn⟩) = 0
+    have hidx : ((TauCeti.cyclicShiftPerm n) ^ i₀.val) ⟨0, hn⟩ = i₀ :=
+      Fin.ext (by rw [cyclicShiftPerm_pow_apply_val, zero_add, Nat.mod_eq_of_lt i₀.isLt])
     rw [hidx, hi₀_zero]
   let Sy : Finset (Fin n) := Finset.univ.filter fun k ↦ y k ≠ 0
   have hSy_ne : Sy.Nonempty := Finset.card_pos.mp (by change 0 < hammingNorm y; omega)
   let k₀ : Fin n := Sy.min' hSy_ne
   have hk₀_mem : k₀ ∈ Sy := Finset.min'_mem Sy hSy_ne
   have hk₀_ne : y k₀ ≠ 0 := (Finset.mem_filter.mp hk₀_mem).2
-  have hk₀_pos : 1 ≤ k₀.1 := by
+  have hk₀_pos : 1 ≤ k₀.val := by
     by_contra hlt
     have hk0 : k₀ = ⟨0, hn⟩ := Fin.ext (by dsimp; omega)
     exact hk₀_ne (hk0 ▸ hy0)
-  let c₂ : Fin n → F := y ∘ ⇑((TauCeti.cyclicShiftPerm n) ^ k₀.1)
-  have hc₂_mem : c₂ ∈ C := comp_cyclicShiftPerm_pow_mem hn hC_cyc hy_mem k₀.1
+  let c₂ : Fin n → F := y ∘ ⇑((TauCeti.cyclicShiftPerm n) ^ k₀.val)
+  have hc₂_mem : c₂ ∈ C := comp_cyclicShiftPerm_pow_mem hn hC_cyc hy_mem k₀.val
   have hc₂_wt : hammingNorm c₂ = hammingNorm c :=
-    (Equiv.hammingNorm_comp ((TauCeti.cyclicShiftPerm n) ^ k₀.1) y).trans hy_wt
+    (Equiv.hammingNorm_comp ((TauCeti.cyclicShiftPerm n) ^ k₀.val) y).trans hy_wt
   have hc₂_bwt : TauCeti.bSymbolWeight 2 c₂ = TauCeti.bSymbolWeight 2 c :=
-    (bSymbolWeight_comp_cyclicShiftPerm_pow 2 n y k₀.1).trans hy_bwt
+    (bSymbolWeight_comp_cyclicShiftPerm_pow 2 n y k₀.val).trans hy_bwt
   have hc₂_zero : c₂ ⟨0, hn⟩ ≠ 0 := by
-    change y (((TauCeti.cyclicShiftPerm n) ^ k₀.1) ⟨0, hn⟩) ≠ 0
-    have hidx : ((TauCeti.cyclicShiftPerm n) ^ k₀.1) ⟨0, hn⟩ = k₀ :=
-      Fin.ext (by rw [cyclicShiftPerm_pow_apply_val, zero_add, Nat.mod_eq_of_lt k₀.2])
+    change y (((TauCeti.cyclicShiftPerm n) ^ k₀.val) ⟨0, hn⟩) ≠ 0
+    have hidx : ((TauCeti.cyclicShiftPerm n) ^ k₀.val) ⟨0, hn⟩ = k₀ :=
+      Fin.ext (by rw [cyclicShiftPerm_pow_apply_val, zero_add, Nat.mod_eq_of_lt k₀.isLt])
     rw [hidx]; exact hk₀_ne
   let lastIdx : Fin n := ⟨n - 1, Nat.sub_lt hn Nat.one_pos⟩
   have hc₂_last : c₂ lastIdx = 0 := by
     dsimp [c₂, lastIdx]
-    have hidx : ((TauCeti.cyclicShiftPerm n) ^ k₀.1) ⟨n - 1, Nat.sub_lt hn Nat.one_pos⟩ =
-        ⟨k₀.1 - 1, by have := k₀.2; omega⟩ := Fin.ext (by
+    have hidx : ((TauCeti.cyclicShiftPerm n) ^ k₀.val) ⟨n - 1, Nat.sub_lt hn Nat.one_pos⟩ =
+        ⟨k₀.val - 1, by have := k₀.isLt; omega⟩ := Fin.ext (by
       rw [cyclicShiftPerm_pow_apply_val]
       dsimp only
-      have : n - 1 + k₀.1 = (k₀.1 - 1) + n := by omega
-      rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt (by have := k₀.2; omega)])
+      have : n - 1 + k₀.val = (k₀.val - 1) + n := by omega
+      rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt (by have := k₀.isLt; omega)])
     rw [hidx]
     by_contra hne
-    have hmem : (⟨k₀.1 - 1, by have := k₀.2; omega⟩ : Fin n) ∈ Sy :=
+    have hmem : (⟨k₀.val - 1, by have := k₀.isLt; omega⟩ : Fin n) ∈ Sy :=
       Finset.mem_filter.mpr ⟨Finset.mem_univ _, hne⟩
-    have hle : k₀ ≤ ⟨k₀.1 - 1, by have := k₀.2; omega⟩ := Finset.min'_le Sy _ hmem
-    have hval : k₀.1 ≤ k₀.1 - 1 := hle
+    have hle : k₀ ≤ ⟨k₀.val - 1, by have := k₀.isLt; omega⟩ := Finset.min'_le Sy _ hmem
+    have hval : k₀.val ≤ k₀.val - 1 := hle
     omega
-  have hex_ge : ∃ i₁ : Fin n, hammingNorm c ≤ i₁.1 ∧ c₂ i₁ ≠ 0 := by
+  have hex_ge : ∃ i₁ : Fin n, hammingNorm c ≤ i₁.val ∧ c₂ i₁ ≠ 0 := by
     by_contra hnot
     push Not at hnot
     have hpoly_ne : TauCeti.codewordToPoly c₂ ≠ 0 := fun h0 ↦
@@ -249,13 +254,13 @@ private lemma hammingNorm_add_two_le_bSymbolWeight_two_of_mem_cyclicCodeOfGenPol
   obtain ⟨i₁, hi₁_ge, hi₁_ne⟩ := hex_ge
   let S₂ : Finset (Fin n) := Finset.univ.filter fun i ↦ c₂ i ≠ 0
   have hS₂_card : S₂.card = hammingNorm c := hc₂_wt
-  have hex_zero_lt : ∃ j₀ : Fin n, j₀.1 < hammingNorm c ∧ c₂ j₀ = 0 := by
+  have hex_zero_lt : ∃ j₀ : Fin n, j₀.val < hammingNorm c ∧ c₂ j₀ = 0 := by
     by_contra hnot
     push Not at hnot
-    let Init : Finset (Fin n) := Finset.univ.filter fun j : Fin n ↦ j.1 < hammingNorm c
+    let Init : Finset (Fin n) := Finset.univ.filter fun j : Fin n ↦ j.val < hammingNorm c
     have hInit_card : Init.card = hammingNorm c := by
       rw [← Finset.card_range (hammingNorm c)]
-      refine Finset.card_bij (fun (j : Fin n) _ ↦ j.1)
+      refine Finset.card_bij (fun (j : Fin n) _ ↦ j.val)
         (fun j hj ↦ Finset.mem_range.mpr (Finset.mem_filter.mp hj).2)
         (fun _ _ _ _ h ↦ Fin.ext h)
         (fun m hm ↦ ⟨⟨m, (Finset.mem_range.mp hm).trans hw_lt_n⟩,
@@ -267,32 +272,32 @@ private lemma hammingNorm_add_two_le_bSymbolWeight_two_of_mem_cyclicCodeOfGenPol
     have hlt_card := Finset.card_lt_card hssub
     omega
   obtain ⟨j₀, hj₀_lt, hj₀_zero⟩ := hex_zero_lt
-  let Z₂ : Finset (Fin n) := Finset.univ.filter fun j : Fin n ↦ j.1 < i₁.1 ∧ c₂ j = 0
+  let Z₂ : Finset (Fin n) := Finset.univ.filter fun j : Fin n ↦ j.val < i₁.val ∧ c₂ j = 0
   have hZ₂_ne : Z₂.Nonempty :=
     ⟨j₀, Finset.mem_filter.mpr ⟨Finset.mem_univ _, lt_of_lt_of_le hj₀_lt hi₁_ge, hj₀_zero⟩⟩
   let z₂ : Fin n := Z₂.max' hZ₂_ne
   have hz₂_mem : z₂ ∈ Z₂ := Finset.max'_mem Z₂ hZ₂_ne
   obtain ⟨hz₂_lt, hz₂_zero⟩ := (Finset.mem_filter.mp hz₂_mem).2
-  have hi₁_lt_last : i₁.1 < n - 1 := by
-    have := i₁.2
+  have hi₁_lt_last : i₁.val < n - 1 := by
+    have := i₁.isLt
     have hne : i₁ ≠ lastIdx := fun h ↦ hi₁_ne (h ▸ hc₂_last)
-    have hval_ne : i₁.1 ≠ n - 1 := fun h ↦ hne (Fin.ext h)
+    have hval_ne : i₁.val ≠ n - 1 := fun h ↦ hne (Fin.ext h)
     omega
-  have hz₂_lt_last : z₂.1 + 1 < n := by have := i₁.2; omega
-  have hz₂_succ_ne : c₂ ⟨z₂.1 + 1, hz₂_lt_last⟩ ≠ 0 := by
-    exact if heq : z₂.1 + 1 = i₁.1 then by
-      have hfin : (⟨z₂.1 + 1, hz₂_lt_last⟩ : Fin n) = i₁ := Fin.ext heq
+  have hz₂_lt_last : z₂.val + 1 < n := by have := i₁.isLt; omega
+  have hz₂_succ_ne : c₂ ⟨z₂.val + 1, hz₂_lt_last⟩ ≠ 0 := by
+    exact if heq : z₂.val + 1 = i₁.val then by
+      have hfin : (⟨z₂.val + 1, hz₂_lt_last⟩ : Fin n) = i₁ := Fin.ext heq
       rw [hfin]; exact hi₁_ne
     else fun h0 ↦ by
-      have hmem : (⟨z₂.1 + 1, hz₂_lt_last⟩ : Fin n) ∈ Z₂ :=
+      have hmem : (⟨z₂.val + 1, hz₂_lt_last⟩ : Fin n) ∈ Z₂ :=
         Finset.mem_filter.mpr ⟨Finset.mem_univ _, ⟨by dsimp; omega, h0⟩⟩
-      have hle : (⟨z₂.1 + 1, hz₂_lt_last⟩ : Fin n) ≤ z₂ := Finset.le_max' Z₂ _ hmem
-      have hval : z₂.1 + 1 ≤ z₂.1 := hle
+      have hle : (⟨z₂.val + 1, hz₂_lt_last⟩ : Fin n) ≤ z₂ := Finset.le_max' Z₂ _ hmem
+      have hval : z₂.val + 1 ≤ z₂.val := hle
       omega
   have hz₂_notMem : z₂ ∉ insert lastIdx S₂ := by
     simp only [Finset.mem_insert, S₂, Finset.mem_filter, Finset.mem_univ, true_and]
     exact fun h ↦ h.elim
-      (fun h1 ↦ by have hv : z₂.1 = n - 1 := congrArg Fin.val h1; omega)
+      (fun h1 ↦ by have hv : z₂.val = n - 1 := congrArg Fin.val h1; omega)
       (fun h2 ↦ h2 hz₂_zero)
   have hlast_notMem : lastIdx ∉ S₂ := by simp [S₂, hc₂_last]
   have hsub : insert z₂ (insert lastIdx S₂) ⊆
@@ -302,7 +307,7 @@ private lemma hammingNorm_add_two_le_bSymbolWeight_two_of_mem_cyclicCodeOfGenPol
         subst h
         have hc1 := congrFun h0 ⟨1, by decide⟩
         rw [TauCeti.bSymbolRead_apply_val] at hc1
-        have hidx : (⟨(z₂.1 + 1) % n, Nat.mod_lt _ hn⟩ : Fin n) = ⟨z₂.1 + 1, hz₂_lt_last⟩ :=
+        have hidx : (⟨(z₂.val + 1) % n, Nat.mod_lt _ hn⟩ : Fin n) = ⟨z₂.val + 1, hz₂_lt_last⟩ :=
           Fin.ext (Nat.mod_eq_of_lt hz₂_lt_last)
         rw [hidx] at hc1
         exact hz₂_succ_ne hc1)
@@ -311,7 +316,7 @@ private lemma hammingNorm_add_two_le_bSymbolWeight_two_of_mem_cyclicCodeOfGenPol
           subst h1
           have hc1 := congrFun h0 ⟨1, by decide⟩
           rw [TauCeti.bSymbolRead_apply_val] at hc1
-          have hidx : (⟨(lastIdx.1 + 1) % n, Nat.mod_lt _ hn⟩ : Fin n) = ⟨0, hn⟩ :=
+          have hidx : (⟨(lastIdx.val + 1) % n, Nat.mod_lt _ hn⟩ : Fin n) = ⟨0, hn⟩ :=
             Fin.ext (by dsimp [lastIdx]; rw [Nat.sub_add_cancel hn, Nat.mod_self])
           rw [hidx] at hc1
           exact hc₂_zero hc1)
@@ -350,7 +355,7 @@ theorem repeatedRootCyclicCode_bSymbolMinDist_two_ge_add_three {F : Type*} [Fiel
         Set (Fin (l * p ^ e) → F)) := by
   set C := TauCeti.cyclicCodeOfGenPoly (l * p ^ e) g
   have hl_pos : 0 < l := zero_lt_one.trans hl
-  have hN_pos : 0 < p ^ e := pow_pos hp.1.pos e
+  have hN_pos : 0 < p ^ e := pow_pos hp.out.pos e
   have hn_pos : 0 < l * p ^ e := Nat.mul_pos hl_pos hN_pos
   have : NeZero (l * p ^ e) := ⟨Nat.ne_of_gt hn_pos⟩
   have hC_nontriv : (C : Set (Fin (l * p ^ e) → F)).Nontrivial := by
@@ -395,7 +400,7 @@ theorem repeatedRootCyclicCode_bSymbolMinDist_two_ge_add_three {F : Type*} [Fiel
               rw [ht0, pow_zero, one_mul] at hfac
               exact hndvd (hdvd_g.trans (hfac ▸ TauCeti.mem_cyclicCodeOfGenPoly.mp hc_mem))))
             id
-          have h2_le := two_le_radixWeightFactor_of_pos hp.1.two_le ht_pos
+          have h2_le := two_le_radixWeightFactor_of_pos hp.out.two_le ht_pos
           have : 1 * Nv < radixWeightFactor p t * Nv :=
             Nat.mul_lt_mul_of_pos_right h2_le (by rw [hself]; omega)
           omega))

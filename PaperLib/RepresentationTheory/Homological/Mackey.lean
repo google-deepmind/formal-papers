@@ -42,6 +42,11 @@ Cartan–Eilenberg stable elements theorem over any commutative ring `k` and gro
   `groupCohomology.DihedralThree.exists_ne_zero_not_isStableElement_zmodThree`,
   `groupCohomology.DihedralThree.stableSubmodule_reflSubgroup_zmodTwo_eq_top`,
   `groupCohomology.DihedralThree.exists_ne_zero_isStableElement_reflSubgroup_zmodTwo`.
+
+## References
+
+* Michael C. Burkhart, *Fixed point conditions for non-coprime actions*, arXiv:2308.12286 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -165,21 +170,21 @@ theorem corestriction_comp_res_eq_sum_mackeySummandMap (H K : Subgroup G) [H.Fin
     ext a
     have hresK (z : groupCohomology A 0) :
         (((H0Iso (Rep.res K.subtype A)).hom
-          ((groupCohomology.map K.subtype (𝟙 (Rep.res K.subtype A)) 0) z)).1 : A) =
-          ((H0Iso A).hom z).1 := map_H0Iso_hom_f_apply K.subtype (𝟙 (Rep.res K.subtype A)) z
+          ((groupCohomology.map K.subtype (𝟙 (Rep.res K.subtype A)) 0) z)).val : A) =
+          ((H0Iso A).hom z).val := map_H0Iso_hom_f_apply K.subtype (𝟙 (Rep.res K.subtype A)) z
     have hrhs (D : DoubleCoset.Quotient (K : Set G) (H : Set G)) :
         (((H0Iso (Rep.res K.subtype A)).hom
-          (mackeySummandMap H K (r D) A 0 ((H0Iso (Rep.res H.subtype A)).inv a))).1 : A) =
+          (mackeySummandMap H K (r D) A 0 ((H0Iso (Rep.res H.subtype A)).inv a))).val : A) =
           relNorm (Rep.res K.subtype A).ρ
-            ((TauCeti.mackeySubgroup (r D) H K).subgroupOf K) (A.ρ (r D) a.1) := by
+            ((TauCeti.mackeySubgroup (r D) H K).subgroupOf K) (A.ρ (r D) a.val) := by
       let Ks := (TauCeti.mackeySubgroup (r D) H K).subgroupOf K
       set y := (H0Iso _).hom (mackeyConjRes H K (r D) A 0 ((H0Iso (Rep.res H.subtype A)).inv a))
-      have hy : (y.1 : A) = A.ρ (r D) a.1 :=
+      have hy : (y.val : A) = A.ρ (r D) a.val :=
         (map_H0Iso_hom_f_apply (TauCeti.mackeyToH (r D) H K)
           (Rep.mackeyConjIso H K (r D) A).hom _).trans
           (congrArg (A.ρ (r D))
             (by rw [← ModuleCat.comp_apply, ← ModuleCat.comp_apply, Iso.inv_hom_id_assoc]; rfl))
-      have hcor := congrArg (fun f ↦ (f.hom y).1)
+      have hcor := congrArg (fun f ↦ (f.hom y).val)
         (Rep.H0Iso_inv_comp_corestriction_comp_H0Iso_hom (Rep.res K.subtype A) Ks)
       simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom,
         coe_relNormInvariants] at hcor
@@ -189,17 +194,17 @@ theorem corestriction_comp_res_eq_sum_mackeySummandMap (H K : Subgroup G) [H.Fin
       rw [hiy] at hcor; exact hcor.trans (congrArg (relNorm (Rep.res K.subtype A).ρ Ks) hy)
     simp only [Preadditive.comp_sum, Preadditive.sum_comp, ModuleCat.hom_sum, LinearMap.sum_apply,
       Submodule.coe_sum, ModuleCat.hom_comp, LinearMap.comp_apply, hresK, hrhs]
-    have hlhs := congrArg (fun f ↦ (f.hom a).1)
+    have hlhs := congrArg (fun f ↦ (f.hom a).val)
       (Rep.H0Iso_inv_comp_corestriction_comp_H0Iso_hom A H)
     simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom,
       coe_relNormInvariants] at hlhs
     rw [hlhs, relNorm_apply, TauCeti.sum_mackeyQuotientEquiv H K r hr]
     refine Finset.sum_congr rfl fun D _ ↦ ?_
     rw [relNorm_apply]; refine Finset.sum_congr rfl fun w _ ↦ ?_
-    change A.ρ (TauCeti.mackeyQuotientEquiv H K r hr ⟨D, w⟩).out a.1 =
-      A.ρ (w.out : G) (A.ρ (r D) a.1)
+    change A.ρ (TauCeti.mackeyQuotientEquiv H K r hr ⟨D, w⟩).out a.val =
+      A.ρ (w.out : G) (A.ρ (r D) a.val)
     rw [← mul_apply_eq_comp, ← map_mul]
-    apply A.ρ.apply_eq_apply_of_quotientGroup_mk_eq ((mem_invariants _ _).1 a.2)
+    apply A.ρ.apply_eq_apply_of_quotientGroup_mk_eq ((mem_invariants _ _).1 a.property)
     rw [QuotientGroup.out_eq', TauCeti.mackeyQuotientEquiv_apply, TauCeti.mackeyCoset_out]
   | succ n ih =>
     have hstep {X : ShortComplex (Rep.{u} k G)} (hX : X.ShortExact)
@@ -567,20 +572,20 @@ private noncomputable def coprimePPrimaryLinearEquiv {p m : ℕ} (hcop : m.Copri
     TauCeti.pPowerTorsion p k M ≃ₗ[k] TauCeti.pPowerTorsion p k M :=
   LinearEquiv.ofBijective (m • LinearMap.id)
     ⟨fun x y hxy ↦ Subtype.ext <| by
-      have hsub : m • (x.1 - y.1) = 0 := by
+      have hsub : m • (x.val - y.val) = 0 := by
         rw [smul_sub]; exact sub_eq_zero.2 (congrArg Subtype.val hxy)
       obtain ⟨j, hj⟩ := TauCeti.mem_pPowerTorsion_iff.1
-        ((TauCeti.pPowerTorsion p k M).sub_mem x.2 y.2)
+        ((TauCeti.pPowerTorsion p k M).sub_mem x.property y.property)
       exact sub_eq_zero.1 <| (nsmul_eq_zero_iff_of_coprime (hcop.pow_right j)).1 ⟨hsub, hj⟩,
     fun y ↦ by
-      obtain ⟨j, hj⟩ := TauCeti.mem_pPowerTorsion_iff.1 y.2
+      obtain ⟨j, hj⟩ := TauCeti.mem_pPowerTorsion_iff.1 y.property
       obtain ⟨a, ha⟩ := exists_nsmul_eq_self_of_coprime
         ((hcop.pow_right j).of_dvd_right (addOrderOf_dvd_of_nsmul_eq_zero hj))
-      exact ⟨a • y, Subtype.ext (by change m • (a • y.1) = y.1; rw [smul_comm m a, ha])⟩⟩
+      exact ⟨a • y, Subtype.ext (by change m • (a • y.val) = y.val; rw [smul_comm m a, ha])⟩⟩
 
 private lemma nsmul_coprimePPrimaryLinearEquiv_symm {p m : ℕ} (hcop : m.Coprime p)
     {M : Type*} [AddCommGroup M] [Module k M] (x : TauCeti.pPowerTorsion p k M) :
-    m • ((coprimePPrimaryLinearEquiv (k := k) hcop M).symm x : M) = x.1 :=
+    m • ((coprimePPrimaryLinearEquiv (k := k) hcop M).symm x : M) = x.val :=
   congrArg Subtype.val ((coprimePPrimaryLinearEquiv (k := k) hcop M).apply_symm_apply x)
 
 /-- **Cartan–Eilenberg Stable Elements Isomorphism on $p$-Power Torsion**: for any subgroup
@@ -597,39 +602,41 @@ noncomputable def cartanEilenbergPPrimaryEquiv (P : Subgroup G) [P.FiniteIndex] 
       ↥(TauCeti.pPowerTorsion p k (groupCohomology (Rep.res P.subtype A) n) ⊓
         stableSubmodule P A n) :=
     (resMap.comp (TauCeti.pPowerTorsion p k (groupCohomology A n)).subtype).codRestrict _ fun x ↦
-      ⟨TauCeti.mapsTo_pPowerTorsion resMap x.2, res_mem_stableSubmodule P A n x.1⟩
+      ⟨TauCeti.mapsTo_pPowerTorsion resMap x.property, res_mem_stableSubmodule P A n x.val⟩
   let bwd : ↥(TauCeti.pPowerTorsion p k (groupCohomology (Rep.res P.subtype A) n) ⊓
       stableSubmodule P A n) →ₗ[k] TauCeti.pPowerTorsion p k (groupCohomology A n) :=
     ((corMap.comp
       (TauCeti.pPowerTorsion p k (groupCohomology (Rep.res P.subtype A) n)).subtype).codRestrict
       (TauCeti.pPowerTorsion p k (groupCohomology A n))
-      (fun z ↦ TauCeti.mapsTo_pPowerTorsion corMap z.2)).comp
+      (fun z ↦ TauCeti.mapsTo_pPowerTorsion corMap z.property)).comp
       (((coprimePPrimaryLinearEquiv (k := k) hcop
         (groupCohomology (Rep.res P.subtype A) n)).symm.toLinearMap).comp
         (Submodule.inclusion inf_le_left))
   LinearEquiv.ofLinearMap fwd bwd
     (LinearMap.ext fun ξ ↦ Subtype.ext <| by
-      set u := (coprimePPrimaryLinearEquiv (k := k) hcop _).symm (⟨ξ.1, ξ.2.1⟩ :
+      set u := (coprimePPrimaryLinearEquiv (k := k) hcop _).symm (⟨ξ.val, ξ.property.1⟩ :
         TauCeti.pPowerTorsion p k (groupCohomology (Rep.res P.subtype A) n))
-      obtain ⟨j, hj⟩ := TauCeti.mem_pPowerTorsion_iff.1 ξ.2.1
+      obtain ⟨j, hj⟩ := TauCeti.mem_pPowerTorsion_iff.1 ξ.property.1
       obtain ⟨a, ha⟩ := exists_nsmul_eq_self_of_coprime
         ((hcop.pow_right j).of_dvd_right (addOrderOf_dvd_of_nsmul_eq_zero hj))
-      have h2 : coprimePPrimaryLinearEquiv (k := k) hcop _ (a • ⟨ξ.1, ξ.2.1⟩) = ⟨ξ.1, ξ.2.1⟩ :=
-        Subtype.ext (by change P.index • (a • ξ.1) = ξ.1; rw [smul_comm P.index a, ha])
-      have hu_eq : u.1 = a • ξ.1 :=
+      have h2 : coprimePPrimaryLinearEquiv (k :=
+          k) hcop _ (a • ⟨ξ.val, ξ.property.1⟩) = ⟨ξ.val, ξ.property.1⟩ :=
+        Subtype.ext (by change P.index • (a • ξ.val) = ξ.val; rw [smul_comm P.index a, ha])
+      have hu_eq : u.val = a • ξ.val :=
         congrArg Subtype.val ((coprimePPrimaryLinearEquiv (k := k) hcop _).symm_apply_eq.2 h2.symm)
-      have hst : u.1 ∈ stableSubmodule P A n := hu_eq ▸ (stableSubmodule P A n).nsmul_mem ξ.2.2 a
+      have hst : u.val ∈ stableSubmodule P A n :=
+          hu_eq ▸ (stableSubmodule P A n).nsmul_mem ξ.property.2 a
       exact (res_corestriction_of_isStableElement P hst).trans
-        (nsmul_coprimePPrimaryLinearEquiv_symm hcop ⟨ξ.1, ξ.2.1⟩))
+        (nsmul_coprimePPrimaryLinearEquiv_symm hcop ⟨ξ.val, ξ.property.1⟩))
     (LinearMap.ext fun x ↦ by
       apply (coprimePPrimaryLinearEquiv (k := k) hcop (groupCohomology A n)).injective
       apply Subtype.ext
-      have hbwd : P.index • (bwd (fwd x)).1 =
+      have hbwd : P.index • (bwd (fwd x)).val =
           corMap (P.index • ((coprimePPrimaryLinearEquiv (k := k) hcop _).symm
-            ⟨resMap x.1, TauCeti.mapsTo_pPowerTorsion resMap x.2⟩).1) :=
+            ⟨resMap x.val, TauCeti.mapsTo_pPowerTorsion resMap x.property⟩).val) :=
         (map_nsmul corMap P.index _).symm
       exact hbwd.trans ((congrArg corMap (nsmul_coprimePPrimaryLinearEquiv_symm hcop _)).trans
-        (TauCeti.groupCohomology.map_subtype_id_comp_corestriction_apply P A n x.1)))
+        (TauCeti.groupCohomology.map_subtype_id_comp_corestriction_apply P A n x.val)))
 
 /-- Forward coercion of `cartanEilenbergPPrimaryEquiv` equals restriction `res_P^G`. -/
 @[simp, grind =] theorem coe_cartanEilenbergPPrimaryEquiv_apply (P : Subgroup G) [P.FiniteIndex]
@@ -638,7 +645,7 @@ noncomputable def cartanEilenbergPPrimaryEquiv (P : Subgroup G) [P.FiniteIndex] 
     ((cartanEilenbergPPrimaryEquiv P hcop A n x :
         ↥(TauCeti.pPowerTorsion p k (groupCohomology (Rep.res P.subtype A) n) ⊓
           stableSubmodule P A n)) : groupCohomology (Rep.res P.subtype A) n) =
-      groupCohomology.map P.subtype (𝟙 (Rep.res P.subtype A)) n x.1 := (rfl)
+      groupCohomology.map P.subtype (𝟙 (Rep.res P.subtype A)) n x.val := (rfl)
 
 /-- Multiplying the inverse of `cartanEilenbergPPrimaryEquiv` by `P.index` yields corestriction. -/
 @[simp] theorem index_nsmul_coe_cartanEilenbergPPrimaryEquiv_symm_apply (P : Subgroup G)
@@ -646,10 +653,10 @@ noncomputable def cartanEilenbergPPrimaryEquiv (P : Subgroup G) [P.FiniteIndex] 
     (ξ : ↥(TauCeti.pPowerTorsion p k (groupCohomology (Rep.res P.subtype A) n) ⊓
       stableSubmodule P A n)) :
     P.index • ((cartanEilenbergPPrimaryEquiv P hcop A n).symm ξ : groupCohomology A n) =
-      TauCeti.groupCohomology.corestriction P A n ξ.1 :=
+      TauCeti.groupCohomology.corestriction P A n ξ.val :=
   (map_nsmul (TauCeti.groupCohomology.corestriction P A n).hom P.index _).symm.trans
     (congrArg (TauCeti.groupCohomology.corestriction P A n)
-      (nsmul_coprimePPrimaryLinearEquiv_symm hcop ⟨ξ.1, ξ.2.1⟩))
+      (nsmul_coprimePPrimaryLinearEquiv_symm hcop ⟨ξ.val, ξ.property.1⟩))
 
 /-- **Cartan–Eilenberg Sylow Decomposition**: for a finite group `G`, a prime `p`, and a Sylow
 $p$-subgroup `P : Sylow p G`, restriction `res_P^G` induces a canonical `k`-linear isomorphism
@@ -674,7 +681,7 @@ noncomputable def sylowPPrimaryEquivStable [Finite G] (p : ℕ) [Fact p.Prime] (
     (sylowPPrimaryEquivStable p P A n x :
         groupCohomology (Rep.res (P : Subgroup G).subtype A) (n + 1)) =
       groupCohomology.map (P : Subgroup G).subtype (𝟙 (Rep.res (P : Subgroup G).subtype A))
-        (n + 1) x.1 := (rfl)
+        (n + 1) x.val := (rfl)
 
 /-- **Invertible-Index Stable Elements Isomorphism**: if `P ≤ G` has finite index and
 `IsUnit (P.index : k)`, then in every degree `n : ℕ`, `resToStable P A n` is a `k`-linear
@@ -689,10 +696,10 @@ noncomputable def equivStableOfIsUnitIndex (P : Subgroup G) [P.FiniteIndex]
       ((TauCeti.groupCohomology.corestriction P A n).hom.comp (stableSubmodule P A n).subtype))
     (LinearMap.ext fun ξ ↦ Subtype.ext <| by
       change (resToStable P A n
-        ((hu.unit⁻¹ : kˣ) • TauCeti.groupCohomology.corestriction P A n ξ.1) :
-          groupCohomology (Rep.res P.subtype A) n) = ξ.1
+        ((hu.unit⁻¹ : kˣ) • TauCeti.groupCohomology.corestriction P A n ξ.val) :
+          groupCohomology (Rep.res P.subtype A) n) = ξ.val
       rw [LinearMap.map_smul_of_tower, Submodule.coe_smul_of_tower, coe_resToStable_apply,
-        res_corestriction_of_isStableElement P ξ.2, ← Nat.cast_smul_eq_nsmul k,
+        res_corestriction_of_isStableElement P ξ.property, ← Nat.cast_smul_eq_nsmul k,
         Units.smul_def, smul_smul, hval, one_smul])
     (LinearMap.ext fun x ↦ by
       change (hu.unit⁻¹ : kˣ) • TauCeti.groupCohomology.corestriction P A n
@@ -710,7 +717,7 @@ noncomputable def equivStableOfIsUnitIndex (P : Subgroup G) [P.FiniteIndex]
 @[simp, grind =] theorem equivStableOfIsUnitIndex_symm_apply (P : Subgroup G) [P.FiniteIndex]
     (hu : IsUnit (P.index : k)) (A : Rep.{u} k G) (n : ℕ) (ξ : stableSubmodule P A n) :
     (equivStableOfIsUnitIndex P hu A n).symm ξ =
-      (hu.unit⁻¹ : kˣ) • TauCeti.groupCohomology.corestriction P A n ξ.1 := (rfl)
+      (hu.unit⁻¹ : kˣ) • TauCeti.groupCohomology.corestriction P A n ξ.val := (rfl)
 
 /-! ### Normal-Subgroup Fixed-Point Identification and Dihedral `D₃` Separation Witnesses -/
 
@@ -763,7 +770,7 @@ noncomputable def sylowNormalPPrimaryEquivConjInvariants [Finite G] (p : ℕ) [F
     (sylowNormalPPrimaryEquivConjInvariants p P A n x :
         groupCohomology (Rep.res (P : Subgroup G).subtype A) (n + 1)) =
       groupCohomology.map (P : Subgroup G).subtype (𝟙 (Rep.res (P : Subgroup G).subtype A))
-        (n + 1) x.1 := (rfl)
+        (n + 1) x.val := (rfl)
 
 end StableAndCartanEilenberg
 
@@ -857,9 +864,9 @@ private lemma mem_reflSubgroup_iff {x : DihedralThree} : x ∈ reflSubgroup ↔ 
   ⟨fun ⟨_, h⟩ ↦ h ▸ rfl, fun hx ↦ ⟨x.right, by ext <;> simp [hx]⟩⟩
 
 private def reflSubgroupMulEquiv : reflSubgroup ≃* Multiplicative (ZMod 2) where
-  toFun x := x.1.right
+  toFun x := x.val.right
   invFun q := ⟨SemidirectProduct.inr q, q, rfl⟩
-  left_inv x := Subtype.ext <| by have hx := mem_reflSubgroup_iff.1 x.2; ext <;> simp [hx]
+  left_inv x := Subtype.ext <| by have hx := mem_reflSubgroup_iff.1 x.property; ext <;> simp [hx]
   right_inv _ := rfl
   map_mul' _ _ := rfl
 

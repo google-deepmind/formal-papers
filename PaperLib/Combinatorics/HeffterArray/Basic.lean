@@ -65,6 +65,11 @@ row and column entry sets, and compatible ordering pairs for Archdeacon biembedd
 
 - Standard combinatorial foundations of Heffter arrays (Archdeacon 2015), quasi-Heffter arrays,
   simple and compatible orderings, and rank-one Heffter arrays (Buratti 2023).
+
+## References
+
+* Simone Costa, Lorenzo Mella, *A class of highly symmetric Archdeacon embeddings*,
+  arXiv:2212.08491 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -663,11 +668,11 @@ lemma setOrdering_def (S : Finset G) : SetOrdering S = (Fin S.card ≃ S) := rfl
 
 /-- The `(r.val + 1)`-th partial sum of an ordering `e : SetOrdering S`. -/
 def partialSum [AddCommMonoid G] {S : Finset G} (e : SetOrdering S) (r : Fin S.card) : G :=
-  ∑ i ∈ Finset.Iic r, (e i).1
+  ∑ i ∈ Finset.Iic r, (e i).val
 
 /-- Definitional unfolding of `partialSum`. -/
 lemma partialSum_def [AddCommMonoid G] {S : Finset G} (e : SetOrdering S) (r : Fin S.card) :
-    partialSum e r = ∑ i ∈ Finset.Iic r, (e i).1 := rfl
+    partialSum e r = ∑ i ∈ Finset.Iic r, (e i).val := rfl
 
 /-- The final partial sum of `e : SetOrdering S` equals `∑ x ∈ S, x`. -/
 lemma partialSum_eq_sum [AddCommMonoid G] {S : Finset G} (e : SetOrdering S)
@@ -746,9 +751,9 @@ private lemma cyclePerm_pow_apply {S : Finset G} (e : SetOrdering S) (t : ℕ) (
 @[simp] lemma cyclePerm_sameCycle {S : Finset G} (e : SetOrdering S) (x y : S) :
     (cyclePerm e).SameCycle x y := by
   have := (e.symm x).neZero
-  refine ⟨((e.symm y - e.symm x).1 : ℤ), ?_⟩
+  refine ⟨((e.symm y - e.symm x).val : ℤ), ?_⟩
   rw [zpow_natCast, cyclePerm_pow_apply, finRotate_pow_apply]
-  have hfin : (⟨(e.symm y - e.symm x).1 % S.card, Nat.mod_lt _ (e.symm x).pos⟩ : Fin S.card) =
+  have hfin : (⟨(e.symm y - e.symm x).val % S.card, Nat.mod_lt _ (e.symm x).pos⟩ : Fin S.card) =
       e.symm y - e.symm x := Fin.ext (Nat.mod_eq_of_lt (e.symm y - e.symm x).isLt)
   rw [hfin, add_sub_cancel, Equiv.apply_symm_apply]
 
@@ -779,13 +784,13 @@ private lemma cyclePerm_pow_apply {S : Finset G} (e : SetOrdering S) (t : ℕ) (
 
 /-- Summing along the full `S.card`-step orbit of `cyclePerm e` yields `∑ y ∈ S, y`. -/
 @[simp] lemma sum_cyclePerm_orbit [AddCommMonoid G] {S : Finset G} (e : SetOrdering S) (x : S) :
-    ∑ t : Fin S.card, ((cyclePerm e ^ t.val) x).1 = ∑ y ∈ S, y := by
+    ∑ t : Fin S.card, ((cyclePerm e ^ t.val) x).val = ∑ y ∈ S, y := by
   have := (e.symm x).neZero
   have hterm : ∀ t : Fin S.card,
-      ((cyclePerm e ^ t.val) x).1 = (e (Equiv.addLeft (e.symm x) t)).1 := fun t ↦ by
+      ((cyclePerm e ^ t.val) x).val = (e (Equiv.addLeft (e.symm x) t)).val := fun t ↦ by
     rw [cyclePerm_pow_apply, finRotate_pow_apply]; congr 2; ext; simp [Nat.mod_eq_of_lt t.isLt]
   simp_rw [hterm]
-  rw [Equiv.sum_comp (Equiv.addLeft (e.symm x)) fun i ↦ (e i).1]
+  rw [Equiv.sum_comp (Equiv.addLeft (e.symm x)) fun i ↦ (e i).val]
   exact (Fintype.sum_equiv e _ (fun y ↦ (y : G)) fun _ ↦ rfl).trans
     (Finset.sum_coe_sort S fun y ↦ y)
 
@@ -804,28 +809,29 @@ variable {ι G : Type*} [Fintype ι] [DecidableEq G] {S : Finset G}
 
 /-- Pointwise action on `S` of a family of block permutations `π` over a covering `B`. -/
 noncomputable def partitionFun (π : ∀ i : ι, Equiv.Perm (B i)) (x : S) : S :=
-  let hEx := Finset.mem_biUnion.mp (Eq.mp (congrArg (x.1 ∈ ·) hU.symm) x.2)
-  let y := π (Classical.choose hEx) ⟨x.1, (Classical.choose_spec hEx).2⟩
-  ⟨y.1, Eq.mp (congrArg (y.1 ∈ ·) hU) (Finset.mem_biUnion.mpr ⟨_, Finset.mem_univ _, y.2⟩)⟩
+  let hEx := Finset.mem_biUnion.mp (Eq.mp (congrArg (x.val ∈ ·) hU.symm) x.property)
+  let y := π (Classical.choose hEx) ⟨x.val, (Classical.choose_spec hEx).2⟩
+  ⟨y.val, Eq.mp (congrArg (y.val ∈ ·) hU) (Finset.mem_biUnion.mpr ⟨_, Finset.mem_univ _,
+    y.property⟩)⟩
 
 private lemma coe_partitionFun_of_mem (hD : Pairwise fun i j ↦ Disjoint (B i) (B j))
-    (π : ∀ i : ι, Equiv.Perm (B i)) {x : S} {i : ι} (hx : x.1 ∈ B i) :
-    (partitionFun B hU π x).1 = (π i ⟨x.1, hx⟩).1 := by
+    (π : ∀ i : ι, Equiv.Perm (B i)) {x : S} {i : ι} (hx : x.val ∈ B i) :
+    (partitionFun B hU π x).val = (π i ⟨x.val, hx⟩).val := by
   dsimp only [partitionFun]
-  set hEx := Finset.mem_biUnion.mp (Eq.mp (congrArg (x.1 ∈ ·) hU.symm) x.2)
+  set hEx := Finset.mem_biUnion.mp (Eq.mp (congrArg (x.val ∈ ·) hU.symm) x.property)
   obtain rfl : Classical.choose hEx = i :=
-    hD.eq (Finset.not_disjoint_iff.mpr ⟨x.1, (Classical.choose_spec hEx).2, hx⟩)
+    hD.eq (Finset.not_disjoint_iff.mpr ⟨x.val, (Classical.choose_spec hEx).2, hx⟩)
   rfl
 
 /-- Left inverse property for `partitionFun`. -/
 lemma partitionFun_left_inv (hD : Pairwise fun i j ↦ Disjoint (B i) (B j))
     (π : ∀ i : ι, Equiv.Perm (B i)) :
     Function.LeftInverse (partitionFun B hU fun i ↦ (π i).symm) (partitionFun B hU π) := by
-  intro x; obtain ⟨i, hx⟩ := mem_of_mem_biUnion B hU x.2; ext
+  intro x; obtain ⟨i, hx⟩ := mem_of_mem_biUnion B hU x.property; ext
   have h1 := coe_partitionFun_of_mem B hU hD π hx
-  have hmem : (partitionFun B hU π x).1 ∈ B i := h1 ▸ (π i ⟨x.1, hx⟩).2
+  have hmem : (partitionFun B hU π x).val ∈ B i := h1 ▸ (π i ⟨x.val, hx⟩).property
   rw [coe_partitionFun_of_mem B hU hD (fun j ↦ (π j).symm) hmem]
-  have hsub : (⟨(partitionFun B hU π x).1, hmem⟩ : B i) = π i ⟨x.1, hx⟩ := Subtype.ext h1
+  have hsub : (⟨(partitionFun B hU π x).val, hmem⟩ : B i) = π i ⟨x.val, hx⟩ := Subtype.ext h1
   rw [hsub, Equiv.symm_apply_apply]
 
 /-- Assemble local permutations on the blocks of a disjoint `Finset.biUnion` partition into a
@@ -839,8 +845,8 @@ noncomputable def partitionPerm (hD : Pairwise fun i j ↦ Disjoint (B i) (B j))
 
 /-- Value of `partitionPerm B hU hD π x` when `x.1 ∈ B i`. -/
 lemma coe_partitionPerm_apply_of_mem (hD : Pairwise fun i j ↦ Disjoint (B i) (B j))
-    (π : ∀ i : ι, Equiv.Perm (B i)) {x : S} {i : ι} (hx : x.1 ∈ B i) :
-    (partitionPerm B hU hD π x).1 = (π i ⟨x.1, hx⟩).1 :=
+    (π : ∀ i : ι, Equiv.Perm (B i)) {x : S} {i : ι} (hx : x.val ∈ B i) :
+    (partitionPerm B hU hD π x).val = (π i ⟨x.val, hx⟩).val :=
   coe_partitionFun_of_mem B hU hD π hx
 
 private lemma partitionPerm_apply (hD : Pairwise fun i j ↦ Disjoint (B i) (B j))
@@ -849,35 +855,36 @@ private lemma partitionPerm_apply (hD : Pairwise fun i j ↦ Disjoint (B i) (B j
 
 private lemma partitionPerm_mem_iff (hD : Pairwise fun i j ↦ Disjoint (B i) (B j))
     (π : ∀ i : ι, Equiv.Perm (B i)) (x : S) (i : ι) :
-    (partitionPerm B hU hD π x).1 ∈ B i ↔ x.1 ∈ B i := by
+    (partitionPerm B hU hD π x).val ∈ B i ↔ x.val ∈ B i := by
   rw [partitionPerm_apply]; constructor
-  · intro hpx; obtain ⟨i₀, hx₀⟩ := mem_of_mem_biUnion B hU x.2
+  · intro hpx; obtain ⟨i₀, hx₀⟩ := mem_of_mem_biUnion B hU x.property
     rw [coe_partitionFun_of_mem B hU hD π hx₀] at hpx
     obtain rfl : i₀ = i :=
-      by_contra fun hne ↦ Finset.disjoint_left.mp (hD hne) (π i₀ ⟨x.1, hx₀⟩).2 hpx
+      by_contra fun hne ↦ Finset.disjoint_left.mp (hD hne) (π i₀ ⟨x.val, hx₀⟩).property hpx
     exact hx₀
-  · intro hx; rw [coe_partitionFun_of_mem B hU hD π hx]; exact (π i ⟨x.1, hx⟩).2
+  · intro hx; rw [coe_partitionFun_of_mem B hU hD π hx]; exact (π i ⟨x.val, hx⟩).property
 
 private lemma partitionPerm_pow_apply (hD : Pairwise fun i j ↦ Disjoint (B i) (B j))
-    (π : ∀ i : ι, Equiv.Perm (B i)) {x : S} {i : ι} (hx : x.1 ∈ B i) (t : ℕ) :
-    ((partitionPerm B hU hD π ^ t) x).1 = (((π i) ^ t) ⟨x.1, hx⟩).1 := by
+    (π : ∀ i : ι, Equiv.Perm (B i)) {x : S} {i : ι} (hx : x.val ∈ B i) (t : ℕ) :
+    ((partitionPerm B hU hD π ^ t) x).val = (((π i) ^ t) ⟨x.val, hx⟩).val := by
   induction t with
   | zero => rfl
   | succ t ih =>
     rw [pow_succ', Equiv.Perm.mul_apply, pow_succ', Equiv.Perm.mul_apply, partitionPerm_apply]
-    have hmem : ((partitionPerm B hU hD π ^ t) x).1 ∈ B i := ih ▸ (((π i) ^ t) ⟨x.1, hx⟩).2
+    have hmem : ((partitionPerm B hU hD π ^ t) x).val ∈ B i :=
+      ih ▸ (((π i) ^ t) ⟨x.val, hx⟩).property
     rw [coe_partitionFun_of_mem B hU hD π hmem]; congr 2; exact Subtype.ext ih
 
 private lemma minimalPeriod_partitionPerm (hD : Pairwise fun i j ↦ Disjoint (B i) (B j))
-    (π : ∀ i : ι, Equiv.Perm (B i)) {x : S} {i : ι} (hx : x.1 ∈ B i) :
+    (π : ∀ i : ι, Equiv.Perm (B i)) {x : S} {i : ι} (hx : x.val ∈ B i) :
     Function.minimalPeriod (partitionPerm B hU hD π) x =
-      Function.minimalPeriod (π i) ⟨x.1, hx⟩ := by
+      Function.minimalPeriod (π i) ⟨x.val, hx⟩ := by
   have hper : ∀ t : ℕ, Function.IsPeriodicPt (partitionPerm B hU hD π) t x ↔
-      Function.IsPeriodicPt (π i) t ⟨x.1, hx⟩ := fun t ↦ by
+      Function.IsPeriodicPt (π i) t ⟨x.val, hx⟩ := fun t ↦ by
     simp only [Function.IsPeriodicPt, Function.IsFixedPt, ← Equiv.Perm.coe_pow, Subtype.ext_iff,
       partitionPerm_pow_apply B hU hD π hx t]
   exact Nat.dvd_antisymm
-    ((hper _).mpr (Function.isPeriodicPt_minimalPeriod (π i) ⟨x.1, hx⟩)).minimalPeriod_dvd
+    ((hper _).mpr (Function.isPeriodicPt_minimalPeriod (π i) ⟨x.val, hx⟩)).minimalPeriod_dvd
     ((hper _).mp
       (Function.isPeriodicPt_minimalPeriod (partitionPerm B hU hD π) x)).minimalPeriod_dvd
 
@@ -897,22 +904,22 @@ noncomputable def rowPerm (hA : IsQuasiHeffterArray A h k)
 /-- Value of `rowPerm hA ωR x` in `G` when `x.1 ∈ rowEntrySet A i`. -/
 lemma coe_rowPerm_apply_of_mem (hA : IsQuasiHeffterArray A h k)
     (ωR : ∀ i : Fin m, SetOrdering (rowEntrySet A i)) {x : entrySet A} {i : Fin m}
-    (hx : x.1 ∈ rowEntrySet A i) : (rowPerm hA ωR x).1 = (cyclePerm (ωR i) ⟨x.1, hx⟩).1 :=
+    (hx : x.val ∈ rowEntrySet A i) : (rowPerm hA ωR x).val = (cyclePerm (ωR i) ⟨x.val, hx⟩).val :=
   coe_partitionFun_of_mem (rowEntrySet A) hA.biUnion_rowEntrySet
     (fun _ _ hij ↦ hA.disjoint_rowEntrySet hij) (fun j ↦ cyclePerm (ωR j)) hx
 
 /-- Value of `(rowPerm hA ωR).symm x` in `G` when `x.1 ∈ rowEntrySet A i`. -/
 lemma coe_rowPerm_symm_apply_of_mem (hA : IsQuasiHeffterArray A h k)
     (ωR : ∀ i : Fin m, SetOrdering (rowEntrySet A i)) {x : entrySet A} {i : Fin m}
-    (hx : x.1 ∈ rowEntrySet A i) :
-    ((rowPerm hA ωR).symm x).1 = ((cyclePerm (ωR i)).symm ⟨x.1, hx⟩).1 :=
+    (hx : x.val ∈ rowEntrySet A i) :
+    ((rowPerm hA ωR).symm x).val = ((cyclePerm (ωR i)).symm ⟨x.val, hx⟩).val :=
   coe_partitionFun_of_mem (rowEntrySet A) hA.biUnion_rowEntrySet
     (fun _ _ hij ↦ hA.disjoint_rowEntrySet hij) (fun j ↦ (cyclePerm (ωR j)).symm) hx
 
 /-- `rowPerm hA ωR` preserves membership in each row entry set. -/
 lemma rowPerm_mem_rowEntrySet_iff (hA : IsQuasiHeffterArray A h k)
     (ωR : ∀ i : Fin m, SetOrdering (rowEntrySet A i)) (x : entrySet A) (i : Fin m) :
-    (rowPerm hA ωR x).1 ∈ rowEntrySet A i ↔ x.1 ∈ rowEntrySet A i :=
+    (rowPerm hA ωR x).val ∈ rowEntrySet A i ↔ x.val ∈ rowEntrySet A i :=
   partitionPerm_mem_iff (rowEntrySet A) hA.biUnion_rowEntrySet
     (fun _ _ hij ↦ hA.disjoint_rowEntrySet hij) (fun j ↦ cyclePerm (ωR j)) x i
 
@@ -920,7 +927,7 @@ lemma rowPerm_mem_rowEntrySet_iff (hA : IsQuasiHeffterArray A h k)
 @[simp] lemma minimalPeriod_rowPerm (hA : IsQuasiHeffterArray A h k)
     (ωR : ∀ i : Fin m, SetOrdering (rowEntrySet A i)) (x : entrySet A) :
     Function.minimalPeriod (rowPerm hA ωR) x = h := by
-  obtain ⟨i, hx⟩ := mem_of_mem_biUnion (rowEntrySet A) hA.biUnion_rowEntrySet x.2
+  obtain ⟨i, hx⟩ := mem_of_mem_biUnion (rowEntrySet A) hA.biUnion_rowEntrySet x.property
   rw [rowPerm, minimalPeriod_partitionPerm (rowEntrySet A) hA.biUnion_rowEntrySet
     (fun _ _ hij ↦ hA.disjoint_rowEntrySet hij) (fun j ↦ cyclePerm (ωR j)) hx,
     minimalPeriod_cyclePerm, hA.card_rowEntrySet i]
@@ -928,17 +935,17 @@ lemma rowPerm_mem_rowEntrySet_iff (hA : IsQuasiHeffterArray A h k)
 /-- Summing along the `h`-step `rowPerm` orbit in a Heffter array yields `0`. -/
 lemma sum_rowPerm_orbit (hA : IsHeffterArray A h k)
     (ωR : ∀ i : Fin m, SetOrdering (rowEntrySet A i)) (x : entrySet A) :
-    ∑ t : Fin h, ((rowPerm hA.1 ωR ^ t.val) x).1 = 0 := by
-  obtain ⟨i, hx⟩ := mem_of_mem_biUnion (rowEntrySet A) hA.1.biUnion_rowEntrySet x.2
+    ∑ t : Fin h, ((rowPerm hA.1 ωR ^ t.val) x).val = 0 := by
+  obtain ⟨i, hx⟩ := mem_of_mem_biUnion (rowEntrySet A) hA.1.biUnion_rowEntrySet x.property
   have hterm : ∀ t : Fin h,
-      ((rowPerm hA.1 ωR ^ t.val) x).1 = ((cyclePerm (ωR i) ^ t.val) ⟨x.1, hx⟩).1 :=
+      ((rowPerm hA.1 ωR ^ t.val) x).val = ((cyclePerm (ωR i) ^ t.val) ⟨x.val, hx⟩).val :=
     fun t ↦ partitionPerm_pow_apply (rowEntrySet A) hA.1.biUnion_rowEntrySet
       (fun _ _ hij ↦ hA.1.disjoint_rowEntrySet hij) (fun j ↦ cyclePerm (ωR j)) hx t.val
   simp_rw [hterm]
   have heq : h = (rowEntrySet A i).card := (hA.1.card_rowEntrySet i).symm
   rw [Fintype.sum_equiv (finCongr heq)
-    (fun t : Fin h ↦ ((cyclePerm (ωR i) ^ t.val) ⟨x.1, hx⟩).1)
-    (fun t : Fin (rowEntrySet A i).card ↦ ((cyclePerm (ωR i) ^ t.val) ⟨x.1, hx⟩).1)
+    (fun t : Fin h ↦ ((cyclePerm (ωR i) ^ t.val) ⟨x.val, hx⟩).val)
+    (fun t : Fin (rowEntrySet A i).card ↦ ((cyclePerm (ωR i) ^ t.val) ⟨x.val, hx⟩).val)
     (fun _ ↦ rfl), sum_cyclePerm_orbit, hA.sum_rowEntrySet i]
 
 /-- The column permutation on `entrySet A` assembled from column orderings `ωC`. -/
@@ -950,22 +957,22 @@ noncomputable def colPerm (hA : IsQuasiHeffterArray A h k)
 /-- Value of `colPerm hA ωC x` in `G` when `x.1 ∈ colEntrySet A j`. -/
 lemma coe_colPerm_apply_of_mem (hA : IsQuasiHeffterArray A h k)
     (ωC : ∀ j : Fin n, SetOrdering (colEntrySet A j)) {x : entrySet A} {j : Fin n}
-    (hx : x.1 ∈ colEntrySet A j) : (colPerm hA ωC x).1 = (cyclePerm (ωC j) ⟨x.1, hx⟩).1 :=
+    (hx : x.val ∈ colEntrySet A j) : (colPerm hA ωC x).val = (cyclePerm (ωC j) ⟨x.val, hx⟩).val :=
   coe_partitionFun_of_mem (colEntrySet A) hA.biUnion_colEntrySet
     (fun _ _ hij ↦ hA.disjoint_colEntrySet hij) (fun i ↦ cyclePerm (ωC i)) hx
 
 /-- Value of `(colPerm hA ωC).symm x` in `G` when `x.1 ∈ colEntrySet A j`. -/
 lemma coe_colPerm_symm_apply_of_mem (hA : IsQuasiHeffterArray A h k)
     (ωC : ∀ j : Fin n, SetOrdering (colEntrySet A j)) {x : entrySet A} {j : Fin n}
-    (hx : x.1 ∈ colEntrySet A j) :
-    ((colPerm hA ωC).symm x).1 = ((cyclePerm (ωC j)).symm ⟨x.1, hx⟩).1 :=
+    (hx : x.val ∈ colEntrySet A j) :
+    ((colPerm hA ωC).symm x).val = ((cyclePerm (ωC j)).symm ⟨x.val, hx⟩).val :=
   coe_partitionFun_of_mem (colEntrySet A) hA.biUnion_colEntrySet
     (fun _ _ hij ↦ hA.disjoint_colEntrySet hij) (fun i ↦ (cyclePerm (ωC i)).symm) hx
 
 /-- `colPerm hA ωC` preserves membership in each column entry set. -/
 lemma colPerm_mem_colEntrySet_iff (hA : IsQuasiHeffterArray A h k)
     (ωC : ∀ j : Fin n, SetOrdering (colEntrySet A j)) (x : entrySet A) (j : Fin n) :
-    (colPerm hA ωC x).1 ∈ colEntrySet A j ↔ x.1 ∈ colEntrySet A j :=
+    (colPerm hA ωC x).val ∈ colEntrySet A j ↔ x.val ∈ colEntrySet A j :=
   partitionPerm_mem_iff (colEntrySet A) hA.biUnion_colEntrySet
     (fun _ _ hij ↦ hA.disjoint_colEntrySet hij) (fun i ↦ cyclePerm (ωC i)) x j
 
@@ -973,7 +980,7 @@ lemma colPerm_mem_colEntrySet_iff (hA : IsQuasiHeffterArray A h k)
 @[simp] lemma minimalPeriod_colPerm (hA : IsQuasiHeffterArray A h k)
     (ωC : ∀ j : Fin n, SetOrdering (colEntrySet A j)) (x : entrySet A) :
     Function.minimalPeriod (colPerm hA ωC) x = k := by
-  obtain ⟨j, hx⟩ := mem_of_mem_biUnion (colEntrySet A) hA.biUnion_colEntrySet x.2
+  obtain ⟨j, hx⟩ := mem_of_mem_biUnion (colEntrySet A) hA.biUnion_colEntrySet x.property
   rw [colPerm, minimalPeriod_partitionPerm (colEntrySet A) hA.biUnion_colEntrySet
     (fun _ _ hij ↦ hA.disjoint_colEntrySet hij) (fun i ↦ cyclePerm (ωC i)) hx,
     minimalPeriod_cyclePerm, hA.card_colEntrySet j]
@@ -981,17 +988,17 @@ lemma colPerm_mem_colEntrySet_iff (hA : IsQuasiHeffterArray A h k)
 /-- Summing along the `k`-step `colPerm` orbit in a Heffter array yields `0`. -/
 lemma sum_colPerm_orbit (hA : IsHeffterArray A h k)
     (ωC : ∀ j : Fin n, SetOrdering (colEntrySet A j)) (x : entrySet A) :
-    ∑ t : Fin k, ((colPerm hA.1 ωC ^ t.val) x).1 = 0 := by
-  obtain ⟨j, hx⟩ := mem_of_mem_biUnion (colEntrySet A) hA.1.biUnion_colEntrySet x.2
+    ∑ t : Fin k, ((colPerm hA.1 ωC ^ t.val) x).val = 0 := by
+  obtain ⟨j, hx⟩ := mem_of_mem_biUnion (colEntrySet A) hA.1.biUnion_colEntrySet x.property
   have hterm : ∀ t : Fin k,
-      ((colPerm hA.1 ωC ^ t.val) x).1 = ((cyclePerm (ωC j) ^ t.val) ⟨x.1, hx⟩).1 :=
+      ((colPerm hA.1 ωC ^ t.val) x).val = ((cyclePerm (ωC j) ^ t.val) ⟨x.val, hx⟩).val :=
     fun t ↦ partitionPerm_pow_apply (colEntrySet A) hA.1.biUnion_colEntrySet
       (fun _ _ hij ↦ hA.1.disjoint_colEntrySet hij) (fun i ↦ cyclePerm (ωC i)) hx t.val
   simp_rw [hterm]
   have heq : k = (colEntrySet A j).card := (hA.1.card_colEntrySet j).symm
   rw [Fintype.sum_equiv (finCongr heq)
-    (fun t : Fin k ↦ ((cyclePerm (ωC j) ^ t.val) ⟨x.1, hx⟩).1)
-    (fun t : Fin (colEntrySet A j).card ↦ ((cyclePerm (ωC j) ^ t.val) ⟨x.1, hx⟩).1)
+    (fun t : Fin k ↦ ((cyclePerm (ωC j) ^ t.val) ⟨x.val, hx⟩).val)
+    (fun t : Fin (colEntrySet A j).card ↦ ((cyclePerm (ωC j) ^ t.val) ⟨x.val, hx⟩).val)
     (fun _ ↦ rfl), sum_cyclePerm_orbit, hA.sum_colEntrySet j]
 
 end RowAndColPerms
@@ -1092,9 +1099,9 @@ noncomputable def equivOfInjectiveImage {ι G : Type*}
     (f : ι → G) (hf : Function.Injective f) (S : Finset G)
     (hS : ∀ x : G, x ∈ S ↔ ∃ i : ι, f i = x) : ι ≃ S where
   toFun i := ⟨f i, (hS (f i)).mpr ⟨i, rfl⟩⟩
-  invFun x := Classical.choose ((hS x.1).mp x.2)
+  invFun x := Classical.choose ((hS x.val).mp x.property)
   left_inv i := hf (Classical.choose_spec ((hS (f i)).mp ((hS (f i)).mpr ⟨i, rfl⟩)))
-  right_inv x := Subtype.ext (Classical.choose_spec ((hS x.1).mp x.2))
+  right_inv x := Subtype.ext (Classical.choose_spec ((hS x.val).mp x.property))
 
 section MatrixOrderings
 
@@ -1123,7 +1130,7 @@ noncomputable def naturalRowOrdering (M : Fin m → Fin n → G) (i : Fin m)
 /-- Evaluation of `naturalRowOrdering M i hM` at `r`. -/
 @[simp] lemma coe_naturalRowOrdering_apply (M : Fin m → Fin n → G) (i : Fin m)
     (hM : Function.Injective (M i)) (r : Fin (rowEntrySet (ofMatrix M) i).card) :
-    (naturalRowOrdering M i hM r).1 = M i (finCongr (card_rowEntrySet_ofMatrix M i hM) r) := rfl
+    (naturalRowOrdering M i hM r).val = M i (finCongr (card_rowEntrySet_ofMatrix M i hM) r) := rfl
 
 /-- Evaluation of `(naturalRowOrdering M i hM).symm` on `M i j`. -/
 @[simp] lemma naturalRowOrdering_symm_apply (M : Fin m → Fin n → G) (i : Fin m)
@@ -1143,7 +1150,7 @@ noncomputable def reverseRowOrdering (M : Fin m → Fin n → G) (i : Fin m)
 /-- Evaluation of `reverseRowOrdering M i hM` at `r`. -/
 @[simp] lemma coe_reverseRowOrdering_apply (M : Fin m → Fin n → G) (i : Fin m)
     (hM : Function.Injective (M i)) (r : Fin (rowEntrySet (ofMatrix M) i).card) :
-    (reverseRowOrdering M i hM r).1 =
+    (reverseRowOrdering M i hM r).val =
       M i (Fin.rev (finCongr (card_rowEntrySet_ofMatrix M i hM) r)) := rfl
 
 /-- Evaluation of `(reverseRowOrdering M i hM).symm` on `M i j`. -/
@@ -1166,7 +1173,7 @@ noncomputable def naturalColOrdering (M : Fin m → Fin n → G) (j : Fin n)
 @[simp] lemma coe_naturalColOrdering_apply (M : Fin m → Fin n → G) (j : Fin n)
     (hM : Function.Injective fun i : Fin m ↦ M i j)
     (r : Fin (colEntrySet (ofMatrix M) j).card) :
-    (naturalColOrdering M j hM r).1 = M (finCongr (card_colEntrySet_ofMatrix M j hM) r) j := rfl
+    (naturalColOrdering M j hM r).val = M (finCongr (card_colEntrySet_ofMatrix M j hM) r) j := rfl
 
 /-- Evaluation of `(naturalColOrdering M j hM).symm` on `M i j`. -/
 @[simp] lemma naturalColOrdering_symm_apply (M : Fin m → Fin n → G) (j : Fin n)
@@ -1254,14 +1261,14 @@ theorem isGloballySimple_ofMatrix_iff {m n : ℕ} {G : Type*} [AddCommMonoid G] 
         IsSimpleOrdering (naturalRowOrdering M i (hR i)) := fun i ↦
     injective_univ_partialSum_iff (M i) (filledRowCols (ofMatrix M) i)
       (by ext j; simp [filledRowCols]) rfl (card_rowEntrySet_ofMatrix M i (hR i))
-      (fun r ↦ (naturalRowOrdering M i (hR i) r).1)
+      (fun r ↦ (naturalRowOrdering M i (hR i) r).val)
       (fun r ↦ coe_naturalRowOrdering_apply M i (hR i) r)
   have hcol : ∀ j : Fin n,
       Function.Injective (colNaturalPartialSum (ofMatrix M) j) ↔
         IsSimpleOrdering (naturalColOrdering M j (hC j)) := fun j ↦
     injective_univ_partialSum_iff (fun i ↦ M i j) (filledColRows (ofMatrix M) j)
       (by ext i; simp [filledColRows]) rfl (card_colEntrySet_ofMatrix M j (hC j))
-      (fun r ↦ (naturalColOrdering M j (hC j) r).1)
+      (fun r ↦ (naturalColOrdering M j (hC j) r).val)
       (fun r ↦ coe_naturalColOrdering_apply M j (hC j) r)
   simp_rw [isGloballySimple_iff, hrow, hcol]
 

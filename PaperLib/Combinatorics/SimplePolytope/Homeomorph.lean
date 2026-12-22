@@ -126,7 +126,7 @@ theorem geomNerve_stdSimplex (n : ℕ) :
   exact (CombPolytope.mem_nerve_simplexCombPolytope_iff (n := n + 1) (σ := σ)).symm
 
 private lemma linearIndependent_stdSimplex_of_ne_univ {n : ℕ} {σ : Finset (Fin (n + 1))}
-    (hne : σ ≠ Finset.univ) : LinearIndependent ℝ (fun f : σ ↦ (stdSimplex n).normal f.1) := by
+    (hne : σ ≠ Finset.univ) : LinearIndependent ℝ (fun f : σ ↦ (stdSimplex n).normal f.val) := by
   obtain ⟨r, hr⟩ : ∃ r : Fin (n + 1), r ∉ σ := by
     by_contra! hall; exact hne (Finset.eq_univ_iff_forall.mpr hall)
   rw [Fintype.linearIndependent_iff]; intro g hg
@@ -266,33 +266,36 @@ theorem mem_prodSimplex_carrier_iff {h : ℕ} {n : Fin h → ℕ} {x : Fin (∑ 
 carriers `∀ i : Fin h, (stdSimplex (n i)).carrier`. -/
 def prodSimplexCarrierHomeomorph {h : ℕ} (n : Fin h → ℕ) :
     (prodSimplex n).carrier ≃ₜ ∀ i : Fin h, (stdSimplex (n i)).carrier where
-  toFun x i := ⟨prodSimplexCoord n x.1 i, mem_prodSimplex_carrier_iff.mp x.2 i⟩
-  invFun y := ⟨(prodSimplexCoord n).symm (fun i ↦ (y i).1),
-    mem_prodSimplex_carrier_iff.mpr fun i ↦ by simp [(y i).2]⟩
-  left_inv x := Subtype.ext ((prodSimplexCoord n).symm_apply_apply x.1)
+  toFun x i := ⟨prodSimplexCoord n x.val i, mem_prodSimplex_carrier_iff.mp x.property i⟩
+  invFun y := ⟨(prodSimplexCoord n).symm (fun i ↦ (y i).val),
+    mem_prodSimplex_carrier_iff.mpr fun i ↦ by simp [(y i).property]⟩
+  left_inv x := Subtype.ext ((prodSimplexCoord n).symm_apply_apply x.val)
   right_inv y := by
-    ext i j; exact congr_fun (congr_fun ((prodSimplexCoord n).apply_symm_apply fun i ↦ (y i).1) i) j
+    ext i j; exact congr_fun (congr_fun ((prodSimplexCoord n).apply_symm_apply fun i ↦
+        (y i).val) i) j
   continuous_toFun := continuous_pi fun i ↦ Continuous.subtype_mk
-    ((continuous_apply i).comp ((prodSimplexCoord n).continuous.comp continuous_subtype_val)) _
+    ((continuous_apply i).comp ((prodSimplexCoord n).continuous.comp continuous_subtypeVal)) _
   continuous_invFun := Continuous.subtype_mk ((prodSimplexCoord n).symm.continuous.comp
-    (continuous_pi fun i ↦ continuous_subtype_val.comp (continuous_apply i))) _
+    (continuous_pi fun i ↦ continuous_subtypeVal.comp (continuous_apply i))) _
 
 @[simp, grind =] lemma prodSimplexCarrierHomeomorph_apply {h : ℕ} (n : Fin h → ℕ)
     (x : (prodSimplex n).carrier) (i : Fin h) :
-    (prodSimplexCarrierHomeomorph n x i).1 = prodSimplexCoord n x.1 i := rfl
+    (prodSimplexCarrierHomeomorph n x i).val = prodSimplexCoord n x.val i := rfl
 
 @[simp, grind =] lemma prodSimplexCarrierHomeomorph_symm_apply {h : ℕ} (n : Fin h → ℕ)
     (y : ∀ i : Fin h, (stdSimplex (n i)).carrier) :
-    ((prodSimplexCarrierHomeomorph n).symm y).1 = (prodSimplexCoord n).symm (fun i ↦ (y i).1) := rfl
+    ((prodSimplexCarrierHomeomorph n).symm y).val =
+        (prodSimplexCoord n).symm (fun i ↦ (y i).val) := rfl
 
 /-- `prodSimplexCarrierHomeomorph` preserves and reflects every facet `⟨i, r⟩`. -/
 theorem prodSimplexCarrierHomeomorph_mem_facet_iff {h : ℕ} (n : Fin h → ℕ)
     (x : (prodSimplex n).carrier) (i : Fin h) (r : Fin (n i + 1)) :
-    x.1 ∈ (prodSimplex n).facet ⟨i, r⟩ ↔
-      (prodSimplexCarrierHomeomorph n x i).1 ∈ (stdSimplex (n i)).facet r := by
+    x.val ∈ (prodSimplex n).facet ⟨i, r⟩ ↔
+      (prodSimplexCarrierHomeomorph n x i).val ∈ (stdSimplex (n i)).facet r := by
   rw [mem_facet_iff, mem_facet_iff, prodSimplex_dotProduct, prodSimplex_bound,
     prodSimplexCarrierHomeomorph_apply]
-  exact ⟨fun ⟨_, heq⟩ ↦ ⟨mem_prodSimplex_carrier_iff.mp x.2 i, heq⟩, fun ⟨_, heq⟩ ↦ ⟨x.2, heq⟩⟩
+  exact ⟨fun ⟨_, heq⟩ ↦ ⟨mem_prodSimplex_carrier_iff.mp x.property i, heq⟩, fun ⟨_, heq⟩ ↦
+      ⟨x.property, heq⟩⟩
 
 private lemma mem_prodSimplex_faceSet_iff {h : ℕ} (n : Fin h → ℕ)
     (σ : Finset (Σ i : Fin h, Fin (n i + 1))) (x : Fin (∑ i, n i) → ℝ) :
@@ -357,8 +360,8 @@ theorem isCompactSimpleHPolytope_prodSimplex {h : ℕ} (n : Fin h → ℕ) (hn :
     have hGsum : ∑ f : (Σ i : Fin h, Fin (n i + 1)), G f • (prodSimplex n).normal f = 0 := by
       rw [← Finset.sum_subset (Finset.subset_univ σ) (fun f _ hf ↦ by simp [G, hf]),
         ← Finset.sum_coe_sort σ]; simpa [G] using hg
-    let g₀ : slice₀ → ℝ := fun r ↦ g ⟨⟨i₀, r.1⟩, (Finset.mem_filter.mp r.2).2⟩
-    have hg₀ : ∑ r : slice₀, g₀ r • (stdSimplex (n i₀)).normal r.1 = 0 := by
+    let g₀ : slice₀ → ℝ := fun r ↦ g ⟨⟨i₀, r.val⟩, (Finset.mem_filter.mp r.property).2⟩
+    have hg₀ : ∑ r : slice₀, g₀ r • (stdSimplex (n i₀)).normal r.val = 0 := by
       ext j; have hgj := congr_fun hGsum (finSigmaFinEquiv ⟨i₀, j⟩)
       rw [Finset.sum_apply, Fintype.sum_sigma, Finset.sum_eq_single i₀] at hgj
       · simp only [Pi.smul_apply, smul_eq_mul, prodSimplex_normal_finSigmaFinEquiv,
@@ -367,7 +370,8 @@ theorem isCompactSimpleHPolytope_prodSimplex {h : ℕ} (n : Fin h → ℕ) (hn :
             simp [G, show (⟨i₀, r⟩ : Σ i, Fin (n i + 1)) ∉ σ from fun hm ↦
               hr (Finset.mem_filter.mpr ⟨Finset.mem_univ r, hm⟩)]), ← Finset.sum_coe_sort slice₀]
           at hgj
-        simpa [Finset.sum_apply, g₀, G, fun r : slice₀ ↦ (Finset.mem_filter.mp r.2).2] using hgj
+        simpa [Finset.sum_apply, g₀, G, fun r : slice₀ ↦
+            (Finset.mem_filter.mp r.property).2] using hgj
       · intro i' _ hi'; exact Finset.sum_eq_zero fun r _ ↦ by simp [Ne.symm hi']
       · intro hi; exact absurd (Finset.mem_univ i₀) hi
     exact Fintype.linearIndependent_iff.mp ((hS i₀).geomSimple slice₀
@@ -390,13 +394,14 @@ theorem IsCompactSimpleHPolytope.exists_activeFacets_eq {F : Type*} [Fintype F] 
   obtain ⟨hwP, hwcard⟩ := mem_vertices_iff.mp hwv; set ρ := P.activeFacets w
   obtain ⟨u, hu⟩ := hP.exists_dual_vectors_of_card_eq
     ⟨w, (subset_activeFacets_iff_mem_faceSet hwP).mp Finset.Subset.rfl⟩ hwcard
-  set d : Fin n → ℝ := -∑ f : ρ, if f.1 ∉ τ then u f else 0
-  have hd_dot : ∀ g : ρ, P.normal g.1 ⬝ᵥ d = if g.1 ∉ τ then -1 else 0 := fun g ↦ by
+  set d : Fin n → ℝ := -∑ f : ρ, if f.val ∉ τ then u f else 0
+  have hd_dot : ∀ g : ρ, P.normal g.val ⬝ᵥ d = if g.val ∉ τ then -1 else 0 := fun g ↦ by
     simp only [d, dotProduct_neg, dotProduct_sum]
-    rw [show ∑ f : ρ, P.normal g.1 ⬝ᵥ (if f.1 ∉ τ then u f else 0) = if g.1 ∉ τ then 1 else 0 by
+    rw [show ∑ f : ρ, P.normal g.val ⬝ᵥ (if f.val ∉ τ then u f else 0) =
+        if g.val ∉ τ then 1 else 0 by
       rw [Finset.sum_eq_single g]
-      · by_cases hg : g.1 ∉ τ <;> simp [hg, hu g g]
-      · intro b _ hne; by_cases hb : b.1 ∉ τ <;> simp [hb, hu b g, Ne.symm hne]
+      · by_cases hg : g.val ∉ τ <;> simp [hg, hu g g]
+      · intro b _ hne; by_cases hb : b.val ∉ τ <;> simp [hb, hu b g, Ne.symm hne]
       · exact fun h ↦ absurd (Finset.mem_univ g) h]
     split_ifs <;> simp
   have hstep : ∃ δ : ℝ, 0 < δ ∧ ∀ f ∉ ρ, P.normal f ⬝ᵥ (w + δ • d) < P.bound f := by
@@ -585,14 +590,14 @@ private noncomputable def radialExtendFun (hP : P.IsCompactSimpleHPolytope)
     {v w : Fin n → ℝ} (hvP : v ∈ P.carrier) (hvact : P.activeFacets v = τ₁)
     (hwQ : w ∈ Q.carrier) (hwact : Q.activeFacets w = τ₂)
     (ψ : faceBoundary P τ₁ → faceBoundary Q τ₂) (x : P.faceSet τ₁) : Q.faceSet τ₂ :=
-  if hne : x.1 = v then ⟨w, mem_faceSet_of_activeFacets_eq hwQ hwact⟩
+  if hne : x.val = v then ⟨w, mem_faceSet_of_activeFacets_eq hwQ hwact⟩
   else
-    let ρ := faceGauge P τ₁ hcomp₁ v x.1
+    let ρ := faceGauge P τ₁ hcomp₁ v x.val
     let r : faceBoundary P τ₁ :=
-      ⟨v + ρ⁻¹ • (x.1 - v), radialProj_mem_faceBoundary hcomp₁ hvP hvact hP x.2 hne⟩
-    ⟨w + ρ • ((ψ r).1 - w), radialComb_mem_faceSet (mem_faceSet_of_activeFacets_eq hwQ hwact)
-      (ψ r).2.1 (faceGauge_pos_of_ne hcomp₁ hvP hvact hP x.2 hne).le
-      (faceGauge_le_one hcomp₁ hvP hvact x.2)⟩
+      ⟨v + ρ⁻¹ • (x.val - v), radialProj_mem_faceBoundary hcomp₁ hvP hvact hP x.property hne⟩
+    ⟨w + ρ • ((ψ r).val - w), radialComb_mem_faceSet (mem_faceSet_of_activeFacets_eq hwQ hwact)
+      (ψ r).property.1 (faceGauge_pos_of_ne hcomp₁ hvP hvact hP x.property hne).le
+      (faceGauge_le_one hcomp₁ hvP hvact x.property)⟩
 
 section RadialInv
 variable (hP : P.IsCompactSimpleHPolytope) (hQ : Q.IsCompactSimpleHPolytope)
@@ -605,24 +610,25 @@ include hP hQ hcomp₁ hcomp₂ hvP hvact hwQ hwact
 private lemma radialExtendFun_left_inv (ψ : faceBoundary P τ₁ ≃ₜ faceBoundary Q τ₂)
     (x : P.faceSet τ₁) : radialExtendFun hQ hcomp₂ hwQ hwact hvP hvact ψ.symm
       (radialExtendFun hP hcomp₁ hvP hvact hwQ hwact ψ x) = x := by
-  by_cases hne : x.1 = v
+  by_cases hne : x.val = v
   · ext i; simp [radialExtendFun, hne]
-  · set ρ := faceGauge P τ₁ hcomp₁ v x.1
-    have hρpos : 0 < ρ := faceGauge_pos_of_ne hcomp₁ hvP hvact hP x.2 hne
+  · set ρ := faceGauge P τ₁ hcomp₁ v x.val
+    have hρpos : 0 < ρ := faceGauge_pos_of_ne hcomp₁ hvP hvact hP x.property hne
     set r : faceBoundary P τ₁ :=
-      ⟨v + ρ⁻¹ • (x.1 - v), radialProj_mem_faceBoundary hcomp₁ hvP hvact hP x.2 hne⟩
+      ⟨v + ρ⁻¹ • (x.val - v), radialProj_mem_faceBoundary hcomp₁ hvP hvact hP x.property hne⟩
     set y := ψ r; set z := radialExtendFun hP hcomp₁ hvP hvact hwQ hwact ψ x
-    have hz_val : z.1 = w + ρ • (y.1 - w) := by simp [z, radialExtendFun, hne, ρ, r, y]
-    have hρQ : faceGauge Q τ₂ hcomp₂ w z.1 = ρ := by
-      rw [hz_val, faceGauge_add_smul Q τ₂ hcomp₂ w y.1 hρpos.le,
-        (faceGauge_eq_one_iff hcomp₂ hwQ hwact y.2.1).mpr y.2, mul_one]
-    have hzne : z.1 ≠ w := fun heq ↦ by rw [heq, faceGauge_self] at hρQ; linarith
-    have hrQ : w + (faceGauge Q τ₂ hcomp₂ w z.1)⁻¹ • (z.1 - w) = y.1 := by
+    have hz_val : z.val = w + ρ • (y.val - w) := by simp [z, radialExtendFun, hne, ρ, r, y]
+    have hρQ : faceGauge Q τ₂ hcomp₂ w z.val = ρ := by
+      rw [hz_val, faceGauge_add_smul Q τ₂ hcomp₂ w y.val hρpos.le,
+        (faceGauge_eq_one_iff hcomp₂ hwQ hwact y.property.1).mpr y.property, mul_one]
+    have hzne : z.val ≠ w := fun heq ↦ by rw [heq, faceGauge_self] at hρQ; linarith
+    have hrQ : w + (faceGauge Q τ₂ hcomp₂ w z.val)⁻¹ • (z.val - w) = y.val := by
       rw [hρQ, hz_val, add_sub_cancel_left, smul_smul, inv_mul_cancel₀ hρpos.ne', one_smul,
         add_sub_cancel]
     ext i; simp only [radialExtendFun, hzne, ↓reduceDIte]
-    rw [show (⟨w + (faceGauge Q τ₂ hcomp₂ w z.1)⁻¹ • (z.1 - w),
-        radialProj_mem_faceBoundary hcomp₂ hwQ hwact hQ z.2 hzne⟩ : faceBoundary Q τ₂) = y from
+    rw [show (⟨w + (faceGauge Q τ₂ hcomp₂ w z.val)⁻¹ • (z.val - w),
+        radialProj_mem_faceBoundary hcomp₂ hwQ hwact hQ z.property hzne⟩ : faceBoundary Q τ₂) =
+            y from
       Subtype.ext hrQ, show ψ.symm y = r from ψ.symm_apply_apply r, hρQ]
     simp [r, smul_smul, mul_inv_cancel₀ hρpos.ne']
 
@@ -631,73 +637,78 @@ agreeing with `ψ` on `faceBoundary P τ₁` and preserving `activeFacets`. -/
 private lemma exists_radialExtension_homeomorph (ψ : faceBoundary P τ₁ ≃ₜ faceBoundary Q τ₂)
     (σ : F₁ ≃ F₂) (hτ₂ : τ₂ = τ₁.map σ.toEmbedding)
     (hψact : ∀ y : faceBoundary P τ₁,
-      Q.activeFacets (ψ y).1 = (P.activeFacets y.1).map σ.toEmbedding) :
+      Q.activeFacets (ψ y).val = (P.activeFacets y.val).map σ.toEmbedding) :
     ∃ Φ : P.faceSet τ₁ ≃ₜ Q.faceSet τ₂,
-      (∀ x : faceBoundary P τ₁, (Φ ⟨x.1, x.2.1⟩).1 = (ψ x).1) ∧
-      (∀ x : P.faceSet τ₁, Q.activeFacets (Φ x).1 = (P.activeFacets x.1).map σ.toEmbedding) := by
+      (∀ x : faceBoundary P τ₁, (Φ ⟨x.val, x.property.1⟩).val = (ψ x).val) ∧
+      (∀ x : P.faceSet τ₁, Q.activeFacets (Φ x).val =
+          (P.activeFacets x.val).map σ.toEmbedding) := by
   let f := radialExtendFun hP hcomp₁ hvP hvact hwQ hwact ψ
   have hcont : Continuous f := by
-    have hρc : Continuous (fun x : P.faceSet τ₁ ↦ faceGauge P τ₁ hcomp₁ v x.1) :=
-      (continuous_faceGauge P τ₁ hcomp₁ v).comp continuous_subtype_val
-    rw [continuous_iff_continuousAt]; intro x₀; by_cases hx₀ : x₀.1 = v
+    have hρc : Continuous (fun x : P.faceSet τ₁ ↦ faceGauge P τ₁ hcomp₁ v x.val) :=
+      (continuous_faceGauge P τ₁ hcomp₁ v).comp continuous_subtypeVal
+    rw [continuous_iff_continuousAt]; intro x₀; by_cases hx₀ : x₀.val = v
     · rw [ContinuousAt, tendsto_subtype_rng, tendsto_iff_norm_sub_tendsto_zero,
-        show (f x₀).1 = w by simp [f, radialExtendFun, hx₀]]
+        show (f x₀).val = w by simp [f, radialExtendFun, hx₀]]
       obtain ⟨R₀, hR₀⟩ := (Metric.isBounded_iff_subset_closedBall 0).mp hQ.isBounded
       refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun x ↦ ?_) (by simpa [hx₀, faceGauge_self]
         using (hρc.mul (continuous_const (y := |R₀| + ‖w‖))).tendsto x₀)
-      by_cases hne : x.1 = v
+      by_cases hne : x.val = v
       · simp [f, radialExtendFun, hne, faceGauge_self]
       · simp only [f, radialExtendFun, hne, ↓reduceDIte, add_sub_cancel_left]
-        have hρpos := faceGauge_pos_of_ne hcomp₁ hvP hvact hP x.2 hne
+        have hρpos := faceGauge_pos_of_ne hcomp₁ hvP hvact hP x.property hne
         rw [norm_smul, Real.norm_of_nonneg hρpos.le]
         refine mul_le_mul_of_nonneg_left ?_ hρpos.le
-        set r : faceBoundary P τ₁ := ⟨v + (faceGauge P τ₁ hcomp₁ v x.1)⁻¹ • (x.1 - v),
-          radialProj_mem_faceBoundary hcomp₁ hvP hvact hP x.2 hne⟩
-        have hybd : ‖(ψ r).1‖ ≤ R₀ := by
-          simpa [Metric.mem_closedBall, dist_zero_right] using hR₀ (mem_faceSet_iff.mp (ψ r).2.1).1
-        linarith [norm_sub_le (ψ r).1 w, le_abs_self R₀]
+        set r : faceBoundary P τ₁ := ⟨v + (faceGauge P τ₁ hcomp₁ v x.val)⁻¹ • (x.val - v),
+          radialProj_mem_faceBoundary hcomp₁ hvP hvact hP x.property hne⟩
+        have hybd : ‖(ψ r).val‖ ≤ R₀ := by
+          simpa [Metric.mem_closedBall, dist_zero_right] using hR₀ (mem_faceSet_iff.mp
+              (ψ r).property.1).1
+        linarith [norm_sub_le (ψ r).val w, le_abs_self R₀]
     · let U : Set (P.faceSet τ₁) := Subtype.val ⁻¹' {y | y ≠ v}
       let rMap : U → faceBoundary P τ₁ := fun x ↦
-        ⟨v + (faceGauge P τ₁ hcomp₁ v x.1.1)⁻¹ • (x.1.1 - v),
-          radialProj_mem_faceBoundary hcomp₁ hvP hvact hP x.1.2 x.2⟩
+        ⟨v + (faceGauge P τ₁ hcomp₁ v x.val.val)⁻¹ • (x.val.val - v),
+          radialProj_mem_faceBoundary hcomp₁ hvP hvact hP x.val.property x.property⟩
       have hr : Continuous rMap := Continuous.subtype_mk (continuous_const.add
-        (((hρc.comp continuous_subtype_val).inv₀ fun x ↦
-          (faceGauge_pos_of_ne hcomp₁ hvP hvact hP x.1.2 x.2).ne').smul
-          ((continuous_subtype_val.comp continuous_subtype_val).sub continuous_const))) _
+        (((hρc.comp continuous_subtypeVal).inv₀ fun x ↦
+          (faceGauge_pos_of_ne hcomp₁ hvP hvact hP x.val.property x.property).ne').smul
+          ((continuous_subtypeVal.comp continuous_subtypeVal).sub continuous_const))) _
       refine (continuousOn_iff_continuous_domRestrict.mpr ?_).continuousAt
-        ((isOpen_ne.preimage continuous_subtype_val).mem_nhds hx₀)
+        ((isOpen_ne.preimage continuous_subtypeVal).mem_nhds hx₀)
       rw [show U.domRestrict f = fun x : U ↦
-          ⟨w + faceGauge P τ₁ hcomp₁ v x.1.1 • ((ψ (rMap x)).1 - w),
-            radialComb_mem_faceSet (mem_faceSet_of_activeFacets_eq hwQ hwact) (ψ (rMap x)).2.1
-              (faceGauge_pos_of_ne hcomp₁ hvP hvact hP x.1.2 x.2).le
-              (faceGauge_le_one hcomp₁ hvP hvact x.1.2)⟩ by
-        ext x i; have hne : x.1.1 ≠ v := x.2; simp [Set.domRestrict, f, radialExtendFun, hne, rMap]]
-      exact Continuous.subtype_mk (continuous_const.add ((hρc.comp continuous_subtype_val).smul
-        ((continuous_subtype_val.comp (ψ.continuous.comp hr)).sub continuous_const))) _
+          ⟨w + faceGauge P τ₁ hcomp₁ v x.val.val • ((ψ (rMap x)).val - w),
+            radialComb_mem_faceSet (mem_faceSet_of_activeFacets_eq hwQ hwact) (ψ
+                (rMap x)).property.1
+              (faceGauge_pos_of_ne hcomp₁ hvP hvact hP x.val.property x.property).le
+              (faceGauge_le_one hcomp₁ hvP hvact x.val.property)⟩ by
+        ext x i; have hne : x.val.val ≠ v :=
+            x.property; simp [Set.domRestrict, f, radialExtendFun, hne, rMap]]
+      exact Continuous.subtype_mk (continuous_const.add ((hρc.comp continuous_subtypeVal).smul
+        ((continuous_subtypeVal.comp (ψ.continuous.comp hr)).sub continuous_const))) _
   let Φ : P.faceSet τ₁ ≃ₜ Q.faceSet τ₂ := @Continuous.homeoOfEquivCompactToT2 _ _ _ _
     (isCompact_iff_compactSpace.mp (hP.isCompact_faceSet _)) _
     ⟨f, radialExtendFun hQ hcomp₂ hwQ hwact hvP hvact ψ.symm,
       radialExtendFun_left_inv hP hQ hcomp₁ hcomp₂ hvP hvact hwQ hwact ψ,
       radialExtendFun_left_inv hQ hP hcomp₂ hcomp₁ hwQ hwact hvP hvact ψ.symm⟩ hcont
-  have hbd : ∀ x : faceBoundary P τ₁, (Φ ⟨x.1, x.2.1⟩).1 = (ψ x).1 := fun x ↦ by
-    have hρ1 := (faceGauge_eq_one_iff hcomp₁ hvP hvact x.2.1).mpr x.2
-    have hne : x.1 ≠ v := fun h ↦ by rw [h, faceGauge_self] at hρ1; norm_num at hρ1
-    change (f ⟨x.1, x.2.1⟩).1 = (ψ x).1
+  have hbd : ∀ x : faceBoundary P τ₁, (Φ ⟨x.val, x.property.1⟩).val = (ψ x).val := fun x ↦ by
+    have hρ1 := (faceGauge_eq_one_iff hcomp₁ hvP hvact x.property.1).mpr x.property
+    have hne : x.val ≠ v := fun h ↦ by rw [h, faceGauge_self] at hρ1; norm_num at hρ1
+    change (f ⟨x.val, x.property.1⟩).val = (ψ x).val
     simp only [f, radialExtendFun, hne, ↓reduceDIte, hρ1, inv_one, one_smul, add_sub_cancel]
   refine ⟨Φ, hbd, fun x ↦ ?_⟩
-  by_cases hb : x.1 ∈ faceBoundary P τ₁
-  · rw [hbd ⟨x.1, hb⟩, hψact ⟨x.1, hb⟩]
-  · have hxact : P.activeFacets x.1 = τ₁ := by
-      ext g; exact ⟨fun hf ↦ by by_contra h; exact hb ⟨x.2, g, h, mem_activeFacets_iff.mp hf⟩,
-        fun hf ↦ mem_activeFacets_iff.mpr ((mem_faceSet_iff.mp x.2).2 g hf)⟩
-    rw [hxact, ← hτ₂]; change Q.activeFacets (f x).1 = τ₂
-    by_cases hne : x.1 = v
+  by_cases hb : x.val ∈ faceBoundary P τ₁
+  · rw [hbd ⟨x.val, hb⟩, hψact ⟨x.val, hb⟩]
+  · have hxact : P.activeFacets x.val = τ₁ := by
+      ext g; exact ⟨fun hf ↦ by by_contra h; exact hb ⟨x.property, g, h, mem_activeFacets_iff.mp
+          hf⟩,
+        fun hf ↦ mem_activeFacets_iff.mpr ((mem_faceSet_iff.mp x.property).2 g hf)⟩
+    rw [hxact, ← hτ₂]; change Q.activeFacets (f x).val = τ₂
+    by_cases hne : x.val = v
     · simp [f, radialExtendFun, hne, hwact]
     · simp only [f, radialExtendFun, hne, ↓reduceDIte]
-      exact activeFacets_radialComb_of_lt_one hwQ hwact (ψ _).2.1
-        (faceGauge_pos_of_ne hcomp₁ hvP hvact hP x.2 hne).le
-        ((faceGauge_le_one hcomp₁ hvP hvact x.2).lt_of_ne fun heq ↦
-          hb ((faceGauge_eq_one_iff hcomp₁ hvP hvact x.2).mp heq))
+      exact activeFacets_radialComb_of_lt_one hwQ hwact (ψ _).property.1
+        (faceGauge_pos_of_ne hcomp₁ hvP hvact hP x.property hne).le
+        ((faceGauge_le_one hcomp₁ hvP hvact x.property).lt_of_ne fun heq ↦
+          hb ((faceGauge_eq_one_iff hcomp₁ hvP hvact x.property).mp heq))
 
 end RadialInv
 end RadialExtension
@@ -719,9 +730,9 @@ private def FaceFamily (P : GeomHPolytope F₁ n) (Q : GeomHPolytope F₂ n) (σ
     (∀ τ₁ (h₁ : τ₁ ∈ P.geomNerve) (hd₁ : n - τ₁.card ≤ d)
        τ₂ (h₂ : τ₂ ∈ P.geomNerve) (hd₂ : n - τ₂.card ≤ d)
        (hsub : τ₁ ⊆ τ₂) (x : Fin n → ℝ) (hx₂ : x ∈ P.faceSet τ₂),
-       (φ τ₁ h₁ hd₁ ⟨x, P.faceSet_anti hsub hx₂⟩).1 = (φ τ₂ h₂ hd₂ ⟨x, hx₂⟩).1) ∧
+       (φ τ₁ h₁ hd₁ ⟨x, P.faceSet_anti hsub hx₂⟩).val = (φ τ₂ h₂ hd₂ ⟨x, hx₂⟩).val) ∧
     (∀ τ (hτ : τ ∈ P.geomNerve) (hd : n - τ.card ≤ d) (x : P.faceSet τ),
-       Q.activeFacets (φ τ hτ hd x).1 = (P.activeFacets x.1).map σ.toEmbedding)
+       Q.activeFacets (φ τ hτ hd x).val = (P.activeFacets x.val).map σ.toEmbedding)
 
 section IndSteps
 variable {P : GeomHPolytope F₁ n} {Q : GeomHPolytope F₂ n}
@@ -742,8 +753,8 @@ private lemma faceFamily_zero (hQ : Q.IsCompactSimpleHPolytope) : FaceFamily P Q
     have hwEq : Q.faceSet (τ.map σ.toEmbedding) = {w} := hQ1.choose_spec.2.1
     { toFun := fun _ ↦ ⟨w, hwEq.symm ▸ Set.mem_singleton w⟩
       invFun := fun _ ↦ ⟨v, hvEq.symm ▸ Set.mem_singleton v⟩
-      left_inv := fun x ↦ Subtype.ext (Set.mem_singleton_iff.mp (hvEq ▸ x.2)).symm
-      right_inv := fun y ↦ Subtype.ext (Set.mem_singleton_iff.mp (hwEq ▸ y.2)).symm
+      left_inv := fun x ↦ Subtype.ext (Set.mem_singleton_iff.mp (hvEq ▸ x.property)).symm
+      right_inv := fun y ↦ Subtype.ext (Set.mem_singleton_iff.mp (hwEq ▸ y.property)).symm
       continuous_toFun := continuous_const, continuous_invFun := continuous_const }
   refine ⟨φ, fun τ₁ h₁ hd₁ τ₂ h₂ _ hsub _ _ ↦ ?_, fun τ hτ hd x ↦ ?_⟩
   · obtain rfl : τ₁ = τ₂ := Finset.eq_of_subset_of_card_le hsub
@@ -752,7 +763,7 @@ private lemma faceFamily_zero (hQ : Q.IsCompactSimpleHPolytope) : FaceFamily P Q
   · have hc := hcard τ hτ hd; have hP1 := hP.faceSet_eq_singleton (mem_geomNerve_iff.mp hτ) hc
     have hQ1 := hQ.faceSet_eq_singleton (mem_geomNerve_iff.mp ((hnerve τ).mp hτ))
       (by rw [Finset.card_map]; exact hc)
-    have hxEq : x.1 = hP1.choose := Set.mem_singleton_iff.mp (hP1.choose_spec.2.1 ▸ x.2)
+    have hxEq : x.val = hP1.choose := Set.mem_singleton_iff.mp (hP1.choose_spec.2.1 ▸ x.property)
     change Q.activeFacets hQ1.choose = _
     rw [hxEq, hQ1.choose_spec.2.2, hP1.choose_spec.2.2]
 
@@ -763,16 +774,16 @@ private lemma glue_boundary_homeomorph [DecidableEq F₁] {d : ℕ}
     (hcompat : ∀ τ₁ (h₁ : τ₁ ∈ P.geomNerve) (hd₁ : n - τ₁.card ≤ d)
        τ₂ (h₂ : τ₂ ∈ P.geomNerve) (hd₂ : n - τ₂.card ≤ d)
        (hsub : τ₁ ⊆ τ₂) (x : Fin n → ℝ) (hx₂ : x ∈ P.faceSet τ₂),
-       (φ τ₁ h₁ hd₁ ⟨x, P.faceSet_anti hsub hx₂⟩).1 = (φ τ₂ h₂ hd₂ ⟨x, hx₂⟩).1)
+       (φ τ₁ h₁ hd₁ ⟨x, P.faceSet_anti hsub hx₂⟩).val = (φ τ₂ h₂ hd₂ ⟨x, hx₂⟩).val)
     (hact : ∀ τ' (hτ' : τ' ∈ P.geomNerve) (hd' : n - τ'.card ≤ d) (x : P.faceSet τ'),
-       Q.activeFacets (φ τ' hτ' hd' x).1 = (P.activeFacets x.1).map σ.toEmbedding)
+       Q.activeFacets (φ τ' hτ' hd' x).val = (P.activeFacets x.val).map σ.toEmbedding)
     {τ : Finset F₁} (hdim : n - τ.card = d + 1) :
     ∃ ψ : faceBoundary P τ ≃ₜ faceBoundary Q (τ.map σ.toEmbedding),
       (∀ (f : F₁) (hf : f ∉ τ) (hins : insert f τ ∈ P.geomNerve) (x : faceBoundary P τ)
-         (hx : x.1 ∈ P.faceSet (insert f τ)), (ψ x).1 =
-           (φ (insert f τ) hins (by rw [Finset.card_insert_of_notMem hf]; omega) ⟨x.1, hx⟩).1) ∧
+         (hx : x.val ∈ P.faceSet (insert f τ)), (ψ x).val =
+           (φ (insert f τ) hins (by rw [Finset.card_insert_of_notMem hf]; omega) ⟨x.val, hx⟩).val) ∧
       (∀ x : faceBoundary P τ,
-         Q.activeFacets (ψ x).1 = (P.activeFacets x.1).map σ.toEmbedding) := by
+         Q.activeFacets (ψ x).val = (P.activeFacets x.val).map σ.toEmbedding) := by
   classical
   let I : Finset F₁ := Finset.univ.filter fun f ↦ f ∉ τ ∧ insert f τ ∈ P.geomNerve
   have hIn : ∀ {f}, f ∈ I → f ∉ τ := fun hf ↦ (Finset.mem_filter.mp hf).2.1
@@ -781,7 +792,7 @@ private lemma glue_boundary_homeomorph [DecidableEq F₁] {d : ℕ}
     rw [Finset.card_insert_of_notMem (hIn hf)]; omega
   let φf (f : F₁) (hf : f ∈ I) := φ (insert f τ) (hIm hf) (hIl hf)
   have hov : ∀ f₁ (hf₁ : f₁ ∈ I) f₂ (hf₂ : f₂ ∈ I) x (hx₁ : x ∈ P.faceSet (insert f₁ τ))
-      (hx₂ : x ∈ P.faceSet (insert f₂ τ)), (φf f₁ hf₁ ⟨x, hx₁⟩).1 = (φf f₂ hf₂ ⟨x, hx₂⟩).1 :=
+      (hx₂ : x ∈ P.faceSet (insert f₂ τ)), (φf f₁ hf₁ ⟨x, hx₁⟩).val = (φf f₂ hf₂ ⟨x, hx₂⟩).val :=
     fun f₁ hf₁ f₂ hf₂ x hx₁ hx₂ ↦ by
       have hx₁₂ : x ∈ P.faceSet (insert f₁ (insert f₂ τ)) :=
         mem_faceSet_insert_iff.mpr ⟨hx₂, (mem_faceSet_insert_iff.mp hx₁).2⟩
@@ -791,57 +802,60 @@ private lemma glue_boundary_homeomorph [DecidableEq F₁] {d : ℕ}
       exact (hcompat _ (hIm hf₁) (hIl hf₁) _ (mem_geomNerve_iff.mpr ⟨x, hx₁₂⟩) hd₁₂ hsub₁ x hx₁₂
         ).trans (hcompat _ (hIm hf₂) (hIl hf₂) _ (mem_geomNerve_iff.mpr ⟨x, hx₁₂⟩) hd₁₂
           (Finset.subset_insert f₁ _) x hx₁₂).symm
-  have hPcov : ∀ x : faceBoundary P τ, ∃ f ∈ I, x.1 ∈ P.faceSet (insert f τ) := fun x ↦ by
-    obtain ⟨hxτ, f, hfnot, hfeq⟩ := x.2; have hxf := mem_faceSet_insert_iff.mpr ⟨hxτ, hfeq⟩
-    exact ⟨f, Finset.mem_filter.mpr ⟨Finset.mem_univ f, hfnot, mem_geomNerve_iff.mpr ⟨x.1, hxf⟩⟩,
+  have hPcov : ∀ x : faceBoundary P τ, ∃ f ∈ I, x.val ∈ P.faceSet (insert f τ) := fun x ↦ by
+    obtain ⟨hxτ, f, hfnot, hfeq⟩ := x.property; have hxf := mem_faceSet_insert_iff.mpr ⟨hxτ, hfeq⟩
+    exact ⟨f, Finset.mem_filter.mpr ⟨Finset.mem_univ f, hfnot, mem_geomNerve_iff.mpr ⟨x.val, hxf⟩⟩,
       hxf⟩
   have hto : ∀ f (hf : f ∈ I) x (hx : x ∈ P.faceSet (insert f τ)),
-      (φf f hf ⟨x, hx⟩).1 ∈ faceBoundary Q (τ.map σ.toEmbedding) := fun f hf x hx ↦
-    ⟨Q.faceSet_anti (Finset.map_subset_map.mpr (Finset.subset_insert f τ)) (φf f hf ⟨x, hx⟩).2,
+      (φf f hf ⟨x, hx⟩).val ∈ faceBoundary Q (τ.map σ.toEmbedding) := fun f hf x hx ↦
+    ⟨Q.faceSet_anti (Finset.map_subset_map.mpr (Finset.subset_insert f τ))
+        (φf f hf ⟨x, hx⟩).property,
       σ f, fun h ↦ let ⟨a, ha, hae⟩ := Finset.mem_map.mp h; hIn hf (σ.injective hae ▸ ha),
-      (mem_faceSet_iff.mp (φf f hf ⟨x, hx⟩).2).2 (σ f)
+      (mem_faceSet_iff.mp (φf f hf ⟨x, hx⟩).property).2 (σ f)
         (Finset.mem_map.mpr ⟨f, Finset.mem_insert_self f τ, rfl⟩)⟩
   let ψ_to : faceBoundary P τ → faceBoundary Q (τ.map σ.toEmbedding) := fun x ↦
-    ⟨(φf (hPcov x).choose (hPcov x).choose_spec.1 ⟨x.1, (hPcov x).choose_spec.2⟩).1,
-      hto _ (hPcov x).choose_spec.1 x.1 (hPcov x).choose_spec.2⟩
-  have hψ_eq : ∀ f (hf : f ∈ I) (x : faceBoundary P τ) (hx : x.1 ∈ P.faceSet (insert f τ)),
-      (ψ_to x).1 = (φf f hf ⟨x.1, hx⟩).1 := fun f hf x hx ↦
-    hov _ (hPcov x).choose_spec.1 f hf x.1 (hPcov x).choose_spec.2 hx
+    ⟨(φf (hPcov x).choose (hPcov x).choose_spec.1 ⟨x.val, (hPcov x).choose_spec.2⟩).val,
+      hto _ (hPcov x).choose_spec.1 x.val (hPcov x).choose_spec.2⟩
+  have hψ_eq : ∀ f (hf : f ∈ I) (x : faceBoundary P τ) (hx : x.val ∈ P.faceSet (insert f τ)),
+      (ψ_to x).val = (φf f hf ⟨x.val, hx⟩).val := fun f hf x hx ↦
+    hov _ (hPcov x).choose_spec.1 f hf x.val (hPcov x).choose_spec.2 hx
   have hψ_act : ∀ x : faceBoundary P τ,
-      Q.activeFacets (ψ_to x).1 = (P.activeFacets x.1).map σ.toEmbedding := fun x ↦ by
+      Q.activeFacets (ψ_to x).val = (P.activeFacets x.val).map σ.toEmbedding := fun x ↦ by
     obtain ⟨f, hf, hxf⟩ := hPcov x
-    rw [hψ_eq f hf x hxf]; exact hact (insert f τ) (hIm hf) (hIl hf) ⟨x.1, hxf⟩
-  let A : I → Set (faceBoundary P τ) := fun f ↦ {x | x.1 ∈ P.faceSet (insert f.1 τ)}
+    rw [hψ_eq f hf x hxf]; exact hact (insert f τ) (hIm hf) (hIl hf) ⟨x.val, hxf⟩
+  let A : I → Set (faceBoundary P τ) := fun f ↦ {x | x.val ∈ P.faceSet (insert f.val τ)}
   have hψ_cont : Continuous ψ_to := (locallyFinite_of_finite A).continuous
     (Set.eq_univ_of_forall fun x ↦ let ⟨f, hf, hxf⟩ := hPcov x; Set.mem_iUnion.mpr ⟨⟨f, hf⟩, hxf⟩)
-    (fun f ↦ (P.isClosed_faceSet (insert f.1 τ)).preimage continuous_subtype_val) fun f ↦ by
+    (fun f ↦ (P.isClosed_faceSet (insert f.val τ)).preimage continuous_subtypeVal) fun f ↦ by
       rw [continuousOn_iff_continuous_domRestrict, show (A f).domRestrict ψ_to = fun x : A f ↦
-        ⟨(φf f.1 f.2 ⟨x.1.1, x.2⟩).1, hto f.1 f.2 x.1.1 x.2⟩ by
-        ext x i; exact congr_fun (hψ_eq f.1 f.2 x.1 x.2) i]
-      exact Continuous.subtype_mk (continuous_subtype_val.comp ((φf f.1 f.2).continuous.comp
-        (Continuous.subtype_mk (continuous_subtype_val.comp continuous_subtype_val) _))) _
+        ⟨(φf f.val f.property ⟨x.val.val, x.property⟩).val, hto f.val f.property x.val.val
+            x.property⟩ by
+        ext x i; exact congr_fun (hψ_eq f.val f.property x.val x.property) i]
+      exact Continuous.subtype_mk (continuous_subtypeVal.comp ((φf f.val f.property).continuous.comp
+        (Continuous.subtype_mk (continuous_subtypeVal.comp continuous_subtypeVal) _))) _
   have hψ_bij : Function.Bijective ψ_to := ⟨fun x₁ x₂ hEq ↦ by
       obtain ⟨f₁, hf₁, hx₁⟩ := hPcov x₁; obtain ⟨f₂, hf₂, hx₂⟩ := hPcov x₂
       have hact_eq := Finset.map_injective σ.toEmbedding ((hψ_act x₁).symm.trans (hEq ▸ hψ_act x₂))
-      have hx₁_f₂ : x₁.1 ∈ P.faceSet (insert f₂ τ) := mem_faceSet_insert_iff.mpr
+      have hx₁_f₂ : x₁.val ∈ P.faceSet (insert f₂ τ) := mem_faceSet_insert_iff.mpr
         ⟨(mem_faceSet_insert_iff.mp hx₁).1, mem_activeFacets_iff.mp (hact_eq ▸
           mem_activeFacets_iff.mpr (mem_faceSet_insert_iff.mp hx₂).2)⟩
-      have hval : (φf f₂ hf₂ ⟨x₁.1, hx₁_f₂⟩).1 = (φf f₂ hf₂ ⟨x₂.1, hx₂⟩).1 := by
+      have hval : (φf f₂ hf₂ ⟨x₁.val, hx₁_f₂⟩).val = (φf f₂ hf₂ ⟨x₂.val, hx₂⟩).val := by
         rw [← hψ_eq f₂ hf₂ x₁ hx₁_f₂, hEq, hψ_eq f₂ hf₂ x₂ hx₂]
       exact Subtype.ext (congrArg (Subtype.val : P.faceSet (insert f₂ τ) → _)
         ((φf f₂ hf₂).injective (Subtype.ext hval))),
     fun y ↦ by
-      obtain ⟨hyτ, g, hgnot, hgeq⟩ := y.2; set f := σ.symm g
+      obtain ⟨hyτ, g, hgnot, hgeq⟩ := y.property; set f := σ.symm g
       have hfnot : f ∉ τ := fun hf ↦ hgnot (Finset.mem_map.mpr ⟨f, hf, σ.apply_symm_apply g⟩)
-      have hyf : y.1 ∈ Q.faceSet ((insert f τ).map σ.toEmbedding) := by
+      have hyf : y.val ∈ Q.faceSet ((insert f τ).map σ.toEmbedding) := by
         rw [show (insert f τ).map σ.toEmbedding = insert g (τ.map σ.toEmbedding) by ext a; simp [f]]
         exact mem_faceSet_insert_iff.mpr ⟨hyτ, hgeq⟩
       have hfI : f ∈ I := Finset.mem_filter.mpr
-        ⟨Finset.mem_univ f, hfnot, (hnerve (insert f τ)).mpr (mem_geomNerve_iff.mpr ⟨y.1, hyf⟩)⟩
-      set x := (φf f hfI).symm ⟨y.1, hyf⟩
-      have hxb : x.1 ∈ faceBoundary P τ :=
-        ⟨(mem_faceSet_insert_iff.mp x.2).1, f, hfnot, (mem_faceSet_insert_iff.mp x.2).2⟩
-      exact ⟨⟨x.1, hxb⟩, Subtype.ext <| by rw [hψ_eq f hfI ⟨x.1, hxb⟩ x.2]; simp [x]⟩⟩
+        ⟨Finset.mem_univ f, hfnot, (hnerve (insert f τ)).mpr (mem_geomNerve_iff.mpr ⟨y.val, hyf⟩)⟩
+      set x := (φf f hfI).symm ⟨y.val, hyf⟩
+      have hxb : x.val ∈ faceBoundary P τ :=
+        ⟨(mem_faceSet_insert_iff.mp x.property).1, f, hfnot,
+            (mem_faceSet_insert_iff.mp x.property).2⟩
+      exact ⟨⟨x.val, hxb⟩, Subtype.ext <| by rw [hψ_eq f hfI ⟨x.val, hxb⟩ x.property]; simp [x]⟩⟩
   have hcomp : CompactSpace (faceBoundary P τ) := isCompact_iff_compactSpace.mp <| by
     rw [show faceBoundary P τ = ⋃ f ∈ I, P.faceSet (insert f τ) by
       ext x; simp only [Set.mem_iUnion, exists_prop]
@@ -860,9 +874,9 @@ private lemma faceFamily_succ (hQ : Q.IsCompactSimpleHPolytope) {d : ℕ} (ih : 
       ∃ Φ : P.faceSet τ ≃ₜ Q.faceSet (τ.map σ.toEmbedding),
         (∀ (f : F₁) (hf : f ∉ τ) (hins : insert f τ ∈ P.geomNerve) (x : Fin n → ℝ)
            (hx : x ∈ P.faceSet (insert f τ)),
-           (Φ ⟨x, P.faceSet_anti (Finset.subset_insert f τ) hx⟩).1 =
-             (φ (insert f τ) hins (by rw [Finset.card_insert_of_notMem hf]; omega) ⟨x, hx⟩).1) ∧
-        (∀ x : P.faceSet τ, Q.activeFacets (Φ x).1 = (P.activeFacets x.1).map σ.toEmbedding) :=
+           (Φ ⟨x, P.faceSet_anti (Finset.subset_insert f τ) hx⟩).val =
+             (φ (insert f τ) hins (by rw [Finset.card_insert_of_notMem hf]; omega) ⟨x, hx⟩).val) ∧
+        (∀ x : P.faceSet τ, Q.activeFacets (Φ x).val = (P.activeFacets x.val).map σ.toEmbedding) :=
     fun τ hτ hdim ↦ by
       obtain ⟨v, hvP, hvact⟩ := hP.exists_activeFacets_eq (mem_geomNerve_iff.mp hτ)
       obtain ⟨w, hwQ, hwact⟩ := hQ.exists_activeFacets_eq (mem_geomNerve_iff.mp ((hnerve τ).mp hτ))
@@ -906,7 +920,7 @@ theorem exists_facetPreserving_homeomorph_of_geomNerve_equiv
     (hP : P.IsCompactSimpleHPolytope) (hQ : Q.IsCompactSimpleHPolytope) (σ : F₁ ≃ F₂)
     (hnerve : ∀ s : Finset F₁, s ∈ P.geomNerve ↔ s.map σ.toEmbedding ∈ Q.geomNerve) :
     ∃ φ : P.carrier ≃ₜ Q.carrier,
-      ∀ (f : F₁) (x : P.carrier), x.1 ∈ P.facet f ↔ (φ x).1 ∈ Q.facet (σ f) := by
+      ∀ (f : F₁) (x : P.carrier), x.val ∈ P.facet f ↔ (φ x).val ∈ Q.facet (σ f) := by
   obtain ⟨φ, _, hact⟩ := Nat.rec (motive := FaceFamily P Q σ)
     (faceFamily_zero hP σ hnerve hQ) (fun _ ih ↦ faceFamily_succ hP σ hnerve hQ ih) n
   have h0P : (∅ : Finset F₁) ∈ P.geomNerve := by
@@ -916,8 +930,8 @@ theorem exists_facetPreserving_homeomorph_of_geomNerve_equiv
     (Homeomorph.setCongr (by rw [Finset.map_empty, Q.faceSet_empty]))
   refine ⟨Φ, fun f x ↦ ?_⟩
   rw [mem_facet_iff, mem_facet_iff]
-  simp only [x.2, (Φ x).2, true_and, ← mem_activeFacets_iff,
-    show Q.activeFacets (Φ x).1 = (P.activeFacets x.1).map σ.toEmbedding from
+  simp only [x.property, (Φ x).property, true_and, ← mem_activeFacets_iff,
+    show Q.activeFacets (Φ x).val = (P.activeFacets x.val).map σ.toEmbedding from
       hact ∅ h0P (by simp) (eP x), Finset.mem_map, Equiv.coe_toEmbedding]
   exact ⟨fun hf ↦ ⟨f, hf, rfl⟩, fun ⟨a, ha, hae⟩ ↦ σ.injective hae ▸ ha⟩
 
@@ -952,8 +966,8 @@ theorem nontrivial_prodSimplex_one_two_carrier : Nontrivial (prodSimplex ![1, 2]
 facet-preserving homeomorphism via `exists_facetPreserving_homeomorph_of_geomNerve_equiv`. -/
 theorem exists_facetPreserving_homeomorph_stdSimplex_two_rescale :
     ∃ φ : (stdSimplex 2).carrier ≃ₜ ((stdSimplex 2).rescale (fun _ ↦ 2)).carrier,
-      ∀ (f : Fin 3) (x : (stdSimplex 2).carrier), x.1 ∈ (stdSimplex 2).facet f ↔
-        (φ x).1 ∈ ((stdSimplex 2).rescale (fun _ ↦ 2)).facet f :=
+      ∀ (f : Fin 3) (x : (stdSimplex 2).carrier), x.val ∈ (stdSimplex 2).facet f ↔
+        (φ x).val ∈ ((stdSimplex 2).rescale (fun _ ↦ 2)).facet f :=
   have hlam : ∀ _ : Fin 3, (0 : ℝ) < 2 := fun _ ↦ by norm_num
   have hP := isCompactSimpleHPolytope_stdSimplex 2 (by omega)
   exists_facetPreserving_homeomorph_of_geomNerve_equiv hP (hP.rescale hlam)
@@ -975,29 +989,31 @@ theorem exists_not_facetPreserving_homeomorph_prodSimplex_one_one :
     ∃ σ : (Σ i : Fin 2, Fin ((![1, 1] : Fin 2 → ℕ) i + 1)) ≃
         (Σ i : Fin 2, Fin ((![1, 1] : Fin 2 → ℕ) i + 1)),
       ¬ ∃ φ : (prodSimplex ![1, 1]).carrier ≃ₜ (prodSimplex ![1, 1]).carrier,
-        ∀ f (x : (prodSimplex ![1, 1]).carrier), x.1 ∈ (prodSimplex ![1, 1]).facet f ↔
-          (φ x).1 ∈ (prodSimplex ![1, 1]).facet (σ f) := by
+        ∀ f (x : (prodSimplex ![1, 1]).carrier), x.val ∈ (prodSimplex ![1, 1]).facet f ↔
+          (φ x).val ∈ (prodSimplex ![1, 1]).facet (σ f) := by
   let f₀ : Σ i : Fin 2, Fin ((![1, 1] : Fin 2 → ℕ) i + 1) := ⟨0, 0⟩
   let f₁ : Σ i : Fin 2, Fin ((![1, 1] : Fin 2 → ℕ) i + 1) := ⟨0, 1⟩
   let f₂ : Σ i : Fin 2, Fin ((![1, 1] : Fin 2 → ℕ) i + 1) := ⟨1, 0⟩
   refine ⟨Equiv.swap f₁ f₂, ?_⟩; rintro ⟨φ, hφ⟩
   let z : (prodSimplex ![1, 1]).carrier := ⟨0, mem_prodSimplex_carrier_iff.mpr fun _ ↦
     mem_stdSimplex_carrier_iff.mpr ⟨fun _ ↦ le_rfl, by simp⟩⟩
-  have hzf₀ : z.1 ∈ (prodSimplex ![1, 1]).facet f₀ :=
+  have hzf₀ : z.val ∈ (prodSimplex ![1, 1]).facet f₀ :=
     (prodSimplexCarrierHomeomorph_mem_facet_iff ![1, 1] z 0 (0 : Fin 1).castSucc).mpr
-      (mem_stdSimplex_facet_castSucc_iff.mpr ⟨(prodSimplexCarrierHomeomorph ![1, 1] z 0).2, rfl⟩)
-  have hzf₂ : z.1 ∈ (prodSimplex ![1, 1]).facet f₂ :=
+      (mem_stdSimplex_facet_castSucc_iff.mpr ⟨(prodSimplexCarrierHomeomorph ![1, 1] z 0).property,
+          rfl⟩)
+  have hzf₂ : z.val ∈ (prodSimplex ![1, 1]).facet f₂ :=
     (prodSimplexCarrierHomeomorph_mem_facet_iff ![1, 1] z 1 (0 : Fin 1).castSucc).mpr
-      (mem_stdSimplex_facet_castSucc_iff.mpr ⟨(prodSimplexCarrierHomeomorph ![1, 1] z 1).2, rfl⟩)
+      (mem_stdSimplex_facet_castSucc_iff.mpr ⟨(prodSimplexCarrierHomeomorph ![1, 1] z 1).property,
+          rfl⟩)
   have hfix : Equiv.swap f₁ f₂ f₀ = f₀ := by apply Equiv.swap_apply_of_ne_of_ne <;> decide
-  have hyf₀ : (φ z).1 ∈ (prodSimplex ![1, 1]).facet f₀ := by simpa [hfix] using (hφ f₀ z).mp hzf₀
-  have hyf₁ : (φ z).1 ∈ (prodSimplex ![1, 1]).facet f₁ := by simpa using (hφ f₂ z).mp hzf₂
+  have hyf₀ : (φ z).val ∈ (prodSimplex ![1, 1]).facet f₀ := by simpa [hfix] using (hφ f₀ z).mp hzf₀
+  have hyf₁ : (φ z).val ∈ (prodSimplex ![1, 1]).facet f₁ := by simpa using (hφ f₂ z).mp hzf₂
   have h0 := (mem_stdSimplex_facet_castSucc_iff.mp <|
     (prodSimplexCarrierHomeomorph_mem_facet_iff ![1, 1] (φ z) 0 (0 : Fin 1).castSucc).mp hyf₀).2
   have h1 := (mem_stdSimplex_facet_last_iff.mp <|
     (prodSimplexCarrierHomeomorph_mem_facet_iff ![1, 1] (φ z) 0 (Fin.last 1)).mp hyf₁).2
   rw [prodSimplexCarrierHomeomorph_apply] at h0 h1
-  have hsum : ∑ j : Fin ((![1, 1] : Fin 2 → ℕ) 0), prodSimplexCoord ![1, 1] (φ z).1 0 j = 0 :=
+  have hsum : ∑ j : Fin ((![1, 1] : Fin 2 → ℕ) 0), prodSimplexCoord ![1, 1] (φ z).val 0 j = 0 :=
     Finset.sum_eq_zero fun j _ ↦ by fin_cases j; exact h0
   linarith
 

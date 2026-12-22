@@ -57,6 +57,11 @@ and rooted in-arborescences with branchings, arborescences, and rooted arboresce
   characterizations.
 * `Combinatorics.Network.exists_nontrivial_inArborescence_witness`: concrete `[Nontrivial]`
   positive and negative witnesses on `Fin 3` with parallel arcs (`Fin 2`).
+
+## References
+
+* Uri Mendlovic, Yossi Matias, *Existence of Deadlock-Free Routing for Arbitrary Networks*,
+  arXiv:2503.04583 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -236,7 +241,7 @@ def reverseRestrictedWalk {B : Finset (Σ u v, Q u v)} {s : V} :
   | _, @Quiver.Path.cons _ .(_) _ _ _ p e =>
     @Quiver.Path.comp V ⟨ArrowSubgraph.restrictHom (reverseArcs B)⟩ _ _ _
       (@Quiver.Hom.toPath V ⟨ArrowSubgraph.restrictHom (reverseArcs B)⟩ _ _
-        ⟨e.1, mem_reverseArcs.mpr e.2⟩)
+        ⟨e.val, mem_reverseArcs.mpr e.property⟩)
       (reverseRestrictedWalk p)
 
 /-- Reversing a directed walk step-by-step from `reverseArcs B` back to `B`. -/
@@ -248,7 +253,7 @@ def unreverseRestrictedWalk {B : Finset (Σ u v, Q u v)} {t : V} :
   | _, @Quiver.Path.cons _ .(_) _ _ _ p e =>
     @Quiver.Path.comp V ⟨ArrowSubgraph.restrictHom B⟩ _ _ _
       (@Quiver.Hom.toPath V ⟨ArrowSubgraph.restrictHom B⟩ _ _
-        ⟨e.1, mem_reverseArcs.mp e.2⟩)
+        ⟨e.val, mem_reverseArcs.mp e.property⟩)
       (unreverseRestrictedWalk p)
 
 private theorem length_reverseRestrictedWalk {B : Finset (Σ u v, Q u v)} {s t : V}
@@ -261,7 +266,7 @@ private theorem length_reverseRestrictedWalk {B : Finset (Σ u v, Q u v)} {s t :
     change @Quiver.Path.length V ⟨ArrowSubgraph.restrictHom (reverseArcs B)⟩ z s
       (@Quiver.Path.comp V ⟨ArrowSubgraph.restrictHom (reverseArcs B)⟩ z y s
         (@Quiver.Hom.toPath V ⟨ArrowSubgraph.restrictHom (reverseArcs B)⟩ z y
-          ⟨e.1, mem_reverseArcs.mpr e.2⟩)
+          ⟨e.val, mem_reverseArcs.mpr e.property⟩)
         (reverseRestrictedWalk p)) =
       @Quiver.Path.length V ⟨ArrowSubgraph.restrictHom B⟩ s y p + 1
     rw [@Quiver.Path.length_comp V ⟨ArrowSubgraph.restrictHom (reverseArcs B)⟩,
@@ -294,7 +299,7 @@ private theorem reverseRestrictedWalk_comp {B : Finset (Σ u v, Q u v)} {s t x :
       @Quiver.Path.comp V ⟨ArrowSubgraph.restrictHom (reverseArcs B)⟩ z t s
         (@Quiver.Path.comp V ⟨ArrowSubgraph.restrictHom (reverseArcs B)⟩ z y t
           (@Quiver.Hom.toPath V ⟨ArrowSubgraph.restrictHom (reverseArcs B)⟩ z y
-            ⟨e.1, mem_reverseArcs.mpr e.2⟩)
+            ⟨e.val, mem_reverseArcs.mpr e.property⟩)
           (reverseRestrictedWalk q))
         (reverseRestrictedWalk p)
     rw [reverseRestrictedWalk, ih,
@@ -321,7 +326,7 @@ private theorem unreverseRestrictedWalk_comp {B : Finset (Σ u v, Q u v)} {t s x
       @Quiver.Path.comp V ⟨ArrowSubgraph.restrictHom B⟩ z s t
         (@Quiver.Path.comp V ⟨ArrowSubgraph.restrictHom B⟩ z y s
           (@Quiver.Hom.toPath V ⟨ArrowSubgraph.restrictHom B⟩ z y
-            ⟨e.1, mem_reverseArcs.mp e.2⟩)
+            ⟨e.val, mem_reverseArcs.mp e.property⟩)
           (unreverseRestrictedWalk q))
         (unreverseRestrictedWalk p)
     rw [unreverseRestrictedWalk, ih,
@@ -338,7 +343,7 @@ theorem unreverseRestrictedWalk_reverseRestrictedWalk {B : Finset (Σ u v, Q u v
     change unreverseRestrictedWalk
       (@Quiver.Path.comp V ⟨ArrowSubgraph.restrictHom (reverseArcs B)⟩ z y s
         (@Quiver.Hom.toPath V ⟨ArrowSubgraph.restrictHom (reverseArcs B)⟩ z y
-          ⟨e.1, mem_reverseArcs.mpr e.2⟩)
+          ⟨e.val, mem_reverseArcs.mpr e.property⟩)
         (reverseRestrictedWalk p)) =
       @Quiver.Path.cons V ⟨ArrowSubgraph.restrictHom B⟩ s y z p e
     rw [unreverseRestrictedWalk_comp, ih]
@@ -356,7 +361,7 @@ theorem reverseRestrictedWalk_unreverseRestrictedWalk {B : Finset (Σ u v, Q u v
     change reverseRestrictedWalk
       (@Quiver.Path.comp V ⟨ArrowSubgraph.restrictHom B⟩ z y t
         (@Quiver.Hom.toPath V ⟨ArrowSubgraph.restrictHom B⟩ z y
-          ⟨e.1, mem_reverseArcs.mp e.2⟩)
+          ⟨e.val, mem_reverseArcs.mp e.property⟩)
         (unreverseRestrictedWalk p)) =
       @Quiver.Path.cons V ⟨ArrowSubgraph.restrictHom (reverseArcs B)⟩ t y z p e
     rw [reverseRestrictedWalk_comp, ih]
@@ -397,11 +402,11 @@ theorem directedReachable_iff_nonempty_restrictWalk {B : Finset (Σ u v, Q u v)}
   let φ : @Prefunctor V ⟨WithoutHom (B : Set (Σ u v, Q u v))ᶜ⟩ V
       ⟨ArrowSubgraph.restrictHom B⟩ :=
     @Prefunctor.mk V ⟨WithoutHom (B : Set (Σ u v, Q u v))ᶜ⟩ V ⟨ArrowSubgraph.restrictHom B⟩
-      id fun e ↦ ⟨e.1, by simpa using e.2⟩
+      id fun e ↦ ⟨e.val, by simpa using e.property⟩
   let ψ : @Prefunctor V ⟨ArrowSubgraph.restrictHom B⟩ V
       ⟨WithoutHom (B : Set (Σ u v, Q u v))ᶜ⟩ :=
     @Prefunctor.mk V ⟨ArrowSubgraph.restrictHom B⟩ V ⟨WithoutHom (B : Set (Σ u v, Q u v))ᶜ⟩
-      id fun e ↦ ⟨e.1, by simpa using e.2⟩
+      id fun e ↦ ⟨e.val, by simpa using e.property⟩
   exact ⟨fun ⟨p⟩ ↦ ⟨@Prefunctor.mapPath V ⟨WithoutHom _⟩ V ⟨ArrowSubgraph.restrictHom B⟩ φ s t p⟩,
     fun ⟨p⟩ ↦ ⟨@Prefunctor.mapPath V ⟨ArrowSubgraph.restrictHom B⟩ V ⟨WithoutHom _⟩ ψ s t p⟩⟩
 

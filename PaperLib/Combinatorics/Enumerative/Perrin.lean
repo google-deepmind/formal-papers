@@ -35,14 +35,19 @@ All results are proved from the standard Lean axioms (`propext`, `Classical.choi
 
 ## Source correspondence
 
-Companion blueprint (`\label{sec:enum-perrin}`):
-- `\label{def:enum-perrin-numbers}`: `Nat.perrin`, `Nat.perrin_def`,
+Companion blueprint:
+- `Nat.perrin`, `Nat.perrin_def`,
   `Nat.perrin_zero`..`Nat.perrin_eleven`, `Nat.perrin_add_three`.
-- `\label{prop:enum-perrin-properties}`: `Nat.perrin_add_five`, uniqueness, positivity, and
+- `Nat.perrin_add_five`, uniqueness, positivity, and
   monotonicity.
-- `\label{thm:enum-perrin-padovan-shifts}`: `Nat.perrin_eq_*`.
-- `\label{def:enum-perrin-series}` & `\label{thm:enum-perrin-series}`: `PowerSeries.perrinSeries*`,
+- `Nat.perrin_eq_*`.
+- &: `PowerSeries.perrinSeries*`,
   `PowerSeries.*_perrinSeries*`, `PowerSeries.X_cube_mul_perrinSeries_eq`.
+
+## References
+
+* S. R. Mane, *Solutions for $k$-generalized Fibonacci numbers using Fuss-Catalan numbers*,
+  arXiv:2410.07922 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

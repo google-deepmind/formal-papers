@@ -49,6 +49,11 @@ triple-product expansions for operator conjugacy:
 - `DifferenceRing.LaurentDiffOp.det_conjugacy_coeff_one`,
   `DifferenceRing.LaurentDiffOp.trace_conjugacy_coeff_zero`
 - `DifferenceRing.LaurentDiffOp.localTriple_coeffs`
+
+## References
+
+* Louis Brady, Pavlos Xenitidis, *Systems of difference equations, symmetries and integrability
+  conditions*, arXiv:2209.00524 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

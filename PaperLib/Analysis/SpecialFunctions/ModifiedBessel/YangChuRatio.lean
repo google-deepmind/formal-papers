@@ -33,6 +33,11 @@ in the two-sided rational inequality
 * `Real.besselK_one_div_zero_double_ineq_iff`: exact characterization of the Yang–Chu two-sided
   rational family `(∀ x > 0, 1 + 1 / (2 * (x + p)) < K₁(x) / K₀(x) < 1 + 1 / (2 * (x + q)))`
   as `1 / 4 ≤ p ∧ q = 0` for `0 ≤ p` and `0 ≤ q`.
+
+## References
+
+* Rajan Puri, *Beta Critical for the Schrodinger Operator with Delta Potential*,
+  arXiv:2003.03475 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

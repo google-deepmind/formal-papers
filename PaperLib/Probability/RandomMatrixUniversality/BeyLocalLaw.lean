@@ -95,7 +95,7 @@ private lemma integrable_norm_avg_fluctOp_inv_diag_pow {N q : ℕ} (hN : 1 ≤ N
     have hsq_meas : AEStronglyMeasurable
         (fun x : BUpIdx N → ℂ ↦ ‖hermMatrixOfUpper x a b‖ ^ 2) ν :=
       hmat.norm.aestronglyMeasurable.pow 2
-    rw [MemLp, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top
+    rw [memLp_iff_lintegral_rpow_eNorm_lt_top
       (by exact_mod_cast (by omega : 2 * q ≠ 0)) (ENNReal.natCast_ne_top _) hsq_meas]
     have h4 : eLpNorm (fun x : BUpIdx N → ℂ ↦ hermMatrixOfUpper x a b)
         ((4 * q : ℕ) : ℝ≥0∞) ν < ∞ := hmat.eLpNorm_lt_top

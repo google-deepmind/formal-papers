@@ -1,6 +1,6 @@
 module
 
-public meta import Batteries.Tactic.Lint.Basic
+public meta import Batteries.Linter.Basic
 public meta import Lean.Meta.Basic
 public meta import Lean.Meta.Match.MatcherInfo
 public meta import Lean.Meta.Transform
@@ -163,10 +163,10 @@ single-constructor eliminators from kernel expression `e`. -/
 public def pruneDeadLetsAndElims (env : Environment) (e : Expr) (unfoldFuel : Nat := 32) : Expr :=
   (pruneDeadLetsAndElimsAux env unfoldFuel unfoldFuel e).run' {}
 
-open Batteries.Tactic.Lint in
+open Batteries.Linter in
 /-- Flags theorems/lemmas with explicit propositional hypotheses `(h : P)`
 unused in subsequent binder types, the conclusion, and the pruned kernel proof term. -/
-@[env_linter] public def unusedExplicitPropHyp : Batteries.Tactic.Lint.Linter where
+@[env_linter] public def unusedExplicitPropHyp : Batteries.Linter where
   noErrorsFound := "No theorems with unused explicit Prop hypotheses in reduced proof terms"
   errorsFound := "FOUND theorems with unused explicit Prop hypotheses in reduced proof terms"
   test declName := do

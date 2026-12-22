@@ -64,6 +64,9 @@ All declarations in this module are proved under standard Lean axioms.
   One Dimension*, Birkhäuser Boston, 1997, `doi:10.1007/978-1-4612-2024-4`.
 * David Ruelle, *Dynamical Zeta Functions for Piecewise Monotone Maps of the Interval*, CRM
   Monogr. Ser. **4**, Amer. Math. Soc., 2004, `doi:10.1090/crmm/004`.
+* I. Dey, I. Cherkaoui, *Deterministic Johnson--Lindenstrauss Projections from Pisot
+  $β$-Transformations for Zero-Knowledge Private Routing*, arXiv:2608.13078 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -210,27 +213,27 @@ private lemma integrableOn_branchTerm {β : ℝ} (hβ : 1 < β) {f : ℝ → ℝ
     IntegrableOn
       (fun x ↦ if (x + (k : ℝ)) / β < 1 then (1 / β) * f ((x + (k : ℝ)) / β) else 0)
       (Ico (0 : ℝ) 1) volume := by
-  have hβ0 : 0 < β := zero_lt_one.trans hβ; have hklt : (k : ℝ) < β := Nat.lt_ceil.mp k.2
+  have hβ0 : 0 < β := zero_lt_one.trans hβ; have hklt : (k : ℝ) < β := Nat.lt_ceil.mp k.isLt
   let a : ℝ := (k : ℝ) / β; let b : ℝ := min (((k : ℝ) + 1) / β) 1; let c : ℝ := min 1 (β - (k : ℝ))
   have hab : a ≤ b :=
     le_min (div_le_div_of_nonneg_right (by linarith) hβ0.le) ((div_lt_one hβ0).mpr hklt).le
   have hc0 : 0 ≤ c := le_min zero_le_one (by linarith)
   have hcomp : IntervalIntegrable (fun x ↦ f (β⁻¹ * (x + (k : ℝ)))) volume 0 c := by
     have h1 := (((intervalIntegrable_iff_integrableOn_Ico_of_le hab).mpr
-      (hf.mono_set (betaBranch_of_pos hβ0 k.1 ▸ betaBranch_subset_Ico β k.1))).comp_mul_left
+      (hf.mono_set (betaBranch_of_pos hβ0 k.val ▸ betaBranch_subset_Ico β k.val))).comp_mul_left
         (c := β⁻¹)).comp_add_right (k : ℝ)
     rwa [show a / β⁻¹ - (k : ℝ) = 0 by dsimp only [a]; field_simp [hβ0.ne']; ring,
       show b / β⁻¹ - (k : ℝ) = c by
-        rw [div_inv_eq_mul, mul_comm]; exact branch_upper_mul_sub hβ0 k.1] at h1
+        rw [div_inv_eq_mul, mul_comm]; exact branch_upper_mul_sub hβ0 k.val] at h1
   have h' : IntegrableOn (fun x ↦ (1 / β) * f (β⁻¹ * (x + (k : ℝ)))) (Ico (0 : ℝ) c) volume :=
     ((intervalIntegrable_iff_integrableOn_Ico_of_le hc0).mp hcomp).const_mul (1 / β)
   rw [(Ico_union_Ico_eq_Ico hc0 (min_le_left _ _)).symm, integrableOn_union]
   exact ⟨h'.congr_fun (fun x hx ↦ by
       dsimp only
-      rw [ite_eq_left_iff.mpr fun h ↦ (h (div_lt_one_of_mem_Ico_min hβ0 k.1 hx)).elim,
+      rw [ite_eq_left_iff.mpr fun h ↦ (h (div_lt_one_of_mem_Ico_min hβ0 k.val hx)).elim,
         div_eq_inv_mul (x + (k : ℝ)) β]) measurableSet_Ico,
     (integrableOn_zero (s := Ico c 1)).congr_fun
-      (fun _ hx ↦ by simp [not_div_lt_one_of_mem_Ico_min hβ0 k.1 hx]) measurableSet_Ico⟩
+      (fun _ hx ↦ by simp [not_div_lt_one_of_mem_Ico_min hβ0 k.val hx]) measurableSet_Ico⟩
 
 /-- `perronFrobeniusBeta β` preserves Lebesgue integrability on $[0, 1)$. -/
 theorem integrableOn_perronFrobeniusBeta {β : ℝ} (hβ : 1 < β) {f : ℝ → ℝ}
@@ -257,23 +260,23 @@ private lemma integrableOn_mul_bounded {f g : ℝ → ℝ} {s : Set ℝ} (hs : M
 
 private lemma setIntegral_betaBranch_mul_comp {β : ℝ} (hβ : 1 < β) {f g : ℝ → ℝ}
     (k : Fin (Nat.ceil β)) :
-    (∫ x in betaBranch β k.1, f x * g (betaMap β x)) =
+    (∫ x in betaBranch β k.val, f x * g (betaMap β x)) =
       ∫ y in Ico (0 : ℝ) 1,
         (if (y + (k : ℝ)) / β < 1 then (1 / β) * f ((y + (k : ℝ)) / β) else 0) * g y := by
-  have hβ0 : 0 < β := zero_lt_one.trans hβ; have hklt : (k : ℝ) < β := Nat.lt_ceil.mp k.2
+  have hβ0 : 0 < β := zero_lt_one.trans hβ; have hklt : (k : ℝ) < β := Nat.lt_ceil.mp k.isLt
   let a : ℝ := (k : ℝ) / β; let b : ℝ := min (((k : ℝ) + 1) / β) 1; let c : ℝ := min 1 (β - (k : ℝ))
   have hab : a ≤ b :=
     le_min (div_le_div_of_nonneg_right (by linarith) hβ0.le) ((div_lt_one hβ0).mpr hklt).le
   have hc0 : 0 ≤ c := le_min zero_le_one (by linarith)
-  have hstep1 : (∫ x in betaBranch β k.1, f x * g (betaMap β x)) =
+  have hstep1 : (∫ x in betaBranch β k.val, f x * g (betaMap β x)) =
       ∫ x in Ico a b, f (((β * x - (k : ℝ)) + (k : ℝ)) / β) * g (β * x - (k : ℝ)) := by
     rw [betaBranch_of_pos hβ0]; exact setIntegral_congr_fun measurableSet_Ico fun x hx ↦ by
-      rw [betaMap_eq_on_betaBranch β k.1 (betaBranch_of_pos hβ0 k.1 ▸ hx),
+      rw [betaMap_eq_on_betaBranch β k.val (betaBranch_of_pos hβ0 k.val ▸ hx),
         sub_add_cancel, mul_div_cancel_left₀ x hβ0.ne']
   have hsub := intervalIntegral.integral_comp_mul_sub
     (f := fun y : ℝ ↦ f ((y + (k : ℝ)) / β) * g y) (a := a) (b := b) hβ0.ne' (k : ℝ)
   rw [show β * a - (k : ℝ) = 0 by dsimp only [a]; field_simp [hβ0.ne']; ring,
-    branch_upper_mul_sub hβ0 k.1] at hsub
+    branch_upper_mul_sub hβ0 k.val] at hsub
   rw [hstep1, MeasureTheory.integral_Ico_eq_integral_Ioc, ← intervalIntegral.integral_of_le hab,
     hsub, intervalIntegral.integral_of_le hc0, ← MeasureTheory.integral_Ico_eq_integral_Ioc,
     smul_eq_mul, ← integral_const_mul, (Ico_union_Ico_eq_Ico hc0 (min_le_left _ _)).symm]
@@ -281,9 +284,9 @@ private lemma setIntegral_betaBranch_mul_comp {β : ℝ} (hβ : 1 < β) {f g : �
     (if (y + (k : ℝ)) / β < 1 then (1 / β) * f ((y + (k : ℝ)) / β) else 0) * g y
   have hIc_eq : (∫ y in Ico (0 : ℝ) c, β⁻¹ * (f ((y + (k : ℝ)) / β) * g y)) =
       ∫ y in Ico (0 : ℝ) c, F y := setIntegral_congr_fun measurableSet_Ico fun _ hy ↦ by
-    simp [F, div_lt_one_of_mem_Ico_min hβ0 k.1 hy, one_div, mul_assoc]
+    simp [F, div_lt_one_of_mem_Ico_min hβ0 k.val hy, one_div, mul_assoc]
   have hzero : ∀ y ∈ Ico c 1, F y = 0 := fun _ hy ↦ by
-    simp [F, not_div_lt_one_of_mem_Ico_min hβ0 k.1 hy]
+    simp [F, not_div_lt_one_of_mem_Ico_min hβ0 k.val hy]
   by_cases hint : IntegrableOn F (Ico (0 : ℝ) c) volume
   · rw [setIntegral_union Ico_disjoint_Ico_same measurableSet_Ico hint
       ((integrableOn_zero (s := Ico c 1) (μ := volume)).congr_fun
@@ -303,12 +306,12 @@ theorem setIntegral_mul_comp_betaMap {β : ℝ} (hβ : 1 < β) {f g : ℝ → �
   have hfg := integrableOn_mul_bounded measurableSet_Ico hf (hg.comp (measurable_betaMap β))
     fun x _ ↦ hM _ (betaMap_mem_Ico β x)
   have hsplit : (∫ x in Ico (0 : ℝ) 1, f x * g (betaMap β x)) =
-      ∑ k : Fin (Nat.ceil β), ∫ x in betaBranch β k.1, f x * g (betaMap β x) := by
+      ∑ k : Fin (Nat.ceil β), ∫ x in betaBranch β k.val, f x * g (betaMap β x) := by
     conv_lhs => rw [show Ico (0 : ℝ) 1 = ⋃ k ∈ (Finset.univ : Finset (Fin (Nat.ceil β))),
-      betaBranch β k.1 by rw [← iUnion_fin_betaBranch hβ0]; simp]
-    exact integral_biUnion_finset _ (fun k _ ↦ betaBranch_of_pos hβ0 k.1 ▸ measurableSet_Ico)
+      betaBranch β k.val by rw [← iUnion_fin_betaBranch hβ0]; simp]
+    exact integral_biUnion_finset _ (fun k _ ↦ betaBranch_of_pos hβ0 k.val ▸ measurableSet_Ico)
       (fun _ _ _ _ hk ↦ pairwise_disjoint_betaBranch β (Fin.val_ne_of_ne hk))
-      fun k _ ↦ hfg.mono_set (betaBranch_subset_Ico β k.1)
+      fun k _ ↦ hfg.mono_set (betaBranch_subset_Ico β k.val)
   rw [hsplit, Finset.sum_congr rfl fun k _ ↦ setIntegral_betaBranch_mul_comp hβ k,
     ← integral_finsetSum _ fun k _ ↦ integrableOn_mul_bounded measurableSet_Ico
       (integrableOn_branchTerm hβ hf k) hg hM]
@@ -883,11 +886,11 @@ private lemma liftIcoMeasure_restrictIcoMeasure_volume :
     liftIcoMeasure (restrictIcoMeasure (volume : Measure ℝ)) =
       (volume : Measure ℝ).restrict (Ico (0 : ℝ) 1) := by
   ext A hA
-  rw [liftIcoMeasure_apply _ hA, restrictIcoMeasure_apply _ (hA.preimage measurable_subtype_coe),
+  rw [liftIcoMeasure_apply _ hA, restrictIcoMeasure_apply _ (hA.preimage measurable_subtypeVal),
     Subtype.image_preimage_coe, Measure.restrict_apply hA, inter_comm]
 
 private lemma integral_restrictIcoMeasure_volume_eq {g : ℝ → ℝ} (hg : Measurable g) :
-    (∫ x : Set.Ico (0 : ℝ) 1, g x.1 ∂(restrictIcoMeasure (volume : Measure ℝ))) =
+    (∫ x : Set.Ico (0 : ℝ) 1, g x.val ∂(restrictIcoMeasure (volume : Measure ℝ))) =
       ∫ x in Ico (0 : ℝ) 1, g x := by
   rw [← integral_liftIcoMeasure (hg.indicator measurableSet_Ico),
     liftIcoMeasure_restrictIcoMeasure_volume]
@@ -944,8 +947,8 @@ private lemma measure_eq_of_forall_bv_integral_eq'
     have heq := h ⟨χ, hbv⟩
     change ∫ x, (Subtype.val ⁻¹' Iic t).indicator (1 : Set.Ico (0 : ℝ) 1 → ℝ) x ∂μ₁ =
       ∫ x, (Subtype.val ⁻¹' Iic t).indicator (1 : Set.Ico (0 : ℝ) 1 → ℝ) x ∂μ₂ at heq
-    rw [integral_indicator_one (measurableSet_Iic.preimage measurable_subtype_coe),
-      integral_indicator_one (measurableSet_Iic.preimage measurable_subtype_coe),
+    rw [integral_indicator_one (measurableSet_Iic.preimage measurable_subtypeVal),
+      integral_indicator_one (measurableSet_Iic.preimage measurable_subtypeVal),
       Measure.real, Measure.real] at heq
     rw [liftIcoMeasure_apply _ measurableSet_Iic, liftIcoMeasure_apply _ measurableSet_Iic]
     exact (ENNReal.toReal_eq_toReal_iff' (measure_ne_top μ₁ _) (measure_ne_top μ₂ _)).mp heq
@@ -970,7 +973,7 @@ theorem hofbauerKeller_betaMap_spectralGap
     change eVariationOn (fun _ : ℝ ↦ (0 : ℝ)) (Ico (0 : ℝ) 1) ≠ ⊤
     rw [eVariationOn_const_zero]; exact ENNReal.zero_ne_top
   let parryBV : BoundedVariationFun (Set.Ico (0 : ℝ) 1) ℝ :=
-    ⟨fun x ↦ parryDensity β x.1, by
+    ⟨fun x ↦ parryDensity β x.val, by
       rw [BoundedVariationOn, eVariationOn_subtype_eq]
       exact boundedVariationOn_parryDensity_Ico hβ⟩
   have hgap_rate : potentialTopRate (betaMap β) 0 < transferVolRate (betaMap β) 0 := by
@@ -984,16 +987,16 @@ theorem hofbauerKeller_betaMap_spectralGap
   have hpow_apply : ∀ (w : BoundedVariationFun (Set.Ico (0 : ℝ) 1) ℝ) (n : ℕ)
       (x : Set.Ico (0 : ℝ) 1),
       (((β⁻¹ • intervalTransferCLM hd hbv0) ^ n) w) x =
-        (perronFrobeniusBeta β)^[n] (extendIco w) x.1 := fun w n x ↦ by
+        (perronFrobeniusBeta β)^[n] (extendIco w) x.val := fun w n x ↦ by
     rw [pow_smul_intervalTransferCLM_apply,
-      iterate_intervalTransferOp_betaMap_eq hβ _ n x.2, inv_pow, ← mul_assoc,
+      iterate_intervalTransferOp_betaMap_eq hβ _ n x.property, inv_pow, ← mul_assoc,
       inv_mul_cancel₀ (pow_ne_zero n hβ0.ne'), one_mul]
-    exact perronFrobeniusBeta_iterate_congr_Ico hβ (fun y hy ↦ by simp [hy]) n x.2
+    exact perronFrobeniusBeta_iterate_congr_Ico hβ (fun y hy ↦ by simp [hy]) n x.property
   have hleb_cons : ∀ (n : ℕ) (w : BoundedVariationFun (Set.Ico (0 : ℝ) 1) ℝ),
       ∫ x, (((β⁻¹ • intervalTransferCLM hd hbv0) ^ n) w) x ∂leb = ∫ x, w x ∂leb := fun n w ↦ by
     have hw_bv : BoundedVariationOn (extendIco w) (Ico (0 : ℝ) 1) := by
       rw [BoundedVariationOn, ← eVariationOn_subtype_eq]
-      have hfun : (fun x : Set.Ico (0 : ℝ) 1 ↦ extendIco w x.1) = (w : Set.Ico (0 : ℝ) 1 → ℝ) :=
+      have hfun : (fun x : Set.Ico (0 : ℝ) 1 ↦ extendIco w x.val) = (w : Set.Ico (0 : ℝ) 1 → ℝ) :=
         funext fun x ↦ extendIco_coe w x
       rw [hfun]
       exact w.boundedVariationOn
@@ -1044,8 +1047,8 @@ theorem hofbauerKeller_betaMap_spectralGap
   have hCLM_parry : intervalTransferCLM hd hbv0 parryBV = β • parryBV := by
     ext x
     rw [intervalTransferCLM_apply_eq_of_eqOn hd hbv0 parryBV (g := parryDensity β) (fun _ ↦ rfl) x,
-      intervalTransferOp_betaMap_eq hβ (parryDensity β) x.2,
-      perronFrobeniusBeta_parryDensity hβ x.2]
+      intervalTransferOp_betaMap_eq hβ (parryDensity β) x.property,
+      perronFrobeniusBeta_parryDensity hβ x.property]
     rfl
   have hparry_int : ∫ x, parryBV x ∂ν = 1 := by
     rw [hν_eq, integral_bv_restrictIcoMeasure_eq,
@@ -1056,7 +1059,7 @@ theorem hofbauerKeller_betaMap_spectralGap
   -- Step 4: Convert the RPF spectral gap bound from ‖·‖ to bvNormIco.
   refine ⟨2 * C, ρ, by linarith, hρ_mem.1.le, hρ_mem.2, fun f hf n ↦ ?_⟩
   let wf : BoundedVariationFun (Set.Ico (0 : ℝ) 1) ℝ :=
-    ⟨fun x ↦ f x.1, by rw [BoundedVariationOn, eVariationOn_subtype_eq]; exact hf⟩
+    ⟨fun x ↦ f x.val, by rw [BoundedVariationOn, eVariationOn_subtype_eq]; exact hf⟩
   have hwf_eq : EqOn (extendIco wf) f (Ico (0 : ℝ) 1) := fun x hx ↦ extendIco_of_mem _ hx
   have hwf_int : ∫ y, wf y ∂leb = ∫ y in Ico (0 : ℝ) 1, f y := by
     rw [integral_bv_restrictIcoMeasure_eq]

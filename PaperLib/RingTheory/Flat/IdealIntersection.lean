@@ -60,9 +60,9 @@ private lemma map_eq_range_rid_lTensor {R S : Type*} [CommRing R] [CommRing S] [
     induction z with
     | tmul s x =>
       simp only [LinearMap.coe_comp, Function.comp_apply, AlgebraTensorModule.lTensor_tmul,
-        Submodule.coe_subtype, LinearEquiv.coe_coe, AlgebraTensorModule.rid_tmul]
+        Submodule.coe_subtype, LinearEquiv.coe_toLinearMap, AlgebraTensorModule.rid_tmul]
       rw [Algebra.smul_def, mul_comm]
-      exact Ideal.mul_mem_left _ s (Ideal.mem_map_of_mem _ x.2)
+      exact Ideal.mul_mem_left _ s (Ideal.mem_map_of_mem _ x.property)
     | add u v hu hv =>
       rw [map_add]
       exact add_mem hu hv
@@ -74,7 +74,7 @@ private lemma map_eq_ker_lTensor_mkQ {R S : Type*} [CommRing R] [CommRing S] [Al
         (AlgebraTensorModule.rid R S S).symm.toLinearMap) := by
   ext y
   rw [map_eq_range_rid_lTensor, LinearMap.mem_range, LinearMap.mem_ker,
-    LinearMap.comp_apply, LinearEquiv.coe_coe, ← LinearMap.mem_ker,
+    LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, ← LinearMap.mem_ker,
     Module.Flat.ker_lTensor_eq, Submodule.ker_mkQ]
   constructor
   · rintro ⟨z, rfl⟩
@@ -104,7 +104,7 @@ theorem map_inf_of_flat {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
   rw [Module.Flat.ker_lTensor_eq] at hu_ker
   rcases hu_ker with ⟨w, rfl⟩
   let g : ↥(LinearMap.ker f) →ₗ[R] ↥(I ⊓ J) :=
-    { toFun := fun x ↦ ⟨x.1.1, x.1.2, (Submodule.Quotient.mk_eq_zero J).mp x.2⟩
+    { toFun := fun x ↦ ⟨x.val.val, x.val.property, (Submodule.Quotient.mk_eq_zero J).mp x.property⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   refine ⟨AlgebraTensorModule.lTensor S S g w, ?_⟩
@@ -239,7 +239,7 @@ theorem surjective_mkQ_comp_subtype_of_isCoprime {S : Type*} [CommRing S] {I J :
   rw [Ideal.isCoprime_iff_exists] at hcop
   rcases hcop with ⟨u, hu, v, hv, huv⟩
   intro q
-  induction q using Quotient.inductionOn' with | h s =>
+  induction q using Quotient.inductionOn with | h s =>
   refine ⟨⟨s * u, Ideal.mul_mem_left I s hu⟩, ?_⟩
   have hsv : s * u - s ∈ J := by
     have h1 : s * u - s = -(s * v) := by

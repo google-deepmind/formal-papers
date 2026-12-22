@@ -170,7 +170,7 @@ theorem bchCoord_zero_struct {d : ℕ} {A : Type*} [CommRing A] [Algebra ℝ A] 
   let W : Fin d → Polynomial A := fun r ↦ Polynomial.C (x r) + Polynomial.C (y r) * Polynomial.X
   have hW : W = bchPoly (0 : Fin d → Fin d → Fin d → ℝ) x y := by
     refine bchPoly_unique hstrict (fun r ↦ by simp [W]) fun r ↦ ?_
-    have hd : 0 < d := lt_of_le_of_lt (Nat.zero_le _) r.2
+    have hd : 0 < d := lt_of_le_of_lt (Nat.zero_le _) r.isLt
     have hsplit : Finset.range d = insert 0 (Finset.Ico 1 d) := by
       ext k; simp only [Finset.mem_range, Finset.mem_insert, Finset.mem_Ico]; omega
     rw [hsplit, Finset.sum_insert (by simp)]
@@ -206,7 +206,7 @@ theorem sum_mul_malcevToExp_of_isCoordHorizChar {d : ℕ} {A : Type*} [CommRing 
     ∑ r : Fin d, algebraMap ℝ A (k r : ℝ) * malcevToExp c t r =
       ∑ r : Fin d, algebraMap ℝ A (k r : ℝ) * t r := by
   have haux : ∀ m : ℕ, ∑ r : Fin d, algebraMap ℝ A (k r : ℝ) * malcevToExpAux c t m r =
-      ∑ r ∈ Finset.univ.filter (fun r : Fin d ↦ r.1 < m), algebraMap ℝ A (k r : ℝ) * t r := by
+      ∑ r ∈ Finset.univ.filter (fun r : Fin d ↦ r.val < m), algebraMap ℝ A (k r : ℝ) * t r := by
     intro m
     induction m with
     | zero => simp [malcevToExpAux_zero]
@@ -222,15 +222,15 @@ theorem sum_mul_malcevToExp_of_isCoordHorizChar {d : ℕ} {A : Type*} [CommRing 
           · intro b _ hb; simp [Pi.single_eq_of_ne hb]
           · intro h; exact absurd (Finset.mem_univ _) h
         rw [hsingle]
-        have hfilt : Finset.univ.filter (fun r : Fin d ↦ r.1 < m + 1) =
-            insert ⟨m, hm⟩ (Finset.univ.filter (fun r : Fin d ↦ r.1 < m)) := by
+        have hfilt : Finset.univ.filter (fun r : Fin d ↦ r.val < m + 1) =
+            insert ⟨m, hm⟩ (Finset.univ.filter (fun r : Fin d ↦ r.val < m)) := by
           ext r; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
             Fin.ext_iff]
           omega
         rw [hfilt, Finset.sum_insert (by simp), add_comm]
       · rw [ih]
         congr 1; ext r; simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-        have := r.2; omega
+        have := r.isLt; omega
   rw [malcevToExp_def, haux d]
   congr 1; ext r; simp
 
@@ -378,7 +378,7 @@ theorem bchCoord_coeff_zero_one_two {d : ℕ} {c : Fin d → Fin d → Fin d →
     (∀ r, (bchCoord c U V r).coeff 2 = (U r).coeff 2 + (V r).coeff 2 +
       (1 / 2 : ℝ) * adCoord c (fun i ↦ (U i).coeff 1) (fun j ↦ (V j).coeff 1) r) := by
   let Z := bchPoly c U V
-  have hZ0 : ∀ m : ℕ, ∀ r : Fin d, r.1 < m → ∀ n : ℕ, ((Z r).coeff n).coeff 0 = 0 ∧
+  have hZ0 : ∀ m : ℕ, ∀ r : Fin d, r.val < m → ∀ n : ℕ, ((Z r).coeff n).coeff 0 = 0 ∧
       ((Z r).coeff n).coeff 1 =
         (if n = 0 then (U r).coeff 1 else if n = 1 then (V r).coeff 1 else 0) := by
     intro m
@@ -388,7 +388,7 @@ theorem bchCoord_coeff_zero_one_two {d : ℕ} {c : Fin d → Fin d → Fin d →
       intro r hr n
       rcases lt_or_eq_of_le (Nat.lt_succ_iff.mp hr) with hlt | heq
       · exact ih r hlt n
-      · have hZlt : ∀ i : Fin d, i.1 < r.1 → ∀ l : ℕ, ((Z i).coeff l).coeff 0 = 0 :=
+      · have hZlt : ∀ i : Fin d, i.val < r.val → ∀ l : ℕ, ((Z i).coeff l).coeff 0 = 0 :=
           fun i hi l ↦ (ih i (by omega) l).1
         cases n with
         | zero =>
@@ -432,7 +432,7 @@ theorem bchCoord_coeff_zero_one_two {d : ℕ} {c : Fin d → Fin d → Fin d →
                 (fun j hj ↦ by rw [truncFin_apply_of_lt hj Z])
             rw [hcongr, iterAdPoly_succ]
             have hT0 : ∀ i l, ((truncFin r Z i).coeff l).coeff 0 = 0 := fun i l ↦ by
-              by_cases hi : i.1 < r.1
+              by_cases hi : i.val < r.val
               · rw [truncFin_apply_of_lt hi Z]; exact hZlt i hi l
               · rw [truncFin_apply_of_le (not_lt.mp hi) Z]; simp
             have hT'0 : ∀ j l, (((truncFin r Z j).derivative).coeff l).coeff 0 = 0 := fun j l ↦ by
@@ -467,10 +467,10 @@ theorem bchCoord_coeff_zero_one_two {d : ℕ} {c : Fin d → Fin d → Fin d →
             cases n with
             | zero => simp
             | succ n => simp
-  have hZall0 : ∀ i n, ((Z i).coeff n).coeff 0 = 0 := fun i n ↦ (hZ0 d i i.2 n).1
+  have hZall0 : ∀ i n, ((Z i).coeff n).coeff 0 = 0 := fun i n ↦ (hZ0 d i i.isLt n).1
   have hZall1 : ∀ i n, ((Z i).coeff n).coeff 1 =
       (if n = 0 then (U i).coeff 1 else if n = 1 then (V i).coeff 1 else 0) :=
-    fun i n ↦ (hZ0 d i i.2 n).2
+    fun i n ↦ (hZ0 d i i.isLt n).2
   have hZ'all0 : ∀ j n, (((Z j).derivative).coeff n).coeff 0 = 0 := fun j n ↦ by
     rw [Polynomial.coeff_derivative]
     have : ((Z j).coeff (n + 1) * Polynomial.C ((n : ℝ) + 1)).coeff 0 = 0 := by
@@ -519,7 +519,7 @@ theorem bchCoord_coeff_zero_one_two {d : ℕ} {c : Fin d → Fin d → Fin d →
           if n = 0 then (-1 / 2 : ℝ) *
             adCoord c (fun i ↦ (U i).coeff 1) (fun j ↦ (V j).coeff 1) r
           else 0 := by
-        have hhd : 1 ≤ d := Nat.succ_le_of_lt (lt_of_le_of_lt (Nat.zero_le _) r.2)
+        have hhd : 1 ≤ d := Nat.succ_le_of_lt (lt_of_le_of_lt (Nat.zero_le _) r.isLt)
         by_cases hd2 : 1 < d
         · rw [Finset.sum_eq_single 1]
           · rw [Polynomial.coeff_C_mul, Polynomial.algebraMap_eq, Polynomial.coeff_C_mul,
@@ -1007,7 +1007,7 @@ theorem hasWeightedDeg_bchCoord_add_neg {d : ℕ} {deg : Fin d → ℕ}
     rw [Polynomial.derivative_mul, Polynomial.derivative_sub, Polynomial.derivative_one,
       Polynomial.derivative_X, Polynomial.derivative_C, mul_zero, add_zero, zero_sub,
       neg_one_mul, map_neg]
-  have hE_step : ∀ m : ℕ, ∀ r : Fin d, r.1 < m → ∀ k : ℕ,
+  have hE_step : ∀ m : ℕ, ∀ r : Fin d, r.val < m → ∀ k : ℕ,
       HasWeightedDegAt (deg r) (d₀ + 1) ((E r).coeff k) := by
     intro m
     induction m with
@@ -1016,13 +1016,13 @@ theorem hasWeightedDeg_bchCoord_add_neg {d : ℕ} {deg : Fin d → ℕ}
       intro r hr
       rcases lt_or_eq_of_le (Nat.lt_succ_iff.mp hr) with hlt | heq
       · exact ih r hlt
-      · have hE_lt : ∀ i : Fin d, i.1 < r.1 → ∀ k,
+      · have hE_lt : ∀ i : Fin d, i.val < r.val → ∀ k,
             HasWeightedDegAt (deg i) (d₀ + 1) ((E i).coeff k) :=
           fun i hi k ↦ ih i (by omega) k
-        have hE'_lt : ∀ i : Fin d, i.1 < r.1 → ∀ k,
+        have hE'_lt : ∀ i : Fin d, i.val < r.val → ∀ k,
             HasWeightedDegAt (deg i) (d₀ + 1) (((E i).derivative).coeff k) :=
           fun i hi k ↦ hasWeightedDegAt_derivative_coeff (hE_lt i hi) k
-        have hW1 : ∀ r' : Fin d, r'.1 ≤ r.1 → ∀ k,
+        have hW1 : ∀ r' : Fin d, r'.val ≤ r.val → ∀ k,
             HasWeightedDegAt (deg r') (d₀ + 1)
               ((adPoly c Z (fun j ↦ (Z j).derivative) r').coeff k) := by
           intro r' hr' k
@@ -1052,7 +1052,7 @@ theorem hasWeightedDeg_bchCoord_add_neg {d : ℕ} {deg : Fin d → ℕ}
           · refine hasWeightedDegAt_mono (Nat.le_add_left (d₀ + 1) d₀) ?_
             refine hasWeightedDegAt_adPoly hgr
               (fun i _ l ↦ hL i l) (fun j ⟨i, hcij⟩ l ↦ ?_) k
-            have hjlt : j.1 < r'.1 := by
+            have hjlt : j.val < r'.val := by
               by_contra hge
               have hle : r' ≤ max i j := le_trans (not_lt.mp hge) (le_max_right i j)
               exact hcij (hstrict i j r' hle)
@@ -1060,12 +1060,12 @@ theorem hasWeightedDeg_bchCoord_add_neg {d : ℕ} {deg : Fin d → ℕ}
           · refine hasWeightedDegAt_mono (Nat.le_add_right (d₀ + 1) d₀) ?_
             refine hasWeightedDegAt_adPoly hgr
               (fun i ⟨j, hcij⟩ l ↦ ?_) (fun j _ l ↦ hZ' j l) k
-            have hilt : i.1 < r'.1 := by
+            have hilt : i.val < r'.val := by
               by_contra hge
               have hle : r' ≤ max i j := le_trans (not_lt.mp hge) (le_max_left i j)
               exact hcij (hstrict i j r' hle)
             exact hE_lt i (lt_of_lt_of_le hilt hr') l
-        have hWk : ∀ t : ℕ, 1 ≤ t → ∀ r' : Fin d, r'.1 ≤ r.1 → ∀ k,
+        have hWk : ∀ t : ℕ, 1 ≤ t → ∀ r' : Fin d, r'.val ≤ r.val → ∀ k,
             HasWeightedDegAt (deg r') (d₀ + 1)
               ((iterAdPoly c Z t (fun j ↦ (Z j).derivative) r').coeff k) := by
           intro t ht
@@ -1082,7 +1082,7 @@ theorem hasWeightedDeg_bchCoord_add_neg {d : ℕ} {deg : Fin d → ℕ}
             refine hasWeightedDegAt_mono (Nat.le_add_left (d₀ + 1) d₀) ?_
             refine hasWeightedDegAt_adPoly hgr
               (fun i _ l ↦ hZ i l) (fun j ⟨i, hcij⟩ l ↦ ?_) k
-            have hjlt : j.1 < r'.1 := by
+            have hjlt : j.val < r'.val := by
               by_contra hge
               have hle : r' ≤ max i j := le_trans (not_lt.mp hge) (le_max_right i j)
               exact hcij (hstrict i j r' hle)
@@ -1117,7 +1117,7 @@ theorem hasWeightedDeg_bchCoord_add_neg {d : ℕ} {deg : Fin d → ℕ}
   have hev : bchCoord c (U + D) (-U) r = (E r).eval 1 := by
     simp [bchCoord_def, E, Z, L]
   rw [hev]
-  exact hasWeightedDegAt_eval_one (hE_step d r r.2)
+  exact hasWeightedDegAt_eval_one (hE_step d r r.isLt)
 
 /-- Shifting a polynomial $p(X)$ by $a$ drops the degree of $p(X + a) - p(X)$ by at least $1$. -/
 theorem natDegree_comp_X_add_C_sub_le (p : Polynomial ℝ) (a : ℝ) :

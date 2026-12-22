@@ -7,6 +7,7 @@ public import TauCeti.Analysis.Analytic.Submanifold.Basic
 import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Calculus.FDeriv.OfCompLeft
 import Mathlib.Analysis.Calculus.FDeriv.Pow
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.Analysis.Analytic.Inverse
 import TauCeti.Analysis.Analytic.Submanifold.Immersion
 import TauCeti.Analysis.Calculus.TangentCone.Chart
@@ -48,6 +49,11 @@ submanifolds `S ⊆ 𝕜ⁿ` of dimension `d ≤ n` over a nontrivially normed f
   `TauCeti.IsAnalyticSubmanifold.submanifoldTangentSpace_inter_of_sup_eq_top`,
   `TauCeti.exists_transverse_coordPlanes_finThree_real`,
   `TauCeti.exists_nontransverse_parabola_axis_finTwo_real`: transverse intersections and witnesses.
+
+## References
+
+* Wenqiang Yang, Wenyuan Wu, Greg Reid, *Index Reduction for Degenerated Differential-Algebraic
+  Equations by Embedding*, arXiv:2210.16707 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -256,7 +262,7 @@ theorem IsAnalyticSubmanifold.eqOn_zero_of_isPreconnected_of_eventuallyEq
     rw [isOpen_iff_mem_nhds]
     rintro ⟨x, hxS⟩ hxZ
     obtain ⟨U, hU, hxU, hUS⟩ := mem_nhdsWithin.1 (hxZ : {y | f y = 0} ∈ 𝓝[S] x)
-    refine mem_of_superset ((hU.preimage continuous_subtype_val).mem_nhds hxU) ?_
+    refine mem_of_superset ((hU.preimage continuous_subtypeVal).mem_nhds hxU) ?_
     rintro ⟨y, _⟩ hyU
     change f =ᶠ[𝓝[S] y] 0
     filter_upwards [mem_nhdsWithin_of_mem_nhds (hU.mem_nhds hyU), self_mem_nhdsWithin]
@@ -279,13 +285,13 @@ theorem IsAnalyticSubmanifold.eqOn_zero_of_isPreconnected_of_eventuallyEq
       e.isOpen_inter_preimage (Metric.isOpen_ball.preimage (firstCoords 𝕜 n d).continuous)
     have hxV : x ∈ e.source ∩ e ⁻¹' (firstCoords 𝕜 n d ⁻¹' B) :=
       ⟨hxe, by simpa [B, u₀] using hr⟩
-    refine mem_of_superset ((hV.preimage continuous_subtype_val).mem_nhds hxV) ?_
+    refine mem_of_superset ((hV.preimage continuous_subtypeVal).mem_nhds hxV) ?_
     rintro ⟨y, hyS⟩ hyV hyZ
     let u₁ := firstCoords 𝕜 n d (e y)
     have hu₁ : u₁ ∈ B := hyV.2
     have hφy : φ u₁ = y := he.symm_firstCoords_firstCoords_apply hyV.1 hyS
     have hφan : AnalyticOnNhd 𝕜 (f ∘ φ) B :=
-      (hf.analyticOnNhd he hS.le).mono hBr
+      (hf.analyticOnNhd he).mono hBr
     have hφzero : (f ∘ φ) =ᶠ[𝓝 u₁] 0 := by
       have hcont : Tendsto φ (𝓝 u₁) (𝓝[S] y) := by
         refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
@@ -404,7 +410,7 @@ private lemma mem_range_fderiv_symm_firstCoords_iff
     refine ⟨firstCoords 𝕜 n d (A v), ?_⟩
     rw [hφd, hAsymm, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe]
     have hAv : firstCoords 𝕜 d n (firstCoords 𝕜 n d (A v)) = A v := by
-      refine firstCoords_firstCoords_of_forall fun i hi ↦ ?_
+      refine firstCoords_firstCoords_eq_self_iff.2 fun i hi ↦ ?_
       simpa [hAd] using hv i hi
     rw [hAv, A.symm_apply_apply]
 
@@ -483,9 +489,9 @@ theorem submanifoldTangentSpace_congr_of_eventuallyEq
     let e' := e.restrOpen U hU
     have hxe' : x ∈ e'.source := ⟨hxe, hxU⟩
     have he' : IsAnalyticChart d B e' := by
-      refine (he.restrOpen hU).congr_set ?_
+      refine (isAnalyticChart_congr_set ?_).1 (he.restrOpen hU)
       ext y
-      simp only [OpenPartialHomeomorph.restrOpen_source, mem_inter_iff]
+      simp only [mem_inter_iff]
       exact ⟨fun ⟨⟨hye, hyU⟩, hyA⟩ ↦ ⟨⟨hye, hyU⟩, (hU_sub y hyU).1 hyA⟩,
         fun ⟨⟨hye, hyU⟩, hyB⟩ ↦ ⟨⟨hye, hyU⟩, (hU_sub y hyU).2 hyB⟩⟩
     rw [he'.submanifoldTangentSpace_eq_range hxe' hxB]

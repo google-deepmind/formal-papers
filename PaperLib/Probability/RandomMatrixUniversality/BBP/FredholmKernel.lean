@@ -9,6 +9,7 @@ import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.GroupTheory.Perm.Sign
 import Mathlib.MeasureTheory.Integral.Pi
 import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Reverse
 
 /-!
 # Fredholm Determinants, Step-Kernel Discretization, and Continuity (under standard Lean axioms)
@@ -21,8 +22,8 @@ expansion `det(1 - M)`, and exact piecewise-constant step-kernel discretization
 
 ## Main declarations
 
-* `ProbabilityTheory.bbp_det_le_prod_row_l2`, `ProbabilityTheory.abs_det_le_of_row_bound`:
-  Hadamard determinant inequalities for real matrices.
+* `ProbabilityTheory.abs_det_le_of_row_bound`:
+  Hadamard determinant inequality for row-bounded real matrices.
 * `ProbabilityTheory.bbpFredholmT`, `ProbabilityTheory.bbpFredDet`,
   `ProbabilityTheory.fredholmDet_shift`, `ProbabilityTheory.tendsto_fredholmDet_of_row_exp_bound`:
   general Fredholm determinant series and dominated-convergence theorem.
@@ -44,39 +45,23 @@ namespace ProbabilityTheory
 
 /-! ### Hadamard bounds and general Fredholm determinants -/
 
-/-- **Hadamard's inequality for real matrices**: `|det M| ≤ ∏ i, √(∑ j, M i j ^ 2)`. -/
-theorem bbp_det_le_prod_row_l2 {k : ℕ} (M : Matrix (Fin k) (Fin k) ℝ) :
-    |M.det| ≤ ∏ i : Fin k, Real.sqrt (∑ j : Fin k, M i j ^ 2) := by
-  let b := EuclideanSpace.basisFun (Fin k) ℝ
-  let v : Fin k → EuclideanSpace ℝ (Fin k) := fun i ↦ WithLp.toLp 2 (M i)
-  have h := OrthonormalBasis.norm_det_le_prod_norm b v
-  have hdet : b.toBasis.det v = M.det := by
-    rw [Module.Basis.det_apply, ← Matrix.det_transpose M]
-    congr 1
-  have hnorm (i : Fin k) : ‖v i‖ = Real.sqrt (∑ j : Fin k, M i j ^ 2) := by
-    rw [EuclideanSpace.norm_eq]
-    congr 1
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    simp [v, Real.norm_eq_abs, sq_abs]
-  rw [hdet, Real.norm_eq_abs] at h
-  simpa only [hnorm] using h
-
 /-- **Row-bounded Hadamard inequality**: if `|M i j| ≤ w i` for all `i, j`, then
 `|M.det| ≤ k^(k/2) * ∏ i, w i`. -/
 theorem abs_det_le_of_row_bound {k : ℕ} {M : Matrix (Fin k) (Fin k) ℝ} {w : Fin k → ℝ}
     (hw : ∀ i, 0 ≤ w i) (hM : ∀ i j, |M i j| ≤ w i) :
     |M.det| ≤ (k : ℝ) ^ ((k : ℝ) / 2) * ∏ i : Fin k, w i := by
   calc |M.det|
-      ≤ ∏ i : Fin k, Real.sqrt (∑ j : Fin k, M i j ^ 2) := bbp_det_le_prod_row_l2 M
+      ≤ ∏ i : Fin k, ‖WithLp.toLp 2 (M i)‖ := Matrix.abs_det_le_prod_norm_toLp M
     _ ≤ ∏ i : Fin k, (Real.sqrt (k : ℝ) * w i) := by
         gcongr with i
-        have hsum : ∑ j : Fin k, M i j ^ 2 ≤ (k : ℝ) * w i ^ 2 := by
-          calc ∑ j : Fin k, M i j ^ 2
+        rw [EuclideanSpace.norm_eq]
+        have hsum : ∑ j : Fin k, ‖M i j‖ ^ 2 ≤ (k : ℝ) * w i ^ 2 := by
+          calc ∑ j : Fin k, ‖M i j‖ ^ 2
               ≤ ∑ _j : Fin k, w i ^ 2 := Finset.sum_le_sum fun j _ ↦ by
-                rw [← sq_abs (M i j)]
+                rw [Real.norm_eq_abs]
                 exact pow_le_pow_left₀ (abs_nonneg _) (hM i j) 2
             _ = (k : ℝ) * w i ^ 2 := by simp
-        calc Real.sqrt (∑ j : Fin k, M i j ^ 2)
+        calc Real.sqrt (∑ j : Fin k, ‖M i j‖ ^ 2)
             ≤ Real.sqrt ((k : ℝ) * w i ^ 2) := Real.sqrt_le_sqrt hsum
           _ = Real.sqrt (k : ℝ) * w i := by
               rw [Real.sqrt_mul (Nat.cast_nonneg k), Real.sqrt_sq (hw i)]
@@ -103,7 +88,7 @@ theorem summable_hadamard_series {R : ℝ} (hR : 0 ≤ R) :
         calc (1 + 1 / (k : ℝ)) ^ k
             ≤ (Real.exp (1 / (k : ℝ))) ^ k :=
               pow_le_pow_left₀ (by positivity) (by linarith [Real.add_one_le_exp (1 / (k : ℝ))]) k
-          _ = Real.exp ((k : ℕ) * (1 / (k : ℝ))) := (Real.exp_nat_mul _ k).symm
+          _ = Real.exp ((k : ℕ) * (1 / (k : ℝ))) := (Real.exp_natCast_mul k _).symm
           _ = Real.exp 1 := by congr 1; field_simp [hk_pos.ne']
       have h3 : ((k + 1 : ℝ) / (k : ℝ)) ^ ((k : ℝ) / 2) =
           Real.sqrt ((1 + 1 / (k : ℝ)) ^ k) := by
@@ -446,89 +431,16 @@ theorem det_one_sub_eq_sum_principal_minors {N : ℕ} (M : Matrix (Fin N) (Fin N
       ∑ S : Finset (Fin N),
         (-1 : ℝ) ^ S.card *
           (M.submatrix (fun i : S ↦ (i : Fin N)) (fun j : S ↦ (j : Fin N))).det := by
-  classical
-  rw [Matrix.det_apply]
-  have hexp (σ : Equiv.Perm (Fin N)) :
-      ∏ i : Fin N, (1 - M) (σ i) i =
-        ∑ S : Finset (Fin N),
-          (∏ i ∈ S, (-M (σ i) i)) * (∏ i ∈ Sᶜ, (if σ i = i then (1 : ℝ) else 0)) := by
-    have hpt (i : Fin N) : (1 - M) (σ i) i = (-M (σ i) i) + (if σ i = i then (1 : ℝ) else 0) := by
-      simp [Matrix.sub_apply, Matrix.one_apply, sub_eq_add_neg, add_comm]
-    simp_rw [hpt, Fintype.prod_add]
-  simp only [Units.smul_def, zsmul_eq_mul]
-  simp_rw [hexp, Finset.mul_sum]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun S _ ↦ ?_
-  have hprod_zero (σ : Equiv.Perm (Fin N)) :
-      (∏ i ∈ Sᶜ, (if σ i = i then (1 : ℝ) else 0)) =
-        if ∀ i, i ∉ S → σ i = i then (1 : ℝ) else 0 := by
-    by_cases h : ∀ i, i ∉ S → σ i = i
-    · rw [ite_eq_left_iff.mpr fun hc ↦ (hc h).elim]
-      refine Finset.prod_eq_one fun i hi ↦ ?_
-      exact ite_eq_left_iff.mpr fun hc ↦ (hc (h i (Finset.mem_compl.mp hi))).elim
-    · rw [ite_eq_right_iff.mpr fun hc ↦ (h hc).elim]
-      push Not at h
-      obtain ⟨i, hi, hne⟩ := h
-      exact Finset.prod_eq_zero (Finset.mem_compl.mpr hi)
-        (ite_eq_right_iff.mpr fun hc ↦ (hne hc).elim)
-  simp_rw [hprod_zero]
-  let emb : Equiv.Perm {x : Fin N // x ∈ S} → Equiv.Perm (Fin N) := Equiv.Perm.ofSubtype
-  have hemb_inj : Function.Injective emb := fun τ₁ τ₂ h ↦ by
-    ext ⟨x, hx⟩
-    have := congrFun (congrArg DFunLike.coe h) x
-    simp only [emb, Equiv.Perm.ofSubtype_apply_of_mem _ hx] at this
-    exact congrArg Fin.val this
-  have hsum_eq :
-      ∑ σ : Equiv.Perm (Fin N),
-          ((Equiv.Perm.sign σ : ℤ) : ℝ) *
-            ((∏ i ∈ S, (-M (σ i) i)) * (if ∀ i, i ∉ S → σ i = i then (1 : ℝ) else 0)) =
-        ∑ τ : Equiv.Perm {x : Fin N // x ∈ S},
-          ((Equiv.Perm.sign τ : ℤ) : ℝ) *
-            ∏ i : {x : Fin N // x ∈ S}, (-M (τ i : Fin N) (i : Fin N)) := by
-    rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.image emb))]
-    · rw [Finset.sum_image (fun _ _ _ _ h ↦ hemb_inj h)]
-      refine Finset.sum_congr rfl fun τ _ ↦ ?_
-      have hfix : ∀ i, i ∉ S → emb τ i = i := fun i hi ↦
-        Equiv.Perm.ofSubtype_apply_of_not_mem τ hi
-      rw [ite_eq_left_iff.mpr fun hc ↦ (hc hfix).elim, mul_one, Equiv.Perm.sign_ofSubtype]
-      congr 1
-      rw [← Finset.prod_attach S]
-      refine Finset.prod_congr rfl fun i _ ↦ ?_
-      simp [emb, Equiv.Perm.ofSubtype_apply_of_mem τ i.2]
-    · intro σ _ hσ
-      by_cases hfix : ∀ i, i ∉ S → σ i = i
-      · exfalso
-        have hmem_S : ∀ x, x ∈ S ↔ σ x ∈ S := fun x ↦ by
-          constructor
-          · intro hx
-            by_contra hns
-            have hEq : σ x = x := σ.injective (hfix (σ x) hns)
-            exact hns (by rwa [hEq])
-          · intro hσx
-            by_contra hnx
-            rw [hfix x hnx] at hσx
-            exact hnx hσx
-        let τ : Equiv.Perm {x : Fin N // x ∈ S} := σ.subtypePerm fun x ↦ (hmem_S x).symm
-        apply hσ
-        rw [Finset.mem_image]
-        refine ⟨τ, Finset.mem_univ _, ?_⟩
-        ext x
-        by_cases hx : x ∈ S
-        · simp [emb, τ, Equiv.Perm.ofSubtype_apply_of_mem _ hx]
-        · simp [emb, Equiv.Perm.ofSubtype_apply_of_not_mem _ hx, hfix x hx]
-      · simp [hfix]
-  rw [hsum_eq, Matrix.det_apply, Finset.mul_sum]
-  simp only [Units.smul_def, zsmul_eq_mul]
-  refine Finset.sum_congr rfl fun τ _ ↦ ?_
-  have hprod_neg :
-      ∏ i : {x : Fin N // x ∈ S}, (-M (τ i : Fin N) (i : Fin N)) =
-        (-1 : ℝ) ^ S.card * ∏ i : {x : Fin N // x ∈ S}, M (τ i : Fin N) (i : Fin N) := by
-    have hpt : (fun i : {x : Fin N // x ∈ S} ↦ -M (τ i : Fin N) (i : Fin N)) =
-        fun i ↦ (-1 : ℝ) * M (τ i : Fin N) (i : Fin N) := funext fun i ↦ by ring
-    rw [hpt, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_coe]
-  rw [hprod_neg]
-  simp only [Matrix.submatrix_apply]
-  ring
+  rw [← Matrix.eval_one_charpolyRev,
+    Polynomial.eval_eq_sum_range' (Nat.lt_succ_of_le M.natDegree_charpolyRev_le)]
+  simp only [one_pow, mul_one, Matrix.coeff_charpolyRev, Finset.mul_sum, Fintype.card_fin]
+  rw [← Finset.sum_fiberwise_of_maps_to (g := Finset.card) (t := Finset.range (N + 1))]
+  · refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr ?_ fun S hS ↦ ?_
+    · ext S; simp [Finset.mem_powersetCard]
+    · rw [(Finset.mem_filter.mp hS).2]
+  · intro S _
+    rw [Finset.mem_range, Nat.lt_succ_iff]
+    exact (Finset.card_le_univ S).trans (by simp)
 
 /-- Grid cell index `⌈x / h⌉₊ - 1` for piecewise-constant discretization on `(0, N h]`. -/
 def cellIdx (_N : ℕ) (h x : ℝ) : ℕ := Nat.ceil (x / h) - 1
@@ -878,7 +790,7 @@ theorem fredholmDet_stepKernel_eq_det_one_sub {N : ℕ} (M : Matrix (Fin N) (Fin
             ext y
             simp only [Finset.mem_image, Finset.mem_univ, true_and, φ]
             constructor
-            · rintro ⟨i, rfl⟩; exact (e i).2
+            · rintro ⟨i, rfl⟩; exact (e i).property
             · intro hy; exact ⟨e.symm ⟨y, hy⟩, by simp⟩
         rw [hset, Finset.card_image_of_injective _ hφ_inj, Finset.card_univ]
         have hEq : Fin k ≃ S := Fintype.equivOfCardEq (by simp [hS.2])

@@ -1,18 +1,21 @@
 module
 
+public import PaperLib.Combinatorics.Hypergraph.DeCaen
 public import PaperLib.Combinatorics.Hypergraph.Uniform
 
+import PaperLib.Combinatorics.Hypergraph.CliqueIndep
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 
 /-!
-# Weak and Strong Independence Numbers and Katona–Nemetz–Simonovits Covering Bounds
+# Strong Independence Number and Katona–Nemetz–Simonovits Covering Bounds
 
-This module extends `TauCeti.UniformHypergraph` (`PaperLib.Combinatorics.Hypergraph.Uniform`)
-with finite families and cardinality invariants for both weak independent sets (`weakIndepNum`,
-for subsets containing no hyperedge) and strong independent sets (`strongIndepNum`, for subsets
-meeting every hyperedge in at most one vertex), the 1964 Katona–Nemetz–Simonovits covering lower
-bound on hyperedge counts in terms of `weakIndepNum`, the binomial power-ratio comparison, and
-concrete equality and hypothesis-sharpness witnesses:
+This module extends `TauCeti.UniformHypergraph` (`PaperLib.Combinatorics.Hypergraph.Uniform` and
+`PaperLib.Combinatorics.Hypergraph.DeCaen`) with the finite family and cardinality invariant for
+strong independent sets (`strongIndepNum`, for subsets meeting every hyperedge in at most one
+vertex), compatibility aliases delegating `weakIndepFinset` and `weakIndepNum` onto the canonical
+`indepNum` carrier from `DeCaen`, comparison against `indepNum` (`weakIndepNum`), the 1964
+Katona–Nemetz–Simonovits covering lower bound on hyperedge counts, the binomial power-ratio
+comparison, and concrete equality and hypothesis-sharpness witnesses:
 
 1. **Decidability and finite independent-set families**:
    `instDecidableIsWeakIndep`, `weakIndepFinset`, `weakIndepFinset_def`, `mem_weakIndepFinset`,
@@ -20,46 +23,54 @@ concrete equality and hypothesis-sharpness witnesses:
    `weakIndepFinset_nonempty_of_empty_notMem`, `weakIndepFinset_nonempty`,
    `instDecidableIsStrongIndep`, `strongIndepFinset`, `strongIndepFinset_def`,
    `mem_strongIndepFinset`, `empty_mem_strongIndepFinset`, and `strongIndepFinset_nonempty`.
-2. **Weak and strong independence numbers (`weakIndepNum`, `strongIndepNum`)**:
-   basic bounds, attainment, antitonicity, isomorphism invariance, extremal values on `empty` and
-   `complete`, comparison `strongIndepNum_le_weakIndepNum` (for `2 ≤ r`), and coincidence
-   `strongIndepNum_eq_weakIndepNum` (for `r = 2`).
+2. **Weak and strong independence numbers (`weakIndepNum` / `indepNum`, `strongIndepNum`)**:
+   delegations of `weakIndepNum` onto `indepNum`, basic bounds, attainment, antitonicity,
+   isomorphism invariance, extremal values on `empty` and `complete`, comparison
+   `strongIndepNum_le_indepNum` / `strongIndepNum_le_weakIndepNum` (for `2 ≤ r`), and coincidence
+   `strongIndepNum_eq_indepNum` / `strongIndepNum_eq_weakIndepNum` (for `r = 2`).
 3. **Katona–Nemetz–Simonovits (1964) covering bounds**:
-   `le_succ_and_choose_pos_of_weakIndepNum_le`,
-   `choose_le_card_edges_mul_choose_of_weakIndepNum_le`,
-   `choose_div_choose_le_card_edges_of_weakIndepNum_le`,
-   `choose_div_choose_le_card_edges_rat_of_weakIndepNum_le`, `div_pow_le_choose_div_choose`,
-   and `pow_div_le_card_edges_of_weakIndepNum_le`.
+   `le_succ_and_choose_pos_of_indepNum_le`, `choose_le_card_edges_mul_choose_of_indepNum_le`,
+   `choose_div_choose_le_card_edges_of_indepNum_le`,
+   `choose_div_choose_le_card_edges_rat_of_indepNum_le`, `div_pow_le_choose_div_choose`,
+   `pow_div_le_card_edges_of_indepNum_le`, and the compatibility `*_of_weakIndepNum_le` forms.
 4. **Equality and hypothesis-sharpness witnesses**:
    the `2`-edge matching `disjointPairsFin4` on `Fin 4`, attaining exact equality in the
-   Katona–Nemetz–Simonovits covering bound while refuting the unshifted denominator
-   `α.choose r`, together with `not_choose_le_card_edges_empty_fin3_at_card`,
-   `not_exists_isWeakIndep_complete_zero_fin1`, and `exists_kns_equality_and_sharpness_witnesses`.
+   Katona–Nemetz–Simonovits covering bound while refuting the unshifted denominator `α.choose r`,
+   together with `not_choose_le_card_edges_empty_fin3_at_card` and
+   `not_exists_isWeakIndep_complete_zero_fin1`.
 
 ## Main declarations
 
 - `TauCeti.UniformHypergraph.instDecidableIsWeakIndep`, `weakIndepFinset`, `weakIndepNum`,
   `instDecidableIsStrongIndep`, `strongIndepFinset`, `strongIndepNum`
 - `TauCeti.UniformHypergraph.IsWeakIndep.card_le_weakIndepNum`, `weakIndepNum_le_card`,
+  `exists_isWeakIndep_card_eq_weakIndepNum_of_empty_notMem`,
   `exists_isWeakIndep_card_eq_weakIndepNum`, `weakIndepNum_le_iff`, `pred_le_weakIndepNum`,
   `weakIndepNum_anti_edges`, `Iso.weakIndepNum_eq`, `weakIndepNum_mapEquiv`,
   `weakIndepNum_empty`, `weakIndepNum_complete`
 - `TauCeti.UniformHypergraph.IsStrongIndep.card_le_strongIndepNum`, `strongIndepNum_le_card`,
   `exists_isStrongIndep_card_eq_strongIndepNum`, `strongIndepNum_le_iff`,
   `strongIndepNum_anti_edges`, `Iso.strongIndepNum_eq`, `strongIndepNum_mapEquiv`,
-  `strongIndepNum_empty`, `strongIndepNum_complete`, `strongIndepNum_le_weakIndepNum`,
+  `strongIndepNum_empty`, `strongIndepNum_complete`, `strongIndepNum_le_indepNum`,
+  `strongIndepNum_le_weakIndepNum`, `strongIndepNum_eq_indepNum`,
   `strongIndepNum_eq_weakIndepNum`
-- `TauCeti.UniformHypergraph.le_succ_and_choose_pos_of_weakIndepNum_le`,
-  `choose_le_card_edges_mul_choose_of_weakIndepNum_le`,
-  `choose_div_choose_le_card_edges_of_weakIndepNum_le`,
-  `choose_div_choose_le_card_edges_rat_of_weakIndepNum_le`, `div_pow_le_choose_div_choose`,
-  `pow_div_le_card_edges_of_weakIndepNum_le`
+- `TauCeti.UniformHypergraph.le_succ_and_choose_pos_of_indepNum_le`,
+  `choose_le_card_edges_mul_choose_of_indepNum_le`,
+  `choose_div_choose_le_card_edges_of_indepNum_le`,
+  `choose_div_choose_le_card_edges_rat_of_indepNum_le`, `div_pow_le_choose_div_choose`,
+  `pow_div_le_card_edges_of_indepNum_le`
 - `TauCeti.UniformHypergraph.disjointPairsFin4`, `edges_disjointPairsFin4`,
-  `weakIndepNum_disjointPairsFin4`, `strongIndepNum_disjointPairsFin4`,
-  `card_edges_disjointPairsFin4`, `card_edges_disjointPairsFin4_eq_choose_div_choose`,
+  `indepNum_disjointPairsFin4`, `weakIndepNum_disjointPairsFin4`,
+  `strongIndepNum_disjointPairsFin4`, `card_edges_disjointPairsFin4`,
+  `card_edges_disjointPairsFin4_eq_choose_div_choose`,
   `card_edges_disjointPairsFin4_lt_choose_div_choose_unshifted`,
   `not_choose_le_card_edges_empty_fin3_at_card`,
-  `not_exists_isWeakIndep_complete_zero_fin1`, `exists_kns_equality_and_sharpness_witnesses`
+  `not_exists_isWeakIndep_complete_zero_fin1`
+
+## References
+
+* Peter Frankl, János Pach, Dömötör Pálvölgyi, *Exchange properties of finite set-systems*,
+  arXiv:2103.14358 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -74,10 +85,11 @@ section IndepFamily
 
 variable {r : ℕ} {V : Type*}
 
-/-- Decidability of `H.IsWeakIndep I` when the vertex type has decidable equality. -/
-instance instDecidableIsWeakIndep [DecidableEq V] (H : UniformHypergraph r V)
+/-- Compatibility alias for decidability of `H.IsWeakIndep I`, delegating to the global
+`instDecidablePredIsWeakIndep` instance. -/
+abbrev instDecidableIsWeakIndep [DecidableEq V] (H : UniformHypergraph r V)
     (I : Finset V) : Decidable (H.IsWeakIndep I) :=
-  decidable_of_iff' _ isWeakIndep_iff
+  instDecidablePredIsWeakIndep H I
 
 /-- The finite family of all weak independent subsets of `V` in `H`. -/
 @[expose] def weakIndepFinset [Fintype V] [DecidableEq V] (H : UniformHypergraph r V) :
@@ -154,33 +166,32 @@ lemma strongIndepFinset_nonempty [Fintype V] [DecidableEq V]
 
 end IndepFamily
 
-/-! ### Weak independence number `weakIndepNum` -/
+/-! ### Weak independence number `weakIndepNum` (delegating to `indepNum`) -/
 
 section WeakIndepNum
 
 variable {r : ℕ} {U V : Type*}
 
-/-- The **weak independence number** `α(H)` of an `r`-uniform hypergraph `H` on a finite
-vertex type `V`, defined as the supremum of `#I` over `I ∈ H.weakIndepFinset` (equal to `0`
-when no weak independent set exists). -/
-@[expose] def weakIndepNum [Fintype V] [DecidableEq V] (H : UniformHypergraph r V) : ℕ :=
-  H.weakIndepFinset.sup Finset.card
+/-- Compatibility abbreviation for the **weak independence number** `α(H)` of an `r`-uniform
+hypergraph `H` on a finite vertex type `V`, factored directly onto `H.indepNum`. -/
+abbrev weakIndepNum [Fintype V] [DecidableEq V] (H : UniformHypergraph r V) : ℕ :=
+  H.indepNum
 
-/-- Definitional unfolding of `H.weakIndepNum`. -/
+/-- Definitional unfolding of `H.weakIndepNum` in terms of `H.weakIndepFinset`. -/
 lemma weakIndepNum_def [Fintype V] [DecidableEq V] (H : UniformHypergraph r V) :
-    H.weakIndepNum = H.weakIndepFinset.sup Finset.card := by rfl
+    H.weakIndepNum = H.weakIndepFinset.sup Finset.card := by
+  rw [weakIndepNum, indepNum_def, Finset.powerset_univ, weakIndepFinset_def]
 
 /-- Every weak independent set `I` of `H` has cardinality at most `H.weakIndepNum`. -/
 theorem IsWeakIndep.card_le_weakIndepNum [Fintype V] [DecidableEq V]
     {H : UniformHypergraph r V} {I : Finset V} (hI : H.IsWeakIndep I) :
     #I ≤ H.weakIndepNum :=
-  weakIndepNum_def H ▸ Finset.le_sup (f := Finset.card) (mem_weakIndepFinset.mpr hI)
+  hI.card_le_indepNum
 
 /-- The weak independence number of `H` is at most `Fintype.card V`. -/
 theorem weakIndepNum_le_card [Fintype V] [DecidableEq V] (H : UniformHypergraph r V) :
-    H.weakIndepNum ≤ Fintype.card V := by
-  rw [weakIndepNum_def]
-  exact Finset.sup_le fun I _ ↦ I.card_le_univ
+    H.weakIndepNum ≤ Fintype.card V :=
+  H.indepNum_le_card
 
 /-- If `∅ ∉ H.edges`, there exists a weak independent set of `H` attaining cardinality
 `H.weakIndepNum`. -/
@@ -197,116 +208,53 @@ theorem exists_isWeakIndep_card_eq_weakIndepNum_of_empty_notMem [Fintype V] [Dec
 theorem exists_isWeakIndep_card_eq_weakIndepNum [Fintype V] [DecidableEq V]
     (H : UniformHypergraph r V) (hr : 1 ≤ r) :
     ∃ I : Finset V, H.IsWeakIndep I ∧ #I = H.weakIndepNum :=
-  exists_isWeakIndep_card_eq_weakIndepNum_of_empty_notMem fun h0 ↦ by
-    have hcard := H.edge_card ∅ h0
-    rw [card_empty] at hcard
-    omega
+  H.exists_isWeakIndep_card_eq_indepNum hr
 
 /-- When `1 ≤ r`, `H.weakIndepNum ≤ k` if and only if every weak independent set of `H` has
 cardinality at most `k`. -/
 theorem weakIndepNum_le_iff [Fintype V] [DecidableEq V] (H : UniformHypergraph r V)
-    (hr : 1 ≤ r) {k : ℕ} :
-    H.weakIndepNum ≤ k ↔ ∀ I : Finset V, H.IsWeakIndep I → #I ≤ k := by
-  refine ⟨fun h _ hI ↦ hI.card_le_weakIndepNum.trans h, fun h ↦ ?_⟩
-  obtain ⟨I, hI, hcard⟩ := H.exists_isWeakIndep_card_eq_weakIndepNum hr
-  exact hcard ▸ h I hI
-
-private lemma isWeakIndep_of_card_lt {H : UniformHypergraph r V} {I : Finset V}
-    (hI : #I < r) : H.IsWeakIndep I := by
-  rw [isWeakIndep_iff]
-  intro e he hsub
-  have hle : r ≤ #I := by
-    rw [← H.edge_card e he]
-    exact card_le_card hsub
-  omega
+    (_hr : 1 ≤ r) {k : ℕ} :
+    H.weakIndepNum ≤ k ↔ ∀ I : Finset V, H.IsWeakIndep I → #I ≤ k :=
+  indepNum_le_iff
 
 /-- When `1 ≤ r` and `r - 1 ≤ Fintype.card V`, every `(r - 1)`-element vertex subset is
 weakly independent, so `r - 1 ≤ H.weakIndepNum`. -/
 theorem pred_le_weakIndepNum [Fintype V] [DecidableEq V] (H : UniformHypergraph r V)
     (hr : 1 ≤ r) (hcard : r - 1 ≤ Fintype.card V) :
-    r - 1 ≤ H.weakIndepNum := by
-  have huniv : r - 1 ≤ #(univ : Finset V) := by
-    rw [card_univ]
-    exact hcard
-  obtain ⟨I, _, hIcard⟩ := Finset.exists_subset_card_eq huniv
-  have hI : H.IsWeakIndep I := isWeakIndep_of_card_lt (by omega)
-  exact hIcard ▸ hI.card_le_weakIndepNum
+    r - 1 ≤ H.weakIndepNum :=
+  sub_one_le_indepNum hr hcard
 
 /-- Adding hyperedges cannot increase the weak independence number: if
 `H₁.edges ⊆ H₂.edges`, then `H₂.weakIndepNum ≤ H₁.weakIndepNum`. -/
 theorem weakIndepNum_anti_edges [Fintype V] [DecidableEq V]
     {H₁ H₂ : UniformHypergraph r V} (h : H₁.edges ⊆ H₂.edges) :
-    H₂.weakIndepNum ≤ H₁.weakIndepNum := by
-  rw [weakIndepNum_def, weakIndepNum_def]
-  refine Finset.sup_mono fun I hI ↦ ?_
-  rw [mem_weakIndepFinset, isWeakIndep_iff] at hI ⊢
-  exact fun e he ↦ hI e (h he)
-
-private lemma Iso.isWeakIndep_map_iff {F : UniformHypergraph r U} {H : UniformHypergraph r V}
-    (φ : F.Iso H) (I : Finset U) :
-    H.IsWeakIndep (I.map φ.toEquiv.toEmbedding) ↔ F.IsWeakIndep I := by
-  rw [isWeakIndep_iff, isWeakIndep_iff]
-  refine ⟨fun hH e he hsub ↦ hH (e.map φ.toEquiv.toEmbedding) (φ.map_mem_edges_iff.mpr he)
-    (Finset.map_subset_map.mpr hsub), fun hF e he hsub ↦ ?_⟩
-  have heF : e.map φ.toEquiv.symm.toEmbedding ∈ F.edges := by
-    rw [← φ.symm.map_mem_edges_iff, Iso.symm_toEquiv] at he
-    exact he
-  have hsubI : e.map φ.toEquiv.symm.toEmbedding ⊆ I := by
-    intro u hu
-    rcases mem_map.mp hu with ⟨v, hv, rfl⟩
-    rcases mem_map.mp (hsub hv) with ⟨u', hu', hEq⟩
-    have hinv : φ.toEquiv.symm (φ.toEquiv u') = u' := φ.toEquiv.symm_apply_apply u'
-    rw [Equiv.coe_toEmbedding] at hEq
-    rw [← hEq, Equiv.coe_toEmbedding, hinv]
-    exact hu'
-  exact hF _ heF hsubI
+    H₂.weakIndepNum ≤ H₁.weakIndepNum :=
+  indepNum_anti_edges h
 
 /-- Isomorphic `r`-uniform hypergraphs on finite vertex types have equal weak independence
 numbers. -/
 theorem Iso.weakIndepNum_eq [Fintype U] [DecidableEq U] [Fintype V] [DecidableEq V]
     {F : UniformHypergraph r U} {H : UniformHypergraph r V} (φ : F.Iso H) :
-    F.weakIndepNum = H.weakIndepNum := by
-  refine le_antisymm ?_ ?_
-  · rw [weakIndepNum_def]
-    refine Finset.sup_le fun I hI ↦ ?_
-    have hImap : H.IsWeakIndep (I.map φ.toEquiv.toEmbedding) :=
-      (φ.isWeakIndep_map_iff I).mpr (mem_weakIndepFinset.mp hI)
-    exact (card_map _).symm.le.trans hImap.card_le_weakIndepNum
-  · rw [weakIndepNum_def]
-    refine Finset.sup_le fun J hJ ↦ ?_
-    have hJmap : F.IsWeakIndep (J.map φ.symm.toEquiv.toEmbedding) :=
-      (φ.symm.isWeakIndep_map_iff J).mpr (mem_weakIndepFinset.mp hJ)
-    exact (card_map _).symm.le.trans hJmap.card_le_weakIndepNum
+    F.weakIndepNum = H.weakIndepNum :=
+  φ.indepNum_eq
 
 /-- Pushing an `r`-uniform hypergraph forward along a bijection preserves `weakIndepNum`. -/
-@[simp, grind =] theorem weakIndepNum_mapEquiv [Fintype U] [DecidableEq U]
+@[grind =] theorem weakIndepNum_mapEquiv [Fintype U] [DecidableEq U]
     [Fintype V] [DecidableEq V] (φ : U ≃ V) (F : UniformHypergraph r U) :
     (F.mapEquiv φ).weakIndepNum = F.weakIndepNum :=
-  (F.isoMapEquiv φ).weakIndepNum_eq.symm
+  indepNum_mapEquiv φ F
 
 /-- For `1 ≤ r`, the empty `r`-uniform hypergraph on `V` has `weakIndepNum = Fintype.card V`. -/
-theorem weakIndepNum_empty [Fintype V] [DecidableEq V] (hr : 1 ≤ r) :
-    (empty r V).weakIndepNum = Fintype.card V := by
-  refine le_antisymm (((empty r V).weakIndepNum_le_iff hr).mpr fun I _ ↦ I.card_le_univ) ?_
-  have huniv : (empty r V).IsWeakIndep (univ : Finset V) := by
-    rw [isWeakIndep_iff, edges_empty]
-    intro e he
-    exact absurd he (notMem_empty _)
-  exact (card_univ (α := V)).symm.le.trans huniv.card_le_weakIndepNum
+theorem weakIndepNum_empty [Fintype V] [DecidableEq V] (_hr : 1 ≤ r) :
+    (empty r V).weakIndepNum = Fintype.card V :=
+  indepNum_empty
 
 /-- For `1 ≤ r` and `r ≤ Fintype.card V`, the complete `r`-uniform hypergraph on `V` has
 `weakIndepNum = r - 1`. -/
 theorem weakIndepNum_complete [Fintype V] [DecidableEq V]
     (hr : 1 ≤ r) (hrV : r ≤ Fintype.card V) :
     (complete r V).weakIndepNum = r - 1 := by
-  refine le_antisymm ?_ ((complete r V).pred_le_weakIndepNum hr (by omega))
-  rw [(complete r V).weakIndepNum_le_iff hr]
-  intro I hI
-  by_contra! hlt
-  have hrI : r ≤ #I := by omega
-  obtain ⟨e, heI, hecard⟩ := Finset.exists_subset_card_eq hrI
-  have heComp : e ∈ (complete r V).edges := mem_edges_complete.mpr hecard
-  exact (isWeakIndep_iff.mp hI) e heComp heI
+  rw [weakIndepNum, indepNum_complete hr, min_eq_right (by omega)]
 
 end WeakIndepNum
 
@@ -447,22 +395,37 @@ theorem strongIndepNum_complete [Fintype V] [DecidableEq V]
     have hv : (complete r V).IsStrongIndep {v} := isStrongIndep_singleton _ v
     exact (card_singleton v).symm.le.trans hv.card_le_strongIndepNum
 
-/-- When `2 ≤ r`, `H.strongIndepNum ≤ H.weakIndepNum`. -/
+/-- When `2 ≤ r`, `H.strongIndepNum ≤ H.indepNum`. -/
+theorem strongIndepNum_le_indepNum [Fintype V] [DecidableEq V]
+    (H : UniformHypergraph r V) (hr : 2 ≤ r) :
+    H.strongIndepNum ≤ H.indepNum := by
+  rw [strongIndepNum_def, indepNum_def]
+  refine Finset.sup_mono fun I hI ↦ ?_
+  exact mem_filter.mpr
+    ⟨mem_powerset.mpr (subset_univ I), (mem_strongIndepFinset.mp hI).isWeakIndep hr⟩
+
+/-- Compatibility alias: when `2 ≤ r`, `H.strongIndepNum ≤ H.weakIndepNum`. -/
 theorem strongIndepNum_le_weakIndepNum [Fintype V] [DecidableEq V]
     (H : UniformHypergraph r V) (hr : 2 ≤ r) :
-    H.strongIndepNum ≤ H.weakIndepNum := by
-  rw [strongIndepNum_def, weakIndepNum_def]
-  refine Finset.sup_mono fun I hI ↦ ?_
-  exact mem_weakIndepFinset.mpr ((mem_strongIndepFinset.mp hI).isWeakIndep hr)
+    H.strongIndepNum ≤ H.weakIndepNum :=
+  H.strongIndepNum_le_indepNum hr
 
-/-- For `2`-uniform hypergraphs, `strongIndepNum` and `weakIndepNum` coincide. -/
-theorem strongIndepNum_eq_weakIndepNum [Fintype V] [DecidableEq V]
+/-- For `2`-uniform hypergraphs, `strongIndepNum` and `indepNum` coincide. -/
+theorem strongIndepNum_eq_indepNum [Fintype V] [DecidableEq V]
     (H : UniformHypergraph 2 V) :
-    H.strongIndepNum = H.weakIndepNum := by
-  rw [strongIndepNum_def, weakIndepNum_def]
+    H.strongIndepNum = H.indepNum := by
+  rw [strongIndepNum_def, indepNum_def]
   congr 1
   ext I
-  simp only [mem_strongIndepFinset, mem_weakIndepFinset, isStrongIndep_iff_isWeakIndep]
+  simp only [mem_strongIndepFinset, mem_filter, mem_powerset, subset_univ, true_and,
+    isStrongIndep_iff_isWeakIndep]
+
+/-- Compatibility alias: for `2`-uniform hypergraphs, `strongIndepNum` and `weakIndepNum`
+coincide. -/
+theorem strongIndepNum_eq_weakIndepNum [Fintype V] [DecidableEq V]
+    (H : UniformHypergraph 2 V) :
+    H.strongIndepNum = H.weakIndepNum :=
+  H.strongIndepNum_eq_indepNum
 
 end StrongIndepNum
 
@@ -472,32 +435,40 @@ section KatonaNemetzSimonovits
 
 variable {r : ℕ} {V : Type*}
 
-/-- If `1 ≤ r` and `H.weakIndepNum ≤ α < Fintype.card V`, then `r ≤ α + 1` and
+/-- If `1 ≤ r` and `H.indepNum ≤ α < Fintype.card V`, then `r ≤ α + 1` and
 `0 < (α + 1).choose r`. -/
-theorem le_succ_and_choose_pos_of_weakIndepNum_le [Fintype V] [DecidableEq V]
-    {H : UniformHypergraph r V} {α : ℕ} (hr : 1 ≤ r) (hα : H.weakIndepNum ≤ α)
+theorem le_succ_and_choose_pos_of_indepNum_le [Fintype V] [DecidableEq V]
+    {H : UniformHypergraph r V} {α : ℕ} (hr : 1 ≤ r) (hα : H.indepNum ≤ α)
     (hαV : α < Fintype.card V) :
     r ≤ α + 1 ∧ 0 < (α + 1).choose r := by
   have hrV : r ≤ Fintype.card V := by
     by_contra! hlt
     have huniv : H.IsWeakIndep (univ : Finset V) :=
-      isWeakIndep_of_card_lt (by rw [card_univ]; exact hlt)
-    have hcard : Fintype.card V ≤ H.weakIndepNum :=
-      (card_univ (α := V)).symm.le.trans huniv.card_le_weakIndepNum
+      H.isWeakIndep_of_lt_card (by rw [card_univ]; exact hlt)
+    have hcard : Fintype.card V ≤ H.indepNum :=
+      (card_univ (α := V)).symm.le.trans huniv.card_le_indepNum
     omega
-  have hpred : r - 1 ≤ H.weakIndepNum := H.pred_le_weakIndepNum hr (by omega)
+  have hpred : r - 1 ≤ H.indepNum := H.sub_one_le_indepNum hr (by omega)
   have hr_succ : r ≤ α + 1 := by omega
   exact ⟨hr_succ, Nat.choose_pos hr_succ⟩
 
-/-- **Katona–Nemetz–Simonovits (1964) covering bound** (integer product form): if `1 ≤ r` and
-`H.weakIndepNum ≤ α < Fintype.card V`, then
-`(Fintype.card V).choose r ≤ #H.edges * (α + 1).choose r`. -/
-theorem choose_le_card_edges_mul_choose_of_weakIndepNum_le [Fintype V] [DecidableEq V]
+/-- Compatibility alias: if `1 ≤ r` and `H.weakIndepNum ≤ α < Fintype.card V`, then `r ≤ α + 1`
+and `0 < (α + 1).choose r`. -/
+theorem le_succ_and_choose_pos_of_weakIndepNum_le [Fintype V] [DecidableEq V]
     {H : UniformHypergraph r V} {α : ℕ} (hr : 1 ≤ r) (hα : H.weakIndepNum ≤ α)
+    (hαV : α < Fintype.card V) :
+    r ≤ α + 1 ∧ 0 < (α + 1).choose r :=
+  le_succ_and_choose_pos_of_indepNum_le hr hα hαV
+
+/-- **Katona–Nemetz–Simonovits (1964) covering bound** (integer product form): if `1 ≤ r` and
+`H.indepNum ≤ α < Fintype.card V`, then
+`(Fintype.card V).choose r ≤ #H.edges * (α + 1).choose r`. -/
+theorem choose_le_card_edges_mul_choose_of_indepNum_le [Fintype V] [DecidableEq V]
+    {H : UniformHypergraph r V} {α : ℕ} (hr : 1 ≤ r) (hα : H.indepNum ≤ α)
     (hαV : α < Fintype.card V) :
     (Fintype.card V).choose r ≤ #H.edges * (α + 1).choose r := by
   have hle_succ : r ≤ α + 1 :=
-    (le_succ_and_choose_pos_of_weakIndepNum_le hr hα hαV).1
+    (le_succ_and_choose_pos_of_indepNum_le hr hα hαV).1
   have hαV_le : α + 1 ≤ #(univ : Finset V) := by
     rw [card_univ]
     omega
@@ -509,7 +480,7 @@ theorem choose_le_card_edges_mul_choose_of_weakIndepNum_le [Fintype V] [Decidabl
       rw [← card_eq_zero]
       omega
     have hU_indep : H.IsWeakIndep U := isWeakIndep_induce_edges_eq_empty_iff.mp hempty
-    have hle := hU_indep.card_le_weakIndepNum
+    have hle := hU_indep.card_le_indepNum
     omega
   have havg := H.choose_mul_le_card_edges_induce_mul_choose univ hle_succ hαV_le hcov
   rw [card_univ, mul_one, induce_univ] at havg
@@ -527,28 +498,49 @@ theorem choose_le_card_edges_mul_choose_of_weakIndepNum_le [Fintype V] [Decidabl
     Nat.choose_pos (by omega)
   exact Nat.le_of_mul_le_mul_right hmul hpos
 
+/-- Compatibility alias for `choose_le_card_edges_mul_choose_of_indepNum_le`. -/
+theorem choose_le_card_edges_mul_choose_of_weakIndepNum_le [Fintype V] [DecidableEq V]
+    {H : UniformHypergraph r V} {α : ℕ} (hr : 1 ≤ r) (hα : H.weakIndepNum ≤ α)
+    (hαV : α < Fintype.card V) :
+    (Fintype.card V).choose r ≤ #H.edges * (α + 1).choose r :=
+  choose_le_card_edges_mul_choose_of_indepNum_le hr hα hαV
+
 /-- **Katona–Nemetz–Simonovits covering bound** (`ℕ` division form): if `1 ≤ r` and
-`H.weakIndepNum ≤ α < Fintype.card V`, then
+`H.indepNum ≤ α < Fintype.card V`, then
 `(Fintype.card V).choose r / (α + 1).choose r ≤ #H.edges`. -/
+theorem choose_div_choose_le_card_edges_of_indepNum_le [Fintype V] [DecidableEq V]
+    {H : UniformHypergraph r V} {α : ℕ} (hr : 1 ≤ r) (hα : H.indepNum ≤ α)
+    (hαV : α < Fintype.card V) :
+    (Fintype.card V).choose r / (α + 1).choose r ≤ #H.edges :=
+  Nat.div_le_of_le_mul
+    (by rw [mul_comm]; exact choose_le_card_edges_mul_choose_of_indepNum_le hr hα hαV)
+
+/-- Compatibility alias for `choose_div_choose_le_card_edges_of_indepNum_le`. -/
 theorem choose_div_choose_le_card_edges_of_weakIndepNum_le [Fintype V] [DecidableEq V]
     {H : UniformHypergraph r V} {α : ℕ} (hr : 1 ≤ r) (hα : H.weakIndepNum ≤ α)
     (hαV : α < Fintype.card V) :
     (Fintype.card V).choose r / (α + 1).choose r ≤ #H.edges :=
-  Nat.div_le_of_le_mul
-    (by rw [mul_comm]; exact choose_le_card_edges_mul_choose_of_weakIndepNum_le hr hα hαV)
+  choose_div_choose_le_card_edges_of_indepNum_le hr hα hαV
 
 /-- **Katona–Nemetz–Simonovits covering bound** (rational form): if `1 ≤ r` and
-`H.weakIndepNum ≤ α < Fintype.card V`, then
+`H.indepNum ≤ α < Fintype.card V`, then
 `((Fintype.card V).choose r : ℚ) / ((α + 1).choose r : ℚ) ≤ (#H.edges : ℚ)`. -/
-theorem choose_div_choose_le_card_edges_rat_of_weakIndepNum_le [Fintype V] [DecidableEq V]
-    {H : UniformHypergraph r V} {α : ℕ} (hr : 1 ≤ r) (hα : H.weakIndepNum ≤ α)
+theorem choose_div_choose_le_card_edges_rat_of_indepNum_le [Fintype V] [DecidableEq V]
+    {H : UniformHypergraph r V} {α : ℕ} (hr : 1 ≤ r) (hα : H.indepNum ≤ α)
     (hαV : α < Fintype.card V) :
     ((Fintype.card V).choose r : ℚ) / ((α + 1).choose r : ℚ) ≤ (#H.edges : ℚ) := by
   have hpos_nat : 0 < (α + 1).choose r :=
-    (le_succ_and_choose_pos_of_weakIndepNum_le hr hα hαV).2
+    (le_succ_and_choose_pos_of_indepNum_le hr hα hαV).2
   have hpos : (0 : ℚ) < ((α + 1).choose r : ℚ) := by exact_mod_cast hpos_nat
   rw [div_le_iff₀ hpos]
-  exact_mod_cast choose_le_card_edges_mul_choose_of_weakIndepNum_le hr hα hαV
+  exact_mod_cast choose_le_card_edges_mul_choose_of_indepNum_le hr hα hαV
+
+/-- Compatibility alias for `choose_div_choose_le_card_edges_rat_of_indepNum_le`. -/
+theorem choose_div_choose_le_card_edges_rat_of_weakIndepNum_le [Fintype V] [DecidableEq V]
+    {H : UniformHypergraph r V} {α : ℕ} (hr : 1 ≤ r) (hα : H.weakIndepNum ≤ α)
+    (hαV : α < Fintype.card V) :
+    ((Fintype.card V).choose r : ℚ) / ((α + 1).choose r : ℚ) ≤ (#H.edges : ℚ) :=
+  choose_div_choose_le_card_edges_rat_of_indepNum_le hr hα hαV
 
 private lemma cast_descFactorial_eq_prod_sub (k m : ℕ) (h : k ≤ m) :
     (m.descFactorial k : ℝ) = ∏ i ∈ range k, ((m - i : ℕ) : ℝ) := by
@@ -587,19 +579,26 @@ theorem div_pow_le_choose_div_choose {n M r : ℕ} (hr : 1 ≤ r) (hrM : r ≤ M
   exact mul_le_mul hnum hden (Nat.cast_nonneg _) (Nat.cast_nonneg _)
 
 /-- **Katona–Nemetz–Simonovits power-ratio lower bound** on hyperedge counts: if `1 ≤ r` and
-`H.weakIndepNum ≤ α < Fintype.card V`, then
+`H.indepNum ≤ α < Fintype.card V`, then
 `(((Fintype.card V - r : ℕ) : ℝ) / ((α + 1 : ℕ) : ℝ)) ^ r ≤ (#H.edges : ℝ)`. -/
-theorem pow_div_le_card_edges_of_weakIndepNum_le [Fintype V] [DecidableEq V]
-    {H : UniformHypergraph r V} {α : ℕ} (hr : 1 ≤ r) (hα : H.weakIndepNum ≤ α)
+theorem pow_div_le_card_edges_of_indepNum_le [Fintype V] [DecidableEq V]
+    {H : UniformHypergraph r V} {α : ℕ} (hr : 1 ≤ r) (hα : H.indepNum ≤ α)
     (hαV : α < Fintype.card V) :
     (((Fintype.card V - r : ℕ) : ℝ) / ((α + 1 : ℕ) : ℝ)) ^ r ≤ (#H.edges : ℝ) := by
-  have hsucc := le_succ_and_choose_pos_of_weakIndepNum_le hr hα hαV
+  have hsucc := le_succ_and_choose_pos_of_indepNum_le hr hα hαV
   have hpow := div_pow_le_choose_div_choose hr hsucc.1 (by omega : α + 1 ≤ Fintype.card V)
   have hrat : ((Fintype.card V).choose r : ℝ) / ((α + 1).choose r : ℝ) ≤ (#H.edges : ℝ) := by
     have hpos : (0 : ℝ) < ((α + 1).choose r : ℝ) := by exact_mod_cast hsucc.2
     rw [div_le_iff₀ hpos]
-    exact_mod_cast choose_le_card_edges_mul_choose_of_weakIndepNum_le hr hα hαV
+    exact_mod_cast choose_le_card_edges_mul_choose_of_indepNum_le hr hα hαV
   exact hpow.trans hrat
+
+/-- Compatibility alias for `pow_div_le_card_edges_of_indepNum_le`. -/
+theorem pow_div_le_card_edges_of_weakIndepNum_le [Fintype V] [DecidableEq V]
+    {H : UniformHypergraph r V} {α : ℕ} (hr : 1 ≤ r) (hα : H.weakIndepNum ≤ α)
+    (hαV : α < Fintype.card V) :
+    (((Fintype.card V - r : ℕ) : ℝ) / ((α + 1 : ℕ) : ℝ)) ^ r ≤ (#H.edges : ℝ) :=
+  pow_div_le_card_edges_of_indepNum_le hr hα hαV
 
 end KatonaNemetzSimonovits
 
@@ -625,8 +624,8 @@ private lemma card_inter_pair_le_one_of_not_subset {I P : Finset (Fin 4)}
   exact hnot (heq ▸ inter_subset_left)
 
 /-- The weak independence number of `disjointPairsFin4` equals `2`. -/
-theorem weakIndepNum_disjointPairsFin4 : disjointPairsFin4.weakIndepNum = 2 := by
-  refine le_antisymm ((disjointPairsFin4.weakIndepNum_le_iff (by decide)).mpr fun I hI ↦ ?_) ?_
+theorem indepNum_disjointPairsFin4 : disjointPairsFin4.indepNum = 2 := by
+  refine le_antisymm (indepNum_le_iff.mpr fun I hI ↦ ?_) ?_
   · rw [isWeakIndep_iff, edges_disjointPairsFin4] at hI
     have h01 : #(I ∩ ({0, 1} : Finset (Fin 4))) ≤ 1 :=
       card_inter_pair_le_one_of_not_subset (by decide) (hI {0, 1} (mem_insert_self _ _))
@@ -653,12 +652,16 @@ theorem weakIndepNum_disjointPairsFin4 : disjointPairsFin4.weakIndepNum = 2 := b
       · rw [mem_singleton.mp he'] at hsub
         exact (by decide : ¬ ({2, 3} : Finset (Fin 4)) ⊆ {0, 2}) hsub
     have hcard : #({0, 2} : Finset (Fin 4)) = 2 := by decide
-    exact hcard.le.trans h02.card_le_weakIndepNum
+    exact hcard.le.trans h02.card_le_indepNum
+
+/-- Compatibility alias for `indepNum_disjointPairsFin4`. -/
+theorem weakIndepNum_disjointPairsFin4 : disjointPairsFin4.weakIndepNum = 2 :=
+  indepNum_disjointPairsFin4
 
 /-- The strong independence number of `disjointPairsFin4` equals `2`. -/
 theorem strongIndepNum_disjointPairsFin4 : disjointPairsFin4.strongIndepNum = 2 := by
-  rw [strongIndepNum_eq_weakIndepNum]
-  exact weakIndepNum_disjointPairsFin4
+  rw [strongIndepNum_eq_indepNum]
+  exact indepNum_disjointPairsFin4
 
 /-- `disjointPairsFin4` has exactly `2` hyperedges. -/
 theorem card_edges_disjointPairsFin4 : #disjointPairsFin4.edges = 2 := by
@@ -697,21 +700,21 @@ theorem not_exists_isWeakIndep_complete_zero_fin1 :
     mem_edges_complete.mpr card_empty
   exact (isWeakIndep_iff.mp hI) ∅ he (empty_subset I)
 
-/-- Combined equality and hypothesis-sharpness witnesses for `weakIndepNum`, `strongIndepNum`,
+/-- Combined equality and hypothesis-sharpness witnesses for `indepNum`, `strongIndepNum`,
 and the Katona–Nemetz–Simonovits covering bound. -/
-theorem exists_kns_equality_and_sharpness_witnesses :
-    disjointPairsFin4.weakIndepNum = 2 ∧
+private theorem exists_kns_equality_and_sharpness_witnesses :
+    disjointPairsFin4.indepNum = 2 ∧
       disjointPairsFin4.strongIndepNum = 2 ∧
       #disjointPairsFin4.edges = 2 ∧
       #disjointPairsFin4.edges = (4 : ℕ).choose 2 / (2 + 1).choose 2 ∧
       (#disjointPairsFin4.edges : ℚ) < ((4 : ℕ).choose 2 : ℚ) / ((2 : ℕ).choose 2 : ℚ) ∧
-      (empty 2 (Fin 3)).weakIndepNum = 3 ∧
+      (empty 2 (Fin 3)).indepNum = 3 ∧
       ¬ (Fintype.card (Fin 3)).choose 2 ≤ #(empty 2 (Fin 3)).edges * (3 + 1).choose 2 ∧
       ¬ ∃ I : Finset (Fin 1), (complete 0 (Fin 1)).IsWeakIndep I :=
-  ⟨weakIndepNum_disjointPairsFin4, strongIndepNum_disjointPairsFin4,
+  ⟨indepNum_disjointPairsFin4, strongIndepNum_disjointPairsFin4,
     card_edges_disjointPairsFin4, card_edges_disjointPairsFin4_eq_choose_div_choose,
     card_edges_disjointPairsFin4_lt_choose_div_choose_unshifted,
-    by rw [weakIndepNum_empty (r := 2) (V := Fin 3) (by decide), Fintype.card_fin],
+    by rw [indepNum_empty, Fintype.card_fin],
     not_choose_le_card_edges_empty_fin3_at_card,
     not_exists_isWeakIndep_complete_zero_fin1⟩
 

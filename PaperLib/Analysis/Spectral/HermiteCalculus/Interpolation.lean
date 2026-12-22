@@ -77,6 +77,9 @@ identity and Bézout primary spectral idempotent divisibility:
   DOI 10.1017/cbo9780511840371.
 * N. J. Higham, *Accuracy and Stability of Numerical Algorithms*, SIAM, 2002,
   DOI 10.1137/1.9780898718027.
+* Akram Aldroubi, Rocio Diaz Martin, Ivan Medri, *Dynamical Sampling for the Recovery of
+  Spatially Constant Source Terms in Dynamical Systems*, arXiv:2308.01462 (2023) (source
+  licensed under CC0 1.0).
 -/
 
 public section

@@ -1,9 +1,13 @@
 module
 
 public import PaperLib.RingTheory.StanleyDepth.Freeness
+public import TauCeti.Algebra.Module.GradedModule.Coarsen
+public import TauCeti.LinearAlgebra.Graded.Prod
 
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import Mathlib.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.Algebra.Module.GradedModule.Prod
+import TauCeti.Algebra.Module.GradedModule.Quotient
 import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 
 /-!
@@ -12,8 +16,9 @@ import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 Standard total integer degree `totalIntDegree`, unit weight `zGradeWeight`, standard
 $\mathbb{Z}$-grading `zGradedPiece` on `MvPolynomial σ K`, coordinate basis
 `zGradedPieceOneBasis` of degree $1$, induced $\mathbb{Z}$-gradings (`submoduleZGradedPiece`,
-`quotientZGradedPiece`, `shiftZGradedPiece`, `prodZGradedPiece`, `piZGradedPiece`), and
-coarsening `coarsenMultigradedPiece` from $\mathbb{Z}^\sigma$-gradings to $\mathbb{Z}$-gradings.
+`quotientZGradedPiece`, `shiftZGradedPiece`, `piZGradedPiece`, and `TauCeti.Graded.prod`
+extensions), and compatibility lemmas for coarsening `TauCeti.coarsenGrading · totalIntDegree`
+from $\mathbb{Z}^\sigma$-gradings to $\mathbb{Z}$-gradings.
 
 ## Main declarations
 
@@ -22,12 +27,18 @@ coarsening `coarsenMultigradedPiece` from $\mathbb{Z}^\sigma$-gradings to $\math
   `MvPolynomial.finrank_zGradedPiece_eq_natCard`: total integer degree, standard
   $\mathbb{Z}$-grading on `MvPolynomial σ K`, degree-$1$ coordinate basis, and dimension formulas.
 - `MvPolynomial.submoduleZGradedPiece`, `MvPolynomial.quotientZGradedPiece`,
-  `MvPolynomial.shiftZGradedPiece`, `MvPolynomial.prodZGradedPiece`, `MvPolynomial.piZGradedPiece`:
-  induced $\mathbb{Z}$-graded pieces, graded scalar actions, and direct-sum decompositions.
-- `MvPolynomial.coarsenMultigradedPiece`, `MvPolynomial.coarsenMultigradedPiece_multigradedPiece`,
+  `MvPolynomial.shiftZGradedPiece`, `MvPolynomial.piZGradedPiece`,
+  `MvPolynomial.prodZDecomposition`: induced $\mathbb{Z}$-graded pieces, graded scalar actions,
+  and direct-sum decompositions.
+- `MvPolynomial.coarsenMultigradedPiece_multigradedPiece`,
   `MvPolynomial.coarsenMultigradedPiece_quotientMultigradedPiece`,
-  `MvPolynomial.coarsenMultigradedPiece_prodMultigradedPiece`: coarsening from
-  $\mathbb{Z}^\sigma$-multigradings to $\mathbb{Z}$-gradings and compatibility lemmas.
+  `MvPolynomial.coarsenMultigradedPiece_prodMultigradedPiece`: compatibility lemmas for coarsening
+  from $\mathbb{Z}^\sigma$-multigradings to $\mathbb{Z}$-gradings along `totalIntDegree`.
+
+## References
+
+* Adrian Popescu, *An algorithm to compute the Hilbert depth*, arXiv:1307.6084 (2013) (source
+  licensed under CC-PDDC).
 -/
 
 @[expose] public section
@@ -95,7 +106,7 @@ private lemma exists_single_of_sum_natCast_eq_one {α : σ →₀ ℕ}
   refine ⟨i, Finsupp.ext fun j ↦ ?_⟩
   by_cases hji : j = i
   · subst hji; simp; omega
-  · rw [Finsupp.single_apply, ite_eq_right_iff.mpr fun heq ↦ absurd heq.symm hji]
+  · rw [Finsupp.single_apply, ite_eq_right hji]
     by_contra hj0
     have hj_mem : j ∈ α.support.erase i :=
       Finset.mem_erase.mpr ⟨hji, Finsupp.mem_support_iff.mpr hj0⟩
@@ -150,31 +161,17 @@ theorem C_mem_zGradedPiece (c : K) : (C c : MvPolynomial σ K) ∈ zGradedPiece 
   simpa using monomial_mem_zGradedPiece (0 : σ →₀ ℕ) c
 
 /-- In negative degrees `d < 0`, `zGradedPiece K σ d` vanishes. -/
-theorem zGradedPiece_of_neg {d : ℤ} (hd : d < 0) : zGradedPiece K σ d = ⊥ := by
-  rw [eq_bot_iff]; intro p hp; rw [Submodule.mem_bot]; ext α
-  rw [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]; by_contra hc
-  have hdeg := mem_zGradedPiece_iff.mp hp hc
-  have hnn : 0 ≤ (α.sum fun _ n ↦ (n : ℤ)) := Finset.sum_nonneg fun k _ ↦ Nat.cast_nonneg (α k)
-  omega
+theorem zGradedPiece_of_neg {d : ℤ} (hd : d < 0) : zGradedPiece K σ d = ⊥ :=
+  weightedHomogeneousSubmodule_eq_bot_of_neg (fun _ ↦ by norm_num) hd
 
 variable (K σ) in
 /-- The degree-zero piece `zGradedPiece K σ 0` is the `K`-span of `1`. -/
 theorem zGradedPiece_zero : zGradedPiece K σ 0 = Submodule.span K {(1 : MvPolynomial σ K)} := by
-  classical
   refine le_antisymm (fun p hp ↦ ?_) ?_
   · have hpC : p = p.coeff 0 • (1 : MvPolynomial σ K) := by
-      ext α; by_cases hα : α = 0
-      · subst hα; simp
-      · have hc0 : p.coeff α = 0 := by
-          by_contra hc
-          obtain ⟨i, hi⟩ := Finsupp.support_nonempty_iff.mpr hα
-          have hpos : (1 : ℤ) ≤ (α i : ℤ) :=
-            Nat.one_le_cast.mpr (Nat.one_le_iff_ne_zero.mpr (Finsupp.mem_support_iff.mp hi))
-          have hle : (α i : ℤ) ≤ α.sum fun _ n ↦ (n : ℤ) :=
-            Finset.single_le_sum (f := fun k ↦ (α k : ℤ)) (fun k _ ↦ Nat.cast_nonneg (α k)) hi
-          have hdeg := mem_zGradedPiece_iff.mp hp hc; omega
-        rw [hc0, coeff_smul, coeff_one, smul_eq_mul, mul_ite, mul_one, mul_zero,
-          ite_eq_right_iff.mpr fun heq ↦ absurd heq.symm hα]
+      rw [smul_eq_C_mul, mul_one]
+      exact IsWeightedHomogeneous.eq_C_coeff_zero
+        ((mem_weightedHomogeneousSubmodule K _ _ _).mp hp) (fun _ ↦ by norm_num)
     exact hpC ▸ Submodule.smul_mem _ _ (Submodule.subset_span rfl)
   · rw [Submodule.span_le, Set.singleton_subset_iff]
     simpa using C_mem_zGradedPiece (σ := σ) (1 : K)
@@ -197,13 +194,13 @@ theorem zGradedPieceOneMap_bijective : Function.Bijective (zGradedPieceOneMap K 
       (congrArg Subtype.val hc)
     have hcoeff (c : σ →₀ K) :
         ((φ c : zGradedPiece K σ 1) : MvPolynomial σ K).coeff (Finsupp.single j 1) = c j := by
-      have hcoe : (c.sum fun i a ↦ (a • v i : zGradedPiece K σ 1)).1 =
+      have hcoe : (c.sum fun i a ↦ (a • v i : zGradedPiece K σ 1)).val =
           ∑ i ∈ c.support, c i • (X i : MvPolynomial σ K) :=
         map_sum (zGradedPiece K σ 1).subtype _ _
-      change (c.sum fun i a ↦ (a • v i : zGradedPiece K σ 1)).1.coeff (Finsupp.single j 1) = c j
+      change (c.sum fun i a ↦ (a • v i : zGradedPiece K σ 1)).val.coeff (Finsupp.single j 1) = c j
       rw [hcoe, coeff_sum]
-      have hs (i : σ) (hij : i ≠ j) : Finsupp.single i 1 ≠ Finsupp.single j 1 :=
-        fun heq ↦ hij (Finsupp.single_left_injective (by norm_num) heq)
+      have hs (i : σ) (hij : i ≠ j) : Finsupp.single j 1 ≠ Finsupp.single i 1 :=
+        fun heq ↦ hij (Finsupp.single_left_injective (by norm_num) heq.symm)
       by_cases hjc : j ∈ c.support
       · rw [Finset.sum_eq_single j (fun i _ hij ↦ by simp [X, coeff_monomial, hs i hij])
           (fun hnot ↦ absurd hjc hnot)]; simp [X]
@@ -214,14 +211,14 @@ theorem zGradedPieceOneMap_bijective : Function.Bijective (zGradedPieceOneMap K 
   · have hex (α : σ →₀ ℕ) (hα : α ∈ p.support) : ∃ i : σ, α = Finsupp.single i 1 :=
       exists_single_of_sum_natCast_eq_one (mem_zGradedPiece_iff.mp hp (mem_support_iff.mp hα))
     let idx (α : σ →₀ ℕ) (hα : α ∈ p.support) : σ := (hex α hα).choose
-    let c : σ →₀ K := ∑ α ∈ p.support.attach, Finsupp.single (idx α.1 α.2) (p.coeff α.1)
+    let c : σ →₀ K := ∑ α ∈ p.support.attach, Finsupp.single (idx α.val α.property) (p.coeff α.val)
     refine ⟨c, Subtype.ext ?_⟩; change (φ c : MvPolynomial σ K) = p; rw [map_sum φ]
     have hcoe : ((∑ α ∈ p.support.attach,
-        φ (Finsupp.single (idx α.1 α.2) (p.coeff α.1)) : zGradedPiece K σ 1) :
+        φ (Finsupp.single (idx α.val α.property) (p.coeff α.val)) : zGradedPiece K σ 1) :
           MvPolynomial σ K) =
-        ∑ α ∈ p.support.attach, p.coeff α.1 • (X (idx α.1 α.2) : MvPolynomial σ K) := by
+        ∑ α ∈ p.support.attach, p.coeff α.val • (X (idx α.val α.property) : MvPolynomial σ K) := by
       simp [φ, v]
-    have hpsum : p = ∑ α ∈ p.support.attach, monomial α.1 (p.coeff α.1) := by
+    have hpsum : p = ∑ α ∈ p.support.attach, monomial α.val (p.coeff α.val) := by
       rw [Finset.sum_attach p.support fun α ↦ monomial α (p.coeff α)]
       exact (support_sum_monomial_coeff p).symm
     rw [hcoe]; conv_rhs => rw [hpsum]
@@ -249,14 +246,10 @@ instance instModuleFiniteZGradedPiece [Finite σ] (d : ℤ) :
   · rw [zGradedPiece_of_neg hd]; exact Submodule.fg_bot
   · push Not at hd
     have heq : zGradedPiece K σ d = homogeneousSubmodule σ K d.toNat := by
-      ext p; rw [mem_zGradedPiece_iff, mem_homogeneousSubmodule, IsHomogeneous]
-      refine forall_congr' fun α ↦ imp_congr_right fun _ ↦ ?_
-      change (α.sum fun _ n ↦ (n : ℤ)) = d ↔ Finsupp.weight (1 : σ → ℕ) α = d.toNat
-      rw [Finsupp.weight_apply]
-      have hsum : (α.sum fun i n ↦ n • (1 : σ → ℕ) i) = α.sum fun _ n ↦ n := by simp
-      have hcast : ((α.sum fun _ n ↦ n : ℕ) : ℤ) = α.sum fun _ n ↦ (n : ℤ) := by
-        simp [Finsupp.sum]
-      rw [hsum, ← hcast]; omega
+      have hd' : (d.toNat : ℤ) = d := Int.toNat_of_nonneg hd
+      conv_lhs => rw [← hd', zGradedPiece_def, zGradeWeight_def]
+      simpa [weightedHomogeneousSubmodule_one] using
+        weightedHomogeneousSubmodule_natCast (R := K) (1 : σ → ℕ) d.toNat
     exact heq ▸ homogeneousSubmodule_fg σ K d.toNat
 
 end CommSemiring
@@ -323,7 +316,7 @@ instance instGradedSMulSubmoduleZGradedPiece {ℳ : ℤ → Submodule K M}
     DirectSum.Decomposition (submoduleZGradedPiece ℳ U) :=
   TauCeti.DirectSum.Decomposition.restrict ℳ (submoduleZGradedPiece ℳ U)
     (U.subtype.restrictScalars K) Subtype.val_injective (fun _ _ ↦ Iff.rfl)
-    fun d x ↦ ⟨⟨_, hU d x.2⟩, rfl⟩
+    fun d x ↦ ⟨⟨_, hU d x.property⟩, rfl⟩
 
 /-- Induced $\mathbb{Z}$-graded pieces on a quotient `M ⧸ U`. -/
 noncomputable def quotientZGradedPiece (ℳ : ℤ → Submodule K M)
@@ -357,23 +350,17 @@ instance instGradedSMulQuotientZGradedPiece {ℳ : ℤ → Submodule K M}
 /-- Induced `DirectSum.Decomposition` on `M ⧸ U` for a $\mathbb{Z}$-homogeneous submodule `U`. -/
 @[instance_reducible] noncomputable def quotientZDecomposition {ℳ : ℤ → Submodule K M}
     [DirectSum.Decomposition ℳ] {U : Submodule (MvPolynomial σ K) M} (hU : U.IsHomogeneous ℳ) :
-    DirectSum.Decomposition (quotientZGradedPiece ℳ U) := by
-  let _ : DirectSum.Decomposition (submoduleZGradedPiece ℳ U) := submoduleZDecomposition hU
-  have hspan := congrArg (Submodule.map (U.subtype.restrictScalars K))
-    (DirectSum.Decomposition.isInternal (submoduleZGradedPiece ℳ U)).submodule_iSup_eq_top
-  simp only [Submodule.map_iSup, submoduleZGradedPiece_apply, Submodule.map_comap_eq,
-    Submodule.map_top, LinearMap.range_restrictScalars, Submodule.range_subtype] at hspan
-  have hind : iSupIndep (quotientZGradedPiece ℳ U) :=
-    iSupIndep.map_of_ker_inf_iSup_le (DirectSum.Decomposition.isInternal ℳ).submodule_iSupIndep
-      (U.mkQ.restrictScalars K)
-      (by simpa only [LinearMap.ker_restrictScalars, Submodule.ker_mkQ, inf_comm] using
-        inf_le_left.trans_eq hspan.symm)
-  have htop : iSup (quotientZGradedPiece ℳ U) = ⊤ := by
-    change (⨆ d, (ℳ d).map (U.mkQ.restrictScalars K)) = ⊤
-    rw [← Submodule.map_iSup, (DirectSum.Decomposition.isInternal ℳ).submodule_iSup_eq_top,
-      Submodule.map_top, LinearMap.range_restrictScalars, Submodule.range_mkQ,
-      Submodule.restrictScalars_top]
-  exact (DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top hind htop).chooseDecomposition
+    DirectSum.Decomposition (quotientZGradedPiece ℳ U) :=
+  (show DirectSum.IsInternal (quotientZGradedPiece ℳ U) by
+    let G : TauCeti.InternalGrading K M ℤ := ⟨ℳ, DirectSum.Decomposition.isInternal ℳ⟩
+    have hU' : @DirectSum.SetLike.IsHomogeneous _ _ _ _ _ _ _ G.piece
+        G.instDecompositionSubmodulePiece _ _ U := by
+      have heq : G.instDecompositionSubmodulePiece = ‹DirectSum.Decomposition ℳ› :=
+        Subsingleton.elim _ _
+      rw [heq]; exact hU
+    have h := (G.quotient U hU').isInternal
+    rwa [show (G.quotient U hU').piece = quotientZGradedPiece ℳ U from
+      funext fun d ↦ TauCeti.InternalGrading.quotient_piece G U hU' d] at h).chooseDecomposition
 
 end InducedZGradings
 
@@ -408,59 +395,24 @@ instance instGradedSMulShiftZGradedPiece [Module (MvPolynomial σ K) M]
   (DirectSum.IsInternal.comp_equiv (DirectSum.Decomposition.isInternal ℳ)
     (Equiv.subRight s)).chooseDecomposition
 
-/-- Componentwise $\mathbb{Z}$-graded pieces on the binary product `M₁ × M₂`. -/
-def prodZGradedPiece (ℳ₁ : ℤ → Submodule K M₁) (ℳ₂ : ℤ → Submodule K M₂) :
-    ℤ → Submodule K (M₁ × M₂) := fun d ↦ (ℳ₁ d).prod (ℳ₂ d)
-
-/-- Definitional unfolding of `MvPolynomial.prodZGradedPiece`. -/
-lemma prodZGradedPiece_def (ℳ₁ : ℤ → Submodule K M₁) (ℳ₂ : ℤ → Submodule K M₂) :
-    prodZGradedPiece ℳ₁ ℳ₂ = fun d ↦ (ℳ₁ d).prod (ℳ₂ d) := rfl
-
-@[simp, grind =] theorem prodZGradedPiece_apply (ℳ₁ : ℤ → Submodule K M₁)
-    (ℳ₂ : ℤ → Submodule K M₂) (d : ℤ) : prodZGradedPiece ℳ₁ ℳ₂ d = (ℳ₁ d).prod (ℳ₂ d) := rfl
-
-@[grind =] theorem mem_prodZGradedPiece_iff {ℳ₁ : ℤ → Submodule K M₁} {ℳ₂ : ℤ → Submodule K M₂}
-    {d : ℤ} {x : M₁ × M₂} : x ∈ prodZGradedPiece ℳ₁ ℳ₂ d ↔ x.1 ∈ ℳ₁ d ∧ x.2 ∈ ℳ₂ d := Iff.rfl
-
-/-- Induced graded scalar multiplication on `prodZGradedPiece ℳ₁ ℳ₂`. -/
+/-- Induced graded scalar multiplication on `TauCeti.Graded.prod ℳ₁ ℳ₂`. -/
 instance instGradedSMulProdZGradedPiece [Module (MvPolynomial σ K) M₁]
     [Module (MvPolynomial σ K) M₂] {ℳ₁ : ℤ → Submodule K M₁} {ℳ₂ : ℤ → Submodule K M₂}
     [SetLike.GradedSMul (zGradedPiece K σ) ℳ₁] [SetLike.GradedSMul (zGradedPiece K σ) ℳ₂] :
-    SetLike.GradedSMul (zGradedPiece K σ) (prodZGradedPiece ℳ₁ ℳ₂) where
-  smul_mem _ _ _ _ hf hx :=
-    ⟨SetLike.GradedSMul.smul_mem hf hx.1, SetLike.GradedSMul.smul_mem hf hx.2⟩
+    SetLike.GradedSMul (zGradedPiece K σ) (TauCeti.Graded.prod ℳ₁ ℳ₂) where
+  smul_mem _ _ _ _ hf hx := by
+    rw [TauCeti.Graded.mem_prod] at hx ⊢
+    exact ⟨SetLike.GradedSMul.smul_mem hf hx.1, SetLike.GradedSMul.smul_mem hf hx.2⟩
 
-/-- Induced `DirectSum.Decomposition` on `prodZGradedPiece ℳ₁ ℳ₂`. -/
+/-- Induced `DirectSum.Decomposition` on `TauCeti.Graded.prod ℳ₁ ℳ₂`. -/
 @[instance_reducible] noncomputable def prodZDecomposition (ℳ₁ : ℤ → Submodule K M₁)
     [DirectSum.Decomposition ℳ₁] (ℳ₂ : ℤ → Submodule K M₂) [DirectSum.Decomposition ℳ₂] :
-    DirectSum.Decomposition (prodZGradedPiece ℳ₁ ℳ₂) := by
-  refine (DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top ?_ ?_).chooseDecomposition
-  · rw [iSupIndep_iff_finsetSum_eq_zero_imp_eq_zero]; intro s v hv hv0 d hd
-    have hv1 : ∑ j ∈ s, (v j).1 = 0 := by
-      simpa using (map_sum (LinearMap.fst K M₁ M₂) v s).symm.trans (by simp [hv0])
-    have hv2 : ∑ j ∈ s, (v j).2 = 0 := by
-      simpa using (map_sum (LinearMap.snd K M₁ M₂) v s).symm.trans (by simp [hv0])
-    exact Prod.ext
-      ((iSupIndep_iff_finsetSum_eq_zero_imp_eq_zero ℳ₁).mp
-        (DirectSum.Decomposition.isInternal ℳ₁).submodule_iSupIndep s (fun j ↦ (v j).1)
-        (fun j hj ↦ (hv j hj).1) hv1 d hd)
-      ((iSupIndep_iff_finsetSum_eq_zero_imp_eq_zero ℳ₂).mp
-        (DirectSum.Decomposition.isInternal ℳ₂).submodule_iSupIndep s (fun j ↦ (v j).2)
-        (fun j hj ↦ (hv j hj).2) hv2 d hd)
-  · rw [eq_top_iff]; rintro ⟨x₁, x₂⟩ -
-    obtain ⟨c₁, hc₁, rfl⟩ := (Submodule.mem_iSup_iff_exists_finsupp ℳ₁ x₁).mp
-      ((DirectSum.Decomposition.isInternal ℳ₁).submodule_iSup_eq_top ▸ Submodule.mem_top)
-    obtain ⟨c₂, hc₂, rfl⟩ := (Submodule.mem_iSup_iff_exists_finsupp ℳ₂ x₂).mp
-      ((DirectSum.Decomposition.isInternal ℳ₂).submodule_iSup_eq_top ▸ Submodule.mem_top)
-    have h1 : (c₁.sum fun _ y ↦ y, (0 : M₂)) ∈ iSup (prodZGradedPiece ℳ₁ ℳ₂) := by
-      rw [show (c₁.sum fun _ y ↦ y, (0 : M₂)) = ∑ d ∈ c₁.support, (c₁ d, (0 : M₂)) by
-        ext <;> simp [Finsupp.sum, Prod.fst_sum, Prod.snd_sum]]
-      exact Submodule.sum_mem _ fun d _ ↦ Submodule.mem_iSup_of_mem d ⟨hc₁ d, (ℳ₂ d).zero_mem⟩
-    have h2 : ((0 : M₁), c₂.sum fun _ y ↦ y) ∈ iSup (prodZGradedPiece ℳ₁ ℳ₂) := by
-      rw [show ((0 : M₁), c₂.sum fun _ y ↦ y) = ∑ d ∈ c₂.support, ((0 : M₁), c₂ d) by
-        ext <;> simp [Finsupp.sum, Prod.fst_sum, Prod.snd_sum]]
-      exact Submodule.sum_mem _ fun d _ ↦ Submodule.mem_iSup_of_mem d ⟨(ℳ₁ d).zero_mem, hc₂ d⟩
-    simpa using Submodule.add_mem _ h1 h2
+    DirectSum.Decomposition (TauCeti.Graded.prod ℳ₁ ℳ₂) :=
+  (show DirectSum.IsInternal (TauCeti.Graded.prod ℳ₁ ℳ₂) by
+    let G₁ : TauCeti.InternalGrading K M₁ ℤ := ⟨ℳ₁, DirectSum.Decomposition.isInternal ℳ₁⟩
+    let G₂ : TauCeti.InternalGrading K M₂ ℤ := ⟨ℳ₂, DirectSum.Decomposition.isInternal ℳ₂⟩
+    have h := (G₁.prod G₂).isInternal
+    rwa [TauCeti.InternalGrading.prod_piece_eq G₁ G₂] at h).chooseDecomposition
 
 /-- Componentwise $\mathbb{Z}$-graded pieces on an indexed product `∀ i : ι, N i`. -/
 def piZGradedPiece {ι : Type*} {N : ι → Type*} [∀ i, AddCommGroup (N i)] [∀ i, Module K (N i)]
@@ -520,61 +472,39 @@ end ShiftProdPiZGrading
 section Coarsening
 variable {K σ M : Type*} [CommSemiring K] [AddCommMonoid M] [Module K M]
 
-/-- Coarsening a $\mathbb{Z}^\sigma$-grading `ℳ` to a $\mathbb{Z}$-grading by summing over fibers
-of `totalIntDegree`. -/
-noncomputable def coarsenMultigradedPiece (ℳ : (σ →₀ ℤ) → Submodule K M) : ℤ → Submodule K M :=
-  fun d ↦ ⨆ (a : σ →₀ ℤ) (_ : totalIntDegree a = d), ℳ a
-
-/-- Definitional unfolding of `MvPolynomial.coarsenMultigradedPiece`. -/
-lemma coarsenMultigradedPiece_def (ℳ : (σ →₀ ℤ) → Submodule K M) :
-    coarsenMultigradedPiece ℳ = fun d ↦ ⨆ (a : σ →₀ ℤ) (_ : totalIntDegree a = d), ℳ a := rfl
-
-@[simp, grind =] theorem coarsenMultigradedPiece_apply (ℳ : (σ →₀ ℤ) → Submodule K M) (d : ℤ) :
-    coarsenMultigradedPiece ℳ d = ⨆ (a : σ →₀ ℤ) (_ : totalIntDegree a = d), ℳ a := rfl
-
-/-- Every homogeneous piece `ℳ a` sits inside `coarsenMultigradedPiece ℳ (totalIntDegree a)`. -/
-theorem le_coarsenMultigradedPiece (ℳ : (σ →₀ ℤ) → Submodule K M) (a : σ →₀ ℤ) :
-    ℳ a ≤ coarsenMultigradedPiece ℳ (totalIntDegree a) := le_iSup₂_of_le a rfl le_rfl
-
-/-- Coarsening preserves `DirectSum.Decomposition`. -/
-@[instance_reducible] noncomputable def coarsenDecomposition [DecidableEq (σ →₀ ℤ)]
-    (ℳ : (σ →₀ ℤ) → Submodule K M) [DirectSum.Decomposition ℳ] :
-    DirectSum.Decomposition (coarsenMultigradedPiece ℳ) :=
-  ((DirectSum.Decomposition.isInternal ℳ).iSup_fiber totalIntDegree).chooseDecomposition
-
 /-- Coarsening transports `SetLike.GradedSMul (multigradedPiece K σ) ℳ` to
-`SetLike.GradedSMul (zGradedPiece K σ) (coarsenMultigradedPiece ℳ)`. -/
+`SetLike.GradedSMul (zGradedPiece K σ) (TauCeti.coarsenGrading ℳ totalIntDegree)`. -/
 instance instGradedSMulCoarsenMultigradedPiece [Module (MvPolynomial σ K) M]
     {ℳ : (σ →₀ ℤ) → Submodule K M} [SetLike.GradedSMul (multigradedPiece K σ) ℳ] :
-    SetLike.GradedSMul (zGradedPiece K σ) (coarsenMultigradedPiece ℳ) where
+    SetLike.GradedSMul (zGradedPiece K σ) (TauCeti.coarsenGrading ℳ totalIntDegree) where
   smul_mem d₁ d₂ f x hf hx := by
-    rw [coarsenMultigradedPiece_apply, iSup_subtype'] at hx
-    refine Submodule.iSup_induction (fun a : {a : σ →₀ ℤ // totalIntDegree a = d₂} ↦ ℳ a.1)
-      (motive := fun y ↦ f • y ∈ coarsenMultigradedPiece ℳ (d₁ +ᵥ d₂)) hx
-      (fun ⟨a, ha⟩ y hy ↦ ?_) (by simp)
+    refine TauCeti.coarsenGrading_induction hx (fun a ha y hy ↦ ?_) (by simp)
       (fun _ _ h₁ h₂ ↦ by rw [smul_add]; exact Submodule.add_mem _ h₁ h₂)
     rw [← support_sum_monomial_coeff f, Finset.sum_smul]
     refine Submodule.sum_mem _ fun α hα ↦ ?_
     have hdeg : totalIntDegree (natToIntMultigrade α + a) = d₁ +ᵥ d₂ := by
       rw [map_add, totalIntDegree_natToIntMultigrade,
         mem_zGradedPiece_iff.mp hf (mem_support_iff.mp hα), ha, vadd_eq_add]
-    rw [← hdeg]; refine le_coarsenMultigradedPiece ℳ (natToIntMultigrade α + a) ?_
-    change _ ∈ ℳ (natToIntMultigrade α +ᵥ a)
-    exact SetLike.GradedSMul.smul_mem (monomial_mem_multigradedPiece α (f.coeff α)) hy
+    rw [← hdeg]
+    exact TauCeti.mem_coarsenGrading_of_mem totalIntDegree
+      (show _ ∈ ℳ (natToIntMultigrade α + a) from
+        SetLike.GradedSMul.smul_mem (monomial_mem_multigradedPiece α (f.coeff α)) hy)
 
 variable (K σ) in
 /-- Coarsening `multigradedPiece K σ` along `totalIntDegree` yields `zGradedPiece K σ`. -/
 @[simp, grind =] theorem coarsenMultigradedPiece_multigradedPiece :
-    coarsenMultigradedPiece (multigradedPiece K σ) = zGradedPiece K σ := by
+    TauCeti.coarsenGrading (multigradedPiece K σ) totalIntDegree = zGradedPiece K σ := by
   funext d
-  refine le_antisymm (iSup₂_le fun a ha p hp ↦ mem_zGradedPiece_iff.mpr fun α hc ↦ ?_)
+  refine le_antisymm
+    (TauCeti.coarsenGrading_le_iff.mpr fun a ha p hp ↦ mem_zGradedPiece_iff.mpr fun α hc ↦ ?_)
     (fun p hp ↦ ?_)
   · rw [← totalIntDegree_natToIntMultigrade, mem_multigradedPiece_iff.mp hp hc, ha]
   · rw [← support_sum_monomial_coeff p]; refine Submodule.sum_mem _ fun α hα ↦ ?_
     have hdeg : totalIntDegree (natToIntMultigrade α) = d :=
       (totalIntDegree_natToIntMultigrade α).trans
         (mem_zGradedPiece_iff.mp hp (mem_support_iff.mp hα))
-    rw [← hdeg]; exact le_coarsenMultigradedPiece (multigradedPiece K σ) (natToIntMultigrade α)
+    rw [← hdeg]
+    exact TauCeti.mem_coarsenGrading_of_mem totalIntDegree
       (monomial_mem_multigradedPiece α (p.coeff α))
 
 end Coarsening
@@ -584,32 +514,42 @@ theorem coarsenMultigradedPiece_quotientMultigradedPiece {K σ M : Type*} [CommR
     [AddCommGroup M] [Module K M] [Module (MvPolynomial σ K) M]
     [IsScalarTower K (MvPolynomial σ K) M] (ℳ : (σ →₀ ℤ) → Submodule K M)
     (U : Submodule (MvPolynomial σ K) M) :
-    coarsenMultigradedPiece (quotientMultigradedPiece ℳ U) =
-      quotientZGradedPiece (coarsenMultigradedPiece ℳ) U := by
-  funext d; simp [coarsenMultigradedPiece_apply, quotientZGradedPiece_apply,
+    TauCeti.coarsenGrading (quotientMultigradedPiece ℳ U) totalIntDegree =
+      quotientZGradedPiece (TauCeti.coarsenGrading ℳ totalIntDegree) U := by
+  funext d; simp [TauCeti.coarsenGrading_apply, quotientZGradedPiece_apply,
     quotientMultigradedPiece_apply, Submodule.map_iSup]
 
 /-- Coarsening commutes with `prodMultigradedPiece`. -/
 theorem coarsenMultigradedPiece_prodMultigradedPiece {K σ M₁ M₂ : Type*} [CommRing K]
     [AddCommGroup M₁] [Module K M₁] [AddCommGroup M₂] [Module K M₂]
     (ℳ₁ : (σ →₀ ℤ) → Submodule K M₁) (ℳ₂ : (σ →₀ ℤ) → Submodule K M₂) :
-    coarsenMultigradedPiece (prodMultigradedPiece ℳ₁ ℳ₂) =
-      prodZGradedPiece (coarsenMultigradedPiece ℳ₁) (coarsenMultigradedPiece ℳ₂) := by
+    TauCeti.coarsenGrading (prodMultigradedPiece ℳ₁ ℳ₂) totalIntDegree =
+      TauCeti.Graded.prod (TauCeti.coarsenGrading ℳ₁ totalIntDegree)
+        (TauCeti.coarsenGrading ℳ₂ totalIntDegree) := by
   funext d
-  refine le_antisymm (iSup₂_le fun a ha x hx ↦ ?_) ?_
-  · rw [← ha]; exact ⟨le_coarsenMultigradedPiece ℳ₁ a hx.1, le_coarsenMultigradedPiece ℳ₂ a hx.2⟩
-  rintro ⟨x₁, x₂⟩ ⟨hx₁, hx₂⟩
-  have h1 : (x₁, (0 : M₂)) ∈ coarsenMultigradedPiece (prodMultigradedPiece ℳ₁ ℳ₂) d := by
-    rw [coarsenMultigradedPiece_apply, iSup_subtype'] at hx₁
-    refine Submodule.iSup_induction (fun a : {a : σ →₀ ℤ // totalIntDegree a = d} ↦ ℳ₁ a.1)
-      (motive := fun y ↦ (y, (0 : M₂)) ∈ coarsenMultigradedPiece (prodMultigradedPiece ℳ₁ ℳ₂) d)
-      hx₁ (fun ⟨a, ha⟩ y hy ↦ ha ▸ le_coarsenMultigradedPiece _ a ⟨hy, (ℳ₂ a).zero_mem⟩)
+  refine le_antisymm (TauCeti.coarsenGrading_le_iff.mpr fun a ha x hx ↦ ?_) ?_
+  · rw [← ha, TauCeti.Graded.mem_prod]
+    exact ⟨TauCeti.mem_coarsenGrading_of_mem totalIntDegree hx.1,
+      TauCeti.mem_coarsenGrading_of_mem totalIntDegree hx.2⟩
+  rintro ⟨x₁, x₂⟩ hx
+  rw [TauCeti.Graded.mem_prod] at hx
+  have h1 : (x₁, (0 : M₂)) ∈
+      TauCeti.coarsenGrading (prodMultigradedPiece ℳ₁ ℳ₂) totalIntDegree d :=
+    TauCeti.coarsenGrading_induction
+      (motive := fun y ↦
+        (y, (0 : M₂)) ∈ TauCeti.coarsenGrading (prodMultigradedPiece ℳ₁ ℳ₂) totalIntDegree d)
+      hx.1
+      (fun a ha y hy ↦ ha ▸ TauCeti.mem_coarsenGrading_of_mem totalIntDegree
+        ⟨hy, (ℳ₂ a).zero_mem⟩)
       (Submodule.zero_mem _) (fun _ _ h₁' h₂' ↦ by simpa using Submodule.add_mem _ h₁' h₂')
-  have h2 : ((0 : M₁), x₂) ∈ coarsenMultigradedPiece (prodMultigradedPiece ℳ₁ ℳ₂) d := by
-    rw [coarsenMultigradedPiece_apply, iSup_subtype'] at hx₂
-    refine Submodule.iSup_induction (fun a : {a : σ →₀ ℤ // totalIntDegree a = d} ↦ ℳ₂ a.1)
-      (motive := fun y ↦ ((0 : M₁), y) ∈ coarsenMultigradedPiece (prodMultigradedPiece ℳ₁ ℳ₂) d)
-      hx₂ (fun ⟨a, ha⟩ y hy ↦ ha ▸ le_coarsenMultigradedPiece _ a ⟨(ℳ₁ a).zero_mem, hy⟩)
+  have h2 : ((0 : M₁), x₂) ∈
+      TauCeti.coarsenGrading (prodMultigradedPiece ℳ₁ ℳ₂) totalIntDegree d :=
+    TauCeti.coarsenGrading_induction
+      (motive := fun y ↦
+        ((0 : M₁), y) ∈ TauCeti.coarsenGrading (prodMultigradedPiece ℳ₁ ℳ₂) totalIntDegree d)
+      hx.2
+      (fun a ha y hy ↦ ha ▸ TauCeti.mem_coarsenGrading_of_mem totalIntDegree
+        ⟨(ℳ₁ a).zero_mem, hy⟩)
       (Submodule.zero_mem _) (fun _ _ h₁' h₂' ↦ by simpa using Submodule.add_mem _ h₁' h₂')
   simpa using Submodule.add_mem _ h1 h2
 

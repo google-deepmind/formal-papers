@@ -51,6 +51,11 @@ canonical non-degenerate $q$-cycle set structure on every Guarnieri--Vendramin s
   `SkewLeftBrace.isNondegenerate_qCycleSet`, `LeftBrace.toQCycleSet_eq_instQCycleSet`,
   `YangBaxter.exists_nontrivial_qCycleSet_not_cycleSet`: canonical non-degenerate $q$-cycle set on a
   skew left brace and separation witness.
+
+## References
+
+* Marco Castelli, *One-generator skew braces and indecomposable set-theoretic solutions to the
+  Yang-Baxter equation*, arXiv:2506.12503 (2025) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -394,40 +399,40 @@ def ofMulColonClosed [Finite X] (S : Set X)
   sigma_mem' hx hy := hmul _ hx _ hy
   colon_mem' hx hy := hcol _ hx _ hy
   sigma_symm_mem' {x y} hx hy := by
-    let f : S → S := fun z ↦ ⟨QCycleSet.sigma x z.1, hmul x hx z.1 z.2⟩
+    let f : S → S := fun z ↦ ⟨QCycleSet.sigma x z.val, hmul x hx z.val z.property⟩
     have hinj : Function.Injective f := fun a b h ↦
       Subtype.ext ((QCycleSet.sigma x).injective (congr_arg Subtype.val h))
     obtain ⟨z, hz⟩ := (Finite.injective_iff_bijective.mp hinj).2 ⟨y, hy⟩
-    have hval : QCycleSet.sigma x z.1 = y := congr_arg Subtype.val hz
+    have hval : QCycleSet.sigma x z.val = y := congr_arg Subtype.val hz
     rw [← hval, Equiv.symm_apply_apply]
-    exact z.2
+    exact z.property
   delta_symm_mem' {x y} hx hy := by
-    let f : S → S := fun z ↦ ⟨QCycleSet.delta x z.1, hcol x hx z.1 z.2⟩
+    let f : S → S := fun z ↦ ⟨QCycleSet.delta x z.val, hcol x hx z.val z.property⟩
     have hinj : Function.Injective f := fun a b h ↦
       Subtype.ext ((QCycleSet.delta x).injective (congr_arg Subtype.val h))
     obtain ⟨z, hz⟩ := (Finite.injective_iff_bijective.mp hinj).2 ⟨y, hy⟩
-    have hval : QCycleSet.delta x z.1 = y := congr_arg Subtype.val hz
+    have hval : QCycleSet.delta x z.val = y := congr_arg Subtype.val hz
     rw [← hval, Equiv.symm_apply_apply]
-    exact z.2
+    exact z.property
 
 /-- Every sub-$q$-cycle set $S$ inherits a canonical `QCycleSet` structure on `↥S`. -/
 instance instQCycleSetSubtype (S : SubQCycleSet X) : QCycleSet S where
   sigma x :=
-    { toFun := fun y ↦ ⟨QCycleSet.sigma x.1 y.1, S.sigma_mem x.2 y.2⟩
-      invFun := fun y ↦ ⟨(QCycleSet.sigma x.1).symm y.1, S.sigma_symm_mem x.2 y.2⟩
-      left_inv := fun y ↦ Subtype.ext ((QCycleSet.sigma x.1).symm_apply_apply y.1)
-      right_inv := fun y ↦ Subtype.ext ((QCycleSet.sigma x.1).apply_symm_apply y.1) }
-  colon x y := ⟨QCycleSet.colon x.1 y.1, S.colon_mem x.2 y.2⟩
-  cycle_mul_mul x y z := Subtype.ext (QCycleSet.cycle_mul_mul x.1 y.1 z.1)
-  cycle_colon_colon x y z := Subtype.ext (QCycleSet.cycle_colon_colon x.1 y.1 z.1)
-  cycle_mul_colon x y z := Subtype.ext (QCycleSet.cycle_mul_colon x.1 y.1 z.1)
+    { toFun := fun y ↦ ⟨QCycleSet.sigma x.val y.val, S.sigma_mem x.property y.property⟩
+      invFun := fun y ↦ ⟨(QCycleSet.sigma x.val).symm y.val, S.sigma_symm_mem x.property y.property⟩
+      left_inv := fun y ↦ Subtype.ext ((QCycleSet.sigma x.val).symm_apply_apply y.val)
+      right_inv := fun y ↦ Subtype.ext ((QCycleSet.sigma x.val).apply_symm_apply y.val) }
+  colon x y := ⟨QCycleSet.colon x.val y.val, S.colon_mem x.property y.property⟩
+  cycle_mul_mul x y z := Subtype.ext (QCycleSet.cycle_mul_mul x.val y.val z.val)
+  cycle_colon_colon x y z := Subtype.ext (QCycleSet.cycle_colon_colon x.val y.val z.val)
+  cycle_mul_colon x y z := Subtype.ext (QCycleSet.cycle_mul_colon x.val y.val z.val)
 
 instance instIsRegularSubtype (S : SubQCycleSet X) : QCycleSet.IsRegular S where
   bijective_colon x :=
     Function.bijective_iff_has_inverse.mpr
-      ⟨fun y ↦ ⟨(QCycleSet.delta x.1).symm y.1, S.delta_symm_mem x.2 y.2⟩,
-       fun y ↦ Subtype.ext (QCycleSet.delta_symm_colon x.1 y.1),
-       fun y ↦ Subtype.ext (QCycleSet.colon_delta_symm x.1 y.1)⟩
+      ⟨fun y ↦ ⟨(QCycleSet.delta x.val).symm y.val, S.delta_symm_mem x.property y.property⟩,
+       fun y ↦ Subtype.ext (QCycleSet.delta_symm_colon x.val y.val),
+       fun y ↦ Subtype.ext (QCycleSet.colon_delta_symm x.val y.val)⟩
 
 end SubQCycleSet
 
@@ -896,7 +901,7 @@ theorem isIndecomposable_iff_pretransitive [Nonempty X] :
     have hdisjO : Disjoint (hO_sub : Set X) (hOc_sub : Set X) :=
       disjoint_compl_right
     rcases hind.2 hO_sub hOc_sub hunionO hdisjO with h1 | h2
-    · exact False.elim (Set.nonempty_iff_ne_empty.mp ⟨x, MulAction.mem_orbit_self x⟩ h1)
+    · exact False.elim (Set.ne_empty_iff_nonempty.mpr ⟨x, MulAction.mem_orbit_self x⟩ h1)
     · have hy : y ∈ (hO_sub : Set X) ∪ (hOc_sub : Set X) := hunionO.symm ▸ Set.mem_univ y
       rw [h2, Set.union_empty] at hy
       exact hy
@@ -905,7 +910,7 @@ theorem isIndecomposable_iff_pretransitive [Nonempty X] :
     by_cases hY : (Y : Set X) = ∅
     · exact Or.inl hY
     · right
-      obtain ⟨x, hx⟩ := Set.nonempty_iff_ne_empty.mpr hY
+      obtain ⟨x, hx⟩ := Set.ne_empty_iff_nonempty.mp hY
       have mem_of_not_Z : ∀ w : X, w ∉ Z → w ∈ Y := fun w hwZ ↦
         ((Set.mem_union _ _ _).mp (hunion.symm ▸ Set.mem_univ w)).resolve_right hwZ
       have not_Z_of_Y : ∀ w : X, w ∈ Y → w ∉ Z := fun w hwY hwZ ↦
@@ -956,7 +961,7 @@ theorem isIndecomposable_iff_pretransitive [Nonempty X] :
       simp only [Set.mem_empty_iff_false, iff_false]
       intro hzZ
       obtain ⟨g, hg⟩ := (MulAction.isPretransitive_iff (permGroup X) X).mp htrans x z
-      have hzY : z ∈ Y := hg ▸ (hY_closed g.1 g.2 x hx).1
+      have hzY : z ∈ Y := hg ▸ (hY_closed g.val g.property x hx).1
       exact not_Z_of_Y z hzY hzZ
 
 end Retraction
@@ -1050,35 +1055,35 @@ theorem exists_dynamicalExt_equiv {X : Type uQCS} {Y : Type vQCS}
     obtain ⟨x₁, hx₁⟩ := hp y
     have htrans := (QCycleSet.isIndecomposable_iff_pretransitive X).mp hX
     obtain ⟨g, hg⟩ := (MulAction.isPretransitive_iff (QCycleSet.permGroup X) X).mp htrans x₀ x₁
-    obtain ⟨h, _, hpgh⟩ := permGroup_hom_lift p g.1 g.2
+    obtain ⟨h, _, hpgh⟩ := permGroup_hom_lift p g.val g.property
     have hhy : h y₀ = y := by
       calc
         h y₀ = h (p x₀) := rfl
-        _ = p (g.1 x₀) := (hpgh x₀).symm
+        _ = p (g.val x₀) := (hpgh x₀).symm
         _ = p x₁ := congr_arg p hg
         _ = y := hx₁
     refine ⟨{
-      toFun := fun s ↦ ⟨g.1 s.1, by rw [hpgh, s.2, hhy]⟩
-      invFun := fun z ↦ ⟨g.1⁻¹ z.1, by
+      toFun := fun s ↦ ⟨g.val s.val, by rw [hpgh, s.property, hhy]⟩
+      invFun := fun z ↦ ⟨g.val⁻¹ z.val, by
         apply h.injective
-        change h (p (g.1.symm z.1)) = h y₀
-        have hz : g.1 (g.1.symm z.1) = z.1 := g.1.apply_symm_apply z.1
+        change h (p (g.val.symm z.val)) = h y₀
+        have hz : g.val (g.val.symm z.val) = z.val := g.val.apply_symm_apply z.val
         calc
-          h (p (g.1.symm z.1)) = p (g.1 (g.1.symm z.1)) := (hpgh (g.1.symm z.1)).symm
-          _ = p z.1 := congr_arg p hz
-          _ = y := z.2
+          h (p (g.val.symm z.val)) = p (g.val (g.val.symm z.val)) := (hpgh (g.val.symm z.val)).symm
+          _ = p z.val := congr_arg p hz
+          _ = y := z.property
           _ = h y₀ := hhy.symm⟩
-      left_inv := fun s ↦ Subtype.ext (g.1.symm_apply_apply s.1)
-      right_inv := fun z ↦ Subtype.ext (g.1.apply_symm_apply z.1)
+      left_inv := fun s ↦ Subtype.ext (g.val.symm_apply_apply s.val)
+      right_inv := fun z ↦ Subtype.ext (g.val.apply_symm_apply z.val)
     }⟩
   let β : ∀ y : Y, S ≃ {x : X // p x = y} := fun y ↦ Classical.choice (hfib y)
   let α : Y → Y → S → Equiv.Perm S := fun y₁ y₂ s₁ ↦
     { toFun := fun s₂ ↦ (β (QCycleSet.sigma y₁ y₂)).symm
-        ⟨QCycleSet.sigma (β y₁ s₁).1 (β y₂ s₂).1, by
-          rw [p.map_sigma, (β y₁ s₁).2, (β y₂ s₂).2]⟩
+        ⟨QCycleSet.sigma (β y₁ s₁).val (β y₂ s₂).val, by
+          rw [p.map_sigma, (β y₁ s₁).property, (β y₂ s₂).property]⟩
       invFun := fun s₃ ↦ (β y₂).symm
-        ⟨(QCycleSet.sigma (β y₁ s₁).1).symm (β (QCycleSet.sigma y₁ y₂) s₃).1, by
-          rw [p.map_sigma_symm, (β y₁ s₁).2, (β (QCycleSet.sigma y₁ y₂) s₃).2,
+        ⟨(QCycleSet.sigma (β y₁ s₁).val).symm (β (QCycleSet.sigma y₁ y₂) s₃).val, by
+          rw [p.map_sigma_symm, (β y₁ s₁).property, (β (QCycleSet.sigma y₁ y₂) s₃).property,
             Equiv.symm_apply_apply]⟩
       left_inv := fun s₂ ↦ by
         apply (β y₂).injective
@@ -1090,20 +1095,20 @@ theorem exists_dynamicalExt_equiv {X : Type uQCS} {Y : Type vQCS}
         simp only [Equiv.apply_symm_apply] }
   let α' : Y → Y → S → S → S := fun y₁ y₂ s₁ s₂ ↦
     (β (QCycleSet.colon y₁ y₂)).symm
-      ⟨QCycleSet.colon (β y₁ s₁).1 (β y₂ s₂).1, by
-        rw [p.map_colon, (β y₁ s₁).2, (β y₂ s₂).2]⟩
+      ⟨QCycleSet.colon (β y₁ s₁).val (β y₂ s₂).val, by
+        rw [p.map_colon, (β y₁ s₁).property, (β y₂ s₂).property]⟩
   have hβ_mul : ∀ y₁ y₂ s₁ s₂,
-      (β (QCycleSet.sigma y₁ y₂) (α y₁ y₂ s₁ s₂)).1 =
-        QCycleSet.sigma (β y₁ s₁).1 (β y₂ s₂).1 := fun y₁ y₂ s₁ s₂ ↦
+      (β (QCycleSet.sigma y₁ y₂) (α y₁ y₂ s₁ s₂)).val =
+        QCycleSet.sigma (β y₁ s₁).val (β y₂ s₂).val := fun y₁ y₂ s₁ s₂ ↦
     congr_arg Subtype.val ((β (QCycleSet.sigma y₁ y₂)).apply_symm_apply _)
   have hβ_col : ∀ y₁ y₂ s₁ s₂,
-      (β (QCycleSet.colon y₁ y₂) (α' y₁ y₂ s₁ s₂)).1 =
-        QCycleSet.colon (β y₁ s₁).1 (β y₂ s₂).1 := fun y₁ y₂ s₁ s₂ ↦
+      (β (QCycleSet.colon y₁ y₂) (α' y₁ y₂ s₁ s₂)).val =
+        QCycleSet.colon (β y₁ s₁).val (β y₂ s₂).val := fun y₁ y₂ s₁ s₂ ↦
     congr_arg Subtype.val ((β (QCycleSet.colon y₁ y₂)).apply_symm_apply _)
-  have hβ_inj : ∀ (y : Y) {s₁ s₂ : S}, (β y s₁).1 = (β y s₂).1 → s₁ = s₂ := fun y {s₁ s₂} h ↦
+  have hβ_inj : ∀ (y : Y) {s₁ s₂ : S}, (β y s₁).val = (β y s₂).val → s₁ = s₂ := fun y {s₁ s₂} h ↦
     (β y).injective (Subtype.ext h)
   have hβ_cancel : ∀ (y : Y) (x : X) (hx : p x = y),
-      (β y ((β (p x)).symm ⟨x, rfl⟩)).1 = x := by
+      (β y ((β (p x)).symm ⟨x, rfl⟩)).val = x := by
     intro y x hx
     cases hx
     exact congr_arg Subtype.val ((β (p x)).apply_symm_apply ⟨x, rfl⟩)
@@ -1116,25 +1121,25 @@ theorem exists_dynamicalExt_equiv {X : Type uQCS} {Y : Type vQCS}
         hβ_inj (QCycleSet.colon (QCycleSet.sigma y₁ y₂) (QCycleSet.sigma y₁ y₃)) ?_⟩
     · conv_rhs => rw [QCycleSet.cycle_mul_mul]
       rw [hβ_mul, hβ_mul, hβ_mul, hβ_mul, hβ_col, hβ_mul]
-      exact QCycleSet.cycle_mul_mul (β y₁ s₁).1 (β y₂ s₂).1 (β y₃ s₃).1
+      exact QCycleSet.cycle_mul_mul (β y₁ s₁).val (β y₂ s₂).val (β y₃ s₃).val
     · conv_rhs => rw [QCycleSet.cycle_colon_colon]
       rw [hβ_col, hβ_col, hβ_col, hβ_col, hβ_mul, hβ_col]
-      exact QCycleSet.cycle_colon_colon (β y₁ s₁).1 (β y₂ s₂).1 (β y₃ s₃).1
+      exact QCycleSet.cycle_colon_colon (β y₁ s₁).val (β y₂ s₂).val (β y₃ s₃).val
     · conv_rhs => rw [QCycleSet.cycle_mul_colon]
       rw [hβ_col, hβ_mul, hβ_mul, hβ_mul, hβ_col, hβ_col]
-      exact QCycleSet.cycle_mul_colon (β y₁ s₁).1 (β y₂ s₂).1 (β y₃ s₃).1
+      exact QCycleSet.cycle_mul_colon (β y₁ s₁).val (β y₂ s₂).val (β y₃ s₃).val
   let instDyn := DynamicalExt.instQCycleSet hdp
   let e : @QCycleSetEquiv (DynamicalExt Y S α α') X instDyn ‹QCycleSet X› :=
-    { toFun := fun q ↦ (β q.1 q.2).1
+    { toFun := fun q ↦ (β q.1 q.2).val
       invFun := fun x ↦ (p x, (β (p x)).symm ⟨x, rfl⟩)
       left_inv := fun ⟨y, s⟩ ↦ by
-        refine Prod.ext (β y s).2 ?_
+        refine Prod.ext (β y s).property ?_
         apply hβ_inj y
-        exact hβ_cancel y (β y s).1 (β y s).2
+        exact hβ_cancel y (β y s).val (β y s).property
       right_inv := fun x ↦ congr_arg Subtype.val ((β (p x)).apply_symm_apply ⟨x, rfl⟩)
       map_sigma' := fun q₁ q₂ ↦ hβ_mul q₁.1 q₂.1 q₁.2 q₂.2
       map_colon' := fun q₁ q₂ ↦ hβ_col q₁.1 q₂.1 q₁.2 q₂.2 }
-  exact ⟨S, α, α', hdp, e, fun y s ↦ (β y s).2⟩
+  exact ⟨S, α, α', hdp, e, fun y s ↦ (β y s).property⟩
 
 end Dynamical
 

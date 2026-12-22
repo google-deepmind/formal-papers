@@ -70,6 +70,12 @@ in measure does not imply pointwise convergence on finite-measure spaces.
   `MeasureTheory.not_exists_tendsto_typewriterSeq_pointwise`,
   `MeasureTheory.not_tendsto_typewriterSeq_pointwise`: separation witnesses on $(\mathbb{R}, dx)$
   and $([0, 1], dx)$.
+
+## References
+
+* Xia Zhang, Leilei Wei, Ming Liu, *$C$-existence families, $C$-semigroups and their associated
+  abstract Cauchy problems in complete random normed modules*, arXiv:2503.03096 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public noncomputable section
@@ -395,7 +401,7 @@ theorem exists_tendsto_kyFanEDist_of_cauchy {μ : Measure α} {f : ℕ → α �
     have hk_le : kyFanEDist μ (f (ns k)) (f (ns (k + 1))) ≤ (2 : ℝ≥0∞)⁻¹ ^ (k + 1) :=
       (cauchySubseq_spec hf k (ns k) (ns (k + 1)) le_rfl (hns_mono (Nat.lt_succ_self k)).le).le
     have h_lt : (2 : ℝ≥0∞)⁻¹ ^ (k + 1) ≤ (2 : ℝ≥0∞)⁻¹ ^ k :=
-      pow_le_pow_right_of_le_one' (by norm_num) (Nat.le_succ k)
+      pow_le_pow_right_of_le_one (by norm_num) (Nat.le_succ k)
     have hsub : B k ⊆ {x | (2 : ℝ≥0∞)⁻¹ ^ (k + 1) < edist (f (ns k) x) (f (ns (k + 1)) x)} :=
       fun _ hx ↦ h_lt.trans_lt hx
     exact (measure_mono hsub).trans (kyFanEDist_le_iff.mp hk_le)
@@ -483,7 +489,7 @@ theorem exists_tendsto_kyFanEDist_of_cauchy {μ : Measure α} {f : ℕ → α �
       refine (h_subseq_kf K).trans ?_
       have hK_ge : k₀ + 1 ≤ K := le_max_right N (k₀ + 1)
       have hpow : (2 : ℝ≥0∞)⁻¹ ^ K ≤ (2 : ℝ≥0∞)⁻¹ ^ (k₀ + 1) :=
-        pow_le_pow_right_of_le_one' (by norm_num) hK_ge
+        pow_le_pow_right_of_le_one (by norm_num) hK_ge
       calc 2 * (2 : ℝ≥0∞)⁻¹ ^ K
           ≤ 2 * (2 : ℝ≥0∞)⁻¹ ^ (k₀ + 1) := by gcongr
         _ = (2 : ℝ≥0∞)⁻¹ ^ k₀ := by

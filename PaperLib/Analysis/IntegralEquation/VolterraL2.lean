@@ -58,6 +58,11 @@ this module develops:
 - `MeasureTheory.lpUnitIccComplexifyEquiv`, `MeasureTheory.volterraL2CLM_complexify_conj`,
   `MeasureTheory.norm_aeval_map_volterraL2CLM`,
   `MeasureTheory.one_le_norm_aeval_volterraL2CLM_real_of_eval_zero_eq_one`.
+
+## References
+
+* Thomas Ransford, Nathan Walsh, *Norms of polynomials of the Volterra operator*,
+  arXiv:2206.09947 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

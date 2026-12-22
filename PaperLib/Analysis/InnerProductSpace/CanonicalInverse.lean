@@ -388,7 +388,7 @@ theorem isStandardRightInverse_iff_inner_hilbertBasis_zero {A : E →L[𝕜] F} 
   rw [hker, Submodule.mem_orthogonal_singleton_iff_inner_left]
   have hB0 : (B†) e = 0 := by
     refine b.repr.injective ?_; ext j
-    rw [b.repr.map_zero, lp.coeFn_zero, Pi.zero_apply, HilbertBasis.repr_apply_apply,
+    rw [b.repr.map_zero, FunLike.coe_zero, Pi.zero_apply, HilbertBasis.repr_apply_apply,
       ← inner_conj_symm, adjoint_inner_left, hinner j, map_zero]
   rw [← inner_conj_symm, ← adjoint_inner_left, hB0, inner_zero_left, map_zero]
 

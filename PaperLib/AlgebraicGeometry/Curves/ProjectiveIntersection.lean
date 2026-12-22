@@ -13,7 +13,12 @@ import Mathlib.RingTheory.Localization.AtPrime.Basic
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Ring
 import TauCeti.RingTheory.MvPolynomial.Dehomogenization
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Expand
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.LinearForm
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.PDeriv
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.ProjectiveNullstellensatz
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Saturation
 import TauCeti.RingTheory.MvPolynomial.LinearSubst
 
 /-!
@@ -43,6 +48,11 @@ coordinate-change invariance under standard Lean axioms (`0` megatheorems).
   `MvPolynomial.projIntersectionMult_mul_left`, `MvPolynomial.projIntersectionMult_prod_right`,
   `MvPolynomial.projIntersectionMult_linearSubst`: Fulton properties, product additivity, and
   `GL_3(K)` coordinate-change invariance.
+
+## References
+
+* Adriano De Santana, Rene Baltazar, Robson Vinciguerra, Wilian De Araujo, *On Isotropy Groups
+  of Quantum Plane*, arXiv:2505.19295 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -94,19 +104,19 @@ private lemma eval_chartCoordPoly {i l : Fin 3} (P : Projectivization K (Fin 3 �
 private def chartStalkEval (p : Fin 2 → K) :
     Localization.AtPrime (pointMaximalIdeal p) →ₐ[K] K :=
   IsLocalization.liftAlgHom (M := (pointMaximalIdeal p).primeCompl) (f := aeval p) fun s ↦
-    isUnit_iff_ne_zero.mpr fun hs0 ↦ s.2 (mem_pointMaximalIdeal_iff.mpr hs0)
+    isUnit_iff_ne_zero.mpr fun hs0 ↦ s.property (mem_pointMaximalIdeal_iff.mpr hs0)
 
 private lemma chartStalkEval_mk' (p : Fin 2 → K) (a : MvPolynomial (Fin 2) K)
     (s : (pointMaximalIdeal p).primeCompl) :
     chartStalkEval p (IsLocalization.mk' (Localization.AtPrime (pointMaximalIdeal p)) a s) =
-      eval p a / eval p s.1 := by
-  have hs0 : eval p s.1 ≠ 0 := fun h ↦ s.2 (mem_pointMaximalIdeal_iff.mpr h)
+      eval p a / eval p s.val := by
+  have hs0 : eval p s.val ≠ 0 := fun h ↦ s.property (mem_pointMaximalIdeal_iff.mpr h)
   refine eq_div_of_mul_eq hs0 ?_
-  calc chartStalkEval p (IsLocalization.mk' _ a s) * eval p s.1
-      = chartStalkEval p (IsLocalization.mk' _ a s * algebraMap _ _ s.1) := by
+  calc chartStalkEval p (IsLocalization.mk' _ a s) * eval p s.val
+      = chartStalkEval p (IsLocalization.mk' _ a s * algebraMap _ _ s.val) := by
           rw [map_mul]
           congr 1
-          exact (IsLocalization.lift_eq (M := (pointMaximalIdeal p).primeCompl) _ s.1).symm
+          exact (IsLocalization.lift_eq (M := (pointMaximalIdeal p).primeCompl) _ s.val).symm
     _ = chartStalkEval p (algebraMap _ _ a) := by
           rw [mul_comm, IsLocalization.mk'_spec']
     _ = eval p a := IsLocalization.lift_eq (M := (pointMaximalIdeal p).primeCompl) _ a
@@ -203,13 +213,13 @@ private def linearStalkHom (M : Matrix.GeneralLinearGroup (Fin 3) K) {i j : Fin 
           mem_pointMaximalIdeal_iff]
         change chartStalkEval (projChartCoord j Q) (IsLocalization.mk' _ a t) = 0 ↔ _
         rw [chartStalkEval_mk', div_eq_zero_iff]
-        have ht0 : eval (projChartCoord j Q) t.1 ≠ 0 := fun h ↦
-          t.2 (mem_pointMaximalIdeal_iff.mpr h)
+        have ht0 : eval (projChartCoord j Q) t.val ≠ 0 := fun h ↦
+          t.property (mem_pointMaximalIdeal_iff.mpr h)
         exact or_iff_left ht0
-      have h0 : chartStalkEval (projChartCoord j Q) (linearBaseHom M hQP hj hi s.1) = 0 := by
+      have h0 : chartStalkEval (projChartCoord j Q) (linearBaseHom M hQP hj hi s.val) = 0 := by
         rwa [← hker, RingHom.mem_ker] at hm
       rw [chartStalkEval_comp_linearBaseHom] at h0
-      exact s.2 (mem_pointMaximalIdeal_iff.mpr h0)
+      exact s.property (mem_pointMaximalIdeal_iff.mpr h0)
 
 private lemma linearStalkHom_chartCoordPoly (M : Matrix.GeneralLinearGroup (Fin 3) K) {i j : Fin 3}
     (Q P : Projectivization K (Fin 3 → K))
@@ -313,7 +323,7 @@ private lemma linearStalkHom_comp (M : Matrix.GeneralLinearGroup (Fin 3) K) {i j
         linCoordPoly_notMem M⁻¹ hPQ hi hj⟩
     have hmk : IsLocalization.mk' Oi
         (linCoordPoly (M⁻¹ : Matrix.GeneralLinearGroup (Fin 3) K).val i (j.succAbove k)) sMinv *
-        algebraMap (MvPolynomial (Fin 2) K) Oi sMinv.1 =
+        algebraMap (MvPolynomial (Fin 2) K) Oi sMinv.val =
         algebraMap (MvPolynomial (Fin 2) K) Oi
           (linCoordPoly (M⁻¹ : Matrix.GeneralLinearGroup (Fin 3) K).val i (j.succAbove k)) := by
       rw [mul_comm]; exact IsLocalization.mk'_spec' Oi _ sMinv
@@ -328,7 +338,7 @@ private lemma linearStalkHom_comp (M : Matrix.GeneralLinearGroup (Fin 3) K) {i j
       exact Fin.succAbove_right_injective (Classical.choose_spec (Fin.exists_succAbove_eq hkj))
     have hcj : (chartCoordPoly (K := K) j j) = 1 := by simp [chartCoordPoly]
     rw [hck, hcj] at hmap
-    have hmul := congrArg (· * algebraMap (MvPolynomial (Fin 2) K) Oj si.1) hmap
+    have hmul := congrArg (· * algebraMap (MvPolynomial (Fin 2) K) Oj si.val) hmap
     rw [mul_assoc, mul_comm (IsLocalization.mk' Oj (1 : MvPolynomial (Fin 2) K) si),
       IsLocalization.mk'_spec' Oj (1 : MvPolynomial (Fin 2) K) si, map_one, mul_one,
       mul_comm (IsLocalization.mk' Oj (X k) si), IsLocalization.mk'_spec' Oj (X k) si] at hmul

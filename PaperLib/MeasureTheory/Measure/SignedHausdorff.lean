@@ -47,6 +47,12 @@ witnesses.
   `MeasureTheory.positive_hausdorff_unitInterval`,
   `MeasureTheory.exists_signed_hausdorff_nonpositive_witness`,
   `MeasureTheory.not_signed_hausdorff_geometric_two`.
+
+## References
+
+* Philipp J. di Dio, *Absolutely Continuous Representing Measures of Moment Sequences with an
+  Emphasis on the Regularity of the Densities*, arXiv:2411.03145 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -65,13 +71,13 @@ section MultivariateSignedHausdorff
 /-- Continuous-function evaluation of `p : MvPolynomial (Fin n) ℝ` on `Fin n → unitInterval`. -/
 def mvPolyToCubeCont {n : ℕ} : MvPolynomial (Fin n) ℝ →ₐ[ℝ] C(Fin n → unitInterval, ℝ) :=
   MvPolynomial.aeval fun j ↦
-    ⟨fun x ↦ (x j : ℝ), continuous_subtype_val.comp (continuous_apply j)⟩
+    ⟨fun x ↦ (x j : ℝ), continuous_subtypeVal.comp (continuous_apply j)⟩
 
 /-- Definitional unfolding of `MeasureTheory.mvPolyToCubeCont`. -/
 theorem mvPolyToCubeCont_def {n : ℕ} :
     mvPolyToCubeCont (n := n) =
       MvPolynomial.aeval fun j ↦
-        ⟨fun x ↦ (x j : ℝ), continuous_subtype_val.comp (continuous_apply j)⟩ := id rfl
+        ⟨fun x ↦ (x j : ℝ), continuous_subtypeVal.comp (continuous_apply j)⟩ := id rfl
 
 /-- Pointwise evaluation of `mvPolyToCubeCont p` on `Fin n → unitInterval`. -/
 @[simp, grind =]
@@ -82,7 +88,7 @@ theorem mvPolyToCubeCont_apply {n : ℕ} (p : MvPolynomial (Fin n) ℝ)
   | C a => simp [mvPolyToCubeCont_def]
   | add p q hp hq => simp [map_add, hp, hq]
   | mul_X p j hp =>
-    rw [map_mul, MvPolynomial.eval_mul, ContinuousMap.mul_apply, hp, mvPolyToCubeCont_def,
+    rw [map_mul, MvPolynomial.eval_mul, mul_apply, hp, mvPolyToCubeCont_def,
       MvPolynomial.aeval_X, MvPolynomial.eval_X]; rfl
 
 private lemma continuous_cubeMonomial {n : ℕ} (α : Fin n → ℕ) :
@@ -102,7 +108,7 @@ private lemma integrable_cubeMonomial {n : ℕ} (ρ : Measure (Fin n → unitInt
 
 private lemma integrable_unitIntervalPow (ρ : Measure unitInterval) [IsFiniteMeasure ρ] (i : ℕ) :
     Integrable (fun x : unitInterval ↦ (x : ℝ) ^ i) ρ :=
-  (continuous_subtype_val.pow i).integrable_of_hasCompactSupport
+  (continuous_subtypeVal.pow i).integrable_of_hasCompactSupport
     (HasCompactSupport.of_compactSpace _)
 
 /-- Polynomial functions on `Fin n → unitInterval` are uniformly dense in
@@ -391,7 +397,7 @@ theorem mvBernsteinL1Sum_le_of_represents_cube {n : ℕ}
   rw [show s = s₁ - s₂ from funext hs, mvBernsteinL1Sum_def]
   have hnonneg (x : Fin n → unitInterval) (k : (j : Fin n) → Fin (d j + 1)) :
       0 ≤ Polynomial.mvBernsteinBasis d k (fun j ↦ (x j : ℝ)) :=
-    Polynomial.mvBernsteinBasis_nonneg k fun j ↦ ⟨(x j).2.1, (x j).2.2⟩
+    Polynomial.mvBernsteinBasis_nonneg k fun j ↦ ⟨(x j).property.1, (x j).property.2⟩
   have hterm (ρ : Measure (Fin n → unitInterval)) [IsFiniteMeasure ρ] :
       (∑ k : (j : Fin n) → Fin (d j + 1),
         |mvRieszFunctional (fun α ↦ ∫ x, (∏ j : Fin n, (x j : ℝ) ^ α j) ∂ρ)
@@ -596,14 +602,14 @@ theorem signed_hausdorff_mv_cube {n : ℕ} (s : (Fin n → ℕ) → ℝ) :
 private lemma isClosedEmbedding_cubeToAmbient (n : ℕ) :
     Topology.IsClosedEmbedding (fun (x : Fin n → unitInterval) (j : Fin n) ↦ (x j : ℝ)) := by
   let emb : (Fin n → unitInterval) ≃ₜ Set.Icc (0 : Fin n → ℝ) 1 :=
-    { toFun := fun x ↦ ⟨fun j ↦ (x j : ℝ), ⟨fun j ↦ (x j).2.1, fun j ↦ (x j).2.2⟩⟩
-      invFun := fun y j ↦ ⟨y.1 j, y.2.1 j, y.2.2 j⟩
+    { toFun := fun x ↦ ⟨fun j ↦ (x j : ℝ), ⟨fun j ↦ (x j).property.1, fun j ↦ (x j).property.2⟩⟩
+      invFun := fun y j ↦ ⟨y.val j, y.property.1 j, y.property.2 j⟩
       left_inv := fun _ ↦ by ext; rfl
       right_inv := fun _ ↦ by ext; rfl
       continuous_toFun := Continuous.subtype_mk
-        (continuous_pi fun j ↦ continuous_subtype_val.comp (continuous_apply j)) _
+        (continuous_pi fun j ↦ continuous_subtypeVal.comp (continuous_apply j)) _
       continuous_invFun := continuous_pi fun j ↦ Continuous.subtype_mk
-        ((continuous_apply j).comp continuous_subtype_val) _ }
+        ((continuous_apply j).comp continuous_subtypeVal) _ }
   exact isClosed_Icc.isClosedEmbedding_subtypeVal.comp emb.isClosedEmbedding
 
 private lemma exists_regular_supported_iff_of_isClosedEmbedding
@@ -652,7 +658,7 @@ theorem signed_hausdorff_mv_Icc {n : ℕ} (s : (Fin n → ℕ) → ℝ) :
       (∃ C : ℝ, 0 < C ∧ ∀ d : Fin n → ℕ, mvBernsteinL1Sum s d < C) := by
   have hrange : Set.range (fun (x : Fin n → unitInterval) (j : Fin n) ↦ (x j : ℝ)) =
       Set.Icc (0 : Fin n → ℝ) 1 := by
-    ext y; exact ⟨fun ⟨x, hx⟩ ↦ hx ▸ ⟨fun j ↦ (x j).2.1, fun j ↦ (x j).2.2⟩,
+    ext y; exact ⟨fun ⟨x, hx⟩ ↦ hx ▸ ⟨fun j ↦ (x j).property.1, fun j ↦ (x j).property.2⟩,
       fun hy ↦ ⟨fun j ↦ ⟨y j, hy.1 j, hy.2 j⟩, rfl⟩⟩
   exact (exists_regular_supported_iff_of_isClosedEmbedding (isClosedEmbedding_cubeToAmbient n)
     hrange isClosed_Icc (fun α x ↦ ∏ j : Fin n, x j ^ α j) s).trans (signed_hausdorff_mv_cube s)
@@ -910,16 +916,16 @@ theorem radonSignedMeasure_nonneg_of_mvRieszFunctional_bernstein_nonneg {n : ℕ
   rw [dist_comm, dist_eq_norm] at hp_dist
   have hp_low (x : Fin n → unitInterval) : ε / 2 < mvPolyToCubeCont p x := by
     have hx := (ContinuousMap.norm_lt_iff _ (half_pos hε)).mp hp_dist x
-    rw [Real.norm_eq_abs, ContinuousMap.sub_apply, ContinuousMap.add_apply,
+    rw [Real.norm_eq_abs, sub_apply, add_apply,
       ContinuousMap.const_apply] at hx
     have hfx : 0 ≤ f x := hf x
     linarith [(abs_lt.mp hx).1]
   have hp_close : ‖f - mvPolyToCubeCont p‖ ≤ 3 * ε / 2 := by
     refine (ContinuousMap.norm_le _ (by positivity)).mpr fun x ↦ ?_
     have hx := (ContinuousMap.norm_lt_iff _ (half_pos hε)).mp hp_dist x
-    rw [Real.norm_eq_abs, ContinuousMap.sub_apply, ContinuousMap.add_apply,
+    rw [Real.norm_eq_abs, sub_apply, add_apply,
       ContinuousMap.const_apply] at hx
-    rw [Real.norm_eq_abs, ContinuousMap.sub_apply, abs_le]
+    rw [Real.norm_eq_abs, sub_apply, abs_le]
     obtain ⟨h1, h2⟩ := abs_lt.mp hx
     exact ⟨by linarith, by linarith⟩
   obtain ⟨M, K, _, hexp⟩ := exists_mvBernsteinPoly_expansion_with_grid_bound p

@@ -43,6 +43,11 @@ $d$-dimensional oriented hypercubes (`Digraph.orientedHypercube`):
   `Digraph.layerMaxInDegree_orientedHypercube_le`, `Digraph.maxInDegree_orientedHypercube`,
   `Digraph.maxOutDegree_orientedHypercube`, `Digraph.maxTotalDegree_orientedHypercube`,
   `Digraph.orientedHypercube_ne_bot_iff`
+
+## References
+
+* Patryk Morawski, Yuval Wigderson, *Oriented Ramsey numbers of graded digraphs*,
+  arXiv:2405.01069 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -162,17 +167,18 @@ disjoint cover of `Set.univ` and every arc of `D` runs from `part i` to `part (i
 `i` with `i + 1 < h`. -/
 def IsGradedWith {h : ℕ} (D : Digraph V) (part : Fin h → Set V) : Prop :=
   Pairwise (Disjoint on part) ∧ (⋃ i, part i) = Set.univ ∧
-    ∀ ⦃u v : V⦄, D.Adj u v → ∃ i : Fin h, ∃ hi : i.1 + 1 < h, u ∈ part i ∧ v ∈ part ⟨i.1 + 1, hi⟩
+    ∀ ⦃u v : V⦄, D.Adj u v →
+        ∃ i : Fin h, ∃ hi : i.val + 1 < h, u ∈ part i ∧ v ∈ part ⟨i.val + 1, hi⟩
 
 lemma isGradedWith_def {h : ℕ} (D : Digraph V) (part : Fin h → Set V) :
     D.IsGradedWith part = (Pairwise (Disjoint on part) ∧ (⋃ i, part i) = Set.univ ∧
       ∀ ⦃u v : V⦄, D.Adj u v →
-        ∃ i : Fin h, ∃ hi : i.1 + 1 < h, u ∈ part i ∧ v ∈ part ⟨i.1 + 1, hi⟩) := rfl
+        ∃ i : Fin h, ∃ hi : i.val + 1 < h, u ∈ part i ∧ v ∈ part ⟨i.val + 1, hi⟩) := rfl
 
 @[grind =] theorem isGradedWith_iff {h : ℕ} {D : Digraph V} {part : Fin h → Set V} :
     D.IsGradedWith part ↔ Pairwise (Disjoint on part) ∧ (⋃ i, part i) = Set.univ ∧
       ∀ ⦃u v : V⦄, D.Adj u v →
-        ∃ i : Fin h, ∃ hi : i.1 + 1 < h, u ∈ part i ∧ v ∈ part ⟨i.1 + 1, hi⟩ := .rfl
+        ∃ i : Fin h, ∃ hi : i.val + 1 < h, u ∈ part i ∧ v ∈ part ⟨i.val + 1, hi⟩ := .rfl
 
 /-- A digraph `D` is graded if it admits a graded partition `part : Fin h → Set V` for some
 height `h : ℕ`. -/
@@ -215,10 +221,10 @@ theorem isGradedWith_iff_exists_level {h : ℕ} {D : Digraph V} {part : Fin h �
       Set.eq_univ_iff_forall.mpr fun v ↦ Set.mem_iUnion.mpr ⟨ℓ v, ?_⟩, fun u v huv ↦ ?_⟩
     · rw [hpart i] at hvi; rw [hpart j] at hvj; exact hne (hvi.symm.trans hvj)
     · rw [hpart (ℓ v)]; rfl
-    · have hstep := hadj huv; have hi : (ℓ u).1 + 1 < h := hstep ▸ (ℓ v).isLt
+    · have hstep := hadj huv; have hi : (ℓ u).val + 1 < h := hstep ▸ (ℓ v).isLt
       refine ⟨ℓ u, hi, ?_, ?_⟩
       · rw [hpart (ℓ u)]; rfl
-      · rw [hpart ⟨(ℓ u).1 + 1, hi⟩]; exact Fin.ext hstep
+      · rw [hpart ⟨(ℓ u).val + 1, hi⟩]; exact Fin.ext hstep
 
 /-- The unique layer index `hg.level v : Fin h` of a vertex `v` in a graded partition. -/
 noncomputable def IsGradedWith.level {h : ℕ} {D : Digraph V} {part : Fin h → Set V}
@@ -279,11 +285,11 @@ theorem IsGradedWith.reverse {h : ℕ} {D : Digraph V} {part : Fin h → Set V}
   · ext v; simp only [Set.mem_iUnion, Set.mem_univ, iff_true]
     exact ⟨(hg.level v).rev, by simpa using hg.mem_part_level v⟩
   · obtain ⟨i, hi, hv, hu⟩ := hg.2.2 huv
-    let j : Fin h := (⟨i.1 + 1, hi⟩ : Fin h).rev
-    have hj_val : j.1 = h - (i.1 + 2) := by simp [j]
-    have hj : j.1 + 1 < h := by omega
-    have hrev_j : j.rev = ⟨i.1 + 1, hi⟩ := by simp [j]
-    have hrev_succ : (⟨j.1 + 1, hj⟩ : Fin h).rev = i := by
+    let j : Fin h := (⟨i.val + 1, hi⟩ : Fin h).rev
+    have hj_val : j.val = h - (i.val + 2) := by simp [j]
+    have hj : j.val + 1 < h := by omega
+    have hrev_j : j.rev = ⟨i.val + 1, hi⟩ := by simp [j]
+    have hrev_succ : (⟨j.val + 1, hj⟩ : Fin h).rev = i := by
       ext; simp only [Fin.val_rev]; omega
     exact ⟨j, hj, by simpa [hrev_j] using hu, by simpa [hrev_succ] using hv⟩
 
@@ -318,39 +324,39 @@ of height `i.1 + 1`. -/
 theorem IsGradedWith.induce_prefix {h : ℕ} {D : Digraph V} {part : Fin h → Set V}
     (hg : D.IsGradedWith part) (i : Fin h) :
     (D.induce (⋃ j ≤ i, part j)).IsGradedWith
-      (fun j : Fin (i.1 + 1) ↦ Subtype.val ⁻¹' part (Fin.castLE i.isLt j)) := by
+      (fun j : Fin (i.val + 1) ↦ Subtype.val ⁻¹' part (Fin.castLE i.isLt j)) := by
   refine ⟨fun a b hne ↦ (hg.1 fun hEq ↦ hne (Fin.ext (by
       have := congrArg Fin.val hEq; simpa using this))).preimage _, ?_, fun u v huv ↦ ?_⟩
   · ext x; simp only [Set.mem_iUnion, Set.mem_preimage, Set.mem_univ, iff_true]
-    obtain ⟨j, hj, hxj⟩ := Set.mem_iUnion₂.mp x.2
-    exact ⟨⟨j.1, Nat.lt_succ_of_le hj⟩, by simpa using hxj⟩
+    obtain ⟨j, hj, hxj⟩ := Set.mem_iUnion₂.mp x.property
+    exact ⟨⟨j.val, Nat.lt_succ_of_le hj⟩, by simpa using hxj⟩
   · obtain ⟨a, ha, hu, hv⟩ := hg.2.2 (induce_adj.mp huv)
-    obtain ⟨b, hb, hvb⟩ := Set.mem_iUnion₂.mp v.2
-    have hval : a.1 + 1 = b.1 := congrArg Fin.val (hg.eq_of_mem hv hvb)
-    have hlt : a.1 + 1 < i.1 + 1 := Nat.lt_succ_of_le (hval ▸ hb)
-    exact ⟨⟨a.1, Nat.lt_of_succ_lt hlt⟩, hlt, hu, hv⟩
+    obtain ⟨b, hb, hvb⟩ := Set.mem_iUnion₂.mp v.property
+    have hval : a.val + 1 = b.val := congrArg Fin.val (hg.eq_of_mem hv hvb)
+    have hlt : a.val + 1 < i.val + 1 := Nat.lt_succ_of_le (hval ▸ hb)
+    exact ⟨⟨a.val, Nat.lt_of_succ_lt hlt⟩, hlt, hu, hv⟩
 
 /-- Restricting a graded digraph to the complementary suffix `(⋃ j ≤ i, part j)ᶜ` yields a graded
 digraph of height `h - (i.1 + 1)`. -/
 theorem IsGradedWith.induce_suffix {h : ℕ} {D : Digraph V} {part : Fin h → Set V}
     (hg : D.IsGradedWith part) (i : Fin h) :
     (D.induce (⋃ j ≤ i, part j)ᶜ).IsGradedWith
-      (fun j : Fin (h - (i.1 + 1)) ↦ Subtype.val ⁻¹' part ⟨i.1 + 1 + j.1, by omega⟩) := by
+      (fun j : Fin (h - (i.val + 1)) ↦ Subtype.val ⁻¹' part ⟨i.val + 1 + j.val, by omega⟩) := by
   refine ⟨fun a b hne ↦ (hg.1 fun hEq ↦ hne (Fin.ext (by
       have hval := congrArg Fin.val hEq; dsimp at hval; omega))).preimage _, ?_, fun u v huv ↦ ?_⟩
   · ext x; simp only [Set.mem_iUnion, Set.mem_preimage, Set.mem_univ, iff_true]
-    have hge : i.1 + 1 ≤ (hg.level x.1).1 := by
+    have hge : i.val + 1 ≤ (hg.level x.val).val := by
       by_contra hlt
-      exact x.2 (Set.mem_iUnion₂.mpr ⟨hg.level x.1, Nat.lt_succ_iff.mp (Nat.not_le.mp hlt),
-        hg.mem_part_level x.1⟩)
-    refine ⟨⟨(hg.level x.1).1 - (i.1 + 1), by omega⟩, ?_⟩
+      exact x.property (Set.mem_iUnion₂.mpr ⟨hg.level x.val, Nat.lt_succ_iff.mp (Nat.not_le.mp hlt),
+        hg.mem_part_level x.val⟩)
+    refine ⟨⟨(hg.level x.val).val - (i.val + 1), by omega⟩, ?_⟩
     rw [← hg.level_eq_iff]; ext; dsimp; omega
   · obtain ⟨a, ha, hu, hv⟩ := hg.2.2 (induce_adj.mp huv)
-    have hge : i.1 + 1 ≤ a.1 := by
+    have hge : i.val + 1 ≤ a.val := by
       by_contra hlt
-      exact u.2 (Set.mem_iUnion₂.mpr ⟨a, Nat.lt_succ_iff.mp (Nat.not_le.mp hlt), hu⟩)
-    have hlt : (a.1 - (i.1 + 1)) + 1 < h - (i.1 + 1) := by omega
-    refine ⟨⟨a.1 - (i.1 + 1), by omega⟩, hlt, ?_, ?_⟩
+      exact u.property (Set.mem_iUnion₂.mpr ⟨a, Nat.lt_succ_iff.mp (Nat.not_le.mp hlt), hu⟩)
+    have hlt : (a.val - (i.val + 1)) + 1 < h - (i.val + 1) := by omega
+    refine ⟨⟨a.val - (i.val + 1), by omega⟩, hlt, ?_, ?_⟩
     · rw [Set.mem_preimage, ← hg.level_eq_iff, hg.level_eq_iff.mpr hu]; ext; dsimp; omega
     · rw [Set.mem_preimage, ← hg.level_eq_iff, hg.level_eq_iff.mpr hv]; ext; dsimp; omega
 
@@ -358,8 +364,8 @@ theorem IsGradedWith.induce_suffix {h : ℕ} {D : Digraph V} {part : Fin h → S
 `part ⟨i.1 + 1, hi⟩`, then `D` is isomorphic to the disjoint union
 `(D.induce S).sum (D.induce Sᶜ)` where `S = ⋃ j ≤ i, part j`. -/
 theorem IsGradedWith.iso_sum_of_no_adj_between {h : ℕ} {D : Digraph V} {part : Fin h → Set V}
-    (hg : D.IsGradedWith part) {i : Fin h} (hi : i.1 + 1 < h)
-    (hno : ∀ u ∈ part i, ∀ v ∈ part ⟨i.1 + 1, hi⟩, ¬ D.Adj u v) :
+    (hg : D.IsGradedWith part) {i : Fin h} (hi : i.val + 1 < h)
+    (hno : ∀ u ∈ part i, ∀ v ∈ part ⟨i.val + 1, hi⟩, ¬ D.Adj u v) :
     Nonempty (D.Iso ((D.induce (⋃ j ≤ i, part j)).sum (D.induce (⋃ j ≤ i, part j)ᶜ))) := by
   classical
   let S : Set V := ⋃ j ≤ i, part j
@@ -377,16 +383,16 @@ theorem IsGradedWith.iso_sum_of_no_adj_between {h : ℕ} {D : Digraph V} {part :
       intro huv; obtain ⟨a, ha, hua, hva⟩ := hg.2.2 huv
       obtain ⟨b, hb, hub⟩ := Set.mem_iUnion₂.mp hu
       have hab : a = b := hg.eq_of_mem hua hub
-      have hnot_le : ¬ (⟨a.1 + 1, ha⟩ : Fin h) ≤ i := fun hle ↦
-        hv (Set.mem_iUnion₂.mpr ⟨⟨a.1 + 1, ha⟩, hle, hva⟩)
+      have hnot_le : ¬ (⟨a.val + 1, ha⟩ : Fin h) ≤ i := fun hle ↦
+        hv (Set.mem_iUnion₂.mpr ⟨⟨a.val + 1, ha⟩, hle, hva⟩)
       have hai : a = i := Fin.ext (Nat.le_antisymm (hab ▸ hb) (by
-        change ¬ a.1 + 1 ≤ i.1 at hnot_le; omega))
+        change ¬ a.val + 1 ≤ i.val at hnot_le; omega))
       exact hno u (hai ▸ hua) v (by convert hva; exact Fin.ext (by simp [hai])) huv
     · simp only [hu, ↓reduceDIte, hv, sum_adj_inr_inl, false_iff]
       intro huv; obtain ⟨a, ha, hua, hva⟩ := hg.2.2 huv
       obtain ⟨b, hb, hvb⟩ := Set.mem_iUnion₂.mp hv
-      have hval : a.1 + 1 = b.1 := congrArg Fin.val (hg.eq_of_mem hva hvb)
-      have hb' : b.1 ≤ i.1 := hb
+      have hval : a.val + 1 = b.val := congrArg Fin.val (hg.eq_of_mem hva hvb)
+      have hb' : b.val ≤ i.val := hb
       have hai : a ≤ i := Fin.le_def.mpr (by omega)
       exact hu (Set.mem_iUnion₂.mpr ⟨a, hai, hua⟩)
     · simp [hu, hv]
@@ -461,15 +467,15 @@ theorem isGraded_sum_iff {U : Type*} {G₁ : Digraph U} {G₂ : Digraph V} :
   · rintro ⟨h, _, hg⟩
     let φ₁ : G₁.Iso ((G₁.sum G₂).induce (Set.range Sum.inl)) :=
       { toFun := fun u ↦ ⟨.inl u, u, rfl⟩
-        invFun := fun x ↦ Classical.choose (Set.mem_range.mp x.2)
+        invFun := fun x ↦ Classical.choose (Set.mem_range.mp x.property)
         left_inv := fun u ↦ Sum.inl_injective (Classical.choose_spec (Set.mem_range.mp ⟨u, rfl⟩))
-        right_inv := fun x ↦ Subtype.ext (Classical.choose_spec (Set.mem_range.mp x.2))
+        right_inv := fun x ↦ Subtype.ext (Classical.choose_spec (Set.mem_range.mp x.property))
         map_rel_iff' := by simp }
     let φ₂ : G₂.Iso ((G₁.sum G₂).induce (Set.range Sum.inr)) :=
       { toFun := fun v ↦ ⟨.inr v, v, rfl⟩
-        invFun := fun x ↦ Classical.choose (Set.mem_range.mp x.2)
+        invFun := fun x ↦ Classical.choose (Set.mem_range.mp x.property)
         left_inv := fun v ↦ Sum.inr_injective (Classical.choose_spec (Set.mem_range.mp ⟨v, rfl⟩))
-        right_inv := fun x ↦ Subtype.ext (Classical.choose_spec (Set.mem_range.mp x.2))
+        right_inv := fun x ↦ Subtype.ext (Classical.choose_spec (Set.mem_range.mp x.property))
         map_rel_iff' := by simp }
     exact ⟨φ₁.isGraded_iff.mpr ⟨h, _, hg.induce _⟩, φ₂.isGraded_iff.mpr ⟨h, _, hg.induce _⟩⟩
   · rintro ⟨hg₁, hg₂⟩
@@ -544,10 +550,10 @@ theorem layerMaxInDegree_eq_zero_of_le (D : Digraph V) {h : ℕ} (part : Fin h �
 theorem maxInDegree_induce_le (D : Digraph V) (S : Set V) [Fintype ↑S] :
     (D.induce S).maxInDegree ≤ D.maxInDegree := by
   refine maxInDegree_le_iff.mpr fun v ↦ ?_
-  have hle : (D.induce S).inDegree v ≤ D.inDegree v.1 := by
+  have hle : (D.induce S).inDegree v ≤ D.inDegree v.val := by
     rw [inDegree_def, inDegree_def, ← Set.ncard_image_of_injective _ Subtype.val_injective]
     exact Set.ncard_le_ncard (by rintro _ ⟨u, hu, rfl⟩; exact induce_adj.mp hu) (Set.toFinite _)
-  exact hle.trans (D.inDegree_le_maxInDegree v.1)
+  exact hle.trans (D.inDegree_le_maxInDegree v.val)
 
 /-- Every consecutive-layer maximum indegree is bounded above by `D.maxInDegree`. -/
 theorem layerMaxInDegree_le_maxInDegree (D : Digraph V) {h : ℕ} (part : Fin h → Set V)
@@ -591,11 +597,11 @@ theorem IsGradedWith.inDegree_le_layerMaxInDegree {h : ℕ} {D : Digraph V} {par
 else 0` for any vertex `v ∈ part i`. -/
 theorem IsGradedWith.inDegree_le_ite_layerMaxInDegree {h : ℕ} {D : Digraph V}
     {part : Fin h → Set V} (hg : D.IsGradedWith part) {i : Fin h} {v : V} (hv : v ∈ part i) :
-    D.inDegree v ≤ if 0 < i.1 then D.layerMaxInDegree part (i.1 - 1) else 0 := by
+    D.inDegree v ≤ if 0 < i.val then D.layerMaxInDegree part (i.val - 1) else 0 := by
   split_ifs with hi
-  · have hlt : (i.1 - 1) + 1 < h := by omega
-    have hv' : v ∈ part ⟨(i.1 - 1) + 1, hlt⟩ :=
-      (Fin.ext (by dsimp; omega) : i = ⟨(i.1 - 1) + 1, hlt⟩) ▸ hv
+  · have hlt : (i.val - 1) + 1 < h := by omega
+    have hv' : v ∈ part ⟨(i.val - 1) + 1, hlt⟩ :=
+      (Fin.ext (by dsimp; omega) : i = ⟨(i.val - 1) + 1, hlt⟩) ▸ hv
     exact hg.inDegree_le_layerMaxInDegree hlt hv'
   · have hi0 : i = ⟨0, i.pos⟩ := Fin.ext (Nat.eq_zero_of_not_pos hi)
     rw [hg.inDegree_eq_zero_of_mem_zero i.pos (hi0 ▸ hv)]
@@ -604,18 +610,18 @@ theorem IsGradedWith.inDegree_le_ite_layerMaxInDegree {h : ℕ} {D : Digraph V}
 consecutive-layer maximum indegrees. -/
 theorem IsGradedWith.maxInDegree_eq_sup_layerMaxInDegree {h : ℕ} {D : Digraph V}
     {part : Fin h → Set V} (hg : D.IsGradedWith part) :
-    D.maxInDegree = Finset.univ.sup (fun i : Fin h ↦ D.layerMaxInDegree part i.1) := by
+    D.maxInDegree = Finset.univ.sup (fun i : Fin h ↦ D.layerMaxInDegree part i.val) := by
   refine le_antisymm (maxInDegree_le_iff.mpr fun v ↦ ?_)
-    (Finset.sup_le fun i _ ↦ D.layerMaxInDegree_le_maxInDegree part i.1)
+    (Finset.sup_le fun i _ ↦ D.layerMaxInDegree_le_maxInDegree part i.val)
   let lvl := hg.level v
-  rcases Nat.eq_zero_or_pos lvl.1 with h0 | hpos
+  rcases Nat.eq_zero_or_pos lvl.val with h0 | hpos
   · have hv0 : v ∈ part ⟨0, lvl.pos⟩ := (Fin.ext h0 : lvl = ⟨0, lvl.pos⟩) ▸ hg.mem_part_level v
     rw [hg.inDegree_eq_zero_of_mem_zero lvl.pos hv0]; exact Nat.zero_le _
-  · have hlt : (lvl.1 - 1) + 1 < h := by omega
-    have hv' : v ∈ part ⟨(lvl.1 - 1) + 1, hlt⟩ := by convert hg.mem_part_level v; omega
+  · have hlt : (lvl.val - 1) + 1 < h := by omega
+    have hv' : v ∈ part ⟨(lvl.val - 1) + 1, hlt⟩ := by convert hg.mem_part_level v; omega
     exact (hg.inDegree_le_layerMaxInDegree hlt hv').trans
-      (Finset.le_sup (f := fun i : Fin h ↦ D.layerMaxInDegree part i.1)
-        (Finset.mem_univ ⟨lvl.1 - 1, Nat.lt_of_succ_lt hlt⟩))
+      (Finset.le_sup (f := fun i : Fin h ↦ D.layerMaxInDegree part i.val)
+        (Finset.mem_univ ⟨lvl.val - 1, Nat.lt_of_succ_lt hlt⟩))
 
 /-- In a graded digraph `D.IsGradedWith part`, for `hi : i + 1 < h`,
 `D.layerMaxInDegree part i = 0` holds if and only if no arc goes from `part i` to
@@ -633,16 +639,16 @@ theorem IsGradedWith.layerMaxInDegree_eq_zero_iff {h : ℕ} {D : Digraph V} {par
     rw [inDegree_induce_consecutive_eq hg hi hv, inDegree_eq_zero_iff] at hin
     exact hin u huv
   · intro hno x; rw [Nat.le_zero, inDegree_eq_zero_iff]; rintro y hyx
-    have hadj : D.Adj y.1 x.1 := induce_adj.mp hyx
+    have hadj : D.Adj y.val x.val := induce_adj.mp hyx
     obtain ⟨j, hj, hyj, hxj⟩ := hg.2.2 hadj
-    rcases x.2 with hx1 | hx2
+    rcases x.property with hx1 | hx2
     · have hEq := congrArg Fin.val (hg.eq_of_mem hxj hx1); dsimp at hEq
-      rcases y.2 with hy1 | hy2
+      rcases y.property with hy1 | hy2
       · have hEqy := congrArg Fin.val (hg.eq_of_mem hyj hy1); dsimp at hEqy; omega
       · have hEqy := congrArg Fin.val (hg.eq_of_mem hyj hy2); dsimp at hEqy; omega
     · have hEq := congrArg Fin.val (hg.eq_of_mem hxj hx2); dsimp at hEq
       have hjEq : j = ⟨i, Nat.lt_of_succ_lt hi⟩ := Fin.ext (by dsimp; omega)
-      exact hno y.1 (hjEq ▸ hyj) x.1 hx2 hadj
+      exact hno y.val (hjEq ▸ hyj) x.val hx2 hadj
 
 omit [Fintype V] in
 private lemma maxInDegree_induce_union_preimage_eq {D : Digraph V} {T S₁ S₂ : Set V}
@@ -653,8 +659,9 @@ private lemma maxInDegree_induce_union_preimage_eq {D : Digraph V} {T S₁ S₂ 
       (D.induce (S₁ ∪ S₂)).maxInDegree := by
   let φ : ((D.induce T).induce (Subtype.val ⁻¹' S₁ ∪ Subtype.val ⁻¹' S₂)).Iso
       (D.induce (S₁ ∪ S₂)) :=
-    { toFun := fun x ↦ ⟨x.1.1, x.2.elim (fun hx ↦ .inl hx) fun hx ↦ .inr hx⟩
-      invFun := fun y ↦ ⟨⟨y.1, hsub y.2⟩, y.2.elim (fun hy ↦ .inl hy) fun hy ↦ .inr hy⟩
+    { toFun := fun x ↦ ⟨x.val.val, x.property.elim (fun hx ↦ .inl hx) fun hx ↦ .inr hx⟩
+      invFun := fun y ↦ ⟨⟨y.val, hsub y.property⟩, y.property.elim
+          (fun hy ↦ .inl hy) fun hy ↦ .inr hy⟩
       left_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl
       right_inv := fun ⟨_, _⟩ ↦ rfl
       map_rel_iff' := by simp [induce_adj] }
@@ -662,12 +669,12 @@ private lemma maxInDegree_induce_union_preimage_eq {D : Digraph V} {T S₁ S₂ 
 
 /-- Agreement of `layerMaxInDegree` on the prefix `⋃ j ≤ i, part j` for `k < i.1`. -/
 theorem layerMaxInDegree_induce_prefix_of_lt (D : Digraph V) {h : ℕ} (part : Fin h → Set V)
-    (i : Fin h) [Fintype ↑(⋃ j ≤ i, part j)] {k : ℕ} (hk : k < i.1) :
+    (i : Fin h) [Fintype ↑(⋃ j ≤ i, part j)] {k : ℕ} (hk : k < i.val) :
     (D.induce (⋃ j ≤ i, part j)).layerMaxInDegree
-        (fun j : Fin (i.1 + 1) ↦ Subtype.val ⁻¹' part (Fin.castLE i.isLt j)) k =
+        (fun j : Fin (i.val + 1) ↦ Subtype.val ⁻¹' part (Fin.castLE i.isLt j)) k =
       D.layerMaxInDegree part k := by
   classical
-  have hk1 : k + 1 < i.1 + 1 := Nat.succ_lt_succ hk
+  have hk1 : k + 1 < i.val + 1 := Nat.succ_lt_succ hk
   have hk2 : k + 1 < h := hk1.trans_le i.isLt
   rw [layerMaxInDegree_eq_maxInDegree _ _ hk1, layerMaxInDegree_eq_maxInDegree _ _ hk2]
   exact maxInDegree_induce_union_preimage_eq (by
@@ -678,17 +685,17 @@ theorem layerMaxInDegree_induce_prefix_of_lt (D : Digraph V) {h : ℕ} (part : F
 omit [Fintype V] in
 /-- Above `i.1`, `layerMaxInDegree` on the prefix of height `i.1 + 1` vanishes. -/
 theorem layerMaxInDegree_induce_prefix_of_le (D : Digraph V) {h : ℕ} (part : Fin h → Set V)
-    (i : Fin h) [Fintype ↑(⋃ j ≤ i, part j)] {k : ℕ} (hk : i.1 ≤ k) :
+    (i : Fin h) [Fintype ↑(⋃ j ≤ i, part j)] {k : ℕ} (hk : i.val ≤ k) :
     (D.induce (⋃ j ≤ i, part j)).layerMaxInDegree
-        (fun j : Fin (i.1 + 1) ↦ Subtype.val ⁻¹' part (Fin.castLE i.isLt j)) k = 0 :=
+        (fun j : Fin (i.val + 1) ↦ Subtype.val ⁻¹' part (Fin.castLE i.isLt j)) k = 0 :=
   layerMaxInDegree_eq_zero_of_le _ _ (Nat.succ_le_succ hk)
 
 /-- Full agreement formula for `layerMaxInDegree` under `induce_prefix`. -/
 theorem layerMaxInDegree_induce_prefix (D : Digraph V) {h : ℕ} (part : Fin h → Set V)
     (i : Fin h) [Fintype ↑(⋃ j ≤ i, part j)] (k : ℕ) :
     (D.induce (⋃ j ≤ i, part j)).layerMaxInDegree
-        (fun j : Fin (i.1 + 1) ↦ Subtype.val ⁻¹' part (Fin.castLE i.isLt j)) k =
-      if k < i.1 then D.layerMaxInDegree part k else 0 := by
+        (fun j : Fin (i.val + 1) ↦ Subtype.val ⁻¹' part (Fin.castLE i.isLt j)) k =
+      if k < i.val then D.layerMaxInDegree part k else 0 := by
   split_ifs with hk
   · exact D.layerMaxInDegree_induce_prefix_of_lt part i hk
   · exact D.layerMaxInDegree_induce_prefix_of_le part i (Nat.not_lt.mp hk)
@@ -698,18 +705,18 @@ theorem IsGradedWith.layerMaxInDegree_induce_suffix {h : ℕ} {D : Digraph V}
     {part : Fin h → Set V} (hg : D.IsGradedWith part) (i : Fin h)
     [Fintype ↑(⋃ j ≤ i, part j)ᶜ] (k : ℕ) :
     (D.induce (⋃ j ≤ i, part j)ᶜ).layerMaxInDegree
-        (fun j : Fin (h - (i.1 + 1)) ↦ Subtype.val ⁻¹' part ⟨i.1 + 1 + j.1, by omega⟩) k =
-      D.layerMaxInDegree part (i.1 + 1 + k) := by
+        (fun j : Fin (h - (i.val + 1)) ↦ Subtype.val ⁻¹' part ⟨i.val + 1 + j.val, by omega⟩) k =
+      D.layerMaxInDegree part (i.val + 1 + k) := by
   classical
-  by_cases hk : k + 1 < h - (i.1 + 1)
-  · have hk' : (i.1 + 1 + k) + 1 < h := by omega
+  by_cases hk : k + 1 < h - (i.val + 1)
+  · have hk' : (i.val + 1 + k) + 1 < h := by omega
     rw [layerMaxInDegree_eq_maxInDegree _ _ hk, layerMaxInDegree_eq_maxInDegree _ _ hk']
     exact maxInDegree_induce_union_preimage_eq (by
       intro x hx hmem; obtain ⟨b, hb, hxb⟩ := Set.mem_iUnion₂.mp hmem
       rcases hx with hx1 | hx2
       · have hEq := congrArg Fin.val (hg.eq_of_mem hx1 hxb); dsimp at hEq; omega
       · have hEq := congrArg Fin.val (hg.eq_of_mem hx2 hxb); dsimp at hEq; omega)
-  · have hk' : h ≤ (i.1 + 1 + k) + 1 := by have := i.isLt; omega
+  · have hk' : h ≤ (i.val + 1 + k) + 1 := by have := i.isLt; omega
     rw [layerMaxInDegree_eq_zero_of_le _ _ (Nat.not_lt.mp hk),
       layerMaxInDegree_eq_zero_of_le _ _ hk']
 
@@ -739,14 +746,14 @@ instance instDecidableRelGridDigraphAdj (d k : ℕ) : DecidableRel (gridDigraph 
 
 /-- The $i$-th coordinate-sum layer of `Fin d → Fin k`. -/
 def gridLayer (d k : ℕ) : Fin (d * (k - 1) + 1) → Set (Fin d → Fin k) :=
-  fun i ↦ {x : Fin d → Fin k | ∑ j : Fin d, (x j : ℕ) = i.1}
+  fun i ↦ {x : Fin d → Fin k | ∑ j : Fin d, (x j : ℕ) = i.val}
 
 lemma gridLayer_def (d k : ℕ) (i : Fin (d * (k - 1) + 1)) :
-    gridLayer d k i = {x : Fin d → Fin k | ∑ j : Fin d, (x j : ℕ) = i.1} := rfl
+    gridLayer d k i = {x : Fin d → Fin k | ∑ j : Fin d, (x j : ℕ) = i.val} := rfl
 
 @[simp, grind =] theorem mem_gridLayer_iff {d k : ℕ} {i : Fin (d * (k - 1) + 1)}
     {x : Fin d → Fin k} :
-    x ∈ gridLayer d k i ↔ ∑ j : Fin d, (x j : ℕ) = i.1 := .rfl
+    x ∈ gridLayer d k i ↔ ∑ j : Fin d, (x j : ℕ) = i.val := .rfl
 
 /-- The coordinate-sum partition `gridLayer d k` makes `gridDigraph d k` a graded digraph. -/
 theorem isGradedWith_gridDigraph (d k : ℕ) :
@@ -801,15 +808,15 @@ theorem inDegree_gridDigraph_le (d k : ℕ) (x : Fin d → Fin k) :
     (gridDigraph d k).inDegree x ≤ d := by
   classical
   have hinj : Injective (fun u : (gridDigraph d k).inNeighborSet x ↦
-      Classical.choose ((gridDigraph_adj d k u.1 x).mp u.2)) := by
+      Classical.choose ((gridDigraph_adj d k u.val x).mp u.property)) := by
     intro u v hEq
-    have hu := Classical.choose_spec ((gridDigraph_adj d k u.1 x).mp u.2)
-    have hv := Classical.choose_spec ((gridDigraph_adj d k v.1 x).mp v.2)
-    set i₁ := Classical.choose ((gridDigraph_adj d k u.1 x).mp u.2)
-    set i₂ := Classical.choose ((gridDigraph_adj d k v.1 x).mp v.2)
+    have hu := Classical.choose_spec ((gridDigraph_adj d k u.val x).mp u.property)
+    have hv := Classical.choose_spec ((gridDigraph_adj d k v.val x).mp v.property)
+    set i₁ := Classical.choose ((gridDigraph_adj d k u.val x).mp u.property)
+    set i₂ := Classical.choose ((gridDigraph_adj d k v.val x).mp v.property)
     have hi : i₁ = i₂ := hEq
-    have hu_eq : (x i₂ : ℕ) = (u.1 i₂ : ℕ) + 1 := hi ▸ hu.1
-    have hu_rest : ∀ j, j ≠ i₂ → x j = u.1 j := hi ▸ hu.2
+    have hu_eq : (x i₂ : ℕ) = (u.val i₂ : ℕ) + 1 := hi ▸ hu.1
+    have hu_rest : ∀ j, j ≠ i₂ → x j = u.val j := hi ▸ hu.2
     apply Subtype.ext; funext j
     by_cases hj : j = i₂
     · subst hj; exact Fin.ext (by have := hv.1; omega)
@@ -946,13 +953,13 @@ theorem toSimpleGraphInclusive_orientedHypercube (d : ℕ) :
 
 /-- The Hamming-weight layers `hypercubeLayer d i` of `Fin d → Bool`. -/
 def hypercubeLayer (d : ℕ) : Fin (d + 1) → Set (Fin d → Bool) :=
-  fun i ↦ {x : Fin d → Bool | #{j : Fin d | x j = true} = i.1}
+  fun i ↦ {x : Fin d → Bool | #{j : Fin d | x j = true} = i.val}
 
 lemma hypercubeLayer_def (d : ℕ) (i : Fin (d + 1)) :
-    hypercubeLayer d i = {x : Fin d → Bool | #{j : Fin d | x j = true} = i.1} := rfl
+    hypercubeLayer d i = {x : Fin d → Bool | #{j : Fin d | x j = true} = i.val} := rfl
 
 @[simp, grind =] theorem mem_hypercubeLayer_iff {d : ℕ} {i : Fin (d + 1)} {x : Fin d → Bool} :
-    x ∈ hypercubeLayer d i ↔ #{j : Fin d | x j = true} = i.1 := .rfl
+    x ∈ hypercubeLayer d i ↔ #{j : Fin d | x j = true} = i.val := .rfl
 
 /-- The Hamming-weight partition `hypercubeLayer d` makes `orientedHypercube d` a graded digraph.
 -/
@@ -993,9 +1000,9 @@ theorem isOrientationOf_orientedHypercube (d : ℕ) :
 /-- Exact cardinality of the `i`-th Hamming-weight layer:
 `(hypercubeLayer d i).ncard = d.choose i.1`. -/
 theorem ncard_hypercubeLayer (d : ℕ) (i : Fin (d + 1)) :
-    (hypercubeLayer d i).ncard = d.choose i.1 := by
+    (hypercubeLayer d i).ncard = d.choose i.val := by
   have hset : hypercubeLayer d i =
-      (TauCeti.hammingSphere (fun _ : Fin d ↦ false) i.1 : Set (Fin d → Bool)) := by
+      (TauCeti.hammingSphere (fun _ : Fin d ↦ false) i.val : Set (Fin d → Bool)) := by
     ext x
     have hfilt : (Finset.univ.filter fun j : Fin d ↦ x j = true) =
         Finset.univ.filter fun j : Fin d ↦ false ≠ x j := by
@@ -1071,11 +1078,11 @@ theorem layerMaxInDegree_orientedHypercube_eq (d i : ℕ) :
       rcases hv with hv0 | hv1
       · rw [mem_hypercubeLayer_iff] at hv0; dsimp at hv0; omega
       · rw [mem_hypercubeLayer_iff] at hv1; dsimp at hv1; omega
-    · let x : Fin d → Bool := fun j ↦ decide (j.1 < i + 1)
+    · let x : Fin d → Bool := fun j ↦ decide (j.val < i + 1)
       have hx : x ∈ hypercubeLayer d ⟨i + 1, hi'⟩ := by
         rw [mem_hypercubeLayer_iff]; dsimp
         have hcard : #{j : Fin d | x j = true} = #(Finset.range (i + 1)) :=
-          Finset.card_bij (fun j _ ↦ j.1)
+          Finset.card_bij (fun j _ ↦ j.val)
             (fun j hj ↦ by simp only [Finset.mem_filter, Finset.mem_univ, true_and, x,
               decide_eq_true_eq] at hj; exact Finset.mem_range.mpr hj)
             (fun _ _ _ _ h ↦ Fin.ext h)
@@ -1126,7 +1133,7 @@ section Witnesses
 /-- The directed 2-arc path `0 → 1 → 2` on `Fin 3` is non-empty and graded. -/
 theorem exists_fin_three_ne_bot_and_isGraded :
     ∃ D : Digraph (Fin 3), D ≠ ⊥ ∧ D.IsGraded := by
-  let D : Digraph (Fin 3) := ⟨fun u v ↦ u.1 + 1 = v.1⟩
+  let D : Digraph (Fin 3) := ⟨fun u v ↦ u.val + 1 = v.val⟩
   refine ⟨D, fun h ↦ ?_, isGraded_iff_exists_level.mpr ⟨3, id, fun _ _ h ↦ h.symm⟩⟩
   have hadj : D.Adj 0 1 := rfl; rw [h] at hadj; exact hadj
 

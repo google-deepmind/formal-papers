@@ -411,12 +411,12 @@ $e \colon M \simeq^* (\mathrm{Fin}(k) \to T)$. -/
 def conjFinPiHom (e : M ≃* (Fin k → T)) : G →* MulAut (Fin k → T) where
   toFun g := (e.symm.trans (MulAut.conjNormal (H := M) g)).trans e
   map_one' := MulEquiv.ext fun f ↦ by simp
-  map_mul' g₁ g₂ := MulEquiv.ext fun f ↦ by simp [MulAut.mul_apply]
+  map_mul' g₁ g₂ := MulEquiv.ext fun f ↦ by simp 
 
 omit hT in
 @[simp]
 theorem conjFinPiHom_apply (e : M ≃* (Fin k → T)) (g : G) (b : M) :
-    conjFinPiHom e g (e b) = e ⟨g * b.1 * g⁻¹, hM.conj_mem b.1 b.2 g⟩ := by
+    conjFinPiHom e g (e b) = e ⟨g * b.val * g⁻¹, hM.conj_mem b.val b.property g⟩ := by
   change e (MulAut.conjNormal (H := M) g (e.symm (e b))) = _
   rw [MulEquiv.symm_apply_apply]
   rfl
@@ -432,14 +432,14 @@ noncomputable def coordConjAut (e : M ≃* (Fin k → T)) (g : G) (i : Fin k) : 
   MulAut.coordAut (conjFinPiHom e g) i
 
 theorem coordPermHom_conj_apply (e : M ≃* (Fin k → T)) (g : G) (b : M) (i : Fin k) :
-    e ⟨g * b.1 * g⁻¹, hM.conj_mem b.1 b.2 g⟩ (coordPermHom e g i) =
+    e ⟨g * b.val * g⁻¹, hM.conj_mem b.val b.property g⟩ (coordPermHom e g i) =
       coordConjAut e g i (e b i) := by
   simpa only [conjFinPiHom_apply, coordPermHom, coordConjAut, MonoidHom.comp_apply] using
     MulAut.apply_coordPermHom (conjFinPiHom e g) (e b) i
 
 theorem coordPermHom_conj_eq_one (e : M ≃* (Fin k → T)) (g : G) (b : M) (i : Fin k)
     (hb : ∀ j ≠ i, e b j = 1) (j : Fin k) (hj : j ≠ coordPermHom e g i) :
-    e ⟨g * b.1 * g⁻¹, hM.conj_mem b.1 b.2 g⟩ j = 1 := by
+    e ⟨g * b.val * g⁻¹, hM.conj_mem b.val b.property g⟩ j = 1 := by
   have h := MulAut.apply_eq_coordAut (conjFinPiHom e g) (e b) j
   have hne : (coordPermHom e g)⁻¹ j ≠ i := fun heq ↦ hj (by simp [← heq])
   rw [← conjFinPiHom_apply e g b, h]
@@ -499,15 +499,15 @@ theorem isPretransitive_coordPermHom_range (e : M ≃* (Fin k → T))
         mul_mem' := fun {f₁ f₂} h₁ h₂ l hl ↦ by simp [h₁ l hl, h₂ l hl]
         inv_mem' := fun {f} hf l hl ↦ by simp [hf l hl] }).map M.subtype
   have hKle : K ≤ M := fun _ hx ↦ by
-    obtain ⟨b, _, rfl⟩ := hx; exact b.2
+    obtain ⟨b, _, rfl⟩ := hx; exact b.property
   have hKnorm : K.Normal := ⟨by
     rintro _ ⟨b, hb, rfl⟩ g
-    refine ⟨⟨g * b.1 * g⁻¹, hM.conj_mem b.1 b.2 g⟩, ?_, rfl⟩
+    refine ⟨⟨g * b.val * g⁻¹, hM.conj_mem b.val b.property g⟩, ?_, rfl⟩
     intro l hl
     have hpre : (coordPermHom e g)⁻¹ l ∉ S := fun ⟨g', hg'⟩ ↦ hl ⟨g * g', by
       rw [map_mul, Equiv.Perm.coe_mul, Function.comp_apply, hg']; simp⟩
     have h := MulAut.apply_eq_coordAut (conjFinPiHom e g) (e b) l
-    change e ⟨g * b.1 * g⁻¹, hM.conj_mem b.1 b.2 g⟩ l = 1
+    change e ⟨g * b.val * g⁻¹, hM.conj_mem b.val b.property g⟩ l = 1
     rw [← conjFinPiHom_apply e g b, h]
     have hb' : e b ((coordPermHom e g)⁻¹ l) = 1 := hb _ hpre
     change MulAut.coordAut (conjFinPiHom e g) _ (e b ((coordPermHom e g)⁻¹ l)) = 1
@@ -516,7 +516,7 @@ theorem isPretransitive_coordPermHom_range (e : M ≃* (Fin k → T))
     have : Nontrivial T := hT.toIsSimpleGroup.toNontrivial
     obtain ⟨t, ht⟩ := exists_ne (1 : T)
     let b : M := e.symm (MonoidHom.mulSingle (fun _ : Fin k ↦ T) i t)
-    have hbK : b.1 ∈ K := ⟨b, fun l hl ↦ by
+    have hbK : b.val ∈ K := ⟨b, fun l hl ↦ by
       have hli : l ≠ i := fun h ↦ hl ⟨1, by simp [h]⟩
       simp [b, hli], rfl⟩
     rw [hbot, Subgroup.mem_bot] at hbK
@@ -527,7 +527,7 @@ theorem isPretransitive_coordPermHom_range (e : M ≃* (Fin k → T))
   have : Nontrivial T := hT.toIsSimpleGroup.toNontrivial
   obtain ⟨t, ht⟩ := exists_ne (1 : T)
   let b : M := e.symm (MonoidHom.mulSingle (fun _ : Fin k ↦ T) j t)
-  have hbK : b.1 ∈ K := hKM.symm ▸ b.2
+  have hbK : b.val ∈ K := hKM.symm ▸ b.property
   obtain ⟨b', hb', hbb'⟩ := hbK
   have hbeq : b' = b := Subtype.ext hbb'
   subst hbeq
@@ -548,8 +548,8 @@ $T_1 \simeq^* T_2$. -/
 theorem eq_top_or_exists_mulEquiv_of_subdirect_prod {T₁ T₂ : Type*} [Group T₁] [Group T₂]
     [Group.IsNonabelianSimple T₁] [Group.IsNonabelianSimple T₂]
     (D : Subgroup (T₁ × T₂))
-    (h1 : Function.Surjective (fun d : D ↦ d.1.1))
-    (h2 : Function.Surjective (fun d : D ↦ d.1.2)) :
+    (h1 : Function.Surjective (fun d : D ↦ d.val.1))
+    (h2 : Function.Surjective (fun d : D ↦ d.val.2)) :
     D = ⊤ ∨ ∃ α : T₁ ≃* T₂, ∀ p : T₁ × T₂, p ∈ D ↔ p.2 = α p.1 := by
   let K₂ : Subgroup T₂ :=
     { carrier := {y : T₂ | (1, y) ∈ D}
@@ -572,12 +572,13 @@ theorem eq_top_or_exists_mulEquiv_of_subdirect_prod {T₁ T₂ : Type*} [Group T
         simpa using D.mul_mem h₁ (D.inv_mem h₂)
       rw [hbot, Subgroup.mem_bot] at hm
       exact eq_of_mul_inv_eq_one hm
-    have h1x : ∀ x : T₁, (x, (h1 x).choose.1.2) ∈ D := fun x ↦ by
+    have h1x : ∀ x : T₁, (x, (h1 x).choose.val.2) ∈ D := fun x ↦ by
       have hs := (h1 x).choose_spec
       dsimp only at hs
-      exact (Prod.ext hs rfl : (h1 x).choose.1 = (x, (h1 x).choose.1.2)) ▸ (h1 x).choose.2
+      exact (Prod.ext hs rfl : (h1 x).choose.val =
+          (x, (h1 x).choose.val.2)) ▸ (h1 x).choose.property
     let f : T₁ →* T₂ :=
-      { toFun := fun x ↦ (h1 x).choose.1.2
+      { toFun := fun x ↦ (h1 x).choose.val.2
         map_one' := huniq 1 _ 1 (h1x 1) D.one_mem
         map_mul' := fun x₁ x₂ ↦ huniq (x₁ * x₂) _ _ (h1x (x₁ * x₂))
           (by simpa using D.mul_mem (h1x x₁) (h1x x₂)) }
@@ -646,8 +647,8 @@ simple) with surjective projections onto every coordinate and every pair of dist
 equals $\top$. -/
 theorem eq_top_of_surjective_pair_finPi {T : Type*} [Group T] [hT : Group.IsNonabelianSimple T] :
     ∀ {m : ℕ} (S : Subgroup (Fin m → T)),
-      (∀ i : Fin m, Function.Surjective (fun s : S ↦ s.1 i)) →
-      (∀ i j : Fin m, i ≠ j → Function.Surjective (fun s : S ↦ (s.1 i, s.1 j))) →
+      (∀ i : Fin m, Function.Surjective (fun s : S ↦ s.val i)) →
+      (∀ i j : Fin m, i ≠ j → Function.Surjective (fun s : S ↦ (s.val i, s.val j))) →
       S = ⊤
   | 0, S, _, _ => top_unique fun f _ ↦ (Subsingleton.elim f 1).symm ▸ S.one_mem
   | 1, S, h1, _ => top_unique fun f _ ↦ by
@@ -752,13 +753,13 @@ theorem eq_top_of_surjective_pair_finPi {T : Type*} [Group T] [hT : Group.IsNona
         have : Nontrivial T := hT.toIsSimpleGroup.toNontrivial
         obtain ⟨t, ht⟩ := exists_ne (1 : T)
         obtain ⟨s, hs⟩ := h2 i₀.castSucc last (Fin.castSucc_ne_last i₀) (1, t)
-        have hsi₀ : (π s.1) i₀ = 1 := congrArg Prod.fst hs
-        have hslast : s.1 last = t := congrArg Prod.snd hs
-        have hψeq : ψ (π s.1) = s.1 last := by
-          have he : eπ (π s.1) = s := eπ.apply_symm_apply s
-          change (eπ (π s.1)).1 last = s.1 last
+        have hsi₀ : (π s.val) i₀ = 1 := congrArg Prod.fst hs
+        have hslast : s.val last = t := congrArg Prod.snd hs
+        have hψeq : ψ (π s.val) = s.val last := by
+          have he : eπ (π s.val) = s := eπ.apply_symm_apply s
+          change (eπ (π s.val)).val last = s.val last
           rw [he]
-        exact ht (hslast ▸ hψeq ▸ hdep (π s.1) hsi₀)
+        exact ht (hslast ▸ hψeq ▸ hdep (π s.val) hsi₀)
       · refine top_unique fun f _ ↦ ?_
         have hf : π f ∈ S.map π := hπS.symm ▸ Subgroup.mem_top _
         obtain ⟨s, hs, hsf⟩ := hf
@@ -777,19 +778,19 @@ simple group $T$ is the exact direct product of full diagonals on the classes of
 equivalence relation $r(i, j) \iff \neg\mathrm{Surjective}(D \to T_i \times T_j)$. -/
 theorem exists_setoid_diagonal_of_surjective_eval {T : Type*} [Group T]
     [hT : Group.IsNonabelianSimple T] {k : ℕ} (D : Subgroup (Fin k → T))
-    (hsurj : ∀ i : Fin k, Function.Surjective (fun d : D ↦ d.1 i)) :
+    (hsurj : ∀ i : Fin k, Function.Surjective (fun d : D ↦ d.val i)) :
     ∃ (r : Setoid (Fin k)) (α : Fin k → MulAut T),
-      (∀ i j : Fin k, r.r i j ↔ ¬ Function.Surjective (fun d : D ↦ (d.1 i, d.1 j))) ∧
+      (∀ i j : Fin k, r.r i j ↔ ¬ Function.Surjective (fun d : D ↦ (d.val i, d.val j))) ∧
       ∀ f : Fin k → T, f ∈ D ↔
         ∀ i j : Fin k, r.r i j → (α i).symm (f i) = (α j).symm (f j) := by
   classical
-  let rel : Fin k → Fin k → Prop := fun i j ↦ ¬ Function.Surjective (fun d : D ↦ (d.1 i, d.1 j))
+  let rel : Fin k → Fin k → Prop := fun i j ↦ ¬ Function.Surjective (fun d : D ↦ (d.val i, d.val j))
   have hrel_iff : ∀ i j : Fin k,
-      rel i j ↔ ∃ β : MulAut T, ∀ d : D, d.1 j = β (d.1 i) := fun i j ↦ by
+      rel i j ↔ ∃ β : MulAut T, ∀ d : D, d.val j = β (d.val i) := fun i j ↦ by
     let p : (Fin k → T) →* T × T :=
       MonoidHom.prod (Pi.evalMonoidHom (fun _ : Fin k ↦ T) i)
         (Pi.evalMonoidHom (fun _ : Fin k ↦ T) j)
-    have hsurj_iff : Function.Surjective (fun d : D ↦ (d.1 i, d.1 j)) ↔ D.map p = ⊤ := by
+    have hsurj_iff : Function.Surjective (fun d : D ↦ (d.val i, d.val j)) ↔ D.map p = ⊤ := by
       constructor
       · intro h; refine top_unique fun q _ ↦ ?_
         obtain ⟨⟨d, hd⟩, hq⟩ := h q
@@ -798,23 +799,23 @@ theorem exists_setoid_diagonal_of_surjective_eval {T : Type*} [Group T]
         have hq : q ∈ D.map p := htop.symm ▸ Subgroup.mem_top q
         obtain ⟨d, hd, hdq⟩ := hq
         exact ⟨⟨d, hd⟩, hdq⟩
-    have h1 : Function.Surjective (fun x : D.map p ↦ x.1.1) := fun t ↦ by
+    have h1 : Function.Surjective (fun x : D.map p ↦ x.val.1) := fun t ↦ by
       obtain ⟨⟨d, hd⟩, hdt⟩ := hsurj i t
       exact ⟨⟨p d, ⟨d, hd, rfl⟩⟩, hdt⟩
-    have h2 : Function.Surjective (fun x : D.map p ↦ x.1.2) := fun t ↦ by
+    have h2 : Function.Surjective (fun x : D.map p ↦ x.val.2) := fun t ↦ by
       obtain ⟨⟨d, hd⟩, hdt⟩ := hsurj j t
       exact ⟨⟨p d, ⟨d, hd, rfl⟩⟩, hdt⟩
     constructor
     · intro hns
       rcases eq_top_or_exists_mulEquiv_of_subdirect_prod (D.map p) h1 h2 with htop | ⟨β, hβ⟩
       · exact (hns (hsurj_iff.mpr htop)).elim
-      · exact ⟨β, fun d ↦ (hβ (p d)).mp ⟨d.1, d.2, rfl⟩⟩
+      · exact ⟨β, fun d ↦ (hβ (p d)).mp ⟨d.val, d.property, rfl⟩⟩
     · rintro ⟨β, hβ⟩ hsur
       have : Nontrivial T := hT.toIsSimpleGroup.toNontrivial
       obtain ⟨t, ht⟩ := exists_ne (1 : T)
       obtain ⟨d, hd⟩ := hsur (1, t)
-      have h1' : d.1 i = 1 := congrArg Prod.fst hd
-      have h2' : d.1 j = t := congrArg Prod.snd hd
+      have h1' : d.val i = 1 := congrArg Prod.fst hd
+      have h2' : d.val j = t := congrArg Prod.snd hd
       have hβd := hβ d
       rw [h1', h2', map_one] at hβd
       exact ht hβd
@@ -843,7 +844,7 @@ theorem exists_setoid_diagonal_of_surjective_eval {T : Type*} [Group T]
       exact ⟨fun hil ↦ r.iseqv.trans (r.iseqv.symm hij) hil, fun hjl ↦ r.iseqv.trans hij hjl⟩
     simp only [rep, hcls_eq]
   let α : Fin k → MulAut T := fun i ↦ ((hrel_iff (rep i) i).mp (hrep_r i)).choose
-  have hα_spec : ∀ (i : Fin k) (d : D), d.1 i = α i (d.1 (rep i)) := fun i ↦
+  have hα_spec : ∀ (i : Fin k) (d : D), d.val i = α i (d.val (rep i)) := fun i ↦
     ((hrel_iff (rep i) i).mp (hrep_r i)).choose_spec
   refine ⟨r, α, fun _ _ ↦ Iff.rfl, fun f ↦ ⟨fun hf i j hij ↦ ?_, fun hf ↦ ?_⟩⟩
   · have h1 := hα_spec i ⟨f, hf⟩
@@ -859,9 +860,9 @@ theorem exists_setoid_diagonal_of_surjective_eval {T : Type*} [Group T]
         map_mul' := fun g₁ g₂ ↦ funext fun i ↦ by simp [map_mul] }
     let S : Subgroup (Fin m → T) := D.comap embed
     have hD_mem : ∀ d : D,
-        (fun a : Fin m ↦ (α (eQ a).out).symm (d.1 (eQ a).out)) ∈ S := fun d ↦ by
-      change embed (fun a : Fin m ↦ (α (eQ a).out).symm (d.1 (eQ a).out)) ∈ D
-      have heq : embed (fun a : Fin m ↦ (α (eQ a).out).symm (d.1 (eQ a).out)) = d.1 :=
+        (fun a : Fin m ↦ (α (eQ a).out).symm (d.val (eQ a).out)) ∈ S := fun d ↦ by
+      change embed (fun a : Fin m ↦ (α (eQ a).out).symm (d.val (eQ a).out)) ∈ D
+      have heq : embed (fun a : Fin m ↦ (α (eQ a).out).symm (d.val (eQ a).out)) = d.val :=
         funext fun i ↦ by
           have hout : r.r (eQ (eQ.symm (Quotient.mk r i))).out i := by
             rw [Equiv.apply_symm_apply]
@@ -869,24 +870,24 @@ theorem exists_setoid_diagonal_of_surjective_eval {T : Type*} [Group T]
           have h1 := hα_spec (eQ (eQ.symm (Quotient.mk r i))).out d
           have h2 := hα_spec i d
           change α i ((α (eQ (eQ.symm (Quotient.mk r i))).out).symm
-            (d.1 (eQ (eQ.symm (Quotient.mk r i))).out)) = d.1 i
+            (d.val (eQ (eQ.symm (Quotient.mk r i))).out)) = d.val i
           rw [h1, MulEquiv.symm_apply_apply, hrep_eq hout, ← h2]
-      exact heq.symm ▸ d.2
+      exact heq.symm ▸ d.property
     have hS_top : S = ⊤ := eq_top_of_surjective_pair_finPi S
       (fun a t ↦ by
         obtain ⟨d, hd⟩ := hsurj (eQ a).out (α (eQ a).out t)
-        refine ⟨⟨fun b ↦ (α (eQ b).out).symm (d.1 (eQ b).out), hD_mem d⟩, ?_⟩
+        refine ⟨⟨fun b ↦ (α (eQ b).out).symm (d.val (eQ b).out), hD_mem d⟩, ?_⟩
         simp [hd])
       (fun a b hab ⟨t₁, t₂⟩ ↦ by
         have hnr : ¬ r.r (eQ a).out (eQ b).out := fun hr ↦ hab <| eQ.injective <| by
           rw [← Quotient.out_eq (eQ a), ← Quotient.out_eq (eQ b)]
           exact Quotient.sound hr
-        have hsur : Function.Surjective (fun d : D ↦ (d.1 (eQ a).out, d.1 (eQ b).out)) :=
+        have hsur : Function.Surjective (fun d : D ↦ (d.val (eQ a).out, d.val (eQ b).out)) :=
           not_not.mp hnr
         obtain ⟨d, hd⟩ := hsur (α (eQ a).out t₁, α (eQ b).out t₂)
-        have hd1 : d.1 (eQ a).out = α (eQ a).out t₁ := congrArg Prod.fst hd
-        have hd2 : d.1 (eQ b).out = α (eQ b).out t₂ := congrArg Prod.snd hd
-        refine ⟨⟨fun c ↦ (α (eQ c).out).symm (d.1 (eQ c).out), hD_mem d⟩, ?_⟩
+        have hd1 : d.val (eQ a).out = α (eQ a).out t₁ := congrArg Prod.fst hd
+        have hd2 : d.val (eQ b).out = α (eQ b).out t₂ := congrArg Prod.snd hd
+        refine ⟨⟨fun c ↦ (α (eQ c).out).symm (d.val (eQ c).out), hD_mem d⟩, ?_⟩
         ext <;> simp [hd1, hd2])
     let g : Fin m → T := fun a ↦ (α (eQ a).out).symm (f (eQ a).out)
     have hgf : embed g = f := funext fun i ↦ by

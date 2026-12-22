@@ -157,7 +157,8 @@ def generatorLinearEquivLengthOne (G : InternalGrading R V ℤ) : V ≃ₗ[R] le
   LinearEquiv.ofLinearMap
     ((generator G).codRestrict (lengthPiece G 1) (generator_mem_lengthPiece G))
     ((linearRetract G).comp (lengthPiece G 1).subtype)
-    (LinearMap.ext fun y ↦ Subtype.ext (generator_linearRetract_of_mem_lengthPiece_one G y.2))
+    (LinearMap.ext fun y ↦
+      Subtype.ext (generator_linearRetract_of_mem_lengthPiece_one G y.property))
     (LinearMap.ext (linearRetract_generator G))
 
 /-- Coercing `generatorLinearEquivLengthOne G v` to `SignedSym G` yields `generator G v`. -/
@@ -182,10 +183,10 @@ theorem decompose_lengthPiece_one (G : InternalGrading R V ℤ) (a : SignedSym G
   | @homogeneous n a =>
     by_cases hn : n = 1
     · subst hn
-      rw [decompose_lengthPiece_of_mem G a.2, ite_eq_left rfl,
-        generator_linearRetract_of_mem_lengthPiece_one G a.2]
-    · rw [decompose_lengthPiece_of_mem G a.2, ite_eq_right (Ne.symm hn),
-        linearRetract_eq_zero_of_mem_lengthPiece G hn a.2, map_zero]
+      rw [decompose_lengthPiece_of_mem G a.property, ite_eq_left rfl,
+        generator_linearRetract_of_mem_lengthPiece_one G a.property]
+    · rw [decompose_lengthPiece_of_mem G a.property, ite_eq_right (Ne.symm hn),
+        linearRetract_eq_zero_of_mem_lengthPiece G hn a.property, map_zero]
   | add a b ha hb =>
     simp only [DirectSum.decompose_add, DirectSum.add_apply, AddMemClass.coe_add, map_add, ha, hb]
 
@@ -199,7 +200,7 @@ theorem linearRetract_decompose_lengthPiece (G : InternalGrading R V ℤ) (n : �
   · subst hn; simp
   · rw [ite_eq_right hn]
     exact linearRetract_eq_zero_of_mem_lengthPiece G hn
-      (DirectSum.decompose (lengthPiece G) a n).2
+      (DirectSum.decompose (lengthPiece G) a n).property
 
 section Functoriality
 
@@ -333,9 +334,10 @@ theorem lengthPiece_le_decomposableSubmodule (G : InternalGrading R V ℤ) {n : 
 /-- `decomposableSubmodule G` is the supremum of all word-length pieces `lengthPiece G n` with
 `2 ≤ n`. -/
 theorem decomposableSubmodule_eq_iSup_lengthPiece (G : InternalGrading R V ℤ) :
-    decomposableSubmodule G = ⨆ n : {n : ℕ // 2 ≤ n}, lengthPiece G n.1 := by
+    decomposableSubmodule G = ⨆ n : {n : ℕ // 2 ≤ n}, lengthPiece G n.val := by
   classical
-  refine le_antisymm (fun a ha ↦ ?_) (iSup_le fun n ↦ lengthPiece_le_decomposableSubmodule G n.2)
+  refine le_antisymm (fun a ha ↦ ?_)
+    (iSup_le fun n ↦ lengthPiece_le_decomposableSubmodule G n.property)
   rw [mem_decomposableSubmodule_iff] at ha
   rw [← DirectSum.sum_support_decompose (lengthPiece G) a]
   refine Submodule.sum_mem _ fun n _ ↦ ?_
@@ -343,7 +345,8 @@ theorem decomposableSubmodule_eq_iSup_lengthPiece (G : InternalGrading R V ℤ) 
   · rw [decompose_lengthPiece_zero, ha.1, map_zero]; exact zero_mem _
   · rcases eq_or_ne n 1 with rfl | hn1
     · rw [decompose_lengthPiece_one, ha.2, map_zero]; exact zero_mem _
-    · exact Submodule.mem_iSup_of_mem ⟨n, by omega⟩ (DirectSum.decompose (lengthPiece G) a n).2
+    · exact Submodule.mem_iSup_of_mem ⟨n,
+      by omega⟩ (DirectSum.decompose (lengthPiece G) a n).property
 
 /-- `decomposableSubmodule G` absorbs right multiplication by arbitrary elements of
 `SignedSym G`. -/
@@ -496,9 +499,9 @@ theorem augmentation_apply_eq_zero_of_isHomogeneous_one {G : InternalGrading R V
   | zero => simp
   | @homogeneous p v =>
     by_cases hp : p ≤ 0
-    · have hv0 : (v : V) = 0 := (Submodule.eq_bot_iff _).mp (hpos p hp) _ v.2
+    · have hv0 : (v : V) = 0 := (Submodule.eq_bot_iff _).mp (hpos p hp) _ v.property
       simp [hv0]
-    · exact augmentation_eq_zero_of_mem_signedSymPiece_pos (by omega) (hδ.map_mem v.2)
+    · exact augmentation_eq_zero_of_mem_signedSymPiece_pos (by omega) (hδ.map_mem v.property)
   | add x y hx hy => simp [map_add, hx, hy]
 
 /-- For an arbitrary `ℤ`-grading `G` and degree-`+1` homogeneous map `δ`, the odd derivation
@@ -524,7 +527,7 @@ theorem forall_augmentation_liftDerivation_eq_zero_iff {G : InternalGrading R V 
       (fun p ↦ ⟨zero_mem _, by simp⟩)
       (fun p a b ha hb ↦ ⟨add_mem ha.1 hb.1, by simp [map_add, ha.2, hb.2]⟩)
       (fun p r a ha ↦ ⟨Submodule.smul_mem _ r ha.1, by simp [map_smul, ha.2]⟩)
-      a.2).2
+      a.property).2
   | add x y hx hy => simp [map_add, hx, hy]
 
 /-- When `G` is concentrated in positive degrees, `augmentation G` upgrades canonically to a
@@ -600,7 +603,7 @@ theorem liftDerivation_mem_decomposableSubmodule {G : InternalGrading R V ℤ}
     · induction x using DirectSum.Decomposition.inductionOn G.piece with
       | zero => simp
       | @homogeneous p x =>
-        rw [liftDerivation_mul hδ (uzpow_one (-1)) (generator_mem_signedSymPiece G x.2),
+        rw [liftDerivation_mul hδ (uzpow_one (-1)) (generator_mem_signedSymPiece G x.property),
           liftDerivation_generator]
         refine add_mem (mul_mem_decomposableSubmodule_right G
           ((isMinimalDifferential_iff_decomposableSubmodule G δ).1 hmin x) c) ?_
@@ -610,7 +613,7 @@ theorem liftDerivation_mem_decomposableSubmodule {G : InternalGrading R V ℤ}
       | add x y hx hy => rw [map_add, add_mul, map_add]; exact add_mem hx hy
   induction a using DirectSum.Decomposition.inductionOn (lengthPiece G) with
   | zero => simp
-  | homogeneous a => exact hhom_len _ a a.2
+  | homogeneous a => exact hhom_len _ a a.property
   | add x y hx hy => rw [map_add]; exact add_mem hx hy
 
 /-- Under a minimal differential, every coboundary has vanishing augmentation. -/
@@ -716,7 +719,7 @@ theorem liftDerivation_inl_eq_zero {G_ev : InternalGrading R V_ev ℤ}
       (fun p ↦ ⟨zero_mem _, by simp⟩)
       (fun p a b ha hb ↦ ⟨add_mem ha.1 hb.1, by simp [map_add, ha.2, hb.2]⟩)
       (fun p r a ha ↦ ⟨Submodule.smul_mem _ r ha.1, by simp [map_smul, ha.2]⟩)
-      u.2).2
+      u.property).2
   | add a b ha hb => simp [map_add, ha, hb]
 
 /-- **Automatic `d² = 0` for Two-Stage Differentials**: every degree-`+1` homogeneous two-stage
@@ -866,7 +869,7 @@ private theorem liftDerivation_comm_gradedAlgHom {G : InternalGrading R V₁ ℤ
       (fun p ↦ ⟨zero_mem _, by simp⟩)
       (fun p a b ha hb ↦ ⟨add_mem ha.1 hb.1, by simp [map_add, ha.2, hb.2]⟩)
       (fun p r a ha ↦ ⟨Submodule.smul_mem _ r ha.1, by simp [map_smul, ha.2]⟩)
-      a.2).2
+      a.property).2
   | add x y hx hy => simp [map_add, hx, hy]
 
 /-- The lifted product differential commutes with the left inclusion `inl G₁ G₂`. -/
@@ -1093,7 +1096,8 @@ theorem exists_minimal_and_nonminimal_differential (R : Type*) [CommRing R] [Non
   let Godd1 : InternalGrading R (Fin 2 →₀ R) ℤ := InternalGrading.finsupp R (fun _ ↦ (1 : ℤ))
   let x0 : SignedSym Gev2 := generator Gev2 (Finsupp.single 0 1)
   let δmin : (Fin 2 →₀ R) →ₗ[R] SignedSym Gev2 :=
-    (LinearMap.toSpanSingleton R (SignedSym Gev2) (x0 ^ 2)).comp (Finsupp.lapply 0)
+    (LinearMap.toSpanSingleton R (SignedSym Gev2) (x0 ^ 2)).comp
+      (FunLike.evalLinearMap R (Fin 2 →₀ R) 0)
   have hδmin : LinearMap.IsHomogeneous δmin Godd3.piece (signedSymPiece Gev2) 1 := by
     refine LinearMap.isHomogeneous_def.2 fun p c hc ↦ ?_
     change c 0 • x0 ^ 2 ∈ signedSymPiece Gev2 (p + 1)
@@ -1107,7 +1111,8 @@ theorem exists_minimal_and_nonminimal_differential (R : Type*) [CommRing R] [Non
         (rfl : (2 : ℤ) + 2 = 3 + 1) ▸ pow_two x0 ▸ SetLike.mul_mem_graded hx0 hx0
       exact Submodule.smul_mem _ _ hsq
   let δnon : (Fin 2 →₀ R) →ₗ[R] SignedSym Gev2 :=
-    (LinearMap.toSpanSingleton R (SignedSym Gev2) x0).comp (Finsupp.lapply 0)
+    (LinearMap.toSpanSingleton R (SignedSym Gev2) x0).comp
+      (FunLike.evalLinearMap R (Fin 2 →₀ R) 0)
   have hδnon : LinearMap.IsHomogeneous δnon Godd1.piece (signedSymPiece Gev2) 1 := by
     refine LinearMap.isHomogeneous_def.2 fun p c hc ↦ ?_
     change c 0 • x0 ∈ signedSymPiece Gev2 (p + 1)
@@ -1129,7 +1134,7 @@ theorem exists_minimal_and_nonminimal_differential (R : Type*) [CommRing R] [Non
       simp
     rw [hδ1] at happ
     have hsq0 : x0 ^ 2 = 0 := inl_injective Gev2 Godd3 (happ.trans (map_zero (inl Gev2 Godd3)).symm)
-    let f : (Fin 2 →₀ R) →ₗ[R] R := Finsupp.lapply 0
+    let f : (Fin 2 →₀ R) →ₗ[R] R := FunLike.evalLinearMap R (Fin 2 →₀ R) 0
     have hf : ∀ (p q : ℤ) (x y : Fin 2 →₀ R), x ∈ Gev2.piece p → y ∈ Gev2.piece q →
         f x * f y = ((-1 : ℤˣ) ^ (p * q)) • (f y * f x) := by
       intro p q x y hx _
@@ -1141,7 +1146,7 @@ theorem exists_minimal_and_nonminimal_differential (R : Type*) [CommRing R] [Non
         subst hp
         rw [uzpow_mul, show (-1 : ℤˣ) ^ (2 : ℤ) = 1 by decide, one_uzpow, one_smul, mul_comm]
     have heval := congrArg (lift Gev2 f hf) hsq0
-    simp only [x0, map_pow, lift_generator, map_zero, f, Finsupp.lapply_apply,
+    simp only [x0, map_pow, lift_generator, map_zero, f, FunLike.evalLinearMap_apply,
       Finsupp.single_eq_same, one_pow] at heval
     exact one_ne_zero heval
   · rw [isMinimalDifferential_twoStageDifferential_iff]
@@ -1177,7 +1182,8 @@ theorem exists_not_isTwoStageDifferential (R : Type*) [CommRing R] [Nontrivial R
   let y0 : SignedSym (Gev2.prod Godd3) := generator (Gev2.prod Godd3) (0, Finsupp.single 0 1)
   let δ : (Fin 2 →₀ R) × (Fin 2 →₀ R) →ₗ[R] SignedSym (Gev2.prod Godd3) :=
     (LinearMap.toSpanSingleton R (SignedSym (Gev2.prod Godd3)) y0).comp
-      ((Finsupp.lapply (0 : Fin 2)).comp (LinearMap.fst R (Fin 2 →₀ R) (Fin 2 →₀ R)))
+      ((FunLike.evalLinearMap R (Fin 2 →₀ R) 0).comp
+        (LinearMap.fst R (Fin 2 →₀ R) (Fin 2 →₀ R)))
   have hδ : LinearMap.IsHomogeneous δ (Gev2.prod Godd3).piece
       (signedSymPiece (Gev2.prod Godd3)) 1 := by
     refine LinearMap.isHomogeneous_def.2 fun p z hz ↦ ?_

@@ -99,7 +99,7 @@ theorem attachLeaf_adj (u₀ w : V) (G' : SimpleGraph {x : V // x ≠ u₀}) (x 
   rw [attachLeaf_def, sup_adj, map_adj, edge_adj, Sym2.eq_iff]
   refine or_congr ⟨?_, ?_⟩ Iff.rfl
   · rintro ⟨a, b, hab, rfl, rfl⟩
-    exact ⟨a.2, b.2, hab⟩
+    exact ⟨a.property, b.property, hab⟩
   · rintro ⟨hx, hy, hab⟩
     exact ⟨⟨x, hx⟩, ⟨y, hy⟩, hab, rfl, rfl⟩
 
@@ -132,10 +132,10 @@ theorem attachLeaf_adj_coe (u₀ w : V) (G' : SimpleGraph {x : V // x ≠ u₀})
   · rintro (⟨_, _, hab⟩ | ⟨hs, _⟩)
     · exact hab
     · rcases Sym2.eq_iff.mp hs with ⟨hx, _⟩ | ⟨_, hy⟩
-      · exact (x.2 hx).elim
-      · exact (y.2 hy).elim
+      · exact (x.property hx).elim
+      · exact (y.property hy).elim
   · intro hab
-    exact Or.inl ⟨x.2, y.2, hab⟩
+    exact Or.inl ⟨x.property, y.property, hab⟩
 
 /-- Inducing `SimpleGraph.attachLeaf u₀ w G'` on `{u₀}ᶜ` recovers `G'`. -/
 @[simp, grind =]
@@ -205,7 +205,7 @@ theorem neighborSet_attachLeaf_of_ne {u₀ w : V} (G' : SimpleGraph {x : V // x 
   by_cases hy : y = u₀
   · subst hy
     rw [attachLeaf_adj_right]
-    exact ⟨fun h ↦ (hxw h.1).elim, fun ⟨z, _, hzy⟩ ↦ (z.2 hzy).elim⟩
+    exact ⟨fun h ↦ (hxw h.1).elim, fun ⟨z, _, hzy⟩ ↦ (z.property hzy).elim⟩
   · have hcoe := attachLeaf_adj_coe u₀ w G' ⟨x, hx₀⟩ ⟨y, hy⟩
     dsimp only at hcoe
     rw [hcoe]
@@ -229,7 +229,7 @@ theorem ncard_neighborSet_attachLeaf_target [Finite V] {u₀ w : V} (hw : w ≠ 
   rw [neighborSet_attachLeaf_target hw, Set.union_singleton,
     Set.ncard_insert_of_notMem, Set.ncard_image_of_injective _ Subtype.coe_injective]
   rintro ⟨z, _, hzu⟩
-  exact z.2 hzu
+  exact z.property hzu
 
 /-- Attaching leaf `u₀` to `w` leaves the neighborhood cardinality of every `x ∉ {u₀, w}`
 unchanged. -/
@@ -257,7 +257,7 @@ theorem ncard_neighborSet_induce_compl_singleton_of_ne {u₀ w : V} {G : SimpleG
     ((G.induce {u₀}ᶜ).neighborSet x).ncard = (G.neighborSet x).ncard := by
   let G' : SimpleGraph {z : V // z ≠ u₀} := G.induce {u₀}ᶜ
   have hG : attachLeaf u₀ w G' = G := attachLeaf_induce_compl_singleton hu
-  have hnc := ncard_neighborSet_attachLeaf_of_ne G' x.2 hxw
+  have hnc := ncard_neighborSet_attachLeaf_of_ne G' x.property hxw
   rw [hG] at hnc
   exact hnc.symm
 
@@ -269,7 +269,7 @@ private lemma isAcyclic_map_subtype_compl_singleton (u₀ : V)
     intro y hy
     rw [map_adj] at hy
     obtain ⟨a, _, _, hau, _⟩ := hy
-    exact a.2 hau
+    exact a.property hau
   have hsupp : ∀ {x y : V} (p : (G'.map f).Walk x y),
       x ≠ u₀ → ∀ z ∈ p.support, z ∈ ({u₀}ᶜ : Set V) := by
     intro x y p hx
@@ -285,7 +285,7 @@ private lemma isAcyclic_map_subtype_compl_singleton (u₀ : V)
       simp only [Walk.support_cons, List.mem_cons] at hz
       rcases hz with rfl | hz
       · exact hx
-      · exact ih b'.2 z hz
+      · exact ih b'.property z hz
   intro v c hc
   have hv : v ≠ u₀ := by
     intro hvu
@@ -298,7 +298,7 @@ private lemma isAcyclic_map_subtype_compl_singleton (u₀ : V)
     exact hc
   have hind_eq : (G'.map f).induce {u₀}ᶜ = G' := by
     ext x y
-    change (G'.map f).Adj x.1 y.1 ↔ G'.Adj x y
+    change (G'.map f).Adj x.val y.val ↔ G'.Adj x y
     rw [map_adj]
     exact ⟨fun ⟨a, b, hab, hax, hby⟩ ↦ (Subtype.ext hax) ▸ (Subtype.ext hby) ▸ hab,
       fun hab ↦ ⟨x, y, hab, rfl, rfl⟩⟩
@@ -330,7 +330,7 @@ theorem IsTree.attachLeaf {u₀ w : V} (hw : w ≠ u₀)
   | cons hab _ =>
     rw [map_adj] at hab
     obtain ⟨a, _, _, hau, _⟩ := hab
-    exact a.2 hau
+    exact a.property hau
 
 /-- Deleting a vertex `u` whose open neighborhood in a tree `T` is a singleton `{w}` yields a tree
 on `{u}ᶜ`. -/
@@ -359,29 +359,31 @@ and all trees `T'` on `{x : V // x ≠ u₀}`, given by `T ↦ T.induce {u₀}�
 def attachLeafTreeEquiv {u₀ w : V} (hw : w ≠ u₀) :
     {T : SimpleGraph V // T.IsTree ∧ T.neighborSet u₀ = {w}} ≃
       {T' : SimpleGraph {x : V // x ≠ u₀} // T'.IsTree} where
-  toFun T := ⟨T.1.induce {u₀}ᶜ,
-    T.2.1.induce_compl_singleton_of_neighborSet_eq_singleton T.2.2⟩
-  invFun T' := ⟨attachLeaf u₀ w T'.1, T'.2.attachLeaf hw, neighborSet_attachLeaf_self hw T'.1⟩
-  left_inv T := Subtype.ext (attachLeaf_induce_compl_singleton T.2.2)
-  right_inv T' := Subtype.ext (induce_compl_singleton_attachLeaf u₀ w T'.1)
+  toFun T := ⟨T.val.induce {u₀}ᶜ,
+    T.property.1.induce_compl_singleton_of_neighborSet_eq_singleton T.property.2⟩
+  invFun T' := ⟨attachLeaf u₀ w T'.val, T'.property.attachLeaf hw,
+    neighborSet_attachLeaf_self hw T'.val⟩
+  left_inv T := Subtype.ext (attachLeaf_induce_compl_singleton T.property.2)
+  right_inv T' := Subtype.ext (induce_compl_singleton_attachLeaf u₀ w T'.val)
 
 /-- Definitional characterization of `SimpleGraph.attachLeafTreeEquiv`. -/
 theorem attachLeafTreeEquiv_def {u₀ w : V} (hw : w ≠ u₀)
     (T : {T : SimpleGraph V // T.IsTree ∧ T.neighborSet u₀ = {w}}) :
     attachLeafTreeEquiv hw T =
-      ⟨T.1.induce {u₀}ᶜ, T.2.1.induce_compl_singleton_of_neighborSet_eq_singleton T.2.2⟩ :=
+      ⟨T.val.induce {u₀}ᶜ,
+        T.property.1.induce_compl_singleton_of_neighborSet_eq_singleton T.property.2⟩ :=
   rfl
 
 @[simp, grind =]
 theorem attachLeafTreeEquiv_apply_coe {u₀ w : V} (hw : w ≠ u₀)
     (T : {T : SimpleGraph V // T.IsTree ∧ T.neighborSet u₀ = {w}}) :
-    (attachLeafTreeEquiv hw T : SimpleGraph {x : V // x ≠ u₀}) = T.1.induce {u₀}ᶜ :=
+    (attachLeafTreeEquiv hw T : SimpleGraph {x : V // x ≠ u₀}) = T.val.induce {u₀}ᶜ :=
   rfl
 
 @[simp, grind =]
 theorem attachLeafTreeEquiv_symm_apply_coe {u₀ w : V} (hw : w ≠ u₀)
     (T' : {T' : SimpleGraph {x : V // x ≠ u₀} // T'.IsTree}) :
-    ((attachLeafTreeEquiv hw).symm T' : SimpleGraph V) = attachLeaf u₀ w T'.1 :=
+    ((attachLeafTreeEquiv hw).symm T' : SimpleGraph V) = attachLeaf u₀ w T'.val :=
   rfl
 
 /-- Every vertex of a tree on a finite nontrivial vertex type has positive neighborhood
@@ -492,42 +494,43 @@ private lemma natCard_isTree_ncard_neighborSet_eq_succ_base {V : Type*} [Fintype
 private def attachLeafDegreeFiberEquiv {V : Type*} [Finite V]
     {u₀ : V} (f : V → ℕ) (hu₀ : f u₀ = 0) (w : {w : V // w ≠ u₀ ∧ 0 < f w})
     [DecidableEq {x : V // x ≠ u₀}] :
-    {T : SimpleGraph V // T.IsTree ∧ T.neighborSet u₀ = {w.1} ∧
+    {T : SimpleGraph V // T.IsTree ∧ T.neighborSet u₀ = {w.val} ∧
       ∀ v, (T.neighborSet v).ncard = f v + 1} ≃
       {T' : SimpleGraph {x : V // x ≠ u₀} // T'.IsTree ∧
         ∀ x, (T'.neighborSet x).ncard =
-          Function.update (fun x : {x : V // x ≠ u₀} ↦ f x.1) ⟨w.1, w.2.1⟩ (f w.1 - 1) x + 1} := by
-  let w' : {x : V // x ≠ u₀} := ⟨w.1, w.2.1⟩
-  let fw := Function.update (fun x : {x : V // x ≠ u₀} ↦ f x.1) w' (f w.1 - 1)
-  have hfw_self : fw w' + 1 = f w.1 := by
+          Function.update (fun x : {x : V // x ≠
+            u₀} ↦ f x.val) ⟨w.val, w.property.1⟩ (f w.val - 1) x + 1} := by
+  let w' : {x : V // x ≠ u₀} := ⟨w.val, w.property.1⟩
+  let fw := Function.update (fun x : {x : V // x ≠ u₀} ↦ f x.val) w' (f w.val - 1)
+  have hfw_self : fw w' + 1 = f w.val := by
     dsimp only [fw]
     rw [Function.update_self]
-    exact Nat.sub_add_cancel w.2.2
+    exact Nat.sub_add_cancel w.property.2
   have hdeg_iff : ∀ T' : SimpleGraph {x : V // x ≠ u₀},
-      (∀ v : V, ((attachLeaf u₀ w.1 T').neighborSet v).ncard = f v + 1) ↔
+      (∀ v : V, ((attachLeaf u₀ w.val T').neighborSet v).ncard = f v + 1) ↔
         ∀ x : {x : V // x ≠ u₀}, (T'.neighborSet x).ncard = fw x + 1 := by
     intro T'
     constructor
     · intro h x
       by_cases hxw : x = w'
       · subst hxw
-        have hw1 := h w.1
-        rw [ncard_neighborSet_attachLeaf_target w.2.1 T'] at hw1
+        have hw1 := h w.val
+        rw [ncard_neighborSet_attachLeaf_target w.property.1 T'] at hw1
         dsimp only [w'] at hfw_self ⊢
         omega
-      · have hx1 := h x.1
-        have hne_val : (x : V) ≠ w.1 := fun heq ↦ hxw (Subtype.ext heq)
-        rw [ncard_neighborSet_attachLeaf_of_ne T' x.2 hne_val] at hx1
-        have hupd : fw x = f x.1 := Function.update_of_ne hxw _ _
+      · have hx1 := h x.val
+        have hne_val : (x : V) ≠ w.val := fun heq ↦ hxw (Subtype.ext heq)
+        rw [ncard_neighborSet_attachLeaf_of_ne T' x.property hne_val] at hx1
+        have hupd : fw x = f x.val := Function.update_of_ne hxw _ _
         rw [hupd]
         exact hx1
     · intro h v
       by_cases hvu : v = u₀
       · subst hvu
-        rw [ncard_neighborSet_attachLeaf_self w.2.1 T', hu₀]
-      · by_cases hvw : v = w.1
+        rw [ncard_neighborSet_attachLeaf_self w.property.1 T', hu₀]
+      · by_cases hvw : v = w.val
         · subst hvw
-          rw [ncard_neighborSet_attachLeaf_target w.2.1 T', h w', hfw_self]
+          rw [ncard_neighborSet_attachLeaf_target w.property.1 T', h w', hfw_self]
         · rw [ncard_neighborSet_attachLeaf_of_ne T' hvu hvw, h ⟨v, hvu⟩]
           have hne_sub : (⟨v, hvu⟩ : {x : V // x ≠ u₀}) ≠ w' :=
             fun heq ↦ hvw (congrArg Subtype.val heq)
@@ -542,40 +545,41 @@ private def attachLeafDegreeFiberEquiv {V : Type*} [Finite V]
             rw [hG]
             exact hf v)⟩
       invFun := fun ⟨T', hT', hf'⟩ ↦
-        ⟨attachLeaf u₀ w.1 T', hT'.attachLeaf w.2.1,
-          neighborSet_attachLeaf_self w.2.1 T', (hdeg_iff T').mpr hf'⟩
+        ⟨attachLeaf u₀ w.val T', hT'.attachLeaf w.property.1,
+          neighborSet_attachLeaf_self w.property.1 T', (hdeg_iff T').mpr hf'⟩
       left_inv := fun ⟨T, _, hN, _⟩ ↦ Subtype.ext (attachLeaf_induce_compl_singleton hN)
-      right_inv := fun ⟨T', _, _⟩ ↦ Subtype.ext (induce_compl_singleton_attachLeaf u₀ w.1 T') }
+      right_inv := fun ⟨T', _, _⟩ ↦ Subtype.ext (induce_compl_singleton_attachLeaf u₀ w.val T') }
 
 private lemma sum_update_compl_singleton_pred {V : Type*} [Fintype V] [DecidableEq V]
     {u₀ : V} {f : V → ℕ} (hu₀ : f u₀ = 0) {m : ℕ} (hsum : ∑ v, f v = m + 1 - 2)
     (w : {w : V // w ≠ u₀ ∧ 0 < f w}) :
     ∑ x : {x : V // x ≠ u₀},
-      Function.update (fun x : {x : V // x ≠ u₀} ↦ f x.1) ⟨w.1, w.2.1⟩ (f w.1 - 1) x =
+      Function.update (fun x : {x : V // x ≠ u₀} ↦ f x.val) ⟨w.val, w.property.1⟩ (f w.val - 1) x =
         m - 2 := by
-  let fw := Function.update (fun x : {x : V // x ≠ u₀} ↦ f x.1) ⟨w.1, w.2.1⟩ (f w.1 - 1)
-  have hsum_compl : ∑ x : {x : V // x ≠ u₀}, f x.1 = m - 1 := by
+  let fw := Function.update (fun x : {x : V // x ≠
+    u₀} ↦ f x.val) ⟨w.val, w.property.1⟩ (f w.val - 1)
+  have hsum_compl : ∑ x : {x : V // x ≠ u₀}, f x.val = m - 1 := by
     have htot : f u₀ + ∑ x ∈ Finset.univ.erase u₀, f x = ∑ v : V, f v :=
       Finset.add_sum_erase Finset.univ f (Finset.mem_univ u₀)
-    have hbij : ∑ x : {x : V // x ≠ u₀}, f x.1 = ∑ x ∈ Finset.univ.erase u₀, f x :=
-      Finset.sum_bij (fun x _ ↦ x.1)
-        (fun x _ ↦ Finset.mem_erase.mpr ⟨x.2, Finset.mem_univ _⟩)
+    have hbij : ∑ x : {x : V // x ≠ u₀}, f x.val = ∑ x ∈ Finset.univ.erase u₀, f x :=
+      Finset.sum_bij (fun x _ ↦ x.val)
+        (fun x _ ↦ Finset.mem_erase.mpr ⟨x.property, Finset.mem_univ _⟩)
         (fun _ _ _ _ h ↦ Subtype.ext h)
         (fun y hy ↦ ⟨⟨y, (Finset.mem_erase.mp hy).1⟩, Finset.mem_univ _, rfl⟩)
         (fun _ _ ↦ rfl)
     rw [← hbij, hu₀, zero_add, hsum] at htot
     omega
-  let w' : {x : V // x ≠ u₀} := ⟨w.1, w.2.1⟩
+  let w' : {x : V // x ≠ u₀} := ⟨w.val, w.property.1⟩
   have hupd : fw w' + ∑ x ∈ Finset.univ.erase w', fw x = ∑ x, fw x :=
     Finset.add_sum_erase Finset.univ fw (Finset.mem_univ w')
-  have horig : f w.1 + ∑ x ∈ Finset.univ.erase w', f x.1 = ∑ x : {x : V // x ≠ u₀}, f x.1 :=
-    Finset.add_sum_erase Finset.univ (fun x : {x : V // x ≠ u₀} ↦ f x.1) (Finset.mem_univ w')
-  have herase_eq : ∑ x ∈ Finset.univ.erase w', fw x = ∑ x ∈ Finset.univ.erase w', f x.1 :=
+  have horig : f w.val + ∑ x ∈ Finset.univ.erase w', f x.val = ∑ x : {x : V // x ≠ u₀}, f x.val :=
+    Finset.add_sum_erase Finset.univ (fun x : {x : V // x ≠ u₀} ↦ f x.val) (Finset.mem_univ w')
+  have herase_eq : ∑ x ∈ Finset.univ.erase w', fw x = ∑ x ∈ Finset.univ.erase w', f x.val :=
     Finset.sum_congr rfl fun x hx ↦ Function.update_of_ne (Finset.mem_erase.mp hx).1 _ _
-  have hfw_self : fw w' + 1 = f w.1 := by
+  have hfw_self : fw w' + 1 = f w.val := by
     dsimp only [fw]
     rw [Function.update_self]
-    exact Nat.sub_add_cancel w.2.2
+    exact Nat.sub_add_cancel w.property.2
   change ∑ x, fw x = m - 2
   omega
 
@@ -585,45 +589,46 @@ private lemma prod_factorial_mul_sum_multinomial_update {V : Type*} [Fintype V] 
     (∏ v : V, (f v)!) *
       ∑ w : {w : V // w ≠ u₀ ∧ 0 < f w},
         Nat.multinomial Finset.univ
-          (Function.update (fun x : {x : V // x ≠ u₀} ↦ f x.1) ⟨w.1, w.2.1⟩ (f w.1 - 1)) =
+          (Function.update (fun x : {x : V // x ≠
+            u₀} ↦ f x.val) ⟨w.val, w.property.1⟩ (f w.val - 1)) =
       (∏ v : V, (f v)!) * Nat.multinomial Finset.univ f := by
   let fw (w : {w : V // w ≠ u₀ ∧ 0 < f w}) :=
-    Function.update (fun x : {x : V // x ≠ u₀} ↦ f x.1) ⟨w.1, w.2.1⟩ (f w.1 - 1)
+    Function.update (fun x : {x : V // x ≠ u₀} ↦ f x.val) ⟨w.val, w.property.1⟩ (f w.val - 1)
   rw [Finset.mul_sum, Nat.multinomial_spec Finset.univ f, hsum]
-  have hprod_compl : ∏ v : V, (f v)! = ∏ x : {x : V // x ≠ u₀}, (f x.1)! := by
+  have hprod_compl : ∏ v : V, (f v)! = ∏ x : {x : V // x ≠ u₀}, (f x.val)! := by
     have h1 : (f u₀)! * ∏ v ∈ Finset.univ.erase u₀, (f v)! = ∏ v : V, (f v)! :=
       Finset.mul_prod_erase Finset.univ (fun v ↦ (f v)!) (Finset.mem_univ u₀)
     rw [hu₀, Nat.factorial_zero, one_mul] at h1
     rw [← h1]
-    exact Finset.prod_bij (fun (x : {x : V // x ≠ u₀}) _ ↦ x.1)
-      (fun x _ ↦ Finset.mem_erase.mpr ⟨x.2, Finset.mem_univ _⟩)
+    exact Finset.prod_bij (fun (x : {x : V // x ≠ u₀}) _ ↦ x.val)
+      (fun x _ ↦ Finset.mem_erase.mpr ⟨x.property, Finset.mem_univ _⟩)
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun y hy ↦ ⟨⟨y, (Finset.mem_erase.mp hy).1⟩, Finset.mem_univ _, rfl⟩)
       (fun _ _ ↦ rfl) |>.symm
   have hterm : ∀ w : {w : V // w ≠ u₀ ∧ 0 < f w},
-      (∏ v : V, (f v)!) * Nat.multinomial Finset.univ (fw w) = f w.1 * (m - 2)! := by
+      (∏ v : V, (f v)!) * Nat.multinomial Finset.univ (fw w) = f w.val * (m - 2)! := by
     intro w
-    let w' : {x : V // x ≠ u₀} := ⟨w.1, w.2.1⟩
-    have hfac_split : ∏ x : {x : V // x ≠ u₀}, (f x.1)! =
-        f w.1 * ∏ x : {x : V // x ≠ u₀}, (fw w x)! := by
-      have hp1 : (f w'.1)! * ∏ x ∈ Finset.univ.erase w', (f x.1)! =
-          ∏ x : {x : V // x ≠ u₀}, (f x.1)! :=
-        Finset.mul_prod_erase Finset.univ (fun x : {x : V // x ≠ u₀} ↦ (f x.1)!)
+    let w' : {x : V // x ≠ u₀} := ⟨w.val, w.property.1⟩
+    have hfac_split : ∏ x : {x : V // x ≠ u₀}, (f x.val)! =
+        f w.val * ∏ x : {x : V // x ≠ u₀}, (fw w x)! := by
+      have hp1 : (f w'.val)! * ∏ x ∈ Finset.univ.erase w', (f x.val)! =
+          ∏ x : {x : V // x ≠ u₀}, (f x.val)! :=
+        Finset.mul_prod_erase Finset.univ (fun x : {x : V // x ≠ u₀} ↦ (f x.val)!)
           (Finset.mem_univ w')
       have hp2 : (fw w w')! * ∏ x ∈ Finset.univ.erase w', (fw w x)! =
           ∏ x : {x : V // x ≠ u₀}, (fw w x)! :=
         Finset.mul_prod_erase Finset.univ (fun x : {x : V // x ≠ u₀} ↦ (fw w x)!)
           (Finset.mem_univ w')
       have herase : ∏ x ∈ Finset.univ.erase w', (fw w x)! =
-          ∏ x ∈ Finset.univ.erase w', (f x.1)! :=
+          ∏ x ∈ Finset.univ.erase w', (f x.val)! :=
         Finset.prod_congr rfl fun x hx ↦
           congrArg Nat.factorial (Function.update_of_ne (Finset.mem_erase.mp hx).1 _ _)
-      have hfw_fac : (f w.1)! = f w.1 * (fw w w')! := by
-        have hupd : fw w w' = f w.1 - 1 := Function.update_self w' _ _
-        have hw_eq : f w.1 = (f w.1 - 1) + 1 := (Nat.sub_add_cancel w.2.2).symm
+      have hfw_fac : (f w.val)! = f w.val * (fw w w')! := by
+        have hupd : fw w w' = f w.val - 1 := Function.update_self w' _ _
+        have hw_eq : f w.val = (f w.val - 1) + 1 := (Nat.sub_add_cancel w.property.2).symm
         rw [hupd]
         conv_lhs => rw [hw_eq, Nat.factorial_succ, ← hw_eq]
-      rw [← hp1, ← hp2, herase, show f w'.1 = f w.1 from rfl, hfw_fac, mul_assoc]
+      rw [← hp1, ← hp2, herase, show f w'.val = f w.val from rfl, hfw_fac, mul_assoc]
     rw [hprod_compl, hfac_split, mul_assoc,
       Nat.multinomial_spec Finset.univ (fw w), sum_update_compl_singleton_pred hu₀ hsum w]
   change ∑ w : {w : V // w ≠ u₀ ∧ 0 < f w},
@@ -664,10 +669,10 @@ private lemma natCard_isTree_ncard_neighborSet_eq_succ_of_sum :
     let Cand := {w : V // w ≠ u₀ ∧ 0 < f w}
     let Target := {T : SimpleGraph V // T.IsTree ∧ ∀ v, (T.neighborSet v).ncard = f v + 1}
     let Fiber (w : Cand) :=
-      {T : SimpleGraph V // T.IsTree ∧ T.neighborSet u₀ = {w.1} ∧
+      {T : SimpleGraph V // T.IsTree ∧ T.neighborSet u₀ = {w.val} ∧
         ∀ v, (T.neighborSet v).ncard = f v + 1}
     have hsplit : (Σ w : Cand, Fiber w) ≃ Target := by
-      refine Equiv.ofBijective (fun p ↦ ⟨p.2.1, p.2.2.1, p.2.2.2.2⟩) ⟨?_, ?_⟩
+      refine Equiv.ofBijective (fun p ↦ ⟨p.2.val, p.2.property.1, p.2.property.2.2⟩) ⟨?_, ?_⟩
       · rintro ⟨w₁, T₁, _, hN₁, _⟩ ⟨w₂, T₂, _, hN₂, _⟩ heq
         have hTeq : T₁ = T₂ := congrArg Subtype.val heq
         subst hTeq
@@ -696,7 +701,8 @@ private lemma natCard_isTree_ncard_neighborSet_eq_succ_of_sum :
       omega
     have htot_card : Nat.card Target =
         ∑ w : Cand, Nat.multinomial Finset.univ
-          (Function.update (fun x : {x : V // x ≠ u₀} ↦ f x.1) ⟨w.1, w.2.1⟩ (f w.1 - 1)) := by
+          (Function.update (fun x : {x : V // x ≠
+            u₀} ↦ f x.val) ⟨w.val, w.property.1⟩ (f w.val - 1)) := by
       rw [← Nat.card_congr hsplit, Nat.card_sigma]
       refine Finset.sum_congr rfl fun w _ ↦ ?_
       rw [Nat.card_congr (attachLeafDegreeFiberEquiv f hu₀ w),
@@ -824,11 +830,11 @@ theorem natCard_isTree (V : Type*) [Finite V] [Nonempty V] :
           fun v _ ↦ Finset.mem_univ v⟩⟩
     have hfib : ∀ f : Anti,
         {T : {T : SimpleGraph V // T.IsTree} // degMap T = f} ≃
-          {T : SimpleGraph V // T.IsTree ∧ ∀ v, (T.neighborSet v).ncard = f.1 v + 1} := by
+          {T : SimpleGraph V // T.IsTree ∧ ∀ v, (T.neighborSet v).ncard = f.val v + 1} := by
       intro f
       exact
         { toFun := fun ⟨⟨T, hT⟩, hmap⟩ ↦ ⟨T, hT, fun v ↦ by
-            have hv : (T.neighborSet v).ncard - 1 = f.1 v :=
+            have hv : (T.neighborSet v).ncard - 1 = f.val v :=
               congrFun (congrArg Subtype.val hmap) v
             have hpos_v := hT.pos_ncard_neighborSet v
             omega⟩
@@ -841,10 +847,10 @@ theorem natCard_isTree (V : Type*) [Finite V] [Nonempty V] :
     rw [← Nat.card_congr (Equiv.sigmaFiberEquiv degMap), Nat.card_sigma]
     have hfib_card : ∀ f : Anti,
         Nat.card {T : {T : SimpleGraph V // T.IsTree} // degMap T = f} =
-          Nat.multinomial Finset.univ f.1 := by
+          Nat.multinomial Finset.univ f.val := by
       intro f
-      rw [Nat.card_congr (hfib f), natCard_isTree_ncard_neighborSet_eq_succ hV2 f.1,
-        ite_eq_left_iff.mpr (fun h ↦ (h (Finset.mem_piAntidiag.mp f.2).1).elim)]
+      rw [Nat.card_congr (hfib f), natCard_isTree_ncard_neighborSet_eq_succ hV2 f.val,
+        ite_eq_left_iff.mpr (fun h ↦ (h (Finset.mem_piAntidiag.mp f.property).1).elim)]
     simp_rw [hfib_card]
     rw [Finset.sum_coe_sort (Finset.piAntidiag (Finset.univ : Finset V) (Fintype.card V - 2))
       (fun f ↦ Nat.multinomial Finset.univ f)]

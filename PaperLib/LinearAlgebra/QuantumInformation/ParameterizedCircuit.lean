@@ -64,6 +64,11 @@ exact parameter derivatives, and light-cone gradient bounds:
   `QuantumInformation.abs_deriv_circuitObsExpectation_le`,
   `QuantumInformation.deriv_circuitObsExpectation_eq_zero_of_notMem`,
   `QuantumInformation.deriv_circuitObsExpectation_eq_of_notMem_futureLightCone`.
+
+## References
+
+* Yuqi Huang, Vincent Y. F Tan, Sharu Theresa Jose, *Quantum-Enhanced Neural Contextual Bandit
+  Algorithms*, arXiv:2601.02870 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

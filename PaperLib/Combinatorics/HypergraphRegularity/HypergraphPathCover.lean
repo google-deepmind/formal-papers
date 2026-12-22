@@ -27,9 +27,9 @@ namespace TauCeti.UniformHypergraph
 private lemma finBij {α : Type*} [DecidableEq α] {m : ℕ} {S : Finset α} (h : #S = m) :
     ∃ f : Fin m → α, Function.Injective f ∧ univ.image f = S := by
   let e : Fin m ≃ S := (Fintype.equivFinOfCardEq (by simpa using h)).symm
-  exact ⟨fun i ↦ (e i).1, Subtype.val_injective.comp e.injective, by
+  exact ⟨fun i ↦ (e i).val, Subtype.val_injective.comp e.injective, by
     ext u; simp only [mem_image, mem_univ, true_and]
-    exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).2, fun h ↦ ⟨e.symm ⟨u, h⟩, by simp⟩⟩⟩
+    exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).property, fun h ↦ ⟨e.symm ⟨u, h⟩, by simp⟩⟩⟩
 
 private noncomputable def redG {k : ℕ} {V : Type*} [Fintype V] [DecidableEq V]
     (H : UniformHypergraph k V) (P : Finpartition (univ : Finset V)) (ε d : ℝ) :
@@ -85,11 +85,12 @@ private lemma badCodeg_le.{u} {k : ℕ} (hk : 3 ≤ k)
       (univ \ S).biUnion fun W ↦ (W : Finset V).filter fun v ↦ insert v (univ.image x) ∈ H.edges
     have hP0 : (0 : ℝ) < #Pσ := by
       rw [Fintype.card_piFinset, Nat.cast_prod]
-      exact prod_pos fun j _ ↦ Nat.cast_pos.mpr (card_pos.mpr (P.nonempty_of_mem_parts (σ j).2))
+      exact prod_pos fun j _ ↦ Nat.cast_pos.mpr (card_pos.mpr (P.nonempty_of_mem_parts
+          (σ j).property))
     have hb : ∀ x ∈ Pσ, (1 / 2 + γ') * nr - ((k - 1 : ℕ) : ℝ) * (nr / tr + 1) ≤ #(E x) :=
       fun x hx ↦ by
         have hi : Function.Injective x := fun a b h ↦ by_contra fun hn ↦ disjoint_left.mp
-          (P.disjoint (σ a).2 (σ b).2 (Subtype.coe_ne_coe.2 ((hoi S hSc).ne hn)))
+          (P.disjoint (σ a).property (σ b).property (Subtype.coe_ne_coe.2 ((hoi S hSc).ne hn)))
           (Fintype.mem_piFinset.1 hx a) (h ▸ Fintype.mem_piFinset.1 hx b)
         have hc : #(univ.image x) = k - 1 := by rw [card_image_of_injective _ hi]; simp
         let Nx := H.codegNeighbors (univ.image x)
@@ -114,7 +115,7 @@ private lemma badCodeg_le.{u} {k : ℕ} (hk : 3 ≤ k)
       rw [sum_congr rfl fun x _ ↦ card_biUnion fun (a : P.parts) _ (b : P.parts) _ hn ↦
         Disjoint.mono (filter_subset _ _) (filter_subset _ _)
           (show Disjoint (a : Finset V) (b : Finset V) from
-            P.disjoint a.2 b.2 (Subtype.coe_ne_coe.2 hn)), sum_comm]
+            P.disjoint a.property b.property (Subtype.coe_ne_coe.2 hn)), sum_comm]
       refine sum_congr rfl fun W _ ↦ ?_
       rw [← card_sigma]
       refine card_bij (fun p _ i ↦ Fin.snoc (α := fun _ ↦ V) p.1 p.2 (eF.symm i)) (fun p hp ↦ ?_)
@@ -148,7 +149,7 @@ private lemma badCodeg_le.{u} {k : ℕ} (hk : 3 ≤ k)
         rw [← eF.prod_comp, Fin.prod_univ_castSucc, Fintype.card_piFinset, Nat.cast_prod]
         simp [mV, mkB]
       have h3 : (0 : ℝ) < #(W : Finset V) :=
-        Nat.cast_pos.mpr (card_pos.mpr (P.nonempty_of_mem_parts W.2))
+        Nat.cast_pos.mpr (card_pos.mpr (P.nonempty_of_mem_parts W.property))
       rw [boxDensity_def, Rat.cast_div, Rat.cast_natCast, Rat.cast_natCast, Nat.cast_prod, hp]
       field_simp [hP0.ne', h3.ne']
     have hf : ∑ W ∈ univ \ S, (H.boxDensity (mV W) : ℝ) * #(W : Finset V) ≤
@@ -268,9 +269,9 @@ theorem exists_complete_kpartite_tiling.{u} {k M : ℕ} (hk : 3 ≤ k) (hM : 1 �
     fun h ↦ (Nat.le_ceil _).trans (Nat.cast_le.mpr h)
   let R := redG H P ε (γ' / 4)
   have hhiN (U : P.parts) : #(U : Finset V) ≤ n / t + 1 := by
-    simpa [n, t, card_univ] using hP.card_part_le_average_add_one U.2
+    simpa [n, t, card_univ] using hP.card_part_le_average_add_one U.property
   have hloN (U : P.parts) : n / t ≤ #(U : Finset V) := by
-    simpa [n, t, card_univ] using hP.average_le_card_part U.2
+    simpa [n, t, card_univ] using hP.average_le_card_part U.property
   have hhi : ∀ U : P.parts, (#(U : Finset V) : ℝ) ≤ nr / tr + 1 := fun U ↦ by
     have ha : (#(U : Finset V) : ℝ) ≤ (n / t : ℕ) + 1 := by exact_mod_cast hhiN U
     have hb : ((n / t : ℕ) : ℝ) ≤ nr / tr := (le_div_iff₀ htr).mpr <| by
@@ -315,14 +316,14 @@ theorem exists_complete_kpartite_tiling.{u} {k M : ℕ} (hk : 3 ≤ k) (hM : 1 �
     exists_almost_perfect_matching hk (by positivity : 0 < γ' / 4) R h6
   have hp (e : Mm) :
       ∃ (se : ℕ) (ge : Fin se → Fin k → Fin M → V) (Ae : Fin k → P.parts),
-        univ.image Ae = e.1 ∧
+        univ.image Ae = e.val ∧
         Function.Injective (fun p : Fin se × Fin k × Fin M ↦ ge p.1 p.2.1 p.2.2) ∧
         (∀ r i j, ge r i j ∈ (Ae i : Finset V)) ∧
         (∀ (r : Fin se) (σ : Fin k → Fin M),
           univ.image (fun i ↦ ge r i (σ i)) ∈ H.edges) ∧
         ∃ i₀ : Fin k, (#(Ae i₀ : Finset V) - se * M : ℝ) < ε * #(Ae i₀ : Finset V) := by
-    obtain ⟨Ae, hi, hm⟩ := finBij (R.edge_card e.1 (hMs e.2))
-    obtain ⟨ha, C₁, hb, hc, he⟩ := mem_filter.mp (hMs e.2)
+    obtain ⟨Ae, hi, hm⟩ := finBij (R.edge_card e.val (hMs e.property))
+    obtain ⟨ha, C₁, hb, hc, he⟩ := mem_filter.mp (hMs e.property)
     obtain ⟨σ, hσ⟩ := exists_perm_of_image_eq (hb.symm ▸ (mem_powersetCard.mp ha).2)
       (hb.trans hm.symm)
     let AV (i : Fin k) : Finset V := Ae i
@@ -330,7 +331,7 @@ theorem exists_complete_kpartite_tiling.{u} {k M : ℕ} (hk : 3 ≤ k) (hM : 1 �
       funext fun i ↦ congrArg Subtype.val (congrFun hσ i)
     obtain ⟨se, ge, ha, hb, hc, he⟩ := exists_greedy_kpartite_packing.{u} (by omega) hM hεp
       (by positivity : 0 < γ' / 4) (by linarith) hErd H AV
-      (fun i j hn ↦ P.disjoint (Ae i).2 (Ae j).2 (Subtype.coe_ne_coe.2 (hi.ne hn)))
+      (fun i j hn ↦ P.disjoint (Ae i).property (Ae j).property (Subtype.coe_ne_coe.2 (hi.ne hn)))
       (hf ▸ hc.comp_perm σ) (by rw [hf, H.boxDensity_comp_perm]; exact he)
       (fun i ↦ (by
         rw [mul_div_assoc', le_div_iff₀ (by positivity)]
@@ -345,8 +346,9 @@ theorem exists_complete_kpartite_tiling.{u} {k M : ℕ} (hk : 3 ≤ k) (hM : 1 �
     fun r σ ↦ hge (eI r).1 (eI r).2 σ, ?_⟩
   · intro p₁ p₂ h; dsimp only at h
     have he : (eI p₁.1).1 = (eI p₂.1).1 := by_contra fun hn ↦
-      disjoint_left.mp (P.disjoint (Af _ _).2 (Af _ _).2 (Subtype.coe_ne_coe.2 fun hU ↦
-        disjoint_left.mp (hMd (eI p₁.1).1.2 (eI p₂.1).1.2 (Subtype.coe_ne_coe.2 hn))
+      disjoint_left.mp (P.disjoint (Af _ _).property (Af _ _).property
+          (Subtype.coe_ne_coe.2 fun hU ↦
+        disjoint_left.mp (hMd (eI p₁.1).1.property (eI p₂.1).1.property (Subtype.coe_ne_coe.2 hn))
           (hAm _ ▸ mem_image_of_mem _ (mem_univ _))
           (hU ▸ hAm _ ▸ mem_image_of_mem _ (mem_univ _))))
         (hgm _ _ _ _) (h ▸ hgm _ _ _ _)
@@ -369,7 +371,7 @@ theorem exists_complete_kpartite_tiling.{u} {k M : ℕ} (hk : 3 ≤ k) (hM : 1 �
         sum_biUnion hMd, ← sum_attach Mm]
       congr 1; refine sum_congr rfl fun e _ ↦ ?_
       have hi : Function.Injective (Af e) := fun i j h ↦
-        (card_image_iff.mp (by rw [hAm e, R.edge_card e.1 (hMs e.2)]; simp))
+        (card_image_iff.mp (by rw [hAm e, R.edge_card e.val (hMs e.property)]; simp))
           (mem_univ i) (mem_univ j) h
       simp only [id_eq]; rw [← hAm e, sum_image fun _ _ _ _ h ↦ hi h]
     have hc : ∀ e : Mm, sf e * (k * M) ≤ ∑ i : Fin k, #(AV e i) := fun e ↦

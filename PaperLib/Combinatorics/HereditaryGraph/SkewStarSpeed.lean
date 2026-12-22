@@ -44,7 +44,7 @@ private lemma ncard_preimage_coe_eq_inter {V : Type*} (S U : Set V) :
   congr 1
   ext v
   simp only [Set.mem_image, Set.mem_preimage, Set.mem_inter_iff]
-  exact ⟨fun ⟨u, hu, heq⟩ ↦ heq ▸ ⟨hu, u.2⟩, fun ⟨hvS, hvU⟩ ↦ ⟨⟨v, hvU⟩, hvS, rfl⟩⟩
+  exact ⟨fun ⟨u, hu, heq⟩ ↦ heq ▸ ⟨hu, u.property⟩, fun ⟨hvS, hvU⟩ ↦ ⟨⟨v, hvU⟩, hvS, rfl⟩⟩
 
 private lemma hasSameSideSymmDiffLE_of_deg_le_one {V : Type*} [Finite V] {G : SimpleGraph V}
     {A B : Set V} (hbip : G.IsBipartiteWith A B) (hpart : 2 ≤ A.ncard ∨ 2 ≤ B.ncard)
@@ -110,7 +110,7 @@ private lemma exists_proper_biModule_or_deg_le_one_of_not_connected {V : Type*} 
           ext w
           simp only [mem_neighborSet, Set.mem_empty_iff_false, iff_false]
           intro hadj
-          rcases hbip.2 hadj with ⟨h1, _⟩ | ⟨h1, _⟩
+          rcases hbip.mem_of_adj hadj with ⟨h1, _⟩ | ⟨h1, _⟩
           · exact hvA h1
           · exact hvB h1
         rw [hemp, Set.ncard_empty]
@@ -138,7 +138,7 @@ private lemma hasSameSideSymmDiffLE_two_aux.{u} :
       let AU : Set U := ((↑) : U → V) ⁻¹' A
       let BU : Set U := ((↑) : U → V) ⁻¹' B
       have hbipU : (H.induce U).IsBipartiteWith AU BU :=
-        ⟨hHbip.1.preimage Subtype.val, fun _ _ hadj ↦ hHbip.2 hadj⟩
+        ⟨hHbip.disjoint.preimage Subtype.val, fun _ _ hadj ↦ hHbip.mem_of_adj hadj⟩
       have hunivU : AU ∪ BU = Set.univ := by
         rw [← Set.preimage_union, huniv, Set.preimage_univ]
       have hpartU' : 2 ≤ AU.ncard ∨ 2 ≤ BU.ncard := by
@@ -147,7 +147,7 @@ private lemma hasSameSideSymmDiffLE_two_aux.{u} :
         (not_hasSkewStar_induce hHno U) hpartU').of_isBipartiteBiModule hHbip hmod
     by_cases hconn : G.Connected
     · let H : SimpleGraph V := G.bipartiteComplOn A B
-      have hHbip : H.IsBipartiteWith A B := isBipartiteWith_bipartiteComplOn G hbip.1
+      have hHbip : H.IsBipartiteWith A B := isBipartiteWith_bipartiteComplOn G hbip.disjoint
       have hHno : ¬ H.HasSkewStar := not_hasSkewStar_bipartiteComplOn hbip hno
       by_cases hcoconn : H.Connected
       · by_cases hCG : ∃ k : ℕ, 4 ≤ k ∧ ¬ G.IsInducedSubgraphFree (cycleGraph (2 * k))
@@ -223,15 +223,15 @@ theorem hasSymmDiffLE_two_of_isBipartite_skewStarFree {V : Type*} {G : SimpleGra
   intro S hSfin hScard
   have : Finite S := hSfin.to_subtype
   obtain ⟨c⟩ := hbip
-  let A : Set S := {x : S | c x.1 = 0}
-  let B : Set S := {x : S | c x.1 = 1}
+  let A : Set S := {x : S | c x.val = 0}
+  let B : Set S := {x : S | c x.val = 1}
   have hfin2 : ∀ i : Fin 2, i = 0 ∨ i = 1 := by decide
   have hbipS : (G.induce S).IsBipartiteWith A B := by
     refine ⟨Set.disjoint_left.mpr fun x hxA hxB ↦ ?_, fun x y hadj ↦ ?_⟩
-    · change c x.1 = 0 at hxA; change c x.1 = 1 at hxB
+    · change c x.val = 0 at hxA; change c x.val = 1 at hxB
       rw [hxA] at hxB; exact absurd hxB (by decide)
-    · have hne : c x.1 ≠ c y.1 := c.valid hadj
-      rcases hfin2 (c x.1) with hx0 | hx1 <;> rcases hfin2 (c y.1) with hy0 | hy1
+    · have hne : c x.val ≠ c y.val := c.valid hadj
+      rcases hfin2 (c x.val) with hx0 | hx1 <;> rcases hfin2 (c y.val) with hy0 | hy1
       · exact False.elim (hne (hx0.trans hy0.symm))
       · exact Or.inl ⟨hx0, hy1⟩
       · exact Or.inr ⟨hx1, hy0⟩
@@ -239,13 +239,13 @@ theorem hasSymmDiffLE_two_of_isBipartite_skewStarFree {V : Type*} {G : SimpleGra
   have hunivS : A ∪ B = Set.univ := by
     ext x
     simp only [Set.mem_union, Set.mem_univ, iff_true]
-    exact hfin2 (c x.1)
+    exact hfin2 (c x.val)
   by_cases hpart : 2 ≤ A.ncard ∨ 2 ≤ B.ncard
   · have hsame := hasSameSideSymmDiffLE_two_of_skewStarFree hbipS hunivS
       (not_hasSkewStar_induce hno S) hpart
     rw [hasSameSideSymmDiffLE_def] at hsame
     obtain ⟨x, y, hxy, _, hsd⟩ := hsame
-    exact ⟨x.1, x.2, y.1, y.2, fun h ↦ hxy (Subtype.ext h), hsd⟩
+    exact ⟨x.val, x.property, y.val, y.property, fun h ↦ hxy (Subtype.ext h), hsd⟩
   · push Not at hpart
     have hcardS : Nat.card S ≤ 2 := by
       rw [← Set.ncard_univ, ← hunivS]

@@ -56,6 +56,11 @@ and non-junk witnesses on `K_2^3`, `K_2^∞`, and `completeGraph (Fin 4)`.
   `PaperLib.SimpleGraph.maxDegreeMultiplicity`: finiteness- and decidability-free simple-graph
   invariants together with unconditional `@[simp]` bridges to `Graph.ofSimpleGraph` and the
   spanning-subgraph transfer equivalence `PaperLib.SimpleGraph.exists_le_and_ofSimpleGraph_iff`.
+
+## References
+
+* Jie Ma, Shengjie Xie, *Finding irregular subgraphs via local adjustments*, arXiv:2406.05675
+  (2024) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -142,7 +147,7 @@ theorem Iso.preimage_degreeLevelSet (Φ : G.Iso H) (k : ℕ) :
     Φ.vertexEquiv ⁻¹' (Subtype.val ⁻¹' degreeLevelSet H k) =
       Subtype.val ⁻¹' degreeLevelSet G k := by
   ext x
-  simp [x.2, (Φ.vertexEquiv x).2]
+  simp [x.property, (Φ.vertexEquiv x).property]
 
 /-- Pushing forward `degreeLevelSet G k` on actual vertices along `Φ.vertexEquiv` yields
 `degreeLevelSet H k` on actual vertices. -/
@@ -163,7 +168,7 @@ theorem Iso.mapVertexSet_degreeLevelSet (Φ : G.Iso H) (k : ℕ) :
     rw [← hy_coe, Φ.mem_mapVertexSet_iff]
     have hdeg := Φ.symm.eDegree_eq y'
     rw [Φ.symm_vertexEquiv] at hdeg
-    simp [y'.2, (Φ.vertexEquiv.symm y').2, hdeg]
+    simp [y'.property, (Φ.vertexEquiv.symm y').property, hdeg]
   · refine iff_of_false (fun h ↦ hy (Φ.mapVertexSet_subset_vertexSet _ h)) (fun h ↦ hy h.1)
 
 /-- The number `(degreeLevelSet G k).ncard` of actual vertices of `G` having finite degree `k`. -/

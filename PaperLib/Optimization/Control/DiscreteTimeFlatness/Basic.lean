@@ -42,6 +42,11 @@ All results are proved under standard Lean axioms.
   `Dynamics.DiscreteTime.FlatRepresentation.one_le_shift_order`,
   `Dynamics.DiscreteTime.IsFlatAt`, `Dynamics.DiscreteTime.IsForwardFlatAt`,
   `Dynamics.DiscreteTime.IsBackwardFlatAt`, `Dynamics.DiscreteTime.isForwardFlatAt_congr_plant`.
+
+## References
+
+* Johannes Schrotshamer, Bernd Kolar, Markus Schöberl, *Testing Backward-Flatness of Nonlinear
+  Discrete-Time Systems*, arXiv:2602.08385 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -324,7 +329,7 @@ theorem exists_extendedPlant_around {n m : ℕ} (P : DiscretePlant n m)
         abel
       right_inv := fun ⟨z, w⟩ ↦ by
         have hz : A (e_ker.symm w : (Fin n → ℝ) × (Fin m → ℝ)) = 0 :=
-          LinearMap.mem_ker.mp (e_ker.symm w).2
+          LinearMap.mem_ker.mp (e_ker.symm w).property
         have hARz : A (R z) = z := LinearMap.congr_fun hAR z
         have hπ : π_ker (R z + (e_ker.symm w : (Fin n → ℝ) × (Fin m → ℝ))) = e_ker.symm w := by
           ext1
@@ -888,7 +893,7 @@ theorem FlatRepresentation.one_le_shift_order {n m : ℕ} {E : ExtendedPlant n m
   obtain ⟨δ, hδ, hball⟩ := Metric.isOpen_iff.mp F.isOpen_flatNbhd y₀_fu hmem0
   let y_h : ℝ → ℤ → Fin m → ℝ := fun h t k ↦ if t = 0 ∧ k = j then y₀ j + h else y₀ k
   let e_j : ShiftJet m (fun k ↦ -(R₁ k : ℤ)) (fun k ↦ (R₂ k : ℤ)) :=
-    fun idx ↦ if idx.1 = j ∧ idx.2.1 = 0 then 1 else 0
+    fun idx ↦ if idx.1 = j ∧ idx.2.val = 0 then 1 else 0
   have he_norm : ‖e_j‖ ≤ 1 := by
     rw [pi_norm_le_iff_of_nonneg zero_le_one]
     intro idx
@@ -1102,8 +1107,8 @@ theorem IsBackwardFlatAt.isFlatAt {n m : ℕ} {E : ExtendedPlant n m}
 private lemma isEmpty_shiftIndex_zero_negOne (m : ℕ) :
     IsEmpty (ShiftIndex m (fun j ↦ -((0 : Fin m → ℕ) j : ℤ)) (fun _ ↦ -1)) :=
   ⟨fun idx ↦ by
-    have h1 : (0 : ℤ) ≤ idx.2.1 := idx.2.2.1
-    have h2 : idx.2.1 ≤ -1 := idx.2.2.2
+    have h1 : (0 : ℤ) ≤ idx.2.val := idx.2.property.1
+    have h2 : idx.2.val ≤ -1 := idx.2.property.2
     omega⟩
 
 private theorem forwardFlatRepresentationTransfer {n m : ℕ} {E₁ E₂ : ExtendedPlant n m}

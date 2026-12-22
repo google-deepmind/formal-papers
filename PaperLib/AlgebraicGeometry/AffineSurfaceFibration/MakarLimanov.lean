@@ -120,10 +120,10 @@ theorem isPolynomialAlgebra_adjoin_singleton_of_algEquiv {R A B : Type*} [CommSe
     (Subalgebra.equivOfEq _ _ (by rw [AlgHom.map_adjoin, Set.image_singleton]; rfl))
   let ψR : A ≃ₐ[R] MvPolynomial (Fin d) SA :=
     (e.trans (φ.restrictScalars R)).trans (MvPolynomial.mapAlgEquiv (Fin d) eSub.symm)
-  refine ⟨{ ψR with commutes' := fun s ↦ ?_ }⟩
-  have hφ : φ (e s.1) = MvPolynomial.C (eSub s) :=
+  refine ⟨AlgEquiv.ofCommutes ψR.toRingEquiv fun s ↦ ?_⟩
+  have hφ : φ (e s.val) = MvPolynomial.C (eSub s) :=
     (φ.commutes (eSub s)).trans (by rw [MvPolynomial.algebraMap_eq])
-  change MvPolynomial.map eSub.symm.toRingHom (φ (e s.1)) = algebraMap SA _ s
+  change MvPolynomial.map eSub.symm.toRingHom (φ (e s.val)) = algebraMap SA _ s
   rw [hφ, MvPolynomial.map_C, MvPolynomial.algebraMap_eq]
   exact congr_arg MvPolynomial.C (eSub.symm_apply_apply s)
 
@@ -170,7 +170,7 @@ theorem isPolynomialAlgebra_adjoin_units_smul_X_add {R σ : Type*} [CommRing R] 
   let τ := {j : σ // j ≠ i₀}
   let varτ : σ → MvPolynomial τ S := fun j ↦ if hj : j = i₀ then 0 else X ⟨j, hj⟩
   let qτ : MvPolynomial τ S := aeval varτ q
-  let inv : MvPolynomial τ S →ₐ[S] MvPolynomial σ R := aeval fun k : τ ↦ X k.1
+  let inv : MvPolynomial τ S →ₐ[S] MvPolynomial σ R := aeval fun k : τ ↦ X k.val
   let fwdVar : σ → MvPolynomial τ S :=
     fun j ↦ if hj : j = i₀ then (↑u⁻¹ : R) • (C gSub - qτ) else X ⟨j, hj⟩
   let fwdR : MvPolynomial σ R →ₐ[R] MvPolynomial τ S := aeval fwdVar
@@ -190,7 +190,7 @@ theorem isPolynomialAlgebra_adjoin_units_smul_X_add {R σ : Type*} [CommRing R] 
     have hq_rest : aeval (fun j : σ ↦ if j = i₀ then (0 : MvPolynomial σ R) else X j) q = q :=
       (aeval_congr_of_notMem_vars hq (v₂ := X) fun j hj ↦ by simp [hj]).trans (aeval_X_left_apply q)
     exact hq_eval.trans hq_rest
-  have hcomm : ∀ s : S, fwdR s.1 = algebraMap S (MvPolynomial τ S) s := by
+  have hcomm : ∀ s : S, fwdR s.val = algebraMap S (MvPolynomial τ S) s := by
     rintro ⟨x, hx⟩
     induction hx using Algebra.adjoin_induction with
     | mem y hy =>
@@ -200,7 +200,7 @@ theorem isPolynomialAlgebra_adjoin_units_smul_X_add {R σ : Type*} [CommRing R] 
       rw [fwdR.commutes, IsScalarTower.algebraMap_apply R S (MvPolynomial τ S)]; rfl
     | add y₁ y₂ _ _ ih₁ ih₂ => exact (map_add fwdR y₁ y₂).trans (by rw [ih₁, ih₂, ← map_add]; rfl)
     | mul y₁ y₂ _ _ ih₁ ih₂ => exact (map_mul fwdR y₁ y₂).trans (by rw [ih₁, ih₂, ← map_mul]; rfl)
-  let fwd : MvPolynomial σ R →ₐ[S] MvPolynomial τ S := { fwdR with commutes' := hcomm }
+  let fwd : MvPolynomial σ R →ₐ[S] MvPolynomial τ S := { fwdR.toRingHom with commutes' := hcomm }
   have hleft : inv.comp fwd = AlgHom.id S (MvPolynomial σ R) := by
     apply AlgHom.restrictScalars_injective R
     refine algHom_ext fun j ↦ ?_
@@ -355,7 +355,7 @@ theorem coeff_coeff_polyComulAlgHom (p : Polynomial A) (j i : ℕ) :
         (fun hj ↦ absurd (Finset.mem_range.mpr (by omega)) hj)]
       simp [Nat.choose_symm_add, Polynomial.C_mul_X_pow_eq_monomial]
     · rw [Finset.sum_eq_zero fun k hk ↦ ?_, Polynomial.C_mul_X_pow_eq_monomial,
-        Polynomial.coeff_monomial, Finsupp.single_apply, ite_eq_right hm, smul_zero]
+        Polynomial.coeff_monomial, Finsupp.single_apply, ite_eq_right (Ne.symm hm), smul_zero]
       rw [Finset.mem_range] at hk
       exact ite_eq_right fun ⟨hkj, hmk⟩ ↦ hm (by omega)
 
@@ -513,7 +513,7 @@ private lemma coeff_sum_range_choose (D : HigherDerivation R A) (hLF : D.IsLocal
     (∑ k ∈ Finset.range (Classical.choose (hLF a)), Polynomial.monomial k (D k a)).coeff n =
       D n a := by
   rw [Polynomial.finsetSum_coeff]
-  simp only [Polynomial.coeff_monomial, Finsupp.single_apply, Finset.sum_ite_eq', Finset.mem_range]
+  simp only [Polynomial.coeff_monomial, Finsupp.single_apply, Finset.sum_ite_eq, Finset.mem_range]
   split_ifs with hlt
   · rfl
   · exact (Classical.choose_spec (hLF a) n (Nat.not_lt.mp hlt)).symm
@@ -544,7 +544,7 @@ theorem expPolyHom_apply_eq_sum (D : HigherDerivation R A) (hLF : D.IsLocallyFin
     {a : A} {N : ℕ} (hN : ∀ n ≥ N, D n a = 0) :
     D.expPolyHom hLF a = ∑ k ∈ Finset.range N, Polynomial.monomial k (D k a) := by
   ext n; rw [coeff_expPolyHom, Polynomial.finsetSum_coeff]
-  simp only [Polynomial.coeff_monomial, Finsupp.single_apply, Finset.sum_ite_eq', Finset.mem_range]
+  simp only [Polynomial.coeff_monomial, Finsupp.single_apply, Finset.sum_ite_eq, Finset.mem_range]
   split_ifs with hlt
   · rfl
   · exact hN n (Nat.not_lt.mp hlt)
@@ -764,7 +764,7 @@ theorem isMakarLimanovTrivial_mvPolynomial (R σ : Type*) [CommRing R] :
     rcases eq_or_ne d 0 with rfl | hd
     · simp
     · obtain ⟨i, hdi⟩ := Finsupp.ne_iff.mp hd
-      rw [← hkill i, coeff_killVar_eq_zero i f hdi, MvPolynomial.coeff_C, ite_eq_right hd.symm]
+      rw [← hkill i, coeff_killVar_eq_zero i f hdi, MvPolynomial.coeff_C, ite_eq_right hd]
   rw [hf_C, ← MvPolynomial.algebraMap_eq]
   exact Subalgebra.algebraMap_mem ⊥ (f.coeff 0)
 

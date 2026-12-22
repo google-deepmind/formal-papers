@@ -40,6 +40,11 @@ Chung–Graham–Hoggatt–Kleiman Baxter numbers, and exact `S_0`–`S_4` enume
   `perm3142`, and `perm2413`, `Nat.baxterNumber` with exact divisibility
   (`Nat.dvd_baxterNumber_sum`) and values for `n ≤ 5`, and exact `S_0`–`S_4` class cardinalities
   (Separable `22`, Strong-Baxter `21`, Baxter `22`, Semi-Baxter `23`).
+
+## References
+
+* Toufik Mansour, Reza Rastegar, *Pattern occurrences in $k$-ary words revisited: a few new and
+  old observations*, arXiv:2102.00443 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

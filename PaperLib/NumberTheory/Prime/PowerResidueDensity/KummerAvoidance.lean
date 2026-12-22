@@ -63,6 +63,8 @@ This module develops (under standard Lean axioms):
   DOI `10.1007/978-3-662-03983-0`.
 * Lawrence C. Washington, *Introduction to Cyclotomic Fields*, 2nd ed., Springer, 1997,
   DOI `10.1007/978-1-4612-1934-7`.
+* Bhawesh Mishra, *Polynomials with factors of the form $(x^q-a)$ with roots modulo every
+  integer*, arXiv:2408.05872 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -252,17 +254,17 @@ theorem kummer_chebotarev_avoidance {q : ℕ} [Fact q.Prime] {F : Type*} [Field 
     refine ⟨hpp, hp_ne_q, fun j ↦ ⟨hp_ndvd j, fun x hdvd_x ↦ ?_⟩⟩
     obtain ⟨Q, hQ_frob⟩ :=
       NumberField.Chebotarev.exists_isArithFrobAt_of_mem_frobeniusPrimeSet_mk hvC
-    let _ : Q.1.IsPrime := Q.2.1
-    let _ : Q.1.LiesOver v.asIdeal := Q.2.2
-    have : Q.1.LiesOver (Ideal.span {((Ideal.absNorm v.asIdeal : ℕ) : ℤ)}) :=
-      Rat.HeightOneSpectrum.liesOver_span_absNorm v Q.1
-    have hQ_frob_int : IsArithFrobAt ℤ σ_ℚ Q.1 :=
-      (Ideal.isArithFrobAt_ringOfIntegers_rat_iff σ_ℚ Q.1).mp hQ_frob
+    let _ : Q.val.IsPrime := Q.property.1
+    let _ : Q.val.LiesOver v.asIdeal := Q.property.2
+    have : Q.val.LiesOver (Ideal.span {((Ideal.absNorm v.asIdeal : ℕ) : ℤ)}) :=
+      Rat.HeightOneSpectrum.liesOver_span_absNorm v Q.val
+    have hQ_frob_int : IsArithFrobAt ℤ σ_ℚ Q.val :=
+      (Ideal.isArithFrobAt_ringOfIntegers_rat_iff σ_ℚ Q.val).mp hQ_frob
     have hspan_ne : (Ideal.span {((Ideal.absNorm v.asIdeal : ℕ) : ℤ)} : Ideal ℤ) ≠ ⊥ := by
       rw [Ne, Ideal.span_singleton_eq_bot]
       exact Int.natCast_ne_zero.mpr hpp.ne_zero
-    have hQ_ne : Q.1 ≠ ⊥ := Ideal.ne_bot_of_liesOver_of_ne_bot hspan_ne Q.1
-    have : Q.1.IsMaximal := Ring.DimensionLEOne.maximalOfPrime hQ_ne inferInstance
+    have hQ_ne : Q.val ≠ ⊥ := Ideal.ne_bot_of_liesOver_of_ne_bot hspan_ne Q.val
+    have : Q.val.IsMaximal := Ring.DimensionLEOne.maximalOfPrime hQ_ne inferInstance
     let ζ_K : K := ⟨ζ, IntermediateField.mem_adjoin_simple_self ℚ ζ⟩
     have hζ_K : IsPrimitiveRoot ζ_K q :=
       (IsPrimitiveRoot.map_iff_of_injective (f := K.val) Subtype.val_injective).mp hζ
@@ -297,20 +299,20 @@ theorem kummer_chebotarev_avoidance {q : ℕ} [Fact q.Prime] {F : Type*} [Field 
     have hσ_ζ_O : σ_ℚ • ζ_O = ζ_O :=
       Subtype.ext (Subtype.ext (congrArg Subtype.val (σ.commutes ζ_K)))
     have hσ_α_O : σ_ℚ • α_O = ζ_O ^ r * α_O := Subtype.ext hr_eq
-    let π_Q : 𝓞 L →+* (𝓞 L ⧸ Q.1) := Ideal.Quotient.mk Q.1
-    have hchar : CharP (𝓞 L ⧸ Q.1) (Ideal.absNorm v.asIdeal) := by
-      have hunder : Q.1.under ℤ = Ideal.span {((Ideal.absNorm v.asIdeal : ℕ) : ℤ)} :=
+    let π_Q : 𝓞 L →+* (𝓞 L ⧸ Q.val) := Ideal.Quotient.mk Q.val
+    have hchar : CharP (𝓞 L ⧸ Q.val) (Ideal.absNorm v.asIdeal) := by
+      have hunder : Q.val.under ℤ = Ideal.span {((Ideal.absNorm v.asIdeal : ℕ) : ℤ)} :=
         (Ideal.LiesOver.over (p := Ideal.span {((Ideal.absNorm v.asIdeal : ℕ) : ℤ)})
-          (P := Q.1)).symm
+          (P := Q.val)).symm
       refine ⟨fun m ↦ ?_⟩
       rw [← map_natCast π_Q, ← Int.cast_natCast, Ideal.Quotient.eq_zero_iff_mem]
-      change algebraMap ℤ (𝓞 L) (m : ℤ) ∈ Q.1 ↔ Ideal.absNorm v.asIdeal ∣ m
+      change algebraMap ℤ (𝓞 L) (m : ℤ) ∈ Q.val ↔ Ideal.absNorm v.asIdeal ∣ m
       rw [← Ideal.mem_comap (f := algebraMap ℤ (𝓞 L)), ← Ideal.under_def, hunder,
         Ideal.mem_span_singleton, Int.natCast_dvd, Int.natAbs_natCast]
-    have : NeZero ((q : ℕ) : 𝓞 L ⧸ Q.1) := by
+    have : NeZero ((q : ℕ) : 𝓞 L ⧸ Q.val) := by
       refine ⟨fun hq0 ↦ hp_ne_q ?_⟩
       have hdvd_q : Ideal.absNorm v.asIdeal ∣ q :=
-        (CharP.cast_eq_zero_iff (𝓞 L ⧸ Q.1) (Ideal.absNorm v.asIdeal) q).mp hq0
+        (CharP.cast_eq_zero_iff (𝓞 L ⧸ Q.val) (Ideal.absNorm v.asIdeal) q).mp hq0
       exact (Nat.prime_dvd_prime_iff_eq hpp Fact.out).mp hdvd_q
     have hζ_Q : IsPrimitiveRoot (π_Q ζ_O) q := by
       rw [← Polynomial.isRoot_cyclotomic_iff]
@@ -325,7 +327,7 @@ theorem kummer_chebotarev_avoidance {q : ℕ} [Fact q.Prime] {F : Type*} [Field 
         exact Polynomial.isRoot_cyclotomic_iff.mpr hζ_L
       have hmap := congrArg π_Q haeval_Z
       rw [map_zero, Polynomial.aeval_def, Polynomial.hom_eval₂] at hmap
-      rw [Polynomial.IsRoot.def, ← Polynomial.map_cyclotomic q (algebraMap ℤ (𝓞 L ⧸ Q.1)),
+      rw [Polynomial.IsRoot.def, ← Polynomial.map_cyclotomic q (algebraMap ℤ (𝓞 L ⧸ Q.val)),
         ← Polynomial.eval₂_eq_eval_map]
       convert hmap using 1
     have hxq_eq : π_Q (x : 𝓞 L) ^ q = π_Q α_O ^ q := by
@@ -341,19 +343,19 @@ theorem kummer_chebotarev_avoidance {q : ℕ} [Fact q.Prime] {F : Type*} [Field 
         push_cast
         rfl
       rw [hsub_O]
-      have hmem_under : (x ^ q - a j : ℤ) ∈ Q.1.under ℤ := by
-        rw [← Q.1.over_def (Ideal.span {((Ideal.absNorm v.asIdeal : ℕ) : ℤ)}),
+      have hmem_under : (x ^ q - a j : ℤ) ∈ Q.val.under ℤ := by
+        rw [← Q.val.over_def (Ideal.span {((Ideal.absNorm v.asIdeal : ℕ) : ℤ)}),
           Ideal.mem_span_singleton]
         exact hdvd_x
       exact hmem_under
-    let _ : Field (𝓞 L ⧸ Q.1) := Ideal.Quotient.field Q.1
+    let _ : Field (𝓞 L ⧸ Q.val) := Ideal.Quotient.field Q.val
     have hxq_eq' : π_Q (x : 𝓞 L) ^ q = π_Q α_O ^ q := hxq_eq
     obtain ⟨m, _, hm_eq⟩ := PaperLib.IsPrimitiveRoot.eq_pow_mul_of_pow_eq_pow hζ_Q hxq_eq'
     have hx_ne : π_Q (x : 𝓞 L) ≠ 0 := by
       intro hx0
       rw [hx0, zero_pow (Fact.out : q.Prime).ne_zero, eq_comm,
         pow_eq_zero_iff (Fact.out : q.Prime).ne_zero] at hxq_eq
-      have ha_mem : ((a j : ℤ) : 𝓞 L) ∈ Q.1 := by
+      have ha_mem : ((a j : ℤ) : 𝓞 L) ∈ Q.val := by
         have hα_pow : α_O ^ q = ((a j : ℤ) : 𝓞 L) := by
           apply Subtype.ext
           apply Subtype.ext
@@ -363,7 +365,7 @@ theorem kummer_chebotarev_avoidance {q : ℕ} [Fact q.Prime] {F : Type*} [Field 
           zero_pow (Fact.out : q.Prime).ne_zero]
       have ha_dvd : ((Ideal.absNorm v.asIdeal : ℕ) : ℤ) ∣ a j := by
         rw [← Ideal.mem_span_singleton,
-          Q.1.over_def (Ideal.span {((Ideal.absNorm v.asIdeal : ℕ) : ℤ)})]
+          Q.val.over_def (Ideal.span {((Ideal.absNorm v.asIdeal : ℕ) : ℤ)})]
         exact ha_mem
       exact hp_ndvd j ha_dvd
     let y : 𝓞 L := ζ_O ^ m * α_O
@@ -372,8 +374,8 @@ theorem kummer_chebotarev_avoidance {q : ℕ} [Fact q.Prime] {F : Type*} [Field 
       rw [map_mul, map_pow, ← hm_eq]
     have hfrob_y : π_Q (σ_ℚ • y) = π_Q y ^ (Ideal.absNorm v.asIdeal) := by
       have hmem := hQ_frob_int y
-      have hcard_under : Nat.card (ℤ ⧸ Q.1.under ℤ) = Ideal.absNorm v.asIdeal := by
-        rw [← Q.1.over_def (Ideal.span {((Ideal.absNorm v.asIdeal : ℕ) : ℤ)}),
+      have hcard_under : Nat.card (ℤ ⧸ Q.val.under ℤ) = Ideal.absNorm v.asIdeal := by
+        rw [← Q.val.over_def (Ideal.span {((Ideal.absNorm v.asIdeal : ℕ) : ℤ)}),
           Nat.card_congr (Int.quotientSpanNatEquivZMod (Ideal.absNorm v.asIdeal)).toEquiv,
           Nat.card_zmod]
       rw [hcard_under, ← Ideal.Quotient.eq_zero_iff_mem, map_sub, map_pow, sub_eq_zero] at hmem
@@ -385,8 +387,8 @@ theorem kummer_chebotarev_avoidance {q : ℕ} [Fact q.Prime] {F : Type*} [Field 
         rw [← ZMod.intCast_zmod_eq_zero_iff_dvd, Int.cast_sub, Int.cast_pow, ZMod.pow_card,
           sub_self]
       rw [← Ideal.mem_span_singleton,
-        Q.1.over_def (Ideal.span {((Ideal.absNorm v.asIdeal : ℕ) : ℤ)})] at hdvd_flt
-      have hmem_Q : (((x ^ (Ideal.absNorm v.asIdeal) - x : ℤ) : 𝓞 L)) ∈ Q.1 :=
+        Q.val.over_def (Ideal.span {((Ideal.absNorm v.asIdeal : ℕ) : ℤ)})] at hdvd_flt
+      have hmem_Q : (((x ^ (Ideal.absNorm v.asIdeal) - x : ℤ) : 𝓞 L)) ∈ Q.val :=
         (Ideal.mem_comap (f := algebraMap ℤ (𝓞 L))).mp hdvd_flt
       simpa using hmem_Q
     have hσy_act : π_Q (σ_ℚ • y) = π_Q ζ_O ^ r * π_Q (x : 𝓞 L) := by
@@ -481,13 +483,13 @@ theorem not_containsPowerResidueAlmostEveryPrime_of_card_le {q : ℕ} [Fact q.Pr
             rw [succ_nsmul, ← hτ]
             exact ⟨τ * σ, NumberField.kummerExponentHom_mul hζ ha0 hα τ σ⟩ }
     let H : Fin l → Submodule (ZMod q) W := fun j ↦
-      { carrier := {w : W | w.1 j = 0}
+      { carrier := {w : W | w.val j = 0}
         zero_mem' := rfl
         add_mem' := fun {u v} hu hv ↦ by
-          change u.1 j + v.1 j = 0
+          change u.val j + v.val j = 0
           rw [hu, hv, add_zero]
         smul_mem' := fun c {u} hu ↦ by
-          change c * u.1 j = 0
+          change c * u.val j = 0
           rw [hu, mul_zero] }
     have hH_proper : ∀ j : Fin l, H j < ⊤ := by
       intro j

@@ -34,6 +34,11 @@ canonical Mathlib `SimpleGraph` carriers (finite or infinite).
   `SimpleGraph.not_isForbiddenPair_of_infinite_diff`,
   `SimpleGraph.not_isForcingPair_of_infinite_diff`.
 - **Witnesses**: `SimpleGraph.forcingWitnessGraph` and positive/negative witnesses on `Fin 2`–`5`.
+
+## References
+
+* Yoshimi Egawa, Mikio Kano, Kenta Ozeki, *Spanning path-cycle systems with given end-vertices
+  in regular graphs (full version)*, arXiv:2508.11302 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -72,7 +77,7 @@ theorem square_eq_top_of_ediam_le_two (G : SimpleGraph V) (h : G.ediam ≤ 2) : 
   G.square_eq_top_iff.mpr fun u v huv ↦ by
     by_cases hadj : G.Adj u v
     · exact Or.inl hadj
-    · obtain ⟨w, hw⟩ := Set.nonempty_iff_ne_empty.mpr fun hempty ↦
+    · obtain ⟨w, hw⟩ := Set.ne_empty_iff_nonempty.mp fun hempty ↦
         not_lt_of_ge (G.edist_le_ediam.trans h) (G.two_lt_edist_iff.mpr ⟨huv, hadj, hempty⟩)
       exact Or.inr ⟨w, hw.1, hw.2.symm⟩
 
@@ -105,12 +110,12 @@ private lemma isClawFree_of_iso {G : SimpleGraph V} {H : SimpleGraph W} (e : G �
     (hG : G.IsClawFree) : H.IsClawFree := fun w t ht hnt ↦ by
   let t' : Finset V := t.map e.symm.toEquiv.toEmbedding
   refine hG (e.symm w) (t := t') (fun _ hx ↦ ?_) ⟨fun _ hx _ hy hxy hadj ↦ ?_,
-    by simpa [t'] using hnt.2⟩
+    by simpa [t'] using hnt.card_eq⟩
   · obtain ⟨y, hy, rfl⟩ := by simpa [t'] using hx
     exact e.symm.map_adj_iff.mpr (ht hy)
   · obtain ⟨a, ha, rfl⟩ := by simpa [t'] using hx
     obtain ⟨b, hb, rfl⟩ := by simpa [t'] using hy
-    exact hnt.1 ha hb (fun h ↦ hxy (congrArg e.symm h)) (e.symm.map_adj_iff.mp hadj)
+    exact hnt.isIndepSet ha hb (fun h ↦ hxy (congrArg e.symm h)) (e.symm.map_adj_iff.mp hadj)
 
 lemma Iso.isClawFree_iff {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) :
     G.IsClawFree ↔ H.IsClawFree := ⟨isClawFree_of_iso e, isClawFree_of_iso e.symm⟩
@@ -156,8 +161,8 @@ theorem indepSetFreeOn_neighborSet_of_subset_iUnion_isClique {G : SimpleGraph V}
     {ι : Type*} [Fintype ι] {C : ι → Set V} {v : V} (hC : ∀ i, G.IsClique (C i))
     (hsub : G.neighborSet v ⊆ ⋃ i, C i) :
     G.IndepSetFreeOn (G.neighborSet v) (Fintype.card ι + 1) := fun t ht hnt ↦ by
-  have hle := hnt.1.ncard_neighborSet_inter_le_of_subset_iUnion_isClique hC hsub
-  rw [Set.inter_eq_right.mpr ht, Set.ncard_coe_finset, hnt.2] at hle; omega
+  have hle := hnt.isIndepSet.ncard_neighborSet_inter_le_of_subset_iUnion_isClique hC hsub
+  rw [Set.inter_eq_right.mpr ht, Set.ncard_coe_finset, hnt.card_eq] at hle; omega
 
 end SquareAndClawFree
 
@@ -206,7 +211,7 @@ lemma isOddIndepSet_iff_nonempty_imp (G : SimpleGraph V) (S : Set V) :
     G.IsOddIndepSet S ↔
       G.IsIndepSet S ∧ ∀ v ∉ S, (G.neighborSet v ∩ S).Nonempty → Odd (G.neighborSet v ∩ S).ncard :=
   and_congr_right fun _ ↦ forall₂_congr fun _ _ ↦ by
-    rw [or_iff_not_imp_left, ← ne_eq, ← Set.nonempty_iff_ne_empty]
+    rw [or_iff_not_imp_left, ← ne_eq, Set.ne_empty_iff_nonempty]
 
 @[simp] lemma isOddIndepSet_empty (G : SimpleGraph V) : G.IsOddIndepSet ∅ :=
   ⟨Set.pairwise_empty _, fun _ _ ↦ Or.inl (Set.inter_empty _)⟩
@@ -417,7 +422,8 @@ theorem IsClawFree.oddIndepNumberENat_eq {G : SimpleGraph V} (hG : G.IsClawFree)
 theorem IsClawFree.oddIndepNumber_eq_indepNum_square [Finite V] {G : SimpleGraph V}
     (hG : G.IsClawFree) : G.oddIndepNumber = G.square.indepNum := by
   refine le_antisymm ?_ (let ⟨s, hs⟩ := G.square.exists_isNIndepSet_indepNum; by
-    simpa [Set.ncard_coe_finset, hs.2] using hs.1.isOddIndepSet_of_square.ncard_le_oddIndepNumber)
+    simpa [Set.ncard_coe_finset, hs.card_eq] using
+        hs.isIndepSet.isOddIndepSet_of_square.ncard_le_oddIndepNumber)
   rw [← ENat.natCast_le_natCast, G.coe_oddIndepNumber_eq_oddIndepNumberENat,
     oddIndepNumberENat_le_iff]
   intro S hS
@@ -578,10 +584,11 @@ theorem strongOddChromaticNumber_lt_card_of_isOddIndepSet_of_ne [Fintype V] {G :
   let k : ℕ := Fintype.card {v : V // v ∉ S}
   let c : V → Fin (k + 1) := fun v ↦ if hv : v ∈ S then 0 else (e ⟨v, hv⟩).succ
   have hc0 : c ⁻¹' {0} = S := by ext v; by_cases hv : v ∈ S <;> simp [c, hv]
-  have hcsucc : ∀ i : Fin k, c ⁻¹' {i.succ} = {(e.symm i).1} := fun i ↦ Set.ext fun v ↦ by
+  have hcsucc : ∀ i : Fin k, c ⁻¹' {i.succ} = {(e.symm i).val} := fun i ↦ Set.ext fun v ↦ by
     by_cases hv : v ∈ S
     · simp only [Set.mem_preimage, Set.mem_singleton_iff, c, dite_eq_left hv]
-      exact ⟨fun h ↦ absurd h.symm (Fin.succ_ne_zero _), fun h ↦ absurd (h ▸ hv) (e.symm i).2⟩
+      exact ⟨fun h ↦ absurd h.symm (Fin.succ_ne_zero _), fun h ↦ absurd (h ▸ hv)
+          (e.symm i).property⟩
     · simp only [Set.mem_preimage, Set.mem_singleton_iff, c, dite_eq_right hv, Fin.succ_inj]
       exact ⟨fun h ↦ by rw [← h, e.symm_apply_apply], fun h ↦ by
         rw [show (⟨v, hv⟩ : {u : V // u ∉ S}) = e.symm i from Subtype.ext h, e.apply_symm_apply]⟩
@@ -598,7 +605,7 @@ theorem strongOddChromaticNumber_lt_card_of_isOddIndepSet_of_ne [Fintype V] {G :
         (fun hvS ↦ let ⟨_, hadj, hu⟩ := hne0; hS.1 hvS hu hadj.ne hadj) hne0)
       (fun i hnei ↦ by
         rw [hcsucc i] at hnei ⊢; obtain ⟨_, hu1, hu2⟩ := hnei
-        have heq : G.neighborSet v ∩ {(e.symm i).1} = {(e.symm i).1} :=
+        have heq : G.neighborSet v ∩ {(e.symm i).val} = {(e.symm i).val} :=
           Set.ext fun _ ↦ ⟨fun hw ↦ hw.2, fun hw ↦ ⟨(hu2.trans hw.symm) ▸ hu1, hw⟩⟩
         rw [heq, Set.ncard_singleton]; exact odd_one) a hne⟩
   have hle : G.strongOddChromaticNumber ≤ k + 1 := by
@@ -836,8 +843,8 @@ theorem exists_not_isStrongOddColoring_nontrivial :
 theorem exists_isClawFree_nontrivial : ∃ G : SimpleGraph (Fin 4), G.IsClawFree :=
   ⟨⊤, fun _ t _ hnt ↦ by
     have hle : t.card ≤ 1 := Finset.card_le_one.mpr fun _ ha _ hb ↦
-      by_contra fun hab ↦ hnt.1 ha hb hab hab
-    rw [hnt.2] at hle; omega⟩
+      by_contra fun hab ↦ hnt.isIndepSet ha hb hab hab
+    rw [hnt.card_eq] at hle; omega⟩
 
 /-- Negative witness for `IsClawFree`: the claw $K_{1,3}$ on `Fin 4` is not claw-free. -/
 theorem exists_not_isClawFree_nontrivial : ∃ G : SimpleGraph (Fin 4), ¬ G.IsClawFree :=

@@ -79,6 +79,12 @@ kernel integral identity:
   `Complex.norm_theodorsen_lt_one`, `Complex.contDiffAt_theodorsen`,
   `Complex.contDiffOn_theodorsen_Ioi`, `Complex.tendsto_theodorsen_nhdsGT_zero`,
   `Complex.theodorsen_one_spec`.
+
+## References
+
+* Peter J. Baddoo, Nicholas J. Moore, Anand U. Oza, Darren G. Crowdy, *Generalization of
+  waving-plate theory to multiple interacting swimmers*, arXiv:2106.09167 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

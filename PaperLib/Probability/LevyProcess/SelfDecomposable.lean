@@ -62,6 +62,11 @@ Lévy triplet theorem, and concrete positive and negative witnesses.
   `ProbabilityTheory.isSelfDecomposable_gammaMeasure`,
   `ProbabilityTheory.isARemainder_gammaMeasure_one`,
   `ProbabilityTheory.not_isSelfDecomposable_symmBernoulli`.
+
+## References
+
+* Nicola Cufaro Petroni, Piergiacomo Sabino, *Tempered stable distributions and finite variation
+  Ornstein-Uhlenbeck processes*, arXiv:2011.09147 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

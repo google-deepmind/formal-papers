@@ -64,6 +64,8 @@ limit theorem:
   doi:10.1090/S0002-9947-1987-0891642-6.
 * K. Petersen, *Ergodic Theory*, Cambridge University Press, 1983,
   doi:10.1017/CBO9780511608728.
+* Wen Huang, Song Shao, Xiangdong Ye, *A counterexample on polynomial multiple convergence
+  without commutativity*, arXiv:2301.12409 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -329,16 +331,16 @@ def IsKVBlockSeq {X : Type*} [MeasurableSpace X]
   (∀ k, 1 ≤ k → Measurable (fBar k)) ∧
   (∀ k, 1 ≤ k → ∀ x, fBar k x ∈ ({-1, 0, 1} : Set ℤ)) ∧
   (∀ k, 1 ≤ k → iIndepFun (fun j : Fin (2 * kvScaleDelay k + kvScaleStep k + 1) ↦
-      fBar k ∘ T^[j.1]) μ) ∧
+      fBar k ∘ T^[j.val]) μ) ∧
   (∀ k, 1 ≤ k → ∀ j : Fin (2 * kvScaleDelay k + kvScaleStep k + 1),
-    μ.real {x | fBar k (T^[j.1] x) = 1} = kvScaleAlphaSq k / 2 ∧
-    μ.real {x | fBar k (T^[j.1] x) = -1} = kvScaleAlphaSq k / 2 ∧
-    μ.real {x | fBar k (T^[j.1] x) = 0} = 1 - kvScaleAlphaSq k) ∧
+    μ.real {x | fBar k (T^[j.val] x) = 1} = kvScaleAlphaSq k / 2 ∧
+    μ.real {x | fBar k (T^[j.val] x) = -1} = kvScaleAlphaSq k / 2 ∧
+    μ.real {x | fBar k (T^[j.val] x) = 0} = 1 - kvScaleAlphaSq k) ∧
   (∀ k, 2 ≤ k → IndepFun
-    (fun x (j : Fin (2 * kvScaleDelay k + kvScaleStep k + 1)) ↦ fBar k (T^[j.1] x))
+    (fun x (j : Fin (2 * kvScaleDelay k + kvScaleStep k + 1)) ↦ fBar k (T^[j.val] x))
     (fun x (p : {l : ℕ // 1 ≤ l ∧ l < k} ×
         Fin (2 * kvScaleDelay k + kvScaleStep k + 1)) ↦
-      fBar p.1.1 (T^[p.2.1] x)) μ)
+      fBar p.1.val (T^[p.2.val] x)) μ)
 
 theorem isKVBlockSeq_def {X : Type*} [MeasurableSpace X]
     (μ : Measure X) (T : X → X) (fBar : ℕ → X → ℤ) :
@@ -346,16 +348,16 @@ theorem isKVBlockSeq_def {X : Type*} [MeasurableSpace X]
       ((∀ k, 1 ≤ k → Measurable (fBar k)) ∧
       (∀ k, 1 ≤ k → ∀ x, fBar k x ∈ ({-1, 0, 1} : Set ℤ)) ∧
       (∀ k, 1 ≤ k → iIndepFun (fun j : Fin (2 * kvScaleDelay k + kvScaleStep k + 1) ↦
-          fBar k ∘ T^[j.1]) μ) ∧
+          fBar k ∘ T^[j.val]) μ) ∧
       (∀ k, 1 ≤ k → ∀ j : Fin (2 * kvScaleDelay k + kvScaleStep k + 1),
-        μ.real {x | fBar k (T^[j.1] x) = 1} = kvScaleAlphaSq k / 2 ∧
-        μ.real {x | fBar k (T^[j.1] x) = -1} = kvScaleAlphaSq k / 2 ∧
-        μ.real {x | fBar k (T^[j.1] x) = 0} = 1 - kvScaleAlphaSq k) ∧
+        μ.real {x | fBar k (T^[j.val] x) = 1} = kvScaleAlphaSq k / 2 ∧
+        μ.real {x | fBar k (T^[j.val] x) = -1} = kvScaleAlphaSq k / 2 ∧
+        μ.real {x | fBar k (T^[j.val] x) = 0} = 1 - kvScaleAlphaSq k) ∧
       (∀ k, 2 ≤ k → IndepFun
-        (fun x (j : Fin (2 * kvScaleDelay k + kvScaleStep k + 1)) ↦ fBar k (T^[j.1] x))
+        (fun x (j : Fin (2 * kvScaleDelay k + kvScaleStep k + 1)) ↦ fBar k (T^[j.val] x))
         (fun x (p : {l : ℕ // 1 ≤ l ∧ l < k} ×
             Fin (2 * kvScaleDelay k + kvScaleStep k + 1)) ↦
-          fBar p.1.1 (T^[p.2.1] x)) μ)) := by
+          fBar p.1.val (T^[p.2.val] x)) μ)) := by
   rfl
 
 @[grind =]
@@ -365,16 +367,16 @@ theorem isKVBlockSeq_iff {X : Type*} [MeasurableSpace X]
       (∀ k, 1 ≤ k → Measurable (fBar k)) ∧
       (∀ k, 1 ≤ k → ∀ x, fBar k x ∈ ({-1, 0, 1} : Set ℤ)) ∧
       (∀ k, 1 ≤ k → iIndepFun (fun j : Fin (2 * kvScaleDelay k + kvScaleStep k + 1) ↦
-          fBar k ∘ T^[j.1]) μ) ∧
+          fBar k ∘ T^[j.val]) μ) ∧
       (∀ k, 1 ≤ k → ∀ j : Fin (2 * kvScaleDelay k + kvScaleStep k + 1),
-        μ.real {x | fBar k (T^[j.1] x) = 1} = kvScaleAlphaSq k / 2 ∧
-        μ.real {x | fBar k (T^[j.1] x) = -1} = kvScaleAlphaSq k / 2 ∧
-        μ.real {x | fBar k (T^[j.1] x) = 0} = 1 - kvScaleAlphaSq k) ∧
+        μ.real {x | fBar k (T^[j.val] x) = 1} = kvScaleAlphaSq k / 2 ∧
+        μ.real {x | fBar k (T^[j.val] x) = -1} = kvScaleAlphaSq k / 2 ∧
+        μ.real {x | fBar k (T^[j.val] x) = 0} = 1 - kvScaleAlphaSq k) ∧
       (∀ k, 2 ≤ k → IndepFun
-        (fun x (j : Fin (2 * kvScaleDelay k + kvScaleStep k + 1)) ↦ fBar k (T^[j.1] x))
+        (fun x (j : Fin (2 * kvScaleDelay k + kvScaleStep k + 1)) ↦ fBar k (T^[j.val] x))
         (fun x (p : {l : ℕ // 1 ≤ l ∧ l < k} ×
             Fin (2 * kvScaleDelay k + kvScaleStep k + 1)) ↦
-          fBar p.1.1 (T^[p.2.1] x)) μ) := by
+          fBar p.1.val (T^[p.2.val] x)) μ) := by
   rfl
 
 /-- Measurability projection for `IsKVBlockSeq`. -/
@@ -394,7 +396,7 @@ theorem IsKVBlockSeq.iIndepFun_iterate {X : Type*} [MeasurableSpace X]
     {μ : Measure X} {T : X → X} {fBar : ℕ → X → ℤ}
     (h : IsKVBlockSeq μ T fBar) :
     ∀ k, 1 ≤ k → iIndepFun (fun j : Fin (2 * kvScaleDelay k + kvScaleStep k + 1) ↦
-        fBar k ∘ T^[j.1]) μ := by
+        fBar k ∘ T^[j.val]) μ := by
   exact h.2.2.1
 
 /-- Marginal symmetric three-point law projection for `IsKVBlockSeq`. -/
@@ -402,9 +404,9 @@ theorem IsKVBlockSeq.measureReal_iterate {X : Type*} [MeasurableSpace X]
     {μ : Measure X} {T : X → X} {fBar : ℕ → X → ℤ}
     (h : IsKVBlockSeq μ T fBar) :
     ∀ k, 1 ≤ k → ∀ j : Fin (2 * kvScaleDelay k + kvScaleStep k + 1),
-      μ.real {x | fBar k (T^[j.1] x) = 1} = kvScaleAlphaSq k / 2 ∧
-      μ.real {x | fBar k (T^[j.1] x) = -1} = kvScaleAlphaSq k / 2 ∧
-      μ.real {x | fBar k (T^[j.1] x) = 0} = 1 - kvScaleAlphaSq k := by
+      μ.real {x | fBar k (T^[j.val] x) = 1} = kvScaleAlphaSq k / 2 ∧
+      μ.real {x | fBar k (T^[j.val] x) = -1} = kvScaleAlphaSq k / 2 ∧
+      μ.real {x | fBar k (T^[j.val] x) = 0} = 1 - kvScaleAlphaSq k := by
   exact h.2.2.2.1
 
 /-- Cross-scale independence from earlier blocks `1 ≤ l < k` for `IsKVBlockSeq`. -/
@@ -412,10 +414,10 @@ theorem IsKVBlockSeq.indepFun_past {X : Type*} [MeasurableSpace X]
     {μ : Measure X} {T : X → X} {fBar : ℕ → X → ℤ}
     (h : IsKVBlockSeq μ T fBar) :
     ∀ k, 2 ≤ k → IndepFun
-      (fun x (j : Fin (2 * kvScaleDelay k + kvScaleStep k + 1)) ↦ fBar k (T^[j.1] x))
+      (fun x (j : Fin (2 * kvScaleDelay k + kvScaleStep k + 1)) ↦ fBar k (T^[j.val] x))
       (fun x (p : {l : ℕ // 1 ≤ l ∧ l < k} ×
           Fin (2 * kvScaleDelay k + kvScaleStep k + 1)) ↦
-        fBar p.1.1 (T^[p.2.1] x)) μ := by
+        fBar p.1.val (T^[p.2.val] x)) μ := by
   exact h.2.2.2.2
 
 /-- Under a measure-preserving map `T`, checking the symmetric three-point marginal law at
@@ -425,22 +427,22 @@ theorem isKVBlockSeq_of_measurePreserving {X : Type*} [MeasurableSpace X]
     (hmeas : ∀ k, 1 ≤ k → Measurable (fBar k))
     (hrange : ∀ k, 1 ≤ k → ∀ x, fBar k x ∈ ({-1, 0, 1} : Set ℤ))
     (hiindep : ∀ k, 1 ≤ k → iIndepFun
-      (fun j : Fin (2 * kvScaleDelay k + kvScaleStep k + 1) ↦ fBar k ∘ T^[j.1]) μ)
+      (fun j : Fin (2 * kvScaleDelay k + kvScaleStep k + 1) ↦ fBar k ∘ T^[j.val]) μ)
     (hmarg : ∀ k, 1 ≤ k → μ.real {x | fBar k x = 1} = kvScaleAlphaSq k / 2 ∧
       μ.real {x | fBar k x = -1} = kvScaleAlphaSq k / 2 ∧
       μ.real {x | fBar k x = 0} = 1 - kvScaleAlphaSq k)
     (hindep : ∀ k, 2 ≤ k → IndepFun
-      (fun x (j : Fin (2 * kvScaleDelay k + kvScaleStep k + 1)) ↦ fBar k (T^[j.1] x))
+      (fun x (j : Fin (2 * kvScaleDelay k + kvScaleStep k + 1)) ↦ fBar k (T^[j.val] x))
       (fun x (p : {l : ℕ // 1 ≤ l ∧ l < k} ×
-          Fin (2 * kvScaleDelay k + kvScaleStep k + 1)) ↦ fBar p.1.1 (T^[p.2.1] x)) μ) :
+          Fin (2 * kvScaleDelay k + kvScaleStep k + 1)) ↦ fBar p.1.val (T^[p.2.val] x)) μ) :
     IsKVBlockSeq μ T fBar := by
   refine ⟨hmeas, hrange, hiindep, fun k hk j ↦ ?_, hindep⟩
-  have hpre : ∀ c : ℤ, μ.real {x | fBar k (T^[j.1] x) = c} = μ.real {x | fBar k x = c} :=
+  have hpre : ∀ c : ℤ, μ.real {x | fBar k (T^[j.val] x) = c} = μ.real {x | fBar k x = c} :=
     fun c ↦ by
       have hs : MeasurableSet {x | fBar k x = c} := (hmeas k hk) (measurableSet_singleton c)
       rw [Measure.real_def, Measure.real_def,
-        show {x | fBar k (T^[j.1] x) = c} = T^[j.1] ⁻¹' {x | fBar k x = c} from rfl,
-        (hT.iterate j.1).measure_preimage hs.nullMeasurableSet]
+        show {x | fBar k (T^[j.val] x) = c} = T^[j.val] ⁻¹' {x | fBar k x = c} from rfl,
+        (hT.iterate j.val).measure_preimage hs.nullMeasurableSet]
   simpa [hpre] using hmarg k hk
 
 /-- The `k`-th coboundary term
@@ -564,7 +566,7 @@ theorem exists_isKVBlockSeq_nontrivial :
       ?_ ?_ ?_⟩
   · intro k _
     have hinj : Function.Injective
-        (fun j : Fin (2 * kvScaleDelay k + kvScaleStep k + 1) ↦ (k, (j.1 : ℤ))) :=
+        (fun j : Fin (2 * kvScaleDelay k + kvScaleStep k + 1) ↦ (k, (j.val : ℤ))) :=
       fun a b hab ↦ Fin.ext (Int.ofNat.inj (congr_arg Prod.snd hab))
     exact ((hcoord.precomp hinj).comp (fun _ ↦ kvWitnessFin3ToInt)
       (fun _ ↦ Measurable.of_discrete)).congr fun j ↦
@@ -595,9 +597,9 @@ theorem exists_isKVBlockSeq_nontrivial :
       simp only [S, R, Set.mem_ofPred_eq] at hS hR
       omega
     have hind := hcoord.indepFun_set S R hdisj (fun p ↦ measurable_pi_apply p)
-    let φ : (S → Fin 3) → (Fin N → ℤ) := fun g j ↦ kvWitnessFin3ToInt (g ⟨(k, (j.1 : ℤ)), rfl⟩)
+    let φ : (S → Fin 3) → (Fin N → ℤ) := fun g j ↦ kvWitnessFin3ToInt (g ⟨(k, (j.val : ℤ)), rfl⟩)
     let ψ : (R → Fin 3) → (({l : ℕ // 1 ≤ l ∧ l < k} × Fin N) → ℤ) := fun g p ↦
-      kvWitnessFin3ToInt (g ⟨(p.1.1, (p.2.1 : ℤ)), p.1.2⟩)
+      kvWitnessFin3ToInt (g ⟨(p.1.val, (p.2.val : ℤ)), p.1.property⟩)
     have hφ : Measurable φ :=
       Measurable.of_eval fun _ ↦
         (Measurable.of_discrete (f := kvWitnessFin3ToInt)).comp (measurable_pi_apply _)

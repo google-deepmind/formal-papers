@@ -61,6 +61,9 @@ norm.
   (1978), 346–360. DOI: 10.1016/0047-259x(78)90058-1.
 - S. J. Press, *Multivariate Stable Distributions*, J. Multivariate Anal. 2 (1972), 444–462.
   DOI: 10.1016/0047-259x(72)90038-3.
+* Prashant Giri, Aleksandra Grzesiek, Wojciech Żuławiński, S. Sundar, Agnieszka Wyłomańska, *The
+  modified Yule-Walker method for multidimensional infinite-variance periodic autoregressive
+  model of order 1*, arXiv:2308.11293 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -93,16 +96,16 @@ private lemma integrable_mul_real_sign {Ω : Type*} [MeasurableSpace Ω] {P : Me
 private lemma integrable_abs_inner_rpow_of_finite {ι : Type*} [Fintype ι] {α : ℝ} (hα : 0 ≤ α)
     (Γ : Measure (Metric.sphere (0 : EuclideanSpace ℝ ι) 1)) [IsFiniteMeasure Γ]
     (θ : EuclideanSpace ℝ ι) :
-    Integrable (fun s : Metric.sphere (0 : EuclideanSpace ℝ ι) 1 ↦ |⟪θ, s.1⟫| ^ α) Γ := by
+    Integrable (fun s : Metric.sphere (0 : EuclideanSpace ℝ ι) 1 ↦ |⟪θ, s.val⟫| ^ α) Γ := by
   have hmeas : AEStronglyMeasurable
-      (fun s : Metric.sphere (0 : EuclideanSpace ℝ ι) 1 ↦ |⟪θ, s.1⟫| ^ α) Γ :=
-    (((continuous_const.inner continuous_subtype_val).abs).rpow_const
+      (fun s : Metric.sphere (0 : EuclideanSpace ℝ ι) 1 ↦ |⟪θ, s.val⟫| ^ α) Γ :=
+    (((continuous_const.inner continuous_subtypeVal).abs).rpow_const
       (fun _ ↦ Or.inr hα)).aestronglyMeasurable
   refine (integrable_const (‖θ‖ ^ α)).mono' hmeas (ae_of_all Γ fun s ↦ ?_)
-  have hs1 : ‖s.1‖ = 1 := mem_sphere_zero_iff_norm.mp s.2
+  have hs1 : ‖s.val‖ = 1 := mem_sphere_zero_iff_norm.mp s.property
   rw [Real.norm_of_nonneg (Real.rpow_nonneg (abs_nonneg _) _)]
   exact Real.rpow_le_rpow (abs_nonneg _)
-    (by simpa [hs1] using abs_real_inner_le_norm θ s.1) hα
+    (by simpa [hs1] using abs_real_inner_le_norm θ s.val) hα
 
 /-- Covariation vanishes when the first argument is `0`. -/
 @[simp]
@@ -318,14 +321,14 @@ theorem indepFun_inner_iff_ae_inner_mul_eq_zero {ι Ω : Type*} [Fintype ι] [Me
     {Z : Ω → EuclideanSpace ℝ ι} (h : IsMultivariateSAS P α Γ Z)
     (hα1 : 1 < α) (hα2 : α < 2) (u₂ u₃ : EuclideanSpace ℝ ι) :
     IndepFun (fun ω ↦ ⟪u₂, Z ω⟫) (fun ω ↦ ⟪u₃, Z ω⟫) P ↔
-      (∀ᵐ s ∂Γ, ⟪u₂, s.1⟫ * ⟪u₃, s.1⟫ = 0) := by
+      (∀ᵐ s ∂Γ, ⟪u₂, s.val⟫ * ⟪u₃, s.val⟫ = 0) := by
   let _ := h.isSymmetricSpectralMeasure.isFiniteMeasure
   rw [indepFun_inner_iff_spectralScaleExponent h]
   have hα0 : 0 < α := zero_lt_one.trans hα1
   constructor
   · intro hadd
-    let a : Metric.sphere (0 : EuclideanSpace ℝ ι) 1 → ℝ := fun s ↦ ⟪u₂, s.1⟫
-    let b : Metric.sphere (0 : EuclideanSpace ℝ ι) 1 → ℝ := fun s ↦ ⟪u₃, s.1⟫
+    let a : Metric.sphere (0 : EuclideanSpace ℝ ι) 1 → ℝ := fun s ↦ ⟪u₂, s.val⟫
+    let b : Metric.sphere (0 : EuclideanSpace ℝ ι) 1 → ℝ := fun s ↦ ⟪u₃, s.val⟫
     let f : ℕ → Metric.sphere (0 : EuclideanSpace ℝ ι) 1 → ℝ := fun n s ↦
       (|a s + ((n : ℝ) + 1)⁻¹ * b s| ^ α + |a s - ((n : ℝ) + 1)⁻¹ * b s| ^ α -
         2 * |a s| ^ α) / ((n : ℝ) + 1)⁻¹ ^ α
@@ -341,11 +344,11 @@ theorem indepFun_inner_iff_ae_inner_mul_eq_zero {ι Ω : Type*} [Fintype ι] [Me
       have h1 := integrable_abs_inner_rpow_of_finite hα0.le Γ (u₂ + t • u₃)
       have h2 := integrable_abs_inner_rpow_of_finite hα0.le Γ (u₂ - t • u₃)
       have h12_int :
-          Integrable (fun s ↦ |⟪u₂ + t • u₃, s.1⟫| ^ α + |⟪u₂ - t • u₃, s.1⟫| ^ α) Γ :=
+          Integrable (fun s ↦ |⟪u₂ + t • u₃, s.val⟫| ^ α + |⟪u₂ - t • u₃, s.val⟫| ^ α) Γ :=
         h1.add h2
       have h3 := (integrable_abs_inner_rpow_of_finite hα0.le Γ u₂).const_mul 2
       have hf_eq : (fun s ↦ f n s) = fun s ↦
-          (|⟪u₂ + t • u₃, s.1⟫| ^ α + |⟪u₂ - t • u₃, s.1⟫| ^ α - 2 * |⟪u₂, s.1⟫| ^ α) /
+          (|⟪u₂ + t • u₃, s.val⟫| ^ α + |⟪u₂ - t • u₃, s.val⟫| ^ α - 2 * |⟪u₂, s.val⟫| ^ α) /
             t ^ α := funext fun s ↦ by
         dsimp [f, a, b, t]
         rw [inner_add_left, inner_sub_left, inner_smul_left, RCLike.conj_to_real]
@@ -354,13 +357,13 @@ theorem indepFun_inner_iff_ae_inner_mul_eq_zero {ι Ω : Type*} [Fintype ι] [Me
         hp, hm, ← spectralScaleExponent_def]
       field_simp [htα.ne']; ring
     have hf_meas : ∀ n : ℕ, AEStronglyMeasurable (f n) Γ := fun n ↦
-      (((((continuous_const.inner continuous_subtype_val).add (continuous_const.mul
-        (continuous_const.inner continuous_subtype_val))).abs.rpow_const
+      (((((continuous_const.inner continuous_subtypeVal).add (continuous_const.mul
+        (continuous_const.inner continuous_subtypeVal))).abs.rpow_const
           (fun _ ↦ Or.inr hα0.le)).add
-        (((continuous_const.inner continuous_subtype_val).sub (continuous_const.mul
-          (continuous_const.inner continuous_subtype_val))).abs.rpow_const
+        (((continuous_const.inner continuous_subtypeVal).sub (continuous_const.mul
+          (continuous_const.inner continuous_subtypeVal))).abs.rpow_const
             (fun _ ↦ Or.inr hα0.le))).sub
-        (continuous_const.mul ((continuous_const.inner continuous_subtype_val).abs.rpow_const
+        (continuous_const.mul ((continuous_const.inner continuous_subtypeVal).abs.rpow_const
           (fun _ ↦ Or.inr hα0.le)))).div_const _ |>.aestronglyMeasurable
     have hdom_int : Integrable (fun s ↦ 2 * 3 ^ α * |b s| ^ α) Γ :=
       (integrable_abs_inner_rpow_of_finite hα0.le Γ u₃).const_mul _
@@ -441,7 +444,7 @@ theorem indepFun_inner_iff_ae_inner_mul_eq_zero {ι Ω : Type*} [Fintype ι] [Me
       tendsto_nhds_unique hlim_tend (by simp_rw [hint_f]; exact tendsto_const_nhds)
     have hlim_int : Integrable limF Γ := by
       have hmS : MeasurableSet S₀ :=
-        measurableSet_eq_fun (continuous_const.inner continuous_subtype_val).measurable
+        measurableSet_eq_fun (continuous_const.inner continuous_subtypeVal).measurable
           measurable_const
       exact ((integrable_abs_inner_rpow_of_finite hα0.le Γ u₃).const_mul 2).indicator hmS
     have hfull_int : Integrable (fun s ↦ 2 * |b s| ^ α) Γ :=
@@ -792,19 +795,20 @@ theorem abs_covariation_le {ι Ω : Type*} [Fintype ι] [MeasurableSpace Ω] {P 
       show α⁻¹ * (α - 1) * (α / (α - 1)) = 1 by field_simp [h.alpha_pos.ne', (sub_pos.mpr hα).ne'],
       Real.rpow_one]
   have h_le : ∀ s : Metric.sphere (0 : EuclideanSpace ℝ ι) 1,
-      |⟪u, s.1⟫ * signedPower ⟪v, s.1⟫ (α - 1)| / (A * B) ≤
-        |⟪u, s.1⟫| ^ α / (α * spectralScaleExponent α Γ u) +
-          |⟪v, s.1⟫| ^ α / (q * spectralScaleExponent α Γ v) := fun s ↦ by
-    have hY := Real.young_inequality (|⟪u, s.1⟫| / A) (|⟪v, s.1⟫| ^ (α - 1) / B) hpq
+      |⟪u, s.val⟫ * signedPower ⟪v, s.val⟫ (α - 1)| / (A * B) ≤
+        |⟪u, s.val⟫| ^ α / (α * spectralScaleExponent α Γ u) +
+          |⟪v, s.val⟫| ^ α / (q * spectralScaleExponent α Γ v) := fun s ↦ by
+    have hY := Real.young_inequality (|⟪u, s.val⟫| / A) (|⟪v, s.val⟫| ^ (α - 1) / B) hpq
     rw [abs_of_nonneg (div_nonneg (abs_nonneg _) hA_pos.le),
       abs_of_nonneg (div_nonneg (Real.rpow_nonneg (abs_nonneg _) _) hB_pos.le)] at hY
     rw [abs_mul, abs_signedPower_of_pos (sub_pos.mpr hα)]
-    have hlhs : |⟪u, s.1⟫| * |⟪v, s.1⟫| ^ (α - 1) / (A * B) =
-        (|⟪u, s.1⟫| / A) * (|⟪v, s.1⟫| ^ (α - 1) / B) := by ring
-    have hr1 : (|⟪u, s.1⟫| / A) ^ α / α = |⟪u, s.1⟫| ^ α / (α * spectralScaleExponent α Γ u) := by
+    have hlhs : |⟪u, s.val⟫| * |⟪v, s.val⟫| ^ (α - 1) / (A * B) =
+        (|⟪u, s.val⟫| / A) * (|⟪v, s.val⟫| ^ (α - 1) / B) := by ring
+    have hr1 : (|⟪u, s.val⟫| / A) ^ α / α = |⟪u, s.val⟫| ^ α /
+        (α * spectralScaleExponent α Γ u) := by
       rw [Real.div_rpow (abs_nonneg _) hA_pos.le, hAα]; ring
-    have hr2 : (|⟪v, s.1⟫| ^ (α - 1) / B) ^ q / q =
-        |⟪v, s.1⟫| ^ α / (q * spectralScaleExponent α Γ v) := by
+    have hr2 : (|⟪v, s.val⟫| ^ (α - 1) / B) ^ q / q =
+        |⟪v, s.val⟫| ^ α / (q * spectralScaleExponent α Γ v) := by
       rw [Real.div_rpow (Real.rpow_nonneg (abs_nonneg _) _) hB_pos.le, hBq,
         ← Real.rpow_mul (abs_nonneg _),
         show (α - 1) * q = α by dsimp [q]; field_simp [(sub_pos.mpr hα).ne']]
@@ -812,7 +816,7 @@ theorem abs_covariation_le {ι Ω : Type*} [Fintype ι] [MeasurableSpace Ω] {P 
     rw [hr1, hr2] at hY
     rwa [hlhs]
   have hint_lhs : Integrable (fun s : Metric.sphere (0 : EuclideanSpace ℝ ι) 1 ↦
-      |⟪u, s.1⟫ * signedPower ⟪v, s.1⟫ (α - 1)| / (A * B)) Γ :=
+      |⟪u, s.val⟫ * signedPower ⟪v, s.val⟫ (α - 1)| / (A * B)) Γ :=
     ((integrable_spectralCovariation hα.le Γ u v).abs).div_const _
   have hint_r1 := (integrable_abs_inner_rpow_of_finite h.alpha_pos.le Γ u).div_const
     (α * spectralScaleExponent α Γ u)

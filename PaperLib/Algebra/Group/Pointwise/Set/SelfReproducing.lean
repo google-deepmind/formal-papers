@@ -238,12 +238,13 @@ theorem isMinSelfReproducing_iff_exists_isIdempotentElem {B : Set S} :
       refine ⟨y, hy, ?_⟩
       simpa only [show (2 : ℕ+) = 1 + 1 from rfl, Semigroup.ppow_succ, Semigroup.ppow_one] using hyx
     let next : {x : S // x ∈ B} → {x : S // x ∈ B} := fun x ↦
-      ⟨Classical.choose (hsqrt x.1 x.2), (Classical.choose_spec (hsqrt x.1 x.2)).1⟩
+      ⟨Classical.choose (hsqrt x.val x.property), (Classical.choose_spec
+          (hsqrt x.val x.property)).1⟩
     let bSub : ℕ → {x : S // x ∈ B} := fun j ↦ Nat.rec ⟨b₀, hb₀⟩ (fun _ cur ↦ next cur) j
-    let b : ℕ → S := fun j ↦ (bSub j).1
-    have hb_mem : ∀ j : ℕ, b j ∈ B := fun j ↦ (bSub j).2
+    let b : ℕ → S := fun j ↦ (bSub j).val
+    have hb_mem : ∀ j : ℕ, b j ∈ B := fun j ↦ (bSub j).property
     have hb_sq : ∀ j : ℕ, b (j + 1) * b (j + 1) = b j := fun j ↦
-      (Classical.choose_spec (hsqrt (bSub j).1 (bSub j).2)).2
+      (Classical.choose_spec (hsqrt (bSub j).val (bSub j).property)).2
     have hb_step : ∀ j : ℕ, ∀ q : ℕ+,
         Semigroup.ppow (b j) q = Semigroup.ppow (b (j + 1)) (2 * q) := by
       intro j q

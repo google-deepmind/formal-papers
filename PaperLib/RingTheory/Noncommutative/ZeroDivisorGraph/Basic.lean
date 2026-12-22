@@ -5,6 +5,7 @@ public import PaperLib.Combinatorics.Digraph.Components
 public import PaperLib.NumberTheory.PseudoCographsPolar.ZeroDivisorGraph
 public import Mathlib.Algebra.TrivSqZeroExt.Basic
 
+import Mathlib.Algebra.Field.ZMod
 import Mathlib.Data.ZMod.Basic
 import Mathlib.GroupTheory.Index
 
@@ -93,6 +94,9 @@ digraphs, Koh's finiteness theorem, and Han's unit-action completeness theorem:
 * J. Han, *The zero-divisor graph under group actions in a noncommutative ring*, J. Korean Math.
   Soc. 45 (2008), no. 6, 1647–1659.
 * T. Y. Lam, *Lectures on Modules and Rings*, Graduate Texts in Mathematics 189, Springer, 1999.
+* WonTae Hwang, Ei Thu Thu Kyaw, *Non-Jordaness of the automorphism group of the zero-divisor
+  graph of a matrix ring over number rings*, arXiv:2403.08349 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -225,32 +229,32 @@ theorem mul_inv_unit_mem_nonZeroNonunits (g : Sˣ) {x : S} (hx : x ∈ nonZeroNo
 /-- Canonical left regular action of $S^\times$ on `PaperLib.Ring.nonZeroNonunits S` via
 $(g, x) \mapsto g x$. -/
 instance instMulActionUnitsNonZeroNonunits : MulAction Sˣ (nonZeroNonunits S) where
-  smul g x := ⟨(g : S) * x.1, unit_mul_mem_nonZeroNonunits g x.2⟩
-  one_smul x := Subtype.ext (by change ((1 : Sˣ) : S) * x.1 = x.1; rw [Units.val_one, one_mul])
+  smul g x := ⟨(g : S) * x.val, unit_mul_mem_nonZeroNonunits g x.property⟩
+  one_smul x := Subtype.ext (by change ((1 : Sˣ) : S) * x.val = x.val; rw [Units.val_one, one_mul])
   mul_smul g h x := Subtype.ext (by
-    change ((g * h : Sˣ) : S) * x.1 = (g : S) * ((h : S) * x.1)
+    change ((g * h : Sˣ) : S) * x.val = (g : S) * ((h : S) * x.val)
     rw [Units.val_mul, mul_assoc])
 
 @[simp, grind =]
 theorem units_smul_nonZeroNonunits_coe (g : Sˣ) (x : nonZeroNonunits S) :
-    ((g • x : nonZeroNonunits S) : S) = (g : S) * x.1 := by rfl
+    ((g • x : nonZeroNonunits S) : S) = (g : S) * x.val := by rfl
 
 variable (S) in
 /-- Pretransitivity of the right regular action $(g, x) \mapsto x g^{-1}$ of $S^\times$ on
 `PaperLib.Ring.nonZeroNonunits S`. -/
 def IsRightRegularPretransitive : Prop :=
-  ∀ x y : nonZeroNonunits S, ∃ g : Sˣ, x.1 * (g⁻¹ : Sˣ) = y.1
+  ∀ x y : nonZeroNonunits S, ∃ g : Sˣ, x.val * (g⁻¹ : Sˣ) = y.val
 
 variable (S) in
 /-- Definitional unfolding of `PaperLib.Ring.IsRightRegularPretransitive`. -/
 theorem isRightRegularPretransitive_def :
     IsRightRegularPretransitive S =
-      ∀ x y : nonZeroNonunits S, ∃ g : Sˣ, x.1 * (g⁻¹ : Sˣ) = y.1 := by rfl
+      ∀ x y : nonZeroNonunits S, ∃ g : Sˣ, x.val * (g⁻¹ : Sˣ) = y.val := by rfl
 
 @[grind =]
 theorem isRightRegularPretransitive_iff :
     IsRightRegularPretransitive S ↔
-      ∀ x y : nonZeroNonunits S, ∃ g : Sˣ, x.1 * (g⁻¹ : Sˣ) = y.1 := by rfl
+      ∀ x y : nonZeroNonunits S, ∃ g : Sˣ, x.val * (g⁻¹ : Sˣ) = y.val := by rfl
 
 end MonoidWithZero
 
@@ -283,22 +287,22 @@ namespace PaperLib.Digraph
 $u v = 0$. -/
 def zeroDivisorDigraph (S : Type*) [MonoidWithZero S] :
     _root_.Digraph (PaperLib.Ring.nonZeroTwoSidedZeroDivisors S) where
-  Adj u v := u ≠ v ∧ u.1 * v.1 = 0
+  Adj u v := u ≠ v ∧ u.val * v.val = 0
 
 /-- Definitional characterization of adjacency in `PaperLib.Digraph.zeroDivisorDigraph`. -/
 theorem zeroDivisorDigraph_def (S : Type*) [MonoidWithZero S]
     (u v : PaperLib.Ring.nonZeroTwoSidedZeroDivisors S) :
-    (zeroDivisorDigraph S).Adj u v = (u ≠ v ∧ u.1 * v.1 = 0) := by rfl
+    (zeroDivisorDigraph S).Adj u v = (u ≠ v ∧ u.val * v.val = 0) := by rfl
 
 @[simp, grind =]
 theorem zeroDivisorDigraph_adj {S : Type*} [MonoidWithZero S]
     {u v : PaperLib.Ring.nonZeroTwoSidedZeroDivisors S} :
-    (zeroDivisorDigraph S).Adj u v ↔ u ≠ v ∧ u.1 * v.1 = 0 := by rfl
+    (zeroDivisorDigraph S).Adj u v ↔ u ≠ v ∧ u.val * v.val = 0 := by rfl
 
 /-- Adjacency in `PaperLib.Digraph.zeroDivisorDigraph S` in terms of underlying elements of $S$. -/
 theorem zeroDivisorDigraph_adj_iff_val_ne {S : Type*} [MonoidWithZero S]
     {u v : PaperLib.Ring.nonZeroTwoSidedZeroDivisors S} :
-    (zeroDivisorDigraph S).Adj u v ↔ u.1 ≠ v.1 ∧ u.1 * v.1 = 0 := by
+    (zeroDivisorDigraph S).Adj u v ↔ u.val ≠ v.val ∧ u.val * v.val = 0 := by
   rw [zeroDivisorDigraph_adj, ne_eq, Subtype.ext_iff]
 
 /-- The directed zero-divisor graph $\Gamma(S)$ is loopless. -/
@@ -324,7 +328,7 @@ theorem twoSidedZeroDivisorGraph_def (S : Type*) [MonoidWithZero S] :
 @[simp, grind =]
 theorem twoSidedZeroDivisorGraph_adj {S : Type*} [MonoidWithZero S]
     {u v : PaperLib.Ring.nonZeroTwoSidedZeroDivisors S} :
-    (twoSidedZeroDivisorGraph S).Adj u v ↔ u ≠ v ∧ (u.1 * v.1 = 0 ∨ v.1 * u.1 = 0) := by
+    (twoSidedZeroDivisorGraph S).Adj u v ↔ u ≠ v ∧ (u.val * v.val = 0 ∨ v.val * u.val = 0) := by
   simp only [twoSidedZeroDivisorGraph_def, _root_.Digraph.toSimpleGraphInclusive,
     _root_.SimpleGraph.fromRel_adj, PaperLib.Digraph.zeroDivisorDigraph_adj, ne_eq]
   tauto
@@ -333,28 +337,30 @@ theorem twoSidedZeroDivisorGraph_adj {S : Type*} [MonoidWithZero S]
 canonically isomorphic to `SimpleGraph.zeroDivisorGraph S`. -/
 def twoSidedZeroDivisorGraphCommIso {S : Type*} [CommMonoidWithZero S] :
     twoSidedZeroDivisorGraph S ≃g _root_.SimpleGraph.zeroDivisorGraph S where
-  toFun x := ⟨x.1,
-    (Set.ext_iff.mp PaperLib.Ring.nonZeroTwoSidedZeroDivisors_eq_nonZeroZeroDivisors x.1).mp x.2⟩
-  invFun y := ⟨y.1,
-    (Set.ext_iff.mp PaperLib.Ring.nonZeroTwoSidedZeroDivisors_eq_nonZeroZeroDivisors y.1).mpr y.2⟩
+  toFun x := ⟨x.val,
+    (Set.ext_iff.mp PaperLib.Ring.nonZeroTwoSidedZeroDivisors_eq_nonZeroZeroDivisors x.val).mp
+        x.property⟩
+  invFun y := ⟨y.val,
+    (Set.ext_iff.mp PaperLib.Ring.nonZeroTwoSidedZeroDivisors_eq_nonZeroZeroDivisors y.val).mpr
+        y.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' {u v} := by
-    change (_root_.SimpleGraph.zeroDivisorGraph S).Adj ⟨u.1, _⟩ ⟨v.1, _⟩ ↔
+    change (_root_.SimpleGraph.zeroDivisorGraph S).Adj ⟨u.val, _⟩ ⟨v.val, _⟩ ↔
       (twoSidedZeroDivisorGraph S).Adj u v
     simp only [_root_.SimpleGraph.zeroDivisorGraph_adj, twoSidedZeroDivisorGraph_adj, ne_eq,
-      Subtype.ext_iff, mul_comm v.1 u.1, or_self]
+      Subtype.ext_iff, mul_comm v.val u.val, or_self]
 
 @[simp]
 theorem twoSidedZeroDivisorGraphCommIso_apply_coe {S : Type*} [CommMonoidWithZero S]
     (x : PaperLib.Ring.nonZeroTwoSidedZeroDivisors S) :
-    (twoSidedZeroDivisorGraphCommIso x).1 = x.1 := by
+    (twoSidedZeroDivisorGraphCommIso x).val = x.val := by
   rfl
 
 @[simp]
 theorem twoSidedZeroDivisorGraphCommIso_symm_apply_coe {S : Type*} [CommMonoidWithZero S]
     (y : _root_.Ring.nonZeroZeroDivisors S) :
-    (twoSidedZeroDivisorGraphCommIso.symm y).1 = y.1 := by
+    (twoSidedZeroDivisorGraphCommIso.symm y).val = y.val := by
   rfl
 
 end PaperLib.SimpleGraph
@@ -406,12 +412,12 @@ theorem mem_nonZeroTwoSidedZeroDivisors_iff (e : S ≃* T) {x : S} :
 zero-divisor graphs. -/
 def zeroDivisorDigraphIso (e : S ≃* T) :
     (PaperLib.Digraph.zeroDivisorDigraph S).Iso (PaperLib.Digraph.zeroDivisorDigraph T) where
-  toFun x := ⟨e x.1, (mem_nonZeroTwoSidedZeroDivisors_iff e).mpr x.2⟩
-  invFun y := ⟨e.symm y.1, (mem_nonZeroTwoSidedZeroDivisors_iff e.symm).mpr y.2⟩
-  left_inv x := Subtype.ext (e.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (e.apply_symm_apply y.1)
+  toFun x := ⟨e x.val, (mem_nonZeroTwoSidedZeroDivisors_iff e).mpr x.property⟩
+  invFun y := ⟨e.symm y.val, (mem_nonZeroTwoSidedZeroDivisors_iff e.symm).mpr y.property⟩
+  left_inv x := Subtype.ext (e.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (e.apply_symm_apply y.val)
   map_rel_iff' {u v} := by
-    change (PaperLib.Digraph.zeroDivisorDigraph T).Adj ⟨e u.1, _⟩ ⟨e v.1, _⟩ ↔ _
+    change (PaperLib.Digraph.zeroDivisorDigraph T).Adj ⟨e u.val, _⟩ ⟨e v.val, _⟩ ↔ _
     rw [PaperLib.Digraph.zeroDivisorDigraph_adj_iff_val_ne,
       PaperLib.Digraph.zeroDivisorDigraph_adj_iff_val_ne,
       ← map_mul, e.injective.ne_iff, map_eq_zero_iff_of_monoidWithZero e]
@@ -420,13 +426,13 @@ def zeroDivisorDigraphIso (e : S ≃* T) :
 theorem zeroDivisorDigraphIso_apply (e : S ≃* T)
     (x : PaperLib.Ring.nonZeroTwoSidedZeroDivisors S) :
     zeroDivisorDigraphIso e x =
-      ⟨e x.1, (mem_nonZeroTwoSidedZeroDivisors_iff e).mpr x.2⟩ := by rfl
+      ⟨e x.val, (mem_nonZeroTwoSidedZeroDivisors_iff e).mpr x.property⟩ := by rfl
 
 @[simp]
 theorem zeroDivisorDigraphIso_symm_apply (e : S ≃* T)
     (y : PaperLib.Ring.nonZeroTwoSidedZeroDivisors T) :
     (zeroDivisorDigraphIso e).symm y =
-      ⟨e.symm y.1, (mem_nonZeroTwoSidedZeroDivisors_iff e.symm).mpr y.2⟩ := by rfl
+      ⟨e.symm y.val, (mem_nonZeroTwoSidedZeroDivisors_iff e.symm).mpr y.property⟩ := by rfl
 
 /-- A multiplicative equivalence `e : S ≃* T` induces a simple-graph isomorphism between two-sided
 undirected zero-divisor graphs. -/
@@ -444,13 +450,13 @@ def twoSidedZeroDivisorGraphIso (e : S ≃* T) :
 theorem twoSidedZeroDivisorGraphIso_apply (e : S ≃* T)
     (x : PaperLib.Ring.nonZeroTwoSidedZeroDivisors S) :
     twoSidedZeroDivisorGraphIso e x =
-      ⟨e x.1, (mem_nonZeroTwoSidedZeroDivisors_iff e).mpr x.2⟩ := by rfl
+      ⟨e x.val, (mem_nonZeroTwoSidedZeroDivisors_iff e).mpr x.property⟩ := by rfl
 
 @[simp]
 theorem twoSidedZeroDivisorGraphIso_symm_apply (e : S ≃* T)
     (y : PaperLib.Ring.nonZeroTwoSidedZeroDivisors T) :
     (twoSidedZeroDivisorGraphIso e).symm y =
-      ⟨e.symm y.1, (mem_nonZeroTwoSidedZeroDivisors_iff e.symm).mpr y.2⟩ := by rfl
+      ⟨e.symm y.val, (mem_nonZeroTwoSidedZeroDivisors_iff e.symm).mpr y.property⟩ := by rfl
 
 end MonoidWithZero
 end PaperLib.MulEquiv
@@ -468,15 +474,17 @@ def zeroDivisorDigraphIso (e : R ≃+* S) :
 theorem zeroDivisorDigraphIso_apply (e : R ≃+* S)
     (x : PaperLib.Ring.nonZeroTwoSidedZeroDivisors R) :
     zeroDivisorDigraphIso e x =
-      ⟨e x.1,
-        (PaperLib.MulEquiv.mem_nonZeroTwoSidedZeroDivisors_iff e.toMulEquiv).mpr x.2⟩ := by rfl
+      ⟨e x.val,
+        (PaperLib.MulEquiv.mem_nonZeroTwoSidedZeroDivisors_iff e.toMulEquiv).mpr x.property⟩ :=
+            by rfl
 
 @[simp]
 theorem zeroDivisorDigraphIso_symm_apply (e : R ≃+* S)
     (y : PaperLib.Ring.nonZeroTwoSidedZeroDivisors S) :
     (zeroDivisorDigraphIso e).symm y =
-      ⟨e.symm y.1,
-        (PaperLib.MulEquiv.mem_nonZeroTwoSidedZeroDivisors_iff e.symm.toMulEquiv).mpr y.2⟩ := by
+      ⟨e.symm y.val,
+        (PaperLib.MulEquiv.mem_nonZeroTwoSidedZeroDivisors_iff
+          e.symm.toMulEquiv).mpr y.property⟩ := by
   rfl
 
 /-- A ring equivalence `e : R ≃+* S` between semirings induces a simple-graph isomorphism between
@@ -490,15 +498,17 @@ def twoSidedZeroDivisorGraphIso (e : R ≃+* S) :
 theorem twoSidedZeroDivisorGraphIso_apply (e : R ≃+* S)
     (x : PaperLib.Ring.nonZeroTwoSidedZeroDivisors R) :
     twoSidedZeroDivisorGraphIso e x =
-      ⟨e x.1,
-        (PaperLib.MulEquiv.mem_nonZeroTwoSidedZeroDivisors_iff e.toMulEquiv).mpr x.2⟩ := by rfl
+      ⟨e x.val,
+        (PaperLib.MulEquiv.mem_nonZeroTwoSidedZeroDivisors_iff e.toMulEquiv).mpr x.property⟩ :=
+            by rfl
 
 @[simp]
 theorem twoSidedZeroDivisorGraphIso_symm_apply (e : R ≃+* S)
     (y : PaperLib.Ring.nonZeroTwoSidedZeroDivisors S) :
     (twoSidedZeroDivisorGraphIso e).symm y =
-      ⟨e.symm y.1,
-        (PaperLib.MulEquiv.mem_nonZeroTwoSidedZeroDivisors_iff e.symm.toMulEquiv).mpr y.2⟩ := by
+      ⟨e.symm y.val,
+        (PaperLib.MulEquiv.mem_nonZeroTwoSidedZeroDivisors_iff
+          e.symm.toMulEquiv).mpr y.property⟩ := by
   rfl
 
 end PaperLib.RingEquiv
@@ -558,16 +568,17 @@ noncomputable def twinCliquePermHom {D : _root_.Digraph V} {T : Set V}
         @Equiv.Perm.ofSubtype_apply_of_mem V (· ∈ T) inst _ σ hy]
       by_cases hxy : x = y
       · subst hxy
-        exact hloop (σ ⟨x, hx⟩).1 (σ ⟨x, hx⟩).2 x hx
+        exact hloop (σ ⟨x, hx⟩).val (σ ⟨x, hx⟩).property x hx
       · have hne' : ((σ ⟨x, hx⟩ : T) : V) ≠ (σ ⟨y, hy⟩ : T) := fun heq ↦
           hxy (congrArg Subtype.val (σ.injective (Subtype.ext heq)))
-        exact iff_of_true (hcliq _ (σ ⟨x, hx⟩).2 _ (σ ⟨y, hy⟩).2 hne') (hcliq x hx y hy hxy)
+        exact iff_of_true (hcliq _ (σ ⟨x, hx⟩).property _ (σ ⟨y, hy⟩).property hne')
+            (hcliq x hx y hy hxy)
     · rw [@Equiv.Perm.ofSubtype_apply_of_mem V (· ∈ T) inst _ σ hx,
         @Equiv.Perm.ofSubtype_apply_of_not_mem V (· ∈ T) inst _ σ hy]
-      exact (htwin _ (σ ⟨x, hx⟩).2 x hx y hy).1
+      exact (htwin _ (σ ⟨x, hx⟩).property x hx y hy).1
     · rw [@Equiv.Perm.ofSubtype_apply_of_not_mem V (· ∈ T) inst _ σ hx,
         @Equiv.Perm.ofSubtype_apply_of_mem V (· ∈ T) inst _ σ hy]
-      exact (htwin _ (σ ⟨y, hy⟩).2 y hy x hx).2
+      exact (htwin _ (σ ⟨y, hy⟩).property y hy x hx).2
     · rw [@Equiv.Perm.ofSubtype_apply_of_not_mem V (· ∈ T) inst _ σ hx,
         @Equiv.Perm.ofSubtype_apply_of_not_mem V (· ∈ T) inst _ σ hy]
   { toFun := fun σ ↦
@@ -670,9 +681,11 @@ private lemma finite_of_left_zeroDivisor_witness {S : Type*} [Ring S]
     fun x hx ↦ Or.inl ⟨b, hb, hx⟩
   have hI_fin : Finite I := (hZfin.subset hI_sub).to_subtype
   let φ : S →+ (I → I) :=
-    { toFun := fun s x ↦ ⟨s * x.1, by change (s * x.1) * b = 0; rw [mul_assoc, x.2, mul_zero]⟩
-      map_zero' := by ext x; exact zero_mul x.1
-      map_add' := fun s t ↦ by ext x; exact add_mul s t x.1 }
+    { toFun := fun s x ↦ ⟨s * x.val, by
+        change (s * x.val) * b = 0
+        rw [mul_assoc, x.property, mul_zero]⟩
+      map_zero' := by ext x; exact zero_mul x.val
+      map_add' := fun s t ↦ by ext x; exact add_mul s t x.val }
   have haI : a ∈ I := hab
   have hker_sub : (φ.ker : Set S) ⊆ twoSidedZeroDivisors S := by
     intro k hk
@@ -744,14 +757,14 @@ Remark 1): if $S^\times$ acts pretransitively by left multiplication on
 `PaperLib.Ring.nonZeroNonunits S`, then every nonzero nonunit $y \in X(S)$ satisfies $y^2 = 0$. -/
 theorem sq_eq_zero_of_isPretransitive_nonZeroNonunits {S : Type*} [Ring S]
     [MulAction.IsPretransitive Sˣ (nonZeroNonunits S)]
-    (y : nonZeroNonunits S) : y.1 ^ 2 = 0 := by
+    (y : nonZeroNonunits S) : y.val ^ 2 = 0 := by
   by_contra hy2_ne
-  have hy2_mem : y.1 ^ 2 ∈ nonZeroNonunits S :=
-    ⟨hy2_ne, fun hu ↦ y.2.2 (isUnit_of_isUnit_sq hu)⟩
+  have hy2_mem : y.val ^ 2 ∈ nonZeroNonunits S :=
+    ⟨hy2_ne, fun hu ↦ y.property.2 (isUnit_of_isUnit_sq hu)⟩
   obtain ⟨g, hg⟩ :=
-    MulAction.exists_smul_eq (M := Sˣ) (⟨y.1 ^ 2, hy2_mem⟩ : nonZeroNonunits S) y
-  have hgy2 : (g : S) * y.1 ^ 2 = y.1 := congrArg Subtype.val hg
-  have hann : (1 - (g : S) * y.1) * y.1 = 0 := by
+    MulAction.exists_smul_eq (M := Sˣ) (⟨y.val ^ 2, hy2_mem⟩ : nonZeroNonunits S) y
+  have hgy2 : (g : S) * y.val ^ 2 = y.val := congrArg Subtype.val hg
+  have hann : (1 - (g : S) * y.val) * y.val = 0 := by
     rw [sub_mul, one_mul, mul_assoc, ← sq, hgy2, sub_self]
   have left_inv_unit {v : Sˣ} {z : S} (hvz : (v : S) * z = 1) : IsUnit z := by
     have hz_eq : z = ((v⁻¹ : Sˣ) : S) := by
@@ -759,41 +772,41 @@ theorem sq_eq_zero_of_isPretransitive_nonZeroNonunits {S : Type*} [Ring S]
         z = ((v⁻¹ : Sˣ) : S) * ((v : S) * z) := by simp [← mul_assoc]
         _ = ((v⁻¹ : Sˣ) : S) := by rw [hvz, mul_one]
     exact hz_eq ▸ v⁻¹.isUnit
-  have hz_ne : 1 - (g : S) * y.1 ≠ 0 :=
-    fun hz0 ↦ y.2.2 (left_inv_unit (sub_eq_zero.mp hz0).symm)
-  have hz_nu : ¬ IsUnit (1 - (g : S) * y.1) :=
-    fun hu ↦ y.2.1 (hu.mul_right_eq_zero.mp hann)
-  obtain ⟨h, hh⟩ := MulAction.exists_smul_eq (M := Sˣ) y ⟨1 - (g : S) * y.1, hz_ne, hz_nu⟩
-  have hhy : (h : S) * y.1 = 1 - (g : S) * y.1 := congrArg Subtype.val hh
-  have hay1 : ((g : S) + (h : S)) * y.1 = 1 := by rw [add_mul, hhy, add_sub_cancel]
+  have hz_ne : 1 - (g : S) * y.val ≠ 0 :=
+    fun hz0 ↦ y.property.2 (left_inv_unit (sub_eq_zero.mp hz0).symm)
+  have hz_nu : ¬ IsUnit (1 - (g : S) * y.val) :=
+    fun hu ↦ y.property.1 (hu.mul_right_eq_zero.mp hann)
+  obtain ⟨h, hh⟩ := MulAction.exists_smul_eq (M := Sˣ) y ⟨1 - (g : S) * y.val, hz_ne, hz_nu⟩
+  have hhy : (h : S) * y.val = 1 - (g : S) * y.val := congrArg Subtype.val hh
+  have hay1 : ((g : S) + (h : S)) * y.val = 1 := by rw [add_mul, hhy, add_sub_cancel]
   have ha_ne : (g : S) + (h : S) ≠ 0 := fun ha0 ↦ by
     rw [ha0, zero_mul] at hay1
     have : Subsingleton S := subsingleton_of_zero_eq_one hay1
-    exact y.2.1 (Subsingleton.elim y.1 0)
+    exact y.property.1 (Subsingleton.elim y.val 0)
   have ha_nu : ¬ IsUnit ((g : S) + (h : S)) :=
-    fun ⟨v, hv⟩ ↦ y.2.2 (left_inv_unit (hv ▸ hay1))
+    fun ⟨v, hv⟩ ↦ y.property.2 (left_inv_unit (hv ▸ hay1))
   obtain ⟨u, hu⟩ := MulAction.exists_smul_eq (M := Sˣ) y ⟨(g : S) + (h : S), ha_ne, ha_nu⟩
-  have huy : (u : S) * y.1 = (g : S) + (h : S) := congrArg Subtype.val hu
-  have huy2 : (u : S) * y.1 ^ 2 = 1 := by rw [sq, ← mul_assoc, huy, hay1]
+  have huy : (u : S) * y.val = (g : S) + (h : S) := congrArg Subtype.val hu
+  have huy2 : (u : S) * y.val ^ 2 = 1 := by rw [sq, ← mul_assoc, huy, hay1]
   exact hy2_mem.2 (left_inv_unit huy2)
 
 /-- Under left-regular pretransitivity of $S^\times$ on `PaperLib.Ring.nonZeroNonunits S`, the
 product of any two nonzero nonunits vanishes. -/
 theorem mul_eq_zero_of_isPretransitive_nonZeroNonunits {S : Type*} [Ring S]
     [MulAction.IsPretransitive Sˣ (nonZeroNonunits S)]
-    (x y : nonZeroNonunits S) : x.1 * y.1 = 0 := by
+    (x y : nonZeroNonunits S) : x.val * y.val = 0 := by
   obtain ⟨g, hg⟩ := MulAction.exists_smul_eq (M := Sˣ) y x
-  have hx : x.1 = (g : S) * y.1 := (congrArg Subtype.val hg).symm
+  have hx : x.val = (g : S) * y.val := (congrArg Subtype.val hg).symm
   rw [hx, mul_assoc, ← sq, sq_eq_zero_of_isPretransitive_nonZeroNonunits y, mul_zero]
 
 /-- Under left-regular pretransitivity of $S^\times$ on `PaperLib.Ring.nonZeroNonunits S`, the
 product of any two nonzero two-sided zero-divisors vanishes. -/
 theorem mul_eq_zero_of_mem_nonZeroTwoSidedZeroDivisors_of_isPretransitive_left {S : Type*} [Ring S]
     [MulAction.IsPretransitive Sˣ (nonZeroNonunits S)]
-    (x y : nonZeroTwoSidedZeroDivisors S) : x.1 * y.1 = 0 :=
+    (x y : nonZeroTwoSidedZeroDivisors S) : x.val * y.val = 0 :=
   mul_eq_zero_of_isPretransitive_nonZeroNonunits
-    ⟨x.1, nonZeroTwoSidedZeroDivisors_subset_nonZeroNonunits x.2⟩
-    ⟨y.1, nonZeroTwoSidedZeroDivisors_subset_nonZeroNonunits y.2⟩
+    ⟨x.val, nonZeroTwoSidedZeroDivisors_subset_nonZeroNonunits x.property⟩
+    ⟨y.val, nonZeroTwoSidedZeroDivisors_subset_nonZeroNonunits y.property⟩
 
 private lemma isUnit_op_iff {S : Type*} [Monoid S] {x : S} :
     IsUnit (MulOpposite.op x) ↔ IsUnit x :=
@@ -809,9 +822,9 @@ private lemma isUnit_op_iff {S : Type*} [Monoid S] {x : S} :
       congrArg MulOpposite.op hu⟩⟩
 
 private lemma op_mem_nonZeroNonunits {S : Type*} [MonoidWithZero S] (x : nonZeroNonunits S) :
-    MulOpposite.op x.1 ∈ nonZeroNonunits Sᵐᵒᵖ :=
-  ⟨fun h0 ↦ x.2.1 (MulOpposite.op_injective (h0.trans MulOpposite.op_zero.symm)),
-    fun hu ↦ x.2.2 (isUnit_op_iff.mp hu)⟩
+    MulOpposite.op x.val ∈ nonZeroNonunits Sᵐᵒᵖ :=
+  ⟨fun h0 ↦ x.property.1 (MulOpposite.op_injective (h0.trans MulOpposite.op_zero.symm)),
+    fun hu ↦ x.property.2 (isUnit_op_iff.mp hu)⟩
 
 private lemma isPretransitive_mulOpposite_of_isRightRegularPretransitive {S : Type*} [Ring S]
     (h : IsRightRegularPretransitive S) :
@@ -832,20 +845,21 @@ private lemma isPretransitive_mulOpposite_of_isRightRegularPretransitive {S : Ty
 /-- **Han's theorem (square-zero property, right regular form)**: if `IsRightRegularPretransitive S`
 holds, then every nonzero nonunit $y \in X(S)$ satisfies $y^2 = 0$. -/
 theorem sq_eq_zero_of_isRightRegularPretransitive {S : Type*} [Ring S]
-    (h : IsRightRegularPretransitive S) (y : nonZeroNonunits S) : y.1 ^ 2 = 0 := by
+    (h : IsRightRegularPretransitive S) (y : nonZeroNonunits S) : y.val ^ 2 = 0 := by
   have hpre := isPretransitive_mulOpposite_of_isRightRegularPretransitive h
   have hop := sq_eq_zero_of_isPretransitive_nonZeroNonunits
-    ⟨MulOpposite.op y.1, op_mem_nonZeroNonunits y⟩
+    ⟨MulOpposite.op y.val, op_mem_nonZeroNonunits y⟩
   rw [← MulOpposite.op_pow] at hop
   exact MulOpposite.op_injective (hop.trans MulOpposite.op_zero.symm)
 
 /-- Under `PaperLib.Ring.IsRightRegularPretransitive S`, the product of any two nonzero nonunits
 vanishes. -/
 theorem mul_eq_zero_of_isRightRegularPretransitive {S : Type*} [Ring S]
-    (h : IsRightRegularPretransitive S) (x y : nonZeroNonunits S) : x.1 * y.1 = 0 := by
+    (h : IsRightRegularPretransitive S) (x y : nonZeroNonunits S) : x.val * y.val = 0 := by
   have hpre := isPretransitive_mulOpposite_of_isRightRegularPretransitive h
   have hop := mul_eq_zero_of_isPretransitive_nonZeroNonunits
-    ⟨MulOpposite.op y.1, op_mem_nonZeroNonunits y⟩ ⟨MulOpposite.op x.1, op_mem_nonZeroNonunits x⟩
+    ⟨MulOpposite.op y.val, op_mem_nonZeroNonunits y⟩ ⟨MulOpposite.op x.val, op_mem_nonZeroNonunits
+        x⟩
   rw [← MulOpposite.op_mul] at hop
   exact MulOpposite.op_injective (hop.trans MulOpposite.op_zero.symm)
 
@@ -853,10 +867,10 @@ theorem mul_eq_zero_of_isRightRegularPretransitive {S : Type*} [Ring S]
 zero-divisors vanishes. -/
 theorem mul_eq_zero_of_mem_nonZeroTwoSidedZeroDivisors_of_isRightRegularPretransitive
     {S : Type*} [Ring S] (h : IsRightRegularPretransitive S)
-    (x y : nonZeroTwoSidedZeroDivisors S) : x.1 * y.1 = 0 :=
+    (x y : nonZeroTwoSidedZeroDivisors S) : x.val * y.val = 0 :=
   mul_eq_zero_of_isRightRegularPretransitive h
-    ⟨x.1, nonZeroTwoSidedZeroDivisors_subset_nonZeroNonunits x.2⟩
-    ⟨y.1, nonZeroTwoSidedZeroDivisors_subset_nonZeroNonunits y.2⟩
+    ⟨x.val, nonZeroTwoSidedZeroDivisors_subset_nonZeroNonunits x.property⟩
+    ⟨y.val, nonZeroTwoSidedZeroDivisors_subset_nonZeroNonunits y.property⟩
 
 end HanTheorem
 
@@ -939,19 +953,19 @@ theorem isPretransitive_units_nonZeroNonunits_zmod_three :
       (PaperLib.Ring.nonZeroNonunits (_root_.TrivSqZeroExt (ZMod 3) (ZMod 3))) where
   exists_smul_eq x y := by
     have : Fact (Nat.Prime 3) := ⟨by decide⟩
-    obtain ⟨hx1, hx2⟩ := (mem_nonZeroNonunits_z3Dual_iff x.1).mp x.2
-    obtain ⟨hy1, hy2⟩ := (mem_nonZeroNonunits_z3Dual_iff y.1).mp y.2
-    let c : ZMod 3 := y.1.snd * x.1.snd⁻¹
+    obtain ⟨hx1, hx2⟩ := (mem_nonZeroNonunits_z3Dual_iff x.val).mp x.property
+    obtain ⟨hy1, hy2⟩ := (mem_nonZeroNonunits_z3Dual_iff y.val).mp y.property
+    let c : ZMod 3 := y.val.snd * x.val.snd⁻¹
     have hc : c ≠ 0 := mul_ne_zero hy2 (inv_ne_zero hx2)
     obtain ⟨g, hg⟩ := (isUnit_z3Dual_iff (_root_.TrivSqZeroExt.inl c)).mpr hc
     refine ⟨g, Subtype.ext ?_⟩
-    change (g : Z3Dual) * x.1 = y.1
+    change (g : Z3Dual) * x.val = y.val
     rw [hg]
     ext
     · simp [hx1, hy1]
     · simp only [_root_.TrivSqZeroExt.snd_mul, _root_.TrivSqZeroExt.fst_inl,
         _root_.TrivSqZeroExt.snd_inl, smul_zero, add_zero, smul_eq_mul, c]
-      exact inv_mul_cancel_right₀ hx2 y.1.snd
+      exact inv_mul_cancel_right₀ hx2 y.val.snd
 
 /-- Non-vacuous benchmark witness: `TrivSqZeroExt (ZMod 3) (ZMod 3)` also satisfies
 `PaperLib.Ring.IsRightRegularPretransitive`. -/

@@ -67,6 +67,11 @@ $\sigma_1 \in (-1/2, 0)$.
   `PaperLib.EulerProduct.differentiableOn_psiSubThetaMellin`,
   `PaperLib.EulerProduct.thetaMellinA_eq_thetaMellinM`,
   `PaperLib.EulerProduct.exists_analytic_quotient_tailMellinK`.
+
+## References
+
+* Gennadiy Kalyabin, *Remainder in the Modified Mertens Formula and Ramanujan Inequality*,
+  arXiv:2201.02663 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -69,6 +69,12 @@ Kowalczyk, 2008), extending `PaperLib.Analysis.ODE.BoundaryEquilibrium.Basic`:
   `ODE.boundaryEquilibrium_persistence_witness_fin2`,
   `ODE.boundaryEquilibrium_fold_witness_fin2`,
   `ODE.boundaryEquilibrium_degenerate_sharpness_witness_fin2`.
+
+## References
+
+* Bogna Jaszczak-Dyka, Łukasz Płociniczak, *A Unified Model for Blood and Lymph Flow with
+  Coupled Nonsmooth Biochemical Dynamics*, arXiv:2603.00779 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

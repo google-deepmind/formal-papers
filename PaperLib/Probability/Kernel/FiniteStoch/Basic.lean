@@ -41,6 +41,11 @@ unique disintegration, `2`-comb composition, comb disintegration, and unit speci
   `ProbabilityTheory.FinStoch.combCompose_eq_compactClosed`,
   `ProbabilityTheory.FinStoch.combDisintegrate_existsUnique`: `2`-combs, plugging, compact-closed
   composition, comb disintegration, and unit specializations.
+
+## References
+
+* Bart Jacobs, Aleks Kissinger, Fabio Zanasi, *Causal Inference by String Diagram Surgery*,
+  arXiv:1811.08338 (2018) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -176,21 +181,21 @@ theorem mem_colStochastic {X : FinStoch.{u}} (f : X ⟶ X) :
 @[expose] def endEquivColStochastic (X : FinStoch.{u}) :
     (X ⟶ X) ≃ Matrix.colStochastic ℝ≥0 X where
   toFun f := ⟨f.toMat.val, mem_colStochastic f⟩
-  invFun M := ⟨⟨M.1⟩, Matrix.sum_col_of_mem_colStochastic M.2⟩
+  invFun M := ⟨⟨M.val⟩, Matrix.sum_col_of_mem_colStochastic M.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
 @[simp] lemma endEquivColStochastic_apply (X : FinStoch.{u}) (f : X ⟶ X) :
-    (endEquivColStochastic X f).1 = f.toMat.val := rfl
+    (endEquivColStochastic X f).val = f.toMat.val := rfl
 
 @[simp] lemma endEquivColStochastic_symm_toMat (X : FinStoch.{u})
-    (M : Matrix.colStochastic ℝ≥0 X) : ((endEquivColStochastic X).symm M).toMat.val = M.1 := rfl
+    (M : Matrix.colStochastic ℝ≥0 X) : ((endEquivColStochastic X).symm M).toMat.val = M.val := rfl
 
 lemma endEquivColStochastic_id (X : FinStoch.{u}) : endEquivColStochastic X (𝟙 X) = 1 := rfl
 
 lemma endEquivColStochastic_comp {X : FinStoch.{u}} (f g : X ⟶ X) :
-    (endEquivColStochastic X (f ≫ g)).1 =
-      (endEquivColStochastic X g * endEquivColStochastic X f).1 := rfl
+    (endEquivColStochastic X (f ≫ g)).val =
+      (endEquivColStochastic X g * endEquivColStochastic X f).val := rfl
 
 section KernelBridge
 
@@ -260,16 +265,16 @@ noncomputable def ofKernel {X Y : FinStoch.{u}}
 noncomputable def equivMarkovKernel (X Y : FinStoch.{u}) :
     (X ⟶ Y) ≃ {κ : @ProbabilityTheory.Kernel X Y ⊤ ⊤ // @IsMarkovKernel X Y ⊤ ⊤ κ} where
   toFun f := ⟨f.toKernel, inferInstance⟩
-  invFun κ := @ofKernel X Y κ.1 κ.2
+  invFun κ := @ofKernel X Y κ.val κ.property
   left_inv := ofKernel_toKernel
-  right_inv κ := Subtype.ext (@toKernel_ofKernel X Y κ.1 κ.2)
+  right_inv κ := Subtype.ext (@toKernel_ofKernel X Y κ.val κ.property)
 
 @[simp] lemma equivMarkovKernel_apply {X Y : FinStoch.{u}} (f : X ⟶ Y) :
-    (equivMarkovKernel X Y f).1 = f.toKernel := by simp [equivMarkovKernel]
+    (equivMarkovKernel X Y f).val = f.toKernel := by simp [equivMarkovKernel]
 
 @[simp] lemma equivMarkovKernel_symm_apply {X Y : FinStoch.{u}}
     (κ : {κ : @ProbabilityTheory.Kernel X Y ⊤ ⊤ // @IsMarkovKernel X Y ⊤ ⊤ κ}) :
-    (equivMarkovKernel X Y).symm κ = @ofKernel X Y κ.1 κ.2 := by simp [equivMarkovKernel]
+    (equivMarkovKernel X Y).symm κ = @ofKernel X Y κ.val κ.property := by simp [equivMarkovKernel]
 
 end KernelBridge
 
@@ -548,7 +553,7 @@ noncomputable def stateEquivProbDist (X : FinStoch.{u}) :
   (stateEquivPMF X).trans (probDistEquivPMF X).symm
 
 @[simp] lemma stateEquivProbDist_apply (X : FinStoch.{u}) (ω : 𝟙_ FinStoch.{u} ⟶ X) (x : X) :
-    (stateEquivProbDist X ω).1 x = (ω.toMat.val x PUnit.unit : ℝ) := by
+    (stateEquivProbDist X ω).val x = (ω.toMat.val x PUnit.unit : ℝ) := by
   simp [stateEquivProbDist, PMF.toProbDist_apply]
 
 end MonoidalAndCDU
@@ -1075,7 +1080,7 @@ factors uniquely as `combCompose f hf g` with `f : 𝟙_ FinStoch ⊗ B ⟶ A �
 theorem combDisintegrate_existsUnique {A B C : FinStoch.{u}}
     (ω : 𝟙_ FinStoch.{u} ⟶ A ⊗ B ⊗ C) (hω : FullSupport ω) :
     ∃! p : { f : 𝟙_ FinStoch.{u} ⊗ B ⟶ A ⊗ C // IsTwoComb f } × (A ⟶ B),
-      ω = combCompose p.1.1 p.1.2 p.2 := by
+      ω = combCompose p.1.val p.1.property p.2 := by
   refine ⟨(⟨combDisintFst ω hω, combDisintFst_isTwoComb ω hω⟩, combDisintSnd ω hω),
     (combCompose_combDisint ω hω).symm, ?_⟩
   rintro ⟨⟨f, hf⟩, g⟩ hfg

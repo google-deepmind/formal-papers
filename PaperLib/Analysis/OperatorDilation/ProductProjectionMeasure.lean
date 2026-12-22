@@ -53,6 +53,11 @@ preservation for bipartite Naimark dilations:
 * `OperatorDilation.PosOpValMeasure.prod_dilation_compat`,
   `OperatorDilation.PosOpValMeasure.prod_dilation_minimal`,
   `OperatorDilation.exists_bipartite_qubit_povm_prod_witness`.
+
+## References
+
+* Palle E. T. Jorgensen, James Tian, *From Classical to Quantum: Polymorphisms in
+  Non-Commutative Probability*, arXiv:2407.11846 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -140,7 +145,7 @@ private lemma prod_proj_inter_finsetRect (P₁ : ProjValMeasure X₁ H₁) (P₂
       (hd : (I : Set (Set (X₁ × X₂))).PairwiseDisjoint id)
       (hU : MeasurableSet (⋃₀ (I : Set (Set (X₁ × X₂))))),
       Q.op (⋃₀ (I : Set (Set (X₁ × X₂)))) hU =
-        ∑ r ∈ I.attach, Q.op r.1 (hrect_meas r.1 (hI r.1 r.2)) := fun I hI hd hU ↦
+        ∑ r ∈ I.attach, Q.op r.val (hrect_meas r.val (hI r.val r.property)) := fun I hI hd hU ↦
     (Q.op_congr Set.sUnion_eq_biUnion hU
       (Finset.measurableSet_biUnion I fun r hr ↦ hrect_meas r (hI r hr))).trans
       (Q.op_finset_biUnion I hd (fun r hr ↦ hrect_meas r (hI r hr)))
@@ -152,7 +157,7 @@ private lemma prod_proj_inter_finsetRect (P₁ : ProjValMeasure X₁ H₁) (P₂
         Set.inter_subset_right Set.inter_subset_right
     · exact (hd₁ hr.1 hs.1 h1).mono Set.inter_subset_left Set.inter_subset_left
   have hU₁₂_op : Q.op (⋃₀ (I₁ : Set (Set (X₁ × X₂))) ∩ ⋃₀ (I₂ : Set (Set (X₁ × X₂))))
-      (hU₁.inter hU₂) = ∑ p ∈ (I₁ ×ˢ I₂).attach, rectInterOp p.1.1 p.1.2 := by
+      (hU₁.inter hU₂) = ∑ p ∈ (I₁ ×ˢ I₂).attach, rectInterOp p.val.1 p.val.2 := by
     have hm : ∀ p ∈ I₁ ×ˢ I₂, MeasurableSet (p.1 ∩ p.2) := fun p hp ↦
       (hrect_meas _ (hI₁ p.1 (Finset.mem_product.mp hp).1)).inter
         (hrect_meas _ (hI₂ p.2 (Finset.mem_product.mp hp).2))
@@ -162,18 +167,20 @@ private lemma prod_proj_inter_finsetRect (P₁ : ProjValMeasure X₁ H₁) (P₂
         fun ⟨⟨r₁, r₂⟩, ⟨hr₁, hr₂⟩, hx₁, hx₂⟩ ↦ ⟨⟨r₁, hr₁, hx₁⟩, ⟨r₂, hr₂, hx₂⟩⟩⟩)
       (hU₁.inter hU₂) (Finset.measurableSet_biUnion (I₁ ×ˢ I₂) hm),
       Q.op_finset_biUnion (I₁ ×ˢ I₂) hinter_disj hm]
-    exact Finset.sum_congr rfl fun p _ ↦ (hrect_val p.1.1 p.1.2
-      (hrect_meas p.1.1 (hI₁ p.1.1 (Finset.mem_product.mp p.2).1))
-      (hrect_meas p.1.2 (hI₂ p.1.2 (Finset.mem_product.mp p.2).2))).symm
+    exact Finset.sum_congr rfl fun p _ ↦ (hrect_val p.val.1 p.val.2
+      (hrect_meas p.val.1 (hI₁ p.val.1 (Finset.mem_product.mp p.property).1))
+      (hrect_meas p.val.2 (hI₂ p.val.2 (Finset.mem_product.mp p.property).2))).symm
   rw [hU_op I₁ hI₁ hd₁ hU₁, hU_op I₂ hI₂ hd₂ hU₂, hU₁₂_op, Finset.sum_mul_sum]
   have hmul : ∀ (r₁ : I₁) (r₂ : I₂),
-      Q.op r₁.1 (hrect_meas r₁.1 (hI₁ r₁.1 r₁.2)) * Q.op r₂.1 (hrect_meas r₂.1 (hI₂ r₂.1 r₂.2)) =
-        rectInterOp r₁.1 r₂.1 := fun r₁ r₂ ↦ by
-    obtain ⟨a₁, ha₁, b₁, hb₁, hr₁⟩ := hI₁ r₁.1 r₁.2
-    obtain ⟨a₂, ha₂, b₂, hb₂, hr₂⟩ := hI₂ r₂.1 r₂.2
-    rw [hrect_val r₁.1 r₂.1 (hrect_meas r₁.1 (hI₁ r₁.1 r₁.2)) (hrect_meas r₂.1 (hI₂ r₂.1 r₂.2)),
+      Q.op r₁.val (hrect_meas r₁.val (hI₁ r₁.val r₁.property)) *
+        Q.op r₂.val (hrect_meas r₂.val (hI₂ r₂.val r₂.property)) =
+        rectInterOp r₁.val r₂.val := fun r₁ r₂ ↦ by
+    obtain ⟨a₁, ha₁, b₁, hb₁, hr₁⟩ := hI₁ r₁.val r₁.property
+    obtain ⟨a₂, ha₂, b₂, hb₂, hr₂⟩ := hI₂ r₂.val r₂.property
+    rw [hrect_val r₁.val r₂.val (hrect_meas r₁.val (hI₁ r₁.val r₁.property))
+        (hrect_meas r₂.val (hI₂ r₂.val r₂.property)),
       Q.op_congr hr₁ _ (ha₁.prod hb₁), Q.op_congr hr₂ _ (ha₂.prod hb₂),
-      Q.op_congr (by rw [hr₁, hr₂, Set.prod_inter_prod] : r₁.1 ∩ r₂.1 = (a₁ ∩ a₂) ×ˢ (b₁ ∩ b₂))
+      Q.op_congr (by rw [hr₁, hr₂, Set.prod_inter_prod] : r₁.val ∩ r₂.val = (a₁ ∩ a₂) ×ˢ (b₁ ∩ b₂))
         _ ((ha₁.inter ha₂).prod (hb₁.inter hb₂)),
       PosOpValMeasure.prod_op_prod, PosOpValMeasure.prod_op_prod, PosOpValMeasure.prod_op_prod,
       ← ContinuousLinearMap.completionTensor_mul]
@@ -181,7 +188,7 @@ private lemma prod_proj_inter_finsetRect (P₁ : ProjValMeasure X₁ H₁) (P₂
       (P₁.proj (a₁ ∩ a₂) (ha₁.inter ha₂)).completionTensor (P₂.proj (b₁ ∩ b₂) (hb₁.inter hb₂))
     rw [P₁.proj_inter, P₂.proj_inter]
   rw [Finset.sum_congr rfl fun r₁ _ ↦ Finset.sum_congr rfl fun r₂ _ ↦ hmul r₁ r₂,
-    Finset.sum_congr rfl fun r₁ _ ↦ Finset.sum_attach I₂ fun r₂ ↦ rectInterOp r₁.1 r₂,
+    Finset.sum_congr rfl fun r₁ _ ↦ Finset.sum_attach I₂ fun r₂ ↦ rectInterOp r₁.val r₂,
     Finset.sum_attach I₁ fun r₁ ↦ ∑ r₂ ∈ I₂, rectInterOp r₁ r₂,
     ← Finset.sum_product I₁ I₂ (fun p : Set (X₁ × X₂) × Set (X₁ × X₂) ↦ rectInterOp p.1 p.2),
     ← Finset.sum_attach (I₁ ×ˢ I₂) fun p ↦ rectInterOp p.1 p.2]
@@ -642,7 +649,7 @@ theorem exists_bipartite_qubit_povm_prod_witness :
   refine ⟨Q₁, P₂, V₁, P₁, ?_, ?_, fun S hS ↦ PosOpValMeasure.prod_dilation_compat V₁
     LinearIsometry.id P₁ P₂ (fun _ _ ↦ rfl)
     (fun B hB ↦ ContinuousLinearMap.ext fun ξ ↦ ext_inner_left ℂ fun η ↦ by
-      simp [ContinuousLinearMap.adjoint_inner_right]) S hS⟩
+      simp) S hS⟩
   · intro hidem
     have h1 : ((3 / 4 : ℂ) • (1 : H →L[ℂ] H)) * ((3 / 4 : ℂ) • 1) = (9 / 16 : ℂ) • 1 := by
       ext x; simp [smul_smul]; norm_num

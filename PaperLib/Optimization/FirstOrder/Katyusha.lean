@@ -43,6 +43,11 @@ convex and `L`-smooth (`HasLipschitzGrad L (f i) (g i)`) and `F` is `μ`-strongl
   `TauCeti.katyushaOracleCalls_two_mul_le`, `TauCeti.katyushaOracleCalls_two_mul_le_of_exp_le`,
   `TauCeti.exists_nontrivial_katyusha_witness`: `S`-epoch linear convergence, Markov residual tail
   guarantees, `O((n + √(n L / μ)) log(…))` oracle complexity, and concrete `ℝ` quadratic witness.
+
+## References
+
+* Qihao Zhou, Shanshui Niu, *Accelerating Finite-Sum Bilevel Optimization with Fully First-Order
+  Oracles*, arXiv:2610.24538 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -792,16 +797,16 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
 
 private lemma katyushaInner_update_of_le {n m : ℕ} (g : Fin n → H → H) (L μ : ℝ)
     (snapshot : H) (σ : Fin m → Fin n) (y₀ z₀ : H) (j : Fin m) (i : Fin n) :
-    ∀ r : ℕ, r ≤ j.1 →
+    ∀ r : ℕ, r ≤ j.val →
       katyushaInner g m L μ snapshot (Function.update σ j i) y₀ z₀ r =
         katyushaInner g m L μ snapshot σ y₀ z₀ r := by
   intro r; induction r with
   | zero => intro _; rfl
   | succ k ih =>
     intro hk
-    have hkm : k < m := lt_of_lt_of_le (by omega) j.2.le
+    have hkm : k < m := lt_of_lt_of_le (by omega) j.isLt.le
     have hkj : (⟨k, hkm⟩ : Fin m) ≠ j := fun h ↦ by
-      have hval : k = j.1 := congrArg Fin.val h; omega
+      have hval : k = j.val := congrArg Fin.val h; omega
     rw [katyushaInner_succ_of_lt _ _ _ _ _ _ _ _ hkm, katyushaInner_succ_of_lt _ _ _ _ _ _ _ _ hkm,
       Function.update_of_ne hkj, ih (by omega)]
 
@@ -811,8 +816,8 @@ private lemma avg_inner_step_eq {n m : ℕ} (hn : 0 < n) (g : Fin n → H → H)
         ψ (katyushaInner g m L μ snapshot σ y₀ z₀ ((j : ℕ) + 1)) =
       ((n ^ m : ℝ))⁻¹ * ∑ σ : Fin m → Fin n,
         ((n : ℝ)⁻¹ * ∑ i : Fin n, ψ (katyushaStep g m L μ snapshot i
-          (katyushaInner g m L μ snapshot σ y₀ z₀ j.1).1
-          (katyushaInner g m L μ snapshot σ y₀ z₀ j.1).2)) := by
+          (katyushaInner g m L μ snapshot σ y₀ z₀ j.val).1
+          (katyushaInner g m L μ snapshot σ y₀ z₀ j.val).2)) := by
   have hn_pos : (0 : ℝ) < n := Nat.cast_pos.2 hn
   set inn := fun σ ↦ katyushaInner g m L μ snapshot σ y₀ z₀
   set st := katyushaStep g m L μ snapshot
@@ -822,32 +827,32 @@ private lemma avg_inner_step_eq {n m : ℕ} (hn : 0 < n) (g : Fin n → H → H)
   let e : (Fin m → Fin n) × Fin n ≃ (Fin m → Fin n) × Fin n :=
     ⟨fun p ↦ (Function.update p.1 j p.2, p.1 j), fun p ↦ (Function.update p.1 j p.2, p.1 j),
       hinv, hinv⟩
-  have hsum_eq : ∑ σ : Fin m → Fin n, ∑ i : Fin n, ψ (st i (inn σ j.1).1 (inn σ j.1).2) =
+  have hsum_eq : ∑ σ : Fin m → Fin n, ∑ i : Fin n, ψ (st i (inn σ j.val).1 (inn σ j.val).2) =
       (n : ℝ) * ∑ σ : Fin m → Fin n, ψ (inn σ ((j : ℕ) + 1)) := calc
-    ∑ σ, ∑ i, ψ (st i (inn σ j.1).1 (inn σ j.1).2)
-      = ∑ p : (Fin m → Fin n) × Fin n, ψ (st p.2 (inn p.1 j.1).1 (inn p.1 j.1).2) := by
+    ∑ σ, ∑ i, ψ (st i (inn σ j.val).1 (inn σ j.val).2)
+      = ∑ p : (Fin m → Fin n) × Fin n, ψ (st p.2 (inn p.1 j.val).1 (inn p.1 j.val).2) := by
           rw [Fintype.sum_prod_type]
     _ = ∑ p : (Fin m → Fin n) × Fin n,
-          ψ (st ((e p).1 j) (inn (e p).1 j.1).1 (inn (e p).1 j.1).2) := by
+          ψ (st ((e p).1 j) (inn (e p).1 j.val).1 (inn (e p).1 j.val).2) := by
           refine Finset.sum_congr rfl fun ⟨σ, i⟩ _ ↦ ?_
-          have hupd : inn (Function.update σ j i) j.1 = inn σ j.1 :=
-            katyushaInner_update_of_le g L μ snapshot σ y₀ z₀ j i j.1 le_rfl
-          change ψ (st i (inn σ j.1).1 (inn σ j.1).2) =
-            ψ (st (Function.update σ j i j) (inn (Function.update σ j i) j.1).1
-              (inn (Function.update σ j i) j.1).2)
+          have hupd : inn (Function.update σ j i) j.val = inn σ j.val :=
+            katyushaInner_update_of_le g L μ snapshot σ y₀ z₀ j i j.val le_rfl
+          change ψ (st i (inn σ j.val).1 (inn σ j.val).2) =
+            ψ (st (Function.update σ j i j) (inn (Function.update σ j i) j.val).1
+              (inn (Function.update σ j i) j.val).2)
           rw [Function.update_self, hupd]
-    _ = ∑ p : (Fin m → Fin n) × Fin n, ψ (st (p.1 j) (inn p.1 j.1).1 (inn p.1 j.1).2) :=
+    _ = ∑ p : (Fin m → Fin n) × Fin n, ψ (st (p.1 j) (inn p.1 j.val).1 (inn p.1 j.val).2) :=
           Fintype.sum_equiv e _ _ fun _ ↦ rfl
     _ = ∑ σ : Fin m → Fin n, ∑ _i : Fin n, ψ (inn σ ((j : ℕ) + 1)) := by
           rw [Fintype.sum_prod_type]
           refine Finset.sum_congr rfl fun σ _ ↦ Finset.sum_congr rfl fun _ _ ↦ ?_
-          rw [show inn σ ((j : ℕ) + 1) = st (σ j) (inn σ j.1).1 (inn σ j.1).2 from
-            katyushaInner_succ_of_lt _ _ _ _ _ _ _ _ j.2]
+          rw [show inn σ ((j : ℕ) + 1) = st (σ j) (inn σ j.val).1 (inn σ j.val).2 from
+            katyushaInner_succ_of_lt _ _ _ _ _ _ _ _ j.isLt]
     _ = (n : ℝ) * ∑ σ : Fin m → Fin n, ψ (inn σ ((j : ℕ) + 1)) := by
           simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
             ← Finset.mul_sum]
   change ((n ^ m : ℝ))⁻¹ * ∑ σ, ψ (inn σ ((j : ℕ) + 1)) =
-    ((n ^ m : ℝ))⁻¹ * ∑ σ, ((n : ℝ)⁻¹ * ∑ i, ψ (st i (inn σ j.1).1 (inn σ j.1).2))
+    ((n ^ m : ℝ))⁻¹ * ∑ σ, ((n : ℝ)⁻¹ * ∑ i, ψ (st i (inn σ j.val).1 (inn σ j.val).2))
   rw [← Finset.mul_sum, hsum_eq]; field_simp [hn_pos.ne']
 
 private lemma katyusha_jensen_snapshot_le {n m : ℕ} (hm : 0 < m) {L μ : ℝ}
@@ -947,7 +952,7 @@ private lemma inv_one_add_tau1_pow_le_of_epochs {m S : ℕ} {L μ M₀ τ p : �
     rw [show (1 + τ₁)⁻¹ = -(τ₁ / (1 + τ₁)) + 1 by field_simp [show 1 + τ₁ ≠ 0 by linarith]; ring]
     exact Real.add_one_le_exp _
   have hpow := pow_le_pow_left₀ (inv_nonneg.2 (by linarith)) hbase S
-  rw [← Real.exp_nat_mul] at hpow
+  rw [← Real.exp_natCast_mul] at hpow
   have hexp_le : (S : ℝ) * -(τ₁ / (1 + τ₁)) ≤ -Real.log R := by
     have hmul := mul_le_mul_of_nonneg_left hS_real (by positivity : 0 ≤ τ₁ / (1 + τ₁))
     have hcancel : τ₁ / (1 + τ₁) * ((1 + τ₁) / τ₁ * Real.log R) = Real.log R := by
@@ -1004,12 +1009,12 @@ theorem katyushaEpoch_expected_energy_le {xStar : H} (hxStar : IsMinOn (finiteSu
     dsimp only [Z, inn]; simp only [katyushaInner_zero]; rw [havg_const_m]
   have hstep : ∀ j : Fin m,
       D ((j : ℕ) + 1) + θ * Z ((j : ℕ) + 1) ≤
-        (1 / 2 - τ₁) * D j.1 + (1 / 2 : ℝ) * (F snapshot - F xStar) + Z j.1 := by
+        (1 / 2 - τ₁) * D j.val + (1 / 2 : ℝ) * (F snapshot - F xStar) + Z j.val := by
     intro j
     have hD_s := avg_inner_step_eq hn g L μ snapshot y₀ z₀ j (fun p ↦ F p.1 - F xStar)
     have hZ_s : θ * Z ((j : ℕ) + 1) = ((n ^ m : ℝ))⁻¹ * ∑ σ : Fin m → Fin n,
         (τ₁ * θ / (2 * α) * ((n : ℝ)⁻¹ * ∑ i : Fin n,
-          ‖(katyushaStep g m L μ snapshot i (inn σ j.1).1 (inn σ j.1).2).2 - xStar‖ ^ 2)) := by
+          ‖(katyushaStep g m L μ snapshot i (inn σ j.val).1 (inn σ j.val).2).2 - xStar‖ ^ 2)) := by
       dsimp only [Z, inn]
       rw [avg_inner_step_eq hn g L μ snapshot y₀ z₀ j (fun p ↦ ‖p.2 - xStar‖ ^ 2),
         ← mul_assoc, show θ * (τ₁ / (2 * α)) = τ₁ * θ / (2 * α) by ring,
@@ -1017,7 +1022,7 @@ theorem katyushaEpoch_expected_energy_le {xStar : H} (hxStar : IsMinOn (finiteSu
     rw [show D ((j : ℕ) + 1) = _ from hD_s, hZ_s, ← mul_add, ← Finset.sum_add_distrib]
     have hle := mul_le_mul_of_nonneg_left (Finset.sum_le_sum (s := Finset.univ) fun σ _ ↦
       katyushaStep_expected_potential_le hn hm hμ hμL hconv hsmooth hstrong snapshot
-        (inn σ j.1).1 (inn σ j.1).2 xStar) (inv_nonneg.2 hnm_pos.le)
+        (inn σ j.val).1 (inn σ j.val).2 xStar) (inv_nonneg.2 hnm_pos.le)
     refine hle.trans_eq ?_
     simp only [Finset.sum_add_distrib, mul_add]
     rw [havg_const_m, ← Finset.mul_sum, ← Finset.mul_sum]; dsimp only [D, Z]; ring
@@ -1296,8 +1301,8 @@ theorem exists_nontrivial_katyusha_witness :
       ((katyushaOracleCalls 2 4 (katyushaEpochs 4 6 1 6 1 (1 / 4)) : ℝ) ≤
         15 * (2 + Real.sqrt (2 * 6 / 1)) *
           (Real.log (max 1 (8 * 6 * 6 / ((1 / 4) * 1 ^ 2))) + 1)) := by
-  let f : Fin 2 → ℝ → ℝ := fun i x ↦ if i.1 = 0 then 1 / 2 * (x - 1) ^ 2 else 3 * (x - (-1)) ^ 2
-  let g : Fin 2 → ℝ → ℝ := fun i x ↦ if i.1 = 0 then 2 * (1 / 2) * (x - 1) else 2 * 3 * (x - (-1))
+  let f : Fin 2 → ℝ → ℝ := fun i x ↦ if i.val = 0 then 1 / 2 * (x - 1) ^ 2 else 3 * (x - (-1)) ^ 2
+  let g : Fin 2 → ℝ → ℝ := fun i x ↦ if i.val = 0 then 2 * (1 / 2) * (x - 1) else 2 * 3 * (x - (-1))
   have hq0 := quad_convex_smooth (1 / 2) 1 6 (by norm_num) (by norm_num)
   have hq1 := quad_convex_smooth 3 (-1) 6 (by norm_num) (by norm_num)
   have hf_val : ∀ x : ℝ, finiteSumObj f x = 7 / 4 * x ^ 2 + 5 / 2 * x + 7 / 4 := fun x ↦ by

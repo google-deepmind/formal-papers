@@ -60,12 +60,12 @@ namespace ProbabilityTheory
 /-- Exact normalization constant `((√(2π))^N · ∏_{j < N} j!)⁻¹` for the ordered eigenvalue density
 of the unscaled `N × N` complex GUE. -/
 def gueUnscaledNormConst (N : ℕ) : ℝ :=
-  ((Real.sqrt (2 * Real.pi)) ^ N * ∏ j : Fin N, (j.1.factorial : ℝ))⁻¹
+  ((Real.sqrt (2 * Real.pi)) ^ N * ∏ j : Fin N, (j.val.factorial : ℝ))⁻¹
 
 /-- Definitional expansion of `gueUnscaledNormConst`. -/
 theorem gueUnscaledNormConst_def (N : ℕ) :
     gueUnscaledNormConst N =
-      ((Real.sqrt (2 * Real.pi)) ^ N * ∏ j : Fin N, (j.1.factorial : ℝ))⁻¹ := by
+      ((Real.sqrt (2 * Real.pi)) ^ N * ∏ j : Fin N, (j.val.factorial : ℝ))⁻¹ := by
   rfl
 
 /-- Exact ordered joint eigenvalue density of `unscaledGueMatrix N` on `{λ | StrictAnti λ}`:
@@ -84,7 +84,7 @@ theorem gueUnscaledOrderedDensity_def (N : ℕ) (lam : Fin N → ℝ) :
 /-- Explicit product-over-pairs formula for `gueUnscaledOrderedDensity`. -/
 theorem gueUnscaledOrderedDensity_eq_prod_lt (N : ℕ) (lam : Fin N → ℝ) :
     gueUnscaledOrderedDensity N lam =
-      ((Real.sqrt (2 * Real.pi)) ^ N * ∏ j : Fin N, (j.1.factorial : ℝ))⁻¹ *
+      ((Real.sqrt (2 * Real.pi)) ^ N * ∏ j : Fin N, (j.val.factorial : ℝ))⁻¹ *
         Real.exp (-(∑ i : Fin N, lam i ^ 2) / 2) *
         ∏ p ∈ Finset.univ.filter (fun p : Fin N × Fin N ↦ p.1 < p.2), (lam p.1 - lam p.2) ^ 2 := by
   rw [gueUnscaledOrderedDensity_def, gueUnscaledNormConst_def]
@@ -102,8 +102,8 @@ theorem gueUnscaledOrderedDensity_eq_prod_lt (N : ℕ) (lam : Fin N → ℝ) :
 theorem gueUnscaledNormConst_pos (N : ℕ) : 0 < gueUnscaledNormConst N := by
   unfold gueUnscaledNormConst
   have hpi : 0 < Real.sqrt (2 * Real.pi) := Real.sqrt_pos.mpr (by positivity)
-  have hfac : 0 < ∏ j : Fin N, (j.1.factorial : ℝ) :=
-    Finset.prod_pos fun j _ ↦ Nat.cast_pos.mpr (Nat.factorial_pos j.1)
+  have hfac : 0 < ∏ j : Fin N, (j.val.factorial : ℝ) :=
+    Finset.prod_pos fun j _ ↦ Nat.cast_pos.mpr (Nat.factorial_pos j.val)
   exact inv_pos.mpr (mul_pos (pow_pos hpi N) hfac)
 
 theorem gueUnscaledOrderedDensity_nonneg (N : ℕ) (lam : Fin N → ℝ) :
@@ -181,13 +181,13 @@ private def tridiagDensityReal (m : ℕ) (v : Fin (2 * m + 1) → ℝ) : ℝ :=
   let a := ((packTri m).symm v).1
   let b := ((packTri m).symm v).2
   2 ^ m * (m.factorial : ℝ) * gueUnscaledNormConst (m + 1) *
-    (∏ j : Fin m, b j ^ (2 * (m - j.1) - 1)) *
+    (∏ j : Fin m, b j ^ (2 * (m - j.val) - 1)) *
     Real.exp (-((∑ i : Fin (m + 1), a i ^ 2) + 2 * ∑ j : Fin m, b j ^ 2) / 2)
 
 private lemma prod_gaussian_chi_eq_tridiagDensityReal (m : ℕ) {v : Fin (2 * m + 1) → ℝ}
     (hv : v ∈ triDomain m) :
     (∏ i : Fin (m + 1), gaussianPDFReal 0 1 (((packTri m).symm v).1 i)) *
-      (∏ j : Fin m, chiPDFReal (2 * ((m - j.1 : ℕ) : ℝ)) (Real.sqrt 2)⁻¹
+      (∏ j : Fin m, chiPDFReal (2 * ((m - j.val : ℕ) : ℝ)) (Real.sqrt 2)⁻¹
         (((packTri m).symm v).2 j)) =
       tridiagDensityReal m v := by
   set a := ((packTri m).symm v).1
@@ -201,64 +201,64 @@ private lemma prod_gaussian_chi_eq_tridiagDensityReal (m : ℕ) {v : Fin (2 * m 
       simp only [NNReal.coe_one, mul_one, sub_zero]
     simp_rw [hterm, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin,
       inv_pow, ← Real.exp_sum, ← Finset.sum_div, ← Finset.sum_neg_distrib]
-  have hchi : ∏ j : Fin m, chiPDFReal (2 * ((m - j.1 : ℕ) : ℝ)) (Real.sqrt 2)⁻¹ (b j) =
-      2 ^ m * (∏ j : Fin m, (j.1.factorial : ℝ))⁻¹ *
-        (∏ j : Fin m, b j ^ (2 * (m - j.1) - 1)) * Real.exp (-(∑ j : Fin m, b j ^ 2)) := by
+  have hchi : ∏ j : Fin m, chiPDFReal (2 * ((m - j.val : ℕ) : ℝ)) (Real.sqrt 2)⁻¹ (b j) =
+      2 ^ m * (∏ j : Fin m, (j.val.factorial : ℝ))⁻¹ *
+        (∏ j : Fin m, b j ^ (2 * (m - j.val) - 1)) * Real.exp (-(∑ j : Fin m, b j ^ 2)) := by
     have hterm (j : Fin m) :
-        chiPDFReal (2 * ((m - j.1 : ℕ) : ℝ)) (Real.sqrt 2)⁻¹ (b j) =
-          (2 * ((m - 1 - j.1).factorial : ℝ)⁻¹) * b j ^ (2 * (m - j.1) - 1) *
+        chiPDFReal (2 * ((m - j.val : ℕ) : ℝ)) (Real.sqrt 2)⁻¹ (b j) =
+          (2 * ((m - 1 - j.val).factorial : ℝ)⁻¹) * b j ^ (2 * (m - j.val) - 1) *
             Real.exp (-(b j ^ 2)) := by
-      have hk_pos : (0 : ℝ) < 2 * ((m - j.1 : ℕ) : ℝ) := by
-        have : 0 < m - j.1 := Nat.sub_pos_of_lt j.2; positivity
+      have hk_pos : (0 : ℝ) < 2 * ((m - j.val : ℕ) : ℝ) := by
+        have : 0 < m - j.val := Nat.sub_pos_of_lt j.isLt; positivity
       have hs_pos : (0 : ℝ) < (Real.sqrt 2)⁻¹ := inv_pos.mpr (Real.sqrt_pos.mpr two_pos)
       rw [chiPDFReal_of_pos hk_pos hs_pos (hb j)]
-      have hhalf : 2 * ((m - j.1 : ℕ) : ℝ) / 2 = ((m - j.1 : ℕ) : ℝ) := by ring
-      have hgam : Real.Gamma (2 * ((m - j.1 : ℕ) : ℝ) / 2) = ((m - 1 - j.1).factorial : ℝ) := by
-        rw [hhalf, show m - j.1 = (m - 1 - j.1) + 1 by omega, Nat.cast_add, Nat.cast_one,
+      have hhalf : 2 * ((m - j.val : ℕ) : ℝ) / 2 = ((m - j.val : ℕ) : ℝ) := by ring
+      have hgam : Real.Gamma (2 * ((m - j.val : ℕ) : ℝ) / 2) = ((m - 1 - j.val).factorial : ℝ) := by
+        rw [hhalf, show m - j.val = (m - 1 - j.val) + 1 by omega, Nat.cast_add, Nat.cast_one,
           Real.Gamma_nat_eq_factorial]
       have hexp_arg : -((b j / (Real.sqrt 2)⁻¹) ^ 2) / 2 = -(b j ^ 2) := by
         rw [div_inv_eq_mul, mul_pow, Real.sq_sqrt two_pos.le]; ring
-      have hrpow : (b j / (Real.sqrt 2)⁻¹) ^ (2 * ((m - j.1 : ℕ) : ℝ) - 1) =
-          (b j * Real.sqrt 2) ^ (2 * (m - j.1) - 1) := by
+      have hrpow : (b j / (Real.sqrt 2)⁻¹) ^ (2 * ((m - j.val : ℕ) : ℝ) - 1) =
+          (b j * Real.sqrt 2) ^ (2 * (m - j.val) - 1) := by
         rw [div_inv_eq_mul, ← Real.rpow_natCast]
         congr 1
-        have h1 : 1 ≤ 2 * (m - j.1) := by omega
+        have h1 : 1 ≤ 2 * (m - j.val) := by omega
         rw [Nat.cast_sub h1, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one]
-      have hpow2 : (2 : ℝ) ^ (1 - 2 * ((m - j.1 : ℕ) : ℝ) / 2) *
-          (Real.sqrt 2) ^ (2 * (m - j.1) - 1) / (Real.sqrt 2)⁻¹ = 2 := by
+      have hpow2 : (2 : ℝ) ^ (1 - 2 * ((m - j.val : ℕ) : ℝ) / 2) *
+          (Real.sqrt 2) ^ (2 * (m - j.val) - 1) / (Real.sqrt 2)⁻¹ = 2 := by
         rw [hhalf, div_inv_eq_mul, mul_assoc, ← pow_succ,
-          show 2 * (m - j.1) - 1 + 1 = 2 * (m - j.1) by omega, pow_mul, Real.sq_sqrt two_pos.le]
+          show 2 * (m - j.val) - 1 + 1 = 2 * (m - j.val) by omega, pow_mul, Real.sq_sqrt two_pos.le]
         rw [Real.rpow_sub two_pos, Real.rpow_one, Real.rpow_natCast]
-        have hne : (2 : ℝ) ^ (m - j.1) ≠ 0 := pow_ne_zero _ two_ne_zero
+        have hne : (2 : ℝ) ^ (m - j.val) ≠ 0 := pow_ne_zero _ two_ne_zero
         field_simp
       rw [hgam, hexp_arg, hrpow, mul_pow]
-      calc (2 : ℝ) ^ (1 - 2 * ((m - j.1 : ℕ) : ℝ) / 2) / ((m - 1 - j.1).factorial : ℝ) *
-            (b j ^ (2 * (m - j.1) - 1) * Real.sqrt 2 ^ (2 * (m - j.1) - 1)) *
+      calc (2 : ℝ) ^ (1 - 2 * ((m - j.val : ℕ) : ℝ) / 2) / ((m - 1 - j.val).factorial : ℝ) *
+            (b j ^ (2 * (m - j.val) - 1) * Real.sqrt 2 ^ (2 * (m - j.val) - 1)) *
             Real.exp (-b j ^ 2) / (Real.sqrt 2)⁻¹
-          = ((2 : ℝ) ^ (1 - 2 * ((m - j.1 : ℕ) : ℝ) / 2) *
-              Real.sqrt 2 ^ (2 * (m - j.1) - 1) / (Real.sqrt 2)⁻¹) *
-              ((m - 1 - j.1).factorial : ℝ)⁻¹ * b j ^ (2 * (m - j.1) - 1) *
+          = ((2 : ℝ) ^ (1 - 2 * ((m - j.val : ℕ) : ℝ) / 2) *
+              Real.sqrt 2 ^ (2 * (m - j.val) - 1) / (Real.sqrt 2)⁻¹) *
+              ((m - 1 - j.val).factorial : ℝ)⁻¹ * b j ^ (2 * (m - j.val) - 1) *
               Real.exp (-b j ^ 2) := by ring
-        _ = (2 * ((m - 1 - j.1).factorial : ℝ)⁻¹) * b j ^ (2 * (m - j.1) - 1) *
+        _ = (2 * ((m - 1 - j.val).factorial : ℝ)⁻¹) * b j ^ (2 * (m - j.val) - 1) *
               Real.exp (-(b j ^ 2)) := by rw [hpow2]
-    have hfac_rev : ∏ j : Fin m, ((m - 1 - j.1).factorial : ℝ) =
-        ∏ j : Fin m, (j.1.factorial : ℝ) := by
-      have hbij := Equiv.prod_comp (Fin.revPerm (n := m)) (fun j : Fin m ↦ (j.1.factorial : ℝ))
+    have hfac_rev : ∏ j : Fin m, ((m - 1 - j.val).factorial : ℝ) =
+        ∏ j : Fin m, (j.val.factorial : ℝ) := by
+      have hbij := Equiv.prod_comp (Fin.revPerm (n := m)) (fun j : Fin m ↦ (j.val.factorial : ℝ))
       convert hbij using 1
       refine Finset.prod_congr rfl fun j _ ↦ ?_
       simp only [Fin.revPerm_apply, Fin.val_rev]
-      rw [show m - 1 - j.1 = m - (j.1 + 1) by omega]
+      rw [show m - 1 - j.val = m - (j.val + 1) by omega]
     simp_rw [hterm, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin,
       Finset.prod_inv_distrib, hfac_rev, ← Real.exp_sum, Finset.sum_neg_distrib]
-  have hnorm : ((Real.sqrt (2 * Real.pi)) ^ (m + 1))⁻¹ * (∏ j : Fin m, (j.1.factorial : ℝ))⁻¹ =
+  have hnorm : ((Real.sqrt (2 * Real.pi)) ^ (m + 1))⁻¹ * (∏ j : Fin m, (j.val.factorial : ℝ))⁻¹ =
       (m.factorial : ℝ) * gueUnscaledNormConst (m + 1) := by
     unfold gueUnscaledNormConst
     rw [Fin.prod_univ_castSucc, Fin.val_last]
     have hfac_ne : (m.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero m)
     have hpi_ne : (Real.sqrt (2 * Real.pi)) ^ (m + 1) ≠ 0 :=
       pow_ne_zero _ (Real.sqrt_pos.mpr (by positivity)).ne'
-    have hprod_ne : (∏ j : Fin m, (j.1.factorial : ℝ)) ≠ 0 :=
-      Finset.prod_ne_zero_iff.mpr fun j _ ↦ Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero j.1)
+    have hprod_ne : (∏ j : Fin m, (j.val.factorial : ℝ)) ≠ 0 :=
+      Finset.prod_ne_zero_iff.mpr fun j _ ↦ Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero j.val)
     simp only [Fin.val_castSucc]
     field_simp
   rw [hgauss, hchi]
@@ -268,15 +268,15 @@ private lemma prod_gaussian_chi_eq_tridiagDensityReal (m : ℕ) {v : Fin (2 * m 
       Real.exp (-((∑ i : Fin (m + 1), a i ^ 2) + 2 * ∑ j : Fin m, b j ^ 2) / 2) := by
     rw [← Real.exp_add]; congr 1; ring
   calc ((Real.sqrt (2 * Real.pi)) ^ (m + 1))⁻¹ * Real.exp (-(∑ i : Fin (m + 1), a i ^ 2) / 2) *
-        (2 ^ m * (∏ j : Fin m, (j.1.factorial : ℝ))⁻¹ *
-          (∏ j : Fin m, b j ^ (2 * (m - j.1) - 1)) * Real.exp (-(∑ j : Fin m, b j ^ 2)))
+        (2 ^ m * (∏ j : Fin m, (j.val.factorial : ℝ))⁻¹ *
+          (∏ j : Fin m, b j ^ (2 * (m - j.val) - 1)) * Real.exp (-(∑ j : Fin m, b j ^ 2)))
       = 2 ^ m * (((Real.sqrt (2 * Real.pi)) ^ (m + 1))⁻¹ *
-          (∏ j : Fin m, (j.1.factorial : ℝ))⁻¹) *
-          (∏ j : Fin m, b j ^ (2 * (m - j.1) - 1)) *
+          (∏ j : Fin m, (j.val.factorial : ℝ))⁻¹) *
+          (∏ j : Fin m, b j ^ (2 * (m - j.val) - 1)) *
           (Real.exp (-(∑ i : Fin (m + 1), a i ^ 2) / 2) * Real.exp (-(∑ j : Fin m, b j ^ 2))) := by
         ring
     _ = 2 ^ m * (m.factorial : ℝ) * gueUnscaledNormConst (m + 1) *
-          (∏ j : Fin m, b j ^ (2 * (m - j.1) - 1)) *
+          (∏ j : Fin m, b j ^ (2 * (m - j.val) - 1)) *
           Real.exp (-((∑ i : Fin (m + 1), a i ^ 2) + 2 * ∑ j : Fin m, b j ^ 2) / 2) := by
         rw [hnorm, hexp]; ring
 
@@ -294,13 +294,13 @@ private lemma map_packTri_tridiagMeasure (m : ℕ) :
       (fun _ ↦ measurable_gaussianPDF 0 1)
       (fun _ ↦ by rw [← gaussianReal_of_var_ne_zero 0 one_ne_zero]; infer_instance)
   have hC : (Measure.pi fun j : Fin m ↦
-        chiMeasure (2 * ((m - j.1 : ℕ) : ℝ)) (Real.sqrt 2)⁻¹) =
+        chiMeasure (2 * ((m - j.val : ℕ) : ℝ)) (Real.sqrt 2)⁻¹) =
       volume.withDensity (fun b : Fin m → ℝ ↦
-        ∏ j : Fin m, chiPDF (2 * ((m - j.1 : ℕ) : ℝ)) (Real.sqrt 2)⁻¹ (b j)) := by
-    have hfun : (fun j : Fin m ↦ chiMeasure (2 * ((m - j.1 : ℕ) : ℝ)) (Real.sqrt 2)⁻¹) =
-        fun j ↦ volume.withDensity (chiPDF (2 * ((m - j.1 : ℕ) : ℝ)) (Real.sqrt 2)⁻¹) :=
+        ∏ j : Fin m, chiPDF (2 * ((m - j.val : ℕ) : ℝ)) (Real.sqrt 2)⁻¹ (b j)) := by
+    have hfun : (fun j : Fin m ↦ chiMeasure (2 * ((m - j.val : ℕ) : ℝ)) (Real.sqrt 2)⁻¹) =
+        fun j ↦ volume.withDensity (chiPDF (2 * ((m - j.val : ℕ) : ℝ)) (Real.sqrt 2)⁻¹) :=
       funext fun j ↦ chiMeasure_eq_withDensity
-        (by have : 0 < m - j.1 := Nat.sub_pos_of_lt j.2; positivity)
+        (by have : 0 < m - j.val := Nat.sub_pos_of_lt j.isLt; positivity)
     rw [hfun]
     refine pi_withDensity_eq_withDensity_prod _
       (fun j ↦ measurable_chiPDF _ _) (fun j ↦ ?_)
@@ -309,16 +309,16 @@ private lemma map_packTri_tridiagMeasure (m : ℕ) :
   have hprod : tridiagMeasure (m + 1) =
       volume.withDensity (fun p : (Fin (m + 1) → ℝ) × (Fin m → ℝ) ↦
         (∏ i : Fin (m + 1), gaussianPDF 0 1 (p.1 i)) *
-          (∏ j : Fin m, chiPDF (2 * ((m - j.1 : ℕ) : ℝ)) (Real.sqrt 2)⁻¹ (p.2 j))) := by
+          (∏ j : Fin m, chiPDF (2 * ((m - j.val : ℕ) : ℝ)) (Real.sqrt 2)⁻¹ (p.2 j))) := by
     have hdef : tridiagMeasure (m + 1) =
         (Measure.pi fun _ : Fin (m + 1) ↦ gaussianReal 0 1).prod
-          (Measure.pi fun j : Fin m ↦ chiMeasure (2 * ((m - j.1 : ℕ) : ℝ)) (Real.sqrt 2)⁻¹) := by
+          (Measure.pi fun j : Fin m ↦ chiMeasure (2 * ((m - j.val : ℕ) : ℝ)) (Real.sqrt 2)⁻¹) := by
       simpa [Nat.add_sub_cancel] using tridiagMeasure_def (m + 1)
     have hmf1 : Measurable (fun a : Fin (m + 1) → ℝ ↦ ∏ i : Fin (m + 1), gaussianPDF 0 1 (a i)) :=
       Finset.measurable_prod Finset.univ fun i _ ↦
         (measurable_gaussianPDF 0 1).comp (measurable_pi_apply i)
     have hmf2 : Measurable (fun b : Fin m → ℝ ↦
-        ∏ j : Fin m, chiPDF (2 * ((m - j.1 : ℕ) : ℝ)) (Real.sqrt 2)⁻¹ (b j)) :=
+        ∏ j : Fin m, chiPDF (2 * ((m - j.val : ℕ) : ℝ)) (Real.sqrt 2)⁻¹ (b j)) :=
       Finset.measurable_prod Finset.univ fun j _ ↦
         (measurable_chiPDF _ _).comp (measurable_pi_apply j)
     rw [hdef, hG, hC, prod_withDensity hmf1 hmf2]
@@ -326,7 +326,7 @@ private lemma map_packTri_tridiagMeasure (m : ℕ) :
   rw [hprod]
   let φ : (Fin (m + 1) → ℝ) × (Fin m → ℝ) → ℝ≥0∞ := fun p ↦
     (∏ i : Fin (m + 1), gaussianPDF 0 1 (p.1 i)) *
-      (∏ j : Fin m, chiPDF (2 * ((m - j.1 : ℕ) : ℝ)) (Real.sqrt 2)⁻¹ (p.2 j))
+      (∏ j : Fin m, chiPDF (2 * ((m - j.val : ℕ) : ℝ)) (Real.sqrt 2)⁻¹ (p.2 j))
   have hmp := volume_preserving_packTri m
   ext s hs
   rw [Measure.map_apply (packTri m).measurable hs,
@@ -350,7 +350,7 @@ private lemma map_packTri_tridiagMeasure (m : ℕ) :
   · rw [Set.indicator_of_notMem hv]
     simp only [mem_triDomain, not_forall, not_lt] at hv
     rcases hv with ⟨j₀, hj₀⟩
-    have h0 : chiPDF (2 * ((m - j₀.1 : ℕ) : ℝ)) (Real.sqrt 2)⁻¹ (((packTri m).symm v).2 j₀) = 0 :=
+    have h0 : chiPDF (2 * ((m - j₀.val : ℕ) : ℝ)) (Real.sqrt 2)⁻¹ (((packTri m).symm v).2 j₀) = 0 :=
       chiPDF_of_nonpos hj₀
     simp only [φ]
     rw [Finset.prod_eq_zero (Finset.mem_univ j₀) h0, mul_zero]
@@ -368,21 +368,21 @@ private lemma eigenvalues₀_realTridiagMatrix_eq_triEigenvalues (m : ℕ)
     rw [realTridiagMatrixReal_apply, triMat_apply]
     by_cases hrc : r = c
     · subst hrc
-      have hv : packTri m (a, b) ⟨2 * r.1, by omega⟩ = a r := by
+      have hv : packTri m (a, b) ⟨2 * r.val, by omega⟩ = a r := by
         rw [← packTri_symm_fst m (packTri m (a, b)) r, MeasurableEquiv.symm_apply_apply]
       simp [hv]
     · rw [ite_eq_right hrc, ite_eq_right hrc]
-      by_cases h1 : r.1 + 1 = c.1
+      by_cases h1 : r.val + 1 = c.val
       · rw [dite_eq_left h1, dite_eq_left h1]
-        have hv : packTri m (a, b) ⟨2 * r.1 + 1, by omega⟩ = b ⟨r.1, by omega⟩ := by
-          rw [← packTri_symm_snd m (packTri m (a, b)) ⟨r.1, by omega⟩,
+        have hv : packTri m (a, b) ⟨2 * r.val + 1, by omega⟩ = b ⟨r.val, by omega⟩ := by
+          rw [← packTri_symm_snd m (packTri m (a, b)) ⟨r.val, by omega⟩,
             MeasurableEquiv.symm_apply_apply]
         exact hv.symm
       · rw [dite_eq_right h1, dite_eq_right h1]
-        by_cases h2 : c.1 + 1 = r.1
+        by_cases h2 : c.val + 1 = r.val
         · rw [dite_eq_left h2, dite_eq_left h2]
-          have hv : packTri m (a, b) ⟨2 * c.1 + 1, by omega⟩ = b ⟨c.1, by omega⟩ := by
-            rw [← packTri_symm_snd m (packTri m (a, b)) ⟨c.1, by omega⟩,
+          have hv : packTri m (a, b) ⟨2 * c.val + 1, by omega⟩ = b ⟨c.val, by omega⟩ := by
+            rw [← packTri_symm_snd m (packTri m (a, b)) ⟨c.val, by omega⟩,
               MeasurableEquiv.symm_apply_apply]
           exact hv.symm
         · rw [dite_eq_right h2, dite_eq_right h2]
@@ -516,25 +516,25 @@ private lemma lintegral_tridiagMeasure_eigenvalues (m : ℕ)
     set b := ((packTri m).symm v).2
     have hb : ∀ j : Fin m, 0 < b j := mem_triDomain.mp hv
     have hpow_cancel :
-        (∏ j : Fin m, b j ^ (4 * (m - j.1) - 1)) * (∏ j : Fin m, b j ^ (2 * (m - j.1)))⁻¹ =
-          ∏ j : Fin m, b j ^ (2 * (m - j.1) - 1) := by
+        (∏ j : Fin m, b j ^ (4 * (m - j.val) - 1)) * (∏ j : Fin m, b j ^ (2 * (m - j.val)))⁻¹ =
+          ∏ j : Fin m, b j ^ (2 * (m - j.val) - 1) := by
       rw [← Finset.prod_inv_distrib, ← Finset.prod_mul_distrib]
       refine Finset.prod_congr rfl fun j _ ↦ ?_
       have hbj : b j ≠ 0 := (hb j).ne'
-      have hadd : 4 * (m - j.1) - 1 = (2 * (m - j.1) - 1) + 2 * (m - j.1) := by omega
+      have hadd : 4 * (m - j.val) - 1 = (2 * (m - j.val) - 1) + 2 * (m - j.val) := by omega
       rw [hadd, pow_add, mul_assoc, mul_inv_cancel₀ (pow_ne_zero _ hbj), mul_one]
-    calc 2 ^ m * (∏ j : Fin m, b j ^ (4 * (m - j.1) - 1)) *
+    calc 2 ^ m * (∏ j : Fin m, b j ^ (4 * (m - j.val) - 1)) *
           ((m.factorial : ℝ) * gueUnscaledNormConst (m + 1) *
             Real.exp (-((∑ i : Fin (m + 1), ((packTri m).symm v).1 i ^ 2) +
               2 * ∑ j : Fin m, b j ^ 2) / 2) *
-            (∏ j : Fin m, b j ^ (2 * (m - j.1)))⁻¹)
+            (∏ j : Fin m, b j ^ (2 * (m - j.val)))⁻¹)
         = 2 ^ m * (m.factorial : ℝ) * gueUnscaledNormConst (m + 1) *
-            ((∏ j : Fin m, b j ^ (4 * (m - j.1) - 1)) *
-              (∏ j : Fin m, b j ^ (2 * (m - j.1)))⁻¹) *
+            ((∏ j : Fin m, b j ^ (4 * (m - j.val) - 1)) *
+              (∏ j : Fin m, b j ^ (2 * (m - j.val)))⁻¹) *
             Real.exp (-((∑ i : Fin (m + 1), ((packTri m).symm v).1 i ^ 2) +
               2 * ∑ j : Fin m, b j ^ 2) / 2) := by ring
       _ = 2 ^ m * (m.factorial : ℝ) * gueUnscaledNormConst (m + 1) *
-            (∏ j : Fin m, b j ^ (2 * (m - j.1) - 1)) *
+            (∏ j : Fin m, b j ^ (2 * (m - j.val) - 1)) *
             Real.exp (-((∑ i : Fin (m + 1), ((packTri m).symm v).1 i ^ 2) +
               2 * ∑ j : Fin m, b j ^ 2) / 2) := by rw [hpow_cancel]
   have hspec_side :
@@ -748,35 +748,35 @@ theorem detDensity_hermiteFunction_eq (N : ℕ) (x : Fin N → ℝ) :
         gueUnscaledOrderedDensity N (fun i ↦ Real.sqrt 2 * x i) := by
   let y : Fin N → ℝ := fun i ↦ Real.sqrt 2 * x i
   let P : Matrix (Fin N) (Fin N) ℝ :=
-    Matrix.of fun i j ↦ Polynomial.aeval (y i) (Polynomial.hermite j.1)
+    Matrix.of fun i j ↦ Polynomial.aeval (y i) (Polynomial.hermite j.val)
   let U : Matrix (Fin N) (Fin N) ℝ :=
-    Matrix.of fun k j ↦ ((Polynomial.hermite j.1).coeff k.1 : ℝ)
+    Matrix.of fun k j ↦ ((Polynomial.hermite j.val).coeff k.val : ℝ)
   have hU_upper : U.IsUpperTriangular := by
     intro k j hjk
     simp only [U, of_apply]
-    have hgt : (Polynomial.hermite j.1).natDegree < k.1 := by
+    have hgt : (Polynomial.hermite j.val).natDegree < k.val := by
       rw [Polynomial.natDegree_hermite]; exact hjk
     exact_mod_cast Polynomial.coeff_eq_zero_of_natDegree_lt hgt
   have hU_det : U.det = 1 := by
     rw [Matrix.det_of_isUpperTriangular hU_upper]
     refine Finset.prod_eq_one fun j _ ↦ ?_
     simp only [U, of_apply]
-    exact_mod_cast Polynomial.coeff_hermite_self j.1
+    exact_mod_cast Polynomial.coeff_hermite_self j.val
   have hP_eq : P = Matrix.vandermonde y * U := by
     ext i j
     simp only [P, U, of_apply, Matrix.mul_apply, Matrix.vandermonde_apply]
     rw [Polynomial.aeval_def, Polynomial.eval₂_eq_sum_range' (algebraMap ℤ ℝ) (n := N) (by
-      rw [Polynomial.natDegree_hermite]; exact j.2),
-      Fin.sum_univ_eq_sum_range (fun k ↦ y i ^ k * ((Polynomial.hermite j.1).coeff k : ℝ))]
+      rw [Polynomial.natDegree_hermite]; exact j.isLt),
+      Fin.sum_univ_eq_sum_range (fun k ↦ y i ^ k * ((Polynomial.hermite j.val).coeff k : ℝ))]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     simp only [eq_intCast, mul_comm]
   have hP_det : P.det = (Matrix.vandermonde y).det := by
     rw [hP_eq, Matrix.det_mul, hU_det, mul_one]
   let Drow : Matrix (Fin N) (Fin N) ℝ := Matrix.diagonal fun i ↦ Real.exp (-(x i ^ 2 / 2))
   let Dcol : Matrix (Fin N) (Fin N) ℝ :=
-    Matrix.diagonal fun j ↦ (Real.sqrt ((j.1.factorial : ℝ) * Real.sqrt Real.pi))⁻¹
+    Matrix.diagonal fun j ↦ (Real.sqrt ((j.val.factorial : ℝ) * Real.sqrt Real.pi))⁻¹
   let M : Matrix (Fin N) (Fin N) ℝ :=
-    Matrix.of fun i j ↦ TauCeti.hermiteFunction j.1 (x i)
+    Matrix.of fun i j ↦ TauCeti.hermiteFunction j.val (x i)
   have hM_eq : M = Drow * P * Dcol := by
     ext i j
     simp only [M, Drow, Dcol, P, of_apply, Matrix.diagonal_mul, Matrix.mul_diagonal,
@@ -785,24 +785,24 @@ theorem detDensity_hermiteFunction_eq (N : ℕ) (x : Fin N → ℝ) :
     ring
   have hM_det_sq : M.det ^ 2 =
       Real.exp (-(∑ i : Fin N, y i ^ 2) / 2) *
-        ((Real.sqrt Real.pi) ^ N * ∏ j : Fin N, (j.1.factorial : ℝ))⁻¹ *
+        ((Real.sqrt Real.pi) ^ N * ∏ j : Fin N, (j.val.factorial : ℝ))⁻¹ *
         (tmVdmProd y) ^ 2 := by
     rw [hM_eq, Matrix.det_mul, Matrix.det_mul, hP_det, Matrix.det_diagonal, Matrix.det_diagonal,
       mul_pow, mul_pow, ← vandermondeProd_sq_eq_det_vandermonde_sq]
     have hrow : (∏ i : Fin N, Real.exp (-(x i ^ 2 / 2))) ^ 2 =
         Real.exp (-(∑ i : Fin N, y i ^ 2) / 2) := by
-      rw [← Real.exp_sum, ← Real.exp_nat_mul]
+      rw [← Real.exp_sum, ← Real.exp_natCast_mul]
       congr 1
       have hy2 : ∀ i : Fin N, y i ^ 2 = 2 * x i ^ 2 := fun i ↦ by
         simp only [y, mul_pow, Real.sq_sqrt two_pos.le]
       simp_rw [hy2, ← Finset.mul_sum, Finset.sum_neg_distrib, ← Finset.sum_div]
       ring
-    have hcol : (∏ j : Fin N, (Real.sqrt ((j.1.factorial : ℝ) * Real.sqrt Real.pi))⁻¹) ^ 2 =
-        ((Real.sqrt Real.pi) ^ N * ∏ j : Fin N, (j.1.factorial : ℝ))⁻¹ := by
+    have hcol : (∏ j : Fin N, (Real.sqrt ((j.val.factorial : ℝ) * Real.sqrt Real.pi))⁻¹) ^ 2 =
+        ((Real.sqrt Real.pi) ^ N * ∏ j : Fin N, (j.val.factorial : ℝ))⁻¹ := by
       rw [← Finset.prod_pow]
       have hterm (j : Fin N) :
-          ((Real.sqrt ((j.1.factorial : ℝ) * Real.sqrt Real.pi))⁻¹) ^ 2 =
-            ((j.1.factorial : ℝ) * Real.sqrt Real.pi)⁻¹ := by
+          ((Real.sqrt ((j.val.factorial : ℝ) * Real.sqrt Real.pi))⁻¹) ^ 2 =
+            ((j.val.factorial : ℝ) * Real.sqrt Real.pi)⁻¹ := by
         rw [inv_pow, Real.sq_sqrt (by positivity)]
       simp_rw [hterm, Finset.prod_inv_distrib, Finset.prod_mul_distrib, Finset.prod_const,
         Finset.card_univ, Fintype.card_fin]
@@ -818,8 +818,8 @@ theorem detDensity_hermiteFunction_eq (N : ℕ) (x : Fin N → ℝ) :
   have h2ne : (Real.sqrt 2) ^ N ≠ 0 := pow_ne_zero N (Real.sqrt_pos.mpr two_pos).ne'
   have hpine : (Real.sqrt Real.pi) ^ N ≠ 0 :=
     pow_ne_zero N (Real.sqrt_pos.mpr Real.pi_pos).ne'
-  have hfacne : (∏ j : Fin N, (j.1.factorial : ℝ)) ≠ 0 :=
-    Finset.prod_ne_zero_iff.mpr fun j _ ↦ Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero j.1)
+  have hfacne : (∏ j : Fin N, (j.val.factorial : ℝ)) ≠ 0 :=
+    Finset.prod_ne_zero_iff.mpr fun j _ ↦ Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero j.val)
   simp only [y]
   field_simp
 
@@ -993,7 +993,7 @@ private lemma existsUnique_perm_strictAnti {N : ℕ} {x : Fin N → ℝ} (hx : F
       Tuple.monotone_sort x (Fin.rev_le_rev.mpr hij)
     exact ha.strictAnti_of_injective (hx.comp σ₀.injective)
   have hcard (τ : Equiv.Perm (Fin N)) (hτ : StrictAnti (x ∘ τ)) (i : Fin N) :
-      (Finset.univ.filter fun k : Fin N ↦ x (τ i) < x k).card = i.1 := by
+      (Finset.univ.filter fun k : Fin N ↦ x (τ i) < x k).card = i.val := by
     have hbij : Finset.univ.filter (fun k : Fin N ↦ x (τ i) < x k) =
         (Finset.Iio i).image τ := by
       ext k
@@ -1009,7 +1009,7 @@ private lemma existsUnique_perm_strictAnti {N : ℕ} {x : Fin N → ℝ} (hx : F
   ext i
   set j : Fin N := σ₀.symm (τ i)
   have hj_eq : σ₀ j = τ i := σ₀.apply_symm_apply (τ i)
-  have hval : j.1 = i.1 := by
+  have hval : j.val = i.val := by
     rw [← hcard σ₀ hanti j, hj_eq, hcard τ hτ i]
   have hji : j = i := Fin.ext hval
   rw [← hj_eq, hji]

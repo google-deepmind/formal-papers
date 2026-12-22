@@ -60,6 +60,13 @@ identity $Y(t+) / n = \widehat{S}(t) \widehat{K}(t)$.
   `ProbabilityTheory.atRiskCount_div_card_eq_leftLim_kaplanMeier_mul_censorKaplanMeier`,
   `ProbabilityTheory.censorKaplanMeier_eq_atRiskPlusCount_div_kaplanMeier`: Gill's exact
   finite-sample product identity and its predictable left-limit form.
+
+## References
+
+* Robert L. Strawderman, Benjamin R. Baer, *On the Role of Volterra Integral Equations in
+  Self-Consistent, Product-Limit, Inverse Probability of Censoring Weighted, and
+  Redistribution-to-the-Right Estimators for the Survival Function*, arXiv:2301.09020 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

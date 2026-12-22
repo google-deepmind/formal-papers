@@ -166,7 +166,7 @@ lemma bOnKerOrth_def (b : U →L[ℝ] W →L[ℝ] ℝ) :
 /-- Evaluation formula for `ContinuousLinearMap.bOnKerOrth`. -/
 @[simp, grind =]
 lemma bOnKerOrth_apply (b : U →L[ℝ] W →L[ℝ] ℝ) (u : b.kerᗮ) (w : W) :
-    b.bOnKerOrth u w = b u.1 w := by rfl
+    b.bOnKerOrth u w = b u.val w := by rfl
 
 /-- Restriction of the flipped bilinear form `b.flip : W →L[ℝ] U →L[ℝ] ℝ` to the orthogonal
 complement `b.flip.kerᗮ` of its kernel. -/
@@ -180,7 +180,7 @@ lemma bFlipOnKerOrth_def (b : U →L[ℝ] W →L[ℝ] ℝ) :
 /-- Evaluation formula for `ContinuousLinearMap.bFlipOnKerOrth`. -/
 @[simp, grind =]
 lemma bFlipOnKerOrth_apply (b : U →L[ℝ] W →L[ℝ] ℝ) (w : b.flip.kerᗮ) (u : U) :
-    b.bFlipOnKerOrth w u = b u w.1 := by rfl
+    b.bFlipOnKerOrth w u = b u w.val := by rfl
 
 /-- Symmetry of the two restricted forms under flipping `b`:
 `b.bFlipOnKerOrth = b.flip.bOnKerOrth`. -/
@@ -213,9 +213,9 @@ private lemma satisfiesInfSupWith_bFlipOnKerOrth_of_bOnKerOrth (b : U →L[ℝ] 
     refine ⟨fun hw ↦ ?_, fun hw ↦ ext_inner_right ℝ fun u ↦ ?_⟩
     · ext u; have h0 := hT_adj_inner w u; rw [hw, inner_zero_left] at h0; exact h0.symm
     · rw [hT_adj_inner, inner_zero_left]; exact congr($hw u)
-  have hT0_bound (u : T.kerᗮ) : β * ‖u‖ ≤ ‖T u.1‖ := by
-    have h1 := hb.mul_norm_le ⟨u.1, hkerT ▸ u.2⟩
-    have hnorm : ‖T u.1‖ = ‖b u.1‖ := RW.norm_map (b u.1)
+  have hT0_bound (u : T.kerᗮ) : β * ‖u‖ ≤ ‖T u.val‖ := by
+    have h1 := hb.mul_norm_le ⟨u.val, hkerT ▸ u.property⟩
+    have hnorm : ‖T u.val‖ = ‖b u.val‖ := RW.norm_map (b u.val)
     exact hnorm ▸ h1
   let T₀ : T.kerᗮ →L[ℝ] W := T.comp T.kerᗮ.subtypeL
   have hT₀_anti : AntilipschitzWith β⁻¹.toNNReal T₀ := T₀.antilipschitz_of_bound fun u ↦ by
@@ -223,7 +223,7 @@ private lemma satisfiesInfSupWith_bFlipOnKerOrth_of_bOnKerOrth (b : U →L[ℝ] 
     exact hT0_bound u
   have hT₀_range : T₀.range = T.range := by
     have : CompleteSpace T.ker := T.isClosed_ker.completeSpace_coe
-    refine le_antisymm (by rintro _ ⟨u, rfl⟩; exact ⟨u.1, rfl⟩) (by
+    refine le_antisymm (by rintro _ ⟨u, rfl⟩; exact ⟨u.val, rfl⟩) (by
       rintro _ ⟨u, rfl⟩
       refine ⟨T.kerᗮ.orthogonalProjectionOnto u, ?_⟩
       have hsub : u - T.kerᗮ.starProjection u ∈ T.ker := by
@@ -236,25 +236,25 @@ private lemma satisfiesInfSupWith_bFlipOnKerOrth_of_bOnKerOrth (b : U →L[ℝ] 
     have : CompleteSpace T.range := hclosed.completeSpace_coe
     rw [← T.orthogonal_range, T.range.orthogonal_orthogonal]
   let S : T.kerᗮ →L[ℝ] T.adjoint.kerᗮ :=
-    T₀.codRestrict T.adjoint.kerᗮ fun u ↦ hTrange_eq ▸ ⟨u.1, rfl⟩
+    T₀.codRestrict T.adjoint.kerᗮ fun u ↦ hTrange_eq ▸ ⟨u.val, rfl⟩
   let e : T.kerᗮ ≃L[ℝ] T.adjoint.kerᗮ := ContinuousLinearEquiv.ofBijective S
     (LinearMap.ker_eq_bot.mpr fun _ _ h ↦ hT₀_anti.injective (congr_arg Subtype.val h))
     (LinearMap.range_eq_top.mpr fun w ↦ by
-      obtain ⟨u, hu⟩ : w.1 ∈ T₀.range := by rw [hT₀_range, hTrange_eq]; exact w.2
+      obtain ⟨u, hu⟩ : w.val ∈ T₀.range := by rw [hT₀_range, hTrange_eq]; exact w.property
       exact ⟨u, Subtype.ext hu⟩)
   let eInv : T.adjoint.kerᗮ →L[ℝ] T.kerᗮ := e.symm.toContinuousLinearMap
   have he_symm_norm : ‖eInv‖ ≤ β⁻¹ :=
     ContinuousLinearMap.opNorm_le_bound _ (inv_nonneg.mpr hb.pos.le) fun w ↦ by
       rw [le_inv_mul_iff₀ hb.pos]
       exact (hT0_bound (e.symm w)).trans_eq (by
-        have h : T (e.symm w).1 = w.1 := congr_arg Subtype.val (e.apply_symm_apply w)
+        have h : T (e.symm w).val = w.val := congr_arg Subtype.val (e.apply_symm_apply w)
         rw [h]; rfl)
-  have hS_adj (w : T.adjoint.kerᗮ) : (S.adjoint w).1 = T.adjoint w.1 := by
-    have hmem : T.adjoint w.1 ∈ T.kerᗮ := by
-      rw [T.orthogonal_ker]; exact Submodule.le_topologicalClosure T.adjoint.range ⟨w.1, rfl⟩
+  have hS_adj (w : T.adjoint.kerᗮ) : (S.adjoint w).val = T.adjoint w.val := by
+    have hmem : T.adjoint w.val ∈ T.kerᗮ := by
+      rw [T.orthogonal_ker]; exact Submodule.le_topologicalClosure T.adjoint.range ⟨w.val, rfl⟩
     exact congr_arg Subtype.val (ext_inner_left ℝ fun u ↦ by
       rw [ContinuousLinearMap.adjoint_inner_right]
-      exact (T.adjoint_inner_right u.1 w.1).symm : S.adjoint w = ⟨T.adjoint w.1, hmem⟩)
+      exact (T.adjoint_inner_right u.val w.val).symm : S.adjoint w = ⟨T.adjoint w.val, hmem⟩)
   have hS_adj_inv : eInv.adjoint ∘L S.adjoint = ContinuousLinearMap.id ℝ T.adjoint.kerᗮ := by
     rw [← ContinuousLinearMap.adjoint_comp]
     have hcomp : S ∘L eInv = ContinuousLinearMap.id ℝ T.adjoint.kerᗮ := by
@@ -262,9 +262,9 @@ private lemma satisfiesInfSupWith_bFlipOnKerOrth_of_bOnKerOrth (b : U →L[ℝ] 
     rw [hcomp, ContinuousLinearMap.adjoint_id]
   rw [satisfiesInfSupWith_iff]
   refine ⟨hb.pos, fun w ↦ (le_inv_mul_iff₀ hb.pos).mp ?_⟩
-  let w' : T.adjoint.kerᗮ := ⟨w.1, hkerTadj.symm ▸ w.2⟩
+  let w' : T.adjoint.kerᗮ := ⟨w.val, hkerTadj.symm ▸ w.property⟩
   have hS_adj_norm : ‖S.adjoint w'‖ = ‖b.bFlipOnKerOrth w‖ := by
-    change ‖(S.adjoint w').1‖ = ‖b.flip w.1‖; rw [hS_adj w', hT_adj_norm]
+    change ‖(S.adjoint w').val‖ = ‖b.flip w.val‖; rw [hS_adj w', hT_adj_norm]
   rw [← hS_adj_norm]
   calc ‖w‖ = ‖eInv.adjoint (S.adjoint w')‖ := congr_arg norm (congr($hS_adj_inv w')).symm
     _ ≤ ‖eInv.adjoint‖ * ‖S.adjoint w'‖ := ContinuousLinearMap.le_opNorm _ _
@@ -301,8 +301,8 @@ private lemma infSupConstant_bOnKerOrth_le_bFlipOnKerOrth (b : U →L[ℝ] W →
         simpa using congr($hw u)
       have : Subsingleton b.kerᗮ := ⟨fun x y ↦ Subtype.ext (by
         have hker : b.ker = ⊤ := by rw [hbzero]; ext u; simp
-        have hx : x.1 ∈ (⊤ : Submodule ℝ U)ᗮ := hker ▸ x.2
-        have hy : y.1 ∈ (⊤ : Submodule ℝ U)ᗮ := hker ▸ y.2
+        have hx : x.val ∈ (⊤ : Submodule ℝ U)ᗮ := hker ▸ x.property
+        have hy : y.val ∈ (⊤ : Submodule ℝ U)ᗮ := hker ▸ y.property
         rw [Submodule.top_orthogonal_eq_bot, Submodule.mem_bot] at hx hy; rw [hx, hy])⟩
       exact absurd (infSupConstant_of_subsingleton b.bOnKerOrth ▸ hpos) (lt_irrefl 0)
   · exact (not_lt.mp hpos).trans b.bFlipOnKerOrth.infSupConstant_nonneg
@@ -368,11 +368,11 @@ theorem exists_norm_sub_starProjection_ge (W Z : Submodule ℝ U)
       (tendsto_one_div_add_atTop_nhds_zero_nat.comp hφ_mono.tendsto_atTop)
   have hz_tendsto : Filter.Tendsto (fun n ↦ Z.starProjection (w (φ n)))
       Filter.atTop (nhds (z₀ : U)) :=
-    (continuous_subtype_val.tendsto z₀).comp hφ_tendsto
+    (continuous_subtypeVal.tendsto z₀).comp hφ_tendsto
   have hw_tendsto : Filter.Tendsto (fun n ↦ w (φ n)) Filter.atTop (nhds (z₀ : U)) := by
     simpa [sub_add_cancel] using hsub_tendsto.add hz_tendsto
   have hz₀_bot : (z₀ : U) ∈ W ⊓ Z :=
-    ⟨hW.mem_of_tendsto hw_tendsto (Filter.Eventually.of_forall fun n ↦ hwW (φ n)), z₀.2⟩
+    ⟨hW.mem_of_tendsto hw_tendsto (Filter.Eventually.of_forall fun n ↦ hwW (φ n)), z₀.property⟩
   rw [hWZ, Submodule.mem_bot] at hz₀_bot
   have hnorm_tendsto := hw_tendsto.norm
   have hconst : (fun n ↦ ‖w (φ n)‖) = fun _ ↦ (1 : ℝ) := funext fun n ↦ hwnorm (φ n)
@@ -528,8 +528,8 @@ private lemma perturbedSaddle_core_ineqs
       ‖u₁‖ ≤ (M_a / β) * ‖w‖ + β⁻¹ * ‖f‖ := by
   have : CompleteSpace b.ker := b.isClosed_ker.completeSpace_coe
   intro u₀ u₁ g₀ g₁
-  have hu_split : u = u₀.1 + u₁.1 := eq_add_orthogonalProjectionOnto b.ker u
-  have hbu₀ : b u₀.1 = 0 := u₀.2
+  have hu_split : u = u₀.val + u₁.val := eq_add_orthogonalProjectionOnto b.ker u
+  have hbu₀ : b u₀.val = 0 := u₀.property
   have hgu : g u = g₀ u₀ + g₁ u₁ := by rw [hu_split, map_add]; rfl
   refine ⟨?_, ?_, ?_⟩
   · have hsum : a w w + κ * d u u = f w + κ * g u := by
@@ -539,19 +539,19 @@ private lemma perturbedSaddle_core_ineqs
     have hg0 : g₀ u₀ ≤ ‖g₀‖ * ‖u₀‖ := (le_abs_self _).trans (Real.norm_eq_abs _ ▸ g₀.le_opNorm u₀)
     have hg1 : g₁ u₁ ≤ ‖g₁‖ * ‖u₁‖ := (le_abs_self _).trans (Real.norm_eq_abs _ ▸ g₁.le_opNorm u₁)
     nlinarith [ha_coer w, hgu]
-  · have hdu : d u₀.1 u₀.1 = g₀ u₀ - d u₁.1 u₀.1 := by
-      have hu := h2 u₀.1
-      have hbu₀w : b u₀.1 w = 0 := by simp [hbu₀]
-      have hdu_eq : d u u₀.1 = g u₀.1 := by nlinarith [hκ]
+  · have hdu : d u₀.val u₀.val = g₀ u₀ - d u₁.val u₀.val := by
+      have hu := h2 u₀.val
+      have hbu₀w : b u₀.val w = 0 := by simp [hbu₀]
+      have hdu_eq : d u u₀.val = g u₀.val := by nlinarith [hκ]
       rw [hu_split, map_add, add_apply] at hdu_eq
-      change d u₀.1 u₀.1 = g u₀.1 - d u₁.1 u₀.1; linarith
+      change d u₀.val u₀.val = g u₀.val - d u₁.val u₀.val; linarith
     have hsq : δ * ‖u₀‖ ^ 2 ≤ (‖g₀‖ + M_d * ‖u₁‖) * ‖u₀‖ := by
       have hg0 : |g₀ u₀| ≤ ‖g₀‖ * ‖u₀‖ := Real.norm_eq_abs _ ▸ g₀.le_opNorm u₀
-      have hd1 : |d u₁.1 u₀.1| ≤ M_d * ‖u₁‖ * ‖u₀‖ := hd_bdd u₁.1 u₀.1
-      calc δ * ‖u₀‖ ^ 2 ≤ d u₀.1 u₀.1 := hd_coer u₀.1 u₀.2
-        _ = g₀ u₀ - d u₁.1 u₀.1 := hdu
-        _ ≤ |g₀ u₀| + |d u₁.1 u₀.1| := by
-            linarith [le_abs_self (g₀ u₀), neg_le_abs (d u₁.1 u₀.1)]
+      have hd1 : |d u₁.val u₀.val| ≤ M_d * ‖u₁‖ * ‖u₀‖ := hd_bdd u₁.val u₀.val
+      calc δ * ‖u₀‖ ^ 2 ≤ d u₀.val u₀.val := hd_coer u₀.val u₀.property
+        _ = g₀ u₀ - d u₁.val u₀.val := hdu
+        _ ≤ |g₀ u₀| + |d u₁.val u₀.val| := by
+            linarith [le_abs_self (g₀ u₀), neg_le_abs (d u₁.val u₀.val)]
         _ ≤ (‖g₀‖ + M_d * ‖u₁‖) * ‖u₀‖ := by linarith
     calc ‖u₀‖ ≤ δ⁻¹ * (‖g₀‖ + M_d * ‖u₁‖) := norm_le_inv_mul_of_sq hδ (by positivity) hsq
       _ = δ⁻¹ * ‖g₀‖ + (M_d / δ) * ‖u₁‖ := by field_simp [hδ.ne']
@@ -623,10 +623,10 @@ private lemma norm_perturbedSaddle_coarse_le
     exact (mul_le_mul_of_nonneg_left hg_le hκ.le).trans_eq (by field_simp [hκ.ne'])
   have hκg0_le : κ * ‖g.comp b.ker.subtypeL‖ ≤ ‖ℓ‖ :=
     (mul_le_mul_of_nonneg_left ((g.comp b.ker.subtypeL).opNorm_le_bound (norm_nonneg g)
-      fun u₀ ↦ g.le_opNorm u₀.1) hκ.le).trans hκg_le
+      fun u₀ ↦ g.le_opNorm u₀.val) hκ.le).trans hκg_le
   have hκg1_le : κ * ‖g.comp b.kerᗮ.subtypeL‖ ≤ ‖ℓ‖ :=
     (mul_le_mul_of_nonneg_left ((g.comp b.kerᗮ.subtypeL).opNorm_le_bound (norm_nonneg g)
-      fun u₁ ↦ g.le_opNorm u₁.1) hκ.le).trans hκg_le
+      fun u₁ ↦ g.le_opNorm u₁.val) hκ.le).trans hκg_le
   have hg0_le : ‖g.comp b.ker.subtypeL‖ ≤ κ⁻¹ * ‖ℓ‖ := (le_inv_mul_iff₀ hκ).mpr hκg0_le
   let u₀ := b.ker.orthogonalProjectionOnto x.snd
   let u₁ := b.kerᗮ.orthogonalProjectionOnto x.snd
@@ -664,7 +664,7 @@ private lemma norm_perturbedSaddle_coarse_le
       rw [WithLp.inlL_apply, WithLp.inrL_apply, WithLp.norm_toLp_fst, WithLp.norm_toLp_snd])
   have hsnd_le : ‖x.snd‖ ≤ ‖u₀‖ + ‖u₁‖ := by
     conv_lhs => rw [eq_add_orthogonalProjectionOnto b.ker x.snd]
-    exact norm_add_le u₀.1 u₁.1
+    exact norm_add_le u₀.val u₁.val
   calc ‖x‖ ≤ ‖x.fst‖ + (‖u₀‖ + ‖u₁‖) := hx_le.trans (by gcongr)
     _ ≤ Cw * ‖ℓ‖ + (C0 * ‖ℓ‖ + C1 * ‖ℓ‖) := by gcongr
     _ = C * ‖ℓ‖ := by simp only [C]; ring
@@ -722,29 +722,31 @@ theorem norm_perturbedSaddle_largeKappa_bounds
   let g₀ : StrongDual ℝ d.kerᗮ := g.comp d.kerᗮ.subtypeL
   let d_orth : d.kerᗮ →L[ℝ] d.kerᗮ →L[ℝ] ℝ := d.bilinearComp d.kerᗮ.subtypeL d.kerᗮ.subtypeL
   have hd_orth_coer : IsCoercive d_orth := ⟨δ, hδ, fun v ↦ by
-    change δ * ‖v‖ * ‖v‖ ≤ d v.1 v.1; rw [← Submodule.norm_coe, mul_assoc, ← sq]
-    exact hd_coer v.1 v.2⟩
+    change δ * ‖v‖ * ‖v‖ ≤ d v.val v.val; rw [← Submodule.norm_coe, mul_assoc, ← sq]
+    exact hd_coer v.val v.property⟩
   let z₀ : d.kerᗮ := hd_orth_coer.solutionOfFunctional g₀
-  have hz₀_eq (v : d.kerᗮ) : d z₀.1 v.1 = g v.1 := hd_orth_coer.apply_solutionOfFunctional_eq g₀ v
-  have hz₀_all (u' : U) : d z₀.1 u' = g u' := by
+  have hz₀_eq (v : d.kerᗮ) : d z₀.val v.val = g v.val :=
+      hd_orth_coer.apply_solutionOfFunctional_eq g₀ v
+  have hz₀_all (u' : U) : d z₀.val u' = g u' := by
     let v₀ := d.kerᗮ.orthogonalProjectionOnto u'; let v₁ := d.ker.orthogonalProjectionOnto u'
-    have hdv1 : d z₀.1 v₁.1 = 0 := by rw [hd_sym]; have hk : d v₁.1 = 0 := v₁.2; simp [hk]
-    rw [eq_add_orthogonalProjectionOnto d.ker u', map_add, map_add, hdv1, hg_ker v₁.1 v₁.2,
+    have hdv1 : d z₀.val v₁.val = 0 := by
+        rw [hd_sym]; have hk : d v₁.val = 0 := v₁.property; simp [hk]
+    rw [eq_add_orthogonalProjectionOnto d.ker u', map_add, map_add, hdv1, hg_ker v₁.val v₁.property,
       zero_add, zero_add]
     exact hz₀_eq v₀
   have hz₀_norm : ‖z₀‖ ≤ δ⁻¹ * ‖g₀‖ := norm_le_inv_mul_of_sq hδ (norm_nonneg g₀) <|
-    calc δ * ‖z₀‖ ^ 2 ≤ d z₀.1 z₀.1 := hd_coer z₀.1 z₀.2
+    calc δ * ‖z₀‖ ^ 2 ≤ d z₀.val z₀.val := hd_coer z₀.val z₀.property
       _ = g₀ z₀ := hz₀_eq z₀
       _ ≤ ‖g₀‖ * ‖z₀‖ := (le_abs_self _).trans (Real.norm_eq_abs _ ▸ g₀.le_opNorm z₀)
-  let y := u - z₀.1; let h : StrongDual ℝ W := f - b z₀.1
+  let y := u - z₀.val; let h : StrongDual ℝ W := f - b z₀.val
   have hy1 (w' : W) : a w w' + b y w' = h w' := by
     have hw := h1 w'; simp only [y, h, map_sub, sub_apply]; linarith
   have hy2 (u' : U) : b u' w - κ * d y u' = 0 := by
     have hu := h2 u'; have hdz := hz₀_all u'; simp only [y, map_sub, sub_apply]; nlinarith
   have hh_norm : ‖h‖ ≤ ‖f‖ + (M_b / δ) * ‖g₀‖ := by
-    have hbz : ‖b z₀.1‖ ≤ M_b * ‖z₀‖ :=
-      (b z₀.1).opNorm_le_bound (by positivity) fun w' ↦ Real.norm_eq_abs _ ▸ hb_bdd z₀.1 w'
-    calc ‖h‖ ≤ ‖f‖ + ‖b z₀.1‖ := norm_sub_le f (b z₀.1)
+    have hbz : ‖b z₀.val‖ ≤ M_b * ‖z₀‖ :=
+      (b z₀.val).opNorm_le_bound (by positivity) fun w' ↦ Real.norm_eq_abs _ ▸ hb_bdd z₀.val w'
+    calc ‖h‖ ≤ ‖f‖ + ‖b z₀.val‖ := norm_sub_le f (b z₀.val)
       _ ≤ ‖f‖ + M_b * (δ⁻¹ * ‖g₀‖) := by gcongr; exact hbz.trans (by gcongr)
       _ = ‖f‖ + (M_b / δ) * ‖g₀‖ := by rw [div_eq_mul_inv]; ring
   have hw_le : ‖w‖ ≤ α⁻¹ * (‖f‖ + (M_b / δ) * ‖g₀‖) := by
@@ -757,18 +759,18 @@ theorem norm_perturbedSaddle_largeKappa_bounds
     exact (norm_le_inv_mul_of_sq hα (norm_nonneg h) hsq).trans
       (mul_le_mul_of_nonneg_left hh_norm (inv_nonneg.mpr hα.le))
   let y₀ := d.kerᗮ.orthogonalProjectionOnto y; let y₁ := d.ker.orthogonalProjectionOnto y
-  have hy_split : y = y₁.1 + y₀.1 := eq_add_orthogonalProjectionOnto d.ker y
+  have hy_split : y = y₁.val + y₀.val := eq_add_orthogonalProjectionOnto d.ker y
   have hy₀_norm : ‖y₀‖ ≤ κ⁻¹ * (M_b / α) * δ⁻¹ * (‖f‖ + (M_b / δ) * ‖g₀‖) := by
-    have hdy : κ * d y₀.1 y₀.1 = b y₀.1 w := by
-      have hy' := hy2 y₀.1
-      have hdy1 : d y₁.1 y₀.1 = 0 := by have hk : d y₁.1 = 0 := y₁.2; simp [hk]
+    have hdy : κ * d y₀.val y₀.val = b y₀.val w := by
+      have hy' := hy2 y₀.val
+      have hdy1 : d y₁.val y₀.val = 0 := by have hk : d y₁.val = 0 := y₁.property; simp [hk]
       rw [hy_split, map_add, add_apply, hdy1, zero_add] at hy'; linarith
     have hsq : (κ * δ) * ‖y₀‖ ^ 2 ≤ (M_b * ‖w‖) * ‖y₀‖ :=
       calc (κ * δ) * ‖y₀‖ ^ 2 = κ * (δ * ‖y₀‖ ^ 2) := by ring
-        _ ≤ κ * d y₀.1 y₀.1 := mul_le_mul_of_nonneg_left (hd_coer y₀.1 y₀.2) hκ.le
-        _ = b y₀.1 w := hdy
-        _ ≤ |b y₀.1 w| := le_abs_self _
-        _ ≤ M_b * ‖y₀.1‖ * ‖w‖ := hb_bdd y₀.1 w
+        _ ≤ κ * d y₀.val y₀.val := mul_le_mul_of_nonneg_left (hd_coer y₀.val y₀.property) hκ.le
+        _ = b y₀.val w := hdy
+        _ ≤ |b y₀.val w| := le_abs_self _
+        _ ≤ M_b * ‖y₀.val‖ * ‖w‖ := hb_bdd y₀.val w
         _ = (M_b * ‖w‖) * ‖y₀‖ := by change M_b * ‖y₀‖ * ‖w‖ = _; ring
     calc ‖y₀‖ ≤ (κ * δ)⁻¹ * (M_b * ‖w‖) := norm_le_inv_mul_of_sq (by positivity) (by positivity) hsq
       _ ≤ (κ * δ)⁻¹ * (M_b * (α⁻¹ * (‖f‖ + (M_b / δ) * ‖g₀‖))) := by gcongr
@@ -777,7 +779,7 @@ theorem norm_perturbedSaddle_largeKappa_bounds
   have hu₀_le : ‖d.kerᗮ.orthogonalProjectionOnto u‖ ≤
       κ⁻¹ * (M_b / α) * δ⁻¹ * ‖f‖ + (1 + κ⁻¹ * (M_b / α) * (M_b / δ)) * δ⁻¹ * ‖g₀‖ := by
     have hu₀_eq : d.kerᗮ.orthogonalProjectionOnto u = y₀ + z₀ := by
-      have hsplit : u = y + z₀.1 := by simp [y]
+      have hsplit : u = y + z₀.val := by simp [y]
       rw [hsplit, map_add]; simp [y₀]
     calc ‖d.kerᗮ.orthogonalProjectionOnto u‖ ≤ ‖y₀‖ + ‖z₀‖ := hu₀_eq ▸ norm_add_le y₀ z₀
       _ ≤ κ⁻¹ * (M_b / α) * δ⁻¹ * (‖f‖ + (M_b / δ) * ‖g₀‖) + δ⁻¹ * ‖g₀‖ := by gcongr
@@ -785,23 +787,23 @@ theorem norm_perturbedSaddle_largeKappa_bounds
   have hu₁_le : ‖d.ker.orthogonalProjectionOnto u‖ ≤
       (1 + M_a / α + κ⁻¹ * (M_b / α) * (M_b / δ)) * β⁻¹ * (‖f‖ + (M_b / δ) * ‖g₀‖) := by
     have hu₁_eq : d.ker.orthogonalProjectionOnto u = y₁ := by
-      have hsplit : u = y + z₀.1 := by simp [y]
+      have hsplit : u = y + z₀.val := by simp [y]
       rw [hsplit, map_add]
-      have hz_ker : d.ker.orthogonalProjectionOnto z₀.1 = 0 := Subtype.ext <| by
-        simpa using starProjection_apply_eq_zero_of_mem_orthogonal d.ker z₀.2
+      have hz_ker : d.ker.orthogonalProjectionOnto z₀.val = 0 := Subtype.ext <| by
+        simpa using starProjection_apply_eq_zero_of_mem_orthogonal d.ker z₀.property
       rw [hz_ker, add_zero]
-    let u₁_orth : b.kerᗮ := ⟨y₁.1, hker_sub y₁.2⟩
-    have hbu1 : b.bOnKerOrth u₁_orth = h - a w - b y₀.1 := by
+    let u₁_orth : b.kerᗮ := ⟨y₁.val, hker_sub y₁.property⟩
+    have hbu1 : b.bOnKerOrth u₁_orth = h - a w - b y₀.val := by
       ext w'; have hw := hy1 w'; rw [hy_split, map_add, add_apply] at hw
       simp only [bOnKerOrth_apply, u₁_orth, sub_apply]; linarith
     have haw : ‖a w‖ ≤ M_a * ‖w‖ :=
       (a w).opNorm_le_bound (by positivity) fun w' ↦ Real.norm_eq_abs _ ▸ ha_bdd w w'
-    have hby0 : ‖b y₀.1‖ ≤ M_b * ‖y₀‖ :=
-      (b y₀.1).opNorm_le_bound (by positivity) fun w' ↦ Real.norm_eq_abs _ ▸ hb_bdd y₀.1 w'
+    have hby0 : ‖b y₀.val‖ ≤ M_b * ‖y₀‖ :=
+      (b y₀.val).opNorm_le_bound (by positivity) fun w' ↦ Real.norm_eq_abs _ ▸ hb_bdd y₀.val w'
     have hβu1 : β * ‖y₁‖ ≤ ‖h‖ + M_a * ‖w‖ + M_b * ‖y₀‖ :=
       calc β * ‖y₁‖ ≤ ‖b.bOnKerOrth u₁_orth‖ := hb.mul_norm_le u₁_orth
-        _ = ‖h - a w - b y₀.1‖ := by rw [hbu1]
-        _ ≤ ‖h‖ + ‖a w‖ + ‖b y₀.1‖ := (norm_sub_le _ _).trans (by gcongr; exact norm_sub_le _ _)
+        _ = ‖h - a w - b y₀.val‖ := by rw [hbu1]
+        _ ≤ ‖h‖ + ‖a w‖ + ‖b y₀.val‖ := (norm_sub_le _ _).trans (by gcongr; exact norm_sub_le _ _)
         _ ≤ ‖h‖ + M_a * ‖w‖ + M_b * ‖y₀‖ := by gcongr
     rw [hu₁_eq]
     calc ‖y₁‖ ≤ β⁻¹ * (‖h‖ + M_a * ‖w‖ + M_b * ‖y₀‖) := (le_inv_mul_iff₀ hβ).mpr hβu1
@@ -949,9 +951,9 @@ theorem norm_perturbedSaddle_bounds
     rw [← map_add, Submodule.starProjection_orthogonal']; simp
   have hg0_k : g0Ext.comp b.ker.subtypeL = g₀ := by ext u₀; simp [g0Ext, g₀]
   have hg0_o : g0Ext.comp b.kerᗮ.subtypeL = 0 := by
-    ext u₁; simp [g0Ext, starProjection_apply_eq_zero_of_mem_orthogonal b.ker u₁.2]
+    ext u₁; simp [g0Ext, starProjection_apply_eq_zero_of_mem_orthogonal b.ker u₁.property]
   have hg1_k : g1Ext.comp b.ker.subtypeL = 0 := by
-    ext u₀; simp [g1Ext, Submodule.starProjection_orthogonal_apply_eq_zero u₀.2]
+    ext u₀; simp [g1Ext, Submodule.starProjection_orthogonal_apply_eq_zero u₀.property]
   have hg1_o : g1Ext.comp b.kerᗮ.subtypeL = g₁ := by ext u₁; simp [g1Ext, g₁]
   have hzero_k : (0 : StrongDual ℝ U).comp b.ker.subtypeL = 0 := by ext; simp
   have hzero_o : (0 : StrongDual ℝ U).comp b.kerᗮ.subtypeL = 0 := by ext; simp

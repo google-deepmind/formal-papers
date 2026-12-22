@@ -45,6 +45,11 @@ Birkhoff and Pierce, together with their cone-theoretic counterpart ($f$-ring pa
   `Subsemiring.isFRing_of_isFRingPartialOrdering`,
   `Subsemiring.isFRingPartialOrdering_of_isFRing`,
   `Subsemiring.isFRingPartialOrdering_iff_exists_isFRing`.
+
+## References
+
+* Jose Capco, *Real closed * reduced partially ordered rings*, arXiv:0906.0282 (2009) (source
+  licensed under CC BY 3.0).
 -/
 
 public section

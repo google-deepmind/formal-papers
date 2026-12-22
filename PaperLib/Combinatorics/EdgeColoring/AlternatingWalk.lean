@@ -26,6 +26,12 @@ with even-length and vertex-cardinality bounds for two-colored alternating cycle
   `Graph.Walk.IsAlternatingCycle.four_le_length`, `Graph.Walk.IsAlternatingCycle.ncard_vertexSet`,
   `Graph.Walk.IsAlternatingCycle.even_ncard_vertexSet`: parity, minimum length, and vertex-set
   cardinality bounds for alternating cycles in two-edge-colored multigraphs.
+
+## References
+
+* Alejandro Contreras-Balbuena, Hortensia Galeana-Sánchez, Ilan A. Goldfeder, *Alternating
+  Hamiltonian cycles in $2$-edge-colored multigraphs*, arXiv:1810.04372 (2018) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

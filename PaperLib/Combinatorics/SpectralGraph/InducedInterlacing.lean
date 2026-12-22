@@ -5,8 +5,7 @@ public import PaperLib.Combinatorics.SpectralGraph.BipartiteSpectrum
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import Mathlib.Combinatorics.SimpleGraph.Star
 
-import TauCeti.Analysis.InnerProductSpace.CourantFischer
-import TauCeti.Analysis.Matrix.Eigenvalues.Interlacing
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
 
 /-!
 # Induced Subgraph Cauchy Interlacing and Rayleigh Adjacency Eigenvalue Bounds
@@ -16,7 +15,7 @@ Rayleigh subspace and orthogonal test-family lower bounds for real adjacency eig
 acyclic/tree spectral symmetry corollaries on top of
 `PaperLib.Combinatorics.SimpleGraph.Spectrum`,
 `PaperLib.Combinatorics.SpectralGraph.BipartiteSpectrum`,
-`TauCeti.Analysis.Matrix.Eigenvalues.Interlacing`, and
+`TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Eigenvalues`, and
 `TauCeti.Analysis.InnerProductSpace.CourantFischer`, entirely under standard Lean axioms.
 
 ## Main declarations
@@ -24,10 +23,9 @@ acyclic/tree spectral symmetry corollaries on top of
 - **Forest and tree spectral symmetry**:
   `SimpleGraph.IsAcyclic.adjEigenvalues_rev`,
   `SimpleGraph.IsTree.adjEigenvalues_rev`.
-- **Cauchy interlacing for induced subgraphs**:
-  `SimpleGraph.adjMatrix_induce`,
-  `SimpleGraph.Embedding.adjEigenvalues_le`,
-  `SimpleGraph.Embedding.le_adjEigenvalues`,
+- **Cauchy interlacing for induced subgraphs** (specializing
+  `SimpleGraph.Embedding.adjEigenvalues_le` and `SimpleGraph.Embedding.le_adjEigenvalues` from
+  `TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Eigenvalues`):
   `SimpleGraph.adjEigenvalues_induce_le`,
   `SimpleGraph.adjEigenvalues_le_adjEigenvalues_induce`.
 - **Courant--Fischer Rayleigh subspace lower bounds**:
@@ -37,6 +35,11 @@ acyclic/tree spectral symmetry corollaries on top of
   `SimpleGraph.adjEigenvalues_starGraph_zero_ge_sqrt`,
   `SimpleGraph.adjEigenvalues_starGraph_last_le_neg_sqrt`,
   `SimpleGraph.adjEigenvalues_induce_starGraph_le`.
+
+## References
+
+* M. Einollahzadeh, M. A. Nematollahi, *An improved lower bound for the Seidel energy of tree
+  graphs*, arXiv:2109.04826 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -69,56 +72,6 @@ end ForestSymmetry
 /-! ### 2. Cauchy Interlacing for Induced Subgraphs -/
 
 section InducedInterlacing
-
-/-- The adjacency matrix of the induced subgraph `G.induce s` equals the principal submatrix of
-`G.adjMatrix R` indexed by `Subtype.val : s → V`. -/
-theorem adjMatrix_induce {V R : Type*} [Zero R] [One R]
-    (G : SimpleGraph V) [DecidableRel G.Adj]
-    (s : Set V) [DecidableRel (G.induce s).Adj] :
-    (G.induce s).adjMatrix R = (G.adjMatrix R).submatrix Subtype.val Subtype.val := by
-  ext u v
-  simp only [adjMatrix_apply, Matrix.submatrix_apply, comap_adj, Function.Embedding.coe_subtype]
-
-private lemma eigenvalues₀_congr {n : Type*} [Fintype n] [DecidableEq n]
-    {A B : Matrix n n ℝ} (h : A = B) (hA : A.IsHermitian) (hB : B.IsHermitian) :
-    hA.eigenvalues₀ = hB.eigenvalues₀ := by
-  subst h
-  rfl
-
-/-- **Cauchy interlacing for graph embeddings, upper bound.** For any induced subgraph embedding
-`f : H ↪g G` between finite simple graphs, `H.adjEigenvalues i ≤ G.adjEigenvalues i`. -/
-theorem Embedding.adjEigenvalues_le {V W : Type*} [Fintype V] [DecidableEq V]
-    [Fintype W] [DecidableEq W] {H : SimpleGraph W} {G : SimpleGraph V}
-    [DecidableRel H.Adj] [DecidableRel G.Adj] (f : H ↪g G)
-    (i : Fin (Fintype.card W)) :
-    H.adjEigenvalues i ≤
-      G.adjEigenvalues (Fin.castLE (Fintype.card_le_of_embedding f.toEmbedding) i) := by
-  rw [adjEigenvalues_def, adjEigenvalues_def]
-  have hsub : H.adjMatrix ℝ = (G.adjMatrix ℝ).submatrix f.toEmbedding f.toEmbedding :=
-    (f.submatrix_adjMatrix ℝ).symm
-  have hcongr := eigenvalues₀_congr hsub H.isHermitian_adjMatrix_real
-    (G.isHermitian_adjMatrix_real.submatrix f.toEmbedding)
-  rw [hcongr]
-  exact G.isHermitian_adjMatrix_real.eigenvalues₀_submatrix_le f.toEmbedding i
-
-/-- **Cauchy interlacing for graph embeddings, lower bound.** For any induced subgraph embedding
-`f : H ↪g G` between finite simple graphs,
-`G.adjEigenvalues (i + (|V| - |W|)) ≤ H.adjEigenvalues i`. -/
-theorem Embedding.le_adjEigenvalues {V W : Type*} [Fintype V] [DecidableEq V]
-    [Fintype W] [DecidableEq W] {H : SimpleGraph W} {G : SimpleGraph V}
-    [DecidableRel H.Adj] [DecidableRel G.Adj] (f : H ↪g G)
-    (i : Fin (Fintype.card W)) :
-    G.adjEigenvalues
-        (Fin.cast (Nat.add_sub_of_le (Fintype.card_le_of_embedding f.toEmbedding))
-          (i.addNat (Fintype.card V - Fintype.card W))) ≤
-      H.adjEigenvalues i := by
-  rw [adjEigenvalues_def, adjEigenvalues_def]
-  have hsub : H.adjMatrix ℝ = (G.adjMatrix ℝ).submatrix f.toEmbedding f.toEmbedding :=
-    (f.submatrix_adjMatrix ℝ).symm
-  have hcongr := eigenvalues₀_congr hsub H.isHermitian_adjMatrix_real
-    (G.isHermitian_adjMatrix_real.submatrix f.toEmbedding)
-  rw [hcongr]
-  exact G.isHermitian_adjMatrix_real.eigenvalues₀_le_eigenvalues₀_submatrix f.toEmbedding i
 
 /-- **Cauchy interlacing for induced subgraphs, upper bound.** For any vertex subset `s : Set V`
 of a finite simple graph `G`, each sorted real adjacency eigenvalue of `G.induce s` is at most the

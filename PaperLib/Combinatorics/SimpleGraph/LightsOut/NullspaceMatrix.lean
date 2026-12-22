@@ -91,6 +91,8 @@ of `Combinatorics.Grid.rectGridGraph`, second-order tridiagonal row recurrences 
   (1989), 49–53, doi:10.1007/BF03023823.
 * M. Anderson and T. Feil, *Turning Lights Out with linear algebra*, Math. Mag. **71** (1998),
   300–303, doi:10.1080/0025570X.1998.11996658.
+* William F. Klostermeyer, *Prime Nullspace Matrices and Even Dominating Sets*, arXiv:2610.31475
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -222,20 +224,20 @@ $\mathrm{Fin}\,m \times \mathrm{Fin}\,n$. -/
 @[expose] def closedRectSum {m n : ℕ} (A : Matrix (Fin m) (Fin n) (ZMod 2))
     (i : Fin m) (j : Fin n) : ZMod 2 :=
   A i j +
-    (if h0 : 0 < i.1 then A ⟨i.1 - 1, by omega⟩ j else 0) +
-    (if h1 : i.1 + 1 < m then A ⟨i.1 + 1, h1⟩ j else 0) +
-    (if h2 : 0 < j.1 then A i ⟨j.1 - 1, by omega⟩ else 0) +
-    (if h3 : j.1 + 1 < n then A i ⟨j.1 + 1, h3⟩ else 0)
+    (if h0 : 0 < i.val then A ⟨i.val - 1, by omega⟩ j else 0) +
+    (if h1 : i.val + 1 < m then A ⟨i.val + 1, h1⟩ j else 0) +
+    (if h2 : 0 < j.val then A i ⟨j.val - 1, by omega⟩ else 0) +
+    (if h3 : j.val + 1 < n then A i ⟨j.val + 1, h3⟩ else 0)
 
 /-- Definitional unfolding of `PaperLib.Combinatorics.LightsOut.closedRectSum`. -/
 lemma closedRectSum_def {m n : ℕ} (A : Matrix (Fin m) (Fin n) (ZMod 2))
     (i : Fin m) (j : Fin n) :
     closedRectSum A i j =
       A i j +
-        (if h0 : 0 < i.1 then A ⟨i.1 - 1, by omega⟩ j else 0) +
-        (if h1 : i.1 + 1 < m then A ⟨i.1 + 1, h1⟩ j else 0) +
-        (if h2 : 0 < j.1 then A i ⟨j.1 - 1, by omega⟩ else 0) +
-        (if h3 : j.1 + 1 < n then A i ⟨j.1 + 1, h3⟩ else 0) :=
+        (if h0 : 0 < i.val then A ⟨i.val - 1, by omega⟩ j else 0) +
+        (if h1 : i.val + 1 < m then A ⟨i.val + 1, h1⟩ j else 0) +
+        (if h2 : 0 < j.val then A i ⟨j.val - 1, by omega⟩ else 0) +
+        (if h3 : j.val + 1 < n then A i ⟨j.val + 1, h3⟩ else 0) :=
   rfl
 
 /-- Transposing `A` exchanges the row and column arguments of
@@ -250,19 +252,19 @@ theorem closedRectSum_transpose {m n : ℕ} (A : Matrix (Fin m) (Fin n) (ZMod 2)
 private def closedRectNeighbors {m n : ℕ} (i : Fin m) (j : Fin n) :
     Finset (Fin m × Fin n) :=
   insert (i, j)
-    ((if h0 : 0 < i.1 then ({(⟨i.1 - 1, by omega⟩, j)} : Finset (Fin m × Fin n)) else ∅) ∪
-      (if h1 : i.1 + 1 < m then ({(⟨i.1 + 1, h1⟩, j)} : Finset (Fin m × Fin n)) else ∅) ∪
-      (if h2 : 0 < j.1 then ({(i, ⟨j.1 - 1, by omega⟩)} : Finset (Fin m × Fin n)) else ∅) ∪
-      (if h3 : j.1 + 1 < n then ({(i, ⟨j.1 + 1, h3⟩)} : Finset (Fin m × Fin n)) else ∅))
+    ((if h0 : 0 < i.val then ({(⟨i.val - 1, by omega⟩, j)} : Finset (Fin m × Fin n)) else ∅) ∪
+      (if h1 : i.val + 1 < m then ({(⟨i.val + 1, h1⟩, j)} : Finset (Fin m × Fin n)) else ∅) ∪
+      (if h2 : 0 < j.val then ({(i, ⟨j.val - 1, by omega⟩)} : Finset (Fin m × Fin n)) else ∅) ∪
+      (if h3 : j.val + 1 < n then ({(i, ⟨j.val + 1, h3⟩)} : Finset (Fin m × Fin n)) else ∅))
 
 private lemma mem_closedRectNeighbors {m n : ℕ} (i : Fin m) (j : Fin n)
     (u : Fin m × Fin n) :
     u ∈ closedRectNeighbors i j ↔
       u = (i, j) ∨
-        (∃ h0 : 0 < i.1, u = (⟨i.1 - 1, by omega⟩, j)) ∨
-        (∃ h1 : i.1 + 1 < m, u = (⟨i.1 + 1, h1⟩, j)) ∨
-        (∃ h2 : 0 < j.1, u = (i, ⟨j.1 - 1, by omega⟩)) ∨
-        (∃ h3 : j.1 + 1 < n, u = (i, ⟨j.1 + 1, h3⟩)) := by
+        (∃ h0 : 0 < i.val, u = (⟨i.val - 1, by omega⟩, j)) ∨
+        (∃ h1 : i.val + 1 < m, u = (⟨i.val + 1, h1⟩, j)) ∨
+        (∃ h2 : 0 < j.val, u = (i, ⟨j.val - 1, by omega⟩)) ∨
+        (∃ h3 : j.val + 1 < n, u = (i, ⟨j.val + 1, h3⟩)) := by
   rw [closedRectNeighbors, Finset.mem_insert, Finset.mem_union, Finset.mem_union,
     Finset.mem_union, mem_dite_singleton, mem_dite_singleton, mem_dite_singleton,
     mem_dite_singleton]
@@ -278,13 +280,13 @@ private lemma closedRectNeighbors_eq_closedNeighborFinset {m n : ℕ}
   constructor
   · rintro (h | ⟨hi, hj | hj⟩ | ⟨hj, hi | hi⟩)
     · exact Or.inl h
-    · have h3 : j.1 + 1 < n := by rw [hj]; exact u2.2
+    · have h3 : j.val + 1 < n := by rw [hj]; exact u2.isLt
       exact Or.inr (Or.inr (Or.inr (Or.inr ⟨h3, Prod.ext hi.symm (Fin.ext hj.symm)⟩)))
-    · have h2 : 0 < j.1 := by omega
+    · have h2 : 0 < j.val := by omega
       exact Or.inr (Or.inr (Or.inr (Or.inl ⟨h2, Prod.ext hi.symm (Fin.ext (by dsimp; omega))⟩)))
-    · have h1 : i.1 + 1 < m := by rw [hi]; exact u1.2
+    · have h1 : i.val + 1 < m := by rw [hi]; exact u1.isLt
       exact Or.inr (Or.inr (Or.inl ⟨h1, Prod.ext (Fin.ext hi.symm) hj.symm⟩))
-    · have h0 : 0 < i.1 := by omega
+    · have h0 : 0 < i.val := by omega
       exact Or.inr (Or.inl ⟨h0, Prod.ext (Fin.ext (by dsimp; omega)) hj.symm⟩)
   · rintro (h | ⟨h0, h⟩ | ⟨h1, h⟩ | ⟨h2, h⟩ | ⟨h3, h⟩)
     · exact Or.inl h
@@ -301,51 +303,51 @@ private lemma sum_closedRectNeighbors {m n : ℕ}
     (A : Matrix (Fin m) (Fin n) (ZMod 2)) (i : Fin m) (j : Fin n) :
     ∑ u ∈ closedRectNeighbors i j, A u.1 u.2 = closedRectSum A i j := by
   let s0 : Finset (Fin m × Fin n) :=
-    if h0 : 0 < i.1 then {(⟨i.1 - 1, by omega⟩, j)} else ∅
+    if h0 : 0 < i.val then {(⟨i.val - 1, by omega⟩, j)} else ∅
   let s1 : Finset (Fin m × Fin n) :=
-    if h1 : i.1 + 1 < m then {(⟨i.1 + 1, h1⟩, j)} else ∅
+    if h1 : i.val + 1 < m then {(⟨i.val + 1, h1⟩, j)} else ∅
   let s2 : Finset (Fin m × Fin n) :=
-    if h2 : 0 < j.1 then {(i, ⟨j.1 - 1, by omega⟩)} else ∅
+    if h2 : 0 < j.val then {(i, ⟨j.val - 1, by omega⟩)} else ∅
   let s3 : Finset (Fin m × Fin n) :=
-    if h3 : j.1 + 1 < n then {(i, ⟨j.1 + 1, h3⟩)} else ∅
+    if h3 : j.val + 1 < n then {(i, ⟨j.val + 1, h3⟩)} else ∅
   have d01 : Disjoint s0 s1 :=
     disjoint_dite_singleton _ _ fun h0 h1 h ↦ by
-      have := congrArg (fun u : Fin m × Fin n ↦ u.1.1) h
+      have := congrArg (fun u : Fin m × Fin n ↦ u.1.val) h
       dsimp at this
       omega
   have d02 : Disjoint s0 s2 :=
     disjoint_dite_singleton _ _ fun h0 h2 h ↦ by
-      have := congrArg (fun u : Fin m × Fin n ↦ u.1.1) h
+      have := congrArg (fun u : Fin m × Fin n ↦ u.1.val) h
       dsimp at this
       omega
   have d12 : Disjoint s1 s2 :=
     disjoint_dite_singleton _ _ fun h1 h2 h ↦ by
-      have := congrArg (fun u : Fin m × Fin n ↦ u.1.1) h
+      have := congrArg (fun u : Fin m × Fin n ↦ u.1.val) h
       dsimp at this
       omega
   have d03 : Disjoint s0 s3 :=
     disjoint_dite_singleton _ _ fun h0 h3 h ↦ by
-      have := congrArg (fun u : Fin m × Fin n ↦ u.1.1) h
+      have := congrArg (fun u : Fin m × Fin n ↦ u.1.val) h
       dsimp at this
       omega
   have d13 : Disjoint s1 s3 :=
     disjoint_dite_singleton _ _ fun h1 h3 h ↦ by
-      have := congrArg (fun u : Fin m × Fin n ↦ u.1.1) h
+      have := congrArg (fun u : Fin m × Fin n ↦ u.1.val) h
       dsimp at this
       omega
   have d23 : Disjoint s2 s3 :=
     disjoint_dite_singleton _ _ fun h2 h3 h ↦ by
-      have := congrArg (fun u : Fin m × Fin n ↦ u.2.1) h
+      have := congrArg (fun u : Fin m × Fin n ↦ u.2.val) h
       dsimp at this
       omega
   have hnot : (i, j) ∉ ((s0 ∪ s1) ∪ s2) ∪ s3 := by
     rw [Finset.mem_union, Finset.mem_union, Finset.mem_union, mem_dite_singleton,
       mem_dite_singleton, mem_dite_singleton, mem_dite_singleton]
     rintro (((⟨h0, h⟩ | ⟨h1, h⟩) | ⟨h2, h⟩) | ⟨h3, h⟩)
-    · have := congrArg (fun u : Fin m × Fin n ↦ u.1.1) h; dsimp at this; omega
-    · have := congrArg (fun u : Fin m × Fin n ↦ u.1.1) h; dsimp at this; omega
-    · have := congrArg (fun u : Fin m × Fin n ↦ u.2.1) h; dsimp at this; omega
-    · have := congrArg (fun u : Fin m × Fin n ↦ u.2.1) h; dsimp at this; omega
+    · have := congrArg (fun u : Fin m × Fin n ↦ u.1.val) h; dsimp at this; omega
+    · have := congrArg (fun u : Fin m × Fin n ↦ u.1.val) h; dsimp at this; omega
+    · have := congrArg (fun u : Fin m × Fin n ↦ u.2.val) h; dsimp at this; omega
+    · have := congrArg (fun u : Fin m × Fin n ↦ u.2.val) h; dsimp at this; omega
   change ∑ u ∈ insert (i, j) (((s0 ∪ s1) ∪ s2) ∪ s3), A u.1 u.2 = closedRectSum A i j
   have d0123 : Disjoint ((s0 ∪ s1) ∪ s2) s3 :=
     Finset.disjoint_union_left.mpr ⟨Finset.disjoint_union_left.mpr ⟨d03, d13⟩, d23⟩
@@ -458,7 +460,8 @@ theorem isNullspaceMatrix_iff_isEvenDominatingSet_rectGridGraph {m n : ℕ}
     · have hp : (i, j) ∈ D := hmem.mpr h
       simp [h, hp]
   have hne : A ≠ 0 ↔ D.Nonempty := by
-    rw [ne_eq, Finset.nonempty_iff_ne_empty, ne_eq, not_iff_not, Finset.eq_empty_iff_forall_notMem]
+    rw [ne_eq, ← Finset.ne_empty_iff_nonempty, ne_eq, not_iff_not,
+      Finset.eq_empty_iff_forall_notMem]
     simp only [D, Finset.mem_filter, Finset.mem_univ, true_and, Prod.forall]
     refine ⟨fun h i j ↦ by simp [h], fun h ↦ ?_⟩
     ext i j
@@ -559,13 +562,13 @@ theorem tridiagOne_apply (n : ℕ) (i j : Fin n) :
     by_cases h2 : ((i : ℤ) - j).natAbs ≤ 1 <;> simp_all
 
 private def pathNeighbors {n : ℕ} (j : Fin n) : Finset (Fin n) :=
-  (if h2 : 0 < j.1 then ({⟨j.1 - 1, by omega⟩} : Finset (Fin n)) else ∅) ∪
-    (if h3 : j.1 + 1 < n then ({⟨j.1 + 1, h3⟩} : Finset (Fin n)) else ∅)
+  (if h2 : 0 < j.val then ({⟨j.val - 1, by omega⟩} : Finset (Fin n)) else ∅) ∪
+    (if h3 : j.val + 1 < n then ({⟨j.val + 1, h3⟩} : Finset (Fin n)) else ∅)
 
 private lemma tridiagOne_mulVec_apply {n : ℕ} (v : Fin n → ZMod 2) (j : Fin n) :
     (tridiagOne n *ᵥ v) j =
-      v j + (if h2 : 0 < j.1 then v ⟨j.1 - 1, by omega⟩ else 0) +
-        (if h3 : j.1 + 1 < n then v ⟨j.1 + 1, h3⟩ else 0) := by
+      v j + (if h2 : 0 < j.val then v ⟨j.val - 1, by omega⟩ else 0) +
+        (if h3 : j.val + 1 < n then v ⟨j.val + 1, h3⟩ else 0) := by
   rw [tridiagOne_def, neighborhoodMatrix_mulVec_apply]
   have hset : (pathGraph n).neighborFinset j = pathNeighbors j := by
     ext ⟨k, hk⟩
@@ -574,18 +577,18 @@ private lemma tridiagOne_mulVec_apply {n : ℕ} (v : Fin n → ZMod 2) (j : Fin 
     dsimp only
     constructor
     · rintro (h | h)
-      · have h3 : j.1 + 1 < n := by rw [h]; exact hk
+      · have h3 : j.val + 1 < n := by rw [h]; exact hk
         exact Or.inr ⟨h3, Fin.ext h.symm⟩
-      · have h2 : 0 < j.1 := by omega
+      · have h2 : 0 < j.val := by omega
         exact Or.inl ⟨h2, Fin.ext (by dsimp; omega)⟩
     · rintro (⟨h2, h⟩ | ⟨h3, h⟩)
-      · have hk' : k = j.1 - 1 := congrArg Fin.val h
+      · have hk' : k = j.val - 1 := congrArg Fin.val h
         exact Or.inr (by omega)
-      · have hk' : k = j.1 + 1 := congrArg Fin.val h
+      · have hk' : k = j.val + 1 := congrArg Fin.val h
         exact Or.inl hk'.symm
   have hdisj : Disjoint
-      (if h2 : 0 < j.1 then ({⟨j.1 - 1, by omega⟩} : Finset (Fin n)) else ∅)
-      (if h3 : j.1 + 1 < n then ({⟨j.1 + 1, h3⟩} : Finset (Fin n)) else ∅) :=
+      (if h2 : 0 < j.val then ({⟨j.val - 1, by omega⟩} : Finset (Fin n)) else ∅)
+      (if h3 : j.val + 1 < n then ({⟨j.val + 1, h3⟩} : Finset (Fin n)) else ∅) :=
     disjoint_dite_singleton _ _ fun h2 h3 h ↦ by
       have := congrArg Fin.val h
       dsimp at this
@@ -597,8 +600,8 @@ private lemma closedRectSum_eq_tridiagOne_add {m n : ℕ}
     (A : Matrix (Fin m) (Fin n) (ZMod 2)) (i : Fin m) (j : Fin n) :
     closedRectSum A i j =
       (tridiagOne n *ᵥ A i) j +
-        (if h0 : 0 < i.1 then A ⟨i.1 - 1, by omega⟩ j else 0) +
-        (if h1 : i.1 + 1 < m then A ⟨i.1 + 1, h1⟩ j else 0) := by
+        (if h0 : 0 < i.val then A ⟨i.val - 1, by omega⟩ j else 0) +
+        (if h1 : i.val + 1 < m then A ⟨i.val + 1, h1⟩ j else 0) := by
   rw [closedRectSum_def, tridiagOne_mulVec_apply]
   ring
 
@@ -698,15 +701,15 @@ theorem existsNullspaceMatrix_iff_exists_nonzero_rowSeq_eq_zero {m n : ℕ} (hm 
     · intro hw0
       apply hne
       ext i j
-      have hi := row_eq_rowSeq_of_closedRectSum_eq_zero hm hsum i.1 i.2.le
-      simp only [i.2, ↓reduceDIte, hw0, rowSeq_zero_vec] at hi
+      have hi := row_eq_rowSeq_of_closedRectSum_eq_zero hm hsum i.val i.isLt.le
+      simp only [i.isLt, ↓reduceDIte, hw0, rowSeq_zero_vec] at hi
       simp [hi]
     · have hm_eq := row_eq_rowSeq_of_closedRectSum_eq_zero hm hsum m le_rfl
       simp only [lt_irrefl, ↓reduceDIte] at hm_eq
       exact hm_eq.symm
   · rintro ⟨w, hw0, hrow⟩
     let A : Matrix (Fin m) (Fin n) (ZMod 2) :=
-      Matrix.of fun i j ↦ rowSeq n w (i.1 + 1) j
+      Matrix.of fun i j ↦ rowSeq n w (i.val + 1) j
     refine ⟨A, ?_, ?_⟩
     · intro hA0
       apply hw0
@@ -714,22 +717,22 @@ theorem existsNullspaceMatrix_iff_exists_nonzero_rowSeq_eq_zero {m n : ℕ} (hm 
       have h0 : A ⟨0, hm⟩ j = 0 := by rw [hA0]; rfl
       simpa [A] using h0
     · intro i j
-      have hprev : (if h0 : 0 < i.1 then A ⟨i.1 - 1, by omega⟩ j else 0) =
-          rowSeq n w i.1 j := by
+      have hprev : (if h0 : 0 < i.val then A ⟨i.val - 1, by omega⟩ j else 0) =
+          rowSeq n w i.val j := by
         split_ifs with h0
         · simp [A, Nat.sub_add_cancel h0]
-        · have hi0 : i.1 = 0 := by omega
+        · have hi0 : i.val = 0 := by omega
           rw [hi0, rowSeq_zero, Pi.zero_apply]
-      have hnext : (if h1 : i.1 + 1 < m then A ⟨i.1 + 1, h1⟩ j else 0) =
-          rowSeq n w (i.1 + 2) j := by
+      have hnext : (if h1 : i.val + 1 < m then A ⟨i.val + 1, h1⟩ j else 0) =
+          rowSeq n w (i.val + 2) j := by
         split_ifs with h1
         · rfl
-        · have him : i.1 + 2 = m + 1 := by omega
+        · have him : i.val + 2 = m + 1 := by omega
           rw [him, hrow, Pi.zero_apply]
-      have hcur : A i = rowSeq n w (i.1 + 1) := rfl
+      have hcur : A i = rowSeq n w (i.val + 1) := rfl
       rw [closedRectSum_eq_tridiagOne_add, hprev, hnext, hcur,
-        show (tridiagOne n *ᵥ rowSeq n w (i.1 + 1)) j + rowSeq n w i.1 j =
-          rowSeq n w (i.1 + 2) j from rfl]
+        show (tridiagOne n *ᵥ rowSeq n w (i.val + 1)) j + rowSeq n w i.val j =
+          rowSeq n w (i.val + 2) j from rfl]
       exact zmod2_add_self _
 
 /-- For `m ≥ 1`, an `m × n` nullspace matrix exists if and only if
@@ -782,10 +785,10 @@ lemma reflectIdx_lt {m a r : ℕ} (hr : r < m) : reflectIdx m a r < m := by
 @[expose] def reflectTile {m n : ℕ} (A : Matrix (Fin m) (Fin n) (ZMod 2)) (p q : ℕ) :
     Matrix (Fin (p * (m + 1) - 1)) (Fin (q * (n + 1) - 1)) (ZMod 2) :=
   Matrix.of fun i j ↦
-    let a := i.1 / (m + 1)
-    let r := i.1 % (m + 1)
-    let b := j.1 / (n + 1)
-    let s := j.1 % (n + 1)
+    let a := i.val / (m + 1)
+    let r := i.val % (m + 1)
+    let b := j.val / (n + 1)
+    let s := j.val % (n + 1)
     if hr : r < m then
       if hs : s < n then
         A ⟨reflectIdx m a r, reflectIdx_lt hr⟩ ⟨reflectIdx n b s, reflectIdx_lt hs⟩
@@ -796,10 +799,10 @@ lemma reflectIdx_lt {m a r : ℕ} (hr : r < m) : reflectIdx m a r < m := by
 lemma reflectTile_def {m n : ℕ} (A : Matrix (Fin m) (Fin n) (ZMod 2)) (p q : ℕ) :
     reflectTile A p q =
       Matrix.of fun i j ↦
-        let a := i.1 / (m + 1)
-        let r := i.1 % (m + 1)
-        let b := j.1 / (n + 1)
-        let s := j.1 % (n + 1)
+        let a := i.val / (m + 1)
+        let r := i.val % (m + 1)
+        let b := j.val / (n + 1)
+        let s := j.val % (n + 1)
         if hr : r < m then
           if hs : s < n then
             A ⟨reflectIdx m a r, reflectIdx_lt hr⟩ ⟨reflectIdx n b s, reflectIdx_lt hs⟩
@@ -811,10 +814,10 @@ lemma reflectTile_def {m n : ℕ} (A : Matrix (Fin m) (Fin n) (ZMod 2)) (p q : �
 lemma reflectTile_apply {m n : ℕ} (A : Matrix (Fin m) (Fin n) (ZMod 2)) (p q : ℕ)
     (i : Fin (p * (m + 1) - 1)) (j : Fin (q * (n + 1) - 1)) :
     reflectTile A p q i j =
-      if hr : i.1 % (m + 1) < m then
-        if hs : j.1 % (n + 1) < n then
-          A ⟨reflectIdx m (i.1 / (m + 1)) (i.1 % (m + 1)), reflectIdx_lt hr⟩
-            ⟨reflectIdx n (j.1 / (n + 1)) (j.1 % (n + 1)), reflectIdx_lt hs⟩
+      if hr : i.val % (m + 1) < m then
+        if hs : j.val % (n + 1) < n then
+          A ⟨reflectIdx m (i.val / (m + 1)) (i.val % (m + 1)), reflectIdx_lt hr⟩
+            ⟨reflectIdx n (j.val / (n + 1)) (j.val % (n + 1)), reflectIdx_lt hs⟩
         else 0
       else 0 :=
   rfl
@@ -873,7 +876,7 @@ private lemma foldCoord_none_of_eq (m : ℕ) (q : ℤ) :
 private lemma foldCoord_eq_some_iff (m : ℕ) (x : ℤ) (u : Fin m) :
     foldCoord m x = some u ↔
       ∃ (q : ℤ) (r : ℕ), r < m ∧ x = (m + 1 : ℤ) * q + r ∧
-        u.1 = if Even q then r else m - 1 - r := by
+        u.val = if Even q then r else m - 1 - r := by
   constructor
   · intro hx
     set q := x / (m + 1 : ℤ)
@@ -978,8 +981,8 @@ private lemma foldCoord_wall {m : ℕ} (hm : 1 ≤ m) {x : ℤ} (hx : foldCoord 
 private lemma foldCoord_some_neighbors {m : ℕ} {x : ℤ} {u : Fin m}
     (hx : foldCoord m x = some u) (g : Fin m → ZMod 2) :
     (foldCoord m (x - 1)).elim 0 g + (foldCoord m (x + 1)).elim 0 g =
-      (if h0 : 0 < u.1 then g ⟨u.1 - 1, by omega⟩ else 0) +
-        (if h1 : u.1 + 1 < m then g ⟨u.1 + 1, h1⟩ else 0) := by
+      (if h0 : 0 < u.val then g ⟨u.val - 1, by omega⟩ else 0) +
+        (if h1 : u.val + 1 < m then g ⟨u.val + 1, h1⟩ else 0) := by
   obtain ⟨q, r, hrm, rfl, hu⟩ := (foldCoord_eq_some_iff m x u).mp hx
   have hsub : (foldCoord m (((m + 1 : ℤ) * q + r) - 1)).elim 0 g =
       if hr0 : 0 < r then
@@ -1092,13 +1095,13 @@ private lemma foldEval_closedSum {m n : ℕ} (hm : 1 ≤ m) (hn : 1 ≤ n)
     | some v =>
       have hxy : foldEval A x y = A u v := by simp [foldEval, hx, hy]
       have hx_nbr : foldEval A (x - 1) y + foldEval A (x + 1) y =
-          (if h0 : 0 < u.1 then A ⟨u.1 - 1, by omega⟩ v else 0) +
-            (if h1 : u.1 + 1 < m then A ⟨u.1 + 1, h1⟩ v else 0) := by
+          (if h0 : 0 < u.val then A ⟨u.val - 1, by omega⟩ v else 0) +
+            (if h1 : u.val + 1 < m then A ⟨u.val + 1, h1⟩ v else 0) := by
         rw [foldEval_some_right A hy, foldEval_some_right A hy]
         exact foldCoord_some_neighbors hx (fun u' ↦ A u' v)
       have hy_nbr : foldEval A x (y - 1) + foldEval A x (y + 1) =
-          (if h2 : 0 < v.1 then A u ⟨v.1 - 1, by omega⟩ else 0) +
-            (if h3 : v.1 + 1 < n then A u ⟨v.1 + 1, h3⟩ else 0) := by
+          (if h2 : 0 < v.val then A u ⟨v.val - 1, by omega⟩ else 0) +
+            (if h3 : v.val + 1 < n then A u ⟨v.val + 1, h3⟩ else 0) := by
         rw [foldEval_some_left A hx, foldEval_some_left A hx]
         exact foldCoord_some_neighbors hy (fun v' ↦ A u v')
       calc
@@ -1113,7 +1116,7 @@ private lemma foldEval_closedSum {m n : ℕ} (hm : 1 ≤ m) (hn : 1 ≤ n)
 
 private lemma foldEval_natCast {m n p q : ℕ} (A : Matrix (Fin m) (Fin n) (ZMod 2))
     (i : Fin (p * (m + 1) - 1)) (j : Fin (q * (n + 1) - 1)) :
-    foldEval A (i.1 : ℤ) (j.1 : ℤ) = reflectTile A p q i j := by
+    foldEval A (i.val : ℤ) (j.val : ℤ) = reflectTile A p q i j := by
   rw [foldEval, foldCoord_natCast, foldCoord_natCast, reflectTile_apply]
   split_ifs with hr hs <;> rfl
 
@@ -1128,78 +1131,79 @@ theorem IsNullspaceMatrix.reflectTile {m n p q : ℕ}
   · intro hzero
     apply hA.1
     ext i₀ j₀
-    have hi₀ : i₀.1 < p * (m + 1) - 1 := by
+    have hi₀ : i₀.val < p * (m + 1) - 1 := by
       have h1 : m ≤ p * (m + 1) - 1 := by
         have hpm : m + 1 ≤ p * (m + 1) := by simpa using Nat.mul_le_mul_right (m + 1) hp
         omega
       omega
-    have hj₀ : j₀.1 < q * (n + 1) - 1 := by
+    have hj₀ : j₀.val < q * (n + 1) - 1 := by
       have h1 : n ≤ q * (n + 1) - 1 := by
         have hqn : n + 1 ≤ q * (n + 1) := by simpa using Nat.mul_le_mul_right (n + 1) hq
         omega
       omega
     have hentry :
-        _root_.PaperLib.Combinatorics.LightsOut.reflectTile A p q ⟨i₀.1, hi₀⟩ ⟨j₀.1, hj₀⟩ = 0 := by
+        _root_.PaperLib.Combinatorics.LightsOut.reflectTile A p q ⟨i₀.val, hi₀⟩ ⟨j₀.val, hj₀⟩ =
+            0 := by
       rw [hzero]
       rfl
-    have hdiv_i : i₀.1 / (m + 1) = 0 := Nat.div_eq_of_lt (by omega)
-    have hmod_i : i₀.1 % (m + 1) = i₀.1 := Nat.mod_eq_of_lt (by omega)
-    have hdiv_j : j₀.1 / (n + 1) = 0 := Nat.div_eq_of_lt (by omega)
-    have hmod_j : j₀.1 % (n + 1) = j₀.1 := Nat.mod_eq_of_lt (by omega)
+    have hdiv_i : i₀.val / (m + 1) = 0 := Nat.div_eq_of_lt (by omega)
+    have hmod_i : i₀.val % (m + 1) = i₀.val := Nat.mod_eq_of_lt (by omega)
+    have hdiv_j : j₀.val / (n + 1) = 0 := Nat.div_eq_of_lt (by omega)
+    have hmod_j : j₀.val % (n + 1) = j₀.val := Nat.mod_eq_of_lt (by omega)
     rw [reflectTile_apply] at hentry
-    simp only [hdiv_i, hmod_i, i₀.2, hdiv_j, hmod_j, j₀.2, ↓reduceDIte] at hentry
+    simp only [hdiv_i, hmod_i, i₀.isLt, hdiv_j, hmod_j, j₀.isLt, ↓reduceDIte] at hentry
     simp only [reflectIdx_even (by decide : Even 0)] at hentry
     exact hentry
   · intro i j
     have hcur :
         _root_.PaperLib.Combinatorics.LightsOut.reflectTile A p q i j =
-          foldEval A (i.1 : ℤ) (j.1 : ℤ) :=
+          foldEval A (i.val : ℤ) (j.val : ℤ) :=
       (foldEval_natCast A i j).symm
-    have hup : (if h0 : 0 < i.1 then
-        _root_.PaperLib.Combinatorics.LightsOut.reflectTile A p q ⟨i.1 - 1, by omega⟩ j else 0) =
-        foldEval A ((i.1 : ℤ) - 1) (j.1 : ℤ) := by
+    have hup : (if h0 : 0 < i.val then
+        _root_.PaperLib.Combinatorics.LightsOut.reflectTile A p q ⟨i.val - 1, by omega⟩ j else 0) =
+        foldEval A ((i.val : ℤ) - 1) (j.val : ℤ) := by
       split_ifs with h0
-      · have hcast : (((⟨i.1 - 1, by omega⟩ : Fin (p * (m + 1) - 1)).1 : ℤ)) =
-            (i.1 : ℤ) - 1 := by
+      · have hcast : (((⟨i.val - 1, by omega⟩ : Fin (p * (m + 1) - 1)).val : ℤ)) =
+            (i.val : ℤ) - 1 := by
           dsimp
           omega
         rw [← foldEval_natCast, hcast]
-      · have hi0 : i.1 = 0 := by omega
+      · have hi0 : i.val = 0 := by omega
         rw [hi0]
         simp [foldEval, foldCoord_neg_one]
-    have hdown : (if h1 : i.1 + 1 < p * (m + 1) - 1 then
-        _root_.PaperLib.Combinatorics.LightsOut.reflectTile A p q ⟨i.1 + 1, h1⟩ j else 0) =
-        foldEval A ((i.1 : ℤ) + 1) (j.1 : ℤ) := by
+    have hdown : (if h1 : i.val + 1 < p * (m + 1) - 1 then
+        _root_.PaperLib.Combinatorics.LightsOut.reflectTile A p q ⟨i.val + 1, h1⟩ j else 0) =
+        foldEval A ((i.val : ℤ) + 1) (j.val : ℤ) := by
       split_ifs with h1
-      · have hcast : (((⟨i.1 + 1, h1⟩ : Fin (p * (m + 1) - 1)).1 : ℤ)) =
-            (i.1 : ℤ) + 1 := rfl
+      · have hcast : (((⟨i.val + 1, h1⟩ : Fin (p * (m + 1) - 1)).val : ℤ)) =
+            (i.val : ℤ) + 1 := rfl
         rw [← foldEval_natCast, hcast]
-      · have hcast : (i.1 : ℤ) + 1 = ((p * (m + 1) - 1 : ℕ) : ℤ) := by omega
+      · have hcast : (i.val : ℤ) + 1 = ((p * (m + 1) - 1 : ℕ) : ℤ) := by omega
         rw [hcast, foldEval, foldCoord_block_end hp]
-    have hleft : (if h2 : 0 < j.1 then
-        _root_.PaperLib.Combinatorics.LightsOut.reflectTile A p q i ⟨j.1 - 1, by omega⟩ else 0) =
-        foldEval A (i.1 : ℤ) ((j.1 : ℤ) - 1) := by
+    have hleft : (if h2 : 0 < j.val then
+        _root_.PaperLib.Combinatorics.LightsOut.reflectTile A p q i ⟨j.val - 1, by omega⟩ else 0) =
+        foldEval A (i.val : ℤ) ((j.val : ℤ) - 1) := by
       split_ifs with h2
-      · have hcast : (((⟨j.1 - 1, by omega⟩ : Fin (q * (n + 1) - 1)).1 : ℤ)) =
-            (j.1 : ℤ) - 1 := by
+      · have hcast : (((⟨j.val - 1, by omega⟩ : Fin (q * (n + 1) - 1)).val : ℤ)) =
+            (j.val : ℤ) - 1 := by
           dsimp
           omega
         rw [← foldEval_natCast, hcast]
-      · have hj0 : j.1 = 0 := by omega
+      · have hj0 : j.val = 0 := by omega
         rw [hj0]
         simp [foldEval, foldCoord_neg_one]
-    have hright : (if h3 : j.1 + 1 < q * (n + 1) - 1 then
-        _root_.PaperLib.Combinatorics.LightsOut.reflectTile A p q i ⟨j.1 + 1, h3⟩ else 0) =
-        foldEval A (i.1 : ℤ) ((j.1 : ℤ) + 1) := by
+    have hright : (if h3 : j.val + 1 < q * (n + 1) - 1 then
+        _root_.PaperLib.Combinatorics.LightsOut.reflectTile A p q i ⟨j.val + 1, h3⟩ else 0) =
+        foldEval A (i.val : ℤ) ((j.val : ℤ) + 1) := by
       split_ifs with h3
-      · have hcast : (((⟨j.1 + 1, h3⟩ : Fin (q * (n + 1) - 1)).1 : ℤ)) =
-            (j.1 : ℤ) + 1 := rfl
+      · have hcast : (((⟨j.val + 1, h3⟩ : Fin (q * (n + 1) - 1)).val : ℤ)) =
+            (j.val : ℤ) + 1 := rfl
         rw [← foldEval_natCast, hcast]
-      · have hcast : (j.1 : ℤ) + 1 = ((q * (n + 1) - 1 : ℕ) : ℤ) := by omega
+      · have hcast : (j.val : ℤ) + 1 = ((q * (n + 1) - 1 : ℕ) : ℤ) := by omega
         rw [hcast, foldEval, foldCoord_block_end hq]
-        cases foldCoord m (i.1 : ℤ) <;> rfl
+        cases foldCoord m (i.val : ℤ) <;> rfl
     rw [closedRectSum_def, hcur, hup, hdown, hleft, hright]
-    exact foldEval_closedSum hm hn hA.2 (i.1 : ℤ) (j.1 : ℤ)
+    exact foldEval_closedSum hm hn hA.2 (i.val : ℤ) (j.val : ℤ)
 
 /-- Rectangular reflection tiling preserves
 `PaperLib.Combinatorics.LightsOut.ExistsNullspaceMatrix` for all `p, q ≥ 1`. -/

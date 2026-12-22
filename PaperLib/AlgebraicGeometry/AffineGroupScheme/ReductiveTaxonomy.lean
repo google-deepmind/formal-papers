@@ -62,6 +62,11 @@ group schemes over fields, together with concrete `[Nontrivial]` separation witn
   `not_adjointSemisimpleAffineGroupSchemeProperty_slSemisimpleObj_two_rat`,
   `not_simplyConnectedSemisimpleAffineGroupSchemeProperty_pglSemisimpleObj_two_rat`,
   `not_semisimpleAffineGroupSchemeProperty_multiplicativeFiniteTypeObj_rat`
+
+## References
+
+* Konstantin Ardakov, Peter Schneider, *The Bernstein center in natural characteristic*,
+  arXiv:2105.06128 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

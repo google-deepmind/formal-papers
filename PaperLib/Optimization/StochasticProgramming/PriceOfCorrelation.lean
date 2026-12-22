@@ -33,6 +33,11 @@ correlated stochastic optima (Agrawal, Ding, Saberi, and Ye, *Operations Researc
   `Optimization.boolMultilinearExtension_eq_pmfExpect_bernoulliProdPMF`,
   `Optimization.boolMultilinearExtension_eq_pmfExpect_indepProductPMF`,
   `Optimization.exists_boolean_priceOfCorrelation_gt_one`: Price of Correlation and Boolean gap.
+
+## References
+
+* Chris Cameron, Jason Hartford, Taylor Lundy, Kevin Leyton-Brown, *The Perils of Learning
+  Before Optimizing*, arXiv:2106.10349 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -137,7 +142,7 @@ lemma pmfExpect_map (μ : PMF X) (φ : X → Y) (g : Y → ℝ)
   classical
   rw [pmfExpect_apply, pmfExpect_apply]
   have hFiber : ∀ y : Y,
-      ((μ.map φ) y).toReal * g y = ∑' x : φ ⁻¹' {y}, (μ x.1).toReal * g (φ x.1) := fun y ↦ by
+      ((μ.map φ) y).toReal * g y = ∑' x : φ ⁻¹' {y}, (μ x.val).toReal * g (φ x.val) := fun y ↦ by
     rw [PMF.map_apply, ENNReal.tsum_toReal_eq (fun x ↦ by
       split_ifs; exacts [μ.apply_ne_top x, by simp]), ← tsum_mul_right, congr_arg tsum
       (show (fun x ↦ (if y = φ x then μ x else 0).toReal * g y) =
@@ -200,15 +205,15 @@ finite support and singletons are measurable. -/
 lemma integrable_toMeasure_of_finite_support {α F : Type*}
     [MeasurableSpace α] [MeasurableSingletonClass α] [NormedAddCommGroup F]
     {μ : PMF α} (hμ : μ.support.Finite) (φ : α → F) : Integrable φ μ.toMeasure := by
-  have hEq : μ.toMeasure = Measure.sum (fun x : hμ.toFinset ↦ μ x.1 • Measure.dirac x.1) := by
+  have hEq : μ.toMeasure = Measure.sum (fun x : hμ.toFinset ↦ μ x.val • Measure.dirac x.val) := by
     ext s hs; rw [μ.toMeasure_apply hs, Measure.sum_apply _ hs, tsum_eq_sum (s := hμ.toFinset)]
     · rw [tsum_fintype, ← Finset.sum_coe_sort hμ.toFinset]
       exact Finset.sum_congr rfl fun x _ ↦ by
-        rw [smul_apply, Measure.dirac_apply' x.1 hs, smul_eq_mul]
-        by_cases hx : x.1 ∈ s <;> simp [hx]
+        rw [smul_apply, Measure.dirac_apply' x.val hs, smul_eq_mul]
+        by_cases hx : x.val ∈ s <;> simp [hx]
     · intro x hx; have hxS : x ∉ μ.support := fun h ↦ hx (hμ.mem_toFinset.2 h)
       rw [PMF.mem_support_iff, not_not] at hxS; simp [hxS]
-  rw [hEq]; exact integrable_sum_dirac (fun x ↦ μ.apply_ne_top x.1)
+  rw [hEq]; exact integrable_sum_dirac (fun x ↦ μ.apply_ne_top x.val)
     (summable_of_ne_finset_zero (s := Finset.univ) fun x hx ↦ absurd (Finset.mem_univ x) hx)
 
 /-- For finitely supported `μ : PMF α` and `φ : α → F` into a real Banach space, the Bochner

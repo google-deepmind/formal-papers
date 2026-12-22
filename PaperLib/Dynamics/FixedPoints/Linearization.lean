@@ -120,12 +120,12 @@ complement `↥(f '' frontier U)ᶜ` is locally constant. -/
 theorem isLocallyConstant_brouwerDegree_compl_frontier_of_isClosed (hU_open : IsOpen U)
     (hU_bdd : Bornology.IsBounded U) (hf : ContinuousOn f (closure U))
     (hcl : IsClosed (f '' frontier U)) :
-    IsLocallyConstant (fun y : ↥(f '' frontier U)ᶜ ↦ brouwerDegree f U y.1) := by
+    IsLocallyConstant (fun y : ↥(f '' frontier U)ᶜ ↦ brouwerDegree f U y.val) := by
   rw [IsLocallyConstant.iff_exists_open]
   intro y
-  obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp hcl.isOpen_compl y.1 y.2
-  refine ⟨Subtype.val ⁻¹' Metric.ball y.1 r,
-    Metric.isOpen_ball.preimage continuous_subtype_val,
+  obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp hcl.isOpen_compl y.val y.property
+  refine ⟨Subtype.val ⁻¹' Metric.ball y.val r,
+    Metric.isOpen_ball.preimage continuous_subtypeVal,
     Metric.mem_ball_self hr, fun y' hy' ↦ ?_⟩
   exact brouwerDegree_eq_on_ball_of_subset_compl_frontier hU_open hU_bdd hf hr hball hy'
 
@@ -148,7 +148,7 @@ theorem brouwerDegree_eq_of_mem_connectedComponentIn_of_isClosed (hU_open : IsOp
 `closure U`. -/
 theorem isLocallyConstant_brouwerDegree_compl_frontier [ProperSpace E] (hU_open : IsOpen U)
     (hU_bdd : Bornology.IsBounded U) (hf : ContinuousOn f (closure U)) :
-    IsLocallyConstant (fun y : ↥(f '' frontier U)ᶜ ↦ brouwerDegree f U y.1) :=
+    IsLocallyConstant (fun y : ↥(f '' frontier U)ᶜ ↦ brouwerDegree f U y.val) :=
   isLocallyConstant_brouwerDegree_compl_frontier_of_isClosed hU_open hU_bdd hf
     (isClosed_image_frontier_of_isBounded hU_bdd hf)
 

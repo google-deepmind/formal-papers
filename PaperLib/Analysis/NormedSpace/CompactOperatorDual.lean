@@ -66,6 +66,11 @@ operators under standard Lean axioms, and base-case and sharpness witnesses:
   `ContinuousLinearMap.extremePoints_compactOperator_dual_real_left`,
   `ContinuousLinearMap.compactOperatorDualTensor_midpoint_piLp_one_not_mem_extremePoints`:
   unconditional `X = ℝ` base case and `ℓ₁²` midpoint sharpness witness.
+
+## References
+
+* Arpita Mal, *An approximation problem in the space of bounded operators*, arXiv:2203.10266
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -109,19 +114,19 @@ noncomputable def compactOperatorDualTensor
     (xStar2 : StrongDual ℝ (StrongDual ℝ X)) (yStar : StrongDual ℝ Y) :
     StrongDual ℝ ↥(compactOperator (RingHom.id ℝ) X Y) :=
   LinearMap.mkContinuous
-    { toFun := fun S ↦ xStar2 (yStar.comp S.1)
+    { toFun := fun S ↦ xStar2 (yStar.comp S.val)
       map_add' := fun S T ↦ by
-        change xStar2 (yStar.comp (S.1 + T.1)) =
-          xStar2 (yStar.comp S.1) + xStar2 (yStar.comp T.1)
+        change xStar2 (yStar.comp (S.val + T.val)) =
+          xStar2 (yStar.comp S.val) + xStar2 (yStar.comp T.val)
         rw [ContinuousLinearMap.comp_add, map_add]
       map_smul' := fun c S ↦ by
-        change xStar2 (yStar.comp (c • S.1)) = c • xStar2 (yStar.comp S.1)
+        change xStar2 (yStar.comp (c • S.val)) = c • xStar2 (yStar.comp S.val)
         rw [ContinuousLinearMap.comp_smul, map_smul] }
     (‖xStar2‖ * ‖yStar‖)
     fun S ↦ (xStar2.le_opNorm _).trans <| by
-      have h1 : ‖yStar.comp S.1‖ ≤ ‖yStar‖ * ‖S‖ := yStar.opNorm_comp_le S.1
+      have h1 : ‖yStar.comp S.val‖ ≤ ‖yStar‖ * ‖S‖ := yStar.opNorm_comp_le S.val
       calc
-        ‖xStar2‖ * ‖yStar.comp S.1‖ ≤ ‖xStar2‖ * (‖yStar‖ * ‖S‖) :=
+        ‖xStar2‖ * ‖yStar.comp S.val‖ ≤ ‖xStar2‖ * (‖yStar‖ * ‖S‖) :=
           mul_le_mul_of_nonneg_left h1 (norm_nonneg xStar2)
         _ = ‖xStar2‖ * ‖yStar‖ * ‖S‖ := (mul_assoc _ _ _).symm
 
@@ -130,7 +135,7 @@ theorem compactOperatorDualTensor_def
     (xStar2 : StrongDual ℝ (StrongDual ℝ X)) (yStar : StrongDual ℝ Y) :
     (compactOperatorDualTensor xStar2 yStar :
       ↥(compactOperator (RingHom.id ℝ) X Y) → ℝ) =
-      fun S ↦ xStar2 (yStar.comp S.1) := by
+      fun S ↦ xStar2 (yStar.comp S.val) := by
   rfl
 
 /-- Evaluation formula for `ContinuousLinearMap.compactOperatorDualTensor`. -/
@@ -138,7 +143,7 @@ theorem compactOperatorDualTensor_def
 theorem compactOperatorDualTensor_apply
     (xStar2 : StrongDual ℝ (StrongDual ℝ X)) (yStar : StrongDual ℝ Y)
     (S : ↥(compactOperator (RingHom.id ℝ) X Y)) :
-    compactOperatorDualTensor xStar2 yStar S = xStar2 (yStar.comp S.1) := by
+    compactOperatorDualTensor xStar2 yStar S = xStar2 (yStar.comp S.val) := by
   rfl
 
 /-- Additivity of `ContinuousLinearMap.compactOperatorDualTensor` in the first argument. -/
@@ -377,7 +382,7 @@ private lemma ruess_stegall_of_subsingleton
     ⟨fun S T ↦ Subtype.ext <| ContinuousLinearMap.ext fun x ↦ by
       rcases hsub with hX | hY
       · rw [@Subsingleton.elim _ hX x 0, map_zero, map_zero]
-      · exact @Subsingleton.elim _ hY (S.1 x) (T.1 x)⟩
+      · exact @Subsingleton.elim _ hY (S.val x) (T.val x)⟩
   have hK_dual_sub : Subsingleton (StrongDual ℝ ↥(compactOperator (RingHom.id ℝ) X Y)) :=
     ⟨fun f g ↦ ContinuousLinearMap.ext fun S ↦ by
       rw [@Subsingleton.elim _ hK_sub S 0, map_zero, map_zero]⟩
@@ -514,7 +519,7 @@ theorem IsFiniteMultiSmooth.exists_pos_sum_compactOperatorDualTensor
         (∀ i, xStar2 i ∈
           (Metric.closedBall (0 : StrongDual ℝ (StrongDual ℝ X)) 1).extremePoints ℝ) ∧
         (∀ i, yStar i ∈ (Metric.closedBall (0 : StrongDual ℝ Y) 1).extremePoints ℝ) ∧
-        (∀ i, xStar2 i ((yStar i).comp T_K.1) = ‖T_K.1‖) ∧
+        (∀ i, xStar2 i ((yStar i).comp T_K.val) = ‖T_K.val‖) ∧
         (∑ i, w i • ContinuousLinearMap.compactOperatorDualTensor (xStar2 i) (yStar i) = f) := by
   classical
   obtain ⟨h, w, g, hw_pos, hw_sum, hg_ns, hg_ball, hsum⟩ :=
@@ -539,17 +544,17 @@ theorem IsFiniteMultiSmooth.exists_pos_sum_compactOperatorDualTensor
     fun i ↦ (hrep i).choose_spec.2.choose_spec.1
   have hg_eq : ∀ i, g i = ContinuousLinearMap.compactOperatorDualTensor (xStar2 i) (yStar i) :=
     fun i ↦ (hrep i).choose_spec.2.choose_spec.2
-  have hval : ∀ i, xStar2 i ((yStar i).comp T_K.1) = ‖T_K.1‖ := fun i ↦ by
+  have hval : ∀ i, xStar2 i ((yStar i).comp T_K.val) = ‖T_K.val‖ := fun i ↦ by
     have hi := (PaperLib.BishopPhelpsBollobas.mem_normingStates_iff.mp
       (extremePoints_subset (hg_ns i))).2
     have hgi : ContinuousLinearMap.compactOperatorDualTensor (xStar2 i) (yStar i) T_K =
         g i T_K := by rw [← hg_eq i]
     calc
-      xStar2 i ((yStar i).comp T_K.1) =
+      xStar2 i ((yStar i).comp T_K.val) =
           ContinuousLinearMap.compactOperatorDualTensor (xStar2 i) (yStar i) T_K := rfl
       _ = g i T_K := hgi
       _ = ‖T_K‖ := by simpa using hi
-      _ = ‖T_K.1‖ := rfl
+      _ = ‖T_K.val‖ := rfl
   refine ⟨h, w, xStar2, yStar, hh_pos, hw_pos, hw_sum, hxStar2, hyStar, hval, ?_⟩
   simpa [hg_eq] using hsum
 
@@ -675,22 +680,22 @@ private lemma extremePoints_closedBall_doubleDual_real :
 def compactOperatorRealLeftEquiv
     (Y : Type*) [SeminormedAddCommGroup Y] [NormedSpace ℝ Y] :
     ↥(compactOperator (RingHom.id ℝ) ℝ Y) ≃ₗᵢ[ℝ] Y where
-  toFun A := A.1 1
+  toFun A := A.val 1
   invFun y := ⟨toSpanSingleton ℝ y, isCompactOperator_of_locallyCompactSpace_rng _⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   left_inv A := Subtype.ext <| ContinuousLinearMap.ext fun t ↦ by
-    change toSpanSingleton ℝ (A.1 1) t = A.1 t
+    change toSpanSingleton ℝ (A.val 1) t = A.val t
     rw [toSpanSingleton_apply, ← map_smul, smul_eq_mul, mul_one]
   right_inv y := by
     change toSpanSingleton ℝ y 1 = y
     simp
   norm_map' A := by
-    change ‖A.1 1‖ = ‖A.1‖
+    change ‖A.val 1‖ = ‖A.val‖
     refine le_antisymm ?_ ?_
-    · simpa using A.1.le_opNorm (1 : ℝ)
-    · refine A.1.opNorm_le_bound (norm_nonneg _) fun t ↦ ?_
-      have ht : A.1 t = t • A.1 1 := by
+    · simpa using A.val.le_opNorm (1 : ℝ)
+    · refine A.val.opNorm_le_bound (norm_nonneg _) fun t ↦ ?_
+      have ht : A.val t = t • A.val 1 := by
         rw [← map_smul, smul_eq_mul, mul_one]
       rw [ht, norm_smul, Real.norm_eq_abs, mul_comm]
 
@@ -700,7 +705,7 @@ def compactOperatorRealLeftEquiv
 theorem compactOperatorRealLeftEquiv_apply
     {Y : Type*} [SeminormedAddCommGroup Y] [NormedSpace ℝ Y]
     (A : ↥(compactOperator (RingHom.id ℝ) ℝ Y)) :
-    compactOperatorRealLeftEquiv Y A = A.1 1 := by
+    compactOperatorRealLeftEquiv Y A = A.val 1 := by
   rfl
 
 /-- Inverse evaluation of `ContinuousLinearMap.compactOperatorRealLeftEquiv` on `y : Y`. -/
@@ -751,8 +756,8 @@ theorem extremePoints_compactOperator_dual_real_left
     · have hneg_eq : compactOperatorDualTensor (NormedSpace.inclusionInDoubleDual ℝ ℝ (-1))
           yStar = eDual (-yStar) := by
         ext A
-        have hA : A.1 (-1 : ℝ) = -(A.1 1) := by simp
-        change yStar (A.1 (-1)) = -(yStar (e A))
+        have hA : A.val (-1 : ℝ) = -(A.val 1) := by simp
+        change yStar (A.val (-1)) = -(yStar (e A))
         rw [hA, map_neg]
         rfl
       rw [hneg_eq, ← himg]

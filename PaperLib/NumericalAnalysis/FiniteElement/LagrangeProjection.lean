@@ -29,6 +29,12 @@ a quantitative Bramble–Hilbert polynomial approximation estimate on bounded co
 `FiniteElement.exists_convex_poly_approx_smooth`, and optimal $O(h^{s+1})$ $L^2(\Omega)$
 orthogonal projection error bounds on conforming simplicial Lagrange spaces under standard Lean
 axioms.
+
+## References
+
+* Arushi Arushi, Naresh Kumar, *A High-Order Conformal FEM for Multidimensional Nonlinear
+  Collisional Breakage Equations: Analysis and Computation*, arXiv:2604.10613 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 noncomputable section
@@ -276,7 +282,7 @@ public theorem exists_convex_poly_approx_smooth {d : ℕ} :
           (volume.restrict (U : Set (EuclideanSpace ℝ (Fin d))))) →
         ∃ q : totalDegreePolySubmodule d (m - 1),
           ∀ k ≤ m,
-            lpNorm (iteratedFDeriv ℝ k (fun x ↦ f x - q.1 x)) 2
+            lpNorm (iteratedFDeriv ℝ k (fun x ↦ f x - q.val x)) 2
                 (volume.restrict (U : Set (EuclideanSpace ℝ (Fin d)))) ≤
               (volume.real (Metric.ball (0 : EuclideanSpace ℝ (Fin d)) 1) *
                 Metric.diam (U : Set (EuclideanSpace ℝ (Fin d))) ^ (d + 1) /
@@ -352,22 +358,22 @@ public theorem exists_convex_poly_approx_smooth {d : ℕ} :
         (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (hmem (m + 1) le_rfl).eLpNorm_ne_top) he
       rwa [ENNReal.toReal_mul, ENNReal.toReal_ofReal hCpw_nn] at htr
     obtain ⟨qlow, hqlow⟩ := exists_convex_poly_approx_smooth m U hUne hUb hUc g hg_cd_m hg_mem
-    let q : totalDegreePolySubmodule d m := ⟨fun x ↦ qm_fun x + qlow.1 x,
-      Submodule.add_mem _ hqm_mem (totalDegreePolySubmodule_mono (Nat.sub_le m 1) qlow.2)⟩
+    let q : totalDegreePolySubmodule d m := ⟨fun x ↦ qm_fun x + qlow.val x,
+      Submodule.add_mem _ hqm_mem (totalDegreePolySubmodule_mono (Nat.sub_le m 1) qlow.property)⟩
     refine ⟨q, fun k hk ↦ ?_⟩
     rcases eq_or_lt_of_le hk with rfl | hlt
-    · have hq_cd : ContDiff ℝ (⊤ : ℕ∞) q.1 := contDiff_of_mem_totalDegreePolySubmodule q.2
-      have hae : iteratedFDeriv ℝ (m + 1) (fun x ↦ f x - q.1 x) =ᵐ[volume.restrict (U : Set _)]
+    · have hq_cd : ContDiff ℝ (⊤ : ℕ∞) q.val := contDiff_of_mem_totalDegreePolySubmodule q.property
+      have hae : iteratedFDeriv ℝ (m + 1) (fun x ↦ f x - q.val x) =ᵐ[volume.restrict (U : Set _)]
           iteratedFDeriv ℝ (m + 1) f := by
         filter_upwards [ae_restrict_mem hU_open.measurableSet] with x hx
-        rw [show iteratedFDeriv ℝ (m + 1) (fun x ↦ f x - q.1 x) x =
-            iteratedFDeriv ℝ (m + 1) f x - iteratedFDeriv ℝ (m + 1) q.1 x from
+        rw [show iteratedFDeriv ℝ (m + 1) (fun x ↦ f x - q.val x) x =
+            iteratedFDeriv ℝ (m + 1) f x - iteratedFDeriv ℝ (m + 1) q.val x from
           iteratedFDeriv_sub_apply (hf.contDiffAt (hU_open.mem_nhds hx))
             (hq_cd.of_le (by simp)).contDiffAt,
-          iteratedFDeriv_eq_zero_of_mem_totalDegreePolySubmodule q.2 x, sub_zero]
+          iteratedFDeriv_eq_zero_of_mem_totalDegreePolySubmodule q.property x, sub_zero]
       simp only [lpNorm, eLpNorm_congr_ae hae, Nat.sub_self, pow_zero, one_mul, le_rfl]
-    · rw [show (fun x ↦ f x - q.1 x) = (fun x ↦ g x - qlow.1 x) by ext x; simp [q, g]; ring]
-      calc lpNorm (iteratedFDeriv ℝ k (fun x ↦ g x - qlow.1 x)) 2 (volume.restrict (U : Set _))
+    · rw [show (fun x ↦ f x - q.val x) = (fun x ↦ g x - qlow.val x) by ext x; simp [q, g]; ring]
+      calc lpNorm (iteratedFDeriv ℝ k (fun x ↦ g x - qlow.val x)) 2 (volume.restrict (U : Set _))
           ≤ Cpw ^ (m - k) * lpNorm (iteratedFDeriv ℝ m g) 2 (volume.restrict (U : Set _)) :=
             hqlow k (Nat.le_of_lt_succ hlt)
         _ ≤ Cpw ^ (m - k) *
@@ -579,15 +585,15 @@ private lemma eq_of_ae_eq_totalDegreePolySubmodule {d r : ℕ}
     (Submodule.sub_mem _ hp hq) hzero)
 
 private lemma memLp_poly_on_compact {d r : ℕ} {K : Set (EuclideanSpace ℝ (Fin d))}
-    (hKc : IsCompact K) (p : totalDegreePolySubmodule d r) : MemLp p.1 2 (volume.restrict K) :=
+    (hKc : IsCompact K) (p : totalDegreePolySubmodule d r) : MemLp p.val 2 (volume.restrict K) :=
   ContinuousOn.memLp_restrict_of_subset_isCompact
-    (contDiff_of_mem_totalDegreePolySubmodule p.2).continuous.continuousOn
+    (contDiff_of_mem_totalDegreePolySubmodule p.property).continuous.continuousOn
     hKc hKc.measurableSet subset_rfl 2
 
 private def polyToLpOn {d r : ℕ} {s : Set (EuclideanSpace ℝ (Fin d))}
-    (hs : ∀ p : totalDegreePolySubmodule d r, MemLp p.1 2 (volume.restrict s)) :
+    (hs : ∀ p : totalDegreePolySubmodule d r, MemLp p.val 2 (volume.restrict s)) :
     totalDegreePolySubmodule d r →ₗ[ℝ] Lp ℝ 2 (volume.restrict s) :=
-  let f := fun p : totalDegreePolySubmodule d r ↦ (hs p).toLp p.1
+  let f := fun p : totalDegreePolySubmodule d r ↦ (hs p).toLp p.val
   { toFun := f
     map_add' := fun p₁ p₂ ↦ Lp.ext <| by
       filter_upwards [(hs (p₁ + p₂)).coeFn_toLp, (hs p₁).coeFn_toLp,
@@ -610,22 +616,22 @@ private lemma norm_sub_toLp_eq {d : ℕ} {s : Set (EuclideanSpace ℝ (Fin d))}
 private lemma exists_refSimplex_sup_le_lpNorm {d : ℕ} (hd : 0 < d) (r : ℕ) :
     ∃ C_ref > 0, ∀ (p : totalDegreePolySubmodule d r),
       ∀ u ∈ (refSimplex d).closedInterior,
-        |p.1 u| ≤ C_ref * lpNorm p.1 2 (volume.restrict (refSimplex d).closedInterior) := by
+        |p.val u| ≤ C_ref * lpNorm p.val 2 (volume.restrict (refSimplex d).closedInterior) := by
   let K_hat : Set (EuclideanSpace ℝ (Fin d)) := (refSimplex d).closedInterior
   have hKc : IsCompact K_hat := (refSimplex d).isCompact_closedInterior
   have _ : CompactSpace K_hat := isCompact_iff_compactSpace.mp hKc
   let T₀ := polyToLpOn (d := d) (r := r) (memLp_poly_on_compact hKc)
   have hT₀_inj : Function.Injective T₀ := fun q₁ q₂ h ↦ by
-    have h1 : (T₀ q₁ : EuclideanSpace ℝ (Fin d) → ℝ) =ᵐ[volume.restrict K_hat] q₁.1 :=
+    have h1 : (T₀ q₁ : EuclideanSpace ℝ (Fin d) → ℝ) =ᵐ[volume.restrict K_hat] q₁.val :=
       (memLp_poly_on_compact hKc q₁).coeFn_toLp
     rw [h] at h1
     exact Subtype.ext (eq_of_ae_eq_totalDegreePolySubmodule isOpen_interior
-      ⟨(refSimplex d).centroid, centroid_mem_interior_refSimplex hd⟩ q₁.2 q₂.2
+      ⟨(refSimplex d).centroid, centroid_mem_interior_refSimplex hd⟩ q₁.property q₂.property
       (ae_restrict_of_ae_restrict_of_subset interior_subset
         (h1.symm.trans (memLp_poly_on_compact hKc q₂).coeFn_toLp)))
   let ιVal : totalDegreePolySubmodule d r →ₗ[ℝ] C(K_hat, ℝ) :=
-    { toFun := fun q ↦ ⟨fun x ↦ q.1 x.1,
-        (contDiff_of_mem_totalDegreePolySubmodule q.2).continuous.comp continuous_subtype_val⟩
+    { toFun := fun q ↦ ⟨fun x ↦ q.val x.val,
+        (contDiff_of_mem_totalDegreePolySubmodule q.property).continuous.comp continuous_subtypeVal⟩
       map_add' := fun _ _ ↦ by ext; rfl
       map_smul' := fun _ _ ↦ by ext; rfl }
   let eVal : totalDegreePolySubmodule d r ≃ₗ[ℝ] LinearMap.range T₀ :=
@@ -634,15 +640,15 @@ private lemma exists_refSimplex_sup_le_lpNorm {d : ℕ} (hd : 0 < d) (r : ℕ) :
   let L : LinearMap.range T₀ →L[ℝ] C(K_hat, ℝ) :=
     (ιVal.comp eVal.symm.toLinearMap).toContinuousLinearMap
   refine ⟨‖L‖ + 1, by positivity, fun q u hu ↦ ?_⟩
-  have hnorm_T : ‖T₀ q‖ = lpNorm q.1 2 (volume.restrict K_hat) := by
+  have hnorm_T : ‖T₀ q‖ = lpNorm q.val 2 (volume.restrict K_hat) := by
     rw [Lp.norm_def, lpNorm]; congr 1
     exact eLpNorm_congr_ae (memLp_poly_on_compact hKc q).coeFn_toLp
-  calc |q.1 u| = ‖ιVal q ⟨u, hu⟩‖ := by simp [ιVal, Real.norm_eq_abs]
+  calc |q.val u| = ‖ιVal q ⟨u, hu⟩‖ := by simp [ιVal, Real.norm_eq_abs]
     _ ≤ ‖ιVal q‖ := ContinuousMap.norm_coe_le_norm _ _
     _ = ‖L (eVal q)‖ := by simp [L, eVal]
     _ ≤ ‖L‖ * ‖T₀ q‖ := L.le_opNorm _
     _ ≤ (‖L‖ + 1) * ‖T₀ q‖ := by gcongr; linarith
-    _ = (‖L‖ + 1) * lpNorm q.1 2 (volume.restrict K_hat) := by rw [hnorm_T]
+    _ = (‖L‖ + 1) * lpNorm q.val 2 (volume.restrict K_hat) := by rw [hnorm_T]
 
 private lemma lintegral_image_affineEquiv {d : ℕ}
     (A : EuclideanSpace ℝ (Fin d) ≃ᵃ[ℝ] EuclideanSpace ℝ (Fin d))
@@ -660,8 +666,8 @@ private lemma lintegral_image_affineEquiv {d : ℕ}
 private lemma exists_simplex_sup_le_lpNorm {d : ℕ} (hd : 0 < d) (r : ℕ) :
     ∃ C_inv > 0, ∀ (S : Affine.Simplex ℝ (EuclideanSpace ℝ (Fin d)) d)
       (p : totalDegreePolySubmodule d r), ∀ y ∈ S.closedInterior,
-        |p.1 y| ≤ C_inv * (Real.sqrt (volume.real (interior S.closedInterior)))⁻¹ *
-          lpNorm p.1 2 (volume.restrict (interior S.closedInterior)) := by
+        |p.val y| ≤ C_inv * (Real.sqrt (volume.real (interior S.closedInterior)))⁻¹ *
+          lpNorm p.val 2 (volume.restrict (interior S.closedInterior)) := by
   obtain ⟨C_ref, _, href⟩ := exists_refSimplex_sup_le_lpNorm hd r
   let K_hat := (refSimplex d).closedInterior
   have hK_pos : 0 < volume.real K_hat := ENNReal.toReal_pos
@@ -673,7 +679,7 @@ private lemma exists_simplex_sup_le_lpNorm {d : ℕ} (hd : 0 < d) (r : ℕ) :
   have himg : A '' K_hat = S.closedInterior := simplexAffineEquiv_image_closedInterior S
   obtain ⟨u, hu, rfl⟩ := himg ▸ hy
   let q : totalDegreePolySubmodule d r :=
-    ⟨fun v ↦ p.1 (A v), comp_affineEquiv_mem_totalDegreePolySubmodule A p.2⟩
+    ⟨fun v ↦ p.val (A v), comp_affineEquiv_mem_totalDegreePolySubmodule A p.property⟩
   have hdet_pos : 0 < |LinearMap.det A.linear.toLinearMap| :=
     abs_pos.mpr (LinearEquiv.isUnit_det' A.linear).ne_zero
   have hdiff : S.closedInterior =ᵐ[volume] interior S.closedInterior :=
@@ -687,19 +693,19 @@ private lemma exists_simplex_sup_le_lpNorm {d : ℕ} (hd : 0 < d) (r : ℕ) :
     rw [show volume.real (interior S.closedInterior) = volume.real S.closedInterior by
         simp [Measure.real, measure_congr hdiff],
       Measure.real, hv, ENNReal.toReal_mul, ENNReal.toReal_ofReal hdet_pos.le, Measure.real]
-  have hp_eq : lpNorm p.1 2 (volume.restrict (interior S.closedInterior)) =
-      Real.sqrt |LinearMap.det A.linear.toLinearMap| * lpNorm q.1 2 (volume.restrict K_hat) := by
-    have he_p : eLpNorm p.1 2 (volume.restrict (interior S.closedInterior)) =
-        (∫⁻ x in S.closedInterior, ‖p.1 x‖ₑ ^ (2 : ℝ) ∂volume) ^ ((1 : ℝ) / 2) := by
+  have hp_eq : lpNorm p.val 2 (volume.restrict (interior S.closedInterior)) =
+      Real.sqrt |LinearMap.det A.linear.toLinearMap| * lpNorm q.val 2 (volume.restrict K_hat) := by
+    have he_p : eLpNorm p.val 2 (volume.restrict (interior S.closedInterior)) =
+        (∫⁻ x in S.closedInterior, ‖p.val x‖ₑ ^ (2 : ℝ) ∂volume) ^ ((1 : ℝ) / 2) := by
       rw [← MeasureTheory.Measure.restrict_congr_set hdiff]
       simpa using eLpNorm_eq_lintegral_rpow_eNorm_toReal (p := 2) (by norm_num) ENNReal.ofNat_ne_top
-        (contDiff_of_mem_totalDegreePolySubmodule p.2).continuous.aestronglyMeasurable
-    have he_q : eLpNorm q.1 2 (volume.restrict K_hat) =
-        (∫⁻ v in K_hat, ‖q.1 v‖ₑ ^ (2 : ℝ) ∂volume) ^ ((1 : ℝ) / 2) := by
+        (contDiff_of_mem_totalDegreePolySubmodule p.property).continuous.aestronglyMeasurable
+    have he_q : eLpNorm q.val 2 (volume.restrict K_hat) =
+        (∫⁻ v in K_hat, ‖q.val v‖ₑ ^ (2 : ℝ) ∂volume) ^ ((1 : ℝ) / 2) := by
       simpa using eLpNorm_eq_lintegral_rpow_eNorm_toReal (p := 2) (by norm_num) ENNReal.ofNat_ne_top
-        (contDiff_of_mem_totalDegreePolySubmodule q.2).continuous.aestronglyMeasurable
+        (contDiff_of_mem_totalDegreePolySubmodule q.property).continuous.aestronglyMeasurable
     have hl_eq := lintegral_image_affineEquiv A
-      (refSimplex d).isCompact_closedInterior.measurableSet (fun x ↦ ‖p.1 x‖ₑ ^ (2 : ℝ))
+      (refSimplex d).isCompact_closedInterior.measurableSet (fun x ↦ ‖p.val x‖ₑ ^ (2 : ℝ))
     rw [himg] at hl_eq
     rw [lpNorm, lpNorm, he_p, he_q, hl_eq,
       ENNReal.mul_rpow_of_nonneg _ _ (by norm_num : (0 : ℝ) ≤ 1 / 2),
@@ -710,15 +716,15 @@ private lemma exists_simplex_sup_le_lpNorm {d : ℕ} (hd : 0 < d) (r : ℕ) :
       (Real.sqrt |LinearMap.det A.linear.toLinearMap|)⁻¹ := by
     rw [hvol_real, Real.sqrt_mul hdet_pos.le, mul_inv]
     field_simp [(Real.sqrt_pos.mpr hK_pos).ne', (Real.sqrt_pos.mpr hdet_pos).ne']
-  calc |p.1 (A u)| = |q.1 u| := rfl
-    _ ≤ C_ref * lpNorm q.1 2 (volume.restrict K_hat) := href q u hu
+  calc |p.val (A u)| = |q.val u| := rfl
+    _ ≤ C_ref * lpNorm q.val 2 (volume.restrict K_hat) := href q u hu
     _ = C_ref * ((Real.sqrt |LinearMap.det A.linear.toLinearMap|)⁻¹ *
-          lpNorm p.1 2 (volume.restrict (interior S.closedInterior))) := by
+          lpNorm p.val 2 (volume.restrict (interior S.closedInterior))) := by
         rw [hp_eq, ← mul_assoc (Real.sqrt _)⁻¹,
           inv_mul_cancel₀ (Real.sqrt_pos.mpr hdet_pos).ne', one_mul]
     _ = (C_ref * Real.sqrt (volume.real K_hat)) *
           (Real.sqrt (volume.real (interior S.closedInterior)))⁻¹ *
-          lpNorm p.1 2 (volume.restrict (interior S.closedInterior)) := by
+          lpNorm p.val 2 (volume.restrict (interior S.closedInterior)) := by
         rw [← hsqrt_rel]; ring
 
 private lemma abs_simplexLagrangeFun_le {d : ℕ}
@@ -781,7 +787,7 @@ private lemma lpNorm_le_sqrt_measureReal_mul_of_forall {d : ℕ}
 
 private lemma memLp_poly_interior {d r : ℕ}
     (S : Affine.Simplex ℝ (EuclideanSpace ℝ (Fin d)) d) (w : totalDegreePolySubmodule d r) :
-    MemLp w.1 2 (volume.restrict (interior S.closedInterior)) :=
+    MemLp w.val 2 (volume.restrict (interior S.closedInterior)) :=
   (memLp_poly_on_compact S.isCompact_closedInterior w).mono_measure
     (Measure.restrict_mono interior_subset le_rfl)
 
@@ -791,8 +797,8 @@ private lemma exists_localL2PolyProj {d r : ℕ}
     (hS : S ∈ T.cells) {f : EuclideanSpace ℝ (Fin d) → ℝ}
     (hf_mem : MemLp f 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d))))) :
     ∃ q : totalDegreePolySubmodule d r, ∀ p : totalDegreePolySubmodule d r,
-      lpNorm (fun x ↦ q.1 x - p.1 x) 2 (volume.restrict (interior S.closedInterior)) ≤
-        2 * lpNorm (fun x ↦ f x - p.1 x) 2 (volume.restrict (interior S.closedInterior)) := by
+      lpNorm (fun x ↦ q.val x - p.val x) 2 (volume.restrict (interior S.closedInterior)) ≤
+        2 * lpNorm (fun x ↦ f x - p.val x) 2 (volume.restrict (interior S.closedInterior)) := by
   let K : Set (EuclideanSpace ℝ (Fin d)) := interior S.closedInterior
   let I := polyToLpOn (d := d) (r := r) (memLp_poly_interior S)
   let P := LinearMap.range I
@@ -809,9 +815,9 @@ private lemma exists_localL2PolyProj {d r : ℕ}
   have htri : ‖I q - I p‖ ≤ 2 * ‖fK - I p‖ := by
     have h1 := norm_sub_le_norm_sub_add_norm_sub (I q) fK (I p)
     rw [norm_sub_rev (I q) fK] at h1; linarith
-  have hL : ‖I q - I p‖ = lpNorm (fun x ↦ q.1 x - p.1 x) 2 (volume.restrict K) :=
+  have hL : ‖I q - I p‖ = lpNorm (fun x ↦ q.val x - p.val x) 2 (volume.restrict K) :=
     norm_sub_toLp_eq (memLp_poly_interior S q) (memLp_poly_interior S p)
-  have hR' : ‖fK - I p‖ = lpNorm (fun x ↦ f x - p.1 x) 2 (volume.restrict K) :=
+  have hR' : ‖fK - I p‖ = lpNorm (fun x ↦ f x - p.val x) 2 (volume.restrict K) :=
     norm_sub_toLp_eq hfK_mem (memLp_poly_interior S p)
   rwa [hL, hR'] at htri
 
@@ -847,7 +853,7 @@ private lemma overlap_count_le {d : ℕ} (hd : 0 < d) {Ω : Opens (EuclideanSpac
     (hreg : T.IsQuasiUniformShapeRegular γ₁ γ₂ c_reg)
     (cCenter : {S // S ∈ T.cells} → EuclideanSpace ℝ (Fin d))
     (hcCenter : ∀ S : {S // S ∈ T.cells},
-      Metric.ball (cCenter S) (c_reg * T.meshSize) ⊆ interior S.1.closedInterior)
+      Metric.ball (cCenter S) (c_reg * T.meshSize) ⊆ interior S.val.closedInterior)
     (x : EuclideanSpace ℝ (Fin d)) (F : Finset {S // S ∈ T.cells})
     (hF : ∀ S ∈ F, x ∈ Metric.ball (cCenter S) (3 * γ₂ * T.meshSize)) :
     (F.card : ℝ) ≤ ((3 * γ₂ + c_reg) / c_reg) ^ d := by
@@ -858,7 +864,7 @@ private lemma overlap_count_le {d : ℕ} (hd : 0 < d) {Ω : Opens (EuclideanSpac
   let B : {S // S ∈ T.cells} → Set (EuclideanSpace ℝ (Fin d)) :=
     fun S ↦ Metric.ball (cCenter S) (c_reg * T.meshSize)
   have hdisj : (F : Set {S // S ∈ T.cells}).PairwiseDisjoint B := fun S₁ _ S₂ _ hne ↦
-    (T.pairwise_disjoint_interior S₁.2 S₂.2 fun h ↦ hne (Subtype.ext h)).mono
+    (T.pairwise_disjoint_interior S₁.property S₂.property fun h ↦ hne (Subtype.ext h)).mono
       (hcCenter S₁) (hcCenter S₂)
   have hsub : (⋃ S ∈ F, B S) ⊆ Metric.ball x ((3 * γ₂ + c_reg) * T.meshSize) := fun y hy ↦ by
     obtain ⟨S, hSF, hyB⟩ := Set.mem_iUnion₂.mp hy
@@ -895,30 +901,31 @@ private lemma cell_nodal_error_bound {d r s : ℕ} (hd : 0 < d) (hr : 1 ≤ r) (
     (hCinv : 0 < C_inv)
     (hsimp_inv : ∀ (S : Affine.Simplex ℝ (EuclideanSpace ℝ (Fin d)) d)
       (p : totalDegreePolySubmodule d r), ∀ y ∈ S.closedInterior,
-        |p.1 y| ≤ C_inv * (Real.sqrt (volume.real (interior S.closedInterior)))⁻¹ *
-          lpNorm p.1 2 (volume.restrict (interior S.closedInterior)))
+        |p.val y| ≤ C_inv * (Real.sqrt (volume.real (interior S.closedInterior)))⁻¹ *
+          lpNorm p.val 2 (volume.restrict (interior S.closedInterior)))
     (cCenter : {S // S ∈ T.cells} → EuclideanSpace ℝ (Fin d))
     (hcCenter : ∀ S : {S // S ∈ T.cells},
-      Metric.ball (cCenter S) (c_reg * T.meshSize) ⊆ interior S.1.closedInterior)
+      Metric.ball (cCenter S) (c_reg * T.meshSize) ⊆ interior S.val.closedInterior)
     {f : EuclideanSpace ℝ (Fin d) → ℝ} (hf : ContDiffOn ℝ (s + 1) f Ω)
     (hmem : ∀ i ≤ s + 1, MemLp (iteratedFDeriv ℝ i f) 2
       (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))))
     (hf_mem0 : MemLp f 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))))
     (qCell : {S // S ∈ T.cells} → totalDegreePolySubmodule d r)
     (hqCell : ∀ (S : {S // S ∈ T.cells}) (p : totalDegreePolySubmodule d r),
-      lpNorm (fun x ↦ (qCell S).1 x - p.1 x) 2 (volume.restrict (interior S.1.closedInterior)) ≤
-        2 * lpNorm (fun x ↦ f x - p.1 x) 2 (volume.restrict (interior S.1.closedInterior)))
+      lpNorm (fun x ↦ (qCell S).val x -
+          p.val x) 2 (volume.restrict (interior S.val.closedInterior)) ≤
+        2 * lpNorm (fun x ↦ f x - p.val x) 2 (volume.restrict (interior S.val.closedInterior)))
     (g_f : EuclideanSpace ℝ (Fin d) → ℝ)
-    (hg_f : ∀ S : {S // S ∈ T.cells}, ∀ z ∈ S.1.closedInterior,
-      ∃ S_z : {S // S ∈ T.cells}, z ∈ S_z.1.closedInterior ∧ g_f z = (qCell S_z).1 z)
+    (hg_f : ∀ S : {S // S ∈ T.cells}, ∀ z ∈ S.val.closedInterior,
+      ∃ S_z : {S // S ∈ T.cells}, z ∈ S_z.val.closedInterior ∧ g_f z = (qCell S_z).val z)
     (v : C(closure (Ω : Set (EuclideanSpace ℝ (Fin d))), ℝ))
     (hv_mem : MemLp (Function.extend Subtype.val v 0) 2
       (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))))
-    (hv_eq : ∀ S : {S // S ∈ T.cells}, ∀ x ∈ interior S.1.closedInterior,
+    (hv_eq : ∀ S : {S // S ∈ T.cells}, ∀ x ∈ interior S.val.closedInterior,
       ∀ hxΩ : x ∈ (Ω : Set (EuclideanSpace ℝ (Fin d))),
       v ⟨x, subset_closure hxΩ⟩ =
         ∑ α : MvPolynomial.PrincipalLattice d r,
-          g_f (S.1.principalNode α) * simplexLagrangeFun S.1 hr α x)
+          g_f (S.val.principalNode α) * simplexLagrangeFun S.val hr α x)
     (S : {S // S ∈ T.cells}) :
     let C1 := (6 * γ₂) ^ (d + 1) / c_reg ^ d
     let K_lat := (Fintype.card (MvPolynomial.PrincipalLattice d r) : ℝ) * (r : ℝ) ^ r
@@ -926,7 +933,7 @@ private lemma cell_nodal_error_bound {d r s : ℕ} (hd : 0 < d) (hr : 1 ≤ r) (
     let U_S := (Ω : Set (EuclideanSpace ℝ (Fin d))) ∩
       Metric.ball (cCenter S) (3 * γ₂ * T.meshSize)
     lpNorm (fun x ↦ f x - Function.extend Subtype.val v 0 x) 2
-        (volume.restrict (interior S.1.closedInterior)) ≤
+        (volume.restrict (interior S.val.closedInterior)) ≤
       C_loc * C1 ^ (s + 1) * T.meshSize ^ (s + 1) *
         lpNorm (iteratedFDeriv ℝ (s + 1) f) 2 (volume.restrict U_S) := by
   intro C1 K_lat C_loc U_S
@@ -936,12 +943,12 @@ private lemma cell_nodal_error_bound {d r s : ℕ} (hd : 0 < d) (hr : 1 ≤ r) (
   have hγ₂ : 0 < γ₂ := hγ₁.trans_le hγ₁₂
   have hh_pos : 0 < T.meshSize := T.meshSize_pos hd
   have hγ2h_pos : 0 < γ₂ * T.meshSize := mul_pos hγ₂ hh_pos
-  have hcreg_le : c_reg ≤ γ₂ := c_reg_le_gamma2 hd T hreg S.2 (hcCenter S)
-  have hc_mem_cl : cCenter S ∈ S.1.closedInterior :=
+  have hcreg_le : c_reg ≤ γ₂ := c_reg_le_gamma2 hd T hreg S.property (hcCenter S)
+  have hc_mem_cl : cCenter S ∈ S.val.closedInterior :=
     interior_subset (hcCenter S (Metric.mem_ball_self (mul_pos hcreg hh_pos)))
   let patch : Opens (EuclideanSpace ℝ (Fin d)) := ⟨U_S, Ω.isOpen.inter Metric.isOpen_ball⟩
   have hU_ne : (patch : Set (EuclideanSpace ℝ (Fin d))).Nonempty :=
-    ⟨cCenter S, interior_closedInterior_subset hΩc T S.2
+    ⟨cCenter S, interior_closedInterior_subset hΩc T S.property
       (hcCenter S (Metric.mem_ball_self (mul_pos hcreg hh_pos))),
       Metric.mem_ball_self (by positivity)⟩
   have hU_bdd : Bornology.IsBounded (patch : Set (EuclideanSpace ℝ (Fin d))) :=
@@ -954,15 +961,15 @@ private lemma cell_nodal_error_bound {d r s : ℕ} (hd : 0 < d) (hr : 1 ≤ r) (
       linarith [dist_triangle x (cCenter S) y, dist_comm (cCenter S) y]
   have hvol_cell : ∀ S' : {S // S ∈ T.cells},
       volume.real (Metric.ball (0 : EuclideanSpace ℝ (Fin d)) 1) * (c_reg * T.meshSize) ^ d ≤
-        volume.real (interior S'.1.closedInterior) := fun S' ↦ by
+        volume.real (interior S'.val.closedInterior) := fun S' ↦ by
     have h1 := MeasureTheory.measureReal_mono (hcCenter S')
-      ((S'.1.isCompact_closedInterior.isBounded.subset
+      ((S'.val.isCompact_closedInterior.isBounded.subset
         interior_subset).measure_lt_top (μ := volume)).ne
     rw [measureReal_ball_eq _ (mul_pos hcreg hh_pos)] at h1; linarith
-  have hS_sub_U : interior S.1.closedInterior ⊆ U_S := fun y hy ↦
-    ⟨interior_closedInterior_subset hΩc T S.2 hy, Metric.mem_ball.mpr <| by
-      linarith [(Metric.dist_le_diam_of_mem S.1.isCompact_closedInterior.isBounded
-        (interior_subset hy) hc_mem_cl).trans (hdiam S.1 S.2).2]⟩
+  have hS_sub_U : interior S.val.closedInterior ⊆ U_S := fun y hy ↦
+    ⟨interior_closedInterior_subset hΩc T S.property hy, Metric.mem_ball.mpr <| by
+      linarith [(Metric.dist_le_diam_of_mem S.val.isCompact_closedInterior.isBounded
+        (interior_subset hy) hc_mem_cl).trans (hdiam S.val S.property).2]⟩
   have hU_vol_lb : volume.real (Metric.ball (0 : EuclideanSpace ℝ (Fin d)) 1) *
       (c_reg * T.meshSize) ^ d ≤ volume.real U_S := (hvol_cell S).trans
     (MeasureTheory.measureReal_mono hS_sub_U (hU_bdd.measure_lt_top (μ := volume)).ne)
@@ -982,98 +989,100 @@ private lemma cell_nodal_error_bound {d r s : ℕ} (hd : 0 < d) (hr : 1 ≤ r) (
   obtain ⟨p0, hp0⟩ := exists_convex_poly_approx_smooth (s + 1) patch hU_ne hU_bdd
     (hΩc.inter (convex_ball _ _)) f (hf.mono hU_sub_Ω)
     fun i hi ↦ (hmem i hi).mono_measure (Measure.restrict_mono hU_sub_Ω le_rfl)
-  let pS : totalDegreePolySubmodule d r := ⟨p0.1, totalDegreePolySubmodule_mono hs p0.2⟩
-  have hpS_lp : lpNorm (fun x ↦ f x - pS.1 x) 2 (volume.restrict U_S) ≤
+  let pS : totalDegreePolySubmodule d r := ⟨p0.val, totalDegreePolySubmodule_mono hs p0.property⟩
+  have hpS_lp : lpNorm (fun x ↦ f x - pS.val x) 2 (volume.restrict U_S) ≤
       (C1 * T.meshSize) ^ (s + 1) *
         lpNorm (iteratedFDeriv ℝ (s + 1) f) 2 (volume.restrict U_S) := by
     have hp0_0 := hp0 0 (Nat.zero_le _); rw [Nat.sub_zero] at hp0_0
-    have heq0 : lpNorm (iteratedFDeriv ℝ 0 (fun x ↦ f x - p0.1 x)) 2 (volume.restrict U_S) =
-        lpNorm (fun x ↦ f x - pS.1 x) 2 (volume.restrict U_S) := by
+    have heq0 : lpNorm (iteratedFDeriv ℝ 0 (fun x ↦ f x - p0.val x)) 2 (volume.restrict U_S) =
+        lpNorm (fun x ↦ f x - pS.val x) 2 (volume.restrict U_S) := by
       simp only [lpNorm]; congr 1
       exact eLpNorm_congr_norm_ae
         ((ContinuousOn.continuousOn_iteratedFDeriv ((hf.mono hU_sub_Ω).sub
-          ((contDiff_of_mem_totalDegreePolySubmodule pS.2).contDiffOn.of_le (by simp)))
+          ((contDiff_of_mem_totalDegreePolySubmodule pS.property).contDiffOn.of_le (by simp)))
           patch.isOpen (by simp)).aestronglyMeasurable patch.isOpen.measurableSet)
         (((hf.mono hU_sub_Ω).continuousOn.sub
-          (contDiff_of_mem_totalDegreePolySubmodule pS.2).continuous.continuousOn
+          (contDiff_of_mem_totalDegreePolySubmodule pS.property).continuous.continuousOn
           ).aestronglyMeasurable patch.isOpen.measurableSet)
         (Filter.Eventually.of_forall fun _ ↦ norm_iteratedFDeriv_zero)
     rw [show (patch : Set (EuclideanSpace ℝ (Fin d))) = U_S from rfl, heq0] at hp0_0
     exact hp0_0.trans (mul_le_mul_of_nonneg_right
       (pow_le_pow_left₀ (by positivity) hCpw_le _) ENNReal.toReal_nonneg)
-  have hU_fp : MemLp (fun x ↦ f x - pS.1 x) 2 (volume.restrict U_S) :=
+  have hU_fp : MemLp (fun x ↦ f x - pS.val x) 2 (volume.restrict U_S) :=
     (hf_mem0.mono_measure (Measure.restrict_mono hU_sub_Ω le_rfl)).sub
       ((memLp_poly_on_compact hΩ.isCompact_closure pS).mono_measure
         (Measure.restrict_mono (hU_sub_Ω.trans subset_closure) le_rfl))
-  have hterm1 : lpNorm (fun x ↦ f x - pS.1 x) 2 (volume.restrict (interior S.1.closedInterior)) ≤
+  have hterm1 : lpNorm (fun x ↦ f x -
+      pS.val x) 2 (volume.restrict (interior S.val.closedInterior)) ≤
       (C1 * T.meshSize) ^ (s + 1) *
         lpNorm (iteratedFDeriv ℝ (s + 1) f) 2 (volume.restrict U_S) :=
     (lpNorm_mono_set hS_sub_U hU_fp).trans hpS_lp
   let invBall : ℝ := (Real.sqrt (volume.real (Metric.ball (0 : EuclideanSpace ℝ (Fin d)) 1) *
     (c_reg * T.meshSize) ^ d))⁻¹
   have hnode_bd : ∀ α : MvPolynomial.PrincipalLattice d r,
-      |g_f (S.1.principalNode α) - pS.1 (S.1.principalNode α)| ≤
+      |g_f (S.val.principalNode α) - pS.val (S.val.principalNode α)| ≤
         2 * C_inv * invBall * (C1 * T.meshSize) ^ (s + 1) *
           lpNorm (iteratedFDeriv ℝ (s + 1) f) 2 (volume.restrict U_S) := fun α ↦ by
-    let z := S.1.principalNode α
-    obtain ⟨S_z, hz_Sz, hgz⟩ := hg_f S z (S.1.principalNode_mem_closedInterior α)
-    rw [show g_f z - pS.1 z = (qCell S_z - pS).1 z by rw [hgz]; rfl]
-    have hSz_sub_U : interior S_z.1.closedInterior ⊆ U_S := fun y hy ↦ by
-      refine ⟨interior_closedInterior_subset hΩc T S_z.2 hy, Metric.mem_ball.mpr ?_⟩
-      have hd1 := (Metric.dist_le_diam_of_mem S_z.1.isCompact_closedInterior.isBounded
-        (interior_subset hy) hz_Sz).trans (hdiam S_z.1 S_z.2).2
-      have hd2 := (Metric.dist_le_diam_of_mem S.1.isCompact_closedInterior.isBounded
-        (S.1.principalNode_mem_closedInterior α) hc_mem_cl).trans (hdiam S.1 S.2).2
+    let z := S.val.principalNode α
+    obtain ⟨S_z, hz_Sz, hgz⟩ := hg_f S z (S.val.principalNode_mem_closedInterior α)
+    rw [show g_f z - pS.val z = (qCell S_z - pS).val z by rw [hgz]; rfl]
+    have hSz_sub_U : interior S_z.val.closedInterior ⊆ U_S := fun y hy ↦ by
+      refine ⟨interior_closedInterior_subset hΩc T S_z.property hy, Metric.mem_ball.mpr ?_⟩
+      have hd1 := (Metric.dist_le_diam_of_mem S_z.val.isCompact_closedInterior.isBounded
+        (interior_subset hy) hz_Sz).trans (hdiam S_z.val S_z.property).2
+      have hd2 := (Metric.dist_le_diam_of_mem S.val.isCompact_closedInterior.isBounded
+        (S.val.principalNode_mem_closedInterior α) hc_mem_cl).trans (hdiam S.val S.property).2
       linarith [dist_triangle y z (cCenter S)]
-    have hsqrt_inv : (Real.sqrt (volume.real (interior S_z.1.closedInterior)))⁻¹ ≤ invBall :=
+    have hsqrt_inv : (Real.sqrt (volume.real (interior S_z.val.closedInterior)))⁻¹ ≤ invBall :=
       inv_anti₀ (Real.sqrt_pos.mpr (mul_pos measureReal_ball_pos
         (pow_pos (mul_pos hcreg hh_pos) d))) (Real.sqrt_le_sqrt (hvol_cell S_z))
     have h23 := (hqCell S_z pS).trans (mul_le_mul_of_nonneg_left
       ((lpNorm_mono_set hSz_sub_U hU_fp).trans hpS_lp) zero_le_two)
-    have hlp_nn : 0 ≤ lpNorm (fun x ↦ (qCell S_z).1 x - pS.1 x) 2
-        (volume.restrict (interior S_z.1.closedInterior)) := ENNReal.toReal_nonneg
-    calc |(qCell S_z - pS).1 z|
-        ≤ C_inv * (Real.sqrt (volume.real (interior S_z.1.closedInterior)))⁻¹ *
-            lpNorm (fun x ↦ (qCell S_z).1 x - pS.1 x) 2
-              (volume.restrict (interior S_z.1.closedInterior)) :=
-          hsimp_inv S_z.1 (qCell S_z - pS) z hz_Sz
+    have hlp_nn : 0 ≤ lpNorm (fun x ↦ (qCell S_z).val x - pS.val x) 2
+        (volume.restrict (interior S_z.val.closedInterior)) := ENNReal.toReal_nonneg
+    calc |(qCell S_z - pS).val z|
+        ≤ C_inv * (Real.sqrt (volume.real (interior S_z.val.closedInterior)))⁻¹ *
+            lpNorm (fun x ↦ (qCell S_z).val x - pS.val x) 2
+              (volume.restrict (interior S_z.val.closedInterior)) :=
+          hsimp_inv S_z.val (qCell S_z - pS) z hz_Sz
       _ ≤ C_inv * invBall * (2 * ((C1 * T.meshSize) ^ (s + 1) *
             lpNorm (iteratedFDeriv ℝ (s + 1) f) 2 (volume.restrict U_S))) := by
           have hCinv_nn : 0 ≤ C_inv := hCinv.le; gcongr
       _ = _ := by ring
   let M_S : ℝ := 2 * K_lat * C_inv * invBall * (C1 * T.meshSize) ^ (s + 1) *
     lpNorm (iteratedFDeriv ℝ (s + 1) f) 2 (volume.restrict U_S)
-  have hpt_bd : ∀ x ∈ interior S.1.closedInterior,
-      |pS.1 x - Function.extend Subtype.val v 0 x| ≤ M_S := fun x hx ↦ by
-    have hxΩ := interior_closedInterior_subset hΩc T S.2 hx
+  have hpt_bd : ∀ x ∈ interior S.val.closedInterior,
+      |pS.val x - Function.extend Subtype.val v 0 x| ≤ M_S := fun x hx ↦ by
+    have hxΩ := interior_closedInterior_subset hΩc T S.property hx
     rw [Subtype.val_injective.extend_apply v 0 ⟨x, subset_closure hxΩ⟩,
-      hv_eq S x hx hxΩ, eq_sum_simplexLagrangeFun S.1 hr pS.2 x, ← Finset.sum_sub_distrib]
+      hv_eq S x hx hxΩ, eq_sum_simplexLagrangeFun S.val hr pS.property x, ← Finset.sum_sub_distrib]
     have hlp_nn : 0 ≤ lpNorm (iteratedFDeriv ℝ (s + 1) f) 2 (volume.restrict U_S) :=
       ENNReal.toReal_nonneg
-    calc |∑ α, (pS.1 (S.1.principalNode α) * simplexLagrangeFun S.1 hr α x -
-          g_f (S.1.principalNode α) * simplexLagrangeFun S.1 hr α x)|
-        ≤ ∑ α, |pS.1 (S.1.principalNode α) - g_f (S.1.principalNode α)| *
-            |simplexLagrangeFun S.1 hr α x| := (Finset.abs_sum_le_sum_abs _ _).trans_eq
+    calc |∑ α, (pS.val (S.val.principalNode α) * simplexLagrangeFun S.val hr α x -
+          g_f (S.val.principalNode α) * simplexLagrangeFun S.val hr α x)|
+        ≤ ∑ α, |pS.val (S.val.principalNode α) - g_f (S.val.principalNode α)| *
+            |simplexLagrangeFun S.val hr α x| := (Finset.abs_sum_le_sum_abs _ _).trans_eq
           (Finset.sum_congr rfl fun α _ ↦ by rw [← sub_mul, abs_mul])
       _ ≤ ∑ _α : MvPolynomial.PrincipalLattice d r, (2 * C_inv * invBall *
             (C1 * T.meshSize) ^ (s + 1) *
               lpNorm (iteratedFDeriv ℝ (s + 1) f) 2 (volume.restrict U_S)) * (r : ℝ) ^ r := by
           refine Finset.sum_le_sum fun α _ ↦ ?_; rw [abs_sub_comm]
           exact mul_le_mul (hnode_bd α)
-            (abs_simplexLagrangeFun_le S.1 hr α (interior_subset hx)) (abs_nonneg _) (by positivity)
+            (abs_simplexLagrangeFun_le S.val hr α (interior_subset hx)) (abs_nonneg _)
+                (by positivity)
       _ = M_S := by simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, M_S, K_lat]; ring
-  have hvol_S_ub : volume.real (interior S.1.closedInterior) ≤
+  have hvol_S_ub : volume.real (interior S.val.closedInterior) ≤
       volume.real (Metric.ball (0 : EuclideanSpace ℝ (Fin d)) 1) * (γ₂ * T.meshSize) ^ d := by
     have h1' := MeasureTheory.measureReal_mono (fun y hy ↦ Metric.mem_closedBall.mpr
-      ((Metric.dist_le_diam_of_mem S.1.isCompact_closedInterior.isBounded
-        (interior_subset hy) hc_mem_cl).trans (hdiam S.1 S.2).2))
+      ((Metric.dist_le_diam_of_mem S.val.isCompact_closedInterior.isBounded
+        (interior_subset hy) hc_mem_cl).trans (hdiam S.val S.property).2))
       (Metric.isBounded_closedBall.measure_lt_top (μ := volume)).ne
     have h2' : volume.real (Metric.closedBall (cCenter S) (γ₂ * T.meshSize)) =
         (γ₂ * T.meshSize) ^ d * volume.real (Metric.ball (0 : EuclideanSpace ℝ (Fin d)) 1) := by
       simpa [finrank_euclideanSpace_fin] using MeasureTheory.Measure.addHaar_real_closedBall
         (μ := volume) (cCenter S) hγ2h_pos.le
     linarith
-  have hsqrt_ratio : Real.sqrt (volume.real (interior S.1.closedInterior)) * invBall ≤
+  have hsqrt_ratio : Real.sqrt (volume.real (interior S.val.closedInterior)) * invBall ≤
       Real.sqrt ((γ₂ / c_reg) ^ d) := calc
     _ ≤ Real.sqrt (volume.real (Metric.ball (0 : EuclideanSpace ℝ (Fin d)) 1) *
           (γ₂ * T.meshSize) ^ d) * invBall := by gcongr
@@ -1081,33 +1090,35 @@ private lemma cell_nodal_error_bound {d r s : ℕ} (hd : 0 < d) (hr : 1 ≤ r) (
         dsimp [invBall]; rw [← div_eq_mul_inv, ← Real.sqrt_div (by positivity)]
         congr 1; rw [mul_pow, mul_pow, div_pow]
         field_simp [measureReal_ball_pos.ne', hcreg.ne', hh_pos.ne']
-  have hterm2 : lpNorm (fun x ↦ pS.1 x - Function.extend Subtype.val v 0 x) 2
-      (volume.restrict (interior S.1.closedInterior)) ≤
+  have hterm2 : lpNorm (fun x ↦ pS.val x - Function.extend Subtype.val v 0 x) 2
+      (volume.restrict (interior S.val.closedInterior)) ≤
       (2 * K_lat * C_inv * Real.sqrt ((γ₂ / c_reg) ^ d)) * (C1 * T.meshSize) ^ (s + 1) *
         lpNorm (iteratedFDeriv ℝ (s + 1) f) 2 (volume.restrict U_S) := by
-    have hmeas : AEStronglyMeasurable (fun x ↦ pS.1 x - Function.extend Subtype.val v 0 x)
-        (volume.restrict (interior S.1.closedInterior)) :=
-      ((memLp_poly_interior S.1 pS).sub (hv_mem.mono_measure (Measure.restrict_mono
-        (interior_closedInterior_subset hΩc T S.2) le_rfl))).aestronglyMeasurable
+    have hmeas : AEStronglyMeasurable (fun x ↦ pS.val x - Function.extend Subtype.val v 0 x)
+        (volume.restrict (interior S.val.closedInterior)) :=
+      ((memLp_poly_interior S.val pS).sub (hv_mem.mono_measure (Measure.restrict_mono
+        (interior_closedInterior_subset hΩc T S.property) le_rfl))).aestronglyMeasurable
     have hlp_nn : 0 ≤ lpNorm (iteratedFDeriv ℝ (s + 1) f) 2 (volume.restrict U_S) :=
       ENNReal.toReal_nonneg
-    calc _ ≤ Real.sqrt (volume.real (interior S.1.closedInterior)) * M_S :=
+    calc _ ≤ Real.sqrt (volume.real (interior S.val.closedInterior)) * M_S :=
           lpNorm_le_sqrt_measureReal_mul_of_forall isOpen_interior.measurableSet
-            ((S.1.isCompact_closedInterior.isBounded.subset
+            ((S.val.isCompact_closedInterior.isBounded.subset
               interior_subset).measure_lt_top (μ := volume)).ne hmeas (by positivity) hpt_bd
-      _ = 2 * K_lat * C_inv * (Real.sqrt (volume.real (interior S.1.closedInterior)) * invBall) *
+      _ = 2 * K_lat * C_inv * (Real.sqrt (volume.real (interior S.val.closedInterior)) * invBall) *
             (C1 * T.meshSize) ^ (s + 1) *
             lpNorm (iteratedFDeriv ℝ (s + 1) f) 2 (volume.restrict U_S) := by dsimp [M_S]; ring
       _ ≤ _ := by gcongr
-  have hfp_mem_S : MemLp (fun x ↦ f x - pS.1 x) 2 (volume.restrict (interior S.1.closedInterior)) :=
-    (hf_mem0.mono_measure (Measure.restrict_mono (interior_closedInterior_subset hΩc T S.2)
-      le_rfl)).sub (memLp_poly_interior S.1 pS)
+  have hfp_mem_S : MemLp (fun x ↦ f x -
+      pS.val x) 2 (volume.restrict (interior S.val.closedInterior)) :=
+    (hf_mem0.mono_measure (Measure.restrict_mono (interior_closedInterior_subset hΩc T S.property)
+      le_rfl)).sub (memLp_poly_interior S.val pS)
   rw [show (fun x ↦ f x - Function.extend Subtype.val v 0 x) =
-      (fun x ↦ f x - pS.1 x) + (fun x ↦ pS.1 x - Function.extend Subtype.val v 0 x) by ext x; simp]
-  calc lpNorm _ 2 (volume.restrict (interior S.1.closedInterior))
-      ≤ lpNorm (fun x ↦ f x - pS.1 x) 2 (volume.restrict (interior S.1.closedInterior)) +
-          lpNorm (fun x ↦ pS.1 x - Function.extend Subtype.val v 0 x) 2
-            (volume.restrict (interior S.1.closedInterior)) := lpNorm_add_le hfp_mem_S one_le_two
+      (fun x ↦ f x - pS.val x) +
+          (fun x ↦ pS.val x - Function.extend Subtype.val v 0 x) by ext x; simp]
+  calc lpNorm _ 2 (volume.restrict (interior S.val.closedInterior))
+      ≤ lpNorm (fun x ↦ f x - pS.val x) 2 (volume.restrict (interior S.val.closedInterior)) +
+          lpNorm (fun x ↦ pS.val x - Function.extend Subtype.val v 0 x) 2
+            (volume.restrict (interior S.val.closedInterior)) := lpNorm_add_le hfp_mem_S one_le_two
     _ ≤ _ := add_le_add hterm1 hterm2
     _ = C_loc * C1 ^ (s + 1) * T.meshSize ^ (s + 1) *
           lpNorm (iteratedFDeriv ℝ (s + 1) f) 2 (volume.restrict U_S) := by
@@ -1146,15 +1157,15 @@ private lemma exists_lagrangeNodalInterp_smooth_error_le {d : ℕ} (hd : 0 < d)
     (hmem 0 (Nat.zero_le _)).congr_norm
       (hf.continuousOn.aestronglyMeasurable Ω.isOpen.measurableSet)
       (Filter.Eventually.of_forall fun _ ↦ norm_iteratedFDeriv_zero)
-  choose cCenter hcCenter using fun S : {S // S ∈ T.cells} ↦ hreg'.2.2.2.2 S.1 S.2
+  choose cCenter hcCenter using fun S : {S // S ∈ T.cells} ↦ hreg'.2.2.2.2 S.val S.property
   choose qCell hqCell using fun S : {S // S ∈ T.cells} ↦
-    exists_localL2PolyProj (r := r) hΩc T S.2 hf_mem0
+    exists_localL2PolyProj (r := r) hΩc T S.property hf_mem0
   let g_f : EuclideanSpace ℝ (Fin d) → ℝ := fun z ↦
-    if hz : ∃ S : {S // S ∈ T.cells}, z ∈ S.1.closedInterior then (qCell hz.choose).1 z else 0
-  have hg_f : ∀ S : {S // S ∈ T.cells}, ∀ z ∈ S.1.closedInterior,
-      ∃ S_z : {S // S ∈ T.cells}, z ∈ S_z.1.closedInterior ∧ g_f z = (qCell S_z).1 z :=
+    if hz : ∃ S : {S // S ∈ T.cells}, z ∈ S.val.closedInterior then (qCell hz.choose).val z else 0
+  have hg_f : ∀ S : {S // S ∈ T.cells}, ∀ z ∈ S.val.closedInterior,
+      ∃ S_z : {S // S ∈ T.cells}, z ∈ S_z.val.closedInterior ∧ g_f z = (qCell S_z).val z :=
     fun S z hz ↦ by
-      have hex : ∃ S' : {S // S ∈ T.cells}, z ∈ S'.1.closedInterior := ⟨S, hz⟩
+      have hex : ∃ S' : {S // S ∈ T.cells}, z ∈ S'.val.closedInterior := ⟨S, hz⟩
       exact ⟨hex.choose, hex.choose_spec, by dsimp only [g_f]; exact dite_eq_left hex⟩
   let v : C(closure (Ω : Set (EuclideanSpace ℝ (Fin d))), ℝ) := T.lagrangeNodalInterp hr g_f
   refine ⟨v, T.lagrangeNodalInterp_mem hr g_f, ?_⟩
@@ -1177,28 +1188,29 @@ private lemma exists_lagrangeNodalInterp_smooth_error_le {d : ℕ} (hd : 0 < d)
   have hcStep_nn : 0 ≤ cStep := by
     have := T.meshSize_pos hd; dsimp [cStep, C_loc, K_lat, C1]; positivity
   have hcell_lint : ∀ S : {S // S ∈ T.cells},
-      ∫⁻ x in interior S.1.closedInterior, ‖err x‖ₑ ^ (2 : ℝ) ∂volume ≤
+      ∫⁻ x in interior S.val.closedInterior, ‖err x‖ₑ ^ (2 : ℝ) ∂volume ≤
         ENNReal.ofReal (cStep ^ 2) * ∫⁻ x in (patch S : Set _), F x ∂volume := fun S ↦ by
-    have herr_S : MemLp err 2 (volume.restrict (interior S.1.closedInterior)) :=
+    have herr_S : MemLp err 2 (volume.restrict (interior S.val.closedInterior)) :=
       herr_mem.mono_measure
-        (Measure.restrict_mono (interior_closedInterior_subset hΩc T S.2) le_rfl)
+        (Measure.restrict_mono (interior_closedInterior_subset hΩc T S.property) le_rfl)
     have hF_S : MemLp (iteratedFDeriv ℝ (s + 1) f) 2 (volume.restrict (patch S : Set _)) :=
       hderiv_mem.mono_measure (Measure.restrict_mono (hpatch_sub S) le_rfl)
-    have hbd_enn : eLpNorm err 2 (volume.restrict (interior S.1.closedInterior)) ≤
+    have hbd_enn : eLpNorm err 2 (volume.restrict (interior S.val.closedInterior)) ≤
         ENNReal.ofReal cStep *
           eLpNorm (iteratedFDeriv ℝ (s + 1) f) 2 (volume.restrict (patch S : Set _)) := by
       rw [← ENNReal.ofReal_toReal herr_S.eLpNorm_ne_top,
         ← ENNReal.ofReal_toReal hF_S.eLpNorm_ne_top, ← ENNReal.ofReal_mul hcStep_nn]
       exact ENNReal.ofReal_le_ofReal (cell_nodal_error_bound hd hr hs hΩ hΩc hreg hCinv
         hsimp_inv cCenter hcCenter hf hmem hf_mem0 qCell hqCell g_f hg_f v hv_mem
-        (fun S' x hx _ ↦ T.lagrangeNodalInterp_apply_of_mem hr g_f S'.2 (interior_subset hx)) S)
+        (fun S' x hx _ ↦ T.lagrangeNodalInterp_apply_of_mem hr g_f S'.property
+            (interior_subset hx)) S)
     have hpow2 := ENNReal.rpow_le_rpow hbd_enn (by norm_num : (0 : ℝ) ≤ 2)
     rwa [eLpNorm_sq_eq_lintegral herr_S.aestronglyMeasurable,
       ENNReal.mul_rpow_of_nonneg _ _ (by norm_num : (0 : ℝ) ≤ 2),
       eLpNorm_sq_eq_lintegral hF_S.aestronglyMeasurable,
       ENNReal.ofReal_rpow_of_nonneg hcStep_nn (by norm_num), Real.rpow_two] at hpow2
   have hsum_cells : ∫⁻ x in (Ω : Set (EuclideanSpace ℝ (Fin d))), ‖err x‖ₑ ^ (2 : ℝ) ∂volume =
-      ∑ S ∈ T.cells.attach, ∫⁻ x in interior S.1.closedInterior, ‖err x‖ₑ ^ (2 : ℝ) ∂volume := by
+      ∑ S ∈ T.cells.attach, ∫⁻ x in interior S.val.closedInterior, ‖err x‖ₑ ^ (2 : ℝ) ∂volume := by
     rw [measure_restrict_eq_biUnion_interior hd hΩc T,
       MeasureTheory.lintegral_biUnion_finset T.pairwise_disjoint_interior
         fun _ _ ↦ isOpen_interior.measurableSet]
@@ -1237,7 +1249,7 @@ private lemma exists_lagrangeNodalInterp_smooth_error_le {d : ℕ} (hd : 0 < d)
   have hΩ_sq : ∫⁻ x in (Ω : Set (EuclideanSpace ℝ (Fin d))), ‖err x‖ₑ ^ (2 : ℝ) ∂volume ≤
       ENNReal.ofReal (Ctot ^ 2) * ∫⁻ x in (Ω : Set (EuclideanSpace ℝ (Fin d))), F x ∂volume := calc
     _ = ∑ S ∈ T.cells.attach,
-          ∫⁻ x in interior S.1.closedInterior, ‖err x‖ₑ ^ (2 : ℝ) ∂volume := hsum_cells
+          ∫⁻ x in interior S.val.closedInterior, ‖err x‖ₑ ^ (2 : ℝ) ∂volume := hsum_cells
     _ ≤ ∑ S ∈ T.cells.attach,
           ENNReal.ofReal (cStep ^ 2) * ∫⁻ x in (patch S : Set _), F x ∂volume :=
         Finset.sum_le_sum fun S _ ↦ hcell_lint S

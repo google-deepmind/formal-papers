@@ -48,6 +48,12 @@ an arbitrary ordered commutative additive monoid `α`:
   `Optimization.IsLeftmostRowMin.of_sublist`,
   `Optimization.IsTotallyMonotoneMin.leftmost_rowMin_mono`, `Optimization.exists_isLeftmostRowMin`
 * `Optimization.exists_isQuadrangle_matrix`, `Optimization.exists_not_isTotallyMonotoneMin`
+
+## References
+
+* Ran Ben-Basat, Yaniv Ben-Itzhak, Michael Mitzenmacher, Shay Vargaftik, *Optimal and
+  Near-Optimal Adaptive Vector Quantization*, arXiv:2402.03158 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

@@ -44,6 +44,11 @@ time-average regret minimization, and action-cardinality separation from correla
 - `GameTheory.isCoarseCorrelatedEquilibrium_iff_isCorrelatedEquilibrium_of_card_le_two`,
   `GameTheory.exists_isCoarseCorrelatedEquilibrium_not_isCorrelatedEquilibrium`: two-action
   equivalence and three-action strict separation.
+
+## References
+
+* Ashkan Soleymani, Georgios Piliouras, *Multiplicative Optimism for Constant Regret in Games*,
+  arXiv:2609.21976 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -300,7 +305,7 @@ private lemma sum_weights_convexCombPair_mul {X : Type*} [Fintype X]
     (f : X → ℝ) :
     ∑ x : X, (Convexity.convexCombPair s t hs ht hst μ₁ μ₂).weights x * f x =
       s * (∑ x : X, μ₁.weights x * f x) + t * (∑ x : X, μ₂.weights x * f x) := by
-  simp only [Convexity.StdSimplex.weights_convexCombPair, Finsupp.coe_add, Finsupp.coe_smul,
+  simp only [Convexity.StdSimplex.weights_convexCombPair, FunLike.coe_add, FunLike.coe_smul,
     Pi.add_apply, Pi.smul_apply, smul_eq_mul, add_mul, mul_assoc, Finset.sum_add_distrib,
     Finset.mul_sum]
 

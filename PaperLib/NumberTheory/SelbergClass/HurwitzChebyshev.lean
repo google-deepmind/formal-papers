@@ -5,13 +5,14 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Basic
 
 import PaperLib.NumberTheory.Harmonic.EulerConstant
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
-import TauCeti.MeasureTheory.Integral.RpowLaplace
+import TauCeti.Analysis.Calculus.Deriv.Second
+import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
 
 /-!
 # Integer-Order Hurwitz Zeta Series, Digamma Expansions, and Chebyshev Critical-Line Calculus
 
 Reusable analytic infrastructure linking the integer-order Hurwitz zeta series `hurwitzZetaNat`,
-`Complex.polygamma` / `Complex.digamma`, complex Bose–Einstein/Laplace integrals on $(0, \infty)$,
+`Complex.polygamma` / `Complex.digamma`, complex Bose–Einstein integrals on $(0, \infty)$,
 Chebyshev polynomial calculus (`Polynomial.Chebyshev.T`, `Polynomial.Chebyshev.U`), and the
 critical-line Möbius ratio $w_a(\gamma) = \frac{(1/2 + i\gamma) - a}{(1/2 + i\gamma) + a - 1}$.
 
@@ -19,9 +20,8 @@ critical-line Möbius ratio $w_a(\gamma) = \frac{(1/2 + i\gamma) - a}{(1/2 + i\g
 
 * **Hurwitz zeta series**: `hurwitzZetaNat`, `hurwitzZetaNat_def`,
   `summable_norm_hurwitzZetaNat_term`, `summable_hurwitzZetaNat_term`, `hasSum_hurwitzZetaNat`,
-  `not_summable_hurwitzZetaNat_zero`, `not_summable_inv_add_real`,
-  `not_summable_hurwitzZetaNat_one`, `hurwitzZetaNat_zero`, `hurwitzZetaNat_one`,
-  `hurwitzZetaNat_add_one`, `hurwitzZetaNat_add_nat`, `hurwitzZetaNat_conj`,
+  `not_summable_hurwitzZetaNat_zero`, `not_summable_hurwitzZetaNat_one`, `hurwitzZetaNat_zero`,
+  `hurwitzZetaNat_one`, `hurwitzZetaNat_add_one`, `hurwitzZetaNat_add_nat`, `hurwitzZetaNat_conj`,
   `norm_hurwitzZetaNat_le`, `hurwitzZetaNat_ofReal_re_ge`.
 * **Polygamma bridge & scaled derivatives**: `polygamma_eq_hurwitzZetaNat`,
   `hurwitzZetaNat_eq_polygamma`, `hurwitzZetaNat_two_one`, `hurwitzZetaNat_two_one_half`,
@@ -30,10 +30,9 @@ critical-line Möbius ratio $w_a(\gamma) = \frac{(1/2 + i\gamma) - a}{(1/2 + i\g
   `isBigO_digamma_nat_add_one_sub_log`, `summable_norm_pow_mul_hurwitzZetaNat`,
   `summable_pow_mul_hurwitzZetaNat`, `digamma_sub_digamma_eq_tsum`,
   `not_summable_pow_mul_hurwitzZetaNat_of_le_norm`.
-* **Complex Bose–Einstein / Laplace integrals**: `integrableOn_pow_mul_exp_neg_mul_complex_Ioi`,
-  `integral_pow_mul_exp_neg_mul_complex_Ioi`, `integrableOn_pow_mul_exp_div_one_sub_exp_complex`,
-  `integral_pow_mul_exp_div_one_sub_exp_Ioi`, `integrableOn_exp_sub_exp_div_one_sub_exp_complex`,
-  `digamma_sub_digamma_eq_integral_complex`.
+* **Complex Bose–Einstein / digamma integrals**:
+  `integrableOn_pow_mul_exp_div_one_sub_exp_complex`, `integral_pow_mul_exp_div_one_sub_exp_Ioi`,
+  `integrableOn_exp_sub_exp_div_one_sub_exp_complex`, `digamma_sub_digamma_eq_integral_complex`.
 * **Chebyshev $T$/$U$ calculus**: `hasDerivAt_chebyshev_T_eval_int`,
   `hasDerivAt_chebyshev_T_eval`, `intervalIntegral_chebyshev_U_comp_of_hasDerivAt`,
   `intervalIntegral_chebyshev_U_comp`, `re_zpow_eq_chebyshev_T_eval_re`,
@@ -55,6 +54,11 @@ critical-line Möbius ratio $w_a(\gamma) = \frac{(1/2 + i\gamma) - a}{(1/2 + i\g
   `hasDerivAt_criticalLineAngle`, `hasDerivAt_one_sub_cos_nat_mul_criticalLineAngle`,
   `hasDerivAt_one_sub_cos_nat_mul_criticalLineAngle_eq_chebyshev_U`,
   `tendsto_criticalLineAngle_atTop_of_lt_half`.
+
+## References
+
+* Karl Dilcher, Christophe Vignat, *Further Classes of Series Involving Central Binomial
+  Coefficients*, arXiv:2511.00109 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -82,9 +86,9 @@ theorem summable_norm_hurwitzZetaNat_term {k : ℕ} (hk : 2 ≤ k) (z : ℂ) :
     Summable fun m : ℕ ↦ ‖(1 : ℂ) / ((m : ℂ) + z) ^ k‖ := by
   have hk1 : k - 1 + 1 = k := by omega
   have hfac_pos : (0 : ℝ) < ((k - 1).factorial : ℝ) := by positivity
-  refine ((Complex.summable_norm_polygamma_series (m := k - 1) (by omega) z).mul_left
+  refine ((Complex.summable_norm_polygamma_series (n := k - 1) (by omega) z).mul_left
     (((k - 1).factorial : ℝ)⁻¹)).congr fun m ↦ ?_
-  rw [hk1, add_comm z (m : ℂ), norm_div, norm_mul, norm_pow, norm_neg, norm_one, one_pow, one_mul,
+  rw [hk1, norm_div, norm_mul, norm_pow, norm_neg, norm_one, one_pow, one_mul,
     Complex.norm_natCast, norm_div, norm_one, ← mul_div_assoc, inv_mul_cancel₀ hfac_pos.ne']
 
 /-- For $k \ge 2$ and every $z \in \mathbb{C}$, $\sum_{m=0}^\infty (m + z)^{-k}$ is summable. -/
@@ -114,20 +118,6 @@ private theorem not_summable_div_mul_nat (c : ℝ) (hc : 0 < c) (N : ℕ) :
   by_cases hm : (m : ℝ) = 0
   · simp [hm]
   · field_simp [hm, hc.ne']
-
-/-- For every $q \in \mathbb{R}$, the shifted harmonic series $\sum_{m=0}^\infty (m + q)^{-1}$
-diverges. -/
-theorem not_summable_inv_add_real (q : ℝ) :
-    ¬ Summable (fun m : ℕ ↦ (1 : ℝ) / ((m : ℝ) + q)) := by
-  intro h
-  let N : ℕ := ⌈|q|⌉₊ + 1
-  refine not_summable_div_mul_nat 2 two_pos N
-    (Summable.of_nonneg_of_le (fun _ ↦ by positivity) (fun m ↦ ?_)
-      ((summable_nat_add_iff N).mpr h))
-  have hq : |q| ≤ (⌈|q|⌉₊ : ℝ) := Nat.le_ceil |q|
-  have hN : (⌈|q|⌉₊ : ℝ) + 1 ≤ ((m + N : ℕ) : ℝ) := by
-    dsimp [N]; push_cast; linarith [Nat.cast_nonneg (α := ℝ) m]
-  exact one_div_le_one_div_of_le (by linarith [neg_abs_le q]) (by linarith [le_abs_self q])
 
 /-- At $k = 1$, the shifted complex harmonic series $\sum_{m=0}^\infty (m + z)^{-1}$ diverges for
 every $z \in \mathbb{C}$. -/
@@ -287,10 +277,10 @@ $z \notin -\mathbb{N}$, $\psi^{(m)}(z) = (-1)^{m + 1} m!\,\zeta(m + 1, z)$. -/
 theorem polygamma_eq_hurwitzZetaNat {m : ℕ} (hm : 1 ≤ m) {z : ℂ} (hz : ∀ k : ℕ, z + k ≠ 0) :
     Complex.polygamma m z =
       (-1 : ℂ) ^ (m + 1) * (m.factorial : ℂ) * hurwitzZetaNat (m + 1) z := by
-  refine (Complex.hasSum_polygamma hm hz).unique
+  refine (Complex.hasSum_polygamma hm fun k h ↦ hz k (by linear_combination h)).unique
     (((hasSum_hurwitzZetaNat (by omega : 2 ≤ m + 1) z).mul_left
       ((-1 : ℂ) ^ (m + 1) * (m.factorial : ℂ))).congr_fun fun k ↦ ?_)
-  rw [mul_one_div, add_comm (k : ℂ) z]
+  rw [mul_one_div]
 
 /-- Inverse polygamma bridge: for $m \ge 1$ and $z \notin -\mathbb{N}$,
 $\zeta(m + 1, z) = \frac{(-1)^{m + 1}}{m!} \psi^{(m)}(z)$. -/
@@ -325,31 +315,16 @@ theorem hurwitzZetaNat_two_one_half : hurwitzZetaNat 2 (1 / 2) = (Real.pi : ℂ)
   rw [Complex.polygamma_one_one_half] at h
   simpa [show (-1 : ℂ) ^ (1 + 1) = 1 by norm_num] using h
 
-/-- Scaled chain rule for iterated derivatives of `Complex.digamma`: for $m \in \mathbb{N}$ and
-$c, \mu, s \in \mathbb{C}$ with $c s + \mu \notin -\mathbb{N}$,
+/-- Scaled chain rule for iterated derivatives of `Complex.digamma`: for all $m \in \mathbb{N}$ and
+$c, \mu, s \in \mathbb{C}$,
 $\frac{\mathrm{d}^m}{\mathrm{d}s^m} \psi(c s + \mu) = c^m \psi^{(m)}(c s + \mu)$. -/
-theorem iteratedDeriv_comp_digamma (m : ℕ) (c μ s : ℂ) (hs : ∀ k : ℕ, c * s + μ + k ≠ 0) :
+theorem iteratedDeriv_comp_digamma (m : ℕ) (c μ s : ℂ) :
     iteratedDeriv m (fun z : ℂ ↦ Complex.digamma (c * z + μ)) s =
       c ^ m * Complex.polygamma m (c * s + μ) := by
-  induction m generalizing s with
-  | zero => simp
-  | succ m ih =>
-    rw [iteratedDeriv_succ]
-    have hopen : IsOpen {z : ℂ | ∀ k : ℕ, c * z + μ + k ≠ 0} :=
-      Complex.isOpen_forall_add_natCast_ne_zero.preimage (by fun_prop)
-    have hev : iteratedDeriv m (fun z : ℂ ↦ Complex.digamma (c * z + μ)) =ᶠ[𝓝 s]
-        fun z : ℂ ↦ c ^ m * Complex.polygamma m (c * z + μ) := by
-      filter_upwards [hopen.mem_nhds hs] with z hz; exact ih z hz
-    rw [hev.deriv_eq]
-    have hlin : HasDerivAt (fun z : ℂ ↦ c * z + μ) c s := by
-      simpa using ((hasDerivAt_id' s).const_mul c).add_const μ
-    have hpg : HasDerivAt (Complex.polygamma m) (Complex.polygamma (m + 1) (c * s + μ))
-        (c * s + μ) := by
-      rw [Complex.polygamma_succ]; exact (Complex.differentiableAt_polygamma m hs).hasDerivAt
-    have hcomp : HasDerivAt (fun z : ℂ ↦ c ^ m * Complex.polygamma m (c * z + μ))
-        (c ^ m * (Complex.polygamma (m + 1) (c * s + μ) * c)) s :=
-      (hpg.comp s hlin).const_mul (c ^ m)
-    rw [hcomp.deriv]; ring
+  have h1 := congrFun (TauCeti.iteratedDeriv_comp_mul_left m c fun w : ℂ ↦
+    Complex.digamma (w + μ)) s
+  have h2 := congrFun (iteratedDeriv_comp_add_const m Complex.digamma μ) (c * s)
+  rw [h1, h2, smul_eq_mul, Complex.polygamma_def]
 
 /-- Combined scaled chain rule and Hurwitz zeta identity for $m \ge 1$ and
 $c s + \mu \notin -\mathbb{N}$. -/
@@ -357,7 +332,7 @@ theorem iteratedDeriv_comp_digamma_eq_hurwitzZetaNat {m : ℕ} (hm : 1 ≤ m) (c
     (hs : ∀ k : ℕ, c * s + μ + k ≠ 0) :
     iteratedDeriv m (fun z : ℂ ↦ Complex.digamma (c * z + μ)) s =
       (-1 : ℂ) ^ (m + 1) * (m.factorial : ℂ) * c ^ m * hurwitzZetaNat (m + 1) (c * s + μ) := by
-  rw [iteratedDeriv_comp_digamma m c μ s hs, polygamma_eq_hurwitzZetaNat hm hs]; ring
+  rw [iteratedDeriv_comp_digamma m c μ s, polygamma_eq_hurwitzZetaNat hm hs]; ring
 
 /-! ### Archimedean Digamma Series, Harmonic Asymptotics, and Shift Expansion -/
 
@@ -560,84 +535,14 @@ theorem not_summable_pow_mul_hurwitzZetaNat_of_le_norm {x : ℝ} (hx : 0 < x) {w
   linarith [le_of_tendsto_of_tendsto tendsto_const_nhds ht (Eventually.of_forall hge),
     one_div_pos.mpr hx]
 
-/-! ### Complex Bose–Einstein and Laplace Integrals on `(0, ∞)` -/
-
-/-- Integrability of $t^k e^{-w t}$ on $(0, \infty)$ for $k \in \mathbb{N}$ and
-$\mathrm{Re}(w) > 0$. -/
-theorem integrableOn_pow_mul_exp_neg_mul_complex_Ioi (k : ℕ) {w : ℂ} (hw : 0 < w.re) :
-    IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ k * Complex.exp (-w * (t : ℂ))) (Set.Ioi 0) := by
-  have hreal : IntegrableOn (fun t : ℝ ↦ t ^ k * Real.exp (-(w.re * t))) (Ioi 0) :=
-    (TauCeti.integrableOn_rpow_mul_exp_neg_mul_Ioi (a := (k : ℝ) + 1) (by positivity) hw).congr_fun
-      (fun t _ ↦ by dsimp; rw [add_sub_cancel_right, Real.rpow_natCast]) measurableSet_Ioi
-  refine hreal.mono' (Measurable.aestronglyMeasurable (by fun_prop)) ?_
-  filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 0 < t)
-  rw [norm_mul, norm_pow, Complex.norm_real, Real.norm_of_nonneg ht.le, Complex.norm_exp]
-  simp
-
-/-- Exact complex Laplace integral $\int_0^\infty t^k e^{-w t}\,\mathrm{d}t = k! / w^{k+1}$ for
-$k \in \mathbb{N}$ and $\mathrm{Re}(w) > 0$. -/
-theorem integral_pow_mul_exp_neg_mul_complex_Ioi (k : ℕ) {w : ℂ} (hw : 0 < w.re) :
-    ∫ t in Set.Ioi (0 : ℝ), (t : ℂ) ^ k * Complex.exp (-w * (t : ℂ)) =
-      (k.factorial : ℂ) / w ^ (k + 1) := by
-  have hw_ne : w ≠ 0 := fun h ↦ by simp [h] at hw
-  induction k with
-  | zero =>
-    have h0 := integral_exp_mul_complex_Ioi (a := -w) (by simpa using hw) (0 : ℝ)
-    simp only [Complex.ofReal_zero, mul_zero, Complex.exp_zero, neg_div, div_neg, neg_neg] at h0
-    have heq : (∫ t in Ioi (0 : ℝ), (t : ℂ) ^ 0 * Complex.exp (-w * (t : ℂ))) =
-        ∫ t in Ioi (0 : ℝ), Complex.exp (-w * (t : ℂ)) :=
-      setIntegral_congr_fun measurableSet_Ioi fun _ _ ↦ by simp
-    rw [heq, h0]; simp [one_div]
-  | succ k ih =>
-    let F : ℝ → ℂ := fun t ↦ (t : ℂ) ^ (k + 1) * Complex.exp (-w * (t : ℂ))
-    let F' : ℝ → ℂ := fun t ↦
-      ((k + 1 : ℕ) : ℂ) * ((t : ℂ) ^ k * Complex.exp (-w * (t : ℂ))) -
-        w * ((t : ℂ) ^ (k + 1) * Complex.exp (-w * (t : ℂ)))
-    have hderiv : ∀ t ∈ Ici (0 : ℝ), HasDerivAt F (F' t) t := fun t _ ↦ by
-      have ht : HasDerivAt (fun x : ℝ ↦ (x : ℂ)) 1 t := Complex.ofRealCLM.hasDerivAt
-      have hpow : HasDerivAt (fun x : ℝ ↦ (x : ℂ) ^ (k + 1))
-          (((k + 1 : ℕ) : ℂ) * (t : ℂ) ^ k) t := by
-        simpa [Pi.pow_def, mul_one] using ht.pow (k + 1)
-      have hexp : HasDerivAt (fun x : ℝ ↦ Complex.exp (-w * (x : ℂ)))
-          (Complex.exp (-w * (t : ℂ)) * (-w)) t := by
-        simpa using (ht.const_mul (-w)).cexp
-      exact (hpow.mul hexp).congr_deriv (by dsimp [F']; ring)
-    have hint1 := (integrableOn_pow_mul_exp_neg_mul_complex_Ioi k hw).const_mul ((k + 1 : ℕ) : ℂ)
-    have hint2 := (integrableOn_pow_mul_exp_neg_mul_complex_Ioi (k + 1) hw).const_mul w
-    have htend : Tendsto F atTop (𝓝 0) := by
-      rw [tendsto_zero_iff_norm_tendsto_zero]
-      have hlim : Tendsto (fun t : ℝ ↦ t ^ (k + 1) * Real.exp (-(w.re * t))) atTop (𝓝 0) := by
-        have hdiv := ((Real.tendsto_pow_mul_exp_neg_atTop_nhds_zero (k + 1)).comp
-          (tendsto_id.const_mul_atTop hw)).div_const (w.re ^ (k + 1))
-        rw [zero_div] at hdiv
-        refine hdiv.congr fun t ↦ ?_
-        dsimp [Function.comp_def]
-        rw [mul_pow]; field_simp [hw.ne']
-      refine hlim.congr' ?_
-      filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht
-      dsimp [F]
-      rw [norm_mul, norm_pow, Complex.norm_real, Real.norm_of_nonneg ht, Complex.norm_exp]; simp
-    have hftc := integral_Ioi_of_hasDerivAt_of_tendsto' hderiv (hint1.sub hint2) htend
-    rw [show F 0 = 0 by simp [F], sub_zero] at hftc
-    have hsplit : (∫ t in Ioi (0 : ℝ), F' t) =
-        ((k + 1 : ℕ) : ℂ) * (∫ t in Ioi (0 : ℝ), (t : ℂ) ^ k * Complex.exp (-w * (t : ℂ))) -
-          w * (∫ t in Ioi (0 : ℝ), (t : ℂ) ^ (k + 1) * Complex.exp (-w * (t : ℂ))) := by
-      dsimp [F']; rw [integral_sub hint1 hint2, integral_const_mul, integral_const_mul]
-    rw [hsplit, ih] at hftc
-    have hmul : w * (∫ t in Ioi (0 : ℝ), (t : ℂ) ^ (k + 1) * Complex.exp (-w * (t : ℂ))) =
-        ((k + 1 : ℕ) : ℂ) * ((k.factorial : ℂ) / w ^ (k + 1)) := by
-      linear_combination -hftc
-    have hval : (∫ t in Ioi (0 : ℝ), (t : ℂ) ^ (k + 1) * Complex.exp (-w * (t : ℂ))) =
-        (((k + 1 : ℕ) : ℂ) * ((k.factorial : ℂ) / w ^ (k + 1))) / w :=
-      eq_div_of_mul_eq hw_ne (by rw [mul_comm]; exact hmul)
-    rw [hval, Nat.factorial_succ, Nat.cast_mul, mul_div_assoc', div_div, ← pow_succ]
+/-! ### Complex Bose–Einstein and Digamma Integrals on `(0, ∞)` -/
 
 private theorem hasSum_geometric_cexp_neg {t : ℝ} (ht : 0 < t) :
     HasSum (fun m : ℕ ↦ Complex.exp (-((m : ℂ) * (t : ℂ))))
       ((1 - Complex.exp (-(t : ℂ)))⁻¹) := by
   have hlt : ‖Complex.exp (-(t : ℂ))‖ < 1 := by rw [Complex.norm_exp]; simp [ht]
   refine (hasSum_geometric_of_norm_lt_one hlt).congr_fun fun m ↦ ?_
-  rw [← Complex.exp_nat_mul]; congr 1; ring
+  rw [← Complex.exp_natCast_mul]; congr 1; ring
 
 /-- Integrability of the complex Bose–Einstein kernel $t^k e^{-z t} / (1 - e^{-t})$ on
 $(0, \infty)$ for $k \ge 1$ and $\mathrm{Re}(z) > 0$. -/
@@ -691,7 +596,7 @@ theorem integral_pow_mul_exp_div_one_sub_exp_Ioi {k : ℕ} (hk : 1 ≤ k) {z : �
           (Real.exp_lt_one_iff.mpr (neg_lt_zero.mpr ht0))).mul_left (t ^ k * Real.exp (-z.re * t))
         rw [← div_eq_mul_inv] at hg
         exact hg.congr_fun fun m ↦ by
-          rw [← Real.exp_nat_mul, mul_assoc, ← Real.exp_add]; congr 2; ring
+          rw [← Real.exp_natCast_mul, mul_assoc, ← Real.exp_add]; congr 2; ring
       rw [← ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ by positivity) hgeom.summable, hgeom.tsum_eq]
     rw [setLIntegral_congr_fun measurableSet_Ioi hsum_norm]
     have hfin := (Real.integrableOn_pow_mul_exp_div_one_sub_exp_Ioi hk hz).hasFiniteIntegral
@@ -708,7 +613,17 @@ theorem integral_pow_mul_exp_div_one_sub_exp_Ioi {k : ℕ} (hk : 1 ≤ k) {z : �
       ∫ t in Ioi (0 : ℝ), F m t = (k.factorial : ℂ) / ((m : ℂ) + z) ^ (k + 1) := by
     have hre_pos : 0 < (z + (m : ℂ)).re := by
       simp only [Complex.add_re, Complex.natCast_re]; linarith [Nat.cast_nonneg (α := ℝ) m]
-    rw [integral_pow_mul_exp_neg_mul_complex_Ioi k hre_pos, add_comm z (m : ℂ)]
+    have hs_pos : 0 < ((k : ℂ) + 1).re := by
+      simp only [Complex.add_re, Complex.natCast_re, Complex.one_re]; positivity
+    have hval := Complex.integral_cpow_mul_exp_neg_mul_Ioi_of_re_pos hs_pos hre_pos
+    have hcongr : ∫ t in Ioi (0 : ℝ), F m t =
+        ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ (((k : ℂ) + 1) - 1) *
+          Complex.exp (-((z + (m : ℂ)) * (t : ℂ))) :=
+      setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ by
+        dsimp [F]; rw [add_sub_cancel_right, Complex.cpow_natCast, neg_mul]
+    rw [hcongr, hval, Complex.Gamma_nat_eq_factorial, add_comm z (m : ℂ),
+      show -((k : ℂ) + 1) = -((k + 1 : ℕ) : ℂ) by push_cast; rfl,
+      Complex.cpow_neg, Complex.cpow_natCast, div_eq_mul_inv]
   simp_rw [hterm_int]
   rw [hurwitzZetaNat_def, ← tsum_mul_left]
   exact tsum_congr fun m ↦ by rw [mul_one_div]
@@ -810,7 +725,7 @@ theorem digamma_sub_digamma_eq_integral_complex {z₁ z₂ : ℂ} (hz₁ : 0 < z
           (‖z₁ - z₂‖ * (t * Real.exp (-min z₁.re z₂.re * t)))
         rw [mul_assoc, ← div_eq_mul_inv, pow_one] at *
         exact hg.congr_fun fun m ↦ by
-          rw [← Real.exp_nat_mul]
+          rw [← Real.exp_natCast_mul]
           have hmul_exp : Real.exp (-min z₁.re z₂.re * t) * Real.exp ((m : ℝ) * -t) =
               Real.exp (-(min z₁.re z₂.re + (m : ℝ)) * t) := by
             rw [← Real.exp_add]; congr 1; ring
@@ -836,17 +751,21 @@ theorem digamma_sub_digamma_eq_integral_complex {z₁ z₂ : ℂ} (hz₁ : 0 < z
     have h1 : 0 < (z₁ + (m : ℂ)).re := by simp; linarith [Nat.cast_nonneg (α := ℝ) m]
     have h2 : 0 < (z₂ + (m : ℂ)).re := by simp; linarith [Nat.cast_nonneg (α := ℝ) m]
     have hi1 : IntegrableOn (fun t : ℝ ↦ Complex.exp (-(z₁ + (m : ℂ)) * (t : ℂ))) (Ioi 0) :=
-      (integrableOn_pow_mul_exp_neg_mul_complex_Ioi 0 h1).congr_fun
-        (fun _ _ ↦ by simp) measurableSet_Ioi
+      (Complex.integrableOn_cpow_mul_exp_neg_mul_Ioi (s := 1) (by simp) h1).congr_fun
+        (fun _ _ ↦ by simp only [sub_self, Complex.cpow_zero, one_mul, neg_mul]) measurableSet_Ioi
     have hi2 : IntegrableOn (fun t : ℝ ↦ Complex.exp (-(z₂ + (m : ℂ)) * (t : ℂ))) (Ioi 0) :=
-      (integrableOn_pow_mul_exp_neg_mul_complex_Ioi 0 h2).congr_fun
-        (fun _ _ ↦ by simp) measurableSet_Ioi
+      (Complex.integrableOn_cpow_mul_exp_neg_mul_Ioi (s := 1) (by simp) h2).congr_fun
+        (fun _ _ ↦ by simp only [sub_self, Complex.cpow_zero, one_mul, neg_mul]) measurableSet_Ioi
+    have hv1 : ∫ t in Ioi (0 : ℝ), Complex.exp (-(z₁ + (m : ℂ)) * (t : ℂ)) = 1 / (z₁ + m) := by
+      have hv := Complex.integral_cpow_mul_exp_neg_mul_Ioi_of_re_pos (s := 1) (by simp) h1
+      simpa only [sub_self, Complex.cpow_zero, one_mul, neg_mul, Complex.Gamma_one,
+        Complex.cpow_neg_one, one_div] using hv
+    have hv2 : ∫ t in Ioi (0 : ℝ), Complex.exp (-(z₂ + (m : ℂ)) * (t : ℂ)) = 1 / (z₂ + m) := by
+      have hv := Complex.integral_cpow_mul_exp_neg_mul_Ioi_of_re_pos (s := 1) (by simp) h2
+      simpa only [sub_self, Complex.cpow_zero, one_mul, neg_mul, Complex.Gamma_one,
+        Complex.cpow_neg_one, one_div] using hv
     dsimp [G]
-    rw [integral_sub hi2 hi1,
-      show (∫ t in Ioi (0 : ℝ), Complex.exp (-(z₁ + (m : ℂ)) * (t : ℂ))) = 1 / (z₁ + m) by
-        simpa using integral_pow_mul_exp_neg_mul_complex_Ioi 0 h1,
-      show (∫ t in Ioi (0 : ℝ), Complex.exp (-(z₂ + (m : ℂ)) * (t : ℂ))) = 1 / (z₂ + m) by
-        simpa using integral_pow_mul_exp_neg_mul_complex_Ioi 0 h2]
+    rw [integral_sub hi2 hi1, hv1, hv2]
   simp_rw [hterm_int]
   have hnp {u : ℂ} (hu : 0 < u.re) (m : ℕ) : u ≠ -(m : ℂ) := fun h ↦ by
     have := congrArg Complex.re h
@@ -910,7 +829,7 @@ theorem re_zpow_eq_chebyshev_T_eval_re {w : ℂ} (hw : ‖w‖ = 1) (n : ℤ) :
     rw [hw_exp, Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin,
       Complex.add_re, Complex.ofReal_re, Complex.mul_I_re, Complex.ofReal_im, neg_zero, add_zero]
   have hpow : w ^ n = Complex.exp ((((n : ℝ) * θ : ℝ) : ℂ) * Complex.I) := by
-    rw [hw_exp, ← Complex.exp_int_mul]; congr 1; push_cast; ring
+    rw [hw_exp, ← Complex.exp_intCast_mul]; congr 1; push_cast; ring
   rw [hpow, Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin,
     Complex.add_re, Complex.ofReal_re, Complex.mul_I_re, Complex.ofReal_im, neg_zero, add_zero,
     hw_re, Polynomial.Chebyshev.T_real_cos]
@@ -935,7 +854,7 @@ theorem im_pow_succ_eq_chebyshev_U_eval_re {w : ℂ} (hw : ‖w‖ = 1) (n : ℕ
     rw [hw_exp, Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin,
       Complex.add_im, Complex.ofReal_im, Complex.mul_I_im, Complex.ofReal_re, zero_add]
   have hpow : w ^ (n + 1) = Complex.exp (((((n : ℤ) + 1 : ℝ) * θ : ℝ) : ℂ) * Complex.I) := by
-    rw [hw_exp, ← Complex.exp_nat_mul]; congr 1; push_cast; ring
+    rw [hw_exp, ← Complex.exp_natCast_mul]; congr 1; push_cast; ring
   rw [hpow, Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin,
     Complex.add_im, Complex.ofReal_im, Complex.mul_I_im, Complex.ofReal_re, zero_add,
     hw_re, hw_im, Polynomial.Chebyshev.U_real_cos]

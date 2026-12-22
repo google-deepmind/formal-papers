@@ -109,6 +109,11 @@ inequalities.
   `MeasureTheory.setIntegral_mul_norm_gradient_ge_hardy_one`.
 * `MeasureTheory.setIntegral_ckn_eq_with_residual`, `MeasureTheory.setIntegral_ckn_le`.
 * `MeasureTheory.setIntegral_deriv_sq_eq_vectorField_witness`.
+
+## References
+
+* Xia Huang, Dong Ye, *On Sharp Anisotropic Hardy Inequalities*, arXiv:2411.12322 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -250,7 +255,8 @@ theorem euclideanDiv_gradient_eq_laplacian {f : E → ℝ} {x : E}
   have hfd : fderiv ℝ (gradient f) x = L.comp (fderiv ℝ (fderiv ℝ f) x) := by
     rw [hgrad]
     exact (L.hasFDerivAt.comp x hf.hasFDerivAt).fderiv
-  rw [euclideanDiv_eq_sum_inner b, hfd, TauCeti.laplacian_eq_traceL, TauCeti.traceL_apply]
+  rw [euclideanDiv_eq_sum_inner b, hfd, TauCeti.laplacian_eq_traceL,
+    ContinuousLinearMap.traceL_apply]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [ContinuousLinearMap.comp_apply, real_inner_comm]
   change (toDual ℝ E) ((toDual ℝ E).symm (fderiv ℝ (fderiv ℝ f) x (b i))) (b i) = _

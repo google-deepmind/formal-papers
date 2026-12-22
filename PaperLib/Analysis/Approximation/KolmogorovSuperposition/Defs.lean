@@ -51,6 +51,12 @@ the outer functions are restricted to be affine or the target function is discon
   hypothesis-sharpness counterexamples under standard Lean axioms demonstrating that affine outer
   functions cannot approximate `x 0 * x 1` within `1 / 4` on `[0, 1]^2` and continuous building
   blocks cannot approximate the point indicator at `0` within `1 / 2` on `[0, 1]^1`.
+
+## References
+
+* Shao-Ting Chiu, Siu Wun Cheung, Ulisses Braga-Neto, Chak Shing Lee, Rui Peng Li,
+  *Free-RBF-KAN: Kolmogorov-Arnold Networks with Adaptive Radial Basis Functions for Efficient
+  Function Learning*, arXiv:2601.07760 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -323,7 +329,7 @@ theorem exists_kolmogorovSuperposition_one (f : C(Fin 1 → I, ℝ)) :
       f = kolmogorovSuperposition Φ φ := by
   let ψ : C(ℝ, ℝ) :=
     ⟨fun y ↦ f (fun _ ↦ Set.projIcc (0 : ℝ) 1 zero_le_one y), by fun_prop⟩
-  let g : Fin 1 → C(I, ℝ) := fun _ ↦ ⟨fun t ↦ (t : ℝ), continuous_subtype_val⟩
+  let g : Fin 1 → C(I, ℝ) := fun _ ↦ ⟨fun t ↦ (t : ℝ), continuous_subtypeVal⟩
   obtain ⟨Φ, φ, h⟩ := exists_kolmogorovSuperposition_ridge ψ g
   refine ⟨Φ, φ, ?_⟩
   rw [← h]

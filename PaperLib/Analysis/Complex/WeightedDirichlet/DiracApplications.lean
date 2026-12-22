@@ -13,15 +13,15 @@ import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 /-!
 # Applications of the Higher-Order Local Douglas Formula
 
-Formalizes the three applications (`\label{cor:local-douglas-applications}`) of the Higher-Order
-Local Douglas Formula on `Metric.ball (0 : ℂ) 1`, together with circle measurability of the Dirac
+Formalizes the three applications of the Higher-Order
+Local Douglas Formula on `Metric.ball (0: ℂ) 1`, together with circle measurability of the Dirac
 Dirichlet integral and concrete positive and negative benchmarks.
 
 ## Main declarations
 
 * `Complex.tendsto_sum_diskTaylorCoeff_mul_pow_sphere_of_dirac`,
   `Complex.hasSum_diskTaylorCoeff_mul_pow_sphere_of_dirac`: Taylor series convergence on
-  `Metric.sphere (0 : ℂ) 1` (partial-sum convergence for `1 ≤ m`, unconditional `HasSum` for
+  `Metric.sphere (0: ℂ) 1` (partial-sum convergence for `1 ≤ m`, unconditional `HasSum` for
   `3 ≤ m`).
 * `Complex.eWeightedDirichletIntegral_dirac_partialSum_ne_top`,
   `Complex.partialSumZeroDiracSpace`, `Complex.partialSumZeroDiracSpace_def`,
@@ -36,13 +36,18 @@ Dirichlet integral and concrete positive and negative benchmarks.
   `Complex.weightedDirichletIntegral_finset_sum_dirac_eq_of_factorization`: finite linear
   combinations of Dirac boundary measures.
 * `Complex.aestronglyMeasurable_weightedDirichletIntegral_dirac`: measurability of
-  `ζ ↦ weightedDirichletIntegral (Measure.dirac ζ) m f` on `Metric.sphere (0 : ℂ) 1`.
+  `ζ ↦ weightedDirichletIntegral (Measure.dirac ζ) m f` on `Metric.sphere (0: ℂ) 1`.
 * `Complex.localDouglasLimit_pow`, `Complex.eWeightedDirichletIntegral_dirac_pow_self`,
   `Complex.weightedDirichletIntegral_dirac_pow_self`, `Complex.monomialDiracSpace`,
   `Complex.monomialDiracSpace_def`, `Complex.monomialZeroDiracSpace`,
   `Complex.monomialZeroDiracSpace_def`, `Complex.eWeightedDirichletIntegral_dirac_inv_one_sub`,
   `Complex.exists_dirac_one_ne_top_not_summable_diskTaylorCoeff`: positive and negative
   benchmarks.
+
+## References
+
+* Li He, Yuanhao Yan, *Polynomial Approximation in Higher-Order Weighted Dirichlet Spaces*,
+  arXiv:2510.26133 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -69,10 +74,10 @@ private lemma measurable_ball_indicator_of_continuousOn {φ : ℂ → ℝ≥0∞
   refine measurable_of_restrict_of_restrict_compl
     (isOpen_ball (x := (0 : ℂ)) (ε := 1)).measurableSet ?_ ?_
   · rw [show (ball (0 : ℂ) 1).domRestrict ((ball (0 : ℂ) 1).indicator φ) =
-        (ball (0 : ℂ) 1).domRestrict φ by ext z; exact indicator_of_mem z.2 _]
+        (ball (0 : ℂ) 1).domRestrict φ by ext z; exact indicator_of_mem z.property _]
     exact (continuousOn_iff_continuous_domRestrict.mp hφ).measurable
   · rw [show (ball (0 : ℂ) 1)ᶜ.domRestrict ((ball (0 : ℂ) 1).indicator φ) = fun _ ↦ 0 by
-        ext z; exact indicator_of_notMem z.2 _]
+        ext z; exact indicator_of_notMem z.property _]
     exact measurable_const
 
 end Helpers
@@ -141,7 +146,7 @@ private lemma summable_norm_diskTaylorCoeff_of_two_le {m : ℕ} (hm : 2 ≤ m) {
     Summable (fun k : ℕ ↦ ‖diskTaylorCoeff g k‖) := by
   have hsumb := (eWeightedDirichletIntegral_unitCircleMeasure_ne_top_iff m hg).mp hgfin
   have hinv_sq : Summable (fun j : ℕ ↦ ((j + 1 : ℝ) ^ 2)⁻¹) := by
-    have h := (Real.summable_one_div_nat_pow (p := 2)).2 (by norm_num)
+    have h := (Real.summable_one_div_nat_pow (p := 2)).mpr (by norm_num)
     rw [← summable_nat_add_iff 1] at h; simpa [one_div, Nat.cast_add, Nat.cast_one] using h
   have hsum_dom : Summable (fun j : ℕ ↦
       (Nat.choose (j + m) m : ℝ) * ‖diskTaylorCoeff g (j + m)‖ ^ 2 +
@@ -665,7 +670,7 @@ theorem exists_dirac_one_ne_top_not_summable_diskTaylorCoeff :
   have hsumb_sq : Summable (fun k : ℕ ↦ ‖diskTaylorCoeff g k‖ ^ 2) := by
     rw [← summable_nat_add_iff 1]
     have hp : Summable (fun k : ℕ ↦ (1 : ℝ) / ((k + 1 : ℕ) : ℝ) ^ 2) := by
-      have h := (Real.summable_one_div_nat_pow (p := 2)).2 (by norm_num)
+      have h := (Real.summable_one_div_nat_pow (p := 2)).mpr (by norm_num)
       rwa [← summable_nat_add_iff 1] at h
     refine hp.congr fun k ↦ ?_
     change _ = ‖diskTaylorCoeff (fun z : ℂ ↦ Complex.log (1 + z)) (k + 1)‖ ^ 2

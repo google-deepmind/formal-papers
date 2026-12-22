@@ -25,6 +25,11 @@ Cauchy $q$-convolution and terminating $q$-Pfaff--Saalschütz summation, and Hei
   `QCalculus.summable_heine_third_poleFree_rhs`, `QCalculus.tsum_heine_third_poleFree`,
   `QCalculus.heine_third_transform_of_qPochhammer_ne_zero`,
   `QCalculus.heine_third_transform_witness`.
+
+## References
+
+* Ryu Sasaki, *Exactly solvable discrete time birth and death processes*, arXiv:2106.03284
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -257,7 +262,7 @@ private lemma prod_sub_div_eq_sum {F : Type*} [Field F] (B C : F) {q : F} {k : �
       have hC1 : 1 - C ≠ 0 := by simpa using hCk
       have hprod : (∏ i ∈ Finset.range (m + 1), (B - C * (0 : F) ^ i)) = (B - C) * B ^ m := by
         rw [Finset.prod_range_succ']; simp [zero_pow (Nat.succ_ne_zero _), mul_comm]
-      rw [hprod, TauCeti.qPochhammer_zero_right_succ, TauCeti.qPochhammer_zero_right_succ,
+      rw [hprod, TauCeti.qPochhammer_base_zero_succ, TauCeti.qPochhammer_base_zero_succ,
         sub_zero, one_mul, Finset.sum_range_succ' _ (m + 1), Finset.sum_range_succ' _ m]
       have htail : (∑ j ∈ Finset.range m,
           (-1 : F) ^ (j + 1 + 1) * (0 : F) ^ ((j + 1 + 1).choose 2) *
@@ -268,11 +273,10 @@ private lemma prod_sub_div_eq_sum {F : Type*} [Field F] (B C : F) {q : F} {k : �
           rw [zero_pow (by rw [choose_two_succ (j + 1)]; omega), mul_zero, zero_mul, zero_mul,
             zero_mul, zero_div]
       have hch1 : (1 : ℕ).choose 2 = 0 := rfl
-      have h1ne : (1 : ℕ) ≠ 0 := one_ne_zero
       rw [htail, zero_add]
       simp only [hch1, pow_zero, Nat.choose_zero_succ, TauCeti.qPochhammer_zero,
-        TauCeti.qPochhammer_zero_right, h1ne, ↓reduceIte, sub_zero, ite_self, mul_one, one_mul,
-        Nat.sub_zero, Nat.add_sub_cancel, div_one]
+        TauCeti.qPochhammer_zero_left, TauCeti.qPochhammer_base_zero_succ, mul_one, one_mul,
+        Nat.sub_zero, Nat.add_sub_cancel]
       field_simp [hC1]; ring
   · by_cases hB : B = 0
     · subst hB
@@ -336,13 +340,11 @@ private lemma sum_prod_sub_div_eq {F : Type*} [Field F] (A C : F) {q : F} {n : �
         Finset.sum_eq_zero fun j _ ↦ by
           rw [zero_pow (by rw [choose_two_succ (j + 1)]; omega), mul_zero, zero_mul, zero_div]
       have hch1 : (1 : ℕ).choose 2 = 0 := rfl
-      have h1ne : (1 : ℕ) ≠ 0 := one_ne_zero
-      have hm1ne : m + 1 ≠ 0 := Nat.succ_ne_zero m
       rw [htail, zero_add]
       simp only [zero_add, hch1, pow_zero, Nat.choose_zero_succ, Finset.range_zero,
         Finset.prod_empty, Finset.prod_range_one, TauCeti.qPochhammer_zero,
-        TauCeti.qPochhammer_zero_right, h1ne, hm1ne, ↓reduceIte, sub_zero, ite_self, mul_one,
-        one_mul, div_one]
+        TauCeti.qPochhammer_zero_left, TauCeti.qPochhammer_one, TauCeti.qPochhammer_base_zero_succ,
+        mul_one, one_mul, div_one]
       field_simp [hC1]; ring
   · trans ∑ j ∈ Finset.range (n + 1), ∑ s ∈ Finset.range (j + 1),
         (qPochhammer A q s / (qPochhammer q q s * qPochhammer C q s)) *
@@ -393,7 +395,7 @@ private lemma sum_prod_sub_div_eq {F : Type*} [Field F] (A C : F) {q : F} {n : �
               (qPochhammer 1 q (n - s) / qPochhammer q q (n - s))) = 0 :=
           Finset.sum_eq_zero fun s hs ↦ by
             have hlt : s < n := Finset.mem_range.mp hs
-            rw [show n - s = (n - s - 1) + 1 by omega, TauCeti.qPochhammer_one_left_succ, zero_div,
+            rw [show n - s = (n - s - 1) + 1 by omega, TauCeti.qPochhammer_one_left, zero_div,
               mul_zero]
         rw [hinit, zero_add, Nat.sub_self, TauCeti.qPochhammer_zero, TauCeti.qPochhammer_zero,
           div_self one_ne_zero, mul_one]

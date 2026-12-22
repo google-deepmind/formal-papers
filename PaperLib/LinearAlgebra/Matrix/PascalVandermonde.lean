@@ -59,6 +59,8 @@ affine-shift matrices `Matrix.genUpperPascal`, building on the moment-curve Vand
   `doi:10.1017/cbo9780511805967`, ISBN 978-0-521-55309-4.
 - G. H. Golub and C. F. Van Loan, *Matrix Computations*, Johns Hopkins University Press, 2012,
   `doi:10.56021/9781421407944`, ISBN 978-1-4214-0794-4.
+* Alberto Natali, Geert Leus, *Blind Polynomial Regression*, arXiv:2210.11874 (2022) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 
@@ -211,7 +213,7 @@ theorem rank_vandermondeMat_of_injective {α F : Type*} [Field F] [Fintype α]
     (vandermondeMat x K).rank = K := by
   have hinj : Function.Injective (vandermondeMat x K).mulVecLin :=
     mulVec_injective_vandermondeMat_of_injective hx hK
-  rw [Matrix.rank, LinearMap.finrank_range_of_inj hinj, Module.finrank_fin_fun]
+  rw [← Matrix.finrank_range_mulVecLin, LinearMap.finrank_range_of_inj hinj, Module.finrank_fin_fun]
 
 end VandermondeMat
 

@@ -47,6 +47,11 @@ Frankl's single-pass lexicographic left-compression sweep (`Finset.lexShiftSweep
 - `Finset.exists_nontrivial_lexShiftSweep_witness_fin_three`,
   `Finset.exists_nontrivial_matching_and_sunflower_shift_witness_fin_four`,
   `Finset.exists_nontrivial_sunflowerNum_coordShift_sharp_fin_six`.
+
+## References
+
+* Tapas Kumar Mishra, *Erdős Rado Sunflower Theorem for Shifted Families*, arXiv:2606.02667
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

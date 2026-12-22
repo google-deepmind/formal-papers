@@ -43,6 +43,11 @@ invariants for arbitrary undirected multigraphs `G : Graph α β`:
 * `Graph.ofSimpleGraph_eccent`, `Graph.ofSimpleGraph_ediam`, `Graph.ofSimpleGraph_diam`,
   `Graph.ofSimpleGraph_eradius`, `Graph.ofSimpleGraph_radius`, `Graph.ofSimpleGraph_center`,
   `Graph.ofSimpleGraph_edistToSet`.
+
+## References
+
+* Jiangdong Ai, Yaojun Chen, Yaokun Feng, Hui Lei, Jifu Lin, et al., *An asymptotically tight
+  bound on oriented diameter*, arXiv:2610.09648 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -94,23 +99,23 @@ theorem exists_isPath_length_eq_of_edist_eq_coe {n : ℕ} (h : G.edist u v = n) 
 /-- The extended eccentricity of `u` in `G`, defined as the supremum of `G.edist u v` over
 actual vertices `v ∈ V(G)`. -/
 noncomputable def eccent (G : Graph α β) (u : α) : ℕ∞ :=
-  ⨆ v : V(G), G.edist u v.1
+  ⨆ v : V(G), G.edist u v.val
 
 /-- Definitional unfolding of `Graph.eccent`. -/
-lemma eccent_def (G : Graph α β) (u : α) : G.eccent u = ⨆ v : V(G), G.edist u v.1 := rfl
+lemma eccent_def (G : Graph α β) (u : α) : G.eccent u = ⨆ v : V(G), G.edist u v.val := rfl
 
 /-- The extended distance to any actual vertex `v ∈ V(G)` is at most `G.eccent u`. -/
-theorem edist_le_eccent {v : V(G)} : G.edist u v.1 ≤ G.eccent u :=
-  le_iSup (fun w : V(G) ↦ G.edist u w.1) v
+theorem edist_le_eccent {v : V(G)} : G.edist u v.val ≤ G.eccent u :=
+  le_iSup (fun w : V(G) ↦ G.edist u w.val) v
 
 /-- Upper-bound characterization of `Graph.eccent`. -/
-theorem eccent_le_iff {k : ℕ∞} : G.eccent u ≤ k ↔ ∀ v : V(G), G.edist u v.1 ≤ k :=
+theorem eccent_le_iff {k : ℕ∞} : G.eccent u ≤ k ↔ ∀ v : V(G), G.edist u v.val ≤ k :=
   iSup_le_iff
 
 /-- On a multigraph with finitely many actual vertices and an actual vertex `u`, `G.eccent u` is
 attained at some `v ∈ V(G)`. -/
 theorem exists_edist_eq_eccent_of_finite [Finite V(G)] (hu : u ∈ V(G)) :
-    ∃ v : V(G), G.edist u v.1 = G.eccent u :=
+    ∃ v : V(G), G.edist u v.val = G.eccent u :=
   have : Nonempty V(G) := ⟨⟨u, hu⟩⟩
   exists_eq_ciSup_of_finite
 
@@ -126,7 +131,7 @@ theorem Connected.eccent_ne_top [Finite V(G)] (hG : G.Connected) {u : α} (hu : 
     G.eccent u ≠ ⊤ := by
   obtain ⟨v, hv⟩ := G.exists_edist_eq_eccent_of_finite hu
   rw [← hv]
-  exact Graph.edist_ne_top_iff_reachable.mpr (hG.reachable hu v.2)
+  exact Graph.edist_ne_top_iff_reachable.mpr (hG.reachable hu v.property)
 
 /-- In a finite connected multigraph, `(G.ecc u : ℕ∞) = G.eccent u` for `u ∈ V(G)`. -/
 @[grind =]
@@ -148,34 +153,34 @@ theorem Connected.ecc_le_iff [Finite V(G)] (hG : G.Connected) {u : α} (hu : u �
   refine ⟨fun h v hv ↦ ?_, fun h v ↦ ?_⟩
   · have := h ⟨v, hv⟩
     rwa [← (hG.reachable hu hv).coe_dist_eq_edist, Nat.cast_le] at this
-  · rw [← (hG.reachable hu v.2).coe_dist_eq_edist, Nat.cast_le]
-    exact h v.1 v.2
+  · rw [← (hG.reachable hu v.property).coe_dist_eq_edist, Nat.cast_le]
+    exact h v.val v.property
 
 /-- In a finite connected multigraph, `G.ecc u` is attained at some `v ∈ V(G)`. -/
 theorem Connected.exists_dist_eq_ecc [Finite V(G)] (hG : G.Connected) {u : α} (hu : u ∈ V(G)) :
     ∃ v ∈ V(G), G.dist u v = G.ecc u := by
   obtain ⟨v, hv⟩ := G.exists_edist_eq_eccent_of_finite hu
-  exact ⟨v.1, v.2, Nat.cast_injective (R := ℕ∞)
-    ((hG.reachable hu v.2).coe_dist_eq_edist.trans
+  exact ⟨v.val, v.property, Nat.cast_injective (R := ℕ∞)
+    ((hG.reachable hu v.property).coe_dist_eq_edist.trans
       (hv.trans (hG.natCast_ecc_eq_eccent hu).symm))⟩
 
 /-- The extended diameter of a multigraph `G`, defined as `⨆ u : V(G), G.eccent u.1`. -/
 noncomputable def ediam (G : Graph α β) : ℕ∞ :=
-  ⨆ u : V(G), G.eccent u.1
+  ⨆ u : V(G), G.eccent u.val
 
 /-- Definitional unfolding of `Graph.ediam`. -/
-lemma ediam_def (G : Graph α β) : G.ediam = ⨆ u : V(G), G.eccent u.1 := rfl
+lemma ediam_def (G : Graph α β) : G.ediam = ⨆ u : V(G), G.eccent u.val := rfl
 
 /-- Every actual vertex has extended eccentricity at most `G.ediam`. -/
-theorem eccent_le_ediam {u : V(G)} : G.eccent u.1 ≤ G.ediam :=
-  le_iSup (fun w : V(G) ↦ G.eccent w.1) u
+theorem eccent_le_ediam {u : V(G)} : G.eccent u.val ≤ G.ediam :=
+  le_iSup (fun w : V(G) ↦ G.eccent w.val) u
 
 /-- Every pair of actual vertices has extended distance at most `G.ediam`. -/
-theorem edist_le_ediam {u v : V(G)} : G.edist u.1 v.1 ≤ G.ediam :=
+theorem edist_le_ediam {u v : V(G)} : G.edist u.val v.val ≤ G.ediam :=
   (edist_le_eccent (v := v)).trans eccent_le_ediam
 
 /-- Upper-bound characterization of `Graph.ediam`. -/
-theorem ediam_le_iff {k : ℕ∞} : G.ediam ≤ k ↔ ∀ u v : V(G), G.edist u.1 v.1 ≤ k := by
+theorem ediam_le_iff {k : ℕ∞} : G.ediam ≤ k ↔ ∀ u v : V(G), G.edist u.val v.val ≤ k := by
   simp only [ediam_def, eccent_def, iSup_le_iff]
 
 /-- The `ℕ`-valued diameter of a multigraph `G`, defined as `G.ediam.toNat`. -/
@@ -188,9 +193,9 @@ lemma diam_def (G : Graph α β) : G.diam = G.ediam.toNat := rfl
 /-- In a finite connected multigraph, `G.ediam ≠ ⊤`. -/
 theorem Connected.ediam_ne_top [Finite V(G)] (hG : G.Connected) : G.ediam ≠ ⊤ := by
   have : Nonempty V(G) := ⟨⟨hG.nonempty.some, hG.nonempty.some_mem⟩⟩
-  obtain ⟨u, hu⟩ := exists_eq_ciSup_of_finite (f := fun u : V(G) ↦ G.eccent u.1)
+  obtain ⟨u, hu⟩ := exists_eq_ciSup_of_finite (f := fun u : V(G) ↦ G.eccent u.val)
   rw [← ediam_def] at hu
-  exact hu ▸ hG.eccent_ne_top u.2
+  exact hu ▸ hG.eccent_ne_top u.property
 
 /-- In a finite connected multigraph, `(G.diam : ℕ∞) = G.ediam`. -/
 @[grind =]
@@ -212,26 +217,26 @@ theorem Connected.diam_le_iff [Finite V(G)] (hG : G.Connected) {k : ℕ} :
   refine ⟨fun h u hu v hv ↦ ?_, fun h u v ↦ ?_⟩
   · have := h ⟨u, hu⟩ ⟨v, hv⟩
     rwa [← (hG.reachable hu hv).coe_dist_eq_edist, Nat.cast_le] at this
-  · rw [← (hG.reachable u.2 v.2).coe_dist_eq_edist, Nat.cast_le]
-    exact h u.1 u.2 v.1 v.2
+  · rw [← (hG.reachable u.property v.property).coe_dist_eq_edist, Nat.cast_le]
+    exact h u.val u.property v.val v.property
 
 /-- In a finite connected multigraph, `G.diam` is attained by some pair `u, v ∈ V(G)`. -/
 theorem Connected.exists_dist_eq_diam [Finite V(G)] (hG : G.Connected) :
     ∃ u ∈ V(G), ∃ v ∈ V(G), G.dist u v = G.diam := by
   have : Nonempty V(G) := ⟨⟨hG.nonempty.some, hG.nonempty.some_mem⟩⟩
-  obtain ⟨u, hu⟩ := exists_eq_ciSup_of_finite (f := fun u : V(G) ↦ G.eccent u.1)
-  obtain ⟨v, hv⟩ := G.exists_edist_eq_eccent_of_finite u.2
-  exact ⟨u.1, u.2, v.1, v.2, Nat.cast_injective (R := ℕ∞)
-    ((hG.reachable u.2 v.2).coe_dist_eq_edist.trans
+  obtain ⟨u, hu⟩ := exists_eq_ciSup_of_finite (f := fun u : V(G) ↦ G.eccent u.val)
+  obtain ⟨v, hv⟩ := G.exists_edist_eq_eccent_of_finite u.property
+  exact ⟨u.val, u.property, v.val, v.property, Nat.cast_injective (R := ℕ∞)
+    ((hG.reachable u.property v.property).coe_dist_eq_edist.trans
       ((hv.trans hu).trans hG.natCast_diam_eq_ediam.symm))⟩
 
 /-- The extended radius of a multigraph `G`, defined as `⨅ u : V(G), G.eccent u.1` (`⊤` when
 `V(G)` is empty). -/
 noncomputable def eradius (G : Graph α β) : ℕ∞ :=
-  ⨅ u : V(G), G.eccent u.1
+  ⨅ u : V(G), G.eccent u.val
 
 /-- Definitional unfolding of `Graph.eradius`. -/
-lemma eradius_def (G : Graph α β) : G.eradius = ⨅ u : V(G), G.eccent u.1 := rfl
+lemma eradius_def (G : Graph α β) : G.eradius = ⨅ u : V(G), G.eccent u.val := rfl
 
 /-- The `ℕ`-valued radius of a multigraph `G`, defined as `G.eradius.toNat`. -/
 noncomputable def radius (G : Graph α β) : ℕ :=
@@ -241,14 +246,14 @@ noncomputable def radius (G : Graph α β) : ℕ :=
 lemma radius_def (G : Graph α β) : G.radius = G.eradius.toNat := rfl
 
 /-- The extended radius is at most the extended eccentricity of every actual vertex. -/
-theorem eradius_le_eccent {u : V(G)} : G.eradius ≤ G.eccent u.1 :=
-  iInf_le (fun w : V(G) ↦ G.eccent w.1) u
+theorem eradius_le_eccent {u : V(G)} : G.eradius ≤ G.eccent u.val :=
+  iInf_le (fun w : V(G) ↦ G.eccent w.val) u
 
 /-- If `V(G)` is nonempty, some actual vertex attains `G.eradius`. -/
 theorem exists_eccent_eq_eradius (hV : V(G).Nonempty) : ∃ u ∈ V(G), G.eccent u = G.eradius := by
   have : Nonempty V(G) := ⟨⟨hV.some, hV.some_mem⟩⟩
-  obtain ⟨u, hu⟩ := ENat.exists_eq_iInf fun w : V(G) ↦ G.eccent w.1
-  exact ⟨u.1, u.2, hu⟩
+  obtain ⟨u, hu⟩ := ENat.exists_eq_iInf fun w : V(G) ↦ G.eccent w.val
+  exact ⟨u.val, u.property, hu⟩
 
 /-- If `V(G)` is nonempty, `G.eradius ≤ G.ediam`. -/
 theorem eradius_le_ediam (hV : V(G).Nonempty) : G.eradius ≤ G.ediam :=
@@ -277,8 +282,8 @@ theorem Connected.ediam_le_two_mul_eradius (hG : G.Connected) : G.ediam ≤ 2 * 
   obtain ⟨c, _, hc⟩ := G.exists_eccent_eq_eradius hG.nonempty
   refine ediam_le_iff.mpr fun u v ↦ ?_
   calc
-    G.edist u.1 v.1 ≤ G.edist u.1 c + G.edist c v.1 := G.edist_triangle
-    _ = G.edist c u.1 + G.edist c v.1 := by rw [Graph.edist_comm]
+    G.edist u.val v.val ≤ G.edist u.val c + G.edist c v.val := G.edist_triangle
+    _ = G.edist c u.val + G.edist c v.val := by rw [Graph.edist_comm]
     _ ≤ G.eccent c + G.eccent c :=
       add_le_add (edist_le_eccent (v := u)) (edist_le_eccent (v := v))
     _ = 2 * G.eradius := by rw [← two_mul, hc]

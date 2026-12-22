@@ -53,6 +53,11 @@ This module develops the pseudometric duality theory of the free locally convex 
 - `FreeLocallyConvexSpace.continuous_arensEellsSeminorm`,
   `FreeLocallyConvexSpace.withSeminorms_arensEellsSeminorm`
 - `FreeLocallyConvexSpace.isEmbedding_toFreeLcs`
+
+## References
+
+* Arkady Leiderman, Vladimir Uspenskij, *Is the free locally convex space $L(X)$ nuclear?*,
+  arXiv:2106.13413 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -499,7 +504,7 @@ theorem arensEellsSeminorm_eq_sSup_lipschitz_at {d : X → X → ℝ} (hd : IsPs
       have hsum : v = ∑ x ∈ (toFinsupp (v : FreeLocallyConvexSpace X)).support,
           (toFinsupp (v : FreeLocallyConvexSpace X) x) •
             ⟨of x - of x₀, of_sub_of_mem_zeroSubspace x x₀⟩ := by
-        ext; simpa using zeroSubspace_coe_eq_sum_sub v x₀
+        apply Subtype.ext; simpa using zeroSubspace_coe_eq_sum_sub v x₀
       have hg_eq : g v = evalFun f (v : FreeLocallyConvexSpace X) := by
         conv_lhs => rw [hsum]
         simp only [map_sum, map_smul, smul_eq_mul]
@@ -639,8 +644,8 @@ private lemma exists_evalIntRepr_eq (t : FreeAbelianTopologicalGroup.zeroAddSubg
   by_cases hX : Nonempty X
   · obtain ⟨x₀⟩ := hX
     obtain ⟨l, hl⟩ := exists_evalIntRepr_finset_sum
-      (FreeAbelianTopologicalGroup.toFreeAbelianGroup t.1).support
-      (fun x ↦ FreeAbelianGroup.coeff x (FreeAbelianTopologicalGroup.toFreeAbelianGroup t.1)) x₀
+      (FreeAbelianTopologicalGroup.toFreeAbelianGroup t.val).support
+      (fun x ↦ FreeAddCommGroup.coeff x (FreeAbelianTopologicalGroup.toFreeAbelianGroup t.val)) x₀
     exact ⟨l, Subtype.ext
       (hl.trans (FreeAbelianTopologicalGroup.zeroAddSubgroup_coe_eq_sum_sub t x₀).symm)⟩
   · have : IsEmpty X := not_nonempty_iff.mp hX
@@ -711,9 +716,9 @@ private lemma exists_balanced_list_repr (t : FreeAbelianTopologicalGroup.zeroAdd
       ∑ i : Fin M,
         (FreeAbelianTopologicalGroup.of (p i) - FreeAbelianTopologicalGroup.of (q i)) := by
   classical
-  let a := FreeAbelianTopologicalGroup.toFreeAbelianGroup t.1
+  let a := FreeAbelianTopologicalGroup.toFreeAbelianGroup t.val
   let S := a.support
-  let c : X → ℤ := fun x ↦ FreeAbelianGroup.coeff x a
+  let c : X → ℤ := fun x ↦ FreeAddCommGroup.coeff x a
   let lp := S.toList.flatMap fun x ↦ List.replicate (c x).toNat x
   let lq := S.toList.flatMap fun x ↦ List.replicate (-c x).toNat x
   have hsum0 : ∑ x ∈ S, c x = 0 := FreeAbelianTopologicalGroup.zeroAddSubgroup_sum_coeff_eq_zero t
@@ -738,7 +743,7 @@ private lemma exists_balanced_list_repr (t : FreeAbelianTopologicalGroup.zeroAdd
   apply FreeAbelianTopologicalGroup.toFreeAbelianGroup.injective
   rw [map_sum]
   change a = _
-  conv_lhs => rw [FreeAbelianGroup.eq_sum_support_coeff_smul_of a]
+  conv_lhs => rw [FreeAddCommGroup.eq_sum_support_coeff_smul_of a]
   refine Finset.sum_congr rfl fun x _ ↦ ?_
   rw [map_sub, map_zsmul, map_zsmul, FreeAbelianTopologicalGroup.toFreeAbelianGroup_of,
     sub_eq_add_neg, ← neg_zsmul, ← add_zsmul]
@@ -1029,7 +1034,7 @@ theorem arensEellsInt_of_sub_of {d : X → X → ℝ} (hd : IsPseudoMetric d) (x
 `y ≠ x₀` has `r ≤ d x₀ y` (`0 ≤ r`), then `r ≤ arensEellsInt d hd t`. -/
 theorem le_arensEellsInt_of_mem_support {d : X → X → ℝ} (hd : IsPseudoMetric d)
     {t : FreeAbelianTopologicalGroup.zeroAddSubgroup X} {x₀ : X}
-    (hx₀ : x₀ ∈ (FreeAbelianTopologicalGroup.toFreeAbelianGroup t.1).support)
+    (hx₀ : x₀ ∈ (FreeAbelianTopologicalGroup.toFreeAbelianGroup t.val).support)
     {r : ℝ} (hr : 0 ≤ r) (hsep : ∀ y, y ≠ x₀ → r ≤ d x₀ y) :
     r ≤ arensEellsInt d hd t := by
   classical
@@ -1044,23 +1049,24 @@ theorem le_arensEellsInt_of_mem_support {d : X → X → ℝ} (hd : IsPseudoMetr
       simpa [hy, hd.symm x₀ x] using hsep x hx
     · simp [f, hx, hy, hd.nonneg]
   have hval : evalFun f (toFreeLcsZero X t : FreeLocallyConvexSpace X) =
-      (FreeAbelianGroup.coeff x₀ (FreeAbelianTopologicalGroup.toFreeAbelianGroup t.1) : ℝ) * r := by
+      (FreeAddCommGroup.coeff x₀
+          (FreeAbelianTopologicalGroup.toFreeAbelianGroup t.val) : ℝ) * r := by
     rw [evalFun_eq_sum, toFreeLcsZero_coe]
-    have hx₀_supp : x₀ ∈ (toFinsupp (toFreeLcs X t.1)).support := by
+    have hx₀_supp : x₀ ∈ (toFinsupp (toFreeLcs X t.val)).support := by
       rw [Finsupp.mem_support_iff, toFreeLcs_coeff, Int.cast_ne_zero]
-      exact (FreeAbelianGroup.mem_support_iff x₀ _).mp hx₀
+      exact (FreeAddCommGroup.mem_support_iff x₀ _).mp hx₀
     rw [Finset.sum_eq_single x₀]
     · simp [f, toFreeLcs_coeff]
     · intro y _ hy; simp [f, hy]
     · intro hnot; exact absurd hx₀_supp hnot
   have hcoeff_ne :
-      FreeAbelianGroup.coeff x₀ (FreeAbelianTopologicalGroup.toFreeAbelianGroup t.1) ≠ 0 :=
-    (FreeAbelianGroup.mem_support_iff x₀ _).mp hx₀
+      FreeAddCommGroup.coeff x₀ (FreeAbelianTopologicalGroup.toFreeAbelianGroup t.val) ≠ 0 :=
+    (FreeAddCommGroup.mem_support_iff x₀ _).mp hx₀
   have h1 : (1 : ℝ) ≤
-      |(FreeAbelianGroup.coeff x₀ (FreeAbelianTopologicalGroup.toFreeAbelianGroup t.1) : ℝ)| := by
+      |(FreeAddCommGroup.coeff x₀ (FreeAbelianTopologicalGroup.toFreeAbelianGroup t.val) : ℝ)| := by
     exact_mod_cast Int.one_le_abs hcoeff_ne
   calc r = 1 * r := (one_mul r).symm
-    _ ≤ |(FreeAbelianGroup.coeff x₀ (FreeAbelianTopologicalGroup.toFreeAbelianGroup t.1) : ℝ)| *
+    _ ≤ |(FreeAddCommGroup.coeff x₀ (FreeAbelianTopologicalGroup.toFreeAbelianGroup t.val) : ℝ)| *
           r := mul_le_mul_of_nonneg_right h1 hr
     _ = |evalFun f (toFreeLcsZero X t : FreeLocallyConvexSpace X)| := by
         rw [hval, abs_mul, abs_of_nonneg hr]
@@ -1097,10 +1103,10 @@ theorem continuous_arensEellsSeminorm {d : X → X → ℝ} (hd : IsContinuousPs
         hd.continuous.comp (continuous_id.prodMk continuous_const)
       simpa [hd.self x₁] using hcont.tendsto x₁
     have hcomp : (arensEellsSeminorm d hd.toIsPseudoMetric : zeroSubspace X → ℝ) =
-        fun v ↦ q v.1 := funext fun v ↦ by
-      simp [q, mem_zeroSubspace_iff.mp v.2]
+        fun v ↦ q v.val := funext fun v ↦ by
+      simp [q, mem_zeroSubspace_iff.mp v.property]
     rw [hcomp]
-    exact hq_cont.comp continuous_subtype_val
+    exact hq_cont.comp continuous_subtypeVal
   · have : IsEmpty X := not_nonempty_iff.mp hX
     have : Subsingleton (zeroSubspace X) := inferInstance
     exact continuous_of_discreteTopology
@@ -1254,7 +1260,7 @@ private lemma birkhoff_add_rho_le_arensEellsInt {X : Type u} [TopologicalSpace X
     (d : X → X → ℝ) (hd_eq : ∀ x y, d x y = ρ (FreeAbelianTopologicalGroup.of x)
       (FreeAbelianTopologicalGroup.of y))
     (hd : IsPseudoMetric d) (t : FreeAbelianTopologicalGroup.zeroAddSubgroup X) :
-    ρ t.1 0 ≤ arensEellsInt d hd t := by
+    ρ t.val 0 ≤ arensEellsInt d hd t := by
   have hlist : ∀ l : List (ℤ × X × X),
       ρ (evalIntRepr l : FreeAbelianTopologicalGroup X) 0 ≤ costIntRepr d l := fun l ↦ by
     induction l with

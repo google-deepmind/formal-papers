@@ -9,6 +9,7 @@ public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Matrix.Rank
 
 import PaperLib.LinearAlgebra.Matrix.Adjugate
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 
 /-!
 # Row-Replacement Determinants and Codimension-One Hyperplane Invariance
@@ -25,9 +26,9 @@ proved under standard Lean axioms.
 
 ## Main results
 
-* `Matrix.det_updateRow_eq_dotProduct_adjugate_col`, `Matrix.adjugate_updateRow_col_self`,
-  `Matrix.dotProduct_row_adjugate_col`, `Matrix.mulVec_adjugate_col`: basic row-replacement
-  determinant and adjugate identities over any commutative ring `R`.
+* `Matrix.adjugate_updateRow_col_self`, `Matrix.dotProduct_row_adjugate_col`,
+  `Matrix.mulVec_adjugate_col`: basic row-replacement determinant and adjugate identities over any
+  commutative ring `R`.
 * `Matrix.det_updateRow_pow_mul_det_eq_sum`, `Matrix.det_updateRow_smul_adjugate_col_eq`,
   `Matrix.det_updateRow_mul_det_updateRow_eq`: universal adjugate-exchange and row-replacement
   factorization identities over any commutative ring `R`.
@@ -56,6 +57,8 @@ proved under standard Lean axioms.
   doi:10.1017/cbo9781139020411.
 * N. Bourbaki, *Algebra I. Chapters 1–3*, Springer-Verlag, 1998, ISBN 3-540-64243-9.
 * S. Axler, *Linear Algebra Done Right*, 4th ed., Springer, 2023, doi:10.1007/978-3-031-41026-0.
+* Mike R. Jeffrey, *Elementary catastrophes underlying bifurcations of vector fields and PDEs*,
+  arXiv:2310.14818 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -67,13 +70,6 @@ namespace Matrix
 section CommRingIdentities
 
 variable {n R : Type*} [CommRing R] [Fintype n] [DecidableEq n]
-
-/-- Replacing row `k` of `A` by `v` computes the dot product of column `k` of `A.adjugate` with
-`v`. -/
-theorem det_updateRow_eq_dotProduct_adjugate_col (A : Matrix n n R) (k : n) (v : n → R) :
-    (A.updateRow k v).det = (fun i ↦ A.adjugate i k) ⬝ᵥ v := by
-  rw [← cramer_transpose_apply, cramer_eq_adjugate_mulVec, ← adjugate_transpose]
-  rfl
 
 /-- Column `k` of the adjugate is independent of row `k`: replacing row `k` of `A` by `w` does not
 change column `k` of `A.adjugate`. -/
@@ -109,7 +105,7 @@ theorem det_updateRow_pow_mul_det_eq_sum (A V : Matrix n n R) (k₀ : n) (w : n 
   rw [hdet, hP]
   refine Finset.sum_congr rfl fun r _ ↦ ?_
   have hPr : P r k₀ = (A.updateRow k₀ (V r)).det := by
-    rw [det_updateRow_eq_dotProduct_adjugate_col]
+    rw [det_updateRow_eq_dotProduct_adjugate]
     simp only [P, Matrix.mul_apply, dotProduct]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [adjugate_updateRow_col_self, mul_comm]
@@ -155,8 +151,8 @@ theorem det_updateRow_mul_det_updateRow_eq (A : Matrix n n R) {k₀ k : n} (hk :
         A.det * (v ⬝ᵥ (fun i ↦ (A.updateRow k₀ w).adjugate i k)) := by
   have hdot := congrArg (· ⬝ᵥ v) (det_updateRow_smul_adjugate_col_eq A hk w)
   simp only [smul_dotProduct, add_dotProduct, smul_eq_mul] at hdot
-  rw [← det_updateRow_eq_dotProduct_adjugate_col A k v,
-    ← det_updateRow_eq_dotProduct_adjugate_col A k₀ v,
+  rw [← det_updateRow_eq_dotProduct_adjugate A k v,
+    ← det_updateRow_eq_dotProduct_adjugate A k₀ v,
     dotProduct_comm (fun i ↦ (A.updateRow k₀ w).adjugate i k) v] at hdot
   exact hdot
 
@@ -166,49 +162,74 @@ end CommRingIdentities
 
 section RowDeletionSubmatrix
 
-variable {m n R : Type*} [CommSemiring R] [DecidableEq m] [Fintype n]
+variable {m n R : Type*} [Semiring R] [DecidableEq m]
 
 /-- Zeroing row `j` of `A` produces a matrix of the same rank as the submatrix obtained by deleting
 row `j`. -/
 theorem rank_updateRow_zero_eq_rank_submatrix_ne (A : Matrix m n R) (j : m) :
     (A.updateRow j 0).rank = (A.submatrix (Subtype.val : {i : m // i ≠ j} → m) id).rank := by
   let A' := A.submatrix (Subtype.val : {i : m // i ≠ j} → m) id
-  let f : (m → R) →ₗ[R] ({i : m // i ≠ j} → R) := LinearMap.funLeft R R Subtype.val
+  let f : (m → R) →ₗ[R] ({i : m // i ≠ j} → R) :=
+    { toFun := fun v i ↦ v i.val
+      map_add' := fun _ _ ↦ rfl
+      map_smul' := fun _ _ ↦ rfl }
   let g : ({i : m // i ≠ j} → R) →ₗ[R] (m → R) :=
     { toFun := fun z i ↦ if h : i = j then 0 else z ⟨i, h⟩
       map_add' := fun z₁ z₂ ↦ by ext i; by_cases h : i = j <;> simp [h]
       map_smul' := fun c z ↦ by ext i; by_cases h : i = j <;> simp [h] }
-  have hf_mul (x : n → R) : f ((A.updateRow j 0).mulVecLin x) = A'.mulVecLin x := by
+  have hf_col (k : n) : f ((A.updateRow j 0).col k) = A'.col k := by
     ext ⟨i, hi⟩
-    simp [f, A', mulVec, dotProduct, hi]
-  have hg_mul (x : n → R) : g (A'.mulVecLin x) = (A.updateRow j 0).mulVecLin x := by
+    simp [f, A', col_apply, hi]
+  have hg_col (k : n) : g (A'.col k) = (A.updateRow j 0).col k := by
     ext i
     by_cases hi : i = j
-    · subst hi; simp [g, mulVec, dotProduct]
-    · simp [g, A', mulVec, dotProduct, hi]
-  let e : LinearMap.range (A.updateRow j 0).mulVecLin ≃ₗ[R] LinearMap.range A'.mulVecLin :=
-    { toFun := fun y ↦ ⟨f y.1, by obtain ⟨x, hx⟩ := y.2; exact ⟨x, by rw [← hx, hf_mul]⟩⟩
-      invFun := fun z ↦ ⟨g z.1, by obtain ⟨x, hx⟩ := z.2; exact ⟨x, by rw [← hx, hg_mul]⟩⟩
-      map_add' := fun y₁ y₂ ↦ by ext i; simp [f]
-      map_smul' := fun c y ↦ by ext i; simp [f]
+    · subst hi; simp [g, col_apply]
+    · simp [g, A', col_apply, hi]
+  have hf_mem {y : m → R} (hy : y ∈ Submodule.span R (Set.range (A.updateRow j 0).col)) :
+      f y ∈ Submodule.span R (Set.range A'.col) := by
+    have hle : Submodule.span R (Set.range (A.updateRow j 0).col) ≤
+        (Submodule.span R (Set.range A'.col)).comap f := by
+      refine Submodule.span_le.mpr ?_
+      rintro _ ⟨k, rfl⟩
+      exact Submodule.subset_span ⟨k, (hf_col k).symm⟩
+    exact hle hy
+  have hg_mem {z : {i : m // i ≠ j} → R} (hz : z ∈ Submodule.span R (Set.range A'.col)) :
+      g z ∈ Submodule.span R (Set.range (A.updateRow j 0).col) := by
+    have hle : Submodule.span R (Set.range A'.col) ≤
+        (Submodule.span R (Set.range (A.updateRow j 0).col)).comap g := by
+      refine Submodule.span_le.mpr ?_
+      rintro _ ⟨k, rfl⟩
+      exact Submodule.subset_span ⟨k, (hg_col k).symm⟩
+    exact hle hz
+  have hj_zero {y : m → R} (hy : y ∈ Submodule.span R (Set.range (A.updateRow j 0).col)) :
+      y j = 0 := by
+    have hle : Submodule.span R (Set.range (A.updateRow j 0).col) ≤
+        LinearMap.ker (LinearMap.proj (R := R) (φ := fun _ : m ↦ R) j) := by
+      refine Submodule.span_le.mpr ?_
+      rintro _ ⟨k, rfl⟩
+      simp [col_apply]
+    exact hle hy
+  let e : Submodule.span R (Set.range (A.updateRow j 0).col) ≃ₗ[R]
+      Submodule.span R (Set.range A'.col) :=
+    { toFun := fun y ↦ ⟨f y.val, hf_mem y.property⟩
+      invFun := fun z ↦ ⟨g z.val, hg_mem z.property⟩
+      map_add' := fun _ _ ↦ rfl
+      map_smul' := fun _ _ ↦ rfl
       left_inv := fun y ↦ by
-        obtain ⟨x, hx⟩ := y.2
         ext i
         by_cases hi : i = j
-        · subst hi
-          have hyj : y.1 i = 0 := by rw [← hx]; simp [mulVec, dotProduct]
-          simp [g, hyj]
+        · subst hi; simp [g, hj_zero y.property]
         · simp [f, g, hi]
       right_inv := fun z ↦ by
         ext ⟨i, hi⟩
         simp [f, g, hi] }
-  rw [Matrix.rank, Matrix.rank, e.finrank_eq]
+  rw [← Matrix.finrank_span_range_col, ← Matrix.finrank_span_range_col, e.finrank_eq]
 
 end RowDeletionSubmatrix
 
 section MinRowDeletionRank
 
-variable {m n R : Type*} [CommSemiring R] [Fintype m] [DecidableEq m] [Fintype n]
+variable {m n R : Type*} [Semiring R] [Fintype m] [DecidableEq m]
 
 /-- The minimum rank obtained by zeroing out (equivalently deleting) any single row of
 `A : Matrix m n R`; defaults to `0` when `m` is empty. -/
@@ -263,13 +284,16 @@ theorem minRowDeletionRank_le_rank [StrongRankCondition R] (A : Matrix m n R) :
       A.minRowDeletionRank ≤ (A.updateRow j 0).rank := A.minRowDeletionRank_le j
       _ = (A.submatrix (Subtype.val : {i : m // i ≠ j} → m) id).rank :=
         A.rank_updateRow_zero_eq_rank_submatrix_ne j
-      _ ≤ A.rank := A.rank_submatrix_le _ id
+      _ ≤ A.rank := by
+        rw [← cRank_toNat_eq_rank, ← cRank_toNat_eq_rank]
+        exact Cardinal.toNat_le_toNat (A.cRank_submatrix_le _ id)
+          (A.cRank_le_card_height.trans_lt (Cardinal.lt_aleph0.mpr ⟨_, rfl⟩))
   · have : IsEmpty m := not_nonempty_iff.mp hm
     simp
 
 /-- For a square matrix `A : Matrix n n R` over a ring satisfying the strong rank condition,
 `A.minRowDeletionRank ≤ Fintype.card n - 1`. -/
-theorem minRowDeletionRank_le_card_sub_one [StrongRankCondition R] [DecidableEq n]
+theorem minRowDeletionRank_le_card_sub_one [StrongRankCondition R] [Fintype n] [DecidableEq n]
     (A : Matrix n n R) :
     A.minRowDeletionRank ≤ Fintype.card n - 1 := by
   by_cases hn : Nonempty n
@@ -322,7 +346,7 @@ theorem minRowDeletionRank_eq_card_sub_one_iff_forall_linearIndependent [Nonempt
   have hsub :
       (A.updateRow j 0).rank =
         Module.finrank K (Submodule.span K (Set.range fun i : {i : n // i ≠ j} ↦ A i)) := by
-    rw [A.rank_updateRow_zero_eq_rank_submatrix_ne j, rank_eq_finrank_span_row]
+    rw [A.rank_updateRow_zero_eq_rank_submatrix_ne j, ← finrank_span_range_row]
     rfl
   rw [linearIndependent_iff_card_eq_finrank_span, Set.finrank, hcard, ← hsub]
   omega
@@ -361,7 +385,7 @@ theorem exists_det_updateRow_ne_zero_of_minRowDeletionRank_eq [Nonempty n] {A : 
     (minRowDeletionRank_eq_card_sub_one_iff_forall_adjugate_col_ne_zero A).mp hsub k₀
   obtain ⟨i₀, hi₀⟩ := Function.ne_iff.mp hcol
   refine ⟨Pi.single i₀ 1, ?_⟩
-  rwa [det_updateRow_eq_dotProduct_adjugate_col, dotProduct_single, mul_one]
+  rwa [det_updateRow_eq_dotProduct_adjugate, dotProduct_single, mul_one]
 
 /-- When `A.minRowDeletionRank = Fintype.card n - 1` and `A.det = 0`, any replacement vector `w`
 making `(A.updateRow k₀ w).det ≠ 0` pairs nontrivially with every column of `A.adjugate`. -/
@@ -371,7 +395,7 @@ theorem dotProduct_adjugate_col_ne_zero_of_det_updateRow_ne_zero [Nonempty n]
     w ⬝ᵥ (fun i ↦ A.adjugate i k) ≠ 0 := by
   by_cases hk : k = k₀
   · subst hk
-    rwa [dotProduct_comm, ← det_updateRow_eq_dotProduct_adjugate_col]
+    rwa [dotProduct_comm, ← det_updateRow_eq_dotProduct_adjugate]
   · obtain ⟨v, hv⟩ := exists_det_updateRow_ne_zero_of_minRowDeletionRank_eq hsub k
     have hex := det_updateRow_mul_det_updateRow_eq A hk w v
     rw [hdet, zero_mul, add_zero] at hex
@@ -405,7 +429,7 @@ theorem span_row_ne_eq_span_row [Nonempty n] {A : Matrix n n K}
       Submodule.span K (Set.range A.row) := by
   refine Submodule.eq_of_le_of_finrank_eq (Submodule.span_mono ?_) ?_
   · rintro _ ⟨i, rfl⟩
-    exact ⟨i.1, rfl⟩
+    exact ⟨i.val, rfl⟩
   · have hr1 : (A.updateRow j 0).rank + 1 = Fintype.card n :=
       (minRowDeletionRank_eq_card_sub_one_iff_forall_rank A).mp hsub j
     have hr2 : A.rank + 1 = Fintype.card n :=
@@ -413,9 +437,9 @@ theorem span_row_ne_eq_span_row [Nonempty n] {A : Matrix n n K}
     have hfin1 :
         Module.finrank K (Submodule.span K (Set.range fun i : {i : n // i ≠ j} ↦ A i)) =
           (A.updateRow j 0).rank := by
-      rw [A.rank_updateRow_zero_eq_rank_submatrix_ne j, rank_eq_finrank_span_row]
+      rw [A.rank_updateRow_zero_eq_rank_submatrix_ne j, ← finrank_span_range_row]
       rfl
-    rw [hfin1, ← rank_eq_finrank_span_row]
+    rw [hfin1, finrank_span_range_row]
     omega
 
 /-- **Hyperplane membership criterion via row replacement.** Under
@@ -437,10 +461,10 @@ theorem det_updateRow_eq_zero_iff_mem_span_row [Nonempty n] {A : Matrix n n K}
           Module.finrank K E_j = Module.finrank K (Submodule.span K (Set.range A.row)) :=
         congrArg (fun S : Submodule K (n → K) ↦ Module.finrank K S)
           (span_row_ne_eq_span_row hsub hdet j)
-      rw [hfin_eq, ← rank_eq_finrank_span_row]
+      rw [hfin_eq, finrank_span_range_row]
       exact rank_add_one_eq_card_of_minRowDeletionRank_eq hsub hdet
     have hfin_v : Module.finrank K E_v < Fintype.card n := by
-      rwa [← rank_eq_finrank_span_row]
+      rwa [finrank_span_range_row]
     have hfin_le : Module.finrank K E_j ≤ Module.finrank K E_v := Submodule.finrank_mono hle
     have hEq : E_j = E_v := Submodule.eq_of_le_of_finrank_eq hle (by omega)
     have hv_mem : v ∈ E_v := Submodule.subset_span ⟨j, by ext s; simp⟩
@@ -475,7 +499,7 @@ theorem det_updateRow_eq_zero_iff_exists [Nonempty n] {A : Matrix n n K}
 theorem dotProduct_adjugate_col_eq_zero_iff_mem_span_row [Nonempty n] {A : Matrix n n K}
     (hsub : A.minRowDeletionRank = Fintype.card n - 1) (hdet : A.det = 0) (j : n) (v : n → K) :
     ((fun i ↦ A.adjugate i j) ⬝ᵥ v) = 0 ↔ v ∈ Submodule.span K (Set.range A.row) := by
-  rw [← det_updateRow_eq_dotProduct_adjugate_col,
+  rw [← det_updateRow_eq_dotProduct_adjugate,
     det_updateRow_eq_zero_iff_mem_span_row hsub hdet]
 
 /-- If every row of `B : Matrix m n K` annihilates at least one row-replacement determinant of `A`
@@ -491,7 +515,7 @@ theorem rank_le_of_forall_det_updateRow_eq_zero [Nonempty n] {m : Type*} [Finite
     obtain ⟨k, hk⟩ := hB i
     exact (det_updateRow_eq_zero_iff_mem_span_row hsub hdet k (B i)).mp hk
   have hfin := Submodule.finrank_mono hle
-  rw [← rank_eq_finrank_span_row, ← rank_eq_finrank_span_row] at hfin
+  rw [finrank_span_range_row, finrank_span_range_row] at hfin
   have hrA := rank_add_one_eq_card_of_minRowDeletionRank_eq hsub hdet
   omega
 
@@ -530,7 +554,7 @@ theorem rank_fromRows_eq_of_forall_det_updateRow_eq_zero [Nonempty n] {m : Type*
         exact (det_updateRow_eq_zero_iff_mem_span_row hsub hdet k (B i)).mp hk
     · rintro _ ⟨i, rfl⟩
       exact ⟨Sum.inl i, by ext j; rfl⟩
-  rw [rank_eq_finrank_span_row, hspan, ← rank_eq_finrank_span_row]
+  rw [← finrank_span_range_row, hspan, finrank_span_range_row]
   exact rank_add_one_eq_card_of_minRowDeletionRank_eq hsub hdet
 
 end HyperplaneInvariance

@@ -28,6 +28,11 @@ $q$-matroids, and concrete non-uniform witnesses over `ZMod 2`.
   `QMatroid.eq_ofPavingCollection_of_isFlat_isCircuit`.
 - `QMatroid.ofPavingCollection_zmod_two_plane_isPaving`,
   `QMatroid.ofPavingCollection_zmod_two_plane_not_isEquiv_uniform`.
+
+## References
+
+* Gianira N. Alfarano, Sebastian Degen, *The polytope of all $q$-rank functions*,
+  arXiv:2505.08018 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -428,7 +433,7 @@ theorem ofPavingCollection_isFlat_iff (hk1 : 1 ≤ k) (hkn : k + 1 ≤ Module.fi
       · exact Or.inr (Or.inl hXS)
       · right; right
         obtain ⟨x, -, hxX⟩ :=
-          IsConcreteLE.not_le_iff_exists.mp fun hle : ⊤ ≤ X ↦ htop (top_unique hle)
+          not_le_iff_exists_mem_notMem.mp fun hle : ⊤ ≤ X ↦ htop (top_unique hle)
         have hlt_top := hflat x hxX
         have hhi := (ofPavingCollection hk1 hkn h𝒮).rk_le_rank (X ⊔ F ∙ x)
         rw [ofPavingCollection_rank] at hhi
@@ -436,7 +441,7 @@ theorem ofPavingCollection_isFlat_iff (hk1 : 1 ≤ k) (hkn : k + 1 ≤ Module.fi
         refine ⟨by omega, fun ⟨hdim_eq, S, hS, hXS_le⟩ ↦ ?_⟩
         have hnotSX : ¬ S ≤ X := fun hSX ↦ by
           have := Submodule.finrank_mono hSX; have := h𝒮.finrank_eq hS; omega
-        obtain ⟨s, hsS, hsX⟩ := IsConcreteLE.not_le_iff_exists.mp hnotSX
+        obtain ⟨s, hsS, hsX⟩ := not_le_iff_exists_mem_notMem.mp hnotSX
         have hsup : X ⊔ F ∙ s = S := Submodule.sup_span_singleton_eq_of_le_of_finrank_eq
           hXS_le hsS hsX (by rw [hdim_eq, h𝒮.finrank_eq hS]; omega)
         have hlt_s := hflat s hsX
@@ -496,7 +501,7 @@ private lemma exists_le_finrank_eq_add_one_mem {X : Submodule F E} {x : E}
     ∃ V ≤ X, Module.finrank F V = k + 1 ∧ x ∈ V := by
   obtain ⟨W, hWX, hdimW⟩ := Submodule.exists_le_and_finrank_eq X (by omega : k ≤ _)
   by_cases hxW : x ∈ W
-  · obtain ⟨z, hzX, hzW⟩ := IsConcreteLE.not_le_iff_exists.mp
+  · obtain ⟨z, hzX, hzW⟩ := not_le_iff_exists_mem_notMem.mp
       (fun hle : X ≤ W ↦ by have := Submodule.finrank_mono hle; omega)
     exact ⟨W ⊔ F ∙ z, sup_le hWX (span_le.mpr (Set.singleton_subset_iff.mpr hzX)),
       by rw [Submodule.finrank_sup_span_singleton hzW, hdimW], mem_sup_left hxW⟩
@@ -520,7 +525,7 @@ private lemma isOpen_of_finrank_ge_add_two (hk1 : 1 ≤ k) (hkn : k + 1 ≤ Modu
     · exact hSO hxS
     · have hSxV : S ⊔ F ∙ x = V := Submodule.sup_span_singleton_eq_of_le_of_finrank_eq
         hSV hxV hxS (by rw [h𝒮.finrank_eq hS, hdimV])
-      obtain ⟨y, hyX, hyV⟩ := IsConcreteLE.not_le_iff_exists.mp
+      obtain ⟨y, hyX, hyV⟩ := not_le_iff_exists_mem_notMem.mp
         (fun hle : X ≤ V ↦ by have := Submodule.finrank_mono hle; omega)
       set U : Submodule F E := V ⊔ F ∙ y
       have hUX : U ≤ X := sup_le hVX (span_le.mpr (Set.singleton_subset_iff.mpr hyX))
@@ -685,7 +690,7 @@ theorem eq_ofPavingCollection_of_isFlat_isCircuit {M : QMatroid F E} (hM : M.IsP
   · have hFinf : M.IsFlat (C₁ ⊓ C₂) := (hflat C₁ hC₁.1 hC₁.2).inf (hflat C₂ hC₂.1 hC₂.2)
     have hnotle : ¬ C₁ ≤ C₁ ⊓ C₂ := fun hle ↦ hne (Submodule.eq_of_le_of_finrank_eq
       (hle.trans inf_le_right) (by rw [hdimS C₁ hC₁, hdimS C₂ hC₂]))
-    obtain ⟨x, hx₁, hxinf⟩ := IsConcreteLE.not_le_iff_exists.mp hnotle
+    obtain ⟨x, hx₁, hxinf⟩ := not_le_iff_exists_mem_notMem.mp hnotle
     have hlt := hFinf x hxinf
     have hsup_le : M.rk ((C₁ ⊓ C₂) ⊔ F ∙ x) ≤ M.rk C₁ :=
       M.rk_mono (sup_le inf_le_left (span_le.mpr (Set.singleton_subset_iff.mpr hx₁)))

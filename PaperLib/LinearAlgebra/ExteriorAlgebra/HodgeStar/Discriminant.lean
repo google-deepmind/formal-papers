@@ -3,8 +3,8 @@ module
 public import PaperLib.LinearAlgebra.ExteriorAlgebra.HodgeStar.BilinearExtension
 public import Mathlib.LinearAlgebra.ExteriorPower.HodgeStar
 
-import PaperLib.LinearAlgebra.ExteriorAlgebra.EulerDerivation
 import TauCeti.LinearAlgebra.CliffordAlgebra.Contraction
+import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
 import TauCeti.LinearAlgebra.ExteriorPower.WedgePairing
 
 /-!
@@ -145,10 +145,10 @@ theorem koszulDifferential_hodgeStar {B : LinearMap.BilinForm R M} (hB : Functio
     LinearMap.smul_apply, exteriorPower_hodgeStar_apply, smul_eq_mul]
   let w₂ : ⋀[R]^(Module.finrank R M) M :=
     ⟨(TauCeti.ExteriorAlgebra.wedgeLeft u k x : ExteriorAlgebra R M) * y,
-      hk1l ▸ SetLike.mul_mem_graded (TauCeti.ExteriorAlgebra.wedgeLeft u k x).2 y.2⟩
+      hk1l ▸ SetLike.mul_mem_graded (TauCeti.ExteriorAlgebra.wedgeLeft u k x).property y.property⟩
   let w₁ : ⋀[R]^(Module.finrank R M) M :=
     ⟨(x : ExteriorAlgebra R M) * (TauCeti.ExteriorAlgebra.wedgeLeft u l y : ExteriorAlgebra R M),
-      hkl1 ▸ SetLike.mul_mem_graded x.2 (TauCeti.ExteriorAlgebra.wedgeLeft u l y).2⟩
+      hkl1 ▸ SetLike.mul_mem_graded x.property (TauCeti.ExteriorAlgebra.wedgeLeft u l y).property⟩
   rw [wedgePairing_apply_eq_of_coe_mul_eq vol hkl1 x _ w₁ rfl,
     wedgePairing_apply_eq_of_coe_mul_eq vol hk1l _ y w₂ rfl]
   have hw : w₁ = (-1 : R) ^ k • w₂ := Subtype.ext <| by
@@ -160,7 +160,7 @@ theorem koszulDifferential_hodgeStar {B : LinearMap.BilinForm R M} (hB : Functio
           = ((-1 : R) ^ k * (-1 : R) ^ k) • ((x : ExteriorAlgebra R M) * ExteriorAlgebra.ι R u) :=
               by rw [neg_one_pow_mul_self (R := R), one_smul]
         _ = (-1 : R) ^ k • (ExteriorAlgebra.ι R u * (x : ExteriorAlgebra R M)) := by
-              rw [mul_smul, ← ExteriorAlgebra.ι_mul_eq_neg_one_pow_smul_mul x.2 u]
+              rw [mul_smul, ← ExteriorAlgebra.ι_mul_eq_neg_one_pow_smul_mul x.property u]
     rw [← mul_assoc, hswap, smul_mul_assoc]
   rw [hw, map_smul, smul_eq_mul]
 
@@ -194,7 +194,7 @@ theorem contractLeft_hodgeStar_wedge {B : LinearMap.BilinForm R M} (hB : Functio
   rw [exteriorPower_hodgeStar_apply, exteriorPower_hodgeStar_apply]
   let z : ⋀[R]^(Module.finrank R M) M :=
     ⟨(TauCeti.ExteriorAlgebra.wedgeLeft u k x : ExteriorAlgebra R M) * y,
-      hk1l ▸ SetLike.mul_mem_graded (TauCeti.ExteriorAlgebra.wedgeLeft u k x).2 y.2⟩
+      hk1l ▸ SetLike.mul_mem_graded (TauCeti.ExteriorAlgebra.wedgeLeft u k x).property y.property⟩
   rw [wedgePairing_apply_eq_of_coe_mul_eq vol hk1l _ y z rfl,
     wedgePairing_apply_eq_of_coe_mul_eq vol h1kl _ y z]
   simp [z, ExteriorAlgebra.ιMulti_succ_apply]
@@ -212,18 +212,18 @@ private lemma wedgePairing_koszulDifferential_left (vol : ⋀[R]^(Module.finrank
     have hvanish : (s : ExteriorAlgebra R M) * (w : ExteriorAlgebra R M) = 0 :=
       congrArg Subtype.val (eq_zero_of_finrank_lt (R := R) (M := M) ((l + 1) + (k + 1))
         (by omega) ⟨(s : ExteriorAlgebra R M) * (w : ExteriorAlgebra R M),
-          SetLike.mul_mem_graded s.2 w.2⟩)
+          SetLike.mul_mem_graded s.property w.property⟩)
     have hc := congrArg (CliffordAlgebra.contractLeft (Q := (0 : QuadraticForm R M)) φ) hvanish
     rw [map_zero, CliffordAlgebra.contractLeft_mul,
-      TauCeti.ExteriorAlgebra.involute_of_mem_exteriorPower s.2, pow_succ, mul_neg_one,
+      TauCeti.ExteriorAlgebra.involute_of_mem_exteriorPower s.property, pow_succ, mul_neg_one,
       neg_smul, neg_mul, ← sub_eq_add_neg, smul_mul_assoc] at hc
     exact sub_eq_zero.mp hc
   let p₂ : ⋀[R]^(Module.finrank R M) M :=
     ⟨(s : ExteriorAlgebra R M) * (TauCeti.koszulDifferential φ k w : ExteriorAlgebra R M),
-      hl1k ▸ SetLike.mul_mem_graded s.2 (TauCeti.koszulDifferential φ k w).2⟩
+      hl1k ▸ SetLike.mul_mem_graded s.property (TauCeti.koszulDifferential φ k w).property⟩
   let p₁ : ⋀[R]^(Module.finrank R M) M :=
     ⟨(TauCeti.koszulDifferential φ l s : ExteriorAlgebra R M) * (w : ExteriorAlgebra R M),
-      hlk ▸ SetLike.mul_mem_graded (TauCeti.koszulDifferential φ l s).2 w.2⟩
+      hlk ▸ SetLike.mul_mem_graded (TauCeti.koszulDifferential φ l s).property w.property⟩
   rw [wedgePairing_apply_eq_of_coe_mul_eq vol hlk _ w p₁ rfl,
     wedgePairing_apply_eq_of_coe_mul_eq vol hl1k s _ p₂ rfl,
     show p₁ = (-1 : R) ^ l • p₂ from Subtype.ext hleibniz, map_smul, smul_eq_mul]
@@ -279,7 +279,8 @@ theorem volumeDiscriminant_smul_hodgeStar_hodgeStar {B : LinearMap.BilinForm R M
     refine linearMap_ext (AlternatingMap.ext fun v ↦ ?_)
     have hv1 : ιMulti R 0 v = (1 : ⋀[R]^0 M) := Subtype.ext (by simp)
     simp only [L, Rmap, LinearMap.compAlternatingMap_apply, hv1, LinearMap.smul_apply,
-      LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.id_apply, zero_mul, pow_zero, one_smul]
+      LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.id_apply, zero_mul, pow_zero,
+          one_smul]
     rw [hodgeStar_top B hB vol hlk, smul_smul, volumeDiscriminant_mul_vol_hodgeStar_one B hB vol,
       one_smul]
   | succ k ih =>
@@ -291,7 +292,7 @@ theorem volumeDiscriminant_smul_hodgeStar_hodgeStar {B : LinearMap.BilinForm R M
     change L x = Rmap x; suffices hLR : L = Rmap by rw [hLR]
     refine linearMap_ext (AlternatingMap.ext fun v ↦ ?_)
     simp only [L, Rmap, LinearMap.compAlternatingMap_apply, LinearMap.smul_apply,
-      LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.id_apply]
+      LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.id_apply]
     rw [show ιMulti R (k + 1) v =
         TauCeti.ExteriorAlgebra.wedgeLeft (v 0) k (ιMulti R k (Matrix.vecTail v)) by
       rw [TauCeti.ExteriorAlgebra.wedgeLeft_ιMulti]
@@ -300,67 +301,42 @@ theorem volumeDiscriminant_smul_hodgeStar_hodgeStar {B : LinearMap.BilinForm R M
       (v 0) (ιMulti R k (Matrix.vecTail v)) (ih hkl1 hl1k (ιMulti R k (Matrix.vecTail v)))
 
 private theorem volumeDiscriminant_mul_wedgePairing_hodgeStar {B : LinearMap.BilinForm R M}
-    (hB : Function.Bijective B) (hBsymm : B.IsSymm) (vol : ⋀[R]^(Module.finrank R M) M ≃ₗ[R] R)
+    (hB : Function.Bijective B) (vol : ⋀[R]^(Module.finrank R M) M ≃ₗ[R] R)
     {k l : ℕ} (hkl : k + l = Module.finrank R M) (x y : ⋀[R]^k M) :
     volumeDiscriminant B vol * wedgePairing vol hkl x (hodgeStar B hB vol hkl y) =
       B.exteriorPower k x y := by
-  have hlk : l + k = Module.finrank R M := by omega
-  let z₂ : ⋀[R]^(Module.finrank R M) M :=
-    ⟨(hodgeStar B hB vol hkl y : ExteriorAlgebra R M) * x,
-      hlk ▸ SetLike.mul_mem_graded (hodgeStar B hB vol hkl y).2 x.2⟩
-  let z₁ : ⋀[R]^(Module.finrank R M) M :=
-    ⟨(x : ExteriorAlgebra R M) * (hodgeStar B hB vol hkl y : ExteriorAlgebra R M),
-      hkl ▸ SetLike.mul_mem_graded x.2 (hodgeStar B hB vol hkl y).2⟩
-  rw [wedgePairing_apply_eq_of_coe_mul_eq vol hkl x _ z₁ rfl,
-    show z₁ = (-1 : R) ^ (k * l) • z₂ from
-      Subtype.ext (ExteriorAlgebra.mul_comm_of_mem_exteriorPower x.2 (hodgeStar B hB vol hkl y).2),
-    map_smul, smul_eq_mul, ← wedgePairing_apply_eq_of_coe_mul_eq vol hlk _ x z₂ rfl,
-    ← exteriorPower_hodgeStar_apply B hB vol hlk]
-  have hstep : volumeDiscriminant B vol *
-      B.exteriorPower k (hodgeStar B hB vol hlk (hodgeStar B hB vol hkl y)) x =
-      (-1 : R) ^ (k * l) * B.exteriorPower k y x := by
-    simpa only [map_smul, LinearMap.smul_apply, smul_eq_mul] using
-      congrArg (fun u ↦ B.exteriorPower k u x)
-        (volumeDiscriminant_smul_hodgeStar_hodgeStar hB hBsymm vol hkl hlk y)
-  calc
-    volumeDiscriminant B vol *
-        ((-1 : R) ^ (k * l) *
-          B.exteriorPower k (hodgeStar B hB vol hlk (hodgeStar B hB vol hkl y)) x)
-      = ((-1 : R) ^ (k * l) * (-1 : R) ^ (k * l)) * B.exteriorPower k y x := by
-          linear_combination (-1 : R) ^ (k * l) * hstep
-    _ = B.exteriorPower k x y := by
-          rw [neg_one_pow_mul_self (R := R), one_mul]
-          exact LinearMap.IsSymm.eq (hBsymm.exteriorPower k) y x
+  rw [volumeDiscriminant_def, ← B.discr_def vol, ← exteriorPower_hodgeStar_apply B hB vol hkl x]
+  exact discr_mul_exteriorPower_hodgeStar_hodgeStar B hB vol hkl x y
 
 /-- **Discriminant scaled isometry on exterior powers**:
 `volumeDiscriminant B vol * B.exteriorPower l (⋆_{k, l}(x)) (⋆_{k, l}(y)) = B.exteriorPower k x y`.
 -/
 theorem volumeDiscriminant_mul_exteriorPower_hodgeStar {B : LinearMap.BilinForm R M}
-    (hB : Function.Bijective B) (hBsymm : B.IsSymm) (vol : ⋀[R]^(Module.finrank R M) M ≃ₗ[R] R)
+    (hB : Function.Bijective B) (_hBsymm : B.IsSymm) (vol : ⋀[R]^(Module.finrank R M) M ≃ₗ[R] R)
     {k l : ℕ} (hkl : k + l = Module.finrank R M) (x y : ⋀[R]^k M) :
     volumeDiscriminant B vol *
       B.exteriorPower l (hodgeStar B hB vol hkl x) (hodgeStar B hB vol hkl y) =
       B.exteriorPower k x y := by
-  rw [exteriorPower_hodgeStar_apply,
-    volumeDiscriminant_mul_wedgePairing_hodgeStar hB hBsymm vol hkl x y]
+  rw [volumeDiscriminant_def, ← B.discr_def vol]
+  exact discr_mul_exteriorPower_hodgeStar_hodgeStar B hB vol hkl x y
 
 /-- **Complementary wedge formula** in `ExteriorAlgebra R M`:
 `volumeDiscriminant B vol • (x * ⋆_{k, l}(y)) = B.exteriorPower k x y • vol.symm 1`. -/
 theorem volumeDiscriminant_smul_coe_mul_hodgeStar {B : LinearMap.BilinForm R M}
-    (hB : Function.Bijective B) (hBsymm : B.IsSymm) (vol : ⋀[R]^(Module.finrank R M) M ≃ₗ[R] R)
+    (hB : Function.Bijective B) (_hBsymm : B.IsSymm) (vol : ⋀[R]^(Module.finrank R M) M ≃ₗ[R] R)
     {k l : ℕ} (hkl : k + l = Module.finrank R M) (x y : ⋀[R]^k M) :
     volumeDiscriminant B vol •
         ((x : ExteriorAlgebra R M) * (hodgeStar B hB vol hkl y : ExteriorAlgebra R M)) =
       B.exteriorPower k x y • (vol.symm 1 : ExteriorAlgebra R M) := by
   let z : ⋀[R]^(Module.finrank R M) M :=
     ⟨(x : ExteriorAlgebra R M) * (hodgeStar B hB vol hkl y : ExteriorAlgebra R M),
-      hkl ▸ SetLike.mul_mem_graded x.2 (hodgeStar B hB vol hkl y).2⟩
+      hkl ▸ SetLike.mul_mem_graded x.property (hodgeStar B hB vol hkl y).property⟩
   have hz : z = wedgePairing vol hkl x (hodgeStar B hB vol hkl y) • vol.symm 1 := by
     rw [wedgePairing_apply_eq_of_coe_mul_eq vol hkl x _ z rfl]; exact eq_vol_smul_symm_one vol z
   have hval := congrArg (fun u : ⋀[R]^(Module.finrank R M) M ↦
     volumeDiscriminant B vol • (u : ExteriorAlgebra R M)) hz
   simp only [z, SetLike.val_smul, smul_smul] at hval
-  rwa [volumeDiscriminant_mul_wedgePairing_hodgeStar hB hBsymm vol hkl x y] at hval
+  rwa [volumeDiscriminant_mul_wedgePairing_hodgeStar hB vol hkl x y] at hval
 
 /-- Typed `exteriorPower.wedge` form of the complementary wedge formula. -/
 theorem volumeDiscriminant_smul_wedge_hodgeStar {B : LinearMap.BilinForm R M}

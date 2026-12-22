@@ -77,6 +77,9 @@ $[-1, 1]$ and composite $K$-panel subinterval estimators on $[a, b]$:
   doi:10.1016/c2013-0-10566-1.
 - P. Glasserman, *Monte Carlo Methods in Financial Engineering*, Springer (2003),
   doi:10.1007/978-0-387-21617-1.
+* Pablo Herrera, Jamie M. Taylor, Carlos Uriarte, Ignacio Muga, David Pardo, et al., *RUNNs:
+  Ritz-Uzawa Neural Networks for Solving Variational Problems*, arXiv:2603.12982 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -237,8 +240,8 @@ theorem integral_siegelP3Measure (f : ℝ → ℝ) :
     · rw [ite_eq_right_iff.mpr fun h ↦ absurd h hx, ← ENNReal.coe_zero]
       congr 1; ext; dsimp [ρ, siegelP3DensityReal]
       exact (ite_eq_right_iff.mpr fun h ↦ absurd h hx).symm
-  rw [siegelP3Measure_def, hcoe,
-    integral_withDensity_eq_integral_smul measurable_siegelP3DensityReal.subtype_mk]
+  have hρ : Measurable ρ := measurable_siegelP3DensityReal.nnreal_mk
+  rw [siegelP3Measure_def, hcoe, integral_withDensity_eq_integral_smul hρ]
   have heq : (fun x ↦ ρ x • f x) = (Ioo (0 : ℝ) 1).indicator (fun x ↦ (3 * x ^ 2) * f x) := by
     ext x
     change siegelP3DensityReal x * f x = _

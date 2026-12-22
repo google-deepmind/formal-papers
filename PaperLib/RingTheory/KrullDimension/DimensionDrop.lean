@@ -10,8 +10,9 @@ import PaperLib.RingTheory.RegularLocalRing.PowerSeries
 import Mathlib.RingTheory.AdicCompletion.Topology
 import TauCeti.Algebra.Module.SpanRank
 import TauCeti.RingTheory.AdicCompletion.LocalRing
-import TauCeti.RingTheory.MvPowerSeries.Evaluation
-import TauCeti.RingTheory.PowerSeries.AdicComplete
+import TauCeti.RingTheory.MvPowerSeries.Evaluation.Basic
+import TauCeti.RingTheory.MvPowerSeries.Evaluation.IdealBounds
+import TauCeti.RingTheory.PowerSeries.Adic.Complete
 import TauCeti.RingTheory.RegularLocalRing.Catenary
 import TauCeti.RingTheory.RegularLocalRing.CohenMacaulay
 
@@ -58,8 +59,8 @@ complete Noetherian local rings:
      `dim D_P + dim (D ⧸ P) = dim D` for catenary Noetherian local domains and its `dim (R ⧸ P) = 1`
      lifting form.
 4. **Relative power-series presentations of complete Noetherian local rings**:
-   * `MvPowerSeries.isAdicComplete_maximalIdeal`: multivariate formal power series in finitely many
-     variables over a complete local ring are complete for their maximal ideal.
+   * `MvPowerSeries.isAdicComplete_maximalIdeal_of_isAdicComplete`: multivariate formal power series
+     in finitely many variables over a complete local ring are complete for their maximal ideal.
    * `IsLocalRing.exists_surjective_mvPowerSeries_algHom_of_isAdicComplete` and
      `IsLocalRing.exists_quotient_mvPowerSeries_algEquiv_of_isAdicComplete`: relative
      cotangent-space generators over a complete Noetherian local ring `B` induce a surjective
@@ -95,7 +96,7 @@ complete Noetherian local rings:
   `IsLocalRing.not_isCompleteIntersection_of_depth_lt_ringKrullDim`
 * `IsLocalRing.ringKrullDim_localization_atPrime_add_quotient_eq`
 * `IsLocalRing.ringKrullDim_quotient_eq_localization_atPrime_add_one`
-* `MvPowerSeries.isAdicComplete_maximalIdeal`
+* `MvPowerSeries.isAdicComplete_maximalIdeal_of_isAdicComplete`
 * `IsLocalRing.exists_surjective_mvPowerSeries_algHom_of_isAdicComplete`
 * `IsLocalRing.exists_quotient_mvPowerSeries_algEquiv_of_isAdicComplete`
 * `IsLocalRing.isCompleteIntersection_field`, `IsLocalRing.isCompleteIntersection_powerSeries_rat`,
@@ -465,7 +466,7 @@ theorem IsCompleteIntersection.of_ringEquiv {R S : Type u} [CommRing R] [IsLocal
   obtain ⟨hNoeth, T, instCR, instReg, rs, hreg, ⟨eHat⟩⟩ := hR
   have : IsNoetherianRing R := hNoeth
   have : IsNoetherianRing S := isNoetherianRing_of_ringEquiv R e
-  let eAlg : R ≃ₐ[ℤ] S := { e with commutes' := fun n ↦ by simp }
+  let eAlg : R ≃ₐ[ℤ] S := e.toIntAlgEquiv
   have hmax : (maximalIdeal R).map (eAlg : R →ₐ[ℤ] S) = maximalIdeal S :=
     map_ringEquiv_maximalIdeal e
   let eComp : AdicCompletion (maximalIdeal R) R ≃+* AdicCompletion (maximalIdeal S) S :=
@@ -482,8 +483,6 @@ theorem _root_.RingEquiv.isCompleteIntersection_iff {R S : Type u} [CommRing R] 
 presented with the empty regular sequence). -/
 theorem IsCompleteIntersection.of_isRegularLocalRing (R : Type u) [CommRing R]
     [IsRegularLocalRing R] : IsCompleteIntersection R := by
-  have : IsRegularLocalRing (AdicCompletion (maximalIdeal R) R) :=
-    (TauCeti.AdicCompletion.isRegularLocalRing_iff (R := R)).mpr inferInstance
   refine ⟨inferInstance, AdicCompletion (maximalIdeal R) R, inferInstance, inferInstance, [],
     RingTheory.Sequence.IsRegular.nil _ _, ⟨?_⟩⟩
   rw [Ideal.ofList_nil]
@@ -606,8 +605,8 @@ private theorem mvPowerSeries_fin_isAdicComplete_maximalIdeal (n : ℕ) :
 /-- **Maximal-ideal adic completeness of multivariate power series.** Over a local ring `R` that is
 complete for its maximal ideal, `MvPowerSeries σ R` (for finite `σ`) is complete for its maximal
 ideal. -/
-theorem _root_.MvPowerSeries.isAdicComplete_maximalIdeal {σ : Type u} {R : Type v} [Finite σ]
-    [CommRing R] [IsLocalRing R] [IsAdicComplete (maximalIdeal R) R] :
+theorem _root_.MvPowerSeries.isAdicComplete_maximalIdeal_of_isAdicComplete {σ : Type u} {R : Type v}
+    [Finite σ] [CommRing R] [IsLocalRing R] [IsAdicComplete (maximalIdeal R) R] :
     IsAdicComplete (maximalIdeal (MvPowerSeries σ R)) (MvPowerSeries σ R) := by
   cases nonempty_fintype σ
   let e : MvPowerSeries σ R ≃+* MvPowerSeries (Fin (Fintype.card σ)) R :=
@@ -683,7 +682,7 @@ theorem exists_surjective_mvPowerSeries_algHom_of_isAdicComplete {B A : Type*} [
     rw [hcomp, hrange, sup_comm, ← hmax_eq]
   -- Step 4: Surjectivity modulo `maximalIdeal A` + adic completeness of `MvPowerSeries (Fin t) B`.
   have : IsAdicComplete (maximalIdeal (MvPowerSeries (Fin t) B)) (MvPowerSeries (Fin t) B) :=
-    MvPowerSeries.isAdicComplete_maximalIdeal
+    MvPowerSeries.isAdicComplete_maximalIdeal_of_isAdicComplete
   have : IsHausdorff ((maximalIdeal (MvPowerSeries (Fin t) B)).map φ.toRingHom) A :=
     hmap ▸ ‹IsAdicComplete (maximalIdeal A) A›.toIsHausdorff
   have hsurj : Function.Surjective φ := by

@@ -45,6 +45,11 @@ equations, and exact reductions of the $q \to 1$ limit equation to this hierarch
   `ODE.isReducedDoublyConfluentHeunODESolOn_of_isLimitHeunODESolOn_zero`,
   `ODE.isDoublyReducedDoublyConfluentHeunODESolOn_of_isLimitHeunODESolOn_zero`.
 * `ODE.exists_isHeunODESolOn_witness`, `ODE.not_isConfluentHeunODESolOn_witness`.
+
+## References
+
+* Chihiro Sato, Kouichi Takemura, *Degenerations of $q$-Heun equation*, arXiv:2505.06857 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

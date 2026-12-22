@@ -46,6 +46,8 @@ under standard Lean axioms.
   (2002), 29–38, `doi:10.3934/dcds.2002.8.29`.
 - K. Lee, *Continuous inverse shadowing and hyperbolicity*, Bull. Austral. Math. Soc. **67**
   (2003), 15–26, `doi:10.1017/s0004972700033487`.
+* Jonathan Meddaugh, Elyssa Stephens, *Shadowing and inverse shadowing in spaces retractable
+  onto graphs*, arXiv:2608.28845 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -267,10 +269,10 @@ theorem not_hasInverseShadowing_tSClass_id_unitInterval :
   have hη_pos : 0 < η := lt_min (half_pos hδ) (by norm_num)
   have hη_lt : η < δ := (min_le_left _ _).trans_lt (half_lt_self hδ)
   let ψ₀ : C(unitInterval, unitInterval) :=
-    { toFun := fun u ↦ ⟨min 1 ((u : ℝ) + η), ⟨le_min zero_le_one (by linarith [u.2.1]),
+    { toFun := fun u ↦ ⟨min 1 ((u : ℝ) + η), ⟨le_min zero_le_one (by linarith [u.property.1]),
         min_le_left _ _⟩⟩
       continuous_toFun := Continuous.subtype_mk
-        (continuous_const.min (continuous_subtype_val.add continuous_const)) _ }
+        (continuous_const.min (continuous_subtypeVal.add continuous_const)) _ }
   let χ : unitInterval → ℕ → unitInterval := fun y n ↦ ψ₀^[n] y
   have hχ_mem : χ ∈ tSClass id δ := by
     rw [mem_tSClass_iff, isDeltaMethod_iff]
@@ -280,14 +282,14 @@ theorem not_hasInverseShadowing_tSClass_id_unitInterval :
     dsimp only [χ]
     rw [id_eq, Function.iterate_succ_apply', Subtype.dist_eq, Real.dist_eq, abs_lt]
     have hle : (ψ₀^[n] y : ℝ) ≤ (ψ₀ (ψ₀^[n] y) : ℝ) :=
-      le_min (ψ₀^[n] y).2.2 (by linarith)
+      le_min (ψ₀^[n] y).property.2 (by linarith)
     have hle' : (ψ₀ (ψ₀^[n] y) : ℝ) ≤ (ψ₀^[n] y : ℝ) + η := min_le_right _ _
     exact ⟨by linarith, by linarith⟩
   have hχ_val : ∀ (y : unitInterval) (n : ℕ),
       (χ y n : ℝ) = min 1 ((y : ℝ) + (n : ℝ) * η) := by
     intro y n
     induction n with
-    | zero => simp [χ, min_eq_right y.2.2]
+    | zero => simp [χ, min_eq_right y.property.2]
     | succ n ih =>
       rw [show χ y (n + 1) = ψ₀ (χ y n) from Function.iterate_succ_apply' ψ₀ n y]
       change min 1 ((χ y n : ℝ) + η) = min 1 ((y : ℝ) + ((n + 1 : ℕ) : ℝ) * η)
@@ -314,7 +316,7 @@ theorem not_hasInverseShadowing_tSClass_id_unitInterval :
   simp only [Function.iterate_id, id_eq, Subtype.dist_eq, Real.dist_eq, abs_lt] at hyk
   rw [hχ_val] at hyk
   have hmin1 : min (1 : ℝ) ((y : ℝ) + ((m + 1 : ℕ) : ℝ) * η) = 1 :=
-    min_eq_left (by linarith [y.2.1])
+    min_eq_left (by linarith [y.property.1])
   rw [hmin1] at hyk
   norm_num at hyk
 

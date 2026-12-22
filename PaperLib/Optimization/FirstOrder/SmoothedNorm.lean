@@ -74,6 +74,11 @@ Legendre–Fenchel conjugate `Optimization.smoothedNormDual α s`:
   `Optimization.proximalOp_smoothedNormDual_pos_witness`,
   `Optimization.smoothedNormDual_eq_top_witness`,
   `Optimization.subdifferential_smoothedNormDual_boundary_empty_witness`.
+
+## References
+
+* Zhi-Feng Pang, Yuping Duan, *Primal-dual method to the minimized surface regularization for
+  image restoration*, arXiv:1605.09113 (2016) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

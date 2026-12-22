@@ -56,6 +56,8 @@ lower-bound hypothesis `PaperLib.Matrix.CommutingAlgebraLowerBoundHyp` for `m โ
   ISBN 978-0-521-54823-6, doi:10.1017/CBO9781139020411.
 * Li, Luo, Song, and Zeng (2026), *Linear bounds and sharp exponential growth for commuting matrix
   algebra*, ยง3.3, eq. (17).
+* Caihua Luo, Xu Song, Yilin Zeng, *Linear bound for commuting matrix algebra II*,
+  arXiv:2611.11550 (2026) (source licensed under CC0 1.0).
 
 ## Tags
 

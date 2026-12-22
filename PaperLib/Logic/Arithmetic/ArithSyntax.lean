@@ -7,8 +7,7 @@ module
 public import Mathlib.Data.Fin.Tuple.Basic
 public import Mathlib.Data.Nat.Pairing
 public import Mathlib.Logic.Encodable.Basic
-
-import Mathlib.Tactic.Linarith
+public import PaperLib.ModelTheory.Arithmetic.SemiringLanguage
 
 /-!
 # First-Order Arithmetic Syntax, Semantics, and Gödel Coding
@@ -44,6 +43,22 @@ numbering (`encodeTerm`, `encodeFormula`, `godelCode`) with fuel-bounded total d
   Logic, Springer-Verlag, Berlin, 1993, doi:10.1007/978-3-662-22156-3.
 - G. S. Boolos, J. P. Burgess, and R. C. Jeffrey, *Computability and Logic*, 5th ed., Cambridge
   University Press, 2007, doi:10.1017/CBO9780511804076.
+* W. Ackermann (1937), Die Widerspruchsfreiheit der allgemeinen Mengenlehre, Math. Ann. 114,
+  305-315 — Ackermann bit-coding of hereditarily finite sets missing from
+  AckermannUniformEncoding.lean.
+* P. Elias (1975), Universal codeword sets and representations of the integers, IEEE Trans.
+  Inform. Theory 21(2), 194-203 — Elias gamma and delta prefix codes missing from
+  AckermannUniformEncoding.lean.
+* K. Gödel (1931), Über formal unentscheidbare Sätze der Principia Mathematica und verwandter
+  Systeme I, Monatsh. Math. Phys. 38, 173-198.
+* Related mechanization: Coq: R. O'Connor (2005), Essential Incompleteness of Arithmetic
+  Verified by Coq, TPHOLs 2005 (related formalization of representability and Gödel's first
+  incompleteness theorem)
+* Related mechanization: Isabelle/HOL: L. C. Paulson (2015), A Mechanised Proof of Gödel's
+  Incompleteness Theorems Using Nominal Isabelle, J. Autom. Reasoning 55 / AFP
+  HereditarilyFinite & Incompleteness.
+* Angshul Majumdar, *Universal NP-Hardness of Clustering under General Utilities*,
+  arXiv:2603.00210 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -346,6 +361,93 @@ theorem weaken_subst0 {n : ℕ} (u t : ArithTerm n) :
       ArithTerm.var := funext fun _ ↦ rfl
   rw [h]
   exact subst_id u
+
+/-- Compile `ArithTerm n` to a term of the canonical ordered arithmetic language
+`FirstOrder.Language.arithmetic`, mapping variable `i : Fin n` to `i.rev`. -/
+@[expose]
+def toFirstOrder {n : ℕ} :
+    ArithTerm n → _root_.FirstOrder.Language.arithmetic.Term (Empty ⊕ Fin n)
+  | .var i => .var (.inr i.rev)
+  | .zero => 0
+  | .succ t => t.toFirstOrder + 1
+  | .add t₁ t₂ => t₁.toFirstOrder + t₂.toFirstOrder
+  | .mul t₁ t₂ => t₁.toFirstOrder * t₂.toFirstOrder
+
+@[simp]
+theorem toFirstOrder_var {n : ℕ} (i : Fin n) :
+    (var i).toFirstOrder = .var (.inr i.rev) := rfl
+
+@[simp]
+theorem toFirstOrder_zero {n : ℕ} :
+    (zero : ArithTerm n).toFirstOrder = 0 := rfl
+
+@[simp]
+theorem toFirstOrder_succ {n : ℕ} (t : ArithTerm n) :
+    (succ t).toFirstOrder = t.toFirstOrder + 1 := rfl
+
+@[simp]
+theorem toFirstOrder_add {n : ℕ} (t₁ t₂ : ArithTerm n) :
+    (add t₁ t₂).toFirstOrder = t₁.toFirstOrder + t₂.toFirstOrder := rfl
+
+@[simp]
+theorem toFirstOrder_mul {n : ℕ} (t₁ t₂ : ArithTerm n) :
+    (mul t₁ t₂).toFirstOrder = t₁.toFirstOrder * t₂.toFirstOrder := rfl
+
+/-- Compiling a numeral `numeral k` yields the canonical numeral cast `k` in
+`FirstOrder.Language.arithmetic.Term`. -/
+@[simp]
+theorem toFirstOrder_numeral {n : ℕ} (k : ℕ) :
+    (numeral (n := n) k).toFirstOrder =
+      (k : _root_.FirstOrder.Language.arithmetic.Term (Empty ⊕ Fin n)) := by
+  induction k with
+  | zero => rfl
+  | succ k ih => simp [numeral, ih]
+
+/-- Compiling a weakened term `t.weaken` relabels variables along `Fin.castSucc`. -/
+@[simp]
+theorem toFirstOrder_weaken {n : ℕ} (t : ArithTerm n) :
+    t.weaken.toFirstOrder = t.toFirstOrder.relabel (Sum.map id Fin.castSucc) := by
+  induction t with
+  | var i =>
+    simp only [weaken_var, toFirstOrder_var, _root_.FirstOrder.Language.Term.relabel,
+      Sum.map_inr, Fin.rev_succ]
+  | zero =>
+    simp only [weaken_zero, toFirstOrder_zero, _root_.FirstOrder.Arithmetic.zero_def,
+      _root_.FirstOrder.Language.Constants.term, _root_.FirstOrder.Language.Term.relabel]
+    congr 1; exact Subsingleton.elim _ _
+  | succ t ih =>
+    simp only [weaken_succ, toFirstOrder_succ, _root_.FirstOrder.Arithmetic.add_def,
+      _root_.FirstOrder.Arithmetic.one_def, _root_.FirstOrder.Language.Functions.apply₂,
+      _root_.FirstOrder.Language.Constants.term, _root_.FirstOrder.Language.Term.relabel, ih]
+    congr 1; funext i
+    exact Fin.cases rfl (fun j ↦ Fin.cases (by dsimp; congr 1; exact Subsingleton.elim _ _)
+      (fun k ↦ Fin.elim0 k) j) i
+  | add t₁ t₂ ih₁ ih₂ =>
+    simp only [weaken_add, toFirstOrder_add, _root_.FirstOrder.Arithmetic.add_def,
+      _root_.FirstOrder.Language.Functions.apply₂, _root_.FirstOrder.Language.Term.relabel,
+      ih₁, ih₂]
+    congr 1; funext i; exact Fin.cases rfl (fun j ↦ Fin.cases rfl (fun k ↦ Fin.elim0 k) j) i
+  | mul t₁ t₂ ih₁ ih₂ =>
+    simp only [weaken_mul, toFirstOrder_mul, _root_.FirstOrder.Arithmetic.mul_def,
+      _root_.FirstOrder.Language.Functions.apply₂, _root_.FirstOrder.Language.Term.relabel,
+      ih₁, ih₂]
+    congr 1; funext i; exact Fin.cases rfl (fun j ↦ Fin.cases rfl (fun k ↦ Fin.elim0 k) j) i
+
+/-- Realizing `t.toFirstOrder` in `ℕ` evaluates `t` with variables ordered via `env ∘ Fin.rev`. -/
+theorem realize_toFirstOrder {n : ℕ} (env : Fin n → ℕ) (t : ArithTerm n) :
+    t.toFirstOrder.realize (Sum.elim Empty.elim (env ∘ Fin.rev)) = t.eval env := by
+  induction t with
+  | var i =>
+    simp only [toFirstOrder_var, _root_.FirstOrder.Language.Term.realize_var, Sum.elim_inr,
+      Function.comp_apply, Fin.rev_rev, eval_var]
+  | zero => simp only [toFirstOrder_zero, _root_.FirstOrder.Arithmetic.realize_zero, eval_zero]
+  | succ t ih =>
+    simp only [toFirstOrder_succ, _root_.FirstOrder.Arithmetic.realize_add,
+      _root_.FirstOrder.Arithmetic.realize_one, eval_succ, ih]
+  | add t₁ t₂ ih₁ ih₂ =>
+    simp only [toFirstOrder_add, _root_.FirstOrder.Arithmetic.realize_add, eval_add, ih₁, ih₂]
+  | mul t₁ t₂ ih₁ ih₂ =>
+    simp only [toFirstOrder_mul, _root_.FirstOrder.Arithmetic.realize_mul, eval_mul, ih₁, ih₂]
 
 end ArithTerm
 
@@ -803,21 +905,105 @@ theorem holds_ofSentence {n : ℕ} (env : Fin n → ℕ) (χ : ArithSentence) :
     funext fun i ↦ Fin.elim0 i
   rw [h]
 
+/-- Compile `ArithFormula n` to a bounded formula of `FirstOrder.Language.arithmetic`,
+mapping variable `i : Fin n` to `i.rev`. -/
+@[expose]
+def toFirstOrder : ∀ {n : ℕ}, ArithFormula n →
+    _root_.FirstOrder.Language.arithmetic.BoundedFormula Empty n
+  | _, .eq t₁ t₂ => t₁.toFirstOrder.bdEqual t₂.toFirstOrder
+  | _, .le t₁ t₂ => _root_.FirstOrder.Language.Term.le t₁.toFirstOrder t₂.toFirstOrder
+  | _, .bot => ⊥
+  | _, .imp φ ψ => φ.toFirstOrder.imp ψ.toFirstOrder
+  | _, .all φ => φ.toFirstOrder.all
+
+@[simp]
+theorem toFirstOrder_eq {n : ℕ} (t₁ t₂ : ArithTerm n) :
+    (ArithFormula.eq t₁ t₂).toFirstOrder = t₁.toFirstOrder.bdEqual t₂.toFirstOrder := rfl
+
+@[simp]
+theorem toFirstOrder_le {n : ℕ} (t₁ t₂ : ArithTerm n) :
+    (ArithFormula.le t₁ t₂).toFirstOrder =
+      _root_.FirstOrder.Language.Term.le t₁.toFirstOrder t₂.toFirstOrder := rfl
+
+@[simp]
+theorem toFirstOrder_bot {n : ℕ} :
+    (ArithFormula.bot : ArithFormula n).toFirstOrder = ⊥ := rfl
+
+@[simp]
+theorem toFirstOrder_imp {n : ℕ} (φ ψ : ArithFormula n) :
+    (φ.imp ψ).toFirstOrder = φ.toFirstOrder.imp ψ.toFirstOrder := rfl
+
+@[simp]
+theorem toFirstOrder_all {n : ℕ} (φ : ArithFormula (n + 1)) :
+    (ArithFormula.all φ).toFirstOrder = φ.toFirstOrder.all := rfl
+
+@[simp]
+theorem toFirstOrder_neg {n : ℕ} (φ : ArithFormula n) :
+    φ.neg.toFirstOrder = φ.toFirstOrder.not := rfl
+
+@[simp]
+theorem toFirstOrder_disj {n : ℕ} (φ ψ : ArithFormula n) :
+    (φ.disj ψ).toFirstOrder = (φ.toFirstOrder ⊔ ψ.toFirstOrder) := rfl
+
+@[simp]
+theorem toFirstOrder_conj {n : ℕ} (φ ψ : ArithFormula n) :
+    (φ.conj ψ).toFirstOrder = (φ.toFirstOrder ⊓ ψ.toFirstOrder) := rfl
+
+@[simp]
+theorem toFirstOrder_ex {n : ℕ} (φ : ArithFormula (n + 1)) :
+    φ.ex.toFirstOrder = φ.toFirstOrder.ex := rfl
+
+private lemma fin_cases_comp_rev {α : Type*} {n : ℕ} (env : Fin n → α) (x : α) :
+    Fin.cases x env ∘ Fin.rev = Fin.snoc (env ∘ Fin.rev) x := by
+  funext i
+  refine Fin.lastCases ?_ (fun j ↦ ?_) i
+  · simp [Fin.rev_last]
+  · simp [Fin.rev_castSucc]
+
+/-- Satisfaction of `φ : ArithFormula n` in `ℕ` coincides with realization of `φ.toFirstOrder` in
+`FirstOrder.Language.arithmetic`. -/
+theorem realize_toFirstOrder {n : ℕ} (env : Fin n → ℕ) (φ : ArithFormula n) :
+    φ.toFirstOrder.Realize Empty.elim (env ∘ Fin.rev) ↔ φ.Holds env := by
+  induction φ with
+  | eq t₁ t₂ =>
+    simp only [toFirstOrder_eq, _root_.FirstOrder.Language.BoundedFormula.realize_bdEqual,
+      ArithTerm.realize_toFirstOrder, holds_eq]
+  | le t₁ t₂ =>
+    simp only [toFirstOrder_le, _root_.FirstOrder.Language.Term.realize_le,
+      ArithTerm.realize_toFirstOrder, holds_le]
+  | bot =>
+    simp only [toFirstOrder_bot, _root_.FirstOrder.Language.BoundedFormula.realize_bot, holds_bot]
+  | imp φ ψ ih₁ ih₂ =>
+    simp only [toFirstOrder_imp, _root_.FirstOrder.Language.BoundedFormula.realize_imp, holds_imp,
+      ih₁, ih₂]
+  | all φ ih =>
+    simp only [toFirstOrder_all, _root_.FirstOrder.Language.BoundedFormula.realize_all, holds_all]
+    exact forall_congr' fun x ↦ by rw [← fin_cases_comp_rev env x]; exact ih (Fin.cases x env)
+
 end ArithFormula
+
+/-- Standard-model truth `φ.TrueInNat` coincides with `ℕ ⊨ φ.toFirstOrder` in
+`FirstOrder.Language.arithmetic`. -/
+theorem ArithSentence.realize_toFirstOrder_iff_trueInNat (φ : ArithSentence) :
+    ℕ ⊨ φ.toFirstOrder ↔ φ.TrueInNat := by
+  rw [ArithSentence.trueInNat_iff_holds]
+  dsimp only [_root_.FirstOrder.Language.Sentence.Realize,
+    _root_.FirstOrder.Language.Formula.Realize]
+  convert ArithFormula.realize_toFirstOrder Fin.elim0 φ
 
 /-! ### 2. Explicit Injective Gödel Numbering and Total Decoders -/
 
 /-- Explicit Gödel number of an arithmetic term `t : ArithTerm n` (independent of `n`). -/
 @[expose]
 def encodeTerm {n : ℕ} : ArithTerm n → ℕ
-  | .var i => Nat.pair 0 i.1
+  | .var i => Nat.pair 0 i.val
   | .zero => Nat.pair 1 0
   | .succ t => Nat.pair 2 (encodeTerm t)
   | .add t₁ t₂ => Nat.pair 3 (Nat.pair (encodeTerm t₁) (encodeTerm t₂))
   | .mul t₁ t₂ => Nat.pair 4 (Nat.pair (encodeTerm t₁) (encodeTerm t₂))
 
 @[simp]
-theorem encodeTerm_var {n : ℕ} (i : Fin n) : encodeTerm (ArithTerm.var i) = Nat.pair 0 i.1 := rfl
+theorem encodeTerm_var {n : ℕ} (i : Fin n) : encodeTerm (ArithTerm.var i) = Nat.pair 0 i.val := rfl
 
 @[simp]
 theorem encodeTerm_zero {n : ℕ} : encodeTerm (ArithTerm.zero : ArithTerm n) = Nat.pair 1 0 := rfl
@@ -890,7 +1076,7 @@ private lemma decodeTermAux_encodeTerm {n : ℕ} (t : ArithTerm n) :
     intro fuel hfuel
     rcases fuel with _ | fuel
     · omega
-    · simp [decodeTermAux, i.2]
+    · simp [decodeTermAux, i.isLt]
   | zero =>
     intro fuel hfuel
     rcases fuel with _ | fuel

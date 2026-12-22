@@ -69,6 +69,12 @@ its local power-series theory on the open unit disc $\{z \in \mathbb{C}_p \mid \
   `PadicComplex.iwasawaLog_of_pow_eq_one`, `PadicComplex.iwasawaLog_add_eq_add_logOneAdd`,
   `PadicComplex.continuousOn_iwasawaLog`, `PadicComplex.hasDerivAt_iwasawaLog`,
   `PadicComplex.eq_iwasawaLog`: complete algebraic, analytic, and uniqueness API.
+
+## References
+
+* Serkan Aracı, Mehmet Acikgoz, *q-Analogue of p-Adic log Γ type functions associated with
+  Modified q-extension of Genocchi numbers with weight α and β*, arXiv:1201.1309 (2012) (source
+  licensed under CC BY 3.0).
 -/
 
 @[expose] public section

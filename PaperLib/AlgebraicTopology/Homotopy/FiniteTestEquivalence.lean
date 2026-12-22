@@ -99,9 +99,9 @@ private noncomputable def homeomorphCellMap {Y : Type u} [TopologicalSpace Y] (C
           e ⟨map (C := C) n j x, closedCell_subset_complex n j ⟨x, hx, rfl⟩⟩
         else
           e ⟨map (C := C) n j 0, closedCell_subset_complex n j (map_zero_mem_closedCell n j)⟩
-      invFun := fun y ↦ (map (C := C) n j).symm (e.symm y).1
+      invFun := fun y ↦ (map (C := C) n j).symm (e.symm y).val
       source := Metric.ball 0 1
-      target := {y : L' | (e.symm y).1 ∈ openCell (C := C) n j}
+      target := {y : L' | (e.symm y).val ∈ openCell (C := C) n j}
       map_source' := fun x hx ↦ by
         have hxc : x ∈ Metric.closedBall 0 1 := Metric.ball_subset_closedBall hx
         simp only [hxc, ↓reduceDIte, mem_ofPred_eq, Homeomorph.symm_apply_apply]
@@ -114,15 +114,15 @@ private noncomputable def homeomorphCellMap {Y : Type u} [TopologicalSpace Y] (C
         simp only [hxc, ↓reduceDIte, Homeomorph.symm_apply_apply]
         exact (map (C := C) n j).left_inv ((RelCWComplex.source_eq (C := C) n j).symm ▸ hx)
       right_inv' := fun y hy ↦ by
-        have hinv : (map (C := C) n j).symm (e.symm y).1 ∈ Metric.closedBall 0 1 := by
+        have hinv : (map (C := C) n j).symm (e.symm y).val ∈ Metric.closedBall 0 1 := by
           apply Metric.ball_subset_closedBall
           rw [← RelCWComplex.source_eq (C := C) n j]
           exact (map (C := C) n j).map_target (htarget_eq.symm ▸ hy)
         simp only [hinv, ↓reduceDIte]
-        have hval : map (C := C) n j ((map (C := C) n j).symm (e.symm y).1) = (e.symm y).1 :=
+        have hval : map (C := C) n j ((map (C := C) n j).symm (e.symm y).val) = (e.symm y).val :=
           (map (C := C) n j).right_inv (htarget_eq.symm ▸ hy)
         have hsub :
-            (⟨map (C := C) n j ((map (C := C) n j).symm (e.symm y).1),
+            (⟨map (C := C) n j ((map (C := C) n j).symm (e.symm y).val),
               closedCell_subset_complex n j ⟨_, hinv, rfl⟩⟩ : C) = e.symm y :=
           Subtype.ext hval
         rw [hsub, e.apply_symm_apply] }
@@ -141,13 +141,13 @@ private theorem homeomorphCellMap_apply_of_mem {Y : Type u} [TopologicalSpace Y]
 private theorem homeomorphCellMap_image_ball {Y : Type u} [TopologicalSpace Y] (C : Set Y)
     [CWComplex C] {L' : Type v} [TopologicalSpace L'] (e : C ≃ₜ L') (n : ℕ) (j : cell C n) :
     homeomorphCellMap C e n j '' Metric.ball 0 1 =
-      {y : L' | (e.symm y).1 ∈ openCell (C := C) n j} :=
+      {y : L' | (e.symm y).val ∈ openCell (C := C) n j} :=
   (homeomorphCellMap C e n j).image_source_eq_target
 
 private theorem homeomorphCellMap_image_closedBall {Y : Type u} [TopologicalSpace Y] (C : Set Y)
     [CWComplex C] {L' : Type v} [TopologicalSpace L'] (e : C ≃ₜ L') (n : ℕ) (j : cell C n) :
     homeomorphCellMap C e n j '' Metric.closedBall 0 1 =
-      {y : L' | (e.symm y).1 ∈ closedCell (C := C) n j} := by
+      {y : L' | (e.symm y).val ∈ closedCell (C := C) n j} := by
   ext y
   constructor
   · rintro ⟨x, hx, rfl⟩
@@ -199,7 +199,7 @@ private theorem exists_finiteCW_of_homeomorph {Y : Type u} [TopologicalSpace Y] 
       rw [← (map (C := C) n j).image_source_eq_target, RelCWComplex.source_eq (C := C) n j]
       rfl
     exact (RelCWComplex.continuousOn_symm (C := C) n j).comp
-      (continuous_subtype_val.comp e.symm.continuous).continuousOn
+      (continuous_subtypeVal.comp e.symm.continuous).continuousOn
       fun y hy ↦ htarget_eq.symm ▸ hy
   have hdisj :
       (univ : Set (Σ n, cell' n)).PairwiseDisjoint
@@ -232,9 +232,9 @@ private theorem exists_finiteCW_of_homeomorph {Y : Type u} [TopologicalSpace Y] 
     ext y
     simp only [mem_iUnion, mem_univ, iff_true, map', homeomorphCellMap_image_closedBall,
       mem_ofPred_eq]
-    have hyC : (e.symm y).1 ∈ ⋃ (n : ℕ) (j : cell C n), closedCell (C := C) n j := by
+    have hyC : (e.symm y).val ∈ ⋃ (n : ℕ) (j : cell C n), closedCell (C := C) n j := by
       rw [CWComplex.union (C := C)]
-      exact (e.symm y).2
+      exact (e.symm y).property
     obtain ⟨n, j, hj⟩ := mem_iUnion₂.mp hyC
     exact ⟨n, (ec n).symm j, by simpa only [Equiv.apply_symm_apply] using hj⟩
   let cw := CWComplex.mkFinite (univ : Set L') cell' map' hev hfin hsrc hcont hcont_symm hdisj
@@ -251,7 +251,7 @@ private theorem exists_typeZero_homeomorph_of_finiteCW (L : Type u) [Topological
   choose k hne_ec using fun n : ℕ ↦ Finite.exists_equiv_fin (cell (univ : Set L) n)
   let ec : ∀ n : ℕ, cell (univ : Set L) n ≃ Fin (k n) := fun n ↦ (hne_ec n).some
   let D : Type := Σ (n : ℕ) (_ : Fin (k n)), Metric.closedBall (0 : Fin n → ℝ) 1
-  let Φ : D → L := fun ⟨n, m, x⟩ ↦ map (C := (univ : Set L)) n ((ec n).symm m) x.1
+  let Φ : D → L := fun ⟨n, m, x⟩ ↦ map (C := (univ : Set L)) n ((ec n).symm m) x.val
   have hΦ : Function.Surjective Φ := fun y ↦ by
     have hy : y ∈ ⋃ (n : ℕ) (j : cell (univ : Set L) n),
         closedCell (C := (univ : Set L)) n j := by
@@ -315,8 +315,8 @@ theorem isFiniteCWTestIdentity_iff_typeZero {K : Type u} [TopologicalSpace K] (f
       (Homeomorph.ulift.{u, 0} (X := L)).symm.t2Space
     obtain ⟨cw', hfin'⟩ := exists_finiteCW_of_homeomorph (univ : Set L) e
       (fun n ↦ ULift.{u} (cell (univ : Set L) n)) (fun _ ↦ Equiv.ulift)
-    let uL : C(ULift.{u} L, L) := (Homeomorph.ulift : ULift.{u} L ≃ₜ L)
-    let uSymm : C(L, ULift.{u} L) := (Homeomorph.ulift.symm : L ≃ₜ ULift.{u} L)
+    let uL : C(ULift.{u} L, L) := Homeomorph.ulift.toContinuousMap
+    let uSymm : C(L, ULift.{u} L) := Homeomorph.ulift.symm.toContinuousMap
     let g' : C(ULift.{u} L, K) := g.comp uL
     have hh : (f.comp g').Homotopic g' := @hf (ULift.{u} L) _ ht2 cw' hfin' g'
     have hcomp := hh.comp (ContinuousMap.Homotopic.refl uSymm)
@@ -326,8 +326,8 @@ theorem isFiniteCWTestIdentity_iff_typeZero {K : Type u} [TopologicalSpace K] (f
   · intro hf L _ _ _ _ g
     obtain ⟨L₀, τ₀, ht2, cw₀, hfin₀, ⟨e⟩⟩ := exists_typeZero_homeomorph_of_finiteCW L
     let _ : TopologicalSpace L₀ := τ₀
-    let eMap : C(L₀, L) := (e : C(L₀, L))
-    let eSymm : C(L, L₀) := (e.symm : C(L, L₀))
+    let eMap : C(L₀, L) := e.toContinuousMap
+    let eSymm : C(L, L₀) := e.symm.toContinuousMap
     have hh : (f.comp (g.comp eMap)).Homotopic (g.comp eMap) :=
       @hf L₀ τ₀ ht2 cw₀ hfin₀ (g.comp eMap)
     have hcomp := hh.comp (ContinuousMap.Homotopic.refl eSymm)
@@ -345,8 +345,8 @@ theorem IsFiniteCWTestIdentity.homotopic_comp {K : Type u} [TopologicalSpace K] 
   have hf₀ := (isFiniteCWTestIdentity_iff_typeZero f).mp hf
   obtain ⟨L₀, τ₀, ht2, cw₀, hfin₀, ⟨e⟩⟩ := exists_typeZero_homeomorph_of_finiteCW L
   let _ : TopologicalSpace L₀ := τ₀
-  let eMap : C(L₀, L) := (e : C(L₀, L))
-  let eSymm : C(L, L₀) := (e.symm : C(L, L₀))
+  let eMap : C(L₀, L) := e.toContinuousMap
+  let eSymm : C(L, L₀) := e.symm.toContinuousMap
   have hh : (f.comp (g.comp eMap)).Homotopic (g.comp eMap) :=
     @hf₀ L₀ τ₀ ht2 cw₀ hfin₀ (g.comp eMap)
   have hcomp := hh.comp (ContinuousMap.Homotopic.refl eSymm)

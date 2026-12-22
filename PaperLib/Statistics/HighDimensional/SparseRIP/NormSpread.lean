@@ -433,7 +433,7 @@ theorem vecL2Norm_vecRestrict_le_div_sqrt_add_spread {s : ℕ} {B : Finset J}
       vecL1NormOn B x / Real.sqrt s +
         (Real.sqrt s / 4) * (B.sup' hB (fun j ↦ |x j|) - B.inf' hB (fun j ↦ |x j|)) := by
   have hne_sub : Nonempty {j // j ∈ B} := hB.to_subtype
-  set y : {j // j ∈ B} → ℝ := fun j ↦ x j.1
+  set y : {j // j ∈ B} → ℝ := fun j ↦ x j.val
   have hcard_sub : Fintype.card {j // j ∈ B} = s := by rw [Fintype.card_coe, hcard]
   have hl2 : vecL2Norm y = vecL2Norm (vecRestrict B x) := by
     rw [vecL2Norm_def, vecL2Norm_def, vecL2NormSq_vecRestrict, vecL2NormSq_def]
@@ -443,11 +443,12 @@ theorem vecL2Norm_vecRestrict_le_div_sqrt_add_spread {s : ℕ} {B : Finset J}
     rw [vecL1Norm_def, vecL1NormOn_def]
     exact Finset.sum_coe_sort B fun j ↦ |x j|
   have hmax : vecMaxAbs y = B.sup' hB (fun j ↦ |x j|) := by
-    refine le_antisymm (Finset.sup'_le _ _ fun a _ ↦ Finset.le_sup' (fun j ↦ |x j|) a.2) ?_
+    refine le_antisymm (Finset.sup'_le _ _ fun a _ ↦ Finset.le_sup' (fun j ↦ |x j|) a.property) ?_
     refine Finset.sup'_le _ _ fun j hj ↦ ?_
     exact abs_le_vecMaxAbs y ⟨j, hj⟩
   have hmin : vecMinAbs y = B.inf' hB (fun j ↦ |x j|) := by
-    refine le_antisymm ?_ ((le_vecMinAbs_iff y).mpr fun a ↦ Finset.inf'_le (fun j ↦ |x j|) a.2)
+    refine le_antisymm ?_ ((le_vecMinAbs_iff y).mpr fun a ↦ Finset.inf'_le
+        (fun j ↦ |x j|) a.property)
     refine Finset.le_inf' _ _ fun j hj ↦ ?_
     exact vecMinAbs_le y ⟨j, hj⟩
   have h := vecL2Norm_sub_vecL1Norm_div_sqrt_le y
@@ -467,12 +468,12 @@ theorem vecL2Norm_vecRestrict_le_div_sqrt_add_sup {s : ℕ} {B : Finset J}
   set e : {j // j ∈ B} ≃ Fin B.card := Fintype.equivFinOfCardEq (Fintype.card_coe B)
   set emb : {j // j ∈ B} ↪ Fin s :=
     e.toEmbedding.trans
-      ⟨fun i ↦ ⟨i.1, i.2.trans hcard⟩, fun a b hab ↦ Fin.ext (Fin.mk.inj hab)⟩
-  set y : Fin s → ℝ := Function.extend emb (fun a : {j // j ∈ B} ↦ x a.1) (0 : Fin s → ℝ)
-  have hy_emb : ∀ a : {j // j ∈ B}, y (emb a) = x a.1 := fun a ↦
-    emb.injective.extend_apply (fun b : {j // j ∈ B} ↦ x b.1) (0 : Fin s → ℝ) a
+      ⟨fun i ↦ ⟨i.val, i.isLt.trans hcard⟩, fun a b hab ↦ Fin.ext (Fin.mk.inj hab)⟩
+  set y : Fin s → ℝ := Function.extend emb (fun a : {j // j ∈ B} ↦ x a.val) (0 : Fin s → ℝ)
+  have hy_emb : ∀ a : {j // j ∈ B}, y (emb a) = x a.val := fun a ↦
+    emb.injective.extend_apply (fun b : {j // j ∈ B} ↦ x b.val) (0 : Fin s → ℝ) a
   have hy_out : ∀ k ∉ Finset.univ.map emb, y k = 0 := fun k hk ↦
-    Function.extend_apply' (fun b : {j // j ∈ B} ↦ x b.1) (0 : Fin s → ℝ) k
+    Function.extend_apply' (fun b : {j // j ∈ B} ↦ x b.val) (0 : Fin s → ℝ) k
       fun ⟨a, ha⟩ ↦ hk (Finset.mem_map.mpr ⟨a, Finset.mem_univ a, ha⟩)
   have hl2 : vecL2Norm y = vecL2Norm (vecRestrict B x) := by
     rw [vecL2Norm_def, vecL2Norm_def, vecL2NormSq_vecRestrict, vecL2NormSq_def]
@@ -498,7 +499,7 @@ theorem vecL2Norm_vecRestrict_le_div_sqrt_add_sup {s : ℕ} {B : Finset J}
     by_cases hk : k ∈ Finset.univ.map emb
     · rcases Finset.mem_map.mp hk with ⟨a, _, rfl⟩
       rw [hy_emb a]
-      exact Finset.le_sup' (fun j ↦ |x j|) a.2
+      exact Finset.le_sup' (fun j ↦ |x j|) a.property
     · rw [hy_out k hk, abs_zero]
       obtain ⟨j₀, hj₀⟩ := hB
       exact (abs_nonneg (x j₀)).trans (Finset.le_sup' (fun j ↦ |x j|) hj₀)

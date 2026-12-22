@@ -48,6 +48,11 @@ canonical positive and separating witnesses for finite digraphs (`Digraph V`):
   `Digraph.isArcPancyclic_cycTournamentFinFive`,
   `Digraph.not_isDStronglyPanconnected_cycTournamentFinFive_three`,
   `Digraph.not_isDStronglyPanconnected_cycTournamentFinFive_four`
+
+## References
+
+* Samvel Kh. Darbinyan, Gregory Z. Gutin, *On $d$-panconnected tournaments with large
+  semidegrees*, arXiv:2112.08807 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -169,7 +174,7 @@ theorem hasDirectedPathOfLength_one_iff {D : Digraph V} {u v : V} (hne : u ≠ v
 /-- Lifting a fixed-length directed path from an induced subdigraph `D.induce S` to `D`. -/
 theorem HasDirectedPathOfLength.map_subtypeVal {D : Digraph V} {S : Set V} {u v : S} {k : ℕ}
     (h : (D.induce S).HasDirectedPathOfLength u v k) :
-    D.HasDirectedPathOfLength u.1 v.1 k :=
+    D.HasDirectedPathOfLength u.val v.val k :=
   let ⟨P, hP, hlen⟩ := h
   ⟨P.map Subtype.val, hP.map_subtypeVal, (List.length_map _).trans hlen⟩
 
@@ -299,7 +304,7 @@ private lemma isDirectedCycle_reverse {D : Digraph V} {C : List V} (hC : D.IsDir
 /-- Lifting an arc-pinned directed cycle from an induced subdigraph `D.induce S` to `D`. -/
 theorem HasDirectedCycleOfArc.map_subtypeVal {D : Digraph V} {S : Set V} {u v : S} {k : ℕ}
     (h : (D.induce S).HasDirectedCycleOfArc u v k) :
-    D.HasDirectedCycleOfArc u.1 v.1 k := by
+    D.HasDirectedCycleOfArc u.val v.val k := by
   obtain ⟨C, hC, ⟨C', hrot, R, hC'⟩, hlen⟩ := h
   refine ⟨C.map Subtype.val, hC.map_subtypeVal,
     ⟨C'.map Subtype.val, hrot.map _, R.map Subtype.val, ?_⟩, (List.length_map _).trans hlen⟩

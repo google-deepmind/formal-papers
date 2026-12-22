@@ -7,8 +7,8 @@ module
 public import PaperLib.Optimization.VariationalAnalysis.ProxConvex.Basic
 
 import PaperLib.Optimization.VariationalAnalysis.ProximalCalculus
-import TauCeti.Analysis.Convex.EffectiveDomain
-import TauCeti.Analysis.Convex.Subdifferential
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
+import TauCeti.Analysis.Convex.Subdifferential.Basic
 
 /-!
 # Prox-Convexity Criteria for Convex, Annulus Quadratic, and Nonconvex Functions
@@ -66,6 +66,8 @@ one-dimensional nonconvex criteria and thresholds under standard Lean axioms (`p
   mathematischen Wissenschaften, Springer, 1998, doi:10.1007/978-3-642-02431-3.
 - Heinz H. Bauschke and Patrick L. Combettes, *Convex Analysis and Monotone Operator Theory in
   Hilbert Spaces*, 2nd ed., Springer, 2017, doi:10.1007/978-3-319-48311-5.
+* José de Brito, Felipe Lara, Tran Van Thang, *Splitting Proximal Point Algorithms for the Sum
+  of Prox-Convex Functions*, arXiv:2601.06970 (2026) (source licensed under CC0 1.0).
 -/
 
 public section

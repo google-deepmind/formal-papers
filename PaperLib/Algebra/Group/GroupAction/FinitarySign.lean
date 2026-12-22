@@ -132,11 +132,12 @@ theorem restrictFinset_def (σ : Perm ι) (F : Finset ι)
   ofSubtype_subtypePerm _ fun _ hx ↦ hF hx
 
 /-- Minimal moved-point `Finset` $\{i \in \iota \mid \sigma(i) \neq i\}$ of `σ : finitary ι`. -/
-noncomputable def finitarySupport (σ : finitary ι) : Finset ι := (mem_finitary.mp σ.2).toFinset
+noncomputable def finitarySupport (σ : finitary ι) : Finset ι :=
+    (mem_finitary.mp σ.property).toFinset
 
 /-- Definitional unfolding of `finitarySupport`. -/
 theorem finitarySupport_def (σ : finitary ι) :
-    finitarySupport σ = (mem_finitary.mp σ.2).toFinset := by rfl
+    finitarySupport σ = (mem_finitary.mp σ.property).toFinset := by rfl
 
 /-- Membership in `finitarySupport σ` characterizes moved points `(σ : Perm ι) i ≠ i`. -/
 @[simp, grind =] theorem mem_finitarySupport {σ : finitary ι} {i : ι} :
@@ -170,7 +171,7 @@ theorem setOf_ne_subset_finitarySupport (σ : finitary ι) :
 
 /-- On a finite decidable type, `finitarySupport σ` coincides with `Equiv.Perm.support`. -/
 @[simp] theorem finitarySupport_eq_support [Fintype ι] [DecidableEq ι] (σ : finitary ι) :
-    finitarySupport σ = (σ : Perm ι).support := by ext i; simp
+    finitarySupport σ = (σ : Perm ι).supportFinset := by ext i; simp
 
 private lemma sign_restrictFinset_eq_of_subset {σ : Perm ι} {S F : Finset ι}
     [dS : DecidableEq ↥S] [dF : DecidableEq ↥F]
@@ -183,10 +184,11 @@ private lemma sign_restrictFinset_eq_of_subset {σ : Perm ι} {S F : Finset ι}
   rw [sign_congr_decidableEq dF dFc, sign_congr_decidableEq dS dSc]
   let τ : Perm ↥F := restrictFinset σ F hF
   have hp₁ : ∀ x : ↥F, ((τ x : ↥F) : ι) ∈ S ↔ (x : ι) ∈ S :=
-    fun x ↦ apply_mem_finset_iff_of_setOf_ne_subset hS x.1
+    fun x ↦ apply_mem_finset_iff_of_setOf_ne_subset hS x.val
   have hp₂ : ∀ x : ↥F, τ x ≠ x → (x : ι) ∈ S := fun x hx ↦ hS fun hfix ↦ hx (Subtype.ext hfix)
   let e : {x : ↥F // (x : ι) ∈ S} ≃ ↥S :=
-    ⟨fun x ↦ ⟨x.1.1, x.2⟩, fun y ↦ ⟨⟨y.1, hSF y.2⟩, y.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    ⟨fun x ↦ ⟨x.val.val, x.property⟩, fun y ↦ ⟨⟨y.val, hSF y.property⟩, y.property⟩, fun _ ↦ rfl,
+      fun _ ↦ rfl⟩
   exact (@sign_subtypePerm ↥F dFc _ τ _ dPred hp₁ hp₂).symm.trans <|
     @sign_eq_sign_of_equiv _ (@Subtype.instDecidableEq _ _ dFc) ↥S
       (@Subtype.fintype _ _ dPred _) dSc _
@@ -275,7 +277,7 @@ theorem conj_mem_finitary {ι : Type*} (π : Perm ι) {σ : Perm ι} (hσ : σ �
 /-- **Ambient conjugation invariance**: conjugating `σ : finitary ι` by `π : Perm ι` preserves
 `finitarySign`. -/
 @[simp, grind =] theorem finitarySign_conj_perm {ι : Type*} (π : Perm ι) (σ : finitary ι) :
-    finitarySign ι ⟨π * (σ : Perm ι) * π⁻¹, conj_mem_finitary π σ.2⟩ = finitarySign ι σ := by
+    finitarySign ι ⟨π * (σ : Perm ι) * π⁻¹, conj_mem_finitary π σ.property⟩ = finitarySign ι σ := by
   classical
   let S : Finset ι := finitarySupport σ; let F : Finset ι := S.map π.toEmbedding
   have hS : {i : ι | (σ : Perm ι) i ≠ i} ⊆ (S : _root_.Set ι) := setOf_ne_subset_finitarySupport σ
@@ -283,13 +285,14 @@ theorem conj_mem_finitary {ι : Type*} (π : Perm ι) {σ : Perm ι} (hσ : σ �
     Finset.mem_coe.mpr <| Finset.mem_map.mpr
       ⟨π⁻¹ j, mem_finitarySupport.mpr fun hfix ↦ hj <| by
         rw [mul_apply, mul_apply, hfix]; exact π.apply_symm_apply j, by simp⟩
-  rw [finitarySign_eq_sign_restrictFinset ⟨π * (σ : Perm ι) * π⁻¹, conj_mem_finitary π σ.2⟩ F hF,
+  rw [finitarySign_eq_sign_restrictFinset ⟨π * (σ : Perm ι) * π⁻¹,
+    conj_mem_finitary π σ.property⟩ F hF,
     finitarySign_eq_sign_restrictFinset σ S hS]
   let b : ↥S ≃ ↥F :=
-    ⟨fun x ↦ ⟨π x.1, Finset.mem_map.mpr ⟨x.1, x.2, rfl⟩⟩,
-      fun y ↦ ⟨π⁻¹ y.1, by
-        rcases Finset.mem_map.mp y.2 with ⟨x, hx, hπx⟩
-        rwa [show π⁻¹ y.1 = x by simp [← hπx]]⟩,
+    ⟨fun x ↦ ⟨π x.val, Finset.mem_map.mpr ⟨x.val, x.property, rfl⟩⟩,
+      fun y ↦ ⟨π⁻¹ y.val, by
+        rcases Finset.mem_map.mp y.property with ⟨x, hx, hπx⟩
+        rwa [show π⁻¹ y.val = x by simp [← hπx]]⟩,
       fun _ ↦ Subtype.ext (by simp), fun _ ↦ Subtype.ext (by simp)⟩
   exact (sign_eq_sign_of_equiv (restrictFinset (σ : Perm ι) S hS)
     (restrictFinset (π * (σ : Perm ι) * π⁻¹) F hF) b
@@ -329,7 +332,7 @@ theorem finitarySign_mk_swap {ι : Type*} [DecidableEq ι] {x y : ι} (hxy : x �
   rw [finitarySign_eq_sign_restrictFinset ⟨_root_.Equiv.swap x y, hmem⟩ F hF]
   let x' : ↥F := ⟨x, by simp [F]⟩; let y' : ↥F := ⟨y, by simp [F]⟩
   have hres : restrictFinset (_root_.Equiv.swap x y) F hF = _root_.Equiv.swap x' y' := by
-    ext z; rcases Finset.mem_insert.mp z.2 with hzx | hzy
+    ext z; rcases Finset.mem_insert.mp z.property with hzx | hzy
     · rw [show z = x' from Subtype.ext hzx]; simp [x', y']
     · rw [show z = y' from Subtype.ext (Finset.mem_singleton.mp hzy)]; simp [x', y']
   rw [hres, sign_swap fun h ↦ hxy (congrArg Subtype.val h)]
@@ -339,7 +342,7 @@ theorem finitarySign_mk_swap {ι : Type*} [DecidableEq ι] {x y : ι} (hxy : x �
     finitarySign ι (finitarySwap x y) = if x = y then 1 else -1 := by
   split_ifs with hxy
   · subst hxy; simp
-  · rw [show finitarySwap x y = ⟨_root_.Equiv.swap x y, (finitarySwap x y).2⟩ by ext i; simp]
+  · rw [show finitarySwap x y = ⟨_root_.Equiv.swap x y, (finitarySwap x y).property⟩ by ext i; simp]
     exact finitarySign_mk_swap hxy _
 
 /-- Whenever `ι` has at least two distinct elements, `PaperLib.Equiv.Perm.finitarySign ι` is
@@ -393,20 +396,20 @@ theorem finitarySign_finitaryMulEquivPerm_symm {ι : Type*} [Fintype ι] [Decida
       lt_of_not_ge fun hge ↦ hi (Nat.blockSwap_apply_of_le hge)
   rw [finitarySign_eq_sign_restrictFinset _ (Finset.range (N + N)) hF]
   let e : Bool × Fin N ≃ ↥(Finset.range (N + N)) :=
-    ⟨fun p ↦ if p.1 then ⟨N + p.2.1, Finset.mem_range.mpr (by omega)⟩
-      else ⟨p.2.1, Finset.mem_range.mpr (by omega)⟩,
-      fun x ↦ if h : x.1 < N then (false, ⟨x.1, h⟩)
-        else (true, ⟨x.1 - N, by have := Finset.mem_range.mp x.2; omega⟩),
+    ⟨fun p ↦ if p.1 then ⟨N + p.2.val, Finset.mem_range.mpr (by omega)⟩
+      else ⟨p.2.val, Finset.mem_range.mpr (by omega)⟩,
+      fun x ↦ if h : x.val < N then (false, ⟨x.val, h⟩)
+        else (true, ⟨x.val - N, by have := Finset.mem_range.mp x.property; omega⟩),
       fun ⟨b, _⟩ ↦ by cases b <;> simp,
       fun x ↦ by
-        by_cases h : x.1 < N
+        by_cases h : x.val < N
         · simp [h]
         · simp only [h, ↓reduceDIte, ↓reduceIte]; ext; simp; omega⟩
   rw [(sign_eq_sign_of_equiv
         (_root_.Equiv.prodCongrLeft fun _ : Fin N ↦ _root_.Equiv.swap false true) _ e
       fun ⟨b, i⟩ ↦ by
-        cases b <;> ext <;> simp [e, Nat.blockSwap_apply_of_lt i.2,
-          Nat.blockSwap_apply_add_of_lt i.2]).symm,
+        cases b <;> ext <;> simp [e, Nat.blockSwap_apply_of_lt i.isLt,
+          Nat.blockSwap_apply_add_of_lt i.isLt]).symm,
     sign_prodCongrLeft]
   simp
 
@@ -527,7 +530,7 @@ theorem ofFinsetFinitary_apply_mem {ι : Type*} (F : Finset ι) (τ : Perm ↥F)
 /-- Applying `ofFinsetFinitary F τ` to a coerced subtype element `x : ↥F` yields `τ x`. -/
 @[grind =]
 theorem ofFinsetFinitary_apply_coe {ι : Type*} (F : Finset ι) (τ : Perm ↥F) (x : ↥F) :
-    (ofFinsetFinitary F τ : Perm ι) x = τ x := ofFinsetFinitary_apply_mem F τ x.2
+    (ofFinsetFinitary F τ : Perm ι) x = τ x := ofFinsetFinitary_apply_mem F τ x.property
 
 /-- Outside `F`, `ofFinsetFinitary F τ` acts as the identity. -/
 @[simp, grind =]
@@ -593,11 +596,11 @@ theorem mem_range_ofFinsetFinitary_iff {ι : Type*} (F : Finset ι) {σ : finita
 /-- Extending even permutations of `↥F` by `1` outside `F` into `finitaryAlternating ι`. -/
 noncomputable def ofFinsetFinitaryAlternating {ι : Type*} (F : Finset ι) [DecidableEq ↥F] :
     alternatingGroup ↥F →* finitaryAlternating ι where
-  toFun τ := ⟨ofFinsetFinitary F τ.1, by
+  toFun τ := ⟨ofFinsetFinitary F τ.val, by
     rw [mem_finitaryAlternating, finitarySign_ofFinsetFinitary]
-    exact mem_alternatingGroup.mp τ.2⟩
+    exact mem_alternatingGroup.mp τ.property⟩
   map_one' := Subtype.ext (map_one (ofFinsetFinitary F))
-  map_mul' τ₁ τ₂ := Subtype.ext (map_mul (ofFinsetFinitary F) τ₁.1 τ₂.1)
+  map_mul' τ₁ τ₂ := Subtype.ext (map_mul (ofFinsetFinitary F) τ₁.val τ₂.val)
 
 /-- Coercing `ofFinsetFinitaryAlternating F τ` to `finitary ι` yields `ofFinsetFinitary F τ`. -/
 @[simp, grind =] theorem coe_ofFinsetFinitaryAlternating {ι : Type*} (F : Finset ι) [DecidableEq ↥F]
@@ -614,13 +617,13 @@ its finitary support is contained in `F`. -/
 theorem mem_range_ofFinsetFinitaryAlternating_iff {ι : Type*} (F : Finset ι) [DecidableEq ↥F]
     {σ : finitaryAlternating ι} :
     σ ∈ (ofFinsetFinitaryAlternating F).range ↔ finitarySupport (σ : finitary ι) ⊆ F := by
-  refine ⟨fun ⟨τ, hτ⟩ ↦ hτ ▸ (mem_range_ofFinsetFinitary_iff F).mp ⟨τ.1, rfl⟩, fun hsub ↦ ?_⟩
+  refine ⟨fun ⟨τ, hτ⟩ ↦ hτ ▸ (mem_range_ofFinsetFinitary_iff F).mp ⟨τ.val, rfl⟩, fun hsub ↦ ?_⟩
   have hF : {i : ι | ((σ : finitary ι) : Perm ι) i ≠ i} ⊆ (F : _root_.Set ι) :=
     fun _ hi ↦ hsub (mem_finitarySupport.mpr hi)
   refine ⟨⟨restrictFinset ((σ : finitary ι) : Perm ι) F hF, ?_⟩,
     Subtype.ext (ofFinsetFinitary_restrictFinset (σ : finitary ι) F hF)⟩
   rw [mem_alternatingGroup, ← finitarySign_eq_sign_restrictFinset (σ : finitary ι) F hF]
-  exact mem_finitaryAlternating.mp σ.2
+  exact mem_finitaryAlternating.mp σ.property
 
 /-- **Directed-union exhaustion of `finitaryAlternating ι` (`iSup` form)**. -/
 theorem iSup_range_ofFinsetFinitaryAlternating (ι : Type*) :
@@ -703,16 +706,16 @@ theorem IsFinitaryThreeCycle.mem_finitaryAlternatingSubgroup {ι : Type*} {σ : 
 private lemma isFinitaryThreeCycle_ofFinsetFinitary_of_isThreeCycle {ι : Type*} (F : Finset ι)
     [DecidableEq ↥F] {τ : Perm ↥F} (hτ : τ.IsThreeCycle) :
     IsFinitaryThreeCycle (ofFinsetFinitary F τ : Perm ι) := by
-  obtain ⟨x, hx⟩ := hτ.isCycle.nonempty_support
-  have hnodup := hτ.nodup_iff_mem_support.mpr hx
-  have heq := hτ.eq_swap_mul_swap_iff_mem_support.mpr hx
+  obtain ⟨x, hx⟩ := hτ.isCycle.nonempty_supportFinset
+  have hnodup := hτ.nodup_iff_mem_supportFinset.mpr hx
+  have heq := hτ.eq_swap_mul_swap_iff_mem_supportFinset.mpr hx
   simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or,
     List.nodup_nil, and_true] at hnodup
   rcases hnodup with ⟨⟨hx1, hx2⟩, hx12, _⟩
   have hcb : τ (τ (τ x)) = x := by
     simpa [pow_succ, mul_apply] using
       show (τ ^ 3) x = x by rw [← hτ.orderOf, pow_orderOf_eq_one, one_apply]
-  refine ⟨x.1, (τ x).1, (τ (τ x)).1, fun h ↦ hx1 (Subtype.ext h), fun h ↦ hx2 (Subtype.ext h),
+  refine ⟨x.val, (τ x).val, (τ (τ x)).val, fun h ↦ hx1 (Subtype.ext h), fun h ↦ hx2 (Subtype.ext h),
     fun h ↦ hx12 (Subtype.ext h), by simp, by simp, by simpa using congrArg Subtype.val hcb,
     fun y hya hyb hyc ↦ ?_⟩
   by_cases hyF : y ∈ F
@@ -757,7 +760,7 @@ theorem closure_isFinitaryThreeCycle_eq_top (ι : Type*) :
   rw [eq_top_iff]; intro σ _
   have hmem : (σ : finitary ι) ∈
       Subgroup.closure {τ : finitary ι | IsFinitaryThreeCycle (τ : Perm ι)} := by
-    rw [closure_finitary_isFinitaryThreeCycle]; exact σ.2
+    rw [closure_finitary_isFinitaryThreeCycle]; exact σ.property
   rcases ((Subgroup.closure_le _).mpr fun τ hτ ↦
     ⟨⟨τ, by rw [← closure_finitary_isFinitaryThreeCycle]; exact Subgroup.subset_closure hτ⟩,
       Subgroup.subset_closure hτ, rfl⟩ :
@@ -798,7 +801,7 @@ theorem commutator_finitary_le_finitaryAlternating (ι : Type*) :
   have hcommF :
       _root_.Equiv.swap a' b' * _root_.Equiv.swap b' c' =
         ⁅_root_.Equiv.swap a' b', _root_.Equiv.swap a' c'⁆ := by
-    ext z; rcases Finset.mem_insert.mp z.2 with hza | hzb
+    ext z; rcases Finset.mem_insert.mp z.property with hza | hzb
     · rw [show z = a' from Subtype.ext hza]
       simp [commutatorElement_def, mul_apply, hab', hac', hac'.symm, hbc'.symm,
         _root_.Equiv.swap_apply_of_ne_of_ne]
@@ -1062,7 +1065,7 @@ theorem exists_not_isFinitaryThreeCycle_nat :
   have hnot : _root_.Equiv.swap (0 : ℕ) 1 ∉ finitaryAlternatingSubgroup ℕ := fun hmem ↦ by
     rcases mem_finitaryAlternatingSubgroup.mp hmem with ⟨hfin, hs⟩
     rw [finitarySign_mk_swap (by decide) hfin] at hs; exact absurd hs (by decide)
-  exact ⟨_root_.Equiv.swap 0 1, (finitarySwap (0 : ℕ) 1).2,
+  exact ⟨_root_.Equiv.swap 0 1, (finitarySwap (0 : ℕ) 1).property,
     fun h3 ↦ hnot h3.mem_finitaryAlternatingSubgroup, hnot⟩
 
 end SharpnessAndWitnesses

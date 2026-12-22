@@ -5,10 +5,12 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import PaperLib.Analysis.OperatorDilation.HerglotzNaimark
 public import PaperLib.Analysis.OperatorSpace.CompletelyPositive
-public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unitary
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Analysis.Complex.Circle
+
+import PaperLib.Analysis.OperatorDilation.HerglotzNaimark
+import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unitary
 
 /-!
 # Matrix Norm on `C(X, ℂ)`, Matrix-Valued von Neumann Inequality, and Disk Polynomial Algebra
@@ -40,7 +42,7 @@ spaces, and the operator-algebra realization of `(ℂ[z], ‖·‖_{closedBall 0
    `OperatorDilation.closedDiskPolyAlgEquiv`, realizing the closed-disk matrix sup-norms identically
    (`OperatorDilation.matrixNorm_closedDiskPolyRep_eq`,
    `OperatorDilation.norm_closedDiskPolyRep_eq`).
-4. **Concrete `[Nontrivial]` witnesses**:
+4. **Concrete `[Nontrivial]` witnesses** (`private`):
    Positive contraction witness `T = (1 / 2 : ℂ) • 1` and sharpness counterexample `T = (2 : ℂ) • 1`
    on `EuclideanSpace ℂ (Fin 2)`, together with nontriviality and matrix-norm computations on
    `closedDiskPolyOpAlg`.
@@ -58,12 +60,14 @@ spaces, and the operator-algebra realization of `(ℂ[z], ‖·‖_{closedBall 0
   `OperatorDilation.closedDiskPolyOpAlg`, `OperatorDilation.closedDiskPolyAlgEquiv`,
   `OperatorDilation.matrixNorm_closedDiskPolyRep_eq`, `OperatorDilation.norm_closedDiskPolyRep_eq`,
   `OperatorDilation.matrixNorm_aeval_contraction_le_closedDiskPolyRep`.
-* `OperatorDilation.exists_contraction_matrix_vonNeumann_witness`,
-  `OperatorDilation.exists_not_matrix_vonNeumann_two_smul_witness`,
-  `OperatorDilation.closedDiskPolyOpAlg_witness`.
+
+## References
+
+* Michael Hartz, John E. McCarthy, *From Clouâtre-Ostermann-Ransford to Okubo-Ando*,
+  arXiv:2606.02922 (2026) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -78,7 +82,7 @@ section ContinuousMapMatrixNorm
 
 /-- Diagonal multiplication `⋆`-representation of `C(X, ℂ)` on `ℓ²(X, ℂ)`, sending `f` to the
 pointwise multiplication operator `ξ ↦ (fun x ↦ f x * ξ x)`. -/
-def diagMulContinuousMap {X : Type*} [TopologicalSpace X] [CompactSpace X] :
+@[expose] def diagMulContinuousMap {X : Type*} [TopologicalSpace X] [CompactSpace X] :
     C(X, ℂ) →⋆ₐ[ℂ] (lp (fun _ : X ↦ ℂ) 2 →L[ℂ] lp (fun _ : X ↦ ℂ) 2) where
   toFun f :=
     LinearMap.mkContinuous
@@ -101,7 +105,7 @@ def diagMulContinuousMap {X : Type*} [TopologicalSpace X] [CompactSpace X] :
             ‖(‖f‖ : ℂ) • ξ‖ :=
           lp.norm_mono (by norm_num) fun x ↦ by
             change ‖f x * ξ x‖ ≤ ‖((‖f‖ : ℂ) • ξ) x‖
-            rw [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, norm_mul, norm_mul,
+            rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, norm_mul, norm_mul,
               Complex.norm_real, Real.norm_of_nonneg (norm_nonneg f)]
             exact mul_le_mul_of_nonneg_right (f.norm_coe_le_norm x) (norm_nonneg _)
         refine hmono.trans_eq ?_
@@ -169,7 +173,7 @@ theorem bddAbove_l2OpNorm_continuousMap {X : Type*} [TopologicalSpace X] [Compac
   have hle :=
     (ContinuousLinearMap.isCompleteContraction_iff_forall_matrixNorm_le _).mp
       (ev.isCompleteContraction_toContinuousLinearMap) m n F
-  rw [OperatorSpace.matrixNorm_self] at hle
+  rw [OperatorSpace.matrixNorm_self, NonUnitalStarAlgHom.coe_toContinuousLinearMap] at hle
   exact hle
 
 /-- On an empty compact space `X`, every matrix over `C(X, ℂ)` has operator-space matrix norm `0`.
@@ -212,7 +216,7 @@ private lemma norm_blockCLM_diagMul_le {X : Type*} [TopologicalSpace X] [Compact
   have hB_entry (i : Fin m) (x : X) :
       ((B ξ) i) x = (Matrix.toEuclideanRectCLM (F.map fun f ↦ f x) (v x)).ofLp i := by
     rw [show (B ξ) i = ∑ j : Fin n, diagMulContinuousMap (F i j) (ξ j) from
-      ContinuousLinearMap.blockCLM_apply _ ξ i, lp.coeFn_sum, Finset.sum_apply]
+      ContinuousLinearMap.blockCLM_apply _ ξ i, FunLike.coe_sum, Finset.sum_apply]
     simp [v, Matrix.mulVec, dotProduct]
   have hB_sum : ∀ i : Fin m, Summable fun x : X ↦ ‖((B ξ) i) x‖ ^ 2 := fun i ↦ by
     simpa only [ENNReal.toReal_ofNat, Real.rpow_two] using (lp.memℓp ((B ξ) i)).summable hp
@@ -269,7 +273,7 @@ theorem matrixNorm_continuousMap_eq {X : Type*} [TopologicalSpace X] [CompactSpa
     have hle :=
       (ContinuousLinearMap.isCompleteContraction_iff_forall_matrixNorm_le _).mp
         (ev.isCompleteContraction_toContinuousLinearMap) m n F
-    rwa [OperatorSpace.matrixNorm_self] at hle
+    rwa [OperatorSpace.matrixNorm_self, NonUnitalStarAlgHom.coe_toContinuousLinearMap] at hle
 
 end ContinuousMapMatrixNorm
 
@@ -323,10 +327,10 @@ theorem matrixNorm_aeval_unitary_le_circle {K : Type*} [NormedAddCommGroup K]
   have hU_spec : spectrum ℂ U_clm ⊆ Metric.sphere (0 : ℂ) 1 :=
     Unitary.spectrum_subset_circle ⟨U_clm, hU_mem⟩
   let ι : C(spectrum ℂ U_clm, Circle) :=
-    ⟨fun z ↦ ⟨z.1, hU_spec z.2⟩, Continuous.subtype_mk continuous_subtype_val _⟩
+    ⟨fun z ↦ ⟨z.val, hU_spec z.property⟩, Continuous.subtype_mk continuous_subtypeVal _⟩
   let φ : C(Circle, ℂ) →⋆ₐ[ℂ] (K →L[ℂ] K) :=
     (cfcHom hU_norm).comp (ContinuousMap.compStarAlgHom' ℂ ℂ ι)
-  let circleInc : C(Circle, ℂ) := ⟨fun z ↦ (z : ℂ), continuous_subtype_val⟩
+  let circleInc : C(Circle, ℂ) := ⟨fun z ↦ (z : ℂ), continuous_subtypeVal⟩
   let polyToCircle : Polynomial ℂ →ₐ[ℂ] C(Circle, ℂ) := polyEvalAlgHom circleInc
   have hφ_comp : φ.toAlgHom.comp polyToCircle = Polynomial.aeval U_clm := by
     apply Polynomial.algHom_ext
@@ -339,6 +343,7 @@ theorem matrixNorm_aeval_unitary_le_circle {K : Type*} [NormedAddCommGroup K]
   have hmap : P.map (fun p ↦ Polynomial.aeval U_clm p) =
       (P.map polyToCircle).map φ.toNonUnitalStarAlgHom.toContinuousLinearMap :=
     Matrix.ext fun i j ↦ by
+      simp only [Matrix.map_apply, NonUnitalStarAlgHom.coe_toContinuousLinearMap]
       change Polynomial.aeval U_clm (P i j) = φ (polyToCircle (P i j))
       rw [← hφ_comp]
       rfl
@@ -354,15 +359,15 @@ theorem matrixNorm_aeval_unitary_le_circle {K : Type*} [NormedAddCommGroup K]
 private lemma bddAbove_closedBall_l2OpNorm (m n : ℕ)
     (P : Matrix (Fin m) (Fin n) (Polynomial ℂ)) :
     BddAbove (Set.range fun z : Metric.closedBall (0 : ℂ) 1 ↦
-      Matrix.l2OpNorm (P.map fun p ↦ p.eval z.1)) := by
+      Matrix.l2OpNorm (P.map fun p ↦ p.eval z.val)) := by
   let polyToBall : Polynomial ℂ →ₐ[ℂ] C(Metric.closedBall (0 : ℂ) 1, ℂ) :=
-    polyEvalAlgHom ⟨Subtype.val, continuous_subtype_val⟩
+    polyEvalAlgHom ⟨Subtype.val, continuous_subtypeVal⟩
   exact CStarAlgebra.bddAbove_l2OpNorm_continuousMap (P.map polyToBall)
 
 private lemma ciSup_circle_l2OpNorm_le_closedBall (m n : ℕ)
     (P : Matrix (Fin m) (Fin n) (Polynomial ℂ)) :
     (⨆ z : Circle, Matrix.l2OpNorm (P.map fun p ↦ p.eval (z : ℂ))) ≤
-      ⨆ z : Metric.closedBall (0 : ℂ) 1, Matrix.l2OpNorm (P.map fun p ↦ p.eval z.1) := by
+      ⨆ z : Metric.closedBall (0 : ℂ) 1, Matrix.l2OpNorm (P.map fun p ↦ p.eval z.val) := by
   refine ciSup_le fun z ↦ ?_
   have hz : (z : ℂ) ∈ Metric.closedBall (0 : ℂ) 1 := mem_closedBall_zero_iff.mpr z.norm_coe.le
   exact le_ciSup (bddAbove_closedBall_l2OpNorm m n P) ⟨(z : ℂ), hz⟩
@@ -375,7 +380,7 @@ theorem matrixNorm_aeval_unitary_le_closedBall {K : Type*} [NormedAddCommGroup K
     [InnerProductSpace ℂ K] [CompleteSpace K] (U : K ≃ₗᵢ[ℂ] K) (m n : ℕ)
     (P : Matrix (Fin m) (Fin n) (Polynomial ℂ)) :
     OperatorSpace.matrixNorm ℂ m n (P.map fun p ↦ Polynomial.aeval (U : K →L[ℂ] K) p) ≤
-      ⨆ z : Metric.closedBall (0 : ℂ) 1, Matrix.l2OpNorm (P.map fun p ↦ p.eval z.1) :=
+      ⨆ z : Metric.closedBall (0 : ℂ) 1, Matrix.l2OpNorm (P.map fun p ↦ p.eval z.val) :=
   (matrixNorm_aeval_unitary_le_circle U m n P).trans
     (ciSup_circle_l2OpNorm_le_closedBall m n P)
 
@@ -449,7 +454,7 @@ theorem matrixNorm_aeval_contraction_le_closedBall {H : Type*} [NormedAddCommGro
     [InnerProductSpace ℂ H] [CompleteSpace H] {T : H →L[ℂ] H} (hT : ‖T‖ ≤ 1)
     (m n : ℕ) (P : Matrix (Fin m) (Fin n) (Polynomial ℂ)) :
     OperatorSpace.matrixNorm ℂ m n (P.map fun p ↦ Polynomial.aeval T p) ≤
-      ⨆ z : Metric.closedBall (0 : ℂ) 1, Matrix.l2OpNorm (P.map fun p ↦ p.eval z.1) :=
+      ⨆ z : Metric.closedBall (0 : ℂ) 1, Matrix.l2OpNorm (P.map fun p ↦ p.eval z.val) :=
   (matrixNorm_aeval_contraction_le_circle hT m n P).trans
     (ciSup_circle_l2OpNorm_le_closedBall m n P)
 
@@ -461,14 +466,14 @@ section ClosedDiskPolyAlgebra
 
 /-- Canonical representation of `Polynomial ℂ` as diagonal multiplication operators on
 `ℓ²(closedBall 0 1, ℂ)`. -/
-def closedDiskPolyRep :
+@[expose] def closedDiskPolyRep :
     Polynomial ℂ →ₐ[ℂ]
       (lp (fun _ : Metric.closedBall (0 : ℂ) 1 ↦ ℂ) 2 →L[ℂ]
         lp (fun _ : Metric.closedBall (0 : ℂ) 1 ↦ ℂ) 2) :=
   CStarAlgebra.diagMulContinuousMap.toAlgHom.comp
     { toFun := fun p ↦
-        ⟨fun z : Metric.closedBall (0 : ℂ) 1 ↦ p.eval z.1,
-          p.continuous.comp continuous_subtype_val⟩
+        ⟨fun z : Metric.closedBall (0 : ℂ) 1 ↦ p.eval z.val,
+          p.continuous.comp continuous_subtypeVal⟩
       map_one' := by ext z; simp
       map_mul' := fun p q ↦ by ext z; simp
       map_zero' := by ext z; simp
@@ -479,15 +484,15 @@ def closedDiskPolyRep :
 theorem closedDiskPolyRep_def (p : Polynomial ℂ) :
     closedDiskPolyRep p =
       CStarAlgebra.diagMulContinuousMap
-        ⟨fun z : Metric.closedBall (0 : ℂ) 1 ↦ p.eval z.1,
-          p.continuous.comp continuous_subtype_val⟩ := rfl
+        ⟨fun z : Metric.closedBall (0 : ℂ) 1 ↦ p.eval z.val,
+          p.continuous.comp continuous_subtypeVal⟩ := rfl
 
 /-- Pointwise evaluation of `OperatorDilation.closedDiskPolyRep p` on `ℓ²(closedBall 0 1, ℂ)`. -/
 @[simp, grind =]
 theorem closedDiskPolyRep_apply (p : Polynomial ℂ)
     (ξ : lp (fun _ : Metric.closedBall (0 : ℂ) 1 ↦ ℂ) 2)
     (z : Metric.closedBall (0 : ℂ) 1) :
-    closedDiskPolyRep p ξ z = p.eval z.1 * ξ z := rfl
+    closedDiskPolyRep p ξ z = p.eval z.val * ξ z := rfl
 
 /-- The operator representation `OperatorDilation.closedDiskPolyRep` is injective. -/
 theorem injective_closedDiskPolyRep : Function.Injective closedDiskPolyRep := by
@@ -512,7 +517,7 @@ theorem injective_closedDiskPolyRep : Function.Injective closedDiskPolyRep := by
   exact sub_eq_zero.mp (Polynomial.eq_zero_of_infinite_isRoot (p - q) (hinf.mono hsub))
 
 /-- Unital subalgebra of `B(ℓ²(closedBall 0 1, ℂ))` realizing `(ℂ[z], ‖·‖_{closedBall 0 1})`. -/
-def closedDiskPolyOpAlg :
+@[expose] def closedDiskPolyOpAlg :
     Subalgebra ℂ
       (lp (fun _ : Metric.closedBall (0 : ℂ) 1 ↦ ℂ) 2 →L[ℂ]
         lp (fun _ : Metric.closedBall (0 : ℂ) 1 ↦ ℂ) 2) :=
@@ -527,7 +532,7 @@ theorem mem_closedDiskPolyOpAlg_iff
   ⟨fun h ↦ h, fun h ↦ h⟩
 
 /-- Canonical algebra isomorphism `Polynomial ℂ ≃ₐ[ℂ] closedDiskPolyOpAlg`. -/
-def closedDiskPolyAlgEquiv : Polynomial ℂ ≃ₐ[ℂ] closedDiskPolyOpAlg :=
+@[expose] def closedDiskPolyAlgEquiv : Polynomial ℂ ≃ₐ[ℂ] closedDiskPolyOpAlg :=
   AlgEquiv.ofInjective closedDiskPolyRep injective_closedDiskPolyRep
 
 /-- Definitional characterization of `OperatorDilation.closedDiskPolyAlgEquiv`. -/
@@ -553,11 +558,11 @@ theorem closedDiskPolyAlgEquiv_symm_apply (p : Polynomial ℂ) :
   ⨆ z : closedBall 0 1, Matrix.l2OpNorm (P.map fun p ↦ p.eval z.1)`. -/
 theorem matrixNorm_closedDiskPolyRep_eq (m n : ℕ) (P : Matrix (Fin m) (Fin n) (Polynomial ℂ)) :
     OperatorSpace.matrixNorm ℂ m n (P.map (fun p ↦ closedDiskPolyRep p)) =
-      ⨆ z : Metric.closedBall (0 : ℂ) 1, Matrix.l2OpNorm (P.map fun p ↦ p.eval z.1) := by
+      ⨆ z : Metric.closedBall (0 : ℂ) 1, Matrix.l2OpNorm (P.map fun p ↦ p.eval z.val) := by
   let _ : Nonempty (Metric.closedBall (0 : ℂ) 1) :=
     ⟨⟨0, Metric.mem_closedBall_self zero_le_one⟩⟩
   let polyToBall : Polynomial ℂ →ₐ[ℂ] C(Metric.closedBall (0 : ℂ) 1, ℂ) :=
-    polyEvalAlgHom ⟨Subtype.val, continuous_subtype_val⟩
+    polyEvalAlgHom ⟨Subtype.val, continuous_subtypeVal⟩
   have hmap : P.map (fun p ↦ closedDiskPolyRep p) =
       (P.map polyToBall).map
         (CStarAlgebra.diagMulContinuousMap
@@ -572,14 +577,14 @@ theorem matrixNorm_closedDiskPolyRep_eq (m n : ℕ) (P : Matrix (Fin m) (Fin n) 
 /-- Exact operator norm formula for a single polynomial in the closed-disk operator algebra:
 `‖closedDiskPolyRep p‖ = ⨆ z : closedBall 0 1, ‖p.eval z.1‖`. -/
 theorem norm_closedDiskPolyRep_eq (p : Polynomial ℂ) :
-    ‖closedDiskPolyRep p‖ = ⨆ z : Metric.closedBall (0 : ℂ) 1, ‖p.eval z.1‖ := by
+    ‖closedDiskPolyRep p‖ = ⨆ z : Metric.closedBall (0 : ℂ) 1, ‖p.eval z.val‖ := by
   have h := matrixNorm_closedDiskPolyRep_eq 1 1 (Matrix.of fun _ _ ↦ p)
   rw [show (Matrix.of fun _ _ : Fin 1 ↦ p).map (fun q ↦ closedDiskPolyRep q) =
       Matrix.of fun _ _ ↦ closedDiskPolyRep p from rfl,
     OperatorSpace.matrixNorm_one_one] at h
   refine h.trans (congrArg iSup (funext fun z ↦ ?_))
   rw [← OperatorSpace.matrixNorm_self (𝕜 := ℂ)]
-  exact OperatorSpace.matrixNorm_one_one (p.eval z.1)
+  exact OperatorSpace.matrixNorm_one_one (p.eval z.val)
 
 /-- Reformulation of the matrix-valued von Neumann inequality: for any Hilbert-space contraction
 `T : H →L[ℂ] H` (`‖T‖ ≤ 1`), polynomial functional calculus `p(z) ↦ p(T)` is completely contractive
@@ -601,13 +606,13 @@ section Witnesses
 /-- Positive `[Nontrivial]` witness on `EuclideanSpace ℂ (Fin 2)`: the strict contraction
 `T = (1 / 2 : ℂ) • 1` has `‖T‖ ≤ 1` and satisfies the matrix-valued von Neumann inequality over
 both `Metric.closedBall (0 : ℂ) 1` and `Circle`. -/
-theorem exists_contraction_matrix_vonNeumann_witness :
+private theorem exists_contraction_matrix_vonNeumann_witness :
     ∃ T : EuclideanSpace ℂ (Fin 2) →L[ℂ] EuclideanSpace ℂ (Fin 2),
       Nontrivial (EuclideanSpace ℂ (Fin 2)) ∧
       ‖T‖ ≤ 1 ∧
       (∀ m n (P : Matrix (Fin m) (Fin n) (Polynomial ℂ)),
         OperatorSpace.matrixNorm ℂ m n (P.map fun p ↦ Polynomial.aeval T p) ≤
-          ⨆ z : Metric.closedBall (0 : ℂ) 1, Matrix.l2OpNorm (P.map fun p ↦ p.eval z.1)) ∧
+          ⨆ z : Metric.closedBall (0 : ℂ) 1, Matrix.l2OpNorm (P.map fun p ↦ p.eval z.val)) ∧
       (∀ m n (P : Matrix (Fin m) (Fin n) (Polynomial ℂ)),
         OperatorSpace.matrixNorm ℂ m n (P.map fun p ↦ Polynomial.aeval T p) ≤
           ⨆ z : Circle, Matrix.l2OpNorm (P.map fun p ↦ p.eval (z : ℂ))) := by
@@ -623,7 +628,7 @@ theorem exists_contraction_matrix_vonNeumann_witness :
 `T = (2 : ℂ) • 1` has `1 < ‖T‖` and violates the matrix von Neumann inequality at level `(1, 1)`
 for `P = Matrix.of fun _ _ ↦ Polynomial.X`, over both `Metric.closedBall (0 : ℂ) 1` and `Circle`.
 -/
-theorem exists_not_matrix_vonNeumann_two_smul_witness :
+private theorem exists_not_matrix_vonNeumann_two_smul_witness :
     ∃ (T : EuclideanSpace ℂ (Fin 2) →L[ℂ] EuclideanSpace ℂ (Fin 2)),
       Nontrivial (EuclideanSpace ℂ (Fin 2)) ∧
       1 < ‖T‖ ∧
@@ -633,7 +638,7 @@ theorem exists_not_matrix_vonNeumann_two_smul_witness :
           ⨆ z : Metric.closedBall (0 : ℂ) 1,
             Matrix.l2OpNorm
               ((Matrix.of fun _ _ : Fin 1 ↦ (Polynomial.X : Polynomial ℂ)).map
-                fun p ↦ p.eval z.1)) ∧
+                fun p ↦ p.eval z.val)) ∧
       ¬ (OperatorSpace.matrixNorm ℂ 1 1
             ((Matrix.of fun _ _ : Fin 1 ↦ (Polynomial.X : Polynomial ℂ)).map
               fun p ↦ Polynomial.aeval T p) ≤
@@ -654,13 +659,13 @@ theorem exists_not_matrix_vonNeumann_two_smul_witness :
   have hRHS_ball : (⨆ z : Metric.closedBall (0 : ℂ) 1,
       Matrix.l2OpNorm
         ((Matrix.of fun _ _ : Fin 1 ↦ (Polynomial.X : Polynomial ℂ)).map
-          fun p ↦ p.eval z.1)) ≤ 1 := by
+          fun p ↦ p.eval z.val)) ≤ 1 := by
     refine ciSup_le fun z ↦ ?_
     have hmat : ((Matrix.of fun _ _ : Fin 1 ↦ (Polynomial.X : Polynomial ℂ)).map
-        fun p ↦ p.eval z.1) = Matrix.of fun _ _ : Fin 1 ↦ z.1 := by
+        fun p ↦ p.eval z.val) = Matrix.of fun _ _ : Fin 1 ↦ z.val := by
       ext i j; simp
     rw [hmat, ← OperatorSpace.matrixNorm_self (𝕜 := ℂ), OperatorSpace.matrixNorm_one_one]
-    exact mem_closedBall_zero_iff.mp z.2
+    exact mem_closedBall_zero_iff.mp z.property
   have hRHS_circle : (⨆ z : Circle,
       Matrix.l2OpNorm
         ((Matrix.of fun _ _ : Fin 1 ↦ (Polynomial.X : Polynomial ℂ)).map
@@ -679,7 +684,7 @@ theorem exists_not_matrix_vonNeumann_two_smul_witness :
 `closedDiskPolyOpAlg` is nontrivial, `‖closedDiskPolyRep Polynomial.X‖ = 1`, and the `2 × 2`
 all-ones matrix over `closedDiskPolyRep` has operator-space matrix norm `2` (strictly exceeding its
 entrywise supremum norm `1`). -/
-theorem closedDiskPolyOpAlg_witness :
+private theorem closedDiskPolyOpAlg_witness :
     Nontrivial closedDiskPolyOpAlg ∧
       ‖closedDiskPolyRep Polynomial.X‖ = 1 ∧
       OperatorSpace.matrixNorm ℂ 2 2
@@ -687,28 +692,28 @@ theorem closedDiskPolyOpAlg_witness :
   have hX : ‖closedDiskPolyRep Polynomial.X‖ = 1 := by
     rw [norm_closedDiskPolyRep_eq]
     refine le_antisymm (ciSup_le fun z ↦ ?_) ?_
-    · simpa using mem_closedBall_zero_iff.mp z.2
+    · simpa using mem_closedBall_zero_iff.mp z.property
     · have h1 : (1 : ℂ) ∈ Metric.closedBall (0 : ℂ) 1 := by
         rw [mem_closedBall_zero_iff, norm_one]
       have hbdd : BddAbove (Set.range fun z : Metric.closedBall (0 : ℂ) 1 ↦
-          ‖Polynomial.X.eval z.1‖) := by
+          ‖Polynomial.X.eval z.val‖) := by
         refine ⟨1, ?_⟩
         rintro _ ⟨z, rfl⟩
-        simpa using mem_closedBall_zero_iff.mp z.2
+        simpa using mem_closedBall_zero_iff.mp z.property
       have hle := le_ciSup hbdd ⟨1, h1⟩
       simpa using hle
   have hnt : Nontrivial closedDiskPolyOpAlg :=
     ⟨⟨closedDiskPolyAlgEquiv Polynomial.X, 0, fun h ↦ by
-      have hval := congrArg (fun a : closedDiskPolyOpAlg ↦ ‖a.1‖) h
+      have hval := congrArg (fun a : closedDiskPolyOpAlg ↦ ‖a.val‖) h
       simp [hX] at hval⟩⟩
   have hJ : OperatorSpace.matrixNorm ℂ 2 2
       ((Matrix.of fun _ _ : Fin 2 ↦ (1 : Polynomial ℂ)).map fun p ↦ closedDiskPolyRep p) = 2 := by
     rw [matrixNorm_closedDiskPolyRep_eq]
     have hpt : ∀ z : Metric.closedBall (0 : ℂ) 1,
         Matrix.l2OpNorm
-          ((Matrix.of fun _ _ : Fin 2 ↦ (1 : Polynomial ℂ)).map fun p ↦ p.eval z.1) = 2 :=
+          ((Matrix.of fun _ _ : Fin 2 ↦ (1 : Polynomial ℂ)).map fun p ↦ p.eval z.val) = 2 :=
       fun z ↦ by
-        have hmat : ((Matrix.of fun _ _ : Fin 2 ↦ (1 : Polynomial ℂ)).map fun p ↦ p.eval z.1) =
+        have hmat : ((Matrix.of fun _ _ : Fin 2 ↦ (1 : Polynomial ℂ)).map fun p ↦ p.eval z.val) =
             Matrix.of fun _ _ : Fin 2 ↦ (1 : ℂ) := by
           ext i j; simp
         rw [hmat]

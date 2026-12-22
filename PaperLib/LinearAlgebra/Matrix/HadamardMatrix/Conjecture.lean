@@ -32,6 +32,8 @@ conditional consequences under `(hHC : HadamardConjecture)`.
 * R. E. A. C. Paley, *On orthogonal matrices*, J. Math. Phys. **12** (1933), 311–320.
 * W. de Launey and D. L. Flannery, *Algebraic Design Theory*, Mathematical Surveys and Monographs
   **175**, American Mathematical Society, 2011.
+* Anna Kazakova, *On exact discretization of the $L_2$-norm in the space spanned by the first
+  $N$ Rademacher functions*, arXiv:2608.25058 (2026) (source licensed under CC BY 4.0).
 
 ## Main declarations
 

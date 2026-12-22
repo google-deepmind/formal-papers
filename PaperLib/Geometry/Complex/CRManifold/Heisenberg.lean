@@ -27,6 +27,11 @@ Leibniz, power, quotient, and conjugation rules.
 - `CRHeisenberg.crZ_mul`, `CRHeisenberg.crZBar_mul`, `CRHeisenberg.crZ_pow`,
   `CRHeisenberg.crZBar_pow`, `CRHeisenberg.crZ_div`, `CRHeisenberg.crZBar_div`,
   `CRHeisenberg.star_crZ`, `CRHeisenberg.star_crZBar`, `CRHeisenberg.star_vertTC`.
+
+## References
+
+* Robin Timsit, *Moduli of Legendrian foliations and quadratic differentials in the Heisenberg
+  group*, arXiv:2012.02694 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

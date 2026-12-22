@@ -61,6 +61,11 @@ when `1 ∈ D` is allowed), and proves the homomorphism fiber second-moment iden
 - `Finset.IsRegularMulPDS.sum_sq_card_fiber_eq`, `Finset.IsRegularPDS.sum_sq_card_fiber_eq`.
 - `Finset.isSRGWith_addCayley_paleyFive`,
   `Finset.groupRingSum_sq_eq_and_not_isRegularMulPDS_singleton_one`.
+
+## References
+
+* Andrew C. Brady, *New Strongly Regular Graphs Found via Local Search for Partial Difference
+  Sets*, arXiv:2406.09550 (2024) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -321,7 +326,7 @@ private lemma coeff_finset_sum_apply {R G ι : Type*} [Semiring R] (s : Finset �
   classical
   induction s using Finset.induction_on with
   | empty => simp
-  | insert i s hi ih => rw [sum_insert hi, MonoidAlgebra.coeff_add, Finsupp.add_apply, ih,
+  | insert i s hi ih => rw [sum_insert hi, MonoidAlgebra.coeff_add, add_apply, ih,
       sum_insert hi]
 
 @[simp, grind =]
@@ -376,7 +381,7 @@ theorem coeff_groupRingSum_mul {G : Type*} [Group G] [DecidableEq G]
     (A.groupRingSum ℤ * B.groupRingSum ℤ).coeff g =
       (#((A ×ˢ B).filter fun p ↦ p.1 * p.2 = g) : ℤ) := by
   rw [groupRingSum_def, groupRingSum_def, sum_mul_sum, ← sum_product', coeff_finset_sum_apply]
-  simp [Finsupp.single_apply]
+  simp [Finsupp.single_apply, eq_comm (a := g)]
 
 /-- The identity coefficient of `(D.groupRingSum ℤ) ^ 2` equals the number of `d ∈ D` whose inverse
 also lies in `D`. -/
@@ -438,14 +443,13 @@ private lemma coeff_pdsRhs {G : Type*} [Group G] [Fintype G] [DecidableEq G]
       (μ : ℤ) • ((univ \ ({1} ∪ D)).groupRingSum ℤ)).coeff g =
       if g = 1 then (k : ℤ) + (if (1 : G) ∈ D then (ℓ : ℤ) else 0)
       else if g ∈ D then (ℓ : ℤ) else (μ : ℤ) := by
-  simp only [MonoidAlgebra.coeff_add, MonoidAlgebra.coeff_smul, Finsupp.add_apply,
-    Finsupp.smul_apply, MonoidAlgebra.one_def, MonoidAlgebra.coeff_single, Finsupp.single_apply,
+  simp only [MonoidAlgebra.coeff_add, MonoidAlgebra.coeff_smul, add_apply,
+    smul_apply, MonoidAlgebra.one_def, MonoidAlgebra.coeff_single, Finsupp.single_apply,
     coeff_groupRingSum, mem_sdiff, mem_univ, mem_union, mem_singleton, true_and, not_or,
     smul_eq_mul]
   rcases eq_or_ne g 1 with rfl | hg1
   · simp
-  · have hg1' : 1 ≠ g := hg1.symm
-    by_cases hgD : g ∈ D <;> simp [hg1, hg1', hgD]
+  · by_cases hgD : g ∈ D <;> simp [hg1, hgD]
 
 /-- Every regular `(n, k, ℓ, μ)`-partial difference set `D ⊆ G` satisfies the integral group-ring
 equation `(D.groupRingSum ℤ) ^ 2 = k • 1 + ℓ • D.groupRingSum ℤ + μ • (G \ ({1} ∪ D))`. -/

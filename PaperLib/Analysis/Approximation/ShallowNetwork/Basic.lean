@@ -38,6 +38,12 @@ and canonical `Real.tanh` properties with nontrivial witnesses on `EuclideanSpac
   `ShallowNetwork.abs_ridgeAtom_tanh_lt_one`, `ShallowNetwork.contDiff_ridgeAtom_tanh`,
   `ShallowNetwork.contDiff_eval_tanh`, `ShallowNetwork.abs_eval_tanh_le`,
   `ShallowNetwork.abs_eval_tanh_lt`: canonical `Real.tanh` activation properties and bounds.
+
+## References
+
+* Mingxing Weng, Zhiping Mao, Jie Shen, *Deep collocation method: A framework for solving PDEs
+  using neural networks with error control*, arXiv:2502.17203 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

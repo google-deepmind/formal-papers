@@ -54,6 +54,12 @@ Following the three-region decomposition:
 * `PlanarWave.abs_wavePoisson2D_sub_le_of_contDiffBump`,
   `PlanarWave.exists_wavePoisson2D_linearEstimate_witness`: concrete non-vacuity witnesses built
   from compactly supported `ContDiffBump` Cauchy data with `∫ g > 0`.
+
+## References
+
+* Masakazu Kato, Hiroyuki Takamura, Kyouhei Wakasa, *A revisit via slicing method on a quadratic
+  semilinear wave equation in two space dimensions*, arXiv:2605.07290 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

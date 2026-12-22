@@ -72,6 +72,8 @@ All results are proved under standard Lean axioms.
 * [E. T. Whittaker and G. N. Watson, *A Course of Modern Analysis*][WW21] (2021), Cambridge
   University Press, Ch. XX--XXI, §§20.53, 21.43, doi:10.1017/9781009004091, ISBN 978-1-316-51893-9,
   Zbl 1468.30001.
+* Bruno Mera, Tomoki Ozawa, *Engineering geometrically flat Chern bands with Fubini-Study Kähler
+  structure*, arXiv:2107.09039 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

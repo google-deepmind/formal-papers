@@ -47,6 +47,11 @@ manifold `Matrix.stiefelMatrixSet n r`:
   `Optimization.stiefelMoreauEnvelope_polar_step_le`,
   `Optimization.stiefelSubgradDescent_convergence`, `Optimization.stiefelSubgradDescent_inf_le`,
   `Optimization.stiefelSubgradDescent_sInf_le`.
+
+## References
+
+* Hieu Vu, Toan Tran, Man-Chung Yue, Viet Anh Nguyen, *Distributionally Robust Fair Principal
+  Components via Geodesic Descents*, arXiv:2202.03071 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

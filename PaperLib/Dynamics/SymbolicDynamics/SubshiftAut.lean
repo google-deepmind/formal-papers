@@ -41,6 +41,11 @@ group homomorphism `G →* MulSubshiftEquiv (⊤ : MulSubshift A G) ⊤` under `
 * `SymbolicDynamics.FullShift.constBoolSubshift`, `constBoolSubshift_def`,
   `mem_constBoolSubshift_iff`, `witness_nontrivial_comapMulEquiv_multiplicative_int`,
   `witness_nontrivial_rightMulAut_zmod2`: constant binary subshift and non-vacuity witnesses.
+
+## References
+
+* Jacob Raymond, *Shifts of Finite Type on Locally Finite Groups*, arXiv:2304.07582 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -228,14 +233,14 @@ def rightMulAut (A : Type*) [TopologicalSpace A] {G : Type*} [Group G] :
     G →* MulSubshiftEquiv (⊤ : MulSubshift A G) (⊤ : MulSubshift A G) where
   toFun g :=
     MulSubshiftEquiv.ofEquiv
-      { toFun := fun x ↦ ⟨fun k ↦ x.1 (k * g), trivial⟩
-        invFun := fun x ↦ ⟨fun k ↦ x.1 (k * g⁻¹), trivial⟩
+      { toFun := fun x ↦ ⟨fun k ↦ x.val (k * g), trivial⟩
+        invFun := fun x ↦ ⟨fun k ↦ x.val (k * g⁻¹), trivial⟩
         left_inv := fun x ↦ Subtype.ext <| funext fun k ↦ by simp
         right_inv := fun x ↦ Subtype.ext <| funext fun k ↦ by simp }
       (Continuous.subtype_mk (continuous_pi fun k ↦ (continuous_apply (k * g)).comp
-        (continuous_subtype_val : Continuous (Subtype.val : (⊤ : MulSubshift A G) → G → A))) _)
+        (continuous_subtypeVal : Continuous (Subtype.val : (⊤ : MulSubshift A G) → G → A))) _)
       (Continuous.subtype_mk (continuous_pi fun k ↦ (continuous_apply (k * g⁻¹)).comp
-        (continuous_subtype_val : Continuous (Subtype.val : (⊤ : MulSubshift A G) → G → A))) _)
+        (continuous_subtypeVal : Continuous (Subtype.val : (⊤ : MulSubshift A G) → G → A))) _)
       (fun h x ↦ Subtype.ext <| funext fun k ↦ by
         simp only [MulSubshift.coe_restrictShift, mulShift_apply, Equiv.coe_fn_mk, mul_assoc])
   map_one' := MulSubshiftEquiv.ext fun x ↦ Subtype.ext <| funext fun k ↦ by
@@ -245,11 +250,11 @@ def rightMulAut (A : Type*) [TopologicalSpace A] {G : Type*} [Group G] :
 
 /-- Definitional expansion of `rightMulAut A g`. -/
 theorem rightMulAut_def {A G : Type*} [TopologicalSpace A] [Group G] (g : G)
-    (x : (⊤ : MulSubshift A G)) : (rightMulAut A g x : G → A) = fun k ↦ x.1 (k * g) := rfl
+    (x : (⊤ : MulSubshift A G)) : (rightMulAut A g x : G → A) = fun k ↦ x.val (k * g) := rfl
 
 @[simp, grind =]
 theorem coe_rightMulAut_apply {A G : Type*} [TopologicalSpace A] [Group G] (g : G)
-    (x : (⊤ : MulSubshift A G)) (k : G) : (rightMulAut A g x : G → A) k = x.1 (k * g) := rfl
+    (x : (⊤ : MulSubshift A G)) (k : G) : (rightMulAut A g x : G → A) k = x.val (k * g) := rfl
 
 /-- Over any nontrivial alphabet `A`, the right-translation homomorphism `rightMulAut A` is
 injective, embedding `G` into `MulSubshiftEquiv (⊤ : MulSubshift A G) ⊤`. -/

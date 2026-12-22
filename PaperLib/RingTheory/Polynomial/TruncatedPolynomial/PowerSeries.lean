@@ -3,9 +3,8 @@ module
 public import PaperLib.RingTheory.Polynomial.TruncatedPolynomial.Basic
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.RingTheory.HahnSeries.Multiplication
-public import TauCeti.RingTheory.PowerSeries.Trunc
-
-import Mathlib.RingTheory.HahnSeries.PowerSeries
+public import Mathlib.RingTheory.PowerSeries.Order
+public import TauCeti.RingTheory.PowerSeries.Jet
 
 /-!
 # Power-Series Truncation and Hahn Series Embeddings
@@ -13,11 +12,11 @@ import Mathlib.RingTheory.HahnSeries.PowerSeries
 This module connects `PaperLib.TruncatedPolynomial R n` (`R[ε]/(ε^(n+1))`) to formal power
 series, Hahn series, and finite-support Laurent group algebras:
 
-1. **Power-series truncation quotient homomorphism**: `PaperLib.TruncatedPolynomial.truncQuotHom`
-   lifts `PowerSeries.trunc (n + 1)` to a surjective `R`-algebra homomorphism
-   `R⟦X⟧ →ₐ[R] TruncatedPolynomial R n` with kernel `Ideal.span {(PowerSeries.X) ^ (n + 1)}`,
-   bridged to `PowerSeries.trunc_eq_zero_iff_le_order` and
-   `PowerSeries.aeval_trunc_eq_aeval_of_pow_eq_zero`.
+1. **Power-series truncation quotient homomorphism**: bridges `TauCeti`'s canonical `R`-algebra
+   homomorphism `PowerSeries.jet R (n + 1) : R⟦X⟧ →ₐ[R] TruncatedPolynomial R n` (with kernel
+   `PowerSeries.ker_jet` and surjectivity `PowerSeries.jet_surjective`) to
+   `PaperLib.TruncatedPolynomial`'s coordinate extraction `coeff`, nilpotent generator `eps`,
+   truncation projections `truncMap`, and power-series `order`.
 2. **Hahn series embeddings**: `PaperLib.TruncatedPolynomial.toHahnSeries` and
    `PaperLib.TruncatedPolynomial.toRealHahnSeries` embed `TruncatedPolynomial R n` and
    `TruncatedPolynomial ℝ n` `R`-linearly and injectively into `HahnSeries ℕ R` and
@@ -28,12 +27,10 @@ series, Hahn series, and finite-support Laurent group algebras:
 
 ## Main declarations
 
-- `PaperLib.TruncatedPolynomial.truncQuotHom`, `PaperLib.TruncatedPolynomial.coeff_truncQuotHom`,
-  `PaperLib.TruncatedPolynomial.truncQuotHom_X`,
-  `PaperLib.TruncatedPolynomial.truncQuotHom_eq_zero_iff_le_order`,
-  `PaperLib.TruncatedPolynomial.ker_truncQuotHom`,
-  `PaperLib.TruncatedPolynomial.surjective_truncQuotHom`,
-  `PaperLib.TruncatedPolynomial.truncMap_comp_truncQuotHom`.
+- `PaperLib.TruncatedPolynomial.coeff_jet`, `PaperLib.TruncatedPolynomial.coeff_jet_of_le`,
+  `PaperLib.TruncatedPolynomial.jet_X_eq_eps`,
+  `PaperLib.TruncatedPolynomial.jet_eq_zero_iff_le_order`,
+  `PaperLib.TruncatedPolynomial.truncMap_comp_jet`.
 - `PaperLib.TruncatedPolynomial.toHahnSeries`, `PaperLib.TruncatedPolynomial.coeff_toHahnSeries`,
   `PaperLib.TruncatedPolynomial.toHahnSeries_injective`.
 - `PaperLib.TruncatedPolynomial.toRealHahnSeries`,
@@ -46,6 +43,12 @@ series, Hahn series, and finite-support Laurent group algebras:
   `PaperLib.TruncatedPolynomial.coeff_addMonoidAlgebraToHahnSeries`,
   `PaperLib.TruncatedPolynomial.addMonoidAlgebraToHahnSeries_single_mul_negExponent`,
   `PaperLib.TruncatedPolynomial.orderTop_addMonoidAlgebraToHahnSeries_negExponent`.
+
+## References
+
+* Marat S. Mukhametzhanov, *High Precision Differentiation Techniques for Data-Driven Solution
+  of Nonlinear PDEs by Physics-Informed Neural Networks*, arXiv:2210.00518 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -56,112 +59,39 @@ section PowerSeriesTruncation
 
 open scoped Polynomial PowerSeries
 
-/-- The canonical `R`-algebra homomorphism `R⟦X⟧ →ₐ[R] TruncatedPolynomial R n` induced by
-truncating power series to degree `≤ n` modulo `X ^ (n + 1)`. -/
-@[expose]
-noncomputable def truncQuotHom (R : Type*) [CommRing R] (n : ℕ) :
-    R⟦X⟧ →ₐ[R] TruncatedPolynomial R n where
-  toFun f := AdjoinRoot.mk ((Polynomial.X : R[X]) ^ (n + 1)) (PowerSeries.trunc (n + 1) f)
-  map_one' := by simp [PowerSeries.trunc_one]
-  map_mul' f g := by
-    rw [← AdjoinRoot.aeval_eq, ← AdjoinRoot.aeval_eq, ← AdjoinRoot.aeval_eq, ← map_mul]
-    have htrunc : ∀ d < n + 1,
-        PowerSeries.coeff d (f * g) =
-          ((PowerSeries.trunc (n + 1) f : R[X]) * PowerSeries.trunc (n + 1) g).coeff d := by
-      intro d hd
-      rw [PowerSeries.coeff_mul_eq_coeff_trunc_mul_trunc f g hd, ← Polynomial.coe_mul,
-        Polynomial.coeff_coe]
-    have hzero : (AdjoinRoot.root ((Polynomial.X : R[X]) ^ (n + 1))) ^ (n + 1) = 0 := by
-      rw [← eps_def, eps_pow_succ_eq_zero]
-    exact PowerSeries.aeval_trunc_eq_aeval_of_pow_eq_zero hzero htrunc
-  map_zero' := by simp
-  map_add' f g := by simp
-  commutes' r := by
-    change AdjoinRoot.mk _ (PowerSeries.trunc (n + 1) (PowerSeries.C r)) = _
-    rw [PowerSeries.trunc_C, AdjoinRoot.mk_C, AdjoinRoot.algebraMap_eq]
-
-/-- Definitional characterization of `TruncatedPolynomial.truncQuotHom`. -/
-theorem truncQuotHom_def (R : Type*) [CommRing R] (n : ℕ) (f : R⟦X⟧) :
-    truncQuotHom R n f =
-      AdjoinRoot.mk ((Polynomial.X : R[X]) ^ (n + 1)) (PowerSeries.trunc (n + 1) f) :=
-  rfl
-
-/-- Extracting the `k`-th coefficient of `truncQuotHom R n f` yields `PowerSeries.coeff k f` for
-`k ≤ n` and `0` otherwise. -/
+/-- Extracting the `k`-th coefficient of `PowerSeries.jet R (n + 1) f` yields
+`PowerSeries.coeff k f` for `k ≤ n` and `0` otherwise. -/
 @[simp, grind =]
-theorem coeff_truncQuotHom {R : Type*} [CommRing R] {n : ℕ} (k : ℕ) (f : R⟦X⟧) :
-    coeff k (truncQuotHom R n f) = if k ≤ n then PowerSeries.coeff k f else 0 := by
-  rw [truncQuotHom_def, coeff_mk, PowerSeries.coeff_trunc]
+theorem coeff_jet {R : Type*} [CommRing R] {n : ℕ} (k : ℕ) (f : R⟦X⟧) :
+    coeff k (PowerSeries.jet R (n + 1) f) = if k ≤ n then PowerSeries.coeff k f else 0 := by
+  rw [PowerSeries.jet_apply, coeff_mk, PowerSeries.coeff_trunc]
   by_cases hk : k ≤ n
   · rw [ite_eq_left hk, ite_eq_left (Nat.lt_succ_of_le hk), ite_eq_left hk]
   · rw [ite_eq_right hk, ite_eq_right hk]
 
-/-- For `k ≤ n`, `coeff k (truncQuotHom R n f)` equals `PowerSeries.coeff k f`. -/
-theorem coeff_truncQuotHom_of_le {R : Type*} [CommRing R] {n k : ℕ} (hk : k ≤ n) (f : R⟦X⟧) :
-    coeff k (truncQuotHom R n f) = PowerSeries.coeff k f := by
-  rw [coeff_truncQuotHom, ite_eq_left hk]
+/-- For `k ≤ n`, `coeff k (PowerSeries.jet R (n + 1) f)` equals `PowerSeries.coeff k f`. -/
+theorem coeff_jet_of_le {R : Type*} [CommRing R] {n k : ℕ} (hk : k ≤ n) (f : R⟦X⟧) :
+    coeff k (PowerSeries.jet R (n + 1) f) = PowerSeries.coeff k f := by
+  rw [coeff_jet, ite_eq_left hk]
 
-/-- `truncQuotHom R n` sends the power-series indeterminate `X` to `eps R n`. -/
-@[simp, grind =]
-theorem truncQuotHom_X (R : Type*) [CommRing R] (n : ℕ) :
-    truncQuotHom R n PowerSeries.X = eps R n := by
-  apply TruncatedPolynomial.ext
-  intro k hk
-  rw [coeff_truncQuotHom, ite_eq_left hk, PowerSeries.coeff_X, coeff_eps]
-  by_cases hk1 : k = 1
-  · subst hk1
-    rw [ite_eq_left rfl, ite_eq_left ⟨rfl, hk⟩]
-  · rw [ite_eq_right hk1, ite_eq_right (fun h ↦ hk1 h.1)]
+/-- `PowerSeries.jet R (n + 1)` sends the power-series indeterminate `X` to `eps R n`. -/
+theorem jet_X_eq_eps (R : Type*) [CommRing R] (n : ℕ) :
+    PowerSeries.jet R (n + 1) PowerSeries.X = eps R n :=
+  PowerSeries.jet_X
 
-/-- A formal power series lies in the kernel of `truncQuotHom R n` if and only if its order is at
-least `n + 1`. -/
-theorem truncQuotHom_eq_zero_iff_le_order {R : Type*} [CommRing R] {n : ℕ} (f : R⟦X⟧) :
-    truncQuotHom R n f = 0 ↔ ((n + 1 : ℕ) : ℕ∞) ≤ f.order := by
-  rw [← PowerSeries.trunc_eq_zero_iff_le_order, TruncatedPolynomial.ext_iff,
-    AddMonoidAlgebra.ext_iff, Finsupp.ext_iff]
-  refine ⟨fun h k ↦ ?_, fun h k hk ↦ ?_⟩
-  · by_cases hk : k ≤ n
-    · have h' := h k hk
-      rw [coeff_truncQuotHom_of_le hk, coeff_zero] at h'
-      rw [PowerSeries.coeff_trunc, ite_eq_left (Nat.lt_succ_of_le hk), Polynomial.coeff_zero, h']
-    · rw [PowerSeries.coeff_trunc, ite_eq_right (by omega), Polynomial.coeff_zero]
-  · rw [coeff_truncQuotHom_of_le hk, coeff_zero]
-    have h' := h k
-    rwa [PowerSeries.coeff_trunc, ite_eq_left (Nat.lt_succ_of_le hk), Polynomial.coeff_zero] at h'
+/-- A formal power series lies in the kernel of `PowerSeries.jet R N` if and only if its order is
+at least `N`. -/
+theorem jet_eq_zero_iff_le_order {R : Type*} [CommRing R] {N : ℕ} (f : R⟦X⟧) :
+    PowerSeries.jet R N f = 0 ↔ (N : ℕ∞) ≤ f.order := by
+  rw [PowerSeries.jet_eq_zero_iff, PowerSeries.X_pow_dvd_iff, PowerSeries.nat_le_order_iff]
 
-/-- The kernel of `truncQuotHom R n` is the principal ideal generated by `X ^ (n + 1)`. -/
-theorem ker_truncQuotHom (R : Type*) [CommRing R] (n : ℕ) :
-    RingHom.ker (truncQuotHom R n).toRingHom =
-      Ideal.span {(PowerSeries.X : R⟦X⟧) ^ (n + 1)} := by
-  ext f
-  rw [RingHom.mem_ker, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, Ideal.mem_span_singleton,
-    PowerSeries.X_pow_dvd_iff, TruncatedPolynomial.ext_iff]
-  refine ⟨fun h k hk ↦ ?_, fun h k hk ↦ ?_⟩
-  · have hk' := h k (Nat.le_of_lt_succ hk)
-    rwa [coeff_truncQuotHom_of_le (Nat.le_of_lt_succ hk), coeff_zero] at hk'
-  · rw [coeff_truncQuotHom_of_le hk, coeff_zero]
-    exact h k (Nat.lt_succ_of_le hk)
-
-/-- `truncQuotHom R n : R⟦X⟧ →ₐ[R] TruncatedPolynomial R n` is surjective. -/
-theorem surjective_truncQuotHom (R : Type*) [CommRing R] (n : ℕ) :
-    Function.Surjective (truncQuotHom R n) := fun x ↦ by
-  induction x using AdjoinRoot.induction_on with | ih p =>
-  refine ⟨(p : R⟦X⟧), ?_⟩
-  apply TruncatedPolynomial.ext
-  intro k hk
-  rw [coeff_truncQuotHom_of_le hk, Polynomial.coeff_coe, coeff_mk_of_le _ hk]
-
-/-- Truncation compatibility: composing `truncQuotHom R n` with `truncMap h` for `m ≤ n` gives
-`truncQuotHom R m`. -/
+/-- Truncation compatibility: composing `PowerSeries.jet R (n + 1)` with `truncMap h` for
+`m ≤ n` gives `PowerSeries.jet R (m + 1)`. -/
 @[simp]
-theorem truncMap_comp_truncQuotHom {R : Type*} [CommRing R] {m n : ℕ} (h : m ≤ n) :
-    (truncMap (R := R) h).comp (truncQuotHom R n) = truncQuotHom R m := by
+theorem truncMap_comp_jet {R : Type*} [CommRing R] {m n : ℕ} (h : m ≤ n) :
+    (truncMap (R := R) h).comp (PowerSeries.jet R (n + 1)) = PowerSeries.jet R (m + 1) := by
   ext1 f
-  rw [AlgHom.comp_apply]
-  apply TruncatedPolynomial.ext
-  intro k hk
-  rw [coeff_truncMap, ite_eq_left hk, coeff_truncQuotHom_of_le (hk.trans h),
-    coeff_truncQuotHom_of_le hk]
+  exact PowerSeries.algHomOfDvd_jet (Nat.succ_le_succ h) f
 
 end PowerSeriesTruncation
 
@@ -400,7 +330,7 @@ theorem coeff_addMonoidAlgebraToHahnSeries {R Γ : Type*} [CommSemiring R] [AddC
   induction x using AddMonoidAlgebra.induction_linear with
   | zero => simp
   | add x y hx hy => simp [hx, hy]
-  | single a r => simp [HahnSeries.coeff_single, Finsupp.single_apply, eq_comm]
+  | single a r => simp [HahnSeries.coeff_single, Finsupp.single_apply]
 
 /-- `addMonoidAlgebraToHahnSeries R Γ` is injective. -/
 theorem addMonoidAlgebraToHahnSeries_injective (R Γ : Type*) [CommSemiring R] [AddCommMonoid Γ]

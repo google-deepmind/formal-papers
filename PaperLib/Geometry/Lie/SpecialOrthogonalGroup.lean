@@ -45,6 +45,11 @@ three-dimensional non-commutativity ($\mathrm{SO}(3)$) witnesses.
   `Matrix.subsingleton_specialOrthogonalGroup_fin_one`,
   `Matrix.exists_mul_ne_mul_specialOrthogonalGroup_fin_three`: low-dimensional degeneracy vs.
   three-dimensional non-commutativity witnesses.
+
+## References
+
+* Albert Chern, Sadashige Ishida, *Area formula for spherical polygons via prequantization*,
+  arXiv:2303.14555 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -221,14 +226,14 @@ noncomputable def skewAdjointEuclideanLinearEquiv :
   let d := Fintype.card n
   let eFin : n ≃ Fin d := Fintype.equivFin n
   let eSkew : skewAdjoint (Matrix n n ℝ) ≃ₗ[ℝ] skewAdjoint (Matrix (Fin d) (Fin d) ℝ) :=
-    { toFun := fun A ↦ ⟨Matrix.reindex eFin eFin A.1, by
+    { toFun := fun A ↦ ⟨Matrix.reindex eFin eFin A.val, by
         rw [mem_skewAdjoint_matrix_iff]; ext i j
         simpa [Matrix.transpose_apply] using
-          congrFun₂ (mem_skewAdjoint_matrix_iff.mp A.2) (eFin.symm i) (eFin.symm j)⟩
-      invFun := fun B ↦ ⟨Matrix.reindex eFin.symm eFin.symm B.1, by
+          congrFun₂ (mem_skewAdjoint_matrix_iff.mp A.property) (eFin.symm i) (eFin.symm j)⟩
+      invFun := fun B ↦ ⟨Matrix.reindex eFin.symm eFin.symm B.val, by
         rw [mem_skewAdjoint_matrix_iff]; ext i j
         simpa [Matrix.transpose_apply] using
-          congrFun₂ (mem_skewAdjoint_matrix_iff.mp B.2) (eFin i) (eFin j)⟩
+          congrFun₂ (mem_skewAdjoint_matrix_iff.mp B.property) (eFin i) (eFin j)⟩
       left_inv := fun A ↦ Subtype.ext <| by simp
       right_inv := fun B ↦ Subtype.ext <| by simp
       map_add' := fun A B ↦ Subtype.ext <| by ext i j; simp
@@ -265,7 +270,7 @@ private lemma skewEmbedCLM_apply (u : EuclideanSpace ℝ (Fin ((Fintype.card n).
 
 private lemma skewEmbedCLM_mem (u : EuclideanSpace ℝ (Fin ((Fintype.card n).choose 2))) :
     skewEmbedCLM (n := n) u ∈ skewAdjoint (Matrix n n ℝ) :=
-  ((skewAdjointEuclideanLinearEquiv n).symm u).2
+  ((skewAdjointEuclideanLinearEquiv n).symm u).property
 
 private lemma skewProjCLM_of_mem {A : Matrix n n ℝ} (hA : A ∈ skewAdjoint (Matrix n n ℝ)) :
     skewProjCLM (n := n) A = skewAdjointEuclideanLinearEquiv n ⟨A, hA⟩ := by
@@ -335,70 +340,73 @@ noncomputable def specialOrthogonalChart (P : specialOrthogonalGroup n ℝ) :
     OpenPartialHomeomorph (specialOrthogonalGroup n ℝ)
       (EuclideanSpace ℝ (Fin ((Fintype.card n).choose 2))) where
   toFun Q := skewAdjointEuclideanLinearEquiv n
-    (skewAdjointPart ℝ (orthCayleyInv ((P⁻¹ : specialOrthogonalGroup n ℝ).1 * Q.1)))
-  invFun u := P * ⟨orthCayley ((skewAdjointEuclideanLinearEquiv n).symm u).1,
-    orthCayley_mem_specialOrthogonalGroup ((skewAdjointEuclideanLinearEquiv n).symm u).2⟩
+    (skewAdjointPart ℝ (orthCayleyInv ((P⁻¹ : specialOrthogonalGroup n ℝ).val * Q.val)))
+  invFun u := P * ⟨orthCayley ((skewAdjointEuclideanLinearEquiv n).symm u).val,
+    orthCayley_mem_specialOrthogonalGroup ((skewAdjointEuclideanLinearEquiv n).symm u).property⟩
   source := {Q : specialOrthogonalGroup n ℝ |
-    IsUnit (1 + (P⁻¹ : specialOrthogonalGroup n ℝ).1 * Q.1)}
+    IsUnit (1 + (P⁻¹ : specialOrthogonalGroup n ℝ).val * Q.val)}
   target := Set.univ
   map_source' _ _ := mem_univ _
   map_target' u _ := by
-    have hmul : (P⁻¹ : specialOrthogonalGroup n ℝ).1 *
-        (P * ⟨orthCayley ((skewAdjointEuclideanLinearEquiv n).symm u).1,
-          orthCayley_mem_specialOrthogonalGroup ((skewAdjointEuclideanLinearEquiv n).symm u).2⟩ :
-            specialOrthogonalGroup n ℝ).1 =
-        orthCayley ((skewAdjointEuclideanLinearEquiv n).symm u).1 := by
-      change ((P⁻¹ * (P * ⟨orthCayley ((skewAdjointEuclideanLinearEquiv n).symm u).1, _⟩) :
+    have hmul : (P⁻¹ : specialOrthogonalGroup n ℝ).val *
+        (P * ⟨orthCayley ((skewAdjointEuclideanLinearEquiv n).symm u).val,
+          orthCayley_mem_specialOrthogonalGroup
+              ((skewAdjointEuclideanLinearEquiv n).symm u).property⟩ :
+            specialOrthogonalGroup n ℝ).val =
+        orthCayley ((skewAdjointEuclideanLinearEquiv n).symm u).val := by
+      change ((P⁻¹ * (P * ⟨orthCayley ((skewAdjointEuclideanLinearEquiv n).symm u).val, _⟩) :
         specialOrthogonalGroup n ℝ) : Matrix n n ℝ) = _
       rw [inv_mul_cancel_left]
-    change IsUnit (1 + (P⁻¹ : specialOrthogonalGroup n ℝ).1 * _)
+    change IsUnit (1 + (P⁻¹ : specialOrthogonalGroup n ℝ).val * _)
     rw [hmul]
     exact isUnit_one_add_orthCayley
-      (isUnit_one_add_of_mem_skewAdjoint ((skewAdjointEuclideanLinearEquiv n).symm u).2)
+      (isUnit_one_add_of_mem_skewAdjoint ((skewAdjointEuclideanLinearEquiv n).symm u).property)
   left_inv' Q hQ := by
-    have horth : (P⁻¹ : specialOrthogonalGroup n ℝ).1 * Q.1 ∈ orthogonalGroup n ℝ :=
-      (mem_specialOrthogonalGroup_iff.mp (P⁻¹ * Q).2).1
-    have hskew : orthCayleyInv ((P⁻¹ : specialOrthogonalGroup n ℝ).1 * Q.1) ∈
+    have horth : (P⁻¹ : specialOrthogonalGroup n ℝ).val * Q.val ∈ orthogonalGroup n ℝ :=
+      (mem_specialOrthogonalGroup_iff.mp (P⁻¹ * Q).property).1
+    have hskew : orthCayleyInv ((P⁻¹ : specialOrthogonalGroup n ℝ).val * Q.val) ∈
         skewAdjoint (Matrix n n ℝ) := orthCayleyInv_mem_skewAdjoint horth hQ
-    have hpart : skewAdjointPart ℝ (orthCayleyInv ((P⁻¹ : specialOrthogonalGroup n ℝ).1 * Q.1)) =
-        ⟨orthCayleyInv ((P⁻¹ : specialOrthogonalGroup n ℝ).1 * Q.1), hskew⟩ := by
+    have hpart : skewAdjointPart ℝ (orthCayleyInv
+        ((P⁻¹ : specialOrthogonalGroup n ℝ).val * Q.val)) =
+        ⟨orthCayleyInv ((P⁻¹ : specialOrthogonalGroup n ℝ).val * Q.val), hskew⟩ := by
       ext i j; simp [skewAdjointPart_apply_coe, skewAdjoint.mem_iff.mp hskew]; ring
     apply Subtype.ext
-    change P.1 * orthCayley ((skewAdjointEuclideanLinearEquiv n).symm
+    change P.val * orthCayley ((skewAdjointEuclideanLinearEquiv n).symm
       (skewAdjointEuclideanLinearEquiv n
-        (skewAdjointPart ℝ (orthCayleyInv ((P⁻¹ : specialOrthogonalGroup n ℝ).1 * Q.1))))).1 = Q.1
+        (skewAdjointPart ℝ (orthCayleyInv
+            ((P⁻¹ : specialOrthogonalGroup n ℝ).val * Q.val))))).val = Q.val
     rw [hpart, LinearEquiv.symm_apply_apply, orthCayley_orthCayleyInv hQ]
     exact congrArg Subtype.val (mul_inv_cancel_left P Q)
   right_inv' u _ := by
     let A := (skewAdjointEuclideanLinearEquiv n).symm u
-    have hmul : (P⁻¹ : specialOrthogonalGroup n ℝ).1 *
-        (P * ⟨orthCayley A.1, orthCayley_mem_specialOrthogonalGroup A.2⟩ :
-          specialOrthogonalGroup n ℝ).1 = orthCayley A.1 := by
-      change ((P⁻¹ * (P * ⟨orthCayley A.1, _⟩) : specialOrthogonalGroup n ℝ) : Matrix n n ℝ) = _
+    have hmul : (P⁻¹ : specialOrthogonalGroup n ℝ).val *
+        (P * ⟨orthCayley A.val, orthCayley_mem_specialOrthogonalGroup A.property⟩ :
+          specialOrthogonalGroup n ℝ).val = orthCayley A.val := by
+      change ((P⁻¹ * (P * ⟨orthCayley A.val, _⟩) : specialOrthogonalGroup n ℝ) : Matrix n n ℝ) = _
       rw [inv_mul_cancel_left]
-    have hpart : skewAdjointPart ℝ A.1 = A := by
-      ext i j; simp [skewAdjointPart_apply_coe, skewAdjoint.mem_iff.mp A.2]; ring
+    have hpart : skewAdjointPart ℝ A.val = A := by
+      ext i j; simp [skewAdjointPart_apply_coe, skewAdjoint.mem_iff.mp A.property]; ring
     change skewAdjointEuclideanLinearEquiv n
-      (skewAdjointPart ℝ (orthCayleyInv ((P⁻¹ : specialOrthogonalGroup n ℝ).1 * _))) = u
-    rw [hmul, orthCayleyInv_orthCayley (isUnit_one_add_of_mem_skewAdjoint A.2), hpart]
+      (skewAdjointPart ℝ (orthCayleyInv ((P⁻¹ : specialOrthogonalGroup n ℝ).val * _))) = u
+    rw [hmul, orthCayleyInv_orthCayley (isUnit_one_add_of_mem_skewAdjoint A.property), hpart]
     exact (skewAdjointEuclideanLinearEquiv n).apply_symm_apply u
   open_source := by
     have heq : {Q : specialOrthogonalGroup n ℝ |
-        IsUnit (1 + (P⁻¹ : specialOrthogonalGroup n ℝ).1 * Q.1)} =
+        IsUnit (1 + (P⁻¹ : specialOrthogonalGroup n ℝ).val * Q.val)} =
         {Q : specialOrthogonalGroup n ℝ |
-          (1 + (P⁻¹ : specialOrthogonalGroup n ℝ).1 * Q.1).det ≠ 0} := by
+          (1 + (P⁻¹ : specialOrthogonalGroup n ℝ).val * Q.val).det ≠ 0} := by
       ext Q; simp [Matrix.isUnit_iff_isUnit_det]
     rw [heq]
     exact isOpen_ne_fun
-      (Continuous.matrix_det (continuous_const.add (continuous_const.mul continuous_subtype_val)))
+      (Continuous.matrix_det (continuous_const.add (continuous_const.mul continuous_subtypeVal)))
       continuous_const
   open_target := isOpen_univ
   continuousOn_toFun := by
     have hmul : ContinuousOn (fun Q : specialOrthogonalGroup n ℝ ↦
-        (P⁻¹ : specialOrthogonalGroup n ℝ).1 * Q.1)
+        (P⁻¹ : specialOrthogonalGroup n ℝ).val * Q.val)
         {Q : specialOrthogonalGroup n ℝ |
-          IsUnit (1 + (P⁻¹ : specialOrthogonalGroup n ℝ).1 * Q.1)} :=
-      (continuous_const.mul continuous_subtype_val).continuousOn
+          IsUnit (1 + (P⁻¹ : specialOrthogonalGroup n ℝ).val * Q.val)} :=
+      (continuous_const.mul continuous_subtypeVal).continuousOn
     have hcay : ContinuousOn (orthCayleyInv : Matrix n n ℝ → Matrix n n ℝ)
         {X : Matrix n n ℝ | (1 + X).det ≠ 0} :=
       open scoped Matrix.Norms.Elementwise in (contDiffOn_orthCayleyInv (r := 0)).continuousOn
@@ -419,16 +427,16 @@ noncomputable def specialOrthogonalChart (P : specialOrthogonalGroup n ℝ) :
         (skewAdjoint (Matrix n n ℝ) : Set (Matrix n n ℝ)) :=
       open scoped Matrix.Norms.Elementwise in (contDiffOn_orthCayley (r := 0)).continuousOn
     have hmat : Continuous (fun u : EuclideanSpace ℝ (Fin ((Fintype.card n).choose 2)) ↦
-        P.1 * orthCayley ((skewAdjointEuclideanLinearEquiv n).symm u).1) :=
+        P.val * orthCayley ((skewAdjointEuclideanLinearEquiv n).symm u).val) :=
       continuous_const.mul <| hcay.comp_continuous hincl fun u ↦
-        ((skewAdjointEuclideanLinearEquiv n).symm u).2
+        ((skewAdjointEuclideanLinearEquiv n).symm u).property
     exact (Continuous.subtype_mk hmat _).continuousOn
 
 /-- Definitional characterization of `Matrix.specialOrthogonalChart`. -/
 theorem specialOrthogonalChart_def (P Q : specialOrthogonalGroup n ℝ) :
     specialOrthogonalChart P Q =
       skewAdjointEuclideanLinearEquiv n
-        (skewAdjointPart ℝ (orthCayleyInv ((P⁻¹ : specialOrthogonalGroup n ℝ).1 * Q.1))) :=
+        (skewAdjointPart ℝ (orthCayleyInv ((P⁻¹ : specialOrthogonalGroup n ℝ).val * Q.val))) :=
   rfl
 
 /-- The source of `Matrix.specialOrthogonalChart P` is `{Q | IsUnit (1 + (P⁻¹).1 * Q.1)}`. -/
@@ -436,7 +444,7 @@ theorem specialOrthogonalChart_def (P Q : specialOrthogonalGroup n ℝ) :
 theorem specialOrthogonalChart_source (P : specialOrthogonalGroup n ℝ) :
     (specialOrthogonalChart P).source =
       {Q : specialOrthogonalGroup n ℝ |
-        IsUnit (1 + (P⁻¹ : specialOrthogonalGroup n ℝ).1 * Q.1)} :=
+        IsUnit (1 + (P⁻¹ : specialOrthogonalGroup n ℝ).val * Q.val)} :=
   rfl
 
 /-- The target of `Matrix.specialOrthogonalChart P` is `Set.univ`. -/
@@ -449,7 +457,7 @@ theorem specialOrthogonalChart_target (P : specialOrthogonalGroup n ℝ) :
 @[simp, grind =]
 theorem specialOrthogonalChart_apply_self (P : specialOrthogonalGroup n ℝ) :
     specialOrthogonalChart P P = 0 := by
-  have hmul : (P⁻¹ : specialOrthogonalGroup n ℝ).1 * P.1 = 1 :=
+  have hmul : (P⁻¹ : specialOrthogonalGroup n ℝ).val * P.val = 1 :=
     congrArg Subtype.val (inv_mul_cancel P)
   rw [specialOrthogonalChart_def, hmul, orthCayleyInv_one, map_zero, map_zero]
 
@@ -459,10 +467,11 @@ theorem specialOrthogonalChart_apply_of_mem_source {P Q : specialOrthogonalGroup
     (hQ : Q ∈ (specialOrthogonalChart P).source) :
     specialOrthogonalChart P Q =
       skewAdjointEuclideanLinearEquiv n
-        ⟨orthCayleyInv ((P⁻¹ : specialOrthogonalGroup n ℝ).1 * Q.1),
-          orthCayleyInv_mem_skewAdjoint ((mem_specialOrthogonalGroup_iff.mp (P⁻¹ * Q).2).1) hQ⟩ :=
+        ⟨orthCayleyInv ((P⁻¹ : specialOrthogonalGroup n ℝ).val * Q.val),
+          orthCayleyInv_mem_skewAdjoint ((mem_specialOrthogonalGroup_iff.mp
+              (P⁻¹ * Q).property).1) hQ⟩ :=
   skewProjCLM_of_mem
-    (orthCayleyInv_mem_skewAdjoint ((mem_specialOrthogonalGroup_iff.mp (P⁻¹ * Q).2).1) hQ)
+    (orthCayleyInv_mem_skewAdjoint ((mem_specialOrthogonalGroup_iff.mp (P⁻¹ * Q).property).1) hQ)
 
 /-- The inverse of `specialOrthogonalChart P` sends `u` to `P * orthCayley (σ⁻¹ u)` in ambient
 matrix coordinates. -/
@@ -470,7 +479,7 @@ matrix coordinates. -/
 theorem coe_specialOrthogonalChart_symm_apply (P : specialOrthogonalGroup n ℝ)
     (u : EuclideanSpace ℝ (Fin ((Fintype.card n).choose 2))) :
     (((specialOrthogonalChart P).symm u : specialOrthogonalGroup n ℝ) : Matrix n n ℝ) =
-      P.1 * orthCayley ((skewAdjointEuclideanLinearEquiv n).symm u).1 :=
+      P.val * orthCayley ((skewAdjointEuclideanLinearEquiv n).symm u).val :=
   rfl
 
 private lemma contDiff_coe_specialOrthogonalChart_symm (P : specialOrthogonalGroup n ℝ)
@@ -512,7 +521,7 @@ scoped instance instIsManifoldSpecialOrthogonalGroup :
   rintro _ _ ⟨P, rfl⟩ ⟨P', rfl⟩
   open scoped Matrix.Norms.Elementwise in
   let F : EuclideanSpace ℝ (Fin ((Fintype.card n).choose 2)) → Matrix n n ℝ :=
-    fun u ↦ (P'⁻¹ : specialOrthogonalGroup n ℝ).1 *
+    fun u ↦ (P'⁻¹ : specialOrthogonalGroup n ℝ).val *
       (((specialOrthogonalChart P).symm u : specialOrthogonalGroup n ℝ) : Matrix n n ℝ)
   open scoped Matrix.Norms.Elementwise in
   have hF : ContDiff ℝ ∞ F :=
@@ -552,7 +561,7 @@ theorem contMDiff_subtypeVal {k : ℕ∞ω} (hk : k ≤ ∞) :
       (Subtype.val : specialOrthogonalGroup n ℝ → Matrix n n ℝ) := by
   let _ : IsManifold (𝓡 ((Fintype.card n).choose 2)) k (specialOrthogonalGroup n ℝ) :=
     IsManifold.of_le hk
-  exact contMDiff_iff.mpr ⟨continuous_subtype_val,
+  exact contMDiff_iff.mpr ⟨continuous_subtypeVal,
     fun P _ ↦ (contDiff_coe_specialOrthogonalChart_symm P (r := k)).contDiffOn⟩
 
 section UniversalSmoothness
@@ -573,20 +582,20 @@ theorem contMDiffWithinAt_specialOrthogonalGroup_iff (hk : k ≤ ∞)
   refine ⟨Topology.IsInducing.subtypeVal.continuousWithinAt_iff.mpr hf.continuousWithinAt, ?_⟩
   set P := f x
   let G : Matrix n n ℝ → EuclideanSpace ℝ (Fin ((Fintype.card n).choose 2)) :=
-    fun X ↦ skewProjCLM (n := n) (orthCayleyInv ((P⁻¹ : specialOrthogonalGroup n ℝ).1 * X))
+    fun X ↦ skewProjCLM (n := n) (orthCayleyInv ((P⁻¹ : specialOrthogonalGroup n ℝ).val * X))
   have hopen : IsOpen {X : Matrix n n ℝ |
-      (1 + (P⁻¹ : specialOrthogonalGroup n ℝ).1 * X).det ≠ 0} :=
+      (1 + (P⁻¹ : specialOrthogonalGroup n ℝ).val * X).det ≠ 0} :=
     isOpen_ne_fun
       (Continuous.matrix_det (continuous_const.add (continuous_const.mul continuous_id)))
       continuous_const
   have hmemP : (P : Matrix n n ℝ) ∈
-      {X : Matrix n n ℝ | (1 + (P⁻¹ : specialOrthogonalGroup n ℝ).1 * X).det ≠ 0} := by
-    have hmul : (P⁻¹ : specialOrthogonalGroup n ℝ).1 * P.1 = 1 :=
+      {X : Matrix n n ℝ | (1 + (P⁻¹ : specialOrthogonalGroup n ℝ).val * X).det ≠ 0} := by
+    have hmul : (P⁻¹ : specialOrthogonalGroup n ℝ).val * P.val = 1 :=
       congrArg Subtype.val (inv_mul_cancel P)
-    change (1 + (P⁻¹ : specialOrthogonalGroup n ℝ).1 * P.1).det ≠ 0
+    change (1 + (P⁻¹ : specialOrthogonalGroup n ℝ).val * P.val).det ≠ 0
     rw [hmul]; exact ((Matrix.isUnit_iff_isUnit_det _).mp isUnit_one_add_one_matrix).ne_zero
   have hGon : ContDiffOn ℝ k G
-      {X : Matrix n n ℝ | (1 + (P⁻¹ : specialOrthogonalGroup n ℝ).1 * X).det ≠ 0} :=
+      {X : Matrix n n ℝ | (1 + (P⁻¹ : specialOrthogonalGroup n ℝ).val * X).det ≠ 0} :=
     (skewProjCLM (n := n)).contDiff.comp_contDiffOn <| contDiffOn_orthCayleyInv.comp
       (contDiff_matrix_mul contDiff_const contDiff_id).contDiffOn fun _ hX ↦ hX
   exact ((hGon.contDiffAt (hopen.mem_nhds hmemP)).contMDiffAt).comp_contMDiffWithinAt
@@ -717,7 +726,7 @@ private lemma mvfderiv_subtypeVal_specialOrthogonalGroup_apply (P : specialOrtho
     (P : Matrix n n ℝ) * ((-2 : ℝ) • ((skewAdjointEuclideanLinearEquiv n).symm vE :
       Matrix n n ℝ)) at hv
   exact hv.trans (Matrix.mul_smul (P : Matrix n n ℝ) (-2 : ℝ)
-    ((skewAdjointEuclideanLinearEquiv n).symm vE).1)
+    ((skewAdjointEuclideanLinearEquiv n).symm vE).val)
 
 /-- The ambient differential `mvfderiv` of `Subtype.val : specialOrthogonalGroup n ℝ → Matrix n n ℝ`
 is injective at every `P`. -/
@@ -730,8 +739,8 @@ theorem injective_mvfderiv_subtypeVal_specialOrthogonalGroup (P : specialOrthogo
       ((skewAdjointEuclideanLinearEquiv n).symm v : Matrix n n ℝ) = 0 :=
     (smul_eq_zero.mp hv).resolve_left (by norm_num)
   have hskew0 : ((skewAdjointEuclideanLinearEquiv n).symm v : Matrix n n ℝ) = 0 := by
-    have h1 := congrArg ((P⁻¹ : specialOrthogonalGroup n ℝ).1 * ·) hmul
-    have hP : (P⁻¹ : specialOrthogonalGroup n ℝ).1 * P.1 = 1 :=
+    have h1 := congrArg ((P⁻¹ : specialOrthogonalGroup n ℝ).val * ·) hmul
+    have hP : (P⁻¹ : specialOrthogonalGroup n ℝ).val * P.val = 1 :=
       congrArg Subtype.val (inv_mul_cancel P)
     simpa [← Matrix.mul_assoc, hP] using h1
   exact (skewAdjointEuclideanLinearEquiv n).symm.injective
@@ -767,7 +776,7 @@ theorem range_mvfderiv_subtypeVal_specialOrthogonalGroup (P : specialOrthogonalG
     rw [mvfderiv_subtypeVal_specialOrthogonalGroup_apply]
     refine ⟨(-2 : ℝ) • ((skewAdjointEuclideanLinearEquiv n).symm v : Matrix n n ℝ),
       (skewAdjoint.submodule ℝ (Matrix n n ℝ)).smul_mem (-2 : ℝ)
-        ((skewAdjointEuclideanLinearEquiv n).symm v).2, ?_⟩
+        ((skewAdjointEuclideanLinearEquiv n).symm v).property, ?_⟩
     simp [LinearMap.mulLeft_apply]
   · rintro ⟨W, hW, rfl⟩
     have hW' : (-2⁻¹ : ℝ) • W ∈ skewAdjoint (Matrix n n ℝ) :=
@@ -794,8 +803,8 @@ theorem subsingleton_specialOrthogonalGroup {n : Type*} [Subsingleton n] [Fintyp
   refine ⟨fun P Q ↦ Subtype.ext ?_⟩
   ext i j
   let u : Unique n := { default := i, uniq := fun x ↦ Subsingleton.elim x i }
-  have hdetP : P.1.det = 1 := (mem_specialOrthogonalGroup_iff.mp P.2).2
-  have hdetQ : Q.1.det = 1 := (mem_specialOrthogonalGroup_iff.mp Q.2).2
+  have hdetP : P.val.det = 1 := (mem_specialOrthogonalGroup_iff.mp P.property).2
+  have hdetQ : Q.val.det = 1 := (mem_specialOrthogonalGroup_iff.mp Q.property).2
   rw [Matrix.det_unique] at hdetP hdetQ
   rw [Subsingleton.elim i default, Subsingleton.elim j default]
   exact hdetP.trans hdetQ.symm

@@ -53,6 +53,12 @@ martingale-difference expectation inequalities (Alacaoglu–Malitsky, Lemma 16),
 - `Optimization.exists_nonEuclidean_bregman_martingale_witness`,
   `Optimization.exists_bregman_martingale_euclidean_norm_counterexample`: non-vacuity and dual-norm
   sharpness witnesses.
+
+## References
+
+* Jelena Diakonikolas, *A Block Coordinate and Variance-Reduced Method for Generalized
+  Variational Inequalities of Minty Type*, arXiv:2411.00979 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -615,10 +621,10 @@ private lemma measurable_bregmanProx_comp_core {mSub : MeasurableSpace Ω}
     Measurable[mSub] (fun ω ↦ bregmanProx X Φ (v ω) α (y ω)) := by
   have hcont_on := continuousOn_bregmanProx_core hX_comp hX_ne hX₀_sub hΦ_cont hΦ_sc hm hα
     hdiff hfderiv_cont hprox_mem
-  have hcont_sub : Continuous (fun p : StrongDual ℝ E × X₀ ↦ bregmanProx X Φ p.1 α p.2.1) :=
+  have hcont_sub : Continuous (fun p : StrongDual ℝ E × X₀ ↦ bregmanProx X Φ p.1 α p.2.val) :=
     hcont_on.comp_continuous
-      (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd))
-      (fun p ↦ ⟨mem_univ p.1, p.2.2⟩)
+      (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd))
+      (fun p ↦ ⟨mem_univ p.1, p.2.property⟩)
   have hpair : @Measurable Ω (StrongDual ℝ E × X₀) mSub inferInstance
       (fun ω : Ω ↦ (v ω, (⟨y ω, hy ω⟩ : X₀))) :=
     hv.prodMk hy_meas.subtype_mk

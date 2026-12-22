@@ -27,6 +27,9 @@ rational integer `z = 4 * t + 1` (`t ≥ 1`) satisfies `ShlapentokhIntPred w₀ 
   Pure Appl. Math. **42** (1989), no. 7, 939–962.
 * A. Shlapentokh, *Hilbert's Tenth Problem: Diophantine Classes and Extensions to Global Fields*,
   New Mathematical Monographs **7**, Cambridge University Press, 2007, Ch. 7, §7.2.
+* Natalia Hormazábal, Carlos Martínez-Ranero, *The Diophantine problem for addition and
+  divisibility for rings of $S$-integers of quadratic imaginary extensions of $\mathbb{Q}$*,
+  arXiv:2510.15758 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1287,7 +1290,8 @@ theorem shlapentokhIntPred_four_mul_add_one
       rw [h1, hd]; ring
   obtain ⟨N₁, hN₁_pos, hN₁_dvd⟩ := hN₁_ex
   let φ : {w : InfinitePlace K // w ≠ w₀} → ℝ := fun w =>
-    (m : ℝ) * (N₁ : ℝ) * Real.arccos (InfinitePlace.embedding_of_isReal (hreal w.1 w.2) (b : K))
+    (m : ℝ) * (N₁ : ℝ) * Real.arccos (InfinitePlace.embedding_of_isReal (hreal w.val w.property)
+        (b : K))
   obtain ⟨s, hs_pos, hs_cos⟩ := exists_pos_nat_cos_gt_half φ
   let L : ℕ := m * (N₁ * s)
   let X_L : 𝓞 K := pellX b L
@@ -1341,7 +1345,8 @@ theorem shlapentokhIntPred_four_mul_add_one
   let a₀ : 𝓞 K := X_L ^ 2 - b * y₁ * β
   have hD0 : X_L * y₁ ≠ 0 := mul_ne_zero hXL0 hy₁0
   obtain ⟨c₂, hc₂⟩ := exists_mul_approx_at_realPlaces hreal hD0
-    (fun w => 1 / (2 * (B : ℝ)) - InfinitePlace.embedding_of_isReal (hreal w.1 w.2) (a₀ : K))
+    (fun w => 1 / (2 * (B : ℝ)) -
+        InfinitePlace.embedding_of_isReal (hreal w.val w.property) (a₀ : K))
     (by positivity : (0 : ℝ) < 1 / (2 * (B : ℝ)))
   let a : 𝓞 K := a₀ + (X_L * y₁) * c₂
   have ha_real_bounds : ∀ (w : InfinitePlace K) (hw : w ≠ w₀),

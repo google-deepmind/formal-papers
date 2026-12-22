@@ -81,8 +81,8 @@ theorem isPNilpotent_two_of_isCyclic_sylow {G : Type*} [Group G] [Finite G]
         have hxy : x₁ * y₁ = x₂ * y₂ := f.injective hmul
         have hpair :=
           hcomp.1 (a₁ := (⟨x₁, hx₁⟩, ⟨y₁, hy₁⟩)) (a₂ := (⟨x₂, hx₂⟩, ⟨y₂, hy₂⟩)) hxy
-        have hx : x₁ = x₂ := congrArg (fun p ↦ p.1.1) hpair
-        have hy : y₁ = y₂ := congrArg (fun p ↦ p.2.1) hpair
+        have hx : x₁ = x₂ := congrArg (fun p ↦ p.1.val) hpair
+        have hy : y₁ = y₂ := congrArg (fun p ↦ p.2.val) hpair
         ext <;> simp [hx, hy]
       · intro z
         obtain ⟨⟨⟨x, hx⟩, ⟨y, hy⟩⟩, hxy⟩ := hcomp.2 (f.symm z)
@@ -370,10 +370,10 @@ theorem isCyclic_or_quaternion_of_unique_involution {P : Type*} [Group P] [Finit
     hP.exists_normal_isMulCommutative_centralizer_eq_self
   have hA2 : IsPGroup 2 A := hP.to_subgroup A
   have hAuniq : ∀ x y : A, orderOf x = 2 → orderOf y = 2 → x = y := fun x y hx hy ↦
-    Subtype.ext (huniq x.1 y.1 (by rwa [Subgroup.orderOf_coe]) (by rwa [Subgroup.orderOf_coe]))
+    Subtype.ext (huniq x.val y.val (by rwa [Subgroup.orderOf_coe]) (by rwa [Subgroup.orderOf_coe]))
   have hAcyc : IsCyclic A := isCyclic_of_comm_unique_involution hA2 hAuniq
   obtain ⟨a₀, ha₀⟩ := hAcyc.exists_generator
-  set a : P := a₀.1
+  set a : P := a₀.val
   have hAzp : A = Subgroup.zpowers a := by
     ext x
     constructor
@@ -381,8 +381,8 @@ theorem isCyclic_or_quaternion_of_unique_involution {P : Type*} [Group P] [Finit
       obtain ⟨n, hn⟩ := ha₀ ⟨x, hx⟩
       exact ⟨n, by simpa [a] using congrArg Subtype.val hn⟩
     · rintro ⟨n, rfl⟩
-      exact A.zpow_mem a₀.2 n
-  have ha_mem : a ∈ A := a₀.2
+      exact A.zpow_mem a₀.property n
+  have ha_mem : a ∈ A := a₀.property
   obtain ⟨m, hm⟩ := exists_orderOf_eq_two_pow hP a
   have hAcard : Nat.card A = 2 ^ m := by
     rw [hAzp, Nat.card_zpowers, hm]
@@ -534,7 +534,7 @@ theorem isCyclic_or_quaternion_of_unique_involution {P : Type*} [Group P] [Finit
           _ = a := by group
       exact (hψ_uniq g 1 (by rw [Units.val_one, ZMod.val_one, pow_one]; exact hga)).symm
   -- Every involution in `ψ.range` equals `-1`.
-  have hrange_inv : ∀ u : ψ.range, orderOf u = 2 → (u.1 : ZMod (2 ^ m)) = -1 := by
+  have hrange_inv : ∀ u : ψ.range, orderOf u = 2 → (u.val : ZMod (2 ^ m)) = -1 := by
     rintro ⟨u, ⟨x, rfl⟩⟩ hu_ord
     have hψx_sq : (⟨ψ x, ⟨x, rfl⟩⟩ : ψ.range) ^ 2 = 1 := by
       calc (⟨ψ x, ⟨x, rfl⟩⟩ : ψ.range) ^ 2
@@ -804,30 +804,30 @@ theorem isCyclic_or_quaternion_of_unique_involution {P : Type*} [Group P] [Finit
       have hpow : 2 ^ k_exp = 2 * 2 ^ (k_exp - 1) := by
         conv_lhs => rw [show k_exp = (k_exp - 1) + 1 by omega, pow_succ']
       rw [hpow, Nat.gcd_eq_right (dvd_mul_left _ 2), Nat.mul_div_cancel _ (Nat.two_pow_pos _)]
-    have hu_neg1 : (u.1 : ZMod (2 ^ m)) = -1 := hrange_inv u hu_ord
+    have hu_neg1 : (u.val : ZMod (2 ^ m)) = -1 := hrange_inv u hu_ord
     set v : ψ.range := w ^ (2 ^ (k_exp - 2))
     have hv_sq : v ^ 2 = u := by
       dsimp only [v, u]
       rw [← pow_mul, mul_comm]
       congr 1
       conv_rhs => rw [show k_exp - 1 = (k_exp - 2) + 1 by omega, pow_succ']
-    have hsq_neg1 : ((v.1 : ZMod (2 ^ m)) : ZMod (2 ^ m)) ^ 2 = -1 := by
+    have hsq_neg1 : ((v.val : ZMod (2 ^ m)) : ZMod (2 ^ m)) ^ 2 = -1 := by
       rw [← hu_neg1, ← hv_sq]
       simp
     have h4dvd : 4 ∣ 2 ^ m := by
       rw [show (4 : ℕ) = 2 ^ 2 by norm_num]
       exact Nat.pow_dvd_pow 2 hm_ge2
     let φ : ZMod (2 ^ m) →+* ZMod 4 := ZMod.castHom h4dvd (ZMod 4)
-    have hsq4 : (φ (v.1 : ZMod (2 ^ m))) ^ 2 = -1 := by
+    have hsq4 : (φ (v.val : ZMod (2 ^ m))) ^ 2 = -1 := by
       rw [← map_pow, hsq_neg1, map_neg, map_one]
     have hno4 : ∀ z : ZMod 4, z ^ 2 ≠ -1 := by decide
-    exact hno4 (φ (v.1 : ZMod (2 ^ m))) hsq4
+    exact hno4 (φ (v.val : ZMod (2 ^ m))) hsq4
   have hrange_card : Nat.card ψ.range = 2 := by rw [hk_exp, hk_eq1, pow_one]
   -- Pick `x ∈ P \ A`; then `ψ x = -1`, `x * a * x⁻¹ = a⁻¹`, `x ^ 2 = t`, `⟨a, x⟩ = ⊤`.
   have hA_ne_top : A ≠ ⊤ := by
     intro htop
     have hsub : Subsingleton ψ.range := ⟨fun u v ↦ by
-      obtain ⟨g, hg⟩ := u.2; obtain ⟨h, hh⟩ := v.2
+      obtain ⟨g, hg⟩ := u.property; obtain ⟨h, hh⟩ := v.property
       have hg1 : ψ g = 1 :=
         (MonoidHom.mem_ker (f := ψ)).mp (hker_ψ.symm ▸ (htop ▸ trivial : g ∈ A))
       have hh1 : ψ h = 1 :=

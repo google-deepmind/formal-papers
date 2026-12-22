@@ -1,9 +1,10 @@
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import PaperLib.LinearAlgebra.JordanNormalForm.Real
 public import TauCeti.LinearAlgebra.Matrix.SuperdiagonalShift
 
-import TauCeti.LinearAlgebra.Matrix.Block
+import Mathlib.LinearAlgebra.Matrix.Block
 
 /-!
 # Real Jordan Blocks, Block-Diagonal Matrices, Inverses, and Adapted Norms
@@ -11,17 +12,19 @@ import TauCeti.LinearAlgebra.Matrix.Block
 Concrete matrix theory of real Jordan blocks over general rings and `ℝ`, block-diagonal real Jordan
 matrices, truncated Neumann-series inverses, and constructive diagonally weighted adapted Euclidean
 norms for contractive and expansive blocks:
-1. `PaperLib.Matrix.realBlockTwo`: `2 × 2` conformal blocks `[[a, b], [-b, a]]`, determinants,
-   inverses, and isotropic Euclidean scaling.
-2. `PaperLib.Matrix.realJordanBlockOne`: `lam • 1 + superdiagonalShift n` over semirings and rings,
-   vector action, determinant `lam ^ n`, invertibility, and Neumann-series inverse.
-3. `PaperLib.Matrix.realJordanBlockTwo`: `2 * l × 2 * l` real Jordan blocks with `realBlockTwo a b`
-   on diagonal `2 × 2` blocks and `1` on superdiagonal `2 × 2` blocks, `PaperLib.Matrix.pairSlice`,
-   determinant `(a ^ 2 + b ^ 2) ^ l`, invertibility, and Neumann-series inverse.
+1. `PaperLib.Matrix.realBlockTwo`: `2 × 2` conformal blocks `[[a, b], [-b, a]]` (matching
+   `Matrix.complexRealRotationBlock a (-b)`), determinants, inverses, and isotropic Euclidean
+   scaling.
+2. `PaperLib.Matrix.realJordanBlockOne`: `lam • 1 + superdiagonalShift n` (equal to
+   `Matrix.upperJordanBlock n lam`) over semirings and rings, vector action, determinant
+   `lam ^ n`, invertibility, and Neumann-series inverse.
+3. `PaperLib.Matrix.realJordanBlockTwo`: `2 * l × 2 * l` real Jordan blocks (equal to
+   `Matrix.complexRealJordanBlock l a (-b)`), `PaperLib.Matrix.pairSlice`, determinant
+   `(a ^ 2 + b ^ 2) ^ l`, invertibility, and Neumann-series inverse.
 4. `PaperLib.Matrix.RealJordanBlockSpec` and `PaperLib.Matrix.realBlockDiag`: inductive
    specification of real and complex-conjugate Jordan blocks, block-diagonal assembly via
-   `Matrix.blockDiagonal'` and `finSigmaFinEquiv`, determinants, invertibility, and slice actions
-   of `realBlockDiag` and `(realBlockDiag)⁻¹`.
+   `Matrix.sigmaBlockDiag`, determinants, invertibility, and slice actions of `realBlockDiag` and
+   `(realBlockDiag)⁻¹`.
 5. Adapted contractive norms (`PaperLib.Matrix.blockWeightedEuclideanNorm`,
    `PaperLib.Matrix.adaptedRealBlockNorm`, `PaperLib.Matrix.adaptedComplexBlockNorm`), equivalence
    with `‖·‖`, contraction by `(1 + modulus) / 2` for `modulus < 1`, and exponential decay of
@@ -67,6 +70,8 @@ norms for contractive and expansive blocks:
   7, Springer (2001), doi:10.1007/978-1-4613-0003-8.
 * M. W. Hirsch, S. Smale, and R. L. Devaney, *Differential Equations, Dynamical Systems, and an
   Introduction to Chaos*, 3rd ed., Academic Press (2013), doi:10.1016/c2009-0-61160-0.
+* Edita Pelantová, Tomáš Vávra, *On positional representation of integer vectors*,
+  arXiv:2103.02599 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -95,37 +100,46 @@ theorem realBlockTwo_apply {R : Type*} [Neg R] (a b : R) (i j : Fin 2) :
     realBlockTwo a b i j =
       if i = 0 then (if j = 0 then a else b) else (if j = 0 then -b else a) := by rfl
 
+/-- Over an involutive-negation type, `realBlockTwo a b` equals
+`Matrix.complexRealRotationBlock a (-b)`. -/
+theorem realBlockTwo_eq_complexRealRotationBlock {R : Type*} [InvolutiveNeg R] (a b : R) :
+    realBlockTwo a b = Matrix.complexRealRotationBlock a (-b) := by
+  ext i j; fin_cases i <;> fin_cases j <;> simp
+
 /-- First coordinate of `Matrix.realBlockTwo a b *ᵥ u`. -/
 theorem realBlockTwo_mulVec_zero {R : Type*} [Ring R] (a b : R) (u : Fin 2 → R) :
     (realBlockTwo a b *ᵥ u) 0 = a * u 0 + b * u 1 := by
-  simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+  rw [realBlockTwo_eq_complexRealRotationBlock, Matrix.complexRealRotationBlock_mulVec_zero,
+    neg_mul, sub_neg_eq_add]
 
 /-- Second coordinate of `Matrix.realBlockTwo a b *ᵥ u`. -/
 theorem realBlockTwo_mulVec_one {R : Type*} [Ring R] (a b : R) (u : Fin 2 → R) :
     (realBlockTwo a b *ᵥ u) 1 = -b * u 0 + a * u 1 := by
-  simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+  rw [realBlockTwo_eq_complexRealRotationBlock, Matrix.complexRealRotationBlock_mulVec_one]
 
 /-- Determinant of `Matrix.realBlockTwo a b` over a commutative ring: `a ^ 2 + b ^ 2`. -/
 @[simp]
 theorem det_realBlockTwo {R : Type*} [CommRing R] (a b : R) :
     (realBlockTwo a b).det = a ^ 2 + b ^ 2 := by
-  simp [Matrix.det_fin_two]; ring
+  rw [realBlockTwo_eq_complexRealRotationBlock, Matrix.det_complexRealRotationBlock, neg_sq]
 
 /-- Conjugation product `realBlockTwo a b * realBlockTwo a (-b) = (a ^ 2 + b ^ 2) • 1`. -/
 theorem realBlockTwo_mul_conj {R : Type*} [CommRing R] (a b : R) :
     realBlockTwo a b * realBlockTwo a (-b) = (a ^ 2 + b ^ 2) • (1 : Matrix (Fin 2) (Fin 2) R) := by
-  ext i j; fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two] <;> ring
+  rw [realBlockTwo_eq_complexRealRotationBlock, realBlockTwo_eq_complexRealRotationBlock]
+  simpa [neg_sq] using Matrix.complexRealRotationBlock_mul_conj a (-b)
 
 /-- Over a commutative ring, `Matrix.realBlockTwo a b` is a unit iff `a ^ 2 + b ^ 2` is. -/
 theorem isUnit_realBlockTwo_iff {R : Type*} [CommRing R] (a b : R) :
     IsUnit (realBlockTwo a b) ↔ IsUnit (a ^ 2 + b ^ 2) := by
-  rw [Matrix.isUnit_iff_isUnit_det, det_realBlockTwo]
+  rw [realBlockTwo_eq_complexRealRotationBlock, Matrix.isUnit_complexRealRotationBlock_iff, neg_sq]
 
 /-- Explicit inverse of `Matrix.realBlockTwo a b` over a field when `a ^ 2 + b ^ 2 ≠ 0`. -/
 theorem inv_realBlockTwo {K : Type*} [Field K] {a b : K} (h : a ^ 2 + b ^ 2 ≠ 0) :
     (realBlockTwo a b)⁻¹ = (a ^ 2 + b ^ 2)⁻¹ • realBlockTwo a (-b) := by
-  refine Matrix.inv_eq_right_inv ?_
-  rw [Matrix.mul_smul, realBlockTwo_mul_conj, smul_smul, inv_mul_cancel₀ h, one_smul]
+  rw [realBlockTwo_eq_complexRealRotationBlock,
+    Matrix.inv_complexRealRotationBlock (by rwa [neg_sq]),
+    realBlockTwo_eq_complexRealRotationBlock, neg_neg, neg_sq]
 
 /-- Isotropic Euclidean scaling of `Matrix.realBlockTwo a b` on `EuclideanSpace ℝ (Fin 2)`. -/
 theorem norm_realBlockTwo_mulVec (a b : ℝ) (u : EuclideanSpace ℝ (Fin 2)) :
@@ -146,52 +160,55 @@ end RealBlockTwo
 section RealJordanBlockOne
 
 /-- The `n × n` upper-triangular `1 × 1`-block Jordan matrix `lam • 1 + superdiagonalShift n`
-over any semiring `R`. (Named `realJordanBlockOne` to avoid collision with `Matrix.jordanBlock`
-for `ℂ` in `PaperLib.Analysis.Matrix.Keldysh`.) -/
+over any semiring `R`, factored onto `Matrix.upperJordanBlock n lam`. -/
 def realJordanBlockOne {R : Type*} [Semiring R] (lam : R) (n : ℕ) :
     Matrix (Fin n) (Fin n) R :=
-  lam • (1 : Matrix (Fin n) (Fin n) R) + TauCeti.superdiagonalShift n
+  Matrix.upperJordanBlock n lam
+
+/-- Definitional identification of `realJordanBlockOne lam n` with `Matrix.upperJordanBlock n lam`.
+-/
+theorem realJordanBlockOne_eq_upperJordanBlock {R : Type*} [Semiring R] (lam : R) (n : ℕ) :
+    realJordanBlockOne lam n = Matrix.upperJordanBlock n lam := by rfl
 
 theorem realJordanBlockOne_def {R : Type*} [Semiring R] (lam : R) (n : ℕ) :
     realJordanBlockOne lam n =
-      lam • (1 : Matrix (Fin n) (Fin n) R) + TauCeti.superdiagonalShift n := by rfl
+      lam • (1 : Matrix (Fin n) (Fin n) R) + TauCeti.superdiagonalShift n := by
+  ext i j
+  rw [realJordanBlockOne_eq_upperJordanBlock, Matrix.upperJordanBlock_apply, Matrix.add_apply,
+    Matrix.smul_apply, Matrix.one_apply, smul_eq_mul, TauCeti.superdiagonalShift_apply]
+  split_ifs <;> simp_all
 
 @[simp, grind =]
 theorem realJordanBlockOne_apply {R : Type*} [Semiring R] (lam : R) (n : ℕ) (i j : Fin n) :
     realJordanBlockOne lam n i j =
       if i = j then lam else if (j : ℕ) = i + 1 then 1 else 0 := by
-  rw [realJordanBlockOne_def, Matrix.add_apply, Matrix.smul_apply,
-    TauCeti.superdiagonalShift_apply, smul_eq_mul]
-  by_cases hij : i = j
-  · subst hij; simp
-  · simp [hij]
+  rw [realJordanBlockOne_eq_upperJordanBlock, Matrix.upperJordanBlock_apply]
 
 /-- Vector multiplication by `Matrix.realJordanBlockOne lam n`. -/
 theorem realJordanBlockOne_mulVec_apply {R : Type*} [Semiring R] (lam : R) (n : ℕ)
     (x : Fin n → R) (i : Fin n) :
     (realJordanBlockOne lam n *ᵥ x) i =
-      lam * x i + if h : i.1 + 1 < n then x ⟨i.1 + 1, h⟩ else 0 := by
+      lam * x i + if h : i.val + 1 < n then x ⟨i.val + 1, h⟩ else 0 := by
   rw [realJordanBlockOne_def, Matrix.add_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec,
     Pi.add_apply, Pi.smul_apply, smul_eq_mul]
   congr 1; rw [Matrix.mulVec, dotProduct]
-  by_cases hi : i.1 + 1 < n
+  by_cases hi : i.val + 1 < n
   · rw [dite_eq_left_of_eq_true (eq_true hi),
-      Finset.sum_eq_single (⟨i.1 + 1, hi⟩ : Fin n)]
+      Finset.sum_eq_single (⟨i.val + 1, hi⟩ : Fin n)]
     · simp [TauCeti.superdiagonalShift_apply]
     · intro j _ hj
-      simp [TauCeti.superdiagonalShift_apply, show (j : ℕ) ≠ i.1 + 1 from fun hv ↦ hj (Fin.ext hv)]
+      simp [TauCeti.superdiagonalShift_apply, show (j : ℕ) ≠ i.val +
+          1 from fun hv ↦ hj (Fin.ext hv)]
     · exact fun h ↦ absurd (Finset.mem_univ _) h
   · rw [dite_eq_right_of_eq_false (eq_false hi)]
     exact Finset.sum_eq_zero fun j _ ↦ by
-      simp [TauCeti.superdiagonalShift_apply, show (j : ℕ) ≠ i.1 + 1 from fun hv ↦ hi (hv ▸ j.isLt)]
+      simp [TauCeti.superdiagonalShift_apply, show (j : ℕ) ≠ i.val +
+          1 from fun hv ↦ hi (hv ▸ j.isLt)]
 
 /-- Every `Matrix.realJordanBlockOne lam n` is upper triangular. -/
 theorem isUpperTriangular_realJordanBlockOne {R : Type*} [Semiring R] (lam : R) (n : ℕ) :
-    (realJordanBlockOne lam n).IsUpperTriangular := by
-  intro i j hij
-  have hlt : (j : ℕ) < i.1 := hij
-  have hne : i ≠ j := Fin.ne_of_gt hij
-  simp [hne, show (j : ℕ) ≠ i.1 + 1 by omega]
+    (realJordanBlockOne lam n).IsUpperTriangular :=
+  Matrix.upperJordanBlock_isUpperTriangular n lam
 
 /-- Determinant of `Matrix.realJordanBlockOne lam n` over a commutative ring: `lam ^ n`. -/
 @[simp]
@@ -205,38 +222,6 @@ theorem isUnit_realJordanBlockOne_iff {R : Type*} [CommRing R] (lam : R) (n : �
     IsUnit (realJordanBlockOne lam n) ↔ IsUnit (lam ^ n) := by
   rw [Matrix.isUnit_iff_isUnit_det, det_realJordanBlockOne]
 
-private lemma superdiagonalShift_pow_apply {R : Type*} [Semiring R] (n k : ℕ) (i j : Fin n) :
-    ((TauCeti.superdiagonalShift n : Matrix (Fin n) (Fin n) R) ^ k) i j =
-      if i.1 + k = j.1 then 1 else 0 := by
-  induction k generalizing i j with
-  | zero =>
-    simp only [pow_zero, Nat.add_zero]
-    by_cases h : i = j
-    · subst h; simp
-    · simp [Matrix.one_apply_ne h, show i.1 ≠ j.1 from fun hv ↦ h (Fin.ext hv)]
-  | succ k ih =>
-    rw [pow_succ, Matrix.mul_apply]
-    by_cases hj : j.1 = 0
-    · simp only [show i.1 + (k + 1) ≠ j.1 by omega, ↓reduceIte]
-      exact Finset.sum_eq_zero fun l _ ↦ by
-        simp [TauCeti.superdiagonalShift_apply, show j.1 ≠ l.1 + 1 by omega]
-    · let j' : Fin n := ⟨j.1 - 1, by omega⟩
-      have hj' : (j : ℕ) = (j' : ℕ) + 1 := by dsimp [j']; omega
-      rw [Finset.sum_eq_single j']
-      · rw [ih i j', TauCeti.superdiagonalShift_apply, hj']
-        by_cases hik : i.1 + k = j'.1
-        · simp [hik, show i.1 + (k + 1) = j'.1 + 1 by omega]
-        · simp [hik, show i.1 + (k + 1) ≠ j'.1 + 1 by omega]
-      · intro l _ hlj'
-        simp [TauCeti.superdiagonalShift_apply,
-          show j.1 ≠ l.1 + 1 from fun heq ↦ hlj' (Fin.ext (by dsimp [j']; omega))]
-      · exact fun hmem ↦ absurd (Finset.mem_univ j') hmem
-
-private lemma superdiagonalShift_pow_eq_zero {R : Type*} [Semiring R] (n : ℕ) :
-    (TauCeti.superdiagonalShift n : Matrix (Fin n) (Fin n) R) ^ n = 0 := by
-  ext i j; rw [superdiagonalShift_pow_apply, Matrix.zero_apply, ite_eq_right_iff]
-  intro h; have := j.isLt; omega
-
 /-- Truncated Neumann-series inverse of `Matrix.realJordanBlockOne lam n` over a field when
 `lam ≠ 0`. -/
 theorem inv_realJordanBlockOne_eq_sum {K : Type*} [Field K] {lam : K} (hlam : lam ≠ 0) (n : ℕ) :
@@ -246,14 +231,8 @@ theorem inv_realJordanBlockOne_eq_sum {K : Type*} [Field K] {lam : K} (hlam : la
   let N : Matrix (Fin n) (Fin n) K := TauCeti.superdiagonalShift n
   let X : Matrix (Fin n) (Fin n) K := -(lam⁻¹ • N)
   have hX_pow : X ^ n = 0 := by
-    have hsmul : ∀ m : ℕ, X ^ m = (-lam⁻¹) ^ m • N ^ m := fun m ↦ by
-      induction m with
-      | zero => simp
-      | succ m ih =>
-        rw [pow_succ, pow_succ, ih]; dsimp [X]
-        rw [← neg_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
-          mul_comm ((-lam⁻¹) ^ m) (-lam⁻¹), ← pow_succ]
-    rw [hsmul n, superdiagonalShift_pow_eq_zero, smul_zero]
+    rw [show X = (-lam⁻¹) • N from by simp [X], PaperLib.Matrix.smul_superdiagonalShift_pow,
+      PaperLib.Matrix.superdiagonalShift_pow_self_eq_zero, smul_zero]
   have hfac : realJordanBlockOne lam n = lam • (1 - X) := by
     dsimp [X]
     rw [realJordanBlockOne_def, sub_neg_eq_add, smul_add, smul_smul, mul_inv_cancel₀ hlam, one_smul]
@@ -269,8 +248,8 @@ theorem isUpperTriangular_inv_realJordanBlockOne {K : Type*} [Field K] {lam : K}
   have htri :
       (-(lam⁻¹ • (TauCeti.superdiagonalShift n : Matrix (Fin n) (Fin n) K))).IsUpperTriangular :=
     fun i j hij ↦ by
-      have : (j : ℕ) < i.1 := hij
-      simp [TauCeti.superdiagonalShift_apply, show (j : ℕ) ≠ i.1 + 1 by omega]
+      have : (j : ℕ) < i.val := hij
+      simp [TauCeti.superdiagonalShift_apply, show (j : ℕ) ≠ i.val + 1 by omega]
   intro i j hij
   simp only [Matrix.smul_apply, Matrix.sum_apply, smul_eq_mul]
   rw [Finset.sum_eq_zero (fun k _ ↦ (htri.pow k) hij), mul_zero]
@@ -283,68 +262,75 @@ section RealJordanBlockTwo
 
 /-- Extract the `p`-th coordinate pair `(x_{2p}, x_{2p+1})` from `x : Fin (2 * l) → R`. -/
 def pairSlice {R : Type*} (l : ℕ) (x : Fin (2 * l) → R) (p : Fin l) : Fin 2 → R :=
-  fun r ↦ x ⟨2 * p.1 + r.1, by omega⟩
+  fun r ↦ x ⟨2 * p.val + r.val, by omega⟩
 
 theorem pairSlice_def {R : Type*} (l : ℕ) (x : Fin (2 * l) → R) (p : Fin l) :
-    pairSlice l x p = fun r ↦ x ⟨2 * p.1 + r.1, by omega⟩ := by rfl
+    pairSlice l x p = fun r ↦ x ⟨2 * p.val + r.val, by omega⟩ := by rfl
 
 @[simp, grind =]
 theorem pairSlice_apply {R : Type*} (l : ℕ) (x : Fin (2 * l) → R) (p : Fin l) (r : Fin 2) :
-    pairSlice l x p r = x ⟨2 * p.1 + r.1, by omega⟩ := by rfl
+    pairSlice l x p r = x ⟨2 * p.val + r.val, by omega⟩ := by rfl
 
 /-- The `2 * l × 2 * l` real Jordan block corresponding to `a ± i b` with `l` diagonal `2 × 2`
-blocks `realBlockTwo a b` and `l - 1` superdiagonal `2 × 2` identity blocks. -/
+blocks `realBlockTwo a b` and `l - 1` superdiagonal `2 × 2` identity blocks, factored onto
+`Matrix.complexRealJordanBlock l a (-b)`. -/
 def realJordanBlockTwo {R : Type*} [Ring R] (a b : R) (l : ℕ) :
     Matrix (Fin (2 * l)) (Fin (2 * l)) R :=
-  Matrix.of fun i j ↦
-    if i.1 / 2 = j.1 / 2 then
-      realBlockTwo a b ⟨i.1 % 2, Nat.mod_lt i.1 (by decide)⟩
-        ⟨j.1 % 2, Nat.mod_lt j.1 (by decide)⟩
-    else if j.1 / 2 = i.1 / 2 + 1 ∧ i.1 % 2 = j.1 % 2 then 1
-    else 0
+  Matrix.complexRealJordanBlock l a (-b)
+
+/-- Definitional identification of `realJordanBlockTwo a b l` with
+`Matrix.complexRealJordanBlock l a (-b)`. -/
+theorem realJordanBlockTwo_eq_complexRealJordanBlock {R : Type*} [Ring R] (a b : R) (l : ℕ) :
+    realJordanBlockTwo a b l = Matrix.complexRealJordanBlock l a (-b) := by rfl
 
 theorem realJordanBlockTwo_def {R : Type*} [Ring R] (a b : R) (l : ℕ) :
     realJordanBlockTwo a b l =
       Matrix.of fun i j ↦
-        if i.1 / 2 = j.1 / 2 then
-          realBlockTwo a b ⟨i.1 % 2, Nat.mod_lt i.1 (by decide)⟩
-            ⟨j.1 % 2, Nat.mod_lt j.1 (by decide)⟩
-        else if j.1 / 2 = i.1 / 2 + 1 ∧ i.1 % 2 = j.1 % 2 then 1
-        else 0 := by rfl
+        if i.val / 2 = j.val / 2 then
+          realBlockTwo a b ⟨i.val % 2, Nat.mod_lt i.val (by decide)⟩
+            ⟨j.val % 2, Nat.mod_lt j.val (by decide)⟩
+        else if j.val / 2 = i.val / 2 + 1 ∧ i.val % 2 = j.val % 2 then 1
+        else 0 := by
+  ext i j
+  rw [realJordanBlockTwo_eq_complexRealJordanBlock, Matrix.complexRealJordanBlock_apply,
+    Matrix.of_apply]
+  split_ifs
+  all_goals first | rfl | (exfalso; omega) | rw [realBlockTwo_eq_complexRealRotationBlock]
 
 @[simp, grind =]
 theorem realJordanBlockTwo_apply {R : Type*} [Ring R] (a b : R) (l : ℕ) (i j : Fin (2 * l)) :
     realJordanBlockTwo a b l i j =
-      if i.1 / 2 = j.1 / 2 then
-        realBlockTwo a b ⟨i.1 % 2, Nat.mod_lt i.1 (by decide)⟩
-          ⟨j.1 % 2, Nat.mod_lt j.1 (by decide)⟩
-      else if j.1 / 2 = i.1 / 2 + 1 ∧ i.1 % 2 = j.1 % 2 then 1
-      else 0 := by rfl
+      if i.val / 2 = j.val / 2 then
+        realBlockTwo a b ⟨i.val % 2, Nat.mod_lt i.val (by decide)⟩
+          ⟨j.val % 2, Nat.mod_lt j.val (by decide)⟩
+      else if j.val / 2 = i.val / 2 + 1 ∧ i.val % 2 = j.val % 2 then 1
+      else 0 := by
+  rw [realJordanBlockTwo_def, Matrix.of_apply]
 
 private def pairEquiv (l : ℕ) : Fin l × Fin 2 ≃ Fin (2 * l) where
-  toFun pr := ⟨2 * pr.1.1 + pr.2.1, by omega⟩
-  invFun i := (⟨i.1 / 2, by omega⟩, ⟨i.1 % 2, Nat.mod_lt i.1 (by decide)⟩)
+  toFun pr := ⟨2 * pr.1.val + pr.2.val, by omega⟩
+  invFun i := (⟨i.val / 2, by omega⟩, ⟨i.val % 2, Nat.mod_lt i.val (by decide)⟩)
   left_inv pr := by ext <;> simp <;> omega
   right_inv i := by ext; simp; omega
 
 private lemma pairEquiv_apply (l : ℕ) (p : Fin l) (r : Fin 2) :
-    pairEquiv l (p, r) = ⟨2 * p.1 + r.1, by omega⟩ := by rfl
+    pairEquiv l (p, r) = ⟨2 * p.val + r.val, by omega⟩ := by rfl
 
 private lemma realJordanBlockTwo_pairEquiv {R : Type*} [Ring R] (a b : R) (l : ℕ)
     (p q : Fin l) (r c : Fin 2) :
     realJordanBlockTwo a b l (pairEquiv l (p, r)) (pairEquiv l (q, c)) =
       if p = q then realBlockTwo a b r c
-      else if q.1 = p.1 + 1 ∧ r = c then 1 else 0 := by
+      else if q.val = p.val + 1 ∧ r = c then 1 else 0 := by
   simp only [realJordanBlockTwo_apply, pairEquiv_apply, Fin.ext_iff,
-    show (2 * p.1 + r.1) / 2 = p.1 by omega, show (2 * q.1 + c.1) / 2 = q.1 by omega,
-    show (2 * p.1 + r.1) % 2 = r.1 by omega, show (2 * q.1 + c.1) % 2 = c.1 by omega]
+    show (2 * p.val + r.val) / 2 = p.val by omega, show (2 * q.val + c.val) / 2 = q.val by omega,
+    show (2 * p.val + r.val) % 2 = r.val by omega, show (2 * q.val + c.val) % 2 = c.val by omega]
 
 /-- Pair-slice action of `Matrix.realJordanBlockTwo a b l` on vectors `x : Fin (2 * l) → R`. -/
 theorem realJordanBlockTwo_mulVec_pair {R : Type*} [Ring R] (a b : R) (l : ℕ)
     (x : Fin (2 * l) → R) (p : Fin l) :
     pairSlice l (realJordanBlockTwo a b l *ᵥ x) p =
       realBlockTwo a b *ᵥ pairSlice l x p +
-        if h : p.1 + 1 < l then pairSlice l x ⟨p.1 + 1, h⟩ else 0 := by
+        if h : p.val + 1 < l then pairSlice l x ⟨p.val + 1, h⟩ else 0 := by
   ext r
   rw [pairSlice_apply, Matrix.mulVec, dotProduct]
   change ∑ j, realJordanBlockTwo a b l (pairEquiv l (p, r)) j * x j = _
@@ -352,17 +338,17 @@ theorem realJordanBlockTwo_mulVec_pair {R : Type*} [Ring R] (a b : R) (l : ℕ)
   simp_rw [realJordanBlockTwo_pairEquiv, pairEquiv_apply]
   have hcol : ∀ q : Fin l,
       (∑ c : Fin 2, (if p = q then realBlockTwo a b r c
-        else if q.1 = p.1 + 1 ∧ r = c then 1 else 0) * x ⟨2 * q.1 + c.1, by omega⟩) =
+        else if q.val = p.val + 1 ∧ r = c then 1 else 0) * x ⟨2 * q.val + c.val, by omega⟩) =
         if p = q then (realBlockTwo a b *ᵥ pairSlice l x p) r
-        else if q.1 = p.1 + 1 then pairSlice l x q r else 0 := fun q ↦ by
+        else if q.val = p.val + 1 then pairSlice l x q r else 0 := fun q ↦ by
     by_cases hpq : p = q
     · subst hpq; simp [Matrix.mulVec, dotProduct]
-    · by_cases hq1 : q.1 = p.1 + 1
+    · by_cases hq1 : q.val = p.val + 1
       · simp [hpq, hq1]
       · simp [hpq, hq1]
   simp_rw [hcol]
-  by_cases hp : p.1 + 1 < l
-  · let p1 : Fin l := ⟨p.1 + 1, hp⟩
+  by_cases hp : p.val + 1 < l
+  · let p1 : Fin l := ⟨p.val + 1, hp⟩
     have hp1 : p1 ≠ p := fun h ↦ by have := congrArg Fin.val h; dsimp [p1] at this; omega
     rw [← Finset.add_sum_erase _ _ (Finset.mem_univ p),
       ← Finset.add_sum_erase _ _ (Finset.mem_erase.mpr ⟨hp1, Finset.mem_univ p1⟩),
@@ -371,97 +357,74 @@ theorem realJordanBlockTwo_mulVec_pair {R : Type*} [Ring R] (a b : R) (l : ℕ)
     · intro q hq
       have h1 := (Finset.mem_erase.mp hq).1
       have h2 := (Finset.mem_erase.mp (Finset.mem_erase.mp hq).2).1
-      simp [h2.symm, show q.1 ≠ p.1 + 1 from fun hv ↦ h1 (Fin.ext hv)]
+      simp [h2.symm, show q.val ≠ p.val + 1 from fun hv ↦ h1 (Fin.ext hv)]
   · rw [Finset.sum_eq_single p]
     · simp [hp]
     · intro q _ hqp
-      simp [hqp.symm, show q.1 ≠ p.1 + 1 from fun hv ↦ hp (hv ▸ q.isLt)]
+      simp [hqp.symm, show q.val ≠ p.val + 1 from fun hv ↦ hp (hv ▸ q.isLt)]
     · exact fun h ↦ absurd (Finset.mem_univ p) h
 
 /-- `Matrix.realJordanBlockTwo a b l` is block upper triangular with respect to `i ↦ i.1 / 2`. -/
 theorem blockTriangular_realJordanBlockTwo {R : Type*} [Ring R] (a b : R) (l : ℕ) :
     (realJordanBlockTwo a b l).BlockTriangular
-      (fun i : Fin (2 * l) ↦ (⟨i.1 / 2, by omega⟩ : Fin l)) := by
-  intro i j hij
-  have hlt : j.1 / 2 < i.1 / 2 := hij
-  simp [realJordanBlockTwo_apply, show i.1 / 2 ≠ j.1 / 2 by omega,
-    show j.1 / 2 ≠ i.1 / 2 + 1 by omega]
+      (fun i : Fin (2 * l) ↦ (⟨i.val / 2, by omega⟩ : Fin l)) := by
+  rw [realJordanBlockTwo_eq_complexRealJordanBlock]
+  exact Matrix.blockTriangular_complexRealJordanBlock l a (-b)
 
 /-- Determinant of `Matrix.realJordanBlockTwo a b l` over a commutative ring:
 `(a ^ 2 + b ^ 2) ^ l`. -/
 @[simp]
 theorem det_realJordanBlockTwo {R : Type*} [CommRing R] (a b : R) (l : ℕ) :
     (realJordanBlockTwo a b l).det = (a ^ 2 + b ^ 2) ^ l := by
-  rw [(blockTriangular_realJordanBlockTwo a b l).det_fintype]
-  have hblk (p : Fin l) :
-      ((realJordanBlockTwo a b l).toSquareBlock
-        (fun i : Fin (2 * l) ↦ (⟨i.1 / 2, by omega⟩ : Fin l)) p).det = a ^ 2 + b ^ 2 := by
-    let e : Fin 2 ≃ {i : Fin (2 * l) // (⟨i.1 / 2, by omega⟩ : Fin l) = p} :=
-      { toFun r := ⟨pairEquiv l (p, r), Fin.ext (by simp [pairEquiv_apply]; omega)⟩
-        invFun i := ⟨i.1.1 % 2, Nat.mod_lt i.1.1 (by decide)⟩
-        left_inv r := by ext; simp [pairEquiv_apply]; omega
-        right_inv i := by
-          ext; have hdiv : i.1.1 / 2 = p.1 := congrArg Fin.val i.2
-          simp [pairEquiv_apply, ← hdiv]; omega }
-    rw [← Matrix.det_reindex_self e.symm]
-    have hmat :
-        Matrix.reindex e.symm e.symm
-          ((realJordanBlockTwo a b l).toSquareBlock
-            (fun i : Fin (2 * l) ↦ (⟨i.1 / 2, by omega⟩ : Fin l)) p) = realBlockTwo a b := by
-      ext r c
-      simp only [Matrix.reindex_apply, Matrix.toSquareBlock_def, Matrix.submatrix_apply,
-        Matrix.of_apply, Equiv.symm_symm]
-      change realJordanBlockTwo a b l (pairEquiv l (p, r)) (pairEquiv l (p, c)) = _
-      rw [realJordanBlockTwo_pairEquiv]; simp
-    rw [hmat, det_realBlockTwo]
-  simp [hblk, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+  rw [realJordanBlockTwo_eq_complexRealJordanBlock, Matrix.det_complexRealJordanBlock, neg_sq]
 
 /-- Over a commutative ring, `Matrix.realJordanBlockTwo a b l` is a unit iff
 `(a ^ 2 + b ^ 2) ^ l` is. -/
 theorem isUnit_realJordanBlockTwo_iff {R : Type*} [CommRing R] (a b : R) (l : ℕ) :
     IsUnit (realJordanBlockTwo a b l) ↔ IsUnit ((a ^ 2 + b ^ 2) ^ l) := by
-  rw [Matrix.isUnit_iff_isUnit_det, det_realJordanBlockTwo]
+  rw [realJordanBlockTwo_eq_complexRealJordanBlock, Matrix.isUnit_complexRealJordanBlock_iff,
+    neg_sq]
 
 /-- Block-diagonal `2 * l × 2 * l` matrix with `realBlockTwo a b` on each `2 × 2` block. -/
 def blockDiagTwo {R : Type*} [Ring R] (a b : R) (l : ℕ) :
     Matrix (Fin (2 * l)) (Fin (2 * l)) R :=
   Matrix.of fun i j ↦
-    if i.1 / 2 = j.1 / 2 then
-      realBlockTwo a b ⟨i.1 % 2, Nat.mod_lt i.1 (by decide)⟩
-        ⟨j.1 % 2, Nat.mod_lt j.1 (by decide)⟩
+    if i.val / 2 = j.val / 2 then
+      realBlockTwo a b ⟨i.val % 2, Nat.mod_lt i.val (by decide)⟩
+        ⟨j.val % 2, Nat.mod_lt j.val (by decide)⟩
     else 0
 
 theorem blockDiagTwo_def {R : Type*} [Ring R] (a b : R) (l : ℕ) :
     blockDiagTwo a b l =
       Matrix.of fun i j ↦
-        if i.1 / 2 = j.1 / 2 then
-          realBlockTwo a b ⟨i.1 % 2, Nat.mod_lt i.1 (by decide)⟩
-            ⟨j.1 % 2, Nat.mod_lt j.1 (by decide)⟩
+        if i.val / 2 = j.val / 2 then
+          realBlockTwo a b ⟨i.val % 2, Nat.mod_lt i.val (by decide)⟩
+            ⟨j.val % 2, Nat.mod_lt j.val (by decide)⟩
         else 0 := by rfl
 
 @[simp, grind =]
 theorem blockDiagTwo_apply {R : Type*} [Ring R] (a b : R) (l : ℕ) (i j : Fin (2 * l)) :
     blockDiagTwo a b l i j =
-      if i.1 / 2 = j.1 / 2 then
-        realBlockTwo a b ⟨i.1 % 2, Nat.mod_lt i.1 (by decide)⟩
-          ⟨j.1 % 2, Nat.mod_lt j.1 (by decide)⟩
+      if i.val / 2 = j.val / 2 then
+        realBlockTwo a b ⟨i.val % 2, Nat.mod_lt i.val (by decide)⟩
+          ⟨j.val % 2, Nat.mod_lt j.val (by decide)⟩
       else 0 := by rfl
 
 /-- Superdiagonal `2 × 2`-block identity shift matrix of size `2 * l × 2 * l`. -/
 def superdiagonalBlockShiftTwo {R : Type*} [Zero R] [One R] (l : ℕ) :
     Matrix (Fin (2 * l)) (Fin (2 * l)) R :=
-  Matrix.of fun i j ↦ if j.1 / 2 = i.1 / 2 + 1 ∧ i.1 % 2 = j.1 % 2 then 1 else 0
+  Matrix.of fun i j ↦ if j.val / 2 = i.val / 2 + 1 ∧ i.val % 2 = j.val % 2 then 1 else 0
 
 theorem superdiagonalBlockShiftTwo_def {R : Type*} [Zero R] [One R] (l : ℕ) :
     superdiagonalBlockShiftTwo l =
       Matrix.of fun i j ↦
-        if j.1 / 2 = i.1 / 2 + 1 ∧ i.1 % 2 = j.1 % 2 then (1 : R) else 0 := by rfl
+        if j.val / 2 = i.val / 2 + 1 ∧ i.val % 2 = j.val % 2 then (1 : R) else 0 := by rfl
 
 @[simp, grind =]
 theorem superdiagonalBlockShiftTwo_apply {R : Type*} [Zero R] [One R] (l : ℕ)
     (i j : Fin (2 * l)) :
     (superdiagonalBlockShiftTwo l : Matrix (Fin (2 * l)) (Fin (2 * l)) R) i j =
-      if j.1 / 2 = i.1 / 2 + 1 ∧ i.1 % 2 = j.1 % 2 then 1 else 0 := by rfl
+      if j.val / 2 = i.val / 2 + 1 ∧ i.val % 2 = j.val % 2 then 1 else 0 := by rfl
 
 /-- Additive decomposition `realJordanBlockTwo a b l = blockDiagTwo a b l +
 superdiagonalBlockShiftTwo l`. -/
@@ -470,7 +433,7 @@ theorem realJordanBlockTwo_eq_add {R : Type*} [Ring R] (a b : R) (l : ℕ) :
   ext i j
   rw [Matrix.add_apply, realJordanBlockTwo_apply, blockDiagTwo_apply,
     superdiagonalBlockShiftTwo_apply]
-  by_cases h : i.1 / 2 = j.1 / 2
+  by_cases h : i.val / 2 = j.val / 2
   · simp [h]
   · simp [h]
 
@@ -479,17 +442,17 @@ private lemma blockDiagTwo_pairEquiv {R : Type*} [Ring R] (a b : R) (l : ℕ) (p
     blockDiagTwo a b l (pairEquiv l (p, r)) (pairEquiv l (q, c)) =
       if p = q then realBlockTwo a b r c else 0 := by
   simp only [blockDiagTwo_apply, pairEquiv_apply, Fin.ext_iff,
-    show (2 * p.1 + r.1) / 2 = p.1 by omega, show (2 * q.1 + c.1) / 2 = q.1 by omega,
-    show (2 * p.1 + r.1) % 2 = r.1 by omega, show (2 * q.1 + c.1) % 2 = c.1 by omega]
+    show (2 * p.val + r.val) / 2 = p.val by omega, show (2 * q.val + c.val) / 2 = q.val by omega,
+    show (2 * p.val + r.val) % 2 = r.val by omega, show (2 * q.val + c.val) % 2 = c.val by omega]
 
 private lemma shiftTwo_pairEquiv {R : Type*} [Zero R] [One R] (l : ℕ) (p q : Fin l)
     (r c : Fin 2) :
     (superdiagonalBlockShiftTwo l : Matrix (Fin (2 * l)) (Fin (2 * l)) R)
         (pairEquiv l (p, r)) (pairEquiv l (q, c)) =
-      if q.1 = p.1 + 1 ∧ r = c then 1 else 0 := by
+      if q.val = p.val + 1 ∧ r = c then 1 else 0 := by
   simp only [superdiagonalBlockShiftTwo_apply, pairEquiv_apply, Fin.ext_iff,
-    show (2 * p.1 + r.1) / 2 = p.1 by omega, show (2 * q.1 + c.1) / 2 = q.1 by omega,
-    show (2 * p.1 + r.1) % 2 = r.1 by omega, show (2 * q.1 + c.1) % 2 = c.1 by omega]
+    show (2 * p.val + r.val) / 2 = p.val by omega, show (2 * q.val + c.val) / 2 = q.val by omega,
+    show (2 * p.val + r.val) % 2 = r.val by omega, show (2 * q.val + c.val) % 2 = c.val by omega]
 
 /-- `Matrix.blockDiagTwo a b l` and `Matrix.superdiagonalBlockShiftTwo l` commute over any ring. -/
 theorem commute_blockDiagTwo_superdiagonalBlockShiftTwo {R : Type*} [Ring R] (a b : R) (l : ℕ) :
@@ -502,7 +465,7 @@ theorem commute_blockDiagTwo_superdiagonalBlockShiftTwo {R : Type*} [Ring R] (a 
   simp_rw [blockDiagTwo_pairEquiv, shiftTwo_pairEquiv]
   rw [Finset.sum_eq_single p _ (fun h ↦ absurd (Finset.mem_univ p) h)]
   · rw [Finset.sum_eq_single q _ (fun h ↦ absurd (Finset.mem_univ q) h)]
-    · by_cases h : q.1 = p.1 + 1
+    · by_cases h : q.val = p.val + 1
       · fin_cases r <;> fin_cases c <;> simp [h]
       · simp [h]
     · intro k _ hkq; simp [hkq]
@@ -511,25 +474,25 @@ theorem commute_blockDiagTwo_superdiagonalBlockShiftTwo {R : Type*} [Ring R] (a 
 private lemma superdiagonalBlockShiftTwo_pow_apply {R : Type*} [Semiring R] (l k : ℕ)
     (i j : Fin (2 * l)) :
     ((superdiagonalBlockShiftTwo l : Matrix (Fin (2 * l)) (Fin (2 * l)) R) ^ k) i j =
-      if j.1 / 2 = i.1 / 2 + k ∧ i.1 % 2 = j.1 % 2 then 1 else 0 := by
+      if j.val / 2 = i.val / 2 + k ∧ i.val % 2 = j.val % 2 then 1 else 0 := by
   induction k generalizing i j with
   | zero =>
     simp only [pow_zero, Nat.add_zero]
     by_cases h : i = j
     · subst h; simp
     · simp [Matrix.one_apply_ne h,
-        show ¬ (j.1 / 2 = i.1 / 2 ∧ i.1 % 2 = j.1 % 2) from
+        show ¬ (j.val / 2 = i.val / 2 ∧ i.val % 2 = j.val % 2) from
           fun ⟨_h1, _h2⟩ ↦ h (Fin.ext (by omega))]
   | succ k ih =>
     rw [pow_succ, Matrix.mul_apply]
-    by_cases hcond : j.1 / 2 = i.1 / 2 + (k + 1) ∧ i.1 % 2 = j.1 % 2
-    · let m : Fin (2 * l) := ⟨2 * (i.1 / 2 + k) + i.1 % 2, by omega⟩
-      have hm_div : (m : ℕ) / 2 = i.1 / 2 + k := by dsimp [m]; omega
-      have hm_mod : (m : ℕ) % 2 = i.1 % 2 := by dsimp [m]; omega
+    by_cases hcond : j.val / 2 = i.val / 2 + (k + 1) ∧ i.val % 2 = j.val % 2
+    · let m : Fin (2 * l) := ⟨2 * (i.val / 2 + k) + i.val % 2, by omega⟩
+      have hm_div : (m : ℕ) / 2 = i.val / 2 + k := by dsimp [m]; omega
+      have hm_mod : (m : ℕ) % 2 = i.val % 2 := by dsimp [m]; omega
       simp only [hcond, and_self, ↓reduceIte]
       rw [Finset.sum_eq_single m]
       · rw [ih i m, superdiagonalBlockShiftTwo_apply, hm_div, hm_mod]
-        simp [hcond.1, hcond.2, show i.1 / 2 + (k + 1) = i.1 / 2 + k + 1 by omega]
+        simp [hcond.1, hcond.2, show i.val / 2 + (k + 1) = i.val / 2 + k + 1 by omega]
       · intro r _ hrm
         rw [ih i r, superdiagonalBlockShiftTwo_apply]
         split_ifs with h1 h2
@@ -607,7 +570,7 @@ triangular with respect to `i ↦ i.1 / 2`. -/
 theorem blockTriangular_inv_realJordanBlockTwo {K : Type*} [Field K] {a b : K}
     (hab : a ^ 2 + b ^ 2 ≠ 0) (l : ℕ) :
     ((realJordanBlockTwo a b l)⁻¹).BlockTriangular
-      (fun i : Fin (2 * l) ↦ (⟨i.1 / 2, by omega⟩ : Fin l)) := by
+      (fun i : Fin (2 * l) ↦ (⟨i.val / 2, by omega⟩ : Fin l)) := by
   have hdet : IsUnit (realJordanBlockTwo a b l).det := by
     rw [det_realJordanBlockTwo]; exact (pow_ne_zero l hab).isUnit
   have _ : Invertible (realJordanBlockTwo a b l) := Matrix.invertibleOfIsUnitDet _ hdet
@@ -733,29 +696,40 @@ theorem isUnit_realJordanBlockSpec_matrix_of_one_lt_modulus {spec : RealJordanBl
   (isUnit_realJordanBlockSpec_matrix_iff spec).mpr (Or.inr (zero_lt_one.trans h))
 
 /-- Block-diagonal real Jordan matrix `⨁ k, (blocks k).matrix` reindexed onto
-`Fin (∑ k, (blocks k).dim)` via `finSigmaFinEquiv`. -/
+`Fin (∑ k, (blocks k).dim)` via `finSigmaFinEquiv`, factored onto `Matrix.sigmaBlockDiag`. -/
 def realBlockDiag {s : ℕ} (blocks : Fin s → RealJordanBlockSpec) :
     Matrix (Fin (∑ k, (blocks k).dim)) (Fin (∑ k, (blocks k).dim)) ℝ :=
-  Matrix.reindex finSigmaFinEquiv finSigmaFinEquiv
-    (Matrix.blockDiagonal' fun k ↦ (blocks k).matrix)
+  Matrix.sigmaBlockDiag (fun k ↦ (blocks k).dim) rfl (fun k ↦ (blocks k).matrix)
+
+/-- Definitional identification of `realBlockDiag blocks` with `Matrix.sigmaBlockDiag`. -/
+theorem realBlockDiag_eq_sigmaBlockDiag {s : ℕ} (blocks : Fin s → RealJordanBlockSpec) :
+    realBlockDiag blocks =
+      Matrix.sigmaBlockDiag (fun k ↦ (blocks k).dim) rfl (fun k ↦ (blocks k).matrix) := by rfl
 
 theorem realBlockDiag_def {s : ℕ} (blocks : Fin s → RealJordanBlockSpec) :
     realBlockDiag blocks =
       Matrix.reindex finSigmaFinEquiv finSigmaFinEquiv
-        (Matrix.blockDiagonal' fun k ↦ (blocks k).matrix) := by rfl
+        (Matrix.blockDiagonal' fun k ↦ (blocks k).matrix) := by
+  ext i j
+  rw [realBlockDiag_eq_sigmaBlockDiag, Matrix.sigmaBlockDiag_def]
+  simp
 
 @[simp, grind =]
 theorem realBlockDiag_apply_equiv_self {s : ℕ} (blocks : Fin s → RealJordanBlockSpec)
     (k : Fin s) (i j : Fin (blocks k).dim) :
     realBlockDiag blocks (finSigmaFinEquiv ⟨k, i⟩) (finSigmaFinEquiv ⟨k, j⟩) =
       (blocks k).matrix i j := by
-  simp [realBlockDiag_def, Matrix.reindex_apply]
+  rw [realBlockDiag_eq_sigmaBlockDiag]
+  simpa using Matrix.sigmaBlockDiag_apply_same (fun k ↦ (blocks k).dim) rfl
+    (fun k ↦ (blocks k).matrix) k i j
 
 /-- Off-diagonal-block vanishing of `Matrix.realBlockDiag` under `finSigmaFinEquiv`. -/
 theorem realBlockDiag_apply_equiv_ne {s : ℕ} (blocks : Fin s → RealJordanBlockSpec)
     {k₁ k₂ : Fin s} (hk : k₁ ≠ k₂) (i : Fin (blocks k₁).dim) (j : Fin (blocks k₂).dim) :
     realBlockDiag blocks (finSigmaFinEquiv ⟨k₁, i⟩) (finSigmaFinEquiv ⟨k₂, j⟩) = 0 := by
-  simp [realBlockDiag_def, Matrix.reindex_apply, Matrix.blockDiagonal'_apply_ne, hk]
+  rw [realBlockDiag_eq_sigmaBlockDiag]
+  simpa using Matrix.sigmaBlockDiag_apply_ne (fun k ↦ (blocks k).dim) rfl
+    (fun k ↦ (blocks k).matrix) hk i j
 
 /-- Extract the `k`-th block slice of a vector `x : Fin (∑ j, (blocks j).dim) → ℝ`. -/
 def realBlockSlice {s : ℕ} (blocks : Fin s → RealJordanBlockSpec)
@@ -775,7 +749,22 @@ theorem realBlockSlice_apply {s : ℕ} (blocks : Fin s → RealJordanBlockSpec)
 @[simp]
 theorem det_realBlockDiag {s : ℕ} (blocks : Fin s → RealJordanBlockSpec) :
     (realBlockDiag blocks).det = ∏ k : Fin s, (blocks k).matrix.det := by
-  rw [realBlockDiag_def, Matrix.det_reindex_self, Matrix.det_blockDiagonal']
+  let B := fun k : Fin s ↦ (blocks k).matrix
+  rw [realBlockDiag_def, Matrix.det_reindex_self,
+    (Matrix.blockTriangular_blockDiagonal' B).det_fintype]
+  refine Finset.prod_congr rfl fun k _ ↦ ?_
+  let e_k : Fin (blocks k).dim ≃ {a : Σ j : Fin s, Fin (blocks j).dim // a.1 = k} :=
+    { toFun := fun a ↦ ⟨⟨k, a⟩, rfl⟩
+      invFun := fun a ↦ Fin.cast (congrArg (fun j ↦ (blocks j).dim) a.property) a.val.2
+      left_inv := fun a ↦ by simp
+      right_inv := fun ⟨⟨j, b⟩, hj⟩ ↦ by dsimp at hj; subst hj; rfl }
+  have hsub : ((Matrix.blockDiagonal' B).toSquareBlock Sigma.fst k).reindex e_k.symm e_k.symm =
+      B k := by
+    ext a b
+    rw [Matrix.reindex_apply, Matrix.submatrix_apply]
+    change Matrix.blockDiagonal' B ⟨k, a⟩ ⟨k, b⟩ = B k a b
+    simp
+  rw [← Matrix.det_reindex_self e_k.symm, hsub]
 
 /-- Modulus of `(realBlockDiag blocks).det`: `∏ k, (blocks k).modulus ^ (blocks k).dim`. -/
 theorem abs_det_realBlockDiag {s : ℕ} (blocks : Fin s → RealJordanBlockSpec) :
@@ -821,12 +810,17 @@ theorem realBlockDiag_inv_eq {s : ℕ} (blocks : Fin s → RealJordanBlockSpec)
       Matrix.reindex finSigmaFinEquiv finSigmaFinEquiv
         (Matrix.blockDiagonal' fun k ↦ (blocks k).matrix⁻¹) := by
   refine Matrix.inv_eq_right_inv ?_
-  rw [realBlockDiag_def, Matrix.reindex_apply, Matrix.reindex_apply,
-    ← Matrix.submatrix_mul _ _ _ _ _ finSigmaFinEquiv.symm.bijective, ← Matrix.blockDiagonal'_mul]
+  have hinv_eq :
+      Matrix.reindex finSigmaFinEquiv finSigmaFinEquiv
+          (Matrix.blockDiagonal' fun k ↦ (blocks k).matrix⁻¹) =
+        Matrix.sigmaBlockDiag (fun k ↦ (blocks k).dim) rfl (fun k ↦ (blocks k).matrix⁻¹) := by
+    ext i j
+    simp [Matrix.sigmaBlockDiag_def]
+  rw [realBlockDiag_eq_sigmaBlockDiag, hinv_eq, ← Matrix.sigmaBlockDiag_mul]
   have hmul : (fun k : Fin s ↦ (blocks k).matrix * (blocks k).matrix⁻¹) = 1 := by
     ext k i j
     rw [Pi.one_apply, Matrix.mul_nonsing_inv _ ((Matrix.isUnit_iff_isUnit_det _).mp (h k))]
-  rw [hmul, Matrix.blockDiagonal'_one, Matrix.submatrix_one_equiv]
+  rw [hmul, Matrix.sigmaBlockDiag_one]
 
 /-- Block-slice action of `(Matrix.realBlockDiag blocks)⁻¹` when every block is invertible. -/
 theorem realBlockDiag_inv_mulVec {s : ℕ} (blocks : Fin s → RealJordanBlockSpec)
@@ -860,12 +854,12 @@ private lemma norm_sq_toLp {d : ℕ} (x : Fin d → ℝ) :
   rw [EuclideanSpace.norm_sq_eq]; simp [WithLp.equiv_symm_apply, Real.norm_eq_abs]
 
 private lemma sum_shift_le {n : ℕ} (g : Fin n → ℝ) (hg : ∀ i, 0 ≤ g i) :
-    (∑ i : Fin n, if h : i.1 + 1 < n then g ⟨i.1 + 1, h⟩ else 0) ≤ ∑ i : Fin n, g i := by
+    (∑ i : Fin n, if h : i.val + 1 < n then g ⟨i.val + 1, h⟩ else 0) ≤ ∑ i : Fin n, g i := by
   cases n with
   | zero => simp
   | succ m =>
     rw [Fin.sum_univ_castSucc, Fin.sum_univ_succ]
-    have hlast : ¬ ((Fin.last m).1 + 1 < m + 1) := by simp
+    have hlast : ¬ ((Fin.last m).val + 1 < m + 1) := by simp
     simp only [Fin.val_castSucc, Nat.add_lt_add_iff_right, Fin.isLt, ↓reduceDIte, hlast, add_zero]
     exact le_add_of_nonneg_of_le (hg 0) (Finset.sum_le_sum fun _ _ ↦ le_rfl)
 
@@ -995,18 +989,18 @@ private lemma weighted_realJordanBlockOne_bounds {n : ℕ} (lam : ℝ) {ε : ℝ
         (|lam| + ε) * blockWeightedEuclideanNorm ε Fin.val x ∧
       (|lam| - ε) * blockWeightedEuclideanNorm ε Fin.val x ≤
         blockWeightedEuclideanNorm ε Fin.val (realJordanBlockOne lam n *ᵥ x) := by
-  let z : Fin n → ℝ := fun i ↦ ε⁻¹ ^ i.1 * x i
+  let z : Fin n → ℝ := fun i ↦ ε⁻¹ ^ i.val * x i
   let u : Fin n → ℝ := fun i ↦ lam * z i
-  let v : Fin n → ℝ := fun i ↦ ε * if h : i.1 + 1 < n then z ⟨i.1 + 1, h⟩ else 0
+  let v : Fin n → ℝ := fun i ↦ ε * if h : i.val + 1 < n then z ⟨i.val + 1, h⟩ else 0
   have hw : (WithLp.equiv 2 (Fin n → ℝ)).symm
-        (fun i ↦ ε⁻¹ ^ i.1 * (realJordanBlockOne lam n *ᵥ x) i) =
+        (fun i ↦ ε⁻¹ ^ i.val * (realJordanBlockOne lam n *ᵥ x) i) =
       (WithLp.equiv 2 (Fin n → ℝ)).symm u + (WithLp.equiv 2 (Fin n → ℝ)).symm v := by
     apply (WithLp.equiv 2 (Fin n → ℝ)).injective; ext i
     simp only [WithLp.equiv_apply, PiLp.add_apply, WithLp.equiv_symm_apply]
     rw [realJordanBlockOne_mulVec_apply, mul_add]
     congr 1
     · dsimp [u, z]; ring
-    · by_cases hi : i.1 + 1 < n
+    · by_cases hi : i.val + 1 < n
       · simp only [hi, ↓reduceDIte, v, z, pow_succ', ← mul_assoc, mul_inv_cancel₀ hε.ne', one_mul]
       · simp [v, hi]
   have hu : ‖(WithLp.equiv 2 (Fin n → ℝ)).symm u‖ =
@@ -1021,9 +1015,9 @@ private lemma weighted_realJordanBlockOne_bounds {n : ℕ} (lam : ℝ) {ε : ℝ
       (mul_nonneg hε.le (blockWeightedEuclideanNorm_nonneg _ _ _))).mp ?_
     rw [mul_pow, norm_sq_toLp, blockWeightedEuclideanNorm_def, norm_sq_toLp, Finset.mul_sum]
     calc ∑ i : Fin n, v i ^ 2
-        = ∑ i : Fin n, ε ^ 2 * if h : i.1 + 1 < n then z ⟨i.1 + 1, h⟩ ^ 2 else 0 :=
+        = ∑ i : Fin n, ε ^ 2 * if h : i.val + 1 < n then z ⟨i.val + 1, h⟩ ^ 2 else 0 :=
           Finset.sum_congr rfl fun i _ ↦ by dsimp [v]; split_ifs <;> ring
-      _ = ε ^ 2 * ∑ i : Fin n, (if h : i.1 + 1 < n then z ⟨i.1 + 1, h⟩ ^ 2 else 0) :=
+      _ = ε ^ 2 * ∑ i : Fin n, (if h : i.val + 1 < n then z ⟨i.val + 1, h⟩ ^ 2 else 0) :=
           (Finset.mul_sum _ _ _).symm
       _ ≤ ε ^ 2 * ∑ i : Fin n, z i ^ 2 :=
           mul_le_mul_of_nonneg_left (sum_shift_le (fun i ↦ z i ^ 2) (fun _ ↦ sq_nonneg _))
@@ -1032,18 +1026,18 @@ private lemma weighted_realJordanBlockOne_bounds {n : ℕ} (lam : ℝ) {ε : ℝ
   exact norm_upper_lower_of_split hw hu hv
 
 private def assemblePairs {l : ℕ} (f : Fin l → Fin 2 → ℝ) : Fin (2 * l) → ℝ :=
-  fun i ↦ f ⟨i.1 / 2, by have := i.isLt; omega⟩ ⟨i.1 % 2, Nat.mod_lt i.1 (by decide)⟩
+  fun i ↦ f ⟨i.val / 2, by have := i.isLt; omega⟩ ⟨i.val % 2, Nat.mod_lt i.val (by decide)⟩
 
 private lemma pairSlice_assemblePairs {l : ℕ} (f : Fin l → Fin 2 → ℝ) (p : Fin l) :
     pairSlice l (assemblePairs f) p = f p := by
-  ext r; simp [pairSlice_apply, assemblePairs, show (2 * p.1 + r.1) / 2 = p.1 by omega,
-    show (2 * p.1 + r.1) % 2 = r.1 by omega]
+  ext r; simp [pairSlice_apply, assemblePairs, show (2 * p.val + r.val) / 2 = p.val by omega,
+    show (2 * p.val + r.val) % 2 = r.val by omega]
 
 private lemma ext_pairSlice {l : ℕ} {x y : Fin (2 * l) → ℝ}
     (h : ∀ p : Fin l, pairSlice l x p = pairSlice l y p) : x = y := by
   ext i; have hi := i.isLt
-  have hpi := congrFun (h ⟨i.1 / 2, by omega⟩) ⟨i.1 % 2, Nat.mod_lt i.1 (by decide)⟩
-  simpa only [pairSlice_apply, show 2 * (i.1 / 2) + i.1 % 2 = i.1 by omega] using hpi
+  have hpi := congrFun (h ⟨i.val / 2, by omega⟩) ⟨i.val % 2, Nat.mod_lt i.val (by decide)⟩
+  simpa only [pairSlice_apply, show 2 * (i.val / 2) + i.val % 2 = i.val by omega] using hpi
 
 private lemma norm_sq_toLp_pairSlice {l : ℕ} (y : Fin (2 * l) → ℝ) :
     ‖(WithLp.equiv 2 (Fin (2 * l) → ℝ)).symm y‖ ^ 2 =
@@ -1054,44 +1048,44 @@ private lemma norm_sq_toLp_pairSlice {l : ℕ} (y : Fin (2 * l) → ℝ) :
 
 private lemma weighted_realJordanBlockTwo_bounds {l : ℕ} (a b : ℝ) {ε : ℝ} (hε : 0 < ε)
     (x : Fin (2 * l) → ℝ) :
-    blockWeightedEuclideanNorm ε (fun i ↦ i.1 / 2) (realJordanBlockTwo a b l *ᵥ x) ≤
+    blockWeightedEuclideanNorm ε (fun i ↦ i.val / 2) (realJordanBlockTwo a b l *ᵥ x) ≤
         (Real.sqrt (a ^ 2 + b ^ 2) + ε) *
-          blockWeightedEuclideanNorm ε (fun i ↦ i.1 / 2) x ∧
+          blockWeightedEuclideanNorm ε (fun i ↦ i.val / 2) x ∧
       (Real.sqrt (a ^ 2 + b ^ 2) - ε) *
-          blockWeightedEuclideanNorm ε (fun i ↦ i.1 / 2) x ≤
-        blockWeightedEuclideanNorm ε (fun i ↦ i.1 / 2) (realJordanBlockTwo a b l *ᵥ x) := by
-  let z : Fin (2 * l) → ℝ := fun i ↦ ε⁻¹ ^ (i.1 / 2) * x i
+          blockWeightedEuclideanNorm ε (fun i ↦ i.val / 2) x ≤
+        blockWeightedEuclideanNorm ε (fun i ↦ i.val / 2) (realJordanBlockTwo a b l *ᵥ x) := by
+  let z : Fin (2 * l) → ℝ := fun i ↦ ε⁻¹ ^ (i.val / 2) * x i
   let uPair : Fin l → Fin 2 → ℝ := fun p ↦ realBlockTwo a b *ᵥ pairSlice l z p
   let vPair : Fin l → Fin 2 → ℝ :=
-    fun p ↦ ε • if h : p.1 + 1 < l then pairSlice l z ⟨p.1 + 1, h⟩ else 0
+    fun p ↦ ε • if h : p.val + 1 < l then pairSlice l z ⟨p.val + 1, h⟩ else 0
   let u : Fin (2 * l) → ℝ := assemblePairs uPair
   let v : Fin (2 * l) → ℝ := assemblePairs vPair
   have hw : (WithLp.equiv 2 (Fin (2 * l) → ℝ)).symm
-        (fun i ↦ ε⁻¹ ^ (i.1 / 2) * (realJordanBlockTwo a b l *ᵥ x) i) =
+        (fun i ↦ ε⁻¹ ^ (i.val / 2) * (realJordanBlockTwo a b l *ᵥ x) i) =
       (WithLp.equiv 2 (Fin (2 * l) → ℝ)).symm u + (WithLp.equiv 2 (Fin (2 * l) → ℝ)).symm v := by
     apply (WithLp.equiv 2 (Fin (2 * l) → ℝ)).injective; refine ext_pairSlice fun p ↦ ?_; ext r
     simp only [WithLp.equiv_apply, WithLp.equiv_symm_apply]
-    have hmul : pairSlice l (fun i ↦ ε⁻¹ ^ (i.1 / 2) * (realJordanBlockTwo a b l *ᵥ x) i) p r =
-        ε⁻¹ ^ p.1 * pairSlice l (realJordanBlockTwo a b l *ᵥ x) p r := by
-      simp [pairSlice_apply, show (2 * p.1 + r.1) / 2 = p.1 by omega]
-    have hz : pairSlice l z p = ε⁻¹ ^ p.1 • pairSlice l x p := by
-      ext c; simp [z, pairSlice_apply, show (2 * p.1 + c.1) / 2 = p.1 by omega]
-    change pairSlice l (fun i ↦ ε⁻¹ ^ (i.1 / 2) * (realJordanBlockTwo a b l *ᵥ x) i) p r =
+    have hmul : pairSlice l (fun i ↦ ε⁻¹ ^ (i.val / 2) * (realJordanBlockTwo a b l *ᵥ x) i) p r =
+        ε⁻¹ ^ p.val * pairSlice l (realJordanBlockTwo a b l *ᵥ x) p r := by
+      simp [pairSlice_apply, show (2 * p.val + r.val) / 2 = p.val by omega]
+    have hz : pairSlice l z p = ε⁻¹ ^ p.val • pairSlice l x p := by
+      ext c; simp [z, pairSlice_apply, show (2 * p.val + c.val) / 2 = p.val by omega]
+    change pairSlice l (fun i ↦ ε⁻¹ ^ (i.val / 2) * (realJordanBlockTwo a b l *ᵥ x) i) p r =
       pairSlice l u p r + pairSlice l v p r
     rw [hmul, realJordanBlockTwo_mulVec_pair, Pi.add_apply, mul_add,
       pairSlice_assemblePairs, pairSlice_assemblePairs]
-    have hlhs1 : ε⁻¹ ^ p.1 * (realBlockTwo a b *ᵥ pairSlice l x p) r = uPair p r := by
+    have hlhs1 : ε⁻¹ ^ p.val * (realBlockTwo a b *ᵥ pairSlice l x p) r = uPair p r := by
       dsimp only [uPair]; rw [hz, Matrix.mulVec_smul, Pi.smul_apply, smul_eq_mul]
     rw [hlhs1]; congr 1
-    by_cases hp : p.1 + 1 < l
+    by_cases hp : p.val + 1 < l
     · simp only [hp, ↓reduceDIte, vPair, Pi.smul_apply, smul_eq_mul]
-      have hz1 : pairSlice l z ⟨p.1 + 1, hp⟩ r =
-          ε⁻¹ ^ (p.1 + 1) * pairSlice l x ⟨p.1 + 1, hp⟩ r := by
-        simp [z, pairSlice_apply, show (2 * (p.1 + 1) + r.1) / 2 = p.1 + 1 by omega]
+      have hz1 : pairSlice l z ⟨p.val + 1, hp⟩ r =
+          ε⁻¹ ^ (p.val + 1) * pairSlice l x ⟨p.val + 1, hp⟩ r := by
+        simp [z, pairSlice_apply, show (2 * (p.val + 1) + r.val) / 2 = p.val + 1 by omega]
       rw [hz1, pow_succ', ← mul_assoc, ← mul_assoc, mul_inv_cancel₀ hε.ne', one_mul]
     · simp [hp, vPair]
   have hu : ‖(WithLp.equiv 2 (Fin (2 * l) → ℝ)).symm u‖ =
-      Real.sqrt (a ^ 2 + b ^ 2) * blockWeightedEuclideanNorm ε (fun i ↦ i.1 / 2) x := by
+      Real.sqrt (a ^ 2 + b ^ 2) * blockWeightedEuclideanNorm ε (fun i ↦ i.val / 2) x := by
     refine sq_eq_sq₀ (norm_nonneg _)
       (mul_nonneg (Real.sqrt_nonneg _) (blockWeightedEuclideanNorm_nonneg _ _ _)) |>.mp ?_
     rw [mul_pow, Real.sq_sqrt (by positivity), norm_sq_toLp_pairSlice u,
@@ -1102,19 +1096,19 @@ private lemma weighted_realJordanBlockTwo_bounds {l : ℕ} (a b : ℝ) {ε : ℝ
     rw [mul_pow, Real.sq_sqrt (by positivity)] at hsq
     simpa [uPair, WithLp.equiv_symm_apply, WithLp.equiv_apply] using hsq
   have hv : ‖(WithLp.equiv 2 (Fin (2 * l) → ℝ)).symm v‖ ≤
-      ε * blockWeightedEuclideanNorm ε (fun i ↦ i.1 / 2) x := by
+      ε * blockWeightedEuclideanNorm ε (fun i ↦ i.val / 2) x := by
     refine (sq_le_sq₀ (norm_nonneg _)
       (mul_nonneg hε.le (blockWeightedEuclideanNorm_nonneg _ _ _))).mp ?_
     rw [mul_pow, norm_sq_toLp_pairSlice v, blockWeightedEuclideanNorm_def,
       norm_sq_toLp_pairSlice z, Finset.mul_sum]
     have hterm : ∀ p : Fin l,
         ‖(WithLp.equiv 2 (Fin 2 → ℝ)).symm (pairSlice l v p)‖ ^ 2 =
-          ε ^ 2 * if h : p.1 + 1 < l then
-            ‖(WithLp.equiv 2 (Fin 2 → ℝ)).symm (pairSlice l z ⟨p.1 + 1, h⟩)‖ ^ 2 else 0 :=
+          ε ^ 2 * if h : p.val + 1 < l then
+            ‖(WithLp.equiv 2 (Fin 2 → ℝ)).symm (pairSlice l z ⟨p.val + 1, h⟩)‖ ^ 2 else 0 :=
       fun p ↦ by
         rw [pairSlice_assemblePairs]; dsimp [vPair]
         split_ifs with hp
-        · change ‖ε • (WithLp.equiv 2 (Fin 2 → ℝ)).symm (pairSlice l z ⟨p.1 + 1, hp⟩)‖ ^ 2 = _
+        · change ‖ε • (WithLp.equiv 2 (Fin 2 → ℝ)).symm (pairSlice l z ⟨p.val + 1, hp⟩)‖ ^ 2 = _
           rw [norm_smul, Real.norm_eq_abs, mul_pow, sq_abs]; rfl
         · simp
     simp_rw [hterm, ← Finset.mul_sum]
@@ -1170,11 +1164,11 @@ theorem adaptedRealBlockNorm_mulVec_le {lam : ℝ} (hlam : |lam| < 1) (n : ℕ) 
 
 /-- Adapted contractive Euclidean norm for `Matrix.realJordanBlockTwo a b l`. -/
 noncomputable def adaptedComplexBlockNorm (a b : ℝ) (l : ℕ) (x : Fin (2 * l) → ℝ) : ℝ :=
-  blockWeightedEuclideanNorm ((1 - Real.sqrt (a ^ 2 + b ^ 2)) / 2) (fun i ↦ i.1 / 2) x
+  blockWeightedEuclideanNorm ((1 - Real.sqrt (a ^ 2 + b ^ 2)) / 2) (fun i ↦ i.val / 2) x
 
 theorem adaptedComplexBlockNorm_def (a b : ℝ) (l : ℕ) (x : Fin (2 * l) → ℝ) :
     adaptedComplexBlockNorm a b l x =
-      blockWeightedEuclideanNorm ((1 - Real.sqrt (a ^ 2 + b ^ 2)) / 2) (fun i ↦ i.1 / 2) x := by
+      blockWeightedEuclideanNorm ((1 - Real.sqrt (a ^ 2 + b ^ 2)) / 2) (fun i ↦ i.val / 2) x := by
   rfl
 
 /-- Nonnegativity of `Matrix.adaptedComplexBlockNorm`. -/
@@ -1187,7 +1181,7 @@ theorem adaptedComplexBlockNorm_zero (a b : ℝ) (l : ℕ) : adaptedComplexBlock
 
 theorem adaptedComplexBlockNorm_eq_zero_iff {a b : ℝ} (hab : Real.sqrt (a ^ 2 + b ^ 2) < 1)
     (l : ℕ) (x : Fin (2 * l) → ℝ) : adaptedComplexBlockNorm a b l x = 0 ↔ x = 0 :=
-  blockWeightedEuclideanNorm_eq_zero_iff (by linarith) (fun i ↦ i.1 / 2) x
+  blockWeightedEuclideanNorm_eq_zero_iff (by linarith) (fun i ↦ i.val / 2) x
 
 /-- Absolute homogeneity of `Matrix.adaptedComplexBlockNorm`. -/
 theorem adaptedComplexBlockNorm_smul (a b : ℝ) (l : ℕ) (c : ℝ) (x : Fin (2 * l) → ℝ) :
@@ -1296,7 +1290,7 @@ theorem realJordanBlockSpec_inv_pow_norm_le {spec : RealJordanBlockSpec}
     have hdet_unit : IsUnit (realJordanBlockTwo a b l).det :=
       (Matrix.isUnit_iff_isUnit_det _).mp hunit
     refine inv_pow_norm_le_of_adapted
-      (N := blockWeightedEuclideanNorm ε (fun i : Fin (2 * l) ↦ i.1 / 2)) hβ₀
+      (N := blockWeightedEuclideanNorm ε (fun i : Fin (2 * l) ↦ i.val / 2)) hβ₀
       (blockWeightedEuclideanNorm_equiv_norm (r := l) hε (fun i : Fin (2 * l) ↦ by
         have := i.isLt; omega)) fun x ↦ ?_
     have hlow :=

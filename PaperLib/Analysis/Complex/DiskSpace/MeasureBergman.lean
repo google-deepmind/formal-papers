@@ -7,6 +7,7 @@ module
 
 public import PaperLib.Analysis.Complex.DiskSpace.MeasureHarmonicBergman
 public import PaperLib.Analysis.Complex.DiskSpace.WeightedBergman
+public import PaperLib.Analysis.Complex.RadialBergman.Basic
 
 import PaperLib.Analysis.Complex.DiskSpace.WeightedBergmanDensity
 import Mathlib.Analysis.Complex.Harmonic.Analytic
@@ -19,11 +20,14 @@ import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
 /-!
 # Measure-Weighted Analytic Bergman Spaces and Harmonic Orthogonal Decomposition
 
-Develops the measure-weighted analytic Bergman spaces `Complex.DiskMeasureBergmanSpace p w` on the
-open unit disc `Metric.ball (0 : ℂ) 1`, their Hilbert space structure and Riesz reproducing kernels
-`analyticReproducingKernel w z` at exponent `p = 2` under `[Complex.IsAdmissibleDiskWeight w]`,
-and the probability-normalized standard radial weights `Complex.standardRadialWeight α`
-($\alpha > -1$) under standard Lean axioms.
+Develops the measure-weighted analytic Bergman spaces `Complex.DiskMeasureBergmanSpace p w`
+(realized via `Complex.MeasureLpBergmanSpace (ENNReal.ofReal p) (Complex.diskWeightMeasure w)`)
+on the open unit disc `Metric.ball (0 : ℂ) 1`, their Hilbert space structure and Riesz
+reproducing kernels `analyticReproducingKernel w z` at exponent `p = 2` under
+`[Complex.IsAdmissibleDiskWeight w]`, the `p = 2` specialization bridges onto
+`Complex.MeasureBergmanSpace (Complex.diskWeightMeasure w)` and `Complex.IsBergmanRKHS`, and the
+probability-normalized standard radial weights `Complex.standardRadialWeight α` ($\alpha > -1$)
+under standard Lean axioms.
 
 For `Complex.standardRadialWeight α` ($\alpha > -1$), `DiskMeasureBergmanSpace 2` is continuously
 linearly equivalent to `Complex.DiskWeightedBergmanSpace 2 α` with dense monomial span, and every
@@ -44,6 +48,12 @@ uniquely and orthogonally as `g.toHarmonic + h.toHarmonic.conj` with holomorphic
   `Complex.DiskMeasureBergmanSpace.dense_span_analyticReproducingKernel`:
   measure-weighted analytic Bergman Hilbert spaces, isometric inclusion into the harmonic Bergman
   space, and analytic Riesz reproducing kernels.
+* `Complex.DiskMeasureBergmanSpace.equivMeasureBergman`,
+  `Complex.DiskMeasureBergmanSpace.isBergmanRKHS_diskWeightMeasure`,
+  `Complex.DiskMeasureBergmanSpace.instIsBergmanRKHSDiskWeightMeasureStandardRadial`,
+  `Complex.DiskMeasureBergmanSpace.equivMeasureBergmanLI`,
+  `Complex.DiskMeasureBergmanSpace.analyticReproducingKernel_eq_measureBergmanKernel`:
+  `p = 2` bridges onto `Complex.MeasureBergmanSpace` and `Complex.IsBergmanRKHS`.
 * `Complex.standardRadialWeight`, `Complex.instIsAdmissibleDiskWeightStandardRadial`,
   `Complex.instIsProbabilityMeasureStandardRadial`,
   `Complex.diskWeightMeasure_standardRadialWeight_eq`,
@@ -60,6 +70,11 @@ uniquely and orthogonally as `g.toHarmonic + h.toHarmonic.conj` with holomorphic
   `Complex.DiskMeasureHarmonicBergmanSpace.exists_ne_decomposition_without_zero_norm`:
   orthogonal decomposition $b^2(\omega_\alpha) = A^2_0(\omega_\alpha) \oplus
   \overline{A^2(\omega_\alpha)}$, uniqueness, and necessity of the origin normalization $g(0) = 0$.
+
+## References
+
+* Zipeng Wang, Xianfeng Zhao, *Toeplitz operators on the weighted harmonic Bergman spaces*,
+  arXiv:1603.06085 (2016) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -73,16 +88,10 @@ namespace Complex
 
 /-! ### 1. Measure-Weighted Analytic Bergman Spaces -/
 
-/-- The measure-weighted analytic Bergman space $A^p(w)$ on the open unit disc. -/
-structure DiskMeasureBergmanSpace (p : ℝ) (w : ℂ → ℝ≥0∞) where
-  /-- Underlying function `ℂ → ℂ`, normalized to vanish outside `Metric.ball (0 : ℂ) 1`. -/
-  toFun : ℂ → ℂ
-  /-- Complex differentiability on `Metric.ball (0 : ℂ) 1`. -/
-  differentiableOn' : DifferentiableOn ℂ toFun (ball (0 : ℂ) 1)
-  /-- Weighted $L^p$ integrability with respect to `Complex.diskWeightMeasure w`. -/
-  memLp' : MemLp toFun (ENNReal.ofReal p) (diskWeightMeasure w)
-  /-- Canonical zero extension outside `Metric.ball (0 : ℂ) 1`. -/
-  eq_zero_of_notMem' : ∀ ⦃z : ℂ⦄, z ∉ ball (0 : ℂ) 1 → toFun z = 0
+/-- The measure-weighted analytic Bergman space $A^p(w)$ on the open unit disc,
+realized as `Complex.MeasureLpBergmanSpace (ENNReal.ofReal p) (Complex.diskWeightMeasure w)`. -/
+abbrev DiskMeasureBergmanSpace (p : ℝ) (w : ℂ → ℝ≥0∞) : Type :=
+  MeasureLpBergmanSpace (ENNReal.ofReal p) (diskWeightMeasure w)
 
 namespace DiskMeasureBergmanSpace
 
@@ -91,9 +100,8 @@ section BasicAPI
 variable {p : ℝ} {w : ℂ → ℝ≥0∞}
 
 /-- Coercion of `DiskMeasureBergmanSpace p w` to functions `ℂ → ℂ`. -/
-instance instFunLike : FunLike (DiskMeasureBergmanSpace p w) ℂ ℂ where
-  coe f := f.toFun
-  coe_injective f g h := by cases f; cases g; cases h; rfl
+abbrev instFunLike : FunLike (DiskMeasureBergmanSpace p w) ℂ ℂ :=
+  MeasureLpBergmanSpace.instFunLike
 
 @[simp]
 theorem coe_mk (f : ℂ → ℂ) (hf : DifferentiableOn ℂ f (ball (0 : ℂ) 1))
@@ -107,11 +115,13 @@ theorem differentiableOn (f : DiskMeasureBergmanSpace p w) :
 
 /-- Every `f : DiskMeasureBergmanSpace p w` is complex-analytic on `Metric.ball (0 : ℂ) 1`. -/
 theorem analyticOnNhd (f : DiskMeasureBergmanSpace p w) :
-    AnalyticOnNhd ℂ (f : ℂ → ℂ) (ball (0 : ℂ) 1) := f.differentiableOn.analyticOnNhd isOpen_ball
+    AnalyticOnNhd ℂ (f : ℂ → ℂ) (ball (0 : ℂ) 1) :=
+  MeasureLpBergmanSpace.analyticOnNhd f
 
 /-- Every `f : DiskMeasureBergmanSpace p w` is continuous on `Metric.ball (0 : ℂ) 1`. -/
 theorem continuousOn (f : DiskMeasureBergmanSpace p w) :
-    ContinuousOn (f : ℂ → ℂ) (ball (0 : ℂ) 1) := f.differentiableOn.continuousOn
+    ContinuousOn (f : ℂ → ℂ) (ball (0 : ℂ) 1) :=
+  MeasureLpBergmanSpace.continuousOn f
 
 /-- Every `f : DiskMeasureBergmanSpace p w` belongs to `MemLp`. -/
 theorem memLp (f : DiskMeasureBergmanSpace p w) :
@@ -123,21 +133,14 @@ theorem eq_zero_of_notMem (f : DiskMeasureBergmanSpace p w) {z : ℂ}
 
 @[ext]
 theorem ext {f g : DiskMeasureBergmanSpace p w} (h : ∀ z ∈ ball (0 : ℂ) 1, f z = g z) :
-    f = g := by
-  apply DFunLike.ext; intro z
-  by_cases hz : z ∈ ball (0 : ℂ) 1
-  · exact h z hz
-  · rw [f.eq_zero_of_notMem hz, g.eq_zero_of_notMem hz]
+    f = g :=
+  MeasureLpBergmanSpace.ext h
 
 /-- Construct an element of `DiskMeasureBergmanSpace p w` by zero-extending outside the disc. -/
-def mkOfDifferentiableOn (p : ℝ) (w : ℂ → ℝ≥0∞) (f : ℂ → ℂ)
+abbrev mkOfDifferentiableOn (p : ℝ) (w : ℂ → ℝ≥0∞) (f : ℂ → ℂ)
     (hf : DifferentiableOn ℂ f (ball (0 : ℂ) 1))
-    (hm : MemLp f (ENNReal.ofReal p) (diskWeightMeasure w)) : DiskMeasureBergmanSpace p w where
-  toFun := (ball (0 : ℂ) 1).indicator f
-  differentiableOn' := hf.congr fun _ hz ↦ Set.indicator_of_mem hz f
-  memLp' := hm.ae_eq <| (ae_mem_ball_diskWeightMeasure w).mono fun _ hz ↦
-    (Set.indicator_of_mem hz f).symm
-  eq_zero_of_notMem' _ hz := Set.indicator_of_notMem hz f
+    (hm : MemLp f (ENNReal.ofReal p) (diskWeightMeasure w)) : DiskMeasureBergmanSpace p w :=
+  MeasureLpBergmanSpace.mkOfDifferentiableOn (ENNReal.ofReal p) (diskWeightMeasure w) f hf hm
 
 /-- Definitional expansion of `DiskMeasureBergmanSpace.mkOfDifferentiableOn`. -/
 theorem mkOfDifferentiableOn_def (p : ℝ) (w : ℂ → ℝ≥0∞) (f : ℂ → ℂ)
@@ -145,7 +148,7 @@ theorem mkOfDifferentiableOn_def (p : ℝ) (w : ℂ → ℝ≥0∞) (f : ℂ →
     (hm : MemLp f (ENNReal.ofReal p) (diskWeightMeasure w)) (z : ℂ) :
     mkOfDifferentiableOn p w f hf hm z = (ball (0 : ℂ) 1).indicator f z := by rfl
 
-@[simp, grind =]
+@[grind =]
 theorem mkOfDifferentiableOn_apply_of_mem (p : ℝ) (w : ℂ → ℝ≥0∞) (f : ℂ → ℂ)
     (hf : DifferentiableOn ℂ f (ball (0 : ℂ) 1))
     (hm : MemLp f (ENNReal.ofReal p) (diskWeightMeasure w)) {z : ℂ} (hz : z ∈ ball (0 : ℂ) 1) :
@@ -157,82 +160,44 @@ theorem mkOfDifferentiableOn_apply_of_notMem (p : ℝ) (w : ℂ → ℝ≥0∞) 
     (hm : MemLp f (ENNReal.ofReal p) (diskWeightMeasure w)) {z : ℂ} (hz : z ∉ ball (0 : ℂ) 1) :
     mkOfDifferentiableOn p w f hf hm z = 0 := Set.indicator_of_notMem hz f
 
-/-- Zero element of `DiskMeasureBergmanSpace p w`. -/
-instance instZero : Zero (DiskMeasureBergmanSpace p w) where
-  zero := ⟨0, differentiableOn_const 0, MemLp.zero, fun _ _ ↦ rfl⟩
+/-- `Zero` alias for `DiskMeasureBergmanSpace p w`. -/
+abbrev instZero : Zero (DiskMeasureBergmanSpace p w) := MeasureLpBergmanSpace.instZero
+/-- `Add` alias for `DiskMeasureBergmanSpace p w`. -/
+abbrev instAdd : Add (DiskMeasureBergmanSpace p w) := MeasureLpBergmanSpace.instAdd
+/-- `Neg` alias for `DiskMeasureBergmanSpace p w`. -/
+abbrev instNeg : Neg (DiskMeasureBergmanSpace p w) := MeasureLpBergmanSpace.instNeg
+/-- `Sub` alias for `DiskMeasureBergmanSpace p w`. -/
+abbrev instSub : Sub (DiskMeasureBergmanSpace p w) := MeasureLpBergmanSpace.instSub
+/-- Complex `SMul` alias for `DiskMeasureBergmanSpace p w`. -/
+abbrev instSMulComplex : SMul ℂ (DiskMeasureBergmanSpace p w) :=
+  MeasureLpBergmanSpace.instSMulComplex
+/-- Real `SMul` alias for `DiskMeasureBergmanSpace p w`. -/
+abbrev instSMulReal : SMul ℝ (DiskMeasureBergmanSpace p w) := MeasureLpBergmanSpace.instSMulReal
 
-/-- Addition on `DiskMeasureBergmanSpace p w`. -/
-instance instAdd : Add (DiskMeasureBergmanSpace p w) where
-  add f g := ⟨f + g, f.differentiableOn.add g.differentiableOn, f.memLp.add g.memLp,
-    fun _ hz ↦ by simp [f.eq_zero_of_notMem hz, g.eq_zero_of_notMem hz]⟩
-
-/-- Negation on `DiskMeasureBergmanSpace p w`. -/
-instance instNeg : Neg (DiskMeasureBergmanSpace p w) where
-  neg f := ⟨-f, f.differentiableOn.neg, f.memLp.neg, fun _ hz ↦ by simp [f.eq_zero_of_notMem hz]⟩
-
-/-- Subtraction on `DiskMeasureBergmanSpace p w`. -/
-instance instSub : Sub (DiskMeasureBergmanSpace p w) where
-  sub f g := ⟨f - g, f.differentiableOn.sub g.differentiableOn, f.memLp.sub g.memLp,
-    fun _ hz ↦ by simp [f.eq_zero_of_notMem hz, g.eq_zero_of_notMem hz]⟩
-
-/-- Complex scalar multiplication on `DiskMeasureBergmanSpace p w`. -/
-instance instSMulComplex : SMul ℂ (DiskMeasureBergmanSpace p w) where
-  smul c f := ⟨fun z ↦ c * f z, f.differentiableOn.const_mul c, f.memLp.const_mul c,
-    fun _ hz ↦ by simp [f.eq_zero_of_notMem hz]⟩
-
-/-- Real scalar multiplication on `DiskMeasureBergmanSpace p w`. -/
-instance instSMulReal : SMul ℝ (DiskMeasureBergmanSpace p w) where smul c f := (c : ℂ) • f
-
-@[simp, grind =] theorem zero_apply (z : ℂ) : (0 : DiskMeasureBergmanSpace p w) z = 0 := by rfl
-
+@[simp] theorem zero_apply (z : ℂ) : (0 : DiskMeasureBergmanSpace p w) z = 0 := by rfl
 @[simp, grind =] theorem add_apply (f g : DiskMeasureBergmanSpace p w) (z : ℂ) :
     (f + g) z = f z + g z := by rfl
-
 @[simp, grind =] theorem neg_apply (f : DiskMeasureBergmanSpace p w) (z : ℂ) :
     (-f) z = -f z := by rfl
-
 @[simp, grind =] theorem sub_apply (f g : DiskMeasureBergmanSpace p w) (z : ℂ) :
     (f - g) z = f z - g z := by rfl
-
 @[simp, grind =] theorem smul_apply (c : ℂ) (f : DiskMeasureBergmanSpace p w) (z : ℂ) :
     (c • f) z = c * f z := by rfl
-
 @[simp, grind =] theorem real_smul_apply (c : ℝ) (f : DiskMeasureBergmanSpace p w) (z : ℂ) :
     (c • f) z = (c : ℂ) * f z := by rfl
 
-/-- Additive group structure on `DiskMeasureBergmanSpace p w`. -/
-instance instAddCommGroup : AddCommGroup (DiskMeasureBergmanSpace p w) where
-  add_assoc _ _ _ := by ext z _; simp [add_assoc]
-  zero_add _ := by ext z _; simp
-  add_zero _ := by ext z _; simp
-  add_comm _ _ := by ext z _; simp [add_comm]
-  neg_add_cancel _ := by ext z _; simp
-  sub_eq_add_neg _ _ := by ext z _; simp [sub_eq_add_neg]
-  nsmul := nsmulRec
-  zsmul := zsmulRec
-
-/-- Complex vector space structure on `DiskMeasureBergmanSpace p w`. -/
-instance instModuleComplex : Module ℂ (DiskMeasureBergmanSpace p w) where
-  one_smul _ := by ext z _; simp
-  mul_smul _ _ _ := by ext z _; simp [mul_assoc]
-  smul_zero _ := by ext z _; simp
-  smul_add _ _ _ := by ext z _; simp [mul_add]
-  add_smul _ _ _ := by ext z _; simp [add_mul]
-  zero_smul _ := by ext z _; simp
-
-/-- Real vector space structure on `DiskMeasureBergmanSpace p w`. -/
-instance instModuleReal : Module ℝ (DiskMeasureBergmanSpace p w) where
-  one_smul _ := by ext z _; simp
-  mul_smul _ _ _ := by ext z _; simp [mul_assoc]
-  smul_zero _ := by ext z _; simp
-  smul_add _ _ _ := by ext z _; simp
-  add_smul _ _ _ := by ext z _; simp [add_mul]
-  zero_smul _ := by ext z _; simp
-
-/-- Scalar tower compatibility on `DiskMeasureBergmanSpace p w`. -/
-instance instIsScalarTowerRealComplex :
-    IsScalarTower ℝ ℂ (DiskMeasureBergmanSpace p w) where
-  smul_assoc _ _ _ := by ext z _; simp [mul_assoc]
+/-- `AddCommGroup` alias for `DiskMeasureBergmanSpace p w`. -/
+abbrev instAddCommGroup : AddCommGroup (DiskMeasureBergmanSpace p w) :=
+  MeasureLpBergmanSpace.instAddCommGroup
+/-- Complex `Module` alias for `DiskMeasureBergmanSpace p w`. -/
+abbrev instModuleComplex : Module ℂ (DiskMeasureBergmanSpace p w) :=
+  MeasureLpBergmanSpace.instModuleComplex
+/-- Real `Module` alias for `DiskMeasureBergmanSpace p w`. -/
+abbrev instModuleReal : Module ℝ (DiskMeasureBergmanSpace p w) :=
+  MeasureLpBergmanSpace.instModuleReal
+/-- `IsScalarTower ℝ ℂ` alias for `DiskMeasureBergmanSpace p w`. -/
+abbrev instIsScalarTowerRealComplex : IsScalarTower ℝ ℂ (DiskMeasureBergmanSpace p w) :=
+  MeasureLpBergmanSpace.instIsScalarTowerRealComplex
 
 /-- Canonical inclusion of `DiskMeasureBergmanSpace p w` into
 `DiskMeasureHarmonicBergmanSpace p w`. -/
@@ -634,7 +599,8 @@ def equivWeightedBergman (α : ℝ) [Fact (-1 < α)] :
   have hα1 : 0 < 1 + α := by linarith [(Fact.out : -1 < α)]
   have hmem1 : ∀ f : DiskMeasureBergmanSpace 2 (standardRadialWeight α),
       MemLp (f : ℂ → ℂ) (ENNReal.ofReal 2) (weightedDiskAreaMeasure α) := fun f ↦ by
-    have hm := f.memLp
+    let fn : ℂ → ℂ := f
+    have hm : MemLp fn (ENNReal.ofReal 2) (diskWeightMeasure (standardRadialWeight α)) := f.memLp
     rw [diskWeightMeasure_standardRadialWeight_eq] at hm
     have hm' := hm.smul_measure (c := (ENNReal.ofReal (1 + α))⁻¹)
       (ENNReal.inv_ne_top.mpr (ENNReal.ofReal_pos.mpr hα1).ne')
@@ -720,6 +686,121 @@ theorem dense_span_monomial_standardRadialWeight (α : ℝ) [Fact (-1 < α)] :
   rw [himg]
   exact (equivWeightedBergman α).symm.surjective.denseRange.dense_image
     (equivWeightedBergman α).symm.continuous DiskWeightedBergmanSpace.dense_span_monomial
+
+/-- Reindexing equivalence identifying `DiskMeasureBergmanSpace 2 w` with
+`MeasureBergmanSpace (diskWeightMeasure w)`. -/
+def equivMeasureBergman (w : ℂ → ℝ≥0∞) :
+    DiskMeasureBergmanSpace 2 w ≃ₗ[ℂ] MeasureBergmanSpace (diskWeightMeasure w) :=
+  MeasureLpBergmanSpace.cast (ENNReal.ofReal_ofNat (n := 2))
+
+@[simp, grind =]
+theorem equivMeasureBergman_apply (w : ℂ → ℝ≥0∞)
+    (f : DiskMeasureBergmanSpace 2 w) (z : ℂ) :
+    equivMeasureBergman w f z = f z := by rfl
+
+@[simp, grind =]
+theorem equivMeasureBergman_symm_apply (w : ℂ → ℝ≥0∞)
+    (g : MeasureBergmanSpace (diskWeightMeasure w)) (z : ℂ) :
+    (equivMeasureBergman w).symm g z = g z := by rfl
+
+/-- Any admissible disc weight whose weighted disc measure is finite satisfies `IsBergmanRKHS`. -/
+theorem isBergmanRKHS_diskWeightMeasure (w : ℂ → ℝ≥0∞) [IsAdmissibleDiskWeight w]
+    [IsFiniteMeasure (diskWeightMeasure w)] :
+    IsBergmanRKHS (diskWeightMeasure w) := by
+  refine IsBergmanRKHS.of_compact_eval_bound ?_ inferInstance ?_ ?_
+  · simpa [compl_def] using ae_iff.mp (ae_mem_ball_diskWeightMeasure w)
+  · intro f hf hae
+    have hm : MemLp f (ENNReal.ofReal 2) (diskWeightMeasure w) := by
+      rw [ENNReal.ofReal_ofNat]; exact (MemLp.zero).ae_eq (EventuallyEq.symm hae)
+    let F : DiskMeasureBergmanSpace 2 w := mkOfDifferentiableOn 2 w f hf hm
+    have hF0 : toLpLinearMap w F = 0 := by
+      rw [toLpLinearMap_def, DiskMeasureHarmonicBergmanSpace.toLpLinearMap_def]
+      refine Lp.ext ?_
+      filter_upwards [MemLp.coeFn_toLp F.toHarmonic.memLp_two,
+        Lp.coeFn_zero ℂ 2 (diskWeightMeasure w), hae,
+        ae_mem_ball_diskWeightMeasure w] with z hF hz0 hf0 hzB
+      rw [hF, hz0, toHarmonic_apply, mkOfDifferentiableOn_apply_of_mem _ _ _ _ _ hzB, hf0,
+        Pi.zero_apply]
+    have hF_eq : F = 0 := toLpLinearMap_injective w (hF0.trans (map_zero (toLpLinearMap w)).symm)
+    intro z hz
+    have hFz := congrArg (fun g : DiskMeasureBergmanSpace 2 w ↦ g z) hF_eq
+    simpa [F, mkOfDifferentiableOn_apply_of_mem _ _ _ _ _ hz] using hFz
+  · intro K hK hKsub
+    obtain ⟨C, _, hC⟩ := exists_norm_eval_le_on_compact (w := w) hK hKsub
+    refine ⟨C ^ 2, sq_nonneg C, fun f hf hm z hz ↦ ?_⟩
+    let hm2 : MemLp f (ENNReal.ofReal 2) (diskWeightMeasure w) := by simpa using hm
+    let F : DiskMeasureBergmanSpace 2 w := mkOfDifferentiableOn 2 w f hf hm2
+    have hFz := hC F z hz
+    rw [mkOfDifferentiableOn_apply_of_mem _ _ _ _ _ (hKsub hz)] at hFz
+    have hnorm2 : ‖F‖ ^ 2 = ∫ ζ, ‖f ζ‖ ^ 2 ∂diskWeightMeasure w := by
+      rw [norm_sq_eq_integral]
+      exact integral_congr_ae ((ae_mem_ball_diskWeightMeasure w).mono fun ζ hζ ↦ by
+        simp [F, hζ])
+    have hsq : ‖f z‖ ^ 2 ≤ (C * ‖F‖) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hFz 2
+    rwa [mul_pow, hnorm2] at hsq
+
+/-- For `-1 < α`, `diskWeightMeasure (standardRadialWeight α)` satisfies `IsBergmanRKHS`. -/
+instance instIsBergmanRKHSDiskWeightMeasureStandardRadial (α : ℝ) [Fact (-1 < α)] :
+    IsBergmanRKHS (diskWeightMeasure (standardRadialWeight α)) :=
+  isBergmanRKHS_diskWeightMeasure (standardRadialWeight α)
+
+/-- Isometric equivalence identifying `DiskMeasureBergmanSpace 2 w` with
+`MeasureBergmanSpace (diskWeightMeasure w)` whenever `[IsAdmissibleDiskWeight w]` and
+`[IsBergmanRKHS (diskWeightMeasure w)]`. -/
+def equivMeasureBergmanLI (w : ℂ → ℝ≥0∞) [IsAdmissibleDiskWeight w]
+    [IsBergmanRKHS (diskWeightMeasure w)] :
+    DiskMeasureBergmanSpace 2 w ≃ₗᵢ[ℂ] MeasureBergmanSpace (diskWeightMeasure w) where
+  toLinearEquiv := equivMeasureBergman w
+  norm_map' f := (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp <| by
+    change ‖equivMeasureBergman w f‖ ^ 2 = ‖f‖ ^ 2
+    rw [MeasureBergmanSpace.norm_sq_eq_integral, norm_sq_eq_integral]
+    exact integral_congr_ae (Eventually.of_forall fun z ↦ by
+      dsimp only; rw [equivMeasureBergman_apply])
+
+@[simp, grind =]
+theorem equivMeasureBergmanLI_apply (w : ℂ → ℝ≥0∞) [IsAdmissibleDiskWeight w]
+    [IsBergmanRKHS (diskWeightMeasure w)] (f : DiskMeasureBergmanSpace 2 w) (z : ℂ) :
+    equivMeasureBergmanLI w f z = f z := by rfl
+
+@[simp, grind =]
+theorem equivMeasureBergmanLI_symm_apply (w : ℂ → ℝ≥0∞) [IsAdmissibleDiskWeight w]
+    [IsBergmanRKHS (diskWeightMeasure w)] (g : MeasureBergmanSpace (diskWeightMeasure w))
+    (z : ℂ) :
+    (equivMeasureBergmanLI w).symm g z = g z := by rfl
+
+/-- Under `[IsAdmissibleDiskWeight w]` and `[IsBergmanRKHS (diskWeightMeasure w)]`, the
+analytic reproducing kernel of `DiskMeasureBergmanSpace 2 w` coincides with
+`Complex.measureBergmanKernel (diskWeightMeasure w)`. -/
+theorem analyticReproducingKernel_eq_measureBergmanKernel (w : ℂ → ℝ≥0∞)
+    [IsAdmissibleDiskWeight w] [IsBergmanRKHS (diskWeightMeasure w)] (z ζ : ℂ) :
+    analyticReproducingKernel w z ζ = measureBergmanKernel (diskWeightMeasure w) ζ z := by
+  by_cases hz : z ∈ ball (0 : ℂ) 1
+  · by_cases hζ : ζ ∈ ball (0 : ℂ) 1
+    · refine (measureBergmanKernel_eq_of_mem_of_reproducing (μ := diskWeightMeasure w)
+        (k := fun u v ↦ analyticReproducingKernel w v u) z
+        (analyticReproducingKernel w z).differentiableOn ?_ (fun f ↦ ?_) ζ hζ).symm
+      · simpa only [ENNReal.ofReal_ofNat] using (analyticReproducingKernel w z).memLp
+      · let F : DiskMeasureBergmanSpace 2 w := (equivMeasureBergman w).symm f
+        have hrep := inner_analyticReproducingKernel_left hz F
+        rw [inner_def] at hrep
+        have hFz : F z = f z := equivMeasureBergman_symm_apply w f z
+        rw [hFz] at hrep
+        rw [← hrep]
+        refine integral_congr_ae (Eventually.of_forall fun u ↦ ?_)
+        dsimp only
+        rw [equivMeasureBergman_symm_apply, mul_comm]
+    · rw [(analyticReproducingKernel w z).eq_zero_of_notMem hζ,
+        measureBergmanKernel_of_notMem_left _ hζ z]
+  · rw [analyticReproducingKernel_of_notMem w hz, measureBergmanKernel_of_notMem_right _ ζ hz,
+      zero_apply]
+
+@[simp, grind =]
+theorem equivMeasureBergman_monomialStandardRadial (α : ℝ) [Fact (-1 < α)] (n : ℕ) :
+    equivMeasureBergman (standardRadialWeight α) (monomialStandardRadial α n) =
+      MeasureBergmanSpace.monomial (diskWeightMeasure (standardRadialWeight α)) n := by
+  ext z hz
+  rw [equivMeasureBergman_apply, monomialStandardRadial_apply_of_mem α n hz,
+    MeasureBergmanSpace.monomial_apply_of_mem _ _ hz]
 
 end DiskMeasureBergmanSpace
 

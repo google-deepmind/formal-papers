@@ -181,7 +181,7 @@ public theorem exists_injective_contIntertwiningMap_tensorPow_of_im_character_eq
           ∂TauCeti.haarProb G :=
     integral_congr_ae (Filter.Eventually.of_forall fun g ↦ by
       dsimp only
-      rw [character_tensorPow π hπ (p + q), ContinuousMap.pow_apply,
+      rw [character_tensorPow π hπ (p + q), pow_apply,
         character_mixedTensorPow_apply e π hπ p q g, Complex.conj_eq_iff_im.2 (hreal g),
         ← pow_add])
   have hex : ∃ φ : ContIntertwiningMap σ (tensorPow π (p + q)),
@@ -219,7 +219,8 @@ public theorem exists_injective_contIntertwiningMap_fourierRep_mixedTensorPow :
           (TauCeti.continuous_fourierRep 1 1) 0 1 x, pow_zero, one_mul, pow_one,
         congrFun (congrArg DFunLike.coe (TauCeti.character_fourierRep 1 1)) x,
         congrFun (congrArg DFunLike.coe (TauCeti.character_fourierRep 1 (-1))) x]
-      exact (fourier_neg (T := (1 : ℝ)) (n := (1 : ℤ)) (x := Multiplicative.toAdd x)).symm
+      exact (AddCircle.fourier_neg
+        (T := (1 : ℝ)) (n := (1 : ℤ)) (x := Multiplicative.toAdd x)).symm
     rw [hchar, TauCeti.inner_characterLp_fourierRep 1 (-1) (-1), ite_eq_left rfl]
   have h1 : Module.finrank ℂ (ContIntertwiningMap (TauCeti.fourierRep 1 (-1))
       (mixedTensorPow e (TauCeti.fourierRep 1 1) 0 1)) = 1 := by exact_mod_cast hdim_eq
@@ -242,12 +243,13 @@ public theorem contIntertwiningMap_fourierRep_neg_one_tensorPow_eq_zero (n : ℕ
       characterLp (TauCeti.fourierRep 1 (n : ℤ)) (TauCeti.continuous_fourierRep 1 (n : ℤ)) := by
     rw [characterLp_def, characterLp_def]; congr 1; ext x
     rw [character_tensorPow (TauCeti.fourierRep 1 1) (TauCeti.continuous_fourierRep 1 1) n,
-      ContinuousMap.pow_apply,
+      pow_apply,
       congrFun (congrArg DFunLike.coe (TauCeti.character_fourierRep 1 1)) x,
       congrFun (congrArg DFunLike.coe (TauCeti.character_fourierRep 1 (n : ℤ))) x]
-    change fourier (1 : ℤ) (Multiplicative.toAdd x) ^ n =
-      fourier (n : ℤ) (Multiplicative.toAdd x)
-    rw [fourier_one, fourier_apply, natCast_zsmul, AddCircle.toCircle_nsmul, Circle.coe_pow]
+    change AddCircle.fourier (1 : ℤ) (Multiplicative.toAdd x) ^ n =
+      AddCircle.fourier (n : ℤ) (Multiplicative.toAdd x)
+    rw [AddCircle.fourier_one, AddCircle.fourier_apply, natCast_zsmul,
+      AddCircle.toCircle_nsmul, Circle.coe_pow]
   have hint_zero : ∫ g, character (TauCeti.fourierRep 1 (-1))
       (TauCeti.continuous_fourierRep 1 (-1)) g⁻¹ *
       character (tensorPow (TauCeti.fourierRep 1 1) n)

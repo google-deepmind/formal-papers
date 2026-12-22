@@ -38,11 +38,11 @@ inductive ModVertex (V : Type*) (B : Set V)
 def modContractGraph (G : SimpleGraph V) (B : Set V) (a_t : V) (S_R : Set V) :
     SimpleGraph (ModVertex V B) where
   Adj a b := match a, b with
-    | .out x, .out y => G.Adj x.1 y.1
-    | .out x, .atPt => G.Adj x.1 a_t
-    | .atPt, .out y => G.Adj a_t y.1
-    | .out x, .star => ∃ r ∈ S_R, G.Adj x.1 r
-    | .star, .out y => ∃ r ∈ S_R, G.Adj r y.1
+    | .out x, .out y => G.Adj x.val y.val
+    | .out x, .atPt => G.Adj x.val a_t
+    | .atPt, .out y => G.Adj a_t y.val
+    | .out x, .star => ∃ r ∈ S_R, G.Adj x.val r
+    | .star, .out y => ∃ r ∈ S_R, G.Adj r y.val
     | .atPt, .star => True
     | .star, .atPt => True
     | .atPt, .zL => True
@@ -67,27 +67,27 @@ def modContractGraph (G : SimpleGraph V) (B : Set V) (a_t : V) (S_R : Set V) :
 @[simp]
 lemma modContractGraph_adj_out_out {G : SimpleGraph V} {B : Set V} {a_t : V} {S_R : Set V}
     {x y : {w : V // w ∉ B}} :
-    (modContractGraph G B a_t S_R).Adj (.out x) (.out y) ↔ G.Adj x.1 y.1 := Iff.rfl
+    (modContractGraph G B a_t S_R).Adj (.out x) (.out y) ↔ G.Adj x.val y.val := Iff.rfl
 
 @[simp]
 lemma modContractGraph_adj_out_atPt {G : SimpleGraph V} {B : Set V} {a_t : V} {S_R : Set V}
     {x : {w : V // w ∉ B}} :
-    (modContractGraph G B a_t S_R).Adj (.out x) .atPt ↔ G.Adj x.1 a_t := Iff.rfl
+    (modContractGraph G B a_t S_R).Adj (.out x) .atPt ↔ G.Adj x.val a_t := Iff.rfl
 
 @[simp]
 lemma modContractGraph_adj_atPt_out {G : SimpleGraph V} {B : Set V} {a_t : V} {S_R : Set V}
     {y : {w : V // w ∉ B}} :
-    (modContractGraph G B a_t S_R).Adj .atPt (.out y) ↔ G.Adj a_t y.1 := Iff.rfl
+    (modContractGraph G B a_t S_R).Adj .atPt (.out y) ↔ G.Adj a_t y.val := Iff.rfl
 
 @[simp]
 lemma modContractGraph_adj_out_star {G : SimpleGraph V} {B : Set V} {a_t : V} {S_R : Set V}
     {x : {w : V // w ∉ B}} :
-    (modContractGraph G B a_t S_R).Adj (.out x) .star ↔ ∃ r ∈ S_R, G.Adj x.1 r := Iff.rfl
+    (modContractGraph G B a_t S_R).Adj (.out x) .star ↔ ∃ r ∈ S_R, G.Adj x.val r := Iff.rfl
 
 @[simp]
 lemma modContractGraph_adj_star_out {G : SimpleGraph V} {B : Set V} {a_t : V} {S_R : Set V}
     {y : {w : V // w ∉ B}} :
-    (modContractGraph G B a_t S_R).Adj .star (.out y) ↔ ∃ r ∈ S_R, G.Adj r y.1 := Iff.rfl
+    (modContractGraph G B a_t S_R).Adj .star (.out y) ↔ ∃ r ∈ S_R, G.Adj r y.val := Iff.rfl
 
 @[simp]
 lemma modContractGraph_adj_atPt_star {G : SimpleGraph V} {B : Set V} {a_t : V} {S_R : Set V} :
@@ -130,7 +130,7 @@ private lemma exists_subarc_pBot {G : SimpleGraph V} {ν : V → ℂ}
         hCB_disjE _ hmem (by simp)
       let tHalf : I := ⟨1 / 2, by norm_num, by norm_num⟩
       let halfMap : I → I := fun t ↦
-        ⟨(1 + (t : ℝ)) / 2, by linarith [t.2.1], by linarith [t.2.2]⟩
+        ⟨(1 + (t : ℝ)) / 2, by linarith [t.property.1], by linarith [t.property.2]⟩
       have hhalf_cont : Continuous halfMap := by
         refine Continuous.subtype_mk ?_ _
         fun_prop
@@ -155,7 +155,7 @@ private lemma exists_subarc_pBot {G : SimpleGraph V} {ν : V → ℂ}
       · rintro ⟨t, ht⟩
         have h0 : halfMap t = 0 := hD.injective_arc har (ht.trans (γ har).source.symm)
         have hval : (1 + (t : ℝ)) / 2 = 0 := congrArg Subtype.val h0
-        linarith [t.2.1]
+        linarith [t.property.1]
       · intro w hw hwa
         simp only [Walk.support_cons, Walk.support_nil, List.mem_cons, List.not_mem_nil,
           or_false] at hw
@@ -169,17 +169,17 @@ private lemma exists_subarc_pBot {G : SimpleGraph V} {ν : V → ℂ}
         by_cases ht1 : t = 1
         · rw [ht1, γ_arc.target]
         · exfalso
-          have ht_lt : (t : ℝ) < 1 := lt_of_le_of_ne t.2.2 (fun h ↦ ht1 (Subtype.ext h))
+          have ht_lt : (t : ℝ) < 1 := lt_of_le_of_ne t.property.2 (fun h ↦ ht1 (Subtype.ext h))
           have hioo : halfMap t ∈ Ioo (0 : I) 1 := by
             constructor
-            · exact Subtype.mk_lt_mk.mpr (by linarith [t.2.1])
+            · exact Subtype.mk_lt_mk.mpr (by linarith [t.property.1])
             · exact Subtype.mk_lt_mk.mpr (by linarith)
           rw [mem_range_walkPath_iff_edges hD] at hzTop
           rcases hzTop with hEq | ⟨u, w, huw, heTop, s, hs⟩
           · exact hD.vertex_notMem_image_Ioo har a_t
               ⟨halfMap t, hioo, show γ har (halfMap t) = ν a_t from hEq⟩
           · have hne : s(a_t, v) ≠ s(u, w) := fun heq ↦ hav_notTop (heq ▸ heTop)
-            rcases eq_endpoints_or_mem_Ioo_of_mem_Icc (a := (0 : I)) (b := 1) s.2 with
+            rcases eq_endpoints_or_mem_Ioo_of_mem_Icc (a := (0 : I)) (b := 1) s.property with
               rfl | rfl | hs_ioo
             · rw [(γ huw).source] at hs
               exact hD.vertex_notMem_image_Ioo har u ⟨halfMap t, hioo, hs.symm⟩
@@ -206,7 +206,7 @@ private lemma exists_subarc_pBot {G : SimpleGraph V} {ν : V → ℂ}
         rw [mem_range_walkPath_iff_edges hD] at hmem
         rcases hmem with hEq | ⟨u, w, huw, heq, s, hs⟩
         · exact ha_not_q₀ (hD.injective_vertex hEq ▸ Walk.start_mem_support q₀)
-        · rcases eq_endpoints_or_mem_Ioo_of_mem_Icc (a := (0 : I)) (b := 1) s.2 with
+        · rcases eq_endpoints_or_mem_Ioo_of_mem_Icc (a := (0 : I)) (b := 1) s.property with
             rfl | rfl | hs_ioo
           · rw [(γ huw).source] at hs
             exact ha_not_q₀ (hD.injective_vertex hs.symm ▸ Walk.fst_mem_support_of_mem_edges q₀ heq)
@@ -230,7 +230,7 @@ private lemma exists_subarc_pBot {G : SimpleGraph V} {ν : V → ℂ}
           rw [mem_range_walkPath_iff_edges hD] at hz_q₀
           rcases hz_q₀ with hEq | ⟨u, w, huw, heq, s, hs⟩
           · exact ha_not_q₀ (hD.injective_vertex hEq ▸ Walk.start_mem_support q₀)
-          · rcases eq_endpoints_or_mem_Ioo_of_mem_Icc (a := (0 : I)) (b := 1) s.2 with
+          · rcases eq_endpoints_or_mem_Ioo_of_mem_Icc (a := (0 : I)) (b := 1) s.property with
               rfl | rfl | hs_ioo
             · rw [(γ huw).source] at hs
               exact ha_not_q₀
@@ -311,7 +311,7 @@ theorem contractArcAddOuterVertex_outerCycle {G : SimpleGraph V} {ν : V → ℂ
     have hr_CB := (IsPlanarDrawing.mem_cycleCurve_vertex_iff h.drawing hCB_G).mp hmem_CB
     rw [List.mem_map] at hr_CB
     obtain ⟨b, -, rfl⟩ := hr_CB
-    exact b.2
+    exact b.property
   have hnorm_gt_one_of_out : ∀ {z : ℂ},
       z ∈ jordanOutside (cycleCurve ν γ (C_B.map Subtype.val)) → 1 < ‖f z‖ := fun {z} hz ↦ by
     have hnot : e z ∉ closedBall (0 : ℂ) 1 := fun hmem ↦ by
@@ -389,13 +389,13 @@ theorem contractArcAddOuterVertex_outerCycle {G : SimpleGraph V} {ν : V → ℂ
       rw [← ha_t, List.head_eq_getElem_zero hCin_ne]
       simp [hC_eq, List.getElem_append_right (le_refl C_out.length)]
     rwa [h1, h2] at hadj
-  let wit : ∀ (x : {w : V // w ∉ B}), (∃ r ∈ S_R, G.Adj x.1 r) →
-      {r : V // r ∈ S_R ∧ G.Adj x.1 r} := fun x hx ↦
-    if h0 : x.1 = u₀ then ⟨v, hv_SR, h0 ▸ hu₀_adj_v⟩
+  let wit : ∀ (x : {w : V // w ∉ B}), (∃ r ∈ S_R, G.Adj x.val r) →
+      {r : V // r ∈ S_R ∧ G.Adj x.val r} := fun x hx ↦
+    if h0 : x.val = u₀ then ⟨v, hv_SR, h0 ▸ hu₀_adj_v⟩
     else ⟨Classical.choose hx, Classical.choose_spec hx⟩
   let ν' : ModVertex V B → ℂ := fun a ↦
     match a with
-    | .out x => f (ν x.1)
+    | .out x => f (ν x.val)
     | .atPt => -1
     | .star => 1
     | .zL => Complex.I
@@ -407,12 +407,12 @@ theorem contractArcAddOuterVertex_outerCycle {G : SimpleGraph V} {ν : V → ℂ
     | .atPt, .out y => (((γ hab.symm).map hQ.continuous).cast rfl hfa_t.symm).symm
     | .out x, .star =>
       let w := wit x hab
-      let hmem := hSR_adj x.1 x.2 w.1 w.2.1 w.2.2
-      ((γ w.2.2).map hQ.continuous).cast rfl (hf_r hmem.1 hmem.2).symm
+      let hmem := hSR_adj x.val x.property w.val w.property.1 w.property.2
+      ((γ w.property.2).map hQ.continuous).cast rfl (hf_r hmem.1 hmem.2).symm
     | .star, .out y =>
       let w := wit y hab.symm
-      let hmem := hSR_adj y.1 y.2 w.1 w.2.1 w.2.2
-      (((γ w.2.2).map hQ.continuous).cast rfl (hf_r hmem.1 hmem.2).symm).symm
+      let hmem := hSR_adj y.val y.property w.val w.property.1 w.property.2
+      (((γ w.property.2).map hQ.continuous).cast rfl (hf_r hmem.1 hmem.2).symm).symm
     | .atPt, .star => diameterPath
     | .star, .atPt => diameterPath.symm
     | .atPt, .zL => upperSemicircleLeft
@@ -463,44 +463,46 @@ theorem contractArcAddOuterVertex_outerCycle {G : SimpleGraph V} {ν : V → ℂ
     rw [range_upperSemicircleLeft_inter_right] at hinter
     have him : (-1 : ℂ).im = Complex.I.im := congrArg Complex.im hinter
     simp at him
-  have hinj_out_at : ∀ {x : {w : V // w ∉ B}} (hxa : G.Adj x.1 a_t),
+  have hinj_out_at : ∀ {x : {w : V // w ∉ B}} (hxa : G.Adj x.val a_t),
       Injective (((γ hxa).map hQ.continuous).cast rfl hfa_t.symm) := fun {x} hxa ↦
     hQ.injective_path_map_of_subset_compl (h.drawing.injective_arc hxa) fun z ⟨t, htz⟩ ↦ by
       rw [← htz]
-      rcases eq_endpoints_or_mem_Ioo_of_mem_Icc (a := (0 : I)) (b := 1) t.2 with rfl | rfl | ht
-      · rw [(γ hxa).source]; exact hnot_arc_of_out (h_out x.1 x.2)
+      rcases eq_endpoints_or_mem_Ioo_of_mem_Icc (a := (0 : I)) (b :=
+          1) t.property with rfl | rfl | ht
+      · rw [(γ hxa).source]; exact hnot_arc_of_out (h_out x.val x.property)
       · rw [(γ hxa).target]; exact ha_not_arc
       · exact hnot_arc_of_out
-          (edge_Ioo_subset_jordanOutside_of_notMem h.drawing hCB_G h_out hxa x.2 ⟨t, ht, rfl⟩)
-  have hinj_out_star : ∀ {x : {w : V // w ∉ B}} {r : V} (hxr : G.Adj x.1 r)
+          (edge_Ioo_subset_jordanOutside_of_notMem h.drawing hCB_G h_out hxa x.property ⟨t, ht,
+              rfl⟩)
+  have hinj_out_star : ∀ {x : {w : V // w ∉ B}} {r : V} (hxr : G.Adj x.val r)
       (hr_pBot : r ∈ pBot.support) (hr_ne : r ≠ a_t),
       Injective (((γ hxr).map hQ.continuous).cast rfl (hf_r hr_pBot hr_ne).symm) :=
     fun {x r} hxr hr_pBot hr_ne ↦
       hQ.injective_path_map_of_target_mem (h.drawing.injective_arc hxr)
-        (hnot_arc_of_out (h_out x.1 x.2)) (hpBot_arc r hr_pBot hr_ne)
+        (hnot_arc_of_out (h_out x.val x.property)) (hpBot_arc r hr_pBot hr_ne)
         (fun z hz ↦ hnot_arc_of_out
-          (edge_Ioo_subset_jordanOutside_of_notMem h.drawing hCB_G h_out hxr x.2 hz))
+          (edge_Ioo_subset_jordanOutside_of_notMem h.drawing hCB_G h_out hxr x.property hz))
   have hdraw' : (modContractGraph G B a_t S_R).IsPlanarDrawing ν' γ' := by
     rw [isPlanarDrawing_iff]
     refine ⟨?_, ?_, ?_, ?_, ?_⟩
     · intro a b hEq
       cases a with
       | out x =>
-        have hxgt : 1 < ‖f (ν x.1)‖ := hnorm_gt_one_of_out (h_out x.1 x.2)
+        have hxgt : 1 < ‖f (ν x.val)‖ := hnorm_gt_one_of_out (h_out x.val x.property)
         cases b with
         | out y =>
-          have hxy := hQ.injOn_compl (hnot_arc_of_out (h_out x.1 x.2))
-            (hnot_arc_of_out (h_out y.1 y.2)) hEq
+          have hxy := hQ.injOn_compl (hnot_arc_of_out (h_out x.val x.property))
+            (hnot_arc_of_out (h_out y.val y.property)) hEq
           exact congrArg ModVertex.out (Subtype.ext (h.drawing.injective_vertex hxy))
-        | atPt => exfalso; change f (ν x.1) = -1 at hEq; rw [hEq, hnorm_at] at hxgt; linarith
-        | star => exfalso; change f (ν x.1) = 1 at hEq; rw [hEq, hnorm_star] at hxgt; linarith
-        | zL => exfalso; change f (ν x.1) = Complex.I at hEq; rw [hEq, hnorm_zL] at hxgt; linarith
+        | atPt => exfalso; change f (ν x.val) = -1 at hEq; rw [hEq, hnorm_at] at hxgt; linarith
+        | star => exfalso; change f (ν x.val) = 1 at hEq; rw [hEq, hnorm_star] at hxgt; linarith
+        | zL => exfalso; change f (ν x.val) = Complex.I at hEq; rw [hEq, hnorm_zL] at hxgt; linarith
       | atPt =>
         cases b with
         | out y =>
           exfalso
-          have hygt := hnorm_gt_one_of_out (h_out y.1 y.2)
-          change -1 = f (ν y.1) at hEq; rw [← hEq, hnorm_at] at hygt; linarith
+          have hygt := hnorm_gt_one_of_out (h_out y.val y.property)
+          change -1 = f (ν y.val) at hEq; rw [← hEq, hnorm_at] at hygt; linarith
         | atPt => rfl
         | star => exfalso; change (-1 : ℂ) = 1 at hEq; norm_num at hEq
         | zL =>
@@ -511,8 +513,8 @@ theorem contractArcAddOuterVertex_outerCycle {G : SimpleGraph V} {ν : V → ℂ
         cases b with
         | out y =>
           exfalso
-          have hygt := hnorm_gt_one_of_out (h_out y.1 y.2)
-          change 1 = f (ν y.1) at hEq; rw [← hEq, hnorm_star] at hygt; linarith
+          have hygt := hnorm_gt_one_of_out (h_out y.val y.property)
+          change 1 = f (ν y.val) at hEq; rw [← hEq, hnorm_star] at hygt; linarith
         | atPt => exfalso; change (1 : ℂ) = -1 at hEq; norm_num at hEq
         | star => rfl
         | zL => exfalso; exact hI_ne_one hEq.symm
@@ -520,8 +522,8 @@ theorem contractArcAddOuterVertex_outerCycle {G : SimpleGraph V} {ν : V → ℂ
         cases b with
         | out y =>
           exfalso
-          have hygt := hnorm_gt_one_of_out (h_out y.1 y.2)
-          change Complex.I = f (ν y.1) at hEq; rw [← hEq, hnorm_zL] at hygt; linarith
+          have hygt := hnorm_gt_one_of_out (h_out y.val y.property)
+          change Complex.I = f (ν y.val) at hEq; rw [← hEq, hnorm_zL] at hygt; linarith
         | atPt =>
           exfalso
           have him : Complex.I.im = (-1 : ℂ).im := congrArg Complex.im hEq
@@ -535,16 +537,18 @@ theorem contractArcAddOuterVertex_outerCycle {G : SimpleGraph V} {ν : V → ℂ
         | out y =>
           exact hQ.injective_path_map_of_subset_compl (h.drawing.injective_arc hab)
             (fun z hz ↦ hnot_arc_of_out
-              (edge_range_subset_jordanOutside_of_notMem h.drawing hCB_G h_out hab x.2 y.2 hz))
+              (edge_range_subset_jordanOutside_of_notMem h.drawing hCB_G h_out hab x.property
+                  y.property hz))
         | atPt => exact hinj_out_at hab
         | star =>
           let w := wit x hab
-          exact hinj_out_star w.2.2 (hSR_adj x.1 x.2 w.1 w.2.1 w.2.2).1
-            (hSR_adj x.1 x.2 w.1 w.2.1 w.2.2).2
+          exact hinj_out_star w.property.2
+              (hSR_adj x.val x.property w.val w.property.1 w.property.2).1
+            (hSR_adj x.val x.property w.val w.property.1 w.property.2).2
         | zL => exact False.elim hab
       | atPt =>
         cases b with
-        | out y => exact (_root_.Path.injective_symm_iff _).mpr (hinj_out_at hab.symm)
+        | out y => exact _root_.Path.injective_symm_iff.mpr (hinj_out_at hab.symm)
         | atPt => exact False.elim hab
         | star => exact injective_diameterPath
         | zL => exact injective_upperSemicircleLeft
@@ -552,16 +556,16 @@ theorem contractArcAddOuterVertex_outerCycle {G : SimpleGraph V} {ν : V → ℂ
         cases b with
         | out y =>
           let w := wit y hab.symm
-          exact (_root_.Path.injective_symm_iff _).mpr
-            (hinj_out_star w.2.2 (hSR_adj y.1 y.2 w.1 w.2.1 w.2.2).1
-              (hSR_adj y.1 y.2 w.1 w.2.1 w.2.2).2)
-        | atPt => exact (_root_.Path.injective_symm_iff _).mpr injective_diameterPath
+          exact _root_.Path.injective_symm_iff.mpr
+            (hinj_out_star w.property.2 (hSR_adj y.val y.property w.val w.property.1 w.property.2).1
+              (hSR_adj y.val y.property w.val w.property.1 w.property.2).2)
+        | atPt => exact _root_.Path.injective_symm_iff.mpr injective_diameterPath
         | star => exact False.elim hab
-        | zL => exact (_root_.Path.injective_symm_iff _).mpr injective_upperSemicircleRight
+        | zL => exact _root_.Path.injective_symm_iff.mpr injective_upperSemicircleRight
       | zL =>
         cases b with
         | out _ => exact False.elim hab
-        | atPt => exact (_root_.Path.injective_symm_iff _).mpr injective_upperSemicircleLeft
+        | atPt => exact _root_.Path.injective_symm_iff.mpr injective_upperSemicircleLeft
         | star => exact injective_upperSemicircleRight
         | zL => exact False.elim hab
     · intro a b hab
@@ -585,23 +589,23 @@ theorem contractArcAddOuterVertex_outerCycle {G : SimpleGraph V} {ν : V → ℂ
         have hgt := hnorm_gt_one_of_out hz_out
         cases c with
         | out r =>
-          have hrz : z = ν r.1 := hQ.injOn_compl (hnot_arc_of_out hz_out)
-            (hnot_arc_of_out (h_out r.1 r.2)) hz_eq
-          exact h.drawing.vertex_notMem_image_Ioo hpq r.1 (hrz ▸ hz_ioo)
+          have hrz : z = ν r.val := hQ.injOn_compl (hnot_arc_of_out hz_out)
+            (hnot_arc_of_out (h_out r.val r.property)) hz_eq
+          exact h.drawing.vertex_notMem_image_Ioo hpq r.val (hrz ▸ hz_ioo)
         | atPt => change f z = -1 at hz_eq; rw [hz_eq, hnorm_at] at hgt; linarith
         | star => change f z = 1 at hz_eq; rw [hz_eq, hnorm_star] at hgt; linarith
         | zL => change f z = Complex.I at hz_eq; rw [hz_eq, hnorm_zL] at hgt; linarith
       have hdiam_aux : ν' c ∉ diameterPath '' Ioo (0 : I) 1 := fun hmem ↦ by
         have hlt := hdiam_lt _ hmem
         cases c with
-        | out r => linarith [hnorm_gt_one_of_out (h_out r.1 r.2)]
+        | out r => linarith [hnorm_gt_one_of_out (h_out r.val r.property)]
         | atPt => change ‖(-1 : ℂ)‖ < 1 at hlt; rw [hnorm_at] at hlt; linarith
         | star => change ‖(1 : ℂ)‖ < 1 at hlt; rw [hnorm_star] at hlt; linarith
         | zL => change ‖(Complex.I : ℂ)‖ < 1 at hlt; rw [hnorm_zL] at hlt; linarith
       have hleft_aux : ν' c ∉ upperSemicircleLeft '' Ioo (0 : I) 1 := fun hmem ↦ by
         cases c with
         | out r =>
-          linarith [hnorm_gt_one_of_out (h_out r.1 r.2),
+          linarith [hnorm_gt_one_of_out (h_out r.val r.property),
             hleft_norm _ (image_subset_range _ _ hmem)]
         | atPt => exact (hleft_ioo_ne _ hmem).1 rfl
         | star => exact (hleft_ioo_ne _ hmem).2.2 rfl
@@ -609,7 +613,7 @@ theorem contractArcAddOuterVertex_outerCycle {G : SimpleGraph V} {ν : V → ℂ
       have hright_aux : ν' c ∉ upperSemicircleRight '' Ioo (0 : I) 1 := fun hmem ↦ by
         cases c with
         | out r =>
-          linarith [hnorm_gt_one_of_out (h_out r.1 r.2),
+          linarith [hnorm_gt_one_of_out (h_out r.val r.property),
             hright_norm _ (image_subset_range _ _ hmem)]
         | atPt => exact (hright_ioo_ne _ hmem).1 rfl
         | star => exact (hright_ioo_ne _ hmem).2.2 rfl
@@ -620,15 +624,15 @@ theorem contractArcAddOuterVertex_outerCycle {G : SimpleGraph V} {ν : V → ℂ
         | out y =>
           rw [show γ' hab '' Ioo (0 : I) 1 = f '' (γ hab '' Ioo (0 : I) 1) from
             image_Ioo_map_eq hQ.continuous]
-          exact hout_aux hab x.2
+          exact hout_aux hab x.property
         | atPt =>
           rw [show γ' hab '' Ioo (0 : I) 1 = f '' (γ hab '' Ioo (0 : I) 1) from
             image_Ioo_map_eq hQ.continuous]
-          exact hout_aux hab x.2
+          exact hout_aux hab x.property
         | star =>
-          rw [show γ' hab '' Ioo (0 : I) 1 = f '' (γ (wit x hab).2.2 '' Ioo (0 : I) 1) from
+          rw [show γ' hab '' Ioo (0 : I) 1 = f '' (γ (wit x hab).property.2 '' Ioo (0 : I) 1) from
             image_Ioo_map_eq hQ.continuous]
-          exact hout_aux (wit x hab).2.2 x.2
+          exact hout_aux (wit x hab).property.2 x.property
         | zL => exact False.elim hab
       | atPt =>
         cases b with
@@ -638,7 +642,7 @@ theorem contractArcAddOuterVertex_outerCycle {G : SimpleGraph V} {ν : V → ℂ
             rw [image_Ioo_symm_eq (hinj_out_at hab.symm)]
             exact image_Ioo_map_eq hQ.continuous
           rw [hioo]
-          exact hout_aux hab.symm y.2
+          exact hout_aux hab.symm y.property
         | atPt => exact False.elim hab
         | star => exact hdiam_aux
         | zL => exact hleft_aux
@@ -646,13 +650,13 @@ theorem contractArcAddOuterVertex_outerCycle {G : SimpleGraph V} {ν : V → ℂ
         cases b with
         | out y =>
           let w := wit y hab.symm
-          let hmem := hSR_adj y.1 y.2 w.1 w.2.1 w.2.2
-          have hioo : γ' hab '' Ioo (0 : I) 1 = f '' (γ w.2.2 '' Ioo (0 : I) 1) := by
-            change (((γ w.2.2).map hQ.continuous).cast _ _).symm '' Ioo (0 : I) 1 = _
-            rw [image_Ioo_symm_eq (hinj_out_star w.2.2 hmem.1 hmem.2)]
+          let hmem := hSR_adj y.val y.property w.val w.property.1 w.property.2
+          have hioo : γ' hab '' Ioo (0 : I) 1 = f '' (γ w.property.2 '' Ioo (0 : I) 1) := by
+            change (((γ w.property.2).map hQ.continuous).cast _ _).symm '' Ioo (0 : I) 1 = _
+            rw [image_Ioo_symm_eq (hinj_out_star w.property.2 hmem.1 hmem.2)]
             exact image_Ioo_map_eq hQ.continuous
           rw [hioo]
-          exact hout_aux w.2.2 y.2
+          exact hout_aux w.property.2 y.property
         | atPt =>
           change ν' c ∉ diameterPath.symm '' Ioo (0 : I) 1
           rw [image_Ioo_symm_eq injective_diameterPath]; exact hdiam_aux
@@ -671,7 +675,7 @@ theorem contractArcAddOuterVertex_outerCycle {G : SimpleGraph V} {ν : V → ℂ
     · intro a b c d hab hcd hne
       let outVal : ModVertex V B → Option V := fun u ↦
         match u with
-        | .out x => some x.1
+        | .out x => some x.val
         | _ => none
       have houtVal_inj : ∀ {u w : ModVertex V B} {x : V},
           outVal u = some x → outVal w = some x → u = w := fun {u w x} hu hw ↦ by
@@ -725,21 +729,22 @@ theorem contractArcAddOuterVertex_outerCycle {G : SimpleGraph V} {ν : V → ℂ
         | out x =>
           cases w with
           | out y =>
-            exact Or.inl ⟨x.1, y.1, huw, x.2, image_Ioo_map_eq hQ.continuous,
-              Or.inl ⟨rfl, rfl, y.2⟩⟩
+            exact Or.inl ⟨x.val, y.val, huw, x.property, image_Ioo_map_eq hQ.continuous,
+              Or.inl ⟨rfl, rfl, y.property⟩⟩
           | atPt =>
-            exact Or.inl ⟨x.1, a_t, huw, x.2, image_Ioo_map_eq hQ.continuous,
+            exact Or.inl ⟨x.val, a_t, huw, x.property, image_Ioo_map_eq hQ.continuous,
               Or.inr (Or.inl ⟨rfl, rfl, rfl⟩)⟩
           | star =>
             let r := wit x huw
-            let hmem := hSR_adj x.1 x.2 r.1 r.2.1 r.2.2
-            exact Or.inl ⟨x.1, r.1, r.2.2, x.2, image_Ioo_map_eq hQ.continuous,
-              Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, hpBot_in_B r.1 hmem.1, hmem.2⟩)))⟩
+            let hmem := hSR_adj x.val x.property r.val r.property.1 r.property.2
+            exact Or.inl ⟨x.val, r.val, r.property.2, x.property, image_Ioo_map_eq hQ.continuous,
+              Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, hpBot_in_B r.val hmem.1, hmem.2⟩)))⟩
           | zL => exact False.elim huw
         | atPt =>
           cases w with
           | out y =>
-            refine Or.inl ⟨y.1, a_t, huw.symm, y.2, ?_, Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩))⟩
+            refine Or.inl ⟨y.val, a_t, huw.symm, y.property, ?_, Or.inr (Or.inr
+                (Or.inl ⟨rfl, rfl, rfl⟩))⟩
             change (((γ huw.symm).map hQ.continuous).cast _ _).symm '' Ioo (0 : I) 1 = _
             rw [image_Ioo_symm_eq (hinj_out_at huw.symm)]
             exact image_Ioo_map_eq hQ.continuous
@@ -750,11 +755,11 @@ theorem contractArcAddOuterVertex_outerCycle {G : SimpleGraph V} {ν : V → ℂ
           cases w with
           | out y =>
             let r := wit y huw.symm
-            let hmem := hSR_adj y.1 y.2 r.1 r.2.1 r.2.2
-            refine Or.inl ⟨y.1, r.1, r.2.2, y.2, ?_,
-              Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl, hpBot_in_B r.1 hmem.1, hmem.2⟩)))⟩
-            change (((γ r.2.2).map hQ.continuous).cast _ _).symm '' Ioo (0 : I) 1 = _
-            rw [image_Ioo_symm_eq (hinj_out_star r.2.2 hmem.1 hmem.2)]
+            let hmem := hSR_adj y.val y.property r.val r.property.1 r.property.2
+            refine Or.inl ⟨y.val, r.val, r.property.2, y.property, ?_,
+              Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl, hpBot_in_B r.val hmem.1, hmem.2⟩)))⟩
+            change (((γ r.property.2).map hQ.continuous).cast _ _).symm '' Ioo (0 : I) 1 = _
+            rw [image_Ioo_symm_eq (hinj_out_star r.property.2 hmem.1 hmem.2)]
             exact image_Ioo_map_eq hQ.continuous
           | atPt =>
             refine Or.inr (Or.inl ⟨?_, Sym2.eq_swap⟩)
@@ -904,9 +909,9 @@ theorem contractArcAddOuterVertex_outerCycle {G : SimpleGraph V} {ν : V → ℂ
       refine ⟨?_, by simp, fun a ha b hb ↦ ?_⟩
       · have hnodup : C_out.Nodup := (List.nodup_append.mp (hC_eq ▸ h.cycle.1)).1
         refine List.Nodup.of_map (fun u : ModVertex V B ↦
-          match u with | .out x => some x.1 | _ => none) ?_
+          match u with | .out x => some x.val | _ => none) ?_
         have hmap : C_out'.map (fun u : ModVertex V B ↦
-            match u with | .out x => some x.1 | _ => none) = C_out.map some := by
+            match u with | .out x => some x.val | _ => none) = C_out.map some := by
           simp [C_out', Function.comp_def]
         rw [hmap]
         exact hnodup.map (Option.some_injective V)
@@ -980,18 +985,18 @@ theorem contractArcAddOuterVertex_outerCycle {G : SimpleGraph V} {ν : V → ℂ
         have hmod : (C_out.length + 2 + 1) % C'.length = 0 := by rw [← hC'_len, Nat.mod_self]
         simp only [hmod, hC'_get_star, hC'_get_out 0 hCout_pos] at heq
         let u₀' : {w : V // w ∉ B} := ⟨C_out[0]'hCout_pos, hCout_out _ (List.getElem_mem _)⟩
-        have hu₀'_val : u₀'.1 = u₀ := (List.head_eq_getElem_zero hCout_ne).symm
-        have hu₀'_adj : G.Adj u₀'.1 v := by rw [hu₀'_val]; exact hu₀_adj_v
+        have hu₀'_val : u₀'.val = u₀ := (List.head_eq_getElem_zero hCout_ne).symm
+        have hu₀'_adj : G.Adj u₀'.val v := by rw [hu₀'_val]; exact hu₀_adj_v
         have hrange : range (γ' hab) = f '' range (γ hu₀_adj_v) := by
           rcases Sym2.eq_iff.mp heq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-          · change range ((((γ (wit u₀' hab.symm).2.2).map hQ.continuous).cast _ _).symm) = _
+          · change range ((((γ (wit u₀' hab.symm).property.2).map hQ.continuous).cast _ _).symm) = _
             rw [_root_.Path.symm_range]
             have hw : wit u₀' hab.symm = ⟨v, hv_SR, hu₀'_adj⟩ := by
               simp only [wit, hu₀'_val, ↓reduceDIte]
             rw [hw]
             change range ((γ hu₀'_adj).map hQ.continuous) = _
             rw [range_map_eq, hreq hu₀'_val hu₀'_adj hu₀_adj_v]
-          · change range (((γ (wit u₀' hab).2.2).map hQ.continuous).cast _ _) = _
+          · change range (((γ (wit u₀' hab).property.2).map hQ.continuous).cast _ _) = _
             have hw : wit u₀' hab = ⟨v, hv_SR, hu₀'_adj⟩ := by
               simp only [wit, hu₀'_val, ↓reduceDIte]
             rw [hw]
@@ -1057,7 +1062,7 @@ theorem contractArcAddOuterVertex_outerCycle {G : SimpleGraph V} {ν : V → ℂ
               simp only [hmod, hC'_get_out (C_out.length - 1) (by omega), hC'_get_at] at heq
               let u₁' : {w : V // w ∉ B} :=
                 ⟨C_out[C_out.length - 1]'(by omega), hCout_out _ (List.getElem_mem _)⟩
-              have hu₁'_val : u₁'.1 = u₁ := (List.getLast_eq_getElem hCout_ne).symm
+              have hu₁'_val : u₁'.val = u₁ := (List.getLast_eq_getElem hCout_ne).symm
               have hrange : range (γ' hab) = f '' range (γ hu₁_adj_at) := by
                 rcases Sym2.eq_iff.mp heq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
                 · change range (((γ hab).map hQ.continuous).cast _ _) = _
@@ -1112,7 +1117,7 @@ theorem contractArcAddOuterVertex_outerCycle {G : SimpleGraph V} {ν : V → ℂ
           List.getElem_append_left hi_out] at heq
         let p1 : {w : V // w ∉ B} := ⟨C_out[i]'(by omega), hCout_out _ (List.getElem_mem _)⟩
         let p2 : {w : V // w ∉ B} := ⟨C_out[i + 1]'hi_out, hCout_out _ (List.getElem_mem _)⟩
-        have hp_adj : G.Adj p1.1 p2.1 := by
+        have hp_adj : G.Adj p1.val p2.val := by
           rcases Sym2.eq_iff.mp heq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
           · exact hab
           · exact hab.symm
@@ -1140,9 +1145,9 @@ theorem contractArcAddOuterVertex_outerCycle {G : SimpleGraph V} {ν : V → ℂ
           rw [h1, h2] at heq
           let u₁' : {w : V // w ∉ B} :=
             ⟨C_out[C_out.length - 1]'(by omega), hCout_out _ (List.getElem_mem _)⟩
-          have hu₁'_val : u₁'.1 = u₁ := (List.getLast_eq_getElem hCout_ne).symm
+          have hu₁'_val : u₁'.val = u₁ := (List.getLast_eq_getElem hCout_ne).symm
           have hadj' : (modContractGraph G B a_t S_R).Adj (.out u₁') .atPt := by
-            change G.Adj u₁'.1 a_t; rw [hu₁'_val]; exact hu₁_adj_at
+            change G.Adj u₁'.val a_t; rw [hu₁'_val]; exact hu₁_adj_at
           refine ⟨.out u₁', .atPt, hadj', ⟨C_out.length - 1, by omega, ?_⟩, ?_⟩
           · have hmod' : (C_out.length - 1 + 1) % C'.length = C_out.length := by
               rw [Nat.sub_add_cancel (by omega), Nat.mod_eq_of_lt (by omega)]
@@ -1171,8 +1176,8 @@ theorem contractArcAddOuterVertex_outerCycle {G : SimpleGraph V} {ν : V → ℂ
               simp only [hC_eq, List.getLast_append_of_ne_nil _ hCin_ne, hv]
             rw [hC0, hClast] at heq
             let u₀' : {w : V // w ∉ B} := ⟨C_out[0]'hCout_pos, hCout_out _ (List.getElem_mem _)⟩
-            have hu₀'_val : u₀'.1 = u₀ := (List.head_eq_getElem_zero hCout_ne).symm
-            have hu₀'_adj : G.Adj u₀'.1 v := by rw [hu₀'_val]; exact hu₀_adj_v
+            have hu₀'_val : u₀'.val = u₀ := (List.head_eq_getElem_zero hCout_ne).symm
+            have hu₀'_adj : G.Adj u₀'.val v := by rw [hu₀'_val]; exact hu₀_adj_v
             have hadj' : (modContractGraph G B a_t S_R).Adj .star (.out u₀') :=
               ⟨v, hv_SR, hu₀'_adj.symm⟩
             refine ⟨.star, .out u₀', hadj', ⟨C_out.length + 2, by omega, ?_⟩, ?_⟩
@@ -1180,7 +1185,8 @@ theorem contractArcAddOuterVertex_outerCycle {G : SimpleGraph V} {ν : V → ℂ
                 rw [← hC'_len, Nat.mod_self]
               simp only [hmod', hC'_get_star, hC'_get_out 0 hCout_pos]
               rfl
-            · change f w ∈ range ((((γ (wit u₀' hadj'.symm).2.2).map hQ.continuous).cast _ _).symm)
+            · change f w ∈ range ((((γ
+                (wit u₀' hadj'.symm).property.2).map hQ.continuous).cast _ _).symm)
               rw [_root_.Path.symm_range]
               have hw' : wit u₀' hadj'.symm = ⟨v, hv_SR, hu₀'_adj⟩ := by
                 simp only [wit, hu₀'_val, ↓reduceDIte]
@@ -1245,7 +1251,7 @@ theorem contractArcAddOuterVertex_outerCycle {G : SimpleGraph V} {ν : V → ℂ
   refine ⟨ν', γ', C', ⟨hdraw', hC'_cyc, fun a ↦ ?_, fun a b hab ↦ ?_⟩, rfl⟩
   · rw [hfh_eq]
     cases a with
-    | out x => exact ⟨ν x.1, h.vertex_mem_filledHull x.1, rfl⟩
+    | out x => exact ⟨ν x.val, h.vertex_mem_filledHull x.val, rfl⟩
     | atPt => exact ⟨ν a_t, h.vertex_mem_filledHull a_t, hfa_t⟩
     | star => exact ⟨ν v, h.vertex_mem_filledHull v, hfv⟩
     | zL => exact hball_sub (mem_closedBall_zero_iff.mpr hnorm_zL.le)
@@ -1256,7 +1262,7 @@ theorem contractArcAddOuterVertex_outerCycle {G : SimpleGraph V} {ν : V → ℂ
       fun z hz ↦ hball_sub (mem_closedBall_zero_iff.mpr (hright_norm z hz).le)
     have hdiam_sub : range diameterPath ⊆ f '' filledHull (cycleCurve ν γ C) := by
       rintro _ ⟨t, rfl⟩
-      rcases eq_endpoints_or_mem_Ioo_of_mem_Icc (a := (0 : I)) (b := 1) t.2 with
+      rcases eq_endpoints_or_mem_Ioo_of_mem_Icc (a := (0 : I)) (b := 1) t.property with
         rfl | rfl | ht
       · rw [diameterPath.source]
         exact hball_sub (mem_closedBall_zero_iff.mpr (by simp))
@@ -1276,9 +1282,9 @@ theorem contractArcAddOuterVertex_outerCycle {G : SimpleGraph V} {ν : V → ℂ
         rw [range_map_eq]; exact image_mono (h.edge_subset_filledHull hab)
       | star =>
         let w := wit x hab
-        change range (((γ w.2.2).map hQ.continuous).cast _ _) ⊆ _
-        change range ((γ w.2.2).map hQ.continuous) ⊆ _
-        rw [range_map_eq]; exact image_mono (h.edge_subset_filledHull w.2.2)
+        change range (((γ w.property.2).map hQ.continuous).cast _ _) ⊆ _
+        change range ((γ w.property.2).map hQ.continuous) ⊆ _
+        rw [range_map_eq]; exact image_mono (h.edge_subset_filledHull w.property.2)
       | zL => exact False.elim hab
     | atPt =>
       cases b with
@@ -1294,10 +1300,10 @@ theorem contractArcAddOuterVertex_outerCycle {G : SimpleGraph V} {ν : V → ℂ
       cases b with
       | out y =>
         let w := wit y hab.symm
-        change range ((((γ w.2.2).map hQ.continuous).cast _ _).symm) ⊆ _
+        change range ((((γ w.property.2).map hQ.continuous).cast _ _).symm) ⊆ _
         rw [_root_.Path.symm_range]
-        change range ((γ w.2.2).map hQ.continuous) ⊆ _
-        rw [range_map_eq]; exact image_mono (h.edge_subset_filledHull w.2.2)
+        change range ((γ w.property.2).map hQ.continuous) ⊆ _
+        rw [range_map_eq]; exact image_mono (h.edge_subset_filledHull w.property.2)
       | atPt =>
         change range diameterPath.symm ⊆ _
         rw [_root_.Path.symm_range]; exact hdiam_sub

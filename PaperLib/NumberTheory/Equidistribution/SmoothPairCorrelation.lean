@@ -52,6 +52,11 @@ for compactly supported test functions `g : ℝ → ℝ`:
   `Real.abs_smoothPairCorrelation_sub_re_trunc_le`,
   `Real.exists_abs_smoothPairCorrelation_sub_re_trunc_le`: Poisson summation and explicit
   uniform `O_g(N⁻²)` frequency truncation at `1 ≤ j ≤ N²` for all `N ≥ 1`.
+
+## References
+
+* Bo Tan, Zhen Zhang, Qing-Long Zhou, *Metric Poissonian Pair Correlation Property Part 1: The
+  Case \(n+\log n\)*, arXiv:2610.22836 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -91,7 +96,8 @@ theorem smoothPairCorrelation_one_right (a : ℕ → ℝ) (g : ℝ → ℝ) :
     simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_Icc, Finset.notMem_empty,
       iff_false]
     omega
-  simp [smoothPairCorrelation_def, hempty]
+  rw [smoothPairCorrelation_def, hempty]
+  simp
 
 /-- For the identically zero test function, `Real.smoothPairCorrelation` vanishes. -/
 @[simp]
@@ -475,7 +481,7 @@ private lemma poisson_periodized_dilate {g : ℝ → ℝ}
   refine tsum_congr fun j ↦ ?_
   rw [SchwartzMap.fourier_coe, hS_coe, fourier_dilate_eq hN j, mul_assoc]
   congr 2
-  rw [fourier_coe_apply, CircleMethod.stdExp_def]
+  rw [AddCircle.fourier_coe_apply, CircleMethod.stdExp_def]
   congr 1
   push_cast
   ring

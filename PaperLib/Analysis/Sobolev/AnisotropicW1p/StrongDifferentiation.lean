@@ -67,6 +67,12 @@ All results in this module hold under standard Lean axioms.
   Fundamenta Mathematicae **25** (1935), 217–234.
 * M. de Guzmán, *Differentiation of Integrals in $\mathbb{R}^n$*, Lecture Notes in Mathematics,
   vol. 541, Springer, 1976, Chapter II, Section 3.
+
+## References
+
+* Mariia O. Savchenko, Igor I. Skrypnik, Yevgeniia A. Yevgenieva, *On the continuity of
+  solutions to the anisotropic $N$-Laplacian with $L^1$ lower order term*, arXiv:2505.03381
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

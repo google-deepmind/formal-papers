@@ -11,6 +11,7 @@ import Mathlib.Algebra.Polynomial.Derivative
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.RingTheory.AlgebraicIndependent.TranscendenceBasis
 import Mathlib.RingTheory.Polynomial.Content
+import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.RingTheory.KrullDimension.FiniteType
 import TauCeti.RingTheory.MvPolynomial.Dominant
 
@@ -61,6 +62,11 @@ characteristic.
   `MvPolynomial.not_planeJacobianConjectureFor_zmod_prime`,
   `MvPolynomial.not_jacobianConjecture_zmod_prime`: unconditional base cases, nonlinear shear
   witness over `ℚ`, and positive-characteristic sharpness counterexamples.
+
+## References
+
+* Lázaro O. Rodríguez Díaz, *On the origin of the Jacobian conjecture*, arXiv:2512.23614 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -140,7 +146,8 @@ private lemma algebraMap_mem_intermediateField_of_X {k σ L : Type*} [Field k] [
     (F : IntermediateField k L) (hX : ∀ i : σ, algebraMap (MvPolynomial σ k) L (X i) ∈ F)
     (f : MvPolynomial σ k) :
     algebraMap (MvPolynomial σ k) L f ∈ F := by
-  simpa using algebraMap_aeval_mem_intermediateField F X hX f
+  have h := algebraMap_aeval_mem_intermediateField F X hX f
+  rwa [aeval_X_left_apply] at h
 
 private lemma mem_adjoin_singleton_iff_exists_comp {κ : Type*} [Field κ] (w p : κ[X]) :
     p ∈ Algebra.adjoin κ ({w} : Set κ[X]) ↔ ∃ Q : κ[X], Q.comp w = p := by
@@ -333,7 +340,8 @@ private lemma aeval_finCases_finSuccEquiv_symm_eq_comp {k : Type*} [Field k] (n 
   simpa [lhs, rhs, Polynomial.comp] using RingHom.congr_fun heq q
 
 private lemma formanek_adjoin_fin_succ_zero_eq_top {k : Type*} [Field k] [CharZero k] {n : ℕ}
-    {P : Fin (n + 1) → MvPolynomial (Fin (n + 1)) k} (hJ : IsUnit (jacobianMatrix P).det) :
+    {P : Fin (n + 1) → MvPolynomial (Fin (n + 1)) k} (hJ : IsUnit
+      (PaperLib.MvPolynomial.jacobianMatrix P).det) :
     IntermediateField.adjoin k
       ({algebraMap (MvPolynomial (Fin (n + 1)) k)
           (FractionRing (MvPolynomial (Fin (n + 1)) k)) (X i) | i ≠ 0} ∪
@@ -386,7 +394,7 @@ private lemma formanek_adjoin_fin_succ_zero_eq_top {k : Type*} [Field k] [CharZe
     ⟨algebraMap R K (P i), IntermediateField.subset_adjoin k S_gen (Or.inr ⟨i, rfl⟩), hΦ_alg (P i)⟩
   have hex_pos : ∃ i₀ : Fin (n + 1), 0 < ((f i₀).map (algebraMap A κ)).natDegree := by
     by_contra hno; push Not at hno
-    have hcol0 : ∀ i : Fin (n + 1), jacobianMatrix P i 0 = 0 := fun i ↦ by
+    have hcol0 : ∀ i : Fin (n + 1), PaperLib.MvPolynomial.jacobianMatrix P i 0 = 0 := fun i ↦ by
       have hdeg0 : (f i).natDegree = 0 := by
         have h1 := hno i
         rwa [Polynomial.natDegree_map_eq_of_injective (IsFractionRing.injective A κ),
@@ -475,13 +483,14 @@ private lemma formanek_adjoin_fin_succ_zero_eq_top {k : Type*} [Field k] [CharZe
     rw [compPoly_apply, show R_map i = (finSuccEquiv k n).symm (R_poly i) from rfl,
       aeval_finCases_finSuccEquiv_symm_eq_comp, hR_poly i]
     exact ((finSuccEquiv k n).symm_apply_apply (P i)).symm
-  have hW_unit : IsUnit (jacobianMatrix W_map).det :=
+  have hW_unit : IsUnit (PaperLib.MvPolynomial.jacobianMatrix W_map).det :=
     isUnit_of_mul_isUnit_right ((hP_comp ▸ det_jacobianMatrix_compPoly R_map W_map) ▸ hJ)
-  have hW_upper : (jacobianMatrix W_map).BlockTriangular id := fun i l hil ↦ by
+  have hW_upper : (PaperLib.MvPolynomial.jacobianMatrix W_map).BlockTriangular id := fun i l hil ↦
+    by
     obtain ⟨j, rfl⟩ := Fin.eq_succ_of_ne_zero
       (fun h : i = 0 ↦ by subst h; exact Nat.not_lt_zero _ hil)
     rw [jacobianMatrix_apply]; exact pderiv_X_of_ne (ne_of_gt hil)
-  have hW_det : (jacobianMatrix W_map).det = pderiv 0 (W_map 0) := by
+  have hW_det : (PaperLib.MvPolynomial.jacobianMatrix W_map).det = pderiv 0 (W_map 0) := by
     rw [Matrix.det_of_isUpperTriangular hW_upper, Fin.prod_univ_succ]
     rw [Finset.prod_eq_one fun j _ ↦ by simp [W_map, jacobianMatrix_apply], mul_one,
       jacobianMatrix_apply]
@@ -511,11 +520,11 @@ private lemma formanek_adjoin_fin_succ_zero_eq_top {k : Type*} [Field k] [CharZe
         have hzero_cons : (0 : Fin n →₀ ℕ).cons 0 = 0 := by
           ext l; refine Fin.cases ?_ (fun j ↦ ?_) l <;> simp
         rw [hzero_cons, coeff_C, coeff_C]; rfl
-      · have hne_cons : (0 : Fin (n + 1) →₀ ℕ) ≠ m.cons 0 := fun h ↦ hm <| by
-          ext j; simpa using (congrArg (fun g : Fin (n + 1) →₀ ℕ ↦ g j.succ) h).symm
-        simp [coeff_C, hne_cons, Ne.symm hm]
+      · have hne_cons : m.cons 0 ≠ 0 := fun h ↦ hm <| by
+          ext j; simpa using congrArg (fun g : Fin (n + 1) →₀ ℕ ↦ g j.succ) h
+        simp [coeff_C, hne_cons, hm]
     · have hd := hcoeff_rel (d + 1) m
-      have hne_cons : (0 : Fin (n + 1) →₀ ℕ) ≠ m.cons (d + 1) := fun h ↦ by
+      have hne_cons : m.cons (d + 1) ≠ 0 := fun h ↦ by
         have h0 := congrArg (fun g : Fin (n + 1) →₀ ℕ ↦ g 0) h; simp at h0
       simp only [coeff_C, hne_cons, ↓reduceIte] at hd
       have hzero := (mul_eq_zero.mp hd).resolve_right (Nat.cast_ne_zero.mpr (Nat.succ_ne_zero _))
@@ -554,7 +563,8 @@ of characteristic zero, if a square polynomial map `P : Fin (n + 1) → MvPolyno
 has unit formal Jacobian determinant, then `X 0, …, X (n - 1)` together with `P 0, …, P n`
 generate the full rational function field `FractionRing (MvPolynomial (Fin (n + 1)) k)` over `k`. -/
 theorem formanek_adjoin_fin_succ_eq_top {k : Type*} [Field k] [CharZero k] {n : ℕ}
-    {P : Fin (n + 1) → MvPolynomial (Fin (n + 1)) k} (hJ : IsUnit (jacobianMatrix P).det) :
+    {P : Fin (n + 1) → MvPolynomial (Fin (n + 1)) k} (hJ : IsUnit
+      (PaperLib.MvPolynomial.jacobianMatrix P).det) :
     IntermediateField.adjoin k
       ({algebraMap (MvPolynomial (Fin (n + 1)) k)
           (FractionRing (MvPolynomial (Fin (n + 1)) k)) (X i) | i ≠ Fin.last n} ∪
@@ -564,7 +574,7 @@ theorem formanek_adjoin_fin_succ_eq_top {k : Type*} [Field k] [CharZero k] {n : 
   let K := FractionRing R
   let e : Equiv.Perm (Fin (n + 1)) := Equiv.swap 0 (Fin.last n)
   let P' : Fin (n + 1) → R := conjPermPoly e P
-  have hJ' : IsUnit (jacobianMatrix P').det := by
+  have hJ' : IsUnit (PaperLib.MvPolynomial.jacobianMatrix P').det := by
     rw [det_jacobianMatrix_conjPermPoly]
     exact (rename e.symm).toRingHom.isUnit_map hJ
   have h0 := formanek_adjoin_fin_succ_zero_eq_top hJ'
@@ -593,7 +603,8 @@ theorem formanek_adjoin_fin_succ_eq_top {k : Type*} [Field k] [CharZero k] {n : 
 `p, q : MvPolynomial (Fin 2) k` have unit formal Jacobian determinant, then `X 0, p, q` generate
 `FractionRing (MvPolynomial (Fin 2) k)` over `k`. -/
 theorem formanek_adjoin_fin_two_eq_top {k : Type*} [Field k] [CharZero k]
-    {p q : MvPolynomial (Fin 2) k} (hJ : IsUnit (jacobianMatrix ![p, q]).det) :
+    {p q : MvPolynomial (Fin 2) k} (hJ : IsUnit (PaperLib.MvPolynomial.jacobianMatrix ![p,
+      q]).det) :
     IntermediateField.adjoin k
       ({algebraMap (MvPolynomial (Fin 2) k) (FractionRing (MvPolynomial (Fin 2) k)) (X 0),
         algebraMap (MvPolynomial (Fin 2) k) (FractionRing (MvPolynomial (Fin 2) k)) p,
@@ -736,16 +747,16 @@ theorem isBirationalPolyMap_iff_exists_mul_eq {k σ : Type*} [Field k]
 private lemma pderiv_eval₂_subvars {k σ : Type*} [Field k] [DecidableEq σ] {S : Finset σ}
     (Q : Polynomial (MvPolynomial S k)) (u l : σ) :
     pderiv l (Polynomial.eval₂
-        (aeval (fun s : S ↦ (X s.1 : MvPolynomial σ k))).toRingHom (X u) Q) =
+        (aeval (fun s : S ↦ (X s.val : MvPolynomial σ k))).toRingHom (X u) Q) =
       (∑ s : S, (Q.sum fun m c ↦
-          aeval (fun t : S ↦ (X t.1 : MvPolynomial σ k)) (pderiv s c) * X u ^ m) *
-          pderiv l (X s.1 : MvPolynomial σ k)) +
+          aeval (fun t : S ↦ (X t.val : MvPolynomial σ k)) (pderiv s c) * X u ^ m) *
+          pderiv l (X s.val : MvPolynomial σ k)) +
         (if l = u then
-          Polynomial.eval₂ (aeval (fun s : S ↦ (X s.1 : MvPolynomial σ k))).toRingHom
+          Polynomial.eval₂ (aeval (fun s : S ↦ (X s.val : MvPolynomial σ k))).toRingHom
             (X u) Q.derivative
         else 0) := by
   classical
-  let g : S → MvPolynomial σ k := fun s ↦ X s.1
+  let g : S → MvPolynomial σ k := fun s ↦ X s.val
   induction Q using Polynomial.induction_on' with
   | add P₁ P₂ ih₁ ih₂ =>
     rw [Polynomial.eval₂_add, map_add, ih₁, ih₂, Polynomial.derivative_add, Polynomial.eval₂_add]
@@ -763,7 +774,7 @@ private lemma pderiv_eval₂_subvars {k σ : Type*} [Field k] [DecidableEq σ] {
     simp only [g] at hsum ⊢
     simp only [hsum]
     change pderiv l (aeval g c * X u ^ m) = _
-    rw [pderiv_mul, pderiv_aeval_eq_sum, Derivation.leibniz_pow, pderiv_X, Finset.sum_mul]
+    rw [pderiv_mul, pderiv_aeval, Derivation.leibniz_pow, pderiv_X, Finset.sum_mul]
     by_cases hlu : l = u
     · subst hlu
       simp only [↓reduceIte, Pi.single_eq_same, smul_eq_mul, nsmul_eq_mul, mul_one,
@@ -775,18 +786,18 @@ private lemma pderiv_eval₂_subvars {k σ : Type*} [Field k] [DecidableEq σ] {
 
 private lemma exists_mem_prime_pderiv_ne_zero_of_not_algebraicIndependent {k σ : Type*}
     [Field k] [CharZero k] [DecidableEq σ] {q : Ideal (MvPolynomial σ k)}
-    {S : Finset σ} (hS_ind : AlgebraicIndependent k (fun s : S ↦ Ideal.Quotient.mk q (X s.1)))
+    {S : Finset σ} (hS_ind : AlgebraicIndependent k (fun s : S ↦ Ideal.Quotient.mk q (X s.val)))
     {u : σ} (hu : u ∉ S)
-    (h_dep : ¬ AlgebraicIndependent k (fun j : ↥(insert u S) ↦ Ideal.Quotient.mk q (X j.1))) :
+    (h_dep : ¬ AlgebraicIndependent k (fun j : ↥(insert u S) ↦ Ideal.Quotient.mk q (X j.val))) :
     ∃ H ∈ q, Ideal.Quotient.mk q (pderiv u H) ≠ 0 ∧ ∀ v, v ∉ insert u S → pderiv v H = 0 := by
   classical
   let B := MvPolynomial σ k
-  let g_S : S → B := fun s ↦ X s.1
+  let g_S : S → B := fun s ↦ X s.val
   let liftQ : Polynomial (MvPolynomial S k) → B :=
     fun Q ↦ Polynomial.eval₂ (aeval g_S).toRingHom (X u) Q
   have hmk_liftQ : ∀ Q : Polynomial (MvPolynomial S k),
       Ideal.Quotient.mk q (liftQ Q) =
-        Polynomial.eval₂ (aeval (fun s : S ↦ Ideal.Quotient.mk q (X s.1))).toRingHom
+        Polynomial.eval₂ (aeval (fun s : S ↦ Ideal.Quotient.mk q (X s.val))).toRingHom
           (Ideal.Quotient.mk q (X u)) Q := fun Q ↦ by
     rw [Polynomial.hom_eval₂]
     congr 1
@@ -801,17 +812,17 @@ private lemma exists_mem_prime_pderiv_ne_zero_of_not_algebraicIndependent {k σ 
   obtain ⟨P₀, hP₀_ev, hP₀_ne⟩ := h_dep
   let e_opt : Option S ≃ ↥(insert u S) :=
     { toFun := Option.elim' ⟨u, Finset.mem_insert_self u S⟩
-        (fun s ↦ ⟨s.1, Finset.mem_insert_of_mem s.2⟩)
-      invFun := fun x ↦ if hx : x.1 = u then none else
-        some ⟨x.1, (Finset.mem_insert.mp x.2).resolve_left hx⟩
+        (fun s ↦ ⟨s.val, Finset.mem_insert_of_mem s.property⟩)
+      invFun := fun x ↦ if hx : x.val = u then none else
+        some ⟨x.val, (Finset.mem_insert.mp x.property).resolve_left hx⟩
       left_inv := fun o ↦ by
         cases o with
         | none => simp
         | some s =>
-          have hne : s.1 ≠ u := fun h ↦ hu (h ▸ s.2)
+          have hne : s.val ≠ u := fun h ↦ hu (h ▸ s.property)
           simp [hne]
       right_inv := fun x ↦ by
-        by_cases hx : x.1 = u <;> (apply Subtype.ext; simp [hx]) }
+        by_cases hx : x.val = u <;> (apply Subtype.ext; simp [hx]) }
   let eqv_poly : MvPolynomial ↥(insert u S) k ≃ₐ[k] Polynomial (MvPolynomial S k) :=
     (renameEquiv k e_opt.symm).trans (optionEquivLeft k S)
   let Q₀ : Polynomial (MvPolynomial S k) := eqv_poly P₀
@@ -819,9 +830,9 @@ private lemma exists_mem_prime_pderiv_ne_zero_of_not_algebraicIndependent {k σ 
   have hQ₀_mem : liftQ Q₀ ∈ q := by
     rw [← Ideal.Quotient.eq_zero_iff_mem, hmk_liftQ]
     have hhom : (Polynomial.eval₂RingHom
-        (aeval (fun s : S ↦ Ideal.Quotient.mk q (X s.1))).toRingHom
+        (aeval (fun s : S ↦ Ideal.Quotient.mk q (X s.val))).toRingHom
         (Ideal.Quotient.mk q (X u))).comp eqv_poly.toRingHom =
-        (aeval (fun j : ↥(insert u S) ↦ Ideal.Quotient.mk q (X j.1))).toRingHom := by
+        (aeval (fun j : ↥(insert u S) ↦ Ideal.Quotient.mk q (X j.val))).toRingHom := by
       apply MvPolynomial.ringHom_ext
       · intro r
         change Polynomial.eval₂ _ _ (eqv_poly (C r)) = aeval _ (C r)
@@ -832,12 +843,12 @@ private lemma exists_mem_prime_pderiv_ne_zero_of_not_algebraicIndependent {k σ 
       · intro j
         change Polynomial.eval₂ _ _ (optionEquivLeft k S (rename e_opt.symm (X j))) = _
         rw [rename_X]
-        by_cases hj : j.1 = u
+        by_cases hj : j.val = u
         · have hj_eq : e_opt.symm j = none := by simp [e_opt, hj]
           rw [hj_eq, optionEquivLeft_X_none, Polynomial.eval₂_X, AlgHom.toRingHom_eq_coe,
             RingHom.coe_coe, aeval_X, hj]
-        · have hs_mem : j.1 ∈ S := (Finset.mem_insert.mp j.2).resolve_left hj
-          have hj_eq : e_opt.symm j = some ⟨j.1, hs_mem⟩ := by simp [e_opt, hj]
+        · have hs_mem : j.val ∈ S := (Finset.mem_insert.mp j.property).resolve_left hj
+          have hj_eq : e_opt.symm j = some ⟨j.val, hs_mem⟩ := by simp [e_opt, hj]
           rw [hj_eq, optionEquivLeft_X_some, Polynomial.eval₂_C]
           simp
     simpa [Q₀] using (RingHom.congr_fun hhom P₀).trans hP₀_ev
@@ -868,10 +879,10 @@ private lemma exists_mem_prime_pderiv_ne_zero_of_not_algebraicIndependent {k σ 
       change pderiv u (Polynomial.eval₂ (aeval g_S).toRingHom (X u) Q) = _
       rw [pderiv_eval₂_subvars]
       have hsum0 : (∑ s : S, (Q.sum fun m c ↦
-          aeval (fun t : S ↦ (X t.1 : B)) (pderiv s c) * X u ^ m) *
-          pderiv u (X s.1 : B)) = 0 :=
+          aeval (fun t : S ↦ (X t.val : B)) (pderiv s c) * X u ^ m) *
+          pderiv u (X s.val : B)) = 0 :=
         Finset.sum_eq_zero fun s _ ↦ by
-          have hsu : s.1 ≠ u := fun h ↦ hu (h ▸ s.2)
+          have hsu : s.val ≠ u := fun h ↦ hu (h ▸ s.property)
           rw [pderiv_X_of_ne hsu, mul_zero]
       rw [hsum0, zero_add, ite_eq_left_iff.mpr fun h ↦ (h rfl).elim]
     rw [hp_u]
@@ -880,10 +891,10 @@ private lemma exists_mem_prime_pderiv_ne_zero_of_not_algebraicIndependent {k σ 
     rw [pderiv_eval₂_subvars]
     have hvu : v ≠ u := fun h ↦ hv (h ▸ Finset.mem_insert_self u S)
     have hsum0 : (∑ s : S, (Q.sum fun m c ↦
-        aeval (fun t : S ↦ (X t.1 : B)) (pderiv s c) * X u ^ m) *
-        pderiv v (X s.1 : B)) = 0 :=
+        aeval (fun t : S ↦ (X t.val : B)) (pderiv s c) * X u ^ m) *
+        pderiv v (X s.val : B)) = 0 :=
       Finset.sum_eq_zero fun s _ ↦ by
-        have hsv : s.1 ≠ v := fun h ↦ hv (Finset.mem_insert_of_mem (h ▸ s.2))
+        have hsv : s.val ≠ v := fun h ↦ hv (Finset.mem_insert_of_mem (h ▸ s.property))
         rw [pderiv_X_of_ne hsv, mul_zero]
     rw [hsum0, zero_add, ite_eq_right_iff.mpr fun h ↦ (hvu h).elim]
 
@@ -893,11 +904,12 @@ characteristic zero and finite index set `σ`, every birational polynomial map
 inverse. -/
 theorem hasPolyInverse_of_isBirationalPolyMap {k σ : Type*} [Field k] [CharZero k]
     [Fintype σ] [DecidableEq σ] {P : σ → MvPolynomial σ k}
-    (hbir : IsBirationalPolyMap P) (hJ : IsUnit (jacobianMatrix P).det) :
+    (hbir : IsBirationalPolyMap P) (hJ : IsUnit (PaperLib.MvPolynomial.jacobianMatrix P).det) :
     HasPolyInverse P := by
   classical
   let B := MvPolynomial σ k
-  have hmap_at0 : (eval (0 : σ → k)).mapMatrix (jacobianMatrix P) = TauCeti.jacobiMatrixAt P 0 := by
+  have hmap_at0 : (eval (0 : σ → k)).mapMatrix (PaperLib.MvPolynomial.jacobianMatrix P)
+    = TauCeti.jacobiMatrixAt P 0 := by
     ext a b; simp [jacobianMatrix_apply]
   have hdet_at0 : IsUnit (TauCeti.jacobiMatrixAt P 0).det := by
     rw [← hmap_at0, ← RingHom.map_det]
@@ -981,11 +993,12 @@ theorem hasPolyInverse_of_isBirationalPolyMap {k σ : Type*} [Field k] [CharZero
           _ = (Fintype.card σ : WithBot ℕ∞) := hdim_eq
       have hcard_ge : 2 + d_q ≤ Fintype.card σ := by exact_mod_cast hle_wb
       let indSets : Finset (Finset σ) :=
-        Finset.univ.filter fun S ↦ AlgebraicIndependent k (fun s : S ↦ Ideal.Quotient.mk q (X s.1))
+        Finset.univ.filter fun S ↦ AlgebraicIndependent k (fun s : S ↦ Ideal.Quotient.mk q
+            (X s.val))
       have hind_nonempty : indSets.Nonempty :=
         ⟨∅, Finset.mem_filter.mpr ⟨Finset.mem_univ _, algebraicIndependent_empty_type⟩⟩
       obtain ⟨S, hS_mem, hS_max⟩ := indSets.exists_max_image Finset.card hind_nonempty
-      have hS_ind : AlgebraicIndependent k (fun s : S ↦ Ideal.Quotient.mk q (X s.1)) :=
+      have hS_ind : AlgebraicIndependent k (fun s : S ↦ Ideal.Quotient.mk q (X s.val)) :=
         (Finset.mem_filter.mp hS_mem).2
       have hS_card_le : S.card ≤ d_q := by
         simpa [d_q] using Cardinal.toNat_le_toNat hS_ind.lift_cardinalMk_le_trdeg
@@ -996,7 +1009,7 @@ theorem hasPolyInverse_of_isBirationalPolyMap {k σ : Type*} [Field k] [CharZero
       have hu₁ : u₁ ∉ S := (Finset.mem_sdiff.mp hu₁_mem).2
       have hu₂ : u₂ ∉ S := (Finset.mem_sdiff.mp hu₂_mem).2
       have hdep_of_notMem : ∀ u ∉ S,
-          ¬ AlgebraicIndependent k (fun j : ↥(insert u S) ↦ Ideal.Quotient.mk q (X j.1)) :=
+          ¬ AlgebraicIndependent k (fun j : ↥(insert u S) ↦ Ideal.Quotient.mk q (X j.val)) :=
         fun u hu h_ind ↦ by
           have hle := hS_max (insert u S) (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h_ind⟩)
           rw [Finset.card_insert_of_notMem hu] at hle; omega
@@ -1010,7 +1023,7 @@ theorem hasPolyInverse_of_isBirationalPolyMap {k σ : Type*} [Field k] [CharZero
         hH₁_van u₂ (Finset.mem_insert.not.mpr (not_or.mpr ⟨hu₁₂.symm, hu₂⟩))
       let F_quot := FractionRing (B ⧸ I₀)
       let π_q : B →+* F_quot := (algebraMap (B ⧸ I₀) F_quot).comp (Ideal.Quotient.mk I₀)
-      let M_F : Matrix σ σ F_quot := π_q.mapMatrix (jacobianMatrix P)
+      let M_F : Matrix σ σ F_quot := π_q.mapMatrix (PaperLib.MvPolynomial.jacobianMatrix P)
       have hM_F_det : IsUnit M_F.det := by
         rw [← RingHom.map_det]; exact π_q.isUnit_map hJ
       let w_p₀ : σ → F_quot := fun j ↦ π_q (pderiv j p₀)
@@ -1026,7 +1039,7 @@ theorem hasPolyInverse_of_isBirationalPolyMap {k σ : Type*} [Field k] [CharZero
             π_q G • w_p₀ := by
           ext j
           have hdiff := congrArg (fun f : B ↦ π_q (pderiv j f)) hG
-          rw [pderiv_aeval_eq_sum, pderiv_mul, map_sum, map_add, map_mul, map_mul,
+          rw [pderiv_aeval, pderiv_mul, map_sum, map_add, map_mul, map_mul,
             hp₀_πq, zero_mul, add_zero] at hdiff
           simp only [Matrix.vecMul, dotProduct, M_F, RingHom.mapMatrix_apply, Matrix.map_apply,
             jacobianMatrix_apply, Pi.smul_apply, smul_eq_mul, w_p₀]
@@ -1069,7 +1082,8 @@ theorem hasPolyInverse_of_isBirationalPolyMap {k σ : Type*} [Field k] [CharZero
 polynomial inverse if and only if it is birational and has unit formal Jacobian determinant. -/
 theorem hasPolyInverse_iff_isBirationalPolyMap_and_isUnit_det {k σ : Type*} [Field k] [CharZero k]
     [Fintype σ] [DecidableEq σ] (P : σ → MvPolynomial σ k) :
-    HasPolyInverse P ↔ IsBirationalPolyMap P ∧ IsUnit (jacobianMatrix P).det :=
+    HasPolyInverse P ↔ IsBirationalPolyMap P ∧ IsUnit (PaperLib.MvPolynomial.jacobianMatrix P).det
+      :=
   ⟨fun h ↦ ⟨h.isBirationalPolyMap, h.isUnit_det_jacobianMatrix⟩,
     fun ⟨hbir, hJ⟩ ↦ hasPolyInverse_of_isBirationalPolyMap hbir hJ⟩
 
@@ -1085,12 +1099,13 @@ Jacobian
 determinant `(jacobianMatrix P).det` is a unit admits a two-sided polynomial inverse
 `HasPolyInverse P`. -/
 def JacobianConjectureFor (R σ : Type*) [CommRing R] [Fintype σ] [DecidableEq σ] : Prop :=
-  ∀ P : σ → MvPolynomial σ R, IsUnit (jacobianMatrix P).det → HasPolyInverse P
+  ∀ P : σ → MvPolynomial σ R, IsUnit (PaperLib.MvPolynomial.jacobianMatrix P).det → HasPolyInverse P
 
 /-- Definitional expansion of `MvPolynomial.JacobianConjectureFor`. -/
 theorem jacobianConjectureFor_def (R σ : Type*) [CommRing R] [Fintype σ] [DecidableEq σ] :
     JacobianConjectureFor R σ ↔
-      ∀ P : σ → MvPolynomial σ R, IsUnit (jacobianMatrix P).det → HasPolyInverse P :=
+      ∀ P : σ → MvPolynomial σ R, IsUnit (PaperLib.MvPolynomial.jacobianMatrix P).det
+        → HasPolyInverse P :=
   Iff.rfl
 
 /-- **The Plane Jacobian Conjecture** over a commutative ring `R`:
@@ -1124,13 +1139,14 @@ private lemma jacobianConjectureFor_of_equiv {R α β : Type*} [CommRing R] [Fin
   rw [jacobianConjectureFor_def] at hα ⊢
   intro P hJ
   let P_α : α → MvPolynomial α R := fun i ↦ rename f.symm (P (f i))
-  have hJ_mat : jacobianMatrix P_α =
-      (rename f.symm).toRingHom.mapMatrix ((jacobianMatrix P).submatrix f f) := by
+  have hJ_mat : PaperLib.MvPolynomial.jacobianMatrix P_α =
+      (rename f.symm).toRingHom.mapMatrix ((PaperLib.MvPolynomial.jacobianMatrix P).submatrix f f)
+        := by
     apply Matrix.ext; intro i j
     simp only [jacobianMatrix_apply, RingHom.mapMatrix_apply, Matrix.map_apply,
       Matrix.submatrix_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, P_α]
     simpa using pderiv_rename (R := R) f.symm.injective (f j) (P (f i))
-  have hJ_α : IsUnit (jacobianMatrix P_α).det := by
+  have hJ_α : IsUnit (PaperLib.MvPolynomial.jacobianMatrix P_α).det := by
     rw [hJ_mat, ← RingHom.map_det, Matrix.det_submatrix_equiv_self]
     exact (rename f.symm).toRingHom.isUnit_map hJ
   obtain ⟨Q_α, hQ_α⟩ := (hasPolyInverse_def P_α).mp (hα P_α hJ_α)
@@ -1175,13 +1191,14 @@ theorem jacobianConjecture_iff_forall_fintype (R : Type*) [CommRing R] :
 polynomial maps with Jacobian determinant equal to `1`. -/
 theorem jacobianConjectureFor_iff_det_eq_one {k σ : Type*} [Field k] [Fintype σ] [DecidableEq σ] :
     JacobianConjectureFor k σ ↔
-      ∀ P : σ → MvPolynomial σ k, (jacobianMatrix P).det = 1 → HasPolyInverse P := by
+      ∀ P : σ → MvPolynomial σ k, (PaperLib.MvPolynomial.jacobianMatrix P).det = 1
+        → HasPolyInverse P := by
   rw [jacobianConjectureFor_def]
   refine ⟨fun h P h1 ↦ h P (h1 ▸ isUnit_one), fun h P hJ ↦ ?_⟩
   by_cases hσ : Nonempty σ
   · obtain ⟨i₀⟩ := hσ
     obtain ⟨hC, hc_unit⟩ := eq_C_of_isUnit hJ
-    set c : k := eval 0 (jacobianMatrix P).det
+    set c : k := eval 0 (PaperLib.MvPolynomial.jacobianMatrix P).det
     have hc_ne : c ≠ 0 := hc_unit.ne_zero
     let D : σ → MvPolynomial σ k := fun i ↦ C (if i = i₀ then c⁻¹ else 1) * X i
     let D_inv : σ → MvPolynomial σ k := fun i ↦ C (if i = i₀ then c else 1) * X i
@@ -1193,12 +1210,12 @@ theorem jacobianConjectureFor_iff_det_eq_one {k σ : Type*} [Field k] [Fintype �
       · rw [compPoly_apply]
         simp only [D, D_inv, map_mul, aeval_C, aeval_X, MvPolynomial.algebraMap_eq]
         rw [← mul_assoc, ← C_mul]; by_cases hi : i = i₀ <;> simp [hi, mul_inv_cancel₀ hc_ne]
-    have hdet_D : (jacobianMatrix D).det = C c⁻¹ := by
+    have hdet_D : (PaperLib.MvPolynomial.jacobianMatrix D).det = C c⁻¹ := by
       rw [jacobianMatrix_C_mul_X, Matrix.det_diagonal, Finset.prod_eq_single i₀]
       · simp
       · intro j _ hj; simp [hj]
       · intro hi₀; exact (hi₀ (Finset.mem_univ i₀)).elim
-    have hdet_DP : (jacobianMatrix (compPoly D P)).det = 1 := by
+    have hdet_DP : (PaperLib.MvPolynomial.jacobianMatrix (compPoly D P)).det = 1 := by
       rw [det_jacobianMatrix_compPoly, hdet_D, hC, aeval_C, MvPolynomial.algebraMap_eq,
         ← C_mul, inv_mul_cancel₀ hc_ne, map_one]
     have hP_eq : P = compPoly D_inv (compPoly D P) := by
@@ -1212,7 +1229,8 @@ equivalent to every square polynomial map with unit Jacobian determinant being b
 theorem jacobianConjectureFor_iff_isBirationalPolyMap {k σ : Type*} [Field k] [CharZero k]
     [Fintype σ] [DecidableEq σ] :
     JacobianConjectureFor k σ ↔
-      ∀ P : σ → MvPolynomial σ k, IsUnit (jacobianMatrix P).det → IsBirationalPolyMap P := by
+      ∀ P : σ → MvPolynomial σ k, IsUnit (PaperLib.MvPolynomial.jacobianMatrix P).det
+        → IsBirationalPolyMap P := by
   rw [jacobianConjectureFor_def]
   exact ⟨fun h P hJ ↦ (h P hJ).isBirationalPolyMap,
     fun h P hJ ↦ hasPolyInverse_of_isBirationalPolyMap (h P hJ) hJ⟩
@@ -1236,7 +1254,7 @@ theorem jacobianConjectureFor_of_subsingleton {k σ : Type*} [Field k] [CharZero
     rw [jacobianConjectureFor_def]
     intro P hJ
     let : Unique σ := uniqueOfSubsingleton i₀
-    have hdet_u : (jacobianMatrix P).det = pderiv i₀ (P i₀) := by
+    have hdet_u : (PaperLib.MvPolynomial.jacobianMatrix P).det = pderiv i₀ (P i₀) := by
       rw [Matrix.det_unique]; exact jacobianMatrix_apply P i₀ i₀
     obtain ⟨hpC, hc_unit⟩ := eq_C_of_isUnit (hdet_u ▸ hJ)
     set c : k := eval 0 (pderiv i₀ (P i₀))
@@ -1248,7 +1266,8 @@ theorem jacobianConjectureFor_of_subsingleton {k σ : Type*} [Field k] [CharZero
       rw [Subsingleton.elim j i₀] at hj
       exact pderiv_eq_zero_iff_notMem_vars.mp hpg hj
     have hg0 : g = 0 := by
-      rw [vars_eq_empty_iff_eq_C.mp hg_vars, show g.coeff 0 = 0 by simp [g, a₀, coeff_X], map_zero]
+      rw [vars_eq_empty_iff_eq_C.mp hg_vars,
+        show g.coeff 0 = 0 by simp [g, a₀, coeff_zero_X], map_zero]
     have hPi₀ : P i₀ = C c * X i₀ + C a₀ := sub_eq_zero.mp hg0
     let Q : σ → MvPolynomial σ k := fun _ ↦ C c⁻¹ * (X i₀ - C a₀)
     refine (hasPolyInverse_def P).mpr ⟨Q, (isPolyInverse_def P Q).mpr ⟨?_, ?_⟩⟩
@@ -1267,7 +1286,7 @@ theorem jacobianConjectureFor_of_subsingleton {k σ : Type*} [Field k] [CharZero
 admits a two-sided polynomial inverse. -/
 theorem hasPolyInverse_of_totalDegree_le_one {k σ : Type*} [Field k] [Fintype σ] [DecidableEq σ]
     {P : σ → MvPolynomial σ k} (hdeg : ∀ i, (P i).totalDegree ≤ 1)
-    (hJ : IsUnit (jacobianMatrix P).det) : HasPolyInverse P := by
+    (hJ : IsUnit (PaperLib.MvPolynomial.jacobianMatrix P).det) : HasPolyInverse P := by
   let a : σ → k := fun i ↦ (P i).coeff 0
   let M : Matrix σ σ k := TauCeti.jacobiMatrixAt P 0
   have hM_entry : ∀ i j : σ, M i j = (P i).coeff (Finsupp.single j 1) := fun i j ↦ by
@@ -1277,18 +1296,17 @@ theorem hasPolyInverse_of_totalDegree_le_one {k σ : Type*} [Field k] [Fintype �
   have hP_aff : ∀ i : σ, P i = C (a i) + ∑ j : σ, C (M i j) * X j := fun i ↦ by
     ext m
     by_cases hm0 : m = 0
-    · subst hm0; simp [a, coeff_C_mul, coeff_X]
+    · subst hm0; simp [a, coeff_C_mul, coeff_zero_X]
     · by_cases hm1 : ∃ j, m = Finsupp.single j 1
       · obtain ⟨j₀, rfl⟩ := hm1
-        have hne0 : (0 : σ →₀ ℕ) ≠ Finsupp.single j₀ 1 := Ne.symm hm0
-        rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_C,
-          ite_eq_right_iff.mpr fun h ↦ (hne0 h).elim, zero_add, coeff_sum, Finset.sum_eq_single j₀]
+        rw [AddMonoidAlgebra.coeff_add, add_apply, coeff_C,
+          ite_eq_right_iff.mpr fun h ↦ (hm0 h).elim, zero_add, coeff_sum, Finset.sum_eq_single j₀]
         · rw [coeff_C_mul, coeff_X_same, mul_one, hM_entry]
         · intro j _ hj
-          have hsing_ne : Finsupp.single j 1 ≠ Finsupp.single j₀ 1 := fun h ↦ hj <| by
+          have hsing_ne : Finsupp.single j₀ 1 ≠ Finsupp.single j 1 := fun h ↦ hj <| by
             have h1 := congrArg (fun f : σ →₀ ℕ ↦ f j) h
             rw [Finsupp.single_eq_same, Finsupp.single_eq_of_ne hj] at h1
-            exact absurd h1 one_ne_zero
+            exact absurd h1.symm one_ne_zero
           rw [coeff_C_mul, coeff_X, ite_eq_right_iff.mpr fun h ↦ (hsing_ne h).elim, mul_zero]
         · intro hj₀; exact (hj₀ (Finset.mem_univ j₀)).elim
       · push Not at hm1
@@ -1315,12 +1333,12 @@ theorem hasPolyInverse_of_totalDegree_le_one {k σ : Type*} [Field k] [Fintype �
         have hnotMem : m ∉ (P i).support := fun hm_sup ↦
           not_le_of_gt (lt_of_lt_of_le Nat.one_lt_two hm_deg)
             ((le_totalDegree hm_sup).trans (hdeg i))
-        rw [notMem_support_iff.mp hnotMem, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_C,
-          ite_eq_right_iff.mpr fun h ↦ (hm0 h.symm).elim, zero_add, coeff_sum]
+        rw [notMem_support_iff.mp hnotMem, AddMonoidAlgebra.coeff_add, add_apply, coeff_C,
+          ite_eq_right_iff.mpr fun h ↦ (hm0 h).elim, zero_add, coeff_sum]
         exact (Finset.sum_eq_zero fun j _ ↦ by
-          rw [coeff_C_mul, coeff_X, ite_eq_right_iff.mpr fun h ↦ (hm1 j h.symm).elim,
+          rw [coeff_C_mul, coeff_X, ite_eq_right_iff.mpr fun h ↦ (hm1 j h).elim,
             mul_zero]).symm
-  have hM_map : (eval (0 : σ → k)).mapMatrix (jacobianMatrix P) = M := by
+  have hM_map : (eval (0 : σ → k)).mapMatrix (PaperLib.MvPolynomial.jacobianMatrix P) = M := by
     ext i j; simp [M, jacobianMatrix_apply]
   have hM_det : IsUnit M.det := by
     rw [← hM_map, ← RingHom.map_det]; exact (eval (0 : σ → k)).isUnit_map hJ
@@ -1362,7 +1380,8 @@ theorem hasPolyInverse_of_totalDegree_le_one {k σ : Type*} [Field k] [Fintype �
 /-- The nonlinear planar shear `![X 0 + X 1 ^ 2, X 1]` over `ℚ` has formal Jacobian determinant
 equal to `1`. -/
 theorem det_jacobianMatrix_shear_rat :
-    (jacobianMatrix (![X 0 + X 1 ^ 2, X 1] : Fin 2 → MvPolynomial (Fin 2) ℚ)).det = 1 := by
+    (PaperLib.MvPolynomial.jacobianMatrix (![X 0 + X 1 ^ 2, X 1] : Fin 2 → MvPolynomial
+      (Fin 2) ℚ)).det = 1 := by
   rw [Matrix.det_fin_two]; simp [jacobianMatrix_apply]
 
 /-- Explicit two-sided polynomial inverse `![X 0 - X 1 ^ 2, X 1]` for the nonlinear planar shear
@@ -1393,8 +1412,8 @@ theorem totalDegree_shear_rat_zero :
       rw [sq, X, monomial_mul_monomial, one_mul, ← Finsupp.single_add]
     have hne : (X (0 : Fin 2) + X (1 : Fin 2) ^ 2 : MvPolynomial (Fin 2) ℚ).coeff
         (Finsupp.single 1 2) ≠ 0 := by
-      rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hsq, coeff_X, coeff_monomial]
-      have hne_s : Finsupp.single (0 : Fin 2) 1 ≠ Finsupp.single 1 2 := fun h ↦ by
+      rw [AddMonoidAlgebra.coeff_add, add_apply, hsq, coeff_X, coeff_monomial]
+      have hne_s : Finsupp.single (1 : Fin 2) 2 ≠ Finsupp.single 0 1 := fun h ↦ by
         have := congrArg (fun f : Fin 2 →₀ ℕ ↦ f 1) h; simp at this
       simp [hne_s]
     simpa [Finsupp.degree] using le_totalDegree (mem_support_iff.mpr hne)
@@ -1408,7 +1427,7 @@ theorem not_jacobianConjectureFor_zmod_prime (p : ℕ) [Fact p.Prime] :
   have hp_pos : p ≠ 0 := (Fact.out : p.Prime).ne_zero
   intro hJC
   let P : Fin 1 → MvPolynomial (Fin 1) (ZMod p) := fun _ ↦ X 0 - X 0 ^ p
-  have hdet : (jacobianMatrix P).det = 1 := by
+  have hdet : (PaperLib.MvPolynomial.jacobianMatrix P).det = 1 := by
     rw [Matrix.det_fin_one, jacobianMatrix_apply]
     simp [P, Derivation.leibniz_pow]
   obtain ⟨Q, hQ⟩ := (hasPolyInverse_def P).mp
@@ -1432,7 +1451,7 @@ theorem not_planeJacobianConjectureFor_zmod_prime (p : ℕ) [Fact p.Prime] :
   have hp_pos : p ≠ 0 := (Fact.out : p.Prime).ne_zero
   intro hPJC
   let P : Fin 2 → MvPolynomial (Fin 2) (ZMod p) := ![X 0 - X 0 ^ p, X 1]
-  have hdet : (jacobianMatrix P).det = 1 := by
+  have hdet : (PaperLib.MvPolynomial.jacobianMatrix P).det = 1 := by
     rw [Matrix.det_fin_two]; simp [P, jacobianMatrix_apply, Derivation.leibniz_pow]
   have hJC2 := (planeJacobianConjectureFor_def (ZMod p)).mp hPJC
   obtain ⟨Q, hQ⟩ := (hasPolyInverse_def P).mp

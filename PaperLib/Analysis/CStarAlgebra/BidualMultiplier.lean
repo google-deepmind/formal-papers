@@ -42,6 +42,11 @@ regularity of arbitrary (possibly non-unital) complex $C^*$-algebras
   `CStarAlgebra.envelopingBitranspose_mul_self_of_jordan`,
   `CStarAlgebra.envelopingBitranspose_star_of_map_star`,
   `CStarAlgebra.isJordanStarHom_envelopingBitranspose`.
+
+## References
+
+* Antonio M. Peralta, *A note on 2-local representations of C$^*$-algebras*, arXiv:1312.6850
+  (2013) (source licensed under CC-PDDC).
 -/
 
 public section
@@ -142,14 +147,14 @@ private lemma envelopingDualExt_ampliationDual (ξ η : ℓ²(ℕ, EnvelopingHil
     (g := fun y : envelopingVonNeumann A ↦
       ⟪η, lp.ampliation ℕ 2 (y : EnvelopingHilbert A →L[ℂ] EnvelopingHilbert A) ξ⟫_ℂ)
     ((TauCeti.ContinuousLinearMapUltraweak.continuous_inner_ampliation_apply ξ η).comp
-      continuous_subtype_val)
+      continuous_subtypeVal)
     (fun _ ↦ rfl) x).symm
 
 private lemma continuous_toWeakDual_shermanTakedaLI :
     Continuous fun x : {T : TauCeti.ContinuousLinearMapUltraweak ℂ
         (EnvelopingHilbert A) (EnvelopingHilbert A) //
         T.toCLM ∈ envelopingVonNeumann A} ↦
-      StrongDual.toWeakDual (shermanTakedaLI A ⟨x.1.toCLM, x.2⟩) :=
+      StrongDual.toWeakDual (shermanTakedaLI A ⟨x.val.toCLM, x.property⟩) :=
   WeakDual.continuous_of_continuous_eval fun f ↦ continuous_envelopingDualExt_ultraweak f
 
 private noncomputable def shermanTakedaWeakReal :
@@ -170,7 +175,7 @@ private lemma isCompact_shermanTakedaWeakReal_image_closedBall (R : ℝ) :
   let U := {T : TauCeti.ContinuousLinearMapUltraweak ℂ
       (EnvelopingHilbert A) (EnvelopingHilbert A) //
       T.toCLM ∈ envelopingVonNeumann A}
-  let B_U : Set U := {T : U | ‖T.1.toCLM‖ ≤ R}
+  let B_U : Set U := {T : U | ‖T.val.toCLM‖ ≤ R}
   have hBU_cpt : IsCompact B_U := by
     have hind : IsInducing (Subtype.val : U → _) := ⟨rfl⟩
     rw [hind.isCompact_iff]
@@ -186,12 +191,12 @@ private lemma isCompact_shermanTakedaWeakReal_image_closedBall (R : ℝ) :
     rw [himg]
     exact isCompact_image_ultraweakOfCLM_envelopingVonNeumann_inter_closedBall A R
   let g_U : U → WeakDual ℂ (StrongDual ℂ A) :=
-    fun T ↦ StrongDual.toWeakDual (shermanTakedaLI A ⟨T.1.toCLM, T.2⟩)
+    fun T ↦ StrongDual.toWeakDual (shermanTakedaLI A ⟨T.val.toCLM, T.property⟩)
   let h_U : envelopingVonNeumann A → U :=
-    fun x ↦ ⟨TauCeti.ContinuousLinearMapUltraweak.ofCLM (x : _ →L[ℂ] _), x.2⟩
+    fun x ↦ ⟨TauCeti.ContinuousLinearMapUltraweak.ofCLM (x : _ →L[ℂ] _), x.property⟩
   have hg_h (x : envelopingVonNeumann A) : g_U (h_U x) = shermanTakedaWeakReal A x := by
     apply DFunLike.ext; intro f
-    change envelopingDualExt f ⟨(x : _ →L[ℂ] _), x.2⟩ = envelopingDualExt f x
+    change envelopingDualExt f ⟨(x : _ →L[ℂ] _), x.property⟩ = envelopingDualExt f x
     rfl
   have hMR_eq : shermanTakedaWeakReal A '' Metric.closedBall 0 R = g_U '' B_U := by
     ext ψ
@@ -299,7 +304,7 @@ private lemma continuous_toWeakDual_shermanTakedaEquiv :
     Continuous fun x : {T : TauCeti.ContinuousLinearMapUltraweak ℂ
         (EnvelopingHilbert A) (EnvelopingHilbert A) //
         T.toCLM ∈ envelopingVonNeumann A} ↦
-      StrongDual.toWeakDual (shermanTakedaEquiv A ⟨x.1.toCLM, x.2⟩) := by
+      StrongDual.toWeakDual (shermanTakedaEquiv A ⟨x.val.toCLM, x.property⟩) := by
   simpa [shermanTakedaEquiv, LinearIsometryEquiv.coe_ofSurjective] using
     continuous_toWeakDual_shermanTakedaLI A
 
@@ -316,17 +321,17 @@ theorem tendsto_ultraweak_iff_tendsto_weakDual_shermanTakedaEquiv {ι : Type*} {
       l (𝓝 (StrongDual.toWeakDual (shermanTakedaEquiv A y))) := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · have hsub : Tendsto (fun i ↦
-        (⟨TauCeti.ContinuousLinearMapUltraweak.ofCLM (x i : _ →L[ℂ] _), (x i).2⟩ :
+        (⟨TauCeti.ContinuousLinearMapUltraweak.ofCLM (x i : _ →L[ℂ] _), (x i).property⟩ :
           {T : TauCeti.ContinuousLinearMapUltraweak ℂ
             (EnvelopingHilbert A) (EnvelopingHilbert A) //
             T.toCLM ∈ envelopingVonNeumann A}))
-        l (𝓝 ⟨TauCeti.ContinuousLinearMapUltraweak.ofCLM (y : _ →L[ℂ] _), y.2⟩) :=
+        l (𝓝 ⟨TauCeti.ContinuousLinearMapUltraweak.ofCLM (y : _ →L[ℂ] _), y.property⟩) :=
       tendsto_subtype_rng.mpr h
     exact ((continuous_toWeakDual_shermanTakedaEquiv (A := A)).tendsto _).comp hsub
   · rw [TauCeti.ContinuousLinearMapUltraweak.tendsto_iff_forall_inner_ampliation_apply_tendsto]
     intro ξ η
-    have heval := ((WeakDual.eval_continuous (ampliationDual A ξ η)).tendsto _).comp h
-    simpa [Function.comp_def, envelopingDualExt_ampliationDual] using heval
+    have heval := WeakDual.tendsto_iff_forall_eval_tendsto.mp h (ampliationDual A ξ η)
+    simpa [envelopingDualExt_ampliationDual] using heval
 
 /-- `shermanTakedaEquiv A` intertwines operator multiplication on `envelopingVonNeumann A` with
 the first Arens product `TauCeti.arensMul ℂ A`. -/
@@ -336,7 +341,7 @@ the first Arens product `TauCeti.arensMul ℂ A`. -/
   have hcont_uw : Continuous fun z : {T : TauCeti.ContinuousLinearMapUltraweak ℂ
         (EnvelopingHilbert A) (EnvelopingHilbert A) //
         T.toCLM ∈ envelopingVonNeumann A} ↦
-      StrongDual.toWeakDual (shermanTakedaEquiv A ⟨z.1.toCLM, z.2⟩) :=
+      StrongDual.toWeakDual (shermanTakedaEquiv A ⟨z.val.toCLM, z.property⟩) :=
     continuous_toWeakDual_shermanTakedaEquiv
   have hstep1 (a : A) (z : envelopingVonNeumann A) :
       shermanTakedaEquiv A (toEnveloping A a * z) =
@@ -346,16 +351,18 @@ the first Arens product `TauCeti.arensMul ℂ A`. -/
     have hc1 : Continuous fun z : {T : TauCeti.ContinuousLinearMapUltraweak ℂ
           (EnvelopingHilbert A) (EnvelopingHilbert A) //
           T.toCLM ∈ envelopingVonNeumann A} ↦
-        StrongDual.toWeakDual (shermanTakedaEquiv A (toEnveloping A a * ⟨z.1.toCLM, z.2⟩)) := by
+        StrongDual.toWeakDual (shermanTakedaEquiv A
+            (toEnveloping A a * ⟨z.val.toCLM, z.property⟩)) := by
       have hm := (VonNeumannAlgebra.isUltraweakContinuous_iff _).mp
         ((VonNeumannAlgebra.isUltraweakContinuous_id _).const_mul (toEnveloping A a))
-      exact hcont_uw.comp (hm.subtype_mk fun u ↦ (toEnveloping A a * ⟨u.1.toCLM, u.2⟩).2)
+      exact hcont_uw.comp (hm.subtype_mk fun u ↦
+          (toEnveloping A a * ⟨u.val.toCLM, u.property⟩).property)
     have hc2 : Continuous fun z : {T : TauCeti.ContinuousLinearMapUltraweak ℂ
           (EnvelopingHilbert A) (EnvelopingHilbert A) //
           T.toCLM ∈ envelopingVonNeumann A} ↦
         StrongDual.toWeakDual (TauCeti.arensMul ℂ A
           (shermanTakedaEquiv A (toEnveloping A a))
-          (shermanTakedaEquiv A ⟨z.1.toCLM, z.2⟩)) := by
+          (shermanTakedaEquiv A ⟨z.val.toCLM, z.property⟩)) := by
       rw [shermanTakedaEquiv_toEnveloping]
       exact (TauCeti.continuous_toWeakDual_arensMul_inclusionInDoubleDual_right a).comp hcont_uw
     refine eq_of_ultraweak_continuous_of_toEnveloping_eq A hc1 hc2 (fun b ↦ ?_) z
@@ -368,15 +375,15 @@ the first Arens product `TauCeti.arensMul ℂ A`. -/
   have hc1 : Continuous fun z : {T : TauCeti.ContinuousLinearMapUltraweak ℂ
         (EnvelopingHilbert A) (EnvelopingHilbert A) //
         T.toCLM ∈ envelopingVonNeumann A} ↦
-      StrongDual.toWeakDual (shermanTakedaEquiv A (⟨z.1.toCLM, z.2⟩ * y)) := by
+      StrongDual.toWeakDual (shermanTakedaEquiv A (⟨z.val.toCLM, z.property⟩ * y)) := by
     have hm := (VonNeumannAlgebra.isUltraweakContinuous_iff _).mp
       ((VonNeumannAlgebra.isUltraweakContinuous_id _).mul_const y)
-    exact hcont_uw.comp (hm.subtype_mk fun u ↦ (⟨u.1.toCLM, u.2⟩ * y).2)
+    exact hcont_uw.comp (hm.subtype_mk fun u ↦ (⟨u.val.toCLM, u.property⟩ * y).property)
   have hc2 : Continuous fun z : {T : TauCeti.ContinuousLinearMapUltraweak ℂ
         (EnvelopingHilbert A) (EnvelopingHilbert A) //
         T.toCLM ∈ envelopingVonNeumann A} ↦
       StrongDual.toWeakDual (TauCeti.arensMul ℂ A
-        (shermanTakedaEquiv A ⟨z.1.toCLM, z.2⟩) (shermanTakedaEquiv A y)) :=
+        (shermanTakedaEquiv A ⟨z.val.toCLM, z.property⟩) (shermanTakedaEquiv A y)) :=
     (TauCeti.continuous_toWeakDual_arensMul_left (shermanTakedaEquiv A y)).comp hcont_uw
   exact eq_of_ultraweak_continuous_of_toEnveloping_eq A hc1 hc2
     (fun a ↦ congrArg StrongDual.toWeakDual (hstep1 a y)) x
@@ -389,7 +396,7 @@ theorem shermanTakedaEquiv_mul_rev (x y : envelopingVonNeumann A) :
   have hcont_uw : Continuous fun z : {T : TauCeti.ContinuousLinearMapUltraweak ℂ
         (EnvelopingHilbert A) (EnvelopingHilbert A) //
         T.toCLM ∈ envelopingVonNeumann A} ↦
-      StrongDual.toWeakDual (shermanTakedaEquiv A ⟨z.1.toCLM, z.2⟩) :=
+      StrongDual.toWeakDual (shermanTakedaEquiv A ⟨z.val.toCLM, z.property⟩) :=
     continuous_toWeakDual_shermanTakedaEquiv
   have hstep1 (z : envelopingVonNeumann A) (b : A) :
       shermanTakedaEquiv A (z * toEnveloping A b) =
@@ -399,15 +406,17 @@ theorem shermanTakedaEquiv_mul_rev (x y : envelopingVonNeumann A) :
     have hc1 : Continuous fun z : {T : TauCeti.ContinuousLinearMapUltraweak ℂ
           (EnvelopingHilbert A) (EnvelopingHilbert A) //
           T.toCLM ∈ envelopingVonNeumann A} ↦
-        StrongDual.toWeakDual (shermanTakedaEquiv A (⟨z.1.toCLM, z.2⟩ * toEnveloping A b)) := by
+        StrongDual.toWeakDual (shermanTakedaEquiv A
+            (⟨z.val.toCLM, z.property⟩ * toEnveloping A b)) := by
       have hm := (VonNeumannAlgebra.isUltraweakContinuous_iff _).mp
         ((VonNeumannAlgebra.isUltraweakContinuous_id _).mul_const (toEnveloping A b))
-      exact hcont_uw.comp (hm.subtype_mk fun u ↦ (⟨u.1.toCLM, u.2⟩ * toEnveloping A b).2)
+      exact hcont_uw.comp (hm.subtype_mk fun u ↦
+          (⟨u.val.toCLM, u.property⟩ * toEnveloping A b).property)
     have hc2 : Continuous fun z : {T : TauCeti.ContinuousLinearMapUltraweak ℂ
           (EnvelopingHilbert A) (EnvelopingHilbert A) //
           T.toCLM ∈ envelopingVonNeumann A} ↦
         StrongDual.toWeakDual (TauCeti.arensMulRev ℂ A
-          (shermanTakedaEquiv A ⟨z.1.toCLM, z.2⟩)
+          (shermanTakedaEquiv A ⟨z.val.toCLM, z.property⟩)
           (shermanTakedaEquiv A (toEnveloping A b))) := by
       rw [shermanTakedaEquiv_toEnveloping]
       exact (TauCeti.continuous_toWeakDual_arensMulRev_inclusionInDoubleDual_left b).comp hcont_uw
@@ -421,15 +430,15 @@ theorem shermanTakedaEquiv_mul_rev (x y : envelopingVonNeumann A) :
   have hc1 : Continuous fun z : {T : TauCeti.ContinuousLinearMapUltraweak ℂ
         (EnvelopingHilbert A) (EnvelopingHilbert A) //
         T.toCLM ∈ envelopingVonNeumann A} ↦
-      StrongDual.toWeakDual (shermanTakedaEquiv A (x * ⟨z.1.toCLM, z.2⟩)) := by
+      StrongDual.toWeakDual (shermanTakedaEquiv A (x * ⟨z.val.toCLM, z.property⟩)) := by
     have hm := (VonNeumannAlgebra.isUltraweakContinuous_iff _).mp
       ((VonNeumannAlgebra.isUltraweakContinuous_id _).const_mul x)
-    exact hcont_uw.comp (hm.subtype_mk fun u ↦ (x * ⟨u.1.toCLM, u.2⟩).2)
+    exact hcont_uw.comp (hm.subtype_mk fun u ↦ (x * ⟨u.val.toCLM, u.property⟩).property)
   have hc2 : Continuous fun z : {T : TauCeti.ContinuousLinearMapUltraweak ℂ
         (EnvelopingHilbert A) (EnvelopingHilbert A) //
         T.toCLM ∈ envelopingVonNeumann A} ↦
       StrongDual.toWeakDual (TauCeti.arensMulRev ℂ A
-        (shermanTakedaEquiv A x) (shermanTakedaEquiv A ⟨z.1.toCLM, z.2⟩)) :=
+        (shermanTakedaEquiv A x) (shermanTakedaEquiv A ⟨z.val.toCLM, z.property⟩)) :=
     (TauCeti.continuous_toWeakDual_arensMulRev_right (shermanTakedaEquiv A x)).comp hcont_uw
   exact eq_of_ultraweak_continuous_of_toEnveloping_eq A hc1 hc2
     (fun b ↦ congrArg StrongDual.toWeakDual (hstep1 x b)) y
@@ -532,7 +541,8 @@ theorem isUltraweakContinuous_envelopingBitranspose (T : A →L[ℂ] B) :
   rw [VonNeumannAlgebra.isUltraweakContinuous_tendsto_iff]
   intro l x a hx
   rw [tendsto_ultraweak_iff_tendsto_weakDual_shermanTakedaEquiv] at hx ⊢
-  have hcont := (ContinuousLinearMap.continuous_toWeakDual_precomp_precomp T).tendsto
+  have hcont := (WeakDual.continuous_precomp
+    (ContinuousLinearMap.precomp ℂ T : StrongDual ℂ B →L[ℂ] StrongDual ℂ A)).tendsto
     (StrongDual.toWeakDual (shermanTakedaEquiv A a))
   have hcomp : Tendsto
       (fun i ↦ StrongDual.toWeakDual (shermanTakedaEquiv B (envelopingBitranspose T (x i)))) l
@@ -565,13 +575,13 @@ theorem eq_of_isUltraweakContinuous_of_toEnveloping_eq
         (EnvelopingHilbert A) (EnvelopingHilbert A) //
         T.toCLM ∈ envelopingVonNeumann A} ↦
       TauCeti.ContinuousLinearMapUltraweak.ofCLM
-        ((f₁ ⟨z.1.toCLM, z.2⟩ : envelopingVonNeumann B) :
+        ((f₁ ⟨z.val.toCLM, z.property⟩ : envelopingVonNeumann B) :
           EnvelopingHilbert B →L[ℂ] EnvelopingHilbert B))
     (g₂ := fun z : {T : TauCeti.ContinuousLinearMapUltraweak ℂ
         (EnvelopingHilbert A) (EnvelopingHilbert A) //
         T.toCLM ∈ envelopingVonNeumann A} ↦
       TauCeti.ContinuousLinearMapUltraweak.ofCLM
-        ((f₂ ⟨z.1.toCLM, z.2⟩ : envelopingVonNeumann B) :
+        ((f₂ ⟨z.val.toCLM, z.property⟩ : envelopingVonNeumann B) :
           EnvelopingHilbert B →L[ℂ] EnvelopingHilbert B))
     ((VonNeumannAlgebra.isUltraweakContinuous_iff f₁).mp hf₁)
     ((VonNeumannAlgebra.isUltraweakContinuous_iff f₂).mp hf₂)

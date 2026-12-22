@@ -27,7 +27,13 @@ k) = P_1(G)$) for all $1 \le k \le n - 4$, yielding uniform Blackburn generating
 
 ## Main declarations
 
-* `Group.twoStepCentralizer`, `Group.twoStepCentralizer_def`, `Group.mem_twoStepCentralizer_iff`,
+* `Subgroup.centralizerMod`, `Subgroup.centralizerMod_def`, `Subgroup.mem_centralizerMod_iff`,
+  `Subgroup.mem_centralizerMod_iff_conj`, `Subgroup.le_centralizerMod_iff`,
+  `Subgroup.centralizerMod_antitone_left`, `Subgroup.centralizerMod_mono_right`,
+  `Subgroup.centralizerMod_bot`, `Subgroup.instNormalCentralizerMod`,
+  `Subgroup.map_centralizerMod`.
+* `Group.twoStepCentralizer`, `Group.twoStepCentralizer_eq_centralizerMod`,
+  `Group.twoStepCentralizer_def`, `Group.mem_twoStepCentralizer_iff`,
   `Group.le_twoStepCentralizer_iff`, `Group.le_twoStepCentralizer_iff_commutator_le`,
   `Group.twoStepCentralizer_characteristic`, `Group.twoStepCentralizer_normal`,
   `Group.commutator_le_twoStepCentralizer`, `Group.twoStepCentralizer_eq_top_of_isMulCommutative`,
@@ -72,54 +78,123 @@ public section
 open Subgroup PaperLib.Subgroup
 open scoped commutatorElement
 
-/-! ### 1. Two-Step Centralizers and Blackburn Commutator Sequences -/
+/-! ### 1. Modular Section Centralizers (`Subgroup.centralizerMod`) -/
+
+namespace Subgroup
+
+section CentralizerMod
+
+variable {G : Type*} [Group G]
+
+/-- Given subgroups $H, K \le G$ with $K \trianglelefteq G$, `centralizerMod H K` is the
+modular (section) centralizer $C_G(H / K) = \{ g \in G \mid \forall h \in H,\; [g, h] \in K \}$,
+defined as the preimage under $G \twoheadrightarrow G / K$ of the centralizer of $H K / K$ in
+$G / K$. -/
+@[expose] def centralizerMod (H K : Subgroup G) [K.Normal] : Subgroup G :=
+  (centralizer ((H.map (QuotientGroup.mk' K)) : Set (G ⧸ K))).comap (QuotientGroup.mk' K)
+
+/-- Unfolding equation for `Subgroup.centralizerMod`. -/
+theorem centralizerMod_def (H K : Subgroup G) [K.Normal] :
+    centralizerMod H K =
+      (centralizer ((H.map (QuotientGroup.mk' K)) : Set (G ⧸ K))).comap (QuotientGroup.mk' K) :=
+  rfl
+
+/-- Commutator-form membership characterization for `Subgroup.centralizerMod`. -/
+theorem mem_centralizerMod_iff {H K : Subgroup G} [K.Normal] {g : G} :
+    g ∈ centralizerMod H K ↔ ∀ h ∈ H, ⁅g, h⁆ ∈ K := by
+  simp only [centralizerMod, mem_comap, mem_centralizer_iff_commutator_eq_one', SetLike.mem_coe,
+    mem_map, QuotientGroup.mk'_apply, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂]
+  refine forall₂_congr fun h _ ↦ ?_
+  change (QuotientGroup.mk' K) g * (QuotientGroup.mk' K) h *
+      ((QuotientGroup.mk' K) g)⁻¹ * ((QuotientGroup.mk' K) h)⁻¹ = 1 ↔ ⁅g, h⁆ ∈ K
+  rw [← commutatorElement_def, ← map_commutatorElement, ← MonoidHom.mem_ker,
+    QuotientGroup.ker_mk']
+
+/-- Conjugation-form membership characterization for `Subgroup.centralizerMod`. -/
+theorem mem_centralizerMod_iff_conj {H K : Subgroup G} [K.Normal] {g : G} :
+    g ∈ centralizerMod H K ↔ ∀ h ∈ H, g * h * g⁻¹ * h⁻¹ ∈ K := by
+  simp only [mem_centralizerMod_iff, commutatorElement_def]
+
+@[simp]
+theorem le_centralizerMod_iff {L H K : Subgroup G} [K.Normal] :
+    L ≤ centralizerMod H K ↔ ⁅L, H⁆ ≤ K := by
+  rw [commutator_le]
+  exact ⟨fun hL g hg h hh ↦ mem_centralizerMod_iff.mp (hL hg) h hh,
+    fun hcomm g hg ↦ mem_centralizerMod_iff.mpr fun h hh ↦ hcomm g hg h hh⟩
+
+/-- `Subgroup.centralizerMod` is antitone in its left (centralized) subgroup argument. -/
+theorem centralizerMod_antitone_left {H₁ H₂ K : Subgroup G} [K.Normal] (h : H₁ ≤ H₂) :
+    centralizerMod H₂ K ≤ centralizerMod H₁ K :=
+  fun _ hg ↦ mem_centralizerMod_iff.mpr fun x hx ↦ mem_centralizerMod_iff.mp hg x (h hx)
+
+/-- `Subgroup.centralizerMod` is monotone in its right (modulus) normal subgroup argument. -/
+theorem centralizerMod_mono_right {H K₁ K₂ : Subgroup G} [K₁.Normal] [K₂.Normal] (h : K₁ ≤ K₂) :
+    centralizerMod H K₁ ≤ centralizerMod H K₂ :=
+  fun _ hg ↦ mem_centralizerMod_iff.mpr fun x hx ↦ h (mem_centralizerMod_iff.mp hg x hx)
+
+@[simp]
+theorem centralizerMod_bot (H : Subgroup G) :
+    centralizerMod H (⊥ : Subgroup G) = centralizer (H : Set G) := by
+  ext g
+  simp [mem_centralizerMod_iff, mem_centralizer_iff_commutator_eq_one']
+
+/-- If both $H$ and $K$ are normal in $G$, then `Subgroup.centralizerMod H K` is normal in $G$. -/
+instance instNormalCentralizerMod {H K : Subgroup G} [H.Normal] [K.Normal] :
+    (centralizerMod H K).Normal := by
+  have : (H.map (QuotientGroup.mk' K)).Normal :=
+    Normal.map ‹_› (QuotientGroup.mk' K) (QuotientGroup.mk'_surjective K)
+  exact Normal.comap inferInstance (QuotientGroup.mk' K)
+
+/-- Transport of `Subgroup.centralizerMod` along a multiplicative group equivalence. -/
+theorem map_centralizerMod {G' : Type*} [Group G'] (H K : Subgroup G) [K.Normal]
+    (e : G ≃* G') [(K.map e.toMonoidHom).Normal] :
+    (centralizerMod H K).map e.toMonoidHom =
+      centralizerMod (H.map e.toMonoidHom) (K.map e.toMonoidHom) := by
+  ext x
+  simp only [mem_map, MulEquiv.coe_toMonoidHom, mem_centralizerMod_iff]
+  refine ⟨fun ⟨g, hg, hgx⟩ y ⟨h, hh, hhy⟩ ↦ ?_,
+    fun hx ↦ ⟨e.symm x, fun h hh ↦ ?_, e.apply_symm_apply x⟩⟩
+  · subst hgx hhy; rw [← map_commutatorElement]; exact ⟨⁅g, h⁆, hg h hh, rfl⟩
+  · obtain ⟨k, hk, hkeq⟩ := hx (e h) ⟨h, hh, rfl⟩
+    have hEq : ⁅e.symm x, h⁆ = k :=
+      e.injective (by rw [map_commutatorElement, e.apply_symm_apply, ← hkeq])
+    exact hEq ▸ hk
+
+end CentralizerMod
+
+end Subgroup
+
+/-! ### 2. Two-Step Centralizers and Blackburn Commutator Sequences -/
 
 namespace Group
 
 section TwoStepCentralizer
 
-private lemma commutatorElement_right_inv_mem_of_normal {G : Type*} [Group G] {N : Subgroup G}
-    [N.Normal] {x g : G} (h : ⁅x, g⁆ ∈ N) : ⁅x, g⁻¹⁆ ∈ N := by
-  have h1 : ⁅x, g⁆ * (g * ⁅x, g⁻¹⁆ * g⁻¹) = 1 := by simp [commutatorElement_def, mul_assoc]
-  have hconj : g * ⁅x, g⁻¹⁆ * g⁻¹ ∈ N := eq_inv_of_mul_eq_one_right h1 ▸ inv_mem h
-  simpa [mul_assoc] using (inferInstance : N.Normal).conj_mem _ hconj g⁻¹
+/-- The $k$-th **two-step centralizer** of a group $G$ (`0`-indexed `lowerCentralSeries`):
+the modular centralizer $C_G(\gamma_k(G) / \gamma_{k+2}(G))$ (`Subgroup.centralizerMod`),
+consisting of elements $g \in G$ satisfying $[x, g] \in \gamma_{k+2}(G)$ for all
+$x \in \gamma_k(G)$. -/
+def twoStepCentralizer (G : Type*) [Group G] (k : ℕ) : Subgroup G :=
+  Subgroup.centralizerMod ((⊤ : Subgroup G).lowerCentralSeries k)
+    ((⊤ : Subgroup G).lowerCentralSeries (k + 2))
 
-private lemma commutatorElement_left_inv_mem_of_normal {G : Type*} [Group G] {N : Subgroup G}
-    [N.Normal] {x g : G} (h : ⁅x, g⁆ ∈ N) : ⁅x⁻¹, g⁆ ∈ N := by
-  have hswap : ⁅g, x⁆ ∈ N := by rw [← commutatorElement_inv]; exact inv_mem h
-  rw [← commutatorElement_inv]
-  exact inv_mem (commutatorElement_right_inv_mem_of_normal hswap)
-
-private def leftCommutatorPreimage {G : Type*} [Group G] (N : Subgroup G) [N.Normal] (g : G) :
-    Subgroup G where
-  carrier := { x : G | ⁅x, g⁆ ∈ N }
-  one_mem' := by simp
-  mul_mem' {a b} ha hb := by
-    rw [Set.mem_ofPred_eq, commutatorElement_mul_left_eq_conj_mul]
-    exact mul_mem ((inferInstance : N.Normal).conj_mem _ hb a) ha
-  inv_mem' {_} ha := commutatorElement_left_inv_mem_of_normal ha
-
-/-- The $k$-th **two-step centralizer** of a group $G$ (`0`-indexed `lowerCentralSeries`): the
-subgroup of elements $g \in G$ satisfying $[x, g] \in \gamma_{k+2}(G)$ for all
-$x \in \gamma_k(G)$, i.e., centralizing $\gamma_k(G) / \gamma_{k+2}(G)$. -/
-def twoStepCentralizer (G : Type*) [Group G] (k : ℕ) : Subgroup G where
-  carrier := { g : G | ∀ x ∈ (⊤ : Subgroup G).lowerCentralSeries k,
-    ⁅x, g⁆ ∈ (⊤ : Subgroup G).lowerCentralSeries (k + 2) }
-  one_mem' x _ := by simp
-  mul_mem' {a b} ha hb x hx := by
-    have hsplit : ⁅x, a * b⁆ = ⁅x, a⁆ * (a * ⁅x, b⁆ * a⁻¹) := by
-      simp [commutatorElement_def, mul_assoc]
-    rw [hsplit]
-    exact mul_mem (ha x hx) ((inferInstance :
-      ((⊤ : Subgroup G).lowerCentralSeries (k + 2)).Normal).conj_mem _ (hb x hx) a)
-  inv_mem' {_} ha x hx := commutatorElement_right_inv_mem_of_normal (ha x hx)
+/-- Modular-centralizer unfolding for `Group.twoStepCentralizer`. -/
+theorem twoStepCentralizer_eq_centralizerMod (G : Type*) [Group G] (k : ℕ) :
+    twoStepCentralizer G k =
+      Subgroup.centralizerMod ((⊤ : Subgroup G).lowerCentralSeries k)
+        ((⊤ : Subgroup G).lowerCentralSeries (k + 2)) := by
+  rw [twoStepCentralizer]
 
 /-- Carrier equation for `Group.twoStepCentralizer`. -/
 theorem twoStepCentralizer_def (G : Type*) [Group G] (k : ℕ) :
     (twoStepCentralizer G k : Set G) =
       { g : G | ∀ x ∈ (⊤ : Subgroup G).lowerCentralSeries k,
         ⁅x, g⁆ ∈ (⊤ : Subgroup G).lowerCentralSeries (k + 2) } := by
-  rw [twoStepCentralizer]; rfl
+  ext g
+  simp only [SetLike.mem_coe, twoStepCentralizer_eq_centralizerMod, Subgroup.mem_centralizerMod_iff,
+    Set.mem_ofPred_eq]
+  refine forall₂_congr fun x _ ↦ ?_
+  rw [← commutatorElement_inv, inv_mem_iff]
 
 @[simp, grind =]
 theorem mem_twoStepCentralizer_iff {G : Type*} [Group G] {k : ℕ} {g : G} :
@@ -133,15 +208,14 @@ $[\gamma_k(G), H] \le \gamma_{k+2}(G)$. -/
 theorem le_twoStepCentralizer_iff {G : Type*} [Group G] {k : ℕ} {H : Subgroup G} :
     H ≤ twoStepCentralizer G k ↔
       ⁅(⊤ : Subgroup G).lowerCentralSeries k, H⁆ ≤ (⊤ : Subgroup G).lowerCentralSeries (k + 2) := by
-  rw [Subgroup.commutator_le]
-  exact ⟨fun hH x hx g hg ↦ mem_twoStepCentralizer_iff.mp (hH hg) x hx,
-    fun h g hg ↦ mem_twoStepCentralizer_iff.mpr fun x hx ↦ h x hx g hg⟩
+  rw [twoStepCentralizer_eq_centralizerMod, Subgroup.le_centralizerMod_iff,
+    Subgroup.commutator_comm]
 
 /-- Symmetric commutator characterization of `H ≤ Group.twoStepCentralizer G k`. -/
 theorem le_twoStepCentralizer_iff_commutator_le {G : Type*} [Group G] {k : ℕ} {H : Subgroup G} :
     H ≤ twoStepCentralizer G k ↔
       ⁅H, (⊤ : Subgroup G).lowerCentralSeries k⁆ ≤ (⊤ : Subgroup G).lowerCentralSeries (k + 2) := by
-  rw [le_twoStepCentralizer_iff, Subgroup.commutator_comm]
+  rw [twoStepCentralizer_eq_centralizerMod, Subgroup.le_centralizerMod_iff]
 
 private lemma mem_twoStepCentralizer_iff_of_le_sup_zpowers {G : Type*} [Group G] {k : ℕ} {x g : G}
     (hx : x ∈ (⊤ : Subgroup G).lowerCentralSeries k)
@@ -149,42 +223,53 @@ private lemma mem_twoStepCentralizer_iff_of_le_sup_zpowers {G : Type*} [Group G]
       (⊤ : Subgroup G).lowerCentralSeries (k + 1) ⊔ Subgroup.zpowers x) :
     g ∈ twoStepCentralizer G k ↔ ⁅x, g⁆ ∈ (⊤ : Subgroup G).lowerCentralSeries (k + 2) := by
   refine ⟨fun hg ↦ mem_twoStepCentralizer_iff.mp hg x hx, fun hxg ↦ ?_⟩
+  let L2 := (⊤ : Subgroup G).lowerCentralSeries (k + 2)
+  let φ := QuotientGroup.mk' L2
+  have hmem : ∀ y : G, ⁅y, g⁆ ∈ L2 → φ y ∈ Subgroup.centralizer ({φ g} : Set (G ⧸ L2)) :=
+    fun y hy ↦ by
+      simp only [Subgroup.mem_centralizer_iff, Set.mem_singleton_iff, forall_eq]
+      have h1 : φ ⁅y, g⁆ = 1 := (QuotientGroup.eq_one_iff _).mpr hy
+      rw [map_commutatorElement, commutatorElement_eq_one_iff_commute] at h1
+      exact h1.symm.eq
   have hle : (⊤ : Subgroup G).lowerCentralSeries (k + 1) ⊔ Subgroup.zpowers x ≤
-      leftCommutatorPreimage ((⊤ : Subgroup G).lowerCentralSeries (k + 2)) g := by
-    rw [sup_le_iff, Subgroup.zpowers_le]
-    refine ⟨fun y hy ↦ ?_, hxg⟩
+      (Subgroup.centralizer ({φ g} : Set (G ⧸ L2))).comap φ := by
+    refine sup_le (fun y hy ↦ hmem y ?_) (Subgroup.zpowers_le.mpr (hmem x hxg))
     change ⁅y, g⁆ ∈ (⊤ : Subgroup G).lowerCentralSeries (k + 2)
-    rw [lowerCentralSeries_succ]
-    exact Subgroup.commutator_mem_commutator hy (Subgroup.mem_top g)
-  exact mem_twoStepCentralizer_iff.mpr fun y hy ↦ hle (hgen hy)
+    rw [lowerCentralSeries_succ]; exact Subgroup.commutator_mem_commutator hy (Subgroup.mem_top g)
+  refine mem_twoStepCentralizer_iff.mpr fun y hy ↦ (QuotientGroup.eq_one_iff ⁅y, g⁆).mp ?_
+  have hc := hle (hgen hy)
+  simp only [Subgroup.mem_comap, Subgroup.mem_centralizer_iff, Set.mem_singleton_iff,
+    forall_eq] at hc
+  change φ ⁅y, g⁆ = 1
+  rw [map_commutatorElement, commutatorElement_eq_one_iff_commute]
+  exact hc.symm
 
 /-- Every two-step centralizer `Group.twoStepCentralizer G k` is characteristic in $G$. -/
 instance twoStepCentralizer_characteristic (G : Type*) [Group G] (k : ℕ) :
     (twoStepCentralizer G k).Characteristic := by
-  refine ⟨fun ϕ ↦ ?_⟩
-  ext g
+  refine ⟨fun ϕ ↦ Subgroup.ext fun g ↦ ?_⟩
   simp only [Subgroup.mem_comap, MulEquiv.coe_toMonoidHom, mem_twoStepCentralizer_iff]
   have hfix : ∀ m : ℕ, ∀ z : G, ϕ z ∈ (⊤ : Subgroup G).lowerCentralSeries m ↔
       z ∈ (⊤ : Subgroup G).lowerCentralSeries m := fun m z ↦
     SetLike.ext_iff.mp (Subgroup.Characteristic.fixed
       (inferInstance : ((⊤ : Subgroup G).lowerCentralSeries m).Characteristic) ϕ) z
   refine ⟨fun h x hx ↦ (hfix (k + 2) ⁅x, g⁆).mp
-      (by simpa [map_commutatorElement] using h (ϕ x) ((hfix k x).mpr hx)),
-    fun hg y hy ↦ ?_⟩
+      (by simpa [map_commutatorElement] using h (ϕ x) ((hfix k x).mpr hx)), fun hg y hy ↦ ?_⟩
   have hx : ϕ.symm y ∈ (⊤ : Subgroup G).lowerCentralSeries k := by
     rwa [← hfix k (ϕ.symm y), ϕ.apply_symm_apply]
   simpa [map_commutatorElement] using (hfix (k + 2) ⁅ϕ.symm y, g⁆).mpr (hg (ϕ.symm y) hx)
 
 /-- Every two-step centralizer `Group.twoStepCentralizer G k` is a normal subgroup of $G$. -/
 instance twoStepCentralizer_normal (G : Type*) [Group G] (k : ℕ) :
-    (twoStepCentralizer G k).Normal :=
-  Subgroup.normal_of_characteristic (twoStepCentralizer G k)
+    (twoStepCentralizer G k).Normal := by
+  rw [twoStepCentralizer_eq_centralizerMod]
+  exact Subgroup.instNormalCentralizerMod
 
 /-- For every group $G$ and $k \in \mathbb{N}$, $[G, G] \le \mathrm{twoStepCentralizer}(G, k)$. -/
 theorem commutator_le_twoStepCentralizer (G : Type*) [Group G] (k : ℕ) :
     commutator G ≤ twoStepCentralizer G k := by
   rw [← Subgroup.top_lowerCentralSeries_one, le_twoStepCentralizer_iff]
-  exact Subgroup.commutator_lowerCentralSeries_le k 1
+  exact Subgroup.commutator_lowerCentralSeries_le ⊤ k 1
 
 /-- On any commutative group $G$, every two-step centralizer equals $\top$. -/
 @[simp]
@@ -422,9 +507,8 @@ of order $p^{m+1}$ and nilpotency class $m$. -/
 theorem quotient_lowerCentralSeries (hG : IsMaximalClassPGroup p G) {n : ℕ}
     (hcard : Nat.card G = p ^ n) {m : ℕ} (hm2 : 2 ≤ m) (hmn : m ≤ n - 1) :
     IsMaximalClassPGroup p (G ⧸ (⊤ : Subgroup G).lowerCentralSeries m) :=
-  isMaximalClassPGroup_iff.mpr
-    ⟨m + 1, by omega, hG.natCard_quotient_lowerCentralSeries hcard (by omega) hmn,
-      hG.nilpotencyClass_quotient_lowerCentralSeries hcard (by omega) hmn⟩
+  isMaximalClassPGroup_iff.mpr ⟨m + 1, by omega, hG.natCard_quotient_lowerCentralSeries hcard
+    (by omega) hmn, hG.nilpotencyClass_quotient_lowerCentralSeries hcard (by omega) hmn⟩
 
 /-- In a maximal-class $p$-group $G$ of order $p^n$ ($p$ prime), every successive lower central
 factor $\gamma_k(G) / \gamma_{k+1}(G)$ with $1 \le k \le n - 2$ has exact prime order $p$. -/
@@ -464,25 +548,21 @@ theorem lowerCentralSeries_eq_sup_zpowers (hG : IsMaximalClassPGroup p G) {n : �
     (hx_not : x ∉ (⊤ : Subgroup G).lowerCentralSeries (k + 1)) :
     (⊤ : Subgroup G).lowerCentralSeries k =
       (⊤ : Subgroup G).lowerCentralSeries (k + 1) ⊔ Subgroup.zpowers x := by
-  have hp : p.Prime := Fact.out
-  have : Finite G := hG.finite
+  have hp : p.Prime := Fact.out; have : Finite G := hG.finite
   refine eq_sup_zpowers_of_prime_card hp ((⊤ : Subgroup G).lowerCentralSeries_antitone
     (Nat.le_succ k)) hx hx_not ?_
-  rw [hG.natCard_lowerCentralSeries hcard hk1 (by omega),
-    hG.natCard_lowerCentralSeries hcard (by omega) (by omega), ← pow_succ',
-    show n - 1 - (k + 1) + 1 = n - 1 - k by omega]
+  rw [hG.natCard_lowerCentralSeries hcard hk1 (by omega), hG.natCard_lowerCentralSeries hcard
+    (by omega) (by omega), ← pow_succ', show n - 1 - (k + 1) + 1 = n - 1 - k by omega]
 
 /-- In a maximal-class $p$-group $G$ of order $p^n$ ($p$ prime, $n \ge 4$), every two-step
 centralizer `Group.twoStepCentralizer G k` with $1 \le k \le n - 3$ is a proper subgroup of $G$. -/
 theorem twoStepCentralizer_ne_top (hG : IsMaximalClassPGroup p G) {n : ℕ}
     (hcard : Nat.card G = p ^ n) (hn : 4 ≤ n) {k : ℕ} (hk1 : 1 ≤ k) (hkn : k ≤ n - 3) :
     Group.twoStepCentralizer G k ≠ ⊤ := by
-  have hp : p.Prime := Fact.out
-  have : Finite G := hG.finite
-  intro htop
-  have hle := Subgroup.card_le_of_le (by
-    rw [lowerCentralSeries_succ, ← Group.le_twoStepCentralizer_iff, htop] :
-      (⊤ : Subgroup G).lowerCentralSeries (k + 1) ≤ (⊤ : Subgroup G).lowerCentralSeries (k + 2))
+  have hp : p.Prime := Fact.out; have : Finite G := hG.finite; intro htop
+  have hle := Subgroup.card_le_of_le (by rw [lowerCentralSeries_succ,
+    ← Group.le_twoStepCentralizer_iff, htop] :
+    (⊤ : Subgroup G).lowerCentralSeries (k + 1) ≤ (⊤ : Subgroup G).lowerCentralSeries (k + 2))
   rw [hG.natCard_lowerCentralSeries hcard (Nat.le_trans hk1 (Nat.le_succ k)) (by omega),
     hG.natCard_lowerCentralSeries hcard (by omega) (by omega)] at hle
   exact (Nat.pow_lt_pow_right hp.one_lt (by omega : n - 1 - (k + 2) < n - 1 - (k + 1))).not_ge hle
@@ -493,13 +573,12 @@ maximal-class $p$-group $G$ of order $p^n$ ($p$ prime, $n \ge 4$), every two-ste
 theorem index_twoStepCentralizer (hG : IsMaximalClassPGroup p G) {n : ℕ}
     (hcard : Nat.card G = p ^ n) (hn : 4 ≤ n) {k : ℕ} (hk1 : 1 ≤ k) (hkn : k ≤ n - 3) :
     (Group.twoStepCentralizer G k).index = p := by
-  have hp : p.Prime := Fact.out
-  have : Finite G := hG.finite
+  have hp : p.Prime := Fact.out; have : Finite G := hG.finite
   have hlt : (⊤ : Subgroup G).lowerCentralSeries (k + 1) <
       (⊤ : Subgroup G).lowerCentralSeries k :=
     lt_of_le_of_ne ((⊤ : Subgroup G).lowerCentralSeries_antitone (Nat.le_succ k)) fun heq ↦
       not_le_lowerCentralSeries_of_lt hG hcard (Nat.lt_succ_self k) (by omega) heq.symm.le
-  obtain ⟨x, hx, hx_not⟩ := IsConcreteLE.exists_of_lt hlt
+  obtain ⟨x, hx, hx_not⟩ := exists_mem_notMem_of_lt hlt
   have hgen := hG.lowerCentralSeries_eq_sup_zpowers hcard hk1 (by omega) hx hx_not
   let K₁ := (⊤ : Subgroup G).lowerCentralSeries (k + 1)
   let K₂ := (⊤ : Subgroup G).lowerCentralSeries (k + 2)
@@ -511,8 +590,8 @@ theorem index_twoStepCentralizer (hG : IsMaximalClassPGroup p G) {n : ℕ}
     { toFun := fun g ↦ QuotientGroup.mk ⟨⁅x, g⁆, hcomm_mem g⟩
       map_one' := by rw [QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf]; simp
       map_mul' := fun g₁ g₂ ↦ by
-        have hconj_mem : g₁ * ⁅x, g₂⁆ * g₁⁻¹ ∈ K₁ :=
-          (inferInstance : K₁.Normal).conj_mem _ (hcomm_mem g₂) g₁
+        have hconj_mem : g₁ * ⁅x, g₂⁆ * g₁⁻¹ ∈ K₁ := (inferInstance : K₁.Normal).conj_mem _
+          (hcomm_mem g₂) g₁
         have hsplit : (⟨⁅x, g₁ * g₂⁆, hcomm_mem (g₁ * g₂)⟩ : ↥K₁) =
             ⟨⁅x, g₁⁆, hcomm_mem g₁⟩ * ⟨g₁ * ⁅x, g₂⁆ * g₁⁻¹, hconj_mem⟩ := by
           ext; simp [commutatorElement_def, mul_assoc]
@@ -553,25 +632,22 @@ theorem natCard_twoStepCentralizer (hG : IsMaximalClassPGroup p G) {n : ℕ}
 /-- In a maximal-class $p$-group $G$ of order $p^n$ ($p$ prime, $n \ge 4$), $P_1(G) \ne \top$. -/
 theorem firstTwoStepCentralizer_ne_top (hG : IsMaximalClassPGroup p G) {n : ℕ}
     (hcard : Nat.card G = p ^ n) (hn : 4 ≤ n) :
-    Group.firstTwoStepCentralizer G ≠ ⊤ := by
-  rw [Group.firstTwoStepCentralizer_def]
-  exact hG.twoStepCentralizer_ne_top hcard hn le_rfl (by omega)
+    Group.firstTwoStepCentralizer G ≠ ⊤ :=
+  Group.firstTwoStepCentralizer_def G ▸ hG.twoStepCentralizer_ne_top hcard hn le_rfl (by omega)
 
 /-- In a maximal-class $p$-group $G$ of order $p^n$ ($p$ prime, $n \ge 4$),
 $[G : P_1(G)] = p$. -/
 theorem index_firstTwoStepCentralizer (hG : IsMaximalClassPGroup p G) {n : ℕ}
     (hcard : Nat.card G = p ^ n) (hn : 4 ≤ n) :
-    (Group.firstTwoStepCentralizer G).index = p := by
-  rw [Group.firstTwoStepCentralizer_def]
-  exact hG.index_twoStepCentralizer hcard hn le_rfl (by omega)
+    (Group.firstTwoStepCentralizer G).index = p :=
+  Group.firstTwoStepCentralizer_def G ▸ hG.index_twoStepCentralizer hcard hn le_rfl (by omega)
 
 /-- In a maximal-class $p$-group $G$ of order $p^n$ ($p$ prime, $n \ge 4$),
 $|P_1(G)| = p^{n-1}$. -/
 theorem natCard_firstTwoStepCentralizer (hG : IsMaximalClassPGroup p G) {n : ℕ}
     (hcard : Nat.card G = p ^ n) (hn : 4 ≤ n) :
-    Nat.card ↥(Group.firstTwoStepCentralizer G) = p ^ (n - 1) := by
-  rw [Group.firstTwoStepCentralizer_def]
-  exact hG.natCard_twoStepCentralizer hcard hn le_rfl (by omega)
+    Nat.card ↥(Group.firstTwoStepCentralizer G) = p ^ (n - 1) :=
+  Group.firstTwoStepCentralizer_def G ▸ hG.natCard_twoStepCentralizer hcard hn le_rfl (by omega)
 
 end LowerCentralQuotientsAndIndex
 
@@ -611,10 +687,8 @@ private lemma neg_pow_end_apply {M : Type*} [AddCommGroup M] (δ : Module.End �
 private lemma sum_range_one_sub_pow_apply {M : Type*} [AddCommGroup M] (δ : Module.End ℤ M)
     {p : ℕ} (hp3 : 3 ≤ p) (hp_odd : Odd p) (x : M) :
     (∑ i ∈ Finset.range p, ((1 - δ) ^ i) x) =
-      p • x +
-        (∑ t ∈ Finset.range (p - 2),
-          p.choose (t + 2) • ((-1 : ℤ) ^ (t + 1) • (δ ^ (t + 1)) x)) +
-        (δ ^ (p - 1)) x := by
+      p • x + (∑ t ∈ Finset.range (p - 2),
+          p.choose (t + 2) • ((-1 : ℤ) ^ (t + 1) • (δ ^ (t + 1)) x)) + (δ ^ (p - 1)) x := by
   have h1 := congrArg (fun f : Module.End ℤ M ↦ f x) (sum_range_one_add_pow (-δ) p)
   rw [← sub_eq_add_neg 1 δ, LinearMap.sum_apply, LinearMap.sum_apply] at h1
   rw [h1]
@@ -624,10 +698,8 @@ private lemma sum_range_one_sub_pow_apply {M : Type*} [AddCommGroup M] (δ : Mod
   have hlast : p.choose p • ((-δ) ^ (p - 2 + 1)) x = (δ ^ (p - 1)) x := by
     rw [show p - 2 + 1 = p - 1 by omega, Nat.choose_self, one_smul, neg_pow_end_apply,
       hp1_even.neg_one_pow, one_zsmul]
-  have hmid :
-      (∑ t ∈ Finset.range (p - 2), p.choose (t + 1 + 1) • ((-δ) ^ (t + 1)) x) =
-        ∑ t ∈ Finset.range (p - 2),
-          p.choose (t + 2) • ((-1 : ℤ) ^ (t + 1) • (δ ^ (t + 1)) x) :=
+  have hmid : (∑ t ∈ Finset.range (p - 2), p.choose (t + 1 + 1) • ((-δ) ^ (t + 1)) x) =
+      ∑ t ∈ Finset.range (p - 2), p.choose (t + 2) • ((-1 : ℤ) ^ (t + 1) • (δ ^ (t + 1)) x) :=
     Finset.sum_congr rfl fun _ _ ↦ by rw [neg_pow_end_apply]
   rw [show p.choose (0 + 1) • ((-δ) ^ 0) x = p • x by simp, hlast, hmid,
     add_comm (∑ t ∈ Finset.range (p - 2), _) (p • x)]
@@ -879,14 +951,14 @@ private lemma isMulCommutative_lowerCentralSeries_of_two_mul_prime_le {H : Type*
   let r : ℕ := k + 1 - p
   let A : Subgroup H := (⊤ : Subgroup H).lowerCentralSeries r
   have hAr1_bot : ⁅A, (⊤ : Subgroup H).lowerCentralSeries (r + 1)⁆ = ⊥ :=
-    le_bot_iff.mp <| (Subgroup.commutator_lowerCentralSeries_le r (r + 1)).trans <|
+    le_bot_iff.mp <| (Subgroup.commutator_lowerCentralSeries_le ⊤ r (r + 1)).trans <|
       ((⊤ : Subgroup H).lowerCentralSeries_antitone (by omega)).trans_eq hbot
   let K_sub := ((⊤ : Subgroup H).lowerCentralSeries (r + 1)).subgroupOf A
   have : IsCyclic (↥A ⧸ K_sub) :=
     isCyclic_of_prime_card (hH.natCard_lowerCentralSeries_factor hcard (by omega) (by omega))
   have hker_cent : (QuotientGroup.mk' K_sub).ker ≤ Subgroup.center ↥A := fun y hy ↦
     Subgroup.mem_center_iff.mpr fun a ↦ Subtype.ext <| commutatorElement_eq_one_iff_mul_comm.mp <|
-      Subgroup.mem_bot.mp <| hAr1_bot ▸ Subgroup.commutator_mem_commutator a.2
+      Subgroup.mem_bot.mp <| hAr1_bot ▸ Subgroup.commutator_mem_commutator a.property
         (Subgroup.mem_subgroupOf.mp ((QuotientGroup.ker_mk' K_sub).le hy))
   exact (QuotientGroup.mk' K_sub).isMulCommutative_of_isCyclic_of_ker_le_center hker_cent
 
@@ -948,7 +1020,7 @@ private lemma false_of_minimal_blackburn_counterexample (hp_odd : Odd p)
     by_contra! hall
     exact hH.firstTwoStepCentralizer_ne_top hcard (by omega) (eq_top_iff.mpr hall)
   obtain ⟨s₁, hs₁, hs₁_not⟩ :=
-    IsConcreteLE.exists_of_lt (commutator_lt_firstTwoStepCentralizer hH hcard (by omega))
+    exists_mem_notMem_of_lt (commutator_lt_firstTwoStepCentralizer hH hcard (by omega))
   have hP1_sup := hH.firstTwoStepCentralizer_eq_commutator_sup_zpowers hcard (by omega) hs₁ hs₁_not
   let u := Group.blackburnSeq s s₁
   have hu_mem : ∀ j : ℕ, u j ∈ (⊤ : Subgroup H).lowerCentralSeries j :=
@@ -970,7 +1042,7 @@ private lemma false_of_minimal_blackburn_counterexample (hp_odd : Odd p)
   have : IsMulCommutative ↥A :=
     isMulCommutative_lowerCentralSeries_of_two_mul_prime_le hH hcard h2p_le
   let τ_mul : ↥A →* ↥A :=
-    { toFun := fun a ↦ ⟨s * a * s⁻¹, (inferInstance : A.Normal).conj_mem _ a.2 s⟩
+    { toFun := fun a ↦ ⟨s * a * s⁻¹, (inferInstance : A.Normal).conj_mem _ a.property s⟩
       map_one' := by ext; simp
       map_mul' := fun a b ↦ by ext; simp [mul_assoc] }
   let τ : Module.End ℤ (Additive ↥A) := τ_mul.toAdditive.toIntLinearMap
@@ -996,37 +1068,37 @@ private lemma false_of_minimal_blackburn_counterexample (hp_odd : Odd p)
       change ⁅u (r + m - 1), s⁆ = u (r + m)
       rw [← Group.blackburnSeq_succ, show r + m - 1 + 1 = r + m by omega]
     have htele : ∀ n : ℕ, s ^ n * g * (s ^ n)⁻¹ =
-        (Additive.toMul (-∑ i ∈ Finset.range n, (τ ^ i) (uA m))).1 * g := fun n ↦ by
+        (Additive.toMul (-∑ i ∈ Finset.range n, (τ ^ i) (uA m))).val * g := fun n ↦ by
       induction n with
       | zero => simp
       | succ n ihn =>
-        have hsgs : s * g * s⁻¹ = (Additive.toMul (-uA m)).1 * g := by
+        have hsgs : s * g * s⁻¹ = (Additive.toMul (-uA m)).val * g := by
           change s * g * s⁻¹ = (u (r + m))⁻¹ * g
           rw [← hgj]; simp [commutatorElement_def, mul_assoc]
-        have hτ_sum : s * (Additive.toMul (-∑ i ∈ Finset.range n, (τ ^ i) (uA m))).1 * s⁻¹ =
-            (Additive.toMul (-∑ i ∈ Finset.range n, (τ ^ (i + 1)) (uA m))).1 := by
-          change (Additive.toMul (τ (-∑ i ∈ Finset.range n, (τ ^ i) (uA m)))).1 = _
+        have hτ_sum : s * (Additive.toMul (-∑ i ∈ Finset.range n, (τ ^ i) (uA m))).val * s⁻¹ =
+            (Additive.toMul (-∑ i ∈ Finset.range n, (τ ^ (i + 1)) (uA m))).val := by
+          change (Additive.toMul (τ (-∑ i ∈ Finset.range n, (τ ^ i) (uA m)))).val = _
           rw [map_neg, map_sum]; congr 3
           exact Finset.sum_congr rfl fun i _ ↦ by rw [pow_succ', mul_apply_eq_comp]
         calc s ^ (n + 1) * g * (s ^ (n + 1))⁻¹
             = (s * (s ^ n * g * (s ^ n)⁻¹) * s⁻¹) := by rw [pow_succ', mul_inv_rev]; group
-          _ = (s * (Additive.toMul (-∑ i ∈ Finset.range n, (τ ^ i) (uA m))).1 * s⁻¹) *
+          _ = (s * (Additive.toMul (-∑ i ∈ Finset.range n, (τ ^ i) (uA m))).val * s⁻¹) *
                 (s * g * s⁻¹) := by rw [ihn]; group
-          _ = (Additive.toMul (-∑ i ∈ Finset.range (n + 1), (τ ^ i) (uA m))).1 * g := by
+          _ = (Additive.toMul (-∑ i ∈ Finset.range (n + 1), (τ ^ i) (uA m))).val * g := by
             rw [hτ_sum, hsgs, ← mul_assoc]; congr 1
             rw [Finset.sum_range_succ', pow_zero, one_apply_eq_self, neg_add_rev,
               add_comm (-uA m), toMul_add, Subgroup.coe_mul]
     have hg_mem : g ∈ (⊤ : Subgroup H).lowerCentralSeries (k - p) :=
       ((⊤ : Subgroup H).lowerCentralSeries_antitone (by omega : k - p ≤ r + m - 1))
         (hu_mem (r + m - 1))
-    have hsp_g : ⁅s ^ p, g⁆ = 1 :=
-      Subgroup.mem_bot.mp (hbot ▸ ((⊤ : Subgroup H).lowerCentralSeries_antitone (by omega))
-        (Subgroup.commutator_lowerCentralSeries_le k (k - p)
+    have hsp_g : ⁅s ^ p, g⁆ = 1 := Subgroup.mem_bot.mp (hbot ▸
+      ((⊤ : Subgroup H).lowerCentralSeries_antitone (by omega))
+        (Subgroup.commutator_lowerCentralSeries_le ⊤ k (k - p)
           (Subgroup.commutator_mem_commutator hsp_k hg_mem)))
-    have hmul1 : Additive.toMul (-∑ i ∈ Finset.range p, (τ ^ i) (uA m)) = 1 :=
-      Subtype.ext ((mul_left_inj g).mp ((htele p).symm.trans (by
-        rw [commutatorElement_eq_one_iff_mul_comm.mp hsp_g, mul_inv_cancel_right,
-          Subgroup.coe_one, one_mul])))
+    have hmul1 : Additive.toMul (-∑ i ∈ Finset.range p, (τ ^ i) (uA m)) = 1 := Subtype.ext <|
+      (mul_left_inj g).mp ((htele p).symm.trans (by
+        rw [commutatorElement_eq_one_iff_mul_comm.mp hsp_g, mul_inv_cancel_right, Subgroup.coe_one,
+          one_mul]))
     exact neg_eq_zero.mp (Additive.toMul.injective (hmul1.trans toMul_zero.symm))
   have hexpand_uA : ∀ m : ℕ, p • uA m + (∑ t ∈ Finset.range (p - 2),
       p.choose (t + 2) • ((-1 : ℤ) ^ (t + 1) • uA (m + (t + 1)))) + uA (m + (p - 1)) = 0 :=
@@ -1034,12 +1106,11 @@ private lemma false_of_minimal_blackburn_counterexample (hp_odd : Odd p)
       have h0 := hsum_τ_uA m
       have h1_sub : (1 - δ : Module.End ℤ (Additive ↥A)) = τ := by ext a; simp [δ]
       rw [← h1_sub, sum_range_one_sub_pow_apply δ hp3 hp_odd (uA m), hδ_pow_uA] at h0
-      convert h0 using 2; congr 1
-      exact Finset.sum_congr rfl fun t _ ↦ by rw [hδ_pow_uA]
+      convert h0 using 2; congr 1; exact Finset.sum_congr rfl fun t _ ↦ by rw [hδ_pow_uA]
   let B_sub : AddSubgroup (Additive ↥A) :=
     ((⊤ : Subgroup H).lowerCentralSeries (k + 2)).subgroupOf A |>.toAddSubgroup
   have hmem_B_iff : ∀ a : Additive ↥A,
-      a ∈ B_sub ↔ (Additive.toMul a).1 ∈ (⊤ : Subgroup H).lowerCentralSeries (k + 2) :=
+      a ∈ B_sub ↔ (Additive.toMul a).val ∈ (⊤ : Subgroup H).lowerCentralSeries (k + 2) :=
     fun _ ↦ Iff.rfl
   have hchoose_B : ∀ t < p - 2, ∀ a : Additive ↥A, p • a ∈ B_sub →
       p.choose (t + 2) • ((-1 : ℤ) ^ (t + 1) • a) ∈ B_sub := fun t ht a ha ↦ by
@@ -1052,8 +1123,7 @@ private lemma false_of_minimal_blackburn_counterexample (hp_odd : Odd p)
         y ^ p ∈ (⊤ : Subgroup H).lowerCentralSeries (k + 2) := fun d ↦ by
     induction d with
     | zero =>
-      intro m _ hmp hd y hy
-      rw [show r + m = k + 1 by omega] at hy
+      intro m _ hmp hd y hy; rw [show r + m = k + 1 by omega] at hy
       let K₁ := (⊤ : Subgroup H).lowerCentralSeries (k + 1)
       let K₂ := (⊤ : Subgroup H).lowerCentralSeries (k + 2)
       have hq : (QuotientGroup.mk (s := K₂.subgroupOf K₁) ⟨y, hy⟩) ^ p = 1 := by
@@ -1064,17 +1134,15 @@ private lemma false_of_minimal_blackburn_counterexample (hp_odd : Odd p)
       intro m hm2 hmp hd
       have hnext := ihd (m + 1) (by omega) (by omega) (by omega)
       have huA_p : p • uA m ∈ B_sub := by
-        have hlast_mem : uA (m + (p - 1)) ∈ B_sub :=
-          (hmem_B_iff _).mpr (((⊤ : Subgroup H).lowerCentralSeries_antitone (by omega))
-            (hu_mem (r + (m + (p - 1)))))
+        have hlast_mem : uA (m + (p - 1)) ∈ B_sub := (hmem_B_iff _).mpr
+          (((⊤ : Subgroup H).lowerCentralSeries_antitone (by omega)) (hu_mem (r + (m + (p - 1)))))
         have hmid_mem : (∑ t ∈ Finset.range (p - 2),
             p.choose (t + 2) • ((-1 : ℤ) ^ (t + 1) • uA (m + (t + 1)))) ∈ B_sub :=
           B_sub.sum_mem fun t ht ↦ hchoose_B t (Finset.mem_range.mp ht) _
             ((hmem_B_iff _).mpr (hnext _ (((⊤ : Subgroup H).lowerCentralSeries_antitone
               (by omega)) (hu_mem (r + (m + (t + 1)))))))
         have hex := hexpand_uA m; rw [add_assoc] at hex
-        rw [eq_neg_of_add_eq_zero_left hex]
-        exact B_sub.neg_mem (B_sub.add_mem hmid_mem hlast_mem)
+        rw [eq_neg_of_add_eq_zero_left hex]; exact B_sub.neg_mem (B_sub.add_mem hmid_mem hlast_mem)
       have hgen_j := hH.lowerCentralSeries_eq_sup_zpowers hcard (by omega) (by omega)
         (hu_mem (r + m)) (hu_not (r + m) (by omega) (by omega))
       intro y hy
@@ -1083,11 +1151,10 @@ private lemma false_of_minimal_blackburn_counterexample (hp_odd : Odd p)
       obtain ⟨c, rfl⟩ := Subgroup.mem_zpowers_iff.mp hw_el
       have hcomm_zu : Commute z_el ((u (r + m)) ^ c) := by
         change z_el * (u (r + m)) ^ c = (u (r + m)) ^ c * z_el
-        simpa only [Subgroup.coe_mul] using congrArg Subtype.val
-          (mul_comm'
-            (⟨z_el, (⊤ : Subgroup H).lowerCentralSeries_antitone (by omega) hz_el⟩ : ↥A)
-            (⟨(u (r + m)) ^ c, zpow_mem ((⊤ : Subgroup H).lowerCentralSeries_antitone
-              (Nat.le_add_right r m) (hu_mem (r + m))) c⟩ : ↥A))
+        simpa only [Subgroup.coe_mul] using congrArg Subtype.val (mul_comm'
+          (⟨z_el, (⊤ : Subgroup H).lowerCentralSeries_antitone (by omega) hz_el⟩ : ↥A)
+          (⟨(u (r + m)) ^ c, zpow_mem ((⊤ : Subgroup H).lowerCentralSeries_antitone
+            (Nat.le_add_right r m) (hu_mem (r + m))) c⟩ : ↥A))
       have hpow_swap : ((u (r + m)) ^ c) ^ p = ((u (r + m)) ^ p) ^ c := by
         rw [← zpow_natCast, ← zpow_mul, mul_comm c (p : ℤ), zpow_mul, zpow_natCast]
       rw [hcomm_zu.mul_pow, hpow_swap]
@@ -1098,12 +1165,12 @@ private lemma false_of_minimal_blackburn_counterexample (hp_odd : Odd p)
     (⊤ : Subgroup H).lowerCentralSeries_antitone (Nat.le_succ r)
       (by rw [lowerCentralSeries_succ]; exact Subgroup.commutator_mem_commutator hx (mem_top s₁))
   let δ₁_mul : ↥A →* ↥A :=
-    { toFun := fun a ↦ ⟨⁅(a : H), s₁⁆, hcomm_A a a.2⟩
+    { toFun := fun a ↦ ⟨⁅(a : H), s₁⁆, hcomm_A a a.property⟩
       map_one' := by ext; simp
       map_mul' := fun a b ↦ by
         ext; change ⁅(a : H) * (b : H), s₁⁆ = ⁅(a : H), s₁⁆ * ⁅(b : H), s₁⁆
-        let a1 : ↥A := ⟨⁅(a : H), s₁⁆, hcomm_A a a.2⟩
-        let b1 : ↥A := ⟨⁅(b : H), s₁⁆, hcomm_A b b.2⟩
+        let a1 : ↥A := ⟨⁅(a : H), s₁⁆, hcomm_A a a.property⟩
+        let b1 : ↥A := ⟨⁅(b : H), s₁⁆, hcomm_A b b.property⟩
         have hab1 : (a : H) * (b1 : H) = (b1 : H) * (a : H) := by
           simpa only [Subgroup.coe_mul] using congrArg Subtype.val (mul_comm' a b1)
         rw [commutatorElement_mul_left_eq_conj_mul]
@@ -1156,18 +1223,18 @@ theorem commutator_firstTwoStepCentralizer_lowerCentralSeries_le (hp_odd : Odd p
       have hminQ : ∀ i, 1 ≤ i → i < k →
           Group.firstTwoStepCentralizer (G ⧸ N) ≤ Group.twoStepCentralizer (G ⧸ N) i :=
         fun i hi1 hik ↦ by
-          rw [← Group.map_firstTwoStepCentralizer_mk'
-                ((⊤ : Subgroup G).lowerCentralSeries_antitone (by omega : 3 ≤ k + 3)),
-            ← Group.map_twoStepCentralizer_mk'
-                ((⊤ : Subgroup G).lowerCentralSeries_antitone (by omega : i + 2 ≤ k + 3))]
+          rw [← Group.map_firstTwoStepCentralizer_mk' ((⊤ : Subgroup G).lowerCentralSeries_antitone
+                (by omega : 3 ≤ k + 3)),
+            ← Group.map_twoStepCentralizer_mk' ((⊤ : Subgroup G).lowerCentralSeries_antitone
+                (by omega : i + 2 ≤ k + 3))]
           exact Subgroup.map_mono (ih i hik hi1 (by omega))
       have hfailQ : ¬ Group.firstTwoStepCentralizer (G ⧸ N) ≤
           Group.twoStepCentralizer (G ⧸ N) k := fun hleQ ↦ by
         have hcomap := Subgroup.comap_mono (f := QuotientGroup.mk' N) hleQ
-        rw [Group.comap_firstTwoStepCentralizer_mk'
-              ((⊤ : Subgroup G).lowerCentralSeries_antitone (by omega : 3 ≤ k + 3)),
-          Group.comap_twoStepCentralizer_mk'
-              ((⊤ : Subgroup G).lowerCentralSeries_antitone (by omega : k + 2 ≤ k + 3))] at hcomap
+        rw [Group.comap_firstTwoStepCentralizer_mk' ((⊤ : Subgroup G).lowerCentralSeries_antitone
+              (by omega : 3 ≤ k + 3)),
+          Group.comap_twoStepCentralizer_mk' ((⊤ : Subgroup G).lowerCentralSeries_antitone
+              (by omega : k + 2 ≤ k + 3))] at hcomap
         exact hfail hcomap
       exact false_of_minimal_blackburn_counterexample hp_odd hQ hk2 hQ_card hminQ hfailQ
 
@@ -1222,11 +1289,8 @@ $\gamma_j(G) \setminus \gamma_{j+1}(G)$, and $[u_j, s_1] \in \gamma_{j+2}(G)$ fo
 $1 \le j \le n - 4$. -/
 theorem exists_blackburn_generators (hp_odd : Odd p) (hG : IsMaximalClassPGroup p G) {n : ℕ}
     (hcard : Nat.card G = p ^ n) (hn : 4 ≤ n) :
-    ∃ s s₁ : G,
-      Subgroup.closure ({s, s₁} : Set G) = ⊤ ∧
-      s₁ ∈ Group.firstTwoStepCentralizer G ∧
-      s₁ ∉ commutator G ∧
-      s ∉ Group.firstTwoStepCentralizer G ∧
+    ∃ s s₁ : G, Subgroup.closure ({s, s₁} : Set G) = ⊤ ∧ s₁ ∈ Group.firstTwoStepCentralizer G ∧
+      s₁ ∉ commutator G ∧ s ∉ Group.firstTwoStepCentralizer G ∧
       s ∉ Group.twoStepCentralizer G (n - 3) ∧
       (∀ j, 1 ≤ j → j ≤ n - 2 →
         Group.blackburnSeq s s₁ j ∈ (⊤ : Subgroup G).lowerCentralSeries j ∧
@@ -1239,7 +1303,7 @@ theorem exists_blackburn_generators (hp_odd : Odd p) (hG : IsMaximalClassPGroup 
   have : Finite G := hG.finite
   let _ : Fintype G := Fintype.ofFinite G
   obtain ⟨s₁, hs₁, hs₁_not⟩ :=
-    IsConcreteLE.exists_of_lt (commutator_lt_firstTwoStepCentralizer hG hcard hn)
+    exists_mem_notMem_of_lt (commutator_lt_firstTwoStepCentralizer hG hcard hn)
   let H₁ := Group.firstTwoStepCentralizer G
   let H₂ := Group.twoStepCentralizer G (n - 3)
   have hex_s : ∃ s : G, s ∉ H₁ ∧ s ∉ H₂ := by
@@ -1293,11 +1357,10 @@ private lemma commutatorElement_inl_inr {N G : Type*} [Group N] [Group G]
   rw [commutatorElement_def, ← map_inv, ← map_inv, mul_assoc (SemidirectProduct.inl n),
     mul_assoc (SemidirectProduct.inl n), ← h, ← map_mul]
 
-private def shiftFiveThreeVec (t : ZMod 5) (v : Fin 3 → ZMod 5) : Fin 3 → ZMod 5 :=
-  fun i ↦ match i with
-    | ⟨0, _⟩ => v 0 + t * v 1 + 3 * t * (t - 1) * v 2
-    | ⟨1, _⟩ => v 1 + t * v 2
-    | ⟨2, _⟩ => v 2
+private def shiftFiveThreeVec (t : ZMod 5) (v : Fin 3 → ZMod 5) : Fin 3 → ZMod 5
+  | ⟨0, _⟩ => v 0 + t * v 1 + 3 * t * (t - 1) * v 2
+  | ⟨1, _⟩ => v 1 + t * v 2
+  | ⟨2, _⟩ => v 2
 
 private lemma shiftFiveThreeVec_zero (v : Fin 3 → ZMod 5) : shiftFiveThreeVec 0 v = v := by
   funext ⟨i, hi⟩; interval_cases i <;> simp [shiftFiveThreeVec]
@@ -1358,15 +1421,13 @@ theorem natCard_unipotentShiftFiveThree : Nat.card UnipotentShiftFiveThree = 5 ^
 /-- `Group.UnipotentShiftFiveThree` has nilpotency class $3$. -/
 theorem nilpotencyClass_unipotentShiftFiveThree :
     Group.nilpotencyClass UnipotentShiftFiveThree = 3 := by
-  have : Fact (Nat.Prime 5) := ⟨by decide⟩
-  have hcard := natCard_unipotentShiftFiveThree
+  have : Fact (Nat.Prime 5) := ⟨by decide⟩; have hcard := natCard_unipotentShiftFiveThree
   have : Finite UnipotentShiftFiveThree := Nat.finite_of_card_ne_zero (by rw [hcard]; decide)
   have : Group.IsNilpotent UnipotentShiftFiveThree := (IsPGroup.of_card hcard).isNilpotent
   have hle : Group.nilpotencyClass UnipotentShiftFiveThree ≤ 3 :=
     IsPGroup.nilpotencyClass_le_pred_of_natCard_eq_pow (p := 5) (by decide : 2 ≤ 4) hcard
   have hnle : ¬ Group.nilpotencyClass UnipotentShiftFiveThree ≤ 2 := by
-    rw [← Subgroup.lowerCentralSeries_eq_bot_iff_nilpotencyClass_le]
-    intro hbot
+    rw [← Subgroup.lowerCentralSeries_eq_bot_iff_nilpotencyClass_le]; intro hbot
     let e₂ : Fin 3 → ZMod 5 := fun i ↦ if i = 2 then 1 else 0
     let s₁ : UnipotentShiftFiveThree := SemidirectProduct.inl (Multiplicative.ofAdd e₂)
     let s : UnipotentShiftFiveThree := SemidirectProduct.inr (Multiplicative.ofAdd 1)
@@ -1395,16 +1456,16 @@ theorem isMaximalClassPGroup_five_unipotentShiftFiveThree :
 
 /-- On `Group.UnipotentShiftFiveThree`, Blackburn's first two-step centralizer has index $5$. -/
 theorem index_firstTwoStepCentralizer_unipotentShiftFiveThree :
-    (firstTwoStepCentralizer UnipotentShiftFiveThree).index = 5 := by
+    (firstTwoStepCentralizer UnipotentShiftFiveThree).index = 5 :=
   have : Fact (Nat.Prime 5) := ⟨by decide⟩
-  exact isMaximalClassPGroup_five_unipotentShiftFiveThree.index_firstTwoStepCentralizer
+  isMaximalClassPGroup_five_unipotentShiftFiveThree.index_firstTwoStepCentralizer
     natCard_unipotentShiftFiveThree (by decide)
 
 /-- Separation witness: `Group.firstTwoStepCentralizer UnipotentShiftFiveThree ≠ ⊤`. -/
 theorem firstTwoStepCentralizer_unipotentShiftFiveThree_ne_top :
-    firstTwoStepCentralizer UnipotentShiftFiveThree ≠ ⊤ := by
+    firstTwoStepCentralizer UnipotentShiftFiveThree ≠ ⊤ :=
   have : Fact (Nat.Prime 5) := ⟨by decide⟩
-  exact isMaximalClassPGroup_five_unipotentShiftFiveThree.firstTwoStepCentralizer_ne_top
+  isMaximalClassPGroup_five_unipotentShiftFiveThree.firstTwoStepCentralizer_ne_top
     natCard_unipotentShiftFiveThree (by decide)
 
 /-- Commutative separation witness of the same order $5^4 = 625$: on the elementary abelian

@@ -3,6 +3,7 @@ module
 public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Data.Nat.Prime.Defs
 
+import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Data.Nat.Choose.Basic
 import Mathlib.Data.Nat.Choose.Dvd
 import Mathlib.Data.Nat.Factorization.Basic

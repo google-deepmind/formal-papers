@@ -20,20 +20,21 @@ with the irreducible-multiplicity criterion for admissibility.
 
 ## Main declarations
 
-* `Representation.isSmooth_iff_continuous_action`, `Representation.toContRepresentation`,
-  `Representation.contIntertwiningMapLinearEquiv`,
+* `Representation.toDiscreteContRepresentation`, `Representation.contIntertwiningMapLinearEquiv`,
   `Representation.isSmoothDiscrete_ofDiscreteModule_iff`: discrete action continuity and
   `TauCeti.IsSmoothDiscrete` dictionary.
 * `Rep.Smooth`, `Rep.smoothEquivDiscreteRep`, `Rep.smoothEquivSmoothDiscreteTopRep`: categorical
   equivalences with `TauCeti.DiscreteRep` and `TauCeti.SmoothDiscreteTopRep`.
-* `Representation.smoothSubmodule_prod`, `Representation.isSmooth_prod_iff`,
+* `Representation.toSubmodule_smoothVectors_prod`, `Representation.isSmooth_prod_iff`,
   `Representation.prodInvariantsEquiv`, `Representation.isAdmissible_prod_iff`,
-  `Representation.isSmooth_directSum_iff`: products and external direct sums.
-* `Representation.smoothSubmodule_charTwist_of_isOpen_ker`,
+  `Representation.mem_smoothVectors_directSum_iff`, `Representation.isSmooth_directSum_iff`:
+  products and external direct sums.
+* `Representation.toSubmodule_smoothVectors_charTwist_of_isOpen_ker`,
   `Representation.isSmooth_charTwist_iff_of_isOpen_ker`, `Representation.charTwist_dual`,
-  `Representation.smoothSubmodule_dual_charTwist`, `Representation.smoothDualCharTwistEquiv`,
+  `Representation.toSubmodule_smoothVectors_dual_charTwist`,
+  `Representation.smoothDualCharTwistEquiv`,
   `Representation.isAdmissible_charTwist_iff_of_isOpen_ker`: open-kernel character twists.
-* `Representation.orbitSubrep`, `Representation.IsSmooth.exists_open_normal_fixing_span_orbit`,
+* `Representation.IsSmooth.exists_open_normal_fixing_span_orbit`,
   `Representation.IsSmooth.fg_span_orbit`,
   `Representation.IsSmooth.finiteDimensional_of_isIrreducible`,
   `Representation.IsSmooth.exists_open_normal_le_ker_of_isIrreducible`: compact cyclic and
@@ -53,64 +54,35 @@ open scoped ContRepresentation MonoidAlgebra Topology
 universe u v w
 /-! ### Discrete continuity dictionary and equivalence with smooth discrete representations -/
 namespace Representation
-section DiscreteActionContinuity
-variable {k G V : Type*} [Semiring k] [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-  [AddCommMonoid V] [Module k V] [TopologicalSpace V] [DiscreteTopology V]
-/-- A `k`-linear representation `ρ` of a topological group `G` on a discrete module `V` is smooth
-if and only if the action map `G × V → V`, `(g, v) ↦ ρ g v`, is jointly continuous. -/
-theorem isSmooth_iff_continuous_action (ρ : Representation k G V) :
-    ρ.IsSmooth ↔ Continuous (fun p : G × V ↦ ρ p.1 p.2) := by
-  rw [isSmooth_iff_forall_isOpen_stabilizer, continuous_prod_of_discrete_right]
-  refine ⟨fun h v ↦ ?_, fun h v ↦ ?_⟩
-  · rw [continuous_def]
-    intro S _
-    refine isOpen_iff_forall_mem_open.mpr fun g₀ hg₀ ↦
-      ⟨(fun g : G ↦ g₀⁻¹ * g) ⁻¹' (ρ.stabilizerSubgroup v : Set G), ?_,
-        (h v).preimage (continuous_const.mul continuous_id), ?_⟩
-    · intro g hg
-      have hstab : ρ (g₀⁻¹ * g) v = v := hg
-      have hcalc : ρ g v = ρ g₀ v := calc
-        ρ g v = ρ (g₀ * (g₀⁻¹ * g)) v := by rw [mul_inv_cancel_left]
-        _ = ρ g₀ (ρ (g₀⁻¹ * g) v) := by rw [map_mul, mul_apply_eq_comp]
-        _ = ρ g₀ v := by rw [hstab]
-      exact Set.mem_preimage.mpr (hcalc.symm ▸ Set.mem_preimage.mp hg₀)
-    · change ρ (g₀⁻¹ * g₀) v = v
-      rw [inv_mul_cancel, map_one, one_apply_eq_self]
-  · have hpre : (ρ.stabilizerSubgroup v : Set G) = (fun g : G ↦ ρ g v) ⁻¹' ({v} : Set V) :=
-      Set.ext fun _ ↦ Iff.rfl
-    exact hpre ▸ (isOpen_discrete ({v} : Set V)).preimage (h v)
-
-/-- Joint continuity of `(g, v) ↦ ρ g v` for a smooth representation on a discrete module. -/
-theorem IsSmooth.continuous_action {ρ : Representation k G V} (hρ : ρ.IsSmooth) :
-    Continuous (fun p : G × V ↦ ρ p.1 p.2) := (ρ.isSmooth_iff_continuous_action).mp hρ
-end DiscreteActionContinuity
 section DiscreteContRepresentation
 variable {k G V W : Type*} [Ring k] [Monoid G]
   [AddCommGroup V] [Module k V] [TopologicalSpace V] [DiscreteTopology V]
   [AddCommGroup W] [Module k W] [TopologicalSpace W] [DiscreteTopology W]
 /-- A representation `ρ` on a discrete `k`-module `V` viewed as a `ContRepresentation`. -/
-@[expose] def toContRepresentation (ρ : Representation k G V) : ContRepresentation k G V :=
+@[expose] def toDiscreteContRepresentation (ρ : Representation k G V) : ContRepresentation k G V :=
   .ofMonoidHom
     { toFun g := ⟨ρ g, continuous_of_discreteTopology⟩
       map_one' := by ext v; simp
       map_mul' g h := by ext v; simp }
 
-/-- Unfolding `ρ.toContRepresentation g` as the continuous linear map with underlying map `ρ g`. -/
-theorem toContRepresentation_def (ρ : Representation k G V) (g : G) :
-    ρ.toContRepresentation g = ⟨ρ g, continuous_of_discreteTopology⟩ := rfl
+/-- Unfolding `ρ.toDiscreteContRepresentation g` as the continuous linear map with underlying map
+`ρ g`. -/
+theorem toDiscreteContRepresentation_def (ρ : Representation k G V) (g : G) :
+    ρ.toDiscreteContRepresentation g = ⟨ρ g, continuous_of_discreteTopology⟩ := rfl
 
-/-- Pointwise evaluation of `ρ.toContRepresentation g` on `v : V`. -/
-@[simp, grind =] theorem toContRepresentation_apply_apply (ρ : Representation k G V) (g : G)
-    (v : V) : ρ.toContRepresentation g v = ρ g v := rfl
+/-- Pointwise evaluation of `ρ.toDiscreteContRepresentation g` on `v : V`. -/
+@[simp, grind =] theorem toDiscreteContRepresentation_apply_apply (ρ : Representation k G V) (g : G)
+    (v : V) : ρ.toDiscreteContRepresentation g v = ρ g v := rfl
 
-/-- Forgetting continuity from `ρ.toContRepresentation` recovers `ρ`. -/
-@[simp] theorem toRepresentation_toContRepresentation (ρ : Representation k G V) :
-    ρ.toContRepresentation.toRepresentation = ρ := rfl
+/-- Forgetting continuity from `ρ.toDiscreteContRepresentation` recovers `ρ`. -/
+@[simp] theorem toRepresentation_toDiscreteContRepresentation (ρ : Representation k G V) :
+    ρ.toDiscreteContRepresentation.toRepresentation = ρ := rfl
 
 /-- Additive isomorphism identifying continuous `G`-intertwining maps between discrete modules
 with algebraic `G`-intertwining maps. -/
 @[expose] def contIntertwiningMapAddEquiv (ρ : Representation k G V) (σ : Representation k G W) :
-    (ρ.toContRepresentation →ⁱL σ.toContRepresentation) ≃+ IntertwiningMap ρ σ where
+    (ρ.toDiscreteContRepresentation →ⁱL σ.toDiscreteContRepresentation) ≃+
+      IntertwiningMap ρ σ where
   toFun f := f.toIntertwiningMap
   invFun g :=
     { toContinuousLinearMap := ⟨g.toLinearMap, continuous_of_discreteTopology⟩
@@ -121,12 +93,13 @@ with algebraic `G`-intertwining maps. -/
 
 /-- Underlying intertwining map of `contIntertwiningMapAddEquiv ρ σ f`. -/
 theorem contIntertwiningMapAddEquiv_def (ρ : Representation k G V) (σ : Representation k G W)
-    (f : ρ.toContRepresentation →ⁱL σ.toContRepresentation) :
+    (f : ρ.toDiscreteContRepresentation →ⁱL σ.toDiscreteContRepresentation) :
     contIntertwiningMapAddEquiv ρ σ f = f.toIntertwiningMap := rfl
 
 /-- Pointwise evaluation of `contIntertwiningMapAddEquiv ρ σ f` on `v : V`. -/
 @[simp, grind =] theorem contIntertwiningMapAddEquiv_apply (ρ : Representation k G V)
-    (σ : Representation k G W) (f : ρ.toContRepresentation →ⁱL σ.toContRepresentation) (v : V) :
+    (σ : Representation k G W)
+    (f : ρ.toDiscreteContRepresentation →ⁱL σ.toDiscreteContRepresentation) (v : V) :
     contIntertwiningMapAddEquiv ρ σ f v = f v := rfl
 
 /-- Pointwise evaluation of the inverse `(contIntertwiningMapAddEquiv ρ σ).symm g` on `v : V`. -/
@@ -143,18 +116,20 @@ canonically `k`-linearly isomorphic to `IntertwiningMap ρ σ` (where `Continuou
 on any discrete `W` via `⟨fun _ ↦ continuous_of_discreteTopology⟩`). -/
 @[expose] def contIntertwiningMapLinearEquiv (ρ : Representation k G V)
     (σ : Representation k G W) :
-    (ρ.toContRepresentation →ⁱL σ.toContRepresentation) ≃ₗ[k] IntertwiningMap ρ σ where
+    (ρ.toDiscreteContRepresentation →ⁱL σ.toDiscreteContRepresentation) ≃ₗ[k]
+      IntertwiningMap ρ σ where
   __ := contIntertwiningMapAddEquiv ρ σ
   map_smul' _ _ := rfl
 
 /-- Underlying intertwining map of `contIntertwiningMapLinearEquiv ρ σ f`. -/
 theorem contIntertwiningMapLinearEquiv_def (ρ : Representation k G V) (σ : Representation k G W)
-    (f : ρ.toContRepresentation →ⁱL σ.toContRepresentation) :
+    (f : ρ.toDiscreteContRepresentation →ⁱL σ.toDiscreteContRepresentation) :
     contIntertwiningMapLinearEquiv ρ σ f = f.toIntertwiningMap := rfl
 
 /-- Pointwise evaluation of `contIntertwiningMapLinearEquiv ρ σ f` on `v : V`. -/
 @[simp, grind =] theorem contIntertwiningMapLinearEquiv_apply (ρ : Representation k G V)
-    (σ : Representation k G W) (f : ρ.toContRepresentation →ⁱL σ.toContRepresentation) (v : V) :
+    (σ : Representation k G W)
+    (f : ρ.toDiscreteContRepresentation →ⁱL σ.toDiscreteContRepresentation) (v : V) :
     contIntertwiningMapLinearEquiv ρ σ f v = f v := rfl
 
 /-- Pointwise evaluation of the inverse `(contIntertwiningMapLinearEquiv ρ σ).symm g` on
@@ -200,35 +175,35 @@ scoped[Representation] attribute [instance] asModule_smulCommClass
 end Semiring
 section Ring
 variable {k G V : Type*} [Ring k] [TopologicalSpace k] [DiscreteTopology k]
-  [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+  [Group G] [TopologicalSpace G]
   [AddCommGroup V] [Module k V] [TopologicalSpace V] [DiscreteTopology V]
-/-- For a discrete module `V` over a discrete ring `k` and a topological group `G`,
-`TopRep.of ρ.toContRepresentation` is smooth discrete iff `ρ` is smooth. -/
-theorem isSmoothDiscrete_toContRepresentation_iff (ρ : Representation k G V) :
+/-- For a discrete module `V` over a discrete ring `k` and a group `G` with a topology,
+`TopRep.of ρ.toDiscreteContRepresentation` is smooth discrete iff `ρ` is smooth. -/
+theorem isSmoothDiscrete_toDiscreteContRepresentation_iff (ρ : Representation k G V) :
     have : ContinuousSMul k V := ⟨continuous_of_discreteTopology⟩
-    TauCeti.IsSmoothDiscrete k (TopRep.of ρ.toContRepresentation) ↔ ρ.IsSmooth := by
+    TauCeti.IsSmoothDiscrete k (TopRep.of ρ.toDiscreteContRepresentation) ↔ ρ.IsSmooth := by
   intro _
-  rw [ρ.isSmooth_iff_forall_isOpen_stabilizer]
+  rw [Representation.isSmooth_iff ρ]
   exact ⟨fun h v ↦ h.stabilizer_isOpen v, fun h ↦ ⟨inferInstance, h⟩⟩
 
-omit [TopologicalSpace G] [IsTopologicalGroup G] in
+omit [TopologicalSpace G] in
 private theorem stabilizer_ofDiscreteModule_asModule (ρ : Representation k G V)
     (x : ρ.asModule) :
     {g : G | (TauCeti.ofDiscreteModule k G ρ.asModule).ρ g x = x} =
-      (ρ.stabilizerSubgroup (ρ.asModuleEquiv x) : Set G) := by
+      (ρ.stabilizer (ρ.asModuleEquiv x) : Set G) := by
   ext g
   change (TauCeti.ofDiscreteModule k G ρ.asModule).ρ g x = x ↔
-    g ∈ ρ.stabilizerSubgroup (ρ.asModuleEquiv x)
-  rw [TauCeti.ofDiscreteModule_ρ_apply_apply, mem_stabilizerSubgroup_iff,
+    g ∈ ρ.stabilizer (ρ.asModuleEquiv x)
+  rw [TauCeti.ofDiscreteModule_ρ_apply_apply, mem_stabilizer,
     ← asModuleDistribMulAction_smul]
   exact ρ.asModuleEquiv.injective.eq_iff.symm
 
 /-- Bridge between `TauCeti.IsSmoothDiscrete` on `TauCeti.ofDiscreteModule k G ρ.asModule` and
-`Representation.IsSmooth`: over a discrete ring `k` and a topological group `G` with discrete
+`Representation.IsSmooth`: over a discrete ring `k` and a group `G` with a topology and discrete
 topology on `V`, `TauCeti.ofDiscreteModule k G ρ.asModule` is smooth discrete iff `ρ` is smooth. -/
 theorem isSmoothDiscrete_ofDiscreteModule_iff (ρ : Representation k G V) :
     TauCeti.IsSmoothDiscrete k (TauCeti.ofDiscreteModule k G ρ.asModule) ↔ ρ.IsSmooth := by
-  rw [ρ.isSmooth_iff_forall_isOpen_stabilizer]
+  rw [Representation.isSmooth_iff ρ]
   refine ⟨fun h v ↦ ?_, fun h ↦ ⟨inferInstance, fun (x : ρ.asModule) ↦ ?_⟩⟩
   · have hopen := h.stabilizer_isOpen (ρ.asModuleEquiv.symm v : ρ.asModule)
     rwa [stabilizer_ofDiscreteModule_asModule, LinearEquiv.apply_symm_apply] at hopen
@@ -246,7 +221,7 @@ topological group `G` into a `TauCeti.DiscreteRep k G`. -/
   let _ : DistribMulAction G V := DistribMulAction.compHom V ρ
   have _ : SMulCommClass G k V := ⟨fun g r v ↦ map_smul (ρ g) r v⟩
   have _ : ContinuousSMul k V := ⟨continuous_of_discreteTopology⟩
-  have _ : ContinuousSMul G V := ⟨(ρ.isSmooth_iff_continuous_action).mp hρ⟩
+  have _ : ContinuousSMul G V := ⟨(ρ.continuous_iff_isSmooth).mpr hρ⟩
   { V := V }
 
 /-- The underlying carrier of `hρ.toDiscreteRep` is `V`. -/
@@ -264,7 +239,7 @@ namespace TauCeti.DiscreteRep
 carries a smooth representation `X.ρ`. -/
 theorem isSmooth_ρ {k : Type u} {G : Type v} [Ring k] [TopologicalSpace k]
     [Group G] [TopologicalSpace G] [IsTopologicalGroup G] (X : DiscreteRep.{u, v, w} k G) :
-    X.ρ.IsSmooth := (X.ρ.isSmooth_iff_continuous_action).mpr continuous_smul
+    X.ρ.IsSmooth := (X.ρ.continuous_iff_isSmooth).mp continuous_smul
 end TauCeti.DiscreteRep
 namespace Rep
 section SmoothCategoryEquivalence
@@ -360,72 +335,73 @@ variable {k G V₁ V₂ : Type*} [Semiring k] [Group G] [TopologicalSpace G]
   [AddCommMonoid V₁] [Module k V₁] [AddCommMonoid V₂] [Module k V₂]
 /-- The smooth submodule of a binary product of representations equals the product of their smooth
 submodules. -/
-@[simp, grind =] theorem smoothSubmodule_prod (ρ₁ : Representation k G V₁)
-    (ρ₂ : Representation k G V₂) :
-    (ρ₁.prod ρ₂).smoothSubmodule = ρ₁.smoothSubmodule.prod ρ₂.smoothSubmodule := by
+@[simp, grind =] theorem toSubmodule_smoothVectors_prod [SeparatelyContinuousMul G]
+    (ρ₁ : Representation k G V₁) (ρ₂ : Representation k G V₂) :
+    (ρ₁.prod ρ₂).smoothVectors.toSubmodule =
+      ρ₁.smoothVectors.toSubmodule.prod ρ₂.smoothVectors.toSubmodule := by
   ext p
-  rw [Submodule.mem_prod, mem_smoothSubmodule_iff, mem_smoothSubmodule_iff,
-    mem_smoothSubmodule_iff]
-  refine ⟨fun ⟨U, hU⟩ ↦ ⟨⟨U, fun g hg ↦ congrArg Prod.fst (hU g hg)⟩,
-      ⟨U, fun g hg ↦ congrArg Prod.snd (hU g hg)⟩⟩, ?_⟩
-  rintro ⟨⟨U₁, hU₁⟩, ⟨U₂, hU₂⟩⟩
-  exact ⟨U₁ ⊓ U₂, fun g hg ↦ Prod.ext (hU₁ g hg.1) (hU₂ g hg.2)⟩
+  simp only [Subrepresentation.mem_toSubmodule, Submodule.mem_prod,
+    mem_smoothVectors_iff_exists_openSubgroup, stabilizer_prod, le_inf_iff]
+  exact ⟨fun ⟨U, h₁, h₂⟩ ↦ ⟨⟨U, h₁⟩, ⟨U, h₂⟩⟩,
+    fun ⟨⟨U₁, h₁⟩, ⟨U₂, h₂⟩⟩ ↦ ⟨U₁ ⊓ U₂, inf_le_left.trans h₁, inf_le_right.trans h₂⟩⟩
 
 /-- A binary product of representations is smooth if and only if both factors are smooth. -/
 @[grind =] theorem isSmooth_prod_iff {ρ₁ : Representation k G V₁} {ρ₂ : Representation k G V₂} :
     (ρ₁.prod ρ₂).IsSmooth ↔ ρ₁.IsSmooth ∧ ρ₂.IsSmooth := by
-  rw [isSmooth_iff_smoothSubmodule_eq_top, isSmooth_iff_smoothSubmodule_eq_top,
-    isSmooth_iff_smoothSubmodule_eq_top, smoothSubmodule_prod, Submodule.eq_top_iff',
-    Submodule.eq_top_iff', Submodule.eq_top_iff']
-  exact ⟨fun h ↦ ⟨fun v₁ ↦ (h (v₁, 0)).1, fun v₂ ↦ (h (0, v₂)).2⟩,
-    fun ⟨h₁, h₂⟩ p ↦ ⟨h₁ p.1, h₂ p.2⟩⟩
+  refine ⟨fun h ↦ ⟨(isSmooth_iff ρ₁).mpr fun v₁ ↦ ?_, (isSmooth_iff ρ₂).mpr fun v₂ ↦ ?_⟩,
+    fun ⟨h₁, h₂⟩ ↦ inferInstance⟩
+  · have h0 := h.isOpen_stabilizer (v₁, (0 : V₂))
+    have heq : (ρ₁.prod ρ₂).stabilizer (v₁, (0 : V₂)) = ρ₁.stabilizer v₁ := by
+      ext g; simp [mem_stabilizer]
+    rwa [heq] at h0
+  · have h0 := h.isOpen_stabilizer ((0 : V₁), v₂)
+    have heq : (ρ₁.prod ρ₂).stabilizer ((0 : V₁), v₂) = ρ₂.stabilizer v₂ := by
+      ext g; simp [mem_stabilizer]
+    rwa [heq] at h0
 
 /-- An element of an external direct sum of representations is smooth iff every coordinate is. -/
-theorem mem_smoothSubmodule_directSum_iff {ι : Type*} {V : ι → Type*}
+theorem mem_smoothVectors_directSum_iff [SeparatelyContinuousMul G] {ι : Type*} {V : ι → Type*}
     [∀ i, AddCommMonoid (V i)] [∀ i, Module k (V i)] (ρ : ∀ i, Representation k G (V i))
     (x : ⨁ i, V i) :
-    x ∈ (directSum ρ).smoothSubmodule ↔ ∀ i, x i ∈ (ρ i).smoothSubmodule := by
+    x ∈ (directSum ρ).smoothVectors ↔ ∀ i, x i ∈ (ρ i).smoothVectors := by
   refine ⟨fun hx i ↦ ?_, fun hx ↦ ?_⟩
-  · obtain ⟨U, hU⟩ := hx
-    refine ⟨U, fun g hg ↦ ?_⟩
-    have hgi := congrArg (fun z : ⨁ j, V j ↦ z i) (hU g hg)
-    simpa only [directSum_apply, DirectSum.lmap_apply] using hgi
+  · obtain ⟨U, hU⟩ := mem_smoothVectors_iff_exists_openSubgroup.mp hx
+    rw [stabilizer_directSum, le_iInf_iff] at hU
+    exact mem_smoothVectors_iff_exists_openSubgroup.mpr ⟨U, hU i⟩
   · classical
-    rw [← DirectSum.sum_support_of x]
-    refine (directSum ρ).smoothSubmodule.sum_mem fun i _ ↦ ?_
-    obtain ⟨U, hU⟩ := hx i
-    refine ⟨U, fun g hg ↦ ?_⟩
-    ext j
-    by_cases hj : j = i
-    · subst hj; simp only [directSum_apply, DirectSum.lmap_apply, DirectSum.of_eq_same, hU g hg]
-    · simp only [directSum_apply, DirectSum.lmap_apply, DirectSum.of_eq_of_ne i j _ hj, map_zero]
+    rw [mem_smoothVectors_iff, stabilizer_directSum_eq_iInf_support]
+    simp only [Subgroup.coe_iInf]
+    exact x.support.finite_toSet.isOpen_biInter fun i _ ↦ mem_smoothVectors_iff.mp (hx i)
 
 /-- An external direct sum of representations is smooth if and only if every summand is smooth. -/
 @[grind =] theorem isSmooth_directSum_iff {ι : Type*} {V : ι → Type*}
     [∀ i, AddCommMonoid (V i)] [∀ i, Module k (V i)] {ρ : ∀ i, Representation k G (V i)} :
     (directSum ρ).IsSmooth ↔ ∀ i, (ρ i).IsSmooth := by
-  simp only [isSmooth_iff, ← mem_smoothSubmodule_iff, mem_smoothSubmodule_directSum_iff]
-  refine ⟨fun h i v ↦ ?_, fun h x i ↦ h i (x i)⟩
+  refine ⟨fun h i ↦ (isSmooth_iff (ρ i)).mpr fun v ↦ ?_, fun h ↦ instIsSmoothDirectSum ρ⟩
   classical
-  simpa only [DirectSum.of_eq_same] using h (DirectSum.of V i v) i
+  have h0 := h.isOpen_stabilizer (DirectSum.of V i v)
+  have heq : (directSum ρ).stabilizer (DirectSum.of V i v) = (ρ i).stabilizer v := by
+    ext g
+    simp only [mem_stabilizer, directSum_apply]
+    refine ⟨fun hg ↦ ?_, fun hg ↦ ?_⟩
+    · simpa only [DirectSum.lmap_apply, DirectSum.of_eq_same] using
+        congrArg (fun z : ⨁ j, V j ↦ z i) hg
+    · ext j
+      by_cases hj : j = i
+      · subst hj; simp only [DirectSum.lmap_apply, DirectSum.of_eq_same, hg]
+      · simp only [DirectSum.lmap_apply, DirectSum.of_eq_of_ne i j _ hj, map_zero]
+  rwa [heq] at h0
 end Semiring
 section CommRing
 variable {k G V₁ V₂ : Type*} [CommRing k] [Group G]
   [AddCommGroup V₁] [Module k V₁] [AddCommGroup V₂] [Module k V₂]
-/-- The `G`-invariant submodule of a binary product of representations equals the product of their
-`G`-invariant submodules. -/
-@[simp, grind =] theorem invariants_prod (ρ₁ : Representation k G V₁)
-    (ρ₂ : Representation k G V₂) :
-    (ρ₁.prod ρ₂).invariants = ρ₁.invariants.prod ρ₂.invariants := by
-  ext p; simp only [Submodule.mem_prod, mem_invariants, prod_apply_apply, Prod.ext_iff, forall_and]
-
 /-- Canonical `k`-linear isomorphism between `(ρ₁.prod ρ₂).invariants` and
 `ρ₁.invariants × ρ₂.invariants`. -/
 @[expose] def prodInvariantsEquiv (ρ₁ : Representation k G V₁) (ρ₂ : Representation k G V₂) :
     (ρ₁.prod ρ₂).invariants ≃ₗ[k] ρ₁.invariants × ρ₂.invariants where
-  toFun x := (⟨x.1.1, fun g ↦ congrArg Prod.fst (x.2 g)⟩,
-    ⟨x.1.2, fun g ↦ congrArg Prod.snd (x.2 g)⟩)
-  invFun y := ⟨(y.1.1, y.2.1), fun g ↦ Prod.ext (y.1.2 g) (y.2.2 g)⟩
+  toFun x := (⟨x.val.1, fun g ↦ congrArg Prod.fst (x.property g)⟩,
+    ⟨x.val.2, fun g ↦ congrArg Prod.snd (x.property g)⟩)
+  invFun y := ⟨(y.1.val, y.2.val), fun g ↦ Prod.ext (y.1.property g) (y.2.property g)⟩
   left_inv _ := Subtype.ext (Prod.ext rfl rfl)
   right_inv _ := Prod.ext (Subtype.ext rfl) (Subtype.ext rfl)
   map_add' _ _ := rfl
@@ -435,23 +411,23 @@ variable {k G V₁ V₂ : Type*} [CommRing k] [Group G]
 theorem prodInvariantsEquiv_def (ρ₁ : Representation k G V₁) (ρ₂ : Representation k G V₂)
     (x : (ρ₁.prod ρ₂).invariants) :
     prodInvariantsEquiv ρ₁ ρ₂ x =
-      (⟨x.1.1, fun g ↦ congrArg Prod.fst (x.2 g)⟩,
-        ⟨x.1.2, fun g ↦ congrArg Prod.snd (x.2 g)⟩) := rfl
+      (⟨x.val.1, fun g ↦ congrArg Prod.fst (x.property g)⟩,
+        ⟨x.val.2, fun g ↦ congrArg Prod.snd (x.property g)⟩) := rfl
 
 /-- First coordinate of `prodInvariantsEquiv ρ₁ ρ₂ x`. -/
 @[simp, grind =] theorem coe_fst_prodInvariantsEquiv_apply (ρ₁ : Representation k G V₁)
     (ρ₂ : Representation k G V₂) (x : (ρ₁.prod ρ₂).invariants) :
-    ((prodInvariantsEquiv ρ₁ ρ₂ x).1 : V₁) = x.1.1 := rfl
+    ((prodInvariantsEquiv ρ₁ ρ₂ x).1 : V₁) = x.val.1 := rfl
 
 /-- Second coordinate of `prodInvariantsEquiv ρ₁ ρ₂ x`. -/
 @[simp, grind =] theorem coe_snd_prodInvariantsEquiv_apply (ρ₁ : Representation k G V₁)
     (ρ₂ : Representation k G V₂) (x : (ρ₁.prod ρ₂).invariants) :
-    ((prodInvariantsEquiv ρ₁ ρ₂ x).2 : V₂) = x.1.2 := rfl
+    ((prodInvariantsEquiv ρ₁ ρ₂ x).2 : V₂) = x.val.2 := rfl
 
 /-- Underlying pair of `(prodInvariantsEquiv ρ₁ ρ₂).symm y`. -/
 @[simp, grind =] theorem coe_prodInvariantsEquiv_symm_apply (ρ₁ : Representation k G V₁)
     (ρ₂ : Representation k G V₂) (y : ρ₁.invariants × ρ₂.invariants) :
-    ((prodInvariantsEquiv ρ₁ ρ₂).symm y : V₁ × V₂) = (y.1.1, y.2.1) := rfl
+    ((prodInvariantsEquiv ρ₁ ρ₂).symm y : V₁ × V₂) = (y.1.val, y.2.val) := rfl
 
 private theorem prod_comp_eq {H : Type*} [Group H] (ρ₁ : Representation k G V₁)
     (ρ₂ : Representation k G V₂) (φ : H →* G) :
@@ -504,45 +480,46 @@ theorem charTwist_dual (ρ : Representation k G V) (χ : G →* kˣ) :
   simp only [dual_apply, charTwist_apply, Module.Dual.transpose_apply, LinearMap.comp_apply,
     LinearMap.smul_apply, map_smul, MonoidHom.inv_apply, map_inv]
 section Topological
-variable [TopologicalSpace G]
-private theorem smoothSubmodule_le_charTwist_of_isOpen_ker (ρ : Representation k G V)
+variable [TopologicalSpace G] [SeparatelyContinuousMul G]
+private theorem toSubmodule_smoothVectors_le_charTwist_of_isOpen_ker (ρ : Representation k G V)
     {χ : G →* kˣ} (hχ : IsOpen (χ.ker : Set G)) :
-    ρ.smoothSubmodule ≤ (ρ.charTwist χ).smoothSubmodule := by
-  rintro v ⟨U, hU⟩
-  refine ⟨U ⊓ ⟨χ.ker, hχ⟩, fun g hg ↦ ?_⟩
-  rw [charTwist_apply_apply, MonoidHom.mem_ker.mp hg.2, Units.val_one, one_smul, hU g hg.1]
+    ρ.smoothVectors.toSubmodule ≤ (ρ.charTwist χ).smoothVectors.toSubmodule := by
+  intro v hv
+  obtain ⟨U, hU⟩ := mem_smoothVectors_iff_exists_openSubgroup.mp hv
+  refine mem_smoothVectors_iff_exists_openSubgroup.mpr ⟨⟨χ.ker, hχ⟩ ⊓ U, ?_⟩
+  exact (inf_le_inf_left χ.ker hU).trans (ker_inf_stabilizer_le_stabilizer_charTwist χ ρ v)
 
 /-- Twisting `ρ` by `χ : G →* kˣ` with open kernel leaves the smooth submodule unchanged. -/
-theorem smoothSubmodule_charTwist_of_isOpen_ker (ρ : Representation k G V) {χ : G →* kˣ}
+theorem toSubmodule_smoothVectors_charTwist_of_isOpen_ker (ρ : Representation k G V) {χ : G →* kˣ}
     (hχ : IsOpen (χ.ker : Set G)) :
-    (ρ.charTwist χ).smoothSubmodule = ρ.smoothSubmodule := by
-  refine le_antisymm ?_ (smoothSubmodule_le_charTwist_of_isOpen_ker ρ hχ)
+    (ρ.charTwist χ).smoothVectors.toSubmodule = ρ.smoothVectors.toSubmodule := by
+  refine le_antisymm ?_ (toSubmodule_smoothVectors_le_charTwist_of_isOpen_ker ρ hχ)
   have hinv : IsOpen ((χ⁻¹).ker : Set G) := by rwa [MonoidHom.ker_inv]
-  have hle := smoothSubmodule_le_charTwist_of_isOpen_ker (ρ.charTwist χ) hinv
+  have hle := toSubmodule_smoothVectors_le_charTwist_of_isOpen_ker (ρ.charTwist χ) hinv
   rwa [charTwist_charTwist, inv_mul_cancel χ, charTwist_one] at hle
 
 /-- Twisting `ρ` by `χ : G →* kˣ` with open kernel preserves smoothness. -/
 theorem isSmooth_charTwist_iff_of_isOpen_ker (ρ : Representation k G V) {χ : G →* kˣ}
     (hχ : IsOpen (χ.ker : Set G)) :
     (ρ.charTwist χ).IsSmooth ↔ ρ.IsSmooth := by
-  rw [isSmooth_iff_smoothSubmodule_eq_top, isSmooth_iff_smoothSubmodule_eq_top,
-    smoothSubmodule_charTwist_of_isOpen_ker ρ hχ]
+  simp only [isSmooth_iff_forall_mem_smoothVectors, ← Subrepresentation.mem_toSubmodule,
+    toSubmodule_smoothVectors_charTwist_of_isOpen_ker ρ hχ]
 
 /-- When `χ : G →* kˣ` has open kernel, `(ρ.charTwist χ).dual` and `ρ.dual` have the exact same
 smooth submodule inside `Module.Dual k V`. -/
-theorem smoothSubmodule_dual_charTwist (ρ : Representation k G V) {χ : G →* kˣ}
+theorem toSubmodule_smoothVectors_dual_charTwist (ρ : Representation k G V) {χ : G →* kˣ}
     (hχ : IsOpen (χ.ker : Set G)) :
-    (ρ.charTwist χ).dual.smoothSubmodule = ρ.dual.smoothSubmodule := by
+    (ρ.charTwist χ).dual.smoothVectors.toSubmodule = ρ.dual.smoothVectors.toSubmodule := by
   have hinv : IsOpen ((χ⁻¹).ker : Set G) := by rwa [MonoidHom.ker_inv]
-  rw [charTwist_dual, smoothSubmodule_charTwist_of_isOpen_ker ρ.dual hinv]
+  rw [charTwist_dual, toSubmodule_smoothVectors_charTwist_of_isOpen_ker ρ.dual hinv]
 
 /-- Canonical `G`-equivariant isomorphism `(ρ.charTwist χ).smoothDual ≃ ρ.smoothDual.charTwist χ⁻¹`
 for `χ : G →* kˣ` with open kernel, acting as the identity on underlying linear functionals. -/
-@[expose] def smoothDualCharTwistEquiv [IsTopologicalGroup G] (ρ : Representation k G V)
+@[expose] def smoothDualCharTwistEquiv (ρ : Representation k G V)
     {χ : G →* kˣ} (hχ : IsOpen (χ.ker : Set G)) :
     (ρ.charTwist χ).smoothDual.Equiv (ρ.smoothDual.charTwist χ⁻¹) := Equiv.mk
-    { toFun φ := ⟨φ.1, smoothSubmodule_dual_charTwist ρ hχ ▸ φ.2⟩
-      invFun ψ := ⟨ψ.1, (smoothSubmodule_dual_charTwist ρ hχ).symm ▸ ψ.2⟩
+    { toFun φ := ⟨φ.val, toSubmodule_smoothVectors_dual_charTwist ρ hχ ▸ φ.property⟩
+      invFun ψ := ⟨ψ.val, (toSubmodule_smoothVectors_dual_charTwist ρ hχ).symm ▸ ψ.property⟩
       left_inv _ := rfl
       right_inv _ := rfl
       map_add' _ _ := rfl
@@ -554,16 +531,16 @@ for `χ : G →* kˣ` with open kernel, acting as the identity on underlying lin
         MonoidHom.inv_apply, map_inv]
 
 /-- `smoothDualCharTwistEquiv ρ hχ` preserves the underlying linear functional `Module.Dual k V`. -/
-@[simp, grind =] theorem coe_smoothDualCharTwistEquiv_apply [IsTopologicalGroup G]
+@[simp, grind =] theorem coe_smoothDualCharTwistEquiv_apply
     (ρ : Representation k G V) {χ : G →* kˣ} (hχ : IsOpen (χ.ker : Set G))
-    (φ : (ρ.charTwist χ).dual.smoothSubmodule) :
+    (φ : (ρ.charTwist χ).dual.smoothVectors.toSubmodule) :
     (smoothDualCharTwistEquiv ρ hχ φ : Module.Dual k V) = φ := rfl
 
 /-- The inverse `(smoothDualCharTwistEquiv ρ hχ).symm` preserves the underlying linear functional
 `Module.Dual k V`. -/
-@[simp, grind =] theorem coe_smoothDualCharTwistEquiv_symm_apply [IsTopologicalGroup G]
+@[simp, grind =] theorem coe_smoothDualCharTwistEquiv_symm_apply
     (ρ : Representation k G V) {χ : G →* kˣ} (hχ : IsOpen (χ.ker : Set G))
-    (ψ : ρ.dual.smoothSubmodule) :
+    (ψ : ρ.dual.smoothVectors.toSubmodule) :
     ((smoothDualCharTwistEquiv ρ hχ).symm ψ : Module.Dual k V) = ψ := rfl
 end Topological
 end CommSemiring
@@ -583,14 +560,14 @@ private theorem isAdmissible_charTwist_of_isOpen_ker {ρ : Representation k G V}
     isNoetherian_of_isNoetherianRing_of_finite k (invariants (ρ.comp K'.toSubgroup.subtype))
   let ι : invariants ((ρ.charTwist χ).comp K.toSubgroup.subtype) →ₗ[k]
       invariants (ρ.comp K'.toSubgroup.subtype) :=
-    { toFun x := ⟨x.1, fun g ↦ by
-        have hgχ : χ g.1 = 1 := MonoidHom.mem_ker.mp g.2.2
+    { toFun x := ⟨x.val, fun g ↦ by
+        have hgχ : χ g.val = 1 := MonoidHom.mem_ker.mp g.property.2
         simpa only [MonoidHom.comp_apply, Subgroup.coe_subtype, charTwist_apply_apply, hgχ,
-          Units.val_one, one_smul] using x.2 ⟨g.1, g.2.1⟩⟩
+          Units.val_one, one_smul] using x.property ⟨g.val, g.property.1⟩⟩
       map_add' _ _ := rfl
       map_smul' _ _ := rfl }
   have hι : Function.Injective ι := fun _ _ h ↦
-    Subtype.ext (congrArg (fun y : invariants (ρ.comp K'.toSubgroup.subtype) ↦ y.1) h)
+    Subtype.ext (congrArg (fun y : invariants (ρ.comp K'.toSubgroup.subtype) ↦ y.val) h)
   have : IsNoetherian k (invariants ((ρ.charTwist χ).comp K.toSubgroup.subtype)) :=
     isNoetherian_of_ker_bot ι (LinearMap.ker_eq_bot.mpr hι)
   exact ⟨IsNoetherian.noetherian ⊤⟩
@@ -607,54 +584,6 @@ theorem isAdmissible_charTwist_iff_of_isOpen_ker (ρ : Representation k G V) {χ
 end NoetherianAdmissible
 end CharacterTwists
 /-! ### Cyclic smooth subrepresentations, compact semisimplicity, and isotypic admissibility -/
-section OrbitSubrep
-section Semiring
-variable {k G W : Type*} [Semiring k] [Monoid G] [AddCommMonoid W] [Module k W]
-/-- The cyclic `G`-subrepresentation generated by the `G`-orbit of `w : W`, whose underlying
-`k`-submodule is `Submodule.span k (Set.range fun x : G ↦ ρ x w)`. -/
-@[expose] def orbitSubrep (ρ : Representation k G W) (w : W) : Subrepresentation ρ where
-  toSubmodule := Submodule.span k (Set.range fun x : G ↦ ρ x w)
-  apply_mem_toSubmodule g u hu := by
-    induction hu using Submodule.span_induction with
-    | mem _ hx =>
-      obtain ⟨x, rfl⟩ := hx; rw [← mul_apply_eq_comp, ← map_mul]
-      exact Submodule.subset_span ⟨g * x, rfl⟩
-    | zero => rw [map_zero]; exact Submodule.zero_mem _
-    | add _ _ _ _ ha hb => rw [map_add]; exact Submodule.add_mem _ ha hb
-    | smul c _ _ hc => rw [map_smul]; exact Submodule.smul_mem _ c hc
-
-/-- The underlying `k`-submodule of `ρ.orbitSubrep w` is the `k`-span of the `G`-orbit of `w`. -/
-@[simp, grind =] theorem toSubmodule_orbitSubrep (ρ : Representation k G W) (w : W) :
-    (ρ.orbitSubrep w).toSubmodule = Submodule.span k (Set.range fun x : G ↦ ρ x w) := rfl
-
-/-- Every vector `w` lies in the cyclic subrepresentation `ρ.orbitSubrep w` it generates. -/
-theorem mem_orbitSubrep_self (ρ : Representation k G W) (w : W) : w ∈ ρ.orbitSubrep w :=
-  Submodule.subset_span ⟨1, by simp⟩
-end Semiring
-section CommSemiring
-variable {k G W : Type*} [CommSemiring k] [Monoid G] [AddCommMonoid W] [Module k W]
-/-- Under `Subrepresentation.asSubmodule`, `ρ.orbitSubrep w` corresponds to
-`Submodule.span k[G] {ρ.asModuleEquiv.symm w}` in `ρ.asModule`. -/
-@[simp, grind =] theorem asSubmodule_orbitSubrep (ρ : Representation k G W) (w : W) :
-    (ρ.orbitSubrep w).asSubmodule = Submodule.span k[G] {ρ.asModuleEquiv.symm w} := by
-  refine le_antisymm ?_ fun u hu ↦ by
-    rcases Submodule.mem_span_singleton.mp hu with ⟨r, rfl⟩
-    exact (ρ.orbitSubrep w).asSubmodule.smul_mem r (ρ.mem_orbitSubrep_self w)
-  intro u hu
-  let v : W := ρ.asModuleEquiv u
-  have hv : v ∈ Submodule.span k (Set.range fun x : G ↦ ρ x w) := hu
-  rw [← ρ.asModuleEquiv.symm_apply_apply u]
-  change ρ.asModuleEquiv.symm v ∈ Submodule.span k[G] {ρ.asModuleEquiv.symm w}
-  clear_value v
-  induction hv using Submodule.span_induction with
-  | mem _ hx =>
-    obtain ⟨x, rfl⟩ := hx; rw [asModuleEquiv_symm_map_rho]
-    exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _)
-  | zero => rw [map_zero]; exact Submodule.zero_mem _
-  | add _ _ _ _ ha hb => rw [map_add]; exact Submodule.add_mem _ ha hb
-  | smul c _ _ hc => rw [asModuleEquiv_symm_map_smul]; exact Submodule.smul_mem _ _ hc
-end CommSemiring
-end OrbitSubrep
 section CompactCyclicFactorization
 section Semiring
 variable {k K W : Type*} [Semiring k] [Group K] [TopologicalSpace K] [IsTopologicalGroup K]
@@ -666,7 +595,8 @@ theorem IsSmooth.exists_open_normal_fixing_span_orbit {ρ : Representation k K W
     (hρ : ρ.IsSmooth) (w : W) :
     ∃ N : Subgroup K, N.Normal ∧ IsOpen (N : Set K) ∧ N.FiniteIndex ∧
       ∀ n ∈ N, ∀ u ∈ Submodule.span k (Set.range fun x : K ↦ ρ x w), ρ n u = u := by
-  obtain ⟨U, hU⟩ := isSmooth_iff.mp hρ w
+  let U : OpenSubgroup K := ⟨ρ.stabilizer w, (isSmooth_iff ρ).mp hρ w⟩
+  have hU : ∀ g ∈ U, ρ g w = w := fun _ hg ↦ hg
   have : Finite (K ⧸ U.toSubgroup) := U.toSubgroup.quotient_finite_of_isOpen U.isOpen
   have : U.toSubgroup.FiniteIndex := U.toSubgroup.finiteIndex_of_finite_quotient
   let N : Subgroup K := U.toSubgroup.normalCore
@@ -693,7 +623,8 @@ over `k`. -/
 theorem IsSmooth.fg_span_orbit {ρ : Representation k K W} (hρ : ρ.IsSmooth) (w : W) :
     (Submodule.span k (Set.range fun x : K ↦ ρ x w)).FG := by
   classical
-  obtain ⟨U, hU⟩ := isSmooth_iff.mp hρ w
+  let U : OpenSubgroup K := ⟨ρ.stabilizer w, (isSmooth_iff ρ).mp hρ w⟩
+  have hU : ∀ g ∈ U, ρ g w = w := fun _ hg ↦ hg
   have : Finite (K ⧸ U.toSubgroup) := U.toSubgroup.quotient_finite_of_isOpen U.isOpen
   have : U.toSubgroup.FiniteIndex := U.toSubgroup.finiteIndex_of_finite_quotient
   let N : Subgroup K := U.toSubgroup.normalCore
@@ -723,9 +654,9 @@ theorem IsSmooth.exists_open_normal_le_ker_of_finite [Module.Finite k W]
   classical
   obtain ⟨S, hS⟩ := Module.Finite.fg_top (R := k) (M := W)
   have hex : ∀ w : S, ∃ N : Subgroup K, N.Normal ∧ IsOpen (N : Set K) ∧ N.FiniteIndex ∧
-      ∀ n ∈ N, ρ n w.1 = w.1 := fun w ↦
-    let ⟨N, hNnorm, hNopen, hNfin, hNfix⟩ := hρ.exists_open_normal_fixing_span_orbit w.1
-    ⟨N, hNnorm, hNopen, hNfin, fun n hn ↦ hNfix n hn w.1 (ρ.mem_orbitSubrep_self w.1)⟩
+      ∀ n ∈ N, ρ n w.val = w.val := fun w ↦
+    let ⟨N, hNnorm, hNopen, hNfin, hNfix⟩ := hρ.exists_open_normal_fixing_span_orbit w.val
+    ⟨N, hNnorm, hNopen, hNfin, fun n hn ↦ hNfix n hn w.val (Submodule.subset_span ⟨1, by simp⟩)⟩
   choose N hNnorm hNopen _ hNfix using hex
   let M : Subgroup K := ⨅ w : S, N w
   have hMnorm : M.Normal := Subgroup.normal_iInf_normal hNnorm
@@ -755,25 +686,30 @@ theorem IsSmooth.exists_open_normal_fixing_span_singleton_asModule {ρ : Represe
         MonoidAlgebra.of k K n • u = u := by
   obtain ⟨N, hNnorm, hNopen, hNfin, hNfix⟩ := hρ.exists_open_normal_fixing_span_orbit w
   refine ⟨N, hNnorm, hNopen, hNfin, fun n hn u hu ↦ ρ.asModuleEquiv.injective ?_⟩
-  rw [← asSubmodule_orbitSubrep] at hu
+  have hu' : u ∈ (ρ.cyclicSubrepresentation w).asSubmodule := by
+    rwa [asSubmodule_cyclicSubrepresentation]
   rw [asModuleEquiv_map_smul, asAlgebraHom_of]
-  exact hNfix n hn (ρ.asModuleEquiv u) hu
+  exact hNfix n hn (ρ.asModuleEquiv u) (mem_cyclicSubrepresentation_iff.mp hu')
 
 /-- For a smooth representation `ρ` of a compact topological group `K` over a commutative semiring
 `k`, `Submodule.span k[K] {ρ.asModuleEquiv.symm w}` is finitely generated when restricted to `k`. -/
 theorem IsSmooth.fg_restrictScalars_span_singleton_asModule {ρ : Representation k K W}
     (hρ : ρ.IsSmooth) (w : W) :
     ((Submodule.span k[K] {ρ.asModuleEquiv.symm w}).restrictScalars k).FG := by
-  rw [← asSubmodule_orbitSubrep]
-  have hmap : ((ρ.orbitSubrep w).asSubmodule.restrictScalars k).map ρ.asModuleEquiv.toLinearMap =
+  change ((Submodule.span k[K] {w} : Submodule k[K] ρ.asModule).restrictScalars k).FG
+  rw [← asSubmodule_cyclicSubrepresentation]
+  have hmap : ((ρ.cyclicSubrepresentation w).asSubmodule.restrictScalars k).map
+      ρ.asModuleEquiv.toLinearMap =
       Submodule.span k (Set.range fun x : K ↦ ρ x w) := by
-    ext v; exact ⟨fun ⟨x, hx, hxv⟩ ↦ hxv ▸ hx, fun hv ↦ ⟨ρ.asModuleEquiv.symm v, hv, rfl⟩⟩
-  have hfg : (((ρ.orbitSubrep w).asSubmodule.restrictScalars k).map
+    ext v
+    exact ⟨fun ⟨x, hx, hxv⟩ ↦ hxv ▸ mem_cyclicSubrepresentation_iff.mp hx,
+      fun hv ↦ ⟨ρ.asModuleEquiv.symm v, mem_cyclicSubrepresentation_iff.mpr hv, rfl⟩⟩
+  have hfg : (((ρ.cyclicSubrepresentation w).asSubmodule.restrictScalars k).map
       ρ.asModuleEquiv.toLinearMap).FG := hmap ▸ hρ.fg_span_orbit w
-  have hcomap : (((ρ.orbitSubrep w).asSubmodule.restrictScalars k).map
+  have hcomap : (((ρ.cyclicSubrepresentation w).asSubmodule.restrictScalars k).map
       ρ.asModuleEquiv.toLinearMap).map ρ.asModuleEquiv.symm.toLinearMap =
-      (ρ.orbitSubrep w).asSubmodule.restrictScalars k := by
-    ext x; simp only [Submodule.mem_map, LinearEquiv.coe_coe]
+      (ρ.cyclicSubrepresentation w).asSubmodule.restrictScalars k := by
+    ext x; simp only [Submodule.mem_map, LinearEquiv.coe_toLinearMap]
     exact ⟨fun ⟨_, ⟨_, hy, hyv⟩, hvx⟩ ↦ hvx ▸ hyv ▸ hy,
       fun hx ↦ ⟨ρ.asModuleEquiv x, ⟨x, hx, rfl⟩, rfl⟩⟩
   exact hcomap ▸ hfg.map _
@@ -787,11 +723,12 @@ theorem IsSmooth.finiteDimensional_of_isIrreducible {ρ : Representation k K W}
     (hρ : ρ.IsSmooth) [ρ.IsIrreducible] : FiniteDimensional k W := by
   have : Nontrivial W := (inferInstance : ρ.IsIrreducible).nontrivial
   obtain ⟨w, hw⟩ := exists_ne (0 : W)
-  have hne : ρ.orbitSubrep w ≠ ⊥ :=
-    fun hbot ↦ hw (hbot ▸ ρ.mem_orbitSubrep_self w : w ∈ (⊥ : Subrepresentation ρ))
-  have htop : ρ.orbitSubrep w = ⊤ := (eq_bot_or_eq_top (ρ.orbitSubrep w)).resolve_left hne
+  have hne : ρ.cyclicSubrepresentation w ≠ ⊥ :=
+    fun hbot ↦ hw (hbot ▸ ρ.mem_cyclicSubrepresentation_self w : w ∈ (⊥ : Subrepresentation ρ))
+  have htop : ρ.cyclicSubrepresentation w = ⊤ :=
+    (eq_bot_or_eq_top (ρ.cyclicSubrepresentation w)).resolve_left hne
   have htop_sub : (⊤ : Submodule k W) = Submodule.span k (Set.range fun x : K ↦ ρ x w) := by
-    rw [← Subrepresentation.toSubmodule_top (ρ := ρ), ← htop, toSubmodule_orbitSubrep]
+    rw [← Subrepresentation.toSubmodule_top (ρ := ρ), ← htop, toSubmodule_cyclicSubrepresentation]
   have : Module.Finite k (⊤ : Submodule k W) :=
     Module.Finite.iff_fg.mpr (htop_sub ▸ hρ.fg_span_orbit w)
   exact Module.Finite.equiv Submodule.topEquiv
@@ -812,26 +749,28 @@ theorem IsSmooth.isSemisimpleRepresentation {ρ : Representation k K W} (hρ : �
     ρ.IsSemisimpleRepresentation := by
   rw [isSemisimpleRepresentation_iff_isSemisimpleModule_asModule]
   refine isSemisimpleModule_of_isSemisimpleModule_submodule'
-    (p := fun w : W ↦ (ρ.orbitSubrep w).asSubmodule) (fun w ↦ ?_) ?_
+    (p := fun w : W ↦ (ρ.cyclicSubrepresentation w).asSubmodule) (fun w ↦ ?_) ?_
   · obtain ⟨N, _, _, _, hNfix⟩ := hρ.exists_open_normal_fixing_span_orbit w
-    have : IsTrivial ((ρ.orbitSubrep w).toRepresentation.comp N.subtype) :=
-      ⟨fun n ↦ LinearMap.ext fun u ↦ Subtype.ext (hNfix n.1 n.2 u.1 u.2)⟩
-    let τ : Representation k (K ⧸ N) (ρ.orbitSubrep w).toSubmodule :=
-      (ρ.orbitSubrep w).toRepresentation.ofQuotient N
+    have : IsTrivial ((ρ.cyclicSubrepresentation w).toRepresentation.comp N.subtype) :=
+      ⟨fun n ↦ LinearMap.ext fun u ↦
+        Subtype.ext (hNfix n.val n.property u.val (mem_cyclicSubrepresentation_iff.mp u.property))⟩
+    let τ : Representation k (K ⧸ N) (ρ.cyclicSubrepresentation w).toSubmodule :=
+      (ρ.cyclicSubrepresentation w).toRepresentation.ofQuotient N
     have : Finite (K ⧸ N) := inferInstance
     have : NeZero (Nat.card (K ⧸ N) : k) := ⟨Nat.cast_ne_zero.mpr Nat.card_pos.ne'⟩
     have hτ : τ.IsSemisimpleRepresentation := inferInstance
-    have hsub : (ρ.orbitSubrep w).toRepresentation.IsSemisimpleRepresentation := by
-      have hcomp : τ.comp (QuotientGroup.mk' N) = (ρ.orbitSubrep w).toRepresentation := by
-        ext x u; rfl
-      exact hcomp ▸ (MonoidHom.resSubrepresentationOrderIso (QuotientGroup.mk' N)
-        (QuotientGroup.mk'_surjective N) τ).complementedLattice_iff.mpr hτ
-    have : IsSemisimpleModule k[K] (ρ.orbitSubrep w).toRepresentation.asModule :=
+    have hsub : (ρ.cyclicSubrepresentation w).toRepresentation.IsSemisimpleRepresentation := by
+      have hcomp : τ.comp (QuotientGroup.mk' N) = (ρ.cyclicSubrepresentation w).toRepresentation :=
+        by ext x u; rfl
+      exact hcomp ▸ (MonoidHom.resSubrepresentationOrderIso (QuotientGroup.mk' N) τ
+        ((QuotientGroup.mk'_surjective N).range_comp τ).ge).complementedLattice_iff.mpr hτ
+    have : IsSemisimpleModule k[K] (ρ.cyclicSubrepresentation w).toRepresentation.asModule :=
       (isSemisimpleRepresentation_iff_isSemisimpleModule_asModule _).mp hsub
-    exact IsSemisimpleModule.congr (R := k[K]) (ρ.orbitSubrep w).asModuleEquivAsSubmodule.symm
+    exact IsSemisimpleModule.congr (R := k[K])
+      (ρ.cyclicSubrepresentation w).asModuleEquivAsSubmodule.symm
   · rw [eq_top_iff]
-    exact fun x _ ↦
-      Submodule.mem_iSup_of_mem (ρ.asModuleEquiv x) (ρ.mem_orbitSubrep_self (ρ.asModuleEquiv x))
+    exact fun x _ ↦ Submodule.mem_iSup_of_mem (ρ.asModuleEquiv x)
+      (ρ.mem_cyclicSubrepresentation_self (ρ.asModuleEquiv x))
 
 /-- Over any field `k` of characteristic zero, every `K`-subrepresentation of a smooth
 representation `ρ` of a compact topological group `K` admits a `K`-invariant complement. -/
@@ -851,13 +790,13 @@ out of `trivial k G k` and the `G`-invariant submodule `ρ.invariants`. -/
   toFun f := ⟨f 1, fun g ↦ by
     simpa only [trivial_apply] using (IntertwiningMap.isIntertwining _ _ f g (1 : k)).symm⟩
   invFun v :=
-    { toLinearMap := LinearMap.toSpanSingleton k V v.1
+    { toLinearMap := LinearMap.toSpanSingleton k V v.val
       isIntertwining' g := LinearMap.ext fun r ↦ by
         simp only [LinearMap.comp_apply, trivial_apply, LinearMap.toSpanSingleton_apply, map_smul,
-          v.2 g] }
+          v.property g] }
   left_inv f := IntertwiningMap.ext (LinearMap.ext fun r ↦ by
     have hr := map_smul f r (1 : k); rw [smul_eq_mul, mul_one] at hr; exact hr.symm)
-  right_inv v := Subtype.ext (one_smul k v.1)
+  right_inv v := Subtype.ext (one_smul k v.val)
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
@@ -869,7 +808,7 @@ out of `trivial k G k` and the `G`-invariant submodule `ρ.invariants`. -/
 /-- Pointwise evaluation of `(trivialIntertwiningMapEquivInvariants ρ).symm v` on `r : k`. -/
 @[simp, grind =] theorem trivialIntertwiningMapEquivInvariants_symm_apply_apply
     (ρ : Representation k G V) (v : ρ.invariants) (r : k) :
-    (trivialIntertwiningMapEquivInvariants ρ).symm v r = r • v.1 := rfl
+    (trivialIntertwiningMapEquivInvariants ρ).symm v r = r • v.val := rfl
 end TrivialIntertwining
 section Criterion
 /-- In an admissible representation `ρ` of a topological group `G` over any field `k`, for every
@@ -890,16 +829,16 @@ theorem IsAdmissible.finiteDimensional_intertwiningMap_of_isIrreducible
     ⟨N.map K.toSubgroup.subtype, K.isOpen.isOpenEmbedding_subtypeVal.isOpenMap _ hNopen⟩
   have hNG_comp : IsCompact (N_G : Set G) := by
     change IsCompact (Subtype.val '' (N : Set K.toSubgroup))
-    exact hNclosed.isCompact.image continuous_subtype_val
+    exact hNclosed.isCompact.image continuous_subtypeVal
   have : FiniteDimensional k (invariants (ρ.comp N_G.toSubgroup.subtype)) :=
     hadm.finite_invariants N_G hNG_comp
   let Φ : IntertwiningMap τ (ρ.comp K.toSubgroup.subtype) →ₗ[k]
       (W →ₗ[k] invariants (ρ.comp N_G.toSubgroup.subtype)) :=
     { toFun f := f.toLinearMap.codRestrict (invariants (ρ.comp N_G.toSubgroup.subtype)) fun w g ↦ by
-        obtain ⟨n, hn, hng⟩ := g.2
+        obtain ⟨n, hn, hng⟩ := g.property
         have hτn : τ n w = w := LinearMap.congr_fun (MonoidHom.mem_ker.mp (hNker hn)) w
         calc
-          ρ g.1 (f w) = (ρ.comp K.toSubgroup.subtype) n (f w) := by rw [← hng]; rfl
+          ρ g.val (f w) = (ρ.comp K.toSubgroup.subtype) n (f w) := by rw [← hng]; rfl
           _ = f (τ n w) := (IntertwiningMap.isIntertwining _ _ f n w).symm
           _ = f w := by rw [hτn]
       map_add' _ _ := LinearMap.ext fun _ ↦ Subtype.ext rfl
@@ -928,7 +867,7 @@ theorem isAdmissible_iff_forall_finiteDimensional_intertwiningMap_ulift
       (fun _ _ ↦ rfl) isIrreducible_trivial_self
   have : FiniteDimensional k
       (IntertwiningMap (trivial k K.toSubgroup (ULift.{w} k)) (ρ.comp K.toSubgroup.subtype)) :=
-    h K hK (ULift.{w} k) (trivial k K.toSubgroup (ULift.{w} k)) isSmooth_trivial hirr
+    h K hK (ULift.{w} k) (trivial k K.toSubgroup (ULift.{w} k)) inferInstance hirr
   let e : IntertwiningMap (trivial k K.toSubgroup (ULift.{w} k)) (ρ.comp K.toSubgroup.subtype)
       ≃ₗ[k] IntertwiningMap (trivial k K.toSubgroup k) (ρ.comp K.toSubgroup.subtype) :=
     { toFun f :=
@@ -972,13 +911,8 @@ private noncomputable def cantorCoordRep (n : ℕ) :
       (MonoidAlgebra ℚ (Multiplicative (ZMod 2))) := (leftRegular ℚ (Multiplicative (ZMod 2))).comp
     (Pi.evalMonoidHom (fun _ : ℕ ↦ Multiplicative (ZMod 2)) n)
 
-private theorem isSmooth_cantorCoordRep (n : ℕ) : (cantorCoordRep n).IsSmooth := by
-  rw [isSmooth_iff]; intro v
-  refine ⟨OpenSubgroup.comap (Pi.evalMonoidHom (fun _ : ℕ ↦ Multiplicative (ZMod 2)) n)
-    (continuous_apply n) ⟨⊥, isOpen_discrete _⟩, fun g hg ↦ ?_⟩
-  have hgn : g n = 1 := Subgroup.mem_bot.mp hg
-  change (leftRegular ℚ (Multiplicative (ZMod 2))) (g n) v = v
-  rw [hgn, map_one, one_apply_eq_self]
+private theorem isSmooth_cantorCoordRep (n : ℕ) : (cantorCoordRep n).IsSmooth :=
+  IsSmooth.comp (continuous_apply n)
 
 /-- Non-vacuity witness for compact smooth semisimplicity beyond finite dimension: the countable
 external direct sum `⨁ n : ℕ, cantorCoordRep n` over the compact Cantor group

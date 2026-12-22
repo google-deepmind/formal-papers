@@ -52,6 +52,8 @@ on `MalcevBracketRing M` is nilpotent.
 * A. A. Sagle, *Malcev algebras*, Trans. Amer. Math. Soc. 101 (1961), 426–458.
 * E. N. Kuz'min, *Mal'tsev algebras and their representations*, Algebra and Logic 7 (1968),
   233–244.
+* Zeyu Hao, Liangyun Chen, *Local derivations is a Lie algebra*, arXiv:2609.09198 (2026) (source
+  licensed under CC0 1.0).
 -/
 
 public section
@@ -413,7 +415,7 @@ private theorem subsingleton_of_leftPower_eq_top {K : Type*} [Field K] [CharZero
             e.symm.toLinearMap.comp ((I.toSubmodule.mapQ I.toSubmodule Sm hIinv).comp e.toLinearMap)
           have hSmQ_mk : ∀ x : M, SmQ (q x) = q (Sm x) := fun x ↦ by
             apply e.injective
-            simp only [SmQ, q, e, LinearMap.comp_apply, LinearEquiv.coe_coe,
+            simp only [SmQ, q, e, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
               LinearEquiv.apply_symm_apply, MalcevQuot.equivQuot_mkQLin]
             exact Submodule.mapQ_apply _ _ _ x
           let SQ : Module.End K (MalcevBracketRing (MalcevQuot I)) := endOfMalcev SmQ
@@ -695,16 +697,16 @@ private theorem subsingleton_of_leftPower_eq_top {K : Type*} [Field K] [CharZero
         rw [leibniz_lie]
         exact add_mem (LieSubalgebra.lie_mem _ hu hv_mem) (LieSubalgebra.lie_mem _ hu_mem hv)
     let δ : LieDerivation K 𝔤 𝔤 :=
-      { toFun := fun T ↦ ⟨⁅Sm, T.1⁆, hSm_stab T.1 T.2⟩
-        map_add' := fun u v ↦ Subtype.ext (lie_add Sm u.1 v.1)
-        map_smul' := fun r u ↦ Subtype.ext (lie_smul r Sm u.1)
+      { toFun := fun T ↦ ⟨⁅Sm, T.val⁆, hSm_stab T.val T.property⟩
+        map_add' := fun u v ↦ Subtype.ext (lie_add Sm u.val v.val)
+        map_smul' := fun r u ↦ Subtype.ext (lie_smul r Sm u.val)
         leibniz' := fun u v ↦ Subtype.ext (by
-          change ⁅Sm, ⁅u.1, v.1⁆⁆ = ⁅u.1, ⁅Sm, v.1⁆⁆ - ⁅v.1, ⁅Sm, u.1⁆⁆
-          rw [leibniz_lie Sm u.1 v.1, ← lie_skew ⁅Sm, u.1⁆ v.1]
+          change ⁅Sm, ⁅u.val, v.val⁆⁆ = ⁅u.val, ⁅Sm, v.val⁆⁆ - ⁅v.val, ⁅Sm, u.val⁆⁆
+          rw [leibniz_lie Sm u.val v.val, ← lie_skew ⁅Sm, u.val⁆ v.val]
           abel) }
     -- Step 5.4: 𝔤 has trivial radical, hence IsKilling K 𝔤
-    have htr_𝔤 : ∀ T : 𝔤, LinearMap.trace K M T.1 = 0 := by
-      suffices h : ∀ U ∈ mulLieAlg K M, LinearMap.trace K M U = 0 from fun T ↦ h T.1 T.2
+    have htr_𝔤 : ∀ T : 𝔤, LinearMap.trace K M T.val = 0 := by
+      suffices h : ∀ U ∈ mulLieAlg K M, LinearMap.trace K M U = 0 from fun T ↦ h T.val T.property
       intro U hU
       rw [mulLieAlg_eq_lieSpan] at hU
       induction hU using LieSubalgebra.lieSpan_induction with
@@ -746,11 +748,11 @@ private theorem subsingleton_of_leftPower_eq_top {K : Type*} [Field K] [CharZero
         { toSubmodule := (𝔯.toSubmodule.map 𝔤.toSubmodule.subtype).comap 𝔤S.toSubmodule.subtype
           lie_mem := by
             intro A B hB
-            change ⁅A.1, B.1⁆ ∈ 𝔯.toSubmodule.map 𝔤.toSubmodule.subtype
+            change ⁅A.val, B.val⁆ ∈ 𝔯.toSubmodule.map 𝔤.toSubmodule.subtype
             obtain ⟨B₀, hB₀_mem, hB₀_eq⟩ := Submodule.mem_map.mp hB
-            change B₀.1 = B.1 at hB₀_eq
-            have hA := A.2
-            change A.1 ∈ (K ∙ Sm) ⊔ 𝔤.toSubmodule at hA
+            change B₀.val = B.val at hB₀_eq
+            have hA := A.property
+            change A.val ∈ (K ∙ Sm) ⊔ 𝔤.toSubmodule at hA
             rw [Submodule.mem_sup] at hA
             obtain ⟨_, hA1, G, hG, hAeq⟩ := hA
             obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hA1
@@ -762,16 +764,17 @@ private theorem subsingleton_of_leftPower_eq_top {K : Type*} [Field K] [CharZero
       have h𝔯S_solv : LieAlgebra.IsSolvable 𝔯S := by
         let e : 𝔯S ≃ₗ⁅K⁆ 𝔯 :=
           { toFun := fun x ↦
-              ⟨⟨x.1.1, by
-                obtain ⟨y, _, hy⟩ := Submodule.mem_map.mp x.2
-                change y.1 = x.1.1 at hy
-                rw [← hy]; exact y.2⟩, by
-                obtain ⟨y, hy, hyeq⟩ := Submodule.mem_map.mp x.2
-                change y.1 = x.1.1 at hyeq
-                have : (⟨x.1.1, by rw [← hyeq]; exact y.2⟩ : 𝔤) = y := Subtype.ext hyeq.symm
+              ⟨⟨x.val.val, by
+                obtain ⟨y, _, hy⟩ := Submodule.mem_map.mp x.property
+                change y.val = x.val.val at hy
+                rw [← hy]; exact y.property⟩, by
+                obtain ⟨y, hy, hyeq⟩ := Submodule.mem_map.mp x.property
+                change y.val = x.val.val at hyeq
+                have : (⟨x.val.val, by rw [← hyeq]; exact y.property⟩ : 𝔤) = y :=
+                    Subtype.ext hyeq.symm
                 rwa [this]⟩
             invFun := fun y ↦
-              ⟨⟨y.1.1, Submodule.mem_sup_right y.1.2⟩, ⟨y.1, y.2, rfl⟩⟩
+              ⟨⟨y.val.val, Submodule.mem_sup_right y.val.property⟩, ⟨y.val, y.property, rfl⟩⟩
             left_inv := fun _ ↦ rfl
             right_inv := fun _ ↦ rfl
             map_add' := fun _ _ ↦ rfl
@@ -792,20 +795,20 @@ private theorem subsingleton_of_leftPower_eq_top {K : Type*} [Field K] [CharZero
       have hWI_ne : WI.toSubmodule ≠ ⊥ := by
         obtain ⟨v, hv⟩ := exists_ne (0 : LieModule.weightSpace M χ)
         intro hbot
-        have hv0 : (v : M) ∈ (⊥ : Submodule K M) := hbot ▸ v.2
+        have hv0 : (v : M) ∈ (⊥ : Submodule K M) := hbot ▸ v.property
         exact hv (Subtype.ext ((Submodule.mem_bot K).mp hv0))
       have hWI_top : WI.toSubmodule = ⊤ := (hmin WI hWI_inv).resolve_left hWI_ne
       rw [eq_bot_iff]
       intro T hT
       rw [LieSubmodule.mem_bot]
-      let TS : 𝔯S := ⟨⟨T.1, Submodule.mem_sup_right T.2⟩, ⟨T, hT, rfl⟩⟩
-      have hT_scal : T.1 = χ TS • LinearMap.id := by
+      let TS : 𝔯S := ⟨⟨T.val, Submodule.mem_sup_right T.property⟩, ⟨T, hT, rfl⟩⟩
+      have hT_scal : T.val = χ TS • LinearMap.id := by
         ext v
         have hvW : v ∈ WI.toSubmodule := hWI_top ▸ Submodule.mem_top
         have hv : v ∈ LieModule.weightSpace M χ := hvW
         rw [LieModule.mem_weightSpace] at hv
         exact hv TS
-      have htr0 : LinearMap.trace K M T.1 = 0 := htr_𝔤 T
+      have htr0 : LinearMap.trace K M T.val = 0 := htr_𝔤 T
       rw [hT_scal, map_smul, LinearMap.trace_id, smul_eq_mul] at htr0
       have hfin_ne : (Module.finrank K M : K) ≠ 0 :=
         Nat.cast_ne_zero.mpr (Module.finrank_pos_iff.mpr hnt).ne'
@@ -818,15 +821,15 @@ private theorem subsingleton_of_leftPower_eq_top {K : Type*} [Field K] [CharZero
     let : LieAlgebra.IsKilling K 𝔤 := LieAlgebra.HasTrivialRadical.instIsKilling K 𝔤
     -- Step 5.5: Force Sm to be a derivation of M
     obtain ⟨X, hX⟩ := LieDerivation.IsKilling.exists_eq_ad δ
-    have hX_comm : ∀ T : 𝔤, ⁅X.1, T.1⁆ = ⁅Sm, T.1⁆ := fun T ↦ by
+    have hX_comm : ∀ T : 𝔤, ⁅X.val, T.val⁆ = ⁅Sm, T.val⁆ := fun T ↦ by
       have h := congrArg Subtype.val (congrArg (fun f : LieDerivation K 𝔤 𝔤 ↦ f T) hX)
       simpa [δ] using h
-    obtain ⟨a, D0, hD0, hXeq⟩ := exists_mulL_add_innerDer K M X.2
+    obtain ⟨a, D0, hD0, hXeq⟩ := exists_mulL_add_innerDer K M X.property
     have hD0_der : IsDer D0 := isDer_of_mem_innerDerSubmodule K M hD0
     have hinnerD_a : ∀ z : M, innerD K M a z ∈ (mulL K M).range := by
       intro z
       have h1 := hX_comm ⟨mulL K M z, mulL_mem_mulLieAlg K M z⟩
-      change ⁅X.1, mulL K M z⁆ = ⁅Sm, mulL K M z⁆ at h1
+      change ⁅X.val, mulL K M z⁆ = ⁅Sm, mulL K M z⁆ at h1
       rw [hXeq, add_lie, lie_mulL_mulL, lie_isDer_mulL hD0_der z] at h1
       obtain ⟨w, hw⟩ := hSm_mulL z
       have heq : innerD K M a z = mulL K M (w + ⁅a, z⁆ - D0 z) := by
@@ -870,10 +873,10 @@ private theorem subsingleton_of_leftPower_eq_top {K : Type*} [Field K] [CharZero
       { toSubmodule := Jsub.comap 𝔤.toSubmodule.subtype
         lie_mem := by
           intro T U hU
-          change ⁅T.1, U.1⁆ ∈ Jsub
-          obtain ⟨b, D1, hD1, hTeq⟩ := exists_mulL_add_innerDer K M T.2
+          change ⁅T.val, U.val⁆ ∈ Jsub
+          obtain ⟨b, D1, hD1, hTeq⟩ := exists_mulL_add_innerDer K M T.property
           obtain ⟨n, hn, hUeq⟩ := Submodule.mem_map.mp hU
-          change mulL K M n = U.1 at hUeq
+          change mulL K M n = U.val at hUeq
           rw [hTeq, ← hUeq, add_lie]
           refine Submodule.add_mem _ ?_ ?_
           · rw [lie_mulL_mulL, innerD_skew K M b n]
@@ -906,15 +909,15 @@ private theorem subsingleton_of_leftPower_eq_top {K : Type*} [Field K] [CharZero
         | lie u v hu_mem hv_mem hu hv =>
           rw [← mulLieAlg_eq_lieSpan] at hu_mem hv_mem
           rw [leibniz_lie]
-          have h1 : ⁅(⟨⁅mulL K M a, u⁆, LieSubalgebra.lie_mem _ La.2 hu_mem⟩ : 𝔤),
+          have h1 : ⁅(⟨⁅mulL K M a, u⁆, LieSubalgebra.lie_mem _ La.property hu_mem⟩ : 𝔤),
               ⟨v, hv_mem⟩⁆ ∈ J_ideal := by
             rw [← lie_skew]
             exact neg_mem (J_ideal.lie_mem (x := ⟨v, hv_mem⟩) hu)
           have h2 : ⁅(⟨u, hu_mem⟩ : 𝔤),
-              ⟨⁅mulL K M a, v⁆, LieSubalgebra.lie_mem _ La.2 hv_mem⟩⁆ ∈ J_ideal :=
+              ⟨⁅mulL K M a, v⁆, LieSubalgebra.lie_mem _ La.property hv_mem⟩⁆ ∈ J_ideal :=
             J_ideal.lie_mem (x := ⟨u, hu_mem⟩) hv
           exact Submodule.add_mem _ h1 h2
-      exact hmem T.1 T.2
+      exact hmem T.val T.property
     have hLa_in_J : La ∈ J_ideal := by
       have hcompl := LieIdeal.isCompl_killingCompl J_ideal
       have hmem_sup : La ∈ J_ideal ⊔ J_ideal.killingCompl := hcompl.codisjoint.eq_top ▸ trivial
@@ -936,7 +939,7 @@ private theorem subsingleton_of_leftPower_eq_top {K : Type*} [Field K] [CharZero
       rw [LieAlgebra.center_eq_bot, LieSubmodule.mem_bot] at hv_center
       rw [← huv, hv_center, add_zero]
       exact hu
-    have hX_der : IsDer X.1 := by
+    have hX_der : IsDer X.val := by
       obtain ⟨n, hn, hna⟩ := Submodule.mem_map.mp hLa_in_J
       change mulL K M n = mulL K M a at hna
       have hLa_der : IsDer (mulL K M a) := by
@@ -949,10 +952,10 @@ private theorem subsingleton_of_leftPower_eq_top {K : Type*} [Field K] [CharZero
         hLa_der p q, hD0_der p q, MalcevRing.add_lie, MalcevRing.lie_add]
       abel
     -- Let C = Sm - X.1; then C is a centroid and C = 0 on M^{[d+1]} = M
-    let C : Module.End K M := Sm - X.1
+    let C : Module.End K M := Sm - X.val
     have hC_cent : ∀ x y : M, C ⁅x, y⁆ = ⁅x, C y⁆ := fun x y ↦ by
       have h0 : ⁅C, mulL K M x⁆ = 0 := by
-        change ⁅Sm - X.1, mulL K M x⁆ = 0
+        change ⁅Sm - X.val, mulL K M x⁆ = 0
         rw [sub_lie, hX_comm ⟨mulL K M x, mulL_mem_mulLieAlg K M x⟩, sub_self]
       have hy := LinearMap.congr_fun h0 y
       change C ((mulL K M x) y) - (mulL K M x) (C y) = 0 at hy
@@ -966,7 +969,7 @@ private theorem subsingleton_of_leftPower_eq_top {K : Type*} [Field K] [CharZero
       have hSapp := congrArg MalcevBracketRing.toMalcev
         (hSf_app (fun i ↦ MalcevBracketRing.of (x i)))
       have hXapp := eval_isDer_eq_sum hX_der (d + 1) x
-      have hSm_eq : Sm = X.1 + C := by simp [C]
+      have hSm_eq : Sm = X.val + C := by simp [C]
       have hC_eval : C (MalcevBracketRing.toMalcev
           ((NonAssocRing.leftArrangement (by omega : 1 ≤ d + 2)).eval
             (fun j ↦ MalcevBracketRing.of (x j)))) =
@@ -977,7 +980,7 @@ private theorem subsingleton_of_leftPower_eq_top {K : Type*} [Field K] [CharZero
         have hsub : MalcevBracketRing.toMalcev
             (S ((NonAssocRing.leftArrangement (by omega : 1 ≤ d + 2)).eval
               (fun j ↦ MalcevBracketRing.of (x j)))) -
-            X.1 (MalcevBracketRing.toMalcev
+            X.val (MalcevBracketRing.toMalcev
               ((NonAssocRing.leftArrangement (by omega : 1 ≤ d + 2)).eval
                 (fun j ↦ MalcevBracketRing.of (x j)))) =
             C (MalcevBracketRing.toMalcev
@@ -988,11 +991,11 @@ private theorem subsingleton_of_leftPower_eq_top {K : Type*} [Field K] [CharZero
         let μ := (NonAssocRing.leftArrangement (by omega : 1 ≤ d + 2)).toMultilinearMap K
           (MalcevBracketRing M)
         have hadd := μ.map_update_add (fun j ↦ MalcevBracketRing.of (x j)) i
-          (MalcevBracketRing.of (X.1 (x i))) (MalcevBracketRing.of (C (x i)))
+          (MalcevBracketRing.of (X.val (x i))) (MalcevBracketRing.of (C (x i)))
         simp only [μ, NonAssocRing.BracketArrangement.toMultilinearMap_apply] at hadd
         have hSi : S (MalcevBracketRing.of (x i)) =
-            MalcevBracketRing.of (X.1 (x i)) + MalcevBracketRing.of (C (x i)) := by
-          change MalcevBracketRing.of (Sm (x i)) = MalcevBracketRing.of (X.1 (x i) + C (x i))
+            MalcevBracketRing.of (X.val (x i)) + MalcevBracketRing.of (C (x i)) := by
+          change MalcevBracketRing.of (Sm (x i)) = MalcevBracketRing.of (X.val (x i) + C (x i))
           rw [hSm_eq, LinearMap.add_apply]
         have heq := congrArg MalcevBracketRing.toMalcev (hSi ▸ hadd)
         exact sub_eq_of_eq_add' heq
@@ -1031,7 +1034,7 @@ private theorem subsingleton_of_leftPower_eq_top {K : Type*} [Field K] [CharZero
         rw [hcalc, ← hC_eval, sub_self]
       exact (smul_eq_zero.mp hd1).resolve_left (Nat.cast_ne_zero.mpr (by omega))
     have hSm_der : IsDer Sm := by
-      have : Sm = X.1 := sub_eq_zero.mp hC_zero
+      have : Sm = X.val := sub_eq_zero.mp hC_zero
       rwa [this]
     -- Step 5.6: Ordinary-derivation case gives IsSolvable 𝔤, contradicting IsKilling + Nontrivial
     have hsolv : LieAlgebra.IsSolvable 𝔤 :=
@@ -1123,9 +1126,9 @@ private theorem isNilpotent_of_isUnit_leftLeibnizDer_algClosed {K : Type*} [Fiel
         have hinc : ∀ (k : ℕ) (z : Fin (k + 1) → B),
             MalcevBracketRing.of ((MalcevBracketRing.toMalcev
               ((NonAssocRing.leftArrangement (by omega : 1 ≤ k + 1)).eval
-                (fun i ↦ MalcevBracketRing.of (z i)))).1) =
+                (fun i ↦ MalcevBracketRing.of (z i)))).val) =
             (NonAssocRing.leftArrangement (by omega : 1 ≤ k + 1)).eval
-              (fun i ↦ MalcevBracketRing.of (z i).1) := by
+              (fun i ↦ MalcevBracketRing.of (z i).val) := by
           intro k
           induction k with
           | zero => intro z; simp [NonAssocRing.leftArrangement_eval_one]
@@ -1135,26 +1138,26 @@ private theorem isNilpotent_of_isUnit_leftLeibnizDer_algClosed {K : Type*} [Fiel
               NonAssocRing.leftArrangement_eval_add_two, ← ihk]
             rfl
         have hval_eq : (MalcevBracketRing.toMalcev
-            (SBr ((NonAssocRing.leftArrangement (by omega : 1 ≤ d + 2)).eval x))).1 =
+            (SBr ((NonAssocRing.leftArrangement (by omega : 1 ≤ d + 2)).eval x))).val =
             (MalcevBracketRing.toMalcev (∑ i : Fin (d + 2),
               (NonAssocRing.leftArrangement (by omega : 1 ≤ d + 2)).eval
-                (Function.update x i (SBr (x i))))).1 := by
+                (Function.update x i (SBr (x i))))).val := by
           have hSapp := congrArg MalcevBracketRing.toMalcev
-            (hSf_app (fun i ↦ MalcevBracketRing.of (MalcevBracketRing.toMalcev (x i)).1))
+            (hSf_app (fun i ↦ MalcevBracketRing.of (MalcevBracketRing.toMalcev (x i)).val))
           have hLHS : (MalcevBracketRing.toMalcev
-              (SBr ((NonAssocRing.leftArrangement (by omega : 1 ≤ d + 2)).eval x))).1 =
+              (SBr ((NonAssocRing.leftArrangement (by omega : 1 ≤ d + 2)).eval x))).val =
               Sm (MalcevBracketRing.toMalcev
                 ((NonAssocRing.leftArrangement (by omega : 1 ≤ d + 2)).eval
-                  (fun i ↦ MalcevBracketRing.of (MalcevBracketRing.toMalcev (x i)).1))) := by
+                  (fun i ↦ MalcevBracketRing.of (MalcevBracketRing.toMalcev (x i)).val))) := by
             change Sm (MalcevBracketRing.toMalcev
-              ((NonAssocRing.leftArrangement (by omega : 1 ≤ d + 2)).eval x)).1 = _
+              ((NonAssocRing.leftArrangement (by omega : 1 ≤ d + 2)).eval x)).val = _
             congr 1
             exact congrArg MalcevBracketRing.toMalcev
               (hinc (d + 1) (fun i ↦ MalcevBracketRing.toMalcev (x i)))
           rw [hLHS]
           change MalcevBracketRing.toMalcev
             (S ((NonAssocRing.leftArrangement (by omega : 1 ≤ d + 2)).eval
-              (fun i ↦ MalcevBracketRing.of (MalcevBracketRing.toMalcev (x i)).1))) = _
+              (fun i ↦ MalcevBracketRing.of (MalcevBracketRing.toMalcev (x i)).val))) = _
           rw [hSapp, toMalcev_sum, toMalcev_sum]
           change _ = B.subtype (∑ i : Fin (d + 2), _)
           rw [map_sum]
@@ -1166,7 +1169,7 @@ private theorem isNilpotent_of_isUnit_leftLeibnizDer_algClosed {K : Type*} [Fiel
             (MalcevBracketRing.toMalcev
               ((NonAssocRing.leftArrangement (by omega : 1 ≤ d + 2)).eval
                 (fun j ↦ MalcevBracketRing.of
-                  (MalcevBracketRing.toMalcev (Function.update x i (SBr (x i)) j))))).1)
+                  (MalcevBracketRing.toMalcev (Function.update x i (SBr (x i)) j))))).val)
           rw [hupd]
           congr 2
           funext j
@@ -1224,46 +1227,46 @@ private theorem isNilpotent_of_isUnit_leftLeibnizDer_algClosed {K : Type*} [Fiel
         · exact Submodule.mem_sup_left (Submodule.subset_span ⟨u, hu, y, rfl⟩)
         · exact Submodule.mem_sup_right (I.lie_mem_right hv y)
       let chain : Fin (r + (d + 1) + 1) → MalcevIdeal K M := fun idx ↦
-        if h : idx.1 ≤ r then C ⟨idx.1, by omega⟩
-        else extIdeal (r + (d + 1) - idx.1)
+        if h : idx.val ≤ r then C ⟨idx.val, by omega⟩
+        else extIdeal (r + (d + 1) - idx.val)
       have hchain : HasAbelianIdealChain topIdeal := by
         refine ⟨r + (d + 1), chain, ?_, ?_, ?_, ?_⟩
         · simp [chain, hC0]
         · have hne : ¬ (r + (d + 1) ≤ r) := by omega
           simp [chain, Fin.last, hne, extIdeal, leftPower, topIdeal]
         · intro i
-          by_cases h1 : i.1 + 1 ≤ r
-          · have h0 : i.1 ≤ r := by omega
+          by_cases h1 : i.val + 1 ≤ r
+          · have h0 : i.val ≤ r := by omega
             simp only [chain, Fin.val_castSucc, Fin.val_succ, h0, h1, ↓reduceDIte]
-            exact hCle ⟨i.1, by omega⟩
-          · by_cases h0 : i.1 ≤ r
-            · have hi_eq : i.1 = r := by omega
+            exact hCle ⟨i.val, by omega⟩
+          · by_cases h0 : i.val ≤ r
+            · have hi_eq : i.val = r := by omega
               simp only [chain, Fin.val_castSucc, Fin.val_succ, h0, h1, ↓reduceDIte]
-              have hCeq : (⟨i.1, by omega⟩ : Fin (r + 1)) = Fin.last r := Fin.ext hi_eq
+              have hCeq : (⟨i.val, by omega⟩ : Fin (r + 1)) = Fin.last r := Fin.ext hi_eq
               rw [hCeq, hCr]
               exact le_sup_right
             · simp only [chain, Fin.val_castSucc, Fin.val_succ, h0, h1, ↓reduceDIte]
-              have heq : r + (d + 1) - i.1 = (r + (d + 1) - (i.1 + 1)) + 1 := by omega
+              have heq : r + (d + 1) - i.val = (r + (d + 1) - (i.val + 1)) + 1 := by omega
               rw [heq]
               exact sup_le_sup_right (leftPower_antitone _) _
         · intro i x hx y hy
-          by_cases h1 : i.1 + 1 ≤ r
-          · have h0 : i.1 ≤ r := by omega
+          by_cases h1 : i.val + 1 ≤ r
+          · have h0 : i.val ≤ r := by omega
             simp only [chain, Fin.val_castSucc, Fin.val_succ, h0, h1, ↓reduceDIte] at hx hy ⊢
-            exact hCab ⟨i.1, by omega⟩ x hx y hy
-          · by_cases h0 : i.1 ≤ r
-            · have hi_eq : i.1 = r := by omega
+            exact hCab ⟨i.val, by omega⟩ x hx y hy
+          · by_cases h0 : i.val ≤ r
+            · have hi_eq : i.val = r := by omega
               simp only [chain, Fin.val_castSucc, Fin.val_succ, h0, h1, ↓reduceDIte] at hx hy ⊢
-              have hCeq : (⟨i.1, by omega⟩ : Fin (r + 1)) = Fin.last r := Fin.ext hi_eq
+              have hCeq : (⟨i.val, by omega⟩ : Fin (r + 1)) = Fin.last r := Fin.ext hi_eq
               rw [hCeq, hCr]
-              have hsub_eq : r + (d + 1) - (i.1 + 1) = d := by omega
+              have hsub_eq : r + (d + 1) - (i.val + 1) = d := by omega
               rw [hsub_eq] at hx hy
               have hmem := hext_step d x hx y hy
               simpa [extIdeal, I, leftPowerIdeal] using hmem
             · simp only [chain, Fin.val_castSucc, Fin.val_succ, h0, h1, ↓reduceDIte] at hx hy ⊢
-              have heq : r + (d + 1) - i.1 = (r + (d + 1) - (i.1 + 1)) + 1 := by omega
+              have heq : r + (d + 1) - i.val = (r + (d + 1) - (i.val + 1)) + 1 := by omega
               rw [heq]
-              exact hext_step (r + (d + 1) - (i.1 + 1)) x hx y hy
+              exact hext_step (r + (d + 1) - (i.val + 1)) x hx y hy
       have hsolv : LieAlgebra.IsSolvable (mulLieAlg K M) :=
         isSolvable_mulLieAlg_of_chain rfl hchain
       exact isNilpotent_of_isSolvable_mulLieAlg (by omega : 2 ≤ d + 2) hSf hSu hSspan hsolv

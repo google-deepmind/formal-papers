@@ -55,6 +55,11 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
 - `PaperLib.EuclideanGeometry.minkowski_hajos_counterexample_dim_zero`
 - `PaperLib.EuclideanGeometry.alternatingIntervalTiling`
 - `PaperLib.EuclideanGeometry.minkowski_hajos_counterexample_two_sizes_dim_one`
+
+## References
+
+* Jakob Führer, *Filling space with hypercubes of two sizes -- The pythagorean tiling in higher
+  dimensions*, arXiv:2204.11529 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -111,17 +116,17 @@ private lemma isLatticeCubeTiling_rescaled_of_single_size {n : ℕ} {r : ℝ} (h
   let S : Set ((Fin n → ℝ) × ℝ) :=
     {t ∈ 𝒯 | (closedHypercube t.1 t.2 ∩ closedHypercube cbox (2 * r)).Nonempty}
   have hS_fin : S.Finite := h𝒯.finite_inter_bounded hr (fun t ht ↦ (hsides t ht).ge) hbox_bdd
-  have hcov : ∀ k : ℕ, ∃ t : S, y k ∈ closedHypercube t.1.1 t.1.2 := fun k ↦ by
+  have hcov : ∀ k : ℕ, ∃ t : S, y k ∈ closedHypercube t.val.1 t.val.2 := fun k ↦ by
     obtain ⟨t, ht, hyt⟩ := h𝒯.covers (y k)
     exact ⟨⟨t, ht, y k, hyt, hy_box k⟩, hyt⟩
   choose f hf using hcov
   let _ : Finite S := hS_fin.to_subtype
   obtain ⟨s₁, hs₁_inf⟩ := Finite.exists_infinite_fiber f
   have hs₁_set_inf : (f ⁻¹' {s₁}).Infinite := Set.infinite_coe_iff.mp hs₁_inf
-  have ht₁ : s₁.1 ∈ 𝒯 := s₁.2.1
-  have hr₁ : s₁.1.2 = r := hsides s₁.1 ht₁
-  have hc₁_mem : s₁.1.1 ∈ {c : Fin n → ℝ | (c, r) ∈ 𝒯} := by
-    change (s₁.1.1, r) ∈ 𝒯
+  have ht₁ : s₁.val ∈ 𝒯 := s₁.property.1
+  have hr₁ : s₁.val.2 = r := hsides s₁.val ht₁
+  have hc₁_mem : s₁.val.1 ∈ {c : Fin n → ℝ | (c, r) ∈ 𝒯} := by
+    change (s₁.val.1, r) ∈ 𝒯
     rw [← hr₁]
     exact ht₁
   rw [hcos] at hc₁_mem
@@ -201,7 +206,7 @@ theorem minkowski_hajos {n : ℕ} (hn : 1 ≤ n) {r : ℝ}
   have hr₀ : t₀.2 = r := hsides t₀ ht₀
   have hr : 0 < r := hr₀ ▸ h𝒯.pos ht₀
   have hnonempty : {c : Fin n → ℝ | (c, r) ∈ 𝒯} ≠ ∅ :=
-    Set.nonempty_iff_ne_empty.mp ⟨t₀.1, by change (t₀.1, r) ∈ 𝒯; rw [← hr₀]; exact ht₀⟩
+    Set.ne_empty_iff_nonempty.mpr ⟨t₀.1, by change (t₀.1, r) ∈ 𝒯; rw [← hr₀]; exact ht₀⟩
   rcases hcos r with hempty | ⟨c₀, hc₀⟩
   · exact absurd hempty hnonempty
   have htile := isLatticeCubeTiling_rescaled_of_single_size hr h𝒯 hsides hc₀
@@ -354,14 +359,14 @@ theorem minkowski_hajos_dim_one {r : ℝ} {𝒯 : Set ((Fin 1 → ℝ) × ℝ)}
   have hS_fin : S.Finite :=
     h𝒯.finite_inter_bounded hr (fun t ht ↦ (hsides t ht).ge) hbox_bdd
   have : Finite S := hS_fin.to_subtype
-  have hcov : ∀ k : ℕ, ∃ t : S, x k ∈ closedHypercube t.1.1 t.1.2 := fun k ↦ by
+  have hcov : ∀ k : ℕ, ∃ t : S, x k ∈ closedHypercube t.val.1 t.val.2 := fun k ↦ by
     obtain ⟨t, ht, hxt⟩ := h𝒯.covers (x k)
     exact ⟨⟨t, ht, x k, hxt, hx_box k⟩, hxt⟩
   choose f hf using hcov
   obtain ⟨s₁, hs₁_inf⟩ := Finite.exists_infinite_fiber f
   have hs₁_set_inf : (f ⁻¹' {s₁}).Infinite := Set.infinite_coe_iff.mp hs₁_inf
-  let t₁ : (Fin 1 → ℝ) × ℝ := s₁.1
-  have ht₁ : t₁ ∈ 𝒯 := s₁.2.1
+  let t₁ : (Fin 1 → ℝ) × ℝ := s₁.val
+  have ht₁ : t₁ ∈ 𝒯 := s₁.property.1
   have hr₁ : t₁.2 = r := hsides t₁ ht₁
   let c₁ : Fin 1 → ℝ := t₁.1
   have hmem_fiber : ∀ k ∈ f ⁻¹' {s₁}, x k ∈ closedHypercube c₁ r := fun k hk ↦ by

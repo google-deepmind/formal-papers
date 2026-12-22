@@ -56,6 +56,11 @@ discrete `G`), extend both to `TauCeti.ComplexUCB G`, and construct sharpness wi
 
 - C. D. Aliprantis and K. C. Border, *Infinite Dimensional Analysis: A Hitchhiker's Guide*
   (3rd ed., Springer, 2006), Bauer maximum principle and Krein–Milman theorem.
+
+## References
+
+* John T. Griesmer, Anh N. Le, Thái Hoàng Lê, *Bohr sets in sumsets II: countable abelian
+  groups*, arXiv:2207.04150 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -202,7 +207,8 @@ theorem exists_isExtremalLeftInvariant_apply_eq_sSup [Amenable G] (f : UCB G) :
       m f = sSup {μ f | (μ : Mean G) (_ : μ.IsLeftInvariant)} := by
   let K : Set (WeakDual ℝ (UCB G)) := leftInvariantWeakDualSet G
   let l : StrongDual ℝ (WeakDual ℝ (UCB G)) :=
-    { toLinearMap := (topDualPairing ℝ (UCB G)).flip f, cont := WeakDual.eval_continuous f }
+    { toLinearMap := (topDualPairing ℝ (UCB G)).flip f
+      cont := WeakDual.continuous_eval continuous_id f }
   have hl_apply : ∀ φ : WeakDual ℝ (UCB G), l φ = φ f := fun _ ↦ rfl
   obtain ⟨φ₀, hφ₀K, hφ₀_max⟩ := isCompact_leftInvariantWeakDualSet.exists_isMaxOn
     leftInvariantWeakDualSet_nonempty l.continuous.continuousOn

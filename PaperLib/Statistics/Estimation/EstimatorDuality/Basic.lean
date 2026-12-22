@@ -88,6 +88,8 @@ $\Theta$ and a Markov kernel $P : \Theta \to \mathcal{P}(X)$ into a measurable s
 - E. L. Lehmann and G. Casella, *Theory of Point Estimation*, Springer, 1998.
 - E. Torgersen, *Comparison of Statistical Experiments*, Cambridge University Press, 1991.
 - W. Rudin, *Real and Complex Analysis*, 3rd ed., McGraw-Hill, 1987.
+* Siamak Noorbaloochi, Glen Meeden, *Unbiasedness and Bayes Estimation*, arXiv:1512.03508 (2015)
+  (source licensed under CC0 1.0).
 -/
 
 public section
@@ -928,7 +930,7 @@ private lemma norm_sub_eq_iInf_submodule {H : Type*} [NormedAddCommGroup H]
     ‖x - x₁‖ = ⨅ y : K, ‖x - (y : H)‖ := by
   have hle (y : K) : ‖x - x₁‖ ≤ ‖x - (y : H)‖ := by
     have hsum : x - (y : H) = (x₁ - (y : H)) + x₂ := by rw [hdecomp]; abel
-    have horth := Submodule.inner_right_of_mem_orthogonal (K.sub_mem hx₁ y.2) hx₂
+    have horth := Submodule.inner_right_of_mem_orthogonal (K.sub_mem hx₁ y.property) hx₂
     have hsq : ‖x - x₁‖ ^ 2 ≤ ‖x - (y : H)‖ ^ 2 := by
       rw [show x - x₁ = x₂ by rw [hdecomp]; abel, hsum, norm_add_sq_real, horth, mul_zero,
         add_zero]

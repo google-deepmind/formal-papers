@@ -225,12 +225,12 @@ theorem encodeEuclideanPoints_imem_one {d : ℕ} (pts : List (EuclideanSpace ℝ
 @[simp]
 theorem encodeEuclideanPoints_rmem_coord {d : ℕ} (pts : List (EuclideanSpace ℝ (Fin d)))
     {k : ℕ} (hk : k < pts.length) (j : Fin d) :
-    (encodeEuclideanPoints pts).1 (k * d + j.1) = pts[k] j := by
-  have hd : 0 < d := Nat.zero_lt_of_lt j.2
-  have hdiv : (k * d + j.1) / d = k := by
-    rw [mul_comm k d, Nat.mul_add_div hd, Nat.div_eq_of_lt j.2, add_zero]
-  have hmod : (k * d + j.1) % d = j.1 := by
-    rw [Nat.add_mod, Nat.mul_mod_left, zero_add, Nat.mod_mod, Nat.mod_eq_of_lt j.2]
+    (encodeEuclideanPoints pts).1 (k * d + j.val) = pts[k] j := by
+  have hd : 0 < d := Nat.zero_lt_of_lt j.isLt
+  have hdiv : (k * d + j.val) / d = k := by
+    rw [mul_comm k d, Nat.mul_add_div hd, Nat.div_eq_of_lt j.isLt, add_zero]
+  have hmod : (k * d + j.val) % d = j.val := by
+    rw [Nat.add_mod, Nat.mul_mod_left, zero_add, Nat.mod_mod, Nat.mod_eq_of_lt j.isLt]
   simp [encodeEuclideanPoints_def, hd, hdiv, hk, hmod]
 
 end PointEncoding

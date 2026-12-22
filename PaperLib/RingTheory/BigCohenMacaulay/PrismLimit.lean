@@ -122,8 +122,8 @@ lemma prismStageStep_basisMap (ξ gLift : WittVector p S₀) (k : ℕ)
   · change prismStageStep (p := p) ξ gLift k (Ideal.Quotient.mk _ (MvPolynomial.C (c e))) =
       Ideal.Quotient.mk _ (MvPolynomial.C (f (c e)))
     simp [prismStageStep, f]
-  · change prismStageStep (p := p) ξ gLift k (Ideal.Quotient.mk _ (MvPolynomial.monomial e.1 1)) =
-      Ideal.Quotient.mk _ (MvPolynomial.monomial e.1 1)
+  · change prismStageStep (p := p) ξ gLift k (Ideal.Quotient.mk _ (MvPolynomial.monomial e.val 1)) =
+      Ideal.Quotient.mk _ (MvPolynomial.monomial e.val 1)
     simp [prismStageStep, MvPolynomial.map_monomial]
 
 /-- In `B := prismLimitSubring ξ gLift`, `ξ₀` is a nonzerodivisor, and
@@ -144,34 +144,34 @@ lemma prismLimit_regular_and_quotient [CharP S₀ p] {ξ : WittVector p S₀}
     Ideal.Quotient.factor (Ideal.span_singleton_le_span_singleton.mpr (pow_dvd_pow ξ₀ h))
   -- Compatibility of `φ_e` with `prismStageStep`
   have hcompat (k : ℕ) (x : B) :
-      ((φ_e (k + 1)).symm (x.1 (k + 1))).mapRange (fac (Nat.le_succ k)) (map_zero _) =
-        (φ_e k).symm (x.1 k) := by
+      ((φ_e (k + 1)).symm (x.val (k + 1))).mapRange (fac (Nat.le_succ k)) (map_zero _) =
+        (φ_e k).symm (x.val k) := by
     apply (φ_e k).injective
     rw [LinearEquiv.apply_symm_apply]
-    change prismStageBasisMap (p := p) ξ gLift k _ = x.1 k
+    change prismStageBasisMap (p := p) ξ gLift k _ = x.val k
     rw [← prismStageStep_basisMap]
     exact (congrArg (prismStageStep (p := p) ξ gLift k)
-      ((φ_e (k + 1)).apply_symm_apply (x.1 (k + 1)))).trans (x.2 k)
+      ((φ_e (k + 1)).apply_symm_apply (x.val (k + 1)))).trans (x.property k)
   -- Compatibility for arbitrary `m ≤ n`
   have hcompat_le : ∀ {m n : ℕ} (h : m ≤ n) (x : B),
-      ((φ_e n).symm (x.1 n)).mapRange (fac h) (map_zero _) = (φ_e m).symm (x.1 m) := by
+      ((φ_e n).symm (x.val n)).mapRange (fac h) (map_zero _) = (φ_e m).symm (x.val m) := by
     intro m n h x
     induction h with
     | refl =>
       ext e
       simp only [Finsupp.mapRange_apply]
-      obtain ⟨s, hs⟩ := Ideal.Quotient.mk_surjective (((φ_e m).symm (x.1 m)) e)
+      obtain ⟨s, hs⟩ := Ideal.Quotient.mk_surjective (((φ_e m).symm (x.val m)) e)
       rw [← hs]; rfl
     | @step n hmn ih =>
       rw [← ih, ← hcompat n x]
       ext e
       simp only [Finsupp.mapRange_apply]
-      obtain ⟨s, hs⟩ := Ideal.Quotient.mk_surjective (((φ_e (n + 1)).symm (x.1 (n + 1))) e)
+      obtain ⟨s, hs⟩ := Ideal.Quotient.mk_surjective (((φ_e (n + 1)).symm (x.val (n + 1))) e)
       rw [← hs]; rfl
   -- Helper: multiplication by `ξ₀ ^ k` on coordinates
   have hsmul_coord (k n : ℕ) (x : B) :
-      (φ_e n).symm ((baseToPrismLimit (p := p) ξ gLift ξ₀ ^ k * x).1 n) =
-        (Ideal.Quotient.mk (Ideal.span {ξ₀ ^ n}) (ξ₀ ^ k)) • (φ_e n).symm (x.1 n) := by
+      (φ_e n).symm ((baseToPrismLimit (p := p) ξ gLift ξ₀ ^ k * x).val n) =
+        (Ideal.Quotient.mk (Ideal.span {ξ₀ ^ n}) (ξ₀ ^ k)) • (φ_e n).symm (x.val n) := by
     apply (φ_e n).injective
     rw [LinearEquiv.apply_symm_apply, map_smul, LinearEquiv.apply_symm_apply,
       Subring.coe_mul, Subring.coe_pow, Pi.mul_apply, Pi.pow_apply, Algebra.smul_def]
@@ -192,11 +192,11 @@ lemma prismLimit_regular_and_quotient [CharP S₀ p] {ξ : WittVector p S₀}
     have h1 := hsmul_coord 1 (k + 1) (x - y)
     rw [pow_one, pow_one, hdiff, ZeroMemClass.coe_zero, Pi.zero_apply, map_zero] at h1
     have hcoord0 : ∀ e : InfExp p,
-        fac (Nat.le_succ k) (((φ_e (k + 1)).symm ((x - y).1 (k + 1))) e) = 0 := by
+        fac (Nat.le_succ k) (((φ_e (k + 1)).symm ((x - y).val (k + 1))) e) = 0 := by
       intro e
-      obtain ⟨s, hs⟩ := Ideal.Quotient.mk_surjective (((φ_e (k + 1)).symm ((x - y).1 (k + 1))) e)
+      obtain ⟨s, hs⟩ := Ideal.Quotient.mk_surjective (((φ_e (k + 1)).symm ((x - y).val (k + 1))) e)
       have he := congrArg (fun f : InfExp p →₀ _ ↦ f e) h1.symm
-      rw [Finsupp.smul_apply, smul_eq_mul, Finsupp.coe_zero, Pi.zero_apply, ← hs] at he
+      rw [smul_apply, smul_eq_mul, FunLike.coe_zero, Pi.zero_apply, ← hs] at he
       change Ideal.Quotient.mk (Ideal.span {ξ₀ ^ (k + 1)}) ξ₀ *
         Ideal.Quotient.mk (Ideal.span {ξ₀ ^ (k + 1)}) s = 0 at he
       rw [← map_mul, Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton] at he
@@ -206,10 +206,10 @@ lemma prismLimit_regular_and_quotient [CharP S₀ p] {ξ : WittVector p S₀}
       rw [← hs]
       change Ideal.Quotient.mk (Ideal.span {ξ₀ ^ k}) s = 0
       exact Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton.mpr hdvd)
-    have hzero : (φ_e k).symm ((x - y).1 k) = 0 := by
+    have hzero : (φ_e k).symm ((x - y).val k) = 0 := by
       rw [← hcompat k (x - y)]
       ext e
-      rw [Finsupp.mapRange_apply, hcoord0 e, Finsupp.coe_zero, Pi.zero_apply]
+      rw [Finsupp.mapRange_apply, hcoord0 e, FunLike.coe_zero, Pi.zero_apply]
     exact (φ_e k).symm.injective (by simpa using hzero)
   · -- For each `k`, surjectivity and kernel = `(ξ₀ ^ k)`
     intro k
@@ -249,27 +249,27 @@ lemma prismLimit_regular_and_quotient [CharP S₀ p] {ξ : WittVector p S₀}
         -- For each `n`, divide `((φ_e (n + k)).symm (x.1 (n + k))) e` by `ξ₀ ^ k`
         have hdiv : ∀ (n : ℕ) (e : InfExp p), ∃ s : S₀,
             Ideal.Quotient.mk (Ideal.span {ξ₀ ^ (n + k)}) (ξ₀ ^ k * s) =
-              ((φ_e (n + k)).symm (x.1 (n + k))) e := by
+              ((φ_e (n + k)).symm (x.val (n + k))) e := by
           intro n e
-          obtain ⟨t, ht⟩ := Ideal.Quotient.mk_surjective (((φ_e (n + k)).symm (x.1 (n + k))) e)
-          have h0 : fac (Nat.le_add_left k n) (((φ_e (n + k)).symm (x.1 (n + k))) e) = 0 := by
+          obtain ⟨t, ht⟩ := Ideal.Quotient.mk_surjective (((φ_e (n + k)).symm (x.val (n + k))) e)
+          have h0 : fac (Nat.le_add_left k n) (((φ_e (n + k)).symm (x.val (n + k))) e) = 0 := by
             have hc := congrArg (fun f : InfExp p →₀ _ ↦ f e) (hcompat_le (Nat.le_add_left k n) x)
             rw [Finsupp.mapRange_apply] at hc
-            rw [hc, show x.1 k = 0 from hx, map_zero, Finsupp.coe_zero, Pi.zero_apply]
+            rw [hc, show x.val k = 0 from hx, map_zero, FunLike.coe_zero, Pi.zero_apply]
           rw [← ht] at h0
           change Ideal.Quotient.mk (Ideal.span {ξ₀ ^ k}) t = 0 at h0
           obtain ⟨s, hs⟩ := Ideal.mem_span_singleton.mp (Ideal.Quotient.eq_zero_iff_mem.mp h0)
           exact ⟨s, by rw [← hs, ht]⟩
         -- Define `d_n : InfExp p →₀ (S₀ ⧸ (ξ₀ ^ n))`
         let d (n : ℕ) : InfExp p →₀ (S₀ ⧸ Ideal.span {ξ₀ ^ n}) :=
-          Finsupp.onFinset ((φ_e (n + k)).symm (x.1 (n + k))).support
-            (fun e ↦ if e ∈ ((φ_e (n + k)).symm (x.1 (n + k))).support then
+          Finsupp.onFinset ((φ_e (n + k)).symm (x.val (n + k))).support
+            (fun e ↦ if e ∈ ((φ_e (n + k)).symm (x.val (n + k))).support then
               Ideal.Quotient.mk (Ideal.span {ξ₀ ^ n}) (Classical.choose (hdiv n e)) else 0)
             (fun e he ↦ by by_contra h; simp [h] at he)
         have hd_spec (n : ℕ) (e : InfExp p) :
             ∃ s : S₀, Ideal.Quotient.mk (Ideal.span {ξ₀ ^ n}) s = d n e ∧
               Ideal.Quotient.mk (Ideal.span {ξ₀ ^ (n + k)}) (ξ₀ ^ k * s) =
-                ((φ_e (n + k)).symm (x.1 (n + k))) e := by
+                ((φ_e (n + k)).symm (x.val (n + k))) e := by
           dsimp only [d]
           rw [Finsupp.onFinset_apply]
           split_ifs with he
@@ -306,8 +306,8 @@ lemma prismLimit_regular_and_quotient [CharP S₀ p] {ξ : WittVector p S₀}
         apply (φ_e n).symm.injective
         rw [hsmul_coord k n y]
         ext e
-        rw [Finsupp.smul_apply, smul_eq_mul]
-        have hyd : (φ_e n).symm (y.1 n) = d n := (φ_e n).symm_apply_apply (d n)
+        rw [smul_apply, smul_eq_mul]
+        have hyd : (φ_e n).symm (y.val n) = d n := (φ_e n).symm_apply_apply (d n)
         rw [hyd]
         obtain ⟨s, hs_d, hs_x⟩ := hd_spec n e
         rw [← hs_d, ← map_mul]
@@ -484,15 +484,15 @@ lemma principalCompletion_properties {S₁ : Type u} [CommRing S₁] [CharP S₁
   let tS : S := toPrincipalCompletion t t
   let fac {m n : ℕ} (h : m ≤ n) : (S₁ ⧸ Ideal.span {t ^ n}) →+* (S₁ ⧸ Ideal.span {t ^ m}) :=
     Ideal.Quotient.factor (Ideal.span_singleton_le_span_singleton.mpr (pow_dvd_pow t h))
-  have hcompat_le : ∀ {m n : ℕ} (h : m ≤ n) (x : S), fac h (x.1 n) = x.1 m := by
+  have hcompat_le : ∀ {m n : ℕ} (h : m ≤ n) (x : S), fac h (x.val n) = x.val m := by
     intro m n h x
     induction h with
     | refl =>
-      obtain ⟨s, hs⟩ := Ideal.Quotient.mk_surjective (x.1 m)
+      obtain ⟨s, hs⟩ := Ideal.Quotient.mk_surjective (x.val m)
       rw [← hs]; rfl
     | @step n hmn ih =>
-      rw [← ih, ← x.2 n]
-      obtain ⟨s, hs⟩ := Ideal.Quotient.mk_surjective (x.1 (n + 1))
+      rw [← ih, ← x.property n]
+      obtain ⟨s, hs⟩ := Ideal.Quotient.mk_surjective (x.val (n + 1))
       rw [← hs]; rfl
   -- Surjectivity and kernel of `principalCompletionProj t k`
   have hproj : ∀ k : ℕ, Function.Surjective (principalCompletionProj t k) ∧
@@ -506,10 +506,10 @@ lemma principalCompletion_properties {S₁ : Type u} [CommRing S₁] [CharP S₁
       · intro x hx
         rw [RingHom.mem_ker] at hx
         have hdiv : ∀ n : ℕ, ∃ s : S₁,
-            Ideal.Quotient.mk (Ideal.span {t ^ (n + k)}) (t ^ k * s) = x.1 (n + k) := by
+            Ideal.Quotient.mk (Ideal.span {t ^ (n + k)}) (t ^ k * s) = x.val (n + k) := by
           intro n
-          obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective (x.1 (n + k))
-          have h0 : fac (Nat.le_add_left k n) (x.1 (n + k)) = 0 := by
+          obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective (x.val (n + k))
+          have h0 : fac (Nat.le_add_left k n) (x.val (n + k)) = 0 := by
             rw [hcompat_le (Nat.le_add_left k n) x]; exact hx
           rw [← ha] at h0
           change Ideal.Quotient.mk (Ideal.span {t ^ k}) a = 0 at h0
@@ -536,7 +536,7 @@ lemma principalCompletion_properties {S₁ : Type u} [CommRing S₁] [CharP S₁
         rw [Ideal.mem_span_singleton]
         refine ⟨y, Subtype.ext (funext fun n ↦ ?_)⟩
         rw [Subring.coe_mul, Subring.coe_pow, Pi.mul_apply, Pi.pow_apply]
-        change x.1 n = Ideal.Quotient.mk (Ideal.span {t ^ n}) t ^ k *
+        change x.val n = Ideal.Quotient.mk (Ideal.span {t ^ n}) t ^ k *
             Ideal.Quotient.mk (Ideal.span {t ^ n}) (Classical.choose (hdiv n))
         rw [← map_pow, ← map_mul]
         have hstep := hcompat_le (Nat.le_add_right n k) x
@@ -566,13 +566,13 @@ lemma principalCompletion_properties {S₁ : Type u} [CommRing S₁] [CharP S₁
       simpa only [smul_eq_mul] using hxy
     suffices x - y = 0 from sub_eq_zero.mp this
     refine Subtype.ext (funext fun k ↦ ?_)
-    obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective ((x - y).1 (k + 1))
+    obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective ((x - y).val (k + 1))
     have h1 : Ideal.Quotient.mk (Ideal.span {t ^ (k + 1)}) (t * a) = 0 := by
       rw [map_mul, ha]
-      exact congrArg (fun z : S ↦ z.1 (k + 1)) h0
+      exact congrArg (fun z : S ↦ z.val (k + 1)) h0
     obtain ⟨c, hc⟩ := Ideal.mem_span_singleton.mp (Ideal.Quotient.eq_zero_iff_mem.mp h1)
     have ha_dvd : t ^ k ∣ a := ⟨c, ht (by simpa only [smul_eq_mul, pow_succ', mul_assoc] using hc)⟩
-    rw [← (x - y).2 k, ← ha]
+    rw [← (x - y).property k, ← ha]
     change Ideal.Quotient.mk (Ideal.span {t ^ k}) a = 0
     exact Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton.mpr ha_dvd)
   -- `PerfectRing S p`
@@ -590,19 +590,19 @@ lemma principalCompletion_properties {S₁ : Type u} [CommRing S₁] [CharP S₁
         have h0 : (x - y) ^ p = 0 := by rw [sub_pow_char]; exact sub_eq_zero.mpr hxy
         suffices x - y = 0 from sub_eq_zero.mp this
         refine Subtype.ext (funext fun k ↦ ?_)
-        obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective ((x - y).1 (p * k))
+        obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective ((x - y).val (p * k))
         have hap : Ideal.Quotient.mk (Ideal.span {t ^ (p * k)}) (a ^ p) = 0 := by
           rw [map_pow, ha]
-          exact congrArg (fun z : S ↦ z.1 (p * k)) h0
+          exact congrArg (fun z : S ↦ z.val (p * k)) h0
         have ha_dvd : t ^ k ∣ a :=
           hdvd_pow_p k a (Ideal.mem_span_singleton.mp (Ideal.Quotient.eq_zero_iff_mem.mp hap))
         rw [← hcompat_le (Nat.le_mul_of_pos_left k (Fact.out : p.Prime).pos) (x - y), ← ha]
         change Ideal.Quotient.mk (Ideal.span {t ^ k}) a = 0
         exact Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton.mpr ha_dvd)
       · intro x
-        let yk (k : ℕ) : S₁ := Classical.choose (Ideal.Quotient.mk_surjective (x.1 (p * k)))
-        have hyk (k : ℕ) : Ideal.Quotient.mk (Ideal.span {t ^ (p * k)}) (yk k) = x.1 (p * k) :=
-          Classical.choose_spec (Ideal.Quotient.mk_surjective (x.1 (p * k)))
+        let yk (k : ℕ) : S₁ := Classical.choose (Ideal.Quotient.mk_surjective (x.val (p * k)))
+        have hyk (k : ℕ) : Ideal.Quotient.mk (Ideal.span {t ^ (p * k)}) (yk k) = x.val (p * k) :=
+          Classical.choose_spec (Ideal.Quotient.mk_surjective (x.val (p * k)))
         let zk (k : ℕ) : S₁ := (_root_.frobeniusEquiv S₁ p).symm (yk k)
         have hzk_p (k : ℕ) : (zk k) ^ p = yk k := frobeniusEquiv_symm_pow_p S₁ p (yk k)
         let z : S := ⟨fun k ↦ Ideal.Quotient.mk (Ideal.span {t ^ k}) (zk k), fun k ↦ by
@@ -619,7 +619,7 @@ lemma principalCompletion_properties {S₁ : Type u} [CommRing S₁] [CharP S₁
             Ideal.mem_span_singleton] at hstep
           exact hstep⟩
         refine ⟨z, Subtype.ext (funext fun k ↦ ?_)⟩
-        change Ideal.Quotient.mk (Ideal.span {t ^ k}) (zk k) ^ p = x.1 k
+        change Ideal.Quotient.mk (Ideal.span {t ^ k}) (zk k) ^ p = x.val k
         rw [← map_pow, hzk_p]
         have hstep := hcompat_le (Nat.le_mul_of_pos_left k (Fact.out : p.Prime).pos) x
         rw [← hyk k] at hstep
@@ -634,11 +634,11 @@ lemma principalCompletion_properties {S₁ : Type u} [CommRing S₁] [CharP S₁
       rw [← (hproj k).2] at hk
       exact hk⟩
     have : IsPrecomplete (Ideal.span {tS}) S := ⟨fun f hf ↦ by
-      let L : S := ⟨fun k ↦ (f k).1 k, fun k ↦ by
+      let L : S := ⟨fun k ↦ (f k).val k, fun k ↦ by
         have hfk := hf (Nat.le_succ k)
         rw [smul_eq_mul, Ideal.mul_top, SModEq.sub_mem, Ideal.span_singleton_pow,
           ← (hproj k).2, RingHom.mem_ker, map_sub, sub_eq_zero] at hfk
-        rw [(f (k + 1)).2 k]
+        rw [(f (k + 1)).property k]
         exact hfk.symm⟩
       refine ⟨L, fun k ↦ ?_⟩
       rw [smul_eq_mul, Ideal.mul_top, SModEq.sub_mem, Ideal.span_singleton_pow,
@@ -955,14 +955,14 @@ lemma flat_mod_pow_of_flat_mod_one {A A' : Type u} [CommRing A] [CommRing A'] [A
           rw [IsScalarTower.algebraMap_smul, map_smul]
           exact I.smul_mem r ha }
     let f : J →ₗ[R] I :=
-      { toFun := fun a ↦ ⟨mR a.1, a.2⟩
-        map_add' := fun a b ↦ Subtype.ext (map_add mR a.1 b.1)
-        map_smul' := fun r a ↦ Subtype.ext (map_smul mR r a.1) }
+      { toFun := fun a ↦ ⟨mR a.val, a.property⟩
+        map_add' := fun a b ↦ Subtype.ext (map_add mR a.val b.val)
+        map_smul' := fun r a ↦ Subtype.ext (map_smul mR r a.val) }
     let g : I →ₗ[R] I' :=
-      { toFun := fun x ↦ ⟨qR x.1, Ideal.mem_map_of_mem qR x.2⟩
-        map_add' := fun x y ↦ Subtype.ext (map_add qR x.1 y.1)
+      { toFun := fun x ↦ ⟨qR x.val, Ideal.mem_map_of_mem qR x.property⟩
+        map_add' := fun x y ↦ Subtype.ext (map_add qR x.val y.val)
         map_smul' := fun r x ↦ Subtype.ext (by
-          change qR (r * x.1) = qR r * qR x.1; rw [map_mul]) }
+          change qR (r * x.val) = qR r * qR x.val; rw [map_mul]) }
     have hg_surj : Function.Surjective g := by
       intro ⟨y, hy⟩
       obtain ⟨x, hx, rfl⟩ := (Ideal.mem_map_iff_of_surjective qR hqR_surj).mp hy
@@ -1036,11 +1036,11 @@ lemma flat_mod_pow_of_flat_mod_one {A A' : Type u} [CommRing A] [CommRing A'] [A
       intro y
       induction y using TensorProduct.inductionOn with
       | tmul a x =>
-        obtain ⟨b, hb⟩ := Ideal.Quotient.mk_surjective a.1
+        obtain ⟨b, hb⟩ := Ideal.Quotient.mk_surjective a.val
         obtain ⟨c, rfl⟩ := Ideal.Quotient.mk_surjective x
-        have ha : a.1 = Ideal.Quotient.mk (Ideal.span {t}) b := hb.symm
-        change mT (a.1 • algebraMap T T₀ (Ideal.Quotient.mk _ c)) =
-          mR a.1 • Ideal.Quotient.mk _ c
+        have ha : a.val = Ideal.Quotient.mk (Ideal.span {t}) b := hb.symm
+        change mT (a.val • algebraMap T T₀ (Ideal.Quotient.mk _ c)) =
+          mR a.val • Ideal.Quotient.mk _ c
         rw [ha, Algebra.smul_def, Algebra.smul_def]
         change Ideal.Quotient.mk _ (algebraMap A A' t ^ k * (algebraMap A A' b * c)) =
           Ideal.Quotient.mk _ (algebraMap A A' (t ^ k * b)) * Ideal.Quotient.mk _ c
@@ -1052,11 +1052,11 @@ lemma flat_mod_pow_of_flat_mod_one {A A' : Type u} [CommRing A] [CommRing A'] [A
       intro z
       induction z using TensorProduct.inductionOn with
       | tmul a x =>
-        obtain ⟨b, hb⟩ := Ideal.Quotient.mk_surjective a.1
+        obtain ⟨b, hb⟩ := Ideal.Quotient.mk_surjective a.val
         obtain ⟨c, rfl⟩ := Ideal.Quotient.mk_surjective x
-        have ha : a.1 = Ideal.Quotient.mk (Ideal.span {t ^ (k + 1)}) b := hb.symm
-        change qT (a.1 • Ideal.Quotient.mk _ c) =
-          qR a.1 • qT (Ideal.Quotient.mk _ c)
+        have ha : a.val = Ideal.Quotient.mk (Ideal.span {t ^ (k + 1)}) b := hb.symm
+        change qT (a.val • Ideal.Quotient.mk _ c) =
+          qR a.val • qT (Ideal.Quotient.mk _ c)
         rw [ha, Algebra.smul_def, Algebra.smul_def]
         change qT (Ideal.Quotient.mk _ (algebraMap A A' b) * Ideal.Quotient.mk _ c) =
           Ideal.Quotient.mk _ (algebraMap A A' b) * Ideal.Quotient.mk _ c

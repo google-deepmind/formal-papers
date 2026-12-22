@@ -40,6 +40,11 @@ All proofs use only standard Lean axioms.
 - `ProbabilityTheory.exists_adaptive_zero_error_tree_indep_bound`
 - `ProbabilityTheory.exists_fin_three_kraftGroupTestTree_witness`
 - `ProbabilityTheory.exists_fin_three_quarter_indep_adaptive_tree`
+
+## References
+
+* Hesam Nikpey, Saswati Sarkar, Shirin Saeedi Bidokhti, *Group Testing with General Correlation
+  Using Hypergraphs*, arXiv:2412.17751 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -545,17 +550,17 @@ private lemma exists_pool_kraft_tree (p : V → ℝ) (G : Finset V)
   let W : ℝ := ∑ v ∈ G, p v
   have hW_pos : 0 < W := Finset.sum_pos hG_pos hG_ne
   have hlog2_pos : 0 < Real.log (2 : ℝ) := Real.log_pos (by norm_num)
-  let ℓ : G → ℕ := fun v ↦ ⌈-Real.log (p v.1 / W) / Real.log 2⌉₊
+  let ℓ : G → ℕ := fun v ↦ ⌈-Real.log (p v.val / W) / Real.log 2⌉₊
   have hKraft : ∑ v : G, (1 / (Fintype.card Bool : ℝ)) ^ ℓ v ≤ 1 := by
-    have hsum_ratio : ∑ v : G, p v.1 / W = 1 := by
+    have hsum_ratio : ∑ v : G, p v.val / W = 1 := by
       rw [← Finset.sum_div, Finset.sum_coe_sort G p]
       exact div_self hW_pos.ne'
     refine (Finset.sum_le_sum fun v _ ↦ ?_).trans_eq hsum_ratio
-    have hratio_pos : 0 < p v.1 / W := div_pos (hG_pos v.1 v.2) hW_pos
-    have hmul : -Real.log (p v.1 / W) ≤ (ℓ v : ℝ) * Real.log 2 :=
+    have hratio_pos : 0 < p v.val / W := div_pos (hG_pos v.val v.property) hW_pos
+    have hmul : -Real.log (p v.val / W) ≤ (ℓ v : ℝ) * Real.log 2 :=
       (div_le_iff₀ hlog2_pos).mp (Nat.le_ceil _)
     have hexp := Real.exp_le_exp.mpr
-      (show -(ℓ v : ℝ) * Real.log 2 ≤ Real.log (p v.1 / W) by linarith)
+      (show -(ℓ v : ℝ) * Real.log 2 ≤ Real.log (p v.val / W) by linarith)
     rw [Real.exp_log hratio_pos] at hexp
     have hexp_lhs : Real.exp (-(ℓ v : ℝ) * Real.log 2) =
         (1 / (Fintype.card Bool : ℝ)) ^ ℓ v := by

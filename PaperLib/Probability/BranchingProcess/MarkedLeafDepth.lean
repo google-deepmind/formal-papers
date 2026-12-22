@@ -24,6 +24,11 @@ trees under standard Lean axioms.
   `markedBinaryGWMeasure_real_one_le_markedLeafCount_and_nil_eq_two`,
   `markedBinaryGWMarkedLeafMeasure_cond_one_le_gen`,
   `markedBinaryGWMarkedLeafMeasure_cond_one_le_and_nil_eq_two_depth`.
+
+## References
+
+* Céline Bonnet, Hélène Leman, *Site frequency spectrum of a rescued population under rare
+  resistant mutations*, arXiv:2303.04069 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

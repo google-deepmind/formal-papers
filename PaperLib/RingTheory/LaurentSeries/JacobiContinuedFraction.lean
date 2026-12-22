@@ -54,6 +54,8 @@ J-fractions from discrete Toda recursions.
   no. 1, 108–112, `doi:10.1112/s002557930000807x`.
 * E. Date, M. Jimbo, M. Kashiwara, and T. Miwa, *Transformation groups for soliton equations*,
   Physica D: Nonlinear Phenomena **4** (1982), no. 3, 343–365, `doi:10.1016/0167-2789(82)90041-0`.
+* Andrew N. W. Hone, *Casting light on shadow Somos sequences*, arXiv:2111.10905 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

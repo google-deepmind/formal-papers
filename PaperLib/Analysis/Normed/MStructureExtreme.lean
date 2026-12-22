@@ -11,6 +11,7 @@ import TauCeti.Analysis.Normed.Module.Dual.Adjoint
 import TauCeti.Analysis.Normed.Module.Dual.Functoriality
 import TauCeti.Analysis.Normed.Module.Dual.Quotient
 import TauCeti.Analysis.Normed.Module.Dual.Submodule
+import TauCeti.Analysis.Normed.Operator.Basic
 
 /-!
 # Extreme Points of the Dual Ball and Bidual Splitting for $M$-Ideals
@@ -50,9 +51,14 @@ Hahn--Banach lift `hZ.dualLift : StrongDual 𝕜 Z →ₗᵢ[𝕜] StrongDual �
   `NormedSpace.piLpOneCoord_not_isMIdeal_and_extremePoints_fail`,
   `NormedSpace.real_bot_top_extremePoints_sharpness`: non-vacuity and sharpness witnesses on
   `WithLp ∞ (ℝ × ℝ)`, `PiLp 1 (fun _ : Fin 2 ↦ ℝ)`, and `ℝ`.
+
+## References
+
+* Arpita Mal, *An approximation problem in the space of bounded operators*, arXiv:2203.10266
+  (2022) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped ENNReal
 
@@ -65,7 +71,7 @@ variable {𝕜 Y : Type*} [NontriviallyNormedField 𝕜]
 
 /-- Continuous linear restriction map `StrongDual 𝕜 Y →L[𝕜] StrongDual 𝕜 Z` given by
 precomposition with the submodule inclusion `Z.subtypeL`. -/
-def dualRestrictL (Z : Submodule 𝕜 Y) : StrongDual 𝕜 Y →L[𝕜] StrongDual 𝕜 Z :=
+@[expose] def dualRestrictL (Z : Submodule 𝕜 Y) : StrongDual 𝕜 Y →L[𝕜] StrongDual 𝕜 Z :=
   ContinuousLinearMap.precomp 𝕜 Z.subtypeL
 
 /-- Definitional unfolding of `Submodule.dualRestrictL`. -/
@@ -107,30 +113,30 @@ end DualRestriction
 
 section MIdealDualDecomposition
 
-variable {𝕜 Y : Type*} [RCLike 𝕜] [SeminormedAddCommGroup Y] [NormedSpace 𝕜 Y]
+variable {𝕜 Y : Type*} [RCLike 𝕜] [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
 
 /-- Existence and uniqueness of the canonical $L$-projection on `StrongDual 𝕜 Y` onto the
 continuous annihilator `Z.orthogonalBilin (topDualPairing 𝕜 Y).flip` of an $M$-ideal `Z`. -/
 theorem IsMIdeal.existsUnique_lProjection {Z : Submodule 𝕜 Y} (hZ : Z.IsMIdeal) :
     ∃! P : StrongDual 𝕜 Y →L[𝕜] StrongDual 𝕜 Y,
-      NormedSpace.IsLProjection (StrongDual 𝕜 Y) P ∧
+      IsLprojection (StrongDual 𝕜 Y) P ∧
         LinearMap.range P.toLinearMap = Z.orthogonalBilin (topDualPairing 𝕜 Y).flip := by
   obtain ⟨P, hP, hPr⟩ := isLSummand_iff.mp (isMIdeal_iff.mp hZ).2
   have hle : ∀ {A B : StrongDual 𝕜 Y →L[𝕜] StrongDual 𝕜 Y},
-      NormedSpace.IsLProjection (StrongDual 𝕜 Y) A →
-      NormedSpace.IsLProjection (StrongDual 𝕜 Y) B →
+      IsLprojection (StrongDual 𝕜 Y) A →
+      IsLprojection (StrongDual 𝕜 Y) B →
       LinearMap.range B.toLinearMap ≤ LinearMap.range A.toLinearMap →
       ∀ f : StrongDual 𝕜 Y, A (B f) = B f ∧ ‖A f‖ = ‖B f‖ + ‖A ((1 - B) f)‖ := by
     intro A B hA hB hr f
     have hAB : A (B f) = B f :=
       (LinearMap.IsIdempotentElem.mem_range_iff
-        (ContinuousLinearMap.IsIdempotentElem.toLinearMap hA.isIdempotentElem)).mp (hr ⟨f, rfl⟩)
+        (ContinuousLinearMap.IsIdempotentElem.toLinearMap hA.proj)).mp (hr ⟨f, rfl⟩)
     have hrem : (1 - A) ((1 - B) f) = (1 - A) f := by
       change (f - B f) - A (f - B f) = f - A f
       rw [map_sub, hAB]; abel
-    have h1 : ‖f‖ = ‖B f‖ + ‖(1 - B) f‖ := hB.norm_eq f
-    have h2 : ‖(1 - B) f‖ = ‖A ((1 - B) f)‖ + ‖(1 - A) ((1 - B) f)‖ := hA.norm_eq ((1 - B) f)
-    have h3 : ‖f‖ = ‖A f‖ + ‖(1 - A) f‖ := hA.norm_eq f
+    have h1 : ‖f‖ = ‖B f‖ + ‖(1 - B) f‖ := hB.Lnorm f
+    have h2 : ‖(1 - B) f‖ = ‖A ((1 - B) f)‖ + ‖(1 - A) ((1 - B) f)‖ := hA.Lnorm ((1 - B) f)
+    have h3 : ‖f‖ = ‖A f‖ + ‖(1 - A) f‖ := hA.Lnorm f
     exact ⟨hAB, by linarith [hrem ▸ h2]⟩
   refine ⟨P, ⟨hP, hPr⟩, fun Q ⟨hQ, hQr⟩ ↦ ContinuousLinearMap.ext fun f ↦ ?_⟩
   obtain ⟨hPQ, hnorm1⟩ := hle hP hQ (hQr.trans_le hPr.ge) f
@@ -145,21 +151,21 @@ theorem IsMIdeal.existsUnique_lProjection {Z : Submodule 𝕜 Y} (hZ : Z.IsMIdea
 
 /-- The canonical $L$-projection on `StrongDual 𝕜 Y` whose range is the continuous annihilator
 `Z.orthogonalBilin (topDualPairing 𝕜 Y).flip` of an $M$-ideal `Z`. -/
-noncomputable def IsMIdeal.lProjection {Z : Submodule 𝕜 Y} (hZ : Z.IsMIdeal) :
+@[expose] noncomputable def IsMIdeal.lProjection {Z : Submodule 𝕜 Y} (hZ : Z.IsMIdeal) :
     StrongDual 𝕜 Y →L[𝕜] StrongDual 𝕜 Y :=
   Classical.choose hZ.existsUnique_lProjection
 
 /-- Specification of `Submodule.IsMIdeal.lProjection`: it is a bounded linear $L$-projection on
 `StrongDual 𝕜 Y` with range `Z.orthogonalBilin (topDualPairing 𝕜 Y).flip`. -/
 theorem IsMIdeal.lProjection_spec {Z : Submodule 𝕜 Y} (hZ : Z.IsMIdeal) :
-    NormedSpace.IsLProjection (StrongDual 𝕜 Y) hZ.lProjection ∧
+    IsLprojection (StrongDual 𝕜 Y) hZ.lProjection ∧
       LinearMap.range hZ.lProjection.toLinearMap =
         Z.orthogonalBilin (topDualPairing 𝕜 Y).flip :=
   (Classical.choose_spec hZ.existsUnique_lProjection).1
 
 /-- `hZ.lProjection` is a bounded linear $L$-projection on `StrongDual 𝕜 Y`. -/
 theorem IsMIdeal.isLProjection_lProjection {Z : Submodule 𝕜 Y} (hZ : Z.IsMIdeal) :
-    NormedSpace.IsLProjection (StrongDual 𝕜 Y) hZ.lProjection :=
+    IsLprojection (StrongDual 𝕜 Y) hZ.lProjection :=
   hZ.lProjection_spec.1
 
 /-- The range of `hZ.lProjection` equals the continuous annihilator of `Z`. -/
@@ -171,7 +177,7 @@ theorem IsMIdeal.range_lProjection {Z : Submodule 𝕜 Y} (hZ : Z.IsMIdeal) :
 with range `Z.orthogonalBilin (topDualPairing 𝕜 Y).flip` equals `hZ.lProjection`. -/
 theorem IsMIdeal.lProjection_unique {Z : Submodule 𝕜 Y} (hZ : Z.IsMIdeal)
     {Q : StrongDual 𝕜 Y →L[𝕜] StrongDual 𝕜 Y}
-    (hQ : NormedSpace.IsLProjection (StrongDual 𝕜 Y) Q)
+    (hQ : IsLprojection (StrongDual 𝕜 Y) Q)
     (hQr : LinearMap.range Q.toLinearMap = Z.orthogonalBilin (topDualPairing 𝕜 Y).flip) :
     Q = hZ.lProjection :=
   (Classical.choose_spec hZ.existsUnique_lProjection).2 Q ⟨hQ, hQr⟩
@@ -194,7 +200,7 @@ theorem IsMIdeal.lProjection_eq_self_iff {Z : Submodule 𝕜 Y} (hZ : Z.IsMIdeal
   rw [← hZ.range_lProjection]
   exact (LinearMap.IsIdempotentElem.mem_range_iff
     (ContinuousLinearMap.IsIdempotentElem.toLinearMap
-      hZ.isLProjection_lProjection.isIdempotentElem)).symm
+      hZ.isLProjection_lProjection.proj)).symm
 
 /-- Any functional annihilating `Z` is fixed by `hZ.lProjection`. -/
 theorem IsMIdeal.lProjection_eq_self {Z : Submodule 𝕜 Y} (hZ : Z.IsMIdeal) {f : StrongDual 𝕜 Y}
@@ -204,12 +210,12 @@ theorem IsMIdeal.lProjection_eq_self {Z : Submodule 𝕜 Y} (hZ : Z.IsMIdeal) {f
 /-- Idempotence of `hZ.lProjection` on elements. -/
 @[simp] theorem IsMIdeal.lProjection_lProjection {Z : Submodule 𝕜 Y} (hZ : Z.IsMIdeal)
     (f : StrongDual 𝕜 Y) : hZ.lProjection (hZ.lProjection f) = hZ.lProjection f :=
-  DFunLike.congr_fun hZ.isLProjection_lProjection.mul_self f
+  DFunLike.congr_fun hZ.isLProjection_lProjection.proj.eq f
 
 /-- Restricting `hZ.lProjection f` to `Z` yields `0`. -/
 @[simp] theorem IsMIdeal.dualRestrictL_lProjection {Z : Submodule 𝕜 Y} (hZ : Z.IsMIdeal)
     (f : StrongDual 𝕜 Y) : Z.dualRestrictL (hZ.lProjection f) = 0 := by
-  ext z; exact hZ.lProjection_apply_mem f z.2
+  ext z; exact hZ.lProjection_apply_mem f z.property
 
 /-- Restricting `(1 - hZ.lProjection) f` to `Z` recovers `Z.dualRestrictL f`. -/
 theorem IsMIdeal.dualRestrictL_one_sub_lProjection {Z : Submodule 𝕜 Y} (hZ : Z.IsMIdeal)
@@ -243,11 +249,11 @@ theorem IsMIdeal.norm_one_sub_lProjection_le {Z : Submodule 𝕜 Y} (hZ : Z.IsMI
 `StrongDual 𝕜 Y`. -/
 theorem IsMIdeal.norm_eq_lProjection_add_one_sub {Z : Submodule 𝕜 Y} (hZ : Z.IsMIdeal)
     (f : StrongDual 𝕜 Y) : ‖f‖ = ‖hZ.lProjection f‖ + ‖(1 - hZ.lProjection) f‖ :=
-  hZ.isLProjection_lProjection.norm_eq f
+  hZ.isLProjection_lProjection.Lnorm f
 
 /-- Canonical Hahn--Banach $L$-summand lifting `StrongDual 𝕜 Z →ₗᵢ[𝕜] StrongDual 𝕜 Y` for an
 $M$-ideal `Z`: sends `g` to `(1 - hZ.lProjection) f` for any Hahn--Banach extension `f` of `g`. -/
-noncomputable def IsMIdeal.dualLift {Z : Submodule 𝕜 Y} (hZ : Z.IsMIdeal) :
+@[expose] noncomputable def IsMIdeal.dualLift {Z : Submodule 𝕜 Y} (hZ : Z.IsMIdeal) :
     StrongDual 𝕜 Z →ₗᵢ[𝕜] StrongDual 𝕜 Y where
   toFun g := (1 - hZ.lProjection) (Classical.choose (exists_extension_norm_eq Z g))
   map_add' g₁ g₂ := by
@@ -314,7 +320,7 @@ theorem IsMIdeal.norm_dualLift {Z : Submodule 𝕜 Y} (hZ : Z.IsMIdeal) (g : Str
     (g : StrongDual 𝕜 Z) : hZ.lProjection (hZ.dualLift g) = 0 := by
   obtain ⟨f, hf, _⟩ := exists_extension_norm_eq Z g
   rw [hZ.dualLift_eq_one_sub_of_dualRestrictL_eq (ContinuousLinearMap.ext hf)]
-  exact DFunLike.congr_fun hZ.isLProjection_lProjection.isIdempotentElem.mul_one_sub_self f
+  exact DFunLike.congr_fun hZ.isLProjection_lProjection.proj.mul_one_sub_self f
 
 /-- `1 - hZ.lProjection` fixes the image of `hZ.dualLift`. -/
 theorem IsMIdeal.one_sub_lProjection_dualLift {Z : Submodule 𝕜 Y} (hZ : Z.IsMIdeal)
@@ -414,7 +420,7 @@ theorem image_subtype_extremePoints_closedBall {𝕜 E : Type*} [NormedField �
     ext y
     constructor
     · rintro ⟨x, hx, rfl⟩
-      exact ⟨by simpa [Metric.mem_closedBall, dist_zero_right] using hx, x.2⟩
+      exact ⟨by simpa [Metric.mem_closedBall, dist_zero_right] using hx, x.property⟩
     · rintro ⟨hy, hyS⟩
       exact ⟨⟨y, hyS⟩, by simpa [Metric.mem_closedBall, dist_zero_right] using hy, rfl⟩
   rw [← himg]
@@ -478,7 +484,7 @@ theorem IsMIdeal.extremePoints_dual_closedBall_subset {Z : Submodule ℝ Y} (hZ 
       have hPu : P u = 0 := by
         have hP1P : P ((1 - P) y) = 0 := by
           change (P * (1 - P)) y = 0
-          rw [hZ.isLProjection_lProjection.isIdempotentElem.mul_one_sub_self]
+          rw [hZ.isLProjection_lProjection.proj.mul_one_sub_self]
           rfl
         rw [map_smul, hP1P, smul_zero]
       exact hPy (by rw [← hy.2 hu hv hseg, hPu])
@@ -687,7 +693,8 @@ variable [NontriviallyNormedField 𝕜] [SeminormedAddCommGroup Y] [NormedSpace 
 
 /-- The double continuous annihilator `(Z⊥)⊥` of a submodule `Z : Submodule 𝕜 Y` inside the
 bidual `StrongDual 𝕜 (StrongDual 𝕜 Y)`. -/
-def doubleOrthogonal (Z : Submodule 𝕜 Y) : Submodule 𝕜 (StrongDual 𝕜 (StrongDual 𝕜 Y)) :=
+@[expose] def doubleOrthogonal (Z : Submodule 𝕜 Y) :
+    Submodule 𝕜 (StrongDual 𝕜 (StrongDual 𝕜 Y)) :=
   (Z.orthogonalBilin (topDualPairing 𝕜 Y).flip).orthogonalBilin
     (topDualPairing 𝕜 (StrongDual 𝕜 Y)).flip
 
@@ -731,10 +738,10 @@ theorem inclusionInDoubleDual_mem_doubleOrthogonal_iff (Z : Submodule 𝕜 Y) (y
 /-- **Megginson bidual double-annihilator isometry**: for any submodule `Z : Submodule 𝕜 Y`,
 the bidual `StrongDual 𝕜 (StrongDual 𝕜 Z)` is linearly isometrically isomorphic to
 `Z.doubleOrthogonal` via precomposition with `Z.dualRestrictL`. -/
-noncomputable def doubleDualEquivDoubleOrthogonal (Z : Submodule 𝕜 Y) :
+@[expose] noncomputable def doubleDualEquivDoubleOrthogonal (Z : Submodule 𝕜 Y) :
     StrongDual 𝕜 (StrongDual 𝕜 Z) ≃ₗᵢ[𝕜] ↥(Z.doubleOrthogonal) where
   toFun Φ := ⟨Φ.comp Z.dualRestrictL, (Z.mem_doubleOrthogonal_iff _).mpr fun f hf ↦ by
-    have h0 : Z.dualRestrictL f = 0 := by ext z; exact hf z z.2
+    have h0 : Z.dualRestrictL f = 0 := by ext z; exact hf z z.property
     simp [h0]⟩
   invFun Ψ :=
     LinearMap.mkContinuous
@@ -754,7 +761,7 @@ noncomputable def doubleDualEquivDoubleOrthogonal (Z : Submodule 𝕜 Y) :
             change f₁₂ y - (f₁ y + f₂ y) = 0
             rw [h12, h1, h2]
             exact sub_self _
-          have hzero := (Z.mem_doubleOrthogonal_iff _).mp Ψ.2 (f₁₂ - (f₁ + f₂)) hdiff
+          have hzero := (Z.mem_doubleOrthogonal_iff _).mp Ψ.property (f₁₂ - (f₁ + f₂)) hdiff
           rw [map_sub, map_add, sub_eq_zero] at hzero
           exact hzero
         map_smul' := fun c g ↦ by
@@ -768,7 +775,7 @@ noncomputable def doubleDualEquivDoubleOrthogonal (Z : Submodule 𝕜 Y) :
             change fcg y - c • f y = 0
             rw [h2, h1]
             exact sub_self _
-          have hzero := (Z.mem_doubleOrthogonal_iff _).mp Ψ.2 (fcg - c • f) hdiff
+          have hzero := (Z.mem_doubleOrthogonal_iff _).mp Ψ.property (fcg - c • f) hdiff
           rw [map_sub, map_smul, sub_eq_zero] at hzero
           exact hzero }
       ‖(Ψ : StrongDual 𝕜 (StrongDual 𝕜 Y))‖
@@ -794,7 +801,7 @@ noncomputable def doubleDualEquivDoubleOrthogonal (Z : Submodule 𝕜 Y) :
       change f₀ y - f y = 0
       rw [h0]
       exact sub_self _
-    have hzero := (Z.mem_doubleOrthogonal_iff _).mp Ψ.2 (f₀ - f) hdiff
+    have hzero := (Z.mem_doubleOrthogonal_iff _).mp Ψ.property (f₀ - f) hdiff
     rw [map_sub, sub_eq_zero] at hzero; exact hzero
   map_add' _ _ := Subtype.ext (by ext f; simp)
   map_smul' _ _ := Subtype.ext (by ext f; simp)
@@ -873,7 +880,7 @@ theorem bidual_range_le_doubleOrthogonal {𝕜 X Y : Type*} [NontriviallyNormedF
   rintro _ ⟨Φ, rfl⟩
   refine (Z.mem_doubleOrthogonal_iff _).mpr fun f hf ↦ ?_
   have h0 : (precomp 𝕜 (Z.subtypeL.comp A) : StrongDual 𝕜 Y →L[𝕜] StrongDual 𝕜 X) f = 0 := by
-    ext x; exact hf (A x) (A x).2
+    ext x; exact hf (A x) (A x).property
   change Φ ((precomp 𝕜 (Z.subtypeL.comp A) : StrongDual 𝕜 Y →L[𝕜] StrongDual 𝕜 X) f) = 0
   rw [h0, map_zero]
 
@@ -894,12 +901,12 @@ namespace Submodule
 
 section BidualMProjection
 
-variable {𝕜 Y : Type*} [RCLike 𝕜] [SeminormedAddCommGroup Y] [NormedSpace 𝕜 Y]
+variable {𝕜 Y : Type*} [RCLike 𝕜] [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
 
 /-- For an $M$-ideal `Z`, the dual adjoint `ContinuousLinearMap.precomp 𝕜 hZ.lProjection` is an
 $M$-projection on the bidual `StrongDual 𝕜 (StrongDual 𝕜 Y)`. -/
 theorem IsMIdeal.isMProjection_precomp_lProjection {Z : Submodule 𝕜 Y} (hZ : Z.IsMIdeal) :
-    NormedSpace.IsMProjection (StrongDual 𝕜 (StrongDual 𝕜 Y))
+    IsMprojection (StrongDual 𝕜 (StrongDual 𝕜 Y))
       (ContinuousLinearMap.precomp 𝕜 hZ.lProjection :
         StrongDual 𝕜 (StrongDual 𝕜 Y) →L[𝕜] StrongDual 𝕜 (StrongDual 𝕜 Y)) :=
   hZ.isLProjection_lProjection.precomp
@@ -907,7 +914,7 @@ theorem IsMIdeal.isMProjection_precomp_lProjection {Z : Submodule 𝕜 Y} (hZ : 
 /-- Complementary $M$-projection `1 - ContinuousLinearMap.precomp 𝕜 hZ.lProjection` on the
 bidual `StrongDual 𝕜 (StrongDual 𝕜 Y)`. -/
 theorem IsMIdeal.isMProjection_one_sub_precomp_lProjection {Z : Submodule 𝕜 Y} (hZ : Z.IsMIdeal) :
-    NormedSpace.IsMProjection (StrongDual 𝕜 (StrongDual 𝕜 Y))
+    IsMprojection (StrongDual 𝕜 (StrongDual 𝕜 Y))
       (1 - (ContinuousLinearMap.precomp 𝕜 hZ.lProjection :
         StrongDual 𝕜 (StrongDual 𝕜 Y) →L[𝕜] StrongDual 𝕜 (StrongDual 𝕜 Y))) :=
   hZ.isMProjection_precomp_lProjection.one_sub
@@ -920,7 +927,7 @@ theorem IsMIdeal.range_one_sub_precomp_lProjection {Z : Submodule 𝕜 Y} (hZ : 
       Z.doubleOrthogonal := by
   let Q : StrongDual 𝕜 (StrongDual 𝕜 Y) →L[𝕜] StrongDual 𝕜 (StrongDual 𝕜 Y) :=
     ContinuousLinearMap.precomp 𝕜 hZ.lProjection
-  have hid : IsIdempotentElem Q := hZ.isMProjection_precomp_lProjection.isIdempotentElem
+  have hid : IsIdempotentElem Q := hZ.isMProjection_precomp_lProjection.proj
   have h1 := LinearMap.IsIdempotentElem.range_eq_ker
     (ContinuousLinearMap.IsIdempotentElem.toLinearMap hid.one_sub)
   have h2 : LinearMap.id - (1 - Q).toLinearMap = Q.toLinearMap := by ext u f; simp
@@ -947,7 +954,7 @@ theorem IsMIdeal.norm_eq_max_precomp_lProjection {Z : Submodule 𝕜 Y} (hZ : Z.
         StrongDual 𝕜 (StrongDual 𝕜 Y) →L[𝕜] StrongDual 𝕜 (StrongDual 𝕜 Y)) u‖
       ‖(1 - (ContinuousLinearMap.precomp 𝕜 hZ.lProjection :
         StrongDual 𝕜 (StrongDual 𝕜 Y) →L[𝕜] StrongDual 𝕜 (StrongDual 𝕜 Y))) u‖ :=
-  hZ.isMProjection_precomp_lProjection.norm_eq u
+  hZ.isMProjection_precomp_lProjection.Mnorm u
 
 /-- Identifying the `(1 - precomp 𝕜 hZ.lProjection)`-component of `u` inside `Z.doubleOrthogonal`
 with `u.comp hZ.dualLift.toContinuousLinearMap` via `Z.doubleDualEquivDoubleOrthogonal`. -/
@@ -1036,22 +1043,22 @@ namespace NormedSpace
 section Witnesses
 
 /-- First-coordinate functional `(a, b) ↦ a` on `WithLp ∞ (ℝ × ℝ)`. -/
-noncomputable def withLpInfFst : WithLp ∞ (ℝ × ℝ) →L[ℝ] ℝ :=
+@[expose] noncomputable def withLpInfFst : WithLp ∞ (ℝ × ℝ) →L[ℝ] ℝ :=
   (ContinuousLinearMap.fst ℝ ℝ ℝ).comp
     (WithLp.prodEquivₗᵢ (𝕜 := ℝ) (α := ℝ) (β := ℝ)).toContinuousLinearMap
 
 /-- Second-coordinate functional `(a, b) ↦ b` on `WithLp ∞ (ℝ × ℝ)`. -/
-noncomputable def withLpInfSnd : WithLp ∞ (ℝ × ℝ) →L[ℝ] ℝ :=
+@[expose] noncomputable def withLpInfSnd : WithLp ∞ (ℝ × ℝ) →L[ℝ] ℝ :=
   (ContinuousLinearMap.snd ℝ ℝ ℝ).comp
     (WithLp.prodEquivₗᵢ (𝕜 := ℝ) (α := ℝ) (β := ℝ)).toContinuousLinearMap
 
 /-- Second-coordinate projection `(a, b) ↦ (0, b)` on `WithLp ∞ (ℝ × ℝ)`. -/
-noncomputable def withLpInfSndProj : WithLp ∞ (ℝ × ℝ) →L[ℝ] WithLp ∞ (ℝ × ℝ) :=
+@[expose] noncomputable def withLpInfSndProj : WithLp ∞ (ℝ × ℝ) →L[ℝ] WithLp ∞ (ℝ × ℝ) :=
   (WithLp.prodEquivₗᵢ (𝕜 := ℝ) (α := ℝ) (β := ℝ)).symm.toContinuousLinearMap.comp
     ((ContinuousLinearMap.inr ℝ ℝ ℝ).comp withLpInfSnd)
 
 /-- The closed second-axis submodule `LinearMap.ker withLpInfFst` inside `WithLp ∞ (ℝ × ℝ)`. -/
-noncomputable def withLpInfSndSubmodule : Submodule ℝ (WithLp ∞ (ℝ × ℝ)) :=
+@[expose] noncomputable def withLpInfSndSubmodule : Submodule ℝ (WithLp ∞ (ℝ × ℝ)) :=
   LinearMap.ker withLpInfFst.toLinearMap
 
 @[simp] theorem withLpInfFst_apply (x : WithLp ∞ (ℝ × ℝ)) : withLpInfFst x = x.fst := rfl
@@ -1067,8 +1074,8 @@ theorem mem_withLpInfSndSubmodule_iff (x : WithLp ∞ (ℝ × ℝ)) :
 /-- `withLpInfSndProj` is an $M$-projection on `WithLp ∞ (ℝ × ℝ)` with range
 `withLpInfSndSubmodule`. -/
 theorem isMProjection_withLpInfSndProj :
-    IsMProjection (WithLp ∞ (ℝ × ℝ)) withLpInfSndProj := by
-  refine isMProjection_iff.mpr ⟨by ext x; simp, fun x ↦ ?_⟩
+    IsMprojection (WithLp ∞ (ℝ × ℝ)) withLpInfSndProj := by
+  refine ⟨by ext x; simp, fun x ↦ ?_⟩
   change ‖x‖ = max ‖withLpInfSndProj x‖ ‖x - withLpInfSndProj x‖
   have h2 : x - withLpInfSndProj x = WithLp.toLp ∞ (x.fst, 0) :=
     WithLp.ofLp_injective ∞ (Prod.ext (by simp) (by simp))
@@ -1166,7 +1173,7 @@ theorem withLpInfSndSubmodule_extremePoints_dual_closedBall :
     rw [range_withLpInfSndProj] at hker
     rw [← hker, LinearMap.IsIdempotentElem.range_eq_ker_one_sub
       (ContinuousLinearMap.IsIdempotentElem.toLinearMap
-        isMProjection_withLpInfSndProj.one_sub.precomp.isIdempotentElem)]
+        isMProjection_withLpInfSndProj.one_sub.precomp.proj)]
     congr 1; ext f x; simp
   have hnorm_fst : ‖withLpInfFst‖ = 1 := by rw [norm_dual_withLpInf]; simp
   have hnorm_snd : ‖withLpInfSnd‖ = 1 := by rw [norm_dual_withLpInf]; simp
@@ -1367,7 +1374,7 @@ theorem piLpOneCoord_not_isMIdeal_and_extremePoints_fail :
     intro hMI
     obtain ⟨P, hPL, hPr⟩ := Submodule.isLSummand_iff.mp (Submodule.isMIdeal_iff.mp hMI).2
     have hPφ1 : P φ₁ = φ₁ := (LinearMap.IsIdempotentElem.mem_range_iff
-      (ContinuousLinearMap.IsIdempotentElem.toLinearMap hPL.isIdempotentElem)).mp
+      (ContinuousLinearMap.IsIdempotentElem.toLinearMap hPL.proj)).mp
       (hPr.symm ▸ hφ1_orth)
     have hPφ0_mem : P φ₀ ∈ Z.orthogonalBilin (topDualPairing ℝ E).flip := by
       rw [← hPr]; exact ⟨φ₀, rfl⟩
@@ -1377,7 +1384,7 @@ theorem piLpOneCoord_not_isMIdeal_and_extremePoints_fail :
       change φ₀ e₀ - (P φ₀) e₀ = 1; rw [hPφ0_e0, hφ0_e0, sub_zero]
     have h1Pφ0_e1 : ((1 - P) φ₀) e₁ = -c := by
       change φ₀ e₁ - (P φ₀) e₁ = -c; rw [hφ0_e1, zero_sub]
-    have hL0 : ‖φ₀‖ = ‖P φ₀‖ + ‖(1 - P) φ₀‖ := hPL.norm_eq φ₀
+    have hL0 : ‖φ₀‖ = ‖P φ₀‖ + ‖(1 - P) φ₀‖ := hPL.Lnorm φ₀
     rw [hnorm0, hnorm_dual (P φ₀), hnorm_dual ((1 - P) φ₀), hPφ0_e0, ← hc_def,
       h1Pφ0_e0, h1Pφ0_e1] at hL0
     have hc0 : c = 0 := abs_eq_zero.mp (by
@@ -1387,7 +1394,7 @@ theorem piLpOneCoord_not_isMIdeal_and_extremePoints_fail :
       ext x
       conv_lhs => rw [hdecomp x]
       simp [hPφ0_e0, show (P φ₀) e₁ = 0 from hc0]
-    have hL_sum : ‖φ₀ + φ₁‖ = ‖P (φ₀ + φ₁)‖ + ‖(1 - P) (φ₀ + φ₁)‖ := hPL.norm_eq (φ₀ + φ₁)
+    have hL_sum : ‖φ₀ + φ₁‖ = ‖P (φ₀ + φ₁)‖ + ‖(1 - P) (φ₀ + φ₁)‖ := hPL.Lnorm (φ₀ + φ₁)
     have hnorm01 : ‖φ₀ + φ₁‖ = 1 := by rw [hnorm_dual]; simp [hφ0_e0, hφ0_e1, hφ1_e0, hφ1_e1]
     have hP01 : P (φ₀ + φ₁) = φ₁ := by rw [map_add, hPφ0_zero, hPφ1, zero_add]
     have h1P01 : (1 - P) (φ₀ + φ₁) = φ₀ := by

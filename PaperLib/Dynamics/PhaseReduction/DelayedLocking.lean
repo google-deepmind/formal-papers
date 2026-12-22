@@ -31,7 +31,7 @@ linearized stability, and first-Fourier-mode (Kuramoto--Sakaguchi) reduction for
 limit-cycle oscillators:
 
 1. **Delayed phase-reduced pair, locking existence, multiplicity & linearized stability**
-   (`\label{thm:dl-phase-lock-existence}`):
+:
    `Dynamics.IsDelayedPhasePairSol`, `Dynamics.phaseLockedPhase`,
    `Dynamics.delayedPhaseLockResidual`, `Dynamics.isDelayedPhasePairSol_phaseLocked_iff`,
    `Dynamics.delayedPhaseLockResidual_iff_sub`, locking-tongue existence
@@ -47,7 +47,7 @@ limit-cycle oscillators:
    `Dynamics.isSpectrallyStableDelayedPair_inPhase_iff`,
    `Dynamics.exists_pos_real_root_inPhase_iff`).
 2. **First-Fourier-mode reduction & Kuramoto--Sakaguchi stability**
-   (`\label{thm:dl-first-fourier}`):
+:
    `Dynamics.firstFourierCoupling`, `Dynamics.kuramotoSakaguchiCoupling`,
    `Dynamics.kuramotoSakaguchiCoupling_eq_firstFourierCoupling`,
    `Dynamics.firstFourier_phaseLock_iff`, `Dynamics.firstFourier_inPhase_iff`,
@@ -80,6 +80,11 @@ limit-cycle oscillators:
   `Dynamics.kuramotoSakaguchi_inPhase_stability`,
   `Dynamics.kuramotoSakaguchi_antiPhase_stability`,
   `Dynamics.exists_kuramotoSakaguchi_destabilization_witness`
+
+## References
+
+* Isam Al-Darabsah, Sue Ann Campbell, *A Phase Model with Large Time Delayed Coupling*,
+  arXiv:1910.03435 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

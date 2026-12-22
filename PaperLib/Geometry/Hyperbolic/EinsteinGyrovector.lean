@@ -61,6 +61,8 @@ gyrovector spaces.
   DOI `10.1007/0-306-47134-5`.
 - J. G. Ratcliffe, *Foundations of Hyperbolic Manifolds*, Springer, 2006,
   DOI `10.1007/978-0-387-47322-2`.
+* Catalin Barbu, *Smarandache's Cevian Triangle Theorem in The Einstein Relativistic Velocity
+  Model of Hyperbolic Geometry*, arXiv:1004.1089 (2010) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -600,7 +602,7 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
 $\gamma_{(-u) \oplus_1 v}$ equals $\cosh(\mathrm{dist}(u, v))$. -/
 theorem gammaFactor_neg_einsteinAdd (u v : PaperLib.Geometry.Hyperbolic.KleinBall V) :
     PaperLib.EinsteinBall.gammaFactor 1
-        (PaperLib.EinsteinBall.einsteinAdd 1 (-u.toBall.1) v.toBall.1) =
+        (PaperLib.EinsteinBall.einsteinAdd 1 (-u.toBall.val) v.toBall.val) =
       Real.cosh (dist u v) := by
   rw [PaperLib.EinsteinBall.gammaFactor_neg_einsteinAdd zero_lt_one u.norm_lt_one v.norm_lt_one,
     PaperLib.Geometry.Hyperbolic.KleinBall.cosh_dist, PaperLib.EinsteinBall.gammaFactor_def,
@@ -614,10 +616,10 @@ theorem gammaFactor_neg_einsteinAdd (u v : PaperLib.Geometry.Hyperbolic.KleinBal
 $\gamma_{(-u) \oplus_1 v} \|(-u) \oplus_1 v\|$ equals $\sinh(\mathrm{dist}(u, v))$. -/
 theorem gammaFactor_mul_norm_neg_einsteinAdd (u v : PaperLib.Geometry.Hyperbolic.KleinBall V) :
     PaperLib.EinsteinBall.gammaFactor 1
-          (PaperLib.EinsteinBall.einsteinAdd 1 (-u.toBall.1) v.toBall.1) *
-        ‖PaperLib.EinsteinBall.einsteinAdd 1 (-u.toBall.1) v.toBall.1‖ =
+          (PaperLib.EinsteinBall.einsteinAdd 1 (-u.toBall.val) v.toBall.val) *
+        ‖PaperLib.EinsteinBall.einsteinAdd 1 (-u.toBall.val) v.toBall.val‖ =
       Real.sinh (dist u v) := by
-  have hmem : ‖PaperLib.EinsteinBall.einsteinAdd 1 (-u.toBall.1) v.toBall.1‖ < 1 :=
+  have hmem : ‖PaperLib.EinsteinBall.einsteinAdd 1 (-u.toBall.val) v.toBall.val‖ < 1 :=
     PaperLib.EinsteinBall.norm_einsteinAdd_lt zero_lt_one (by simpa using u.norm_lt_one)
       v.norm_lt_one
   have hcosh_sq : Real.cosh (dist u v) ^ 2 - 1 = Real.sinh (dist u v) ^ 2 := by

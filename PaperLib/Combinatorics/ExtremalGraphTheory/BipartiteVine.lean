@@ -42,6 +42,11 @@ neighbor of `u` along `p`) and `b` (smallest neighbor of `v` along `p`):
   disjunct-sharpness verification on `completeBipartiteGraph (Fin 3) (Fin 3)` showing that all
   vine hypotheses hold for `(s, t) = (3, 2)` while `2 * (s + t - 1) = 8` exceeds the graph order,
   forcing the `B`-spanning second disjunct.
+
+## References
+
+* Rao Li, *The First Zagreb Index Conditions for Some Hamiltonian Properties of Graphs*,
+  arXiv:2409.02593 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

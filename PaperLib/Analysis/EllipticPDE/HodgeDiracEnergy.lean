@@ -34,6 +34,11 @@ Lean axioms.
 * `EllipticPDE.smoothHodgeDiracPlus_sq_apply`, `EllipticPDE.neg_smoothHodgeDiracMinus_sq_apply`,
   `EllipticPDE.norm_hodgeDiracPlusL_top_sq`, `EllipticPDE.norm_hodgeDiracMinusL_top_sq`:
   componentwise Hodge--Laplacian formulas and whole-space `L²(ℝⁿ)` energy identities.
+
+## References
+
+* Erik Duse, *A generalized Montel theorem for a class of first order elliptic equations with
+  measurable coefficients*, arXiv:2011.12185 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -419,7 +424,7 @@ private lemma smoothHodgeDiracPlus_eq_sum (φ : 𝓓(Ω, ExteriorFormFiber n)) :
     smoothExteriorDeriv_apply, smoothCodifferential_apply, testFunction_sum_apply,
     WithLp.ofLp_sum, Finset.sum_apply]
   simp only [ContinuousLinearMap.comp_apply, TestFunction.postcompCLM_apply,
-    Function.comp_apply, TestFunction.coe_lineDerivCLM, add_apply,
+    Function.comp_apply, TestFunction.lineDerivCLM_apply_of_le le_top, add_apply,
     PiLp.add_apply, wedgeBasisCLM_apply, contractBasisCLM_apply]
   rw [Finset.sum_add_distrib]
   have hdiff : DifferentiableAt ℝ (φ : EuclideanSpace ℝ (Fin n) → ExteriorFormFiber n) x :=
@@ -451,7 +456,7 @@ theorem smoothHodgeDiracPlus_sq_apply (φ : 𝓓(Ω, ExteriorFormFiber n))
   have hD (j : Fin n) : (D j : EuclideanSpace ℝ (Fin n) → ExteriorFormFiber n) =
       fun y ↦ lineDeriv ℝ (φ : EuclideanSpace ℝ (Fin n) → ExteriorFormFiber n) y
         (EuclideanSpace.single j 1) :=
-    TestFunction.coe_lineDerivCLM φ _
+    TestFunction.coe_lineDerivCLM φ le_top _
   have hg (j : Fin n) : HasFDerivAt (fun y ↦ A j (D j y)) ((A j).comp
       (fderiv ℝ (D j : EuclideanSpace ℝ (Fin n) → ExteriorFormFiber n) x)) x :=
     (A j).hasFDerivAt.comp x ((D j).contDiff.contDiffAt.differentiableAt (by simp)).hasFDerivAt
@@ -461,7 +466,7 @@ theorem smoothHodgeDiracPlus_sq_apply (φ : 𝓓(Ω, ExteriorFormFiber n))
     rw [smoothHodgeDiracPlus_eq_sum (smoothHodgeDiracPlus φ), testFunction_sum_apply]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     simp only [ContinuousLinearMap.comp_apply, TestFunction.postcompCLM_apply,
-      Function.comp_apply, TestFunction.coe_lineDerivCLM]
+      Function.comp_apply, TestFunction.lineDerivCLM_apply_of_le le_top]
     have hinner : ((smoothHodgeDiracPlus φ : 𝓓(Ω, ExteriorFormFiber n)) :
         EuclideanSpace ℝ (Fin n) → ExteriorFormFiber n) =
         ∑ j : Fin n, fun y ↦ A j (D j y) := by
@@ -841,10 +846,9 @@ theorem norm_hodgeDiracPlusL_top_sq
       norm_hodgeDiracPlusL_ofTestForm_sq (ψ k)
   have hR : Filter.Tendsto
       (fun k ↦ ∑ s : Finset (Fin n), ‖TauCeti.W1p.gradient (ofTestForm (ψ k) s)‖ ^ 2)
-      Filter.atTop (𝓝 (∑ s : Finset (Fin n), ‖TauCeti.W1p.gradient (G s)‖ ^ 2)) := by
-    simp_rw [← TauCeti.W1p.gradientL_apply]
-    exact tendsto_finset_sum' _ fun s _ ↦ tendsto_norm_sq_of_clm
-      (TauCeti.W1p.gradientL (mu := volume) (Omega := (⊤ : Opens (EuclideanSpace ℝ (Fin n))))
+      Filter.atTop (𝓝 (∑ s : Finset (Fin n), ‖TauCeti.W1p.gradient (G s)‖ ^ 2)) :=
+    tendsto_finset_sum' _ fun s _ ↦ tendsto_norm_sq_of_clm
+      (TauCeti.W1p.gradient (mu := volume) (Omega := (⊤ : Opens (EuclideanSpace ℝ (Fin n))))
         (p := 2)) (tendsto_piLp_coord hψ s)
   exact tendsto_nhds_unique hL hR
 
@@ -862,10 +866,9 @@ theorem norm_hodgeDiracMinusL_top_sq
       norm_hodgeDiracMinusL_ofTestForm_sq (ψ k)
   have hR : Filter.Tendsto
       (fun k ↦ ∑ s : Finset (Fin n), ‖TauCeti.W1p.gradient (ofTestForm (ψ k) s)‖ ^ 2)
-      Filter.atTop (𝓝 (∑ s : Finset (Fin n), ‖TauCeti.W1p.gradient (G s)‖ ^ 2)) := by
-    simp_rw [← TauCeti.W1p.gradientL_apply]
-    exact tendsto_finset_sum' _ fun s _ ↦ tendsto_norm_sq_of_clm
-      (TauCeti.W1p.gradientL (mu := volume) (Omega := (⊤ : Opens (EuclideanSpace ℝ (Fin n))))
+      Filter.atTop (𝓝 (∑ s : Finset (Fin n), ‖TauCeti.W1p.gradient (G s)‖ ^ 2)) :=
+    tendsto_finset_sum' _ fun s _ ↦ tendsto_norm_sq_of_clm
+      (TauCeti.W1p.gradient (mu := volume) (Omega := (⊤ : Opens (EuclideanSpace ℝ (Fin n))))
         (p := 2)) (tendsto_piLp_coord hψ s)
   exact tendsto_nhds_unique hL hR
 

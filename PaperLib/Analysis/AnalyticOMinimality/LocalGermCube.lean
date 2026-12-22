@@ -258,7 +258,7 @@ theorem exists_qf_local_germ_step {m : ℕ} (ih : HasCubeElim m)
   let eNZ : Fin r₁' ≃ NZEq := (Fintype.equivFin NZEq).symm
   -- Germ decomposition for each nonzero f_eq and each f_pos
   choose K_eq hK_eq a_eq u_eq ha_eq_an hu_eq_an hfac_eq hnz_eq using
-    fun α' : Fin r₁' ↦ Real.exists_denefDries_germ_decomp (hf_eq (eNZ α').1) (eNZ α').2
+    fun α' : Fin r₁' ↦ Real.exists_denefDries_germ_decomp (hf_eq (eNZ α').val) (eNZ α').property
   choose K_pos hK_pos a_pos u_pos ha_pos_an hu_pos_an hfac_pos hnz_pos using
     fun β : Fin r₂ ↦ Real.exists_denefDries_germ_decomp (hf_pos β) (hpos_zero β)
   -- Common radius r_dec where locally-zero f_eq vanish, a/u are analytic, and factorizations hold
@@ -267,7 +267,7 @@ theorem exists_qf_local_germ_step {m : ℕ} (ih : HasCubeElim m)
         f_eq α q = 0) ∧
       (∀ α' k, AnalyticAt ℝ (a_eq α' k) q.1 ∧ AnalyticAt ℝ (u_eq α' k) q) ∧
       (∀ β k, AnalyticAt ℝ (a_pos β k) q.1 ∧ AnalyticAt ℝ (u_pos β k) q) ∧
-      (∀ α', f_eq (eNZ α').1 q = ∑ k : Fin (K_eq α'), a_eq α' k q.1 * u_eq α' k q) ∧
+      (∀ α', f_eq (eNZ α').val q = ∑ k : Fin (K_eq α'), a_eq α' k q.1 * u_eq α' k q) ∧
       (∀ β, f_pos β q = ∑ k : Fin (K_pos β), a_pos β k q.1 * u_pos β k q) := by
     refine Filter.Eventually.and ?_ (Filter.Eventually.and ?_ (Filter.Eventually.and ?_
       (Filter.Eventually.and ?_ ?_)))
@@ -310,7 +310,7 @@ theorem exists_qf_local_germ_step {m : ℕ} (ih : HasCubeElim m)
       let ActEq := {α' : Fin r₁' // (σ.1 α').isSome}
       let eA : Fin (Fintype.card ActEq) ≃ ActEq := (Fintype.equivFin ActEq).symm
       let H_eq_σ : Fin (Fintype.card ActEq) → (Fin (n + L) → ℝ) × (Fin (m + 1) → ℝ) → ℝ :=
-        fun α'' ↦ H_eq_raw σ (eA α'').1 (eA α'').2
+        fun α'' ↦ H_eq_raw σ (eA α'').val (eA α'').property
       let H_pos_σ : Fin r₂ → (Fin (n + L) → ℝ) × (Fin (m + 1) → ℝ) → ℝ := H_pos_raw σ
       ∃ (S : Finset (Fin L → ℝ)) (η ε₀ : (Fin L → ℝ) → ℝ) (ρ_σ : ℝ),
         0 < ρ_σ ∧
@@ -382,7 +382,7 @@ theorem exists_qf_local_germ_step {m : ℕ} (ih : HasCubeElim m)
           · exact analyticAt_const
           · exact ((ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin (n + L) ↦ ℝ)
               _).analyticAt _).comp analyticAt_fst
-        · exact (hu_eq_an (eA α'').1 k).comp_of_eq hproj_an hproj_eq
+        · exact (hu_eq_an (eA α'').val k).comp_of_eq hproj_an hproj_eq
       have hHpos_an : ∀ β, AnalyticAt ℝ (H_pos_σ β) (Fin.append 0 z₀, 0) := fun β ↦ by
         refine AnalyticAt.mul analyticAt_const (Finset.univ.analyticAt_fun_sum fun k _ ↦
           AnalyticAt.mul ?_ ?_)
@@ -392,8 +392,8 @@ theorem exists_qf_local_germ_step {m : ℕ} (ih : HasCubeElim m)
               _).analyticAt _).comp analyticAt_fst
         · exact (hu_pos_an β k).comp_of_eq hproj_an hproj_eq
       have hHeq_nz : ∀ α'', ¬ (fun y ↦ H_eq_σ α'' (Fin.append 0 z₀, y)) =ᶠ[𝓝 0] 0 := fun α'' ↦ by
-        let α' := (eA α'').1
-        let l := ((σ.1 α').get (eA α'').2).1
+        let α' := (eA α'').val
+        let l := ((σ.1 α').get (eA α'').property).1
         let z' : Fin (K_eq α') → ℝ := fun k ↦ if k = l then 1 else z₀ (eL (Sum.inl ⟨α', k⟩))
         have hslice : (fun y ↦ H_eq_σ α'' (Fin.append 0 z₀, y)) =
             fun y ↦ ∑ k : Fin (K_eq α'), z' k * u_eq α' k (0, y) := by
@@ -550,7 +550,7 @@ theorem exists_qf_local_germ_step {m : ℕ} (ih : HasCubeElim m)
         ∀ (M : Type) [anDivInvLang.Structure M] [M ⊨ anDivInvTheory] (u : Fin n → M),
           InUnitCubeM M u →
           Formula.Realize (branchGuard σ) u →
-          InClosedBoxM M z₀.1 (η_br σ z₀.1) (fun idx ↦ (qTerm0 σ idx).realize u) →
+          InClosedBoxM M z₀.val (η_br σ z₀.val) (fun idx ↦ (qTerm0 σ idx).realize u) →
           (Formula.Realize φ u ↔
             ∃ v : Fin (m + 1) → M, InUnitCubeM M v ∧
               (∀ α, evalAn M (rescalePair 0 0 ρ ρ (f_eq α)) (hf_eq_res α)
@@ -601,7 +601,7 @@ theorem exists_qf_local_germ_step {m : ℕ} (ih : HasCubeElim m)
     let ActEq := {α' : Fin r₁' // (σ.1 α').isSome}
     let eA : Fin (Fintype.card ActEq) ≃ ActEq := (Fintype.equivFin ActEq).symm
     let H_eq_σ : Fin (Fintype.card ActEq) → (Fin (n + L) → ℝ) × (Fin (m + 1) → ℝ) → ℝ :=
-      fun α'' ↦ H_eq_raw σ (eA α'').1 (eA α'').2
+      fun α'' ↦ H_eq_raw σ (eA α'').val (eA α'').property
     let H_pos_σ : Fin r₂ → (Fin (n + L) → ℝ) × (Fin (m + 1) → ℝ) → ℝ := H_pos_raw σ
     -- Prepare terms in Fin (n + (m + 1)) for universal transfer of the factorization
     let varsUV : Fin (n + (m + 1)) → anDivInvLang.Term (Fin (n + (m + 1)) ⊕ Fin 0) :=
@@ -739,7 +739,7 @@ theorem exists_qf_local_germ_step {m : ℕ} (ih : HasCubeElim m)
             evalAn_const 0 (fun _ _ ↦ analyticAt_const) M huv, map_zero]
         simp [hzeroM, hnz]
       · let α' : Fin r₁' := eNZ.symm ⟨α, hnz⟩
-        have hα_eq : (eNZ α').1 = α := by simp [α']
+        have hα_eq : (eNZ α').val = α := by simp [α']
         cases hσ : σ.1 α' with
         | none =>
           -- All a_eq α' k vanish on branch σ, so f_eq α vanishes identically under premUV
@@ -964,13 +964,13 @@ theorem exists_qf_local_germ_step {m : ℕ} (ih : HasCubeElim m)
               fun β ↦ (hfac_pos_M v hv β).mpr (h2 β)⟩
     · rintro ⟨h1, h2⟩
       refine ⟨fun α'' ↦ ?_, fun β ↦ (hfac_pos_M v hv β).mp (h2 β)⟩
-      have hα := (hfac_eq_M v hv (eNZ (eA α'').1).1).mp (h1 (eNZ (eA α'').1).1)
-      have hnz := (eNZ (eA α'').1).2
-      have heNZ_eq : eNZ.symm ⟨(eNZ (eA α'').1).1, hnz⟩ = (eA α'').1 :=
-        eNZ.symm_apply_apply (eA α'').1
-      have hsome : (σ.1 (eNZ.symm ⟨(eNZ (eA α'').1).1, hnz⟩)).isSome := by
-        rw [heNZ_eq]; exact (eA α'').2
-      have hα'' : eA.symm ⟨eNZ.symm ⟨(eNZ (eA α'').1).1, hnz⟩, hsome⟩ = α'' := by
+      have hα := (hfac_eq_M v hv (eNZ (eA α'').val).val).mp (h1 (eNZ (eA α'').val).val)
+      have hnz := (eNZ (eA α'').val).property
+      have heNZ_eq : eNZ.symm ⟨(eNZ (eA α'').val).val, hnz⟩ = (eA α'').val :=
+        eNZ.symm_apply_apply (eA α'').val
+      have hsome : (σ.1 (eNZ.symm ⟨(eNZ (eA α'').val).val, hnz⟩)).isSome := by
+        rw [heNZ_eq]; exact (eA α'').property
+      have hα'' : eA.symm ⟨eNZ.symm ⟨(eNZ (eA α'').val).val, hnz⟩, hsome⟩ = α'' := by
         apply eA.injective
         rw [eA.apply_symm_apply]
         exact Subtype.ext heNZ_eq
@@ -981,7 +981,7 @@ theorem exists_qf_local_germ_step {m : ℕ} (ih : HasCubeElim m)
   let branchFormula : Branch → anDivInvLang.Formula (Fin n) := fun σ ↦
     branchGuard σ ⊓
       BoundedFormula.listSup ((S_br σ).attach.toList.map fun z₀ ↦
-        anInClosedBox z₀.1 (η_br σ z₀.1) (qTerm σ) ⊓ φ_piece σ z₀)
+        anInClosedBox z₀.val (η_br σ z₀.val) (qTerm σ) ⊓ φ_piece σ z₀)
   let eBr := Fintype.equivFin Branch
   let ψ : anDivInvLang.Formula (Fin n) :=
     BoundedFormula.listSup ((List.finRange (Fintype.card Branch)).map fun k ↦
@@ -1097,7 +1097,7 @@ theorem exists_qf_local_germ_step {m : ℕ} (ih : HasCubeElim m)
         exact anDivInv_realize_anDiv_in_cube M _ _ u
     let eS := Fintype.equivFin {z // z ∈ S_br σ}
     obtain ⟨j₀, hbox⟩ := inClosedBoxM_cover_of_real_cover
-      (c := fun j ↦ (eS.symm j).1) (ρ := fun j ↦ η_br σ (eS.symm j).1)
+      (c := fun j ↦ (eS.symm j).val) (ρ := fun j ↦ η_br σ (eS.symm j).val)
       (fun z hz ↦ let ⟨z₀, hz₀, h⟩ := hS_br_cov σ z hz
         ⟨eS ⟨z₀, hz₀⟩, by simpa only [eS.symm_apply_apply] using h⟩) M hq_cube
     let z₀ : {z // z ∈ S_br σ} := eS.symm j₀

@@ -7,7 +7,7 @@ public import Mathlib.Topology.Compactness.Paracompact
 public import Mathlib.Topology.Sheaves.Flasque
 
 import Mathlib.Topology.ShrinkingLemma
-import TauCeti.Topology.Sheaves.Cohomology.Pullback
+import TauCeti.CategoryTheory.Sites.SheafCohomology.Pullback
 
 /-!
 # Soft and Neighborhood-Soft Sheaves
@@ -490,7 +490,7 @@ theorem IsSoft.isNhdsSoft {X : TopCat.{u}} (F : X.Sheaf AddCommGrpCat.{u}) [F.Is
   let G := (TopCat.Sheaf.pullback AddCommGrpCat.{u} S.closedInclusion).obj F
   let adj := TopCat.Sheaf.pullbackPushforwardAdjunction AddCommGrpCat.{u} S.closedInclusion
   have htop_le : (⊤ : Opens (TopCat.of S)) ≤ (Opens.map S.closedInclusion).obj U :=
-    fun y _ ↦ hSU y.2
+    fun y _ ↦ hSU y.property
   let s_S : G.obj.obj (op ⊤) :=
     G.obj.map (homOfLE htop_le).op (((adj.unit.app F).hom).app (op U) s)
   obtain ⟨t, ht⟩ :=
@@ -498,8 +498,8 @@ theorem IsSoft.isNhdsSoft {X : TopCat.{u}} (F : X.Sheaf AddCommGrpCat.{u}) [F.Is
   let diff : F.presheaf.obj (op U) :=
     F.presheaf.map (homOfLE (le_top : U ≤ ⊤)).op t - s
   let V : Opens X :=
-    ⟨(U : Set X) \ F.presheaf.sectionSupport U diff,
-      F.presheaf.isOpen_diff_sectionSupport U diff⟩
+    ⟨(U : Set X) \ F.presheaf.sectionSupport diff,
+      F.presheaf.isOpen_diff_sectionSupport diff⟩
   have hVU : V ≤ U := Set.sdiff_subset
   have hSV : (S : Set X) ⊆ (V : Set X) := by
     intro x hxS
@@ -528,10 +528,11 @@ theorem IsSoft.isNhdsSoft {X : TopCat.{u}} (F : X.Sheaf AddCommGrpCat.{u}) [F.Is
       F.presheaf.map (homOfLE hVU).op s = F.presheaf.map (homOfLE hVU).op diff := by
     dsimp only [diff]
     rw [map_sub, presheaf_map_le_comp_apply]
-  rw [hsub_eq, ← F.sectionSupport_eq_empty_iff V, F.presheaf.sectionSupport_map_le hVU]
+  rw [hsub_eq, ← TopCat.Presheaf.sectionSupport_eq_empty_iff F,
+    F.presheaf.sectionSupport_map (homOfLE hVU)]
   ext x
   simp only [Set.mem_inter_iff, Set.mem_empty_iff_false, iff_false, not_and]
-  exact fun hxs hxV ↦ hxV.2 hxs
+  exact fun hxV hxs ↦ hxV.2 hxs
 
 /-- On a paracompact Hausdorff space, any family of germs over a closed subset `S` that is locally
 represented by sections of `F` on open subsets of `X` is the restriction of a single section of `F`
@@ -544,7 +545,7 @@ theorem exists_open_extension_of_locally_represented
       ∀ (y : X) (hyS : y ∈ S) (hyO : y ∈ O), τ y hyS = F.presheaf.germ O y hyO s) :
     ∃ (U : Opens X) (hSU : (S : Set X) ⊆ (U : Set X)) (s : F.presheaf.obj (op U)),
       ∀ (x : X) (hxS : x ∈ S), F.presheaf.germ U x (hSU hxS) s = τ x hxS := by
-  choose O hyO s₀ hs₀ using fun y : S ↦ hloc y.1 y.2
+  choose O hyO s₀ hs₀ using fun y : S ↦ hloc y.val y.property
   obtain ⟨u, hu_open, hSu, hu_lf, huO⟩ :=
     precise_refinement_set S.isClosed (fun y : S ↦ (O y : Set X)) (fun y ↦ (O y).isOpen)
       (fun x hx ↦ Set.mem_iUnion.mpr ⟨⟨x, hx⟩, hyO ⟨x, hx⟩⟩)
@@ -560,7 +561,7 @@ theorem exists_open_extension_of_locally_represented
     (hu_lf.subset hv_sub_u).closure
   let G_pair : S × S → Set X := fun p ↦
     (closure (v p.1) ∩ closure (v p.2)) ∩
-      F.presheaf.sectionSupport (U_a p.1 ⊓ U_a p.2)
+      F.presheaf.sectionSupport
         (F.presheaf.map (homOfLE inf_le_left).op (u_sec p.1) -
           F.presheaf.map (homOfLE inf_le_right).op (u_sec p.2))
   have hG_closed : ∀ p : S × S, IsClosed (G_pair p) := by
@@ -575,7 +576,7 @@ theorem exists_open_extension_of_locally_represented
     rw [← isOpen_compl_iff]
     have hcompl : (G_pair p)ᶜ =
         (closure (v p.1) ∩ closure (v p.2))ᶜ ∪
-          ((Wp : Set X) \ F.presheaf.sectionSupport Wp sp) := by
+          ((Wp : Set X) \ F.presheaf.sectionSupport sp) := by
       ext x
       refine ⟨fun hx ↦ ?_, fun hx hxG ↦ ?_⟩
       · by_cases hxK : x ∈ closure (v p.1) ∩ closure (v p.2)
@@ -585,7 +586,7 @@ theorem exists_open_extension_of_locally_represented
         · exact hxK hxG.1
         · exact hns hxG.2
     rw [hcompl]
-    exact hK.isOpen_compl.union (F.presheaf.isOpen_diff_sectionSupport Wp sp)
+    exact hK.isOpen_compl.union (F.presheaf.isOpen_diff_sectionSupport sp)
   have hG_lf : LocallyFinite G_pair := by
     intro x
     obtain ⟨N₀, hN₀, hfin⟩ := hv_cl_lf x
@@ -610,10 +611,10 @@ theorem exists_open_extension_of_locally_represented
   have hcompat : F.presheaf.IsCompatible V' sf := by
     intro a b
     rw [← sub_eq_zero]
-    refine (F.sectionSupport_eq_empty_iff (V' a ⊓ V' b) _).mp ?_
+    refine (TopCat.Presheaf.sectionSupport_eq_empty_iff F).mp ?_
     rw [Set.eq_empty_iff_forall_notMem]
     rintro x hxsupp
-    have hxV' : x ∈ (V' a ⊓ V' b : Opens X) := F.presheaf.sectionSupport_subset _ _ hxsupp
+    have hxV' : x ∈ (V' a ⊓ V' b : Opens X) := F.presheaf.sectionSupport_subset _ hxsupp
     have hV'ab : V' a ⊓ V' b ≤ U_a a ⊓ U_a b := fun z hz ↦ ⟨hV'U a hz.1, hV'U b hz.2⟩
     have hres_eq : F.presheaf.map ((V' a).infLELeft (V' b)).op (sf a) -
         F.presheaf.map ((V' a).infLERight (V' b)).op (sf b) =
@@ -623,9 +624,9 @@ theorem exists_open_extension_of_locally_represented
       refine TopCat.Presheaf.section_ext F (V' a ⊓ V' b) _ _ fun z hz ↦ ?_
       dsimp only [sf, u_sec]
       simp only [map_sub, F.presheaf.germ_res_apply]
-    rw [hres_eq, F.presheaf.sectionSupport_map_le] at hxsupp
+    rw [hres_eq, F.presheaf.sectionSupport_map] at hxsupp
     exact hxV'.1.2 (Set.mem_iUnion.mpr ⟨(a, b),
-      ⟨subset_closure hxV'.1.1, subset_closure hxV'.2.1⟩, hxsupp.1⟩)
+      ⟨subset_closure hxV'.1.1, subset_closure hxV'.2.1⟩, hxsupp.2⟩)
   obtain ⟨s_glue, hs_glue, _⟩ := F.existsUnique_gluing V' sf hcompat
   have hSV' : (S : Set X) ⊆ (iSup V' : Opens X) := by
     intro x hxS
@@ -633,7 +634,7 @@ theorem exists_open_extension_of_locally_represented
     exact Opens.mem_iSup.mpr ⟨a, hxa, hG_disj_S x hxS⟩
   refine ⟨iSup V', hSV', s_glue, fun x hxS ↦ ?_⟩
   obtain ⟨a, hxa⟩ := Opens.mem_iSup.mp (hSV' hxS)
-  rw [← F.presheaf.germ_res_apply (Opens.leSupr V' a) x hxa s_glue, hs_glue a]
+  rw [← F.presheaf.germ_res_apply (Opens.leISup V' a) x hxa s_glue, hs_glue a]
   dsimp only [sf, u_sec]
   simp only [F.presheaf.germ_res_apply]
   exact (hs₀ a x hxS (hUaO a (hV'U a hxa))).symm
@@ -690,12 +691,13 @@ theorem IsNhdsSoft.isSoft {X : TopCat.{u}} [ParacompactSpace X] [T2Space X]
   obtain ⟨V, hSV, hVU, t, ht⟩ := hF_nhds.exists_nhds_eq S U hSU s_U
   refine ⟨t, TopCat.Presheaf.section_ext G ⊤ _ _ fun y _ ↦ ?_⟩
   rw [germ_pullbackGlobalSectionsAddHom S.closedInclusion F y t]
-  have hyV : y.1 ∈ V := hSV y.2
-  have hgt : F.presheaf.germ ⊤ y.1 True.intro t = F.presheaf.germ U y.1 (hSU y.2) s_U := by
-    rw [← F.presheaf.germ_res_apply (homOfLE (le_top : V ≤ ⊤)) y.1 hyV t, ht,
-      F.presheaf.germ_res_apply (homOfLE hVU) y.1 hyV s_U]
-  change (stalkPullbackIso S.closedInclusion F y).hom (F.presheaf.germ ⊤ y.1 True.intro t) = _
-  rw [hgt, hs_U y.1 y.2]
+  have hyV : y.val ∈ V := hSV y.property
+  have hgt : F.presheaf.germ ⊤ y.val True.intro t =
+      F.presheaf.germ U y.val (hSU y.property) s_U := by
+    rw [← F.presheaf.germ_res_apply (homOfLE (le_top : V ≤ ⊤)) y.val hyV t, ht,
+      F.presheaf.germ_res_apply (homOfLE hVU) y.val hyV s_U]
+  change (stalkPullbackIso S.closedInclusion F y).hom (F.presheaf.germ ⊤ y.val True.intro t) = _
+  rw [hgt, hs_U y.val y.property]
   exact ConcreteCategory.congr_hom (stalkPullbackIso S.closedInclusion F y).inv_hom_id _
 
 /-- On a paracompact Hausdorff space, an abelian sheaf is soft if and only if it is

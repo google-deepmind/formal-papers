@@ -1,5 +1,7 @@
 module
 
+
+public import TauCeti.RingTheory.GrothendieckRing
 public import PaperLib.Algebra.AffineMonoid.Gordan
 public import Mathlib.Algebra.Group.Submonoid.Saturation
 public import TauCeti.Algebra.Group.Submonoid.GroupCompletion
@@ -204,15 +206,15 @@ private lemma grothendieck_exists_eq_of_div_of {M : Type*} [CommMonoid M]
     (x : GrothendieckGroup M) : ∃ a b : M, x = GrothendieckGroup.of a / GrothendieckGroup.of b := by
   induction x using Localization.induction_on with
   | H p =>
-    refine ⟨p.1, p.2.1, ?_⟩
-    change Localization.mk p.1 p.2 = Localization.mk p.1 1 / Localization.mk p.2.1 1
+    refine ⟨p.1, p.2.val, ?_⟩
+    change Localization.mk p.1 p.2 = Localization.mk p.1 1 / Localization.mk p.2.val 1
     rw [GrothendieckGroup.mk_div_mk]; simp
 
 @[to_additive grothendieck_addOf_eq_iff]
 private lemma grothendieck_of_eq_iff {M : Type*} [CommMonoid M] {a b : M} :
     GrothendieckGroup.of a = GrothendieckGroup.of b ↔ ∃ c : M, c * a = c * b :=
   ((Localization.monoidOf (⊤ : Submonoid M)).eq_iff_exists).trans
-    ⟨fun ⟨c, hc⟩ ↦ ⟨c.1, hc⟩, fun ⟨c, hc⟩ ↦ ⟨⟨c, trivial⟩, hc⟩⟩
+    ⟨fun ⟨c, hc⟩ ↦ ⟨c.val, hc⟩, fun ⟨c, hc⟩ ↦ ⟨⟨c, trivial⟩, hc⟩⟩
 
 @[to_additive grothendieckAddCongr]
 private noncomputable def grothendieckCongr {M N : Type*} [CommMonoid M] [CommMonoid N]
@@ -381,7 +383,7 @@ noncomputable def AddSubmonoid.grothendieckAddGroupEquiv {G : Type*} [AddCommGro
     obtain ⟨a, b, rfl⟩ := GrothendieckAddGroup.exists_eq_of_sub_of x
     rw [map_sub, grothendieck_addLift_of, grothendieck_addLift_of, sub_eq_zero] at hx
     rw [S.toGroupClosure_injective hx, sub_self], fun g ↦ by
-    obtain ⟨a, b, hab⟩ := S.mem_groupClosure_iff.mp g.2
+    obtain ⟨a, b, hab⟩ := S.mem_groupClosure_iff.mp g.property
     refine ⟨GrothendieckAddGroup.of a - GrothendieckAddGroup.of b, Subtype.ext ?_⟩
     rw [map_sub, grothendieck_addLift_of, grothendieck_addLift_of]; simp [hab]⟩
 
@@ -400,7 +402,7 @@ theorem AddSubmonoid.grothendieckAddGroupEquiv_mem_mrange_iff {G : Type*} [AddCo
       ((S.grothendieckAddGroupEquiv x : AddSubgroup.closure (S : Set G)) : G) ∈ S := by
   constructor
   · rintro ⟨s, rfl⟩
-    rw [grothendieckAddGroupEquiv_of, S.coe_toGroupClosure]; exact s.2
+    rw [grothendieckAddGroupEquiv_of, S.coe_toGroupClosure]; exact s.property
   · intro hx; refine ⟨⟨_, hx⟩, S.grothendieckAddGroupEquiv.injective (Subtype.ext ?_)⟩
     rw [grothendieckAddGroupEquiv_of, S.coe_toGroupClosure]
 
@@ -422,7 +424,7 @@ theorem AddSubmonoid.isNormalAddMonoid_iff {G : Type*} [AddCommGroup G] (S : Add
     rw [map_nsmul] at hnx
     have hmem : ((S.grothendieckAddGroupEquiv x : AddSubgroup.closure (S : Set G)) : G) ∈
         S.nsmulSaturation ⊓ (AddSubgroup.closure (S : Set G)).toAddSubmonoid :=
-      ⟨AddSubmonoid.mem_nsmulSaturation.mpr ⟨n, hn, hnx⟩, (S.grothendieckAddGroupEquiv x).2⟩
+      ⟨AddSubmonoid.mem_nsmulSaturation.mpr ⟨n, hn, hnx⟩, (S.grothendieckAddGroupEquiv x).property⟩
     rwa [h] at hmem
 
 namespace CommGroup
@@ -455,8 +457,7 @@ theorem Nat.isNormalAddMonoid : IsNormalAddMonoid ℕ := inferInstance
 
 /-- Canonical isomorphism between `GrothendieckGroup (∀ i, M i)` and
 `∀ i, GrothendieckGroup (M i)`. -/
-@[to_additive /-- Canonical isomorphism between `GrothendieckAddGroup (∀ i, M i)` and
-`∀ i, GrothendieckAddGroup (M i)`. -/]
+@[to_additive existing]
 noncomputable def Algebra.GrothendieckGroup.piEquiv {ι : Type*} {M : ι → Type*}
     [∀ i, CommMonoid (M i)] : GrothendieckGroup (∀ i, M i) ≃* ∀ i, GrothendieckGroup (M i) :=
   let φ : GrothendieckGroup (∀ i, M i) →* ∀ i, GrothendieckGroup (M i) :=
@@ -479,13 +480,13 @@ noncomputable def Algebra.GrothendieckGroup.piEquiv {ι : Type*} {M : ι → Typ
       grothendieck_lift_of, MonoidHom.comp_apply, MonoidHom.comp_apply, Pi.evalMonoidHom_apply,
       Pi.evalMonoidHom_apply, ← hab i]⟩
 
-/-- Coordinatewise evaluation of `Algebra.GrothendieckGroup.piEquiv` on
-`GrothendieckGroup.of m`. -/
-@[to_additive /-- Coordinatewise evaluation of `Algebra.GrothendieckAddGroup.piEquiv` on
-`GrothendieckAddGroup.of m`. -/]
+/-- Evaluation of `Algebra.GrothendieckGroup.piEquiv` on `GrothendieckGroup.of m`. -/
+@[to_additive existing]
 theorem Algebra.GrothendieckGroup.piEquiv_of {ι : Type*} {M : ι → Type*}
-    [∀ i, CommMonoid (M i)] (m : ∀ i, M i) (i : ι) :
-    Algebra.GrothendieckGroup.piEquiv (GrothendieckGroup.of m) i = GrothendieckGroup.of (m i) := by
+    [∀ i, CommMonoid (M i)] (m : ∀ i, M i) :
+    Algebra.GrothendieckGroup.piEquiv (GrothendieckGroup.of m) =
+      fun i ↦ GrothendieckGroup.of (m i) := by
+  funext i
   change (MonoidHom.pi fun j ↦
     GrothendieckGroup.lift (GrothendieckGroup.of.comp (Pi.evalMonoidHom M j)))
       (GrothendieckGroup.of m) i = GrothendieckGroup.of (m i)
@@ -501,10 +502,10 @@ theorem Algebra.GrothendieckGroup.piEquiv_mem_mrange_iff {ι : Type*} {M : ι �
     x ∈ MonoidHom.mrange GrothendieckGroup.of ↔
       ∀ i, Algebra.GrothendieckGroup.piEquiv x i ∈ MonoidHom.mrange GrothendieckGroup.of := by
   constructor
-  · rintro ⟨m, rfl⟩ i; exact ⟨m i, (piEquiv_of m i).symm⟩
+  · rintro ⟨m, rfl⟩ i; exact ⟨m i, (congr_fun (piEquiv_of m) i).symm⟩
   · intro h; choose m hm using h
     refine ⟨m, piEquiv.injective (funext fun i ↦ ?_)⟩
-    rw [piEquiv_of, hm i]
+    rw [congr_fun (piEquiv_of m) i, hm i]
 
 namespace Pi
 
@@ -526,9 +527,8 @@ theorem Pi.isNormalMonoid {ι : Type*} {M : ι → Type*} [∀ i, CommMonoid (M 
 
 /-- Canonical isomorphism between `GrothendieckGroup (M × N)` and
 `GrothendieckGroup M × GrothendieckGroup N` across arbitrary universes. -/
-@[to_additive /-- Canonical isomorphism between `GrothendieckAddGroup (M × N)` and
-`GrothendieckAddGroup M × GrothendieckAddGroup N` across arbitrary universes. -/]
-noncomputable def Algebra.GrothendieckGroup.prodEquiv.{u, v} (M : Type u) (N : Type v)
+@[to_additive existing prodEquiv]
+noncomputable def Algebra.GrothendieckGroup.prodEquiv.{u, v} {M : Type u} {N : Type v}
     [CommMonoid M] [CommMonoid N] :
     GrothendieckGroup (M × N) ≃* GrothendieckGroup M × GrothendieckGroup N :=
   MonoidHom.toMulEquiv
@@ -567,11 +567,10 @@ noncomputable def Algebra.GrothendieckGroup.prodEquiv.{u, v} (M : Type u) (N : T
       rw [hinl, hinr, MonoidHom.coprod_inl_inr])
 
 /-- Evaluation of `Algebra.GrothendieckGroup.prodEquiv` on `GrothendieckGroup.of (m, n)`. -/
-@[to_additive /-- Evaluation of `Algebra.GrothendieckAddGroup.prodEquiv` on
-`GrothendieckAddGroup.of (m, n)`. -/]
+@[to_additive existing prodEquiv_of]
 theorem Algebra.GrothendieckGroup.prodEquiv_of.{u, v} {M : Type u} {N : Type v}
     [CommMonoid M] [CommMonoid N] (m : M) (n : N) :
-    Algebra.GrothendieckGroup.prodEquiv M N (GrothendieckGroup.of (m, n)) =
+    Algebra.GrothendieckGroup.prodEquiv (GrothendieckGroup.of (m, n)) =
       (GrothendieckGroup.of m, GrothendieckGroup.of n) := by
   change ((GrothendieckGroup.lift (GrothendieckGroup.of.comp (MonoidHom.fst M N))).prod
     (GrothendieckGroup.lift (GrothendieckGroup.of.comp (MonoidHom.snd M N))))
@@ -582,20 +581,21 @@ theorem Algebra.GrothendieckGroup.prodEquiv_of.{u, v} {M : Type u} {N : Type v}
 /-- An element of `GrothendieckGroup (M × N)` lies in the image of `M × N` if and only if both
 components under `Algebra.GrothendieckGroup.prodEquiv` lie in the respective Grothendieck images.
 -/
-@[to_additive /-- An element of `GrothendieckAddGroup (M × N)` lies in the image of `M × N` if and
+@[to_additive prodEquiv_mem_mrange_iff
+/-- An element of `GrothendieckAddGroup (M × N)` lies in the image of `M × N` if and
 only if both components under `Algebra.GrothendieckAddGroup.prodEquiv` lie in the respective
 Grothendieck images. -/]
 theorem Algebra.GrothendieckGroup.prodEquiv_mem_mrange_iff.{u, v} {M : Type u} {N : Type v}
     [CommMonoid M] [CommMonoid N] {x : GrothendieckGroup (M × N)} :
     x ∈ MonoidHom.mrange GrothendieckGroup.of ↔
-      (Algebra.GrothendieckGroup.prodEquiv M N x).1 ∈ MonoidHom.mrange GrothendieckGroup.of ∧
-        (Algebra.GrothendieckGroup.prodEquiv M N x).2 ∈ MonoidHom.mrange GrothendieckGroup.of := by
+      (Algebra.GrothendieckGroup.prodEquiv x).1 ∈ MonoidHom.mrange GrothendieckGroup.of ∧
+        (Algebra.GrothendieckGroup.prodEquiv x).2 ∈ MonoidHom.mrange GrothendieckGroup.of := by
   constructor
   · rintro ⟨⟨m, n⟩, rfl⟩
     rw [prodEquiv_of]
     exact ⟨⟨m, rfl⟩, ⟨n, rfl⟩⟩
   · rintro ⟨⟨m, hm⟩, ⟨n, hn⟩⟩
-    refine ⟨(m, n), (prodEquiv M N).injective ?_⟩
+    refine ⟨(m, n), prodEquiv.injective ?_⟩
     rw [prodEquiv_of]
     exact Prod.ext hm hn
 
@@ -627,7 +627,7 @@ theorem Submonoid.MulSaturated.isNormalMonoid {M : Type*} [CommMonoid M] [IsCanc
   rw [isNormalMonoid_iff_of_isCancelMul]; rintro a b n hn ⟨c, hc⟩
   obtain ⟨d, hd⟩ := (isNormalMonoid_iff_of_isCancelMul (M := M)).mp inferInstance a b n hn
     ⟨c, congrArg Subtype.val hc⟩
-  exact ⟨⟨d, (hF (hd ▸ a.2)).2⟩, Subtype.ext hd⟩
+  exact ⟨⟨d, (hF (hd ▸ a.property)).2⟩, Subtype.ext hd⟩
 
 namespace AddMonoidHom
 
@@ -645,7 +645,7 @@ instance instIsNormalAddMonoidNonnegSubmonoid {M ι : Type*} [AddCommMonoid M]
   have hnd : n • d = (c : M) := add_left_cancel (a := n • (b : M)) (by rw [← nsmul_add, ← hd, hcM])
   refine ⟨⟨d, fun i ↦ ?_⟩, Subtype.ext hd⟩
   have hmul : 0 ≤ (n : ℤ) * ℓ i d := by
-    have hmap := congrArg (ℓ i) hnd; rw [map_nsmul, nsmul_eq_mul] at hmap; exact hmap ▸ c.2 i
+    have hmap := congrArg (ℓ i) hnd; rw [map_nsmul, nsmul_eq_mul] at hmap; exact hmap ▸ c.property i
   exact nonneg_of_mul_nonneg_right hmul (Int.natCast_pos.mpr hn)
 
 end AddMonoidHom

@@ -50,7 +50,7 @@ def liftFractionAlgHom {K R S : Type*} [CommRing K] [CommRing R] [CommRing S]
   IsLocalization.liftAlgHom (M := nonZeroDivisors R)
     (f := (IsScalarTower.toAlgHom K S (FractionRing S)).comp φ)
     (fun y => by
-      have hy : (y : R) ≠ 0 := mem_nonZeroDivisors_iff_ne_zero.mp y.2
+      have hy : (y : R) ≠ 0 := mem_nonZeroDivisors_iff_ne_zero.mp y.property
       have hφy : φ y ≠ 0 := (map_ne_zero_iff φ hφ).mpr hy
       have hinj := IsFractionRing.injective S (FractionRing S)
       exact isUnit_iff_ne_zero.mpr ((map_ne_zero_iff (algebraMap S (FractionRing S)) hinj).mpr hφy))
@@ -306,20 +306,20 @@ section Overconvergent
 
 /-- Minimum of two positive real radii. -/
 def PosReal.inf (r₁ r₂ : PosReal) : PosReal :=
-  ⟨min r₁.1 r₂.1, lt_min r₁.2 r₂.2⟩
+  ⟨min r₁.val r₂.val, lt_min r₁.property r₂.property⟩
 
 @[simp]
-lemma PosReal.inf_val (r₁ r₂ : PosReal) : (PosReal.inf r₁ r₂).1 = min r₁.1 r₂.1 := rfl
+lemma PosReal.inf_val (r₁ r₂ : PosReal) : (PosReal.inf r₁ r₂).val = min r₁.val r₂.val := rfl
 
-lemma PosReal.one_lt_pow {r : PosReal} (hr : 1 < r.1) {k : ℕ} (hk : 0 < k) :
-    1 < (PosReal.pow r k).1 := by
+lemma PosReal.one_lt_pow {r : PosReal} (hr : 1 < r.val) {k : ℕ} (hk : 0 < k) :
+    1 < (PosReal.pow r k).val := by
   simpa [PosReal.pow_val] using one_lt_pow₀ hr hk.ne'
 
 /-- The ring `A†` of overconvergent power series over `ℂ_[p]`: power series converging on some
 disk of radius `r > 1`. -/
 def OverconvergentRing (p : ℕ) [Fact p.Prime] : Subalgebra ℂ_[p] (PowerSeries ℂ_[p]) where
   carrier := { f : PowerSeries ℂ_[p] |
-    ∃ (r : PosReal), 1 < r.1 ∧ ∃ g : TateDisk p r, TateDisk.toPowerSeries g = f }
+    ∃ (r : PosReal), 1 < r.val ∧ ∃ g : TateDisk p r, TateDisk.toPowerSeries g = f }
   mul_mem' := by
     rintro _ _ ⟨r₁, hr₁, g₁, rfl⟩ ⟨r₂, hr₂, g₂, rfl⟩
     refine ⟨PosReal.inf r₁ r₂, lt_min hr₁ hr₂,
@@ -337,12 +337,12 @@ def OverconvergentRing (p : ℕ) [Fact p.Prime] : Subalgebra ℂ_[p] (PowerSerie
 @[simp]
 lemma mem_overconvergentRing {p : ℕ} [Fact p.Prime] {f : PowerSeries ℂ_[p]} :
     f ∈ OverconvergentRing p ↔
-      ∃ (r : PosReal), 1 < r.1 ∧ ∃ g : TateDisk p r, TateDisk.toPowerSeries g = f :=
+      ∃ (r : PosReal), 1 < r.val ∧ ∃ g : TateDisk p r, TateDisk.toPowerSeries g = f :=
   Iff.rfl
 
 /-- Canonical `ℂ_[p]`-algebra embedding `TateDisk p r →ₐ[ℂ_[p]] OverconvergentRing p`
 for `r > 1`. -/
-def ofTateDisk {p : ℕ} [Fact p.Prime] {r : PosReal} (hr : 1 < r.1) :
+def ofTateDisk {p : ℕ} [Fact p.Prime] {r : PosReal} (hr : 1 < r.val) :
     TateDisk p r →ₐ[ℂ_[p]] OverconvergentRing p where
   toFun f := ⟨TateDisk.toPowerSeries f, r, hr, f, rfl⟩
   map_one' := Subtype.ext (map_one _)
@@ -352,15 +352,15 @@ def ofTateDisk {p : ℕ} [Fact p.Prime] {r : PosReal} (hr : 1 < r.1) :
   commutes' c := Subtype.ext (AlgHom.commutes _ c)
 
 @[simp]
-lemma ofTateDisk_val {p : ℕ} [Fact p.Prime] {r : PosReal} (hr : 1 < r.1) (f : TateDisk p r) :
+lemma ofTateDisk_val {p : ℕ} [Fact p.Prime] {r : PosReal} (hr : 1 < r.val) (f : TateDisk p r) :
     (ofTateDisk hr f : PowerSeries ℂ_[p]) = TateDisk.toPowerSeries f := rfl
 
-lemma ofTateDisk_injective {p : ℕ} [Fact p.Prime] {r : PosReal} (hr : 1 < r.1) :
+lemma ofTateDisk_injective {p : ℕ} [Fact p.Prime] {r : PosReal} (hr : 1 < r.val) :
     Function.Injective (ofTateDisk (p := p) hr) :=
   fun _ _ h => TateDisk.toPowerSeries_injective (congr_arg Subtype.val h)
 
 lemma ofTateDisk_restrict {p : ℕ} [Fact p.Prime] {r₁ r₂ : PosReal}
-    (hr₁ : 1 < r₁.1) (hr₂ : 1 < r₂.1) (hle : r₁.1 ≤ r₂.1) (f : TateDisk p r₂) :
+    (hr₁ : 1 < r₁.val) (hr₂ : 1 < r₂.val) (hle : r₁.val ≤ r₂.val) (f : TateDisk p r₂) :
     ofTateDisk hr₁ (TateDisk.restrict hle f) = ofTateDisk hr₂ f := by
   apply Subtype.ext; ext k; simp
 
@@ -369,19 +369,19 @@ def overconvergentDeriv (p : ℕ) [Fact p.Prime] :
     Derivation ℂ_[p] (OverconvergentRing p) (OverconvergentRing p) :=
   Derivation.mk'
     { toFun := fun f =>
-        ⟨eulerDerivPS p f.1, by
-          obtain ⟨r, hr, g, hg⟩ := f.2
+        ⟨eulerDerivPS p f.val, by
+          obtain ⟨r, hr, g, hg⟩ := f.property
           exact ⟨r, hr, TateDisk.D g, by rw [← eulerDerivPS_toPowerSeries, hg]⟩⟩
-      map_add' := fun f g => Subtype.ext (map_add (eulerDerivPS p) f.1 g.1)
-      map_smul' := fun c f => Subtype.ext (Derivation.map_smul (eulerDerivPS p) c f.1) }
-    (fun f g => Subtype.ext (Derivation.leibniz (eulerDerivPS p) f.1 g.1))
+      map_add' := fun f g => Subtype.ext (map_add (eulerDerivPS p) f.val g.val)
+      map_smul' := fun c f => Subtype.ext (Derivation.map_smul (eulerDerivPS p) c f.val) }
+    (fun f g => Subtype.ext (Derivation.leibniz (eulerDerivPS p) f.val g.val))
 
 @[simp]
 lemma overconvergentDeriv_val {p : ℕ} [Fact p.Prime] (f : OverconvergentRing p) :
-    (overconvergentDeriv p f : PowerSeries ℂ_[p]) = eulerDerivPS p f.1 := rfl
+    (overconvergentDeriv p f : PowerSeries ℂ_[p]) = eulerDerivPS p f.val := rfl
 
 @[simp]
-lemma overconvergentDeriv_ofTateDisk {p : ℕ} [Fact p.Prime] {r : PosReal} (hr : 1 < r.1)
+lemma overconvergentDeriv_ofTateDisk {p : ℕ} [Fact p.Prime] {r : PosReal} (hr : 1 < r.val)
     (f : TateDisk p r) :
     overconvergentDeriv p (ofTateDisk hr f) = ofTateDisk hr (TateDisk.D f) :=
   Subtype.ext (eulerDerivPS_toPowerSeries f)
@@ -402,28 +402,29 @@ lemma overconvergentFieldDeriv_algebraMap {p : ℕ} [Fact p.Prime] (f : Overconv
   fractionRingDeriv_algebraMap (overconvergentDeriv p) f
 
 /-- Canonical embedding `TateDisk p r →ₐ[ℂ_[p]] OverconvergentField p` for `r > 1`. -/
-def ofTateDiskField {p : ℕ} [Fact p.Prime] {r : PosReal} (hr : 1 < r.1) :
+def ofTateDiskField {p : ℕ} [Fact p.Prime] {r : PosReal} (hr : 1 < r.val) :
     TateDisk p r →ₐ[ℂ_[p]] OverconvergentField p :=
   (IsScalarTower.toAlgHom ℂ_[p] (OverconvergentRing p) (OverconvergentField p)).comp (ofTateDisk hr)
 
 @[simp]
-lemma ofTateDiskField_apply {p : ℕ} [Fact p.Prime] {r : PosReal} (hr : 1 < r.1) (f : TateDisk p r) :
+lemma ofTateDiskField_apply {p : ℕ} [Fact p.Prime] {r : PosReal} (hr : 1 < r.val)
+    (f : TateDisk p r) :
     ofTateDiskField (p := p) hr f =
       algebraMap (OverconvergentRing p) (OverconvergentField p) (ofTateDisk hr f) := rfl
 
-lemma ofTateDiskField_injective {p : ℕ} [Fact p.Prime] {r : PosReal} (hr : 1 < r.1) :
+lemma ofTateDiskField_injective {p : ℕ} [Fact p.Prime] {r : PosReal} (hr : 1 < r.val) :
     Function.Injective (ofTateDiskField (p := p) hr) :=
   (IsFractionRing.injective (OverconvergentRing p) (OverconvergentField p)).comp
     (ofTateDisk_injective hr)
 
 lemma ofTateDiskField_restrict {p : ℕ} [Fact p.Prime] {r₁ r₂ : PosReal}
-    (hr₁ : 1 < r₁.1) (hr₂ : 1 < r₂.1) (hle : r₁.1 ≤ r₂.1) (f : TateDisk p r₂) :
+    (hr₁ : 1 < r₁.val) (hr₂ : 1 < r₂.val) (hle : r₁.val ≤ r₂.val) (f : TateDisk p r₂) :
     ofTateDiskField (p := p) hr₁ (TateDisk.restrict hle f) = ofTateDiskField (p := p) hr₂ f :=
   congr_arg (algebraMap (OverconvergentRing p) (OverconvergentField p))
     (ofTateDisk_restrict hr₁ hr₂ hle f)
 
 lemma overconvergentFieldDeriv_ofTateDiskField {p : ℕ} [Fact p.Prime] {r : PosReal}
-    (hr : 1 < r.1) (f : TateDisk p r) :
+    (hr : 1 < r.val) (f : TateDisk p r) :
     overconvergentFieldDeriv p (ofTateDiskField (p := p) hr f) =
       ofTateDiskField (p := p) hr (TateDisk.D f) := by
   rw [ofTateDiskField_apply, overconvergentFieldDeriv_algebraMap, overconvergentDeriv_ofTateDisk,
@@ -436,10 +437,10 @@ def toFormalField (p : ℕ) [Fact p.Prime] : OverconvergentField p →ₐ[ℂ_[p
 @[simp]
 lemma toFormalField_algebraMap {p : ℕ} [Fact p.Prime] (f : OverconvergentRing p) :
     toFormalField p (algebraMap (OverconvergentRing p) (OverconvergentField p) f) =
-      algebraMap (PowerSeries ℂ_[p]) (FormalField p) f.1 :=
+      algebraMap (PowerSeries ℂ_[p]) (FormalField p) f.val :=
   liftFractionAlgHom_algebraMap (OverconvergentRing p).val Subtype.val_injective f
 
-lemma toFormalField_ofTateDiskField {p : ℕ} [Fact p.Prime] {r : PosReal} (hr : 1 < r.1)
+lemma toFormalField_ofTateDiskField {p : ℕ} [Fact p.Prime] {r : PosReal} (hr : 1 < r.val)
     (f : TateDisk p r) :
     toFormalField p (ofTateDiskField (p := p) hr f) =
       algebraMap (PowerSeries ℂ_[p]) (FormalField p) (TateDisk.toPowerSeries f) :=
@@ -476,7 +477,8 @@ theorem isConstField_overconvergentField (p : ℕ) [Fact p.Prime] :
     rw [mul_right_comm, div_mul_cancel₀ _ hbL] at hmul'
     simpa only [map_mul] using hmul'.symm
   have hb1 : (b : PowerSeries ℂ_[p]) ≠ 0 := fun h0 => hb0 (Subtype.ext h0)
-  have hD1 : eulerDerivPS p a.1 * b.1 = a.1 * eulerDerivPS p b.1 := congr_arg Subtype.val hD'
+  have hD1 : eulerDerivPS p a.val * b.val = a.val * eulerDerivPS p b.val :=
+      congr_arg Subtype.val hD'
   obtain ⟨c, hc⟩ := eq_C_mul_of_eulerDerivPS_eq hb1 hD1
   have hab : a = algebraMap ℂ_[p] (OverconvergentRing p) c * b := Subtype.ext hc
   refine ⟨c, ?_⟩
@@ -490,7 +492,7 @@ end Overconvergent
 section FormalUniqueness
 
 private lemma jordanShiftMatrix_pow_apply {K : Type*} [CommRing K] (n k : ℕ) (i j : Fin n) :
-    ((jordanShiftMatrix K n) ^ k) i j = if i.1 = j.1 + k then 1 else 0 := by
+    ((jordanShiftMatrix K n) ^ k) i j = if i.val = j.val + k then 1 else 0 := by
   induction k generalizing i j with
   | zero =>
     simp only [pow_zero, Matrix.one_apply, add_zero]
@@ -500,27 +502,27 @@ private lemma jordanShiftMatrix_pow_apply {K : Type*} [CommRing K] (n k : ℕ) (
   | succ k ih =>
     rw [pow_succ', Matrix.mul_apply]
     simp_rw [ih, jordanShiftMatrix_apply]
-    by_cases h : i.1 = j.1 + (k + 1)
-    · have hklt : j.1 + k < n := by have := i.2; omega
+    by_cases h : i.val = j.val + (k + 1)
+    · have hklt : j.val + k < n := by have := i.isLt; omega
       simp only [h, ↓reduceIte]
-      rw [Finset.sum_eq_single (⟨j.1 + k, hklt⟩ : Fin n)]
-      · simp [show j.1 + (k + 1) = j.1 + k + 1 by omega]
+      rw [Finset.sum_eq_single (⟨j.val + k, hklt⟩ : Fin n)]
+      · simp [show j.val + (k + 1) = j.val + k + 1 by omega]
       · intro r _ hr
-        have hne : r.1 ≠ j.1 + k := fun h' => hr (Fin.ext h')
+        have hne : r.val ≠ j.val + k := fun h' => hr (Fin.ext h')
         simp [hne]
       · exact fun hnot => absurd (Finset.mem_univ _) hnot
     · simp only [h, ↓reduceIte]
       refine Finset.sum_eq_zero fun r _ => ?_
-      by_cases hr : r.1 = j.1 + k
-      · simp [show i.1 ≠ r.1 + 1 by omega]
+      by_cases hr : r.val = j.val + k
+      · simp [show i.val ≠ r.val + 1 by omega]
       · simp [hr]
 
 lemma jordanShiftMatrix_pow_eq_zero {K : Type*} [CommRing K] (n : ℕ) :
     (jordanShiftMatrix K n) ^ n = 0 := by
   ext i j
   rw [jordanShiftMatrix_pow_apply, Matrix.zero_apply]
-  have := i.2
-  simp [show i.1 ≠ j.1 + n by omega]
+  have := i.isLt
+  simp [show i.val ≠ j.val + n by omega]
 
 private def adJordan (p n : ℕ) [Fact p.Prime] :
     Module.End ℂ_[p] (Matrix (Fin n) (Fin n) ℂ_[p]) :=
@@ -614,7 +616,7 @@ private def gaugeCoeff {p n : ℕ} [Fact p.Prime]
   | 0 => 1
   | k + 1 =>
     invShiftAd p n (k + 1)
-      (- ∑ j : Fin (k + 1), Gc (j.1 + 1) * gaugeCoeff Gc (k - j.1))
+      (- ∑ j : Fin (k + 1), Gc (j.val + 1) * gaugeCoeff Gc (k - j.val))
 termination_by m => m
 
 /-- Formal gauge transformation: for any `G ∈ M_n(ℂ_[p][[T]])` with `G(0) = G_0` (the lower-shift
@@ -634,7 +636,7 @@ theorem exists_formal_gauge_jordan {p n : ℕ} [Fact p.Prime]
   let Uc : ℕ → Matrix (Fin n) (Fin n) ℂ_[p] := gaugeCoeff Gc
   have hUc0 : Uc 0 = 1 := by simp [Uc, gaugeCoeff]
   have hUc_succ : ∀ k : ℕ, Uc (k + 1) =
-      invShiftAd p n (k + 1) (- ∑ j : Fin (k + 1), Gc (j.1 + 1) * Uc (k - j.1)) := fun k => by
+      invShiftAd p n (k + 1) (- ∑ j : Fin (k + 1), Gc (j.val + 1) * Uc (k - j.val)) := fun k => by
     simp only [Uc]; rw [gaugeCoeff]
   let U : Matrix (Fin n) (Fin n) (PowerSeries ℂ_[p]) :=
     fun i j => PowerSeries.mk fun m => Uc m i j
@@ -695,7 +697,7 @@ theorem exists_formal_gauge_jordan {p n : ℕ} [Fact p.Prime]
     have hrest : (∑ x ∈ Finset.range (k + 1),
         ∑ l : Fin n, PowerSeries.coeff (x + 1) (G i l) *
           PowerSeries.coeff (k + 1 - (x + 1)) (U l j)) =
-        (∑ t : Fin (k + 1), Gc (t.1 + 1) * Uc (k - t.1)) i j := by
+        (∑ t : Fin (k + 1), Gc (t.val + 1) * Uc (k - t.val)) i j := by
       rw [Matrix.sum_apply,
         Fin.sum_univ_eq_sum_range (fun t => (Gc (t + 1) * Uc (k - t)) i j) (k + 1)]
       refine Finset.sum_congr rfl fun t _ => ?_
@@ -707,7 +709,7 @@ theorem exists_formal_gauge_jordan {p n : ℕ} [Fact p.Prime]
     rw [h0term, hrest]
     have hshift := congr_arg (fun M : Matrix (Fin n) (Fin n) ℂ_[p] => M i j)
       (shiftAd_comp_invShiftAd (p := p) (n := n) (k := k + 1) (Nat.succ_pos k)
-        (- ∑ t : Fin (k + 1), Gc (t.1 + 1) * Uc (k - t.1)))
+        (- ∑ t : Fin (k + 1), Gc (t.val + 1) * Uc (k - t.val)))
     rw [← hUc_succ k, adJordan_apply] at hshift
     simp only [Matrix.add_apply, Matrix.sub_apply, Matrix.smul_apply, Matrix.neg_apply,
       smul_eq_mul, U, PowerSeries.coeff_mk] at hshift ⊢
@@ -717,21 +719,21 @@ theorem exists_formal_gauge_jordan {p n : ℕ} [Fact p.Prime]
 `(Fin n → FormalField p)`. -/
 def formalTailSubspace (p n d : ℕ) [Fact p.Prime] :
     Submodule (FormalField p) (Fin n → FormalField p) where
-  carrier := { v | ∀ j : Fin n, j.1 < n - d → v j = 0 }
+  carrier := { v | ∀ j : Fin n, j.val < n - d → v j = 0 }
   zero_mem' _ _ := rfl
   add_mem' ha hb j hj := by simp [ha j hj, hb j hj]
   smul_mem' c _ ha j hj := by simp [ha j hj]
 
 @[simp]
 lemma mem_formalTailSubspace {p n d : ℕ} [Fact p.Prime] {v : Fin n → FormalField p} :
-    v ∈ formalTailSubspace p n d ↔ ∀ j : Fin n, j.1 < n - d → v j = 0 := Iff.rfl
+    v ∈ formalTailSubspace p n d ↔ ∀ j : Fin n, j.val < n - d → v j = 0 := Iff.rfl
 
 lemma finrank_formalTailSubspace {p n d : ℕ} [Fact p.Prime] (hd : d ≤ n) :
     Module.finrank (FormalField p) (formalTailSubspace p n d) = d := by
   let e : (Fin d → FormalField p) ≃ₗ[FormalField p] formalTailSubspace p n d :=
-    { toFun := fun w => ⟨fun j => if h : n - d ≤ j.1 then w ⟨j.1 - (n - d), by omega⟩ else 0,
-        fun j hj => by simp [show ¬ n - d ≤ j.1 by omega]⟩
-      invFun := fun v i => v.1 ⟨n - d + i.1, by omega⟩
+    { toFun := fun w => ⟨fun j => if h : n - d ≤ j.val then w ⟨j.val - (n - d), by omega⟩ else 0,
+        fun j hj => by simp [show ¬ n - d ≤ j.val by omega]⟩
+      invFun := fun v i => v.val ⟨n - d + i.val, by omega⟩
       map_add' := fun w₁ w₂ => by ext j; dsimp; split_ifs <;> simp
       map_smul' := fun c w => by ext j; dsimp; split_ifs <;> simp
       left_inv := fun w => by
@@ -739,27 +741,27 @@ lemma finrank_formalTailSubspace {p n d : ℕ} [Fact p.Prime] (hd : d ≤ n) :
       right_inv := fun v => by
         ext j; dsimp
         split_ifs with h
-        · exact congr_arg v.1 (Fin.ext (by dsimp; omega))
-        · exact (v.2 j (by omega)).symm }
+        · exact congr_arg v.val (Fin.ext (by dsimp; omega))
+        · exact (v.property j (by omega)).symm }
   rw [← e.finrank_eq, Module.finrank_fin_fun]
 
 private lemma jordanShift_mulVec_apply {K : Type*} [CommRing K] {n : ℕ}
     (v : Fin n → K) (i : Fin n) :
     (jordanShiftMatrix K n *ᵥ v) i =
-      if h : 0 < i.1 then v ⟨i.1 - 1, by omega⟩ else 0 := by
+      if h : 0 < i.val then v ⟨i.val - 1, by omega⟩ else 0 := by
   rw [Matrix.mulVec, dotProduct]
-  by_cases h : 0 < i.1
+  by_cases h : 0 < i.val
   · simp only [h, ↓reduceDIte]
-    have hlt : i.1 - 1 < n := by have := i.2; omega
-    rw [Finset.sum_eq_single (⟨i.1 - 1, hlt⟩ : Fin n)]
+    have hlt : i.val - 1 < n := by have := i.isLt; omega
+    rw [Finset.sum_eq_single (⟨i.val - 1, hlt⟩ : Fin n)]
     · simp [jordanShiftMatrix_apply, Nat.sub_add_cancel h]
     · intro j _ hj
-      have hne : i.1 ≠ j.1 + 1 := fun heq => hj (Fin.ext (by dsimp; omega))
+      have hne : i.val ≠ j.val + 1 := fun heq => hj (Fin.ext (by dsimp; omega))
       simp [jordanShiftMatrix_apply, hne]
     · exact fun hnot => absurd (Finset.mem_univ _) hnot
   · simp only [h, ↓reduceDIte]
     refine Finset.sum_eq_zero fun j _ => ?_
-    simp [jordanShiftMatrix_apply, show i.1 ≠ j.1 + 1 by omega]
+    simp [jordanShiftMatrix_apply, show i.val ≠ j.val + 1 by omega]
 
 /-- Formal uniqueness for the nilpotent Jordan connection `D + G_0`: every `d`-dimensional
 `(D + G_0)`-invariant subspace of `(Fin n → FormalField p)` equals `formalTailSubspace p n d`. -/
@@ -776,21 +778,21 @@ theorem eq_formalTailSubspace_of_jordan_invariant {p n d : ℕ} [Fact p.Prime]
   obtain ⟨v₀, hv₀W, hv₀_ne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hne_bot
   have hex_idx : ∃ k : ℕ, ∃ hk : k < n, ∃ v ∈ W, v ⟨k, hk⟩ ≠ 0 := by
     by_contra hall; push Not at hall
-    exact hv₀_ne (funext fun i => hall i.1 i.2 v₀ hv₀W)
+    exact hv₀_ne (funext fun i => hall i.val i.isLt v₀ hv₀W)
   let m := Nat.find hex_idx
   have hm_spec := Nat.find_spec hex_idx
   obtain ⟨hm_lt, v_init, hv_initW, hv_init_ne⟩ := hm_spec
   have hW_sub : W ≤ formalTailSubspace p n (n - m) := by
     intro v hv j hj
-    have hjm : j.1 < m := by omega
+    have hjm : j.val < m := by omega
     by_contra hne
-    exact Nat.find_min hex_idx hjm ⟨j.2, v, hv, hne⟩
+    exact Nat.find_min hex_idx hjm ⟨j.isLt, v, hv, hne⟩
   have hd_le : d ≤ n - m := by
     rw [← hdim, ← finrank_formalTailSubspace (p := p) (Nat.sub_le n m)]
     exact Submodule.finrank_mono hW_sub
   -- Inductively build vectors `e_t ∈ W` with leading nonzero entry at `m + t`.
   have hstep : ∀ t : ℕ, ∀ hlt : m + t < n,
-      ∃ v ∈ W, (∀ j : Fin n, j.1 < m + t → v j = 0) ∧ v ⟨m + t, hlt⟩ ≠ 0 := by
+      ∃ v ∈ W, (∀ j : Fin n, j.val < m + t → v j = 0) ∧ v ⟨m + t, hlt⟩ ≠ 0 := by
     intro t
     induction t with
     | zero =>
@@ -802,7 +804,7 @@ theorem eq_formalTailSubspace_of_jordan_invariant {p n d : ℕ} [Fact p.Prime]
       obtain ⟨v, hvW, hv_lt, hv_ne⟩ := ih hlt_prev
       let v₁ : Fin n → FormalField p := (v ⟨m + t, hlt_prev⟩)⁻¹ • v
       have hv₁W : v₁ ∈ W := W.smul_mem _ hvW
-      have hv₁_lt : ∀ j : Fin n, j.1 < m + t → v₁ j = 0 := fun j hj => by
+      have hv₁_lt : ∀ j : Fin n, j.val < m + t → v₁ j = 0 := fun j hj => by
         simp [v₁, hv_lt j hj]
       have hv₁_eq : v₁ ⟨m + t, hlt_prev⟩ = 1 := by
         simp [v₁, inv_mul_cancel₀ hv_ne]
@@ -811,10 +813,10 @@ theorem eq_formalTailSubspace_of_jordan_invariant {p n d : ℕ} [Fact p.Prime]
       have hwW : w ∈ W := hinv v₁ hv₁W
       refine ⟨w, hwW, fun j hj => ?_, ?_⟩
       · simp only [w, jordanShift_mulVec_apply]
-        by_cases hjm : j.1 < m + t
+        by_cases hjm : j.val < m + t
         · rw [hv₁_lt j hjm, map_zero, zero_add]
           split_ifs with hpos
-          · exact hv₁_lt ⟨j.1 - 1, by have := j.2; omega⟩ (by dsimp; omega)
+          · exact hv₁_lt ⟨j.val - 1, by have := j.isLt; omega⟩ (by dsimp; omega)
           · rfl
         · have hj_eq : j = ⟨m + t, hlt_prev⟩ := Fin.ext (by dsimp; omega)
           rw [hj_eq, hv₁_eq, Derivation.map_one_eq_zero, zero_add]
@@ -830,11 +832,11 @@ theorem eq_formalTailSubspace_of_jordan_invariant {p n d : ℕ} [Fact p.Prime]
         exact not_exists_formalFieldDeriv_eq_neg_one
           ⟨v₁ ⟨m + (t + 1), hlt⟩, eq_neg_of_add_eq_zero_left h0⟩
   let b : Fin (n - m) → W := fun t =>
-    ⟨(hstep t.1 (by omega)).choose, (hstep t.1 (by omega)).choose_spec.1⟩
-  have hb_lt : ∀ (t : Fin (n - m)) (j : Fin n), j.1 < m + t.1 → (b t).1 j = 0 :=
-    fun t => (hstep t.1 (by omega)).choose_spec.2.1
-  have hb_ne : ∀ (t : Fin (n - m)), (b t).1 ⟨m + t.1, by omega⟩ ≠ 0 :=
-    fun t => (hstep t.1 (by omega)).choose_spec.2.2
+    ⟨(hstep t.val (by omega)).choose, (hstep t.val (by omega)).choose_spec.1⟩
+  have hb_lt : ∀ (t : Fin (n - m)) (j : Fin n), j.val < m + t.val → (b t).val j = 0 :=
+    fun t => (hstep t.val (by omega)).choose_spec.2.1
+  have hb_ne : ∀ (t : Fin (n - m)), (b t).val ⟨m + t.val, by omega⟩ ≠ 0 :=
+    fun t => (hstep t.val (by omega)).choose_spec.2.2
   have hb_li : LinearIndependent (FormalField p) b := by
     rw [Fintype.linearIndependent_iff]
     intro c hc
@@ -843,20 +845,20 @@ theorem eq_formalTailSubspace_of_jordan_invariant {p n d : ℕ} [Fact p.Prime]
       induction k using Nat.strong_induction_on with
       | ind k ih =>
         intro hk
-        have hev := congr_arg (fun x : W => x.1 ⟨m + k, by omega⟩) hc
+        have hev := congr_arg (fun x : W => x.val ⟨m + k, by omega⟩) hc
         simp only [Submodule.coe_sum, Submodule.coe_smul_of_tower, Finset.sum_apply,
           Pi.smul_apply, smul_eq_mul, Submodule.coe_zero, Pi.zero_apply] at hev
         rw [Finset.sum_eq_single (⟨k, hk⟩ : Fin (n - m))] at hev
         · exact (mul_eq_zero.mp hev).resolve_right (hb_ne ⟨k, hk⟩)
         · intro t _ ht
-          by_cases htk : t.1 < k
-          · rw [ih t.1 htk (by omega), zero_mul]
-          · have hlt' : m + k < m + t.1 := by
-              have hne : t.1 ≠ k := fun h => ht (Fin.ext h)
+          by_cases htk : t.val < k
+          · rw [ih t.val htk (by omega), zero_mul]
+          · have hlt' : m + k < m + t.val := by
+              have hne : t.val ≠ k := fun h => ht (Fin.ext h)
               omega
             rw [hb_lt t ⟨m + k, by omega⟩ hlt', mul_zero]
         · exact fun hnot => absurd (Finset.mem_univ _) hnot
-    intro t; exact hzero t.1 t.2
+    intro t; exact hzero t.val t.isLt
   have hnm_le : n - m ≤ d := by
     rw [← hdim]
     simpa [Fintype.card_fin] using hb_li.fintype_card_le_finrank

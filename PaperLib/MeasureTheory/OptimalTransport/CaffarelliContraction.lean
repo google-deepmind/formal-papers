@@ -66,6 +66,8 @@ and hypothesis-sharpness counterexamples.
   Paper 96.
 * S. Chewi and A.-A. Pooladian, *An entropic generalization of Caffarelli's contraction theorem via
   covariance inequalities*, C. R. Math. Acad. Sci. Paris **361** (2023), 1471–1482, Theorem 1.
+* Pablo López-Rivera, *A uniform rate of convergence for the entropic potentials in the
+  quadratic Euclidean setting*, arXiv:2502.00084 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

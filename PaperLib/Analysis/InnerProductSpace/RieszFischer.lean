@@ -6,7 +6,8 @@ public import PaperLib.Analysis.Matrix.Interlacing
 import Mathlib.Analysis.InnerProductSpace.GramMatrix
 import Mathlib.Analysis.Normed.Operator.Banach
 import Mathlib.Analysis.Normed.Operator.Extend
-import TauCeti.Analysis.InnerProductSpace.CourantFischer
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.MinMax
 
 /-!
 # Riesz–Fischer Sequences, Strong Minimality, and Boas's Moment Theorem
@@ -100,7 +101,7 @@ theorem IsHermitian.eigenvaluesInc_zero_mul_sum_norm_sq_le [DecidableEq n] [None
         rw [← Finset.mul_sum, hsum]
     _ ≤ ∑ i : Fin (Fintype.card n), hA.eigenvalues₀ i * ‖b.repr x i‖ ^ 2 :=
         Finset.sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_right
-          (hA.eigenvalues₀_antitone (by rw [Fin.le_def, Fin.val_rev]; have := i.2; dsimp; omega))
+          (hA.eigenvalues₀_antitone (by rw [Fin.le_def, Fin.val_rev]; have := i.isLt; dsimp; omega))
           (sq_nonneg _)
 
 /-- Exact quadratic-form identity for the Gram matrix `Matrix.gram 𝕜 u`:
@@ -166,7 +167,7 @@ theorem IsRieszFischer.isMinimalFamily {v : ι → H} (hv : IsRieszFischer 𝕜 
   refine isMinimalFamily_iff.mpr fun i hmem ↦ ?_
   have hdist : ∀ x ∈ Submodule.span 𝕜 (v '' {j : ι | j ≠ i}), √γ ≤ dist (v i) x := by
     intro x hx
-    have hrng : Set.range (fun j : {j : ι // j ≠ i} ↦ v j.1) = v '' {j : ι | j ≠ i} := by
+    have hrng : Set.range (fun j : {j : ι // j ≠ i} ↦ v j.val) = v '' {j : ι | j ≠ i} := by
       ext y; simp
     rw [← hrng] at hx
     obtain ⟨c₀, hc₀⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp hx
@@ -180,10 +181,10 @@ theorem IsRieszFischer.isMinimalFamily {v : ι → H} (hv : IsRieszFischer 𝕜 
       rw [Finset.sum_insert hiF, ← hc₀, Finsupp.sum]
       simp only [d, ↓reduceDIte, one_smul]
       have hrest : ∑ j ∈ F, (if hj : j = i then (1 : 𝕜) else -c₀ ⟨j, hj⟩) • v j =
-          -(∑ j ∈ c₀.support, c₀ j • v j.1) := by
+          -(∑ j ∈ c₀.support, c₀ j • v j.val) := by
         rw [Finset.sum_map, ← Finset.sum_neg_distrib]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
-        simp [j.2]
+        simp [j.property]
       rw [hrest, sub_eq_add_neg]
     have hlow' := hlow (insert i F) d
     rw [← hvx] at hlow'
@@ -605,7 +606,7 @@ theorem boas_rieszFischer_iff_moment [CompleteSpace H] {v : ι → H} :
         rintro _ ⟨i, rfl⟩
         rw [inner_sub_right, heq i, sub_self]
       rw [← Submodule.orthogonal_closure] at hsub
-      have hmemV : (g₁ : H) - (g₂ : H) ∈ V := V.sub_mem g₁.2 g₂.2
+      have hmemV : (g₁ : H) - (g₂ : H) ∈ V := V.sub_mem g₁.property g₂.property
       have hzero : (g₁ : H) - (g₂ : H) = 0 :=
         Submodule.disjoint_def.mp V.orthogonal_disjoint ((g₁ : H) - g₂) hmemV hsub
       exact Subtype.ext (sub_eq_zero.mp hzero)
@@ -624,9 +625,9 @@ theorem boas_rieszFischer_iff_moment [CompleteSpace H] {v : ι → H} :
     let T : lp (fun _ : ι ↦ 𝕜) 2 →ₗ[𝕜] V :=
       { toFun := Tfun
         map_add' := fun c₁ c₂ ↦ huniq _ _ fun i ↦ by
-          simp only [hTfun, lp.coeFn_add, Pi.add_apply, Submodule.coe_add, inner_add_right]
+          simp only [hTfun, FunLike.coe_add, Pi.add_apply, Submodule.coe_add, inner_add_right]
         map_smul' := fun r c ↦ huniq _ _ fun i ↦ by
-          simp only [hTfun, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply,
+          simp only [hTfun, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply,
             Submodule.coe_smul, inner_smul_right] }
     have hgraph : IsClosed (T.graph : Set (lp (fun _ : ι ↦ 𝕜) 2 × V)) := by
       have hset : (T.graph : Set (lp (fun _ : ι ↦ 𝕜) 2 × V)) =
@@ -643,12 +644,12 @@ theorem boas_rieszFischer_iff_moment [CompleteSpace H] {v : ι → H} :
         · exact huniq u (T c) fun i ↦ (h i).trans (hTfun c i).symm
       rw [hset]
       refine isClosed_iInter fun i ↦ isClosed_eq ?_ ?_
-      · exact (continuous_const.inner (continuous_subtype_val.comp continuous_snd))
+      · exact (continuous_const.inner (continuous_subtypeVal.comp continuous_snd))
       · have heval : Continuous fun c : lp (fun _ : ι ↦ 𝕜) 2 ↦ (c : ι → 𝕜) i := by
           refine continuous_iff_continuousAt.mpr fun c ↦
             Metric.continuousAt_iff.mpr fun ε hε ↦ ⟨ε, hε, fun {c'} hc' ↦ ?_⟩
           rw [dist_eq_norm] at hc' ⊢
-          rw [← Pi.sub_apply, ← lp.coeFn_sub]
+          rw [← Pi.sub_apply, ← FunLike.coe_sub]
           exact (lp.norm_apply_le_norm (by norm_num : (2 : ℝ≥0∞) ≠ 0) (c' - c) i).trans_lt hc'
         exact heval.comp continuous_fst
     let Tclm : lp (fun _ : ι ↦ 𝕜) 2 →L[𝕜] V := ContinuousLinearMap.ofIsClosedGraph hgraph
@@ -676,7 +677,7 @@ theorem boas_rieszFischer_iff_moment [CompleteSpace H] {v : ι → H} :
         intro i hi
         have hci : (c : ι → 𝕜) i = b i := by
           have hcoe : (c : ι → 𝕜) = ∑ j ∈ s, Pi.single j (b j) := by
-            simp only [c, lp.coeFn_sum, lp.coeFn_single]
+            simp only [c, FunLike.coe_sum, lp.coeFn_single]
           rw [hcoe, Finset.sum_apply]
           simp [Pi.single_apply, hi]
         rw [hTfun c i, hci, RCLike.conj_mul, RCLike.ofReal_pow]
@@ -977,7 +978,7 @@ theorem isMinimalFamily_harmonicScaledLpBasis :
         refine continuous_iff_continuousAt.mpr fun x ↦
           Metric.continuousAt_iff.mpr fun ε hε ↦ ⟨ε, hε, fun {y} hy ↦ ?_⟩
         rw [dist_eq_norm] at hy ⊢
-        rw [← Pi.sub_apply, ← lp.coeFn_sub]
+        rw [← Pi.sub_apply, ← FunLike.coe_sub]
         exact (lp.norm_apply_le_norm (by norm_num : (2 : ℝ≥0∞) ≠ 0) (y - x) n).trans_lt hy }
   have hzero : ∀ x ∈ (Submodule.span ℂ
       (harmonicScaledLpBasis '' {j : ℕ | j ≠ n})).topologicalClosure, f x = 0 := by
@@ -997,12 +998,12 @@ theorem isMinimalFamily_harmonicScaledLpBasis :
       rintro _ ⟨j, hj, rfl⟩
       have hjn : n ≠ j := Ne.symm (Set.mem_ofPred_eq.mp hj)
       change (((((j : ℂ) + 1)⁻¹ • lp.single 2 j (1 : ℂ) : lp (fun _ : ℕ ↦ ℂ) 2) : ℕ → ℂ) n) = 0
-      simp [lp.coeFn_smul, lp.coeFn_single, hjn]
+      simp [hjn]
     exact fun x hx ↦ closure_minimal hsub hclosed hx
   have hfn : f (harmonicScaledLpBasis n) = 0 := hzero _ hmem
   have hval : f (harmonicScaledLpBasis n) = ((n : ℂ) + 1)⁻¹ := by
     change (((((n : ℂ) + 1)⁻¹ • lp.single 2 n (1 : ℂ) : lp (fun _ : ℕ ↦ ℂ) 2) : ℕ → ℂ) n) = _
-    simp [lp.coeFn_smul, lp.coeFn_single]
+    simp
   rw [hval] at hfn
   exact inv_ne_zero (by exact_mod_cast (Nat.succ_ne_zero n)) hfn
 

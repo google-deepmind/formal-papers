@@ -3,6 +3,7 @@ module
 public import PaperLib.Analysis.FoxWright.GeneralizedWright
 
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Sector
 
 /-!
 # Critical-Disk Convergence, Boundary Sharpness, and Divergence of ${}_p\Psi_q$
@@ -40,6 +41,12 @@ $\mu = \sum_j b_j - \sum_i a_i + (p - q) / 2$.
   `Complex.not_summable_genWrightTerm_of_radius_lt_norm`,
   `Complex.not_summable_genWrightTerm_boundary_counterexample`: sub-critical and exterior-disk
   divergence, plus a $(p, q) = (4, 1)$ boundary-circle sharpness witness for $\alpha_i > 0$.
+
+## References
+
+* S A Dar, M Kamarujjama, R B Paris, *A note on a generalisation of a definite integral
+  involving the Bessel function of the first kind*, arXiv:2205.03161 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -300,11 +307,14 @@ private lemma exists_abs_log_norm_Gamma_shift_le {γ : ℂ} {c : ℝ} (hc : 0 �
   obtain ⟨hk1, hre_pos, hnorm1, hkc_ge⟩ := hK₀ k hk
   have hs_ne : s k ≠ 0 := fun h ↦ by simp [h] at hre_pos
   refine ⟨Complex.Gamma_ne_zero_of_re_pos hre_pos, ?_⟩
-  have hst := TauCeti.abs_log_norm_Gamma_sub_stirling_le (δ := π / 2) (by positivity)
-    (by linarith [Real.pi_pos])
-    (by linarith [Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl hre_pos)]) hs_ne
-  rw [Real.cos_pi_div_two, sub_zero, one_pow, one_mul] at hst
-  have hst' := hst.trans (div_le_of_le_mul₀ (by positivity) zero_le_two (by linarith))
+  have hst' : |Real.log ‖Complex.Gamma (s k)‖ -
+      (((s k).re - 1 / 2) * Real.log ‖s k‖ - (s k).im * (s k).arg - (s k).re +
+        Real.log (2 * π) / 2)| ≤ 2 := by
+    rw [← TauCeti.stirlingRemainder_re (Complex.mem_slitPlane_iff.mpr (Or.inl hre_pos))]
+    refine ((Complex.abs_re_le_norm _).trans
+      (TauCeti.norm_stirlingRemainder_lt_of_re_nonneg hre_pos.le hs_ne).le).trans ?_
+    rw [div_le_iff₀ (by positivity)]
+    linarith
   have hk_pos : (0 : ℝ) < (k : ℝ) := by exact_mod_cast Nat.pos_of_ne_zero (by omega)
   have hkc_pos : 0 < (k : ℝ) * c := mul_pos hk_pos hc_pos
   let w : ℂ := γ / ((k : ℂ) * (c : ℂ))
@@ -507,7 +517,7 @@ private lemma eventually_log_add_const_le_mul {η : ℝ} (hη : 0 < η) (b c : �
 private lemma hasFPowerSeriesOnBall_genWright (a : Fin p → ℂ) (α : Fin p → ℝ)
     (b : Fin q → ℂ) (β : Fin q → ℝ) {r : ℝ≥0∞} (hr0 : 0 < r)
     (hsum : ∀ s : ℝ≥0, (s : ℝ≥0∞) < r →
-      Summable fun k : ℕ ↦ ‖genWrightTerm a α b β (s.1 : ℂ) k‖) :
+      Summable fun k : ℕ ↦ ‖genWrightTerm a α b β (s.val : ℂ) k‖) :
     HasFPowerSeriesOnBall (genWright p q a α b β)
       (FormalMultilinearSeries.ofScalars ℂ (genWrightCoeff a α b β)) 0 r := by
   let P := FormalMultilinearSeries.ofScalars ℂ (genWrightCoeff a α b β)
@@ -519,7 +529,7 @@ private lemma hasFPowerSeriesOnBall_genWright (a : Fin p → ℂ) (α : Fin p �
     refine lt_of_lt_of_le hts (P.le_radius_of_summable_norm ((hsum s hsr).congr fun k ↦ ?_))
     dsimp only [P]
     rw [genWrightTerm_eq_coeff_mul_pow, FormalMultilinearSeries.ofScalars_norm, norm_mul, norm_pow,
-      Complex.norm_real, Real.norm_of_nonneg s.2]; rfl
+      Complex.norm_real, Real.norm_of_nonneg s.val_nonneg]; rfl
   refine ((P.hasFPowerSeriesOnBall (hr0.trans_le hrad)).mono hr0 hrad).congr fun z _ ↦ ?_
   rw [FormalMultilinearSeries.sum, genWright_eq_tsum_genWrightTerm]
   exact tsum_congr fun k ↦ by
@@ -556,7 +566,7 @@ theorem summable_norm_genWrightTerm_of_delta_eq_neg_one (hΔ : genWrightDelta α
         rw [← Real.rpow_natCast r, Real.rpow_def_of_pos hr_pos, ← Real.exp_add]
         dsimp only [genWrightLogMain, η, ρ]; rw [hΔ0]; ring_nf
     _ ≤ (Real.exp (-η / 2)) ^ k := by
-        rw [← Real.exp_nat_mul]; exact Real.exp_le_exp.mpr (by linarith)
+        rw [← Real.exp_natCast_mul]; exact Real.exp_le_exp.mpr (by linarith)
 
 /-- `HasSum` for `Complex.genWright` on `‖z‖ < genWrightRadius α β` when
 `genWrightDelta α β = -1`. -/
@@ -573,7 +583,7 @@ theorem analyticOnNhd_genWright_ball (hΔ : genWrightDelta α β = -1) :
     (ENNReal.ofReal_pos.mpr hρ) fun s hs ↦ by
       rw [← ENNReal.ofReal_coe_nnreal] at hs
       exact summable_norm_genWrightTerm_of_delta_eq_neg_one a b hα hβ hΔ
-        (by simpa [Real.norm_of_nonneg s.2] using (ENNReal.ofReal_lt_ofReal_iff hρ).mp hs)
+        (by simpa [Real.norm_of_nonneg s.val_nonneg] using (ENNReal.ofReal_lt_ofReal_iff hρ).mp hs)
   intro z hz; rw [Metric.mem_ball] at hz
   exact hp.analyticAt_of_mem (by
     rw [Metric.mem_eball, edist_dist]; exact (ENNReal.ofReal_lt_ofReal_iff hρ).mpr hz)

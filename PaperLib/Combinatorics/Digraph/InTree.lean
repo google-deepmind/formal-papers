@@ -33,10 +33,10 @@ parent-map realizations on arbitrary universe-polymorphic vertex types `V`, reus
    and graph-distance identity, and admits the recursive level decomposition.
 4. **Concrete `[Nontrivial]` witnesses on `Fin 3`**:
    positive realizations on `Digraph.inStar 2` and `(Digraph.directedPath 3).reverse`, alongside
-   negative witnesses on `(⊥ : Digraph (Fin 3))` and chorded/back-arc modifications of
+   negative witnesses on `(⊥: Digraph (Fin 3))` and chorded/back-arc modifications of
    `(Digraph.directedPath 3).reverse`.
 
-### Boundary regimes (`\label{rem:digraph_in_tree_boundary}`)
+### Boundary regimes
 Defining `IsRootedInTree D r` via edge-simple trails (`q.arrows.Nodup`) for `v ≠ r` allows a
 two-vertex cycle `0 ↔ 1` to satisfy `IsRootedInTree D 0` (the single arc `1 → 0` is the unique
 trail `1 → 0`) while failing acyclicity, `IsSink 0`, and the `k = 1` level successor formula.
@@ -73,6 +73,11 @@ identifies trails with arbitrary directed walks. On unreachable pairs `(v, r)` (
   `Digraph.not_isRootedInTree_bot_fin_three`, `Digraph.chordPathFinThree`,
   `Digraph.not_isRootedInTree_chordPathFinThree`, `Digraph.backArcPathFinThree`,
   `Digraph.not_isRootedInTree_backArcPathFinThree`
+
+## References
+
+* Mario Casas, José A. Madrid, J. C. Rosales, *Internal numerical semigroups*, arXiv:2608.19984
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -340,7 +345,7 @@ theorem IsStrictRootedInTree.isRootedInTree {D : Digraph V} {r : V}
   refine ⟨h.1, fun v _ ↦ ?_⟩
   obtain ⟨p, -, hp_uniq⟩ := h.2.2 v
   exact ⟨⟨p, h.isAcyclic.isTrail_arrowWalk p⟩, trivial,
-    fun q _ ↦ Subtype.ext (hp_uniq q.1 trivial)⟩
+    fun q _ ↦ Subtype.ext (hp_uniq q.val trivial)⟩
 
 /-- Every strict rooted in-tree is an in-tree. -/
 theorem IsStrictRootedInTree.isInTree {D : Digraph V} {r : V}
@@ -417,7 +422,8 @@ lemma isInTreeInternal_def (D : Digraph V) (v : V) :
 /-- A vertex is not an in-tree leaf if and only if it is an internal in-tree vertex. -/
 theorem not_isInTreeLeaf_iff_isInTreeInternal {D : Digraph V} {v : V} :
     ¬ D.IsInTreeLeaf v ↔ D.IsInTreeInternal v := by
-  rw [isInTreeLeaf_iff, isInTreeInternal_iff, Set.nonempty_iff_ne_empty]
+  rw [isInTreeLeaf_iff, isInTreeInternal_iff]
+  exact Set.ne_empty_iff_nonempty
 
 /-- The in-tree depth of `v` relative to root `r`, defined as the minimum length of a directed
 trail from `v` to `r` (defaulting to `0` when no such trail exists). -/

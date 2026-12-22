@@ -1,16 +1,16 @@
 module
 
-public import PaperLib.Analysis.PDE.DirichletSpectrum
 public import TauCeti.Analysis.PDE.ClassicalSolution
+public import TauCeti.Analysis.PDE.Spectrum.Basic
 public import TauCeti.Analysis.PDE.Spectrum.Box
 
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Integral.Pi
-import TauCeti.Analysis.Fourier.SineSeries
-import TauCeti.Analysis.InnerProductSpace.L2.Product
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
+import TauCeti.Analysis.PDE.DirichletProblem.Poincare
+import TauCeti.Analysis.PDE.EnergyForm.Restriction
+import TauCeti.Analysis.Sobolev.W1p.Extension
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Orthogonality
-import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreservingEquiv
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 
 /-!
@@ -263,191 +263,6 @@ theorem setIntegral_normalizedBoxSineMode_mul_eq_zero {a b : ι → ℝ} (hab : 
   simp_rw [hmul, integral_const_mul, setIntegral_boxSineMode_mul hab hk hk', ite_eq_right hne,
     mul_zero]
 
-private def sineHilbertBasis1D {a b : ℝ} (hab : a < b) :
-    {B : HilbertBasis ℕ ℝ (Lp ℝ 2 (volume.restrict (Ioo a b))) //
-      ∀ m, ⇑(B m) =ᵐ[volume.restrict (Ioo a b)] fun t ↦ Real.sqrt (2 / (b - a)) *
-        Real.sin (((m + 1 : ℕ) : ℝ) * π * (t - a) / (b - a))} := by
-  have : IsFiniteMeasure (volume.restrict (Ioo a b)) :=
-    isFiniteMeasure_restrict.2 (by rw [Real.volume_Ioo]; exact ENNReal.ofReal_ne_top)
-  let fn : ℕ → ℝ → ℝ := fun m t ↦ Real.sqrt (2 / (b - a)) *
-    Real.sin (((m + 1 : ℕ) : ℝ) * π * (t - a) / (b - a))
-  have hm : ∀ m, MemLp (fn m) 2 (volume.restrict (Ioo a b)) := fun m ↦
-    MemLp.of_bound (by fun_prop) |Real.sqrt (2 / (b - a))| (Eventually.of_forall fun t ↦ by
-      rw [Real.norm_eq_abs, abs_mul]
-      exact mul_le_of_le_one_right (abs_nonneg _) (Real.abs_sin_le_one _))
-  refine ⟨HilbertBasis.mkOfOrthogonalEqBot (v := fun m ↦ (hm m).toLp (fn m)) ?_ ?_, fun m ↦ by
-    rw [HilbertBasis.coe_mkOfOrthogonalEqBot]; exact (hm m).coeFn_toLp⟩
-  · rw [orthonormal_iff_ite]; intro m n; rw [L2.inner_def]
-    have hba : 0 < b - a := sub_pos.2 hab
-    have hcongr : ∫ t in Ioo a b, inner ℝ ((hm m).toLp (fn m) t) ((hm n).toLp (fn n) t) =
-        (2 / (b - a)) * ∫ t in Ioo a b,
-          Real.sin (((m + 1 : ℕ) : ℝ) * π * (t - a) / (b - a)) *
-            Real.sin (((n + 1 : ℕ) : ℝ) * π * (t - a) / (b - a)) := by
-      rw [← integral_const_mul]
-      refine integral_congr_ae ?_
-      filter_upwards [(hm m).coeFn_toLp, (hm n).coeFn_toLp] with t h1 h2
-      rw [RCLike.inner_apply, conj_trivial, h1, h2]; dsimp only [fn]
-      linear_combination (Real.sin (((m + 1 : ℕ) : ℝ) * π * (t - a) / (b - a)) *
-        Real.sin (((n + 1 : ℕ) : ℝ) * π * (t - a) / (b - a))) *
-        Real.mul_self_sqrt (div_nonneg zero_le_two hba.le)
-    rw [hcongr, setIntegral_Ioo_sin_mul_sin hab (Nat.succ_pos m) (Nat.succ_pos n)]
-    by_cases hmn : m = n
-    · subst hmn; simp only [↓reduceIte]; field_simp [hba.ne']
-    · simp [hmn]
-  · rw [Submodule.eq_bot_iff]; intro f hf
-    have hf_oc : MemLp f 2 (volume.restrict (Ioc a b)) := by
-      rw [← Measure.restrict_congr_set Ioo_ae_eq_Ioc]; exact Lp.memLp f
-    have : IsFiniteMeasure (volume.restrict (Ioc a b)) := ⟨by simp⟩
-    have h0 := TauCeti.ae_eq_zero_of_forall_integral_mul_sin_eq_zero
-        (hf_oc.integrable one_le_two) fun k hk ↦ by
-      obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk.ne'
-      have hin := (Submodule.mem_orthogonal _ _).1 hf _ (Submodule.subset_span ⟨m, rfl⟩)
-      rw [L2.inner_def] at hin
-      have hmul0 : Real.sqrt (2 / (b - a)) * ∫ t in Ioo a b,
-          f t * Real.sin (((m + 1 : ℕ) : ℝ) * π * (t - a) / (b - a)) = 0 := by
-        rw [← integral_const_mul]
-        refine (integral_congr_ae ((hm m).coeFn_toLp.mono fun t ht ↦ ?_)).trans hin
-        rw [RCLike.inner_apply, conj_trivial, ht]; dsimp only [fn]; ring
-      rw [intervalIntegral.integral_of_le hab.le, integral_Ioc_eq_integral_Ioo]
-      exact (mul_eq_zero.1 hmul0).resolve_left
-        (Real.sqrt_pos.2 (div_pos two_pos (sub_pos.2 hab))).ne'
-    rw [← Measure.restrict_congr_set Ioo_ae_eq_Ioc] at h0
-    exact Lp.ext (h0.trans (Lp.coeFn_zero ℝ 2 _).symm)
-
-private def sineHilbertBasisFin :
-    ∀ {n : ℕ} {a b : Fin n → ℝ}, (∀ m, a m < b m) →
-      {B : HilbertBasis (Fin n → ℕ) ℝ
-          (Lp ℝ 2 (Measure.pi fun m : Fin n ↦ volume.restrict (Ioo (a m) (b m)))) //
-        ∀ k, ⇑(B k) =ᵐ[Measure.pi fun m : Fin n ↦ volume.restrict (Ioo (a m) (b m))]
-          fun x ↦ ∏ m : Fin n, Real.sqrt (2 / (b m - a m)) *
-            Real.sin (((k m + 1 : ℕ) : ℝ) * π * (x m - a m) / (b m - a m))}
-  | 0, a, b, _ => by
-      let μ := Measure.pi fun m : Fin 0 ↦ volume.restrict (Ioo (a m) (b m))
-      have huniv : (univ : Set (Fin 0 → ℝ)) = {0} := by ext x; simp [Subsingleton.elim x 0]
-      have hvol : μ {0} = 1 := by
-        rw [← huniv, show (univ : Set (Fin 0 → ℝ)) = univ.pi fun _ ↦ univ by simp, Measure.pi_pi]
-        simp
-      have : IsFiniteMeasure μ := ⟨by rw [huniv, hvol]; exact ENNReal.one_lt_top⟩
-      have hm : MemLp (fun _ : Fin 0 → ℝ ↦ (1 : ℝ)) 2 μ := memLp_const 1
-      refine ⟨HilbertBasis.mkOfOrthogonalEqBot (v := fun _ : Fin 0 → ℕ ↦ hm.toLp _) ?_ ?_,
-        fun _ ↦ by
-          rw [HilbertBasis.coe_mkOfOrthogonalEqBot]
-          exact hm.coeFn_toLp.mono fun x hx ↦ by dsimp only; rw [hx]; simp⟩
-      · rw [orthonormal_iff_ite]; intro k k'
-        rw [Subsingleton.elim k k', ite_eq_left rfl, L2.inner_def]
-        have hint : ∫ x, inner ℝ (hm.toLp _ x) (hm.toLp _ x) ∂μ = ∫ _ : Fin 0 → ℝ, (1 : ℝ) ∂μ :=
-          integral_congr_ae (hm.coeFn_toLp.mono fun x hx ↦ by dsimp only; rw [hx]; simp)
-        rw [hint, ← setIntegral_univ, huniv, integral_singleton]
-        simp only [Measure.real, hvol, ENNReal.toReal_one, smul_eq_mul, mul_one]
-      · rw [Submodule.eq_bot_iff]; intro f hf
-        have hin := (Submodule.mem_orthogonal _ _).1 hf _ (Submodule.subset_span ⟨Fin.elim0, rfl⟩)
-        rw [L2.inner_def] at hin
-        have h0 : f 0 = 0 := by
-          have hint : ∫ x, f x ∂μ = 0 :=
-            (integral_congr_ae (hm.coeFn_toLp.mono fun x hx ↦ by
-              rw [RCLike.inner_apply, conj_trivial, hx, mul_one])).trans hin
-          rwa [← setIntegral_univ, huniv, integral_singleton, Measure.real, hvol,
-            ENNReal.toReal_one, one_smul] at hint
-        exact Lp.ext ((Lp.coeFn_zero ℝ 2 μ).mono fun x hx ↦ by
-          rw [hx, Subsingleton.elim x 0]; exact h0)
-  | n + 1, a, b, hab => by
-      let μ₀ := volume.restrict (Ioo (a 0) (b 0))
-      let μ' := Measure.pi fun m : Fin n ↦ volume.restrict (Ioo (a m.succ) (b m.succ))
-      let μ := Measure.pi fun m : Fin (n + 1) ↦ volume.restrict (Ioo (a m) (b m))
-      let e := MeasurableEquiv.piFinSuccAbove (fun _ : Fin (n + 1) ↦ ℝ) 0
-      have hmp : MeasurePreserving e μ (μ₀.prod μ') := measurePreserving_piFinSuccAbove _ 0
-      obtain ⟨B₀, hB₀⟩ := sineHilbertBasis1D (hab 0)
-      obtain ⟨B', hB'⟩ := sineHilbertBasisFin (a := fun m ↦ a m.succ) (b := fun m ↦ b m.succ)
-        (fun m ↦ hab m.succ)
-      let U : Lp ℝ 2 (μ₀.prod μ') ≃ₗᵢ[ℝ] Lp ℝ 2 μ :=
-        Lp.compMeasurePreservingₗᵢEquiv ℝ hmp hmp.symm (Eventually.of_forall e.apply_symm_apply)
-      let v : (Fin (n + 1) → ℕ) → Lp ℝ 2 μ := fun k ↦ U ((B₀.prod B') (k 0, fun m ↦ k m.succ))
-      have hv_orth : Orthonormal ℝ v := by
-        rw [orthonormal_iff_ite]; intro k k'
-        rw [LinearIsometryEquiv.inner_map_map, (orthonormal_iff_ite.1 (B₀.prod B').orthonormal)]
-        have hiff : (k 0, fun m : Fin n ↦ k m.succ) = (k' 0, fun m : Fin n ↦ k' m.succ) ↔ k = k' :=
-          ⟨fun h ↦ funext fun m ↦ Fin.cases (congrArg Prod.fst h)
-            (fun j ↦ congrFun (congrArg Prod.snd h) j) m, fun h ↦ by subst h; rfl⟩
-        exact if_congr hiff rfl rfl
-      have hv_bot : (Submodule.span ℝ (Set.range v))ᗮ = ⊥ := by
-        rw [Submodule.eq_bot_iff]; intro f hf
-        apply U.symm.injective; rw [map_zero]
-        apply (B₀.prod B').repr.injective; rw [map_zero]; ext p
-        rw [lp.coeFn_zero, Pi.zero_apply, (B₀.prod B').repr_apply_apply,
-          ← LinearIsometryEquiv.inner_map_map U, LinearIsometryEquiv.apply_symm_apply]
-        exact (Submodule.mem_orthogonal _ _).1 hf _
-          (Submodule.subset_span ⟨Fin.cases p.1 p.2, by dsimp [v]⟩)
-      refine ⟨HilbertBasis.mkOfOrthogonalEqBot hv_orth hv_bot, fun k ↦ ?_⟩
-      rw [HilbertBasis.coe_mkOfOrthogonalEqBot]
-      have h1 := (Measure.quasiMeasurePreserving_fst (μ := μ₀) (ν := μ')).tendsto_ae.eventually
-        (hB₀ (k 0))
-      have h2 := (Measure.quasiMeasurePreserving_snd (μ := μ₀) (ν := μ')).tendsto_ae.eventually
-        (hB' (fun m ↦ k m.succ))
-      have hprod := (HilbertBasis.coeFn_prod B₀ B' (k 0, fun m ↦ k m.succ)).trans (by
-        filter_upwards [h1, h2] with p hp1 hp2; exact congrArg₂ (· * ·) hp1 hp2)
-      filter_upwards [Lp.coeFn_compMeasurePreservingₗᵢEquiv ℝ hmp hmp.symm
-          (Eventually.of_forall e.apply_symm_apply) ((B₀.prod B') (k 0, fun m ↦ k m.succ)),
-        hmp.quasiMeasurePreserving.ae_eq_comp hprod] with x hx1 hx2
-      change (U ((B₀.prod B') (k 0, fun m ↦ k m.succ))) x = _
-      rw [hx1, hx2, Function.comp_apply, Fin.prod_univ_succ]; rfl
-
-private lemma eq_zero_lp_openBox_of_forall_setIntegral_mul_boxSineMode
-    {a b : ι → ℝ} (hab : ∀ i, a i < b i)
-    (g : Lp ℝ 2 (volume.restrict (openBox a b : Set (EuclideanSpace ℝ ι))))
-    (horth : ∀ k : ι → ℕ, (∀ i, 0 < k i) →
-      ∫ x in (openBox a b : Set (EuclideanSpace ℝ ι)), g x * boxSineMode a b k x = 0) :
-    g = 0 := by
-  let σ := Fintype.equivFin ι
-  let Φ : EuclideanSpace ℝ ι ≃ᵐ (Fin (Fintype.card ι) → ℝ) :=
-    (MeasurableEquiv.toLp 2 (ι → ℝ)).symm.trans
-      (MeasurableEquiv.piCongrLeft (fun _ : Fin (Fintype.card ι) ↦ ℝ) σ)
-  have hmp_congr : MeasurePreserving
-      (MeasurableEquiv.piCongrLeft (fun _ : Fin (Fintype.card ι) ↦ ℝ) σ)
-      (Measure.pi fun i : ι ↦ volume.restrict (Ioo (a i) (b i)))
-      (Measure.pi fun m : Fin (Fintype.card ι) ↦
-        volume.restrict (Ioo (a (σ.symm m)) (b (σ.symm m)))) := by
-    have h := measurePreserving_piCongrLeft
-      (μ := fun m : Fin (Fintype.card ι) ↦ volume.restrict (Ioo (a (σ.symm m)) (b (σ.symm m)))) σ
-    simpa only [Equiv.symm_apply_apply] using h
-  have hmp : MeasurePreserving Φ (volume.restrict (openBox a b : Set (EuclideanSpace ℝ ι)))
-      (Measure.pi fun m : Fin (Fintype.card ι) ↦
-        volume.restrict (Ioo (a (σ.symm m)) (b (σ.symm m)))) :=
-    hmp_congr.comp (mp_toLp_symm_openBox a b)
-  let G := Lp.compMeasurePreserving Φ.symm hmp.symm g
-  obtain ⟨B, hB⟩ := sineHilbertBasisFin (a := fun m ↦ a (σ.symm m)) (b := fun m ↦ b (σ.symm m))
-    (fun m ↦ hab (σ.symm m))
-  have hG0 : G = 0 := by
-    apply B.repr.injective; rw [map_zero]; ext k
-    rw [lp.coeFn_zero, Pi.zero_apply, B.repr_apply_apply, L2.inner_def]
-    have hscale : ∫ y, inner ℝ (B k y) (G y)
-          ∂(Measure.pi fun m ↦ volume.restrict (Ioo (a (σ.symm m)) (b (σ.symm m)))) =
-        (∏ m, Real.sqrt (2 / (b (σ.symm m) - a (σ.symm m)))) *
-          ∫ y, g (Φ.symm y) * ∏ m, Real.sin (((k m + 1 : ℕ) : ℝ) * π *
-            (y m - a (σ.symm m)) / (b (σ.symm m) - a (σ.symm m)))
-          ∂(Measure.pi fun m ↦ volume.restrict (Ioo (a (σ.symm m)) (b (σ.symm m)))) := by
-      rw [← integral_const_mul]
-      refine integral_congr_ae ?_
-      filter_upwards [hB k, Lp.coeFn_compMeasurePreserving g hmp.symm] with y hy hg
-      rw [RCLike.inner_apply, conj_trivial, hy, hg, Function.comp_apply, Finset.prod_mul_distrib]
-      ring
-    rw [hscale, ← hmp.integral_comp Φ.measurableEmbedding _,
-      show ∫ x in (openBox a b : Set (EuclideanSpace ℝ ι)),
-          g (Φ.symm (Φ x)) * ∏ m, Real.sin (((k m + 1 : ℕ) : ℝ) * π *
-            (Φ x m - a (σ.symm m)) / (b (σ.symm m) - a (σ.symm m))) = 0 by
-        rw [← horth (fun i ↦ k (σ i) + 1) (fun i ↦ Nat.succ_pos _)]
-        refine setIntegral_congr_fun (openBox a b).isOpen.measurableSet fun x _ ↦ ?_
-        simp only [Φ.symm_apply_apply, boxSineMode_apply]
-        refine congrArg (g x * ·) ((σ.prod_comp _).symm.trans (Finset.prod_congr rfl fun i _ ↦ ?_))
-        have hΦ : Φ x (σ i) = x i := by
-          change MeasurableEquiv.piCongrLeft (fun _ : Fin (Fintype.card ι) ↦ ℝ) σ x.ofLp (σ i) = x i
-          simp [MeasurableEquiv.piCongrLeft, Equiv.piCongrLeft_apply]
-        simp [hΦ], mul_zero]
-  have hg_back : Lp.compMeasurePreserving Φ hmp G = g := by
-    dsimp only [G]; rw [← Lp.compMeasurePreserving_comp_apply g hmp.symm hmp]
-    simp only [show Φ.symm ∘ Φ = id from funext Φ.symm_apply_apply,
-      Lp.compMeasurePreserving_id_apply]
-  exact hg_back ▸ by rw [hG0, map_zero]
-
 end OpenBoxIntegration
 
 /-! ### Exact Dirichlet spectrum and first eigenvalue on open boxes -/
@@ -488,27 +303,8 @@ $\sum_{i \in \iota} (k_i \pi / (b_i - a_i))^2$ with $k_i \ge 1$ for all $i \in \
 theorem isDirichletEigenvalue_laplacian_openBox_iff {a b : ι → ℝ} (hab : ∀ i, a i < b i)
     {kappa : ℝ} :
     IsDirichletEigenvalue volume (openBox a b) (fun _ ↦ 1) 0 0 kappa ↔
-      ∃ k : ι → ℕ, (∀ i, 0 < k i) ∧ kappa = ∑ i : ι, ((k i : ℝ) * π / (b i - a i)) ^ 2 := by
-  refine ⟨fun hkappa ↦ ?_, fun ⟨k, hk, hkappa⟩ ↦
-    hkappa ▸ isDirichletEigenvalue_laplacian_openBox hab hk⟩
-  by_contra hne; push Not at hne
-  obtain ⟨u, hu0, hu⟩ := (isDirichletEigenvalue_iff_setIntegral kappa).1 hkappa
-  refine hu0 (Subtype.ext (W1p.ext_value ?_))
-  rw [show W1p.value ((0 : W1p0 volume (openBox a b) 2) : W1p volume (openBox a b) 2) = 0 by
-    rw [← W1p0.valueL_apply, map_zero]]
-  refine eq_zero_lp_openBox_of_forall_setIntegral_mul_boxSineMode hab _ fun k hk ↦ ?_
-  obtain ⟨s, hs, hseq⟩ :=
-    exists_value_ae_eq_boxSineMode_and_energyFormH1_eq (mu := volume) hab k
-  have hsymm := energyFormH1_comm_of_isSymm_ae (mu := volume) (Omega := openBox a b)
-    (c := 0) (ae_of_all _ fun _ ↦ Matrix.isSymm_one) (u : W1p volume (openBox a b) 2)
-    (s : W1p volume (boxDomain a b) 2)
-  have key := (hu s).symm.trans (hsymm.trans (hseq u))
-  rw [real_inner_comm, W1p.inner_value_eq_setIntegral] at key
-  have hsub := sub_eq_zero.2 key
-  dsimp only [openBox] at hsub
-  rw [← sub_mul, mul_eq_zero] at hsub
-  exact (integral_congr_ae (hs.mono fun x hx ↦ by rw [hx]; rfl)).trans
-    (hsub.resolve_left (sub_ne_zero.2 (hne k hk)))
+      ∃ k : ι → ℕ, (∀ i, 0 < k i) ∧ kappa = ∑ i : ι, ((k i : ℝ) * π / (b i - a i)) ^ 2 :=
+  isDirichletEigenvalue_laplacian_boxDomain_iff hab
 
 /-- The least Dirichlet eigenvalue of $-\Delta$ on $\prod_{i \in \iota} (a_i, b_i)$ is
 $\sum_{i \in \iota} (\pi / (b_i - a_i))^2$. -/
@@ -858,11 +654,29 @@ theorem firstDirichletEigenvalue_laplacian_lShapedDomain_bounds
       energyFormH1 (fun _ ↦ 1) 0 0 (u : W1p volume Ω 2) (v : W1p volume Ω 2) =
         energyFormH1 (fun _ ↦ 1) 0 0 (v : W1p volume Ω 2) (u : W1p volume Ω 2) :=
     fun _ _ _ ↦ energyFormH1_comm_of_isSymm_ae (ae_of_all _ fun _ ↦ Matrix.isSymm_one) _ _
-  have hlow := firstDirichletEigenvalue_le_of_le lShapedDomain_le_twoSquare
-    nonempty_lShapedDomain hcoeff hcoercive hcoeff_big hcoercive_big (hsymm _)
-  have hhigh := firstDirichletEigenvalue_le_of_le bottomSlab_le_lShapedDomain
+  have hmono : ∀ {U Ω : Opens (EuclideanSpace ℝ (Fin 2))}, U ≤ Ω →
+      (U : Set (EuclideanSpace ℝ (Fin 2))).Nonempty →
+      ∀ (hU : MemLp (fun x ↦ energyIntegrand ((fun _ ↦ (1 : Matrix (Fin 2) (Fin 2) ℝ)) x)
+          ((0 : EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2)) x)
+          ((0 : EuclideanSpace ℝ (Fin 2) → ℝ) x)) ⊤
+          (volume.restrict (U : Set (EuclideanSpace ℝ (Fin 2)))))
+        (hcU : IsCoercive (energyFormH1L0 hU))
+        (hΩ : MemLp (fun x ↦ energyIntegrand ((fun _ ↦ (1 : Matrix (Fin 2) (Fin 2) ℝ)) x)
+          ((0 : EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2)) x)
+          ((0 : EuclideanSpace ℝ (Fin 2) → ℝ) x)) ⊤
+          (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin 2)))))
+        (hcΩ : IsCoercive (energyFormH1L0 hΩ)),
+        firstDirichletEigenvalue hΩ hcΩ ≤ firstDirichletEigenvalue hU hcU := by
+    intro U Ω hle hne hU hcU hΩ hcΩ
+    refine (isGreatest_firstDirichletEigenvalue hU hcU (hsymm U) hne).2 fun u ↦ ?_
+    have h := firstDirichletEigenvalue_mul_norm_value_sq_le hΩ hcΩ (hsymm Ω)
+      (W1p0.extendByZeroL hle u)
+    simpa only [W1p0.norm_value_extendByZeroL, energyFormH1_extendByZeroL] using h
+  have hlow := hmono lShapedDomain_le_twoSquare nonempty_lShapedDomain
+    hcoeff hcoercive hcoeff_big hcoercive_big
+  have hhigh := hmono bottomSlab_le_lShapedDomain
     ((nonempty_openBox_iff ![0, 0] ![2, 1]).2 hsmall_ab)
-    hcoeff_small hcoercive_small hcoeff hcoercive (hsymm _)
+    hcoeff_small hcoercive_small hcoeff hcoercive
   rw [firstDirichletEigenvalue_laplacian_openBox hbig_ab hcoeff_big hcoercive_big,
     Fin.sum_univ_two] at hlow
   rw [firstDirichletEigenvalue_laplacian_openBox hsmall_ab hcoeff_small hcoercive_small,

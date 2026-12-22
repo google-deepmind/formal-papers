@@ -257,7 +257,7 @@ theorem exists_hasGrowthBound_of_norm_realOperator_le_exp
     have hcoe : ((n • t₀.toNNReal : ℝ≥0) : ℝ) = (n : ℝ) * t₀ := by
       rw [NNReal.coe_nsmul, Real.coe_toNNReal t₀ ht₀.le, nsmul_eq_mul]
     rw [← hcoe, S.realOperator_coe]
-    exact hnsmul.trans (by rw [← Real.exp_nat_mul]; exact le_of_eq (by ring_nf))
+    exact hnsmul.trans (by rw [← Real.exp_natCast_mul]; exact le_of_eq (by ring_nf))
   have hneg_omega : -ω * r ≤ max (-ω) 0 * t₀ :=
     (mul_le_mul_of_nonneg_right (le_max_left _ _) hr_nn).trans
       (mul_le_mul_of_nonneg_left hr_lt.le (le_max_right _ _))
@@ -481,10 +481,11 @@ theorem le_spectralBound_of_mem_spectrum {A : X →ₗ.[ℝ] X} {lambda : ℝ}
     (lambda : EReal) ≤ spectralBound A :=
   le_sSup ⟨lambda, h, rfl⟩
 
-/-- Every real scalar strictly above `spectralBound A` belongs to `LinearPMap.resolventSet A`. -/
-theorem mem_resolventSet_of_spectralBound_lt {A : X →ₗ.[ℝ] X} {lambda : ℝ}
+/-- Every real scalar strictly above `spectralBound A` belongs to
+`LinearPMap.continuousResolventSet A`. -/
+theorem mem_continuousResolventSet_of_spectralBound_lt {A : X →ₗ.[ℝ] X} {lambda : ℝ}
     (h : spectralBound A < (lambda : EReal)) :
-    lambda ∈ LinearPMap.resolventSet A := by
+    lambda ∈ LinearPMap.continuousResolventSet A := by
   by_contra hnot
   exact (le_spectralBound_of_mem_spectrum
     ((LinearPMap.mem_spectrum_iff A lambda).mpr hnot)).not_gt h
@@ -512,7 +513,7 @@ theorem spectralBound_subScalar (A : X →ₗ.[ℝ] X) (omega : ℝ) :
       ← EReal.coe_add]
     refine le_spectralBound_of_mem_spectrum ?_
     rw [LinearPMap.mem_spectrum_iff] at hmem ⊢
-    rwa [← TauCeti.LinearPMap.mem_resolventSet_subScalar_iff]
+    rwa [← TauCeti.LinearPMap.mem_continuousResolventSet_subScalar_iff]
   refine le_antisymm (hle A omega) ?_
   have hback := hle (LinearPMap.subScalar A omega) (-omega)
   rw [LinearPMap.subScalar_subScalar, add_neg_cancel, LinearPMap.subScalar_zero,
@@ -542,10 +543,11 @@ theorem le_complexSpectralBound_of_mem_spectrum {A : Z →ₗ.[ℂ] Z} {z : ℂ}
     (z.re : EReal) ≤ complexSpectralBound A :=
   le_sSup ⟨z, h, rfl⟩
 
-/-- Every complex scalar `z` with `complexSpectralBound A < z.re` belongs to `A.resolventSet`. -/
-theorem mem_resolventSet_of_complexSpectralBound_lt {A : Z →ₗ.[ℂ] Z} {z : ℂ}
+/-- Every complex scalar `z` with `complexSpectralBound A < z.re` belongs to
+`A.continuousResolventSet`. -/
+theorem mem_continuousResolventSet_of_complexSpectralBound_lt {A : Z →ₗ.[ℂ] Z} {z : ℂ}
     (h : complexSpectralBound A < (z.re : EReal)) :
-    z ∈ LinearPMap.resolventSet A := by
+    z ∈ LinearPMap.continuousResolventSet A := by
   by_contra hnot
   exact (le_complexSpectralBound_of_mem_spectrum
     ((LinearPMap.mem_spectrum_iff A z).mpr hnot)).not_gt h
@@ -574,7 +576,7 @@ theorem complexSpectralBound_subScalar (A : Z →ₗ.[ℂ] Z) (w : ℂ) :
       ← EReal.coe_add, ← Complex.add_re]
     refine le_complexSpectralBound_of_mem_spectrum ?_
     rw [LinearPMap.mem_spectrum_iff] at hmem ⊢
-    rwa [← TauCeti.LinearPMap.mem_resolventSet_subScalar_iff]
+    rwa [← TauCeti.LinearPMap.mem_continuousResolventSet_subScalar_iff]
   refine le_antisymm (hle A w) ?_
   have hback := hle (LinearPMap.subScalar A w) (-w)
   rw [LinearPMap.subScalar_subScalar, add_neg_cancel, LinearPMap.subScalar_zero,
@@ -601,7 +603,7 @@ theorem spectralBound_generator_le_growthBound {X : Type*} [NormedAddCommGroup X
   rw [EReal.coe_le_coe_iff]
   by_contra! hlt
   exact (LinearPMap.mem_spectrum_iff S.generator lambda).mp hspec
-    (S.mem_resolventSet_generator hb hlt)
+    (S.mem_continuousResolventSet_generator hb hlt)
 
 /-- For any complex-linear `C₀`-semigroup `S` on a complete complex normed space, the spectral
 bound of its complex generator satisfies `s(A) ≤ ω₀(S)`. -/
@@ -617,7 +619,7 @@ theorem complexSpectralBound_complexGenerator_le_growthBound {Z : Type*}
   rw [EReal.coe_le_coe_iff]
   by_contra! hlt
   exact (LinearPMap.mem_spectrum_iff (S.complexGenerator hS) z).mp hspec
-    (S.mem_resolventSet_complexGenerator hS hb hlt)
+    (S.mem_continuousResolventSet_complexGenerator hS hb hlt)
 
 /-- The generator of a uniformly exponentially stable `C₀`-semigroup on a complete real normed
 space has `spectralBound S.generator < 0`. -/
@@ -629,22 +631,22 @@ theorem IsUniformlyExponentiallyStable.spectralBound_generator_lt_zero
     (S.isUniformlyExponentiallyStable_iff_growthBound_lt_zero.mp h)
 
 /-- If `S` is uniformly exponentially stable on a complete real normed space, then every
-`lambda ≥ 0` belongs to `LinearPMap.resolventSet S.generator`. -/
-theorem IsUniformlyExponentiallyStable.mem_resolventSet_generator_of_nonneg
+`lambda ≥ 0` belongs to `LinearPMap.continuousResolventSet S.generator`. -/
+theorem IsUniformlyExponentiallyStable.mem_continuousResolventSet_generator_of_nonneg
     {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X]
     {S : StronglyContinuousSemigroup X} (h : S.IsUniformlyExponentiallyStable)
     {lambda : ℝ} (hlam : 0 ≤ lambda) :
-    lambda ∈ LinearPMap.resolventSet S.generator :=
-  mem_resolventSet_of_spectralBound_lt
+    lambda ∈ LinearPMap.continuousResolventSet S.generator :=
+  mem_continuousResolventSet_of_spectralBound_lt
     (h.spectralBound_generator_lt_zero.trans_le (EReal.coe_nonneg.mpr hlam))
 
 /-- If `S` is uniformly exponentially stable on a complete real normed space, then `0` belongs to
-the resolvent set of `S.generator`. -/
-theorem IsUniformlyExponentiallyStable.zero_mem_resolventSet_generator
+the continuous resolvent set of `S.generator`. -/
+theorem IsUniformlyExponentiallyStable.zero_mem_continuousResolventSet_generator
     {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X]
     {S : StronglyContinuousSemigroup X} (h : S.IsUniformlyExponentiallyStable) :
-    (0 : ℝ) ∈ LinearPMap.resolventSet S.generator :=
-  h.mem_resolventSet_generator_of_nonneg le_rfl
+    (0 : ℝ) ∈ LinearPMap.continuousResolventSet S.generator :=
+  h.mem_continuousResolventSet_generator_of_nonneg le_rfl
 
 /-- The complex generator of a uniformly exponentially stable complex-linear `C₀`-semigroup on a
 complete complex normed space has `complexSpectralBound < 0`. -/
@@ -657,14 +659,14 @@ theorem IsUniformlyExponentiallyStable.complexSpectralBound_complexGenerator_lt_
     (S.isUniformlyExponentiallyStable_iff_growthBound_lt_zero.mp h)
 
 /-- If a complex-linear `C₀`-semigroup `S` on a complete complex normed space is uniformly
-exponentially stable, then every `z ∈ ℂ` with `0 ≤ z.re` belongs to the resolvent set of
+exponentially stable, then every `z ∈ ℂ` with `0 ≤ z.re` belongs to the continuous resolvent set of
 `S.complexGenerator hS`. -/
-theorem IsUniformlyExponentiallyStable.mem_resolventSet_complexGenerator_of_re_nonneg
+theorem IsUniformlyExponentiallyStable.mem_continuousResolventSet_complexGenerator_of_re_nonneg
     {Z : Type*} [NormedAddCommGroup Z] [NormedSpace ℂ Z] [CompleteSpace Z]
     {S : StronglyContinuousSemigroup Z} (h : S.IsUniformlyExponentiallyStable)
     (hS : S.IsComplexLinear) {z : ℂ} (hz : 0 ≤ z.re) :
-    z ∈ LinearPMap.resolventSet (S.complexGenerator hS) :=
-  mem_resolventSet_of_complexSpectralBound_lt
+    z ∈ LinearPMap.continuousResolventSet (S.complexGenerator hS) :=
+  mem_continuousResolventSet_of_complexSpectralBound_lt
     ((h.complexSpectralBound_complexGenerator_lt_zero hS).trans_le (EReal.coe_nonneg.mpr hz))
 
 end SpectralGrowthInequality
@@ -879,12 +881,12 @@ theorem ofBounded_neg_one_id_isUniformlyExponentiallyStable :
     growthBound_ofBounded_neg_one_id]
   exact EReal.coe_lt_coe_iff.mpr (by norm_num : (-1 : ℝ) < 0)
 
-/-- Resolvent witness for the damped scalar semigroup on `ℝ`: `0` lies in the resolvent set of its
-generator. -/
-theorem zero_mem_resolventSet_ofBounded_neg_one_id_generator :
-    (0 : ℝ) ∈ LinearPMap.resolventSet
+/-- Resolvent witness for the damped scalar semigroup on `ℝ`: `0` lies in the continuous resolvent
+set of its generator. -/
+theorem zero_mem_continuousResolventSet_ofBounded_neg_one_id_generator :
+    (0 : ℝ) ∈ LinearPMap.continuousResolventSet
       (StronglyContinuousSemigroup.ofBounded ((-1 : ℝ) • ContinuousLinearMap.id ℝ ℝ)).generator :=
-  ofBounded_neg_one_id_isUniformlyExponentiallyStable.zero_mem_resolventSet_generator
+  ofBounded_neg_one_id_isUniformlyExponentiallyStable.zero_mem_continuousResolventSet_generator
 
 /-- Negative nontrivial witness: on any nontrivial normed space `X`, the identity semigroup is not
 uniformly exponentially stable. -/
@@ -899,7 +901,7 @@ theorem not_id_isUniformlyExponentiallyStable {X : Type*} [NormedAddCommGroup X]
 theorem zero_mem_spectrum_id_generator :
     (0 : ℝ) ∈ LinearPMap.spectrum (StronglyContinuousSemigroup.id ℝ).generator := by
   rw [StronglyContinuousSemigroup.id_generator_eq_zero, LinearPMap.mem_spectrum_iff,
-    LinearPMap.mem_resolventSet_iff]
+    LinearPMap.mem_continuousResolventSet_iff]
   rintro ⟨R, hR⟩
   have h0 := hR.smul_sub_apply (1 : ℝ)
   have hsub : (0 : ℝ) • R (1 : ℝ) -

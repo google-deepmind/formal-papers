@@ -2,6 +2,8 @@ module
 
 public import PaperLib.Analysis.AnalyticOMinimality.PowerField.HadamardPoly
 public import PaperLib.Analysis.AnalyticOMinimality.PowerField.FiberCut
+import TauCeti.Analysis.Calculus.Taylor.Basic
+import TauCeti.Analysis.Normed.Ring.ProdSubProd
 
 /-!
 # `y`-Taylor Polynomials, Ideal Matrices, and the Hilbert-Jump Contradiction
@@ -269,10 +271,10 @@ lemma iterate_dirDerivY_eq_sum {n m s : ℕ} (exps : Fin s → ℝ) (u : Fin m �
     (P : MvPolynomial (PowerVar n m s) ℝ) (k : ℕ) :
     MvPolynomial.C ((k.factorial : ℝ)⁻¹) * ((dirDerivY exps u)^[k] P) =
       ∑ α : DegIdx m k,
-        if ∑ j : Fin m, (α.1 j : ℕ) = k then
-          MvPolynomial.C ((∏ j : Fin m, ((α.1 j : ℕ).factorial : ℝ))⁻¹ *
-              ∏ j : Fin m, u j ^ (α.1 j : ℕ)) *
-            iterPderivY exps (fun j ↦ (α.1 j : ℕ)) P
+        if ∑ j : Fin m, (α.val j : ℕ) = k then
+          MvPolynomial.C ((∏ j : Fin m, ((α.val j : ℕ).factorial : ℝ))⁻¹ *
+              ∏ j : Fin m, u j ^ (α.val j : ℕ)) *
+            iterPderivY exps (fun j ↦ (α.val j : ℕ)) P
         else 0 := by
   classical
   induction k with
@@ -283,7 +285,7 @@ lemma iterate_dirDerivY_eq_sum {n m s : ℕ} (exps : Fin s → ℝ) (u : Fin m �
     · intro α _ hne
       exfalso; apply hne
       ext j
-      exact Nat.eq_zero_of_le_zero (Nat.lt_one_iff.mp (α.1 j).2).le
+      exact Nat.eq_zero_of_le_zero (Nat.lt_one_iff.mp (α.val j).isLt).le
     · intro h; exact False.elim (h (Finset.mem_univ _))
   | succ k ih =>
     have hk_ne : ((k + 1 : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero k)
@@ -292,16 +294,16 @@ lemma iterate_dirDerivY_eq_sum {n m s : ℕ} (exps : Fin s → ℝ) (u : Fin m �
     rw [hfac, map_mul, mul_assoc, Function.iterate_succ_apply',
       ← dirDerivY_C_mul, ih, dirDerivY_sum]
     have hstep_term : ∀ α : DegIdx m k,
-        dirDerivY exps u (if ∑ j : Fin m, (α.1 j : ℕ) = k then
-            MvPolynomial.C ((∏ j : Fin m, ((α.1 j : ℕ).factorial : ℝ))⁻¹ *
-                ∏ j : Fin m, u j ^ (α.1 j : ℕ)) *
-              iterPderivY exps (fun j ↦ (α.1 j : ℕ)) P
+        dirDerivY exps u (if ∑ j : Fin m, (α.val j : ℕ) = k then
+            MvPolynomial.C ((∏ j : Fin m, ((α.val j : ℕ).factorial : ℝ))⁻¹ *
+                ∏ j : Fin m, u j ^ (α.val j : ℕ)) *
+              iterPderivY exps (fun j ↦ (α.val j : ℕ)) P
           else 0) =
         ∑ i : Fin m,
-          if ∑ j : Fin m, (α.1 j : ℕ) = k then
-            MvPolynomial.C (u i * (∏ j : Fin m, ((α.1 j : ℕ).factorial : ℝ))⁻¹ *
-                ∏ j : Fin m, u j ^ (α.1 j : ℕ)) *
-              iterPderivY exps (Function.update (fun j ↦ (α.1 j : ℕ)) i ((α.1 i : ℕ) + 1)) P
+          if ∑ j : Fin m, (α.val j : ℕ) = k then
+            MvPolynomial.C (u i * (∏ j : Fin m, ((α.val j : ℕ).factorial : ℝ))⁻¹ *
+                ∏ j : Fin m, u j ^ (α.val j : ℕ)) *
+              iterPderivY exps (Function.update (fun j ↦ (α.val j : ℕ)) i ((α.val i : ℕ) + 1)) P
           else 0 := by
       intro α
       split_ifs with hα
@@ -314,111 +316,112 @@ lemma iterate_dirDerivY_eq_sum {n m s : ℕ} (exps : Fin s → ℝ) (u : Fin m �
     rw [Finset.sum_comm, Finset.mul_sum]
     have hreidx : ∀ (i : Fin m),
         ∑ α : DegIdx m k,
-            (if ∑ j : Fin m, (α.1 j : ℕ) = k then
-              MvPolynomial.C (u i * (∏ j : Fin m, ((α.1 j : ℕ).factorial : ℝ))⁻¹ *
-                  ∏ j : Fin m, u j ^ (α.1 j : ℕ)) *
-                iterPderivY exps (Function.update (fun j ↦ (α.1 j : ℕ)) i ((α.1 i : ℕ) + 1)) P
+            (if ∑ j : Fin m, (α.val j : ℕ) = k then
+              MvPolynomial.C (u i * (∏ j : Fin m, ((α.val j : ℕ).factorial : ℝ))⁻¹ *
+                  ∏ j : Fin m, u j ^ (α.val j : ℕ)) *
+                iterPderivY exps (Function.update (fun j ↦ (α.val j : ℕ)) i ((α.val i : ℕ) + 1)) P
             else 0) =
         ∑ β : DegIdx m (k + 1),
-          if ∑ j : Fin m, (β.1 j : ℕ) = k + 1 then
-            MvPolynomial.C (((β.1 i : ℕ) : ℝ) *
-                (∏ j : Fin m, ((β.1 j : ℕ).factorial : ℝ))⁻¹ *
-                ∏ j : Fin m, u j ^ (β.1 j : ℕ)) *
-              iterPderivY exps (fun j ↦ (β.1 j : ℕ)) P
+          if ∑ j : Fin m, (β.val j : ℕ) = k + 1 then
+            MvPolynomial.C (((β.val i : ℕ) : ℝ) *
+                (∏ j : Fin m, ((β.val j : ℕ).factorial : ℝ))⁻¹ *
+                ∏ j : Fin m, u j ^ (β.val j : ℕ)) *
+              iterPderivY exps (fun j ↦ (β.val j : ℕ)) P
           else 0 := by
       intro i
       rw [← Finset.sum_filter, ← Finset.sum_filter]
       have hsub_zero : ∑ β ∈ Finset.univ.filter (fun β : DegIdx m (k + 1) ↦
-            ∑ j : Fin m, (β.1 j : ℕ) = k + 1),
-            MvPolynomial.C (((β.1 i : ℕ) : ℝ) *
-                (∏ j : Fin m, ((β.1 j : ℕ).factorial : ℝ))⁻¹ *
-                ∏ j : Fin m, u j ^ (β.1 j : ℕ)) *
-              iterPderivY exps (fun j ↦ (β.1 j : ℕ)) P =
+            ∑ j : Fin m, (β.val j : ℕ) = k + 1),
+            MvPolynomial.C (((β.val i : ℕ) : ℝ) *
+                (∏ j : Fin m, ((β.val j : ℕ).factorial : ℝ))⁻¹ *
+                ∏ j : Fin m, u j ^ (β.val j : ℕ)) *
+              iterPderivY exps (fun j ↦ (β.val j : ℕ)) P =
           ∑ β ∈ Finset.univ.filter (fun β : DegIdx m (k + 1) ↦
-            ∑ j : Fin m, (β.1 j : ℕ) = k + 1 ∧ 0 < (β.1 i : ℕ)),
-            MvPolynomial.C (((β.1 i : ℕ) : ℝ) *
-                (∏ j : Fin m, ((β.1 j : ℕ).factorial : ℝ))⁻¹ *
-                ∏ j : Fin m, u j ^ (β.1 j : ℕ)) *
-              iterPderivY exps (fun j ↦ (β.1 j : ℕ)) P := by
+            ∑ j : Fin m, (β.val j : ℕ) = k + 1 ∧ 0 < (β.val i : ℕ)),
+            MvPolynomial.C (((β.val i : ℕ) : ℝ) *
+                (∏ j : Fin m, ((β.val j : ℕ).factorial : ℝ))⁻¹ *
+                ∏ j : Fin m, u j ^ (β.val j : ℕ)) *
+              iterPderivY exps (fun j ↦ (β.val j : ℕ)) P := by
         symm
         refine Finset.sum_subset (fun β hβ ↦ ?_) (fun β hβ hnot ↦ ?_)
         · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hβ ⊢; exact hβ.1
         · simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_and, not_lt,
             Nat.le_zero] at hβ hnot
-          have hi0 : (β.1 i : ℕ) = 0 := hnot hβ
+          have hi0 : (β.val i : ℕ) = 0 := hnot hβ
           simp [hi0]
       rw [hsub_zero]
       refine Finset.sum_bij
         (fun (α : DegIdx m k) hα ↦
-          ⟨fun j ↦ if j = i then ⟨(α.1 i : ℕ) + 1, Nat.succ_lt_succ (α.1 i).2⟩
-            else ⟨(α.1 j : ℕ), Nat.lt_succ_of_lt (α.1 j).2⟩, by
-            have hsum_eq : ∑ j : Fin m, (if j = i then (α.1 i : ℕ) + 1 else (α.1 j : ℕ)) =
-                (∑ j : Fin m, (α.1 j : ℕ)) + 1 := by
+          ⟨fun j ↦ if j = i then ⟨(α.val i : ℕ) + 1, Nat.succ_lt_succ (α.val i).isLt⟩
+            else ⟨(α.val j : ℕ), Nat.lt_succ_of_lt (α.val j).isLt⟩, by
+            have hsum_eq : ∑ j : Fin m, (if j = i then (α.val i : ℕ) + 1 else (α.val j : ℕ)) =
+                (∑ j : Fin m, (α.val j : ℕ)) + 1 := by
               rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ i),
-                ← Finset.add_sum_erase Finset.univ (fun j ↦ (α.1 j : ℕ)) (Finset.mem_univ i)]
+                ← Finset.add_sum_erase Finset.univ (fun j ↦ (α.val j : ℕ)) (Finset.mem_univ i)]
               simp only [↓reduceIte]
               have hrest : ∑ j ∈ Finset.univ.erase i,
-                  (if j = i then (α.1 i : ℕ) + 1 else (α.1 j : ℕ)) =
-                  ∑ j ∈ Finset.univ.erase i, (α.1 j : ℕ) :=
+                  (if j = i then (α.val i : ℕ) + 1 else (α.val j : ℕ)) =
+                  ∑ j ∈ Finset.univ.erase i, (α.val j : ℕ) :=
                 Finset.sum_congr rfl fun j hj ↦ by simp [(Finset.mem_erase.mp hj).1]
               rw [hrest]; omega
             have hsum' : ∑ j : Fin m,
-                ((if j = i then ⟨(α.1 i : ℕ) + 1, Nat.succ_lt_succ (α.1 i).2⟩
-                  else ⟨(α.1 j : ℕ), Nat.lt_succ_of_lt (α.1 j).2⟩ : Fin (k + 2)) : ℕ) =
-                (∑ j : Fin m, (α.1 j : ℕ)) + 1 := by
+                ((if j = i then ⟨(α.val i : ℕ) + 1, Nat.succ_lt_succ (α.val i).isLt⟩
+                  else ⟨(α.val j : ℕ), Nat.lt_succ_of_lt (α.val j).isLt⟩ : Fin (k + 2)) : ℕ) =
+                (∑ j : Fin m, (α.val j : ℕ)) + 1 := by
               convert hsum_eq using 2 with j
               split_ifs <;> rfl
             rw [hsum']
-            exact Nat.succ_le_succ α.2⟩)
+            exact Nat.succ_le_succ α.property⟩)
         ?_ ?_ ?_ ?_
       · intro α hα
         simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hα ⊢
         refine ⟨?_, by simp⟩
         have hsum_eq : ∑ j : Fin m,
-            ((if j = i then ⟨(α.1 i : ℕ) + 1, Nat.succ_lt_succ (α.1 i).2⟩
-              else ⟨(α.1 j : ℕ), Nat.lt_succ_of_lt (α.1 j).2⟩ : Fin (k + 2)) : ℕ) =
-            (∑ j : Fin m, (α.1 j : ℕ)) + 1 := by
+            ((if j = i then ⟨(α.val i : ℕ) + 1, Nat.succ_lt_succ (α.val i).isLt⟩
+              else ⟨(α.val j : ℕ), Nat.lt_succ_of_lt (α.val j).isLt⟩ : Fin (k + 2)) : ℕ) =
+            (∑ j : Fin m, (α.val j : ℕ)) + 1 := by
           rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ i),
-            ← Finset.add_sum_erase Finset.univ (fun j ↦ (α.1 j : ℕ)) (Finset.mem_univ i)]
+            ← Finset.add_sum_erase Finset.univ (fun j ↦ (α.val j : ℕ)) (Finset.mem_univ i)]
           simp only [↓reduceIte]
           have hrest : ∑ j ∈ Finset.univ.erase i,
-              ((if j = i then ⟨(α.1 i : ℕ) + 1, Nat.succ_lt_succ (α.1 i).2⟩
-                else ⟨(α.1 j : ℕ), Nat.lt_succ_of_lt (α.1 j).2⟩ : Fin (k + 2)) : ℕ) =
-              ∑ j ∈ Finset.univ.erase i, (α.1 j : ℕ) :=
+              ((if j = i then ⟨(α.val i : ℕ) + 1, Nat.succ_lt_succ (α.val i).isLt⟩
+                else ⟨(α.val j : ℕ), Nat.lt_succ_of_lt (α.val j).isLt⟩ : Fin (k + 2)) : ℕ) =
+              ∑ j ∈ Finset.univ.erase i, (α.val j : ℕ) :=
             Finset.sum_congr rfl fun j hj ↦ by simp [(Finset.mem_erase.mp hj).1]
           rw [hrest]; omega
         rw [hsum_eq, hα]
       · intro α₁ _ α₂ _ hEq
         ext j
-        have hj := congrArg (fun γ : DegIdx m (k + 1) ↦ (γ.1 j : ℕ)) hEq
+        have hj := congrArg (fun γ : DegIdx m (k + 1) ↦ (γ.val j : ℕ)) hEq
         by_cases hji : j = i
         · subst hji; simp only [↓reduceIte] at hj; omega
         · simp only [hji, ↓reduceIte] at hj; exact hj
       · intro β hβ
         simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hβ
-        have hlt_j : ∀ j : Fin m, (if j = i then (β.1 i : ℕ) - 1 else (β.1 j : ℕ)) < k + 1 := by
+        have hlt_j : ∀ j : Fin m, (if j = i then (β.val i : ℕ) - 1 else (β.val j : ℕ)) < k + 1 := by
           intro j
           by_cases hji : j = i
-          · subst hji; simp only [↓reduceIte]; have := (β.1 j).2; omega
+          · subst hji; simp only [↓reduceIte]; have := (β.val j).isLt; omega
           · simp only [hji, ↓reduceIte]
-            have hle : (β.1 j : ℕ) + (β.1 i : ℕ) ≤ ∑ r : Fin m, (β.1 r : ℕ) := by
+            have hle : (β.val j : ℕ) + (β.val i : ℕ) ≤ ∑ r : Fin m, (β.val r : ℕ) := by
               have hpair : ({j, i} : Finset (Fin m)) ⊆ Finset.univ := Finset.subset_univ _
               have hsum_pair := Finset.sum_le_sum_of_subset_of_nonneg
-                (f := fun r : Fin m ↦ (β.1 r : ℕ)) hpair (fun _ _ _ ↦ Nat.zero_le _)
+                (f := fun r : Fin m ↦ (β.val r : ℕ)) hpair (fun _ _ _ ↦ Nat.zero_le _)
               rwa [Finset.sum_pair hji] at hsum_pair
             omega
-        have hsum_α : ∑ j : Fin m, (if j = i then (β.1 i : ℕ) - 1 else (β.1 j : ℕ)) = k := by
+        have hsum_α : ∑ j : Fin m, (if j = i then (β.val i : ℕ) - 1 else (β.val j : ℕ)) = k := by
           rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ i)]
           have hβ_sum := hβ.1
-          rw [← Finset.add_sum_erase Finset.univ (fun j ↦ (β.1 j : ℕ)) (Finset.mem_univ i)]
+          rw [← Finset.add_sum_erase Finset.univ (fun j ↦ (β.val j : ℕ)) (Finset.mem_univ i)]
             at hβ_sum
           simp only [↓reduceIte]
           have hrest : ∑ j ∈ Finset.univ.erase i,
-              (if j = i then (β.1 i : ℕ) - 1 else (β.1 j : ℕ)) =
-              ∑ j ∈ Finset.univ.erase i, (β.1 j : ℕ) :=
+              (if j = i then (β.val i : ℕ) - 1 else (β.val j : ℕ)) =
+              ∑ j ∈ Finset.univ.erase i, (β.val j : ℕ) :=
             Finset.sum_congr rfl fun j hj ↦ by simp [(Finset.mem_erase.mp hj).1]
           rw [hrest]; omega
-        let α : DegIdx m k := ⟨fun j ↦ ⟨if j = i then (β.1 i : ℕ) - 1 else (β.1 j : ℕ), hlt_j j⟩,
+        let α : DegIdx m k :=
+            ⟨fun j ↦ ⟨if j = i then (β.val i : ℕ) - 1 else (β.val j : ℕ), hlt_j j⟩,
           by simpa only using hsum_α.le⟩
         refine ⟨α, by simp only [Finset.mem_filter, Finset.mem_univ, true_and]; exact hsum_α, ?_⟩
         ext j
@@ -426,51 +429,53 @@ lemma iterate_dirDerivY_eq_sum {n m s : ℕ} (exps : Fin s → ℝ) (u : Fin m �
         · subst hji; simp only [↓reduceIte, α]; omega
         · simp only [hji, ↓reduceIte, α]
       · intro α _
-        have hfn : Function.update (fun j : Fin m ↦ (α.1 j : ℕ)) i ((α.1 i : ℕ) + 1) =
-            fun j ↦ ((if j = i then ⟨(α.1 i : ℕ) + 1, Nat.succ_lt_succ (α.1 i).2⟩
-              else ⟨(α.1 j : ℕ), Nat.lt_succ_of_lt (α.1 j).2⟩ : Fin (k + 2)) : ℕ) := by
+        have hfn : Function.update (fun j : Fin m ↦ (α.val j : ℕ)) i ((α.val i : ℕ) + 1) =
+            fun j ↦ ((if j = i then ⟨(α.val i : ℕ) + 1, Nat.succ_lt_succ (α.val i).isLt⟩
+              else ⟨(α.val j : ℕ), Nat.lt_succ_of_lt (α.val j).isLt⟩ : Fin (k + 2)) : ℕ) := by
           ext j
           by_cases hji : j = i
           · subst hji; simp
           · simp [hji]
         rw [hfn]
         congr 2
-        rw [← Finset.mul_prod_erase Finset.univ (fun j ↦ ((α.1 j : ℕ).factorial : ℝ))
+        rw [← Finset.mul_prod_erase Finset.univ (fun j ↦ ((α.val j : ℕ).factorial : ℝ))
             (Finset.mem_univ i),
           ← Finset.mul_prod_erase Finset.univ (fun j ↦
-            ((((if j = i then ⟨(α.1 i : ℕ) + 1, Nat.succ_lt_succ (α.1 i).2⟩
-              else ⟨(α.1 j : ℕ), Nat.lt_succ_of_lt (α.1 j).2⟩ : Fin (k + 2)) : ℕ).factorial) : ℝ))
+            ((((if j = i then ⟨(α.val i : ℕ) + 1, Nat.succ_lt_succ (α.val i).isLt⟩
+              else ⟨(α.val j : ℕ), Nat.lt_succ_of_lt (α.val j).isLt⟩ : Fin (k +
+                  2)) : ℕ).factorial) : ℝ))
             (Finset.mem_univ i),
-          ← Finset.mul_prod_erase Finset.univ (fun j ↦ u j ^ (α.1 j : ℕ)) (Finset.mem_univ i),
+          ← Finset.mul_prod_erase Finset.univ (fun j ↦ u j ^ (α.val j : ℕ)) (Finset.mem_univ i),
           ← Finset.mul_prod_erase Finset.univ (fun j ↦ u j ^ ((if j = i then
-            ⟨(α.1 i : ℕ) + 1, Nat.succ_lt_succ (α.1 i).2⟩
-            else ⟨(α.1 j : ℕ), Nat.lt_succ_of_lt (α.1 j).2⟩ : Fin (k + 2)) : ℕ))
+            ⟨(α.val i : ℕ) + 1, Nat.succ_lt_succ (α.val i).isLt⟩
+            else ⟨(α.val j : ℕ), Nat.lt_succ_of_lt (α.val j).isLt⟩ : Fin (k + 2)) : ℕ))
               (Finset.mem_univ i)]
         have hrest_fac : ∏ j ∈ Finset.univ.erase i,
-            ((((if j = i then ⟨(α.1 i : ℕ) + 1, Nat.succ_lt_succ (α.1 i).2⟩
-              else ⟨(α.1 j : ℕ), Nat.lt_succ_of_lt (α.1 j).2⟩ : Fin (k + 2)) : ℕ).factorial) : ℝ) =
-            ∏ j ∈ Finset.univ.erase i, ((α.1 j : ℕ).factorial : ℝ) :=
+            ((((if j = i then ⟨(α.val i : ℕ) + 1, Nat.succ_lt_succ (α.val i).isLt⟩
+              else ⟨(α.val j : ℕ), Nat.lt_succ_of_lt (α.val j).isLt⟩ : Fin (k +
+                  2)) : ℕ).factorial) : ℝ) =
+            ∏ j ∈ Finset.univ.erase i, ((α.val j : ℕ).factorial : ℝ) :=
           Finset.prod_congr rfl fun j hj ↦ by simp [(Finset.mem_erase.mp hj).1]
         have hrest_pow : ∏ j ∈ Finset.univ.erase i,
-            u j ^ ((if j = i then ⟨(α.1 i : ℕ) + 1, Nat.succ_lt_succ (α.1 i).2⟩
-              else ⟨(α.1 j : ℕ), Nat.lt_succ_of_lt (α.1 j).2⟩ : Fin (k + 2)) : ℕ) =
-            ∏ j ∈ Finset.univ.erase i, u j ^ (α.1 j : ℕ) :=
+            u j ^ ((if j = i then ⟨(α.val i : ℕ) + 1, Nat.succ_lt_succ (α.val i).isLt⟩
+              else ⟨(α.val j : ℕ), Nat.lt_succ_of_lt (α.val j).isLt⟩ : Fin (k + 2)) : ℕ) =
+            ∏ j ∈ Finset.univ.erase i, u j ^ (α.val j : ℕ) :=
           Finset.prod_congr rfl fun j hj ↦ by simp [(Finset.mem_erase.mp hj).1]
         simp only [↓reduceIte, hrest_fac, hrest_pow, Nat.factorial_succ, Nat.cast_mul, pow_succ',
           mul_inv]
-        have hsucc_ne : (((α.1 i : ℕ) + 1 : ℕ) : ℝ) ≠ 0 :=
+        have hsucc_ne : (((α.val i : ℕ) + 1 : ℕ) : ℝ) ≠ 0 :=
           Nat.cast_ne_zero.mpr (Nat.succ_ne_zero _)
         field_simp [hsucc_ne]
     simp_rw [hreidx]
     simp_rw [Finset.mul_sum]
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun β _ ↦ ?_
-    by_cases hβ : ∑ j : Fin m, (β.1 j : ℕ) = k + 1
+    by_cases hβ : ∑ j : Fin m, (β.val j : ℕ) = k + 1
     · simp only [hβ, ↓reduceIte]
       rw [← Finset.mul_sum, ← Finset.sum_mul, ← map_sum, ← mul_assoc, ← map_mul]
       congr 2
       rw [← Finset.sum_mul, ← Finset.sum_mul]
-      have hsum_cast : (∑ i : Fin m, ((β.1 i : ℕ) : ℝ)) = ((k + 1 : ℕ) : ℝ) := by
+      have hsum_cast : (∑ i : Fin m, ((β.val i : ℕ) : ℝ)) = ((k + 1 : ℕ) : ℝ) := by
         rw [← Nat.cast_sum, hβ]
       rw [hsum_cast]
       field_simp [hk_ne]
@@ -483,22 +488,22 @@ noncomputable def taylorPolyYSingle {n m s : ℕ} (exps : Fin s → ℝ) (N : �
     (f : MvPolynomial (PowerVar n m s) ℝ) (z : Fin (n + m) → ℝ) : MvPolynomial (Fin m) ℝ :=
   ∑ α : DegIdx m N,
     MvPolynomial.monomial (degIdxToFinsupp α)
-      ((∏ j : Fin m, ((α.1 j : ℕ).factorial : ℝ))⁻¹ *
-        evalPowerPolyVec exps (iterPderivY exps (fun j ↦ (α.1 j : ℕ)) f) z)
+      ((∏ j : Fin m, ((α.val j : ℕ).factorial : ℝ))⁻¹ *
+        evalPowerPolyVec exps (iterPderivY exps (fun j ↦ (α.val j : ℕ)) f) z)
 
 lemma taylorPolyYSingle_def {n m s : ℕ} (exps : Fin s → ℝ) (N : ℕ)
     (f : MvPolynomial (PowerVar n m s) ℝ) (z : Fin (n + m) → ℝ) :
     taylorPolyYSingle exps N f z =
       ∑ α : DegIdx m N,
         MvPolynomial.monomial (degIdxToFinsupp α)
-          ((∏ j : Fin m, ((α.1 j : ℕ).factorial : ℝ))⁻¹ *
-            evalPowerPolyVec exps (iterPderivY exps (fun j ↦ (α.1 j : ℕ)) f) z) := rfl
+          ((∏ j : Fin m, ((α.val j : ℕ).factorial : ℝ))⁻¹ *
+            evalPowerPolyVec exps (iterPderivY exps (fun j ↦ (α.val j : ℕ)) f) z) := rfl
 
 lemma coeff_taylorPolyYSingle {n m s : ℕ} (exps : Fin s → ℝ) (N : ℕ)
     (f : MvPolynomial (PowerVar n m s) ℝ) (z : Fin (n + m) → ℝ) (α : DegIdx m N) :
     (taylorPolyYSingle exps N f z).coeff (degIdxToFinsupp α) =
-      (∏ j : Fin m, ((α.1 j : ℕ).factorial : ℝ))⁻¹ *
-        evalPowerPolyVec exps (iterPderivY exps (fun j ↦ (α.1 j : ℕ)) f) z := by
+      (∏ j : Fin m, ((α.val j : ℕ).factorial : ℝ))⁻¹ *
+        evalPowerPolyVec exps (iterPderivY exps (fun j ↦ (α.val j : ℕ)) f) z := by
   classical
   rw [taylorPolyYSingle_def, MvPolynomial.coeff_sum]
   rw [Finset.sum_eq_single α]
@@ -506,7 +511,7 @@ lemma coeff_taylorPolyYSingle {n m s : ℕ} (exps : Fin s → ℝ) (N : ℕ)
   · intro γ _ hne
     have hne' : degIdxToFinsupp γ ≠ degIdxToFinsupp α :=
       fun h ↦ hne (degIdxToFinsupp_injective h)
-    simp [MvPolynomial.coeff_monomial, hne']
+    simp [MvPolynomial.coeff_monomial, hne'.symm]
   · intro h; exact False.elim (h (Finset.mem_univ _))
 
 lemma truncPoly_taylorPolyYSingle {n m s : ℕ} (exps : Fin s → ℝ) (N : ℕ)
@@ -526,10 +531,10 @@ lemma eval_taylorPolyYSingle_eq_dirDeriv_sum {n m s : ℕ} (exps : Fin s → ℝ
   have hterm : ∀ k ∈ Finset.range (N + 1),
       evalPowerPolyVec exps ((dirDerivY exps u)^[k] f) z / (k.factorial : ℝ) =
         ∑ α : DegIdx m N,
-          if ∑ j : Fin m, (α.1 j : ℕ) = k then
-            (∏ j : Fin m, ((α.1 j : ℕ).factorial : ℝ))⁻¹ *
-              evalPowerPolyVec exps (iterPderivY exps (fun j ↦ (α.1 j : ℕ)) f) z *
-              ∏ j : Fin m, u j ^ (α.1 j : ℕ)
+          if ∑ j : Fin m, (α.val j : ℕ) = k then
+            (∏ j : Fin m, ((α.val j : ℕ).factorial : ℝ))⁻¹ *
+              evalPowerPolyVec exps (iterPderivY exps (fun j ↦ (α.val j : ℕ)) f) z *
+              ∏ j : Fin m, u j ^ (α.val j : ℕ)
           else 0 := by
     intro k hk
     have hkN : k ≤ N := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
@@ -539,21 +544,21 @@ lemma eval_taylorPolyYSingle_eq_dirDeriv_sum {n m s : ℕ} (exps : Fin s → ℝ
     simp_rw [apply_ite (fun Q ↦ evalPowerPolyVec exps Q z), evalPowerPolyVec_zero]
     rw [← Finset.sum_filter, ← Finset.sum_filter]
     refine Finset.sum_bij
-      (fun (α : DegIdx m k) _ ↦ ⟨fun j ↦ ⟨(α.1 j : ℕ), Nat.lt_succ_of_le (Nat.le_trans
-        (Nat.lt_succ_iff.mp (α.1 j).2) hkN)⟩, α.2.trans hkN⟩)
+      (fun (α : DegIdx m k) _ ↦ ⟨fun j ↦ ⟨(α.val j : ℕ), Nat.lt_succ_of_le (Nat.le_trans
+        (Nat.lt_succ_iff.mp (α.val j).isLt) hkN)⟩, α.property.trans hkN⟩)
       ?_ ?_ ?_ ?_
     · intro α hα
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hα ⊢
       exact hα
     · intro α₁ _ α₂ _ hEq
       ext j
-      exact congrArg (fun γ : DegIdx m N ↦ (γ.1 j : ℕ)) hEq
+      exact congrArg (fun γ : DegIdx m N ↦ (γ.val j : ℕ)) hEq
     · intro β hβ
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hβ
-      have hlt : ∀ j : Fin m, (β.1 j : ℕ) < k + 1 := fun j ↦
+      have hlt : ∀ j : Fin m, (β.val j : ℕ) < k + 1 := fun j ↦
         Nat.lt_succ_of_le
           ((Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ j)).trans hβ.le)
-      refine ⟨⟨fun j ↦ ⟨(β.1 j : ℕ), hlt j⟩, hβ.le⟩,
+      refine ⟨⟨fun j ↦ ⟨(β.val j : ℕ), hlt j⟩, hβ.le⟩,
         by simp only [Finset.mem_filter, Finset.mem_univ, true_and]; exact hβ, ?_⟩
       ext j; rfl
     · intro α hα
@@ -562,7 +567,7 @@ lemma eval_taylorPolyYSingle_eq_dirDeriv_sum {n m s : ℕ} (exps : Fin s → ℝ
       ring
   rw [Finset.sum_congr rfl hterm, Finset.sum_comm, taylorPolyYSingle_def, map_sum]
   refine Finset.sum_congr rfl fun α _ ↦ ?_
-  rw [Finset.sum_eq_single (∑ j : Fin m, (α.1 j : ℕ))]
+  rw [Finset.sum_eq_single (∑ j : Fin m, (α.val j : ℕ))]
   · simp only [↓reduceIte, MvPolynomial.eval_monomial, Finsupp.prod]
     congr 1
     refine Finset.prod_subset (Finset.subset_univ _) fun j _ hnot ↦ ?_
@@ -570,7 +575,7 @@ lemma eval_taylorPolyYSingle_eq_dirDeriv_sum {n m s : ℕ} (exps : Fin s → ℝ
     simp [h0]
   · intro k _ hne; simp [Ne.symm hne]
   · intro hnot
-    exact False.elim (hnot (Finset.mem_range.mpr (Nat.lt_succ_of_le α.2)))
+    exact False.elim (hnot (Finset.mem_range.mpr (Nat.lt_succ_of_le α.property)))
 
 lemma pderiv_taylorPolyYSingle {n m s : ℕ} (exps : Fin s → ℝ) (N : ℕ)
     (f : MvPolynomial (PowerVar n m s) ℝ) (z : Fin (n + m) → ℝ) (i : Fin m) :
@@ -583,22 +588,22 @@ lemma pderiv_taylorPolyYSingle {n m s : ℕ} (exps : Fin s → ℝ) (N : ℕ)
   · obtain ⟨β, rfl⟩ := exists_degIdxToFinsupp_of_sum_le hγ
     rw [coeff_taylorPolyYSingle]
     let α₀ : DegIdx m (N + 1) :=
-      ⟨fun j ↦ if j = i then ⟨(β.1 i : ℕ) + 1, Nat.succ_lt_succ (β.1 i).2⟩
-        else ⟨(β.1 j : ℕ), Nat.lt_succ_of_lt (β.1 j).2⟩, by
+      ⟨fun j ↦ if j = i then ⟨(β.val i : ℕ) + 1, Nat.succ_lt_succ (β.val i).isLt⟩
+        else ⟨(β.val j : ℕ), Nat.lt_succ_of_lt (β.val j).isLt⟩, by
         have hsum : ∑ j : Fin m,
-            ((if j = i then ⟨(β.1 i : ℕ) + 1, Nat.succ_lt_succ (β.1 i).2⟩
-              else ⟨(β.1 j : ℕ), Nat.lt_succ_of_lt (β.1 j).2⟩ : Fin (N + 2)) : ℕ) =
-            (∑ j : Fin m, (β.1 j : ℕ)) + 1 := by
+            ((if j = i then ⟨(β.val i : ℕ) + 1, Nat.succ_lt_succ (β.val i).isLt⟩
+              else ⟨(β.val j : ℕ), Nat.lt_succ_of_lt (β.val j).isLt⟩ : Fin (N + 2)) : ℕ) =
+            (∑ j : Fin m, (β.val j : ℕ)) + 1 := by
           rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ i),
-            ← Finset.add_sum_erase Finset.univ (fun j ↦ (β.1 j : ℕ)) (Finset.mem_univ i)]
+            ← Finset.add_sum_erase Finset.univ (fun j ↦ (β.val j : ℕ)) (Finset.mem_univ i)]
           simp only [↓reduceIte]
           have hrest : ∑ j ∈ Finset.univ.erase i,
-              ((if j = i then ⟨(β.1 i : ℕ) + 1, Nat.succ_lt_succ (β.1 i).2⟩
-                else ⟨(β.1 j : ℕ), Nat.lt_succ_of_lt (β.1 j).2⟩ : Fin (N + 2)) : ℕ) =
-              ∑ j ∈ Finset.univ.erase i, (β.1 j : ℕ) :=
+              ((if j = i then ⟨(β.val i : ℕ) + 1, Nat.succ_lt_succ (β.val i).isLt⟩
+                else ⟨(β.val j : ℕ), Nat.lt_succ_of_lt (β.val j).isLt⟩ : Fin (N + 2)) : ℕ) =
+              ∑ j ∈ Finset.univ.erase i, (β.val j : ℕ) :=
             Finset.sum_congr rfl fun j hj ↦ by simp [(Finset.mem_erase.mp hj).1]
           rw [hrest]; omega
-        rw [hsum]; exact Nat.succ_le_succ β.2⟩
+        rw [hsum]; exact Nat.succ_le_succ β.property⟩
     have hsub₀ : degIdxToFinsupp α₀ - Finsupp.single i 1 = degIdxToFinsupp β := by
       ext j
       by_cases hji : j = i
@@ -607,25 +612,25 @@ lemma pderiv_taylorPolyYSingle {n m s : ℕ} (exps : Fin s → ℝ) (N : ℕ)
     rw [Finset.sum_eq_single α₀]
     · rw [MvPolynomial.pderiv_monomial, MvPolynomial.coeff_monomial, hsub₀]
       simp only [↓reduceIte, degIdxToFinsupp_apply]
-      have hfn : (fun j : Fin m ↦ (α₀.1 j : ℕ)) =
-          Function.update (fun j : Fin m ↦ (β.1 j : ℕ)) i ((β.1 i : ℕ) + 1) := by
+      have hfn : (fun j : Fin m ↦ (α₀.val j : ℕ)) =
+          Function.update (fun j : Fin m ↦ (β.val j : ℕ)) i ((β.val i : ℕ) + 1) := by
         ext j
         by_cases hji : j = i
         · subst hji; simp [α₀]
         · simp [α₀, hji]
       rw [hfn, iterPderivY_update_succ, iterPderivY_pderivY_comm]
-      have hfac_eq : (∏ j : Fin m, ((α₀.1 j : ℕ).factorial : ℝ)) =
-          (((β.1 i : ℕ) + 1 : ℕ) : ℝ) * ∏ j : Fin m, ((β.1 j : ℕ).factorial : ℝ) := by
+      have hfac_eq : (∏ j : Fin m, ((α₀.val j : ℕ).factorial : ℝ)) =
+          (((β.val i : ℕ) + 1 : ℕ) : ℝ) * ∏ j : Fin m, ((β.val j : ℕ).factorial : ℝ) := by
         rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ i),
-          ← Finset.mul_prod_erase Finset.univ (fun j ↦ ((β.1 j : ℕ).factorial : ℝ))
+          ← Finset.mul_prod_erase Finset.univ (fun j ↦ ((β.val j : ℕ).factorial : ℝ))
             (Finset.mem_univ i)]
-        have hrest : ∏ j ∈ Finset.univ.erase i, ((α₀.1 j : ℕ).factorial : ℝ) =
-            ∏ j ∈ Finset.univ.erase i, ((β.1 j : ℕ).factorial : ℝ) :=
+        have hrest : ∏ j ∈ Finset.univ.erase i, ((α₀.val j : ℕ).factorial : ℝ) =
+            ∏ j ∈ Finset.univ.erase i, ((β.val j : ℕ).factorial : ℝ) :=
           Finset.prod_congr rfl fun j hj ↦ by simp [α₀, (Finset.mem_erase.mp hj).1]
         simp only [α₀, ↓reduceIte, hrest, Nat.factorial_succ, Nat.cast_mul, mul_assoc]
-      have hval_i : (α₀.1 i : ℕ) = (β.1 i : ℕ) + 1 := by simp [α₀]
+      have hval_i : (α₀.val i : ℕ) = (β.val i : ℕ) + 1 := by simp [α₀]
       rw [hfac_eq, hval_i, mul_inv]
-      have hne0 : (((β.1 i : ℕ) + 1 : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero _)
+      have hne0 : (((β.val i : ℕ) + 1 : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero _)
       field_simp [hne0]
     · intro α _ hne
       rw [MvPolynomial.pderiv_monomial, MvPolynomial.coeff_monomial]
@@ -644,7 +649,7 @@ lemma pderiv_taylorPolyYSingle {n m s : ℕ} (exps : Fin s → ℝ) (N : ℕ)
           · simp only [Finsupp.tsub_apply, Finsupp.single_eq_of_ne hji, Nat.sub_zero,
               degIdxToFinsupp_apply] at hj
             simp only [α₀, hji, ↓reduceIte]; exact hj
-        simp [hdiff]
+        simp [hdiff.symm]
     · intro h; exact False.elim (h (Finset.mem_univ _))
   · have hrhs : (taylorPolyYSingle exps N (pderivY exps i f) z).coeff γ = 0 := by
       rw [← truncPoly_taylorPolyYSingle, coeff_truncPoly]
@@ -672,7 +677,7 @@ lemma pderiv_taylorPolyYSingle {n m s : ℕ} (exps : Fin s → ℝ) (N : ℕ)
           omega
         have hα := sum_degIdxToFinsupp_le α
         omega
-      simp [hdiff]
+      simp [hdiff.symm]
 
 /-- Vector of degree-`≤ N` `y`-Taylor polynomials for an `m`-tuple `h`. -/
 noncomputable def taylorPolyY {n m s : ℕ} (exps : Fin s → ℝ) (N : ℕ)
@@ -690,19 +695,19 @@ noncomputable def idealMatrixPoly {n m s : ℕ} (exps : Fin s → ℝ) (N : ℕ)
     (h : Fin m → MvPolynomial (PowerVar n m s) ℝ) :
     Matrix (DegIdx m N) (DegIdx m N × Fin m) (MvPolynomial (PowerVar n m s) ℝ) :=
   Matrix.of fun α col ↦
-    if ∀ j : Fin m, (col.1.1 j : ℕ) ≤ (α.1 j : ℕ) then
+    if ∀ j : Fin m, (col.1.val j : ℕ) ≤ (α.val j : ℕ) then
       MvPolynomial.C
-          ((∏ j : Fin m, (((α.1 j : ℕ) - (col.1.1 j : ℕ)).factorial : ℝ))⁻¹) *
-        iterPderivY exps (fun j ↦ (α.1 j : ℕ) - (col.1.1 j : ℕ)) (h col.2)
+          ((∏ j : Fin m, (((α.val j : ℕ) - (col.1.val j : ℕ)).factorial : ℝ))⁻¹) *
+        iterPderivY exps (fun j ↦ (α.val j : ℕ) - (col.1.val j : ℕ)) (h col.2)
     else 0
 
 lemma idealMatrixPoly_def {n m s : ℕ} (exps : Fin s → ℝ) (N : ℕ)
     (h : Fin m → MvPolynomial (PowerVar n m s) ℝ) :
     idealMatrixPoly exps N h = Matrix.of fun α col ↦
-      if ∀ j : Fin m, (col.1.1 j : ℕ) ≤ (α.1 j : ℕ) then
+      if ∀ j : Fin m, (col.1.val j : ℕ) ≤ (α.val j : ℕ) then
         MvPolynomial.C
-            ((∏ j : Fin m, (((α.1 j : ℕ) - (col.1.1 j : ℕ)).factorial : ℝ))⁻¹) *
-          iterPderivY exps (fun j ↦ (α.1 j : ℕ) - (col.1.1 j : ℕ)) (h col.2)
+            ((∏ j : Fin m, (((α.val j : ℕ) - (col.1.val j : ℕ)).factorial : ℝ))⁻¹) *
+          iterPderivY exps (fun j ↦ (α.val j : ℕ) - (col.1.val j : ℕ)) (h col.2)
       else 0 := rfl
 
 lemma evalPowerPolyVec_idealMatrixPoly {n m s : ℕ} (exps : Fin s → ℝ) (N : ℕ)
@@ -713,11 +718,11 @@ lemma evalPowerPolyVec_idealMatrixPoly {n m s : ℕ} (exps : Fin s → ℝ) (N :
   rcases col with ⟨γ, a⟩
   rw [idealMatrixPoly_def, Matrix.of_apply, idealMatrix_apply_eq]
   split_ifs with hle
-  · have hdeg : ∑ j : Fin m, ((α.1 j : ℕ) - (γ.1 j : ℕ)) ≤ N :=
-      (Finset.sum_le_sum fun j _ ↦ Nat.sub_le _ _).trans α.2
-    have hlt : ∀ j : Fin m, (α.1 j : ℕ) - (γ.1 j : ℕ) < N + 1 := fun j ↦
-      Nat.lt_of_le_of_lt (Nat.sub_le _ _) (α.1 j).2
-    let δ : DegIdx m N := ⟨fun j ↦ ⟨(α.1 j : ℕ) - (γ.1 j : ℕ), hlt j⟩, hdeg⟩
+  · have hdeg : ∑ j : Fin m, ((α.val j : ℕ) - (γ.val j : ℕ)) ≤ N :=
+      (Finset.sum_le_sum fun j _ ↦ Nat.sub_le _ _).trans α.property
+    have hlt : ∀ j : Fin m, (α.val j : ℕ) - (γ.val j : ℕ) < N + 1 := fun j ↦
+      Nat.lt_of_le_of_lt (Nat.sub_le _ _) (α.val j).isLt
+    let δ : DegIdx m N := ⟨fun j ↦ ⟨(α.val j : ℕ) - (γ.val j : ℕ), hlt j⟩, hdeg⟩
     have hδ : degIdxToFinsupp δ = degIdxToFinsupp α - degIdxToFinsupp γ := by
       ext j; simp [δ]
     rw [← hδ, taylorPolyY_def, coeff_taylorPolyYSingle, evalPowerPolyVec_mul, evalPowerPolyVec_C]
@@ -777,112 +782,7 @@ lemma mem_allIdealMinorPolys_iff {n m s : ℕ} (exps : Fin s → ℝ) (N : ℕ)
       (e (e.symm (rowEmb, colEmb))).2 = _
     rw [Equiv.apply_symm_apply]
 
-/-! ### 3. Self-Contained 1D Taylor Remainder and Determinant Perturbation Bounds -/
-
-lemma abs_sub_taylorSum_le {f : ℕ → ℝ → ℝ} {N : ℕ} {M : ℝ} (_hM : 0 ≤ M)
-    (hderiv : ∀ k ≤ N, ∀ t ∈ Icc (0 : ℝ) 1, HasDerivAt (f k) (f (k + 1) t) t)
-    (hbound : ∀ t ∈ Icc (0 : ℝ) 1, |f (N + 1) t| ≤ M) :
-    ∀ t ∈ Icc (0 : ℝ) 1,
-      |f 0 t - ∑ k ∈ Finset.range (N + 1), (f k 0 / (k.factorial : ℝ)) * t ^ k| ≤
-        M * t ^ (N + 1) / ((N + 1).factorial : ℝ) := by
-  induction N generalizing f with
-  | zero =>
-    intro t ht
-    simp only [Finset.range_one, Finset.sum_singleton, Nat.factorial_zero, Nat.cast_one, div_one,
-      pow_zero, mul_one, zero_add, Nat.factorial_one, pow_one]
-    rcases eq_or_lt_of_le ht.1 with rfl | ht_pos
-    · simp
-    · obtain ⟨c, hc, hslope⟩ := exists_hasDerivAt_eq_slope (f 0) (f 1) ht_pos
-        (fun x hx ↦ (hderiv 0 le_rfl x ⟨hx.1, hx.2.trans ht.2⟩).continuousAt.continuousWithinAt)
-        (fun x hx ↦ hderiv 0 le_rfl x ⟨hx.1.le, hx.2.le.trans ht.2⟩)
-      have hdiff : f 0 t - f 0 0 = f 1 c * t := by
-        have hne : t - 0 ≠ 0 := by linarith
-        have := congrArg (· * (t - 0)) hslope
-        rw [div_mul_cancel₀ _ hne] at this
-        linarith
-      rw [hdiff, abs_mul, abs_of_pos ht_pos]
-      exact mul_le_mul_of_nonneg_right (hbound c ⟨hc.1.le, hc.2.le.trans ht.2⟩) ht_pos.le
-  | succ N ih =>
-    intro t ht
-    let g : ℝ → ℝ := fun τ ↦
-      f 0 τ - ∑ k ∈ Finset.range (N + 2), (f k 0 / (k.factorial : ℝ)) * τ ^ k
-    let g' : ℝ → ℝ := fun τ ↦
-      f 1 τ - ∑ k ∈ Finset.range (N + 1), (f (k + 1) 0 / (k.factorial : ℝ)) * τ ^ k
-    let h : ℝ → ℝ := fun τ ↦ M * τ ^ (N + 2) / ((N + 2).factorial : ℝ)
-    let h' : ℝ → ℝ := fun τ ↦ M * τ ^ (N + 1) / ((N + 1).factorial : ℝ)
-    have hg0 : g 0 = 0 := by
-      dsimp only [g]
-      rw [Finset.sum_range_succ']
-      simp
-    have hh0 : h 0 = 0 := by simp [h]
-    have hg_deriv : ∀ τ ∈ Icc (0 : ℝ) 1, HasDerivAt g (g' τ) τ := fun τ hτ ↦ by
-      have hsum_deriv : HasDerivAt
-          (fun τ : ℝ ↦ ∑ k ∈ Finset.range (N + 2), (f k 0 / (k.factorial : ℝ)) * τ ^ k)
-          (∑ k ∈ Finset.range (N + 1), (f (k + 1) 0 / (k.factorial : ℝ)) * τ ^ k) τ := by
-        have h1 : (fun τ : ℝ ↦ ∑ k ∈ Finset.range (N + 2),
-              (f k 0 / (k.factorial : ℝ)) * τ ^ k) =
-            fun τ ↦ f 0 0 + ∑ k ∈ Finset.range (N + 1),
-              (f (k + 1) 0 / ((k + 1).factorial : ℝ)) * τ ^ (k + 1) := by
-          ext τ
-          rw [Finset.sum_range_succ']
-          simp [add_comm]
-        rw [h1]
-        have h2 := (hasDerivAt_const τ (f 0 0)).add
-          (HasDerivAt.sum fun k (_ : k ∈ Finset.range (N + 1)) ↦
-            ((hasDerivAt_pow (k + 1) τ).const_mul (f (k + 1) 0 / ((k + 1).factorial : ℝ))))
-        convert h2 using 1
-        · ext x; simp [Finset.sum_apply]
-        · rw [zero_add]
-          refine Finset.sum_congr rfl fun k _ ↦ ?_
-          have hne : ((k + 1 : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero k)
-          simp only [Nat.add_sub_cancel, Nat.factorial_succ, Nat.cast_mul]
-          field_simp [hne]
-      exact (hderiv 0 (Nat.zero_le _) τ hτ).sub hsum_deriv
-    have hh_deriv : ∀ τ : ℝ, HasDerivAt h (h' τ) τ := fun τ ↦ by
-      have h1 := ((hasDerivAt_pow (N + 2) τ).const_mul M).div_const (((N + 2).factorial : ℝ))
-      convert h1 using 1
-      dsimp only [h']
-      have hne : ((N + 2 : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero _)
-      rw [show N + 2 - 1 = N + 1 from rfl]
-      simp only [Nat.factorial_succ, Nat.cast_mul]
-      field_simp [hne]
-    have hg'_bound : ∀ τ ∈ Icc (0 : ℝ) 1, |g' τ| ≤ h' τ :=
-      ih (fun k _ ↦ hderiv (k + 1) (Nat.succ_le_succ ‹_›)) hbound
-    rcases eq_or_lt_of_le ht.1 with rfl | ht_pos
-    · change |g 0| ≤ h 0; rw [hg0, hh0, abs_zero]
-    · change |g t| ≤ h t
-      rw [abs_le]
-      constructor
-      · obtain ⟨c, hc, hslope⟩ := exists_hasDerivAt_eq_slope (fun τ ↦ h τ + g τ)
-            (fun τ ↦ h' τ + g' τ) ht_pos
-            (fun x hx ↦
-              ((hh_deriv x).add
-                (hg_deriv x ⟨hx.1, hx.2.trans ht.2⟩)).continuousAt.continuousWithinAt)
-            (fun x hx ↦ (hh_deriv x).add (hg_deriv x ⟨hx.1.le, hx.2.le.trans ht.2⟩))
-        have hnonneg : 0 ≤ h' c + g' c := by
-          have := (abs_le.mp (hg'_bound c ⟨hc.1.le, hc.2.le.trans ht.2⟩)).1
-          linarith
-        have hval : h t + g t = (h' c + g' c) * t := by
-          have hne : t - 0 ≠ 0 := by linarith
-          have := congrArg (· * (t - 0)) hslope
-          rw [div_mul_cancel₀ _ hne, hh0, hg0] at this
-          linarith
-        nlinarith [ht_pos]
-      · obtain ⟨c, hc, hslope⟩ := exists_hasDerivAt_eq_slope (fun τ ↦ h τ - g τ)
-            (fun τ ↦ h' τ - g' τ) ht_pos
-            (fun x hx ↦
-              ((hh_deriv x).sub
-                (hg_deriv x ⟨hx.1, hx.2.trans ht.2⟩)).continuousAt.continuousWithinAt)
-            (fun x hx ↦ (hh_deriv x).sub (hg_deriv x ⟨hx.1.le, hx.2.le.trans ht.2⟩))
-        have hnonneg : 0 ≤ h' c - g' c := by
-          have := (abs_le.mp (hg'_bound c ⟨hc.1.le, hc.2.le.trans ht.2⟩)).2
-          linarith
-        have hval : h t - g t = (h' c - g' c) * t := by
-          have hne : t - 0 ≠ 0 := by linarith
-          have := congrArg (· * (t - 0)) hslope
-          rw [div_mul_cancel₀ _ hne, hh0, hg0] at this
-          linarith
-        nlinarith [ht_pos]
+/-! ### 3. Uniform `y`-Taylor Remainder Bound -/
 
 /-- Uniform `y`-Taylor remainder bound on `closedPowerBox n m`: for any `PowerVar` polynomial `f`
 and degree `N`, there is a constant `C ≥ 0` such that for all `x ∈ [-1, 1]^n` and
@@ -902,9 +802,9 @@ theorem taylor_remainder_evalPowerPolyVec {n m s : ℕ} (exps : Fin s → ℝ) (
   have hK_sub : closedPowerBox n m ⊆ posYDomain n m := closedPowerBox_subset_posYDomain n m
   have hbdd_idx : ∀ α : DegIdx m (N + 1), ∃ B : ℝ, 0 ≤ B ∧
       ∀ z ∈ closedPowerBox n m,
-        |evalPowerPolyVec exps (iterPderivY exps (fun j ↦ (α.1 j : ℕ)) f) z| ≤ B := fun α ↦ by
+        |evalPowerPolyVec exps (iterPderivY exps (fun j ↦ (α.val j : ℕ)) f) z| ≤ B := fun α ↦ by
     have hcont : ContinuousOn (fun z ↦
-        |evalPowerPolyVec exps (iterPderivY exps (fun j ↦ (α.1 j : ℕ)) f) z|)
+        |evalPowerPolyVec exps (iterPderivY exps (fun j ↦ (α.val j : ℕ)) f) z|)
         (closedPowerBox n m) :=
       continuous_abs.comp_continuousOn ((continuousOn_evalPowerPolyVec exps _).mono hK_sub)
     obtain ⟨B, hB⟩ := hK_cpt.exists_bound_of_continuousOn hcont
@@ -915,7 +815,7 @@ theorem taylor_remainder_evalPowerPolyVec {n m s : ℕ} (exps : Fin s → ℝ) (
   let B_max : ℝ := ∑ α : DegIdx m (N + 1), (hbdd_idx α).choose
   have hB_max0 : 0 ≤ B_max := Finset.sum_nonneg fun α _ ↦ (hbdd_idx α).choose_spec.1
   have hB_le : ∀ α : DegIdx m (N + 1), ∀ z ∈ closedPowerBox n m,
-      |evalPowerPolyVec exps (iterPderivY exps (fun j ↦ (α.1 j : ℕ)) f) z| ≤ B_max := by
+      |evalPowerPolyVec exps (iterPderivY exps (fun j ↦ (α.val j : ℕ)) f) z| ≤ B_max := by
     intro α z hz
     exact ((hbdd_idx α).choose_spec.2 z hz).trans
       (Finset.single_le_sum (fun γ _ ↦ (hbdd_idx γ).choose_spec.1) (Finset.mem_univ α))
@@ -934,8 +834,8 @@ theorem taylor_remainder_evalPowerPolyVec {n m s : ℕ} (exps : Fin s → ℝ) (
       constructor <;> nlinarith [ht.1, ht.2, h0.1, h0.2, h1.1, h1.2]
   let g : ℕ → ℝ → ℝ := fun k t ↦
     evalPowerPolyVec exps ((dirDerivY exps u)^[k] f) (Fin.append x (y₀ + t • u))
-  have hg_deriv : ∀ k ≤ N, ∀ t ∈ Icc (0 : ℝ) 1, HasDerivAt (g k) (g (k + 1) t) t := by
-    intro k _ t ht
+  have hg_deriv : ∀ k : ℕ, ∀ t ∈ Icc (0 : ℝ) 1, HasDerivAt (g k) (g (k + 1) t) t := by
+    intro k t ht
     dsimp only [g]
     rw [Function.iterate_succ_apply']
     exact hasDerivAt_evalPowerPolyVec_line exps _ x y₀ u (hK_sub (hseg_box t ht))
@@ -948,10 +848,10 @@ theorem taylor_remainder_evalPowerPolyVec {n m s : ℕ} (exps : Fin s → ℝ) (
     have hfac_pos : (0 : ℝ) < ((N + 1).factorial : ℝ) := Nat.cast_pos.mpr (Nat.factorial_pos _)
     have hgn : g (N + 1) t = ((N + 1).factorial : ℝ) *
         ∑ α : DegIdx m (N + 1),
-          evalPowerPolyVec exps (if ∑ j : Fin m, (α.1 j : ℕ) = N + 1 then
-            MvPolynomial.C ((∏ j : Fin m, ((α.1 j : ℕ).factorial : ℝ))⁻¹ *
-                ∏ j : Fin m, u j ^ (α.1 j : ℕ)) *
-              iterPderivY exps (fun j ↦ (α.1 j : ℕ)) f
+          evalPowerPolyVec exps (if ∑ j : Fin m, (α.val j : ℕ) = N + 1 then
+            MvPolynomial.C ((∏ j : Fin m, ((α.val j : ℕ).factorial : ℝ))⁻¹ *
+                ∏ j : Fin m, u j ^ (α.val j : ℕ)) *
+              iterPderivY exps (fun j ↦ (α.val j : ℕ)) f
           else 0) (Fin.append x (y₀ + t • u)) := by
       dsimp only [g]
       have hmul := congrArg (((N + 1).factorial : ℝ) * ·) hid
@@ -965,28 +865,28 @@ theorem taylor_remainder_evalPowerPolyVec {n m s : ℕ} (exps : Fin s → ℝ) (
           refine Finset.sum_le_sum fun α _ ↦ ?_
           split_ifs with hα
           · rw [evalPowerPolyVec_mul, evalPowerPolyVec_C, abs_mul, abs_mul, abs_inv]
-            have hfac_ge : (1 : ℝ) ≤ |∏ j : Fin m, ((α.1 j : ℕ).factorial : ℝ)| := by
+            have hfac_ge : (1 : ℝ) ≤ |∏ j : Fin m, ((α.val j : ℕ).factorial : ℝ)| := by
               rw [abs_of_pos (Finset.prod_pos fun j _ ↦ Nat.cast_pos.mpr (Nat.factorial_pos _))]
               have h1 : (1 : ℝ) = ∏ _j : Fin m, (1 : ℝ) := by simp
               rw [h1]
               exact Finset.prod_le_prod₀ (fun _ _ ↦ zero_le_one) fun j _ ↦ by
                 exact_mod_cast Nat.succ_le_of_lt (Nat.factorial_pos _)
-            have hinv_le : (|∏ j : Fin m, ((α.1 j : ℕ).factorial : ℝ)|)⁻¹ ≤ 1 :=
+            have hinv_le : (|∏ j : Fin m, ((α.val j : ℕ).factorial : ℝ)|)⁻¹ ≤ 1 :=
               inv_le_one_of_one_le₀ hfac_ge
-            have hpow_le : |∏ j : Fin m, u j ^ (α.1 j : ℕ)| ≤ ‖u‖ ^ (N + 1) := by
+            have hpow_le : |∏ j : Fin m, u j ^ (α.val j : ℕ)| ≤ ‖u‖ ^ (N + 1) := by
               rw [Finset.abs_prod]
-              calc ∏ j : Fin m, |u j ^ (α.1 j : ℕ)|
-                  = ∏ j : Fin m, |u j| ^ (α.1 j : ℕ) :=
+              calc ∏ j : Fin m, |u j ^ (α.val j : ℕ)|
+                  = ∏ j : Fin m, |u j| ^ (α.val j : ℕ) :=
                     Finset.prod_congr rfl fun j _ ↦ abs_pow _ _
-                _ ≤ ∏ j : Fin m, ‖u‖ ^ (α.1 j : ℕ) :=
+                _ ≤ ∏ j : Fin m, ‖u‖ ^ (α.val j : ℕ) :=
                     Finset.prod_le_prod₀ (fun j _ ↦ pow_nonneg (abs_nonneg _) _) fun j _ ↦
                       pow_le_pow_left₀ (abs_nonneg _)
                         (Real.norm_eq_abs (u j) ▸ norm_le_pi_norm u j) _
-                _ = ‖u‖ ^ (∑ j : Fin m, (α.1 j : ℕ)) := by rw [Finset.prod_pow_eq_pow_sum]
+                _ = ‖u‖ ^ (∑ j : Fin m, (α.val j : ℕ)) := by rw [Finset.prod_pow_eq_pow_sum]
                 _ = ‖u‖ ^ (N + 1) := by rw [hα]
             have hder_le := hB_le α _ (hseg_box t ht)
-            have hprod1 : (|∏ j : Fin m, ((α.1 j : ℕ).factorial : ℝ)|)⁻¹ *
-                |∏ j : Fin m, u j ^ (α.1 j : ℕ)| ≤ ‖u‖ ^ (N + 1) := by
+            have hprod1 : (|∏ j : Fin m, ((α.val j : ℕ).factorial : ℝ)|)⁻¹ *
+                |∏ j : Fin m, u j ^ (α.val j : ℕ)| ≤ ‖u‖ ^ (N + 1) := by
               calc _ ≤ 1 * ‖u‖ ^ (N + 1) := mul_le_mul hinv_le hpow_le (abs_nonneg _) zero_le_one
                 _ = ‖u‖ ^ (N + 1) := one_mul _
             calc _ ≤ ‖u‖ ^ (N + 1) * B_max :=
@@ -995,80 +895,45 @@ theorem taylor_remainder_evalPowerPolyVec {n m s : ℕ} (exps : Fin s → ℝ) (
           · simp only [evalPowerPolyVec_zero, abs_zero]
             exact mul_nonneg hB_max0 (pow_nonneg (norm_nonneg u) _)
       _ = C * ‖u‖ ^ (N + 1) := by simp [C, mul_assoc]
-  have h1 := abs_sub_taylorSum_le (f := g) (N := N)
-    (M := ((N + 1).factorial : ℝ) * C * ‖u‖ ^ (N + 1))
-    (by positivity) hg_deriv hg_bound 1 ⟨zero_le_one, le_rfl⟩
+  have hU : UniqueDiffOn ℝ (Icc (0 : ℝ) 1) := uniqueDiffOn_Icc zero_lt_one
+  have hg_derivWithin : ∀ k : ℕ, EqOn (derivWithin (g k) (Icc (0 : ℝ) 1)) (g (k + 1)) (Icc 0 1) :=
+    fun k t ht ↦ (hg_deriv k t ht).hasDerivWithinAt.derivWithin (hU t ht)
+  have hg_iter : ∀ k : ℕ, EqOn (iteratedDerivWithin k (g 0) (Icc (0 : ℝ) 1)) (g k) (Icc 0 1) := by
+    intro k
+    induction k with
+    | zero => intro t _; simp [iteratedDerivWithin_zero]
+    | succ k ih =>
+      intro t ht
+      rw [iteratedDerivWithin_succ, derivWithin_congr ih (ih ht)]
+      exact hg_derivWithin k ht
+  have hg_contDiff : ∀ (n k : ℕ), ContDiffOn ℝ n (g k) (Icc (0 : ℝ) 1) := by
+    intro n
+    induction n with
+    | zero =>
+      intro k
+      rw [Nat.cast_zero, contDiffOn_zero]
+      exact fun t ht ↦ (hg_deriv k t ht).continuousAt.continuousWithinAt
+    | succ n ih =>
+      intro k
+      rw [Nat.cast_add, Nat.cast_one, contDiffOn_succ_iff_derivWithin hU]
+      exact ⟨fun t ht ↦ (hg_deriv k t ht).differentiableAt.differentiableWithinAt,
+        fun h ↦ by simp at h, (ih (k + 1)).congr (hg_derivWithin k)⟩
+  have h1 := TauCeti.norm_sub_taylorWithinEval_Icc_le (n := N)
+    (hf := by simpa only [Nat.cast_add, Nat.cast_one] using hg_contDiff (N + 1) 0)
+    (hx := ⟨zero_le_one, le_rfl⟩)
+    (hC := fun t ht ↦ by rw [hg_iter (N + 1) ht, Real.norm_eq_abs]; exact hg_bound t ht)
   have hfac_ne : (((N + 1).factorial : ℝ)) ≠ 0 :=
     Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
   have hleft : g 0 1 = evalPowerPolyVec exps f (Fin.append x y) := by
     simp only [g, Function.iterate_zero, id_eq, one_smul, u, add_sub_cancel]
-  have hsum_eq : ∑ k ∈ Finset.range (N + 1), (g k 0 / (k.factorial : ℝ)) * (1 : ℝ) ^ k =
+  have hsum_eq : taylorWithinEval (g 0) N (Icc (0 : ℝ) 1) 0 1 =
       MvPolynomial.eval u (taylorPolyYSingle exps N f (Fin.append x y₀)) := by
-    rw [eval_taylorPolyYSingle_eq_dirDeriv_sum]
+    rw [taylor_within_apply, eval_taylorPolyYSingle_eq_dirDeriv_sum]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    simp [g]
-  rw [hleft, hsum_eq, one_pow, mul_one] at h1
+    rw [hg_iter k ⟨le_rfl, zero_le_one⟩]
+    simp [g, div_eq_inv_mul]
+  rw [Real.norm_eq_abs, hleft, hsum_eq, sub_zero, one_pow, mul_one] at h1
   rwa [mul_assoc, mul_div_cancel_left₀ _ hfac_ne] at h1
-
-lemma abs_prod_sub_prod_le {m : ℕ} (a b : Fin m → ℝ) {M ε : ℝ} (hM : 0 ≤ M) (hε : 0 ≤ ε)
-    (ha : ∀ i : Fin m, |a i| ≤ M) (hb : ∀ i : Fin m, |b i| ≤ M)
-    (hd : ∀ i : Fin m, |a i - b i| ≤ ε) :
-    |∏ i : Fin m, a i - ∏ i : Fin m, b i| ≤ (m : ℝ) * M ^ (m - 1) * ε := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    rw [Fin.prod_univ_castSucc, Fin.prod_univ_castSucc]
-    have hsplit : (∏ i : Fin m, a i.castSucc) * a (Fin.last m) -
-          (∏ i : Fin m, b i.castSucc) * b (Fin.last m) =
-        ((∏ i : Fin m, a i.castSucc) - (∏ i : Fin m, b i.castSucc)) * a (Fin.last m) +
-          (∏ i : Fin m, b i.castSucc) * (a (Fin.last m) - b (Fin.last m)) := by ring
-    rw [hsplit]
-    have h1 := ih (fun i ↦ a i.castSucc) (fun i ↦ b i.castSucc)
-      (fun i ↦ ha i.castSucc) (fun i ↦ hb i.castSucc) (fun i ↦ hd i.castSucc)
-    have hpb : |∏ i : Fin m, b i.castSucc| ≤ M ^ m := by
-      rw [Finset.abs_prod]
-      calc ∏ i : Fin m, |b i.castSucc|
-          ≤ ∏ _i : Fin m, M :=
-            Finset.prod_le_prod₀ (fun _ _ ↦ abs_nonneg _) (fun i _ ↦ hb i.castSucc)
-        _ = M ^ m := by simp
-    have hterm1 : |((∏ i : Fin m, a i.castSucc) - (∏ i : Fin m, b i.castSucc)) * a (Fin.last m)| ≤
-        (m : ℝ) * M ^ m * ε := by
-      rw [abs_mul]
-      cases m with
-      | zero => simp
-      | succ k =>
-        calc _ ≤ ((k + 1 : ℕ) * M ^ k * ε) * M :=
-              mul_le_mul h1 (ha _) (abs_nonneg _) (by positivity)
-          _ = ((k + 1 : ℕ) : ℝ) * M ^ (k + 1) * ε := by rw [pow_succ]; ring
-    have hterm2 : |(∏ i : Fin m, b i.castSucc) * (a (Fin.last m) - b (Fin.last m))| ≤
-        M ^ m * ε := by
-      rw [abs_mul]
-      exact mul_le_mul hpb (hd _) (abs_nonneg _) (pow_nonneg hM _)
-    calc _ ≤ |((∏ i : Fin m, a i.castSucc) - (∏ i : Fin m, b i.castSucc)) * a (Fin.last m)| +
-            |(∏ i : Fin m, b i.castSucc) * (a (Fin.last m) - b (Fin.last m))| := abs_add_le _ _
-      _ ≤ (m : ℝ) * M ^ m * ε + M ^ m * ε := add_le_add hterm1 hterm2
-      _ = ((m + 1 : ℕ) : ℝ) * M ^ ((m + 1) - 1) * ε := by simp; ring
-
-lemma abs_det_sub_det_le {m : ℕ} (A B : Matrix (Fin m) (Fin m) ℝ) {M ε : ℝ}
-    (hM : 0 ≤ M) (hε : 0 ≤ ε)
-    (hA : ∀ i j : Fin m, |A i j| ≤ M) (hB : ∀ i j : Fin m, |B i j| ≤ M)
-    (hd : ∀ i j : Fin m, |A i j - B i j| ≤ ε) :
-    |A.det - B.det| ≤ (m.factorial : ℝ) * (m : ℝ) * M ^ (m - 1) * ε := by
-  rw [Matrix.det_apply, Matrix.det_apply, ← Finset.sum_sub_distrib]
-  refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-  calc ∑ σ : Equiv.Perm (Fin m),
-          |Equiv.Perm.sign σ • (∏ i : Fin m, A (σ i) i) -
-            Equiv.Perm.sign σ • (∏ i : Fin m, B (σ i) i)|
-      ≤ ∑ _σ : Equiv.Perm (Fin m), (m : ℝ) * M ^ (m - 1) * ε := by
-        refine Finset.sum_le_sum fun σ _ ↦ ?_
-        rw [← smul_sub]
-        rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with h1 | h1
-        · rw [h1, one_smul]
-          exact abs_prod_sub_prod_le _ _ hM hε (fun i ↦ hA _ _) (fun i ↦ hB _ _) (fun i ↦ hd _ _)
-        · rw [h1, Units.neg_smul, one_smul, abs_neg]
-          exact abs_prod_sub_prod_le _ _ hM hε (fun i ↦ hA _ _) (fun i ↦ hB _ _) (fun i ↦ hd _ _)
-    _ = (m.factorial : ℝ) * (m : ℝ) * M ^ (m - 1) * ε := by
-        simp [Fintype.card_perm, mul_assoc]
 
 /-! ### 4. The Hilbert-Jump Contradiction at Closure Points -/
 
@@ -1109,12 +974,12 @@ theorem not_const_rank_idealMatrix_at_closure {n m s K₀ r₀ : ℕ} (hm : 0 < 
       ∀ z ∈ closedPowerBox n m, coeffL1 (taylorPolyY exps N h z a) ≤ B := fun a ↦ by
     have hα : ∀ α : DegIdx m N, ∃ Bα : ℝ, 0 ≤ Bα ∧
         ∀ z ∈ closedPowerBox n m,
-          |((∏ j : Fin m, ((α.1 j : ℕ).factorial : ℝ))⁻¹ *
-            evalPowerPolyVec exps (iterPderivY exps (fun j ↦ (α.1 j : ℕ)) (h a)) z)| ≤ Bα := by
+          |((∏ j : Fin m, ((α.val j : ℕ).factorial : ℝ))⁻¹ *
+            evalPowerPolyVec exps (iterPderivY exps (fun j ↦ (α.val j : ℕ)) (h a)) z)| ≤ Bα := by
       intro α
       have hcont : ContinuousOn (fun z ↦
-          |((∏ j : Fin m, ((α.1 j : ℕ).factorial : ℝ))⁻¹ *
-            evalPowerPolyVec exps (iterPderivY exps (fun j ↦ (α.1 j : ℕ)) (h a)) z)|)
+          |((∏ j : Fin m, ((α.val j : ℕ).factorial : ℝ))⁻¹ *
+            evalPowerPolyVec exps (iterPderivY exps (fun j ↦ (α.val j : ℕ)) (h a)) z)|)
           (closedPowerBox n m) :=
         continuous_abs.comp_continuousOn
           (continuousOn_const.mul ((continuousOn_evalPowerPolyVec exps _).mono hK_sub))
@@ -1280,9 +1145,26 @@ theorem not_const_rank_idealMatrix_at_closure {n m s K₀ r₀ : ℕ} (hm : 0 < 
     dsimp only [A, Matrix.of_apply, M_J] at h1 h3 h4 ⊢
     linarith
   have hdet_pert : |A.det - B.det| ≤ C_det * ‖u‖ ^ N := by
-    have h := abs_det_sub_det_le A B hMJ0 (mul_nonneg hCJ0 (pow_nonneg (norm_nonneg u) _))
-      hA_le hB_le hAB_diff
-    simpa only [C_det, mul_assoc] using h
+    rw [Matrix.det_apply, Matrix.det_apply, ← Finset.sum_sub_distrib]
+    refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
+    have hterm : ∀ σ : Equiv.Perm (Fin m),
+        |Equiv.Perm.sign σ • ∏ i : Fin m, A (σ i) i -
+          Equiv.Perm.sign σ • ∏ i : Fin m, B (σ i) i| ≤
+          M_J ^ (m - 1) * (m * (C_J * ‖u‖ ^ N)) := fun σ ↦ by
+      rw [← smul_sub, ← Real.norm_eq_abs, norm_units_zsmul]
+      refine (TauCeti.norm_prod_sub_prod_le_pow_mul_sum_norm_sub Finset.univ
+        (fun i _ ↦ by simpa only [Real.norm_eq_abs] using hA_le (σ i) i)
+        (fun i _ ↦ by simpa only [Real.norm_eq_abs] using hB_le (σ i) i)).trans ?_
+      rw [Finset.card_univ, Fintype.card_fin]
+      refine mul_le_mul_of_nonneg_left ?_ (pow_nonneg hMJ0 _)
+      calc ∑ i : Fin m, ‖A (σ i) i - B (σ i) i‖
+          ≤ ∑ _i : Fin m, C_J * ‖u‖ ^ N :=
+            Finset.sum_le_sum fun i _ ↦ by simpa only [Real.norm_eq_abs] using hAB_diff (σ i) i
+        _ = m * (C_J * ‖u‖ ^ N) := by simp
+    refine (Finset.sum_le_sum fun σ _ ↦ hterm σ).trans_eq ?_
+    simp only [Finset.sum_const, Finset.card_univ, Fintype.card_perm, Fintype.card_fin,
+      nsmul_eq_mul, C_det]
+    ring
   have hAdet_eq : evalPowerPolyVec exps (yJacDetPoly exps h) z = A.det := by
     rw [yJacDetPoly_def, yJacMinorPoly_def, evalPowerPolyVec_det]
     congr 1; ext a j; simp [A]

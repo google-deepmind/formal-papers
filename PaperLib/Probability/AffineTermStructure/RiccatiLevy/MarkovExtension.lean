@@ -584,7 +584,7 @@ theorem isProjectiveMeasureFamily_cbiProjectiveFamily (P : CBIParams) (hcons : P
   let f : Fin J.card ↪o Fin I.card :=
     OrderEmbedding.ofStrictMono
       (fun k ↦ (I.orderIsoOfFin rfl).symm
-        ⟨(J.orderIsoOfFin rfl k).1, hJI (J.orderIsoOfFin rfl k).2⟩)
+        ⟨(J.orderIsoOfFin rfl k).val, hJI (J.orderIsoOfFin rfl k).property⟩)
       (fun a b hab ↦ by
         rw [OrderIso.lt_iff_lt]
         exact Subtype.mk_lt_mk.mpr
@@ -594,12 +594,12 @@ theorem isProjectiveMeasureFamily_cbiProjectiveFamily (P : CBIParams) (hcons : P
       (fun (w : Fin J.card → ℝ≥0) (t : J) ↦ w ((J.orderIsoOfFin rfl).symm t)) ∘
         fun (v : Fin I.card → ℝ≥0) (k : Fin J.card) ↦ v (f k) := by
     funext v t
-    change v ((I.orderIsoOfFin rfl).symm ⟨t.1, hJI t.2⟩) =
+    change v ((I.orderIsoOfFin rfl).symm ⟨t.val, hJI t.property⟩) =
       v ((I.orderIsoOfFin rfl).symm
-        ⟨((J.orderIsoOfFin rfl) ((J.orderIsoOfFin rfl).symm t)).1, _⟩)
+        ⟨((J.orderIsoOfFin rfl) ((J.orderIsoOfFin rfl).symm t)).val, _⟩)
     congr 2
     exact Subtype.ext
-      (congrArg (fun a : J ↦ a.1) ((J.orderIsoOfFin rfl).apply_symm_apply t).symm)
+      (congrArg (fun a : J ↦ a.val) ((J.orderIsoOfFin rfl).apply_symm_apply t).symm)
   have hf_meas : Measurable (fun v : Fin I.card → ℝ≥0 ↦ fun k : Fin J.card ↦ v (f k)) :=
     Measurable.of_eval fun _ ↦ measurable_pi_apply _
   rw [hcomp, ← Measure.map_map hmJ hf_meas,
@@ -670,9 +670,9 @@ theorem cbiRawLaw_map_eval (P : CBIParams) (hcons : P.IsConservative) (x t : ℝ
   rw [Measure.map_map hm_pt hm1]
   have hcard : ({t} : Finset ℝ≥0).card = 1 := Finset.card_singleton t
   let f : Fin 1 ↪o Fin ({t} : Finset ℝ≥0).card :=
-    { toFun := fun i ↦ ⟨i.1, by
+    { toFun := fun i ↦ ⟨i.val, by
         rw [hcard]
-        exact i.2⟩
+        exact i.isLt⟩
       inj' := fun a b h ↦ Fin.ext (congrArg Fin.val h)
       map_rel_iff' := Iff.rfl }
   have hidx : (({t} : Finset ℝ≥0).orderIsoOfFin rfl).symm
@@ -681,7 +681,7 @@ theorem cbiRawLaw_map_eval (P : CBIParams) (hcons : P.IsConservative) (x t : ℝ
     have hlt := ((({t} : Finset ℝ≥0).orderIsoOfFin rfl).symm
       ⟨t, Finset.mem_singleton_self t⟩).isLt
     change ((({t} : Finset ℝ≥0).orderIsoOfFin rfl).symm
-      ⟨t, Finset.mem_singleton_self t⟩).1 = 0
+      ⟨t, Finset.mem_singleton_self t⟩).val = 0
     omega
   have hf_eq : ((fun v : ({t} : Finset ℝ≥0) → ℝ≥0 ↦ v ⟨t, Finset.mem_singleton_self t⟩) ∘
       fun (v : Fin ({t} : Finset ℝ≥0).card → ℝ≥0) (s : ({t} : Finset ℝ≥0)) ↦
@@ -757,28 +757,28 @@ theorem setIntegral_cylinder_cbiRawLaw_eval_add (P : CBIParams) (hcons : P.IsCon
       rw [Finset.card_insert_of_notMem hst_notMem, hm1]
     let e₁ : Fin (m + 1) ≃o J₁ := (Fin.castOrderIso hm1.symm).trans (J₁.orderIsoOfFin rfl)
     let e₂ : Fin (m + 2) ≃o I := (Fin.castOrderIso hI_card.symm).trans (I.orderIsoOfFin rfl)
-    have he₁_last : (e₁ (Fin.last m)).1 = s := by
-      refine le_antisymm (hJ₁_le _ (e₁ (Fin.last m)).2) ?_
+    have he₁_last : (e₁ (Fin.last m)).val = s := by
+      refine le_antisymm (hJ₁_le _ (e₁ (Fin.last m)).property) ?_
       have hle : e₁.symm ⟨s, hs_mem⟩ ≤ Fin.last m := Fin.le_last _
       exact Subtype.coe_le_coe.mpr
         ((e₁.apply_symm_apply ⟨s, hs_mem⟩).symm.trans_le (e₁.monotone hle))
-    have he₂_last : (e₂ (Fin.last (m + 1))).1 = s + t := by
-      have hge : s + t ≤ (e₂ (Fin.last (m + 1))).1 := by
+    have he₂_last : (e₂ (Fin.last (m + 1))).val = s + t := by
+      have hge : s + t ≤ (e₂ (Fin.last (m + 1))).val := by
         have hle : e₂.symm ⟨s + t, hst_mem⟩ ≤ Fin.last (m + 1) := Fin.le_last _
         exact Subtype.coe_le_coe.mpr
           ((e₂.apply_symm_apply ⟨s + t, hst_mem⟩).symm.trans_le (e₂.monotone hle))
-      rcases Finset.mem_insert.mp (e₂ (Fin.last (m + 1))).2 with heq | hmem
+      rcases Finset.mem_insert.mp (e₂ (Fin.last (m + 1))).property with heq | hmem
       · exact heq
       · exact False.elim ((hJ₁_le _ hmem).not_gt (hlt_st.trans_le hge))
-    have he₂_cast_mem : ∀ i : Fin (m + 1), (e₂ i.castSucc).1 ∈ J₁ := fun i ↦ by
-      have hlt : (e₂ i.castSucc).1 < s + t := by
+    have he₂_cast_mem : ∀ i : Fin (m + 1), (e₂ i.castSucc).val ∈ J₁ := fun i ↦ by
+      have hlt : (e₂ i.castSucc).val < s + t := by
         rw [← he₂_last]
         exact Subtype.coe_lt_coe.mpr (e₂.strictMono (Fin.castSucc_lt_last i))
-      rcases Finset.mem_insert.mp (e₂ i.castSucc).2 with heq | hmem
+      rcases Finset.mem_insert.mp (e₂ i.castSucc).property with heq | hmem
       · exact False.elim (hlt.ne heq)
       · exact hmem
-    have he₂_cast_eq : ∀ i : Fin (m + 1), (e₂ i.castSucc).1 = (e₁ i).1 := by
-      let gfun : Fin (m + 1) → J₁ := fun i ↦ ⟨(e₂ i.castSucc).1, he₂_cast_mem i⟩
+    have he₂_cast_eq : ∀ i : Fin (m + 1), (e₂ i.castSucc).val = (e₁ i).val := by
+      let gfun : Fin (m + 1) → J₁ := fun i ↦ ⟨(e₂ i.castSucc).val, he₂_cast_mem i⟩
       have hg_strict : StrictMono gfun := fun a b hab ↦
         Subtype.mk_lt_mk.mpr (Subtype.coe_lt_coe.mpr
           (e₂.strictMono (Fin.castSucc_lt_castSucc_iff.mpr hab)))
@@ -821,7 +821,7 @@ theorem setIntegral_cylinder_cbiRawLaw_eval_add (P : CBIParams) (hcons : P.IsCon
         (cylinder_mem_measurableCylinders (α := fun _ : ℝ≥0 ↦ ℝ≥0) J₁ B₁ hB₁)
     have hRHS : ∫ ω in cylinder (α := fun _ : ℝ≥0 ↦ ℝ≥0) J₁ B₁, k (ω s) ∂(cbiRawLaw P hcons x) =
         ∫ v : Fin (m + 1) → ℝ≥0, B_vec.indicator (fun _ ↦ (1 : ℝ)) v * k (v (Fin.last m))
-          ∂(cbiChainLaw P hcons x (m + 1) (fun i ↦ (e₁ i).1)) := by
+          ∂(cbiChainLaw P hcons x (m + 1) (fun i ↦ (e₁ i).val)) := by
       have hind_eq :
           ∫ ω in cylinder (α := fun _ : ℝ≥0 ↦ ℝ≥0) J₁ B₁, k (ω s) ∂(cbiRawLaw P hcons x) =
             ∫ ω, B₁.indicator (fun _ ↦ (1 : ℝ)) (J₁.restrict ω) *
@@ -846,7 +846,7 @@ theorem setIntegral_cylinder_cbiRawLaw_eval_add (P : CBIParams) (hcons : P.IsCon
       rw [integral_map hm_j1.aemeasurable hF₁_meas.aestronglyMeasurable]
       have hcast_law := cbiChainLaw_cast (P := P) (hcons := hcons) (x := x) hm1.symm
         (J₁.orderEmbOfFin rfl)
-      have hfn_t1 : (J₁.orderEmbOfFin rfl ∘ Fin.castOrderIso hm1.symm) = fun i ↦ (e₁ i).1 := rfl
+      have hfn_t1 : (J₁.orderEmbOfFin rfl ∘ Fin.castOrderIso hm1.symm) = fun i ↦ (e₁ i).val := rfl
       rw [hfn_t1] at hcast_law
       rw [hcast_law]
       have hm_cast : Measurable (fun v : Fin J₁.card → ℝ≥0 ↦
@@ -873,7 +873,7 @@ theorem setIntegral_cylinder_cbiRawLaw_eval_add (P : CBIParams) (hcons : P.IsCon
         ∫ ω in cylinder (α := fun _ : ℝ≥0 ↦ ℝ≥0) J₁ B₁, h (ω (s + t)) ∂(cbiRawLaw P hcons x) =
           ∫ w : Fin (m + 2) → ℝ≥0, B_vec.indicator (fun _ ↦ (1 : ℝ)) (w ∘ Fin.castSucc) *
             h (w (Fin.last (m + 1)))
-            ∂(cbiChainLaw P hcons x (m + 2) (fun i ↦ (e₂ i).1)) := by
+            ∂(cbiChainLaw P hcons x (m + 2) (fun i ↦ (e₂ i).val)) := by
       have hind_eq :
           ∫ ω in cylinder (α := fun _ : ℝ≥0 ↦ ℝ≥0) J₁ B₁, h (ω (s + t)) ∂(cbiRawLaw P hcons x) =
             ∫ ω, B₁.indicator (fun _ ↦ (1 : ℝ))
@@ -909,7 +909,8 @@ theorem setIntegral_cylinder_cbiRawLaw_eval_add (P : CBIParams) (hcons : P.IsCon
       rw [integral_map hm_i.aemeasurable hF₂_meas.aestronglyMeasurable]
       have hcast_law := cbiChainLaw_cast (P := P) (hcons := hcons) (x := x) hI_card.symm
         (I.orderEmbOfFin rfl)
-      have hfn_t2 : (I.orderEmbOfFin rfl ∘ Fin.castOrderIso hI_card.symm) = fun i ↦ (e₂ i).1 := rfl
+      have hfn_t2 : (I.orderEmbOfFin rfl ∘ Fin.castOrderIso hI_card.symm) =
+          fun i ↦ (e₂ i).val := rfl
       rw [hfn_t2] at hcast_law
       rw [hcast_law]
       have hm_cast : Measurable (fun w : Fin I.card → ℝ≥0 ↦
@@ -928,7 +929,7 @@ theorem setIntegral_cylinder_cbiRawLaw_eval_add (P : CBIParams) (hcons : P.IsCon
             (fun r : I ↦ w ((I.orderIsoOfFin rfl).symm r)) := by
         funext r
         dsimp only [φ₁, Finset.restrict₂_def, Function.comp_apply]
-        have he_eq : e₂ (e₁.symm r).castSucc = ⟨r.1, J₁.subset_insert (s + t) r.2⟩ := by
+        have he_eq : e₂ (e₁.symm r).castSucc = ⟨r.val, J₁.subset_insert (s + t) r.property⟩ := by
           apply Subtype.ext
           rw [he₂_cast_eq (e₁.symm r), e₁.apply_symm_apply]
         have hsym := congrArg (I.orderIsoOfFin rfl).symm he_eq
@@ -941,13 +942,14 @@ theorem setIntegral_cylinder_cbiRawLaw_eval_add (P : CBIParams) (hcons : P.IsCon
       dsimp only [F₂]
       rw [hind_pre, hφ_cs, hst_idx]
     rw [hLHS, hRHS, cbiChainLaw_succ_succ]
-    have ht_cs : (fun i : Fin (m + 2) ↦ (e₂ i).1) ∘ Fin.castSucc = fun i : Fin (m + 1) ↦ (e₁ i).1 :=
+    have ht_cs : (fun i : Fin (m + 2) ↦ (e₂ i).val) ∘ Fin.castSucc =
+        fun i : Fin (m + 1) ↦ (e₁ i).val :=
       funext he₂_cast_eq
-    have ht_diff : (e₂ (Fin.last (m + 1))).1 - (e₂ (Fin.last m).castSucc).1 = t := by
+    have ht_diff : (e₂ (Fin.last (m + 1))).val - (e₂ (Fin.last m).castSucc).val = t := by
       rw [he₂_last, he₂_cast_eq (Fin.last m), he₁_last, add_tsub_cancel_left]
     rw [ht_cs, ht_diff]
-    let μ₁ := cbiChainLaw P hcons x (m + 1) (fun i ↦ (e₁ i).1)
-    let _ := isProbabilityMeasure_cbiChainLaw P hcons x (m + 1) (fun i ↦ (e₁ i).1)
+    let μ₁ := cbiChainLaw P hcons x (m + 1) (fun i ↦ (e₁ i).val)
+    let _ := isProbabilityMeasure_cbiChainLaw P hcons x (m + 1) (fun i ↦ (e₁ i).val)
     let K_step : (Fin (m + 1) → ℝ≥0) → Measure (Fin (m + 2) → ℝ≥0) := fun v ↦
       (cbiKernel P hcons t (v (Fin.last m))).map (Fin.snoc (α := fun _ ↦ ℝ≥0) v)
     have hK_meas : Measurable K_step := measurable_cbiStepKernel P hcons t m
@@ -1053,7 +1055,7 @@ theorem martingale_cbiRawExp_grid (P : CBIParams) (hcons : P.IsConservative) (x 
         exact Real.exp_le_one_iff.mpr
           (by nlinarith [cbiPhi_nonneg P hcons (N - τ j) lam,
             cbiPsi_nonneg P hcons (N - τ j) lam, (ω (τ j)).coe_nonneg]))
-  refine ⟨hM_adp, fun i j hij ↦ ?_⟩
+  refine ⟨hM_adp, fun {i j} hij ↦ ?_⟩
   refine (ae_eq_condExp_of_forall_setIntegral_eq ((cbiGridFiltration τ).le i) (hM_int j)
     (fun s _ _ ↦ (hM_int i).integrableOn) (fun A hA _ ↦ ?_)
     (hM_adp i).aestronglyMeasurable).symm

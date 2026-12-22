@@ -66,6 +66,8 @@ and negative witnesses on $K \times K$ and $\mathbb{R} \times \mathbb{R}$.
   doi:10.1007/978-1-4613-0041-0.
 * [S. Axler, *Linear Algebra Done Right*][axler2024] (2024), Springer, 4th ed., Ch. 3,
   doi:10.1007/978-3-031-41026-0.
+* Xiao-song Peng, Yi Zhang, *Extending structures of Rota-Baxter Lie algebras*, arXiv:2306.15874
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

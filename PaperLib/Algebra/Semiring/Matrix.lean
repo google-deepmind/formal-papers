@@ -37,6 +37,11 @@ idempotent semiring (`AddIdempSemiring S`) in the signature `FirstOrder.Language
   `AddIdempSemiring.finEqTheory_matrix_succ_subset`, `AddIdempSemiring.variety_matrix_succ_subset`,
   `AddIdempSemiring.variety_matrix_le_subset`.
 - `AddIdempSemiring.variety_D2_ssubset_matrix_two`.
+
+## References
+
+* Jun Jiao, Miaomiao Ren, *The finite basis problem for matrix semirings $\mathbf{M}_n(S_7)$*,
+  arXiv:2607.09677 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -300,11 +305,12 @@ namespace Fin
 /-- Clamping retraction `Fin (n + 1) → Fin n` for `1 ≤ n`, fixing `0, …, n - 1` and mapping
 `Fin.last n` to `n - 1`. -/
 def clampLast (n : ℕ) (hn : 1 ≤ n) (i : Fin (n + 1)) : Fin n :=
-  if h : i.1 < n then ⟨i.1, h⟩ else ⟨n - 1, Nat.sub_lt hn Nat.one_pos⟩
+  if h : i.val < n then ⟨i.val, h⟩ else ⟨n - 1, Nat.sub_lt hn Nat.one_pos⟩
 
 /-- Definitional equality for `Fin.clampLast`. -/
 theorem clampLast_def (n : ℕ) (hn : 1 ≤ n) (i : Fin (n + 1)) :
-    clampLast n hn i = if h : i.1 < n then ⟨i.1, h⟩ else ⟨n - 1, Nat.sub_lt hn Nat.one_pos⟩ := rfl
+    clampLast n hn i =
+        if h : i.val < n then ⟨i.val, h⟩ else ⟨n - 1, Nat.sub_lt hn Nat.one_pos⟩ := rfl
 
 /-- `Fin.clampLast` acts as a left inverse to `Fin.castSucc`. -/
 @[simp] theorem clampLast_castSucc (n : ℕ) (hn : 1 ≤ n) (i : Fin n) :

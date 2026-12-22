@@ -42,6 +42,11 @@ smooth 3-manifold witnesses on `ℝ × ℝ × ℝ` (`standardContactCRStructureR
   `CRManifold.standardContactCRStructureR3`,
   `CRManifold.realDistribution_standardContactCRStructureR3`,
   `CRManifold.isStrictlyPseudoconvex_standardContactCRStructureR3`.
+
+## References
+
+* Robin Timsit, *Moduli of Legendrian foliations and quadratic differentials in the Heisenberg
+  group*, arXiv:2012.02694 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -119,7 +124,9 @@ theorem complexDirDeriv_mul (I : ModelWithCorners ℝ E H) {x : M}
       mvfderiv I (h₁ * h₂) x v = h₁ x * mvfderiv I h₂ x v + h₂ x * mvfderiv I h₁ x v := fun v ↦ by
     have hm := congrArg (fun L : TangentSpace I x →L[ℝ] ℂ ↦ L v)
       (hh₁.hasMFDerivAt.mul hh₂.hasMFDerivAt).mfderiv
-    simp only [mvfderiv_apply_eq_mfderiv_apply, add_apply] at hm ⊢; exact hm
+    simp only [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+      NormedSpace.fromTangentSpace_apply, add_apply] at hm ⊢
+    exact hm
   induction w using TensorProduct.inductionOn with
   | tmul c v => rw [complexDirDeriv_tmul, complexDirDeriv_tmul, complexDirDeriv_tmul, hmul v]; ring
   | add u v ih₁ ih₂ =>
@@ -315,7 +322,7 @@ theorem isContactCR_iff_wedge_wedgePow_ne_zero [IsManifold I ∞ M] {k : ℕ∞�
     {n : ℕ} (V : CRStructure I M k n) (hdim : Module.finrank ℝ E = 2 * n + 1)
     {α : SmoothForm I M ℝ 1} (hker : α.kerDistribution = V.realDistribution) :
     V.IsContactCR ↔
-      ∀ x : M, (SmoothForm.wedge α ((mextDerivₗ I 1 α).wedgePow n)).1 x ≠ 0 := by
+      ∀ x : M, (SmoothForm.wedge α ((mextDerivₗ I 1 α).wedgePow n)).val x ≠ 0 := by
   rw [V.isContactCR_iff_isContactForm hdim hker,
     SmoothForm.isContactForm_iff_wedge_wedgePow_apply_ne_zero hdim α]
 
@@ -327,8 +334,8 @@ theorem isContactCR_iff_pairedWedge_wedgePow_ne_zero [IsManifold I ∞ M] {k : �
     V.IsContactCR ↔
       ∀ x : M,
         ContinuousAlternatingMap.pairedWedge (ContinuousLinearMap.mul ℝ ℝ)
-          (ContinuousLinearMap.mul ℝ ℝ).continuous₂ (α.1 x)
-          (((mextDerivₗ I 1 α).1 x).wedgePow n) ≠ 0 := by
+          (ContinuousLinearMap.mul ℝ ℝ).continuous₂ (α.val x)
+          (((mextDerivₗ I 1 α).val x).wedgePow n) ≠ 0 := by
   rw [V.isContactCR_iff_wedge_wedgePow_ne_zero hdim hker]
   refine forall_congr' fun x ↦ ?_
   rw [SmoothForm.coe_wedge, RoughForm.wedge_def, RoughForm.wedgeWith_apply',
@@ -370,7 +377,7 @@ theorem isStrictlyPseudoconvex_iff_wedge_wedgePow_ne_zero [IsManifold I ∞ M] {
     [ENat.LEInfty k] (V : CRStructure I M k 1) (hdim : Module.finrank ℝ E = 3)
     {α : SmoothForm I M ℝ 1} (hker : α.kerDistribution = V.realDistribution) :
     V.IsStrictlyPseudoconvex ↔
-      ∀ x : M, (SmoothForm.wedge α ((mextDerivₗ I 1 α).wedgePow 1)).1 x ≠ 0 :=
+      ∀ x : M, (SmoothForm.wedge α ((mextDerivₗ I 1 α).wedgePow 1)).val x ≠ 0 :=
   V.isContactCR_iff_wedge_wedgePow_ne_zero hdim hker
 
 /-- **Contact volume criterion for 3D strict pseudoconvexity (`pairedWedge` form)**: pointwise
@@ -381,8 +388,8 @@ theorem isStrictlyPseudoconvex_iff_pairedWedge_wedgePow_ne_zero [IsManifold I �
     V.IsStrictlyPseudoconvex ↔
       ∀ x : M,
         ContinuousAlternatingMap.pairedWedge (ContinuousLinearMap.mul ℝ ℝ)
-          (ContinuousLinearMap.mul ℝ ℝ).continuous₂ (α.1 x)
-          (((mextDerivₗ I 1 α).1 x).wedgePow 1) ≠ 0 :=
+          (ContinuousLinearMap.mul ℝ ℝ).continuous₂ (α.val x)
+          (((mextDerivₗ I 1 α).val x).wedgePow 1) ≠ 0 :=
   V.isContactCR_iff_pairedWedge_wedgePow_ne_zero hdim hker
 
 end CRStructure

@@ -41,6 +41,11 @@ representations, together with decidable 1D and 2D rational domain coverage chec
   `ScaledInterval.abs`, `ScaledInterval.sqrt?`, `ScaledInterval.rpowRat?`, `ScaledInterval.isPos`,
   `ScaledInterval.isNonneg`, `ScaledInterval.isNeg`, `ScaledInterval.lt`.
 - `Rat.coversIcc`, `Rat.mem_of_coversIcc`, `Rat.coversBox`, `Rat.mem_of_coversBox`.
+
+## References
+
+* Juncheng Wei, Zetian Yan, Zikai Ye, *Sharp improved Sobolev inequalities on $\mathbb{S}^n$*,
+  arXiv:2610.23069 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

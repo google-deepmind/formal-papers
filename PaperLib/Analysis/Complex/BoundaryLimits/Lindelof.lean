@@ -7,11 +7,12 @@ module
 
 public import PaperLib.Analysis.Complex.BoundaryLimits.Measurable
 
+import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.Convex
 import Mathlib.Analysis.Normed.Module.Connected
 import Mathlib.Analysis.SpecialFunctions.Complex.Log
-import TauCeti.Analysis.Complex.Conformal.Montel.Basic
+import TauCeti.Analysis.Complex.HolomorphicFunctions.Montel.Basic
 import TauCeti.Analysis.Complex.ContinuousLog.Basic
 
 /-!
@@ -21,6 +22,11 @@ Proves Lindelöf's boundary theorem (`Complex.tendsto_stolz_of_bounded_of_tendst
 `Complex.hasAngularLimitAt_of_bounded_of_tendsto_curve`): if `f : ℂ → ℂ` is bounded and holomorphic
 on `ball 0 1` and converges along a continuous curve `γ : [0, 1) → ball 0 1` landing at
 `ξ ∈ sphere 0 1`, then `f` has the same angular (and in particular radial) limit at `ξ`.
+
+## References
+
+* Anna Jové, *Periodic boundary points for simply connected Fatou components of transcendental
+  maps*, arXiv:2404.11094 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

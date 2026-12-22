@@ -4,6 +4,7 @@ public import PaperLib.Combinatorics.Enumerative.Stirling
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.RingTheory.PowerSeries.Log
 
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import PaperLib.Combinatorics.Enumerative.StirlingGenerating
 
 /-!
@@ -41,6 +42,12 @@ and logarithm series, and the real degenerate exponential function $e_\lambda^x(
   addition law on $\{1 + \lambda t > 0\}$, classical limit $\lambda \to 0$, and Taylor series.
 - `exists_degenerateStirling_witness`, `exists_degenerateExp_guard_witness`: non-vacuity and
   guard-sharpness witnesses on $\mathbb{Q}$, $\mathbb{Q}\llbracket X \rrbracket$, and $\mathbb{R}$.
+
+## References
+
+* Ken Joffaniel M. Gonzales, Roberto B. Corcino, Richell O. Celeste, *Rook theoretic proofs of
+  some identities related to Spivey's Bell number formula*, arXiv:1410.0742 (2014) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

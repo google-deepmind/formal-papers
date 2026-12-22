@@ -174,11 +174,11 @@ theorem enorm_closedBallAvg_rpow_le (μ : Measure X) (r : ℝ) (f : X → E) (x 
 
 /-- Pointwise `L^p` Hölder bound for `closedBallAvg` in `ℝ≥0∞` (`1 ≤ p < ∞`). -/
 theorem enorm_closedBallAvg_le (μ : Measure X) (r : ℝ) (f : X → E) (x : X) {p : ℝ≥0∞}
-    (hp : 1 ≤ p) (hp' : p ≠ ∞) :
+    (hp : 1 ≤ p) (_hp' : p ≠ ∞) :
     ‖closedBallAvg μ r f x‖ₑ ≤
       (μ (Metric.closedBall x r)) ^ (-(p.toReal)⁻¹) *
         eLpNorm f p (μ.restrict (Metric.closedBall x r)) :=
-  TauCeti.enorm_setAverage_le hp hp'
+  TauCeti.enorm_setAverage_le hp
 
 /-- Pointwise real-valued `L^p` Hölder bound for `closedBallAvg` (`1 ≤ p < ∞`) on a ball of
 positive finite measure. -/
@@ -389,6 +389,7 @@ theorem memLp_closedBallAvg {μ : Measure X} [IsDoublingMetricMeasure μ] {p : �
     (hp : 1 ≤ p) (hp' : p ≠ ∞) {r : ℝ} (hr : 0 < r) {f : X → E} (hf : MemLp f p μ) :
     MemLp (closedBallAvg μ r f) p μ := by
   obtain ⟨γ, hγ⟩ := IsDoublingMetricMeasure.exists_isDoublingMetricMeasureWith (μ := μ)
+  rw [memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hp)]
   exact (eLpNorm_closedBallAvg_le hγ hp hp' hr hf).trans_lt
     (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hf.eLpNorm_lt_top)
 
@@ -469,21 +470,22 @@ private lemma exists_borel_stronglyMeasurable_ae_eq {X E : Type*} [PseudoMetricS
     have hset : ∀ v ∈ (s n).range,
         ∃ B : Set X, MeasurableSet[borel X] B ∧ (s n) ⁻¹' {v} =ᵐ[μ] B := fun v _ ↦
       IsBorelRegularMetricMeasure.exists_borel_ae_eq μ ((s n).measurableSet_fiber v)
-    choose B hB_meas hB_ae using fun v : (s n).range ↦ hset v.1 v.2
-    refine ⟨fun x ↦ ∑ v : (s n).range, (B v).indicator (fun _ ↦ v.1) x, ?_, ?_⟩
+    choose B hB_meas hB_ae using fun v : (s n).range ↦ hset v.val v.property
+    refine ⟨fun x ↦ ∑ v : (s n).range, (B v).indicator (fun _ ↦ v.val) x, ?_, ?_⟩
     · exact stronglyMeasurable_borel_finset_sum_indicator Finset.univ
-        (fun v _ ↦ hB_meas v) (fun v ↦ v.1)
+        (fun v _ ↦ hB_meas v) (fun v ↦ v.val)
     · filter_upwards [ae_all_iff.mpr hB_ae] with x hx
-      have hdecomp : s n x = ∑ v : (s n).range, ((s n) ⁻¹' {v.1}).indicator (fun _ ↦ v.1) x := by
+      have hdecomp :
+          s n x = ∑ v : (s n).range, ((s n) ⁻¹' {v.val}).indicator (fun _ ↦ v.val) x := by
         rw [Finset.sum_eq_single ⟨s n x, (s n).mem_range_self x⟩]
         · simp
         · intro v _ hne
-          have hv : s n x ≠ v.1 := fun h ↦ hne (Subtype.ext h.symm)
+          have hv : s n x ≠ v.val := fun h ↦ hne (Subtype.ext h.symm)
           simp [Set.indicator, hv]
         · intro h; exact absurd (Finset.mem_univ _) h
       rw [hdecomp]
       refine Finset.sum_congr rfl fun v _ ↦ ?_
-      by_cases hxv : x ∈ (s n) ⁻¹' {v.1}
+      by_cases hxv : x ∈ (s n) ⁻¹' {v.val}
       · rw [indicator_of_mem hxv, indicator_of_mem ((hx v).mp hxv)]
       · rw [indicator_of_notMem hxv, indicator_of_notMem (mt (hx v).mpr hxv)]
   choose g hg_meas hg_ae using hstep
@@ -656,8 +658,8 @@ theorem ae_tendsto_closedBallAvg_of_memLp {X E : Type*} [PseudoMetricSpace X]
   let μB : @Measure X (borel X) := μ.trim hm
   have hdoubB : @IsDoublingMetricMeasure X _ (borel X) μB := isDoublingMetricMeasure_trim_borel
   have hg_memLp : MemLp (m0 := borel X) g p μB := by
-    change @eLpNorm X E _ _ (borel X) g p μB < ∞
-    rw [eLpNorm_trim_borel_eq hp hp' hg_meas, ← eLpNorm_congr_ae hfg]
+    rw [memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hp),
+      eLpNorm_trim_borel_eq hp hp' hg_meas, ← eLpNorm_congr_ae hfg]
     exact hf.eLpNorm_lt_top
   have hdiffB := @ae_tendsto_closedBallAvg_of_borelSpace X E _ hsc (borel X)
     (@BorelSpace.mk X _ (borel X) rfl) μB hdoubB _ _ _ p hp g hg_memLp
@@ -774,8 +776,8 @@ private lemma exists_continuous_boundedSupport_eLpNorm_sub_le {X E : Type*} [Pse
       rw [trim_measurableSet_eq hm (measurableSet_borel_of_isClosed Metric.isClosed_closedBall)]
       exact IsDoublingMetricMeasure.measure_closedBall_lt_top μ x zero_lt_one⟩⟩
   have hg_memLp : MemLp (m0 := borel X) g p μB := by
-    change @eLpNorm X E _ _ (borel X) g p μB < ∞
-    rw [eLpNorm_trim_borel_eq hp hp' hg_meas, ← eLpNorm_congr_ae hfg]
+    rw [memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hp),
+      eLpNorm_trim_borel_eq hp hp' hg_meas, ← eLpNorm_congr_ae hfg]
     exact hf.eLpNorm_lt_top
   obtain ⟨φ, hφ_dist, hφ_memB⟩ :=
     @exists_boundedContinuous_eLpNorm_sub_le_of_borelSpace X E _ hsc (borel X)
@@ -784,8 +786,8 @@ private lemma exists_continuous_boundedSupport_eLpNorm_sub_le {X E : Type*} [Pse
   have hφ_borel : StronglyMeasurable[borel X] (φ : X → E) :=
     stronglyMeasurable_borel_of_continuous φ.continuous
   have hφ_mem : MemLp (φ : X → E) p μ := by
-    change eLpNorm (φ : X → E) p μ < ∞
-    rw [← eLpNorm_trim_borel_eq hp hp' hφ_borel]
+    rw [memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hp),
+      ← eLpNorm_trim_borel_eq hp hp' hφ_borel]
     exact hφ_memB.eLpNorm_lt_top
   have hfgφ : eLpNorm (f - (φ : X → E)) p μ ≤ δ / 2 := by
     rw [eLpNorm_congr_ae (hfg.sub (EventuallyEq.refl _ _)),
@@ -1151,7 +1153,7 @@ private lemma exists_finUnion_basis_sdiff_lt {X : Type*} [TopologicalSpace X] [M
       have h0 : μ (U \ Vseq 0) ≠ ∞ := ((measure_mono sdiff_subset).trans_lt hU_fin).ne
       have hmeas_diff : ∀ n, MeasurableSet (U \ Vseq n) := fun n ↦
         hU_open.measurableSet.diff
-          (isOpen_biUnion fun b _ ↦ hℬ_basis.isOpen b.2).measurableSet
+          (isOpen_biUnion fun b _ ↦ hℬ_basis.isOpen b.property).measurableSet
       have ht := tendsto_measure_iInter_atTop (μ := μ)
         (fun n ↦ (hmeas_diff n).nullMeasurableSet)
         (fun _ _ hmn ↦ sdiff_subset_sdiff Subset.rfl (hVseq_mono hmn)) ⟨0, h0⟩
@@ -1203,14 +1205,14 @@ theorem separableSpace_lp_of_isBorelRegular_of_secondCountable {X : Type*} [Pseu
   have : Countable ℬ := hℬ_count.to_subtype
   let 𝒰 : Set (Set X) := {V | (∃ F : Finset ℬ, V = ⋃ b ∈ F, (b : Set X)) ∧ μ V < ∞}
   have h𝒰_open : ∀ V ∈ 𝒰, IsOpen V := fun V ⟨⟨F, hF⟩, _⟩ ↦ by
-    rw [hF]; exact isOpen_biUnion fun b _ ↦ hℬ_basis.isOpen b.2
+    rw [hF]; exact isOpen_biUnion fun b _ ↦ hℬ_basis.isOpen b.property
   have h𝒰_count : 𝒰.Countable := by
     refine (Set.countable_range (fun F : Finset ℬ ↦ ⋃ b ∈ F, (b : Set X))).mono ?_
     rintro V ⟨⟨F, hF⟩, -⟩
     exact ⟨F, hF.symm⟩
   have : Countable 𝒰 := h𝒰_count.to_subtype
   let atom : 𝒰 × ℚ → Lp ℝ p μ := fun t ↦
-    indicatorConstLp p (h𝒰_open t.1.1 t.1.2).measurableSet t.1.2.2.ne (t.2 : ℝ)
+    indicatorConstLp p (h𝒰_open t.1.val t.1.property).measurableSet t.1.property.2.ne (t.2 : ℝ)
   let eval : List (𝒰 × ℚ) → Lp ℝ p μ := fun l ↦ (l.map atom).sum
   let 𝒮 : Set (Lp ℝ p μ) := Set.range eval
   have h𝒮_add : ∀ {u v : Lp ℝ p μ}, u ∈ 𝒮 → v ∈ 𝒮 → u + v ∈ 𝒮 := by
@@ -1294,7 +1296,7 @@ theorem separableSpace_lp_of_isBorelRegular_of_secondCountable {X : Type*} [Pseu
   have hsub_closure : (Lp.simpleFunc ℝ p μ : Set (Lp ℝ p μ)) ⊆ closure 𝒮 := by
     intro g hg
     lift g to Lp.simpleFunc ℝ p μ using hg
-    refine Lp.simpleFunc.induction (P := fun f ↦ (f : Lp ℝ p μ) ∈ closure 𝒮) hp0 hp'
+    refine Lp.simpleFunc.induction (P := fun f ↦ (f : Lp ℝ p μ) ∈ closure 𝒮) hp'
       (fun c s hs hμs ↦ hind_mem hs hμs.ne c) ?_ g
     intro f₁ f₂ _ _ _ h₁ h₂
     have hadd_mem : ∀ {x y : Lp ℝ p μ}, x ∈ closure 𝒮 → y ∈ closure 𝒮 → x + y ∈ closure 𝒮 := by
@@ -1326,7 +1328,7 @@ theorem not_finiteDimensional_lp_of_infinite {X : Type*} [MetricSpace X] [Infini
   classical
   intro hfin
   let n : ℕ := Module.finrank ℝ (Lp ℝ p μ) + 1
-  let x : Fin n → X := fun i ↦ Infinite.natEmbedding X i.1
+  let x : Fin n → X := fun i ↦ Infinite.natEmbedding X i.val
   have hx_inj : Function.Injective x := fun i j hij ↦
     Fin.ext ((Infinite.natEmbedding X).injective hij)
   have hstep : ∀ i : Fin n, ∃ r : ℝ, 0 < r ∧ μ (Metric.ball (x i) r) < ∞ ∧

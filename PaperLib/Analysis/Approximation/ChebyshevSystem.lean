@@ -38,6 +38,11 @@ determinants, and polynomial non-vacuity and order-sensitivity witnesses.
 * `Real.smoothWronskian_exp`, `Real.isECTSystemOn_exp`, `Real.ectWitnessTuple`,
   `Real.nonECTWitnessTuple`: exponential ECT systems and polynomial non-vacuity and
   order-sensitivity witnesses.
+
+## References
+
+* S. R. Mane, *Solutions of inhomogeneous linear difference equations using Green's functions*,
+  arXiv:2503.19231 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -201,19 +206,19 @@ nonzero on `S`. -/
 def HasNonvanishingWronskiansOn {n : ℕ} (u : Fin n → ℝ → ℝ) (S : Set ℝ) : Prop :=
   (∀ i x, x ∈ S → ContDiffAt ℝ ((n - 1 : ℕ)) (u i) x) ∧
     ∀ (k : ℕ) (hk : k ≤ n) x, x ∈ S →
-      smoothWronskian (fun i : Fin k ↦ u ⟨i.1, lt_of_lt_of_le i.2 hk⟩) x ≠ 0
+      smoothWronskian (fun i : Fin k ↦ u ⟨i.val, lt_of_lt_of_le i.isLt hk⟩) x ≠ 0
 
 theorem hasNonvanishingWronskiansOn_def {n : ℕ} (u : Fin n → ℝ → ℝ) (S : Set ℝ) :
     HasNonvanishingWronskiansOn u S ↔
       (∀ i x, x ∈ S → ContDiffAt ℝ ((n - 1 : ℕ)) (u i) x) ∧
         ∀ (k : ℕ) (hk : k ≤ n) x, x ∈ S →
-          smoothWronskian (fun i : Fin k ↦ u ⟨i.1, lt_of_lt_of_le i.2 hk⟩) x ≠ 0 := Iff.rfl
+          smoothWronskian (fun i : Fin k ↦ u ⟨i.val, lt_of_lt_of_le i.isLt hk⟩) x ≠ 0 := Iff.rfl
 
 @[simp, grind =] theorem hasNonvanishingWronskiansOn_iff {n : ℕ} {u : Fin n → ℝ → ℝ} {S : Set ℝ} :
     HasNonvanishingWronskiansOn u S ↔
       (∀ i x, x ∈ S → ContDiffAt ℝ ((n - 1 : ℕ)) (u i) x) ∧
         ∀ (k : ℕ) (hk : k ≤ n) x, x ∈ S →
-          smoothWronskian (fun i : Fin k ↦ u ⟨i.1, lt_of_lt_of_le i.2 hk⟩) x ≠ 0 := Iff.rfl
+          smoothWronskian (fun i : Fin k ↦ u ⟨i.val, lt_of_lt_of_le i.isLt hk⟩) x ≠ 0 := Iff.rfl
 
 /-- A tuple `u : Fin n → ℝ → ℝ` is an **Extended Complete Chebyshev (ECT) system** on `S : Set ℝ`
 if every component is `C^(n - 1)` on `S` and every leading principal Wronskian of order `k ≤ n` is
@@ -221,19 +226,19 @@ strictly positive on `S`. -/
 def IsECTSystemOn {n : ℕ} (u : Fin n → ℝ → ℝ) (S : Set ℝ) : Prop :=
   (∀ i x, x ∈ S → ContDiffAt ℝ ((n - 1 : ℕ)) (u i) x) ∧
     ∀ (k : ℕ) (hk : k ≤ n) x, x ∈ S →
-      0 < smoothWronskian (fun i : Fin k ↦ u ⟨i.1, lt_of_lt_of_le i.2 hk⟩) x
+      0 < smoothWronskian (fun i : Fin k ↦ u ⟨i.val, lt_of_lt_of_le i.isLt hk⟩) x
 
 theorem isECTSystemOn_def {n : ℕ} (u : Fin n → ℝ → ℝ) (S : Set ℝ) :
     IsECTSystemOn u S ↔
       (∀ i x, x ∈ S → ContDiffAt ℝ ((n - 1 : ℕ)) (u i) x) ∧
         ∀ (k : ℕ) (hk : k ≤ n) x, x ∈ S →
-          0 < smoothWronskian (fun i : Fin k ↦ u ⟨i.1, lt_of_lt_of_le i.2 hk⟩) x := Iff.rfl
+          0 < smoothWronskian (fun i : Fin k ↦ u ⟨i.val, lt_of_lt_of_le i.isLt hk⟩) x := Iff.rfl
 
 @[simp, grind =] theorem isECTSystemOn_iff {n : ℕ} {u : Fin n → ℝ → ℝ} {S : Set ℝ} :
     IsECTSystemOn u S ↔
       (∀ i x, x ∈ S → ContDiffAt ℝ ((n - 1 : ℕ)) (u i) x) ∧
         ∀ (k : ℕ) (hk : k ≤ n) x, x ∈ S →
-          0 < smoothWronskian (fun i : Fin k ↦ u ⟨i.1, lt_of_lt_of_le i.2 hk⟩) x := Iff.rfl
+          0 < smoothWronskian (fun i : Fin k ↦ u ⟨i.val, lt_of_lt_of_le i.isLt hk⟩) x := Iff.rfl
 
 /-- Every Extended Complete Chebyshev system on `S` has nonvanishing leading principal Wronskians
 on `S`. -/
@@ -257,8 +262,8 @@ theorem HasNonvanishingWronskiansOn.const_mul {n : ℕ} {u : Fin n → ℝ → �
     (hu : HasNonvanishingWronskiansOn u S) {c : Fin n → ℝ} (hc : ∀ j, c j ≠ 0) :
     HasNonvanishingWronskiansOn (fun j t ↦ c j * u j t) S := by
   refine ⟨fun i x hx ↦ (contDiffAt_const (c := c i)).mul (hu.1 i x hx), fun k hk x hx ↦ ?_⟩
-  change smoothWronskian (fun i : Fin k ↦ fun t ↦ c ⟨i.1, lt_of_lt_of_le i.2 hk⟩ *
-      (fun j : Fin k ↦ u ⟨j.1, lt_of_lt_of_le j.2 hk⟩) i t) x ≠ 0
+  change smoothWronskian (fun i : Fin k ↦ fun t ↦ c ⟨i.val, lt_of_lt_of_le i.isLt hk⟩ *
+      (fun j : Fin k ↦ u ⟨j.val, lt_of_lt_of_le j.isLt hk⟩) i t) x ≠ 0
   rw [smoothWronskian_mul_const]
   exact mul_ne_zero (Finset.prod_ne_zero_iff.mpr fun i _ ↦ hc _) (hu.2 k hk x hx)
 
@@ -268,8 +273,8 @@ theorem IsECTSystemOn.const_mul {n : ℕ} {u : Fin n → ℝ → ℝ} {S : Set �
     (hu : IsECTSystemOn u S) {c : Fin n → ℝ} (hc : ∀ j, 0 < c j) :
     IsECTSystemOn (fun j t ↦ c j * u j t) S := by
   refine ⟨fun i x hx ↦ (contDiffAt_const (c := c i)).mul (hu.1 i x hx), fun k hk x hx ↦ ?_⟩
-  change 0 < smoothWronskian (fun i : Fin k ↦ fun t ↦ c ⟨i.1, lt_of_lt_of_le i.2 hk⟩ *
-      (fun j : Fin k ↦ u ⟨j.1, lt_of_lt_of_le j.2 hk⟩) i t) x
+  change 0 < smoothWronskian (fun i : Fin k ↦ fun t ↦ c ⟨i.val, lt_of_lt_of_le i.isLt hk⟩ *
+      (fun j : Fin k ↦ u ⟨j.val, lt_of_lt_of_le j.isLt hk⟩) i t) x
   rw [smoothWronskian_mul_const]
   exact mul_pos (Finset.prod_pos fun i _ ↦ hc _) (hu.2 k hk x hx)
 
@@ -310,14 +315,14 @@ theorem smoothWronskian_eq_pow_mul_quotientDeriv {n : ℕ} (u : Fin (n + 1) → 
   have hu_mul : ∀ j : Fin (n + 1), u j =ᶠ[𝓝 x] (fun t ↦ q j t * u 0 t) := fun j ↦ by
     filter_upwards [(hu 0).continuousAt.eventually_ne h0] with t ht; simp [q, div_mul_cancel₀ _ ht]
   let L : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ := Matrix.of fun i m ↦
-    if m ≤ i then (i.1.choose m.1 : ℝ) * iteratedDeriv (i.1 - m.1) (u 0) x else 0
+    if m ≤ i then (i.val.choose m.val : ℝ) * iteratedDeriv (i.val - m.val) (u 0) x else 0
   have hmat : smoothWronskianMatrix u x = L * smoothWronskianMatrix q x := by
-    ext i j; rw [smoothWronskianMatrix_apply, (hu_mul j).iteratedDeriv_eq i.1]
+    ext i j; rw [smoothWronskianMatrix_apply, (hu_mul j).iteratedDeriv_eq i.val]
     have hleib := iteratedDeriv_mul ((hq_cd j).of_le (Nat.cast_le.mpr (Nat.le_of_lt_succ i.isLt)))
       ((hu 0).of_le (Nat.cast_le.mpr (Nat.le_of_lt_succ i.isLt)))
     change iteratedDeriv (i : ℕ) (q j * u 0) x = _
     let term : ℕ → ℝ := fun m ↦
-      (if m ≤ i.1 then (i.1.choose m : ℝ) * iteratedDeriv (i.1 - m) (u 0) x else 0) *
+      (if m ≤ i.val then (i.val.choose m : ℝ) * iteratedDeriv (i.val - m) (u 0) x else 0) *
         iteratedDeriv m (q j) x
     have hmul_sum : (L * smoothWronskianMatrix q x) i j = ∑ m ∈ Finset.range (n + 1), term m := by
       rw [Matrix.mul_apply, ← Fin.sum_univ_eq_sum_range term (n + 1)]
@@ -327,11 +332,11 @@ theorem smoothWronskian_eq_pow_mul_quotientDeriv {n : ℕ} (u : Fin (n + 1) → 
     · refine Finset.sum_congr rfl fun m hm ↦ ?_
       simp only [term, Nat.lt_succ_iff.mp (Finset.mem_range.mp hm), ↓reduceIte]; ring
     · intro m _ hmi
-      simp [term, show ¬ m ≤ i.1 from fun h ↦ hmi (Finset.mem_range.mpr (Nat.lt_succ_iff.mpr h))]
+      simp [term, show ¬ m ≤ i.val from fun h ↦ hmi (Finset.mem_range.mpr (Nat.lt_succ_iff.mpr h))]
   have hq0 : ∀ i : Fin (n + 1), smoothWronskianMatrix q x i 0 = if i = 0 then 1 else 0 := fun i ↦ by
     have hq0_ev : q 0 =ᶠ[𝓝 x] (fun _ ↦ (1 : ℝ)) := by
       filter_upwards [(hu 0).continuousAt.eventually_ne h0] with t ht; simp [q, div_self ht]
-    rw [smoothWronskianMatrix_apply, hq0_ev.iteratedDeriv_eq i.1, iteratedDeriv_const]
+    rw [smoothWronskianMatrix_apply, hq0_ev.iteratedDeriv_eq i.val, iteratedDeriv_const]
     by_cases hi : i = 0 <;> simp [hi]
   have hsub : (smoothWronskianMatrix q x).submatrix Fin.succ Fin.succ =
       smoothWronskianMatrix (quotientDerivSystem u) x := by
@@ -347,11 +352,11 @@ theorem smoothWronskian_eq_pow_mul_quotientDeriv {n : ℕ} (u : Fin (n + 1) → 
 private lemma smoothWronskian_prefix_polya {n k : ℕ} (hk : k ≤ n) {u : Fin (n + 1) → ℝ → ℝ}
     {x : ℝ} (hcd : ∀ i, ContDiffAt ℝ (n : ℕ) (u i) x) (h0 : u 0 x ≠ 0) :
     smoothWronskian
-        (fun i : Fin (k + 1) ↦ u ⟨i.1, Nat.lt_of_lt_of_le i.2 (Nat.succ_le_succ hk)⟩) x =
+        (fun i : Fin (k + 1) ↦ u ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.succ_le_succ hk)⟩) x =
       (u 0 x) ^ (k + 1) * smoothWronskian
-        (fun i : Fin k ↦ quotientDerivSystem u ⟨i.1, lt_of_lt_of_le i.2 hk⟩) x :=
+        (fun i : Fin k ↦ quotientDerivSystem u ⟨i.val, lt_of_lt_of_le i.isLt hk⟩) x :=
   smoothWronskian_eq_pow_mul_quotientDeriv
-    (fun i : Fin (k + 1) ↦ u ⟨i.1, Nat.lt_of_lt_of_le i.2 (Nat.succ_le_succ hk)⟩)
+    (fun i : Fin (k + 1) ↦ u ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.succ_le_succ hk)⟩)
     (fun _ ↦ (hcd _).of_le (Nat.cast_le.mpr hk)) h0
 
 /-- `HasNonvanishingWronskiansOn` is preserved by Pólya's quotient-derivative reduction. -/
@@ -393,7 +398,7 @@ private lemma eq_zero_of_forall_lt_iteratedDeriv_eq_zero {n : ℕ} {u : Fin n �
     c = 0 := by
   refine Matrix.eq_zero_of_mulVec_eq_zero (smoothWronskian_def u x ▸ hW) (funext fun j ↦ ?_)
   simp only [Matrix.mulVec, dotProduct, smoothWronskianMatrix_apply, Pi.zero_apply]
-  have hcomb := hzero j.1 j.isLt
+  have hcomb := hzero j.val j.isLt
   rw [show (fun t ↦ ∑ i, c i * u i t) = ∑ i : Fin n, (fun t ↦ c i * u i t) by ext t; simp,
     iteratedDeriv_sum fun i _ ↦ (contDiffAt_const (c := c i)).mul
       ((hu_cd i).of_le (Nat.cast_le.mpr (Nat.le_pred_of_lt j.isLt)))] at hcomb
@@ -503,9 +508,9 @@ private lemma sum_zero_multiplicity_le_aux : ∀ (n : ℕ) {a b : ℝ} (u : Fin 
       let z : Fin k ↪o ℝ := Zpos.orderEmbOfFin rfl
       have hz_mem : ∀ i : Fin k, z i ∈ Ioo a b := fun i ↦
         hZ (Finset.mem_filter.mp (Finset.orderEmbOfFin_mem Zpos rfl i)).1
-      have hrolle : ∀ j : Fin (k - 1), ∃ r ∈ Ioo (z ⟨j.1, by omega⟩) (z ⟨j.1 + 1, by omega⟩),
+      have hrolle : ∀ j : Fin (k - 1), ∃ r ∈ Ioo (z ⟨j.val, by omega⟩) (z ⟨j.val + 1, by omega⟩),
           deriv g r = 0 := fun j ↦ by
-        have hcont : ContinuousOn g (Icc (z ⟨j.1, by omega⟩) (z ⟨j.1 + 1, by omega⟩)) :=
+        have hcont : ContinuousOn g (Icc (z ⟨j.val, by omega⟩) (z ⟨j.val + 1, by omega⟩)) :=
           fun t ht ↦ by
             have ht_oo := Icc_subset_Ioo (hz_mem _).1 (hz_mem _).2 ht
             exact ((hf_cd t ht_oo).continuousAt.div
@@ -518,7 +523,8 @@ private lemma sum_zero_multiplicity_le_aux : ∀ (n : ℕ) {a b : ℝ} (u : Fin 
       choose r hr_mem hr_deriv using hrolle
       have hr_inj : Function.Injective r :=
         StrictMono.injective fun i₁ i₂ hlt ↦ by
-          have := z.monotone (show (⟨i₁.1 + 1, by omega⟩ : Fin k) ≤ ⟨i₂.1, by omega⟩ by simp; omega)
+          have := z.monotone (show (⟨i₁.val + 1, by omega⟩ : Fin k) ≤
+            ⟨i₂.val, by omega⟩ by simp; omega)
           linarith [(hr_mem i₁).2, (hr_mem i₂).1]
       let R : Finset ℝ := Finset.univ.image r
       have hR_card : R.card = k - 1 := by
@@ -528,9 +534,9 @@ private lemma sum_zero_multiplicity_le_aux : ∀ (n : ℕ) {a b : ℝ} (u : Fin 
         obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp hxR
         obtain ⟨i, hi⟩ := (Zpos.orderIsoOfFin rfl).surjective ⟨r j, hxZpos⟩
         have hzx : z i = r j := congrArg Subtype.val hi
-        rcases le_or_gt i.1 j.1 with hle | hgt
-        · have : z i ≤ z ⟨j.1, by omega⟩ := z.monotone hle; linarith [(hr_mem j).1]
-        · have : z ⟨j.1 + 1, by omega⟩ ≤ z i := z.monotone (show j.1 + 1 ≤ i.1 by omega)
+        rcases le_or_gt i.val j.val with hle | hgt
+        · have : z i ≤ z ⟨j.val, by omega⟩ := z.monotone hle; linarith [(hr_mem j).1]
+        · have : z ⟨j.val + 1, by omega⟩ ≤ z i := z.monotone (show j.val + 1 ≤ i.val by omega)
           linarith [(hr_mem j).2]
       let m' : ℝ → ℕ := fun x ↦ if x ∈ Zpos then m x - 1 else 1
       have hih := sum_zero_multiplicity_le_aux (n + 1) v hu.quotientDerivSystem
@@ -862,13 +868,13 @@ theorem isECTSystemOn_ectWitnessTuple_Ioo : IsECTSystemOn ectWitnessTuple (Ioo 0
   · interval_cases k
     · simp
     · simpa using hx.1
-    · rw [show (fun i : Fin 2 ↦ ectWitnessTuple ⟨i.1, by omega⟩) =
+    · rw [show (fun i : Fin 2 ↦ ectWitnessTuple ⟨i.val, by omega⟩) =
         ![ectWitnessTuple 0, ectWitnessTuple 1] by ext i t; fin_cases i <;> rfl,
         smoothWronskian_two, ectWitnessTuple_zero, ectWitnessTuple_one,
         deriv_ectWitnessTuple_zero, deriv_ectWitnessTuple_one,
         show x * (2 * x) - 1 * x ^ 2 = x ^ 2 by ring]
       exact sq_pos_of_pos hx.1
-    · rw [show (fun i : Fin 3 ↦ ectWitnessTuple ⟨i.1, lt_of_lt_of_le i.2 hk⟩) = ectWitnessTuple
+    · rw [show (fun i : Fin 3 ↦ ectWitnessTuple ⟨i.val, lt_of_lt_of_le i.isLt hk⟩) = ectWitnessTuple
           from rfl, smoothWronskian_three,
         show iteratedDeriv 2 (ectWitnessTuple 0) x = 0 by
           rw [iteratedDeriv_succ', funext deriv_ectWitnessTuple_zero, iteratedDeriv_one,

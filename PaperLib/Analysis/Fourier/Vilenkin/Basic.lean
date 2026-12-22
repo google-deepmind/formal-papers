@@ -54,6 +54,12 @@ sequences $m = (m_k)_{k \in \mathbb{N}}$ with $m_k \ge 2$:
   `MeasureTheory.vilenkinCylinderZero`, `MeasureTheory.compl_vilenkinCylinderZero_eq_biUnion`,
   `MeasureTheory.haarMeasure_vilenkinCylinder`.
 * `MeasureTheory.walshPaleySeq`, `MeasureTheory.twoThreeVilenkinSeq`.
+
+## References
+
+* I. Blahota, K. Nagy, L. E. Persson, G. Tephnadze, *A sharp boundedness result for restricted
+  maximal operators of Vilenkin-Fourier series on martingale Hardy spaces*, arXiv:1802.07761
+  (2018) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -1109,7 +1115,7 @@ theorem measurable_vilenkinPrefix (m : ℕ → ℕ) (n : ℕ) : Measurable (vile
 /-- Continuity of `MeasureTheory.vilenkinPrefix`. -/
 @[fun_prop]
 theorem continuous_vilenkinPrefix (m : ℕ → ℕ) (n : ℕ) : Continuous (vilenkinPrefix m n) :=
-  continuous_pi fun i ↦ VilenkinSeqGroup.continuous_eval i.1
+  continuous_pi fun i ↦ VilenkinSeqGroup.continuous_eval i.val
 
 /-- Zero-extended representative lift `c ↦ (j ↦ if j < n then c j else 0)` of a prefix tuple. -/
 def vilenkinPrefixLift (m : ℕ → ℕ) (n : ℕ) (c : (i : Fin n) → ZMod (m i)) : VilenkinSeqGroup m :=
@@ -1207,7 +1213,7 @@ theorem vilenkinCylinder_eq_preimage_vilenkinPrefix (m : ℕ → ℕ) (n : ℕ) 
   ext y
   simp only [mem_vilenkinCylinder_iff, Set.mem_preimage, Set.mem_singleton_iff, funext_iff,
     vilenkinPrefix_apply]
-  exact ⟨fun h i ↦ h i.1 i.2, fun h j hj ↦ h ⟨j, hj⟩⟩
+  exact ⟨fun h i ↦ h i.val i.isLt, fun h j hj ↦ h ⟨j, hj⟩⟩
 
 /-- Cylinder expressed as a finite measurable box `(range n).pi fun j ↦ {x j}`. -/
 theorem vilenkinCylinder_eq_pi (m : ℕ → ℕ) (n : ℕ) (x : VilenkinSeqGroup m) :
@@ -1320,7 +1326,7 @@ theorem sub_mem_vilenkinCylinderZero_sdiff {m : ℕ → ℕ} {s N : ℕ} (hsN : 
     simp only [VilenkinSeqGroup.zero_apply, VilenkinSeqGroup.sub_apply] at hsub_j htj ⊢
     simpa [htj] using hsub_j
 
-/-- Partition identity `\label{1.1}`: `(I_N)ᶜ = ⋃ s ∈ range N, (I_s \ I_{s+1})`. -/
+/-- Partition identity: `(I_N)ᶜ = ⋃ s ∈ range N, (I_s \ I_{s+1})`. -/
 theorem compl_vilenkinCylinderZero_eq_biUnion (m : ℕ → ℕ) (N : ℕ) :
     (vilenkinCylinderZero m N)ᶜ =
       ⋃ s ∈ Finset.range N, (vilenkinCylinderZero m s \ vilenkinCylinderZero m (s + 1)) := by

@@ -26,6 +26,12 @@ establishes their foundational equational identities and De Morgan laws.
   $x^n$, left and right implications $x \to y = x^- \oplus y$ and
   $x \rightsquigarrow y = y \oplus x^\sim$, and left and right truncated subtractions, together
   with De Morgan, involution, monoid, excluded-middle, and non-contradiction identities.
+
+## References
+
+* Surdive Atamewoue Tsafack, Arnaud Fobasso Tchinda, Yuming Feng, Selestin Ndjeya, *A non
+  commutative generalization BL-rings*, arXiv:2104.08907 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

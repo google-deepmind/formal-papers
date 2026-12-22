@@ -41,6 +41,12 @@ activations with bounded bias or exponentially converging tails
   `PaperLib.ProbabilityTheory.absEmpiricalRademacherComplexity_boundedRidgeClass_le_of_expTail`,
   `PaperLib.ProbabilityTheory.absEmpiricalRademacherComplexity_scale_boundedRidgeClass_le`:
   $O(N_p^{-1/2})$ bounds (`thm:rr-basic-ridge-rademacher` (i)–(iii)).
+
+## References
+
+* Umberto Zerbinati, *PINNs and GaLS: A Priori Error Estimates for Shallow Physics Informed
+  Neural Networks Applied to Elliptic Problems*, arXiv:2202.01059 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -844,7 +850,7 @@ private lemma tsum_exp_neg_succ (α : ℝ) (hα : 0 < α) :
     (∑' m : ℕ, Real.exp (-α * ((m + 1 : ℕ) : ℝ))) = (Real.exp α - 1)⁻¹ := by
   have heq : (fun m : ℕ ↦ Real.exp (-α * ((m + 1 : ℕ) : ℝ))) =
       fun m : ℕ ↦ Real.exp (-α) * (Real.exp (-α)) ^ m := funext fun m ↦ by
-    rw [← Real.exp_nat_mul, ← Real.exp_add]; congr 1; push_cast; ring
+    rw [← exp_natCast_mul, ← Real.exp_add]; congr 1; push_cast; ring
   rw [heq, tsum_mul_left, tsum_geometric_of_lt_one (Real.exp_pos _).le
     (Real.exp_lt_one_iff.mpr (neg_lt_zero.mpr hα))]
   have hne1 : Real.exp α ≠ 0 := (Real.exp_pos α).ne'
@@ -929,7 +935,7 @@ private lemma absEmpRad_upperRidgeTail_le {d : ℕ} {κ : Type*} [Fintype κ] [N
   have hsum_exp : Summable fun m : ℕ ↦ C₀ * Real.exp (-α * ((m + 1 : ℕ) : ℝ)) := by
     rw [show (fun m : ℕ ↦ C₀ * Real.exp (-α * ((m + 1 : ℕ) : ℝ))) =
         fun m : ℕ ↦ (C₀ * Real.exp (-α)) * (Real.exp (-α)) ^ m from funext fun m ↦ by
-      rw [← Real.exp_nat_mul, mul_assoc, ← Real.exp_add]; congr 2; push_cast; ring]
+      rw [← exp_natCast_mul, mul_assoc, ← Real.exp_add]; congr 2; push_cast; ring]
     exact (summable_geometric_of_lt_one (Real.exp_pos _).le
       (Real.exp_lt_one_iff.mpr (neg_lt_zero.mpr hα))).mul_left _
   have hS_sum : ∀ ε, Summable fun m : ℕ ↦ S m ε :=
@@ -1017,7 +1023,7 @@ private lemma absEmpRad_upperRidgeTail_le {d : ℕ} {κ : Type*} [Fintype κ] [N
         Real.exp (-α * ((m + 1 : ℕ) : ℝ)) / √(Fintype.card κ)) = fun m : ℕ ↦
         ((C₀ + 2 * C₁ * √(Bw ^ 2 + 1) * √(RΩ ^ 2 + 1)) / √(Fintype.card κ) * Real.exp (-α)) *
           (Real.exp (-α)) ^ m from funext fun m ↦ by
-      rw [← Real.exp_nat_mul, mul_div_right_comm, mul_assoc _ (Real.exp (-α)), ← Real.exp_add]
+      rw [← exp_natCast_mul, mul_div_right_comm, mul_assoc _ (Real.exp (-α)), ← Real.exp_add]
       congr 2; push_cast; ring]
     exact (summable_geometric_of_lt_one (Real.exp_pos _).le
       (Real.exp_lt_one_iff.mpr (neg_lt_zero.mpr hα))).mul_left _

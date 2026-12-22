@@ -187,10 +187,12 @@ theorem SatisfiesSerreS.tensorProduct_of_flat {R : Type u} {S : Type v} [CommRin
   rcases subsingleton_or_nontrivial (LocalizedModule q.primeCompl (S ⊗[R] M)) with _ | _
   · rw [depth_eq_top_of_subsingleton]; exact le_top
   obtain ⟨P, _, _⟩ : ∃ P : Ideal R, P.IsPrime ∧ q.LiesOver P := ⟨q.under R, inferInstance, ⟨rfl⟩⟩
-  obtain ⟨Q, _, rfl⟩ : ∃ Q : Ideal (P.Fiber S), Q.IsPrime ∧ Q.comap includeRight = q :=
-    ⟨_, ((PrimeSpectrum.primesOverOrderIsoFiber R S P) ⟨q, ‹_›, ‹_›⟩).isPrime,
-      congrArg Subtype.val ((PrimeSpectrum.primesOverOrderIsoFiber R S P).symm_apply_apply _)⟩
-  set r := Q.comap (includeRight : S →ₐ[R] P.Fiber S)
+  obtain ⟨Q, _, rfl⟩ :
+      ∃ Q : Ideal (P.Fiber S), Q.IsPrime ∧ Q.comap (includeRight : S →ₐ[R] P.Fiber S) = q :=
+    ⟨(PrimeSpectrum.primesOverOrderIsoFiber R S P ⟨q, ‹_›, ‹_›⟩).asIdeal,
+      ((PrimeSpectrum.primesOverOrderIsoFiber R S P) ⟨q, ‹_›, ‹_›⟩).isPrime, by
+        rw [← PrimeSpectrum.coe_primesOverOrderIsoFiber_symm_apply, OrderIso.symm_apply_apply]⟩
+  set r : Ideal S := Q.comap (includeRight : S →ₐ[R] P.Fiber S)
   let A := Localization.AtPrime P; let B := Localization.AtPrime r
   let := Localization.AtPrime.algebraOfLiesOver P r
   have : IsLocalHom (algebraMap A B) := Localization.isLocalHom_localRingHom _ _ _ _

@@ -48,6 +48,11 @@ matrices, the covariant adjugate action of `M₂(R)`, untwisted and determinant-
   integral binary quadratic forms under `GL (Fin 2) ℤ`, invariance of discriminant, content,
   primitivity, and positive definiteness, orbit decomposition into `SL(2, ℤ)`-orbits of `f` and
   `f.reflected`, and separating witnesses at discriminant `-23`.
+
+## References
+
+* Monica Celis, Paulo Almeida, *Binary quadratic forms and the factorization method of Gauss*,
+  arXiv:2103.17036 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -376,34 +381,34 @@ theorem coe_toHomogeneousPoly (f : BinaryQuadraticForm R) :
 polynomial by reading the coefficients of `X 0 ^ 2`, `X 0 * X 1`, and `X 1 ^ 2`. -/
 noncomputable def ofHomogeneousPoly (P : MvPolynomial.homogeneousSubmodule (Fin 2) R 2) :
     BinaryQuadraticForm R :=
-  ⟨P.1.coeff (Finsupp.single 0 2),
-   P.1.coeff (Finsupp.single 0 1 + Finsupp.single 1 1),
-   P.1.coeff (Finsupp.single 1 2)⟩
+  ⟨P.val.coeff (Finsupp.single 0 2),
+   P.val.coeff (Finsupp.single 0 1 + Finsupp.single 1 1),
+   P.val.coeff (Finsupp.single 1 2)⟩
 
 /-- Definitional formula for `ofHomogeneousPoly`. -/
 theorem ofHomogeneousPoly_def (P : MvPolynomial.homogeneousSubmodule (Fin 2) R 2) :
     ofHomogeneousPoly P =
-      ⟨P.1.coeff (Finsupp.single 0 2),
-       P.1.coeff (Finsupp.single 0 1 + Finsupp.single 1 1),
-       P.1.coeff (Finsupp.single 1 2)⟩ := by
+      ⟨P.val.coeff (Finsupp.single 0 2),
+       P.val.coeff (Finsupp.single 0 1 + Finsupp.single 1 1),
+       P.val.coeff (Finsupp.single 1 2)⟩ := by
   rfl
 
 /-- Leading coefficient of `ofHomogeneousPoly P` is the `X 0 ^ 2` coefficient of `P`. -/
 @[simp, grind =]
 theorem ofHomogeneousPoly_a (P : MvPolynomial.homogeneousSubmodule (Fin 2) R 2) :
-    (ofHomogeneousPoly P).a = P.1.coeff (Finsupp.single 0 2) := by
+    (ofHomogeneousPoly P).a = P.val.coeff (Finsupp.single 0 2) := by
   rfl
 
 /-- Middle coefficient of `ofHomogeneousPoly P` is the `X 0 * X 1` coefficient of `P`. -/
 @[simp, grind =]
 theorem ofHomogeneousPoly_b (P : MvPolynomial.homogeneousSubmodule (Fin 2) R 2) :
-    (ofHomogeneousPoly P).b = P.1.coeff (Finsupp.single 0 1 + Finsupp.single 1 1) := by
+    (ofHomogeneousPoly P).b = P.val.coeff (Finsupp.single 0 1 + Finsupp.single 1 1) := by
   rfl
 
 /-- Third coefficient of `ofHomogeneousPoly P` is the `X 1 ^ 2` coefficient of `P`. -/
 @[simp, grind =]
 theorem ofHomogeneousPoly_c (P : MvPolynomial.homogeneousSubmodule (Fin 2) R 2) :
-    (ofHomogeneousPoly P).c = P.1.coeff (Finsupp.single 1 2) := by
+    (ofHomogeneousPoly P).c = P.val.coeff (Finsupp.single 1 2) := by
   rfl
 
 private theorem toHomogeneousPoly_eq_monomials (f : BinaryQuadraticForm R) :
@@ -462,34 +467,34 @@ noncomputable def homogeneousPolyLinearEquiv :
     classical
     ext
     · rw [ofHomogeneousPoly_a, toHomogeneousPoly_eq_monomials]
-      simp only [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_monomial, ↓reduceIte,
-        single_one_one_ne_single_two_zero, single_zero_two_ne_single_two_zero, add_zero]
+      simp only [AddMonoidAlgebra.coeff_add, add_apply, coeff_monomial, ↓reduceIte,
+        single_one_one_ne_single_two_zero.symm, single_zero_two_ne_single_two_zero.symm, add_zero]
     · rw [ofHomogeneousPoly_b, toHomogeneousPoly_eq_monomials]
-      simp only [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_monomial, ↓reduceIte,
-        single_one_one_ne_single_two_zero.symm, single_zero_two_ne_single_one_one, zero_add,
+      simp only [AddMonoidAlgebra.coeff_add, add_apply, coeff_monomial, ↓reduceIte,
+        single_one_one_ne_single_two_zero, single_zero_two_ne_single_one_one.symm, zero_add,
         add_zero]
     · rw [ofHomogeneousPoly_c, toHomogeneousPoly_eq_monomials]
-      simp only [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_monomial, ↓reduceIte,
-        single_zero_two_ne_single_two_zero.symm, single_zero_two_ne_single_one_one.symm, zero_add]
+      simp only [AddMonoidAlgebra.coeff_add, add_apply, coeff_monomial, ↓reduceIte,
+        single_zero_two_ne_single_two_zero, single_zero_two_ne_single_one_one, zero_add]
   right_inv P := Subtype.ext <| by
     classical
     ext d
     rw [toHomogeneousPoly_eq_monomials]
-    simp only [ofHomogeneousPoly_def, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_monomial]
+    simp only [ofHomogeneousPoly_def, AddMonoidAlgebra.coeff_add, add_apply, coeff_monomial]
     by_cases hd : d.degree = 2
     · rcases degree_two_finsupp_cases d hd with rfl | rfl | rfl
-      · simp only [↓reduceIte, single_one_one_ne_single_two_zero,
-          single_zero_two_ne_single_two_zero, add_zero]
       · simp only [↓reduceIte, single_one_one_ne_single_two_zero.symm,
-          single_zero_two_ne_single_one_one, zero_add, add_zero]
-      · simp only [↓reduceIte, single_zero_two_ne_single_two_zero.symm,
-          single_zero_two_ne_single_one_one.symm, zero_add]
-    · have hP : P.1.coeff d = 0 := P.2.coeff_eq_zero hd
-      have hd0 : Finsupp.single (0 : Fin 2) 2 ≠ d := by
+          single_zero_two_ne_single_two_zero.symm, add_zero]
+      · simp only [↓reduceIte, single_one_one_ne_single_two_zero,
+          single_zero_two_ne_single_one_one.symm, zero_add, add_zero]
+      · simp only [↓reduceIte, single_zero_two_ne_single_two_zero,
+          single_zero_two_ne_single_one_one, zero_add]
+    · have hP : P.val.coeff d = 0 := P.property.coeff_eq_zero hd
+      have hd0 : d ≠ Finsupp.single (0 : Fin 2) 2 := by
         rintro rfl; exact hd (by simp [Finsupp.degree_eq_sum])
-      have hd1 : Finsupp.single (0 : Fin 2) 1 + Finsupp.single 1 1 ≠ d := by
+      have hd1 : d ≠ Finsupp.single (0 : Fin 2) 1 + Finsupp.single 1 1 := by
         rintro rfl; exact hd (by simp [Finsupp.degree_eq_sum, Fin.sum_univ_two])
-      have hd2 : Finsupp.single (1 : Fin 2) 2 ≠ d := by
+      have hd2 : d ≠ Finsupp.single (1 : Fin 2) 2 := by
         rintro rfl; exact hd (by simp [Finsupp.degree_eq_sum])
       simp only [hP, hd0, hd1, hd2, ↓reduceIte, add_zero]
 
@@ -1057,16 +1062,16 @@ theorem not_exists_smul_mk_two_neg_one_three :
     refine ⟨?_, by decide⟩
     rw [discrim_def, _root_.discrim]
     norm_num⟩
-  have hr₁ : IsReducedForm f₁.1 := by decide
-  have hr₂ : IsReducedForm f₂.1 := by decide
-  have hval : (γ • f₂).1 = f₁.1 := by
+  have hr₁ : IsReducedForm f₁.val := by decide
+  have hr₂ : IsReducedForm f₂.val := by decide
+  have hval : (γ • f₂).val = f₁.val := by
     rw [SubMulAction.val_smul]
     exact hγ
   have hq : (Quotient.mk'' f₁ : MulAction.orbitRel.Quotient SL(2, ℤ) (posDef 23)) =
       Quotient.mk'' f₂ :=
     Quotient.sound' ⟨γ, Subtype.ext hval⟩
   have heq := orbit_mk_injOn_isReducedForm hr₁ hr₂ hq
-  have hb := congrArg (fun x : posDef 23 ↦ x.1.b) heq
+  have hb := congrArg (fun x : posDef 23 ↦ x.val.b) heq
   norm_num [f₁, f₂] at hb
 
 /-- The forms `⟨1, 0, 1⟩` (discriminant `-4`) and `⟨2, 1, 3⟩` (discriminant `-23`) are not

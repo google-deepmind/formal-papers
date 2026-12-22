@@ -59,6 +59,9 @@ normalized coherent states, and totality. All results are proved under standard 
   DOI: `10.1007/978-3-0348-0566-7`.
 * O. Bratteli and D. W. Robinson, *Operator Algebras and Quantum Statistical Mechanics 2*,
   Springer, 1997, DOI: `10.1007/978-3-662-03444-6`.
+* Nour-Eddine Abouelkhir, Hanane EL Hadfi, Abdallah Slaoui, Rachid Ahl Laamara, *A simple
+  analytical expression of quantum Fisher and Skew information and their dynamics under
+  decoherence channels*, arXiv:2209.15593 (2022) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -705,9 +708,9 @@ abbrev SymFock (H : Type u) [NormedAddCommGroup H] [InnerProductSpace ℂ H] : T
   zero_mem' := by simp
   add_mem' {Ψ Φ} hΨ hΦ := (hΨ.union hΦ).subset fun n hn ↦ by
     by_contra h; simp only [Set.mem_union, Set.mem_ofPred_eq, not_or, not_not] at h
-    exact hn (by rw [lp.coeFn_add, Pi.add_apply, h.1, h.2, add_zero])
+    exact hn (by rw [FunLike.coe_add, Pi.add_apply, h.1, h.2, add_zero])
   smul_mem' c {Ψ} hΨ := hΨ.subset fun n hn h0 ↦
-    hn (by rw [lp.coeFn_smul, Pi.smul_apply, h0, smul_zero])
+    hn (by rw [FunLike.coe_smul, Pi.smul_apply, h0, smul_zero])
 
 section SymFock
 
@@ -850,7 +853,7 @@ theorem inner_expVec (f g : H) : ⟪expVec f, expVec g⟫_ℂ = Complex.exp ⟪f
 
 @[simp, grind =] theorem norm_expVec (f : H) : ‖expVec f‖ = Real.exp (‖f‖ ^ 2 / 2) := by
   have h : ‖expVec f‖ ^ 2 = (Real.exp (‖f‖ ^ 2 / 2)) ^ 2 := by
-    rw [norm_sq_expVec, ← Real.exp_nat_mul]; congr 1; ring
+    rw [norm_sq_expVec, ← Real.exp_natCast_mul]; congr 1; ring
   exact (sq_eq_sq₀ (norm_nonneg _) (Real.exp_pos _).le).mp h
 
 @[simp] theorem expVec_ne_zero (f : H) : expVec f ≠ 0 := by
@@ -954,7 +957,7 @@ for every $f \in H$, then $\Psi = 0$. -/
 theorem eq_zero_of_forall_inner_expVec_eq_zero {Ψ : SymFock H}
     (hΨ : ∀ f : H, ⟪Ψ, expVec f⟫_ℂ = 0) : Ψ = 0 := by
   refine lp.ext (funext fun n ↦ ?_)
-  rw [lp.coeFn_zero, Pi.zero_apply]
+  rw [FunLike.coe_zero, Pi.zero_apply]
   refine eq_of_inner_symPow_right fun f ↦ ?_
   rw [inner_zero_left]
   let a : ℕ → ℂ := fun k ↦ (((Real.sqrt (k.factorial : ℝ))⁻¹ : ℝ) : ℂ) * ⟪Ψ k, symPow k f⟫_ℂ

@@ -62,7 +62,7 @@ private lemma ae_norm_le_toReal_eLpNorm {E : Type*} [NormedAddCommGroup E] {f : 
     (hf : MemLp f ⊤ μ) : ∀ᵐ ω ∂μ, ‖f ω‖ ≤ (eLpNorm f ⊤ μ).toReal := by
   filter_upwards [ae_le_eLpNormEssSup (f := f) (μ := μ)] with ω hω
   rw [← eLpNorm_exponent_top hf.aestronglyMeasurable] at hω
-  simpa [eNorm_eq_nnNorm] using ENNReal.toReal_mono hf.ne hω
+  simpa [eNorm_eq_nnNorm] using ENNReal.toReal_mono hf.eLpNorm_ne_top hω
 
 private lemma toReal_eLpNorm_le_of_ae_norm_le {E : Type*} [NormedAddCommGroup E] {f : Λ → E}
     (hf : AEStronglyMeasurable f μ) {c : ℝ} (hc : 0 ≤ c) (hae : ∀ᵐ ω ∂μ, ‖f ω‖ ≤ c) :
@@ -108,6 +108,7 @@ lemma memLp_top_smul_one {H : Type*} [NormedAddCommGroup H] [NormedSpace ℂ H]
 /-- The indicator function of a measurable set is essentially bounded. -/
 lemma memLp_top_indicator_one {E : Set Λ} (hE : MeasurableSet E) :
     MemLp (E.indicator (1 : Λ → ℂ)) ⊤ μ := by
+  rw [memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero]
   change eLpNorm (E.indicator fun _ : Λ ↦ (1 : ℂ)) ⊤ μ < ∞
   rw [eLpNorm_exponent_top (aestronglyMeasurable_const.indicator hE)]
   exact (eLpNormEssSup_indicator_const_le E (1 : ℂ)).trans_lt (by simp)
@@ -124,8 +125,9 @@ lemma memLp_top_adjoint {H : Type*} [NormedAddCommGroup H] [InnerProductSpace �
 /-- Extending an `L^2` section on `μ.restrict E` by zero outside `E` lies in `L^2(μ)`. -/
 lemma memLp_indicator_of_restrict {H : Type*} [NormedAddCommGroup H] {E : Set Λ}
     (hE : MeasurableSet E) (g : DirectIntegral (μ.restrict E) H) : MemLp (E.indicator g) 2 μ := by
-  change eLpNorm (E.indicator g) 2 μ < ∞
-  rw [eLpNorm_indicator_eq_eLpNorm_restrict hE.nullMeasurableSet]; exact Lp.eLpNorm_lt_top g
+  rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero,
+    eLpNorm_indicator_eq_eLpNorm_restrict hE.nullMeasurableSet]
+  exact Lp.eLpNorm_lt_top g
 
 end MemLpClosures
 
@@ -362,7 +364,7 @@ theorem decomposableOp_eq_iff [SigmaFinite μ] {S T : Λ → (H →L[ℂ] H)}
   have hnorm0 : (eLpNorm (S - T) ⊤ μ).toReal = 0 := by
     rw [← norm_decomposableOp (S - T) (hS.sub hT), hsub, norm_zero]
   have he0 : eLpNorm (S - T) ⊤ μ = 0 :=
-    (ENNReal.toReal_eq_zero_iff _).mp hnorm0 |>.resolve_right (hS.sub hT).ne
+    (ENNReal.toReal_eq_zero_iff _).mp hnorm0 |>.resolve_right (hS.sub hT).eLpNorm_ne_top
   exact ((eLpNorm_eq_zero_iff ENNReal.top_ne_zero).mp he0).mono fun _ hω ↦ sub_eq_zero.mp hω
 
 /-- The zero operator field induces the zero decomposable operator. -/
@@ -597,33 +599,34 @@ variable (μ) in
 `DirectIntegral (μ.restrict E) H`. -/
 noncomputable def decomposableSubspaceEquiv {E : Set Λ} (hE : MeasurableSet E) :
     decomposableSubspace μ (H := H) hE ≃ₗᵢ[ℂ] DirectIntegral (μ.restrict E) H where
-  toFun f := ((Lp.memLp f.1).restrict E).toLp f.1
+  toFun f := ((Lp.memLp f.val).restrict E).toLp f.val
   invFun g := ⟨(memLp_indicator_of_restrict hE g).toLp (E.indicator g),
     (mem_decomposableSubspace_iff_ae hE).mpr <| by
       filter_upwards [(memLp_indicator_of_restrict hE g).coeFn_toLp] with ω hω hnot
       simp [hω, hnot]⟩
   map_add' f₁ f₂ := Lp.ext <| by
-    filter_upwards [((Lp.memLp (f₁.1 + f₂.1)).restrict E).coeFn_toLp,
-      Lp.coeFn_add (((Lp.memLp f₁.1).restrict E).toLp f₁.1)
-        (((Lp.memLp f₂.1).restrict E).toLp f₂.1),
-      ((Lp.memLp f₁.1).restrict E).coeFn_toLp, ((Lp.memLp f₂.1).restrict E).coeFn_toLp,
-      ae_restrict_of_ae (Lp.coeFn_add f₁.1 f₂.1)] with ω h1 h2 h3 h4 h5
-    change (((Lp.memLp (f₁.1 + f₂.1)).restrict E).toLp (f₁.1 + f₂.1)) ω =
-      ((((Lp.memLp f₁.1).restrict E).toLp f₁.1) + (((Lp.memLp f₂.1).restrict E).toLp f₂.1)) ω
+    filter_upwards [((Lp.memLp (f₁.val + f₂.val)).restrict E).coeFn_toLp,
+      Lp.coeFn_add (((Lp.memLp f₁.val).restrict E).toLp f₁.val)
+        (((Lp.memLp f₂.val).restrict E).toLp f₂.val),
+      ((Lp.memLp f₁.val).restrict E).coeFn_toLp, ((Lp.memLp f₂.val).restrict E).coeFn_toLp,
+      ae_restrict_of_ae (Lp.coeFn_add f₁.val f₂.val)] with ω h1 h2 h3 h4 h5
+    change (((Lp.memLp (f₁.val + f₂.val)).restrict E).toLp (f₁.val + f₂.val)) ω =
+      ((((Lp.memLp f₁.val).restrict E).toLp f₁.val) +
+          (((Lp.memLp f₂.val).restrict E).toLp f₂.val)) ω
     rw [h1, h2, Pi.add_apply, h3, h4, h5, Pi.add_apply]
   map_smul' c f := Lp.ext <| by
-    filter_upwards [((Lp.memLp (c • f.1)).restrict E).coeFn_toLp,
-      Lp.coeFn_smul c (((Lp.memLp f.1).restrict E).toLp f.1),
-      ((Lp.memLp f.1).restrict E).coeFn_toLp,
-      ae_restrict_of_ae (Lp.coeFn_smul c f.1)] with ω h1 h2 h3 h4
-    change (((Lp.memLp (c • f.1)).restrict E).toLp (c • f.1)) ω =
-      (c • (((Lp.memLp f.1).restrict E).toLp f.1)) ω
+    filter_upwards [((Lp.memLp (c • f.val)).restrict E).coeFn_toLp,
+      Lp.coeFn_smul c (((Lp.memLp f.val).restrict E).toLp f.val),
+      ((Lp.memLp f.val).restrict E).coeFn_toLp,
+      ae_restrict_of_ae (Lp.coeFn_smul c f.val)] with ω h1 h2 h3 h4
+    change (((Lp.memLp (c • f.val)).restrict E).toLp (c • f.val)) ω =
+      (c • (((Lp.memLp f.val).restrict E).toLp f.val)) ω
     rw [h1, h2, Pi.smul_apply, h3, h4, Pi.smul_apply]
   left_inv f := Subtype.ext <| Lp.ext <| by
-    set g : DirectIntegral (μ.restrict E) H := ((Lp.memLp f.1).restrict E).toLp f.1
+    set g : DirectIntegral (μ.restrict E) H := ((Lp.memLp f.val).restrict E).toLp f.val
     filter_upwards [(memLp_indicator_of_restrict hE g).coeFn_toLp,
-      indicator_ae_eq_of_ae_restrict hE ((Lp.memLp f.1).restrict E).coeFn_toLp,
-      (mem_decomposableSubspace_iff_ae hE).mp f.2] with ω h1 h2 h3
+      indicator_ae_eq_of_ae_restrict hE ((Lp.memLp f.val).restrict E).coeFn_toLp,
+      (mem_decomposableSubspace_iff_ae hE).mp f.property] with ω h1 h2 h3
     rw [h1, h2]; by_cases hmem : ω ∈ E <;> simp [hmem, h3]
   right_inv g := Lp.ext <| by
     set y : DirectIntegral μ H := (memLp_indicator_of_restrict hE g).toLp (E.indicator g)
@@ -633,16 +636,16 @@ noncomputable def decomposableSubspaceEquiv {E : Set Λ} (hE : MeasurableSet E) 
     change (((Lp.memLp y).restrict E).toLp y) ω = g ω
     rw [h1, h2, Set.indicator_of_mem hmem]
   norm_map' f := by
-    change ‖((Lp.memLp f.1).restrict E).toLp f.1‖ = ‖f‖
+    change ‖((Lp.memLp f.val).restrict E).toLp f.val‖ = ‖f‖
     rw [Lp.norm_toLp, ← Submodule.norm_coe, Lp.norm_def]
     congr 1; rw [← eLpNorm_indicator_eq_eLpNorm_restrict hE.nullMeasurableSet]
     refine eLpNorm_congr_ae ?_
-    filter_upwards [(mem_decomposableSubspace_iff_ae hE).mp f.2] with ω hω
+    filter_upwards [(mem_decomposableSubspace_iff_ae hE).mp f.property] with ω hω
     by_cases hmem : ω ∈ E <;> simp [hmem, hω]
 
 lemma decomposableSubspaceEquiv_apply {E : Set Λ} (hE : MeasurableSet E)
     (f : decomposableSubspace μ (H := H) hE) :
-    decomposableSubspaceEquiv μ hE f = ((Lp.memLp f.1).restrict E).toLp f.1 := rfl
+    decomposableSubspaceEquiv μ hE f = ((Lp.memLp f.val).restrict E).toLp f.val := rfl
 
 lemma decomposableSubspaceEquiv_symm_apply {E : Set Λ} (hE : MeasurableSet E)
     (g : DirectIntegral (μ.restrict E) H) :
@@ -651,12 +654,12 @@ lemma decomposableSubspaceEquiv_symm_apply {E : Set Λ} (hE : MeasurableSet E)
 
 lemma decomposableSubspaceEquiv_apply_ae {E : Set Λ} (hE : MeasurableSet E)
     (f : decomposableSubspace μ (H := H) hE) :
-    ∀ᵐ ω ∂(μ.restrict E), (decomposableSubspaceEquiv μ hE f) ω = f.1 ω :=
-  ((Lp.memLp f.1).restrict E).coeFn_toLp
+    ∀ᵐ ω ∂(μ.restrict E), (decomposableSubspaceEquiv μ hE f) ω = f.val ω :=
+  ((Lp.memLp f.val).restrict E).coeFn_toLp
 
 lemma decomposableSubspaceEquiv_symm_apply_ae {E : Set Λ} (hE : MeasurableSet E)
     (g : DirectIntegral (μ.restrict E) H) :
-    ∀ᵐ ω ∂μ, ((decomposableSubspaceEquiv μ hE).symm g).1 ω = E.indicator g ω :=
+    ∀ᵐ ω ∂μ, ((decomposableSubspaceEquiv μ hE).symm g).val ω = E.indicator g ω :=
   (memLp_indicator_of_restrict hE g).coeFn_toLp
 
 variable (μ) in
@@ -675,7 +678,7 @@ lemma decomposableOpRestrict_def {E : Set Λ} (hE : MeasurableSet E)
 @[simp]
 lemma coe_decomposableOpRestrict_apply {E : Set Λ} (hE : MeasurableSet E)
     (T : Λ → (H →L[ℂ] H)) (hT : MemLp T ⊤ μ) (f : decomposableSubspace μ (H := H) hE) :
-    (decomposableOpRestrict μ hE T hT f : DirectIntegral μ H) = decomposableOp μ T hT f.1 := rfl
+    (decomposableOpRestrict μ hE T hT f : DirectIntegral μ H) = decomposableOp μ T hT f.val := rfl
 
 lemma decomposableOpRestrict_eq_conj {E : Set Λ} (hE : MeasurableSet E)
     (T : Λ → (H →L[ℂ] H)) (hT : MemLp T ⊤ μ) :
@@ -689,7 +692,7 @@ lemma decomposableOpRestrict_eq_conj {E : Set Λ} (hE : MeasurableSet E)
     simp only [comp_apply, LinearIsometryEquiv.coe_coe'', LinearIsometryEquiv.apply_symm_apply]
     refine Lp.ext ?_
     filter_upwards [decomposableSubspaceEquiv_apply_ae hE (decomposableOpRestrict μ hE T hT f),
-      ae_restrict_of_ae (decomposableOp_apply_ae T hT f.1),
+      ae_restrict_of_ae (decomposableOp_apply_ae T hT f.val),
       decomposableOp_apply_ae T (hT.restrict E) (decomposableSubspaceEquiv μ hE f),
       decomposableSubspaceEquiv_apply_ae hE f] with ω h1 h2 h3 h4
     rw [h1, coe_decomposableOpRestrict_apply, h2, h3, h4]

@@ -42,6 +42,11 @@ closed sublocales (`Sublocale.ClosedJoin L`), and the Picado–Pultr–Tozzi the
   `Sublocale.ClosedJoin.sup_compl_eq_top_bool`,
   `Sublocale.ClosedJoin.exists_sup_compl_ne_top_fin_three`: concrete `[Nontrivial]` positive and
   negative witnesses on `Bool` and `Fin 3`.
+
+## References
+
+* Igor Arrieta, *Joins of closed sublocales are not always a coframe*, arXiv:2510.00987 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -777,7 +782,7 @@ def orderDualOrderIsoRegular [Order.IsSubfitFrame L] :
   toFun S := ⟨OrderDual.toDual ((OrderDual.ofDual S : ClosedJoin L) : Sublocale L),
     (OrderDual.ofDual S).isClosedJoin.isRegular_toDual⟩
   invFun r := OrderDual.toDual
-    ⟨OrderDual.ofDual (r : (Sublocale L)ᵒᵈ), isClosedJoin_ofDual_of_isRegular r.2⟩
+    ⟨OrderDual.ofDual (r : (Sublocale L)ᵒᵈ), isClosedJoin_ofDual_of_isRegular r.property⟩
   left_inv _ := OrderDual.ofDual.injective (coe_injective rfl)
   right_inv _ := Heyting.Regular.coe_injective rfl
   map_rel_iff' := Iff.rfl

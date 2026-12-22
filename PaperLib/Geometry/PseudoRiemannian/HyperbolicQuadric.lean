@@ -507,9 +507,9 @@ theorem mem_hyperbolicQuadric_isometryGroup_iff {s r : ℕ} {R : Type*} [CommRin
   constructor
   · intro hgp
     have hinv := isIsometry_mem_hyperbolicQuadric
-      (LinearMap.BilinForm.mem_isometryGroup.mp g⁻¹.2) hgp
+      (LinearMap.BilinForm.mem_isometryGroup.mp g⁻¹.property) hgp
     simpa using hinv
-  · exact isIsometry_mem_hyperbolicQuadric (LinearMap.BilinForm.mem_isometryGroup.mp g.2)
+  · exact isIsometry_mem_hyperbolicQuadric (LinearMap.BilinForm.mem_isometryGroup.mp g.property)
 
 /-- Set invariance `g '' hyperbolicQuadric s r c = hyperbolicQuadric s r c` under any element of
 `(signatureBilin s r R).isometryGroup`. -/
@@ -525,7 +525,7 @@ theorem hyperbolicQuadric_invariant_isometryGroup {s r : ℕ} {R : Type*} [CommR
   · intro hq
     refine ⟨(g : ((Fin s → R) × (Fin r → R)) ≃ₗ[R] _).symm q, ?_, by simp⟩
     have hinv := isIsometry_mem_hyperbolicQuadric
-      (LinearMap.BilinForm.mem_isometryGroup.mp g⁻¹.2) hq
+      (LinearMap.BilinForm.mem_isometryGroup.mp g⁻¹.property) hq
     simpa using hinv
 
 /-- Membership transfer along a `LinearMap.BilinForm.IsometryEquiv` between signature forms. -/
@@ -580,11 +580,11 @@ def isometryGroupEquivSignedBilin (s r : ℕ) :
     (splitSignedEquiv s r ℝ) g : _), by
     rw [← congr_splitSignedEquiv_signatureBilin s r]
     exact (LinearMap.BilinForm.isometryGroupCongr (signatureBilin s r ℝ)
-      (splitSignedEquiv s r ℝ) g).2⟩
+      (splitSignedEquiv s r ℝ) g).property⟩
   invFun g := (LinearMap.BilinForm.isometryGroupCongr (signatureBilin s r ℝ)
-    (splitSignedEquiv s r ℝ)).symm ⟨g.1, by
+    (splitSignedEquiv s r ℝ)).symm ⟨g.val, by
     rw [congr_splitSignedEquiv_signatureBilin s r]
-    exact g.2⟩
+    exact g.property⟩
   left_inv g := by
     apply Subtype.ext
     simp
@@ -773,7 +773,7 @@ def hyperbolicBoost11 (𝕜 : Type*) [Field 𝕜] [CharZero 𝕜] :
      right_inv := fun p ↦ by ext i <;> · fin_cases i; dsimp; ring
      map_add' := fun p q ↦ by ext i <;> · simp; ring
      map_smul' := fun c p ↦ by ext i <;> · simp; ring },
-   LinearMap.BilinForm.mem_isometryGroup_iff.mpr fun p q ↦ by
+   LinearMap.mem_isometryGroup_iff.mpr fun p q ↦ by
      dsimp
      simp only [Finset.univ_unique, Fin.default_eq_zero, Finset.sum_singleton]
      ring⟩

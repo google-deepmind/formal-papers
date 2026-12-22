@@ -34,6 +34,11 @@ jointly nonempty effective domain.
 - One-parameter Trade-Off Invariance: `Multiobjective.countable_exceptional_one_param`.
 - Multi-parameter Trade-Off Invariance: `Multiobjective.volume_exceptional_multi_param`.
 - Sharpness witness: `Multiobjective.exists_nonunique_minimizer_tradeoff_at_one`.
+
+## References
+
+* Jona Klemenc, Alessandro Scagliotti, *Trade-off invariance for weighted scalarizations in
+  multi-objective optimization*, arXiv:2606.24493 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -477,19 +482,19 @@ theorem concaveOn_countable_slope_jump {a b : ℝ} {g : ℝ → ℝ}
   let D := {x ∈ Ioo a b | rightSlopeOn g b x ≠ leftSlopeOn g a x}
   have hlt : ∀ x ∈ D, rightSlopeOn g b x < leftSlopeOn g a x := fun x hx ↦
     lt_of_le_of_ne (rightSlopeOn_le_leftSlopeOn hg hx.1) hx.2
-  choose q hq₁ hq₂ using fun x : D ↦ exists_rat_btwn (hlt x.1 x.2)
+  choose q hq₁ hq₂ using fun x : D ↦ exists_rat_btwn (hlt x.val x.property)
   have hinj : Function.Injective q := by
     intro x₁ x₂ hqeq
     by_contra hne
-    rcases lt_trichotomy x₁.1 x₂.1 with h12 | heq | h21
+    rcases lt_trichotomy x₁.val x₂.val with h12 | heq | h21
     · have h1 := hq₂ x₂
-      have h2 := leftSlopeOn_le_rightSlopeOn_of_lt hg x₁.2.1 x₂.2.1 h12
+      have h2 := leftSlopeOn_le_rightSlopeOn_of_lt hg x₁.property.1 x₂.property.1 h12
       have h3 := hq₁ x₁
       rw [← hqeq] at h1
       linarith
     · exact hne (Subtype.ext heq)
     · have h1 := hq₂ x₁
-      have h2 := leftSlopeOn_le_rightSlopeOn_of_lt hg x₂.2.1 x₁.2.1 h21
+      have h2 := leftSlopeOn_le_rightSlopeOn_of_lt hg x₂.property.1 x₁.property.1 h21
       have h3 := hq₁ x₂
       rw [hqeq] at h1
       linarith
@@ -730,25 +735,25 @@ theorem countable_exceptional_one_param {U : Type*} (F G₁ : U → WithTop ℝ)
   have hI_conv : Convex ℝ I := convex_anchoredValueFun_gt_bot_one_param F G₁
   have hI_frontier : (I \ interior I).Countable := convex_real_diff_interior_countable hI_conv
   let QPairs := {pq : ℚ × ℚ // Ioo (pq.1 : ℝ) (pq.2 : ℝ) ⊆ interior I}
-  have hfin_on : ∀ (pq : QPairs) (t : ℝ), t ∈ Ioo (pq.1.1 : ℝ) (pq.1.2 : ℝ) →
+  have hfin_on : ∀ (pq : QPairs) (t : ℝ), t ∈ Ioo (pq.val.1 : ℝ) (pq.val.2 : ℝ) →
       ⊥ < anchoredValueFun F G (fun _ ↦ t) ∧ anchoredValueFun F G (fun _ ↦ t) < ⊤ := by
     intro pq t ht
-    have htI : t ∈ I := interior_subset (pq.2 ht)
+    have htI : t ∈ I := interior_subset (pq.property ht)
     exact ⟨htI.2, anchoredValueFun_lt_top_of_nonempty hdom (fun _ ↦ t)⟩
   let D : QPairs → Set ℝ := fun pq ↦
-    {x ∈ Ioo (pq.1.1 : ℝ) (pq.1.2 : ℝ) |
-      rightSlopeOn (fun t ↦ (anchoredValueFun F G (fun _ ↦ t)).toReal) (pq.1.2 : ℝ) x ≠
-      leftSlopeOn (fun t ↦ (anchoredValueFun F G (fun _ ↦ t)).toReal) (pq.1.1 : ℝ) x}
+    {x ∈ Ioo (pq.val.1 : ℝ) (pq.val.2 : ℝ) |
+      rightSlopeOn (fun t ↦ (anchoredValueFun F G (fun _ ↦ t)).toReal) (pq.val.2 : ℝ) x ≠
+      leftSlopeOn (fun t ↦ (anchoredValueFun F G (fun _ ↦ t)).toReal) (pq.val.1 : ℝ) x}
   have hD_count : ∀ pq : QPairs, (D pq).Countable := fun pq ↦
     concaveOn_countable_slope_jump
       (concaveOn_anchoredValueFun_one_param F G₁
-        (convex_Ioo (pq.1.1 : ℝ) (pq.1.2 : ℝ)) (hfin_on pq))
+        (convex_Ioo (pq.val.1 : ℝ) (pq.val.2 : ℝ)) (hfin_on pq))
   let E : Set ℝ := (I \ interior I) ∪ ⋃ pq : QPairs, D pq
   refine ⟨E, ?_, hI_frontier.union (countable_iUnion hD_count), ?_⟩
   · rintro x (hx | hx)
     · exact hx.1.1
     · obtain ⟨pq, hpq⟩ := mem_iUnion.mp hx
-      exact (interior_subset (pq.2 hpq.1)).1
+      exact (interior_subset (pq.property hpq.1)).1
   · intro α ⟨hα_pos, hα_notE⟩ hV_gt
     have hα_I : α ∈ I := ⟨hα_pos, hV_gt⟩
     have hα_int : α ∈ interior I := by
@@ -803,19 +808,19 @@ theorem upperSemicontinuous_anchoredValueFun {U : Type*} {ι : Type*} [Fintype �
     UpperSemicontinuous (anchoredValueFun F G) := by
   have heq : anchoredValueFun F G = fun α : ι → ℝ ↦
       ⨅ u : anchoredDomain F G,
-        (((F u.1).untopD 0 + ∑ j, α j * (G j u.1).untopD 0 : ℝ) : EReal) := by
+        (((F u.val).untopD 0 + ∑ j, α j * (G j u.val).untopD 0 : ℝ) : EReal) := by
     ext α
     apply le_antisymm
     · refine le_iInf fun u ↦ ?_
       calc
-        anchoredValueFun F G α ≤ withTopToEReal (anchoredObj F G α u.1) := iInf_le _ u.1
-        _ = (((F u.1).untopD 0 + ∑ j, α j * (G j u.1).untopD 0 : ℝ) : EReal) := by
-          rw [anchoredObj_coe_of_mem_anchoredDomain u.2, withTopToEReal_coe]
+        anchoredValueFun F G α ≤ withTopToEReal (anchoredObj F G α u.val) := iInf_le _ u.val
+        _ = (((F u.val).untopD 0 + ∑ j, α j * (G j u.val).untopD 0 : ℝ) : EReal) := by
+          rw [anchoredObj_coe_of_mem_anchoredDomain u.property, withTopToEReal_coe]
     · refine le_iInf fun u ↦ ?_
       by_cases hu : u ∈ anchoredDomain F G
       · calc
           ⨅ v : anchoredDomain F G,
-              (((F v.1).untopD 0 + ∑ j, α j * (G j v.1).untopD 0 : ℝ) : EReal)
+              (((F v.val).untopD 0 + ∑ j, α j * (G j v.val).untopD 0 : ℝ) : EReal)
             ≤ (((F u).untopD 0 + ∑ j, α j * (G j u).untopD 0 : ℝ) : EReal) :=
               iInf_le _ (⟨u, hu⟩ : anchoredDomain F G)
           _ = withTopToEReal (anchoredObj F G α u) := by
@@ -1117,14 +1122,14 @@ theorem volume_exceptional_multi_param {U : Type*} {ι : Type*} [Fintype ι]
     rw [hpre_eq, heu_mp.measure_preimage hslice_meas.nullMeasurableSet]
     refine Set.Countable.measure_zero ?_ volume
     let F_rest : U → WithTop ℝ := fun u ↦
-      F u + ∑ i : {i : ι // i ≠ j}, posSMulWithTop (α_one i) (G i.1 u)
+      F u + ∑ i : {i : ι // i ≠ j}, posSMulWithTop (α_one i) (G i.val u)
     by_cases hrest_pos : ∀ i : {i : ι // i ≠ j}, 0 < α_one i
     · have hdom1 : (anchoredDomain F_rest (fun _ : Unit ↦ G j)).Nonempty := by
         obtain ⟨u₀, hu₀⟩ := hdom
         refine ⟨u₀, ?_, fun _ ↦ hu₀.2 j⟩
         simp only [F_rest, ne_eq, WithTop.add_eq_top, sum_withTop_eq_top_iff, not_or, not_exists,
           not_and, posSMulWithTop_eq_top_iff]
-        exact ⟨hu₀.1, fun i _ ↦ hu₀.2 i.1⟩
+        exact ⟨hu₀.1, fun i _ ↦ hu₀.2 i.val⟩
       have hobj_slice : ∀ (t : ℝ) (u : U),
           anchoredObj F G (e.symm (α_one, eu.symm t)) u =
             anchoredObj F_rest (fun _ : Unit ↦ G j) (fun _ ↦ t) u := by
@@ -1132,8 +1137,8 @@ theorem volume_exceptional_multi_param {U : Type*} {ι : Type*} [Fintype ι]
         let αt := e.symm (α_one, eu.symm t)
         have hαt_j : αt j = t := by
           simp [αt, e, eu, MeasurableEquiv.piUnique]
-        have hαt_ne : ∀ i : {i : ι // i ≠ j}, αt i.1 = α_one i := fun i ↦ by
-          simp [αt, e, i.2]
+        have hαt_ne : ∀ i : {i : ι // i ≠ j}, αt i.val = α_one i := fun i ↦ by
+          simp [αt, e, i.property]
         simp only [anchoredObj, F_rest, Fintype.univ_punit, Finset.sum_singleton, add_assoc]
         congr 1
         have hsplit := (Fintype.sum_subtype_add_sum_subtype (fun i : ι ↦ i ≠ j)
@@ -1154,20 +1159,21 @@ theorem volume_exceptional_multi_param {U : Type*} {ι : Type*} [Fintype ι]
       have hI_conv : Convex ℝ I := convex_anchoredValueFun_gt_bot_one_param F_rest (G j)
       have hI_front : (I \ interior I).Countable := convex_real_diff_interior_countable hI_conv
       let QPairs := {pq : ℚ × ℚ // Ioo (pq.1 : ℝ) (pq.2 : ℝ) ⊆ interior I}
-      have hfin_on : ∀ (pq : QPairs) (t : ℝ), t ∈ Ioo (pq.1.1 : ℝ) (pq.1.2 : ℝ) →
+      have hfin_on : ∀ (pq : QPairs) (t : ℝ), t ∈ Ioo (pq.val.1 : ℝ) (pq.val.2 : ℝ) →
           ⊥ < anchoredValueFun F_rest (fun _ : Unit ↦ G j) (fun _ ↦ t) ∧
           anchoredValueFun F_rest (fun _ : Unit ↦ G j) (fun _ ↦ t) < ⊤ := fun pq t ht ↦
-        ⟨(interior_subset (pq.2 ht)).2, anchoredValueFun_lt_top_of_nonempty hdom1 (fun _ ↦ t)⟩
+        ⟨(interior_subset (pq.property ht)).2,
+          anchoredValueFun_lt_top_of_nonempty hdom1 (fun _ ↦ t)⟩
       let D : QPairs → Set ℝ := fun pq ↦
-        {t ∈ Ioo (pq.1.1 : ℝ) (pq.1.2 : ℝ) |
+        {t ∈ Ioo (pq.val.1 : ℝ) (pq.val.2 : ℝ) |
           rightSlopeOn (fun s ↦
-            (anchoredValueFun F_rest (fun _ : Unit ↦ G j) (fun _ ↦ s)).toReal) (pq.1.2 : ℝ) t ≠
+            (anchoredValueFun F_rest (fun _ : Unit ↦ G j) (fun _ ↦ s)).toReal) (pq.val.2 : ℝ) t ≠
           leftSlopeOn (fun s ↦
-            (anchoredValueFun F_rest (fun _ : Unit ↦ G j) (fun _ ↦ s)).toReal) (pq.1.1 : ℝ) t}
+            (anchoredValueFun F_rest (fun _ : Unit ↦ G j) (fun _ ↦ s)).toReal) (pq.val.1 : ℝ) t}
       have hD_count : ∀ pq : QPairs, (D pq).Countable := fun pq ↦
         concaveOn_countable_slope_jump
           (concaveOn_anchoredValueFun_one_param F_rest (G j)
-            (convex_Ioo (pq.1.1 : ℝ) (pq.1.2 : ℝ)) (hfin_on pq))
+            (convex_Ioo (pq.val.1 : ℝ) (pq.val.2 : ℝ)) (hfin_on pq))
       refine ((hI_front.union (countable_iUnion hD_count)).mono ?_)
       intro t ht
       have hj_eval : e.symm (α_one, eu.symm t) j = t := by
@@ -1258,9 +1264,9 @@ theorem volume_exceptional_multi_param {U : Type*} {ι : Type*} [Fintype ι]
           rcases ht with ⟨h, _⟩ | ⟨h, _⟩ <;> exact h
         apply hrest_pos
         intro i
-        have hi := hpos_all i.1
-        have heval : e.symm (α_one, eu.symm t) i.1 = α_one i := by
-          simp [e, i.2, MeasurableEquiv.piEquivPiSubtypeProd]
+        have hi := hpos_all i.val
+        have heval : e.symm (α_one, eu.symm t) i.val = α_one i := by
+          simp [e, i.property, MeasurableEquiv.piEquivPiSubtypeProd]
         rwa [heval] at hi
       rw [hemp_slice]
       exact countable_empty
@@ -1285,7 +1291,7 @@ theorem volume_exceptional_multi_param {U : Type*} {ι : Type*} [Fintype ι]
       push Not at hall
       exact hnot_bdry ⟨hα_pos, hV_gt, mem_iInter.mpr fun m h ↦ (hall m h.1 h.2.1).not_gt h.2.2⟩
     let F_rest : U → WithTop ℝ := fun u ↦
-      F u + ∑ i : {i : ι // i ≠ j}, posSMulWithTop (α i.1) (G i.1 u)
+      F u + ∑ i : {i : ι // i ≠ j}, posSMulWithTop (α i.val) (G i.val u)
     have hobj_upd : ∀ (s : ℝ) (u : U),
         anchoredObj F G (Function.update α j s) u =
           anchoredObj F_rest (fun _ : Unit ↦ G j) (fun _ ↦ s) u := fun s u ↦ by
@@ -1296,7 +1302,7 @@ theorem volume_exceptional_multi_param {U : Type*} {ι : Type*} [Fintype ι]
       rw [hsplit, add_comm]
       congr 1
       · refine Finset.sum_congr rfl fun i _ ↦ ?_
-        simp [Function.update_of_ne i.2]
+        simp [Function.update_of_ne i.property]
       · convert Finset.sum_eq_single (⟨j, rfl⟩ : {i : ι // i = j})
           (fun ⟨i, hi⟩ _ hne ↦ False.elim (hne (Subtype.ext hi)))
           (fun hmem ↦ False.elim (hmem (Finset.mem_univ _)))
@@ -1313,7 +1319,7 @@ theorem volume_exceptional_multi_param {U : Type*} {ι : Type*} [Fintype ι]
       refine ⟨u₀, ?_, fun _ ↦ hu₀.2 j⟩
       simp only [F_rest, ne_eq, WithTop.add_eq_top, sum_withTop_eq_top_iff, not_or, not_exists,
         not_and, posSMulWithTop_eq_top_iff]
-      exact ⟨hu₀.1, fun i _ ↦ hu₀.2 i.1⟩
+      exact ⟨hu₀.1, fun i _ ↦ hu₀.2 i.val⟩
     set h : ℝ := ((m : ℝ) + 1)⁻¹
     have hh_pos : 0 < h := inv_pos.mpr (by positivity)
     let a : ℝ := α j - h

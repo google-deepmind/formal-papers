@@ -34,7 +34,7 @@ private lemma two_mul_log_sq_le_rpow_fifth {T : ℝ} (hT : Real.exp 200 ≤ T) :
   have hpow6 : (Real.log T / 30) ^ 6 ≤ T ^ (1 / 5 : ℝ) := by
     have h1 := pow_le_pow_left₀ (by positivity) hstep 6
     have h2 : (Real.exp (Real.log T / 30)) ^ 6 = T ^ (1 / 5 : ℝ) := by
-      rw [← Real.exp_nat_mul, Real.rpow_def_of_pos hT_pos]
+      rw [← Real.exp_natCast_mul, Real.rpow_def_of_pos hT_pos]
       congr 1; push_cast; ring
     linarith
   have h6 : 2 * (Real.log T) ^ 2 ≤ (Real.log T / 30) ^ 6 := by
@@ -97,7 +97,7 @@ private lemma exists_type_I_dyadic_pow_card_le :
         have he : (70 : ℝ) ^ 4 ≤ Real.exp 280 := by
           have := pow_le_pow_left₀ (by norm_num : (0 : ℝ) ≤ 70) hstep 4
           have hex : (Real.exp 70) ^ 4 = Real.exp 280 := by
-            rw [← Real.exp_nat_mul]; congr 1; norm_num
+            rw [← Real.exp_natCast_mul]; congr 1; norm_num
           linarith
         have hnum : (2 : ℝ) ^ 23 ≤ (70 : ℝ) ^ 4 := by norm_num
         linarith

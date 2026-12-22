@@ -215,42 +215,43 @@ lemma hasEigenvalue_diag_of_upperTriangular
       exact le_of_lt hj) |>.mpr ⟨i₀, by simp [Sle], by simp [Slt]⟩
   let g : M →ₗ[K] M := f - diag i₀ • LinearMap.id
   let L : (Sle → K) →ₗ[K] (Slt → K) :=
-    LinearMap.pi fun k : Slt ↦ (Finsupp.lapply k.1) ∘ₗ b.repr.toLinearMap ∘ₗ g ∘ₗ
-      (∑ j : Sle, LinearMap.smulRight (LinearMap.proj j) (b j.1))
+    LinearMap.pi fun k : Slt ↦
+      FunLike.evalLinearMap K (ι →₀ K) k.val ∘ₗ b.repr.toLinearMap ∘ₗ g ∘ₗ
+        (∑ j : Sle, LinearMap.smulRight (LinearMap.proj j) (b j.val))
   have hcard : Module.finrank K (Slt → K) < Module.finrank K (Sle → K) := by
     simp only [Module.finrank_pi, Fintype.card_coe]; simpa using Finset.card_lt_card hsub
   have hnotinj : LinearMap.ker L ≠ ⊥ := LinearMap.ker_eq_bot.not.mpr fun hinj ↦
     not_le_of_gt hcard (LinearMap.finrank_le_finrank_of_injective hinj)
   obtain ⟨c, hc_mem, hc_ne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hnotinj
-  let v : M := ∑ j : Sle, c j • b j.1
+  let v : M := ∑ j : Sle, c j • b j.val
   have hv_ne : v ≠ 0 := fun hv0 ↦ hc_ne <| funext fun j ↦ by
-    have hrepr := congr_arg (fun x ↦ b.repr x j.1) hv0
-    simp only [v, map_sum, map_smul, Module.Basis.repr_self, Finsupp.finsetSum_apply,
-      Finsupp.smul_apply, smul_eq_mul, map_zero, Finsupp.zero_apply] at hrepr
+    have hrepr := congr_arg (fun x ↦ b.repr x j.val) hv0
+    simp only [v, map_sum, map_smul, Module.Basis.repr_self, sum_apply,
+      smul_apply, smul_eq_mul, map_zero, zero_apply] at hrepr
     rw [Finset.sum_eq_single j] at hrepr
     · simpa using hrepr
     · intro j' _ hjj'
-      have hne : j'.1 ≠ j.1 := fun h ↦ hjj' (Subtype.ext h)
+      have hne : j'.val ≠ j.val := fun h ↦ hjj' (Subtype.ext h)
       simp [hne]
     · exact fun hj ↦ False.elim (hj (Finset.mem_univ j))
   have hgv : g v = 0 := by
     apply b.repr.injective
     rw [map_zero]
     ext k
-    simp only [Finsupp.zero_apply]
+    simp only [zero_apply]
     rcases lt_trichotomy k i₀ with hlt | rfl | hgt
     · simpa [L, v] using congr_fun hc_mem ⟨k, by simp [Slt, hlt]⟩
     · simp only [v, g, map_sum, map_smul, LinearMap.sub_apply, LinearMap.smul_apply,
-        LinearMap.id_apply, Finsupp.finsetSum_apply, Finsupp.smul_apply, smul_eq_mul]
+        LinearMap.id_apply, sum_apply, smul_apply, smul_eq_mul]
       refine Finset.sum_eq_zero fun j _ ↦ ?_
-      rcases lt_or_eq_of_le (Finset.mem_filter.mp j.2).2 with hjlt | hjeq
-      · simp [map_sub, map_smul, h_up j.1 k hjlt, Module.Basis.repr_self, ne_of_lt hjlt]
+      rcases lt_or_eq_of_le (Finset.mem_filter.mp j.property).2 with hjlt | hjeq
+      · simp [map_sub, map_smul, h_up j.val k hjlt, Module.Basis.repr_self, ne_of_lt hjlt]
       · simp [hjeq, map_sub, map_smul, h_diag k, Module.Basis.repr_self]
     · simp only [v, g, map_sum, map_smul, LinearMap.sub_apply, LinearMap.smul_apply,
-        LinearMap.id_apply, Finsupp.finsetSum_apply, Finsupp.smul_apply, smul_eq_mul]
+        LinearMap.id_apply, sum_apply, smul_apply, smul_eq_mul]
       refine Finset.sum_eq_zero fun j _ ↦ ?_
-      have hjlt : j.1 < k := lt_of_le_of_lt (Finset.mem_filter.mp j.2).2 hgt
-      simp [map_sub, map_smul, h_up j.1 k hjlt, Module.Basis.repr_self, ne_of_lt hjlt]
+      have hjlt : j.val < k := lt_of_le_of_lt (Finset.mem_filter.mp j.property).2 hgt
+      simp [map_sub, map_smul, h_up j.val k hjlt, Module.Basis.repr_self, ne_of_lt hjlt]
   refine ⟨v, hv_ne, sub_eq_zero.mp ?_⟩
   simpa [g] using hgv
 
@@ -352,7 +353,7 @@ theorem hasSplitSpectrum_of_isAlgClosed [IsAlgClosed K]
       have h_sec_repr : ∀ (q : (W.quotientObj L hL).M) (i : ιQ),
           bW.repr (sec q) (i : WithBot ιQ) = bQ.repr q i := fun q i ↦ by
         conv_lhs => rw [← bQ.sum_repr q, map_sum, map_sum]
-        rw [Finsupp.finsetSum_apply, Finset.sum_eq_single i]
+        rw [sum_apply, Finset.sum_eq_single i]
         · have hbW : sec (bQ i) = bW (i : WithBot ιQ) := by simp [bW, fvec]
           simp [hbW]
         · intro k _ hki
@@ -375,7 +376,7 @@ theorem hasSplitSpectrum_of_isAlgClosed [IsAlgClosed K]
         have heq : W.endo (sec (bQ j)) = c • bW ⊥ + sec ((W.quotientObj L hL).endo (bQ j)) := by
           have hv : bW ⊥ = v₀ := by simp [bW, fvec]
           rw [hv, hc]; abel
-        rw [heq, map_add, map_smul, Finsupp.add_apply, Finsupp.smul_apply, Module.Basis.repr_self]
+        rw [heq, map_add, map_smul, add_apply, smul_apply, Module.Basis.repr_self]
         simp [h_sec_repr]
       have hW_up : ∀ j i : WithBot ιQ, j < i → bW.repr (W.endo (bW j)) i = 0 := fun j i hji ↦ by
         cases j with
@@ -465,15 +466,15 @@ lemma hasSplitSpectrum_piObj {ι : Type u} [Finite ι] (X : ι → ModuleWithEnd
     induction S using Finset.induction_on with
     | empty =>
       have : Subsingleton ↥(W ∅) := ⟨fun x y ↦ Subtype.ext (funext fun i ↦
-        (x.2 i (Finset.notMem_empty i)).trans (y.2 i (Finset.notMem_empty i)).symm)⟩
+        (x.property i (Finset.notMem_empty i)).trans (y.property i (Finset.notMem_empty i)).symm)⟩
       exact hasSplitSpectrum_of_subsingleton _
     | insert a s ha ih =>
       let Z := (piObj X).restrictToInvariantSubmodule (W s) (hW_inv s)
       let e : ((X a).M × ↥(W s)) ≃ₗ[K] ↥(W (insert a s)) :=
-        { toFun := fun p ↦ ⟨Pi.single a p.1 + p.2.1, fun i hi ↦ by
+        { toFun := fun p ↦ ⟨Pi.single a p.1 + p.2.val, fun i hi ↦ by
             have hia : i ≠ a := fun h ↦ hi (h ▸ Finset.mem_insert_self a s)
             have his : i ∉ s := fun h ↦ hi (Finset.mem_insert_of_mem h)
-            simp [Pi.single_eq_of_ne hia, p.2.2 i his]⟩
+            simp [Pi.single_eq_of_ne hia, p.2.property i his]⟩
           map_add' := fun p q ↦ Subtype.ext (funext fun i ↦ by
             by_cases hia : i = a
             · subst hia; simp only [Prod.fst_add, Prod.snd_add, Submodule.coe_add, Pi.add_apply,
@@ -481,20 +482,20 @@ lemma hasSplitSpectrum_piObj {ι : Type u} [Finite ι] (X : ι → ModuleWithEnd
             · simp only [Prod.fst_add, Prod.snd_add, Submodule.coe_add, Pi.add_apply,
                 Pi.single_eq_of_ne hia]; abel)
           map_smul' := fun c p ↦ Subtype.ext (funext fun i ↦ by simp [Pi.single_smul])
-          invFun := fun z ↦ (z.1 a, ⟨z.1 - Pi.single a (z.1 a), fun i hi ↦ by
+          invFun := fun z ↦ (z.val a, ⟨z.val - Pi.single a (z.val a), fun i hi ↦ by
             by_cases hia : i = a
             · rw [hia]; simp
             · have hins : i ∉ insert a s := fun h ↦ (Finset.mem_insert.mp h).elim hia hi
-              simp [Pi.single_eq_of_ne hia, z.2 i hins]⟩)
-          left_inv := fun p ↦ Prod.ext (by simp [p.2.2 a ha]) (Subtype.ext (funext fun i ↦ by
+              simp [Pi.single_eq_of_ne hia, z.property i hins]⟩)
+          left_inv := fun p ↦ Prod.ext (by simp [p.2.property a ha]) (Subtype.ext (funext fun i ↦ by
             by_cases hia : i = a
-            · rw [hia]; simp [p.2.2 a ha]
+            · rw [hia]; simp [p.2.property a ha]
             · simp [Pi.single_eq_of_ne hia]))
           right_inv := fun z ↦ Subtype.ext (funext fun i ↦ by simp) }
       refine (hasSplitSpectrum_prodObj (hX a) ih).of_linearEquiv e
         fun p ↦ Subtype.ext (funext fun i ↦ ?_)
-      change Pi.single (M := fun j ↦ (X j).M) a ((X a).endo p.1) i + (X i).endo (p.2.1 i) =
-        (X i).endo (Pi.single (M := fun j ↦ (X j).M) a p.1 i + p.2.1 i)
+      change Pi.single (M := fun j ↦ (X j).M) a ((X a).endo p.1) i + (X i).endo (p.2.val i) =
+        (X i).endo (Pi.single (M := fun j ↦ (X j).M) a p.1 i + p.2.val i)
       by_cases hia : i = a
       · subst hia; simp
       · simp [Pi.single_eq_of_ne hia]
@@ -509,16 +510,16 @@ lemma hasSplitSpectrum_directSumObj_of_bddSupport {ι : Type u} [DecidableEq ι]
     (X : ι → ModuleWithEndo.{u} K) (hfin : Set.Finite {i : ι | Nontrivial (X i).M})
     (hX : ∀ i : ι, HasSplitSpectrum (X i)) :
     HasSplitSpectrum (directSumObj X) := by
-  refine (hasSplitSpectrum_piObj (fun s : hfin.toFinset ↦ X s.1) fun s ↦ hX s.1).of_linearEquiv
+  refine (hasSplitSpectrum_piObj (fun s : hfin.toFinset ↦ X s.val) fun s ↦ hX s.val).of_linearEquiv
     (directSumLinearEquivFinitePi X hfin).symm fun v ↦ ?_
   apply (directSumLinearEquivFinitePi X hfin).injective
   rw [(directSumLinearEquivFinitePi X hfin).apply_symm_apply]
   ext s
   have h1 : (directSumLinearEquivFinitePi X hfin)
       ((directSumObj X).endo ((directSumLinearEquivFinitePi X hfin).symm v)) s =
-      (X s.1).endo (((directSumLinearEquivFinitePi X hfin).symm v) s.1) :=
-    directSumObj_endo_apply X ((directSumLinearEquivFinitePi X hfin).symm v) s.1
-  have h2 : ((directSumLinearEquivFinitePi X hfin).symm v) s.1 = v s :=
+      (X s.val).endo (((directSumLinearEquivFinitePi X hfin).symm v) s.val) :=
+    directSumObj_endo_apply X ((directSumLinearEquivFinitePi X hfin).symm v) s.val
+  have h2 : ((directSumLinearEquivFinitePi X hfin).symm v) s.val = v s :=
     congr_fun ((directSumLinearEquivFinitePi X hfin).apply_symm_apply v) s
   rw [h1, h2, piObj_endo_apply]
 
@@ -572,7 +573,7 @@ theorem isSemisimple_iff_iSup_eigenspace_eq_top
     have hg_mem : ∀ μ : K, g μ ∈ Module.End.eigenspace f μ := fun μ ↦
       Submodule.sum_mem _ fun p hp ↦ by
         rw [← (Finset.mem_filter.mp hp).2]
-        exact Submodule.smul_mem _ _ (bμ p.1 p.2).2
+        exact Submodule.smul_mem _ _ (bμ p.1 p.2).property
     have hg_sum : ∑ μ ∈ Sμ, g μ = 0 :=
       (Finset.sum_fiberwise_of_maps_to
         (fun _ hx ↦ Finset.mem_image_of_mem Sigma.fst hx) (fun p ↦ c p • v p)).trans hsum
@@ -610,7 +611,7 @@ theorem isSemisimple_iff_iSup_eigenspace_eq_top
     exact Submodule.subset_span ⟨⟨μ, j⟩, rfl⟩
   refine ⟨Σ μ : K, I μ, Module.Basis.mk hli hspan, Sigma.fst, fun p ↦ ?_⟩
   simp only [Module.Basis.mk_apply, v]
-  exact Module.End.mem_eigenspace_iff.mp (bμ p.1 p.2).2
+  exact Module.End.mem_eigenspace_iff.mp (bμ p.1 p.2).property
 
 /-- Surjective morphisms in `ModuleWithEndo K` over a field $K$ preserve `IsSemisimple`. -/
 theorem isSemisimple_of_surjective_hom {X Y : ModuleWithEndo.{u} K}
@@ -690,11 +691,11 @@ lemma IsSemisimple.hasSplitSpectrum {U : ModuleWithEndo.{u} K} [Module.Finite K 
     rw [hb_eq, hb]
   have h_up : ∀ j i : ULift.{u} (Fin (Fintype.card ι)),
       j < i → b'.repr (U.endo (b' j)) i = 0 := fun j i hji ↦ by
-    rw [h_endo j, map_smul, Finsupp.smul_apply, Module.Basis.repr_self, Finsupp.single_apply]
-    simp [ne_of_lt hji]
+    rw [h_endo j, map_smul, smul_apply, Module.Basis.repr_self, Finsupp.single_apply]
+    simp [ne_of_gt hji]
   have h_diag : ∀ j : ULift.{u} (Fin (Fintype.card ι)),
       b'.repr (U.endo (b' j)) j = diag j := fun j ↦ by
-    rw [h_endo j, map_smul, Finsupp.smul_apply, Module.Basis.repr_self]; simp
+    rw [h_endo j, map_smul, smul_apply, Module.Basis.repr_self]; simp
   exact ⟨ULift.{u} (Fin (Fintype.card ι)), inferInstance, inferInstance, b', diag, h_up, h_diag,
     hasEigenvalue_diag_of_upperTriangular b' diag h_up h_diag⟩
 
@@ -726,7 +727,7 @@ theorem IsSemisimple.sub_of_commute {M : Type u} [AddCommGroup M] [Module K M]
   refine Submodule.mem_iSup_of_mem (c₁ - c₂) (Module.End.mem_eigenspace_iff.mpr ?_)
   have hy_val : g (y : M) = c₂ • (y : M) :=
     congr_arg Subtype.val (Module.End.mem_eigenspace_iff.mp hy)
-  rw [LinearMap.sub_apply, Module.End.mem_eigenspace_iff.mp y.2, hy_val, ← sub_smul]
+  rw [LinearMap.sub_apply, Module.End.mem_eigenspace_iff.mp y.property, hy_val, ← sub_smul]
 
 end ModuleWithEndo
 

@@ -66,6 +66,11 @@ spaces `ι → ℝ`:
   `Optimization.exists_dmaEnvelope_fin_inf`,
   `Optimization.exists_dmaEnvelope_fin_approx_on_isCompact`,
   `Optimization.exists_sdmaEnvelope_fin_approx_on_isCompact`.
+
+## References
+
+* Cody Karcher, *Data Fitting with Signomial Programming Compatible Difference of Convex
+  Functions*, arXiv:2110.12104 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -518,7 +523,7 @@ theorem contDiff_smaEnvelope {α : ℝ} {s : Finset κ} (hs : s.Nonempty) (b : �
       Real.contDiff_exp.comp (contDiff_const.mul (contDiff_affineDot (b k) (a k)))
   have hlog : ContDiff ℝ (⊤ : ℕ∞)
       (fun x : ι → ℝ ↦ Real.log (∑ k ∈ s, Real.exp (α * (b k + a k ⬝ᵥ x)))) :=
-    hsum.log fun x ↦ (Finset.sum_exp_pos hs _).ne'
+    hsum.log fun x ↦ (Finset.sum_exp_pos s hs _).ne'
   exact hlog.div_const α
 
 private lemma sup'_mul_pos {s : Finset κ} (hs : s.Nonempty) {α : ℝ} (hα : 0 < α) (f : κ → ℝ) :
@@ -866,7 +871,7 @@ theorem exists_dmaEnvelope_fin_approx_on_isCompact {C : Set (ι → ℝ)} (hC : 
     obtain ⟨K, M, hK, hM, b, a, h, g, haff⟩ := exists_dmaEnvelope_fin_affine (0 : ℝ) (0 : ι → ℝ)
     refine ⟨⟨fun x : C ↦
         dmaEnvelope Finset.univ (finUniv_nonempty hK) b a Finset.univ (finUniv_nonempty hM) h g x,
-      (continuous_dmaEnvelope _ _ b a _ _ h g).comp continuous_subtype_val⟩,
+      (continuous_dmaEnvelope _ _ b a _ _ h g).comp continuous_subtypeVal⟩,
       K, M, hK, hM, b, a, h, g, fun _ ↦ rfl⟩
   have hL_inf : ∀ φ₁ ∈ L, ∀ φ₂ ∈ L, φ₁ ⊓ φ₂ ∈ L := by
     rintro φ₁ ⟨K₁, M₁, hK₁, hM₁, b₁, a₁, h₁, g₁, hEq₁⟩
@@ -894,7 +899,7 @@ theorem exists_dmaEnvelope_fin_approx_on_isCompact {C : Set (ι → ℝ)} (hC : 
         ⟨fun z : C ↦
             dmaEnvelope Finset.univ (finUniv_nonempty hK) b a
               Finset.univ (finUniv_nonempty hM) h g z,
-          (continuous_dmaEnvelope _ _ b a _ _ h g).comp continuous_subtype_val⟩
+          (continuous_dmaEnvelope _ _ b a _ _ h g).comp continuous_subtypeVal⟩
       refine ⟨φ, ⟨K, M, hK, hM, b, a, h, g, fun _ ↦ rfl⟩, ?_, ?_⟩ <;>
         simp [φ, haff, dotProduct]
     · have hne : (x : ι → ℝ) ≠ (y : ι → ℝ) := fun hval ↦ hxy (Subtype.ext hval)
@@ -905,7 +910,7 @@ theorem exists_dmaEnvelope_fin_approx_on_isCompact {C : Set (ι → ℝ)} (hC : 
         ⟨fun z : C ↦
             dmaEnvelope Finset.univ (finUniv_nonempty hK) b a
               Finset.univ (finUniv_nonempty hM) h g z,
-          (continuous_dmaEnvelope _ _ b a _ _ h g).comp continuous_subtype_val⟩
+          (continuous_dmaEnvelope _ _ b a _ _ h g).comp continuous_subtypeVal⟩
       refine ⟨φ, ⟨K, M, hK, hM, b, a, h, g, fun _ ↦ rfl⟩, ?_, ?_⟩
       · simpa [φ, haff] using hbx
       · simpa [φ, haff] using hby

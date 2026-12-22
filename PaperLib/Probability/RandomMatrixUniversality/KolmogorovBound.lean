@@ -164,23 +164,6 @@ theorem integral_arctan_sub_eq_boundary {μ : Measure ℝ} [IsFiniteMeasure μ]
   rw [← integral_sub hint1 hint2, ← integral_add hint12 hint3]
   refine integral_congr_ae (ae_of_all _ fun t ↦ by ring)
 
-private lemma arctan_le_self_of_nonneg {x : ℝ} (hx : 0 ≤ x) : Real.arctan x ≤ x := by
-  have hmono : MonotoneOn (fun s : ℝ ↦ s - Real.arctan s) (Set.Ici 0) :=
-    monotoneOn_of_deriv_nonneg (convex_Ici 0)
-      (Continuous.continuousOn (by fun_prop))
-      (fun s _ ↦
-        ((hasDerivAt_id s).sub (Real.hasDerivAt_arctan s)).differentiableAt.differentiableWithinAt)
-      fun s _ ↦ by
-        have hd : HasDerivAt (fun s : ℝ ↦ s - Real.arctan s) (1 - 1 / (1 + s ^ 2)) s :=
-          (hasDerivAt_id s).sub (Real.hasDerivAt_arctan s)
-        rw [hd.deriv, one_div]
-        have h1 : (1 : ℝ) ≤ 1 + s ^ 2 := by nlinarith
-        have hinv : (1 + s ^ 2)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ h1
-        linarith
-  have h0 := hmono (Set.mem_Ici.mpr le_rfl) hx hx
-  simp only [Real.arctan_zero, sub_zero] at h0
-  linarith
-
 /-- Pointwise comparison between the smoothed `arctan` kernel and the indicator `1_{t ≤ E}` for
 `t, E ∈ [-3, 3]` and `0 < η ≤ 1`. -/
 private lemma abs_arctan_kernel_sub_indicator_le {t E η : ℝ}
@@ -196,7 +179,7 @@ private lemma abs_arctan_kernel_sub_indicator_le {t E η : ℝ}
   let r₁ : ℝ := Real.arctan (η / (t + 4))
   have hr₁_nn : 0 ≤ r₁ := Real.arctan_nonneg.mpr (by positivity)
   have hr₁_le : r₁ ≤ η :=
-    (arctan_le_self_of_nonneg (by positivity)).trans (div_le_self hη.le ht4_ge1)
+    (Real.arctan_le_self (by positivity)).trans (div_le_self hη.le ht4_ge1)
   have hleft : Real.arctan ((-4 - t) / η) = -(Real.pi / 2) + r₁ := by
     have heq : (-4 - t) / η = -((t + 4) / η) := by ring
     rw [heq, Real.arctan_neg]
@@ -225,7 +208,7 @@ private lemma abs_arctan_kernel_sub_indicator_le {t E η : ℝ}
         exact h1.trans h2
       · push Not at hle
         have h1 : Real.arctan (η / d) / Real.pi ≤ (η / d) / Real.pi :=
-          div_le_div_of_nonneg_right (arctan_le_self_of_nonneg (by positivity)) hpi.le
+          div_le_div_of_nonneg_right (Real.arctan_le_self (by positivity)) hpi.le
         have h2 : (η / d) / Real.pi ≤ η / (d + η) := by
           rw [div_div, div_le_div_iff₀ (by positivity) (by positivity)]
           exact mul_le_mul_of_nonneg_left (by nlinarith [hpi_ge2, hle]) hη.le
@@ -419,7 +402,7 @@ theorem semicircleKolmogorovDist_le_of_resolvent_bound {N : ℕ} [NeZero N]
     have hspec : (x : ℂ) + (y : ℂ) * Complex.I ∉ spectrum ℂ A :=
       hA.notMem_spectrum_of_im_ne_zero (by simp [hy_pos.ne'])
     have htr := Matrix.resolventTransform_spectralMeasure A hA hspec
-    rw [Fintype.card_fin] at htr
+    rw [Matrix.normalizedResolventTrace_def, Fintype.card_fin] at htr
     rw [show resolventTransform ν₁ ((x : ℂ) + (y : ℂ) * Complex.I) =
       (N : ℂ)⁻¹ * (A - ((x : ℂ) + (y : ℂ) * Complex.I) •
         (1 : Matrix (Fin N) (Fin N) ℂ))⁻¹.trace from htr]
@@ -714,7 +697,7 @@ private lemma norm_normalized_trace_sub_le {N : ℕ} [NeZero N]
       ‖z - w‖ / (|z.im| * |w.im|) := by
   have hz' := Matrix.resolventTransform_spectralMeasure A hA (hA.notMem_spectrum_of_im_ne_zero hz)
   have hw' := Matrix.resolventTransform_spectralMeasure A hA (hA.notMem_spectrum_of_im_ne_zero hw)
-  rw [Fintype.card_fin] at hz' hw'
+  rw [Matrix.normalizedResolventTrace_def, Fintype.card_fin] at hz' hw'
   rw [← hz', ← hw']
   simpa only [probReal_univ, mul_one] using
     norm_resolventTransform_sub_le (μ := (A.spectralMeasure hA : Measure ℝ)) hz hw

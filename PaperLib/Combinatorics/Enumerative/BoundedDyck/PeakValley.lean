@@ -59,6 +59,8 @@ height-bounded Dyck words:
   Mathematics 27 (2001), 510–530. DOI: `10.1006/aama.2001.0747`.
 - R. P. Stanley, *Enumerative Combinatorics*, Vol. 2, Cambridge University Press, 1999.
   DOI: `10.1017/cbo9780511609589`.
+* Elena Barcucci, Antonio Bernini, Stefano Bilotta, Renzo Pinzani, *Dyck Paths Enumerated by the
+  Q-bonacci Numbers*, arXiv:2406.16394 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -436,7 +438,7 @@ theorem semilengthFinset_def (n : ℕ) :
 theorem mem_semilengthFinset {n : ℕ} {p : DyckWord} :
     p ∈ semilengthFinset n ↔ p.semilength = n := by
   rw [semilengthFinset, Finset.mem_map]
-  exact ⟨fun ⟨q, _, hq⟩ ↦ hq ▸ q.2, fun hp ↦ ⟨⟨p, hp⟩, Finset.mem_univ _, rfl⟩⟩
+  exact ⟨fun ⟨q, _, hq⟩ ↦ hq ▸ q.property, fun hp ↦ ⟨⟨p, hp⟩, Finset.mem_univ _, rfl⟩⟩
 
 @[simp]
 theorem semilengthFinset_zero : semilengthFinset 0 = {0} := by

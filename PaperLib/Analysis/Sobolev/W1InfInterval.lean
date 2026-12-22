@@ -7,10 +7,11 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.Analysis.Sobolev.W1p.Interval.Representative
 
-import PaperLib.Analysis.ODE.Caratheodory
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
 import TauCeti.Analysis.ODE.Caratheodory
 import TauCeti.Analysis.Sobolev.W1p.Interval.AbsolutelyContinuous
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 
 /-!
 # Vector-Valued $W^{1,\infty}$ Interval Sobolev Spaces and Linear Carathéodory Operators
@@ -56,6 +57,12 @@ vector-valued $W^{1,\infty}((a, b); \mathbb{R}^\iota)$ on the product Banach spa
 * `Sobolev.nilpotentShearCLM`, `Sobolev.nilpotentShear_sensitivity_witness`,
   `Sobolev.discIndicatorCLM`, `Sobolev.not_continuousOn_discIndicatorCLM`,
   `Sobolev.bijective_forwardLinIVPL_discIndicatorCLM`.
+
+## References
+
+* Jonathan R. Cangelosi, Matthias Heinkenschloss, *Sensitivity of ODE Solutions and Quantities
+  of Interest with Respect to Component Functions in the Dynamics*, arXiv:2411.09655 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -107,7 +114,7 @@ def piToEuclidLpTopL (a b : ℝ) (ι : Type*) [Fintype ι] :
         rw [RingHom.id_apply, hcf, hlp, Pi.smul_apply, hf]; exact PiLp.ext hc }
     ‖(EuclideanSpace.equiv ι ℝ).symm.toContinuousLinearMap‖
     fun f ↦ by
-      refine Lp.norm_top_le_of_ae_bound (by positivity) ?_
+      refine Lp.norm_le_of_ae_bound_top (by positivity) ?_
       have hf_m : MemLp (fun t ↦ (WithLp.toLp 2 fun i ↦ f i t : EuclideanSpace ℝ ι)) ⊤
           (volume.restrict (Ioo a b)) := MemLp.of_eval_piLp fun i ↦ Lp.memLp (f i)
       filter_upwards [hf_m.coeFn_toLp, eventually_all.2 fun i ↦ Lp.ae_norm_le_norm_top (f i)]
@@ -124,12 +131,12 @@ def piToEuclidLpTopL (a b : ℝ) (ι : Type*) [Fintype ι] :
 def vecValueLpL (a b : ℝ) (ι : Type*) [Fintype ι] :
     W1InfVec a b ι →L[ℝ] Lp (EuclideanSpace ℝ ι) ⊤ (volume.restrict (Ioo a b)) :=
   (piToEuclidLpTopL a b ι).comp <| ContinuousLinearMap.pi fun i ↦
-    (valueL (mu := volume) (Omega := ⟨Ioo a b, isOpen_Ioo⟩) (p := ⊤)).comp
+    (value (mu := volume) (Omega := ⟨Ioo a b, isOpen_Ioo⟩) (p := ⊤)).comp
       (ContinuousLinearMap.proj i)
 
 theorem vecValueLpL_def (a b : ℝ) (ι : Type*) [Fintype ι] :
     vecValueLpL a b ι = (piToEuclidLpTopL a b ι).comp (ContinuousLinearMap.pi fun i ↦
-      (valueL (mu := volume) (Omega := ⟨Ioo a b, isOpen_Ioo⟩) (p := ⊤)).comp
+      (value (mu := volume) (Omega := ⟨Ioo a b, isOpen_Ioo⟩) (p := ⊤)).comp
         (ContinuousLinearMap.proj i)) := rfl
 
 /-- Bounded linear projection sending `u : W1InfVec a b ι` to its Euclidean $L^\infty$ weak
@@ -137,12 +144,12 @@ derivative. -/
 def vecDerivLpL (a b : ℝ) (ι : Type*) [Fintype ι] :
     W1InfVec a b ι →L[ℝ] Lp (EuclideanSpace ℝ ι) ⊤ (volume.restrict (Ioo a b)) :=
   (piToEuclidLpTopL a b ι).comp <| ContinuousLinearMap.pi fun i ↦
-    (gradientL (mu := volume) (Omega := ⟨Ioo a b, isOpen_Ioo⟩) (p := ⊤)).comp
+    (gradient (mu := volume) (Omega := ⟨Ioo a b, isOpen_Ioo⟩) (p := ⊤)).comp
       (ContinuousLinearMap.proj i)
 
 theorem vecDerivLpL_def (a b : ℝ) (ι : Type*) [Fintype ι] :
     vecDerivLpL a b ι = (piToEuclidLpTopL a b ι).comp (ContinuousLinearMap.pi fun i ↦
-      (gradientL (mu := volume) (Omega := ⟨Ioo a b, isOpen_Ioo⟩) (p := ⊤)).comp
+      (gradient (mu := volume) (Omega := ⟨Ioo a b, isOpen_Ioo⟩) (p := ⊤)).comp
         (ContinuousLinearMap.proj i)) := rfl
 
 /-- Bounded linear operator sending `u : W1InfVec a b ι` to its unique continuous representative in
@@ -155,10 +162,10 @@ def vecIntervalRepL {a b : ℝ} (hab : a < b) (ι : Type*) [Fintype ι] :
           (EuclideanSpace.equiv ι ℝ).symm.continuous.comp
             (continuous_pi fun i ↦ (intervalRepresentativeL hab (u i)).continuous)⟩
       map_add' := fun u v ↦ ContinuousMap.ext fun t ↦ PiLp.ext fun i ↦ by
-        simp only [ContinuousMap.coe_mk, ContinuousMap.add_apply, PiLp.add_apply, map_add,
+        simp only [ContinuousMap.coe_mk, add_apply, PiLp.add_apply, map_add,
           Pi.add_apply, EuclideanSpace.equiv, PiLp.continuousLinearEquiv_symm_apply]
       map_smul' := fun c u ↦ ContinuousMap.ext fun t ↦ PiLp.ext fun i ↦ by
-        simp only [ContinuousMap.coe_mk, ContinuousMap.smul_apply, PiLp.smul_apply, map_smul,
+        simp only [ContinuousMap.coe_mk, smul_apply, PiLp.smul_apply, map_smul,
           Pi.smul_apply, RingHom.id_apply, EuclideanSpace.equiv,
           PiLp.continuousLinearEquiv_symm_apply] }
     (‖(EuclideanSpace.equiv ι ℝ).symm.toContinuousLinearMap‖ *
@@ -219,8 +226,8 @@ theorem coeFn_vecValueLpL (u : W1InfVec a b ι) :
     vecValueLpL a b ι u =ᵐ[volume.restrict (Ioo a b)]
       fun t ↦ (WithLp.toLp 2 fun i ↦ value (u i) t : EuclideanSpace ℝ ι) := by
   have harg : (ContinuousLinearMap.pi fun i ↦
-      (valueL (mu := volume) (Omega := ⟨Ioo a b, isOpen_Ioo⟩) (p := ⊤)).comp
-        (ContinuousLinearMap.proj i)) u = fun i ↦ value (u i) := funext fun i ↦ valueL_apply (u i)
+      (value (mu := volume) (Omega := ⟨Ioo a b, isOpen_Ioo⟩) (p := ⊤)).comp
+        (ContinuousLinearMap.proj i)) u = fun i ↦ value (u i) := rfl
   rw [vecValueLpL_def, ContinuousLinearMap.comp_apply, harg]
   exact coeFn_piToEuclidLpTopL fun i ↦ value (u i)
 
@@ -234,9 +241,8 @@ theorem coeFn_vecDerivLpL (u : W1InfVec a b ι) :
     vecDerivLpL a b ι u =ᵐ[volume.restrict (Ioo a b)]
       fun t ↦ (WithLp.toLp 2 fun i ↦ gradient (u i) t : EuclideanSpace ℝ ι) := by
   have harg : (ContinuousLinearMap.pi fun i ↦
-      (gradientL (mu := volume) (Omega := ⟨Ioo a b, isOpen_Ioo⟩) (p := ⊤)).comp
-        (ContinuousLinearMap.proj i)) u = fun i ↦ gradient (u i) :=
-    funext fun i ↦ gradientL_apply (u i)
+      (gradient (mu := volume) (Omega := ⟨Ioo a b, isOpen_Ioo⟩) (p := ⊤)).comp
+        (ContinuousLinearMap.proj i)) u = fun i ↦ gradient (u i) := rfl
   rw [vecDerivLpL_def, ContinuousLinearMap.comp_apply, harg]
   exact coeFn_piToEuclidLpTopL fun i ↦ gradient (u i)
 
@@ -366,7 +372,8 @@ theorem vecEvalAtL_sub_eq_intervalIntegral_vecDerivLpL (hab : a < b)
     (u : W1InfVec a b ι) (s t : Icc a b) :
     vecEvalAtL hab ι t u - vecEvalAtL hab ι s u =
       ∫ τ in (s : ℝ)..(t : ℝ), vecDerivLpL a b ι u τ := by
-  have hint := intervalIntegrable_of_memLp_Ioo (Lp.memLp (vecDerivLpL a b ι u)) s.2 t.2
+  have hint := intervalIntegrable_of_memLp_Ioo (Lp.memLp
+      (vecDerivLpL a b ι u)) s.property t.property
   refine PiLp.ext fun i ↦ ?_
   simp only [vecEvalAtL_apply, PiLp.sub_apply, vecIntervalRepL_apply_coord]
   change intervalRepresentativeL hab (u i) t - intervalRepresentativeL hab (u i) s =
@@ -376,7 +383,7 @@ theorem vecEvalAtL_sub_eq_intervalIntegral_vecDerivLpL (hab : a < b)
       gradient (u i) := by
     rw [← restrict_Ioo_eq_restrict_Icc]; exact coeFn_vecDerivLpL_apply u i
   have hae_uIoc := ae_restrict_of_ae_restrict_of_subset
-    (uIoc_subset_uIcc.trans (uIcc_subset_Icc_of_mem s.2 t.2)) hae_Icc
+    (uIoc_subset_uIcc.trans (uIcc_subset_Icc_of_mem s.property t.property)) hae_Icc
   simp only [EuclideanSpace.coe_proj]
   rw [intervalIntegral.integral_congr_ae_restrict hae_uIoc,
     integral_gradient_eq_intervalRepresentativeL_sub hab (u i) s t]
@@ -474,11 +481,22 @@ theorem exists_w1InfVec_of_picard (hab : a < b) {x g : ℝ → EuclideanSpace �
       have hproj := congrArg (EuclideanSpace.proj i) (hx t ht)
       rw [map_add, ← (EuclideanSpace.proj i).intervalIntegral_comp_comm hint] at hproj
       simpa only [EuclideanSpace.coe_proj, hxa] using hproj
-    obtain ⟨hx_ac, hderiv⟩ :=
-      (ODE.absolutelyContinuousOnInterval_and_ae_hasDerivAt_iff_eq_add_intervalIntegral
-        hab.le (integrableOn_Icc_of_memLp_Ioo hg_i)).2 hx_i
-    have hderiv_ae : deriv (fun t ↦ x t i) =ᵐ[volume.restrict (Ioo a b)] fun t ↦ g t i :=
-      (ae_restrict_of_ae_restrict_of_subset Ioo_subset_Icc_self hderiv).mono fun _ ht ↦ ht.deriv
+    have hg_int : IntervalIntegrable (fun t ↦ g t i) volume a b :=
+      intervalIntegrable_of_memLp_Ioo hg_i (left_mem_Icc.2 hab.le) (right_mem_Icc.2 hab.le)
+    have hx_ac : AbsolutelyContinuousOnInterval (fun t ↦ x t i) a b :=
+      ((LipschitzWith.const (x a i)).lipschitzOnWith.absolutelyContinuousOnInterval.add
+        (hg_int.absolutelyContinuousOnInterval_intervalIntegral'
+          (by rw [uIcc_of_le hab.le]; exact left_mem_Icc.2 hab.le))).congr fun t ht ↦ by
+        rw [uIcc_of_le hab.le] at ht
+        rw [Pi.add_apply, hx_i t ht]
+    have hderiv_ae : deriv (fun t ↦ x t i) =ᵐ[volume.restrict (Ioo a b)] fun t ↦ g t i := by
+      rw [Filter.EventuallyEq, ae_restrict_iff' measurableSet_Ioo]
+      filter_upwards [hg_int.ae_hasDerivAt_integral] with t hd ht
+      rw [uIcc_of_le hab.le] at hd
+      refine (((hd (Ioo_subset_Icc_self ht) a (left_mem_Icc.2 hab.le)).const_add
+        (x a i)).congr_of_eventuallyEq ?_).deriv
+      filter_upwards [Ioo_mem_nhds ht.1 ht.2] with s hs
+      exact hx_i s (Ioo_subset_Icc_self hs)
     obtain ⟨u_i, hval_i, hgrad_i⟩ :=
       hx_ac.exists_w1p_value_gradient_ae_eq (hg_i.ae_eq hderiv_ae.symm)
     let wMap : C(Icc a b, ℝ) :=
@@ -576,7 +594,7 @@ theorem norm_clmMulLpTopL_le (hA_meas : AEStronglyMeasurable A (volume.restrict 
     (hK : ∀ᵐ t ∂volume.restrict (Ioo a b), ‖A t‖ ≤ K) :
     ‖clmMulLpTopL hA_meas hA_bdd‖ ≤ K := by
   refine ContinuousLinearMap.opNorm_le_bound _ hK₀ fun v ↦
-    Lp.norm_top_le_of_ae_bound (mul_nonneg hK₀ (norm_nonneg v)) ?_
+    Lp.norm_le_of_ae_bound_top (mul_nonneg hK₀ (norm_nonneg v)) ?_
   filter_upwards [coeFn_clmMulLpTopL hA_meas hA_bdd v, hK, Lp.ae_norm_le_norm_top v]
     with t hmul hAt hvt
   rw [hmul]; exact ((A t).le_opNorm (v t)).trans (mul_le_mul hAt hvt (norm_nonneg _) hK₀)
@@ -640,6 +658,9 @@ theorem coeFn_fst_forwardLinIVPL (u : W1InfVec a b ι) :
 $W^{1,\infty}((a, b); \mathbb{R}^\iota)$.** -/
 theorem bijective_forwardLinIVPL : Function.Bijective (forwardLinIVPL hab hA_meas hA_bdd) := by
   obtain ⟨K, hK⟩ := hA_bdd
+  have hA_int : IntegrableOn A (Icc a b) volume := by
+    rw [IntegrableOn, ← restrict_Ioo_eq_restrict_Icc]
+    exact (memLp_top_of_bound hA_meas K hK).integrable le_top
   constructor
   · refine (injective_iff_map_eq_zero _).2 fun u hu ↦ ?_
     rw [forwardLinIVPL_apply, Prod.mk_eq_zero, sub_eq_zero] at hu
@@ -665,16 +686,18 @@ theorem bijective_forwardLinIVPL : Function.Bijective (forwardLinIVPL hab hA_mea
       simp only [x, projIcc_of_mem hab.le ht, hftc, ODE.picard_apply, zero_add]
       exact intervalIntegral.integral_congr_ae_restrict hae_sub
     have heq := TauCeti.eqOn_of_forall_mem_Icc_eq_picard (x₂ := (0 : ℝ → EuclideanSpace ℝ ι))
-      hA_meas hK integrableOn_zero hx_cont continuousOn_const hx_picard
+      (left_mem_Icc.2 hab.le) hA_int integrableOn_zero hx_cont continuousOn_const hx_picard
       (fun _ _ ↦ by simp [ODE.picard_apply])
     refine vecIntervalRepL_injective hab (ContinuousMap.ext fun t ↦ ?_)
-    have ht0 : x t.1 = 0 := heq t.2
+    have ht0 : x t.val = 0 := heq t.property
     dsimp only [x] at ht0
-    rw [projIcc_of_mem hab.le t.2] at ht0; rw [ht0, map_zero, ContinuousMap.zero_apply]
+    rw [projIcc_of_mem hab.le t.property] at ht0; rw [ht0, map_zero, zero_apply]
   · rintro ⟨r, r₀⟩
-    have hF : IntegrableOn (fun s ↦ -r s) (Ioo a b) volume := ((Lp.memLp r).integrable le_top).neg
-    obtain ⟨x, hx_cont, -, hx_pic⟩ :=
-      TauCeti.exists_continuousOn_eq_forall_mem_Icc_eq_picard hA_meas hK hF r₀
+    have hF : IntegrableOn (fun s ↦ -r s) (Icc a b) volume := by
+      rw [IntegrableOn, ← restrict_Ioo_eq_restrict_Icc]
+      exact ((Lp.memLp r).integrable le_top).neg
+    obtain ⟨x, hx_cont, hx_pic⟩ :=
+      TauCeti.exists_continuousOn_forall_mem_Icc_eq_picard (left_mem_Icc.2 hab.le) hA_int hF r₀
     have hg_lp : MemLp (fun s ↦ A s (x s) - r s) ⊤ (volume.restrict (Ioo a b)) :=
       (memLp_clm_apply_continuousOn hA_meas hK hx_cont).sub (Lp.memLp r)
     have hx_int : ∀ t ∈ Icc a b, x t = r₀ + ∫ s in a..t, (A s (x s) - r s) := fun t ht ↦ by
@@ -848,22 +871,34 @@ theorem existsUnique_w1InfVec_backwardAdjoint (hab : a < b)
         fun t ↦ (A t).adjoint (vecValueLpL a b ι lam t) + q_rhs t) ∧
       vecEvalRightL hab ι lam = lam_f := by
   obtain ⟨K, hK⟩ := hA_bdd
-  have hAnorm : IntegrableOn (fun t ↦ ‖A t‖) (Icc a b) volume := by
-    rw [integrableOn_Icc_iff_integrableOn_Ioo]
-    exact (memLp_top_of_bound hA_meas.norm K (hK.mono fun _ ht ↦
-      (Real.norm_of_nonneg (norm_nonneg _)).trans_le ht)).integrable le_top
-  have hA_Icc : AEStronglyMeasurable A (volume.restrict (Icc a b)) := by
-    rwa [← restrict_Ioo_eq_restrict_Icc]
-  obtain ⟨p, hp_ac, hpb, _, hp_deriv, hp_uniq⟩ := ODE.existsUnique_backwardAdjointSol hab.le
-    hA_Icc hAnorm (integrableOn_Icc_of_memLp_Ioo (Lp.memLp q_rhs)) lam_f
+  have hAdj_meas : AEStronglyMeasurable (fun t ↦ -(A t).adjoint) (volume.restrict (Ioo a b)) :=
+    (ContinuousLinearMap.adjoint.continuous.comp_aestronglyMeasurable hA_meas).neg
+  have hAdj_bdd : ∀ᵐ t ∂volume.restrict (Ioo a b), ‖-(A t).adjoint‖ ≤ K :=
+    hK.mono fun _ ht ↦ by simpa only [norm_neg, LinearIsometryEquiv.norm_map] using ht
+  have hAdj_int : IntegrableOn (fun t ↦ -(A t).adjoint) (Icc a b) volume := by
+    rw [IntegrableOn, ← restrict_Ioo_eq_restrict_Icc]
+    exact (memLp_top_of_bound hAdj_meas K hAdj_bdd).integrable le_top
+  have hq_int : IntegrableOn (fun t ↦ -q_rhs t) (Icc a b) volume := by
+    rw [IntegrableOn, ← restrict_Ioo_eq_restrict_Icc]
+    exact ((Lp.memLp q_rhs).integrable le_top).neg
+  obtain ⟨p, hp_cont, hp_pic⟩ := TauCeti.exists_continuousOn_forall_mem_Icc_eq_picard
+    (right_mem_Icc.2 hab.le) hAdj_int hq_int lam_f
+  have hpb : p b = lam_f := by
+    simpa only [ODE.picard_apply, intervalIntegral.integral_same, add_zero] using
+      hp_pic b (right_mem_Icc.2 hab.le)
   have hg_lp : MemLp (fun t ↦ -(A t).adjoint (p t) - q_rhs t) ⊤ (volume.restrict (Ioo a b)) :=
     ((memLp_clm_apply_continuousOn
       (ContinuousLinearMap.adjoint.continuous.comp_aestronglyMeasurable hA_meas)
-      (hK.mono fun _ ht ↦ by rwa [LinearIsometryEquiv.norm_map])
-      (uIcc_of_le hab.le ▸ hp_ac.continuousOn)).neg).sub (Lp.memLp q_rhs)
+      (hK.mono fun _ ht ↦ by rwa [LinearIsometryEquiv.norm_map]) hp_cont).neg).sub (Lp.memLp q_rhs)
   have hp_fwd : ∀ t ∈ Icc a b, p t = p a + ∫ s in a..t, (-(A s).adjoint (p s) - q_rhs s) :=
-    (ODE.absolutelyContinuousOnInterval_and_ae_hasDerivAt_iff_eq_add_intervalIntegral hab.le
-      (integrableOn_Icc_of_memLp_Ioo hg_lp)).1 ⟨hp_ac, hp_deriv⟩
+    fun t ht ↦ by
+      have hpa := hp_pic a (left_mem_Icc.2 hab.le)
+      have hpt := hp_pic t ht
+      simp only [ODE.picard_apply, neg_apply, ← sub_eq_add_neg] at hpa hpt
+      have h1 := intervalIntegrable_of_memLp_Ioo hg_lp (right_mem_Icc.2 hab.le)
+        (left_mem_Icc.2 hab.le)
+      have h2 := intervalIntegrable_of_memLp_Ioo hg_lp (left_mem_Icc.2 hab.le) ht
+      rw [hpa, add_assoc, intervalIntegral.integral_add_adjacent_intervals h1 h2, ← hpt]
   obtain ⟨lam, hrep, hval, hgrad, huniq_rep⟩ := exists_w1InfVec_of_picard hab hg_lp hp_fwd
   have hlam_ode : -vecDerivLpL a b ι lam =ᵐ[volume.restrict (Ioo a b)]
       fun t ↦ (A t).adjoint (vecValueLpL a b ι lam t) + q_rhs t := by
@@ -878,22 +913,27 @@ theorem existsUnique_w1InfVec_backwardAdjoint (hab : a < b)
     filter_upwards [Lp.coeFn_neg (vecDerivLpL a b ι w), hw_ode,
       vecValueLpL_ae_eq_vecIntervalRepL hab w] with s hneg hode hvw
     rw [hneg, Pi.neg_apply, hvw] at hode; rw [← neg_neg (vecDerivLpL a b ι w s), hode]
-  have hq_bwd : ∀ t ∈ Icc a b,
-      q_curve t = lam_f + ∫ s in t..b, ((A s).adjoint (q_curve s) + q_rhs s) := fun t ht ↦ by
-    have hftc := vecEvalAtL_sub_eq_intervalIntegral_vecDerivLpL hab w
-      ⟨t, ht⟩ ⟨b, right_mem_Icc.2 hab.le⟩
-    have hwb' : vecEvalAtL hab ι ⟨b, right_mem_Icc.2 hab.le⟩ w = lam_f := hwb
-    rw [hwb', vecEvalAtL_apply] at hftc
-    have hae_sub := ae_restrict_of_ae_restrict_of_subset
-      (uIoc_subset_uIcc.trans (uIcc_subset_Icc_of_mem ht (right_mem_Icc.2 hab.le))) hw_deriv_Icc
-    rw [intervalIntegral.integral_congr_ae_restrict hae_sub, intervalIntegral.integral_neg] at hftc
-    have hqt : q_curve t = vecIntervalRepL hab ι w ⟨t, ht⟩ := by
-      simp [q_curve, projIcc_of_mem hab.le ht]
-    rw [hqt, ← sub_sub_self lam_f (vecIntervalRepL hab ι w ⟨t, ht⟩), hftc, sub_neg_eq_add]
+  have hq_pic : ∀ t ∈ Icc a b,
+      q_curve t = ODE.picard (fun s y ↦ -(A s).adjoint y + -q_rhs s) b lam_f q_curve t :=
+    fun t ht ↦ by
+      have hftc := vecEvalAtL_sub_eq_intervalIntegral_vecDerivLpL hab w
+        ⟨b, right_mem_Icc.2 hab.le⟩ ⟨t, ht⟩
+      have hwb' : vecEvalAtL hab ι ⟨b, right_mem_Icc.2 hab.le⟩ w = lam_f := hwb
+      rw [hwb', vecEvalAtL_apply] at hftc
+      have hae_sub := ae_restrict_of_ae_restrict_of_subset
+        (uIoc_subset_uIcc.trans (uIcc_subset_Icc_of_mem (right_mem_Icc.2 hab.le) ht)) hw_deriv_Icc
+      have hqt : q_curve t = vecIntervalRepL hab ι w ⟨t, ht⟩ := by
+        simp [q_curve, projIcc_of_mem hab.le ht]
+      rw [hqt, ODE.picard_apply, ← sub_add_cancel (vecIntervalRepL hab ι w ⟨t, ht⟩) lam_f, hftc,
+        add_comm]
+      congr 1
+      refine intervalIntegral.integral_congr_ae_restrict (hae_sub.mono fun s hs ↦ ?_)
+      simp only [hs, neg_add]
+  have heq := TauCeti.eqOn_of_forall_mem_Icc_eq_picard (right_mem_Icc.2 hab.le) hAdj_int hq_int
+    ((vecIntervalRepL hab ι w).continuous.comp continuous_projIcc).continuousOn hp_cont
+    hq_pic hp_pic
   exact huniq_rep w fun t ↦ by
-    simpa only [q_curve, projIcc_of_mem hab.le t.2] using
-      hp_uniq q_curve ((vecIntervalRepL hab ι w).continuous.comp continuous_projIcc).continuousOn
-        hq_bwd t.2
+    simpa only [Function.comp_apply, projIcc_of_mem hab.le t.property] using heq t.property
 
 /-- The unique solution in $W^{1,\infty}((a, b); \mathbb{R}^\iota)$ of `-lam' = A* lam + q_rhs` a.e.
 on `(a, b)` with `lam(b) = lam_f`. -/

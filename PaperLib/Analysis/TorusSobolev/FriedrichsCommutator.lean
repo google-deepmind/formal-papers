@@ -28,6 +28,12 @@ mollification.
   `UnitAddTorus.realPeriodicMollify_periodicLift_comm_le`,
   `UnitAddTorus.tendsto_realPeriodicMollify_periodicLift_L2`,
   `UnitAddTorus.tendsto_realPeriodicMollifyDeriv_mul_periodicLift_L2`.
+
+## References
+
+* Nilay Duruk Mutlubas, Igor Leite Freire, *The Cauchy problem and continuation of periodic
+  solutions for a generalized Camassa-Holm equation*, arXiv:2202.07110 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

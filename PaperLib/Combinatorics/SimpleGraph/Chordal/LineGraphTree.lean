@@ -64,6 +64,12 @@ isomorphism theorem for trees:
   `SimpleGraph.isoLineGraphReconstructTree`, `SimpleGraph.exists_tree_iso_lineGraph_iff`
 - `SimpleGraph.IsTree.isoReconstructTreeLineGraph`,
   `SimpleGraph.exists_iso_of_lineGraph_iso_of_isTree`
+
+## References
+
+* Eugene F. Dumitrescu, Allison L. Fisher, Timothy D. Goodrich, Travis S. Humble, Blair D.
+  Sullivan, et al., *Benchmarking treewidth as a practical component of tensor-network--based
+  quantum simulation*, arXiv:1807.04599 (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -78,14 +84,14 @@ variable {V : Type*} {G : SimpleGraph V}
 
 /-- The set of edges of `G` (as vertices of `G.lineGraph`) incident to a vertex `v`. -/
 def incidentEdgeSet (G : SimpleGraph V) (v : V) : Set G.edgeSet :=
-  {e : G.edgeSet | v ∈ (e.1 : Sym2 V)}
+  {e : G.edgeSet | v ∈ (e.val : Sym2 V)}
 
 theorem incidentEdgeSet_def (G : SimpleGraph V) (v : V) :
-    G.incidentEdgeSet v = {e : G.edgeSet | v ∈ (e.1 : Sym2 V)} := rfl
+    G.incidentEdgeSet v = {e : G.edgeSet | v ∈ (e.val : Sym2 V)} := rfl
 
 @[simp, grind =]
 theorem mem_incidentEdgeSet_iff {v : V} {e : G.edgeSet} :
-    e ∈ G.incidentEdgeSet v ↔ v ∈ (e.1 : Sym2 V) := Iff.rfl
+    e ∈ G.incidentEdgeSet v ↔ v ∈ (e.val : Sym2 V) := Iff.rfl
 
 /-- All edges incident to a common vertex `v` form a clique in `G.lineGraph`. -/
 theorem isClique_incidentEdgeSet (G : SimpleGraph V) (v : V) :
@@ -117,17 +123,17 @@ noncomputable def incidentEdgeSetFinset [Fintype V] (G : SimpleGraph V) (v : V) 
     Finset G.edgeSet := by
   classical
   have : Fintype G.edgeSet := Fintype.ofFinite _
-  exact @Finset.filter _ (fun e : G.edgeSet ↦ v ∈ (e.1 : Sym2 V)) _ (@Finset.univ G.edgeSet this)
+  exact @Finset.filter _ (fun e : G.edgeSet ↦ v ∈ (e.val : Sym2 V)) _ (@Finset.univ G.edgeSet this)
 
 theorem incidentEdgeSetFinset_def [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     [Fintype G.edgeSet] (v : V) :
-    G.incidentEdgeSetFinset v = Finset.univ.filter fun e : G.edgeSet ↦ v ∈ (e.1 : Sym2 V) := by
+    G.incidentEdgeSetFinset v = Finset.univ.filter fun e : G.edgeSet ↦ v ∈ (e.val : Sym2 V) := by
   ext e
   simp only [incidentEdgeSetFinset, Finset.mem_filter, Finset.mem_univ, true_and]
 
 @[simp, grind =]
 theorem mem_incidentEdgeSetFinset_iff [Fintype V] {v : V} {e : G.edgeSet} :
-    e ∈ G.incidentEdgeSetFinset v ↔ v ∈ (e.1 : Sym2 V) := by
+    e ∈ G.incidentEdgeSetFinset v ↔ v ∈ (e.val : Sym2 V) := by
   classical simp [incidentEdgeSetFinset]
 
 @[simp]
@@ -142,9 +148,9 @@ theorem card_incidentEdgeSetFinset_eq_degree [Fintype V] (G : SimpleGraph V) [De
   rw [← G.card_neighborFinset_eq_degree v]
   refine Finset.card_bij (fun e he ↦ Sym2.Mem.other (mem_incidentEdgeSetFinset_iff.mp he))
     (fun e he ↦ ?_) (fun e₁ he₁ e₂ he₂ h ↦ ?_) (fun w hw ↦ ?_)
-  · have hmem : v ∈ e.1 := mem_incidentEdgeSetFinset_iff.mp he
-    have hspec : s(v, Sym2.Mem.other hmem) = e.1 := Sym2.other_spec hmem
-    exact (mem_neighborFinset ..).mpr (by rw [← mem_edgeSet, hspec]; exact e.2)
+  · have hmem : v ∈ e.val := mem_incidentEdgeSetFinset_iff.mp he
+    have hspec : s(v, Sym2.Mem.other hmem) = e.val := Sym2.other_spec hmem
+    exact (mem_neighborFinset ..).mpr (by rw [← mem_edgeSet, hspec]; exact e.property)
   · have h1 := Sym2.other_spec (mem_incidentEdgeSetFinset_iff.mp he₁)
     have h2 := Sym2.other_spec (mem_incidentEdgeSetFinset_iff.mp he₂)
     exact Subtype.ext (h1.symm.trans (h ▸ h2))
@@ -159,7 +165,7 @@ theorem Connected.lineGraph_connected (hG : G.Connected) [Nonempty G.edgeSet] :
   refine (connected_iff _).mpr ⟨fun e₁ e₂ ↦ ?_, inferInstance⟩
   rcases e₁ with ⟨⟨u, v⟩, huv⟩; rcases e₂ with ⟨⟨x, y⟩, hxy⟩
   have reach_of_mem : ∀ {a b : V} (p : G.Walk a b) (f₁ f₂ : G.edgeSet),
-      a ∈ f₁.1 → b ∈ f₂.1 → G.lineGraph.Reachable f₁ f₂ := by
+      a ∈ f₁.val → b ∈ f₂.val → G.lineGraph.Reachable f₁ f₂ := by
     intro a b p
     induction p with
     | nil =>
@@ -192,7 +198,7 @@ theorem IsTree.isClique_lineGraph_subset (hT : T.IsTree) {C : Set T.edgeSet}
     (hC : T.lineGraph.IsClique C) : ∃ v : V, C ⊆ T.incidentEdgeSet v := by
   by_cases hEmpty : C = ∅
   · obtain ⟨v₀⟩ := hT.connected.nonempty; exact ⟨v₀, by simp [hEmpty]⟩
-  · obtain ⟨⟨e₁, he₁_mem⟩, he₁⟩ := Set.nonempty_iff_ne_empty.mpr hEmpty
+  · obtain ⟨⟨e₁, he₁_mem⟩, he₁⟩ := Set.ne_empty_iff_nonempty.mp hEmpty
     rcases e₁ with ⟨u, v⟩
     have hadj_uv : T.Adj u v := he₁_mem
     by_cases hSubU : C ⊆ T.incidentEdgeSet u
@@ -213,16 +219,16 @@ theorem IsTree.isClique_lineGraph_subset (hT : T.IsTree) {C : Set T.edgeSet}
           rcases Sym2.mem_iff.mp ha1 with rfl | rfl; exacts [(hu₂ ha2).elim, rfl]
         have hbu : b = u := by
           rcases Sym2.mem_iff.mp hb1 with rfl | rfl; exacts [rfl, (hv₃ hb3).elim]
-        have hv2 : v ∈ e₂.1 := hav ▸ ha2
-        have hu3 : u ∈ e₃.1 := hbu ▸ hb3
+        have hv2 : v ∈ e₂.val := hav ▸ ha2
+        have hu3 : u ∈ e₃.val := hbu ▸ hb3
         have hne23 : e₂ ≠ e₃ := fun h ↦ hv₃ (h ▸ hv2)
         obtain ⟨-, w, hw2, hw3⟩ := lineGraph_adj_iff_exists.mp (hC he₂ he₃ hne23)
         have hwu : w ≠ u := fun h ↦ hu₂ (h ▸ hw2)
         have hwv : w ≠ v := fun h ↦ hv₃ (h ▸ hw3)
         have hadj_vw : T.Adj v w := by
-          rw [← mem_edgeSet, ← (Sym2.mem_and_mem_iff hwv.symm).mp ⟨hv2, hw2⟩]; exact e₂.2
+          rw [← mem_edgeSet, ← (Sym2.mem_and_mem_iff hwv.symm).mp ⟨hv2, hw2⟩]; exact e₂.property
         have hadj_wu : T.Adj w u := by
-          rw [← mem_edgeSet, ← (Sym2.mem_and_mem_iff hwu).mp ⟨hw3, hu3⟩]; exact e₃.2
+          rw [← mem_edgeSet, ← (Sym2.mem_and_mem_iff hwu).mp ⟨hw3, hu3⟩]; exact e₃.property
         let c : T.Walk u u := .cons hadj_uv (.cons hadj_vw (.cons hadj_wu .nil))
         have hcyc : c.IsCycle := by
           rw [Walk.isCycle_def]
@@ -260,7 +266,7 @@ theorem incidentEdgeSet_injective_on_two_le_degree [Fintype V] [DecidableRel T.A
 degree `≥ 2`. -/
 theorem IsTree.exists_endpoint_two_le_degree [Fintype V] [Fintype T.edgeSet] [DecidableRel T.Adj]
     (hT : T.IsTree) (h2 : 2 ≤ Fintype.card T.edgeSet) (e : T.edgeSet) :
-    ∃ v : V, v ∈ (e.1 : Sym2 V) ∧ 2 ≤ T.degree v := by
+    ∃ v : V, v ∈ (e.val : Sym2 V) ∧ 2 ≤ T.degree v := by
   classical
   have hconnL : T.lineGraph.Connected := by
     have : Nonempty T.edgeSet := Fintype.card_pos_iff.mp (by omega)
@@ -390,7 +396,7 @@ junction tree of `T.lineGraph`. -/
 theorem IsTree.isJunctionTree_lineGraph [Fintype V] [Fintype T.edgeSet] [DecidableRel T.Adj]
     (hT : T.IsTree) (h2 : 2 ≤ Fintype.card T.edgeSet) :
     T.lineGraph.IsJunctionTree (T.induce {v : V | 2 ≤ T.degree v})
-      (fun v ↦ T.incidentEdgeSet v.1) := by
+      (fun v ↦ T.incidentEdgeSet v.val) := by
   refine ⟨⟨hT.induce_two_le_degree h2, ?_, ?_, ?_⟩, ?_, ?_, ?_⟩
   · ext e; simp only [Set.mem_iUnion, mem_incidentEdgeSet_iff, Set.mem_univ, iff_true]
     obtain ⟨v, hve, hv2⟩ := hT.exists_endpoint_two_le_degree h2 e
@@ -406,7 +412,7 @@ theorem IsTree.isJunctionTree_lineGraph [Fintype V] [Fintype T.edgeSet] [Decidab
     by_cases huv : u = v
     · subst huv; exact .refl _
     · have hadj : T.Adj u v := by
-        rw [← mem_edgeSet, ← (Sym2.mem_and_mem_iff huv).mp ⟨heu, hev⟩]; exact e.2
+        rw [← mem_edgeSet, ← (Sym2.mem_and_mem_iff huv).mp ⟨heu, hev⟩]; exact e.property
       exact Adj.reachable hadj
   · intro ⟨u, hu⟩ ⟨v, _⟩ hEq
     exact Subtype.ext (incidentEdgeSet_injective_on_two_le_degree hu hEq)
@@ -419,7 +425,7 @@ theorem IsTree.isJunctionTree_lineGraph [Fintype V] [Fintype T.edgeSet] [Decidab
 /-- The canonical junction tree of `T.lineGraph` has singleton separators. -/
 theorem hasSingletonSeparators_lineGraph [Fintype V] [DecidableRel T.Adj] :
     HasSingletonSeparators (T.induce {v : V | 2 ≤ T.degree v})
-      (fun v ↦ T.incidentEdgeSet v.1) := by
+      (fun v ↦ T.incidentEdgeSet v.val) := by
   rw [hasSingletonSeparators_iff_exists_inter_eq_singleton]
   intro ⟨u, _⟩ ⟨v, _⟩ hadj
   exact ⟨⟨s(u, v), hadj⟩, T.inter_incidentEdgeSet_eq_singleton hadj⟩
@@ -601,20 +607,21 @@ abbrev ReconstructVertex (G : SimpleGraph W) :=
 maximal cliques iff they intersect. -/
 def cliqueIntersectionGraph (G : SimpleGraph W) :
     SimpleGraph {C : Finset W // C ∈ G.maximalCliquesFinset} where
-  Adj C₁ C₂ := C₁ ≠ C₂ ∧ ((C₁.1 : Set W) ∩ C₂.1).Nonempty
+  Adj C₁ C₂ := C₁ ≠ C₂ ∧ ((C₁.val : Set W) ∩ C₂.val).Nonempty
   symm := ⟨fun _ _ ⟨hne, hinter⟩ ↦ ⟨hne.symm, by rwa [Set.inter_comm]⟩⟩
   loopless := ⟨fun _ ⟨h, _⟩ ↦ h rfl⟩
 
 /-- Definitional equality for `cliqueIntersectionGraph`. -/
 theorem cliqueIntersectionGraph_def (G : SimpleGraph W)
     (C₁ C₂ : {C : Finset W // C ∈ G.maximalCliquesFinset}) :
-    (cliqueIntersectionGraph G).Adj C₁ C₂ = (C₁ ≠ C₂ ∧ ((C₁.1 : Set W) ∩ C₂.1).Nonempty) := rfl
+    (cliqueIntersectionGraph G).Adj C₁ C₂ = (C₁ ≠ C₂ ∧ ((C₁.val : Set W) ∩ C₂.val).Nonempty) := rfl
 
 /-- Adjacency characterization of `cliqueIntersectionGraph`. -/
 @[simp, grind =]
 theorem cliqueIntersectionGraph_adj {G : SimpleGraph W}
     (C₁ C₂ : {C : Finset W // C ∈ G.maximalCliquesFinset}) :
-    (cliqueIntersectionGraph G).Adj C₁ C₂ ↔ C₁ ≠ C₂ ∧ ((C₁.1 : Set W) ∩ C₂.1).Nonempty := Iff.rfl
+    (cliqueIntersectionGraph G).Adj C₁ C₂ ↔ C₁ ≠ C₂ ∧ ((C₁.val : Set W) ∩ C₂.val).Nonempty :=
+        Iff.rfl
 
 /-- The reconstructed tree `reconstructTree G` on `ReconstructVertex G`: internal nodes are joined
 by `cliqueIntersectionGraph G`, and each pendant leaf `w` (`cliqueDegree w = 1`) is joined to its
@@ -622,8 +629,8 @@ unique containing maximal clique. -/
 def reconstructTree (G : SimpleGraph W) : SimpleGraph (ReconstructVertex G) where
   Adj
     | .inl C₁, .inl C₂ => (cliqueIntersectionGraph G).Adj C₁ C₂
-    | .inl C, .inr w => w.1 ∈ C.1
-    | .inr w, .inl C => w.1 ∈ C.1
+    | .inl C, .inr w => w.val ∈ C.val
+    | .inr w, .inl C => w.val ∈ C.val
     | .inr _, .inr _ => False
   symm := ⟨fun a b ↦ by
     cases a <;> cases b <;> simp only [cliqueIntersectionGraph]
@@ -637,17 +644,17 @@ def reconstructTree (G : SimpleGraph W) : SimpleGraph (ReconstructVertex G) wher
 theorem reconstructTree_adj_inl_inl {G : SimpleGraph W}
     (C₁ C₂ : {C : Finset W // C ∈ G.maximalCliquesFinset}) :
     (reconstructTree G).Adj (.inl C₁) (.inl C₂) ↔
-      C₁ ≠ C₂ ∧ ((C₁.1 : Set W) ∩ C₂.1).Nonempty := Iff.rfl
+      C₁ ≠ C₂ ∧ ((C₁.val : Set W) ∩ C₂.val).Nonempty := Iff.rfl
 
 @[simp, grind =]
 theorem reconstructTree_adj_inl_inr {G : SimpleGraph W}
     (C : {C : Finset W // C ∈ G.maximalCliquesFinset}) (w : {w : W // G.cliqueDegree w = 1}) :
-    (reconstructTree G).Adj (.inl C) (.inr w) ↔ w.1 ∈ C.1 := Iff.rfl
+    (reconstructTree G).Adj (.inl C) (.inr w) ↔ w.val ∈ C.val := Iff.rfl
 
 @[simp, grind =]
 theorem reconstructTree_adj_inr_inl {G : SimpleGraph W}
     (w : {w : W // G.cliqueDegree w = 1}) (C : {C : Finset W // C ∈ G.maximalCliquesFinset}) :
-    (reconstructTree G).Adj (.inr w) (.inl C) ↔ w.1 ∈ C.1 := Iff.rfl
+    (reconstructTree G).Adj (.inr w) (.inl C) ↔ w.val ∈ C.val := Iff.rfl
 
 @[simp]
 theorem reconstructTree_adj_inr_inr {G : SimpleGraph W}
@@ -673,7 +680,7 @@ theorem isTree_cliqueIntersectionGraph {G : SimpleGraph W} (hconn : G.Connected)
         simpa [hpend] using p.adj_getVert_succ (i := 0) (by omega)
       · exfalso
         let C₃ := p.getVert 1
-        have hw₃ : w ∈ (C₃.1 : Set W) :=
+        have hw₃ : w ∈ (C₃.val : Set W) :=
           hJT.isTreeDecomposition.inter_subset_of_mem_path hp (p.getVert_mem_support 1) ⟨hw₁, hw₂⟩
         have hne13 : C₁ ≠ C₃ := by
           have := p.adj_getVert_succ (i := 0) (by omega); simpa [C₃] using this.ne
@@ -682,14 +689,15 @@ theorem isTree_cliqueIntersectionGraph {G : SimpleGraph W} (hconn : G.Connected)
           have := hp.getVert_injOn (by simp; omega) (by simp) h1; omega
         have h3le : 3 ≤ G.cliqueDegree w := by
           rw [cliqueDegree_def]
-          have hsub : ({C₁.1, C₂.1, C₃.1} : Finset (Finset W)) ⊆
+          have hsub : ({C₁.val, C₂.val, C₃.val} : Finset (Finset W)) ⊆
               G.maximalCliquesFinset.filter (w ∈ ·) := by
             intro D hD
             simp only [Finset.mem_insert, Finset.mem_singleton] at hD
             rcases hD with rfl | rfl | rfl
-            exacts [Finset.mem_filter.mpr ⟨C₁.2, hw₁⟩, Finset.mem_filter.mpr ⟨C₂.2, hw₂⟩,
-              Finset.mem_filter.mpr ⟨C₃.2, hw₃⟩]
-          have hcard3 : ({C₁.1, C₂.1, C₃.1} : Finset (Finset W)).card = 3 := by
+            exacts [Finset.mem_filter.mpr ⟨C₁.property, hw₁⟩, Finset.mem_filter.mpr ⟨C₂.property,
+                hw₂⟩,
+              Finset.mem_filter.mpr ⟨C₃.property, hw₃⟩]
+          have hcard3 : ({C₁.val, C₂.val, C₃.val} : Finset (Finset W)).card = 3 := by
             rw [Finset.card_insert_of_notMem, Finset.card_insert_of_notMem, Finset.card_singleton]
             · simpa using Subtype.coe_ne_coe.mpr hne32.symm
             · simp [Subtype.coe_ne_coe.mpr hne, Subtype.coe_ne_coe.mpr hne13]
@@ -702,7 +710,7 @@ theorem isTree_cliqueIntersectionGraph {G : SimpleGraph W} (hconn : G.Connected)
 /-- Every vertex `w` with `G.cliqueDegree w = 1` lies in a unique maximal clique of `G`. -/
 theorem existsUnique_mem_maximalCliques_of_cliqueDegree_eq_one {G : SimpleGraph W} {w : W}
     (h1 : G.cliqueDegree w = 1) :
-    ∃! C : {C : Finset W // C ∈ G.maximalCliquesFinset}, w ∈ C.1 := by
+    ∃! C : {C : Finset W // C ∈ G.maximalCliquesFinset}, w ∈ C.val := by
   classical
   rw [cliqueDegree_def] at h1
   obtain ⟨C, hEq⟩ := Finset.card_eq_one.mp h1
@@ -715,8 +723,8 @@ others. -/
 theorem exists_pair_mem_maximalCliques_of_cliqueDegree_eq_two {G : SimpleGraph W} {w : W}
     (h2 : G.cliqueDegree w = 2) :
     ∃ C₁ C₂ : {C : Finset W // C ∈ G.maximalCliquesFinset},
-      C₁ ≠ C₂ ∧ w ∈ C₁.1 ∧ w ∈ C₂.1 ∧
-        ∀ C : {C : Finset W // C ∈ G.maximalCliquesFinset}, w ∈ C.1 → C = C₁ ∨ C = C₂ := by
+      C₁ ≠ C₂ ∧ w ∈ C₁.val ∧ w ∈ C₂.val ∧
+        ∀ C : {C : Finset W // C ∈ G.maximalCliquesFinset}, w ∈ C.val → C = C₁ ∨ C = C₂ := by
   classical
   rw [cliqueDegree_def] at h2
   obtain ⟨A, B, hne, hEq⟩ := Finset.card_eq_two.mp h2
@@ -741,7 +749,7 @@ theorem isTree_reconstructTree {G : SimpleGraph W} (hconn : G.Connected)
   · have to_inl : ∀ x : ReconstructVertex G, ∃ C, (reconstructTree G).Reachable x (.inl C) := by
       rintro (C | w)
       · exact ⟨C, .refl _⟩
-      · obtain ⟨C, hC, -⟩ := existsUnique_mem_maximalCliques_of_cliqueDegree_eq_one w.2
+      · obtain ⟨C, hC, -⟩ := existsUnique_mem_maximalCliques_of_cliqueDegree_eq_one w.property
         exact ⟨C, Adj.reachable hC⟩
     obtain ⟨C₁, h₁⟩ := to_inl a
     obtain ⟨C₂, h₂⟩ := to_inl b
@@ -752,7 +760,7 @@ theorem isTree_reconstructTree {G : SimpleGraph W} (hconn : G.Connected)
   · by_cases hleaf : ∃ w : {w : W // G.cliqueDegree w = 1}, Sum.inr w ∈ c.support
     · obtain ⟨w, hw⟩ := hleaf
       have hc' := hc.rotate hw
-      obtain ⟨C₀, -, huniq⟩ := existsUnique_mem_maximalCliques_of_cliqueDegree_eq_one w.2
+      obtain ⟨C₀, -, huniq⟩ := existsUnique_mem_maximalCliques_of_cliqueDegree_eq_one w.property
       have eq_C₀ : ∀ {z : ReconstructVertex G}, (reconstructTree G).Adj (.inr w) z → z = .inl C₀
         | .inl C, hC => congrArg Sum.inl (huniq C hC)
         | .inr _, h => h.elim
@@ -797,7 +805,7 @@ noncomputable def reconstructEdge {G : SimpleGraph W}
 theorem mem_reconstructEdge_inl_iff {G : SimpleGraph W}
     (hdeg : G.cliqueDegreeDefect = 0) (w : W)
     (C : {C : Finset W // C ∈ G.maximalCliquesFinset}) :
-    Sum.inl C ∈ (reconstructEdge hdeg w).1 ↔ w ∈ C.1 := by
+    Sum.inl C ∈ (reconstructEdge hdeg w).val ↔ w ∈ C.val := by
   unfold reconstructEdge
   split_ifs with h1
   · simp only [Sym2.mem_iff, Sum.inl.injEq, reduceCtorEq, or_false]
@@ -814,12 +822,12 @@ theorem mem_reconstructEdge_inl_iff {G : SimpleGraph W}
 /-- A pendant leaf `Sum.inr u` is incident to `reconstructEdge hdeg w` iff `u.1 = w`. -/
 theorem mem_reconstructEdge_inr_iff {G : SimpleGraph W}
     (hdeg : G.cliqueDegreeDefect = 0) (w : W) (u : {u : W // G.cliqueDegree u = 1}) :
-    Sum.inr u ∈ (reconstructEdge hdeg w).1 ↔ u.1 = w := by
+    Sum.inr u ∈ (reconstructEdge hdeg w).val ↔ u.val = w := by
   unfold reconstructEdge
   split_ifs with h1
   · simp only [Sym2.mem_iff, reduceCtorEq, Sum.inr.injEq, false_or, Subtype.ext_iff]
   · simp only [Sym2.mem_iff, reduceCtorEq, or_self, false_iff]
-    intro heq; exact h1 (heq ▸ u.2)
+    intro heq; exact h1 (heq ▸ u.property)
 
 /-- **Harary–Chartrand Reconstruction**: if `G` is finite with `G.cliqueOverlapDefect = 0` and
 `G.cliqueDegreeDefect = 0`, then `G` is isomorphic to `(reconstructTree G).lineGraph`. -/
@@ -831,7 +839,7 @@ noncomputable def isoLineGraphReconstructTree {G : SimpleGraph W}
     intro w₁ w₂ hEq
     by_contra hne
     by_cases h1 : G.cliqueDegree w₁ = 1
-    · have hmem : Sum.inr ⟨w₁, h1⟩ ∈ (reconstructEdge hdeg w₁).1 :=
+    · have hmem : Sum.inr ⟨w₁, h1⟩ ∈ (reconstructEdge hdeg w₁).val :=
         (mem_reconstructEdge_inr_iff hdeg w₁ ⟨w₁, h1⟩).mpr rfl
       rw [hEq, mem_reconstructEdge_inr_iff] at hmem
       exact hne hmem
@@ -840,11 +848,12 @@ noncomputable def isoLineGraphReconstructTree {G : SimpleGraph W}
         have hle := cliqueDegreeDefect_eq_zero_iff.mp hdeg w₁; omega
       obtain ⟨C₁, C₂, hneC, hw₁₁, hw₁₂, -⟩ :=
         exists_pair_mem_maximalCliques_of_cliqueDegree_eq_two h2
-      have hw₂₁ : w₂ ∈ C₁.1 := (mem_reconstructEdge_inl_iff hdeg w₂ C₁).mp
+      have hw₂₁ : w₂ ∈ C₁.val := (mem_reconstructEdge_inl_iff hdeg w₂ C₁).mp
         (hEq ▸ (mem_reconstructEdge_inl_iff hdeg w₁ C₁).mpr hw₁₁)
-      have hw₂₂ : w₂ ∈ C₂.1 := (mem_reconstructEdge_inl_iff hdeg w₂ C₂).mp
+      have hw₂₂ : w₂ ∈ C₂.val := (mem_reconstructEdge_inl_iff hdeg w₂ C₂).mp
         (hEq ▸ (mem_reconstructEdge_inl_iff hdeg w₁ C₂).mpr hw₁₂)
-      have hsub := cliqueOverlapDefect_eq_zero_iff_subsingleton.mp hov C₁.1 C₁.2 C₂.1 C₂.2
+      have hsub := cliqueOverlapDefect_eq_zero_iff_subsingleton.mp hov C₁.val C₁.property C₂.val
+          C₂.property
         (Subtype.coe_ne_coe.mpr hneC)
       exact hne (hsub ⟨hw₁₁, hw₁₂⟩ ⟨hw₂₁, hw₂₂⟩)
   have hsurj : Function.Surjective (reconstructEdge hdeg) := by
@@ -855,12 +864,12 @@ noncomputable def isoLineGraphReconstructTree {G : SimpleGraph W}
       exact ⟨w, Subtype.ext ((Sym2.mem_and_mem_iff (Sum.inl_injective.ne hneC)).mp
         ⟨(mem_reconstructEdge_inl_iff hdeg w C₁).mpr hw₁,
           (mem_reconstructEdge_inl_iff hdeg w C₂).mpr hw₂⟩)⟩
-    · exact ⟨v.1, Subtype.ext ((Sym2.mem_and_mem_iff (by simp)).mp
-        ⟨(mem_reconstructEdge_inl_iff hdeg v.1 C₁).mpr hadj,
-          (mem_reconstructEdge_inr_iff hdeg v.1 v).mpr rfl⟩)⟩
-    · exact ⟨u.1, Subtype.ext ((Sym2.mem_and_mem_iff (by simp)).mp
-        ⟨(mem_reconstructEdge_inr_iff hdeg u.1 u).mpr rfl,
-          (mem_reconstructEdge_inl_iff hdeg u.1 C₂).mpr hadj⟩)⟩
+    · exact ⟨v.val, Subtype.ext ((Sym2.mem_and_mem_iff (by simp)).mp
+        ⟨(mem_reconstructEdge_inl_iff hdeg v.val C₁).mpr hadj,
+          (mem_reconstructEdge_inr_iff hdeg v.val v).mpr rfl⟩)⟩
+    · exact ⟨u.val, Subtype.ext ((Sym2.mem_and_mem_iff (by simp)).mp
+        ⟨(mem_reconstructEdge_inr_iff hdeg u.val u).mpr rfl,
+          (mem_reconstructEdge_inl_iff hdeg u.val C₂).mpr hadj⟩)⟩
     · exact hadj.elim
   refine { toEquiv := Equiv.ofBijective (reconstructEdge hdeg) ⟨hinj, hsurj⟩, map_rel_iff' := ?_ }
   intro w₁ w₂
@@ -870,7 +879,7 @@ noncomputable def isoLineGraphReconstructTree {G : SimpleGraph W}
   constructor
   · rintro ⟨hne, z, hz₁, hz₂⟩
     rcases z with C | u
-    · exact isClique_of_mem_maximalCliquesFinset C.2
+    · exact isClique_of_mem_maximalCliquesFinset C.property
         ((mem_reconstructEdge_inl_iff hdeg w₁ C).mp hz₁)
         ((mem_reconstructEdge_inl_iff hdeg w₂ C).mp hz₂) hne
     · exact (hne (((mem_reconstructEdge_inr_iff hdeg w₁ u).mp hz₁).symm.trans
@@ -915,7 +924,7 @@ unique maximal clique of `T.lineGraph` (`cliqueDegree = 1`). -/
 theorem IsTree.cliqueDegree_lineGraph_eq_one_of_degree_eq_one {V : Type*} [Fintype V]
     {T : SimpleGraph V} [Fintype T.edgeSet] [DecidableRel T.Adj] (hT : T.IsTree)
     (h2 : 2 ≤ Fintype.card T.edgeSet) {v : V} {e : T.edgeSet}
-    (hv1 : T.degree v = 1) (hve : v ∈ e.1) :
+    (hv1 : T.degree v = 1) (hve : v ∈ e.val) :
     T.lineGraph.cliqueDegree e = 1 := by
   classical
   obtain ⟨z, hze, hz2⟩ := hT.exists_endpoint_two_le_degree h2 e
@@ -926,11 +935,11 @@ theorem IsTree.cliqueDegree_lineGraph_eq_one_of_degree_eq_one {V : Type*} [Finty
       hT.maximal_isClique_lineGraph_iff h2]
     constructor
     · rintro ⟨⟨x, hx2, hCx⟩, heC⟩
-      have hxe : x ∈ e.1 := by
+      have hxe : x ∈ e.val := by
         have : e ∈ T.incidentEdgeSet x := hCx ▸ Finset.mem_coe.mpr heC; exact this
       have hCeq : C = T.incidentEdgeSetFinset x := Finset.coe_injective (by simpa using hCx)
       have hxv : x ≠ v := fun h ↦ by subst h; omega
-      have he_eq : e.1 = s(v, z) := (Sym2.mem_and_mem_iff hzv.symm).mp ⟨hve, hze⟩
+      have he_eq : e.val = s(v, z) := (Sym2.mem_and_mem_iff hzv.symm).mp ⟨hve, hze⟩
       rcases Sym2.mem_iff.mp (he_eq ▸ hxe) with rfl | rfl
       · exact (hxv rfl).elim
       · exact hCeq
@@ -954,7 +963,7 @@ noncomputable def IsTree.isoReconstructTreeLineGraph {V : Type*} [Fintype V]
     exact Finset.card_pos.mpr
       ⟨p.snd, (mem_neighborFinset ..).mpr (p.adj_snd (Walk.not_nil_of_ne hw.symm))⟩
   have leaf_edge : ∀ (v : V), T.degree v = 1 →
-      ∃! e : T.edgeSet, v ∈ (e.1 : Sym2 V) := fun v hv1 ↦ by
+      ∃! e : T.edgeSet, v ∈ (e.val : Sym2 V) := fun v hv1 ↦ by
     have hcard1 : (T.incidentEdgeSetFinset v).card = 1 := by
       rw [card_incidentEdgeSetFinset_eq_degree T v, hv1]
     obtain ⟨e, he_eq⟩ := Finset.card_eq_one.mp hcard1
@@ -967,13 +976,13 @@ noncomputable def IsTree.isoReconstructTreeLineGraph {V : Type*} [Fintype V]
     else
       have hv1 : T.degree v = 1 := by have := hdeg_pos v; omega
       let e := Classical.choose (leaf_edge v hv1)
-      have hve : v ∈ e.1 := (Classical.choose_spec (leaf_edge v hv1)).1
+      have hve : v ∈ e.val := (Classical.choose_spec (leaf_edge v hv1)).1
       .inr ⟨e, hT.cliqueDegree_lineGraph_eq_one_of_degree_eq_one h2 hv1 hve⟩
   have htoFun_inl : ∀ (v : V) (hv2 : 2 ≤ T.degree v),
       toFun v = .inl ⟨T.incidentEdgeSetFinset v, mem_maximalCliquesFinset_iff.mpr
         ((hT.maximal_isClique_lineGraph_iff h2).mpr ⟨v, hv2, by simp⟩)⟩ := by
     intro v hv2; simp [toFun, hv2]
-  have htoFun_inr : ∀ (v : V) (hv1 : T.degree v = 1) (e : T.edgeSet) (hve : v ∈ e.1),
+  have htoFun_inr : ∀ (v : V) (hv1 : T.degree v = 1) (e : T.edgeSet) (hve : v ∈ e.val),
       toFun v = .inr ⟨e, hT.cliqueDegree_lineGraph_eq_one_of_degree_eq_one h2 hv1 hve⟩ := by
     intro v hv1 e hve
     have hnot2 : ¬ 2 ≤ T.degree v := by omega
@@ -1005,7 +1014,7 @@ noncomputable def IsTree.isoReconstructTreeLineGraph {V : Type*} [Fintype V]
       subst heeq
       obtain ⟨z, hze, hz2⟩ := hT.exists_endpoint_two_le_degree h2 eu
       by_contra huv
-      have he_eq : eu.1 = s(u, v) := (Sym2.mem_and_mem_iff huv).mp ⟨hue, hve⟩
+      have he_eq : eu.val = s(u, v) := (Sym2.mem_and_mem_iff huv).mp ⟨hue, hve⟩
       rcases Sym2.mem_iff.mp (he_eq ▸ hze) with rfl | rfl <;> omega
   have hsurj : Function.Surjective toFun := by
     rintro (⟨C, hCm⟩ | ⟨⟨⟨u, v⟩, huv⟩, he1⟩)
@@ -1061,10 +1070,10 @@ noncomputable def IsTree.isoReconstructTreeLineGraph {V : Type*} [Fintype V]
     constructor
     · intro hue
       have huv : u ≠ v := fun h ↦ by subst h; omega
-      rw [← mem_edgeSet, ← (Sym2.mem_and_mem_iff huv).mp ⟨hue, hve⟩]; exact ev.2
+      rw [← mem_edgeSet, ← (Sym2.mem_and_mem_iff huv).mp ⟨hue, hve⟩]; exact ev.property
     · intro hadj
       have heq : (⟨s(u, v), hadj⟩ : T.edgeSet) = ev := huniq ⟨s(u, v), hadj⟩ (by simp)
-      change u ∈ ev.1
+      change u ∈ ev.val
       rw [← heq]; exact Sym2.mem_mk_left u v
   · have hu1 : T.degree u = 1 := by have := hdeg_pos u; omega
     obtain ⟨eu, hue, huniq⟩ := leaf_edge u hu1
@@ -1073,10 +1082,10 @@ noncomputable def IsTree.isoReconstructTreeLineGraph {V : Type*} [Fintype V]
     constructor
     · intro hve
       have huv : u ≠ v := fun h ↦ by subst h; omega
-      rw [← mem_edgeSet, ← (Sym2.mem_and_mem_iff huv).mp ⟨hue, hve⟩]; exact eu.2
+      rw [← mem_edgeSet, ← (Sym2.mem_and_mem_iff huv).mp ⟨hue, hve⟩]; exact eu.property
     · intro hadj
       have heq : (⟨s(u, v), hadj⟩ : T.edgeSet) = eu := huniq ⟨s(u, v), hadj⟩ (by simp)
-      change v ∈ eu.1
+      change v ∈ eu.val
       rw [← heq]; exact Sym2.mem_mk_right u v
   · have hu1 : T.degree u = 1 := by have := hdeg_pos u; omega
     have hv1 : T.degree v = 1 := by have := hdeg_pos v; omega
@@ -1101,10 +1110,10 @@ theorem IsTree.isoReconstructTreeLineGraph_lineGraph {V : Type*} [Fintype V]
   set θ := isoLineGraphReconstructTree hT.cliqueOverlapDefect_lineGraph_eq_zero
     hT.cliqueDegreeDefect_lineGraph_eq_zero
   rcases e with ⟨⟨u, v⟩, hadj⟩
-  have hmem_ψ : ∀ w : V, w ∈ s(u, v) → ψ w ∈ (ψ.lineGraph ⟨s(u, v), hadj⟩).1 := fun w hw ↦ by
+  have hmem_ψ : ∀ w : V, w ∈ s(u, v) → ψ w ∈ (ψ.lineGraph ⟨s(u, v), hadj⟩).val := fun w hw ↦ by
     change ψ w ∈ s(u, v).map ψ; exact Sym2.mem_map.mpr ⟨w, hw, rfl⟩
-  have hmem_θ : ∀ w : V, w ∈ s(u, v) → ψ w ∈ (θ ⟨s(u, v), hadj⟩).1 := fun w hw ↦ by
-    change ψ w ∈ (reconstructEdge hT.cliqueDegreeDefect_lineGraph_eq_zero ⟨s(u, v), hadj⟩).1
+  have hmem_θ : ∀ w : V, w ∈ s(u, v) → ψ w ∈ (θ ⟨s(u, v), hadj⟩).val := fun w hw ↦ by
+    change ψ w ∈ (reconstructEdge hT.cliqueDegreeDefect_lineGraph_eq_zero ⟨s(u, v), hadj⟩).val
     by_cases hw2 : 2 ≤ T.degree w
     · have hψw : ψ w = .inl ⟨T.incidentEdgeSetFinset w, mem_maximalCliquesFinset_iff.mpr
           ((hT.maximal_isClique_lineGraph_iff h2).mpr ⟨w, hw2, by simp⟩)⟩ := by
@@ -1118,7 +1127,7 @@ theorem IsTree.isoReconstructTreeLineGraph_lineGraph {V : Type*} [Fintype V]
         omega
       have hcard1 : (T.incidentEdgeSetFinset w).card = 1 := by
         rw [card_incidentEdgeSetFinset_eq_degree T w, hw1]
-      have huniq : ∀ e' : T.edgeSet, w ∈ e'.1 → e' = ⟨s(u, v), hadj⟩ := fun e' he' ↦
+      have huniq : ∀ e' : T.edgeSet, w ∈ e'.val → e' = ⟨s(u, v), hadj⟩ := fun e' he' ↦
         Finset.card_le_one.mp hcard1.le e' (mem_incidentEdgeSetFinset_iff.mpr he')
           ⟨s(u, v), hadj⟩ (mem_incidentEdgeSetFinset_iff.mpr hw)
       have hnot2 : ¬ 2 ≤ T.degree w := by omega
@@ -1126,18 +1135,19 @@ theorem IsTree.isoReconstructTreeLineGraph_lineGraph {V : Type*} [Fintype V]
         simp only [ψ, IsTree.isoReconstructTreeLineGraph, hnot2, ↓reduceDIte,
           RelIso.coe_fn_mk, Equiv.ofBijective_apply]
         set e₀ : T.edgeSet := Classical.choose
-          (show ∃! e : T.edgeSet, w ∈ e.1 from ⟨⟨s(u, v), hadj⟩, hw, fun e' he' ↦ huniq e' he'⟩)
+          (show ∃! e : T.edgeSet, w ∈ e.val from ⟨⟨s(u, v), hadj⟩, hw, fun e' he' ↦ huniq e' he'⟩)
         have he₀ : e₀ = ⟨s(u, v), hadj⟩ := huniq e₀ (Classical.choose_spec
-          (show ∃! e : T.edgeSet, w ∈ e.1 from ⟨⟨s(u, v), hadj⟩, hw, fun e' he' ↦ huniq e' he'⟩)).1
+          (show ∃! e : T.edgeSet, w ∈ e.val from ⟨⟨s(u, v), hadj⟩, hw, fun e' he' ↦ huniq e'
+              he'⟩)).1
         exact ⟨hT.cliqueDegree_lineGraph_eq_one_of_degree_eq_one h2 hw1 hw,
           congrArg Sum.inr (Subtype.ext he₀)⟩
       obtain ⟨h1, hψw⟩ := hψw
       rw [hψw, mem_reconstructEdge_inr_iff]
   have hne : ψ u ≠ ψ v := ψ.injective.ne (hadj : T.Adj u v).ne
-  have h1 : (ψ.lineGraph ⟨s(u, v), hadj⟩).1 = s(ψ u, ψ v) :=
+  have h1 : (ψ.lineGraph ⟨s(u, v), hadj⟩).val = s(ψ u, ψ v) :=
     (Sym2.mem_and_mem_iff hne).mp
       ⟨hmem_ψ u (Sym2.mem_mk_left u v), hmem_ψ v (Sym2.mem_mk_right u v)⟩
-  have h2' : (θ ⟨s(u, v), hadj⟩).1 = s(ψ u, ψ v) :=
+  have h2' : (θ ⟨s(u, v), hadj⟩).val = s(ψ u, ψ v) :=
     (Sym2.mem_and_mem_iff hne).mp
       ⟨hmem_θ u (Sym2.mem_mk_left u v), hmem_θ v (Sym2.mem_mk_right u v)⟩
   exact h1.trans h2'.symm
@@ -1150,19 +1160,20 @@ noncomputable def Iso.reconstructTree {W₁ W₂ : Type*} [Fintype W₁] [Fintyp
   classical
   let mapClique : {C : Finset W₁ // C ∈ G.maximalCliquesFinset} ≃
       {C : Finset W₂ // C ∈ H.maximalCliquesFinset} :=
-    { toFun := fun C ↦ ⟨C.1.map φ.toEquiv.toEmbedding, by
-        rw [← φ.maximalCliquesFinset_map]; exact Finset.mem_map_of_mem _ C.2⟩
-      invFun := fun D ↦ ⟨D.1.map φ.symm.toEquiv.toEmbedding, by
-        rw [← φ.symm.maximalCliquesFinset_map]; exact Finset.mem_map_of_mem _ D.2⟩
+    { toFun := fun C ↦ ⟨C.val.map φ.toEquiv.toEmbedding, by
+        rw [← φ.maximalCliquesFinset_map]; exact Finset.mem_map_of_mem _ C.property⟩
+      invFun := fun D ↦ ⟨D.val.map φ.symm.toEquiv.toEmbedding, by
+        rw [← φ.symm.maximalCliquesFinset_map]; exact Finset.mem_map_of_mem _ D.property⟩
       left_inv := fun C ↦ Subtype.ext (by
-        ext x; simp only [Finset.mem_map_equiv]; exact (by simp : φ.symm (φ x) ∈ C.1 ↔ x ∈ C.1))
+        ext x; simp only [Finset.mem_map_equiv]; exact (by simp : φ.symm (φ x) ∈ C.val ↔ x ∈ C.val))
       right_inv := fun D ↦ Subtype.ext (by
-        ext y; simp only [Finset.mem_map_equiv]; exact (by simp : φ (φ.symm y) ∈ D.1 ↔ y ∈ D.1)) }
+        ext y; simp only [Finset.mem_map_equiv]; exact (by simp : φ (φ.symm y) ∈ D.val ↔
+            y ∈ D.val)) }
   let mapLeaf : {w : W₁ // G.cliqueDegree w = 1} ≃ {w : W₂ // H.cliqueDegree w = 1} :=
-    { toFun := fun w ↦ ⟨φ w.1, (φ.cliqueDegree_eq w.1).trans w.2⟩
-      invFun := fun u ↦ ⟨φ.symm u.1, (φ.symm.cliqueDegree_eq u.1).trans u.2⟩
-      left_inv := fun w ↦ Subtype.ext (φ.symm_apply_apply w.1)
-      right_inv := fun u ↦ Subtype.ext (φ.apply_symm_apply u.1) }
+    { toFun := fun w ↦ ⟨φ w.val, (φ.cliqueDegree_eq w.val).trans w.property⟩
+      invFun := fun u ↦ ⟨φ.symm u.val, (φ.symm.cliqueDegree_eq u.val).trans u.property⟩
+      left_inv := fun w ↦ Subtype.ext (φ.symm_apply_apply w.val)
+      right_inv := fun u ↦ Subtype.ext (φ.apply_symm_apply u.val) }
   refine { toEquiv := Equiv.sumCongr mapClique mapLeaf, map_rel_iff' := ?_ }
   intro a b
   rcases a with C₁ | w₁ <;> rcases b with C₂ | w₂
@@ -1174,11 +1185,11 @@ noncomputable def Iso.reconstructTree {W₁ W₂ : Type*} [Fintype W₁] [Fintyp
     · rw [← Set.image_inter φ.injective, Set.image_nonempty]
   · simp only [Equiv.sumCongr_apply, Sum.map_inl, Sum.map_inr, reconstructTree_adj_inl_inr,
       mapClique, mapLeaf, Equiv.coe_fn_mk, Finset.mem_map_equiv]
-    change φ.symm (φ w₂.1) ∈ C₁.1 ↔ w₂.1 ∈ C₁.1
+    change φ.symm (φ w₂.val) ∈ C₁.val ↔ w₂.val ∈ C₁.val
     rw [φ.symm_apply_apply]
   · simp only [Equiv.sumCongr_apply, Sum.map_inr, Sum.map_inl, reconstructTree_adj_inr_inl,
       mapClique, mapLeaf, Equiv.coe_fn_mk, Finset.mem_map_equiv]
-    change φ.symm (φ w₁.1) ∈ C₂.1 ↔ w₁.1 ∈ C₂.1
+    change φ.symm (φ w₁.val) ∈ C₂.val ↔ w₁.val ∈ C₂.val
     rw [φ.symm_apply_apply]
   · simp
 
@@ -1190,24 +1201,26 @@ private lemma iso_reconstructTree_naturality {W₁ W₂ : Type*} [Fintype W₁] 
       φ.trans (isoLineGraphReconstructTree hovH hdegH) := by
   classical
   refine RelIso.ext fun w ↦ Subtype.ext ?_
-  change (φ.reconstructTree.lineGraph (reconstructEdge hdegG w)).1 = (reconstructEdge hdegH (φ w)).1
+  change (φ.reconstructTree.lineGraph (reconstructEdge hdegG w)).val =
+      (reconstructEdge hdegH (φ w)).val
   have hmem_l : ∀ z : ReconstructVertex G,
-      z ∈ (reconstructEdge hdegG w).1 → φ.reconstructTree z ∈ (reconstructEdge hdegH (φ w)).1 := by
+      z ∈ (reconstructEdge hdegG w).val →
+          φ.reconstructTree z ∈ (reconstructEdge hdegH (φ w)).val := by
     rintro (C | u) hz
-    · have hwC : w ∈ C.1 := (mem_reconstructEdge_inl_iff hdegG w C).mp hz
-      change Sum.inl ⟨C.1.map φ.toEquiv.toEmbedding, _⟩ ∈ (reconstructEdge hdegH (φ w)).1
+    · have hwC : w ∈ C.val := (mem_reconstructEdge_inl_iff hdegG w C).mp hz
+      change Sum.inl ⟨C.val.map φ.toEquiv.toEmbedding, _⟩ ∈ (reconstructEdge hdegH (φ w)).val
       rw [mem_reconstructEdge_inl_iff]
       exact Finset.mem_map.mpr ⟨w, hwC, rfl⟩
-    · have huw : u.1 = w := (mem_reconstructEdge_inr_iff hdegG w u).mp hz
-      change Sum.inr ⟨φ u.1, _⟩ ∈ (reconstructEdge hdegH (φ w)).1
+    · have huw : u.val = w := (mem_reconstructEdge_inr_iff hdegG w u).mp hz
+      change Sum.inr ⟨φ u.val, _⟩ ∈ (reconstructEdge hdegH (φ w)).val
       rw [mem_reconstructEdge_inr_iff]
       exact congrArg φ huw
   rcases hEdge : reconstructEdge hdegG w with ⟨⟨a, b⟩, he⟩
   have hadj_ab : (reconstructTree G).Adj a b := he
   have hne : a ≠ b := hadj_ab.ne
-  have hlhs : (φ.reconstructTree.lineGraph ⟨s(a, b), he⟩).1 =
+  have hlhs : (φ.reconstructTree.lineGraph ⟨s(a, b), he⟩).val =
       s(φ.reconstructTree a, φ.reconstructTree b) := rfl
-  have hrhs : (reconstructEdge hdegH (φ w)).1 = s(φ.reconstructTree a, φ.reconstructTree b) :=
+  have hrhs : (reconstructEdge hdegH (φ w)).val = s(φ.reconstructTree a, φ.reconstructTree b) :=
     (Sym2.mem_and_mem_iff (φ.reconstructTree.injective.ne hne)).mp
       ⟨hmem_l a (hEdge.symm ▸ Sym2.mem_mk_left a b),
         hmem_l b (hEdge.symm ▸ Sym2.mem_mk_right a b)⟩
@@ -1250,8 +1263,8 @@ theorem exists_iso_of_lineGraph_iso_of_isTree {V₁ V₂ : Type*} [Finite V₁] 
     refine ⟨ψ, RelIso.ext fun e ↦ ?_⟩
     have hstep : ψ.lineGraph e = ψ₂.lineGraph.symm (φ.reconstructTree.lineGraph (ψ₁.lineGraph e)) :=
       Subtype.ext (by
-        change e.1.map (ψ₂.symm ∘ φ.reconstructTree ∘ ψ₁) =
-          ((e.1.map ψ₁).map φ.reconstructTree).map ψ₂.symm
+        change e.val.map (ψ₂.symm ∘ φ.reconstructTree ∘ ψ₁) =
+          ((e.val.map ψ₁).map φ.reconstructTree).map ψ₂.symm
         simp [Sym2.map_map, Function.comp_def])
     rw [hstep, hT₁.isoReconstructTreeLineGraph_lineGraph h2,
       hT₂.isoReconstructTreeLineGraph_lineGraph h2']

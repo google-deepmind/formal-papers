@@ -1,5 +1,7 @@
 module
 
+public import TauCeti.GroupTheory.SemidirectProduct
+public import TauCeti.GroupTheory.Solvable.Basic
 public import PaperLib.GroupTheory.Order.FrobeniusCount
 public import Mathlib.GroupTheory.SemidirectProduct
 public import Mathlib.GroupTheory.Solvable
@@ -15,9 +17,9 @@ This module develops quantitative element-order invariants in monoids and groups
 $o_G(n) = |\Omega_n(G)|$, the *exponent type* $e_G(n) = |S_n(G)|$, and the *revolved exponent type*
 $r_G(n) = \prod_{d \mid n} e_G(n / d)^{\mu(d)} \in \mathbb{Q}$. Using additive and multiplicative
 Möbius inversion, we prove that $o_G$ and $e_G$ determine each other on finite groups, establish
-multiplicativity and exponent-support vanishing of $r_G$, record solvability closure for semidirect
-and finite direct products, compute $e_G$ on cyclic, dihedral, and generalized quaternion groups,
-and prove fiberwise and finite-order-automorphism power formulas for semidirect products.
+multiplicativity and exponent-support vanishing of $r_G$, compute $e_G$ on cyclic, dihedral, and
+generalized quaternion groups, and prove fiberwise and finite-order-automorphism power formulas for
+semidirect products.
 
 ## Main declarations
 
@@ -36,9 +38,8 @@ and prove fiberwise and finite-order-automorphism power formulas for semidirect 
   `MulEquiv.revolvedExponentType_eq`, `Group.revolvedExponentType_pos`,
   `Group.revolvedExponentType_prod`, `Group.exponentType_eq_prod_revolvedExponentType`,
   `Group.revolvedExponentType_mul_of_coprime`, `Group.revolvedExponentType_eq_one_of_not_dvd`.
-- **Solvability and canonical groups**: `SemidirectProduct.isSolvable`, `Pi.isSolvable`,
-  `Monoid.exponentType_multiplicative_zmod`, `DihedralGroup.exponentType_eq`,
-  `QuaternionGroup.exponentType_eq`.
+- **Canonical groups**: `Monoid.exponentType_multiplicative_zmod`,
+  `DihedralGroup.exponentType_eq`, `QuaternionGroup.exponentType_eq`.
 - **Semidirect product power and fiber formulas**: `SemidirectProduct.pow_right`,
   `SemidirectProduct.pow_eq_one_iff`, `SemidirectProduct.pow_of_mem_ker`,
   `SemidirectProduct.exponentType_eq_sum_fibers`, `SemidirectProduct.involutionAction`,
@@ -52,6 +53,11 @@ and prove fiberwise and finite-order-automorphism power formulas for semidirect 
 - **Witnesses**: `Group.orderType_witness_zmod_six_vs_dihedral_three`,
   `Group.orderType_witness_elemAbelian_three`,
   `Group.orderType_witness_quaternion_two_vs_dihedral_four`.
+
+## References
+
+* Cheryl E. Praeger, Enoch Suleiman, *On the proportion of elements of prime order in finite
+  symmetric groups*, arXiv:2210.15355 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -62,7 +68,7 @@ private lemma natCard_subtype_const (α : Type*) (p : Prop) [Decidable p] :
   · rw [ite_eq_left hp]
     exact Nat.card_congr ⟨Subtype.val, fun a ↦ ⟨a, hp⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
   · rw [ite_eq_right hp]
-    have : IsEmpty { _x : α // p } := ⟨fun x ↦ hp x.2⟩
+    have : IsEmpty { _x : α // p } := ⟨fun x ↦ hp x.property⟩
     exact Nat.card_of_isEmpty
 
 /-! ### 1. Order Type and Exponent Type -/
@@ -114,9 +120,9 @@ $e_{\prod_i M_i}(n) = \prod_i e_{M_i}(n)$. -/
 theorem exponentType_pi {ι : Type*} [Fintype ι] (M : ι → Type*) [∀ i, Monoid (M i)] (n : ℕ) :
     exponentType (∀ i, M i) n = ∏ i, exponentType (M i) n := by
   let e : powSolSet n (∀ i, M i) ≃ ∀ i, powSolSet n (M i) :=
-    { toFun f i := ⟨f.1 i, by
-        simpa only [mem_powSolSet_iff, Pi.pow_apply, Pi.one_apply] using congr_fun f.2 i⟩
-      invFun g := ⟨fun i ↦ (g i).1, by rw [mem_powSolSet_iff]; ext i; exact (g i).2⟩
+    { toFun f i := ⟨f.val i, by
+        simpa only [mem_powSolSet_iff, Pi.pow_apply, Pi.one_apply] using congr_fun f.property i⟩
+      invFun g := ⟨fun i ↦ (g i).val, by rw [mem_powSolSet_iff]; ext i; exact (g i).property⟩
       left_inv _ := rfl
       right_inv _ := rfl }
   rw [exponentType_def, Nat.card_congr e, Nat.card_pi]; rfl
@@ -441,7 +447,7 @@ theorem revolvedExponentType_eq_one_of_not_dvd {E n : ℕ} (hE0 : E ≠ 0)
           Nat.factorization_gcd (mul_ne_zero (pow_ne_zero _ hp.ne_zero) hrb0) hE0,
           Nat.factorization_mul (pow_ne_zero _ hp.ne_zero) hrb0,
           Nat.factorization_mul (pow_ne_zero _ hp.ne_zero) hrb0]
-        simp only [Finsupp.inf_apply, Finsupp.add_apply, hp.factorization_pow]
+        simp only [Finsupp.inf_apply, add_apply, hp.factorization_pow]
         by_cases hqp : q = p
         · subst hqp; simp only [Finsupp.single_eq_same]; omega
         · rw [Finsupp.single_eq_of_ne hqp, Finsupp.single_eq_of_ne hqp]
@@ -457,34 +463,7 @@ end RevolvedExponentType
 
 end Group
 
-/-! ### 3. Solvability Closure and Canonical Group Exponent Types -/
-
-namespace SemidirectProduct
-
-/-- A semidirect product of solvable groups is solvable. -/
-theorem isSolvable {N H : Type*} [Group N] [Group H] {φ : H →* MulAut N}
-    [Group.IsSolvable N] [Group.IsSolvable H] : Group.IsSolvable (N ⋊[φ] H) :=
-  Group.isSolvable_of_ker_le_range SemidirectProduct.inl SemidirectProduct.rightHom
-    SemidirectProduct.range_inl_eq_ker_rightHom.ge
-
-end SemidirectProduct
-
-namespace Pi
-
-/-- A finite direct product of solvable groups is solvable. -/
-theorem isSolvable {ι : Type*} {G : ι → Type*} [Finite ι] [∀ i, Group (G i)]
-    [∀ i, Group.IsSolvable (G i)] : Group.IsSolvable (∀ i, G i) := by
-  classical
-  let _ := Fintype.ofFinite ι
-  choose k hk using fun i : ι ↦ (inferInstance : Group.IsSolvable (G i)).solvable
-  refine ⟨Finset.univ.sup k, eq_bot_iff.mpr fun f hf ↦ ?_⟩
-  ext i
-  have hi : f i ∈ Subgroup.derivedSeries (G i) (Finset.univ.sup k) :=
-    Subgroup.map_derivedSeries_le_derivedSeries (Pi.evalMonoidHom G i) _ ⟨f, hf, rfl⟩
-  exact Subgroup.mem_bot.mp ((hk i ▸ Subgroup.derivedSeries_antitone (G := G i)
-    (Finset.le_sup (Finset.mem_univ i))) hi)
-
-end Pi
+/-! ### 3. Canonical Group Exponent Types -/
 
 namespace Monoid
 
@@ -593,7 +572,7 @@ theorem exponentType_eq_sum_fibers [Finite N] [Fintype H] (n : ℕ) :
   classical
   let _ := Fintype.ofFinite N
   let e : Monoid.powSolSet n (N ⋊[φ] H) ≃ Σ h : H, {x : N // (⟨x, h⟩ : N ⋊[φ] H) ^ n = 1} :=
-    ⟨fun g ↦ ⟨g.1.right, ⟨g.1.left, g.2⟩⟩, fun p ↦ ⟨⟨p.2.1, p.1⟩, p.2.2⟩,
+    ⟨fun g ↦ ⟨g.val.right, ⟨g.val.left, g.property⟩⟩, fun p ↦ ⟨⟨p.2.val, p.1⟩, p.2.property⟩,
       fun g ↦ by rcases g with ⟨⟨x, h⟩, hg⟩; rfl, fun p ↦ by rcases p with ⟨h, ⟨x, hx⟩⟩; rfl⟩
   rw [Monoid.exponentType_def, Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_sigma]
   simp_rw [← Nat.card_eq_fintype_card]
@@ -616,8 +595,9 @@ private lemma sq_eq_one_zmod_two (u : Multiplicative (ZMod 2)) : u ^ 2 = 1 := by
 private lemma card_filter_eq_natCard {α : Type*} [Fintype α] (p : α → Prop) [DecidablePred p] :
     (Finset.univ.filter p).card = Nat.card {x : α // p x} := by
   rw [← Fintype.card_coe, ← Nat.card_eq_fintype_card]
-  exact Nat.card_congr ⟨fun x ↦ ⟨x.1, (Finset.mem_filter.mp x.2).2⟩,
-    fun x ↦ ⟨x.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.2⟩⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+  exact Nat.card_congr ⟨fun x ↦ ⟨x.val, (Finset.mem_filter.mp x.property).2⟩,
+    fun x ↦ ⟨x.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.property⟩⟩, fun _ ↦ rfl, fun _ ↦
+        rfl⟩
 
 section Involution
 
@@ -713,7 +693,7 @@ theorem exponentType_signInvAction [Finite N] [Finite H] (n : ℕ) :
       Nat.card {x : N // (⟨x, h⟩ : N ⋊[signInvAction χ] H) ^ n = 1} = 0 :=
     Finset.sum_eq_zero fun h hh ↦ by
       have : IsEmpty {x : N // (⟨x, h⟩ : N ⋊[signInvAction χ] H) ^ n = 1} :=
-        ⟨fun x ↦ (Finset.mem_filter.mp hh).2 ((pow_eq_one_iff ⟨x.1, h⟩ n).mp x.2).2⟩
+        ⟨fun x ↦ (Finset.mem_filter.mp hh).2 ((pow_eq_one_iff ⟨x.val, h⟩ n).mp x.property).2⟩
       exact Nat.card_of_isEmpty
   rw [hzero, add_zero, ← Finset.sum_filter_add_sum_filter_not
     (Finset.univ.filter fun h : H ↦ h ^ n = 1) (fun h : H ↦ χ h = 1)]
@@ -727,10 +707,11 @@ theorem exponentType_signInvAction [Finite N] [Finite H] (n : ℕ) :
         fun _ ↦ MonoidHom.mem_ker.mpr (signInvAction_apply_of_eq_one (N := N) χ hχ)
       rw [Monoid.exponentType_def]
       exact Nat.card_congr
-        ⟨fun x ↦ ⟨x.1, by
-            have hx := ((pow_eq_one_iff ⟨x.1, h⟩ n).mp x.2).1
-            rwa [pow_of_mem_ker (hker x.1)] at hx⟩,
-          fun x ↦ ⟨x.1, by rw [pow_of_mem_ker (hker x.1)]; exact SemidirectProduct.ext x.2 hn_h⟩,
+        ⟨fun x ↦ ⟨x.val, by
+            have hx := ((pow_eq_one_iff ⟨x.val, h⟩ n).mp x.property).1
+            rwa [pow_of_mem_ker (hker x.val)] at hx⟩,
+          fun x ↦ ⟨x.val, by rw [pow_of_mem_ker
+              (hker x.val)]; exact SemidirectProduct.ext x.property hn_h⟩,
           fun _ ↦ rfl, fun _ ↦ rfl⟩
     rw [Finset.sum_congr rfl hfib1, Finset.sum_const, smul_eq_mul, mul_comm, card_filter_eq_natCard]
     rfl

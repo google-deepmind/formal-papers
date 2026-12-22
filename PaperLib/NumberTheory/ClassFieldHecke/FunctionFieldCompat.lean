@@ -70,7 +70,7 @@ private theorem constFrobChar_constFrob (hK : IsFunctionField Fq K)
     Group.Abelianization.equivOfComm_symm_apply, Group.Abelianization.lift_apply_of,
       MonoidHom.id_apply,
     zmodMulEquivOfGenerator_symm_apply_generator]
-  simpa using ZMod.toRatAddCircle_natCast n 1
+  simp
 
 private theorem constFrobChar_injective (hK : IsFunctionField Fq K)
     (W : OpenSubgroup (AbsoluteGaloisGroup K)) (n : ℕ) (hn : n ≠ 0) :
@@ -167,7 +167,7 @@ subgroups. -/
 theorem restrictNormal_ffGlobalArtinMap (hK : IsFunctionField Fq K)
     {U V : OpenNormalSubgroup (AbsoluteGaloisGroup K)} (hU : U.IsAbelianClassFieldLayer)
     (hUV : U ≤ V) (a : FunctionFieldIdeleGroup Fq K) (x : classField K V) :
-    ((ffGlobalArtinMap hK hU a ⟨x.1, (classField_le_classField_iff K U V).2 hUV x.2⟩ :
+    ((ffGlobalArtinMap hK hU a ⟨x.val, (classField_le_classField_iff K U V).2 hUV x.property⟩ :
         classField K U) : SeparableClosure K) =
       ((ffGlobalArtinMap hK (hU.mono hUV) a x : classField K V) : SeparableClosure K) := by
   dsimp only [ffGlobalArtinMap, MonoidHom.coe_mk, OneHom.coe_mk]
@@ -188,31 +188,33 @@ omit [Fintype Fq] in
 private theorem constDeg_top_eq [Finite Fq] (hK : IsFunctionField Fq K) :
     constDeg hK ⊤ = Module.finrank Fq (algebraicClosure Fq K) := by
   let e : K ≃ₐ[Fq] fixedField (⊤ : OpenSubgroup (AbsoluteGaloisGroup K)).toSubgroup :=
-    { toFun := fun x ↦ ⟨algebraMap K (SeparableClosure K) x, fun σ ↦ σ.1.commutes x⟩
-      invFun := fun y ↦
-        (IntermediateField.mem_bot.1 (TauCeti.fixedField_toSubgroup_top K ▸ y.2)).choose
-      left_inv := fun x ↦ (algebraMap K (SeparableClosure K)).injective
-        (IntermediateField.mem_bot.1
-          (TauCeti.fixedField_toSubgroup_top K ▸
-            (⟨algebraMap K (SeparableClosure K) x, fun σ ↦ σ.1.commutes x⟩ :
-              fixedField (⊤ : OpenSubgroup (AbsoluteGaloisGroup K)).toSubgroup).2)).choose_spec
-      right_inv := fun y ↦ Subtype.ext (IntermediateField.mem_bot.1
-        (TauCeti.fixedField_toSubgroup_top K ▸ y.2)).choose_spec
-      map_mul' := fun _ _ ↦ Subtype.ext (map_mul _ _ _)
-      map_add' := fun _ _ ↦ Subtype.ext (map_add _ _ _)
-      commutes' := fun c ↦ Subtype.ext (IsScalarTower.algebraMap_apply Fq K _ c).symm }
+    AlgEquiv.ofCommutes
+      { toFun := fun x ↦ ⟨algebraMap K (SeparableClosure K) x, fun σ ↦ σ.val.commutes x⟩
+        invFun := fun y ↦
+          (IntermediateField.mem_bot.1 (TauCeti.fixedField_toSubgroup_top K ▸ y.property)).choose
+        left_inv := fun x ↦ (algebraMap K (SeparableClosure K)).injective
+          (IntermediateField.mem_bot.1
+            (TauCeti.fixedField_toSubgroup_top K ▸
+              (⟨algebraMap K (SeparableClosure K) x, fun σ ↦ σ.val.commutes x⟩ :
+                fixedField (⊤ : OpenSubgroup
+                    (AbsoluteGaloisGroup K)).toSubgroup).property)).choose_spec
+        right_inv := fun y ↦ Subtype.ext (IntermediateField.mem_bot.1
+          (TauCeti.fixedField_toSubgroup_top K ▸ y.property)).choose_spec
+        map_mul' := fun _ _ ↦ Subtype.ext (map_mul _ _ _)
+        map_add' := fun _ _ ↦ Subtype.ext (map_add _ _ _) }
+      (fun c ↦ Subtype.ext (IsScalarTower.algebraMap_apply Fq K _ c).symm)
   let eC : algebraicClosure Fq K ≃ constSubfield Fq K (constDeg hK ⊤) :=
     Equiv.ofBijective
-      (fun c ↦ ⟨(e c.1 : SeparableClosure K),
+      (fun c ↦ ⟨(e c.val : SeparableClosure K),
         (mem_constSubfield_constDeg_iff hK ⊤ _).2
-          ⟨⟨e c.1, mem_algebraicClosure_iff.2
-            ((mem_algebraicClosure_iff.1 c.2).algHom e.toAlgHom)⟩, rfl⟩⟩)
+          ⟨⟨e c.val, mem_algebraicClosure_iff.2
+            ((mem_algebraicClosure_iff.1 c.property).algHom e.toAlgHom)⟩, rfl⟩⟩)
       ⟨fun a b hab ↦ Subtype.ext (e.injective (Subtype.ext
         (congrArg (Subtype.val : constSubfield Fq K (constDeg hK ⊤) → _) hab))),
        fun ⟨x, hx⟩ ↦ by
          obtain ⟨y, hy⟩ := (mem_constSubfield_constDeg_iff hK ⊤ x).1 hx
-         refine ⟨⟨e.symm y.1, mem_algebraicClosure_iff.2
-           ((mem_algebraicClosure_iff.1 y.2).algHom e.symm.toAlgHom)⟩,
+         refine ⟨⟨e.symm y.val, mem_algebraicClosure_iff.2
+           ((mem_algebraicClosure_iff.1 y.property).algHom e.symm.toAlgHom)⟩,
            Subtype.ext (by simp [hy])⟩⟩
   have _ : FiniteDimensional Fq (algebraicClosure Fq K) := hK.finiteDimensional_algebraicClosure
   have hcard : Nat.card (algebraicClosure Fq K) =
@@ -228,7 +230,7 @@ private theorem constDeg_eq_finrank_algebraicClosure [Finite Fq] (hK : IsFunctio
   let E := fixedField W.toSubgroup
   let eC : algebraicClosure Fq E ≃ constSubfield Fq K (constDeg hK W) :=
     Equiv.ofBijective
-      (fun c ↦ ⟨(c.1 : SeparableClosure K),
+      (fun c ↦ ⟨(c.val : SeparableClosure K),
         (mem_constSubfield_constDeg_iff hK W _).2 ⟨c, rfl⟩⟩)
       ⟨fun a b hab ↦ Subtype.ext (Subtype.ext
         (congrArg (Subtype.val : constSubfield Fq K (constDeg hK W) → SeparableClosure K) hab)),
@@ -291,13 +293,13 @@ omit [Fintype Fq] in
 private theorem mem_constSubfield_of_algebraicClosure_classField [Finite Fq]
     (hK : IsFunctionField Fq K) (V : OpenNormalSubgroup (AbsoluteGaloisGroup K))
     (a : algebraicClosure Fq (classField K V)) :
-    (a.1 : SeparableClosure K) ∈ constSubfield Fq K (constDeg hK V.toOpenSubgroup) := by
+    (a.val : SeparableClosure K) ∈ constSubfield Fq K (constDeg hK V.toOpenSubgroup) := by
   have hcf : classField K V = fixedField V.toOpenSubgroup.toSubgroup := by
     rw [← fixedField_top_ofOpenNormal_eq_classField V, NormalLayer.top_ofOpenNormal]
   let e := IntermediateField.equivOfEq hcf
   refine (mem_constSubfield_constDeg_iff hK V.toOpenSubgroup _).2
-    ⟨⟨e a.1, mem_algebraicClosure_iff.2
-      ((mem_algebraicClosure_iff.1 a.2).algHom (e.restrictScalars Fq).toAlgHom)⟩, rfl⟩
+    ⟨⟨e a.val, mem_algebraicClosure_iff.2
+      ((mem_algebraicClosure_iff.1 a.property).algHom (e.restrictScalars Fq).toAlgHom)⟩, rfl⟩
 
 private theorem constFrob_zpow_apply_algebraicClosure (hK : IsFunctionField Fq K)
     {V : OpenNormalSubgroup (AbsoluteGaloisGroup K)} {n : ℕ} (hn : n ≠ 0)
@@ -307,18 +309,18 @@ private theorem constFrob_zpow_apply_algebraicClosure (hK : IsFunctionField Fq K
     (k : ℤ) (c : algebraicClosure Fq (classField K V)) :
     ((((constantFieldFrobenius Fq (classField K V)) ^ ((constDeg hK ⊤ : ℤ) * k)) c :
         classField K V) : SeparableClosure K) =
-      (((f : AbsoluteGaloisGroup K) ^ k) (c.1 : SeparableClosure K)) := by
+      (((f : AbsoluteGaloisGroup K) ^ k) (c.val : SeparableClosure K)) := by
   let dK := constDeg hK ⊤
   have hf_step : ∀ a : algebraicClosure Fq (classField K V),
       (((constantFieldFrobenius Fq (classField K V) ^ dK) a : classField K V) :
-        SeparableClosure K) = (f : AbsoluteGaloisGroup K) (a.1 : SeparableClosure K) := by
+        SeparableClosure K) = (f : AbsoluteGaloisGroup K) (a.val : SeparableClosure K) := by
     intro a
-    have hcm : (a.1 : SeparableClosure K) ∈ constSubfield Fq K (dK * n) :=
+    have hcm : (a.val : SeparableClosure K) ∈ constSubfield Fq K (dK * n) :=
       hmul.symm ▸ mem_constSubfield_of_algebraicClosure_classField hK V a
     rw [constFrob_apply_constSubfield hK ⊤ n hn hf hcm]
     have hpow : ∀ (m : ℕ) (b : algebraicClosure Fq (classField K V)),
         ((((constantFieldFrobenius Fq (classField K V)) ^ m) b : classField K V) :
-          SeparableClosure K) = (b.1 : SeparableClosure K) ^ (Nat.card Fq ^ m) := by
+          SeparableClosure K) = (b.val : SeparableClosure K) ^ (Nat.card Fq ^ m) := by
       intro m; induction m with
       | zero => intro b; simp
       | succ m ih =>
@@ -329,7 +331,7 @@ private theorem constFrob_zpow_apply_algebraicClosure (hK : IsFunctionField Fq K
   have hf_zpow_pos : ∀ (m : ℕ) (a : algebraicClosure Fq (classField K V)),
       ((((constantFieldFrobenius Fq (classField K V)) ^ (dK * m)) a : classField K V) :
         SeparableClosure K) =
-        (((f : AbsoluteGaloisGroup K) ^ m) (a.1 : SeparableClosure K)) := by
+        (((f : AbsoluteGaloisGroup K) ^ m) (a.val : SeparableClosure K)) := by
     intro m; induction m with
     | zero => intro a; simp
     | succ m ih =>
@@ -437,10 +439,10 @@ theorem isFrobeniusCompatibleAtDeg_ffGlobalArtinMap (hK : IsFunctionField Fq K)
   have hcm := mem_constSubfield_of_algebraicClosure_classField hK V c
   have hleft : ((galRestrictConstantField Fq K (classField K V) (ffGlobalArtinMap hK hV z) c :
       classField K V) : SeparableClosure K) =
-      (u : AbsoluteGaloisGroup K) (c.1 : SeparableClosure K) := by
+      (u : AbsoluteGaloisGroup K) (c.val : SeparableClosure K) := by
     rw [galRestrictConstantField_apply_coe]
     change ((galClassFieldEquiv V).symm
-      (((ffGlobalClassFormation hK).abelianArtinMap hV x0).toMul) c.1 : SeparableClosure K) = _
+      (((ffGlobalClassFormation hK).abelianArtinMap hV x0).toMul) c.val : SeparableClosure K) = _
     rw [← hu, coe_galClassFieldEquiv_symm_apply]
   have hdiv : (constDeg hK ⊤ : ℤ) *
       (levelIdeleClassDegree hK ⊤ x0 / (constDeg hK ⊤ : ℤ)) = ideleDegree z := by
@@ -618,7 +620,7 @@ private theorem unramified_split_in_const_inf [Finite Fq] (hK : IsFunctionField 
     [IsScalarTower Fq Fq (classField K (V ⊓ constSubgroup Fq K nQ hnQ))]
     (hAlg : ∀ x : classField K V,
       (algebraMap (classField K V) (classField K (V ⊓ constSubgroup Fq K nQ hnQ)) x :
-        SeparableClosure K) = x.1)
+        SeparableClosure K) = x.val)
     (Q_M : Place Fq (classField K (V ⊓ constSubgroup Fq K nQ hnQ)))
     (hQ_ML : Q_M.restrict Fq (classField K V) = Q) :
     Q_M.restrict Fq K = P ∧ Place.ramificationIdx K Q_M = 1 ∧
@@ -643,7 +645,7 @@ private theorem unramified_split_in_const_inf [Finite Fq] (hK : IsFunctionField 
     rw [eq_bot_iff]; intro σ hσ
     obtain ⟨g, hg⟩ := QuotientGroup.mk_surjective
       (galClassFieldEquiv W_M (σ.restrictScalars K))
-    have hg_act : ∀ x : M, (g : AbsoluteGaloisGroup K) x.1 = (σ x : SeparableClosure K) := by
+    have hg_act : ∀ x : M, (g : AbsoluteGaloisGroup K) x.val = (σ x : SeparableClosure K) := by
       intro x
       have h1 := coe_galClassFieldEquiv_symm_apply W_M g x
       rw [hg, MulEquiv.symm_apply_apply] at h1; exact h1.symm
@@ -661,7 +663,7 @@ private theorem unramified_split_in_const_inf [Finite Fq] (hK : IsFunctionField 
         exact (hg_act ⟨c, hcmQ hc⟩).trans (congrArg Subtype.val hfix)
     have hgM : (g : AbsoluteGaloisGroup K) ∈ W_M := ⟨hgV, hgC⟩
     exact AlgEquiv.ext fun x ↦ Subtype.ext <|
-      (hg_act x).symm.trans ((mem_classField.1 x.2) g hgM)
+      (hg_act x).symm.trans ((mem_classField.1 x.property) g hgM)
   have hef_L : Place.ramificationIdx L Q_M * Place.relativeDegree Fq L Q_M = 1 := by
     rw [← Place.card_decompositionSubgroup L Q_M, hdec_L]; simp
   have he_L : Place.ramificationIdx L Q_M = 1 := Nat.eq_one_of_mul_eq_one_right hef_L
@@ -749,7 +751,7 @@ private theorem constDeg_decomp_and_constLayer_top [Finite Fq] (hK : IsFunctionF
   have hWM_le_WZ : W_M.toOpenSubgroup ≤ W_Z := by
     intro g hg
     rw [mem_decompOpenSubgroup_iff, IntermediateField.mem_fixingSubgroup_iff]
-    rintro _ ⟨x, -, rfl⟩; exact mem_classField.1 x.2 g hg
+    rintro _ ⟨x, -, rfl⟩; exact mem_classField.1 x.property g hg
   have hWZ_norm : W_Z.toSubgroup.Normal := by
     have _ := W_M.isAbelianClassFieldLayer_iff_isMulCommutative.1 hW_M
     constructor
@@ -815,15 +817,15 @@ private theorem residue_surj_constSubfield [Finite Fq] (hK : IsFunctionField Fq 
   have hM : IsFunctionField Fq M := hK.finite_extension (E := M)
   let φ : constSubfield Fq K n →+* Q_M.ResidueField :=
     (IsLocalRing.residue Q_M.integers).comp
-      { toFun := fun c ↦ ⟨⟨c.1, hcm c.2⟩,
+      { toFun := fun c ↦ ⟨⟨c.val, hcm c.property⟩,
           Q_M.mem_integers_of_mem_algebraicClosure (mem_algebraicClosure_iff.2
             ⟨Polynomial.X ^ (Nat.card Fq ^ n) - Polynomial.X,
               Polynomial.X_pow_sub_X_ne_zero (Nat.one_lt_pow hn (Finite.one_lt_card (α := Fq))),
               by
                 simpa [Polynomial.aeval_def, Polynomial.eval₂_sub, Polynomial.eval₂_X_pow,
                   Polynomial.eval₂_X] using sub_eq_zero.2
-                    (Subtype.ext (mem_constSubfield_iff.1 c.2) :
-                      (⟨c.1, hcm c.2⟩ : M) ^ _ = _)⟩)⟩
+                    (Subtype.ext (mem_constSubfield_iff.1 c.property) :
+                      (⟨c.val, hcm c.property⟩ : M) ^ _ = _)⟩)⟩
         map_one' := rfl
         map_mul' := fun _ _ ↦ rfl
         map_zero' := rfl
@@ -896,8 +898,8 @@ private theorem residueAut_comm_of_restrict {L M : Type} [Field L] [Field M]
     (hσM_dec : σM ∈ Q_M.integers.decompositionSubgroup K)
     (hcomm : ∀ x : L, σM (algebraMap L M x) = algebraMap L M (σL x)) :
     let eInt : Q.integers ≃+* (Q_M.restrict Fq L).integers :=
-      { toFun := fun z ↦ ⟨z.1, hQ_ML.symm ▸ z.2⟩
-        invFun := fun z ↦ ⟨z.1, hQ_ML ▸ z.2⟩
+      { toFun := fun z ↦ ⟨z.val, hQ_ML.symm ▸ z.property⟩
+        invFun := fun z ↦ ⟨z.val, hQ_ML ▸ z.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl
         map_mul' := fun _ _ ↦ rfl
@@ -913,15 +915,15 @@ private theorem residueAut_comm_of_restrict {L M : Type} [Field L] [Field M]
   have hι_res : ∀ z : Q.integers,
       ιQ (IsLocalRing.residue Q.integers z) =
         IsLocalRing.residue Q_M.integers
-          ⟨algebraMap L M z.1,
-            (Place.restrict_eq_iff_integers_le Fq L Q_M Q).1 hQ_ML z.1 z.2⟩ :=
+          ⟨algebraMap L M z.val,
+            (Place.restrict_eq_iff_integers_le Fq L Q_M Q).1 hQ_ML z.val z.property⟩ :=
     fun z ↦ by
       change algebraMap (Q_M.restrict Fq L).ResidueField Q_M.ResidueField
         (IsLocalRing.ResidueField.mapEquiv eInt (IsLocalRing.residue Q.integers z)) = _
       rw [IsLocalRing.ResidueField.mapEquiv_apply, IsLocalRing.ResidueField.map_residue]
       rfl
   rw [Place.residueAut_residue, hι_res, hι_res, Place.residueAut_residue]
-  exact congrArg (IsLocalRing.residue Q_M.integers) (Subtype.ext (hcomm b.1).symm)
+  exact congrArg (IsLocalRing.residue Q_M.integers) (Subtype.ext (hcomm b.val).symm)
 
 /-- Step 3 of unramified local Artin compatibility: deduce `HasUnramifiedPlaceArtinSymbol` on `L`
 from the action of `g ∈ G_K` on `constSubfield Fq K nQ` inside `M ≥ L`. -/
@@ -929,7 +931,7 @@ private theorem hasUnramifiedPlaceArtinSymbol_of_constFrob_act (hK : IsFunctionF
     {L M : IntermediateField K (SeparableClosure K)} [IsGalois K L]
     [FiniteDimensional K M] [IsGalois K M] [Algebra L M] [IsScalarTower Fq L M]
     [Algebra.IsIntegral L M] [IsScalarTower Fq Fq L] [IsScalarTower Fq Fq M]
-    (hAlg : ∀ x : L, (algebraMap L M x : SeparableClosure K) = x.1)
+    (hAlg : ∀ x : L, (algebraMap L M x : SeparableClosure K) = x.val)
     {P : Place Fq K} (hPunram : IsUnramifiedIn P L) (Q : Place Fq L) (hQ : Q.restrict Fq K = P)
     (Q_M : Place Fq M) (hQ_ML : Q_M.restrict Fq L = Q)
     {nQ : ℕ} (hnQ : nQ ≠ 0) (hdeg_QM : Q_M.degree = nQ)
@@ -944,15 +946,15 @@ private theorem hasUnramifiedPlaceArtinSymbol_of_constFrob_act (hK : IsFunctionF
     rw [hAlg (σL x)]
     have h1 : (σM (algebraMap L M x) : SeparableClosure K) = g (algebraMap L M x :
         SeparableClosure K) := AlgEquiv.restrictNormal_commutes g M (algebraMap L M x)
-    have h2 : (σL x : SeparableClosure K) = g x.1 := AlgEquiv.restrictNormal_commutes g L x
+    have h2 : (σL x : SeparableClosure K) = g x.val := AlgEquiv.restrictNormal_commutes g L x
     rw [h1, h2, hAlg x])
   have hσL_dec : σL ∈ Q.integers.decompositionSubgroup K :=
     mem_decomp_of_restrict_comm Q Q_M hQ_ML σL σM hσM_dec hcomm
   have hconst_surj := residue_surj_constSubfield hK Q_M hnQ hdeg_QM hcmQ
   refine ⟨hPunram, Q, hQ, hσL_dec, fun x ↦ ?_⟩
   let eInt : Q.integers ≃+* (Q_M.restrict Fq L).integers :=
-    { toFun := fun z ↦ ⟨z.1, hQ_ML.symm ▸ z.2⟩
-      invFun := fun z ↦ ⟨z.1, hQ_ML ▸ z.2⟩
+    { toFun := fun z ↦ ⟨z.val, hQ_ML.symm ▸ z.property⟩
+      invFun := fun z ↦ ⟨z.val, hQ_ML ▸ z.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_mul' := fun _ _ ↦ rfl
@@ -1156,11 +1158,11 @@ theorem hasUnramifiedPlaceArtinSymbol_ffGlobalArtinMap (hK : IsFunctionField Fq 
     have h1 := restrictNormal_ffGlobalArtinMap hK hW_M (inf_le_left : W_M ≤ V)
       (ofPlaceCompletionUnits P u) x
     rw [hArtin_M] at h1
-    have h2 : ((AlgEquiv.restrictNormalHom M (g : AbsoluteGaloisGroup K)) ⟨x.1, hLM x.2⟩ :
-        SeparableClosure K) = (g : AbsoluteGaloisGroup K) x.1 :=
-      AlgEquiv.restrictNormal_commutes (g : AbsoluteGaloisGroup K) M ⟨x.1, hLM x.2⟩
+    have h2 : ((AlgEquiv.restrictNormalHom M (g : AbsoluteGaloisGroup K)) ⟨x.val, hLM x.property⟩ :
+        SeparableClosure K) = (g : AbsoluteGaloisGroup K) x.val :=
+      AlgEquiv.restrictNormal_commutes (g : AbsoluteGaloisGroup K) M ⟨x.val, hLM x.property⟩
     have h3 : ((AlgEquiv.restrictNormalHom L (g : AbsoluteGaloisGroup K)) x :
-        SeparableClosure K) = (g : AbsoluteGaloisGroup K) x.1 :=
+        SeparableClosure K) = (g : AbsoluteGaloisGroup K) x.val :=
       AlgEquiv.restrictNormal_commutes (g : AbsoluteGaloisGroup K) L x
     exact h1.symm.trans (h2.trans h3.symm)
   have hσM_dec : AlgEquiv.restrictNormalHom M (g : AbsoluteGaloisGroup K) ∈
@@ -1169,10 +1171,10 @@ theorem hasUnramifiedPlaceArtinSymbol_ffGlobalArtinMap (hK : IsFunctionField Fq 
     intro x hx
     apply Subtype.ext
     have hcomm : ((AlgEquiv.restrictNormalHom M (g : AbsoluteGaloisGroup K)) x :
-        SeparableClosure K) = (g : AbsoluteGaloisGroup K) x.1 :=
+        SeparableClosure K) = (g : AbsoluteGaloisGroup K) x.val :=
       AlgEquiv.restrictNormal_commutes _ M x
-    have hg_WZ : (g : AbsoluteGaloisGroup K) ∈ W_Z := (ground_constLayer hK W_Z f hf) ▸ g.2
-    exact hcomm.trans (hg_WZ ⟨x.1, ⟨x, hx, rfl⟩⟩)
+    have hg_WZ : (g : AbsoluteGaloisGroup K) ∈ W_Z := (ground_constLayer hK W_Z f hf) ▸ g.property
+    exact hcomm.trans (hg_WZ ⟨x.val, ⟨x, hx, rfl⟩⟩)
   rw [hArtin_L]
   refine hasUnramifiedPlaceArtinSymbol_of_constFrob_act hK (fun _ ↦ rfl) hPunram Q hQ
     Q_M hQ_ML hnQ hdeg_QM hcmQ g hσM_dec fun c hc ↦ ?_

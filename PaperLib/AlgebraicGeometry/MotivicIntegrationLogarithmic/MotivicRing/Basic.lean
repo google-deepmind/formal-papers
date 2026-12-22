@@ -538,18 +538,18 @@ noncomputable def grothendieckRingLiftEquiv (S : Scheme.{u}) (R : Type*) [CommRi
   toFun φ := ⟨fun X ↦ φ (grothendieckClass X),
     φ.comp_isMotivicInvariant (isMotivicInvariant_grothendieckClass S)⟩
   invFun μ := Ideal.Quotient.lift (grothendieckIdeal S)
-    (MvPolynomial.eval₂Hom (Int.castRingHom R) μ.1) <| by
+    (MvPolynomial.eval₂Hom (Int.castRingHom R) μ.val) <| by
       intro p hp
       refine Submodule.span_induction ?_ ?_ (fun _ _ _ _ hx hy ↦ ?_) (fun a _ _ hx ↦ ?_) hp
       · intro q hq
         rw [mem_grothendieckRelSet_iff] at hq
         rcases hq with rfl | ⟨E, hE, rfl⟩ | ⟨X, Y, ⟨e⟩, rfl⟩ |
             ⟨X, Z, U, i, j, hi, hj, hdisj, hcov, rfl⟩ | ⟨P, X, Y, p₁, p₂, hp, rfl⟩
-        · simp [μ.2.map_base]
-        · simp [μ.2.map_of_isEmpty E hE]
-        · simp [μ.2.map_of_iso e]
-        · simp [μ.2.map_eq_add_of_scissor i j hi hj hdisj hcov, sub_sub]
-        · simp [μ.2.map_eq_mul_of_isPullback p₁ p₂ hp]
+        · simp [μ.property.map_base]
+        · simp [μ.property.map_of_isEmpty E hE]
+        · simp [μ.property.map_of_iso e]
+        · simp [μ.property.map_eq_add_of_scissor i j hi hj hdisj hcov, sub_sub]
+        · simp [μ.property.map_eq_mul_of_isPullback p₁ p₂ hp]
       · exact map_zero _
       · rw [map_add, hx, hy, add_zero]
       · rw [smul_eq_mul, map_mul, hx, mul_zero]
@@ -563,7 +563,7 @@ noncomputable def grothendieckRingLiftEquiv (S : Scheme.{u}) (R : Type*) [CommRi
   right_inv μ :=
     Subtype.ext <| funext fun X ↦ by
       change Ideal.Quotient.lift (grothendieckIdeal S)
-        (MvPolynomial.eval₂Hom (Int.castRingHom R) μ.1) _ (grothendieckClass X) = μ.1 X
+        (MvPolynomial.eval₂Hom (Int.castRingHom R) μ.val) _ (grothendieckClass X) = μ.val X
       rw [grothendieckClass_def, Ideal.Quotient.lift_mk, MvPolynomial.coe_eval₂Hom,
         MvPolynomial.eval₂_X]
 
@@ -571,7 +571,7 @@ noncomputable def grothendieckRingLiftEquiv (S : Scheme.{u}) (R : Type*) [CommRi
 `grothendieckClass`. -/
 lemma grothendieckRingLiftEquiv_def (S : Scheme.{u}) (R : Type*) [CommRing R]
     (φ : GrothendieckRing S →+* R) :
-    (grothendieckRingLiftEquiv S R φ).1 = fun X ↦ φ (grothendieckClass X) :=
+    (grothendieckRingLiftEquiv S R φ).val = fun X ↦ φ (grothendieckClass X) :=
   rfl
 
 /-- Applying the motivic invariant associated to $\varphi : K_0(\mathrm{Var}_S) \longrightarrow R$
@@ -579,7 +579,7 @@ at $X$ evaluates $\varphi([X])$. -/
 @[simp, grind =]
 theorem grothendieckRingLiftEquiv_apply {S : Scheme.{u}} {R : Type*} [CommRing R]
     (φ : GrothendieckRing S →+* R) (X : FiniteTypeOver S) :
-    (grothendieckRingLiftEquiv S R φ).1 X = φ (grothendieckClass X) :=
+    (grothendieckRingLiftEquiv S R φ).val X = φ (grothendieckClass X) :=
   rfl
 
 /-- Evaluating the induced ring homomorphism `(grothendieckRingLiftEquiv S R).symm μ` on $[X]$
@@ -588,9 +588,9 @@ recovers $\mu(X)$. -/
 theorem grothendieckRingLiftEquiv_symm_apply_grothendieckClass {S : Scheme.{u}} {R : Type*}
     [CommRing R] (μ : {μ : FiniteTypeOver S → R // IsMotivicInvariant μ})
     (X : FiniteTypeOver S) :
-    (grothendieckRingLiftEquiv S R).symm μ (grothendieckClass X) = μ.1 X := by
+    (grothendieckRingLiftEquiv S R).symm μ (grothendieckClass X) = μ.val X := by
   change Ideal.Quotient.lift (grothendieckIdeal S)
-    (MvPolynomial.eval₂Hom (Int.castRingHom R) μ.1) _ (grothendieckClass X) = μ.1 X
+    (MvPolynomial.eval₂Hom (Int.castRingHom R) μ.val) _ (grothendieckClass X) = μ.val X
   rw [grothendieckClass_def, Ideal.Quotient.lift_mk, MvPolynomial.coe_eval₂Hom,
     MvPolynomial.eval₂_X]
 
@@ -616,7 +616,7 @@ theorem grothendieckRingLiftEquiv_symm_grothendieckClass (S : Scheme.{u}) :
 homomorphism $\psi : R \longrightarrow R'$. -/
 theorem grothendieckRingLiftEquiv_symm_comp {S : Scheme.{u}} {R R' : Type*} [CommRing R]
     [CommRing R'] (ψ : R →+* R') (μ : {μ : FiniteTypeOver S → R // IsMotivicInvariant μ}) :
-    (grothendieckRingLiftEquiv S R').symm ⟨ψ ∘ μ.1, ψ.comp_isMotivicInvariant μ.2⟩ =
+    (grothendieckRingLiftEquiv S R').symm ⟨ψ ∘ μ.val, ψ.comp_isMotivicInvariant μ.property⟩ =
       ψ.comp ((grothendieckRingLiftEquiv S R).symm μ) := by
   ext X
   simp

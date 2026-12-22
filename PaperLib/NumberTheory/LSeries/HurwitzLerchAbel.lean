@@ -962,43 +962,40 @@ theorem hurwitzLerchRoot_eq_hurwitzLerchCont {M : ℕ} (hM : 0 < M) {z : ℂ} (h
   rw [hurwitzLerchCont_eq_hurwitzLerchZeta_of_one_lt_re hnorm.le hz1 hwre ha_ne]
   have hg := hasSum_hurwitzLerchZeta_of_norm_le_one_of_one_lt_re hnorm.le hwre ha_ne
   let e : ℕ × Fin M ≃ ℕ :=
-    { toFun := fun p ↦ p.1 * M + p.2.1
+    { toFun := fun p ↦ p.1 * M + p.2.val
       invFun := fun n ↦ (n / M, ⟨n % M, Nat.mod_lt n hM⟩)
       left_inv := fun p ↦ by
         ext
         · dsimp only
-          rw [Nat.add_comm, Nat.add_mul_div_right _ _ hM, Nat.div_eq_of_lt p.2.2, zero_add]
+          rw [Nat.add_comm, Nat.add_mul_div_right _ _ hM, Nat.div_eq_of_lt p.2.isLt, zero_add]
         · dsimp only
-          simp [Nat.mod_eq_of_lt p.2.2]
+          simp [Nat.mod_eq_of_lt p.2.isLt]
       right_inv := fun n ↦ Nat.div_add_mod' n M }
   have hM_pos : (0 : ℝ) < (M : ℝ) := by exact_mod_cast hM
   have hL : ∀ r : Fin M,
-      HasSum (fun q : ℕ ↦ z ^ (q * M + r.1) / (((q * M + r.1 : ℕ) : ℂ) + (a : ℂ)) ^ w)
-        ((M : ℂ) ^ (-w) * (z ^ r.1 *
-          HurwitzZeta.hurwitzZeta ((((r.1 : ℝ) + a) / (M : ℝ) : ℝ) : UnitAddCircle) w)) := by
+      HasSum (fun q : ℕ ↦ z ^ (q * M + r.val) / (((q * M + r.val : ℕ) : ℂ) + (a : ℂ)) ^ w)
+        ((M : ℂ) ^ (-w) * (z ^ r.val *
+          HurwitzZeta.hurwitzZeta ((((r.val : ℝ) + a) / (M : ℝ) : ℝ) : UnitAddCircle) w)) := by
     intro r
-    have hrIcc : ((r.1 : ℝ) + a) / (M : ℝ) ∈ Icc (0 : ℝ) 1 := by
-      refine ⟨div_nonneg (by linarith [r.1.cast_nonneg (α := ℝ), ha.1]) hM_pos.le,
+    have hrIcc : ((r.val : ℝ) + a) / (M : ℝ) ∈ Icc (0 : ℝ) 1 := by
+      refine ⟨div_nonneg (by linarith [r.val.cast_nonneg (α := ℝ), ha.1]) hM_pos.le,
         (div_le_one hM_pos).mpr ?_⟩
-      have hrM : (r.1 : ℝ) + 1 ≤ (M : ℝ) := by exact_mod_cast r.2
+      have hrM : (r.val : ℝ) + 1 ≤ (M : ℝ) := by exact_mod_cast r.isLt
       linarith [ha.2]
     have hhz := (HurwitzZeta.hasSum_hurwitzZeta_of_one_lt_re hrIcc hwre).mul_left
-      ((M : ℂ) ^ (-w) * z ^ r.1)
+      ((M : ℂ) ^ (-w) * z ^ r.val)
     rw [mul_assoc] at hhz
     refine hhz.congr_fun fun q ↦ ?_
-    have hpos_rhs : 0 ≤ (q : ℝ) + ((r.1 : ℝ) + a) / (M : ℝ) := by
-      have := hrIcc.1
-      positivity
-    have hmul : (M : ℂ) ^ (-w) * (((q : ℝ) + ((r.1 : ℝ) + a) / (M : ℝ) : ℝ) : ℂ) ^ (-w) =
-        ((((q * M + r.1 : ℕ) : ℂ) + (a : ℂ)) ^ (-w)) := by
-      have hreal : (M : ℝ) * ((q : ℝ) + ((r.1 : ℝ) + a) / (M : ℝ)) =
-          ((q * M + r.1 : ℕ) : ℝ) + a := by
+    have hmul : (M : ℂ) ^ (-w) * (((q : ℝ) + ((r.val : ℝ) + a) / (M : ℝ) : ℝ) : ℂ) ^ (-w) =
+        ((((q * M + r.val : ℕ) : ℂ) + (a : ℂ)) ^ (-w)) := by
+      have hreal : (M : ℝ) * ((q : ℝ) + ((r.val : ℝ) + a) / (M : ℝ)) =
+          ((q * M + r.val : ℕ) : ℝ) + a := by
         rw [mul_add, mul_div_cancel₀ _ hM_pos.ne']
         push_cast
         ring
-      rw [← ofReal_natCast M, ← mul_cpow_ofReal_nonneg hM_pos.le hpos_rhs, ← ofReal_mul, hreal,
+      rw [← ofReal_natCast M, ← ofReal_mul_cpow hM_pos.le, ← ofReal_mul, hreal,
         ofReal_add, ofReal_natCast]
-    have hzpow : z ^ (q * M + r.1) = z ^ r.1 := by
+    have hzpow : z ^ (q * M + r.val) = z ^ r.val := by
       rw [pow_add, mul_comm q M, pow_mul, hzM, one_pow, one_mul]
     rw [hzpow, div_eq_mul_inv, ← cpow_neg, ← hmul]
     push_cast
@@ -1006,12 +1003,12 @@ theorem hurwitzLerchRoot_eq_hurwitzLerchCont {M : ℕ} (hM : 0 < M) {z : ℂ} (h
     ring
   have hsum_rows := hasSum_sum fun r (_ : r ∈ (Finset.univ : Finset (Fin M))) ↦ hL r
   have hprod_sum : HasSum (fun p : ℕ × Fin M ↦
-      z ^ (p.1 * M + p.2.1) / (((p.1 * M + p.2.1 : ℕ) : ℂ) + (a : ℂ)) ^ w)
+      z ^ (p.1 * M + p.2.val) / (((p.1 * M + p.2.val : ℕ) : ℂ) + (a : ℂ)) ^ w)
       (hurwitzLerchZeta z w (a : ℂ)) :=
     e.hasSum_iff.mpr hg
   have htsum_eq : hurwitzLerchZeta z w (a : ℂ) =
       ∑' q : ℕ, ∑ r : Fin M,
-        z ^ (q * M + r.1) / (((q * M + r.1 : ℕ) : ℂ) + (a : ℂ)) ^ w := by
+        z ^ (q * M + r.val) / (((q * M + r.val : ℕ) : ℂ) + (a : ℂ)) ^ w := by
     rw [← hprod_sum.tsum_eq,
       hprod_sum.summable.tsum_prod' (fun _ ↦ (hasSum_fintype _).summable)]
     exact tsum_congr fun q ↦ tsum_fintype _
@@ -1077,7 +1074,7 @@ theorem polylogCont_eq_expZeta {α : ℝ} (hα : (α : UnitAddCircle) ≠ 0) (s 
   simp only [Finset.sum_range_one, Nat.cast_zero, zero_cpow hw0, div_zero, sub_zero] at hr
   refine hl.unique (hr.congr_fun fun n ↦ ?_)
   dsimp [z]
-  rw [mul_div_assoc', ← exp_nat_mul, ← exp_add]
+  rw [mul_div_assoc', ← exp_natCast_mul, ← exp_add]
   congr 1
   · congr 1; push_cast; ring
   · push_cast; rfl

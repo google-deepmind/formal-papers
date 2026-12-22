@@ -316,8 +316,8 @@ theorem Subobject.biprodIsoSup_inv_comp_desc_arrow {X : C} {U V : Subobject X} (
 theorem Subobject.simple_cokernel_arrow_iff_isCoatom {X : C} (U : Subobject X) :
     Simple (cokernel U.arrow) ↔ IsCoatom U := by
   let eIci : Set.Icc (kernelSubobject (cokernel.π U.arrow)) (⊤ : Subobject X) ≃o Set.Ici U :=
-    { toFun V := ⟨V.1, Set.mem_Ici.mpr (by simpa using V.2.1)⟩
-      invFun V := ⟨V.1, by simpa using Set.mem_Ici.mp V.2, le_top⟩
+    { toFun V := ⟨V.val, Set.mem_Ici.mpr (by simpa using V.property.1)⟩
+      invFun V := ⟨V.val, by simpa using Set.mem_Ici.mp V.property, le_top⟩
       left_inv _ := rfl, right_inv _ := rfl, map_rel_iff' := Iff.rfl }
   rw [simple_iff_subobject_isSimpleOrder,
     OrderIso.isSimpleOrder_iff ((Subobject.pullbackOrderIsoIcc (cokernel.π U.arrow)).trans eIci),
@@ -453,7 +453,7 @@ theorem subobjectClassClosure_def (P : ObjectProperty C) :
 theorem isSubobjectClosedClass_subobjectClassClosure (P : ObjectProperty C) :
     P.subobjectClassClosure.IsSubobjectClosedClass := by
   rw [subobjectClassClosure_def, sInf_eq_iInf']
-  exact isSubobjectClosedClass_iInf fun Q ↦ Q.2.2
+  exact isSubobjectClosedClass_iInf fun Q ↦ Q.property.2
 
 /-- Every object property `P` is contained in `P.subobjectClassClosure`. -/
 theorem le_subobjectClassClosure (P : ObjectProperty C) : P ≤ P.subobjectClassClosure :=

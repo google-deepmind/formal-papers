@@ -36,6 +36,11 @@ three-valued modal-epistemic semantics (see also Schipper, *Handbook of Epistemi
   structures with event valuations, defined-atom sets, minimal base spaces, three-valued formula
   satisfaction, projection invariance, and a concrete two-space non-vacuity witness under standard
   Lean axioms.
+
+## References
+
+* Gaia Belardinelli, Rasmus K. Rendsvig, *Awareness Logic: A Kripke-based Rendition of the
+  Heifetz-Meier-Schipper Model*, arXiv:2012.12982 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -240,7 +245,7 @@ instance instNonemptyWorld (F : Frame.{u, w} Ag) : Nonempty F.World :=
 private lemma eq_of_mem_of_mem {F : Frame.{u, w} Ag} {S₁ S₂ : F.Space} {w : F.World}
     (h₁ : w ∈ (S₁ : Set F.World)) (h₂ : w ∈ (S₂ : Set F.World)) : S₁ = S₂ := by
   apply SpaceElem.ext; by_contra hne
-  exact Set.disjoint_left.mp (F.spaces_pairwiseDisjoint S₁.2 S₂.2 hne) h₁ h₂
+  exact Set.disjoint_left.mp (F.spaces_pairwiseDisjoint S₁.property S₂.property hne) h₁ h₂
 
 private lemma exists_mem_space (F : Frame.{u, w} Ag) (w : F.World) :
     ∃ S : F.Space, w ∈ (S : Set F.World) := by
@@ -262,7 +267,7 @@ theorem spaceOf_eq_iff {F : Frame.{u, w} Ag} {w : F.World} {S : F.Space} :
   ⟨fun h ↦ h ▸ F.mem_spaceOf w, fun hw ↦ eq_of_mem_of_mem (F.mem_spaceOf w) hw⟩
 
 @[simp, grind =] theorem spaceOf_coe {F : Frame.{u, w} Ag} {S : F.Space} (x : S) :
-    F.spaceOf x = S := F.spaceOf_eq_iff.mpr x.2
+    F.spaceOf x = S := F.spaceOf_eq_iff.mpr x.property
 
 /-- Upward projection closure $D^\uparrow$ of $D \subseteq \mathrm{World}$ in frame `F`. -/
 def upClosure (F : Frame.{u, w} Ag) (D : Set F.World) : Set F.World :=
@@ -278,10 +283,10 @@ private lemma mem_upClosure_coe_iff {F : Frame.{u, w} Ag} {S : F.Space} {D : Set
     (hD : D ⊆ (S : Set F.World)) {S' : F.Space} (x : S') :
     (x : F.World) ∈ F.upClosure D ↔ ∃ h : S ≤ S', (F.proj h x : F.World) ∈ D := by
   rw [upClosure_def, mem_spaceUpClosure_iff]
-  refine ⟨?_, fun ⟨h, hx⟩ ↦ ⟨S, S', h, x.2, hD, hx⟩⟩
+  refine ⟨?_, fun ⟨h, hx⟩ ↦ ⟨S, S', h, x.property, hD, hx⟩⟩
   rintro ⟨S₁, S₁', hle, hw, hDS₁, hmem⟩
   have hS : S₁ = S := eq_of_mem_of_mem (hDS₁ hmem) (hD hmem)
-  have hS' : S₁' = S' := eq_of_mem_of_mem hw x.2
+  have hS' : S₁' = S' := eq_of_mem_of_mem hw x.property
   subst hS hS'; exact ⟨hle, hmem⟩
 
 /-- For $D \subseteq S$, $w \in D^\uparrow$ iff $S \le S(w)$ and the projection of $w$ to $S$
@@ -310,7 +315,7 @@ theorem upClosure_inter_space {F : Frame.{u, w} Ag} {S : F.Space} {D : Set F.Wor
 theorem mem_upClosure_space_iff {F : Frame.{u, w} Ag} {S : F.Space} {w : F.World} :
     w ∈ F.upClosure (S : Set F.World) ↔ S ≤ F.spaceOf w := by
   rw [F.mem_upClosure_of_subset Set.Subset.rfl]
-  exact ⟨fun ⟨h, _⟩ ↦ h, fun h ↦ ⟨h, (F.proj h ⟨w, F.mem_spaceOf w⟩).2⟩⟩
+  exact ⟨fun ⟨h, _⟩ ↦ h, fun h ↦ ⟨h, (F.proj h ⟨w, F.mem_spaceOf w⟩).property⟩⟩
 
 /-- The upward closure of the coarsest state space $\bot$ is the entire world carrier. -/
 theorem upClosure_bot (F : Frame.{u, w} Ag) :
@@ -395,7 +400,7 @@ theorem possSpace_proj (F : Frame.{u, w} Ag) (a : Ag) {S S' : F.Space} (h : S �
     have hcomp : F.proj (le_trans hT_poss hposs_S') w = F.proj hT_S (F.proj h w) :=
       congrFun (F.proj_comp hT_S h) w
     have hsub_T : F.poss a (F.proj hT_S (F.proj h w)) ⊆ (T : Set F.World) := by
-      rw [← hcomp, ← hppk]; rintro _ ⟨y, _, rfl⟩; exact y.2
+      rw [← hcomp, ← hppk]; rintro _ ⟨y, _, rfl⟩; exact y.property
     exact (F.possSpace_eq_iff.mpr hsub_T).symm.trans_le (F.possSpace_proj_le a hT_S (F.proj h w))
 
 end Frame
@@ -435,7 +440,7 @@ private lemma mem_coe_iff (E : Event F) {S' : F.Space} (x : S') :
     (x : F.World) ∈ E ↔ ∃ h : E.space ≤ S', (F.proj h x : F.World) ∈ E := by
   rw [← mem_carrier, E.carrier_eq_upClosure_inter,
     Frame.mem_upClosure_coe_iff Set.inter_subset_right]
-  exact ⟨fun ⟨h, hx⟩ ↦ ⟨h, hx.1⟩, fun ⟨h, hx⟩ ↦ ⟨h, hx, (F.proj h x).2⟩⟩
+  exact ⟨fun ⟨h, hx⟩ ↦ ⟨h, hx.1⟩, fun ⟨h, hx⟩ ↦ ⟨h, hx, (F.proj h x).property⟩⟩
 
 /-- A world $w$ belongs to an event $E$ iff $E.\mathrm{space} \le S(w)$ and the projection of $w$
 to $E.\mathrm{space}$ belongs to $E$. -/
@@ -511,7 +516,7 @@ theorem neg_def (E : Event F) :
   change w ∈ F.upClosure ((E.space : Set F.World) \ E.carrier) ↔ _
   rw [F.mem_upClosure_of_subset Set.sdiff_subset, E.mem_iff_proj_mem]
   exact ⟨fun ⟨h, _, hnot⟩ ↦ ⟨h, fun ⟨_, hmem⟩ ↦ hnot hmem⟩,
-    fun ⟨h, hnot⟩ ↦ ⟨h, (F.proj h ⟨w, F.mem_spaceOf w⟩).2, fun hmem ↦ hnot ⟨h, hmem⟩⟩⟩
+    fun ⟨h, hnot⟩ ↦ ⟨h, (F.proj h ⟨w, F.mem_spaceOf w⟩).property, fun hmem ↦ hnot ⟨h, hmem⟩⟩⟩
 
 /-- The union of an event and its event negation equals the upward closure of its base space. -/
 theorem carrier_union_neg_carrier (E : Event F) :
@@ -536,7 +541,7 @@ def iInf {ι : Sort*} (Es : ι → Event F) : Event F where
     have hle : (⨆ i, (Es i).space) ≤ F.spaceOf w :=
       iSup_le fun i ↦ (Es i).space_le_spaceOf_of_mem (hall i)
     exact ⟨hle, fun i ↦ ((Es i).proj_mem_iff (le_iSup (fun j ↦ (Es j).space) i) hle
-      ⟨w, F.mem_spaceOf w⟩).mpr (hall i), (F.proj hle ⟨w, F.mem_spaceOf w⟩).2⟩
+      ⟨w, F.mem_spaceOf w⟩).mpr (hall i), (F.proj hle ⟨w, F.mem_spaceOf w⟩).property⟩
 
 theorem iInf_def {ι : Sort*} (Es : ι → Event F) :
     (Event.iInf Es).carrier = (⋂ i, (Es i).carrier) ∧
@@ -565,7 +570,7 @@ def inf (E₁ E₂ : Event F) : Event F where
       sup_le (E₁.space_le_spaceOf_of_mem h₁) (E₂.space_le_spaceOf_of_mem h₂)
     exact ⟨hle, ⟨(E₁.proj_mem_iff le_sup_left hle ⟨w, F.mem_spaceOf w⟩).mpr h₁,
       (E₂.proj_mem_iff le_sup_right hle ⟨w, F.mem_spaceOf w⟩).mpr h₂⟩,
-      (F.proj hle ⟨w, F.mem_spaceOf w⟩).2⟩
+      (F.proj hle ⟨w, F.mem_spaceOf w⟩).property⟩
 
 theorem inf_def (E₁ E₂ : Event F) :
     (E₁.inf E₂).carrier = E₁.carrier ∩ E₂.carrier ∧
@@ -595,7 +600,7 @@ def know (a : Ag) (E : Event F) : Event F where
       have h₁ : E.space ≤ F.possSpace a w :=
         hu_space ▸ E.space_le_spaceOf_of_mem (hposs hu)
       have h₂ : F.possSpace a w ≤ F.spaceOf w := F.possSpace_le_spaceOf a w
-      refine ⟨le_trans h₁ h₂, ?_, (F.proj (le_trans h₁ h₂) x).2⟩
+      refine ⟨le_trans h₁ h₂, ?_, (F.proj (le_trans h₁ h₂) x).property⟩
       rw [← F.proj_preserve_knowledge a h₁ h₂ x (F.poss_subset_possSpace a w)]
       rintro _ ⟨_, ⟨y, hy, rfl⟩, rfl⟩
       exact (E.proj_mem_iff (le_refl E.space) h₁ y).mpr (hposs hy)
@@ -1004,13 +1009,13 @@ private lemma eq_bot_of_lt {S S' : SpaceElem twoSpaces.{w}} (hle : S ≤ S') (hn
 
 private noncomputable def twoProj {S S' : SpaceElem twoSpaces.{w}} (h : S ≤ S') (x : S') : S :=
   @dite S (S = S') (Classical.propDecidable _)
-    (fun hEq ↦ ⟨x.1, (congrArg SpaceElem.val hEq).symm ▸ x.2⟩)
+    (fun hEq ↦ ⟨x.val, (congrArg SpaceElem.val hEq).symm ▸ x.property⟩)
     (fun hne ↦ ⟨ULift.up .botWorld, (congrArg SpaceElem.val (eq_bot_of_lt h hne)).symm ▸ rfl⟩)
 
 private lemma twoProj_refl (S : SpaceElem twoSpaces.{w}) : twoProj (le_refl S) = id := by
   funext ⟨x, hx⟩
   apply Subtype.ext
-  change (@dite S (S = S) (Classical.propDecidable _) _ _).1 = x
+  change (@dite S (S = S) (Classical.propDecidable _) _ _).val = x
   rw [dite_eq_left_of_eq_true (eq_true rfl)]
 
 private lemma twoProj_surjective {S S' : SpaceElem twoSpaces.{w}} (h : S ≤ S') :
@@ -1025,7 +1030,7 @@ private lemma twoProj_surjective {S S' : SpaceElem twoSpaces.{w}} (h : S ≤ S')
     subst hS hS'
     rintro ⟨⟨w⟩, hw⟩; cases hw
     refine ⟨⟨ULift.up .topTrue, Or.inl rfl⟩, Subtype.ext ?_⟩
-    change (@dite botElem.{w} (botElem.{w} = topElem.{w}) (Classical.propDecidable _) _ _).1 = _
+    change (@dite botElem.{w} (botElem.{w} = topElem.{w}) (Classical.propDecidable _) _ _).val = _
     rw [dite_eq_right_of_eq_false (eq_false hEq)]
 
 private noncomputable abbrev twoFrame (Ag : Type u) : Frame.{u, w} Ag where
@@ -1065,11 +1070,11 @@ private noncomputable abbrev twoFrame (Ag : Type u) : Frame.{u, w} Ag where
     rintro ⟨w⟩; rw [mem_spaceUpClosure_iff]
     cases w
     · exact ⟨botElem.{w}, botElem.{w}, le_rfl, rfl, Set.Subset.rfl,
-        (twoProj (le_refl botElem.{w}) ⟨ULift.up .botWorld, rfl⟩).2⟩
+        (twoProj (le_refl botElem.{w}) ⟨ULift.up .botWorld, rfl⟩).property⟩
     · exact ⟨botElem.{w}, topElem.{w}, twoSpaces_bot_eq ▸ bot_le, Or.inl rfl, Set.Subset.rfl,
-        (twoProj (twoSpaces_bot_eq ▸ bot_le) ⟨ULift.up .topTrue, Or.inl rfl⟩).2⟩
+        (twoProj (twoSpaces_bot_eq ▸ bot_le) ⟨ULift.up .topTrue, Or.inl rfl⟩).property⟩
     · exact ⟨botElem.{w}, topElem.{w}, twoSpaces_bot_eq ▸ bot_le, Or.inr rfl, Set.Subset.rfl,
-        (twoProj (twoSpaces_bot_eq ▸ bot_le) ⟨ULift.up .topFalse, Or.inr rfl⟩).2⟩
+        (twoProj (twoSpaces_bot_eq ▸ bot_le) ⟨ULift.up .topFalse, Or.inr rfl⟩).property⟩
   stationarity _ {_ _} _ := rfl
   proj_preserve_ignorance _ {_ _} _ _ := Set.Subset.rfl
   proj_preserve_knowledge _ {S S' _} h₁ _ _ hsub := by

@@ -40,6 +40,8 @@ connected component of `G` has even cardinality.
   ISBN 978-0-8218-4759-6.
 - László Babai, Anna Gál, and Avi Wigderson, *Superpolynomial lower bounds for monotone span
   programs*, Combinatorica **19** (1999), no. 3, 301–319, `doi:10.1007/s004930050058`.
+* Bruno Cavalar, Mika Göös, Artur Riazanov, Anastasia Sofronova, Dmitry Sokolov, *Monotone
+  Circuit Complexity of Matching*, arXiv:2507.16105 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -262,17 +264,17 @@ private lemma even_card_component_of_hasOddDegreeSpanningSubgraph {V : Type*} [F
   let HC : SimpleGraph C.supp := (H.induce C.supp).coe
   have hdegHC : ∀ u : C.supp, Odd (HC.degree u) := by
     intro u
-    have himg : Subtype.val '' HC.neighborSet u = H.neighborSet u.1 := by
+    have himg : Subtype.val '' HC.neighborSet u = H.neighborSet u.val := by
       ext v
       simp only [HC, Set.mem_image, _root_.SimpleGraph.Subgraph.mem_neighborSet, Subtype.exists,
         exists_and_right, exists_eq_right]
       exact ⟨fun ⟨_, h⟩ ↦ h.2.2, fun hv ↦
-        ⟨C.mem_supp_of_adj_mem_supp u.2 (H.adj_sub hv), u.2,
-          C.mem_supp_of_adj_mem_supp u.2 (H.adj_sub hv), hv⟩⟩
-    rw [show HC.degree u = (H.neighborSet u.1).ncard by
+        ⟨C.mem_supp_of_adj_mem_supp u.property (H.adj_sub hv), u.property,
+          C.mem_supp_of_adj_mem_supp u.property (H.adj_sub hv), hv⟩⟩
+    rw [show HC.degree u = (H.neighborSet u.val).ncard by
       rw [← himg, Set.ncard_image_of_injective _ Subtype.val_injective,
         _root_.SimpleGraph.ncard_neighborSet]]
-    exact (hdeg u.1).2
+    exact (hdeg u.val).2
   have hev := HC.even_card_odd_degree_vertices
   rwa [show Finset.univ.filter (fun u : C.supp ↦ Odd (HC.degree u)) = Finset.univ from by
     ext u; simp [hdegHC u], Finset.card_univ, ← Nat.card_eq_fintype_card] at hev

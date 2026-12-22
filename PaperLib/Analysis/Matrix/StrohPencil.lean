@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Analysis.Matrix.StrohFamily
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Basic.Real.Basic
@@ -9,7 +10,6 @@ public import Mathlib.Topology.Instances.Matrix
 
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Matrix.PosDef
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 import Mathlib.LinearAlgebra.Matrix.Block
 import TauCeti.Analysis.Matrix.PosDef
 import TauCeti.Topology.Instances.Matrix
@@ -49,12 +49,13 @@ Barnett–Lothe integral matrices `barnettLotheH` and `barnettLotheS` under stan
   `Matrix.IsRotationalPosDef.posDef_barnettLotheH`,
   `Matrix.IsRotationalPosDef.isUnit_barnettLotheH`,
   `Matrix.IsRotationalPosDef.posDef_inv_barnettLotheH`,
+  `Matrix.IsRotationalPosDef.barnettLotheH_eq_pi_smul_fuMielkeH`,
+  `Matrix.IsRotationalPosDef.barnettLotheS_eq_neg_pi_smul_fuMielkeS`,
   `Matrix.IsRotationalPosDef.eventually_nhds`,
   `Matrix.IsRotationalPosDef.continuousAt_barnettLotheH`,
   `Matrix.IsRotationalPosDef.continuousAt_barnettLotheS`.
 - **Two-dimensional witnesses and sharpness**:
   `Matrix.strohCoupledWitnessR`, `Matrix.isRotationalPosDef_one_strohCoupledWitnessR_four`,
-  `Matrix.re_ne_zero_of_mem_spectrum_strohCoupledWitness`,
   `Matrix.not_isRotationalPosDef_one_zero_neg_one`,
   `Matrix.I_mem_spectrum_strohBlock_one_zero_neg_one`.
 
@@ -69,6 +70,9 @@ Barnett–Lothe integral matrices `barnettLotheH` and `barnettLotheS` under stan
   of Agmon's condition*, J. Elasticity 51 (1998), 23–41.
 - Y. B. Fu and A. Mielke, *A new identity for the surface-impedance matrix and its application to
   the determination of surface-wave speeds*, Proc. R. Soc. Lond. A 458 (2002), 2523–2543.
+* Marius Apetrii, Emilian Bulgariu, Ionel-Dumitrel Ghiba, Hassam Khan, Patrizio Neff,
+  *Propagation of Love waves in linear elastic isotropic Cosserat materials*, arXiv:2505.11103
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -86,54 +90,54 @@ variable {n : Type*}
 
 /-- The rotated leading Stroh coefficient matrix
 `cos² θ • T - (sin θ cos θ) • (R + Rᵀ) + sin² θ • Q`. -/
-noncomputable def strohRotatedT (T R Q : Matrix n n ℝ) (θ : ℝ) : Matrix n n ℝ :=
-  Real.cos θ ^ 2 • T - (Real.sin θ * Real.cos θ) • (R + Rᵀ) + Real.sin θ ^ 2 • Q
+@[expose] noncomputable def strohRotatedT (T R Q : Matrix n n ℝ) (θ : ℝ) : Matrix n n ℝ :=
+  strohFamilyT T Q R θ
 
 theorem strohRotatedT_def (T R Q : Matrix n n ℝ) (θ : ℝ) :
     strohRotatedT T R Q θ =
       Real.cos θ ^ 2 • T - (Real.sin θ * Real.cos θ) • (R + Rᵀ) + Real.sin θ ^ 2 • Q := by
-  rw [strohRotatedT]
+  rw [strohRotatedT, strohFamilyT]
 
 @[simp, grind =]
 theorem strohRotatedT_apply (T R Q : Matrix n n ℝ) (θ : ℝ) (i j : n) :
     strohRotatedT T R Q θ i j =
       Real.cos θ ^ 2 * T i j - Real.sin θ * Real.cos θ * (R i j + R j i) +
         Real.sin θ ^ 2 * Q i j := by
-  rw [strohRotatedT]; rfl
+  rw [strohRotatedT, strohFamilyT]; rfl
 
 /-- The rotated coupling Stroh coefficient matrix
 `cos² θ • R + (sin θ cos θ) • (T - Q) - sin² θ • Rᵀ`. -/
-noncomputable def strohRotatedR (T R Q : Matrix n n ℝ) (θ : ℝ) : Matrix n n ℝ :=
-  Real.cos θ ^ 2 • R + (Real.sin θ * Real.cos θ) • (T - Q) - Real.sin θ ^ 2 • Rᵀ
+@[expose] noncomputable def strohRotatedR (T R Q : Matrix n n ℝ) (θ : ℝ) : Matrix n n ℝ :=
+  strohFamilyR T Q R θ
 
 theorem strohRotatedR_def (T R Q : Matrix n n ℝ) (θ : ℝ) :
     strohRotatedR T R Q θ =
       Real.cos θ ^ 2 • R + (Real.sin θ * Real.cos θ) • (T - Q) - Real.sin θ ^ 2 • Rᵀ := by
-  rw [strohRotatedR]
+  rw [strohRotatedR, strohFamilyR]
 
 @[simp, grind =]
 theorem strohRotatedR_apply (T R Q : Matrix n n ℝ) (θ : ℝ) (i j : n) :
     strohRotatedR T R Q θ i j =
       Real.cos θ ^ 2 * R i j + Real.sin θ * Real.cos θ * (T i j - Q i j) -
         Real.sin θ ^ 2 * R j i := by
-  rw [strohRotatedR]; rfl
+  rw [strohRotatedR, strohFamilyR]; rfl
 
 /-- The rotated complementary Stroh coefficient matrix
 `cos² θ • Q + (sin θ cos θ) • (R + Rᵀ) + sin² θ • T`. -/
-noncomputable def strohRotatedQ (T R Q : Matrix n n ℝ) (θ : ℝ) : Matrix n n ℝ :=
-  Real.cos θ ^ 2 • Q + (Real.sin θ * Real.cos θ) • (R + Rᵀ) + Real.sin θ ^ 2 • T
+@[expose] noncomputable def strohRotatedQ (T R Q : Matrix n n ℝ) (θ : ℝ) : Matrix n n ℝ :=
+  strohFamilyQ T Q R θ
 
 theorem strohRotatedQ_def (T R Q : Matrix n n ℝ) (θ : ℝ) :
     strohRotatedQ T R Q θ =
       Real.cos θ ^ 2 • Q + (Real.sin θ * Real.cos θ) • (R + Rᵀ) + Real.sin θ ^ 2 • T := by
-  rw [strohRotatedQ]
+  rw [strohRotatedQ, strohFamilyQ]
 
 @[simp, grind =]
 theorem strohRotatedQ_apply (T R Q : Matrix n n ℝ) (θ : ℝ) (i j : n) :
     strohRotatedQ T R Q θ i j =
       Real.cos θ ^ 2 * Q i j + Real.sin θ * Real.cos θ * (R i j + R j i) +
         Real.sin θ ^ 2 * T i j := by
-  rw [strohRotatedQ]; rfl
+  rw [strohRotatedQ, strohFamilyQ]; rfl
 
 /-- Rotational positive definiteness of `(T, R, Q)`: `strohRotatedT T R Q θ` is symmetric positive
 definite for every angle `θ ∈ [0, π]`. -/
@@ -249,18 +253,18 @@ theorem isSymm_strohRotatedQ {T R Q : Matrix n n ℝ} (hT : T.IsSymm) (hQ : Q.Is
 
 /-- At angle `θ = 0`, `strohRotatedT T R Q 0 = T`. -/
 @[simp]
-theorem strohRotatedT_zero (T R Q : Matrix n n ℝ) : strohRotatedT T R Q 0 = T := by
-  apply Matrix.ext; intro i j; simp [strohRotatedT_apply]
+theorem strohRotatedT_zero (T R Q : Matrix n n ℝ) : strohRotatedT T R Q 0 = T :=
+  strohFamilyT_zero T Q R
 
 /-- At angle `θ = 0`, `strohRotatedR T R Q 0 = R`. -/
 @[simp]
-theorem strohRotatedR_zero (T R Q : Matrix n n ℝ) : strohRotatedR T R Q 0 = R := by
-  apply Matrix.ext; intro i j; simp [strohRotatedR_apply]
+theorem strohRotatedR_zero (T R Q : Matrix n n ℝ) : strohRotatedR T R Q 0 = R :=
+  strohFamilyR_zero T Q R
 
 /-- At angle `θ = 0`, `strohRotatedQ T R Q 0 = Q`. -/
 @[simp]
-theorem strohRotatedQ_zero (T R Q : Matrix n n ℝ) : strohRotatedQ T R Q 0 = Q := by
-  apply Matrix.ext; intro i j; simp [strohRotatedQ_apply]
+theorem strohRotatedQ_zero (T R Q : Matrix n n ℝ) : strohRotatedQ T R Q 0 = Q :=
+  strohFamilyQ_zero T Q R
 
 /-- At angle `θ = π / 2`, `strohRotatedT T R Q (π / 2) = Q`. -/
 @[simp]
@@ -282,35 +286,26 @@ theorem strohRotatedQ_pi_div_two (T R Q : Matrix n n ℝ) :
 
 /-- Shifting the rotation angle by `π / 2` turns `strohRotatedT` into `strohRotatedQ`. -/
 theorem strohRotatedQ_eq_strohRotatedT_add_pi_div_two (T R Q : Matrix n n ℝ) (θ : ℝ) :
-    strohRotatedQ T R Q θ = strohRotatedT T R Q (θ + Real.pi / 2) := by
-  apply Matrix.ext; intro i j
-  simp only [strohRotatedQ_apply, strohRotatedT_apply, Real.cos_add_pi_div_two,
-    Real.sin_add_pi_div_two]
-  ring
+    strohRotatedQ T R Q θ = strohRotatedT T R Q (θ + Real.pi / 2) :=
+  (strohFamilyT_add_pi_div_two T Q R θ).symm
 
 /-- `strohRotatedT T R Q` is `π`-periodic in `θ`. -/
 @[simp]
 theorem strohRotatedT_add_pi (T R Q : Matrix n n ℝ) (θ : ℝ) :
-    strohRotatedT T R Q (θ + Real.pi) = strohRotatedT T R Q θ := by
-  apply Matrix.ext; intro i j
-  simp only [strohRotatedT_apply, Real.cos_add_pi, Real.sin_add_pi]
-  ring
+    strohRotatedT T R Q (θ + Real.pi) = strohRotatedT T R Q θ :=
+  strohFamilyT_add_pi T Q R θ
 
 /-- `strohRotatedR T R Q` is `π`-periodic in `θ`. -/
 @[simp]
 theorem strohRotatedR_add_pi (T R Q : Matrix n n ℝ) (θ : ℝ) :
-    strohRotatedR T R Q (θ + Real.pi) = strohRotatedR T R Q θ := by
-  apply Matrix.ext; intro i j
-  simp only [strohRotatedR_apply, Real.cos_add_pi, Real.sin_add_pi]
-  ring
+    strohRotatedR T R Q (θ + Real.pi) = strohRotatedR T R Q θ :=
+  strohFamilyR_add_pi T Q R θ
 
 /-- `strohRotatedQ T R Q` is `π`-periodic in `θ`. -/
 @[simp]
 theorem strohRotatedQ_add_pi (T R Q : Matrix n n ℝ) (θ : ℝ) :
-    strohRotatedQ T R Q (θ + Real.pi) = strohRotatedQ T R Q θ := by
-  apply Matrix.ext; intro i j
-  simp only [strohRotatedQ_apply, Real.cos_add_pi, Real.sin_add_pi]
-  ring
+    strohRotatedQ T R Q (θ + Real.pi) = strohRotatedQ T R Q θ :=
+  strohFamilyQ_add_pi T Q R θ
 
 /-- `Function.Periodic` wrapper for `strohRotatedT T R Q` with period `π`. -/
 theorem periodic_strohRotatedT (T R Q : Matrix n n ℝ) :
@@ -670,10 +665,6 @@ theorem IsRotationalPosDef.isSymm_right {T R Q : Matrix n n ℝ} (hrot : IsRotat
     Q.IsSymm :=
   isHermitian_iff_isSymm.mp hrot.posDef_right.isHermitian
 
-private lemma posDef_smul_iff {A : Matrix n n ℝ} {c : ℝ} (hc : 0 < c) :
-    (c • A).PosDef ↔ A.PosDef :=
-  ⟨fun h ↦ by simpa [inv_smul_smul₀ hc.ne'] using h.smul (inv_pos.mpr hc), fun h ↦ h.smul hc⟩
-
 /-- Characterization of `IsRotationalPosDef T R Q` via open angles `φ ∈ (-π/2, π/2)` shifted by
 `θ = φ + π/2`. -/
 theorem isRotationalPosDef_iff_Ioo_neg_pi_div_two {T R Q : Matrix n n ℝ} :
@@ -711,35 +702,9 @@ every `r : ℝ`. -/
 theorem isRotationalPosDef_iff_pencil_add {T R Q : Matrix n n ℝ} :
     IsRotationalPosDef T R Q ↔
       T.PosDef ∧ ∀ r : ℝ, (r ^ 2 • T + r • (R + Rᵀ) + Q).PosDef := by
-  rw [isRotationalPosDef_iff_Ioo_neg_pi_div_two]
-  refine and_congr_right' ⟨fun h r ↦ ?_, fun h φ hφ ↦ ?_⟩
-  · let φ := Real.arctan r
-    have hφ' : φ ∈ Set.Ioo (-(Real.pi / 2)) (Real.pi / 2) :=
-      ⟨Real.neg_pi_div_two_lt_arctan r, Real.arctan_lt_pi_div_two r⟩
-    have hφ : φ ∈ Set.Ioo (-Real.pi / 2) (Real.pi / 2) := ⟨by linarith [hφ'.1], hφ'.2⟩
-    have hcos : 0 < Real.cos φ := Real.cos_pos_of_mem_Ioo hφ'
-    have htan : Real.tan φ = r := Real.tan_arctan r
-    have hscale :
-        Real.sin φ ^ 2 • T + (Real.sin φ * Real.cos φ) • (R + Rᵀ) + Real.cos φ ^ 2 • Q =
-          Real.cos φ ^ 2 • (r ^ 2 • T + r • (R + Rᵀ) + Q) := by
-      rw [← htan, Real.tan_eq_sin_div_cos]
-      apply Matrix.ext; intro i j
-      simp only [Matrix.add_apply, Matrix.smul_apply, smul_eq_mul]
-      have hne : Real.cos φ ≠ 0 := hcos.ne'
-      field_simp [hne]
-    exact (posDef_smul_iff (sq_pos_of_pos hcos)).mp (hscale ▸ h φ hφ)
-  · have hφ' : φ ∈ Set.Ioo (-(Real.pi / 2)) (Real.pi / 2) := ⟨by linarith [hφ.1], hφ.2⟩
-    have hcos : 0 < Real.cos φ := Real.cos_pos_of_mem_Ioo hφ'
-    have hscale :
-        Real.sin φ ^ 2 • T + (Real.sin φ * Real.cos φ) • (R + Rᵀ) + Real.cos φ ^ 2 • Q =
-          Real.cos φ ^ 2 • (Real.tan φ ^ 2 • T + Real.tan φ • (R + Rᵀ) + Q) := by
-      rw [Real.tan_eq_sin_div_cos]
-      apply Matrix.ext; intro i j
-      simp only [Matrix.add_apply, Matrix.smul_apply, smul_eq_mul]
-      have hne : Real.cos φ ≠ 0 := hcos.ne'
-      field_simp [hne]
-    rw [hscale]
-    exact (h (Real.tan φ)).smul (sq_pos_of_pos hcos)
+  rw [isRotationalPosDef_iff_forall]
+  exact (strohFamilyT_posDef_iff_pencil_posDef T Q R).trans
+    ⟨fun ⟨hT, _, hP⟩ ↦ ⟨hT, hP⟩, fun ⟨hT, hP⟩ ↦ ⟨hT, by simpa using hP 0, hP⟩⟩
 
 /-- **Real-line quadratic pencil equivalence**: `IsRotationalPosDef T R Q` holds if and only if
 `T` is positive definite and `r² • T - r • (R + Rᵀ) + Q` is positive definite for every `r : ℝ`. -/
@@ -898,18 +863,6 @@ private noncomputable def matrixQuadFormCLM {n : Type*} [Fintype n] (v : n → �
   map_smul' c M := by simp [Matrix.smul_mulVec, dotProduct_smul]
   cont := Continuous.dotProduct continuous_const (continuous_id.matrix_mulVec continuous_const)
 
-private lemma continuous_strohRotatedT {n : Type*} (T R Q : Matrix n n ℝ) :
-    Continuous (strohRotatedT T R Q) := by
-  apply continuous_matrix fun i j ↦ ?_
-  simp only [strohRotatedT_apply]
-  fun_prop
-
-private lemma continuous_strohRotatedR {n : Type*} (T R Q : Matrix n n ℝ) :
-    Continuous (strohRotatedR T R Q) := by
-  apply continuous_matrix fun i j ↦ ?_
-  simp only [strohRotatedR_apply]
-  fun_prop
-
 section FixedTriple
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
@@ -933,10 +886,8 @@ theorem isSymm_barnettLotheH {T R Q : Matrix n n ℝ} (hT : T.IsSymm) (hQ : Q.Is
 /-- Under `IsRotationalPosDef T R Q`, `θ ↦ (strohRotatedT T R Q θ)⁻¹` is continuous on `ℝ`. -/
 theorem IsRotationalPosDef.continuous_inv_strohRotatedT {T R Q : Matrix n n ℝ}
     (hrot : IsRotationalPosDef T R Q) :
-    Continuous fun θ : ℝ ↦ (strohRotatedT T R Q θ)⁻¹ := by
-  rw [continuous_iff_continuousAt]
-  intro θ
-  exact (continuous_strohRotatedT T R Q).continuousAt.matrix_inv (hrot.posDef θ).det_pos.ne'
+    Continuous fun θ : ℝ ↦ (strohRotatedT T R Q θ)⁻¹ :=
+  continuous_strohFamilyT_inv hrot.posDef
 
 /-- Entrywise integral representation of `barnettLotheH T R Q` under rotational positive
 definiteness. -/
@@ -956,8 +907,26 @@ theorem IsRotationalPosDef.barnettLotheS_apply {T R Q : Matrix n n ℝ}
   rw [barnettLotheS_def]
   have hint :=
     (hrot.continuous_inv_strohRotatedT.mul
-      (continuous_strohRotatedR T R Q).matrix_transpose).intervalIntegrable (μ := volume) 0 Real.pi
+      (continuous_strohFamilyR T Q R).matrix_transpose).intervalIntegrable (μ := volume) 0 Real.pi
   exact ((matrixEntryCLM i j).intervalIntegral_comp_comm hint).symm
+
+/-- Under `IsRotationalPosDef T R Q`, `barnettLotheH T R Q = Real.pi • fuMielkeH T Q R`. -/
+theorem IsRotationalPosDef.barnettLotheH_eq_pi_smul_fuMielkeH {T R Q : Matrix n n ℝ}
+    (hrot : IsRotationalPosDef T R Q) :
+    barnettLotheH T R Q = Real.pi • fuMielkeH T Q R := by
+  apply Matrix.ext; intro i j
+  rw [hrot.barnettLotheH_apply i j, Matrix.smul_apply, fuMielkeH_apply, smul_eq_mul,
+    ← mul_assoc, mul_inv_cancel₀ Real.pi_ne_zero, one_mul]
+  rfl
+
+/-- Under `IsRotationalPosDef T R Q`, `barnettLotheS T R Q = (-Real.pi) • fuMielkeS T Q R`. -/
+theorem IsRotationalPosDef.barnettLotheS_eq_neg_pi_smul_fuMielkeS {T R Q : Matrix n n ℝ}
+    (hrot : IsRotationalPosDef T R Q) :
+    barnettLotheS T R Q = (-Real.pi) • fuMielkeS T Q R := by
+  apply Matrix.ext; intro i j
+  rw [hrot.barnettLotheS_apply i j, Matrix.smul_apply, fuMielkeS_apply, smul_eq_mul,
+    neg_mul, neg_mul, mul_neg, neg_neg, ← mul_assoc, mul_inv_cancel₀ Real.pi_ne_zero, one_mul]
+  rfl
 
 /-- Quadratic-form integral representation of `barnettLotheH T R Q` under rotational positive
 definiteness. -/
@@ -1139,7 +1108,7 @@ theorem IsRotationalPosDef.continuousAt_barnettLotheH {P n : Type*} [Topological
     hrot₀.continuous_inv_strohRotatedT.continuousOn ?_ fun θ hθ ↦ ?_
   · filter_upwards [eventually_det_strohRotatedT_ne_zero hrot₀ hT hR hQ] with p hp
     intro θ hθ
-    exact ((continuous_strohRotatedT (T p) (R p) (Q p)).continuousAt.matrix_inv
+    exact ((continuous_strohFamilyT (T p) (Q p) (R p)).continuousAt.matrix_inv
       (hp θ hθ)).continuousWithinAt
   · have hleft : ContinuousAt
         (fun z : P × ℝ ↦ (strohRotatedT (T z.1) (R z.1) (Q z.1) z.2)⁻¹) (p₀, θ) :=
@@ -1160,12 +1129,12 @@ theorem IsRotationalPosDef.continuousAt_barnettLotheS {P n : Type*} [Topological
   have hcont₀ : Continuous fun θ : ℝ ↦
       (strohRotatedT (T p₀) (R p₀) (Q p₀) θ)⁻¹ * (strohRotatedR (T p₀) (R p₀) (Q p₀) θ)ᵀ :=
     hrot₀.continuous_inv_strohRotatedT.mul
-      (continuous_strohRotatedR (T p₀) (R p₀) (Q p₀)).matrix_transpose
+      (continuous_strohFamilyR (T p₀) (Q p₀) (R p₀)).matrix_transpose
   refine continuousAt_intervalIntegral_of_jointly_continuousAt hcont₀.continuousOn ?_ fun θ hθ ↦ ?_
   · filter_upwards [eventually_det_strohRotatedT_ne_zero hrot₀ hT hR hQ] with p hp
     intro θ hθ
-    exact (((continuous_strohRotatedT (T p) (R p) (Q p)).continuousAt.matrix_inv (hp θ hθ)).mul
-      (continuous_strohRotatedR (T p) (R p) (Q p)).matrix_transpose.continuousAt).continuousWithinAt
+    exact (((continuous_strohFamilyT (T p) (Q p) (R p)).continuousAt.matrix_inv (hp θ hθ)).mul
+      (continuous_strohFamilyR (T p) (Q p) (R p)).matrix_transpose.continuousAt).continuousWithinAt
   · have hinv : ContinuousAt
         (fun z : P × ℝ ↦ (strohRotatedT (T z.1) (R z.1) (Q z.1) z.2)⁻¹) (p₀, θ) :=
       (continuousAt_uncurry_strohRotatedT hT hR hQ θ).matrix_inv (hrot₀ θ hθ).det_pos.ne'
@@ -1222,9 +1191,7 @@ theorem isRotationalPosDef_one_strohCoupledWitnessR_four :
       Matrix.transpose_apply]
     fin_cases i <;> fin_cases j <;> simp [strohCoupledWitnessR_def] <;> norm_num
 
-/-- Every eigenvalue of the coupled `Fin 2` Stroh witness `(1, strohCoupledWitnessR, 4 • 1)` has
-nonzero real part, and its Barnett–Lothe matrix `H` is symmetric positive definite. -/
-theorem re_ne_zero_of_mem_spectrum_strohCoupledWitness :
+private theorem re_ne_zero_of_mem_spectrum_strohCoupledWitness :
     (∀ μ ∈ spectrum ℂ
         (strohBlock (1 : Matrix (Fin 2) (Fin 2) ℝ) strohCoupledWitnessR ((4 : ℝ) • 1)),
       μ.re ≠ 0) ∧

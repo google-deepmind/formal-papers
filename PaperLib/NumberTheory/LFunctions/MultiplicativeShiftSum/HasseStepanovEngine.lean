@@ -9,26 +9,28 @@ import Mathlib.Data.Nat.Prime.Infinite
 import Mathlib.LinearAlgebra.Matrix.Adjugate
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
+import Mathlib.NumberTheory.MulChar.Lemmas
 import Mathlib.RingTheory.AdjoinRoot
 import Mathlib.RingTheory.Localization.FractionRing
 import Mathlib.RingTheory.RootsOfUnity.Complex
 import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import Mathlib.RingTheory.UniqueFactorizationDomain.Multiplicity
-import TauCeti.Algebra.Polynomial.Taylor
+import TauCeti.Algebra.Polynomial.HasseDeriv
+import TauCeti.FieldTheory.Finite.RootsOfUnity
 import TauCeti.FieldTheory.Kummer.Cyclic
 
 /-!
 # Hasse-Derivative and Stepanov Auxiliary-Polynomial Character Sum Engine
 
 Establishes from first principles under standard Lean axioms the general order-`d` Stepanov
-auxiliary-polynomial bound for multiplicative character sums `∑ x : F, ψ (f.eval x)` over an
-arbitrary finite field `F`, where `ψ : MulChar F ℂ` has order `d ≥ 2` and `f : Polynomial F` is
+auxiliary-polynomial bound for multiplicative character sums `∑ x: F, ψ (f.eval x)` over an
+arbitrary finite field `F`, where `ψ: MulChar F ℂ` has order `d ≥ 2` and `f: Polynomial F` is
 monic of positive degree and not a `q`-th power in `Polynomial F` for any prime divisor `q ∣ d`
 (Stepanov 1969, Schmidt, Springer LNM 536, 1976, Ch. I, Lemma 2D and Theorem 2C, and Iwaniec and
 Kowalski, AMS Colloq. Publ. 53, 2004, Sections 11.3–11.7).
 
 Paired 1-to-1
-(`\label{subsec:mss-hasse-stepanov-engine}`): `stepanovThreshold`, `stepanovCosetSet`,
+: `stepanovThreshold`, `stepanovCosetSet`,
 `stepanovCosetConst`, `stepanovCharConst`, `stepanovCharConst_pos`, `eq_of_eval_X_pow_eq`,
 `sum_eval_X_pow_mul_pow_ne_zero`, `abs_card_stepanovCosetSet_sub_div_le`,
 `norm_sum_mulChar_eval_le_stepanov`, `norm_sum_mulChar_eval_le_stepanov_of_coprime`,
@@ -154,13 +156,6 @@ theorem stepanovCharConst_three_two : stepanovCharConst 3 2 = 4096 := by
 
 /-! ### 2. Multiplicative Characters on Finite Fields and Small-Field Bounds -/
 
-/-- The order of `ψ : MulChar F ℂ` on a finite field `F` divides `Fintype.card F - 1`. -/
-theorem orderOf_mulChar_dvd_card_sub_one {F : Type*} [Field F] [Fintype F]
-    (ψ : MulChar F ℂ) : orderOf ψ ∣ Fintype.card F - 1 := by
-  classical
-  have hdvd : orderOf ψ ∣ Fintype.card Fˣ := orderOf_dvd_of_pow_eq_one ψ.pow_card_eq_one
-  rwa [Fintype.card_units] at hdvd
-
 /-- Every value of `ψ : MulChar F ℂ` on a finite field `F` has complex norm at most `1`. -/
 theorem norm_mulChar_apply_le_one {F : Type*} [Field F] [Finite F]
     (ψ : MulChar F ℂ) (y : F) : ‖ψ y‖ ≤ 1 := by
@@ -194,14 +189,8 @@ private lemma coeff_sum_monomial_fin {R : Type*} [Semiring R] {n : ℕ}
     (f : Fin n → R) (j : Fin n) :
     (∑ i : Fin n, Polynomial.monomial (i : ℕ) (f i)).coeff (j : ℕ) = f j := by
   rw [Polynomial.finsetSum_coeff]
-  have h : ∀ i : Fin n, (Polynomial.monomial (i : ℕ) (f i)).coeff (j : ℕ) =
-      if i = j then f j else 0 := fun i ↦ by
-    rw [Polynomial.coeff_monomial, Finsupp.single_apply]
-    by_cases hij : (i : ℕ) = (j : ℕ)
-    · rw [ite_eq_left hij, ite_eq_left (Fin.ext hij), Fin.ext hij]
-    · rw [ite_eq_right hij, ite_eq_right (fun h ↦ hij (congrArg Fin.val h))]
-  simp_rw [h]
-  exact (Finset.sum_ite_eq' Finset.univ j (fun _ ↦ f j)).trans (ite_eq_left (Finset.mem_univ j))
+  simp only [Polynomial.coeff_monomial, Finsupp.single_apply, Fin.val_inj]
+  exact (Finset.sum_ite_eq Finset.univ j f).trans (ite_eq_left (Finset.mem_univ j))
 
 /-- **Bivariate `Q`-adic evaluation uniqueness**: if `P₁, P₂ : Polynomial (Polynomial F)` have all
 `Y`-coefficients of `X`-degree `< Q` and satisfy `P₁.eval (X ^ Q) = P₂.eval (X ^ Q)`, then
@@ -260,14 +249,6 @@ private lemma exists_cyclic_gen_units (F : Type*) [Field F] [Fintype F] :
   obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := Fˣ)
   refine ⟨g, hg, ?_⟩
   rw [orderOf_eq_card_of_forall_mem_zpowers hg, Nat.card_eq_fintype_card, Fintype.card_units]
-
-private lemma exists_primitiveRoot_of_dvd_card_sub_one {F : Type*} [Field F] [Fintype F]
-    {d : ℕ} (hdvd : d ∣ Fintype.card F - 1) : ∃ ζ₀ : F, IsPrimitiveRoot ζ₀ d := by
-  obtain ⟨g, _, hord_g⟩ := exists_cyclic_gen_units F
-  have hprim : IsPrimitiveRoot (g ^ ((Fintype.card F - 1) / d)) d :=
-    IsPrimitiveRoot.pow (Nat.sub_pos_of_lt Fintype.one_lt_card)
-      (IsPrimitiveRoot.iff_orderOf.mpr hord_g) (Nat.div_mul_cancel hdvd).symm
-  exact ⟨((g ^ ((Fintype.card F - 1) / d) : Fˣ) : F), IsPrimitiveRoot.coe_units_iff.mpr hprim⟩
 
 private lemma natDegree_coeff_mul_le {F : Type*} [CommRing F]
     {P₁ P₂ : Polynomial (Polynomial F)} {B₁ B₂ : ℕ}
@@ -355,11 +336,11 @@ private lemma kummer_cramer_det_ne_zero {F : Type*} [Field F] [Fintype F]
   have ha_npow : ∀ q : ℕ, q.Prime → q ∣ d → ∀ c : K, c ^ q ≠ a := fun q hq hqd c hc ↦ by
     have hfY_monic : f_Y.Monic := hf_monic.map Polynomial.C
     obtain ⟨AB, hAB⟩ := IsLocalization.surj (nonZeroDivisors R) c
-    have hB_ne : AB.2.1 ≠ 0 := mem_nonZeroDivisors_iff_ne_zero.mp AB.2.2
-    have hpow_AB : c ^ q * algebraMap R K (AB.2.1 ^ q) = algebraMap R K (AB.1 ^ q) := by
+    have hB_ne : AB.2.val ≠ 0 := mem_nonZeroDivisors_iff_ne_zero.mp AB.2.property
+    have hpow_AB : c ^ q * algebraMap R K (AB.2.val ^ q) = algebraMap R K (AB.1 ^ q) := by
       rw [map_pow, ← mul_pow, hAB, map_pow]
     rw [hc, div_mul_eq_mul_div, div_eq_iff hmap_cf_ne, ← map_mul, ← map_mul] at hpow_AB
-    have hpoly_eq : f_Y * AB.2.1 ^ q = AB.1 ^ q * c_f := IsFractionRing.injective R K hpow_AB
+    have hpoly_eq : f_Y * AB.2.val ^ q = AB.1 ^ q * c_f := IsFractionRing.injective R K hpow_AB
     have hA_ne : AB.1 ≠ 0 := fun hA0 ↦ by
       rw [hA0, zero_pow hq.ne_zero, zero_mul] at hpoly_eq
       exact mul_ne_zero hfY_monic.ne_zero (pow_ne_zero q hB_ne) hpoly_eq
@@ -371,7 +352,8 @@ private lemma kummer_cramer_det_ne_zero {F : Type*} [Field F] [Fintype F]
     have hAl_ne : AB.1.leadingCoeff ^ q ≠ 0 :=
       pow_ne_zero q (Polynomial.leadingCoeff_ne_zero.mpr hA_ne)
     exact hf_npow q hq hqd ⟨g₀, mul_left_cancel₀ hAl_ne (by linear_combination -hlead)⟩
-  obtain ⟨ζ₀, hζ₀⟩ := exists_primitiveRoot_of_dvd_card_sub_one hdvd
+  obtain ⟨ζ₀, hζ₀⟩ := TauCeti.exists_isPrimitiveRoot_of_dvd_natCard_sub_one
+    (Nat.card_eq_fintype_card (α := F) ▸ hdvd)
   have hinj : Function.Injective ((algebraMap R K).comp (Polynomial.C.comp Polynomial.C)) :=
     (IsFractionRing.injective R K).comp (Polynomial.C_injective.comp Polynomial.C_injective)
   set p : Polynomial K := X ^ d - Polynomial.C a
@@ -653,34 +635,6 @@ private lemma exists_pow_mul_hasseDeriv_pow_mul_X_pow {R : Type*} [CommRing R]
     rw [← hij]
     ring
 
-private lemma card_mul_le_natDegree_of_forall_hasseDeriv_eval_eq_zero
-    {F : Type*} [Field F] {S : Finset F} {M : ℕ} {P : Polynomial F} (hP : P ≠ 0)
-    (hvan : ∀ x ∈ S, ∀ k < M, (Polynomial.hasseDeriv k P).eval x = 0) :
-    S.card * M ≤ P.natDegree := by
-  have hdvd_single : ∀ x ∈ S, (X - Polynomial.C x) ^ M ∣ P := fun x hx ↦
-    Polynomial.X_sub_C_pow_dvd_iff_forall_eval_hasseDeriv_eq_zero.mpr (hvan x hx)
-  have hcop : Set.Pairwise (S : Set F)
-      (fun x y ↦ IsCoprime ((X - Polynomial.C x) ^ M) ((X - Polynomial.C y) ^ M)) := by
-    intro x _ y _ hxy
-    apply IsCoprime.pow
-    have hsub_ne : y - x ≠ 0 := sub_ne_zero.mpr hxy.symm
-    refine ⟨Polynomial.C (y - x)⁻¹, -Polynomial.C (y - x)⁻¹, ?_⟩
-    have hlin : Polynomial.C (y - x)⁻¹ * (X - Polynomial.C x) +
-        -Polynomial.C (y - x)⁻¹ * (X - Polynomial.C y) =
-        Polynomial.C (y - x)⁻¹ * Polynomial.C (y - x) := by
-      rw [Polynomial.C_sub]
-      ring
-    rw [hlin, ← map_mul, inv_mul_cancel₀ hsub_ne, map_one]
-  have hdvd_prod : (∏ x ∈ S, (X - Polynomial.C x) ^ M) ∣ P :=
-    Finset.prod_dvd_of_coprime hcop hdvd_single
-  have hdeg_prod : (∏ x ∈ S, (X - Polynomial.C x) ^ M).natDegree = S.card * M := by
-    rw [Polynomial.natDegree_prod_of_monic S _ (fun x _ ↦ (Polynomial.monic_X_sub_C x).pow M)]
-    have heach : ∀ x : F, ((X - Polynomial.C x) ^ M).natDegree = M := fun x ↦ by
-      rw [(Polynomial.monic_X_sub_C x).natDegree_pow, Polynomial.natDegree_X_sub_C, mul_one]
-    simp_rw [heach, Finset.sum_const, smul_eq_mul]
-  rw [← hdeg_prod]
-  exact Polynomial.natDegree_le_of_dvd hdvd_prod hP
-
 private lemma stepanov_param_bounds {d E D Q : ℕ} (hd : 2 ≤ d) (hD : 1 ≤ D)
     (hdE : d * E = Q - 1) (hQ_gt : stepanovThreshold d D < Q) :
     1 ≤ Nat.sqrt Q ∧ 2 ≤ E - D ∧ d * Nat.sqrt Q ≤ Q ∧ d * (E - D - 1) + (d - 1) * D < Q ∧
@@ -951,7 +905,8 @@ theorem abs_card_stepanovCosetSet_sub_div_le {F : Type*} [Field F] [Fintype F]
       obtain ⟨P, hP_ne, hP_deg, hvan⟩ := exists_stepanov_aux_poly hd hdE hK_ge2 hKQ
         (Nat.le_trans ht_pos (Nat.le_add_right t B_par)) (Nat.mul_pos (by omega) ht_pos)
         hM_le_Q hf_monic hK'_bound hMN_lt hf_npow ξ
-      have hcard_mul := card_mul_le_natDegree_of_forall_hasseDeriv_eval_eq_zero hP_ne hvan
+      have hcard_mul := (mul_comm _ _).le.trans
+        (Polynomial.mul_card_le_natDegree_of_forall_eval_hasseDeriv_eq_zero hP_ne hvan)
       have hcard_R : ((stepanovCosetSet f E ξ).card : ℝ) * ((d : ℝ) * (t : ℝ)) ≤
           ((t : ℝ) + (B_par : ℝ) + (D : ℝ)) * (Q : ℝ) := by
         exact_mod_cast hcard_mul.trans ((show t + B_par + D = (t + B_par) + D by ring) ▸ hP_deg)
@@ -975,7 +930,8 @@ theorem abs_card_stepanovCosetSet_sub_div_le {F : Type*} [Field F] [Fintype F]
       rw [hrhs]
       nlinarith [mul_nonneg (Real.sqrt_nonneg (Q : ℝ)) ht_pos_R.le,
         show (0 : ℝ) ≤ (B_par : ℝ) + (D : ℝ) by positivity]
-    obtain ⟨ζ₀, hζ₀⟩ := exists_primitiveRoot_of_dvd_card_sub_one hdvd
+    obtain ⟨ζ₀, hζ₀⟩ := TauCeti.exists_isPrimitiveRoot_of_dvd_natCard_sub_one
+      (by rwa [Nat.card_eq_fintype_card] : d ∣ Nat.card F - 1)
     have hd_ne : NeZero d := ⟨by omega⟩
     obtain ⟨i₀, hi₀_lt, hi₀_eq⟩ := hζ₀.eq_pow_of_pow_eq_one hζ
     let idx₀ : Fin d := ⟨i₀, hi₀_lt⟩
@@ -1059,7 +1015,7 @@ theorem norm_sum_mulChar_eval_le_stepanov {F : Type*} [Field F] [Fintype F]
       (mul_le_mul_of_nonneg_right hR₀_le (Real.sqrt_nonneg _)))
   · push Not at hQ_small
     classical
-    have hdvd : d ∣ Q - 1 := orderOf_mulChar_dvd_card_sub_one ψ
+    have hdvd : d ∣ Q - 1 := MulChar.orderOf_dvd_card_sub_one F ψ
     set E : ℕ := (Q - 1) / d
     have hdE : d * E = Q - 1 := Nat.mul_div_cancel' hdvd
     obtain ⟨g, hg, hord_g⟩ := exists_cyclic_gen_units F
@@ -1166,56 +1122,8 @@ theorem norm_sum_mulChar_eval_le_stepanov_of_coprime {F : Type*} [Field F] [Fint
 complex multiplicative character `ψ : MulChar F ℂ` of exact multiplicative order `d`. -/
 theorem exists_mulChar_orderOf_eq {F : Type*} [Field F] [Fintype F]
     {d : ℕ} (hd : 1 ≤ d) (hdvd : d ∣ Fintype.card F - 1) :
-    ∃ ψ : MulChar F ℂ, orderOf ψ = d := by
-  classical
-  have hd_ne : d ≠ 0 := by omega
-  have hd_inst : NeZero d := ⟨hd_ne⟩
-  obtain ⟨g, hg, hord_g⟩ := exists_cyclic_gen_units F
-  have hprim_g : IsPrimitiveRoot g (Fintype.card F - 1) := IsPrimitiveRoot.iff_orderOf.mpr hord_g
-  let ω : ℂ := Complex.exp (2 * Real.pi * Complex.I / (d : ℂ))
-  have hprim_ω : IsPrimitiveRoot ω d := Complex.isPrimitiveRoot_exp d hd_ne
-  let uω : ℂˣ := (hprim_ω.isUnit hd_ne).unit
-  have huω_val : (uω : ℂ) = ω := IsUnit.unit_spec (hprim_ω.isUnit hd_ne)
-  have hprim_uω : IsPrimitiveRoot uω d := IsPrimitiveRoot.coe_units_iff.mp (huω_val ▸ hprim_ω)
-  have huω_mod : ∀ n : ℕ, uω ^ (n % d) = uω ^ n := fun n ↦ by
-    conv_rhs => rw [← Nat.div_add_mod n d, pow_add, pow_mul, hprim_uω.pow_eq_one, one_pow, one_mul]
-  let idx : Fˣ → ZMod d := fun u ↦
-    ZMod.castHom hdvd (ZMod d) (hprim_g.zmodEquivZPowers.symm (Additive.ofMul ⟨u, hg u⟩))
-  have hidx_mul : ∀ u v : Fˣ, idx (u * v) = idx u + idx v := fun u v ↦ by
-    have hsub : (⟨u * v, hg (u * v)⟩ : Subgroup.zpowers g) = ⟨u, hg u⟩ * ⟨v, hg v⟩ :=
-      Subtype.ext rfl
-    dsimp only [idx]
-    rw [hsub, ofMul_mul, map_add, map_add]
-  let φ : Fˣ →* ℂˣ :=
-    { toFun := fun u ↦ uω ^ (idx u).val
-      map_one' := by
-        have h0 : idx 1 = 0 := by
-          change ZMod.castHom hdvd (ZMod d) (hprim_g.zmodEquivZPowers.symm 0) = 0
-          rw [map_zero, map_zero]
-        rw [h0, ZMod.val_zero, pow_zero]
-      map_mul' := fun u v ↦ by rw [hidx_mul, ZMod.val_add, huω_mod, pow_add] }
-  let ψ : MulChar F ℂ := MulChar.ofUnitHom φ
-  have hψ_g : ψ (g : F) = ω := by
-    have hg1 : (⟨g, hg g⟩ : Subgroup.zpowers g) = ⟨g ^ (1 : ℕ), 1, rfl⟩ :=
-      Subtype.ext (pow_one g).symm
-    have hidx_g : idx g = ((1 : ℕ) : ZMod d) := by
-      dsimp only [idx]
-      rw [hg1, hprim_g.zmodEquivZPowers_symm_apply_pow 1, map_natCast]
-    change MulChar.ofUnitHom φ (g : F) = ω
-    rw [MulChar.ofUnitHom_coe]
-    change ((uω ^ (idx g).val : ℂˣ) : ℂ) = ω
-    rw [hidx_g, ZMod.val_natCast, huω_mod 1, pow_one, huω_val]
-  refine ⟨ψ, (orderOf_eq_iff (by omega)).mpr ⟨?_, ?_⟩⟩
-  · ext u
-    rw [ψ.pow_apply_coe, MulChar.one_apply_coe]
-    change (MulChar.ofUnitHom φ (u : F)) ^ d = 1
-    rw [MulChar.ofUnitHom_coe, ← Units.val_pow_eq_pow_val]
-    change (((uω ^ (idx u).val) ^ d : ℂˣ) : ℂ) = 1
-    rw [← pow_mul, mul_comm, pow_mul, hprim_uω.pow_eq_one, one_pow, Units.val_one]
-  · intro m hm_lt hm_pos heq
-    have hval := congrArg (fun χ : MulChar F ℂ ↦ χ (g : F)) heq
-    rw [ψ.pow_apply_coe m g, MulChar.one_apply_coe, hψ_g] at hval
-    exact hprim_ω.pow_ne_one_of_pos_of_lt hm_pos.ne' hm_lt hval
+    ∃ ψ : MulChar F ℂ, orderOf ψ = d :=
+  MulChar.exists_mulChar_orderOf F hdvd (Complex.isPrimitiveRoot_exp d (by omega))
 
 private lemma not_exists_pow_X_pow_add_C {R : Type*} [CommRing R] {r q : ℕ} (hr : 1 ≤ r)
     {a : R} (ha : ∀ y : R, a ≠ y ^ q) :
@@ -1238,7 +1146,8 @@ theorem exists_quartic_stepanov_witness_zmod5 :
   have hp5 : Fact (Nat.Prime 5) := ⟨by decide⟩
   have hcard5 : Fintype.card (ZMod 5) = 5 := ZMod.card 5
   obtain ⟨ψ, hψ_ord⟩ :=
-    exists_mulChar_orderOf_eq (F := ZMod 5) (d := 4) (by decide) (by rw [hcard5])
+    MulChar.exists_mulChar_orderOf (ZMod 5) (by rw [hcard5] : 4 ∣ Fintype.card (ZMod 5) - 1)
+      Complex.isPrimitiveRoot_I
   have hf_monic : (X ^ 2 + Polynomial.C (2 : ZMod 5)).Monic :=
     Polynomial.monic_X_pow_add_C (2 : ZMod 5) (by decide)
   have hf_deg : (X ^ 2 + Polynomial.C (2 : ZMod 5)).natDegree = 2 :=
@@ -1273,8 +1182,9 @@ theorem exists_cubic_stepanov_witness_zmod7 :
   have hncube : ∀ y : ZMod 7, (2 : ZMod 7) ≠ y ^ 3 := by decide
   have hp7 : Fact (Nat.Prime 7) := ⟨by decide⟩
   have hcard7 : Fintype.card (ZMod 7) = 7 := ZMod.card 7
-  obtain ⟨ψ, hψ_ord⟩ := exists_mulChar_orderOf_eq (F := ZMod 7) (d := 3) (by decide)
-    (hcard7.symm ▸ ⟨2, rfl⟩)
+  obtain ⟨ψ, hψ_ord⟩ :=
+    MulChar.exists_mulChar_orderOf (ZMod 7) (hcard7.symm ▸ ⟨2, rfl⟩)
+      (Complex.isPrimitiveRoot_exp 3 (by decide))
   have hf_monic : (X ^ 3 + Polynomial.C (2 : ZMod 7)).Monic :=
     Polynomial.monic_X_pow_add_C (2 : ZMod 7) (by decide)
   have hf_deg : (X ^ 3 + Polynomial.C (2 : ZMod 7)).natDegree = 3 :=

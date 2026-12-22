@@ -72,13 +72,13 @@ $J_0 = \emptyset$, $J_{\alpha + 1} = \mathrm{rud}(J_\alpha \cup \{J_\alpha\})$, 
 $J_\lambda = \bigcup_{\beta < \lambda} J_\beta$ at limit ordinals $\lambda$. -/
 noncomputable def jensen (o : Ordinal.{u}) : ZFSet.{u} :=
   Ordinal.limitRecOn o ∅ (fun _ Jα ↦ rudClosure (insert Jα Jα))
-    (fun a _ IH ↦ ⋃ b : Set.Iio a, IH b.1 b.2)
+    (fun a _ IH ↦ ⋃ b : Set.Iio a, IH b.val b.property)
 
 /-- Definitional formula for `ZFSet.jensen`. -/
 theorem jensen_def (o : Ordinal.{u}) :
     jensen o =
       Ordinal.limitRecOn o ∅ (fun _ Jα ↦ rudClosure (insert Jα Jα))
-        (fun a _ IH ↦ ⋃ b : Set.Iio a, IH b.1 b.2) := rfl
+        (fun a _ IH ↦ ⋃ b : Set.Iio a, IH b.val b.property) := rfl
 
 /-- Stage `0` of Jensen's hierarchy is empty: $J_0 = \emptyset$. -/
 @[simp] theorem jensen_zero : jensen (0 : Ordinal.{u}) = ∅ :=
@@ -92,7 +92,7 @@ $J_{o + 1} = \mathrm{rud}(J_o \cup \{J_o\})$. -/
 
 /-- Limit stage of Jensen's hierarchy: $J_o = \bigcup_{b < o} J_b$ for any limit ordinal `o`. -/
 theorem jensen_of_isSuccLimit {o : Ordinal.{u}} (ho : IsSuccLimit o) :
-    jensen o = ⋃ b : Set.Iio o, jensen b.1 :=
+    jensen o = ⋃ b : Set.Iio o, jensen b.val :=
   Ordinal.limitRecOn_limit o _ _ _ ho
 
 /-- *Jensen's constructible universe* `jensenClass` ($J = \bigcup_{o \in \mathrm{On}} J_o$),
@@ -114,7 +114,9 @@ theorem isTransitive_jensen (α : Ordinal.{u}) : (jensen α).IsTransitive := by
   induction α using Ordinal.limitRecOn with
   | zero => simp
   | add_one _ ih => rw [jensen_add_one]; exact ih.isTransitive_rudClosure_insert
-  | limit _ hγ ih => rw [jensen_of_isSuccLimit hγ]; exact IsTransitive.iUnion fun b ↦ ih b.1 b.2
+  | limit _ hγ ih =>
+    rw [jensen_of_isSuccLimit hγ]
+    exact IsTransitive.iUnion fun b ↦ ih b.val b.property
 
 /-- Strict stage membership: if `α < β`, then `jensen α ∈ jensen β`. -/
 @[gcongr] theorem jensen_mem_of_lt {α β : Ordinal.{u}} (h : α < β) : jensen α ∈ jensen β := by
@@ -144,13 +146,13 @@ theorem isRudClosedSet_jensen_of_pos {α : Ordinal.{u}} (hα : 0 < α) :
   | add_one _ _ => rw [jensen_add_one]; exact isRudClosedSet_rudClosure _
   | limit γ hγ ih =>
     refine isRudClosedSet_iff.mpr fun n c xs hxs ↦ ?_
-    have hmem : ∀ i : Fin n, ∃ b : Set.Iio γ, xs i ∈ jensen b.1 := fun i ↦ by
+    have hmem : ∀ i : Fin n, ∃ b : Set.Iio γ, xs i ∈ jensen b.val := fun i ↦ by
       have hi := hxs i; rw [jensen_of_isSuccLimit hγ, mem_iUnion] at hi; exact hi
     choose bs hbs using hmem
     have h1lt : (1 : Ordinal.{u}) < γ := by simpa [Order.succ_eq_add_one] using hγ.succ_lt hα
-    let β : Ordinal.{u} := max 1 (Finset.univ.sup fun i ↦ (bs i).1)
+    let β : Ordinal.{u} := max 1 (Finset.univ.sup fun i ↦ (bs i).val)
     have hβ_lt : β < γ := max_lt h1lt
-      ((Finset.sup_lt_iff (bot_lt_iff_ne_bot.mpr hα.ne')).mpr fun i _ ↦ (bs i).2)
+      ((Finset.sup_lt_iff (bot_lt_iff_ne_bot.mpr hα.ne')).mpr fun i _ ↦ (bs i).property)
     have hβ_pos : 0 < β := zero_lt_one.trans_le (le_max_left _ _)
     have hxs_β : ∀ i : Fin n, xs i ∈ jensen β := fun i ↦
       jensen_subset_of_le ((Finset.le_sup (Finset.mem_univ i)).trans (le_max_right _ _)) (hbs i)
@@ -260,7 +262,8 @@ private lemma rank_le_and_toZFSet_subset_jensen (α : Ordinal.{u}) :
     · rw [jensen_of_isSuccLimit hγ, rank_le_iff]
       intro z hz; obtain ⟨b, hzb⟩ := mem_iUnion.mp hz
       exact (rank_lt_of_mem hzb).trans_le
-        (((ih b.1 b.2).1).trans ((isNormal_mul_right Ordinal.omega0_pos).monotone b.2.le))
+        (((ih b.val b.property).1).trans
+          ((isNormal_mul_right Ordinal.omega0_pos).monotone b.property.le))
     · intro z hz; obtain ⟨ξ, hξ, rfl⟩ := Ordinal.mem_toZFSet_iff.mp hz
       obtain ⟨β, hβγ, hξβ⟩ :=
         ((isNormal_mul_right Ordinal.omega0_pos).lt_iff_exists_lt hγ).mp hξ
@@ -341,8 +344,8 @@ theorem card_jensen_of_pos {α : Ordinal.{u}} (hα : 0 < α) :
     | limit γ hγ ih =>
       rw [jensen_of_isSuccLimit hγ]
       let g : Shrink.{u} (Set.Iio γ) → ZFSet.{u} :=
-        fun i ↦ jensen ((equivShrink.{u} (Set.Iio γ)).symm i).1
-      have hiU : (⋃ b : Set.Iio γ, jensen b.1) = ⋃ i, g i := by
+        fun i ↦ jensen ((equivShrink.{u} (Set.Iio γ)).symm i).val
+      have hiU : (⋃ b : Set.Iio γ, jensen b.val) = ⋃ i, g i := by
         ext z; simp only [g, mem_iUnion]
         exact ⟨fun ⟨b, hb⟩ ↦ ⟨equivShrink.{u} (Set.Iio γ) b, by simpa using hb⟩,
           fun ⟨i, hi⟩ ↦ ⟨(equivShrink.{u} (Set.Iio γ)).symm i, hi⟩⟩
@@ -352,8 +355,8 @@ theorem card_jensen_of_pos {α : Ordinal.{u}} (hα : 0 < α) :
       let κ : Cardinal.{u} := max ℵ₀ γ.card
       have hκ_inf : ℵ₀ ≤ κ := le_max_left _ _
       have hbound : ∀ i, (g i).card ≤ κ := fun i ↦ by
-        let β := ((equivShrink.{u} (Set.Iio γ)).symm i).1
-        have hβγ : β < γ := ((equivShrink.{u} (Set.Iio γ)).symm i).2
+        let β := ((equivShrink.{u} (Set.Iio γ)).symm i).val
+        have hβγ : β < γ := ((equivShrink.{u} (Set.Iio γ)).symm i).property
         change (jensen β).card ≤ κ
         rcases eq_or_lt_of_le (zero_le : 0 ≤ β) with h0 | hβ_pos
         · rw [← h0, jensen_zero]; simp
@@ -759,14 +762,14 @@ if it is defined over `(M, ∈)` by a Lévy $\Sigma_n$ formula `φ` with paramet
 def IsBoldfaceSigmaDef (n : ℕ) (M A : ZFSet.{u}) : Prop :=
   A ⊆ M ∧ ∃ (k : ℕ) (ps : Fin k → (M : ZFClass.{u}))
     (φ : Language.set.BoundedFormula Empty (k + 1)),
-    IsLevySigma n φ ∧ ∀ x : (M : ZFClass.{u}), x.1 ∈ A ↔ φ.Realize Empty.elim (Fin.cons x ps)
+    IsLevySigma n φ ∧ ∀ x : (M : ZFClass.{u}), x.val ∈ A ↔ φ.Realize Empty.elim (Fin.cons x ps)
 
 /-- Definitional unfolding of `ZFSet.IsBoldfaceSigmaDef`. -/
 theorem isBoldfaceSigmaDef_def (n : ℕ) (M A : ZFSet.{u}) :
     IsBoldfaceSigmaDef n M A = (A ⊆ M ∧ ∃ (k : ℕ) (ps : Fin k → (M : ZFClass.{u}))
       (φ : Language.set.BoundedFormula Empty (k + 1)),
       IsLevySigma n φ ∧
-        ∀ x : (M : ZFClass.{u}), x.1 ∈ A ↔ φ.Realize Empty.elim (Fin.cons x ps)) :=
+        ∀ x : (M : ZFClass.{u}), x.val ∈ A ↔ φ.Realize Empty.elim (Fin.cons x ps)) :=
   rfl
 
 /-- Characterization of `ZFSet.IsBoldfaceSigmaDef`. -/
@@ -774,7 +777,7 @@ theorem isBoldfaceSigmaDef_def (n : ℕ) (M A : ZFSet.{u}) :
     IsBoldfaceSigmaDef n M A ↔ A ⊆ M ∧ ∃ (k : ℕ) (ps : Fin k → (M : ZFClass.{u}))
       (φ : Language.set.BoundedFormula Empty (k + 1)),
       IsLevySigma n φ ∧
-        ∀ x : (M : ZFClass.{u}), x.1 ∈ A ↔ φ.Realize Empty.elim (Fin.cons x ps) :=
+        ∀ x : (M : ZFClass.{u}), x.val ∈ A ↔ φ.Realize Empty.elim (Fin.cons x ps) :=
   Iff.rfl
 
 /-- A subset `A ⊆ M` is *boldface $\boldsymbol{\Pi}_n(M)$-definable* (`IsBoldfacePiDef n M A`)
@@ -782,20 +785,20 @@ if it is defined over `(M, ∈)` by a Lévy $\Pi_n$ formula `φ` with parameters
 def IsBoldfacePiDef (n : ℕ) (M A : ZFSet.{u}) : Prop :=
   A ⊆ M ∧ ∃ (k : ℕ) (ps : Fin k → (M : ZFClass.{u}))
     (φ : Language.set.BoundedFormula Empty (k + 1)),
-    IsLevyPi n φ ∧ ∀ x : (M : ZFClass.{u}), x.1 ∈ A ↔ φ.Realize Empty.elim (Fin.cons x ps)
+    IsLevyPi n φ ∧ ∀ x : (M : ZFClass.{u}), x.val ∈ A ↔ φ.Realize Empty.elim (Fin.cons x ps)
 
 /-- Definitional unfolding of `ZFSet.IsBoldfacePiDef`. -/
 theorem isBoldfacePiDef_def (n : ℕ) (M A : ZFSet.{u}) :
     IsBoldfacePiDef n M A = (A ⊆ M ∧ ∃ (k : ℕ) (ps : Fin k → (M : ZFClass.{u}))
       (φ : Language.set.BoundedFormula Empty (k + 1)),
       IsLevyPi n φ ∧
-        ∀ x : (M : ZFClass.{u}), x.1 ∈ A ↔ φ.Realize Empty.elim (Fin.cons x ps)) := rfl
+        ∀ x : (M : ZFClass.{u}), x.val ∈ A ↔ φ.Realize Empty.elim (Fin.cons x ps)) := rfl
 
 /-- Characterization of `ZFSet.IsBoldfacePiDef`. -/
 @[simp, grind =] theorem isBoldfacePiDef_iff {n : ℕ} {M A : ZFSet.{u}} :
     IsBoldfacePiDef n M A ↔ A ⊆ M ∧ ∃ (k : ℕ) (ps : Fin k → (M : ZFClass.{u}))
       (φ : Language.set.BoundedFormula Empty (k + 1)),
-      IsLevyPi n φ ∧ ∀ x : (M : ZFClass.{u}), x.1 ∈ A ↔ φ.Realize Empty.elim (Fin.cons x ps) :=
+      IsLevyPi n φ ∧ ∀ x : (M : ZFClass.{u}), x.val ∈ A ↔ φ.Realize Empty.elim (Fin.cons x ps) :=
   Iff.rfl
 
 /-- A subset `A ⊆ M` is *boldface $\boldsymbol{\Delta}_n(M)$-definable* (`IsBoldfaceDeltaDef n M A`)
@@ -892,7 +895,7 @@ theorem sigmaProjectum_eq_rank_iff_of_isTransitive {n : ℕ} {M : ZFSet.{u}}
       ∀ γ < M.rank, ∀ A : ZFSet.{u}, A ⊆ γ.toZFSet →
         (∃ (k : ℕ) (ps : Fin k → (M : ZFClass.{u})) (φ : Language.set.BoundedFormula Empty (k + 1)),
           IsLevySigma n φ ∧
-            ∀ x : (M : ZFClass.{u}), x.1 ∈ A ↔ φ.Realize Empty.elim (Fin.cons x ps)) →
+            ∀ x : (M : ZFClass.{u}), x.val ∈ A ↔ φ.Realize Empty.elim (Fin.cons x ps)) →
         A ∈ M := by
   rw [sigmaProjectum_eq_rank_iff]
   refine forall₂_congr fun γ hγ ↦ forall₂_congr fun A hAγ ↦ ?_
@@ -939,7 +942,7 @@ theorem sigmaProjectum_eq_rank_iff_of_isTransitive {n : ℕ} {M : ZFSet.{u}}
         exact (hrel zJ).mpr (habs.mp hzφ)
     rw [hA_eq]
     exact (isRudClosedSet_jensen_of_pos hα_pos).sep_mem_of_isDelta0 hγ_mem
-      (fun i ↦ (ps i).2) hφ_d0
+      (fun i ↦ (ps i).property) hφ_d0
 
 /-- **Full Projectum Stability on $V_\omega$**: `sigmaProjectum n (vonNeumann ω) = ω`. -/
 @[simp] theorem sigmaProjectum_vonNeumann_omega0 (n : ℕ) :

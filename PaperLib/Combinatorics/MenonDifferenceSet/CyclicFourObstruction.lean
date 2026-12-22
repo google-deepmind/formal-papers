@@ -47,6 +47,11 @@ All proofs use standard Lean axioms.
 - `Finset.CyclicFourObstruction.false_of_constant_support`
 - `Finset.CyclicFourObstruction.false_of_concurrent_pencils`
 - `Finset.CyclicFourObstruction.false_of_parabolic_line_family`
+
+## References
+
+* Stephen P. Humphries, Nathan L. Nicholson, *Difference sets disjoint from a subgroup II:
+  groups of order $4p^2$*, arXiv:2103.09892 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1141,14 +1146,14 @@ theorem false_of_parabolic_line_family {p : ℕ} [NeZero p] (hp : p.Prime) (hp5 
   let e : {d // d ∈ S_B} ≃ (ZMod p)ˣ := Equiv.ofBijective slopeOf
     ((Fintype.bijective_iff_injective_and_card slopeOf).mpr ⟨hslope_inj, hcard_SB⟩)
   let b' : (ZMod p)ˣ → ZMod p := fun m ↦
-    (sOf (e.symm m).1)⁻¹ * (c (e.symm m).1 - projDir (e.symm m).1 v₀)
+    (sOf (e.symm m).val)⁻¹ * (c (e.symm m).val - projDir (e.symm m).val v₀)
   have hline_count : ∀ pt : ZMod p × ZMod p,
       #((univ : Finset (ZMod p)ˣ).filter fun m : (ZMod p)ˣ ↦ pt.2 = (m : ZMod p) * pt.1 + b' m) =
         #(S_B.filter fun d ↦ projDir d (Φ pt) = c d) := fun ⟨x, y⟩ ↦ by
-    refine Finset.card_bij (fun m _ ↦ (e.symm m).1) ?_
+    refine Finset.card_bij (fun m _ ↦ (e.symm m).val) ?_
       (fun _ _ _ _ h ↦ e.symm.injective (Subtype.ext h)) ?_
     · intro m hm; have heq : y = (m : ZMod p) * x + b' m := (mem_filter.mp hm).2
-      let d := (e.symm m).1; have hd : d ∈ S_B := (e.symm m).2
+      let d := (e.symm m).val; have hd : d ∈ S_B := (e.symm m).property
       have hm_val : (m : ZMod p) = -(rOf d * (sOf d)⁻¹) :=
         congrArg Units.val (e.apply_symm_apply m).symm
       refine mem_filter.mpr ⟨hd, ?_⟩

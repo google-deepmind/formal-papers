@@ -126,9 +126,9 @@ theorem toLin'_mem_derivationLieAlgebra_iff (c : AlgStruct R n) (D : Matrix (Fin
         ∑ i, ∑ j, x.val i * y.val j *
           (derivationSystemMatrix c *ᵥ (fun pq : Fin n × Fin n ↦ D pq.1 pq.2)) (i, j, k) := by
     simp only [LinearMap.BilinAlg.sub_val, LinearMap.BilinAlg.mul_val,
-      LinearEquiv.conj_apply_apply, LinearMap.toBilinAlg_val, hsymm, Matrix.toLin'_apply,
-      AlgStruct.toBilinMap_apply, Pi.sub_apply, derivationSystemMatrix_mulVec,
-      mul_sub, Finset.sum_sub_distrib, sub_add_eq_sub_sub]
+      LinearEquiv.conj_apply_apply, LinearMap.toBilinAlg_val, hsymm, Matrix.toLin'_apply',
+      Matrix.mulVecLin_apply, AlgStruct.toBilinMap_apply, Pi.sub_apply,
+      derivationSystemMatrix_mulVec, mul_sub, Finset.sum_sub_distrib, sub_add_eq_sub_sub]
     congr 1
     · congr 1
       · simp only [Matrix.mulVec, dotProduct, AlgStruct.toBilinMap_apply, Finset.mul_sum]
@@ -187,12 +187,12 @@ def derivationLieAlgebraEquivKer (c : AlgStruct R n) :
     have heM : eMat D = fun pq : Fin n × Fin n ↦ M pq.1 pq.2 := rfl
     rw [heM, ← toLin'_mem_derivationLieAlgebra_iff c M, hD]
   exact
-    { toFun := fun D ↦ ⟨eMat D.1, (hmem D.1).mp D.2⟩
-      invFun := fun v ↦ ⟨eMat.symm v.1, (hmem (eMat.symm v.1)).mpr (by simp)⟩
-      left_inv := fun D ↦ Subtype.ext (eMat.symm_apply_apply D.1)
-      right_inv := fun v ↦ Subtype.ext (eMat.apply_symm_apply v.1)
-      map_add' := fun D₁ D₂ ↦ Subtype.ext (map_add eMat D₁.1 D₂.1)
-      map_smul' := fun r D ↦ Subtype.ext (map_smul eMat r D.1) }
+    { toFun := fun D ↦ ⟨eMat D.val, (hmem D.val).mp D.property⟩
+      invFun := fun v ↦ ⟨eMat.symm v.val, (hmem (eMat.symm v.val)).mpr (by simp)⟩
+      left_inv := fun D ↦ Subtype.ext (eMat.symm_apply_apply D.val)
+      right_inv := fun v ↦ Subtype.ext (eMat.apply_symm_apply v.val)
+      map_add' := fun D₁ D₂ ↦ Subtype.ext (map_add eMat D₁.val D₂.val)
+      map_smul' := fun r D ↦ Subtype.ext (map_smul eMat r D.val) }
 
 /-- A non-unital algebra equivalence induces a Lie algebra equivalence of derivation Lie
 algebras. -/
@@ -228,8 +228,7 @@ theorem finrank_derivationLieAlgebra_eq_sub_rank (c : AlgStruct K n) :
   rw [(derivationLieAlgebraEquivKer c).finrank_eq]
   have h := LinearMap.finrank_range_add_finrank_ker (derivationSystemMatrix c).mulVecLin
   rw [Module.finrank_fintype_fun_eq_card, Fintype.card_prod, Fintype.card_fin, ← sq] at h
-  change (derivationSystemMatrix c).rank +
-    Module.finrank K (LinearMap.ker (derivationSystemMatrix c).mulVecLin) = n ^ 2 at h
+  rw [Matrix.finrank_range_mulVecLin] at h
   omega
 
 /-- Over a field `K`, the derivation dimension of any `n`-dimensional algebra is at most `n²`. -/
@@ -674,12 +673,12 @@ private noncomputable def kerDifferentialEquivDerivationLieAlgebra (c : AlgStruc
         (hD (LinearMap.toBilinAlg c.toBilinMap x) (LinearMap.toBilinAlg c.toBilinMap y))
       simpa [eAll, hsymm, LinearMap.BilinAlg.mul_val] using hxy
   exact
-    { toFun := fun d ↦ ⟨eAll d.1, (hmem d.1).mp d.2⟩
-      invFun := fun D ↦ ⟨eAll.symm D.1, (hmem (eAll.symm D.1)).mpr (by simp)⟩
-      left_inv := fun d ↦ Subtype.ext (eAll.symm_apply_apply d.1)
-      right_inv := fun D ↦ Subtype.ext (eAll.apply_symm_apply D.1)
-      map_add' := fun d₁ d₂ ↦ Subtype.ext (map_add eAll d₁.1 d₂.1)
-      map_smul' := fun r d ↦ Subtype.ext (map_smul eAll r d.1) }
+    { toFun := fun d ↦ ⟨eAll d.val, (hmem d.val).mp d.property⟩
+      invFun := fun D ↦ ⟨eAll.symm D.val, (hmem (eAll.symm D.val)).mpr (by simp)⟩
+      left_inv := fun d ↦ Subtype.ext (eAll.symm_apply_apply d.val)
+      right_inv := fun D ↦ Subtype.ext (eAll.apply_symm_apply D.val)
+      map_add' := fun d₁ d₂ ↦ Subtype.ext (map_add eAll d₁.val d₂.val)
+      map_smul' := fun r d ↦ Subtype.ext (map_smul eAll r d.val) }
 
 /-- **Grunewald–O'Halloran strict derivation-dimension jump.** Over an algebraically closed field
 of characteristic zero, if `c₁` properly degenerates to `c₂` (i.e., `c₂` lies in the Zariski

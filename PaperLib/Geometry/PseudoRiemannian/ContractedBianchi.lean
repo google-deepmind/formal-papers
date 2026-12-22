@@ -54,6 +54,12 @@ and a `4`-dimensional Minkowski radial Euler witness on smooth pseudo-Riemannian
   `trace_sq_leviCivitaConnection_minkowskiEulerVec`,
   `divVec_covariantDerivative_self_sub_mvfderiv_divVec_minkowskiEulerVec`:
   `4`-dimensional Minkowski radial Euler vector-field witness realizing `4 - 0 = 0 + 4`.
+
+## References
+
+* Krishnendu De, Young Jin Suh, Uday Chand De, *Characterizations of Perfect fluid spacetimes
+  obeying $f(\mathcal{R})$-gravity equipped with different gradient solitons*, arXiv:2202.03254
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

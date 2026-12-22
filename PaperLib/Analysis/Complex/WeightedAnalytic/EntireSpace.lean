@@ -32,6 +32,12 @@ norm-density and separability of $H^0_v(\mathbb{C})$.
   `dense_span_monomialZero`, `instSeparableSpaceWeightedEntireZero`.
 * Witnesses: `isLogConvexEntireWeight_exp_neg`, `not_isEntireWeight_const_one`,
   `nontrivial_weightedEntireZero`.
+
+## References
+
+* Gerhard Schindl, *The differentiation and integration operator on weighted spaces of analytic
+  functions in the weight sequence setting*, arXiv:2610.11902 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -388,8 +394,8 @@ theorem norm_monomial (v : ℝ → ℝ) (hv : IsEntireWeight v) (p : ℕ) :
       simpa only [monomial_apply, norm_pow] using
         le_ciSup (bddAbove_pow_mul_weight hv p) ⟨‖z‖, norm_nonneg z⟩)
     (ciSup_le fun t ↦ by
-      simpa only [monomial_apply, norm_pow, Complex.norm_real, Real.norm_of_nonneg t.2] using
-        (monomial v hv p).norm_apply_mul_le (t.1 : ℂ))
+      simpa only [monomial_apply, norm_pow, Complex.norm_real, Real.norm_of_nonneg t.property] using
+        (monomial v hv p).norm_apply_mul_le (t.val : ℂ))
 
 private lemma norm_inclusion_bound {v₁ v₂ : ℝ → ℝ} {hv₁ : IsEntireWeight v₁} {C : ℝ} (hC : 0 ≤ C)
     (hle : ∀ t, 0 ≤ t → v₂ t ≤ C * v₁ t) (f : WeightedEntireInfty v₁ hv₁) (z : ℂ) :

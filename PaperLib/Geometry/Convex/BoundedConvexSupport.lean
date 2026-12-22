@@ -49,6 +49,11 @@ without compactness or finite-dimensionality hypotheses:
   `NormedSpace.dist_radstromSupport_eq_hausdorffDist`,
   `NormedSpace.radstromSupport_coe_convexBody`,
   `NormedSpace.separableSpace_closure_span_range_radstromSupport`
+
+## References
+
+* Denys Slobodianiuk, *The set of limits of Riemann integral sums of a multifunction and Banach
+  space geometry*, arXiv:2308.03178 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -130,29 +135,29 @@ private lemma exists_finset_hausdorffDist_lt {α : Type*} [MetricSpace α]
     {ε : ℝ} (hε : 0 < ε) :
     ∃ s : Finset ℕ, s.Nonempty ∧ Metric.hausdorffDist K (u '' (s : Set ℕ)) < ε := by
   let I : Type _ := {n : ℕ // (K ∩ Metric.ball (u n) (ε / 2)).Nonempty}
-  have hcov : K ⊆ ⋃ i : I, Metric.ball (u i.1) (ε / 2) := by
+  have hcov : K ⊆ ⋃ i : I, Metric.ball (u i.val) (ε / 2) := by
     intro x hx
     obtain ⟨n, hn⟩ := Metric.denseRange_iff.mp hu x (ε / 2) (half_pos hε)
     have hmem : x ∈ Metric.ball (u n) (ε / 2) := by
       simpa [Metric.mem_ball, dist_comm] using hn
     exact Set.mem_iUnion.mpr ⟨⟨n, ⟨x, hx, hmem⟩⟩, hmem⟩
-  obtain ⟨t, ht⟩ := hKc.elim_finite_subcover (fun i : I ↦ Metric.ball (u i.1) (ε / 2))
+  obtain ⟨t, ht⟩ := hKc.elim_finite_subcover (fun i : I ↦ Metric.ball (u i.val) (ε / 2))
     (fun _ ↦ Metric.isOpen_ball) hcov
   let s : Finset ℕ := t.image Subtype.val
   have hs_ne : s.Nonempty := by
     obtain ⟨x₀, hx₀⟩ := hKne
     obtain ⟨i, hi, _⟩ := Set.mem_iUnion₂.mp (ht hx₀)
-    exact ⟨i.1, Finset.mem_image_of_mem _ hi⟩
+    exact ⟨i.val, Finset.mem_image_of_mem _ hi⟩
   refine ⟨s, hs_ne, ?_⟩
   refine lt_of_le_of_lt
     (Metric.hausdorffDist_le_of_mem_dist (half_pos hε).le ?_ ?_) (half_lt_self hε)
   · intro x hx
     obtain ⟨i, hi, hxi⟩ := Set.mem_iUnion₂.mp (ht hx)
-    exact ⟨u i.1, ⟨i.1, Finset.mem_image_of_mem _ hi, rfl⟩,
+    exact ⟨u i.val, ⟨i.val, Finset.mem_image_of_mem _ hi, rfl⟩,
       (Metric.mem_ball.mp hxi).le⟩
   · rintro _ ⟨n, hn, rfl⟩
     obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hn
-    obtain ⟨x, hxK, hxi⟩ := i.2
+    obtain ⟨x, hxK, hxi⟩ := i.property
     exact ⟨x, hxK, (Metric.mem_ball'.mp hxi).le⟩
 
 namespace TopologicalSpace.NonemptyCompacts
@@ -165,7 +170,7 @@ theorem separableSpace {α : Type*} [MetricSpace α] [SeparableSpace α] :
   · let u : ℕ → α := TopologicalSpace.denseSeq α
     have hu : DenseRange u := TopologicalSpace.denseRange_denseSeq α
     let F : {s : Finset ℕ // s.Nonempty} → NonemptyCompacts α := fun s ↦
-      ⟨⟨u '' (s.1 : Set ℕ), (s.1.finite_toSet.image u).isCompact⟩, s.2.to_set.image u⟩
+      ⟨⟨u '' (s.val : Set ℕ), (s.val.finite_toSet.image u).isCompact⟩, s.property.to_set.image u⟩
     refine ⟨Set.range F, Set.countable_range F, ?_⟩
     rw [Metric.dense_iff]
     intro K ε hε
@@ -304,21 +309,21 @@ private lemma sSup_closedBall_zero_one_eq_norm (f : StrongDual ℝ V) :
 set `A : Set V`. -/
 theorem continuous_sSup_image_closedBall {A : Set V} (hAne : A.Nonempty)
     (hAbdd : Bornology.IsBounded A) :
-    Continuous fun f : Metric.closedBall (0 : StrongDual ℝ V) 1 ↦ sSup (f.1 '' A) := by
+    Continuous fun f : Metric.closedBall (0 : StrongDual ℝ V) 1 ↦ sSup (f.val '' A) := by
   have hlip : LipschitzWith ⟨sSup ((‖·‖) '' A), sSup_norm_image_nonneg hAne hAbdd⟩
       (fun f : StrongDual ℝ V ↦ sSup (f '' A)) :=
     LipschitzWith.of_dist_le_mul fun f g ↦ by
       rw [Real.dist_eq, dist_eq_norm]
       exact abs_sSup_image_sub_le hAne hAbdd f g
-  exact hlip.continuous.comp continuous_subtype_val
+  exact hlip.continuous.comp continuous_subtypeVal
 
 /-- Uniform norm bound for `f ↦ sSup (f.1 '' A)` on the dual closed unit ball for a nonempty
 bounded set `A : Set V`. -/
 theorem norm_sSup_image_closedBall_le {A : Set V} (hAne : A.Nonempty)
     (hAbdd : Bornology.IsBounded A) (f : Metric.closedBall (0 : StrongDual ℝ V) 1) :
-    ‖sSup (f.1 '' A)‖ ≤ sSup ((‖·‖) '' A) := by
+    ‖sSup (f.val '' A)‖ ≤ sSup ((‖·‖) '' A) := by
   rw [Real.norm_eq_abs]
-  have h1 := abs_sSup_image_sub_le hAne hAbdd f.1 0
+  have h1 := abs_sSup_image_sub_le hAne hAbdd f.val 0
   have ⟨x₀, hx₀⟩ := hAne
   have h0 : ((0 : StrongDual ℝ V) '' A) = {(0 : ℝ)} := by
     ext y
@@ -326,7 +331,7 @@ theorem norm_sSup_image_closedBall_le {A : Set V} (hAne : A.Nonempty)
     exact ⟨fun ⟨_, _, hy⟩ ↦ hy.symm, fun hy ↦ ⟨x₀, hx₀, hy.symm⟩⟩
   rw [h0, csSup_singleton, sub_zero, sub_zero] at h1
   exact h1.trans (mul_le_of_le_one_right (sSup_norm_image_nonneg hAne hAbdd)
-    (mem_closedBall_zero_iff.mp f.2))
+    (mem_closedBall_zero_iff.mp f.property))
 
 /-- The Rådström support map sending a nonempty bounded subset `A ⊆ V` to the bounded continuous
 function `f ↦ sSup (f.1 '' A)` on the dual closed unit ball (and to `0` otherwise). -/
@@ -335,7 +340,7 @@ noncomputable def radstromSupport (A : Set V) :
   classical
   exact if h : A.Nonempty ∧ Bornology.IsBounded A then
     BoundedContinuousFunction.ofNormedAddCommGroup
-      (fun f : Metric.closedBall (0 : StrongDual ℝ V) 1 ↦ sSup (f.1 '' A))
+      (fun f : Metric.closedBall (0 : StrongDual ℝ V) 1 ↦ sSup (f.val '' A))
       (continuous_sSup_image_closedBall h.1 h.2)
       (sSup ((‖·‖) '' A))
       (norm_sSup_image_closedBall_le h.1 h.2)
@@ -346,7 +351,7 @@ theorem radstromSupport_def (A : Set V) [Decidable (A.Nonempty ∧ Bornology.IsB
     radstromSupport A =
       if h : A.Nonempty ∧ Bornology.IsBounded A then
         BoundedContinuousFunction.ofNormedAddCommGroup
-          (fun f : Metric.closedBall (0 : StrongDual ℝ V) 1 ↦ sSup (f.1 '' A))
+          (fun f : Metric.closedBall (0 : StrongDual ℝ V) 1 ↦ sSup (f.val '' A))
           (continuous_sSup_image_closedBall h.1 h.2)
           (sSup ((‖·‖) '' A))
           (norm_sSup_image_closedBall_le h.1 h.2)
@@ -360,7 +365,7 @@ theorem radstromSupport_def (A : Set V) [Decidable (A.Nonempty ∧ Bornology.IsB
 @[simp, grind =]
 theorem radstromSupport_apply {A : Set V} (hAne : A.Nonempty) (hAbdd : Bornology.IsBounded A)
     (f : Metric.closedBall (0 : StrongDual ℝ V) 1) :
-    radstromSupport A f = sSup (f.1 '' A) := by
+    radstromSupport A f = sSup (f.val '' A) := by
   classical
   rw [radstromSupport_def, dite_eq_left ⟨hAne, hAbdd⟩]
   rfl
@@ -382,14 +387,14 @@ theorem radstromSupport_closure {A : Set V} (hAne : A.Nonempty) (hAbdd : Bornolo
   ext f
   rw [radstromSupport_apply hAne.closure hAbdd.closure, radstromSupport_apply hAne hAbdd]
   refine le_antisymm ?_ ?_
-  · refine csSup_le (hAne.closure.image f.1) ?_
+  · refine csSup_le (hAne.closure.image f.val) ?_
     rintro _ ⟨x, hx, rfl⟩
-    have hmem : f.1 x ∈ closure (f.1 '' A) :=
-      image_closure_subset_closure_image f.1.continuous ⟨x, hx, rfl⟩
-    have hsub : closure (f.1 '' A) ⊆ Iic (sSup (f.1 '' A)) :=
-      isClosed_Iic.closure_subset_iff.mpr fun _ hy ↦ le_csSup (bddAbove_dual_image hAbdd f.1) hy
+    have hmem : f.val x ∈ closure (f.val '' A) :=
+      image_closure_subset_closure_image f.val.continuous ⟨x, hx, rfl⟩
+    have hsub : closure (f.val '' A) ⊆ Iic (sSup (f.val '' A)) :=
+      isClosed_Iic.closure_subset_iff.mpr fun _ hy ↦ le_csSup (bddAbove_dual_image hAbdd f.val) hy
     exact hsub hmem
-  · exact csSup_le_csSup (bddAbove_dual_image hAbdd.closure f.1) (hAne.image f.1)
+  · exact csSup_le_csSup (bddAbove_dual_image hAbdd.closure f.val) (hAne.image f.val)
       (Set.image_mono subset_closure)
 
 /-- Taking the real convex hull preserves `NormedSpace.radstromSupport` on nonempty bounded sets. -/
@@ -400,21 +405,21 @@ theorem radstromSupport_convexHull {A : Set V} (hAne : A.Nonempty)
   ext f
   rw [radstromSupport_apply hAne.convexHull hcbdd, radstromSupport_apply hAne hAbdd]
   refine le_antisymm ?_ ?_
-  · refine csSup_le (hAne.convexHull.image f.1) ?_
+  · refine csSup_le (hAne.convexHull.image f.val) ?_
     rintro _ ⟨x, hx, rfl⟩
-    have hconv : Convex ℝ {y : V | f.1 y ≤ sSup (f.1 '' A)} := by
+    have hconv : Convex ℝ {y : V | f.val y ≤ sSup (f.val '' A)} := by
       intro u hu v hv a b ha hb hab
-      change f.1 (a • u + b • v) ≤ sSup (f.1 '' A)
+      change f.val (a • u + b • v) ≤ sSup (f.val '' A)
       rw [map_add, map_smul, map_smul, smul_eq_mul, smul_eq_mul]
-      have hu' : f.1 u ≤ sSup (f.1 '' A) := hu
-      have hv' : f.1 v ≤ sSup (f.1 '' A) := hv
-      calc a * f.1 u + b * f.1 v
-          ≤ a * sSup (f.1 '' A) + b * sSup (f.1 '' A) := by gcongr
-        _ = sSup (f.1 '' A) := by linear_combination sSup (f.1 '' A) * hab
-    have hsub : A ⊆ {y : V | f.1 y ≤ sSup (f.1 '' A)} := fun y hy ↦
-      le_csSup (bddAbove_dual_image hAbdd f.1) ⟨y, hy, rfl⟩
+      have hu' : f.val u ≤ sSup (f.val '' A) := hu
+      have hv' : f.val v ≤ sSup (f.val '' A) := hv
+      calc a * f.val u + b * f.val v
+          ≤ a * sSup (f.val '' A) + b * sSup (f.val '' A) := by gcongr
+        _ = sSup (f.val '' A) := by linear_combination sSup (f.val '' A) * hab
+    have hsub : A ⊆ {y : V | f.val y ≤ sSup (f.val '' A)} := fun y hy ↦
+      le_csSup (bddAbove_dual_image hAbdd f.val) ⟨y, hy, rfl⟩
     exact convexHull_min hsub hconv hx
-  · exact csSup_le_csSup (bddAbove_dual_image hcbdd f.1) (hAne.image f.1)
+  · exact csSup_le_csSup (bddAbove_dual_image hcbdd f.val) (hAne.image f.val)
       (Set.image_mono (subset_convexHull ℝ A))
 
 /-- Minkowski addition of nonempty bounded sets corresponds to pointwise addition under
@@ -429,18 +434,18 @@ theorem radstromSupport_add {A B : Set V} (hAne : A.Nonempty) (hBne : B.Nonempty
     radstromSupport_apply hAne hAbdd,
     radstromSupport_apply hBne hBbdd]
   refine le_antisymm ?_ ?_
-  · refine csSup_le ((hAne.add hBne).image f.1) ?_
+  · refine csSup_le ((hAne.add hBne).image f.val) ?_
     rintro _ ⟨_, ⟨x, hx, y, hy, rfl⟩, rfl⟩
     rw [map_add]
-    exact add_le_add (le_csSup (bddAbove_dual_image hAbdd f.1) ⟨x, hx, rfl⟩)
-      (le_csSup (bddAbove_dual_image hBbdd f.1) ⟨y, hy, rfl⟩)
+    exact add_le_add (le_csSup (bddAbove_dual_image hAbdd f.val) ⟨x, hx, rfl⟩)
+      (le_csSup (bddAbove_dual_image hBbdd f.val) ⟨y, hy, rfl⟩)
   · refine le_of_forall_pos_le_add fun ε hε ↦ ?_
     obtain ⟨_, ⟨x, hx, rfl⟩, hfx⟩ :=
-      exists_lt_of_lt_csSup (hAne.image f.1) (sub_lt_self (sSup (f.1 '' A)) (half_pos hε))
+      exists_lt_of_lt_csSup (hAne.image f.val) (sub_lt_self (sSup (f.val '' A)) (half_pos hε))
     obtain ⟨_, ⟨y, hy, rfl⟩, hfy⟩ :=
-      exists_lt_of_lt_csSup (hBne.image f.1) (sub_lt_self (sSup (f.1 '' B)) (half_pos hε))
-    have hsum : f.1 (x + y) ≤ sSup (f.1 '' (A + B)) :=
-      le_csSup (bddAbove_dual_image hab_bdd f.1) ⟨x + y, Set.add_mem_add hx hy, rfl⟩
+      exists_lt_of_lt_csSup (hBne.image f.val) (sub_lt_self (sSup (f.val '' B)) (half_pos hε))
+    have hsum : f.val (x + y) ≤ sSup (f.val '' (A + B)) :=
+      le_csSup (bddAbove_dual_image hab_bdd f.val) ⟨x + y, Set.add_mem_add hx hy, rfl⟩
     rw [map_add] at hsum
     linarith
 
@@ -452,13 +457,13 @@ theorem radstromSupport_smul_of_nonneg {A : Set V} (hAne : A.Nonempty)
   ext f
   rw [smul_apply, smul_eq_mul,
     radstromSupport_apply hAne.smul_set hcbdd, radstromSupport_apply hAne hAbdd]
-  have himg : f.1 '' (c • A) = (fun x : V ↦ c * f.1 x) '' A := by
+  have himg : f.val '' (c • A) = (fun x : V ↦ c * f.val x) '' A := by
     ext y
     simp only [mem_image, mem_smul_set]
     exact ⟨fun ⟨_, ⟨x, hx, rfl⟩, hy⟩ ↦ ⟨x, hx, by simpa [map_smul, smul_eq_mul] using hy⟩,
       fun ⟨x, hx, hy⟩ ↦ ⟨c • x, ⟨x, hx, rfl⟩, by simpa [map_smul, smul_eq_mul] using hy⟩⟩
   rw [himg]
-  exact csSup_smul_image_of_nonneg hAne (bddAbove_dual_image hAbdd f.1) hc
+  exact csSup_smul_image_of_nonneg hAne (bddAbove_dual_image hAbdd f.val) hc
 
 private lemma infDist_le_dist_radstromSupport_of_convex {A B : Set V}
     (hBconv : Convex ℝ B) (hAne : A.Nonempty) (hBne : B.Nonempty)
@@ -541,26 +546,27 @@ theorem dist_radstromSupport_eq_hausdorffDist {A B : Set V}
   · rw [BoundedContinuousFunction.dist_le Metric.hausdorffDist_nonneg]
     intro f
     rw [Real.dist_eq, radstromSupport_apply hAne hAbdd f, radstromSupport_apply hBne hBbdd f]
-    have hf1 : ‖f.1‖ ≤ 1 := mem_closedBall_zero_iff.mp f.2
+    have hf1 : ‖f.val‖ ≤ 1 := mem_closedBall_zero_iff.mp f.property
     have hdir : ∀ X Y : Set V, X.Nonempty → Y.Nonempty →
         Bornology.IsBounded X → Bornology.IsBounded Y →
-        sSup (f.1 '' X) - sSup (f.1 '' Y) ≤ Metric.hausdorffDist X Y := by
+        sSup (f.val '' X) - sSup (f.val '' Y) ≤ Metric.hausdorffDist X Y := by
       intro X Y hXne hYne hXbdd hYbdd
       have hED' : Metric.hausdorffEDist X Y ≠ ⊤ :=
         Metric.hausdorffEDist_ne_top_of_nonempty_of_bounded hXne hYne hXbdd hYbdd
       rw [sub_le_iff_le_add']
-      refine csSup_le (hXne.image f.1) ?_
+      refine csSup_le (hXne.image f.val) ?_
       rintro _ ⟨x, hx, rfl⟩
       refine le_of_forall_pos_le_add fun ε hε ↦ ?_
       have hlt : Metric.infDist x Y < Metric.hausdorffDist X Y + ε :=
         lt_of_le_of_lt (Metric.infDist_le_hausdorffDist_of_mem hx hED')
           (lt_add_of_pos_right _ hε)
       obtain ⟨y, hy, hxy⟩ := (Metric.infDist_lt_iff hYne).mp hlt
-      rw [show f.1 x = f.1 y + f.1 (x - y) by simp [map_sub]]
-      have hy_le : f.1 y ≤ sSup (f.1 '' Y) := le_csSup (bddAbove_dual_image hYbdd f.1) ⟨y, hy, rfl⟩
-      have hdiff : f.1 (x - y) ≤ Metric.hausdorffDist X Y + ε := by
-        calc f.1 (x - y) ≤ ‖f.1 (x - y)‖ := le_abs_self _
-          _ ≤ ‖f.1‖ * ‖x - y‖ := f.1.le_opNorm (x - y)
+      rw [show f.val x = f.val y + f.val (x - y) by simp [map_sub]]
+      have hy_le : f.val y ≤ sSup (f.val '' Y) :=
+          le_csSup (bddAbove_dual_image hYbdd f.val) ⟨y, hy, rfl⟩
+      have hdiff : f.val (x - y) ≤ Metric.hausdorffDist X Y + ε := by
+        calc f.val (x - y) ≤ ‖f.val (x - y)‖ := le_abs_self _
+          _ ≤ ‖f.val‖ * ‖x - y‖ := f.val.le_opNorm (x - y)
           _ ≤ 1 * (Metric.hausdorffDist X Y + ε) := by
               rw [← dist_eq_norm]
               exact mul_le_mul hf1 hxy.le dist_nonneg zero_le_one
@@ -605,9 +611,9 @@ theorem separableSpace_closure_span_range_radstromSupport [SeparableSpace V] :
     let u : ℕ → V := TopologicalSpace.denseSeq V
     have hu : DenseRange u := TopologicalSpace.denseRange_denseSeq V
     let F : {s : Finset ℕ // s.Nonempty} → ConvexBody V := fun s ↦
-      ⟨convexHull ℝ (u '' (s.1 : Set ℕ)), convex_convexHull ℝ _,
-        (s.1.finite_toSet.image u).isCompact_convexHull ℝ,
-        (s.2.to_set.image u).convexHull⟩
+      ⟨convexHull ℝ (u '' (s.val : Set ℕ)), convex_convexHull ℝ _,
+        (s.val.finite_toSet.image u).isCompact_convexHull ℝ,
+        (s.property.to_set.image u).convexHull⟩
     refine ⟨Set.range F, Set.countable_range F, ?_⟩
     rw [Metric.dense_iff]
     intro K ε hε

@@ -21,6 +21,11 @@ and derived actions with pullback naturality, mixed tuples, `LambdaMuRules R` an
 - `FreeNonUnitalNonAssocAlgebra.LambdaMuRules`, `lambdaRulePoly`, `muRulePoly`,
   `NonAssocSemidirect.SatisfiesSemidirectConditions`, `satisfiesIdentities_semidirect_iff`,
   `FreeNonUnitalNonAssocAlgebra.LambdaMuRules.ofEpsComm`
+
+## References
+
+* Sylvain Attan, Nabil Oro Djibril, *Cohomologies and linear deformations of pre-Jacobi-Jordan
+  algebras*, arXiv:2508.03076 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -666,17 +671,17 @@ noncomputable def equivDerivedAction (B X : NonAssocVarietyCat.{v} R I) :
   toFun := Quotient.lift (fun E ↦ ⟨(E.derivedLeft, E.derivedRight), E.isDerivedAction_derived⟩)
     fun E₁ E₂ h ↦ Subtype.ext (Prod.ext ((isIso_iff_derived_eq E₁ E₂).mp h).1
       ((isIso_iff_derived_eq E₁ E₂).mp h).2)
-  invFun lr := Quotient.mk (setoid B X) (ofDerivedAction lr.1.1 lr.1.2 lr.2)
+  invFun lr := Quotient.mk (setoid B X) (ofDerivedAction lr.val.1 lr.val.2 lr.property)
   left_inv q := Quotient.inductionOn q fun E ↦ Quotient.sound (isIso_ofDerivedAction E)
-  right_inv lr := Subtype.ext (Prod.ext (ofDerivedAction_derivedLeft lr.1.1 lr.1.2 lr.2)
-    (ofDerivedAction_derivedRight lr.1.1 lr.1.2 lr.2))
+  right_inv lr := Subtype.ext (Prod.ext (ofDerivedAction_derivedLeft lr.val.1 lr.val.2 lr.property)
+    (ofDerivedAction_derivedRight lr.val.1 lr.val.2 lr.property))
 
 /-- Pullback naturality of `equivDerivedAction` along `φ : B' ⟶ B` in `NonAssocVarietyCat R I`. -/
 theorem equivDerivedAction_pullbackAlong {B' : NonAssocVarietyCat.{v} R I} (φ : B' ⟶ B)
     (E : SplitExtOver B X) :
-    (equivDerivedAction B' X (Quotient.mk (setoid B' X) (E.pullbackAlong φ))).1 =
-      (NonAssocSemidirect.pullLeft φ.hom.hom (equivDerivedAction B X (Quotient.mk _ E)).1.1,
-       NonAssocSemidirect.pullRight φ.hom.hom (equivDerivedAction B X (Quotient.mk _ E)).1.2) :=
+    (equivDerivedAction B' X (Quotient.mk (setoid B' X) (E.pullbackAlong φ))).val =
+      (NonAssocSemidirect.pullLeft φ.hom.hom (equivDerivedAction B X (Quotient.mk _ E)).val.1,
+       NonAssocSemidirect.pullRight φ.hom.hom (equivDerivedAction B X (Quotient.mk _ E)).val.2) :=
   Prod.ext (derivedAction_pullbackAlong φ E).1 (derivedAction_pullbackAlong φ E).2
 end SplitExtOver
 end NonAssocVarietyCat
@@ -708,9 +713,9 @@ private lemma eval_eq_sum_choiceTuple {k : ℕ} {p : FreeNonUnitalNonAssocAlgebr
   let sel (u : Fin k → NonAssocSemidirect B X l r) (i : Fin k) (b : Bool) :=
     if b then inl l r (u i).fst else inr l r (u i).snd
   have hgen : ∀ (m : ℕ) (_ : m ≤ k) (u v : Fin k → NonAssocSemidirect B X l r),
-      eval (fun i : Fin k ↦ if i.1 < m then u i else v i) p =
+      eval (fun i : Fin k ↦ if i.val < m then u i else v i) p =
         ∑ c : Fin m → Bool, eval (fun i : Fin k ↦
-          if h : i.1 < m then sel u i (c ⟨i.1, h⟩) else v i) p := by
+          if h : i.val < m then sel u i (c ⟨i.val, h⟩) else v i) p := by
     intro m; induction m with
     | zero =>
       intro _ u v
@@ -720,55 +725,55 @@ private lemma eval_eq_sum_choiceTuple {k : ℕ} {p : FreeNonUnitalNonAssocAlgebr
       rw [huniq, Finset.sum_singleton]; congr 1
     | succ m ih =>
       intro hm u v; let idx : Fin k := ⟨m, hm⟩
-      let base : Fin k → NonAssocSemidirect B X l r := fun i ↦ if i.1 < m then u i else v i
-      have hupd : (fun i : Fin k ↦ if i.1 < m + 1 then u i else v i) =
+      let base : Fin k → NonAssocSemidirect B X l r := fun i ↦ if i.val < m then u i else v i
+      have hupd : (fun i : Fin k ↦ if i.val < m + 1 then u i else v i) =
           Function.update base idx (inl l r (u idx).fst + inr l r (u idx).snd) := by
         funext i; by_cases hi : i = idx
         · subst hi; simp only [idx, lt_add_iff_pos_right, zero_lt_one, ↓reduceIte,
             Function.update_self]; exact eq_inl_add_inr _
-        · have : i.1 ≠ m := fun heq ↦ hi (Fin.ext heq)
-          simp [Function.update_of_ne hi, base, show (i.1 < m + 1) ↔ (i.1 < m) by omega]
+        · have : i.val ≠ m := fun heq ↦ hi (Fin.ext heq)
+          simp [Function.update_of_ne hi, base, show (i.val < m + 1) ↔ (i.val < m) by omega]
       have hstep (z : NonAssocSemidirect B X l r) : Function.update base idx z =
-          fun i ↦ if i.1 < m then u i else Function.update v idx z i := by
+          fun i ↦ if i.val < m then u i else Function.update v idx z i := by
         funext i; by_cases hi : i = idx <;> simp [hi, idx, base]
       rw [hupd, hp.eval_update_add, hstep, hstep,
         ih (Nat.le_of_succ_le hm), ih (Nat.le_of_succ_le hm)]
       let snocB (c : Fin m → Bool) (b : Bool) : Fin (m + 1) → Bool :=
-        fun j ↦ if hj : j.1 < m then c ⟨j.1, hj⟩ else b
+        fun j ↦ if hj : j.val < m then c ⟨j.val, hj⟩ else b
       have hsplit : ∑ c : Fin (m + 1) → Bool, eval (fun i : Fin k ↦
-            if h : i.1 < m + 1 then sel u i (c ⟨i.1, h⟩) else v i) p =
+            if h : i.val < m + 1 then sel u i (c ⟨i.val, h⟩) else v i) p =
           (∑ c : Fin m → Bool, eval (fun i : Fin k ↦
-            if h : i.1 < m + 1 then sel u i (snocB c true ⟨i.1, h⟩) else v i) p) +
+            if h : i.val < m + 1 then sel u i (snocB c true ⟨i.val, h⟩) else v i) p) +
           (∑ c : Fin m → Bool, eval (fun i : Fin k ↦
-            if h : i.1 < m + 1 then sel u i (snocB c false ⟨i.1, h⟩) else v i) p) := by
+            if h : i.val < m + 1 then sel u i (snocB c false ⟨i.val, h⟩) else v i) p) := by
         let e : (Fin m → Bool) × Bool ≃ (Fin (m + 1) → Bool) :=
           { toFun := fun q ↦ snocB q.1 q.2,
             invFun := fun f ↦
-              (fun j ↦ f ⟨j.1, Nat.lt_succ_of_lt j.isLt⟩, f ⟨m, Nat.lt_succ_self m⟩),
+              (fun j ↦ f ⟨j.val, Nat.lt_succ_of_lt j.isLt⟩, f ⟨m, Nat.lt_succ_self m⟩),
             left_inv := fun ⟨_, _⟩ ↦
               Prod.ext (funext fun j ↦ by simp [snocB, j.isLt]) (by simp [snocB]),
             right_inv := fun f ↦ funext fun j ↦ by
-              by_cases hj : j.1 < m; · simp [snocB, hj]
+              by_cases hj : j.val < m; · simp [snocB, hj]
               · have hj' : j = ⟨m, Nat.lt_succ_self m⟩ :=
                   Fin.ext (Nat.eq_of_lt_succ_of_not_lt j.isLt hj)
                 subst hj'; simp [snocB] }
         rw [← Equiv.sum_comp e, Fintype.sum_prod_type_right, Fintype.sum_bool]; rfl
       have hbr (b : Bool) (c : Fin m → Bool) :
-          (fun i : Fin k ↦ if h : i.1 < m then sel u i (c ⟨i.1, h⟩)
+          (fun i : Fin k ↦ if h : i.val < m then sel u i (c ⟨i.val, h⟩)
             else Function.update v idx (sel u idx b) i) =
-          (fun i : Fin k ↦ if h : i.1 < m + 1 then sel u i (snocB c b ⟨i.1, h⟩) else v i) := by
-        funext i; by_cases hi : i.1 < m
+          (fun i : Fin k ↦ if h : i.val < m + 1 then sel u i (snocB c b ⟨i.val, h⟩) else v i) := by
+        funext i; by_cases hi : i.val < m
         · simp only [hi, Nat.lt_succ_of_lt hi, ↓reduceDIte, snocB]
-        · by_cases heq : i.1 = m
+        · by_cases heq : i.val = m
           · have hij : i = idx := Fin.ext heq; subst hij; simp [idx, snocB]
-          · simp [hi, show ¬ i.1 < m + 1 by omega,
+          · simp [hi, show ¬ i.val < m + 1 by omega,
               Function.update_of_ne (fun h : i = idx ↦ heq (congr_arg Fin.val h))]
       rw [hsplit]
       exact congrArg₂ (· + ·)
         (Finset.sum_congr rfl fun c _ ↦ congr_arg (eval · p) (hbr true c))
         (Finset.sum_congr rfl fun c _ ↦ congr_arg (eval · p) (hbr false c))
   have h := hgen k le_rfl a a
-  rw [show (fun i : Fin k ↦ if i.1 < k then a i else a i) = a from
+  rw [show (fun i : Fin k ↦ if i.val < k then a i else a i) = a from
     funext fun i ↦ by simp [i.isLt]] at h
   exact h.trans (Finset.sum_congr rfl fun c _ ↦ by
     congr 1; funext i; simp [choiceTuple, sel, i.isLt])

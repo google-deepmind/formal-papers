@@ -335,13 +335,14 @@ theorem HEORel.trans :
 
 /-- Setoid on self-related HEO codes `{e : ℕ // HEORel σ e e}` at type `σ`. -/
 @[expose] def heoSetoid (σ : SimpleType) : Setoid {e : ℕ // HEORel σ e e} where
-  r a b := HEORel σ a.1 b.1
-  iseqv := ⟨fun x ↦ x.2, fun h ↦ HEORel.symm h, fun h₁ h₂ ↦ HEORel.trans h₁ h₂⟩
+  r a b := HEORel σ a.val b.val
+  iseqv := ⟨fun x ↦ x.property, fun h ↦ HEORel.symm h, fun h₁ h₂ ↦ HEORel.trans h₁ h₂⟩
 
 private theorem heoAppRaw_spec {σ τ : SimpleType}
     (f : {e : ℕ // HEORel (σ ⇒ τ) e e}) (x : {a : ℕ // HEORel σ a a}) :
-    KTree heoBaseOracle (kStageInj heoBaseOracle) f.1 x.1 (Classical.choose (f.2 x.1 x.1 x.2)) :=
-  (Classical.choose_spec (Classical.choose_spec (f.2 x.1 x.1 x.2))).1
+    KTree heoBaseOracle (kStageInj heoBaseOracle) f.val x.val (Classical.choose
+        (f.property x.val x.val x.property)) :=
+  (Classical.choose_spec (Classical.choose_spec (f.property x.val x.val x.property))).1
 
 /-- The hereditarily effective operations (HEO) finite-type structure over `heoBaseOracle`. -/
 @[expose] noncomputable def kleeneHEO : TypeStructure where
@@ -354,19 +355,20 @@ private theorem heoAppRaw_spec {σ τ : SimpleType}
       left_inv := fun q ↦ Quotient.inductionOn q fun ⟨_, _⟩ ↦ rfl
       right_inv := fun _ ↦ rfl }
   app f x := Quotient.liftOn₂ f x
-    (fun f' x' ↦ Quotient.mk (heoSetoid _) ⟨Classical.choose (f'.2 x'.1 x'.1 x'.2), by
-      have h₁ := Classical.choose_spec (f'.2 x'.1 x'.1 x'.2)
+    (fun f' x' ↦ Quotient.mk (heoSetoid _) ⟨Classical.choose
+        (f'.property x'.val x'.val x'.property), by
+      have h₁ := Classical.choose_spec (f'.property x'.val x'.val x'.property)
       have h₂ := Classical.choose_spec h₁
-      have heq : Classical.choose (f'.2 x'.1 x'.1 x'.2) = Classical.choose h₁ :=
+      have heq : Classical.choose (f'.property x'.val x'.val x'.property) = Classical.choose h₁ :=
         KTree.det h₂.1 h₂.2.1
       have h22 := h₂.2.2
       rw [← heq] at h22
       exact h22⟩)
     (fun f₁ x₁ f₂ x₂ hf hx ↦ Quotient.sound <| by
-      obtain ⟨y₁, y₂, h₁, h₂, hy⟩ := hf x₁.1 x₂.1 hx
-      have heq₁ : Classical.choose (f₁.2 x₁.1 x₁.1 x₁.2) = y₁ :=
+      obtain ⟨y₁, y₂, h₁, h₂, hy⟩ := hf x₁.val x₂.val hx
+      have heq₁ : Classical.choose (f₁.property x₁.val x₁.val x₁.property) = y₁ :=
         KTree.det (heoAppRaw_spec f₁ x₁) h₁
-      have heq₂ : Classical.choose (f₂.2 x₂.1 x₂.1 x₂.2) = y₂ :=
+      have heq₂ : Classical.choose (f₂.property x₂.val x₂.val x₂.property) = y₂ :=
         KTree.det (heoAppRaw_spec f₂ x₂) h₂
       exact heq₁.symm ▸ heq₂.symm ▸ hy)
   app_injective := by
@@ -563,7 +565,8 @@ private theorem toNat_app_primrec2Op {f : ℕ → ℕ → ℕ} (hf : Primrec₂ 
       (f x y) :=
     (KTree.smn).mpr (by rw [kTree_primrecCode_iff]; simp [Nat.unpaired])
   rw [kleeneHEO_ofNat, kleeneHEO_ofNat,
-    kleeneHEO_app_mk (primrec2Op hf).2 (rfl : HEORel .base x x) hSmn (kTree_primrecCode hCur x),
+    kleeneHEO_app_mk (primrec2Op hf).property (rfl : HEORel .base x x) hSmn
+        (kTree_primrecCode hCur x),
     kleeneHEO_app_mk hSmn (rfl : HEORel .base y y) (rfl : HEORel .base (f x y) (f x y)) hb]
   rfl
 
@@ -993,8 +996,8 @@ private theorem kleeneHEO_skolem_choose {m k : ℕ} (ψ : L2FullFormula m (k + 1
   let eOf : Fin k → {e : ℕ // HEORel (.base ⇒ .base) e e} := fun j ↦ (χ j).out
   have hχ_eq (j : Fin k) : Quotient.mk (heoSetoid (.base ⇒ .base)) (eOf j) = χ j :=
     Quotient.out_eq (χ j)
-  let L : List ℕ := List.ofFn (fun j : Fin k ↦ (eOf j).1)
-  have hL (j : Fin k) : L.getD j.val 0 = (eOf j).1 := by
+  let L : List ℕ := List.ofFn (fun j : Fin k ↦ (eOf j).val)
+  have hL (j : Fin k) : L.getD j.val 0 = (eOf j).val := by
     simp [L, List.getD_eq_getElem?_getD, j.isLt]
   let cFml : ℕ := encodeTypedFull ⟨m, k, ψ⟩
   let cVec : ℕ := encodeNatVec v
@@ -1053,7 +1056,7 @@ private theorem kleeneHEO_skolem_choose {m k : ℕ} (ψ : L2FullFormula m (k + 1
             simp [g, show ¬ u < 4 by omega, hwk]; rfl
           rw [hg_val]; simp only [fLookup, Nat.unpair_pair, hL ⟨(u - 4).unpair.1, hwk⟩]
           rw [← hχ_eq ⟨(u - 4).unpair.1, hwk⟩]
-          exact (kleeneHEO_evalNat1_iff (eOf ⟨(u - 4).unpair.1, hwk⟩).2 _ _).mp rfl
+          exact (kleeneHEO_evalNat1_iff (eOf ⟨(u - 4).unpair.1, hwk⟩).property _ _).mp rfl
         · have hbr : (if 4 ≤ (Nat.pair x u).unpair.2 ∧ ((Nat.pair x u).unpair.2 - 4).unpair.1 < k
               then cLookup else cConst) = cConst := by simp [hu4, hwk]
           rw [hbr]

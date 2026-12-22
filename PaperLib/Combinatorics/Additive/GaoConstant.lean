@@ -49,6 +49,11 @@ cardinality at least `ℓ` contains a product-one submultiset of cardinality `Na
 - `Multiset.exists_isProdOne_zmod3`, `Multiset.exists_not_isProdOne_zmod3`,
   `Multiset.exists_hasProdOneSubseq_zmod3`, `Multiset.exists_not_hasProdOneSubseq_zmod3`,
   `Group.gaoConstant_multiplicative_zmod3`
+
+## References
+
+* Jun Seok Oh, Sávio Ribas, Kevin Zhao, Qinghai Zhong, *On zero-sum problems over metacyclic
+  groups $C_n \rtimes_s C_2$*, arXiv:2511.18246 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

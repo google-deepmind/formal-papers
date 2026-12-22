@@ -48,6 +48,11 @@ clique containment, maximal-clique classification, tree-decomposition realizatio
 - `SimpleGraph.hasRunningIntersection_diamond_witness`,
   `SimpleGraph.not_hasRunningIntersection_cycleFour_witness`,
   `SimpleGraph.not_isChordal_cliqueUnionGraph_cycleFour_witness`
+
+## References
+
+* Ahmad Al-Sulami, Hamza Fawzi, Shengding Sun, *Exact algorithms for quadratic optimization over
+  roots of unity*, arXiv:2508.02006 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -374,7 +379,7 @@ theorem isChordal_cliqueUnionGraph_of_hasRunningIntersection {k : ℕ} {sets : F
         (hsupp_map ▸ List.mem_map.mpr ⟨y, hy, rfl⟩) hadj
       rw [hedges_map, List.mem_map] at hmem
       obtain ⟨e, he, heq⟩ := hmem
-      induction e with | h a b =>
+      induction e with | mk a b =>
       have hab : s(a, b) = s(x, y) := Sym2.map.injective Subtype.coe_injective heq
       exact hab ▸ he
     exact hchordal_ind hcU hlenU hclU

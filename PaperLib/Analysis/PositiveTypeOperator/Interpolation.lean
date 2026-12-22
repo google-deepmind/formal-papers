@@ -3,7 +3,7 @@ module
 public import PaperLib.Analysis.PositiveTypeOperator.Semigroup
 public import TauCeti.Analysis.Semigroups.GrowthBound
 
-import TauCeti.Analysis.SpecialFunctions.Beta.Basic
+import TauCeti.Analysis.SpecialFunctions.Integrals.RationalMellin
 
 /-!
 # General Moment Interpolation, Injectivity, and Restricted $C_0$-Semigroup
@@ -33,6 +33,12 @@ requiring $G$ to have dense range.
   `ContinuousLinearMap.posTypePowSemigroup_hasGrowthBound`: the restricted strongly continuous
   semigroup $(G^p|_{\overline{\mathrm{ran}(G)}})_{p \ge 0}$ on $\overline{\mathrm{ran}(G)}$ with
   exponential growth bound $(\max(0, \log \|G\|), 2(\kappa + 1))$.
+
+## References
+
+* Bernd Hofmann, Chantal Klinkhammer, Robert Plato, *New results for variational regularization
+  with oversmoothing penalty term in Banach spaces*, arXiv:2305.00232 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -431,7 +437,7 @@ theorem exists_norm_posTypePow_apply_le_interp [CompleteSpace E] {G : E →L[ℝ
         simpa using norm_pos_iff.mpr h0
       have hexp := Real.exp_le_exp.mpr hyk
       rw [Real.exp_log hk_pos, Real.exp_add, Real.exp_add,
-        mul_comm γ _, Real.exp_nat_mul, Real.exp_log hC_pos,
+        mul_comm γ _, Real.exp_natCast_mul, Real.exp_log hC_pos,
         mul_comm ((k : ℝ) / (N : ℝ)), ← Real.rpow_def_of_pos hq_pos,
         mul_comm (1 - (k : ℝ) / (N : ℝ)), ← Real.rpow_def_of_pos hu_pos] at hexp
       exact hexp

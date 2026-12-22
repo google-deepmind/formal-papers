@@ -55,7 +55,7 @@ private lemma gramForm_sub_left' (G : ℕ → ℕ → ℂ) (f₁ f₂ g : ℕ �
         star (h i) * ∑ j ∈ g.support, g j * G i j := fun h ↦ by
     rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun j _ ↦ by ring
-  rw [hs (f₁ - f₂), hs f₁, hs f₂, Finsupp.sub_apply, star_sub, sub_mul]
+  rw [hs (f₁ - f₂), hs f₁, hs f₂, sub_apply, star_sub, sub_mul]
 
 private lemma gramForm_add_left' (G : ℕ → ℕ → ℂ) (f₁ f₂ g : ℕ →₀ ℂ) :
     gramForm G (f₁ + f₂) g = gramForm G f₁ g + gramForm G f₂ g := by
@@ -81,7 +81,7 @@ private lemma gramForm_add_left' (G : ℕ → ℕ → ℂ) (f₁ f₂ g : ℕ �
         star (h i) * ∑ j ∈ g.support, g j * G i j := fun h ↦ by
     rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun j _ ↦ by ring
-  rw [hs (f₁ + f₂), hs f₁, hs f₂, Finsupp.add_apply, star_add, add_mul]
+  rw [hs (f₁ + f₂), hs f₁, hs f₂, add_apply, star_add, add_mul]
 
 private lemma gramForm_smul_left' (G : ℕ → ℕ → ℂ) (c : ℂ) (f g : ℕ →₀ ℂ) :
     gramForm G (c • f) g = star c * gramForm G f g := by
@@ -92,7 +92,7 @@ private lemma gramForm_smul_left' (G : ℕ → ℕ → ℂ) (c : ℂ) (f g : ℕ
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [Finset.mul_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  simp only [Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, star_mul']
+  simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, star_mul']
   ring
 
 /-- Cauchy-Schwarz bound on complex finitely supported vectors from rational test bound. -/
@@ -230,7 +230,7 @@ private lemma norm_fiberMatDual_le {sk : CountableSkeleton H N} {x : CantorSpace
       ‖fiberMatDual hgood h1 f v‖ - ‖fiberSpanVec sk x f‖ * ‖v‖ ≤ 0 := fun v ↦ by
     refine DenseRange.induction_on (denseRange_fiberDenseSubmodule_subtype sk x) v
       (isClosed_le hcont continuous_const) fun u ↦ ?_
-    obtain ⟨g, hg⟩ := exists_fiberSpanMap_eq_of_mem_fiberFinSpan sk x u.2
+    obtain ⟨g, hg⟩ := exists_fiberSpanMap_eq_of_mem_fiberFinSpan sk x u.property
     have hu_eq : (fiberDenseSubmodule sk x).subtypeL u = fiberSpanVec sk x g := by
       ext1; exact hg.symm
     rw [hu_eq, fiberMatDual_apply_spanVec hgood h1 f g]
@@ -259,7 +259,7 @@ noncomputable def fiberMatOpPre {sk : CountableSkeleton H N} {x : CantorSpace}
           (isClosed_eq (fiberMatDual hgood h1 _).continuous
             ((fiberMatDual hgood h1 _).continuous.add
               (fiberMatDual hgood h1 _).continuous)) fun v ↦ ?_
-        obtain ⟨g, hg⟩ := exists_fiberSpanMap_eq_of_mem_fiberFinSpan sk x v.2
+        obtain ⟨g, hg⟩ := exists_fiberSpanMap_eq_of_mem_fiberFinSpan sk x v.property
         have hv_eq : (fiberDenseSubmodule sk x).subtypeL v = fiberSpanVec sk x g := by
           ext1; exact hg.symm
         change (fiberMatDual hgood h1 _) _ =
@@ -296,7 +296,7 @@ noncomputable def fiberMatOpPre {sk : CountableSkeleton H N} {x : CantorSpace}
         refine DenseRange.induction_on (denseRange_fiberDenseSubmodule_subtype sk x) w
           (isClosed_eq (fiberMatDual hgood h1 _).continuous
             (continuous_const.mul (fiberMatDual hgood h1 _).continuous)) fun v ↦ ?_
-        obtain ⟨g, hg⟩ := exists_fiberSpanMap_eq_of_mem_fiberFinSpan sk x v.2
+        obtain ⟨g, hg⟩ := exists_fiberSpanMap_eq_of_mem_fiberFinSpan sk x v.property
         have hv_eq : (fiberDenseSubmodule sk x).subtypeL v = fiberSpanVec sk x g := by
           ext1; exact hg.symm
         change (fiberMatDual hgood h1 _) _ = star r * (fiberMatDual hgood h1 _) _
@@ -401,7 +401,7 @@ lemma norm_fiberMatOp_le {sk : CountableSkeleton H N} {x : CantorSpace}
       ‖fiberMatOp hgood h1 v‖ - ‖v‖ ≤ 0 := fun v ↦ by
     refine DenseRange.induction_on (denseRange_fiberDenseSubmodule_subtype sk x) v
       (isClosed_le hcont continuous_const) fun u ↦ ?_
-    obtain ⟨f, hf⟩ := exists_fiberSpanMap_eq_of_mem_fiberFinSpan sk x u.2
+    obtain ⟨f, hf⟩ := exists_fiberSpanMap_eq_of_mem_fiberFinSpan sk x u.property
     have hu_eq : (fiberDenseSubmodule sk x).subtypeL u = fiberSpanVec sk x f := by
       ext1; exact hf.symm
     have hnorm : ‖fiberMatOp hgood h1 (fiberSpanVec sk x f)‖ ≤ ‖fiberSpanVec sk x f‖ := by
@@ -550,7 +550,7 @@ def IsFiberAFDTowerMatrix (sk : CountableSkeleton H N) (x : CantorSpace)
               (gramBasis (fiberKernel sk x) k) *
             star (gramForm (matEntry c n r₁ j₁ i₁) (Finsupp.single l 1)
               (gramBasis (fiberKernel sk x) k))) -
-          (if r₁.1 = r₂.1 ∧ j₁.1 = i₂.1 then matEntry c n r₁ i₁ j₂ m l else 0)‖ <
+          (if r₁.val = r₂.val ∧ j₁.val = i₂.val then matEntry c n r₁ i₁ j₂ m l else 0)‖ <
           (res + 1 : ℝ)⁻¹) ∧
   (∀ (n R : ℕ) (d : Fin R → ℕ), c 0 (codeR n) = (R : ℂ) →
     (∀ r : Fin R, c 0 (codeD n r) = (d r : ℂ)) →
@@ -656,13 +656,13 @@ private lemma gramRem_apply_eq_zero_of_lt' {G : ℕ → ℕ → ℂ} :
                 ∑ k ∈ Finset.range (N + 1),
                   (gramForm G (gramBasis G k) (Finsupp.single (N + 1) 1) •
                     gramBasis G k) i :=
-              map_sum (Finsupp.applyAddHom (ι := ℕ) (M := ℂ) i) _ _
-            rw [Finsupp.sub_apply, Finsupp.single_apply,
+              map_sum (FunLike.evalAddMonoidHom (ℕ →₀ ℂ) i) _ _
+            rw [sub_apply, Finsupp.single_apply,
               ite_eq_right_iff.mpr fun h ↦ by omega, zero_sub, neg_eq_zero, hsum]
             refine Finset.sum_eq_zero fun k hk ↦ ?_
             have hk_le : k ≤ N := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
             change (gramForm G (gramBasis G k) (Finsupp.single (N + 1) 1) • gramBasis G k) i = 0
-            rw [Finsupp.smul_apply, smul_eq_mul, (ih k hk_le i (by omega)).2, mul_zero]
+            rw [smul_apply, smul_eq_mul, (ih k hk_le i (by omega)).2, mul_zero]
           refine ⟨hrem, ?_⟩
           rw [gramBasis_eq]; split_ifs <;> simp [hrem]
   exact fun n ↦ hstrong n n le_rfl
@@ -836,7 +836,7 @@ private lemma measurableSet_tower_mul_one_incl (sk : CountableSkeleton H N) :
                   (gramBasis (fiberKernel sk p.1) k) *
                 star (gramForm (matEntry p.2 n r₁ j₁ i₁) (Finsupp.single l 1)
                   (gramBasis (fiberKernel sk p.1) k))) -
-              (if r₁.1 = r₂.1 ∧ j₁.1 = i₂.1
+              (if r₁.val = r₂.val ∧ j₁.val = i₂.val
                 then matEntry p.2 n r₁ i₁ j₂ m l else 0)‖ <
               (res + 1 : ℝ)⁻¹) ∧
       (∀ (n R : ℕ) (d : Fin R → ℕ), p.2 0 (codeR n) = (R : ℂ) →
@@ -872,7 +872,7 @@ private lemma measurableSet_tower_mul_one_incl (sk : CountableSkeleton H N) :
                   (gramBasis (fiberKernel sk p.1) k) *
                 star (gramForm (matEntry p.2 n r₁ j₁ i₁) (Finsupp.single l 1)
                   (gramBasis (fiberKernel sk p.1) k))) -
-              (if r₁.1 = r₂.1 ∧ j₁.1 = i₂.1
+              (if r₁.val = r₂.val ∧ j₁.val = i₂.val
                 then matEntry p.2 n r₁ i₁ j₂ m l else 0)‖ <
               (res + 1 : ℝ)⁻¹} := by
     rw [Set.ofPred_forall]; refine MeasurableSet.iInter fun n ↦ ?_
@@ -904,7 +904,7 @@ private lemma measurableSet_tower_mul_one_incl (sk : CountableSkeleton H N) :
       · exact (measurable_gramForm_mat_fst sk n r₂ i₂ j₂ k m).mul
           (continuous_star.measurable.comp
             (measurable_gramForm_mat_fst sk n r₁ j₁ i₁ k l))
-      · by_cases h : r₁.1 = r₂.1 ∧ j₁.1 = i₂.1
+      · by_cases h : r₁.val = r₂.val ∧ j₁.val = i₂.val
         · simp [h, hm_m]
         · simp [h]
     · simp [hK]
@@ -1167,7 +1167,7 @@ lemma measurableSet_isFiberAFDTowerMatrix (sk : CountableSkeleton H N) :
                 (gramBasis (fiberKernel sk p.1) k) *
               star (gramForm (matEntry p.2 n r₁ j₁ i₁) (Finsupp.single l 1)
                 (gramBasis (fiberKernel sk p.1) k))) -
-            (if r₁.1 = r₂.1 ∧ j₁.1 = i₂.1
+            (if r₁.val = r₂.val ∧ j₁.val = i₂.val
               then matEntry p.2 n r₁ i₁ j₂ m l else 0)‖ <
             (res + 1 : ℝ)⁻¹) ∧
     (∀ (n R : ℕ) (d : Fin R → ℕ), p.2 0 (codeR n) = (R : ℂ) →

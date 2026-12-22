@@ -29,6 +29,12 @@ inconsistent-pair interpolation form.
   `FirstOrder.MSLanguage.Sublanguage.craig_interpolation_inconsistent`: binary multi-sorted Craig
   Interpolation Theorem (sort-tracked `(S₁ ∩ S₂)`-flat, all-sorts, and symmetric inconsistent-pair
   forms).
+
+## References
+
+* Gessica Alecci, Ihsane Hadeg, Franziska Jahnke, Margarete Ketelsen, Isabella Negrini,
+  *Definability via the tilting correspondence*, arXiv:2605.23466 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -174,10 +180,10 @@ private noncomputable def exists_sup_amalgamate {L₁ L₂ : L.Sublanguage} {N :
     · refine MSStructure.ext ?_ ?_
       · funext k σ s fn xs
         exact (congrArg (fun st : (L₁ ⊓ L₂).toLanguage.MSStructure N ↦
-          st.funMap ⟨fn.1, fn.2.symm⟩ xs) hcompat).symm
+          st.funMap ⟨fn.val, fn.property.symm⟩ xs) hcompat).symm
       · funext k σ R
         exact (congrArg (fun st : (L₁ ⊓ L₂).toLanguage.MSStructure N ↦
-          st.relMap ⟨R.1, R.2.symm⟩) hcompat).symm
+          st.relMap ⟨R.val, R.property.symm⟩) hcompat).symm
     · exact hcompat
     · rfl
   let instSup := Sublanguage.amalgamate Lbool strBool
@@ -321,7 +327,7 @@ private lemma isSatisfiable_union_onTheory_of_forall_conj {L₀ L' : MSLanguage.
   rw [MSTheory.isSatisfiable_iff_isFinitelySatisfiable]
   intro F hF
   let F_c : Finset L'.MSSentence := F.filter fun χ ↦ χ ∈ ϕ.onTheory C
-  choose θf hθf_in hθf_eq using fun χ : ↥F_c ↦ (Finset.mem_filter.mp χ.2).2
+  choose θf hθf_in hθf_eq using fun χ : ↥F_c ↦ (Finset.mem_filter.mp χ.property).2
   let l := F_c.attach.toList.map θf
   obtain ⟨M, str, hMT, hMl⟩ := hconj l fun θ hθ ↦ by
     rcases List.mem_map.mp hθ with ⟨χ, _, rfl⟩; exact hθf_in χ

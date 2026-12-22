@@ -4,8 +4,8 @@ public import PaperLib.Analysis.SeveralComplexVariablesDbar.DomainMollifier
 public import PaperLib.Analysis.SeveralComplexVariablesDbar.PseudoconvexExhaustion
 
 import Mathlib.Analysis.InnerProductSpace.Dual
+import Mathlib.Analysis.Normed.Operator.Extend
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
-import TauCeti.Analysis.Normed.Operator.Extend
 
 /-!
 # Hörmander's Weighted `L²` `∂̄`-Existence on Smoothly Exhausted Domains
@@ -473,7 +473,7 @@ private lemma norm_inner_proj_le_three_weight [MeasurableSpace (ι → ℂ)] [Bo
   obtain ⟨hSF_m, hSF_n⟩ := hmk hwF_cont hf_meas hvar_int fun z hz ↦ by
     have hwF_sq : wF z ^ 2 * Real.exp (-φ₂ z) = (c z)⁻¹ * Real.exp (-(φ z + ρ₁ z)) := by
       dsimp only [wF, φ₂, Pi.add_apply]
-      rw [mul_pow, inv_pow, Real.sq_sqrt (hc_pos z hz).le, ← Real.exp_nat_mul, mul_assoc,
+      rw [mul_pow, inv_pow, Real.sq_sqrt (hc_pos z hz).le, ← Real.exp_natCast_mul, mul_assoc,
         ← Real.exp_add]
       congr 2; ring
     have hnorm_sum : (∑ j : ι, ‖wF z • f j z‖ ^ 2) * Real.exp (-φ₂ z) =
@@ -488,7 +488,8 @@ private lemma norm_inner_proj_le_three_weight [MeasurableSpace (ι → ℂ)] [Bo
     fun z hz ↦ by
       have hwG_sq : wG z ^ 2 * Real.exp (-φ₂ z) = c z * Real.exp (-(φ z + ρ₁ z + 2 * ψ z)) := by
         dsimp only [wG, φ₂, Pi.add_apply]
-        rw [mul_pow, Real.sq_sqrt (hc_pos z hz).le, ← Real.exp_nat_mul, mul_assoc, ← Real.exp_add]
+        rw [mul_pow, Real.sq_sqrt
+            (hc_pos z hz).le, ← Real.exp_natCast_mul, mul_assoc, ← Real.exp_add]
         congr 2; ring
       simp only [norm_smul, Real.norm_eq_abs, mul_pow, sq_abs, ← mul_sum]
       rw [mul_right_comm, hwG_sq]
@@ -668,7 +669,8 @@ theorem exists_hasWeakDelBarOn_exhausted_domain {μ : Measure (ι → ℂ)} [μ.
   obtain ⟨C_cut, hC_cut_nn, hcut1D⟩ := TauCeti.exists_cutoff_fderiv_bound (E := ℝ)
   let Rn (n : ℕ) : ℝ := M₀ + 2 + (n : ℝ)
   have hRn_pos (n : ℕ) : 0 < Rn n := by positivity
-  choose β β' hβ_sm hβ_01 hβ_one hβ_zero hβ_fd hβ_norm using fun n ↦ hcut1D 0 (Rn n) (hRn_pos n)
+  choose β β' hβ_sm hβ_01 hβ_one hβ_zero hβ_fd hβ_norm _ _ using
+    fun n ↦ hcut1D 0 (Rn n) (hRn_pos n)
   let χ (n : ℕ) : (ι → ℂ) → ℝ := D.indicator fun z ↦ β n (η z)
   have hχ_supp_sub (n : ℕ) : tsupport (χ n) ⊆ {z ∈ D | η z ≤ 2 * Rn n} :=
     closure_minimal (fun z hz ↦ by_contra fun hnot ↦ hz (by
@@ -706,7 +708,7 @@ theorem exists_hasWeakDelBarOn_exhausted_domain {μ : Measure (ι → ℂ)} [μ.
         hη_sm.continuousOn.isOpen_inter_preimage hD isOpen_Iio
       have hev : χ n =ᶠ[𝓝 z] fun _ ↦ (1 : ℝ) :=
         Filter.mem_of_superset (hU.mem_nhds ⟨hz, hlt⟩) fun y hy ↦ hχ_one n hy.1 hy.2.le
-      rw [hev.fderiv_eq, fderiv_fun_const, Pi.zero_apply, norm_zero, zero_pow two_ne_zero, zero_mul]
+      rw [hev.fderiv_eq, fderiv_const_apply, norm_zero, zero_pow two_ne_zero, zero_mul]
       positivity
     · by_cases hgt : 2 * Rn n < η z
       · have hU : IsOpen {y ∈ D | 2 * Rn n < η y} :=
@@ -717,8 +719,7 @@ theorem exists_hasWeakDelBarOn_exhausted_domain {μ : Measure (ι → ℂ)} [μ.
             rw [show χ n y = β n (η y) from indicator_of_mem hy.1 _]
             exact hβ_zero n (η y) (by
               rw [Real.dist_eq, sub_zero, abs_of_nonneg (hη_nn y hy.1)]; exact hy.2)
-        rw [hev.fderiv_eq, fderiv_fun_const, Pi.zero_apply, norm_zero, zero_pow two_ne_zero,
-          zero_mul]
+        rw [hev.fderiv_eq, fderiv_const_apply, norm_zero, zero_pow two_ne_zero, zero_mul]
         positivity
       · have hge : M₀ + 2 ≤ η z := by have := not_lt.1 hlt; dsimp [Rn] at this; linarith
         have hev : χ n =ᶠ[𝓝 z] fun y ↦ β n (η y) :=
@@ -759,14 +760,14 @@ theorem exists_hasWeakDelBarOn_exhausted_domain {μ : Measure (ι → ℂ)} [μ.
   have hI_D_nn : 0 ≤ I_D := setIntegral_nonneg hD.measurableSet fun z hz ↦
     mul_nonneg (div_nonneg (sum_nonneg fun _ _ ↦ sq_nonneg _) (hc_pos z hz).le) (Real.exp_nonneg _)
   have hcoercive (ψ_form : c2CompactOneFormsOn ι D) :
-      ‖∑ j : ι, ∫ z in D, conj (f j z) * ψ_form.1 j z * Real.exp (-φ₂ z) ∂μ‖ ≤
+      ‖∑ j : ι, ∫ z in D, conj (f j z) * ψ_form.val j z * Real.exp (-φ₂ z) ∂μ‖ ≤
         √((1 + ε) * I_D) *
-          √(∫ z in D, ‖weightedDelBarAdjOne φ₂ ψ_form.1 z‖ ^ 2 * Real.exp (-φ₃ z) ∂μ) := by
-    let θ₂ := weightedDelBarAdjOne φ₂ ψ_form.1
+          √(∫ z in D, ‖weightedDelBarAdjOne φ₂ ψ_form.val z‖ ^ 2 * Real.exp (-φ₃ z) ∂μ) := by
+    let θ₂ := weightedDelBarAdjOne φ₂ ψ_form.val
     obtain ⟨hθ₂_cont, hθ₂_cpt, hθ₂_sub⟩ :=
-      continuousOn_hasCompactSupport_weightedDelBarAdjOne_on hD hφ₂_c2 ψ_form.2
+      continuousOn_hasCompactSupport_weightedDelBarAdjOne_on hD hφ₂_c2 ψ_form.property
     obtain ⟨g, hg_mem₂, hg_pair, hg_closed, hg_div₂⟩ :=
-      exists_memLp_isWeakDelBarClosedOn_div_eq_on hD hφ₂_c2 hf_mem₂ hf_closed ψ_form.2
+      exists_memLp_isWeakDelBarClosedOn_div_eq_on hD hφ₂_c2 hf_mem₂ hf_closed ψ_form.property
     have hg_pair₂ (j : ι) :=
       (memLp_two_expWeightMeasure_restrict_iff hD hφ₂_c2.continuousOn).1 (hg_mem₂ j)
     have hg_loc (j : ι) : LocallyIntegrableOn (g j) D μ :=
@@ -1120,10 +1121,10 @@ theorem exists_hasWeakDelBarOn_exhausted_domain {μ : Measure (ι → ℂ)} [μ.
           ring
   -- Step 6: Riesz representation on `Lp ℂ 2 (expWeightMeasure (μ.restrict D) (D.indicator φ₁))`.
   have hT_mem (ψ_form : c2CompactOneFormsOn ι D) :
-      MemLp (fun z ↦ (Real.exp (-ψ z) : ℂ) * weightedDelBarAdjOne φ₂ ψ_form.1 z) 2
+      MemLp (fun z ↦ (Real.exp (-ψ z) : ℂ) * weightedDelBarAdjOne φ₂ ψ_form.val z) 2
         (expWeightMeasure (μ.restrict D) (D.indicator φ₁)) := by
     obtain ⟨hθ_cont, hθ_cpt, hθ_sub⟩ :=
-      continuousOn_hasCompactSupport_weightedDelBarAdjOne_on hD hφ₂_c2 ψ_form.2
+      continuousOn_hasCompactSupport_weightedDelBarAdjOne_on hD hφ₂_c2 ψ_form.property
     exact memLp_expWeightMeasure_restrict_of_continuousOn_tsupport_subset hD hφ₁_c2.continuousOn
       ((ofRealCLM.continuous.comp_continuousOn
         (Real.continuous_exp.comp_continuousOn hψ_c2.continuousOn.neg)).mul hθ_cont)
@@ -1136,8 +1137,8 @@ theorem exists_hasWeakDelBarOn_exhausted_domain {μ : Measure (ι → ℂ)} [μ.
           Lp.coeFn_add ((hT_mem ψ₁).toLp _) ((hT_mem ψ₂).toLp _),
           (hT_mem ψ₁).coeFn_toLp, (hT_mem ψ₂).coeFn_toLp] with z hz had h1 h2
         rw [hz, had, Pi.add_apply, h1, h2, Submodule.coe_add,
-          weightedDelBarAdjOne_add (fun j ↦ (ψ₁.2 j).1.differentiable (by norm_num) z)
-            (fun j ↦ (ψ₂.2 j).1.differentiable (by norm_num) z), mul_add]
+          weightedDelBarAdjOne_add (fun j ↦ (ψ₁.property j).1.differentiable (by norm_num) z)
+            (fun j ↦ (ψ₂.property j).1.differentiable (by norm_num) z), mul_add]
       map_smul' := fun s ψ_form ↦ by
         refine Lp.ext ?_
         filter_upwards [(hT_mem (s • ψ_form)).coeFn_toLp,
@@ -1146,12 +1147,12 @@ theorem exists_hasWeakDelBarOn_exhausted_domain {μ : Measure (ι → ℂ)} [μ.
           weightedDelBarAdjOne_const_smul, smul_eq_mul]
         ring }
   have hψ_mem₂ (ψ_form : c2CompactOneFormsOn ι D) (j : ι) :
-      MemLp (ψ_form.1 j) 2 (expWeightMeasure (μ.restrict D) (D.indicator φ₂)) :=
+      MemLp (ψ_form.val j) 2 (expWeightMeasure (μ.restrict D) (D.indicator φ₂)) :=
     memLp_expWeightMeasure_restrict_of_continuousOn_tsupport_subset hD hφ₂_c2.continuousOn
-      (ψ_form.2 j).1.continuous.continuousOn (ψ_form.2 j).2.1 (ψ_form.2 j).2.2
+      (ψ_form.property j).1.continuous.continuousOn (ψ_form.property j).2.1 (ψ_form.property j).2.2
   let L : c2CompactOneFormsOn ι D →ₗ[ℂ] ℂ :=
     { toFun := fun ψ_form ↦
-        ∑ j : ι, ⟪(hf_mem₂ j).toLp (f j), (hψ_mem₂ ψ_form j).toLp (ψ_form.1 j)⟫_ℂ
+        ∑ j : ι, ⟪(hf_mem₂ j).toLp (f j), (hψ_mem₂ ψ_form j).toLp (ψ_form.val j)⟫_ℂ
       map_add' := fun ψ₁ ψ₂ ↦ by
         rw [← sum_add_distrib]
         refine sum_congr rfl fun j _ ↦ ?_
@@ -1164,8 +1165,8 @@ theorem exists_hasWeakDelBarOn_exhausted_domain {μ : Measure (ι → ℂ)} [μ.
       map_smul' := fun s ψ_form ↦ by
         rw [RingHom.id_apply, smul_eq_mul, mul_sum]
         refine sum_congr rfl fun j _ ↦ ?_
-        change ⟪(hf_mem₂ j).toLp (f j), (hψ_mem₂ (s • ψ_form) j).toLp ((s • ψ_form).1 j)⟫_ℂ =
-          s * ⟪(hf_mem₂ j).toLp (f j), (hψ_mem₂ ψ_form j).toLp (ψ_form.1 j)⟫_ℂ
+        change ⟪(hf_mem₂ j).toLp (f j), (hψ_mem₂ (s • ψ_form) j).toLp ((s • ψ_form).val j)⟫_ℂ =
+          s * ⟪(hf_mem₂ j).toLp (f j), (hψ_mem₂ ψ_form j).toLp (ψ_form.val j)⟫_ℂ
         rw [← inner_smul_right]
         refine congrArg _ (Lp.ext ?_)
         filter_upwards [(hψ_mem₂ (s • ψ_form) j).coeFn_toLp,
@@ -1179,26 +1180,26 @@ theorem exists_hasWeakDelBarOn_exhausted_domain {μ : Measure (ι → ℂ)} [μ.
   have he_dense : DenseRange e := fun y ↦ mem_closure_iff_nhds.2 fun U hU ↦ by
     rw [nhds_induced] at hU
     obtain ⟨W, hW_nhds, hWU⟩ := hU
-    obtain ⟨_, hw_W, ψ_form, rfl⟩ := mem_closure_iff_nhds.1 y.2 W hW_nhds
+    obtain ⟨_, hw_W, ψ_form, rfl⟩ := mem_closure_iff_nhds.1 y.property W hW_nhds
     exact ⟨e ψ_form, hWU hw_W, ⟨ψ_form, rfl⟩⟩
   have hL_bound (ψ_form : c2CompactOneFormsOn ι D) :
       ‖L ψ_form‖ ≤ √((1 + ε) * I_D) * ‖e ψ_form‖ := by
     have hL_eq : L ψ_form =
-        ∑ j : ι, ∫ z in D, conj (f j z) * ψ_form.1 j z * Real.exp (-φ₂ z) ∂μ :=
+        ∑ j : ι, ∫ z in D, conj (f j z) * ψ_form.val j z * Real.exp (-φ₂ z) ∂μ :=
       sum_congr rfl fun j _ ↦ inner_toLp_expWeightMeasure_restrict hD hφ₂_c2.continuousOn
         (hf_mem₂ j) (hψ_mem₂ ψ_form j)
     have he_norm : ‖e ψ_form‖ =
-        √(∫ z in D, ‖weightedDelBarAdjOne φ₂ ψ_form.1 z‖ ^ 2 * Real.exp (-φ₃ z) ∂μ) := by
+        √(∫ z in D, ‖weightedDelBarAdjOne φ₂ ψ_form.val z‖ ^ 2 * Real.exp (-φ₃ z) ∂μ) := by
       have hsq : ‖(e ψ_form : Lp ℂ 2 (expWeightMeasure (μ.restrict D) (D.indicator φ₁)))‖ ^ 2 =
-          ∫ z in D, ‖weightedDelBarAdjOne φ₂ ψ_form.1 z‖ ^ 2 * Real.exp (-φ₃ z) ∂μ := by
+          ∫ z in D, ‖weightedDelBarAdjOne φ₂ ψ_form.val z‖ ^ 2 * Real.exp (-φ₃ z) ∂μ := by
         change ‖(hT_mem ψ_form).toLp _‖ ^ 2 = _
         rw [norm_toLp_expWeightMeasure_restrict_sq hD hφ₁_c2.continuousOn (hT_mem ψ_form)]
         refine setIntegral_congr_fun hD.measurableSet fun z _ ↦ ?_
         rw [norm_mul, mul_pow, norm_real, Real.norm_of_nonneg (Real.exp_nonneg _),
-          ← Real.exp_nat_mul]
+          ← Real.exp_natCast_mul]
         have hexp : Real.exp (2 * -ψ z) * Real.exp (-φ₁ z) = Real.exp (-φ₃ z) := by
           rw [← Real.exp_add]; congr 1; dsimp [φ₁, φ₃]; ring
-        linear_combination ‖weightedDelBarAdjOne φ₂ ψ_form.1 z‖ ^ 2 * hexp
+        linear_combination ‖weightedDelBarAdjOne φ₂ ψ_form.val z‖ ^ 2 * hexp
       rw [← Real.sqrt_sq (norm_nonneg (e ψ_form)),
         show ‖e ψ_form‖ = ‖(e ψ_form : Lp ℂ 2 (expWeightMeasure (μ.restrict D) (D.indicator φ₁)))‖
           from rfl, hsq]
@@ -1208,7 +1209,7 @@ theorem exists_hasWeakDelBarOn_exhausted_domain {μ : Measure (ι → ℂ)} [μ.
   have hℓ_norm : ‖ℓ‖ ≤ √((1 + ε) * I_D) :=
     LinearMap.opNorm_extendOfNorm_le he_dense (Real.sqrt_nonneg _) hL_bound
   let U_sub : Vbar := (InnerProductSpace.toDual ℂ Vbar).symm ℓ
-  let U_lp : Lp ℂ 2 (expWeightMeasure (μ.restrict D) (D.indicator φ₁)) := U_sub.1
+  let U_lp : Lp ℂ 2 (expWeightMeasure (μ.restrict D) (D.indicator φ₁)) := U_sub.val
   let u : (ι → ℂ) → ℂ := (U_lp : (ι → ℂ) → ℂ)
   have hu_mem : MemLp u 2 (expWeightMeasure (μ.restrict D) (D.indicator φ₁)) := Lp.memLp U_lp
   obtain ⟨hu_meas, hu_int⟩ :=
@@ -1222,21 +1223,21 @@ theorem exists_hasWeakDelBarOn_exhausted_domain {μ : Measure (ι → ℂ)} [μ.
     exact (pow_le_pow_left₀ (norm_nonneg _) hnorm 2).trans_eq
       (Real.sq_sqrt (mul_nonneg (by positivity) hI_D_nn))
   have hpair_id (ψ_form : c2CompactOneFormsOn ι D) :
-      ∫ z in D, conj (u z) * weightedDelBarAdjOne φ₂ ψ_form.1 z * Real.exp (-φ₂ z) ∂μ =
-        ∑ j : ι, ∫ z in D, conj (f j z) * ψ_form.1 j z * Real.exp (-φ₂ z) ∂μ := by
+      ∫ z in D, conj (u z) * weightedDelBarAdjOne φ₂ ψ_form.val z * Real.exp (-φ₂ z) ∂μ =
+        ∑ j : ι, ∫ z in D, conj (f j z) * ψ_form.val j z * Real.exp (-φ₂ z) ∂μ := by
     have h1 : ⟪U_sub, e ψ_form⟫_ℂ = L ψ_form :=
       (InnerProductSpace.toDual_symm_apply.trans
         (LinearMap.extendOfNorm_eq he_dense ⟨√((1 + ε) * I_D), hL_bound⟩ ψ_form))
     have hLHS : ⟪U_sub, e ψ_form⟫_ℂ =
-        ∫ z in D, conj (u z) * weightedDelBarAdjOne φ₂ ψ_form.1 z * Real.exp (-φ₂ z) ∂μ := by
+        ∫ z in D, conj (u z) * weightedDelBarAdjOne φ₂ ψ_form.val z * Real.exp (-φ₂ z) ∂μ := by
       change ⟪U_lp, (hT_mem ψ_form).toLp _⟫_ℂ = _
       rw [hU_eq_toLp, inner_toLp_expWeightMeasure_restrict hD hφ₁_c2.continuousOn]
       refine setIntegral_congr_fun hD.measurableSet fun z _ ↦ ?_
       have hexp : (Real.exp (-ψ z) : ℂ) * (Real.exp (-φ₁ z) : ℂ) = (Real.exp (-φ₂ z) : ℂ) := by
         rw [← ofReal_mul, ← Real.exp_add]; congr 2; dsimp [φ₁, φ₂]; ring
-      linear_combination conj (u z) * weightedDelBarAdjOne φ₂ ψ_form.1 z * hexp
+      linear_combination conj (u z) * weightedDelBarAdjOne φ₂ ψ_form.val z * hexp
     have hRHS : L ψ_form =
-        ∑ j : ι, ∫ z in D, conj (f j z) * ψ_form.1 j z * Real.exp (-φ₂ z) ∂μ :=
+        ∑ j : ι, ∫ z in D, conj (f j z) * ψ_form.val j z * Real.exp (-φ₂ z) ∂μ :=
       sum_congr rfl fun j _ ↦ inner_toLp_expWeightMeasure_restrict hD hφ₂_c2.continuousOn
         (hf_mem₂ j) (hψ_mem₂ ψ_form j)
     exact hLHS.symm.trans (h1.trans hRHS)

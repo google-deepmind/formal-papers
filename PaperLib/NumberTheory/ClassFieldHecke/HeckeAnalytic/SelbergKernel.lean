@@ -521,23 +521,23 @@ theorem tsum_ideal_dvd_eq_normCoeff_mellin {K : Type} [Field K] [NumberField K]
   have hsum_all_real : Summable (fun I : (Ideal (𝓞 K))⁰ ↦
       Real.exp (-(Ideal.absNorm (I : Ideal (𝓞 K)) : ℝ) / Y)) := by
     refine summable_iff_vanishing_norm.mpr ?_
-    have hfib : Summable (fun m : ℕ ↦ ∑ I ∈ TauCeti.normFiber K m,
+    have hfib : Summable (fun m : ℕ ↦ ∑ I ∈ Ideal.absNormFiber (𝓞 K) m,
         Real.exp (-(Ideal.absNorm (I : Ideal (𝓞 K)) : ℝ) / Y)) := by
       refine hsum_one.congr fun m ↦ ?_
       rw [normCoeff_one_eq_natCast, Complex.natCast_re, Finset.sum_congr rfl (fun I hI ↦ by
-        rw [show Ideal.absNorm (I : Ideal (𝓞 K)) = m from (TauCeti.mem_normFiber K).1 hI]),
+        rw [show Ideal.absNorm (I : Ideal (𝓞 K)) = m from Ideal.mem_absNormFiber.1 hI]),
         Finset.sum_const, nsmul_eq_mul]
     rw [summable_iff_vanishing_norm] at hfib
     intro ε hε
     obtain ⟨t, ht⟩ := hfib ε hε
-    refine ⟨t.biUnion (TauCeti.normFiber K), fun s hs ↦ ?_⟩
+    refine ⟨t.biUnion (Ideal.absNormFiber (𝓞 K)), fun s hs ↦ ?_⟩
     set M := s.image (fun I : (Ideal (𝓞 K))⁰ ↦ Ideal.absNorm (I : Ideal (𝓞 K)))
     have hdisj : Disjoint M t := Finset.disjoint_left.mpr fun m hmM hmt ↦ by
       obtain ⟨I, hIs, rfl⟩ := Finset.mem_image.mp hmM
       exact Finset.disjoint_left.mp hs hIs
-        (Finset.mem_biUnion.mpr ⟨_, hmt, (TauCeti.mem_normFiber K).mpr rfl⟩)
+        (Finset.mem_biUnion.mpr ⟨_, hmt, Ideal.mem_absNormFiber.mpr rfl⟩)
     have hle : ‖∑ I ∈ s, Real.exp (-(Ideal.absNorm (I : Ideal (𝓞 K)) : ℝ) / Y)‖ ≤
-        ‖∑ m ∈ M, ∑ I ∈ TauCeti.normFiber K m,
+        ‖∑ m ∈ M, ∑ I ∈ Ideal.absNormFiber (𝓞 K) m,
           Real.exp (-(Ideal.absNorm (I : Ideal (𝓞 K)) : ℝ) / Y)‖ := by
       rw [Real.norm_of_nonneg (Finset.sum_nonneg fun _ _ ↦ (Real.exp_pos _).le),
         Real.norm_of_nonneg (Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦
@@ -547,7 +547,7 @@ theorem tsum_ideal_dvd_eq_normCoeff_mellin {K : Type} [Field K] [NumberField K]
             Finset.mem_image_of_mem (fun J : (Ideal (𝓞 K))⁰ ↦ Ideal.absNorm (J : Ideal (𝓞 K))) hI)]
       exact Finset.sum_le_sum fun m _ ↦
         Finset.sum_le_sum_of_subset_of_nonneg (fun I hI ↦
-          (TauCeti.mem_normFiber K).mpr (Finset.mem_filter.mp hI).2)
+          Ideal.mem_absNormFiber.mpr (Finset.mem_filter.mp hI).2)
           (fun _ _ _ ↦ (Real.exp_pos _).le)
     exact hle.trans_lt (ht M hdisj)
   have hnorm_le (I : (Ideal (𝓞 K))⁰) :
@@ -598,9 +598,9 @@ theorem tsum_ideal_dvd_eq_normCoeff_mellin {K : Type} [Field K] [NumberField K]
           (Ideal.absNorm ((D * J : (Ideal (𝓞 K))⁰) : Ideal (𝓞 K)) : ℂ) ^ (-(τ : ℂ) * Complex.I) *
           (Real.exp (-(Ideal.absNorm ((D * J : (Ideal (𝓞 K))⁰) : Ideal (𝓞 K)) : ℝ) / Y) : ℂ)) =
         fun J ↦ gI (D * J) := funext fun J ↦ by
-      dsimp only [gI]; rw [ite_eq_left ⟨J.1, rfl⟩]
+      dsimp only [gI]; rw [ite_eq_left ⟨J.val, rfl⟩]
     rw [hcomp, ← tsum_range (f := gI) hmul_inj]
-    refine tsum_eq_tsum_of_ne_zero_bij (fun x ↦ x.1.1)
+    refine tsum_eq_tsum_of_ne_zero_bij (fun x ↦ x.val.val)
       (fun _ _ h ↦ Subtype.ext (Subtype.ext h)) ?_ ?_
     · intro I hI
       have hdvd : 𝔇 ∣ (I : Ideal (𝓞 K)) := by
@@ -617,23 +617,20 @@ theorem tsum_ideal_dvd_eq_normCoeff_mellin {K : Type} [Field K] [NumberField K]
         (Real.exp (-(Ideal.absNorm ((D * J : (Ideal (𝓞 K))⁰) : Ideal (𝓞 K)) : ℝ) / Y) : ℂ) =
       χ.toMultiplicativeIdealWeight 𝔇 * (Ideal.absNorm 𝔇 : ℂ) ^ (-(τ : ℂ) * Complex.I) * f J := by
     intro J
-    have hNJ_pos : (0 : ℝ) < (Ideal.absNorm (J : Ideal (𝓞 K)) : ℝ) :=
-      Nat.cast_pos.mpr (Nat.pos_of_ne_zero (mt Ideal.absNorm_eq_zero_iff.mp
-        (mem_nonZeroDivisors_iff_ne_zero.mp J.property)))
     have hmul_w : χ.toMultiplicativeIdealWeight (𝔇 * (J : Ideal (𝓞 K))) =
         χ.toMultiplicativeIdealWeight 𝔇 * χ.toMultiplicativeIdealWeight (J : Ideal (𝓞 K)) :=
-      map_mul χ.toMultiplicativeIdealWeight 𝔇 J.1
+      map_mul χ.toMultiplicativeIdealWeight 𝔇 J.val
     have hmul_N : ((Ideal.absNorm (𝔇 * (J : Ideal (𝓞 K))) : ℕ) : ℂ) ^ (-(τ : ℂ) * Complex.I) =
         (Ideal.absNorm 𝔇 : ℂ) ^ (-(τ : ℂ) * Complex.I) *
           (Ideal.absNorm (J : Ideal (𝓞 K)) : ℂ) ^ (-(τ : ℂ) * Complex.I) := by
-      rw [map_mul, Nat.cast_mul, ← Complex.ofReal_natCast, ← Complex.ofReal_natCast,
-        Complex.mul_cpow_ofReal_nonneg hND_pos.le hNJ_pos.le]
+      rw [map_mul, Nat.cast_mul, ← Complex.ofReal_natCast,
+        Complex.ofReal_mul_cpow hND_pos.le]
     have hdiv_N : -(Ideal.absNorm (𝔇 * (J : Ideal (𝓞 K))) : ℝ) / Y =
         -(Ideal.absNorm (J : Ideal (𝓞 K)) : ℝ) / (Y / (Ideal.absNorm 𝔇 : ℝ)) := by
       rw [map_mul, Nat.cast_mul]; field_simp [hY.ne', hND_pos.ne']
-    change χ.toMultiplicativeIdealWeight (𝔇 * J.1) *
-        (Ideal.absNorm (𝔇 * J.1) : ℂ) ^ (-(τ : ℂ) * Complex.I) *
-        (Real.exp (-(Ideal.absNorm (𝔇 * J.1) : ℝ) / Y) : ℂ) = _
+    change χ.toMultiplicativeIdealWeight (𝔇 * J.val) *
+        (Ideal.absNorm (𝔇 * J.val) : ℂ) ^ (-(τ : ℂ) * Complex.I) *
+        (Real.exp (-(Ideal.absNorm (𝔇 * J.val) : ℝ) / Y) : ℂ) = _
     rw [hmul_w, hmul_N, hdiv_N]; dsimp only [f]; ring
   rw [hstep1, tsum_congr hstep2, tsum_mul_left]
   congr 1
@@ -644,7 +641,7 @@ theorem tsum_ideal_dvd_eq_normCoeff_mellin {K : Type} [Field K] [NumberField K]
           Real.exp (-(Ideal.absNorm ((D * J : (Ideal (𝓞 K))⁰) : Ideal (𝓞 K)) : ℝ) / Y)) :=
         hsum_all_real.comp_injective hmul_inj
       exact h1.congr fun J ↦ by
-        change Real.exp (-(Ideal.absNorm (𝔇 * J.1) : ℝ) / Y) = _
+        change Real.exp (-(Ideal.absNorm (𝔇 * J.val) : ℝ) / Y) = _
         rw [map_mul, Nat.cast_mul]; congr 1; field_simp [hY.ne', hND_pos.ne']
     refine Summable.of_norm_bounded hsum_div fun J ↦ ?_
     have hNJ_pos : (0 : ℝ) < (Ideal.absNorm (J : Ideal (𝓞 K)) : ℝ) :=
@@ -662,10 +659,10 @@ theorem tsum_ideal_dvd_eq_normCoeff_mellin {K : Type} [Field K] [NumberField K]
   rw [← (hsum_f.hasSum.tsum_fiberwise
     (fun J : (Ideal (𝓞 K))⁰ ↦ Ideal.absNorm (J : Ideal (𝓞 K)))).tsum_eq]
   refine tsum_congr fun m ↦ ?_
-  rw [← TauCeti.coe_normFiber, Finset.tsum_subtype' (TauCeti.normFiber K m) f,
-    TauCeti.normCoeff_eq_sum_normFiber, Finset.sum_mul, Finset.sum_mul]
+  rw [← Ideal.coe_absNormFiber, Finset.tsum_subtype' (Ideal.absNormFiber (𝓞 K) m) f,
+    TauCeti.normCoeff_eq_sum_absNormFiber, Finset.sum_mul, Finset.sum_mul]
   refine Finset.sum_congr rfl fun J hJ ↦ ?_
-  have hJm : Ideal.absNorm (J : Ideal (𝓞 K)) = m := (TauCeti.mem_normFiber K).1 hJ
+  have hJm : Ideal.absNorm (J : Ideal (𝓞 K)) = m := Ideal.mem_absNormFiber.1 hJ
   dsimp only [f]
   rw [hJm, TauCeti.UnitaryIdealWeight.toIdealArithmeticFunction_apply,
     GlobalNumberFields.RayClassCharacter.val_toUnitaryIdealWeight]

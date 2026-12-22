@@ -54,6 +54,11 @@ external difference structures on finite subsets of finite groups:
   `Finset.IsPairwiseStrongEDF.not_exists_of_addCommGroup`,
   `Finset.IsMulStrongCircularEDF.not_exists_of_commGroup`,
   `Finset.IsMulPairwiseStrongEDF.not_exists_of_commGroup`.
+
+## References
+
+* Sophie Huczynska, Sophie Hume, *New results on non-disjoint and classical strong external
+  difference families*, arXiv:2403.16284 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -64,10 +69,10 @@ section Auxiliary
 
 /-- Cyclic successor index `(j + 1) mod m` on `Fin m` without requiring `[NeZero m]`. -/
 def finSuccMod {m : ℕ} (j : Fin m) : Fin m :=
-  ⟨(j.1 + 1) % m, Nat.mod_lt _ j.pos⟩
+  ⟨(j.val + 1) % m, Nat.mod_lt _ j.pos⟩
 
 theorem finSuccMod_def {m : ℕ} (j : Fin m) :
-    finSuccMod j = ⟨(j.1 + 1) % m, Nat.mod_lt _ j.pos⟩ := by
+    finSuccMod j = ⟨(j.val + 1) % m, Nat.mod_lt _ j.pos⟩ := by
   rfl
 
 @[simp, grind =]
@@ -80,9 +85,9 @@ theorem finSuccMod_ne {m : ℕ} (hm : 2 ≤ m) (j : Fin m) : finSuccMod j ≠ j 
   intro h
   have hv := congrArg Fin.val h
   simp only [finSuccMod] at hv
-  rcases Nat.lt_or_ge (j.1 + 1) m with hlt | hge
+  rcases Nat.lt_or_ge (j.val + 1) m with hlt | hge
   · rw [Nat.mod_eq_of_lt hlt] at hv; omega
-  · have hm1 : j.1 + 1 = m := by omega
+  · have hm1 : j.val + 1 = m := by omega
     rw [hm1, Nat.mod_self] at hv
     omega
 

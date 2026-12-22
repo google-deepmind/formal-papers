@@ -41,6 +41,12 @@ orders $\alpha \in [0, \infty]$:
 - `InformationTheory.renyiCapacity_congr_equiv`, `InformationTheory.renyiCapacity_dmcExtend`:
   equivalence invariance and $n$-fold memoryless additivity
   $R_\alpha(W^{\otimes n}) = n \, R_\alpha(W)$ for all $\alpha \in [0, \infty]$.
+
+## References
+
+* Tina Shariat, Matt Hoogsteder-Riera, Marco Tomamichel, *Monotonicity of the Rényi channel
+  capacity under non-signaling assisted channel simulation*, arXiv:2609.34213 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

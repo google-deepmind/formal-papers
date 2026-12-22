@@ -408,7 +408,7 @@ private lemma airyRayExponent_re (c θ r : ℝ) :
         c ^ 2 * r * Real.sin θ + c ^ 3 / 3 := by
   have hpow (n : ℕ) : Complex.exp ((θ : ℂ) * Complex.I) ^ n =
       (Real.cos (n * θ) : ℂ) + (Real.sin (n * θ) : ℂ) * Complex.I := by
-    rw [← Complex.exp_nat_mul, show (n : ℂ) * ((θ : ℂ) * Complex.I) =
+    rw [← Complex.exp_natCast_mul, show (n : ℂ) * ((θ : ℂ) * Complex.I) =
       ((n * θ : ℝ) : ℂ) * Complex.I by push_cast; ring, Complex.exp_ofReal_mul_I]
   set e := Complex.exp ((θ : ℂ) * Complex.I)
   have hsplit : Complex.I * (((r : ℂ) * e + (c : ℂ) * Complex.I) ^ 3 / 3) =
@@ -627,7 +627,7 @@ private lemma tendsto_airyRayIntegrand_pi_div_six (k : ℕ) :
   let e : ℂ := Complex.exp ((Real.pi / 6 : ℝ) * Complex.I)
   have he3 : Complex.I * (e ^ 3 / 3) = (-1 / 3 : ℂ) := by
     have hpow : e ^ 3 = Complex.exp (((Real.pi / 2 : ℝ) : ℂ) * Complex.I) := by
-      dsimp only [e]; rw [← Complex.exp_nat_mul]; congr 1; push_cast; ring
+      dsimp only [e]; rw [← Complex.exp_natCast_mul]; congr 1; push_cast; ring
     rw [hpow, Complex.exp_ofReal_mul_I, Real.cos_pi_div_two, Real.sin_pi_div_two]
     simp only [Complex.ofReal_zero, Complex.ofReal_one, zero_add, one_mul]
     linear_combination Complex.I_sq / 3
@@ -1172,7 +1172,7 @@ private lemma summable_hadamard_bound {L : ℝ} (hL : 0 ≤ L) :
       calc
         (1 + (k : ℝ)⁻¹) ^ k ≤ (Real.exp (k : ℝ)⁻¹) ^ k :=
           pow_le_pow_left₀ (by positivity) (by linarith [Real.add_one_le_exp (k : ℝ)⁻¹]) k
-        _ = Real.exp ((k : ℝ) * (k : ℝ)⁻¹) := by rw [← Real.exp_nat_mul]
+        _ = Real.exp ((k : ℝ) * (k : ℝ)⁻¹) := by rw [← Real.exp_natCast_mul]
         _ = Real.exp 1 := by rw [mul_inv_cancel₀ hk_pos.ne']
     have hpow : ((k + 1 : ℕ) : ℝ) ^ (k + 1) ≤ ((k + 1 : ℕ) : ℝ) * (k : ℝ) ^ k * Real.exp 1 := by
       have hratio : ((k + 1 : ℕ) : ℝ) ^ k = (k : ℝ) ^ k * (1 + (k : ℝ)⁻¹) ^ k := by

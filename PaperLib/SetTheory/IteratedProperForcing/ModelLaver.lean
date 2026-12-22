@@ -128,51 +128,53 @@ private def LaverStep (K κSet e α g y : ZFSet.{u}) : Prop :=
 
 private theorem uDef_isClassMeasureFilter :
     UniformDef IsTransitiveClass.{u} 4
-      (fun C xs ↦ IsClassMeasureFilter C (xs 0).1 (xs 1).1 (xs 2).1 (xs 3).1) := by
+      (fun C xs ↦ IsClassMeasureFilter C (xs 0).val (xs 1).val (xs 2).val (xs 3).val) := by
   have h1 : UniformDef IsTransitiveClass.{u} 4 (fun C xs ↦
-      (∃ ω ∈ C, ω = Ordinal.omega0.toZFSet ∧ ω ∈ (xs 0).1) ∧
-      ((xs 0).1 = (xs 1).1 ∨ (xs 0).1 ∈ (xs 1).1) ∧
-      C.IsModelCardinalSet (xs 0).1 ∧ C.IsModelCardinalSet (xs 1).1) :=
+      (∃ ω ∈ C, ω = Ordinal.omega0.toZFSet ∧ ω ∈ (xs 0).val) ∧
+      ((xs 0).val = (xs 1).val ∨ (xs 0).val ∈ (xs 1).val) ∧
+      C.IsModelCardinalSet (xs 0).val ∧ C.IsModelCardinalSet (xs 1).val) :=
     UniformDef.congr (fun C _ xs ↦ by
       simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Subtype.ext_iff]
       exact and_congr
-        ⟨fun ⟨ω, hω, h1, h2⟩ ↦ ⟨⟨ω, hω⟩, h1, h2⟩, fun ⟨ω, h1, h2⟩ ↦ ⟨ω.1, ω.2, h1, h2⟩⟩
+        ⟨fun ⟨ω, hω, h1, h2⟩ ↦ ⟨⟨ω, hω⟩, h1, h2⟩, fun ⟨ω, h1, h2⟩ ↦ ⟨ω.val, ω.property, h1, h2⟩⟩
         Iff.rfl) <|
       (UniformDef.ex ((uDef_isOmega.relabel ![0]).and (UniformDef.of_mem 0 1))).and <|
       ((UniformDef.of_eq 0 1).or (UniformDef.of_mem 0 1)).and <|
       (uDef_isModelCardinalSet.relabel ![0]).and (uDef_isModelCardinalSet.relabel ![1])
   have h2 : UniformDef IsTransitiveClass.{u} 4 (fun C xs ↦
-      ∀ x ∈ C, x ∈ (xs 2).1 ↔
-        x ⊆ (xs 1).1 ∧ ∃ β ∈ (xs 0).1, ∃ f ∈ C, ZFSet.IsZFInjection x β f) :=
+      ∀ x ∈ C, x ∈ (xs 2).val ↔
+        x ⊆ (xs 1).val ∧ ∃ β ∈ (xs 0).val, ∃ f ∈ C, ZFSet.IsZFInjection x β f) :=
     UniformDef.congr (fun C htr xs ↦ by
       simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
-      refine ⟨fun h x ↦ (h x.1 x.2).trans (and_congr_right fun _ ↦
-          ⟨fun ⟨β, hβ, f, hf, hinj⟩ ↦ ⟨⟨β, htr.mem_of_mem (xs 0).2 hβ⟩, hβ, ⟨f, hf⟩, hinj⟩,
-           fun ⟨β, hβ, f, hinj⟩ ↦ ⟨β.1, hβ, f.1, f.2, hinj⟩⟩),
+      refine ⟨fun h x ↦ (h x.val x.property).trans (and_congr_right fun _ ↦
+          ⟨fun ⟨β, hβ, f, hf, hinj⟩ ↦ ⟨⟨β, htr.mem_of_mem (xs 0).property hβ⟩, hβ, ⟨f, hf⟩, hinj⟩,
+           fun ⟨β, hβ, f, hinj⟩ ↦ ⟨β.val, hβ, f.val, f.property, hinj⟩⟩),
         fun h x hx ↦ (h ⟨x, hx⟩).trans (and_congr_right fun _ ↦
-          ⟨fun ⟨β, hβ, f, hinj⟩ ↦ ⟨β.1, hβ, f.1, f.2, hinj⟩,
-           fun ⟨β, hβ, f, hf, hinj⟩ ↦ ⟨⟨β, htr.mem_of_mem (xs 0).2 hβ⟩, hβ, ⟨f, hf⟩, hinj⟩⟩)⟩) <|
+          ⟨fun ⟨β, hβ, f, hinj⟩ ↦ ⟨β.val, hβ, f.val, f.property, hinj⟩,
+           fun ⟨β, hβ, f, hf, hinj⟩ ↦ ⟨⟨β, htr.mem_of_mem
+               (xs 0).property hβ⟩, hβ, ⟨f, hf⟩, hinj⟩⟩)⟩) <|
       UniformDef.all <| (UniformDef.of_mem 0 3).iff <|
         (uDef_sub.relabel ![0, 2]).and <|
         UniformDef.ex <| (UniformDef.of_mem 0 2).and <|
         UniformDef.ex (uDef_isInj.relabel ![2, 1, 0])
   have h3 : UniformDef IsTransitiveClass.{u} 4 (fun C xs ↦
-      (∀ A ∈ (xs 3).1, A ⊆ (xs 2).1) ∧ (xs 2).1 ∈ (xs 3).1 ∧
-      (∀ e ∈ C, e = ∅ → e ∉ (xs 3).1) ∧
-      (∀ A ∈ C, A ⊆ (xs 2).1 → A ∈ (xs 3).1 ∨ ∃ B ∈ (xs 3).1, B = (xs 2).1 \ A) ∧
-      (∀ A ∈ (xs 3).1, ∀ B ∈ C, A ⊆ B → B ⊆ (xs 2).1 → B ∈ (xs 3).1)) :=
+      (∀ A ∈ (xs 3).val, A ⊆ (xs 2).val) ∧ (xs 2).val ∈ (xs 3).val ∧
+      (∀ e ∈ C, e = ∅ → e ∉ (xs 3).val) ∧
+      (∀ A ∈ C, A ⊆ (xs 2).val → A ∈ (xs 3).val ∨ ∃ B ∈ (xs 3).val, B = (xs 2).val \ A) ∧
+      (∀ A ∈ (xs 3).val, ∀ B ∈ C, A ⊆ B → B ⊆ (xs 2).val → B ∈ (xs 3).val)) :=
     UniformDef.congr (fun C htr xs ↦ by
       simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
       refine and_congr
-        ⟨fun h A hA ↦ h A.1 hA, fun h A hA ↦ h ⟨A, htr.mem_of_mem (xs 3).2 hA⟩ hA⟩ <|
+        ⟨fun h A hA ↦ h A.val hA, fun h A hA ↦ h ⟨A, htr.mem_of_mem (xs 3).property hA⟩ hA⟩ <|
       and_congr Iff.rfl <|
-      and_congr ⟨fun h e ↦ h e.1 e.2, fun h e he ↦ h ⟨e, he⟩⟩ <|
+      and_congr ⟨fun h e ↦ h e.val e.property, fun h e he ↦ h ⟨e, he⟩⟩ <|
       and_congr
-        ⟨fun h A hsub ↦ (h A.1 A.2 hsub).imp id fun ⟨B, hBU, hB⟩ ↦
-            ⟨⟨B, htr.mem_of_mem (xs 3).2 hBU⟩, hBU, hB⟩,
-         fun h A hAC hsub ↦ (h ⟨A, hAC⟩ hsub).imp id fun ⟨B, hBU, hB⟩ ↦ ⟨B.1, hBU, hB⟩⟩
-        ⟨fun h A hAU B hAB hBP ↦ h A.1 hAU B.1 B.2 hAB hBP,
-         fun h A hAU B hBC hAB hBP ↦ h ⟨A, htr.mem_of_mem (xs 3).2 hAU⟩ hAU ⟨B, hBC⟩ hAB hBP⟩) <|
+        ⟨fun h A hsub ↦ (h A.val A.property hsub).imp id fun ⟨B, hBU, hB⟩ ↦
+            ⟨⟨B, htr.mem_of_mem (xs 3).property hBU⟩, hBU, hB⟩,
+         fun h A hAC hsub ↦ (h ⟨A, hAC⟩ hsub).imp id fun ⟨B, hBU, hB⟩ ↦ ⟨B.val, hBU, hB⟩⟩
+        ⟨fun h A hAU B hAB hBP ↦ h A.val hAU B.val B.property hAB hBP,
+         fun h A hAU B hBC hAB hBP ↦ h ⟨A, htr.mem_of_mem
+             (xs 3).property hAU⟩ hAU ⟨B, hBC⟩ hAB hBP⟩) <|
       (UniformDef.all ((UniformDef.of_mem 0 4).imp (uDef_sub.relabel ![0, 3]))).and <|
       (UniformDef.of_mem 2 3).and <|
       (UniformDef.all ((uDef_isEmpty.relabel ![0]).imp (UniformDef.of_mem 0 4).not)).and <|
@@ -187,26 +189,26 @@ private theorem uDef_isClassMeasureFilter :
 
 private theorem uDef_isClassMeasureComplete :
     UniformDef IsTransitiveClass.{u} 4
-      (fun C xs ↦ IsClassMeasureComplete C (xs 0).1 (xs 1).1 (xs 2).1 (xs 3).1) := by
+      (fun C xs ↦ IsClassMeasureComplete C (xs 0).val (xs 1).val (xs 2).val (xs 3).val) := by
   have hc : UniformDef IsTransitiveClass.{u} 4 (fun C xs ↦
-      ∀ β ∈ (xs 0).1, ∀ F ∈ C, ZFSet.IsFunc β (xs 3).1 F →
-        ∃ D ∈ (xs 3).1, ∀ x ∈ C, x ∈ D ↔
-          x ∈ (xs 2).1 ∧ ∀ ξ ∈ β, ∀ A ∈ C, ZFSet.pair ξ A ∈ F → x ∈ A) :=
+      ∀ β ∈ (xs 0).val, ∀ F ∈ C, ZFSet.IsFunc β (xs 3).val F →
+        ∃ D ∈ (xs 3).val, ∀ x ∈ C, x ∈ D ↔
+          x ∈ (xs 2).val ∧ ∀ ξ ∈ β, ∀ A ∈ C, ZFSet.pair ξ A ∈ F → x ∈ A) :=
     UniformDef.congr (fun C htr xs ↦ by
       simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
       constructor
       · intro h β hβ F hF
-        obtain ⟨D, hDU, hD⟩ := h β.1 hβ F.1 F.2 hF
-        refine ⟨⟨D, htr.mem_of_mem (xs 3).2 hDU⟩, hDU, fun x ↦ (hD x.1 x.2).trans
+        obtain ⟨D, hDU, hD⟩ := h β.val hβ F.val F.property hF
+        refine ⟨⟨D, htr.mem_of_mem (xs 3).property hDU⟩, hDU, fun x ↦ (hD x.val x.property).trans
           (and_congr_right fun _ ↦
-            ⟨fun h1 ξ hξ A hp ↦ h1 ξ.1 hξ A.1 A.2 hp,
-             fun h1 ξ hξ A hAC hp ↦ h1 ⟨ξ, htr.mem_of_mem β.2 hξ⟩ hξ ⟨A, hAC⟩ hp⟩)⟩
+            ⟨fun h1 ξ hξ A hp ↦ h1 ξ.val hξ A.val A.property hp,
+             fun h1 ξ hξ A hAC hp ↦ h1 ⟨ξ, htr.mem_of_mem β.property hξ⟩ hξ ⟨A, hAC⟩ hp⟩)⟩
       · intro h β hβ F hFC hF
-        obtain ⟨D, hDU, hD⟩ := h ⟨β, htr.mem_of_mem (xs 0).2 hβ⟩ hβ ⟨F, hFC⟩ hF
-        refine ⟨D.1, hDU, fun x hx ↦ (hD ⟨x, hx⟩).trans (and_congr_right fun _ ↦
-          ⟨fun h1 ξ hξ A hAC hp ↦ h1 ⟨ξ, htr.mem_of_mem (htr.mem_of_mem (xs 0).2 hβ) hξ⟩ hξ
+        obtain ⟨D, hDU, hD⟩ := h ⟨β, htr.mem_of_mem (xs 0).property hβ⟩ hβ ⟨F, hFC⟩ hF
+        refine ⟨D.val, hDU, fun x hx ↦ (hD ⟨x, hx⟩).trans (and_congr_right fun _ ↦
+          ⟨fun h1 ξ hξ A hAC hp ↦ h1 ⟨ξ, htr.mem_of_mem (htr.mem_of_mem (xs 0).property hβ) hξ⟩ hξ
               ⟨A, hAC⟩ hp,
-           fun h1 ξ hξ A hp ↦ h1 ξ.1 hξ A.1 A.2 hp⟩)⟩) <|
+           fun h1 ξ hξ A hp ↦ h1 ξ.val hξ A.val A.property hp⟩)⟩) <|
       UniformDef.all <| (UniformDef.of_mem 0 1).imp <|
       UniformDef.all <| (uDef_isFunc.relabel ![1, 5, 0]).imp <|
       UniformDef.ex <| (UniformDef.of_mem 0 6).and <|
@@ -215,38 +217,39 @@ private theorem uDef_isClassMeasureComplete :
         UniformDef.all <| (UniformDef.of_mem 0 4).imp <|
         UniformDef.all <| (uDef_pairMem.relabel ![1, 0, 4]).imp (UniformDef.of_mem 2 0)
   have hf : UniformDef IsTransitiveClass.{u} 4 (fun C xs ↦
-      ∀ β ∈ (xs 1).1, ∃ D ∈ (xs 3).1, ∀ x ∈ C, x ∈ D ↔ x ∈ (xs 2).1 ∧ β ∈ x) :=
+      ∀ β ∈ (xs 1).val, ∃ D ∈ (xs 3).val, ∀ x ∈ C, x ∈ D ↔ x ∈ (xs 2).val ∧ β ∈ x) :=
     UniformDef.congr (fun C htr xs ↦ by
       simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
       constructor
       · intro h β hβ
-        obtain ⟨D, hDU, hD⟩ := h β.1 hβ
-        exact ⟨⟨D, htr.mem_of_mem (xs 3).2 hDU⟩, hDU, fun x ↦ hD x.1 x.2⟩
+        obtain ⟨D, hDU, hD⟩ := h β.val hβ
+        exact ⟨⟨D, htr.mem_of_mem (xs 3).property hDU⟩, hDU, fun x ↦ hD x.val x.property⟩
       · intro h β hβ
-        obtain ⟨D, hDU, hD⟩ := h ⟨β, htr.mem_of_mem (xs 1).2 hβ⟩ hβ
-        exact ⟨D.1, hDU, fun x hx ↦ hD ⟨x, hx⟩⟩) <|
+        obtain ⟨D, hDU, hD⟩ := h ⟨β, htr.mem_of_mem (xs 1).property hβ⟩ hβ
+        exact ⟨D.val, hDU, fun x hx ↦ hD ⟨x, hx⟩⟩) <|
       UniformDef.all <| (UniformDef.of_mem 0 2).imp <|
       UniformDef.ex <| (UniformDef.of_mem 0 5).and <|
       UniformDef.all <| (UniformDef.of_mem 0 1).iff <|
         (UniformDef.of_mem 0 5).and (UniformDef.of_mem 2 0)
   have hn : UniformDef IsTransitiveClass.{u} 4 (fun C xs ↦
-      ∀ F ∈ C, ZFSet.IsFunc (xs 1).1 (xs 3).1 F →
-        ∃ D ∈ (xs 3).1, ∀ x ∈ C, x ∈ D ↔
-          x ∈ (xs 2).1 ∧ ∀ β ∈ (xs 1).1, β ∈ x → ∀ A ∈ C, ZFSet.pair β A ∈ F → x ∈ A) :=
+      ∀ F ∈ C, ZFSet.IsFunc (xs 1).val (xs 3).val F →
+        ∃ D ∈ (xs 3).val, ∀ x ∈ C, x ∈ D ↔
+          x ∈ (xs 2).val ∧ ∀ β ∈ (xs 1).val, β ∈ x → ∀ A ∈ C, ZFSet.pair β A ∈ F → x ∈ A) :=
     UniformDef.congr (fun C htr xs ↦ by
       simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
       constructor
       · intro h F hF
-        obtain ⟨D, hDU, hD⟩ := h F.1 F.2 hF
-        refine ⟨⟨D, htr.mem_of_mem (xs 3).2 hDU⟩, hDU, fun x ↦ (hD x.1 x.2).trans
+        obtain ⟨D, hDU, hD⟩ := h F.val F.property hF
+        refine ⟨⟨D, htr.mem_of_mem (xs 3).property hDU⟩, hDU, fun x ↦ (hD x.val x.property).trans
           (and_congr_right fun _ ↦
-            ⟨fun h1 β hβ hβx A hp ↦ h1 β.1 hβ hβx A.1 A.2 hp,
-             fun h1 β hβ hβx A hAC hp ↦ h1 ⟨β, htr.mem_of_mem (xs 1).2 hβ⟩ hβ hβx ⟨A, hAC⟩ hp⟩)⟩
+            ⟨fun h1 β hβ hβx A hp ↦ h1 β.val hβ hβx A.val A.property hp,
+             fun h1 β hβ hβx A hAC hp ↦ h1 ⟨β, htr.mem_of_mem
+                 (xs 1).property hβ⟩ hβ hβx ⟨A, hAC⟩ hp⟩)⟩
       · intro h F hFC hF
         obtain ⟨D, hDU, hD⟩ := h ⟨F, hFC⟩ hF
-        refine ⟨D.1, hDU, fun x hx ↦ (hD ⟨x, hx⟩).trans (and_congr_right fun _ ↦
-          ⟨fun h1 β hβ hβx A hAC hp ↦ h1 ⟨β, htr.mem_of_mem (xs 1).2 hβ⟩ hβ hβx ⟨A, hAC⟩ hp,
-           fun h1 β hβ hβx A hp ↦ h1 β.1 hβ hβx A.1 A.2 hp⟩)⟩) <|
+        refine ⟨D.val, hDU, fun x hx ↦ (hD ⟨x, hx⟩).trans (and_congr_right fun _ ↦
+          ⟨fun h1 β hβ hβx A hAC hp ↦ h1 ⟨β, htr.mem_of_mem (xs 1).property hβ⟩ hβ hβx ⟨A, hAC⟩ hp,
+           fun h1 β hβ hβx A hp ↦ h1 β.val hβ hβx A.val A.property hp⟩)⟩) <|
       UniformDef.all <| (uDef_isFunc.relabel ![2, 4, 0]).imp <|
       UniformDef.ex <| (UniformDef.of_mem 0 5).and <|
       UniformDef.all <| (UniformDef.of_mem 0 1).iff <|
@@ -259,18 +262,18 @@ private theorem uDef_isClassMeasureComplete :
 
 private theorem uDef_isClassSupercompactMeasure :
     UniformDef IsTransitiveClass.{u} 4
-      (fun C xs ↦ IsClassSupercompactMeasure C (xs 0).1 (xs 1).1 (xs 2).1 (xs 3).1) :=
+      (fun C xs ↦ IsClassSupercompactMeasure C (xs 0).val (xs 1).val (xs 2).val (xs 3).val) :=
   uDef_isClassMeasureFilter.and uDef_isClassMeasureComplete
 
 private theorem uDef_isTrclFour :
     UniformDef IsTransitiveClass.{u} 5
-      (fun C xs ↦ IsTrclFour C (xs 0).1 (xs 1).1 (xs 2).1 (xs 3).1 (xs 4).1) :=
+      (fun C xs ↦ IsTrclFour C (xs 0).val (xs 1).val (xs 2).val (xs 3).val (xs 4).val) :=
   UniformDef.congr (fun _ _ xs ↦ by
     simp only [IsTrclFour, Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
       Matrix.cons_val]
     refine and_congr_right fun _ ↦ and_congr_right fun _ ↦ and_congr_right fun _ ↦
       and_congr_right fun _ ↦ and_congr_right fun _ ↦
-      ⟨fun h T hT ha hb hc hd ↦ h T.1 T.2 hT ha hb hc hd,
+      ⟨fun h T hT ha hb hc hd ↦ h T.val T.property hT ha hb hc hd,
        fun h T hTC hT ha hb hc hd ↦ h ⟨T, hTC⟩ hT ha hb hc hd⟩) <|
     (uDef_isTransitive.relabel ![4]).and <| (UniformDef.of_mem 0 4).and <|
     (UniformDef.of_mem 1 4).and <| (UniformDef.of_mem 2 4).and <| (UniformDef.of_mem 3 4).and <|
@@ -280,27 +283,28 @@ private theorem uDef_isTrclFour :
 
 private theorem uDef_isFuncSpaceOf :
     UniformDef IsTransitiveClass.{u} 3
-      (fun C xs ↦ IsFuncSpaceOf C (xs 0).1 (xs 1).1 (xs 2).1) :=
+      (fun C xs ↦ IsFuncSpaceOf C (xs 0).val (xs 1).val (xs 2).val) :=
   UniformDef.congr (fun _ _ xs ↦ by
     simp only [IsFuncSpaceOf, Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
       Matrix.cons_val]
-    exact ⟨fun h f ↦ h f.1 f.2, fun h f hf ↦ h ⟨f, hf⟩⟩) <|
+    exact ⟨fun h f ↦ h f.val f.property, fun h f hf ↦ h ⟨f, hf⟩⟩) <|
     UniformDef.all ((UniformDef.of_mem 0 3).iff (uDef_isFunc.relabel ![1, 2, 0]))
 
 private theorem uDef_ultEqMemU :
     UniformDef IsTransitiveClass.{u} 4
-      (fun C xs ↦ UltEqMemU C (xs 0).1 (xs 1).1 (xs 2).1 (xs 3).1) :=
+      (fun C xs ↦ UltEqMemU C (xs 0).val (xs 1).val (xs 2).val (xs 3).val) :=
   UniformDef.congr (fun C htr xs ↦ by
     simp only [UltEqMemU, Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
       Matrix.cons_val]
     constructor
     · rintro ⟨A, hAU, hA⟩
-      refine ⟨⟨A, htr.mem_of_mem (xs 1).2 hAU⟩, hAU, fun s ↦ (hA s.1 s.2).trans
+      refine ⟨⟨A, htr.mem_of_mem (xs 1).property hAU⟩, hAU, fun s ↦ (hA s.val s.property).trans
         (and_congr_right fun _ ↦
-          ⟨fun ⟨y, hy, h1, h2⟩ ↦ ⟨⟨y, hy⟩, h1, h2⟩, fun ⟨y, h1, h2⟩ ↦ ⟨y.1, y.2, h1, h2⟩⟩)⟩
+          ⟨fun ⟨y, hy, h1, h2⟩ ↦ ⟨⟨y, hy⟩, h1, h2⟩, fun ⟨y, h1, h2⟩ ↦ ⟨y.val, y.property, h1, h2⟩⟩)⟩
     · rintro ⟨A, hAU, hA⟩
-      refine ⟨A.1, hAU, fun s hs ↦ (hA ⟨s, hs⟩).trans (and_congr_right fun _ ↦
-        ⟨fun ⟨y, h1, h2⟩ ↦ ⟨y.1, y.2, h1, h2⟩, fun ⟨y, hy, h1, h2⟩ ↦ ⟨⟨y, hy⟩, h1, h2⟩⟩)⟩) <|
+      refine ⟨A.val, hAU, fun s hs ↦ (hA ⟨s, hs⟩).trans (and_congr_right fun _ ↦
+        ⟨fun ⟨y, h1, h2⟩ ↦ ⟨y.val, y.property, h1, h2⟩, fun ⟨y, hy, h1, h2⟩ ↦ ⟨⟨y, hy⟩, h1,
+            h2⟩⟩)⟩) <|
     UniformDef.ex <| (UniformDef.of_mem 0 2).and <|
     UniformDef.all <| (UniformDef.of_mem 0 1).iff <|
       (UniformDef.of_mem 0 2).and <|
@@ -308,19 +312,19 @@ private theorem uDef_ultEqMemU :
 
 private theorem uDef_ultMemMemU :
     UniformDef IsTransitiveClass.{u} 4
-      (fun C xs ↦ UltMemMemU C (xs 0).1 (xs 1).1 (xs 2).1 (xs 3).1) :=
+      (fun C xs ↦ UltMemMemU C (xs 0).val (xs 1).val (xs 2).val (xs 3).val) :=
   UniformDef.congr (fun C htr xs ↦ by
     simp only [UltMemMemU, Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
       Matrix.cons_val]
     constructor
     · rintro ⟨A, hAU, hA⟩
-      refine ⟨⟨A, htr.mem_of_mem (xs 1).2 hAU⟩, hAU, fun s ↦ (hA s.1 s.2).trans
+      refine ⟨⟨A, htr.mem_of_mem (xs 1).property hAU⟩, hAU, fun s ↦ (hA s.val s.property).trans
         (and_congr_right fun _ ↦
           ⟨fun ⟨y, hy, z, hz, h1, h2, h3⟩ ↦ ⟨⟨y, hy⟩, ⟨z, hz⟩, h1, h2, h3⟩,
-           fun ⟨y, z, h1, h2, h3⟩ ↦ ⟨y.1, y.2, z.1, z.2, h1, h2, h3⟩⟩)⟩
+           fun ⟨y, z, h1, h2, h3⟩ ↦ ⟨y.val, y.property, z.val, z.property, h1, h2, h3⟩⟩)⟩
     · rintro ⟨A, hAU, hA⟩
-      refine ⟨A.1, hAU, fun s hs ↦ (hA ⟨s, hs⟩).trans (and_congr_right fun _ ↦
-        ⟨fun ⟨y, z, h1, h2, h3⟩ ↦ ⟨y.1, y.2, z.1, z.2, h1, h2, h3⟩,
+      refine ⟨A.val, hAU, fun s hs ↦ (hA ⟨s, hs⟩).trans (and_congr_right fun _ ↦
+        ⟨fun ⟨y, z, h1, h2, h3⟩ ↦ ⟨y.val, y.property, z.val, z.property, h1, h2, h3⟩,
          fun ⟨y, hy, z, hz, h1, h2, h3⟩ ↦ ⟨⟨y, hy⟩, ⟨z, hz⟩, h1, h2, h3⟩⟩)⟩) <|
     UniformDef.ex <| (UniformDef.of_mem 0 2).and <|
     UniformDef.all <| (UniformDef.of_mem 0 1).iff <|
@@ -331,38 +335,45 @@ private theorem uDef_ultMemMemU :
 
 private theorem uDef_isUltCollapseOf :
     UniformDef IsTransitiveClass.{u} 7
-      (fun C xs ↦ IsUltCollapseOf C (xs 0).1 (xs 1).1 (xs 2).1 (xs 3).1 (xs 4).1 (xs 5).1
-        (xs 6).1) := by
+      (fun C xs ↦ IsUltCollapseOf C (xs 0).val (xs 1).val (xs 2).val (xs 3).val (xs 4).val
+          (xs 5).val
+        (xs 6).val) := by
   have h1 : UniformDef IsTransitiveClass.{u} 7 (fun _ xs ↦
-      (xs 4).1.IsTransitive ∧ ZFSet.IsFunc (xs 3).1 (xs 4).1 (xs 5).1 ∧
-      (∀ y ∈ (xs 4).1, ∃ f ∈ (xs 3).1, ZFSet.pair f y ∈ (xs 5).1)) :=
+      (xs 4).val.IsTransitive ∧ ZFSet.IsFunc (xs 3).val (xs 4).val (xs 5).val ∧
+      (∀ y ∈ (xs 4).val, ∃ f ∈ (xs 3).val, ZFSet.pair f y ∈ (xs 5).val)) :=
     UniformDef.congr (fun _ htr xs ↦ by
       simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
       refine and_congr_right fun _ ↦ and_congr_right fun _ ↦
-        ⟨fun h y hy ↦ let ⟨f, hf, hp⟩ := h y.1 hy; ⟨⟨f, htr.mem_of_mem (xs 3).2 hf⟩, hf, hp⟩,
-         fun h y hy ↦ let ⟨f, hf, hp⟩ := h ⟨y, htr.mem_of_mem (xs 4).2 hy⟩ hy; ⟨f.1, hf, hp⟩⟩) <|
+        ⟨fun h y hy ↦
+          let ⟨f, hf, hp⟩ := h y.val hy
+          ⟨⟨f, htr.mem_of_mem (xs 3).property hf⟩, hf, hp⟩,
+         fun h y hy ↦
+          let ⟨f, hf, hp⟩ := h ⟨y, htr.mem_of_mem (xs 4).property hy⟩ hy
+          ⟨f.val, hf, hp⟩⟩) <|
       (uDef_isTransitive.relabel ![4]).and <| (uDef_isFunc.relabel ![3, 4, 5]).and <|
       UniformDef.all <| (UniformDef.of_mem 0 5).imp <|
       UniformDef.ex ((UniformDef.of_mem 0 5).and (uDef_pairMem.relabel ![0, 1, 7]))
   have h2 : UniformDef IsTransitiveClass.{u} 7 (fun C xs ↦
-      (∀ f ∈ (xs 3).1, ∀ g ∈ (xs 3).1, ∀ yf ∈ (xs 4).1, ∀ yg ∈ (xs 4).1,
-        ZFSet.pair f yf ∈ (xs 5).1 → ZFSet.pair g yg ∈ (xs 5).1 →
-          (yf = yg ↔ UltEqMemU C (xs 0).1 (xs 1).1 f g)) ∧
-      (∀ f ∈ (xs 3).1, ∀ g ∈ (xs 3).1, ∀ yf ∈ (xs 4).1, ∀ yg ∈ (xs 4).1,
-        ZFSet.pair f yf ∈ (xs 5).1 → ZFSet.pair g yg ∈ (xs 5).1 →
-          (yf ∈ yg ↔ UltMemMemU C (xs 0).1 (xs 1).1 f g))) :=
+      (∀ f ∈ (xs 3).val, ∀ g ∈ (xs 3).val, ∀ yf ∈ (xs 4).val, ∀ yg ∈ (xs 4).val,
+        ZFSet.pair f yf ∈ (xs 5).val → ZFSet.pair g yg ∈ (xs 5).val →
+          (yf = yg ↔ UltEqMemU C (xs 0).val (xs 1).val f g)) ∧
+      (∀ f ∈ (xs 3).val, ∀ g ∈ (xs 3).val, ∀ yf ∈ (xs 4).val, ∀ yg ∈ (xs 4).val,
+        ZFSet.pair f yf ∈ (xs 5).val → ZFSet.pair g yg ∈ (xs 5).val →
+          (yf ∈ yg ↔ UltMemMemU C (xs 0).val (xs 1).val f g))) :=
     UniformDef.congr (fun _ htr xs ↦ by
       simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val,
         Subtype.ext_iff]
       refine and_congr
-        ⟨fun h f hf g hg yf hyf yg hyg h1 h2 ↦ h f.1 hf g.1 hg yf.1 hyf yg.1 hyg h1 h2,
+        ⟨fun h f hf g hg yf hyf yg hyg h1 h2 ↦ h f.val hf g.val hg yf.val hyf yg.val hyg h1 h2,
          fun h f hf g hg yf hyf yg hyg h1 h2 ↦
-           h ⟨f, htr.mem_of_mem (xs 3).2 hf⟩ hf ⟨g, htr.mem_of_mem (xs 3).2 hg⟩ hg
-             ⟨yf, htr.mem_of_mem (xs 4).2 hyf⟩ hyf ⟨yg, htr.mem_of_mem (xs 4).2 hyg⟩ hyg h1 h2⟩
-        ⟨fun h f hf g hg yf hyf yg hyg h1 h2 ↦ h f.1 hf g.1 hg yf.1 hyf yg.1 hyg h1 h2,
+           h ⟨f, htr.mem_of_mem (xs 3).property hf⟩ hf ⟨g, htr.mem_of_mem (xs 3).property hg⟩ hg
+             ⟨yf, htr.mem_of_mem (xs 4).property hyf⟩ hyf ⟨yg, htr.mem_of_mem
+                 (xs 4).property hyg⟩ hyg h1 h2⟩
+        ⟨fun h f hf g hg yf hyf yg hyg h1 h2 ↦ h f.val hf g.val hg yf.val hyf yg.val hyg h1 h2,
          fun h f hf g hg yf hyf yg hyg h1 h2 ↦
-           h ⟨f, htr.mem_of_mem (xs 3).2 hf⟩ hf ⟨g, htr.mem_of_mem (xs 3).2 hg⟩ hg
-             ⟨yf, htr.mem_of_mem (xs 4).2 hyf⟩ hyf ⟨yg, htr.mem_of_mem (xs 4).2 hyg⟩ hyg h1 h2⟩) <|
+           h ⟨f, htr.mem_of_mem (xs 3).property hf⟩ hf ⟨g, htr.mem_of_mem (xs 3).property hg⟩ hg
+             ⟨yf, htr.mem_of_mem (xs 4).property hyf⟩ hyf ⟨yg, htr.mem_of_mem
+                 (xs 4).property hyg⟩ hyg h1 h2⟩) <|
       (UniformDef.all <| (UniformDef.of_mem 0 4).imp <|
        UniformDef.all <| (UniformDef.of_mem 0 5).imp <|
        UniformDef.all <| (UniformDef.of_mem 0 7).imp <|
@@ -376,17 +387,17 @@ private theorem uDef_isUltCollapseOf :
          (uDef_pairMem.relabel ![3, 1, 9]).imp <| (uDef_pairMem.relabel ![2, 0, 9]).imp <|
            (UniformDef.of_mem 1 0).iff (uDef_ultMemMemU.relabel ![4, 5, 3, 2]))
   have h3 : UniformDef IsTransitiveClass.{u} 7 (fun _ xs ↦
-      ZFSet.IsFunc (xs 2).1 (xs 4).1 (xs 6).1 ∧
-      ∀ a ∈ (xs 2).1, ∀ ja ∈ (xs 4).1, ZFSet.pair a ja ∈ (xs 6).1 →
-        ∃ c ∈ (xs 3).1, (∀ s ∈ (xs 0).1, ZFSet.pair s a ∈ c) ∧ ZFSet.pair c ja ∈ (xs 5).1) :=
+      ZFSet.IsFunc (xs 2).val (xs 4).val (xs 6).val ∧
+      ∀ a ∈ (xs 2).val, ∀ ja ∈ (xs 4).val, ZFSet.pair a ja ∈ (xs 6).val →
+        ∃ c ∈ (xs 3).val, (∀ s ∈ (xs 0).val, ZFSet.pair s a ∈ c) ∧ ZFSet.pair c ja ∈ (xs 5).val) :=
     UniformDef.congr (fun _ htr xs ↦ by
       simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
       refine and_congr_right fun _ ↦ ⟨fun h a ha ja hja hp ↦ ?_, fun h a ha ja hja hp ↦ ?_⟩
-      · obtain ⟨c, hcF, hconst, hcq⟩ := h a.1 ha ja.1 hja hp
-        exact ⟨⟨c, htr.mem_of_mem (xs 3).2 hcF⟩, hcF, fun s hs ↦ hconst s.1 hs, hcq⟩
-      · obtain ⟨c, hcF, hconst, hcq⟩ := h ⟨a, htr.mem_of_mem (xs 2).2 ha⟩ ha
-          ⟨ja, htr.mem_of_mem (xs 4).2 hja⟩ hja hp
-        exact ⟨c.1, hcF, fun s hs ↦ hconst ⟨s, htr.mem_of_mem (xs 0).2 hs⟩ hs, hcq⟩) <|
+      · obtain ⟨c, hcF, hconst, hcq⟩ := h a.val ha ja.val hja hp
+        exact ⟨⟨c, htr.mem_of_mem (xs 3).property hcF⟩, hcF, fun s hs ↦ hconst s.val hs, hcq⟩
+      · obtain ⟨c, hcF, hconst, hcq⟩ := h ⟨a, htr.mem_of_mem (xs 2).property ha⟩ ha
+          ⟨ja, htr.mem_of_mem (xs 4).property hja⟩ hja hp
+        exact ⟨c.val, hcF, fun s hs ↦ hconst ⟨s, htr.mem_of_mem (xs 0).property hs⟩ hs, hcq⟩) <|
       (uDef_isFunc.relabel ![2, 4, 6]).and <|
       UniformDef.all <| (UniformDef.of_mem 0 3).imp <|
       UniformDef.all <| (UniformDef.of_mem 0 6).imp <|
@@ -399,7 +410,7 @@ private theorem uDef_isUltCollapseOf :
 
 private theorem uDef_isLaverWitness :
     UniformDef IsTransitiveClass.{u} 4
-      (fun C xs ↦ IsLaverWitness C (xs 0).1 (xs 1).1 (xs 2).1 (xs 3).1) :=
+      (fun C xs ↦ IsLaverWitness C (xs 0).val (xs 1).val (xs 2).val (xs 3).val) :=
   UniformDef.congr (fun _ htr xs ↦ by
     simp only [IsLaverWitness, Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
       Matrix.cons_val]
@@ -409,8 +420,10 @@ private theorem uDef_isLaverWitness :
       exact ⟨⟨e₀, he₀C⟩, he₀, ⟨Psub, hPC⟩, ⟨U, hUC⟩, hM, ⟨V₀, hVC⟩, hV₀, ⟨F₀, hFC⟩, hF₀,
         ⟨N₀, hNC⟩, ⟨q, hqC⟩, ⟨j₀, hjC⟩, hUlt, ⟨jg, htr.mem_of_mem hNC hjgN⟩, hjgN, hjg1, hjg2⟩
     · rintro ⟨e₀, he₀, Psub, U, hM, V₀, hV₀, F₀, hF₀, N₀, q, j₀, hUlt, jg, hjgN, hjg1, hjg2⟩
-      exact ⟨e₀.1, e₀.2, he₀, Psub.1, Psub.2, U.1, U.2, hM, V₀.1, V₀.2, hV₀, F₀.1, F₀.2, hF₀,
-        N₀.1, N₀.2, q.1, q.2, j₀.1, j₀.2, hUlt, jg.1, hjgN, hjg1, hjg2⟩) <|
+      exact ⟨e₀.val, e₀.property, he₀, Psub.val, Psub.property, U.val, U.property, hM, V₀.val,
+          V₀.property, hV₀, F₀.val, F₀.property, hF₀,
+        N₀.val, N₀.property, q.val, q.property, j₀.val, j₀.property, hUlt, jg.val, hjgN, hjg1,
+            hjg2⟩) <|
     UniformDef.ex <| (uDef_isEmpty.relabel ![0]).and <|
     UniformDef.ex <| UniformDef.ex <|
       (uDef_isClassSupercompactMeasure.relabel ![3, 4, 1, 0]).and <|
@@ -423,14 +436,15 @@ private theorem uDef_isLaverWitness :
 
 private theorem uDef_isLaverCounterex :
     UniformDef IsTransitiveClass.{u} 4
-      (fun C xs ↦ IsLaverCounterex C (xs 0).1 (xs 1).1 (xs 2).1 (xs 3).1) :=
+      (fun C xs ↦ IsLaverCounterex C (xs 0).val (xs 1).val (xs 2).val (xs 3).val) :=
   UniformDef.congr (fun _ _ xs ↦ by
     simp only [IsLaverCounterex, Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
       Matrix.cons_val, Subtype.ext_iff]
     refine and_congr_right fun _ ↦ and_congr_right fun _ ↦ and_congr_right fun _ ↦
       and_congr_right fun _ ↦ and_congr
         ⟨fun ⟨T, hTC, hTtr, hxT, f, hfC, hf⟩ ↦ ⟨⟨T, hTC⟩, hTtr, hxT, ⟨f, hfC⟩, hf⟩,
-         fun ⟨T, hTtr, hxT, f, hf⟩ ↦ ⟨T.1, T.2, hTtr, hxT, f.1, f.2, hf⟩⟩ Iff.rfl) <|
+         fun ⟨T, hTtr, hxT, f, hf⟩ ↦ ⟨T.val, T.property, hTtr, hxT, f.val, f.property, hf⟩⟩
+             Iff.rfl) <|
     (uDef_isOrd.relabel ![0]).and <| (uDef_isOrd.relabel ![1]).and <|
     ((UniformDef.of_eq 0 1).or (UniformDef.of_mem 0 1)).and <|
     (uDef_isModelCardinalSet.relabel ![1]).and <|
@@ -441,7 +455,7 @@ private theorem uDef_isLaverCounterex :
 
 private theorem uDef_isLaverCounterexIn :
     UniformDef IsTransitiveClass.{u} 5
-      (fun _ xs ↦ IsLaverCounterexIn (xs 0).1 (xs 1).1 (xs 2).1 (xs 3).1 (xs 4).1) :=
+      (fun _ xs ↦ IsLaverCounterexIn (xs 0).val (xs 1).val (xs 2).val (xs 3).val (xs 4).val) :=
   UniformDef.congr (fun _ _ xs ↦ by
     simp only [IsLaverCounterexIn]
     refine and_congr_right fun _ ↦ ⟨fun ⟨h1, h2, h3, h4, hP⟩ ↦ ?_, fun ⟨hall, hP⟩ ↦ ?_⟩
@@ -455,27 +469,29 @@ private theorem uDef_isLaverCounterexIn :
 
 private theorem uDef_laverStep :
     UniformDef IsTransitiveClass.{u} 6
-      (fun _ xs ↦ LaverStep (xs 0).1 (xs 1).1 (xs 2).1 (xs 3).1 (xs 4).1 (xs 5).1) := by
+      (fun _ xs ↦ LaverStep (xs 0).val (xs 1).val (xs 2).val (xs 3).val (xs 4).val (xs 5).val) := by
   have hb1 : UniformDef IsTransitiveClass.{u} 6 (fun _ xs ↦
-      ∃ lam ∈ (xs 1).1, ∃ β ∈ (xs 1).1,
-        ZFSet.pair β (xs 5).1 ∈ (xs 2).1 ∧
-        IsLaverCounterexIn (xs 0).1 (xs 3).1 lam (xs 4).1 (xs 5).1 ∧
-        (∀ lam' ∈ lam, ∀ x' ∈ (xs 0).1, ¬ IsLaverCounterexIn (xs 0).1 (xs 3).1 lam' (xs 4).1 x') ∧
-        (∀ β' ∈ β, ∀ x' ∈ (xs 0).1, ZFSet.pair β' x' ∈ (xs 2).1 →
-          ¬ IsLaverCounterexIn (xs 0).1 (xs 3).1 lam (xs 4).1 x')) :=
+      ∃ lam ∈ (xs 1).val, ∃ β ∈ (xs 1).val,
+        ZFSet.pair β (xs 5).val ∈ (xs 2).val ∧
+        IsLaverCounterexIn (xs 0).val (xs 3).val lam (xs 4).val (xs 5).val ∧
+        (∀ lam' ∈ lam, ∀ x' ∈ (xs 0).val, ¬ IsLaverCounterexIn (xs 0).val (xs 3).val lam'
+            (xs 4).val x') ∧
+        (∀ β' ∈ β, ∀ x' ∈ (xs 0).val, ZFSet.pair β' x' ∈ (xs 2).val →
+          ¬ IsLaverCounterexIn (xs 0).val (xs 3).val lam (xs 4).val x')) :=
     UniformDef.congr (fun _ htr xs ↦ by
       simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
       constructor
       · rintro ⟨lam, hlam, β, hβ, hp, hce, hmin1, hmin2⟩
-        refine ⟨⟨lam, htr.mem_of_mem (xs 1).2 hlam⟩, hlam, ⟨β, htr.mem_of_mem (xs 1).2 hβ⟩, hβ,
-          hp, hce, fun lam' h1 x' h2 ↦ hmin1 lam'.1 h1 x'.1 h2,
-          fun β' h1 x' h2 hp' ↦ hmin2 β'.1 h1 x'.1 h2 hp'⟩
+        refine ⟨⟨lam, htr.mem_of_mem (xs 1).property hlam⟩, hlam, ⟨β, htr.mem_of_mem
+            (xs 1).property hβ⟩, hβ,
+          hp, hce, fun lam' h1 x' h2 ↦ hmin1 lam'.val h1 x'.val h2,
+          fun β' h1 x' h2 hp' ↦ hmin2 β'.val h1 x'.val h2 hp'⟩
       · rintro ⟨lam, hlam, β, hβ, hp, hce, hmin1, hmin2⟩
-        refine ⟨lam.1, hlam, β.1, hβ, hp, hce,
-          fun lam' h1 x' h2 ↦ hmin1 ⟨lam', htr.mem_of_mem lam.2 h1⟩ h1
-            ⟨x', htr.mem_of_mem (xs 0).2 h2⟩ h2,
-          fun β' h1 x' h2 hp' ↦ hmin2 ⟨β', htr.mem_of_mem β.2 h1⟩ h1
-            ⟨x', htr.mem_of_mem (xs 0).2 h2⟩ h2 hp'⟩) <|
+        refine ⟨lam.val, hlam, β.val, hβ, hp, hce,
+          fun lam' h1 x' h2 ↦ hmin1 ⟨lam', htr.mem_of_mem lam.property h1⟩ h1
+            ⟨x', htr.mem_of_mem (xs 0).property h2⟩ h2,
+          fun β' h1 x' h2 hp' ↦ hmin2 ⟨β', htr.mem_of_mem β.property h1⟩ h1
+            ⟨x', htr.mem_of_mem (xs 0).property h2⟩ h2 hp'⟩) <|
       UniformDef.ex <| (UniformDef.of_mem 0 2).and <|
       UniformDef.ex <| (UniformDef.of_mem 0 3).and <|
         (uDef_pairMem.relabel ![0, 7, 4]).and <|
@@ -488,14 +504,16 @@ private theorem uDef_laverStep :
             (uDef_pairMem.relabel ![1, 0, 6]).imp
               (uDef_isLaverCounterexIn.relabel ![4, 7, 3, 8, 0]).not)
   have hb2 : UniformDef IsTransitiveClass.{u} 6 (fun _ xs ↦
-      (¬ ∃ lam ∈ (xs 1).1, ∃ x ∈ (xs 0).1, IsLaverCounterexIn (xs 0).1 (xs 3).1 lam (xs 4).1 x) ∧
-      (xs 5).1 = ∅) :=
+      (¬ ∃ lam ∈ (xs 1).val, ∃ x ∈ (xs 0).val, IsLaverCounterexIn (xs 0).val (xs 3).val lam
+          (xs 4).val x) ∧
+      (xs 5).val = ∅) :=
     UniformDef.congr (fun _ htr xs ↦ by
       simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
       refine and_congr (not_congr ?_) Iff.rfl
       exact ⟨fun ⟨lam, hlam, x, hx, h⟩ ↦
-          ⟨⟨lam, htr.mem_of_mem (xs 1).2 hlam⟩, hlam, ⟨x, htr.mem_of_mem (xs 0).2 hx⟩, hx, h⟩,
-        fun ⟨lam, hlam, x, hx, h⟩ ↦ ⟨lam.1, hlam, x.1, hx, h⟩⟩) <|
+          ⟨⟨lam, htr.mem_of_mem (xs 1).property hlam⟩, hlam, ⟨x, htr.mem_of_mem
+              (xs 0).property hx⟩, hx, h⟩,
+        fun ⟨lam, hlam, x, hx, h⟩ ↦ ⟨lam.val, hlam, x.val, hx, h⟩⟩) <|
       (UniformDef.ex <| (UniformDef.of_mem 0 2).and <|
         UniformDef.ex <| (UniformDef.of_mem 0 2).and <|
           uDef_isLaverCounterexIn.relabel ![2, 5, 1, 6, 0]).not.and
@@ -1037,7 +1055,7 @@ private theorem isLaverWitness_setClass_iff {M : ZFClass.{u}} (hM : M.IsZFCModel
         · rintro ⟨f, hfF, y, hyN, hp, hval⟩
           exact ⟨⟨f, htr.mem_of_mem hF₀M hfF⟩, ⟨y, htr.mem_of_mem uc.hNM hyN⟩, hyN, hp, hfF, hval⟩
         · rintro ⟨f, y, hyN, hp, hfF, hval⟩
-          exact ⟨f.1, hfF, y.1, hyN, hp, hval⟩) <|
+          exact ⟨f.val, hfF, y.val, hyN, hp, hval⟩) <|
         ModelDef.ex <| ModelDef.ex <| (ModelDef.of_mem_const 0 ⟨uc.N, uc.hNM⟩).and <|
           ((uDef_isPair.toModelDef htr).relabel ![1, 0, 2]).and <|
           (mDef_uc_val hzf hU.Psub_mem hU.U_mem hV₀M uc).relabel ![1, 0]).sep_mem
@@ -1167,7 +1185,7 @@ private theorem laverStep_existsUnique {M : ZFClass.{u}} (hM : M.IsZFModel)
     {κ : Ordinal.{u}} {V e : ZFSet.{u}} (hVM : V ∈ M)
     (heBij : ZFSet.IsZFBijection κ.toZFSet V e)
     (a g : ZFSet.{u}) :
-    ∃! y : M, LaverStep V κ.toZFSet e a g y.1 := by
+    ∃! y : M, LaverStep V κ.toZFSet e a g y.val := by
   let htr := hM.isTransitiveClass; let hrud := hM.isRudimentaryClosed
   have hord_trich : ∀ {u v : ZFSet.{u}}, u ∈ κ.toZFSet → v ∈ κ.toZFSet →
       u ∈ v ∨ u = v ∨ v ∈ u := fun hu hv ↦ by
@@ -1203,24 +1221,24 @@ private theorem laverStep_existsUnique {M : ZFClass.{u}} (hM : M.IsZFModel)
     refine ⟨⟨y₀, htr.mem_of_mem hVM hy₀V⟩,
       .inl ⟨lam₀, hlam₀Mem.1, β₀, hβ₀Mem.1, hβ₀y₀, hce₀, hlam₀Min, hβ₀Min⟩, fun y hy ↦ ?_⟩
     rcases hy with ⟨lam₁, hlam₁, β₁, hβ₁, hp₁, hce₁, hmin₁, hmin₂⟩ | ⟨hno, _⟩
-    · have hyV : y.1 ∈ V := (ZFSet.pair_mem_prod.mp (heBij.1.1 hp₁)).2
+    · have hyV : y.val ∈ V := (ZFSet.pair_mem_prod.mp (heBij.1.1 hp₁)).2
       have hlamEq : lam₁ = lam₀ := by
         rcases hord_trich hlam₁ hlam₀Mem.1 with hlt | hEq | hgt
-        · exact (hlam₀Min lam₁ hlt y.1 hyV hce₁).elim
+        · exact (hlam₀Min lam₁ hlt y.val hyV hce₁).elim
         · exact hEq
         · exact (hmin₁ lam₀ hgt y₀ hy₀V hce₀).elim
       subst hlamEq
       have hβEq : β₁ = β₀ := by
         rcases hord_trich hβ₁ hβ₀Mem.1 with hlt | hEq | hgt
-        · exact (hβ₀Min β₁ hlt y.1 hyV hp₁ hce₁).elim
+        · exact (hβ₀Min β₁ hlt y.val hyV hp₁ hce₁).elim
         · exact hEq
         · exact (hmin₂ β₀ hgt y₀ hy₀V hβ₀y₀ hce₀).elim
       subst hβEq
-      exact Subtype.ext (heBij.1.isZFPartialFunc.2 β₀ y.1 y₀ hp₁ hβ₀y₀)
+      exact Subtype.ext (heBij.1.isZFPartialFunc.2 β₀ y.val y₀ hp₁ hβ₀y₀)
     · exact (hno hex).elim
   · refine ⟨⟨∅, hrud.1⟩, .inr ⟨hex, rfl⟩, fun y hy ↦ ?_⟩
     rcases hy with ⟨lam₁, hlam₁, β₁, _, hp₁, hce₁, _, _⟩ | ⟨_, hy0⟩
-    · exact (hex ⟨lam₁, hlam₁, y.1, (ZFSet.pair_mem_prod.mp (heBij.1.1 hp₁)).2, hce₁⟩).elim
+    · exact (hex ⟨lam₁, hlam₁, y.val, (ZFSet.pair_mem_prod.mp (heBij.1.1 hp₁)).2, hce₁⟩).elim
     · exact Subtype.ext hy0
 
 /-- **Laver's Theorem inside a transitive ZFC model `M`** (Laver 1978):
@@ -1249,14 +1267,14 @@ theorem IsZFCModel.exists_laver_function {M : ZFClass.{u}} (hM : M.IsZFCModel)
   -- Construct `ℓ : κ.toZFSet → Vκ` by transfinite recursion on `(κ.toZFSet, ∈)`.
   let E := ZFSet.epsRel κ.toZFSet
   have hEM : E ∈ M := hzf.epsRel_mem hκ.2.1.1
-  have hwf : WellFounded (fun u v : κ.toZFSet ↦ ZFSet.pair u.1 v.1 ∈ E) :=
+  have hwf : WellFounded (fun u v : κ.toZFSet ↦ ZFSet.pair u.val v.val ∈ E) :=
     ZFSet.wellFounded_epsRel κ.toZFSet
-  let G : M → M → M → Prop := fun a h y ↦ LaverStep Vκ κ.toZFSet e a.1 h.1 y.1
+  let G : M → M → M → Prop := fun a h y ↦ LaverStep Vκ κ.toZFSet e a.val h.val y.val
   have hdefG : ModelDef M 3 (fun xs ↦ G (xs 0) (xs 1) (xs 2)) :=
     (((uDef_laverStep.toModelDef htr).fix ⟨Vκ, hVκM⟩).fix ⟨κ.toZFSet, hκ.2.1.1⟩).fix ⟨e, heM⟩
-  have htot : ∀ a : M, a.1 ∈ κ.toZFSet → ∀ h : M, ZFSet.IsZFPartialFunc h.1 →
-      ZFSet.pfaDm h.1 = ZFSet.predRel κ.toZFSet E a.1 → ∃! y : M, G a h y := fun a _ h _ _ ↦
-    laverStep_existsUnique hzf hVκM heBij a.1 h.1
+  have htot : ∀ a : M, a.val ∈ κ.toZFSet → ∀ h : M, ZFSet.IsZFPartialFunc h.val →
+      ZFSet.pfaDm h.val = ZFSet.predRel κ.toZFSet E a.val → ∃! y : M, G a h y := fun a _ h _ _ ↦
+    laverStep_existsUnique hzf hVκM heBij a.val h.val
   obtain ⟨ℓ, hℓM, hℓpf, hℓdom, hℓG⟩ :=
     hzf.exists_wfRec hκ.2.1.1 hEM (isModelWellFounded_of_wellFounded M hwf) hdefG htot
   have hpredEq : ∀ a ∈ κ.toZFSet, ZFSet.predRel κ.toZFSet E a = a := fun a ha ↦
@@ -1352,14 +1370,14 @@ theorem IsZFCModel.exists_laver_function {M : ZFClass.{u}} (hM : M.IsZFCModel)
     ucU.mem_jApp_rankSlice_kappa_of_trcl_card_le hM hκ hκμ₂ hμ₂ hU hθM le_rfl hyM hyCard
   -- Transfer the Laver recursion property `∀ α ∈ κ, LaverStep Vκ κ e α (ℓ ↾ α) (ℓ α)` to `ucU.N`.
   have hRecDef : UniformDef IsTransitiveClass.{u} 4 fun C xs ↦
-      ∀ α ∈ (xs 1).1, ∀ g ∈ C, ∀ y ∈ C,
-        g = ZFSet.zfRestrict (xs 3).1 α → ZFSet.pair α y ∈ (xs 3).1 →
-          LaverStep (xs 0).1 (xs 1).1 (xs 2).1 α g y :=
+      ∀ α ∈ (xs 1).val, ∀ g ∈ C, ∀ y ∈ C,
+        g = ZFSet.zfRestrict (xs 3).val α → ZFSet.pair α y ∈ (xs 3).val →
+          LaverStep (xs 0).val (xs 1).val (xs 2).val α g y :=
     UniformDef.congr (fun _ htrC xs ↦ by
       simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
-      exact ⟨fun h α hα g y hg hp ↦ h α.1 hα g.1 g.2 y.1 y.2 hg hp,
+      exact ⟨fun h α hα g y hg hp ↦ h α.val hα g.val g.property y.val y.property hg hp,
         fun h α hα g hgC y hyC hg hp ↦
-          h ⟨α, htrC.mem_of_mem (xs 1).2 hα⟩ hα ⟨g, hgC⟩ ⟨y, hyC⟩ hg hp⟩) <|
+          h ⟨α, htrC.mem_of_mem (xs 1).property hα⟩ hα ⟨g, hgC⟩ ⟨y, hyC⟩ hg hp⟩) <|
       UniformDef.all <| (UniformDef.of_mem 0 2).imp <|
       UniformDef.all <| UniformDef.all <|
         (uDef_isRestrict.relabel ![6, 2, 1]).imp <|

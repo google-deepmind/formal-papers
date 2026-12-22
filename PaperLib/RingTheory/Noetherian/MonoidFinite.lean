@@ -651,7 +651,7 @@ theorem isEndoFinite_iff_exists_finset_range_span {t : V →ₗ[R] V} {v : V} :
   · intro hv
     rw [isEndoFinite_iff, Submodule.fg_span_iff_fg_span_finset_subset] at hv
     rcases hv with ⟨s, hs_sub, hs_eq⟩
-    choose idx hidx using fun x : s ↦ hs_sub x.2
+    choose idx hidx using fun x : s ↦ hs_sub x.property
     classical
     refine ⟨s.attach.sup idx + 1,
       le_antisymm ?_ (Submodule.span_mono fun _ ⟨k, _, hk⟩ ↦ ⟨k, hk⟩)⟩
@@ -833,9 +833,9 @@ private lemma not_isMonoidFinite_finsuppSuccEndo_single_zero :
   rw [isMonoidFinite_iff]; rintro ⟨s, hs⟩
   let N : ℕ := s.sup (fun f ↦ f.support.sup id) + 1
   have hle : Submodule.span ℤ (s : Set (ℕ →₀ ℤ)) ≤
-      LinearMap.ker (Finsupp.lapply (R := ℤ) (M := ℤ) N) := by
+      LinearMap.ker (FunLike.evalLinearMap ℤ (ℕ →₀ ℤ) N) := by
     rw [Submodule.span_le]; intro f hf
-    rw [SetLike.mem_coe, LinearMap.mem_ker, Finsupp.lapply_apply]; by_contra hne
+    rw [SetLike.mem_coe, LinearMap.mem_ker, FunLike.evalLinearMap_apply]; by_contra hne
     have hsup : N ≤ f.support.sup id := Finset.le_sup (f := id) (Finsupp.mem_support_iff.mpr hne)
     have hfs : f.support.sup id ≤ s.sup (fun g ↦ g.support.sup id) :=
       Finset.le_sup (f := fun g : ℕ →₀ ℤ ↦ g.support.sup id) hf
@@ -847,7 +847,7 @@ private lemma not_isMonoidFinite_finsuppSuccEndo_single_zero :
       ⟨⟨finsuppSuccEndo ^ N, (Submonoid.mem_powers_iff _ _).mpr ⟨N, rfl⟩⟩,
         finsuppSuccEndo_pow_single_zero N⟩
   rw [← hs] at hmem
-  have hzero : Finsupp.lapply (R := ℤ) (M := ℤ) N (Finsupp.single N 1) = 0 := hle hmem
+  have hzero : FunLike.evalLinearMap ℤ (ℕ →₀ ℤ) N (Finsupp.single N 1) = 0 := hle hmem
   simp at hzero
 
 /-- Negative witness on $\mathbb{Z}^{(\mathbb{N})}$: $e_0$ is not monoid-finite under the forward
@@ -904,13 +904,13 @@ theorem not_isEndoFinite_shiftEndo_T_zero [Nontrivial R] :
         (LaurentPolynomial.T 0) := by
   rw [LinearMap.isEndoFinite_iff_exists_pow_eq_sum]; rintro ⟨n, a, hrel⟩
   have hcoeff := congrArg
-    (fun f : LaurentPolynomial R ↦ Finsupp.lapply (R := R) (M := R) (n : ℤ) f.coeff) hrel
+    (fun f : LaurentPolynomial R ↦ FunLike.evalLinearMap R (ℤ →₀ R) (n : ℤ) f.coeff) hrel
   simp only [shiftEndo_pow_T, zero_add, AddMonoidAlgebra.coeff_sum, AddMonoidAlgebra.coeff_smul,
-    map_sum, map_smul, Finsupp.lapply_apply, LaurentPolynomial.T_apply, ↓reduceIte,
+    map_sum, map_smul, FunLike.evalLinearMap_apply, LaurentPolynomial.T_apply, ↓reduceIte,
     smul_eq_mul] at hcoeff
-  have hrhs : (∑ i ∈ Finset.range n, a i * (if (i : ℤ) = (n : ℤ) then (1 : R) else 0)) = 0 := by
+  have hrhs : (∑ i ∈ Finset.range n, a i * (if (n : ℤ) = (i : ℤ) then (1 : R) else 0)) = 0 := by
     refine Finset.sum_eq_zero fun i hi ↦ ?_
-    have hne : (i : ℤ) ≠ (n : ℤ) := by have := Finset.mem_range.mp hi; omega
+    have hne : (n : ℤ) ≠ (i : ℤ) := by have := Finset.mem_range.mp hi; omega
     simp only [hne, ↓reduceIte, mul_zero]
   rw [hrhs] at hcoeff; exact one_ne_zero hcoeff
 

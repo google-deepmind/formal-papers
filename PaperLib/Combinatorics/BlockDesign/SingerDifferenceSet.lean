@@ -27,6 +27,11 @@ planar difference-set theorem
 - **Singer shift-intersection corollary**:
   `PaperLib.Combinatorics.BlockDesign.exists_singer_shift_inter_eq_one`
   (and `Finset.exists_singer_shift_inter_eq_one`).
+
+## References
+
+* Anirban Banerjee, Abisek Dewan, Rajiv Mishra, *Even-Intersecting Families of Permutations*,
+  arXiv:2609.21645 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

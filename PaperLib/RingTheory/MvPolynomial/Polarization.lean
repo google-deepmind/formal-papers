@@ -449,7 +449,7 @@ private lemma monomial_one_mem_peelIdeal_of_add_none [Nontrivial R] {x : V}
   refine (monomial_one_mem_peelIdeal_iff R).mpr ⟨α, hα, fun o ↦ ?_⟩
   cases o with
   | none => exact (peelExponent_none_le_one x α).trans hu
-  | some v => have hv := hle (some v); simpa [Finsupp.add_apply] using hv
+  | some v => have hv := hle (some v); simpa [add_apply] using hv
 
 private lemma mem_peelIdeal_of_none_eq_zero [Nontrivial R] {x : V}
     {I : Ideal (MvPolynomial V R)} {u : Option V →₀ ℕ} (hu0 : u none = 0)
@@ -461,19 +461,19 @@ private lemma mem_peelIdeal_of_none_eq_zero [Nontrivial R] {x : V}
   · refine (monomial_one_mem_peelIdeal_iff R).mpr ⟨α, hα, fun o ↦ ?_⟩
     cases o with
     | none => rw [hα0]; exact Nat.zero_le _
-    | some v => have hv := hαle (some v); simpa [Finsupp.add_apply] using hv
+    | some v => have hv := hαle (some v); simpa [add_apply] using hv
   · have hα1 : peelExponent x α none = 1 := by have := peelExponent_none_le_one x α; omega
     have h1x : 1 ≤ peelExponent x α (some x) :=
       one_le_peelExponent_some_self_of_none_eq_one x α hα1
     have hux : 1 ≤ u (some x) := by
       have hx := hαle (some x)
-      simp only [Finsupp.add_apply, Finsupp.single_eq_of_ne (Option.some_ne_none x),
+      simp only [add_apply, Finsupp.single_eq_of_ne (Option.some_ne_none x),
         add_zero] at hx
       exact h1x.trans hx
     obtain ⟨β, hβ, hβle⟩ := (monomial_one_mem_peelIdeal_iff R).mp h2
     have hβ0 : peelExponent x β none = 0 := by
       have h0 := hβle none
-      simp only [Finsupp.add_apply, hu0, Finsupp.single_eq_of_ne (Option.some_ne_none x).symm,
+      simp only [add_apply, hu0, Finsupp.single_eq_of_ne (Option.some_ne_none x).symm,
         add_zero] at h0
       exact Nat.le_zero.mp h0
     have hβx : peelExponent x β (some x) ≤ 1 :=
@@ -486,7 +486,7 @@ private lemma mem_peelIdeal_of_none_eq_zero [Nontrivial R] {x : V}
       · subst hv; exact hβx.trans hux
       · have hne : (some v : Option V) ≠ some x := fun h ↦ hv (Option.some.inj h)
         have hvv := hβle (some v)
-        simpa [Finsupp.add_apply, Finsupp.single_eq_of_ne hne] using hvv
+        simpa [add_apply, Finsupp.single_eq_of_ne hne] using hvv
 
 /-- **Non-zerodivisor theorem for one-step polarization peeling (Herzog–Hibi, Lemma 1.6.2).**
 Over any commutative ring `R`, for any ideal `I : Ideal (MvPolynomial V R)` and any
@@ -518,7 +518,7 @@ theorem colon_peelIdeal_sub_X_eq_self (x : V)
       have hfu : f.coeff u ≠ 0 := mem_support_iff.mp hu
       have hc1 : ((X (none : Option V) - X (some x)) * f).coeff (u + Finsupp.single none 1) =
           f.coeff u := by
-        rw [sub_mul, coeff_sub, add_comm u, coeff_X_mul]
+        rw [sub_mul, AddMonoidAlgebra.coeff_sub, sub_apply, add_comm u, coeff_X_mul]
         have hzero : (X (some x) * f).coeff (Finsupp.single none 1 + u) = 0 := by
           rw [coeff_X_mul']
           split_ifs with hle
@@ -530,7 +530,7 @@ theorem colon_peelIdeal_sub_X_eq_self (x : V)
               have hval :
                   (Finsupp.single (none : Option V) 1 + u - Finsupp.single (some x) 1 :
                     Option V →₀ ℕ) none = 1 := by
-                rw [Finsupp.tsub_apply, Finsupp.add_apply, Finsupp.single_eq_same, hu0,
+                rw [Finsupp.tsub_apply, add_apply, Finsupp.single_eq_same, hu0,
                   Finsupp.single_eq_of_ne (Option.some_ne_none x).symm]
                 rfl
               omega
@@ -539,12 +539,12 @@ theorem colon_peelIdeal_sub_X_eq_self (x : V)
         rw [hzero, sub_zero]
       have hc2 : ((X (none : Option V) - X (some x)) * f).coeff (u + Finsupp.single (some x) 1) =
           -f.coeff u := by
-        rw [sub_mul, coeff_sub, add_comm u, coeff_X_mul]
+        rw [sub_mul, AddMonoidAlgebra.coeff_sub, sub_apply, add_comm u, coeff_X_mul]
         have hzero : (X (none : Option V) * f).coeff (Finsupp.single (some x) 1 + u) = 0 := by
           rw [coeff_X_mul']
           split_ifs with hle
           · exfalso
-            rw [Finsupp.mem_support_iff, Finsupp.add_apply,
+            rw [Finsupp.mem_support_iff, add_apply,
               Finsupp.single_eq_of_ne (Option.some_ne_none x).symm, hu0] at hle
             exact hle rfl
           · rfl
@@ -568,10 +568,10 @@ theorem colon_peelIdeal_sub_X_eq_self (x : V)
           simp only [fTop, coeff_sum]
           refine Finset.sum_eq_zero fun v hv ↦ ?_
           rw [coeff_monomial]
-          exact ite_eq_right fun hvu : v = u ↦ hnot (hvu ▸ Finset.mem_filter.mp hv)
+          exact ite_eq_right fun huv : u = v ↦ hnot (huv.symm ▸ Finset.mem_filter.mp hv)
         have hc : ((X (none : Option V) - X (some x)) * f).coeff (u + Finsupp.single none 1) =
             f.coeff u := by
-          rw [sub_mul, coeff_sub, add_comm u, coeff_X_mul]
+          rw [sub_mul, AddMonoidAlgebra.coeff_sub, sub_apply, add_comm u, coeff_X_mul]
           have hzero : (X (some x) * f).coeff (Finsupp.single none 1 + u) = 0 := by
             rw [coeff_X_mul']
             split_ifs with hle
@@ -583,7 +583,7 @@ theorem colon_peelIdeal_sub_X_eq_self (x : V)
                 have hval :
                     (Finsupp.single (none : Option V) 1 + u - Finsupp.single (some x) 1 :
                       Option V →₀ ℕ) none = d + 2 := by
-                  rw [Finsupp.tsub_apply, Finsupp.add_apply, Finsupp.single_eq_same, hu_supp.2,
+                  rw [Finsupp.tsub_apply, add_apply, Finsupp.single_eq_same, hu_supp.2,
                     Finsupp.single_eq_of_ne (Option.some_ne_none x).symm]
                   omega
                 omega
@@ -603,16 +603,16 @@ theorem colon_peelIdeal_sub_X_eq_self (x : V)
           · by_cases hum : u ∈ f.support
             · rw [Finset.sum_eq_single u]
               · simp
-              · intro v _ hvu; rw [coeff_monomial, ite_eq_right hvu]
+              · intro v _ hvu; rw [coeff_monomial, ite_eq_right hvu.symm]
               · exact fun hnot ↦ False.elim (hnot (Finset.mem_filter.mpr ⟨hum, hEq⟩))
             · rw [notMem_support_iff.mp hum]
               refine Finset.sum_eq_zero fun v hv ↦ ?_
               rw [coeff_monomial]
-              exact ite_eq_right fun hvu : v = u ↦ hum (hvu ▸ (Finset.mem_filter.mp hv).1)
+              exact ite_eq_right fun huv : u = v ↦ hum (huv.symm ▸ (Finset.mem_filter.mp hv).1)
           · refine Finset.sum_eq_zero fun v hv ↦ ?_
             rw [coeff_monomial]
-            exact ite_eq_right fun hvu : v = u ↦ hEq (hvu ▸ (Finset.mem_filter.mp hv).2)
-        rw [coeff_sub, hfTop_c] at hcoeff
+            exact ite_eq_right fun huv : u = v ↦ hEq (huv.symm ▸ (Finset.mem_filter.mp hv).2)
+        rw [AddMonoidAlgebra.coeff_sub, sub_apply, hfTop_c] at hcoeff
         by_cases hEq : u none = d + 1
         · simp [hEq] at hcoeff
         · simp only [hEq, ↓reduceIte, sub_zero] at hcoeff
@@ -1134,7 +1134,7 @@ theorem polarizeIdeal_polarWitnessIdeal :
     ext ⟨v, j⟩
     fin_cases v <;> fin_cases j <;>
       · dsimp only; rw [polarizeExponent_apply]
-        simp only [Finsupp.coe_add, Pi.add_apply, Finsupp.single_apply]
+        simp only [FunLike.coe_add, Pi.add_apply, Finsupp.single_apply]
         decide
   have he2 :
       polarizeExponent polarWitnessBound (Finsupp.single (1 : Fin 2) 3) =
@@ -1144,7 +1144,7 @@ theorem polarizeIdeal_polarWitnessIdeal :
     ext ⟨v, j⟩
     fin_cases v <;> fin_cases j <;>
       · dsimp only; rw [polarizeExponent_apply]
-        simp only [Finsupp.coe_add, Pi.add_apply, Finsupp.single_apply]
+        simp only [FunLike.coe_add, Pi.add_apply, Finsupp.single_apply]
         decide
   have hm1 :
       monomial

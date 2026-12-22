@@ -58,14 +58,14 @@ def IsMinimalProjIn (A : StarSubalgebra ℂ (E →L[ℂ] E)) (p : E →L[ℂ] E)
 
 private def algCorner (A : StarSubalgebra ℂ (E →L[ℂ] E)) (p : E →L[ℂ] E) :
     Submodule ℂ A where
-  carrier := {a : A | p * a.1 = a.1 ∧ a.1 * p = a.1}
+  carrier := {a : A | p * a.val = a.val ∧ a.val * p = a.val}
   add_mem' := fun {a b} ⟨ha1, ha2⟩ ⟨hb1, hb2⟩ ↦
-    ⟨by change p * (a.1 + b.1) = a.1 + b.1; rw [mul_add, ha1, hb1],
-     by change (a.1 + b.1) * p = a.1 + b.1; rw [add_mul, ha2, hb2]⟩
+    ⟨by change p * (a.val + b.val) = a.val + b.val; rw [mul_add, ha1, hb1],
+     by change (a.val + b.val) * p = a.val + b.val; rw [add_mul, ha2, hb2]⟩
   zero_mem' := ⟨mul_zero p, zero_mul p⟩
   smul_mem' := fun c {a} ⟨ha1, ha2⟩ ↦
-    ⟨by change p * (c • a.1) = c • a.1; rw [mul_smul_comm, ha1],
-     by change (c • a.1) * p = c • a.1; rw [smul_mul_assoc, ha2]⟩
+    ⟨by change p * (c • a.val) = c • a.val; rw [mul_smul_comm, ha1],
+     by change (c • a.val) * p = c • a.val; rw [smul_mul_assoc, ha2]⟩
 
 private lemma normal_idempotent_isSelfAdjoint {x : E →L[ℂ] E} (hidem : x * x = x)
     (hnorm : x * star x = star x * x) : star x = x := by
@@ -215,35 +215,37 @@ private lemma minimalProj_sa_mul_mem_span {A : StarSubalgebra ℂ (E →L[ℂ] E
   let _instRing : Ring B :=
     { zero := ⟨0, A.zero_mem, mul_zero p, zero_mul p⟩
       one := ⟨p, hB_one⟩
-      add := fun x y ↦ ⟨x.1 + y.1, A.add_mem x.2.1 y.2.1,
-        by rw [mul_add, x.2.2.1, y.2.2.1], by rw [add_mul, x.2.2.2, y.2.2.2]⟩
-      mul := fun x y ↦ ⟨x.1 * y.1, A.mul_mem x.2.1 y.2.1,
-        by rw [← mul_assoc, x.2.2.1], by rw [mul_assoc, y.2.2.2]⟩
-      neg := fun x ↦ ⟨-x.1, A.neg_mem x.2.1, by rw [mul_neg, x.2.2.1], by rw [neg_mul, x.2.2.2]⟩
-      add_assoc := fun x y z ↦ Subtype.ext (add_assoc x.1 y.1 z.1)
-      zero_add := fun x ↦ Subtype.ext (zero_add x.1)
-      add_zero := fun x ↦ Subtype.ext (add_zero x.1)
-      neg_add_cancel := fun x ↦ Subtype.ext (neg_add_cancel x.1)
-      add_comm := fun x y ↦ Subtype.ext (add_comm x.1 y.1)
-      mul_assoc := fun x y z ↦ Subtype.ext (mul_assoc x.1 y.1 z.1)
-      one_mul := fun x ↦ Subtype.ext x.2.2.1
-      mul_one := fun x ↦ Subtype.ext x.2.2.2
-      left_distrib := fun x y z ↦ Subtype.ext (left_distrib x.1 y.1 z.1)
-      right_distrib := fun x y z ↦ Subtype.ext (right_distrib x.1 y.1 z.1)
-      zero_mul := fun x ↦ Subtype.ext (zero_mul x.1)
-      mul_zero := fun x ↦ Subtype.ext (mul_zero x.1)
-      nsmul := fun n x ↦ ⟨n • x.1, A.nsmul_mem x.2.1 n,
-        by rw [mul_smul_comm, x.2.2.1], by rw [smul_mul_assoc, x.2.2.2]⟩
-      zsmul := fun n x ↦ ⟨n • x.1, A.zsmul_mem x.2.1 n,
-        by rw [mul_smul_comm, x.2.2.1], by rw [smul_mul_assoc, x.2.2.2]⟩
-      nsmul_zero := fun x ↦ Subtype.ext (zero_smul ℕ x.1)
-      nsmul_succ := fun n x ↦ Subtype.ext (succ_nsmul x.1 n)
-      zsmul_zero' := fun x ↦ Subtype.ext (zero_smul ℤ x.1)
-      zsmul_succ' := fun n x ↦ Subtype.ext (SubNegMonoid.zsmul_succ' n x.1)
-      zsmul_neg' := fun n x ↦ Subtype.ext (SubNegMonoid.zsmul_neg' n x.1) }
+      add := fun x y ↦ ⟨x.val + y.val, A.add_mem x.property.1 y.property.1,
+        by rw [mul_add, x.property.2.1, y.property.2.1], by rw [add_mul, x.property.2.2,
+            y.property.2.2]⟩
+      mul := fun x y ↦ ⟨x.val * y.val, A.mul_mem x.property.1 y.property.1,
+        by rw [← mul_assoc, x.property.2.1], by rw [mul_assoc, y.property.2.2]⟩
+      neg := fun x ↦ ⟨-x.val, A.neg_mem x.property.1, by rw [mul_neg, x.property.2.1], by rw
+          [neg_mul, x.property.2.2]⟩
+      add_assoc := fun x y z ↦ Subtype.ext (add_assoc x.val y.val z.val)
+      zero_add := fun x ↦ Subtype.ext (zero_add x.val)
+      add_zero := fun x ↦ Subtype.ext (add_zero x.val)
+      neg_add_cancel := fun x ↦ Subtype.ext (neg_add_cancel x.val)
+      add_comm := fun x y ↦ Subtype.ext (add_comm x.val y.val)
+      mul_assoc := fun x y z ↦ Subtype.ext (mul_assoc x.val y.val z.val)
+      one_mul := fun x ↦ Subtype.ext x.property.2.1
+      mul_one := fun x ↦ Subtype.ext x.property.2.2
+      left_distrib := fun x y z ↦ Subtype.ext (left_distrib x.val y.val z.val)
+      right_distrib := fun x y z ↦ Subtype.ext (right_distrib x.val y.val z.val)
+      zero_mul := fun x ↦ Subtype.ext (zero_mul x.val)
+      mul_zero := fun x ↦ Subtype.ext (mul_zero x.val)
+      nsmul := fun n x ↦ ⟨n • x.val, A.nsmul_mem x.property.1 n,
+        by rw [mul_smul_comm, x.property.2.1], by rw [smul_mul_assoc, x.property.2.2]⟩
+      zsmul := fun n x ↦ ⟨n • x.val, A.zsmul_mem x.property.1 n,
+        by rw [mul_smul_comm, x.property.2.1], by rw [smul_mul_assoc, x.property.2.2]⟩
+      nsmul_zero := fun x ↦ Subtype.ext (zero_smul ℕ x.val)
+      nsmul_succ := fun n x ↦ Subtype.ext (succ_nsmul x.val n)
+      zsmul_zero' := fun x ↦ Subtype.ext (zero_smul ℤ x.val)
+      zsmul_succ' := fun n x ↦ Subtype.ext (SubNegMonoid.zsmul_succ' n x.val)
+      zsmul_neg' := fun n x ↦ Subtype.ext (SubNegMonoid.zsmul_neg' n x.val) }
   let _instAlg : Algebra ℂ B :=
-    { smul := fun c x ↦ ⟨c • x.1, A.smul_mem x.2.1 c,
-        by rw [mul_smul_comm, x.2.2.1], by rw [smul_mul_assoc, x.2.2.2]⟩
+    { smul := fun c x ↦ ⟨c • x.val, A.smul_mem x.property.1 c,
+        by rw [mul_smul_comm, x.property.2.1], by rw [smul_mul_assoc, x.property.2.2]⟩
       algebraMap :=
         { toFun := fun c ↦ ⟨c • p, A.smul_mem hp.1 c,
             by rw [mul_smul_comm, hp.2.1.isIdempotentElem.eq],
@@ -255,13 +257,13 @@ private lemma minimalProj_sa_mul_mem_span {A : StarSubalgebra ℂ (E →L[ℂ] E
           map_zero' := Subtype.ext (zero_smul ℂ p)
           map_add' := fun c d ↦ Subtype.ext (add_smul c d p) }
       commutes' := fun c x ↦ Subtype.ext <| by
-        change (c • p) * x.1 = x.1 * (c • p)
-        rw [smul_mul_assoc, mul_smul_comm, x.2.2.1, x.2.2.2]
+        change (c • p) * x.val = x.val * (c • p)
+        rw [smul_mul_assoc, mul_smul_comm, x.property.2.1, x.property.2.2]
       smul_def' := fun c x ↦ Subtype.ext <| by
-        change c • x.1 = (c • p) * x.1
-        rw [smul_mul_assoc, x.2.2.1] }
+        change c • x.val = (c • p) * x.val
+        rw [smul_mul_assoc, x.property.2.1] }
   let toA : B →ₗ[ℂ] A :=
-    { toFun := fun x ↦ ⟨x.1, x.2.1⟩
+    { toFun := fun x ↦ ⟨x.val, x.property.1⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   have _instFinB : FiniteDimensional ℂ B :=
@@ -285,10 +287,10 @@ private lemma minimalProj_sa_mul_mem_span {A : StarSubalgebra ℂ (E →L[ℂ] E
       (fun _ _ _ _ ha hb ↦ by rw [mul_add, add_mul, ha, hb])
       (fun _ _ _ _ hx hy ↦ by rw [← mul_assoc, hx, mul_assoc, hy, ← mul_assoc]) hv
   have hR_star :
-      ∀ w ∈ R_alg, ∃ w' ∈ R_alg, (w'.1 : E →L[ℂ] E) = star (w.1 : E →L[ℂ] E) := by
+      ∀ w ∈ R_alg, ∃ w' ∈ R_alg, (w'.val : E →L[ℂ] E) = star (w.val : E →L[ℂ] E) := by
     intro w hw
     refine Algebra.adjoin_induction
-      (p := fun w _ ↦ ∃ w' ∈ R_alg, (w'.1 : E →L[ℂ] E) = star (w.1 : E →L[ℂ] E))
+      (p := fun w _ ↦ ∃ w' ∈ R_alg, (w'.val : E →L[ℂ] E) = star (w.val : E →L[ℂ] E))
       ?_ ?_ ?_ ?_ hw
     · rintro _ rfl
       exact ⟨hB, Algebra.subset_adjoin (Set.mem_singleton hB), hh_sa.symm⟩
@@ -298,14 +300,14 @@ private lemma minimalProj_sa_mul_mem_span {A : StarSubalgebra ℂ (E →L[ℂ] E
       rw [star_smul, hp.2.1.isSelfAdjoint.star_eq]
     · rintro x y _ _ ⟨x', hx', hxs⟩ ⟨y', hy', hys⟩
       refine ⟨x' + y', R_alg.add_mem hx' hy', ?_⟩
-      change x'.1 + y'.1 = star (x.1 + y.1)
+      change x'.val + y'.val = star (x.val + y.val)
       rw [star_add, hxs, hys]
     · rintro x y _ _ ⟨x', hx', hxs⟩ ⟨y', hy', hys⟩
       refine ⟨y' * x', R_alg.mul_mem hy' hx', ?_⟩
-      change y'.1 * x'.1 = star (x.1 * y.1)
+      change y'.val * x'.val = star (x.val * y.val)
       rw [star_mul, hxs, hys]
   have hR_reduced : ∀ w : R_alg, w * w = 0 → w = 0 := fun w hw2 ↦ by
-    obtain ⟨w', hw', hws⟩ := hR_star w.1 w.2
+    obtain ⟨w', hw', hws⟩ := hR_star w.val w.property
     let w_st : R_alg := ⟨w', hw'⟩
     have hcomm : w * w_st = w_st * w := hR_comm w w_st
     have hsq0 : (w_st * w) * (w_st * w) = 0 := by
@@ -313,18 +315,18 @@ private lemma minimalProj_sa_mul_mem_span {A : StarSubalgebra ℂ (E →L[ℂ] E
         _ = w_st * (w_st * w) * w := by rw [hcomm]
         _ = w_st * w_st * (w * w) := by simp only [mul_assoc]
         _ = 0 := by rw [hw2, mul_zero]
-    have hval0 : (star (w.1.1) * w.1.1) * (star (w.1.1) * w.1.1) = 0 := by
-      have h0 : (w_st.1.1 * w.1.1) * (w_st.1.1 * w.1.1) = 0 :=
-        congrArg (fun z : R_alg ↦ z.1.1) hsq0
+    have hval0 : (star (w.val.val) * w.val.val) * (star (w.val.val) * w.val.val) = 0 := by
+      have h0 : (w_st.val.val * w.val.val) * (w_st.val.val * w.val.val) = 0 :=
+        congrArg (fun z : R_alg ↦ z.val.val) hsq0
       rwa [hws] at h0
-    have hsa : star (star (w.1.1) * w.1.1) = star (w.1.1) * w.1.1 := by
+    have hsa : star (star (w.val.val) * w.val.val) = star (w.val.val) * w.val.val := by
       rw [star_mul, star_star]
-    have hn1 : ‖star (w.1.1) * w.1.1‖ * ‖star (w.1.1) * w.1.1‖ = 0 := by
-      calc ‖star (w.1.1) * w.1.1‖ * ‖star (w.1.1) * w.1.1‖
-          = ‖star (star (w.1.1) * w.1.1) * (star (w.1.1) * w.1.1)‖ :=
+    have hn1 : ‖star (w.val.val) * w.val.val‖ * ‖star (w.val.val) * w.val.val‖ = 0 := by
+      calc ‖star (w.val.val) * w.val.val‖ * ‖star (w.val.val) * w.val.val‖
+          = ‖star (star (w.val.val) * w.val.val) * (star (w.val.val) * w.val.val)‖ :=
             (CStarRing.norm_star_mul_self).symm
         _ = 0 := by rw [hsa, hval0, norm_zero]
-    have hn2 : ‖w.1.1‖ * ‖w.1.1‖ = 0 := by
+    have hn2 : ‖w.val.val‖ * ‖w.val.val‖ = 0 := by
       rw [← CStarRing.norm_star_mul_self, mul_self_eq_zero.mp hn1]
     exact Subtype.ext (Subtype.ext (norm_eq_zero.mp (mul_self_eq_zero.mp hn2)))
   let P : Polynomial ℂ := minpoly ℂ hR
@@ -355,7 +357,7 @@ private lemma minimalProj_sa_mul_mem_span {A : StarSubalgebra ℂ (E →L[ℂ] E
     change Polynomial.aeval hR P = 0 at haev
     rw [hlin, map_sub, Polynomial.aeval_X, Polynomial.aeval_C, sub_eq_zero] at haev
     refine ⟨r, ?_⟩
-    have hval := congrArg (fun z : R_alg ↦ z.1.1) haev
+    have hval := congrArg (fun z : R_alg ↦ z.val.val) haev
     change h = r • p at hval; exact hval
   · have hdeg2 : 2 ≤ P.natDegree := by omega
     obtain ⟨r, hr⟩ := IsAlgClosed.exists_root P
@@ -425,17 +427,17 @@ private lemma minimalProj_sa_mul_mem_span {A : StarSubalgebra ℂ (E →L[ℂ] E
         Polynomial.natDegree_le_of_dvd (minpoly.dvd ℂ hR hX_eq)
           (Polynomial.X_sub_C_ne_zero r)
       omega
-    obtain ⟨w', hw', hws⟩ := hR_star e₁.1 e₁.2
+    obtain ⟨w', hw', hws⟩ := hR_star e₁.val e₁.property
     let e₁_st : R_alg := ⟨w', hw'⟩
-    have hnorm_e₁ : e₁.1.1 * star e₁.1.1 = star e₁.1.1 * e₁.1.1 := by
-      have hc : e₁.1.1 * e₁_st.1.1 = e₁_st.1.1 * e₁.1.1 :=
-        congrArg (fun z : R_alg ↦ z.1.1) (hR_comm e₁ e₁_st)
-      change e₁.1.1 * w' = w' * e₁.1.1 at hc; rwa [hws] at hc
-    have he₁_sa : star e₁.1.1 = e₁.1.1 :=
-      normal_idempotent_isSelfAdjoint (congrArg (fun z : R_alg ↦ z.1.1) he₁_idem) hnorm_e₁
-    have he₁_proj : IsStarProjection e₁.1.1 :=
-      ⟨congrArg (fun z : R_alg ↦ z.1.1) he₁_idem, he₁_sa⟩
-    rcases hp.2.2.2 e₁.1.1 e₁.1.2.1 he₁_proj e₁.1.2.2.2 with h0 | h1
+    have hnorm_e₁ : e₁.val.val * star e₁.val.val = star e₁.val.val * e₁.val.val := by
+      have hc : e₁.val.val * e₁_st.val.val = e₁_st.val.val * e₁.val.val :=
+        congrArg (fun z : R_alg ↦ z.val.val) (hR_comm e₁ e₁_st)
+      change e₁.val.val * w' = w' * e₁.val.val at hc; rwa [hws] at hc
+    have he₁_sa : star e₁.val.val = e₁.val.val :=
+      normal_idempotent_isSelfAdjoint (congrArg (fun z : R_alg ↦ z.val.val) he₁_idem) hnorm_e₁
+    have he₁_proj : IsStarProjection e₁.val.val :=
+      ⟨congrArg (fun z : R_alg ↦ z.val.val) he₁_idem, he₁_sa⟩
+    rcases hp.2.2.2 e₁.val.val e₁.val.property.1 he₁_proj e₁.val.property.2.2 with h0 | h1
     · exact absurd (Subtype.ext (Subtype.ext h0)) he₁_ne0
     · exact absurd (Subtype.ext (Subtype.ext h1)) he₁_ne1
 

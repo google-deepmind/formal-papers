@@ -62,6 +62,12 @@ linear complementarity problems:
 - `Complementarity.exists_isQ0Matrix_not_isQMatrix_fin_two`,
   `Complementarity.exists_not_isQ0Matrix_not_convex_lcpSolvableCone_fin_two`,
   `Complementarity.exists_monotone_multi_solution_polyhedral_fin_two`.
+
+## References
+
+* Christian Biefel, Martin Schmidt, *On the Relation Between Affinely Adjustable Robust Linear
+  Complementarity and Mixed-Integer Linear Feasibility Problems*, arXiv:2208.13445 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

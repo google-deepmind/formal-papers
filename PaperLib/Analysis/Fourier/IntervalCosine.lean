@@ -53,6 +53,11 @@ integration by parts, and spectral Parseval identities for the second derivative
   `FourierSeries.intervalCosine_non_neumann_boundary_witness`: nontrivial `H²(0, π)` witnesses
   separating homogeneous Neumann functions (`cos x`) from functions with nonvanishing boundary
   derivative traces (`x`).
+
+## References
+
+* Giuseppe Maria Coclite, Giuseppe Fanizza, Francesco Maddalena, *Regularity and energy transfer
+  for a nonlinear beam equation*, arXiv:2011.05246 (2020) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -452,7 +457,7 @@ theorem orthogonal_span_intervalCosineModeLp_eq_bot (hab : a < b) :
       rw [hfn, intervalIntegral.integral_const_mul] at h0
       have hpos : Real.sqrt (2 / (b - a)) ≠ 0 := (Real.sqrt_pos.mpr (by positivity)).ne'
       exact (mul_eq_zero.mp h0).resolve_left hpos
-  have hae := ae_eq_zero_of_forall_integral_mul_cos_eq_zero hmem horth
+  have hae := ae_eq_zero_of_forall_integral_mul_cos_eq_zero (hmem.integrable one_le_two) horth
   rw [← Measure.restrict_congr_set Ioo_ae_eq_Ioc] at hae
   exact Lp.ext (hae.trans (Lp.coeFn_zero ℝ 2 (volume.restrict (Ioo a b))).symm)
 
@@ -702,9 +707,10 @@ private lemma derivIntervalRepresentativeL_zero_pi_eq
     {f : ℝ → ℝ} (hf : ContDiff ℝ 2 f)
     (hu' : (W1p.gradient (Wkp.lowerOrder 1 u) : ℝ → ℝ) =ᵐ[volume.restrict (Ioo 0 π)] deriv f)
     (x : Icc (0 : ℝ) π) :
-    Wkp.derivIntervalRepresentativeL Real.pi_pos u x = deriv f x.1 := by
+    Wkp.derivIntervalRepresentativeL Real.pi_pos u x = deriv f x.val := by
   let w : C(Icc (0 : ℝ) π, ℝ) :=
-    ⟨fun y : Icc (0 : ℝ) π ↦ deriv f y.1, (hf.continuous_deriv one_le_two).continuousOn.domRestrict⟩
+    ⟨fun y : Icc (0 : ℝ) π ↦ deriv f y.val,
+        (hf.continuous_deriv one_le_two).continuousOn.domRestrict⟩
   have hae : (W1p.value (Wkp.derivW1pL 0 π 2 u) : ℝ → ℝ) =ᵐ[volume.restrict (Ioo 0 π)]
       fun t ↦ w (projIcc (0 : ℝ) π Real.pi_pos.le t) := by
     rw [Wkp.value_derivW1pL]

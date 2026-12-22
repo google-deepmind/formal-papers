@@ -36,6 +36,11 @@ on `PolydiscHardy p d` ($0 < p < \infty$, $d \in \mathbb{N}$):
      after slight radial dilation;
    - `PolydiscHardy.lintegral_productStolzMaximalE_rpow_le`: global $L^p$ product Stolz maximal
      inequality for every `f : PolydiscHardy p d` (`0 < p < ∞`).
+
+## References
+
+* Guantie Deng, Haichou Li, Tao Qian, *Hardy Space Decompositions of $L^p(\mathbb{R}^n)$ for
+  $0<p<1$ with Rational Approximation*, arXiv:1711.04918 (2017) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

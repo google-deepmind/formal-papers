@@ -53,6 +53,11 @@ Hölder inequality and quantitative left-openness on `Fin 2 → ℝ`:
 * `MeasureTheory.leftOpenLowerConst`, `MeasureTheory.leftOpenUpperConst`,
   `MeasureTheory.IsDyadicStrongMuckenhouptWeight.exists_left_open_two`: quantitative two-dimensional
   left-openness with explicit constants.
+
+## References
+
+* Sheldy Ombrosi, Guillermo Rey, *Improved weighted bounds for the strong maximal function*,
+  arXiv:2609.17246 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -109,20 +114,20 @@ private lemma preimage_blockSplitEquiv_symm_dyadicRect {d : ℕ} (𝒟 : Fin d �
     (k₂ m₂ : Fin (Fintype.card {i // ¬ P i}) → ℤ) :
     (blockSplitEquiv P).symm ⁻¹'
         dyadicRect 𝒟 (mergeBlockIdx P k₁ k₂) (mergeBlockIdx P m₁ m₂) =
-      dyadicRect (fun a ↦ 𝒟 ((Fintype.equivFin {i // P i}).symm a).1) k₁ m₁ ×ˢ
-        dyadicRect (fun b ↦ 𝒟 ((Fintype.equivFin {i // ¬ P i}).symm b).1) k₂ m₂ := by
+      dyadicRect (fun a ↦ 𝒟 ((Fintype.equivFin {i // P i}).symm a).val) k₁ m₁ ×ˢ
+        dyadicRect (fun b ↦ 𝒟 ((Fintype.equivFin {i // ¬ P i}).symm b).val) k₂ m₂ := by
   ext ⟨x, y⟩
   simp only [mem_preimage, mem_dyadicRect_iff, mem_prod]
   refine ⟨fun h ↦ ⟨fun a ↦ ?_, fun b ↦ ?_⟩, fun ⟨h₁, h₂⟩ i ↦ ?_⟩
-  · have hi : P ((Fintype.equivFin {i // P i}).symm a).1 :=
-      ((Fintype.equivFin {i // P i}).symm a).2
-    have h0 := h ((Fintype.equivFin {i // P i}).symm a).1
+  · have hi : P ((Fintype.equivFin {i // P i}).symm a).val :=
+      ((Fintype.equivFin {i // P i}).symm a).property
+    have h0 := h ((Fintype.equivFin {i // P i}).symm a).val
     rw [blockSplitEquiv_symm_apply_of_pos P x y hi] at h0
     simp only [mergeBlockIdx, dite_eq_left hi, Subtype.coe_eta, Equiv.apply_symm_apply] at h0
     exact h0
-  · have hi : ¬ P ((Fintype.equivFin {i // ¬ P i}).symm b).1 :=
-      ((Fintype.equivFin {i // ¬ P i}).symm b).2
-    have h0 := h ((Fintype.equivFin {i // ¬ P i}).symm b).1
+  · have hi : ¬ P ((Fintype.equivFin {i // ¬ P i}).symm b).val :=
+      ((Fintype.equivFin {i // ¬ P i}).symm b).property
+    have h0 := h ((Fintype.equivFin {i // ¬ P i}).symm b).val
     rw [blockSplitEquiv_symm_apply_of_neg P x y hi] at h0
     simp only [mergeBlockIdx, dite_eq_right hi, Subtype.coe_eta, Equiv.apply_symm_apply] at h0
     exact h0
@@ -140,13 +145,13 @@ private lemma setLAverage_dyadicRect_split {d : ℕ} (𝒟 : Fin d → DyadicGri
     (k₁ m₁ : Fin (Fintype.card {i // P i}) → ℤ)
     (k₂ m₂ : Fin (Fintype.card {i // ¬ P i}) → ℤ) :
     ⨍⁻ z in dyadicRect 𝒟 (mergeBlockIdx P k₁ k₂) (mergeBlockIdx P m₁ m₂), g z ∂volume =
-      ⨍⁻ y in dyadicRect (fun b ↦ 𝒟 ((Fintype.equivFin {i // ¬ P i}).symm b).1) k₂ m₂,
-        (⨍⁻ x in dyadicRect (fun a ↦ 𝒟 ((Fintype.equivFin {i // P i}).symm a).1) k₁ m₁,
+      ⨍⁻ y in dyadicRect (fun b ↦ 𝒟 ((Fintype.equivFin {i // ¬ P i}).symm b).val) k₂ m₂,
+        (⨍⁻ x in dyadicRect (fun a ↦ 𝒟 ((Fintype.equivFin {i // P i}).symm a).val) k₁ m₁,
           g ((blockSplitEquiv P).symm (x, y)) ∂volume) ∂volume := by
   set 𝒟₁ : Fin (Fintype.card {i // P i}) → DyadicGrid :=
-    fun a ↦ 𝒟 ((Fintype.equivFin {i // P i}).symm a).1
+    fun a ↦ 𝒟 ((Fintype.equivFin {i // P i}).symm a).val
   set 𝒟₂ : Fin (Fintype.card {i // ¬ P i}) → DyadicGrid :=
-    fun b ↦ 𝒟 ((Fintype.equivFin {i // ¬ P i}).symm b).1
+    fun b ↦ 𝒟 ((Fintype.equivFin {i // ¬ P i}).symm b).val
   set R := dyadicRect 𝒟 (mergeBlockIdx P k₁ k₂) (mergeBlockIdx P m₁ m₂)
   set R₁ := dyadicRect 𝒟₁ k₁ m₁
   set R₂ := dyadicRect 𝒟₂ k₂ m₂
@@ -390,7 +395,7 @@ theorem IsDyadicStrongMuckenhouptWeight.ae_restrict_piSubtype {d : ℕ}
     (P : Fin d → Prop) [DecidablePred P] :
     ∀ᵐ y : {i // ¬ P i} → ℝ ∂volume,
       let e₁ := Fintype.equivFin {i // P i}
-      let 𝒟₁ : Fin (Fintype.card {i // P i}) → DyadicGrid := fun i ↦ 𝒟 (e₁.symm i).1
+      let 𝒟₁ : Fin (Fintype.card {i // P i}) → DyadicGrid := fun i ↦ 𝒟 (e₁.symm i).val
       let w_y : (Fin (Fintype.card {i // P i}) → ℝ) → ℝ≥0∞ := fun x ↦
         w ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : Fin d ↦ ℝ) P).symm (x ∘ e₁, y))
       dyadicStrongMuckenhouptConst 𝒟₁ p w_y ≤ dyadicStrongMuckenhouptConst 𝒟 p w ∧
@@ -404,8 +409,8 @@ theorem IsDyadicStrongMuckenhouptWeight.ae_restrict_piSubtype {d : ℕ}
     (isDyadicStrongMuckenhouptWeight_dual_iff 𝒟 hpq hw.1 hw.2.1).mpr hw
   set e₁ := Fintype.equivFin {i // P i}
   set e₂ := Fintype.equivFin {i // ¬ P i}
-  set 𝒟₁ : Fin (Fintype.card {i // P i}) → DyadicGrid := fun a ↦ 𝒟 (e₁.symm a).1
-  set 𝒟₂ : Fin (Fintype.card {i // ¬ P i}) → DyadicGrid := fun b ↦ 𝒟 (e₂.symm b).1
+  set 𝒟₁ : Fin (Fintype.card {i // P i}) → DyadicGrid := fun a ↦ 𝒟 (e₁.symm a).val
+  set 𝒟₂ : Fin (Fintype.card {i // ¬ P i}) → DyadicGrid := fun b ↦ 𝒟 (e₂.symm b).val
   have hΦ := (volume_preserving_blockSplitEquiv P).symm
   let W_prod : (Fin (Fintype.card {i // P i}) → ℝ) × (Fin (Fintype.card {i // ¬ P i}) → ℝ) →
       ℝ≥0∞ := fun p' ↦ w ((blockSplitEquiv P).symm p')
@@ -550,17 +555,17 @@ theorem IsDyadicStrongMuckenhouptWeight.ae_slice_one {d : ℕ}
   let P : Fin d → Prop := fun k ↦ k = i
   let : Fintype {k // P k} := Subtype.fintype P
   have hcard : Fintype.card {k // P k} = 1 := by
-    have : Unique {k // P k} := ⟨⟨⟨i, rfl⟩⟩, fun a ↦ Subtype.ext a.2⟩
+    have : Unique {k // P k} := ⟨⟨⟨i, rfl⟩⟩, fun a ↦ Subtype.ext a.property⟩
     exact Fintype.card_unique
   let e₁ := Fintype.equivFin {k // P k}
-  let 𝒟₁ : Fin (Fintype.card {k // P k}) → DyadicGrid := fun a ↦ 𝒟 (e₁.symm a).1
+  let 𝒟₁ : Fin (Fintype.card {k // P k}) → DyadicGrid := fun a ↦ 𝒟 (e₁.symm a).val
   let σ : Fin 1 ≃ Fin (Fintype.card {k // P k}) :=
     (Fintype.equivFinOfCardEq hcard).symm.trans e₁
   let w_x : (Fin d → ℝ) → (Fin (Fintype.card {k // P k}) → ℝ) → ℝ≥0∞ := fun x z ↦
     w ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : Fin d ↦ ℝ) P).symm
-      (z ∘ e₁, fun k : {k // ¬ P k} ↦ x k.1))
+      (z ∘ e₁, fun k : {k // ¬ P k} ↦ x k.val))
   have hproj : QuasiMeasurePreserving
-      (fun x : Fin d → ℝ ↦ (fun k : {k // ¬ P k} ↦ x k.1)) volume volume :=
+      (fun x : Fin d → ℝ ↦ (fun k : {k // ¬ P k} ↦ x k.val)) volume volume :=
     Measure.quasiMeasurePreserving_snd.comp
       (volume_preserving_piEquivPiSubtypeProd (fun _ : Fin d ↦ ℝ) P).quasiMeasurePreserving
   filter_upwards [hproj.ae (hw.ae_restrict_piSubtype hp P)] with x hx
@@ -570,7 +575,7 @@ theorem IsDyadicStrongMuckenhouptWeight.ae_slice_one {d : ℕ}
     dsimp only [e₁, 𝒟₁, w_x]
     exact hx
   have hgrid : (fun a : Fin 1 ↦ 𝒟₁ (σ a)) = fun _ ↦ 𝒟 i :=
-    funext fun a ↦ congrArg 𝒟 (e₁.symm (σ a)).2
+    funext fun a ↦ congrArg 𝒟 (e₁.symm (σ a)).property
   have h0 : 𝒟₁ (σ 0) = 𝒟 i := congrFun hgrid 0
   have hfn : (fun t : ℝ ↦ w_x x (fun b ↦ (fun _ : Fin 1 ↦ t) (σ.symm b))) =
       fun t : ℝ ↦ w (Function.update x i t) := by
@@ -611,7 +616,7 @@ theorem IsDyadicStrongMuckenhouptWeight.ae_slice_two {d : ℕ}
         IsDyadicStrongMuckenhouptWeight ![𝒟 i, 𝒟 j] p w_x := by
   let P : Fin d → Prop := fun k ↦ k = i ∨ k = j
   let e_two : {k // P k} ≃ Fin 2 :=
-    { toFun := fun a ↦ if a.1 = i then 0 else 1
+    { toFun := fun a ↦ if a.val = i then 0 else 1
       invFun := fun b ↦ if b = 0 then ⟨i, Or.inl rfl⟩ else ⟨j, Or.inr rfl⟩
       left_inv := by
         rintro ⟨k, rfl | rfl⟩
@@ -623,16 +628,16 @@ theorem IsDyadicStrongMuckenhouptWeight.ae_slice_two {d : ℕ}
   let σ : Fin 2 ≃ Fin (Fintype.card {k // P k}) :=
     e_two.symm.trans (Fintype.equivFin {k // P k})
   have hproj : QuasiMeasurePreserving
-      (fun x : Fin d → ℝ ↦ (fun k : {k // ¬ P k} ↦ x k.1)) volume volume :=
+      (fun x : Fin d → ℝ ↦ (fun k : {k // ¬ P k} ↦ x k.val)) volume volume :=
     Measure.quasiMeasurePreserving_snd.comp
       (volume_preserving_piEquivPiSubtypeProd (fun _ : Fin d ↦ ℝ) P).quasiMeasurePreserving
   filter_upwards [hproj.ae (hw.ae_restrict_piSubtype hp P)] with x hx
   dsimp only at hx ⊢
   set e₁ := Fintype.equivFin {k // P k}
-  set 𝒟₁ : Fin (Fintype.card {k // P k}) → DyadicGrid := fun a ↦ 𝒟 (e₁.symm a).1
+  set 𝒟₁ : Fin (Fintype.card {k // P k}) → DyadicGrid := fun a ↦ 𝒟 (e₁.symm a).val
   set w_y : (Fin (Fintype.card {k // P k}) → ℝ) → ℝ≥0∞ := fun z ↦
     w ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : Fin d ↦ ℝ) P).symm
-      (z ∘ e₁, fun k : {k // ¬ P k} ↦ x k.1))
+      (z ∘ e₁, fun k : {k // ¬ P k} ↦ x k.val))
   have hgrid : (fun a : Fin 2 ↦ 𝒟₁ (σ a)) = ![𝒟 i, 𝒟 j] := by
     ext a
     fin_cases a <;> simp [𝒟₁, σ, e_two, e₁]

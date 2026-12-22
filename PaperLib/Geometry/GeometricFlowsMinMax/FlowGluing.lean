@@ -7,7 +7,10 @@ module
 public import PaperLib.Geometry.GeometricFlowsMinMax.CoordinateLimits
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Jet
 
+import Mathlib.Analysis.Calculus.FDeriv.Extend
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
+import TauCeti.Analysis.Calculus.FDeriv.Hyperplane
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
 import TauCeti.Analysis.Calculus.IteratedFDeriv.SpatialJets
 
 /-!
@@ -16,15 +19,16 @@ import TauCeti.Analysis.Calculus.IteratedFDeriv.SpatialJets
 Provides the Euclidean analytic engine for gluing two smooth Ricci flows across a time slice
 `t = b` (Morgan–Tian, Proposition 3.12):
 
-1. `hasFDerivAt_of_continuousOn_off_hyperplane` and `hasDerivAt_of_continuousOn_off_point`:
-   mean-value-theorem gluing of Fréchet and 1D derivatives across a hyperplane `{t = b}`.
-2. `iteratedFDeriv_slice_eq_iteratedFDerivWithin_comp_inr`, `continuousOn_iteratedFDeriv_slice_Ico`,
-   and `continuousOn_glue_of_tendstoUniformlyOn`: continuity of spatial jets across `t = b` from
-   compact-uniform convergence as `t → b⁻` and one-sided smoothness on `[b, c)`.
+1. `hasDerivAt_of_continuousOn_off_point`: 1D derivative extension across a single point `t = b`
+   within an open domain `J ⊆ ℝ`.
+2. `continuousOn_iteratedFDeriv_slice_Ico` and `continuousOn_glue_of_tendstoUniformlyOn`:
+   continuity of spatial jets across `t = b` from compact-uniform convergence as `t → b⁻` and
+   one-sided smoothness on `[b, c)`.
 3. `coordGram`, `coordRicciJet`, `nondegJetSet`, `contDiffOn_coordRicciJet`: smoothness (`C^∞`) of
    the coordinate Ricci-flow RHS `-2 Ric` on the open set of invertible 2-jets of bilinear forms.
 4. `contDiffOn_glued_chartMetric_bootstrap`: inductive spatial-jet bootstrap using
-   `TauCeti.Analysis.Calculus.IteratedFDeriv.SpatialJets` proving joint `C^∞` smoothness across
+   `TauCeti.Analysis.Calculus.IteratedFDeriv.SpatialJets` and
+   `TauCeti.Analysis.Calculus.FDeriv.Hyperplane` proving joint `C^∞` smoothness across
    `Ioo a c ×ˢ U` from continuous spatial jets and the coordinate Ricci-flow PDE off `{t = b}`.
 -/
 
@@ -61,254 +65,41 @@ theorem postCompMultilinearL_apply (D : Type*) [NormedAddCommGroup D] [NormedSpa
     postCompMultilinearL D q L f = L.compContinuousMultilinearMap f :=
   LinearMap.mkContinuous_apply _ _ _ _
 
-/-- Precomposition of continuous linear maps by a fixed continuous linear map `g : F →L[ℝ] G` as a
-continuous linear map. -/
-def preCompCLM {F G H : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    [NormedAddCommGroup G] [NormedSpace ℝ G] [NormedAddCommGroup H] [NormedSpace ℝ H]
-    (g : F →L[ℝ] G) : (G →L[ℝ] H) →L[ℝ] (F →L[ℝ] H) :=
-  LinearMap.mkContinuous
-    { toFun := fun f ↦ f.comp g
-      map_add' := fun _ _ ↦ by ext; simp
-      map_smul' := fun _ _ ↦ by ext; simp }
-    ‖g‖ (fun f ↦ by simpa [mul_comm] using f.opNorm_comp_le g)
-
-@[simp]
-theorem preCompCLM_apply {F G H : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    [NormedAddCommGroup G] [NormedSpace ℝ G] [NormedAddCommGroup H] [NormedSpace ℝ H]
-    (g : F →L[ℝ] G) (f : G →L[ℝ] H) : preCompCLM g f = f.comp g :=
-  LinearMap.mkContinuous_apply _ _ _ _
-
-/-- **Hyperplane MVT gluing for Fréchet derivatives**: if `f, f'` are continuous on an open
-product `J ×ˢ U` (`J ⊆ ℝ`, `U ⊆ E`) and `HasFDerivAt f (f' p) p` holds whenever `p.1 ≠ b`, then
-`HasFDerivAt f (f' p) p` holds at every `p ∈ J ×ˢ U` (including on `{t = b}`). -/
-theorem hasFDerivAt_of_continuousOn_off_hyperplane
-    {J : Set ℝ} {U : Set E} (hJ : IsOpen J) (hU : IsOpen U) {b : ℝ}
-    {f : ℝ × E → W} {f' : ℝ × E → (ℝ × E →L[ℝ] W)}
-    (hf_cont : ContinuousOn f (J ×ˢ U)) (hf'_cont : ContinuousOn f' (J ×ˢ U))
-    (hdiff : ∀ p ∈ J ×ˢ U, p.1 ≠ b → HasFDerivAt f (f' p) p)
-    {p : ℝ × E} (hp : p ∈ J ×ˢ U) :
-    HasFDerivAt f (f' p) p := by
-  by_cases hpb : p.1 = b
-  · rw [hasFDerivAt_iff_isLittleO_nhds_zero, Asymptotics.isLittleO_iff]
-    intro c hc
-    have hV_open : IsOpen (J ×ˢ U) := hJ.prod hU
-    obtain ⟨r₁, hr₁, hball₁⟩ := Metric.isOpen_iff.mp hV_open p hp
-    have hf'_at : ContinuousAt f' p := hf'_cont.continuousAt (hV_open.mem_nhds hp)
-    obtain ⟨r₂, hr₂, hball₂⟩ := Metric.continuousAt_iff.mp hf'_at c hc
-    let r : ℝ := min r₁ r₂
-    have hr : 0 < r := lt_min hr₁ hr₂
-    filter_upwards [Metric.ball_mem_nhds (0 : ℝ × E) hr] with h hh
-    have hh_lt : ‖h‖ < r := by simpa [Metric.mem_ball, dist_zero_right] using hh
-    have hball_sub (q : ℝ × E) (hq : dist q p < r) :
-        q ∈ J ×ˢ U ∧ ‖f' q - f' p‖ ≤ c := by
-      refine ⟨hball₁ (lt_of_lt_of_le hq (min_le_left _ _)), ?_⟩
-      exact le_of_lt (by simpa [dist_eq_norm] using hball₂ (lt_of_lt_of_le hq (min_le_right _ _)))
-    have hseg_est (p₀ : ℝ × E)
-        (hseg : ∀ s ∈ Icc (0 : ℝ) 1, dist (p₀ + s • h) p < r)
-        (hne : ∀ s ∈ Ioo (0 : ℝ) 1, (p₀ + s • h).1 ≠ b) :
-        ‖f (p₀ + h) - f p₀ - f' p h‖ ≤ c * ‖h‖ := by
-      let φ (s : ℝ) : W := f (p₀ + s • h) - f' p (s • h)
-      have hφ_cont : ContinuousOn φ (Icc (0 : ℝ) 1) := by
-        have hpath : Continuous (fun s : ℝ ↦ p₀ + s • h) :=
-          continuous_const.add (continuous_id.smul continuous_const)
-        refine (hf_cont.comp hpath.continuousOn fun s hs ↦ (hball_sub _ (hseg s hs)).1).sub ?_
-        exact ((f' p).continuous.comp (continuous_id.smul continuous_const)).continuousOn
-      have hφ_deriv (s : ℝ) (hs : s ∈ Ioo (0 : ℝ) 1) :
-          HasDerivAt φ ((f' (p₀ + s • h) - f' p) h) s := by
-        have hmem := (hball_sub _ (hseg s ⟨hs.1.le, hs.2.le⟩)).1
-        have hsmul_fd : HasFDerivAt (fun r : ℝ ↦ r • h)
-            ((ContinuousLinearMap.id ℝ ℝ).smulRight h) s :=
-          ((ContinuousLinearMap.id ℝ ℝ).smulRight h).hasFDerivAt
-        have hpath_fd : HasFDerivAt (fun r : ℝ ↦ p₀ + r • h)
-            ((ContinuousLinearMap.id ℝ ℝ).smulRight h) s :=
-          hsmul_fd.const_add p₀
-        have hf_d : HasDerivAt (fun r : ℝ ↦ f (p₀ + r • h)) (f' (p₀ + s • h) h) s := by
-          simpa only [Function.comp_def, ContinuousLinearMap.comp_apply,
-            ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.id_apply, one_smul] using
-            ((hdiff _ hmem (hne s hs)).comp s hpath_fd).hasDerivAt
-        have hlin_d : HasDerivAt (fun r : ℝ ↦ f' p (r • h)) (f' p h) s := by
-          simpa only [Function.comp_def, ContinuousLinearMap.comp_apply,
-            ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.id_apply, one_smul] using
-            ((f' p).hasFDerivAt.comp s hsmul_fd).hasDerivAt
-        have hsub : HasDerivAt (fun r : ℝ ↦ f (p₀ + r • h) - f' p (r • h))
-            (f' (p₀ + s • h) h - f' p h) s := hf_d.sub hlin_d
-        exact hsub.congr_deriv (by simp)
-      have hφ_bd (s : ℝ) (hs : s ∈ Ioo (0 : ℝ) 1) :
-          ‖(f' (p₀ + s • h) - f' p) h‖ ≤ c * ‖h‖ :=
-        le_trans ((f' (p₀ + s • h) - f' p).le_opNorm h)
-          (mul_le_mul_of_nonneg_right (hball_sub _ (hseg s ⟨hs.1.le, hs.2.le⟩)).2 (norm_nonneg h))
-      -- Apply MVT on `[δ, 1 - δ] ⊂ (0, 1)` and pass `δ → 0⁺` via continuity of `φ` on `[0, 1]`.
-      have hev_δ : ∀ᶠ δ : ℝ in 𝓝[>] 0, ‖φ (1 - δ) - φ δ‖ ≤ c * ‖h‖ := by
-        filter_upwards [Ioo_mem_nhdsGT (show (0 : ℝ) < 1 / 2 by norm_num)] with δ hδ
-        have hsub_oo : Icc δ (1 - δ) ⊆ Ioo (0 : ℝ) 1 :=
-          fun s hs ↦ ⟨lt_of_lt_of_le hδ.1 hs.1, lt_of_le_of_lt hs.2 (by linarith [hδ.1])⟩
-        have hmvt := norm_image_sub_le_of_norm_deriv_le_segment' (f := φ)
-          (f' := fun s ↦ (f' (p₀ + s • h) - f' p) h) (a := δ) (b := 1 - δ) (C := c * ‖h‖)
-          (fun s hs ↦ (hφ_deriv s (hsub_oo hs)).hasDerivWithinAt)
-          (fun s hs ↦ hφ_bd s (hsub_oo ⟨hs.1, hs.2.le⟩))
-          (1 - δ) (right_mem_Icc.mpr (by linarith [hδ.2]))
-        have hlen : (1 - δ) - δ ≤ 1 := by linarith [hδ.1]
-        exact le_trans hmvt (mul_le_of_le_one_right (by positivity) hlen)
-      have hlim_δ : Tendsto (fun δ : ℝ ↦ ‖φ (1 - δ) - φ δ‖) (𝓝[>] 0) (𝓝 ‖φ 1 - φ 0‖) := by
-        have h1 : Tendsto (fun δ : ℝ ↦ 1 - δ) (𝓝[>] 0) (𝓝[Icc (0 : ℝ) 1] 1) := by
-          rw [tendsto_nhdsWithin_iff]
-          refine ⟨?_, ?_⟩
-          · have hsub : Tendsto (fun δ : ℝ ↦ (1 : ℝ) - δ) (𝓝 0) (𝓝 ((1 : ℝ) - 0)) :=
-              tendsto_const_nhds.sub tendsto_id
-            simpa only [sub_zero] using hsub.mono_left nhdsWithin_le_nhds
-          · filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with δ hδ
-            exact ⟨by linarith [hδ.2], by linarith [hδ.1]⟩
-        have h0 : Tendsto (fun δ : ℝ ↦ δ) (𝓝[>] 0) (𝓝[Icc (0 : ℝ) 1] 0) := by
-          rw [tendsto_nhdsWithin_iff]
-          refine ⟨tendsto_id.mono_left nhdsWithin_le_nhds, ?_⟩
-          filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with δ hδ
-          exact ⟨hδ.1.le, hδ.2.le⟩
-        exact (((hφ_cont 1 (right_mem_Icc.mpr zero_le_one)).tendsto.comp h1).sub
-          ((hφ_cont 0 (left_mem_Icc.mpr zero_le_one)).tendsto.comp h0)).norm
-      have hbound : ‖φ 1 - φ 0‖ ≤ c * ‖h‖ := le_of_tendsto hlim_δ hev_δ
-      have hφ_eq : φ 1 - φ 0 = f (p₀ + h) - f p₀ - f' p h := by
-        simp only [φ, one_smul, zero_smul, map_zero, sub_zero, add_zero]
-        exact sub_right_comm _ _ _
-      rwa [hφ_eq] at hbound
-    by_cases hht : h.1 = 0
-    · let ε_max : ℝ := r - ‖h‖
-      have hε_pos : 0 < ε_max := sub_pos.mpr hh_lt
-      have hev : ∀ᶠ δ : ℝ in 𝓝[>] 0,
-          ‖f ((p.1 + δ, p.2) + h) - f (p.1 + δ, p.2) - f' p h‖ ≤ c * ‖h‖ := by
-        filter_upwards [Ioo_mem_nhdsGT hε_pos] with δ hδ
-        refine hseg_est (p.1 + δ, p.2) (fun s hs ↦ ?_) (fun s _ ↦ ?_)
-        · have hsub : (p.1 + δ, p.2) + s • h - p = (δ, 0) + s • h := by
-            ext <;> simp [hht]
-          rw [dist_eq_norm, hsub]
-          have h1 : ‖(δ, (0 : E))‖ = δ := by
-            rw [Prod.norm_def, norm_zero, Real.norm_of_nonneg hδ.1.le, max_eq_left hδ.1.le]
-          have h2 : ‖s • h‖ ≤ ‖h‖ := by
-            rw [norm_smul, Real.norm_of_nonneg hs.1]
-            exact mul_le_of_le_one_left (norm_nonneg h) hs.2
-          calc ‖(δ, (0 : E)) + s • h‖ ≤ ‖(δ, (0 : E))‖ + ‖s • h‖ := norm_add_le _ _
-            _ ≤ δ + ‖h‖ := add_le_add h1.le h2
-            _ < r := by dsimp only [ε_max] at hδ; linarith [hδ.2]
-        · simp only [Prod.fst_add, Prod.smul_fst, hht, smul_zero, add_zero, hpb]
-          linarith [hδ.1]
-      have hlim : Tendsto (fun δ : ℝ ↦ ‖f ((p.1 + δ, p.2) + h) - f (p.1 + δ, p.2) - f' p h‖)
-          (𝓝[>] 0) (𝓝 ‖f (p + h) - f p - f' p h‖) := by
-        have hp_at : ContinuousAt f p := hf_cont.continuousAt (hV_open.mem_nhds hp)
-        have hph_mem : p + h ∈ J ×ˢ U :=
-          (hball_sub (p + h) (by simpa [dist_eq_norm] using hh_lt)).1
-        have hph_at : ContinuousAt f (p + h) := hf_cont.continuousAt (hV_open.mem_nhds hph_mem)
-        have h1 : Tendsto (fun δ : ℝ ↦ (p.1 + δ, p.2)) (𝓝[>] 0) (𝓝 p) := by
-          have : Tendsto (fun δ : ℝ ↦ (p.1 + δ, p.2)) (𝓝 0) (𝓝 (p.1 + 0, p.2)) :=
-            (continuousAt_const.add continuousAt_id).prodMk continuousAt_const
-          simpa only [add_zero] using this.mono_left nhdsWithin_le_nhds
-        have h2 : Tendsto (fun δ : ℝ ↦ (p.1 + δ, p.2) + h) (𝓝[>] 0) (𝓝 (p + h)) :=
-          h1.add tendsto_const_nhds
-        exact (((hph_at.tendsto.comp h2).sub (hp_at.tendsto.comp h1)).sub tendsto_const_nhds).norm
-      exact le_of_tendsto hlim hev
-    · refine hseg_est p (fun s hs ↦ ?_) (fun s hs ↦ ?_)
-      · rw [dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg hs.1]
-        exact lt_of_le_of_lt (mul_le_of_le_one_left (norm_nonneg h) hs.2) hh_lt
-      · simp only [Prod.fst_add, Prod.smul_fst, smul_eq_mul, hpb]
-        intro heq
-        have : s * h.1 = 0 := by linarith
-        exact (mul_ne_zero hs.1.ne' hht) this
-  · exact hdiff p hp hpb
-
-/-- 1D specialization of `hasFDerivAt_of_continuousOn_off_hyperplane`: if `f, f'` are continuous
-on open `J ⊆ ℝ` and `HasDerivAt f (f' t) t` holds on `J \ {b}`, then `HasDerivAt f (f' b) b`. -/
+/-- 1D derivative extension across a single point: if `f, f'` are continuous on open `J ⊆ ℝ`
+and `HasDerivAt f (f' t) t` holds on `J \ {b}`, then `HasDerivAt f (f' b) b`. -/
 theorem hasDerivAt_of_continuousOn_off_point
     {J : Set ℝ} (hJ : IsOpen J) {b : ℝ} (hb : b ∈ J)
     {f f' : ℝ → W} (hf : ContinuousOn f J) (hf' : ContinuousOn f' J)
     (hdiff : ∀ t ∈ J, t ≠ b → HasDerivAt f (f' t) t) :
     HasDerivAt f (f' b) b := by
-  let F (p : ℝ × ℝ) : W := f p.1
-  let L : W →L[ℝ] (ℝ × ℝ →L[ℝ] W) :=
-    ContinuousLinearMap.smulRightL ℝ (ℝ × ℝ) W (ContinuousLinearMap.fst ℝ ℝ ℝ)
-  let F' (p : ℝ × ℝ) : ℝ × ℝ →L[ℝ] W := L (f' p.1)
-  have hF_cont : ContinuousOn F (J ×ˢ (Set.univ : Set ℝ)) :=
-    hf.comp continuous_fst.continuousOn (fun p hp ↦ hp.1)
-  have hF'_cont : ContinuousOn F' (J ×ˢ (Set.univ : Set ℝ)) :=
-    L.continuous.comp_continuousOn (hf'.comp continuous_fst.continuousOn fun p hp ↦ hp.1)
-  have hF_diff : ∀ p ∈ J ×ˢ (Set.univ : Set ℝ), p.1 ≠ b → HasFDerivAt F (F' p) p := by
-    rintro ⟨t, r⟩ ⟨ht, _⟩ hne
-    have h1 := (hdiff t ht hne).hasFDerivAt.comp (t, r) (ContinuousLinearMap.fst ℝ ℝ ℝ).hasFDerivAt
-    refine h1.congr_fderiv ?_
-    apply ContinuousLinearMap.ext; rintro ⟨dt, dr⟩; simp [F', L]
-  have hFd := hasFDerivAt_of_continuousOn_off_hyperplane (E := ℝ) hJ isOpen_univ hF_cont hF'_cont
-    hF_diff (p := (b, 0)) ⟨hb, mem_univ 0⟩
-  have hpath_fd : HasFDerivAt (fun s : ℝ ↦ (s, (0 : ℝ)))
-      ((ContinuousLinearMap.id ℝ ℝ).prod (0 : ℝ →L[ℝ] ℝ)) b :=
-    (hasFDerivAt_id b).prodMk (hasFDerivAt_const (0 : ℝ) b)
-  have hcomp := (hFd.comp b hpath_fd).hasDerivAt
-  refine hcomp.congr_deriv ?_
-  simp [F', L]
+  have hJ_mem : J ∈ 𝓝 b := hJ.mem_nhds hb
+  have hA : HasDerivWithinAt f (f' b) (Ici b) b := by
+    refine hasDerivWithinAt_Ici_of_tendsto_deriv (s := J ∩ Ioi b)
+      (fun t ht ↦ (hdiff t ht.1 ht.2.ne').differentiableAt.differentiableWithinAt)
+      (hf.continuousAt hJ_mem).continuousWithinAt
+      (Filter.inter_mem (nhdsWithin_le_nhds hJ_mem) self_mem_nhdsWithin) ?_
+    refine ((hf'.continuousAt hJ_mem).tendsto.mono_left nhdsWithin_le_nhds).congr' ?_
+    filter_upwards [nhdsWithin_le_nhds hJ_mem, self_mem_nhdsWithin] with t ht htb
+    exact (hdiff t ht htb.ne').deriv.symm
+  have hB : HasDerivWithinAt f (f' b) (Iic b) b := by
+    refine hasDerivWithinAt_Iic_of_tendsto_deriv (s := J ∩ Iio b)
+      (fun t ht ↦ (hdiff t ht.1 ht.2.ne).differentiableAt.differentiableWithinAt)
+      (hf.continuousAt hJ_mem).continuousWithinAt
+      (Filter.inter_mem (nhdsWithin_le_nhds hJ_mem) self_mem_nhdsWithin) ?_
+    refine ((hf'.continuousAt hJ_mem).tendsto.mono_left nhdsWithin_le_nhds).congr' ?_
+    filter_upwards [nhdsWithin_le_nhds hJ_mem, self_mem_nhdsWithin] with t ht htb
+    exact (hdiff t ht htb.ne).deriv.symm
+  simpa using hB.union hA
 
-/-- For a jointly smooth map `F` on `Ico b c ×ˢ U` (`b < c`, `U ⊆ E` open), the `q`-th spatial
-iterated derivative `iteratedFDeriv ℝ q (fun w ↦ F (t, w)) z` equals the `inr`-restriction of
-`iteratedFDerivWithin ℝ q F (Ico b c ×ˢ U) (t, z)`. -/
-theorem iteratedFDeriv_slice_eq_iteratedFDerivWithin_comp_inr
-    {b c : ℝ} {U : Set E} (hU : IsOpen U)
-    {F : ℝ × E → W} (hF : ContDiffOn ℝ ∞ F (Ico b c ×ˢ U)) :
-    ∀ (q : ℕ), ∀ t ∈ Ico b c, ∀ z ∈ U,
-      iteratedFDeriv ℝ q (fun w ↦ F (t, w)) z =
-        (iteratedFDerivWithin ℝ q F (Ico b c ×ˢ U) (t, z)).compContinuousLinearMap
-          (fun _ ↦ ContinuousLinearMap.inr ℝ ℝ E) := by
-  have huniq : UniqueDiffOn ℝ (Ico b c ×ˢ U) := (uniqueDiffOn_Ico b c).prod hU.uniqueDiffOn
-  intro q
-  induction q with
-  | zero =>
-      intro t _ z _
-      ext v; simp [iteratedFDerivWithin_zero_apply]
-  | succ q ih =>
-      intro t ht z hz
-      have hslice_eq : (fun w ↦ iteratedFDeriv ℝ q (fun y ↦ F (t, y)) w) =ᶠ[𝓝 z]
-          (fun w ↦ (iteratedFDerivWithin ℝ q F (Ico b c ×ˢ U) (t, w)).compContinuousLinearMap
-            (fun _ ↦ ContinuousLinearMap.inr ℝ ℝ E)) := by
-        filter_upwards [hU.mem_nhds hz] with w hw
-        exact ih t ht w hw
-      let hL_inr : ((ℝ × E) [×q]→L[ℝ] W) →L[ℝ] (E [×q]→L[ℝ] W) :=
-        ContinuousMultilinearMap.compContinuousLinearMapL (fun _ : Fin q ↦
-          ContinuousLinearMap.inr ℝ ℝ E)
-      have hFt : HasFTaylorSeriesUpToOn ∞ F (ftaylorSeriesWithin ℝ F (Ico b c ×ˢ U))
-          (Ico b c ×ˢ U) :=
-        hF.ftaylorSeriesWithin huniq
-      have hder_within : HasFDerivWithinAt (iteratedFDerivWithin ℝ q F (Ico b c ×ˢ U))
-          (iteratedFDerivWithin ℝ (q + 1) F (Ico b c ×ˢ U) (t, z)).curryLeft
-          (Ico b c ×ˢ U) (t, z) := by
-        have h := hFt.fderivWithin q (WithTop.coe_lt_coe.mpr (ENat.natCast_lt_top q)) (t, z)
-          ⟨ht, hz⟩
-        simpa only [ftaylorSeriesWithin] using h
-      have hι : HasFDerivWithinAt (fun w : E ↦ (t, w)) (ContinuousLinearMap.inr ℝ ℝ E) U z :=
-        ((hasFDerivAt_const t z).prodMk (hasFDerivAt_id z)).hasFDerivWithinAt
-      have hcomp := (hL_inr.hasFDerivAt.comp_hasFDerivWithinAt z
-        (hder_within.comp z hι (fun w hw ↦ ⟨ht, hw⟩))).hasFDerivAt (hU.mem_nhds hz)
-      have hslice_eq' : (fun w ↦ iteratedFDeriv ℝ q (fun y ↦ F (t, y)) w) =ᶠ[𝓝 z]
-          (hL_inr ∘ iteratedFDerivWithin ℝ q F (Ico b c ×ˢ U) ∘ Prod.mk t) := by
-        filter_upwards [hslice_eq] with w hw
-        exact hw
-      have hfd := (hcomp.congr_of_eventuallyEq hslice_eq').fderiv
-      ext m
-      rw [iteratedFDeriv_succ_apply_left, hfd]
-      change (iteratedFDerivWithin ℝ (q + 1) F (Ico b c ×ˢ U) (t, z)).curryLeft (0, m 0)
-        (fun i ↦ (0, Fin.tail m i)) = _
-      rw [ContinuousMultilinearMap.curryLeft_apply,
-        ContinuousMultilinearMap.compContinuousLinearMap_apply]
-      congr 1; exact funext fun i ↦ Fin.cases rfl (fun _ ↦ rfl) i
-
-/-- Consequently, for `ContDiffOn ℝ ∞ F (Ico b c ×ˢ U)` (`U` open), every spatial iterated
-derivative `(t, z) ↦ iteratedFDeriv ℝ q (fun w ↦ F (t, w)) z` is continuous on `Ico b c ×ˢ U`. -/
+/-- For `ContDiffOn ℝ ∞ F (Ico b c ×ˢ U)` (`U` open), every spatial iterated derivative
+`(t, z) ↦ iteratedFDeriv ℝ q (fun w ↦ F (t, w)) z` is continuous on `Ico b c ×ˢ U`. -/
 theorem continuousOn_iteratedFDeriv_slice_Ico
     {b c : ℝ} {U : Set E} (hU : IsOpen U)
     {F : ℝ × E → W} (hF : ContDiffOn ℝ ∞ F (Ico b c ×ˢ U)) (q : ℕ) :
     ContinuousOn (fun p : ℝ × E ↦ iteratedFDeriv ℝ q (fun w ↦ F (p.1, w)) p.2) (Ico b c ×ˢ U) := by
   have huniq : UniqueDiffOn ℝ (Ico b c ×ˢ U) := (uniqueDiffOn_Ico b c).prod hU.uniqueDiffOn
-  let L : ((ℝ × E) [×q]→L[ℝ] W) →L[ℝ] (E [×q]→L[ℝ] W) :=
-    ContinuousMultilinearMap.compContinuousLinearMapL (fun _ : Fin q ↦
-      ContinuousLinearMap.inr ℝ ℝ E)
-  have hc : ContinuousOn (fun p : ℝ × E ↦ L (iteratedFDerivWithin ℝ q F (Ico b c ×ˢ U) p))
-      (Ico b c ×ˢ U) :=
-    L.continuous.comp_continuousOn (hF.continuousOn_iteratedFDerivWithin (by simp) huniq)
-  exact hc.congr fun p hp ↦ iteratedFDeriv_slice_eq_iteratedFDerivWithin_comp_inr hU hF q
-    p.1 hp.1 p.2 hp.2
+  exact (hF.continuousOn_iteratedFDerivWithin_prod_right huniq q (by simp)).congr fun p hp ↦
+    (iteratedFDerivWithin_of_isOpen q hU hp.2).symm
 
 omit [NormedSpace ℝ E] [NormedSpace ℝ W] in
 /-- Gluing continuity across `t = b`: if `F₁` is continuous on `Ioo a b ×ˢ U`, `F₂` is continuous
@@ -419,10 +210,10 @@ theorem coordRicciJet_apply_basis {n : ℕ} (b : Module.Basis (Fin n) ℝ E)
     Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply, smul_eq_mul]
   rw [Finset.sum_eq_single j₀, Finset.sum_eq_single k₀]
   · simp
-  · intro k _ hk; simp [Ne.symm hk]
+  · intro k _ hk; simp [hk]
   · intro h; exact absurd (Finset.mem_univ k₀) h
   · intro j _ hj
-    exact Finset.sum_eq_zero fun k _ ↦ by simp [Ne.symm hj]
+    exact Finset.sum_eq_zero fun k _ ↦ by simp [hj]
   · intro h; exact absurd (Finset.mem_univ j₀) h
 
 /-- The open set of nondegenerate 2-jets of bilinear forms in a basis `b`. -/
@@ -562,9 +353,9 @@ private theorem bilin_basis_decomp {n : ℕ} (b_E : Module.Basis (Fin n) ℝ E)
       Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply, smul_eq_mul]
     rw [Finset.sum_eq_single i₀, Finset.sum_eq_single j₀]
     · simp
-    · intro j _ hj; simp [Ne.symm hj]
+    · intro j _ hj; simp [hj]
     · intro h; exact absurd (Finset.mem_univ j₀) h
-    · intro i _ hi; exact Finset.sum_eq_zero fun j _ ↦ by simp [Ne.symm hi]
+    · intro i _ hi; exact Finset.sum_eq_zero fun j _ ↦ by simp [hi]
     · intro h; exact absurd (Finset.mem_univ i₀) h
   let S : E →L[ℝ] E →L[ℝ] ℝ := ∑ i : Fin n, ∑ j : Fin n, B (b_E i) (b_E j) • e_ij i j
   change B u v = S u v
@@ -579,8 +370,10 @@ private theorem iteratedFDeriv_bilin_sum_basis {n : ℕ} (b_E : Module.Basis (Fi
     {U : Set E} (hU : IsOpen U) {f : E → E →L[ℝ] E →L[ℝ] ℝ} (hf : ContDiffOn ℝ ∞ f U)
     (q : ℕ) {z : E} (hz : z ∈ U) :
     iteratedFDeriv ℝ q f z = ∑ i : Fin n, ∑ j : Fin n,
-      postCompMultilinearL E q ((ContinuousLinearMap.id ℝ ℝ).smulRight
-        ((b_E.coord i).toContinuousLinearMap.smulRight (b_E.coord j).toContinuousLinearMap))
+      ContinuousLinearMap.compContinuousMultilinearMapL ℝ (fun _ : Fin q ↦ E) ℝ
+        (E →L[ℝ] E →L[ℝ] ℝ)
+        ((ContinuousLinearMap.id ℝ ℝ).smulRight
+          ((b_E.coord i).toContinuousLinearMap.smulRight (b_E.coord j).toContinuousLinearMap))
         (iteratedFDeriv ℝ q (fun w ↦ f w (b_E i) (b_E j)) z) := by
   let e_ij (i j : Fin n) : E →L[ℝ] E →L[ℝ] ℝ :=
     (b_E.coord i).toContinuousLinearMap.smulRight (b_E.coord j).toContinuousLinearMap
@@ -604,7 +397,7 @@ private theorem iteratedFDeriv_bilin_sum_basis {n : ℕ} (b_E : Module.Basis (Fi
   rw [iteratedFDerivWithin_fun_sum_apply uniqueDiffOn_univ (mem_univ z)
     (fun j _ ↦ (hterm_cd i j).contDiffWithinAt)]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [iteratedFDerivWithin_univ, postCompMultilinearL_apply]
+  rw [iteratedFDerivWithin_univ, ContinuousLinearMap.compContinuousMultilinearMapL_apply]
   exact ContinuousLinearMap.iteratedFDeriv_comp_left _ (hcomp_cd i j) le_rfl
 
 private theorem hasDerivAt_iteratedFDeriv_bilin_off {n : ℕ} (b_E : Module.Basis (Fin n) ℝ E)
@@ -654,8 +447,10 @@ private theorem hasDerivAt_iteratedFDeriv_bilin_off {n : ℕ} (b_E : Module.Basi
       (fun s hs w hw ↦ ev.hasFDerivAt.comp_hasDerivAt s (hG_pde s (hS_sub hs) (hS_ne s hs) w hw))
       q htS hz
   let L_ij (i j : Fin n) : (E [×q]→L[ℝ] ℝ) →L[ℝ] (E [×q]→L[ℝ] (E →L[ℝ] E →L[ℝ] ℝ)) :=
-    postCompMultilinearL E q ((ContinuousLinearMap.id ℝ ℝ).smulRight
-      ((b_E.coord i).toContinuousLinearMap.smulRight (b_E.coord j).toContinuousLinearMap))
+    ContinuousLinearMap.compContinuousMultilinearMapL ℝ (fun _ : Fin q ↦ E) ℝ
+      (E →L[ℝ] E →L[ℝ] ℝ)
+      ((ContinuousLinearMap.id ℝ ℝ).smulRight
+        ((b_E.coord i).toContinuousLinearMap.smulRight (b_E.coord j).toContinuousLinearMap))
   have hsum_d : HasDerivAt
       (fun s ↦ ∑ i : Fin n, ∑ j : Fin n,
         L_ij i j (iteratedFDeriv ℝ q (fun w ↦ G s w (b_E i) (b_E j)) z))
@@ -697,51 +492,11 @@ private theorem differentiableAt_spatial_jet_off {W : Type*}
     L_inr.contDiff.contDiffAt.comp (t, z)
       ((hG_S.contDiffAt ((hS_open.prod hU).mem_nhds ⟨htS, hz⟩)).iteratedFDeriv_right
         (m := ∞) (by simp))
-  have hslice_eq_open : ∀ m : ℕ, ∀ s ∈ S, ∀ w ∈ U,
-      iteratedFDeriv ℝ m (G s) w =
-        (iteratedFDeriv ℝ m (fun r : ℝ × E ↦ G r.1 r.2) (s, w)).compContinuousLinearMap
-          (fun _ ↦ ContinuousLinearMap.inr ℝ ℝ E) := by
-    intro m
-    induction m with
-    | zero => intro s _ w _; ext v; simp
-    | succ m ih =>
-        intro s hs w hw
-        let Lm : ((ℝ × E) [×m]→L[ℝ] W) →L[ℝ] (E [×m]→L[ℝ] W) :=
-          ContinuousMultilinearMap.compContinuousLinearMapL (fun _ : Fin m ↦
-            ContinuousLinearMap.inr ℝ ℝ E)
-        have hloc : (fun y ↦ iteratedFDeriv ℝ m (G s) y) =ᶠ[𝓝 w]
-            (Lm ∘ iteratedFDeriv ℝ m (fun r : ℝ × E ↦ G r.1 r.2) ∘ Prod.mk s) := by
-          filter_upwards [hU.mem_nhds hw] with y hy
-          exact ih s hs y hy
-        have hopen : IsOpen (S ×ˢ U) := hS_open.prod hU
-        have hFt := hG_S.ftaylorSeriesWithin hopen.uniqueDiffOn
-        have hdw := hFt.fderivWithin m (WithTop.coe_lt_coe.mpr (ENat.natCast_lt_top m)) (s, w)
-          ⟨hs, hw⟩
-        have hev_m : iteratedFDerivWithin ℝ m (fun r : ℝ × E ↦ G r.1 r.2) (S ×ˢ U) =ᶠ[𝓝 (s, w)]
-            iteratedFDeriv ℝ m (fun r : ℝ × E ↦ G r.1 r.2) := by
-          filter_upwards [hopen.mem_nhds ⟨hs, hw⟩] with p hp
-          exact iteratedFDerivWithin_of_isOpen m hopen hp
-        have heq_m1 : iteratedFDerivWithin ℝ (m + 1) (fun r : ℝ × E ↦ G r.1 r.2) (S ×ˢ U) (s, w) =
-            iteratedFDeriv ℝ (m + 1) (fun r : ℝ × E ↦ G r.1 r.2) (s, w) :=
-          iteratedFDerivWithin_of_isOpen (m + 1) hopen ⟨hs, hw⟩
-        have hder_m : HasFDerivAt (iteratedFDeriv ℝ m (fun r : ℝ × E ↦ G r.1 r.2))
-            (iteratedFDeriv ℝ (m + 1) (fun r : ℝ × E ↦ G r.1 r.2) (s, w)).curryLeft (s, w) := by
-          have hda := (hdw.hasFDerivAt (hopen.mem_nhds ⟨hs, hw⟩)).congr_of_eventuallyEq hev_m.symm
-          simpa only [ftaylorSeriesWithin, heq_m1] using hda
-        have hι : HasFDerivAt (fun y : E ↦ (s, y)) (ContinuousLinearMap.inr ℝ ℝ E) w :=
-          (hasFDerivAt_const s w).prodMk (hasFDerivAt_id w)
-        have hfd := ((Lm.hasFDerivAt.comp w (hder_m.comp w hι)).congr_of_eventuallyEq hloc).fderiv
-        ext v
-        rw [iteratedFDeriv_succ_apply_left, hfd]
-        change (iteratedFDeriv ℝ (m + 1) (fun r : ℝ × E ↦ G r.1 r.2) (s, w)).curryLeft (0, v 0)
-          (fun i ↦ (0, Fin.tail v i)) = _
-        rw [ContinuousMultilinearMap.curryLeft_apply,
-          ContinuousMultilinearMap.compContinuousLinearMap_apply]
-        congr 1; exact funext fun i ↦ Fin.cases rfl (fun _ ↦ rfl) i
   have h1 : ContDiffAt ℝ ∞ (fun p : ℝ × E ↦ iteratedFDeriv ℝ q (G p.1) p.2) (t, z) := by
     refine hcd.congr_of_eventuallyEq ?_
     filter_upwards [(hS_open.prod hU).mem_nhds ⟨htS, hz⟩] with ⟨s, w⟩ ⟨hs, hw⟩
-    exact hslice_eq_open q s hs w hw
+    exact (hG_S.contDiffAt ((hS_open.prod hU).mem_nhds ⟨hs, hw⟩)).iteratedFDeriv_prod_right q
+      (by simp)
   exact h1.differentiableAt (by simp)
 
 omit [FiniteDimensional ℝ E] in
@@ -764,9 +519,9 @@ private theorem contDiffOn_spatial_jet_step {W : Type*}
     ContDiffOn ℝ (k + 1 : ℕ) (fun p : ℝ × E ↦ iteratedFDeriv ℝ q (G p.1) p.2) (Ioo a c ×ˢ U) := by
   let Fq (p : ℝ × E) : E [×q]→L[ℝ] W := iteratedFDeriv ℝ q (G p.1) p.2
   let L_dt : (E [×q]→L[ℝ] W) →L[ℝ] (ℝ × E →L[ℝ] E [×q]→L[ℝ] W) :=
-    ContinuousLinearMap.smulRightL ℝ (ℝ × E) (E [×q]→L[ℝ] W) (ContinuousLinearMap.fst ℝ ℝ E)
+    StrongDual.smulRightL ℝ (ℝ × E) (E [×q]→L[ℝ] W) (ContinuousLinearMap.fst ℝ ℝ E)
   let L_snd : (E →L[ℝ] E [×q]→L[ℝ] W) →L[ℝ] (ℝ × E →L[ℝ] E [×q]→L[ℝ] W) :=
-    preCompCLM (ContinuousLinearMap.snd ℝ ℝ E)
+    (ContinuousLinearMap.snd ℝ ℝ E).precomp (E [×q]→L[ℝ] W)
   let L_dz : (E [×(q + 1)]→L[ℝ] W) →L[ℝ] (ℝ × E →L[ℝ] E [×q]→L[ℝ] W) :=
     L_snd.comp (continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (q + 1) ↦ E) W
       ).toContinuousLinearEquiv.toContinuousLinearMap
@@ -775,9 +530,8 @@ private theorem contDiffOn_spatial_jet_step {W : Type*}
   have hDq_cd : ContDiffOn ℝ k Dq (Ioo a c ×ˢ U) :=
     (L_dt.contDiff.comp_contDiffOn (hR_jets q)).add
       (L_dz.contDiff.comp_contDiffOn (hG_jets (q + 1)))
-  have hFq_diff (p : ℝ × E) (hp : p ∈ Ioo a c ×ˢ U) : HasFDerivAt Fq (Dq p) p := by
-    refine hasFDerivAt_of_continuousOn_off_hyperplane (b := b) isOpen_Ioo hU
-      (hG_jets q).continuousOn hDq_cd.continuousOn (fun ⟨t, z⟩ ⟨ht, hz⟩ hne ↦ ?_) hp
+  have hFq_diff_off : ∀ q' ∈ Ioo a c ×ˢ U, q'.1 ≠ b → HasFDerivAt Fq (Dq q') q' := by
+    rintro ⟨t, z⟩ ⟨ht, hz⟩ hne
     have hFq_S_diff : DifferentiableAt ℝ Fq (t, z) := hdiff_off q t ht hne z hz
     have hfd_t : fderiv ℝ Fq (t, z) (1, 0) = iteratedFDeriv ℝ q (R t) z := by
       have hpath_fd : HasFDerivAt (fun s : ℝ ↦ (s, z))
@@ -810,8 +564,26 @@ private theorem contDiffOn_spatial_jet_step {W : Type*}
     apply ContinuousLinearMap.ext; rintro ⟨dt, dz⟩
     have hsplit : (dt, dz) = dt • (1, (0 : E)) + (0, dz) := by ext <;> simp
     rw [hsplit, map_add, map_smul, hfd_t, hfd_z]
+    ext v
     simp [Dq, L_dt, L_dz, L_snd]
-    rfl
+  have hFq_diff (p : ℝ × E) (hp : p ∈ Ioo a c ×ˢ U) : HasFDerivAt Fq (Dq p) p := by
+    let shift : ℝ × E → ℝ × E := fun r ↦ r + (b, 0)
+    have hshift_cont : Continuous shift := continuous_id.add continuous_const
+    have hℓ : ContinuousLinearMap.fst ℝ ℝ E ≠ 0 := fun h ↦
+      one_ne_zero (congrArg (fun L : ℝ × E →L[ℝ] ℝ ↦ L (1, 0)) h)
+    have hB : IsOpen (shift ⁻¹' (Ioo a c ×ˢ U)) := (isOpen_Ioo.prod hU).preimage hshift_cont
+    have hshifted := TauCeti.hasFDerivAt_of_forall_ne_zero_hasFDerivAt hℓ hB
+      ((hG_jets q).continuousOn.comp hshift_cont.continuousOn fun _ hr ↦ hr)
+      (hDq_cd.continuousOn.comp hshift_cont.continuousOn fun _ hr ↦ hr)
+      (fun r hr hne ↦ by
+        have hr_ne : (shift r).1 ≠ b := fun heq ↦ hne (by simpa [shift] using heq)
+        have hcomp := (hFq_diff_off (shift r) hr hr_ne).comp r
+          ((hasFDerivAt_id r).add_const (b, (0 : E)))
+        simpa [shift] using hcomp)
+      (x := p - (b, 0)) (by simpa [shift] using hp)
+    have hback := hshifted.comp p ((hasFDerivAt_id p).sub_const (b, (0 : E)))
+    exact (hback.congr_of_eventuallyEq (Eventually.of_forall fun x ↦ by
+      change Fq x = Fq (shift (x - (b, 0))); simp [shift])).congr_fderiv (by simp [shift])
   rw [Nat.cast_add, Nat.cast_one, contDiffOn_succ_iff_fderiv_of_isOpen (isOpen_Ioo.prod hU)]
   refine ⟨fun p hp ↦ (hFq_diff p hp).differentiableAt.differentiableWithinAt,
     fun h ↦ by simp at h, ?_⟩

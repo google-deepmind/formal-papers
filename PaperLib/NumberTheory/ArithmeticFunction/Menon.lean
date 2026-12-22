@@ -54,6 +54,11 @@ The proof proceeds in three transparent steps:
 - `Nat.sum_gcd_zmod_unit_sub_one_one`, `Nat.sum_gcd_zmod_unit_sub_one_six`,
   `Nat.sum_gcd_zmod_unit_sub_one_twelve`, `Nat.sum_gcd_zmod_unit_sub_one_zero_ne`: concrete
   witnesses at $n = 1, 6, 12$ and boundary counterexample at $n = 0$.
+
+## References
+
+* Marius Tărnăuceanu, *A new Menon-type identity derived from group actions*, arXiv:2105.12241
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -140,7 +145,7 @@ def orbitQuotientEquivDivisors (n : ℕ) (hn : 0 < n) :
     exact gcd_val_natCast_of_dvd (Nat.gcd_dvd_right x.val n)
   right_inv d := by
     ext1
-    exact gcd_val_natCast_of_dvd (Nat.dvd_of_mem_divisors d.2)
+    exact gcd_val_natCast_of_dvd (Nat.dvd_of_mem_divisors d.property)
 
 /-- Evaluating `ZMod.orbitQuotientEquivDivisors` on the orbit `⟦x⟧` returns `Nat.gcd x.val n` in
 `n.divisors`. -/

@@ -4,6 +4,7 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Geometry.Manifold.MFDeriv.Defs
 public import Mathlib.Topology.Germ
 
+import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Geometry.Manifold.MFDeriv.Atlas
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 
@@ -555,22 +556,22 @@ theorem continuous_eval : Continuous (eval : HolomorphicGermSpace E → ℂ) :=
 `z : U` to the germ of `f` at `z`. -/
 @[expose] def germLiftOfAnalyticOnNhd (U : TopologicalSpace.Opens E) {f : E → ℂ}
     (hf : AnalyticOnNhd ℂ f U) (z : U) : HolomorphicGermSpace E :=
-  ofAnalyticAt (hf z.1 z.2)
+  ofAnalyticAt (hf z.val z.property)
 
 /-- Definitional equation for `Complex.HolomorphicGermSpace.germLiftOfAnalyticOnNhd`. -/
 theorem germLiftOfAnalyticOnNhd_def (U : TopologicalSpace.Opens E) {f : E → ℂ}
     (hf : AnalyticOnNhd ℂ f U) (z : U) :
-    germLiftOfAnalyticOnNhd U hf z = ofAnalyticAt (hf z.1 z.2) := rfl
+    germLiftOfAnalyticOnNhd U hf z = ofAnalyticAt (hf z.val z.property) := rfl
 
 @[simp, grind =]
 theorem proj_germLiftOfAnalyticOnNhd (U : TopologicalSpace.Opens E) {f : E → ℂ}
     (hf : AnalyticOnNhd ℂ f U) (z : U) :
-    (germLiftOfAnalyticOnNhd U hf z).proj = z.1 := rfl
+    (germLiftOfAnalyticOnNhd U hf z).proj = z.val := rfl
 
 @[simp, grind =]
 theorem eval_germLiftOfAnalyticOnNhd (U : TopologicalSpace.Opens E) {f : E → ℂ}
     (hf : AnalyticOnNhd ℂ f U) (z : U) :
-    (germLiftOfAnalyticOnNhd U hf z).eval = f z.1 := rfl
+    (germLiftOfAnalyticOnNhd U hf z).eval = f z.val := rfl
 
 /-- The germ lift `germLiftOfAnalyticOnNhd U hf : U → HolomorphicGermSpace E` is continuous. -/
 theorem continuous_germLiftOfAnalyticOnNhd (U : TopologicalSpace.Opens E) {f : E → ℂ}
@@ -579,21 +580,21 @@ theorem continuous_germLiftOfAnalyticOnNhd (U : TopologicalSpace.Opens E) {f : E
   rw [continuous_iff_continuousAt]
   intro z
   have hcomp : ContinuousAt (germSectionInv hf ∘ Subtype.val) z :=
-    (continuousAt_germSectionInv U.isOpen hf z.2).comp continuous_subtype_val.continuousAt
-  exact hcomp.congr (Filter.Eventually.of_forall fun w ↦ germSectionInv_of_mem hf w.2)
+    (continuousAt_germSectionInv U.isOpen hf z.property).comp continuous_subtypeVal.continuousAt
+  exact hcomp.congr (Filter.Eventually.of_forall fun w ↦ germSectionInv_of_mem hf w.property)
 
 /-- The germ lift `germLiftOfAnalyticOnNhd U hf : U → HolomorphicGermSpace E` is holomorphic. -/
 theorem mdifferentiable_germLiftOfAnalyticOnNhd (U : TopologicalSpace.Opens E) {f : E → ℂ}
     (hf : AnalyticOnNhd ℂ f U) :
     MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ, E) (germLiftOfAnalyticOnNhd U hf) := by
   intro z
-  have hsymm : MDifferentiableAt 𝓘(ℂ, E) 𝓘(ℂ, E) (germSectionChart U.isOpen hf).symm z.1 :=
-    mdifferentiableAt_atlas_symm (germSectionChart_mem_atlas U.isOpen hf) z.2
+  have hsymm : MDifferentiableAt 𝓘(ℂ, E) 𝓘(ℂ, E) (germSectionChart U.isOpen hf).symm z.val :=
+    mdifferentiableAt_atlas_symm (germSectionChart_mem_atlas U.isOpen hf) z.property
   have hval : MDifferentiableAt 𝓘(ℂ, E) 𝓘(ℂ, E) (Subtype.val : U → E) z :=
-    (contMDiff_subtype_val (I := 𝓘(ℂ, E)) (n := (1 : ℕ∞ω)) (U := U)).mdifferentiable
+    (contMDiff_subtypeVal (I := 𝓘(ℂ, E)) (n := (1 : ℕ∞ω)) (U := U)).mdifferentiable
       one_ne_zero z
   exact (hsymm.comp z hval).congr_of_eventuallyEq
-    (Filter.Eventually.of_forall fun w ↦ (germSectionChart_symm_apply U.isOpen hf w.2).symm)
+    (Filter.Eventually.of_forall fun w ↦ (germSectionChart_symm_apply U.isOpen hf w.property).symm)
 
 end HolomorphicMaps
 
@@ -634,31 +635,32 @@ instance instConnectedSpaceConnectedComponentOpen (x₀ : HolomorphicGermSpace E
 `connectedComponentOpen x₀` is the identity on `E`. -/
 theorem hasMFDerivAt_proj_connectedComponent (x₀ : HolomorphicGermSpace E)
     (x : connectedComponentOpen x₀) :
-    HasMFDerivAt 𝓘(ℂ, E) 𝓘(ℂ, E) (fun y : connectedComponentOpen x₀ ↦ y.1.proj) x
+    HasMFDerivAt 𝓘(ℂ, E) 𝓘(ℂ, E) (fun y : connectedComponentOpen x₀ ↦ y.val.proj) x
       (ContinuousLinearMap.id ℂ E) := by
-  refine ⟨(continuous_proj.comp continuous_subtype_val).continuousAt, ?_⟩
-  have hsub := (connectedComponentOpen x₀).chartAt_subtype_val_symm_eventuallyEq (H := E) (x := x)
-  have hproj : writtenInExtChartAt 𝓘(ℂ, E) 𝓘(ℂ, E) x (fun y : connectedComponentOpen x₀ ↦ y.1.proj)
+  refine ⟨(continuous_proj.comp continuous_subtypeVal).continuousAt, ?_⟩
+  have hsub := (connectedComponentOpen x₀).chartAt_subtypeVal_symm_eventuallyEq (H := E) (x := x)
+  have hproj : writtenInExtChartAt 𝓘(ℂ, E) 𝓘(ℂ,
+    E) x (fun y : connectedComponentOpen x₀ ↦ y.val.proj)
       =ᶠ[𝓝 (extChartAt 𝓘(ℂ, E) x x)] id := by
-    have htarget : (chartAt E x.1).target ∈ 𝓝 (extChartAt 𝓘(ℂ, E) x x) :=
-      (chartAt E x.1).open_target.mem_nhds (mem_chart_target E x.1)
+    have htarget : (chartAt E x.val).target ∈ 𝓝 (extChartAt 𝓘(ℂ, E) x x) :=
+      (chartAt E x.val).open_target.mem_nhds (mem_chart_target E x.val)
     filter_upwards [hsub, htarget] with z hz hzt
-    change proj ((chartAt E x).symm z).1 = z
-    rw [show ((chartAt E x).symm z).1 = (chartAt E x.1).symm z from hz.symm]
-    exact (chartAt E x.1).right_inv hzt
+    change proj ((chartAt E x).symm z).val = z
+    rw [show ((chartAt E x).symm z).val = (chartAt E x.val).symm z from hz.symm]
+    exact (chartAt E x.val).right_inv hzt
   exact ((hasFDerivAt_id (extChartAt 𝓘(ℂ, E) x x)).congr_of_eventuallyEq hproj).hasFDerivWithinAt
 
 /-- The restriction of `proj` to the connected component `connectedComponentOpen x₀` is
 holomorphic. -/
 theorem mdifferentiable_proj_connectedComponent (x₀ : HolomorphicGermSpace E) :
-    MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ, E) (fun y : connectedComponentOpen x₀ ↦ y.1.proj) :=
+    MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ, E) (fun y : connectedComponentOpen x₀ ↦ y.val.proj) :=
   fun x ↦ (hasMFDerivAt_proj_connectedComponent x₀ x).mdifferentiableAt
 
 /-- The manifold derivative of `proj` restricted to `connectedComponentOpen x₀` is the identity
 continuous linear map on `E`. -/
 theorem mfderiv_proj_connectedComponent (x₀ : HolomorphicGermSpace E)
     (x : connectedComponentOpen x₀) :
-    mfderiv 𝓘(ℂ, E) 𝓘(ℂ, E) (fun y : connectedComponentOpen x₀ ↦ y.1.proj) x =
+    mfderiv 𝓘(ℂ, E) 𝓘(ℂ, E) (fun y : connectedComponentOpen x₀ ↦ y.val.proj) x =
       ContinuousLinearMap.id ℂ E :=
   (hasMFDerivAt_proj_connectedComponent x₀ x).mfderiv
 
@@ -667,22 +669,22 @@ every point. -/
 theorem bijective_mfderiv_proj_connectedComponent (x₀ : HolomorphicGermSpace E)
     (x : connectedComponentOpen x₀) :
     Function.Bijective
-      (mfderiv 𝓘(ℂ, E) 𝓘(ℂ, E) (fun y : connectedComponentOpen x₀ ↦ y.1.proj) x) := by
+      (mfderiv 𝓘(ℂ, E) 𝓘(ℂ, E) (fun y : connectedComponentOpen x₀ ↦ y.val.proj) x) := by
   rw [mfderiv_proj_connectedComponent]
   exact Function.bijective_id
 
 /-- The restriction of `eval` to the connected component `connectedComponentOpen x₀` is
 holomorphic. -/
 theorem mdifferentiable_eval_connectedComponent (x₀ : HolomorphicGermSpace E) :
-    MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ) (fun y : connectedComponentOpen x₀ ↦ y.1.eval) :=
+    MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ) (fun y : connectedComponentOpen x₀ ↦ y.val.eval) :=
   mdifferentiable_eval.comp
-    ((contMDiff_subtype_val (I := 𝓘(ℂ, E)) (n := (1 : ℕ∞ω))
+    ((contMDiff_subtypeVal (I := 𝓘(ℂ, E)) (n := (1 : ℕ∞ω))
       (U := connectedComponentOpen x₀)).mdifferentiable one_ne_zero)
 
 /-- The image of a connected component of `Complex.HolomorphicGermSpace E` under `proj` is an open
 subset of `E`. -/
 theorem isOpen_range_proj_connectedComponent (x₀ : HolomorphicGermSpace E) :
-    IsOpen (Set.range (fun y : ↥(connectedComponent x₀) ↦ y.1.proj)) := by
+    IsOpen (Set.range (fun y : ↥(connectedComponent x₀) ↦ y.val.proj)) := by
   rw [Set.range_comp', Subtype.range_coe]
   exact isOpenMap_proj _ (isOpen_connectedComponent x₀)
 

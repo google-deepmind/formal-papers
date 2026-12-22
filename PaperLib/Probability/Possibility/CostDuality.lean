@@ -33,6 +33,11 @@ This module develops the set-level and pushforward Maslov cost calculus in both 
   `ProbabilityTheory.ennrealMaslovCost_possSet`,
   `ProbabilityTheory.ennrealMaslovCost_possPushforward`: complete-lattice `EReal` cost calculus and
   `ℝ≥0∞` possibility–cost intertwining.
+
+## References
+
+* Oliver J. Maclaren, *Is profile likelihood a true likelihood? An argument in favor*,
+  arXiv:1801.04369 (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

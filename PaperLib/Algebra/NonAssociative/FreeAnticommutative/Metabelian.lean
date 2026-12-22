@@ -34,6 +34,11 @@ generator and product non-degeneracy witnesses.
   `PaperLib.FreeMetabelianAnticommAlgebra.of_ne_zero`,
   `PaperLib.FreeMetabelianAnticommAlgebra.of_mul_of_ne_zero`,
   `PaperLib.FreeMetabelianAnticommAlgebra.instNontrivial`
+
+## References
+
+* Ruslan Nauryzbaev, Ivan Shestakov, Ualbai Umirbaev, *Chein Automorphisms of Free Metabelian
+  Anticommutative Algebras*, arXiv:2512.11688 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

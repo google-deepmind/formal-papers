@@ -169,18 +169,19 @@ variable {K σ M : Type*} [Field K] [CharZero K] [AddCommGroup M] [Module K M]
 def josephMap {Γ : ℕ → Submodule K M} (hΓ : IsBernsteinFiltration K σ Γ) (k : ℕ) :
     bernsteinFiltration K σ k →ₗ[K] (Γ k →ₗ[K] Γ (2 * k)) where
   toFun P :=
-    { toFun := fun m ↦ ⟨P.1 • m.1, by simpa only [two_mul] using hΓ.smul_mem P.2 m.2⟩
-      map_add' := fun m₁ m₂ ↦ Subtype.ext (smul_add P.1 m₁.1 m₂.1)
-      map_smul' := fun r m ↦ Subtype.ext (smul_comm P.1 r m.1) }
-  map_add' P₁ P₂ := LinearMap.ext fun m ↦ Subtype.ext (add_smul P₁.1 P₂.1 m.1)
-  map_smul' r P := LinearMap.ext fun m ↦ Subtype.ext (smul_assoc r P.1 m.1)
+    { toFun := fun m ↦
+        ⟨P.val • m.val, by simpa only [two_mul] using hΓ.smul_mem P.property m.property⟩
+      map_add' := fun m₁ m₂ ↦ Subtype.ext (smul_add P.val m₁.val m₂.val)
+      map_smul' := fun r m ↦ Subtype.ext (smul_comm P.val r m.val) }
+  map_add' P₁ P₂ := LinearMap.ext fun m ↦ Subtype.ext (add_smul P₁.val P₂.val m.val)
+  map_smul' r P := LinearMap.ext fun m ↦ Subtype.ext (smul_assoc r P.val m.val)
 
 omit [CharZero K] in
 /-- Underlying action of `josephMap hΓ k P` on `m : Γ k` in `M`. -/
 @[simp, grind =]
 theorem coe_josephMap_apply {Γ : ℕ → Submodule K M} (hΓ : IsBernsteinFiltration K σ Γ) (k : ℕ)
     (P : bernsteinFiltration K σ k) (m : Γ k) :
-    (josephMap hΓ k P m : M) = P.1 • m.1 := by rfl
+    (josephMap hΓ k P m : M) = P.val • m.val := by rfl
 
 /-- **Joseph's injectivity lemma**: over any characteristic-zero field `K` and index type `σ`, if
 `Γ` is a `bernsteinFiltration K σ`-module filtration on `M` with `Γ 0 ≠ ⊥`, then `josephMap hΓ k`

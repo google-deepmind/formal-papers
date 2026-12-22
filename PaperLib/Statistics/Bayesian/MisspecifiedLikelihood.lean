@@ -679,7 +679,7 @@ theorem tiltedMass_pow_le_exp_of_quadratic_le {F : Type*} [SeminormedAddCommGrou
   have h_one : tiltedMass P0 pγ pγ0 ≤ Real.exp (-c₂ * ‖γ - γ0‖ ^ 2) := by
     linarith [Real.add_one_le_exp (-c₂ * ‖γ - γ0‖ ^ 2)]
   refine (pow_le_pow_left₀ h_nonneg h_one n).trans_eq ?_
-  rw [← Real.exp_nat_mul]
+  rw [← Real.exp_natCast_mul]
   congr 1
   ring
 

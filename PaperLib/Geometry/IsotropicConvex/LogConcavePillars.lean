@@ -51,6 +51,11 @@ measures and convex bodies on finite-dimensional real inner product spaces:
 - `ConvexBody.HasBizeulKlartagBanachMazurBound`,
   `ConvexBody.HasBLPSFlatnessFromMMStar`.
 - Witness: `ConvexBody.latticeWidth_Icc_finOne`.
+
+## References
+
+* Pierre Bizeul, *Optimal MM* bounds for convex bodies*, arXiv:2607.29458 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

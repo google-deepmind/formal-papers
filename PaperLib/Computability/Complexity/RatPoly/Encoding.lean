@@ -34,6 +34,11 @@ combinators.
   `Computability.computableInPolyTime_ratVec_signList`,
   `Computability.computableInPolyTime_ratVec_slice`,
   `Computability.computableInPolyTime_ratVec_take`.
+
+## References
+
+* Amir Ali Ahmadi, Georgina Hall, *On Approximate Computation of Critical Points*,
+  arXiv:2601.21917 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -141,7 +146,7 @@ theorem encodeRatVec_injective : Function.Injective encodeRatVec := by
   obtain ⟨rfl, hflat⟩ := List.cons.inj (encodeBinaryNatList_injective h)
   have hmap : (List.finRange n).map x = (List.finRange n).map y :=
     flatMap_ratTriple_injective (by simpa [List.flatMap_map] using hflat)
-  congr 1; funext i; simpa using congrArg (fun l : List ℚ ↦ l[i.1]?) hmap
+  congr 1; funext i; simpa using congrArg (fun l : List ℚ ↦ l[i.val]?) hmap
 
 /-- The dimension `v.1` of a `RatVec` is bounded by its binary encoding length. -/
 theorem le_length_encodeRatVec (v : RatVec) : v.1 ≤ (encodeRatVec v).length := by
@@ -765,7 +770,7 @@ theorem computableInPolyTime_ratVec_slice :
 theorem computableInPolyTime_ratVec_take :
     ComputableInPolyTime (encodeProdList encodeRatVec unaryUnit) encodeRatVec
       (fun p : RatVec × ℕ ↦
-        ⟨p.2, fun j : Fin p.2 ↦ if h : j.1 < p.1.1 then p.1.2 ⟨j.1, h⟩ else 0⟩) := by
+        ⟨p.2, fun j : Fin p.2 ↦ if h : j.val < p.1.1 then p.1.2 ⟨j.val, h⟩ else 0⟩) := by
   let enc := encodeProdList encodeRatVec unaryUnit
   have hhead : ComputableInPolyTime enc (id : List Bool → List Bool)
       (fun p : RatVec × ℕ ↦ encodeBinaryNatList [p.2]) :=

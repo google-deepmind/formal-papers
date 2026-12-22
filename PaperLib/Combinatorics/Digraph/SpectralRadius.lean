@@ -101,6 +101,12 @@ matrix irreducibility, Perron–Frobenius positivity and uniqueness, directed ac
   `Digraph.exists_fin_three_cycle_chord_strict_bounds`,
   `Digraph.exists_fin_three_loopless_lt_spectralRadius_eq`,
   `Digraph.fin_one_bot_stronglyConnected_not_isIrreducible`
+
+## References
+
+* Diego Bravo, Florencia Cubría, Marcelo Fiori, Vilmar Trevisan, *Characterization of digraphs
+  with three complementarity eigenvalues*, arXiv:2112.04097 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -237,8 +243,8 @@ theorem perronRoot_eq_zero_of_pow_eq_zero [DecidableEq ι] {A : Matrix ι ι ℝ
       rw [hpow_map k, hk]
       ext i j
       simp
-    have hle := spectrum.spectralRadius_pow_le (𝕜 := ℂ) (A.map Complex.ofReal) k hk0
-    rw [hpow_zero, spectrum.spectralRadius_zero (𝕜 := ℂ), nonpos_iff_eq_zero] at hle
+    have hle := spectralRadius_pow_le (𝕜 := ℂ) (A.map Complex.ofReal) k hk0
+    rw [hpow_zero, spectralRadius_zero (𝕜 := ℂ), nonpos_iff_eq_zero] at hle
     have hspec0 : spectralRadius ℂ (A.map Complex.ofReal) = 0 := by
       by_contra hne
       exact pow_ne_zero k hne hle
@@ -565,7 +571,7 @@ theorem IsAcyclic.spectralRadius_eq_zero [Fintype V] {D : Digraph V} (hD : D.IsA
   exact Matrix.perronRoot_eq_zero_of_pow_eq_zero (hD.adjMatrix_pow_card_eq_zero ℝ)
 
 private lemma one_le_spectralRadius_of_subset_closed [Fintype V] {D : Digraph V} (S : Set V)
-    [Nonempty S] (hclosed : ∀ u : S, ∃ w : S, D.Adj u.1 w.1) :
+    [Nonempty S] (hclosed : ∀ u : S, ∃ w : S, D.Adj u.val w.val) :
     1 ≤ D.spectralRadius := by
   have _ : Fintype S := Fintype.ofFinite S
   have hrow : ∀ u : S, (1 : ℝ) ≤ ∑ w : S, Matrix.submatrixClass (adjMatrix D ℝ) S u w := by
@@ -576,10 +582,10 @@ private lemma one_le_spectralRadius_of_subset_closed [Fintype V] {D : Digraph V}
       exact adjMatrix_apply_of_adj huw
     calc (1 : ℝ) = Matrix.submatrixClass (adjMatrix D ℝ) S u w := hterm.symm
       _ ≤ ∑ y : S, Matrix.submatrixClass (adjMatrix D ℝ) S u y :=
-        Finset.single_le_sum (fun y _ ↦ D.adjMatrix_nonneg u.1 y.1) (Finset.mem_univ w)
+        Finset.single_le_sum (fun y _ ↦ D.adjMatrix_nonneg u.val y.val) (Finset.mem_univ w)
   have hsub_ge : 1 ≤ Matrix.perronRoot (Matrix.submatrixClass (adjMatrix D ℝ) S) :=
     Matrix.le_perronRoot_of_le_rowSum (A := Matrix.submatrixClass (adjMatrix D ℝ) S)
-      (fun a b ↦ D.adjMatrix_nonneg a.1 b.1) zero_le_one hrow
+      (fun a b ↦ D.adjMatrix_nonneg a.val b.val) zero_le_one hrow
   exact hsub_ge.trans (Matrix.perronRoot_submatrixClass_le D.adjMatrix_nonneg S)
 
 /-- Every non-acyclic finite digraph has adjacency spectral radius at least `1`. -/
@@ -594,9 +600,10 @@ theorem one_le_spectralRadius_of_not_isAcyclic [Fintype V] {D : Digraph V} (hD :
   let S : Set V := {w : V | ReflTransGen D.Adj v w ∧ ReflTransGen D.Adj w v}
   have _ : Nonempty S := ⟨⟨v, .refl, .refl⟩⟩
   refine one_le_spectralRadius_of_subset_closed S fun u ↦ ?_
-  have hu_trans : TransGen D.Adj u.1 u.1 := (TransGen.trans_right u.2.2 hv).trans_left u.2.1
+  have hu_trans : TransGen D.Adj u.val u.val :=
+      (TransGen.trans_right u.property.2 hv).trans_left u.property.1
   obtain ⟨w, huw, hwu⟩ := TransGen.head'_iff.mp hu_trans
-  exact ⟨⟨w, u.2.1.trans (.single huw), hwu.trans u.2.2⟩, huw⟩
+  exact ⟨⟨w, u.property.1.trans (.single huw), hwu.trans u.property.2⟩, huw⟩
 
 /-- **The `[0, 1)` spectral gap for finite digraphs**: every finite digraph has adjacency spectral
 radius either equal to `0` or at least `1`. -/

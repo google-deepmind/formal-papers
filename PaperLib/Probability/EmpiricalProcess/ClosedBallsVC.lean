@@ -39,6 +39,11 @@ spaces $\mathbb{R}^d$ (under standard Lean axioms):
 - `ProbabilityTheory.measureReal_relative_allClosedBalls_gt_le`,
   `ProbabilityTheory.measureReal_relative_allClosedBalls_euclidean_gt_le`,
   `ProbabilityTheory.exists_nontrivial_euclidean_ball_vc_witness`: relative-VC bounds and witness.
+
+## References
+
+* Xiaoyi Gu, Leman Akoglu, Alessandro Rinaldo, *Statistical Analysis of Nearest Neighbor Methods
+  for Anomaly Detection*, arXiv:1907.03813 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -194,9 +199,9 @@ theorem hasVCDimLe_allClosedBalls {E : Type*} [NormedAddCommGroup E] [InnerProdu
     have hab : a = b := Subtype.ext (hae.trans (heq.trans hbe.symm))
     exact (Finset.mem_compl.mp hbIc) (hab ▸ haI)
   have hA_sub : (A : Set E) ⊆ (S : Set E) := fun x hx ↦ by
-    obtain ⟨a, _, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hx); exact a.2
+    obtain ⟨a, _, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hx); exact a.property
   have hB_sub : (B : Set E) ⊆ (S : Set E) := fun x hx ↦ by
-    obtain ⟨b, _, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hx); exact b.2
+    obtain ⟨b, _, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hx); exact b.property
   have hzA : z ∈ convexHull ℝ (A : Set E) := by
     have hA_eq : (A : Set E) = f '' I := by
       simp [A, If, Finset.coe_image, Set.coe_toFinset]
@@ -561,7 +566,7 @@ theorem exists_nontrivial_euclidean_ball_vc_witness :
   · have he2 : (2 : ℝ) < Real.exp 1 := lt_trans (by norm_num) Real.exp_one_gt_d9
     have hexp_gt : (2 : ℝ) ^ (37 : ℕ) < Real.exp ((37 : ℕ) : ℝ) :=
       (pow_lt_pow_left₀ he2 zero_le_two (by norm_num)).trans_eq
-        (by rw [← Real.exp_nat_mul, mul_one])
+        (by rw [← exp_natCast_mul, mul_one])
     have hinv_lt := inv_strictAnti₀ (by positivity : (0 : ℝ) < (2 : ℝ) ^ (37 : ℕ)) hexp_gt
     have hexp_le : Real.exp (-(600 : ℝ) * (1 / 2 : ℝ) ^ 2 / 4) ≤ (Real.exp ((37 : ℕ) : ℝ))⁻¹ := by
       rw [← Real.exp_neg]; exact Real.exp_le_exp.mpr (by norm_num)

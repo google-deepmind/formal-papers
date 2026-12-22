@@ -34,6 +34,11 @@ in `ℝ × EuclideanSpace ℝ (Fin 2)`.
   `TauCeti.Hyperboloid.neg_lorentzForm_hexagonSeamNormal_zero_one`: right-angled hexagon Gram
   matrix and principal minors, explicit cuff and seam normals, cyclic hexagon cosine laws, and
   pair-of-pants orthogeodesic seam lengths.
+
+## References
+
+* Fabio Nunes da Silva, Keti Tenenblat, *Soliton Solutions to the Curve Shortening Flow on the
+  2-dimensional hyperbolic plane*, arXiv:2101.07916 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

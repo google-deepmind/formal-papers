@@ -20,6 +20,11 @@ for interior parabolic De Giorgi regularity.
   on `(t₀ - τ₀ / 2, t₀) × B_{3R/4}`.
 * `PDE.degiorgi_iteration_step`:
   single-step nonlinear De Giorgi energy recurrence across nested parabolic cylinders.
+
+## References
+
+* Mohamed Ali Hamza, Hatem Zaag, *The Blow-Up Rate for a Non-Scaling Invariant Semilinear Heat
+  Equation*, arXiv:2102.00768 (2021) (source licensed under CC0 1.0).
 -/
 
 public section

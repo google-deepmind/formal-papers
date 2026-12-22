@@ -9,7 +9,8 @@ public import TauCeti.Topology.Covering.Proper
 import Mathlib.Analysis.Convex.Contractible
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 import Mathlib.Topology.Compactification.OnePoint.Basic
-import TauCeti.AlgebraicTopology.UniversalCover.Classification.Pointed
+import TauCeti.AlgebraicTopology.UniversalCover.Classification.Pointed.Basic
+import TauCeti.AlgebraicTopology.UniversalCover.Classification.Pointed.Equivalence
 import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Translation
 import TauCeti.Analysis.Complex.UpperHalfPlane.Stabilizer
 
@@ -22,7 +23,7 @@ automorphisms of Fuchsian groups via pants hexagon tilings (`HexagonRealization.
 1. **Proper local homeomorphisms of `ℍ` are global homeomorphisms**:
    - `TauCeti.UpperHalfPlane.isHomeomorph_of_isLocalHomeomorph_of_isProperMap` and
      `TauCeti.UpperHalfPlane.homeomorphOfIsLocalHomeomorphOfIsProperMap`: combining
-     `IsCoveringMapOn.of_isLocalHomeomorph_of_isCompact_preimage` with the uniqueness of the
+     `IsLocalHomeomorph.isCoveringMap_of_isProperMap` with the uniqueness of the
      universal cover of simply connected `ℍ`.
 2. **Closed-set pasting and closed-union local homeomorphisms**:
    - `TauCeti.UpperHalfPlane.closedUnionHomeomorph`: pastes two homeomorphisms between closed
@@ -89,27 +90,20 @@ theorem simplyConnectedSpace_upperHalfPlane : SimplyConnectedSpace ℍ :=
 
 /-- `ℍ` is locally path-connected, being homeomorphic to `ℂ`. -/
 theorem locallyPathConnectedSpace_upperHalfPlane : LocallyPathConnectedSpace ℍ :=
-  upperHalfPlaneHomeomorphComplex.isOpenEmbedding.locallyPathConnectedSpace
+  inferInstance
 
 /-- `ℍ` is locally compact, being homeomorphic to `ℂ`. -/
 theorem locallyCompactSpace_upperHalfPlane : LocallyCompactSpace ℍ :=
-  upperHalfPlaneHomeomorphComplex.isClosedEmbedding.locallyCompactSpace
+  inferInstance
 
 /-- **Proper local homeomorphism theorem on `ℍ`**: any proper local homeomorphism `f : ℍ → ℍ`
 is a global homeomorphism. -/
 theorem isHomeomorph_of_isLocalHomeomorph_of_isProperMap {f : ℍ → ℍ}
     (hloc : IsLocalHomeomorph f) (hprop : IsProperMap f) : IsHomeomorph f := by
   let _ : SimplyConnectedSpace ℍ := simplyConnectedSpace_upperHalfPlane
-  let _ : LocallyPathConnectedSpace ℍ := locallyPathConnectedSpace_upperHalfPlane
-  let _ : LocallyCompactSpace ℍ := locallyCompactSpace_upperHalfPlane
-  have hcov : IsCoveringMap f :=
-    isCoveringMap_iff_isCoveringMapOn_univ.2
-      (IsCoveringMapOn.of_isLocalHomeomorph_of_isCompact_preimage isOpen_univ
-        hloc.isLocalHomeomorphOn fun K _ hK ↦ hprop.isCompact_preimage hK)
+  have hcov : IsCoveringMap f := hloc.isCoveringMap_of_isProperMap hprop
   have hcov_id : IsCoveringMap (id : ℍ → ℍ) :=
-    isCoveringMap_iff_isCoveringMapOn_univ.2
-      (IsCoveringMapOn.of_isLocalHomeomorph_of_isCompact_preimage isOpen_univ
-        (Homeomorph.refl ℍ).isLocalHomeomorph.isLocalHomeomorphOn fun _ _ hK ↦ hK)
+    (Homeomorph.refl ℍ).isLocalHomeomorph.isCoveringMap_of_isProperMap isProperMap_id
   obtain ⟨e, _, he⟩ := IsCoveringMap.exists_homeomorph_comp_eq_of_simplyConnectedSpace
     hcov hcov_id (e₀ := UpperHalfPlane.I) (f₀ := f UpperHalfPlane.I) (x := f UpperHalfPlane.I)
     rfl rfl
@@ -138,35 +132,35 @@ private theorem continuous_closedUnion_paste {U V : Type*} [TopologicalSpace U] 
     {S₁ S₂ : Set U} (hS₁ : IsClosed S₁) (hS₂ : IsClosed S₂)
     {g : (S₁ ∪ S₂ : Set U) → V} {g₁ : S₁ → V} {g₂ : S₂ → V}
     (hg₁ : Continuous g₁) (hg₂ : Continuous g₂)
-    (heq₁ : ∀ (x : (S₁ ∪ S₂ : Set U)) (h : x.1 ∈ S₁), g x = g₁ ⟨x.1, h⟩)
-    (heq₂ : ∀ (x : (S₁ ∪ S₂ : Set U)) (h : x.1 ∈ S₂), g x = g₂ ⟨x.1, h⟩) :
+    (heq₁ : ∀ (x : (S₁ ∪ S₂ : Set U)) (h : x.val ∈ S₁), g x = g₁ ⟨x.val, h⟩)
+    (heq₂ : ∀ (x : (S₁ ∪ S₂ : Set U)) (h : x.val ∈ S₂), g x = g₂ ⟨x.val, h⟩) :
     Continuous g := by
   rw [continuous_iff_isClosed]; intro F hF
   let K₁ : Set (S₁ ∪ S₂ : Set U) := Subtype.val ⁻¹' S₁
   let K₂ : Set (S₁ ∪ S₂ : Set U) := Subtype.val ⁻¹' S₂
-  have hK₁ : IsClosed K₁ := hS₁.preimage continuous_subtype_val
-  have hK₂ : IsClosed K₂ := hS₂.preimage continuous_subtype_val
+  have hK₁ : IsClosed K₁ := hS₁.preimage continuous_subtypeVal
+  have hK₂ : IsClosed K₂ := hS₂.preimage continuous_subtypeVal
   have hdecomp : g ⁻¹' F = (K₁ ∩ g ⁻¹' F) ∪ (K₂ ∩ g ⁻¹' F) := by
-    ext x; rcases x.2 with hx | hx <;> simp [K₁, K₂, hx]
+    ext x; rcases x.property with hx | hx <;> simp [K₁, K₂, hx]
   rw [hdecomp]
   refine IsClosed.union ?_ ?_
-  · let incl₁ : K₁ → S₁ := fun x ↦ ⟨x.1.1, x.2⟩
+  · let incl₁ : K₁ → S₁ := fun x ↦ ⟨x.val.val, x.property⟩
     have hsub : IsClosed (Subtype.val ⁻¹' (K₁ ∩ g ⁻¹' F) : Set K₁) := by
       have hpre : (Subtype.val ⁻¹' (K₁ ∩ g ⁻¹' F) : Set K₁) = (g₁ ∘ incl₁) ⁻¹' F := by
         ext ⟨x, hx⟩; simp [incl₁, heq₁ x hx]
       rw [hpre]
       exact hF.preimage
-        (hg₁.comp ((continuous_subtype_val.comp continuous_subtype_val).subtype_mk _))
+        (hg₁.comp ((continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _))
     have himg : K₁ ∩ g ⁻¹' F = Subtype.val '' (Subtype.val ⁻¹' (K₁ ∩ g ⁻¹' F) : Set K₁) := by
       ext x; simp
     rw [himg]; exact hK₁.isClosedEmbedding_subtypeVal.isClosedMap _ hsub
-  · let incl₂ : K₂ → S₂ := fun x ↦ ⟨x.1.1, x.2⟩
+  · let incl₂ : K₂ → S₂ := fun x ↦ ⟨x.val.val, x.property⟩
     have hsub : IsClosed (Subtype.val ⁻¹' (K₂ ∩ g ⁻¹' F) : Set K₂) := by
       have hpre : (Subtype.val ⁻¹' (K₂ ∩ g ⁻¹' F) : Set K₂) = (g₂ ∘ incl₂) ⁻¹' F := by
         ext ⟨x, hx⟩; simp [incl₂, heq₂ x hx]
       rw [hpre]
       exact hF.preimage
-        (hg₂.comp ((continuous_subtype_val.comp continuous_subtype_val).subtype_mk _))
+        (hg₂.comp ((continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _))
     have himg : K₂ ∩ g ⁻¹' F = Subtype.val '' (Subtype.val ⁻¹' (K₂ ∩ g ⁻¹' F) : Set K₂) := by
       ext x; simp
     rw [himg]; exact hK₂.isClosedEmbedding_subtypeVal.isClosedMap _ hsub
@@ -175,8 +169,9 @@ private def closedUnionMap {X Y : Type*} [TopologicalSpace X] [TopologicalSpace 
     {A₁ A₂ : Set X} {B₁ B₂ : Set Y} (e₁ : A₁ ≃ₜ B₁) (e₂ : A₂ ≃ₜ B₂)
     (x : (A₁ ∪ A₂ : Set X)) : (B₁ ∪ B₂ : Set Y) := by
   classical
-  exact if h₁ : x.1 ∈ A₁ then ⟨(e₁ ⟨x.1, h₁⟩ : Y), Or.inl (e₁ ⟨x.1, h₁⟩).2⟩
-    else ⟨(e₂ ⟨x.1, x.2.resolve_left h₁⟩ : Y), Or.inr (e₂ ⟨x.1, x.2.resolve_left h₁⟩).2⟩
+  exact if h₁ : x.val ∈ A₁ then ⟨(e₁ ⟨x.val, h₁⟩ : Y), Or.inl (e₁ ⟨x.val, h₁⟩).property⟩
+    else ⟨(e₂ ⟨x.val, x.property.resolve_left h₁⟩ : Y), Or.inr
+        (e₂ ⟨x.val, x.property.resolve_left h₁⟩).property⟩
 
 /-- **Closed-set pasting of two homeomorphisms**: if `e₁ : A₁ ≃ₜ B₁` and `e₂ : A₂ ≃ₜ B₂` between
 closed subsets of topological spaces agree on `A₁ ∩ A₂`, and their inverses agree on `B₁ ∩ B₂`,
@@ -188,60 +183,60 @@ def closedUnionHomeomorph {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y
     (hagree_inv : ∀ y (h₁ : y ∈ B₁) (h₂ : y ∈ B₂),
       (e₁.symm ⟨y, h₁⟩ : X) = (e₂.symm ⟨y, h₂⟩ : X)) :
     (A₁ ∪ A₂ : Set X) ≃ₜ (B₁ ∪ B₂ : Set Y) := by
-  have hto1 : ∀ (x : (A₁ ∪ A₂ : Set X)) (h₁ : x.1 ∈ A₁),
-      (closedUnionMap e₁ e₂ x : Y) = (e₁ ⟨x.1, h₁⟩ : Y) := fun x h₁ ↦ by
+  have hto1 : ∀ (x : (A₁ ∪ A₂ : Set X)) (h₁ : x.val ∈ A₁),
+      (closedUnionMap e₁ e₂ x : Y) = (e₁ ⟨x.val, h₁⟩ : Y) := fun x h₁ ↦ by
     classical simp [closedUnionMap, h₁]
-  have hto2 : ∀ (x : (A₁ ∪ A₂ : Set X)) (h₂ : x.1 ∈ A₂),
-      (closedUnionMap e₁ e₂ x : Y) = (e₂ ⟨x.1, h₂⟩ : Y) := fun x h₂ ↦ by
+  have hto2 : ∀ (x : (A₁ ∪ A₂ : Set X)) (h₂ : x.val ∈ A₂),
+      (closedUnionMap e₁ e₂ x : Y) = (e₂ ⟨x.val, h₂⟩ : Y) := fun x h₂ ↦ by
     classical dsimp only [closedUnionMap]; split_ifs with h₁
-    · exact hagree x.1 h₁ h₂
+    · exact hagree x.val h₁ h₂
     · rfl
-  have hinv1 : ∀ (y : (B₁ ∪ B₂ : Set Y)) (h₁ : y.1 ∈ B₁),
-      (closedUnionMap e₁.symm e₂.symm y : X) = (e₁.symm ⟨y.1, h₁⟩ : X) := fun y h₁ ↦ by
+  have hinv1 : ∀ (y : (B₁ ∪ B₂ : Set Y)) (h₁ : y.val ∈ B₁),
+      (closedUnionMap e₁.symm e₂.symm y : X) = (e₁.symm ⟨y.val, h₁⟩ : X) := fun y h₁ ↦ by
     classical simp [closedUnionMap, h₁]
-  have hinv2 : ∀ (y : (B₁ ∪ B₂ : Set Y)) (h₂ : y.1 ∈ B₂),
-      (closedUnionMap e₁.symm e₂.symm y : X) = (e₂.symm ⟨y.1, h₂⟩ : X) := fun y h₂ ↦ by
+  have hinv2 : ∀ (y : (B₁ ∪ B₂ : Set Y)) (h₂ : y.val ∈ B₂),
+      (closedUnionMap e₁.symm e₂.symm y : X) = (e₂.symm ⟨y.val, h₂⟩ : X) := fun y h₂ ↦ by
     classical dsimp only [closedUnionMap]; split_ifs with h₁
-    · exact hagree_inv y.1 h₁ h₂
+    · exact hagree_inv y.val h₁ h₂
     · rfl
   refine
     { toFun := closedUnionMap e₁ e₂
       invFun := closedUnionMap e₁.symm e₂.symm
       left_inv := fun x ↦ Subtype.ext <| by
-        rcases x.2 with h₁ | h₂
+        rcases x.property with h₁ | h₂
         · have hy : (closedUnionMap e₁ e₂ x : Y) ∈ B₁ := by
-            rw [hto1 x h₁]; exact (e₁ ⟨x.1, h₁⟩).2
+            rw [hto1 x h₁]; exact (e₁ ⟨x.val, h₁⟩).property
           rw [hinv1 (closedUnionMap e₁ e₂ x) hy]
           exact congrArg Subtype.val
-            ((congrArg e₁.symm (Subtype.ext (hto1 x h₁))).trans (e₁.symm_apply_apply ⟨x.1, h₁⟩))
+            ((congrArg e₁.symm (Subtype.ext (hto1 x h₁))).trans (e₁.symm_apply_apply ⟨x.val, h₁⟩))
         · have hy : (closedUnionMap e₁ e₂ x : Y) ∈ B₂ := by
-            rw [hto2 x h₂]; exact (e₂ ⟨x.1, h₂⟩).2
+            rw [hto2 x h₂]; exact (e₂ ⟨x.val, h₂⟩).property
           rw [hinv2 (closedUnionMap e₁ e₂ x) hy]
           exact congrArg Subtype.val
-            ((congrArg e₂.symm (Subtype.ext (hto2 x h₂))).trans (e₂.symm_apply_apply ⟨x.1, h₂⟩))
+            ((congrArg e₂.symm (Subtype.ext (hto2 x h₂))).trans (e₂.symm_apply_apply ⟨x.val, h₂⟩))
       right_inv := fun y ↦ Subtype.ext <| by
-        rcases y.2 with h₁ | h₂
+        rcases y.property with h₁ | h₂
         · have hx : (closedUnionMap e₁.symm e₂.symm y : X) ∈ A₁ := by
-            rw [hinv1 y h₁]; exact (e₁.symm ⟨y.1, h₁⟩).2
+            rw [hinv1 y h₁]; exact (e₁.symm ⟨y.val, h₁⟩).property
           rw [hto1 (closedUnionMap e₁.symm e₂.symm y) hx]
           exact congrArg Subtype.val
-            ((congrArg e₁ (Subtype.ext (hinv1 y h₁))).trans (e₁.apply_symm_apply ⟨y.1, h₁⟩))
+            ((congrArg e₁ (Subtype.ext (hinv1 y h₁))).trans (e₁.apply_symm_apply ⟨y.val, h₁⟩))
         · have hx : (closedUnionMap e₁.symm e₂.symm y : X) ∈ A₂ := by
-            rw [hinv2 y h₂]; exact (e₂.symm ⟨y.1, h₂⟩).2
+            rw [hinv2 y h₂]; exact (e₂.symm ⟨y.val, h₂⟩).property
           rw [hto2 (closedUnionMap e₁.symm e₂.symm y) hx]
           exact congrArg Subtype.val
-            ((congrArg e₂ (Subtype.ext (hinv2 y h₂))).trans (e₂.apply_symm_apply ⟨y.1, h₂⟩))
+            ((congrArg e₂ (Subtype.ext (hinv2 y h₂))).trans (e₂.apply_symm_apply ⟨y.val, h₂⟩))
       continuous_toFun := continuous_closedUnion_paste hA₁ hA₂
-        (g₁ := fun x : A₁ ↦ (⟨(e₁ x : Y), Or.inl (e₁ x).2⟩ : (B₁ ∪ B₂ : Set Y)))
-        (g₂ := fun x : A₂ ↦ (⟨(e₂ x : Y), Or.inr (e₂ x).2⟩ : (B₁ ∪ B₂ : Set Y)))
-        ((continuous_subtype_val.comp e₁.continuous).subtype_mk _)
-        ((continuous_subtype_val.comp e₂.continuous).subtype_mk _)
+        (g₁ := fun x : A₁ ↦ (⟨(e₁ x : Y), Or.inl (e₁ x).property⟩ : (B₁ ∪ B₂ : Set Y)))
+        (g₂ := fun x : A₂ ↦ (⟨(e₂ x : Y), Or.inr (e₂ x).property⟩ : (B₁ ∪ B₂ : Set Y)))
+        ((continuous_subtypeVal.comp e₁.continuous).subtype_mk _)
+        ((continuous_subtypeVal.comp e₂.continuous).subtype_mk _)
         (fun x h₁ ↦ Subtype.ext (hto1 x h₁)) (fun x h₂ ↦ Subtype.ext (hto2 x h₂))
       continuous_invFun := continuous_closedUnion_paste hB₁ hB₂
-        (g₁ := fun y : B₁ ↦ (⟨(e₁.symm y : X), Or.inl (e₁.symm y).2⟩ : (A₁ ∪ A₂ : Set X)))
-        (g₂ := fun y : B₂ ↦ (⟨(e₂.symm y : X), Or.inr (e₂.symm y).2⟩ : (A₁ ∪ A₂ : Set X)))
-        ((continuous_subtype_val.comp e₁.symm.continuous).subtype_mk _)
-        ((continuous_subtype_val.comp e₂.symm.continuous).subtype_mk _)
+        (g₁ := fun y : B₁ ↦ (⟨(e₁.symm y : X), Or.inl (e₁.symm y).property⟩ : (A₁ ∪ A₂ : Set X)))
+        (g₂ := fun y : B₂ ↦ (⟨(e₂.symm y : X), Or.inr (e₂.symm y).property⟩ : (A₁ ∪ A₂ : Set X)))
+        ((continuous_subtypeVal.comp e₁.symm.continuous).subtype_mk _)
+        ((continuous_subtypeVal.comp e₂.symm.continuous).subtype_mk _)
         (fun y h₁ ↦ Subtype.ext (hinv1 y h₁)) (fun y h₂ ↦ Subtype.ext (hinv2 y h₂)) }
 
 /-- On `A₁`, `closedUnionHomeomorph` agrees with `e₁`. -/
@@ -288,10 +283,10 @@ theorem exists_openPartialHomeomorph_of_open_homeomorph {X Y : Type*} [Topologic
             invFun := fun y ↦ if hy : y ∈ V then (e.symm ⟨y, hy⟩ : X) else x
             source := U
             target := V
-            map_source' := fun u hu ↦ by rw [← he ⟨u, hu⟩]; exact (e ⟨u, hu⟩).2
+            map_source' := fun u hu ↦ by rw [← he ⟨u, hu⟩]; exact (e ⟨u, hu⟩).property
             map_target' := fun y hy ↦ by simp [hy]
             left_inv' := fun u hu ↦ by
-              have hfu : f u ∈ V := by rw [← he ⟨u, hu⟩]; exact (e ⟨u, hu⟩).2
+              have hfu : f u ∈ V := by rw [← he ⟨u, hu⟩]; exact (e ⟨u, hu⟩).property
               simp only [hfu, ↓reduceDIte]
               exact congrArg Subtype.val
                 ((congrArg e.symm (Subtype.ext (he ⟨u, hu⟩).symm)).trans
@@ -303,10 +298,11 @@ theorem exists_openPartialHomeomorph_of_open_homeomorph {X Y : Type*} [Topologic
             open_target := hV
             continuousOn_toFun := by
               rw [continuousOn_iff_continuous_domRestrict]
-              exact (continuous_subtype_val.comp e.continuous).congr fun u ↦ he u
+              exact (continuous_subtypeVal.comp e.continuous).congr fun u ↦ he u
             continuousOn_invFun := by
               rw [continuousOn_iff_continuous_domRestrict]
-              exact (continuous_subtype_val.comp e.symm.continuous).congr fun y ↦ by simp [y.2] },
+              exact (continuous_subtypeVal.comp e.symm.continuous).congr fun y ↦ by simp
+                  [y.property] },
     hx, rfl⟩
 
 /-- `closure (leftHalfPlane g) ∪ closure (rightHalfPlane g) = Set.univ`. -/
@@ -359,19 +355,19 @@ theorem isLocalHomeomorphAt_of_closedUnion {X Y : Type*} [TopologicalSpace X] [T
     closedUnionHomeomorph hA₁_cl hA₂_cl hB₁_cl hB₂_cl e₁ e₂
       (fun u h1 h2 ↦ (he₁ ⟨u, h1⟩).trans (he₂ ⟨u, h2⟩).symm) hinv_agree
   have heU : ∀ u : (A₁ ∪ A₂ : Set X), (eU u : Y) = f u := fun u ↦ by
-    rcases u.2 with h1 | h2
+    rcases u.property with h1 | h2
     · exact (closedUnionHomeomorph_apply_left hA₁_cl hA₂_cl hB₁_cl hB₂_cl
-        e₁ e₂ _ hinv_agree h1).trans (he₁ ⟨u.1, h1⟩)
+        e₁ e₂ _ hinv_agree h1).trans (he₁ ⟨u.val, h1⟩)
     · exact (closedUnionHomeomorph_apply_right hA₁_cl hA₂_cl hB₁_cl hB₂_cl
-        e₁ e₂ _ hinv_agree h2).trans (he₂ ⟨u.1, h2⟩)
+        e₁ e₂ _ hinv_agree h2).trans (he₂ ⟨u.val, h2⟩)
   obtain ⟨U₀, hU₀_sub, hU₀_open, hxU₀⟩ := mem_nhds_iff.1 hA_nhds
   obtain ⟨V₀, hV₀_sub, hV₀_open, hfxV₀⟩ := mem_nhds_iff.1 hB_nhds
   let U : Set X := {u ∈ U₀ | f u ∈ V₀}
   have hU_sub : U ⊆ A₁ ∪ A₂ := fun u hu ↦ hU₀_sub hu.1
   have hU_open : IsOpen U := by
     have hpre : IsOpen {u : (A₁ ∪ A₂ : Set X) | (u : X) ∈ U₀ ∧ (eU u : Y) ∈ V₀} :=
-      (hU₀_open.preimage continuous_subtype_val).inter
-        (hV₀_open.preimage (continuous_subtype_val.comp eU.continuous))
+      (hU₀_open.preimage continuous_subtypeVal).inter
+        (hV₀_open.preimage (continuous_subtypeVal.comp eU.continuous))
     obtain ⟨W, hW_open, hW_eq⟩ := isOpen_induced_iff.1 hpre
     have hUW : U = W ∩ U₀ := by
       ext u; constructor
@@ -391,8 +387,8 @@ theorem isLocalHomeomorphAt_of_closedUnion {X Y : Type*} [TopologicalSpace X] [T
   have hV'_sub : V' ⊆ B₁ ∪ B₂ := fun y ⟨hy, _⟩ ↦ hV₀_sub hy
   have hV'_open : IsOpen V' := by
     have hpre : IsOpen {y : (B₁ ∪ B₂ : Set Y) | (y : Y) ∈ V₀ ∧ (eU.symm y : X) ∈ U₀} :=
-      (hV₀_open.preimage continuous_subtype_val).inter
-        (hU₀_open.preimage (continuous_subtype_val.comp eU.symm.continuous))
+      (hV₀_open.preimage continuous_subtypeVal).inter
+        (hU₀_open.preimage (continuous_subtypeVal.comp eU.symm.continuous))
     obtain ⟨W, hW_open, hW_eq⟩ := isOpen_induced_iff.1 hpre
     have hVW : V' = W ∩ V₀ := by
       ext y; constructor
@@ -409,27 +405,29 @@ theorem isLocalHomeomorphAt_of_closedUnion {X Y : Type*} [TopologicalSpace X] [T
         exact ⟨hyV₀, hmem.2⟩
     rw [hVW]; exact hW_open.inter hV₀_open
   let eUV : U ≃ₜ V' :=
-    { toFun := fun u ↦ ⟨f u.1, u.2.2, by
-        have h1 : (⟨f u.1, hV₀_sub u.2.2⟩ : (B₁ ∪ B₂ : Set Y)) = eU ⟨u.1, hU_sub u.2⟩ :=
-          Subtype.ext (heU ⟨u.1, hU_sub u.2⟩).symm
-        rw [h1, eU.symm_apply_apply]; exact u.2.1⟩
-      invFun := fun y ↦ ⟨(eU.symm ⟨y.1, hV₀_sub y.2.1⟩ : X), y.2.2, by
-        rw [← heU (eU.symm ⟨y.1, hV₀_sub y.2.1⟩), eU.apply_symm_apply]; exact y.2.1⟩
+    { toFun := fun u ↦ ⟨f u.val, u.property.2, by
+        have h1 : (⟨f u.val, hV₀_sub u.property.2⟩ : (B₁ ∪ B₂ : Set Y)) =
+            eU ⟨u.val, hU_sub u.property⟩ :=
+          Subtype.ext (heU ⟨u.val, hU_sub u.property⟩).symm
+        rw [h1, eU.symm_apply_apply]; exact u.property.1⟩
+      invFun := fun y ↦ ⟨(eU.symm ⟨y.val, hV₀_sub y.property.1⟩ : X), y.property.2, by
+        rw [← heU (eU.symm ⟨y.val, hV₀_sub y.property.1⟩), eU.apply_symm_apply]; exact y.property.1⟩
       left_inv := fun u ↦ Subtype.ext <| by
         dsimp only
-        have h1 : (⟨f u.1, hV₀_sub u.2.2⟩ : (B₁ ∪ B₂ : Set Y)) = eU ⟨u.1, hU_sub u.2⟩ :=
-          Subtype.ext (heU ⟨u.1, hU_sub u.2⟩).symm
+        have h1 : (⟨f u.val, hV₀_sub u.property.2⟩ : (B₁ ∪ B₂ : Set Y)) =
+            eU ⟨u.val, hU_sub u.property⟩ :=
+          Subtype.ext (heU ⟨u.val, hU_sub u.property⟩).symm
         rw [h1, eU.symm_apply_apply]
       right_inv := fun y ↦ Subtype.ext <| by
         dsimp only
-        rw [← heU (eU.symm ⟨y.1, hV₀_sub y.2.1⟩), eU.apply_symm_apply]
+        rw [← heU (eU.symm ⟨y.val, hV₀_sub y.property.1⟩), eU.apply_symm_apply]
       continuous_toFun :=
-        ((continuous_subtype_val.comp (eU.continuous.comp
-          (continuous_subtype_val.subtype_mk fun u : U ↦ hU_sub u.2))).congr fun u ↦
-            heU ⟨u.1, hU_sub u.2⟩).subtype_mk _
+        ((continuous_subtypeVal.comp (eU.continuous.comp
+          (continuous_subtypeVal.subtype_mk fun u : U ↦ hU_sub u.property))).congr fun u ↦
+            heU ⟨u.val, hU_sub u.property⟩).subtype_mk _
       continuous_invFun :=
-        (continuous_subtype_val.comp (eU.symm.continuous.comp
-          (continuous_subtype_val.subtype_mk fun y : V' ↦ hV'_sub y.2))).subtype_mk _ }
+        (continuous_subtypeVal.comp (eU.symm.continuous.comp
+          (continuous_subtypeVal.subtype_mk fun y : V' ↦ hV'_sub y.property))).subtype_mk _ }
   exact exists_openPartialHomeomorph_of_open_homeomorph hU_open hV'_open ⟨hxU₀, hfxV₀⟩ eUV
     fun _ ↦ rfl
 
@@ -553,8 +551,10 @@ theorem dist_orthoInter_le_dist_of_areUltraparallel {g₁ g₂ : PSL(2, ℝ)}
     have hy2 : 0 < w₂.im := w₂.im_pos
     have he1 : 0 < Real.exp s₁ := Real.exp_pos s₁
     have he2 : 0 < Real.exp s₂ := Real.exp_pos s₂
-    have hsq1 : Real.exp (2 * s₁) = Real.exp s₁ ^ 2 := by rw [← Real.exp_nat_mul]; push_cast; rfl
-    have hsq2 : Real.exp (2 * s₂) = Real.exp s₂ ^ 2 := by rw [← Real.exp_nat_mul]; push_cast; rfl
+    have hsq1 : Real.exp (2 * s₁) = Real.exp s₁ ^ 2 := by
+        rw [← Real.exp_natCast_mul]; push_cast; rfl
+    have hsq2 : Real.exp (2 * s₂) = Real.exp s₂ ^ 2 := by
+        rw [← Real.exp_natCast_mul]; push_cast; rfl
     have hcs : (w₁.re * w₂.re + w₁.im * w₂.im) ^ 2 ≤ (Real.exp s₁ * Real.exp s₂) ^ 2 := by
       rw [mul_pow, ← hsq1, ← hsq2]; nlinarith [sq_nonneg (w₁.re * w₂.im - w₁.im * w₂.re)]
     have hcs2 : w₁.re * w₂.re + w₁.im * w₂.im ≤ Real.exp s₁ * Real.exp s₂ :=
@@ -853,49 +853,8 @@ theorem isOrientationPreservingBoundary_psl (g : PSL(2, ℝ)) :
   change ψ g = 1
   rw [hg_eq, map_mul, map_mul, hur, hdil, hrot, one_mul, one_mul]
 
-private def cayleyAngle (x : ℝ) : ℝ := π + 2 * Real.arctan x
-
-private theorem cayleyAngle_mem_Ioo (x : ℝ) : cayleyAngle x ∈ Set.Ioo (0 : ℝ) (2 * π) := by
-  dsimp only [cayleyAngle]
-  exact ⟨by linarith [Real.neg_pi_div_two_lt_arctan x], by linarith [Real.arctan_lt_pi_div_two x]⟩
-
-private theorem cayleyAngle_strictMono : StrictMono cayleyAngle := fun _ _ h ↦ by
-  dsimp only [cayleyAngle]; linarith [Real.arctan_strictMono h]
-
-private theorem exists_int_of_circle_exp_eq_one {t : ℝ} (h : Circle.exp t = 1) :
-    ∃ k : ℤ, t = k * (2 * π) := by
-  have hc : Complex.exp ((t : ℂ) * Complex.I) = 1 := by
-    simpa [Circle.coe_exp, Circle.coe_one] using congrArg Subtype.val h
-  obtain ⟨k, hk⟩ := Complex.exp_eq_one_iff.1 hc
-  refine ⟨k, ?_⟩
-  have h1 : ((t : ℂ) - (k : ℂ) * (2 * (π : ℂ))) * Complex.I = 0 := by
-    linear_combination hk
-  have h2 := (mul_eq_zero.1 h1).resolve_right Complex.I_ne_zero
-  exact_mod_cast sub_eq_zero.1 h2
-
-private theorem circle_exp_cayleyAngle (x : ℝ) :
-    Circle.exp (cayleyAngle x) = cayleyBoundary (x : OnePoint ℝ) := by
-  apply Circle.coe_injective
-  rw [Circle.coe_exp, cayleyBoundary_coe, TauCeti.coe_boundaryCayley]
-  dsimp only [cayleyAngle]
-  rw [show ((π + 2 * Real.arctan x : ℝ) : ℂ) * Complex.I =
-      (π : ℂ) * Complex.I + 2 * ((Real.arctan x : ℂ) * Complex.I) by push_cast; ring,
-    Complex.exp_add, Complex.exp_pi_mul_I, show 2 * ((Real.arctan x : ℂ) * Complex.I) =
-      (2 : ℕ) * ((Real.arctan x : ℂ) * Complex.I) by push_cast; ring,
-    Complex.exp_nat_mul, Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin,
-    Real.cos_arctan, Real.sin_arctan]
-  have hsq : √(1 + x ^ 2) ^ 2 = 1 + x ^ 2 := Real.sq_sqrt (by positivity)
-  have hrt : (√(1 + x ^ 2) : ℂ) ≠ 0 :=
-    Complex.ofReal_ne_zero.2 (Real.sqrt_pos.2 (by positivity)).ne'
-  have hden : (x : ℂ) + Complex.I ≠ 0 := by
-    intro h; have := congrArg Complex.im h; simp at this
-  have hsqC : (√(1 + x ^ 2) : ℂ) ^ 2 = 1 + (x : ℂ) ^ 2 := by exact_mod_cast hsq
-  have h1x : (1 : ℂ) + (x : ℂ) ^ 2 ≠ 0 := by
-    exact_mod_cast (by positivity : (0 : ℝ) < 1 + x ^ 2).ne'
-  push_cast
-  rw [add_sq, div_pow, mul_pow, div_pow, Complex.I_sq, hsqC]
-  field_simp [h1x, hden]
-  rw [hsqC]; ring_nf; rw [Complex.I_sq]; ring
+private theorem cayleyAngle_strictMono : StrictMono TauCeti.cayleyAngle := fun _ _ h ↦ by
+  simp only [TauCeti.cayleyAngle_def]; linarith [Real.arctan_strictMono h]
 
 /-- **Boundary-orientation preservation of `IsCCWInwardTriple`**: if `F : OnePoint ℝ ≃ₜ OnePoint ℝ`
 is orientation-preserving and `(g₀', g₁', g₂')` have ideal endpoints equal to `F` of the ideal
@@ -942,23 +901,23 @@ theorem isCCWInwardTriple_of_boundaryHomeomorph {F : OnePoint ℝ ≃ₜ OnePoin
       apply (pslOnePointHomeomorph u).injective
       rw [Homeomorph.apply_symm_apply, pslOnePointHomeomorph_apply, ← mul_smul, huη]
     rw [hsym, ← hgg', ← mul_smul]
-  obtain ⟨L₀, hL₀⟩ := (boundaryToCircle H : C(Circle, Circle)).exists_isCircleLift
+  obtain ⟨L₀, hL₀⟩ := (boundaryToCircle H).toContinuousMap.exists_isCircleLift
   have hL₀_exp0 : Circle.exp (L₀ 0) = 1 := by
-    rw [hL₀.exp_eq, Circle.exp_zero, ContinuousMap.coe_ofClass, boundaryToCircle_def,
+    rw [hL₀.exp_eq, Circle.exp_zero, Homeomorph.coe_toContinuousMap, boundaryToCircle_def,
       Homeomorph.trans_apply, Homeomorph.trans_apply, ← cayleyBoundary_infty,
       Homeomorph.symm_apply_apply, hH_infty, cayleyBoundary_infty]
-  obtain ⟨k, hk⟩ := exists_int_of_circle_exp_eq_one hL₀_exp0
+  obtain ⟨k, hk⟩ := Circle.exp_eq_one.1 hL₀_exp0
   let L : ℝ → ℝ := fun t ↦ L₀ t + (-k : ℤ) * (2 * π)
-  have hL : (boundaryToCircle H : C(Circle, Circle)).IsCircleLift L := hL₀.add_int_mul_const (-k)
+  have hL : (boundaryToCircle H).toContinuousMap.IsCircleLift L := hL₀.add_int_mul_const (-k)
   have hL_mono : StrictMono L :=
     ((boundaryToCircle H).circleOrientationHom_eq_one_iff_strictMono hL).1 hH_orient
   have hL_zero : L 0 = 0 := by
     dsimp only [L]; push_cast; linarith
   have hL_two_pi : L (2 * π) = 2 * π := by
     have hper := hL.add_two_pi 0
-    have hdeg : ((boundaryToCircle H : C(Circle, Circle)).circleDegree : ℝ) = 1 := by
+    have hdeg : ((boundaryToCircle H).toContinuousMap.circleDegree : ℝ) = 1 := by
       have : (Homeomorph.circleOrientationHom (boundaryToCircle H) : ℤ) =
-          (boundaryToCircle H : C(Circle, Circle)).circleDegree :=
+          (boundaryToCircle H).toContinuousMap.circleDegree :=
         Homeomorph.val_circleOrientationHom _
       rw [hH_orient, Units.val_one] at this
       exact_mod_cast this.symm
@@ -968,12 +927,13 @@ theorem isCCWInwardTriple_of_boundaryHomeomorph {F : OnePoint ℝ ≃ₜ OnePoin
     have hexp_pi : Circle.exp (L π) = Circle.exp π := by
       rw [hL.exp_eq]
       have hc0 : Circle.exp π = cayleyBoundary ((0 : ℝ) : OnePoint ℝ) := by
-        simpa [cayleyAngle] using circle_exp_cayleyAngle 0
-      rw [hc0, ContinuousMap.coe_ofClass, boundaryToCircle_def, Homeomorph.trans_apply,
+        simpa [TauCeti.cayleyAngle_def] using
+          (TauCeti.exp_cayleyAngle 0).trans (cayleyBoundary_coe 0).symm
+      rw [hc0, Homeomorph.coe_toContinuousMap, boundaryToCircle_def, Homeomorph.trans_apply,
         Homeomorph.trans_apply, Homeomorph.symm_apply_apply, hH_zero]
     have h1 : Circle.exp (L π - π) = 1 := by
       rw [Circle.exp_sub, hexp_pi, div_self']
-    obtain ⟨m, hm⟩ := exists_int_of_circle_exp_eq_one h1
+    obtain ⟨m, hm⟩ := Circle.exp_eq_one.1 h1
     have hlt0 : 0 < L π := hL_zero ▸ hL_mono Real.pi_pos
     have hlt2 : L π < 2 * π := hL_two_pi ▸ hL_mono (by linarith [Real.pi_pos])
     have hm0 : m = 0 := by
@@ -985,44 +945,50 @@ theorem isCCWInwardTriple_of_boundaryHomeomorph {F : OnePoint ℝ ≃ₜ OnePoin
       omega
     subst hm0; simp at hm; linarith
   have hpos_val : ∀ x : ℝ, 0 < x →
-      let y := Real.tan ((L (cayleyAngle x) - π) / 2)
+      let y := Real.tan ((L (TauCeti.cayleyAngle x) - π) / 2)
       0 < y ∧ H (x : OnePoint ℝ) = (y : OnePoint ℝ) := by
     intro x hx
-    have hgt : π < cayleyAngle x := by
-      have := cayleyAngle_strictMono hx; simpa [cayleyAngle] using this
-    have hlt : cayleyAngle x < 2 * π := (cayleyAngle_mem_Ioo x).2
-    have hLgt : π < L (cayleyAngle x) := hL_pi ▸ hL_mono hgt
-    have hLlt : L (cayleyAngle x) < 2 * π := hL_two_pi ▸ hL_mono hlt
-    set θ := (L (cayleyAngle x) - π) / 2
+    have hgt : π < TauCeti.cayleyAngle x := by
+      have := cayleyAngle_strictMono hx; simpa [TauCeti.cayleyAngle_def] using this
+    have hlt : TauCeti.cayleyAngle x < 2 * π :=
+      (TauCeti.range_cayleyAngle ▸ Set.mem_range_self x).2
+    have hLgt : π < L (TauCeti.cayleyAngle x) := hL_pi ▸ hL_mono hgt
+    have hLlt : L (TauCeti.cayleyAngle x) < 2 * π := hL_two_pi ▸ hL_mono hlt
+    set θ := (L (TauCeti.cayleyAngle x) - π) / 2
     have hθ_pos : 0 < θ := by dsimp only [θ]; linarith
     have hθ_lt : θ < π / 2 := by dsimp only [θ]; linarith
     refine ⟨Real.tan_pos_of_pos_of_lt_pi_div_two hθ_pos hθ_lt, ?_⟩
     apply cayleyBoundary.injective
-    rw [← circle_exp_cayleyAngle (Real.tan θ)]
-    have hang : cayleyAngle (Real.tan θ) = L (cayleyAngle x) := by
-      change π + 2 * Real.arctan (Real.tan θ) = L (cayleyAngle x)
-      rw [Real.arctan_tan (by linarith) hθ_lt]; dsimp only [θ]; ring
-    rw [hang, hL.exp_eq, circle_exp_cayleyAngle, ContinuousMap.coe_ofClass,
-      boundaryToCircle_def]
+    rw [cayleyBoundary_coe, ← TauCeti.exp_cayleyAngle (Real.tan θ)]
+    have hang : TauCeti.cayleyAngle (Real.tan θ) = L (TauCeti.cayleyAngle x) := by
+      rw [TauCeti.cayleyAngle_def, Real.arctan_tan (by linarith) hθ_lt]; dsimp only [θ]; ring
+    rw [hang, hL.exp_eq, TauCeti.exp_cayleyAngle, ← cayleyBoundary_coe,
+      Homeomorph.coe_toContinuousMap, boundaryToCircle_def]
     exact (congrArg cayleyBoundary (congrArg H (cayleyBoundary.symm_apply_apply _))).symm
   have hstrict : ∀ {x y : ℝ}, 0 < x → x < y →
-      Real.tan ((L (cayleyAngle x) - π) / 2) < Real.tan ((L (cayleyAngle y) - π) / 2) := by
+      Real.tan ((L (TauCeti.cayleyAngle x) - π) / 2) <
+        Real.tan ((L (TauCeti.cayleyAngle y) - π) / 2) := by
     intro x y hx hxy
-    have hlt_x : cayleyAngle x < 2 * π := (cayleyAngle_mem_Ioo x).2
-    have hlt_y : cayleyAngle y < 2 * π := (cayleyAngle_mem_Ioo y).2
-    have hgt_x : π < cayleyAngle x := by
-      have := cayleyAngle_strictMono hx; simpa [cayleyAngle] using this
-    have hLx : L (cayleyAngle x) ∈ Set.Ioo π (2 * π) :=
+    have hlt_x : TauCeti.cayleyAngle x < 2 * π :=
+      (TauCeti.range_cayleyAngle ▸ Set.mem_range_self x).2
+    have hlt_y : TauCeti.cayleyAngle y < 2 * π :=
+      (TauCeti.range_cayleyAngle ▸ Set.mem_range_self y).2
+    have hgt_x : π < TauCeti.cayleyAngle x := by
+      have := cayleyAngle_strictMono hx; simpa [TauCeti.cayleyAngle_def] using this
+    have hLx : L (TauCeti.cayleyAngle x) ∈ Set.Ioo π (2 * π) :=
       ⟨hL_pi ▸ hL_mono hgt_x, hL_two_pi ▸ hL_mono hlt_x⟩
-    have hLy : L (cayleyAngle y) ∈ Set.Ioo π (2 * π) :=
+    have hLy : L (TauCeti.cayleyAngle y) ∈ Set.Ioo π (2 * π) :=
       ⟨hL_pi ▸ hL_mono (hgt_x.trans (cayleyAngle_strictMono hxy)), hL_two_pi ▸ hL_mono hlt_y⟩
     exact Real.strictMonoOn_tan
       ⟨by linarith [hLx.1, Real.pi_pos], by linarith [hLx.2]⟩
       ⟨by linarith [hLy.1, Real.pi_pos], by linarith [hLy.2]⟩
       (by linarith [hL_mono (cayleyAngle_strictMono hxy)])
   refine (isCCWInwardTriple_def g₀' g₁' g₂').2
-    ⟨u', Real.tan ((L (cayleyAngle a₁) - π) / 2), Real.tan ((L (cayleyAngle b₁) - π) / 2),
-      Real.tan ((L (cayleyAngle a₂) - π) / 2), Real.tan ((L (cayleyAngle b₂) - π) / 2),
+    ⟨u',
+      Real.tan ((L (TauCeti.cayleyAngle a₁) - π) / 2),
+      Real.tan ((L (TauCeti.cayleyAngle b₁) - π) / 2),
+      Real.tan ((L (TauCeti.cayleyAngle a₂) - π) / 2),
+      Real.tan ((L (TauCeti.cayleyAngle b₂) - π) / 2),
       (hpos_val a₁ ha₁).1, hstrict ha₁ hab₁, hstrict (ha₁.trans hab₁) hb₁a₂,
       hstrict ((ha₁.trans hab₁).trans hb₁a₂) hab₂, hu'g0', ?_, ?_, ?_, ?_⟩
   · exact (hH_map h10 hug10).symm.trans (hpos_val a₁ ha₁).2
@@ -1040,9 +1006,9 @@ theorem pslConjJSubgroup_def (Γ : Subgroup PSL(2, ℝ)) :
 
 /-- `pslConjJ` restricts to a multiplicative equivalence `Γ ≃* pslConjJSubgroup Γ`. -/
 def pslConjJSubgroupEquiv (Γ : Subgroup PSL(2, ℝ)) : Γ ≃* pslConjJSubgroup Γ where
-  toFun γ := ⟨pslConjJ (γ : PSL(2, ℝ)), ⟨γ, γ.2, rfl⟩⟩
+  toFun γ := ⟨pslConjJ (γ : PSL(2, ℝ)), ⟨γ, γ.property, rfl⟩⟩
   invFun x := ⟨pslConjJ (x : PSL(2, ℝ)), by
-    obtain ⟨γ, hγ, hxeq⟩ := x.2
+    obtain ⟨γ, hγ, hxeq⟩ := x.property
     change pslConjJ γ = (x : PSL(2, ℝ)) at hxeq
     rw [← hxeq, pslConjJ_pslConjJ]; exact hγ⟩
   left_inv γ := Subtype.ext (pslConjJ_pslConjJ (γ : PSL(2, ℝ)))
@@ -1067,7 +1033,7 @@ theorem continuous_pslConjJ : Continuous (pslConjJ : PSL(2, ℝ) → PSL(2, ℝ)
     refine continuous_pi fun i ↦ continuous_pi fun j ↦ ?_
     have hentry : ∀ a b : Fin 2,
         Continuous (fun A : SL(2, ℝ) ↦ (A : Matrix (Fin 2) (Fin 2) ℝ) a b) := fun a b ↦
-      (continuous_apply b).comp ((continuous_apply a).comp continuous_subtype_val)
+      (continuous_apply b).comp ((continuous_apply a).comp continuous_subtypeVal)
     fin_cases i <;> fin_cases j
     · simpa [Matrix.SpecialLinearGroup.coe_conjJ] using hentry 0 0
     · simpa [Matrix.SpecialLinearGroup.coe_conjJ] using (hentry 0 1).neg
@@ -1079,14 +1045,14 @@ theorem continuous_pslConjJ : Continuous (pslConjJ : PSL(2, ℝ) → PSL(2, ℝ)
 theorem discreteTopology_pslConjJSubgroup (Γ : Subgroup PSL(2, ℝ)) [DiscreteTopology Γ] :
     DiscreteTopology (pslConjJSubgroup Γ) := by
   have hmem : ∀ x : pslConjJSubgroup Γ, pslConjJ (x : PSL(2, ℝ)) ∈ Γ := fun x ↦ by
-    obtain ⟨γ, hγ, hxeq⟩ := x.2
+    obtain ⟨γ, hγ, hxeq⟩ := x.property
     change pslConjJ γ = (x : PSL(2, ℝ)) at hxeq
     rw [← hxeq, pslConjJ_pslConjJ]; exact hγ
   let e : Γ ≃ₜ pslConjJSubgroup Γ :=
     { toEquiv := (pslConjJSubgroupEquiv Γ).toEquiv
-      continuous_toFun := (continuous_pslConjJ.comp continuous_subtype_val).subtype_mk _
+      continuous_toFun := (continuous_pslConjJ.comp continuous_subtypeVal).subtype_mk _
       continuous_invFun :=
-        ((continuous_pslConjJ.comp continuous_subtype_val).subtype_mk hmem).congr fun x ↦ by
+        ((continuous_pslConjJ.comp continuous_subtypeVal).subtype_mk hmem).congr fun x ↦ by
           apply Subtype.ext
           have hx := congrArg Subtype.val ((pslConjJSubgroupEquiv Γ).apply_symm_apply x)
           rw [coe_pslConjJSubgroupEquiv] at hx

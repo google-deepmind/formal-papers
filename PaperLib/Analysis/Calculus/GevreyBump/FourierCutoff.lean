@@ -52,6 +52,11 @@ everywhere, and satisfies `‖ψ x‖, ‖ψ' x‖ ≤ C exp(-√|x|)` for all `
 - `Gevrey.IsFreqCutoff`, `Gevrey.isFreqCutoff_def`, `Gevrey.isFreqCutoff_iff`,
   `Gevrey.exists_isFreqCutoff_gevreyFreqCutoff`, `Gevrey.not_isFreqCutoff_zero`: reusable
   specification predicate with projection API and positive/negative witnesses.
+
+## References
+
+* Diana Carbajal, José Luis Romero, *Model agnostic signal encoding by leaky integrate and fire,
+  performance and uncertainty*, arXiv:2412.12994 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -87,7 +92,7 @@ private lemma half_pow_floor_sqrt_le {a t : ℝ} (ha : 0 < a) :
     calc
       (1 / 2 : ℝ) ^ N = (Real.exp (-Real.log 2)) ^ N := by
         rw [Real.exp_neg, Real.exp_log (by norm_num), one_div]
-      _ = Real.exp ((N : ℝ) * (-Real.log 2)) := by rw [← Real.exp_nat_mul]
+      _ = Real.exp ((N : ℝ) * (-Real.log 2)) := by rw [← exp_natCast_mul]
       _ = Real.exp ((-(N : ℝ)) * Real.log 2) := by ring_nf
   have hexp : Real.exp ((-(N : ℝ)) * Real.log 2) ≤
       Real.exp ((1 - Real.sqrt (a * t)) * Real.log 2) :=
@@ -851,7 +856,7 @@ private lemma norm_fourierInv_scaledBump_pow_boostOrder_le (x : ℝ) :
           Real.exp (-(gevreyDecayRate / Real.sqrt (gevreyBoostOrder : ℝ)) * Real.sqrt |x|)) ^
           gevreyBoostOrder ≤
         gevreyDecayConst ^ gevreyBoostOrder * Real.exp (-Real.sqrt |x|) := by
-    rw [mul_pow, ← Real.exp_nat_mul]
+    rw [mul_pow, ← exp_natCast_mul]
     gcongr
     have hmul :
         1 ≤ (gevreyBoostOrder : ℝ) * (gevreyDecayRate / Real.sqrt (gevreyBoostOrder : ℝ)) := by
@@ -892,7 +897,7 @@ private lemma norm_fourierInv_scaledBump_pow_boostOrder_sub_one_le (x : ℝ) :
           Real.exp (-(gevreyDecayRate / Real.sqrt (gevreyBoostOrder : ℝ)) * Real.sqrt |x|)) ^
           (gevreyBoostOrder - 1) ≤
         gevreyDecayConst ^ (gevreyBoostOrder - 1) * Real.exp (-Real.sqrt |x|) := by
-    rw [mul_pow, ← Real.exp_nat_mul, hm_sub_cast]
+    rw [mul_pow, ← exp_natCast_mul, hm_sub_cast]
     refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr ?_) (by positivity)
     have h1 := one_le_boostOrder_sub_one_mul_decayRate_div_sqrt
     have hrewrite :

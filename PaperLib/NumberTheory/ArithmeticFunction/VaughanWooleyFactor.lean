@@ -57,6 +57,11 @@ analyses of exponential sums with multiplicative coefficients:
   identity and quantitative squarefree counting asymptotic.
 - `ZMod.norm_ramanujanSum_four_two`, `Nat.vaughanWooley_factor_witness`,
   `Nat.card_squarefree_Icc_ten`, `Nat.sum_vaughanWooley_lcm_one`: concrete witnesses.
+
+## References
+
+* Seth Hardy, *Bounds for Exponential Sums With Random Multiplicative Coefficients*,
+  arXiv:2401.16256 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1007,7 +1012,7 @@ private lemma factorization_sqPart (n p : ℕ) :
     (sqPart n).factorization p = n.factorization p / 2 := by
   rw [sqPart, Nat.factorization_prod_apply (fun _ hq ↦ pow_ne_zero _
     (Nat.prime_of_mem_primeFactors hq).ne_zero)]
-  simp only [Nat.factorization_pow, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul]
+  simp only [Nat.factorization_pow, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
   by_cases hp : p ∈ n.primeFactors
   · rw [Finset.sum_eq_single p]
     · rw [(Nat.prime_of_mem_primeFactors hp).factorization_self, mul_one]
@@ -1030,11 +1035,11 @@ private lemma sq_dvd_iff_dvd_sqPart {n d : ℕ} (hn : n ≠ 0) : d ^ 2 ∣ n ↔
       ← Nat.factorization_le_iff_dvd hd0 (sqPart_ne_zero n)]
     refine ⟨fun h p ↦ ?_, fun h p ↦ ?_⟩
     · have hp := h p
-      rw [Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul] at hp
+      rw [Nat.factorization_pow, smul_apply, smul_eq_mul] at hp
       rw [factorization_sqPart n]; omega
     · have hp := h p
       rw [factorization_sqPart n] at hp
-      rw [Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul]; omega
+      rw [Nat.factorization_pow, smul_apply, smul_eq_mul]; omega
 
 private lemma sqPart_eq_one_iff_squarefree {n : ℕ} (hn : n ≠ 0) :
     sqPart n = 1 ↔ Squarefree n := by
@@ -1044,7 +1049,7 @@ private lemma sqPart_eq_one_iff_squarefree {n : ℕ} (hn : n ≠ 0) :
     rw [factorization_sqPart n] at h0; omega
   · refine Nat.eq_of_factorization_eq (sqPart_ne_zero n) one_ne_zero fun p ↦ ?_
     rw [factorization_sqPart n, Nat.factorization_one]
-    have hp := h p; simp only [Finsupp.coe_zero, Pi.zero_apply]; omega
+    have hp := h p; simp only [FunLike.coe_zero, Pi.zero_apply]; omega
 
 /-- **Möbius square-divisor indicator identity**: for every positive integer $n \ge 1$,
 $$\sum_{\substack{d \mid n \\ d^2 \mid n}} \mu(d) = \mathbf{1}_{\mathrm{Squarefree}(n)}.$$ -/

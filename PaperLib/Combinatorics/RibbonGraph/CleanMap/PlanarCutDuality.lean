@@ -49,6 +49,12 @@ triangulations, the exact fractional triangle packing number `|E| / 3`, the Pete
 ## Formalization notes
 
 None.
+
+## References
+
+* Kristóf Bérczi, Boglárka Gehér, András Imolay, László Lovász, Tamás Schwarcz, *Monotonic
+  Decompositions of Submodular Set Functions*, arXiv:2406.04728 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -350,7 +356,7 @@ private theorem vertexCount_eq_three_of_faceClique_eq {M : RibbonGraph.{u}}
     obtain ⟨d₀, hd₀⟩ := M.faceOf_surjective f₁
     obtain ⟨g, hg⟩ := (M.isConnected_iff.mp hconn).2.exists_smul_eq d₀ x
     have hmem : (g : Equiv.Perm M.D) ∈ Subgroup.closure {M.rot, M.edgeRev} :=
-      M.monodromyGroup_def ▸ g.2
+      M.monodromyGroup_def ▸ g.property
     have hclosed : (∀ y ∈ S, (g : Equiv.Perm M.D) y ∈ S) ∧
         (∀ y ∈ S, (g : Equiv.Perm M.D)⁻¹ y ∈ S) := by
       refine Subgroup.closure_induction (fun τ hτ ↦ ?_) ⟨fun _ h ↦ h, fun _ h ↦ h⟩
@@ -370,7 +376,7 @@ private theorem vertexCount_eq_three_of_faceClique_eq {M : RibbonGraph.{u}}
     exact (hall_S x).elim (fun hx₁ ↦ M.mem_faceClique_iff.mpr ⟨x, hx₁, rfl⟩)
       fun hx₂ ↦ hclq ▸ M.mem_faceClique_iff.mpr ⟨x, hx₂, rfl⟩
   rw [M.vertexCount_def, ← Finset.card_univ, ← huniv,
-    (SimpleGraph.mem_cliqueFinset_iff.mp (htri.faceClique_mem_cliqueFinset hM f₁)).2]
+    (SimpleGraph.mem_cliqueFinset_iff.mp (htri.faceClique_mem_cliqueFinset hM f₁)).card_eq]
 
 /-- Every connected simple triangulation has at least `3` vertices. -/
 theorem IsTriangulation.three_le_vertexCount {M : RibbonGraph.{u}} (htri : M.IsTriangulation)
@@ -378,7 +384,8 @@ theorem IsTriangulation.three_le_vertexCount {M : RibbonGraph.{u}} (htri : M.IsT
     3 ≤ M.vertexCount := by
   obtain ⟨⟨d₀⟩, _⟩ := M.isConnected_iff.mp hconn
   rw [M.vertexCount_def,
-    ← (SimpleGraph.mem_cliqueFinset_iff.mp (htri.faceClique_mem_cliqueFinset hM (M.faceOf d₀))).2]
+    ← (SimpleGraph.mem_cliqueFinset_iff.mp (htri.faceClique_mem_cliqueFinset hM
+        (M.faceOf d₀))).card_eq]
   exact Finset.card_le_univ _
 
 /-- In any triangulation `M`, `3 * M.faceCount = 2 * M.edgeCount`. -/
@@ -405,10 +412,10 @@ theorem IsTriangulation.eq_top_of_vertexCount_eq_three {M : RibbonGraph.{u}}
   have hclq := SimpleGraph.mem_cliqueFinset_iff.mp
     (htri.faceClique_mem_cliqueFinset hM (M.faceOf d₀))
   have huniv : M.faceClique (M.faceOf d₀) = Finset.univ :=
-    Finset.eq_univ_of_card _ (by rw [hclq.2, ← M.vertexCount_def, hv])
+    Finset.eq_univ_of_card _ (by rw [hclq.card_eq, ← M.vertexCount_def, hv])
   have htop : M.toSimpleGraph = ⊤ := by
     ext u v; simp only [SimpleGraph.top_adj]
-    refine ⟨SimpleGraph.Adj.ne, fun hne ↦ hclq.1 ?_ ?_ hne⟩ <;>
+    refine ⟨SimpleGraph.Adj.ne, fun hne ↦ hclq.isClique ?_ ?_ hne⟩ <;>
       · rw [huniv]; exact Finset.mem_univ _
   have he : M.edgeCount = 3 := by
     have hsum := M.toSimpleGraph.sum_degrees_eq_twice_card_edges
@@ -470,13 +477,13 @@ theorem IsTriangulation.dual_isSimple_of_four_le_vertexCount {M : RibbonGraph.{u
     (s := ({a, b, z} : Finset M.Vertex)) (t := M.faceClique f₁)
     (fun v hv ↦ by simp only [Finset.mem_insert, Finset.mem_singleton] at hv
                    rcases hv with rfl | rfl | rfl <;> assumption)
-    (by rw [(SimpleGraph.mem_cliqueFinset_iff.mp (htri.faceClique_mem_cliqueFinset hM f₁)).2,
+    (by rw [(SimpleGraph.mem_cliqueFinset_iff.mp (htri.faceClique_mem_cliqueFinset hM f₁)).card_eq,
             hcard_abz])
   have heq2 := Finset.eq_of_subset_of_card_le
     (s := ({a, b, z} : Finset M.Vertex)) (t := M.faceClique f₂)
     (fun v hv ↦ by simp only [Finset.mem_insert, Finset.mem_singleton] at hv
                    rcases hv with rfl | rfl | rfl <;> assumption)
-    (by rw [(SimpleGraph.mem_cliqueFinset_iff.mp (htri.faceClique_mem_cliqueFinset hM f₂)).2,
+    (by rw [(SimpleGraph.mem_cliqueFinset_iff.mp (htri.faceClique_mem_cliqueFinset hM f₂)).card_eq,
             hcard_abz])
   have hv3 := vertexCount_eq_three_of_faceClique_eq hconn hM htri hf_ne (heq1.symm.trans heq2)
   omega
@@ -523,7 +530,7 @@ private theorem fracTriPackingNum_eq_edgeCount_div_three_of_connected {M : Ribbo
       have hsub : (M.toSimpleGraph.cliqueFinset 3).filter (fun T ↦ e ∈ T.sym2) ⊆
           {Finset.univ} := fun T hT ↦
         Finset.mem_singleton.mpr (Finset.eq_univ_of_card T (by
-          rw [(SimpleGraph.mem_cliqueFinset_iff.mp (Finset.mem_filter.mp hT).1).2,
+          rw [(SimpleGraph.mem_cliqueFinset_iff.mp (Finset.mem_filter.mp hT).1).card_eq,
             ← M.vertexCount_def, hv3]))
       exact (Finset.sum_le_sum_of_subset_of_nonneg hsub fun _ _ _ ↦ by
         dsimp [x]; split_ifs <;> norm_num).trans_eq (by simp [x])

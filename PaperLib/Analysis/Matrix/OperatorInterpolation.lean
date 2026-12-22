@@ -229,7 +229,7 @@ section RankOnePosSemidef
 
 /-- A square matrix `Z : Matrix n n 𝕜` over an `RCLike` field is positive semidefinite of rank at
 most `1` if and only if it is an outer product `Z = vecMulVec z (star z)` for some `z : n → 𝕜`. -/
-theorem posSemidef_and_rank_le_one_iff_exists_vecMulVec {𝕜 n : Type*} [RCLike 𝕜] [Fintype n]
+theorem posSemidef_and_rank_le_one_iff_exists_vecMulVec {𝕜 n : Type*} [RCLike 𝕜] [Finite n]
     {Z : Matrix n n 𝕜} :
     Z.PosSemidef ∧ Z.rank ≤ 1 ↔ ∃ z : n → 𝕜, Z = vecMulVec z (star z) := by
   have hgram : Z.PosSemidef ∧ Z.rank ≤ Fintype.card (Fin 1) ↔
@@ -249,7 +249,7 @@ theorem posSemidef_and_rank_le_one_iff_exists_vecMulVec {𝕜 n : Type*} [RCLike
 
 /-- Over `ℝ`, a square matrix `Z : Matrix n n ℝ` is positive semidefinite of rank at most `1` if
 and only if `Z = vecMulVec z z` for some vector `z : n → ℝ`. -/
-theorem posSemidef_and_rank_le_one_iff_exists_vecMulVec_real {n : Type*} [Fintype n]
+theorem posSemidef_and_rank_le_one_iff_exists_vecMulVec_real {n : Type*} [Finite n]
     {Z : Matrix n n ℝ} :
     Z.PosSemidef ∧ Z.rank ≤ 1 ↔ ∃ z : n → ℝ, Z = vecMulVec z z := by
   simpa only [star_trivial] using

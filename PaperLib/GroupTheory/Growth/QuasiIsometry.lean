@@ -329,7 +329,7 @@ theorem growthEquiv_wordGrowth_of_finiteIndex {H : Subgroup G} [H.FiniteIndex] {
       rw [wordBall_add, wordBall_one] at hx ⊢
       obtain ⟨y, hy, u, hu, rfl⟩ := Finset.mem_mul.mp hx
       let r' : G := (hc.toRightFun (r * y) : G)
-      have hr' : r' ∈ R := Finset.mem_coe.mp (hc.toRightFun (r * y)).2
+      have hr' : r' ∈ R := Finset.mem_coe.mp (hc.toRightFun (r * y)).property
       have hcocycle : σ (r * (y * u)) = σ (r * y) * σ (r' * u) := by
         apply Subtype.ext
         dsimp only [σ, r']
@@ -342,7 +342,7 @@ theorem growthEquiv_wordGrowth_of_finiteIndex {H : Subgroup G} [H.FiniteIndex] {
   have hball_sub : ∀ n : ℕ, wordBall S n ⊆ (wordBall T₀ n).image H.subtype * R := fun n g hg ↦ by
     have hmem : σ g ∈ wordBall T₀ n := by simpa only [one_mul] using hind n 1 hR1 g hg
     refine Finset.mem_mul.mpr ⟨(σ g : G), Finset.mem_image_of_mem H.subtype hmem,
-      (hc.toRightFun g : G), Finset.mem_coe.mp (hc.toRightFun g).2, ?_⟩
+      (hc.toRightFun g : G), Finset.mem_coe.mp (hc.toRightFun g).property, ?_⟩
     dsimp only [σ]; group
   have hcard_le : ∀ n : ℕ, wordGrowth S n ≤ R.card * wordGrowth T₀ n := fun n ↦ by
     rw [← card_wordBall, ← card_wordBall, Nat.mul_comm]
@@ -498,7 +498,7 @@ theorem growthEquiv_wordGrowth_quotient_of_finite (N : Subgroup G) [N.Normal] [F
   refine growthEquiv_iff.mpr ⟨?_, growthLe_wordGrowth_image (QuotientGroup.mk' N) S⟩
   have hinter : ∀ k : ℕ, #{x ∈ wordBall S k | x ∈ N} ≤ Fintype.card N := fun k ↦ by
     let emb : {x // x ∈ ({x ∈ wordBall S k | x ∈ N} : Finset G)} → N :=
-      fun x ↦ ⟨x.1, (Finset.mem_filter.mp x.2).2⟩
+      fun x ↦ ⟨x.val, (Finset.mem_filter.mp x.property).2⟩
     have hinj : Function.Injective emb :=
       fun _ _ h ↦ Subtype.ext (congrArg (fun z : N ↦ (z : G)) h)
     simpa only [Fintype.card_coe] using Fintype.card_le_of_injective emb hinj

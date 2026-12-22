@@ -142,22 +142,22 @@ theorem isZBasis_iff_isUnimodularBasis [DecidableEq ι] {v : ι → ι → ℤ} 
   rw [isZBasis_iff, isUnimodularBasis_iff]
   constructor
   · intro h
-    have hbij : Function.Bijective (Matrix.toLin' (Matrix.of v)ᵀ) :=
+    have hbij : Function.Bijective (Matrix.of v)ᵀ.mulVecLin :=
       ⟨fun c₁ c₂ heq ↦ by
         obtain ⟨_, _, huniq⟩ := h (∑ i, c₁ i • v i)
         refine (huniq c₁ rfl).trans (huniq c₂ ?_).symm
         dsimp only; rw [sum_smul_eq_vecMul, sum_smul_eq_vecMul, ← Matrix.mulVec_transpose,
           ← Matrix.mulVec_transpose]
-        simpa [Matrix.toLin'_apply] using heq.symm,
+        simpa [Matrix.mulVecLin_apply] using heq.symm,
        fun w ↦ by
         obtain ⟨c, hc, _⟩ := h w
-        exact ⟨c, by rw [Matrix.toLin'_apply, ← Matrix.vecMul_transpose, Matrix.transpose_transpose,
-          ← sum_smul_eq_vecMul]; exact hc⟩⟩
-    let e := LinearEquiv.ofBijective (Matrix.toLin' (Matrix.of v)ᵀ) hbij
+        exact ⟨c, by rw [Matrix.mulVecLin_apply, ← Matrix.vecMul_transpose,
+          Matrix.transpose_transpose, ← sum_smul_eq_vecMul]; exact hc⟩⟩
+    let e := LinearEquiv.ofBijective (Matrix.of v)ᵀ.mulVecLin hbij
     let B : Matrix ι ι ℤ := LinearMap.toMatrix' (e.symm : (ι → ℤ) →ₗ[ℤ] (ι → ℤ))
     have hmul : B * (Matrix.of v)ᵀ = 1 := by
       apply Matrix.toLin'.injective; ext y j
-      simpa [B, e, Matrix.toLin'_mul, Matrix.toLin'_one] using
+      simpa [B, e, Matrix.mulVecLin_mul, Matrix.mulVecLin_one] using
         congr_fun (e.symm_apply_apply (Pi.single y 1)) j
     have hu : IsUnit (Matrix.of v)ᵀ.det := Matrix.isUnit_det_of_left_inverse hmul
     rwa [Matrix.det_transpose] at hu
@@ -256,12 +256,12 @@ structure IsDelzantInStdBasis [Fintype F] (P : GeomHPolytope F n) (v : F → Fin
   normal_eq : ∀ f : F, P.normal f = intVecToReal (v f)
   /-- At every vertex `w`, the active outer normals form a unimodular basis of `ℤⁿ`. -/
   vertex_unimodular : ∀ w ∈ P.vertices,
-    ∃ e : Fin n ≃ P.activeFacets w, IsUnimodularBasis (fun i ↦ v (e i).1)
+    ∃ e : Fin n ≃ P.activeFacets w, IsUnimodularBasis (fun i ↦ v (e i).val)
 
 lemma isDelzantInStdBasis_iff [Fintype F] {P : GeomHPolytope F n} {v : F → Fin n → ℤ} :
     P.IsDelzantInStdBasis v ↔
       P.IsCompactSimpleHPolytope ∧ (∀ f : F, P.normal f = intVecToReal (v f)) ∧
-      (∀ w ∈ P.vertices, ∃ e : Fin n ≃ P.activeFacets w, IsUnimodularBasis (fun i ↦ v (e i).1)) :=
+      (∀ w ∈ P.vertices, ∃ e : Fin n ≃ P.activeFacets w, IsUnimodularBasis (fun i ↦ v (e i).val)) :=
   ⟨fun h ↦ ⟨h.isCompactSimple, h.normal_eq, h.vertex_unimodular⟩, fun ⟨a, b, c⟩ ↦ ⟨a, b, c⟩⟩
 
 /-- Transporting a `GeomHPolytope` by an `ℝ`-linear equivalence on normals. -/
@@ -397,7 +397,7 @@ theorem isDelzantInStdBasis_iff_tauCeti_isDelzant [Fintype F] {P : GeomHPolytope
     rw [TauCeti.Toric.mem_extremePoints_facetPolyhedron_iff_span_eq_top, himg,
       e.injective.mem_set_image, hact x, hspan_neg]
   have hsmooth_iff : ∀ x, TauCeti.Toric.IsSmoothVertex iL u c (e x) ↔
-      ∃ σe : Fin n ≃ P.activeFacets x, IsUnimodularBasis (fun i ↦ v (σe i).1) := fun x ↦ by
+      ∃ σe : Fin n ≃ P.activeFacets x, IsUnimodularBasis (fun i ↦ v (σe i).val) := fun x ↦ by
     rw [TauCeti.Toric.isSmoothVertex_def]
     let eqA : TauCeti.activeSet (TauCeti.Toric.facetPairing iL u) c (e x) ≃ P.activeFacets x :=
       Equiv.subtypeEquivRight (fun f ↦ by rw [hact x, Finset.mem_coe])
@@ -411,12 +411,12 @@ theorem isDelzantInStdBasis_iff_tauCeti_isDelzant [Fintype F] {P : GeomHPolytope
       let σe : Fin n ≃ P.activeFacets x := (Fintype.equivOfCardEq hcard_eq).symm
       refine ⟨σe, isUnimodularBasis_iff_exists_basis.mpr
         ⟨(bA.reindex σe.symm).map (LinearEquiv.neg ℤ), fun i ↦ ?_⟩⟩
-      have hbi : bA (σe i) = -v (σe i).1 := by simpa [bA, eqA, u] using hb (eqA.symm (σe i))
+      have hbi : bA (σe i) = -v (σe i).val := by simpa [bA, eqA, u] using hb (eqA.symm (σe i))
       simp [hbi]
     · rintro ⟨σe, huni⟩
-      have huni_neg : IsUnimodularBasis (fun i ↦ -v (σe i).1) := by
+      have huni_neg : IsUnimodularBasis (fun i ↦ -v (σe i).val) := by
         rw [isUnimodularBasis_iff] at huni ⊢
-        rw [show Matrix.of (fun i ↦ -v (σe i).1) = -(Matrix.of fun i ↦ v (σe i).1) from rfl,
+        rw [show Matrix.of (fun i ↦ -v (σe i).val) = -(Matrix.of fun i ↦ v (σe i).val) from rfl,
           Matrix.det_neg]
         exact (isUnit_neg_one.pow _).mul huni
       obtain ⟨b, hb⟩ := isUnimodularBasis_iff_exists_basis.mp huni_neg
@@ -431,9 +431,9 @@ theorem isDelzantInStdBasis_iff_tauCeti_isDelzant [Fintype F] {P : GeomHPolytope
         ⟨x, (subset_activeFacets_iff_mem_faceSet hxP).mp Finset.Subset.rfl⟩
       have hcard : (P.activeFacets x).card = n := by
         have h1 : Module.finrank ℝ
-            (Submodule.span ℝ (Set.range fun f : P.activeFacets x ↦ P.normal f.1)) =
+            (Submodule.span ℝ (Set.range fun f : P.activeFacets x ↦ P.normal f.val)) =
             Module.finrank ℝ (Fin n → ℝ) := by
-          rw [show Set.range (fun f : P.activeFacets x ↦ P.normal f.1) =
+          rw [show Set.range (fun f : P.activeFacets x ↦ P.normal f.val) =
             P.normal '' (P.activeFacets x : Set F) by ext y; simp, hspan, finrank_top]
         rw [finrank_span_eq_card hli, Fintype.card_coe, Module.finrank_fin_fun] at h1; exact h1
       exact (hsmooth_iff x).mpr (hP.vertex_unimodular x (mem_vertices_iff.mpr ⟨hxP, hcard⟩))
@@ -456,7 +456,7 @@ theorem isDelzantInStdBasis_iff_tauCeti_isDelzant [Fintype F] {P : GeomHPolytope
       refine ⟨e.symm φ, hmem_symm φ hφP, Finset.coe_injective ?_⟩
       rw [← hact (e.symm φ), e.apply_symm_apply φ, hφf, Finset.coe_singleton]
     have hsimp : ∀ σ : Finset F, (P.faceSet σ).Nonempty →
-        LinearIndependent ℝ (fun f : σ ↦ P.normal f.1) := fun σ ⟨x, hx⟩ ↦ by
+        LinearIndependent ℝ (fun f : σ ↦ P.normal f.val) := fun σ ⟨x, hx⟩ ↦ by
       obtain ⟨hxP, hxσ⟩ := mem_faceSet_iff.mp hx
       have hxφ : e x ∈ TauCeti.Toric.facetPolyhedron iL u c := himg ▸ ⟨x, hxP, rfl⟩
       obtain ⟨φv, hφv, hsub⟩ := TauCeti.Toric.exists_mem_extremePoints_activeSet_subset
@@ -469,14 +469,14 @@ theorem isDelzantInStdBasis_iff_tauCeti_isDelzant [Fintype F] {P : GeomHPolytope
         have hf2 : f ∈ TauCeti.activeSet (TauCeti.Toric.facetPairing iL u) c (e w) := by
           simpa [w] using hsub hf1
         rw [hact w] at hf2; exact Finset.mem_coe.mp hf2
-      have hli_all : LinearIndependent ℝ (fun i : Fin n ↦ P.normal (σe i).1) := by
+      have hli_all : LinearIndependent ℝ (fun i : Fin n ↦ P.normal (σe i).val) := by
         have h1 := huni.linearIndependent_real
-        rwa [show (fun i : Fin n ↦ P.normal (σe i).1) = (fun i j ↦ (v (σe i).1 j : ℝ)) by
-          ext i j; rw [hnorm (σe i).1, intVecToReal_apply]]
-      let emb : σ → Fin n := fun f ↦ σe.symm ⟨f.1, hσsub f.2⟩
+        rwa [show (fun i : Fin n ↦ P.normal (σe i).val) = (fun i j ↦ (v (σe i).val j : ℝ)) by
+          ext i j; rw [hnorm (σe i).val, intVecToReal_apply]]
+      let emb : σ → Fin n := fun f ↦ σe.symm ⟨f.val, hσsub f.property⟩
       have hcomp := hli_all.comp emb fun _ _ hab ↦
         Subtype.ext (Subtype.mk.inj (σe.symm.injective hab))
-      rwa [show (fun i : Fin n ↦ P.normal (σe i).1) ∘ emb = fun f : σ ↦ P.normal f.1 by
+      rwa [show (fun i : Fin n ↦ P.normal (σe i).val) ∘ emb = fun f : σ ↦ P.normal f.val by
         ext f j; simp [emb]] at hcomp
     refine ⟨⟨hbdd, hint, hirr, hsimp⟩, hnorm, fun w hw ↦ ?_⟩
     obtain ⟨hwP, hwcard⟩ := mem_vertices_iff.mp hw
@@ -484,7 +484,7 @@ theorem isDelzantInStdBasis_iff_tauCeti_isDelzant [Fintype F] {P : GeomHPolytope
       ⟨w, (subset_activeFacets_iff_mem_faceSet hwP).mp Finset.Subset.rfl⟩
     have hspan_w : Submodule.span ℝ (P.normal '' (P.activeFacets w : Set F)) = ⊤ := by
       rw [show P.normal '' (P.activeFacets w : Set F) =
-        Set.range (fun f : P.activeFacets w ↦ P.normal f.1) by ext y; simp]
+        Set.range (fun f : P.activeFacets w ↦ P.normal f.val) by ext y; simp]
       apply Submodule.eq_top_of_finrank_eq
       rw [finrank_span_eq_card hli_w, Fintype.card_coe, hwcard, Module.finrank_fin_fun]
     exact (hsmooth_iff w).mp (hD.isSmoothVertex _ ((hext_iff w).mpr ⟨hwP, hspan_w⟩))
@@ -599,9 +599,9 @@ private lemma exists_edge_ray_point [Fintype F] [DecidableEq F] {P : GeomHPolyto
   obtain ⟨u, hu⟩ := hP.exists_dual_vectors_of_card_eq
     ⟨w, (subset_activeFacets_iff_mem_faceSet hwP).mp Finset.Subset.rfl⟩ hwcard
   set dir : Fin n → ℝ := -u ⟨f₀, hf₀τ⟩
-  have hdir_dot : ∀ g : τ, P.normal g.1 ⬝ᵥ dir = if g.1 = f₀ then -1 else 0 := fun g ↦ by
+  have hdir_dot : ∀ g : τ, P.normal g.val ⬝ᵥ dir = if g.val = f₀ then -1 else 0 := fun g ↦ by
     simp only [dir, dotProduct_neg, hu ⟨f₀, hf₀τ⟩ g]
-    by_cases hgf : g.1 = f₀
+    by_cases hgf : g.val = f₀
     · have hge : g = ⟨f₀, hf₀τ⟩ := Subtype.ext hgf; simp [hge]
     · have hge : g ≠ ⟨f₀, hf₀τ⟩ := fun h ↦ hgf (congr_arg Subtype.val h); simp [hgf, hge]
   let S : Set ℝ := {t : ℝ | 0 ≤ t ∧ w + t • dir ∈ P.carrier}
@@ -737,22 +737,22 @@ theorem IsCompactSimpleHPolytope.exists_chop_good [Fintype F] [DecidableEq F]
   set τ₀ := P.activeFacets w₀
   obtain ⟨u₀, hu₀⟩ := hP.exists_dual_vectors_of_card_eq
     ⟨w₀, (subset_activeFacets_iff_mem_faceSet hw₀P).mp Finset.Subset.rfl⟩ hw₀card
-  set uG : Fin n → ℝ := -∑ f : τ₀, if f.1 ∈ G then u₀ f else 0
-  set dG : Fin n → ℝ := -∑ f : τ₀, if f.1 ∉ G then u₀ f else 0
+  set uG : Fin n → ℝ := -∑ f : τ₀, if f.val ∈ G then u₀ f else 0
+  set dG : Fin n → ℝ := -∑ f : τ₀, if f.val ∉ G then u₀ f else 0
   have hdual_ind : ∀ (p : F → Prop) [DecidablePred p] (g : τ₀),
-      P.normal g.1 ⬝ᵥ (-∑ f : τ₀, if p f.1 then u₀ f else 0) = if p g.1 then -1 else 0 := by
+      P.normal g.val ⬝ᵥ (-∑ f : τ₀, if p f.val then u₀ f else 0) = if p g.val then -1 else 0 := by
     intro p _ g
     simp only [dotProduct_neg, dotProduct_sum]
-    have hsum : (∑ f : τ₀, P.normal g.1 ⬝ᵥ (if p f.1 then u₀ f else 0)) =
-        if p g.1 then 1 else 0 := by
+    have hsum : (∑ f : τ₀, P.normal g.val ⬝ᵥ (if p f.val then u₀ f else 0)) =
+        if p g.val then 1 else 0 := by
       rw [Finset.sum_eq_single g]
       · split_ifs <;> [simpa using hu₀ g g; simp]
       · intro b _ hne; split_ifs <;> [simp [hu₀ b g, Ne.symm hne]; simp]
       · intro h; exact absurd (Finset.mem_univ _) h
     rw [hsum]; split_ifs <;> simp
-  have huG_dot : ∀ g : τ₀, P.normal g.1 ⬝ᵥ uG = if g.1 ∈ G then -1 else 0 := hdual_ind (· ∈ G)
-  have hdG_dot : ∀ g : τ₀, P.normal g.1 ⬝ᵥ dG = if g.1 ∈ G then 0 else -1 := fun g ↦ by
-    have h := hdual_ind (· ∉ G) g; by_cases hg : g.1 ∈ G <;> simpa [dG, hg] using h
+  have huG_dot : ∀ g : τ₀, P.normal g.val ⬝ᵥ uG = if g.val ∈ G then -1 else 0 := hdual_ind (· ∈ G)
+  have hdG_dot : ∀ g : τ₀, P.normal g.val ⬝ᵥ dG = if g.val ∈ G then 0 else -1 := fun g ↦ by
+    have h := hdual_ind (· ∉ G) g; by_cases hg : g.val ∈ G <;> simpa [dG, hg] using h
   obtain ⟨δG, hδG_pos, hδG⟩ := exists_pos_step_slack (d := dG) (σ := τ₀)
     (fun f hf ↦ (mem_carrier_iff.mp hw₀P f).lt_of_ne fun heq ↦ hf (mem_activeFacets_iff.mpr heq))
   set xG : Fin n → ℝ := w₀ + (δG / 2) • dG
@@ -918,11 +918,11 @@ theorem IsCompactSimpleHPolytope.exists_chop_good [Fintype F] [DecidableEq F]
         obtain ⟨f₀, hf₀G, hf₀notS⟩ := Finset.not_subset.mp hnotG
         rw [Fintype.linearIndependent_iff]; intro g hg
         let c : (S ∪ G : Finset F) → ℝ := fun f ↦
-          (if h : some f.1 ∈ σ then g ⟨some f.1, h⟩ else 0) +
-          (if f.1 ∈ G then g ⟨none, hnone⟩ else 0)
-        have hcomb : ∑ f : (S ∪ G : Finset F), c f • P.normal f.1 = 0 := by
+          (if h : some f.val ∈ σ then g ⟨some f.val, h⟩ else 0) +
+          (if f.val ∈ G then g ⟨none, hnone⟩ else 0)
+        have hcomb : ∑ f : (S ∪ G : Finset F), c f • P.normal f.val = 0 := by
           have h1 : ∑ f : (S ∪ G : Finset F),
-              (if h : some f.1 ∈ σ then g ⟨some f.1, h⟩ else 0) • P.normal f.1 =
+              (if h : some f.val ∈ σ then g ⟨some f.val, h⟩ else 0) • P.normal f.val =
               ∑ o ∈ σ.erase none, (if h : o ∈ σ then g ⟨o, h⟩ else 0) • Q.normal o := by
             rw [← hS_map, Finset.sum_map,
               Finset.sum_coe_sort (S ∪ G)
@@ -933,7 +933,7 @@ theorem IsCompactSimpleHPolytope.exists_chop_good [Fintype F] [DecidableEq F]
             · intro f _ hfnotS
               have hnot : some f ∉ σ := fun h ↦ hfnotS (Finset.mem_preimage.mpr h); simp [hnot]
           have h2 : ∑ f : (S ∪ G : Finset F),
-              (if f.1 ∈ G then g ⟨none, hnone⟩ else 0) • P.normal f.1 =
+              (if f.val ∈ G then g ⟨none, hnone⟩ else 0) • P.normal f.val =
               g ⟨none, hnone⟩ • Q.normal none := by
             rw [Finset.sum_coe_sort (S ∪ G)
                 (fun f ↦ (if f ∈ G then g ⟨none, hnone⟩ else 0) • P.normal f),
@@ -942,23 +942,23 @@ theorem IsCompactSimpleHPolytope.exists_chop_good [Fintype F] [DecidableEq F]
               exact Finset.sum_congr rfl fun f hf ↦ by simp [hf]
             · intro f _ hfnotG; simp [hfnotG]
           have h3 : ∑ o ∈ σ.erase none, (if h : o ∈ σ then g ⟨o, h⟩ else 0) • Q.normal o +
-              g ⟨none, hnone⟩ • Q.normal none = ∑ o : σ, g o • Q.normal o.1 := by
+              g ⟨none, hnone⟩ • Q.normal none = ∑ o : σ, g o • Q.normal o.val := by
             have h4 : ∑ o ∈ σ, (if h : o ∈ σ then g ⟨o, h⟩ else 0) • Q.normal o =
                 g ⟨none, hnone⟩ • Q.normal none +
                 ∑ o ∈ σ.erase none, (if h : o ∈ σ then g ⟨o, h⟩ else 0) • Q.normal o := by
               rw [← Finset.add_sum_erase σ _ hnone]; simp [hnone]
             rw [add_comm, ← h4, ← Finset.sum_coe_sort σ
               (fun o ↦ (if h : o ∈ σ then g ⟨o, h⟩ else 0) • Q.normal o)]
-            exact Finset.sum_congr rfl fun o _ ↦ by simp [o.2]
+            exact Finset.sum_congr rfl fun o _ ↦ by simp [o.property]
           simp only [c, add_smul, Finset.sum_add_distrib, h1, h2, h3]; exact hg
         have hc0 := Fintype.linearIndependent_iff.mp hliSG c hcomb
         have hg_none : g ⟨none, hnone⟩ = 0 := by
           have hf₀notσ : some f₀ ∉ σ := fun h ↦ hf₀notS (Finset.mem_preimage.mpr h)
           simpa [c, hf₀notσ, hf₀G] using hc0 ⟨f₀, Finset.mem_union_right S hf₀G⟩
-        intro o; cases ho : o.1 with
+        intro o; cases ho : o.val with
         | none => rw [show o = ⟨none, hnone⟩ from Subtype.ext ho, hg_none]
         | some f =>
-          have hfσ : some f ∈ σ := ho ▸ o.2
+          have hfσ : some f ∈ σ := ho ▸ o.property
           have h0 := hc0 ⟨f, Finset.mem_union_left G (Finset.mem_preimage.mpr hfσ)⟩
           rw [show o = ⟨some f, hfσ⟩ from Subtype.ext ho]
           by_cases hfG : f ∈ G <;> simpa [c, hfσ, hfG, hg_none] using h0
@@ -967,15 +967,15 @@ theorem IsCompactSimpleHPolytope.exists_chop_good [Fintype F] [DecidableEq F]
         have hliS := hP.geomSimple S (mem_geomNerve_iff.mp ((hnerve_some S).mp hmem).1)
         let eS : σ ≃ S :=
           { toFun := fun o ↦
-              ⟨Option.get o.1 (Option.isSome_iff_ne_none.mpr fun h ↦ hnone (h ▸ o.2)),
-                Finset.mem_preimage.mpr (by simp [o.2])⟩
-            invFun := fun f ↦ ⟨some f.1, Finset.mem_preimage.mp f.2⟩
+              ⟨Option.get o.val (Option.isSome_iff_ne_none.mpr fun h ↦ hnone (h ▸ o.property)),
+                Finset.mem_preimage.mpr (by simp [o.property])⟩
+            invFun := fun f ↦ ⟨some f.val, Finset.mem_preimage.mp f.property⟩
             left_inv := fun _ ↦ Subtype.ext (by simp)
             right_inv := fun _ ↦ Subtype.ext (by simp) }
         have hcomp := hliS.comp eS eS.injective
-        rwa [show (fun f : S ↦ P.normal f.1) ∘ eS = fun o : σ ↦ Q.normal o.1 by
-          ext o i; cases ho : o.1 with
-          | none => exact (hnone (ho ▸ o.2)).elim | some f => simp [eS, ho, Q]] at hcomp
+        rwa [show (fun f : S ↦ P.normal f.val) ∘ eS = fun o : σ ↦ Q.normal o.val by
+          ext o i; cases ho : o.val with
+          | none => exact (hnone (ho ▸ o.property)).elim | some f => simp [eS, ho, Q]] at hcomp
   exact ⟨hQ_simple, hnerve_some, hnerve_none⟩
 
 /-- **Small smooth face chops preserve the Delzant property**: if `P` is Delzant in the standard
@@ -1031,11 +1031,11 @@ theorem IsDelzantInStdBasis.exists_chop_good [Fintype F] [DecidableEq F]
       hP.isCompactSimple.faceSet_eq_singleton (mem_geomNerve_iff.mp hSG) (hSG_eq ▸ hins_card)
     obtain ⟨eP, huniP⟩ := hP.vertex_unimodular wP hwPv
     have hf₀_act : f₀ ∈ P.activeFacets wP := by rw [hwPact]; exact Finset.mem_union_right S hf₀G
-    set i₀ : Fin n := eP.symm ⟨f₀, hf₀_act⟩; have hi₀_val : (eP i₀).1 = f₀ := by simp [i₀]
+    set i₀ : Fin n := eP.symm ⟨f₀, hf₀_act⟩; have hi₀_val : (eP i₀).val = f₀ := by simp [i₀]
     let toσ : P.activeFacets wP → σ := fun f ↦
-      if h : f.1 = f₀ then ⟨none, hnone⟩
-      else ⟨some f.1, by
-        have hfSG : f.1 ∈ insert f₀ S := by rw [← hSG_eq, ← hwPact]; exact f.2
+      if h : f.val = f₀ then ⟨none, hnone⟩
+      else ⟨some f.val, by
+        have hfSG : f.val ∈ insert f₀ S := by rw [← hSG_eq, ← hwPact]; exact f.property
         exact Finset.mem_preimage.mp ((Finset.mem_insert.mp hfSG).resolve_left h)⟩
     let invσ : σ → P.activeFacets wP := fun ⟨o, ho⟩ ↦ match o, ho with
       | none, _ => ⟨f₀, hf₀_act⟩
@@ -1054,26 +1054,26 @@ theorem IsDelzantInStdBasis.exists_chop_good [Fintype F] [DecidableEq F]
             have hfne : f ≠ f₀ := fun heq ↦ hf₀notS (Finset.mem_preimage.mpr (heq ▸ ho))
             simp [toσ, invσ, hfne] }
     let eQ : Fin n ≃ σ := eP.trans eqσ; refine ⟨eQ, ?_⟩
-    let idxS : Finset (Fin n) := Finset.univ.filter fun i ↦ (eP i).1 ∈ G.erase f₀
+    let idxS : Finset (Fin n) := Finset.univ.filter fun i ↦ (eP i).val ∈ G.erase f₀
     have hupd := huniP.update_add_sum (i := i₀) (S := idxS) (by simp [idxS, hi₀_val])
-    have hfun_eq : (fun i : Fin n ↦ chopIntNormal v G (eQ i).1) =
-        Function.update (fun i : Fin n ↦ v (eP i).1) i₀
-          (v (eP i₀).1 + ∑ j ∈ idxS, v (eP j).1) := by
+    have hfun_eq : (fun i : Fin n ↦ chopIntNormal v G (eQ i).val) =
+        Function.update (fun i : Fin n ↦ v (eP i).val) i₀
+          (v (eP i₀).val + ∑ j ∈ idxS, v (eP j).val) := by
       ext i k; by_cases hi : i = i₀
       · subst hi
-        have hval : (eQ i₀).1 = none := by simp [eQ, eqσ, toσ, hi₀_val]
+        have hval : (eQ i₀).val = none := by simp [eQ, eqσ, toσ, hi₀_val]
         rw [hval, chopIntNormal_none, Function.update_self, hi₀_val]
-        have hsum_idx : ∑ j ∈ idxS, v (eP j).1 = ∑ f ∈ G.erase f₀, v f := by
-          refine Finset.sum_bij (fun j _ ↦ (eP j).1) (fun _ hj ↦ (Finset.mem_filter.mp hj).2)
+        have hsum_idx : ∑ j ∈ idxS, v (eP j).val = ∑ f ∈ G.erase f₀, v f := by
+          refine Finset.sum_bij (fun j _ ↦ (eP j).val) (fun _ hj ↦ (Finset.mem_filter.mp hj).2)
             (fun _ _ _ _ heq ↦ eP.injective (Subtype.ext heq)) (fun f hf ↦ ?_) (fun _ _ ↦ rfl)
           have hfP : f ∈ P.activeFacets wP := by
             rw [hwPact]; exact Finset.mem_union_right S (Finset.mem_of_mem_erase hf)
           exact ⟨eP.symm ⟨f, hfP⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simpa using hf⟩,
             by simp⟩
         rw [hsum_idx, Finset.add_sum_erase G v hf₀G]
-      · have hne_f₀ : (eP i).1 ≠ f₀ := fun heq ↦
+      · have hne_f₀ : (eP i).val ≠ f₀ := fun heq ↦
           hi (eP.injective (Subtype.ext (heq.trans hi₀_val.symm)))
-        have hval : (eQ i).1 = some (eP i).1 := by simp [eQ, eqσ, toσ, hne_f₀]
+        have hval : (eQ i).val = some (eP i).val := by simp [eQ, eqσ, toσ, hne_f₀]
         rw [hval, chopIntNormal_some, Function.update_of_ne hi]
     rwa [hfun_eq]
   · have hScard : S.card = n := by
@@ -1086,15 +1086,16 @@ theorem IsDelzantInStdBasis.exists_chop_good [Fintype F] [DecidableEq F]
     obtain ⟨hwPv, hwPact⟩ := hP.isCompactSimple.mem_vertices_of_card_eq hwS hScard
     obtain ⟨eP, huniP⟩ := hP.vertex_unimodular w hwPv
     let eqσ : P.activeFacets w ≃ σ :=
-      { toFun := fun f ↦ ⟨some f.1, Finset.mem_preimage.mp (show f.1 ∈ S from hwPact ▸ f.2)⟩
+      { toFun := fun f ↦ ⟨some f.val, Finset.mem_preimage.mp
+          (show f.val ∈ S from hwPact ▸ f.property)⟩
         invFun := fun o ↦
-          ⟨Option.get o.1 (Option.isSome_iff_ne_none.mpr fun h ↦ hnone (h ▸ o.2)),
-            by rw [hwPact]; exact Finset.mem_preimage.mpr (by simp [o.2])⟩
+          ⟨Option.get o.val (Option.isSome_iff_ne_none.mpr fun h ↦ hnone (h ▸ o.property)),
+            by rw [hwPact]; exact Finset.mem_preimage.mpr (by simp [o.property])⟩
         left_inv := fun _ ↦ Subtype.ext (by simp)
         right_inv := fun _ ↦ Subtype.ext (by simp) }
     refine ⟨eP.trans eqσ, ?_⟩
-    rwa [show (fun i : Fin n ↦ chopIntNormal v G ((eP.trans eqσ) i).1) =
-      fun i : Fin n ↦ v (eP i).1 from rfl]
+    rwa [show (fun i : Fin n ↦ chopIntNormal v G ((eP.trans eqσ) i).val) =
+      fun i : Fin n ↦ v (eP i).val from rfl]
 
 end SmoothChop
 
@@ -1128,10 +1129,10 @@ def liftPoint [DecidableEq V] {n : ℕ} (c : ℝ) (r : V) (e : Fin n ≃ {v : V 
 
 /-- Projection `(V → ℝ) → (Fin n → ℝ)` inverse to `liftPoint` on `{∑ v, x v = c}`. -/
 def projPoint {n : ℕ} {r : V} (e : Fin n ≃ {v : V // v ≠ r}) (x : V → ℝ) : Fin n → ℝ :=
-  fun i ↦ x (e i).1
+  fun i ↦ x (e i).val
 
 @[simp, grind =] lemma projPoint_apply {n : ℕ} {r : V} (e : Fin n ≃ {v : V // v ≠ r})
-    (x : V → ℝ) (i : Fin n) : projPoint e x i = x (e i).1 := by rfl
+    (x : V → ℝ) (i : Fin n) : projPoint e x i = x (e i).val := by rfl
 
 @[simp, grind =] lemma liftPoint_root [DecidableEq V] {n : ℕ} (c : ℝ) (r : V)
     (e : Fin n ≃ {v : V // v ≠ r}) (y : Fin n → ℝ) :
@@ -1143,18 +1144,18 @@ def projPoint {n : ℕ} {r : V} (e : Fin n ≃ {v : V // v ≠ r}) (x : V → �
 
 @[simp] lemma projPoint_liftPoint [DecidableEq V] {n : ℕ} (c : ℝ) (r : V)
     (e : Fin n ≃ {v : V // v ≠ r}) (y : Fin n → ℝ) : projPoint e (liftPoint c r e y) = y := by
-  ext i; simp [projPoint, liftPoint, (e i).2]
+  ext i; simp [projPoint, liftPoint, (e i).property]
 
 /-- Reduction of `Q : HyperplaneHPolytope V F` to a `GeomHPolytope F n` in coordinates
 `e : Fin n ≃ {v : V // v ≠ r}` relative to `r : V`. -/
 def toGeomHPolytope {n : ℕ} (Q : HyperplaneHPolytope V F) (r : V)
     (e : Fin n ≃ {v : V // v ≠ r}) : GeomHPolytope F n where
-  normal f i := Q.normal f (e i).1 - Q.normal f r
+  normal f i := Q.normal f (e i).val - Q.normal f r
   bound f := Q.bound f - Q.totalSum * Q.normal f r
 
 @[simp, grind =] lemma toGeomHPolytope_normal {n : ℕ} (Q : HyperplaneHPolytope V F) (r : V)
     (e : Fin n ≃ {v : V // v ≠ r}) (f : F) (i : Fin n) :
-    (Q.toGeomHPolytope r e).normal f i = Q.normal f (e i).1 - Q.normal f r := by rfl
+    (Q.toGeomHPolytope r e).normal f i = Q.normal f (e i).val - Q.normal f r := by rfl
 
 @[simp, grind =] lemma toGeomHPolytope_bound {n : ℕ} (Q : HyperplaneHPolytope V F) (r : V)
     (e : Fin n ≃ {v : V // v ≠ r}) (f : F) :
@@ -1187,18 +1188,18 @@ def faceSet (Q : HyperplaneHPolytope V F) (σ : Finset F) : Set (V → ℝ) :=
     x ∈ Q.faceSet σ ↔ x ∈ Q.carrier ∧ ∀ f ∈ σ, Q.normal f ⬝ᵥ x = Q.bound f := Iff.rfl
 
 private lemma sum_erase_eq_sum_fin [DecidableEq V] {n : ℕ} (r : V) (e : Fin n ≃ {v : V // v ≠ r})
-    (g : V → ℝ) : ∑ v ∈ Finset.univ.erase r, g v = ∑ i : Fin n, g (e i).1 :=
+    (g : V → ℝ) : ∑ v ∈ Finset.univ.erase r, g v = ∑ i : Fin n, g (e i).val :=
   Finset.sum_bij (fun v hv ↦ e.symm ⟨v, Finset.ne_of_mem_erase hv⟩)
     (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ Subtype.mk.inj (e.symm.injective h))
-    (fun i _ ↦ ⟨(e i).1, Finset.mem_erase.mpr ⟨(e i).2, Finset.mem_univ _⟩, by simp⟩)
+    (fun i _ ↦ ⟨(e i).val, Finset.mem_erase.mpr ⟨(e i).property, Finset.mem_univ _⟩, by simp⟩)
     (fun _ _ ↦ by simp)
 
 lemma sum_liftPoint [DecidableEq V] {n : ℕ} (c : ℝ) (r : V) (e : Fin n ≃ {v : V // v ≠ r})
     (y : Fin n → ℝ) : ∑ v : V, liftPoint c r e y v = c := by
   rw [← Finset.add_sum_erase _ _ (Finset.mem_univ r), liftPoint_root,
     sum_erase_eq_sum_fin r e (liftPoint c r e y)]
-  have hsum : ∑ i : Fin n, liftPoint c r e y (e i).1 = ∑ i : Fin n, y i :=
-    Finset.sum_congr rfl fun i _ ↦ by simp [liftPoint_ne _ r e y (e i).2]
+  have hsum : ∑ i : Fin n, liftPoint c r e y (e i).val = ∑ i : Fin n, y i :=
+    Finset.sum_congr rfl fun i _ ↦ by simp [liftPoint_ne _ r e y (e i).property]
   rw [hsum]; ring
 
 lemma liftPoint_projPoint [DecidableEq V] {n : ℕ} (c : ℝ) (r : V) (e : Fin n ≃ {v : V // v ≠ r})
@@ -1217,9 +1218,9 @@ lemma dotProduct_toGeomHPolytope_eq [DecidableEq V] {n : ℕ} (Q : HyperplaneHPo
   simp only [dotProduct, toGeomHPolytope_normal, sub_mul, Finset.sum_sub_distrib, ← Finset.mul_sum]
   rw [← Finset.add_sum_erase Finset.univ (fun v ↦ Q.normal f v * liftPoint Q.totalSum r e y v)
     (Finset.mem_univ r), liftPoint_root, sum_erase_eq_sum_fin r e]
-  have hsum : ∑ i : Fin n, Q.normal f (e i).1 * liftPoint Q.totalSum r e y (e i).1 =
-      ∑ i : Fin n, Q.normal f (e i).1 * y i :=
-    Finset.sum_congr rfl fun i _ ↦ by simp [liftPoint_ne _ r e y (e i).2]
+  have hsum : ∑ i : Fin n, Q.normal f (e i).val * liftPoint Q.totalSum r e y (e i).val =
+      ∑ i : Fin n, Q.normal f (e i).val * y i :=
+    Finset.sum_congr rfl fun i _ ↦ by simp [liftPoint_ne _ r e y (e i).property]
   rw [hsum]; ring
 
 lemma liftPoint_mem_carrier_iff [DecidableEq V] {n : ℕ} (Q : HyperplaneHPolytope V F) (r : V)
@@ -1348,7 +1349,7 @@ theorem isCompactSimpleHPolytope_stdCube (n : ℕ) : (stdCube n).IsCompactSimple
     rw [Fintype.linearIndependent_iff]; intro g hg ⟨⟨i, b⟩, hmem⟩
     have hgi := congr_fun hg i
     simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at hgi
-    have hterm : ∀ f : σ, g f * (stdCube n).normal f.1 i =
+    have hterm : ∀ f : σ, g f * (stdCube n).normal f.val i =
         if f = ⟨(i, b), hmem⟩ then g f * (if b then -1 else 1) else 0 := fun ⟨⟨j, b'⟩, hfm⟩ ↦ by
       by_cases hji : j = i
       · subst hji
@@ -1360,7 +1361,7 @@ theorem isCompactSimpleHPolytope_stdCube (n : ℕ) : (stdCube n).IsCompactSimple
           · rfl
         subst hbb; simp only [↓reduceIte]; cases b' <;> simp [stdCubeIntNormal]
       · have hne : (⟨(j, b'), hfm⟩ : σ) ≠ ⟨(i, b), hmem⟩ :=
-          fun h ↦ hji (congr_arg (fun t : σ ↦ t.1.1) h)
+          fun h ↦ hji (congr_arg (fun t : σ ↦ t.val.1) h)
         simp only [hne, ↓reduceIte]; cases b' <;> simp [stdCubeIntNormal, Ne.symm hji]
     rw [Finset.sum_congr rfl fun f _ ↦ hterm f, Finset.sum_ite_eq'] at hgi
     cases b <;> simpa using hgi
@@ -1370,7 +1371,7 @@ theorem isDelzantInStdBasis_stdCube (n : ℕ) :
     (stdCube n).IsDelzantInStdBasis (stdCubeIntNormal n) := by
   refine ⟨isCompactSimpleHPolytope_stdCube n, fun _ ↦ rfl, fun w hw ↦ ?_⟩
   obtain ⟨_, hwcard⟩ := mem_vertices_iff.mp hw
-  have hinj : Function.Injective (fun f : (stdCube n).activeFacets w ↦ f.1.1) := by
+  have hinj : Function.Injective (fun f : (stdCube n).activeFacets w ↦ f.val.1) := by
     rintro ⟨⟨i₁, b₁⟩, h₁⟩ ⟨⟨i₂, b₂⟩, h₂⟩ heq
     dsimp only at heq; subst heq; apply Subtype.ext
     cases b₁ <;> cases b₂
@@ -1378,18 +1379,18 @@ theorem isDelzantInStdBasis_stdCube (n : ℕ) :
     · exact (stdCube_no_opp (mem_activeFacets_iff.mp h₁) (mem_activeFacets_iff.mp h₂)).elim
     · exact (stdCube_no_opp (mem_activeFacets_iff.mp h₂) (mem_activeFacets_iff.mp h₁)).elim
     · rfl
-  have hbij : Function.Bijective (fun f : (stdCube n).activeFacets w ↦ f.1.1) :=
+  have hbij : Function.Bijective (fun f : (stdCube n).activeFacets w ↦ f.val.1) :=
     (Fintype.bijective_iff_injective_and_card _).mpr
       ⟨hinj, by rw [Fintype.card_coe, hwcard, Fintype.card_fin]⟩
   let e : Fin n ≃ (stdCube n).activeFacets w := (Equiv.ofBijective _ hbij).symm
   refine ⟨e, ?_⟩
-  let s : Fin n → ℤ := fun i ↦ if (e i).1.2 then -1 else 1
-  have hfun : (fun i : Fin n ↦ stdCubeIntNormal n (e i).1) =
+  let s : Fin n → ℤ := fun i ↦ if (e i).val.2 then -1 else 1
+  have hfun : (fun i : Fin n ↦ stdCubeIntNormal n (e i).val) =
       fun i : Fin n ↦ (Pi.single i (s i) : Fin n → ℤ) := by
     ext i j
-    have hi : (e i).1.1 = i := (Equiv.ofBijective _ hbij).apply_symm_apply i
-    cases hb : (e i).1.2 <;> [have hpair : (e i).1 = (i, false) := Prod.ext hi hb;
-      have hpair : (e i).1 = (i, true) := Prod.ext hi hb] <;> simp [s, hpair, stdCubeIntNormal]
+    have hi : (e i).val.1 = i := (Equiv.ofBijective _ hbij).apply_symm_apply i
+    cases hb : (e i).val.2 <;> [have hpair : (e i).val = (i, false) := Prod.ext hi hb;
+      have hpair : (e i).val = (i, true) := Prod.ext hi hb] <;> simp [s, hpair, stdCubeIntNormal]
   rw [hfun]; exact isUnimodularBasis_neg_single s fun i ↦ by dsimp only [s]; split_ifs <;> simp
 
 /-- Positive `[Nontrivial]` witness: `stdCube 2` is Delzant in the standard basis. -/
@@ -1429,14 +1430,14 @@ theorem exists_not_isDelzantInStdBasis_fin_two :
     (by simpa [P, rescale_vertices_eq hlam] using h0v)
   have hactP : P.activeFacets (fun _ ↦ 1) = {(0, false), (1, false)} := by
     rw [show P = (stdCube 2).rescale lam from rfl, activeFacets_rescale hlam, hact_cube]
-  have h2dvd : ∀ i : Fin 2, 2 ∣ v (e i).1 0 := fun i ↦ by
-    rcases Finset.mem_insert.mp (show (e i).1 ∈ ({(0, false), (1, false)} :
-        Finset (Fin 2 × Bool)) from hactP ▸ (e i).2) with h0 | h1
+  have h2dvd : ∀ i : Fin 2, 2 ∣ v (e i).val 0 := fun i ↦ by
+    rcases Finset.mem_insert.mp (show (e i).val ∈ ({(0, false), (1, false)} :
+        Finset (Fin 2 × Bool)) from hactP ▸ (e i).property) with h0 | h1
     · rw [h0]; simp [v, stdCubeIntNormal]
     · rw [Finset.mem_singleton.mp h1]; simp [v, stdCubeIntNormal]
-  have hdet_even : 2 ∣ (Matrix.of fun i : Fin 2 ↦ v (e i).1).det := by
+  have hdet_even : 2 ∣ (Matrix.of fun i : Fin 2 ↦ v (e i).val).det := by
     rw [Matrix.det_fin_two]; obtain ⟨a, ha⟩ := h2dvd 0; obtain ⟨b, hb⟩ := h2dvd 1
-    exact ⟨a * v (e 1).1 1 - v (e 0).1 1 * b, by simp only [Matrix.of_apply, ha, hb]; ring⟩
+    exact ⟨a * v (e 1).val 1 - v (e 0).val 1 * b, by simp only [Matrix.of_apply, ha, hb]; ring⟩
   rcases isUnimodularBasis_iff_det_eq_one_or_neg_one.mp huni with h1 | h1 <;>
     rw [h1] at hdet_even <;> omega
 

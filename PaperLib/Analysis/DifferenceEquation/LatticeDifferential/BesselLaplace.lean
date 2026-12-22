@@ -77,6 +77,8 @@ half-plane, and analytic continuation by the identity theorem.
 * T.-H. Zhao, L. Shi, and Y.-M. Chu, *Convexity and concavity of the modified Bessel functions of
   the first kind with respect to Hölder means*, Revista de la Real Academia de Ciencias Exactas,
   Físicas y Naturales. Serie A. Matemáticas, 2020 (`doi:10.1007/s13398-020-00825-3`).
+* Jay Jorgenson, Anders Karlsson, Lejla Smajlović, *The resolvent kernel on the discrete circle
+  and twisted cosecant sums*, arXiv:2305.00202 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -440,7 +442,7 @@ private lemma poisson_series_hasSum {r : ℝ} (hr : |r| < 1) (θ : ℝ) :
         _root_.Complex.exp ((((k + 1 : ℕ) * θ : ℝ) : ℂ) * _root_.Complex.I) := by
     rw [show 2 * z * z ^ k = 2 * z ^ (k + 1) by ring,
       show z = (r : ℂ) * _root_.Complex.exp ((θ : ℂ) * _root_.Complex.I) from rfl,
-      mul_pow, ← _root_.Complex.exp_nat_mul]
+      mul_pow, ← Complex.exp_natCast_mul]
     push_cast
     ring_nf
   rw [hpow, _root_.Complex.exp_ofReal_mul_I, _root_.Complex.re_ofReal_mul, _root_.Complex.add_re,
@@ -680,7 +682,7 @@ theorem integral_Ioi_exp_neg_mul_besselI_int_arcosh {a σ : ℝ} (ha : 0 < a) (h
   have hexp : exp (-arcosh (σ / a)) = (σ - √(σ ^ 2 - a ^ 2)) / a := by
     rw [exp_neg_arcosh hge, hsqrt]
     ring
-  rw [← hexp, ← _root_.Real.exp_nat_mul]
+  rw [← hexp, ← exp_natCast_mul]
   congr 2
   ring
 

@@ -60,6 +60,8 @@ dimensional real Euclidean spaces `EuclideanSpace ℝ (Fin d)`:
   Linear Algebra Appl. 114/115 (1989), 439–454. doi:10.1016/0024-3795(89)90475-8
 * L. Lovász, M. Saks, and A. Schrijver, *A correction: "Orthogonal representations and connectivity
   of graphs"*, Linear Algebra Appl. 313 (2000), 101–105. doi:10.1016/S0024-3795(00)00107-5
+* Huanyi Zhou, *Asymptotic Rank of Weighted Graph Tensors via Completely Positive Bounds*,
+  arXiv:2610.34273 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -366,7 +368,7 @@ theorem ae_starProjection_iff_linearEquiv {d p : ℕ}
               ((eW z.ofLp.1 : EuclideanSpace ℝ (Fin d)) +
                 (eWp z.ofLp.2 : EuclideanSpace ℝ (Fin d))) =
               (eW z.ofLp.1 : EuclideanSpace ℝ (Fin d)) :=
-            Submodule.eq_starProjection_of_mem_orthogonal (eW z.ofLp.1).2
+            Submodule.eq_starProjection_of_mem_orthogonal (eW z.ofLp.1).property
               (by simp)
           have honto : W.orthogonalProjectionOnto
               ((eW z.ofLp.1 : EuclideanSpace ℝ (Fin d)) +
@@ -380,7 +382,7 @@ theorem ae_starProjection_iff_linearEquiv {d p : ℕ}
               ((eW z.ofLp.1 : EuclideanSpace ℝ (Fin d)) +
                 (eWp z.ofLp.2 : EuclideanSpace ℝ (Fin d))) =
               (eWp z.ofLp.2 : EuclideanSpace ℝ (Fin d)) :=
-            Submodule.eq_starProjection_of_mem_orthogonal (eWp z.ofLp.2).2 (by simp)
+            Submodule.eq_starProjection_of_mem_orthogonal (eWp z.ofLp.2).property (by simp)
           have honto : Wᗮ.orthogonalProjectionOnto
               ((eW z.ofLp.1 : EuclideanSpace ℝ (Fin d)) +
                 (eWp z.ofLp.2 : EuclideanSpace ℝ (Fin d))) =
@@ -395,7 +397,7 @@ theorem ae_starProjection_iff_linearEquiv {d p : ℕ}
             (eWp z.ofLp.2 : EuclideanSpace ℝ (Fin d))‖ = ‖z‖
         have horth : ⟪(eW z.ofLp.1 : EuclideanSpace ℝ (Fin d)),
             (eWp z.ofLp.2 : EuclideanSpace ℝ (Fin d))⟫ = 0 :=
-          (eWp z.ofLp.2).2 _ (eW z.ofLp.1).2
+          (eWp z.ofLp.2).property _ (eW z.ofLp.1).property
         have hsq : ‖(eW z.ofLp.1 : EuclideanSpace ℝ (Fin d)) +
             (eWp z.ofLp.2 : EuclideanSpace ℝ (Fin d))‖ ^ 2 = ‖z‖ ^ 2 := by
           rw [sq, norm_add_sq_eq_norm_sq_add_norm_sq_real horth, ← sq, ← sq]
@@ -430,7 +432,7 @@ theorem ae_starProjection_iff_linearEquiv {d p : ℕ}
     refine Filter.eventually_congr (.of_forall fun u ↦ ?_)
     have hproj : W.starProjection (e_prod u) =
         (eW (WithLp.toLp 2 u.1) : EuclideanSpace ℝ (Fin d)) :=
-      Submodule.eq_starProjection_of_mem_orthogonal (eW (WithLp.toLp 2 u.1)).2
+      Submodule.eq_starProjection_of_mem_orthogonal (eW (WithLp.toLp 2 u.1)).property
         (by simp [e_prod, L_prod, iso])
     rw [hproj]
   have hstep2 : (∀ᵐ u : (Fin p → ℝ) × (Fin q → ℝ) ∂volume,
@@ -571,25 +573,25 @@ private noncomputable def solveBilinY_linearEquiv {p' q' r : ℕ} (hrp : r ≤ p
       ring
     · obtain ⟨idx, rfl⟩ := Fin.exists_succAbove_eq hi
       simp [solveBilinY, insR]
-  invFun := fun y ↦ y.1 ∘ (Fin.castLE hrq k).succAbove
+  invFun := fun y ↦ y.val ∘ (Fin.castLE hrq k).succAbove
   left_inv := fun y' ↦ by funext i; simp [solveBilinY, insR]
   right_inv := fun y ↦ by
     apply Subtype.ext
     funext i
     by_cases hi : i = Fin.castLE hrq k
     · subst hi
-      have hsum : ∑ j : Fin r, x (Fin.castLE hrp j) * y.1 (Fin.castLE hrq j) = 0 := y.2
+      have hsum : ∑ j : Fin r, x (Fin.castLE hrp j) * y.val (Fin.castLE hrq j) = 0 := y.property
       rw [← Finset.add_sum_erase _ _ (Finset.mem_univ k)] at hsum
       have hrest : ∀ j ∈ Finset.univ.erase k,
-          (insR (Fin.castLE hrq k) 0 (y.1 ∘ (Fin.castLE hrq k).succAbove))
-            (Fin.castLE hrq j) = y.1 (Fin.castLE hrq j) := fun j hj ↦ by
+          (insR (Fin.castLE hrq k) 0 (y.val ∘ (Fin.castLE hrq k).succAbove))
+            (Fin.castLE hrq j) = y.val (Fin.castLE hrq j) := fun j hj ↦ by
         have hne := castLE_ne_of_ne hrq (Finset.ne_of_mem_erase hj)
         obtain ⟨idx, hidx⟩ := Fin.exists_succAbove_eq hne
         rw [← hidx]; simp [insR]
       simp only [solveBilinY, insR_apply_same]
       rw [Finset.sum_congr rfl fun j hj ↦ by rw [hrest j hj]]
-      have h1 : x (Fin.castLE hrp k) * y.1 (Fin.castLE hrq k) =
-          -(∑ j ∈ Finset.univ.erase k, x (Fin.castLE hrp j) * y.1 (Fin.castLE hrq j)) := by
+      have h1 : x (Fin.castLE hrp k) * y.val (Fin.castLE hrq k) =
+          -(∑ j ∈ Finset.univ.erase k, x (Fin.castLE hrp j) * y.val (Fin.castLE hrq j)) := by
         linarith
       have h2 := congrArg ((x (Fin.castLE hrp k))⁻¹ * ·) h1
       rw [← mul_assoc, inv_mul_cancel₀ hx, one_mul, mul_neg] at h2
@@ -609,7 +611,7 @@ private theorem ae_swap_canonical_bilinear {p' q' r : ℕ} (hr2 : 2 ≤ r)
       ∀ᵐ y : Fin (q' + 1) → ℝ ∂volume, y (Fin.castLE hrq ℓ) ≠ 0 →
         ∀ᵐ x' : Fin p' → ℝ ∂volume, Q (solveBilinY hrq hrp ℓ y x') y := by
   intro ℓ
-  let k : Fin r := if ℓ.1 = 0 then ⟨1, by omega⟩ else ⟨0, by omega⟩
+  let k : Fin r := if ℓ.val = 0 then ⟨1, by omega⟩ else ⟨0, by omega⟩
   have hkℓ : k ≠ ℓ := by
     dsimp [k]; split_ifs with h0
     · intro h; have := congrArg Fin.val h; dsimp at this; omega
@@ -871,10 +873,10 @@ private theorem exists_dual_bases_inner_eq {d : ℕ}
     have hfrK₂ : Module.finrank ℝ K₂ =
         Module.finrank ℝ (U_a ⊓ U_b : Submodule ℝ (EuclideanSpace ℝ (Fin d))) := by
       let eqv : K₂ ≃ₗ[ℝ] (U_a ⊓ U_b : Submodule ℝ (EuclideanSpace ℝ (Fin d))) :=
-        { toFun := fun v ↦ ⟨(v.1 : EuclideanSpace ℝ (Fin d)), v.1.2, v.2⟩
+        { toFun := fun v ↦ ⟨(v.val : EuclideanSpace ℝ (Fin d)), v.val.property, v.property⟩
           map_add' := fun _ _ ↦ rfl
           map_smul' := fun _ _ ↦ rfl
-          invFun := fun w ↦ ⟨⟨w.1, w.2.1⟩, w.2.2⟩
+          invFun := fun w ↦ ⟨⟨w.val, w.property.1⟩, w.property.2⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
       exact eqv.finrank_eq
@@ -894,7 +896,7 @@ private theorem exists_dual_bases_inner_eq {d : ℕ}
   let e_b_fun : (Fin q → ℝ) →ₗ[ℝ] U_b :=
     { toFun := fun y ↦
         (∑ i : Fin r, y (Fin.castLE hrq i) • (bR i : U_b)) +
-        (∑ j : Fin (q - r), y ⟨r + j.1, by omega⟩ • (bRp j : U_b))
+        (∑ j : Fin (q - r), y ⟨r + j.val, by omega⟩ • (bRp j : U_b))
       map_add' := fun y₁ y₂ ↦ by
         simp only [Pi.add_apply, add_smul, Finset.sum_add_distrib]; abel
       map_smul' := fun c y ↦ by
@@ -904,12 +906,12 @@ private theorem exists_dual_bases_inner_eq {d : ℕ}
     rw [injective_iff_map_eq_zero]
     intro y hy
     set s₁ : U_b := ∑ i : Fin r, y (Fin.castLE hrq i) • (bR i : U_b)
-    set s₂ : U_b := ∑ j : Fin (q - r), y ⟨r + j.1, by omega⟩ • (bRp j : U_b)
+    set s₂ : U_b := ∑ j : Fin (q - r), y ⟨r + j.val, by omega⟩ • (bRp j : U_b)
     have hs12 : s₁ = 0 ∧ s₂ = 0 := by
       have hmem1 : s₁ ∈ LinearMap.range L :=
-        Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (bR i).2
+        Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (bR i).property
       have hmem2 : s₂ ∈ (LinearMap.range L)ᗮ :=
-        Submodule.sum_mem _ fun j _ ↦ Submodule.smul_mem _ _ (bRp j).2
+        Submodule.sum_mem _ fun j _ ↦ Submodule.smul_mem _ _ (bRp j).property
       have horth : ⟪s₁, s₂⟫ = 0 := hmem2 _ hmem1
       have hsq : ‖s₁‖ ^ 2 + ‖s₂‖ ^ 2 = 0 := by
         rw [sq, sq, ← norm_add_sq_eq_norm_sq_add_norm_sq_real horth]
@@ -920,31 +922,31 @@ private theorem exists_dual_bases_inner_eq {d : ℕ}
       exact ⟨norm_eq_zero.mp (sq_eq_zero_iff.mp (by linarith)),
         norm_eq_zero.mp (sq_eq_zero_iff.mp (by linarith))⟩
     funext idx
-    by_cases hlt : idx.1 < r
-    · let i : Fin r := ⟨idx.1, hlt⟩
+    by_cases hlt : idx.val < r
+    · let i : Fin r := ⟨idx.val, hlt⟩
       have hli := bR.orthonormal.linearIndependent
       have h0 : ∑ a : Fin r, y (Fin.castLE hrq a) • bR a = 0 := by
         apply Subtype.ext; simpa [s₁] using hs12.1
       exact (linearIndependent_iff'.mp hli) Finset.univ (fun a ↦ y (Fin.castLE hrq a)) h0 i
         (Finset.mem_univ i)
-    · let j : Fin (q - r) := ⟨idx.1 - r, by omega⟩
+    · let j : Fin (q - r) := ⟨idx.val - r, by omega⟩
       have hli := bRp.orthonormal.linearIndependent
-      have h0 : ∑ a : Fin (q - r), y ⟨r + a.1, by omega⟩ • bRp a = 0 := by
+      have h0 : ∑ a : Fin (q - r), y ⟨r + a.val, by omega⟩ • bRp a = 0 := by
         apply Subtype.ext; simpa [s₂] using hs12.2
       have hres := (linearIndependent_iff'.mp hli) Finset.univ
-        (fun a ↦ y ⟨r + a.1, by omega⟩) h0 j (Finset.mem_univ j)
-      have hj_eq : (⟨r + j.1, by omega⟩ : Fin q) = idx := Fin.ext (by dsimp [j]; omega)
+        (fun a ↦ y ⟨r + a.val, by omega⟩) h0 j (Finset.mem_univ j)
+      have hj_eq : (⟨r + j.val, by omega⟩ : Fin q) = idx := Fin.ext (by dsimp [j]; omega)
       rwa [hj_eq] at hres
   let e_b : (Fin q → ℝ) ≃ₗ[ℝ] U_b :=
     LinearEquiv.ofInjectiveOfFinrankEq e_b_fun heb_inj (by rw [Module.finrank_pi, Fintype.card_fin])
-  choose v hv using fun i : Fin r ↦ (bR i).2
+  choose v hv using fun i : Fin r ↦ (bR i).property
   have hker_dim : Module.finrank ℝ (LinearMap.ker L) = p - r := by omega
   let bK : Module.Basis (Fin (p - r)) ℝ (LinearMap.ker L) :=
     (Module.finBasis ℝ (LinearMap.ker L)).reindex (finCongr hker_dim)
   let e_a_fun : (Fin p → ℝ) →ₗ[ℝ] U_a :=
     { toFun := fun x ↦
         (∑ i : Fin r, x (Fin.castLE hrp i) • v i) +
-        (∑ j : Fin (p - r), x ⟨r + j.1, by omega⟩ • (bK j : U_a))
+        (∑ j : Fin (p - r), x ⟨r + j.val, by omega⟩ • (bK j : U_a))
       map_add' := fun x₁ x₂ ↦ by
         simp only [Pi.add_apply, add_smul, Finset.sum_add_distrib]; abel
       map_smul' := fun c x ↦ by
@@ -956,8 +958,8 @@ private theorem exists_dual_bases_inner_eq {d : ℕ}
     have hLx : L (e_a_fun x) = 0 := by rw [hx, map_zero]
     have hLsum : L (e_a_fun x) = ∑ i : Fin r, x (Fin.castLE hrp i) • (bR i : U_b) := by
       simp only [e_a_fun, LinearMap.coe_mk, AddHom.coe_mk, map_add, map_sum, map_smul, hv]
-      have hker0 : ∑ j : Fin (p - r), x ⟨r + j.1, by omega⟩ • L (bK j : U_a) = 0 :=
-        Finset.sum_eq_zero fun j _ ↦ by rw [(bK j).2, smul_zero]
+      have hker0 : ∑ j : Fin (p - r), x ⟨r + j.val, by omega⟩ • L (bK j : U_a) = 0 :=
+        Finset.sum_eq_zero fun j _ ↦ by rw [(bK j).property, smul_zero]
       rw [hker0, add_zero]
     rw [hLsum] at hLx
     have hx_first : ∀ i : Fin r, x (Fin.castLE hrp i) = 0 := fun i ↦ by
@@ -967,20 +969,20 @@ private theorem exists_dual_bases_inner_eq {d : ℕ}
         (fun a ↦ x (Fin.castLE hrp a)) h0 i (Finset.mem_univ i)
     have hsum_v0 : ∑ i : Fin r, x (Fin.castLE hrp i) • v i = 0 :=
       Finset.sum_eq_zero fun i _ ↦ by rw [hx_first i, zero_smul]
-    have hsum_k0 : ∑ j : Fin (p - r), x ⟨r + j.1, by omega⟩ • bK j = 0 := by
+    have hsum_k0 : ∑ j : Fin (p - r), x ⟨r + j.val, by omega⟩ • bK j = 0 := by
       apply Subtype.ext
       rw [Submodule.coe_sum, Submodule.coe_zero]
       simp only [Submodule.coe_smul]
       have hx' : (∑ i : Fin r, x (Fin.castLE hrp i) • v i) +
-          (∑ j : Fin (p - r), x ⟨r + j.1, by omega⟩ • (bK j : U_a)) = 0 := hx
+          (∑ j : Fin (p - r), x ⟨r + j.val, by omega⟩ • (bK j : U_a)) = 0 := hx
       rwa [hsum_v0, zero_add] at hx'
     funext idx
-    by_cases hlt : idx.1 < r
-    · exact hx_first ⟨idx.1, hlt⟩
-    · let j : Fin (p - r) := ⟨idx.1 - r, by omega⟩
+    by_cases hlt : idx.val < r
+    · exact hx_first ⟨idx.val, hlt⟩
+    · let j : Fin (p - r) := ⟨idx.val - r, by omega⟩
       have hres := (linearIndependent_iff'.mp bK.linearIndependent) Finset.univ
-        (fun a ↦ x ⟨r + a.1, by omega⟩) hsum_k0 j (Finset.mem_univ j)
-      have hj_eq : (⟨r + j.1, by omega⟩ : Fin p) = idx := Fin.ext (by dsimp [j]; omega)
+        (fun a ↦ x ⟨r + a.val, by omega⟩) hsum_k0 j (Finset.mem_univ j)
+      have hj_eq : (⟨r + j.val, by omega⟩ : Fin p) = idx := Fin.ext (by dsimp [j]; omega)
       rwa [hj_eq] at hres
   let e_a : (Fin p → ℝ) ≃ₗ[ℝ] U_a :=
     LinearEquiv.ofInjectiveOfFinrankEq e_a_fun hea_inj (by rw [Module.finrank_pi, Fintype.card_fin])
@@ -994,21 +996,21 @@ private theorem exists_dual_bases_inner_eq {d : ℕ}
   have hLa : L (e_a x) = ∑ i : Fin r, x (Fin.castLE hrp i) • (bR i : U_b) := by
     change L (e_a_fun x) = _
     simp only [e_a_fun, LinearMap.coe_mk, AddHom.coe_mk, map_add, map_sum, map_smul, hv]
-    have hker0 : ∑ j : Fin (p - r), x ⟨r + j.1, by omega⟩ • L (bK j : U_a) = 0 :=
-      Finset.sum_eq_zero fun j _ ↦ by rw [(bK j).2, smul_zero]
+    have hker0 : ∑ j : Fin (p - r), x ⟨r + j.val, by omega⟩ • L (bK j : U_a) = 0 :=
+      Finset.sum_eq_zero fun j _ ↦ by rw [(bK j).property, smul_zero]
     rw [hker0, add_zero]
   rw [hLa]
   change ⟪∑ i : Fin r, x (Fin.castLE hrp i) • (bR i : U_b),
     (∑ i' : Fin r, y (Fin.castLE hrq i') • (bR i' : U_b)) +
-    (∑ j : Fin (q - r), y ⟨r + j.1, by omega⟩ • (bRp j : U_b))⟫ = _
+    (∑ j : Fin (q - r), y ⟨r + j.val, by omega⟩ • (bRp j : U_b))⟫ = _
   rw [inner_add_right]
   have horth_part : ⟪∑ i : Fin r, x (Fin.castLE hrp i) • (bR i : U_b),
-      ∑ j : Fin (q - r), y ⟨r + j.1, by omega⟩ • (bRp j : U_b)⟫ = 0 := by
+      ∑ j : Fin (q - r), y ⟨r + j.val, by omega⟩ • (bRp j : U_b)⟫ = 0 := by
     have hmem1 : ∑ i : Fin r, x (Fin.castLE hrp i) • (bR i : U_b) ∈ LinearMap.range L :=
-      Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (bR i).2
-    have hmem2 : ∑ j : Fin (q - r), y ⟨r + j.1, by omega⟩ • (bRp j : U_b) ∈
+      Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (bR i).property
+    have hmem2 : ∑ j : Fin (q - r), y ⟨r + j.val, by omega⟩ • (bRp j : U_b) ∈
         (LinearMap.range L)ᗮ :=
-      Submodule.sum_mem _ fun j _ ↦ Submodule.smul_mem _ _ (bRp j).2
+      Submodule.sum_mem _ fun j _ ↦ Submodule.smul_mem _ _ (bRp j).property
     exact hmem2 _ hmem1
   rw [horth_part, add_zero, sum_inner]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -1067,16 +1069,17 @@ private theorem ae_swap_subspaces_imp {d : ℕ}
         (U_b ⊓ (ℝ ∙ (e_a x : EuclideanSpace ℝ (Fin d)))ᗮ :
           Submodule ℝ (EuclideanSpace ℝ (Fin d))) :=
       { toFun := fun y' ↦
-          ⟨(e_b (eY_sub y').1 : EuclideanSpace ℝ (Fin d)), (e_b _).2, by
+          ⟨(e_b (eY_sub y').val : EuclideanSpace ℝ (Fin d)), (e_b _).property, by
             rw [SetLike.mem_coe, Submodule.mem_orthogonal_singleton_iff_inner_right, hinner]
-            exact (eY_sub y').2⟩
+            exact (eY_sub y').property⟩
         map_add' := fun y₁ y₂ ↦ by apply Subtype.ext; simp [map_add]
         map_smul' := fun c y' ↦ by apply Subtype.ext; simp [map_smul]
         invFun := fun v ↦
-          eY_sub.symm ⟨e_b.symm ⟨v.1, v.2.1⟩, by
-            have h0 : ⟪(e_a x : EuclideanSpace ℝ (Fin d)), v.1⟫ = 0 :=
-              Submodule.mem_orthogonal_singleton_iff_inner_right.mp v.2.2
-            have heq : (e_b (e_b.symm ⟨v.1, v.2.1⟩) : EuclideanSpace ℝ (Fin d)) = v.1 := by simp
+          eY_sub.symm ⟨e_b.symm ⟨v.val, v.property.1⟩, by
+            have h0 : ⟪(e_a x : EuclideanSpace ℝ (Fin d)), v.val⟫ = 0 :=
+              Submodule.mem_orthogonal_singleton_iff_inner_right.mp v.property.2
+            have heq : (e_b (e_b.symm ⟨v.val, v.property.1⟩) : EuclideanSpace ℝ (Fin d)) =
+              v.val := by simp
             rw [← heq, hinner] at h0
             exact h0⟩
         left_inv := fun y' ↦ by simp
@@ -1094,22 +1097,23 @@ private theorem ae_swap_subspaces_imp {d : ℕ}
       (U_a ⊓ (ℝ ∙ (e_b y : EuclideanSpace ℝ (Fin d)))ᗮ :
         Submodule ℝ (EuclideanSpace ℝ (Fin d))) :=
     { toFun := fun x' ↦
-        ⟨(e_a (eX_sub x').1 : EuclideanSpace ℝ (Fin d)), (e_a _).2, by
+        ⟨(e_a (eX_sub x').val : EuclideanSpace ℝ (Fin d)), (e_a _).property, by
           rw [SetLike.mem_coe, Submodule.mem_orthogonal_singleton_iff_inner_left, hinner]
           have hx0 : ∑ i : Fin r, y (Fin.castLE hrq i) *
-              (eX_sub x').1 (Fin.castLE hrp i) = 0 := (eX_sub x').2
+              (eX_sub x').val (Fin.castLE hrp i) = 0 := (eX_sub x').property
           rw [← hx0]
           exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _⟩
       map_add' := fun x₁ x₂ ↦ by apply Subtype.ext; simp [map_add]
       map_smul' := fun c x' ↦ by apply Subtype.ext; simp [map_smul]
       invFun := fun v ↦
-        eX_sub.symm ⟨e_a.symm ⟨v.1, v.2.1⟩, by
-          have h0 : ⟪v.1, (e_b y : EuclideanSpace ℝ (Fin d))⟫ = 0 :=
-            Submodule.mem_orthogonal_singleton_iff_inner_left.mp v.2.2
-          have heq : (e_a (e_a.symm ⟨v.1, v.2.1⟩) : EuclideanSpace ℝ (Fin d)) = v.1 := by simp
+        eX_sub.symm ⟨e_a.symm ⟨v.val, v.property.1⟩, by
+          have h0 : ⟪v.val, (e_b y : EuclideanSpace ℝ (Fin d))⟫ = 0 :=
+            Submodule.mem_orthogonal_singleton_iff_inner_left.mp v.property.2
+          have heq : (e_a (e_a.symm ⟨v.val, v.property.1⟩) : EuclideanSpace ℝ (Fin d)) = v.val := by
+            simp
           rw [← heq, hinner] at h0
           change ∑ i : Fin r, y (Fin.castLE hrq i) *
-            e_a.symm ⟨v.1, v.2.1⟩ (Fin.castLE hrp i) = 0
+            e_a.symm ⟨v.val, v.property.1⟩ (Fin.castLE hrp i) = 0
           rw [← h0]
           exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _⟩
       left_inv := fun x' ↦ by simp

@@ -56,6 +56,11 @@ $k$-strong matchings in simple graphs:
   `SimpleGraph.lineGraph_edist_le_iff`, `SimpleGraph.lineGraph_graphPower_adj_iff`,
   `SimpleGraph.isIndepSet_lineGraph_graphPower_iff`,
   `SimpleGraph.strongMatchingNum_eq_indepNum_lineGraph_graphPower`.
+
+## References
+
+* Ghurumuruhan Ganesan, *Strong and Weighted Matchings in Inhomogenous Random Graphs*,
+  arXiv:2108.07650 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -241,7 +246,7 @@ theorem strongMatchingNum_eq_zero_iff [Finite V] {G : SimpleGraph V} {k : ℕ} :
 /-- On a finite vertex type, `0 < G.strongMatchingNum k` if and only if `G.edgeSet` is nonempty. -/
 theorem strongMatchingNum_pos_iff [Finite V] {G : SimpleGraph V} {k : ℕ} :
     0 < G.strongMatchingNum k ↔ G.edgeSet.Nonempty := by
-  rw [Nat.pos_iff_ne_zero, ne_eq, strongMatchingNum_eq_zero_iff, Set.nonempty_iff_ne_empty]
+  rw [Nat.pos_iff_ne_zero, ne_eq, strongMatchingNum_eq_zero_iff, ← ne_eq, Set.ne_empty_iff_nonempty]
 
 /-- Antitonicity in `k`: on a finite vertex type, `k₁ ≤ k₂` implies
 `G.strongMatchingNum k₂ ≤ G.strongMatchingNum k₁`. -/
@@ -463,19 +468,19 @@ theorem isInducedMatching_iff_forall_induce_degree_eq_one [DecidableEq V]
     simp [S, Sym2.mem_toFinset]
   constructor
   · intro hind w
-    obtain ⟨e, heM, hwe⟩ := hmemS.mp w.2
+    obtain ⟨e, heM, hwe⟩ := hmemS.mp w.property
     have heG : e ∈ G.edgeSet := hM e heM
     obtain ⟨z, hzw_eq⟩ := Sym2.mem_iff_exists.mp hwe
-    have hadj_wz : G.Adj w.1 z := by
+    have hadj_wz : G.Adj w.val z := by
       rw [hzw_eq] at heG
       exact heG
-    have hzS : z ∈ S := hmemS.mpr ⟨e, heM, hzw_eq ▸ Sym2.mem_mk_right w.1 z⟩
+    have hzS : z ∈ S := hmemS.mpr ⟨e, heM, hzw_eq ▸ Sym2.mem_mk_right w.val z⟩
     have huniq : ∀ y : S, (G.induce S).Adj w y ↔ y = ⟨z, hzS⟩ := by
       intro y
       constructor
       · intro hwy
-        have hy_adj : G.Adj w.1 y.1 := hwy
-        obtain ⟨e', he'M, hye'⟩ := hmemS.mp y.2
+        have hy_adj : G.Adj w.val y.val := hwy
+        obtain ⟨e', he'M, hye'⟩ := hmemS.mp y.property
         by_cases heq : e' = e
         · subst heq
           rw [hzw_eq, Sym2.mem_iff] at hye'
@@ -527,12 +532,12 @@ theorem isInducedMatching_iff_forall_induce_degree_eq_one [DecidableEq V]
 /-- Two edges `e₁, e₂` of `G` are at extended distance `≤ 1` in `G.lineGraph` if and only if they
 share at least one vertex. -/
 theorem lineGraph_edist_le_one_iff {G : SimpleGraph V} {e₁ e₂ : G.edgeSet} :
-    G.lineGraph.edist e₁ e₂ ≤ 1 ↔ ∃ v, v ∈ e₁.1 ∧ v ∈ e₂.1 := by
+    G.lineGraph.edist e₁ e₂ ≤ 1 ↔ ∃ v, v ∈ e₁.val ∧ v ∈ e₂.val := by
   rw [edist_le_one_iff_adj_or_eq, lineGraph_adj_iff_exists]
   by_cases hne : e₁ = e₂
   · subst hne
     simp only [ne_eq, not_true_eq_false, false_and, or_true, true_iff]
-    exact ⟨e₁.1.out.1, Sym2.out_fst_mem _, Sym2.out_fst_mem _⟩
+    exact ⟨e₁.val.out.1, Sym2.out_fst_mem _, Sym2.out_fst_mem _⟩
   · simp [hne]
 
 private lemma exists_edist_le_edistSets_sym2 {G : SimpleGraph V} (e₁ e₂ : Sym2 V) :
@@ -576,7 +581,7 @@ private lemma exists_edist_le_edistSets_sym2 {G : SimpleGraph V} (e₁ e₂ : Sy
 
 private lemma lineGraph_edist_le_walk_length_add_one {G : SimpleGraph V} {u v : V}
     (p : G.Walk u v) :
-    ∀ {e₁ e₂ : G.edgeSet}, u ∈ e₁.1 → v ∈ e₂.1 →
+    ∀ {e₁ e₂ : G.edgeSet}, u ∈ e₁.val → v ∈ e₂.val →
       G.lineGraph.edist e₁ e₂ ≤ (p.length : ℕ∞) + 1 := by
   induction p with
   | nil =>
@@ -598,7 +603,7 @@ private lemma lineGraph_edist_le_walk_length_add_one {G : SimpleGraph V} {u v : 
 
 private lemma exists_walk_of_lineGraph_walk {G : SimpleGraph V} :
     ∀ {e₁ e₂ : G.edgeSet} (w : G.lineGraph.Walk e₁ e₂), ¬ w.Nil →
-      ∃ u ∈ e₁.1, ∃ v ∈ e₂.1, ∃ p : G.Walk u v, p.length + 1 ≤ w.length
+      ∃ u ∈ e₁.val, ∃ v ∈ e₂.val, ∃ p : G.Walk u v, p.length + 1 ≤ w.length
   | _, _, .nil, hnil => absurd .nil hnil
   | e₁, e₂, .cons hadj .nil, _ => by
     obtain ⟨_, x, hx₁, hx₂⟩ := lineGraph_adj_iff_exists.mp hadj
@@ -631,11 +636,11 @@ private lemma exists_walk_of_lineGraph_walk {G : SimpleGraph V} :
 /-- Exact line-graph extended distance formula: for distinct edges `e₁ ≠ e₂` of `G`,
 `G.lineGraph.edist e₁ e₂ = G.edistSets e₁.1 e₂.1 + 1`. -/
 theorem lineGraph_edist_eq_add_one {G : SimpleGraph V} {e₁ e₂ : G.edgeSet} (hne : e₁ ≠ e₂) :
-    G.lineGraph.edist e₁ e₂ = G.edistSets e₁.1 e₂.1 + 1 := by
+    G.lineGraph.edist e₁ e₂ = G.edistSets e₁.val e₂.val + 1 := by
   apply le_antisymm
-  · obtain ⟨u, hu, v, hv, huv⟩ := exists_edist_le_edistSets_sym2 (G := G) e₁.1 e₂.1
+  · obtain ⟨u, hu, v, hv, huv⟩ := exists_edist_le_edistSets_sym2 (G := G) e₁.val e₂.val
     by_cases htop : G.edist u v = ⊤
-    · have htop_inf : G.edistSets e₁.1 e₂.1 = ⊤ := top_unique (htop ▸ huv)
+    · have htop_inf : G.edistSets e₁.val e₂.val = ⊤ := top_unique (htop ▸ huv)
       rw [htop_inf]
       simp
     · obtain ⟨p, hp⟩ := exists_walk_of_edist_ne_top htop
@@ -647,9 +652,9 @@ theorem lineGraph_edist_eq_add_one {G : SimpleGraph V} {e₁ e₂ : G.edgeSet} (
     rintro _ ⟨w, rfl⟩
     obtain ⟨u, hu, v, hv, p, hp⟩ :=
       exists_walk_of_lineGraph_walk w (Walk.not_nil_of_ne hne)
-    have hinf : G.edistSets e₁.1 e₂.1 ≤ G.edist u v :=
+    have hinf : G.edistSets e₁.val e₂.val ≤ G.edist u v :=
       le_edistSets_iff.mp le_rfl u hu v hv
-    calc G.edistSets e₁.1 e₂.1 + 1
+    calc G.edistSets e₁.val e₂.val + 1
         ≤ G.edist u v + 1 := add_le_add hinf le_rfl
       _ ≤ (p.length : ℕ∞) + 1 := add_le_add p.edist_le le_rfl
       _ = ((p.length + 1 : ℕ) : ℕ∞) := by push_cast; rfl
@@ -659,13 +664,13 @@ theorem lineGraph_edist_eq_add_one {G : SimpleGraph V} {e₁ e₂ : G.edgeSet} (
 endpoint distances in `G`. -/
 theorem lineGraph_edist_le_iff {G : SimpleGraph V} {e₁ e₂ : G.edgeSet} (hne : e₁ ≠ e₂) {k : ℕ} :
     G.lineGraph.edist e₁ e₂ ≤ ((k + 1 : ℕ) : ℕ∞) ↔
-      ∃ u ∈ e₁.1, ∃ v ∈ e₂.1, G.edist u v ≤ k := by
+      ∃ u ∈ e₁.val, ∃ v ∈ e₂.val, G.edist u v ≤ k := by
   rw [lineGraph_edist_eq_add_one hne]
   have hcast : ((k + 1 : ℕ) : ℕ∞) = (k : ℕ∞) + 1 := by push_cast; rfl
   rw [hcast, ENat.add_le_add_iff_right (by simp)]
   constructor
   · intro h
-    obtain ⟨u, hu, v, hv, huv⟩ := exists_edist_le_edistSets_sym2 (G := G) e₁.1 e₂.1
+    obtain ⟨u, hu, v, hv, huv⟩ := exists_edist_le_edistSets_sym2 (G := G) e₁.val e₂.val
     exact ⟨u, hu, v, hv, huv.trans h⟩
   · rintro ⟨u, hu, v, hv, huv⟩
     exact (le_edistSets_iff.mp le_rfl u hu v hv).trans huv
@@ -673,7 +678,7 @@ theorem lineGraph_edist_le_iff {G : SimpleGraph V} {e₁ e₂ : G.edgeSet} (hne 
 /-- Exact adjacency characterization of the `(k + 1)`-th distance power of `G.lineGraph`. -/
 theorem lineGraph_graphPower_adj_iff {G : SimpleGraph V} {k : ℕ} {e₁ e₂ : G.edgeSet} :
     (G.lineGraph.graphPower (k + 1)).Adj e₁ e₂ ↔
-      e₁ ≠ e₂ ∧ ∃ u ∈ e₁.1, ∃ v ∈ e₂.1, G.edist u v ≤ k := by
+      e₁ ≠ e₂ ∧ ∃ u ∈ e₁.val, ∃ v ∈ e₂.val, G.edist u v ≤ k := by
   rw [graphPower_adj]
   exact and_congr_right fun hne ↦ lineGraph_edist_le_iff hne
 
@@ -686,7 +691,7 @@ theorem isIndepSet_lineGraph_graphPower_iff {G : SimpleGraph V} {k : ℕ} {S : S
   · intro hS
     refine ⟨?_, ?_⟩
     · rintro _ ⟨e, _, rfl⟩
-      exact e.2
+      exact e.property
     · rintro _ ⟨e₁, he₁, rfl⟩ _ ⟨e₂, he₂, rfl⟩ hne u hu v hv
       have hne' : e₁ ≠ e₂ := fun heq ↦ hne (congrArg Subtype.val heq)
       have hnadj := hS he₁ he₂ hne'

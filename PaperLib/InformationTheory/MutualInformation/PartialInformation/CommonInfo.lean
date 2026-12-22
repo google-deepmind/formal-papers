@@ -75,6 +75,8 @@ target-asymmetry witnesses, proved under standard Lean axioms.
   arXiv:1004.2515, doi:10.48550/arxiv.1004.2515.
 - S. Salamatian, A. Cohen, and M. Médard, *Maximum Entropy Functions: Approximate Gacs-Korner for
   Distributed Compression* (2016), arXiv:1604.03877, doi:10.48550/arxiv.1604.03877.
+* Aobo Lyu, Bing Yuan, Ou Deng, Mingzhe Yang, Jiang Zhang, *System Information Decomposition*,
+  arXiv:2306.08288 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -690,29 +692,29 @@ $C_{\mathrm{GK}}(X; P) \le I_\cap((X_j)_{j \ne i} \to X_i; P)$. -/
 theorem gacsKornerCommonInfo_le_setIntersectionRed_erase [∀ i, MeasurableSingletonClass (α i)]
     (P : Measure Ω) [IsProbabilityMeasure P]
     {X : Π i : ι, Ω → α i} (hX : ∀ i, Measurable (X i)) (i : ι) :
-    gacsKornerCommonInfo P X ≤ setIntersectionRed P (fun j : {j : ι // j ≠ i} ↦ X j.1) (X i) := by
+    gacsKornerCommonInfo P X ≤ setIntersectionRed P (fun j : {j : ι // j ≠ i} ↦ X j.val) (X i) := by
   rw [← setIntersectionRed_eq_gacsKornerCommonInfo P hX i]
   have hsub : setIntersectionRedSet P X (X i) ⊆
-      setIntersectionRedSet P (fun j : {j : ι // j ≠ i} ↦ X j.1) (X i) := by
+      setIntersectionRedSet P (fun j : {j : ι // j ≠ i} ↦ X j.val) (X i) := by
     rintro r ⟨k, Q, hQ, hQX, hr⟩
-    exact ⟨k, Q, hQ, fun j ↦ hQX j.1, hr⟩
+    exact ⟨k, Q, hQ, fun j ↦ hQX j.val, hr⟩
   rw [setIntersectionRed_def, setIntersectionRed_def]
   exact csSup_le_csSup
-    (bddAbove_setIntersectionRedSet P (fun j : {j : ι // j ≠ i} ↦ X j.1) (hX i))
+    (bddAbove_setIntersectionRedSet P (fun j : {j : ι // j ≠ i} ↦ X j.val) (hX i))
     (nonempty_setIntersectionRedSet P hX (X i)) hsub
 
 /-- **Gács–Körner tightness**: omitting any source variable $X_i$ from the refinement constraints
 leaves the redundancy toward $X_i$ equal to $C_{\mathrm{GK}}(X; P)$. -/
 @[expose] def IsGacsKornerTight
     (P : Measure Ω) (X : Π i : ι, Ω → α i) : Prop :=
-  ∀ i : ι, setIntersectionRed P (fun j : {j : ι // j ≠ i} ↦ X j.1) (X i) =
+  ∀ i : ι, setIntersectionRed P (fun j : {j : ι // j ≠ i} ↦ X j.val) (X i) =
     gacsKornerCommonInfo P X
 
 /-- Definitional unfolding of `IsGacsKornerTight`. -/
 lemma isGacsKornerTight_def
     (P : Measure Ω) (X : Π i : ι, Ω → α i) :
     IsGacsKornerTight P X =
-      (∀ i : ι, setIntersectionRed P (fun j : {j : ι // j ≠ i} ↦ X j.1) (X i) =
+      (∀ i : ι, setIntersectionRed P (fun j : {j : ι // j ≠ i} ↦ X j.val) (X i) =
         gacsKornerCommonInfo P X) := by rfl
 
 /-- Characterization of Gács–Körner tightness. -/
@@ -720,13 +722,13 @@ lemma isGacsKornerTight_def
 lemma isGacsKornerTight_iff
     (P : Measure Ω) (X : Π i : ι, Ω → α i) :
     IsGacsKornerTight P X ↔
-      ∀ i : ι, setIntersectionRed P (fun j : {j : ι // j ≠ i} ↦ X j.1) (X i) =
+      ∀ i : ι, setIntersectionRed P (fun j : {j : ι // j ≠ i} ↦ X j.val) (X i) =
         gacsKornerCommonInfo P X := by rfl
 
 /-- Under Gács–Körner tightness, target-excluded redundancy equals $C_{\mathrm{GK}}(X; P)$. -/
 theorem setIntersectionRed_erase_eq_of_isGacsKornerTight
     {P : Measure Ω} {X : Π i : ι, Ω → α i} (hTight : IsGacsKornerTight P X) (i : ι) :
-    setIntersectionRed P (fun j : {j : ι // j ≠ i} ↦ X j.1) (X i) =
+    setIntersectionRed P (fun j : {j : ι // j ≠ i} ↦ X j.val) (X i) =
       gacsKornerCommonInfo P X :=
   hTight i
 
@@ -864,10 +866,10 @@ $\log 2 - h_{\mathrm{bin}}(1/4) > 0$, whereas omitting $X_0$ yields $0 = C_{\mat
 theorem exists_bool_setIntersectionRed_target_asymm :
     ∃ (P : Measure (Bool × Bool)) (X : Fin 3 → Bool × Bool → Bool),
       IsProbabilityMeasure P ∧ (∀ i, Measurable (X i)) ∧
-        setIntersectionRed P (fun j : {j : Fin 3 // j ≠ 2} ↦ X j.1) (X 2) =
+        setIntersectionRed P (fun j : {j : Fin 3 // j ≠ 2} ↦ X j.val) (X 2) =
           Real.log 2 - Real.binEntropy (4⁻¹ : ℝ) ∧
         0 < Real.log 2 - Real.binEntropy (4⁻¹ : ℝ) ∧
-        setIntersectionRed P (fun j : {j : Fin 3 // j ≠ 0} ↦ X j.1) (X 0) = 0 ∧
+        setIntersectionRed P (fun j : {j : Fin 3 // j ≠ 0} ↦ X j.val) (X 0) = 0 ∧
         gacsKornerCommonInfo P X = 0 := by
   let p₁ : PMF Bool := PMF.uniformFintype Bool
   let p₂ : PMF Bool := PMF.ofFintype (fun b : Bool ↦ cond b (4⁻¹ : ℝ≥0∞) (3 * 4⁻¹)) (by
@@ -963,13 +965,13 @@ theorem exists_bool_setIntersectionRed_target_asymm :
     rw [mutualInfoRV_comm (hX 0).aemeasurable (hX 2).aemeasurable,
       toReal_mutualInfoRV_eq_sub_condEntropyRVReal (hX 2).aemeasurable (hX 0).aemeasurable,
       hH_X2, hcond]
-  have hred2 : setIntersectionRed P (fun j : {j : Fin 3 // j ≠ 2} ↦ X j.1) (X 2) =
+  have hred2 : setIntersectionRed P (fun j : {j : Fin 3 // j ≠ 2} ↦ X j.val) (X 2) =
       Real.log 2 - Real.binEntropy (4⁻¹ : ℝ) := by
     rw [← hmi02]
     refine le_antisymm
-      (setIntersectionRed_le_mutualInfoRV P (fun j : {j : Fin 3 // j ≠ 2} ↦ X j.1)
+      (setIntersectionRed_le_mutualInfoRV P (fun j : {j : Fin 3 // j ≠ 2} ↦ X j.val)
         ⟨0, by decide⟩ (hX 0) (hX 2)) ?_
-    refine le_setIntersectionRed_of_detRefines P (fun j ↦ hX j.1) (hX 2) (hX 0) fun j ↦ ?_
+    refine le_setIntersectionRed_of_detRefines P (fun j ↦ hX j.val) (hX 2) (hX 0) fun j ↦ ?_
     rcases j with ⟨j, hj⟩
     fin_cases j
     · exact detRefines_refl (hX 0).aemeasurable
@@ -993,7 +995,7 @@ theorem exists_bool_setIntersectionRed_target_asymm :
       ring
     linarith
   have hconst_erase0 : ∀ {k : ℕ} (Q : Bool × Bool → Fin (k + 1)), Measurable Q →
-      (∀ j : {j : Fin 3 // j ≠ 0}, detRefines P Q (X j.1)) →
+      (∀ j : {j : Fin 3 // j ≠ 0}, detRefines P Q (X j.val)) →
       ∀ z : Bool × Bool, Q z = Q (false, false) := fun Q hQ hQX z ↦ by
     have hfst : detRefines P Q Prod.fst := hQX ⟨1, by decide⟩
     have hxor : detRefines P Q (fun w : Bool × Bool ↦ xor w.1 w.2) := hQX ⟨2, by decide⟩
@@ -1008,7 +1010,7 @@ theorem exists_bool_setIntersectionRed_target_asymm :
         (hP_pos _) (hP_pos _) rfl
     rcases z with ⟨a, b⟩
     cases a <;> cases b <;> simp [htt_tf, hft_ff, htf_ft]
-  have hred0 : setIntersectionRed P (fun j : {j : Fin 3 // j ≠ 0} ↦ X j.1) (X 0) = 0 := by
+  have hred0 : setIntersectionRed P (fun j : {j : Fin 3 // j ≠ 0} ↦ X j.val) (X 0) = 0 := by
     refine le_antisymm ?_ (setIntersectionRed_nonneg P _ _)
     rw [setIntersectionRed_def]
     refine Real.sSup_le (fun r ⟨k, Q, hQ, hQX, hr⟩ ↦ ?_) le_rfl

@@ -36,6 +36,11 @@ pseudo-epimorphisms.
   `Order.no_alphaPair_iff_forall_immediateSucc_nontrivial`,
   `Order.no_nonMax_betaPair_iff_forall_immediateSucc_ne`,
   `Order.forall_injective_of_injOn_maxElements_iff_no_pairs`.
+
+## References
+
+* Ivan Chajda, Helmut Länger, *The logic with unsharp implication and negation*,
+  arXiv:2301.02205 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -284,9 +289,9 @@ theorem le_strictPointDepth_of_strictMono {p : P} {m : ℕ} {f : Fin m → P}
       Nat.sSup_mem (posetPointDepth_set_nonempty p) (posetPointDepth_set_bddAbove p)
     obtain ⟨_, g, hg⟩ := hmem
     let d := posetPointDepth p - 1
-    let f : Fin d → P := fun i ↦ g ⟨i.1 + 1, by omega⟩
+    let f : Fin d → P := fun i ↦ g ⟨i.val + 1, by omega⟩
     have hd_le : d ≤ strictPointDepth p := le_strictPointDepth_of_strictMono (f := f)
-      (fun i ↦ lt_of_le_of_lt (hg.1 ⟨0, by omega⟩) (hg.2 (Nat.zero_lt_succ i.1)))
+      (fun i ↦ lt_of_le_of_lt (hg.1 ⟨0, by omega⟩) (hg.2 (Nat.zero_lt_succ i.val)))
       (fun _ _ hij ↦ hg.2 (Nat.add_lt_add_right hij 1))
     omega
 
@@ -327,7 +332,7 @@ theorem posetDepth_eq_sup_strictPointDepth_add_one :
     · rw [h0]; exact Nat.zero_le _
     · let p₀ : P := f ⟨0, hpos⟩
       calc posetDepth P ≤ posetPointDepth p₀ :=
-            le_posetPointDepth_of_isUpperChain ⟨fun i ↦ hf.monotone (Nat.zero_le i.1), hf⟩
+            le_posetPointDepth_of_isUpperChain ⟨fun i ↦ hf.monotone (Nat.zero_le i.val), hf⟩
         _ = strictPointDepth p₀ + 1 := (strictPointDepth_add_one p₀).symm
         _ ≤ Finset.univ.sup (fun p : P ↦ strictPointDepth p + 1) :=
             Finset.le_sup (f := fun p : P ↦ strictPointDepth p + 1) (Finset.mem_univ p₀)
@@ -599,7 +604,7 @@ noncomputable def alphaRetract {x y : P} (h : IsAlphaPair x y) :
     · simp only [ha, hb, ↓reduceDIte, Subtype.mk_le_mk]; exact hab
   exists_map_eq_of_map_le' a b hab := by
     classical
-    refine ⟨b.1, ?_, by simp [b.2]⟩
+    refine ⟨b.val, ?_, by simp [b.property]⟩
     by_cases ha : a = x
     · subst ha; simp only [↓reduceDIte] at hab; exact h.lt.le.trans hab
     · simp only [ha, ↓reduceDIte] at hab; exact hab
@@ -615,7 +620,7 @@ theorem alphaRetract_def {x y : P} (h : IsAlphaPair x y) (z : P) :
     (hz : z ≠ x) : alphaRetract h z = ⟨z, hz⟩ := by classical simp [alphaRetract_def, hz]
 
 @[simp, grind =] lemma alphaRetract_retract {x y : P} (h : IsAlphaPair x y)
-    (z : {z : P // z ≠ x}) : alphaRetract h z.1 = z := alphaRetract_apply_of_ne h z.2
+    (z : {z : P // z ≠ x}) : alphaRetract h z.val = z := alphaRetract_apply_of_ne h z.property
 
 /-- Exact kernel characterization: `alphaRetract h` identifies precisely `{x, y}`. -/
 theorem alphaRetract_eq_iff {x y : P} (h : IsAlphaPair x y) {a b : P} :
@@ -632,7 +637,7 @@ theorem alphaRetract_eq_iff {x y : P} (h : IsAlphaPair x y) {a b : P} :
     exact ⟨Or.inl, by rintro (hab | ⟨rfl, _⟩ | ⟨_, rfl⟩) <;> tauto⟩
 
 theorem alphaRetract_surjective {x y : P} (h : IsAlphaPair x y) :
-    Function.Surjective (alphaRetract h) := fun z ↦ ⟨z.1, alphaRetract_retract h z⟩
+    Function.Surjective (alphaRetract h) := fun z ↦ ⟨z.val, alphaRetract_retract h z⟩
 
 theorem alphaRetract_not_injective {x y : P} (h : IsAlphaPair x y) :
     ¬ Function.Injective (alphaRetract h) := fun hinj ↦
@@ -650,7 +655,7 @@ theorem alphaRetract_injOn_maxElements {x y : P} (h : IsAlphaPair x y) :
 `alphaRetract h` via `z ↦ f z.1`. -/
 def IsAlphaPair.factor {x y : P} (h : IsAlphaPair x y) (f : PseudoEpimorphism P Q)
     (hf : f x = f y) : PseudoEpimorphism {z : P // z ≠ x} Q where
-  toFun z := f z.1
+  toFun z := f z.val
   monotone' _ _ hab := f.monotone hab
   exists_map_eq_of_map_le' _ _ hq := by
     obtain ⟨c, huc, rfl⟩ := exists_map_eq_of_map_le f hq
@@ -660,7 +665,7 @@ def IsAlphaPair.factor {x y : P} (h : IsAlphaPair x y) (f : PseudoEpimorphism P 
 
 @[simp, grind =] lemma IsAlphaPair.factor_apply {x y : P} (h : IsAlphaPair x y)
     (f : PseudoEpimorphism P Q) (hf : f x = f y) (z : {z : P // z ≠ x}) :
-    h.factor f hf z = f z.1 := rfl
+    h.factor f hf z = f z.val := rfl
 
 theorem IsAlphaPair.factor_comp_alphaRetract {x y : P} (h : IsAlphaPair x y)
     (f : PseudoEpimorphism P Q) (hf : f x = f y) :
@@ -678,18 +683,18 @@ noncomputable def IsAlphaPair.orderIsoOfIdentifiesPair {x y : P} (h : IsAlphaPai
   have hxy : f x = f y := (hker x y).mpr (Or.inr (Or.inl ⟨rfl, rfl⟩))
   { toEquiv := Equiv.ofBijective (h.factor f hxy)
       ⟨fun u v huv ↦ by
-        rcases (hker u.1 v.1).mp huv with heq | ⟨hux, _⟩ | ⟨_, hvx⟩
+        rcases (hker u.val v.val).mp huv with heq | ⟨hux, _⟩ | ⟨_, hvx⟩
         · exact Subtype.ext heq
-        · exact (u.2 hux).elim
-        · exact (v.2 hvx).elim,
+        · exact (u.property hux).elim
+        · exact (v.property hvx).elim,
        fun q ↦ let ⟨a, ha⟩ := hsurj q; ⟨alphaRetract h a, by
          simpa [ha] using DFunLike.congr_fun (h.factor_comp_alphaRetract f hxy) a⟩⟩
     map_rel_iff' {u v} := ⟨fun huv ↦ by
       obtain ⟨c, huc, hcf⟩ := exists_map_eq_of_map_le f huv
-      rcases (hker c v.1).mp hcf with rfl | ⟨rfl, rfl⟩ | ⟨_, hvx⟩
+      rcases (hker c v.val).mp hcf with rfl | ⟨rfl, rfl⟩ | ⟨_, hvx⟩
       · exact huc
       · exact huc.trans h.lt.le
-      · exact (v.2 hvx).elim, fun huv ↦ f.monotone huv⟩ }
+      · exact (v.property hvx).elim, fun huv ↦ f.monotone huv⟩ }
 
 end AlphaRetract
 
@@ -710,7 +715,7 @@ namespace BetaQuot
 /-- Equivalence between `Order.BetaQuot h` and `{z : P // z ≠ y}`. -/
 def equivSubtype {x y : P} (h : IsBetaPair x y) : BetaQuot h ≃ {z : P // z ≠ y} where
   toFun u := ⟨u.val, u.ne_right⟩
-  invFun z := ⟨z.1, z.2⟩
+  invFun z := ⟨z.val, z.property⟩
   left_inv := fun ⟨_, _⟩ ↦ rfl
   right_inv := fun ⟨_, _⟩ ↦ rfl
 
@@ -718,7 +723,7 @@ def equivSubtype {x y : P} (h : IsBetaPair x y) : BetaQuot h ≃ {z : P // z ≠
     equivSubtype h u = ⟨u.val, u.ne_right⟩ := rfl
 
 @[simp, grind =] lemma equivSubtype_symm_apply {x y : P} (h : IsBetaPair x y)
-    (z : {z : P // z ≠ y}) : (equivSubtype h).symm z = ⟨z.1, z.2⟩ := rfl
+    (z : {z : P // z ≠ y}) : (equivSubtype h).symm z = ⟨z.val, z.property⟩ := rfl
 
 instance instFinite {x y : P} (h : IsBetaPair x y) [Finite P] : Finite (BetaQuot h) :=
   Finite.of_equiv {z : P // z ≠ y} (equivSubtype h).symm

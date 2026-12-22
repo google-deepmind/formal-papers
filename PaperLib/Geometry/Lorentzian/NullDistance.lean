@@ -36,6 +36,11 @@ causality-encoding relation `nullDistRel`:
 * `TauCeti.Manifold.nullDistRel`, `TauCeti.Manifold.nullDistRel_iff_of_preconnected`,
   `TauCeti.Manifold.LipCausalLe.nullDistRel`, `TauCeti.Manifold.nullDistRel.refl`,
   `TauCeti.Manifold.nullDistRel.trans`
+
+## References
+
+* Annegret Burtscher, Leonardo García-Heveling, *Global Hyperbolicity through the Eyes of the
+  Null Distance*, arXiv:2209.15610 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

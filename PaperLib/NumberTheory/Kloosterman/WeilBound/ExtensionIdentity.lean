@@ -27,6 +27,11 @@ degree $n \ge 1$.
   `Polynomial.one_add_mul_X_add_mul_X_sq_eq_iff`,
   `AddChar.kloostermanSum_comp_trace_eq_neg_pow_add_pow`: Newton's recurrence, quadratic
   factorization equivalence, and Carlitz's extension identity.
+
+## References
+
+* Haode Yan, Kangquan Li, *A class of locally differentially $4$-uniform power functions with
+  Niho exponents*, arXiv:2604.13967 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -406,7 +411,7 @@ private lemma coeff_euler_prod_eq_carlitzDegreeSum {F S : Type*} [Field F] [Fint
   let poly : (I → Fin (N + 1)) → F[X] := fun e ↦ ∏ P : I, (P : F[X]) ^ (e P : ℕ)
   have hpoly_mem (e : I → Fin (N + 1)) : poly e ∈ monicNonzeroConstSubmonoid F :=
     Submonoid.prod_mem _ fun P _ ↦
-      Submonoid.pow_mem _ (mem_monicIrredNonzeroConstFinset_iff.mp P.2).1 _
+      Submonoid.pow_mem _ (mem_monicIrredNonzeroConstFinset_iff.mp P.property).1 _
   have hpoly_monic (e : I → Fin (N + 1)) : (poly e).Monic :=
     (mem_monicNonzeroConstSubmonoid_iff.mp (hpoly_mem e)).1
   have hpoly_deg (e : I → Fin (N + 1)) :
@@ -414,13 +419,14 @@ private lemma coeff_euler_prod_eq_carlitzDegreeSum {F S : Type*} [Field F] [Fint
     dsimp only [poly]
     rw [natDegree_prod_of_monic _ _ fun P _ ↦
       (mem_monicNonzeroConstSubmonoid_iff.mp
-        (mem_monicIrredNonzeroConstFinset_iff.mp P.2).1).1.pow _]
+        (mem_monicIrredNonzeroConstFinset_iff.mp P.property).1).1.pow _]
     exact Finset.sum_congr rfl fun P _ ↦ (mem_monicNonzeroConstSubmonoid_iff.mp
-      (mem_monicIrredNonzeroConstFinset_iff.mp P.2).1).1.natDegree_pow _
+      (mem_monicIrredNonzeroConstFinset_iff.mp P.property).1).1.natDegree_pow _
   have hpoly_char (e : I → Fin (N + 1)) : carlitzKloostermanChar ψ a b (poly e) =
       ∏ P : I, carlitzKloostermanChar ψ a b (P : F[X]) ^ (e P : ℕ) := by
     have hsub : (⟨poly e, hpoly_mem e⟩ : monicNonzeroConstSubmonoid F) =
-        ∏ P : I, ⟨(P : F[X]), (mem_monicIrredNonzeroConstFinset_iff.mp P.2).1⟩ ^ (e P : ℕ) := by
+        ∏ P : I, ⟨(P : F[X]), (mem_monicIrredNonzeroConstFinset_iff.mp P.property).1⟩ ^
+            (e P : ℕ) := by
       ext1; push_cast; rfl
     rw [← carlitzKloostermanCharHom_apply ψ a b ⟨poly e, hpoly_mem e⟩, hsub, map_prod]
     exact Finset.prod_congr rfl fun P _ ↦ by rw [map_pow, carlitzKloostermanCharHom_apply]
@@ -442,11 +448,11 @@ private lemma coeff_euler_prod_eq_carlitzDegreeSum {F S : Type*} [Field F] [Fint
       induction s using Finset.induction_on with
       | empty => simp
       | insert P s hPs ih =>
-        have hP' := mem_monicIrredNonzeroConstFinset_iff.mp P.2
+        have hP' := mem_monicIrredNonzeroConstFinset_iff.mp P.property
         have hP0 : (P : F[X]) ^ (e P : ℕ) ≠ 0 := pow_ne_zero _ hP'.2.1.ne_zero
         have hs0 : (∏ Q ∈ s, (Q : F[X]) ^ (e Q : ℕ)) ≠ 0 :=
           Finset.prod_ne_zero_iff.mpr fun Q _ ↦
-            pow_ne_zero _ (mem_monicIrredNonzeroConstFinset_iff.mp Q.2).2.1.ne_zero
+            pow_ne_zero _ (mem_monicIrredNonzeroConstFinset_iff.mp Q.property).2.1.ne_zero
         rw [Finset.prod_insert hPs, Finset.sum_insert hPs,
           UniqueFactorizationMonoid.normalizedFactors_mul hP0 hs0, ih,
           UniqueFactorizationMonoid.normalizedFactors_pow,
@@ -512,7 +518,7 @@ private lemma coeff_euler_prod_eq_carlitzDegreeSum {F S : Type*} [Field F] [Fint
       · have hz1 : ∑ P : I, Multiset.count q (Multiset.replicate (e P : ℕ) (P : F[X])) = 0 :=
           Finset.sum_eq_zero fun P _ ↦ by
             rw [Multiset.count_replicate, ite_eq_right]
-            intro h; exact hq_mem (h ▸ P.2)
+            intro h; exact hq_mem (h ▸ P.property)
         have hz2 : Multiset.count q (UniqueFactorizationMonoid.normalizedFactors g) = 0 := by
           rw [Multiset.count_eq_zero]; intro hq_nf; apply hq_mem
           have hq_dvd := UniqueFactorizationMonoid.dvd_of_mem_normalizedFactors hq_nf
@@ -549,7 +555,7 @@ private lemma euler_prod_log_deriv {F : Type*} [Field F] [Fintype F]
   classical
   let I := monicIrredNonzeroConstFinset F N
   have hP_deg_pos (P : I) : 1 ≤ (P : F[X]).natDegree :=
-    (mem_monicIrredNonzeroConstFinset_iff.mp P.2).2.1.natDegree_pos
+    (mem_monicIrredNonzeroConstFinset_iff.mp P.property).2.1.natDegree_pos
   have hu_unit (P : I) : IsUnit (1 - PowerSeries.C (carlitzKloostermanChar ψ a b (P : F[X])) *
       PowerSeries.X ^ (P : F[X]).natDegree) := by
     rw [PowerSeries.isUnit_iff_constantCoeff, map_sub, map_one, map_mul, map_pow,

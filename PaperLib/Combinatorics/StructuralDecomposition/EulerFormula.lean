@@ -112,7 +112,7 @@ private lemma card_connectedComponent_deleteEdges_of_isBridge [Finite V] {G : Si
   let f : H.ConnectedComponent → G.ConnectedComponent :=
     Quot.lift G.connectedComponentMk fun _ _ hr ↦
       ConnectedComponent.eq.mpr (hr.mono (deleteEdges_le _))
-  let g : {c : H.ConnectedComponent // c ≠ cv} → G.ConnectedComponent := fun c ↦ f c.1
+  let g : {c : H.ConnectedComponent // c ≠ cv} → G.ConnectedComponent := fun c ↦ f c.val
   have hg_bij : Function.Bijective g := by
     refine ⟨?_, ?_⟩
     · rintro ⟨c₁, hc₁⟩ ⟨c₂, hc₂⟩ hEq
@@ -327,7 +327,7 @@ private lemma bridgeless_euler_bounds [Finite V] {G : SimpleGraph V}
   let _ : Fintype (ConnectedComponents ↥Dᶜ) := Fintype.ofFinite _
   let _ : Fintype G.edgeSet := Fintype.ofFinite _
   let Inc : ConnectedComponents ↥Dᶜ → G.edgeSet → Prop :=
-    fun f e ↦ (edgeInterior γ e.1 ∩ frontier (faceSet D f)).Nonempty
+    fun f e ↦ (edgeInterior γ e.val ∩ frontier (faceSet D f)).Nonempty
   have hedge_deg : ∀ e : G.edgeSet, (Finset.univ.filter fun f ↦ Inc f e).card = 2 := by
     intro ⟨e, he⟩
     induction e using Sym2.ind with | _ u v =>
@@ -449,7 +449,7 @@ private lemma bridgeless_euler_bounds [Finite V] {G : SimpleGraph V}
         ∑ f : ConnectedComponents ↥Dᶜ, (Finset.univ.filter fun e : G.edgeSet ↦ Inc f e).card :=
       Finset.sum_le_sum fun f _ ↦ by
         obtain ⟨H, hH_le, _, c, hc, hle⟩ := hface_cycle f
-        have hcfH : H.CliqueFree 3 := fun s hs ↦ hcf s ⟨hs.1.mono hH_le, hs.2⟩
+        have hcfH : H.CliqueFree 3 := fun s hs ↦ hcf s ⟨hs.isClique.mono hH_le, hs.card_eq⟩
         exact (four_le_length_of_isCycle_of_cliqueFree hcfH hc).trans hle
     rw [Finset.sum_const, Finset.card_univ, smul_eq_mul, ← Nat.card_eq_fintype_card,
       hdouble] at hsum
@@ -531,7 +531,7 @@ private lemma ncard_edgeSet_partition [Finite V] {H : SimpleGraph V} {S : Set V}
         induction e using Sym2.ind with | _ a b =>
         refine ⟨he, fun x hx ↦ ?_⟩
         obtain ⟨y, _, rfl⟩ := Sym2.mem_map.mp hx
-        exact y.2⟩
+        exact y.property⟩
     have hf_bij : Function.Bijective f := by
       refine ⟨fun ⟨e₁, _⟩ ⟨e₂, _⟩ hEq ↦ Subtype.ext ?_, fun ⟨e, heH, heT⟩ ↦ ?_⟩
       · exact Sym2.map.injective Subtype.val_injective (congrArg Subtype.val hEq)

@@ -511,13 +511,13 @@ theorem walsh_integral_bdg_moment [IsProbabilityMeasure μ]
       have hdt : 0 < bdgDt T n := bdgDt_pos hT n
       have hdx : 0 < bdgDx n := bdgDx_pos n
       have hvol_pos : 0 < bdgDt T n * bdgDx n := mul_pos hdt hdx
-      let t_n : Fin (n + 2) → ℝ := fun i ↦ bdgTPt T n (i.1 + 1)
+      let t_n : Fin (n + 2) → ℝ := fun i ↦ bdgTPt T n (i.val + 1)
       have ht0 : 0 ≤ t_n 0 := bdgTPt_nonneg hT n 1
       have ht_mono : ∀ k : Fin (n + 1), t_n k.castSucc ≤ t_n k.succ := fun k ↦
         bdgTPt_mono hT n (by simp only [Fin.val_castSucc, Fin.val_succ]; omega)
       have htT : t_n (Fin.last (n + 1)) ≤ T := (bdgTPt_last n).le
       let φ_n : Fin (bdgSpaceCount n) → ℝ → ℝ := fun j y ↦
-        (Ioc (bdgXPt n j.1) (bdgXPt n (j.1 + 1))).indicator (fun _ ↦ (1 : ℝ)) y
+        (Ioc (bdgXPt n j.val) (bdgXPt n (j.val + 1))).indicator (fun _ ↦ (1 : ℝ)) y
       have hφ_lp : ∀ j, MemLp (φ_n j) 2 (volume : Measure ℝ) := fun j ↦
         memLp_indicator_const 2 measurableSet_Ioc.nullMeasurableSet 1
           (Or.inr (by rw [Real.volume_Ioc]; exact ENNReal.ofReal_ne_top))
@@ -525,7 +525,7 @@ theorem walsh_integral_bdg_moment [IsProbabilityMeasure μ]
         intro i j hij
         refine integral_eq_zero_of_ae (.of_forall fun y ↦ ?_)
         dsimp only [φ_n, Pi.zero_apply]
-        by_cases hi : y ∈ Ioc (bdgXPt n i.1) (bdgXPt n (i.1 + 1))
+        by_cases hi : y ∈ Ioc (bdgXPt n i.val) (bdgXPt n (i.val + 1))
         · have hj := Set.disjoint_left.mp (bdgXPt_Ioc_disjoint n hij) hi
           rw [indicator_of_mem hi, indicator_of_notMem hj, mul_zero]
         · rw [indicator_of_notMem hi, zero_mul]
@@ -533,9 +533,9 @@ theorem walsh_integral_bdg_moment [IsProbabilityMeasure μ]
           ∃ Z : Ω → ℝ, Measurable[ℱ (t_n k.castSucc)] Z ∧
             (fun om ↦ (bdgDt T n * bdgDx n)⁻¹ * ∫ w in bdgAvgCell T n k j, H w om ∂ν) =ᵐ[μ] Z ∧
             MemLp Z 2 μ := fun k j ↦ by
-        have hka : 0 ≤ bdgTPt T n k.1 := bdgTPt_nonneg hT n k.1
+        have hka : 0 ≤ bdgTPt T n k.val := bdgTPt_nonneg hT n k.val
         obtain ⟨Z₀, hZ₀m, hZ₀e⟩ := adapted_setIntegral_of_predictable
-          (c := bdgXPt n j.1) (d := bdgXPt n (j.1 + 1)) hka le_rfl hH
+          (c := bdgXPt n j.val) (d := bdgXPt n (j.val + 1)) hka le_rfl hH
         let Z : Ω → ℝ := fun om ↦ (bdgDt T n * bdgDx n)⁻¹ * Z₀ om
         have hZm : Measurable[ℱ (t_n k.castSucc)] Z := measurable_const.mul hZ₀m
         have hZe : (fun om ↦ (bdgDt T n * bdgDx n)⁻¹ *
@@ -595,7 +595,7 @@ theorem walsh_integral_bdg_moment [IsProbabilityMeasure μ]
         refine Finset.sum_congr rfl fun p _ ↦ ?_
         by_cases h1 : t_n p.1.castSucc < z.1 ∧ z.1 ≤ t_n p.1.succ
         · rw [ite_eq_left h1]; dsimp only [φ_n]
-          by_cases h2 : z.2 ∈ Ioc (bdgXPt n p.2.1) (bdgXPt n (p.2.1 + 1))
+          by_cases h2 : z.2 ∈ Ioc (bdgXPt n p.2.val) (bdgXPt n (p.2.val + 1))
           · have hm : z ∈ bdgOutCell T n p.1 p.2 := ⟨h1, h2⟩
             rw [indicator_of_mem h2, one_mul, indicator_of_mem hm]
           · have hm : z ∉ bdgOutCell T n p.1 p.2 := fun h ↦ h2 h.2
@@ -781,8 +781,9 @@ theorem walsh_integral_bdg_moment [IsProbabilityMeasure μ]
       eLpNorm_le_of_tendstoInMeasure (.of_forall hbound) htim
         (fun n ↦ (hJ.isometry _ (hHseq_pred n)).1.aestronglyMeasurable)
     have hJH_mem : MemLp (J H) ((2 * m : ℕ) : ℝ≥0∞) μ :=
-      lt_of_le_of_lt heLp_le
-        (ENNReal.rpow_lt_top_of_nonneg (by positivity) ENNReal.ofReal_ne_top)
+      (memLp_iff_eLpNorm_of_ne_zero hm2_ne).mpr <|
+        lt_of_le_of_lt heLp_le
+          (ENNReal.rpow_lt_top_of_nonneg (by positivity) ENNReal.ofReal_ne_top)
     refine ⟨hJH_mem, ?_⟩
     have hpow := ENNReal.rpow_le_rpow heLp_le hm2_pos.le
     rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hm2_ne hm2_top hJH_mem.aestronglyMeasurable,

@@ -67,6 +67,12 @@ All declarations in this module use only standard Lean axioms (`propext`, `Class
 - `Matrix.exists_strict_quantumPinsker_diagonal_fin_two`,
   `Matrix.exists_strict_quantumPinsker_noncomm_fin_two`,
   `Matrix.exists_eq_quantumPinsker_fin_two`
+
+## References
+
+* Francisca Vasconcelos, Emmanouil-Vasileios Vlatakis-Gkaragkounis, Panayotis Mertikopoulos,
+  Georgios Piliouras, Michael I. Jordan, *A Quadratic Speedup in Finding Nash Equilibria of
+  Quantum Zero-Sum Games*, arXiv:2311.10859 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -89,7 +95,7 @@ variable {𝕜 n : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
 theorem relativeEntropy_conj_unitary (U : unitaryGroup n 𝕜) (ρ σ : Matrix n n 𝕜) :
     relativeEntropy ((U : Matrix n n 𝕜) * ρ * (U : Matrix n n 𝕜)ᴴ)
       ((U : Matrix n n 𝕜) * σ * (U : Matrix n n 𝕜)ᴴ) = relativeEntropy ρ σ :=
-  relativeEntropy_conj_of_unitary U.2 ρ σ
+  relativeEntropy_conj_of_unitary U.property ρ σ
 
 /-- The real trace expression `re Tr(ρ (log ρ - log σ))` is invariant under simultaneous unitary
 conjugation `(U * ρ * Uᴴ, U * σ * Uᴴ)`. -/
@@ -100,7 +106,7 @@ theorem re_relativeEntropy_conj_unitary (U : unitaryGroup n 𝕜) (ρ σ : Matri
       RCLike.re (ρ * (cfc Real.log ρ - cfc Real.log σ)).trace := by
   let W : Matrix n n 𝕜 := (U : Matrix n n 𝕜)
   have hW : Wᴴ * W = 1 := by
-    simpa only [W, star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U.2
+    simpa only [W, star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U.property
   rw [cfc_conj_of_conjTranspose_mul_self hW Real.log_zero ρ,
     cfc_conj_of_conjTranspose_mul_self hW Real.log_zero σ]
   have hsub : W * cfc Real.log ρ * Wᴴ - W * cfc Real.log σ * Wᴴ =
@@ -119,7 +125,7 @@ private lemma posDef_conj_unitary {A : Matrix n n 𝕜} (hA : A.PosDef) (U : uni
     ((U : Matrix n n 𝕜) * A * (U : Matrix n n 𝕜)ᴴ).PosDef := by
   let W : Matrix n n 𝕜 := (U : Matrix n n 𝕜)
   have hWWt : W * Wᴴ = 1 := by
-    simpa only [W, star_eq_conjTranspose] using mem_unitaryGroup_iff.mp U.2
+    simpa only [W, star_eq_conjTranspose] using mem_unitaryGroup_iff.mp U.property
   have hWinj : Function.Injective W.vecMul := by
     intro v₁ v₂ h
     have h' := congrArg (fun w ↦ w ᵥ* Wᴴ) h
@@ -406,7 +412,7 @@ theorem IsDensityMatrix.half_sq_schattenNorm_one_le_re_relativeEntropy_of_posDef
   have hρ'_pd : ρ'.PosDef := posDef_conj_unitary hρ_pd V
   have hσ'_pd : σ'.PosDef := posDef_conj_unitary hσ_pd V
   have hV_iso : Vmᴴ * Vm = 1 := by
-    simpa only [Vm, star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp V.2
+    simpa only [Vm, star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp V.property
   have hρ' : ρ'.IsDensityMatrix := hρ.conj_of_conjTranspose_mul_self hV_iso
   have hσ' : σ'.IsDensityMatrix := hσ.conj_of_conjTranspose_mul_self hV_iso
   let p : n → ℝ := fun i ↦ RCLike.re (ρ' i i)

@@ -44,6 +44,11 @@ finiteness, monotonicity, attainment, `ℕ∞` agreement, and $\mathbb{Z}$ bench
   `PaperLib.exists_isMinimalZeroSumSeq_subsetDavenportConst`,
   `PaperLib.exists_isMinimalZeroSumSeq_supportDavenportConst`: subset Davenport constants and
   Dickson finiteness.
+
+## References
+
+* Benjamin Girard, Alain Plagne, *The Davenport constant of low-dimensional boxes*,
+  arXiv:2610.16562 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -183,12 +188,12 @@ private lemma sum_finset_eq_sum_block_fiber {M : Type*} [AddCommMonoid M] {k : �
   exact Finset.sum_congr rfl fun i _ ↦ by simp [Finset.sum_filter]
 
 private lemma card_filter_lt_of_le {m c : ℕ} (hc : c ≤ m) :
-    (Finset.univ.filter (fun j : Fin m ↦ j.1 < c)).card = c := by
+    (Finset.univ.filter (fun j : Fin m ↦ j.val < c)).card = c := by
   have hmap : (Finset.univ : Finset (Fin c)).map (Fin.castLEEmb hc) =
-      Finset.univ.filter (fun j : Fin m ↦ j.1 < c) := by
+      Finset.univ.filter (fun j : Fin m ↦ j.val < c) := by
     ext j
     simp only [Finset.mem_map, Finset.mem_univ, true_and, Fin.castLEEmb_apply, Finset.mem_filter]
-    exact ⟨by rintro ⟨i, rfl⟩; exact i.2, fun hj ↦ ⟨⟨j.1, hj⟩, rfl⟩⟩
+    exact ⟨by rintro ⟨i, rfl⟩; exact i.isLt, fun hj ↦ ⟨⟨j.val, hj⟩, rfl⟩⟩
   rw [← hmap, Finset.card_map, Finset.card_fin]
 
 /-- Over an additive abelian group, `seqOfMultiplicity v m` is minimal zero-sum if and only if
@@ -201,11 +206,11 @@ theorem isMinimalZeroSumSeq_seqOfMultiplicity_iff {G : Type*} [AddCommGroup G] {
   rw [isMinimalZeroSumSeq_iff_forall_nonempty_sum_eq_zero, isZeroSumSeq_seqOfMultiplicity_iff]
   refine and_congr_right fun _ ↦
     ⟨fun hmin c hc_le ⟨i₀, hi₀⟩ hc_sum ↦ ?_, fun hmin I hne hIsum ↦ ?_⟩
-  · let S : Finset ((i : Fin k) × Fin (m i)) := Finset.univ.filter (fun p ↦ p.2.1 < c p.1)
+  · let S : Finset ((i : Fin k) × Fin (m i)) := Finset.univ.filter (fun p ↦ p.2.val < c p.1)
     let I : Finset (Fin (∑ i, m i)) := S.map finSigmaFinEquiv.toEmbedding
     have hfiber : ∀ i : Fin k,
         Finset.univ.filter (fun j : Fin (m i) ↦ finSigmaFinEquiv ⟨i, j⟩ ∈ I) =
-          Finset.univ.filter (fun j : Fin (m i) ↦ j.1 < c i) := fun i ↦ by ext j; simp [I, S]
+          Finset.univ.filter (fun j : Fin (m i) ↦ j.val < c i) := fun i ↦ by ext j; simp [I, S]
     have hIcard : I.card = ∑ i, c i := by
       have h1 := sum_finset_eq_sum_block_fiber I (fun _ ↦ (1 : ℕ))
       simp only [Finset.sum_const, smul_eq_mul, mul_one, hfiber] at h1
@@ -255,7 +260,7 @@ theorem exists_equiv_seqOfMultiplicity_of_range_eq {G : Type*} {k ℓ : ℕ} {v 
   have hidx : ∀ r : Fin ℓ, v (idx r) = a r := fun r ↦ Classical.choose_spec (hex r)
   let e₁ : Fin ℓ ≃ (i : Fin k) × {r : Fin ℓ // r ∈ F i} :=
     { toFun := fun r ↦ ⟨idx r, ⟨r, by simp [F, hidx r]⟩⟩
-      invFun := fun p ↦ p.2.1
+      invFun := fun p ↦ p.2.val
       left_inv := fun _ ↦ rfl
       right_inv := fun ⟨i, ⟨r, hr⟩⟩ ↦ by
         have hi : idx r = i := hv ((hidx r).trans (by simpa [F] using hr))
@@ -279,11 +284,11 @@ theorem exists_equiv_seqOfMultiplicity_of_ncard_range {G : Type*} {k ℓ : ℕ} 
   have hfin_card : Fintype.card (Set.range a) = k := by
     rw [← Nat.card_eq_fintype_card, Nat.card_coe_set_eq, hcard]
   let ev : Fin k ≃ Set.range a := (Fintype.equivFinOfCardEq hfin_card).symm
-  let v : Fin k → G := fun i ↦ (ev i).1
+  let v : Fin k → G := fun i ↦ (ev i).val
   have hv : Function.Injective v := Subtype.val_injective.comp ev.injective
   have hrange_v : Set.range v = Set.range a := by
     ext x
-    exact ⟨by rintro ⟨i, rfl⟩; exact (ev i).2, fun hx ↦ ⟨ev.symm ⟨x, hx⟩, by simp [v]⟩⟩
+    exact ⟨by rintro ⟨i, rfl⟩; exact (ev i).property, fun hx ↦ ⟨ev.symm ⟨x, hx⟩, by simp [v]⟩⟩
   obtain ⟨m, e, hm, ha⟩ := exists_equiv_seqOfMultiplicity_of_range_eq hv hrange_v.symm
   exact ⟨v, m, e, hv, hrange_v, hm, ha⟩
 
@@ -680,7 +685,7 @@ section DicksonFiniteness
 private lemma sum_fiber_card_smul {α M : Type*} [DecidableEq α] [AddCommMonoid M] {X : Set α}
     (F : Finset α) (hF : ∀ x, x ∈ F ↔ x ∈ X) {ℓ : ℕ} (a : Fin ℓ → α) (haX : Set.range a ⊆ X)
     (f : α → M) :
-    ∑ x : ↥F, (Finset.univ.filter (fun r : Fin ℓ ↦ a r = x.1)).card • f x.1 =
+    ∑ x : ↥F, (Finset.univ.filter (fun r : Fin ℓ ↦ a r = x.val)).card • f x.val =
       ∑ r : Fin ℓ, f (a r) := by
   simp only [← Finset.sum_const, Finset.sum_filter]
   rw [Finset.sum_comm]
@@ -689,7 +694,7 @@ private lemma sum_fiber_card_smul {α M : Type*} [DecidableEq α] [AddCommMonoid
   rw [Fintype.sum_eq_single x₀]
   · simp [x₀]
   · intro x hx
-    have hne : a r ≠ x.1 := fun heq ↦ hx (Subtype.ext heq.symm)
+    have hne : a r ≠ x.val := fun heq ↦ hx (Subtype.ext heq.symm)
     simp [hne]
 
 private lemma nat_sSup_le_of_forall {S : Set ℕ} {B : ℕ} (h : ∀ n ∈ S, n ≤ B) : sSup S ≤ B := by
@@ -720,7 +725,7 @@ theorem bddAbove_subsetMinimalZeroSumLengths_of_finite {X : Set G} (hX : X.Finit
   classical
   let F : Finset G := hX.toFinset
   let multVec : ∀ {ℓ : ℕ}, (Fin ℓ → G) → (↥F → ℕ) :=
-    fun {ℓ} a x ↦ (Finset.univ.filter (fun r : Fin ℓ ↦ a r = x.1)).card
+    fun {ℓ} a x ↦ (Finset.univ.filter (fun r : Fin ℓ ↦ a r = x.val)).card
   have hmult_len : ∀ {ℓ : ℕ} (a : Fin ℓ → G), Set.range a ⊆ X → ∑ x : ↥F, multVec a x = ℓ :=
     fun a haX ↦ by
       simpa [multVec] using sum_fiber_card_smul F (fun _ ↦ hX.mem_toFinset) a haX (fun _ ↦ (1 : ℕ))
@@ -741,7 +746,7 @@ theorem bddAbove_subsetMinimalZeroSumLengths_of_finite {X : Set G} (hX : X.Finit
       rw [Finset.card_biUnion hdisj]; simp_rw [hC_card]; exact hmult_len a haX
     have hIsum : ∑ r ∈ I, b r = 0 := by
       rw [Finset.sum_biUnion hdisj]
-      have hC_sum : ∀ x : ↥F, ∑ r ∈ C x, b r = multVec a x • x.1 := fun x ↦ by
+      have hC_sum : ∀ x : ↥F, ∑ r ∈ C x, b r = multVec a x • x.val := fun x ↦ by
         rw [Finset.sum_congr rfl fun r hr ↦ (Finset.mem_filter.mp (hC_sub x hr)).2,
           Finset.sum_const, hC_card x]
       simp_rw [hC_sum]

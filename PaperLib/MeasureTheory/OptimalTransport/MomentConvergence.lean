@@ -95,9 +95,9 @@ theorem hasFiniteMoment_mono_exponent {X : Type*} [MeasurableSpace X] [EDist X] 
 variable {X : Type*} [PseudoMetricSpace X]
 
 private theorem set_dist_ge_eq_nndist (x₀ : X) (R : ℝ≥0) :
-    {y : X | (R : ℝ) ≤ dist y x₀} = {y : X | R ≤ nndist x₀ y} := by
+    {y : X | (R : ℝ) ≤ dist y x₀} = {y : X | R ≤ nnDist x₀ y} := by
   ext y
-  rw [mem_ofPred_eq, mem_ofPred_eq, dist_comm, dist_nndist, NNReal.coe_le_coe]
+  rw [mem_ofPred_eq, mem_ofPred_eq, dist_comm, dist_nnDist, NNReal.coe_le_coe]
 
 private theorem enorm_dist_rpow_eq_edist_rpow {q : ℝ} (hq0 : 0 ≤ q) (x₀ y : X) :
     ‖dist y x₀ ^ q‖ₑ = edist x₀ y ^ q := by
@@ -248,9 +248,9 @@ theorem setIntegral_norm_le_two_mul_const_mul_toReal_setLIntegral {F : Type*}
     {x₀ : X} {f : X → F} (hf : AEStronglyMeasurable f μ)
     (hbound : ∀ y, ‖f y‖ ≤ C * (1 + dist y x₀ ^ q)) :
     ∫ y in {y | (R : ℝ) ≤ dist y x₀}, ‖f y‖ ∂μ ≤
-      2 * C * (∫⁻ y in {y | R ≤ nndist x₀ y}, edist x₀ y ^ q ∂μ).toReal := by
+      2 * C * (∫⁻ y in {y | R ≤ nnDist x₀ y}, edist x₀ y ^ q ∂μ).toReal := by
   have hdi := integrable_dist_rpow_of_hasFiniteMoment hμ hq0 hqp x₀
-  have hlt : ∫⁻ y in {y | R ≤ nndist x₀ y}, edist x₀ y ^ q ∂μ ≠ ∞ :=
+  have hlt : ∫⁻ y in {y | R ≤ nnDist x₀ y}, edist x₀ y ^ q ∂μ ≠ ∞ :=
     ne_top_of_le_ne_top hdi.hasFiniteIntegral.ne <| (setLIntegral_le_lintegral _ _).trans_eq
       (lintegral_congr fun y ↦ (enorm_dist_rpow_eq_edist_rpow hq0 x₀ y).symm)
   refine (setIntegral_norm_le_two_mul_const_mul_dist_rpow hμ hq0 hqp
@@ -280,7 +280,7 @@ theorem exists_setIntegral_dist_rpow_le_of_tendsto_lintegral {μs : γ → Proba
   obtain ⟨R', hR'⟩ := TauCeti.exists_setLIntegral_edist_rpow_le_of_tendsto_lintegral h x₀ hμ hlim
     (ENNReal.ofReal_pos.2 hε)
   refine ⟨max R' 1, le_max_right _ _, hR'.mono fun i hi ↦ ?_⟩
-  have hle : ∫⁻ y in {y | max R' 1 ≤ nndist x₀ y}, edist x₀ y ^ p.toReal ∂(μs i : Measure X) ≤
+  have hle : ∫⁻ y in {y | max R' 1 ≤ nnDist x₀ y}, edist x₀ y ^ p.toReal ∂(μs i : Measure X) ≤
       ENNReal.ofReal ε :=
     (lintegral_mono_set fun y hy ↦ (le_max_left R' 1).trans hy).trans hi
   rw [set_dist_ge_eq_nndist, setIntegral_dist_rpow_eq_toReal_setLIntegral ENNReal.toReal_nonneg
@@ -305,7 +305,7 @@ theorem exists_setIntegral_one_add_dist_rpow_le_of_tendsto_lintegral
   have hs_meas : MeasurableSet s :=
     measurableSet_le measurable_const (continuous_id.dist continuous_const).measurable
   have hle : ∫⁻ y in s, edist x₀ y ^ p.toReal ∂(μs i : Measure X) ≤ ENNReal.ofReal (ε / 2) := by
-    rw [show s = {y | max R' 1 ≤ nndist x₀ y} from set_dist_ge_eq_nndist x₀ (max R' 1)]
+    rw [show s = {y | max R' 1 ≤ nnDist x₀ y} from set_dist_ge_eq_nndist x₀ (max R' 1)]
     exact (lintegral_mono_set fun y hy ↦ (le_max_left R' 1).trans hy).trans hi
   have hint_2p : IntegrableOn (fun y ↦ 2 * dist y x₀ ^ p.toReal) s (μs i : Measure X) :=
     (integrableOn_dist_rpow_of_setLIntegral_ne_top ENNReal.toReal_nonneg

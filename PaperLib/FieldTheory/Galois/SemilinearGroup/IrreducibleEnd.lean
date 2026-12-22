@@ -251,7 +251,7 @@ theorem IsIrreducibleEnd.of_equiv {F V₁ V₂ : Type*} [Field F] [AddCommGroup 
   intro W₂ hW₂
   have hinv₁ : ∀ v ∈ W₂.comap e.toLinearMap, T₁ v ∈ W₂.comap e.toLinearMap := by
     intro v hv
-    rw [Submodule.mem_comap, LinearEquiv.coe_coe, hcomm]
+    rw [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, hcomm]
     exact hW₂ (e v) hv
   rcases hT₁ (W₂.comap e.toLinearMap) hinv₁ with hbot | htop
   · left
@@ -406,7 +406,7 @@ theorem IsIrreducibleEnd.irreducible_minpoly {F V : Type*} [Field F] [AddCommGro
 
 private lemma aeval_eq_sum_range {F V : Type*} [Field F] [AddCommGroup V] [Module F V]
     (T : Module.End F V) (f : F[X]) {d : ℕ} (hd : f = 0 ∨ f.natDegree < d) (v₀ : V) :
-    (aeval T f) v₀ = ∑ i : Fin d, f.coeff i.1 • (T ^ i.1) v₀ := by
+    (aeval T f) v₀ = ∑ i : Fin d, f.coeff i.val • (T ^ i.val) v₀ := by
   have hsum : f = ∑ i ∈ Finset.range d, monomial i (f.coeff i) := by
     rcases hd with rfl | hlt
     · simp
@@ -420,9 +420,9 @@ $d = \deg(\mathrm{minpoly}_F(T))$ for an integral irreducible operator $T$ and $
 theorem linearIndependent_minpolyBasis {F V : Type*} [Field F] [AddCommGroup V] [Module F V]
     [Nontrivial V] {T : Module.End F V} (hT : IsIrreducibleEnd T) (hInt : IsIntegral F T) {v₀ : V}
     (hv₀ : v₀ ≠ 0) :
-    LinearIndependent F (fun i : Fin (minpoly F T).natDegree ↦ (T ^ i.1) v₀) := by
+    LinearIndependent F (fun i : Fin (minpoly F T).natDegree ↦ (T ^ i.val) v₀) := by
   refine Fintype.linearIndependent_iff.mpr fun c hc i ↦ ?_
-  let f : F[X] := ∑ j : Fin (minpoly F T).natDegree, monomial j.1 (c j)
+  let f : F[X] := ∑ j : Fin (minpoly F T).natDegree, monomial j.val (c j)
   have hdeg : f = 0 ∨ f.natDegree < (minpoly F T).natDegree := by
     by_cases hf0 : f = 0
     · exact Or.inl hf0
@@ -430,8 +430,8 @@ theorem linearIndependent_minpolyBasis {F V : Type*} [Field F] [AddCommGroup V] 
       refine (natDegree_sum_le _ _).trans_lt ?_
       rw [Finset.fold_max_lt]
       refine ⟨minpoly.natDegree_pos hInt, fun j _ ↦ ?_⟩
-      exact (natDegree_monomial_le (c j)).trans_lt j.2
-  have hcoeff (j : Fin (minpoly F T).natDegree) : f.coeff j.1 = c j := by
+      exact (natDegree_monomial_le (c j)).trans_lt j.isLt
+  have hcoeff (j : Fin (minpoly F T).natDegree) : f.coeff j.val = c j := by
     simp [f, coeff_monomial, Finsupp.single_apply, ← Fin.ext_iff]
   have haeval : (aeval T f) v₀ = 0 := by
     rw [aeval_eq_sum_range T f hdeg v₀]
@@ -448,7 +448,7 @@ $d = \deg(\mathrm{minpoly}_F(T))$ for an integral irreducible operator $T$ and $
 theorem top_le_span_minpolyBasis {F V : Type*} [Field F] [AddCommGroup V] [Module F V]
     [Nontrivial V] {T : Module.End F V} (hT : IsIrreducibleEnd T) (hInt : IsIntegral F T) {v₀ : V}
     (hv₀ : v₀ ≠ 0) :
-    ⊤ ≤ Submodule.span F (Set.range fun i : Fin (minpoly F T).natDegree ↦ (T ^ i.1) v₀) := by
+    ⊤ ≤ Submodule.span F (Set.range fun i : Fin (minpoly F T).natDegree ↦ (T ^ i.val) v₀) := by
   intro w _
   obtain ⟨g, rfl⟩ := hT.aevalLinearMap_surjective hv₀ w
   let r := g %ₘ minpoly F T
@@ -490,7 +490,7 @@ $T^i v_0$. -/
 @[simp, grind =] lemma minpolyBasis_apply {F V : Type*} [Field F] [AddCommGroup V] [Module F V]
     [Nontrivial V] {T : Module.End F V} (hT : IsIrreducibleEnd T) (hInt : IsIntegral F T)
     {v₀ : V} (hv₀ : v₀ ≠ 0) (i : Fin (minpoly F T).natDegree) :
-    minpolyBasis hT hInt hv₀ i = (T ^ i.1) v₀ := by
+    minpolyBasis hT hInt hv₀ i = (T ^ i.val) v₀ := by
   simp [minpolyBasis]
 
 /-- If $T \in \mathrm{End}_F(V)$ is integral over $F$ and acts irreducibly on a nontrivial vector

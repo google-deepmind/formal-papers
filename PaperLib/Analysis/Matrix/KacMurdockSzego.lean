@@ -48,6 +48,11 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
   and Szegő first limit theorem for `I + σ²⁻¹ ∑ w_i Σ_N(λ_i)`.
 - `Matrix.kacMurdockSzego_two_half_witness`, `Matrix.kmsCovMatrix_two_half_witness`: concrete
   `2 × 2` positive-definiteness and determinant witnesses at `ρ = 1 / 2`.
+
+## References
+
+* Hugo J. Bello, *Granger causality test for heteroskedastic and structural-break time series
+  using generalized least squares*, arXiv:2301.03085 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -402,7 +407,7 @@ private theorem tendsto_sum_pow_mul_cos {ρ : ℝ} (hρ : |ρ| < 1) (θ : ℝ) :
   refine hre.congr fun M ↦ ?_
   rw [Complex.re_sum]
   refine Finset.sum_congr rfl fun n _ ↦ ?_
-  rw [mul_pow, ← Complex.ofReal_pow, ← Complex.exp_nat_mul]
+  rw [mul_pow, ← Complex.ofReal_pow, ← Complex.exp_natCast_mul]
   have hmul : (n : ℂ) * (Complex.I * (θ : ℂ)) = (((n : ℝ) * θ : ℝ) : ℂ) * Complex.I := by
     push_cast
     ring

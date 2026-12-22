@@ -23,10 +23,12 @@ import TauCeti.Analysis.BoundedVariation.Approximation
 import TauCeti.Analysis.BoundedVariation.Coarea
 import TauCeti.Analysis.BoundedVariation.Composition
 import TauCeti.Analysis.BoundedVariation.Isometry
-import TauCeti.Analysis.BoundedVariation.Isoperimetric
+import TauCeti.Analysis.BoundedVariation.Isoperimetric.Basic
+import TauCeti.Analysis.BoundedVariation.Isoperimetric.Frontier
 import TauCeti.Analysis.BoundedVariation.Real
 import TauCeti.Analysis.BoundedVariation.Translation
 import TauCeti.Analysis.Sobolev.LipschitzDomain.GlobalExtension
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.MeasureTheory.Covering.DensityTheorem
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Measure.OpenPos
@@ -74,6 +76,11 @@ This file develops the critical Sobolev–Lorentz embeddings for `BoundedVariati
 * `TauCeti.D1p0.toDotBVₗᵢ`, `TauCeti.coeFn_toDotBVₗᵢ`,
   `TauCeti.toDotBVₗᵢ_ofTestFunctionₗ`, `TauCeti.toDotBVₗᵢ_dilate`,
   `TauCeti.toDotBVₗᵢ_translate`, `BoundedVariation.exists_nonzero_d1p0_toDotBV_euclideanTwo`.
+
+## References
+
+* Lin Zhao, *Cocompact imbedding theorem for functions of bounded variation into Lorentz
+  spaces*, arXiv:2112.02327 (2021) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -453,8 +460,9 @@ theorem eLpNorm_oneStar_le (hd : 2 ≤ Module.finrank ℝ E) (u : DotBV μ) :
 /-- Every element of `DotBV μ` in dimension `d ≥ 2` belongs to `L^{1*}(E, μ)`. -/
 theorem memLp_oneStar (hd : 2 ≤ Module.finrank ℝ E) (u : DotBV μ) :
     MemLp (u : E → ℝ) (dotBVSobolevExp (Module.finrank ℝ E)) μ :=
-  (eLpNorm_oneStar_le hd u).trans_lt
-    (ENNReal.mul_lt_top (dotBVSobolevSharpConst_lt_top μ) eNorm_lt_top)
+  (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans (one_lt_dotBVSobolevExp hd))).2
+    ((eLpNorm_oneStar_le hd u).trans_lt
+      (ENNReal.mul_lt_top (dotBVSobolevSharpConst_lt_top μ) eNorm_lt_top))
 
 /-- Continuous linear embedding `DotBV μ →L[ℝ] Lp ℝ (dotBVSobolevExp (finrank ℝ E)) μ`
 for `2 ≤ finrank ℝ E`. -/
@@ -633,9 +641,9 @@ theorem eLpNorm_top_le_half_totalVariationOn {μ : Measure E} [μ.IsAddHaarMeasu
       (locallyIntegrable_comp_linearIsometryEquiv e.symm hu_loc_vol).aestronglyMeasurable ∞
     rwa [← hu_eq] at hae
   have htv_eq : totalVariationOn volume ⊤ (u ∘ e.symm) = totalVariationOn volume ⊤ u := by
-    have htop : Opens.comap (e.symm : C(ℝ, E)) (⊤ : Opens E) = ⊤ := by ext; simp
+    have htop : Opens.comap (ContinuousMap.ofClass e.symm) (⊤ : Opens E) = ⊤ := by ext; simp
     have hc := e.symm.totalVariationOn_comap (μ := volume) (ν := volume) (Ω := ⊤) (u := u)
-      e.symm.measurePreserving
+      e.symm.measurePreserving e.continuous.measurable
     rwa [htop] at hc
   have hμ_norm : eLpNorm u ∞ μ = eLpNorm u ∞ volume := by
     rw [hμ, ← Measure.coe_nnreal_smul,
@@ -678,8 +686,9 @@ theorem eLpNorm_top_le (hdim : Module.finrank ℝ E = 1) (u : DotBV μ) :
 /-- Every element of `DotBV μ` in dimension `1` belongs to `L^∞(E, μ)`. -/
 theorem memLp_top (hdim : Module.finrank ℝ E = 1) (u : DotBV μ) :
     MemLp (u : E → ℝ) ∞ μ :=
-  (eLpNorm_top_le hdim u).trans_lt (ENNReal.mul_lt_top
-    (ENNReal.inv_lt_top.mpr (Metric.measure_ball_pos μ 0 zero_lt_one)) eNorm_lt_top)
+  (memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero).2
+    ((eLpNorm_top_le hdim u).trans_lt (ENNReal.mul_lt_top
+      (ENNReal.inv_lt_top.mpr (Metric.measure_ball_pos μ 0 zero_lt_one)) eNorm_lt_top))
 
 /-- Continuous linear embedding `DotBV μ →L[ℝ] Lp ℝ ∞ μ` when `finrank ℝ E = 1`. -/
 def toLpTop (hdim : Module.finrank ℝ E = 1) :
@@ -1038,7 +1047,7 @@ theorem exists_eLorentzNorm_oneStar_one_le_bv_of_isLipschitzDomainWith
     have hcont : ContinuousOn (∇ (w n)) (Ω : Set E) :=
       (InnerProductSpace.toDual ℝ E).symm.continuous.comp_continuousOn
         (((hw_cd n).of_le (by simp)).continuousOn_fderiv_of_isOpen Ω.isOpen le_rfl)
-    rw [memLp_iff,
+    rw [memLp_iff_eLpNorm_of_ne_zero one_ne_zero,
       eLpNorm_one_eq_lintegral_eNorm (hcont.aestronglyMeasurable Ω.isOpen.measurableSet)]
     refine (lintegral_congr_ae (ae_restrict_of_ae (ae_of_all _ fun x ↦ ?_))).trans_lt hn
     rw [← _root_.ofReal_norm, ← _root_.ofReal_norm, norm_gradient_eq_norm_fderiv]
@@ -1106,9 +1115,10 @@ private lemma exists_eLorentzNorm_oneStar_one_le_bv_of_linearIsometryEquiv
     (hmp_res.integrable_comp_emb e.symm.toMeasurableEquiv.measurableEmbedding).2 hu
   have heq := hmp_res.equimeasurableENorm_comp hu.aestronglyMeasurable
   have htv : totalVariationOn volume Ω' v = totalVariationOn volume Ω u := by
-    have hcomap : Opens.comap (e.symm : C(WithLp 2 (ℝ × E'), E)) Ω = Ω' := by
+    have hcomap : Opens.comap (ContinuousMap.ofClass e.symm) Ω = Ω' := by
       ext y; simp [Ω', e.image_eq_preimage_symm]
-    rw [← hcomap]; exact e.symm.totalVariationOn_comap e.symm.measurePreserving
+    rw [← hcomap]
+    exact e.symm.totalVariationOn_comap e.symm.measurePreserving e.continuous.measurable
   rw [e.toLinearEquiv.finrank_eq, (heq.eLorentzNorm_eq _ _).symm,
     (heq.eLpNorm_eq hv_int.aestronglyMeasurable hu.aestronglyMeasurable 1).symm, ← htv]
   exact hC v hv_int
@@ -1353,12 +1363,12 @@ theorem toDotBVₗᵢ_dilate [Nontrivial E] (hd : 2 ≤ Module.finrank ℝ E) {r
       D1p0.sobolevEmbeddingL hexp (D1p0.dilate μ (1 : ℝ≥0∞) r hr u) := coeFn_toDotBVₗᵢ hd _
   rw [D1p0.sobolevEmbeddingL_dilate (dotBVSobolevExp_ne_top _) hexp hr u] at h1
   let _ := Fact.mk (one_le_dotBVSobolevExp hd)
-  have h2 : (Measure.dilateLp (μ.restrict (⊤ : Opens E)) (dotBVSobolevExp (Module.finrank ℝ E))
+  have h2 : (Measure.dilateLp (μ.restrict (⊤ : Opens E)) ℝ (dotBVSobolevExp (Module.finrank ℝ E))
         r hr (D1p0.sobolevEmbeddingL hexp u) : E → ℝ) =ᵐ[μ]
       fun x ↦ r ^ (-((Module.finrank ℝ E : ℝ) / (dotBVSobolevExp (Module.finrank ℝ E)).toReal)) •
         (D1p0.sobolevEmbeddingL hexp u) (r⁻¹ • x) := by
     simpa only [Opens.coe_top, Measure.restrict_univ] using Measure.coeFn_dilateLp
-      (μ := μ.restrict (⊤ : Opens E)) (p := dotBVSobolevExp (Module.finrank ℝ E)) hr
+      (μ := μ.restrict (⊤ : Opens E)) (𝕜 := ℝ) (p := dotBVSobolevExp (Module.finrank ℝ E)) hr
       (D1p0.sobolevEmbeddingL hexp u)
   have hexp_eq : -((Module.finrank ℝ E : ℝ) / (dotBVSobolevExp (Module.finrank ℝ E)).toReal) =
       1 - (Module.finrank ℝ E : ℝ) := by

@@ -34,6 +34,11 @@ additive commutative group, and package `delta11` as a linear equivalence over a
   `delta11`.
 * `DoubleSequenceBV.delta11LinearEquiv`: `delta11` as a linear equivalence
   `(ℕ × ℕ → M) ≃ₗ[R] (ℕ × ℕ → M)` with inverse `rectPrefixSum`.
+
+## References
+
+* Q. M. Danish Lohani, Ashutosh Tiwari, Mohd Shoaib Khan, *Spatial Metric Space for Pattern
+  Recognition Problems*, arXiv:2312.12020 (2023) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

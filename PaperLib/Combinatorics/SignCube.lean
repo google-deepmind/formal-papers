@@ -57,6 +57,11 @@ plank corollary for matrices:
   `SignCube.exists_isSkewCover_fin_two`, `SignCube.exists_not_isSkewCover_fin_two`,
   `SignCube.not_isSkewCover_fin_one_fin_three`, `Matrix.exists_bang_linf_witness_fin2_fin9`,
   `Matrix.exists_not_bang_linf_sharpness_fin2`: non-vacuity and sharpness witnesses.
+
+## References
+
+* Lisa Sauermann, Zixuan Xu, *Essential covers of the hypercube require many hyperplanes*,
+  arXiv:2310.05775 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -589,12 +594,12 @@ lemma isSkewCover_relabelCols_iff {ι' : Type*} [Fintype ι']
 theorem exists_minimal_isEssentialCover_of_isSkewCover {v : κ → ι → ℝ} {μ : κ → ℝ}
     (h : IsSkewCover v μ) :
     ∃ I : Finset κ, I.Nonempty ∧
-      IsEssentialCover (fun i : I ↦ v i.1) (fun i : I ↦ μ i.1) := by
+      IsEssentialCover (fun i : I ↦ v i.val) (fun i : I ↦ μ i.val) := by
   classical
   let S₀ : Finset κ :=
     Finset.univ.image (fun x : ι → Bool ↦ Classical.choose (h.isHyperplaneCover x))
   let covers : Finset (Finset κ) :=
-    S₀.powerset.filter (fun S ↦ IsHyperplaneCover (fun i : S ↦ v i.1) (fun i : S ↦ μ i.1))
+    S₀.powerset.filter (fun S ↦ IsHyperplaneCover (fun i : S ↦ v i.val) (fun i : S ↦ μ i.val))
   have hS₀_mem : S₀ ∈ covers := by
     rw [Finset.mem_filter, Finset.mem_powerset]
     refine ⟨Finset.Subset.refl _, fun x ↦ ?_⟩
@@ -603,27 +608,29 @@ theorem exists_minimal_isEssentialCover_of_isSkewCover {v : κ → ι → ℝ} {
     exact ⟨⟨_, hi_mem⟩, Classical.choose_spec (h.isHyperplaneCover x)⟩
   obtain ⟨I, hI_mem, hI_min⟩ := covers.exists_min_image Finset.card ⟨S₀, hS₀_mem⟩
   have hI_sub : I ⊆ S₀ := Finset.mem_powerset.mp (Finset.mem_filter.mp hI_mem).1
-  have hI_cov : IsHyperplaneCover (fun i : I ↦ v i.1) (fun i : I ↦ μ i.1) :=
+  have hI_cov : IsHyperplaneCover (fun i : I ↦ v i.val) (fun i : I ↦ μ i.val) :=
     (Finset.mem_filter.mp hI_mem).2
   obtain ⟨i₀⟩ := hI_cov.nonempty_rows
-  have hI_ne : I.Nonempty := ⟨i₀.1, i₀.2⟩
-  refine ⟨I, hI_ne, hI_cov, fun j ↦ ⟨i₀, h.entry_ne_zero i₀.1 j⟩, fun i ↦ ?_⟩
+  have hI_ne : I.Nonempty := ⟨i₀.val, i₀.property⟩
+  refine ⟨I, hI_ne, hI_cov, fun j ↦ ⟨i₀, h.entry_ne_zero i₀.val j⟩, fun i ↦ ?_⟩
   by_contra hred
   push Not at hred
-  let I' : Finset κ := I.erase i.1
+  let I' : Finset κ := I.erase i.val
   have hI'_mem : I' ∈ covers := by
     rw [Finset.mem_filter, Finset.mem_powerset]
-    refine ⟨(Finset.erase_subset i.1 I).trans hI_sub, fun x ↦ ?_⟩
+    refine ⟨(Finset.erase_subset i.val I).trans hI_sub, fun x ↦ ?_⟩
     obtain ⟨i₁, hi₁⟩ := hI_cov x
     by_cases heq : i₁ = i
     · subst heq
       obtain ⟨i', hi'ne, hi'cov⟩ := hred x hi₁
-      have hi'_mem : i'.1 ∈ I' := Finset.mem_erase.mpr ⟨fun h1 ↦ hi'ne (Subtype.ext h1), i'.2⟩
-      exact ⟨⟨i'.1, hi'_mem⟩, hi'cov⟩
-    · have hi₁_mem : i₁.1 ∈ I' := Finset.mem_erase.mpr ⟨fun h1 ↦ heq (Subtype.ext h1), i₁.2⟩
-      exact ⟨⟨i₁.1, hi₁_mem⟩, hi₁⟩
+      have hi'_mem : i'.val ∈ I' :=
+        Finset.mem_erase.mpr ⟨fun h1 ↦ hi'ne (Subtype.ext h1), i'.property⟩
+      exact ⟨⟨i'.val, hi'_mem⟩, hi'cov⟩
+    · have hi₁_mem : i₁.val ∈ I' :=
+        Finset.mem_erase.mpr ⟨fun h1 ↦ heq (Subtype.ext h1), i₁.property⟩
+      exact ⟨⟨i₁.val, hi₁_mem⟩, hi₁⟩
   have hle : I.card ≤ I'.card := hI_min I' hI'_mem
-  have hlt : I'.card < I.card := Finset.card_erase_lt_of_mem i.2
+  have hlt : I'.card < I.card := Finset.card_erase_lt_of_mem i.property
   omega
 
 /-- Any skew cover of $\{\pm 1\}^\iota$ by `κ` hyperplanes satisfies `|ι| ≤ 2 * |κ|`. -/
@@ -632,7 +639,7 @@ theorem card_le_two_mul_card_of_isSkewCover [Fintype κ] {v : κ → ι → ℝ}
     Fintype.card ι ≤ 2 * Fintype.card κ := by
   obtain ⟨I, ⟨i₀, hi₀⟩, hI_ess⟩ := exists_minimal_isEssentialCover_of_isSkewCover h
   let i₀' : I := ⟨i₀, hi₀⟩
-  have hsupp : BooleanCube.rowSupport (fun i : I ↦ v i.1) i₀' = Finset.univ := by
+  have hsupp : BooleanCube.rowSupport (fun i : I ↦ v i.val) i₀' = Finset.univ := by
     ext j
     simp only [BooleanCube.mem_rowSupport_iff, Finset.mem_univ, iff_true]
     exact h.entry_ne_zero i₀ j
@@ -834,7 +841,7 @@ theorem exists_bang_linf_witness_fin2_fin9 :
       ∀ μ : Fin 2 → ℝ,
         ∃ y : Fin 9 → ℝ, (∀ j : Fin 9, |y j| ≤ B) ∧ ∀ i : Fin 2, θ ≤ |V i ⬝ᵥ y - μ i| := by
   let V : Matrix (Fin 2) (Fin 9) ℝ := Matrix.of fun i j ↦
-    if i = 1 ∧ j.1 % 2 = 1 then -(1 / 3 : ℝ) else (1 / 3 : ℝ)
+    if i = 1 ∧ j.val % 2 = 1 then -(1 / 3 : ℝ) else (1 / 3 : ℝ)
   have hsq : ∀ i j, V i j ^ 2 = (1 / 9 : ℝ) := fun i j ↦ by
     dsimp [V]
     split_ifs <;> norm_num

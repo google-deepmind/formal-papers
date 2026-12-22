@@ -71,6 +71,11 @@ coordinate-reflection rank-two KKT perturbations, and the exact analytical KKT i
   `PaperLib.Optimization.mfnKKTMatrix_crossStencil_mul_inv`,
   `PaperLib.Optimization.isUnit_mfnKKTMatrix_crossStencil`,
   `PaperLib.Optimization.inv_mfnKKTMatrix_crossStencil`.
+
+## References
+
+* Donghan Wu, Pengcheng Xie, *Parallel Model-Based Derivative-Free Optimization via Rank-Two KKT
+  Updates*, arXiv:2607.24813 (2026) (source licensed under CC0 1.0).
 -/
 
 public section

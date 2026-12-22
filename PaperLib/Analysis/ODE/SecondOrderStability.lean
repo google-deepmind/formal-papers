@@ -41,6 +41,12 @@ constant-coefficient and sharpness witnesses.
 * `ODE.secondOrderFundamentalFun_const_two_one`, `ODE.secondOrderFundamentalFun_const_three_two`,
   `ODE.secondOrderFundamentalFun_const_zero_one_neg_witness`: critically damped, overdamped, and
   oscillatory sharpness witnesses.
+
+## References
+
+* Leonid Berezansky, Elena Braverman, *Exponential stability for a system of second and first
+  order delay differential equations*, arXiv:2206.05792 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section

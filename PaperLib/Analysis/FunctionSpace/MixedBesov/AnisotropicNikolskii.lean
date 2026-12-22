@@ -19,6 +19,11 @@ Hölder inequalities under standard Lean axioms.
 
 * `UnitAddTorus.eLpNorm_dyadicBlockSquareSum_le_weightedSum`: hyperbolic dyadic block square-sum
   aggregation inequality in $L^q(\mathbb{T}^d)$ for $1 < p < q < \infty$.
+
+## References
+
+* Moritz Moeller, *Gelfand and sampling numbers of weighted Wiener spaces*, arXiv:2611.12558
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -657,7 +662,7 @@ private lemma eLpNorm_dyadicBlockSquareSum_real_gt_two {d : ℕ} {p q : ℝ} (hp
     by_contra hle; push Not at hle; have : n_ceil ≤ k := Nat.ceil_le.2 hle; omega
   have hhalf_le_succ : q / 2 ≤ (k : ℝ) + 1 := by
     have : q / 2 ≤ (n_ceil : ℝ) := Nat.le_ceil _; rw [← hk_succ] at this; simpa using this
-  let s : Fin (k + 1) → ℝ := fun m ↦ if m.1 < k then 2 else q - 2 * (k : ℝ)
+  let s : Fin (k + 1) → ℝ := fun m ↦ if m.val < k then 2 else q - 2 * (k : ℝ)
   have hs_pos (m : Fin (k + 1)) : 0 < s m := by dsimp [s]; split_ifs <;> linarith
   have hs_sum : ∑ m : Fin (k + 1), s m = q := by
     have h1 : ∑ i : Fin k, s i.castSucc = 2 * (k : ℝ) := by

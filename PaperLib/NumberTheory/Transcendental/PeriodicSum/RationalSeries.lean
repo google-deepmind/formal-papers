@@ -37,6 +37,11 @@ and the Saradha–Tijdeman (2003) degree-three rational series transcendence the
 - `PaperLib.NumberTheory.transcendental_tsum_degThree_iff`,
   `PaperLib.NumberTheory.transcendental_tsum_degThree`: the Saradha–Tijdeman (2003) degree-three
   rational series transcendence criterion.
+
+## References
+
+* Pingzhi Yuan, Juan Li, *On the transcendence of some infinite sums*, arXiv:0909.2387 (2009)
+  (source licensed under CC BY 3.0).
 -/
 
 public section

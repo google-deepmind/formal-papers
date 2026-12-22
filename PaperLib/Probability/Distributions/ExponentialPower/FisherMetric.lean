@@ -66,6 +66,11 @@ yielding the closed-form Fisher–Rao geodesic distance in terms of `Real.arcosh
   Bulletin of the Calcutta Mathematical Society 37, 81–91 (1945); S.-I. Amari and H. Nagaoka,
   *Methods of Information Geometry*, AMS (2000): Fisher information metric and Fisher–Rao
   hyperbolic geometry of location–scale families.
+
+## References
+
+* Zeyuan Yu, Zhi Chang, Shiwei Lan, *Probabilistic Geodesic Flow Matching on Location-Scale
+  Families*, arXiv:2609.34613 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -264,7 +269,7 @@ theorem exp_isoExpPowerLogDensity [DecidableEq ι] [Nonempty ι]
       expPowerPDFReal μ ((σ ^ 2) • (1 : Matrix ι ι ℝ)) q x := by
   rw [isoExpPowerLogDensity, expPowerPDFReal_smul_one hq hσ, sub_sub, Real.exp_sub,
     Real.exp_log (expPowerNormConst_pos Fintype.card_pos hq), Real.exp_add,
-    Real.exp_nat_mul, Real.exp_log hσ]
+    Real.exp_natCast_mul, Real.exp_log hσ]
   have hexp : Real.exp (-((‖x - μ‖ / σ) ^ q / 2)) =
       (Real.exp ((‖x - μ‖ / σ) ^ q / 2))⁻¹ :=
     Real.exp_neg _
@@ -646,7 +651,7 @@ private lemma integral_rpow_smul_coe_sphereDirection_zero_one
         ∂(expPowerMeasure 0 (1 : Matrix ι ι ℝ) q) = 0 := by
   rw [integral_rpow_smul_sphereDirection_zero_one e hq hα
     (fun u : Metric.sphere (0 : EuclideanSpace ℝ ι) 1 ↦ (u : EuclideanSpace ℝ ι))
-    continuous_subtype_val.measurable (C := 1) (fun u ↦ (norm_eq_of_mem_sphere u).le),
+    continuous_subtypeVal.measurable (C := 1) (fun u ↦ (norm_eq_of_mem_sphere u).le),
     TauCeti.Probability.integral_coe_uniformSphereMeasure, smul_zero]
 
 private lemma integrable_const_smul_rpow_coe_sphereDirection_zero_one
@@ -657,7 +662,7 @@ private lemma integrable_const_smul_rpow_coe_sphereDirection_zero_one
       (expPowerMeasure 0 (1 : Matrix ι ι ℝ) q) :=
   (integrable_rpow_smul_sphereDirection_zero_one e hq hα
     (fun u : Metric.sphere (0 : EuclideanSpace ℝ ι) 1 ↦ (u : EuclideanSpace ℝ ι))
-    continuous_subtype_val.measurable (C := 1) (fun u ↦ (norm_eq_of_mem_sphere u).le)).smul c
+    continuous_subtypeVal.measurable (C := 1) (fun u ↦ (norm_eq_of_mem_sphere u).le)).smul c
 
 private lemma integral_norm_rpow_q_zero_one {q : ℝ} (hq : 0 < q) :
     ∫ z : EuclideanSpace ℝ ι, ‖z‖ ^ q ∂(expPowerMeasure 0 (1 : Matrix ι ι ℝ) q) =

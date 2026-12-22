@@ -7,7 +7,9 @@ import Mathlib.LinearAlgebra.Determinant
 import Mathlib.LinearAlgebra.Matrix.Block
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.MeasureTheory.Function.Jacobian
+import TauCeti.LinearAlgebra.Matrix.ConfluentVandermonde
 import TauCeti.Probability.Distributions.Dirichlet.Density
+import TauCeti.Topology.Order.FiniteFamily
 /-! # Exact GOE Joint Eigenvalue Density (`β = 1`) via Dumitriu--Edelman Tridiagonalization
 Proves the ordered/symmetrized GOE joint eigenvalue density, `β = 1` Mehta--Selberg integral, and
 a.s. eigenvalue simplicity via moment-space Jacobians (`psi1`/`psi2`) and Dirichlet integration. -/
@@ -68,12 +70,8 @@ def goeOrderedChamber (N : ℕ) : Set (Fin N → ℝ) := {x | StrictAnti x}
 /-- Definitional expansion of `goeOrderedChamber`. -/
 theorem goeOrderedChamber_def (N : ℕ) : goeOrderedChamber N = {x | StrictAnti x} := (rfl)
 /-- `goeOrderedChamber N` is open. -/
-theorem isOpen_goeOrderedChamber (N : ℕ) : IsOpen (goeOrderedChamber N) := by
-  rw [show goeOrderedChamber N = ⋂ p : {p : Fin N × Fin N // p.1 < p.2},
-      {x : Fin N → ℝ | x p.1.2 < x p.1.1} by
-    ext x; simp only [goeOrderedChamber_def, mem_ofPred_eq, mem_iInter, Subtype.forall, Prod.forall]
-    exact ⟨fun h _ _ hij ↦ h hij, fun h _ _ hij ↦ h _ _ hij⟩]
-  exact isOpen_iInter_of_finite fun p ↦ isOpen_lt (continuous_apply p.1.2) (continuous_apply p.1.1)
+theorem isOpen_goeOrderedChamber (N : ℕ) : IsOpen (goeOrderedChamber N) :=
+  TauCeti.isOpen_setOf_strictAnti
 /-- `goeOrderedChamber N` is measurable. -/
 theorem measurableSet_goeOrderedChamber (N : ℕ) : MeasurableSet (goeOrderedChamber N) :=
   (isOpen_goeOrderedChamber N).measurableSet
@@ -248,103 +246,40 @@ private lemma abs_det_confluentVandermonde {N : ℕ} (lam : RVec N) :
     |(of fun (k j : Fin (N + N)) ↦
         if h : j.val < N then (k.val : ℝ) * (lam ⟨j.val, h⟩) ^ (k.val - 1)
         else (lam ⟨j.val - N, by omega⟩) ^ k.val).det| = (twVdmProd₁ lam) ^ 4 := by
-  let M : Mat (N + N) := of fun k j ↦
-    if h : j.val < N then (k.val : ℝ) * (lam ⟨j.val, h⟩) ^ (k.val - 1)
-    else (lam ⟨j.val - N, by omega⟩) ^ k.val
-  let v (ε : ℝ) (j : Fin (N + N)) : ℝ :=
-    if h : j.val < N then lam ⟨j.val, h⟩ + ε else lam ⟨j.val - N, by omega⟩
-  let E (ε : ℝ) : Mat (N + N) := of fun i j ↦ if i = j then (if j.val < N then ε⁻¹ else 1)
-    else if j.val < N ∧ i.val = N + j.val then -ε⁻¹ else 0
-  let A (ε : ℝ) : Mat (N + N) := (vandermonde (v ε))ᵀ * E ε
-  have hE_det (ε : ℝ) : (E ε).det = (ε⁻¹) ^ N := by
-    rw [det_of_isLowerTriangular _ (fun i j hij ↦ by
-        have : i.val < j.val := hij; simp [E, show i ≠ j from fun h ↦ by subst h; omega,
-          show ¬ (j.val < N ∧ i.val = N + j.val) from fun ⟨_, h⟩ ↦ by omega]),
-      Fin.prod_univ_add, show ∏ i : Fin N, E ε (i.castAdd N) (i.castAdd N) = (ε⁻¹) ^ N by simp [E],
-      prod_eq_one fun _ _ ↦ by simp [E], mul_one]
-  have hA_apply (ε : ℝ) (k j : Fin (N + N)) :
-      A ε k j = if h : j.val < N then ((lam ⟨j.val, h⟩ + ε) ^ k.val - (lam ⟨j.val, h⟩) ^ k.val) / ε
-        else (lam ⟨j.val - N, by omega⟩) ^ k.val := by
-    simp only [A, Matrix.mul_apply, transpose_apply, vandermonde_apply, E, of_apply]
-    by_cases hj : j.val < N
-    · simp only [hj, ↓reduceDIte, ↓reduceIte, true_and]
-      let j' : Fin (N + N) := ⟨N + j.val, by omega⟩
-      have hne : j ≠ j' := fun h ↦ by have := congrArg Fin.val h; dsimp [j'] at this; omega
-      rw [Finset.sum_eq_add j j' hne
-        (fun l _ ⟨hlj, hlj'⟩ ↦ by simp [hlj, show l.val ≠ N + j.val from fun h ↦ hlj' (Fin.ext h)])
-        (fun h ↦ absurd (Finset.mem_univ j) h) (fun h ↦ absurd (Finset.mem_univ j') h)]
-      simp only [v, hj, ↓reduceDIte, ↓reduceIte, hne.symm, j', show ¬ N + j.val < N by omega,
-        Nat.add_sub_cancel_left]; ring
-    · simp only [hj, ↓reduceDIte, false_and, ↓reduceIte]
-      rw [sum_eq_single j (fun _ _ hlj ↦ by simp [hlj]) (fun h ↦ absurd (Finset.mem_univ j) h)]
-      simp [v, hj]
-  have hA_tendsto : Filter.Tendsto (fun ε ↦ |(A ε).det|) (𝓝[≠] (0 : ℝ)) (𝓝 |M.det|) := by
-    refine (continuous_abs.comp continuous_id.matrix_det).continuousAt.tendsto.comp
-      (tendsto_pi_nhds.mpr fun k ↦ tendsto_pi_nhds.mpr fun j ↦ ?_)
-    change Filter.Tendsto (fun ε ↦ A ε k j) (𝓝[≠] 0) (𝓝 (M k j))
-    simp_rw [hA_apply]; by_cases hj : j.val < N
-    · simp only [hj, ↓reduceDIte, M, of_apply]
-      exact (hasDerivAt_iff_tendsto_slope_zero.mp (hasDerivAt_pow k.val (lam ⟨j.val, hj⟩))).congr
-        fun _ ↦ by simp only [smul_eq_mul, inv_mul_eq_div]
-    · simp only [hj, ↓reduceDIte, M, of_apply]; exact tendsto_const_nhds
-  have hIoi {m : ℕ} (f : Fin m → Fin m → ℝ) :
-      ∏ i, ∏ j ∈ Finset.Ioi i, f i j = ∏ i, ∏ j, if i < j then f i j else 1 := by
-    simp_rw [show ∀ i : Fin m, Finset.Ioi i = Finset.univ.filter (i < ·) from fun _ ↦ by ext; simp,
-      prod_filter]
-  have hRHS_eq (ε : ℝ) (hε : ε ≠ 0) : |(A ε).det| = (twVdmProd₁ lam) ^ 2 *
-      ∏ i : Fin N, ∏ j ∈ Finset.univ.erase i, |lam j - (lam i + ε)| := by
-    rw [show (A ε).det = (vandermonde (v ε)).det * (ε⁻¹) ^ N by
-        simp only [A, det_mul, det_transpose, hE_det],
-      abs_mul, abs_pow, abs_inv, det_vandermonde, abs_prod]; simp_rw [abs_prod]
-    rw [hIoi, Fin.prod_univ_add]; simp_rw [Fin.prod_univ_add, prod_mul_distrib]
-    rw [show (∏ i : Fin N, ∏ j : Fin N, if i.castAdd N < j.castAdd N then
-          |v ε (j.castAdd N) - v ε (i.castAdd N)| else 1) = twVdmProd₁ lam by
-        rw [twVdmProd_def, hIoi]; refine prod_congr rfl fun i _ ↦ prod_congr rfl fun j _ ↦ ?_
-        rw [if_congr (by simp only [Fin.lt_def, Fin.val_castAdd]; rfl) rfl rfl]
-        by_cases hij : i < j <;> simp [hij, v, abs_sub_comm],
-      show (∏ i : Fin N, ∏ j : Fin N, if i.castAdd N < j.natAdd N then
-          |v ε (j.natAdd N) - v ε (i.castAdd N)| else 1) = |ε| ^ N *
-          ∏ i : Fin N, ∏ j ∈ Finset.univ.erase i, |lam j - (lam i + ε)| by
-        simp_rw [show ∀ i j : Fin N, i.castAdd N < j.natAdd N from fun _ _ ↦ by
-            simp only [Fin.lt_def, Fin.val_castAdd, Fin.val_natAdd]; omega, ite_true,
-          show ∀ i : Fin N, ∏ j : Fin N, |v ε (j.natAdd N) - v ε (i.castAdd N)| =
-            |ε| * ∏ j ∈ Finset.univ.erase i, |lam j - (lam i + ε)| from fun i ↦ by
-              rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ i)]
-              exact congrArg₂ (· * ·) (by simp [v]) (prod_congr rfl fun _ _ ↦ by simp [v]),
-          prod_mul_distrib, prod_const, card_univ, card_fin],
-      prod_eq_one fun i _ ↦ prod_eq_one fun j _ ↦ ite_eq_right (by
-        simp only [Fin.lt_def, Fin.val_castAdd, Fin.val_natAdd]; omega), one_mul,
-      show (∏ i : Fin N, ∏ j : Fin N, if i.natAdd N < j.natAdd N then
-          |v ε (j.natAdd N) - v ε (i.natAdd N)| else 1) = twVdmProd₁ lam by
-        rw [twVdmProd_def, hIoi]; refine prod_congr rfl fun i _ ↦ prod_congr rfl fun j _ ↦ ?_
-        rw [if_congr (by simp only [Fin.lt_def, Fin.val_natAdd, add_lt_add_iff_left]; rfl) rfl rfl]
-        by_cases hij : i < j <;> simp [hij, v, abs_sub_comm]]
-    have hc : |ε| ^ N * (|ε|⁻¹) ^ N = 1 := by
-      rw [← mul_pow, mul_inv_cancel₀ (abs_pos.mpr hε).ne', one_pow]
-    linear_combination (twVdmProd₁ lam) ^ 2 *
-      (∏ i : Fin N, ∏ j ∈ Finset.univ.erase i, |lam j - (lam i + ε)|) * hc
-  have hval : (twVdmProd₁ lam) ^ 2 *
-      ∏ i : Fin N, ∏ j ∈ Finset.univ.erase i, |lam j - (lam i + 0)| =
-      (twVdmProd₁ lam) ^ 4 := by
-    rw [show ∏ i : Fin N, ∏ j ∈ Finset.univ.erase i, |lam j - (lam i + 0)| =
-        (twVdmProd₁ lam) ^ 2 by
-      simp_rw [add_zero, show ∀ i : Fin N, Finset.univ.erase i = Finset.Iio i ∪ Finset.Ioi i from
-        fun _ ↦ by ext _; simp only [mem_erase, Finset.mem_univ, and_true, Finset.mem_union,
-          Finset.mem_Iio, Finset.mem_Ioi]; exact ne_iff_lt_or_gt,
-        Finset.prod_union (Finset.disjoint_left.mpr fun _ h1 h2 ↦
-          lt_asymm (Finset.mem_Iio.mp h1) (Finset.mem_Ioi.mp h2)), prod_mul_distrib]
-      rw [show ∏ i : Fin N, ∏ j ∈ Finset.Iio i, |lam j - lam i| = twVdmProd₁ lam by
-          rw [twVdmProd_def, hIoi]
-          simp_rw [show ∀ i : Fin N, Finset.Iio i = Finset.univ.filter (· < i) from
-            fun _ ↦ by ext _; simp, prod_filter]; rw [prod_comm],
-        show ∏ i : Fin N, ∏ j ∈ Finset.Ioi i, |lam j - lam i| = twVdmProd₁ lam by
-          rw [twVdmProd_def]
-          exact prod_congr rfl fun _ _ ↦ prod_congr rfl fun _ _ ↦ abs_sub_comm _ _, sq]]; ring
-  have hcont : Continuous (fun ε : ℝ ↦ (twVdmProd₁ lam) ^ 2 *
-      ∏ i : Fin N, ∏ j ∈ Finset.univ.erase i, |lam j - (lam i + ε)|) := by fun_prop
-  exact tendsto_nhds_unique hA_tendsto ((hval ▸ hcont.continuousAt.tendsto.mono_left
-      nhdsWithin_le_nhds).congr' (Filter.eventually_iff_exists_mem.mpr
-        ⟨{0}ᶜ, self_mem_nhdsWithin, fun ε hε ↦ (hRHS_eq ε hε).symm⟩))
+  have hsum : ∑ _ : Fin N, 2 = N + N := by simp; omega
+  let e : Fin (N + N) ≃ Σ _ : Fin N, Fin 2 :=
+    { toFun := fun j ↦ if h : j.val < N then ⟨⟨j.val, h⟩, 1⟩
+        else ⟨⟨j.val - N, by omega⟩, 0⟩
+      invFun := fun p ↦ if p.2 = 1 then ⟨p.1.val, by omega⟩ else ⟨N + p.1.val, by omega⟩
+      left_inv := fun j ↦ by
+        by_cases h : j.val < N
+        · simp [h]
+        · simp only [h, ↓reduceDIte, Fin.isValue, zero_ne_one, ↓reduceIte]
+          exact Fin.ext (by dsimp; omega)
+      right_inv := fun ⟨i, k⟩ ↦ by fin_cases k <;> simp [i.isLt, show ¬ N + i.val < N by omega] }
+  let τ : Fin (N + N) ≃ Fin (∑ _ : Fin N, 2) := e.trans (finSigmaFinEquiv (n := fun _ ↦ 2))
+  let c : Fin (N + N) ≃ Fin (∑ _ : Fin N, 2) := finCongr hsum.symm
+  let A := Matrix.confluentVandermonde lam (fun _ : Fin N ↦ 2)
+  have hM : (of fun (k j : Fin (N + N)) ↦
+      if h : j.val < N then (k.val : ℝ) * (lam ⟨j.val, h⟩) ^ (k.val - 1)
+      else (lam ⟨j.val - N, by omega⟩) ^ k.val) =
+      ((A.submatrix (c.symm.trans τ) id).submatrix c c)ᵀ := by
+    ext k j
+    simp only [of_apply, transpose_apply, submatrix_apply, Equiv.trans_apply, id_eq, A, τ, c,
+      finCongr_apply]
+    change _ = Matrix.confluentVandermonde lam (fun _ ↦ 2)
+      (finSigmaFinEquiv (e j)) (Fin.cast hsum.symm k)
+    rw [Matrix.confluentVandermonde_finSigmaFinEquiv]
+    by_cases hj : j.val < N <;> simp [e, hj]
+  have hsign : |(Equiv.Perm.sign (c.symm.trans τ) : ℝ)| = 1 := by
+    rcases Int.units_eq_one_or (Equiv.Perm.sign (c.symm.trans τ)) with hs | hs <;> simp [hs]
+  rw [hM, det_transpose, det_submatrix_equiv_self c, det_permute (c.symm.trans τ) A, abs_mul,
+    hsign, one_mul, Matrix.det_confluentVandermonde, abs_prod]
+  simp_rw [abs_prod, twVdmProd_def, ← Finset.prod_pow]
+  refine prod_congr rfl fun i _ ↦ ?_
+  rw [show Finset.Ioi i = Finset.univ.filter (i < ·) from by ext; simp, prod_filter]
+  refine prod_congr rfl fun j _ ↦ ?_
+  by_cases hij : i < j <;> simp [hij, abs_pow, abs_sub_comm]
 /-! ### Open simplex Dirichlet integral and chi density simplification -/
 private def openSimplex (n : ℕ) : Set (RVec n) :=
   {w | (∀ i : Fin n, 0 < w i) ∧ ∑ i : Fin n, w i < 1}
@@ -383,8 +318,8 @@ private lemma lintegral_openSimplex_prod_inv_sqrt (n : ℕ) :
   have hone := lintegral_dirichletChartPDF_eq_one (a := a) (fun _ ↦ by norm_num [a]) (Fin.last n)
   let e : Fin n ≃ {i : Fin (n + 1) // i ≠ Fin.last n} :=
     { toFun := fun j ↦ ⟨j.castSucc, (Fin.castSucc_lt_last j).ne⟩
-      invFun := fun i ↦ ⟨i.1.val, by
-        have := i.1.isLt; have : i.1.val ≠ n := fun h ↦ i.2 (Fin.ext h); omega⟩
+      invFun := fun i ↦ ⟨i.val.val, by
+        have := i.val.isLt; have : i.val.val ≠ n := fun h ↦ i.property (Fin.ext h); omega⟩
       left_inv := fun _ ↦ Fin.ext rfl, right_inv := fun _ ↦ Subtype.ext (Fin.ext rfl) }
   have hconst : Gamma (∑ i : Fin (n + 1), a i) / ∏ i : Fin (n + 1), Gamma (a i) = g / p := by
     rw [show ∑ i : Fin (n + 1), a i = ((n + 1 : ℕ) : ℝ) / 2 by simp [a, div_eq_mul_inv],
@@ -1447,7 +1382,7 @@ theorem lintegral_goeSymmetrizedPDF_eq_one (N : ℕ) :
     measurePreserving_piPerm σ.symm
   have hvol_diag : volume (⋃ σ : Equiv.Perm (Fin N), cham σ)ᶜ = 0 := by
     refine measure_mono_null (t := ⋃ p : {p : Fin N × Fin N // p.1 < p.2},
-        {x : RVec N | x p.1.1 = x p.1.2}) (fun x hx ↦ ?_) (measure_iUnion_null fun p ↦ ?_)
+        {x : RVec N | x p.val.1 = x p.val.2}) (fun x hx ↦ ?_) (measure_iUnion_null fun p ↦ ?_)
     · by_contra hnd
       simp only [mem_iUnion, mem_ofPred_eq, not_exists, Subtype.forall, Prod.forall] at hnd
       have hinj : Injective x := fun i j hij ↦ by
@@ -1455,12 +1390,12 @@ theorem lintegral_goeSymmetrizedPDF_eq_one (N : ℕ) :
         exact (lt_or_gt_of_ne hne).elim (fun h ↦ hnd i j h hij) (fun h ↦ hnd j i h hij.symm)
       let s := Tuple.sortDesc x; exact hx (mem_iUnion.mpr ⟨s,
         (Tuple.antitone_sortDesc x).strictAnti_of_injective (hinj.comp s.injective)⟩)
-    · let L : RVec N →ₗ[ℝ] ℝ := LinearMap.proj (R := ℝ) (φ := fun _ : Fin N ↦ ℝ) p.1.1 -
-        LinearMap.proj (R := ℝ) (φ := fun _ : Fin N ↦ ℝ) p.1.2
-      rw [show {x : RVec N | x p.1.1 = x p.1.2} = (L.ker : Set (RVec N)) by
+    · let L : RVec N →ₗ[ℝ] ℝ := LinearMap.proj (R := ℝ) (φ := fun _ : Fin N ↦ ℝ) p.val.1 -
+        LinearMap.proj (R := ℝ) (φ := fun _ : Fin N ↦ ℝ) p.val.2
+      rw [show {x : RVec N | x p.val.1 = x p.val.2} = (L.ker : Set (RVec N)) by
         ext x; simp [L, sub_eq_zero]]; refine Measure.addHaar_submodule volume _ fun htop ↦ ?_
-      have hmem : Pi.single p.1.1 (1 : ℝ) ∈ L.ker := htop ▸ Submodule.mem_top
-      simp [L, LinearMap.mem_ker, Pi.single_eq_of_ne p.2.ne'] at hmem
+      have hmem : Pi.single p.val.1 (1 : ℝ) ∈ L.ker := htop ▸ Submodule.mem_top
+      simp [L, LinearMap.mem_ker, Pi.single_eq_of_ne p.property.ne'] at hmem
   have hfact_pos : (0 : ℝ) < N.factorial := Nat.cast_pos.mpr (Nat.factorial_pos N)
   have hpiece (σ : Equiv.Perm (Fin N)) :
       ∫⁻ x in cham σ, goeSymmetrizedPDF N x ∂volume = ofReal ((N.factorial : ℝ)⁻¹) := by

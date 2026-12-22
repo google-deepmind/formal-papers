@@ -9,6 +9,7 @@ import PaperLib.Analysis.Complex.PolynomialRootBounds
 import Mathlib.Algebra.MvPolynomial.Nilpotent
 import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Analytic.Polynomial
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Analysis.Convex.Contractible
 import Mathlib.Analysis.Normed.Module.Ball.Homeomorph
@@ -40,6 +41,11 @@ single-valued analytic branches on shifted half-planes.
 * `Complex.isConnected_smoothAlgebraicCurve`
 * `Complex.algebraic_relation_on_branch_of_local`
 * `Complex.exists_algebraic_branch_on_halfPlane`
+
+## References
+
+* Tuen-Wai Ng, Xiao Yao, *Rationality of meromorphic functions between real algebraic sets in
+  the plane*, arXiv:2204.06753 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -209,7 +215,7 @@ private lemma exists_complexifyRealPoly_eq_of_hermitian {Q : MvPolynomial (Fin 2
       (∑ m ∈ S.support, MvPolynomial.monomial m (S.coeff m).re) = S := by
     ext m
     simp only [MvPolynomial.coeff_map, MvPolynomial.coeff_sum, MvPolynomial.coeff_monomial,
-      Finset.sum_ite_eq', MvPolynomial.mem_support_iff]
+      Finset.sum_ite_eq, MvPolynomial.mem_support_iff]
     split_ifs with hm
     · exact Complex.conj_eq_iff_re.mp (by
         simpa [MvPolynomial.coeff_map] using congrArg (fun p ↦ p.coeff m) hS_conj)
@@ -398,18 +404,19 @@ private lemma exists_local_analytic_sheets {Q : MvPolynomial (Fin 2) ℂ}
   let d := P.natDegree
   let X := smoothAlgebraicCurveBase Q
   let Fz : ℂ → Polynomial ℂ := fun z ↦ P.map (Polynomial.evalRingHom z)
-  let Fu : ↥X → Polynomial ℂ := fun b ↦ Fz b.1
+  let Fu : ↥X → Polynomial ℂ := fun b ↦ Fz b.val
   have hFu_cont : ∀ i ≤ d, Continuous (fun b : ↥X ↦ (Fu b).coeff i) := fun i _ ↦ by
     simp only [Fu, Fz, Polynomial.coeff_map, Polynomial.coe_evalRingHom]
-    exact (P.coeff i).continuous.comp continuous_subtype_val
-  have hFu_deg : ∀ b : ↥X, (Fu b).natDegree = d := fun b ↦ natDegree_map_eval_toPolyInSecond b.2
-  have hFu_sep : ∀ b : ↥X, (Fu b).Separable := fun b ↦ separable_map_eval_toPolyInSecond b.2
+    exact (P.coeff i).continuous.comp continuous_subtypeVal
+  have hFu_deg : ∀ b : ↥X, (Fu b).natDegree = d :=
+    fun b ↦ natDegree_map_eval_toPolyInSecond b.property
+  have hFu_sep : ∀ b : ↥X, (Fu b).Separable := fun b ↦ separable_map_eval_toPolyInSecond b.property
   obtain ⟨U_sub, hU_sub_open, hz₀_sub, σ_sub, hσ_sub_cont, hσ_sub⟩ :=
     TauCeti.Polynomial.exists_continuousOn_isRoot_iff hFu_cont hFu_deg (hFu_sep ⟨z₀, hz₀⟩)
   obtain ⟨r, hr_pos, hball_sub⟩ := Metric.isOpen_iff.mp
-    ((isOpen_smoothAlgebraicCurveBase Q).isOpenMap_subtype_val U_sub hU_sub_open)
+    ((isOpen_smoothAlgebraicCurveBase Q).isOpenMap_subtypeVal U_sub hU_sub_open)
     z₀ ⟨⟨z₀, hz₀⟩, hz₀_sub, rfl⟩
-  have hball_X : Metric.ball z₀ r ⊆ X := fun z hz ↦ let ⟨b, _, h⟩ := hball_sub hz; h ▸ b.2
+  have hball_X : Metric.ball z₀ r ⊆ X := fun z hz ↦ let ⟨b, _, h⟩ := hball_sub hz; h ▸ b.property
   have hmemU : ∀ {z : ℂ} (hz : z ∈ Metric.ball z₀ r), (⟨z, hball_X hz⟩ : ↥X) ∈ U_sub :=
     fun {z} hz ↦ by
       obtain ⟨b, hb, hbz⟩ := hball_sub hz; exact (Subtype.ext hbz : b = ⟨z, hball_X hz⟩) ▸ hb
@@ -422,8 +429,8 @@ private lemma exists_local_analytic_sheets {Q : MvPolynomial (Fin 2) ℂ}
     have hcont : ContinuousOn (σ i) (Metric.ball z₀ r) := by
       rw [continuousOn_iff_continuous_domRestrict]
       exact ((hσ_sub_cont i).comp_continuous
-        (Continuous.subtype_mk continuous_subtype_val fun z ↦ hball_X z.2)
-        fun z ↦ hmemU z.2).congr fun z ↦ by simp [σ, hball_X z.2]
+        (Continuous.subtype_mk continuous_subtypeVal fun z ↦ hball_X z.property)
+        fun z ↦ hmemU z.property).congr fun z ↦ by simp [σ, hball_X z.property]
     have hroot : ∀ z ∈ Metric.ball z₀ r, (Fz z).IsRoot (σ i z) := fun z hz ↦ by
       simpa only [σ, dite_eq_left (hball_X hz)] using
         ((hσ_sub ⟨z, hball_X hz⟩ (hmemU hz)).2 (σ_sub i ⟨z, hball_X hz⟩)).mpr ⟨i, rfl⟩
@@ -685,7 +692,7 @@ private noncomputable def evalRatCoeffs (F : Polynomial (RatFunc ℂ)) (z : ℂ)
 private lemma coeff_evalRatCoeffs (F : Polynomial (RatFunc ℂ)) (z : ℂ) (j : ℕ) :
     (evalRatCoeffs F z).coeff j = ValueDistribution.evalRatFunc (F.coeff j) z := by
   rw [evalRatCoeffs, Polynomial.finsetSum_coeff]
-  simp only [Polynomial.coeff_monomial_apply, Finset.sum_ite_eq', Finset.mem_range]
+  simp only [Polynomial.coeff_monomial_apply, Finset.sum_ite_eq, Finset.mem_range]
   split_ifs with hj
   · rfl
   · rw [Polynomial.coeff_eq_zero_of_natDegree_lt (by omega), ValueDistribution.evalRatFunc_zero]
@@ -1162,7 +1169,7 @@ private lemma isOpen_inter_of_local_box {α : Type*} [TopologicalSpace α] {Y S 
     (hSY : S ⊆ Y) (hpt : ∀ p ∈ S, ∃ W : Set α, IsOpen W ∧ p ∈ W ∧ Y ∩ W ⊆ S) :
     ∃ U : Set α, IsOpen U ∧ S = Y ∩ U := by
   classical
-  choose W hW_open hpW hWY using fun p : ↥S ↦ hpt p.1 p.2
+  choose W hW_open hpW hWY using fun p : ↥S ↦ hpt p.val p.property
   exact ⟨⋃ p : ↥S, W p, isOpen_iUnion hW_open, Set.ext fun p ↦
     ⟨fun hp ↦ ⟨hSY hp, Set.mem_iUnion.mpr ⟨⟨p, hp⟩, hpW ⟨p, hp⟩⟩⟩,
       fun ⟨hpY, hpU⟩ ↦ let ⟨q, hq⟩ := Set.mem_iUnion.mp hpU; hWY q ⟨hpY, hq⟩⟩⟩
@@ -1301,7 +1308,7 @@ private lemma relation_on_smoothCurve_of_nonconst {Q Q' : MvPolynomial (Fin 2) �
         propagate_relation_on_ball hf_mero hr_pos hr₁_pos hr'_pos hr₂_pos hσ_an
           (hno_const p.1 r σ hr_pos hσ_root) hr₁_sub hr₂_eq hσ'_rel⟩
   have hZ_eq_Y : Z = Y := by_contra fun hne ↦ by
-    have hdiff_ne : (Y \ Z).Nonempty := Set.nonempty_iff_ne_empty.mpr fun hempty ↦
+    have hdiff_ne : (Y \ Z).Nonempty := Set.ne_empty_iff_nonempty.mp fun hempty ↦
       hne (Set.Subset.antisymm (fun _ h ↦ h.1) (Set.sdiff_eq_empty.mp hempty))
     obtain ⟨U₁, hU₁, hZ_eq⟩ := hZ_open
     obtain ⟨U₂, hU₂, hYZ_eq⟩ := hZ_closed
@@ -1439,31 +1446,31 @@ theorem exists_algebraic_branch_on_halfPlane {Q : MvPolynomial (Fin 2) ℂ}
   have : SimplyConnectedSpace ↥H := SimplyConnectedSpace.ofContractible ↥H
   have : LocallyPathConnectedSpace ↥H := hH_open.locallyPathConnectedSpace
   let Fz : ℂ → Polynomial ℂ := fun z ↦ P.map (Polynomial.evalRingHom z)
-  have hFu_deg : ∀ b : ↥H, (Fz b.1).natDegree = d := fun b ↦
-    natDegree_map_eval_toPolyInSecond (hH_sub b.2)
-  have hFu_sep : ∀ b : ↥H, (Fz b.1).Separable := fun b ↦
-    separable_map_eval_toPolyInSecond (hH_sub b.2)
-  have hcov := TauCeti.Polynomial.isCoveringMap_fst_isRoot (F := fun b : ↥H ↦ Fz b.1)
+  have hFu_deg : ∀ b : ↥H, (Fz b.val).natDegree = d := fun b ↦
+    natDegree_map_eval_toPolyInSecond (hH_sub b.property)
+  have hFu_sep : ∀ b : ↥H, (Fz b.val).Separable := fun b ↦
+    separable_map_eval_toPolyInSecond (hH_sub b.property)
+  have hcov := TauCeti.Polynomial.isCoveringMap_fst_isRoot (F := fun b : ↥H ↦ Fz b.val)
     (fun i _ ↦ by
       simp only [Fz, Polynomial.coeff_map, Polynomial.coe_evalRingHom]
-      exact (P.coeff i).continuous.comp continuous_subtype_val)
+      exact (P.coeff i).continuous.comp continuous_subtypeVal)
     hFu_deg hFu_sep
   let a₀ : ↥H := ⟨z₀, hz₀H⟩
-  obtain ⟨w₀, hw₀⟩ := IsAlgClosed.exists_root (Fz a₀.1)
+  obtain ⟨w₀, hw₀⟩ := IsAlgClosed.exists_root (Fz a₀.val)
     (by rw [Polynomial.degree_eq_natDegree fun h0 ↦
         hdeg.ne (by have h1 := hFu_deg a₀; rwa [h0, Polynomial.natDegree_zero] at h1),
       hFu_deg a₀]; exact_mod_cast hdeg.ne')
   obtain ⟨L, ⟨-, hLproj⟩, _⟩ :=
     hcov.existsUnique_continuousMap_lifts (ContinuousMap.id ↥H) a₀ ⟨(a₀, w₀), hw₀⟩ rfl
-  let S : ℂ → ℂ := fun z ↦ if hz : z ∈ H then (L ⟨z, hz⟩).1.2 else 0
+  let S : ℂ → ℂ := fun z ↦ if hz : z ∈ H then (L ⟨z, hz⟩).val.2 else 0
   have hS_cont : ContinuousOn S H := by
     rw [continuousOn_iff_continuous_domRestrict]
-    exact (continuous_snd.comp (continuous_subtype_val.comp L.continuous)).congr fun b ↦ by
-      simp [S, b.2]
+    exact (continuous_snd.comp (continuous_subtypeVal.comp L.continuous)).congr fun b ↦ by
+      simp [S, b.property]
   have hS_root : ∀ z ∈ H, (Fz z).IsRoot (S z) := fun z hz ↦ by
     simp only [S, dite_eq_left hz]
-    have h1 := (L ⟨z, hz⟩).2
-    rwa [show (L ⟨z, hz⟩).1.1 = ⟨z, hz⟩ from congrFun hLproj ⟨z, hz⟩] at h1
+    have h1 := (L ⟨z, hz⟩).property
+    rwa [show (L ⟨z, hz⟩).val.1 = ⟨z, hz⟩ from congrFun hLproj ⟨z, hz⟩] at h1
   have hFz_an : ∀ i ≤ d, AnalyticOnNhd ℂ (fun z ↦ (Fz z).coeff i) H := fun i _ z _ ↦ by
     simp only [Fz, Polynomial.coeff_map, Polynomial.coe_evalRingHom]
     exact AnalyticOnNhd.eval_polynomial (P.coeff i) z trivial

@@ -26,6 +26,12 @@ proved unconditionally under standard Lean axioms.
 
 * `MeasureTheory.integral_riesz_periodicSymmRearr_le`: Baernstein–Taylor Riesz rearrangement
   inequality on $[-\pi, \pi]$ for continuous $2\pi$-periodic functions and even antitone kernels.
+
+## References
+
+* Uyen Le, Dmitry E. Pelinovsky, *Green's function for the fractional KdV equation on the
+  periodic domain via Mittag-Leffler's function*, arXiv:2101.02269 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -782,7 +788,7 @@ theorem integral_riesz_periodicSymmRearr_le {f K : ℝ → ℝ}
     | step _ hθ ih =>
       exact ih.trans (pol_riesz_le hθ (toPeriodicFun_continuous _) (toPeriodicFun_periodic _)
         hK hK_per hK_even hK_anti)
-  have hequicont : Equicontinuous (fun (φ : ℱ₀) ↦ (φ.1 : AddCircle (2 * Real.pi) → ℝ)) := by
+  have hequicont : Equicontinuous (fun (φ : ℱ₀) ↦ (φ.val : AddCircle (2 * Real.pi) → ℝ)) := by
     intro z₀
     rw [Metric.equicontinuousAt_iff_right]
     intro ε hε
@@ -807,7 +813,7 @@ theorem integral_riesz_periodicSymmRearr_le {f K : ℝ → ℝ}
     filter_upwards [hU] with z hz φ
     obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective z
     rw [Real.dist_eq, abs_sub_comm]
-    exact (horbit_mod hmod φ.1 φ.2 x x₀ hz).trans_lt (half_lt_self hε)
+    exact (horbit_mod hmod φ.val φ.property x x₀ hz).trans_lt (half_lt_self hε)
   have hℱ_compact : IsCompact ℱ :=
     BoundedContinuousFunction.arzela_ascoli (Set.Icc m M) isCompact_Icc ℱ₀
       (fun φ x hφ ↦ horbit_range φ hφ x) hequicont

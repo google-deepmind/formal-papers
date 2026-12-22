@@ -38,6 +38,11 @@ Reusable complex-analytic and hyperbolic-geometry infrastructure on `ℂ` and ab
 * `Complex.exists_orbifold_logDeriv_bound_witness`,
   `Complex.exists_const_and_nonconst_isLocSubMeanValue_witness`,
   `Complex.kobayashiDist_unitDisc_zero_half_pos`.
+
+## References
+
+* Oscar Ortega-Moreno, *The complex plank problem, revisited*, arXiv:2111.03961 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -233,7 +238,7 @@ private lemma eq_zero_of_nonneg_continuous_integral_eq_zero {g : ℝ → ℝ} (h
     (hgnn : ∀ θ, 0 ≤ g θ) (hint : ∫ θ in (0 : ℝ)..(2 * Real.pi), g θ = 0)
     {θ : ℝ} (hθ : θ ∈ Icc (0 : ℝ) (2 * Real.pi)) : g θ = 0 := by
   have hsupp : Function.support g ∩ Ioo 0 (2 * Real.pi) = ∅ := by
-    by_contra hne; rw [← Ne, ← Set.nonempty_iff_ne_empty] at hne
+    by_contra hne; rw [← Ne, Set.ne_empty_iff_nonempty] at hne
     have hpos : 0 < ∫ θ in (0 : ℝ)..(2 * Real.pi), g θ := by
       rw [intervalIntegral.integral_pos_iff_support_of_nonneg_ae
         (Filter.Eventually.of_forall hgnn) (hg.intervalIntegrable _ _)]
@@ -1004,7 +1009,7 @@ theorem kobayashiDist_le_hyperbolicDist {X : Type*} {Adm : Set (ℂ → X)} {φ 
 @[simp]
 theorem kobayashiDist_self {X : Type*} (Adm : Set (ℂ → X)) (x : X) :
     kobayashiDist Adm x x = 0 :=
-  le_zero_iff.mp (sInf_le ⟨0, fun _ ↦ x, Fin.elim0, Fin.elim0, Fin.elim0, rfl, rfl,
+  nonpos_iff_eq_zero.mp (sInf_le ⟨0, fun _ ↦ x, Fin.elim0, Fin.elim0, Fin.elim0, rfl, rfl,
     fun j ↦ j.elim0, by simp⟩)
 
 /-- Symmetry of `kobayashiDist`. -/
@@ -1116,7 +1121,7 @@ theorem not_exists_nonconst_entire_of_kobayashiHyperbolic {X : Type*} {Adm : Set
         tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds htend_art
           (Filter.Eventually.of_forall fun _ ↦ TauCeti.hyperbolicDist_nonneg _ _) hhyp_le
       simpa [Function.comp_def] using ENNReal.continuous_ofReal.continuousAt.tendsto.comp hreal0
-    refine le_zero_iff.mp (ge_of_tendsto htend ?_)
+    refine nonpos_iff_eq_zero.mp (ge_of_tendsto htend ?_)
     filter_upwards [Filter.eventually_gt_atTop (max ‖z‖ ‖w‖ : ℝ)] with R hR
     have hRpos : 0 < R := lt_of_le_of_lt (le_trans (norm_nonneg z) (le_max_left _ _)) hR
     have hz_mem : z / (R : ℂ) ∈ ball (0 : ℂ) 1 := by
@@ -1329,9 +1334,9 @@ theorem kobayashiDist_unitDisc_zero_half_pos :
       by_cases hm0 : (m : ℕ) = 0
       · have hm_eq : m = 0 := Fin.ext hm0
         rw [hm_eq, hp0]; exact mem_ball_self zero_lt_one
-      · rw [show m = (⟨m.1 - 1, by omega⟩ : Fin n).succ by ext; simp; omega,
-          ← (hchain ⟨m.1 - 1, by omega⟩).2.2.2.2]
-        exact (hchain ⟨m.1 - 1, by omega⟩).1.2 ((hchain ⟨m.1 - 1, by omega⟩).2.2.1)
+      · rw [show m = (⟨m.val - 1, by omega⟩ : Fin n).succ by ext; simp; omega,
+          ← (hchain ⟨m.val - 1, by omega⟩).2.2.2.2]
+        exact (hchain ⟨m.val - 1, by omega⟩).1.2 ((hchain ⟨m.val - 1, by omega⟩).2.2.1)
     have hsum_le : TauCeti.hyperbolicDist (p 0) (p (Fin.last n)) ≤
         ∑ j : Fin n, TauCeti.hyperbolicDist (a j) (b j) := by
       have hstep : ∀ k : ℕ, (hk : k ≤ n) →

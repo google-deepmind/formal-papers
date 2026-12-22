@@ -54,6 +54,9 @@ local rule for `σ⁻¹ = σ` matches the row of `m` in `G(m, m + 1)` with
 * S. Fomin, *Schensted algorithms for dual graded graphs*, J. Algebraic Combin. 4 (1995), 5--45.
 * R. P. Stanley, *Enumerative Combinatorics, Volume 2*, Cambridge University Press (1999),
   Section 7.13.
+* Martha Du Preez, William Q. Erickson, Jonathan Feigert, Markus Hunziker, Jonathan Meddaugh, et
+  al., *Robinson-Schensted shapes arising from cycle decompositions*, arXiv:2412.18058 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -87,7 +90,7 @@ theorem numOddCols_le_rowLen_zero (μ : YoungDiagram) : μ.numOddCols ≤ μ.row
 private theorem colLen_eq_zero_of_rowLen_zero_le {μ : YoungDiagram} {j : ℕ}
     (hj : μ.rowLen 0 ≤ j) : μ.colLen j = 0 := by
   rw [← rowLen_transpose]
-  exact rowLen_eq_zero_of_colLen_le (by simpa only [colLen_transpose] using hj)
+  exact rowLen_eq_zero_iff.mpr (by simpa only [colLen_transpose] using hj)
 
 /-- Because `μ.colLen j = 0` is even for every `j ≥ μ.rowLen 0`, `μ.numOddCols` equals the count
 of odd-length columns below any bound `N ≥ μ.rowLen 0`. -/
@@ -576,8 +579,8 @@ theorem numOddCols_ofPartition_rsk_of_mul_self_eq_one {n : ℕ} {σ : Equiv.Perm
 theorem numOddCols_ofPartition_rsk_eq_count_one_of_mul_self_eq_one {n : ℕ}
     {σ : Equiv.Perm (Fin n)} (hσ : σ * σ = 1) :
     (YoungDiagram.ofPartition (rsk n σ).1).numOddCols = σ.partition.parts.count 1 := by
-  rw [numOddCols_ofPartition_rsk_of_mul_self_eq_one hσ, ← Fintype.card_subtype,
-    card_subtype_apply_eq, count_one_parts_partition]
+  rw [numOddCols_ofPartition_rsk_of_mul_self_eq_one hσ, ← fullCycleType_def,
+    count_one_fullCycleType_eq_card_filter]
 
 /-- For an involution `σ : Equiv.Perm (Fin n)` (`σ * σ = 1`), the number of odd-length columns in
 the Young diagram of `(TauCeti.rsk n σ).1` equals the multiplicity of `1` in `σ.fullCycleType`. -/
@@ -592,7 +595,8 @@ theorem numOddCols_ofPartition_rsk_of_involutive {n : ℕ} {σ : Equiv.Perm (Fin
     (hσ : Function.Involutive σ) :
     (YoungDiagram.ofPartition (rsk n σ).1).numOddCols =
       (Finset.univ.filter (fun x : Fin n ↦ σ x = x)).card := by
-  exact numOddCols_ofPartition_rsk_of_mul_self_eq_one ((involutionPermEquiv n).symm ⟨σ, hσ⟩).2
+  exact numOddCols_ofPartition_rsk_of_mul_self_eq_one
+      ((involutionPermEquiv n).symm ⟨σ, hσ⟩).property
 
 /-- Functionally involutive cycle-partition version of Schützenberger's theorem: if
 `Function.Involutive σ`, the number of odd-length columns in `(TauCeti.rsk n σ).1` equals
@@ -601,16 +605,16 @@ theorem numOddCols_ofPartition_rsk_eq_count_one_of_involutive {n : ℕ} {σ : Eq
     (hσ : Function.Involutive σ) :
     (YoungDiagram.ofPartition (rsk n σ).1).numOddCols = σ.partition.parts.count 1 := by
   exact numOddCols_ofPartition_rsk_eq_count_one_of_mul_self_eq_one
-    ((involutionPermEquiv n).symm ⟨σ, hσ⟩).2
+    ((involutionPermEquiv n).symm ⟨σ, hσ⟩).property
 
 /-- Every standard Young tableau `T` of shape `μ : n.Partition` corresponds under
 `(TauCeti.rskInvolutionEquiv n).symm` to an involution whose fixed-point count equals
 `(YoungDiagram.ofPartition μ).numOddCols`, independent of `T`. -/
 theorem card_fixed_rskInvolutionEquiv_symm {n : ℕ}
     (x : Σ μ : n.Partition, StandardYoungTableau (YoungDiagram.ofPartition μ)) :
-    (Finset.univ.filter (fun i : Fin n ↦ ((rskInvolutionEquiv n).symm x).1 i = i)).card =
+    (Finset.univ.filter (fun i : Fin n ↦ ((rskInvolutionEquiv n).symm x).val i = i)).card =
       (YoungDiagram.ofPartition x.1).numOddCols := by
-  rw [← numOddCols_ofPartition_rsk_of_mul_self_eq_one ((rskInvolutionEquiv n).symm x).2,
+  rw [← numOddCols_ofPartition_rsk_of_mul_self_eq_one ((rskInvolutionEquiv n).symm x).property,
     rsk_rskInvolutionEquiv_symm]
 
 /-- Fixed-shape specialization: for any `μ : n.Partition` and any standard Young tableau `T` of
@@ -619,9 +623,9 @@ shape `YoungDiagram.ofPartition μ`, the involution
 fixed points. -/
 theorem card_fixed_rskInvolutionShapeEquiv_symm {n : ℕ} (μ : n.Partition)
     (T : StandardYoungTableau (YoungDiagram.ofPartition μ)) :
-    (Finset.univ.filter (fun i : Fin n ↦ ((rskInvolutionShapeEquiv μ).symm T).1 i = i)).card =
+    (Finset.univ.filter (fun i : Fin n ↦ ((rskInvolutionShapeEquiv μ).symm T).val i = i)).card =
       (YoungDiagram.ofPartition μ).numOddCols := by
-  have h := ((rskInvolutionShapeEquiv μ).symm T).2
+  have h := ((rskInvolutionShapeEquiv μ).symm T).property
   rw [← numOddCols_ofPartition_rsk_of_mul_self_eq_one h.1, h.2]
 
 /-! ### Concrete examples and counterexample on `Fin 4` -/

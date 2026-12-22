@@ -41,6 +41,11 @@ non-freeness of `ULift (Fin 3)`.
   free join-semilattices.
 - `SemilatSupCat.not_nonempty_iso_free_fin_three`, `SemilatSupCat.isoFreePUnitFinTwo`: non-freeness
   of `ULift (Fin 3)` and freeness of `ULift (Fin 2)`.
+
+## References
+
+* Fernando Martin-Maroto, Gonzalo G. de Polavieja, *Algebraic Machine Learning*,
+  arXiv:1803.05252 (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -886,11 +891,11 @@ theorem cardinal_mk_eq_iff {X Y : Type u} :
       rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card] at hcard
       rw [Cardinal.mk_fintype, Cardinal.mk_fintype, hcard]
     · exfalso
-      have hfin : #(FreeSemilatSup X) < ℵ₀ := Cardinal.lt_aleph0_of_finite (FreeSemilatSup X)
+      have hfin : #(FreeSemilatSup X) < ℵ₀ := mk_lt_aleph0 (FreeSemilatSup X)
       have hinf : ℵ₀ ≤ #(FreeSemilatSup Y) := Cardinal.aleph0_le_mk (FreeSemilatSup Y)
       exact not_lt_of_ge (h ▸ hinf) hfin
     · exfalso
-      have hfin : #(FreeSemilatSup Y) < ℵ₀ := Cardinal.lt_aleph0_of_finite (FreeSemilatSup Y)
+      have hfin : #(FreeSemilatSup Y) < ℵ₀ := mk_lt_aleph0 (FreeSemilatSup Y)
       have hinf : ℵ₀ ≤ #(FreeSemilatSup X) := Cardinal.aleph0_le_mk (FreeSemilatSup X)
       exact not_lt_of_ge (h.symm ▸ hinf) hfin
     · rw [← cardinal_mk_of_infinite X, ← cardinal_mk_of_infinite Y, h]

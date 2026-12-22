@@ -32,9 +32,9 @@ spaces, and first return times to subsets under positive permutation iterates
 
 ## Source correspondence
 
-- Section `\label{sec:perm-orbit-min-period}`: `Equiv.Perm.orbitSet`, `Equiv.Perm.OrbitQuotient`,
+- Section: `Equiv.Perm.orbitSet`, `Equiv.Perm.OrbitQuotient`,
   `Equiv.Perm.orbitMinPeriod`, `Equiv.Perm.IsFirstReturnTime`
-- Definition `\label{def:orbit-quotient-min-period}`: `Equiv.Perm.SameCycle`,
+- Definition: `Equiv.Perm.SameCycle`,
   `Equiv.Perm.SameCycle.setoid`, `Equiv.Perm.orbitSet`, `Equiv.Perm.orbitSet_def`,
   `Equiv.Perm.mem_orbitSet_iff`, `Equiv.Perm.orbitSet_eq_mulAction_orbit`,
   `Equiv.Perm.OrbitQuotient`, `Equiv.Perm.OrbitQuotient_def`, `Equiv.Perm.mkOrbitQuotient`,
@@ -42,7 +42,7 @@ spaces, and first return times to subsets under positive permutation iterates
   `Equiv.Perm.minimalPeriod_coe_eq_mulAction_period`, `Equiv.Perm.orbitMinPeriod`,
   `Equiv.Perm.orbitMinPeriod_def`, `Equiv.Perm.IsFirstReturnTime`,
   `Equiv.Perm.isFirstReturnTime_def`, `Equiv.Perm.isFirstReturnTime_iff`
-- Lemma `\label{lem:orbit-quotient-min-period-properties}`: `Equiv.Perm.SameCycle.refl`,
+- Lemma: `Equiv.Perm.SameCycle.refl`,
   `Equiv.Perm.SameCycle.symm`, `Equiv.Perm.SameCycle.trans`,
   `Equiv.Perm.mkOrbitQuotient_surjective`, `Equiv.Perm.instFiniteOrbitQuotient`,
   `Equiv.Perm.mkOrbitQuotient_eq_iff`, `Equiv.Perm.sameCycle_swap_zero_one_fin_three`,
@@ -58,6 +58,12 @@ spaces, and first return times to subsets under positive permutation iterates
   `Equiv.Perm.IsFirstReturnTime.pow_mem`, `Equiv.Perm.IsFirstReturnTime.not_mem_of_lt`,
   `Equiv.Perm.IsFirstReturnTime.unique`, `Equiv.Perm.isFirstReturnTime_swap_fin_three`,
   `Equiv.Perm.not_isFirstReturnTime_swap_fin_three_one`
+
+## References
+
+* Bogdan D. Djordjević, Nebojša Č. Dinčić, Yingshan Chen, *All doubly stochastic solutions to
+  $AXA = XAX$ when $A$ is a permutation matrix*, arXiv:2609.05577 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -239,19 +245,19 @@ lemma card_orbitSet_eq_minimalPeriod [Finite X] (σ : Perm X) (x : X)
   set d := Function.minimalPeriod σ x with hd
   have hd_pos : (0 : ℤ) < (d : ℤ) := by
     exact_mod_cast Function.minimalPeriod_pos_of_mem_periodicPts (σ.injective.mem_periodicPts x)
-  let f : Fin d → σ.orbitSet x := fun r ↦ ⟨(σ ^ (r.1 : ℤ)) x, ⟨r.1, rfl⟩⟩
+  let f : Fin d → σ.orbitSet x := fun r ↦ ⟨(σ ^ (r.val : ℤ)) x, ⟨r.val, rfl⟩⟩
   have hf : Function.Bijective f := by
     refine ⟨fun r₁ r₂ h ↦ ?_, fun y ↦ ?_⟩
-    · have hEq : (σ ^ (r₁.1 : ℤ)) x = (σ ^ (r₂.1 : ℤ)) x := congrArg Subtype.val h
-      have hdvd : (d : ℤ) ∣ (r₁.1 : ℤ) - (r₂.1 : ℤ) :=
-        (zpow_eq_zpow_iff_minimalPeriod_dvd σ x r₁.1 r₂.1).mp hEq
-      have hr₁ : (r₁.1 : ℤ) < (d : ℤ) := by exact_mod_cast r₁.2
-      have hr₂ : (r₂.1 : ℤ) < (d : ℤ) := by exact_mod_cast r₂.2
+    · have hEq : (σ ^ (r₁.val : ℤ)) x = (σ ^ (r₂.val : ℤ)) x := congrArg Subtype.val h
+      have hdvd : (d : ℤ) ∣ (r₁.val : ℤ) - (r₂.val : ℤ) :=
+        (zpow_eq_zpow_iff_minimalPeriod_dvd σ x r₁.val r₂.val).mp hEq
+      have hr₁ : (r₁.val : ℤ) < (d : ℤ) := by exact_mod_cast r₁.isLt
+      have hr₂ : (r₂.val : ℤ) < (d : ℤ) := by exact_mod_cast r₂.isLt
       have hmod := Int.emod_eq_emod_iff_emod_sub_eq_zero.mpr (Int.emod_eq_zero_of_dvd hdvd)
       rw [Int.emod_eq_of_lt (by omega) hr₁, Int.emod_eq_of_lt (by omega) hr₂] at hmod
       ext
       omega
-    · obtain ⟨k, hk⟩ := y.2
+    · obtain ⟨k, hk⟩ := y.property
       have hr_nonneg : 0 ≤ k % (d : ℤ) := Int.emod_nonneg k (ne_of_gt hd_pos)
       have hr_lt : k % (d : ℤ) < (d : ℤ) := Int.emod_lt_of_pos k hd_pos
       have hdiv := Int.emod_add_mul_ediv k (d : ℤ)
@@ -284,8 +290,8 @@ theorem sum_orbitMinPeriod_eq_card [Fintype X] (σ : Perm X)
   obtain ⟨x, rfl⟩ := mkOrbitQuotient_surjective σ o
   rw [orbitMinPeriod_mkOrbitQuotient, ← card_orbitSet_eq_minimalPeriod σ x, ← Fintype.card_coe]
   refine Fintype.card_of_bijective (f := fun (y : σ.orbitSet x) ↦
-    (⟨y.1, Finset.mem_filter.mpr
-      ⟨Finset.mem_univ _, (mkOrbitQuotient_eq_iff σ y.1 x).mpr y.2.symm⟩⟩ :
+    (⟨y.val, Finset.mem_filter.mpr
+      ⟨Finset.mem_univ _, (mkOrbitQuotient_eq_iff σ y.val x).mpr y.property.symm⟩⟩ :
       {y ∈ (Finset.univ : Finset X) | mkOrbitQuotient σ y = mkOrbitQuotient σ x})) ⟨?_, ?_⟩
   · intro y₁ y₂ h
     exact Subtype.ext (Subtype.mk.inj h)

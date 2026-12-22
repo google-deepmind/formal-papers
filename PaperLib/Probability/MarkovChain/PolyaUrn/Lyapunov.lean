@@ -54,6 +54,11 @@ strong laws and Gaussian central limit theorems for balanced multicolor Pólya u
   `ProbabilityTheory.posSemidef_urnAsymptoticCov`, `ProbabilityTheory.urnAsymptoticCov_row_sum`,
   `ProbabilityTheory.urnAsymptoticCov_col_sum`, `ProbabilityTheory.urnAsymptoticCov_lyapunov`,
   `ProbabilityTheory.eq_urnAsymptoticCov_of_lyapunov`.
+
+## References
+
+* Kiran R. Bhutani, Ravi Kalpathy, Hosam Mahmoud, *Degrees in random $m$-ary hooking networks*,
+  arXiv:2308.03857 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -126,7 +131,7 @@ private lemma integrableOn_conj_exp_Ioi (B M : W →L[ℝ] W) {K α : ℝ} (_hK 
       _ ≤ ‖M‖ * (K * Real.exp (-α * t)) ^ 2 :=
           mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) hnormB 2) (norm_nonneg _)
       _ = (K ^ 2 * ‖M‖) * Real.exp ((-2 * α) * t) := by
-          rw [mul_pow, ← Real.exp_nat_mul]
+          rw [mul_pow, ← Real.exp_natCast_mul]
           ring_nf
   · have hcont2 : Continuous fun t : ℝ ↦
         (NormedSpace.exp (t • B)).adjoint * NormedSpace.exp (t • B) :=
@@ -144,7 +149,7 @@ private lemma integrableOn_conj_exp_Ioi (B M : W →L[ℝ] W) {K α : ℝ} (_hK 
       _ = ‖NormedSpace.exp (t • B)‖ ^ 2 := by rw [hnormAdj, sq]
       _ ≤ (K * Real.exp (-α * t)) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hnormB 2
       _ = K ^ 2 * Real.exp ((-2 * α) * t) := by
-          rw [mul_pow, ← Real.exp_nat_mul]
+          rw [mul_pow, ← Real.exp_natCast_mul]
           ring_nf
 
 /-- Continuous-time Hurwitz Lyapunov operator
@@ -242,7 +247,7 @@ private lemma hurwitzLyapunovCLM_props_of_exp_le (B : W →L[ℝ] W) {K α : ℝ
           calc ‖u‖ ^ 2 ≤ (Real.exp (‖B‖ * t) * ‖NormedSpace.exp (t • B) u‖) ^ 2 :=
                 pow_le_pow_left₀ (norm_nonneg _) hu_norm 2
             _ = Real.exp (2 * ‖B‖ * t) * ‖NormedSpace.exp (t • B) u‖ ^ 2 := by
-                rw [mul_pow, ← Real.exp_nat_mul]
+                rw [mul_pow, ← Real.exp_natCast_mul]
                 ring_nf
         calc Real.exp (-(2 * ‖B‖ + 1) * t) * ‖u‖ ^ 2
             ≤ Real.exp (-(2 * ‖B‖ + 1) * t) *
@@ -279,7 +284,7 @@ private lemma hurwitzLyapunovCLM_props_of_exp_le (B : W →L[ℝ] W) {K α : ℝ
         calc ‖NormedSpace.exp (t • B) u‖ ^ 2
             ≤ (K * Real.exp (-α * t) * ‖u‖) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) h1 2
           _ = K ^ 2 * ‖u‖ ^ 2 * Real.exp ((-2 * α) * t) := by
-              rw [mul_pow, mul_pow, ← Real.exp_nat_mul]
+              rw [mul_pow, mul_pow, ← Real.exp_natCast_mul]
               ring_nf
       have hint_le := MeasureTheory.setIntegral_mono_on hf_int hhi_int measurableSet_Ioi hle_pt
       have heval : ∫ t in Set.Ioi (0 : ℝ), K ^ 2 * ‖u‖ ^ 2 * Real.exp ((-2 * α) * t) =
@@ -323,7 +328,7 @@ private lemma hurwitzLyapunovCLM_props_of_exp_le (B : W →L[ℝ] W) {K α : ℝ
               rw [hnormAdj, ← sq]
               exact pow_le_pow_left₀ (norm_nonneg _) hnormB 2
           _ = K ^ 2 * Real.exp ((-2 * α) * t) := by
-              rw [mul_pow, ← Real.exp_nat_mul]
+              rw [mul_pow, ← Real.exp_natCast_mul]
               ring_nf
       · have hlin : Tendsto (fun t : ℝ ↦ (-2 * α) * t) atTop atBot :=
           Filter.tendsto_id.const_mul_atTop_of_neg (by linarith)
@@ -1064,7 +1069,7 @@ theorem urnAsymptoticCov_lyapunov (A : Matrix ι ι ℝ) {θ : ℝ} {v₁ : ι �
             exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) hnormB 2)
               (norm_nonneg _)
         _ = (K ^ 2 * ‖M_W‖) * Real.exp ((-2 * α) * t) := by
-            rw [mul_pow, ← Real.exp_nat_mul]
+            rw [mul_pow, ← Real.exp_natCast_mul]
             ring_nf
     · have hlin : Tendsto (fun t : ℝ ↦ (-2 * α) * t) atTop atBot :=
         Filter.tendsto_id.const_mul_atTop_of_neg (by linarith)
@@ -1239,7 +1244,7 @@ theorem eq_urnAsymptoticCov_of_lyapunov (A Q : Matrix ι ι ℝ) {θ : ℝ} {v�
                 mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) hnormB 2)
                   (norm_nonneg _)
             _ = (K ^ 2 * ‖Δ_W‖) * Real.exp ((-2 * α) * t) := by
-                rw [mul_pow, ← Real.exp_nat_mul]
+                rw [mul_pow, ← Real.exp_natCast_mul]
                 ring_nf
         simpa only [hG_const t] using hGt
       · have hlin : Tendsto (fun t : ℝ ↦ (-2 * α) * t) atTop atBot :=

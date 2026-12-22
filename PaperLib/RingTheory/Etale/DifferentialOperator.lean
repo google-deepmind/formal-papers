@@ -90,7 +90,7 @@ theorem smul_mem_of_smulCommClass [Monoid S] [DistribMulAction S N]
 instance instSMulDifferentialOperators [Monoid S] [DistribMulAction S N]
     [SMulCommClass R S N] [SMulCommClass B S N] {m : ℕ} :
     SMul S (differentialOperators R B M N m) :=
-  ⟨fun s D ↦ ⟨s • D.1, smul_mem_of_smulCommClass s D.2⟩⟩
+  ⟨fun s D ↦ ⟨s • D.val, smul_mem_of_smulCommClass s D.property⟩⟩
 
 @[simp, norm_cast, grind =] theorem coe_smul_differentialOperators [Monoid S]
     [DistribMulAction S N] [SMulCommClass R S N] [SMulCommClass B S N] {m : ℕ}
@@ -124,7 +124,7 @@ instance instIsScalarTowerDifferentialOperators
     [SMul S S'] [IsScalarTower S S' N] [SMulCommClass R S N] [SMulCommClass B S N]
     [SMulCommClass R S' N] [SMulCommClass B S' N] {m : ℕ} :
     IsScalarTower S S' (differentialOperators R B M N m) :=
-  ⟨fun s s' D ↦ Subtype.ext <| LinearMap.ext fun x ↦ smul_assoc s s' (D.1 x)⟩
+  ⟨fun s s' D ↦ Subtype.ext <| LinearMap.ext fun x ↦ smul_assoc s s' (D.val x)⟩
 
 /-- Commuting left scalar actions on `N` induce commuting actions on `differentialOperators`. -/
 instance instSMulCommClassDifferentialOperators
@@ -132,7 +132,7 @@ instance instSMulCommClassDifferentialOperators
     [SMulCommClass S S' N] [SMulCommClass R S N] [SMulCommClass B S N]
     [SMulCommClass R S' N] [SMulCommClass B S' N] {m : ℕ} :
     SMulCommClass S S' (differentialOperators R B M N m) :=
-  ⟨fun s s' D ↦ Subtype.ext <| LinearMap.ext fun x ↦ smul_comm s s' (D.1 x)⟩
+  ⟨fun s s' D ↦ Subtype.ext <| LinearMap.ext fun x ↦ smul_comm s s' (D.val x)⟩
 end LeftModule
 
 section ZeroLinearEquiv
@@ -145,7 +145,7 @@ variable (R A M N) in
 upgrading `DifferentialOperator.zeroEquiv`. -/
 def zeroLinearEquiv : differentialOperators R A M N 0 ≃ₗ[A] (M →ₗ[A] N) where
   toFun D := { toFun := (D : M →ₗ[R] N), map_add' := map_add (D : M →ₗ[R] N),
-               map_smul' := mem_differentialOperators_zero_iff.1 D.2 }
+               map_smul' := mem_differentialOperators_zero_iff.1 D.property }
   invFun f := ⟨f.restrictScalars R, f.restrictScalars_mem_differentialOperators_zero⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
@@ -214,13 +214,13 @@ an `A`-linear map `differentialOperators R B B N m →ₗ[A] differentialOperato
 def towerRestrict (m : ℕ) :
     differentialOperators R B B N m →ₗ[A] differentialOperators R A A N m where
   toFun D :=
-    ⟨(D : B →ₗ[R] N) ∘ₗ (IsScalarTower.toAlgHom R A B).toLinearMap, comp_algebraMap_mem D.2⟩
+    ⟨(D : B →ₗ[R] N) ∘ₗ (IsScalarTower.toAlgHom R A B).toLinearMap, comp_algebraMap_mem D.property⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
 theorem towerRestrict_def (m : ℕ) (D : differentialOperators R B B N m) :
     towerRestrict R A B N m D = ⟨(D : B →ₗ[R] N) ∘ₗ (IsScalarTower.toAlgHom R A B).toLinearMap,
-      comp_algebraMap_mem D.2⟩ := by rfl
+      comp_algebraMap_mem D.property⟩ := by rfl
 
 /-- Underlying `R`-linear map of `towerRestrict R A B N m D`. -/
 @[grind =] theorem coe_towerRestrict_apply (m : ℕ) (D : differentialOperators R B B N m) :
@@ -233,7 +233,7 @@ theorem towerRestrict_def (m : ℕ) (D : differentialOperators R B B N m) :
 
 @[simp, grind =] theorem coe_towerRestrict_mono {m m' : ℕ} (h : m ≤ m')
     (D : differentialOperators R B B N m) :
-    (towerRestrict R A B N m' ⟨D.1, differentialOperators_mono h D.2⟩ : A →ₗ[R] N) =
+    (towerRestrict R A B N m' ⟨D.val, differentialOperators_mono h D.property⟩ : A →ₗ[R] N) =
       towerRestrict R A B N m D := by rfl
 end TowerRestrict
 
@@ -319,7 +319,7 @@ variable (A B M N) in
 `differentialOperators A B M N m` identifies `B`-linearly with `M →ₗ[B] N` for every `m : ℕ`. -/
 def collapseEquiv (m : ℕ) : differentialOperators A B M N m ≃ₗ[B] (M →ₗ[B] N) where
   toFun D := zeroLinearEquiv A B M N
-    ⟨D.1, (differentialOperators_eq_zero_of_formallyUnramified m).le D.2⟩
+    ⟨D.val, (differentialOperators_eq_zero_of_formallyUnramified m).le D.property⟩
   invFun f := ⟨f.restrictScalars A,
     differentialOperators_mono (Nat.zero_le m) f.restrictScalars_mem_differentialOperators_zero⟩
   map_add' _ _ := rfl
@@ -329,7 +329,7 @@ def collapseEquiv (m : ℕ) : differentialOperators A B M N m ≃ₗ[B] (M →�
 
 theorem collapseEquiv_def (m : ℕ) (D : differentialOperators A B M N m) :
     collapseEquiv A B M N m D = zeroLinearEquiv A B M N
-      ⟨D.1, (differentialOperators_eq_zero_of_formallyUnramified m).le D.2⟩ := by rfl
+      ⟨D.val, (differentialOperators_eq_zero_of_formallyUnramified m).le D.property⟩ := by rfl
 
 @[simp, grind =] theorem collapseEquiv_apply (m : ℕ) (D : differentialOperators A B M N m)
     (x : M) : collapseEquiv A B M N m D x = (D : M →ₗ[A] N) x := by rfl
@@ -426,7 +426,7 @@ theorem ext_of_formallyUnramified {m : ℕ} {D₁ D₂ : B →ₗ[R] N}
 
 /-- **Injectivity of tower restriction along formally unramified extensions**. -/
 theorem towerRestrict_injective (m : ℕ) : Function.Injective (towerRestrict R A B N m) :=
-  fun D₁ D₂ h ↦ Subtype.ext <| ext_of_formallyUnramified (A := A) D₁.2 D₂.2 fun a ↦
+  fun D₁ D₂ h ↦ Subtype.ext <| ext_of_formallyUnramified (A := A) D₁.property D₂.property fun a ↦
     congr($(Subtype.ext_iff.1 h) a)
 end UnramifiedInjectivity
 end DifferentialOperator
@@ -622,7 +622,7 @@ private def jetDescLinearMap {m : ℕ} (D₀ : differentialOperators R A A N m) 
     ((A ⊗[R] B) ⧸ (jetKerIdeal R A B) ^ (m + 1)) →ₗ[R] N :=
   Submodule.liftQ (((jetKerIdeal R A B) ^ (m + 1)).restrictScalars R)
     (jetEvalLinearMap B (D₀ : A →ₗ[R] N)) fun z hz ↦ by
-      simpa using jetKerIdeal_pow_le_jetAnnIdeal (B := B) D₀.2 hz 1
+      simpa using jetKerIdeal_pow_le_jetAnnIdeal (B := B) D₀.property hz 1
 
 @[simp] private lemma jetDescLinearMap_mk {m : ℕ} (D₀ : differentialOperators R A A N m)
     (z : A ⊗[R] B) :
@@ -749,7 +749,7 @@ theorem existsUnique_mem_differentialOperators_algebraMap_eq {m : ℕ} {D₀ : A
     ∃! D : B →ₗ[R] N,
       D ∈ differentialOperators R B B N m ∧ ∀ a : A, D (algebraMap A B a) = D₀ a := by
   refine ⟨extendOfFormallyEtale B ⟨D₀, hD₀⟩,
-    ⟨(extendOfFormallyEtale B ⟨D₀, hD₀⟩).2, extendOfFormallyEtale_algebraMap ⟨D₀, hD₀⟩⟩, ?_⟩
+    ⟨(extendOfFormallyEtale B ⟨D₀, hD₀⟩).property, extendOfFormallyEtale_algebraMap ⟨D₀, hD₀⟩⟩, ?_⟩
   rintro D ⟨hD, hDa⟩
   exact congr_arg Subtype.val (eq_extendOfFormallyEtale ⟨D₀, hD₀⟩ (D := ⟨D, hD⟩) hDa)
 
@@ -780,11 +780,12 @@ theorem towerRestrictEquiv_def (m : ℕ) :
 /-- Compatibility of `extendOfFormallyEtale` across filtration inclusions `m ≤ m'`. -/
 @[simp, grind =] theorem coe_extendOfFormallyEtale_mono {m m' : ℕ} (h : m ≤ m')
     (D₀ : differentialOperators R A A N m) :
-    (extendOfFormallyEtale B (⟨D₀.1, differentialOperators_mono h D₀.2⟩ :
+    (extendOfFormallyEtale B (⟨D₀.val, differentialOperators_mono h D₀.property⟩ :
         differentialOperators R A A N m') : B →ₗ[R] N) = extendOfFormallyEtale B D₀ := by
   refine (ext_of_formallyUnramified (A := A) (m := m')
-    (differentialOperators_mono h (extendOfFormallyEtale B D₀).2)
-    (extendOfFormallyEtale B ⟨D₀.1, differentialOperators_mono h D₀.2⟩).2 fun a ↦ ?_).symm
+    (differentialOperators_mono h (extendOfFormallyEtale B D₀).property)
+    (extendOfFormallyEtale B ⟨D₀.val, differentialOperators_mono h D₀.property⟩).property
+    fun a ↦ ?_).symm
   simp
 end EtaleExtension
 
@@ -801,12 +802,12 @@ noncomputable def liftEndOfFormallyEtale {m : ℕ}
     (D₀ : differentialOperators R A A A m) : differentialOperators R B B B m :=
   extendOfFormallyEtale B
     ⟨(Algebra.linearMap A B).restrictScalars R ∘ₗ (D₀ : A →ₗ[R] A),
-      restrictScalars_comp_mem (Algebra.linearMap A B) D₀.2⟩
+      restrictScalars_comp_mem (Algebra.linearMap A B) D₀.property⟩
 
 theorem liftEndOfFormallyEtale_def {m : ℕ} (D₀ : differentialOperators R A A A m) :
     liftEndOfFormallyEtale B D₀ = extendOfFormallyEtale B
       ⟨(Algebra.linearMap A B).restrictScalars R ∘ₗ (D₀ : A →ₗ[R] A),
-        restrictScalars_comp_mem (Algebra.linearMap A B) D₀.2⟩ := by rfl
+        restrictScalars_comp_mem (Algebra.linearMap A B) D₀.property⟩ := by rfl
 
 @[simp, grind =] theorem liftEndOfFormallyEtale_algebraMap {m : ℕ}
     (D₀ : differentialOperators R A A A m) (a : A) :
@@ -849,11 +850,12 @@ noncomputable def liftEndLinearMap (m : ℕ) :
 
 @[simp, grind =] theorem coe_liftEndOfFormallyEtale_mono {m m' : ℕ} (h : m ≤ m')
     (D₀ : differentialOperators R A A A m) :
-    (liftEndOfFormallyEtale B (⟨D₀.1, differentialOperators_mono h D₀.2⟩ :
+    (liftEndOfFormallyEtale B (⟨D₀.val, differentialOperators_mono h D₀.property⟩ :
         differentialOperators R A A A m') : B →ₗ[R] B) = liftEndOfFormallyEtale B D₀ := by
   refine (ext_of_formallyUnramified (A := A) (m := m')
-    (differentialOperators_mono h (liftEndOfFormallyEtale B D₀).2)
-    (liftEndOfFormallyEtale B ⟨D₀.1, differentialOperators_mono h D₀.2⟩).2 fun a ↦ ?_).symm
+    (differentialOperators_mono h (liftEndOfFormallyEtale B D₀).property)
+    (liftEndOfFormallyEtale B ⟨D₀.val, differentialOperators_mono h D₀.property⟩).property
+    fun a ↦ ?_).symm
   simp
 
 /-- **Multiplicativity of filtered endomorphism lifting under composition**: lifting `D₁ ∘ₗ D₂` at
@@ -865,10 +867,10 @@ any valid order `m` agrees with `(liftEndOfFormallyEtale B D₁) ∘ₗ (liftEnd
       (liftEndOfFormallyEtale B D₁ : B →ₗ[R] B) ∘ₗ (liftEndOfFormallyEtale B D₂ : B →ₗ[R] B) := by
   refine ext_of_formallyUnramified (A := A) (m := max m (m₁ + m₂))
     (differentialOperators_mono (le_max_left _ _)
-      (liftEndOfFormallyEtale B ⟨(D₁ : A →ₗ[R] A) ∘ₗ (D₂ : A →ₗ[R] A), hcomp⟩).2)
+      (liftEndOfFormallyEtale B ⟨(D₁ : A →ₗ[R] A) ∘ₗ (D₂ : A →ₗ[R] A), hcomp⟩).property)
     (differentialOperators_mono (le_max_right _ _)
-      (comp_mem_differentialOperators (liftEndOfFormallyEtale B D₁).2
-        (liftEndOfFormallyEtale B D₂).2)) fun a ↦ by simp
+      (comp_mem_differentialOperators (liftEndOfFormallyEtale B D₁).property
+        (liftEndOfFormallyEtale B D₂).property)) fun a ↦ by simp
 
 /-- **Compatibility of filtered endomorphism lifting with associative Lie brackets**: lifting
 `⁅D₁, D₂⁆` at any valid order `m` equals `⁅liftEndOfFormallyEtale B D₁,
@@ -884,13 +886,13 @@ liftEndOfFormallyEtale B D₂⁆`. -/
       (liftEndOfFormallyEtale B D₂ : Module.End R B)⁆ ∈
         differentialOperators R B B B (m₁ + m₂) := by
     rw [Ring.lie_def]
-    exact sub_mem (comp_mem_differentialOperators (liftEndOfFormallyEtale B D₁).2
-        (liftEndOfFormallyEtale B D₂).2)
-      (add_comm m₂ m₁ ▸ comp_mem_differentialOperators (liftEndOfFormallyEtale B D₂).2
-        (liftEndOfFormallyEtale B D₁).2)
+    exact sub_mem (comp_mem_differentialOperators (liftEndOfFormallyEtale B D₁).property
+        (liftEndOfFormallyEtale B D₂).property)
+      (add_comm m₂ m₁ ▸ comp_mem_differentialOperators (liftEndOfFormallyEtale B D₂).property
+        (liftEndOfFormallyEtale B D₁).property)
   refine ext_of_formallyUnramified (A := A) (m := max m (m₁ + m₂))
     (differentialOperators_mono (le_max_left _ _)
-      (liftEndOfFormallyEtale B ⟨⁅(D₁ : Module.End R A), (D₂ : Module.End R A)⁆, hlie⟩).2)
+      (liftEndOfFormallyEtale B ⟨⁅(D₁ : Module.End R A), (D₂ : Module.End R A)⁆, hlie⟩).property)
     (differentialOperators_mono (le_max_right _ _) hrhs) fun a ↦ by simp [Ring.lie_def]
 end FilteredEndomorphismLift
 

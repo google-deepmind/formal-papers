@@ -21,6 +21,12 @@ monotonicity and independence invariance.
 - `InformationTheory.bitCondEntropyRV_le_bitEntropyRV`
 - `InformationTheory.bitCondMutualInfoRV_le_bitMutualInfoRV`
 - `InformationTheory.bitMutualInfoRV_eq_bitCondMutualInfoRV_of_indepFun`
+
+## References
+
+* Jiakun Liu, H. Vincent Poor, Iickho Song, Wenyi Zhang, *A Rate-Distortion Analysis for
+  Composite Sources Under Subsource-Dependent Fidelity Criteria*, arXiv:2405.11818 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

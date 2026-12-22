@@ -32,6 +32,12 @@ witnesses over `Bool`.
   `Real.exists_scalar_vonBahrEsseen_fails_of_two_lt`,
   `ProbabilityTheory.exists_iIndepFun_vonBahrEsseen_witness_and_counterexample_bool`:
   non-vacuity and sharpness witnesses on `Bool` and `Fin 2 → Bool`.
+
+## References
+
+* Mingshang Hu, Xiaojuan Li, Xinpeng Li, *A note on the convergence rate of Peng's law of large
+  numbers under sublinear expectations*, arXiv:2107.02465 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -640,12 +646,13 @@ theorem iIndepFun.integral_abs_sum_rpow_le {Ω ι : Type*} {mΩ : MeasurableSpac
     (h_int : ∀ i ∈ s, Integrable (fun ω ↦ |X i ω| ^ p) μ)
     (h_mean : ∀ i ∈ s, ∫ ω, X i ω ∂μ = 0) :
     ∫ ω, |∑ i ∈ s, X i ω| ^ p ∂μ ≤ (2 : ℝ) ^ (2 - p) * ∑ i ∈ s, ∫ ω, |X i ω| ^ p ∂μ := by
-  have h_sub : iIndepFun (fun i : s ↦ X i.1) μ := h_indep.precomp Subtype.val_injective
+  have h_sub : iIndepFun (fun i : s ↦ X i.val) μ := h_indep.precomp Subtype.val_injective
   have hle := h_sub.integral_abs_sum_rpow_le_univ hp₁ hp₂ Finset.univ
-    (fun i ↦ h_meas i.1 i.2) (fun i ↦ h_int i.1 i.2) (fun i ↦ h_mean i.1 i.2)
-  have h1 : (fun ω ↦ |∑ i : s, X i.1 ω| ^ p) = fun ω ↦ |∑ i ∈ s, X i ω| ^ p := by
+    (fun i ↦ h_meas i.val i.property) (fun i ↦ h_int i.val i.property)
+        (fun i ↦ h_mean i.val i.property)
+  have h1 : (fun ω ↦ |∑ i : s, X i.val ω| ^ p) = fun ω ↦ |∑ i ∈ s, X i ω| ^ p := by
     ext ω; rw [Finset.sum_coe_sort s (fun i ↦ X i ω)]
-  have h2 : ∑ i : s, ∫ ω, |X i.1 ω| ^ p ∂μ = ∑ i ∈ s, ∫ ω, |X i ω| ^ p ∂μ :=
+  have h2 : ∑ i : s, ∫ ω, |X i.val ω| ^ p ∂μ = ∑ i ∈ s, ∫ ω, |X i ω| ^ p ∂μ :=
     Finset.sum_coe_sort s (fun i ↦ ∫ ω, |X i ω| ^ p ∂μ)
   rw [h1, h2] at hle
   exact hle
@@ -839,7 +846,7 @@ theorem exists_scalar_vonBahrEsseen_fails_of_two_lt {p : ℝ} (hp : 2 < p) :
       linarith
     have hpow : Real.exp (1 / 3 : ℝ) ^ 3 ≤ (3 / 2 : ℝ) ^ 3 :=
       pow_le_pow_left₀ (Real.exp_pos _).le hinv 3
-    rw [← Real.exp_nat_mul] at hpow
+    rw [← exp_natCast_mul] at hpow
     norm_num at hpow
     linarith
   have hlog2 : (1 : ℝ) / 2 < Real.log 2 := by

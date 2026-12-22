@@ -432,10 +432,8 @@ theorem IsCurveCrEquivAt.exists_diffeo_data {r : WithTop ℕ∞} {f g : ℝ → 
     have hf₂ := hΨ_right.fderiv_eq (𝕜 := ℝ)
     rw [fderiv_id (𝕜 := ℝ) (E := ℝ²)] at hf₂
     rw [← hf₂, fderiv_comp (g t₂) (hΨst ▸ hΨ_d) hΨs_d, hΨst]
-  let L : ℝ² ≃L[ℝ] ℝ² := ContinuousLinearEquiv.equivOfInverse
-    (fderiv ℝ Ψ (f t₁)) (fderiv ℝ Ψ.symm (g t₂))
-    (fun v ↦ by simpa using DFunLike.congr_fun hcomp₁ v)
-    (fun v ↦ by simpa using DFunLike.congr_fun hcomp₂ v)
+  let L : ℝ² ≃L[ℝ] ℝ² := ContinuousLinearEquiv.ofContinuousLinearMap
+    (fderiv ℝ Ψ (f t₁)) (fderiv ℝ Ψ.symm (g t₂)) hcomp₂ hcomp₁
   refine ⟨σ, Ψ, L, ht₁, hσt, hσ, hσs, hσ', hft₁, hΨft, hΨ, hΨs, ?_, heq⟩
   exact hΨ_d.hasFDerivAt
 

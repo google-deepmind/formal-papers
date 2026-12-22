@@ -72,6 +72,11 @@ coloring combinators.
 - `Discrepancy.exists_isSignVectorOn_of_weighted_partial_coloring`,
   `Discrepancy.exists_isSignVector_of_weighted_partial_coloring`: iterated partial-to-full
   weighted coloring combinators.
+
+## References
+
+* Pasin Manurangsi, Raghu Meka, *Tight Lower Bound for Multicolor Discrepancy*, arXiv:2504.18489
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -632,14 +637,14 @@ theorem exists_weighted_partial_coloring_of_sum_gauge_le [Fintype α] (C : Finse
     rw [weightedSum_zero_right, abs_zero]; exact hΔ_nonneg i hi
   · set C' : Finset ι := C.filter fun i ↦ 0 < ∑ v : α, (w i v) ^ 2
     let F : ∀ i : C', (α → Bool) → ℤ :=
-      fun i b ↦ weightedDiscrepancyBucket Finset.univ (w i.1) (Δ i.1) (signVecOfBool b)
+      fun i b ↦ weightedDiscrepancyBucket Finset.univ (w i.val) (Δ i.val) (signVecOfBool b)
     let jointMap : (α → Bool) → (C' → ℤ) := fun b i ↦ F i b
     have hH_le : uniformEntropy jointMap ≤ 3 * (Fintype.card α : ℝ) / 25 := by
       calc uniformEntropy jointMap ≤ ∑ i : C', uniformEntropy (F i) := uniformEntropy_pi_le F
-        _ ≤ ∑ i : C', (3 / 5) * partialColoringGauge (Δ i.1 / √(∑ v : α, (w i.1 v) ^ 2)) :=
+        _ ≤ ∑ i : C', (3 / 5) * partialColoringGauge (Δ i.val / √(∑ v : α, (w i.val v) ^ 2)) :=
             Finset.sum_le_sum fun i _ ↦ by
-              have hmem := Finset.mem_filter.mp i.2
-              exact uniformEntropy_weightedDiscrepancyBucket_le hmem.2 (hΔ_pos i.1 hmem.1 hmem.2)
+              have hmem := Finset.mem_filter.mp i.property
+              exact uniformEntropy_weightedDiscrepancyBucket_le hmem.2 (hΔ_pos i.val hmem.1 hmem.2)
         _ = (3 / 5) * ∑ i ∈ C', partialColoringGauge (Δ i / √(∑ v : α, (w i v) ^ 2)) := by
             rw [← Finset.mul_sum, Finset.univ_eq_attach, Finset.sum_attach C'
               (fun i ↦ partialColoringGauge (Δ i / √(∑ v : α, (w i v) ^ 2)))]
@@ -746,7 +751,7 @@ theorem exists_weighted_partial_coloring_on_finset_of_sum_gauge_le (X : Finset �
     ∃ χ : α → ℝ, IsPartialSignVector χ ∧ (∀ v ∉ X, χ v = 0) ∧
       (X.card : ℝ) / 10 ≤ ∑ v ∈ X, |χ v| ∧
       ∀ i ∈ C, |weightedSum X (w i) χ| ≤ Δ i := by
-  let w_sub : ι → X → ℝ := fun i x ↦ w i x.1
+  let w_sub : ι → X → ℝ := fun i x ↦ w i x.val
   have hsq_eq : ∀ i : ι, (∑ x : X, (w_sub i x) ^ 2) = ∑ v ∈ X, (w i v) ^ 2 := fun i ↦ by
     rw [Finset.univ_eq_attach]; exact Finset.sum_attach X (fun v ↦ (w i v) ^ 2)
   have hΔ_pos_sub : ∀ i ∈ C, 0 < ∑ x : X, (w_sub i x) ^ 2 → 0 < Δ i := fun i hi hw ↦
@@ -762,12 +767,12 @@ theorem exists_weighted_partial_coloring_on_finset_of_sum_gauge_le (X : Finset �
   · have hmass_eq : ∑ v ∈ X, |χ v| = ∑ x : X, |χ₀ x| := by
       rw [← Finset.sum_attach X, Finset.univ_eq_attach]
       refine Finset.sum_congr rfl fun x _ ↦ ?_
-      dsimp only [χ]; rw [extendFromSet_of_mem χ₀ 0 (Finset.mem_coe.mpr x.2)]; rfl
+      dsimp only [χ]; rw [extendFromSet_of_mem χ₀ 0 (Finset.mem_coe.mpr x.property)]; rfl
     rw [hmass_eq]; simpa only [Fintype.card_coe] using hmass₀
   · have hsum_X : weightedSum X (w i) χ = weightedSum Finset.univ (w_sub i) χ₀ := by
       rw [weightedSum_apply, weightedSum_apply, ← Finset.sum_attach X, Finset.univ_eq_attach]
       refine Finset.sum_congr rfl fun x _ ↦ ?_
-      dsimp only [w_sub, χ]; rw [extendFromSet_of_mem χ₀ 0 (Finset.mem_coe.mpr x.2)]; rfl
+      dsimp only [w_sub, χ]; rw [extendFromSet_of_mem χ₀ 0 (Finset.mem_coe.mpr x.property)]; rfl
     rw [hsum_X]; exact hdisc₀ i hiC
 
 /-- **`Finset`-supported weighted large-deviation partial-coloring theorem** (no `[Fintype α]`
@@ -1018,7 +1023,7 @@ private lemma exp_neg_four_lt_one_fiftieth : Real.exp (-4) < (1 / 50 : ℝ) := b
     have he1 : (27 / 10 : ℝ) < Real.exp 1 := by linarith [Real.exp_one_gt_d9]
     have hpow : (27 / 10 : ℝ) ^ 4 < (Real.exp 1) ^ 4 :=
       pow_lt_pow_left₀ he1 (by positivity) (by decide)
-    have hexp4 : (Real.exp 1) ^ 4 = Real.exp 4 := by rw [← Real.exp_nat_mul]; norm_num
+    have hexp4 : (Real.exp 1) ^ 4 = Real.exp 4 := by rw [← Real.exp_natCast_mul]; norm_num
     linarith [show (50 : ℝ) < (27 / 10 : ℝ) ^ 4 by norm_num]
   simpa only [Real.exp_neg, one_div] using inv_strictAnti₀ (by norm_num : (0 : ℝ) < 50) hgt
 
@@ -1030,11 +1035,11 @@ threshold $\Delta = 0$. -/
 lemma exists_weighted_partial_coloring_fin_ten_fractional :
     ∃ χ : Fin 10 → ℝ, IsPartialSignVector χ ∧ 1 ≤ ∑ v : Fin 10, |χ v| ∧
       |weightedSum Finset.univ (fun _ ↦ (1 / 2 : ℝ)) χ| ≤ 2 * √10 ∧
-      |weightedSum Finset.univ (fun v : Fin 10 ↦ if v.1 < 5 then (3 / 5 : ℝ) else 4 / 5) χ| ≤
+      |weightedSum Finset.univ (fun v : Fin 10 ↦ if v.val < 5 then (3 / 5 : ℝ) else 4 / 5) χ| ≤
         4 * √5 ∧
       weightedSum Finset.univ 0 χ = 0 := by
   let w : Fin 3 → Fin 10 → ℝ := fun i v ↦
-    if i = 0 then 1 / 2 else if i = 1 then (if v.1 < 5 then 3 / 5 else 4 / 5) else 0
+    if i = 0 then 1 / 2 else if i = 1 then (if v.val < 5 then 3 / 5 else 4 / 5) else 0
   let Δ : Fin 3 → ℝ := fun i ↦ if i = 0 then 2 * √10 else if i = 1 then 4 * √5 else 0
   have hw0 : (∑ v : Fin 10, (w 0 v) ^ 2) = 5 / 2 := by simp only [w, ↓reduceIte]; norm_num
   have hw1 : (∑ v : Fin 10, (w 1 v) ^ 2) = 5 := by
@@ -1104,9 +1109,9 @@ lemma exists_isSignVector_fin_ten_of_weighted_partial_coloring :
       (∀ j : ℕ, ∀ hj : j + 1 < k,
         (m ⟨j + 1, hj⟩ : ℝ) ≤ (9 / 10 : ℝ) * (m ⟨j, Nat.lt_of_succ_lt hj⟩ : ℝ)) ∧
       IsSignVector χ ∧
-      |weightedSum Finset.univ (fun v : Fin 10 ↦ ((v.1 : ℝ) + 1) / 11) χ| ≤
+      |weightedSum Finset.univ (fun v : Fin 10 ↦ ((v.val : ℝ) + 1) / 11) χ| ≤
         ∑ j : Fin k, 4 * √(m j : ℝ) := by
-  let w : Unit → Fin 10 → ℝ := fun _ v ↦ ((v.1 : ℝ) + 1) / 11
+  let w : Unit → Fin 10 → ℝ := fun _ v ↦ ((v.val : ℝ) + 1) / 11
   have hstep : ∀ Y : Finset (Fin 10), Y.Nonempty →
       ∃ χ : Fin 10 → ℝ, IsPartialSignVector χ ∧ (∀ v ∉ Y, χ v = 0) ∧
         (1 / 10 : ℝ) * (Y.card : ℝ) ≤ ∑ v ∈ Y, |χ v| ∧
@@ -1119,7 +1124,7 @@ lemma exists_isSignVector_fin_ten_of_weighted_partial_coloring :
         (fun _ ↦ 4 * √(Y.card : ℝ))
         (fun _ _ v _ ↦ by
           dsimp only [w]; rw [abs_of_nonneg (by positivity)]
-          have hv : (v.1 : ℝ) < 10 := by exact_mod_cast v.2
+          have hv : (v.val : ℝ) < 10 := by exact_mod_cast v.isLt
           linarith)
         (fun _ _ ↦ by linarith [Real.sqrt_nonneg (Y.card : ℝ)])
         (by

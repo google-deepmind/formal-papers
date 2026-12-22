@@ -25,6 +25,12 @@ bipartite graphs:
 - `PaperLib.SimpleGraph.Level0Pair`
 - `PaperLib.SimpleGraph.Level0Pair.swap`
 - `PaperLib.SimpleGraph.exists_level0Pair`
+
+## References
+
+* Bogdan Alecu, Vladimir E. Alekseev, Aistis Atminas, Vadim Lozin, Viktor Zamaraev, *Graph
+  parameters, implicit representations and factorial properties*, arXiv:2303.04453 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -222,7 +228,7 @@ private lemma isConnectedFinset_insert [DecidableEq V] {G : SimpleGraph V} {H : 
       (G.induce ((insert v H : Finset V) : Set V)).Reachable ⟨x, hincl hx⟩ ⟨y, hincl hy⟩ := by
     intro x y hx hy ⟨w⟩
     let f : G.induce (H : Set V) →g G.induce ((insert v H : Finset V) : Set V) :=
-      { toFun := fun z ↦ ⟨z.1, hincl z.2⟩
+      { toFun := fun z ↦ ⟨z.val, hincl z.property⟩
         map_rel' := fun h ↦ h }
     exact ⟨w.map f⟩
   have hreach_u0 : ∀ u (hu : u ∈ insert v H),
@@ -245,42 +251,42 @@ private lemma exists_nbr_in_A_of_connected [DecidableEq V] {G : SimpleGraph V}
   obtain ⟨w⟩ := hconn b hbH a₀ ha₀H
   cases w with
   | nil =>
-    exact False.elim (Finset.disjoint_left.mp (Finset.disjoint_coe.mp hbip.1) ha₀A hbB)
+    exact False.elim (Finset.disjoint_left.mp (Finset.disjoint_coe.mp hbip.disjoint) ha₀A hbB)
   | @cons _ z _ hstep _ =>
-    have hzA : z.1 ∈ A := by
-      rcases hbip.2 hstep with ⟨h1, _⟩ | ⟨_, h2⟩
-      · exact False.elim (Finset.disjoint_left.mp (Finset.disjoint_coe.mp hbip.1) h1 hbB)
+    have hzA : z.val ∈ A := by
+      rcases hbip.mem_of_adj hstep with ⟨h1, _⟩ | ⟨_, h2⟩
+      · exact False.elim (Finset.disjoint_left.mp (Finset.disjoint_coe.mp hbip.disjoint) h1 hbB)
       · exact h2
-    exact ⟨z.1, Finset.mem_inter.mpr ⟨z.2, hzA⟩, hstep.symm⟩
+    exact ⟨z.val, Finset.mem_inter.mpr ⟨z.property, hzA⟩, hstep.symm⟩
 
 private lemma walk_two_step_mixed [DecidableEq V] {G : SimpleGraph V}
     {A B H : Finset V} (hbip : G.IsBipartiteWith (A : Set V) (B : Set V))
     {a : V} {u v : ↑(H : Set V)} (w : (G.induce (H : Set V)).Walk u v)
-    (huB : u.1 ∈ B) (hvB : v.1 ∈ B) (hHit : G.Adj a u.1) (hMiss : ¬ G.Adj a v.1) :
+    (huB : u.val ∈ B) (hvB : v.val ∈ B) (hHit : G.Adj a u.val) (hMiss : ¬ G.Adj a v.val) :
     ∃ b₁ ∈ H ∩ B, ∃ b₂ ∈ H ∩ B, ∃ a₁ ∈ H ∩ A,
       G.Adj a b₁ ∧ ¬ G.Adj a b₂ ∧ G.Adj a₁ b₁ ∧ G.Adj a₁ b₂ := by
-  have hAB : Disjoint A B := Finset.disjoint_coe.mp hbip.1
+  have hAB : Disjoint A B := Finset.disjoint_coe.mp hbip.disjoint
   match w with
   | .nil => exact False.elim (hMiss hHit)
   | .cons h₁ .nil =>
-    rcases hbip.2 h₁ with ⟨h, _⟩ | ⟨_, h⟩
+    rcases hbip.mem_of_adj h₁ with ⟨h, _⟩ | ⟨_, h⟩
     · exact False.elim (Finset.disjoint_left.mp hAB h huB)
     · exact False.elim (Finset.disjoint_left.mp hAB h hvB)
   | .cons h₁ (.cons h₂ w') =>
     rename_i mid nxt
-    have hmidA : mid.1 ∈ A := by
-      rcases hbip.2 h₁ with ⟨h, _⟩ | ⟨_, h⟩
+    have hmidA : mid.val ∈ A := by
+      rcases hbip.mem_of_adj h₁ with ⟨h, _⟩ | ⟨_, h⟩
       · exact False.elim (Finset.disjoint_left.mp hAB h huB)
       · exact h
-    have hnxtB : nxt.1 ∈ B := by
-      rcases hbip.2 h₂ with ⟨_, h⟩ | ⟨h, _⟩
+    have hnxtB : nxt.val ∈ B := by
+      rcases hbip.mem_of_adj h₂ with ⟨_, h⟩ | ⟨h, _⟩
       · exact h
       · exact False.elim (Finset.disjoint_left.mp hAB hmidA h)
-    by_cases hnxt : G.Adj a nxt.1
+    by_cases hnxt : G.Adj a nxt.val
     · exact walk_two_step_mixed hbip w' hnxtB hvB hnxt hMiss
-    · exact ⟨u.1, Finset.mem_inter.mpr ⟨u.2, huB⟩,
-        nxt.1, Finset.mem_inter.mpr ⟨nxt.2, hnxtB⟩,
-        mid.1, Finset.mem_inter.mpr ⟨mid.2, hmidA⟩,
+    · exact ⟨u.val, Finset.mem_inter.mpr ⟨u.property, huB⟩,
+        nxt.val, Finset.mem_inter.mpr ⟨nxt.property, hnxtB⟩,
+        mid.val, Finset.mem_inter.mpr ⟨mid.property, hmidA⟩,
         hHit, hnxt, h₁.symm, h₂⟩
 
 private lemma exists_two_step_in_H_of_mixed [DecidableEq V] {G : SimpleGraph V}
@@ -432,7 +438,7 @@ theorem exists_level0Pair [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.Ad
     (hdisj : ∀ b ∈ B, ¬ (G.Adj x₀ b ∧ G.Adj a₄ b)) :
     Nonempty (Level0Pair G A B) := by
   classical
-  have hAB : Disjoint A B := Finset.disjoint_coe.mp hbip.1
+  have hAB : Disjoint A B := Finset.disjoint_coe.mp hbip.disjoint
   let H₁₀ := insert x₀ (B.filter (G.Adj x₀))
   let H₂₀ := insert a₄ (B.filter (G.Adj a₄))
   let Valid : Finset V × Finset V → Prop := fun p ↦
@@ -467,13 +473,13 @@ theorem exists_level0Pair [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.Ad
       intro u hu1 v hu2 hadj
       rcases Finset.mem_insert.mp hu1 with rfl | hu1B
       · rcases Finset.mem_insert.mp hu2 with rfl | hu2B
-        · rcases hbip.2 hadj with ⟨_, hvB⟩ | ⟨huB, _⟩
+        · rcases hbip.mem_of_adj hadj with ⟨_, hvB⟩ | ⟨huB, _⟩
           · exact Finset.disjoint_left.mp hAB ha₄A hvB
           · exact Finset.disjoint_left.mp hAB hx₀A huB
         · exact hdisj v (Finset.mem_filter.mp hu2B).1 ⟨hadj, (Finset.mem_filter.mp hu2B).2⟩
       · rcases Finset.mem_insert.mp hu2 with rfl | hu2B
         · exact hdisj u (Finset.mem_filter.mp hu1B).1 ⟨(Finset.mem_filter.mp hu1B).2, hadj.symm⟩
-        · rcases hbip.2 hadj with ⟨huA, _⟩ | ⟨_, hvA⟩
+        · rcases hbip.mem_of_adj hadj with ⟨huA, _⟩ | ⟨_, hvA⟩
           · exact Finset.disjoint_left.mp hAB huA (Finset.mem_filter.mp hu1B).1
           · exact Finset.disjoint_left.mp hAB hvA (Finset.mem_filter.mp hu2B).1
     exact ⟨h1sub, h2sub, h12disj, h12anti, Finset.Subset.rfl, Finset.Subset.rfl,
@@ -554,14 +560,14 @@ theorem exists_level0Pair [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.Ad
       · obtain ⟨w, hw2, hbw⟩ := hno_one_H1 b (Finset.mem_union_right _ hbB) hbNotH1 hbNotH2
           ⟨a, (Finset.mem_inter.mp ha1).1, hadj.symm⟩
         have hwA : w ∈ A := by
-          rcases hbip.2 hbw with ⟨h, _⟩ | ⟨_, h⟩
+          rcases hbip.mem_of_adj hbw with ⟨h, _⟩ | ⟨_, h⟩
           · exact False.elim (Finset.disjoint_left.mp hAB h hbB)
           · exact h
         exact ⟨⟨a, ha1, hadj.symm⟩, ⟨w, Finset.mem_inter.mpr ⟨hw2, hwA⟩, hbw⟩⟩
       · obtain ⟨u, hu1, hbu⟩ := hno_one_H2 b (Finset.mem_union_right _ hbB) hbNotH1 hbNotH2
           ⟨a, (Finset.mem_inter.mp ha2).1, hadj.symm⟩
         have huA : u ∈ A := by
-          rcases hbip.2 hbu with ⟨h, _⟩ | ⟨_, h⟩
+          rcases hbip.mem_of_adj hbu with ⟨h, _⟩ | ⟨_, h⟩
           · exact False.elim (Finset.disjoint_left.mp hAB h hbB)
           · exact h
         exact ⟨⟨u, Finset.mem_inter.mpr ⟨hu1, huA⟩, hbu⟩, ⟨a, ha2, hadj.symm⟩⟩
@@ -630,7 +636,7 @@ theorem exists_level0Pair [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.Ad
             obtain ⟨w, hw2, haw⟩ := hno_one_H1 a (Finset.mem_union_left _ haA) haNotH1 haNotH2
               ⟨b, (Finset.mem_inter.mp hb1).1, hab⟩
             have hwB : w ∈ B := by
-              rcases hbip.2 haw with ⟨_, h⟩ | ⟨h, _⟩
+              rcases hbip.mem_of_adj haw with ⟨_, h⟩ | ⟨h, _⟩
               · exact h
               · exact False.elim (Finset.disjoint_left.mp hAB haA h)
             exact ⟨w, Finset.mem_inter.mpr ⟨hw2, hwB⟩, haw⟩
@@ -656,7 +662,7 @@ theorem exists_level0Pair [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.Ad
             obtain ⟨u, hu1, hau⟩ := hno_one_H2 a (Finset.mem_union_left _ haA) haNotH1 haNotH2
               ⟨b, (Finset.mem_inter.mp hb2).1, hab⟩
             have huB : u ∈ B := by
-              rcases hbip.2 hau with ⟨_, h⟩ | ⟨h, _⟩
+              rcases hbip.mem_of_adj hau with ⟨_, h⟩ | ⟨h, _⟩
               · exact h
               · exact False.elim (Finset.disjoint_left.mp hAB haA h)
             exact hhit1 u (Finset.mem_inter.mpr ⟨hu1, huB⟩) hau

@@ -96,14 +96,14 @@ theorem gaussianOn_def (V : Submodule ℝ H) [FiniteDimensional ℝ V] :
 instance instIsProbabilityMeasureGaussianOn (V : Submodule ℝ H) [FiniteDimensional ℝ V] :
     IsProbabilityMeasure (gaussianOn V) :=
   ⟨by
-    rw [gaussianOn_def, Measure.map_apply measurable_subtype_coe MeasurableSet.univ,
+    rw [gaussianOn_def, Measure.map_apply measurable_subtypeVal MeasurableSet.univ,
       Set.preimage_univ, measure_univ]⟩
 
 /-- `gaussianOn V` assigns zero measure to the complement of `V`. -/
 theorem gaussianOn_compl (V : Submodule ℝ H) [FiniteDimensional ℝ V] :
     gaussianOn V (V : Set H)ᶜ = 0 := by
   rw [gaussianOn_def,
-    Measure.map_apply measurable_subtype_coe V.isClosed_of_finiteDimensional.measurableSet.compl]
+    Measure.map_apply measurable_subtypeVal V.isClosed_of_finiteDimensional.measurableSet.compl]
   have hpre : (Subtype.val : V → H) ⁻¹' (V : Set H)ᶜ = ∅ := by
     ext x
     simp
@@ -111,8 +111,8 @@ theorem gaussianOn_compl (V : Submodule ℝ H) [FiniteDimensional ℝ V] :
 
 private def submoduleComapEquiv {V W : Submodule ℝ H} (hVW : V ≤ W) :
     (V.comap W.subtype : Submodule ℝ W) ≃ₗᵢ[ℝ] V where
-  toFun x := ⟨x.1.1, x.2⟩
-  invFun y := ⟨⟨y.1, hVW y.2⟩, y.2⟩
+  toFun x := ⟨x.val.val, x.property⟩
+  invFun y := ⟨⟨y.val, hVW y.property⟩, y.property⟩
   left_inv x := by ext; rfl
   right_inv y := by ext; rfl
   map_add' _ _ := rfl
@@ -127,12 +127,13 @@ private theorem coe_submoduleComapEquiv_orthogonalProjectionOnto
       V.starProjection (w : H) := by
   set K : Submodule ℝ W := V.comap W.subtype
   set u : H := ((submoduleComapEquiv hVW (K.orthogonalProjectionOnto w) : V) : H)
-  have huV : u ∈ V := (submoduleComapEquiv hVW (K.orthogonalProjectionOnto w)).2
+  have huV : u ∈ V := (submoduleComapEquiv hVW (K.orthogonalProjectionOnto w)).property
   refine (Submodule.eq_starProjection_of_mem_of_inner_eq_zero huV fun v hv ↦ ?_).symm
   let kv : K := ⟨⟨v, hVW hv⟩, hv⟩
   have horth : ⟪w - K.orthogonalProjectionOnto w, kv⟫ = 0 := by
     rw [real_inner_comm]
-    exact (Submodule.mem_orthogonal K _).1 (Submodule.sub_starProjection_mem_orthogonal w) kv kv.2
+    exact (Submodule.mem_orthogonal K _).1
+        (Submodule.sub_starProjection_mem_orthogonal w) kv kv.property
   exact horth
 
 /-- Projective consistency of `gaussianOn`: for finite-dimensional subspaces `V ≤ W` and any
@@ -159,11 +160,11 @@ theorem gaussianOn_preimage_starProjection {V W : Submodule ℝ H} [FiniteDimens
     ext x
     have hxV : V.starProjection x ∈ (V : Set H) := by
       rw [Submodule.starProjection_apply]
-      exact (V.orthogonalProjectionOnto x).2
+      exact (V.orthogonalProjectionOnto x).property
     simp [B₀, hxV]
   have hV_eq : gaussianOn V B = gaussianOn V B₀ := by
     have hEmb : MeasurableEmbedding (Subtype.val : V → H) :=
-      MeasurableEmbedding.subtype_coe V.isClosed_of_finiteDimensional.measurableSet
+      MeasurableEmbedding.subtypeVal V.isClosed_of_finiteDimensional.measurableSet
     rw [gaussianOn_def, hEmb.map_apply, hEmb.map_apply]
     congr 1
     ext v
@@ -182,8 +183,8 @@ theorem gaussianOn_preimage_starProjection {V W : Submodule ℝ H} [FiniteDimens
   have hcomp : ((Subtype.val : V → H) ∘ (eKV : K → V)) ∘ K.orthogonalProjectionOnto =
       V.starProjection ∘ (Subtype.val : W → H) :=
     funext (coe_submoduleComapEquiv_orthogonalProjectionOnto hVW)
-  have hm1 : Measurable (Subtype.val : W → H) := measurable_subtype_coe
-  have hm2 : Measurable (Subtype.val : V → H) := measurable_subtype_coe
+  have hm1 : Measurable (Subtype.val : W → H) := measurable_subtypeVal
+  have hm2 : Measurable (Subtype.val : V → H) := measurable_subtypeVal
   have hm3 : Measurable (eKV : K → V) := eKV.continuous.measurable
   have hm4 : Measurable (K.orthogonalProjectionOnto : W → K) := by fun_prop
   rw [← hmapV, ← hmapK, Measure.map_map hm2 hm3, Measure.map_map (hm2.comp hm3) hm4,

@@ -42,6 +42,11 @@ exterior of the open unit disk.
   `Polynomial.RahmanOperator.norm_eval_apply_le_norm_eval_apply_conjReverse`,
   `Polynomial.RahmanOperator.norm_eval_apply_add_conjReverse_le`,
   `Polynomial.RahmanOperator.norm_eval_apply_le_of_ne_zero_ball`.
+
+## References
+
+* N. A. Rather, Suhail Gulzar, *On an Operator Preserving Inequalities between Polynomials*,
+  arXiv:1304.0067 (2013) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section

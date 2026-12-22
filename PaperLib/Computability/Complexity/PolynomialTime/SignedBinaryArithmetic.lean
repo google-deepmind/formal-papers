@@ -31,6 +31,11 @@ dyadic rounding `Computability.roundDivPow2`.
   `Computability.computableInPolyTime_le_int`, `Computability.computableInPolyTime_lt_int`.
 - **Dyadic rounding**: `Computability.roundDivPow2`, `Computability.roundDivPow2_def`,
   `Computability.abs_sub_roundDivPow2_le`, `Computability.computableInPolyTime_roundDivPow2`.
+
+## References
+
+* Aras Bacho, Svetlana Selivanova, Martin Ziegler, *What is a POLYNOMIAL-TIME Computable
+  L2-Function?*, arXiv:2601.17078 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

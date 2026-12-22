@@ -252,7 +252,7 @@ theorem fairCoinMeasure_map_dropStream (n : ℕ) :
   rw [fairCoinMeasure_def]
   refine MeasureTheory.Measure.eq_infinitePi _ fun s t ht ↦ ?_
   rw [MeasureTheory.Measure.map_apply (measurable_dropStream n)
-    (.pi s.countable_toSet fun i _ ↦ ht i)]
+    (.pi s.countable_toSet fun i hi ↦ ht i hi)]
   let s' : Finset ℕ := s.image (n + ·)
   have hpre : dropStream n ⁻¹' Set.pi s t = Set.pi s' (fun j ↦ t (j - n)) := by
     ext α
@@ -261,7 +261,7 @@ theorem fairCoinMeasure_map_dropStream (n : ℕ) :
     refine ⟨fun h j ⟨i, hi, hij⟩ ↦ ?_, fun h i hi ↦ ?_⟩
     · subst hij; simpa [Nat.add_sub_cancel_left] using h i hi
     · simpa [Nat.add_sub_cancel_left] using h (n + i) ⟨i, hi, rfl⟩
-  rw [hpre, MeasureTheory.Measure.infinitePi_pi _ (fun j _ ↦ ht (j - n))]
+  rw [hpre, MeasureTheory.Measure.infinitePi_pi _ (fun _ _ ↦ MeasurableSet.of_discrete)]
   rw [Finset.prod_image (fun _ _ _ _ h ↦ Nat.add_left_cancel h)]
   exact Finset.prod_congr rfl fun i _ ↦ by simp
 
@@ -283,7 +283,7 @@ private lemma fairCoinMeasure_smul_restrict_map_dropStream (r : List Bool) :
       fairCoinMeasure := by
   rw [fairCoinMeasure_def]
   refine MeasureTheory.Measure.eq_infinitePi _ fun s t ht ↦ ?_
-  have hms : MeasurableSet (Set.pi s t) := .pi s.countable_toSet fun i _ ↦ ht i
+  have hms : MeasurableSet (Set.pi s t) := .pi s.countable_toSet fun i hi ↦ ht i hi
   rw [smul_apply, smul_eq_mul,
     MeasureTheory.Measure.map_apply (measurable_dropStream r.length) hms,
     MeasureTheory.Measure.restrict_apply (hms.preimage (measurable_dropStream r.length))]
@@ -386,7 +386,7 @@ theorem fairCoinMeasure_prod_map_interleaveStreams :
   rw [fairCoinMeasure_def]
   refine MeasureTheory.Measure.eq_infinitePi _ fun s t ht ↦ ?_
   rw [MeasureTheory.Measure.map_apply measurable_interleaveStreams
-    (.pi s.countable_toSet fun i _ ↦ ht i)]
+    (.pi s.countable_toSet fun i hi ↦ ht i hi)]
   let s₀ : Finset ℕ := (s.filter (fun i ↦ i % 2 = 0)).image (· / 2)
   let s₁ : Finset ℕ := (s.filter (fun i ↦ ¬ i % 2 = 0)).image (· / 2)
   have hpre : (fun p : (ℕ → Bool) × (ℕ → Bool) ↦ interleaveStreams p.1 p.2) ⁻¹' Set.pi s t =
@@ -410,8 +410,8 @@ theorem fairCoinMeasure_prod_map_interleaveStreams :
         rw [← hi', interleaveStreams_two_mul_add_one]
         exact h₁ (i / 2) ⟨i, ⟨hi, hev⟩, rfl⟩
   rw [hpre, MeasureTheory.Measure.prod_prod,
-    MeasureTheory.Measure.infinitePi_pi _ (fun k _ ↦ ht (2 * k)),
-    MeasureTheory.Measure.infinitePi_pi _ (fun k _ ↦ ht (2 * k + 1))]
+    MeasureTheory.Measure.infinitePi_pi _ (fun _ _ ↦ MeasurableSet.of_discrete),
+    MeasureTheory.Measure.infinitePi_pi _ (fun _ _ ↦ MeasurableSet.of_discrete)]
   have hp₀ : (∏ k ∈ s₀, fairCoinBitMeasure (t (2 * k))) =
       ∏ i ∈ s.filter (fun i ↦ i % 2 = 0), fairCoinBitMeasure (t i) := by
     rw [Finset.prod_image (fun i hi j hj hij ↦ by
@@ -646,22 +646,22 @@ theorem IsCylinderProbMeasure.sum_stringsOfLength_eq_one {μ : List Bool → ℝ
 
 /-- Over any prefix-free set `S : Set (List Bool)`, a semimeasure `ν` is summable in `ℝ`. -/
 theorem IsSemimeasure.summable_prefixFree {ν : List Bool → ℝ} (hν : IsSemimeasure ν)
-    {S : Set (List Bool)} (hS : IsPrefixFree S) : Summable (fun x : S ↦ ν x.1) :=
+    {S : Set (List Bool)} (hS : IsPrefixFree S) : Summable (fun x : S ↦ ν x.val) :=
   (hν.isSupermartingale_two_pow_mul.summable_two_inv_pow_mul hS).congr fun x ↦ by
     rw [← mul_assoc, ← mul_pow, inv_mul_cancel₀ two_ne_zero, one_pow, one_mul]
 
-/-- Over any prefix-free set `S : Set (List Bool)`, `∑' x : S, ν x.1 ≤ ν []`. -/
+/-- Over any prefix-free set `S : Set (List Bool)`, `∑' x : S, ν x.val ≤ ν []`. -/
 theorem IsSemimeasure.tsum_prefixFree_le_nil {ν : List Bool → ℝ} (hν : IsSemimeasure ν)
-    {S : Set (List Bool)} (hS : IsPrefixFree S) : (∑' x : S, ν x.1) ≤ ν [] := by
+    {S : Set (List Bool)} (hS : IsPrefixFree S) : (∑' x : S, ν x.val) ≤ ν [] := by
   have hle := hν.isSupermartingale_two_pow_mul.tsum_two_inv_pow_mul_le hS
-  have heq : (fun x : S ↦ (2 : ℝ)⁻¹ ^ x.1.length * ((2 : ℝ) ^ x.1.length * ν x.1)) =
-      fun x : S ↦ ν x.1 := by
+  have heq : (fun x : S ↦ (2 : ℝ)⁻¹ ^ x.val.length * ((2 : ℝ) ^ x.val.length * ν x.val)) =
+      fun x : S ↦ ν x.val := by
     ext x; rw [← mul_assoc, ← mul_pow, inv_mul_cancel₀ two_ne_zero, one_pow, one_mul]
   simpa [heq] using hle
 
-/-- Over any prefix-free set `S : Set (List Bool)`, `∑' x : S, ν x.1 ≤ 1`. -/
+/-- Over any prefix-free set `S : Set (List Bool)`, `∑' x : S, ν x.val ≤ 1`. -/
 theorem IsSemimeasure.tsum_prefixFree_le_one {ν : List Bool → ℝ} (hν : IsSemimeasure ν)
-    {S : Set (List Bool)} (hS : IsPrefixFree S) : (∑' x : S, ν x.1) ≤ 1 :=
+    {S : Set (List Bool)} (hS : IsPrefixFree S) : (∑' x : S, ν x.val) ≤ 1 :=
   (hν.tsum_prefixFree_le_nil hS).trans hν.nil_le_one
 
 end Semimeasures

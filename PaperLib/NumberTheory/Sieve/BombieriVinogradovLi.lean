@@ -3,11 +3,17 @@ module
 public import PaperLib.NumberTheory.Sieve.BrunTitchmarsh
 public import PaperLib.NumberTheory.Sieve.CompositeConductorBV
 public import PaperLib.NumberTheory.Sieve.GallagherMeanValue
-public import TauCeti.Analysis.SpecialFunctions.LogIntegral
+public import TauCeti.Analysis.SpecialFunctions.LogIntegral.Basic
+public import TauCeti.Analysis.SpecialFunctions.LogIntegral.Bounds
+public import TauCeti.Analysis.SpecialFunctions.LogIntegral.PrincipalValue
+public import TauCeti.Analysis.SpecialFunctions.LogIntegral.Rpow
+public import TauCeti.Analysis.SpecialFunctions.LogIntegral.Squaring
+public import TauCeti.Analysis.SpecialFunctions.LogIntegral.Unoffset
 
+import Mathlib.Analysis.Complex.ExponentialBounds
 import PaperLib.Dynamics.NilfactorGowers.SiegelWalfisz
 import PaperLib.NumberTheory.ArithmeticFunction.ReciprocalTotient
-import Mathlib.Analysis.Complex.ExponentialBounds
+import TauCeti.Analysis.SpecialFunctions.Integrals.InvLog
 
 /-!
 # Supremum Composite-Modulus Bombieri–Vinogradov Theorem Against $\mathrm{Li}(y) / \varphi(q)$
@@ -38,6 +44,11 @@ $1 \le q \le Q$ ($Q \le \sqrt{z} / (\log z)^B$) under standard Lean axioms.
 - `Nat.maxPrimeCountingLiModError_three_four_pos`,
   `Nat.exists_gt_sum_Icc_maxPrimeCountingLiModError_of_unbounded_level`: composite-modulus
   non-vacuity witness at $q = 4$ and level-of-distribution sharpness on $Q$.
+
+## References
+
+* Yuchen Ding, *On a conjecture of R. M. Murty and V. K. Murty*, arXiv:2208.06704 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

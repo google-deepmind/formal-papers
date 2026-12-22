@@ -46,6 +46,11 @@ closed-form worked examples. All results are proved under standard Lean axioms.
 - `ProbabilityTheory.integral_poissonPDMPTrajectory_reset_to_one`,
   `ProbabilityTheory.integral_poissonPDMPTrajectory_linearDrift_reset_zero`: closed-form worked
   examples solving the pure-jump reset process and the linear-drift reset process.
+
+## References
+
+* Renato Vizuete, Paolo Frasca, Elena Panteley, *SIS epidemics on open networks: A
+  replacement-based approximation*, arXiv:2403.16727 (2024) (source licensed under CC BY 4.0).
 -/
 
 open MeasureTheory Set Filter Topology

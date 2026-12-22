@@ -138,7 +138,7 @@ theorem IsHyperbolicForm.mul_self_le_sq {B : BilinForm ℝ X} (h : B.IsHyperboli
 /-- Restricting a hyperbolic bilinear form to any submodule preserves `IsHyperbolicForm`. -/
 theorem IsHyperbolicForm.restrict {B : BilinForm ℝ X} (h : B.IsHyperbolicForm)
     (W : Submodule ℝ X) : (B.restrict W).IsHyperbolicForm :=
-  fun x y hy ↦ h x.1 y.1 hy
+  fun x y hy ↦ h x.val y.val hy
 
 /-- Pulling back a hyperbolic bilinear form along any linear map preserves `IsHyperbolicForm`. -/
 theorem IsHyperbolicForm.comp {Y : Type*} [AddCommGroup Y] [Module ℝ Y] {B : BilinForm ℝ X}
@@ -286,7 +286,7 @@ theorem IsSymm.eq_zero_of_nonpos_ker_of_self_eq_zero {B : BilinForm ℝ X} (hB :
   have hnonneg : ∀ u : H, 0 ≤ (-B.restrict H) u u := fun u ↦ by
     simp only [LinearMap.neg_apply, restrict_apply, LinearMap.domRestrict_apply,
       Left.nonneg_neg_iff]
-    exact horth u.1 ((hB.eq u.1 z).trans u.2)
+    exact horth u.val ((hB.eq u.val z).trans u.property)
   have hsymm : LinearMap.IsSymm (-B.restrict H) := isSymm_iff.mp (hB.restrict H).neg
   have hcs := (-B.restrict H).apply_sq_le_of_symm hnonneg hsymm ⟨x, hxH⟩ ⟨w, hwH⟩
   simp only [LinearMap.neg_apply, restrict_apply, LinearMap.domRestrict_apply, neg_sq, hxx,

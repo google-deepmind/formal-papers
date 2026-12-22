@@ -46,6 +46,8 @@ across intermediate real exponents $0 < l < s < m$, building on upstream
   `doi:10.1007/978-3-642-64971-4`.
 * C. P. Niculescu and L.-E. Persson, *Convex Functions and Their Applications*,
   Springer, Cham, 2018, `doi:10.1007/978-3-319-78337-6`.
+* Hariprasad M, *Convex Holder bound and its applications*, arXiv:2511.21765 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

@@ -44,6 +44,11 @@ Kneser graphs `SimpleGraph.kneserGraph`.
   `SimpleGraph.not_isVertexDiamCritical_two_top_fin_three`,
   `SimpleGraph.isVertexDiamCritical_two_kneserGraph_fin_five_two`,
   `SimpleGraph.not_isVertexDiamCritical_two_kneserGraph_fin_six_two`.
+
+## References
+
+* Ha Thi Thu Hien, Thanh Vu, *Associated primes of the second power of closed neighborhood
+  ideals of graphs*, arXiv:2507.08777 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -104,7 +109,8 @@ theorem IsVertexDiamCritical.nontrivial {G : SimpleGraph V} {d : ℕ}
   by_contra hnot
   rw [not_nontrivial_iff_subsingleton] at hnot
   obtain ⟨x⟩ := ‹Nonempty V›
-  have : Subsingleton {v : V // v ≠ x} := ⟨fun v _ ↦ False.elim (v.2 (Subsingleton.elim v.1 x))⟩
+  have : Subsingleton {v : V // v ≠ x} :=
+      ⟨fun v _ ↦ False.elim (v.property (Subsingleton.elim v.val x))⟩
   have hediam : (G.deleteVertex x).ediam = 0 := ediam_eq_zero_of_subsingleton
   have hle := h.succ_le_ediam_deleteVertex x
   rw [hediam] at hle
@@ -185,7 +191,7 @@ distance at least `3` iff `N_G[j] ∩ N_G[k] ⊆ {x}`. -/
 theorem three_le_edist_deleteVertex_iff {G : SimpleGraph V} {x : V}
     {j k : {v : V // v ≠ x}} :
     (3 : ℕ∞) ≤ (G.deleteVertex x).edist j k ↔
-      G.closedNeighborSet j.1 ∩ G.closedNeighborSet k.1 ⊆ {x} := by
+      G.closedNeighborSet j.val ∩ G.closedNeighborSet k.val ⊆ {x} := by
   rw [three_le_edist_iff_disjoint_closedNeighborSet, Set.disjoint_iff_inter_eq_empty,
     Set.eq_empty_iff_forall_notMem]
   constructor
@@ -197,22 +203,22 @@ theorem three_le_edist_deleteVertex_iff {G : SimpleGraph V} {x : V}
     · rw [mem_closedNeighborSet] at hwk ⊢
       exact hwk.imp (fun heq ↦ Subtype.ext heq) id
   · intro h w ⟨hwj, hwk⟩
-    have hwmem : w.1 ∈ G.closedNeighborSet j.1 ∩ G.closedNeighborSet k.1 := by
+    have hwmem : w.val ∈ G.closedNeighborSet j.val ∩ G.closedNeighborSet k.val := by
       refine ⟨?_, ?_⟩
       · rw [mem_closedNeighborSet] at hwj ⊢
         exact hwj.imp (congrArg Subtype.val) id
       · rw [mem_closedNeighborSet] at hwk ⊢
         exact hwk.imp (congrArg Subtype.val) id
-    exact w.2 (Set.mem_singleton_iff.mp (h hwmem))
+    exact w.property (Set.mem_singleton_iff.mp (h hwmem))
 
 /-- When `G.ediam ≤ 2`, two vertices `j, k ≠ x` satisfy `3 ≤ (G.deleteVertex x).edist j k` iff
 `N_G[j] ∩ N_G[k] = {x}`. -/
 theorem three_le_edist_deleteVertex_iff_inter_eq_singleton {G : SimpleGraph V}
     (hd : G.ediam ≤ 2) {x : V} {j k : {v : V // v ≠ x}} :
     (3 : ℕ∞) ≤ (G.deleteVertex x).edist j k ↔
-      G.closedNeighborSet j.1 ∩ G.closedNeighborSet k.1 = {x} := by
+      G.closedNeighborSet j.val ∩ G.closedNeighborSet k.val = {x} := by
   rw [three_le_edist_deleteVertex_iff]
-  obtain ⟨w, hw⟩ := ediam_le_two_iff_not_disjoint_closedNeighborSet.mp hd j.1 k.1
+  obtain ⟨w, hw⟩ := ediam_le_two_iff_not_disjoint_closedNeighborSet.mp hd j.val k.val
   exact ⟨fun hsub ↦ Set.Subset.antisymm hsub (Set.singleton_subset_iff.mpr
     (Set.mem_singleton_iff.mp (hsub hw) ▸ hw)), fun heq ↦ heq.subset⟩
 
@@ -270,7 +276,7 @@ theorem isVertexDiamCritical_two_iff_closedNeighborSet [Nontrivial V] {G : Simpl
       have h3' : (3 : ℕ∞) = (2 : ℕ) + 1 := rfl
       rw [h3', ENat.natCast_add_one_le_iff]
       exact hjk
-    exact ⟨j.1, k.1, j.2, k.2,
+    exact ⟨j.val, k.val, j.property, k.property,
       (three_le_edist_deleteVertex_iff_inter_eq_singleton hd).mp h3⟩
   · rintro ⟨hd, hwit⟩
     have hconn : G.Connected :=
@@ -377,17 +383,17 @@ theorem ediam_kneserGraph_eq_two [Fintype V] {k : ℕ} (hk : 2 ≤ k)
     · subst hst; exact ⟨s, self_mem_closedNeighborSet _ s, self_mem_closedNeighborSet _ s⟩
     · by_cases hadj : (kneserGraph V k).Adj s t
       · exact ⟨t, Or.inr hadj, Or.inl rfl⟩
-      · have hnotdisj : ¬ Disjoint s.1 t.1 := fun hdisj ↦
+      · have hnotdisj : ¬ Disjoint s.val t.val := fun hdisj ↦
           hadj ((kneserGraph_adj_iff_disjoint (by omega) s t).mpr hdisj)
         rw [Finset.not_disjoint_iff] at hnotdisj
         obtain ⟨v, hvs, hvt⟩ := hnotdisj
-        have hinter_pos : 1 ≤ (s.1 ∩ t.1).card :=
+        have hinter_pos : 1 ≤ (s.val ∩ t.val).card :=
           Finset.one_le_card.mpr ⟨v, Finset.mem_inter.mpr ⟨hvs, hvt⟩⟩
-        have hunion_le : (s.1 ∪ t.1).card ≤ 2 * k - 1 := by
-          have hcard := Finset.card_union_add_card_inter s.1 t.1
-          rw [s.2, t.2] at hcard
+        have hunion_le : (s.val ∪ t.val).card ≤ 2 * k - 1 := by
+          have hcard := Finset.card_union_add_card_inter s.val t.val
+          rw [s.property, t.property] at hcard
           omega
-        have hsdiff_ge : k ≤ (Finset.univ \ (s.1 ∪ t.1)).card := by
+        have hsdiff_ge : k ≤ (Finset.univ \ (s.val ∪ t.val)).card := by
           rw [Finset.card_sdiff_of_subset (Finset.subset_univ _), Finset.card_univ]
           omega
         obtain ⟨w, hwcard, hwdisj⟩ := exists_disjoint_finset_of_le_card hsdiff_ge
@@ -399,7 +405,7 @@ theorem ediam_kneserGraph_eq_two [Fintype V] {k : ℕ} (hk : 2 ≤ k)
     obtain ⟨s₀, _, hs₀⟩ := Finset.exists_subset_card_eq hk_le
     obtain ⟨a, has₀⟩ : s₀.Nonempty := Finset.card_pos.mp (by omega)
     have hcomp_nonempty : (Finset.univ \ s₀).Nonempty := by
-      rw [Finset.nonempty_iff_ne_empty]
+      rw [← Finset.ne_empty_iff_nonempty]
       intro hempty
       have hcard : (Finset.univ \ s₀).card = 0 := by rw [hempty, Finset.card_empty]
       rw [Finset.card_sdiff_of_subset (Finset.subset_univ _), Finset.card_univ, hs₀] at hcard
@@ -466,25 +472,25 @@ theorem isVertexDiamCritical_two_kneserGraph_iff [Fintype V] {k : ℕ} (hk : 1 �
       · subst hst; exact ⟨s, self_mem_closedNeighborSet _ s, self_mem_closedNeighborSet _ s⟩
       · by_cases hadj : ((kneserGraph V k).deleteVertex x).Adj s t
         · exact ⟨t, Or.inr hadj, Or.inl rfl⟩
-        · have hnadj_G : ¬ (kneserGraph V k).Adj s.1 t.1 := hadj
-          have hnotdisj : ¬ Disjoint s.1.1 t.1.1 := fun hdisj ↦
-            hnadj_G ((kneserGraph_adj_iff_disjoint (by omega) s.1 t.1).mpr hdisj)
+        · have hnadj_G : ¬ (kneserGraph V k).Adj s.val t.val := hadj
+          have hnotdisj : ¬ Disjoint s.val.val t.val.val := fun hdisj ↦
+            hnadj_G ((kneserGraph_adj_iff_disjoint (by omega) s.val t.val).mpr hdisj)
           rw [Finset.not_disjoint_iff] at hnotdisj
           obtain ⟨v, hvs, hvt⟩ := hnotdisj
-          have hinter_pos : 1 ≤ (s.1.1 ∩ t.1.1).card :=
+          have hinter_pos : 1 ≤ (s.val.val ∩ t.val.val).card :=
             Finset.one_le_card.mpr ⟨v, Finset.mem_inter.mpr ⟨hvs, hvt⟩⟩
-          have hunion_le : (s.1.1 ∪ t.1.1).card ≤ 2 * k - 1 := by
-            have hcard := Finset.card_union_add_card_inter s.1.1 t.1.1
-            rw [s.1.2, t.1.2] at hcard
+          have hunion_le : (s.val.val ∪ t.val.val).card ≤ 2 * k - 1 := by
+            have hcard := Finset.card_union_add_card_inter s.val.val t.val.val
+            rw [s.val.property, t.val.property] at hcard
             omega
-          let C : Finset V := Finset.univ \ (s.1.1 ∪ t.1.1)
+          let C : Finset V := Finset.univ \ (s.val.val ∪ t.val.val)
           have hC_card : k + 1 ≤ C.card := by
             rw [Finset.card_sdiff_of_subset (Finset.subset_univ _), Finset.card_univ]
             omega
           obtain ⟨w₁, hw₁sub, hw₁card⟩ := Finset.exists_subset_card_eq (Nat.le_of_succ_le hC_card)
           by_cases hw₁x : (⟨w₁, hw₁card⟩ : {u : Finset V // u.card = k}) = x
           · have hdiff_pos : (C \ w₁).Nonempty := by
-              rw [Finset.nonempty_iff_ne_empty]
+              rw [← Finset.ne_empty_iff_nonempty]
               intro hempty
               have hc0 : (C \ w₁).card = 0 := by rw [hempty, Finset.card_empty]
               rw [Finset.card_sdiff_of_subset hw₁sub, hw₁card] at hc0
@@ -504,13 +510,13 @@ theorem isVertexDiamCritical_two_kneserGraph_iff [Fintype V] {k : ℕ} (hk : 1 �
               have hz_mem : z ∈ w₂ := Finset.mem_insert_self z _
               rw [Subtype.mk.inj heq, ← Subtype.mk.inj hw₁x] at hz_mem
               exact hzw₁ hz_mem
-            have hw₂disj : Disjoint (s.1.1 ∪ t.1.1) w₂ :=
+            have hw₂disj : Disjoint (s.val.val ∪ t.val.val) w₂ :=
               Finset.disjoint_left.mpr fun a ha hau ↦ (Finset.mem_sdiff.mp (hw₂sub hau)).2 ha
             rw [Finset.disjoint_union_left] at hw₂disj
             exact ⟨⟨⟨w₂, hw₂card⟩, hw₂x⟩,
               Or.inr ((kneserGraph_adj_iff_disjoint (by omega) _ _).mpr hw₂disj.1),
               Or.inr ((kneserGraph_adj_iff_disjoint (by omega) _ _).mpr hw₂disj.2)⟩
-          · have hw₁disj : Disjoint (s.1.1 ∪ t.1.1) w₁ :=
+          · have hw₁disj : Disjoint (s.val.val ∪ t.val.val) w₁ :=
               Finset.disjoint_left.mpr fun a ha hau ↦ (Finset.mem_sdiff.mp (hw₁sub hau)).2 ha
             rw [Finset.disjoint_union_left] at hw₁disj
             exact ⟨⟨⟨w₁, hw₁card⟩, hw₁x⟩,
@@ -523,11 +529,11 @@ theorem isVertexDiamCritical_two_kneserGraph_iff [Fintype V] {k : ℕ} (hk : 1 �
       nontrivial_of_ediam_ne_zero (by rw [hediam]; norm_num)
     rw [isVertexDiamCritical_two_iff_closedNeighborSet]
     refine ⟨hediam.le, fun x ↦ ?_⟩
-    have hcomp_card : (Finset.univ \ x.1).card = 2 * k - 1 := by
-      rw [Finset.card_sdiff_of_subset (Finset.subset_univ _), Finset.card_univ, x.2, hcard]
+    have hcomp_card : (Finset.univ \ x.val).card = 2 * k - 1 := by
+      rw [Finset.card_sdiff_of_subset (Finset.subset_univ _), Finset.card_univ, x.property, hcard]
       omega
-    let C : Finset V := Finset.univ \ x.1
-    have hk_le_C : k ≤ C.card := by change k ≤ (Finset.univ \ x.1).card; omega
+    let C : Finset V := Finset.univ \ x.val
+    have hk_le_C : k ≤ C.card := by change k ≤ (Finset.univ \ x.val).card; omega
     obtain ⟨j₀, hj₀sub, hj₀card⟩ := Finset.exists_subset_card_eq hk_le_C
     have hrem_card : (C \ j₀).card = k - 1 := by
       rw [Finset.card_sdiff_of_subset hj₀sub, hcomp_card, hj₀card]
@@ -547,9 +553,9 @@ theorem isVertexDiamCritical_two_kneserGraph_iff [Fintype V] {k : ℕ} (hk : 1 �
         fun hvC ↦ if hvj : v ∈ j₀ then Or.inl hvj else Or.inr (Or.inr ⟨hvC, hvj⟩)⟩
     let j : {s : Finset V // s.card = k} := ⟨j₀, hj₀card⟩
     let k' : {s : Finset V // s.card = k} := ⟨k₀, hk₀card⟩
-    have hj_disj_x : Disjoint j.1 x.1 :=
+    have hj_disj_x : Disjoint j.val x.val :=
       Finset.disjoint_left.mpr fun v hvj hvx ↦ (Finset.mem_sdiff.mp (hj₀sub hvj)).2 hvx
-    have hk_disj_x : Disjoint k'.1 x.1 :=
+    have hk_disj_x : Disjoint k'.val x.val :=
       Finset.disjoint_left.mpr fun v hvk hvx ↦ (Finset.mem_sdiff.mp (hk₀sub hvk)).2 hvx
     have hj_adj_x : (kneserGraph V k).Adj j x :=
       (kneserGraph_adj_iff_disjoint (by omega) j x).mpr hj_disj_x
@@ -576,19 +582,20 @@ theorem isVertexDiamCritical_two_kneserGraph_iff [Fintype V] {k : ℕ} (hk : 1 �
         · exact absurd (h1 ▸ hkw).symm hnadj_jk
       · rcases hkw with h2 | hkw
         · exact absurd (h2 ▸ hjw) hnadj_jk
-        · have hw_disj_j : Disjoint j.1 w.1 :=
+        · have hw_disj_j : Disjoint j.val w.val :=
             (kneserGraph_adj_iff_disjoint (by omega) j w).mp hjw
-          have hw_disj_k : Disjoint k'.1 w.1 :=
+          have hw_disj_k : Disjoint k'.val w.val :=
             (kneserGraph_adj_iff_disjoint (by omega) k' w).mp hkw
-          have hw_disj_C : Disjoint C w.1 := by
+          have hw_disj_C : Disjoint C w.val := by
             rw [← hunion_jk, Finset.disjoint_union_left]
             exact ⟨hw_disj_j, hw_disj_k⟩
-          have hw_sub_x : w.1 ⊆ x.1 := by
+          have hw_sub_x : w.val ⊆ x.val := by
             intro v hvw
             by_contra hvx
             have hvC : v ∈ C := Finset.mem_sdiff.mpr ⟨Finset.mem_univ v, hvx⟩
             exact Finset.disjoint_left.mp hw_disj_C hvC hvw
-          exact Subtype.ext (Finset.eq_of_subset_of_card_le hw_sub_x (by rw [x.2, w.2]))
+          exact Subtype.ext (Finset.eq_of_subset_of_card_le hw_sub_x
+              (by rw [x.property, w.property]))
     · rintro rfl
       exact ⟨Or.inr hj_adj_x, Or.inr hk_adj_x⟩
 

@@ -237,7 +237,7 @@ def syzygyEquivOfSL3 {v : Fin 3 → R} (g : SpecialLinearGroup (Fin 3) R)
       ext j
       cases j using Fin.cases <;> simp
     simp only [SetLike.mk_smul_mk, hcons, smul_vecMul, Pi.smul_apply, RingHom.id_apply]
-  invFun u := Fin.tail (u.1 ᵥ* (g : Matrix (Fin 3) (Fin 3) R)ᵀ)
+  invFun u := Fin.tail (u.val ᵥ* (g : Matrix (Fin 3) (Fin 3) R)ᵀ)
   left_inv c := by
     have hmul :
         (adjugate (g : Matrix (Fin 3) (Fin 3) R))ᵀ * (g : Matrix (Fin 3) (Fin 3) R)ᵀ = 1 := by
@@ -246,14 +246,14 @@ def syzygyEquivOfSL3 {v : Fin 3 → R} (g : SpecialLinearGroup (Fin 3) R)
     rw [vecMul_vecMul, hmul, vecMul_one, Fin.tail_cons]
   right_inv u := by
     ext i
-    have hu : (u.1 : Fin 3 → R) ⬝ᵥ v = 0 := by
-      have hmem := u.2
+    have hu : (u.val : Fin 3 → R) ⬝ᵥ v = 0 := by
+      have hmem := u.property
       rwa [LinearMap.mem_ker, LinearMap.flip_apply, dotProductBilin_apply_apply] at hmem
-    have hu0 : (u.1 ᵥ* (g : Matrix (Fin 3) (Fin 3) R)ᵀ) 0 = 0 := by
-      change (u.1 : Fin 3 → R) ⬝ᵥ (fun j ↦ (g : Matrix (Fin 3) (Fin 3) R) 0 j) = 0
+    have hu0 : (u.val ᵥ* (g : Matrix (Fin 3) (Fin 3) R)ᵀ) 0 = 0 := by
+      change (u.val : Fin 3 → R) ⬝ᵥ (fun j ↦ (g : Matrix (Fin 3) (Fin 3) R) 0 j) = 0
       rwa [hg]
-    have hcons : Fin.cons 0 (Fin.tail (u.1 ᵥ* (g : Matrix (Fin 3) (Fin 3) R)ᵀ)) =
-        u.1 ᵥ* (g : Matrix (Fin 3) (Fin 3) R)ᵀ := by
+    have hcons : Fin.cons 0 (Fin.tail (u.val ᵥ* (g : Matrix (Fin 3) (Fin 3) R)ᵀ)) =
+        u.val ᵥ* (g : Matrix (Fin 3) (Fin 3) R)ᵀ := by
       rw [← hu0, Fin.cons_self_tail]
     have hmul :
         (g : Matrix (Fin 3) (Fin 3) R)ᵀ * (adjugate (g : Matrix (Fin 3) (Fin 3) R))ᵀ = 1 := by
@@ -273,7 +273,7 @@ theorem coe_syzygyEquivOfSL3_apply {v : Fin 3 → R} (g : SpecialLinearGroup (Fi
 theorem syzygyEquivOfSL3_symm_apply {v : Fin 3 → R} (g : SpecialLinearGroup (Fin 3) R)
     (hg : (g : Matrix (Fin 3) (Fin 3) R) 0 = v)
     (u : LinearMap.ker ((dotProductBilin R R).flip v)) :
-    (syzygyEquivOfSL3 g hg).symm u = Fin.tail (u.1 ᵥ* (g : Matrix (Fin 3) (Fin 3) R)ᵀ) := (rfl)
+    (syzygyEquivOfSL3 g hg).symm u = Fin.tail (u.val ᵥ* (g : Matrix (Fin 3) (Fin 3) R)ᵀ) := (rfl)
 
 /-- Explicit $R$-linear isomorphism from $R^2$ onto the syzygy module of `![a ^ 2, b, c]` induced
 by `Matrix.swanTowberSL3` whenever $a x + b y + c z = 1$. -/
@@ -299,7 +299,7 @@ theorem coe_swanTowberSyzygyEquiv_apply (a b c x y z : R) (h : a * x + b * y + c
 theorem swanTowberSyzygyEquiv_symm_apply (a b c x y z : R) (h : a * x + b * y + c * z = 1)
     (u : LinearMap.ker ((dotProductBilin R R).flip ![a ^ 2, b, c])) :
     (swanTowberSyzygyEquiv a b c x y z h).symm u =
-      Fin.tail (u.1 ᵥ* (swanTowberMatrix a b c x y z)ᵀ) := (rfl)
+      Fin.tail (u.val ᵥ* (swanTowberMatrix a b c x y z)ᵀ) := (rfl)
 
 private lemma exists_linear_comb_of_isUnimodular_fin_three {a b c : R}
     (h : Module.IsUnimodular R ![a, b, c]) :

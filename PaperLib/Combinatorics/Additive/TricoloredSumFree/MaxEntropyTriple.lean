@@ -49,6 +49,8 @@ axioms.
   paper 13, 7 pp., doi:10.19086/da.3735.
 * S. Norin, *A distribution on triples with maximum entropy marginal*, Forum Math. Sigma 7
   (2019), e46, 12 pp., doi:10.1017/fms.2019.41.
+* Jacob Fox, Sammy Luo, Huy Tuan Pham, Yunkun Zhou, *Small subsets with large sumset: Beyond the
+  Cauchy--Davenport bound*, arXiv:2210.07196 (2022) (source licensed under CC BY 4.0).
 
 ## Source correspondence
 
@@ -1015,37 +1017,39 @@ theorem exists_tripleDist_of_antitone {m : ℕ} (hm : 1 ≤ m) (μ : Fin (m + 1)
   have hpick : ∀ i ∈ s, ∃ t ∈ T, tripleMarginalVec t = z i := fun i hi ↦ hz_mem i hi
   choose tOf htOf_mem htOf_eq using hpick
   let w : Fin (m + 1) × Fin (m + 1) × Fin (m + 1) → ℝ := fun t ↦
-    ∑ i ∈ s.attach.filter (fun i ↦ tOf i.1 i.2 = t), c i.1
+    ∑ i ∈ s.attach.filter (fun i ↦ tOf i.val i.property = t), c i.val
   have hw_nonneg : ∀ t, 0 ≤ w t := fun t ↦
-    Finset.sum_nonneg fun i _ ↦ hc_nonneg i.1 i.2
+    Finset.sum_nonneg fun i _ ↦ hc_nonneg i.val i.property
   have hw_supp : ∀ t, t ∉ T → w t = 0 := by
     intro t ht
     refine Finset.sum_eq_zero fun i hi ↦ ?_
-    have heq : tOf i.1 i.2 = t := (Finset.mem_filter.mp hi).2
-    exact (ht (heq ▸ htOf_mem i.1 i.2)).elim
+    have heq : tOf i.val i.property = t := (Finset.mem_filter.mp hi).2
+    exact (ht (heq ▸ htOf_mem i.val i.property)).elim
   have hw_sum : ∑ t, w t = 1 := by
     have hfib := Finset.sum_fiberwise_of_maps_to
       (s := s.attach) (t := (Finset.univ : Finset (Fin (m + 1) × Fin (m + 1) × Fin (m + 1))))
-      (g := fun i ↦ tOf i.1 i.2) (f := fun i ↦ c i.1) (fun _ _ ↦ Finset.mem_univ _)
-    have hsum_attach : ∑ i ∈ s.attach, c i.1 = ∑ i ∈ s, c i := Finset.sum_attach s c
+      (g := fun i ↦ tOf i.val i.property) (f := fun i ↦ c i.val)
+      (fun _ _ ↦ Finset.mem_univ _)
+    have hsum_attach : ∑ i ∈ s.attach, c i.val = ∑ i ∈ s, c i := Finset.sum_attach s c
     calc
-      ∑ t, w t = ∑ i ∈ s.attach, c i.1 := hfib
+      ∑ t, w t = ∑ i ∈ s.attach, c i.val := hfib
       _ = ∑ i ∈ s, c i := hsum_attach
       _ = 1 := hc_sum
   have hw_vec : ∑ t, w t • tripleMarginalVec t = μ := by
     have hfib := Finset.sum_fiberwise_of_maps_to
       (s := s.attach) (t := (Finset.univ : Finset (Fin (m + 1) × Fin (m + 1) × Fin (m + 1))))
-      (g := fun i ↦ tOf i.1 i.2) (f := fun i ↦ c i.1 • z i.1) (fun _ _ ↦ Finset.mem_univ _)
+      (g := fun i ↦ tOf i.val i.property) (f := fun i ↦ c i.val • z i.val)
+      (fun _ _ ↦ Finset.mem_univ _)
     have hcenter : s.centerMass c z = ∑ i ∈ s, c i • z i := by
       simp [Finset.centerMass, hc_sum]
-    have hsum_attach : ∑ i ∈ s.attach, c i.1 • z i.1 = ∑ i ∈ s, c i • z i :=
+    have hsum_attach : ∑ i ∈ s.attach, c i.val • z i.val = ∑ i ∈ s, c i • z i :=
       Finset.sum_attach s (fun i ↦ c i • z i)
     rw [← hμ_eq, hcenter, ← hsum_attach, ← hfib]
     refine Finset.sum_congr rfl fun t _ ↦ ?_
     rw [Finset.sum_smul]
     refine Finset.sum_congr rfl fun i hi ↦ ?_
-    have heq : tOf i.1 i.2 = t := (Finset.mem_filter.mp hi).2
-    rw [← htOf_eq i.1 i.2, heq]
+    have heq : tOf i.val i.property = t := (Finset.mem_filter.mp hi).2
+    rw [← htOf_eq i.val i.property, heq]
   -- Symmetrize `w` over the 6 permutations of `(a, b, c)`
   let π : Fin (m + 1) × Fin (m + 1) × Fin (m + 1) → ℝ := fun ⟨a, b, c⟩ ↦
     (w (a, b, c) + w (a, c, b) + w (b, a, c) + w (b, c, a) + w (c, a, b) + w (c, b, a)) / 6

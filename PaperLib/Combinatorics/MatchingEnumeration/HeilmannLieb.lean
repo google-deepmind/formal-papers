@@ -141,7 +141,7 @@ theorem edgeMatchingCount_eq_deleteEdges_add_induce {V : Type*} [Fintype V] [Dec
   have hdisj : ∀ e', Disjoint e₀.toFinset (inc.sym2Map e').toFinset := fun e' ↦
     Finset.disjoint_left.mpr fun _ hx₁ hx₂ ↦ by
       obtain ⟨y, _, rfl⟩ := Sym2.mem_map.mp (Sym2.mem_toFinset.mp hx₂)
-      exact (Sym2.mem_iff.mp (Sym2.mem_toFinset.mp hx₁)).elim y.2.1 y.2.2
+      exact (Sym2.mem_iff.mp (Sym2.mem_toFinset.mp hx₁)).elim y.property.1 y.property.2
   have hnm : ∀ N : Finset (Sym2 {w : V | w ≠ u ∧ w ≠ v}), e₀ ∉ N.map inc.sym2Map :=
     fun N hm ↦ by
       obtain ⟨e', _, he'⟩ := Finset.mem_map.mp hm
@@ -232,7 +232,7 @@ theorem edgeMatchingCount_eq_induce_add_sum_neighbors {V : Type*} [Fintype V] [D
             inc (fun _ _ h ↦ h) (mem_edgeMatchings_iff.mp hN)),
         fun _ he hv ↦ by
           obtain ⟨_, _, rfl⟩ := Finset.mem_map.mp he; obtain ⟨y, _, hy⟩ := Sym2.mem_map.mp hv
-          exact y.2 hy⟩)
+          exact y.property hy⟩)
       (fun _ _ _ _ h ↦ Finset.map_injective _ h)
       (fun M hM ↦ by
         obtain ⟨hM_mem, hno⟩ := Finset.mem_filter.mp hM
@@ -498,8 +498,8 @@ section HeilmannLieb
 private def induceErasePairIso {V : Type*} (G : SimpleGraph V) (v u : V) (huv : u ≠ v) :
     (G.induce {w : V | w ≠ v}).induce {w : {w : V | w ≠ v} | w ≠ ⟨u, huv⟩} ≃g
       G.induce {w : V | w ≠ v ∧ w ≠ u} where
-  toFun w := ⟨w.1.1, w.1.2, fun h ↦ w.2 (Subtype.ext h)⟩
-  invFun w := ⟨⟨w.1, w.2.1⟩, fun h ↦ w.2.2 (congrArg Subtype.val h)⟩
+  toFun w := ⟨w.val.val, w.val.property, fun h ↦ w.property (Subtype.ext h)⟩
+  invFun w := ⟨⟨w.val, w.property.1⟩, fun h ↦ w.property.2 (congrArg Subtype.val h)⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := Iff.rfl

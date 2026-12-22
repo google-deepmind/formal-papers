@@ -114,7 +114,7 @@ section StandardAxiomsFoundations
 theorem colorable_of_forall_finite_induce {V : Type*} {G : SimpleGraph V} {k : ℕ}
     (h : ∀ S : Finset V, (G.induce (S : Set V)).Colorable k) : G.Colorable k := by
   classical
-  let g : (S : Finset V) → (x : S) → Fin k := fun S x ↦ (h S).some ⟨x.1, x.2⟩
+  let g : (S : Finset V) → (x : S) → Fin k := fun S x ↦ (h S).some ⟨x.val, x.property⟩
   obtain ⟨χ, hχ⟩ := Finset.rado_selection_subtype (β := fun _ : V ↦ Fin k) g
   refine ⟨Coloring.mk χ fun {u v} hadj ↦ ?_⟩
   let S : Finset V := {u, v}

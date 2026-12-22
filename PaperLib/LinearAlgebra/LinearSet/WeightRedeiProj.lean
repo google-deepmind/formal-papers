@@ -20,7 +20,7 @@ For a point set `S ⊆ V` of size `S.ncard = q ^ (n - 1)` with projective direct
 showed that whenever `D` satisfies the strict Rédei-type bound
 `2 * D.ncard < (q + 3) * q ^ (n - 2) + 2 * Projectivization.qSum q (n - 2)`,
 every affine line in a determined direction `R ∈ D` meets `S` in a multiple of `p` points
-(`HasDirLineMultiplicityDvd F (ringChar F) S`).
+(`Projectivization.HasAffineLineMultiplicityDvd F (ringChar F) S`).
 
 Building on the affine-coset, planar Rédei slice, and hyperplane-pencil infrastructure in
 `LinearAlgebra.LinearSet.WeightRedeiStep`, we establish this by introducing the one-point line
@@ -40,6 +40,11 @@ sharpness theorems.
 * `LinearAlgebra.LinearSet.WeightRedeiProj.sharpness_direction_bound_fin_three_zmod_two`
 * `LinearAlgebra.LinearSet.WeightRedeiProj.sharpness_direction_bound_planar_zmod_three`
 * `LinearAlgebra.LinearSet.WeightRedeiProj.sharpness_cardinality_hyp_fin_two_zmod_three`
+
+## References
+
+* Olga Polverino, Paolo Santonastaso, John Sheekey, Ferdinando Zullo, *Divisible linear rank
+  metric codes*, arXiv:2211.08180 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -49,21 +54,6 @@ open scoped LinearAlgebra.Projectivization LinearAlgebra.LinearSet.WeightRedeiSt
 namespace LinearAlgebra.LinearSet.WeightRedeiProj
 
 universe u v
-
-/-- Divisibility of every affine-line intersection count `(S ∩ WeightRedeiStep.dirLine F v P).ncard`
-along `P ∈ Projectivization.affineDirectionSet F S` by `s`. -/
-@[expose]
-def HasDirLineMultiplicityDvd (F : Type*) [Field F] {V : Type*} [AddCommGroup V] [Module F V]
-    (s : ℕ) (S : Set V) : Prop :=
-  ∀ P ∈ Projectivization.affineDirectionSet F S,
-    ∀ v : V, s ∣ (S ∩ WeightRedeiStep.dirLine F v P).ncard
-
-/-- Membership/quantifier equivalence for `HasDirLineMultiplicityDvd`. -/
-theorem hasDirLineMultiplicityDvd_iff {F : Type*} [Field F] {V : Type*} [AddCommGroup V]
-    [Module F V] {s : ℕ} {S : Set V} :
-    HasDirLineMultiplicityDvd F s S ↔
-      ∀ P ∈ Projectivization.affineDirectionSet F S,
-        ∀ v : V, s ∣ (S ∩ WeightRedeiStep.dirLine F v P).ncard := Iff.rfl
 
 /-! ### 1. One-Point Line Carrier, Period Submodule, and Main Theorem -/
 
@@ -92,25 +82,26 @@ private theorem card_filter_linePencil_le
   rw [Finset.mem_coe, Finset.mem_filter, ← Finset.mem_coe, hPfin]
   rfl
 
-/-- The carrier `{v : V | (S ∩ WeightRedeiStep.dirLine F v R).ncard = 1}` of basepoints whose
+/-- The carrier `{v : V | (S ∩ Projectivization.affineLine F v R).ncard = 1}` of basepoints whose
 affine line in direction `R` meets `S` in a single point. -/
 @[expose]
 def lineOnePointCarrier (F : Type*) [Field F] {V : Type*} [AddCommGroup V] [Module F V]
     (S : Set V) (R : ℙ F V) : Set V :=
-  {v : V | (S ∩ WeightRedeiStep.dirLine F v R).ncard = 1}
+  {v : V | (S ∩ Projectivization.affineLine F v R).ncard = 1}
 
 /-- Definitional unfolding of `lineOnePointCarrier`. -/
 theorem lineOnePointCarrier_def (F : Type*) [Field F] {V : Type*} [AddCommGroup V] [Module F V]
     (S : Set V) (R : ℙ F V) :
     lineOnePointCarrier F S R =
-      {v : V | (S ∩ WeightRedeiStep.dirLine F v R).ncard = 1} := rfl
+      {v : V | (S ∩ Projectivization.affineLine F v R).ncard = 1} := rfl
 
 /-- Membership characterization for `lineOnePointCarrier`. -/
 @[scoped simp]
 theorem mem_lineOnePointCarrier_iff
     {F : Type*} [Field F] {V : Type*} [AddCommGroup V] [Module F V]
     {S : Set V} {R : ℙ F V} {v : V} :
-    v ∈ lineOnePointCarrier F S R ↔ (S ∩ WeightRedeiStep.dirLine F v R).ncard = 1 := Iff.rfl
+    v ∈ lineOnePointCarrier F S R ↔
+      (S ∩ Projectivization.affineLine F v R).ncard = 1 := Iff.rfl
 
 /-- When `1 ≤ Module.finrank F V`, `S.ncard = Nat.card F ^ (Module.finrank F V - 1)`, and
 `R ∉ Projectivization.affineDirectionSet F S`, `lineOnePointCarrier F S R` equals `Set.univ`. -/
@@ -120,10 +111,11 @@ theorem lineOnePointCarrier_eq_univ_of_notMem
     (hS : S.ncard = Nat.card F ^ (Module.finrank F V - 1))
     {R : ℙ F V} (hR : R ∉ Projectivization.affineDirectionSet F S) :
     lineOnePointCarrier F S R = Set.univ := by
+  let _ := hn
   ext v
   rw [mem_lineOnePointCarrier_iff]
   simp only [Set.mem_univ, iff_true]
-  exact WeightRedeiStep.ncard_inter_dirLine_eq_one_of_notMem hn hS hR v
+  exact Projectivization.ncard_inter_affineLine_eq_one_of_notMem hS hR v
 
 /-- The `F`-period submodule of `lineOnePointCarrier F S R`: the `F`-submodule of vectors `z : V`
 such that every `F`-multiple `c • z` preserves membership in `lineOnePointCarrier F S R` under
@@ -159,11 +151,11 @@ theorem submodule_le_lineOnePointPeriodSubmodule
   intro z hz
   rw [mem_lineOnePointPeriodSubmodule_iff]
   intro c v
-  have hmem : v + c • z ∈ WeightRedeiStep.dirLine F v R := by
-    rw [WeightRedeiStep.mem_dirLine_iff, add_sub_cancel_left]
+  have hmem : v + c • z ∈ Projectivization.affineLine F v R := by
+    rw [Projectivization.mem_affineLine_iff, add_sub_cancel_left]
     exact R.submodule.smul_mem c hz
   rw [lineOnePointCarrier_def, Set.mem_ofPred_eq, Set.mem_ofPred_eq,
-    WeightRedeiStep.dirLine_eq_of_mem F hmem]
+    Projectivization.affineLine_eq_of_mem F hmem]
 
 private theorem two_mul_ncard_directionSet_eq_add_sum
     {F : Type u} {V : Type v} [Field F] [Finite F] [AddCommGroup V] [Module F V]
@@ -316,8 +308,8 @@ private theorem period_break_two_mul_ncard_sdiff_ge
       rw [hneg]
       exact L.submodule.smul_mem (-c₀) hzL
   obtain ⟨p₁, p₂, hp₁, hp₂, hp₂₁⟩ := hex_pair
-  have hp₁_card : (S ∩ WeightRedeiStep.dirLine F p₁ R).ncard = 1 := hp₁
-  have hndvd1 : ¬ ringChar F ∣ (S ∩ WeightRedeiStep.dirLine F p₁ R).ncard := by
+  have hp₁_card : (S ∩ Projectivization.affineLine F p₁ R).ncard = 1 := hp₁
+  have hndvd1 : ¬ ringChar F ∣ (S ∩ Projectivization.affineLine F p₁ R).ncard := by
     rw [hp₁_card]
     exact hp.not_dvd_one
   refine WeightRedeiStep.two_mul_ncard_sdiff_ge_of_slice_secant
@@ -339,7 +331,7 @@ private theorem period_break_two_mul_ncard_sdiff_ge
     refine Set.ncard_congr (fun x _ ↦ p₁ + (x : V))
       (fun x hx ↦ ⟨hx, by
         rw [WeightRedeiStep.mem_affineSubspaceCoset_iff, add_sub_cancel_left]
-        exact x.2⟩)
+        exact x.property⟩)
       (fun x₁ x₂ _ _ h ↦ Subtype.ext (add_left_cancel h))
       (fun w ⟨hwS, hwL⟩ ↦ ⟨⟨w - p₁, hwL⟩, by
         change p₁ + (w - p₁) ∈ S
@@ -347,21 +339,18 @@ private theorem period_break_two_mul_ncard_sdiff_ge
   have hR'_mem : R' ∈ Projectivization.affineDirectionSet F T := by
     by_contra hnotR'
     let x₂ : W := ⟨p₂ - p₁, hp₂₁⟩
-    have hW1 : 1 ≤ Module.finrank F W := by
-      rw [hL.2]
-      omega
-    have hone := WeightRedeiStep.ncard_inter_dirLine_eq_one_of_notMem hW1 hT_card hnotR' x₂
-    have heq_p₂ : (T ∩ WeightRedeiStep.dirLine F x₂ R').ncard =
-        (S ∩ WeightRedeiStep.dirLine F p₂ R).ncard := by
+    have hone := Projectivization.ncard_inter_affineLine_eq_one_of_notMem hT_card hnotR' x₂
+    have heq_p₂ : (T ∩ Projectivization.affineLine F x₂ R').ncard =
+        (S ∩ Projectivization.affineLine F p₂ R).ncard := by
       refine Set.ncard_congr (fun y _ ↦ p₁ + (y : V))
         (fun y ⟨hyT, hyL⟩ ↦ ⟨hyT, ?_⟩)
         (fun y₁ y₂ _ _ h ↦ Subtype.ext (add_left_cancel h))
         (fun w ⟨hwS, hwL⟩ ↦ ?_)
-      · rw [WeightRedeiStep.mem_dirLine_iff, Projectivization.submodule_mk,
+      · rw [Projectivization.mem_affineLine_iff, Projectivization.submodule_mk,
           Submodule.mem_span_singleton] at hyL
         obtain ⟨c, hc⟩ := hyL
         have hcV : (y : V) - (p₂ - p₁) = c • R.rep := (congrArg Subtype.val hc).symm
-        rw [WeightRedeiStep.mem_dirLine_iff]
+        rw [Projectivization.mem_affineLine_iff]
         have hsub : (p₁ + (y : V)) - p₂ = (y : V) - (p₂ - p₁) := by abel
         have hrep : R.rep ∈ R.submodule := by
           suffices h : R.rep ∈ (Projectivization.mk F R.rep R.rep_ne_zero).submodule by
@@ -370,7 +359,7 @@ private theorem period_break_two_mul_ncard_sdiff_ge
           exact Submodule.mem_span_singleton_self R.rep
         rw [hsub, hcV]
         exact R.submodule.smul_mem c hrep
-      · rw [WeightRedeiStep.mem_dirLine_iff] at hwL
+      · rw [Projectivization.mem_affineLine_iff] at hwL
         have hwL' : w - p₂ ∈ (Projectivization.mk F R.rep R.rep_ne_zero).submodule := by
           rwa [R.mk_rep]
         rw [Projectivization.submodule_mk, Submodule.mem_span_singleton] at hwL'
@@ -383,7 +372,7 @@ private theorem period_break_two_mul_ncard_sdiff_ge
         refine ⟨y, ⟨?_, ?_⟩, hpy⟩
         · change p₁ + (y : V) ∈ S
           rwa [hpy]
-        · rw [WeightRedeiStep.mem_dirLine_iff, Projectivization.submodule_mk,
+        · rw [Projectivization.mem_affineLine_iff, Projectivization.submodule_mk,
             Submodule.mem_span_singleton]
           exact ⟨c, by simp [y]⟩
     rw [heq_p₂] at hone
@@ -419,16 +408,16 @@ theorem hasAffineLineMultiplicityDvd_ringChar_of_direction_bound
       (Nat.card F + 3) * Nat.card F ^ (Module.finrank F V - 2) +
         2 * Projectivization.qSum (Nat.card F) (Module.finrank F V - 2)) :
     (Projectivization.affineDirectionSet F S).Nonempty ∧
-      HasDirLineMultiplicityDvd F (ringChar F) S := by
+      Projectivization.HasAffineLineMultiplicityDvd F (ringChar F) S := by
   classical
   have hfinV : Finite V := Module.finite_of_finite F
   have hfinPV : Finite (ℙ F V) := inferInstance
   have hfinSub : Finite (Projectivization.Subspace F V) := finite_subspace
   refine ⟨WeightRedeiStep.affineDirectionSet_nonempty_of_ncard_pow hn hS, ?_⟩
-  rw [hasDirLineMultiplicityDvd_iff]
+  rw [Projectivization.hasAffineLineMultiplicityDvd_iff]
   intro R hR v₀
   by_contra hndvd
-  have hm_ne0 : (S ∩ WeightRedeiStep.dirLine F v₀ R).ncard ≠ 0 := fun h0 ↦
+  have hm_ne0 : (S ∩ Projectivization.affineLine F v₀ R).ncard ≠ 0 := fun h0 ↦
     hndvd (h0 ▸ dvd_zero (ringChar F))
   by_cases hn2 : Module.finrank F V = 2
   · have hD2 : 2 * (Projectivization.affineDirectionSet F S).ncard < Nat.card F + 3 := by
@@ -446,11 +435,11 @@ theorem hasAffineLineMultiplicityDvd_ringChar_of_direction_bound
       push Not at hall
       exact hne_univ (Set.eq_univ_iff_forall.mpr hall)
     have hge := WeightRedeiStep.planar_two_mul_direction_ge_of_not_dvd hn2
-      (WeightRedeiStep.ncard_inter_dirLine_eq_one_of_notMem (by omega) hS hP₁) hR hndvd
+      (Projectivization.ncard_inter_affineLine_eq_one_of_notMem hS hP₁) hR hndvd
     omega
   · have hn3 : 3 ≤ Module.finrank F V := by omega
     set D := Projectivization.affineDirectionSet F S
-    by_cases hm2 : 2 ≤ (S ∩ WeightRedeiStep.dirLine F v₀ R).ncard
+    by_cases hm2 : 2 ≤ (S ∩ Projectivization.affineLine F v₀ R).ncard
     · obtain ⟨H₀, hH₀⟩ := WeightRedeiStep.directionContainedHyperplanes_nonempty hn3 hS hR
       rw [WeightRedeiStep.mem_directionContainedHyperplanes_iff] at hH₀
       have hge := two_mul_ncard_ge_of_hyperplane_pencil_bound hn3 hR hH₀.1 hH₀.2.1 hH₀.2.2
@@ -461,7 +450,7 @@ theorem hasAffineLineMultiplicityDvd_ringChar_of_direction_bound
             omega
           · refine WeightRedeiStep.two_mul_ncard_sdiff_ge_of_slice_secant
               (by omega) hS hR hLp hsubL hndvd ?_
-            have hgt1 : 1 < (S ∩ WeightRedeiStep.dirLine F v₀ R).ncard := by omega
+            have hgt1 : 1 < (S ∩ Projectivization.affineLine F v₀ R).ncard := by omega
             obtain ⟨w₁, w₂, ⟨hw₁S, hw₁R⟩, ⟨hw₂S, hw₂R⟩, hwne⟩ :=
               (Set.one_lt_ncard_iff (Set.toFinite _)).mp hgt1
             have hRL : R.submodule ≤ L.submodule :=
@@ -486,10 +475,10 @@ theorem hasAffineLineMultiplicityDvd_ringChar_of_direction_bound
       obtain ⟨u₁, hu₁, u₂, hu₂, hne_u, hmk_u⟩ := Projectivization.mem_affineDirectionSet_iff.mp hR
       have hu₂_not : u₂ ∉ lineOnePointCarrier F S R := by
         rw [lineOnePointCarrier_def, Set.mem_ofPred_eq]
-        have hpair : ({u₁, u₂} : Set V) ⊆ S ∩ WeightRedeiStep.dirLine F u₂ R := by
+        have hpair : ({u₁, u₂} : Set V) ⊆ S ∩ Projectivization.affineLine F u₂ R := by
           rw [Set.insert_subset_iff, Set.singleton_subset_iff]
-          refine ⟨⟨hu₁, ?_⟩, ⟨hu₂, WeightRedeiStep.self_mem_dirLine F u₂ R⟩⟩
-          rw [WeightRedeiStep.mem_dirLine_iff, ← hmk_u, Projectivization.submodule_mk]
+          refine ⟨⟨hu₁, ?_⟩, ⟨hu₂, Projectivization.self_mem_affineLine F u₂ R⟩⟩
+          rw [Projectivization.mem_affineLine_iff, ← hmk_u, Projectivization.submodule_mk]
           exact Submodule.mem_span_singleton_self (u₁ - u₂)
         have h2 : ({u₁, u₂} : Set V).ncard = 2 := Set.ncard_pair (sub_ne_zero.mp hne_u)
         have hle := Set.ncard_le_ncard hpair (Set.toFinite _)
@@ -529,7 +518,7 @@ theorem hasAffineLineMultiplicityDvd_ringChar_of_direction_bound
             rw [add_sub_cancel_left]
             exact H₀.submodule.smul_mem c hz
           have hinv :=
-            WeightRedeiStep.ncard_dirLine_eq_of_unique_contained_hyperplane hn3 hS huniq hcz
+            WeightRedeiStep.ncard_affineLine_eq_of_unique_contained_hyperplane hn3 hS huniq hcz
           rw [lineOnePointCarrier_def, Set.mem_ofPred_eq, Set.mem_ofPred_eq, hinv]
         have hH₀_eq_Wp : Wp = H₀.submodule :=
           (Submodule.eq_of_le_of_finrank_eq hH₀_le_Wp (by
@@ -716,9 +705,9 @@ theorem hasAffineLineMultiplicityDvd_ringChar_of_direction_bound
             rw [← Projectivization.Subspace.submodule.map_rel_iff] at hLW
             rwa [Projectivization.Subspace.submodule.apply_symm_apply] at hLW
           have hone_slice : ∀ x : L.submodule,
-              (S ∩ WeightRedeiStep.dirLine F (v₀ + (x : V)) R).ncard = 1 := by
+              (S ∩ Projectivization.affineLine F (v₀ + (x : V)) R).ncard = 1 := by
             intro x
-            have hxWp : (x : V) ∈ Wp := hLsub_le x.2
+            have hxWp : (x : V) ∈ Wp := hLsub_le x.property
             have hiff := (mem_lineOnePointPeriodSubmodule_iff.mp hxWp) 1 v₀
             rw [one_smul] at hiff
             exact hiff.mp hv₀_mem
@@ -867,7 +856,7 @@ private theorem parabolicCylinderThree_ncard :
 /-- Closed ground producer for `parabolicCylinderThree`, `lineOnePointCarrier`, and
 `lineOnePointPeriodSubmodule` on `Fin 3 → ZMod 3`: along the non-determined vertical direction
 `[0 : 0 : 1]`, `lineOnePointCarrier` is `Set.univ` and `lineOnePointPeriodSubmodule` is `⊤`. -/
-theorem ground_witness_lineOnePointPeriod_fin_three :
+private theorem ground_witness_lineOnePointPeriod_fin_three :
     (0 : Fin 3 → ZMod 3) ∈ parabolicCylinderThree ∧
       lineOnePointCarrier (ZMod 3) parabolicCylinderThree
         (Projectivization.mk (ZMod 3) ![0, 0, 1]
@@ -911,7 +900,7 @@ theorem ground_witness_lineOnePointPeriod_fin_three :
 /-- **Sharpness 1 (`n = 3`, `q = 3` direction-bound threshold)**: `parabolicCylinderThree` in
 `Fin 3 → ZMod 3` has cardinality `3 ^ (3 - 1) = 9` and sits at the exact Storme–Sziklai boundary
 `2 * D.ncard = 20 = (3 + 3) * 3 ^ 1 + 2 * qSum 3 1`, while failing
-`HasAffineLineMultiplicityDvd (ZMod 3) (ringChar (ZMod 3))`. -/
+`Projectivization.HasAffineLineMultiplicityDvd (ZMod 3) (ringChar (ZMod 3))`. -/
 theorem sharpness_direction_bound_fin_three_zmod_three :
     parabolicCylinderThree.ncard =
         Nat.card (ZMod 3) ^ (Module.finrank (ZMod 3) (Fin 3 → ZMod 3) - 1) ∧
@@ -920,7 +909,7 @@ theorem sharpness_direction_bound_fin_three_zmod_three :
             Nat.card (ZMod 3) ^ (Module.finrank (ZMod 3) (Fin 3 → ZMod 3) - 2) +
           2 * Projectivization.qSum (Nat.card (ZMod 3))
             (Module.finrank (ZMod 3) (Fin 3 → ZMod 3) - 2) ∧
-      ¬ HasDirLineMultiplicityDvd (ZMod 3) (ringChar (ZMod 3))
+      ¬ Projectivization.HasAffineLineMultiplicityDvd (ZMod 3) (ringChar (ZMod 3))
           parabolicCylinderThree := by
   refine ⟨?_, ?_, ?_⟩
   · rw [parabolicCylinderThree_ncard, Nat.card_zmod, Module.finrank_fin_fun]
@@ -1020,7 +1009,7 @@ theorem sharpness_direction_bound_fin_three_zmod_three :
       Set.ncard_range_of_injective hφ_inj, Nat.card_prod, Nat.card_zmod]
     norm_num
   · intro hmult
-    rw [hasDirLineMultiplicityDvd_iff] at hmult
+    rw [Projectivization.hasAffineLineMultiplicityDvd_iff] at hmult
     let R := Projectivization.mk (ZMod 3) ![1, 0, 0] ne_zero_100_three
     have hRD : R ∈ Projectivization.affineDirectionSet (ZMod 3) parabolicCylinderThree := by
       have hdiff : (![-1, 0, 1] : Fin 3 → ZMod 3) - ![1, 0, 1] = ![1, 0, 0] := by
@@ -1036,9 +1025,9 @@ theorem sharpness_direction_bound_fin_three_zmod_three :
       rw [one_smul, hdiff]
     have hdvd := hmult R hRD 0
     have hchar : ringChar (ZMod 3) = 3 := ZMod.ringChar_zmod_n 3
-    have hsing : parabolicCylinderThree ∩ WeightRedeiStep.dirLine (ZMod 3) 0 R = {0} := by
+    have hsing : parabolicCylinderThree ∩ Projectivization.affineLine (ZMod 3) 0 R = {0} := by
       ext v
-      simp only [Set.mem_inter_iff, WeightRedeiStep.mem_dirLine_iff, sub_zero, R,
+      simp only [Set.mem_inter_iff, Projectivization.mem_affineLine_iff, sub_zero, R,
         Projectivization.submodule_mk, Submodule.mem_span_singleton, Set.mem_singleton_iff]
       constructor
       · rintro ⟨hvS, c, rfl⟩
@@ -1067,7 +1056,7 @@ theorem sharpness_direction_bound_fin_three_zmod_two :
             Nat.card (ZMod 2) ^ (Module.finrank (ZMod 2) (Fin 3 → ZMod 2) - 2) +
           2 * Projectivization.qSum (Nat.card (ZMod 2))
             (Module.finrank (ZMod 2) (Fin 3 → ZMod 2) - 2) ∧
-      ¬ HasDirLineMultiplicityDvd (ZMod 2) (ringChar (ZMod 2))
+      ¬ Projectivization.HasAffineLineMultiplicityDvd (ZMod 2) (ringChar (ZMod 2))
           hyperbolicParaboloidTwo := by
   have hS_card : hyperbolicParaboloidTwo.ncard = 4 := by
     let f : ZMod 2 × ZMod 2 → Fin 3 → ZMod 2 := fun ab ↦ ![ab.1, ab.2, ab.1 * ab.2]
@@ -1161,7 +1150,7 @@ theorem sharpness_direction_bound_fin_three_zmod_two :
       Projectivization.qSum_succ, Projectivization.qSum_succ, Projectivization.qSum_one]
     norm_num
   · intro hmult
-    rw [hasDirLineMultiplicityDvd_iff] at hmult
+    rw [Projectivization.hasAffineLineMultiplicityDvd_iff] at hmult
     let R := Projectivization.mk (ZMod 2) ![1, 0, 0] ne_zero_100_two
     have hRD : R ∈ Projectivization.affineDirectionSet (ZMod 2) hyperbolicParaboloidTwo := by
       have hne : (![1, 0, 0] : Fin 3 → ZMod 2) - 0 ≠ 0 := by
@@ -1173,9 +1162,9 @@ theorem sharpness_direction_bound_fin_three_zmod_two :
     have hdvd := hmult R hRD ![0, 1, 0]
     have hchar : ringChar (ZMod 2) = 2 := ZMod.ringChar_zmod_n 2
     have hsing : hyperbolicParaboloidTwo ∩
-        WeightRedeiStep.dirLine (ZMod 2) ![0, 1, 0] R = {![0, 1, 0]} := by
+        Projectivization.affineLine (ZMod 2) ![0, 1, 0] R = {![0, 1, 0]} := by
       ext v
-      simp only [Set.mem_inter_iff, WeightRedeiStep.mem_dirLine_iff, R,
+      simp only [Set.mem_inter_iff, Projectivization.mem_affineLine_iff, R,
         Projectivization.submodule_mk, Submodule.mem_span_singleton, Set.mem_singleton_iff]
       constructor
       · rintro ⟨hvS, c, hc⟩
@@ -1197,7 +1186,7 @@ theorem sharpness_direction_bound_fin_three_zmod_two :
 /-- **Sharpness 3 (`n = 2`, `q = 3` planar direction-bound threshold)**: the planar parabola
 `{v : Fin 2 → ZMod 3 | v 1 = (v 0) ^ 2}` in `Fin 2 → ZMod 3` has cardinality `3 ^ (2 - 1) = 3` and
 sits at the exact planar threshold `2 * D.ncard = 6 = (3 + 3) * 3 ^ 0 + 2 * qSum 3 0`, while
-failing `HasAffineLineMultiplicityDvd (ZMod 3) (ringChar (ZMod 3))`. -/
+failing `Projectivization.HasAffineLineMultiplicityDvd (ZMod 3) (ringChar (ZMod 3))`. -/
 theorem sharpness_direction_bound_planar_zmod_three :
     ({v : Fin 2 → ZMod 3 | v 1 = (v 0) ^ 2} : Set (Fin 2 → ZMod 3)).ncard =
         Nat.card (ZMod 3) ^ (Module.finrank (ZMod 3) (Fin 2 → ZMod 3) - 1) ∧
@@ -1207,7 +1196,7 @@ theorem sharpness_direction_bound_planar_zmod_three :
             Nat.card (ZMod 3) ^ (Module.finrank (ZMod 3) (Fin 2 → ZMod 3) - 2) +
           2 * Projectivization.qSum (Nat.card (ZMod 3))
             (Module.finrank (ZMod 3) (Fin 2 → ZMod 3) - 2) ∧
-      ¬ HasDirLineMultiplicityDvd (ZMod 3) (ringChar (ZMod 3))
+      ¬ Projectivization.HasAffineLineMultiplicityDvd (ZMod 3) (ringChar (ZMod 3))
           {v : Fin 2 → ZMod 3 | v 1 = (v 0) ^ 2} := by
   let S : Set (Fin 2 → ZMod 3) := {v : Fin 2 → ZMod 3 | v 1 = (v 0) ^ 2}
   have h01_ne : (![0, 1] : Fin 2 → ZMod 3) ≠ 0 := by
@@ -1294,7 +1283,7 @@ theorem sharpness_direction_bound_planar_zmod_three :
       Projectivization.qSum_succ, Projectivization.qSum_one]
     norm_num
   · intro hmult
-    rw [hasDirLineMultiplicityDvd_iff] at hmult
+    rw [Projectivization.hasAffineLineMultiplicityDvd_iff] at hmult
     let R := Projectivization.mk (ZMod 3) ![1, 0] ne_zero_10_three
     have hRD : R ∈ Projectivization.affineDirectionSet (ZMod 3) S := by
       have hdiff : (![-1, 1] : Fin 2 → ZMod 3) - ![1, 1] = ![1, 0] := by
@@ -1309,9 +1298,9 @@ theorem sharpness_direction_bound_planar_zmod_three :
       rw [one_smul, hdiff]
     have hdvd := hmult R hRD 0
     have hchar : ringChar (ZMod 3) = 3 := ZMod.ringChar_zmod_n 3
-    have hsing : S ∩ WeightRedeiStep.dirLine (ZMod 3) 0 R = {0} := by
+    have hsing : S ∩ Projectivization.affineLine (ZMod 3) 0 R = {0} := by
       ext v
-      simp only [Set.mem_inter_iff, WeightRedeiStep.mem_dirLine_iff, sub_zero, R,
+      simp only [Set.mem_inter_iff, Projectivization.mem_affineLine_iff, sub_zero, R,
         Projectivization.submodule_mk, Submodule.mem_span_singleton, Set.mem_singleton_iff]
       constructor
       · rintro ⟨hvS, c, rfl⟩
@@ -1331,7 +1320,7 @@ theorem sharpness_direction_bound_planar_zmod_three :
 /-- **Sharpness 4 (necessity of the cardinality hypothesis `S.ncard = q ^ (n - 1)`)**: the `2`-point
 subset `{(0 : Fin 2 → ZMod 3), ![1, 0]}` in `Fin 2 → ZMod 3` satisfies the strict direction bound
 `2 * D.ncard = 2 < 6 = (3 + 3) * 3 ^ 0 + 2 * qSum 3 0`, but has cardinality `2 ≠ 3 ^ (2 - 1)` and
-fails `HasAffineLineMultiplicityDvd (ZMod 3) (ringChar (ZMod 3))`. -/
+fails `Projectivization.HasAffineLineMultiplicityDvd (ZMod 3) (ringChar (ZMod 3))`. -/
 theorem sharpness_cardinality_hyp_fin_two_zmod_three :
     ({(0 : Fin 2 → ZMod 3), ![1, 0]} : Set (Fin 2 → ZMod 3)).ncard ≠
         Nat.card (ZMod 3) ^ (Module.finrank (ZMod 3) (Fin 2 → ZMod 3) - 1) ∧
@@ -1341,7 +1330,7 @@ theorem sharpness_cardinality_hyp_fin_two_zmod_three :
             Nat.card (ZMod 3) ^ (Module.finrank (ZMod 3) (Fin 2 → ZMod 3) - 2) +
           2 * Projectivization.qSum (Nat.card (ZMod 3))
             (Module.finrank (ZMod 3) (Fin 2 → ZMod 3) - 2) ∧
-      ¬ HasDirLineMultiplicityDvd (ZMod 3) (ringChar (ZMod 3))
+      ¬ Projectivization.HasAffineLineMultiplicityDvd (ZMod 3) (ringChar (ZMod 3))
           {(0 : Fin 2 → ZMod 3), ![1, 0]} := by
   let S : Set (Fin 2 → ZMod 3) := {(0 : Fin 2 → ZMod 3), ![1, 0]}
   let R := Projectivization.mk (ZMod 3) ![1, 0] ne_zero_10_three
@@ -1379,12 +1368,12 @@ theorem sharpness_cardinality_hyp_fin_two_zmod_three :
     rw [Nat.card_zmod, Module.finrank_fin_fun, show 2 - 2 = 0 from rfl, Projectivization.qSum_zero]
     omega
   · intro hmult
-    rw [hasDirLineMultiplicityDvd_iff] at hmult
+    rw [Projectivization.hasAffineLineMultiplicityDvd_iff] at hmult
     have hdvd := hmult R hRD 0
     have hchar : ringChar (ZMod 3) = 3 := ZMod.ringChar_zmod_n 3
-    have hinter : S ∩ WeightRedeiStep.dirLine (ZMod 3) 0 R = S := by
+    have hinter : S ∩ Projectivization.affineLine (ZMod 3) 0 R = S := by
       refine Set.inter_eq_left.mpr fun v hv ↦ ?_
-      rw [WeightRedeiStep.mem_dirLine_iff, sub_zero]
+      rw [Projectivization.mem_affineLine_iff, sub_zero]
       change v ∈ (Projectivization.mk (ZMod 3) _ _).submodule
       rw [Projectivization.submodule_mk, Submodule.mem_span_singleton]
       rcases hv with rfl | rfl

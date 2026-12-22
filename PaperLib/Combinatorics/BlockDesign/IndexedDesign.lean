@@ -40,6 +40,11 @@ witnesses on `Fin 4`.
 - `BlockIncidence.finFourTriplesBlocks`, `BlockIncidence.finFourDuplicatedTriplesBlocks`,
   `BlockIncidence.isEmpty_iso_finFourTriples_duplicated`: `[Nontrivial]` simple `(4, 3, 2)` and
   non-simple `(4, 3, 4)` witnesses on `Fin 4`.
+
+## References
+
+* Anamari Nakic, *The first example of a simple $2-(81,6,2)$ design*, arXiv:2307.08784 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -576,22 +581,22 @@ variable {P : Type*}
 
 /-- Canonical indexing `Subtype.val : ↥B → Finset P` of a `Finset (Finset P)` is always simple. -/
 theorem isSimple_coeVal (B : Finset (Finset P)) :
-    BlockIncidence.IsSimple (fun b : B ↦ b.1) :=
+    BlockIncidence.IsSimple (fun b : B ↦ b.val) :=
   Subtype.coe_injective
 
 /-- Bidirectional bridge between `Finset.IsTDesign` and `BlockIncidence.IsTDesign` on
 `Subtype.val : ↥B → Finset P`. -/
 theorem isTDesign_iff_blockIncidence [Fintype P] {t v k l : ℕ} {B : Finset (Finset P)} :
-    B.IsTDesign t v k l ↔ BlockIncidence.IsTDesign (fun b : B ↦ b.1) t v k l := by
+    B.IsTDesign t v k l ↔ BlockIncidence.IsTDesign (fun b : B ↦ b.val) t v k l := by
   classical
   rw [isTDesign_iff, BlockIncidence.isTDesign_iff]
   refine and_congr_right fun _ ↦ and_congr_right fun _ ↦
-    and_congr ⟨fun hk b ↦ hk b.1 b.2, fun hk β hβ ↦ hk ⟨β, hβ⟩⟩
+    and_congr ⟨fun hk b ↦ hk b.val b.property, fun hk β hβ ↦ hk ⟨β, hβ⟩⟩
       (forall₂_congr fun T _ ↦ ?_)
   have hcard :
-      ((Finset.univ : Finset B).filter (fun b ↦ T ⊆ b.1)).card = (B.filter (T ⊆ ·)).card := by
-    refine Finset.card_bij (fun b _ ↦ b.1) ?_ (fun _ _ _ _ h ↦ Subtype.ext h) ?_
-    · intro b hb; exact Finset.mem_filter.mpr ⟨b.2, (Finset.mem_filter.mp hb).2⟩
+      ((Finset.univ : Finset B).filter (fun b ↦ T ⊆ b.val)).card = (B.filter (T ⊆ ·)).card := by
+    refine Finset.card_bij (fun b _ ↦ b.val) ?_ (fun _ _ _ _ h ↦ Subtype.ext h) ?_
+    · intro b hb; exact Finset.mem_filter.mpr ⟨b.property, (Finset.mem_filter.mp hb).2⟩
     · intro β hβ
       rw [Finset.mem_filter] at hβ
       exact ⟨⟨β, hβ.1⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hβ.2⟩, rfl⟩
@@ -600,21 +605,22 @@ theorem isTDesign_iff_blockIncidence [Fintype P] {t v k l : ℕ} {B : Finset (Fi
 /-- Bidirectional bridge between `Finset.IsBIBD` and `BlockIncidence.IsBIBD` on
 `Subtype.val : ↥B → Finset P`. -/
 theorem isBIBD_iff_blockIncidence [Fintype P] {v k l : ℕ} {B : Finset (Finset P)} :
-    B.IsBIBD v k l ↔ BlockIncidence.IsBIBD (fun b : B ↦ b.1) v k l :=
+    B.IsBIBD v k l ↔ BlockIncidence.IsBIBD (fun b : B ↦ b.val) v k l :=
   isTDesign_iff_blockIncidence
 
 /-- An equivalence of points carrying one `Finset (Finset _)` onto another induces a
 `BlockIncidence.Iso` between their subtype indexings. -/
 theorem iso_of_map_eq {P₁ P₂ : Type*} {B₁ : Finset (Finset P₁)} {B₂ : Finset (Finset P₂)}
     (e : P₁ ≃ P₂) (himg : B₁.map (Finset.mapEmbedding e.toEmbedding).toEmbedding = B₂) :
-    Nonempty (BlockIncidence.Iso (fun b : B₁ ↦ b.1) (fun b : B₂ ↦ b.1)) := by
+    Nonempty (BlockIncidence.Iso (fun b : B₁ ↦ b.val) (fun b : B₂ ↦ b.val)) := by
   let bEquiv : B₁ ≃ B₂ :=
-    { toFun := fun b ↦ ⟨b.1.map e.toEmbedding, himg ▸ Finset.mem_map_of_mem _ b.2⟩
+    { toFun := fun b ↦ ⟨b.val.map e.toEmbedding, himg ▸ Finset.mem_map_of_mem _ b.property⟩
       invFun := fun b ↦
-        ⟨b.1.map e.symm.toEmbedding, by
-          have hb : b.1 ∈ B₁.map (Finset.mapEmbedding e.toEmbedding).toEmbedding := himg ▸ b.2
+        ⟨b.val.map e.symm.toEmbedding, by
+          have hb : b.val ∈ B₁.map (Finset.mapEmbedding e.toEmbedding).toEmbedding :=
+              himg ▸ b.property
           rcases Finset.mem_map.mp hb with ⟨γ, hγ, hγb⟩
-          have heq : b.1.map e.symm.toEmbedding = γ := by
+          have heq : b.val.map e.symm.toEmbedding = γ := by
             rw [← hγb]; ext x; simp
           exact heq ▸ hγ⟩
       left_inv := fun b ↦ Subtype.ext (by ext x; simp)
@@ -730,7 +736,7 @@ def finFourTriplesBlocks :
 `finFourTriplesBlocks`. -/
 def finFourDuplicatedTriplesBlocks :
     Fin 2 × ↥((Finset.univ : Finset (Fin 4)).powersetCard 3) → Finset (Fin 4) :=
-  fun p ↦ p.2.1
+  fun p ↦ p.2.val
 
 /-- `BlockIncidence.finFourTriplesBlocks` is a simple `(4, 3, 2)`-BIBD on `Fin 4`. -/
 theorem isBIBD_and_isSimple_finFourTriplesBlocks :
@@ -748,8 +754,8 @@ theorem isBIBD_and_not_isSimple_finFourDuplicatedTriplesBlocks :
     rw [← equiv_isBIBD_comp_iff finFourDuplicatedTriplesBlocks e]
     refine isTDesign_sigma
       (B_i := fun _ : Fin 2 ↦ ↥((Finset.univ : Finset (Fin 4)).powersetCard 3))
-      (f := fun _ b ↦ b.1) (l := 4) (Fintype.card_fin 4) (by decide)
-      (fun _ b ↦ (Finset.mem_powersetCard.mp b.2).2) fun T hT ↦ ?_
+      (f := fun _ b ↦ b.val) (l := 4) (Fintype.card_fin 4) (by decide)
+      (fun _ b ↦ (Finset.mem_powersetCard.mp b.property).2) fun T hT ↦ ?_
     have hcount := isBIBD_and_isSimple_finFourTriplesBlocks.1.card_filter_subset_eq hT
     simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul]
     convert (congrArg (2 * ·) hcount).trans (by decide : 2 * 2 = 4); rfl

@@ -76,15 +76,15 @@ noncomputable def intProdProperDigitsEquiv {b : ℕ} [NeZero b] (hb : 1 < b) :
   invFun x :=
     (⌊x⌋, (properDigitsEquivIco hb).symm ⟨Int.fract x, Int.fract_nonneg x, Int.fract_lt_one x⟩)
   left_inv p := by
-    have hmem : ofDigits p.2.1 ∈ Set.Ico (0 : ℝ) 1 := p.2.2.ofDigits_mem_Ico hb
-    have hfloor : ⌊(p.1 : ℝ) + ofDigits p.2.1⌋ = p.1 := by
+    have hmem : ofDigits p.2.val ∈ Set.Ico (0 : ℝ) 1 := p.2.property.ofDigits_mem_Ico hb
+    have hfloor : ⌊(p.1 : ℝ) + ofDigits p.2.val⌋ = p.1 := by
       rw [Int.floor_intCast_add, Int.floor_eq_zero_iff.mpr hmem, add_zero]
-    have hfract : Int.fract ((p.1 : ℝ) + ofDigits p.2.1) = ofDigits p.2.1 := by
+    have hfract : Int.fract ((p.1 : ℝ) + ofDigits p.2.val) = ofDigits p.2.val := by
       rw [Int.fract_intCast_add, Int.fract_eq_self.mpr hmem]
     refine Prod.ext hfloor ?_
     refine Subtype.ext ?_
     simp only [properDigitsEquivIco_apply, properDigitsEquivIco_symm_apply, hfract,
-      digits_ofDigits_of_isProperDigits hb p.2.2]
+      digits_ofDigits_of_isProperDigits hb p.2.property]
   right_inv x := by
     simp only [properDigitsEquivIco_apply, properDigitsEquivIco_symm_apply,
       ofDigits_digits hb ⟨Int.fract_nonneg x, Int.fract_lt_one x⟩, Int.floor_add_fract]
@@ -101,11 +101,11 @@ theorem intProdProperDigitsEquiv_def {b : ℕ} [NeZero b] (hb : 1 < b) :
   rfl
 
 /-- Forward application of `Real.intProdProperDigitsEquiv` evaluates to
-`(p.1 : ℝ) + ofDigits p.2.1`. -/
+`(p.1 : ℝ) + ofDigits p.2.val`. -/
 @[simp, grind =]
 theorem intProdProperDigitsEquiv_apply {b : ℕ} [NeZero b] (hb : 1 < b)
     (p : ℤ × {a : ℕ → Fin b // IsProperDigits a}) :
-    intProdProperDigitsEquiv hb p = (p.1 : ℝ) + ofDigits p.2.1 :=
+    intProdProperDigitsEquiv hb p = (p.1 : ℝ) + ofDigits p.2.val :=
   rfl
 
 /-- The integer component of `(Real.intProdProperDigitsEquiv hb).symm x` is `⌊x⌋`. -/
@@ -371,28 +371,28 @@ section CantorShiftDiagonal
 
 /-- Cyclic `+1 (mod b)` digit shift on `Fin b`. -/
 def cantorShiftDigit {b : ℕ} [NeZero b] (d : Fin b) : Fin b :=
-  ⟨(d.1 + 1) % b, Nat.mod_lt _ (NeZero.pos b)⟩
+  ⟨(d.val + 1) % b, Nat.mod_lt _ (NeZero.pos b)⟩
 
 /-- Definitional expansion of `Real.cantorShiftDigit`. -/
 theorem cantorShiftDigit_def {b : ℕ} [NeZero b] (d : Fin b) :
-    cantorShiftDigit d = ⟨(d.1 + 1) % b, Nat.mod_lt _ (NeZero.pos b)⟩ :=
+    cantorShiftDigit d = ⟨(d.val + 1) % b, Nat.mod_lt _ (NeZero.pos b)⟩ :=
   rfl
 
 /-- Natural-number value of `Real.cantorShiftDigit d`. -/
 @[simp, grind =]
 theorem val_cantorShiftDigit {b : ℕ} [NeZero b] (d : Fin b) :
-    (cantorShiftDigit d : ℕ) = (d.1 + 1) % b :=
+    (cantorShiftDigit d : ℕ) = (d.val + 1) % b :=
   rfl
 
 /-- In any base `b > 1`, `Real.cantorShiftDigit` has no fixed points. -/
 theorem cantorShiftDigit_ne_self {b : ℕ} [NeZero b] (hb : 1 < b) (d : Fin b) :
     cantorShiftDigit d ≠ d := by
   intro heq
-  have hval : (d.1 + 1) % b = d.1 := congrArg Fin.val heq
-  have hd : d.1 < b := d.isLt
-  by_cases hlt : d.1 + 1 < b
+  have hval : (d.val + 1) % b = d.val := congrArg Fin.val heq
+  have hd : d.val < b := d.isLt
+  by_cases hlt : d.val + 1 < b
   · rw [Nat.mod_eq_of_lt hlt] at hval; omega
-  · have heqb : d.1 + 1 = b := by omega
+  · have heqb : d.val + 1 = b := by omega
     rw [heqb, Nat.mod_self] at hval
     omega
 
@@ -404,8 +404,8 @@ theorem val_cantorShiftDigit_zero {b : ℕ} [NeZero b] (hb : 1 < b) :
 /-- In any base `b ≥ 1`, `(Real.cantorShiftDigit d : ℕ) = 0` if and only if `d` is the maximal
 digit `b - 1`. -/
 theorem val_cantorShiftDigit_eq_zero_iff {b : ℕ} [NeZero b] (d : Fin b) :
-    (cantorShiftDigit d : ℕ) = 0 ↔ d.1 + 1 = b := by
-  have hd : d.1 < b := d.isLt
+    (cantorShiftDigit d : ℕ) = 0 ↔ d.val + 1 = b := by
+  have hd : d.val < b := d.isLt
   simp only [val_cantorShiftDigit]
   constructor
   · intro h
@@ -415,16 +415,16 @@ theorem val_cantorShiftDigit_eq_zero_iff {b : ℕ} [NeZero b] (d : Fin b) :
   · intro h
     rw [h, Nat.mod_self]
 
-/-- In any base `b > 1`, `(Real.cantorShiftDigit d : ℕ) + 1 = b` if and only if `d.1 + 2 = b`. -/
+/-- In any base `b > 1`, `(Real.cantorShiftDigit d : ℕ) + 1 = b` if and only if `d.val + 2 = b`. -/
 theorem val_cantorShiftDigit_add_one_eq_iff {b : ℕ} [NeZero b] (hb : 1 < b) (d : Fin b) :
-    (cantorShiftDigit d : ℕ) + 1 = b ↔ d.1 + 2 = b := by
-  have hd : d.1 < b := d.isLt
+    (cantorShiftDigit d : ℕ) + 1 = b ↔ d.val + 2 = b := by
+  have hd : d.val < b := d.isLt
   simp only [val_cantorShiftDigit]
   constructor
   · intro h
-    by_cases hlt : d.1 + 1 < b
+    by_cases hlt : d.val + 1 < b
     · rw [Nat.mod_eq_of_lt hlt] at h; omega
-    · have heqb : d.1 + 1 = b := by omega
+    · have heqb : d.val + 1 = b := by omega
       rw [heqb, Nat.mod_self] at h; omega
   · intro h
     rw [Nat.mod_eq_of_lt (by omega)]
@@ -650,7 +650,7 @@ theorem cantorInteriorReal_notMem_range {b : ℕ} [NeZero b] (hb : 3 ≤ b) (f :
 theorem not_surjective_nat_Ioo_zero_one :
     ¬ ∃ f : ℕ → Set.Ioo (0 : ℝ) 1, Function.Surjective f := by
   rintro ⟨f, hf⟩
-  let g : ℕ → ℝ := fun n ↦ (f n).1
+  let g : ℕ → ℝ := fun n ↦ (f n).val
   have hmem : cantorInteriorReal 3 le_rfl g ∈ Set.Ioo (0 : ℝ) 1 :=
     cantorInteriorReal_mem_Ioo le_rfl g
   obtain ⟨n, hn⟩ := hf ⟨cantorInteriorReal 3 le_rfl g, hmem⟩
@@ -660,7 +660,7 @@ theorem not_surjective_nat_Ioo_zero_one :
 theorem not_surjective_nat_Icc_zero_one :
     ¬ ∃ f : ℕ → Set.Icc (0 : ℝ) 1, Function.Surjective f := by
   rintro ⟨f, hf⟩
-  let g : ℕ → ℝ := fun n ↦ (f n).1
+  let g : ℕ → ℝ := fun n ↦ (f n).val
   have hmem : cantorShiftReal 3 g ∈ Set.Icc (0 : ℝ) 1 := cantorShiftReal_mem_Icc 3 g
   obtain ⟨n, hn⟩ := hf ⟨cantorShiftReal 3 g, hmem⟩
   exact cantorShiftReal_notMem_range le_rfl g ⟨n, congrArg Subtype.val hn⟩

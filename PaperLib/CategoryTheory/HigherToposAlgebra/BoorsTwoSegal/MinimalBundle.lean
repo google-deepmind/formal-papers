@@ -49,11 +49,12 @@ private noncomputable def minSubStep {E B : SSet.{u}} (p : E ⟶ B) [Fibration p
     let Mprev := minSubStep p n
     let C := { x : E _⦋n + 1⦌ // Subcomplex.range (∂Δ[n + 1].ι ≫ yonedaEquiv.symm x) ≤ Mprev }
     let r : Setoid C :=
-      { r := fun x y ↦ FiberwiseRelBoundaryHomotopic p (yonedaEquiv.symm x.1) (yonedaEquiv.symm y.1)
+      { r := fun x y ↦ FiberwiseRelBoundaryHomotopic p (yonedaEquiv.symm x.val)
+          (yonedaEquiv.symm y.val)
         iseqv := ⟨fun _ ↦ .refl p _, fun h ↦ h.symm, fun h₁ h₂ ↦ h₁.trans h₂⟩ }
     Mprev ⊔ ⨆ (c : Quotient r),
-      @ite _ (∃ y : C, r.r y (Quotient.out c) ∧ y.1 ∈ Mprev.obj (op ⦋n + 1⦌))
-        (Classical.propDecidable _) ⊥ (Subcomplex.ofSimplex (Quotient.out c).1)
+      @ite _ (∃ y : C, r.r y (Quotient.out c) ∧ y.val ∈ Mprev.obj (op ⦋n + 1⦌))
+        (Classical.propDecidable _) ⊥ (Subcomplex.ofSimplex (Quotient.out c).val)
 
 private lemma minSubStep_mono {E B : SSet.{u}} (p : E ⟶ B) [Fibration p] {m n : ℕ} (h : m ≤ n) :
     minSubStep p m ≤ minSubStep p n := by
@@ -148,7 +149,7 @@ private lemma minSubStep_eq_of_le {E B : SSet.{u}} (p : E ⟶ B) [Fibration p] {
       obtain ⟨c, hc⟩ := hy
       split_ifs at hc with hex
       · exact False.elim hc
-      · exact ofSimplex_mem_of_lt (Quotient.out c).2 hc (Nat.lt_succ_of_le hkm)
+      · exact ofSimplex_mem_of_lt (Quotient.out c).property hc (Nat.lt_succ_of_le hkm)
 
 /-- Every `d`-simplex in `minSubStep p n` with `n < d` is degenerate in `E`. -/
 private lemma mem_degenerate_of_mem_minSubStep_of_lt {E B : SSet.{u}} (p : E ⟶ B) [Fibration p]
@@ -187,7 +188,7 @@ private lemma mem_degenerate_of_mem_minSubStep_of_lt {E B : SSet.{u}} (p : E ⟶
           omega
         have hrd : r < d := lt_of_le_of_lt hr_le hnd
         refine (E.mem_degenerate_iff _).2
-          ⟨r, hrd, factorThruImage θ, inferInstance, E.map (image.ι θ).op (Quotient.out c).1, ?_⟩
+          ⟨r, hrd, factorThruImage θ, inferInstance, E.map (image.ι θ).op (Quotient.out c).val, ?_⟩
         rw [← ConcreteCategory.comp_apply, ← Functor.map_comp, ← op_comp, hfac]
 
 /-- **Existence of Minimal Subfibrations**: every Kan fibration `p : E ⟶ B` contains a minimal
@@ -242,41 +243,41 @@ theorem exists_minimalSubfibration {E B : SSet.{u}} (p : E ⟶ B) [Fibration p] 
         have hd₀ : d₀ ≤ k := by
           by_contra hgt
           have hge : k + 1 ≤ d₀ := by omega
-          have hmono : Mono (stdSimplex.objEquiv u₀.1) :=
-            (stdSimplex.mem_nonDegenerate_iff_mono u₀.1).1 (by
+          have hmono : Mono (stdSimplex.objEquiv u₀.val) :=
+            (stdSimplex.mem_nonDegenerate_iff_mono u₀.val).1 (by
               intro hdeg
               exact hu₀nd ((Subcomplex.mem_degenerate_iff _ _).2 hdeg))
-          have hinj : Function.Injective (stdSimplex.asOrderHom u₀.1) :=
-            (SimplexCategory.mono_iff_injective (f := stdSimplex.objEquiv u₀.1)).1 hmono
+          have hinj : Function.Injective (stdSimplex.asOrderHom u₀.val) :=
+            (SimplexCategory.mono_iff_injective (f := stdSimplex.objEquiv u₀.val)).1 hmono
           have hcard := Fintype.card_le_of_injective _ hinj
           simp only [Fintype.card_fin] at hcard
           have hdeq : d₀ = k + 1 := by omega
           subst hdeq
-          exact u₀.2 (Finite.injective_iff_surjective.1 hinj)
-        have hu_map : u = (Δ[k + 1] : SSet.{u}).map s.op u₀.1 := congrArg Subtype.val hu_eq
-        have hv : (yonedaEquiv.symm x).app (op ⦋d₀⦌) u₀.1 ∈ (minSubStep p k).obj (op ⦋d₀⦌) := by
-          have hvM : (yonedaEquiv.symm x).app (op ⦋d₀⦌) u₀.1 ∈ M.obj (op ⦋d₀⦌) :=
+          exact u₀.property (Finite.injective_iff_surjective.1 hinj)
+        have hu_map : u = (Δ[k + 1] : SSet.{u}).map s.op u₀.val := congrArg Subtype.val hu_eq
+        have hv : (yonedaEquiv.symm x).app (op ⦋d₀⦌) u₀.val ∈ (minSubStep p k).obj (op ⦋d₀⦌) := by
+          have hvM : (yonedaEquiv.symm x).app (op ⦋d₀⦌) u₀.val ∈ M.obj (op ⦋d₀⦌) :=
             hx (op ⦋d₀⦌) ⟨u₀, rfl⟩
           rw [hM_obj d₀] at hvM
           exact minSubStep_mono p hd₀ (op ⦋d₀⦌) hvM
         change (yonedaEquiv.symm x).app (op ⦋r⦌) u ∈ (minSubStep p k).obj (op ⦋r⦌)
-        rw [hu_map, NatTrans.naturality_apply (yonedaEquiv.symm x) s.op u₀.1]
+        rw [hu_map, NatTrans.naturality_apply (yonedaEquiv.symm x) s.op u₀.val]
         exact (minSubStep p k).map s.op hv
       let C := { z : E _⦋k + 1⦌ // Subcomplex.range (∂Δ[k + 1].ι ≫ yonedaEquiv.symm z) ≤
         minSubStep p k }
       let r : Setoid C :=
         { r := fun a b ↦
-            FiberwiseRelBoundaryHomotopic p (yonedaEquiv.symm a.1) (yonedaEquiv.symm b.1)
+            FiberwiseRelBoundaryHomotopic p (yonedaEquiv.symm a.val) (yonedaEquiv.symm b.val)
           iseqv := ⟨fun _ ↦ .refl p _, fun h ↦ h.symm, fun h₁ h₂ ↦ h₁.trans h₂⟩ }
       let xC : C := ⟨x, hx_prev⟩
       let c : Quotient r := Quotient.mk r xC
       have hxout : r.r xC (Quotient.out c) := (Quotient.exact (Quotient.out_eq c)).symm
-      by_cases hex : ∃ y : C, r.r y (Quotient.out c) ∧ y.1 ∈ (minSubStep p k).obj (op ⦋k + 1⦌)
+      by_cases hex : ∃ y : C, r.r y (Quotient.out c) ∧ y.val ∈ (minSubStep p k).obj (op ⦋k + 1⦌)
       · obtain ⟨y, hyr, hyM⟩ := hex
-        refine ⟨y.1, ?_, hxout.trans hyr.symm⟩
+        refine ⟨y.val, ?_, hxout.trans hyr.symm⟩
         rw [hM_obj (k + 1)]
         exact minSubStep_mono p (Nat.le_succ k) (op ⦋k + 1⦌) hyM
-      · refine ⟨(Quotient.out c).1, ?_, hxout⟩
+      · refine ⟨(Quotient.out c).val, ?_, hxout⟩
         rw [hM_obj (k + 1)]
         right
         rw [Subfunctor.iSup_obj, Set.mem_iUnion]
@@ -314,34 +315,34 @@ theorem exists_minimalSubfibration {E B : SSet.{u}} (p : E ⟶ B) [Fibration p] 
       let C := { z : E _⦋k + 1⦌ // Subcomplex.range (∂Δ[k + 1].ι ≫ yonedaEquiv.symm z) ≤ Mprev }
       let r : Setoid C :=
         { r := fun a b ↦
-            FiberwiseRelBoundaryHomotopic p (yonedaEquiv.symm a.1) (yonedaEquiv.symm b.1)
+            FiberwiseRelBoundaryHomotopic p (yonedaEquiv.symm a.val) (yonedaEquiv.symm b.val)
           iseqv := ⟨fun _ ↦ .refl p _, fun h ↦ h.symm, fun h₁ h₂ ↦ h₁.trans h₂⟩ }
       have hmem_case : ∀ {z : E _⦋k + 1⦌}, z ∈ (minSubStep p (k + 1)).obj (op ⦋k + 1⦌) →
           z ∈ Mprev.obj (op ⦋k + 1⦌) ∨
             ∃ c : Quotient r,
-              ¬ (∃ w : C, r.r w (Quotient.out c) ∧ w.1 ∈ Mprev.obj (op ⦋k + 1⦌)) ∧
-              z = (Quotient.out c).1 := by
+              ¬ (∃ w : C, r.r w (Quotient.out c) ∧ w.val ∈ Mprev.obj (op ⦋k + 1⦌)) ∧
+              z = (Quotient.out c).val := by
         intro z hz
         dsimp only [minSubStep] at hz
         rcases hz with hz | hz
         · exact Or.inl hz
         · rw [Subfunctor.iSup_obj, Set.mem_iUnion] at hz
           obtain ⟨c, hc⟩ := hz
-          by_cases hex : ∃ w : C, r.r w (Quotient.out c) ∧ w.1 ∈ Mprev.obj (op ⦋k + 1⦌)
+          by_cases hex : ∃ w : C, r.r w (Quotient.out c) ∧ w.val ∈ Mprev.obj (op ⦋k + 1⦌)
           · have hex' : ∃ y : { z : E _⦋k + 1⦌ //
                   Subcomplex.range (∂Δ[k + 1].ι ≫ yonedaEquiv.symm z) ≤ minSubStep p k },
-                FiberwiseRelBoundaryHomotopic p (yonedaEquiv.symm y.1)
-                  (yonedaEquiv.symm (Quotient.out c).1) ∧
-                y.1 ∈ (minSubStep p k).obj (op ⦋k + 1⦌) := hex
+                FiberwiseRelBoundaryHomotopic p (yonedaEquiv.symm y.val)
+                  (yonedaEquiv.symm (Quotient.out c).val) ∧
+                y.val ∈ (minSubStep p k).obj (op ⦋k + 1⦌) := hex
             rw [@minimal_ite_true_of _ _ (Classical.propDecidable _) _ _ hex'] at hc
             exact False.elim hc
           · have hex' : ¬ ∃ y : { z : E _⦋k + 1⦌ //
                   Subcomplex.range (∂Δ[k + 1].ι ≫ yonedaEquiv.symm z) ≤ minSubStep p k },
-                FiberwiseRelBoundaryHomotopic p (yonedaEquiv.symm y.1)
-                  (yonedaEquiv.symm (Quotient.out c).1) ∧
-                y.1 ∈ (minSubStep p k).obj (op ⦋k + 1⦌) := hex
+                FiberwiseRelBoundaryHomotopic p (yonedaEquiv.symm y.val)
+                  (yonedaEquiv.symm (Quotient.out c).val) ∧
+                y.val ∈ (minSubStep p k).obj (op ⦋k + 1⦌) := hex
             rw [@minimal_ite_false_of _ _ (Classical.propDecidable _) _ _ hex'] at hc
-            rcases ofSimplex_mem_eq_self_or_mem (Quotient.out c).2 hc with rfl | hprev
+            rcases ofSimplex_mem_eq_self_or_mem (Quotient.out c).property hc with rfl | hprev
             · exact Or.inr ⟨c, hex, rfl⟩
             · exact Or.inl hprev
       have hmemC : ∀ {z : E _⦋k + 1⦌}, z ∈ Mprev.obj (op ⦋k + 1⦌) →
@@ -393,12 +394,12 @@ theorem exists_minimalSubfibration {E B : SSet.{u}} (p : E ⟶ B) [Fibration p] 
         · exact ⟨t, Fin.succAbove_right_injective ht⟩
         · exact False.elim (Fin.succAbove_ne i a hne)
       have hfac : σ.app m ((stdSimplex.δ i).app m u) =
-          (h.app m ⟨(stdSimplex.δ i).app m u, hmem⟩).1 :=
+          (h.app m ⟨(stdSimplex.δ i).app m u, hmem⟩).val :=
         minimal_hom_app_eq sqE.fac_left
           (⟨(stdSimplex.δ i).app m u, hmem⟩ : (Λ[n + 1, i] : SSet.{u}).obj m)
       change σ.app m ((stdSimplex.δ i).app m u) ∈ M.obj m
       rw [hfac]
-      exact (h.app m ⟨(stdSimplex.δ i).app m u, hmem⟩).2
+      exact (h.app m ⟨(stdSimplex.δ i).app m u, hmem⟩).property
     obtain ⟨τ'_x, hτ'_mem, hτ_hom⟩ := hM_exists (yonedaEquiv τ)
       (by simpa [Equiv.symm_apply_apply] using hτbd)
     rw [Equiv.symm_apply_apply, fiberwiseRelBoundaryHomotopic_iff] at hτ_hom
@@ -533,9 +534,9 @@ theorem exists_minimalSubfibration {E B : SSet.{u}} (p : E ⟶ B) [Fibration p] 
               Subcomplex.homOfLE hsq_bd.le₂₄ ≫ ι₁ ≫ g_bd = A₂.ι ≫ σ) ⟨u, hu₂⟩
         change (ι₁ ≫ g_bd).app m ⟨u, hu⟩ ∈ M.obj m
         rw [h2]
-        have hfac : σ.app m u = (h.app m ⟨u, hu₂⟩).1 := minimal_hom_app_eq sqE.fac_left ⟨u, hu₂⟩
+        have hfac : σ.app m u = (h.app m ⟨u, hu₂⟩).val := minimal_hom_app_eq sqE.fac_left ⟨u, hu₂⟩
         rw [hfac]
-        exact (h.app m ⟨u, hu₂⟩).2
+        exact (h.app m ⟨u, hu₂⟩).property
       · have h3 : (ι₁ ≫ g_bd).app m ⟨u, hu⟩ =
             (yonedaEquiv.symm τ'_x).app m
               ((stdSimplex.faceSingletonComplIso i).inv.app m ⟨u, hu₃⟩) :=
@@ -578,8 +579,8 @@ theorem exists_minimalSubfibration {E B : SSet.{u}} (p : E ⟶ B) [Fibration p] 
             ⟨by simp [reassoc_of% hbd], by simpa [Category.assoc] using hp, H ≫ M.ι,
               by simp [reassoc_of% h0], by simp [reassoc_of% h1],
               by simp [reassoc_of% hrel], by simpa [Category.assoc] using hHp⟩
-        have hx : yonedaEquiv (σ ≫ M.ι) ∈ M.obj (op ⦋n⦌) := (yonedaEquiv σ).2
-        have hy : yonedaEquiv (τ ≫ M.ι) ∈ M.obj (op ⦋n⦌) := (yonedaEquiv τ).2
+        have hx : yonedaEquiv (σ ≫ M.ι) ∈ M.obj (op ⦋n⦌) := (yonedaEquiv σ).property
+        have hy : yonedaEquiv (τ ≫ M.ι) ∈ M.obj (op ⦋n⦌) := (yonedaEquiv τ).property
         have heq := hM_uniq hx hy (by simpa [Equiv.symm_apply_apply] using hhom)
         exact (cancel_mono M.ι).1 (yonedaEquiv.injective heq) }
   -- Construct fiberwise strong deformation retraction inductively on `skeletonOfMono M.ι d`.
@@ -599,28 +600,29 @@ theorem exists_minimalSubfibration {E B : SSet.{u}} (p : E ⟶ B) [Fibration p] 
            Category.assoc, ι₀_fst_assoc]; rfl,
       by rw [minimalUncurryR_natural_left, minimalUncurryR_curryR, ← Category.assoc, ι₁_comp,
            Category.assoc, ι₁_fst_assoc]
-         rintro m _ ⟨x, rfl⟩; exact ((Subcomplex.eqToIso hE0.symm).hom.app m x).2,
+         rintro m _ ⟨x, rfl⟩; exact ((Subcomplex.eqToIso hE0.symm).hom.app m x).property,
       by rw [minimalUncurryR_natural_left, minimalUncurryR_curryR, Category.assoc, Category.assoc,
            whiskerRight_fst_assoc]; rfl⟩
   let nextStep : ∀ (d : ℕ) (s : Step d),
-      { s' : Step (d + 1) // relativeCellComplexOfMono.r M.ι d ≫ s'.1 = s.1 } := fun d s ↦ by
+      { s' : Step (d + 1) // relativeCellComplexOfMono.r M.ι d ≫ s'.val = s.val } := fun d s ↦ by
     have hcell : ∀ c : relativeCellComplexOfMono.Cell M.ι d,
         ∃ Hc : Δ[d] ⊗ Δ[1] ⟶ E,
           ι₀ ≫ Hc = c.map ∧
           Subcomplex.range (ι₁ ≫ Hc) ≤ M ∧
           ∂Δ[d].ι ▷ Δ[1] ≫ Hc =
-            ((c.ιSigmaBoundary ≫ relativeCellComplexOfMono.t M.ι d) ▷ Δ[1]) ≫ minimalUncurryR s.1 ∧
+            ((c.ιSigmaBoundary ≫ relativeCellComplexOfMono.t M.ι d) ▷ Δ[1]) ≫ minimalUncurryR
+                s.val ∧
           Hc ≫ p = fst Δ[d] Δ[1] ≫ c.map ≫ p := by
       intro c
       let gc : (∂Δ[d] : SSet.{u}) ⊗ Δ[1] ⟶ E :=
-        ((c.ιSigmaBoundary ≫ relativeCellComplexOfMono.t M.ι d) ▷ Δ[1]) ≫ minimalUncurryR s.1
+        ((c.ιSigmaBoundary ≫ relativeCellComplexOfMono.t M.ι d) ▷ Δ[1]) ≫ minimalUncurryR s.val
       have hgc0 : ι₀ ≫ gc = ∂Δ[d].ι ≫ c.map := by
         dsimp only [gc]
-        rw [← Category.assoc, ι₀_comp, Category.assoc, s.2.1]
+        rw [← Category.assoc, ι₀_comp, Category.assoc, s.property.1]
         simp
       have hgcp : gc ≫ p = ∂Δ[d].ι ▷ Δ[1] ≫ fst Δ[d] Δ[1] ≫ c.map ≫ p := by
         dsimp only [gc]
-        rw [Category.assoc, s.2.2.2, whiskerRight_fst_assoc, whiskerRight_fst_assoc]
+        rw [Category.assoc, s.property.2.2, whiskerRight_fst_assoc, whiskerRight_fst_assoc]
         have ht := c.ι_t_ι_eq_ι_l_b_ι
         simp only [relativeCellComplexOfMono.Cell.ι_b_ι] at ht
         rw [Category.assoc, reassoc_of% ht]
@@ -634,7 +636,7 @@ theorem exists_minimalSubfibration {E B : SSet.{u}} (p : E ⟶ B) [Fibration p] 
         dsimp only [gc]
         rw [← Category.assoc, ι₁_comp, Category.assoc]
         rintro m _ ⟨u, rfl⟩
-        exact s.2.2.1 m ⟨_, rfl⟩
+        exact s.property.2.1 m ⟨_, rfl⟩
       obtain ⟨τc'_x, hτc'_mem, hτc_hom⟩ := hM_exists (yonedaEquiv τc)
         (by simpa [Equiv.symm_apply_apply] using hτc_bd)
       rw [Equiv.symm_apply_apply, fiberwiseRelBoundaryHomotopic_iff] at hτc_hom
@@ -647,7 +649,7 @@ theorem exists_minimalSubfibration {E B : SSet.{u}} (p : E ⟶ B) [Fibration p] 
     choose Hc hHc0 hHc1 hHcbd hHcp using hcell
     let h_cells : relativeCellComplexOfMono.sigmaStdSimplex M.ι d ⟶ (ihom Δ[1]).obj E :=
       Sigma.desc (fun c ↦ minimalCurryR (Hc c))
-    have hcompat : relativeCellComplexOfMono.t M.ι d ≫ s.1 =
+    have hcompat : relativeCellComplexOfMono.t M.ι d ≫ s.val =
         relativeCellComplexOfMono.l M.ι d ≫ h_cells := by
       refine Sigma.hom_ext _ _ fun c ↦ ?_
       rw [relativeCellComplexOfMono.Cell.ι_l_assoc, colimit.ι_desc]
@@ -657,10 +659,11 @@ theorem exists_minimalSubfibration {E B : SSet.{u}} (p : E ⟶ B) [Fibration p] 
         minimalUncurryR_natural_left, minimalUncurryR_curryR,
         ← MonoidalCategory.comp_whiskerRight_assoc, ← hHcbd c]
     let hnext : (skeletonOfMono M.ι (d + 1) : SSet.{u}) ⟶ (ihom Δ[1]).obj E :=
-      (relativeCellComplexOfMono.isPushout M.ι d).desc s.1 h_cells hcompat
+      (relativeCellComplexOfMono.isPushout M.ι d).desc s.val h_cells hcompat
     have hnext0 : ι₀ ≫ minimalUncurryR hnext = (skeletonOfMono M.ι (d + 1)).ι := by
       refine (relativeCellComplexOfMono.isPushout M.ι d).hom_ext ?_ ?_
-      · rw [minimal_comp_ι₀_uncurryR, (relativeCellComplexOfMono.isPushout M.ι d).inl_desc, s.2.1]
+      · rw [minimal_comp_ι₀_uncurryR,
+          (relativeCellComplexOfMono.isPushout M.ι d).inl_desc, s.property.1]
         rfl
       · refine Sigma.hom_ext _ _ fun c ↦ ?_
         rw [minimal_comp_ι₀_uncurryR, (relativeCellComplexOfMono.isPushout M.ι d).inr_desc,
@@ -676,8 +679,8 @@ theorem exists_minimalSubfibration {E B : SSet.{u}} (p : E ⟶ B) [Fibration p] 
       · have h1 := minimal_hom_app_eq (by
           rw [minimal_comp_ι₁_uncurryR, (relativeCellComplexOfMono.isPushout M.ι d).inl_desc] :
             relativeCellComplexOfMono.r M.ι d ≫ ι₁ ≫ minimalUncurryR hnext =
-              ι₁ ≫ minimalUncurryR s.1) x
-        exact h1 ▸ s.2.2.1 m ⟨x, rfl⟩
+              ι₁ ≫ minimalUncurryR s.val) x
+        exact h1 ▸ s.property.2.1 m ⟨x, rfl⟩
       · induction m using Opposite.rec with | op k =>
         induction k using SimplexCategory.rec with | _ r =>
         obtain ⟨c, u, rfl⟩ := relativeCellComplexOfMono.ιSigmaStdSimplex_jointly_surjective z
@@ -696,7 +699,7 @@ theorem exists_minimalSubfibration {E B : SSet.{u}} (p : E ⟶ B) [Fibration p] 
         refine (relativeCellComplexOfMono.isPushout M.ι d).hom_ext ?_ ?_
         · rw [(relativeCellComplexOfMono.isPushout M.ι d).inl_desc_assoc]
           apply minimalUncurryR_injective
-          rw [minimalUncurryR_natural_right, s.2.2.2, minimalUncurryR_natural_left,
+          rw [minimalUncurryR_natural_right, s.property.2.2, minimalUncurryR_natural_left,
             minimalUncurryR_natural_left, minimalUncurryR_natural_left, minimalUncurryR_curryR,
             whiskerRight_fst, whiskerRight_fst_assoc, whiskerRight_fst_assoc,
             Subcomplex.homOfLE_ι_assoc]
@@ -716,9 +719,9 @@ theorem exists_minimalSubfibration {E B : SSet.{u}} (p : E ⟶ B) [Fibration p] 
         whiskerRight_fst, whiskerRight_fst_assoc] at this
     exact ⟨⟨hnext, hnext0, hnext1, hnextp⟩,
       (relativeCellComplexOfMono.isPushout M.ι d).inl_desc _ _ _⟩
-  let seq : ∀ d : ℕ, Step d := Nat.rec baseStep (fun d s ↦ (nextStep d s).1)
+  let seq : ∀ d : ℕ, Step d := Nat.rec baseStep (fun d s ↦ (nextStep d s).val)
   have hseq_compat : ∀ {a b : ℕ} (hab : a ≤ b),
-      Subcomplex.homOfLE ((skeletonOfMono M.ι).monotone hab) ≫ (seq b).1 = (seq a).1 := by
+      Subcomplex.homOfLE ((skeletonOfMono M.ι).monotone hab) ≫ (seq b).val = (seq a).val := by
     intro a b hab
     induction hab with
     | refl => exact Category.id_comp _
@@ -726,10 +729,10 @@ theorem exists_minimalSubfibration {E B : SSet.{u}} (p : E ⟶ B) [Fibration p] 
       have hsplit : Subcomplex.homOfLE ((skeletonOfMono M.ι).monotone (Nat.le_succ_of_le hak)) =
           Subcomplex.homOfLE ((skeletonOfMono M.ι).monotone hak) ≫
             relativeCellComplexOfMono.r M.ι k := rfl
-      rw [hsplit, Category.assoc, (nextStep k (seq k)).2, ih]
+      rw [hsplit, Category.assoc, (nextStep k (seq k)).property, ih]
   let hTotal : E ⟶ (ihom Δ[1]).obj E :=
     { app := fun m ↦ TypeCat.ofHom fun x ↦
-        (seq (m.unop.len + 1)).1.app m ⟨x, by
+        (seq (m.unop.len + 1)).val.app m ⟨x, by
           induction m using Opposite.rec with | op d =>
           induction d using SimplexCategory.rec with | _ r =>
           rw [skeletonOfMono_obj_eq_top M.ι (Nat.lt_succ_self r)]; trivial⟩
@@ -748,10 +751,10 @@ theorem exists_minimalSubfibration {E B : SSet.{u}} (p : E ⟶ B) [Fibration p] 
           rw [skeletonOfMono_obj_eq_top M.ι (Nat.lt_succ_self r)]; trivial
         have h1 := minimal_hom_app_eq (hseq_compat hmN) ⟨x, hxm⟩
         have h2 := minimal_hom_app_eq (hseq_compat hkN) ⟨E.map φ x, hxk⟩
-        have h3 := NatTrans.naturality_apply (seq N).1 φ
+        have h3 := NatTrans.naturality_apply (seq N).val φ
           ⟨x, (skeletonOfMono M.ι).monotone hmN m hxm⟩
         exact h2.symm.trans (h3.trans (congrArg (((ihom Δ[1]).obj E).map φ) h1)) }
-  have hhTotal_res : ∀ d : ℕ, (skeletonOfMono M.ι d).ι ≫ hTotal = (seq d).1 := by
+  have hhTotal_res : ∀ d : ℕ, (skeletonOfMono M.ι d).ι ≫ hTotal = (seq d).val := by
     intro d
     ext m ⟨x, hx⟩
     let N := max d (m.unop.len + 1)
@@ -779,7 +782,8 @@ theorem exists_minimalSubfibration {E B : SSet.{u}} (p : E ⟶ B) [Fibration p] 
       induction k using SimplexCategory.rec with | _ r =>
       rw [skeletonOfMono_obj_eq_top M.ι (Nat.lt_succ_self r)]; trivial
     have h1 := minimal_hom_app_eq (by
-      rw [minimal_comp_ι₀_uncurryR, hhTotal_res (m.unop.len + 1), (seq (m.unop.len + 1)).2.1] :
+      rw [minimal_comp_ι₀_uncurryR, hhTotal_res (m.unop.len + 1), (seq (m.unop.len +
+          1)).property.1] :
         (skeletonOfMono M.ι (m.unop.len + 1)).ι ≫ ι₀ ≫ H =
           (skeletonOfMono M.ι (m.unop.len + 1)).ι) ⟨x, hxm⟩
     exact h1
@@ -792,8 +796,8 @@ theorem exists_minimalSubfibration {E B : SSet.{u}} (p : E ⟶ B) [Fibration p] 
     have h1 := minimal_hom_app_eq (by
       rw [minimal_comp_ι₁_uncurryR, hhTotal_res (m.unop.len + 1)] :
         (skeletonOfMono M.ι (m.unop.len + 1)).ι ≫ ι₁ ≫ H =
-          ι₁ ≫ minimalUncurryR (seq (m.unop.len + 1)).1) ⟨x, hxm⟩
-    exact h1 ▸ (seq (m.unop.len + 1)).2.2.1 m ⟨⟨x, hxm⟩, rfl⟩
+          ι₁ ≫ minimalUncurryR (seq (m.unop.len + 1)).val) ⟨x, hxm⟩
+    exact h1 ▸ (seq (m.unop.len + 1)).property.2.1 m ⟨⟨x, hxm⟩, rfl⟩
   have hHp : H ≫ p = fst E Δ[1] ≫ p := by
     ext m ⟨x, s⟩
     have hxm : x ∈ (skeletonOfMono M.ι (m.unop.len + 1)).obj m := by
@@ -803,8 +807,8 @@ theorem exists_minimalSubfibration {E B : SSet.{u}} (p : E ⟶ B) [Fibration p] 
     have h1 := minimal_hom_app_eq (by
       rw [← minimalUncurryR_natural_left, hhTotal_res (m.unop.len + 1)] :
         (skeletonOfMono M.ι (m.unop.len + 1)).ι ▷ Δ[1] ≫ H =
-          minimalUncurryR (seq (m.unop.len + 1)).1) (⟨x, hxm⟩, s)
-    have h2 := minimal_hom_app_eq (seq (m.unop.len + 1)).2.2.2 (⟨x, hxm⟩, s)
+          minimalUncurryR (seq (m.unop.len + 1)).val) (⟨x, hxm⟩, s)
+    have h2 := minimal_hom_app_eq (seq (m.unop.len + 1)).property.2.2 (⟨x, hxm⟩, s)
     change p.app m (H.app m (x, s)) = p.app m x
     exact (congrArg (p.app m) h1).trans h2
   let r : E ⟶ (M : SSet.{u}) := Subcomplex.lift (ι₁ ≫ H) hH1_range
@@ -876,10 +880,11 @@ private lemma boundary_unique_lift_of_bijective_lt {M : SSet.{u}} (e : M ⟶ M) 
     exact image.fac (stdSimplex.objEquiv x)
   let v : (∂Δ[n] : SSet.{u}) ⟶ M :=
     { app := fun m ↦ TypeCat.ofHom fun x ↦
-        M.map (factorThruImage (stdSimplex.objEquiv x.1)).op
-          (invApp (image (stdSimplex.objEquiv x.1)) (himg_lt x.1 x.2)
-            (u.app (op (image (stdSimplex.objEquiv x.1)))
-              ⟨stdSimplex.objEquiv.symm (image.ι (stdSimplex.objEquiv x.1)), hm_mem x.1 x.2⟩))
+        M.map (factorThruImage (stdSimplex.objEquiv x.val)).op
+          (invApp (image (stdSimplex.objEquiv x.val)) (himg_lt x.val x.property)
+            (u.app (op (image (stdSimplex.objEquiv x.val)))
+              ⟨stdSimplex.objEquiv.symm (image.ι
+                  (stdSimplex.objEquiv x.val)), hm_mem x.val x.property⟩))
       naturality := fun m k f ↦ by
         induction m using Opposite.rec with | op m =>
         induction k using Opposite.rec with | op k =>
@@ -1136,7 +1141,7 @@ lemma isMinimalFibration_snd_fiber {M B : SSet.{u}} (p : M ⟶ B) [IsMinimalFibr
         intro Z f
         rw [← Category.assoc]
         exact (range_le_fiber_iff (f ≫ (fiber p b).ι) p b).1
-          (by rintro m _ ⟨z, rfl⟩; exact (f.app m z).2)
+          (by rintro m _ ⟨z, rfl⟩; exact (f.app m z).property)
       have hhomp : FiberwiseRelBoundaryHomotopic p
           (σ ≫ fst _ _ ≫ (fiber p b).ι) (τ ≫ fst _ _ ≫ (fiber p b).ι) :=
         (fiberwiseRelBoundaryHomotopic_iff p _ _).2
@@ -1206,8 +1211,8 @@ theorem minimalFibration_iso_prod_stdSimplex {M : SSet.{u}} {n : ℕ} (p : M ⟶
     intro X f g; ext m ⟨⟨_, h⟩, _⟩; exact False.elim h
   -- Step 1: Lift contraction of `Δ[n]` from `𝟙 M` at `t = 1` to get `H : M ⊗ Δ[1] ⟶ M`.
   let emptyM : ((⊥ : M.Subcomplex) : SSet.{u}) ⊗ Δ[1] ⟶ M :=
-    { app := fun _ ↦ TypeCat.ofHom fun x ↦ False.elim x.1.2
-      naturality := fun _ _ _ ↦ by ext x; exact False.elim x.1.2 }
+    { app := fun _ ↦ TypeCat.ofHom fun x ↦ False.elim x.1.property
+      naturality := fun _ _ _ ↦ by ext x; exact False.elim x.1.property }
   obtain ⟨H, hH1, _, hHp⟩ := exists_lift_unionProd_hornOne p (⊥ : M.Subcomplex) 1 (𝟙 M) emptyM
     (hbot _ _) (p ▷ Δ[1] ≫ C)
     (by
@@ -1223,8 +1228,8 @@ theorem minimalFibration_iso_prod_stdSimplex {M : SSet.{u}} {n : ℕ} (p : M ⟶
   let φ : M ⟶ (F : SSet.{u}) ⊗ Δ[n] := lift r p
   -- Step 2: Lift contraction of `Δ[n]` from `fst ≫ F.ι` at `t = 0` to get `G`.
   let emptyP : ((⊥ : ((F : SSet.{u}) ⊗ Δ[n]).Subcomplex) : SSet.{u}) ⊗ Δ[1] ⟶ M :=
-    { app := fun _ ↦ TypeCat.ofHom fun x ↦ False.elim x.1.2
-      naturality := fun _ _ _ ↦ by ext x; exact False.elim x.1.2 }
+    { app := fun _ ↦ TypeCat.ofHom fun x ↦ False.elim x.1.property
+      naturality := fun _ _ _ ↦ by ext x; exact False.elim x.1.property }
   obtain ⟨G, hG0, _, hGp⟩ := exists_lift_unionProd_hornOne p
     (⊥ : ((F : SSet.{u}) ⊗ Δ[n]).Subcomplex) 0 (fst (F : SSet.{u}) Δ[n] ≫ F.ι) emptyP
     (hbot _ _) (snd (F : SSet.{u}) Δ[n] ▷ Δ[1] ≫ C)

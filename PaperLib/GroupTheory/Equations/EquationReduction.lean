@@ -8,13 +8,18 @@ public import PaperLib.GroupTheory.Equations.GroupWordCompiler
 Constructs the syntactic equation-reduction compiler for positive-existential interpretations of
 groups inside enriched groups (`equation_reduction_group`,
 `equation_reduction_group_isSatisfiable`), and proves primitive-recursive many-one decidability
-transfer (`\label{prop:DPred}`): `manyOneReducible_formula_of_isPEInterpretableGroup`,
+transfer: `manyOneReducible_formula_of_isPEInterpretableGroup`,
 `isDecidableDP_of_isPEInterpretableGroup`.
 
 ## Main declarations
 
 - `equation_reduction_group`, `equation_reduction_group_isSatisfiable`.
 - `manyOneReducible_formula_of_isPEInterpretableGroup`, `isDecidableDP_of_isPEInterpretableGroup`.
+
+## References
+
+* Laura Ciobanu, Albert Garreta, *Group equations with abelian predicates*, arXiv:2204.13946
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -60,9 +65,9 @@ private lemma compileGroupEqs_forward {H G ι_H ι_G : Type*} [Group H] [Group G
     {genD : ι_H → Fin n → G} (hgenW : ∀ a j, P_G.lift (genW a j) = genD a j)
     (hgenD : ∀ a, ∃ ha : genD a ∈ D, φ ⟨genD a, ha⟩ = P_H.val a)
     (hΦ_mul : ∀ a : Fin (3 * n) → G, a ∈ interpTuplePred D φ (fun v ↦ v 0 * v 1 = v 2) ↔
-      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.1 = a p) ∧ Φ_mul.Satisfies P_G R_G σ)
+      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.val = a p) ∧ Φ_mul.Satisfies P_G R_G σ)
     (hΦ_eq : ∀ a : Fin (2 * n) → G, a ∈ interpTuplePred D φ (fun v ↦ v 0 = v 1) ↔
-      ∃ σ : ℕ → G, (∀ p : Fin (2 * n), σ p.1 = a p) ∧ Φ_eq.Satisfies P_G R_G σ)
+      ∃ σ : ℕ → G, (∀ p : Fin (2 * n), σ p.val = a p) ∧ Φ_eq.Satisfies P_G R_G σ)
     {z nv₀ : ℕ} {eqs : List (GroupEqWord ι_H)} {σ_G : ℕ → G} {σ_H : ℕ → H}
     (hz : ∃ h : (fun j ↦ σ_G (blockVar n z j)) ∈ D, φ ⟨_, h⟩ = 1)
     (hσ_H : ∀ w ∈ eqs, ∀ p ∈ w.primToWord, ∀ k, p.1 = .inr k →
@@ -105,9 +110,9 @@ private lemma compileGroupEqs_backward {H G ι_H ι_G : Type*} [Group H] [Group 
     (hgenW : ∀ a j, P_G.lift (genW a j) = genD a j)
     (hgenD : ∀ a, ∃ ha : genD a ∈ D, φ ⟨genD a, ha⟩ = P_H.val a)
     (hΦ_mul : ∀ a : Fin (3 * n) → G, a ∈ interpTuplePred D φ (fun v ↦ v 0 * v 1 = v 2) ↔
-      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.1 = a p) ∧ Φ_mul.Satisfies P_G R_G σ)
+      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.val = a p) ∧ Φ_mul.Satisfies P_G R_G σ)
     (hΦ_eq : ∀ a : Fin (2 * n) → G, a ∈ interpTuplePred D φ (fun v ↦ v 0 = v 1) ↔
-      ∃ σ : ℕ → G, (∀ p : Fin (2 * n), σ p.1 = a p) ∧ Φ_eq.Satisfies P_G R_G σ)
+      ∃ σ : ℕ → G, (∀ p : Fin (2 * n), σ p.val = a p) ∧ Φ_eq.Satisfies P_G R_G σ)
     {z nv₀ B : ℕ} (hzB : z < B) (hBnv : B ≤ nv₀) (eqs : List (GroupEqWord ι_H))
     (σ_G : ℕ → G) (σ_H : ℕ → H)
     (hz : ∃ h : (fun j ↦ σ_G (blockVar n z j)) ∈ D, φ ⟨_, h⟩ = 1)
@@ -274,13 +279,13 @@ private lemma compileGroupAtoms_forward {H G ι_H ι_G : Type*} [Group H] [Group
     {genD : ι_H → Fin n → G} (hgenW : ∀ a j, P_G.lift (genW a j) = genD a j)
     (hgenD : ∀ a, ∃ ha : genD a ∈ D, φ ⟨genD a, ha⟩ = P_H.val a)
     (hΦ_mul : ∀ a : Fin (3 * n) → G, a ∈ interpTuplePred D φ (fun v ↦ v 0 * v 1 = v 2) ↔
-      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.1 = a p) ∧ Φ_mul.Satisfies P_G R_G σ)
+      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.val = a p) ∧ Φ_mul.Satisfies P_G R_G σ)
     (hΦ_eq : ∀ a : Fin (2 * n) → G, a ∈ interpTuplePred D φ (fun v ↦ v 0 = v 1) ↔
-      ∃ σ : ℕ → G, (∀ p : Fin (2 * n), σ p.1 = a p) ∧ Φ_eq.Satisfies P_G R_G σ)
+      ∃ σ : ℕ → G, (∀ p : Fin (2 * n), σ p.val = a p) ∧ Φ_eq.Satisfies P_G R_G σ)
     (hlen_rels : Φ_rels.length = R_H.length)
     (hΦ_rels : ∀ (idx : ℕ) (hi : idx < R_H.length),
       ∀ a : Fin (R_H[idx].1 * n) → G, a ∈ interpTuplePred D φ R_H[idx].2 ↔
-        ∃ σ : ℕ → G, (∀ p : Fin (R_H[idx].1 * n), σ p.1 = a p) ∧
+        ∃ σ : ℕ → G, (∀ p : Fin (R_H[idx].1 * n), σ p.val = a p) ∧
           (Φ_rels[idx]'(hlen_rels ▸ hi)).Satisfies P_G R_G σ)
     {z nv₀ : ℕ} {atoms : List (GroupRelAtom ι_H)} {σ_G : ℕ → G} {σ_H : ℕ → H}
     (hz : ∃ h : (fun j ↦ σ_G (blockVar n z j)) ∈ D, φ ⟨_, h⟩ = 1)
@@ -328,8 +333,8 @@ private lemma compileGroupAtoms_forward {H G ι_H ι_G : Type*} [Group H] [Group
       rw [GroupRelAtom.satisfies_def, List.getElem?_eq_getElem h1]
       refine ⟨h2, ?_⟩
       refine Eq.mp (congrArg R_H[a.rel].2 (funext fun i ↦ ?_)) hSr
-      have hidx := (List.forall₂_iff_get.mp hargs_for).2 i.1
-        (by rw [hargs_for.length_eq, h2]; exact i.2) (by rw [h2]; exact i.2)
+      have hidx := (List.forall₂_iff_get.mp hargs_for).2 i.val
+        (by rw [hargs_for.length_eq, h2]; exact i.isLt) (by rw [h2]; exact i.isLt)
       exact hidx.2
     · exact ih (fun b hb ↦ hσ_H b (by simp [hb])) htl_ok
         (fun q hq ↦ hsat q (List.mem_cons_of_mem _ (List.mem_append.mpr (Or.inr hq)))) a htl
@@ -343,13 +348,13 @@ private lemma compileGroupAtoms_backward {H G ι_H ι_G : Type*} [Group H] [Grou
     (hgenW : ∀ a j, P_G.lift (genW a j) = genD a j)
     (hgenD : ∀ a, ∃ ha : genD a ∈ D, φ ⟨genD a, ha⟩ = P_H.val a)
     (hΦ_mul : ∀ a : Fin (3 * n) → G, a ∈ interpTuplePred D φ (fun v ↦ v 0 * v 1 = v 2) ↔
-      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.1 = a p) ∧ Φ_mul.Satisfies P_G R_G σ)
+      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.val = a p) ∧ Φ_mul.Satisfies P_G R_G σ)
     (hΦ_eq : ∀ a : Fin (2 * n) → G, a ∈ interpTuplePred D φ (fun v ↦ v 0 = v 1) ↔
-      ∃ σ : ℕ → G, (∀ p : Fin (2 * n), σ p.1 = a p) ∧ Φ_eq.Satisfies P_G R_G σ)
+      ∃ σ : ℕ → G, (∀ p : Fin (2 * n), σ p.val = a p) ∧ Φ_eq.Satisfies P_G R_G σ)
     (hlen_rels : Φ_rels.length = R_H.length)
     (hΦ_rels : ∀ (idx : ℕ) (hi : idx < R_H.length),
       ∀ a : Fin (R_H[idx].1 * n) → G, a ∈ interpTuplePred D φ R_H[idx].2 ↔
-        ∃ σ : ℕ → G, (∀ p : Fin (R_H[idx].1 * n), σ p.1 = a p) ∧
+        ∃ σ : ℕ → G, (∀ p : Fin (R_H[idx].1 * n), σ p.val = a p) ∧
           (Φ_rels[idx]'(hlen_rels ▸ hi)).Satisfies P_G R_G σ)
     {z nv₀ B : ℕ} (hzB : z < B) (hBnv : B ≤ nv₀) (atoms : List (GroupRelAtom ι_H))
     (σ_G : ℕ → G) (σ_H : ℕ → H)
@@ -409,11 +414,11 @@ private lemma compileGroupAtoms_backward {H G ι_H ι_G : Type*} [Group H] [Grou
     obtain ⟨_, ha_rel⟩ := ha_orig
     have hfor_idx : ∀ i : Fin R_H[hd.rel].1,
         ∃ hu : (fun j ↦ σ₂ (blockVar n
-            (r.1[i.1]'(i.2.trans_eq (hargs_for.length_eq.trans h2).symm)) j)) ∈ D,
-          φ ⟨_, hu⟩ = GroupEqWord.eval P_H σ_H (hd.args[i.1]'(i.2.trans_eq h2.symm)) := by
+            (r.1[i.val]'(i.isLt.trans_eq (hargs_for.length_eq.trans h2).symm)) j)) ∈ D,
+          φ ⟨_, hu⟩ = GroupEqWord.eval P_H σ_H (hd.args[i.val]'(i.isLt.trans_eq h2.symm)) := by
       have hrlen : r.1.length = hd.args.length := hargs_for.length_eq
-      exact fun i ↦ (List.forall₂_iff_get.mp hargs_for).2 i.1
-        (by rw [hrlen, h2]; exact i.2) (by rw [h2]; exact i.2)
+      exact fun i ↦ (List.forall₂_iff_get.mp hargs_for).2 i.val
+        (by rw [hrlen, h2]; exact i.isLt) (by rw [h2]; exact i.isLt)
     have hrel_q : ConjSat P_G R_G n σ₂ [(r.1, Φ_rels[hd.rel]'(hlen_rels ▸ h1))] := by
       refine (conjSat_singleton_interp (hΦ_rels hd.rel h1)
         (hargs_for.length_eq.trans h2) σ₂).mpr ⟨fun i ↦ (hfor_idx i).1, ?_⟩
@@ -454,22 +459,22 @@ private lemma compileGroupClause_spec {H G ι_H ι_G : Type*} [Group H] [Group G
     (hgenW : ∀ a j, P_G.lift (genW a j) = genD a j)
     (hgenD : ∀ a, ∃ ha : genD a ∈ D, φ ⟨genD a, ha⟩ = P_H.val a)
     (hΦ_D : ∀ a : Fin n → G, a ∈ D ↔
-      ∃ σ : ℕ → G, (∀ i : Fin n, σ i.1 = a i) ∧ Φ_D.Satisfies P_G R_G σ)
+      ∃ σ : ℕ → G, (∀ i : Fin n, σ i.val = a i) ∧ Φ_D.Satisfies P_G R_G σ)
     (hΦ_mul : ∀ a : Fin (3 * n) → G, a ∈ interpTuplePred D φ (fun v ↦ v 0 * v 1 = v 2) ↔
-      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.1 = a p) ∧ Φ_mul.Satisfies P_G R_G σ)
+      ∃ σ : ℕ → G, (∀ p : Fin (3 * n), σ p.val = a p) ∧ Φ_mul.Satisfies P_G R_G σ)
     (hΦ_eq : ∀ a : Fin (2 * n) → G, a ∈ interpTuplePred D φ (fun v ↦ v 0 = v 1) ↔
-      ∃ σ : ℕ → G, (∀ p : Fin (2 * n), σ p.1 = a p) ∧ Φ_eq.Satisfies P_G R_G σ)
+      ∃ σ : ℕ → G, (∀ p : Fin (2 * n), σ p.val = a p) ∧ Φ_eq.Satisfies P_G R_G σ)
     (hlen_rels : Φ_rels.length = R_H.length)
     (hΦ_rels : ∀ (idx : ℕ) (hi : idx < R_H.length),
       ∀ a : Fin (R_H[idx].1 * n) → G, a ∈ interpTuplePred D φ R_H[idx].2 ↔
-        ∃ σ : ℕ → G, (∀ p : Fin (R_H[idx].1 * n), σ p.1 = a p) ∧
+        ∃ σ : ℕ → G, (∀ p : Fin (R_H[idx].1 * n), σ p.val = a p) ∧
           (Φ_rels[idx]'(hlen_rels ▸ hi)).Satisfies P_G R_G σ)
     (m : ℕ) (c : GroupEqClause ι_H) (a : Fin (m * n) → G) :
     (∃ hD_m : ∀ i : Fin m, (fun j : Fin n ↦ a (finProdFinEquiv (i, j))) ∈ D,
       ∃ σ_H : ℕ → H,
-        (∀ i : Fin m, σ_H i.1 = φ ⟨fun j : Fin n ↦ a (finProdFinEquiv (i, j)), hD_m i⟩) ∧
+        (∀ i : Fin m, σ_H i.val = φ ⟨fun j : Fin n ↦ a (finProdFinEquiv (i, j)), hD_m i⟩) ∧
         c.Satisfies P_H R_H σ_H) ↔
-    ∃ σ_G : ℕ → G, (∀ p : Fin (m * n), σ_G p.1 = a p) ∧
+    ∃ σ_G : ℕ → G, (∀ p : Fin (m * n), σ_G p.val = a p) ∧
       (compileGroupClause n Φ_D Φ_mul Φ_eq (fun b ↦ substSecondFormula n (genW b) Φ_eq)
         (List.zipWith (fun r Φ_r ↦ (r.1, Φ_r)) R_H Φ_rels) m c).Satisfies P_G R_G σ_G := by
   let gf := fun b ↦ substSecondFormula n (genW b) Φ_eq
@@ -496,32 +501,32 @@ private lemma compileGroupClause_spec {H G ι_H ι_G : Type*} [Group H] [Group G
     let σ₀ : ℕ → G := fun v ↦
       if hv : v < m * n then a ⟨v, hv⟩
       else if hn : 0 < n then
-        if v < B * n then (d_ex (v / n)).1 ⟨v % n, Nat.mod_lt _ hn⟩
+        if v < B * n then (d_ex (v / n)).val ⟨v % n, Nat.mod_lt _ hn⟩
         else d₀ ⟨v % n, Nat.mod_lt _ hn⟩
       else 1
-    have hblk_m (i : Fin m) : (fun j : Fin n ↦ σ₀ (blockVar n i.1 j)) =
+    have hblk_m (i : Fin m) : (fun j : Fin n ↦ σ₀ (blockVar n i.val j)) =
         fun j : Fin n ↦ a (finProdFinEquiv (i, j)) := by
-      ext j; simp only [σ₀, blockVar_lt j i.2, ↓reduceDIte]; exact congrArg a (Fin.ext rfl)
+      ext j; simp only [σ₀, blockVar_lt j i.isLt, ↓reduceDIte]; exact congrArg a (Fin.ext rfl)
     have hblk_B (u : ℕ) (hu : u < B) : ∃ h : (fun j : Fin n ↦ σ₀ (blockVar n u j)) ∈ D,
         φ ⟨_, h⟩ = σ_H u := by
       by_cases hum : u < m
       · refine ⟨by simpa [hblk_m ⟨u, hum⟩] using hD_m ⟨u, hum⟩, ?_⟩
         exact (congrArg φ (Subtype.ext (hblk_m ⟨u, hum⟩))).trans (hσ_m ⟨u, hum⟩).symm
-      · have heq : (fun j : Fin n ↦ σ₀ (blockVar n u j)) = (d_ex u).1 := by
-          ext j; have hn : 0 < n := Nat.pos_of_ne_zero (fun h0 ↦ by have := j.2; omega)
-          have hge : ¬ (blockVar n u j < m * n) := by simp only [blockVar_def]; nlinarith [j.2]
+      · have heq : (fun j : Fin n ↦ σ₀ (blockVar n u j)) = (d_ex u).val := by
+          ext j; have hn : 0 < n := Nat.pos_of_ne_zero (fun h0 ↦ by have := j.isLt; omega)
+          have hge : ¬ (blockVar n u j < m * n) := by simp only [blockVar_def]; nlinarith [j.isLt]
           simp only [σ₀, hge, ↓reduceDIte, hn, blockVar_lt j hu, ↓reduceIte]
           have hmod : (⟨blockVar n u j % n, Nat.mod_lt _ hn⟩ : Fin n) = j :=
             Fin.ext (blockVar_mod j)
           rw [hmod]
-          exact congrArg (fun k ↦ (d_ex k).1 j) (blockVar_div j)
+          exact congrArg (fun k ↦ (d_ex k).val j) (blockVar_div j)
         exact ⟨by simp [heq], (congrArg φ (Subtype.ext heq)).trans (hφ_ex u)⟩
     have hz₀ : ∃ h : (fun j : Fin n ↦ σ₀ (blockVar n B j)) ∈ D, φ ⟨_, h⟩ = 1 := by
       have heq : (fun j : Fin n ↦ σ₀ (blockVar n B j)) = d₀ := by
-        ext j; have hn : 0 < n := Nat.pos_of_ne_zero (fun h0 ↦ by have := j.2; omega)
+        ext j; have hn : 0 < n := Nat.pos_of_ne_zero (fun h0 ↦ by have := j.isLt; omega)
         have hmB : m ≤ B := le_max_left _ _
-        have hge1 : ¬ (blockVar n B j < m * n) := by simp only [blockVar_def]; nlinarith [j.2]
-        have hge2 : ¬ (blockVar n B j < B * n) := by simp only [blockVar_def]; nlinarith [j.2]
+        have hge1 : ¬ (blockVar n B j < m * n) := by simp only [blockVar_def]; nlinarith [j.isLt]
+        have hge2 : ¬ (blockVar n B j < B * n) := by simp only [blockVar_def]; nlinarith [j.isLt]
         simp only [σ₀, hge1, ↓reduceDIte, hn, hge2, ↓reduceIte]; congr 1; ext; exact blockVar_mod j
       exact ⟨by simpa [heq] using hd₀, (congrArg φ (Subtype.ext heq)).trans hφ₀⟩
     have hinit_sat : ConjSat P_G R_G n σ₀ initConj := by
@@ -573,14 +578,14 @@ private lemma compileGroupClause_spec {H G ι_H ι_G : Type*} [Group H] [Group G
       · exact (hinit_b q hq3 u hu).trans_le (heq_b.1.trans hatom_b.1)
     obtain ⟨σ_G, hσ_G_lt, hσ_G_sat⟩ := satisfies_compileConjuncts_backward P_G R_G hfinal_b hσ₂_all
     refine ⟨σ_G, fun p ↦ ?_, ?_⟩
-    · have hpmn : p.1 < m * n := p.2
+    · have hpmn : p.val < m * n := p.isLt
       have hm_le_e : m ≤ eqRes.1 := (le_max_left m c.varBound).trans (Nat.le_of_succ_le heq_b.1)
       have hm_le_a : m ≤ atomRes.2.1 := hm_le_e.trans hatom_b.1
-      have hlt_a : p.1 < atomRes.2.1 * n := lt_of_lt_of_le hpmn (Nat.mul_le_mul_right n hm_le_a)
-      have hlt_e : p.1 < eqRes.1 * n := lt_of_lt_of_le hpmn (Nat.mul_le_mul_right n hm_le_e)
-      have hlt_B : p.1 < (B + 1) * n :=
+      have hlt_a : p.val < atomRes.2.1 * n := lt_of_lt_of_le hpmn (Nat.mul_le_mul_right n hm_le_a)
+      have hlt_e : p.val < eqRes.1 * n := lt_of_lt_of_le hpmn (Nat.mul_le_mul_right n hm_le_e)
+      have hlt_B : p.val < (B + 1) * n :=
         lt_of_lt_of_le hpmn (Nat.mul_le_mul_right n (Nat.le_succ_of_le (le_max_left _ _)))
-      rw [hσ_G_lt p.1 hlt_a, hσ₂_lt p.1 hlt_e, hσ₁_lt p.1 hlt_B]
+      rw [hσ_G_lt p.val hlt_a, hσ₂_lt p.val hlt_e, hσ₁_lt p.val hlt_B]
       simp [σ₀, hpmn]
     · dsimp only [compileGroupClause, B, eqRes, atomRes, initConj, gf, relSpecs]
           at hσ_G_sat hatom_ok ⊢
@@ -612,14 +617,14 @@ private lemma compileGroupClause_spec {H G ι_H ι_G : Type*} [Group H] [Group G
         hinit_sat q (by simp [initConj, List.mem_singleton.mp hq, hu])
     have hD_m : ∀ i : Fin m, (fun j : Fin n ↦ a (finProdFinEquiv (i, j))) ∈ D := fun i ↦ by
       have heq_a : (fun j : Fin n ↦ a (finProdFinEquiv (i, j))) =
-          fun j : Fin n ↦ σ_G (blockVar n i.1 j) := by
+          fun j : Fin n ↦ σ_G (blockVar n i.val j) := by
         ext j; exact (hσ_G (finProdFinEquiv (i, j))).symm
-      rw [heq_a]; exact hBD i.1 (lt_of_lt_of_le i.2 (le_max_left _ _))
+      rw [heq_a]; exact hBD i.val (lt_of_lt_of_le i.isLt (le_max_left _ _))
     let σ_H : ℕ → H := fun u ↦
       if hu : u < B then φ ⟨fun j ↦ σ_G (blockVar n u j), hBD u hu⟩ else 1
     have hσ_H_m : ∀ i : Fin m,
-        σ_H i.1 = φ ⟨fun j : Fin n ↦ a (finProdFinEquiv (i, j)), hD_m i⟩ := fun i ↦ by
-      have hiB : i.1 < B := lt_of_lt_of_le i.2 (le_max_left _ _)
+        σ_H i.val = φ ⟨fun j : Fin n ↦ a (finProdFinEquiv (i, j)), hD_m i⟩ := fun i ↦ by
+      have hiB : i.val < B := lt_of_lt_of_le i.isLt (le_max_left _ _)
       simp only [σ_H, hiB, ↓reduceDIte]; congr 1; ext j; exact hσ_G (finProdFinEquiv (i, j))
     have hσ_H_B : ∀ u < B, ∃ hu : (fun j ↦ σ_G (blockVar n u j)) ∈ D, φ ⟨_, hu⟩ = σ_H u :=
       fun u hu ↦ ⟨hBD u hu, by simp [σ_H, hu]⟩
@@ -631,7 +636,7 @@ private lemma compileGroupClause_spec {H G ι_H ι_G : Type*} [Group H] [Group G
         hz (fun a' ha' w hw p hp k hk ↦ hσ_H_B k (lt_of_lt_of_le (varBound_lt_of_atoms ha' hw hp hk)
           (le_max_right _ _))) hatom_ok hatom_sat
 
-/-- **Syntactic Equation Reduction** (`\label{equation_reduction}`): given a PE-interpretation
+/-- **Syntactic Equation Reduction**: given a PE-interpretation
 `(D, φ)` of `(H, R_H)` in `(G, P_G, R_G)` and any positive-existential group formula `Φ` over
 `(P_H, R_H)` with `m` free variables, there exists a positive-existential group formula `Ψ` over
 `(P_G, R_G)` whose `G^{m * n}`-solutions are precisely tuples in `D^m` whose `φ`-images extend to
@@ -648,19 +653,19 @@ theorem equation_reduction_group {H G ι_H ι_G : Type*} [Group H] [Group G] [Pr
     ∃ Ψ : GroupEqFormula ι_G, ∀ a : Fin (m * n) → G,
       (∃ hD_m : ∀ i : Fin m, (fun j : Fin n ↦ a (finProdFinEquiv (i, j))) ∈ D,
         ∃ σ_H : ℕ → H,
-          (∀ i : Fin m, σ_H i.1 = φ ⟨fun j : Fin n ↦ a (finProdFinEquiv (i, j)), hD_m i⟩) ∧
+          (∀ i : Fin m, σ_H i.val = φ ⟨fun j : Fin n ↦ a (finProdFinEquiv (i, j)), hD_m i⟩) ∧
           Φ.Satisfies P_H R_H σ_H) ↔
-      ∃ σ_G : ℕ → G, (∀ p : Fin (m * n), σ_G p.1 = a p) ∧ Ψ.Satisfies P_G R_G σ_G := by
+      ∃ σ_G : ℕ → G, (∀ p : Fin (m * n), σ_G p.val = a p) ∧ Ψ.Satisfies P_G R_G σ_G := by
   classical
   obtain ⟨Φ_D, hΦ_D⟩ := hD
   obtain ⟨Φ_mul, hΦ_mul⟩ := hmul
   obtain ⟨Φ_eq, hΦ_eq⟩ := heq
   choose genD hgenD using fun b : ι_H ↦ hsurj (P_H.val b)
-  choose genW hgenW using fun (b : ι_H) (j : Fin n) ↦ P_G.lift_surjective ((genD b).1 j)
+  choose genW hgenW using fun (b : ι_H) (j : Fin n) ↦ P_G.lift_surjective ((genD b).val j)
   have hrel_ex : ∀ idx : Fin R_H.length, ∃ Φ_r : GroupEqFormula ι_G,
-      ∀ a : Fin (R_H[idx.1].1 * n) → G, a ∈ interpTuplePred D φ R_H[idx.1].2 ↔
-        ∃ σ : ℕ → G, (∀ p : Fin (R_H[idx.1].1 * n), σ p.1 = a p) ∧ Φ_r.Satisfies P_G R_G σ :=
-    fun idx ↦ hrels R_H[idx.1] (List.getElem_mem idx.2)
+      ∀ a : Fin (R_H[idx.val].1 * n) → G, a ∈ interpTuplePred D φ R_H[idx.val].2 ↔
+        ∃ σ : ℕ → G, (∀ p : Fin (R_H[idx.val].1 * n), σ p.val = a p) ∧ Φ_r.Satisfies P_G R_G σ :=
+    fun idx ↦ hrels R_H[idx.val] (List.getElem_mem idx.isLt)
   choose Φ_rel_fn hΦ_rel_fn using hrel_ex
   let Φ_rels : List (GroupEqFormula ι_G) := (List.finRange R_H.length).map Φ_rel_fn
   have hlen_rels : Φ_rels.length = R_H.length := by simp [Φ_rels]
@@ -669,7 +674,7 @@ theorem equation_reduction_group {H G ι_H ι_G : Type*} [Group H] [Group G] [Pr
   refine ⟨Φ.flatMap (compileGroupClause n Φ_D Φ_mul Φ_eq gf relSpecs m), fun a ↦ ?_⟩
   have hclause (c : GroupEqClause ι_H) :=
     compileGroupClause_spec P_H R_H P_G R_G hsurj hgenW
-      (fun b ↦ ⟨(genD b).2, hgenD b⟩) hΦ_D hΦ_mul hΦ_eq hlen_rels
+      (fun b ↦ ⟨(genD b).property, hgenD b⟩) hΦ_D hΦ_mul hΦ_eq hlen_rels
       (fun idx hi ↦ by simpa [Φ_rels] using hΦ_rel_fn ⟨idx, hi⟩) m c a
   simp only [GroupEqFormula.satisfies_def, List.mem_flatMap]
   constructor
@@ -850,11 +855,11 @@ theorem manyOneReducible_formula_of_isPEInterpretableGroup {H G ι_H ι_G : Type
   obtain ⟨n, D, φ, hsurj, hD, hmul, heq, hrels⟩ := h
   obtain ⟨Φ_D, hΦ_D⟩ := hD; obtain ⟨Φ_mul, hΦ_mul⟩ := hmul; obtain ⟨Φ_eq, hΦ_eq⟩ := heq
   choose genD hgenD using fun b : ι_H ↦ hsurj (P_H.val b)
-  choose genW hgenW using fun (b : ι_H) (j : Fin n) ↦ P_G.lift_surjective ((genD b).1 j)
+  choose genW hgenW using fun (b : ι_H) (j : Fin n) ↦ P_G.lift_surjective ((genD b).val j)
   have hrel_ex : ∀ idx : Fin R_H.length, ∃ Φ_r : GroupEqFormula ι_G,
-      ∀ a : Fin (R_H[idx.1].1 * n) → G, a ∈ interpTuplePred D φ R_H[idx.1].2 ↔
-        ∃ σ : ℕ → G, (∀ p : Fin (R_H[idx.1].1 * n), σ p.1 = a p) ∧ Φ_r.Satisfies P_G R_G σ :=
-    fun idx ↦ hrels R_H[idx.1] (List.getElem_mem idx.2)
+      ∀ a : Fin (R_H[idx.val].1 * n) → G, a ∈ interpTuplePred D φ R_H[idx.val].2 ↔
+        ∃ σ : ℕ → G, (∀ p : Fin (R_H[idx.val].1 * n), σ p.val = a p) ∧ Φ_r.Satisfies P_G R_G σ :=
+    fun idx ↦ hrels R_H[idx.val] (List.getElem_mem idx.isLt)
   choose Φ_rel_fn hΦ_rel_fn using hrel_ex
   let Φ_rels : List (GroupEqFormula ι_G) := (List.finRange R_H.length).map Φ_rel_fn
   have hlen_rels : Φ_rels.length = R_H.length := by simp [Φ_rels]
@@ -866,7 +871,7 @@ theorem manyOneReducible_formula_of_isPEInterpretableGroup {H G ι_H ι_G : Type
     ((primrec_compileGroupClause n Φ_D Φ_mul Φ_eq gf relSpecs 0).comp Primrec.snd).to₂
   refine ⟨compF, hcompF.to_comp, fun Φ ↦ ?_⟩
   have hclause (c : GroupEqClause ι_H) := compileGroupClause_spec P_H R_H P_G R_G hsurj hgenW
-    (fun b ↦ ⟨(genD b).2, hgenD b⟩) hΦ_D hΦ_mul hΦ_eq hlen_rels
+    (fun b ↦ ⟨(genD b).property, hgenD b⟩) hΦ_D hΦ_mul hΦ_eq hlen_rels
     (fun idx hi ↦ by simpa [Φ_rels] using hΦ_rel_fn ⟨idx, hi⟩) 0 c
     (fun p ↦ Fin.elim0 (p.cast (Nat.zero_mul n)))
   simp only [GroupEqFormula.isSatisfiable_def, GroupEqFormula.satisfies_def, compF,
@@ -881,7 +886,7 @@ theorem manyOneReducible_formula_of_isPEInterpretableGroup {H G ι_H ι_G : Type
       (hclause c).mpr ⟨σ_G, (fun p ↦ Fin.elim0 (p.cast (Nat.zero_mul n))), c', hc', hcsat⟩
     exact ⟨σ_H, c, hc, hsat⟩
 
-/-- **Decidability Transfer for Groups** (`\label{prop:DPred}` / `\label{RedCor}`): if `(H, R_H)`
+/-- **Decidability Transfer for Groups**: if `(H, R_H)`
 is PE-interpretable in `(G, R_G)` and `P_H` is finite, then decidability of `DP(G, R_G)` implies
 decidability of `DP(H, R_H)`. -/
 theorem isDecidableDP_of_isPEInterpretableGroup {H G ι_H ι_G : Type*} [Group H] [Group G]

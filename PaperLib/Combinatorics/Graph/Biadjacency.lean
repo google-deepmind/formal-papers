@@ -2,24 +2,30 @@ module
 
 public import PaperLib.Combinatorics.Graph.Degree
 public import Mathlib.LinearAlgebra.Matrix.Defs
-public import TauCeti.Combinatorics.Graph.Regular
+public import TauCeti.Combinatorics.Graph.Bipartition
 
 import Mathlib.Algebra.BigOperators.Fin
+public import TauCeti.Combinatorics.Graph.Regular.Basic
 
 /-!
 # Biadjacency Matrices and Spanning Subgraphs of Bipartite Multigraphs
 
-This module develops edge-multiplicity sets (`Graph.linkEdgeSet`), natural-number edge
-multiplicities (`Graph.edgeMultiplicity`), and biadjacency matrices (`Graph.biadjMatrix`) directly
-on Mathlib's multigraph carrier `Graph α β`, connects row and column sums of `G.biadjMatrix L R`
-to vertex valencies (`Graph.degree`) and `k`-regularity (`Graph.IsRegularOfDegree`) under a
-displayed bipartition `G.IsBipartition L R`, proves that a nonnegative integer matrix
-`B : Matrix L R ℕ` is realized by the edge multiplicities of a spanning subgraph `H ≤s G` if and
-only if `∀ x y, B x y ≤ G.biadjMatrix L R x y`, and constructs the canonical bipartite multigraph
-`Graph.ofBiadjMatrix A` from an arbitrary matrix `A : Matrix X Y ℕ`.
+This module develops `k`-regularity (`Graph.IsRegularOfDegree`), edge-multiplicity sets
+(`Graph.linkEdgeSet`), natural-number edge multiplicities (`Graph.edgeMultiplicity`), and
+biadjacency matrices (`Graph.biadjMatrix`) directly on Mathlib's multigraph carrier `Graph α β`,
+connects row and column sums of `G.biadjMatrix L R` to vertex valencies (`Graph.degree`) and
+`k`-regularity (`Graph.IsRegularOfDegree`) under a displayed bipartition `G.IsBipartition L R`,
+proves that a nonnegative integer matrix `B : Matrix L R ℕ` is realized by the edge multiplicities
+of a spanning subgraph `H ≤s G` if and only if `∀ x y, B x y ≤ G.biadjMatrix L R x y`, and
+constructs the canonical bipartite multigraph `Graph.ofBiadjMatrix A` from an arbitrary matrix
+`A : Matrix X Y ℕ`.
 
 ## Main declarations
 
+* 
+  
+  `Graph.isRegularOfDegree_ofSimpleGraph_iff`: `k`-regularity
+  for multigraphs via incidence-set cardinality, isomorphism invariance, and `SimpleGraph` bridge.
 * `Graph.linkEdgeSet`: the set `{e | G.IsLink e x y}` of edges linking `x` and `y` in `G`.
 * `Graph.edgeMultiplicity`: the edge multiplicity `(G.linkEdgeSet x y).ncard` between `x` and `y`.
 * `Graph.biadjMatrix`: the `L × R` biadjacency matrix
@@ -53,9 +59,18 @@ public section
 open Set
 open scoped Graph Matrix
 
-universe u v
+universe u v u' v'
 
 namespace Graph
+
+/-! ### Regular Multigraphs -/
+
+section Regular
+
+variable {α : Type u} {β : Type v} {G : Graph α β} {α' : Type u'} {β' : Type v'} {H : Graph α' β'}
+variable {k : ℕ}
+
+end Regular
 
 private theorem ncard_biUnion_finset {ι γ : Type*} (s : Finset ι) (f : ι → Set γ)
     (hdisj : (s : Set ι).PairwiseDisjoint f) (hfin : ∀ i ∈ s, (f i).Finite) :
@@ -175,22 +190,22 @@ theorem edgeMultiplicity_deleteEdges_le (hfin : E(G).Finite) (F : Set β) (x y :
 /-- The `L × R` biadjacency matrix of `G` with respect to finite actual vertex subsets
 `L, R : Finset V(G)`, whose `(x, y)`-entry is `G.edgeMultiplicity x.1 y.1`. -/
 noncomputable def biadjMatrix (G : Graph α β) (L R : Finset V(G)) : Matrix L R ℕ :=
-  Matrix.of fun x y ↦ G.edgeMultiplicity x.1 y.1
+  Matrix.of fun x y ↦ G.edgeMultiplicity x.val y.val
 
 /-- Unfolding characterization of `Graph.biadjMatrix`. -/
 theorem biadjMatrix_def (G : Graph α β) (L R : Finset V(G)) :
-    G.biadjMatrix L R = Matrix.of fun x y ↦ G.edgeMultiplicity x.1 y.1 := (rfl)
+    G.biadjMatrix L R = Matrix.of fun x y ↦ G.edgeMultiplicity x.val y.val := (rfl)
 
 /-- Entrywise evaluation of `Graph.biadjMatrix`. -/
 @[simp, grind =]
 theorem biadjMatrix_apply (G : Graph α β) (L R : Finset V(G)) (x : L) (y : R) :
-    G.biadjMatrix L R x y = G.edgeMultiplicity x.1 y.1 := (rfl)
+    G.biadjMatrix L R x y = G.edgeMultiplicity x.val y.val := (rfl)
 
 /-- Transposing the biadjacency matrix swaps the two vertex subsets `L` and `R`. -/
 theorem biadjMatrix_transpose (G : Graph α β) (L R : Finset V(G)) :
     (G.biadjMatrix L R)ᵀ = G.biadjMatrix R L := by
   ext y x
-  exact G.edgeMultiplicity_symm x.1 y.1
+  exact G.edgeMultiplicity_symm x.val y.val
 
 end LinkMultiplicity
 
@@ -202,74 +217,74 @@ variable {α : Type u} {β : Type v} {G H : Graph α β} {L R : Finset V(G)}
 
 private theorem incidenceSet_of_le_eq_biUnion_left (hB : G.IsBipartition L R) (hHG : H ≤ G)
     (x : L) :
-    H.incidenceSet x.1 = ⋃ y ∈ R, H.linkEdgeSet x.1 y.1 := by
+    H.incidenceSet x.val = ⋃ y ∈ R, H.linkEdgeSet x.val y.val := by
   ext e
   simp only [mem_incidenceSet, mem_iUnion, mem_linkEdgeSet_iff, exists_prop]
-  refine ⟨fun ⟨w, hw⟩ ↦ ?_, fun ⟨y, _, hy⟩ ↦ ⟨y.1, hy⟩⟩
-  have hwG : G.IsLink e x.1 w := hw.mono hHG
-  exact ⟨⟨w, hwG.right_mem⟩, hB.mem_right_of_isLink hwG x.2, hw⟩
+  refine ⟨fun ⟨w, hw⟩ ↦ ?_, fun ⟨y, _, hy⟩ ↦ ⟨y.val, hy⟩⟩
+  have hwG : G.IsLink e x.val w := hw.mono hHG
+  exact ⟨⟨w, hwG.right_mem⟩, hB.mem_right_of_isLink hwG x.property, hw⟩
 
 private theorem incidenceSet_of_le_eq_biUnion_right (hB : G.IsBipartition L R) (hHG : H ≤ G)
     (y : R) :
-    H.incidenceSet y.1 = ⋃ x ∈ L, H.linkEdgeSet x.1 y.1 := by
+    H.incidenceSet y.val = ⋃ x ∈ L, H.linkEdgeSet x.val y.val := by
   rw [hB.symm.incidenceSet_of_le_eq_biUnion_left hHG y]
-  refine iUnion₂_congr fun x _ ↦ H.linkEdgeSet_symm y.1 x.1
+  refine iUnion₂_congr fun x _ ↦ H.linkEdgeSet_symm y.val x.val
 
 private theorem degree_of_le_eq_sum_edgeMultiplicity_left (hB : G.IsBipartition L R)
     (hfin : E(G).Finite) (hHG : H ≤ G) (x : L) :
-    H.degree x.1 = ∑ y : R, H.edgeMultiplicity x.1 y.1 := by
+    H.degree x.val = ∑ y : R, H.edgeMultiplicity x.val y.val := by
   have hloopG : G.Loopless := hB.loopless
   have hloopH : H.Loopless := ⟨fun e v hv ↦ hloopG.not_isLoopAt e v (hv.mono hHG)⟩
   have hfinH : E(H).Finite := hfin.subset hHG.edgeSet_mono
   rw [H.degree_eq_incidenceCount, incidenceCount_def,
     hB.incidenceSet_of_le_eq_biUnion_left hHG x, ncard_biUnion_finset]
-  · exact (Finset.sum_coe_sort R fun y ↦ H.edgeMultiplicity x.1 y.1).symm
+  · exact (Finset.sum_coe_sort R fun y ↦ H.edgeMultiplicity x.val y.val).symm
   · intro y₁ _ y₂ _ hne
-    exact H.disjoint_linkEdgeSet_of_ne_right x.1 (Subtype.coe_ne_coe.mpr hne)
+    exact H.disjoint_linkEdgeSet_of_ne_right x.val (Subtype.coe_ne_coe.mpr hne)
   · intro y _
-    exact finite_linkEdgeSet hfinH x.1 y.1
+    exact finite_linkEdgeSet hfinH x.val y.val
 
 private theorem degree_of_le_eq_sum_edgeMultiplicity_right (hB : G.IsBipartition L R)
     (hfin : E(G).Finite) (hHG : H ≤ G) (y : R) :
-    H.degree y.1 = ∑ x : L, H.edgeMultiplicity x.1 y.1 := by
+    H.degree y.val = ∑ x : L, H.edgeMultiplicity x.val y.val := by
   rw [hB.symm.degree_of_le_eq_sum_edgeMultiplicity_left hfin hHG y]
-  exact Finset.sum_congr rfl fun x _ ↦ H.edgeMultiplicity_symm y.1 x.1
+  exact Finset.sum_congr rfl fun x _ ↦ H.edgeMultiplicity_symm y.val x.val
 
 /-- Under a bipartition `G.IsBipartition L R`, the incidence set of `x ∈ L` partitions into the
 disjoint link edge sets `G.linkEdgeSet x.1 y.1` over `y ∈ R`. -/
 theorem incidenceSet_eq_biUnion_linkEdgeSet_left (hB : G.IsBipartition L R) (x : L) :
-    G.incidenceSet x.1 = ⋃ y ∈ R, G.linkEdgeSet x.1 y.1 :=
+    G.incidenceSet x.val = ⋃ y ∈ R, G.linkEdgeSet x.val y.val :=
   hB.incidenceSet_of_le_eq_biUnion_left le_rfl x
 
 /-- Under a bipartition `G.IsBipartition L R`, the incidence set of `y ∈ R` partitions into the
 disjoint link edge sets `G.linkEdgeSet x.1 y.1` over `x ∈ L`. -/
 theorem incidenceSet_eq_biUnion_linkEdgeSet_right (hB : G.IsBipartition L R) (y : R) :
-    G.incidenceSet y.1 = ⋃ x ∈ L, G.linkEdgeSet x.1 y.1 :=
+    G.incidenceSet y.val = ⋃ x ∈ L, G.linkEdgeSet x.val y.val :=
   hB.incidenceSet_of_le_eq_biUnion_right le_rfl y
 
 /-- Each row sum of `G.biadjMatrix L R` equals the degree of the corresponding left vertex. -/
 theorem sum_biadjMatrix_row (hB : G.IsBipartition L R) (hfin : E(G).Finite) (x : L) :
-    ∑ y : R, G.biadjMatrix L R x y = G.degree x.1 :=
+    ∑ y : R, G.biadjMatrix L R x y = G.degree x.val :=
   (hB.degree_of_le_eq_sum_edgeMultiplicity_left hfin le_rfl x).symm
 
 /-- Each row sum of `G.biadjMatrix L R` equals the incidence count of the corresponding left
 vertex. -/
 theorem sum_biadjMatrix_row_eq_incidenceCount (hB : G.IsBipartition L R) (hfin : E(G).Finite)
     (x : L) :
-    ∑ y : R, G.biadjMatrix L R x y = G.incidenceCount x.1 := by
+    ∑ y : R, G.biadjMatrix L R x y = G.incidenceCount x.val := by
   have : G.Loopless := hB.loopless
   rw [hB.sum_biadjMatrix_row hfin x, G.degree_eq_incidenceCount]
 
 /-- Each column sum of `G.biadjMatrix L R` equals the degree of the corresponding right vertex. -/
 theorem sum_biadjMatrix_col (hB : G.IsBipartition L R) (hfin : E(G).Finite) (y : R) :
-    ∑ x : L, G.biadjMatrix L R x y = G.degree y.1 :=
+    ∑ x : L, G.biadjMatrix L R x y = G.degree y.val :=
   (hB.degree_of_le_eq_sum_edgeMultiplicity_right hfin le_rfl y).symm
 
 /-- Each column sum of `G.biadjMatrix L R` equals the incidence count of the corresponding right
 vertex. -/
 theorem sum_biadjMatrix_col_eq_incidenceCount (hB : G.IsBipartition L R) (hfin : E(G).Finite)
     (y : R) :
-    ∑ x : L, G.biadjMatrix L R x y = G.incidenceCount y.1 := by
+    ∑ x : L, G.biadjMatrix L R x y = G.incidenceCount y.val := by
   have : G.Loopless := hB.loopless
   rw [hB.sum_biadjMatrix_col hfin y, G.degree_eq_incidenceCount]
 
@@ -286,9 +301,9 @@ theorem isRegularOfDegree_iff_biadjMatrix (hB : G.IsBipartition L R) (hfin : E(G
   · intro hk
     refine ⟨fun x ↦ ?_, fun y ↦ ?_⟩
     · rw [hB.sum_biadjMatrix_row_eq_incidenceCount hfin x]
-      exact hk x.1 x.1.2
+      exact hk x.val x.val.property
     · rw [hB.sum_biadjMatrix_col_eq_incidenceCount hfin y]
-      exact hk y.1 y.1.2
+      exact hk y.val y.val.property
   · rintro ⟨hrow, hcol⟩ v hv
     rcases hB.mem_or_mem ⟨v, hv⟩ with hvL | hvR
     · simpa only [hB.sum_biadjMatrix_row_eq_incidenceCount hfin ⟨⟨v, hv⟩, hvL⟩] using
@@ -301,26 +316,26 @@ a nonnegative integer matrix `B : Matrix L R ℕ` is realized as the edge multip
 spanning subgraph `H ≤s G` if and only if `∀ x y, B x y ≤ G.biadjMatrix L R x y`. -/
 theorem exists_isSpanningSubgraph_edgeMultiplicity_eq_iff (hB : G.IsBipartition L R)
     (hfin : E(G).Finite) (B : Matrix L R ℕ) :
-    (∃ H : Graph α β, H ≤s G ∧ ∀ x : L, ∀ y : R, H.edgeMultiplicity x.1 y.1 = B x y) ↔
+    (∃ H : Graph α β, H ≤s G ∧ ∀ x : L, ∀ y : R, H.edgeMultiplicity x.val y.val = B x y) ↔
       ∀ (x : L) (y : R), B x y ≤ G.biadjMatrix L R x y := by
   constructor
   · rintro ⟨H, hHG, hmult⟩ x y
     rw [← hmult x y, biadjMatrix_apply]
-    exact edgeMultiplicity_mono hHG.le hfin x.1 y.1
+    exact edgeMultiplicity_mono hHG.le hfin x.val y.val
   · intro hle
     have hchoose : ∀ (x : L) (y : R),
-        ∃ S : Finset β, S ⊆ (finite_linkEdgeSet hfin x.1 y.1).toFinset ∧ S.card = B x y := by
+        ∃ S : Finset β, S ⊆ (finite_linkEdgeSet hfin x.val y.val).toFinset ∧ S.card = B x y := by
       intro x y
       refine Finset.exists_subset_card_eq ?_
       have hcard :
-          (finite_linkEdgeSet hfin x.1 y.1).toFinset.card = G.edgeMultiplicity x.1 y.1 := by
+          (finite_linkEdgeSet hfin x.val y.val).toFinset.card = G.edgeMultiplicity x.val y.val := by
         rw [← Set.ncard_coe_finset, Set.Finite.coe_toFinset, edgeMultiplicity_def]
       rw [hcard]
       exact hle x y
     choose S hSsub hScard using hchoose
     let F : Set β := ⋃ x : L, ⋃ y : R, (S x y : Set β)
     refine ⟨G.deleteEdges (E(G) \ F), ⟨deleteEdges_le, rfl⟩, fun x y ↦ ?_⟩
-    have hlink : (G.deleteEdges (E(G) \ F)).linkEdgeSet x.1 y.1 = (S x y : Set β) := by
+    have hlink : (G.deleteEdges (E(G) \ F)).linkEdgeSet x.val y.val = (S x y : Set β) := by
       ext e
       simp only [linkEdgeSet_deleteEdges, mem_sdiff, mem_linkEdgeSet_iff, not_and, not_not,
         Finset.mem_coe]
@@ -329,14 +344,14 @@ theorem exists_isSpanningSubgraph_edgeMultiplicity_eq_iff (hB : G.IsBipartition 
         have heF : e ∈ F := hF hexy.edge_mem
         simp only [F, mem_iUnion, Finset.mem_coe] at heF
         obtain ⟨x', y', heS⟩ := heF
-        have hex'y' : G.IsLink e x'.1 y'.1 :=
+        have hex'y' : G.IsLink e x'.val y'.val :=
           (Set.Finite.mem_toFinset _).mp (hSsub x' y' heS)
         rcases hexy.eq_and_eq_or_eq_and_eq hex'y' with ⟨hxx', hyy'⟩ | ⟨hxy', _⟩
         · have hx : x = x' := Subtype.ext (Subtype.ext hxx')
           have hy : y = y' := Subtype.ext (Subtype.ext hyy')
           simpa only [hx, hy] using heS
-        · have hxR : x.1 ∈ R := Subtype.ext hxy' ▸ y'.2
-          exact absurd hxR (Finset.disjoint_left.mp hB.disjoint x.2)
+        · have hxR : x.val ∈ R := Subtype.ext hxy' ▸ y'.property
+          exact absurd hxR (Finset.disjoint_left.mp hB.disjoint x.property)
       · intro heS
         refine ⟨(Set.Finite.mem_toFinset _).mp (hSsub x y heS), fun _ ↦ ?_⟩
         exact mem_iUnion.mpr ⟨x, mem_iUnion.mpr ⟨y, heS⟩⟩
@@ -346,14 +361,14 @@ theorem exists_isSpanningSubgraph_edgeMultiplicity_eq_iff (hB : G.IsBipartition 
 degree of every left vertex `x : L` in `H` is the sum of its edge multiplicities across `R`. -/
 theorem degree_of_isSpanningSubgraph_eq_sum_edgeMultiplicity_left (hB : G.IsBipartition L R)
     (hfin : E(G).Finite) (hHG : H ≤s G) (x : L) :
-    H.degree x.1 = ∑ y : R, H.edgeMultiplicity x.1 y.1 :=
+    H.degree x.val = ∑ y : R, H.edgeMultiplicity x.val y.val :=
   hB.degree_of_le_eq_sum_edgeMultiplicity_left hfin hHG.le x
 
 /-- For any spanning subgraph `H ≤s G` of a finite-edge bipartite multigraph `(G, L, R)`, the
 degree of every right vertex `y : R` in `H` is the sum of its edge multiplicities across `L`. -/
 theorem degree_of_isSpanningSubgraph_eq_sum_edgeMultiplicity_right (hB : G.IsBipartition L R)
     (hfin : E(G).Finite) (hHG : H ≤s G) (y : R) :
-    H.degree y.1 = ∑ x : L, H.edgeMultiplicity x.1 y.1 :=
+    H.degree y.val = ∑ x : L, H.edgeMultiplicity x.val y.val :=
   hB.degree_of_le_eq_sum_edgeMultiplicity_right hfin hHG.le y
 
 /-- Any matrix `B : Matrix L R ℕ` bounded entrywise by `G.biadjMatrix L R` yields a spanning
@@ -362,8 +377,8 @@ theorem exists_isSpanningSubgraph_degree_eq_of_le_biadjMatrix (hB : G.IsBipartit
     (hfin : E(G).Finite) {B : Matrix L R ℕ}
     (hle : ∀ (x : L) (y : R), B x y ≤ G.biadjMatrix L R x y) :
     ∃ H : Graph α β, H ≤s G ∧
-      (∀ x : L, H.degree x.1 = ∑ y : R, B x y) ∧
-      (∀ y : R, H.degree y.1 = ∑ x : L, B x y) := by
+      (∀ x : L, H.degree x.val = ∑ y : R, B x y) ∧
+      (∀ y : R, H.degree y.val = ∑ x : L, B x y) := by
   obtain ⟨H, hHG, hmult⟩ := (hB.exists_isSpanningSubgraph_edgeMultiplicity_eq_iff hfin B).2 hle
   refine ⟨H, hHG, fun x ↦ ?_, fun y ↦ ?_⟩
   · rw [hB.degree_of_isSpanningSubgraph_eq_sum_edgeMultiplicity_left hfin hHG x]
@@ -447,7 +462,7 @@ def ofBiadjMatrixRightFinset [Fintype Y] (A : Matrix X Y ℕ) : Finset V(ofBiadj
 @[simp, grind =]
 theorem mem_ofBiadjMatrixLeftFinset_iff [Fintype X] (A : Matrix X Y ℕ)
     (v : V(ofBiadjMatrix A)) :
-    v ∈ ofBiadjMatrixLeftFinset A ↔ ∃ x : X, v.1 = .inl x := by
+    v ∈ ofBiadjMatrixLeftFinset A ↔ ∃ x : X, v.val = .inl x := by
   simp only [ofBiadjMatrixLeftFinset, Finset.mem_map, Finset.mem_univ, true_and, Subtype.ext_iff,
     eq_comm]
   rfl
@@ -456,7 +471,7 @@ theorem mem_ofBiadjMatrixLeftFinset_iff [Fintype X] (A : Matrix X Y ℕ)
 @[simp, grind =]
 theorem mem_ofBiadjMatrixRightFinset_iff [Fintype Y] (A : Matrix X Y ℕ)
     (v : V(ofBiadjMatrix A)) :
-    v ∈ ofBiadjMatrixRightFinset A ↔ ∃ y : Y, v.1 = .inr y := by
+    v ∈ ofBiadjMatrixRightFinset A ↔ ∃ y : Y, v.val = .inr y := by
   simp only [ofBiadjMatrixRightFinset, Finset.mem_map, Finset.mem_univ, true_and, Subtype.ext_iff,
     eq_comm]
   rfl
@@ -482,7 +497,7 @@ theorem isBipartition_ofBiadjMatrix [Fintype X] [Fintype Y] (A : Matrix X Y ℕ)
     exact Sum.inl_ne_inr (hx.symm.trans hy)
   mem_or_mem v := by
     rw [mem_ofBiadjMatrixLeftFinset_iff, mem_ofBiadjMatrixRightFinset_iff]
-    cases hv : v.1 with
+    cases hv : v.val with
     | inl x => exact Or.inl ⟨x, rfl⟩
     | inr y => exact Or.inr ⟨y, rfl⟩
   isLink {e u v} he := by
@@ -643,13 +658,13 @@ theorem exists_regular_ofBiadjMatrix_fin_two :
   have hB := isBipartition_ofBiadjMatrix A
   have hfin := finite_edgeSet_ofBiadjMatrix A
   let B : Matrix (ofBiadjMatrixLeftFinset A) (ofBiadjMatrixRightFinset A) ℕ :=
-    Matrix.of fun x y ↦ if ∃ i : Fin 2, x.1.1 = .inl i ∧ y.1.1 = .inr i then 1 else 0
+    Matrix.of fun x y ↦ if ∃ i : Fin 2, x.val.val = .inl i ∧ y.val.val = .inr i then 1 else 0
   have hle : ∀ (x : ofBiadjMatrixLeftFinset A) (y : ofBiadjMatrixRightFinset A),
       B x y ≤ (ofBiadjMatrix A).biadjMatrix
         (ofBiadjMatrixLeftFinset A) (ofBiadjMatrixRightFinset A) x y := by
     intro x y
-    obtain ⟨i, hi⟩ := (mem_ofBiadjMatrixLeftFinset_iff A x.1).mp x.2
-    obtain ⟨j, hj⟩ := (mem_ofBiadjMatrixRightFinset_iff A y.1).mp y.2
+    obtain ⟨i, hi⟩ := (mem_ofBiadjMatrixLeftFinset_iff A x.val).mp x.property
+    obtain ⟨j, hj⟩ := (mem_ofBiadjMatrixRightFinset_iff A y.val).mp y.property
     simp only [B, Matrix.of_apply, biadjMatrix_apply, hi, hj,
       edgeMultiplicity_ofBiadjMatrix_inl_inr, A]
     split_ifs <;> omega

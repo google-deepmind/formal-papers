@@ -90,6 +90,8 @@ All results are proved under the standard Lean axioms.
 * K. K. Mukherjea, *Cohomology theory for Banach manifolds*, J. Math. Mech. **19** (1970),
   731–744.
 * A. Hatcher, *Algebraic Topology*, Cambridge University Press, 2002, §3.F and Chapter 0.
+* Ahmad Reza Haj Saeedi Sadegh, Jody Trout, *Fredholm $Δ$-Filtrations of Fredholm Groups*,
+  arXiv:2608.15823 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -113,7 +115,7 @@ private lemma exists_mem_subspace_zero (F : NatFlag 𝕜 E) :
   have hnt : Nontrivial (F.subspace ⟨1, Nat.succ_pos 0⟩) :=
     Module.nontrivial_of_finrank_eq_succ hfin
   obtain ⟨x, hx⟩ := exists_ne (0 : F.subspace ⟨1, Nat.succ_pos 0⟩)
-  exact ⟨x.1, x.2, fun h ↦ hx (Subtype.ext h)⟩
+  exact ⟨x.val, x.property, fun h ↦ hx (Subtype.ext h)⟩
 
 private lemma exists_mem_subspace_succ_not_mem (F : NatFlag 𝕜 E) (k : ℕ) :
     ∃ x ∈ F.subspace ⟨k + 2, Nat.succ_pos (k + 1)⟩,
@@ -177,10 +179,10 @@ theorem adaptedSeq_ne_zero (F : NatFlag 𝕜 E) : ∀ i : ℕ, adaptedSeq F i �
 /-- For every `k : ℕ`, the initial segment `(v 0, ..., v k)` of the adapted sequence is linearly
 independent in `E`. -/
 theorem linearIndependent_adaptedSeq (F : NatFlag 𝕜 E) :
-    ∀ k : ℕ, LinearIndependent 𝕜 (fun i : Fin (k + 1) ↦ adaptedSeq F i.1)
+    ∀ k : ℕ, LinearIndependent 𝕜 (fun i : Fin (k + 1) ↦ adaptedSeq F i.val)
   | 0 => by
       refine Fintype.linearIndependent_iff.mpr fun c hc ↦ ?_
-      change ∑ j : Fin 1, c j • adaptedSeq F j.1 = 0 at hc
+      change ∑ j : Fin 1, c j • adaptedSeq F j.val = 0 at hc
       rw [Finset.univ_unique, Finset.sum_singleton, Fin.default_eq_zero] at hc
       have hc0 : c 0 = 0 := (smul_eq_zero.mp hc).resolve_right (adaptedSeq_ne_zero F 0)
       change ∀ i : Fin 1, c i = 0
@@ -196,8 +198,8 @@ theorem linearIndependent_adaptedSeq (F : NatFlag 𝕜 E) :
       have hproj := congrArg (F.proj n) hc
       rw [map_add, map_zero, map_sum] at hproj
       have hsum : (∑ i : Fin (k + 1),
-          F.proj n (c i.castSucc • adaptedSeq F i.1)) =
-          ∑ i : Fin (k + 1), c i.castSucc • adaptedSeq F i.1 := by
+          F.proj n (c i.castSucc • adaptedSeq F i.val)) =
+          ∑ i : Fin (k + 1), c i.castSucc • adaptedSeq F i.val := by
         refine Finset.sum_congr rfl fun i _ ↦ ?_
         rw [map_smul,
           F.proj_apply_mem n (adaptedSeq_mem_subspace_of_le F (Nat.le_of_lt_succ i.isLt))]
@@ -207,7 +209,7 @@ theorem linearIndependent_adaptedSeq (F : NatFlag 𝕜 E) :
       have hcast : ∀ i : Fin (k + 1), c i.castSucc = 0 :=
         Fintype.linearIndependent_iff.mp ih _ hproj
       have hc_last : c (Fin.last (k + 1)) = 0 := by
-        have hzero : (∑ i : Fin (k + 1), c i.castSucc • adaptedSeq F i.1) = 0 :=
+        have hzero : (∑ i : Fin (k + 1), c i.castSucc • adaptedSeq F i.val) = 0 :=
           Finset.sum_eq_zero fun i _ ↦ by rw [hcast i, zero_smul]
         rw [hzero, zero_add] at hc
         exact (smul_eq_zero.mp hc).resolve_right (adaptedSeq_ne_zero F (k + 1))
@@ -217,7 +219,7 @@ theorem linearIndependent_adaptedSeq (F : NatFlag 𝕜 E) :
 subspace `F.subspace ⟨k + 1, _⟩`. -/
 theorem linearIndependent_adaptedSubspace (F : NatFlag 𝕜 E) (k : ℕ) :
     LinearIndependent 𝕜 (fun i : Fin (k + 1) ↦
-      (⟨adaptedSeq F i.1, adaptedSeq_mem_subspace_of_le F (Nat.le_of_lt_succ i.isLt)⟩ :
+      (⟨adaptedSeq F i.val, adaptedSeq_mem_subspace_of_le F (Nat.le_of_lt_succ i.isLt)⟩ :
         F.subspace ⟨k + 1, Nat.succ_pos k⟩)) := by
   let f : F.subspace ⟨k + 1, Nat.succ_pos k⟩ →ₗ[𝕜] E :=
     (F.subspace ⟨k + 1, Nat.succ_pos k⟩).subtype
@@ -235,7 +237,7 @@ def adaptedBasis (F : NatFlag 𝕜 E) (k : ℕ) :
 /-- The `i`-th vector of `adaptedBasis F k` coerced to `E` equals `adaptedSeq F i.1`. -/
 @[simp]
 theorem adaptedBasis_apply (F : NatFlag 𝕜 E) (k : ℕ) (i : Fin (k + 1)) :
-    (adaptedBasis F k i : E) = adaptedSeq F i.1 := by
+    (adaptedBasis F k i : E) = adaptedSeq F i.val := by
   dsimp only [adaptedBasis]
   rw [coe_basisOfLinearIndependentOfCardEqFinrank]
 
@@ -268,7 +270,7 @@ variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜
 
 private abbrev toMatrixMem {F : NatFlag 𝕜 E} {P : NormedPerturbationClass 𝕜 E} {n : ℕ+}
     (T : F.finiteGLSubgroup P n) : F.matrixSubmodule P n :=
-  ⟨T.1.toOffset, (F.mem_finiteGLSubgroup_iff P n).1 T.2⟩
+  ⟨T.val.toOffset, (F.mem_finiteGLSubgroup_iff P n).1 T.property⟩
 
 private def matrixSubmoduleToMatrix (F : NatFlag 𝕜 E) (P : NormedPerturbationClass 𝕜 E)
     (k : ℕ) :
@@ -278,8 +280,8 @@ private def matrixSubmoduleToMatrix (F : NatFlag 𝕜 E) (P : NormedPerturbation
 
 private lemma matrixSubmoduleEquiv_mul (F : NatFlag 𝕜 E) (P : NormedPerturbationClass 𝕜 E)
     (n : ℕ+) (K₁ K₂ : F.matrixSubmodule P n)
-    (hmul : K₁.1 * K₂.1 ∈ F.matrixSubmodule P n) :
-    F.matrixSubmoduleEquiv P n ⟨K₁.1 * K₂.1, hmul⟩ =
+    (hmul : K₁.val * K₂.val ∈ F.matrixSubmodule P n) :
+    F.matrixSubmoduleEquiv P n ⟨K₁.val * K₂.val, hmul⟩ =
       (F.matrixSubmoduleEquiv P n K₁) * (F.matrixSubmoduleEquiv P n K₂) := by
   ext x
   rw [F.matrixSubmoduleEquiv_apply, mul_apply_eq_comp, F.matrixSubmoduleEquiv_apply,
@@ -288,8 +290,8 @@ private lemma matrixSubmoduleEquiv_mul (F : NatFlag 𝕜 E) (P : NormedPerturbat
 
 private lemma matrixSubmoduleToMatrix_mul (F : NatFlag 𝕜 E) (P : NormedPerturbationClass 𝕜 E)
     (k : ℕ) (K₁ K₂ : F.matrixSubmodule P ⟨k + 1, Nat.succ_pos k⟩)
-    (hmul : K₁.1 * K₂.1 ∈ F.matrixSubmodule P ⟨k + 1, Nat.succ_pos k⟩) :
-    matrixSubmoduleToMatrix F P k ⟨K₁.1 * K₂.1, hmul⟩ =
+    (hmul : K₁.val * K₂.val ∈ F.matrixSubmodule P ⟨k + 1, Nat.succ_pos k⟩) :
+    matrixSubmoduleToMatrix F P k ⟨K₁.val * K₂.val, hmul⟩ =
       matrixSubmoduleToMatrix F P k K₁ * matrixSubmoduleToMatrix F P k K₂ := by
   dsimp only [matrixSubmoduleToMatrix, LinearEquiv.trans_apply, AlgEquiv.toLinearEquiv_apply]
   exact (congrArg (LinearMap.toMatrixAlgEquiv (adaptedBasis F k))
@@ -322,14 +324,16 @@ private lemma finiteGLToMat_mul_inv (F : NatFlag 𝕜 E) (P : NormedPerturbation
     (k : ℕ) (T : F.finiteGLSubgroup P ⟨k + 1, Nat.succ_pos k⟩) :
     finiteGLToMat F P k T * finiteGLToMat F P k T⁻¹ = 1 := by
   dsimp only [finiteGLToMat]
-  have hmul_carrier : T.1.toOffset + (T.1⁻¹).toOffset + T.1.toOffset * (T.1⁻¹).toOffset = 0 := by
+  have hmul_carrier : T.val.toOffset + (T.val⁻¹).toOffset +
+      T.val.toOffset * (T.val⁻¹).toOffset = 0 := by
     rw [← NormedPerturbationClass.FredholmGroup.toOffset_mul, mul_inv_cancel,
       NormedPerturbationClass.FredholmGroup.toOffset_one]
-  have hprod : (toMatrixMem T).1 * (toMatrixMem T⁻¹).1 ∈
+  have hprod : (toMatrixMem T).val * (toMatrixMem T⁻¹).val ∈
       F.matrixSubmodule P ⟨k + 1, Nat.succ_pos k⟩ :=
-    mul_mem_matrixSubmodule F P ⟨k + 1, Nat.succ_pos k⟩ (toMatrixMem T).2 (toMatrixMem T⁻¹).2
+    mul_mem_matrixSubmodule F P ⟨k +
+        1, Nat.succ_pos k⟩ (toMatrixMem T).property (toMatrixMem T⁻¹).property
   have hsum : toMatrixMem T + toMatrixMem T⁻¹ +
-      ⟨(toMatrixMem T).1 * (toMatrixMem T⁻¹).1, hprod⟩ = 0 := by
+      ⟨(toMatrixMem T).val * (toMatrixMem T⁻¹).val, hprod⟩ = 0 := by
     ext1
     exact hmul_carrier
   have hmat := congrArg (matrixSubmoduleToMatrix F P k) hsum
@@ -359,8 +363,8 @@ private def glToCarrier (F : NatFlag 𝕜 E) (P : NormedPerturbationClass 𝕜 E
 
 private lemma glToCarrier_add_mul (F : NatFlag 𝕜 E) (P : NormedPerturbationClass 𝕜 E) (k : ℕ)
     (M : GL (Fin (k + 1)) 𝕜) :
-    (glToCarrier F P k M).1 + (glToCarrier F P k M⁻¹).1 +
-      (glToCarrier F P k M).1 * (glToCarrier F P k M⁻¹).1 = 0 := by
+    (glToCarrier F P k M).val + (glToCarrier F P k M⁻¹).val +
+      (glToCarrier F P k M).val * (glToCarrier F P k M⁻¹).val = 0 := by
   let A : F.matrixSubmodule P ⟨k + 1, Nat.succ_pos k⟩ := glToCarrier F P k M
   let B : F.matrixSubmodule P ⟨k + 1, Nat.succ_pos k⟩ := glToCarrier F P k M⁻¹
   have hmul_mat :
@@ -369,58 +373,58 @@ private lemma glToCarrier_add_mul (F : NatFlag 𝕜 E) (P : NormedPerturbationCl
         ((M : Matrix (Fin (k + 1)) (Fin (k + 1)) 𝕜) - 1) *
           ((M⁻¹ : GL (Fin (k + 1)) 𝕜) - 1) = 0 :=
     gl_add_mul_eq_zero M.mul_inv
-  have hprod : A.1 * B.1 ∈ F.matrixSubmodule P ⟨k + 1, Nat.succ_pos k⟩ :=
-    mul_mem_matrixSubmodule F P ⟨k + 1, Nat.succ_pos k⟩ A.2 B.2
-  have hAB : matrixSubmoduleToMatrix F P k ⟨A.1 * B.1, hprod⟩ =
+  have hprod : A.val * B.val ∈ F.matrixSubmodule P ⟨k + 1, Nat.succ_pos k⟩ :=
+    mul_mem_matrixSubmodule F P ⟨k + 1, Nat.succ_pos k⟩ A.property B.property
+  have hAB : matrixSubmoduleToMatrix F P k ⟨A.val * B.val, hprod⟩ =
       ((M : Matrix (Fin (k + 1)) (Fin (k + 1)) 𝕜) - 1) *
         ((M⁻¹ : GL (Fin (k + 1)) 𝕜) - 1) := by
     rw [matrixSubmoduleToMatrix_mul]
     simp only [A, B, glToCarrier, LinearEquiv.apply_symm_apply]
-  have htot : matrixSubmoduleToMatrix F P k (A + B + ⟨A.1 * B.1, hprod⟩) = 0 := by
+  have htot : matrixSubmoduleToMatrix F P k (A + B + ⟨A.val * B.val, hprod⟩) = 0 := by
     rw [map_add, map_add, hAB]
     simp only [A, B, glToCarrier, LinearEquiv.apply_symm_apply]
     exact hmul_mat
-  have hzero : A + B + ⟨A.1 * B.1, hprod⟩ = 0 := (matrixSubmoduleToMatrix F P k).injective (by
+  have hzero : A + B + ⟨A.val * B.val, hprod⟩ = 0 := (matrixSubmoduleToMatrix F P k).injective (by
     rw [htot, map_zero])
-  exact congrArg (fun x : F.matrixSubmodule P ⟨k + 1, Nat.succ_pos k⟩ ↦ x.1) hzero
+  exact congrArg (fun x : F.matrixSubmodule P ⟨k + 1, Nat.succ_pos k⟩ ↦ x.val) hzero
 
 private def glToFiniteGL (F : NatFlag 𝕜 E) (P : NormedPerturbationClass 𝕜 E) (k : ℕ)
     (M : GL (Fin (k + 1)) 𝕜) : F.finiteGLSubgroup P ⟨k + 1, Nat.succ_pos k⟩ :=
   let K := glToCarrier F P k M
   let Kinv := glToCarrier F P k M⁻¹
-  have h1 : (1 + K.1.toCLM) * (1 + Kinv.1.toCLM) = 1 := by
+  have h1 : (1 + K.val.toCLM) * (1 + Kinv.val.toCLM) = 1 := by
     have hclm := congrArg NormedPerturbationClass.Carrier.toCLM (glToCarrier_add_mul F P k M)
     rw [NormedPerturbationClass.Carrier.toCLM_add, NormedPerturbationClass.Carrier.toCLM_add,
       NormedPerturbationClass.Carrier.toCLM_mul, NormedPerturbationClass.Carrier.toCLM_zero,
       ← _root_.ContinuousLinearMap.mul_def] at hclm
-    calc (1 + K.1.toCLM) * (1 + Kinv.1.toCLM)
-        = 1 + (K.1.toCLM + Kinv.1.toCLM + K.1.toCLM * Kinv.1.toCLM) := by noncomm_ring
+    calc (1 + K.val.toCLM) * (1 + Kinv.val.toCLM)
+        = 1 + (K.val.toCLM + Kinv.val.toCLM + K.val.toCLM * Kinv.val.toCLM) := by noncomm_ring
       _ = 1 + 0 := congrArg (fun x ↦ 1 + x) hclm
       _ = 1 := add_zero 1
-  have h2 : (1 + Kinv.1.toCLM) * (1 + K.1.toCLM) = 1 := by
+  have h2 : (1 + Kinv.val.toCLM) * (1 + K.val.toCLM) = 1 := by
     have hinv := glToCarrier_add_mul F P k M⁻¹
     rw [inv_inv] at hinv
     have hclm := congrArg NormedPerturbationClass.Carrier.toCLM hinv
     rw [NormedPerturbationClass.Carrier.toCLM_add, NormedPerturbationClass.Carrier.toCLM_add,
       NormedPerturbationClass.Carrier.toCLM_mul, NormedPerturbationClass.Carrier.toCLM_zero,
       ← _root_.ContinuousLinearMap.mul_def] at hclm
-    calc (1 + Kinv.1.toCLM) * (1 + K.1.toCLM)
-        = 1 + (Kinv.1.toCLM + K.1.toCLM + Kinv.1.toCLM * K.1.toCLM) := by noncomm_ring
+    calc (1 + Kinv.val.toCLM) * (1 + K.val.toCLM)
+        = 1 + (Kinv.val.toCLM + K.val.toCLM + Kinv.val.toCLM * K.val.toCLM) := by noncomm_ring
       _ = 1 + 0 := congrArg (fun x ↦ 1 + x) hclm
       _ = 1 := add_zero 1
-  let u : (E →L[𝕜] E)ˣ := ⟨1 + K.1.toCLM, 1 + Kinv.1.toCLM, h1, h2⟩
+  let u : (E →L[𝕜] E)ˣ := ⟨1 + K.val.toCLM, 1 + Kinv.val.toCLM, h1, h2⟩
   let T : P.FredholmGroup := ⟨u, by
-    change (1 + K.1.toCLM) - 1 ∈ P.toSubmodule
+    change (1 + K.val.toCLM) - 1 ∈ P.toSubmodule
     rw [add_sub_cancel_left]
-    exact K.1.mem⟩
+    exact K.val.mem⟩
   ⟨T, (F.mem_finiteGLSubgroup_iff P ⟨k + 1, Nat.succ_pos k⟩).2 (by
-    have hEq : T.toOffset = K.1 := by
+    have hEq : T.toOffset = K.val := by
       apply NormedPerturbationClass.Carrier.ext
       rw [NormedPerturbationClass.FredholmGroup.toCLM_toOffset]
-      change (1 + K.1.toCLM) - 1 = K.1.toCLM
-      exact add_sub_cancel_left 1 K.1.toCLM
+      change (1 + K.val.toCLM) - 1 = K.val.toCLM
+      exact add_sub_cancel_left 1 K.val.toCLM
     rw [hEq]
-    exact K.2)⟩
+    exact K.property)⟩
 
 private lemma continuous_toOffset_fredholmGroup (P : NormedPerturbationClass 𝕜 E) :
     Continuous (NormedPerturbationClass.FredholmGroup.toOffset (P := P)) :=
@@ -437,7 +441,7 @@ def finiteGLSubgroupHomeomorphGL (F : NatFlag 𝕜 E) (P : NormedPerturbationCla
     apply NormedPerturbationClass.FredholmGroup.toOffset_injective
     apply NormedPerturbationClass.Carrier.ext
     rw [NormedPerturbationClass.FredholmGroup.toCLM_toOffset]
-    change (1 + (glToCarrier F P k (finiteGLToGL F P k T)).1.toCLM) - 1 = T.1.toOffset.toCLM
+    change (1 + (glToCarrier F P k (finiteGLToGL F P k T)).val.toCLM) - 1 = T.val.toOffset.toCLM
     rw [add_sub_cancel_left]
     have hcar : glToCarrier F P k (finiteGLToGL F P k T) = toMatrixMem T := by
       dsimp only [glToCarrier, finiteGLToGL, finiteGLToMat]
@@ -446,10 +450,10 @@ def finiteGLSubgroupHomeomorphGL (F : NatFlag 𝕜 E) (P : NormedPerturbationCla
   right_inv M := by
     apply Units.ext
     dsimp only [finiteGLToGL, finiteGLToMat, glToFiniteGL]
-    have hto : (glToFiniteGL F P k M).1.toOffset = (glToCarrier F P k M).1 := by
+    have hto : (glToFiniteGL F P k M).val.toOffset = (glToCarrier F P k M).val := by
       apply NormedPerturbationClass.Carrier.ext
       rw [NormedPerturbationClass.FredholmGroup.toCLM_toOffset]
-      change (1 + (glToCarrier F P k M).1.toCLM) - 1 = (glToCarrier F P k M).1.toCLM
+      change (1 + (glToCarrier F P k M).val.toCLM) - 1 = (glToCarrier F P k M).val.toCLM
       exact add_sub_cancel_left 1 _
     have hsub : toMatrixMem (glToFiniteGL F P k M) = glToCarrier F P k M :=
       Subtype.ext hto
@@ -462,14 +466,15 @@ def finiteGLSubgroupHomeomorphGL (F : NatFlag 𝕜 E) (P : NormedPerturbationCla
     apply Units.ext
     rw [Units.val_mul]
     dsimp only [finiteGLToGL, finiteGLToMat]
-    have hmul_carrier : (S * T).1.toOffset =
-        S.1.toOffset + T.1.toOffset + S.1.toOffset * T.1.toOffset :=
-      NormedPerturbationClass.FredholmGroup.toOffset_mul S.1 T.1
-    have hprod : (toMatrixMem S).1 * (toMatrixMem T).1 ∈
+    have hmul_carrier : (S * T).val.toOffset =
+        S.val.toOffset + T.val.toOffset + S.val.toOffset * T.val.toOffset :=
+      NormedPerturbationClass.FredholmGroup.toOffset_mul S.val T.val
+    have hprod : (toMatrixMem S).val * (toMatrixMem T).val ∈
         F.matrixSubmodule P ⟨k + 1, Nat.succ_pos k⟩ :=
-      mul_mem_matrixSubmodule F P ⟨k + 1, Nat.succ_pos k⟩ (toMatrixMem S).2 (toMatrixMem T).2
+      mul_mem_matrixSubmodule F P ⟨k +
+          1, Nat.succ_pos k⟩ (toMatrixMem S).property (toMatrixMem T).property
     have hsub : toMatrixMem (S * T) =
-        toMatrixMem S + toMatrixMem T + ⟨(toMatrixMem S).1 * (toMatrixMem T).1, hprod⟩ := by
+        toMatrixMem S + toMatrixMem T + ⟨(toMatrixMem S).val * (toMatrixMem T).val, hprod⟩ := by
       ext1
       exact hmul_carrier
     rw [hsub, map_add, map_add, matrixSubmoduleToMatrix_mul]
@@ -483,7 +488,7 @@ def finiteGLSubgroupHomeomorphGL (F : NatFlag 𝕜 E) (P : NormedPerturbationCla
       LinearMap.continuous_of_finiteDimensional _
     have hsub : Continuous (fun T : F.finiteGLSubgroup P ⟨k + 1, Nat.succ_pos k⟩ ↦
         toMatrixMem T) :=
-      ((continuous_toOffset_fredholmGroup P).comp continuous_subtype_val).subtype_mk _
+      ((continuous_toOffset_fredholmGroup P).comp continuous_subtypeVal).subtype_mk _
     exact continuous_const.add (hlin.comp hsub)
   continuous_invFun := by
     refine Continuous.subtype_mk ?_ _
@@ -493,13 +498,13 @@ def finiteGLSubgroupHomeomorphGL (F : NatFlag 𝕜 E) (P : NormedPerturbationCla
     have hlin : Continuous (matrixSubmoduleToMatrix F P k).symm.toLinearMap :=
       LinearMap.continuous_of_finiteDimensional _
     let f : GL (Fin (k + 1)) 𝕜 → P.Carrier := fun M ↦
-      ((matrixSubmoduleToMatrix F P k).symm ((M : Matrix (Fin (k + 1)) (Fin (k + 1)) 𝕜) - 1)).1
+      ((matrixSubmoduleToMatrix F P k).symm ((M : Matrix (Fin (k + 1)) (Fin (k + 1)) 𝕜) - 1)).val
     have hf : Continuous f :=
-      continuous_subtype_val.comp (hlin.comp (Units.continuous_val.sub continuous_const))
+      continuous_subtypeVal.comp (hlin.comp (Units.continuous_val.sub continuous_const))
     refine hf.congr fun M ↦ ?_
     apply NormedPerturbationClass.Carrier.ext
     rw [Function.comp_apply, NormedPerturbationClass.FredholmGroup.toCLM_toOffset]
-    change (glToCarrier F P k M).1.toCLM = (1 + (glToCarrier F P k M).1.toCLM) - 1
+    change (glToCarrier F P k M).val.toCLM = (1 + (glToCarrier F P k M).val.toCLM) - 1
     exact (add_sub_cancel_left 1 _).symm
 
 /-- Matrix formula for `finiteGLSubgroupHomeomorphGL`: `T` maps to `I + (T - I)|_{E_{k+1}}`
@@ -510,7 +515,8 @@ theorem finiteGLSubgroupHomeomorphGL_apply (F : NatFlag 𝕜 E)
     (finiteGLSubgroupHomeomorphGL F P k T : Matrix (Fin (k + 1)) (Fin (k + 1)) 𝕜) =
       LinearMap.toMatrixAlgEquiv (adaptedBasis F k)
         (1 + F.matrixSubmoduleEquiv P ⟨k + 1, Nat.succ_pos k⟩
-          ⟨T.1.toOffset, (F.mem_finiteGLSubgroup_iff P ⟨k + 1, Nat.succ_pos k⟩).1 T.2⟩) := by
+          ⟨T.val.toOffset, (F.mem_finiteGLSubgroup_iff P ⟨k +
+              1, Nat.succ_pos k⟩).1 T.property⟩) := by
   change 1 + LinearMap.toMatrixAlgEquiv (adaptedBasis F k)
     (F.matrixSubmoduleEquiv P ⟨k + 1, Nat.succ_pos k⟩ (toMatrixMem T)) = _
   rw [← map_one (LinearMap.toMatrixAlgEquiv (adaptedBasis F k)), ← map_add]
@@ -523,7 +529,7 @@ theorem finiteGLSubgroupHomeomorphGL_apply_entry (F : NatFlag 𝕜 E)
     (finiteGLSubgroupHomeomorphGL F P k T : Matrix (Fin (k + 1)) (Fin (k + 1)) 𝕜) i j =
       (adaptedBasis F k).repr
         ((1 + F.matrixSubmoduleEquiv P ⟨k + 1, Nat.succ_pos k⟩
-          ⟨T.1.toOffset, (F.mem_finiteGLSubgroup_iff P ⟨k + 1, Nat.succ_pos k⟩).1 T.2⟩)
+          ⟨T.val.toOffset, (F.mem_finiteGLSubgroup_iff P ⟨k + 1, Nat.succ_pos k⟩).1 T.property⟩)
           (adaptedBasis F k j)) i := by
   rw [finiteGLSubgroupHomeomorphGL_apply F P k T]
   exact LinearMap.toMatrixAlgEquiv_apply _ _ i j
@@ -532,8 +538,8 @@ private lemma one_add_matrixSubmoduleEquiv_coe (F : NatFlag 𝕜 E)
     (P : NormedPerturbationClass 𝕜 E) (n : ℕ+) (T : F.finiteGLSubgroup P n)
     (x : F.subspace n) :
     (((1 + F.matrixSubmoduleEquiv P n (toMatrixMem T)) x : F.subspace n) : E) =
-      (T.1.toUnit : E →L[𝕜] E) x.1 := by
-  change (x.1 : E) + (F.matrixSubmoduleEquiv P n (toMatrixMem T) x : E) = _
+      (T.val.toUnit : E →L[𝕜] E) x.val := by
+  change (x.val : E) + (F.matrixSubmoduleEquiv P n (toMatrixMem T) x : E) = _
   rw [F.matrixSubmoduleEquiv_apply, NormedPerturbationClass.FredholmGroup.toCLM_toOffset]
   simp only [sub_apply, one_apply_eq_self]
   abel
@@ -550,8 +556,8 @@ theorem finiteGLSubgroupHomeomorphGL_inclusion (F : NatFlag 𝕜 E)
   apply Units.ext
   ext i j
   let T' : F.finiteGLSubgroup P ⟨k + 2, Nat.succ_pos (k + 1)⟩ :=
-    ⟨(Subgroup.inclusion (F.finiteGLSubgroup_mono P ⟨k + 1, Nat.succ_pos k⟩) T).1,
-      (F.finiteGLSubgroup_mono P ⟨k + 1, Nat.succ_pos k⟩) T.2⟩
+    ⟨(Subgroup.inclusion (F.finiteGLSubgroup_mono P ⟨k + 1, Nat.succ_pos k⟩) T).val,
+      (F.finiteGLSubgroup_mono P ⟨k + 1, Nat.succ_pos k⟩) T.property⟩
   have hL :
       (finiteGLSubgroupHomeomorphGL F P (k + 1)
         (Subgroup.inclusion (F.finiteGLSubgroup_mono P ⟨k + 1, Nat.succ_pos k⟩) T) :
@@ -569,7 +575,8 @@ theorem finiteGLSubgroupHomeomorphGL_inclusion (F : NatFlag 𝕜 E)
         else (1 : Matrix (Fin (k + 2)) (Fin (k + 2)) 𝕜) i j :=
     TauCeti.coe_stabilizeGL_apply (Nat.le_succ (k + 1)) _ i j
   rw [hL, hR]
-  have hTchar := (F.mem_finiteGLSubgroup_iff_mapsTo_and_eq_on_compl P ⟨k + 1, Nat.succ_pos k⟩).1 T.2
+  have hTchar := (F.mem_finiteGLSubgroup_iff_mapsTo_and_eq_on_compl P ⟨k +
+      1, Nat.succ_pos k⟩).1 T.property
   refine Fin.lastCases ?_ (fun j' ↦ ?_) j
   · have heq : (1 + F.matrixSubmoduleEquiv P ⟨k + 2, Nat.succ_pos (k + 1)⟩ (toMatrixMem T'))
         (adaptedBasis F (k + 1) (Fin.last (k + 1))) =
@@ -587,12 +594,12 @@ theorem finiteGLSubgroupHomeomorphGL_inclusion (F : NatFlag 𝕜 E)
     · have hf : ¬ ((i'.castSucc : ℕ) < k + 1 ∧ (Fin.last (k + 1) : ℕ) < k + 1) := by
         simp
       rw [dite_eq_right_iff.mpr (fun h ↦ absurd h hf)]
-      simp [(Fin.castSucc_ne_last i').symm, Fin.castSucc_ne_last]
+      simp [Fin.castSucc_ne_last]
   · let y : F.subspace ⟨k + 1, Nat.succ_pos k⟩ :=
       (1 + F.matrixSubmoduleEquiv P ⟨k + 1, Nat.succ_pos k⟩ (toMatrixMem T))
         (adaptedBasis F k j')
     let c : Fin (k + 1) → 𝕜 := fun r ↦ (adaptedBasis F k).repr y r
-    have hy_sum : (y : E) = ∑ r : Fin (k + 1), c r • adaptedSeq F r.1 := by
+    have hy_sum : (y : E) = ∑ r : Fin (k + 1), c r • adaptedSeq F r.val := by
       have hy0 := congrArg Subtype.val ((adaptedBasis F k).sum_repr y)
       rw [Submodule.coe_sum] at hy0
       refine hy0.symm.trans (Finset.sum_congr rfl fun r _ ↦ ?_)
@@ -604,15 +611,15 @@ theorem finiteGLSubgroupHomeomorphGL_inclusion (F : NatFlag 𝕜 E)
       apply Subtype.ext
       refine (one_add_matrixSubmoduleEquiv_coe F P (Nat.succPNat (k + 1)) T' _).trans ?_
       rw [adaptedBasis_apply F, Fin.val_castSucc]
-      have hy_val : (y : E) = (T.1.toUnit : E →L[𝕜] E) (adaptedSeq F j'.1) :=
+      have hy_val : (y : E) = (T.val.toUnit : E →L[𝕜] E) (adaptedSeq F j'.val) :=
         (one_add_matrixSubmoduleEquiv_coe F P (Nat.succPNat k) T _).trans
-          (congrArg (fun v : E ↦ (T.1.toUnit : E →L[𝕜] E) v) (adaptedBasis_apply F k j'))
-      have hw_val : (w : E) = ∑ r : Fin (k + 1), c r • adaptedSeq F r.1 := by
+          (congrArg (fun v : E ↦ (T.val.toUnit : E →L[𝕜] E) v) (adaptedBasis_apply F k j'))
+      have hw_val : (w : E) = ∑ r : Fin (k + 1), c r • adaptedSeq F r.val := by
         dsimp only [w]
         rw [Submodule.coe_sum]
         refine Finset.sum_congr rfl fun r _ ↦ ?_
         rw [SetLike.val_smul, adaptedBasis_apply F, Fin.val_castSucc]
-      change (T.1.toUnit : E →L[𝕜] E) (adaptedSeq F j'.1) = (w : E)
+      change (T.val.toUnit : E →L[𝕜] E) (adaptedSeq F j'.val) = (w : E)
       rw [← hy_val, hy_sum, hw_val]
     rw [hw]
     dsimp only [w]
@@ -622,15 +629,15 @@ theorem finiteGLSubgroupHomeomorphGL_inclusion (F : NatFlag 𝕜 E)
       intro s f
       induction s using Finset.cons_induction with
       | empty => simp
-      | cons a s ha ih => simp only [Finset.sum_cons, Finsupp.add_apply, ih]
+      | cons a s ha ih => simp only [Finset.sum_cons, add_apply, ih]
     rw [map_sum, hsum_apply]
-    simp only [map_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul,
+    simp only [map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
       (adaptedBasis F (k + 1)).repr_self, Finsupp.single_apply]
     refine Fin.lastCases ?_ (fun i' ↦ ?_) i
     · have hf : ¬ ((Fin.last (k + 1) : ℕ) < k + 1 ∧ (j'.castSucc : ℕ) < k + 1) := by
         simp
       rw [dite_eq_right_iff.mpr (fun h ↦ absurd h hf)]
-      simp [(Fin.castSucc_ne_last j').symm, Fin.castSucc_ne_last]
+      simp [fun x : Fin (k + 1) ↦ (Fin.castSucc_ne_last x).symm]
     · have ht : (i'.castSucc : ℕ) < k + 1 ∧ (j'.castSucc : ℕ) < k + 1 :=
         ⟨i'.isLt, j'.isLt⟩
       rw [Finset.sum_eq_single i']
@@ -640,7 +647,7 @@ theorem finiteGLSubgroupHomeomorphGL_inclusion (F : NatFlag 𝕜 E)
         dsimp only [c, y]
         exact (finiteGLSubgroupHomeomorphGL_apply_entry F P k T i' j').symm
       · intro r _ hri
-        rw [ite_eq_right_iff.mpr (fun h ↦ absurd (Fin.castSucc_injective (k + 1) h) hri),
+        rw [ite_eq_right_iff.mpr (fun h ↦ absurd (Fin.castSucc_injective (k + 1) h.symm) hri),
           mul_zero]
       · intro hi'
         exact absurd (Finset.mem_univ i') hi'
@@ -737,13 +744,13 @@ private lemma cwType_ulift {X : Type u} [TopologicalSpace X] [hCW : TauCeti.CWTy
           obtain ⟨j, x, hx, heq⟩ := mem_iUnion.1 hn
           exact ⟨n, ⟨j⟩, x, hx, congrArg ULift.up heq⟩ }
   let toFun : C(ULift.{v, u} X, C') :=
-    ⟨fun x ↦ ⟨⟨(e x.down).1⟩, (e x.down).2⟩,
-      continuous_uliftUp.comp (continuous_subtype_val.comp (e.continuous.comp continuous_uliftDown))
+    ⟨fun x ↦ ⟨⟨(e x.down).val⟩, (e x.down).property⟩,
+      continuous_uliftUp.comp (continuous_subtypeVal.comp (e.continuous.comp continuous_uliftDown))
         |>.subtype_mk _⟩
   let invFun : C(C', ULift.{v, u} X) :=
-    ⟨fun y ↦ ⟨e.symm ⟨y.1.down, y.2⟩⟩,
+    ⟨fun y ↦ ⟨e.symm ⟨y.val.down, y.property⟩⟩,
       continuous_uliftUp.comp (e.invFun.continuous.comp
-        ((continuous_uliftDown.comp continuous_subtype_val).subtype_mk _))⟩
+        ((continuous_uliftDown.comp continuous_subtypeVal).subtype_mk _))⟩
   have hleft : (invFun.comp toFun).Homotopic (ContinuousMap.id (ULift.{v, u} X)) := by
     obtain ⟨H⟩ := e.left_inv
     exact ⟨{ toFun := fun p ↦ ⟨H (p.1, p.2.down)⟩
@@ -753,17 +760,17 @@ private lemma cwType_ulift {X : Type u} [TopologicalSpace X] [hCW : TauCeti.CWTy
              map_one_left := fun x ↦ congrArg ULift.up (H.map_one_left x.down) }⟩
   have hright : (toFun.comp invFun).Homotopic (ContinuousMap.id C') := by
     obtain ⟨H⟩ := e.right_inv
-    exact ⟨{ toFun := fun p ↦ ⟨⟨(H (p.1, ⟨p.2.1.down, p.2.2⟩)).1⟩,
-               (H (p.1, ⟨p.2.1.down, p.2.2⟩)).2⟩
-             continuous_toFun := continuous_uliftUp.comp (continuous_subtype_val.comp
+    exact ⟨{ toFun := fun p ↦ ⟨⟨(H (p.1, ⟨p.2.val.down, p.2.property⟩)).val⟩,
+               (H (p.1, ⟨p.2.val.down, p.2.property⟩)).property⟩
+             continuous_toFun := continuous_uliftUp.comp (continuous_subtypeVal.comp
                (H.continuous.comp (continuous_fst.prodMk
-                 ((continuous_uliftDown.comp continuous_subtype_val).comp continuous_snd
+                 ((continuous_uliftDown.comp continuous_subtypeVal).comp continuous_snd
                    |>.subtype_mk _))))
                |>.subtype_mk _
              map_zero_left := fun y ↦ Subtype.ext (congrArg ULift.up
-               (congrArg Subtype.val (H.map_zero_left ⟨y.1.down, y.2⟩)))
+               (congrArg Subtype.val (H.map_zero_left ⟨y.val.down, y.property⟩)))
              map_one_left := fun y ↦ Subtype.ext (congrArg ULift.up
-               (congrArg Subtype.val (H.map_one_left ⟨y.1.down, y.2⟩))) }⟩
+               (congrArg Subtype.val (H.map_one_left ⟨y.val.down, y.property⟩))) }⟩
   let e' : ULift.{v, u} X ≃ₕ C' :=
     { toFun := toFun
       invFun := invFun
@@ -871,12 +878,12 @@ private lemma monotone_finiteGLStage (F : NatFlag 𝕜 E) (P : NormedPerturbatio
     Monotone (finiteGLStage F P) := by
   intro m n hmn z hz
   obtain ⟨x, rfl⟩ := hz
-  have hx : x.1 ∈ F.finiteGLSubgroup P (Nat.succPNat n) :=
-    F.finiteGLSubgroup_mono_of_le P (Nat.succPNat_mono hmn) x.2
-  refine ⟨⟨x.1, hx⟩, ?_⟩
+  have hx : x.val ∈ F.finiteGLSubgroup P (Nat.succPNat n) :=
+    F.finiteGLSubgroup_mono_of_le P (Nat.succPNat_mono hmn) x.property
+  refine ⟨⟨x.val, hx⟩, ?_⟩
   exact Topology.InductiveLimitUnion.ext
     ((Topology.InductiveLimitUnion.ofStep_val (S := finiteGLSteps F P) (Nat.succPNat n)
-      ⟨x.1, hx⟩).trans
+      ⟨x.val, hx⟩).trans
       (Topology.InductiveLimitUnion.ofStep_val (S := finiteGLSteps F P) (Nat.succPNat m) x).symm)
 
 private lemma iUnion_finiteGLStage (F : NatFlag 𝕜 E) (P : NormedPerturbationClass 𝕜 E) :
@@ -904,12 +911,12 @@ private lemma isCoherentWith_finiteGLStage (F : NatFlag 𝕜 E) (P : NormedPertu
   have hUn := hU _ ⟨(n : ℕ) - 1, rfl⟩
   let g : finiteGLSteps F P n → finiteGLStage F P ((n : ℕ) - 1) := fun x ↦
     ⟨Topology.InductiveLimitUnion.ofStep (finiteGLSteps F P) n x, by
-      have hx : x.1 ∈ finiteGLSteps F P m := by
+      have hx : x.val ∈ finiteGLSteps F P m := by
         rw [hpn]
-        exact x.2
-      refine ⟨⟨x.1, hx⟩, ?_⟩
+        exact x.property
+      refine ⟨⟨x.val, hx⟩, ?_⟩
       exact Topology.InductiveLimitUnion.ext
-        ((Topology.InductiveLimitUnion.ofStep_val (S := finiteGLSteps F P) m ⟨x.1, hx⟩).trans
+        ((Topology.InductiveLimitUnion.ofStep_val (S := finiteGLSteps F P) m ⟨x.val, hx⟩).trans
           (Topology.InductiveLimitUnion.ofStep_val (S := finiteGLSteps F P) n x).symm)⟩
   have hg : Continuous g :=
     (Topology.InductiveLimitUnion.continuous_ofStep (finiteGLSteps F P) n).subtype_mk _
@@ -941,7 +948,7 @@ private lemma stepHomeoStage_inclusion (F : NatFlag 𝕜 E) (P : NormedPerturbat
   apply Subtype.ext
   apply Topology.InductiveLimitUnion.ext
   let x' : F.finiteGLSubgroup P (Nat.succPNat (k + 1)) :=
-    ⟨x.1, F.finiteGLSubgroup_mono P ⟨k + 1, Nat.succ_pos k⟩ x.2⟩
+    ⟨x.val, F.finiteGLSubgroup_mono P ⟨k + 1, Nat.succ_pos k⟩ x.property⟩
   exact (Topology.InductiveLimitUnion.ofStep_val (S := finiteGLSteps F P) (Nat.succPNat k) x).trans
     (Topology.InductiveLimitUnion.ofStep_val (S := finiteGLSteps F P) (Nat.succPNat (k + 1))
       x').symm
@@ -959,7 +966,7 @@ private lemma stageHomeomorphGL_inclusion (F : NatFlag 𝕜 E) (P : NormedPertur
   rw [stepHomeoStage_inclusion]
   dsimp only [stageHomeomorphGL, Homeomorph.trans_apply]
   let x' : F.finiteGLSubgroup P ⟨k + 2, Nat.succ_pos (k + 1)⟩ :=
-    ⟨x.1, F.finiteGLSubgroup_mono P ⟨k + 1, Nat.succ_pos k⟩ x.2⟩
+    ⟨x.val, F.finiteGLSubgroup_mono P ⟨k + 1, Nat.succ_pos k⟩ x.property⟩
   have h1 : (stepHomeoStage F P (k + 1)).symm (stepHomeoStage F P (k + 1) x') = x' :=
     (stepHomeoStage F P (k + 1)).symm_apply_apply x'
   have h2 : (stepHomeoStage F P k).symm (stepHomeoStage F P k x) = x :=
@@ -1041,11 +1048,11 @@ theorem exists_step_lift_of_isCompact {𝕜 : Type*} [RCLike 𝕜] {E : Type*}
   let N : ℕ+ := Nat.succPNat k
   have hmem : ∀ t : K, (g t).val ∈ F.finiteGLSubgroup P N := fun t ↦ by
     obtain ⟨x, hx⟩ := hk ⟨t, rfl⟩
-    have hxval : x.1 = (g t).val :=
+    have hxval : x.val = (g t).val :=
       (Topology.InductiveLimitUnion.ofStep_val (S := finiteGLSteps F P)
         (Nat.succPNat k) x).symm.trans (congrArg Topology.InductiveLimitUnion.val hx)
     rw [← hxval]
-    exact x.2
+    exact x.property
   have hEmb := isEmbedding_ofStep (finiteGLSteps F P) N
   let g₀_fun : K → F.finiteGLSubgroup P N := fun t ↦ ⟨(g t).val, hmem t⟩
   have hg₀_cont : Continuous g₀_fun := by
@@ -1079,11 +1086,11 @@ theorem exists_boundary_step_of_cube {𝕜 : Type*} [RCLike 𝕜] {E : Type*}
     (iUnion_finiteGLStage F P) hcomp
   refine ⟨Nat.succPNat k, fun t ht ↦ ?_⟩
   obtain ⟨x, hx⟩ := hk (Set.mem_image_of_mem g ht)
-  have hxval : x.1 = (g t).val :=
+  have hxval : x.val = (g t).val :=
     (Topology.InductiveLimitUnion.ofStep_val (S := finiteGLSteps F P)
       (Nat.succPNat k) x).symm.trans (congrArg Topology.InductiveLimitUnion.val hx)
   rw [← hxval]
-  exact x.2
+  exact x.property
 
 end CWTypeAndCompact
 

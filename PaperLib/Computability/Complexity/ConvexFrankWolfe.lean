@@ -71,12 +71,12 @@ theorem ratListToEuclid_normalizedPoint {m : ℕ} {inp : CenteredWmemInput}
     ratListToEuclid m (normalizedPoint inp) =
       ((inp.R : ℝ)⁻¹) • (ratListToEuclid m inp.point - ratListToEuclid m inp.center) := by
   ext i
-  have hi : i.1 < (normalizedPoint inp).length := by
-    rw [length_normalizedPoint (hp.trans hm.symm), hm]; exact i.2
+  have hi : i.val < (normalizedPoint inp).length := by
+    rw [length_normalizedPoint (hp.trans hm.symm), hm]; exact i.isLt
   rw [ratListToEuclid_apply, List.getD_eq_getElem _ _ hi]
   simp only [normalizedPoint, List.getElem_map, List.getElem_zip, PiLp.smul_apply, PiLp.sub_apply,
     ratListToEuclid_apply, smul_eq_mul]
-  rw [List.getD_eq_getElem _ _ (hp ▸ i.2), List.getD_eq_getElem _ _ (hm ▸ i.2)]
+  rw [List.getD_eq_getElem _ _ (hp ▸ i.isLt), List.getD_eq_getElem _ _ (hm ▸ i.isLt)]
   push_cast; ring
 
 /-- Precision exponent `g` for coordinate LMO inside Frank–Wolfe: satisfies
@@ -272,7 +272,7 @@ theorem frankWolfeWmem_valid {inp : CenteredWmemInput}
     obtain ⟨z, hz⟩ := hbody.nonempty
     refine ⟨z, hz, ?_⟩
     have heq : ratListToEuclid inp.center.length inp.point = z := by
-      ext i; exact absurd i.2 (by omega)
+      ext i; exact absurd i.isLt (by omega)
     rw [heq, sub_self, norm_zero]
     exact_mod_cast htol.le
   · have hemp_f : inp.center.isEmpty = false := Bool.eq_false_iff.mpr hemp
@@ -382,11 +382,11 @@ theorem frankWolfeWmem_valid {inp : CenteredWmemInput}
         have hc_len : cList.length = m := by simp [cList, hy1_len, hx_len]
         have hc_euclid : ratListToEuclid m cList = y1E - ratListToEuclid m xList := by
           ext i
-          rw [ratListToEuclid_apply, List.getD_eq_getElem _ _ (by rw [hc_len]; exact i.2)]
+          rw [ratListToEuclid_apply, List.getD_eq_getElem _ _ (by rw [hc_len]; exact i.isLt)]
           simp only [cList, List.getElem_map, List.getElem_zip, PiLp.sub_apply, y1E,
             ratListToEuclid_apply]
-          rw [List.getD_eq_getElem _ _ (by rw [hy1_len]; exact i.2),
-            List.getD_eq_getElem _ _ (by rw [hx_len]; exact i.2)]
+          rw [List.getD_eq_getElem _ _ (by rw [hy1_len]; exact i.isLt),
+            List.getD_eq_getElem _ _ (by rw [hx_len]; exact i.isLt)]
           push_cast; rfl
         set sInt := coordLmoLoop oracle inp cList g
         obtain ⟨hs_len, hs_abs, s_star, hs_mem, hs_inf, hs_opt⟩ :=
@@ -418,7 +418,7 @@ theorem frankWolfeWmem_valid {inp : CenteredWmemInput}
         have hη1 : η ≤ 1 := by
           dsimp [η]; rw [div_le_one (by positivity)]; linarith
         set sHatE : EuclideanSpace ℝ (Fin m) :=
-          WithLp.toLp 2 fun i : Fin m ↦ ((sInt.getD i.1 0 : ℤ) : ℝ) / (2 : ℝ) ^ (g + 5)
+          WithLp.toLp 2 fun i : Fin m ↦ ((sInt.getD i.val 0 : ℤ) : ℝ) / (2 : ℝ) ^ (g + 5)
         have hsHat_norm : ‖sHatE - s_star‖ ≤ Real.sqrt (m : ℝ) * γ := by
           have hsq : ‖sHatE - s_star‖ ^ 2 ≤ (Real.sqrt (m : ℝ) * γ) ^ 2 := by
             rw [PiLp.norm_sq_eq_of_L2, mul_pow, Real.sq_sqrt (Nat.cast_nonneg m)]
@@ -433,15 +433,16 @@ theorem frankWolfeWmem_valid {inp : CenteredWmemInput}
         have hx_upd : ratListToEuclid m (fwIterateList g (t + 1) S') =
             (1 - η) • ratListToEuclid m xList + η • sHatE := by
           ext i
-          have hiS' : i.1 < (fwIterateList g (t + 1) S').length := by
-            simp [fwIterateList, hS'_len, i.2]
+          have hiS' : i.val < (fwIterateList g (t + 1) S').length := by
+            simp [fwIterateList, hS'_len, i.isLt]
           rw [ratListToEuclid_apply, List.getD_eq_getElem _ _ hiS']
           simp only [fwIterateList, Nat.succ_ne_zero, decide_false, Bool.false_eq_true, ↓reduceIte,
             List.getElem_map, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul, sHatE]
-          have hiS'0 : i.1 < S'.length := by rw [hS'_len]; exact i.2
-          have hit0 : i.1 < st.2.length := by rw [htlen]; exact i.2
-          have his0 : i.1 < sInt.length := by rw [hs_len]; exact i.2
-          have hS'_i : S'[i.1]'hiS'0 = st.2[i.1]'hit0 + ((t + 1 : ℕ) : ℤ) * sInt[i.1]'his0 := by
+          have hiS'0 : i.val < S'.length := by rw [hS'_len]; exact i.isLt
+          have hit0 : i.val < st.2.length := by rw [htlen]; exact i.isLt
+          have his0 : i.val < sInt.length := by rw [hs_len]; exact i.isLt
+          have hS'_i : S'[i.val]'hiS'0 =
+            st.2[i.val]'hit0 + ((t + 1 : ℕ) : ℤ) * sInt[i.val]'his0 := by
             simp [S', List.getElem_zip]
           rw [hS'_i, List.getD_eq_getElem _ _ his0, Rat.divInt_eq_div]
           push_cast
@@ -449,7 +450,7 @@ theorem frankWolfeWmem_valid {inp : CenteredWmemInput}
           · subst ht0
             have hx0 : ratListToEuclid m xList i = 0 := by
               simp [xList, fwIterateList_zero, ratListToEuclid_apply]
-            have hst0 : st.2[i.1]'hit0 = 0 := by
+            have hst0 : st.2[i.val]'hit0 = 0 := by
               simp [st, init]
             rw [hx0, hst0]
             dsimp only [η]
@@ -457,9 +458,9 @@ theorem frankWolfeWmem_valid {inp : CenteredWmemInput}
             field_simp
             ring
           · have hxt : ratListToEuclid m xList i =
-                (2 * (st.2[i.1]'hit0 : ℝ)) /
+                (2 * (st.2[i.val]'hit0 : ℝ)) /
                   (((t : ℝ) * ((t : ℝ) + 1)) * (2 : ℝ) ^ (g + 5)) := by
-              have hix : i.1 < xList.length := by rw [hx_len]; exact i.2
+              have hix : i.val < xList.length := by rw [hx_len]; exact i.isLt
               rw [ratListToEuclid_apply, List.getD_eq_getElem _ _ hix]
               dsimp only [xList, fwIterateList]
               simp only [ht0, decide_false, Bool.false_eq_true, ↓reduceIte, List.getElem_map]
@@ -550,11 +551,11 @@ theorem frankWolfeWmem_valid {inp : CenteredWmemInput}
       rw [hsq, dotRatList_cast_eq_inner hdiff_len hdiff_len, real_inner_self_eq_norm_sq]
       congr 2
       ext i
-      rw [ratListToEuclid_apply, List.getD_eq_getElem _ _ (by rw [hdiff_len]; exact i.2)]
+      rw [ratListToEuclid_apply, List.getD_eq_getElem _ _ (by rw [hdiff_len]; exact i.isLt)]
       simp only [diffL, List.getElem_map, List.getElem_zip, PiLp.sub_apply, xFinE, y1E,
         ratListToEuclid_apply]
-      rw [List.getD_eq_getElem _ _ (by rw [hxFin_len]; exact i.2),
-        List.getD_eq_getElem _ _ (by rw [hy1_len]; exact i.2)]
+      rw [List.getD_eq_getElem _ _ (by rw [hxFin_len]; exact i.isLt),
+        List.getD_eq_getElem _ _ (by rw [hy1_len]; exact i.isLt)]
       push_cast; rfl
     set δ1Q : ℚ := inp.tol / inp.R
     have hδ1Q_R : ((δ1Q * δ1Q / 2 : ℚ) : ℝ) = δ1 ^ 2 / 2 := by

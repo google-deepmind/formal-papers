@@ -63,6 +63,11 @@ fields and normed fields:
   `Matrix.growthFactor_geBlockDiagOne_le`, `Matrix.growthFactor_geBlockDiagOne`,
   `Matrix.growthFactor_submatrix_castLE_le`, `Matrix.le_growthFactorSup`,
   `Matrix.growthFactorSup_mono`.
+
+## References
+
+* Alan Edelman, John Urschel, *Some New Results on the Maximum Growth Factor in Gaussian
+  Elimination*, arXiv:2303.04892 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

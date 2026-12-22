@@ -56,6 +56,12 @@ $E : S \to \mathcal{P}_{\mathrm{fin}}(A)$:
   `PaperLib.ProbabilityTheory.ndMinOptValue_le_ndMaxOptValue`,
   `PaperLib.ProbabilityTheory.ndMinOptQValue_le_ndMaxOptQValue`: greedy optimal policies,
   attainment, policy dominance, and order comparisons.
+
+## References
+
+* Sadek Belamfedel Alaoui, Adnane Saoud, *How to discretize continuous state-action spaces in
+  Q-learning: A symbolic control approach*, arXiv:2406.01548 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -86,7 +92,7 @@ lemma ndMaxOptBellmanOp_def (γ : ℝ) (v : S → ℝ) :
 lemma ndMaxOptBellmanOp_apply (γ : ℝ) (v : S → ℝ) (s : S) :
     ndMaxOptBellmanOp E hE Δ hΔ r γ v s =
       (E s).attach.sup' (hE s).attach
-        (fun a ↦ r s a.1 + γ * (Δ s a.1).sup' (hΔ s a.1 a.2) v) := by
+        (fun a ↦ r s a.val + γ * (Δ s a.val).sup' (hΔ s a.val a.property) v) := by
   simp only [ndMaxOptBellmanOp, ndMaxActionVal_def]
 
 /-- Every enabled action's maximal Bellman value is bounded above by `ndMaxOptBellmanOp`. -/
@@ -147,7 +153,7 @@ lemma ndMinOptBellmanOp_def (γ : ℝ) (v : S → ℝ) :
 lemma ndMinOptBellmanOp_apply (γ : ℝ) (v : S → ℝ) (s : S) :
     ndMinOptBellmanOp E hE Δ hΔ r γ v s =
       (E s).attach.sup' (hE s).attach
-        (fun a ↦ r s a.1 + γ * (Δ s a.1).inf' (hΔ s a.1 a.2) v) := by
+        (fun a ↦ r s a.val + γ * (Δ s a.val).inf' (hΔ s a.val a.property) v) := by
   simp only [ndMinOptBellmanOp, ndMinActionVal_def]
 
 /-- Every enabled action's minimal Bellman value is bounded above by `ndMinOptBellmanOp`. -/
@@ -211,7 +217,7 @@ pair. -/
 lemma ndMaxOptQBellmanOp_apply (γ : ℝ) (q : (Σ s : S, {a : A // a ∈ E s}) → ℝ)
     (sa : Σ s : S, {a : A // a ∈ E s}) :
     ndMaxOptQBellmanOp E hE Δ hΔ r γ q sa =
-      r sa.1 sa.2.1 + γ * (Δ sa.1 sa.2.1).sup' (hΔ sa.1 sa.2.1 sa.2.2)
+      r sa.1 sa.2.val + γ * (Δ sa.1 sa.2.val).sup' (hΔ sa.1 sa.2.val sa.2.property)
         (fun s' ↦ (E s').attach.sup' (hE s').attach (fun b ↦ q ⟨s', b⟩)) := by
   simp only [ndMaxOptQBellmanOp, ndMaxActionVal_def]
 
@@ -267,7 +273,7 @@ pair. -/
 lemma ndMinOptQBellmanOp_apply (γ : ℝ) (q : (Σ s : S, {a : A // a ∈ E s}) → ℝ)
     (sa : Σ s : S, {a : A // a ∈ E s}) :
     ndMinOptQBellmanOp E hE Δ hΔ r γ q sa =
-      r sa.1 sa.2.1 + γ * (Δ sa.1 sa.2.1).inf' (hΔ sa.1 sa.2.1 sa.2.2)
+      r sa.1 sa.2.val + γ * (Δ sa.1 sa.2.val).inf' (hΔ sa.1 sa.2.val sa.2.property)
         (fun s' ↦ (E s').attach.sup' (hE s').attach (fun b ↦ q ⟨s', b⟩)) := by
   simp only [ndMinOptQBellmanOp, ndMinActionVal_def]
 
@@ -334,7 +340,7 @@ private lemma opt_norm_op_sub_le_of_mono_add_const {T : (ι → ℝ) → (ι →
 private lemma opt_contractingWith_of_norm_sub_le {T : (ι → ℝ) → (ι → ℝ)} {γ : ℝ}
     (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1) (hnorm : ∀ v w : ι → ℝ, ‖T v - T w‖ ≤ γ * ‖v - w‖) :
     ContractingWith (⟨γ, hγ₀⟩ : ℝ≥0) T := by
-  refine ⟨Subtype.mk_lt_mk.mpr hγ₁, LipschitzWith.of_dist_le_mul fun v w ↦ ?_⟩
+  refine ⟨Nonneg.mk_lt_mk.mpr hγ₁, LipschitzWith.of_dist_le_mul fun v w ↦ ?_⟩
   change dist (T v) (T w) ≤ γ * dist v w
   simpa only [dist_eq_norm] using hnorm v w
 
@@ -639,7 +645,7 @@ theorem ndMaxOptQValue_eq_ndMaxActionVal {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ 
   rw [← congr_fun (ndMaxOptQBellmanOp_ndMaxOptQValue E hE Δ hΔ r hγ₀ hγ₁) sa,
     ndMaxOptQBellmanOp_apply, ndMaxActionVal_def]
   congr 2
-  exact Finset.sup'_congr (hΔ sa.1 sa.2.1 sa.2.2) rfl fun s' _ ↦
+  exact Finset.sup'_congr (hΔ sa.1 sa.2.val sa.2.property) rfl fun s' _ ↦
     (ndMaxOptValue_eq_sup'_ndMaxOptQValue E hE Δ hΔ r hγ₀ hγ₁ s').symm
 
 /-- Cross-equation linking `ndMaxOptQValue` and `ndMaxOptValue`:
@@ -647,7 +653,8 @@ $\overline{q}^*(s, a) = r(s, a) + \gamma \max_{s' \in \Delta(s, a)} \overline{v}
 theorem ndMaxOptQValue_apply_eq {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1)
     (s : S) (a : {a : A // a ∈ E s}) :
     ndMaxOptQValue E hE Δ hΔ r hγ₀ hγ₁ ⟨s, a⟩ =
-      r s a.1 + γ * (Δ s a.1).sup' (hΔ s a.1 a.2) (ndMaxOptValue E hE Δ hΔ r hγ₀ hγ₁) := by
+      r s a.val + γ * (Δ s a.val).sup' (hΔ s a.val a.property)
+          (ndMaxOptValue E hE Δ hΔ r hγ₀ hγ₁) := by
   have h := ndMaxOptQValue_eq_ndMaxActionVal E hE Δ hΔ r hγ₀ hγ₁ ⟨s, a⟩
   rw [ndMaxActionVal_def] at h
   exact h
@@ -676,7 +683,7 @@ theorem ndMinOptQValue_eq_ndMinActionVal {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ 
   rw [← congr_fun (ndMinOptQBellmanOp_ndMinOptQValue E hE Δ hΔ r hγ₀ hγ₁) sa,
     ndMinOptQBellmanOp_apply, ndMinActionVal_def]
   congr 2
-  exact Finset.inf'_congr (hΔ sa.1 sa.2.1 sa.2.2) rfl fun s' _ ↦
+  exact Finset.inf'_congr (hΔ sa.1 sa.2.val sa.2.property) rfl fun s' _ ↦
     (ndMinOptValue_eq_sup'_ndMinOptQValue E hE Δ hΔ r hγ₀ hγ₁ s').symm
 
 /-- Cross-equation linking `ndMinOptQValue` and `ndMinOptValue`:
@@ -684,7 +691,8 @@ $\underline{q}^*(s, a) = r(s, a) + \gamma \min_{s' \in \Delta(s, a)} \underline{
 theorem ndMinOptQValue_apply_eq {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1)
     (s : S) (a : {a : A // a ∈ E s}) :
     ndMinOptQValue E hE Δ hΔ r hγ₀ hγ₁ ⟨s, a⟩ =
-      r s a.1 + γ * (Δ s a.1).inf' (hΔ s a.1 a.2) (ndMinOptValue E hE Δ hΔ r hγ₀ hγ₁) := by
+      r s a.val + γ * (Δ s a.val).inf' (hΔ s a.val a.property)
+          (ndMinOptValue E hE Δ hΔ r hγ₀ hγ₁) := by
   have h := ndMinOptQValue_eq_ndMinActionVal E hE Δ hΔ r hγ₀ hγ₁ ⟨s, a⟩
   rw [ndMinActionVal_def] at h
   exact h
@@ -1018,10 +1026,10 @@ theorem ndReturn_le_ndMaxOptValue [Finite A] (r : S → A → ℝ) {γ : ℝ} (h
       have hfp := congr_fun (ndMaxOptBellmanOp_ndMaxOptValue E hE Δ hΔ r hγ₀ hγ₁) (s (k + i))
       exact (ndMaxActionVal_le_ndMaxOptBellmanOp E hE Δ hΔ r γ v (s (k + i)) act).trans_eq hfp
     have hsup : v (s (k + i + 1)) ≤
-        (Δ (s (k + i)) act.1).sup' (hΔ (s (k + i)) act.1 act.2) v :=
+        (Δ (s (k + i)) act.val).sup' (hΔ (s (k + i)) act.val act.property) v :=
       Finset.le_sup' v (isAdmissibleRun_iff.mp hrun (k + i)).2
     have hmul : γ * v (s (k + i + 1)) ≤
-        γ * (Δ (s (k + i)) act.1).sup' (hΔ (s (k + i)) act.1 act.2) v :=
+        γ * (Δ (s (k + i)) act.val).sup' (hΔ (s (k + i)) act.val act.property) v :=
       mul_le_mul_of_nonneg_left hsup hγ₀
     rw [ndMaxActionVal_def] at hle
     linarith
@@ -1066,7 +1074,8 @@ theorem exists_ndReturn_eq_ndMaxOptValue (r : S → A → ℝ) {γ : ℝ} (hγ�
       ∀ k : ℕ, ndReturn r γ s a k = ndMaxOptValue E hE Δ hΔ r hγ₀ hγ₁ (s k) := by
   let π := ndMaxGreedyPolicy E hE Δ hΔ r γ (ndMaxOptValue E hE Δ hΔ r hγ₀ hγ₁)
   obtain ⟨s, hs₀, hs_step, hret⟩ := exists_ndReturn_eq_ndMaxPolicyValue E Δ hΔ r hγ₀ hγ₁ π s₀
-  refine ⟨s, fun t ↦ (π (s t)).1, hs₀, isAdmissibleRun_iff.mpr fun t ↦ ⟨(π (s t)).2, hs_step t⟩,
+  refine ⟨s, fun t ↦ (π (s t)).val, hs₀, isAdmissibleRun_iff.mpr fun t ↦ ⟨(π
+      (s t)).property, hs_step t⟩,
     fun k ↦ ?_⟩
   rw [hret k, ndMaxPolicyValue_ndMaxGreedyPolicy]
 
@@ -1078,7 +1087,8 @@ theorem exists_ndReturn_eq_ndMinOptValue (r : S → A → ℝ) {γ : ℝ} (hγ�
       ∀ k : ℕ, ndReturn r γ s a k = ndMinOptValue E hE Δ hΔ r hγ₀ hγ₁ (s k) := by
   let π := ndMinGreedyPolicy E hE Δ hΔ r γ (ndMinOptValue E hE Δ hΔ r hγ₀ hγ₁)
   obtain ⟨s, hs₀, hs_step, hret⟩ := exists_ndReturn_eq_ndMinPolicyValue E Δ hΔ r hγ₀ hγ₁ π s₀
-  refine ⟨s, fun t ↦ (π (s t)).1, hs₀, isAdmissibleRun_iff.mpr fun t ↦ ⟨(π (s t)).2, hs_step t⟩,
+  refine ⟨s, fun t ↦ (π (s t)).val, hs₀, isAdmissibleRun_iff.mpr fun t ↦ ⟨(π
+      (s t)).property, hs_step t⟩,
     fun k ↦ ?_⟩
   rw [hret k, ndMinPolicyValue_ndMinGreedyPolicy]
 
@@ -1088,8 +1098,8 @@ return at least $\underline{v}^*(s_k)$. -/
 theorem ndMinOptValue_le_ndReturn_of_isNdMinGreedyPolicy (r : S → A → ℝ)
     {γ : ℝ} (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1) {π : ∀ s : S, {a : A // a ∈ E s}}
     (hπ : IsNdMinGreedyPolicy E hE Δ hΔ r γ (ndMinOptValue E hE Δ hΔ r hγ₀ hγ₁) π)
-    {s : ℕ → S} (hs : ∀ t : ℕ, s (t + 1) ∈ Δ (s t) (π (s t)).1) (k : ℕ) :
-    ndMinOptValue E hE Δ hΔ r hγ₀ hγ₁ (s k) ≤ ndReturn r γ s (fun t ↦ (π (s t)).1) k := by
+    {s : ℕ → S} (hs : ∀ t : ℕ, s (t + 1) ∈ Δ (s t) (π (s t)).val) (k : ℕ) :
+    ndMinOptValue E hE Δ hΔ r hγ₀ hγ₁ (s k) ≤ ndReturn r γ s (fun t ↦ (π (s t)).val) k := by
   rw [← ndMinPolicyValue_eq_ndMinOptValue_of_isNdMinGreedyPolicy E hE Δ hΔ r hγ₀ hγ₁ hπ]
   exact ndMinPolicyValue_le_ndReturn E Δ hΔ r hγ₀ hγ₁ π hs k
 end OptimalityAttainmentAndOrder

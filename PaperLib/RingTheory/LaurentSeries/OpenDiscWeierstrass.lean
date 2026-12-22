@@ -55,7 +55,7 @@ theorem weierstrass_division {L : Type u} [NormedField L] [IsUltrametricDist L] 
     (hgt : ∀ m : ℕ, d < m → ‖(f : L⟦X⟧).coeff m‖ * r ^ m < ‖f‖)
     (g : PowerSeries.IsRestricted.subring (R := L) r) :
     ∃ (q : PowerSeries.IsRestricted.subring (R := L) r) (R : L[X]),
-      R.degree < d ∧ g.1 = q.1 * f.1 + (R : L⟦X⟧) ∧ ‖q‖ * ‖f‖ ≤ ‖g‖ := by
+      R.degree < d ∧ g.val = q.val * f.val + (R : L⟦X⟧) ∧ ‖q‖ * ‖f‖ ≤ ‖g‖ := by
   have hr : 0 < r := Fact.out
   have hf_dist : TauCeti.PowerSeries.IsDistinguished r d (f : L⟦X⟧) := by
     refine ⟨?_, fun m hm ↦ ?_⟩
@@ -69,7 +69,7 @@ theorem weierstrass_division {L : Type u} [NormedField L] [IsUltrametricDist L] 
     intro h0
     rw [h0, norm_zero, zero_mul] at hd
     exact hf_ne hd.symm
-  obtain ⟨q₀, r₀, hq₀, hr₀, heq⟩ := hf_mul.exists_mul_add_eq hr f.2 g.2
+  obtain ⟨q₀, r₀, hq₀, hr₀, heq⟩ := hf_mul.exists_mul_add_eq hr f.property g.property
   refine ⟨⟨q₀, hq₀⟩, r₀.trunc d, ?_, ?_, ?_⟩
   · rw [Polynomial.degree_lt_iff_coeff_zero]
     intro m hm
@@ -115,7 +115,7 @@ theorem isUnit_onOpenDisc_of_evalAt_ne_zero {L : Type u}
     rw [PowerSeries.onOpenDisc_iff]
     intro r hr0 hr1
     have hfr : (f : L⟦X⟧).IsRestricted r :=
-      (PowerSeries.OnOpenDisc.mem_subring.mp f.2).isRestricted (by rwa [abs_of_pos hr0])
+      (PowerSeries.OnOpenDisc.mem_subring.mp f.property).isRestricted (by rwa [abs_of_pos hr0])
     obtain ⟨d, hd⟩ := TauCeti.PowerSeries.exists_isDistinguished hr0 hfr hf_ne
     have hd_zero : d = 0 := by
       by_contra hd_ne
@@ -130,33 +130,33 @@ theorem isUnit_onOpenDisc_of_evalAt_ne_zero {L : Type u}
       have hα_norm : ‖α‖ ≤ r :=
         hd.norm_le_of_mem_roots_of_isUnit_mul hr0 he hωm.natDegree_eq.le heq hα_mem
       have heval : (f : L⟦X⟧).evalAt α = 0 := by
-        rw [← heq, PowerSeries.IsRestricted.evalAt_mul e.2 (isRestricted_coe_poly hr0 ω)
+        rw [← heq, PowerSeries.IsRestricted.evalAt_mul e.property (isRestricted_coe_poly hr0 ω)
           hα_norm, PowerSeries.evalAt_coe, Polynomial.aeval_def, Algebra.algebraMap_self,
           Polynomial.eval₂_id, hα_root, mul_zero]
       exact hf α (hα_norm.trans_lt hr1) heval
     subst hd_zero
-    have hunit_r : IsUnit (⟨f.1, hfr⟩ : PowerSeries.IsRestricted.subring (R := L) r) :=
-      (TauCeti.PowerSeries.isUnit_iff_isDistinguished_zero hr0 ⟨f.1, hfr⟩).mpr hd
+    have hunit_r : IsUnit (⟨f.val, hfr⟩ : PowerSeries.IsRestricted.subring (R := L) r) :=
+      (TauCeti.PowerSeries.isUnit_iff_isDistinguished_zero hr0 ⟨f.val, hfr⟩).mpr hd
     obtain ⟨v, hv⟩ := hunit_r
     have hv_inv : ((v⁻¹ : (PowerSeries.IsRestricted.subring (R := L) r)ˣ) :
-        PowerSeries.IsRestricted.subring (R := L) r).1 = invf := by
+        PowerSeries.IsRestricted.subring (R := L) r).val = invf := by
       have hv_mul : (f : L⟦X⟧) * ((v⁻¹ : (PowerSeries.IsRestricted.subring (R := L) r)ˣ) :
-          PowerSeries.IsRestricted.subring (R := L) r).1 = 1 := by
+          PowerSeries.IsRestricted.subring (R := L) r).val = 1 := by
         have h1 : (v : PowerSeries.IsRestricted.subring (R := L) r) * (v⁻¹ : _) = 1 := v.mul_inv
         have h2 := congrArg Subtype.val h1
         simpa [hv] using h2
       calc ((v⁻¹ : (PowerSeries.IsRestricted.subring (R := L) r)ˣ) :
-            PowerSeries.IsRestricted.subring (R := L) r).1
+            PowerSeries.IsRestricted.subring (R := L) r).val
           = 1 * ((v⁻¹ : (PowerSeries.IsRestricted.subring (R := L) r)ˣ) :
-              PowerSeries.IsRestricted.subring (R := L) r).1 := (one_mul _).symm
+              PowerSeries.IsRestricted.subring (R := L) r).val := (one_mul _).symm
         _ = (invf * (f : L⟦X⟧)) * ((v⁻¹ : (PowerSeries.IsRestricted.subring (R := L) r)ˣ) :
-              PowerSeries.IsRestricted.subring (R := L) r).1 := by rw [mul_comm invf, hmul]
+              PowerSeries.IsRestricted.subring (R := L) r).val := by rw [mul_comm invf, hmul]
         _ = invf * ((f : L⟦X⟧) * ((v⁻¹ : (PowerSeries.IsRestricted.subring (R := L) r)ˣ) :
-              PowerSeries.IsRestricted.subring (R := L) r).1) := mul_assoc _ _ _
+              PowerSeries.IsRestricted.subring (R := L) r).val) := mul_assoc _ _ _
         _ = invf := by rw [hv_mul, mul_one]
     rw [← hv_inv]
     exact ((v⁻¹ : (PowerSeries.IsRestricted.subring (R := L) r)ˣ) :
-      PowerSeries.IsRestricted.subring (R := L) r).2
+      PowerSeries.IsRestricted.subring (R := L) r).property
   refine ⟨⟨f, ⟨invf, PowerSeries.OnOpenDisc.mem_subring.mpr hinv_disc⟩, ?_, ?_⟩, rfl⟩
   · exact Subtype.ext hmul
   · exact Subtype.ext (by rw [mul_comm]; exact hmul)
@@ -173,10 +173,10 @@ theorem shiftedEulerDeriv_affineAlgHom {L : Type u} [NormedField L] [IsUltrametr
           (show ‖a‖ * (1 : ℝ) ≤ 1 by simpa using ha.le) f : L⟦X⟧) =
       (TauCeti.PowerSeries.OnOpenDisc.affineAlgHom ha
         (show ‖a‖ * (1 : ℝ) ≤ 1 by simpa using ha.le)
-        ⟨PowerSeries.X * PowerSeries.derivative f.1,
+        ⟨PowerSeries.X * PowerSeries.derivative f.val,
           PowerSeries.OnOpenDisc.mem_subring.mpr
             (PowerSeries.onOpenDisc_X.mul
-              (PowerSeries.OnOpenDisc.mem_subring.mp f.2).derivative)⟩ : L⟦X⟧) := by
+              (PowerSeries.OnOpenDisc.mem_subring.mp f.property).derivative)⟩ : L⟦X⟧) := by
   have ha1 : ‖a‖ * (1 : ℝ) ≤ 1 := by simpa using ha.le
   let xSub : PowerSeries.OnOpenDisc.subring L 1 :=
     PowerSeries.OnOpenDisc.polynomialHom Polynomial.X
@@ -184,12 +184,12 @@ theorem shiftedEulerDeriv_affineAlgHom {L : Type u} [NormedField L] [IsUltrametr
     simp [xSub, PowerSeries.OnOpenDisc.coe_polynomialHom]
   let dfSub : PowerSeries.OnOpenDisc.subring L 1 :=
     TauCeti.PowerSeries.OnOpenDisc.derivative f
-  have hdfSub : (dfSub : L⟦X⟧) = PowerSeries.derivative f.1 :=
+  have hdfSub : (dfSub : L⟦X⟧) = PowerSeries.derivative f.val :=
     TauCeti.PowerSeries.OnOpenDisc.coe_derivative f
-  have hsub : (⟨PowerSeries.X * PowerSeries.derivative f.1,
+  have hsub : (⟨PowerSeries.X * PowerSeries.derivative f.val,
       PowerSeries.OnOpenDisc.mem_subring.mpr
         (PowerSeries.onOpenDisc_X.mul
-          (PowerSeries.OnOpenDisc.mem_subring.mp f.2).derivative)⟩ :
+          (PowerSeries.OnOpenDisc.mem_subring.mp f.property).derivative)⟩ :
       PowerSeries.OnOpenDisc.subring L 1) = xSub * dfSub :=
     Subtype.ext (by simp [hxSub, hdfSub])
   have hderiv := congrArg Subtype.val
@@ -214,21 +214,21 @@ theorem shiftedEulerDeriv_affineAlgHom {L : Type u} [NormedField L] [IsUltrametr
 `TauCeti.PowerSeries.OnOpenDisc.affineAlgHom ha (by simpa using ha.le) f`. -/
 theorem hasSum_coeff_affineAlgHom {L : Type u} [NormedField L] [IsUltrametricDist L]
     [CompleteSpace L] {a : L} (ha : ‖a‖ < 1) (f : PowerSeries.OnOpenDisc.subring L 1) (k : ℕ) :
-    HasSum (fun m : ℕ ↦ ((m.choose k : L) * f.1.coeff m) * a ^ m)
+    HasSum (fun m : ℕ ↦ ((m.choose k : L) * f.val.coeff m) * a ^ m)
       ((TauCeti.PowerSeries.OnOpenDisc.affineAlgHom ha
         (show ‖a‖ * (1 : ℝ) ≤ 1 by simpa using ha.le) f : L⟦X⟧).coeff k) := by
   have ha1 : ‖a‖ * (1 : ℝ) ≤ 1 := by simpa using ha.le
   rw [TauCeti.PowerSeries.OnOpenDisc.coe_affineAlgHom ha ha1 f, PowerSeries.coeff_rescale,
     PowerSeries.coeff_taylor]
-  have hhd : (PowerSeries.hasseDeriv k f.1).OnOpenDisc 1 :=
-    (PowerSeries.OnOpenDisc.mem_subring.mp f.2).hasseDeriv k
-  have hsum : HasSum (fun n : ℕ ↦ (PowerSeries.hasseDeriv k f.1).coeff n * a ^ n)
-      ((PowerSeries.hasseDeriv k f.1).evalAt a) := by
+  have hhd : (PowerSeries.hasseDeriv k f.val).OnOpenDisc 1 :=
+    (PowerSeries.OnOpenDisc.mem_subring.mp f.property).hasseDeriv k
+  have hsum : HasSum (fun n : ℕ ↦ (PowerSeries.hasseDeriv k f.val).coeff n * a ^ n)
+      ((PowerSeries.hasseDeriv k f.val).evalAt a) := by
     simpa [smul_eq_mul] using hhd.hasSum_evalAt (A := L) ha
-  have hmul : HasSum (fun n : ℕ ↦ a ^ k * ((PowerSeries.hasseDeriv k f.1).coeff n * a ^ n))
-      (a ^ k * (PowerSeries.hasseDeriv k f.1).evalAt a) :=
+  have hmul : HasSum (fun n : ℕ ↦ a ^ k * ((PowerSeries.hasseDeriv k f.val).coeff n * a ^ n))
+      (a ^ k * (PowerSeries.hasseDeriv k f.val).evalAt a) :=
     hsum.mul_left (a ^ k)
-  have hzero : ∑ i ∈ Finset.range k, ((i.choose k : L) * f.1.coeff i) * a ^ i = 0 := by
+  have hzero : ∑ i ∈ Finset.range k, ((i.choose k : L) * f.val.coeff i) * a ^ i = 0 := by
     apply Finset.sum_eq_zero
     intro i hi
     rw [Nat.choose_eq_zero_of_lt (Finset.mem_range.mp hi), Nat.cast_zero, zero_mul, zero_mul]
@@ -418,7 +418,8 @@ theorem isUnit_det_of_eulerDeriv_eq_mul_sub_mul {L : Type u}
     exact one_ne_zero hfa
   let g : PowerSeries.OnOpenDisc.subring L 1 := TauCeti.PowerSeries.OnOpenDisc.taylorHom ha Y.det
   let t : PowerSeries.OnOpenDisc.subring L 1 := TauCeti.PowerSeries.OnOpenDisc.taylorHom ha A.trace
-  have hg_ode : (PowerSeries.C a + PowerSeries.X) * PowerSeries.derivative g.1 = t.1 * g.1 := by
+  have hg_ode : (PowerSeries.C a + PowerSeries.X) * PowerSeries.derivative g.val =
+      t.val * g.val := by
     let xSub : PowerSeries.OnOpenDisc.subring L 1 :=
       PowerSeries.OnOpenDisc.polynomialHom Polynomial.X
     let dYSub : PowerSeries.OnOpenDisc.subring L 1 :=
@@ -426,7 +427,7 @@ theorem isUnit_det_of_eulerDeriv_eq_mul_sub_mul {L : Type u}
     have hsub_eq : xSub * dYSub = A.trace * Y.det := Subtype.ext <| by
       simpa [xSub, dYSub, δ, PowerSeries.OnOpenDisc.coe_polynomialHom,
         TauCeti.PowerSeries.OnOpenDisc.coe_derivative] using hdet_eq
-    have hshift_eq := congrArg (fun z ↦ (TauCeti.PowerSeries.OnOpenDisc.taylorHom ha z).1) hsub_eq
+    have hshift_eq := congrArg (fun z ↦ (TauCeti.PowerSeries.OnOpenDisc.taylorHom ha z).val) hsub_eq
     simp only [map_mul, Subring.coe_mul] at hshift_eq
     have hX : (TauCeti.PowerSeries.OnOpenDisc.taylorHom ha xSub : L⟦X⟧) =
         PowerSeries.C a + PowerSeries.X := by
@@ -436,21 +437,21 @@ theorem isUnit_det_of_eulerDeriv_eq_mul_sub_mul {L : Type u}
         PowerSeries.OnOpenDisc.coe_polynomialHom, Polynomial.taylor_X]
       simp [add_comm]
     have hD : (TauCeti.PowerSeries.OnOpenDisc.taylorHom ha dYSub : L⟦X⟧) =
-        PowerSeries.derivative g.1 := by
+        PowerSeries.derivative g.val := by
       rw [← TauCeti.PowerSeries.OnOpenDisc.derivative_taylorHom ha Y.det,
         TauCeti.PowerSeries.OnOpenDisc.coe_derivative]
     rw [hX, hD] at hshift_eq
     exact hshift_eq
-  have hg_zero : ∀ k : ℕ, g.1.coeff k = 0 := by
+  have hg_zero : ∀ k : ℕ, g.val.coeff k = 0 := by
     intro k
     induction k using Nat.strong_induction_on with
     | ind k ih =>
       rcases k with _ | k
-      · rw [show g.1 = PowerSeries.taylor a Y.det.1 from
+      · rw [show g.val = PowerSeries.taylor a Y.det.val from
             TauCeti.PowerSeries.OnOpenDisc.coe_taylorHom ha Y.det,
           PowerSeries.coeff_taylor, PowerSeries.hasseDeriv_zero, LinearMap.id_apply, hfa]
       · have hcoeff := congrArg (PowerSeries.coeff k) hg_ode
-        have hrhs : (t.1 * g.1).coeff k = 0 := by
+        have hrhs : (t.val * g.val).coeff k = 0 := by
           rw [PowerSeries.coeff_mul]
           apply Finset.sum_eq_zero
           intro ij hij
@@ -458,10 +459,10 @@ theorem isUnit_det_of_eulerDeriv_eq_mul_sub_mul {L : Type u}
             have := Finset.mem_antidiagonal.mp hij
             omega
           rw [ih ij.2 hj, mul_zero]
-        have hlhs : ((PowerSeries.C a + PowerSeries.X) * PowerSeries.derivative g.1).coeff k =
-            a * ((k + 1 : L) * g.1.coeff (k + 1)) := by
+        have hlhs : ((PowerSeries.C a + PowerSeries.X) * PowerSeries.derivative g.val).coeff k =
+            a * ((k + 1 : L) * g.val.coeff (k + 1)) := by
           rw [add_mul, map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_derivative]
-          have hx : (PowerSeries.X * PowerSeries.derivative g.1).coeff k = 0 := by
+          have hx : (PowerSeries.X * PowerSeries.derivative g.val).coeff k = 0 := by
             rcases k with _ | k'
             · simp
             · rw [PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_derivative,
@@ -470,18 +471,18 @@ theorem isUnit_det_of_eulerDeriv_eq_mul_sub_mul {L : Type u}
           ring
         rw [hlhs, hrhs] at hcoeff
         have hk1 : ((k + 1 : ℕ) : L) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero k)
-        have hmul0 : (a * ((k + 1 : ℕ) : L)) * g.1.coeff (k + 1) = 0 := by
+        have hmul0 : (a * ((k + 1 : ℕ) : L)) * g.val.coeff (k + 1) = 0 := by
           push_cast
           rw [mul_assoc, hcoeff]
         exact (mul_eq_zero.mp hmul0).resolve_left (mul_ne_zero ha0 hk1)
-  have hg0 : g.1 = 0 := by
+  have hg0 : g.val = 0 := by
     ext k
     rw [hg_zero k, map_zero]
-  have heval_neg : g.1.evalAt (-a) = 1 := by
-    rw [show g.1 = PowerSeries.taylor a Y.det.1 from
+  have heval_neg : g.val.evalAt (-a) = 1 := by
+    rw [show g.val = PowerSeries.taylor a Y.det.val from
           TauCeti.PowerSeries.OnOpenDisc.coe_taylorHom ha Y.det,
       PowerSeries.OnOpenDisc.evalAt_taylor
-        (PowerSeries.OnOpenDisc.mem_subring.mp Y.det.2) ha (by simpa using ha),
+        (PowerSeries.OnOpenDisc.mem_subring.mp Y.det.property) ha (by simpa using ha),
       neg_add_cancel, PowerSeries.evalAt_at_zero, Algebra.algebraMap_self, RingHom.id_apply, hdet0]
   rw [hg0, PowerSeries.evalAt_zero] at heval_neg
   exact zero_ne_one heval_neg
@@ -765,7 +766,7 @@ theorem norm_le_of_forall_evalAt_le (p : ℕ) [Fact p.Prime] {L : Type u}
   let f : L⟦X⟧ := DiscAnalyticElement.toPowerSeries (fun _ ↦ rfl) g
   have hf_bdd : ∀ m : ℕ, ‖f.coeff m‖ ≤ ‖(g : AnalyticElement L)‖ := by
     intro m
-    change ‖(DiscAnalyticElement.toPowerSeries (fun _ ↦ rfl) g).coeff m‖ ≤ ‖g.1.val‖
+    change ‖(DiscAnalyticElement.toPowerSeries (fun _ ↦ rfl) g).coeff m‖ ≤ ‖g.val.val‖
     rw [DiscAnalyticElement.coeff_toPowerSeries]
     exact (AmiceRing.norm_le_iff.mp le_rfl) m
   have hf_disc : f.OnOpenDisc 1 :=
@@ -884,17 +885,17 @@ theorem norm_le_of_forall_evalAt_le (p : ℕ) [Fact p.Prime] {L : Type u}
         (𝓝 (‖f.coeff m‖ * 1 ^ m)) :=
       (hc_tend.pow m).const_mul ‖f.coeff m‖
     simpa only [one_pow, mul_one] using le_of_tendsto hlim (Filter.Eventually.of_forall hseq)
-  change ‖g.1.val‖ ≤ C
+  change ‖g.val.val‖ ≤ C
   rw [AmiceRing.norm_le_iff]
   intro n
   by_cases hn : 0 ≤ n
-  · have hEq : g.1.val.coeff n = f.coeff n.toNat := by
-      change (AnalyticElement.toAmice g.1).coeff n = _
+  · have hEq : g.val.val.coeff n = f.coeff n.toNat := by
+      change (AnalyticElement.toAmice g.val).coeff n = _
       rw [DiscAnalyticElement.coeff_toPowerSeries, Int.toNat_of_nonneg hn]
     rw [hEq]
     exact hcoeff_le n.toNat
-  · rw [show g.1.val.coeff n = 0 from
-      (mem_discAnalyticElement_iff (fun _ ↦ rfl) g.1).mp g.2 n (not_le.mp hn), norm_zero]
+  · rw [show g.val.val.coeff n = 0 from
+      (mem_discAnalyticElement_iff (fun _ ↦ rfl) g.val).mp g.property n (not_le.mp hn), norm_zero]
     exact hC
 
 end

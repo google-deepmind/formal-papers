@@ -43,6 +43,12 @@ quotient hyperfields:
 - `KrasnerHyperfield.exists_finite_card_eq`, `KrasnerQuotient.exists_finite_card_eq`,
   `KrasnerHyperfield.exists_nonIso_same_card`: existence and non-uniqueness up to isomorphism of
   finite Krasner hyperfields of every order `n ≥ 2`.
+
+## References
+
+* Surdive Atamewoue Tsafack, Ogadoa Amassayoga, Babatunde Onasanya, Yuming Feng, *Existence
+  theorem of finite Krasner hyperfields*, arXiv:2104.08888 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

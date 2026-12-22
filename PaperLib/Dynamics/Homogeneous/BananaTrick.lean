@@ -70,6 +70,8 @@ with explicit complex coordinates, and density from forward `dilation` invarianc
   doi:10.2307/120997, MR1652916.
 - M. Einsiedler and T. Ward, *Ergodic Theory with a View Towards Number Theory*, Graduate Texts
   in Mathematics **259**, Springer, 2011, ISBN 978-0-85729-020-5.
+* Nguyen-Thi Dang, Nihar Gargava, Jialun Li, *Density of shapes of periodic tori in the cubic
+  case*, arXiv:2502.12754 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -258,18 +260,18 @@ private lemma gl2ToModularLattice_mul_sl2Int (g : GL (Fin 2) ℝ) (γ : SL(2, �
         gl2ToModularLattice h by
     by_cases hpos : 0 < g.det.val
     · exact this g hpos γ
-    · let σ : SL(2, ℤ) := ⟨flipGL2Int.1 * (γ : Matrix (Fin 2) (Fin 2) ℤ) * flipGL2Int.1,
+    · let σ : SL(2, ℤ) := ⟨flipGL2Int.val * (γ : Matrix (Fin 2) (Fin 2) ℤ) * flipGL2Int.val,
         by simp [flipGL2Int, Fin.prod_univ_two]⟩
       have hconj : (g * (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ) γ).toGL) *
           Matrix.GeneralLinearGroup.map (Int.castRingHom ℝ) flipGL2Int =
           gl2OrientPos g * (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ) σ).toGL := by
         rw [gl2OrientPos, ite_eq_right hpos]; apply Units.ext
-        have hmap_flip : (Int.castRingHom ℝ).mapMatrix flipGL2Int.1 =
+        have hmap_flip : (Int.castRingHom ℝ).mapMatrix flipGL2Int.val =
             Matrix.diagonal ![(1 : ℝ), -1] := coe_map_flipGL2Int
         simp only [GeneralLinearGroup.coe_mul, SpecialLinearGroup.coe_GL_coe_matrix,
           SpecialLinearGroup.map_apply_coe, ← RingHom.mapMatrix_apply, coe_map_flipGL2Int]
         have hσ_coe : (σ : Matrix (Fin 2) (Fin 2) ℤ) =
-            flipGL2Int.1 * (γ : Matrix (Fin 2) (Fin 2) ℤ) * flipGL2Int.1 := rfl
+            flipGL2Int.val * (γ : Matrix (Fin 2) (Fin 2) ℤ) * flipGL2Int.val := rfl
         rw [hσ_coe, map_mul, map_mul, hmap_flip, ← Matrix.mul_assoc, ← Matrix.mul_assoc]
         congr 1; nth_rw 1 [← Matrix.mul_one (g : Matrix (Fin 2) (Fin 2) ℝ)]
         rw [← diag_flip_mul_self ℝ]; simp only [Matrix.mul_assoc]
@@ -289,13 +291,13 @@ theorem gl2ToModularLattice_mul_int (g : GL (Fin 2) ℝ) (γ : GL (Fin 2) ℤ) :
     gl2ToModularLattice (g * Matrix.GeneralLinearGroup.map (Int.castRingHom ℝ) γ) =
       gl2ToModularLattice g := by
   rcases Int.units_eq_one_or γ.det with hdet1 | hdet_neg1
-  · let γ₀ : SL(2, ℤ) := ⟨γ.1, by simpa using congrArg Units.val hdet1⟩
+  · let γ₀ : SL(2, ℤ) := ⟨γ.val, by simpa using congrArg Units.val hdet1⟩
     have hEq : Matrix.GeneralLinearGroup.map (Int.castRingHom ℝ) γ =
         (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ) γ₀).toGL := by ext i j; rfl
     rw [hEq]; exact gl2ToModularLattice_mul_sl2Int g γ₀
   · let γ' : GL (Fin 2) ℤ := γ * flipGL2Int
     have hdet' : γ'.det = 1 := by simp [γ', hdet_neg1, det_flipGL2Int]
-    let γ₀ : SL(2, ℤ) := ⟨γ'.1, by simpa using congrArg Units.val hdet'⟩
+    let γ₀ : SL(2, ℤ) := ⟨γ'.val, by simpa using congrArg Units.val hdet'⟩
     have hγ : γ = γ' * flipGL2Int := by simp [γ', mul_assoc, flipGL2Int_mul_self]
     have hEq : Matrix.GeneralLinearGroup.map (Int.castRingHom ℝ) γ' =
         (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ) γ₀).toGL := by ext i j; rfl
@@ -382,7 +384,8 @@ private lemma mem_lattice_iff_exists_mulVec_basisToGL2 {Λ : Submodule ℤ (Fin 
       zsmul_eq_mul, Pi.mul_apply, Pi.intCast_def, Matrix.mulVec, dotProduct,
       basisToGL2_apply] at hi ⊢; linarith
   · rintro ⟨z, rfl⟩
-    convert Submodule.sum_mem Λ (fun j (_ : j ∈ Finset.univ) ↦ Submodule.smul_mem Λ (z j) (b j).2)
+    convert Submodule.sum_mem Λ (fun j (_ : j ∈ Finset.univ) ↦ Submodule.smul_mem Λ (z j)
+        (b j).property)
       using 1
     ext i; simp only [Matrix.mulVec, dotProduct, basisToGL2_apply, Fin.sum_univ_two, Pi.add_apply,
       zsmul_eq_mul, Pi.mul_apply, Pi.intCast_def]; ring
@@ -518,24 +521,24 @@ instance instIsZLatticeGL2Lattice (g : GL (Fin 2) ℝ) : IsZLattice ℝ (gl2Latt
   rw [planarLatticeShape_eq_gl2ToModularLattice_basisToGL2 b, hb]
 
 private lemma mulVec_map_intCast_bijective (γ : GL (Fin 2) ℤ) :
-    Function.Bijective (fun z : Fin 2 → ℤ ↦ γ.1.mulVec z) := by
+    Function.Bijective (fun z : Fin 2 → ℤ ↦ γ.val.mulVec z) := by
   refine ⟨fun z₁ z₂ h ↦ ?_, fun w ↦ ⟨(↑γ⁻¹ : Matrix (Fin 2) (Fin 2) ℤ).mulVec w, ?_⟩⟩
   · dsimp only at h
-    calc z₁ = ((↑γ⁻¹ : Matrix (Fin 2) (Fin 2) ℤ) * γ.1).mulVec z₁ := by
+    calc z₁ = ((↑γ⁻¹ : Matrix (Fin 2) (Fin 2) ℤ) * γ.val).mulVec z₁ := by
             rw [Units.inv_mul, Matrix.one_mulVec]
-      _ = (↑γ⁻¹ : Matrix (Fin 2) (Fin 2) ℤ).mulVec (γ.1.mulVec z₂) := by
+      _ = (↑γ⁻¹ : Matrix (Fin 2) (Fin 2) ℤ).mulVec (γ.val.mulVec z₂) := by
             rw [← Matrix.mulVec_mulVec, h]
       _ = z₂ := by rw [Matrix.mulVec_mulVec, Units.inv_mul, Matrix.one_mulVec]
   · dsimp only; rw [Matrix.mulVec_mulVec, Units.mul_inv, Matrix.one_mulVec]
 
 private lemma exists_mulVec_mul_int_iff (A : Matrix (Fin 2) (Fin 2) ℝ) (γ : GL (Fin 2) ℤ)
     (v : Fin 2 → ℝ) :
-    (∃ z : Fin 2 → ℤ, (A * (Int.castRingHom ℝ).mapMatrix γ.1).mulVec (fun i ↦ (z i : ℝ)) = v) ↔
+    (∃ z : Fin 2 → ℤ, (A * (Int.castRingHom ℝ).mapMatrix γ.val).mulVec (fun i ↦ (z i : ℝ)) = v) ↔
       ∃ z : Fin 2 → ℤ, A.mulVec (fun i ↦ (z i : ℝ)) = v := by
-  have hcast : ∀ z : Fin 2 → ℤ, (fun i ↦ ((γ.1.mulVec z i : ℤ) : ℝ)) =
-      ((Int.castRingHom ℝ).mapMatrix γ.1).mulVec (fun i ↦ (z i : ℝ)) :=
+  have hcast : ∀ z : Fin 2 → ℤ, (fun i ↦ ((γ.val.mulVec z i : ℤ) : ℝ)) =
+      ((Int.castRingHom ℝ).mapMatrix γ.val).mulVec (fun i ↦ (z i : ℝ)) :=
     fun z ↦ by ext i; simp [Matrix.mulVec, dotProduct]
-  refine ⟨by rintro ⟨z, rfl⟩; exact ⟨γ.1.mulVec z, by rw [hcast, Matrix.mulVec_mulVec]⟩,
+  refine ⟨by rintro ⟨z, rfl⟩; exact ⟨γ.val.mulVec z, by rw [hcast, Matrix.mulVec_mulVec]⟩,
     fun ⟨z, hz⟩ ↦ ?_⟩
   obtain ⟨w, hw⟩ := (mulVec_map_intCast_bijective γ).2 z; dsimp only at hw
   exact ⟨w, by rw [← Matrix.mulVec_mulVec, ← hcast, hw, hz]⟩
@@ -550,7 +553,7 @@ theorem planarLatticeShape_eq_mk_iff (Λ : Submodule ℤ (Fin 2 → ℝ)) [Discr
     [IsZLattice ℝ Λ] (s : SL(2, ℝ)) :
     planarLatticeShape Λ = QuotientGroup.mk s ↔
       ∃ c : ℝ, 0 < c ∧ ∀ v : Fin 2 → ℝ,
-        (∃ z : Fin 2 → ℤ, s.1.mulVec (fun i ↦ (z i : ℝ)) = v) ↔
+        (∃ z : Fin 2 → ℤ, s.val.mulVec (fun i ↦ (z i : ℝ)) = v) ↔
           v ∈ c • (Λ : Set (Fin 2 → ℝ)) := by
   constructor
   · intro hshape
@@ -576,7 +579,7 @@ theorem planarLatticeShape_eq_mk_iff (Λ : Submodule ℤ (Fin 2 → ℝ)) [Discr
         c • (gPos : Matrix (Fin 2) (Fin 2) ℝ) := gl2PosToSL2_def gPos hgPos
     refine ⟨c, hc, fun v ↦ ?_⟩
     rw [Set.mem_smul_set_iff_inv_smul_mem₀ hc.ne', SetLike.mem_coe, ← hgPos_lat]
-    have hsl_range : (∃ z : Fin 2 → ℤ, s.1.mulVec (fun i ↦ (z i : ℝ)) = v) ↔
+    have hsl_range : (∃ z : Fin 2 → ℤ, s.val.mulVec (fun i ↦ (z i : ℝ)) = v) ↔
         ∃ z : Fin 2 → ℤ, (gl2PosToSL2 gPos hgPos : Matrix (Fin 2) (Fin 2) ℝ).mulVec
           (fun i ↦ (z i : ℝ)) = v := by
       rw [hs_eq]; exact exists_mulVec_mul_int_iff _ γ.toGL v
@@ -587,11 +590,11 @@ theorem planarLatticeShape_eq_mk_iff (Λ : Submodule ℤ (Fin 2 → ℝ)) [Discr
     let g : GL (Fin 2) ℝ := Units.mk0 c⁻¹ (inv_ne_zero hc.ne') • s.toGL
     have hEq : Λ = gl2Lattice g := by
       ext u; rw [mem_gl2Lattice_iff]
-      have hg_coe : (g : Matrix (Fin 2) (Fin 2) ℝ) = c⁻¹ • s.1 := rfl
+      have hg_coe : (g : Matrix (Fin 2) (Fin 2) ℝ) = c⁻¹ • s.val := rfl
       rw [hg_coe]; refine ⟨fun hu ↦ ?_, fun ⟨z, hz⟩ ↦ ?_⟩
       · obtain ⟨z, hz⟩ := (hΛ (c • u)).mpr ⟨u, hu, rfl⟩
         exact ⟨z, by rw [Matrix.smul_mulVec, hz, inv_smul_smul₀ hc.ne']⟩
-      · have hcu : s.1.mulVec (fun i ↦ (z i : ℝ)) = c • u := by
+      · have hcu : s.val.mulVec (fun i ↦ (z i : ℝ)) = c • u := by
           rw [← hz, Matrix.smul_mulVec, smul_inv_smul₀ hc.ne']
         have hmem := (hΛ (c • u)).mp ⟨z, hcu⟩
         rwa [Set.mem_smul_set_iff_inv_smul_mem₀ hc.ne', inv_smul_smul₀ hc.ne'] at hmem
@@ -606,58 +609,62 @@ section ModularCurve
 abbrev ModularCurveQuot : Type := MulAction.orbitRel.Quotient SL(2, ℤ) ℍ
 
 /-- For every `g ∈ SL(2, ℝ)`, the squared norm `g₀₀² + g₁₀²` of the first column is positive. -/
-theorem firstCol_sq_add_sq_pos (g : SL(2, ℝ)) : 0 < g.1 0 0 ^ 2 + g.1 1 0 ^ 2 := by
+theorem firstCol_sq_add_sq_pos (g : SL(2, ℝ)) : 0 < g.val 0 0 ^ 2 + g.val 1 0 ^ 2 := by
   by_contra hle; push Not at hle
-  have h0 : g.1 0 0 = 0 := by nlinarith [sq_nonneg (g.1 0 0), sq_nonneg (g.1 1 0)]
-  have h1 : g.1 1 0 = 0 := by nlinarith [sq_nonneg (g.1 0 0), sq_nonneg (g.1 1 0)]
+  have h0 : g.val 0 0 = 0 := by nlinarith [sq_nonneg (g.val 0 0), sq_nonneg (g.val 1 0)]
+  have h1 : g.val 1 0 = 0 := by nlinarith [sq_nonneg (g.val 0 0), sq_nonneg (g.val 1 0)]
   have hdet := g.fin_two_mul_sub_mul_eq_one
-  change g.1 0 0 * g.1 1 1 - g.1 0 1 * g.1 1 0 = 1 at hdet; rw [h0, h1] at hdet; norm_num at hdet
+  change g.val 0 0 * g.val 1 1 - g.val 0 1 * g.val 1 0 =
+      1 at hdet; rw [h0, h1] at hdet; norm_num at hdet
 
 /-- Explicit complex-coordinate formula for `g⁻¹ • UpperHalfPlane.I` (`g ∈ SL(2, ℝ)`). -/
 theorem coe_inv_smul_I (g : SL(2, ℝ)) :
     ((g⁻¹ • UpperHalfPlane.I : ℍ) : ℂ) =
-      (-(g.1 0 0 * g.1 0 1 + g.1 1 0 * g.1 1 1) + Complex.I) / (g.1 0 0 ^ 2 + g.1 1 0 ^ 2) := by
-  have hdenom_real : ((g.1 0 0 : ℂ) ^ 2 + (g.1 1 0 : ℂ) ^ 2) ≠ 0 := by
+      (-(g.val 0 0 * g.val 0 1 + g.val 1 0 * g.val 1 1) + Complex.I) / (g.val 0 0 ^ 2 +
+          g.val 1 0 ^ 2) := by
+  have hdenom_real : ((g.val 0 0 : ℂ) ^ 2 + (g.val 1 0 : ℂ) ^ 2) ≠ 0 := by
     exact_mod_cast (firstCol_sq_add_sq_pos g).ne'
-  have hdenom : (-(g.1 1 0 : ℂ)) * Complex.I + (g.1 0 0 : ℂ) ≠ 0 := by
+  have hdenom : (-(g.val 1 0 : ℂ)) * Complex.I + (g.val 0 0 : ℂ) ≠ 0 := by
     simpa only [UpperHalfPlane.denom, UpperHalfPlane.coe_I, SpecialLinearGroup.coe_GL_coe_matrix,
       SpecialLinearGroup.inv_apply_one_zero, SpecialLinearGroup.inv_apply_one_one,
       Complex.ofReal_neg] using UpperHalfPlane.denom_ne_zero g⁻¹.toGL UpperHalfPlane.I
-  have hdet : (g.1 0 0 : ℂ) * g.1 1 1 - g.1 0 1 * g.1 1 0 = 1 := by
+  have hdet : (g.val 0 0 : ℂ) * g.val 1 1 - g.val 0 1 * g.val 1 0 = 1 := by
     exact_mod_cast g.fin_two_mul_sub_mul_eq_one
   rw [UpperHalfPlane.coe_specialLinearGroup_apply]
   simp only [Algebra.algebraMap_self, RingHom.id_apply, SpecialLinearGroup.inv_apply_zero_zero,
     SpecialLinearGroup.inv_apply_zero_one, SpecialLinearGroup.inv_apply_one_zero,
     SpecialLinearGroup.inv_apply_one_one, UpperHalfPlane.coe_I, Complex.ofReal_neg]
-  change ((g.1 1 1 : ℂ) * Complex.I + -(g.1 0 1 : ℂ)) /
-      (-(g.1 1 0 : ℂ) * Complex.I + (g.1 0 0 : ℂ)) =
-    (-((g.1 0 0 : ℂ) * g.1 0 1 + (g.1 1 0 : ℂ) * g.1 1 1) + Complex.I) /
-      ((g.1 0 0 : ℂ) ^ 2 + (g.1 1 0 : ℂ) ^ 2)
+  change ((g.val 1 1 : ℂ) * Complex.I + -(g.val 0 1 : ℂ)) /
+      (-(g.val 1 0 : ℂ) * Complex.I + (g.val 0 0 : ℂ)) =
+    (-((g.val 0 0 : ℂ) * g.val 0 1 + (g.val 1 0 : ℂ) * g.val 1 1) + Complex.I) /
+      ((g.val 0 0 : ℂ) ^ 2 + (g.val 1 0 : ℂ) ^ 2)
   rw [div_eq_div_iff hdenom hdenom_real]
-  calc ((g.1 1 1 : ℂ) * Complex.I + -(g.1 0 1 : ℂ)) * ((g.1 0 0 : ℂ) ^ 2 + (g.1 1 0 : ℂ) ^ 2)
-    _ = (-((g.1 0 0 : ℂ) * g.1 0 1 + (g.1 1 0 : ℂ) * g.1 1 1) +
-          ((g.1 0 0 : ℂ) * g.1 1 1 - (g.1 0 1 : ℂ) * g.1 1 0) * Complex.I) *
-        (-(g.1 1 0 : ℂ) * Complex.I + (g.1 0 0 : ℂ)) := by ring_nf; rw [Complex.I_sq]; ring
-    _ = (-((g.1 0 0 : ℂ) * g.1 0 1 + (g.1 1 0 : ℂ) * g.1 1 1) + Complex.I) *
-        (-(g.1 1 0 : ℂ) * Complex.I + (g.1 0 0 : ℂ)) := by rw [hdet, one_mul]
+  calc ((g.val 1 1 : ℂ) * Complex.I + -(g.val 0 1 : ℂ)) * ((g.val 0 0 : ℂ) ^ 2 +
+      (g.val 1 0 : ℂ) ^ 2)
+    _ = (-((g.val 0 0 : ℂ) * g.val 0 1 + (g.val 1 0 : ℂ) * g.val 1 1) +
+          ((g.val 0 0 : ℂ) * g.val 1 1 - (g.val 0 1 : ℂ) * g.val 1 0) * Complex.I) *
+        (-(g.val 1 0 : ℂ) * Complex.I + (g.val 0 0 : ℂ)) := by ring_nf; rw [Complex.I_sq]; ring
+    _ = (-((g.val 0 0 : ℂ) * g.val 0 1 + (g.val 1 0 : ℂ) * g.val 1 1) + Complex.I) *
+        (-(g.val 1 0 : ℂ) * Complex.I + (g.val 0 0 : ℂ)) := by rw [hdet, one_mul]
 
 private lemma coe_inv_smul_I_rect (g : SL(2, ℝ)) :
     ((g⁻¹ • UpperHalfPlane.I : ℍ) : ℂ) =
-      Complex.ofReal (-(g.1 0 0 * g.1 0 1 + g.1 1 0 * g.1 1 1) / (g.1 0 0 ^ 2 + g.1 1 0 ^ 2)) +
-        Complex.ofReal (1 / (g.1 0 0 ^ 2 + g.1 1 0 ^ 2)) * Complex.I := by
+      Complex.ofReal (-(g.val 0 0 * g.val 0 1 + g.val 1 0 * g.val 1 1) / (g.val 0 0 ^ 2 +
+          g.val 1 0 ^ 2)) +
+        Complex.ofReal (1 / (g.val 0 0 ^ 2 + g.val 1 0 ^ 2)) * Complex.I := by
   rw [coe_inv_smul_I]; push_cast; ring
 
 /-- Real part of `g⁻¹ • UpperHalfPlane.I` for `g ∈ SL(2, ℝ)`. -/
 theorem re_inv_smul_I (g : SL(2, ℝ)) :
     (g⁻¹ • UpperHalfPlane.I).re =
-      -(g.1 0 0 * g.1 0 1 + g.1 1 0 * g.1 1 1) / (g.1 0 0 ^ 2 + g.1 1 0 ^ 2) := by
+      -(g.val 0 0 * g.val 0 1 + g.val 1 0 * g.val 1 1) / (g.val 0 0 ^ 2 + g.val 1 0 ^ 2) := by
   rw [← UpperHalfPlane.coe_re, coe_inv_smul_I_rect]
   simp only [Complex.add_re, Complex.ofReal_re, Complex.mul_re, Complex.I_re, Complex.ofReal_im,
     Complex.I_im, mul_zero]; ring
 
 /-- Imaginary part of `g⁻¹ • UpperHalfPlane.I` for `g ∈ SL(2, ℝ)`. -/
 theorem im_inv_smul_I (g : SL(2, ℝ)) :
-    (g⁻¹ • UpperHalfPlane.I).im = 1 / (g.1 0 0 ^ 2 + g.1 1 0 ^ 2) := by
+    (g⁻¹ • UpperHalfPlane.I).im = 1 / (g.val 0 0 ^ 2 + g.val 1 0 ^ 2) := by
   rw [← UpperHalfPlane.coe_im, coe_inv_smul_I_rect]
   simp only [Complex.add_im, Complex.ofReal_im, Complex.mul_im, Complex.ofReal_re, Complex.I_im,
     Complex.I_re, mul_one, mul_zero, add_zero, zero_add]
@@ -665,24 +672,24 @@ theorem im_inv_smul_I (g : SL(2, ℝ)) :
 /-- Squared complex modulus of `g⁻¹ • UpperHalfPlane.I` for `g ∈ SL(2, ℝ)`. -/
 theorem normSq_coe_inv_smul_I (g : SL(2, ℝ)) :
     Complex.normSq ((g⁻¹ • UpperHalfPlane.I : ℍ) : ℂ) =
-      (g.1 0 1 ^ 2 + g.1 1 1 ^ 2) / (g.1 0 0 ^ 2 + g.1 1 0 ^ 2) := by
-  have hpos : (g.1 0 0 ^ 2 + g.1 1 0 ^ 2) ≠ 0 := (firstCol_sq_add_sq_pos g).ne'
-  have hdet : g.1 0 0 * g.1 1 1 - g.1 0 1 * g.1 1 0 = 1 := g.fin_two_mul_sub_mul_eq_one
+      (g.val 0 1 ^ 2 + g.val 1 1 ^ 2) / (g.val 0 0 ^ 2 + g.val 1 0 ^ 2) := by
+  have hpos : (g.val 0 0 ^ 2 + g.val 1 0 ^ 2) ≠ 0 := (firstCol_sq_add_sq_pos g).ne'
+  have hdet : g.val 0 0 * g.val 1 1 - g.val 0 1 * g.val 1 0 = 1 := g.fin_two_mul_sub_mul_eq_one
   rw [Complex.normSq_apply, UpperHalfPlane.coe_re, UpperHalfPlane.coe_im, re_inv_smul_I,
     im_inv_smul_I]
-  have hlagrange : (g.1 0 0 * g.1 0 1 + g.1 1 0 * g.1 1 1) ^ 2 + 1 =
-      (g.1 0 0 ^ 2 + g.1 1 0 ^ 2) * (g.1 0 1 ^ 2 + g.1 1 1 ^ 2) := by
-    linear_combination (g.1 0 0 * g.1 1 1 - g.1 0 1 * g.1 1 0 + 1) * (-hdet)
+  have hlagrange : (g.val 0 0 * g.val 0 1 + g.val 1 0 * g.val 1 1) ^ 2 + 1 =
+      (g.val 0 0 ^ 2 + g.val 1 0 ^ 2) * (g.val 0 1 ^ 2 + g.val 1 1 ^ 2) := by
+    linear_combination (g.val 0 0 * g.val 1 1 - g.val 0 1 * g.val 1 0 + 1) * (-hdet)
   field_simp [hpos]; linarith
 
 @[fun_prop] private lemma continuous_inv_smul_I :
     Continuous (fun g : SL(2, ℝ) ↦ g⁻¹ • UpperHalfPlane.I) := by
   rw [UpperHalfPlane.isEmbedding_coe.continuous_iff]
-  have hentry (i j : Fin 2) : Continuous (fun g : SL(2, ℝ) ↦ g.1 i j) :=
-    (continuous_apply_apply i j).comp continuous_subtype_val
+  have hentry (i j : Fin 2) : Continuous (fun g : SL(2, ℝ) ↦ g.val i j) :=
+    (continuous_apply_apply i j).comp continuous_subtypeVal
   have hEq : ((↑) : ℍ → ℂ) ∘ (fun g : SL(2, ℝ) ↦ g⁻¹ • UpperHalfPlane.I) = fun g : SL(2, ℝ) ↦
-      (Complex.ofReal (-(g.1 0 0 * g.1 0 1 + g.1 1 0 * g.1 1 1)) + Complex.I) /
-        Complex.ofReal (g.1 0 0 ^ 2 + g.1 1 0 ^ 2) := by
+      (Complex.ofReal (-(g.val 0 0 * g.val 0 1 + g.val 1 0 * g.val 1 1)) + Complex.I) /
+        Complex.ofReal (g.val 0 0 ^ 2 + g.val 1 0 ^ 2) := by
     ext g; simpa [Complex.ofReal_neg] using coe_inv_smul_I g
   rw [hEq]
   refine Continuous.div ?_ ?_ (fun g ↦ by exact_mod_cast (firstCol_sq_add_sq_pos g).ne')
@@ -723,7 +730,7 @@ noncomputable def toModularCurve :
 
 /-- The modular curve projection `toModularCurve` is surjective. -/
 theorem surjective_toModularCurve : Function.Surjective toModularCurve := fun q ↦
-  Quotient.inductionOn' q fun z ↦ ⟨QuotientGroup.mk (UpperHalfPlane.toSL2R z)⁻¹, by
+  Quotient.inductionOn q fun z ↦ ⟨QuotientGroup.mk (UpperHalfPlane.toSL2R z)⁻¹, by
     rw [toModularCurve_mk, inv_inv, UpperHalfPlane.toSL2R_smul_I]⟩
 end ModularCurve
 
@@ -744,22 +751,22 @@ theorem dilation_conj_sl2UpperHorocycle (t s : ℝ) :
 private lemma coe_dilation_mul_unipotent_mul_int (t s : ℝ) (γ : SL(2, ℤ)) :
     ((Matrix.SpecialLinearGroup.dilation t * sl2UpperHorocycle s *
         Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ) γ) : Matrix (Fin 2) (Fin 2) ℝ) =
-      Matrix.of ![![Real.exp (t / 2) * ((γ.1 0 0 : ℝ) + s * (γ.1 1 0 : ℝ)),
-                    Real.exp (t / 2) * ((γ.1 0 1 : ℝ) + s * (γ.1 1 1 : ℝ))],
-                  ![Real.exp (-(t / 2)) * (γ.1 1 0 : ℝ),
-                    Real.exp (-(t / 2)) * (γ.1 1 1 : ℝ)]] := by
+      Matrix.of ![![Real.exp (t / 2) * ((γ.val 0 0 : ℝ) + s * (γ.val 1 0 : ℝ)),
+                    Real.exp (t / 2) * ((γ.val 0 1 : ℝ) + s * (γ.val 1 1 : ℝ))],
+                  ![Real.exp (-(t / 2)) * (γ.val 1 0 : ℝ),
+                    Real.exp (-(t / 2)) * (γ.val 1 1 : ℝ)]] := by
   ext i j; fin_cases i <;> fin_cases j <;>
     simp [Matrix.mul_apply, Fin.sum_univ_two, vecMul, dotProduct, left_distrib, mul_assoc]
 
 private lemma exists_banana_approx {Ω : Set (SL(2, ℝ) ⧸ specialLinearIntSubgroup 2)}
     (hΩ_dil : ∀ t : ℝ, 0 < t → ∀ x ∈ Ω, Matrix.SpecialLinearGroup.dilation t • x ∈ Ω)
     (hΩ_horo : ∀ s ∈ Set.Icc (0 : ℝ) 1, QuotientGroup.mk (sl2UpperHorocycle s) ∈ Ω)
-    (W : SL(2, ℝ)) (hC : W.1 1 0 ≠ 0) (n : ℕ) :
+    (W : SL(2, ℝ)) (hC : W.val 1 0 ≠ 0) (n : ℕ) :
     ∃ M : SL(2, ℝ), (QuotientGroup.mk M : SL(2, ℝ) ⧸ specialLinearIntSubgroup 2) ∈ Ω ∧
-      M.1 0 0 = W.1 0 0 ∧ M.1 1 0 = W.1 1 0 ∧
-      |M.1 1 1 - W.1 1 1| ≤ |W.1 1 0| / ((n : ℝ) + 2) := by
+      M.val 0 0 = W.val 0 0 ∧ M.val 1 0 = W.val 1 0 ∧
+      |M.val 1 1 - W.val 1 1| ≤ |W.val 1 0| / ((n : ℝ) + 2) := by
   -- Step 1: choose a large prime `P` and signed denominator `q = ±P` with `q / C > 1`.
-  set A := W.1 0 0; set C := W.1 1 0; set D := W.1 1 1
+  set A := W.val 0 0; set C := W.val 1 0; set D := W.val 1 1
   have hCabs : 0 < |C| := abs_pos.mpr hC
   obtain ⟨P, hP_ge, hP_prime⟩ := Nat.exists_infinite_primes (max (Nat.ceil |C| + 2) (n + 2))
   have hP_gt_C : |C| < (P : ℝ) := by
@@ -819,16 +826,16 @@ private lemma exists_banana_approx {Ω : Set (SL(2, ℝ) ⧸ specialLinearIntSub
       dsimp only [M]; rw [_root_.mul_inv_rev, mul_assoc, inv_mul_cancel, mul_one, ← map_inv]
     rw [hM_coset]; exact hΩ_dil t ht_pos _ (hΩ_horo s hs_mem)
   have hM_coe : (M : Matrix (Fin 2) (Fin 2) ℝ) = _ := coe_dilation_mul_unipotent_mul_int t s γ
-  have hM00 : M.1 0 0 = A := by
+  have hM00 : M.val 0 0 = A := by
     rw [hM_coe]; simp only [γ, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
       Matrix.cons_val_fin_one, hexp_pos]
     have hp_cast : (p : ℝ) + s * (q : ℝ) = (p₀ : ℝ) + x * (q : ℝ) := by
       rw [← hms]; dsimp only [p]; push_cast; ring
     rw [hp_cast]; dsimp only [x]; field_simp [hq_ne, hC]; ring
-  have hM10 : M.1 1 0 = C := by
+  have hM10 : M.val 1 0 = C := by
     rw [hM_coe]; simp only [γ, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
       Matrix.cons_val_fin_one, hexp_neg]; field_simp [hq_ne]
-  have hM11 : M.1 1 1 = (C / (q : ℝ)) * (k : ℝ) := by
+  have hM11 : M.val 1 1 = (C / (q : ℝ)) * (k : ℝ) := by
     rw [hM_coe]; simp only [γ, Matrix.of_apply, Matrix.cons_val_one, Matrix.cons_val_fin_one,
       hexp_neg]
   have hk_err : |(k : ℝ) - (q : ℝ) * D / C| ≤ 1 := by
@@ -837,8 +844,8 @@ private lemma exists_banana_approx {Ω : Set (SL(2, ℝ) ⧸ specialLinearIntSub
     dsimp only [k]; split_ifs
     · rw [Int.cast_add, Int.cast_one, abs_le]; exact ⟨by linarith, by linarith⟩
     · rw [abs_le]; exact ⟨by linarith, by linarith⟩
-  have hM11_bound : |M.1 1 1 - D| ≤ |C| / ((n : ℝ) + 2) := by
-    have hdiff : M.1 1 1 - D = (C / (q : ℝ)) * ((k : ℝ) - (q : ℝ) * D / C) := by
+  have hM11_bound : |M.val 1 1 - D| ≤ |C| / ((n : ℝ) + 2) := by
+    have hdiff : M.val 1 1 - D = (C / (q : ℝ)) * ((k : ℝ) - (q : ℝ) * D / C) := by
       rw [hM11]; field_simp [hq_ne, hC]
     rw [hdiff, abs_mul, abs_div, hq_abs]
     calc (|C| / (P : ℝ)) * |(k : ℝ) - (q : ℝ) * D / C|
@@ -856,27 +863,27 @@ theorem eq_univ_of_isClosed_dilation_smul_of_unitInterval_horocycle
     (hΩ_horo : ∀ s ∈ Set.Icc (0 : ℝ) 1, QuotientGroup.mk (sl2UpperHorocycle s) ∈ Ω) :
     Ω = Set.univ := by
   -- Step 1: handle `W 1 0 ≠ 0` by passing to the limit of `exists_banana_approx`.
-  have hmem_of_ne : ∀ W : SL(2, ℝ), W.1 1 0 ≠ 0 →
+  have hmem_of_ne : ∀ W : SL(2, ℝ), W.val 1 0 ≠ 0 →
       (QuotientGroup.mk W : SL(2, ℝ) ⧸ specialLinearIntSubgroup 2) ∈ Ω := fun W hC ↦ by
     choose M hM_mem hM00 hM10 hM11_bound using exists_banana_approx hΩ_dil hΩ_horo W hC
-    have hbound_zero : Tendsto (fun n : ℕ ↦ |W.1 1 0| / ((n : ℝ) + 2)) atTop (𝓝 0) := by
+    have hbound_zero : Tendsto (fun n : ℕ ↦ |W.val 1 0| / ((n : ℝ) + 2)) atTop (𝓝 0) := by
       have h2 := (tendsto_one_div_add_atTop_nhds_zero_nat.comp
-        (tendsto_add_atTop_nat 1)).const_mul |W.1 1 0|
+        (tendsto_add_atTop_nat 1)).const_mul |W.val 1 0|
       rw [mul_zero] at h2
       exact h2.congr fun n ↦ by simp only [Function.comp_apply, Nat.cast_add, Nat.cast_one]; ring
-    have h11 : Tendsto (fun n : ℕ ↦ (M n).1 1 1) atTop (𝓝 (W.1 1 1)) :=
+    have h11 : Tendsto (fun n : ℕ ↦ (M n).val 1 1) atTop (𝓝 (W.val 1 1)) :=
       tendsto_sub_nhds_zero_iff.mp <| squeeze_zero_norm
         (fun n ↦ by simpa only [Real.norm_eq_abs] using hM11_bound n) hbound_zero
-    have h00 : Tendsto (fun n : ℕ ↦ (M n).1 0 0) atTop (𝓝 (W.1 0 0)) :=
+    have h00 : Tendsto (fun n : ℕ ↦ (M n).val 0 0) atTop (𝓝 (W.val 0 0)) :=
       tendsto_const_nhds.congr fun n ↦ (hM00 n).symm
-    have h10 : Tendsto (fun n : ℕ ↦ (M n).1 1 0) atTop (𝓝 (W.1 1 0)) :=
+    have h10 : Tendsto (fun n : ℕ ↦ (M n).val 1 0) atTop (𝓝 (W.val 1 0)) :=
       tendsto_const_nhds.congr fun n ↦ (hM10 n).symm
-    have h01 : Tendsto (fun n : ℕ ↦ (M n).1 0 1) atTop (𝓝 (W.1 0 1)) := by
-      have hWdet : W.1 0 0 * W.1 1 1 - W.1 0 1 * W.1 1 0 = 1 := W.fin_two_mul_sub_mul_eq_one
-      rw [show W.1 0 1 = (W.1 0 0 * W.1 1 1 - 1) / W.1 1 0 by field_simp [hC]; linarith]
-      refine (((h11.const_mul (W.1 0 0)).sub tendsto_const_nhds).div_const (W.1 1 0)).congr
+    have h01 : Tendsto (fun n : ℕ ↦ (M n).val 0 1) atTop (𝓝 (W.val 0 1)) := by
+      have hWdet : W.val 0 0 * W.val 1 1 - W.val 0 1 * W.val 1 0 = 1 := W.fin_two_mul_sub_mul_eq_one
+      rw [show W.val 0 1 = (W.val 0 0 * W.val 1 1 - 1) / W.val 1 0 by field_simp [hC]; linarith]
+      refine (((h11.const_mul (W.val 0 0)).sub tendsto_const_nhds).div_const (W.val 1 0)).congr
         fun n ↦ ?_
-      have hMdet : (M n).1 0 0 * (M n).1 1 1 - (M n).1 0 1 * (M n).1 1 0 = 1 :=
+      have hMdet : (M n).val 0 0 * (M n).val 1 1 - (M n).val 0 1 * (M n).val 1 0 = 1 :=
         (M n).fin_two_mul_sub_mul_eq_one
       rw [hM00 n, hM10 n] at hMdet; field_simp [hC]; linarith
     have hM_tendsto : Tendsto M atTop (𝓝 W) :=
@@ -886,18 +893,18 @@ theorem eq_univ_of_isClosed_dilation_smul_of_unitInterval_horocycle
     exact hΩ_closed.mem_of_tendsto ((QuotientGroup.continuous_mk.tendsto W).comp hM_tendsto)
       (Eventually.of_forall hM_mem)
   -- Step 2: deduce membership for `W 1 0 = 0` by small lower-triangular perturbation.
-  ext x; simp only [mem_univ, iff_true]; refine Quotient.inductionOn' x fun W ↦ ?_
-  by_cases hC : W.1 1 0 ≠ 0
+  ext x; simp only [mem_univ, iff_true]; refine Quotient.inductionOn x fun W ↦ ?_
+  by_cases hC : W.val 1 0 ≠ 0
   · exact hmem_of_ne W hC
   · push Not at hC
-    have hWdet : W.1 0 0 * W.1 1 1 - W.1 0 1 * W.1 1 0 = 1 := W.fin_two_mul_sub_mul_eq_one
+    have hWdet : W.val 0 0 * W.val 1 1 - W.val 0 1 * W.val 1 0 = 1 := W.fin_two_mul_sub_mul_eq_one
     rw [hC, mul_zero, sub_zero] at hWdet
-    have hD : W.1 1 1 ≠ 0 := right_ne_zero_of_mul_eq_one hWdet
+    have hD : W.val 1 1 ≠ 0 := right_ne_zero_of_mul_eq_one hWdet
     let L : ℕ → SL(2, ℝ) := fun n ↦
       ⟨Matrix.of ![![1, 0], ![1 / ((n : ℝ) + 1), 1]], by simp [Matrix.det_fin_two_of]⟩
-    have hWL_ne : ∀ n : ℕ, (W * L n).1 1 0 ≠ 0 := fun n ↦ by
-      have hentry : (W * L n).1 1 0 = W.1 1 1 / ((n : ℝ) + 1) := by
-        change (W.1 * (L n).1) 1 0 = _
+    have hWL_ne : ∀ n : ℕ, (W * L n).val 1 0 ≠ 0 := fun n ↦ by
+      have hentry : (W * L n).val 1 0 = W.val 1 1 / ((n : ℝ) + 1) := by
+        change (W.val * (L n).val) 1 0 = _
         simp [L, Matrix.mul_apply, Fin.sum_univ_two, hC, div_eq_mul_inv]
       rw [hentry]; exact div_ne_zero hD (by positivity)
     have hL_tendsto : Tendsto L atTop (𝓝 1) :=
@@ -958,7 +965,7 @@ theorem not_dense_image_unitInterval_sl2UpperHorocycle :
       SL(2, ℝ) ⧸ specialLinearIntSubgroup 2) ∉ K := by
     rintro ⟨s, -, hs⟩
     rcases (mem_specialLinearIntSubgroup_iff _).mp (QuotientGroup.eq.mp hs) with ⟨γ, hγ⟩
-    have h11 := congrArg (fun M : SL(2, ℝ) ↦ M.1 1 1) hγ
+    have h11 := congrArg (fun M : SL(2, ℝ) ↦ M.val 1 1) hγ
     simp only [sl2UpperHorocycle_inv, Matrix.SpecialLinearGroup.coe_mul, Matrix.mul_apply,
       Fin.sum_univ_two, sl2UpperHorocycle_apply, Fin.isValue, one_ne_zero, ↓reduceIte,
       false_and, Matrix.SpecialLinearGroup.coe_dilation, Matrix.SpecialLinearGroup.map_apply_coe,
@@ -970,8 +977,8 @@ theorem not_dense_image_unitInterval_sl2UpperHorocycle :
     have hexp_lt : Real.exp (-1) < 1 := by
       simpa only [Real.exp_zero] using Real.exp_lt_exp.mpr (by norm_num : (-1 : ℝ) < 0)
     rw [← h11] at hexp_pos hexp_lt
-    have hz_pos : (0 : ℤ) < γ.1 1 1 := (Int.cast_lt (R := ℝ)).mp (by simpa using hexp_pos)
-    have hz_lt : γ.1 1 1 < 1 := (Int.cast_lt (R := ℝ)).mp (by simpa using hexp_lt)
+    have hz_pos : (0 : ℤ) < γ.val 1 1 := (Int.cast_lt (R := ℝ)).mp (by simpa using hexp_pos)
+    have hz_lt : γ.val 1 1 < 1 := (Int.cast_lt (R := ℝ)).mp (by simpa using hexp_lt)
     omega
   refine ⟨hK_ne, hK_comp, hK_closed, h2_not, fun hdense ↦ h2_not ?_⟩
   rw [← hK_closed.closure_eq, hdense.closure_eq]; exact mem_univ _
@@ -1096,13 +1103,13 @@ theorem exists_isClosed_nonempty_dilation_invariant_ne_univ :
     have hγ_inv : Matrix.SpecialLinearGroup.dilation T =
         Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ) γ⁻¹ := by
       rw [map_inv]; exact inv_eq_iff_eq_inv.mp (by simpa using hγ.symm)
-    have h00 := congrArg (fun M : SL(2, ℝ) ↦ M.1 0 0) hγ_inv
+    have h00 := congrArg (fun M : SL(2, ℝ) ↦ M.val 0 0) hγ_inv
     simp only [Matrix.SpecialLinearGroup.coe_dilation, Matrix.SpecialLinearGroup.map_apply_coe,
       Matrix.map_apply, Int.coe_castRingHom,
       Matrix.of_apply, Matrix.cons_val_zero, hexp_pos] at h00
     rw [h00] at hφ_sq_gt2 hφ_sq_lt3
-    have hz_gt : (2 : ℤ) < (γ⁻¹).1 0 0 := (Int.cast_lt (R := ℝ)).mp (by simpa using hφ_sq_gt2)
-    have hz_lt : (γ⁻¹).1 0 0 < 3 := (Int.cast_lt (R := ℝ)).mp (by simpa using hφ_sq_lt3)
+    have hz_gt : (2 : ℤ) < (γ⁻¹).val 0 0 := (Int.cast_lt (R := ℝ)).mp (by simpa using hφ_sq_gt2)
+    have hz_lt : (γ⁻¹).val 0 0 < 3 := (Int.cast_lt (R := ℝ)).mp (by simpa using hφ_sq_lt3)
     omega
   exact ⟨Ω, hΩ_comp, hΩ_closed, ⟨x₀, 0, ⟨le_rfl, hT_pos.le⟩, by simp⟩, hΩ_inv, h1_notMem,
     fun huniv ↦ h1_notMem (huniv ▸ mem_univ _)⟩

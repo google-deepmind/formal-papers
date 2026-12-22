@@ -9,7 +9,7 @@ public import TauCeti.Analysis.GradientFlow.GeodesicConvex
 public import TauCeti.MeasureTheory.Function.MetricDerivative.Basic
 
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.Uniform.Basic
 import TauCeti.Analysis.GradientFlow.MoreauYosida.Convex
 import TauCeti.Analysis.InnerProductSpace.CompleteSquare
@@ -41,7 +41,6 @@ approximations.
   minimal-norm subgradient as `τ ↓ 0`.
 * `TauCeti.descendingSlope_le_of_mem_strongSubdifferential`,
   `TauCeti.geodesicallyConvex_iff_convex_epigraph_sub`,
-  `TauCeti.existsUnique_mem_moreauYosidaResolvent_of_geodesicallyConvex`,
   `TauCeti.smul_sub_mem_strongSubdifferential_of_mem_moreauYosidaResolvent`,
   `TauCeti.descendingSlope_ne_top_iff_strongSubdifferential_nonempty`,
   `TauCeti.descendingSlope_eq_ofReal_norm_minimalSubgradient`, and
@@ -355,7 +354,7 @@ theorem eq_minimalSubgradient_iff (hne : (strongSubdifferential lam φ x).Nonemp
       let : Nonempty C := hne.to_subtype
       refine le_antisymm ?_ ?_
       · refine le_ciInf fun z ↦ ?_
-        simpa only [zero_sub, norm_neg] using norm_minimalSubgradient_le z.2
+        simpa only [zero_sub, norm_neg] using norm_minimalSubgradient_le z.property
       · exact ciInf_le ⟨0, forall_mem_range.2 fun _ ↦ norm_nonneg _⟩ (⟨m, hmC⟩ : C)
     have hproj := (norm_eq_iInf_iff_real_inner_le_zero hC_conv hmC (u := 0)).1 h_iInf
     refine ⟨hmC, fun v hv ↦ ?_⟩
@@ -398,8 +397,8 @@ private theorem exists_weak_subseq_of_norm_le [CompleteSpace H] {v : ℕ → H} 
     fun n ↦ mem_image_of_mem _ (mem_closedBall_zero_iff.2 ((hR n).trans (le_max_left R 0)))
   refine ⟨w, k, hk, mem_closedBall_zero_iff.1 hw, fun y ↦ ?_⟩
   have heval : Tendsto (fun n ↦ ⟪y, v (k n)⟫) atTop (𝓝 ⟪y, w⟫) :=
-    ((WeakBilin.eval_continuous (topDualPairing ℝ H).flip (innerSL ℝ y)).tendsto
-      (toWeakSpace ℝ H w)).comp hlim
+    ((LinearMap.IsWeak.continuous_eval (hB := WeakSpace.isWeak)
+      (WeakSpace.pairing ℝ H) (innerSL ℝ y)).tendsto (toWeakSpace ℝ H w)).comp hlim
   simpa only [real_inner_comm y] using heval
 
 private lemma mem_strongSubdifferential_of_weak_limit (hbot : ∀ z, φ z ≠ ⊥)
@@ -775,27 +774,6 @@ private lemma moreauYosidaResolvent_eq_shifted (hφ : IsProper φ) (hτ : 0 < τ
       simpa only [c, EReal.add_sub_cancel_right] using this,
     fun h ↦ add_le_add_left h c⟩
 
-/-- **Resolvent existence and uniqueness for `λ`-geodesically convex functionals.** On a Hilbert
-space `H`, for proper lower semicontinuous `λ`-geodesically convex `φ` and `0 < τ` with
-`0 < 1 + λ * τ`, `moreauYosidaResolvent φ τ x` is a singleton for every `x : H`. -/
-theorem existsUnique_mem_moreauYosidaResolvent_of_geodesicallyConvex [CompleteSpace H]
-    (hφ : IsProper φ) (hlsc : LowerSemicontinuous φ) (hgc : GeodesicallyConvex lam φ)
-    (hτ : 0 < τ) (hlamτ : 0 < 1 + lam * τ) (x : H) :
-    ∃! p : H, p ∈ moreauYosidaResolvent φ τ x := by
-  rw [moreauYosidaResolvent_eq_shifted hφ hτ hlamτ x]
-  have hσ : 0 < Real.toNNReal ((τ : ℝ) / (1 + lam * τ)) :=
-    Real.toNNReal_pos.2 (div_pos (NNReal.coe_pos.2 hτ) hlamτ)
-  have hlsc_sub : LowerSemicontinuous (fun z : H ↦ φ z - ((lam / 2 * ‖z‖ ^ 2 : ℝ) : EReal)) := by
-    have hcont : Continuous (fun z : H ↦ ((-(lam / 2 * ‖z‖ ^ 2) : ℝ) : EReal)) :=
-      continuous_coe_real_ereal.comp ((continuous_norm.pow 2).const_mul (lam / 2)).neg
-    have hadd : LowerSemicontinuous (fun z : H ↦ φ z + ((-(lam / 2 * ‖z‖ ^ 2) : ℝ) : EReal)) :=
-      hlsc.add' hcont.lowerSemicontinuous fun _ ↦
-        EReal.continuousAt_add (Or.inr (EReal.coe_ne_bot _)) (Or.inr (EReal.coe_ne_top _))
-    simpa only [EReal.coe_neg, ← sub_eq_add_neg] using hadd
-  exact existsUnique_mem_moreauYosidaResolvent (isProper_sub_quad hφ lam)
-    ((geodesicallyConvex_iff_convex_epigraph_sub hφ.ne_bot).1 hgc)
-    hlsc_sub hσ ((1 + lam * τ)⁻¹ • x)
-
 /-- Subdifferential optimality for a resolvent point of a `λ`-geodesically convex energy:
 `p ∈ moreauYosidaResolvent φ τ x` implies `(τ : ℝ)⁻¹ • (x - p) ∈ strongSubdifferential lam φ p`. -/
 theorem smul_sub_mem_strongSubdifferential_of_mem_moreauYosidaResolvent
@@ -847,7 +825,7 @@ private theorem exists_mem_strongSubdifferential_norm_le_slope [CompleteSpace H]
     linarith
   have hlamτ_pos (k : ℕ) : 0 < 1 + lam * τ k := lt_of_lt_of_le (by positivity) (hlamτ k)
   choose p hp_mem _ using fun k ↦
-    existsUnique_mem_moreauYosidaResolvent_of_geodesicallyConvex hφ hlsc hgc (hτ_pos k)
+    hgc.existsUnique_mem_moreauYosidaResolvent hlsc hx (hφ.ne_bot x) (hτ_pos k)
       (hlamτ_pos k) x
   set w : ℕ → H := fun k ↦ (τ k : ℝ)⁻¹ • (x - p k)
   have hw_sub (k : ℕ) : w k ∈ strongSubdifferential lam φ (p k) :=
@@ -975,7 +953,7 @@ theorem norm_minimalSubgradient_eq_iInf [CompleteSpace H]
     (hne : (strongSubdifferential lam φ x).Nonempty) :
     ‖minimalSubgradient lam φ x‖ = ⨅ v : strongSubdifferential lam φ x, ‖(v : H)‖ := by
   let : Nonempty (strongSubdifferential lam φ x) := hne.to_subtype
-  refine le_antisymm (le_ciInf fun v ↦ norm_minimalSubgradient_le v.2) ?_
+  refine le_antisymm (le_ciInf fun v ↦ norm_minimalSubgradient_le v.property) ?_
   exact ciInf_le ⟨0, forall_mem_range.2 fun _ ↦ norm_nonneg _⟩
     (⟨minimalSubgradient lam φ x, minimalSubgradient_mem hne⟩ : strongSubdifferential lam φ x)
 

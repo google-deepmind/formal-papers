@@ -38,6 +38,12 @@ this module develops two foundational components under standard Lean axioms:
   `Matrix.norm_sum_smul_rowLp_sq_le_opNorm`, `Matrix.norm_sum_rowLp_sq_le`,
   `Matrix.rowBlockGramLin`, `Matrix.norm_sub_smul_rowBlockGramLin_sq_le`,
   `Matrix.norm_sub_smul_rowBlockGramLin_le`.
+
+## References
+
+* Lu Cheng, Benjamin Jarman, Deanna Needell, Elizaveta Rebrova, *On Block Accelerations of
+  Quantile Randomized Kaczmarz for Corrupted Systems of Linear Equations*, arXiv:2206.12554
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -291,11 +297,11 @@ theorem finsetRowSubmatrix_def (A : Matrix m n ℝ) (τ : Finset m) :
 
 /-- Entrywise evaluation of `Matrix.finsetRowSubmatrix`. -/
 @[simp, grind =] theorem finsetRowSubmatrix_apply (A : Matrix m n ℝ) (τ : Finset m) (i : τ)
-    (j : n) : A.finsetRowSubmatrix τ i j = A i.1 j := by rfl
+    (j : n) : A.finsetRowSubmatrix τ i j = A i.val j := by rfl
 
 /-- Row vector of `A.finsetRowSubmatrix τ` at `i : τ` equals `A.rowLp i.1`. -/
 @[simp, grind =] theorem rowLp_finsetRowSubmatrix (A : Matrix m n ℝ) (τ : Finset m) (i : τ) :
-    (A.finsetRowSubmatrix τ).rowLp i = A.rowLp i.1 :=
+    (A.finsetRowSubmatrix τ).rowLp i = A.rowLp i.val :=
   WithLp.ofLp_injective 2 <| funext fun _ ↦ by simp
 
 /-- Squared Euclidean norm of `(A.finsetRowSubmatrix τ).toEuclideanLin x`. -/
@@ -304,7 +310,7 @@ theorem norm_finsetRowSubmatrix_toEuclideanLin_sq [Fintype n] [DecidableEq n] (A
     ‖(A.finsetRowSubmatrix τ).toEuclideanLin x‖ ^ 2 = ∑ i ∈ τ, ⟪A.rowLp i, x⟫_ℝ ^ 2 := by
   rw [EuclideanSpace.norm_sq_eq]
   have hterm (i : τ) : ‖((A.finsetRowSubmatrix τ).toEuclideanLin x) i‖ ^ 2 =
-      ⟪A.rowLp i.1, x⟫_ℝ ^ 2 := by
+      ⟪A.rowLp i.val, x⟫_ℝ ^ 2 := by
     rw [toEuclideanLin_apply_eq_inner_rowLp, rowLp_finsetRowSubmatrix, Real.norm_eq_abs, sq_abs]
   simp_rw [hterm]; exact Finset.sum_coe_sort τ fun i ↦ ⟪A.rowLp i, x⟫_ℝ ^ 2
 
@@ -365,8 +371,8 @@ private lemma singularValues_rowSubmatrix_orderEmbOfFin_eq [LinearOrder m] [Fint
   rw [EuclideanSpace.norm_sq_eq, norm_finsetRowSubmatrix_toEuclideanLin_sq,
     ← Finset.sum_coe_sort τ]
   let e : Fin s ≃ τ := (τ.orderIsoOfFin hs).toEquiv
-  refine Fintype.sum_equiv e _ (fun i : τ ↦ ⟪A.rowLp i.1, x⟫_ℝ ^ 2) fun j ↦ ?_
-  have hrow : (A.rowSubmatrix (τ.orderEmbOfFin hs).toEmbedding).rowLp j = A.rowLp (e j).1 :=
+  refine Fintype.sum_equiv e _ (fun i : τ ↦ ⟪A.rowLp i.val, x⟫_ℝ ^ 2) fun j ↦ ?_
+  have hrow : (A.rowSubmatrix (τ.orderEmbOfFin hs).toEmbedding).rowLp j = A.rowLp (e j).val :=
     WithLp.ofLp_injective 2 <| funext fun _ ↦ by simp [e]
   rw [toEuclideanLin_apply_eq_inner_rowLp, hrow, Real.norm_eq_abs, sq_abs]
 

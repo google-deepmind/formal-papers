@@ -40,6 +40,11 @@ bridging `SimpleGraph.schrijverTheta`, `SimpleGraph.IsOrthonormalRep`, and
   `SimpleGraph.schrijverTheta_eq_sSup_maxEigenvalue_repGramMatrix`.
 * `SimpleGraph.repGramMatrix_maxEigenvalue_top_fin_two`,
   `SimpleGraph.repGramMatrix_maxEigenvalue_bot_fin_two`.
+
+## References
+
+* Jiang Zhou, Changjiang Bu, *Spectral characterizations of local structures of graphs and
+  hypergraphs*, arXiv:2512.00896 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

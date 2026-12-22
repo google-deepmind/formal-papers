@@ -29,7 +29,7 @@ open PaperLib.SetTheory
 section LosTheorem
 
 private theorem mDef_all_mem_const {M : ZFClass.{u}} {V : ZFSet.{u}} (hVM : V ∈ M) :
-    ∀ n : ℕ, ModelDef M n fun xs ↦ ∀ i : Fin n, (xs i).1 ∈ V := by
+    ∀ n : ℕ, ModelDef M n fun xs ↦ ∀ i : Fin n, (xs i).val ∈ V := by
   intro n
   induction n with
   | zero => exact ModelDef.congr (fun _ ↦ ⟨fun _ ↦ trivial, fun _ i ↦ i.elim0⟩) ModelDef.of_true
@@ -43,11 +43,11 @@ private theorem mDef_all_mem_const {M : ZFClass.{u}} {V : ZFSet.{u}} (hVM : V �
 theorem mDef_realize_setClass {M : ZFClass.{u}} (hM : M.IsZFModel) {V : ZFSet.{u}} (hVM : V ∈ M) :
     ∀ {k m : ℕ} (φ : Language.set.BoundedFormula (Fin k) m),
       ModelDef M (k + m) fun xs ↦
-        (∀ i : Fin (k + m), (xs i).1 ∈ V) ∧
-        ∃ h : ∀ i : Fin (k + m), (xs i).1 ∈ V,
+        (∀ i : Fin (k + m), (xs i).val ∈ V) ∧
+        ∃ h : ∀ i : Fin (k + m), (xs i).val ∈ V,
           φ.Realize (M := setClass V)
-            (fun i ↦ ⟨(xs (Fin.castAdd m i)).1, h (Fin.castAdd m i)⟩)
-            (fun j ↦ ⟨(xs (Fin.natAdd k j)).1, h (Fin.natAdd k j)⟩) := by
+            (fun i ↦ ⟨(xs (Fin.castAdd m i)).val, h (Fin.castAdd m i)⟩)
+            (fun j ↦ ⟨(xs (Fin.natAdd k j)).val, h (Fin.natAdd k j)⟩) := by
   intro k m φ
   induction φ with
   | falsum =>
@@ -91,14 +91,14 @@ theorem mDef_realize_setClass {M : ZFClass.{u}} (hM : M.IsZFModel) {V : ZFSet.{u
     constructor
     · rintro ⟨hall, _, hreal⟩
       refine ⟨hall, ?_⟩
-      change (Term.realize (M := setClass V) _ (ts 0)).1 ∈
-        (Term.realize (M := setClass V) _ (ts 1)).1 at hreal
+      change (Term.realize (M := setClass V) _ (ts 0)).val ∈
+        (Term.realize (M := setClass V) _ (ts 1)).val at hreal
       rw [h0, h1] at hreal
       cases v₁ <;> cases v₂ <;> simpa [idx] using hreal
     · rintro ⟨hall, hrel⟩
       refine ⟨hall, hall, ?_⟩
-      change (Term.realize (M := setClass V) _ (ts 0)).1 ∈
-        (Term.realize (M := setClass V) _ (ts 1)).1
+      change (Term.realize (M := setClass V) _ (ts 0)).val ∈
+        (Term.realize (M := setClass V) _ (ts 1)).val
       rw [h0, h1]
       cases v₁ <;> cases v₂ <;> simpa [idx] using hrel
   | imp φ₁ φ₂ ih₁ ih₂ =>
@@ -113,13 +113,13 @@ theorem mDef_realize_setClass {M : ZFClass.{u}} (hM : M.IsZFModel) {V : ZFSet.{u
   | all ψ ih =>
     rename_i n
     let f : Fin (k + (n + 1)) → Fin ((k + n) + 1) := fun i ↦
-      if h : i.1 < k + n then (⟨i.1, h⟩ : Fin (k + n)).succ else 0
+      if h : i.val < k + n then (⟨i.val, h⟩ : Fin (k + n)).succ else 0
     have hf_cast : ∀ i : Fin k, f (Fin.castAdd (n + 1) i) = (Fin.castAdd n i).succ := fun i ↦ by
-      have hi : i.1 < k + n := Nat.lt_of_lt_of_le i.2 (Nat.le_add_right k n)
+      have hi : i.val < k + n := Nat.lt_of_lt_of_le i.isLt (Nat.le_add_right k n)
       exact Fin.ext (by simp [f, hi])
     have hf_nat_cast : ∀ j : Fin n,
         f (Fin.natAdd k j.castSucc) = (Fin.natAdd k j).succ := fun j ↦ by
-      have hj : k + j.1 < k + n := Nat.add_lt_add_left j.2 k
+      have hj : k + j.val < k + n := Nat.add_lt_add_left j.isLt k
       exact Fin.ext (by simp [f, hj])
     have hf_last : f (Fin.last (k + n)) = 0 := by
       exact Fin.ext (by simp [f])
@@ -130,13 +130,13 @@ theorem mDef_realize_setClass {M : ZFClass.{u}} (hM : M.IsZFModel) {V : ZFSet.{u
     constructor
     · rintro ⟨hall, _, hreal⟩
       refine ⟨hall, fun a haV ↦ ?_⟩
-      have haV' : a.1 ∈ V := by simpa using haV
-      have hall' : ∀ i : Fin (k + (n + 1)), (Matrix.vecCons a xs (f i)).1 ∈ V := fun i ↦ by
-        by_cases hi : i.1 < k + n
-        · simpa [f, hi] using hall ⟨i.1, hi⟩
+      have haV' : a.val ∈ V := by simpa using haV
+      have hall' : ∀ i : Fin (k + (n + 1)), (Matrix.vecCons a xs (f i)).val ∈ V := fun i ↦ by
+        by_cases hi : i.val < k + n
+        · simpa [f, hi] using hall ⟨i.val, hi⟩
         · simpa [f, hi] using haV'
       refine ⟨hall', hall', ?_⟩
-      have hr := hreal ⟨a.1, haV'⟩
+      have hr := hreal ⟨a.val, haV'⟩
       refine iff_of_eq (congrArg₂ (BoundedFormula.Realize ψ) (funext fun i ↦ ?_)
         (funext fun j ↦ ?_)) |>.mp hr
       · exact Subtype.ext (by simp [hf_cast i])
@@ -145,8 +145,8 @@ theorem mDef_realize_setClass {M : ZFClass.{u}} (hM : M.IsZFModel) {V : ZFSet.{u
         · exact Subtype.ext (by simp [hf_nat_cast j'])
     · rintro ⟨hall, hallA⟩
       refine ⟨hall, hall, fun y ↦ ?_⟩
-      have hyM : y.1 ∈ M := hM.isTransitiveClass.mem_of_mem hVM y.2
-      obtain ⟨_, _, hr⟩ := hallA ⟨y.1, hyM⟩ y.2
+      have hyM : y.val ∈ M := hM.isTransitiveClass.mem_of_mem hVM y.property
+      obtain ⟨_, _, hr⟩ := hallA ⟨y.val, hyM⟩ y.property
       refine iff_of_eq (congrArg₂ (BoundedFormula.Realize ψ) (funext fun i ↦ ?_)
         (funext fun j ↦ ?_)) |>.mp hr
       · exact Subtype.ext (by simp [hf_cast i])
@@ -161,18 +161,18 @@ private theorem mDef_subst_eval {M : ZFClass.{u}} (hM : M.IsZFModel) {Psub V : Z
     ∀ {r t : ℕ} (fns : Fin r → ZFSet.{u}) (hfns : ∀ i, fns i ∈ funcSpaceM M Psub V)
       {R : (Fin (r + t) → M) → Prop}, ModelDef M (r + t) R →
       ModelDef M (1 + t) fun xs ↦
-        (xs 0).1 ∈ Psub ∧
-        R (fun idx ↦ if h : idx.1 < r then
-            ⟨ZFSet.zfApp (fns ⟨idx.1, h⟩) (xs 0).1,
-              hM.zfApp_mem (mem_funcSpaceM_iff.mp (hfns ⟨idx.1, h⟩)).2⟩
-          else xs ⟨1 + (idx.1 - r), by omega⟩) := by
+        (xs 0).val ∈ Psub ∧
+        R (fun idx ↦ if h : idx.val < r then
+            ⟨ZFSet.zfApp (fns ⟨idx.val, h⟩) (xs 0).val,
+              hM.zfApp_mem (mem_funcSpaceM_iff.mp (hfns ⟨idx.val, h⟩)).2⟩
+          else xs ⟨1 + (idx.val - r), by omega⟩) := by
   intro r
   induction r with
   | zero =>
     intro t fns _ R hR
     refine ModelDef.congr (fun xs ↦ ?_)
       ((ModelDef.of_mem_const 0 ⟨Psub, hPsub⟩).and (hR.relabel (fun i : Fin (0 + t) ↦
-        ⟨1 + i.1, by omega⟩)))
+        ⟨1 + i.val, by omega⟩)))
     refine and_congr_right fun _ ↦ iff_of_eq (congrArg R (funext fun idx ↦ ?_))
     simp only [Function.comp_apply, not_lt_zero, ↓reduceDIte, Nat.sub_zero]
   | succ r ih =>
@@ -181,32 +181,32 @@ private theorem mDef_subst_eval {M : ZFClass.{u}} (hM : M.IsZFModel) {Psub V : Z
     have hfn0F : ZFSet.IsFunc Psub V (fns 0) := (mem_funcSpaceM_iff.mp (hfns 0)).1
     have hfn0M : fns 0 ∈ M := (mem_funcSpaceM_iff.mp (hfns 0)).2
     let fidx : Fin (r + 1 + t) → Fin (r + (1 + t)) := fun idx ↦
-      if idx.1 = 0 then ⟨r, by omega⟩
-      else if idx.1 < r + 1 then ⟨idx.1 - 1, by omega⟩
-      else ⟨idx.1, by omega⟩
+      if idx.val = 0 then ⟨r, by omega⟩
+      else if idx.val < r + 1 then ⟨idx.val - 1, by omega⟩
+      else ⟨idx.val, by omega⟩
     let R' : (Fin (r + (1 + t)) → M) → Prop := fun ys ↦ R (ys ∘ fidx)
     have hR' : ModelDef M (r + (1 + t)) R' := hR.relabel fidx
     have hstep := ih (t := 1 + t) (fun i ↦ fns i.succ) (fun i ↦ hfns i.succ) hR'
     let perm : Fin (1 + (1 + t)) → Fin (1 + t + 1) := fun j ↦
-      if j.1 = 0 then ⟨1, by omega⟩
-      else if j.1 = 1 then ⟨0, by omega⟩
-      else ⟨j.1, by omega⟩
+      if j.val = 0 then ⟨1, by omega⟩
+      else if j.val = 1 then ⟨0, by omega⟩
+      else ⟨j.val, by omega⟩
     have hstep' := hstep.relabel perm
     refine ModelDef.congr (fun xs ↦ ?_)
       (ModelDef.ex <| (mDef_pairMem_const htr ⟨fns 0, hfn0M⟩ 1 0).and hstep')
     simp only [Function.comp_apply, R']
-    have hvecEq : ∀ (y : M), y.1 = ZFSet.zfApp (fns 0) (xs 0).1 →
+    have hvecEq : ∀ (y : M), y.val = ZFSet.zfApp (fns 0) (xs 0).val →
         (fun idx : Fin (r + 1 + t) ↦
-          if h : idx.1 < r + 1 then
-            ⟨ZFSet.zfApp (fns ⟨idx.1, h⟩) (xs 0).1,
-              hM.zfApp_mem (mem_funcSpaceM_iff.mp (hfns ⟨idx.1, h⟩)).2⟩
-          else xs ⟨1 + (idx.1 - (r + 1)), by omega⟩) =
+          if h : idx.val < r + 1 then
+            ⟨ZFSet.zfApp (fns ⟨idx.val, h⟩) (xs 0).val,
+              hM.zfApp_mem (mem_funcSpaceM_iff.mp (hfns ⟨idx.val, h⟩)).2⟩
+          else xs ⟨1 + (idx.val - (r + 1)), by omega⟩) =
         ((fun j : Fin (r + (1 + t)) ↦
-            if hj : j.1 < r then
-              ⟨ZFSet.zfApp (fns (⟨j.1, hj⟩ : Fin r).succ) (Matrix.vecCons y xs (perm 0)).1,
-                hM.zfApp_mem (mem_funcSpaceM_iff.mp (hfns (⟨j.1, hj⟩ : Fin r).succ)).2⟩
+            if hj : j.val < r then
+              ⟨ZFSet.zfApp (fns (⟨j.val, hj⟩ : Fin r).succ) (Matrix.vecCons y xs (perm 0)).val,
+                hM.zfApp_mem (mem_funcSpaceM_iff.mp (hfns (⟨j.val, hj⟩ : Fin r).succ)).2⟩
             else
-              Matrix.vecCons y xs (perm ⟨1 + (j.1 - r), by omega⟩)) ∘ fidx) := fun y hyEq ↦
+              Matrix.vecCons y xs (perm ⟨1 + (j.val - r), by omega⟩)) ∘ fidx) := fun y hyEq ↦
       funext fun idx ↦ by
       have hp0 : Matrix.vecCons y xs (perm 0) = xs 0 := by
         have h1 : perm 0 = (0 : Fin (1 + t)).succ := Fin.ext rfl
@@ -215,29 +215,29 @@ private theorem mDef_subst_eval {M : ZFClass.{u}} (hM : M.IsZFModel) {Psub V : Z
         have h0 : perm ⟨1, by omega⟩ = 0 := Fin.ext rfl
         rw [h0, Matrix.cons_val_zero]
       simp only [Function.comp_apply]
-      by_cases h0 : idx.1 = 0
-      · have h0' : idx.1 < r + 1 := by omega
+      by_cases h0 : idx.val = 0
+      · have h0' : idx.val < r + 1 := by omega
         have hf : fidx idx = ⟨r, by omega⟩ := by simp only [fidx, h0, ↓reduceIte]
         have hnr : ¬ r < r := lt_irrefl r
         have h1r : (⟨1 + (r - r), by omega⟩ : Fin (1 + (1 + t))) = ⟨1, by omega⟩ :=
           Fin.ext (by simp)
         simp only [h0', ↓reduceDIte, hf, hnr, h1r, hp1]
         exact Subtype.ext (by
-          have : (⟨idx.1, h0'⟩ : Fin (r + 1)) = 0 := Fin.ext h0
+          have : (⟨idx.val, h0'⟩ : Fin (r + 1)) = 0 := Fin.ext h0
           simp [this, hyEq])
-      · by_cases hlt : idx.1 < r + 1
-        · have hsub : idx.1 - 1 < r := by omega
-          have hf : fidx idx = ⟨idx.1 - 1, by omega⟩ := by simp only [fidx, h0, hlt, ↓reduceIte]
+      · by_cases hlt : idx.val < r + 1
+        · have hsub : idx.val - 1 < r := by omega
+          have hf : fidx idx = ⟨idx.val - 1, by omega⟩ := by simp only [fidx, h0, hlt, ↓reduceIte]
           simp only [hlt, ↓reduceDIte, hf, hsub, hp0]
           exact Subtype.ext (by
-            have : (⟨idx.1 - 1, hsub⟩ : Fin r).succ = ⟨idx.1, hlt⟩ := Fin.ext (by simp; omega)
+            have : (⟨idx.val - 1, hsub⟩ : Fin r).succ = ⟨idx.val, hlt⟩ := Fin.ext (by simp; omega)
             simp [this])
-        · have hnlt : ¬ idx.1 < r := by omega
-          have hf : fidx idx = ⟨idx.1, by omega⟩ := by simp only [fidx, h0, hlt, ↓reduceIte]
-          have hge2 : perm ⟨1 + (idx.1 - r), by omega⟩ =
-              (⟨1 + (idx.1 - (r + 1)), by omega⟩ : Fin (1 + t)).succ := by
-            have hne0 : 1 + (idx.1 - r) ≠ 0 := by omega
-            have hne1 : 1 + (idx.1 - r) ≠ 1 := by omega
+        · have hnlt : ¬ idx.val < r := by omega
+          have hf : fidx idx = ⟨idx.val, by omega⟩ := by simp only [fidx, h0, hlt, ↓reduceIte]
+          have hge2 : perm ⟨1 + (idx.val - r), by omega⟩ =
+              (⟨1 + (idx.val - (r + 1)), by omega⟩ : Fin (1 + t)).succ := by
+            have hne0 : 1 + (idx.val - r) ≠ 0 := by omega
+            have hne1 : 1 + (idx.val - r) ≠ 1 := by omega
             apply Fin.ext
             simp only [perm, hne0, hne1, ↓reduceIte, Fin.val_succ]
             omega
@@ -255,13 +255,13 @@ private theorem mDef_subst_eval {M : ZFClass.{u}} (hM : M.IsZFModel) {Psub V : Z
     simp only [hcons1, hcons0]
     constructor
     · rintro ⟨hsP, hRval⟩
-      refine ⟨⟨ZFSet.zfApp (fns 0) (xs 0).1, hM.zfApp_mem hfn0M⟩,
+      refine ⟨⟨ZFSet.zfApp (fns 0) (xs 0).val, hM.zfApp_mem hfn0M⟩,
         pair_zfApp_mem_of_isFunc hfn0F hsP, ?_, ?_⟩
       · rw [hp0']; exact hsP
       · exact (iff_of_eq (congrArg R (hvecEq _ rfl))).mp hRval
     · rintro ⟨y, hyPair, hsP, hR'val⟩
       rw [hp0'] at hsP
-      have hyEq : y.1 = ZFSet.zfApp (fns 0) (xs 0).1 :=
+      have hyEq : y.val = ZFSet.zfApp (fns 0) (xs 0).val :=
         (ZFSet.zfApp_eq_of_pair_mem hfn0F.isZFPartialFunc hyPair).symm
       exact ⟨hsP, (iff_of_eq (congrArg R (hvecEq y hyEq))).mpr hR'val⟩
 
@@ -307,29 +307,30 @@ theorem UltCollapse.los {M : ZFClass.{u}} (hM : M.IsZFCModel) {κ lam : Ordinal.
         ∈ M := by
     intro k m φ fs gs hfs hgs
     let fn : Fin (k + m) → ZFSet.{u} := fun idx ↦
-      if h : idx.1 < k then fs ⟨idx.1, h⟩ else gs ⟨idx.1 - k, by omega⟩
+      if h : idx.val < k then fs ⟨idx.val, h⟩ else gs ⟨idx.val - k, by omega⟩
     have hfnF : ∀ idx, fn idx ∈ funcSpaceM M Psub V := fun idx ↦ by
-      by_cases h : idx.1 < k <;> simp [fn, h, hfs, hgs]
+      by_cases h : idx.val < k <;> simp [fn, h, hfs, hgs]
     have hsub := mDef_subst_eval hzf hU.Psub_mem (t := 0) fn hfnF (mDef_realize_setClass hzf hVM φ)
     refine (ModelDef.congr (fun xs ↦ ?_) hsub).sep_mem htr hzf.satisfiesComprehension hU.Psub_mem
     constructor
     · rintro ⟨hsP, hreal⟩
-      have hall : ∀ idx : Fin (k + m), ZFSet.zfApp (fn idx) (xs 0).1 ∈ V := fun idx ↦
+      have hall : ∀ idx : Fin (k + m), ZFSet.zfApp (fn idx) (xs 0).val ∈ V := fun idx ↦
         zfApp_mem_of_isFunc (mem_funcSpaceM_iff.mp (hfnF idx)).1 hsP
-      refine ⟨hsP, fun idx ↦ by simp [idx.2, hall idx], fun idx ↦ by simp [idx.2, hall idx], ?_⟩
+      refine ⟨hsP, fun idx ↦ by simp [idx.isLt, hall idx], fun idx ↦ by simp [idx.isLt, hall idx],
+          ?_⟩
       refine (iff_of_eq (congrArg₂ (BoundedFormula.Realize φ) (funext fun i ↦ ?_)
         (funext fun j ↦ ?_))).mp hreal
-      · have hi : i.1 < k + m := Nat.lt_of_lt_of_le i.2 (Nat.le_add_right k m)
-        exact Subtype.ext (by simp [fn, hi, i.2])
-      · have hj : k + j.1 < k + m := Nat.add_lt_add_left j.2 k
+      · have hi : i.val < k + m := Nat.lt_of_lt_of_le i.isLt (Nat.le_add_right k m)
+        exact Subtype.ext (by simp [fn, hi, i.isLt])
+      · have hj : k + j.val < k + m := Nat.add_lt_add_left j.isLt k
         exact Subtype.ext (by simp [fn, hj])
     · rintro ⟨hsP, _, _, hreal⟩
       refine ⟨hsP, ?_⟩
       refine (iff_of_eq (congrArg₂ (BoundedFormula.Realize φ) (funext fun i ↦ ?_)
         (funext fun j ↦ ?_))).mp hreal
-      · have hi : i.1 < k + m := Nat.lt_of_lt_of_le i.2 (Nat.le_add_right k m)
-        exact Subtype.ext (by simp [fn, hi, i.2])
-      · have hj : k + j.1 < k + m := Nat.add_lt_add_left j.2 k
+      · have hi : i.val < k + m := Nat.lt_of_lt_of_le i.isLt (Nat.le_add_right k m)
+        exact Subtype.ext (by simp [fn, hi, i.isLt])
+      · have hj : k + j.val < k + m := Nat.add_lt_add_left j.isLt k
         exact Subtype.ext (by simp [fn, hj])
   intro k m φ
   induction φ with
@@ -411,8 +412,8 @@ theorem UltCollapse.los {M : ZFClass.{u}} (hM : M.IsZFCModel) {κ lam : Ordinal.
         (fun i ↦ ⟨uc.val (fs i), uc.val_mem_N hzf hU.Psub_mem hU.U_mem hVM (hfs i)⟩)
         (fun j ↦ ⟨uc.val (gs j), uc.val_mem_N hzf hU.Psub_mem hU.U_mem hVM (hgs j)⟩) ↔
         uc.val (sel v₁) ∈ uc.val (sel v₂) := by
-      change (Term.realize (M := setClass uc.N) _ (ts 0)).1 ∈
-        (Term.realize (M := setClass uc.N) _ (ts 1)).1 ↔ _
+      change (Term.realize (M := setClass uc.N) _ (ts 0)).val ∈
+        (Term.realize (M := setClass uc.N) _ (ts 1)).val ↔ _
       rw [h0, h1]
       cases v₁ <;> cases v₂ <;> simp [sel]
     rw [hLHS, uc.val_mem_iff hzf hUfilt hVM (hsel v₁) (hsel v₂)]
@@ -434,15 +435,15 @@ theorem UltCollapse.los {M : ZFClass.{u}} (hM : M.IsZFCModel) {κ lam : Ordinal.
       constructor
       · rintro ⟨y, z, h1', h2', hyz⟩
         refine ⟨hsP, ?_⟩
-        change (Term.realize (M := setClass V) _ (ts 0)).1 ∈
-          (Term.realize (M := setClass V) _ (ts 1)).1
+        change (Term.realize (M := setClass V) _ (ts 0)).val ∈
+          (Term.realize (M := setClass V) _ (ts 1)).val
         rw [h0, h1]
         have e1 := ZFSet.zfApp_eq_of_pair_mem hpf1 h1'
         have e2 := ZFSet.zfApp_eq_of_pair_mem hpf2 h2'
         cases v₁ <;> cases v₂ <;> simpa [sel] using e1 ▸ e2 ▸ hyz
       · rintro ⟨_, hrel⟩
-        change (Term.realize (M := setClass V) _ (ts 0)).1 ∈
-          (Term.realize (M := setClass V) _ (ts 1)).1 at hrel
+        change (Term.realize (M := setClass V) _ (ts 0)).val ∈
+          (Term.realize (M := setClass V) _ (ts 1)).val at hrel
         rw [h0, h1] at hrel
         have hmem : ZFSet.zfApp (sel v₁) s ∈ ZFSet.zfApp (sel v₂) s := by
           cases v₁ <;> cases v₂ <;> simpa [sel] using hrel
@@ -500,9 +501,9 @@ theorem UltCollapse.los {M : ZFClass.{u}} (hM : M.IsZFCModel) {κ lam : Ordinal.
       let A := Psub \ S
       have hAM : A ∈ M := htr.mem_of_mem hU.U_mem hScU
       let fn : Fin (k + n) → ZFSet.{u} := fun idx ↦
-        if h : idx.1 < k then fs ⟨idx.1, h⟩ else gs ⟨idx.1 - k, by omega⟩
+        if h : idx.val < k then fs ⟨idx.val, h⟩ else gs ⟨idx.val - k, by omega⟩
       have hfnF : ∀ idx, fn idx ∈ funcSpaceM M Psub V := fun idx ↦ by
-        by_cases h : idx.1 < k <;> simp [fn, h, hfs, hgs]
+        by_cases h : idx.val < k <;> simp [fn, h, hfs, hgs]
       have hψDef := mDef_subst_eval hzf hU.Psub_mem (t := 1) fn hfnF
         (mDef_realize_setClass hzf hVM ψ)
       let R : ZFSet.{u} → ZFSet.{u} → Prop := fun s y ↦
@@ -513,46 +514,46 @@ theorem UltCollapse.los {M : ZFClass.{u}} (hM : M.IsZFCModel) {κ lam : Ordinal.
             (Fin.snoc (fun j ↦ ⟨ZFSet.zfApp (gs j) s,
               zfApp_mem_of_isFunc (mem_funcSpaceM_iff.mp (hgs j)).1 hs⟩) ⟨y, hy⟩)) ∧
         (s ∉ A → y = ∅)
-      have hRdef : ModelDef M 2 fun xs ↦ R (xs 0).1 (xs 1).1 :=
+      have hRdef : ModelDef M 2 fun xs ↦ R (xs 0).val (xs 1).val :=
         ModelDef.congr (fun xs ↦ by
           simp only [R, Subtype.ext_iff]
           refine and_congr_left fun _ ↦ imp_congr_right fun hsA ↦ ?_
-          have hsP : (xs 0).1 ∈ Psub := (ZFSet.mem_sdiff.mp hsA).1
-          have hfnV : ∀ idx : Fin (k + n), ZFSet.zfApp (fn idx) (xs 0).1 ∈ V := fun idx ↦
+          have hsP : (xs 0).val ∈ Psub := (ZFSet.mem_sdiff.mp hsA).1
+          have hfnV : ∀ idx : Fin (k + n), ZFSet.zfApp (fn idx) (xs 0).val ∈ V := fun idx ↦
             zfApp_mem_of_isFunc (mem_funcSpaceM_iff.mp (hfnF idx)).1 hsP
-          have hall_mem : ∀ hyV : (xs 1).1 ∈ V, ∀ idx : Fin (k + (n + 1)),
-              (if h : idx.1 < k + n then
-                  (⟨ZFSet.zfApp (fn ⟨idx.1, h⟩) (xs 0).1,
-                    hzf.zfApp_mem (mem_funcSpaceM_iff.mp (hfnF ⟨idx.1, h⟩)).2⟩ : M)
-                else xs ⟨1 + (idx.1 - (k + n)), by omega⟩).1 ∈ V := fun hyV idx ↦ by
-            by_cases hlt : idx.1 < k + n
-            · simp [hlt, hfnV ⟨idx.1, hlt⟩]
-            · have h1 : (⟨1 + (idx.1 - (k + n)), by omega⟩ : Fin (1 + 1)) = 1 :=
+          have hall_mem : ∀ hyV : (xs 1).val ∈ V, ∀ idx : Fin (k + (n + 1)),
+              (if h : idx.val < k + n then
+                  (⟨ZFSet.zfApp (fn ⟨idx.val, h⟩) (xs 0).val,
+                    hzf.zfApp_mem (mem_funcSpaceM_iff.mp (hfnF ⟨idx.val, h⟩)).2⟩ : M)
+                else xs ⟨1 + (idx.val - (k + n)), by omega⟩).val ∈ V := fun hyV idx ↦ by
+            by_cases hlt : idx.val < k + n
+            · simp [hlt, hfnV ⟨idx.val, hlt⟩]
+            · have h1 : (⟨1 + (idx.val - (k + n)), by omega⟩ : Fin (1 + 1)) = 1 :=
                 Fin.ext (by simp; omega)
               simp [hlt, h1, hyV]
-          have harg_iff : ∀ hyV : (xs 1).1 ∈ V,
+          have harg_iff : ∀ hyV : (xs 1).val ∈ V,
               ∀ h : ∀ idx : Fin (k + (n + 1)),
-                (if h : idx.1 < k + n then
-                    (⟨ZFSet.zfApp (fn ⟨idx.1, h⟩) (xs 0).1,
-                      hzf.zfApp_mem (mem_funcSpaceM_iff.mp (hfnF ⟨idx.1, h⟩)).2⟩ : M)
-                  else xs ⟨1 + (idx.1 - (k + n)), by omega⟩).1 ∈ V,
+                (if h : idx.val < k + n then
+                    (⟨ZFSet.zfApp (fn ⟨idx.val, h⟩) (xs 0).val,
+                      hzf.zfApp_mem (mem_funcSpaceM_iff.mp (hfnF ⟨idx.val, h⟩)).2⟩ : M)
+                  else xs ⟨1 + (idx.val - (k + n)), by omega⟩).val ∈ V,
               ψ.Realize (M := setClass V)
                 (fun i ↦ ⟨_, h (Fin.castAdd (n + 1) i)⟩)
                 (fun j ↦ ⟨_, h (Fin.natAdd k j)⟩) ↔
               ψ.Realize (M := setClass V)
-                (fun i ↦ ⟨ZFSet.zfApp (fs i) (xs 0).1,
+                (fun i ↦ ⟨ZFSet.zfApp (fs i) (xs 0).val,
                   zfApp_mem_of_isFunc (mem_funcSpaceM_iff.mp (hfs i)).1 hsP⟩)
-                (Fin.snoc (fun j ↦ ⟨ZFSet.zfApp (gs j) (xs 0).1,
+                (Fin.snoc (fun j ↦ ⟨ZFSet.zfApp (gs j) (xs 0).val,
                   zfApp_mem_of_isFunc (mem_funcSpaceM_iff.mp (hgs j)).1 hsP⟩)
-                  ⟨(xs 1).1, hyV⟩) := fun hyV h ↦
+                  ⟨(xs 1).val, hyV⟩) := fun hyV h ↦
             iff_of_eq <| congrArg₂ (BoundedFormula.Realize ψ)
               (funext fun i ↦ Subtype.ext (by
-                have hi : i.1 < k + n := Nat.lt_of_lt_of_le i.2 (Nat.le_add_right k n)
-                simp [fn, hi, i.2]))
+                have hi : i.val < k + n := Nat.lt_of_lt_of_le i.isLt (Nat.le_add_right k n)
+                simp [fn, hi, i.isLt]))
               (funext <| Fin.lastCases
                 (Subtype.ext (by simp))
                 (fun j ↦ Subtype.ext (by
-                  have hj : k + j.1 < k + n := Nat.add_lt_add_left j.2 k
+                  have hj : k + j.val < k + n := Nat.add_lt_add_left j.isLt k
                   simp [fn, hj])))
           constructor
           · rintro ⟨_, hyV, hnot⟩
@@ -575,7 +576,7 @@ theorem UltCollapse.los {M : ZFClass.{u}} (hM : M.IsZFCModel) {κ lam : Ordinal.
             fun h ↦ hnS (ZFSet.mem_sep.mpr ⟨hsP, hsP, BoundedFormula.realize_all.mpr h⟩)
           push Not at hnot
           obtain ⟨y, hyNot⟩ := hnot
-          exact ⟨y.1, y.2, fun _ ↦ ⟨hsP, y.2, hyNot⟩, fun hn ↦ (hn hsA).elim⟩
+          exact ⟨y.val, y.property, fun _ ↦ ⟨hsP, y.property, hyNot⟩, fun hn ↦ (hn hsA).elim⟩
         · exact ⟨∅, hempV, fun h ↦ (hsA h).elim, fun _ ↦ rfl⟩
       obtain ⟨h, hhM, hhFunc, hhSpec⟩ := hM.pfa_exists_choice hU.Psub_mem hVM hRdef hRtot
       have hhF : h ∈ funcSpaceM M Psub V := mem_funcSpaceM_iff.mpr ⟨hhFunc, hhM⟩
@@ -600,7 +601,7 @@ theorem UltCollapse.los {M : ZFClass.{u}} (hM : M.IsZFCModel) {κ lam : Ordinal.
         Fin.lastCases (Subtype.ext (by simp [gs'])) (fun j ↦ Subtype.ext (by simp [gs']))))).mp
         hreal_s)
     · intro hSU y
-      obtain ⟨h, hhF, hyEq⟩ := uc.exists_rep y.2
+      obtain ⟨h, hhF, hyEq⟩ := uc.exists_rep y.property
       have hySub : y = ⟨uc.val h, uc.val_mem_N hzf hU.Psub_mem hU.U_mem hVM hhF⟩ :=
         Subtype.ext hyEq.symm
       rw [hySub]
@@ -629,18 +630,19 @@ theorem UltCollapse.elementary {M : ZFClass.{u}} (hM : M.IsZFCModel) {κ lam : O
     (hVM : V ∈ M) (hempV : (∅ : ZFSet.{u}) ∈ V) (uc : UltCollapse M Psub U V)
     {k : ℕ} (φ : Language.set.Formula (Fin k)) (a : Fin k → setClass V) :
     φ.Realize (M := setClass V) a ↔
-      φ.Realize (M := setClass uc.N) (fun i ↦ ⟨uc.jApp (a i).1, uc.jApp_mem_N (a i).2⟩) := by
+      φ.Realize (M :=
+          setClass uc.N) (fun i ↦ ⟨uc.jApp (a i).val, uc.jApp_mem_N (a i).property⟩) := by
   let hzf := hM.isZFModel; let htr := hzf.isTransitiveClass; let hrud := hzf.isRudimentaryClosed
-  let fs : Fin k → ZFSet.{u} := fun i ↦ Psub.prod {(a i).1}
+  let fs : Fin k → ZFSet.{u} := fun i ↦ Psub.prod {(a i).val}
   have hfs : ∀ i, fs i ∈ funcSpaceM M Psub V := fun i ↦
     mem_funcSpaceM_iff.mpr
       ⟨⟨fun w hw ↦ by
           obtain ⟨s, hs, t, ht, rfl⟩ := ZFSet.mem_prod.mp hw
-          exact ZFSet.pair_mem_prod.mpr ⟨hs, ZFSet.mem_singleton.mp ht ▸ (a i).2⟩,
-        fun s hs ↦ ⟨(a i).1, ZFSet.pair_mem_prod.mpr ⟨hs, ZFSet.mem_singleton.mpr rfl⟩,
+          exact ZFSet.pair_mem_prod.mpr ⟨hs, ZFSet.mem_singleton.mp ht ▸ (a i).property⟩,
+        fun s hs ↦ ⟨(a i).val, ZFSet.pair_mem_prod.mpr ⟨hs, ZFSet.mem_singleton.mpr rfl⟩,
           fun y hy ↦ ZFSet.mem_singleton.mp (ZFSet.pair_mem_prod.mp hy).2⟩⟩,
-       hrud.prod_mem hU.Psub_mem (hrud.singleton_mem (htr.mem_of_mem hVM (a i).2))⟩
-  have hfs_app : ∀ i, ∀ s ∈ Psub, ZFSet.zfApp (fs i) s = (a i).1 := fun i s hs ↦
+       hrud.prod_mem hU.Psub_mem (hrud.singleton_mem (htr.mem_of_mem hVM (a i).property))⟩
+  have hfs_app : ∀ i, ∀ s ∈ Psub, ZFSet.zfApp (fs i) s = (a i).val := fun i s hs ↦
     ZFSet.zfApp_eq_of_pair_mem (mem_funcSpaceM_iff.mp (hfs i)).1.isZFPartialFunc
       (ZFSet.pair_mem_prod.mpr ⟨hs, ZFSet.mem_singleton.mpr rfl⟩)
   let gs0 : Fin 0 → ZFSet.{u} := fun j ↦ j.elim0
@@ -648,8 +650,8 @@ theorem UltCollapse.elementary {M : ZFClass.{u}} (hM : M.IsZFCModel) {κ lam : O
   have hLos := uc.los hM hU hVM hempV φ fs gs0 hfs hgs0
   have hN : (fun i ↦ ⟨uc.val (fs i), uc.val_mem_N hzf hU.Psub_mem hU.U_mem hVM (hfs i)⟩ :
         Fin k → setClass uc.N) =
-      fun i ↦ ⟨uc.jApp (a i).1, uc.jApp_mem_N (a i).2⟩ :=
-    funext fun i ↦ Subtype.ext (uc.jApp_eq_val_const (a i).2).symm
+      fun i ↦ ⟨uc.jApp (a i).val, uc.jApp_mem_N (a i).property⟩ :=
+    funext fun i ↦ Subtype.ext (uc.jApp_eq_val_const (a i).property).symm
   have h0 : (fun j : Fin 0 ↦
         ⟨uc.val (gs0 j), uc.val_mem_N hzf hU.Psub_mem hU.U_mem hVM (hgs0 j)⟩ :
         Fin 0 → setClass uc.N) = default :=
@@ -729,10 +731,10 @@ theorem UltCollapse.val_eq_of_subset {M : ZFClass.{u}} (hM : M.IsZFModel) {κ la
             simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val, Subtype.ext_iff]
             constructor
             · rintro ⟨s, y, hw, hdisj⟩
-              have hpair := hw ▸ (xs 0).2
+              have hpair := hw ▸ (xs 0).property
               exact ⟨⟨s, pfa_pairL_mem htr hpair⟩, ⟨y, pfa_pairR_mem htr hpair⟩, hw, hdisj⟩
             · rintro ⟨s, y, hw, hdisj⟩
-              exact ⟨s.1, y.1, hw, hdisj⟩) <|
+              exact ⟨s.val, y.val, hw, hdisj⟩) <|
             ModelDef.ex <| ModelDef.ex <|
               ((uDef_isPair.toModelDef htr).relabel ![1, 0, 2]).and <|
               ((ModelDef.of_mem_const 1 ⟨A, hAM⟩).and (mDef_pairMem_const htr ⟨g, hgM⟩ 1 0)).or <|

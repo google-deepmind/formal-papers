@@ -333,7 +333,7 @@ theorem exists_abs_psi_sub_self_le (A : ℕ) :
       have h1e : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp 1]
       have hp := pow_le_pow_left₀ (by norm_num : (0 : ℝ) ≤ 2) h1e 4
       have hex : (Real.exp 1) ^ 4 = Real.exp 4 := by
-        rw [← Real.exp_nat_mul]; congr 1; norm_num
+        rw [← Real.exp_natCast_mul]; congr 1; norm_num
       linarith
     have hle : Real.exp 4 ≤ X₀ := le_max_left _ _
     norm_num at h4; linarith

@@ -38,6 +38,11 @@ permanence, $u$-$S$-semisimple modules and rings (`Module.IsUSSemisimpleModule`,
   `Ring.IsUSSemisimpleRing`, `IsSemisimpleRing.isUSSemisimpleRing`, `Ring.isUSSemisimpleRing_tfae`.
 - `Module.isUSQuasiInjective_int_nonZeroDivisors`, `Ideal.isMaximal_span_two_int`,
   `Module.isUSQuasiInjective_zmod_two_span_two`, `Module.not_isUSInjective_zmod_two_span_two`.
+
+## References
+
+* Mohammad Adarbeh, Mohammad Saleh, *Uniformly S-pseudo-injective modules*, arXiv:2509.05843
+  (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -259,7 +264,7 @@ theorem injective_iff_forall_isMaximal_isUSInjective :
   refine ⟨fun _ _ _ ↦ inferInstance, fun h ↦ Module.Baer.injective fun I α ↦ ?_⟩
   classical
   have hloc : ∀ m : {𝔪 : Ideal R // 𝔪.IsMaximal},
-      ∃ s : R, s ∉ m.1 ∧ ∃ g : R →ₗ[R] E, g ∘ₗ I.subtype = s • α := fun ⟨𝔪, _⟩ ↦ by
+      ∃ s : R, s ∉ m.val ∧ ∃ g : R →ₗ[R] E, g ∘ₗ I.subtype = s • α := fun ⟨𝔪, _⟩ ↦ by
     obtain ⟨s, hs, hext⟩ :=
       (isUSInjective_iff_forall_injective.mp (h 𝔪)) I.subtype I.injective_subtype
     exact ⟨s, hs, hext α⟩
@@ -561,27 +566,28 @@ instance instIsUSRelInjectiveProdLeft [IsUSRelInjective R S M₁ E] [IsUSRelInje
   obtain ⟨s₂, hs₂, hext₂⟩ :=
     (isUSRelInjective_iff_forall_submodule.mp (‹IsUSRelInjective R S M₂ E›)) K₂
   refine ⟨s₂ * s₁, S.mul_mem hs₂ hs₁, fun f ↦ ?_⟩
-  let j₁ : K₁ →ₗ[R] K := ((LinearMap.inl R M₁ M₂) ∘ₗ K₁.subtype).codRestrict K fun x ↦ x.2
+  let j₁ : K₁ →ₗ[R] K := ((LinearMap.inl R M₁ M₂) ∘ₗ K₁.subtype).codRestrict K fun x ↦ x.property
   obtain ⟨g₁, hg₁⟩ := hext₁ (f ∘ₗ j₁)
   let δ : K →ₗ[R] E := s₁ • f - g₁ ∘ₗ (LinearMap.fst R M₁ M₂) ∘ₗ K.subtype
   let π : K →ₗ[R] K₂ :=
-    ((LinearMap.snd R M₁ M₂) ∘ₗ K.subtype).codRestrict K₂ fun x ↦ ⟨x.1, x.2, rfl⟩
+    ((LinearMap.snd R M₁ M₂) ∘ₗ K.subtype).codRestrict K₂ fun x ↦ ⟨x.val, x.property, rfl⟩
   have hπ_surj : Function.Surjective π := fun ⟨_, p, hpK, rfl⟩ ↦ ⟨⟨p, hpK⟩, rfl⟩
   have hker : LinearMap.ker π ≤ LinearMap.ker δ := fun x hx ↦ by
-    have hx2 : x.1.2 = 0 := congrArg Subtype.val hx
-    have hx1_mem : x.1.1 ∈ K₁ := (Prod.ext rfl hx2.symm : (x.1.1, (0 : M₂)) = x.1) ▸ x.2
-    have hj₁ : j₁ ⟨x.1.1, hx1_mem⟩ = x := Subtype.ext (Prod.ext rfl hx2.symm)
+    have hx2 : x.val.2 = 0 := congrArg Subtype.val hx
+    have hx1_mem : x.val.1 ∈ K₁ :=
+        (Prod.ext rfl hx2.symm : (x.val.1, (0 : M₂)) = x.val) ▸ x.property
+    have hj₁ : j₁ ⟨x.val.1, hx1_mem⟩ = x := Subtype.ext (Prod.ext rfl hx2.symm)
     exact sub_eq_zero.mpr
-      ((LinearMap.congr_fun hg₁ ⟨x.1.1, hx1_mem⟩).trans (congrArg (s₁ • f ·) hj₁)).symm
+      ((LinearMap.congr_fun hg₁ ⟨x.val.1, hx1_mem⟩).trans (congrArg (s₁ • f ·) hj₁)).symm
   let eπ : (K ⧸ LinearMap.ker π) ≃ₗ[R] K₂ := π.quotKerEquivOfSurjective hπ_surj
   obtain ⟨g₂, hg₂⟩ := hext₂ (((LinearMap.ker π).liftQ δ hker) ∘ₗ eπ.symm.toLinearMap)
   refine ⟨(s₂ • g₁).coprod g₂, LinearMap.ext fun x ↦ ?_⟩
   have hπ_symm : eπ.symm (π x) = Submodule.Quotient.mk x := eπ.injective (by simp [eπ])
-  have hg₂_eq : g₂ x.1.2 = s₂ • δ x :=
-    (show g₂ x.1.2 = (g₂ ∘ₗ K₂.subtype) (π x) from rfl).trans
+  have hg₂_eq : g₂ x.val.2 = s₂ • δ x :=
+    (show g₂ x.val.2 = (g₂ ∘ₗ K₂.subtype) (π x) from rfl).trans
       (by simpa [hπ_symm] using LinearMap.congr_fun hg₂ (π x))
-  change s₂ • g₁ x.1.1 + g₂ x.1.2 = (s₂ * s₁) • f x; rw [hg₂_eq]
-  change s₂ • g₁ x.1.1 + s₂ • (s₁ • f x - g₁ x.1.1) = (s₂ * s₁) • f x
+  change s₂ • g₁ x.val.1 + g₂ x.val.2 = (s₂ * s₁) • f x; rw [hg₂_eq]
+  change s₂ • g₁ x.val.1 + s₂ • (s₁ • f x - g₁ x.val.1) = (s₂ * s₁) • f x
   rw [smul_sub, add_sub_cancel, mul_smul]
 
 /-- `E` is `u`-`S`-injective relative to `M₁ × M₂` iff `E` is `u`-`S`-injective relative to both
@@ -733,14 +739,15 @@ theorem IsUSSemisimpleModule.of_surjective [IsUSSemisimpleModule R S M]
   let K : Submodule R M := L.comap π
   obtain ⟨s₁, hs₁, p₁, hp₁⟩ :=
     LinearMap.isUSSplit_iff.mp ((isUSSemisimpleModule_iff_forall_submodule.mp ‹_›) K)
-  let πK : K →ₗ[R] L := (π ∘ₗ K.subtype).codRestrict L fun x ↦ x.2
+  let πK : K →ₗ[R] L := (π ∘ₗ K.subtype).codRestrict L fun x ↦ x.property
   refine LinearMap.isUSSplit_iff.mpr
     ⟨s₁ * t₀, S.mul_mem hs₁ ht₀, πK ∘ₗ p₁ ∘ₗ σ, LinearMap.ext fun y ↦ Subtype.ext ?_⟩
-  have hσy_eq : π (σ y.1) = t₀ • y.1 := LinearMap.congr_fun hπσ y.1
-  have hσy_mem : σ y.1 ∈ K := by change π (σ y.1) ∈ L; rw [hσy_eq]; exact L.smul_mem t₀ y.2
-  have hp₁_eq : p₁ (σ y.1) = s₁ • ⟨σ y.1, hσy_mem⟩ := LinearMap.congr_fun hp₁ ⟨σ y.1, hσy_mem⟩
-  change π (p₁ (σ y.1)).1 = (s₁ * t₀) • y.1; rw [hp₁_eq]
-  change π (s₁ • σ y.1) = (s₁ * t₀) • y.1; rw [map_smul, hσy_eq, mul_smul]
+  have hσy_eq : π (σ y.val) = t₀ • y.val := LinearMap.congr_fun hπσ y.val
+  have hσy_mem : σ y.val ∈ K := by
+      change π (σ y.val) ∈ L; rw [hσy_eq]; exact L.smul_mem t₀ y.property
+  have hp₁_eq : p₁ (σ y.val) = s₁ • ⟨σ y.val, hσy_mem⟩ := LinearMap.congr_fun hp₁ ⟨σ y.val, hσy_mem⟩
+  change π (p₁ (σ y.val)).val = (s₁ * t₀) • y.val; rw [hp₁_eq]
+  change π (s₁ • σ y.val) = (s₁ * t₀) • y.val; rw [map_smul, hσy_eq, mul_smul]
 
 end USSemisimpleModule
 end Module
@@ -846,16 +853,16 @@ theorem isUSQuasiInjective_int_nonZeroDivisors :
   by_cases hK : K = ⊥
   · subst hK
     refine ⟨1, Submonoid.one_mem _, fun f ↦ ⟨0, LinearMap.ext fun x ↦ ?_⟩⟩
-    obtain rfl : x = 0 := Subtype.ext x.2; simp
+    obtain rfl : x = 0 := Subtype.ext x.property; simp
   · obtain ⟨d, hd⟩ := (IsPrincipalIdealRing.principal K).principal
     have hd0 : d ≠ 0 := by rintro rfl; rw [Submodule.span_zero_singleton] at hd; exact hK hd
     have hd_mem : d ∈ K := by rw [hd]; exact Submodule.mem_span_singleton_self d
     refine ⟨d, mem_nonZeroDivisors_of_ne_zero hd0, fun f ↦
       ⟨LinearMap.toSpanSingleton ℤ ℤ (f ⟨d, hd_mem⟩), LinearMap.ext fun x ↦ ?_⟩⟩
-    have hx_mem : x.1 ∈ Submodule.span ℤ {d} := by rw [← hd]; exact x.2
+    have hx_mem : x.val ∈ Submodule.span ℤ {d} := by rw [← hd]; exact x.property
     obtain ⟨m, hm⟩ := Submodule.mem_span_singleton.mp hx_mem
     have hx_eq : x = m • (⟨d, hd_mem⟩ : K) := Subtype.ext hm.symm
-    have hx_val : x.1 = d * m := by rw [← hm, smul_eq_mul, mul_comm]
+    have hx_val : x.val = d * m := by rw [← hm, smul_eq_mul, mul_comm]
     rw [LinearMap.comp_apply, Submodule.coe_subtype, LinearMap.toSpanSingleton_apply, hx_val,
       mul_smul, ← f.map_smul, ← hx_eq]; rfl
 

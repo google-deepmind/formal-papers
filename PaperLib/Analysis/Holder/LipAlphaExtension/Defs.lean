@@ -65,6 +65,11 @@ integral condition:
   parameterization API, and curve concatenation on $[0, 1]$.
 - `PaperLib.Metric.IsLipAlphaExtensionDomain`, `PaperLib.Metric.HasGehringMartioCurveBound`:
   $\mathrm{Lip}_\alpha$-extension domains and the Gehring--Martio curve integral predicate.
+
+## References
+
+* Marijan Markovic, *A condition equivalent to the Hölder continuity of harmonic functions on
+  unbounded Lipschitz domains*, arXiv:2507.14511 (2025) (source licensed under CC BY 4.0).
 -/
 
 namespace PaperLib.Metric

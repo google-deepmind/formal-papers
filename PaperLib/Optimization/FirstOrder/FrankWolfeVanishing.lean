@@ -83,6 +83,12 @@ continuous minimizer selection:
 * `Optimization.frankWolfe_vanishing_positive_witness`,
   `Optimization.frankWolfe_summable_sharpness_witness`,
   `Optimization.minimax_lifting_quadratic_witness`
+
+## References
+
+* Alain Schöbi, Nicolas Lanzetti, Florian Dörfler, Raffaello D'Andrea, Antonio Terpin,
+  *Distributionally Robust Linear Quadratic Gaussian Regulator with Stationary Distributions*,
+  arXiv:2410.22826 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -106,8 +106,8 @@ theorem native_stable_row_geometric_rate (σ : Substitution) (β : ℝ)
     obtain ⟨C, hC, hbound⟩ := hle (Submodule.mem_top : Pi.single i (1 : ℂ) ∈ ⊤)
     refine ⟨C, hC, fun n ↦ ?_⟩
     have hcoord : L ((T ^ n) (Pi.single i 1)) = ((q ᵥ* A ^ n) i : ℂ) := by
-      change L ((B.toLin' ^ n) (Pi.single i 1)) = _
-      rw [← Matrix.toLin'_pow]
+      change L ((B.mulVecLin ^ n) (Pi.single i 1)) = _
+      rw [← Matrix.mulVecLin_pow]
       change (fun j ↦ (q j : ℂ)) ⬝ᵥ ((B ^ n).mulVec (Pi.single i 1)) = _
       rw [Matrix.dotProduct_mulVec, dotProduct_single, mul_one, ← hBA, ← Matrix.map_pow]
       exact (Complex.ofRealHom.map_vecMul (A ^ n) q i).symm

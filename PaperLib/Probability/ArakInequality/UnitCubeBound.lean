@@ -30,6 +30,11 @@ measure-theoretic backward induction reducing to separated Rademacher convolutio
   $Q(F, \delta)^2 \le Q(F \ast F^-, 2\delta)$ for any probability measure $F$ on $\mathbb{R}$.
 * `ProbabilityTheory.exists_unitCube_compoundPoisson_bound`: Arak's unconditional unit-cube GAP
   structural bound for 1D compound Poisson distributions (with explicit constant $C = 30$).
+
+## References
+
+* Friedrich Götze, Andrei Yu. Zaitsev, *Improved applications of Arak's inequalities to the
+  Littlewood--Offord problem*, arXiv:2304.02268 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -877,7 +882,7 @@ theorem exists_unitCube_compoundPoisson_bound :
         rw [hrad0] at hind
         exact hsymm.trans hind
       have hQsq_eq : Q ^ 2 = Real.exp (2 - 2 * L) := by
-        rw [hQ_eq, ← Real.exp_nat_mul]
+        rw [hQ_eq, ← exp_natCast_mul]
         congr 1
         ring
       have hrhs_exp : (1 / 2) * Q ^ 2 = Real.exp (2 - 2 * L - Real.log 2) := by

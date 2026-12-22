@@ -32,6 +32,11 @@ reduced representations, Tucker matrix pivoting, and elementary minor isomorphis
   `Matroid.pivotSwap`, `Matroid.reducedVectorMatroidPivotIso`,
   `Matroid.reducedVectorMatroidContractInlIso`, `Matroid.reducedVectorMatroidDeleteInrIso`:
   Tucker matrix pivoting and elementary contraction/deletion isomorphisms.
+
+## References
+
+* Suyoung Choi, Mathieu Vallée, *Complement minimally non-totally unimodular matrices*,
+  arXiv:2608.08334 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -80,7 +85,7 @@ end Matrix
 namespace Matroid
 
 private def subtypeEquivOfEq {α : Type*} {s t : Set α} (h : s = t) : s ≃ t :=
-  ⟨fun x ↦ ⟨x.1, h ▸ x.2⟩, fun y ↦ ⟨y.1, h.symm ▸ y.2⟩,
+  ⟨fun x ↦ ⟨x.val, h ▸ x.property⟩, fun y ↦ ⟨y.val, h.symm ▸ y.property⟩,
     fun _ ↦ rfl, fun _ ↦ rfl⟩
 
 private lemma vectorMatroid_univ_mapEquiv_of_linearEquiv {K V W α β : Type*} [DivisionRing K]
@@ -92,19 +97,19 @@ private lemma vectorMatroid_univ_mapEquiv_of_linearEquiv {K V W α β : Type*} [
     and_iff_right (subset_univ _), and_iff_right (subset_univ _)]
   let g : (e.symm '' J : Set α) ≃ J :=
     { toFun := fun x ↦
-        ⟨e x.1, by rcases x.2 with ⟨_, hbJ, h⟩; rwa [← h, e.apply_symm_apply]⟩
-      invFun := fun y ↦ ⟨e.symm y.1, ⟨y.1, y.2, rfl⟩⟩
-      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.1) }
+        ⟨e x.val, by rcases x.property with ⟨_, hbJ, h⟩; rwa [← h, e.apply_symm_apply]⟩
+      invFun := fun y ↦ ⟨e.symm y.val, ⟨y.val, y.property, rfl⟩⟩
+      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.val) }
   have hcomp :
-      (fun y : J ↦ w y.1) ∘ g = L.toLinearMap ∘ (fun x : (e.symm '' J : Set α) ↦ v x.1) :=
-    funext fun x ↦ (hL x.1).symm
+      (fun y : J ↦ w y.val) ∘ g = L.toLinearMap ∘ (fun x : (e.symm '' J : Set α) ↦ v x.val) :=
+    funext fun x ↦ (hL x.val).symm
   rw [← linearIndependent_equiv g, hcomp, LinearMap.linearIndependent_iff L.toLinearMap L.ker]
 
 private lemma iso_ofEquiv_univ_image {α β : Type*} {M : Matroid α} {N : Matroid β}
     {f : α ≃ β} (h : M.mapEquiv f = N) (hM : M.E = Set.univ) (X : Set α) :
     (Iso.ofEquiv h).image X = f '' X := by
-  have hto : ∀ x : M.E, ((Iso.ofEquiv h).toEquiv x : β) = f x.1 := fun _ ↦ rfl
+  have hto : ∀ x : M.E, ((Iso.ofEquiv h).toEquiv x : β) = f x.val := fun _ ↦ rfl
   ext y; rw [Iso.image_def]
   exact ⟨fun ⟨_, ⟨⟨a, ha⟩, haX, hfa⟩, hy⟩ ↦
       ⟨a, haX, (hto ⟨a, ha⟩).symm.trans ((congr_arg Subtype.val hfa).trans hy)⟩,
@@ -129,7 +134,7 @@ lemma reducedVectorMatroid_def (A : Matrix r c K) :
 
 @[simp, grind =] lemma reducedVectorMatroid_indep_iff (A : Matrix r c K) {I : Set (r ⊕ c)} :
     (reducedVectorMatroid K A).Indep I ↔
-      LinearIndependent K (fun x : I ↦ A.reducedCols.col x.1) := by
+      LinearIndependent K (fun x : I ↦ A.reducedCols.col x.val) := by
   rw [reducedVectorMatroid_def, vectorMatroid_indep_iff, and_iff_right (subset_univ I)]; rfl
 
 /-- Every reduced vector matroid on finite index types `r` and `c` is a finite matroid. -/
@@ -151,7 +156,7 @@ theorem reducedVectorMatroid_isBase_range_inl [Finite r] (A : Matrix r c K) :
   have hind : (reducedVectorMatroid K A).Indep (Set.range Sum.inl) := by
     rw [reducedVectorMatroid_indep_iff,
       ← linearIndependent_equiv (Equiv.ofInjective Sum.inl Sum.inl_injective),
-      show (fun x : Set.range (Sum.inl : r → r ⊕ c) ↦ A.reducedCols.col x.1) ∘
+      show (fun x : Set.range (Sum.inl : r → r ⊕ c) ↦ A.reducedCols.col x.val) ∘
         Equiv.ofInjective Sum.inl Sum.inl_injective = ⇑(Pi.basisFun K r) by
           ext i k; simp [Pi.basisFun_apply, Pi.single_apply]]
     exact (Pi.basisFun K r).linearIndependent
@@ -200,12 +205,12 @@ lemma reducedVectorMatroidReindexIso_def {r' c' : Type*} [DecidableEq r']
     (A : Matrix r c K) (er : r' ≃ r) (ec : c' ≃ c)
     (x : (reducedVectorMatroid K (A.submatrix er ec)).E) :
     ((reducedVectorMatroidReindexIso K A er ec).toEquiv x : r ⊕ c) =
-      Equiv.sumCongr er ec x.1 := rfl
+      Equiv.sumCongr er ec x.val := rfl
 
 @[grind =] lemma reducedVectorMatroidReindexIso_symm_apply {r' c' : Type*} [DecidableEq r']
     (A : Matrix r c K) (er : r' ≃ r) (ec : c' ≃ c) (y : (reducedVectorMatroid K A).E) :
     ((reducedVectorMatroidReindexIso K A er ec).toEquiv.symm y : r' ⊕ c') =
-      (Equiv.sumCongr er ec).symm y.1 := rfl
+      (Equiv.sumCongr er ec).symm y.val := rfl
 
 @[simp, grind =] lemma reducedVectorMatroidReindexIso_image {r' c' : Type*} [DecidableEq r']
     (A : Matrix r c K) (er : r' ≃ r) (ec : c' ≃ c) (X : Set (r' ⊕ c')) :
@@ -317,7 +322,7 @@ theorem reducedVectorMatroid_isBase_iff_exists_equiv_det_ne_zero
       left_inv := fun x ↦ by rcases x with ⟨i, hi⟩ | ⟨i, hi⟩ <;> simp [hi]
       right_inv := fun i ↦ by by_cases hi : Sum.inl i ∈ B <;> simp [hi] }
   let eB_part : (R_in ⊕ C_in) ≃ B :=
-    { toFun := Sum.elim (fun i ↦ ⟨Sum.inl i.1, i.2⟩) (fun j ↦ ⟨Sum.inr j.1, j.2⟩)
+    { toFun := Sum.elim (fun i ↦ ⟨Sum.inl i.val, i.property⟩) (fun j ↦ ⟨Sum.inr j.val, j.property⟩)
       invFun := fun
         | ⟨Sum.inl i, hi⟩ => Sum.inl ⟨i, hi⟩ | ⟨Sum.inr j, hj⟩ => Sum.inr ⟨j, hj⟩
       left_inv := fun x ↦ by rcases x with ⟨i, hi⟩ | ⟨j, hj⟩ <;> rfl
@@ -325,9 +330,9 @@ theorem reducedVectorMatroid_isBase_iff_exists_equiv_det_ne_zero
   have hdet_of_equiv (e : R_out ≃ C_in) : (reducedVectorMatroid K A).Indep B ↔
       (A.submatrix Subtype.val (Subtype.val ∘ e)).det ≠ 0 := by
     let τ : (R_in ⊕ R_out) ≃ B := (Equiv.sumCongr (Equiv.refl R_in) e).trans eB_part
-    let M : Matrix r r K := Matrix.of fun i k ↦ A.reducedCols i (τ (σ.symm k)).1
+    let M : Matrix r r K := Matrix.of fun i k ↦ A.reducedCols i (τ (σ.symm k)).val
     have hMblock : M.submatrix σ σ = Matrix.fromBlocks (1 : Matrix R_in R_in K)
-        (Matrix.of fun (i : R_in) (k : R_out) ↦ A i.1 (e k).1)
+        (Matrix.of fun (i : R_in) (k : R_out) ↦ A i.val (e k).val)
         (0 : Matrix R_out R_in K) (A.submatrix Subtype.val (Subtype.val ∘ e)) := by
       ext (⟨i, hi⟩ | ⟨i, hi⟩) (⟨k, hk⟩ | ⟨k, hk⟩)
       · simp [M, τ, eB_part, σ, Matrix.one_apply, Subtype.ext_iff, hk]
@@ -335,14 +340,14 @@ theorem reducedVectorMatroid_isBase_iff_exists_equiv_det_ne_zero
       · simp [M, τ, eB_part, σ, hk, show i ≠ k from fun h ↦ hi (h ▸ hk)]
       · simp [M, τ, eB_part, σ, hk]
     rw [reducedVectorMatroid_indep_iff, ← linearIndependent_equiv (σ.symm.trans τ),
-      show (fun b : B ↦ A.reducedCols.col b.1) ∘ (σ.symm.trans τ) = M.col by
+      show (fun b : B ↦ A.reducedCols.col b.val) ∘ (σ.symm.trans τ) = M.col by
         ext k i; simp [M, Matrix.col_apply],
       Matrix.linearIndependent_col_iff, Matrix.nonsingular_iff_det_ne_zero,
       ← Matrix.det_submatrix_equiv_self σ M, hMblock, Matrix.det_fromBlocks_zero₂₁,
       Matrix.det_one, one_mul]
   refine ⟨fun hB ↦ ?_, fun ⟨e, hdet⟩ ↦ ?_⟩
   · have hBfin : B.Finite := hB.finite; let _ : Fintype B := hBfin.fintype
-    have _ : Finite C_in := Finite.of_injective (fun j : C_in ↦ (⟨Sum.inr j.1, j.2⟩ : B))
+    have _ : Finite C_in := Finite.of_injective (fun j : C_in ↦ (⟨Sum.inr j.val, j.property⟩ : B))
       fun _ _ h ↦ Subtype.ext (Sum.inr.inj (congr_arg Subtype.val h))
     let _ : Fintype C_in := Fintype.ofFinite C_in
     have h1 : Fintype.card R_in + Fintype.card R_out = Fintype.card r :=
@@ -380,14 +385,14 @@ theorem reducedVectorMatroid_isBase_iff_exists_embedding_det_ne_zero
   refine ⟨fun ⟨e, hdet⟩ ↦ ?_, fun ⟨k, f, g, hf, hg, hdet⟩ ↦ ?_⟩
   · let k := Fintype.card {i : r // Sum.inl i ∉ B}
     let eFin : Fin k ≃ {i : r // Sum.inl i ∉ B} := (Fintype.equivFin _).symm
-    refine ⟨k, ⟨fun t ↦ (eFin t).1, Subtype.val_injective.comp eFin.injective⟩,
-      ⟨fun t ↦ (e (eFin t)).1, (Subtype.val_injective.comp e.injective).comp eFin.injective⟩,
+    refine ⟨k, ⟨fun t ↦ (eFin t).val, Subtype.val_injective.comp eFin.injective⟩,
+      ⟨fun t ↦ (e (eFin t)).val, (Subtype.val_injective.comp e.injective).comp eFin.injective⟩,
       ?_, ?_, (Matrix.det_submatrix_equiv_self eFin
         (A.submatrix Subtype.val (Subtype.val ∘ e))).symm ▸ hdet⟩
     · ext i; simp only [Set.mem_range, mem_ofPred_eq, Function.Embedding.coeFn_mk]
-      exact ⟨fun ⟨t, ht⟩ ↦ ht ▸ (eFin t).2, fun hi ↦ ⟨eFin.symm ⟨i, hi⟩, by simp⟩⟩
+      exact ⟨fun ⟨t, ht⟩ ↦ ht ▸ (eFin t).property, fun hi ↦ ⟨eFin.symm ⟨i, hi⟩, by simp⟩⟩
     · ext j; simp only [Set.mem_range, mem_ofPred_eq, Function.Embedding.coeFn_mk]
-      exact ⟨fun ⟨t, ht⟩ ↦ ht ▸ (e (eFin t)).2,
+      exact ⟨fun ⟨t, ht⟩ ↦ ht ▸ (e (eFin t)).property,
         fun hj ↦ ⟨eFin.symm (e.symm ⟨j, hj⟩), by simp⟩⟩
   · let eR : Fin k ≃ {i : r // Sum.inl i ∉ B} :=
       (Equiv.ofInjective f f.injective).trans (subtypeEquivOfEq hf)
@@ -622,26 +627,28 @@ theorem IsRepresentableOver.exists_reducedVectorMatroid_iso
     {α K : Type*} [DivisionRing K] [DecidableEq α] {M : Matroid α} [RankFinite M] {B₀ : Set α}
     (hM : M.IsRepresentableOver K) (hB₀ : M.IsBase B₀) :
     ∃ (A : Matrix B₀ (M.E \ B₀ : Set α) K) (e : (reducedVectorMatroid K A).Iso M),
-      (∀ b : B₀, (e.toEquiv ⟨Sum.inl b, by simp⟩ : α) = b.1) ∧
-      (∀ c : (M.E \ B₀ : Set α), (e.toEquiv ⟨Sum.inr c, by simp⟩ : α) = c.1) := by
+      (∀ b : B₀, (e.toEquiv ⟨Sum.inl b, by simp⟩ : α) = b.val) ∧
+      (∀ c : (M.E \ B₀ : Set α), (e.toEquiv ⟨Sum.inr c, by simp⟩ : α) = c.val) := by
   classical
   have : Finite B₀ := hB₀.finite.to_subtype
   let eG : (B₀ ⊕ (M.E \ B₀ : Set α)) ≃ M.E :=
-    { toFun := Sum.elim (fun b ↦ ⟨b.1, hB₀.subset_ground b.2⟩) (fun c ↦ ⟨c.1, c.2.1⟩)
-      invFun := fun x ↦ if hx : x.1 ∈ B₀ then Sum.inl ⟨x.1, hx⟩ else Sum.inr ⟨x.1, x.2, hx⟩
+    { toFun := Sum.elim (fun b ↦ ⟨b.val, hB₀.subset_ground b.property⟩)
+        (fun c ↦ ⟨c.val, c.property.1⟩)
+      invFun := fun x ↦ if hx : x.val ∈ B₀ then Sum.inl ⟨x.val, hx⟩ else Sum.inr ⟨x.val,
+          x.property, hx⟩
       left_inv := by
         rintro (⟨x, hx⟩ | ⟨x, hxE, hxB⟩)
         · simp [hx]
         · simp [hxB]
       right_inv := by
         rintro ⟨x, hxE⟩; by_cases hxB : x ∈ B₀ <;> simp [hxB] }
-  let f : (B₀ ⊕ (M.E \ B₀ : Set α)) → α := fun x ↦ (eG x).1
+  let f : (B₀ ⊕ (M.E \ B₀ : Set α)) → α := fun x ↦ (eG x).val
   have hf_inj : Function.Injective f := Subtype.val_injective.comp eG.injective
   let M' : Matroid (B₀ ⊕ (M.E \ B₀ : Set α)) := M.comap f
   have hM'E : M'.E = Set.univ := by
-    ext x; simp [M', f, (eG x).2]
+    ext x; simp [M', f, (eG x).property]
   let eM'Equiv : M'.E ≃ M.E :=
-    { toFun := fun x ↦ eG x.1
+    { toFun := fun x ↦ eG x.val
       invFun := fun y ↦ ⟨eG.symm y, by simp [hM'E]⟩
       left_inv := fun ⟨x, _⟩ ↦ by simp
       right_inv := fun y ↦ by simp }
@@ -655,14 +662,14 @@ theorem IsRepresentableOver.exists_reducedVectorMatroid_iso
     have himg : eM'.image (Set.range Sum.inl) = B₀ := by
       ext y; constructor
       · rintro ⟨⟨x, hx⟩, ⟨⟨a, ha⟩, ⟨b, rfl⟩, hax⟩, rfl⟩
-        exact (congrArg Subtype.val hax) ▸ b.2
+        exact (congrArg Subtype.val hax) ▸ b.property
       · intro hy
         refine ⟨eM'Equiv ⟨Sum.inl ⟨y, hy⟩, by simp [hM'E]⟩,
           ⟨⟨Sum.inl ⟨y, hy⟩, by simp [hM'E]⟩, ⟨⟨y, hy⟩, rfl⟩, rfl⟩, rfl⟩
     exact (eM'.isBase_image_iff (by simp [hM'E])).mp (himg.symm ▸ hB₀)
   obtain ⟨A, hA⟩ := hM'rep.exists_eq_reducedVectorMatroid hM'E hM'B
   let eEquiv : (reducedVectorMatroid K A).E ≃ M.E :=
-    { toFun := fun x ↦ eG x.1
+    { toFun := fun x ↦ eG x.val
       invFun := fun y ↦ ⟨eG.symm y, by simp⟩
       left_inv := fun ⟨x, _⟩ ↦ by simp
       right_inv := fun y ↦ by simp }
@@ -824,11 +831,11 @@ noncomputable def reducedVectorMatroidPivotIso (A : Matrix r c K) {p : r} {q : c
 
 @[grind =] lemma reducedVectorMatroidPivotIso_apply (A : Matrix r c K) {p : r} {q : c}
     (hpq : A p q ≠ 0) (x : (reducedVectorMatroid K A).E) :
-    ((reducedVectorMatroidPivotIso K A hpq).toEquiv x : r ⊕ c) = pivotSwap p q x.1 := rfl
+    ((reducedVectorMatroidPivotIso K A hpq).toEquiv x : r ⊕ c) = pivotSwap p q x.val := rfl
 
 @[grind =] lemma reducedVectorMatroidPivotIso_symm_apply (A : Matrix r c K) {p : r} {q : c}
     (hpq : A p q ≠ 0) (y : (reducedVectorMatroid K (A.tuckerPivot p q)).E) :
-    ((reducedVectorMatroidPivotIso K A hpq).toEquiv.symm y : r ⊕ c) = pivotSwap p q y.1 := rfl
+    ((reducedVectorMatroidPivotIso K A hpq).toEquiv.symm y : r ⊕ c) = pivotSwap p q y.val := rfl
 
 @[simp, grind =] lemma reducedVectorMatroidPivotIso_image (A : Matrix r c K) {p : r} {q : c}
     (hpq : A p q ≠ 0) (X : Set (r ⊕ c)) :
@@ -843,8 +850,8 @@ variable (K : Type*) [DivisionRing K] {r c : Type*} [DecidableEq r]
 
 private lemma iso_image_eq_preimage_of_symm {α β : Type*} {M : Matroid α} {N : Matroid β}
     (e : M.Iso N) (hN : N.E = Set.univ) (f : β → α)
-    (happly : ∀ x : M.E, f (e.toEquiv x).1 = x.1)
-    (hsymm : ∀ y : N.E, (e.toEquiv.symm y).1 = f y.1) (X : Set α) :
+    (happly : ∀ x : M.E, f (e.toEquiv x).val = x.val)
+    (hsymm : ∀ y : N.E, (e.toEquiv.symm y).val = f y.val) (X : Set α) :
     e.image X = f ⁻¹' X := by
   ext y; rw [Iso.image_def, mem_preimage]
   refine ⟨fun ⟨_, ⟨w, hwX, hzw⟩, h⟩ ↦ ?_, fun hyX ↦ ?_⟩
@@ -878,7 +885,7 @@ noncomputable def reducedVectorMatroidContractInlIso (A : Matrix r c K) (i₀ : 
       reducedVectorMatroid_indep_iff]
     let W := span K ((fun e i ↦ A.reducedCols i e) '' ({Sum.inl i₀} ∩ Set.univ))
     let π : (r → K) →ₗ[K] (({i₀}ᶜ : Set r) → K) :=
-      { toFun := fun v k ↦ v k.1, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
+      { toFun := fun v k ↦ v k.val, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
     have hker : LinearMap.ker π = W := by
       refine le_antisymm (fun v hv ↦ ?_) (span_le.mpr ?_)
       · rw [show v = v i₀ • (fun i ↦ A.reducedCols i (Sum.inl i₀)) by
@@ -898,11 +905,12 @@ noncomputable def reducedVectorMatroidContractInlIso (A : Matrix r c K) (i₀ : 
       (Equiv.Set.image (Subtype.val : _ → ({i₀}ᶜ : Set r) ⊕ c) (e '' I) Subtype.val_injective)
     have hcomp :
         (fun y : ((↑) '' (e '' I) : Set (({i₀}ᶜ : Set r) ⊕ c)) ↦
-          (A.submatrix (Subtype.val : ({i₀}ᶜ : Set r) → r) id).reducedCols.col y.1) ∘ g₂ =
+          (A.submatrix (Subtype.val : ({i₀}ᶜ : Set r) → r) id).reducedCols.col y.val) ∘ g₂ =
         qEquiv.toLinearMap ∘ (fun x : ((↑) '' I : Set (r ⊕ c)) ↦
-          Submodule.mkQ W (fun i ↦ A.reducedCols i x.1)) ∘ g₁ := by
+          Submodule.mkQ W (fun i ↦ A.reducedCols i x.val)) ∘ g₁ := by
       funext ⟨⟨x, hx⟩, hi⟩; ext ⟨k, hk⟩
-      simp only [Function.comp_apply, qEquiv, π, LinearEquiv.coe_coe, LinearEquiv.trans_apply,
+      simp only [Function.comp_apply, qEquiv, π, LinearEquiv.coe_toLinearMap,
+          LinearEquiv.trans_apply,
         Submodule.mkQ_apply, Submodule.quotEquivOfEq_mk,
         LinearMap.quotKerEquivOfSurjective_apply_mk, LinearMap.coe_mk, AddHom.coe_mk]
       rcases x with i | j
@@ -916,13 +924,13 @@ noncomputable def reducedVectorMatroidContractInlIso (A : Matrix r c K) (i₀ : 
 @[grind =] lemma reducedVectorMatroidContractInlIso_apply (A : Matrix r c K) (i₀ : r)
     (x : ((reducedVectorMatroid K A) ／ {Sum.inl i₀}).E) :
     Sum.map (Subtype.val : ({i₀}ᶜ : Set r) → r) id
-      ((reducedVectorMatroidContractInlIso K A i₀).toEquiv x).1 = x.1 := by
+      ((reducedVectorMatroidContractInlIso K A i₀).toEquiv x).val = x.val := by
   rcases x with ⟨i | j, hx⟩ <;> rfl
 
 @[grind =] lemma reducedVectorMatroidContractInlIso_symm_apply (A : Matrix r c K) (i₀ : r)
     (y : (reducedVectorMatroid K (A.submatrix (Subtype.val : ({i₀}ᶜ : Set r) → r) id)).E) :
     ((reducedVectorMatroidContractInlIso K A i₀).toEquiv.symm y : r ⊕ c) =
-      Sum.map (Subtype.val : ({i₀}ᶜ : Set r) → r) id y.1 := by
+      Sum.map (Subtype.val : ({i₀}ᶜ : Set r) → r) id y.val := by
   rcases y with ⟨⟨i, hi⟩ | j, hy⟩ <;> rfl
 
 @[simp, grind =] lemma reducedVectorMatroidContractInlIso_image (A : Matrix r c K) (i₀ : r)
@@ -960,8 +968,8 @@ noncomputable def reducedVectorMatroidDeleteInrIso (A : Matrix r c K) (j₀ : c)
       (Equiv.Set.image (Subtype.val : _ → r ⊕ ({j₀}ᶜ : Set c)) (e '' I) Subtype.val_injective)
     have hcomp :
         (fun y : ((↑) '' (e '' I) : Set (r ⊕ ({j₀}ᶜ : Set c))) ↦
-          (A.submatrix id (Subtype.val : ({j₀}ᶜ : Set c) → c)).reducedCols.col y.1) ∘ g₂ =
-        (fun x : ((↑) '' I : Set (r ⊕ c)) ↦ fun i ↦ A.reducedCols i x.1) ∘ g₁ := by
+          (A.submatrix id (Subtype.val : ({j₀}ᶜ : Set c) → c)).reducedCols.col y.val) ∘ g₂ =
+        (fun x : ((↑) '' I : Set (r ⊕ c)) ↦ fun i ↦ A.reducedCols i x.val) ∘ g₁ := by
       funext ⟨⟨x, hx⟩, hi⟩; rcases x with k | j <;> ext i
       · change (A.submatrix id (Subtype.val : ({j₀}ᶜ : Set c) → c)).reducedCols i (Sum.inl k)
             = A.reducedCols i (Sum.inl k); simp
@@ -972,13 +980,13 @@ noncomputable def reducedVectorMatroidDeleteInrIso (A : Matrix r c K) (j₀ : c)
 @[grind =] lemma reducedVectorMatroidDeleteInrIso_apply (A : Matrix r c K) (j₀ : c)
     (x : ((reducedVectorMatroid K A) ＼ {Sum.inr j₀}).E) :
     Sum.map id (Subtype.val : ({j₀}ᶜ : Set c) → c)
-      ((reducedVectorMatroidDeleteInrIso K A j₀).toEquiv x).1 = x.1 := by
+      ((reducedVectorMatroidDeleteInrIso K A j₀).toEquiv x).val = x.val := by
   rcases x with ⟨i | j, hx⟩ <;> rfl
 
 @[grind =] lemma reducedVectorMatroidDeleteInrIso_symm_apply (A : Matrix r c K) (j₀ : c)
     (y : (reducedVectorMatroid K (A.submatrix id (Subtype.val : ({j₀}ᶜ : Set c) → c))).E) :
     ((reducedVectorMatroidDeleteInrIso K A j₀).toEquiv.symm y : r ⊕ c) =
-      Sum.map id (Subtype.val : ({j₀}ᶜ : Set c) → c) y.1 := by
+      Sum.map id (Subtype.val : ({j₀}ᶜ : Set c) → c) y.val := by
   rcases y with ⟨i | ⟨j, hj⟩, hy⟩ <;> rfl
 
 @[simp, grind =] lemma reducedVectorMatroidDeleteInrIso_image (A : Matrix r c K) (j₀ : c)

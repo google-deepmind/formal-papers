@@ -42,6 +42,11 @@ totally ordered alphabet $(\alpha, \varepsilon)$:
   `List.IsSuperTableauRows ε`.
 - `SuperPlactic.superRowInsertIndex_le_iff`, `SuperPlactic.superRowInsert_column_lt_iff`: super
   Row-Bumping Lemma.
+
+## References
+
+* Nohra Hage, *A super Robinson-Schensted-Knuth correspondence with symmetry and the super
+  Littlewood-Richardson rule*, arXiv:2206.15451 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -978,21 +983,21 @@ def superRowInsertEquiv (ε : α → ZMod 2) :
     { rows : List (List α) // rows.IsSuperTableauRows ε } × α ≃
       { p : List (List α) × ℕ //
         p.1.IsSuperTableauRows ε ∧ (p.1.getD (p.2 + 1) []).length < (p.1.getD p.2 []).length } where
-  toFun p := ⟨(superRowInsert ε p.2 p.1.1, superRowInsertIndex ε p.2 p.1.1),
-    isSuperTableauRows_superRowInsert ε p.1.2 p.2,
-    length_getD_succ_superRowInsertIndex_lt ε p.1.2.sortedGE_map_length p.2⟩
-  invFun p := (⟨(superRevRowInsert ε p.1.2 p.1.1).1,
-      isSuperTableauRows_superRevRowInsert ε p.2.1 p.2.2⟩,
-    (superRevRowInsert ε p.1.2 p.1.1).2.get
+  toFun p := ⟨(superRowInsert ε p.2 p.1.val, superRowInsertIndex ε p.2 p.1.val),
+    isSuperTableauRows_superRowInsert ε p.1.property p.2,
+    length_getD_succ_superRowInsertIndex_lt ε p.1.property.sortedGE_map_length p.2⟩
+  invFun p := (⟨(superRevRowInsert ε p.val.2 p.val.1).1,
+      isSuperTableauRows_superRevRowInsert ε p.property.1 p.property.2⟩,
+    (superRevRowInsert ε p.val.2 p.val.1).2.get
       (Option.isSome_iff_exists.mpr
-        ((superRowInsert_superRevRowInsert ε p.2.1 p.2.2).imp fun _ h ↦ h.1)))
+        ((superRowInsert_superRevRowInsert ε p.property.1 p.property.2).imp fun _ h ↦ h.1)))
   left_inv p := by
-    have h := superRevRowInsert_superRowInsert ε p.2 p.1.2.nil_notMem p.1.2.isSuperRow
+    have h := superRevRowInsert_superRowInsert ε p.2 p.1.property.nil_notMem p.1.property.isSuperRow
     refine Prod.ext (Subtype.ext ?_) ?_
     · simp [h]
     · simp [h]
   right_inv p := by
-    obtain ⟨x, hx, hins, hidx⟩ := superRowInsert_superRevRowInsert ε p.2.1 p.2.2
+    obtain ⟨x, hx, hins, hidx⟩ := superRowInsert_superRevRowInsert ε p.property.1 p.property.2
     refine Subtype.ext (Prod.ext ?_ ?_)
     · simpa [hx] using hins
     · simpa [hx] using hidx
@@ -1001,7 +1006,7 @@ def superRowInsertEquiv (ε : α → ZMod 2) :
 theorem superRowInsertEquiv_apply_coe (ε : α → ZMod 2)
     (rows : { rows : List (List α) // rows.IsSuperTableauRows ε }) (x : α) :
     (superRowInsertEquiv ε (rows, x) : List (List α) × ℕ) =
-      (superRowInsert ε x rows.1, superRowInsertIndex ε x rows.1) :=
+      (superRowInsert ε x rows.val, superRowInsertIndex ε x rows.val) :=
   rfl
 
 /-- On an all-even alphabet (`ε ≡ 0`), `superRowInsert` reduces to `TauCeti.rowInsert`. -/

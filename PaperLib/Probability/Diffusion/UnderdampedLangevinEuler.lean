@@ -12,7 +12,8 @@ public import TauCeti.Probability.Kernel.Composition.Power
 import Mathlib.Probability.Independence.InfinitePi
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Density
-import TauCeti.Probability.Distributions.Gaussian.Sum
+import TauCeti.Probability.Distributions.Gaussian.Sum.Multivariate
+import TauCeti.Probability.Distributions.Gaussian.Sum.Real
 import TauCeti.Probability.Kernel.Randomization
 
 /-!
@@ -79,6 +80,8 @@ factorization, position marginalization, and infinitesimal generator Gibbs stati
   algorithm*, Ann. Appl. Probab. 27 (2017), no. 3, 1551–1587, `doi:10.1214/16-aap1238`.
 * A. Eberle, A. Guillin, and R. Zimmer, *Couplings and quantitative contraction rates for Langevin
   dynamics*, Ann. Probab. 47 (2019), no. 4, 1982–2010, `doi:10.1214/18-aop1299`.
+* Hamza Ruzayqat, Neil K. Chada, Ajay Jasra, *Unbiased Estimation Using Underdamped Langevin
+  Dynamics*, arXiv:2206.07202 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -540,7 +543,7 @@ private lemma uldEulerTrajPrefix_eq
     (b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι) (κ Δ σPos σ : ℝ)
     (u₀ : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) (k : ℕ)
     (ξ : ℕ → EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
-    uldEulerTrajPrefix b κ Δ σPos σ u₀ k (fun j : Finset.range k ↦ ξ j.1) =
+    uldEulerTrajPrefix b κ Δ σPos σ u₀ k (fun j : Finset.range k ↦ ξ j.val) =
       uldEulerTraj b κ Δ σPos σ u₀ ξ k := by
   refine uldEulerTraj_eq_of_lt b κ Δ σPos σ u₀ fun j hj ↦ ?_
   have hj' : j ∈ Finset.range k := Finset.mem_range.mpr hj

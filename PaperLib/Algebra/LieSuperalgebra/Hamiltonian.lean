@@ -358,7 +358,7 @@ theorem hamiltonianMap_injective_on_zero_const {f : DividedPowerGrassmann R (2 *
     (h0 : (dpGrassmannBasis R (2 * k) (2 * t)).repr f (0, ∅) = 0)
     (hf : hamiltonianMap R f = 0) : f = 0 := by
   obtain ⟨c, rfl⟩ := hamiltonianMap_eq_zero_iff.mp hf
-  rw [Algebra.algebraMap_eq_smul_one, map_smul, Finsupp.smul_apply, repr_one_zero_empty,
+  rw [Algebra.algebraMap_eq_smul_one, map_smul, smul_apply, repr_one_zero_empty,
     smul_eq_mul, mul_one] at h0; rw [h0, map_zero]
 
 /-- `hamiltonianMap R` maps `truncDPGrassmannSubmodule` into `truncWittSubmodule`. -/
@@ -868,7 +868,7 @@ theorem truncHamiltonianGradedPart_le_truncWittGradedPart (r : ℤ) :
   refine ⟨hamiltonianMap_mem_truncWittSubmodule
     (dpGrassmannMonomial_mem_truncDPGrassmannSubmodule hα u), fun y β v hne ↦ ?_⟩
   rw [hamiltonianMap_apply_of_mem (dpGrassmannMonomial_mem_grading (R := R) α u) y,
-    map_smul, map_units_smul, Finsupp.smul_apply, Finsupp.smul_apply] at hne
+    map_smul, map_units_smul, smul_apply, smul_apply] at hne
   have hne' : (dpGrassmannBasis R (2 * k) (2 * t)).repr
       (specialDeriv R (symplecticConj y) (dpGrassmannMonomial R α u)) (β, v) ≠ 0 :=
     fun h ↦ hne (by simp [h])
@@ -883,7 +883,7 @@ theorem truncHamiltonianGradedPart_le_truncWittGradedPart (r : ℤ) :
     · simp at hne'
   · rw [hy, specialDeriv_inr_monomial] at hne'
     split_ifs at hne' with hju
-    · rw [map_zsmul, Finsupp.smul_apply, dpGrassmannBasis_repr_monomial,
+    · rw [map_zsmul, smul_apply, dpGrassmannBasis_repr_monomial,
         Finsupp.single_apply] at hne'; split_ifs at hne' with heq
       · rcases Prod.mk.inj heq with ⟨rfl, rfl⟩
         have := Finset.card_erase_of_mem hju; have := Finset.card_pos.mpr ⟨j, hju⟩; omega
@@ -943,14 +943,14 @@ private lemma repr_mul_monomial_degree {α₁ α₂ : Fin (2 * k) → ℕ}
     ∑ i, γ i + w.card = (∑ i, α₁ i + u₁.card) + (∑ i, α₂ i + u₂.card) := by
   by_cases hdisj : Disjoint u₁ u₂
   · rw [dpGrassmannMonomial_mul_dpGrassmannMonomial R α₁ α₂ hdisj, Units.smul_def, map_nsmul,
-      map_zsmul, Finsupp.smul_apply, Finsupp.smul_apply, dpGrassmannBasis_repr_monomial,
+      map_zsmul, smul_apply, smul_apply, dpGrassmannBasis_repr_monomial,
       Finsupp.single_apply] at hne; split_ifs at hne with heq
     · rcases Prod.mk.inj heq with ⟨rfl, rfl⟩
       rw [Finset.card_union_of_disjoint hdisj]; simp only [Pi.add_apply, Finset.sum_add_distrib]
       omega
     · simp at hne
   · rw [dpGrassmannMonomial_mul_of_not_disjoint R α₁ α₂ hdisj, map_zero,
-      Finsupp.zero_apply] at hne; exact absurd rfl hne
+      zero_apply] at hne; exact absurd rfl hne
 
 /-- The `ℤ`-grading of `H_R(2k, 2t; t)` respects the bracket: `[H_r1, H_r2] ⊆ H_(r1+r2)`. -/
 theorem wittBracket_mem_truncHamiltonianGradedPart [Fact p.Prime] [CharP R p] {r₁ r₂ : ℤ}
@@ -969,9 +969,9 @@ theorem wittBracket_mem_truncHamiltonianGradedPart [Fact p.Prime] [CharP R p] {r
       (dpGrassmannMonomial_mem_truncDPGrassmannSubmodule hα u)
       (dpGrassmannMonomial_mem_truncDPGrassmannSubmodule hβ v)) fun γ w hne ↦ ?_
   rw [poissonBracket_apply_of_mem (dpGrassmannMonomial_mem_grading (R := R) α u),
-    map_sum, Finsupp.finsetSum_apply] at hne
+    map_sum, sum_apply] at hne
   obtain ⟨y, _, hy⟩ := Finset.exists_ne_zero_of_sum_ne_zero hne
-  rw [map_smul, map_units_smul, Finsupp.smul_apply, Finsupp.smul_apply] at hy
+  rw [map_smul, map_units_smul, smul_apply, smul_apply] at hy
   have hprod : (dpGrassmannBasis R (2 * k) (2 * t)).repr
       (specialDeriv R (symplecticConj y) (dpGrassmannMonomial R α u) *
         specialDeriv R y (dpGrassmannMonomial R β v)) (γ, w) ≠ 0 := fun h ↦ hy (by simp [h])
@@ -987,8 +987,8 @@ theorem wittBracket_mem_truncHamiltonianGradedPart [Fact p.Prime] [CharP R p] {r
     all_goals simp at hprod
   · rw [symplecticConj_inr, specialDeriv_inr_monomial, specialDeriv_inr_monomial] at hprod
     split_ifs at hprod with h1 h2
-    · rw [smul_mul_assoc, mul_smul_comm, map_zsmul, map_zsmul, Finsupp.smul_apply,
-        Finsupp.smul_apply] at hprod
+    · rw [smul_mul_assoc, mul_smul_comm, map_zsmul, map_zsmul, smul_apply,
+        smul_apply] at hprod
       have hdeg := repr_mul_monomial_degree (R := R) (α₁ := α) (α₂ := β)
         (u₁ := u.erase (halfShift j)) (u₂ := v.erase j) (γ := γ) (w := w)
         fun h ↦ hprod (by simp [h])
@@ -1007,7 +1007,7 @@ variable {R : Type*} [CommRing R] [Nontrivial R] {k t : ℕ}
 private lemma one_ne_zero_dpGrassmann :
     (1 : DividedPowerGrassmann R (2 * k) (2 * t)) ≠ 0 := fun h ↦ one_ne_zero <| by
   have hr := congrArg (fun x ↦ (dpGrassmannBasis R (2 * k) (2 * t)).repr x (0, ∅)) h
-  rwa [repr_one_zero_empty, map_zero, Finsupp.zero_apply] at hr
+  rwa [repr_one_zero_empty, map_zero, zero_apply] at hr
 
 private lemma neg_symplecticSign_smul_one_ne_zero (y : Fin (2 * k) ⊕ Fin (2 * t)) :
     (-symplecticSign R (symplecticConj y)) •

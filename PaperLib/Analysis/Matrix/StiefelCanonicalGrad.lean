@@ -61,6 +61,11 @@ for the polar retraction, and smoothness–retraction one-step descent inequalit
   `Matrix.not_isStiefelRetraction_zero`, `Matrix.not_hasStiefelRetractionBounds_zero`,
   `Matrix.stiefelCanonicalGrad_witness_fin2_fin1`,
   `Matrix.stiefelCanonicalGrad_sharp_witness_fin2_fin2`.
+
+## References
+
+* Ganzhao Yuan, *A Block Coordinate Descent Method for Nonsmooth Composite Optimization under
+  Orthogonality Constraints*, arXiv:2304.03641 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -77,10 +82,6 @@ private lemma real_frobenius_inner_eq_trace {n r : Type*} [Fintype n] [Fintype r
     (A B : Matrix n r ℝ) : ⟪A, B⟫ = (Aᵀ * B).trace := by
   simpa [conjTranspose_eq_transpose_of_trivial] using
     frobenius_inner_eq_trace_conjTranspose_mul A B
-
-private lemma frobenius_norm_sq_eq_trace {n r : Type*} [Fintype n] [Fintype r]
-    (A : Matrix n r ℝ) : ‖A‖ ^ 2 = (Aᵀ * A).trace := by
-  rw [← real_inner_self_eq_norm_sq, real_frobenius_inner_eq_trace]
 
 private lemma inner_complProj_mul_left_mul_eq_zero {n r p : Type*} [Fintype n] [Fintype r]
     [Fintype p] [DecidableEq n] [DecidableEq r] {X : Matrix n r ℝ}
@@ -519,7 +520,7 @@ theorem HasStiefelRetractionBounds.isStiefelRetraction {n r : Type*} [Fintype n]
       (nhdsWithin 0 {(0 : stiefelTangentSubspace X)}ᶜ) (nhds 0) := by
     have hcont : Continuous
         (fun Δ : stiefelTangentSubspace X ↦ (1 / 2 : ℝ) * k₂ * ‖(Δ : Matrix n r ℝ)‖) :=
-      continuous_const.mul (continuous_norm.comp continuous_subtype_val)
+      continuous_const.mul (continuous_norm.comp continuous_subtypeVal)
     simpa using (hcont.continuousWithinAt
       (s := {(0 : stiefelTangentSubspace X)}ᶜ) (x := 0)).tendsto
   refine squeeze_zero' (Filter.Eventually.of_forall fun Δ ↦ div_nonneg (norm_nonneg _)
@@ -527,7 +528,7 @@ theorem HasStiefelRetractionBounds.isStiefelRetraction {n r : Type*} [Fintype n]
   filter_upwards [self_mem_nhdsWithin] with Δ hΔ_ne
   have hΔ_coe_ne : (Δ : Matrix n r ℝ) ≠ 0 := fun h0 ↦ hΔ_ne (Subtype.ext h0)
   have hpos : 0 < ‖(Δ : Matrix n r ℝ)‖ := norm_pos_iff.mpr hΔ_coe_ne
-  have h2 := hR.norm_sub_sub_le hX Δ.2
+  have h2 := hR.norm_sub_sub_le hX Δ.property
   rw [div_le_iff₀ hpos]
   calc ‖R X (Δ : Matrix n r ℝ) - X - (Δ : Matrix n r ℝ)‖
       ≤ (1 / 2 : ℝ) * k₂ * ‖(Δ : Matrix n r ℝ)‖ ^ 2 := h2
@@ -1056,12 +1057,14 @@ theorem stiefelCanonicalGrad_witness_fin2_fin1 :
     have h10 := congr_fun (congr_fun h0 1) 0
     simp [G] at h10
   have hG_sq : ‖G‖ ^ 2 = 1 := by
-    rw [frobenius_norm_sq_eq_trace]
+    have htr := Matrix.frobenius_norm_sq_eq_trace G
+    rw [RCLike.ofReal_real_eq_id, id_eq, conjTranspose_eq_transpose_of_trivial,
+      Matrix.trace_mul_comm] at htr
     have hGtG : Gᵀ * G = 1 := by
       ext i j
       fin_cases i; fin_cases j
       simp [G, Matrix.mul_apply]
-    simp [hGtG]
+    simp [htr, hGtG]
   have hstrict : ‖stiefelCanonicalGrad X G‖ ^ 2 < 2 * ⟪G, stiefelCanonicalGrad X G⟫ := by
     rw [hQ, real_inner_self_eq_norm_sq, hG_sq]
     norm_num

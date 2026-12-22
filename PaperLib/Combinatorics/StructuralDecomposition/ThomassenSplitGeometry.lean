@@ -316,7 +316,7 @@ lemma segment_range_eq_segment (a b : ℂ) : Set.range (_root_.Path.segment a b)
   ext z
   constructor
   · rintro ⟨t, rfl⟩
-    refine ⟨1 - (t : ℝ), (t : ℝ), sub_nonneg.mpr t.2.2, t.2.1, sub_add_cancel _ _, ?_⟩
+    refine ⟨1 - (t : ℝ), (t : ℝ), sub_nonneg.mpr t.property.2, t.property.1, sub_add_cancel _ _, ?_⟩
     rw [_root_.Path.segment_apply, AffineMap.lineMap_apply_module]
   · rintro ⟨r1, r2, hr1, hr2, hr12, rfl⟩
     refine ⟨⟨r2, hr2, by linarith⟩, ?_⟩

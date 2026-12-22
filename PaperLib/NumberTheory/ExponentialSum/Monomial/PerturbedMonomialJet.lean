@@ -25,6 +25,11 @@ perturbed reciprocal-power differences in `CircleMethod`:
 
 - `CircleMethod.hasMonomialSmoothScaleUpTo_perturbed_diff`: perturbed monomial-difference
   finite-jet smoothness bound.
+
+## References
+
+* Wei Zhang, *On fractional sums of the divisor functions*, arXiv:2207.00923 (2022) (source
+  licensed under CC0 1.0).
 -/
 
 public section

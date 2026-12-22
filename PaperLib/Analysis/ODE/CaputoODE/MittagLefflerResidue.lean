@@ -4,7 +4,7 @@ public import PaperLib.Analysis.SpecialFunctions.MittagLefflerSectorial
 public import Mathlib.Analysis.Complex.Arg
 
 import PaperLib.Analysis.Complex.HardySpace.HalfPlane
-import TauCeti.Analysis.Complex.SectorBounds
+import TauCeti.Analysis.Complex.Sector.Bounds
 
 /-!
 # Hankel Contour Residue Asymptotics for Unstable-Sector Mittag-Leffler Kernels
@@ -21,6 +21,12 @@ sector $|\arg(\mu)| < m \pi / 2$, and sector-wide exponential upper bounds contr
 * `PaperLib.ODE.exists_ml_residue_error_bounds`
 * `PaperLib.ODE.exists_unstable_ml_bounds`
 * `PaperLib.ODE.exists_ml_upper_bounds_of_poleRe_le`
+
+## References
+
+* Shuvojit Mondal, Nandadulal Bairagi, *On the stability of fractional order Leslie-Gower type
+  model with non-monotone functional response of intermediate predator*, arXiv:2401.06734 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 open Filter MeasureTheory Set
@@ -100,7 +106,7 @@ private lemma ml_series_eq_hankel_of_re_ge {m a : ℝ} (hm0 : 0 < m) (ha0 : 0 �
         dsimp [base]; rw [← Complex.exp_add]; congr 1; ring
       have hre : (-((m : ℂ) * (k : ℂ) * γ t)).re = (k : ℝ) * (-m * (γ t).re) := by
         simp [Complex.mul_re]; ring
-      rw [hfac, norm_mul, Complex.norm_exp (-((m : ℂ) * (k : ℂ) * γ t)), hre, Real.exp_nat_mul,
+      rw [hfac, norm_mul, Complex.norm_exp (-((m : ℂ) * (k : ℂ) * γ t)), hre, Real.exp_natCast_mul,
         mul_comm ‖base t‖]
       exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (Real.exp_pos _).le
         (Real.exp_le_exp.mpr (by nlinarith [hγ_re t ht])) k) (norm_nonneg _)
@@ -147,7 +153,7 @@ private lemma ml_series_eq_hankel_of_re_ge {m a : ℝ} (hm0 : 0 < m) (ha0 : 0 �
       exact (mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr (by nlinarith [hγ_re t ht]))
         (norm_nonneg _)).trans_lt ha
     have hterm : ∀ k : ℕ, g k t = base t * q ^ k := fun k ↦ by
-      dsimp [g, base, q]; rw [mul_pow, ← Complex.exp_nat_mul]
+      dsimp [g, base, q]; rw [mul_pow, ← Complex.exp_natCast_mul]
       calc ξ ^ k * Complex.exp (Complex.exp (γ t) + (1 - ((m : ℂ) * k + β)) * γ t)
           = ξ ^ k * (base t * Complex.exp (k * -((m : ℂ) * γ t))) := by
               dsimp [base]; rw [← Complex.exp_add]; congr 2; ring
@@ -239,7 +245,7 @@ private lemma ray_denom_lower_bound {m : ℝ} (hm0 : 0 < m) (hm1 : m ≤ 1)
     nlinarith [hξ_pos]
   rw [hnorm_eq]
   exact (mul_le_mul_of_nonneg_left (by linarith [hs_norm, Real.exp_pos (m * u)]) hc0).trans
-    (Complex.mul_norm_add_le_norm_add_ofReal hc0 hc1 (Real.exp_pos (m * u)).le hre_cond)
+    (Complex.mul_norm_add_le_norm_add_ofReal hc0 hc1 hre_cond)
 
 private lemma mittagLeffler_eq_residue_add_hankel {m : ℝ} (hm0 : 0 < m) (hm1 : m ≤ 1)
     (β ξ : ℂ) (hξ_norm : 2 ≤ ‖ξ‖) (hξ_arg : |ξ.arg| ≤ m * Real.pi / 2) :
@@ -491,7 +497,7 @@ public theorem exists_ml_residue_error_bounds {m : ℝ} (hm0 : 0 < m) (hm1 : m �
   have hthresh : ∀ r : ℝ, R_th ≤ r →
       2 ≤ ‖μ * ((r ^ m : ℝ) : ℂ)‖ ∧ |(μ * ((r ^ m : ℝ) : ℂ)).arg| ≤ m * Real.pi / 2 := fun r hr ↦ by
     have hrm_pos : 0 < r ^ m := Real.rpow_pos_of_pos (lt_of_lt_of_le hR_th_pos hr) m
-    refine ⟨?_, by rw [mul_comm, Complex.arg_real_mul μ hrm_pos]; exact harg⟩
+    refine ⟨?_, by rw [mul_comm, Complex.arg_ofReal_mul hrm_pos μ]; exact harg⟩
     rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hrm_pos.le]
     have h2 := Real.rpow_le_rpow (by positivity) ((le_max_right _ _).trans hr) hm0.le
     rw [← Real.rpow_mul (by positivity), one_div_mul_cancel hm0.ne', Real.rpow_one] at h2
@@ -502,7 +508,7 @@ public theorem exists_ml_residue_error_bounds {m : ℝ} (hm0 : 0 < m) (hm1 : m �
     have hrm_pos : 0 < r ^ m := Real.rpow_pos_of_pos hr m
     dsimp [w₀_fn]
     rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hrm_pos.le, mul_comm μ,
-      Complex.arg_real_mul μ hrm_pos, Real.log_mul hμ_pos.ne' hrm_pos.ne', Real.log_rpow hr]
+      Complex.arg_ofReal_mul hrm_pos μ, Real.log_mul hμ_pos.ne' hrm_pos.ne', Real.log_rpow hr]
     have hlog_r : Complex.exp (Real.log r : ℂ) = (r : ℂ) := by
       rw [← Complex.ofReal_exp, Real.exp_log hr]
     dsimp [s₀]; rw [← hlog_r, ← Complex.exp_add]
@@ -770,7 +776,7 @@ public theorem exists_ml_upper_bounds_of_poleRe_le {m s_star : ℝ} (hm0 : 0 < m
       obtain ⟨C₂, hC₂, hML₂⟩ :=
         Complex.exists_norm_mittagLeffler_le_div_one_add_norm hm0 (m : ℂ) hθ₁ hθ₂
       have hsect : ∀ r : ℝ, 0 < r → θ ≤ |(μ * ((r ^ m : ℝ) : ℂ)).arg| := fun r hr ↦ by
-        rw [mul_comm, Complex.arg_real_mul μ (Real.rpow_pos_of_pos hr m)]
+        rw [mul_comm, Complex.arg_ofReal_mul (Real.rpow_pos_of_pos hr m) μ]
         exact (min_le_left _ _).trans (by linarith)
       refine ⟨⟨max C₁ 1, by positivity, fun r hr ↦ ?_⟩, ⟨C₂, hC₂, fun r hr ↦ ?_⟩⟩
       · rcases hr.eq_or_lt with rfl | hr_pos

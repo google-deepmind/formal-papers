@@ -32,6 +32,11 @@ vanishing conjugacy-class partial augmentation
   finite order and `¬ orderOf g ∣ orderOf u`.
 * `MonoidAlgebra.classTraceLinearMap_perm_fin_three_torsion_witness`: non-vacuity witness in
   `ℤ[Equiv.Perm (Fin 3)]` with a transposition of order `2` and a `3`-cycle class.
+
+## References
+
+* Brecht F. Verbeken, *The N-Prime Graph Question is equivalent to the Prime Graph Question*,
+  arXiv:2607.29105 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -121,7 +126,7 @@ private theorem coeff_mul_single_one_eq {A G : Type*} [CommRing A] [Group G]
   | single g r =>
     classical
     rw [single_mul_single, mul_one, coeff_single, coeff_single, Finsupp.single_apply,
-      Finsupp.single_apply, eq_mul_inv_iff_mul_eq]
+      Finsupp.single_apply, mul_inv_eq_iff_eq_mul]
 
 private theorem trace_mulLeft_mul_mulRight {A G : Type*} [CommRing A] [Group G] [Fintype G]
     (u : MonoidAlgebra ℤ G) (g : G) :
@@ -160,19 +165,19 @@ private theorem sum_coeff_conj_eq_card_centralizer_mul_classTrace {G : Type*} [G
       rw [← Fintype.card_coe (Finset.univ.filter (fun h : G ↦ h * g * h⁻¹ = y)),
         ← Nat.card_eq_fintype_card]
       refine Nat.card_congr
-        { toFun := fun h ↦ ⟨h₀⁻¹ * h.1, Subgroup.mem_centralizer_iff.mpr fun z hz ↦ by
+        { toFun := fun h ↦ ⟨h₀⁻¹ * h.val, Subgroup.mem_centralizer_iff.mpr fun z hz ↦ by
             rw [Set.mem_singleton_iff.mp hz]
-            have hhy := (Finset.mem_filter.mp h.2).2.trans hh₀.symm
-            calc g * (h₀⁻¹ * h.1) = h₀⁻¹ * (h₀ * g * h₀⁻¹ * h.1) := by simp [mul_assoc]
-              _ = (h₀⁻¹ * h.1) * g := by
+            have hhy := (Finset.mem_filter.mp h.property).2.trans hh₀.symm
+            calc g * (h₀⁻¹ * h.val) = h₀⁻¹ * (h₀ * g * h₀⁻¹ * h.val) := by simp [mul_assoc]
+              _ = (h₀⁻¹ * h.val) * g := by
                   rw [← hhy, mul_assoc, mul_assoc, inv_mul_cancel, mul_one, mul_assoc]⟩
-          invFun := fun c ↦ ⟨h₀ * c.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
-            have hc := (Subgroup.mem_centralizer_iff.mp c.2 g (Set.mem_singleton g)).symm
-            calc (h₀ * c.1) * g * (h₀ * c.1)⁻¹ = h₀ * (c.1 * g) * c.1⁻¹ * h₀⁻¹ := by
+          invFun := fun c ↦ ⟨h₀ * c.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
+            have hc := (Subgroup.mem_centralizer_iff.mp c.property g (Set.mem_singleton g)).symm
+            calc (h₀ * c.val) * g * (h₀ * c.val)⁻¹ = h₀ * (c.val * g) * c.val⁻¹ * h₀⁻¹ := by
                   simp [mul_assoc]
               _ = y := by rw [hc]; simp [mul_assoc, hh₀]⟩⟩
-          left_inv := fun h ↦ Subtype.ext (mul_inv_cancel_left h₀ h.1)
-          right_inv := fun c ↦ Subtype.ext (inv_mul_cancel_left h₀ c.1) }
+          left_inv := fun h ↦ Subtype.ext (mul_inv_cancel_left h₀ h.val)
+          right_inv := fun c ↦ Subtype.ext (inv_mul_cancel_left h₀ c.val) }
     · rw [ite_eq_right hy]
       exact Finset.sum_eq_zero fun h hh ↦ False.elim <| hy
         (ConjClasses.mk_eq_mk_iff_isConj.mpr (isConj_iff.mpr ⟨h, (Finset.mem_filter.mp hh).2⟩).symm)
@@ -194,7 +199,7 @@ private theorem not_isUnit_prime_of_adjoin_root {r q : ℕ} (hr : 0 < r) (hq : q
       rw [Set.mem_singleton_iff.mp hx]
       exact ⟨Polynomial.X ^ r - 1, Polynomial.monic_X_pow_sub_C _ hr.ne',
         by simp [hζ₀.pow_eq_one]⟩
-  obtain ⟨P, hPmonic, hPval⟩ := (Subalgebra.isIntegral_iff _).mp hint s s.2
+  obtain ⟨P, hPmonic, hPval⟩ := (Subalgebra.isIntegral_iff _).mp hint s s.property
   set k := P.natDegree; have hqs : (q : ℂ) * (s : ℂ) = 1 := by simpa using congrArg Subtype.val hs
   have hsum : (s : ℂ) ^ k + ∑ i ∈ Finset.range k, (P.coeff i : ℂ) * (s : ℂ) ^ i = 0 := by
     have hae := Polynomial.aeval_eq_sum_range' (x := (s : ℂ)) (Nat.lt_succ_self k)
@@ -423,10 +428,10 @@ private theorem ker_mulRight_sub_one_eq_range_pow {K G : Type*} [Field K] [Group
       rw [mulRight_single_pow, LinearMap.mulRight_apply, Finset.sum_mul]
       exact Finset.sum_congr rfl fun c _ ↦ by rw [single_mul_single, mul_one]
     simp only [LinearMap.sum_apply, coeff_sum, hR₀_y, coeff_single]
-    change (Finsupp.applyAddHom g : (G →₀ K) →+ K)
+    change (FunLike.evalAddMonoidHom (G →₀ K) g : (G →₀ K) →+ K)
       (∑ i ∈ Finset.range q, ∑ c : G ⧸ H, Finsupp.single (c.out * h₀ ^ i) (x.coeff c.out)) =
       x.coeff g
-    rw [map_sum]; simp_rw [map_sum, Finsupp.applyAddHom_apply, Finsupp.single_apply]
+    rw [map_sum]; simp_rw [map_sum, FunLike.evalAddMonoidHom_apply, Finsupp.single_apply]
     let c₀ : G ⧸ H := QuotientGroup.mk g
     obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.mp (QuotientGroup.eq.mp (QuotientGroup.out_eq' c₀))
     let i₀ : ℕ := (k % (q : ℤ)).toNat; have hq0 : (0 : ℤ) < q := Int.natCast_pos.mpr hq.pos
@@ -448,12 +453,12 @@ private theorem ker_mulRight_sub_one_eq_range_pow {K G : Type*} [Field K] [Group
       exact ⟨pow_injOn_Iio_orderOf (by simpa [hh₀] using Finset.mem_range.mp hi)
         (by simpa [hh₀] using hi₀_lt) (mul_left_cancel (heq.trans hi₀_eq.symm)), rfl⟩
     rw [Finset.sum_eq_single i₀, Finset.sum_eq_single c₀]
-    · rw [ite_eq_left hi₀_eq, ← hi₀_eq, hx_coeff c₀.out i₀]
+    · rw [ite_eq_left hi₀_eq.symm, ← hi₀_eq, hx_coeff c₀.out i₀]
     · exact fun c _ hc_ne ↦ ite_eq_right fun h ↦
-        hc_ne (hunique _ (Finset.mem_range.mpr hi₀_lt) c h).2
+        hc_ne (hunique _ (Finset.mem_range.mpr hi₀_lt) c h.symm).2
     · exact fun hc0 ↦ absurd (Finset.mem_univ c₀) hc0
     · exact fun i hi hi_ne ↦ Finset.sum_eq_zero fun c _ ↦
-        ite_eq_right fun heq ↦ hi_ne (hunique i hi c heq).1
+        ite_eq_right fun heq ↦ hi_ne (hunique i hi c heq.symm).1
     · exact fun hi0 ↦ absurd (Finset.mem_range.mpr hi₀_lt) hi0
   · rintro _ ⟨y, rfl⟩
     rw [LinearMap.mem_ker, ← mul_apply_eq_comp, ← pow_succ', Nat.sub_add_cancel hq.one_lt.le,
@@ -471,7 +476,8 @@ private theorem finrank_ker_inter_range_pow_add {K V : Type*} [Field K]
     · rintro ⟨y, ⟨z, rfl⟩, rfl⟩; exact ⟨z, by rw [pow_succ', mul_apply_eq_comp]⟩
     · rintro ⟨z, rfl⟩; exact ⟨(N ^ k) z, ⟨z, rfl⟩, by rw [pow_succ', mul_apply_eq_comp]⟩
   have hkf : LinearMap.ker f ≃ₗ[K] ↥(LinearMap.ker N ⊓ LinearMap.range (N ^ k)) :=
-    { toFun := fun x ↦ ⟨x.1.1, ⟨x.2, x.1.2⟩⟩, invFun := fun x ↦ ⟨⟨x.1, x.2.2⟩, x.2.1⟩,
+    { toFun := fun x ↦ ⟨x.val.val, ⟨x.property, x.val.property⟩⟩, invFun :=
+        fun x ↦ ⟨⟨x.val, x.property.2⟩, x.property.1⟩,
       map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl,
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
   have hrank := LinearMap.finrank_range_add_finrank_ker f
@@ -500,13 +506,12 @@ private theorem exists_cyclic_basis_of_direct_summand {K V W : Type*} [Field K]
     (hι : ι ∘ₗ (T ^ (q ^ (a - 1)) - 1) = SW ∘ₗ ι)
     (hπ : (T ^ (q ^ (a - 1)) - 1) ∘ₗ π = π ∘ₗ SW) :
     ∃ (t : ℕ) (b : Module.Basis (Fin t × Fin (q ^ a)) K V) (w : Fin t → V),
-      ∀ l i, b (l, i) = (T ^ i.1) (w l) := by
+      ∀ l i, b (l, i) = (T ^ i.val) (w l) := by
   have : Fact q.Prime := ⟨hq⟩
   let N : Module.End K V := T - 1; let s : ℕ := q ^ (a - 1); let n₀ : ℕ := q ^ a
   have hs_pos : 0 < s := pow_pos hq.pos (a - 1); have hn₀_pos : 0 < n₀ := pow_pos hq.pos a
   have hn₀_eq : n₀ = q * s := by dsimp [n₀, s]; conv_lhs => rw [← Nat.sub_add_cancel ha, pow_succ']
   have hpow_N : ∀ m : ℕ, N ^ (q ^ m) = T ^ (q ^ m) - 1 := fun m ↦ by
-    have : CharP (Polynomial K) q := Polynomial.charP
     have hpoly := congrArg (Polynomial.aeval T) (sub_pow_char_pow (Polynomial.X : Polynomial K) 1 m)
     simpa [N] using hpoly
   have hNn₀ : N ^ n₀ = 0 := by rw [hpow_N a, hT, sub_self]
@@ -601,17 +606,17 @@ private theorem exists_cyclic_basis_of_direct_summand {K V W : Type*} [Field K]
     omega
   let bbar : Module.Basis (Fin t₀) K (V ⧸ LinearMap.range N) := Module.finBasis K _
   choose w hw using fun l : Fin t₀ ↦ Submodule.mkQ_surjective (LinearMap.range N) (bbar l)
-  let B : Fin t₀ × Fin n₀ → V := fun p ↦ (T ^ p.2.1) (w p.1)
+  let B : Fin t₀ × Fin n₀ → V := fun p ↦ (T ^ p.2.val) (w p.1)
   let Sspan := Submodule.span K (Set.range B)
   have hT_inv : ∀ v ∈ Sspan, T v ∈ Sspan := fun v hv ↦ by
     refine Submodule.span_induction ?_ (by simp)
       (fun _ _ _ _ hx hy ↦ by rw [map_add]; exact add_mem hx hy)
       (fun c _ _ hx ↦ by rw [map_smul]; exact Submodule.smul_mem _ c hx) hv
-    rintro _ ⟨⟨l, i⟩, rfl⟩; change T ((T ^ i.1) (w l)) ∈ Sspan
+    rintro _ ⟨⟨l, i⟩, rfl⟩; change T ((T ^ i.val) (w l)) ∈ Sspan
     rw [← mul_apply_eq_comp, ← pow_succ']
-    by_cases hi : i.1 + 1 < n₀
-    · exact Submodule.subset_span ⟨⟨l, ⟨i.1 + 1, hi⟩⟩, rfl⟩
-    · rw [show i.1 + 1 = n₀ by omega, hT, Module.End.one_eq_id, LinearMap.id_apply]
+    by_cases hi : i.val + 1 < n₀
+    · exact Submodule.subset_span ⟨⟨l, ⟨i.val + 1, hi⟩⟩, rfl⟩
+    · rw [show i.val + 1 = n₀ by omega, hT, Module.End.one_eq_id, LinearMap.id_apply]
       exact Submodule.subset_span ⟨⟨l, ⟨0, hn₀_pos⟩⟩, rfl⟩
   have hN_pow_mem : ∀ k : ℕ, ∀ l : Fin t₀, (N ^ k) (w l) ∈ Sspan := fun k l ↦ by
     induction k with
@@ -673,7 +678,7 @@ private theorem trace_mul_eigenProj_eq_zero {A G : Type*} [CommRing A] [IsLocalR
   have hgK_id : ∀ x : Kj, gK (Kj.subtype x) = x := fun ⟨x, hx⟩ ↦
     Subtype.ext (by simp [gK, Module.End.one_eq_id, LinearMap.mem_ker.mp hx])
   have : Module.Projective A Kj := .of_split Kj.subtype gK (LinearMap.ext hgK_id)
-  have : Module.Finite A Kj := .of_surjective gK fun x ↦ ⟨x.1, hgK_id x⟩
+  have : Module.Finite A Kj := .of_surjective gK fun x ↦ ⟨x.val, hgK_id x⟩
   have : Module.Free A Kj := Module.free_of_flat_of_isLocalRing
   let e : W ≃ₗ[A] Mj × Kj :=
     LinearEquiv.ofLinearMap (fj.rangeRestrict.prod gK) (Mj.subtype.coprod Kj.subtype)
@@ -700,7 +705,7 @@ private theorem trace_mul_eigenProj_eq_zero {A G : Type*} [CommRing A] [IsLocalR
   have hπι : π ∘ₗ ι = LinearMap.id :=
     LinearMap.restrictScalars_injective A <| TensorProduct.ext' fun k ⟨_, y, rfl⟩ ↦ by
       change π (ι (k ⊗ₜ[A] ⟨fj y, y, rfl⟩)) = k ⊗ₜ[A] ⟨fj y, y, rfl⟩
-      simp only [ι, π, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.baseChange_tmul,
+      simp only [ι, π, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.baseChange_tmul,
         Submodule.coe_subtype, eW.symm_apply_apply]; congr 2; exact Subtype.ext (hfjx y)
   have hTq_Mj_pow : ∀ k : ℕ, ∀ x : Mj, ((Tq_Mj ^ k) x : W) = (Tq ^ k) (x : W) := fun k x ↦ by
     induction k with | zero => rfl | succ k ih =>
@@ -717,7 +722,7 @@ private theorem trace_mul_eigenProj_eq_zero {A G : Type*} [CommRing A] [IsLocalR
   have heW_R : eW.toLinearMap ∘ₗ ((Tq ^ (q ^ (a - 1))).baseChange K) = RK ∘ₗ eW.toLinearMap := by
     refine (bA.baseChange K).ext fun g ↦ ?_
     simp only [LinearMap.comp_apply, Module.Basis.baseChange_apply, LinearMap.baseChange_tmul,
-      LinearEquiv.coe_coe]
+      LinearEquiv.coe_toLinearMap]
     have h1 : (Tq ^ q ^ (a - 1)) (bA g) = bA (g * h₀) := by
       dsimp only [bA]
       rw [hTqs, MonoidAlgebra.basis_apply, LinearMap.mulRight_apply, single_mul_single, mul_one,
@@ -730,7 +735,7 @@ private theorem trace_mul_eigenProj_eq_zero {A G : Type*} [CommRing A] [IsLocalR
   have heW_symm_R :
       ((Tq ^ (q ^ (a - 1))).baseChange K) ∘ₗ eW.symm.toLinearMap = eW.symm.toLinearMap ∘ₗ RK := by
     refine bK.ext fun g ↦ eW.injective ?_
-    simpa [LinearEquiv.coe_coe] using congrArg (fun f ↦ f (eW.symm (bK g))) heW_R
+    simpa [LinearEquiv.coe_toLinearMap] using congrArg (fun f ↦ f (eW.symm (bK g))) heW_R
   have hι_R : ι ∘ₗ (TK ^ (q ^ (a - 1)) - 1) = SW ∘ₗ ι := by
     simp only [ι, SW, LinearMap.comp_sub, LinearMap.sub_comp, Module.End.one_eq_id,
       LinearMap.comp_id, LinearMap.id_comp, hTK_pow]; congr 1
@@ -754,12 +759,12 @@ private theorem trace_mul_eigenProj_eq_zero {A G : Type*} [CommRing A] [IsLocalR
     (ker_mulRight_sub_one_eq_range_pow hq hh₀) ι π hπι hι_R hπ_R
   choose w hw using fun l : Fin t₀ ↦
     TensorProduct.mk_surjective A Mj K Ideal.Quotient.mk_surjective (wk l)
-  let v : Fin t₀ × Fin (q ^ a) → Mj := fun p ↦ (Tq_Mj ^ p.2.1) (w p.1)
+  let v : Fin t₀ × Fin (q ^ a) → Mj := fun p ↦ (Tq_Mj ^ p.2.val) (w p.1)
   have hv_tmul : ((TensorProduct.mk A K Mj) 1) ∘ v = bk := by
-    ext ⟨l, i⟩; change (1 : K) ⊗ₜ[A] ((Tq_Mj ^ i.1) (w l)) = bk (l, i)
+    ext ⟨l, i⟩; change (1 : K) ⊗ₜ[A] ((Tq_Mj ^ i.val) (w l)) = bk (l, i)
     rw [← LinearMap.baseChange_tmul,
       show (1 : K) ⊗ₜ[A] w l = (TensorProduct.mk A K Mj 1) (w l) from rfl, hw l,
-      ← hTK_pow i.1, ← hbk l i]
+      ← hTK_pow i.val, ← hbk l i]
   have hbij_A : Function.Bijective (Finsupp.linearCombination A v) :=
     Module.IsLocalRing.linearCombination_bijective_of_flat v <| hv_tmul ▸ by
       have heq : Finsupp.linearCombination K (bk : _ → K ⊗[A] Mj) = bk.repr.symm :=
@@ -774,20 +779,20 @@ private theorem trace_mul_eigenProj_eq_zero {A G : Type*} [CommRing A] [IsLocalR
   rw [LinearMap.trace_eq_matrix_trace A bMj Tq_Mj, Matrix.trace]
   refine Finset.sum_eq_zero fun ⟨l, i⟩ _ ↦ ?_
   rw [Matrix.diag_apply, LinearMap.toMatrix_apply, hbMj (l, i)]
-  let i' : Fin (q ^ a) := ⟨(i.1 + 1) % q ^ a, Nat.mod_lt _ hn₀_pos⟩
+  let i' : Fin (q ^ a) := ⟨(i.val + 1) % q ^ a, Nat.mod_lt _ hn₀_pos⟩
   have hshift : Tq_Mj (v (l, i)) = bMj (l, i') := by
     rw [hbMj (l, i')]; dsimp [v]; rw [← mul_apply_eq_comp, ← pow_succ']
-    by_cases hi : i.1 + 1 < q ^ a
-    · rw [show i'.1 = i.1 + 1 from Nat.mod_eq_of_lt hi]
-    · have hi_eq : i.1 + 1 = q ^ a := by omega
-      rw [hi_eq, show i'.1 = 0 by simp [i', hi_eq], hTq_Mj_n₀, pow_zero,
+    by_cases hi : i.val + 1 < q ^ a
+    · rw [show i'.val = i.val + 1 from Nat.mod_eq_of_lt hi]
+    · have hi_eq : i.val + 1 = q ^ a := by omega
+      rw [hi_eq, show i'.val = 0 by simp [i', hi_eq], hTq_Mj_n₀, pow_zero,
         Module.End.one_eq_id, LinearMap.id_apply]
   have hne : (l, i') ≠ (l, i) := fun h ↦ by
     have hn₀_gt : 1 < q ^ a := one_lt_pow₀ hq.one_lt (Nat.pos_iff_ne_zero.mp ha)
-    have hi_eq := congrArg (fun p : Fin t₀ × Fin (q ^ a) ↦ p.2.1) h; dsimp [i'] at hi_eq
-    by_cases hi1 : i.1 + 1 < q ^ a
+    have hi_eq := congrArg (fun p : Fin t₀ × Fin (q ^ a) ↦ p.2.val) h; dsimp [i'] at hi_eq
+    by_cases hi1 : i.val + 1 < q ^ a
     · rw [Nat.mod_eq_of_lt hi1] at hi_eq; omega
-    · rw [show i.1 + 1 = q ^ a by omega, Nat.mod_self] at hi_eq; omega
+    · rw [show i.val + 1 = q ^ a by omega, Nat.mod_self] at hi_eq; omega
   rw [hshift, bMj.repr_self, Finsupp.single_eq_of_ne hne.symm]
 
 private theorem trace_mulLeft_mulRight_eq_zero_of_local {A G : Type*} [CommRing A]
@@ -955,12 +960,13 @@ theorem classTraceLinearMap_eq_zero_of_not_orderOf_dvd_orderOf {G : Type*} [Grou
   classTraceLinearMap_eq_zero_of_not_orderOf_dvd hfin.orderOf_pos (pow_orderOf_eq_one u) hdvd
 
 /-- **Non-vacuity witness on `Equiv.Perm (Fin 3)`**: the transposition `σ = Equiv.swap 0 1` defines
-a torsion unit `u = singleOneUnit σ` of order `2` in `(ℤ[S₃])ˣ`, the `3`-cycle
-`g = Equiv.swap 0 1 * Equiv.swap 1 2` has order `3`, `classTraceLinearMap ℤ (Equiv.Perm (Fin 3)) u`
-vanishes on `ConjClasses.mk g` (as `¬ 3 ∣ 2`), and takes value `1` on `ConjClasses.mk σ`. -/
+a torsion unit `u = (of ℤ (Equiv.Perm (Fin 3))).toHomUnits σ` of order `2` in `(ℤ[S₃])ˣ`, the
+`3`-cycle `g = Equiv.swap 0 1 * Equiv.swap 1 2` has order `3`,
+`classTraceLinearMap ℤ (Equiv.Perm (Fin 3)) u` vanishes on `ConjClasses.mk g` (as `¬ 3 ∣ 2`), and
+takes value `1` on `ConjClasses.mk σ`. -/
 theorem classTraceLinearMap_perm_fin_three_torsion_witness :
     let σ : Equiv.Perm (Fin 3) := Equiv.swap 0 1
-    let u : (MonoidAlgebra ℤ (Equiv.Perm (Fin 3)))ˣ := singleOneUnit σ
+    let u : (MonoidAlgebra ℤ (Equiv.Perm (Fin 3)))ˣ := (of ℤ (Equiv.Perm (Fin 3))).toHomUnits σ
     let g : Equiv.Perm (Fin 3) := Equiv.swap 0 1 * Equiv.swap 1 2
     orderOf σ = 2 ∧ orderOf u = 2 ∧ orderOf g = 3 ∧
       classTraceLinearMap ℤ (Equiv.Perm (Fin 3)) (u : MonoidAlgebra ℤ (Equiv.Perm (Fin 3)))
@@ -970,13 +976,12 @@ theorem classTraceLinearMap_perm_fin_three_torsion_witness :
   intro σ u g
   have hord_σ : orderOf σ = 2 := orderOf_eq_prime (by decide) (by decide)
   have hu2 : u ^ 2 = 1 := by
-    apply Units.ext; push_cast
-    rw [coe_singleOneUnit, sq, single_mul_single, one_mul, ← sq, show σ ^ 2 = 1 by decide, one_def]
+    rw [← map_pow, show σ ^ 2 = 1 by decide, map_one]
   have hu1 : u ≠ 1 := fun h ↦ by
     have hu' := congrArg (fun x : (MonoidAlgebra ℤ (Equiv.Perm (Fin 3)))ˣ ↦
       ((x : MonoidAlgebra ℤ (Equiv.Perm (Fin 3)))).coeff σ) h
-    rw [coe_singleOneUnit, coeff_single, Finsupp.single_eq_same, Units.val_one, one_def,
-      coeff_single, Finsupp.single_eq_of_ne (by decide)] at hu'
+    rw [MonoidHom.coe_toHomUnits, of_apply, coeff_single, Finsupp.single_eq_same, Units.val_one,
+      one_def, coeff_single, Finsupp.single_eq_of_ne (by decide)] at hu'
     exact one_ne_zero hu'
   have hord_u : orderOf u = 2 := orderOf_eq_prime hu2 hu1
   have hord_g : orderOf g = 3 := orderOf_eq_prime (by decide) (by decide)
@@ -984,6 +989,6 @@ theorem classTraceLinearMap_perm_fin_three_torsion_witness :
   have hfin : IsOfFinOrder u := isOfFinOrder_iff_pow_eq_one.mpr ⟨2, by norm_num, hu2⟩
   refine ⟨hord_σ, hord_u, hord_g, classTraceLinearMap_eq_zero_of_not_orderOf_dvd_orderOf hfin hdvd,
     ?_⟩
-  rw [coe_singleOneUnit, classTraceLinearMap_single, Finsupp.single_eq_same]
+  rw [MonoidHom.coe_toHomUnits, of_apply, classTraceLinearMap_single, Finsupp.single_eq_same]
 
 end MonoidAlgebra

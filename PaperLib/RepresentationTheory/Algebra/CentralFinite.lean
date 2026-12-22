@@ -191,8 +191,8 @@ theorem finiteDimensional_of_central_finiteType (k C A M : Type*)
   have hR_field : IsField R := by
     refine ⟨⟨0, 1, zero_ne_one⟩, hR_comm, ?_⟩
     rintro x hx
-    have hd0 : (x.1 : Module.End A M) ≠ 0 := fun h ↦ hx (Subtype.ext h)
-    let d : Module.End A M := x.1
+    have hd0 : (x.val : Module.End A M) ≠ 0 := fun h ↦ hx (Subtype.ext h)
+    let d : Module.End A M := x.val
     have hd_pow_cancel : ∀ n : ℕ, d ^ n * d⁻¹ ^ n = 1 := by
       intro n
       induction n with
@@ -203,7 +203,7 @@ theorem finiteDimensional_of_central_finiteType (k C A M : Type*)
       { toFun := fun n ↦ Submodule.span C (Set.range fun i : Fin (n + 1) ↦ (d⁻¹ ^ (i : ℕ)) v)
         monotone' := fun _ _ hmn ↦ Submodule.span_mono <| by
           rintro _ ⟨i, rfl⟩
-          exact ⟨⟨i.1, lt_of_lt_of_le i.2 (Nat.succ_le_succ hmn)⟩, rfl⟩ }
+          exact ⟨⟨i.val, lt_of_lt_of_le i.isLt (Nat.succ_le_succ hmn)⟩, rfl⟩ }
     obtain ⟨m, hm⟩ := monotone_stabilizes_iff_noetherian.mpr hNoeth f
     have hmem : (d⁻¹ ^ (m + 1)) v ∈ f m := by
       rw [hm (m + 1) (Nat.le_succ m)]
@@ -211,31 +211,31 @@ theorem finiteDimensional_of_central_finiteType (k C A M : Type*)
     obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun C).mp hmem
     let y : R := ∑ i : Fin (m + 1), ψ.rangeRestrict (c i) * x ^ (m - (i : ℕ))
     refine ⟨y, ?_⟩
-    have hxy_v : (x * y).1 v = v := by
+    have hxy_v : (x * y).val v = v := by
       have h1 : (d ^ (m + 1)) ((d⁻¹ ^ (m + 1)) v) = v := by
         rw [← mul_apply_eq_comp, hd_pow_cancel (m + 1), one_apply_eq_self]
       have hsum : ∑ i : Fin (m + 1), (d ^ (m + 1)) (c i • (d⁻¹ ^ (i : ℕ)) v) = v := by
         rw [← map_sum, hc, h1]
-      have h2 : ((x * y).1 : Module.End A M) =
+      have h2 : ((x * y).val : Module.End A M) =
           ∑ i : Fin (m + 1), ψ (c i) * d ^ (m + 1 - (i : ℕ)) := by
         change R.val (x * y) = _
         rw [map_mul, map_sum, Finset.mul_sum]
         refine Finset.sum_congr rfl fun i _ ↦ ?_
         rw [map_mul, map_pow]
         have hsub : m + 1 - (i : ℕ) = (m - (i : ℕ)) + 1 := by
-          have hi : (i : ℕ) ≤ m := Nat.le_of_lt_succ i.2
+          have hi : (i : ℕ) ≤ m := Nat.le_of_lt_succ i.isLt
           omega
         change d * (ψ (c i) * d ^ (m - (i : ℕ))) = ψ (c i) * d ^ (m + 1 - (i : ℕ))
-        obtain ⟨c₀, hc₀⟩ := x.2
+        obtain ⟨c₀, hc₀⟩ := x.property
         have hcomm0 : d * ψ (c i) = ψ (c i) * d := by
           have hd_eq : d = ψ c₀ := hc₀.symm
           rw [hd_eq, ← map_mul, mul_comm, map_mul]
         rw [← mul_assoc, hcomm0, mul_assoc, ← pow_succ', ← hsub]
       rw [h2, LinearMap.sum_apply, ← hsum]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
-      have hi : (i : ℕ) ≤ m + 1 := le_trans (Nat.le_of_lt_succ i.2) (Nat.le_succ m)
+      have hi : (i : ℕ) ≤ m + 1 := le_trans (Nat.le_of_lt_succ i.isLt) (Nat.le_succ m)
       have hcomm : d ^ (m + 1) * ψ (c i) = ψ (c i) * d ^ (m + 1) := by
-        obtain ⟨c₀, hc₀⟩ := x.2
+        obtain ⟨c₀, hc₀⟩ := x.property
         have hd_eq : d = ψ c₀ := hc₀.symm
         rw [hd_eq, ← map_pow, ← map_mul, mul_comm, map_mul, map_pow]
       have hterm1 : (d ^ (m + 1)) (c i • (d⁻¹ ^ (i : ℕ)) v) =
@@ -247,9 +247,9 @@ theorem finiteDimensional_of_central_finiteType (k C A M : Type*)
       have hpow : d ^ (m + 1) = d ^ (m + 1 - (i : ℕ)) * d ^ (i : ℕ) := by
         rw [← pow_add, Nat.sub_add_cancel hi]
       rw [hpow, mul_assoc, hd_pow_cancel (i : ℕ), mul_one]
-    have hdiff : ((x * y).1 - 1) v = 0 := by
+    have hdiff : ((x * y).val - 1) v = 0 := by
       rw [LinearMap.sub_apply, one_apply_eq_self, hxy_v, sub_self]
-    have hxy1 : (x * y).1 = 1 := by
+    have hxy1 : (x * y).val = 1 := by
       by_contra hne
       have hbij := LinearMap.bijective_of_ne_zero (sub_ne_zero.mpr hne)
       exact hv (hbij.1 (by rw [map_zero]; exact hdiff))
@@ -271,7 +271,7 @@ theorem finiteDimensional_of_central_finiteType (k C A M : Type*)
       exact Submodule.smul_mem _ _ hx
   have : IsScalarTower k R M :=
     ⟨fun a b m ↦ by
-      change (a • b).1 m = a • (b.1 m)
+      change (a • b).val m = a • (b.val m)
       simp⟩
   exact Module.Finite.trans R M
 
@@ -297,14 +297,14 @@ theorem finiteDimensional_of_subalgebra_center_finiteType {k A M : Type*}
     FiniteDimensional k M := by
   let instCommS : CommRing S :=
     { (inferInstance : Ring S) with
-      mul_comm := fun a b ↦ Subtype.ext (hcomm a.1 a.2 b.1) }
+      mul_comm := fun a b ↦ Subtype.ext (hcomm a.val a.property b.val) }
   let instAlgSA : Algebra S A :=
     { algebraMap := S.val.toRingHom
-      commutes' := fun s a ↦ hcomm s.1 s.2 a
+      commutes' := fun s a ↦ hcomm s.val s.property a
       smul_def' := fun _ _ ↦ rfl }
   let instModSM : Module S M := Module.compHom M S.val.toRingHom
   have instTowerSAM : @IsScalarTower S A M instAlgSA.toSMul _ instModSM.toSMul :=
-    ⟨fun s a m ↦ mul_smul s.1 a m⟩
+    ⟨fun s a m ↦ mul_smul s.val a m⟩
   have instTowerkSM : @IsScalarTower k S M _ instModSM.toSMul _ :=
     ⟨fun r s m ↦ by
       change ((r • s : S) : A) • m = r • ((s : A) • m)

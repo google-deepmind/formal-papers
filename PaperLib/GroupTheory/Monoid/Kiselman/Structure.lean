@@ -53,6 +53,8 @@ Propositions 11 and 20).
   21–46.
 * J. M. Howie, *Fundamentals of Semigroup Theory*, LMS Monographs New Series 12, Oxford University
   Press, 1995, doi:10.1093/oso/9780198511946.001.0001.
+* Luka Andrenšek, *Zero Cancellation and Equation Structure in Kiselman's Semigroup*,
+  arXiv:2604.22007 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -728,9 +730,9 @@ sending `X ↦ idem X` with inverse `x ↦ x.1.content`. -/
 @[expose]
 noncomputable def idemEquiv : Finset α ≃ {x : KiselmanMonoid α // IsIdempotentElem x} where
   toFun X := ⟨idem X, isIdempotentElem_idem X⟩
-  invFun x := x.1.content
+  invFun x := x.val.content
   left_inv X := content_idem X
-  right_inv x := Subtype.ext (eq_idem_content_of_isIdempotentElem x.2).symm
+  right_inv x := Subtype.ext (eq_idem_content_of_isIdempotentElem x.property).symm
 
 /-- Definitional unfolding of `KiselmanMonoid.idemEquiv`. -/
 theorem idemEquiv_def (X : Finset α) : idemEquiv X = ⟨idem X, isIdempotentElem_idem X⟩ := rfl
@@ -741,7 +743,7 @@ theorem idemEquiv_def (X : Finset α) : idemEquiv X = ⟨idem X, isIdempotentEle
 
 /-- Inverse of `idemEquiv` sends an idempotent `x` to `x.1.content`. -/
 @[simp, grind =] theorem idemEquiv_symm_apply (x : {x : KiselmanMonoid α // IsIdempotentElem x}) :
-    idemEquiv.symm x = x.1.content := rfl
+    idemEquiv.symm x = x.val.content := rfl
 
 /-- Over a finite linearly ordered alphabet `α`, `KiselmanMonoid α` has `2 ^ Fintype.card α`
 idempotents. -/

@@ -252,7 +252,7 @@ private lemma range_map_subtypeVal_eq {K : Set X} (hK : IsCompact K) :
     fun _ ht ↦ hf.measurableEmbedding.measurableSet_image' ht
   ext μ; simp only [Set.mem_range, Set.mem_ofPred_eq]
   refine ⟨fun ⟨ν, hν⟩ ↦ by rw [← hν, ProbabilityMeasure.toMeasure_map,
-    Measure.map_apply measurable_subtype_coe hK.isClosed.measurableSet.compl]; simp, fun hμ ↦ ?_⟩
+    Measure.map_apply measurable_subtypeVal hK.isClosed.measurableSet.compl]; simp, fun hμ ↦ ?_⟩
   let ν : ProbabilityMeasure K := ⟨(μ : Measure X).comap (Subtype.val : K → X), ⟨by
     rw [Measure.comap_apply _ Subtype.val_injective him _ MeasurableSet.univ, Set.image_univ,
       Subtype.range_val]
@@ -260,8 +260,8 @@ private lemma range_map_subtypeVal_eq {K : Set X} (hK : IsCompact K) :
   refine ⟨ν, ProbabilityMeasure.toMeasure_injective ?_⟩
   rw [ProbabilityMeasure.toMeasure_map]; ext s hs
   change ((μ : Measure X).comap (Subtype.val : K → X)).map Subtype.val s = (μ : Measure X) s
-  rw [Measure.map_apply measurable_subtype_coe hs, Measure.comap_apply _ Subtype.val_injective him
-    _ (measurable_subtype_coe hs), Set.image_preimage_eq_inter_range, Subtype.range_val,
+  rw [Measure.map_apply measurable_subtypeVal hs, Measure.comap_apply _ Subtype.val_injective him
+    _ (measurable_subtypeVal hs), Set.image_preimage_eq_inter_range, Subtype.range_val,
     ← Measure.restrict_apply hs, Measure.restrict_eq_self_of_ae_mem (mem_ae_iff.mpr hμ)]
 
 private lemma injective_map_subtypeVal {K : Set X} (hK : IsCompact K) :
@@ -272,7 +272,7 @@ private lemma injective_map_subtypeVal {K : Set X} (hK : IsCompact K) :
   have hm := hf.measurableEmbedding.measurableSet_image' hs
   have h1 := congrArg (fun m : ProbabilityMeasure X ↦ (m : Measure X) (Subtype.val '' s)) h
   simp only [ProbabilityMeasure.toMeasure_map] at h1
-  rwa [Measure.map_apply measurable_subtype_coe hm, Measure.map_apply measurable_subtype_coe hm,
+  rwa [Measure.map_apply measurable_subtypeVal hm, Measure.map_apply measurable_subtypeVal hm,
     Subtype.val_injective.preimage_image s] at h1
 
 /-- For any compact `K ⊆ X` (without `CompactSpace X`), `{μ | μ Kᶜ = 0}` is weakly compact. -/
@@ -280,7 +280,7 @@ theorem isCompact_probMeasure_compl_eq_zero {K : Set X} (hK : IsCompact K) :
     IsCompact {μ : ProbabilityMeasure X | (μ : Measure X) Kᶜ = 0} := by
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK
   rw [← range_map_subtypeVal_eq hK]
-  exact isCompact_range (ProbabilityMeasure.continuous_map continuous_subtype_val)
+  exact isCompact_range (ProbabilityMeasure.continuous_map continuous_subtypeVal)
 
 /-- For any compact `K ⊆ X` (without `CompactSpace X`), `flowInvariantProbOn g K` is compact. -/
 theorem isCompact_flowInvariantProbOn [HasOuterApproxClosed X] {g : ℝ → X → X}
@@ -296,7 +296,7 @@ theorem continuousOn_integral_of_isCompact [HasOuterApproxClosed X] {K : Set X} 
       {μ : ProbabilityMeasure X | (μ : Measure X) Kᶜ = 0} := by
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK
   have hemb := (ProbabilityMeasure.continuous_map
-    (continuous_subtype_val : Continuous (Subtype.val : K → X))).isClosedEmbedding
+    (continuous_subtypeVal : Continuous (Subtype.val : K → X))).isClosedEmbedding
       (injective_map_subtypeVal hK)
   rw [← range_map_subtypeVal_eq hK, continuousOn_iff_continuous_domRestrict]
   let e := hemb.isEmbedding.toHomeomorph
@@ -308,10 +308,10 @@ theorem continuousOn_integral_of_isCompact [HasOuterApproxClosed X] {K : Set X} 
       hemb.isEmbedding.toHomeomorph_symm_apply ν
     simp only [Set.domRestrict_apply, Function.comp_apply, hsymm]
     rw [ProbabilityMeasure.toMeasure_map,
-      integral_map measurable_subtype_coe.aemeasurable hφ.aestronglyMeasurable]
+      integral_map measurable_subtypeVal.aemeasurable hφ.aestronglyMeasurable]
   rw [hcomp]
-  exact (ProbabilityMeasure.continuous_integral_continuousMap
-    (⟨fun y : K ↦ φ y, hφ.comp continuous_subtype_val⟩ : C(K, ℝ))).comp e.symm.continuous
+  exact (ProbabilityMeasure.continuous_integral_of_compactSpace
+    (⟨fun y : K ↦ φ y, hφ.comp continuous_subtypeVal⟩ : C(K, ℝ))).comp e.symm.continuous
 
 end CompactSupport
 end Topological
@@ -965,18 +965,18 @@ theorem circleRotationFlow_add (s t : ℝ) (x : AddCircle (2 : ℝ)) :
 
 /-- The real cosine observable `x ↦ (fourier 1 x).re` on `AddCircle (2 : ℝ)`. -/
 noncomputable def circleCosPotential (x : AddCircle (2 : ℝ)) : ℝ :=
-  (fourier (T := (2 : ℝ)) (1 : ℤ) x).re
+  (AddCircle.fourier (T := (2 : ℝ)) (1 : ℤ) x).re
 
 lemma circleCosPotential_def (x : AddCircle (2 : ℝ)) :
-    circleCosPotential x = (fourier (T := (2 : ℝ)) (1 : ℤ) x).re := rfl
+    circleCosPotential x = (AddCircle.fourier (T := (2 : ℝ)) (1 : ℤ) x).re := rfl
 
 /-- Continuity of `Dynamics.circleCosPotential`. -/
 theorem continuous_circleCosPotential : Continuous circleCosPotential :=
-  Complex.continuous_re.comp (fourier (T := (2 : ℝ)) (1 : ℤ)).continuous
+  Complex.continuous_re.comp (AddCircle.fourier (T := (2 : ℝ)) (1 : ℤ)).continuous
 
 @[simp, grind =] lemma circleCosPotential_coe (a : ℝ) :
     circleCosPotential (a : AddCircle (2 : ℝ)) = Real.cos (Real.pi * a) := by
-  rw [circleCosPotential_def, fourier_coe_apply,
+  rw [circleCosPotential_def, AddCircle.fourier_coe_apply,
     show (2 * Real.pi * Complex.I * (1 : ℤ) * (a : ℂ) / (2 : ℝ)) =
       ((Real.pi * a : ℝ) : ℂ) * Complex.I by push_cast; ring, Complex.exp_ofReal_mul_I_re]
 

@@ -62,6 +62,8 @@ are proved under standard Lean axioms.
   doi:10.1017/cbo9780511809187, ISBN 978-0-521-34187-5.
 * M. Brin and G. Stuck, *Introduction to Dynamical Systems*, Cambridge University Press, 2002,
   doi:10.1017/cbo9780511755316, ISBN 978-0-521-80841-5.
+* Jianxing Du, Xifeng Su, *Anti-integrable limits for generalized Frenkel-Kontorova models on
+  almost-periodic media*, arXiv:2501.12142 (2025) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -115,7 +117,8 @@ lemma hasDiscreteConeField_iff {Φ : (Es × Eu) ≃L[ℝ] V} {T : ℤ → (V ≃
           ‖(Φ.symm ((T i).symm v)).2‖ ≤ β * ‖(Φ.symm ((T i).symm v)).1‖) ∧
         (∀ i v, ‖(Φ.symm v).1‖ ≤ α * ‖(Φ.symm v).2‖ → μ * ‖v‖ ≤ ‖T i v‖) ∧
         (∀ i v, ‖(Φ.symm v).2‖ ≤ β * ‖(Φ.symm v).1‖ → μ * ‖v‖ ≤ ‖(T i).symm v‖) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5, h.6, h.7, h.8, h.9⟩,
+  ⟨fun h ↦ ⟨h.alpha_pos, h.alpha_lt_one, h.beta_pos, h.beta_lt_one, h.one_lt_mu, h.fwd_cone,
+      h.bwd_cone, h.fwd_expand, h.bwd_expand⟩,
     fun ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9⟩ ↦ ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9⟩⟩
 
 /-- Definitional equality for `Dynamics.HasDiscreteConeField`. -/
@@ -176,7 +179,8 @@ lemma isHyperbolicSubspaceSplitting_iff
         0 < δ ∧
         (∀ i v w, v ∈ Eu i → ‖v‖ = 1 → w ∈ Es i → ‖w‖ = 1 → δ ≤ ‖v - w‖) ∧
         (∀ i v w, v ∈ Eu i → w ∈ Es i → ‖v‖ ≤ δ⁻¹ * ‖v + w‖ ∧ ‖w‖ ≤ δ⁻¹ * ‖v + w‖) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5, h.6, h.7, h.8⟩,
+  ⟨fun h ↦ ⟨h.isCompl, h.map_unstable, h.map_stable, h.bwd_contract_unstable,
+      h.fwd_contract_stable, h.delta_pos, h.unit_sep, h.proj_bound⟩,
     fun ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩ ↦ ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩⟩
 
 /-- Definitional equality for `Dynamics.IsHyperbolicSubspaceSplitting`. -/
@@ -295,7 +299,7 @@ private lemma exists_coneGraph_of_subset_cone
   have hp_inj : Function.Injective p := (injective_iff_map_eq_zero p).mpr fun w hw ↦ by
     have h2 : (Φ.symm (w : V)).2 = 0 := hw
     have h1n : ‖(Φ.symm (w : V)).1‖ ≤ 0 := by
-      simpa [h2] using hW_cone w.1 w.2
+      simpa [h2] using hW_cone w.val w.property
     have h1 : (Φ.symm (w : V)).1 = 0 := norm_le_zero_iff.mp h1n
     have hsymm : Φ.symm (w : V) = 0 := Prod.ext h1 h2
     exact Subtype.ext (Φ.symm.injective (hsymm.trans Φ.symm.map_zero.symm))
@@ -310,7 +314,7 @@ private lemma exists_coneGraph_of_subset_cone
   have hmem : ∀ y : Eu, Φ (Llin y, y) ∈ W := fun y ↦ by
     have hpair : Φ.symm ((e y : W) : V) = (Llin y, y) := Prod.ext rfl (he_snd y)
     rw [← hpair, Φ.apply_symm_apply]
-    exact (e y).2
+    exact (e y).property
   have hbound : ∀ y : Eu, ‖Llin y‖ ≤ α * ‖y‖ := fun y ↦ by
     simpa using hW_cone (Φ (Llin y, y)) (hmem y)
   let L : Eu →L[ℝ] Es := Llin.mkContinuous α hbound

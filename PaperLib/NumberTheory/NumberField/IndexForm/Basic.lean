@@ -84,7 +84,7 @@ open scoped NumberField
 
 namespace PaperLib.NumberField
 
-/-! ### 1. Hensel's discriminant–index identity (`\label{thm:if-hensel-discriminant}`) -/
+/-! ### 1. Hensel's discriminant–index identity -/
 
 section HenselDiscriminant
 
@@ -128,7 +128,7 @@ private lemma discr_rat_coe_eq_intCast (α : ι → 𝓞 K) :
 
 end HenselDiscriminant
 
-/-! ### 2. General index form of a rank-$n$ integral algebra basis (`\label{def:if-index-form}`) -/
+/-! ### 2. General index form of a rank-$n$ integral algebra basis -/
 
 section IndexForm
 
@@ -179,7 +179,7 @@ theorem indexForm_smul {n : ℕ} (b : Module.Basis (Fin n) ℤ O) (t : ℤ) (x :
         (t ^ (j : ℕ)) • (∑ k : Fin n, x k • b k) ^ (j : ℕ) := by
       rw [zsmul_eq_mul, mul_pow, ← Int.cast_pow, ← zsmul_eq_mul]
     simp only [hsum, Module.Basis.toMatrix_apply, powerTuple_apply, Matrix.of_apply, hpow,
-      map_zsmul, Finsupp.smul_apply, smul_eq_mul]
+      map_zsmul, smul_apply, smul_eq_mul]
   rw [hmat, Matrix.det_mul_row, Finset.prod_pow_eq_pow_sum, sum_fin_val]
 
 /-- Negating the coordinate vector multiplies `indexForm b x` by `(-1) ^ (n * (n - 1) / 2)`. -/
@@ -248,9 +248,9 @@ theorem indexForm_add_intCast {n : ℕ} [NeZero n] (b : Module.Basis (Fin n) ℤ
           rw [Finset.mem_range] at hnot
           omega
         rw [Nat.choose_eq_zero_of_lt hlt, Nat.cast_zero, mul_zero]
-    rw [hbinom, map_sum, Finset.sum_apply']
+    rw [hbinom, map_sum, sum_apply]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    simp only [map_zsmul, Finsupp.smul_apply, smul_eq_mul, Module.Basis.toMatrix_apply,
+    simp only [map_zsmul, smul_apply, smul_eq_mul, Module.Basis.toMatrix_apply,
       powerTuple_apply, pascalUpper, Matrix.of_apply, mul_comm]
   rw [hsum, hmat, Matrix.det_mul, det_pascalUpper, mul_one]
 
@@ -270,7 +270,7 @@ theorem discr_powerTuple_eq_indexForm_sq_mul_discr {n : ℕ} (b : Module.Basis (
 end IndexForm
 
 /-! ### 3. Multivariate polynomial index form, Fundamentalform, and Fundamentaldiskriminante
-(`\label{thm:if-fundamental-discriminant}`) -/
+-/
 
 section IndexFormPoly
 
@@ -320,12 +320,12 @@ theorem eval_powCoord {n : ℕ} (b : Module.Basis (Fin n) ℤ O) (k : ℕ) (j : 
       rw [smul_mul_smul_comm]
     rw [powCoord_succ, map_sum, hpow, map_sum]
     change ∑ r : Fin n, _ = (∑ r : Fin n, b.repr (∑ s : Fin n, _)) j
-    rw [Finset.sum_apply']
+    rw [sum_apply]
     refine Finset.sum_congr rfl fun r _ ↦ ?_
-    rw [map_sum, map_sum, Finset.sum_apply']
+    rw [map_sum, map_sum, sum_apply]
     refine Finset.sum_congr rfl fun s _ ↦ ?_
     simp only [map_mul, MvPolynomial.eval_C, MvPolynomial.eval_X, ih r, map_zsmul,
-      Finsupp.smul_apply, smul_eq_mul]
+      smul_apply, smul_eq_mul]
     ring
 
 /-- Each coordinate polynomial `powCoord b k j` is homogeneous of degree `k`. -/
@@ -518,7 +518,7 @@ theorem fundamentalDiscriminant_eq_indexFormPoly_sq_mul_discr {n : ℕ}
 end FundamentalDiscriminant
 
 /-! ### 4. Bridge to `IntegralPrimitiveElement.index` and cubic specialization
-(`\label{thm:if-index-eq-natAbs}`) -/
+-/
 
 section PrimitiveElementBridge
 
@@ -530,35 +530,35 @@ variable {K : Type*} [Field K] [NumberField K]
 we have `(indexForm ω x).natAbs = θ.index`. -/
 theorem natAbs_indexForm_eq_index {n : ℕ} (ω : Module.Basis (Fin n) ℤ (𝓞 K))
     (θ : TauCeti.NumberField.IntegralPrimitiveElement K) :
-    (indexForm ω (fun i ↦ ω.repr θ.1 i)).natAbs = θ.index := by
-  have hsum : ∑ i : Fin n, ω.repr θ.1 i • ω i = θ.1 := ω.sum_repr θ.1
+    (indexForm ω (fun i ↦ ω.repr θ.val i)).natAbs = θ.index := by
+  have hsum : ∑ i : Fin n, ω.repr θ.val i • ω i = θ.val := ω.sum_repr θ.val
   have hn : n = Module.finrank ℚ K := by
     have h1 := Module.finrank_eq_card_basis ω
     rw [Fintype.card_fin, NumberField.RingOfIntegers.rank K] at h1
     exact h1.symm
   have hdim : θ.powerBasis.dim = n := by
     rw [← θ.powerBasis.finrank, hn]
-  have hpow : Algebra.discr ℚ (fun k : Fin n ↦ ((powerTuple n θ.1 k : 𝓞 K) : K)) =
+  have hpow : Algebra.discr ℚ (fun k : Fin n ↦ ((powerTuple n θ.val k : 𝓞 K) : K)) =
       Algebra.discr ℚ θ.powerBasis.basis := by
     rw [← Algebra.discr_reindex ℚ θ.powerBasis.basis (finCongr hdim)]
     congr 1
     ext k
     simp [powerTuple_apply, map_pow]
   have hsq_int :
-      (indexForm ω (fun i ↦ ω.repr θ.1 i)) ^ 2 * NumberField.discr K =
+      (indexForm ω (fun i ↦ ω.repr θ.val i)) ^ 2 * NumberField.discr K =
         (θ.index : ℤ) ^ 2 * NumberField.discr K := by
     apply Int.cast_injective (α := ℚ)
-    have h1 := discr_powerTuple_eq_indexForm_sq_mul_discr ω (fun i ↦ ω.repr θ.1 i)
+    have h1 := discr_powerTuple_eq_indexForm_sq_mul_discr ω (fun i ↦ ω.repr θ.val i)
     rw [hsum, NumberField.discr_eq_discr K ω] at h1
     have h2 := θ.discr_powerBasis_eq_minpoly_discr
     rw [θ.discr_minpoly_eq_index_sq_mul_discr] at h2
-    have h3 : (Algebra.discr ℤ (powerTuple n θ.1) : ℚ) =
+    have h3 : (Algebra.discr ℤ (powerTuple n θ.val) : ℚ) =
         (((θ.index : ℤ) ^ 2 * NumberField.discr K : ℤ) : ℚ) := by
       rw [← discr_rat_coe_eq_intCast, hpow, h2, eq_intCast]
     rwa [h1] at h3
-  have hsq : (indexForm ω (fun i ↦ ω.repr θ.1 i)) ^ 2 = (θ.index : ℤ) ^ 2 :=
+  have hsq : (indexForm ω (fun i ↦ ω.repr θ.val i)) ^ 2 = (θ.index : ℤ) ^ 2 :=
     mul_right_cancel₀ (NumberField.discr_ne_zero K) hsq_int
-  have hnat : ((indexForm ω (fun i ↦ ω.repr θ.1 i)).natAbs : ℤ) ^ 2 = (θ.index : ℤ) ^ 2 := by
+  have hnat : ((indexForm ω (fun i ↦ ω.repr θ.val i)).natAbs : ℤ) ^ 2 = (θ.index : ℤ) ^ 2 := by
     rw [Int.natAbs_sq, hsq]
   exact Nat.pow_left_injective two_ne_zero (by exact_mod_cast hnat)
 
@@ -604,12 +604,12 @@ theorem indexForm_cubic_eq_binaryCubic (b : Module.Basis (Fin 3) ℤ O) (hb0 : b
   have hα02 : b.repr (powerTuple 3 α 0) 2 = 0 := by
     simp [powerTuple_apply, ← hb0]
   have hα11 : b.repr (powerTuple 3 α 1) 1 = x₁ := by
-    simp only [powerTuple_apply, Fin.val_one, pow_one, α, map_add, map_zsmul, Finsupp.add_apply,
-      Finsupp.smul_apply, Module.Basis.repr_self, Finsupp.single_eq_same, smul_eq_mul, mul_one]
+    simp only [powerTuple_apply, Fin.val_one, pow_one, α, map_add, map_zsmul, add_apply,
+      smul_apply, Module.Basis.repr_self, Finsupp.single_eq_same, smul_eq_mul, mul_one]
     simp
   have hα12 : b.repr (powerTuple 3 α 1) 2 = x₂ := by
-    simp only [powerTuple_apply, Fin.val_one, pow_one, α, map_add, map_zsmul, Finsupp.add_apply,
-      Finsupp.smul_apply, Module.Basis.repr_self, Finsupp.single_eq_same, smul_eq_mul, mul_one]
+    simp only [powerTuple_apply, Fin.val_one, pow_one, α, map_add, map_zsmul, add_apply,
+      smul_apply, Module.Basis.repr_self, Finsupp.single_eq_same, smul_eq_mul, mul_one]
     simp
   have hαsq : α ^ 2 =
       (x₁ ^ 2) • (b 1 * b 1) + (2 * x₁ * x₂) • (b 1 * b 2) + (x₂ ^ 2) • (b 2 * b 2) := by
@@ -618,13 +618,13 @@ theorem indexForm_cubic_eq_binaryCubic (b : Module.Basis (Fin 3) ℤ O) (hb0 : b
   have hα21 : b.repr (powerTuple 3 α 2) 1 =
       x₁ ^ 2 * b.repr (b 1 * b 1) 1 + 2 * x₁ * x₂ * b.repr (b 1 * b 2) 1 +
         x₂ ^ 2 * b.repr (b 2 * b 2) 1 := by
-    simp only [powerTuple_apply, Fin.val_two, hαsq, map_add, map_zsmul, Finsupp.add_apply,
-      Finsupp.smul_apply, smul_eq_mul]
+    simp only [powerTuple_apply, Fin.val_two, hαsq, map_add, map_zsmul, add_apply,
+      smul_apply, smul_eq_mul]
   have hα22 : b.repr (powerTuple 3 α 2) 2 =
       x₁ ^ 2 * b.repr (b 1 * b 1) 2 + 2 * x₁ * x₂ * b.repr (b 1 * b 2) 2 +
         x₂ ^ 2 * b.repr (b 2 * b 2) 2 := by
-    simp only [powerTuple_apply, Fin.val_two, hαsq, map_add, map_zsmul, Finsupp.add_apply,
-      Finsupp.smul_apply, smul_eq_mul]
+    simp only [powerTuple_apply, Fin.val_two, hαsq, map_add, map_zsmul, add_apply,
+      smul_apply, smul_eq_mul]
   simp only [Module.Basis.toMatrix_apply, hα0, hα01, hα02, hα11, hα12, hα21, hα22]
   ring
 

@@ -21,9 +21,11 @@ convex functions and separable sums, weak majorization transfer, elementary prod
 
 * `TauCeti.IsSymmetricSet`, `TauCeti.IsPermInvariantOn`, `TauCeti.IsPermInvariant`,
   `TauCeti.MajorizedBy.mem_of_convex_of_isSymmetricSet`, `TauCeti.convex_setOf_majorizedBy`,
+  `TauCeti.majorizedBy_robinHood`, `TauCeti.majorizedBy_const_average`,
   `TauCeti.monotoneOn_iff_incSort_le_of_isPermInvariantOn`
-* `TauCeti.IsSchurConvexOn`, `TauCeti.IsSchurConvex`, `TauCeti.IsSchurConcaveOn`,
-  `TauCeti.IsSchurConcave`, `TauCeti.isSchurConvexOn_iff_isMonotoneRobinHoodStep`,
+* `TauCeti.IsSchurConvexOn`, `TauCeti.IsStrictSchurConvexOn`, `TauCeti.IsSchurConvex`,
+  `TauCeti.IsSchurConcaveOn`, `TauCeti.IsSchurConcave`,
+  `TauCeti.isSchurConvexOn_iff_isMonotoneRobinHoodStep`,
   `TauCeti.isSchurConcaveOn_iff_isMonotoneRobinHoodStep`, `TauCeti.isSchurConvexOn_iff_convex_swap`,
   `TauCeti.isSchurConcaveOn_iff_convex_swap`, `TauCeti.isSchurConvexOn_pi_iff_pinch`,
   `TauCeti.isSchurConcaveOn_pi_iff_pinch`
@@ -40,6 +42,11 @@ convex functions and separable sums, weak majorization transfer, elementary prod
 * `TauCeti.exists_majorizedBy_strict_prod_fin2`,
   `TauCeti.exists_isSchurConcaveOn_not_monotoneOn_weaklySupermajorizedBy_fin2`,
   `TauCeti.not_isSchurConcave_prod_fin3`
+
+## References
+
+* Tanvi Jain, *Sums and products of symplectic eigenvalues*, arXiv:2108.10741 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -74,6 +81,11 @@ theorem isSymmetricSet_univ : IsSymmetricSet (Set.univ : Set (Fin n → ℝ)) :=
 theorem isSymmetricSet_pi (I : Set ℝ) : IsSymmetricSet {x : Fin n → ℝ | ∀ i, x i ∈ I} :=
   fun _ hx σ i ↦ hx (σ i)
 
+/-- Every Cartesian power `Set.pi Set.univ fun _ ↦ I` is symmetric. -/
+theorem isSymmetricSet_pi_univ (I : Set ℝ) :
+    IsSymmetricSet (Set.pi Set.univ fun _ : Fin n ↦ I) :=
+  fun _ hx σ i hi ↦ hx (σ i) hi
+
 /-- The nonnegative orthant `{x : Fin n → ℝ | ∀ i, 0 ≤ x i}` is symmetric. -/
 theorem isSymmetricSet_nonneg : IsSymmetricSet {x : Fin n → ℝ | ∀ i, 0 ≤ x i} :=
   isSymmetricSet_pi (Set.Ici 0)
@@ -94,12 +106,64 @@ theorem union {s t : Set (Fin n → ℝ)} (hs : IsSymmetricSet s) (ht : IsSymmet
     IsSymmetricSet (s ∪ t) :=
   fun _ hx σ ↦ hx.elim (fun h ↦ Or.inl (hs h σ)) (fun h ↦ Or.inr (ht h σ))
 
+theorem comp_perm_mem_iff {s : Set (Fin n → ℝ)} (hs : IsSymmetricSet s) (x : Fin n → ℝ)
+    (σ : Equiv.Perm (Fin n)) : x ∘ σ ∈ s ↔ x ∈ s :=
+  ⟨fun h ↦ by simpa [Function.comp_assoc] using hs h σ.symm, fun h ↦ hs h σ⟩
+
+theorem swap {s : Set (Fin n → ℝ)} (hs : IsSymmetricSet s) {x : Fin n → ℝ} (hx : x ∈ s)
+    (i j : Fin n) : x ∘ Equiv.swap i j ∈ s := hs hx (Equiv.swap i j)
+
+theorem interior {s : Set (Fin n → ℝ)} (hs : IsSymmetricSet s) :
+    IsSymmetricSet (_root_.interior s) := by
+  intro x hx σ
+  let U : Set (Fin n → ℝ) := (fun z : Fin n → ℝ ↦ z ∘ σ.symm) ⁻¹' _root_.interior s
+  have hUopen : IsOpen U :=
+    isOpen_interior.preimage (continuous_pi fun i ↦ continuous_apply (σ.symm i))
+  have hxU : x ∘ σ ∈ U := by
+    change (x ∘ σ) ∘ σ.symm ∈ _root_.interior s
+    simpa [Function.comp_assoc] using hx
+  have hUsub : U ⊆ s := fun z hz ↦ by
+    have hz' : z ∘ σ.symm ∈ s := interior_subset hz
+    simpa [Function.comp_assoc] using hs hz' σ
+  exact interior_maximal hUsub hUopen hxU
+
 theorem incSort_mem {s : Set (Fin n → ℝ)} (hs : IsSymmetricSet s) {x : Fin n → ℝ} (hx : x ∈ s) :
     incSort x ∈ s := by rw [incSort_def]; exact hs hx (Tuple.sort x)
 
 theorem decSort_mem {s : Set (Fin n → ℝ)} (hs : IsSymmetricSet s) {x : Fin n → ℝ} (hx : x ∈ s) :
     decSort x ∈ s := by rw [decSort_eq_comp_sortDesc]; exact hs hx (Tuple.sortDesc x)
 end IsSymmetricSet
+
+private lemma perm_fin2_eq_one_or_swap (σ : Equiv.Perm (Fin 2)) :
+    σ = 1 ∨ σ = Equiv.swap 0 1 := by
+  have h0 : σ 0 = 0 ∨ σ 0 = 1 := by omega
+  rcases h0 with h0 | h0
+  · left
+    refine Equiv.ext fun i ↦ ?_
+    fin_cases i
+    · exact h0
+    · have hne : σ 1 ≠ σ 0 := σ.injective.ne (by decide)
+      rw [h0] at hne
+      exact Fin.ext (by change (σ 1 : ℕ) = 1; omega)
+  · right
+    refine Equiv.ext fun i ↦ ?_
+    fin_cases i
+    · simpa using h0
+    · have hne : σ 1 ≠ σ 0 := σ.injective.ne (by decide)
+      rw [h0] at hne
+      simpa using Fin.ext (show (σ 1 : ℕ) = (0 : Fin 2).val by change (σ 1 : ℕ) = 0; omega)
+
+private lemma comp_swap_fin2 (x : Fin 2 → ℝ) : x ∘ Equiv.swap 0 1 = ![x 1, x 0] := by
+  ext i; fin_cases i <;> rfl
+
+/-- On `Fin 2 → ℝ`, a set `s` is symmetric iff swapping the two coordinates preserves membership
+in `s`. -/
+theorem isSymmetricSet_fin2_iff {s : Set (Fin 2 → ℝ)} :
+    IsSymmetricSet s ↔ ∀ x ∈ s, ![x 1, x 0] ∈ s := by
+  refine ⟨fun h x hx ↦ comp_swap_fin2 x ▸ h hx (Equiv.swap 0 1), fun h x hx σ ↦ ?_⟩
+  rcases perm_fin2_eq_one_or_swap σ with rfl | rfl
+  · exact hx
+  · exact comp_swap_fin2 x ▸ h x hx
 
 /-- **Symmetric convex containment under majorization:** if `s ⊆ (Fin n → ℝ)` is convex and
 symmetric, `y ∈ s`, and `x ≺ y`, then `x ∈ s`. -/
@@ -160,6 +224,131 @@ theorem majorizedBy_convex_swap (x : Fin n → ℝ) (p q : Fin n) {t : ℝ} (ht 
     ((MajorizedBy.refl x).comp_perm_left (Equiv.swap p q))
     (sub_nonneg.mpr ht.2) ht.1 (sub_add_cancel 1 t)
 
+/-- Zero-mass Robin Hood transfer leaves `x` unchanged. -/
+theorem robinHood_zero (x : Fin n → ℝ) (i j : Fin n) : robinHood x i j 0 = x := by
+  rcases eq_or_ne i j with rfl | hij
+  · exact robinHood_self x i 0
+  · ext k
+    by_cases hki : k = i
+    · subst hki; simp [robinHood_apply_left x hij]
+    · by_cases hkj : k = j
+      · subst hkj; simp [robinHood_apply_right x hij]
+      · simp [robinHood_apply_of_ne x hki hkj]
+
+/-- Mirror-swap symmetry of a Robin Hood transfer for distinct indices `i ≠ j`. -/
+theorem robinHood_swap_symm (u : Fin n → ℝ) {i j : Fin n} (hij : i ≠ j) (δ : ℝ) :
+    robinHood u i j δ = robinHood u i j (u i - u j - δ) ∘ Equiv.swap i j := by
+  ext k
+  by_cases hki : k = i
+  · subst hki
+    simp only [comp_apply, Equiv.swap_apply_left, robinHood_apply_left u hij,
+      robinHood_apply_right u hij]
+    ring
+  · by_cases hkj : k = j
+    · subst hkj
+      simp only [comp_apply, Equiv.swap_apply_right, robinHood_apply_right u hij,
+        robinHood_apply_left u hij]
+      ring
+    · simp [comp_apply, Equiv.swap_apply_of_ne_of_ne hki hkj, robinHood_apply_of_ne u hki hkj]
+
+/-- Algebraic affine-line form of a Robin Hood transfer:
+`robinHood u i j δ = u + δ • (Pi.single j 1 - Pi.single i 1)`. -/
+theorem robinHood_eq_add_smul (u : Fin n → ℝ) (i j : Fin n) (δ : ℝ) :
+    robinHood u i j δ =
+      u + δ • (Pi.single (M := fun _ ↦ ℝ) j 1 - Pi.single (M := fun _ ↦ ℝ) i 1) := by
+  ext k
+  rcases eq_or_ne i j with rfl | hij
+  · simp
+  · rcases eq_or_ne k i with rfl | hki
+    · rw [robinHood_apply_left u hij]
+      simp [hij.symm, sub_eq_add_neg]
+    · rcases eq_or_ne k j with rfl | hkj
+      · rw [robinHood_apply_right u hij]
+        simp [hij]
+      · rw [robinHood_apply_of_ne u hki hkj]
+        simp [hki, hkj]
+
+/-- An elementary Robin Hood transfer `robinHood x i j δ` with `0 ≤ δ ≤ x i - x j` is majorized by
+`x` for every (not necessarily sorted) tuple `x : Fin n → ℝ`. -/
+theorem majorizedBy_robinHood (x : Fin n → ℝ) (i j : Fin n) {δ : ℝ} (hδ : 0 ≤ δ)
+    (hδ' : δ ≤ x i - x j) : MajorizedBy (robinHood x i j δ) x :=
+  (convex_setOf_majorizedBy x).robinHood_mem (MajorizedBy.refl x)
+    ((MajorizedBy.refl x).comp_perm_left (Equiv.swap i j)) hδ hδ'
+
+/-- Adding the same constant `c` to every coordinate preserves `MajorizedBy`. -/
+theorem MajorizedBy.add_const {x y : Fin n → ℝ} (hxy : MajorizedBy x y) (c : ℝ) :
+    MajorizedBy (fun i ↦ x i + c) (fun i ↦ y i + c) := by
+  have hmono : Monotone (fun t : ℝ ↦ t + c) := fun _ _ h ↦ add_le_add_left h c
+  have hinc (w : Fin n → ℝ) : incSort (fun i ↦ w i + c) = fun i ↦ incSort w i + c :=
+    incSort_comp_monotone hmono w
+  rw [majorizedBy_def, weaklySupermajorizedBy_def]
+  refine ⟨fun k ↦ ?_, by simp [sum_add_distrib, hxy.sum_eq]⟩
+  rw [hinc, hinc, show (fun i ↦ incSort y i + c) = incSort y + fun _ ↦ c from rfl,
+    show (fun i ↦ incSort x i + c) = incSort x + fun _ ↦ c from rfl,
+    prefixSum_add, prefixSum_add]
+  exact add_le_add_left (weaklySupermajorizedBy_def.mp hxy.weaklySupermajorizedBy k) _
+
+/-- For `0 < n`, the constant-coordinate average `fun _ ↦ (∑ r, z r) / n` is majorized by `z`. -/
+theorem majorizedBy_const_average {z : Fin n → ℝ} (hn : 0 < n) :
+    MajorizedBy (fun _ : Fin n ↦ (∑ r, z r) / (n : ℝ)) z := by
+  set μ : ℝ := (∑ r, z r) / (n : ℝ)
+  set zBar : Fin n → ℝ := fun _ ↦ μ
+  have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr hn
+  have hsum_bar : ∑ i : Fin n, zBar i = ∑ r, z r := by
+    simp only [zBar, μ, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
+    exact mul_div_cancel₀ _ hn_pos.ne'
+  have hinc_bar : incSort zBar = zBar := incSort_eq_self_of_monotone antitone_const.dual_right
+  rw [majorizedBy_def, weaklySupermajorizedBy_def]
+  refine ⟨fun k ↦ ?_, hsum_bar⟩
+  rw [← prefixSum_min k, ← prefixSum_min k (incSort zBar), hinc_bar]
+  set m := min k n
+  have hm_le : m ≤ n := min_le_right k n
+  rcases Nat.eq_zero_or_pos m with hm0 | hmpos
+  · simp [hm0]
+  · rcases hm_le.eq_or_lt with hmn | hmlt
+    · rw [hmn, prefixSum_of_le le_rfl, prefixSum_of_le le_rfl, sum_incSort, hsum_bar]
+    · set idx : Fin n := ⟨m - 1, by omega⟩
+      set A : Finset (Fin n) := univ.filter fun i : Fin n ↦ i.val < m
+      set B : Finset (Fin n) := univ.filter fun i : Fin n ↦ ¬ i.val < m
+      have hbij : A = univ.map (Fin.castLEEmb hm_le) := by
+        ext i; simp only [A, mem_filter, mem_univ, true_and, mem_map, Fin.castLEEmb_apply]
+        exact ⟨fun hi ↦ ⟨⟨i, hi⟩, rfl⟩, fun ⟨j, hj⟩ ↦ hj ▸ j.isLt⟩
+      have hAcard : A.card = m := by rw [hbij, card_map, card_fin]
+      have hAB : A.card + B.card = n := by
+        simpa only [A, B, card_univ, Fintype.card_fin] using
+          Finset.card_filter_add_card_filter_not (s := (univ : Finset (Fin n)))
+            (fun i : Fin n ↦ i.val < m)
+      have hBcard : B.card = n - m := by omega
+      have hA_le : ∑ i ∈ A, incSort z i ≤ (m : ℝ) * incSort z idx := by
+        simpa [hAcard, nsmul_eq_mul] using
+          sum_le_card_nsmul A (incSort z) (incSort z idx) fun i hi ↦
+            incSort_monotone z (Fin.le_def.mpr (by have := (mem_filter.mp hi).2; simp [idx]; omega))
+      have hB_ge : ((n - m : ℕ) : ℝ) * incSort z idx ≤ ∑ i ∈ B, incSort z i := by
+        simpa [hBcard, nsmul_eq_mul] using
+          card_nsmul_le_sum B (incSort z) (incSort z idx) fun i hi ↦
+            incSort_monotone z (Fin.le_def.mpr (by have := (mem_filter.mp hi).2; simp [idx]; omega))
+      have hsplit : ∑ i ∈ A, incSort z i + ∑ i ∈ B, incSort z i = ∑ r, z r := by
+        rw [sum_filter_add_sum_filter_not, sum_incSort]
+      have hps_bar : prefixSum m zBar = (m : ℝ) * μ := by
+        rw [prefixSum_def, sum_const, hAcard, nsmul_eq_mul]
+      rw [prefixSum_def, hps_bar]
+      have h1 := mul_le_mul_of_nonneg_left hA_le (Nat.cast_nonneg (n - m))
+      have h2 := mul_le_mul_of_nonneg_left hB_ge (Nat.cast_nonneg m)
+      have hmid : ((n - m : ℕ) : ℝ) * ((m : ℝ) * incSort z idx) =
+          (m : ℝ) * (((n - m : ℕ) : ℝ) * incSort z idx) := by ring
+      have hcast : ((n - m : ℕ) : ℝ) + (m : ℝ) = (n : ℝ) := by
+        exact_mod_cast Nat.sub_add_cancel hm_le
+      have hsum_nm : ((n - m : ℕ) : ℝ) * ∑ i ∈ A, incSort z i +
+          (m : ℝ) * ∑ i ∈ A, incSort z i = (n : ℝ) * ∑ i ∈ A, incSort z i := by
+        rw [← add_mul, hcast]
+      have hsum_rhs : (m : ℝ) * ∑ i ∈ B, incSort z i + (m : ℝ) * ∑ i ∈ A, incSort z i =
+          (m : ℝ) * ∑ r, z r := by rw [← mul_add, add_comm, hsplit]
+      have hmul_le : (n : ℝ) * ∑ i ∈ A, incSort z i ≤ (m : ℝ) * ∑ r, z r := by
+        linarith [h1, h2, hmid, hsum_nm, hsum_rhs]
+      change ∑ i ∈ A, incSort z i ≤ (m : ℝ) * ((∑ r, z r) / (n : ℝ))
+      rw [← mul_div_assoc, le_div_iff₀ hn_pos]
+      linarith [hmul_le]
+
 /-- A function `φ : (Fin n → ℝ) → ℝ` is **permutation-invariant on `s`** if `φ (x ∘ σ) = φ x`
 for every `x ∈ s` and every permutation `σ : Equiv.Perm (Fin n)`. -/
 def IsPermInvariantOn (s : Set (Fin n → ℝ)) (φ : (Fin n → ℝ) → ℝ) : Prop :=
@@ -201,9 +390,33 @@ theorem apply_decSort_eq {φ : (Fin n → ℝ) → ℝ} (h : IsPermInvariant φ)
     φ (decSort x) = φ x := by rw [decSort_eq_comp_sortDesc]; exact h x (Tuple.sortDesc x)
 end IsPermInvariant
 
+theorem isPermInvariantOn_const (s : Set (Fin n → ℝ)) (c : ℝ) :
+    IsPermInvariantOn s (fun _ ↦ c) :=
+  fun _ _ _ ↦ rfl
+
 namespace IsPermInvariantOn
 theorem mono {s t : Set (Fin n → ℝ)} {φ : (Fin n → ℝ) → ℝ}
     (h : IsPermInvariantOn t φ) (hst : s ⊆ t) : IsPermInvariantOn s φ := fun _ hx σ ↦ h (hst hx) σ
+
+theorem neg {s : Set (Fin n → ℝ)} {φ : (Fin n → ℝ) → ℝ} (h : IsPermInvariantOn s φ) :
+    IsPermInvariantOn s (-φ) :=
+  fun _ hx σ ↦ neg_inj.mpr (h hx σ)
+
+theorem add {s : Set (Fin n → ℝ)} {φ ψ : (Fin n → ℝ) → ℝ}
+    (hφ : IsPermInvariantOn s φ) (hψ : IsPermInvariantOn s ψ) : IsPermInvariantOn s (φ + ψ) :=
+  fun _ hx σ ↦ by simp only [Pi.add_apply, hφ hx σ, hψ hx σ]
+
+theorem sub {s : Set (Fin n → ℝ)} {φ ψ : (Fin n → ℝ) → ℝ}
+    (hφ : IsPermInvariantOn s φ) (hψ : IsPermInvariantOn s ψ) : IsPermInvariantOn s (φ - ψ) :=
+  fun _ hx σ ↦ by simp only [Pi.sub_apply, hφ hx σ, hψ hx σ]
+
+theorem const_smul {s : Set (Fin n → ℝ)} {φ : (Fin n → ℝ) → ℝ} (h : IsPermInvariantOn s φ)
+    (c : ℝ) : IsPermInvariantOn s (c • φ) :=
+  fun _ hx σ ↦ by simp only [Pi.smul_apply, smul_eq_mul, h hx σ]
+
+theorem comp {s : Set (Fin n → ℝ)} {φ : (Fin n → ℝ) → ℝ} (h : IsPermInvariantOn s φ)
+    (g : ℝ → ℝ) : IsPermInvariantOn s (g ∘ φ) :=
+  fun _ hx σ ↦ by simp only [Function.comp_apply, h hx σ]
 
 theorem apply_incSort_eq {s : Set (Fin n → ℝ)} {φ : (Fin n → ℝ) → ℝ}
     (h : IsPermInvariantOn s φ) {x : Fin n → ℝ} (hx : x ∈ s) : φ (incSort x) = φ x := by
@@ -217,6 +430,28 @@ theorem eq_of_incSort_eq {s : Set (Fin n → ℝ)} {φ : (Fin n → ℝ) → ℝ
     (h : IsPermInvariantOn s φ) {x y : Fin n → ℝ} (hy : y ∈ s) (hsort : incSort x = incSort y) :
     φ x = φ y := by obtain ⟨σ, rfl⟩ := incSort_eq_iff_exists_perm.mp hsort; exact h hy σ
 end IsPermInvariantOn
+
+/-- On a symmetric domain `s`, permutation invariance of `φ` is equivalent to invariance under
+all transpositions `Equiv.swap i j`. -/
+theorem isPermInvariantOn_iff_swap {s : Set (Fin n → ℝ)} (hs : IsSymmetricSet s)
+    {φ : (Fin n → ℝ) → ℝ} :
+    IsPermInvariantOn s φ ↔ ∀ ⦃x⦄, x ∈ s → ∀ i j : Fin n, φ (x ∘ Equiv.swap i j) = φ x := by
+  refine ⟨fun h _ hx i j ↦ h hx (Equiv.swap i j), fun hswap x hx σ ↦ ?_⟩
+  induction σ using Equiv.Perm.swap_induction_on' with
+  | one => rfl
+  | mul_swap σ a b _ ih =>
+    have hcomp : x ∘ ⇑(σ * Equiv.swap a b) = (x ∘ ⇑σ) ∘ ⇑(Equiv.swap a b) := by
+      ext i; simp [Equiv.Perm.coe_mul]
+    rw [hcomp, hswap (hs hx σ) a b, ih]
+
+/-- On `Fin 2 → ℝ`, a function `φ` is permutation-invariant on `s` iff `φ ![x 1, x 0] = φ x` for
+all `x ∈ s`. -/
+theorem isPermInvariantOn_fin2_iff {s : Set (Fin 2 → ℝ)} {φ : (Fin 2 → ℝ) → ℝ} :
+    IsPermInvariantOn s φ ↔ ∀ x ∈ s, φ ![x 1, x 0] = φ x := by
+  refine ⟨fun h x hx ↦ comp_swap_fin2 x ▸ h hx (Equiv.swap 0 1), fun h x hx σ ↦ ?_⟩
+  rcases perm_fin2_eq_one_or_swap σ with rfl | rfl
+  · rfl
+  · exact comp_swap_fin2 x ▸ h x hx
 
 /-- On a symmetric set `s`, coordinatewise monotonicity (`MonotoneOn φ s`) of a
 permutation-invariant function `φ` is equivalent to monotonicity in `incSort x ≤ incSort y`. -/
@@ -476,6 +711,41 @@ theorem apply_incSort_eq (hφ : IsSchurConcave φ) (x : Fin n → ℝ) : φ (inc
 theorem apply_decSort_eq (hφ : IsSchurConcave φ) (x : Fin n → ℝ) : φ (decSort x) = φ x :=
   hφ.isPermInvariant.apply_decSort_eq x
 end IsSchurConcave
+
+/-- A function `φ : (Fin n → ℝ) → ℝ` is **strictly Schur-convex on `s`** if it is Schur-convex on
+`s` and satisfies `φ x < φ y` whenever `x, y ∈ s` satisfy `x ≺ y` and `x` is not a permutation
+of `y`. -/
+def IsStrictSchurConvexOn (s : Set (Fin n → ℝ)) (φ : (Fin n → ℝ) → ℝ) : Prop :=
+  IsSchurConvexOn s φ ∧
+    ∀ ⦃x y : Fin n → ℝ⦄, x ∈ s → y ∈ s → MajorizedBy x y →
+      ¬ (∃ σ : Equiv.Perm (Fin n), x = y ∘ σ) → φ x < φ y
+
+theorem isStrictSchurConvexOn_def {s : Set (Fin n → ℝ)} {φ : (Fin n → ℝ) → ℝ} :
+    IsStrictSchurConvexOn s φ ↔
+      IsSchurConvexOn s φ ∧
+        ∀ ⦃x y : Fin n → ℝ⦄, x ∈ s → y ∈ s → MajorizedBy x y →
+          ¬ (∃ σ : Equiv.Perm (Fin n), x = y ∘ σ) → φ x < φ y :=
+  Iff.rfl
+
+theorem isStrictSchurConvexOn_iff {s : Set (Fin n → ℝ)} {φ : (Fin n → ℝ) → ℝ} :
+    IsStrictSchurConvexOn s φ ↔
+      IsSchurConvexOn s φ ∧
+        ∀ ⦃x y : Fin n → ℝ⦄, x ∈ s → y ∈ s → MajorizedBy x y →
+          ¬ (∃ σ : Equiv.Perm (Fin n), x = y ∘ σ) → φ x < φ y :=
+  Iff.rfl
+
+namespace IsStrictSchurConvexOn
+variable {s t : Set (Fin n → ℝ)} {φ : (Fin n → ℝ) → ℝ}
+
+theorem isSchurConvexOn (h : IsStrictSchurConvexOn s φ) : IsSchurConvexOn s φ := h.1
+
+theorem mono (h : IsStrictSchurConvexOn t φ) (hst : s ⊆ t) : IsStrictSchurConvexOn s φ :=
+  ⟨h.1.mono hst, fun _ _ hx hy hxy hnp ↦ h.2 (hst hx) (hst hy) hxy hnp⟩
+
+theorem isPermInvariantOn (h : IsStrictSchurConvexOn s φ) (hs : IsSymmetricSet s) :
+    IsPermInvariantOn s φ :=
+  h.1.isPermInvariantOn hs
+end IsStrictSchurConvexOn
 
 end BasicAPI
 

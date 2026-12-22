@@ -48,6 +48,11 @@ inequality on bounded closed intervals `[a, b] ⊂ ℝ` for Borel measures `μ`,
 * `MeasureTheory.poincare_of_one_lt`, `MeasureTheory.poincare_of_one_le`,
   `MeasureTheory.poincare_of_one_le_lipschitzOn`,
   `MeasureTheory.convexOn_powerYoung_rpow_inv`.
+
+## References
+
+* Lucas Yong, *Weighted Orlicz-Poincaré inequalities in product spaces*, arXiv:2409.19102 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -695,7 +700,7 @@ private lemma lintegral_left_hardy_const_le {Φ : ℝ≥0 → ℝ≥0∞} (hΦ :
           monotone_youngInvENN Φ <| ENNReal.inv_le_inv.2 <| ENNReal.rpow_le_rpow
             (measure_mono (Icc_subset_Icc_left (hx_mem n).2.le)) (by norm_num)
         have hle_n := (h_pt (xSeq n) (Ioo_subset_Ioo_right hy.2 (hx_mem n)) hxn_pos).trans
-          (mul_le_mul_of_nonneg_left (pow_le_pow_left' hψ_le 2) zero_le)
+          (mul_le_mul_of_nonneg_left (pow_le_pow_left hψ_le 2) zero_le)
         calc ∫⁻ t in Ioo a (xSeq n), φ t
             = ((∫⁻ t in Ioo a (xSeq n), φ t) ^ (1 / q)) ^ q := by
               rw [← ENNReal.rpow_mul, one_div_mul_cancel hq_pos.ne', ENNReal.rpow_one]

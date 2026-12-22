@@ -3,7 +3,6 @@ module
 public import Mathlib.NumberTheory.DirichletCharacter.Orthogonality
 public import Mathlib.NumberTheory.LSeries.DirichletContinuation
 
-import PaperLib.NumberTheory.DirichletCharacter.RamanujanSum
 import Mathlib.NumberTheory.LSeries.Nonvanishing
 import TauCeti.NumberTheory.DirichletCharacter.GaussSum
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Completed.Basic
@@ -72,12 +71,17 @@ fourth-moment reductions on and off the critical line $\mathrm{Re}(s) = 1 / 2$:
   `DirichletCharacter.sum_odd_modThree_gaussSum_mul_LFunction_zero_mul_cube`,
   `DirichletCharacter.sum_odd_modThree_gaussSum_mul_LFunction_zero_mul_cube_ne_neg`: odd primitive
   witness modulo $3$, sharpness witness at $s = 2$, and $+i$ sign verification at $s = 1$.
+
+## References
+
+* Chung-Hang Kwan, *Spectral Moment Formulae for $GL(3)\times GL(2)$ $L$-functions III: The
+  Twisted Case*, arXiv:2311.15417 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
 
 open Complex Finset
-open scoped ComplexConjugate ArithmeticFunction.Moebius
+open scoped ComplexConjugate
 
 /-! ### 1. Congruence-class Dirichlet series and character-orthogonality inversion -/
 
@@ -265,14 +269,14 @@ theorem sum_units_inv_mul_stdAddChar_inv_principal {p : ℕ} [Fact p.Prime] (u :
         ZMod.stdAddChar ((u : ZMod p) * (n : ZMod p) * ((l⁻¹ : (ZMod p)ˣ) : ZMod p)) =
       if p ∣ n then (p.totient : ℂ) else -1 := by
   classical
-  have hp : p.Prime := Fact.out
   rw [sum_units_inv_mul_stdAddChar_inv]
   by_cases hn : p ∣ n
   · simp [hn]
   · have hn0 : (n : ZMod p) ≠ 0 := mt (ZMod.natCast_eq_zero_iff n p).mp hn
+    have hψ : (ZMod.stdAddChar : AddChar (ZMod p) ℂ) ≠ 1 := by
+      simpa using ZMod.isPrimitive_stdAddChar p (a := 1) one_ne_zero
     rw [ite_eq_right hn, ite_eq_right hn, inv_one, MulChar.one_apply u.isUnit,
-      MulChar.one_apply (IsUnit.mk0 (n : ZMod p) hn0), gaussSum_one_stdAddChar,
-      ArithmeticFunction.moebius_apply_prime hp]
+      MulChar.one_apply (IsUnit.mk0 (n : ZMod p) hn0), gaussSum_one_left hψ]
     norm_num
 
 /-- Nonprincipal-character specialization of `DirichletCharacter.sum_units_inv_mul_stdAddChar_inv`:

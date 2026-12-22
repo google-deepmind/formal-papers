@@ -239,7 +239,7 @@ theorem nontrivial_basicOpen_X (K : Type u) [Field K] :
     have hev := congrArg (Polynomial.eval (1 : K)) hq
     simp at hev
   refine ⟨⟨⟨p₀, hp₀⟩, ⟨p₁, hp₁⟩, fun h ↦ hne1 ?_⟩⟩
-  have hId : (⊥ : Ideal K[X]) = Ideal.span {Polynomial.X - 1} := congrArg (fun x ↦ x.1.asIdeal) h
+  have hId : (⊥ : Ideal K[X]) = Ideal.span {Polynomial.X - 1} := congrArg (fun x ↦ x.val.asIdeal) h
   exact Ideal.mem_bot.mp (hId.symm ▸ Ideal.mem_span_singleton_self _)
 
 /-- Over any field `K`, the punctured affine line embeds into `𝔸(ULift.{u} (Fin 1); Spec (.of K))`
@@ -265,7 +265,7 @@ theorem exists_nontrivial_openImmersion_affineSpace_fin_one (K : Type u) [Field 
   let pX : Spec (.of K[X]) := ⟨Ideal.span {Polynomial.X},
     (Ideal.span_singleton_prime (Polynomial.X_ne_zero (R := K))).mpr Polynomial.prime_X⟩
   obtain ⟨u, hu⟩ := hU₀.surj pX
-  have hu' : pX ∈ U₀ := hu ▸ u.2
+  have hu' : pX ∈ U₀ := hu ▸ u.property
   exact hu' (Ideal.mem_span_singleton_self Polynomial.X)
 
 /-- Over any field `K`, the thickened point `Spec (K[X] ⧸ (X^2))` is nonempty. -/
@@ -318,6 +318,6 @@ theorem exists_openImmersion_not_geometricallyConnected (K : Type u) [Field K] :
   have hSurj : Surjective (U₀.ι ≫ 𝟙 S) := inferInstance
   rw [Category.comp_id] at hSurj
   obtain ⟨u, hu⟩ := hSurj.surj p₂
-  exact hp₂ (hu ▸ u.2)
+  exact hp₂ (hu ▸ u.property)
 
 end AlgebraicGeometry

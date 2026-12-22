@@ -30,6 +30,11 @@ inequalities for $w \in A_p(\mu)$ ($1 < p < \infty$).
   `MeasureTheory.lintegral_rpow_maximalFunction_withDensity_le`,
   `MeasureTheory.exists_lintegral_rpow_uncenteredMaximalFunction_withDensity_le`: weighted
   weak-type and quantitative strong-type $(p, p)$ maximal inequalities.
+
+## References
+
+* Xinyu Ren, Chao Zhang, *Boundedness of differential transforms for heat semigroups generated
+  by fractional Laplacian*, arXiv:2111.00725 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -62,6 +62,12 @@ Multiquadric (GIMQ), and general Matérn radial basis functions:
   `Real.tendsto_radialLaplacian2D_maternCorrelation_nhdsGT_zero`,
   `Real.tendsto_radialLaplacian2D_maternCorrelation_one_nhdsGT_zero`,
   `Real.tendsto_radialLaplacian2D_maternCorrelation_atTop`
+
+## References
+
+* Alvise Sommariva, Marco Vianello, *Unisolvence of unsymmetric random Kansa collocation by
+  Gaussians and other analytic RBF vanishing at infinity*, arXiv:2405.18550 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

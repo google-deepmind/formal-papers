@@ -543,7 +543,7 @@ private noncomputable def coreSet (n : ℕ) (x : Fin n → ℝ) : Finset (Fin n)
 /-- Order-preserving standardization of the `S`-coordinates of `x : Fin n → ℝ`. -/
 private noncomputable def coreStdVec {n : ℕ} (S : Finset (Fin n)) (x : Fin n → ℝ) :
     Fin S.card → ℝ :=
-  fun j ↦ (x (S.orderIsoOfFin rfl j).1 - M.μS) / Real.sqrt M.vS
+  fun j ↦ (x (S.orderIsoOfFin rfl j).val - M.μS) / Real.sqrt M.vS
 
 /-- Recombine coupled standardized Gaussians `w : Fin S.card → ℝ` on `S` (tagged `true`) with the
 untouched tail coordinates of `x` on `Sᶜ` (tagged `false`). -/
@@ -679,40 +679,40 @@ private lemma coreRecombine_prefixSum_sub {n : ℕ} (S : Finset (Fin n)) (x : Fi
         Real.sqrt M.vS *
           (prefixSum S.card rS (coreStdVec M S x) - prefixSum S.card rS w) := by
   let e : Fin S.card ≃o {i : Fin n // i ∈ S} := S.orderIsoOfFin rfl
-  let A : Finset (Fin S.card) := Finset.univ.filter fun j ↦ (e j).1.1 < r
+  let A : Finset (Fin S.card) := Finset.univ.filter fun j ↦ (e j).val.val < r
   refine ⟨A.card, by simpa using Finset.card_le_univ A, ?_⟩
-  have hA_eq : A = Finset.univ.filter fun j : Fin S.card ↦ j.1 < A.card := by
+  have hA_eq : A = Finset.univ.filter fun j : Fin S.card ↦ j.val < A.card := by
     have hdown : ∀ j₁ j₂ : Fin S.card, j₂ ∈ A → j₁ ≤ j₂ → j₁ ∈ A := by
       intro j₁ j₂ hj₂ h12
       simp only [A, Finset.mem_filter, Finset.mem_univ, true_and] at hj₂ ⊢
-      have hord : (e j₁).1 ≤ (e j₂).1 := e.monotone h12
+      have hord : (e j₁).val ≤ (e j₂).val := e.monotone h12
       exact lt_of_le_of_lt hord hj₂
     have hcard_lt (m : ℕ) (hm : m ≤ S.card) :
-        (Finset.univ.filter fun j : Fin S.card ↦ j.1 < m).card = m := by
-      have hbij : (Finset.univ.filter fun j : Fin S.card ↦ j.1 < m).card =
+        (Finset.univ.filter fun j : Fin S.card ↦ j.val < m).card = m := by
+      have hbij : (Finset.univ.filter fun j : Fin S.card ↦ j.val < m).card =
           (Finset.range m).card :=
-        Finset.card_bij (fun k _ ↦ k.1)
+        Finset.card_bij (fun k _ ↦ k.val)
           (fun k hk ↦ Finset.mem_range.mpr (by simpa using hk))
           (fun _ _ _ _ h ↦ Fin.ext h)
           (fun a ha ↦ ⟨⟨a, (Finset.mem_range.mp ha).trans_le hm⟩,
             by simp [Finset.mem_range.mp ha], rfl⟩)
       simpa using hbij
-    have hlt_imp : ∀ j : Fin S.card, j ∈ A → j.1 < A.card := by
+    have hlt_imp : ∀ j : Fin S.card, j ∈ A → j.val < A.card := by
       intro j hj
-      have hsub : (Finset.univ.filter fun k : Fin S.card ↦ k.1 < j.1 + 1) ⊆ A := by
+      have hsub : (Finset.univ.filter fun k : Fin S.card ↦ k.val < j.val + 1) ⊆ A := by
         intro k hk
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Nat.lt_succ_iff] at hk
         exact hdown k j hj (Fin.le_def.mpr hk)
       have hcard_le := Finset.card_le_card hsub
-      rw [hcard_lt (j.1 + 1) j.2] at hcard_le
+      rw [hcard_lt (j.val + 1) j.isLt] at hcard_le
       omega
     exact Finset.eq_of_subset_of_card_le (fun j hj ↦ by simp [hlt_imp j hj])
       (by rw [hcard_lt A.card (by simpa using Finset.card_le_univ A)])
   rw [prefixSum_def, prefixSum_def, prefixSum_def, prefixSum_def, ← hA_eq,
     ← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib, Finset.mul_sum]
-  have hzero : ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.1 < r),
+  have hzero : ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.val < r),
       (x i - (coreRecombine M S x w i).1) =
-      ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.1 < r ∧ i ∈ S),
+      ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ i.val < r ∧ i ∈ S),
         (x i - (coreRecombine M S x w i).1) := by
     symm
     refine Finset.sum_subset (fun i hi ↦ ?_) ?_
@@ -730,18 +730,18 @@ private lemma coreRecombine_prefixSum_sub {n : ℕ} (S : Finset (Fin n)) (x : Fi
     simp only [A, Finset.mem_filter, Finset.mem_univ, true_and, OrderIso.apply_symm_apply]
     exact hi.1
   · intro i₁ hi₁ i₂ hi₂ h
-    have h1 := congrArg (fun j ↦ (e j).1) h
+    have h1 := congrArg (fun j ↦ (e j).val) h
     simpa [OrderIso.apply_symm_apply] using h1
   · intro j hj
     simp only [A, Finset.mem_filter, Finset.mem_univ, true_and] at hj
-    refine ⟨(e j).1, by simp [hj, (e j).2], ?_⟩
+    refine ⟨(e j).val, by simp [hj, (e j).property], ?_⟩
     exact e.symm_apply_apply j
   · intro i hi
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi
     have hiS : i ∈ S := hi.2
     simp only [coreRecombine, hiS, dite_true, coreStdVec]
-    have he_eq : (S.orderIsoOfFin rfl (e.symm ⟨i, hiS⟩)).1 = i := by
-      change (e (e.symm ⟨i, hiS⟩)).1 = i
+    have he_eq : (S.orderIsoOfFin rfl (e.symm ⟨i, hiS⟩)).val = i := by
+      change (e (e.symm ⟨i, hiS⟩)).val = i
       simp
     rw [he_eq]
     field_simp [hsq_pos.ne']
@@ -762,14 +762,14 @@ private lemma coreRecombine_sum_sub {n : ℕ} (S : Finset (Fin n)) (x : Fin n �
   have hsq_pos : 0 < Real.sqrt M.vS := Real.sqrt_pos.mpr M.hvS_pos
   refine Finset.sum_bij (fun i hi ↦ e.symm ⟨i, hi⟩) (fun _ _ ↦ Finset.mem_univ _) ?_ ?_ ?_
   · intro i₁ _ i₂ _ h
-    have h1 := congrArg (fun j ↦ (e j).1) h
+    have h1 := congrArg (fun j ↦ (e j).val) h
     simpa [OrderIso.apply_symm_apply] using h1
   · intro j _
-    exact ⟨(e j).1, (e j).2, e.symm_apply_apply j⟩
+    exact ⟨(e j).val, (e j).property, e.symm_apply_apply j⟩
   · intro i hi
     simp only [coreRecombine, hi, dite_true, coreStdVec]
-    have he_eq : (S.orderIsoOfFin rfl (e.symm ⟨i, hi⟩)).1 = i := by
-      change (e (e.symm ⟨i, hi⟩)).1 = i
+    have he_eq : (S.orderIsoOfFin rfl (e.symm ⟨i, hi⟩)).val = i := by
+      change (e (e.symm ⟨i, hi⟩)).val = i
       simp
     rw [he_eq]
     field_simp [hsq_pos.ne']
@@ -1021,15 +1021,15 @@ private lemma truncatedGaussianMixtureKernelAt_bind_eq (n : ℕ) (S : Finset (Fi
       ((stdGaussPi S.card).prod (Measure.pi fun _ : {i : Fin n // ¬ P i} ↦ M.νB)).map recomb =
         Measure.pi (coreOutMeasure M S) := by
     have hmpOut : MeasurePreserving eSplitOut (Measure.pi (coreOutMeasure M S))
-        ((Measure.pi fun i : {i : Fin n // P i} ↦ coreOutMeasure M S i.1).prod
-          (Measure.pi fun i : {i : Fin n // ¬ P i} ↦ coreOutMeasure M S i.1)) := by
+        ((Measure.pi fun i : {i : Fin n // P i} ↦ coreOutMeasure M S i.val).prod
+          (Measure.pi fun i : {i : Fin n // ¬ P i} ↦ coreOutMeasure M S i.val)) := by
       convert MeasureTheory.measurePreserving_piEquivPiSubtypeProd (coreOutMeasure M S) P
-    have hS_out : Measure.pi (fun i : {i : Fin n // P i} ↦ coreOutMeasure M S i.1) =
+    have hS_out : Measure.pi (fun i : {i : Fin n // P i} ↦ coreOutMeasure M S i.val) =
         Measure.pi (fun _ : {i : Fin n // P i} ↦ M.gS.map (fun y ↦ (y, true))) := by
-      congr 1; ext i; simp [coreOutMeasure, P, i.2]
-    have hSc_out : Measure.pi (fun i : {i : Fin n // ¬ P i} ↦ coreOutMeasure M S i.1) =
+      congr 1; ext i; simp [coreOutMeasure, P, i.property]
+    have hSc_out : Measure.pi (fun i : {i : Fin n // ¬ P i} ↦ coreOutMeasure M S i.val) =
         Measure.pi (fun _ : {i : Fin n // ¬ P i} ↦ M.νB.map (fun y ↦ (y, false))) := by
-      congr 1; ext i; simp [coreOutMeasure, P, i.2]
+      congr 1; ext i; simp [coreOutMeasure, P, i.property]
     let mapS : (Fin S.card → ℝ) → ({i : Fin n // P i} → ℝ × Bool) :=
       fun w i ↦ (M.μS + Real.sqrt M.vS * w (eOrd i), true)
     let mapSc : ({i : Fin n // ¬ P i} → ℝ) → ({i : Fin n // ¬ P i} → ℝ × Bool) :=
@@ -1041,7 +1041,7 @@ private lemma truncatedGaussianMixtureKernelAt_bind_eq (n : ℕ) (S : Finset (Fi
     have hmapSc_meas : Measurable mapSc :=
       measurable_pi_iff.mpr fun i ↦ (measurable_pi_apply i).prodMk measurable_const
     have hpushS : (stdGaussPi S.card).map mapS =
-        Measure.pi (fun i : {i : Fin n // P i} ↦ coreOutMeasure M S i.1) := by
+        Measure.pi (fun i : {i : Fin n // P i} ↦ coreOutMeasure M S i.val) := by
       rw [hS_out]
       have h1 : (stdGaussPi S.card).map (fun w : Fin S.card → ℝ ↦
           fun j : Fin S.card ↦ (M.μS + Real.sqrt M.vS * w j, true)) =
@@ -1064,7 +1064,7 @@ private lemma truncatedGaussianMixtureKernelAt_bind_eq (n : ℕ) (S : Finset (Fi
       · simp [mapS, MeasurableEquiv.piCongrLeft, Equiv.piCongrLeft, eOrd]
       · simp [mapS, MeasurableEquiv.piCongrLeft, Equiv.piCongrLeft, eOrd]
     have hpushSc : (Measure.pi fun _ : {i : Fin n // ¬ P i} ↦ M.νB).map mapSc =
-        Measure.pi (fun i : {i : Fin n // ¬ P i} ↦ coreOutMeasure M S i.1) := by
+        Measure.pi (fun i : {i : Fin n // ¬ P i} ↦ coreOutMeasure M S i.val) := by
       rw [hSc_out]
       exact (MeasureTheory.measurePreserving_pi _ _ fun _ ↦
         ⟨measurable_id.prodMk measurable_const, rfl⟩).map_eq
@@ -1075,15 +1075,15 @@ private lemma truncatedGaussianMixtureKernelAt_bind_eq (n : ℕ) (S : Finset (Fi
     rw [hfac, ← Measure.map_map eSplitOut.symm.measurable (hmapS_meas.prodMap hmapSc_meas),
       ← Measure.map_prod_map _ _ hmapS_meas hmapSc_meas, hpushS, hpushSc, hmpOut.symm.map_eq]
   have hmpIn : MeasurePreserving eSplit (Measure.pi (coreInMeasure M S))
-      ((Measure.pi fun i : {i : Fin n // P i} ↦ coreInMeasure M S i.1).prod
-        (Measure.pi fun i : {i : Fin n // ¬ P i} ↦ coreInMeasure M S i.1)) := by
+      ((Measure.pi fun i : {i : Fin n // P i} ↦ coreInMeasure M S i.val).prod
+        (Measure.pi fun i : {i : Fin n // ¬ P i} ↦ coreInMeasure M S i.val)) := by
     convert MeasureTheory.measurePreserving_piEquivPiSubtypeProd (coreInMeasure M S) P
-  have hS_in : Measure.pi (fun i : {i : Fin n // P i} ↦ coreInMeasure M S i.1) =
+  have hS_in : Measure.pi (fun i : {i : Fin n // P i} ↦ coreInMeasure M S i.val) =
       Measure.pi (fun _ : {i : Fin n // P i} ↦ M.νS) := by
-    congr 1; ext i; simp [coreInMeasure, P, i.2]
-  have hSc_in : Measure.pi (fun i : {i : Fin n // ¬ P i} ↦ coreInMeasure M S i.1) =
+    congr 1; ext i; simp [coreInMeasure, P, i.property]
+  have hSc_in : Measure.pi (fun i : {i : Fin n // ¬ P i} ↦ coreInMeasure M S i.val) =
       Measure.pi (fun _ : {i : Fin n // ¬ P i} ↦ M.νB) := by
-    congr 1; ext i; simp [coreInMeasure, P, i.2]
+    congr 1; ext i; simp [coreInMeasure, P, i.property]
   let stdMap : ({i : Fin n // P i} → ℝ) → (Fin S.card → ℝ) :=
     fun y j ↦ (y (S.orderIsoOfFin rfl j) - M.μS) / Real.sqrt M.vS
   have hstdMap_meas : Measurable stdMap :=
@@ -1116,7 +1116,7 @@ private lemma truncatedGaussianMixtureKernelAt_bind_eq (n : ℕ) (S : Finset (Fi
       · ext w i <;> by_cases hi : i ∈ S <;> simp [recomb, coreRecombine, hi, eSplit, P]
       · congr 1; ext j
         simp only [coreStdVec, stdMap, eSplit, P, MeasurableEquiv.piEquivPiSubtypeProd_symm_apply,
-          (S.orderIsoOfFin rfl j).2, dite_true]
+          (S.orderIsoOfFin rfl j).property, dite_true]
     rw [heq]
     exact ((Measure.measurable_coe ht).comp (measurable_truncatedGaussianMixtureKernelAt M S)).comp
       eSplit.symm.measurable
@@ -1233,20 +1233,20 @@ private lemma lintegral_coreStdVec_eq {n : ℕ} (S : Finset (Fin n))
   let P : Fin n → Prop := fun i ↦ i ∈ S
   let eSplit := MeasurableEquiv.piEquivPiSubtypeProd (fun _ : Fin n ↦ ℝ) P
   have hmpIn : MeasurePreserving eSplit (Measure.pi (coreInMeasure M S))
-      ((Measure.pi fun i : {i : Fin n // P i} ↦ coreInMeasure M S i.1).prod
-        (Measure.pi fun i : {i : Fin n // ¬ P i} ↦ coreInMeasure M S i.1)) := by
+      ((Measure.pi fun i : {i : Fin n // P i} ↦ coreInMeasure M S i.val).prod
+        (Measure.pi fun i : {i : Fin n // ¬ P i} ↦ coreInMeasure M S i.val)) := by
     convert MeasureTheory.measurePreserving_piEquivPiSubtypeProd (coreInMeasure M S) P
   let stdMap : ({i : Fin n // P i} → ℝ) → (Fin S.card → ℝ) :=
     fun y j ↦ (y (S.orderIsoOfFin rfl j) - M.μS) / Real.sqrt M.vS
   have hstdMap_meas : Measurable stdMap :=
     measurable_pi_iff.mpr fun j ↦
       (((measurable_pi_apply _).sub measurable_const).div_const _)
-  have hS_in : Measure.pi (fun i : {i : Fin n // P i} ↦ coreInMeasure M S i.1) =
+  have hS_in : Measure.pi (fun i : {i : Fin n // P i} ↦ coreInMeasure M S i.val) =
       Measure.pi (fun _ : {i : Fin n // P i} ↦ M.νS) := by
-    congr 1; ext i; simp [coreInMeasure, P, i.2]
-  have hSc_in : Measure.pi (fun i : {i : Fin n // ¬ P i} ↦ coreInMeasure M S i.1) =
+    congr 1; ext i; simp [coreInMeasure, P, i.property]
+  have hSc_in : Measure.pi (fun i : {i : Fin n // ¬ P i} ↦ coreInMeasure M S i.val) =
       Measure.pi (fun _ : {i : Fin n // ¬ P i} ↦ M.νB) := by
-    congr 1; ext i; simp [coreInMeasure, P, i.2]
+    congr 1; ext i; simp [coreInMeasure, P, i.property]
   have hm_prod : Measurable (fun q : ({i : Fin n // P i} → ℝ) × ({i : Fin n // ¬ P i} → ℝ) ↦
       f (stdMap q.1)) := hf.comp (hstdMap_meas.comp measurable_fst)
   have h1 : ∫⁻ x : Fin n → ℝ, f (coreStdVec M S x) ∂(Measure.pi (coreInMeasure M S)) =
@@ -1354,8 +1354,8 @@ theorem truncatedGaussianMixtureKernel_exp_moments [IsProbabilityMeasure ν] :
         dsimp [G]
         have hzero (w : Fin S.card → ℝ) :
             (∑ j : Fin S.card, u j) - (∑ j : Fin S.card, w j) = 0 := by
-          rw [Finset.sum_eq_zero fun j _ ↦ absurd j.2 (by omega),
-            Finset.sum_eq_zero fun j _ ↦ absurd j.2 (by omega), sub_zero]
+          rw [Finset.sum_eq_zero fun j _ ↦ absurd j.isLt (by omega),
+            Finset.sum_eq_zero fun j _ ↦ absurd j.isLt (by omega), sub_zero]
         simp_rw [hzero, abs_zero, mul_zero, Real.exp_zero, ENNReal.ofReal_one]
         rw [lintegral_const, measure_univ, one_mul]
       simp_rw [hG1]
@@ -1442,8 +1442,8 @@ theorem truncatedGaussianMixtureKernel_exp_moments [IsProbabilityMeasure ν] :
               (fun rS ↦ |prefixSum S.card rS u - prefixSum S.card rS w|) = 0 := by
           refine le_antisymm (Finset.sup'_le _ _ fun rS _ ↦ ?_) ?_
           · rw [prefixSum_def, prefixSum_def,
-              Finset.sum_eq_zero fun j _ ↦ absurd j.2 (by omega),
-              Finset.sum_eq_zero fun j _ ↦ absurd j.2 (by omega), sub_zero, abs_zero]
+              Finset.sum_eq_zero fun j _ ↦ absurd j.isLt (by omega),
+              Finset.sum_eq_zero fun j _ ↦ absurd j.isLt (by omega), sub_zero, abs_zero]
           · exact le_trans (abs_nonneg _)
               (Finset.le_sup' (b := 0) (fun rS ↦ |prefixSum S.card rS u - prefixSum S.card rS w|)
                 (Finset.mem_range.mpr (Nat.zero_lt_succ S.card)))

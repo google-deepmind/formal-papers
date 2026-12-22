@@ -45,6 +45,12 @@ fractional differential equations of order $m \in (0, 1]$.
   `PaperLib.ODE.caputo_pos_of_mul_form_on`, `PaperLib.ODE.caputo_nonneg_of_mul_form_on`,
   `PaperLib.ODE.caputo_pos_of_div_form_on`, `PaperLib.ODE.exists_unbounded_caputo_sol_of_neg_lam`,
   `PaperLib.ODE.exists_neg_caputo_sol_of_mul_form_neg_init`.
+
+## References
+
+* Shuvojit Mondal, Nandadulal Bairagi, *On the stability of fractional order Leslie-Gower type
+  model with non-monotone functional response of intermediate predator*, arXiv:2401.06734 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

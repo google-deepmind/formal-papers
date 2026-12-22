@@ -28,6 +28,12 @@ under standard Lean axioms.
   `hypercube`, `uniformGridCoord`, `gridIndexEquiv`, `uniformGridPoint`,
   `simplicialHat`, `simplicialHat_nonneg`, `simplicialHat_le_one`,
   `simplicialHat_eq_zero_of_one_le_abs`, `sum_simplicialHat_unitCube`, `sum_simplicialHat_grid`.
+
+## References
+
+* Adrien Weihs, Jingmin Sun, Zecheng Zhang, Hayden Schaeffer, *A Deep Learning Framework for
+  Multi-Operator Learning: Architectures and Approximation Theory*, arXiv:2510.25379 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

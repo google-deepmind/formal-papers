@@ -28,6 +28,12 @@ measures representing a moment sequence on `[0, ∞)` under standard Lean axioms
   `PowerSeries.stieltjesCFParam_mul_succ`
 * `MeasureTheory.eq_of_representsStieltjesMoment_of_not_summable`,
   `MeasureTheory.summable_stieltjesCFParam_of_exists_ne`
+
+## References
+
+* Alan D. Sokal, James Walrad, *Continued-fraction characterization of Stieltjes moment
+  sequences with support in $[\xi, \infty)$*, arXiv:2404.12131 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

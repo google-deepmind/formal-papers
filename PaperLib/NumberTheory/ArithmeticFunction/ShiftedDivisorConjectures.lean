@@ -79,6 +79,8 @@ that all three open conjectures carry their genuine analytic content with zero t
   **2021**, no. 4, Paper No. 212, `doi:10.1007/JHEP04(2021)212`.
 * K. Fedosova and K. Klinger-Logan, *J. Number Theory* **260** (2024), 151–172,
   `doi:10.1016/j.jnt.2024.01.012`.
+* Kim Klinger-Logan, Ksenia Fedosova, *Shifted convolution sums motivated by string theory*,
+  arXiv:2307.03144 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -196,7 +198,8 @@ theorem negEquiv_symm_apply (n : ℤ) (q : ShiftedConvPair (-n)) :
 @[expose]
 def equivSubtype (n : ℤ) : ShiftedConvPair n ≃ {m : ℤ // m ≠ 0 ∧ m ≠ n} where
   toFun p := ⟨p.fst, p.fst_ne_zero, p.fst_ne_self⟩
-  invFun m := ⟨m.1, n - m.1, m.2.1, sub_ne_zero.mpr m.2.2.symm, add_sub_cancel m.1 n⟩
+  invFun m := ⟨m.val, n -
+    m.val, m.property.1, sub_ne_zero.mpr m.property.2.symm, add_sub_cancel m.val n⟩
   left_inv _ := ext_fst rfl
   right_inv _ := Subtype.ext rfl
 
@@ -210,7 +213,7 @@ theorem equivSubtype_apply (n : ℤ) (p : ShiftedConvPair n) :
 @[simp, grind =]
 theorem equivSubtype_symm_apply (n : ℤ) (m : {m : ℤ // m ≠ 0 ∧ m ≠ n}) :
     (equivSubtype n).symm m =
-      ⟨m.1, n - m.1, m.2.1, sub_ne_zero.mpr m.2.2.symm, add_sub_cancel m.1 n⟩ :=
+      ⟨m.val, n - m.val, m.property.1, sub_ne_zero.mpr m.property.2.symm, add_sub_cancel m.val n⟩ :=
   rfl
 
 /-- `ShiftedConvPair n` is countable for every shift `n : ℤ`. -/
@@ -719,7 +722,7 @@ private lemma summable_pair_rpow_neg_four_thirds (n : ℤ) :
     refine Summable.of_nat_of_neg ?_ ?_
     · simpa only [Int.cast_natCast, Nat.abs_cast] using hnat
     · simpa only [Int.cast_neg, Int.cast_natCast, abs_neg, Nat.abs_cast] using hnat
-  have hsub : Summable (fun m : {m : ℤ // m ≠ 0 ∧ m ≠ n} ↦ |(m.1 : ℝ)| ^ (-4 / 3 : ℝ)) :=
+  have hsub : Summable (fun m : {m : ℤ // m ≠ 0 ∧ m ≠ n} ↦ |(m.val : ℝ)| ^ (-4 / 3 : ℝ)) :=
     hint.subtype _
   exact (ShiftedConvPair.equivSubtype n).summable_iff.mpr hsub
 

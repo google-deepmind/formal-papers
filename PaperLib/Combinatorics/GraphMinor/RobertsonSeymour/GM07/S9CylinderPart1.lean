@@ -184,7 +184,7 @@ theorem exists_sphere_cap_and_nested_discs {S : Type u} [TopologicalSpace S]
   have hdiscBd_univ_Y : discBd (univ : Set Y) = bd Y := by
     simpa [discBd, Homeomorph.Set.univ] using image_bd_homeomorph (Homeomorph.Set.univ Y)
   -- Step 2: Construct E₁_Y and E₂_Y in Y
-  obtain ⟨x₀, hx₀⟩ : F₂.Nonempty := hO₂.elim fun φ => ⟨(φ 1).1, (φ 1).2⟩
+  obtain ⟨x₀, hx₀⟩ : F₂.Nonempty := hO₂.elim fun φ => ⟨(φ 1).val, (φ 1).property⟩
   have hx₀_in₁ : IsPointInsideNullOArc (j₁ '' F₁) (j₁ x₀) :=
     (hInside₁₂ x₀ hx₀).2.2.2 Y j₁ D₁' hcap₁
   obtain ⟨_, E₁_Y, hE₁_Y, hbE₁_Y, hj₁x₀_in⟩ := hx₀_in₁
@@ -431,11 +431,11 @@ theorem IsLine.isPathConnected {S : Type*} [TopologicalSpace S] {L : Set S} (hL 
     ext x
     constructor
     · rintro ⟨t, _, rfl⟩
-      exact (f t).2
+      exact (f t).property
     · intro hx
       exact ⟨f.symm ⟨x, hx⟩, mem_univ _, congrArg Subtype.val (f.apply_symm_apply ⟨x, hx⟩)⟩
   rw [← himg]
-  exact hI.image (continuous_subtype_val.comp f.continuous)
+  exact hI.image (continuous_subtypeVal.comp f.continuous)
 
 /-- Every closed disc in a topological space is preconnected. -/
 theorem _root_.PaperLib.GraphMinor.Surface.IsClosedDisc.isPreconnected {X : Type*}
@@ -489,16 +489,16 @@ theorem exists_minimal_line_and_split {S : Type u} [TopologicalSpace S] [T2Space
   have hjI₀ : JoinedIn I₀ u₀ v₀ := (IsLine.isPathConnected hI₀_line).joinedIn u₀ hu₀I₀ v₀ hv₀I₀
   obtain ⟨I₁, hI₁_sub, f₁, hf₁0, hf₁1⟩ :=
     (joinedIn_iff_eq_or_exists_isLineWithEnds hu₀I₀ hv₀I₀).mp hjI₀ |>.resolve_left hu₀v₀_ne
-  let g₁ : unitInterval → S := fun t => (f₁ t).1
-  have hg₁_cont : Continuous g₁ := continuous_subtype_val.comp f₁.continuous
+  let g₁ : unitInterval → S := fun t => (f₁ t).val
+  have hg₁_cont : Continuous g₁ := continuous_subtypeVal.comp f₁.continuous
   have hg₁_inj : Injective g₁ := fun a b h => f₁.injective (Subtype.ext h)
   have hF₂_cl : IsClosed (g₁ ⁻¹' F₂) := (IsOArc.isSolid hO₂).2.preimage hg₁_cont
   have hF₁_cl : IsClosed (g₁ ⁻¹' F₁) := (IsOArc.isSolid hO₁).2.preimage hg₁_cont
   have h0F₂ : g₁ 0 ∈ F₂ := by
-    change (f₁ 0).1 ∈ F₂
+    change (f₁ 0).val ∈ F₂
     rwa [hf₁0]
   have h1F₁ : g₁ 1 ∈ F₁ := by
-    change (f₁ 1).1 ∈ F₁
+    change (f₁ 1).val ∈ F₁
     rwa [hf₁1]
   obtain ⟨a, b, hab, haF₂, hbF₁, hgap⟩ :=
     exists_parameter_gap hF₂_cl hF₁_cl hDisj.symm h0F₂ h1F₁
@@ -508,7 +508,7 @@ theorem exists_minimal_line_and_split {S : Type u} [TopologicalSpace S] [T2Space
   have hI_ends : IsLineWithEnds I u v := isLine_piece hg₁_cont hg₁_inj hab
   have hI_sub : I ⊆ I₀ := (image_subset_range g₁ _).trans (by
     rintro _ ⟨t, rfl⟩
-    exact hI₁_sub (f₁ t).2)
+    exact hI₁_sub (f₁ t).property)
   have hI_norm : G.IsNormal I := fun x hx => hI₀_norm ⟨hI_sub hx.1, hx.2⟩
   have hI_line : IsLine I := IsLineWithEnds.isLine hI_ends
   have huI : u ∈ I := ⟨a, left_mem_Icc.mpr hab.le, rfl⟩
@@ -527,14 +527,14 @@ theorem exists_minimal_line_and_split {S : Type u} [TopologicalSpace S] [T2Space
     · exact hmin I hI_norm hI_line ⟨v, hvI, hbF₁⟩ ⟨u, huI, haF₂⟩
   -- Parameterize I by f : unitInterval ≃ₜ I
   obtain ⟨f, hf0, hf1⟩ := id hI_ends
-  let g : unitInterval → S := fun t => (f t).1
-  have hg_cont : Continuous g := continuous_subtype_val.comp f.continuous
+  let g : unitInterval → S := fun t => (f t).val
+  have hg_cont : Continuous g := continuous_subtypeVal.comp f.continuous
   have hg_inj : Injective g := fun s t h => f.injective (Subtype.ext h)
   have hg_range : range g = I := by
     ext x
     constructor
     · rintro ⟨t, rfl⟩
-      exact (f t).2
+      exact (f t).property
     · intro hx
       exact ⟨f.symm ⟨x, hx⟩, congrArg Subtype.val (f.apply_symm_apply ⟨x, hx⟩)⟩
   have hg_F₁_iff : ∀ t : unitInterval, g t ∈ F₁ ↔ t = 1 := by
@@ -550,9 +550,9 @@ theorem exists_minimal_line_and_split {S : Type u} [TopologicalSpace S] [T2Space
         rintro (hgu | hgv)
         · exact ht0 (hg_inj (hgu.trans hf0.symm))
         · exact ht1 (hg_inj (hgv.trans hf1.symm))
-      exact disjoint_left.mp hI_disj ⟨(f t).2, hgt_uv⟩ (Or.inl htF₁)
+      exact disjoint_left.mp hI_disj ⟨(f t).property, hgt_uv⟩ (Or.inl htF₁)
     · rintro rfl
-      change (f 1).1 ∈ F₁
+      change (f 1).val ∈ F₁
       rwa [hf1]
   have hg_F₂_iff : ∀ t : unitInterval, g t ∈ F₂ ↔ t = 0 := by
     intro t
@@ -567,9 +567,9 @@ theorem exists_minimal_line_and_split {S : Type u} [TopologicalSpace S] [T2Space
         rintro (hgu | hgv)
         · exact ht0 (hg_inj (hgu.trans hf0.symm))
         · exact ht1 (hg_inj (hgv.trans hf1.symm))
-      exact disjoint_left.mp hI_disj ⟨(f t).2, hgt_uv⟩ (Or.inr htF₂)
+      exact disjoint_left.mp hI_disj ⟨(f t).property, hgt_uv⟩ (Or.inr htF₂)
     · rintro rfl
-      change (f 0).1 ∈ F₂
+      change (f 0).val ∈ F₂
       rwa [hf0]
   -- Order the m vertices of G on I along unitInterval
   let T_V : Set unitInterval := g ⁻¹' G.V
@@ -578,7 +578,7 @@ theorem exists_minimal_line_and_split {S : Type u} [TopologicalSpace S] [T2Space
     ext x
     constructor
     · rintro ⟨t, ht, rfl⟩
-      exact ⟨ht, (f t).2⟩
+      exact ⟨ht, (f t).property⟩
     · rintro ⟨hxV, hxI⟩
       rw [← hg_range] at hxI
       obtain ⟨t, rfl⟩ := hxI
@@ -602,41 +602,42 @@ theorem exists_minimal_line_and_split {S : Type u} [TopologicalSpace S] [T2Space
   let t_b : unitInterval := emb i_b
   have hta_lt_tb : (t_a : ℝ) < (t_b : ℝ) := emb.strictMono hia_lt_ib
   let t₀ : unitInterval :=
-    ⟨((t_a : ℝ) + (t_b : ℝ)) / 2, ⟨by linarith [t_a.2.1, t_b.2.1], by linarith [t_a.2.2, t_b.2.2]⟩⟩
+    ⟨((t_a : ℝ) + (t_b : ℝ)) / 2, ⟨by linarith [t_a.property.1, t_b.property.1], by linarith
+        [t_a.property.2, t_b.property.2]⟩⟩
   have hta_lt_t₀ : t_a < t₀ := by
     change (t_a : ℝ) < ((t_a : ℝ) + (t_b : ℝ)) / 2
     linarith
   have ht₀_lt_tb : t₀ < t_b := by
     change ((t_a : ℝ) + (t_b : ℝ)) / 2 < (t_b : ℝ)
     linarith
-  have ht₀_pos : (0 : unitInterval) < t₀ := lt_of_le_of_lt t_a.2.1 hta_lt_t₀
-  have ht₀_lt_one : t₀ < (1 : unitInterval) := lt_of_lt_of_le ht₀_lt_tb t_b.2.2
-  have hemb_le_t₀_iff : ∀ i : Fin m, emb i ≤ t₀ ↔ i.1 < r := by
+  have ht₀_pos : (0 : unitInterval) < t₀ := lt_of_le_of_lt t_a.property.1 hta_lt_t₀
+  have ht₀_lt_one : t₀ < (1 : unitInterval) := lt_of_lt_of_le ht₀_lt_tb t_b.property.2
+  have hemb_le_t₀_iff : ∀ i : Fin m, emb i ≤ t₀ ↔ i.val < r := by
     intro i
     constructor
     · intro hle
       by_contra hge
       have hi_ge : i_b ≤ i := by
-        change r ≤ i.1
+        change r ≤ i.val
         omega
       have htb_le : t_b ≤ emb i := emb.monotone hi_ge
       exact (lt_of_lt_of_le ht₀_lt_tb (htb_le.trans hle)).false
     · intro hlt
       have hi_le : i ≤ i_a := by
-        change i.1 ≤ r - 1
+        change i.val ≤ r - 1
         omega
       exact (emb.monotone hi_le).trans hta_lt_t₀.le
   have ht₀_notMem_TV : t₀ ∉ T_V := by
     rw [← hemb_range]
     rintro ⟨i, hi⟩
-    by_cases hir : i.1 < r
+    by_cases hir : i.val < r
     · have hi_le : i ≤ i_a := by
-        change i.1 ≤ r - 1
+        change i.val ≤ r - 1
         omega
       have : emb i < t₀ := lt_of_le_of_lt (emb.monotone hi_le) hta_lt_t₀
       exact this.ne hi
     · have hi_ge : i_b ≤ i := by
-        change r ≤ i.1
+        change r ≤ i.val
         omega
       have : t₀ < emb i := lt_of_lt_of_le ht₀_lt_tb (emb.monotone hi_ge)
       exact this.ne' hi
@@ -665,12 +666,12 @@ theorem exists_minimal_line_and_split {S : Type u} [TopologicalSpace S] [T2Space
       exact mem_range_self t
     · rintro ⟨t, rfl⟩
       rcases le_total t t₀ with hle | hge
-      · exact ⟨t, Or.inl ⟨t.2.1, hle⟩, rfl⟩
-      · exact ⟨t, Or.inr ⟨hge, t.2.2⟩, rfl⟩
+      · exact ⟨t, Or.inl ⟨t.property.1, hle⟩, rfl⟩
+      · exact ⟨t, Or.inr ⟨hge, t.property.2⟩, rfl⟩
   have hz_mem : z ∈ I \ (G.U ∪ {u, v}) := by
-    refine ⟨(f t₀).2, ?_⟩
+    refine ⟨(f t₀).property, ?_⟩
     rintro (hzU | hzu | hzv)
-    · exact ht₀_notMem_TV (hI_norm ⟨(f t₀).2, hzU⟩)
+    · exact ht₀_notMem_TV (hI_norm ⟨(f t₀).property, hzU⟩)
     · exact ht₀_pos.ne' (hg_inj (hzu.trans hf0.symm))
     · exact ht₀_lt_one.ne (hg_inj (hzv.trans hf1.symm))
   have hbarI₁_disj_F₁ : Disjoint barI₁ F₁ := by
@@ -690,47 +691,48 @@ theorem exists_minimal_line_and_split {S : Type u} [TopologicalSpace S] [T2Space
     · rintro ⟨hxV, t, ht, rfl⟩
       exact ⟨t, ⟨hxV, ht.2⟩, rfl⟩
     · rintro ⟨t, ⟨htV, ht⟩, rfl⟩
-      exact ⟨htV, t, ⟨t.2.1, ht⟩, rfl⟩
+      exact ⟨htV, t, ⟨t.property.1, ht⟩, rfl⟩
   have hbarI₂_V_eq : G.V ∩ barI₂ = g '' (T_V ∩ Ici t₀) := by
     ext x
     constructor
     · rintro ⟨hxV, t, ht, rfl⟩
       exact ⟨t, ⟨hxV, ht.1⟩, rfl⟩
     · rintro ⟨t, ⟨htV, ht⟩, rfl⟩
-      exact ⟨htV, t, ⟨ht, t.2.2⟩, rfl⟩
+      exact ⟨htV, t, ⟨ht, t.property.2⟩, rfl⟩
   let φ₁ : Fin r → ↥(T_V ∩ Iic t₀) := fun j =>
-    ⟨emb ⟨j.1, by omega⟩, hemb_mem ⟨j.1, by omega⟩, (hemb_le_t₀_iff ⟨j.1, by omega⟩).mpr j.2⟩
+    ⟨emb ⟨j.val, by omega⟩, hemb_mem ⟨j.val, by omega⟩,
+        (hemb_le_t₀_iff ⟨j.val, by omega⟩).mpr j.isLt⟩
   have hφ₁_bij : Bijective φ₁ := by
     refine ⟨fun j₁ j₂ h => ?_, fun ⟨t, htV, ht_le⟩ => ?_⟩
-    · have hval : (φ₁ j₁).1 = (φ₁ j₂).1 := congrArg Subtype.val h
+    · have hval : (φ₁ j₁).val = (φ₁ j₂).val := congrArg Subtype.val h
       exact Fin.ext (Fin.mk.inj (emb.injective hval))
     · rw [← hemb_range] at htV
       obtain ⟨i, rfl⟩ := htV
-      have hir : i.1 < r := (hemb_le_t₀_iff i).mp ht_le
-      exact ⟨⟨i.1, hir⟩, rfl⟩
+      have hir : i.val < r := (hemb_le_t₀_iff i).mp ht_le
+      exact ⟨⟨i.val, hir⟩, rfl⟩
   have hbarI₁_ncard : (G.V ∩ barI₁).ncard = r := by
     rw [hbarI₁_V_eq, ncard_image_of_injective _ hg_inj, ← Nat.card_coe_set_eq,
       ← Nat.card_congr (Equiv.ofBijective φ₁ hφ₁_bij), Nat.card_fin]
   let φ₂ : Fin (m - r) → ↥(T_V ∩ Ici t₀) := fun j =>
-    ⟨emb ⟨r + j.1, by omega⟩, hemb_mem ⟨r + j.1, by omega⟩, by
-      have hnot : ¬ (emb ⟨r + j.1, by omega⟩ ≤ t₀) := by
+    ⟨emb ⟨r + j.val, by omega⟩, hemb_mem ⟨r + j.val, by omega⟩, by
+      have hnot : ¬ (emb ⟨r + j.val, by omega⟩ ≤ t₀) := by
         rw [hemb_le_t₀_iff]
-        change ¬ (r + j.1 < r)
+        change ¬ (r + j.val < r)
         omega
       exact le_of_not_ge hnot⟩
   have hφ₂_bij : Bijective φ₂ := by
     refine ⟨fun j₁ j₂ h => ?_, fun ⟨t, htV, ht_ge⟩ => ?_⟩
-    · have hval : (φ₂ j₁).1 = (φ₂ j₂).1 := congrArg Subtype.val h
-      have heq : r + j₁.1 = r + j₂.1 := Fin.mk.inj (emb.injective hval)
+    · have hval : (φ₂ j₁).val = (φ₂ j₂).val := congrArg Subtype.val h
+      have heq : r + j₁.val = r + j₂.val := Fin.mk.inj (emb.injective hval)
       exact Fin.ext (by omega)
     · rw [← hemb_range] at htV
       obtain ⟨i, rfl⟩ := htV
-      have hir : ¬ (i.1 < r) := fun hlt => by
+      have hir : ¬ (i.val < r) := fun hlt => by
         have hle : emb i ≤ t₀ := (hemb_le_t₀_iff i).mpr hlt
         exact ht₀_notMem_TV (le_antisymm hle ht_ge ▸ hemb_mem i)
-      have hir_ge : r ≤ i.1 := not_lt.mp hir
-      have hidx : (⟨r + (i.1 - r), by omega⟩ : Fin m) = i := Fin.ext (by dsimp; omega)
-      refine ⟨⟨i.1 - r, by omega⟩, Subtype.ext (congrArg emb hidx)⟩
+      have hir_ge : r ≤ i.val := not_lt.mp hir
+      have hidx : (⟨r + (i.val - r), by omega⟩ : Fin m) = i := Fin.ext (by dsimp; omega)
+      refine ⟨⟨i.val - r, by omega⟩, Subtype.ext (congrArg emb hidx)⟩
   have hbarI₂_ncard : (G.V ∩ barI₂).ncard = m - r := by
     rw [hbarI₂_V_eq, ncard_image_of_injective _ hg_inj, ← Nat.card_coe_set_eq,
       ← Nat.card_congr (Equiv.ofBijective φ₂ hφ₂_bij), Nat.card_fin]

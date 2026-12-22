@@ -40,6 +40,12 @@ for `-1 < ν.re`, `0 < a.re`, and `0 < r`.
   `Complex.not_integrableOn_cpow_mul_besselJ_neg_one_add_I_cexp_neg_sq`,
   `Complex.not_integrableOn_cpow_mul_besselJ_neg_one_add_I_cexp_neg`,
   `Complex.integral_cpow_mul_besselJ_mul_cexp_neg_mul_sq_neg_one_ne`.
+
+## References
+
+* Dionissios T. Hristopulos, *Non-Separable Covariance Kernels for Spatiotemporal Gaussian
+  Processes Based on a Hybrid Spectral Method and the Harmonic Oscillator*, arXiv:2302.09580
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

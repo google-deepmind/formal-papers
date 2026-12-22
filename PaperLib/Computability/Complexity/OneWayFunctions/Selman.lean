@@ -60,6 +60,8 @@ one-way function (`PaperLib.Computability.IsAverageCaseOneWay.exists_worstCaseOn
   DOI `10.1023/a:1023634616182`.
 - A. L. Selman, "A survey of one-way functions in complexity theory," *Math. Systems Theory* **25**
   (1992), 203–221.
+* Mandar Juvekar, David E. Narváez, Melissa Welsh, *On Arroyo-Figueroa's Proof that $\mathrm{P}
+  \neq \mathrm{NP}$*, arXiv:2103.15246 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

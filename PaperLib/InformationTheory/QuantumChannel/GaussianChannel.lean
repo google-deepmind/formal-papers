@@ -29,6 +29,11 @@ displacements, following Caruso, Eisert, Giovannetti, and Holevo (2008), *New J.
   `QuantumInformation.GaussianSuperchannel.apply_eq_comp`: bosonic Gaussian superchannels
   $\Phi(A, E, Y, \boldsymbol{\nu})$, symplectic orthogonality of $E$, pre-processing and
   post-processing Gaussian channels, and Xu's channel-composition factorization theorem.
+
+## References
+
+* Ruifen Ma, Yanjing Sun, Xiaofei Qi, *Several kinds of Gaussian quantum channels related to
+  Einstein-Podolsky-Rosen steering*, arXiv:2511.05003 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

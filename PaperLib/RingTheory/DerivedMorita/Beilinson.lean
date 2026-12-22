@@ -6,8 +6,10 @@ public import Mathlib.CategoryTheory.Triangulated.Adjunction
 public import TauCeti.Algebra.Homology.DerivedCategory.Bounded.Localization
 
 import Mathlib.Algebra.FiveLemma
-import TauCeti.Algebra.Homology.DerivedCategory.SingleTriangle
+import TauCeti.Algebra.Homology.DerivedCategory.SingleTriangle.Lift
+import TauCeti.Algebra.Homology.DerivedCategory.SingleTriangle.Splitting
 import TauCeti.CategoryTheory.Functor.MapBijective
+import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
 import TauCeti.CategoryTheory.ObjectProperty.Retract
 
 /-!
@@ -61,6 +63,11 @@ nontrivial positive and negative sharpness witnesses on `K^b(Mod-ℤ)` and `D^b(
   `CategoryTheory.Functor.exists_nontrivial_isShiftedHomBijective`,
   `CategoryTheory.Functor.exists_nontrivial_not_isShiftedHomBijective`: positive nontriviality and
   negative sharpness witnesses on `K^b(Mod-ℤ)` and `D^b(Mod-ℤ)`.
+
+## References
+
+* Yanbo Li, Zeren Zheng, *Derivations and Hochschild cohomology of zigzag algebras*,
+  arXiv:2303.00349 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -601,7 +608,7 @@ noncomputable def beilinsonFullyFaithfulOnTriangEnvelope {G : ObjectProperty C}
     (hG : ∀ X Y : C, G X → G Y → F.IsShiftedHomBijective X Y) :
     (G.triangEnvelope.ι ⋙ F).FullyFaithful :=
   ((Functor.FullyFaithful.nonempty_iff_map_bijective (G.triangEnvelope.ι ⋙ F)).mpr fun X Y ↦
-    (F.isShiftedHomBijective_of_triangEnvelope hG X.2 Y.2).map_bijective.comp
+    (F.isShiftedHomBijective_of_triangEnvelope hG X.property Y.property).map_bijective.comp
       G.triangEnvelope.fullyFaithfulι.homEquiv.bijective).some
 
 /-- Under the hypotheses of `beilinsonFullyFaithfulOnTriangEnvelope`, `G.triangEnvelope.ι ⋙ F` is

@@ -5,12 +5,12 @@ Authors: The PaperLib contributors
 -/
 module
 
+public import Mathlib.RingTheory.MvPolynomial.Ideal
 public import PaperLib.AlgebraicGeometry.Singularity.JacobianCotangent
 public import PaperLib.AlgebraicGeometry.SingularityTheory.MilnorAlgebra
 public import PaperLib.Geometry.HyperplaneArrangement.Freeness
 public import PaperLib.Geometry.HyperplaneArrangement.SaitoCriterion
 
-import PaperLib.RingTheory.HilbertBurch.Basic
 import Mathlib.Algebra.CharZero.Infinite
 import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
@@ -23,24 +23,29 @@ import TauCeti.Algebra.MvPolynomial.Units
 /-!
 # Jacobian Syzygies, Irrelevant Saturation, and Freeness in Dimension Three
 
-Develops graded ternary Jacobian syzygies, the minimal syzygy degree `MvPolynomial.mdr`, the
-homogeneous irrelevant ideal `MvPolynomial.irrelevantIdeal`, and irrelevant saturation
-`MvPolynomial.IsIrrelevantSaturated`, and proves the exact equivalence between freeness of a
-nonempty central hyperplane arrangement in `K³` (over a field of characteristic zero) and
-irrelevant saturation of its Jacobian ideal, together with the exponent formula
+Develops graded ternary Jacobian syzygies, the minimal syzygy degree `MvPolynomial.mdr`, and
+irrelevant saturation `MvPolynomial.IsIrrelevantSaturated` with respect to Mathlib's irrelevant
+ideal `MvPolynomial.idealOfVars`, and proves the exact equivalence between freeness of a nonempty
+central hyperplane arrangement in `K³` (over a field of characteristic zero) and irrelevant
+saturation of its Jacobian ideal, together with the exponent formula
 `exponents A = {1, mdr(Q(A)), |A| - 1 - mdr(Q(A))}`.
 
 ## Main declarations
 
 * `MvPolynomial`: `HasHomogJacobianSyzygy`, `mdr`, `hasHomogJacobianSyzygy_mdr`,
-  `mdr_le_of_hasHomogJacobianSyzygy`, `le_mdr_of_forall_not`, `irrelevantIdeal`,
-  `X_mem_irrelevantIdeal`, `IsIrrelevantSaturated`, `isIrrelevantSaturated_iff_forall_X_mul`.
+  `mdr_le_of_hasHomogJacobianSyzygy`, `le_mdr_of_forall_not`, `IsIrrelevantSaturated`,
+  `isIrrelevantSaturated_iff_forall_X_mul`.
 * `HyperplaneArrangement`: `coordDeriv_mem_logDerSubmodule_of_mem_jacobianSyzygy`,
   `exists_euler_add_jacobianSyzygy`, `exists_euler_add_jacobianSyzygy_homog`,
   `isIrrelevantSaturated_jacobianIdeal_iff_isFreeCoord`,
   `isIrrelevantSaturated_jacobianIdeal_iff_isFreeCentral`, `exponents_eq_of_isFreeCentral_three`,
   `coordTriangleCentral`, `coordTriangleCentral_rat_witness`,
   `not_isIrrelevantSaturated_jacobianIdeal_genericFourPlanesCentral_rat`.
+
+## References
+
+* Marek Janasz, Izabela Leśniak, *On free line arrangements with double, triple and quadruple
+  points*, arXiv:2504.05872 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -98,28 +103,15 @@ end GradedJacobianSyzygy
 
 section IrrelevantSaturation
 
-/-- The homogeneous irrelevant ideal `(X i : i ∈ σ)` in `MvPolynomial σ R`. -/
-noncomputable def irrelevantIdeal (R : Type*) [CommSemiring R] (σ : Type*) :
-    Ideal (MvPolynomial σ R) := Ideal.span (Set.range (X : σ → MvPolynomial σ R))
-
-/-- Definitional expansion of `MvPolynomial.irrelevantIdeal`. -/
-theorem irrelevantIdeal_def (R : Type*) [CommSemiring R] (σ : Type*) :
-    irrelevantIdeal R σ = Ideal.span (Set.range (X : σ → MvPolynomial σ R)) := by rfl
-
-/-- Every indeterminate `X i` belongs to `MvPolynomial.irrelevantIdeal R σ`. -/
-@[simp]
-theorem X_mem_irrelevantIdeal (R : Type*) [CommSemiring R] {σ : Type*} (i : σ) :
-    (X i : MvPolynomial σ R) ∈ irrelevantIdeal R σ := Ideal.subset_span ⟨i, rfl⟩
-
 /-- An ideal `I` of `MvPolynomial σ R` is irrelevant-saturated if `𝔪^N * (g) ≤ I` for some `N : ℕ`
-implies `g ∈ I`, where `𝔪 = irrelevantIdeal R σ`. -/
+implies `g ∈ I`, where `𝔪 = idealOfVars σ R`. -/
 def IsIrrelevantSaturated {R σ : Type*} [CommSemiring R] (I : Ideal (MvPolynomial σ R)) : Prop :=
-  ∀ g : MvPolynomial σ R, (∃ N : ℕ, irrelevantIdeal R σ ^ N * Ideal.span {g} ≤ I) → g ∈ I
+  ∀ g : MvPolynomial σ R, (∃ N : ℕ, idealOfVars σ R ^ N * Ideal.span {g} ≤ I) → g ∈ I
 
 /-- Definitional expansion of `MvPolynomial.IsIrrelevantSaturated`. -/
 theorem isIrrelevantSaturated_def {R σ : Type*} [CommSemiring R] (I : Ideal (MvPolynomial σ R)) :
     IsIrrelevantSaturated I ↔
-      ∀ g : MvPolynomial σ R, (∃ N : ℕ, irrelevantIdeal R σ ^ N * Ideal.span {g} ≤ I) → g ∈ I :=
+      ∀ g : MvPolynomial σ R, (∃ N : ℕ, idealOfVars σ R ^ N * Ideal.span {g} ≤ I) → g ∈ I :=
   Iff.rfl
 
 /-- An ideal `I` of `MvPolynomial σ R` is irrelevant-saturated if and only if every `g` satisfying
@@ -129,7 +121,7 @@ theorem isIrrelevantSaturated_iff_forall_X_mul {R σ : Type*} [CommSemiring R]
     IsIrrelevantSaturated I ↔ ∀ g : MvPolynomial σ R, (∀ i : σ, X i * g ∈ I) → g ∈ I := by
   constructor
   · intro hsat g hg; refine hsat g ⟨1, ?_⟩
-    rw [pow_one, irrelevantIdeal_def, Ideal.mul_le]; intro a ha b hb
+    rw [pow_one, Ideal.mul_le]; intro a ha b hb
     induction ha using Submodule.span_induction with
     | mem x hx =>
       rcases hx with ⟨i, rfl⟩; obtain ⟨r, rfl⟩ := Ideal.mem_span_singleton.mp hb
@@ -143,9 +135,9 @@ theorem isIrrelevantSaturated_iff_forall_X_mul {R σ : Type*} [CommSemiring R]
     | succ N ih =>
       refine h1 g fun i ↦ ih (X i * g) ?_
       rw [Ideal.mul_le]; intro a ha b hb; obtain ⟨r, rfl⟩ := Ideal.mem_span_singleton.mp hb
-      have ha' : a * (r * X i) ∈ irrelevantIdeal R σ ^ (N + 1) := by
+      have ha' : a * (r * X i) ∈ idealOfVars σ R ^ (N + 1) := by
         rw [pow_succ]
-        exact Ideal.mul_mem_mul ha (Ideal.mul_mem_left _ r (X_mem_irrelevantIdeal R i))
+        exact Ideal.mul_mem_mul ha (Ideal.mul_mem_left _ r (Ideal.subset_span ⟨i, rfl⟩))
       simpa [mul_assoc, mul_left_comm, mul_comm] using
         hN (Ideal.mul_mem_mul ha' (Ideal.subset_span rfl))
 
@@ -233,11 +225,11 @@ private lemma eq_C_of_forall_pderiv_eq_zero {K σ : Type*} [Field K] [CharZero K
   ext m; rw [MvPolynomial.coeff_C]; split_ifs with hm
   · rw [← hm]
   · obtain ⟨i, hmi⟩ : ∃ i, m i ≠ 0 := by
-      by_contra! h; exact hm (Finsupp.ext fun i ↦ by simpa using h i).symm
+      by_contra! h; exact hm (Finsupp.ext fun i ↦ by simpa using h i)
     let m' : σ →₀ ℕ := m - Finsupp.single i 1
     have hm_eq : m' + Finsupp.single i 1 = m := Finsupp.ext fun j ↦ by
       by_cases hj : j = i
-      · subst hj; simp only [m', Finsupp.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply,
+      · subst hj; simp only [m', FunLike.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply,
           Finsupp.single_eq_same]; omega
       · simp [m', hj]
     have hc := congrArg (fun q : MvPolynomial σ K ↦ q.coeff m') (hp i)
@@ -644,83 +636,135 @@ private lemma koszul_syzygy_fin3 {α β γ : S3 K} (h : X 2 * α - X 1 * β + X 
   exact ⟨-p', q, r, mul_left_cancel₀ (MvPolynomial.X_ne_zero 2) <| by
     linear_combination h + X 1 * hβ - X 0 * hγ, hβ, hγ⟩
 
+private lemma dvd_of_forall_dvd_mul_of_isRelPrime {R : Type*} [CommRing R] [IsDomain R]
+    [UniqueFactorizationMonoid R] {Δ : Fin 3 → R}
+    (hrel : ∀ q : R, (∀ k : Fin 3, q ∣ Δ k) → IsUnit q) {d x : R}
+    (hd : ∀ l : Fin 3, d ∣ Δ l * x) : d ∣ x := by
+  induction d using WfDvdMonoid.induction_on_irreducible generalizing x with
+  | zero =>
+    obtain ⟨l, hl⟩ : ∃ l, Δ l ≠ 0 := by
+      by_contra! h; exact not_isUnit_zero (hrel 0 fun k ↦ by rw [h k])
+    rw [(mul_eq_zero.mp (zero_dvd_iff.mp (hd l))).resolve_left hl]
+  | unit _ hu => exact hu.dvd
+  | mul d' p _ hp ih =>
+    obtain ⟨l₀, hl₀⟩ : ∃ l, ¬ (p ∣ Δ l) := by by_contra! h; exact hp.not_isUnit (hrel p h)
+    obtain ⟨x', rfl⟩ : p ∣ x := ((UniqueFactorizationMonoid.irreducible_iff_prime.mp hp).dvd_or_dvd
+      ((dvd_mul_right p d').trans (hd l₀))).resolve_left hl₀
+    exact mul_dvd_mul_left p (ih fun l ↦ let ⟨q, hq⟩ := hd l;
+      ⟨q, mul_left_cancel₀ hp.ne_zero (by linear_combination hq)⟩)
+
 private lemma isIrrelevantSaturated_of_isFreeCoord [CharZero K]
     {A : Finset (ℙ K (Dual K (Fin 3 → K)))} (hA : A.Nonempty) (hfree : IsFreeCoord A) :
     MvPolynomial.IsIrrelevantSaturated (MvPolynomial.jacobianIdeal (definingPoly A)) := by
   set f := definingPoly A; let Xv : Fin 3 → S3 K := X
   obtain ⟨ψ, _, hψ_mem, _, _, _, ⟨u, hu⟩, _, _⟩ := exists_homog_syzygy_basis_of_isFreeCoord hA hfree
-  let M : Matrix (Fin 3) (Fin 2) (S3 K) := Matrix.of fun i j ↦ ψ j i
-  have hcol : ∀ i, Matrix.appendCol M X i 0 = ψ 0 i ∧
-      Matrix.appendCol M X i 1 = ψ 1 i ∧ Matrix.appendCol M X i 2 = X i := fun i ↦
-    ⟨Matrix.appendCol_castSucc M X i 0, Matrix.appendCol_castSucc M X i 1,
-      Matrix.appendCol_last M X i⟩
-  have hdet_eq : (Matrix.appendCol M X).det =
-      (saitoMatrix ![eulerDeriv K (Fin 3), coordDeriv (ψ 0), coordDeriv (ψ 1)]).det := by
-    rw [Matrix.det_fin_three, Matrix.det_fin_three]
-    simp only [(hcol _).1, (hcol _).2.1, (hcol _).2.2, saitoMatrix_apply, Matrix.cons_val_zero,
-      Matrix.cons_val_one, Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons, eulerDeriv_X,
-      coordDeriv_X]; ring
-  have hsum_X_minor : ∑ k : Fin 3, M.signedMaximalMinor k * X k * (u : S3 K) = f := by
-    rw [← Finset.sum_mul, show ∑ k : Fin 3, M.signedMaximalMinor k * X k =
-      (Matrix.appendCol M X).det by rw [Matrix.det_appendCol]; simp, hdet_eq, hu]
-  have hker_M : ∀ j : Fin 2, ∑ k : Fin 3, pderiv k f * M k j = 0 := fun j ↦ by
-    simpa [M, mul_comm] using MvPolynomial.mem_jacobianSyzygySubmodule_iff.mp (hψ_mem j)
+  let M : (Fin 2 → S3 K) →ₗ[S3 K] (Fin 3 → S3 K) :=
+    ⟨⟨fun q i ↦ ψ 0 i * q 0 + ψ 1 i * q 1, fun _ _ ↦ funext fun _ ↦ by dsimp; ring⟩,
+      fun _ _ ↦ funext fun _ ↦ by simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply]; ring⟩
+  let Δ : Fin 3 → S3 K := fun
+    | 0 => ψ 0 1 * ψ 1 2 - ψ 1 1 * ψ 0 2 | 1 => -(ψ 0 0 * ψ 1 2 - ψ 1 0 * ψ 0 2)
+    | 2 => ψ 0 0 * ψ 1 1 - ψ 1 0 * ψ 0 1
+  have hsum_X_minor : ∑ k : Fin 3, Δ k * X k * (u : S3 K) = f := by
+    rw [← Finset.sum_mul, show ∑ k : Fin 3, Δ k * X k = (saitoMatrix ![eulerDeriv K (Fin 3),
+      coordDeriv (ψ 0), coordDeriv (ψ 1)]).det by
+      rw [Fin.sum_univ_three, Matrix.det_fin_three]; simp only [Δ, saitoMatrix_apply,
+        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.tail_cons,
+        Matrix.head_cons, eulerDeriv_X, coordDeriv_X]; ring, hu]
+  have hker : ∀ j : Fin 2, ψ j 0 * pderiv 0 f + ψ j 1 * pderiv 1 f + ψ j 2 * pderiv 2 f = 0 :=
+    fun j ↦ by simpa [Fin.sum_univ_three] using
+      MvPolynomial.mem_jacobianSyzygySubmodule_iff.mp (hψ_mem j)
+  have hrel_ik : ∀ i k : Fin 3, pderiv i f * Δ k = pderiv k f * Δ i := fun
+    | 0, 0 | 1, 1 | 2, 2 => rfl
+    | 0, 1 => by dsimp only [Δ]; linear_combination -ψ 1 2 * hker 0 + ψ 0 2 * hker 1
+    | 0, 2 => by dsimp only [Δ]; linear_combination ψ 1 1 * hker 0 - ψ 0 1 * hker 1
+    | 1, 0 => by dsimp only [Δ]; linear_combination ψ 1 2 * hker 0 - ψ 0 2 * hker 1
+    | 1, 2 => by dsimp only [Δ]; linear_combination -ψ 1 0 * hker 0 + ψ 0 0 * hker 1
+    | 2, 0 => by dsimp only [Δ]; linear_combination -ψ 1 1 * hker 0 + ψ 0 1 * hker 1
+    | 2, 1 => by dsimp only [Δ]; linear_combination ψ 1 0 * hker 0 - ψ 0 0 * hker 1
   let w : (S3 K)ˣ := (Units.mk0 (A.card : K)
     (Nat.cast_ne_zero.mpr (Finset.card_pos.mpr hA).ne')).map C.toMonoidHom * u
-  have hpderiv_eq : ∀ i, pderiv i f = (w : S3 K) * M.signedMaximalMinor i := fun i ↦
+  have hpderiv_eq : ∀ i, pderiv i f = (w : S3 K) * Δ i := fun i ↦
     mul_right_cancel₀ (definingPoly_ne_zero A) <| by
-      have hrel_sum : pderiv i f * (∑ k : Fin 3, M.signedMaximalMinor k * X k) =
-          (∑ k : Fin 3, X k * pderiv k f) * M.signedMaximalMinor i := by
+      have hmul_u := congrArg (· * (u : S3 K)) (show pderiv i f * ∑ k : Fin 3, Δ k * X k =
+          (∑ k : Fin 3, X k * pderiv k f) * Δ i by
         rw [Finset.mul_sum, Finset.sum_mul]
-        exact Finset.sum_congr rfl fun k _ ↦ by
-          linear_combination X k * M.mulVec_ker_transpose_relation hker_M i k
-      have hmul_u := congrArg (· * (u : S3 K)) hrel_sum
+        exact Finset.sum_congr rfl fun k _ ↦ by linear_combination X k * hrel_ik i k)
       rw [mul_assoc, Finset.sum_mul, hsum_X_minor, euler_sum_definingPoly A] at hmul_u
       rw [hmul_u]; change _ = (C (A.card : K) * (u : S3 K) * _) * _; ring
-  have hrel_M : ∀ q : S3 K, (∀ k : Fin 3, q ∣ M.signedMaximalMinor k) → IsUnit q := fun q hq ↦
-    isRelPrime_pderiv_definingPoly hA q fun k ↦ by
-      rw [hpderiv_eq k]; exact dvd_mul_of_dvd_right (hq k) _
-  have hJ_eq : MvPolynomial.jacobianIdeal f = LinearMap.range M.hilbertBurchMinorLin := by
-    rw [M.range_hilbertBurchMinorLin]
+  have hrel_M : ∀ q : S3 K, (∀ k : Fin 3, q ∣ Δ k) → IsUnit q := fun q hq ↦
+    isRelPrime_pderiv_definingPoly hA q fun k ↦ hpderiv_eq k ▸ dvd_mul_of_dvd_right (hq k) _
+  obtain ⟨k₀, hk₀⟩ : ∃ k, Δ k ≠ 0 := by
+    by_contra! h; exact not_isUnit_zero (hrel_M 0 fun k ↦ by rw [h k])
+  let L : (Fin 3 → S3 K) →ₗ[S3 K] S3 K := ⟨⟨fun v ↦ ∑ i : Fin 3, v i * Δ i,
+    fun _ _ ↦ by simp [add_mul, Finset.sum_add_distrib]⟩,
+    fun _ _ ↦ by simp [smul_eq_mul, mul_assoc, Finset.mul_sum]⟩
+  have hJ_eq : MvPolynomial.jacobianIdeal f = LinearMap.range L := by
+    rw [show LinearMap.range L = Ideal.span (Set.range Δ) by
+      ext x; rw [LinearMap.mem_range, Submodule.mem_span_range_iff_exists_fun]
+      simp [L, smul_eq_mul]]
     refine le_antisymm (RingTheory.jacobianIdeal_le_iff.mpr fun i ↦ by
       rw [hpderiv_eq i]; exact Ideal.mul_mem_left _ _ (Ideal.subset_span ⟨i, rfl⟩))
       (Ideal.span_le.mpr fun _ ⟨i, hi⟩ ↦ by
-        rw [← hi]
-        have hmem : (w : S3 K) * M.signedMaximalMinor i ∈ MvPolynomial.jacobianIdeal f := by
+        rw [← hi]; have hmem : (w : S3 K) * Δ i ∈ MvPolynomial.jacobianIdeal f := by
           rw [← hpderiv_eq i]; exact RingTheory.derivation_mem_jacobianIdeal _ f i
         simpa [← mul_assoc] using Ideal.mul_mem_left _ ((w⁻¹ : (S3 K)ˣ) : S3 K) hmem)
-  have hexact := M.exact_mulVecLin_hilbertBurchMinorLin_of_isRelPrime hrel_M
-  have hinj := M.mulVecLin_injective_of_isRelPrime_signedMaximalMinor hrel_M
+  have hcomp0 : ∀ q : Fin 2 → S3 K, L (M q) = 0 := fun q ↦ by
+    change ∑ i : Fin 3, (ψ 0 i * q 0 + ψ 1 i * q 1) * Δ i = 0
+    rw [Fin.sum_univ_three]; dsimp only [Δ]; ring
+  have hinj : Function.Injective M := by
+    rw [injective_iff_map_eq_zero]; intro q hq
+    have hm : ∀ i : Fin 3, ψ 0 i * q 0 + ψ 1 i * q 1 = 0 := fun i ↦ congrFun hq i
+    have hmul : ∀ k : Fin 3, ∀ j : Fin 2, Δ k * q j = 0 := fun
+      | 0, 0 => by dsimp only [Δ]; linear_combination ψ 1 2 * hm 1 - ψ 1 1 * hm 2
+      | 0, 1 => by dsimp only [Δ]; linear_combination -ψ 0 2 * hm 1 + ψ 0 1 * hm 2
+      | 1, 0 => by dsimp only [Δ]; linear_combination -ψ 1 2 * hm 0 + ψ 1 0 * hm 2
+      | 1, 1 => by dsimp only [Δ]; linear_combination ψ 0 2 * hm 0 - ψ 0 0 * hm 2
+      | 2, 0 => by dsimp only [Δ]; linear_combination ψ 1 1 * hm 0 - ψ 1 0 * hm 1
+      | 2, 1 => by dsimp only [Δ]; linear_combination -ψ 0 1 * hm 0 + ψ 0 0 * hm 1
+    funext j; exact (mul_eq_zero.mp (hmul k₀ j)).resolve_left hk₀
+  have hexact : ∀ v : Fin 3 → S3 K, L v = 0 → ∃ q : Fin 2 → S3 K, M q = v := fun v hv ↦ by
+    have hv' : v 0 * Δ 0 + v 1 * Δ 1 + v 2 * Δ 2 = 0 := by simpa [L, Fin.sum_univ_three] using hv
+    let c : Fin 3 → Fin 2 → S3 K := fun
+      | 0, 0 => v 1 * ψ 1 2 - v 2 * ψ 1 1 | 0, 1 => -(v 1 * ψ 0 2 - v 2 * ψ 0 1)
+      | 1, 0 => -(v 0 * ψ 1 2 - v 2 * ψ 1 0) | 1, 1 => v 0 * ψ 0 2 - v 2 * ψ 0 0
+      | 2, 0 => v 0 * ψ 1 1 - v 1 * ψ 1 0 | 2, 1 => -(v 0 * ψ 0 1 - v 1 * ψ 0 0)
+    have hcram : ∀ k i : Fin 3, M (c k) i = Δ k * v i := fun
+      | 0, 0 | 1, 1 | 2, 2 => by dsimp only [M, c, Δ, LinearMap.coe_mk, AddHom.coe_mk] at hv' ⊢
+                                 linear_combination -hv'
+      | 0, 1 | 0, 2 | 1, 0 | 1, 2 | 2, 0 | 2, 1 => by
+          dsimp only [M, c, Δ, LinearMap.coe_mk, AddHom.coe_mk]; ring
+    have hcross : ∀ l : Fin 3, ∀ j : Fin 2, Δ l * c k₀ j = Δ k₀ * c l j := fun l j ↦
+      congrFun (hinj (show M (Δ l • c k₀) = M (Δ k₀ • c l) by
+        rw [map_smul, map_smul]; funext i; simp only [Pi.smul_apply, smul_eq_mul, hcram]; ring)) j
+    choose q hq using fun j : Fin 2 ↦
+      dvd_of_forall_dvd_mul_of_isRelPrime hrel_M fun l ↦ ⟨c l j, hcross l j⟩
+    refine ⟨q, funext fun i ↦ mul_left_cancel₀ hk₀ ?_⟩
+    have hi := hcram k₀ i; change ψ 0 i * c k₀ 0 + ψ 1 i * c k₀ 1 = Δ k₀ * v i at hi
+    rw [hq 0, hq 1] at hi; change Δ k₀ * (ψ 0 i * q 0 + ψ 1 i * q 1) = Δ k₀ * v i
+    linear_combination hi
   rw [hJ_eq, MvPolynomial.isIrrelevantSaturated_iff_forall_X_mul]; intro g hg
   choose uvec huvec using hg
-  have hker : ∀ a b : Fin 3, Xv b • uvec a - Xv a • uvec b ∈ LinearMap.ker M.hilbertBurchMinorLin :=
-    fun a b ↦ by
-      rw [LinearMap.mem_ker, map_sub, map_smul, map_smul, huvec a, huvec b, smul_eq_mul,
-        smul_eq_mul]; ring
-  obtain ⟨a₂, ha₂⟩ := (LinearMap.exact_iff.mp hexact).le (hker 0 1)
-  obtain ⟨a₁, ha₁⟩ := (LinearMap.exact_iff.mp hexact).le (hker 0 2)
-  obtain ⟨a₀, ha₀⟩ := (LinearMap.exact_iff.mp hexact).le (hker 1 2)
+  have hker : ∀ a b : Fin 3, L (Xv b • uvec a - Xv a • uvec b) = 0 := fun a b ↦ by
+    rw [map_sub, map_smul, map_smul, huvec a, huvec b, smul_eq_mul, smul_eq_mul]; ring
+  obtain ⟨a₂, ha₂⟩ := hexact _ (hker 0 1); obtain ⟨a₁, ha₁⟩ := hexact _ (hker 0 2)
+  obtain ⟨a₀, ha₀⟩ := hexact _ (hker 1 2)
   have ha_rel : Xv 2 • a₂ - Xv 1 • a₁ + Xv 0 • a₀ = 0 := hinj <| by
     rw [map_zero, map_add, map_sub, map_smul, map_smul, map_smul, ha₂, ha₁, ha₀]
     funext k; simp [smul_eq_mul]; ring
   choose pvec qvec rvec hkosz_spec using fun j : Fin 2 ↦
     koszul_syzygy_fin3 (by have hj := congrFun ha_rel j; simpa [Xv, smul_eq_mul] using hj)
-  have hshift : Xv 1 • (uvec 0 - M.mulVecLin qvec) = Xv 0 • (uvec 1 + M.mulVecLin pvec) := by
-    rw [show a₂ = Xv 0 • pvec + Xv 1 • qvec from funext fun j ↦ (hkosz_spec j).1,
-      map_add, map_smul, map_smul] at ha₂
-    funext k; have hk := congrFun ha₂ k
+  have hshift : Xv 1 • (uvec 0 - M qvec) = Xv 0 • (uvec 1 + M pvec) := by
+    rw [show a₂ = Xv 0 • pvec + Xv 1 • qvec from funext fun j ↦ (hkosz_spec j).1, map_add,
+      map_smul, map_smul] at ha₂; funext k; have hk := congrFun ha₂ k
     simp only [Pi.add_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul] at hk ⊢
     linear_combination -hk
   choose tvec htvec using fun k : Fin 3 ↦
-    ((prime_X_fin3 0).dvd_or_dvd ⟨(uvec 1 + M.mulVecLin pvec) k, by
+    ((prime_X_fin3 0).dvd_or_dvd ⟨(uvec 1 + M pvec) k, by
       simpa [Xv, Pi.smul_apply, smul_eq_mul] using congrFun hshift k⟩).resolve_left
       (not_X_dvd_X_of_ne (by decide : (0 : Fin 3) ≠ 1))
   refine ⟨tvec, mul_left_cancel₀ (MvPolynomial.X_ne_zero 0) ?_⟩
-  have hcomp0 : M.hilbertBurchMinorLin (M.mulVecLin qvec) = 0 :=
-    LinearMap.congr_fun M.hilbertBurchMinorLin_comp_mulVecLin qvec
-  rw [← smul_eq_mul (X 0), ← map_smul,
-    show Xv 0 • tvec = uvec 0 - M.mulVecLin qvec from funext fun k ↦ (htvec k).symm,
-    map_sub, huvec 0, hcomp0, sub_zero]
+  rw [← smul_eq_mul (X 0), ← map_smul, show Xv 0 • tvec = uvec 0 - M qvec from
+    funext fun k ↦ (htvec k).symm, map_sub, huvec 0, hcomp0 qvec, sub_zero]
 
 end FreeToSaturated
 
@@ -779,11 +823,11 @@ private lemma exists_regular_linearPoly [CharZero K] {A : Finset (ℙ K (Dual K 
     Module.Finite.of_surjective (Submodule.mkQ J) (Submodule.mkQ_surjective J)
   have hfin : (associatedPrimes (S3 K) (S3 K ⧸ J)).Finite := associatedPrimes.finite _ _
   have hnot_le : ∀ p ∈ associatedPrimes (S3 K) (S3 K ⧸ J),
-      ¬ (MvPolynomial.irrelevantIdeal K (Fin 3) ≤ p) := fun p hp hle ↦ by
+      ¬ (MvPolynomial.idealOfVars (Fin 3) K ≤ p) := fun p hp hle ↦ by
     rw [AssociatedPrimes.mem_iff, isAssociatedPrime_iff] at hp
     obtain ⟨hprime, x, rfl⟩ := hp; obtain ⟨g, rfl⟩ := Ideal.Quotient.mk_surjective x
     have hg : g ∈ J := (MvPolynomial.isIrrelevantSaturated_iff_forall_X_mul J).mp hsat g fun i ↦ by
-      have hmem := hle (MvPolynomial.X_mem_irrelevantIdeal K i)
+      have hmem := hle (Ideal.subset_span ⟨i, rfl⟩)
       rw [Submodule.mem_colon_singleton, Submodule.mem_bot] at hmem
       exact Ideal.Quotient.eq_zero_iff_mem.mp (by
         rwa [map_mul, ← Ideal.Quotient.algebraMap_eq, ← Algebra.smul_def])
@@ -801,7 +845,7 @@ private lemma exists_regular_linearPoly [CharZero K] {A : Finset (ℙ K (Dual K 
           hbot.symm ▸ Submodule.mem_top))
     · obtain ⟨p, hp, rfl⟩ := Finset.mem_image.mp hWimg; intro htop
       refine hnot_le p (hfin.mem_toFinset.mp hp) (by
-        rw [MvPolynomial.irrelevantIdeal_def, Ideal.span_le]; rintro _ ⟨i, rfl⟩
+        rw [Ideal.span_le]; rintro _ ⟨i, rfl⟩
         simpa [subOf, linMap] using (htop.symm ▸ Submodule.mem_top :
           (LinearMap.proj (R := K) i : Dual K (Fin 3 → K)) ∈ subOf p))
   obtain ⟨α, hα⟩ := exists_notMem_finset_proper_submodules bad hbad_ne
@@ -937,11 +981,11 @@ private lemma isHomogeneous_fin1_eq_C_mul_X_pow {p : Sn K 1} {k : ℕ} (hp : p.I
   have hm_eq : m = Finsupp.single (0 : Fin 1) (m 0) := Finsupp.ext fun i ↦ by fin_cases i; simp
   rw [MvPolynomial.X_pow_eq_monomial, MvPolynomial.C_mul_monomial, mul_one,
     MvPolynomial.coeff_monomial]
-  by_cases h : Finsupp.single (0 : Fin 1) k = m
+  by_cases h : m = Finsupp.single (0 : Fin 1) k
   · simp [h]
   · simp only [h, ↓reduceIte]; by_contra hne; have hdeg := hp hne
     rw [Finsupp.weight_apply, Finsupp.sum_fintype _ _ (fun _ ↦ by simp), Fin.sum_univ_one] at hdeg
-    simp only [Pi.one_apply, smul_eq_mul, mul_one] at hdeg; exact h (by rw [← hdeg, ← hm_eq])
+    simp only [Pi.one_apply, smul_eq_mul, mul_one] at hdeg; exact h (by rw [← hdeg]; exact hm_eq)
 
 private lemma mkHom_mem_span_of_mem_span {r d : ℕ} {c : Fin r → Fin 3 → K} {deg : Fin r → ℕ}
     (hdeg : ∀ j, deg j ≤ d) {v : Fin 3 → K} (hv : v ∈ span K (Set.range c)) :
@@ -964,13 +1008,13 @@ private lemma fin1_extend_basis_step {r : ℕ} {V₀ V₁ : Submodule K (Fin 3 �
   classical
   let U : Submodule K V₁ := V₀.comap V₁.subtype; obtain ⟨W, hUW⟩ := Submodule.exists_isCompl U
   let W' : Submodule K (Fin 3 → K) := W.map V₁.subtype
-  have hW'_le : W' ≤ V₁ := by rintro _ ⟨y, _, rfl⟩; exact y.2
+  have hW'_le : W' ≤ V₁ := by rintro _ ⟨y, _, rfl⟩; exact y.property
   have hinf : V₀ ⊓ W' = ⊥ := eq_bot_iff.mpr fun x ⟨hx0, y, hyW, hyx⟩ ↦ by
     subst hyx; have h : y ∈ U ⊓ W := ⟨hx0, hyW⟩
     rw [hUW.inf_eq_bot, Submodule.mem_bot] at h; rw [Submodule.mem_bot, h]; rfl
   let BW := Module.finBasis K W'; let s := Module.finrank K W'
   let c' : Fin s → Fin 3 → K := fun j ↦ (BW j : Fin 3 → K)
-  refine ⟨s, c', fun j ↦ hW'_le (BW j).2, ?_, ?_⟩
+  refine ⟨s, c', fun j ↦ hW'_le (BW j).property, ?_, ?_⟩
   · rw [Fintype.linearIndependent_iff]; intro a ha
     rw [Fin.sum_univ_add] at ha; simp only [Fin.append_left, Fin.append_right] at ha
     let uvec : Fin 3 → K := ∑ j : Fin r, a (Fin.castAdd s j) • c j
@@ -979,13 +1023,13 @@ private lemma fin1_extend_basis_step {r : ℕ} {V₀ V₁ : Submodule K (Fin 3 �
       Submodule.smul_mem _ _ (subset_span ⟨j, rfl⟩)
     have hsum0 : uvec + (wsub : Fin 3 → K) = 0 := by simpa [wsub, c'] using ha
     have hwsub0 : wsub = 0 := Subtype.ext ((Submodule.mem_bot K).mp <| hinf ▸
-      (⟨by rw [eq_neg_of_add_eq_zero_right hsum0]; exact V₀.neg_mem huV0, wsub.2⟩ :
+      (⟨by rw [eq_neg_of_add_eq_zero_right hsum0]; exact V₀.neg_mem huV0, wsub.property⟩ :
         (wsub : Fin 3 → K) ∈ V₀ ⊓ W'))
     exact Fin.addCases (Fintype.linearIndependent_iff.mp hc_li _ (by simpa [hwsub0] using hsum0))
       (Fintype.linearIndependent_iff.mp BW.linearIndependent _ hwsub0)
   · refine le_antisymm (span_le.mpr fun _ ⟨idx, hi⟩ ↦ hi ▸ Fin.addCases
       (fun j ↦ by simpa using hle (hc_span ▸ subset_span ⟨j, rfl⟩))
-      (fun j ↦ by simpa [c'] using hW'_le (BW j).2) idx) fun x hx ↦ ?_
+      (fun j ↦ by simpa [c'] using hW'_le (BW j).property) idx) fun x hx ↦ ?_
     obtain ⟨u, hu, w, hw, huw⟩ := Submodule.mem_sup.mp
       (show (⟨x, hx⟩ : V₁) ∈ U ⊔ W by rw [hUW.sup_eq_top]; exact Submodule.mem_top)
     obtain ⟨a, ha⟩ := (mem_span_range_iff_exists_fun K).mp
@@ -1042,7 +1086,8 @@ private lemma exists_homog_basis_fin1 (N : Submodule (Sn K 1) (Fin 3 → Sn K 1)
           Set.range_comp, ← Submodule.map_span, B.span_eq, Submodule.map_top,
           Submodule.range_subtype]
       exact ⟨Module.finrank K (V 0), fun j ↦ (B j : Fin 3 → K), fun _ ↦ 0, fun _ ↦ le_rfl,
-        B.linearIndependent.map' (V 0).subtype (Submodule.ker_subtype _), hspan0, fun j ↦ (B j).2,
+        B.linearIndependent.map' (V 0).subtype (Submodule.ker_subtype _), hspan0, fun j ↦
+            (B j).property,
         fun d hd w hw hw_hom ↦ by
           obtain rfl : d = 0 := by omega
           exact hmem_of_homog (fun _ ↦ le_rfl) hspan0.ge w hw hw_hom⟩
@@ -1100,31 +1145,36 @@ private lemma exists_homog_basis_fin1 (N : Submodule (Sn K 1) (Fin 3 → Sn K 1)
 private lemma finrank_jacobianSyzygySubmodule_eq_two [CharZero K]
     {A : Finset (ℙ K (Dual K (Fin 3 → K)))} (hA : A.Nonempty) :
     Module.finrank (S3 K) (MvPolynomial.jacobianSyzygySubmodule (definingPoly A)) = 2 := by
-  set f := definingPoly A
-  let P : Matrix (Fin 3) (Fin 1) (S3 K) := Matrix.of fun i _ ↦ pderiv i f
-  have hPM : P.rowSyzygySubmodule = MvPolynomial.jacobianSyzygySubmodule f := by
-    ext v; rw [Matrix.mem_rowSyzygySubmodule_iff, MvPolynomial.mem_jacobianSyzygySubmodule_iff]
-    exact ⟨fun h ↦ by simpa [P, Matrix.vecMul, dotProduct] using congrFun h 0,
-      fun h ↦ funext fun j ↦ by fin_cases j; simpa [P, Matrix.vecMul, dotProduct] using h⟩
-  have hadd := P.finrank_rowSyzygySubmodule_add_rank_fractionRing
-  rw [hPM, Fintype.card_fin] at hadd; set PF := P.map (algebraMap (S3 K) (FractionRing (S3 K)))
-  have hle1 : PF.rank ≤ 1 := by simpa using Matrix.rank_le_width PF
-  have hpos : 0 < PF.rank := by
-    obtain ⟨i₀, hi₀⟩ : ∃ i : Fin 3, pderiv i f ≠ 0 := by
-      by_contra! hall
-      have h0 : C (A.card : K) * definingPoly A = 0 := by
-        rw [← euler_sum_definingPoly A]
-        exact Finset.sum_eq_zero fun i _ ↦ mul_eq_zero_of_right _ (hall i)
-      exact mul_ne_zero (MvPolynomial.C_ne_zero.mpr (Nat.cast_ne_zero.mpr
-        (Finset.card_pos.mpr hA).ne')) (definingPoly_ne_zero A) h0
-    have hne : PF.mulVecLin (fun _ ↦ 1) ≠ 0 := fun h0 ↦ by
-      have hi := congrFun h0 i₀
-      simp only [PF, Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct, Fin.sum_univ_one,
-        Matrix.map_apply, P, Matrix.of_apply, mul_one, Pi.zero_apply] at hi
-      exact hi₀ (IsFractionRing.injective (S3 K) (FractionRing (S3 K)) (by simpa using hi))
-    rw [Matrix.rank]
-    exact Module.finrank_pos_iff_exists_ne_zero.mpr ⟨⟨_, ⟨fun _ ↦ 1, rfl⟩⟩, by simpa using hne⟩
-  rw [Nat.le_antisymm hle1 hpos] at hadd; exact Nat.add_right_cancel (k := 2) hadd
+  classical
+  set f := definingPoly A; set M := MvPolynomial.jacobianSyzygySubmodule f
+  obtain ⟨i₀, hi₀⟩ : ∃ i : Fin 3, pderiv i f ≠ 0 := by
+    by_contra! hall; exact mul_ne_zero (MvPolynomial.C_ne_zero.mpr (Nat.cast_ne_zero.mpr
+      (Finset.card_pos.mpr hA).ne')) (definingPoly_ne_zero A) <| by
+      rw [← euler_sum_definingPoly A]; exact Finset.sum_eq_zero fun i _ ↦ by rw [hall i, mul_zero]
+  let e : Fin 3 ≃ Fin 3 := Equiv.swap 0 i₀; have he0 : pderiv (e 0) f ≠ 0 := by simpa [e] using hi₀
+  let u : Fin 2 → M := fun j ↦ ⟨fun k ↦
+      if k = e 0 then -pderiv (e j.succ) f else if k = e j.succ then pderiv (e 0) f else 0, by
+    rw [MvPolynomial.mem_jacobianSyzygySubmodule_iff, ← Equiv.sum_comp e (fun k ↦ _ * pderiv k f),
+      Fin.sum_univ_three]; fin_cases j <;> simp [e.injective.eq_iff] <;> ring⟩
+  have hφ : Function.Injective (Fintype.linearCombination (S3 K) u) := by
+    rw [injective_iff_map_eq_zero]; intro c hc; funext j
+    have hj := congrFun (congrArg Subtype.val hc) (e j.succ)
+    rw [Fintype.linearCombination_apply, Fin.sum_univ_two, Submodule.coe_add, Submodule.coe_smul,
+      Submodule.coe_smul] at hj
+    refine (mul_eq_zero.mp ?_).resolve_right he0
+    fin_cases j <;> simpa [u, e.injective.eq_iff] using hj
+  let ψ : M →ₗ[S3 K] (Fin 2 → S3 K) := ⟨⟨fun v j ↦ v.val (e j.succ), fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩
+  have hψ : Function.Injective ψ := by
+    rw [injective_iff_map_eq_zero]; intro v hv; apply Subtype.ext; funext k
+    have hsum := (Equiv.sum_comp e (fun j ↦ v.val j * pderiv j f)).trans
+      (MvPolynomial.mem_jacobianSyzygySubmodule_iff.mp v.property)
+    have h1 : v.val (e 1) = 0 := congrFun hv 0; have h2 : v.val (e 2) = 0 := congrFun hv 1
+    rw [Fin.sum_univ_three, h1, h2, zero_mul, zero_mul, add_zero, add_zero] at hsum
+    have h0 := (mul_eq_zero.mp hsum).resolve_right he0
+    obtain ⟨m, rfl⟩ := e.surjective k; fin_cases m <;> assumption
+  have h2 : Module.rank (S3 K) (Fin 2 → S3 K) = (2 : ℕ) := by simp
+  exact Module.finrank_eq_of_rank_eq (le_antisymm (h2 ▸ LinearMap.rank_le_of_injective ψ hψ)
+    (h2 ▸ LinearMap.rank_le_of_injective _ hφ))
 
 private lemma isFreeCoord_of_X2_regular [CharZero K] {A : Finset (ℙ K (Dual K (Fin 3 → K)))}
     (hA : A.Nonempty) (hreg : ∀ g : S3 K, X 2 * g ∈ MvPolynomial.jacobianIdeal (definingPoly A) →

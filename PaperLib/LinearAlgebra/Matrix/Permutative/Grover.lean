@@ -32,6 +32,11 @@ concrete sharpness witnesses, proved under standard Lean axioms.
   `Matrix.isPermutative_allOnes_fin_two`, `Matrix.allOnes_fin_two_mem_permSpan`,
   `Matrix.allOnes_fin_two_not_mem_orthogonalGroup`,
   `Matrix.not_isOrthogonalPermutative_allOnes_fin_two`.
+
+## References
+
+* Amrita Mandal, Bibhas Adhikari, *A characterization of orthogonal permutative matrices of
+  order 4*, arXiv:2303.06467 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -85,23 +90,23 @@ theorem isPermutative_sum_smul_permMatrix (S : Finset (Equiv.Perm n))
     intro σ hσ τ hτ heq
     by_contra hne
     exact hS hσ hτ hne i₂ heq
-  let f₁ : S → T₁ := fun σ ↦ ⟨σ.1 i₁, Finset.mem_image_of_mem _ σ.2⟩
-  let f₂ : S → T₂ := fun σ ↦ ⟨σ.1 i₂, Finset.mem_image_of_mem _ σ.2⟩
+  let f₁ : S → T₁ := fun σ ↦ ⟨σ.val i₁, Finset.mem_image_of_mem _ σ.property⟩
+  let f₂ : S → T₂ := fun σ ↦ ⟨σ.val i₂, Finset.mem_image_of_mem _ σ.property⟩
   have hf₁ : Function.Bijective f₁ := by
-    refine ⟨fun σ τ h ↦ Subtype.ext (hinj₁ σ.2 τ.2 (congrArg Subtype.val h)), ?_⟩
+    refine ⟨fun σ τ h ↦ Subtype.ext (hinj₁ σ.property τ.property (congrArg Subtype.val h)), ?_⟩
     rintro ⟨y, hy⟩
     obtain ⟨σ, hσ, rfl⟩ := Finset.mem_image.mp hy
     exact ⟨⟨σ, hσ⟩, rfl⟩
   have hf₂ : Function.Bijective f₂ := by
-    refine ⟨fun σ τ h ↦ Subtype.ext (hinj₂ σ.2 τ.2 (congrArg Subtype.val h)), ?_⟩
+    refine ⟨fun σ τ h ↦ Subtype.ext (hinj₂ σ.property τ.property (congrArg Subtype.val h)), ?_⟩
     rintro ⟨y, hy⟩
     obtain ⟨σ, hσ, rfl⟩ := Finset.mem_image.mp hy
     exact ⟨⟨σ, hσ⟩, rfl⟩
   let eT : T₂ ≃ T₁ := (Equiv.ofBijective f₂ hf₂).symm.trans (Equiv.ofBijective f₁ hf₁)
   have heT_apply : ∀ (σ : Equiv.Perm n) (hσ : σ ∈ S),
-      (eT ⟨σ i₂, Finset.mem_image_of_mem _ hσ⟩).1 = σ i₁ := by
+      (eT ⟨σ i₂, Finset.mem_image_of_mem _ hσ⟩).val = σ i₁ := by
     intro σ hσ
-    change ((Equiv.ofBijective f₁ hf₁) ((Equiv.ofBijective f₂ hf₂).symm (f₂ ⟨σ, hσ⟩))).1 = σ i₁
+    change ((Equiv.ofBijective f₁ hf₁) ((Equiv.ofBijective f₂ hf₂).symm (f₂ ⟨σ, hσ⟩))).val = σ i₁
     rw [Equiv.ofBijective_symm_apply_apply]
     rfl
   have hcardT : T₁.card = T₂.card :=
@@ -111,23 +116,23 @@ theorem isPermutative_sum_smul_permMatrix (S : Finset (Equiv.Perm n))
     rw [Finset.inter_eq_left.mpr hT₂U, Finset.inter_eq_left.mpr hT₁U, hcardT]
   let eC : (U \ T₂ : Finset n) ≃ (U \ T₁ : Finset n) := Fintype.equivOfCardEq hcardC
   let πFun : n → n := fun j ↦
-    if hj : j ∈ T₂ then (eT ⟨j, hj⟩).1
-    else if hjU : j ∈ U then (eC ⟨j, Finset.mem_sdiff.mpr ⟨hjU, hj⟩⟩).1
+    if hj : j ∈ T₂ then (eT ⟨j, hj⟩).val
+    else if hjU : j ∈ U then (eC ⟨j, Finset.mem_sdiff.mpr ⟨hjU, hj⟩⟩).val
     else j
   let πInv : n → n := fun j ↦
-    if hj : j ∈ T₁ then (eT.symm ⟨j, hj⟩).1
-    else if hjU : j ∈ U then (eC.symm ⟨j, Finset.mem_sdiff.mpr ⟨hjU, hj⟩⟩).1
+    if hj : j ∈ T₁ then (eT.symm ⟨j, hj⟩).val
+    else if hjU : j ∈ U then (eC.symm ⟨j, Finset.mem_sdiff.mpr ⟨hjU, hj⟩⟩).val
     else j
   have hπ_left : Function.LeftInverse πInv πFun := by
     intro j
     by_cases hj : j ∈ T₂
-    · have hj₁ : (eT ⟨j, hj⟩).1 ∈ T₁ := (eT ⟨j, hj⟩).2
+    · have hj₁ : (eT ⟨j, hj⟩).val ∈ T₁ := (eT ⟨j, hj⟩).property
       simp only [πFun, hj, ↓reduceDIte, πInv, hj₁, Subtype.coe_eta, Equiv.symm_apply_apply]
     · by_cases hjU : j ∈ U
-      · have hj₁_mem := (eC ⟨j, Finset.mem_sdiff.mpr ⟨hjU, hj⟩⟩).2
-        have hj₁U : (eC ⟨j, Finset.mem_sdiff.mpr ⟨hjU, hj⟩⟩).1 ∈ U :=
+      · have hj₁_mem := (eC ⟨j, Finset.mem_sdiff.mpr ⟨hjU, hj⟩⟩).property
+        have hj₁U : (eC ⟨j, Finset.mem_sdiff.mpr ⟨hjU, hj⟩⟩).val ∈ U :=
           (Finset.mem_sdiff.mp hj₁_mem).1
-        have hj₁ : (eC ⟨j, Finset.mem_sdiff.mpr ⟨hjU, hj⟩⟩).1 ∉ T₁ :=
+        have hj₁ : (eC ⟨j, Finset.mem_sdiff.mpr ⟨hjU, hj⟩⟩).val ∉ T₁ :=
           (Finset.mem_sdiff.mp hj₁_mem).2
         simp only [πFun, hj, hjU, ↓reduceDIte, πInv, hj₁, hj₁U,
           Subtype.coe_eta, Equiv.symm_apply_apply]
@@ -136,13 +141,13 @@ theorem isPermutative_sum_smul_permMatrix (S : Finset (Equiv.Perm n))
   have hπ_right : Function.RightInverse πInv πFun := by
     intro j
     by_cases hj : j ∈ T₁
-    · have hj₂ : (eT.symm ⟨j, hj⟩).1 ∈ T₂ := (eT.symm ⟨j, hj⟩).2
+    · have hj₂ : (eT.symm ⟨j, hj⟩).val ∈ T₂ := (eT.symm ⟨j, hj⟩).property
       simp only [πInv, hj, ↓reduceDIte, πFun, hj₂, Subtype.coe_eta, Equiv.apply_symm_apply]
     · by_cases hjU : j ∈ U
-      · have hj₂_mem := (eC.symm ⟨j, Finset.mem_sdiff.mpr ⟨hjU, hj⟩⟩).2
-        have hj₂U : (eC.symm ⟨j, Finset.mem_sdiff.mpr ⟨hjU, hj⟩⟩).1 ∈ U :=
+      · have hj₂_mem := (eC.symm ⟨j, Finset.mem_sdiff.mpr ⟨hjU, hj⟩⟩).property
+        have hj₂U : (eC.symm ⟨j, Finset.mem_sdiff.mpr ⟨hjU, hj⟩⟩).val ∈ U :=
           (Finset.mem_sdiff.mp hj₂_mem).1
-        have hj₂ : (eC.symm ⟨j, Finset.mem_sdiff.mpr ⟨hjU, hj⟩⟩).1 ∉ T₂ :=
+        have hj₂ : (eC.symm ⟨j, Finset.mem_sdiff.mpr ⟨hjU, hj⟩⟩).val ∉ T₂ :=
           (Finset.mem_sdiff.mp hj₂_mem).2
         simp only [πInv, hj, hjU, ↓reduceDIte, πFun, hj₂, hj₂U,
           Subtype.coe_eta, Equiv.apply_symm_apply]
@@ -162,7 +167,7 @@ theorem isPermutative_sum_smul_permMatrix (S : Finset (Equiv.Perm n))
       change πFun j ∉ T₁
       by_cases hjU : j ∈ U
       · simp only [πFun, hj, hjU, ↓reduceDIte]
-        exact (Finset.mem_sdiff.mp (eC ⟨j, Finset.mem_sdiff.mpr ⟨hjU, hj⟩⟩).2).2
+        exact (Finset.mem_sdiff.mp (eC ⟨j, Finset.mem_sdiff.mpr ⟨hjU, hj⟩⟩).property).2
       · simp only [πFun, hj, hjU, ↓reduceDIte]
         exact fun h ↦ hjU (hT₁U h)
     rw [sum_smul_permMatrix_apply_eq_zero c i₂ j hj,

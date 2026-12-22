@@ -10,6 +10,7 @@ public import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 
 import PaperLib.AlgebraicGeometry.LangWeilHypersurface.FunctionFieldWeil
 import PaperLib.NumberTheory.FunctionField.QuadraticField
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Kummer
 
 /-!
@@ -73,6 +74,8 @@ $\sum_{a \in F} \chi_F(f(a))$ unconditionally under standard Lean axioms.
   Applications 20, Cambridge University Press, 1996, doi:10.1017/cbo9780511525926.
 * K. Ireland and M. Rosen, *A Classical Introduction to Modern Number Theory*, 2nd ed., Graduate
   Texts in Mathematics 84, Springer, 1990, doi:10.1007/978-1-4757-2103-4.
+* Daksh Pandey, *Cryptanalysis of the Legendre Pseudorandom Function over Extension Fields*,
+  arXiv:2604.04833 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -274,13 +277,13 @@ private theorem natCard_degree_one_above_adic_of_isSquare
     (IsFunctionField.ratFunc F) P_a hgen hφ_min
     (fun b ↦ by cases b <;> exact Polynomial.monic_X_sub_C _)
     (fun b ↦ by cases b <;> exact Polynomial.irreducible_X_sub_C _) hinj hprod
-  have hdeg_b : ∀ b : Bool, (e b).1.degree = 1 := fun b ↦ by
-    rw [Place.degree_eq_degree_restrict_mul_relativeDegree F (RatFunc F), (e b).2,
+  have hdeg_b : ∀ b : Bool, (e b).val.degree = 1 := fun b ↦ by
+    rw [Place.degree_eq_degree_restrict_mul_relativeDegree F (RatFunc F), (e b).property,
       hPa_deg, he b]
     cases b <;> simp [γ]
   let e' : Bool ≃ {P : Place F K // P.restrict F (RatFunc F) = P_a ∧ P.degree = 1} :=
-    { toFun := fun b ↦ ⟨(e b).1, (e b).2, hdeg_b b⟩
-      invFun := fun p ↦ e.symm ⟨p.1, p.2.1⟩
+    { toFun := fun b ↦ ⟨(e b).val, (e b).property, hdeg_b b⟩
+      invFun := fun p ↦ e.symm ⟨p.val, p.property.1⟩
       left_inv := fun b ↦ e.symm_apply_apply b
       right_inv := fun ⟨P, hP_res, _⟩ ↦ by
         simp only [Subtype.mk.injEq]
@@ -328,12 +331,12 @@ private theorem natCard_degree_one_above_adic_of_not_isSquare
     (fun _ _ _ ↦ rfl) hprod
   have _ : IsEmpty {P : Place F K // P.restrict F (RatFunc F) = P_a ∧ P.degree = 1} :=
     ⟨fun ⟨P, hP_res, hP_deg⟩ ↦ by
-      have hP_eq : P = (e ()).1 := by
+      have hP_eq : P = (e ()).val := by
         have hmem := e.apply_symm_apply ⟨P, hP_res⟩
         rw [show e.symm ⟨P, hP_res⟩ = () from rfl] at hmem
         exact (congrArg Subtype.val hmem).symm
-      have hdeg2 : (e ()).1.degree = 2 := by
-        rw [Place.degree_eq_degree_restrict_mul_relativeDegree F (RatFunc F), (e ()).2,
+      have hdeg2 : (e ()).val.degree = 2 := by
+        rw [Place.degree_eq_degree_restrict_mul_relativeDegree F (RatFunc F), (e ()).property,
           hPa_deg, he (), one_mul]
         exact Polynomial.natDegree_X_pow_sub_C (n := 2) (a := c')
       rw [hP_eq, hdeg2] at hP_deg
@@ -396,7 +399,7 @@ private theorem natCard_degree_one_above_infty_of_even [Algebra.IsIntegral (RatF
     classical
     let e : Bool ≃ {P : Place F K // P.restrict F (RatFunc F) = Place.infty F ∧ P.degree = 1} :=
       { toFun := fun b ↦ if b then ⟨P₁, hmem₁, hd₁⟩ else ⟨P₂, hmem₂, hd₂⟩
-        invFun := fun p ↦ decide (p.1 = P₁)
+        invFun := fun p ↦ decide (p.val = P₁)
         left_inv := fun b ↦ by cases b <;> simp [hne.symm]
         right_inv := fun ⟨P, hP_res, _⟩ ↦ by
           have hP_pair : P = P₁ ∨ P = P₂ := by
@@ -434,7 +437,7 @@ private theorem natCard_rationalPlaces_partition [FiniteDimensional (RatFunc F) 
   classical
   let B : Option F → Type _ := fun o ↦
     {P : Place F K //
-      P.restrict F (RatFunc F) = (Place.ratFuncDegreeOneEquiv F o).1 ∧ P.degree = 1}
+      P.restrict F (RatFunc F) = (Place.ratFuncDegreeOneEquiv F o).val ∧ P.degree = 1}
   have hres_deg : ∀ P : Place F K, P.degree = 1 → (P.restrict F (RatFunc F)).degree = 1 :=
     fun P hP ↦ by
       have hmul := Place.degree_eq_degree_restrict_mul_relativeDegree F (RatFunc F) P
@@ -460,8 +463,8 @@ private theorem natCard_rationalPlaces_partition [FiniteDimensional (RatFunc F) 
   have hfin : ∀ o : Option F, Finite (B o) := fun o ↦
     Finite.of_injective
       (fun p : B o ↦
-        (⟨p.1, p.2.1⟩ :
-          {P : Place F K // P.restrict F (RatFunc F) = (Place.ratFuncDegreeOneEquiv F o).1}))
+        (⟨p.val, p.property.1⟩ :
+          {P : Place F K // P.restrict F (RatFunc F) = (Place.ratFuncDegreeOneEquiv F o).val}))
       (fun _ _ h ↦ Subtype.ext (by simpa using congrArg Subtype.val h))
   let _ : ∀ o : Option F, Fintype (B o) := fun o ↦ Fintype.ofFinite (B o)
   rw [Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_sigma, Fintype.sum_option]

@@ -1,12 +1,13 @@
 module
 
+public import Mathlib.Data.Matrix.Block
 public import PaperLib.Probability.RandomMatrix.GaussianSeries
-public import PaperLib.Probability.RandomMatrix.Hermitization
 
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.Analysis.Matrix.EntrywiseOpNorm
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.MeasureTheory.Constructions.Pi
@@ -14,22 +15,17 @@ import TauCeti.MeasureTheory.Constructions.Pi
 /-!
 # Rectangular Schur Bounds and Second-Order Bilinear Gaussian Random Tensors
 
-Deterministic rectangular Schur operator-norm bounds, even operator-norm moment bounds for
-rectangular real Gaussian matrix series, and the Deng–Nahmod–Yue second-order bilinear Gaussian
+Deterministic rectangular incidence-degree operator-norm bounds, even operator-norm moment bounds
+for rectangular real Gaussian matrix series, and the Deng–Nahmod–Yue second-order bilinear Gaussian
 random tensor $L^p$ operator-norm inequality in terms of the four-flattening norm, proved entirely
 under standard Lean axioms.
 
 ## Main declarations
 
-* `Matrix.opNorm_toEuclideanLin_conjTranspose`, `Matrix.opNorm_toEuclideanLin_transpose`,
-  `Matrix.opNorm_toEuclideanLin_conjTranspose_mul_self`,
-  `Matrix.opNorm_toEuclideanLin_mul_conjTranspose_self`,
-  `Matrix.opNorm_toEuclideanLin_transpose_mul_self`,
-  `Matrix.opNorm_toEuclideanLin_mul_transpose_self`,
-  `Matrix.opNorm_toEuclideanLin_fromBlocks_zero`: Euclidean operator-norm identities for
-  conjugate transposes, Gram products, and block-diagonal matrices.
-* `Matrix.opNorm_toEuclideanLin_le_sqrt_mul`, `Matrix.opNorm_toEuclideanLin_le_of_support_deg`:
-  rectangular Schur's test over `RCLike` scalars and its support-degree sparsity corollary.
+* `Matrix.opNorm_toEuclideanLin_fromBlocks_zero`: Euclidean operator-norm identity for
+  block-diagonal matrices.
+* `Matrix.opNorm_toEuclideanLin_le_of_support_deg`: rectangular support-degree sparsity corollary
+  of Schur's test over `RCLike` scalars.
 * `ProbabilityTheory.integral_opNorm_pow_two_mul_gaussianMatrixSeries_le`: even operator-norm
   moment bound for rectangular real Gaussian matrix series via Girko hermitization.
 * `ProbabilityTheory.flatteningABCtoE`, `ProbabilityTheory.flatteningABEtoC`,
@@ -48,6 +44,11 @@ under standard Lean axioms.
   `ProbabilityTheory.sharpness_bilinearGaussianMatrix_mixed_flattenings`,
   `ProbabilityTheory.exists_gt_mul_mixed_flattening_opNorm`: `Fin 2` non-vacuity witness and
   sharpness counterexample showing mixed flattenings alone cannot control the $L^2$ norm.
+
+## References
+
+* Guangqian Zhao, *Random Tensor Estimates and Deterministic Diagonal Resolutions for Mixed
+  Paracontrolled Operators*, arXiv:2606.16662 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -57,54 +58,9 @@ noncomputable section
 open MeasureTheory ProbabilityTheory Real WithLp
 open scoped BigOperators ENNReal Matrix NNReal
 
-/-! ### 1. Rectangular Schur's test and Euclidean operator-norm identities -/
+/-! ### 1. Block-diagonal and incidence-degree Euclidean operator-norm bounds -/
 
 namespace Matrix
-
-/-- The Euclidean operator norm of `Mᴴ` equals that of `M`. -/
-theorem opNorm_toEuclideanLin_conjTranspose {m n 𝕜 : Type*} [RCLike 𝕜] [Fintype m] [Fintype n]
-    [DecidableEq m] [DecidableEq n] (M : Matrix m n 𝕜) :
-    ‖Mᴴ.toEuclideanLin.toContinuousLinearMap‖ = ‖M.toEuclideanLin.toContinuousLinearMap‖ := by
-  open scoped Matrix.Norms.L2Operator in
-  simpa only [l2_opNorm_def, LinearEquiv.trans_apply] using l2_opNorm_conjTranspose M
-
-/-- The Euclidean operator norm of the transpose `Mᵀ` of a real matrix equals that of `M`. -/
-theorem opNorm_toEuclideanLin_transpose {m n : Type*} [Fintype m] [Fintype n]
-    [DecidableEq m] [DecidableEq n] (M : Matrix m n ℝ) :
-    ‖Mᵀ.toEuclideanLin.toContinuousLinearMap‖ = ‖M.toEuclideanLin.toContinuousLinearMap‖ := by
-  simpa only [conjTranspose_eq_transpose_of_trivial] using opNorm_toEuclideanLin_conjTranspose M
-
-/-- C*-identity `‖Mᴴ * M‖ = ‖M‖ ^ 2` for the Euclidean operator norm of a rectangular matrix. -/
-theorem opNorm_toEuclideanLin_conjTranspose_mul_self {m n 𝕜 : Type*} [RCLike 𝕜]
-    [Fintype m] [Fintype n] [DecidableEq n] (M : Matrix m n 𝕜) :
-    ‖(Mᴴ * M).toEuclideanLin.toContinuousLinearMap‖ =
-      ‖M.toEuclideanLin.toContinuousLinearMap‖ ^ 2 := by
-  open scoped Matrix.Norms.L2Operator in
-  simpa only [l2_opNorm_def, LinearEquiv.trans_apply, sq] using l2_opNorm_conjTranspose_mul_self M
-
-/-- C*-identity `‖M * Mᴴ‖ = ‖M‖ ^ 2` for the Euclidean operator norm of a rectangular matrix. -/
-theorem opNorm_toEuclideanLin_mul_conjTranspose_self {m n 𝕜 : Type*} [RCLike 𝕜]
-    [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n] (M : Matrix m n 𝕜) :
-    ‖(M * Mᴴ).toEuclideanLin.toContinuousLinearMap‖ =
-      ‖M.toEuclideanLin.toContinuousLinearMap‖ ^ 2 := by
-  have h := opNorm_toEuclideanLin_conjTranspose_mul_self Mᴴ
-  rwa [conjTranspose_conjTranspose, opNorm_toEuclideanLin_conjTranspose] at h
-
-/-- Gram identity `‖Mᵀ * M‖ = ‖M‖ ^ 2` for the Euclidean operator norm of a real matrix. -/
-theorem opNorm_toEuclideanLin_transpose_mul_self {m n : Type*} [Fintype m] [Fintype n]
-    [DecidableEq n] (M : Matrix m n ℝ) :
-    ‖(Mᵀ * M).toEuclideanLin.toContinuousLinearMap‖ =
-      ‖M.toEuclideanLin.toContinuousLinearMap‖ ^ 2 := by
-  simpa only [conjTranspose_eq_transpose_of_trivial] using
-    opNorm_toEuclideanLin_conjTranspose_mul_self M
-
-/-- Gram identity `‖M * Mᵀ‖ = ‖M‖ ^ 2` for the Euclidean operator norm of a real matrix. -/
-theorem opNorm_toEuclideanLin_mul_transpose_self {m n : Type*} [Fintype m] [Fintype n]
-    [DecidableEq m] [DecidableEq n] (M : Matrix m n ℝ) :
-    ‖(M * Mᵀ).toEuclideanLin.toContinuousLinearMap‖ =
-      ‖M.toEuclideanLin.toContinuousLinearMap‖ ^ 2 := by
-  simpa only [conjTranspose_eq_transpose_of_trivial] using
-    opNorm_toEuclideanLin_mul_conjTranspose_self M
 
 /-- The Euclidean operator norm of a block-diagonal matrix `fromBlocks B₁ 0 0 B₂` equals the
 maximum of the Euclidean operator norms of `B₁` and `B₂`. -/
@@ -162,42 +118,6 @@ theorem opNorm_toEuclideanLin_fromBlocks_zero {m n 𝕜 : Type*} [RCLike 𝕜] [
         simp [T₂, toLpLin_apply, Sum.elim_comp_inl, Sum.elim_comp_inr, PiLp.norm_sq_eq_of_L2]
       rw [hTFw, ← hw]; exact TF.le_opNorm w
 
-/-- **Rectangular Schur's test.** For `M : Matrix m n 𝕜` over `RCLike 𝕜`, if every `ℓ¹` row sum is
-at most `R ≥ 0` and every `ℓ¹` column sum is at most `K ≥ 0`, then `‖M‖ ≤ √(R * K)`. -/
-theorem opNorm_toEuclideanLin_le_sqrt_mul {m n 𝕜 : Type*} [RCLike 𝕜] [Fintype m] [Fintype n]
-    [DecidableEq n] (M : Matrix m n 𝕜) {R K : ℝ} (hR : 0 ≤ R) (hK : 0 ≤ K)
-    (hRow : ∀ i : m, ∑ j : n, ‖M i j‖ ≤ R) (hCol : ∀ j : n, ∑ i : m, ‖M i j‖ ≤ K) :
-    ‖M.toEuclideanLin.toContinuousLinearMap‖ ≤ Real.sqrt (R * K) := by
-  let T := M.toEuclideanLin.toContinuousLinearMap
-  refine ContinuousLinearMap.opNorm_le_bound T (Real.sqrt_nonneg _) fun x ↦ ?_
-  refine (sq_le_sq₀ (norm_nonneg _) (by positivity)).mp ?_
-  have hrow_cs (i : m) : ‖(T x) i‖ ^ 2 ≤ R * ∑ j : n, ‖M i j‖ * ‖x j‖ ^ 2 := by
-    have htri : ‖(T x) i‖ ≤ ∑ j : n, ‖M i j‖ * ‖x j‖ := by
-      have ha : (T x) i = ∑ j : n, M i j * x j := by simp [T, toLpLin_apply, mulVec, dotProduct]
-      rw [ha]; exact (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ ↦ (norm_mul _ _).le)
-    have hcs := Finset.sum_mul_sq_le_sq_mul_sq Finset.univ
-      (fun j : n ↦ Real.sqrt ‖M i j‖) (fun j : n ↦ Real.sqrt ‖M i j‖ * ‖x j‖)
-    have h1 : (∑ j : n, Real.sqrt ‖M i j‖ * (Real.sqrt ‖M i j‖ * ‖x j‖)) =
-        ∑ j : n, ‖M i j‖ * ‖x j‖ := Finset.sum_congr rfl fun j _ ↦ by
-      rw [← mul_assoc, ← sq, Real.sq_sqrt (norm_nonneg _)]
-    have h2 : (∑ j : n, Real.sqrt ‖M i j‖ ^ 2) = ∑ j : n, ‖M i j‖ :=
-      Finset.sum_congr rfl fun j _ ↦ Real.sq_sqrt (norm_nonneg _)
-    have h3 : (∑ j : n, (Real.sqrt ‖M i j‖ * ‖x j‖) ^ 2) = ∑ j : n, ‖M i j‖ * ‖x j‖ ^ 2 :=
-      Finset.sum_congr rfl fun j _ ↦ by rw [mul_pow, Real.sq_sqrt (norm_nonneg _)]
-    rw [h1, h2, h3] at hcs
-    exact (pow_le_pow_left₀ (norm_nonneg _) htri 2).trans
-      (hcs.trans (mul_le_mul_of_nonneg_right (hRow i) (Finset.sum_nonneg fun _ _ ↦ by positivity)))
-  calc ‖T x‖ ^ 2 = ∑ i : m, ‖(T x) i‖ ^ 2 := EuclideanSpace.norm_sq_eq (T x)
-    _ ≤ ∑ i : m, R * ∑ j : n, ‖M i j‖ * ‖x j‖ ^ 2 := Finset.sum_le_sum fun i _ ↦ hrow_cs i
-    _ = R * ∑ j : n, (∑ i : m, ‖M i j‖) * ‖x j‖ ^ 2 := by
-        rw [← Finset.mul_sum, Finset.sum_comm]
-        exact congrArg (R * ·) (Finset.sum_congr rfl fun j _ ↦ (Finset.sum_mul _ _ _).symm)
-    _ ≤ R * ∑ j : n, K * ‖x j‖ ^ 2 := mul_le_mul_of_nonneg_left
-        (Finset.sum_le_sum fun j _ ↦ mul_le_mul_of_nonneg_right (hCol j) (sq_nonneg _)) hR
-    _ = (Real.sqrt (R * K) * ‖x‖) ^ 2 := by
-        rw [← Finset.mul_sum, ← EuclideanSpace.norm_sq_eq x, ← mul_assoc, mul_pow,
-          Real.sq_sqrt (mul_nonneg hR hK)]
-
 private lemma sum_norm_le_mul_of_card_filter_le {α 𝕜 : Type*} [RCLike 𝕜] [Fintype α]
     (v : α → 𝕜) {B d : ℝ} (hB : 0 ≤ B) (hv : ∀ a, ‖v a‖ ≤ B)
     (hd : ((Finset.univ.filter fun a : α ↦ v a ≠ 0).card : ℝ) ≤ d) :
@@ -213,17 +133,19 @@ private lemma sum_norm_le_mul_of_card_filter_le {α 𝕜 : Type*} [RCLike 𝕜] 
     _ ≤ B * d := by rw [mul_comm]; exact mul_le_mul_of_nonneg_left hd hB
 
 /-- **Incidence-degree operator-norm bound.** If every entry of `M : Matrix m n 𝕜` has norm at
-most `B ≥ 0`, every row has at most `dRow ≥ 0` nonzero entries, and every column has at most
-`dCol ≥ 0` nonzero entries, then `‖M‖ ≤ B * √(dRow * dCol)`. -/
+most `B ≥ 0`, every row has at most `dRow` nonzero entries, and every column has at most `dCol`
+nonzero entries, then `‖M‖ ≤ B * √(dRow * dCol)`. -/
 theorem opNorm_toEuclideanLin_le_of_support_deg {m n 𝕜 : Type*} [RCLike 𝕜] [Fintype m] [Fintype n]
-    [DecidableEq n] (M : Matrix m n 𝕜) {B dRow dCol : ℝ} (hB : 0 ≤ B) (hdRow : 0 ≤ dRow)
-    (hdCol : 0 ≤ dCol) (hEntry : ∀ i : m, ∀ j : n, ‖M i j‖ ≤ B)
+    [DecidableEq n] (M : Matrix m n 𝕜) {B dRow dCol : ℝ} (hB : 0 ≤ B)
+    (hEntry : ∀ i : m, ∀ j : n, ‖M i j‖ ≤ B)
     (hRow : ∀ i : m, ((Finset.univ.filter fun j : n ↦ M i j ≠ 0).card : ℝ) ≤ dRow)
     (hCol : ∀ j : n, ((Finset.univ.filter fun i : m ↦ M i j ≠ 0).card : ℝ) ≤ dCol) :
     ‖M.toEuclideanLin.toContinuousLinearMap‖ ≤ B * Real.sqrt (dRow * dCol) := by
+  open scoped Matrix.Norms.L2Operator in
   calc ‖M.toEuclideanLin.toContinuousLinearMap‖
-      ≤ Real.sqrt ((B * dRow) * (B * dCol)) :=
-        opNorm_toEuclideanLin_le_sqrt_mul M (mul_nonneg hB hdRow) (mul_nonneg hB hdCol)
+      = ‖M‖ := by simpa only [LinearEquiv.trans_apply] using (l2_opNorm_def M).symm
+    _ ≤ Real.sqrt ((B * dRow) * (B * dCol)) :=
+        l2_opNorm_le_sqrt_mul_of_row_col_sum_le M
           (fun i ↦ sum_norm_le_mul_of_card_filter_le (M i) hB (hEntry i) (hRow i))
           (fun j ↦ sum_norm_le_mul_of_card_filter_le (M · j) hB (hEntry · j) (hCol j))
     _ = B * Real.sqrt (dRow * dCol) := by
@@ -301,17 +223,6 @@ private lemma integrable_opNorm_pow_rectSeries {ι m n : Type*} [Fintype ι] [Fi
   rw [Real.norm_eq_abs, abs_of_nonneg (pow_nonneg (norm_nonneg _) r), ← mul_pow]
   exact pow_le_pow_left₀ (norm_nonneg _) (opNorm_rectSeries_le S g) r
 
-private lemma l2_opNorm_pow_le_aux {κ : Type*} [Fintype κ] [DecidableEq κ]
-    (X : Matrix κ κ ℝ) (r : ℕ) :
-    let _ := Matrix.instL2OpNormedAddCommGroup (m := κ) (n := κ) (𝕜 := ℝ)
-    ‖X ^ r‖ ≤ ‖X‖ ^ r := by
-  open scoped Matrix.Norms.L2Operator in
-  induction r with
-  | zero => simpa using Matrix.l2_opNorm_one_le (n := κ) (𝕜 := ℝ)
-  | succ s ih =>
-    dsimp only at ih ⊢; rw [pow_succ, pow_succ]
-    exact (Matrix.l2_opNorm_mul (X ^ s) X).trans (mul_le_mul_of_nonneg_right ih (norm_nonneg X))
-
 private lemma integrable_trace_pow_squareSeries {ι κ : Type*} [Fintype ι] [Fintype κ]
     [DecidableEq κ] (A : ι → Matrix κ κ ℝ) (r : ℕ) :
     Integrable (fun g : ι → ℝ ↦ ((∑ i : ι, g i • A i) ^ r).trace)
@@ -324,7 +235,7 @@ private lemma integrable_trace_pow_squareSeries {ι κ : Type*} [Fintype ι] [Fi
   refine ((integrable_norm_pow_pi_gaussianReal' (ι := ι) r).const_mul
     ((Fintype.card κ : ℝ) * L ^ r)).mono' hcont.aestronglyMeasurable (ae_of_all _ fun g ↦ ?_)
   have hS : ‖(∑ i : ι, g i • A i) ^ r‖ ≤ L ^ r * ‖g‖ ^ r :=
-    (l2_opNorm_pow_le_aux _ r).trans (by
+    (Matrix.l2_opNorm_pow_le _ r).trans (by
       rw [← mul_pow]; exact pow_le_pow_left₀ (norm_nonneg _) (opNorm_rectSeries_le A g) r)
   calc ‖((∑ i : ι, g i • A i) ^ r).trace‖
       ≤ (Fintype.card κ : ℝ) * ‖(∑ i : ι, g i • A i) ^ r‖ :=
@@ -344,13 +255,12 @@ theorem integral_opNorm_pow_two_mul_gaussianMatrixSeries_le
       (2 * k : ℝ) ^ k * ((Fintype.card m + Fintype.card n : ℕ) : ℝ) *
         (max ‖(∑ i : ι, S i * (S i)ᵀ).toEuclideanLin.toContinuousLinearMap‖
           ‖(∑ i : ι, (S i)ᵀ * S i).toEuclideanLin.toContinuousLinearMap‖) ^ k := by
-  let A : ι → Matrix (m ⊕ n) (m ⊕ n) ℝ := fun i ↦ PaperLib.Matrix.hermitize (S i)
+  let A : ι → Matrix (n ⊕ m) (n ⊕ m) ℝ := fun i ↦ Matrix.fromBlocks 0 (S i)ᵀ (S i) 0
   have hA_symm (i : ι) : (A i).IsSymm := by
-    ext p q
-    simpa [Matrix.conjTranspose_apply] using
-      congrFun (congrFun (PaperLib.Matrix.isHermitian_hermitize (S i)) p) q
+    ext (x | x) (y | y) <;> simp [A]
   have hsum_herm (g : ι → ℝ) :
-      PaperLib.Matrix.hermitize (∑ i : ι, g i • S i) = ∑ i : ι, g i • A i := by
+      Matrix.fromBlocks 0 (∑ i : ι, g i • S i)ᵀ (∑ i : ι, g i • S i) 0 =
+        ∑ i : ι, g i • A i := by
     ext (x | x) (y | y) <;> simp [A, Matrix.sum_apply]
   have hmono :
       ∫ g, ‖(∑ i : ι, g i • S i).toEuclideanLin.toContinuousLinearMap‖ ^ (2 * k)
@@ -359,25 +269,38 @@ theorem integral_opNorm_pow_two_mul_gaussianMatrixSeries_le
           ∂(Measure.pi fun _ : ι ↦ gaussianReal 0 1) :=
     integral_mono (integrable_opNorm_pow_rectSeries S (2 * k))
       (integrable_trace_pow_squareSeries A (2 * k)) fun g ↦ by
-        have hnorm_eq : ‖(∑ i : ι, g i • S i).toEuclideanLin.toContinuousLinearMap‖ =
+        set M : Matrix m n ℝ := ∑ i : ι, g i • S i
+        have hS_symm : (∑ i : ι, g i • A i).IsSymm := by
+          rw [← hsum_herm g]; ext (x | x) (y | y) <;> simp
+        have hnorm_eq : ‖M.toEuclideanLin.toContinuousLinearMap‖ =
             ‖(∑ i : ι, g i • A i).toEuclideanLin.toContinuousLinearMap‖ := by
           open scoped Matrix.Norms.L2Operator in
-          have h := PaperLib.Matrix.l2_opNorm_hermitize (∑ i : ι, g i • S i)
-          rw [hsum_herm g] at h
-          simpa only [Matrix.l2_opNorm_def, LinearEquiv.trans_apply] using h.symm
-        have hS_symm : (∑ i : ι, g i • A i).IsSymm := by
-          rw [← hsum_herm g]; ext p q
-          simpa [Matrix.conjTranspose_apply] using
-            congrFun (congrFun (PaperLib.Matrix.isHermitian_hermitize (∑ i : ι, g i • S i)) p) q
+          refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp ?_
+          rw [sq, sq]
+          have hsqM : (Matrix.fromBlocks 0 Mᵀ M 0)ᴴ * Matrix.fromBlocks 0 Mᵀ M 0 =
+              Matrix.fromBlocks (Mᵀ * M) 0 0 (M * Mᵀ) := by
+            have hH : (Matrix.fromBlocks 0 Mᵀ M 0)ᴴ = Matrix.fromBlocks 0 Mᵀ M 0 := by
+              ext (x | x) (y | y) <;> simp
+            rw [hH, Matrix.fromBlocks_multiply]; simp
+          have h1 := Matrix.l2_opNorm_conjTranspose_mul_self (Matrix.fromBlocks 0 Mᵀ M 0)
+          have h2 := Matrix.l2_opNorm_conjTranspose_mul_self M
+          have h3 := Matrix.l2_opNorm_mul_conjTranspose_self M
+          rw [Matrix.conjTranspose_eq_transpose_of_trivial] at h2 h3
+          rw [hsum_herm g] at hsqM h1
+          rw [hsqM] at h1
+          have hmax := Matrix.opNorm_toEuclideanLin_fromBlocks_zero (Mᵀ * M) (M * Mᵀ)
+          simp only [Matrix.l2_opNorm_def, LinearEquiv.trans_apply] at h1 h2 h3
+          rw [hmax, h2, h3, max_self] at h1
+          exact h1
         rw [hnorm_eq]; exact opNorm_toEuclideanLin_pow_two_mul_le_trace_pow hS_symm hk
   have hOT := integral_trace_pow_two_mul_gaussianMatrixSeries_le hA_symm k
   have hgram : ∑ i : ι, A i * A i =
-      Matrix.fromBlocks (∑ i : ι, S i * (S i)ᵀ) 0 0 (∑ i : ι, (S i)ᵀ * S i) := by
-    have hsq (i : ι) : A i * A i = Matrix.fromBlocks (S i * (S i)ᵀ) 0 0 ((S i)ᵀ * S i) := by
-      simpa only [sq, Matrix.conjTranspose_eq_transpose_of_trivial] using
-        PaperLib.Matrix.hermitize_sq (S i)
+      Matrix.fromBlocks (∑ i : ι, (S i)ᵀ * S i) 0 0 (∑ i : ι, S i * (S i)ᵀ) := by
+    have hsq (i : ι) : A i * A i = Matrix.fromBlocks ((S i)ᵀ * S i) 0 0 (S i * (S i)ᵀ) := by
+      simp [A, Matrix.fromBlocks_multiply]
     ext (x | x) (y | y) <;> simp [hsq, Matrix.sum_apply]
-  rw [Fintype.card_sum, hgram, Matrix.opNorm_toEuclideanLin_fromBlocks_zero] at hOT
+  rw [Fintype.card_sum, Nat.add_comm (Fintype.card n), hgram,
+    Matrix.opNorm_toEuclideanLin_fromBlocks_zero, max_comm] at hOT
   exact hmono.trans hOT
 
 /-! ### 3. Four-flattening norm and bilinear Gaussian random tensor bounds -/
@@ -605,7 +528,7 @@ private lemma memLp_norm_sq_comp_mp {Ω ι : Type*} [MeasurableSpace Ω] [Fintyp
     {q : ℝ≥0∞} (hq : q ≠ ∞) : MemLp (fun ω ↦ ‖proj ω‖ ^ 2) q ν := by
   have h1 := (memLp_pi_norm_gaussianReal (q * 2)
     (ENNReal.mul_ne_top hq ENNReal.ofNat_ne_top)).comp_measurePreserving hmp
-  have hsq := h1.norm_rpow_div (2 : ℝ≥0∞)
+  have hsq := h1.norm_rpow_div (q := 2) (Or.inr (by norm_num)) ENNReal.ofNat_ne_top
   rw [ENNReal.mul_div_cancel_right (by norm_num : (2 : ℝ≥0∞) ≠ 0) ENNReal.ofNat_ne_top] at hsq
   refine hsq.congr_norm
     (((continuous_norm.pow 2).measurable.comp hmp.measurable).aestronglyMeasurable)
@@ -694,17 +617,17 @@ private lemma two_mul_dim_cube_le_five_pow {N k : ℕ} (hN : 2 ≤ N) {p : ℝ} 
   have h2_le_exp6 : (2 : ℝ) ≤ Real.exp 6 := by
     linarith [Real.add_one_le_exp (1 : ℝ), Real.exp_le_exp.mpr (by norm_num : (1 : ℝ) ≤ 6)]
   have hlog : (N : ℝ) ^ 3 = Real.exp (3 * Real.log (N : ℝ)) := by
-    rw [← Real.exp_log hN_pos, ← Real.exp_nat_mul]; norm_num
+    rw [← Real.exp_log hN_pos, ← exp_natCast_mul]; norm_num
   have hexp3_le : Real.exp 3 ≤ (5 : ℝ) ^ 2 := by
     have he1 : Real.exp 1 ≤ 2.8 := by linarith [Real.exp_one_lt_d9]
-    have he3 : Real.exp 3 = Real.exp 1 ^ 3 := by rw [← Real.exp_nat_mul]; norm_num
+    have he3 : Real.exp 3 = Real.exp 1 ^ 3 := by rw [← exp_natCast_mul]; norm_num
     rw [he3]; exact (pow_le_pow_left₀ (Real.exp_nonneg 1) he1 3).trans (by norm_num)
   calc 2 * (N : ℝ) ^ 3 = 2 * Real.exp (3 * Real.log (N : ℝ)) := by rw [hlog]
     _ ≤ Real.exp 6 * Real.exp (3 * Real.log (N : ℝ)) :=
         mul_le_mul_of_nonneg_right h2_le_exp6 (Real.exp_nonneg _)
     _ = Real.exp (6 + 3 * Real.log (N : ℝ)) := (Real.exp_add _ _).symm
     _ ≤ Real.exp (3 * (k : ℝ)) := Real.exp_le_exp.mpr (by linarith)
-    _ = Real.exp 3 ^ k := by rw [mul_comm, Real.exp_nat_mul]
+    _ = Real.exp 3 ^ k := by rw [mul_comm, exp_natCast_mul]
     _ ≤ ((5 : ℝ) ^ 2) ^ k := pow_le_pow_left₀ (Real.exp_nonneg 3) hexp3_le k
     _ = (5 : ℝ) ^ (2 * k) := (pow_mul (5 : ℝ) 2 k).symm
 
@@ -772,8 +695,20 @@ theorem eLpNorm_opNorm_bilinearGaussianMatrix_le {A B C E : Type*}
             ‖(M₂ g).toEuclideanLin.toContinuousLinearMap‖ ^ (2 * k)) := by
     simp_rw [hZ_eq g]
     have hb := integral_opNorm_pow_two_mul_gaussianMatrixSeries_le (S g) hk1
-    rw [hS_gram1 g, hS_gram2 g, Matrix.opNorm_toEuclideanLin_mul_transpose_self,
-      Matrix.opNorm_toEuclideanLin_transpose_mul_self] at hb
+    rw [hS_gram1 g, hS_gram2 g] at hb
+    have hM₁_sq : ‖(M₁ g * (M₁ g)ᵀ).toEuclideanLin.toContinuousLinearMap‖ =
+        ‖(M₁ g).toEuclideanLin.toContinuousLinearMap‖ ^ 2 := by
+      open scoped Matrix.Norms.L2Operator in
+      simpa only [Matrix.l2_opNorm_def, LinearEquiv.trans_apply,
+        Matrix.conjTranspose_eq_transpose_of_trivial, sq] using
+        Matrix.l2_opNorm_mul_conjTranspose_self (M₁ g)
+    have hM₂_sq : ‖((M₂ g)ᵀ * M₂ g).toEuclideanLin.toContinuousLinearMap‖ =
+        ‖(M₂ g).toEuclideanLin.toContinuousLinearMap‖ ^ 2 := by
+      open scoped Matrix.Norms.L2Operator in
+      simpa only [Matrix.l2_opNorm_def, LinearEquiv.trans_apply,
+        Matrix.conjTranspose_eq_transpose_of_trivial, sq] using
+        Matrix.l2_opNorm_conjTranspose_mul_self (M₂ g)
+    rw [hM₁_sq, hM₂_sq] at hb
     set u := ‖(M₁ g).toEuclideanLin.toContinuousLinearMap‖
     set v := ‖(M₂ g).toEuclideanLin.toContinuousLinearMap‖
     have hmax : (max (u ^ 2) (v ^ 2)) ^ k ≤ u ^ (2 * k) + v ^ (2 * k) := by
@@ -814,9 +749,25 @@ theorem eLpNorm_opNorm_bilinearGaussianMatrix_le {A B C E : Type*}
       exact (show Fintype.card E + Fintype.card B * Fintype.card C ≤
           (Fintype.card B + Fintype.card E + 1) * (Fintype.card C + 1) by nlinarith).trans
         (Nat.mul_le_mul (by dsimp [N, tensorDimSum]; omega) (by dsimp [N, tensorDimSum]; omega))
-    · rw [hT₁_g1, Matrix.opNorm_toEuclideanLin_mul_transpose_self]
+    · rw [hT₁_g1]
+      have hsq : ‖(flatteningABCtoE H * (flatteningABCtoE H)ᵀ
+            ).toEuclideanLin.toContinuousLinearMap‖ =
+          ‖(flatteningABCtoE H).toEuclideanLin.toContinuousLinearMap‖ ^ 2 := by
+        open scoped Matrix.Norms.L2Operator in
+        simpa only [Matrix.l2_opNorm_def, LinearEquiv.trans_apply,
+          Matrix.conjTranspose_eq_transpose_of_trivial, sq] using
+          Matrix.l2_opNorm_mul_conjTranspose_self (flatteningABCtoE H)
+      rw [hsq]
       exact pow_le_pow_left₀ (norm_nonneg _) (opNorm_flatteningABCtoE_le_fourFlatteningNorm H) 2
-    · rw [hT₁_g2, Matrix.opNorm_toEuclideanLin_transpose_mul_self]
+    · rw [hT₁_g2]
+      have hsq : ‖((flatteningBCtoAE H)ᵀ * flatteningBCtoAE H
+            ).toEuclideanLin.toContinuousLinearMap‖ =
+          ‖(flatteningBCtoAE H).toEuclideanLin.toContinuousLinearMap‖ ^ 2 := by
+        open scoped Matrix.Norms.L2Operator in
+        simpa only [Matrix.l2_opNorm_def, LinearEquiv.trans_apply,
+          Matrix.conjTranspose_eq_transpose_of_trivial, sq] using
+          Matrix.l2_opNorm_conjTranspose_mul_self (flatteningBCtoAE H)
+      rw [hsq]
       exact pow_le_pow_left₀ (norm_nonneg _) (opNorm_flatteningBCtoAE_le_fourFlatteningNorm H) 2
   have hM₂_int_le :
       ∫ g : A → ℝ, ‖(M₂ g).toEuclideanLin.toContinuousLinearMap‖ ^ (2 * k) ∂μA ≤
@@ -826,9 +777,25 @@ theorem eLpNorm_opNorm_bilinearGaussianMatrix_le {A B C E : Type*}
       exact (show Fintype.card B * Fintype.card E + Fintype.card C ≤
           (Fintype.card B + Fintype.card C + 1) * (Fintype.card E + 1) by nlinarith).trans
         (Nat.mul_le_mul (by dsimp [N, tensorDimSum]; omega) (by dsimp [N, tensorDimSum]; omega))
-    · rw [hT₂_g1, Matrix.opNorm_toEuclideanLin_mul_transpose_self]
+    · rw [hT₂_g1]
+      have hsq : ‖(flatteningACtoBE H * (flatteningACtoBE H)ᵀ
+            ).toEuclideanLin.toContinuousLinearMap‖ =
+          ‖(flatteningACtoBE H).toEuclideanLin.toContinuousLinearMap‖ ^ 2 := by
+        open scoped Matrix.Norms.L2Operator in
+        simpa only [Matrix.l2_opNorm_def, LinearEquiv.trans_apply,
+          Matrix.conjTranspose_eq_transpose_of_trivial, sq] using
+          Matrix.l2_opNorm_mul_conjTranspose_self (flatteningACtoBE H)
+      rw [hsq]
       exact pow_le_pow_left₀ (norm_nonneg _) (opNorm_flatteningACtoBE_le_fourFlatteningNorm H) 2
-    · rw [hT₂_g2, Matrix.opNorm_toEuclideanLin_mul_transpose_self]
+    · rw [hT₂_g2]
+      have hsq : ‖(flatteningABEtoC H * (flatteningABEtoC H)ᵀ
+            ).toEuclideanLin.toContinuousLinearMap‖ =
+          ‖(flatteningABEtoC H).toEuclideanLin.toContinuousLinearMap‖ ^ 2 := by
+        open scoped Matrix.Norms.L2Operator in
+        simpa only [Matrix.l2_opNorm_def, LinearEquiv.trans_apply,
+          Matrix.conjTranspose_eq_transpose_of_trivial, sq] using
+          Matrix.l2_opNorm_mul_conjTranspose_self (flatteningABEtoC H)
+      rw [hsq]
       exact pow_le_pow_left₀ (norm_nonneg _) (opNorm_flatteningABEtoC_le_fourFlatteningNorm H) 2
   set f : (A → ℝ) × (B → ℝ) → ℝ := fun gh ↦
     ‖(bilinearGaussianMatrix H gh.1 gh.2).toEuclideanLin.toContinuousLinearMap‖
@@ -952,39 +919,6 @@ private lemma opNorm_map_im_le {m n : Type*} [Fintype m] [Fintype n] [DecidableE
   rw [him_eq]; refine (opNorm_map_re_le ((-Complex.I) • M)).trans ?_
   rw [map_smul, map_smul, norm_smul, norm_neg, Complex.norm_I, one_mul]
 
-private lemma opNorm_map_ofReal_le {m n : Type*} [Fintype m] [Fintype n] [DecidableEq n]
-    (M : Matrix m n ℝ) :
-    ‖(M.map Complex.ofReal).toEuclideanLin.toContinuousLinearMap‖ ≤
-      ‖M.toEuclideanLin.toContinuousLinearMap‖ := by
-  let TC := (M.map Complex.ofReal).toEuclideanLin.toContinuousLinearMap
-  let TR := M.toEuclideanLin.toContinuousLinearMap
-  refine ContinuousLinearMap.opNorm_le_bound TC (norm_nonneg TR) fun w ↦ ?_
-  refine (sq_le_sq₀ (norm_nonneg _) (by positivity)).mp ?_
-  let u : EuclideanSpace ℝ n := toLp 2 (fun j : n ↦ (w j).re)
-  let v : EuclideanSpace ℝ n := toLp 2 (fun j : n ↦ (w j).im)
-  have hw_sq : ‖w‖ ^ 2 = ‖u‖ ^ 2 + ‖v‖ ^ 2 := by
-    rw [EuclideanSpace.norm_sq_eq w, EuclideanSpace.norm_sq_eq u, EuclideanSpace.norm_sq_eq v,
-      ← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl fun j _ ↦ by
-      simpa [u, v, Real.norm_eq_abs, sq_abs, Complex.normSq_apply, sq] using Complex.sq_norm (w j)
-  have hTC_sq : ‖TC w‖ ^ 2 = ‖TR u‖ ^ 2 + ‖TR v‖ ^ 2 := by
-    rw [EuclideanSpace.norm_sq_eq (TC w), EuclideanSpace.norm_sq_eq (TR u),
-      EuclideanSpace.norm_sq_eq (TR v), ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    have hre : ((TC w) i).re = (TR u) i := by
-      simp [TC, TR, u, Matrix.toLpLin_apply, Matrix.mulVec, dotProduct]
-    have him : ((TC w) i).im = (TR v) i := by
-      simp [TC, TR, v, Matrix.toLpLin_apply, Matrix.mulVec, dotProduct]
-    rw [← hre, ← him, Real.norm_eq_abs, Real.norm_eq_abs, sq_abs, sq_abs]
-    simpa [Complex.normSq_apply, sq] using Complex.sq_norm ((TC w) i)
-  have hu : ‖TR u‖ ^ 2 ≤ ‖TR‖ ^ 2 * ‖u‖ ^ 2 := by
-    rw [← mul_pow]; exact pow_le_pow_left₀ (norm_nonneg _) (TR.le_opNorm u) 2
-  have hv : ‖TR v‖ ^ 2 ≤ ‖TR‖ ^ 2 * ‖v‖ ^ 2 := by
-    rw [← mul_pow]; exact pow_le_pow_left₀ (norm_nonneg _) (TR.le_opNorm v) 2
-  calc ‖TC w‖ ^ 2 = ‖TR u‖ ^ 2 + ‖TR v‖ ^ 2 := hTC_sq
-    _ ≤ ‖TR‖ ^ 2 * ‖u‖ ^ 2 + ‖TR‖ ^ 2 * ‖v‖ ^ 2 := add_le_add hu hv
-    _ = (‖TR‖ * ‖w‖) ^ 2 := by rw [← mul_add, ← hw_sq, mul_pow]
-
 /-- Taking the entrywise real part does not increase `fourFlatteningNorm`. -/
 theorem fourFlatteningNorm_re_le {A B C E : Type*}
     [Fintype A] [Fintype B] [Fintype C] [Fintype E]
@@ -1039,7 +973,18 @@ private lemma opNorm_bilinearGaussianMatrixComplex_le_add_re_im {A B C E : Type*
   rw [hdecomp, map_add, map_add, map_smul, map_smul]
   refine (norm_add_le _ _).trans ?_
   rw [norm_smul, Complex.norm_I, one_mul]
-  exact add_le_add (opNorm_map_ofReal_le _) (opNorm_map_ofReal_le _)
+  open scoped Matrix.Norms.L2Operator in
+  have hre : ‖((bilinearGaussianMatrix Hre g h).map Complex.ofReal
+      ).toEuclideanLin.toContinuousLinearMap‖ =
+      ‖(bilinearGaussianMatrix Hre g h).toEuclideanLin.toContinuousLinearMap‖ := by
+    simpa only [Matrix.l2_opNorm_def, LinearEquiv.trans_apply] using
+      Matrix.l2_opNorm_map_ofReal (bilinearGaussianMatrix Hre g h)
+  have him : ‖((bilinearGaussianMatrix Him g h).map Complex.ofReal
+      ).toEuclideanLin.toContinuousLinearMap‖ =
+      ‖(bilinearGaussianMatrix Him g h).toEuclideanLin.toContinuousLinearMap‖ := by
+    simpa only [Matrix.l2_opNorm_def, LinearEquiv.trans_apply] using
+      Matrix.l2_opNorm_map_ofReal (bilinearGaussianMatrix Him g h)
+  exact le_of_eq (by rw [hre, him])
 
 /-- The Euclidean operator norm of `bilinearGaussianMatrixComplex H` belongs to `L^q` for all
 finite `q` under the product standard Gaussian measure. -/
@@ -1269,15 +1214,16 @@ theorem sharpness_bilinearGaussianMatrix_mixed_flattenings {n : ℕ} (hn : 1 ≤
     split_ifs <;> simp
   have hAC_le :
       ‖(flatteningACtoBE (diagonalBilinearTensor n)).toEuclideanLin.toContinuousLinearMap‖ ≤ 1 := by
-    have h := Matrix.opNorm_toEuclideanLin_le_sqrt_mul
-      (flatteningACtoBE (diagonalBilinearTensor n)) zero_le_one zero_le_one
+    open scoped Matrix.Norms.L2Operator in
+    have h := Matrix.l2_opNorm_le_sqrt_mul_of_row_col_sum_le
+      (flatteningACtoBE (diagonalBilinearTensor n)) (r := 1) (c := 1)
       (fun ⟨b, _⟩ ↦ by
         rw [Fintype.sum_prod_type]; simp_rw [Fin.sum_univ_one]
         simp [flatteningACtoBE_apply, diagonalBilinearTensor, hnorm_ite])
       (fun ⟨a, _⟩ ↦ by
         rw [Fintype.sum_prod_type]; simp_rw [Fin.sum_univ_one]
         simp [flatteningACtoBE_apply, diagonalBilinearTensor, hnorm_ite])
-    simpa using h
+    simpa only [Matrix.l2_opNorm_def, LinearEquiv.trans_apply, mul_one, Real.sqrt_one] using h
   have hAC :
       ‖(flatteningACtoBE (diagonalBilinearTensor n)).toEuclideanLin.toContinuousLinearMap‖ = 1 := by
     refine le_antisymm hAC_le ?_
@@ -1293,8 +1239,9 @@ theorem sharpness_bilinearGaussianMatrix_mixed_flattenings {n : ℕ} (hn : 1 ≤
   have hABC_le :
       ‖(flatteningABCtoE (diagonalBilinearTensor n)).toEuclideanLin.toContinuousLinearMap‖ ≤
         Real.sqrt n := by
-    have h := Matrix.opNorm_toEuclideanLin_le_sqrt_mul
-      (flatteningABCtoE (diagonalBilinearTensor n)) (Nat.cast_nonneg n) zero_le_one
+    open scoped Matrix.Norms.L2Operator in
+    have h := Matrix.l2_opNorm_le_sqrt_mul_of_row_col_sum_le
+      (flatteningABCtoE (diagonalBilinearTensor n)) (r := n) (c := 1)
       (fun _ ↦ by
         rw [Fintype.sum_prod_type]; simp_rw [Fintype.sum_prod_type, Fin.sum_univ_one]
         simp [flatteningABCtoE_apply, diagonalBilinearTensor, hnorm_ite])
@@ -1302,7 +1249,7 @@ theorem sharpness_bilinearGaussianMatrix_mixed_flattenings {n : ℕ} (hn : 1 ≤
         rw [Fin.sum_univ_one]
         simp only [flatteningABCtoE_apply, diagonalBilinearTensor, hnorm_ite]
         split_ifs <;> norm_num)
-    simpa using h
+    simpa only [Matrix.l2_opNorm_def, LinearEquiv.trans_apply, mul_one] using h
   have hABE_eq : flatteningABEtoC (diagonalBilinearTensor n) =
       flatteningABCtoE (diagonalBilinearTensor n) := rfl
   have hABC_ge :
@@ -1350,10 +1297,12 @@ theorem sharpness_bilinearGaussianMatrix_mixed_flattenings {n : ℕ} (hn : 1 ≤
       have hZ00 : Z 0 0 = ∑ a : Fin n, g a * h a := by
         simp [Z, bilinearGaussianMatrix_apply, diagonalBilinearTensor]
       apply le_antisymm
-      · have h := Matrix.opNorm_toEuclideanLin_le_sqrt_mul Z (abs_nonneg (Z 0 0))
-          (abs_nonneg (Z 0 0))
+      · open scoped Matrix.Norms.L2Operator in
+        have h := Matrix.l2_opNorm_le_sqrt_mul_of_row_col_sum_le Z
+          (r := |Z 0 0|) (c := |Z 0 0|)
           (fun i ↦ by rw [Subsingleton.elim i 0, Fin.sum_univ_one, Real.norm_eq_abs])
           (fun j ↦ by rw [Subsingleton.elim j 0, Fin.sum_univ_one, Real.norm_eq_abs])
+        rw [Matrix.l2_opNorm_def, LinearEquiv.trans_apply] at h
         rwa [← sq, Real.sqrt_sq (abs_nonneg _), hZ00] at h
       · open scoped Matrix.Norms.L2Operator in
         have he := Matrix.norm_apply_le_l2_opNorm Z 0 0

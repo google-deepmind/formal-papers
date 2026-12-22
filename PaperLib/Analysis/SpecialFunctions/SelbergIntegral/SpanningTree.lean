@@ -38,6 +38,11 @@ tree-peeling cluster bound:
   with antitone edge weights and cut-edge minimality.
 * `Fin.sum_Ici_peel_succAbove`, `Fin.sum_Ici_peel_add`, `Fin.sum_Ici_peel_zero`: Hepp-sector
   tail-sum invariants under leaf deletion.
+
+## References
+
+* Yury A. Neretin, *On the Dotsenko-Fateev complex twin of the Selberg integral and its
+  extensions*, arXiv:2212.09112 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

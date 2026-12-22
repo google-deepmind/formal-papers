@@ -153,7 +153,7 @@ private def sigmaLexFinSuccOrderIso {k : ℕ} (L : Fin (k + 1) → Type u) [∀ 
 private def subtypeSplitOrderIso {α : Type u} [LinearOrder α] (f : α ↪o ℤ) :
     α ≃o {a : α // f a < 0} ⊕ₗ {a : α // 0 ≤ f a} where
   toFun a := if h : f a < 0 then toLex (Sum.inl ⟨a, h⟩) else toLex (Sum.inr ⟨a, not_lt.mp h⟩)
-  invFun s := match ofLex s with | Sum.inl x => x.1 | Sum.inr x => x.1
+  invFun s := match ofLex s with | Sum.inl x => x.val | Sum.inr x => x.val
   left_inv a := by by_cases h : f a < 0 <;> simp [h]
   right_inv s := by
     induction s using Lex.rec with
@@ -186,7 +186,7 @@ private def fiberSigmaOrderIsoOfEmb {M : Type u} [LinearOrder M] {ι : Type v} [
     {L : ι → Type w} [∀ i, LinearOrder (L i)] (φ : M ↪o Σₗ i : ι, L i) :
     M ≃o Σₗ i : ι, {m : M // (ofLex (φ m)).1 = i} where
   toFun m := toLex ⟨(ofLex (φ m)).1, ⟨m, rfl⟩⟩
-  invFun p := (ofLex p).2.1
+  invFun p := (ofLex p).2.val
   left_inv _ := rfl
   right_inv p := by induction p using Lex.rec with | h p => obtain ⟨i, ⟨m, rfl⟩⟩ := p; rfl
   map_rel_iff' {m₁ m₂} := by
@@ -208,7 +208,7 @@ private def fiberSigmaOrderIsoOfEmb {M : Type u} [LinearOrder M] {ι : Type v} [
 private def fiberEmbOfEmb {M : Type u} [LinearOrder M] {ι : Type v} [LinearOrder ι]
     {L : ι → Type w} [∀ i, LinearOrder (L i)] (φ : M ↪o Σₗ i : ι, L i) (i : ι) :
     {m : M // (ofLex (φ m)).1 = i} ↪o L i :=
-  OrderEmbedding.ofStrictMono (fun m ↦ m.2 ▸ (ofLex (φ m.1)).2) fun m₁ m₂ hm ↦ by
+  OrderEmbedding.ofStrictMono (fun m ↦ m.property ▸ (ofLex (φ m.val)).2) fun m₁ m₂ hm ↦ by
     obtain ⟨m₁, h₁⟩ := m₁; obtain ⟨m₂, h₂⟩ := m₂
     have h12 : (toLex ⟨i, h₁ ▸ (ofLex (φ m₁)).2⟩ : Σₗ j, L j) = φ m₁ := by cases h₁; simp
     have h22 : (toLex ⟨i, h₂ ▸ (ofLex (φ m₂)).2⟩ : Σₗ j, L j) = φ m₂ := by cases h₂; simp
@@ -309,13 +309,13 @@ private lemma sum_mono_index {ι₁ ι₂ : Type v} [LinearOrder ι₁] [LinearO
     fun i ↦ OrderEmbedding.id (α := (f (e i)).ToType)).type_le_type
 
 private lemma sum_subtype_ne_zero {ι : Type v} [LinearOrder ι] (f : ι → OrderType.{u}) :
-    sum (fun i : {i : ι // f i ≠ 0} ↦ f i.1) = sum f := by
+    sum (fun i : {i : ι // f i ≠ 0} ↦ f i.val) = sum f := by
   rw [sum_def, sum_def]
   have hne : ∀ (p : Σₗ i : ι, (f i).ToType), f (ofLex p).1 ≠ 0 := fun p h0 ↦
     (by rw [← @type_eq_zero (f (ofLex p).1).ToType, type_toType]; exact h0 :
       IsEmpty (f (ofLex p).1).ToType).false (ofLex p).2
   refine type_congr
-    { toFun := fun p ↦ toLex ⟨(ofLex p).1.1, (ofLex p).2⟩
+    { toFun := fun p ↦ toLex ⟨(ofLex p).1.val, (ofLex p).2⟩
       invFun := fun q ↦ toLex ⟨⟨(ofLex q).1, hne q⟩, (ofLex q).2⟩
       left_inv := fun p ↦ by induction p using Lex.rec with | h p => obtain ⟨⟨_, _⟩, _⟩ := p; rfl
       right_inv := fun q ↦ by induction q using Lex.rec with | h q => obtain ⟨_, _⟩ := q; rfl
@@ -326,7 +326,7 @@ private lemma sum_subtype_ne_zero {ι : Type v} [LinearOrder ι] (f : ι → Ord
           | h p₂ =>
             obtain ⟨⟨i₁, hi₁⟩, x₁⟩ := p₁; obtain ⟨⟨i₂, hi₂⟩, x₂⟩ := p₂
             change (toLex ⟨i₁, x₁⟩ : Σₗ i, (f i).ToType) ≤ toLex ⟨i₂, x₂⟩ ↔
-              (toLex ⟨⟨i₁, hi₁⟩, x₁⟩ : Σₗ j : {i : ι // f i ≠ 0}, (f j.1).ToType) ≤
+              (toLex ⟨⟨i₁, hi₁⟩, x₁⟩ : Σₗ j : {i : ι // f i ≠ 0}, (f j.val).ToType) ≤
                 toLex ⟨⟨i₂, hi₂⟩, x₂⟩
             by_cases h : i₁ = i₂
             · subst h; rw [sigmaLex_mk_le_mk_iff, sigmaLex_mk_le_mk_iff]
@@ -474,14 +474,14 @@ theorem IsBasicIndex.of_le {o₁ o₂ : OrderType.{u}} (ho₂ : IsBasicIndex o�
     have hneg : type {a : α // g a < 0} ≤ omegaStar := by
       rw [← lift_type_nat_dual, ← type_ulift, type_le_type_iff]
       refine ⟨OrderEmbedding.ofStrictMono
-        (fun a ↦ ULift.up (OrderDual.toDual (-g a.1 - 1).toNat)) fun a₁ a₂ ha ↦ ?_⟩
-      change (-g a₂.1 - 1).toNat < (-g a₁.1 - 1).toNat
-      have hlt := g.lt_iff_lt.mpr ha; have := a₁.2; have := a₂.2; omega
+        (fun a ↦ ULift.up (OrderDual.toDual (-g a.val - 1).toNat)) fun a₁ a₂ ha ↦ ?_⟩
+      change (-g a₂.val - 1).toNat < (-g a₁.val - 1).toNat
+      have hlt := g.lt_iff_lt.mpr ha; have := a₁.property; have := a₂.property; omega
     have hnonneg : type {a : α // 0 ≤ g a} ≤ omega0 := by
       rw [omega0, ← type_ulift, type_le_type_iff]
-      refine ⟨OrderEmbedding.ofStrictMono (fun a ↦ ULift.up (g a.1).toNat) fun a₁ a₂ ha ↦ ?_⟩
-      change (g a₁.1).toNat < (g a₂.1).toNat
-      have hlt := g.lt_iff_lt.mpr ha; have := a₁.2; have := a₂.2; omega
+      refine ⟨OrderEmbedding.ofStrictMono (fun a ↦ ULift.up (g a.val).toNat) fun a₁ a₂ ha ↦ ?_⟩
+      change (g a₁.val).toNat < (g a₂.val).toNat
+      have hlt := g.lt_iff_lt.mpr ha; have := a₁.property; have := a₂.property; omega
     rw [(subtypeSplitOrderIso g).type_congr, type_lex_sum]
     have h_not_star : ∀ {t : OrderType.{u}}, t ≤ omega0 →
         t = omegaStar ∨ t = zeta → False := fun ht h => h.elim (fun h1 ↦ not_omegaStar_le_omega0
@@ -987,7 +987,8 @@ theorem isVeryDiscreteAt_one_iff {o : OrderType.{u}} :
       ⟨fun hne ↦ (hf01 i).resolve_left hne, fun hi ↦ by dsimp [S] at hi; rw [hi]; exact one_ne_zero⟩
     have hsum1 : @sum ι inst f = sum (fun _ : ↥S ↦ (1 : OrderType.{u})) := by
       rw [← sum_subtype_ne_zero f]
-      exact sum_congr ⟨Equiv.subtypeEquivRight hne_iff, Iff.rfl⟩ fun i ↦ (hne_iff i.1).mp i.2
+      exact sum_congr ⟨Equiv.subtypeEquivRight hne_iff, Iff.rfl⟩ fun i ↦
+          (hne_iff i.val).mp i.property
     rw [hsum1, sum_const_one]; exact hι.subtype S
   · have hconst : ∀ (ι : Type 0) [LinearOrder ι],
         lift.{u} (type ι) = sum (fun _ : ι ↦ (1 : OrderType.{u})) := fun ι _ ↦ by
@@ -1239,11 +1240,11 @@ theorem not_isVeryDiscreteAt_omegaPow_succ (n : ℕ) :
     let J : Type u := {i : ι // f i ≠ 0}
     have hJ : IsBasicIndex (type J) := hι.subtype {i : ι | f i ≠ 0}
     have heqJ : (omegaPow (n + 1) : OrderType.{u}) + omegaPow (n + 1) =
-        sum (fun j : J ↦ f j.1) := by rw [heq, @sum_subtype_ne_zero ι inst f]
+        sum (fun j : J ↦ f j.val) := by rw [heq, @sum_subtype_ne_zero ι inst f]
     rw [← type_toType (omegaPow (n + 1) : OrderType.{u}), ← type_lex_sum, sum_def,
       type_eq_type] at heqJ
     obtain ⟨Φ⟩ := heqJ; obtain ⟨w₀, hw₀⟩ := omegaPow_exists_min.{u} (n + 1)
-    let q (x : (omegaPow (n + 1) : OrderType.{u}).ToType) : Σₗ j : J, (f j.1).ToType :=
+    let q (x : (omegaPow (n + 1) : OrderType.{u}).ToType) : Σₗ j : J, (f j.val).ToType :=
       Φ (toLex (Sum.inl x))
     have hbot : ∀ z : (omegaPow (n + 1) : OrderType.{u}).ToType ⊕ₗ
         (omegaPow (n + 1) : OrderType.{u}).ToType, toLex (Sum.inl w₀) ≤ z := fun z ↦ by
@@ -1254,10 +1255,10 @@ theorem not_isVeryDiscreteAt_omegaPow_succ (n : ℕ) :
         · exact Sum.Lex.inl_le_inr w₀ w
     let jMin : J := (ofLex (q w₀)).1
     have hjMin : ∀ j : J, jMin ≤ j := fun j ↦ by
-      have : Nonempty (f j.1).ToType := by rw [← type_ne_zero_iff, type_toType]; exact j.2
+      have : Nonempty (f j.val).ToType := by rw [← type_ne_zero_iff, type_toType]; exact j.property
       have hle := hbot (Φ.symm (toLex ⟨j, Classical.arbitrary _⟩))
       rw [← Φ.le_iff_le, Φ.apply_symm_apply] at hle
-      have hle' : (toLex ⟨jMin, (ofLex (q w₀)).2⟩ : Σₗ i : J, (f i.1).ToType) ≤
+      have hle' : (toLex ⟨jMin, (ofLex (q w₀)).2⟩ : Σₗ i : J, (f i.val).ToType) ≤
           toLex ⟨j, Classical.arbitrary _⟩ := by simpa [jMin, q] using hle
       rcases eq_or_ne jMin j with rfl | hne_j; · exact le_rfl
       · exact ((sigmaLex_mk_le_mk_iff_of_ne hne_j).mp hle').le
@@ -1273,24 +1274,24 @@ theorem not_isVeryDiscreteAt_omegaPow_succ (n : ℕ) :
     let r : ℕ := Fintype.card ↥(Set.Iic jStar)
     let eIic : ↥(Set.Iic jStar) ≃o Fin r := (Fintype.orderIsoFinOfCardEq _ rfl).symm
     have hW_le_Iic : (omegaPow (n + 1) : OrderType.{u}) ≤
-        sum (fun j : ↥(Set.Iic jStar) ↦ f j.1.1) := by
+        sum (fun j : ↥(Set.Iic jStar) ↦ f j.val.val) := by
       rw [← type_toType (omegaPow (n + 1) : OrderType.{u}), sum_def, type_le_type_iff]
       have hle_star : ∀ x, (ofLex (q x)).1 ≤ jStar := fun x ↦ by
-        have hlt : (toLex ⟨(ofLex (q x)).1, (ofLex (q x)).2⟩ : Σₗ j : J, (f j.1).ToType) <
+        have hlt : (toLex ⟨(ofLex (q x)).1, (ofLex (q x)).2⟩ : Σₗ j : J, (f j.val).ToType) <
             toLex ⟨jStar, (ofLex (Φ b₁)).2⟩ := Φ.lt_iff_lt.mpr (Sum.Lex.inl_lt_inr x w₀)
         rcases eq_or_ne (ofLex (q x)).1 jStar with he | hne
         · exact he.le
         · exact ((sigmaLex_mk_lt_mk_iff_of_ne hne).mp hlt).le
       refine ⟨OrderEmbedding.ofStrictMono
         (fun x ↦ toLex ⟨⟨(ofLex (q x)).1, hle_star x⟩, (ofLex (q x)).2⟩) fun x₁ x₂ hx ↦ ?_⟩
-      have hφ : (toLex ⟨(ofLex (q x₁)).1, (ofLex (q x₁)).2⟩ : Σₗ j : J, (f j.1).ToType) <
+      have hφ : (toLex ⟨(ofLex (q x₁)).1, (ofLex (q x₁)).2⟩ : Σₗ j : J, (f j.val).ToType) <
           toLex ⟨(ofLex (q x₂)).1, (ofLex (q x₂)).2⟩ :=
         Φ.lt_iff_lt.mpr (Sum.Lex.inl_lt_inl_iff.mpr hx)
       by_cases h12 : (ofLex (q x₁)).1 = (ofLex (q x₂)).1
       · have hpair : ∀ {a₁ a₂ : J} (_ : a₁ = a₂) (ha₁ : a₁ ≤ jStar) (ha₂ : a₂ ≤ jStar)
-            (y₁ : (f a₁.1).ToType) (y₂ : (f a₂.1).ToType),
-            (toLex ⟨a₁, y₁⟩ : Σₗ j : J, (f j.1).ToType) < toLex ⟨a₂, y₂⟩ →
-            (toLex ⟨⟨a₁, ha₁⟩, y₁⟩ : Σₗ j : ↥(Set.Iic jStar), (f j.1.1).ToType) <
+            (y₁ : (f a₁.val).ToType) (y₂ : (f a₂.val).ToType),
+            (toLex ⟨a₁, y₁⟩ : Σₗ j : J, (f j.val).ToType) < toLex ⟨a₂, y₂⟩ →
+            (toLex ⟨⟨a₁, ha₁⟩, y₁⟩ : Σₗ j : ↥(Set.Iic jStar), (f j.val.val).ToType) <
               toLex ⟨⟨a₂, ha₂⟩, y₂⟩ := by
           intro a₁ a₂ ha _ _ y₁ y₂ hlt; subst ha
           rcases Sigma.Lex.lt_def.mp hlt with hne | ⟨_, hres⟩
@@ -1301,16 +1302,16 @@ theorem not_isVeryDiscreteAt_omegaPow_succ (n : ℕ) :
             ⟨(ofLex (q x₂)).1, hle_star x₂⟩ := fun he ↦ h12 (congrArg Subtype.val he)
         exact (sigmaLex_mk_lt_mk_iff_of_ne hs).mpr ((sigmaLex_mk_lt_mk_iff_of_ne h12).mp hφ)
     have hW_le_fin : (omegaPow (n + 1) : OrderType.{u}) ≤
-        sum (fun t : Fin r ↦ f (eIic.symm t).1.1) := by
-      have hcongr : sum (fun j : ↥(Set.Iic jStar) ↦ f j.1.1) =
-          sum (fun t : Fin r ↦ f (eIic.symm t).1.1) := by
-        rw [← lift_id (sum (fun t : Fin r ↦ f (eIic.symm t).1.1)), ← sum_ulift,
-          ← lift_id (sum (fun j : ↥(Set.Iic jStar) ↦ f j.1.1)), ← sum_ulift]
+        sum (fun t : Fin r ↦ f (eIic.symm t).val.val) := by
+      have hcongr : sum (fun j : ↥(Set.Iic jStar) ↦ f j.val.val) =
+          sum (fun t : Fin r ↦ f (eIic.symm t).val.val) := by
+        rw [← lift_id (sum (fun t : Fin r ↦ f (eIic.symm t).val.val)), ← sum_ulift,
+          ← lift_id (sum (fun j : ↥(Set.Iic jStar) ↦ f j.val.val)), ← sum_ulift]
         exact sum_congr (ULift.orderIso.trans (eIic.trans ULift.orderIso.symm)) fun j ↦ by
-          change f j.down.1.1 = f (eIic.symm (eIic j.down)).1.1; rw [eIic.symm_apply_apply]
+          change f j.down.val.val = f (eIic.symm (eIic j.down)).val.val; rw [eIic.symm_apply_apply]
       exact hcongr ▸ hW_le_Iic
     obtain ⟨t, ht⟩ := omegaPow_le_sum_fin_iff.mp hW_le_fin
-    obtain ⟨β, hβ_lt, hβ⟩ := hf (eIic.symm t).1.1
+    obtain ⟨β, hβ_lt, hβ⟩ := hf (eIic.symm t).val.val
     rw [Nat.cast_succ] at hβ_lt
     exact ih ((hβ.mono (_root_.Order.lt_succ_iff.mp hβ_lt)).of_le ht)
 /-- For `1 ≤ n`, `ω^n` does not belong to stage `n - 1` of the very discrete hierarchy. -/

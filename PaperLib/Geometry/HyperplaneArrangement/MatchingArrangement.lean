@@ -42,6 +42,12 @@ bridge via Athanasiadis's method.
   `HyperplaneArrangement.k2EdgeIdx`, `HyperplaneArrangement.charPolySet_matchingArrangement_k2`,
   `HyperplaneArrangement.p3EdgeIdx`,
   `HyperplaneArrangement.charPolySet_matchingArrangement_pathGraph_three`.
+
+## References
+
+* Aleksey Bolotnikov, Anwar Irmatov, *On the matching arrangement of a graph, improper weight
+  function problem and its application*, arXiv:2411.19351 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -562,7 +568,7 @@ private noncomputable def boundedEdgeSeqs (G : SimpleGraph V) (edgeIdx : G.edgeS
   classical
   let _ : Fintype G.edgeSet := Fintype.ofEquiv (Fin n) edgeIdx.symm
   exact (Finset.univ : Finset (Fin (n + 1))).biUnion fun k ↦
-    (Finset.univ : Finset (Fin k.1 → G.edgeSet)).image List.ofFn
+    (Finset.univ : Finset (Fin k.val → G.edgeSet)).image List.ofFn
 
 private lemma mem_boundedEdgeSeqs_of_nodup (G : SimpleGraph V) (edgeIdx : G.edgeSet ≃ Fin n)
     {es : List G.edgeSet} (hnodup : es.Nodup) :
@@ -584,8 +590,8 @@ noncomputable def matchingArrangement (G : SimpleGraph V) (edgeIdx : G.edgeSet �
     Finset (AffineHyperplane ℝ (EuclideanSpace ℝ (Fin n))) := by
   classical
   exact ((boundedEdgeSeqs G edgeIdx).filter (fun es ↦ G.IsMatchingSequence es)).attach.image
-    fun x ↦ matchingHyperplane edgeIdx x.1 (Finset.mem_filter.mp x.2).2.ne_nil
-      (Finset.mem_filter.mp x.2).2.nodup
+    fun x ↦ matchingHyperplane edgeIdx x.val (Finset.mem_filter.mp x.property).2.ne_nil
+      (Finset.mem_filter.mp x.property).2.nodup
 
 /-- Membership characterization for `HyperplaneArrangement.matchingArrangement`. -/
 @[simp, grind =] theorem mem_matchingArrangement_iff (G : SimpleGraph V)
@@ -744,7 +750,7 @@ theorem eval_one_charPolySet_of_mem_inter {K : Type*} [Field K] :
         exact Finset.notMem_empty H hmem
       rw [hA_eq, charPolySet_singleton, Polynomial.eval_sub, Polynomial.eval_pow,
         Polynomial.eval_pow, Polynomial.eval_X, one_pow, one_pow, sub_self]
-    · obtain ⟨H₁, hH₁⟩ := Finset.nonempty_iff_ne_empty.mpr he
+    · obtain ⟨H₁, hH₁⟩ := Finset.ne_empty_iff_nonempty.mp he
       have hH₁_ne : H₁ ≠ H₀ := (Finset.mem_erase.mp hH₁).1
       have hH₁_mem : H₁ ∈ A := (Finset.mem_erase.mp hH₁).2
       have hinter₁ : ((H₀ : Set P) ∩ (H₁ : Set P)).Nonempty :=
@@ -861,7 +867,7 @@ theorem charPolySet_matchingArrangement_k2 :
 /-- Canonical edge indexing `(pathGraph 3).edgeSet ≃ Fin 2` mapping `0–1 ↦ 0` and `1–2 ↦ 1`. -/
 noncomputable def p3EdgeIdx : (pathGraph 3).edgeSet ≃ Fin 2 where
   toFun e := by
-    classical exact if e.1 = s(0, 1) then 0 else 1
+    classical exact if e.val = s(0, 1) then 0 else 1
   invFun i := match i with
     | 0 => ⟨s(0, 1), by rw [mem_edgeSet, pathGraph_adj]; left; rfl⟩
     | 1 => ⟨s(1, 2), by rw [mem_edgeSet, pathGraph_adj]; left; rfl⟩

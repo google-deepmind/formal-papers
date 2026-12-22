@@ -37,6 +37,11 @@ Gaussian-scale lower binomial tail bounds, and sharpness witnesses.
   `Finset.exists_card_closedHammingNbr_eq_sum_choose_sub_one`,
   `Finset.not_forall_sum_choose_sub_one_imp_le_card_closedHammingNbr`: Hamming-ball equality
   attainment and threshold-sharpness counterexamples.
+
+## References
+
+* Jacob Fox, Sammy Luo, Huy Tuan Pham, Yunkun Zhou, *Small subsets with large sumset: Beyond the
+  Cauchy--Davenport bound*, arXiv:2210.07196 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -941,7 +946,7 @@ private lemma sum_choose_le_two_pow_mul_exp_two {m k : ℕ} (hm : 0 < m) {t : �
           refine Finset.sum_le_sum fun j hj ↦ ?_
           have hjk : (j : ℝ) ≤ k := Nat.cast_le.mpr (Nat.lt_succ_iff.mp (Finset.mem_range.mp hj))
           have hexp : Real.exp (-u * k) ≤ Real.exp (-u) ^ j := by
-            rw [← Real.exp_nat_mul, show (j : ℝ) * -u = -u * j by ring]
+            rw [← Real.exp_natCast_mul, show (j : ℝ) * -u = -u * j by ring]
             exact Real.exp_le_exp.mpr (by nlinarith)
           exact mul_le_mul_of_nonneg_left hexp (Nat.cast_nonneg _)
       _ ≤ ∑ j ∈ Finset.range (m + 1), (m.choose j : ℝ) * Real.exp (-u) ^ j :=
@@ -966,7 +971,7 @@ private lemma sum_choose_le_two_pow_mul_exp_two {m k : ℕ} (hm : 0 < m) {t : �
           gcongr; exact Real.cosh_le_exp_half_sq (u / 2)
       _ = 2 * Real.exp (-u / 2 + u ^ 2 / 8) := by rw [mul_assoc, ← Real.exp_add]; congr 2; ring
   have hpow : (Real.exp (-u) + 1) ^ m ≤ (2 : ℝ) ^ m * Real.exp ((m : ℝ) * (-u / 2 + u ^ 2 / 8)) :=
-    (pow_le_pow_left₀ (by positivity) hbase m).trans_eq (by rw [mul_pow, ← Real.exp_nat_mul])
+    (pow_le_pow_left₀ (by positivity) hbase m).trans_eq (by rw [mul_pow, ← Real.exp_natCast_mul])
   calc ∑ j ∈ Finset.range (k + 1), (m.choose j : ℝ)
       = ((∑ j ∈ Finset.range (k + 1), (m.choose j : ℝ)) * Real.exp (-u * k)) *
           Real.exp (u * k) := by

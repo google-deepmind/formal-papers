@@ -25,6 +25,8 @@ and two-term positivity `star a * a + star b * b = 0 → a = 0 ∧ b = 0`.
   225–238, DOI `10.1007/BF02567991`.
 * S. S. Holland, Jr., *Orthomodularity in infinite dimensions: a theorem of M. Solèr*, Bull. Amer.
   Math. Soc. **32** (1995), 205–234, DOI `10.1090/S0273-0979-1995-00593-8`.
+* Bert Lindenhovius, Thomas Vetterlein, *A characterisation of orthomodular spaces by Sasaki
+  maps*, arXiv:2207.09148 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -201,7 +203,7 @@ private lemma coe_sum_sym {t : K} {ι : Type*} (F : Finset ι) (f : ι → symSu
   map_sum (symSubring t).subtype f F
 
 private lemma coe_comm_sym {t : K} (a b : symSubring t) : (a : K) * (b : K) = (b : K) * (a : K) :=
-  b.2.2 a.1 (a.2.2 t rfl).symm
+  b.property.2 a.val (a.property.2 t rfl).symm
 
 private def ratInSym [CharZero K] (t : K) : ℚ →+* symSubring t where
   toFun q := ⟨(q : K), star_ratCast q, fun u _ ↦ (Rat.commute_cast u q).eq⟩
@@ -257,7 +259,7 @@ private lemma sigmaT_subset_cone (s : OrthonormalSeq hom) {t : K} {a : symSubrin
   | nil => simpa using s.zero_mem
   | cons c L ih =>
     rw [List.map_cons, List.sum_cons, Subring.coe_add, Subring.coe_mul]
-    exact s.add (by simpa only [mul_one, c.2.1] using s.conj (c : K) s.one_mem) ih
+    exact s.add (by simpa only [mul_one, c.property.1] using s.conj (c : K) s.one_mem) ih
 
 private lemma eps_seq_bounds :
     let ε : ℕ → ℚ := Nat.rec 1 (fun _ r ↦ r - (1 / 2 : ℚ) * r ^ 2)
@@ -472,7 +474,7 @@ private lemma cone_total_selfAdjoint (s : OrthonormalSeq hom) {t : K} (ht_sa : s
           _ = _ := by rw [hsplit, add_sub_cancel_left]]
       exact sigmaT_add (sigmaT_add (heps_qp N) (hqp_sig (N + M) N M rfl)) (hsum_sig _)
   let cK : ℕ → K := fun k ↦ (cR k : K)
-  have hcK_sa : ∀ k, star (cK k) = cK k := fun k ↦ (cR k).2.1
+  have hcK_sa : ∀ k, star (cK k) = cK k := fun k ↦ (cR k).property.1
   have hcK_comm : ∀ j k, cK j * cK k = cK k * cK j := fun j k ↦ coe_comm_sym (cR j) (cR k)
   have hcK_bdd : ∀ K_idx, 1 - ∑ j ∈ Finset.range K_idx, cK j ^ 2 ∈ s.cone := fun K_idx ↦ by
     have h0 := sigmaT_subset_cone s (htail_sig 0 K_idx)
@@ -510,7 +512,7 @@ private lemma cone_total_selfAdjoint (s : OrthonormalSeq hom) {t : K} (ht_sa : s
         cK hcK_sa hcK_comm hz_F1 hz_pair (mBd N) hδ_pos (htail_z_of N heps_le)
       let RN : H := z - ∑ j ∈ Finset.range (mBd N), op (cK j) • s.e j
       let cdK : ℕ → K := fun k ↦ ((cR k * d : symSubring t) : K)
-      have hcdK_sa : ∀ k, star (cdK k) = cdK k := fun k ↦ (cR k * d).2.1
+      have hcdK_sa : ∀ k, star (cdK k) = cdK k := fun k ↦ (cR k * d).property.1
       have hcdK_comm : ∀ j k, cdK j * cdK k = cdK k * cdK j := fun j k ↦
         coe_comm_sym (cR j * d) (cR k * d)
       have htail_zd : ∀ K_idx, ((δ ^ 2 : ℚ) : K) -
@@ -557,7 +559,8 @@ private lemma cone_total_selfAdjoint (s : OrthonormalSeq hom) {t : K} (ht_sa : s
         exact Finset.sum_congr rfl fun j _ ↦ by rw [Subring.coe_mul, sq]
       have hcomm_eq : α * (d : K) - (d : K) * α = z1 - star z1 := by
         have hz1_eq : z1 = h RN RN * (d : K) := h.op_smul_right RN RN (d : K)
-        have hsz1_eq : star z1 = (d : K) * h RN RN := by rw [hz1_eq, star_mul, d.2.1, h.star_apply]
+        have hsz1_eq : star z1 = (d : K) * h RN RN := by
+          rw [hz1_eq, star_mul, d.property.1, h.star_apply]
         change h z z * (d : K) - (d : K) * h z z = z1 - star z1
         rw [hsz1_eq, hz1_eq, hzz_RN, hpN_eq]
         change ((pR N : K) + h RN RN) * (d : K) - (d : K) * ((pR N : K) + h RN RN) = _
@@ -608,12 +611,12 @@ private lemma cone_total_selfAdjoint (s : OrthonormalSeq hom) {t : K} (ht_sa : s
       | cons c L ih =>
         rw [List.map_cons, List.sum_cons, Subring.coe_add, Subring.coe_mul, add_mul]
         have hterm : (c : K) * (c : K) * r = star (c : K) * r * (c : K) := by
-          rw [c.2.1, mul_assoc (c : K) (c : K) r, mul_assoc (c : K) r (c : K),
+          rw [c.property.1, mul_assoc (c : K) (c : K) r, mul_assoc (c : K) r (c : K),
             hrc c (hL_c c List.mem_cons_self)]
         rw [hterm]; exact s.add (s.conj (c : K) hr_cone)
           (ih fun d hd ↦ hL_c d (List.mem_cons_of_mem c hd))
   have hα2_eq : α ^ 2 = (xR : K) := sub_eq_zero.mp <| infinitesimal_squeeze s
-    (by rw [star_sub, sq, star_mul, hα_sa, ← sq, xR.2.1]) fun m hm1 ↦ by
+    (by rw [star_sub, sq, star_mul, hα_sa, ← sq, xR.property.1]) fun m hm1 ↦ by
       let δ : ℚ := 1 / (64 * (m : ℚ)); have hδ_pos : 0 < δ := by positivity
       obtain ⟨N, hN⟩ := exists_nat_gt (2 / δ ^ 2)
       have heps_le : ε N ≤ δ ^ 2 := (eps_seq_bounds N).2.trans <|
@@ -773,59 +776,62 @@ theorem exists_central_real_starAlg {K : Type u} {H : Type v}
     neg_mem' := fun {a} ha ↦ by change star (-a) = _; rw [star_neg, ha]
   }
   let ratS (q : ℚ) : S := ⟨(q : K), star_ratCast q⟩
-  let ratMulS (q : ℚ) (s : S) : S := ⟨(q : K) * s.1,
-    show star ((q : K) * s.1) = (q : K) * s.1 by
-      rw [star_mul, s.2, star_ratCast, (Rat.commute_cast s.1 q).eq]⟩
-  let conjS (u : K) (s : S) : S := ⟨star u * s.1 * u,
-    show star (star u * s.1 * u) = star u * s.1 * u by
-      rw [star_mul, star_mul, star_star, s.2, mul_assoc]⟩
-  let sqS (s : S) : S := ⟨s.1 ^ 2, show star (s.1 ^ 2) = s.1 ^ 2 by rw [sq, star_mul, s.2, ← sq]⟩
-  let cut (s : S) : Set ℝ := (Rat.cast : ℚ → ℝ) '' {q : ℚ | s.1 - (q : K) ∈ P}
+  let ratMulS (q : ℚ) (s : S) : S := ⟨(q : K) * s.val,
+    show star ((q : K) * s.val) = (q : K) * s.val by
+      rw [star_mul, s.property, star_ratCast, (Rat.commute_cast s.val q).eq]⟩
+  let conjS (u : K) (s : S) : S := ⟨star u * s.val * u,
+    show star (star u * s.val * u) = star u * s.val * u by
+      rw [star_mul, star_mul, star_star, s.property, mul_assoc]⟩
+  let sqS (s : S) : S := ⟨s.val ^ 2,
+    show star (s.val ^ 2) = s.val ^ 2 by rw [sq, star_mul, s.property, ← sq]⟩
+  let cut (s : S) : Set ℝ := (Rat.cast : ℚ → ℝ) '' {q : ℚ | s.val - (q : K) ∈ P}
   have hcut_bdd : ∀ s : S, BddAbove (cut s) := fun s ↦ by
-    obtain ⟨N, hN⟩ := archimedean_nat os s.2
+    obtain ⟨N, hN⟩ := archimedean_nat os s.property
     refine ⟨(N : ℝ), ?_⟩; rintro _ ⟨q, hq, rfl⟩; by_contra hgt; push Not at hgt
     have hqN : (N : ℚ) ≤ q := by exact_mod_cast hgt.le
     have hadd := os.add hq (os.rat_mem (sub_nonneg.mpr hqN))
-    exact hN ((show (s.1 - (q : K)) + ((q - (N : ℚ) : ℚ) : K) = s.1 - (N : K) by
+    exact hN ((show (s.val - (q : K)) + ((q - (N : ℚ) : ℚ) : K) = s.val - (N : K) by
       push_cast; abel) ▸ hadd)
   have hcut_ne : ∀ s : S, (cut s).Nonempty := fun s ↦ by
-    obtain ⟨M, hM⟩ := archimedean_nat os (-s).2
+    obtain ⟨M, hM⟩ := archimedean_nat os (-s).property
     rcases cone_total_selfAdjoint os
-      (show star ((-s).1 - (M : K)) = (-s).1 - (M : K) by rw [star_sub, (-s).2, star_natCast])
+      (show star ((-s).val - (M : K)) = (-s).val - (M : K) by
+        rw [star_sub, (-s).property, star_natCast])
       with hbad | hok
     · exact (hM hbad).elim
     · refine ⟨((-(M : ℚ) : ℚ) : ℝ), -(M : ℚ), ?_, rfl⟩
-      change s.1 - ((-(M : ℚ) : ℚ) : K) ∈ P
-      rwa [← show -((-s).1 - (M : K)) = s.1 - ((-(M : ℚ) : ℚ) : K) by
-        change -(-s.1 - (M : K)) = _; push_cast; abel]
+      change s.val - ((-(M : ℚ) : ℚ) : K) ∈ P
+      rwa [← show -((-s).val - (M : K)) = s.val - ((-(M : ℚ) : ℚ) : K) by
+        change -(-s.val - (M : K)) = _; push_cast; abel]
   let ρ : S → ℝ := fun s ↦ sSup (cut s)
-  have hlt_ρ : ∀ (s : S) (q : ℚ), (q : ℝ) < ρ s → s.1 - (q : K) ∈ P := fun s q hlt ↦ by
+  have hlt_ρ : ∀ (s : S) (q : ℚ), (q : ℝ) < ρ s → s.val - (q : K) ∈ P := fun s q hlt ↦ by
     obtain ⟨_, ⟨q', hq'P, rfl⟩, hqq'⟩ := exists_lt_of_lt_csSup (hcut_ne s) hlt
     have hle : q ≤ q' := by exact_mod_cast hqq'.le
     have hadd := os.add hq'P (os.rat_mem (sub_nonneg.mpr hle))
-    rwa [show (s.1 - (q' : K)) + ((q' - q : ℚ) : K) = s.1 - (q : K) by push_cast; abel] at hadd
-  have hρ_lt : ∀ (s : S) (q : ℚ), ρ s < (q : ℝ) → (q : K) - s.1 ∈ P := fun s q hgt ↦ by
+    rwa [show (s.val - (q' : K)) + ((q' - q : ℚ) : K) = s.val - (q : K) by push_cast; abel] at hadd
+  have hρ_lt : ∀ (s : S) (q : ℚ), ρ s < (q : ℝ) → (q : K) - s.val ∈ P := fun s q hgt ↦ by
     rcases cone_total_selfAdjoint os
-      (show star (s.1 - (q : K)) = s.1 - (q : K) by rw [star_sub, s.2, star_ratCast]) with h1 | h2
+      (show star (s.val - (q : K)) = s.val - (q : K) by
+        rw [star_sub, s.property, star_ratCast]) with h1 | h2
     · exact (hgt.not_ge (le_csSup (hcut_bdd s) ⟨q, h1, rfl⟩)).elim
     · rwa [neg_sub] at h2
   have hρ_eq_of : ∀ (s : S) (r : ℝ),
-      (∀ q : ℚ, (q : ℝ) < r → s.1 - (q : K) ∈ P) →
-      (∀ q : ℚ, r < (q : ℝ) → (q : K) - s.1 ∈ P) → ρ s = r := fun s r hlo hhi ↦ by
+      (∀ q : ℚ, (q : ℝ) < r → s.val - (q : K) ∈ P) →
+      (∀ q : ℚ, r < (q : ℝ) → (q : K) - s.val ∈ P) → ρ s = r := fun s r hlo hhi ↦ by
     by_contra hne; rcases lt_or_gt_of_ne hne with hlt | hgt
     · obtain ⟨q, hq1, hq2⟩ := exists_rat_btwn hlt
       exact (le_csSup (hcut_bdd s) ⟨q, hlo q hq2, rfl⟩).not_gt hq1
     · obtain ⟨q₁, hq₁, hq₂⟩ := exists_rat_btwn hgt; obtain ⟨q₂, hq₂', hq₃⟩ := exists_rat_btwn hq₂
       have hsum := os.add (hhi q₁ hq₁) (hlt_ρ s q₂ hq₃)
-      rw [show ((q₁ : K) - s.1) + (s.1 - (q₂ : K)) = -(((q₂ - q₁ : ℚ) : K)) by push_cast; abel]
+      rw [show ((q₁ : K) - s.val) + (s.val - (q₂ : K)) = -(((q₂ - q₁ : ℚ) : K)) by push_cast; abel]
         at hsum
       have hqd : 0 < q₂ - q₁ := sub_pos.mpr (by exact_mod_cast hq₂')
       exact hqd.ne' (Rat.cast_eq_zero.mp ((os.pointed _).mp ⟨os.rat_mem hqd.le, hsum⟩))
-  have hρ_cone_iff : ∀ s : S, s.1 ∈ P ↔ 0 ≤ ρ s := fun s ↦ by
+  have hρ_cone_iff : ∀ s : S, s.val ∈ P ↔ 0 ≤ ρ s := fun s ↦ by
     refine ⟨fun hsP ↦ le_csSup (hcut_bdd s) ⟨0, by simpa using hsP, Rat.cast_zero⟩, fun h0 ↦ ?_⟩
     rcases lt_or_eq_of_le h0 with hpos | heq0
     · simpa using hlt_ρ s 0 (by simpa using hpos)
-    · have hs0 : s.1 = 0 := infinitesimal_squeeze os s.2 fun m _ ↦ by
+    · have hs0 : s.val = 0 := infinitesimal_squeeze os s.property fun m _ ↦ by
         have hm_pos : (0 : ℝ) < ((m : ℚ)⁻¹ : ℚ) := by positivity
         refine ⟨hρ_lt s (m : ℚ)⁻¹ (by linarith), ?_⟩
         have hneg_lt : ((-(m : ℚ)⁻¹ : ℚ) : ℝ) < ρ s := by rw [← heq0, Rat.cast_neg]; linarith
@@ -840,25 +846,25 @@ theorem exists_central_real_starAlg {K : Type u} {H : Type v}
           exists_rat_btwn (show ρ s₁ - gap < ρ s₁ by dsimp [gap]; linarith)
         have hp₂_lt : ((q - p₁ : ℚ) : ℝ) < ρ s₂ := by push_cast; dsimp [gap] at *; linarith
         have hc := os.add (hlt_ρ s₁ p₁ hp₁_hi) (hlt_ρ s₂ (q - p₁) hp₂_lt)
-        rwa [show (s₁.1 - (p₁ : K)) + (s₂.1 - ((q - p₁ : ℚ) : K)) = (s₁ + s₂).1 - (q : K) by
-          change _ = (s₁.1 + s₂.1) - _; push_cast; abel] at hc)
+        rwa [show (s₁.val - (p₁ : K)) + (s₂.val - ((q - p₁ : ℚ) : K)) = (s₁ + s₂).val - (q : K) by
+          change _ = (s₁.val + s₂.val) - _; push_cast; abel] at hc)
       (fun q hgt ↦ by
         let gap := ((q : ℝ) - (ρ s₁ + ρ s₂)) / 2
         obtain ⟨p₁, hp₁_lo, hp₁_hi⟩ :=
           exists_rat_btwn (show ρ s₁ < ρ s₁ + gap by dsimp [gap]; linarith)
         have hp₂_gt : ρ s₂ < ((q - p₁ : ℚ) : ℝ) := by push_cast; dsimp [gap] at *; linarith
         have hc := os.add (hρ_lt s₁ p₁ hp₁_lo) (hρ_lt s₂ (q - p₁) hp₂_gt)
-        rwa [show ((p₁ : K) - s₁.1) + (((q - p₁ : ℚ) : K) - s₂.1) = (q : K) - (s₁ + s₂).1 by
-          change _ = _ - (s₁.1 + s₂.1); push_cast; abel] at hc)
+        rwa [show ((p₁ : K) - s₁.val) + (((q - p₁ : ℚ) : K) - s₂.val) = (q : K) - (s₁ + s₂).val by
+          change _ = _ - (s₁.val + s₂.val); push_cast; abel] at hc)
   let ρHom : S →+ ℝ := {
     toFun := ρ
     map_zero' := by have := hρ_add 0 0; rw [add_zero] at this; linarith
     map_add' := hρ_add
   }
   have hρ_inj : Function.Injective ρHom := fun s₁ s₂ heq ↦ Subtype.ext <| sub_eq_zero.mp <|
-    (os.pointed (s₁.1 - s₂.1)).mp
+    (os.pointed (s₁.val - s₂.val)).mp
       ⟨(hρ_cone_iff (s₁ - s₂)).mpr (by change 0 ≤ ρHom (s₁ - s₂); rw [map_sub, heq, sub_self]),
-       by rw [show -(s₁.1 - s₂.1) = (s₂ - s₁).1 by change _ = s₂.1 - s₁.1; abel]
+       by rw [show -(s₁.val - s₂.val) = (s₂ - s₁).val by change _ = s₂.val - s₁.val; abel]
           exact (hρ_cone_iff (s₂ - s₁)).mpr (by change 0 ≤ ρHom _; rw [map_sub, heq, sub_self])⟩
   have hρ_rat : ∀ (q : ℚ) (s : S), ρHom (ratMulS q s) = (q : ℝ) * ρHom s := fun q s ↦ by
     let d : ℕ := q.den
@@ -870,7 +876,7 @@ theorem exists_central_real_starAlg {K : Type u} {H : Type v}
         exact mul_div_cancel₀ _ hd0
       exact_mod_cast hrat
     have hd_eq : (d : ℤ) • ratMulS q s = q.num • s := Subtype.ext <| by
-      change (d : ℤ) • ((q : K) * s.1) = q.num • s.1
+      change (d : ℤ) • ((q : K) * s.val) = q.num • s.val
       rw [zsmul_eq_mul, zsmul_eq_mul, ← mul_assoc, Int.cast_natCast, hq_eq]
     have hmap := congrArg ρHom hd_eq
     rw [map_zsmul, map_zsmul, zsmul_eq_mul, zsmul_eq_mul, Int.cast_natCast] at hmap
@@ -927,16 +933,16 @@ theorem exists_central_real_starAlg {K : Type u} {H : Type v}
     let seq : ℕ → {rem : ℝ // 0 ≤ rem ∧ rem ≤ 1} :=
       Nat.rec ⟨r', hr'_0, hr'_1⟩ (fun n st ↦ (stepPair n st).2)
     let q_seq : ℕ → ℚ := fun n ↦ (stepPair n (seq n)).1
-    have hseq_sum : ∀ N, (∑ j ∈ Finset.range N, (q_seq j : ℝ) ^ 2) + (seq N).1 = r' := fun N ↦ by
+    have hseq_sum : ∀ N, (∑ j ∈ Finset.range N, (q_seq j : ℝ) ^ 2) + (seq N).val = r' := fun N ↦ by
       induction N with
       | zero => simp [seq]
       | succ N ih =>
         rw [Finset.sum_range_succ]
-        have : (seq (N + 1)).1 = (seq N).1 - (q_seq N : ℝ) ^ 2 := rfl
+        have : (seq (N + 1)).val = (seq N).val - (q_seq N : ℝ) ^ 2 := rfl
         linarith
-    have hseq_bound : ∀ n, (seq (n + 1)).1 ≤ 2 / (n + 2 : ℝ) := fun n ↦ by
-      have hspec := (Classical.choose_spec (hstep n (seq n).1 (seq n).2.1)).2.2
-      have hsq1 : Real.sqrt (seq n).1 ≤ 1 := Real.sqrt_le_one.mpr (seq n).2.2
+    have hseq_bound : ∀ n, (seq (n + 1)).val ≤ 2 / (n + 2 : ℝ) := fun n ↦ by
+      have hspec := (Classical.choose_spec (hstep n (seq n).val (seq n).property.1)).2.2
+      have hsq1 : Real.sqrt (seq n).val ≤ 1 := Real.sqrt_le_one.mpr (seq n).property.2
       exact hspec.trans (div_le_div_of_nonneg_right (by linarith) (by positivity))
     let cK : ℕ → K := fun n ↦ (q_seq n : K)
     have hcK_sa : ∀ n, star (cK n) = cK n := fun _ ↦ star_ratCast _
@@ -945,7 +951,7 @@ theorem exists_central_real_starAlg {K : Type u} {H : Type v}
     have hcK_bdd : ∀ N, 1 - ∑ j ∈ Finset.range N, cK j ^ 2 ∈ P := fun N ↦ by
       have hq_le1 : ∑ j ∈ Finset.range N, q_seq j ^ 2 ≤ 1 := by
         have hreal : ((∑ j ∈ Finset.range N, q_seq j ^ 2 : ℚ) : ℝ) ≤ 1 := by
-          push_cast; linarith [hseq_sum N, (seq N).2.1]
+          push_cast; linarith [hseq_sum N, (seq N).property.1]
         exact_mod_cast hreal
       have hc := os.rat_mem (sub_nonneg.mpr hq_le1)
       rwa [show ((1 - ∑ j ∈ Finset.range N, q_seq j ^ 2 : ℚ) : K) =
@@ -962,7 +968,7 @@ theorem exists_central_real_starAlg {K : Type u} {H : Type v}
         have hsq := mul_self_lt_mul_self hδ0.le hδ_lt
         rw [Real.mul_self_sqrt (by positivity)] at hsq; nlinarith
       obtain ⟨N_0, hN_0⟩ := exists_nat_gt (2 / (δ : ℝ) ^ 2); let N := N_0 + 1
-      have hrem_le : (seq N).1 ≤ (δ : ℝ) ^ 2 := (hseq_bound N_0).trans <|
+      have hrem_le : (seq N).val ≤ (δ : ℝ) ^ 2 := (hseq_bound N_0).trans <|
         (div_le_iff₀ (by positivity)).mpr (by nlinarith [(div_lt_iff₀ (by positivity)).mp hN_0])
       have htail_q : ∀ K_idx, ((δ ^ 2 : ℚ) : K) - ∑ j ∈ Finset.Ico N K_idx, cK j ^ 2 ∈ P :=
         fun K_idx ↦ by
@@ -970,7 +976,7 @@ theorem exists_central_real_starAlg {K : Type u} {H : Type v}
             by_cases hNK : N ≤ K_idx
             · have hreal : ((∑ j ∈ Finset.Ico N K_idx, q_seq j ^ 2 : ℚ) : ℝ) ≤ (δ : ℝ) ^ 2 := by
                 have := Finset.sum_range_add_sum_Ico (fun j ↦ (q_seq j : ℝ) ^ 2) hNK
-                push_cast; linarith [hseq_sum N, hseq_sum K_idx, (seq K_idx).2.1]
+                push_cast; linarith [hseq_sum N, hseq_sum K_idx, (seq K_idx).property.1]
               exact_mod_cast hreal
             · rw [Finset.Ico_eq_empty (by omega), Finset.sum_empty]; positivity
           have hc := os.rat_mem (sub_nonneg.mpr hq_le)
@@ -985,12 +991,12 @@ theorem exists_central_real_starAlg {K : Type u} {H : Type v}
         have h0_le : 0 ≤ ρHom (ratS (16 * δ ^ 2) - s_rem) := (hρ_cone_iff _).mp h16_rem
         rw [map_sub, hρ_rat_one] at h0_le; push_cast at h0_le; linarith
       have hsx_eq : sx = ratS (∑ j ∈ Finset.range N, q_seq j ^ 2) + s_rem := Subtype.ext <| by
-        change h x x = ((∑ j ∈ Finset.range N, q_seq j ^ 2 : ℚ) : K) + s_rem.1
+        change h x x = ((∑ j ∈ Finset.range N, q_seq j ^ 2 : ℚ) : K) + s_rem.val
         rw [hxx_N]; congr 1; push_cast; rfl
       have hρ_part : ρHom sx = (∑ j ∈ Finset.range N, (q_seq j : ℝ) ^ 2) + ρHom s_rem := by
         rw [hsx_eq, map_add, hρ_rat_one]; push_cast; rfl
       have habs_le : |ρHom sx - r'| ≤ 17 * (δ : ℝ) ^ 2 := by
-        rw [abs_le]; constructor <;> linarith [hseq_sum N, (seq N).2.1, sq_nonneg (δ : ℝ)]
+        rw [abs_le]; constructor <;> linarith [hseq_sum N, (seq N).property.1, sq_nonneg (δ : ℝ)]
       linarith [sq_pos_of_pos hδ0]
     let qM : ℚ := (M : ℚ) ^ 2
     refine ⟨ratMulS qM sx, ?_⟩
@@ -1008,7 +1014,8 @@ theorem exists_central_real_starAlg {K : Type u} {H : Type v}
   have hρ_conj : ∀ (s : S) (u : K), ρHom (conjS u s) = ρHom s * ρHom (conjS u (ratS 1)) :=
     fun s u ↦ by
       by_cases hu0 : u = 0
-      · have h1 : conjS u s = 0 := Subtype.ext (by change star u * s.1 * u = 0; rw [hu0, mul_zero])
+      · have h1 : conjS u s = 0 :=
+          Subtype.ext (by change star u * s.val * u = 0; rw [hu0, mul_zero])
         have h2 : conjS u (ratS 1) = 0 :=
           Subtype.ext (by change star u * _ * u = 0; rw [hu0, mul_zero])
         rw [h1, h2, map_zero, mul_zero]
@@ -1022,9 +1029,9 @@ theorem exists_central_real_starAlg {K : Type u} {H : Type v}
         refine hρ_eq_of (conjS u s) (ρHom s * ρHom su) (fun q hlt ↦ ?_) (fun q hgt ↦ ?_)
         · obtain ⟨p, hp_lo, hp_hi⟩ := exists_rat_btwn ((div_lt_iff₀ hsu_pos).mpr hlt)
           have hc := os.conj u (hlt_ρ s p hp_hi)
-          have hc' : (conjS u s - ratMulS p su).1 ∈ P := by
-            rwa [show star u * (s.1 - (p : K)) * u = (conjS u s - ratMulS p su).1 by
-              change _ = star u * s.1 * u - (p : K) * (star u * ((1 : ℚ) : K) * u)
+          have hc' : (conjS u s - ratMulS p su).val ∈ P := by
+            rwa [show star u * (s.val - (p : K)) * u = (conjS u s - ratMulS p su).val by
+              change _ = star u * s.val * u - (p : K) * (star u * ((1 : ℚ) : K) * u)
               rw [Rat.cast_one, mul_one, mul_sub, sub_mul, ← mul_assoc (p : K),
                 (Rat.commute_cast (star u) p).symm.eq, mul_assoc]] at hc
           have h0_le : 0 ≤ ρHom (conjS u s - ratMulS p su) := (hρ_cone_iff _).mp hc'
@@ -1033,9 +1040,9 @@ theorem exists_central_real_starAlg {K : Type u} {H : Type v}
             (by change (q : ℝ) < ρHom _; linarith [(div_lt_iff₀ hsu_pos).mp hp_lo])
         · obtain ⟨p, hp_lo, hp_hi⟩ := exists_rat_btwn ((lt_div_iff₀ hsu_pos).mpr hgt)
           have hc := os.conj u (hρ_lt s p hp_lo)
-          have hc' : (ratMulS p su - conjS u s).1 ∈ P := by
-            rwa [show star u * ((p : K) - s.1) * u = (ratMulS p su - conjS u s).1 by
-              change _ = (p : K) * (star u * ((1 : ℚ) : K) * u) - star u * s.1 * u
+          have hc' : (ratMulS p su - conjS u s).val ∈ P := by
+            rwa [show star u * ((p : K) - s.val) * u = (ratMulS p su - conjS u s).val by
+              change _ = (p : K) * (star u * ((1 : ℚ) : K) * u) - star u * s.val * u
               rw [Rat.cast_one, mul_one, mul_sub, sub_mul, ← mul_assoc (p : K),
                 (Rat.commute_cast (star u) p).symm.eq, mul_assoc]] at hc
           have h0_le : 0 ≤ ρHom (ratMulS p su - conjS u s) := (hρ_cone_iff _).mp hc'
@@ -1044,11 +1051,11 @@ theorem exists_central_real_starAlg {K : Type u} {H : Type v}
             (by change ρHom _ < (q : ℝ); linarith [(lt_div_iff₀ hsu_pos).mp hp_hi])
   have hρ_sq : ∀ r : ℝ, ρHom (sqS (ιS r)) = r ^ 2 := by
     have hnonneg : ∀ r : ℝ, 0 ≤ r → ρHom (sqS (ιS r)) = r ^ 2 := fun r hr ↦ by
-      have hrP : (ιS r).1 ∈ P := (hρ_cone_iff (ιS r)).mpr (by rw [hρ_ιS']; exact hr)
-      have hsa_r : star (ιS r).1 = (ιS r).1 := (ιS r).2
-      have hsqP : (sqS (ιS r)).1 ∈ P := by
-        change (ιS r).1 ^ 2 ∈ P
-        simpa only [P, sq, mul_one, hsa_r] using os.conj (ιS r).1 os.one_mem
+      have hrP : (ιS r).val ∈ P := (hρ_cone_iff (ιS r)).mpr (by rw [hρ_ιS']; exact hr)
+      have hsa_r : star (ιS r).val = (ιS r).val := (ιS r).property
+      have hsqP : (sqS (ιS r)).val ∈ P := by
+        change (ιS r).val ^ 2 ∈ P
+        simpa only [P, sq, mul_one, hsa_r] using os.conj (ιS r).val os.one_mem
       refine hρ_eq_of (sqS (ιS r)) (r ^ 2) (fun q hlt ↦ ?_) (fun q hgt ↦ ?_)
       · by_cases hq0 : q ≤ 0
         · have hc := os.add hsqP (os.rat_mem (neg_nonneg.mpr hq0))
@@ -1061,91 +1068,93 @@ theorem exists_central_real_starAlg {K : Type u} {H : Type v}
             ((Real.sqrt_lt' hr_pos).mpr hlt : Real.sqrt (q : ℝ) < r)
           have hp_pos : 0 < p := by
             have : (0 : ℝ) < p := lt_of_le_of_lt (Real.sqrt_nonneg _) hp_lo; exact_mod_cast this
-          have hsubP : (ιS r).1 - (p : K) ∈ P := hlt_ρ (ιS r) p (by rwa [hρ_ιS'])
-          have hsq_sub : ((ιS r).1 - (p : K)) ^ 2 ∈ P := by
-            have hsa : star ((ιS r).1 - (p : K)) = (ιS r).1 - (p : K) := by
+          have hsubP : (ιS r).val - (p : K) ∈ P := hlt_ρ (ιS r) p (by rwa [hρ_ιS'])
+          have hsq_sub : ((ιS r).val - (p : K)) ^ 2 ∈ P := by
+            have hsa : star ((ιS r).val - (p : K)) = (ιS r).val - (p : K) := by
               rw [star_sub, hsa_r, star_ratCast]
-            simpa only [P, sq, mul_one, hsa] using os.conj ((ιS r).1 - (p : K)) os.one_mem
+            simpa only [P, sq, mul_one, hsa] using os.conj ((ιS r).val - (p : K)) os.one_mem
           have hp2_gt : q < p ^ 2 := by
             have h1 := mul_self_lt_mul_self (Real.sqrt_nonneg _) hp_lo
             rw [Real.mul_self_sqrt (by positivity), ← sq] at h1; exact_mod_cast h1
           have hcomb := os.add (os.add hsq_sub (os.rat_mul (by positivity : 0 ≤ 2 * p) hsubP))
             (os.rat_mem (sub_nonneg.mpr hp2_gt.le))
-          have hid : ((ιS r).1 - (p : K)) ^ 2 + ((2 * p : ℚ) : K) * ((ιS r).1 - (p : K)) +
-              ((p ^ 2 - q : ℚ) : K) = (sqS (ιS r)).1 - (q : K) := by
-            change _ = (ιS r).1 ^ 2 - (q : K)
+          have hid : ((ιS r).val - (p : K)) ^ 2 + ((2 * p : ℚ) : K) * ((ιS r).val - (p : K)) +
+              ((p ^ 2 - q : ℚ) : K) = (sqS (ιS r)).val - (q : K) := by
+            change _ = (ιS r).val ^ 2 - (q : K)
             have h2p : ((2 * p : ℚ) : K) = (p : K) + (p : K) := by norm_cast; ring
             have hp2 : (p : K) * (p : K) = ((p ^ 2 : ℚ) : K) := by rw [← Rat.cast_mul, ← sq]
-            rw [Rat.cast_sub, h2p, sq ((ιS r).1 - (p : K)), sq (ιS r).1,
-              sub_mul ((ιS r).1) (p : K) ((ιS r).1 - (p : K)),
-              add_mul (p : K) (p : K) ((ιS r).1 - (p : K)),
-              mul_sub ((ιS r).1), mul_sub (p : K), (Rat.commute_cast (ιS r).1 p).eq, hp2]
+            rw [Rat.cast_sub, h2p, sq ((ιS r).val - (p : K)), sq (ιS r).val,
+              sub_mul ((ιS r).val) (p : K) ((ιS r).val - (p : K)),
+              add_mul (p : K) (p : K) ((ιS r).val - (p : K)),
+              mul_sub ((ιS r).val), mul_sub (p : K), (Rat.commute_cast (ιS r).val p).eq, hp2]
             abel
           rwa [hid] at hcomb
       · have hq_nn : (0 : ℝ) ≤ q := (sq_nonneg r).trans hgt.le
         obtain ⟨p, hp_lo, hp_hi⟩ := exists_rat_btwn ((Real.lt_sqrt hr).mpr hgt)
         have hp_pos : 0 < p := by
           have : (0 : ℝ) < p := lt_of_le_of_lt hr hp_lo; exact_mod_cast this
-        have hsq_p := cone_rat_sq_sub_sq os hp_pos (ιS r).2 (hρ_lt (ιS r) p (by rwa [hρ_ιS']))
+        have hsq_p := cone_rat_sq_sub_sq os hp_pos (ιS r).property
+          (hρ_lt (ιS r) p (by rwa [hρ_ιS']))
           (os.add (os.rat_mem hp_pos.le) hrP)
         have hp2_lt : p ^ 2 < q := by
           have h1 := mul_self_lt_mul_self (by positivity) hp_hi
           rw [Real.mul_self_sqrt hq_nn, ← sq] at h1; exact_mod_cast h1
         have hcomb := os.add (os.rat_mem (sub_nonneg.mpr hp2_lt.le)) hsq_p
-        have hid : ((q - p ^ 2 : ℚ) : K) + (((p ^ 2 : ℚ) : K) - (ιS r).1 ^ 2) =
-            (q : K) - (sqS (ιS r)).1 := by
-          change _ = (q : K) - (ιS r).1 ^ 2; rw [Rat.cast_sub]; abel
+        have hid : ((q - p ^ 2 : ℚ) : K) + (((p ^ 2 : ℚ) : K) - (ιS r).val ^ 2) =
+            (q : K) - (sqS (ιS r)).val := by
+          change _ = (q : K) - (ιS r).val ^ 2; rw [Rat.cast_sub]; abel
         rwa [hid] at hcomb
     intro r; rcases le_total 0 r with hr | hr; · exact hnonneg r hr
     · have hneg := hnonneg (-r) (by linarith)
       have heq_s : sqS (ιS (-r)) = sqS (ιS r) := Subtype.ext <| by
-        change (ιS (-r)).1 ^ 2 = (ιS r).1 ^ 2; rw [map_neg, AddSubgroup.coe_neg, neg_sq]
+        change (ιS (-r)).val ^ 2 = (ιS r).val ^ 2; rw [map_neg, AddSubgroup.coe_neg, neg_sq]
       rwa [heq_s, neg_sq] at hneg
-  have hι_sq : ∀ r : ℝ, (ιS r).1 ^ 2 = (ιS (r ^ 2)).1 := fun r ↦
+  have hι_sq : ∀ r : ℝ, (ιS r).val ^ 2 = (ιS (r ^ 2)).val := fun r ↦
     congrArg Subtype.val (hρ_inj ((hρ_sq r).trans (hρ_ιS (r ^ 2)).symm))
   have hι_jordan : ∀ r₁ r₂ : ℝ,
-      (ιS r₁).1 * (ιS r₂).1 + (ιS r₂).1 * (ιS r₁).1 = (ιS (2 * r₁ * r₂)).1 := fun r₁ r₂ ↦ by
+      (ιS r₁).val * (ιS r₂).val + (ιS r₂).val * (ιS r₁).val = (ιS (2 * r₁ * r₂)).val :=
+    fun r₁ r₂ ↦ by
     have h12 := hι_sq (r₁ + r₂)
-    have hsum_val : (ιS (r₁ + r₂)).1 = (ιS r₁).1 + (ιS r₂).1 := by rw [map_add]; rfl
-    have hrhs : (ιS ((r₁ + r₂) ^ 2)).1 =
-        (ιS (r₁ ^ 2)).1 + (ιS (r₂ ^ 2)).1 + (ιS (2 * r₁ * r₂)).1 := by
+    have hsum_val : (ιS (r₁ + r₂)).val = (ιS r₁).val + (ιS r₂).val := by rw [map_add]; rfl
+    have hrhs : (ιS ((r₁ + r₂) ^ 2)).val =
+        (ιS (r₁ ^ 2)).val + (ιS (r₂ ^ 2)).val + (ιS (2 * r₁ * r₂)).val := by
       rw [show (r₁ + r₂) ^ 2 = r₁ ^ 2 + r₂ ^ 2 + 2 * r₁ * r₂ by ring, map_add, map_add]; rfl
     rw [hsum_val, hrhs, sq, add_mul, mul_add, mul_add, ← sq, ← sq, hι_sq r₁, hι_sq r₂] at h12
-    calc (ιS r₁).1 * (ιS r₂).1 + (ιS r₂).1 * (ιS r₁).1
-        = ((ιS (r₁ ^ 2)).1 + (ιS r₁).1 * (ιS r₂).1 +
-            ((ιS r₂).1 * (ιS r₁).1 + (ιS (r₂ ^ 2)).1)) -
-            ((ιS (r₁ ^ 2)).1 + (ιS (r₂ ^ 2)).1) := by abel
-      _ = (ιS (2 * r₁ * r₂)).1 := by rw [h12, add_sub_cancel_left]
+    calc (ιS r₁).val * (ιS r₂).val + (ιS r₂).val * (ιS r₁).val
+        = ((ιS (r₁ ^ 2)).val + (ιS r₁).val * (ιS r₂).val +
+            ((ιS r₂).val * (ιS r₁).val + (ιS (r₂ ^ 2)).val)) -
+            ((ιS (r₁ ^ 2)).val + (ιS (r₂ ^ 2)).val) := by abel
+      _ = (ιS (2 * r₁ * r₂)).val := by rw [h12, add_sub_cancel_left]
   have hι_sandwich : ∀ r₁ r₂ : ℝ,
-      (ιS r₂).1 * (ιS r₁).1 * (ιS r₂).1 = (ιS (r₁ * r₂ ^ 2)).1 := fun r₁ r₂ ↦ by
-    have hc := hρ_conj (ιS r₁) (ιS r₂).1
-    have hsu_eq : conjS (ιS r₂).1 (ratS 1) = sqS (ιS r₂) := Subtype.ext <| by
-      change star (ιS r₂).1 * ((1 : ℚ) : K) * (ιS r₂).1 = (ιS r₂).1 ^ 2
-      rw [Rat.cast_one, mul_one, (ιS r₂).2, sq]
+      (ιS r₂).val * (ιS r₁).val * (ιS r₂).val = (ιS (r₁ * r₂ ^ 2)).val := fun r₁ r₂ ↦ by
+    have hc := hρ_conj (ιS r₁) (ιS r₂).val
+    have hsu_eq : conjS (ιS r₂).val (ratS 1) = sqS (ιS r₂) := Subtype.ext <| by
+      change star (ιS r₂).val * ((1 : ℚ) : K) * (ιS r₂).val = (ιS r₂).val ^ 2
+      rw [Rat.cast_one, mul_one, (ιS r₂).property, sq]
     rw [hρ_ιS r₁, hsu_eq, hρ_sq r₂] at hc
     have hval := congrArg Subtype.val (hρ_inj (hc.trans (hρ_ιS (r₁ * r₂ ^ 2)).symm))
-    change star (ιS r₂).1 * (ιS r₁).1 * (ιS r₂).1 = (ιS (r₁ * r₂ ^ 2)).1 at hval
-    rwa [(ιS r₂).2] at hval
-  have hι_mul : ∀ r₁ r₂ : ℝ, (ιS (r₁ * r₂)).1 = (ιS r₁).1 * (ιS r₂).1 := fun r₁ r₂ ↦ by
-    let a := (ιS r₁).1; let b := (ιS r₂).1
+    change star (ιS r₂).val * (ιS r₁).val * (ιS r₂).val = (ιS (r₁ * r₂ ^ 2)).val at hval
+    rwa [(ιS r₂).property] at hval
+  have hι_mul : ∀ r₁ r₂ : ℝ, (ιS (r₁ * r₂)).val = (ιS r₁).val * (ιS r₂).val := fun r₁ r₂ ↦ by
+    let a := (ιS r₁).val; let b := (ιS r₂).val
     have hab_eq : a * b = b * a := sub_eq_zero.mp <| mul_self_eq_zero.mp <| by
-      have habab : a * (b * a * b) + (b * a * b) * a = (ιS (2 * r₁ * (r₁ * r₂ ^ 2))).1 := by
+      have habab : a * (b * a * b) + (b * a * b) * a = (ιS (2 * r₁ * (r₁ * r₂ ^ 2))).val := by
         dsimp only [a, b]; rw [hι_sandwich r₁ r₂, hι_jordan r₁ (r₁ * r₂ ^ 2)]
-      have hab2a : a * (b * b) * a = (ιS (r₂ ^ 2 * r₁ ^ 2)).1 := by
+      have hab2a : a * (b * b) * a = (ιS (r₂ ^ 2 * r₁ ^ 2)).val := by
         dsimp only [a, b]; rw [← sq, hι_sq r₂, hι_sandwich (r₂ ^ 2) r₁]
-      have hba2b : b * (a * a) * b = (ιS (r₁ ^ 2 * r₂ ^ 2)).1 := by
+      have hba2b : b * (a * a) * b = (ιS (r₁ ^ 2 * r₂ ^ 2)).val := by
         dsimp only [a, b]; rw [← sq, hι_sq r₁, hι_sandwich (r₁ ^ 2) r₂]
       rw [show (a * b - b * a) * (a * b - b * a) =
           (a * (b * a * b) + (b * a * b) * a) - a * (b * b) * a - b * (a * a) * b by
         simp only [sub_mul, mul_sub, mul_assoc]; abel, habab, hab2a, hba2b,
         show 2 * r₁ * (r₁ * r₂ ^ 2) = r₁ ^ 2 * r₂ ^ 2 + r₂ ^ 2 * r₁ ^ 2 by ring, map_add]
-      change ((ιS (r₁ ^ 2 * r₂ ^ 2)).1 + (ιS (r₂ ^ 2 * r₁ ^ 2)).1) - _ - _ = 0; abel
+      change ((ιS (r₁ ^ 2 * r₂ ^ 2)).val + (ιS (r₂ ^ 2 * r₁ ^ 2)).val) - _ - _ = 0; abel
     have hj := hι_jordan r₁ r₂; dsimp only [a, b] at hab_eq
     rw [← hab_eq, ← two_mul, show 2 * r₁ * r₂ = r₁ * r₂ + r₁ * r₂ by ring, map_add] at hj
-    change (2 : K) * ((ιS r₁).1 * (ιS r₂).1) = (ιS (r₁ * r₂)).1 + (ιS (r₁ * r₂)).1 at hj
-    rw [← two_mul ((ιS (r₁ * r₂)).1)] at hj; exact (mul_left_cancel₀ two_ne_zero hj).symm
+    change (2 : K) * ((ιS r₁).val * (ιS r₂).val) = (ιS (r₁ * r₂)).val + (ιS (r₁ * r₂)).val at hj
+    rw [← two_mul ((ιS (r₁ * r₂)).val)] at hj; exact (mul_left_cancel₀ two_ne_zero hj).symm
   let ι : ℝ →+* K := {
-    toFun := fun r ↦ (ιS r).1
+    toFun := fun r ↦ (ιS r).val
     map_one' := by
       have h1 : ρHom (ratS 1) = (1 : ℝ) := by simpa using hρ_rat_one 1
       have hval := congrArg Subtype.val (hρ_inj ((hρ_ιS 1).trans h1.symm))
@@ -1155,7 +1164,8 @@ theorem exists_central_real_starAlg {K : Type u} {H : Type v}
     map_add' := fun r₁ r₂ ↦ congrArg Subtype.val (ιS.map_add r₁ r₂)
   }
   have hι_sa : ∀ s : K, star s = s ↔ ∃ r : ℝ, ι r = s := fun s ↦
-    ⟨fun hs ↦ ⟨ρHom ⟨s, hs⟩, congrArg Subtype.val (hιS_ρ ⟨s, hs⟩)⟩, fun ⟨r, hr⟩ ↦ hr ▸ (ιS r).2⟩
+    ⟨fun hs ↦ ⟨ρHom ⟨s, hs⟩, congrArg Subtype.val (hιS_ρ ⟨s, hs⟩)⟩,
+      fun ⟨r, hr⟩ ↦ hr ▸ (ιS r).property⟩
   have hι_cent : ∀ (r : ℝ) (a : K), ι r * a = a * ι r := fun r a ↦ by
     by_cases ha0 : a = 0; · rw [ha0, mul_zero, zero_mul]
     · have hu0 : star a ≠ 0 := star_ne_zero.mpr ha0
@@ -1163,7 +1173,7 @@ theorem exists_central_real_starAlg {K : Type u} {H : Type v}
       have hval := congrArg Subtype.val
         (hρ_inj (hc.trans (hρ_ιS (r * ρHom (conjS (star a) (ratS 1)))).symm))
       change star (star a) * ι r * star a = ι (r * ρHom (conjS (star a) (ratS 1))) at hval
-      rw [map_mul, show ι (ρHom (conjS (star a) (ratS 1))) = (conjS (star a) (ratS 1)).1 from
+      rw [map_mul, show ι (ρHom (conjS (star a) (ratS 1))) = (conjS (star a) (ratS 1)).val from
         congrArg Subtype.val (hιS_ρ _)] at hval
       dsimp only [conjS, ratS] at hval; rw [Rat.cast_one, mul_one, star_star] at hval
       have hmul := congrArg (· * (star a)⁻¹) hval
@@ -1171,7 +1181,7 @@ theorem exists_central_real_starAlg {K : Type u} {H : Type v}
         mul_assoc (ι r), mul_assoc a, mul_inv_cancel₀ hu0, mul_one] at hmul
       exact hmul.symm
   have hι_pos : ∀ r : ℝ, 0 ≤ r ↔ ι r ∈ P := fun r ↦ by
-    change 0 ≤ r ↔ (ιS r).1 ∈ P; rw [hρ_cone_iff (ιS r), hρ_ιS']
+    change 0 ≤ r ↔ (ιS r).val ∈ P; rw [hρ_cone_iff (ιS r), hρ_ιS']
   have htwo_pos : ∀ a b : K, star a * a + star b * b = 0 → a = 0 ∧ b = 0 := fun a b hab ↦ by
     have haP : star a * a ∈ P := by simpa only [mul_one] using os.conj a os.one_mem
     have hbP : star b * b ∈ P := by simpa only [mul_one] using os.conj b os.one_mem

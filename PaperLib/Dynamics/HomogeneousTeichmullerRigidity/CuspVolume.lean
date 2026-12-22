@@ -51,15 +51,15 @@ def upperHalfSpaceHomeomorphHalfSpace :
   toFun x := ⟨(x : WithLp 2 (E × ℝ)),
     show 0 < (x : WithLp 2 (E × ℝ)).snd from
       (UpperHalfSpace.snd_coe x).symm ▸ UpperHalfSpace.height_pos x⟩
-  invFun p := UpperHalfSpace.mk p.1 p.2
+  invFun p := UpperHalfSpace.mk p.val p.property
   left_inv x := UpperHalfSpace.mk_coe x
-  right_inv p := Subtype.ext (UpperHalfSpace.coe_mk p.1 p.2)
+  right_inv p := Subtype.ext (UpperHalfSpace.coe_mk p.val p.property)
   continuous_toFun := UpperHalfSpace.contMDiff_coe.continuous.subtype_mk _
   continuous_invFun := continuous_upperHalfSpace_of_coe (by
     have h : UpperHalfSpace.coe ∘
-        (fun p : {p : WithLp 2 (E × ℝ) | 0 < p.snd} ↦ UpperHalfSpace.mk p.1 p.2) =
-        Subtype.val := funext fun p ↦ UpperHalfSpace.coe_mk p.1 p.2
-    rw [h]; exact continuous_subtype_val)
+        (fun p : {p : WithLp 2 (E × ℝ) | 0 < p.snd} ↦ UpperHalfSpace.mk p.val p.property) =
+        Subtype.val := funext fun p ↦ UpperHalfSpace.coe_mk p.val p.property
+    rw [h]; exact continuous_subtypeVal)
 
 omit [FiniteDimensional ℝ E] in
 @[simp]
@@ -69,20 +69,7 @@ theorem upperHalfSpaceHomeomorphHalfSpace_coe (x : UpperHalfSpace E) :
 omit [FiniteDimensional ℝ E] in
 @[simp]
 theorem upperHalfSpaceHomeomorphHalfSpace_symm_apply (p : {p : WithLp 2 (E × ℝ) | 0 < p.snd}) :
-    upperHalfSpaceHomeomorphHalfSpace.symm p = UpperHalfSpace.mk p.1 p.2 := rfl
-
-omit [FiniteDimensional ℝ E] in
-theorem isOpenEmbedding_upperHalfSpace_coe :
-    Topology.IsOpenEmbedding (UpperHalfSpace.coe : UpperHalfSpace E → WithLp 2 (E × ℝ)) := by
-  have h : (UpperHalfSpace.coe : UpperHalfSpace E → WithLp 2 (E × ℝ)) =
-      Subtype.val ∘ upperHalfSpaceHomeomorphHalfSpace := funext fun _ ↦ rfl
-  rw [h]
-  exact (isOpen_lt continuous_const (WithLp.sndL 2 ℝ E ℝ).continuous)
-    |>.isOpenEmbedding_subtypeVal.comp upperHalfSpaceHomeomorphHalfSpace.isOpenEmbedding
-
-instance instSecondCountableUpperHalfSpaceCusp :
-    SecondCountableTopology (UpperHalfSpace E) :=
-  upperHalfSpaceHomeomorphHalfSpace.isEmbedding.secondCountableTopology
+    upperHalfSpaceHomeomorphHalfSpace.symm p = UpperHalfSpace.mk p.val p.property := rfl
 
 omit [FiniteDimensional ℝ E] in
 theorem continuous_cayleyToHyperboloid : Continuous (cayleyToHyperboloid (E := E)) := by
@@ -111,7 +98,7 @@ theorem continuous_hyperboloidDist_left (q₀ : hyperboloid (WithLp 2 (E × ℝ)
   let g : hyperboloid (WithLp 2 (E × ℝ)) → ℝ :=
     fun q ↦ -lorentzForm (q₀ : ℝ × WithLp 2 (E × ℝ)) (q : ℝ × WithLp 2 (E × ℝ))
   have hg_cont : Continuous g :=
-    ((lorentzForm (q₀ : ℝ × WithLp 2 (E × ℝ))).continuous.comp continuous_subtype_val).neg
+    ((lorentzForm (q₀ : ℝ × WithLp 2 (E × ℝ))).continuous.comp continuous_subtypeVal).neg
   have h : (fun q : hyperboloid (WithLp 2 (E × ℝ)) ↦ Hyperboloid.hyperboloidDist q₀ q) =
       fun q ↦ Real.log (g q + √(g q ^ 2 - 1)) := funext fun q ↦ by
     rw [Hyperboloid.hyperboloidDist_def]; rfl
@@ -166,9 +153,7 @@ omit [FiniteDimensional ℝ E] in
 theorem upperHalfSpaceContRiemannianBundle :
     IsContinuousRiemannianBundle (WithLp 2 (E × ℝ))
       (fun q : UpperHalfSpace E ↦ TangentSpace 𝓘(ℝ, WithLp 2 (E × ℝ)) q) :=
-  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
-    (IB := 𝓘(ℝ, WithLp 2 (E × ℝ))) (n := ∞) (F := WithLp 2 (E × ℝ))
-    (V := fun q : UpperHalfSpace E ↦ TangentSpace 𝓘(ℝ, WithLp 2 (E × ℝ)) q)
+  inferInstance
 
 /-- Hyperbolic Riemannian volume measure on `UpperHalfSpace E`. -/
 def upperHalfSpaceVolume [MeasurableSpace (UpperHalfSpace E)] [BorelSpace (UpperHalfSpace E)] :
@@ -214,7 +199,7 @@ theorem upperHalfSpaceVolume_eq_lintegral
   let V := WithLp 2 (E × ℝ)
   let bV : OrthonormalBasis (Fin (Module.finrank ℝ V)) ℝ V := stdOrthonormalBasis ℝ V
   have hcoe_emb : MeasurableEmbedding (UpperHalfSpace.coe : UpperHalfSpace E → V) :=
-    isOpenEmbedding_upperHalfSpace_coe.measurableEmbedding
+    UpperHalfSpace.isOpenEmbedding_coe.measurableEmbedding
   -- First prove the formula for any measurable subset `T ⊆ (chartAt V α).source`.
   have hchart : ∀ (α : UpperHalfSpace E) {T : Set (UpperHalfSpace E)},
       MeasurableSet T → T ⊆ (chartAt V α).source →
@@ -485,7 +470,7 @@ theorem exists_borel_fundamental_domain
     ∃ D : Set (UpperHalfSpace E),
       MeasurableSet D ∧
       (∀ p ∈ P, p ≠ 1 → Disjoint (lorentzToUpperHalfSpaceIsom p '' D) D) ∧
-      (⋃ p : P, lorentzToUpperHalfSpaceIsom p.1 '' D) = Set.univ := by
+      (⋃ p : P, lorentzToUpperHalfSpaceIsom p.val '' D) = Set.univ := by
   let _ : SecondCountableTopology P := inferInstance
   let _ : Countable P := countable_univ_iff.mp isLindelof_univ.countable_of_discrete
   have hex_nbhd : ∀ x : UpperHalfSpace E, ∃ U : Set (UpperHalfSpace E),
@@ -524,7 +509,7 @@ theorem exists_borel_fundamental_domain
         obtain ⟨k₁, k₂, ℓ, hℓ_nn, hℓ_eq, hdec⟩ := exists_cartan_decomp h
         have hℓ_le : ℓ ≤ 2 := hℓ_eq.symm ▸ hh
         rw [hdec]
-        exact Set.mul_mem_mul (Set.mul_mem_mul k₁.2 ⟨ℓ, ⟨hℓ_nn, hℓ_le⟩, rfl⟩) k₂.2
+        exact Set.mul_mem_mul (Set.mul_mem_mul k₁.property ⟨ℓ, ⟨hℓ_nn, hℓ_le⟩, rfl⟩) k₂.property
       have hK_eq : K = (fun u ↦ g * u * g⁻¹) '' K₀ := by
         ext h
         simp only [K, K₀, mem_image, mem_ofPred_eq]
@@ -613,13 +598,13 @@ theorem exists_borel_fundamental_domain
     rcases mem_iUnion₂.mp h1 with ⟨_, ⟨n, rfl⟩, hy⟩
     exact ⟨n, hy⟩
   let D_step : ℕ → Set (UpperHalfSpace E) := fun n ↦
-    V n \ ⋃ k < n, ⋃ p : P, lorentzToUpperHalfSpaceIsom p.1 '' V k
+    V n \ ⋃ k < n, ⋃ p : P, lorentzToUpperHalfSpaceIsom p.val '' V k
   let D : Set (UpperHalfSpace E) := ⋃ n : ℕ, D_step n
   refine ⟨D, ?_, ?_, ?_⟩
   · refine MeasurableSet.iUnion fun n ↦ (hV_open n).measurableSet.diff ?_
     refine MeasurableSet.iUnion fun k ↦ MeasurableSet.iUnion fun _ ↦
       MeasurableSet.iUnion fun p ↦ ?_
-    exact (lorentzToUpperHalfSpaceIsom p.1).toDiffeomorph.toHomeomorph.isOpenMap _
+    exact (lorentzToUpperHalfSpaceIsom p.val).toDiffeomorph.toHomeomorph.isOpenMap _
       (hV_open k) |>.measurableSet
   · intro p hp hp_ne
     rw [Set.disjoint_left]
@@ -634,24 +619,24 @@ theorem exists_borel_fundamental_domain
         simp [lorentzToUpperHalfSpaceIsom_apply, ← mul_smul]⟩
   · ext y
     simp only [mem_iUnion, mem_univ, iff_true]
-    have hex : ∃ n : ℕ, ∃ p : P, lorentzToUpperHalfSpaceIsom p.1 y ∈ V n := by
+    have hex : ∃ n : ℕ, ∃ p : P, lorentzToUpperHalfSpaceIsom p.val y ∈ V n := by
       have hy : y ∈ ⋃ n, V n := by rw [hV_cov]; trivial
       rcases mem_iUnion.mp hy with ⟨n, hn⟩
       exact ⟨n, 1, by simpa [lorentzToUpperHalfSpaceIsom_apply] using hn⟩
-    let _ : DecidablePred (fun n : ℕ ↦ ∃ p : P, lorentzToUpperHalfSpaceIsom p.1 y ∈ V n) :=
+    let _ : DecidablePred (fun n : ℕ ↦ ∃ p : P, lorentzToUpperHalfSpaceIsom p.val y ∈ V n) :=
       Classical.decPred _
     let n₀ := Nat.find hex
     obtain ⟨p, hp⟩ := Nat.find_spec hex
-    refine ⟨p⁻¹, lorentzToUpperHalfSpaceIsom p.1 y, mem_iUnion.mpr ⟨n₀, hp, ?_⟩, by
+    refine ⟨p⁻¹, lorentzToUpperHalfSpaceIsom p.val y, mem_iUnion.mpr ⟨n₀, hp, ?_⟩, by
       simp [lorentzToUpperHalfSpaceIsom_apply, ← mul_smul]⟩
     intro hmem
     rcases mem_iUnion₂.mp hmem with ⟨k, hk, hkmem⟩
     rcases mem_iUnion.mp hkmem with ⟨q, z, hz, hqz⟩
     refine Nat.find_min hex hk ⟨q⁻¹ * p, ?_⟩
-    have heq : lorentzToUpperHalfSpaceIsom (q⁻¹ * p).1 y = z := by
-      apply (lorentzToUpperHalfSpaceIsom q.1).injective
-      change lorentzToUpperHalfSpaceIsom q.1 (lorentzToUpperHalfSpaceIsom (q⁻¹ * p).1 y) =
-        lorentzToUpperHalfSpaceIsom q.1 z
+    have heq : lorentzToUpperHalfSpaceIsom (q⁻¹ * p).val y = z := by
+      apply (lorentzToUpperHalfSpaceIsom q.val).injective
+      change lorentzToUpperHalfSpaceIsom q.val (lorentzToUpperHalfSpaceIsom (q⁻¹ * p).val y) =
+        lorentzToUpperHalfSpaceIsom q.val z
       rw [hqz]
       simp [lorentzToUpperHalfSpaceIsom_apply, ← mul_smul]
     rwa [heq]
@@ -680,7 +665,8 @@ theorem upperHalfSpaceVolume_le_of_finiteIndex_parabolicThin
   let P := parabolicSubgroup Γ (sphereInfinity (E := E))
   let _ : DiscreteTopology P :=
     (Topology.IsEmbedding.subtypeVal.of_comp_iff.mp Topology.IsEmbedding.subtypeVal :
-      Topology.IsEmbedding (fun x : P ↦ (⟨x.1, parabolicSubgroup_le Γ _ x.2⟩ : Γ))).discreteTopology
+      Topology.IsEmbedding
+        (fun x : P ↦ (⟨x.val, parabolicSubgroup_le Γ _ x.property⟩ : Γ))).discreteTopology
   have hP_tf : IsTorsionFree P := fun g hg hne m hm ↦ hΓ_tf g (parabolicSubgroup_le Γ _ hg) hne m hm
   obtain ⟨D, hD_meas, hD_disj, hD_cov⟩ := exists_borel_fundamental_domain hP_tf
   let ThinU : Set (UpperHalfSpace E) :=
@@ -704,52 +690,54 @@ theorem upperHalfSpaceVolume_le_of_finiteIndex_parabolicThin
   let _ : Fintype (P ⧸ P₀_sub) := Fintype.ofFinite _
   let _ : DiscreteTopology P₀ :=
     (Topology.IsEmbedding.subtypeVal.of_comp_iff.mp Topology.IsEmbedding.subtypeVal :
-      Topology.IsEmbedding (fun x : P₀ ↦ (⟨x.1, hP₀_le x.2⟩ : P))).discreteTopology
+      Topology.IsEmbedding (fun x : P₀ ↦ (⟨x.val, hP₀_le x.property⟩ : P))).discreteTopology
   let _ : SecondCountableTopology P₀ := inferInstance
   let _ : Countable P₀ := countable_univ_iff.mp isLindelof_univ.countable_of_discrete
   let rep : P ⧸ P₀_sub → P := fun q ↦ (Quotient.out q)⁻¹
   have hB_cov : B ⊆ ⋃ q : P ⧸ P₀_sub, ⋃ g : P₀,
-      B ∩ lorentzToUpperHalfSpaceIsom (g.1 * (rep q).1) '' S_P := by
+      B ∩ lorentzToUpperHalfSpaceIsom (g.val * (rep q).val) '' S_P := by
     intro x hxB
-    have hx_cov : x ∈ ⋃ p : P, lorentzToUpperHalfSpaceIsom p.1 '' D := by rw [hD_cov]; trivial
+    have hx_cov : x ∈ ⋃ p : P, lorentzToUpperHalfSpaceIsom p.val '' D := by rw [hD_cov]; trivial
     rcases mem_iUnion.mp hx_cov with ⟨p, d, hdD, hpd⟩
     have hd_thin : d ∈ ThinU := by
       have hxT : cayleyToHyperboloid x ∈
           parabolicThin Γ (margulisConstant E) (sphereInfinity (E := E)) := hB_thin ⟨x, hxB, rfl⟩
       rw [← hpd, cayleyToHyperboloid_lorentzToUpperHalfSpaceIsom] at hxT
       rcases hxT with ⟨γ, hγP, hγ_ne, hdist⟩
-      refine ⟨p.1⁻¹ * γ * p.1, ⟨Γ.mul_mem (Γ.mul_mem (Γ.inv_mem (parabolicSubgroup_le Γ _ p.2))
-          hγP.1) (parabolicSubgroup_le Γ _ p.2), ?_⟩,
+      refine ⟨p.val⁻¹ * γ * p.val,
+        ⟨Γ.mul_mem (Γ.mul_mem (Γ.inv_mem (parabolicSubgroup_le Γ _ p.property))
+          hγP.1) (parabolicSubgroup_le Γ _ p.property), ?_⟩,
         fun h1 ↦ hγ_ne (by
-          have h2 := congrArg (fun u ↦ p.1 * u * p.1⁻¹) h1; simpa [mul_assoc] using h2), ?_⟩
-      · have hp_inv : p.1⁻¹ • (sphereInfinity (E := E)) = sphereInfinity := by
-          calc p.1⁻¹ • (sphereInfinity (E := E)) = p.1⁻¹ • (p.1 • sphereInfinity) := by rw [p.2.2]
+          have h2 := congrArg (fun u ↦ p.val * u * p.val⁻¹) h1; simpa [mul_assoc] using h2), ?_⟩
+      · have hp_inv : p.val⁻¹ • (sphereInfinity (E := E)) = sphereInfinity := by
+          calc p.val⁻¹ • (sphereInfinity (E := E)) = p.val⁻¹ • (p.val • sphereInfinity) := by
+                rw [p.property.2]
             _ = sphereInfinity := by rw [← mul_smul, inv_mul_cancel, one_smul]
-        rw [mul_smul, mul_smul, p.2.2, hγP.2, hp_inv]
-      · rw [← OrthochronousLorentz.hyperboloidDist_smul p.1]
+        rw [mul_smul, mul_smul, p.property.2, hγP.2, hp_inv]
+      · rw [← OrthochronousLorentz.hyperboloidDist_smul p.val]
         simpa [mul_smul, mul_assoc] using hdist
     let q : P ⧸ P₀_sub := QuotientGroup.mk p⁻¹
     have hqp : (Quotient.out q)⁻¹ * p⁻¹ ∈ P₀_sub :=
       QuotientGroup.eq.mp (Quotient.out_eq q)
-    have hg_mem : (p * Quotient.out q).1 ∈ P₀ := by
+    have hg_mem : (p * Quotient.out q).val ∈ P₀ := by
       have h2 : (p * Quotient.out q) ∈ P₀_sub := by
         simpa [mul_inv_rev] using P₀_sub.inv_mem hqp
       exact h2
-    let g : P₀ := ⟨(p * Quotient.out q).1, hg_mem⟩
-    have hgp : g.1 * (rep q).1 = p.1 := by
-      change (p.1 * (Quotient.out q).1) * ((Quotient.out q).1)⁻¹ = p.1
+    let g : P₀ := ⟨(p * Quotient.out q).val, hg_mem⟩
+    have hgp : g.val * (rep q).val = p.val := by
+      change (p.val * (Quotient.out q).val) * ((Quotient.out q).val)⁻¹ = p.val
       group
     refine mem_iUnion.mpr ⟨q, mem_iUnion.mpr ⟨g, hxB, d, ⟨hdD, hd_thin⟩, ?_⟩⟩
     rwa [hgp]
   have hq_bound : ∀ q : P ⧸ P₀_sub,
       upperHalfSpaceVolume
-        (⋃ g : P₀, B ∩ lorentzToUpperHalfSpaceIsom (g.1 * (rep q).1) '' S_P) ≤ V₀ := by
+        (⋃ g : P₀, B ∩ lorentzToUpperHalfSpaceIsom (g.val * (rep q).val) '' S_P) ≤ V₀ := by
     intro q
     let C : P₀ → Set (UpperHalfSpace E) := fun g ↦
-      lorentzToUpperHalfSpaceIsom (g.1 * (rep q).1)⁻¹ ''
-        (B ∩ lorentzToUpperHalfSpaceIsom (g.1 * (rep q).1) '' S_P)
+      lorentzToUpperHalfSpaceIsom (g.val * (rep q).val)⁻¹ ''
+        (B ∩ lorentzToUpperHalfSpaceIsom (g.val * (rep q).val) '' S_P)
     have hC_meas : ∀ g : P₀, MeasurableSet (C g) := fun g ↦ by
-      have hS_img : MeasurableSet (lorentzToUpperHalfSpaceIsom (g.1 * (rep q).1) '' S_P) :=
+      have hS_img : MeasurableSet (lorentzToUpperHalfSpaceIsom (g.val * (rep q).val) '' S_P) :=
         (lorentzToUpperHalfSpaceIsom _).toDiffeomorph.toHomeomorph.measurableEmbedding
           |>.measurableSet_image.mpr hSP_meas
       exact (lorentzToUpperHalfSpaceIsom _).toDiffeomorph.toHomeomorph.measurableEmbedding
@@ -761,22 +749,22 @@ theorem upperHalfSpaceVolume_le_of_finiteIndex_parabolicThin
       intro g₁ g₂ hne
       rw [Function.onFun, Set.disjoint_left]
       rintro z ⟨x₁, ⟨hx₁B, _⟩, hx₁z⟩ ⟨x₂, ⟨hx₂B, _⟩, hx₂z⟩
-      have h1 : x₁ = lorentzToUpperHalfSpaceIsom (g₁.1 * (rep q).1) z := by
+      have h1 : x₁ = lorentzToUpperHalfSpaceIsom (g₁.val * (rep q).val) z := by
         rw [← hx₁z]; simp [lorentzToUpperHalfSpaceIsom_apply, ← mul_smul]
-      have h2 : x₂ = lorentzToUpperHalfSpaceIsom (g₂.1 * (rep q).1) z := by
+      have h2 : x₂ = lorentzToUpperHalfSpaceIsom (g₂.val * (rep q).val) z := by
         rw [← hx₂z]; simp [lorentzToUpperHalfSpaceIsom_apply, ← mul_smul]
-      have hmove : lorentzToUpperHalfSpaceIsom (g₂.1 * g₁.1⁻¹) x₁ = x₂ := by
+      have hmove : lorentzToUpperHalfSpaceIsom (g₂.val * g₁.val⁻¹) x₁ = x₂ := by
         rw [h1, h2]
         simp only [lorentzToUpperHalfSpaceIsom_apply, cayley_hyperboloidToUpperHalfSpace,
           ← mul_smul]
         congr 2; group
-      have hg_ne : g₂.1 * g₁.1⁻¹ ≠ 1 := fun h0 ↦ hne (Subtype.ext (mul_inv_eq_one.mp h0).symm)
-      exact Set.disjoint_left.mp (hB_disj _ (P₀.mul_mem g₂.2 (P₀.inv_mem g₁.2)) hg_ne)
+      have hg_ne : g₂.val * g₁.val⁻¹ ≠ 1 := fun h0 ↦ hne (Subtype.ext (mul_inv_eq_one.mp h0).symm)
+      exact Set.disjoint_left.mp (hB_disj _ (P₀.mul_mem g₂.property (P₀.inv_mem g₁.property)) hg_ne)
         ⟨x₁, hx₁B, hmove⟩ hx₂B
     calc upperHalfSpaceVolume
-          (⋃ g : P₀, B ∩ lorentzToUpperHalfSpaceIsom (g.1 * (rep q).1) '' S_P)
+          (⋃ g : P₀, B ∩ lorentzToUpperHalfSpaceIsom (g.val * (rep q).val) '' S_P)
         ≤ ∑' g : P₀, upperHalfSpaceVolume
-            (B ∩ lorentzToUpperHalfSpaceIsom (g.1 * (rep q).1) '' S_P) :=
+            (B ∩ lorentzToUpperHalfSpaceIsom (g.val * (rep q).val) '' S_P) :=
           measure_iUnion_le _
       _ = ∑' g : P₀, upperHalfSpaceVolume (C g) := by
           refine tsum_congr fun g ↦ ?_
@@ -787,9 +775,9 @@ theorem upperHalfSpaceVolume_le_of_finiteIndex_parabolicThin
       _ ≤ V₀ := hSP_vol
   calc upperHalfSpaceVolume B
       ≤ upperHalfSpaceVolume (⋃ q : P ⧸ P₀_sub, ⋃ g : P₀,
-          B ∩ lorentzToUpperHalfSpaceIsom (g.1 * (rep q).1) '' S_P) := measure_mono hB_cov
+          B ∩ lorentzToUpperHalfSpaceIsom (g.val * (rep q).val) '' S_P) := measure_mono hB_cov
     _ ≤ ∑ q : P ⧸ P₀_sub, upperHalfSpaceVolume
-          (⋃ g : P₀, B ∩ lorentzToUpperHalfSpaceIsom (g.1 * (rep q).1) '' S_P) :=
+          (⋃ g : P₀, B ∩ lorentzToUpperHalfSpaceIsom (g.val * (rep q).val) '' S_P) :=
         measure_iUnion_fintype_le _ _
     _ ≤ ∑ _q : P ⧸ P₀_sub, V₀ := Finset.sum_le_sum fun q _ ↦ hq_bound q
     _ = (Fintype.card (P ⧸ P₀_sub) : ℝ≥0∞) * V₀ := by simp
@@ -838,30 +826,31 @@ theorem exists_orthonormalBasis_simultaneous_eigenvectors.{u}
       have hK_eig : ∀ i : ι, ∃ c : ℂ, ∀ x ∈ K, F i x = c • x := fun i ↦ by
         let _ : Nontrivial K := Module.nontrivial_of_finrank_pos hK_pos
         let Fi_K : Module.End ℂ K :=
-          LinearMap.codRestrict K ((F i).toLinearMap.comp K.subtype) (fun x ↦ hK_inv i x.1 x.2)
+          LinearMap.codRestrict K ((F i).toLinearMap.comp K.subtype)
+            (fun x ↦ hK_inv i x.val x.property)
         obtain ⟨c, hc⟩ := Module.End.exists_eigenvalue Fi_K
         refine ⟨c, ?_⟩
         let E_i : Submodule ℂ H :=
           Submodule.map K.subtype (Module.End.eigenspace Fi_K c)
-        have hEi_le : E_i ≤ K := by rintro _ ⟨x, _, rfl⟩; exact x.2
+        have hEi_le : E_i ≤ K := by rintro _ ⟨x, _, rfl⟩; exact x.property
         have hEi_pos : 0 < Module.finrank ℂ E_i := by
           have hne : Module.End.eigenspace Fi_K c ≠ ⊥ := hc
           obtain ⟨v, hv, hv_ne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hne
-          have hmem : (v.1 : H) ∈ E_i := ⟨v, hv, rfl⟩
-          have hv1_ne : (v.1 : H) ≠ 0 := fun h0 ↦ hv_ne (Subtype.ext h0)
-          exact Module.finrank_pos_iff_exists_ne_zero.mpr ⟨⟨v.1, hmem⟩, fun h0 ↦
+          have hmem : (v.val : H) ∈ E_i := ⟨v, hv, rfl⟩
+          have hv1_ne : (v.val : H) ≠ 0 := fun h0 ↦ hv_ne (Subtype.ext h0)
+          exact Module.finrank_pos_iff_exists_ne_zero.mpr ⟨⟨v.val, hmem⟩, fun h0 ↦
             hv1_ne (congrArg Subtype.val h0)⟩
         have hEi_inv : ∀ j : ι, ∀ x ∈ E_i, F j x ∈ E_i := by
           rintro j _ ⟨v, hv, rfl⟩
-          have hv_eq : F i v.1 = c • v.1 :=
+          have hv_eq : F i v.val = c • v.val :=
             congrArg Subtype.val (Module.End.mem_eigenspace_iff.mp hv)
-          refine ⟨⟨F j v.1, hK_inv j v.1 v.2⟩, ?_, rfl⟩
-          change ⟨F j v.1, _⟩ ∈ Module.End.eigenspace Fi_K c
+          refine ⟨⟨F j v.val, hK_inv j v.val v.property⟩, ?_, rfl⟩
+          change ⟨F j v.val, _⟩ ∈ Module.End.eigenspace Fi_K c
           rw [Module.End.mem_eigenspace_iff]
           apply Subtype.ext
-          change F i (F j v.1) = c • F j v.1
-          have hcj : F i (F j v.1) = F j (F i v.1) :=
-            congrArg (fun T : H ≃ₗᵢ[ℂ] H ↦ T v.1) (hcomm i j)
+          change F i (F j v.val) = c • F j v.val
+          have hcj : F i (F j v.val) = F j (F i v.val) :=
+            congrArg (fun T : H ≃ₗᵢ[ℂ] H ↦ T v.val) (hcomm i j)
           rw [hcj, hv_eq, map_smul]
         have hEi_eq : E_i = K := by
           apply Submodule.eq_of_le_of_finrank_eq hEi_le
@@ -873,14 +862,14 @@ theorem exists_orthonormalBasis_simultaneous_eigenvectors.{u}
         exact congrArg Subtype.val (Module.End.mem_eigenspace_iff.mp hv)
       choose c₀ hc₀ using hK_eig
       obtain ⟨v₀, hv₀_ne⟩ := Module.finrank_pos_iff_exists_ne_zero.mp hK_pos
-      have hv₀_val_ne : (v₀.1 : H) ≠ 0 := fun h0 ↦ hv₀_ne (Subtype.ext h0)
-      let w : H := ((‖v₀.1‖ : ℝ)⁻¹ : ℂ) • v₀.1
+      have hv₀_val_ne : (v₀.val : H) ≠ 0 := fun h0 ↦ hv₀_ne (Subtype.ext h0)
+      let w : H := ((‖v₀.val‖ : ℝ)⁻¹ : ℂ) • v₀.val
       have hw_norm : ‖w‖ = 1 := by
         rw [norm_smul, norm_inv, Complex.norm_real, Real.norm_eq_abs, abs_of_pos
           (norm_pos_iff.mpr hv₀_val_ne), inv_mul_cancel₀ (norm_ne_zero_iff.mpr hv₀_val_ne)]
       have hw_eig : ∀ i : ι, F i w = c₀ i • w := fun i ↦ by
         dsimp only [w]
-        rw [map_smul, hc₀ i v₀.1 v₀.2, smul_comm]
+        rw [map_smul, hc₀ i v₀.val v₀.property, smul_comm]
       have hc₀_norm : ∀ i : ι, ‖c₀ i‖ = 1 := fun i ↦ by
         have h1 : ‖F i w‖ = 1 := by rw [(F i).norm_map, hw_norm]
         rw [hw_eig i, norm_smul, hw_norm, mul_one] at h1
@@ -914,16 +903,16 @@ theorem exists_orthonormalBasis_simultaneous_eigenvectors.{u}
           LinearIsometryEquiv.apply_symm_apply, hw_eig i, inner_smul_left,
           hx w (Submodule.subset_span (mem_singleton w)), mul_zero, mul_zero]
       let F' : ι → (K' ≃ₗᵢ[ℂ] K') := fun i ↦
-        { toFun := fun x ↦ ⟨F i x.1, hK'_inv i x.1 x.2⟩
-          invFun := fun x ↦ ⟨(F i).symm x.1, hK'_inv_symm i x.1 x.2⟩
-          map_add' := fun x y ↦ Subtype.ext (map_add (F i) x.1 y.1)
-          map_smul' := fun a x ↦ Subtype.ext (map_smul (F i) a x.1)
-          left_inv := fun x ↦ Subtype.ext ((F i).symm_apply_apply x.1)
-          right_inv := fun x ↦ Subtype.ext ((F i).apply_symm_apply x.1)
-          norm_map' := fun x ↦ (F i).norm_map x.1 }
+        { toFun := fun x ↦ ⟨F i x.val, hK'_inv i x.val x.property⟩
+          invFun := fun x ↦ ⟨(F i).symm x.val, hK'_inv_symm i x.val x.property⟩
+          map_add' := fun x y ↦ Subtype.ext (map_add (F i) x.val y.val)
+          map_smul' := fun a x ↦ Subtype.ext (map_smul (F i) a x.val)
+          left_inv := fun x ↦ Subtype.ext ((F i).symm_apply_apply x.val)
+          right_inv := fun x ↦ Subtype.ext ((F i).apply_symm_apply x.val)
+          norm_map' := fun x ↦ (F i).norm_map x.val }
       have hF'_comm : ∀ i j, F' i * F' j = F' j * F' i := fun i j ↦ by
         ext x
-        exact congrArg (fun T : H ≃ₗᵢ[ℂ] H ↦ T x.1) (hcomm i j)
+        exact congrArg (fun T : H ≃ₗᵢ[ℂ] H ↦ T x.val) (hcomm i j)
       obtain ⟨u', ev', hev'_norm, hev'_eq⟩ := ih K' hK'_dim F' hF'_comm
       let vvec : Fin (n + 1) → H := Fin.cons w (fun j ↦ (u' j : H))
       have hv_orth : Orthonormal ℂ vvec := by
@@ -932,9 +921,10 @@ theorem exists_orthonormalBasis_simultaneous_eigenvectors.{u}
         refine Fin.cases ?_ (fun a' ↦ ?_) a <;> refine Fin.cases ?_ (fun b' ↦ ?_) b
         · simp [vvec, inner_self_eq_norm_sq_to_K, hw_norm]
         · simp only [vvec, Fin.cons_zero, Fin.cons_succ, (Fin.succ_ne_zero b').symm, ↓reduceIte]
-          exact (u' b').2 w (Submodule.subset_span (mem_singleton w))
+          exact (u' b').property w (Submodule.subset_span (mem_singleton w))
         · simp only [vvec, Fin.cons_zero, Fin.cons_succ, Fin.succ_ne_zero, ↓reduceIte]
-          rw [← inner_conj_symm, (u' a').2 w (Submodule.subset_span (mem_singleton w)), map_zero]
+          rw [← inner_conj_symm,
+            (u' a').property w (Submodule.subset_span (mem_singleton w)), map_zero]
         · simp only [vvec, Fin.cons_succ, Fin.succ_inj]
           exact orthonormal_iff_ite.mp u'.orthonormal a' b'
       let u : OrthonormalBasis (Fin (n + 1)) ℂ H :=
@@ -1138,8 +1128,8 @@ theorem exists_small_rot_pow_of_commute
     simp only [c, Pi.zero_apply, sub_eq_zero, Int.natCast_inj] at h1
     exact Fin.ext h1)
   have hc_le : ∀ i : Fin k, |c i| ≤ N := fun i ↦ by
-    have ha : (a i : ℤ) ≤ N := Int.ofNat_le.mpr (Nat.le_of_lt_succ (a i).2)
-    have hb : (b i : ℤ) ≤ N := Int.ofNat_le.mpr (Nat.le_of_lt_succ (b i).2)
+    have ha : (a i : ℤ) ≤ N := Int.ofNat_le.mpr (Nat.le_of_lt_succ (a i).isLt)
+    have hb : (b i : ℤ) ≤ N := Int.ofNat_le.mpr (Nat.le_of_lt_succ (b i).isLt)
     have ha0 : 0 ≤ (a i : ℤ) := Int.natCast_nonneg _
     have hb0 : 0 ≤ (b i : ℤ) := Int.natCast_nonneg _
     rw [abs_le]; constructor <;> linarith
@@ -1197,7 +1187,7 @@ theorem exists_small_rot_pow_of_commute
       rw [show c i = (a i : ℤ) - (b i : ℤ) from rfl, zpow_sub₀ hne0, zpow_natCast, zpow_natCast,
         div_eq_mul_inv]
     have hθ_diff : |Complex.arg za - Complex.arg zb| ≤ 2 * Real.pi / M := by
-      have hbox_eq : (box a j).1 = (box b j).1 := congrArg Fin.val (congrFun hab_box j)
+      have hbox_eq : (box a j).val = (box b j).val := congrArg Fin.val (congrFun hab_box j)
       have hM_pos : (0 : ℝ) < M := Nat.cast_pos.mpr hM
       have hpi_pos : (0 : ℝ) < Real.pi := Real.pi_pos
       let xa : ℝ := (M : ℝ) * (Complex.arg za + Real.pi) / (2 * Real.pi)

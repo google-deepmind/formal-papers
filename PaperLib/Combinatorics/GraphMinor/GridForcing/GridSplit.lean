@@ -183,7 +183,7 @@ private lemma exists_heaviest_idxOf [DecidableEq α] {F : ClusterFlow α} {x : �
       rw [walkLoad_eq_sum_fin]
       refine Finset.sum_eq_zero fun j _ ↦ ?_
       split_ifs with hx
-      · have := hidx (F[j]) (List.getElem_mem j.2) hx; omega
+      · have := hidx (F[j]) (List.getElem_mem j.isLt) hx; omega
       · rfl
     linarith
   let g : ℕ → ℝ := fun i ↦
@@ -195,7 +195,7 @@ private lemma exists_heaviest_idxOf [DecidableEq α] {F : ClusterFlow α} {x : �
         if x ∈ (F[j]).1 then (F[j]).2 else 0 := by
       intro j
       by_cases hx : x ∈ (F[j]).1
-      · obtain ⟨h1, h2⟩ := hidx (F[j]) (List.getElem_mem j.2) hx
+      · obtain ⟨h1, h2⟩ := hidx (F[j]) (List.getElem_mem j.isLt) hx
         have hmem : (F[j]).1.idxOf x ∈ Finset.Ico 1 h := Finset.mem_Ico.mpr ⟨h1, h2⟩
         simp only [hx, ↓reduceIte]
         rw [Finset.sum_eq_single ((F[j]).1.idxOf x)]
@@ -746,7 +746,7 @@ theorem exists_light_splitState {π : Finset (Finset V)} {P : List (Finset V)}
           split_ifs with hx
           · exfalso
             obtain ⟨huS, hvS, -, -, -, -, -, -, -, hwalk, -, -⟩ := st.edge_inv e he
-            obtain ⟨hh, hl, hnd, hlen, -, -⟩ := hwalk (e.flow[j]) (List.getElem_mem j.2)
+            obtain ⟨hh, hl, hnd, hlen, -, -⟩ := hwalk (e.flow[j]) (List.getElem_mem j.isLt)
             have hxnotS : x ∉ st.S := (Finset.mem_sdiff.mp hxS).2
             have hp := path_take_drop_props hh hl hnd hlen hx rfl
               (fun h ↦ hxnotS (h ▸ huS)) (fun h ↦ hxnotS (h ▸ hvS))

@@ -32,6 +32,11 @@ under removing a complex hyperplane or a finite union of complex hyperplanes.
   `Complex.bergmanKernel_sdiff_hyperplane_unitBall_witness`,
   `Complex.inv_differentiableOn_punctured_unitBall_not_memLp`: positive and sharpness witnesses
   on the punctured unit disc and unit ball.
+
+## References
+
+* Rasha Almughrabi, *Bergman Kernels of Two Dimensional Monomial Polyhedra*, arXiv:2303.14268
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

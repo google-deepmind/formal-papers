@@ -47,6 +47,12 @@ positivity preservation, and explicit $L^\infty$-by-$L^1$ and $L^\infty$-by-$L^2
   `PeriodicBessel.abs_toPeriodicFun_helmholtzInv_le_l1`,
   `PeriodicBessel.abs_toPeriodicFun_helmholtzInv_le_l2`: positivity and explicit $L^\infty$
   bounds in terms of $L^1$ and $L^2$ norms.
+
+## References
+
+* Nilay Duruk Mutlubas, Igor Leite Freire, *Existence and uniqueness of periodic pseudospherical
+  surfaces emanating from Cauchy problems*, arXiv:2309.06291 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -596,7 +602,7 @@ theorem helmholtzGreenKernel_one_le (x : ℝ) :
   have hy : 0 < y := Real.exp_pos _
   have hy1 : 1 < y := Real.one_lt_exp_iff.mpr (by norm_num)
   have hy2 : y ^ 2 = Real.exp 1 := by
-    dsimp [y]; rw [← Real.exp_nat_mul]; norm_num
+    dsimp [y]; rw [← Real.exp_natCast_mul]; norm_num
   have hneg : Real.exp (-1 / 2 : ℝ) = y⁻¹ := by
     rw [show (-1 / 2 : ℝ) = -(1 / 2) by norm_num, Real.exp_neg]
   rw [show (1 : ℝ) / (2 * 1) = 1 / 2 by norm_num, Real.cosh_eq, Real.sinh_eq,
@@ -693,7 +699,7 @@ theorem integral_sq_helmholtzGreenKernel_one :
   have hy : 0 < y := Real.exp_pos _
   have hy1 : 1 < y := Real.one_lt_exp_iff.mpr (by norm_num)
   have hy2 : y ^ 2 = Real.exp 1 := by
-    dsimp [y]; rw [← Real.exp_nat_mul]; norm_num
+    dsimp [y]; rw [← Real.exp_natCast_mul]; norm_num
   have hneg : Real.exp (-1 / 2 : ℝ) = y⁻¹ := by
     rw [show (-1 / 2 : ℝ) = -(1 / 2) by norm_num, Real.exp_neg]
   rw [show (1 : ℝ) / (2 * 1) = 1 / 2 by norm_num, Real.cosh_eq, Real.sinh_eq,
@@ -709,7 +715,7 @@ theorem integral_sq_helmholtzGreenKernel_one :
 
 private lemma fourierCoeffOn_zero_helmholtzKernelAux {T a : ℝ} (hT : 0 < T) (ha : 0 < a)
     (n : ℤ) :
-    ∫ u in (0 : ℝ)..T, fourier n (u : AddCircle T) * (helmholtzKernelAux T a u : ℂ) =
+    ∫ u in (0 : ℝ)..T, AddCircle.fourier n (u : AddCircle T) * (helmholtzKernelAux T a u : ℂ) =
       (1 + ((a * besselFreq T n : ℝ) : ℂ) ^ 2)⁻¹ := by
   have : Fact (0 < T) := ⟨hT⟩
   have hsinh : 0 < Real.sinh (T / (2 * a)) := Real.sinh_pos_iff.mpr (by positivity)
@@ -718,9 +724,9 @@ private lemma fourierCoeffOn_zero_helmholtzKernelAux {T a : ℝ} (hT : 0 < T) (h
   set g₀ : ℝ → ℂ := fun u ↦ (helmholtzKernelAux T a u : ℂ)
   set g₁ : ℝ → ℂ := fun u ↦ ((Real.sinh ((u - T / 2) / a) / (a * C) : ℝ) : ℂ)
   set g₂ : ℝ → ℂ := fun u ↦ ((a : ℂ) ^ 2)⁻¹ * g₀ u
-  set e : ℝ → ℂ := fun u ↦ fourier n (u : AddCircle T)
+  set e : ℝ → ℂ := fun u ↦ AddCircle.fourier n (u : AddCircle T)
   set lam : ℂ := 2 * π * Complex.I * n / T
-  have he_deriv : ∀ u : ℝ, HasDerivAt e (lam * e u) u := fun u ↦ hasDerivAt_fourier T n u
+  have he_deriv : ∀ u : ℝ, HasDerivAt e (lam * e u) u := fun u ↦ AddCircle.hasDerivAt_fourier T n u
   have hg₀_deriv : ∀ u : ℝ, HasDerivAt g₀ (g₁ u) u := by
     intro u
     have hinner : HasDerivAt (fun y : ℝ ↦ (y - T / 2) / a) a⁻¹ u := by
@@ -741,7 +747,7 @@ private lemma fourierCoeffOn_zero_helmholtzKernelAux {T a : ℝ} (hT : 0 < T) (h
       simp only [helmholtzKernelAux, C]; field_simp [ha.ne', hC]
     exact hreal.ofReal_comp.congr_deriv (by simp [g₂, g₀])
   have he_int : IntervalIntegrable (fun u ↦ lam * e u) volume 0 T :=
-    ((continuous_const.mul ((fourier n).continuous.comp
+    ((continuous_const.mul ((AddCircle.fourier n).continuous.comp
       (AddCircle.continuous_mk' T)))).intervalIntegrable 0 T
   have hg₀_int : IntervalIntegrable g₁ volume 0 T :=
     (Complex.continuous_ofReal.comp
@@ -797,56 +803,63 @@ private lemma fourierCoeffOn_zero_helmholtzKernelAux {T a : ℝ} (hT : 0 < T) (h
   exact eq_inv_of_mul_eq_one_right hmul
 
 /-- Exact Fourier coefficients of the shifted Helmholtz Green kernel `y ↦ g(x - y)` on
-`AddCircle T`: `T⁻¹ * fourier (-n) x / (1 + (a * ξ_T(n))²)`. -/
+`AddCircle T`: `T⁻¹ * AddCircle.fourier (-n) x / (1 + (a * ξ_T(n))²)`. -/
 theorem fourierCoeff_helmholtzGreenKernel {T a : ℝ} [hT : Fact (0 < T)] (ha : 0 < a)
     (x : ℝ) (n : ℤ) :
-    fourierCoeff (fun y : AddCircle T ↦
+    AddCircle.fourierCoeff (fun y : AddCircle T ↦
       ((periodic_helmholtzGreenKernel T a).lift ((x : AddCircle T) - y) : ℂ)) n =
-      (T⁻¹ : ℂ) * fourier (-n) (x : AddCircle T) /
+      (T⁻¹ : ℂ) * AddCircle.fourier (-n) (x : AddCircle T) /
         ((1 + (a * besselFreq T n) ^ 2 : ℝ) : ℂ) := by
-  rw [fourierCoeff_eq_intervalIntegral _ n 0, zero_add]
-  have hcoe : (∫ y in (0 : ℝ)..T, @fourier T (-n) (y : AddCircle T) •
+  rw [AddCircle.fourierCoeff_eq_intervalIntegral _ n 0, zero_add]
+  have hcoe : (∫ y in (0 : ℝ)..T, @AddCircle.fourier T (-n) (y : AddCircle T) •
       ((periodic_helmholtzGreenKernel T a).lift ((x : AddCircle T) - (y : AddCircle T)) : ℂ)) =
       ∫ y in (0 : ℝ)..T,
-        fourier (-n) (y : AddCircle T) * (helmholtzGreenKernel T a (x - y) : ℂ) := by
+        AddCircle.fourier (-n) (y : AddCircle T) * (helmholtzGreenKernel T a (x - y) : ℂ) := by
     refine intervalIntegral.integral_congr fun y _ ↦ ?_
     rw [← QuotientAddGroup.mk_sub, Function.Periodic.lift_coe, smul_eq_mul]
   rw [hcoe]
   have hsub : (∫ y in (0 : ℝ)..T,
-      fourier (-n) (y : AddCircle T) * (helmholtzGreenKernel T a (x - y) : ℂ)) =
-      fourier (-n) (x : AddCircle T) *
-        ∫ u in (0 : ℝ)..T, fourier n (u : AddCircle T) * (helmholtzGreenKernel T a u : ℂ) := by
+      AddCircle.fourier (-n) (y : AddCircle T) * (helmholtzGreenKernel T a (x - y) : ℂ)) =
+      AddCircle.fourier (-n) (x : AddCircle T) *
+        ∫ u in (0 : ℝ)..T,
+          AddCircle.fourier n (u : AddCircle T) * (helmholtzGreenKernel T a u : ℂ) := by
     have h1 : ∫ y in (0 : ℝ)..T,
-        fourier (-n) (y : AddCircle T) * (helmholtzGreenKernel T a (x - y) : ℂ) =
+        AddCircle.fourier (-n) (y : AddCircle T) * (helmholtzGreenKernel T a (x - y) : ℂ) =
         ∫ u in (x - T)..x,
-          fourier (-n) ((x - u : ℝ) : AddCircle T) * (helmholtzGreenKernel T a u : ℂ) := by
+          AddCircle.fourier (-n) ((x - u : ℝ) : AddCircle T) *
+            (helmholtzGreenKernel T a u : ℂ) := by
       have hc := intervalIntegral.integral_comp_sub_left
-        (fun u ↦ fourier (-n) ((x - u : ℝ) : AddCircle T) * (helmholtzGreenKernel T a u : ℂ))
+        (fun u ↦ AddCircle.fourier (-n) ((x - u : ℝ) : AddCircle T) *
+          (helmholtzGreenKernel T a u : ℂ))
         x (a := 0) (b := T)
       simpa only [sub_sub_cancel, sub_zero] using hc
     rw [h1]
     have hsplit : (fun u : ℝ ↦
-        fourier (-n) ((x - u : ℝ) : AddCircle T) * (helmholtzGreenKernel T a u : ℂ)) =
-        fun u : ℝ ↦ fourier (-n) (x : AddCircle T) *
-          (fourier n (u : AddCircle T) * (helmholtzGreenKernel T a u : ℂ)) := by
+        AddCircle.fourier (-n) ((x - u : ℝ) : AddCircle T) *
+          (helmholtzGreenKernel T a u : ℂ)) =
+        fun u : ℝ ↦ AddCircle.fourier (-n) (x : AddCircle T) *
+          (AddCircle.fourier n (u : AddCircle T) * (helmholtzGreenKernel T a u : ℂ)) := by
       ext u
-      have hf : fourier (-n) ((x - u : ℝ) : AddCircle T) =
-          fourier (-n) (x : AddCircle T) * fourier n (u : AddCircle T) := by
-        rw [QuotientAddGroup.mk_sub, sub_eq_add_neg, TauCeti.fourier_apply_add, fourier_apply,
-          fourier_apply, fourier_apply]
+      have hf : AddCircle.fourier (-n) ((x - u : ℝ) : AddCircle T) =
+          AddCircle.fourier (-n) (x : AddCircle T) * AddCircle.fourier n (u : AddCircle T) := by
+        rw [QuotientAddGroup.mk_sub, sub_eq_add_neg, TauCeti.fourier_apply_add,
+          AddCircle.fourier_apply, AddCircle.fourier_apply, AddCircle.fourier_apply]
         simp only [smul_neg, neg_smul, neg_neg]
       rw [hf, mul_assoc]
     rw [hsplit, intervalIntegral.integral_const_mul]
     congr 1
     have hper : Function.Periodic
-        (fun u : ℝ ↦ fourier n (u : AddCircle T) * (helmholtzGreenKernel T a u : ℂ)) T := by
+        (fun u : ℝ ↦ AddCircle.fourier n (u : AddCircle T) *
+          (helmholtzGreenKernel T a u : ℂ)) T := by
       intro u
       simp only [AddCircle.coe_add_period, (periodic_helmholtzGreenKernel T a) u]
     have hp := hper.intervalIntegral_add_eq (x - T) 0
     simpa only [sub_add_cancel, zero_add] using hp
   rw [hsub]
-  have hker : ∫ u in (0 : ℝ)..T, fourier n (u : AddCircle T) * (helmholtzGreenKernel T a u : ℂ) =
-      ∫ u in (0 : ℝ)..T, fourier n (u : AddCircle T) * (helmholtzKernelAux T a u : ℂ) := by
+  have hker : ∫ u in (0 : ℝ)..T,
+        AddCircle.fourier n (u : AddCircle T) * (helmholtzGreenKernel T a u : ℂ) =
+      ∫ u in (0 : ℝ)..T,
+        AddCircle.fourier n (u : AddCircle T) * (helmholtzKernelAux T a u : ℂ) := by
     refine intervalIntegral.integral_congr fun u hu ↦ ?_
     rw [Set.uIcc_of_le hT.out.le] at hu
     rw [helmholtzGreenKernel_eqOn_Icc a hT.out hu]
@@ -878,21 +891,23 @@ private lemma helmholtzGreenShiftedCircle_apply {T : ℝ} (hT : 0 < T) (a x y : 
   rw [← QuotientAddGroup.mk_sub, Function.Periodic.lift_coe]
 
 private lemma star_fourier_neg (T : ℝ) (n : ℤ) (z : AddCircle T) :
-    star (fourier (-n) z) = fourier n z := by
-  have hmul : fourier (-n) z * fourier n z = 1 := TauCeti.fourier_neg_mul_fourier n z
-  have hnorm : ‖fourier (-n) z‖ = 1 := by simp [fourier_apply]
+    star (AddCircle.fourier (-n) z) = AddCircle.fourier n z := by
+  have hmul : AddCircle.fourier (-n) z * AddCircle.fourier n z = 1 :=
+    TauCeti.fourier_neg_mul_fourier n z
+  have hnorm : ‖AddCircle.fourier (-n) z‖ = 1 := by simp [AddCircle.fourier_apply]
   rw [Complex.star_def, ← Complex.inv_eq_conj hnorm, inv_eq_of_mul_eq_one_right hmul]
 
 private lemma intervalIntegral_addCircle_eq_haar {T : ℝ} [hT : Fact (0 < T)]
     (h : AddCircle T → ℝ) :
     ∫ y in (0 : ℝ)..T, h (y : AddCircle T) =
       T * ∫ y : AddCircle T, h y ∂AddCircle.haarAddCircle := by
-  have hfc := fourierCoeff_eq_intervalIntegral (fun y : AddCircle T ↦ (h y : ℂ)) 0 0
-  have h0 : fourierCoeff (fun y : AddCircle T ↦ (h y : ℂ)) 0 =
+  have hfc := AddCircle.fourierCoeff_eq_intervalIntegral (fun y : AddCircle T ↦ (h y : ℂ)) 0 0
+  have h0 : AddCircle.fourierCoeff (fun y : AddCircle T ↦ (h y : ℂ)) 0 =
       ((∫ y : AddCircle T, h y ∂AddCircle.haarAddCircle : ℝ) : ℂ) := by
-    simp only [fourierCoeff, neg_zero, fourier_zero, one_smul]; exact integral_ofReal
+    simp only [AddCircle.fourierCoeff, neg_zero, AddCircle.fourier_zero, one_smul]
+    exact integral_ofReal
   rw [h0] at hfc
-  simp only [neg_zero, fourier_zero, one_smul, zero_add, one_div, Complex.real_smul,
+  simp only [neg_zero, AddCircle.fourier_zero, one_smul, zero_add, one_div, Complex.real_smul,
     intervalIntegral.integral_ofReal] at hfc
   rw [← Complex.ofReal_mul] at hfc
   have hre := Complex.ofReal_injective hfc
@@ -919,12 +934,13 @@ theorem toPeriodicFun_helmholtzInv_Lp_eq_integral {T a : ℝ} [hT : Fact (0 < T)
   let gxLp : Lp ℝ 2 μ := ContinuousMap.toLp 2 μ ℝ gx
   let Gx : CircleBesselSobolev T 0 := (toRealLpₗᵢ T).symm gxLp
   have hGx_coeff (n : ℤ) : Gx.coeff n =
-      (T⁻¹ : ℂ) * fourier (-n) (x : AddCircle T) / ((1 + (a * besselFreq T n) ^ 2 : ℝ) : ℂ) := by
+      (T⁻¹ : ℂ) * AddCircle.fourier (-n) (x : AddCircle T) /
+        ((1 + (a * besselFreq T n) ^ 2 : ℝ) : ℂ) := by
     rw [coeff_toRealLpₗᵢ_symm]
     have hae : (fun y : AddCircle T ↦ (gxLp y : ℂ)) =ᵐ[μ] (fun y : AddCircle T ↦ (gx y : ℂ)) := by
       filter_upwards [ContinuousMap.coeFn_toLp (p := 2) (μ := μ) (𝕜 := ℝ) gx] with y hy
       rw [hy]
-    rw [fourierCoeff_congr_ae hae]
+    rw [AddCircle.fourierCoeff_congr_ae hae]
     exact fourierCoeff_helmholtzGreenKernel ha x n
   have hinner_spec : ((⟪f, Gx⟫_ℝ : ℝ) : ℂ) =
       (T⁻¹ : ℂ) * ((toPeriodicFun T (by norm_num : (1 / 2 : ℝ) < 0 + 2)
@@ -938,7 +954,7 @@ theorem toPeriodicFun_helmholtzInv_Lp_eq_integral {T a : ℝ} [hT : Fact (0 < T)
         (((1 + besselFreq T n ^ 2) ^ (0 : ℝ) : ℝ) : ℂ) * f.coeff n * star (Gx.coeff n)) =
         ∑' n : ℤ, (T⁻¹ : ℂ) *
           ((toCircleSobolevCLM T (0 + 2) (helmholtzInv T a 0 ha.ne' f)).coeff n •
-            fourier n (x : AddCircle T)) := by
+            AddCircle.fourier n (x : AddCircle T)) := by
       refine tsum_congr fun n ↦ ?_
       rw [hGx_coeff n, Real.rpow_zero, Complex.ofReal_one, one_mul,
         coeff_toCircleSobolevCLM, coeff_helmholtzInv, smul_eq_mul, Complex.real_smul,

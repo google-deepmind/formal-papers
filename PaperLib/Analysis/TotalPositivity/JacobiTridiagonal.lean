@@ -99,46 +99,46 @@ theorem IsTotallyNonneg.hasNonnegContiguousPrincipalMinors {n : ℕ} {R : Type*}
     [PartialOrder R] {A : Matrix (Fin n) (Fin n) R} (hA : A.IsTotallyNonneg) :
     A.HasNonnegContiguousPrincipalMinors := by
   intro k i₀ h
-  have hsm : StrictMono (fun a : Fin k ↦ (⟨i₀ + a.1, by omega⟩ : Fin n)) :=
+  have hsm : StrictMono (fun a : Fin k ↦ (⟨i₀ + a.val, by omega⟩ : Fin n)) :=
     fun a b hab ↦ Fin.lt_def.mpr (Nat.add_lt_add_left (Fin.lt_def.mp hab) i₀)
   exact hA hsm hsm
 
 private lemma det_split_block_upper_zero {R : Type*} [CommRing R] {k m : ℕ} (hm : m + 1 < k)
     (S : Matrix (Fin k) (Fin k) R)
-    (hzero : ∀ a b : Fin k, a.1 ≤ m → m + 1 ≤ b.1 → S a b = 0) :
+    (hzero : ∀ a b : Fin k, a.val ≤ m → m + 1 ≤ b.val → S a b = 0) :
     S.det =
-      (S.submatrix (fun u : Fin (m + 1) ↦ ⟨u.1, by omega⟩)
-        (fun u : Fin (m + 1) ↦ ⟨u.1, by omega⟩)).det *
-      (S.submatrix (fun v : Fin (k - (m + 1)) ↦ ⟨m + 1 + v.1, by omega⟩)
-        (fun v : Fin (k - (m + 1)) ↦ ⟨m + 1 + v.1, by omega⟩)).det := by
-  let p : Fin k → Prop := fun i ↦ i.1 ≤ m
+      (S.submatrix (fun u : Fin (m + 1) ↦ ⟨u.val, by omega⟩)
+        (fun u : Fin (m + 1) ↦ ⟨u.val, by omega⟩)).det *
+      (S.submatrix (fun v : Fin (k - (m + 1)) ↦ ⟨m + 1 + v.val, by omega⟩)
+        (fun v : Fin (k - (m + 1)) ↦ ⟨m + 1 + v.val, by omega⟩)).det := by
+  let p : Fin k → Prop := fun i ↦ i.val ≤ m
   classical
   let e : Fin k ≃ {i : Fin k // p i} ⊕ {i : Fin k // ¬ p i} := (Equiv.sumCompl p).symm
   let e₁ : Fin (m + 1) ≃ {i : Fin k // p i} :=
-    { toFun := fun u ↦ ⟨⟨u.1, by omega⟩, Nat.lt_succ_iff.mp u.2⟩
-      invFun := fun x ↦ ⟨x.1.1, Nat.lt_succ_iff.mpr x.2⟩
+    { toFun := fun u ↦ ⟨⟨u.val, by omega⟩, Nat.lt_succ_iff.mp u.isLt⟩
+      invFun := fun x ↦ ⟨x.val.val, Nat.lt_succ_iff.mpr x.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   let e₂ : Fin (k - (m + 1)) ≃ {i : Fin k // ¬ p i} :=
-    { toFun := fun v ↦ ⟨⟨m + 1 + v.1, by omega⟩, by dsimp [p]; omega⟩
-      invFun := fun x ↦ ⟨x.1.1 - (m + 1), by have := x.2; dsimp [p] at this; omega⟩
+    { toFun := fun v ↦ ⟨⟨m + 1 + v.val, by omega⟩, by dsimp [p]; omega⟩
+      invFun := fun x ↦ ⟨x.val.val - (m + 1), by have := x.property; dsimp [p] at this; omega⟩
       left_inv := fun v ↦ by ext; dsimp; omega
-      right_inv := fun x ↦ by ext; have := x.2; dsimp [p] at this ⊢; omega }
+      right_inv := fun x ↦ by ext; have := x.property; dsimp [p] at this ⊢; omega }
   let eSum : Fin (m + 1) ⊕ Fin (k - (m + 1)) ≃ Fin k := (Equiv.sumCongr e₁ e₂).trans e.symm
   have hdet : S.det = (S.submatrix eSum eSum).det := (Matrix.det_submatrix_equiv_self eSum S).symm
-  let B₁₁ := S.submatrix (fun u : Fin (m + 1) ↦ ⟨u.1, by omega⟩)
-    (fun u : Fin (m + 1) ↦ ⟨u.1, by omega⟩)
-  let B₂₁ := S.submatrix (fun v : Fin (k - (m + 1)) ↦ ⟨m + 1 + v.1, by omega⟩)
-    (fun u : Fin (m + 1) ↦ ⟨u.1, by omega⟩)
-  let B₂₂ := S.submatrix (fun v : Fin (k - (m + 1)) ↦ ⟨m + 1 + v.1, by omega⟩)
-    (fun v : Fin (k - (m + 1)) ↦ ⟨m + 1 + v.1, by omega⟩)
+  let B₁₁ := S.submatrix (fun u : Fin (m + 1) ↦ ⟨u.val, by omega⟩)
+    (fun u : Fin (m + 1) ↦ ⟨u.val, by omega⟩)
+  let B₂₁ := S.submatrix (fun v : Fin (k - (m + 1)) ↦ ⟨m + 1 + v.val, by omega⟩)
+    (fun u : Fin (m + 1) ↦ ⟨u.val, by omega⟩)
+  let B₂₂ := S.submatrix (fun v : Fin (k - (m + 1)) ↦ ⟨m + 1 + v.val, by omega⟩)
+    (fun v : Fin (k - (m + 1)) ↦ ⟨m + 1 + v.val, by omega⟩)
   have hblocks : S.submatrix eSum eSum = Matrix.fromBlocks B₁₁ 0 B₂₁ B₂₂ := by
     ext x y
     rcases x with u | v <;> rcases y with u' | v'
     · rfl
     · simp only [submatrix_apply, fromBlocks_apply₁₂]
-      exact hzero (eSum (Sum.inl u)) (eSum (Sum.inr v')) (Nat.lt_succ_iff.mp u.2) (by
-        change m + 1 ≤ m + 1 + v'.1
+      exact hzero (eSum (Sum.inl u)) (eSum (Sum.inr v')) (Nat.lt_succ_iff.mp u.isLt) (by
+        change m + 1 ≤ m + 1 + v'.val
         omega)
     · rfl
     · rfl
@@ -146,12 +146,12 @@ private lemma det_split_block_upper_zero {R : Type*} [CommRing R] {k m : ℕ} (h
 
 private lemma det_split_block_lower_zero {R : Type*} [CommRing R] {k m : ℕ} (hm : m + 1 < k)
     (S : Matrix (Fin k) (Fin k) R)
-    (hzero : ∀ a b : Fin k, m + 1 ≤ a.1 → b.1 ≤ m → S a b = 0) :
+    (hzero : ∀ a b : Fin k, m + 1 ≤ a.val → b.val ≤ m → S a b = 0) :
     S.det =
-      (S.submatrix (fun u : Fin (m + 1) ↦ ⟨u.1, by omega⟩)
-        (fun u : Fin (m + 1) ↦ ⟨u.1, by omega⟩)).det *
-      (S.submatrix (fun v : Fin (k - (m + 1)) ↦ ⟨m + 1 + v.1, by omega⟩)
-        (fun v : Fin (k - (m + 1)) ↦ ⟨m + 1 + v.1, by omega⟩)).det := by
+      (S.submatrix (fun u : Fin (m + 1) ↦ ⟨u.val, by omega⟩)
+        (fun u : Fin (m + 1) ↦ ⟨u.val, by omega⟩)).det *
+      (S.submatrix (fun v : Fin (k - (m + 1)) ↦ ⟨m + 1 + v.val, by omega⟩)
+        (fun v : Fin (k - (m + 1)) ↦ ⟨m + 1 + v.val, by omega⟩)).det := by
   have hT := det_split_block_upper_zero hm Sᵀ (fun a b ha hb ↦ hzero b a hb ha)
   rw [Matrix.det_transpose] at hT
   rw [hT]
@@ -178,7 +178,7 @@ theorem IsTridiagonal.isTotallyNonneg_of_hasNonnegContiguousPrincipalMinors {n :
     | succ r =>
       let S := A.submatrix rows cols
       change 0 ≤ S.det
-      rcases lt_trichotomy (rows 0).1 (cols 0).1 with hrc | hrc | hrc
+      rcases lt_trichotomy (rows 0).val (cols 0).val with hrc | hrc | hrc
       · rw [Matrix.det_succ_row_zero S, Finset.sum_eq_single 0]
         · have hsub : S.submatrix Fin.succ ((0 : Fin (r + 1)).succAbove) =
               A.submatrix (rows ∘ Fin.succ) (cols ∘ Fin.succ) := by
@@ -188,33 +188,33 @@ theorem IsTridiagonal.isTotallyNonneg_of_hasNonnegContiguousPrincipalMinors {n :
             (ih r (Nat.lt_succ_self r) _ _ (hr.comp Fin.strictMono_succ)
               (hc.comp Fin.strictMono_succ))
         · intro j _ hj
-          have hcj : (cols 0).1 + 1 ≤ (cols j).1 := by
+          have hcj : (cols 0).val + 1 ≤ (cols j).val := by
             have := Fin.lt_def.mp (hc (Fin.pos_of_ne_zero hj))
             omega
           have htri0 : S 0 j = 0 := hTri (rows 0) (cols j) (Or.inl (by omega))
           rw [htri0, mul_zero, zero_mul]
         · intro hmem; exact (hmem (Finset.mem_univ 0)).elim
       · by_cases hall : ∀ u : Fin (r + 1),
-            (rows u).1 = (rows 0).1 + u.1 ∧ (cols u).1 = (rows 0).1 + u.1
-        · have hbound : (rows 0).1 + (r + 1) ≤ n := by
+            (rows u).val = (rows 0).val + u.val ∧ (cols u).val = (rows 0).val + u.val
+        · have hbound : (rows 0).val + (r + 1) ≤ n := by
             have hlast := (hall (Fin.last r)).1
-            have hlt := (rows (Fin.last r)).2
+            have hlt := (rows (Fin.last r)).isLt
             rw [Fin.val_last] at hlast
             omega
           have hsub : S = A.contiguousSubmatrix (r + 1) hbound hbound := by
             ext a b
             simp only [S, submatrix_apply, contiguousSubmatrix_apply]
-            have ha : rows a = ⟨(rows 0).1 + a.1, by omega⟩ := Fin.ext (hall a).1
-            have hb : cols b = ⟨(rows 0).1 + b.1, by omega⟩ := Fin.ext (hall b).2
+            have ha : rows a = ⟨(rows 0).val + a.val, by omega⟩ := Fin.ext (hall a).1
+            have hb : cols b = ⟨(rows 0).val + b.val, by omega⟩ := Fin.ext (hall b).2
             rw [ha, hb]
           rw [hsub]
           exact hPrin hbound
         · classical
           let bad : Set ℕ := {u : ℕ | ∃ hu : u < r + 1,
-            ¬ ((rows ⟨u, hu⟩).1 = (rows 0).1 + u ∧ (cols ⟨u, hu⟩).1 = (rows 0).1 + u)}
+            ¬ ((rows ⟨u, hu⟩).val = (rows 0).val + u ∧ (cols ⟨u, hu⟩).val = (rows 0).val + u)}
           have hbad_ne : bad.Nonempty := by
             obtain ⟨u, hu⟩ := not_forall.mp hall
-            exact ⟨u.1, u.2, hu⟩
+            exact ⟨u.val, u.isLt, hu⟩
           let u₀ : ℕ := sInf bad
           have hu₀_mem : u₀ ∈ bad := Nat.sInf_mem hbad_ne
           rcases hu₀_mem with ⟨hu₀_lt, hu₀_bad⟩
@@ -226,8 +226,8 @@ theorem IsTridiagonal.isTotallyNonneg_of_hasNonnegContiguousPrincipalMinors {n :
           have hm_succ : m + 1 = u₀ := by omega
           have hm_lt : m + 1 < r + 1 := by omega
           have hprev : ∀ u : ℕ, (hu : u ≤ m) →
-              (rows ⟨u, by omega⟩).1 = (rows 0).1 + u ∧
-              (cols ⟨u, by omega⟩).1 = (rows 0).1 + u := by
+              (rows ⟨u, by omega⟩).val = (rows 0).val + u ∧
+              (cols ⟨u, by omega⟩).val = (rows 0).val + u := by
             intro u hu
             by_contra hnot
             have hmem : u ∈ bad := ⟨by omega, hnot⟩
@@ -235,65 +235,65 @@ theorem IsTridiagonal.isTotallyNonneg_of_hasNonnegContiguousPrincipalMinors {n :
             change u₀ ≤ u at hle
             omega
           have hm_eq := hprev m le_rfl
-          have hr_step : (rows 0).1 + m + 1 ≤ (rows ⟨m + 1, hm_lt⟩).1 := by
+          have hr_step : (rows 0).val + m + 1 ≤ (rows ⟨m + 1, hm_lt⟩).val := by
             have hlt := Fin.lt_def.mp (hr (show (⟨m, by omega⟩ : Fin (r + 1)) < ⟨m + 1, hm_lt⟩ by
               simp [Fin.lt_def]))
             omega
-          have hc_step : (rows 0).1 + m + 1 ≤ (cols ⟨m + 1, hm_lt⟩).1 := by
+          have hc_step : (rows 0).val + m + 1 ≤ (cols ⟨m + 1, hm_lt⟩).val := by
             have hlt := Fin.lt_def.mp (hc (show (⟨m, by omega⟩ : Fin (r + 1)) < ⟨m + 1, hm_lt⟩ by
               simp [Fin.lt_def]))
             omega
-          have hgap : (rows 0).1 + (m + 1) < (rows ⟨m + 1, hm_lt⟩).1 ∨
-              (rows 0).1 + (m + 1) < (cols ⟨m + 1, hm_lt⟩).1 := by
+          have hgap : (rows 0).val + (m + 1) < (rows ⟨m + 1, hm_lt⟩).val ∨
+              (rows 0).val + (m + 1) < (cols ⟨m + 1, hm_lt⟩).val := by
             by_contra hboth
             push Not at hboth
             apply hu₀_bad
-            have heqr : (rows ⟨u₀, hu₀_lt⟩).1 = (rows 0).1 + u₀ := by
-              have : (rows ⟨m + 1, hm_lt⟩).1 = (rows 0).1 + (m + 1) := by omega
+            have heqr : (rows ⟨u₀, hu₀_lt⟩).val = (rows 0).val + u₀ := by
+              have : (rows ⟨m + 1, hm_lt⟩).val = (rows 0).val + (m + 1) := by omega
               simpa [hm_succ] using this
-            have heqc : (cols ⟨u₀, hu₀_lt⟩).1 = (rows 0).1 + u₀ := by
-              have : (cols ⟨m + 1, hm_lt⟩).1 = (rows 0).1 + (m + 1) := by omega
+            have heqc : (cols ⟨u₀, hu₀_lt⟩).val = (rows 0).val + u₀ := by
+              have : (cols ⟨m + 1, hm_lt⟩).val = (rows 0).val + (m + 1) := by omega
               simpa [hm_succ] using this
             exact ⟨heqr, heqc⟩
-          have hbound1 : (rows 0).1 + (m + 1) ≤ n := by
-            have := (rows ⟨m, by omega⟩).2
+          have hbound1 : (rows 0).val + (m + 1) ≤ n := by
+            have := (rows ⟨m, by omega⟩).isLt
             omega
-          have htop : S.submatrix (fun u : Fin (m + 1) ↦ ⟨u.1, by omega⟩)
-                (fun u : Fin (m + 1) ↦ ⟨u.1, by omega⟩) =
+          have htop : S.submatrix (fun u : Fin (m + 1) ↦ ⟨u.val, by omega⟩)
+                (fun u : Fin (m + 1) ↦ ⟨u.val, by omega⟩) =
               A.contiguousSubmatrix (m + 1) hbound1 hbound1 := by
             ext a b
             simp only [S, submatrix_apply, contiguousSubmatrix_apply]
-            have ha := (hprev a.1 (Nat.lt_succ_iff.mp a.2)).1
-            have hb := (hprev b.1 (Nat.lt_succ_iff.mp b.2)).2
-            have ha' : rows ⟨a.1, by omega⟩ = ⟨(rows 0).1 + a.1, by omega⟩ := Fin.ext ha
-            have hb' : cols ⟨b.1, by omega⟩ = ⟨(rows 0).1 + b.1, by omega⟩ := Fin.ext hb
+            have ha := (hprev a.val (Nat.lt_succ_iff.mp a.isLt)).1
+            have hb := (hprev b.val (Nat.lt_succ_iff.mp b.isLt)).2
+            have ha' : rows ⟨a.val, by omega⟩ = ⟨(rows 0).val + a.val, by omega⟩ := Fin.ext ha
+            have hb' : cols ⟨b.val, by omega⟩ = ⟨(rows 0).val + b.val, by omega⟩ := Fin.ext hb
             rw [ha', hb']
           let rows₂ : Fin (r + 1 - (m + 1)) → Fin n :=
-            fun v ↦ rows ⟨m + 1 + v.1, by omega⟩
+            fun v ↦ rows ⟨m + 1 + v.val, by omega⟩
           let cols₂ : Fin (r + 1 - (m + 1)) → Fin n :=
-            fun v ↦ cols ⟨m + 1 + v.1, by omega⟩
+            fun v ↦ cols ⟨m + 1 + v.val, by omega⟩
           have hr₂ : StrictMono rows₂ := fun a b hab ↦
             hr (Fin.lt_def.mpr (Nat.add_lt_add_left (Fin.lt_def.mp hab) (m + 1)))
           have hc₂ : StrictMono cols₂ := fun a b hab ↦
             hc (Fin.lt_def.mpr (Nat.add_lt_add_left (Fin.lt_def.mp hab) (m + 1)))
-          have hbot : S.submatrix (fun v : Fin (r + 1 - (m + 1)) ↦ ⟨m + 1 + v.1, by omega⟩)
-                (fun v : Fin (r + 1 - (m + 1)) ↦ ⟨m + 1 + v.1, by omega⟩) =
+          have hbot : S.submatrix (fun v : Fin (r + 1 - (m + 1)) ↦ ⟨m + 1 + v.val, by omega⟩)
+                (fun v : Fin (r + 1 - (m + 1)) ↦ ⟨m + 1 + v.val, by omega⟩) =
               A.submatrix rows₂ cols₂ := by
             ext a b; rfl
           rcases hgap with hgap_r | hgap_c
           · rw [det_split_block_lower_zero hm_lt S (fun a b ha hb ↦ by
-              have hra : (rows 0).1 + (m + 1) < (rows a).1 :=
+              have hra : (rows 0).val + (m + 1) < (rows a).val :=
                 lt_of_lt_of_le hgap_r
                   (Fin.le_def.mp (hr.monotone (Fin.le_def.mpr ha)))
-              have hcb : (cols b).1 = (rows 0).1 + b.1 := (hprev b.1 hb).2
+              have hcb : (cols b).val = (rows 0).val + b.val := (hprev b.val hb).2
               exact hTri (rows a) (cols b) (Or.inr (by omega)))]
             rw [htop, hbot]
             exact mul_nonneg (hPrin hbound1) (ih _ (by omega) rows₂ cols₂ hr₂ hc₂)
           · rw [det_split_block_upper_zero hm_lt S (fun a b ha hb ↦ by
-              have hcb : (rows 0).1 + (m + 1) < (cols b).1 :=
+              have hcb : (rows 0).val + (m + 1) < (cols b).val :=
                 lt_of_lt_of_le hgap_c
                   (Fin.le_def.mp (hc.monotone (Fin.le_def.mpr hb)))
-              have hra : (rows a).1 = (rows 0).1 + a.1 := (hprev a.1 ha).1
+              have hra : (rows a).val = (rows 0).val + a.val := (hprev a.val ha).1
               exact hTri (rows a) (cols b) (Or.inl (by omega)))]
             rw [htop, hbot]
             exact mul_nonneg (hPrin hbound1) (ih _ (by omega) rows₂ cols₂ hr₂ hc₂)
@@ -306,7 +306,7 @@ theorem IsTridiagonal.isTotallyNonneg_of_hasNonnegContiguousPrincipalMinors {n :
             (ih r (Nat.lt_succ_self r) _ _ (hr.comp Fin.strictMono_succ)
               (hc.comp Fin.strictMono_succ))
         · intro i _ hi
-          have hri : (rows 0).1 + 1 ≤ (rows i).1 := by
+          have hri : (rows 0).val + 1 ≤ (rows i).val := by
             have := Fin.lt_def.mp (hr (Fin.pos_of_ne_zero hi))
             omega
           have htri0 : S i 0 = 0 := hTri (rows i) (cols 0) (Or.inr (by omega))
@@ -350,19 +350,19 @@ theorem isInfTridiagonal_iff {R : Type*} [Zero R] {A : Matrix ℕ ℕ R} :
 /-- The `k × k` contiguous principal submatrix of `A : Matrix ℕ ℕ R` starting at row/column `i₀`. -/
 def infContiguousPrincipalSubmatrix {R : Type*} (A : Matrix ℕ ℕ R) (i₀ k : ℕ) :
     Matrix (Fin k) (Fin k) R :=
-  A.submatrix (fun a ↦ i₀ + a.1) (fun b ↦ i₀ + b.1)
+  A.submatrix (fun a ↦ i₀ + a.val) (fun b ↦ i₀ + b.val)
 
 /-- Definitional unfolding of `Matrix.infContiguousPrincipalSubmatrix`. -/
 theorem infContiguousPrincipalSubmatrix_def {R : Type*} (A : Matrix ℕ ℕ R) (i₀ k : ℕ) :
     A.infContiguousPrincipalSubmatrix i₀ k =
-      A.submatrix (fun a ↦ i₀ + a.1) (fun b ↦ i₀ + b.1) := by
+      A.submatrix (fun a ↦ i₀ + a.val) (fun b ↦ i₀ + b.val) := by
   rfl
 
 /-- Entrywise evaluation of `Matrix.infContiguousPrincipalSubmatrix`. -/
 @[simp, grind =]
 theorem infContiguousPrincipalSubmatrix_apply {R : Type*} (A : Matrix ℕ ℕ R) (i₀ k : ℕ)
     (a b : Fin k) :
-    A.infContiguousPrincipalSubmatrix i₀ k a b = A (i₀ + a.1) (i₀ + b.1) := by
+    A.infContiguousPrincipalSubmatrix i₀ k a b = A (i₀ + a.val) (i₀ + b.val) := by
   rfl
 
 /-- Sufficiency of Pinkus's Jacobi criterion for infinite `ℕ × ℕ` tridiagonal matrices. -/
@@ -374,8 +374,8 @@ theorem IsInfTridiagonal.isTotallyNonneg_of_contiguousPrincipal {R : Type*} [Com
   intro k rows cols hr hc
   let N : ℕ := (Finset.univ.sup rows ⊔ Finset.univ.sup cols) + 1
   let B : Matrix (Fin N) (Fin N) R := A.submatrix Fin.val Fin.val
-  have hBTri : B.IsTridiagonal := fun i j hij ↦ hTri i.1 j.1 hij
-  have hBEntry : ∀ i j : Fin N, 0 ≤ B i j := fun i j ↦ hEntry i.1 j.1
+  have hBTri : B.IsTridiagonal := fun i j hij ↦ hTri i.val j.val hij
+  have hBEntry : ∀ i j : Fin N, 0 ≤ B i j := fun i j ↦ hEntry i.val j.val
   have hBPrin : B.HasNonnegContiguousPrincipalMinors := by
     intro m i₀ hm
     have heq : B.contiguousSubmatrix m hm hm = A.infContiguousPrincipalSubmatrix i₀ m := by
@@ -406,7 +406,7 @@ theorem IsInfTridiagonal.isTotallyNonneg_iff {R : Type*} [CommRing R] [PartialOr
     fun ⟨hE, hP⟩ ↦ hTri.isTotallyNonneg_of_contiguousPrincipal hE hP⟩
   · have h1 : IsTotallyNonnegRect A := hA
     exact h1.entry_nonneg i j
-  · have hsm : StrictMono (fun a : Fin k ↦ i₀ + a.1) :=
+  · have hsm : StrictMono (fun a : Fin k ↦ i₀ + a.val) :=
       fun a b hab ↦ Nat.add_lt_add_left (Fin.lt_def.mp hab) i₀
     exact hA hsm hsm
 
@@ -687,7 +687,7 @@ theorem exists_isTridiagonal_leadPrincipal_nonneg_not_isTotallyNonneg :
       ¬ A.IsTotallyNonneg := by
   let A : Matrix (Fin 3) (Fin 3) ℝ :=
     Matrix.of fun i j ↦
-      match i.1, j.1 with
+      match i.val, j.val with
       | 0, 1 => 1
       | 1, 1 => 1
       | 1, 2 => 1

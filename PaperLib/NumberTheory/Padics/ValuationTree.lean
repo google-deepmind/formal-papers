@@ -29,6 +29,12 @@ infinite nonterminal branches.
 - `Padic.isSimpleBranch_id_three`, `Padic.isSimpleBranch_add_one_three`,
   `Padic.isTerminalClass_const_three`, `Padic.not_isSimpleBranch_const_three`: worked examples of
   simple branches and terminal classes at $p = 3$.
+
+## References
+
+* Rigoberto Flórez, Robinson Higuita-Diaz, José L. Ramírez, *On $p$-Adic Valuation Trees Arising
+  from Laplace Transform of Fibonacci Polynomials*, arXiv:2610.37356 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

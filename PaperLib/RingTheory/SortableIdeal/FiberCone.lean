@@ -4,6 +4,7 @@ public import PaperLib.RingTheory.ReesAlgebra.FiberCone
 public import PaperLib.RingTheory.SortableIdeal.Equigenerated
 public import TauCeti.RingTheory.MvPolynomial.ToricIdeal.Basic
 
+import Mathlib.RingTheory.Flat.Localization
 import TauCeti.RingTheory.KrullDimension.FiniteType
 import TauCeti.RingTheory.MvPolynomial.Ideal
 import TauCeti.RingTheory.ReesAlgebra.BaseChange
@@ -33,6 +34,11 @@ and canonical `K`-algebra presentations onto the monomial subalgebra `K[x^α | �
   `MvPolynomial.gradedFiberConeAlgEquivAdjoin_mk`, `MvPolynomial.evalMonomialFinsetAlgHom`,
   `MvPolynomial.gradedFiberConeAlgEquivQuotientToricIdeal`: monomial subalgebra and toric
   presentations of `gradedFiberCone I` for equigenerated monomial ideals of degree `1 ≤ d`.
+
+## References
+
+* Guangjun Zhu, Yakun Zhao, Yijun Cui, *Freiman $t$-spread principal Borel ideals*,
+  arXiv:2107.05435 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -243,7 +249,7 @@ lemma gradedAnalyticSpread_def (I : Ideal (MvPolynomial σ K)) : gradedAnalyticS
         reesAlgebra.mem_map_algebraMap_iff]; intro k
       rw [show (⊤ : Ideal (MvPolynomial σ K)) ^ k = ⊤ by cases k <;> simp, Ideal.mul_top]
       change MvPolynomial.constantCoeff (((reesAlgebra.topEquiv _).symm
-        ((toPoly (gradedFiberCone.mk ⊤ f)).map C) - f : reesAlgebra ⊤).1.coeff k) = 0
+        ((toPoly (gradedFiberCone.mk ⊤ f)).map C) - f : reesAlgebra ⊤).val.coeff k) = 0
       simp [toPoly, ev, gradedFiberCone.mk, RingEquiv.apply_symm_apply, 𝔪,
         reesAlgebra.FiberCone.quotientEquiv_symm_mk, reesAlgebra.coe_topEquiv_symm_apply])
   exact_mod_cast (by rw [coe_gradedAnalyticSpread, ringKrullDim_eq_of_ringEquiv hring,
@@ -374,7 +380,7 @@ noncomputable def reesToAdjoinAlgHom (d : ℕ) {I : Ideal (MvPolynomial σ K)}
   toFun f := ⟨∑ k ∈ (f : Polynomial (MvPolynomial σ K)).support,
       homogeneousComponent (k * d) ((f : Polynomial (MvPolynomial σ K)).coeff k),
       Subalgebra.sum_mem _ fun k _ ↦
-        homogeneousComponent_mem_adjoin hI ((mem_reesAlgebra_iff I _).mp f.2 k)⟩
+        homogeneousComponent_mem_adjoin hI ((mem_reesAlgebra_iff I _).mp f.property k)⟩
   map_one' := by
     classical
     ext1; change ∑ k ∈ (Polynomial.C (1 : MvPolynomial σ K)).support,
@@ -383,7 +389,7 @@ noncomputable def reesToAdjoinAlgHom (d : ℕ) {I : Ideal (MvPolynomial σ K)}
       homogeneousComponent_zero]; simp
   map_mul' f g := by
     classical
-    ext1; let fp := f.1; let gp := g.1
+    ext1; let fp := f.val; let gp := g.val
     let S := (fp.support ×ˢ gp.support).image (fun p : ℕ × ℕ ↦ p.1 + p.2)
     have hLHS : ∑ k ∈ (fp * gp).support, homogeneousComponent (k * d) ((fp * gp).coeff k) =
         ∑ k ∈ S, homogeneousComponent (k * d) ((fp * gp).coeff k) := by
@@ -414,8 +420,8 @@ noncomputable def reesToAdjoinAlgHom (d : ℕ) {I : Ideal (MvPolynomial σ K)}
       refine Finset.sum_congr rfl fun ij _ ↦ ?_; split_ifs with hijk
       · rw [← hijk, Nat.add_mul]
         exact homogeneousComponent_mul_of_le_degree
-          (fun α hα ↦ deg_ge_of_mem_pow hI ((mem_reesAlgebra_iff I _).mp f.2 ij.1) hα)
-          (fun β hβ ↦ deg_ge_of_mem_pow hI ((mem_reesAlgebra_iff I _).mp g.2 ij.2) hβ)
+          (fun α hα ↦ deg_ge_of_mem_pow hI ((mem_reesAlgebra_iff I _).mp f.property ij.1) hα)
+          (fun β hβ ↦ deg_ge_of_mem_pow hI ((mem_reesAlgebra_iff I _).mp g.property ij.2) hβ)
       · rfl
     change ∑ k ∈ (fp * gp).support, homogeneousComponent (k * d) ((fp * gp).coeff k) =
       (∑ i ∈ fp.support, homogeneousComponent (i * d) (fp.coeff i)) *
@@ -429,17 +435,17 @@ noncomputable def reesToAdjoinAlgHom (d : ℕ) {I : Ideal (MvPolynomial σ K)}
   map_zero' := by ext1; simp
   map_add' f g := by
     classical
-    ext1; let N := max f.1.natDegree g.1.natDegree + 1
+    ext1; let N := max f.val.natDegree g.val.natDegree + 1
     have hlt : ∀ (p : Polynomial (MvPolynomial σ K)), p.natDegree < N → ∀ k ∈ p.support, k < N :=
       fun p hp k hk ↦ lt_of_le_of_lt (Polynomial.le_natDegree_of_ne_zero
         (Polynomial.mem_support_iff.mp hk)) hp
-    change ∑ k ∈ (f.1 + g.1).support, homogeneousComponent (k * d) ((f.1 + g.1).coeff k) =
-      (∑ k ∈ f.1.support, homogeneousComponent (k * d) (f.1.coeff k)) +
-      (∑ k ∈ g.1.support, homogeneousComponent (k * d) (g.1.coeff k))
-    rw [sum_hc_eq_range d (f.1 + g.1) (hlt _ (lt_of_le_of_lt (Polynomial.natDegree_add_le _ _)
+    change ∑ k ∈ (f.val + g.val).support, homogeneousComponent (k * d) ((f.val + g.val).coeff k) =
+      (∑ k ∈ f.val.support, homogeneousComponent (k * d) (f.val.coeff k)) +
+      (∑ k ∈ g.val.support, homogeneousComponent (k * d) (g.val.coeff k))
+    rw [sum_hc_eq_range d (f.val + g.val) (hlt _ (lt_of_le_of_lt (Polynomial.natDegree_add_le _ _)
           (Nat.lt_succ_self _))),
-      sum_hc_eq_range d f.1 (hlt _ (Nat.lt_succ_of_le (le_max_left _ _))),
-      sum_hc_eq_range d g.1 (hlt _ (Nat.lt_succ_of_le (le_max_right _ _))),
+      sum_hc_eq_range d f.val (hlt _ (Nat.lt_succ_of_le (le_max_left _ _))),
+      sum_hc_eq_range d g.val (hlt _ (Nat.lt_succ_of_le (le_max_right _ _))),
       ← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl fun k _ ↦ by rw [Polynomial.coeff_add, map_add]
   commutes' c := by
@@ -484,9 +490,9 @@ lemma ker_reesToAdjoinAlgHom {d : ℕ} (hd : 1 ≤ d) {I : Ideal (MvPolynomial �
   let 𝔪 := RingHom.ker (MvPolynomial.constantCoeff : MvPolynomial σ K →+* K)
   ext f; rw [RingHom.mem_ker, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
     reesAlgebra.mem_map_algebraMap_iff I 𝔪 f]
-  have hcoeff_mem (k : ℕ) : f.1.coeff k ∈ 𝔪 * I ^ k ↔
-      homogeneousComponent (k * d) (f.1.coeff k) = 0 := by
-    have hfk := (mem_reesAlgebra_iff I _).mp f.2 k; constructor
+  have hcoeff_mem (k : ℕ) : f.val.coeff k ∈ 𝔪 * I ^ k ↔
+      homogeneousComponent (k * d) (f.val.coeff k) = 0 := by
+    have hfk := (mem_reesAlgebra_iff I _).mp f.property k; constructor
     · intro hmem
       have hsub : 𝔪 * I ^ k ≤ Ideal.span ((fun β : σ →₀ ℕ ↦ monomial β (1 : K)) ''
           {β : σ →₀ ℕ | k * d + 1 ≤ β.degree}) := by
@@ -507,13 +513,13 @@ lemma ker_reesToAdjoinAlgHom {d : ℕ} (hd : 1 ≤ d) {I : Ideal (MvPolynomial �
         (Finset.sum_le_sum_of_subset (Finsupp.support_mono hβγ))
       change k * d + 1 ≤ β.degree at hβdeg; change β.degree ≤ γ.degree at hdeg_le; omega
     · intro hzero
-      have hsupp : ∀ γ ∈ (f.1.coeff k).support, k * d + 1 ≤ γ.degree := fun γ hγ ↦ by
+      have hsupp : ∀ γ ∈ (f.val.coeff k).support, k * d + 1 ≤ γ.degree := fun γ hγ ↦ by
         have hge := deg_ge_of_mem_pow hI hfk hγ
         have hne : γ.degree ≠ k * d := fun heq ↦ MvPolynomial.mem_support_iff.mp hγ (by
           simpa [coeff_homogeneousComponent, heq] using
             congrArg (fun p : MvPolynomial σ K ↦ p.coeff γ) hzero)
         omega
-      rw [(f.1.coeff k).as_sum]; refine Ideal.sum_mem _ fun γ hγ ↦ ?_
+      rw [(f.val.coeff k).as_sum]; refine Ideal.sum_mem _ fun γ hγ ↦ ?_
       have hγ_mem := mem_monomialUpperSet_iff.mpr ((hI.1.pow k).mem_iff.mp hfk γ hγ)
       rcases k with _ | k
       · have hγ_deg : 1 ≤ γ.degree := by simpa using hsupp γ hγ
@@ -521,33 +527,33 @@ lemma ker_reesToAdjoinAlgHom {d : ℕ} (hd : 1 ≤ d) {I : Ideal (MvPolynomial �
           (fun (h0 : γ = 0) ↦ by rw [h0] at hγ_deg; simp at hγ_deg)
         obtain ⟨δ, hδ⟩ := exists_add_of_le (Finsupp.single_le_iff.mpr
           (Nat.one_le_iff_ne_zero.mpr (Finsupp.mem_support_iff.mp hi)) : Finsupp.single i 1 ≤ γ)
-        rw [show monomial γ ((f.1.coeff 0).coeff γ) =
-            MvPolynomial.X i * monomial δ ((f.1.coeff 0).coeff γ) by
+        rw [show monomial γ ((f.val.coeff 0).coeff γ) =
+            MvPolynomial.X i * monomial δ ((f.val.coeff 0).coeff γ) by
           rw [X, hδ, monomial_mul_monomial, one_mul], pow_zero, Ideal.one_eq_top, Ideal.mul_top]
         exact Ideal.mul_mem_right _ _ (by rw [RingHom.mem_ker, constantCoeff_X])
       · obtain ⟨α, hα, hα_le⟩ := exists_minimalMonomialExponents_le hγ_mem
         have hα_deg : α.degree = (k + 1) * d := (hI.pow (Nat.succ_pos k)).2 α hα
         have hγ_deg := hsupp γ hγ; obtain ⟨ε, hε⟩ := exists_add_of_le hα_le
         have hε0 : ε ≠ 0 := fun h0 ↦ by rw [h0, add_zero] at hε; rw [hε, hα_deg] at hγ_deg; omega
-        rw [show monomial γ ((f.1.coeff (k + 1)).coeff γ) =
-            monomial ε 1 * (C ((f.1.coeff (k + 1)).coeff γ) * monomial α 1) by
+        rw [show monomial γ ((f.val.coeff (k + 1)).coeff γ) =
+            monomial ε 1 * (C ((f.val.coeff (k + 1)).coeff γ) * monomial α 1) by
           rw [C_mul_monomial, mul_one, hε, monomial_mul_monomial, one_mul, add_comm]]
         exact Ideal.mul_mem_mul (by rw [RingHom.mem_ker, constantCoeff_monomial, ite_eq_right hε0])
           (Ideal.mul_mem_left _ _ (minimalMonomialExponents_subset_monomialUpperSet _ hα))
   constructor
   · intro hf0 k; rw [hcoeff_mem k]
-    have hc : (∑ j ∈ f.1.support, homogeneousComponent (j * d) (f.1.coeff j)) = 0 :=
+    have hc : (∑ j ∈ f.val.support, homogeneousComponent (j * d) (f.val.coeff j)) = 0 :=
       congrArg Subtype.val hf0
-    ext γ; rw [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply, coeff_homogeneousComponent]
+    ext γ; rw [AddMonoidAlgebra.coeff_zero, zero_apply, coeff_homogeneousComponent]
     split_ifs with hγ
     · have hcγ := congrArg (fun p : MvPolynomial σ K ↦ p.coeff γ) hc
-      rw [coeff_sum, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at hcγ; rw [← hcγ]; symm
-      by_cases hk : k ∈ f.1.support
+      rw [coeff_sum, AddMonoidAlgebra.coeff_zero, zero_apply] at hcγ; rw [← hcγ]; symm
+      by_cases hk : k ∈ f.val.support
       · rw [Finset.sum_eq_single k (fun j _ hjk ↦ ?_) (fun hnot ↦ absurd hk hnot),
           coeff_homogeneousComponent, ite_eq_left hγ]
         rw [coeff_homogeneousComponent, ite_eq_right fun heq ↦
           hjk (Nat.eq_of_mul_eq_mul_right hd (heq.symm.trans hγ))]
-      · rw [Polynomial.notMem_support_iff.mp hk, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+      · rw [Polynomial.notMem_support_iff.mp hk, AddMonoidAlgebra.coeff_zero, zero_apply]
         exact Finset.sum_eq_zero fun j hj ↦ by
           rw [coeff_homogeneousComponent]; split_ifs with heq
           · exact absurd ((Nat.eq_of_mul_eq_mul_right hd (heq.symm.trans hγ)) ▸ hj) hk
@@ -563,10 +569,22 @@ noncomputable def gradedFiberConeAlgEquivAdjoin {d : ℕ} (hd : 1 ≤ d)
     gradedFiberCone I ≃ₐ[K] ↥(Algebra.adjoin K ((fun α : σ →₀ ℕ ↦ monomial α (1 : K)) ''
         minimalMonomialExponents I)) :=
   let 𝔪 := RingHom.ker (MvPolynomial.constantCoeff : MvPolynomial σ K →+* K)
-  let q23 := (Ideal.quotientEquivAlgOfEq K (ker_reesToAdjoinAlgHom hd hI).symm).trans
-    (Ideal.quotientKerAlgEquivOfSurjective (reesToAdjoinAlgHom_surjective d hI))
-  AlgEquiv.ofRingEquiv (f :=
-    (gradedFiberCone.equivFiberCone I).trans
+  let J := 𝔪.map (algebraMap (MvPolynomial σ K) (reesAlgebra I))
+  have hJ_le : ∀ a ∈ J, reesToAdjoinAlgHom d hI a = 0 := fun a ha ↦
+    RingHom.mem_ker.mp ((ker_reesToAdjoinAlgHom hd hI).symm ▸ ha)
+  let q23_hom := Ideal.Quotient.liftₐ J (reesToAdjoinAlgHom d hI) hJ_le
+  have hq23_inj : Function.Injective q23_hom :=
+    (injective_iff_map_eq_zero q23_hom).mpr fun x hx ↦ by
+      obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
+      change reesToAdjoinAlgHom d hI a = 0 at hx
+      exact Ideal.Quotient.eq_zero_iff_mem.mpr
+        ((ker_reesToAdjoinAlgHom hd hI).le (RingHom.mem_ker.mpr hx))
+  have hq23_surj : Function.Surjective q23_hom := fun y ↦ by
+    obtain ⟨a, rfl⟩ := reesToAdjoinAlgHom_surjective d hI y
+    exact ⟨Ideal.Quotient.mk J a, rfl⟩
+  let q23 := AlgEquiv.ofBijective q23_hom ⟨hq23_inj, hq23_surj⟩
+  AlgEquiv.ofCommutes
+    ((gradedFiberCone.equivFiberCone I).trans
       ((reesAlgebra.FiberCone.quotientEquiv I 𝔪).symm.toRingEquiv.trans q23.toRingEquiv))
     fun c ↦ by
       change q23 ((reesAlgebra.FiberCone.quotientEquiv I 𝔪).symm
@@ -579,25 +597,27 @@ noncomputable def gradedFiberConeAlgEquivAdjoin {d : ℕ} (hd : 1 ≤ d)
 @[simp, grind =] theorem gradedFiberConeAlgEquivAdjoin_mk {d : ℕ} (hd : 1 ≤ d)
     {I : Ideal (MvPolynomial σ K)} (hI : IsEquigeneratedOfDeg d I) (f : reesAlgebra I) :
     (gradedFiberConeAlgEquivAdjoin hd hI (gradedFiberCone.mk I f) : MvPolynomial σ K) =
-      ∑ k ∈ f.1.support, homogeneousComponent (k * d) (f.1.coeff k) := by
-  change ((Ideal.quotientKerAlgEquivOfSurjective (reesToAdjoinAlgHom_surjective d hI))
-    ((Ideal.quotientEquivAlgOfEq K (ker_reesToAdjoinAlgHom hd hI).symm)
-      ((reesAlgebra.FiberCone.quotientEquiv I _).symm (reesAlgebra.FiberCone.mk I _ f))) :
+      ∑ k ∈ f.val.support, homogeneousComponent (k * d) (f.val.coeff k) := by
+  let 𝔪 := RingHom.ker (MvPolynomial.constantCoeff : MvPolynomial σ K →+* K)
+  let J := 𝔪.map (algebraMap (MvPolynomial σ K) (reesAlgebra I))
+  have hJ_le : ∀ a ∈ J, reesToAdjoinAlgHom d hI a = 0 := fun a ha ↦
+    RingHom.mem_ker.mp ((ker_reesToAdjoinAlgHom hd hI).symm ▸ ha)
+  change (Ideal.Quotient.liftₐ J (reesToAdjoinAlgHom d hI) hJ_le
+    ((reesAlgebra.FiberCone.quotientEquiv I 𝔪).symm (reesAlgebra.FiberCone.mk I 𝔪 f)) :
       MvPolynomial σ K) = _
-  rw [reesAlgebra.FiberCone.quotientEquiv_symm_mk, Ideal.quotientEquivAlgOfEq_mk]
-  change ((Ideal.quotientKerAlgEquivOfSurjective (reesToAdjoinAlgHom_surjective d hI))
-    (Ideal.Quotient.mk _ f) : MvPolynomial σ K) = _
-  rw [Ideal.quotientKerAlgEquivOfSurjective_mk]; rfl
+  rw [reesAlgebra.FiberCone.quotientEquiv_symm_mk]
+  rfl
 
 /-- Evaluation map from `MvPolynomial ↥B K` onto `K[x^α | α ∈ B]`. -/
 noncomputable def evalMonomialFinsetAlgHom (B : Finset (σ →₀ ℕ)) : MvPolynomial (↥B) K →ₐ[K]
       ↥(Algebra.adjoin K ((fun α : σ →₀ ℕ ↦ monomial α (1 : K)) '' (B : Set (σ →₀ ℕ)))) :=
-  (aeval (fun α : ↥B ↦ monomial α.1 (1 : K))).codRestrict _ (fun p ↦ by
+  (aeval (fun α : ↥B ↦ monomial α.val (1 : K))).codRestrict _ (fun p ↦ by
     induction p using MvPolynomial.induction_on with
     | C c => rw [algHom_C]; exact Subalgebra.algebraMap_mem _ c
     | add _ _ hp hq => rw [map_add]; exact Subalgebra.add_mem _ hp hq
     | mul_X _ α hp =>
-      rw [map_mul, aeval_X]; exact Subalgebra.mul_mem _ hp (Algebra.subset_adjoin ⟨α.1, α.2, rfl⟩))
+      rw [map_mul, aeval_X]; exact Subalgebra.mul_mem _ hp
+          (Algebra.subset_adjoin ⟨α.val, α.property, rfl⟩))
 
 lemma evalMonomialFinsetAlgHom_surjective (B : Finset (σ →₀ ℕ)) :
     Function.Surjective (evalMonomialFinsetAlgHom (K := K) B) := by
@@ -615,7 +635,7 @@ lemma evalMonomialFinsetAlgHom_surjective (B : Finset (σ →₀ ℕ)) :
 
 lemma ker_evalMonomialFinsetAlgHom (B : Finset (σ →₀ ℕ)) :
     RingHom.ker (evalMonomialFinsetAlgHom (K := K) B).toRingHom =
-      TauCeti.toricIdeal K (fun α : ↥B ↦ α.1) := by
+      TauCeti.toricIdeal K (fun α : ↥B ↦ α.val) := by
   rw [TauCeti.toricIdeal_eq_ker_aeval_monomial]; ext p; exact Iff.trans (RingHom.mem_ker)
     (Subtype.ext_iff.trans (RingHom.mem_ker.symm))
 
@@ -625,12 +645,24 @@ isomorphic to `MvPolynomial (↥(minimalMonomialFinset I)) K ⧸ toricIdeal K Su
 noncomputable def gradedFiberConeAlgEquivQuotientToricIdeal [Finite σ] {d : ℕ} (hd : 1 ≤ d)
     {I : Ideal (MvPolynomial σ K)} (hI : IsEquigeneratedOfDeg d I) :
     gradedFiberCone I ≃ₐ[K] (MvPolynomial (↥(minimalMonomialFinset I)) K ⧸
-        TauCeti.toricIdeal K (fun α : ↥(minimalMonomialFinset I) ↦ α.1)) :=
+        TauCeti.toricIdeal K (fun α : ↥(minimalMonomialFinset I) ↦ α.val)) :=
   let B := minimalMonomialFinset I
-  (gradedFiberConeAlgEquivAdjoin hd hI).trans ((Subalgebra.equivOfEq _ _ (by
-    rw [coe_minimalMonomialFinset])).trans (((Ideal.quotientEquivAlgOfEq K
-    (ker_evalMonomialFinsetAlgHom (K := K) B).symm).trans
-    (Ideal.quotientKerAlgEquivOfSurjective (evalMonomialFinsetAlgHom_surjective (K := K) B))).symm))
+  let T := TauCeti.toricIdeal K (fun α : ↥B ↦ α.val)
+  have hT_le : ∀ p ∈ T, evalMonomialFinsetAlgHom (K := K) B p = 0 := fun p hp ↦
+    RingHom.mem_ker.mp ((ker_evalMonomialFinsetAlgHom (K := K) B).symm ▸ hp)
+  let e_toric_hom := Ideal.Quotient.liftₐ T (evalMonomialFinsetAlgHom (K := K) B) hT_le
+  have he_inj : Function.Injective e_toric_hom :=
+    (injective_iff_map_eq_zero e_toric_hom).mpr fun x hx ↦ by
+      obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective x
+      change evalMonomialFinsetAlgHom (K := K) B p = 0 at hx
+      exact Ideal.Quotient.eq_zero_iff_mem.mpr
+        ((ker_evalMonomialFinsetAlgHom (K := K) B).le (RingHom.mem_ker.mpr hx))
+  have he_surj : Function.Surjective e_toric_hom := fun y ↦ by
+    obtain ⟨p, rfl⟩ := evalMonomialFinsetAlgHom_surjective (K := K) B y
+    exact ⟨Ideal.Quotient.mk T p, rfl⟩
+  let e_toric := AlgEquiv.ofBijective e_toric_hom ⟨he_inj, he_surj⟩
+  (gradedFiberConeAlgEquivAdjoin hd hI).trans
+    ((Subalgebra.equivOfEq _ _ (by rw [coe_minimalMonomialFinset])).trans e_toric.symm)
 
 end FiberConePresentation
 

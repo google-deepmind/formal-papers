@@ -1,11 +1,12 @@
 module
 
-public import PaperLib.Geometry.Metric.Hadamard
 public import TauCeti.MeasureTheory.OptimalTransport.MultiMarginal.Barycenter
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Geodesic.Basic
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Pushforward
 public import TauCeti.Probability.Distributions.Uniform.Ball.Basic
+public import TauCeti.Topology.MetricSpace.Length.GeodesicallyConvex
 
+import Mathlib.Analysis.InnerProductSpace.Convex
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Gaussian.FixedPoint
 
 /-!
@@ -14,7 +15,7 @@ import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Gaussian.FixedPoint
 This module builds reusable infrastructure for quadratic Wasserstein barycenters, geodesic
 convexity, translation equivariance, affine pushforwards, normalized and radially symmetric laws,
 location-scatter families, and the Bures matrix square-root fixed-point equation on top of
-`Mathlib`, `TauCeti`, and `PaperLib.Geometry.Metric.Hadamard`:
+`Mathlib` and `TauCeti`:
 
 1. **Barycenter closure, pairwise Agueh–Carlier, and geodesic convexity**: closure of subsets of
    `TauCeti.WassersteinSpace p X` under finite Fréchet barycenters
@@ -22,8 +23,8 @@ location-scatter families, and the Bures matrix square-root fixed-point equation
    identities on real inner product spaces, the pairwise Agueh–Carlier multi-marginal
    characterization on separable real Hilbert spaces, exact equivalence between two-point quadratic
    Wasserstein barycenters and constant-speed minimizing geodesics, the implication from barycenter
-   closure to `Metric.IsGeodesicallyConvex`, and existence-and-uniqueness of two-point barycenters
-   when one endpoint is absolutely continuous with respect to an additive Haar measure.
+   closure to `TauCeti.IsGeodesicallyConvexSet`, and existence-and-uniqueness of two-point
+   barycenters when one endpoint is absolutely continuous with respect to an additive Haar measure.
 2. **Translation equivariance of quadratic Wasserstein barycenters**: translation pushforward
    `MeasureTheory.translateWasserstein`, the exact quadratic translation shift formula for $W_2^2$,
    and translation equivariance of quadratic Wasserstein barycenters on separable real Hilbert
@@ -509,9 +510,9 @@ theorem isFrechetBarycenter_two_pair_iff_exists_isGeodesicSegment {t : ℝ} (ht 
 real Hilbert space `E` that is closed under finite quadratic Wasserstein barycenters is geodesically
 convex. -/
 theorem IsClosedUnderBarycenters.isGeodesicallyConvex {K : Set (TauCeti.WassersteinSpace 2 E)}
-    (hK : IsClosedUnderBarycenters 2 K) : Metric.IsGeodesicallyConvex K := by
-  rw [Metric.isGeodesicallyConvex_iff]
-  intro γ μ₀ μ₁ hγ hμ₀ hμ₁ t ht
+    (hK : IsClosedUnderBarycenters 2 K) : TauCeti.IsGeodesicallyConvexSet K := by
+  rw [TauCeti.isGeodesicallyConvexSet_def]
+  intro μ₀ hμ₀ μ₁ hμ₁ γ hγ t ht
   have hb : TauCeti.IsFrechetBarycenter 2
       (ENNReal.ofReal (1 - t) • Measure.dirac μ₀ + ENNReal.ofReal t • Measure.dirac μ₁) (γ t) :=
     (isFrechetBarycenter_two_pair_iff_exists_isGeodesicSegment ht μ₀ μ₁ (γ t)).2 ⟨γ, hγ, rfl⟩
@@ -1148,11 +1149,11 @@ theorem isRadiallySymmetric_iff_forall_linearIsometryEquiv {μ : Measure (Euclid
     IsRadiallySymmetric μ ↔ ∀ U : EuclideanSpace ℝ ι ≃ₗᵢ[ℝ] EuclideanSpace ℝ ι, μ.map U = μ := by
   constructor
   · intro hμ U
-    obtain ⟨R, hRU⟩ := Matrix.UnitaryGroup.toLinearIsometryEquiv_surjective (ι := ι) (𝕜 := ℝ) U
+    obtain ⟨R, hRU⟩ := (Matrix.UnitaryGroup.toLinearIsometryEquiv (ι := ι) (𝕜 := ℝ)).surjective U
     have hR : (R : Matrix ι ι ℝ) ∈ Matrix.orthogonalGroup ι ℝ := by
       rw [Matrix.mem_orthogonalGroup_iff, ← Matrix.conjTranspose_eq_transpose_of_trivial,
         ← Matrix.star_eq_conjTranspose]
-      exact Matrix.mem_unitaryGroup_iff.1 R.2
+      exact Matrix.mem_unitaryGroup_iff.1 R.property
     have hfun : (U : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι) = (R : Matrix ι ι ℝ).toEuclideanLin :=
       funext fun x ↦ by
         rw [← hRU, Matrix.UnitaryGroup.toLinearIsometryEquiv_apply, Matrix.toEuclideanLin,
@@ -1373,7 +1374,7 @@ theorem diracWassersteinLaw_toMeasure {X : Type*} [MeasurableSpace X] [PseudoEMe
 
 /-- The two-point set `{δ_0, δ_{e₀}}` in `P₂(ℝ²)` is not geodesically convex. -/
 theorem not_isGeodesicallyConvex_pair_dirac_fin_two :
-    ¬ Metric.IsGeodesicallyConvex
+    ¬ TauCeti.IsGeodesicallyConvexSet
       ({diracWassersteinLaw 2 (0 : EuclideanSpace ℝ (Fin 2)),
         diracWassersteinLaw 2 (EuclideanSpace.single (0 : Fin 2) (1 : ℝ))} :
         Set (TauCeti.WassersteinSpace 2 (EuclideanSpace ℝ (Fin 2)))) := by
@@ -1408,7 +1409,7 @@ theorem not_isGeodesicallyConvex_pair_dirac_fin_two :
   obtain ⟨γ, hγ, hγt⟩ :=
     TauCeti.WassersteinSpace.exists_isGeodesicSegment_map_smul_add_smul hπc hopt_lp
   intro hconv
-  have hmid := Metric.isGeodesicallyConvex_iff.1 hconv hγ (Or.inl rfl) (Or.inr rfl) (1 / 2)
+  have hmid := TauCeti.isGeodesicallyConvexSet_def.1 hconv (Or.inl rfl) (Or.inr rfl) hγ (1 / 2)
     ⟨by norm_num, by norm_num⟩
   have hmid_eq : ((γ (1 / 2) : ProbabilityMeasure (EuclideanSpace ℝ (Fin 2))) :
       Measure (EuclideanSpace ℝ (Fin 2))) = Measure.dirac ((1 / 2 : ℝ) • e₀) := by

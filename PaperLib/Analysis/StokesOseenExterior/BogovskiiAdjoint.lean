@@ -48,14 +48,14 @@ private lemma eLpNorm_restrict_open_le_aux
     [MeasureSpace E] [BorelSpace E] [Measure.IsAddHaarMeasure (volume : Measure E)]
     {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
     {U : Set E} (hU : IsOpen U) {p p' : ℝ≥0∞} [hpp' : p.HolderConjugate p']
-    (hp : p ≠ ⊤) (hp' : p' ≠ ⊤)
+    (hp' : p' ≠ ⊤)
     {F : E → H} (hF : MemLp F p (volume.restrict U)) {C : ℝ≥0∞}
     (hC : ∀ g : E → H, ContDiff ℝ ∞ g → HasCompactSupport g → tsupport g ⊆ U →
       ‖∫ x in U, ⟪F x, g x⟫_ℂ‖ₑ ≤ C * eLpNorm g p' (volume.restrict U)) :
     eLpNorm F p (volume.restrict U) ≤ C := by
   by_cases hCtop : C = ⊤
   · subst hCtop; exact le_top
-  refine hF.aestronglyMeasurable.eLpNorm_le_of_forall_enorm_integral_inner_le (𝕜 := ℂ) (q' := p') hp
+  refine hF.aestronglyMeasurable.eLpNorm_le_of_forall_enorm_integral_inner_le (𝕜 := ℂ) (q' := p')
     fun g s hs_fin hg_supp hg_inf ↦ ?_
   have hp'1 : 1 ≤ p' := by
     have hsum : p⁻¹ + p'⁻¹ = 1 := ENNReal.holderConjugate_iff.mp hpp'
@@ -219,7 +219,7 @@ private lemma eLpNorm_restrict_open_le_aux
     have hint_inner : ∀ v : E → H, MemLp v p' (volume.restrict U) →
         Integrable (fun x ↦ ⟪F x, v x⟫_ℂ) (volume.restrict U) := by
       intro v hv
-      rw [← memLp_one_iff_integrable]
+      rw [← memLp_one_iff_integrable, memLp_iff_eLpNorm_of_ne_zero one_ne_zero]
       have hle : eLpNorm (fun x ↦ ⟪F x, v x⟫_ℂ) 1 (volume.restrict U) ≤
           eLpNorm F p (volume.restrict U) * eLpNorm v p' (volume.restrict U) := by
         simpa using eLpNorm_le_eLpNorm_mul_eLpNorm_of_norm_of_pos (fun a b : H ↦ ⟪a, b⟫_ℂ) 1
@@ -284,7 +284,7 @@ public theorem eLpNorm_restrict_open_le_of_forall_contDiff
     (hC : ∀ g : E → H, ContDiff ℝ ∞ g → HasCompactSupport g → tsupport g ⊆ U →
       ‖∫ x in U, ⟪F x, g x⟫_ℂ‖ₑ ≤ C * eLpNorm g p' (volume.restrict U)) :
     eLpNorm F p (volume.restrict U) ≤ C :=
-  @eLpNorm_restrict_open_le_aux E _ _ _ _ _ _ H _ _ U hU p p' hpp' hp hp' F hF C hC
+  (fun _ ↦ @eLpNorm_restrict_open_le_aux E _ _ _ _ _ _ H _ _ U hU p p' hpp' hp' F hF C hC) hp
 
 end PaperLib.Analysis.StokesOseenExterior
 
@@ -410,7 +410,7 @@ public theorem contDiff_bogovskiiRawAdj {η : Euclid3 → ℝ} (hη : ContDiff �
       ∫ w : K_w, (1 : ℝ) • F_w (p, (w : Euclid3)) ∂(volume.comap Subtype.val)
     have hG_inner : ContDiff ℝ ∞ G_inner := by
       rw [← contDiffOn_univ]
-      exact TauCeti.contDiffOn_integral_smul_of_contDiffOn hμ_w continuous_subtype_val isOpen_univ
+      exact TauCeti.contDiffOn_integral_smul_of_contDiffOn hμ_w continuous_subtypeVal isOpen_univ
         hF_w.contDiffOn (fun _ _ _ ↦ mem_univ _)
     let F_s : Euclid3 × ℝ → ℂ := fun p ↦ ((1 + p.2) ^ 2 : ℂ) * G_inner p
     have hF_s : ContDiff ℝ ∞ F_s :=
@@ -418,7 +418,7 @@ public theorem contDiff_bogovskiiRawAdj {η : Euclid3 → ℝ} (hη : ContDiff �
     have houter : ContDiff ℝ ∞ (fun y : Euclid3 ↦
         ∫ s : K_s, (1 : ℝ) • F_s (y, (s : ℝ)) ∂(volume.comap Subtype.val)) := by
       rw [← contDiffOn_univ]
-      exact TauCeti.contDiffOn_integral_smul_of_contDiffOn hμ_s continuous_subtype_val isOpen_univ
+      exact TauCeti.contDiffOn_integral_smul_of_contDiffOn hμ_s continuous_subtypeVal isOpen_univ
         hF_s.contDiffOn (fun _ _ _ ↦ mem_univ _)
     refine houter.contDiffAt.congr_of_eventuallyEq ?_
     filter_upwards [isOpen_ball.mem_nhds hy₀U] with y hy
@@ -784,6 +784,7 @@ private lemma exists_eLpNorm_bogovskiiRawAdj_W1_le_aux {η : Euclid3 → ℝ}
     have hbd := eLpNorm_le_of_ae_bound (p := p) (μ := volume.restrict (ball 0 R₀))
       hF.aestronglyMeasurable (ae_restrict_of_forall_mem measurableSet_ball
         fun x hx ↦ hM x (ball_subset_closedBall hx))
+    rw [memLp_iff_eLpNorm_of_ne_zero (ENNReal.HolderConjugate.ne_zero p p')]
     refine hbd.trans_lt (ENNReal.mul_lt_top ?_ ENNReal.ofReal_lt_top)
     rw [Measure.restrict_apply_univ]
     exact ENNReal.rpow_lt_top_of_nonneg (by positivity) measure_ball_lt_top.ne

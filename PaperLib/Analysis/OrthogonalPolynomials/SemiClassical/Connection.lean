@@ -90,7 +90,7 @@ private lemma sub_leading_natDegree_lt {p q : ℝ[X]} {n : ℕ}
 
 private lemma sum_fin_eq_sum_range {N M : ℕ} (hMN : M ≤ N) (f : ℕ → ℝ)
     (hf : ∀ k, M ≤ k → k < N → f k = 0) :
-    ∑ k : Fin N, f k.1 = ∑ k ∈ Finset.range M, f k := by
+    ∑ k : Fin N, f k.val = ∑ k ∈ Finset.range M, f k := by
   rw [Fin.sum_univ_eq_sum_range]
   exact (Finset.sum_subset (Finset.range_mono hMN) fun k hk hkn ↦
     hf k (by simpa [Finset.mem_range] using hkn) (Finset.mem_range.mp hk)).symm
@@ -103,7 +103,7 @@ private lemma exists_upperTriangular_inv {N : ℕ} {R : Matrix (Fin N) (Fin N) �
     exact Finset.prod_ne_zero_iff.mpr fun i _ ↦ (hD i).ne'
   refine ⟨(Matrix.isUnit_iff_isUnit_det R).mpr (Ne.isUnit hDet), ?_⟩
   have hRB : R * R⁻¹ = 1 := Matrix.mul_nonsing_inv R (Ne.isUnit hDet)
-  have hdown : ∀ m : ℕ, ∀ a j : Fin N, N - a.1 ≤ m → j < a → R⁻¹ a j = 0 := by
+  have hdown : ∀ m : ℕ, ∀ a j : Fin N, N - a.val ≤ m → j < a → R⁻¹ a j = 0 := by
     intro m; induction m with
     | zero => intro a j ha _; omega
     | succ m ih =>
@@ -418,9 +418,10 @@ theorem IsMonicOrthogonalOn.isPosOrthonormalOn {s : Set ℝ} {w : ℝ → ℝ} {
 private noncomputable def gramSchmidtMeasureMonic (μ : Measure ℝ) : ℕ → ℝ[X] :=
   WellFounded.fix Nat.lt_wfRel.wf fun n rec ↦
     X ^ n - ∑ j ∈ (Finset.range n).attach,
-      C (polyInner μ (X ^ n) (rec j.1 (Finset.mem_range.mp j.2)) /
-        polyInner μ (rec j.1 (Finset.mem_range.mp j.2)) (rec j.1 (Finset.mem_range.mp j.2))) *
-      rec j.1 (Finset.mem_range.mp j.2)
+      C (polyInner μ (X ^ n) (rec j.val (Finset.mem_range.mp j.property)) /
+        polyInner μ (rec j.val (Finset.mem_range.mp j.property))
+          (rec j.val (Finset.mem_range.mp j.property))) *
+      rec j.val (Finset.mem_range.mp j.property)
 
 private lemma gramSchmidtMeasureMonic_eq (μ : Measure ℝ) (n : ℕ) :
     gramSchmidtMeasureMonic μ n =
@@ -643,7 +644,7 @@ theorem opJacobiPoly_mul (hP : IsPosOrthonormalOn μ P) (q₁ q₂ : ℝ[X]) (i 
 
 private lemma pow_opJacobiMatrix_apply (hP : IsPosOrthonormalOn μ P) (N : ℕ) :
     ∀ (m i j : ℕ) (hi : i < N) (hj : j + m < N),
-      ((Matrix.of fun a b : Fin N ↦ opJacobiMatrix μ P a.1 b.1) ^ m) ⟨i, hi⟩ ⟨j, by omega⟩ =
+      ((Matrix.of fun a b : Fin N ↦ opJacobiMatrix μ P a.val b.val) ^ m) ⟨i, hi⟩ ⟨j, by omega⟩ =
         opJacobiPoly μ P (X ^ m) i j := by
   intro m; induction m with
   | zero =>
@@ -652,12 +653,13 @@ private lemma pow_opJacobiMatrix_apply (hP : IsPosOrthonormalOn μ P) (N : ℕ) 
   | succ m ih =>
     intro i j hi hj; rw [pow_succ, Matrix.mul_apply]
     let f : ℕ → ℝ := fun l ↦ if hl : l < N then
-      ((Matrix.of fun a b : Fin N ↦ opJacobiMatrix μ P a.1 b.1) ^ m) ⟨i, hi⟩ ⟨l, hl⟩ *
+      ((Matrix.of fun a b : Fin N ↦ opJacobiMatrix μ P a.val b.val) ^ m) ⟨i, hi⟩ ⟨l, hl⟩ *
         opJacobiMatrix μ P l j else 0
-    have h0 : (∑ l : Fin N, ((Matrix.of fun a b : Fin N ↦ opJacobiMatrix μ P a.1 b.1) ^ m)
-          ⟨i, hi⟩ l * (Matrix.of fun a b : Fin N ↦ opJacobiMatrix μ P a.1 b.1) l ⟨j, by omega⟩) =
-        ∑ l : Fin N, f l.1 := Finset.sum_congr rfl fun l _ ↦ by simp [f, l.2]
-    have hsum : ∑ l : Fin N, f l.1 =
+    have h0 : (∑ l : Fin N, ((Matrix.of fun a b : Fin N ↦ opJacobiMatrix μ P a.val b.val) ^ m)
+          ⟨i, hi⟩ l * (Matrix.of fun a b : Fin N ↦ opJacobiMatrix μ P a.val b.val) l ⟨j,
+            by omega⟩) =
+        ∑ l : Fin N, f l.val := Finset.sum_congr rfl fun l _ ↦ by simp [f, l.isLt]
+    have hsum : ∑ l : Fin N, f l.val =
         ∑ l ∈ Finset.range (j + 2), opJacobiPoly μ P (X ^ m) i l * opJacobiMatrix μ P l j := by
       rw [sum_fin_eq_sum_range (by omega : j + 2 ≤ N) f fun k hk hkN ↦ by
         simp only [f, hkN, ↓reduceDIte]
@@ -671,9 +673,9 @@ private lemma pow_opJacobiMatrix_apply (hP : IsPosOrthonormalOn μ P) (N : ℕ) 
 /-- Finite-truncation agreement between `Polynomial.aeval X_N q` and `opJacobiPoly μ P q`. -/
 theorem aeval_opJacobiMatrix_apply (hP : IsPosOrthonormalOn μ P) (q : ℝ[X])
     {N i j : ℕ} (hN : max i j + q.natDegree + 1 ≤ N) :
-    (Polynomial.aeval (Matrix.of fun a b : Fin N ↦ opJacobiMatrix μ P a.1 b.1) q)
+    (Polynomial.aeval (Matrix.of fun a b : Fin N ↦ opJacobiMatrix μ P a.val b.val) q)
         ⟨i, by omega⟩ ⟨j, by omega⟩ = opJacobiPoly μ P q i j := by
-  let XN : Matrix (Fin N) (Fin N) ℝ := Matrix.of fun a b : Fin N ↦ opJacobiMatrix μ P a.1 b.1
+  let XN : Matrix (Fin N) (Fin N) ℝ := Matrix.of fun a b : Fin N ↦ opJacobiMatrix μ P a.val b.val
   have hpoly : opJacobiPoly μ P q i j =
       ∑ m ∈ Finset.range (q.natDegree + 1), q.coeff m * opJacobiPoly μ P (X ^ m) i j := by
     conv_lhs => rw [q.as_sum_range, opJacobiPoly_def]
@@ -687,9 +689,9 @@ theorem aeval_opJacobiMatrix_apply (hP : IsPosOrthonormalOn μ P) (q : ℝ[X])
 
 theorem aeval_opJacobiMatrix_apply_of_natDegree_le_one (hP : IsPosOrthonormalOn μ P) {q : ℝ[X]}
     (hq : q.natDegree ≤ 1) {N i j : ℕ} (hi : i < N) (hj : j < N) :
-    (Polynomial.aeval (Matrix.of fun a b : Fin N ↦ opJacobiMatrix μ P a.1 b.1) q)
+    (Polynomial.aeval (Matrix.of fun a b : Fin N ↦ opJacobiMatrix μ P a.val b.val) q)
         ⟨i, hi⟩ ⟨j, hj⟩ = opJacobiPoly μ P q i j := by
-  let XN : Matrix (Fin N) (Fin N) ℝ := Matrix.of fun a b : Fin N ↦ opJacobiMatrix μ P a.1 b.1
+  let XN : Matrix (Fin N) (Fin N) ℝ := Matrix.of fun a b : Fin N ↦ opJacobiMatrix μ P a.val b.val
   have hq1 : q = C (q.coeff 0) + C (q.coeff 1) * X := by
     ext k; rcases k with _ | _ | k
     · simp
@@ -793,28 +795,29 @@ theorem opConnectionMatrix_cholesky_matrix (hwm : AEMeasurable w μ) (hwnn : ∀
     (hP : IsPosOrthonormalOn μ P)
     (hQ : IsPosOrthonormalOn (μ.withDensity fun x ↦ ENNReal.ofReal (w x)) Q)
     {N : ℕ} (i j : Fin N) :
-    ((Matrix.of fun a b : Fin N ↦ opConnectionMatrix μ P Q w a.1 b.1)ᵀ *
-        Matrix.of fun a b : Fin N ↦ opConnectionMatrix μ P Q w a.1 b.1) i j =
-      ∫ x, (P i.1).eval x * (P j.1).eval x * w x ∂μ := by
-  rw [Matrix.mul_apply, ← opConnectionMatrix_cholesky_apply hwm hwnn hP hQ i.1 j.1]
+    ((Matrix.of fun a b : Fin N ↦ opConnectionMatrix μ P Q w a.val b.val)ᵀ *
+        Matrix.of fun a b : Fin N ↦ opConnectionMatrix μ P Q w a.val b.val) i j =
+      ∫ x, (P i.val).eval x * (P j.val).eval x * w x ∂μ := by
+  rw [Matrix.mul_apply, ← opConnectionMatrix_cholesky_apply hwm hwnn hP hQ i.val j.val]
   simp only [Matrix.transpose_apply, Matrix.of_apply]
-  exact sum_fin_eq_sum_range (by omega : min i.1 j.1 + 1 ≤ N)
-    (fun k ↦ opConnectionMatrix μ P Q w k i.1 * opConnectionMatrix μ P Q w k j.1)
+  exact sum_fin_eq_sum_range (by omega : min i.val j.val + 1 ≤ N)
+    (fun k ↦ opConnectionMatrix μ P Q w k i.val * opConnectionMatrix μ P Q w k j.val)
     fun k hk _ ↦ by
-      rcases le_or_gt i.1 j.1 with hij | hij
+      rcases le_or_gt i.val j.val with hij | hij
       · rw [opConnectionMatrix_eq_zero_of_lt hwm hwnn hP hQ (by omega), zero_mul]
-      · rw [opConnectionMatrix_eq_zero_of_lt hwm hwnn hP hQ (by omega : j.1 < k), mul_zero]
+      · rw [opConnectionMatrix_eq_zero_of_lt hwm hwnn hP hQ (by omega : j.val < k), mul_zero]
 
 /-- Positive definiteness of every principal submatrix `R_Nᵀ R_N`. -/
 theorem posDef_opConnectionMatrix_transpose_mul_self (hwm : AEMeasurable w μ)
     (hwnn : ∀ᵐ x ∂μ, 0 ≤ w x) (hP : IsPosOrthonormalOn μ P)
     (hQ : IsPosOrthonormalOn (μ.withDensity fun x ↦ ENNReal.ofReal (w x)) Q) (N : ℕ) :
-    ((Matrix.of fun a b : Fin N ↦ opConnectionMatrix μ P Q w a.1 b.1)ᵀ *
-      Matrix.of fun a b : Fin N ↦ opConnectionMatrix μ P Q w a.1 b.1).PosDef := by
-  let R : Matrix (Fin N) (Fin N) ℝ := Matrix.of fun a b : Fin N ↦ opConnectionMatrix μ P Q w a.1 b.1
+    ((Matrix.of fun a b : Fin N ↦ opConnectionMatrix μ P Q w a.val b.val)ᵀ *
+      Matrix.of fun a b : Fin N ↦ opConnectionMatrix μ P Q w a.val b.val).PosDef := by
+  let R : Matrix (Fin N) (Fin N) ℝ :=
+    Matrix.of fun a b : Fin N ↦ opConnectionMatrix μ P Q w a.val b.val
   have htri := exists_upperTriangular_inv (R := R)
     (fun a b hab ↦ opConnectionMatrix_eq_zero_of_lt hwm hwnn hP hQ hab)
-    (fun a ↦ opConnectionMatrix_diag_pos hwm hwnn hP hQ a.1)
+    (fun a ↦ opConnectionMatrix_diag_pos hwm hwnn hP hQ a.val)
   have hsymm : (Rᵀ * R).IsHermitian := by
     ext a b; simp [Matrix.conjTranspose_apply, Matrix.mul_apply, mul_comm]
   refine Matrix.PosDef.of_dotProduct_mulVec_pos hsymm fun x hx ↦ ?_
@@ -832,9 +835,9 @@ theorem opConnectionMatrix_cholesky_poly_eq (hwm : AEMeasurable w μ) (hwnn : �
     (hP : IsPosOrthonormalOn μ P)
     (hQ : IsPosOrthonormalOn (μ.withDensity fun x ↦ ENNReal.ofReal (w x)) Q)
     (s : ℝ[X]) (hws : ∀ᵐ x ∂μ, w x = s.eval x) {N : ℕ} (i j : Fin N) :
-    ((Matrix.of fun a b : Fin N ↦ opConnectionMatrix μ P Q w a.1 b.1)ᵀ *
-        Matrix.of fun a b : Fin N ↦ opConnectionMatrix μ P Q w a.1 b.1) i j =
-      opJacobiPoly μ P s i.1 j.1 := by
+    ((Matrix.of fun a b : Fin N ↦ opConnectionMatrix μ P Q w a.val b.val)ᵀ *
+        Matrix.of fun a b : Fin N ↦ opConnectionMatrix μ P Q w a.val b.val) i j =
+      opJacobiPoly μ P s i.val j.val := by
   rw [opConnectionMatrix_cholesky_matrix hwm hwnn hP hQ i j, opJacobiPoly_def, polyInner_def]
   exact integral_congr_ae (hws.mono fun x hx ↦ by dsimp only; rw [hx, eval_mul]; ring)
 
@@ -944,13 +947,13 @@ theorem opQRMatrix_mul_opConnectionMatrix_matrix (hwm : AEMeasurable w μ)
     (hwnn : ∀ᵐ x ∂μ, 0 ≤ w x) (hP : IsPosOrthonormalOn μ P)
     (hQ : IsPosOrthonormalOn (μ.withDensity fun x ↦ ENNReal.ofReal (w x)) Q)
     {N : ℕ} (i j : Fin N) :
-    (Matrix.of (fun a b : Fin N ↦ opQRMatrix μ P Q s a.1 b.1) *
-        Matrix.of (fun a b : Fin N ↦ opConnectionMatrix μ P Q w a.1 b.1)) i j =
-      opJacobiPoly μ P s i.1 j.1 := by
-  rw [Matrix.mul_apply, ← opQRMatrix_mul_opConnectionMatrix_apply hwm hwnn hP hQ i.1 j.1]
+    (Matrix.of (fun a b : Fin N ↦ opQRMatrix μ P Q s a.val b.val) *
+        Matrix.of (fun a b : Fin N ↦ opConnectionMatrix μ P Q w a.val b.val)) i j =
+      opJacobiPoly μ P s i.val j.val := by
+  rw [Matrix.mul_apply, ← opQRMatrix_mul_opConnectionMatrix_apply hwm hwnn hP hQ i.val j.val]
   simp only [Matrix.of_apply]
-  exact sum_fin_eq_sum_range (by omega : j.1 + 1 ≤ N)
-    (fun k ↦ opQRMatrix μ P Q s i.1 k * opConnectionMatrix μ P Q w k j.1)
+  exact sum_fin_eq_sum_range (by omega : j.val + 1 ≤ N)
+    (fun k ↦ opQRMatrix μ P Q s i.val k * opConnectionMatrix μ P Q w k j.val)
     fun k hk _ ↦ by rw [opConnectionMatrix_eq_zero_of_lt hwm hwnn hP hQ (by omega), mul_zero]
 
 /-- Finite-sum column orthonormality `(Q_matᵀ Q_mat)_{i, j} = δ_{i, j}` when `w = s²` μ-a.e. -/
@@ -1104,48 +1107,48 @@ theorem opConnectionMatrix_mul_opJacobiMatrix_eq (hwm : AEMeasurable w μ)
 theorem opConnectionMatrix_mul_opJacobiMatrix_matrix (hwm : AEMeasurable w μ)
     (hwnn : ∀ᵐ x ∂μ, 0 ≤ w x) (hP : IsPosOrthonormalOn μ P)
     (hQ : IsPosOrthonormalOn (μ.withDensity fun x ↦ ENNReal.ofReal (w x)) Q)
-    {N : ℕ} (i j : Fin N) (hj : j.1 + 1 < N) :
-    (Matrix.of (fun a b : Fin N ↦ opConnectionMatrix μ P Q w a.1 b.1) *
-        Matrix.of (fun a b : Fin N ↦ opJacobiMatrix μ P a.1 b.1)) i j =
+    {N : ℕ} (i j : Fin N) (hj : j.val + 1 < N) :
+    (Matrix.of (fun a b : Fin N ↦ opConnectionMatrix μ P Q w a.val b.val) *
+        Matrix.of (fun a b : Fin N ↦ opJacobiMatrix μ P a.val b.val)) i j =
       (Matrix.of (fun a b : Fin N ↦
-          opJacobiMatrix (μ.withDensity fun x ↦ ENNReal.ofReal (w x)) Q a.1 b.1) *
-        Matrix.of (fun a b : Fin N ↦ opConnectionMatrix μ P Q w a.1 b.1)) i j := by
+          opJacobiMatrix (μ.withDensity fun x ↦ ENNReal.ofReal (w x)) Q a.val b.val) *
+        Matrix.of (fun a b : Fin N ↦ opConnectionMatrix μ P Q w a.val b.val)) i j := by
   rw [Matrix.mul_apply, Matrix.mul_apply]; simp only [Matrix.of_apply]
-  rw [sum_fin_eq_sum_range (by omega : j.1 + 2 ≤ N)
-      (fun k ↦ opConnectionMatrix μ P Q w i.1 k * opJacobiMatrix μ P k j.1)
+  rw [sum_fin_eq_sum_range (by omega : j.val + 2 ≤ N)
+      (fun k ↦ opConnectionMatrix μ P Q w i.val k * opJacobiMatrix μ P k j.val)
       (fun k hk _ ↦ by rw [opJacobiMatrix_eq_zero_of_succ_lt hP (Or.inl (by omega)), mul_zero]),
-    sum_fin_eq_sum_range (by omega : min (i.1 + 1) j.1 + 1 ≤ N)
-      (fun k ↦ opJacobiMatrix (μ.withDensity fun x ↦ ENNReal.ofReal (w x)) Q i.1 k *
-        opConnectionMatrix μ P Q w k j.1)
+    sum_fin_eq_sum_range (by omega : min (i.val + 1) j.val + 1 ≤ N)
+      (fun k ↦ opJacobiMatrix (μ.withDensity fun x ↦ ENNReal.ofReal (w x)) Q i.val k *
+        opConnectionMatrix μ P Q w k j.val)
       (fun k hk _ ↦ by
-        rcases Nat.lt_or_ge (i.1 + 1) k with h1 | h2
+        rcases Nat.lt_or_ge (i.val + 1) k with h1 | h2
         · rw [opJacobiMatrix_eq_zero_of_succ_lt hQ (Or.inr h1), zero_mul]
         · rw [opConnectionMatrix_eq_zero_of_lt hwm hwnn hP hQ (by omega), mul_zero])]
-  exact opConnectionMatrix_mul_opJacobiMatrix_eq hwm hwnn hP hQ i.1 j.1
+  exact opConnectionMatrix_mul_opJacobiMatrix_eq hwm hwnn hP hQ i.val j.val
 
 /-- Cholesky upper-triangular Jacobi similarity `(R_N X_{P,N} R_N⁻¹)_{ij} = (X_Q)_{ij}`. -/
 theorem opConnectionMatrix_similarity_matrix (hwm : AEMeasurable w μ)
     (hwnn : ∀ᵐ x ∂μ, 0 ≤ w x) (hP : IsPosOrthonormalOn μ P)
     (hQ : IsPosOrthonormalOn (μ.withDensity fun x ↦ ENNReal.ofReal (w x)) Q)
-    {N : ℕ} (i j : Fin N) (hj : j.1 + 1 < N) :
+    {N : ℕ} (i j : Fin N) (hj : j.val + 1 < N) :
     let RN : Matrix (Fin N) (Fin N) ℝ :=
-      Matrix.of fun a b : Fin N ↦ opConnectionMatrix μ P Q w a.1 b.1
-    let XPN : Matrix (Fin N) (Fin N) ℝ := Matrix.of fun a b : Fin N ↦ opJacobiMatrix μ P a.1 b.1
+      Matrix.of fun a b : Fin N ↦ opConnectionMatrix μ P Q w a.val b.val
+    let XPN : Matrix (Fin N) (Fin N) ℝ := Matrix.of fun a b : Fin N ↦ opJacobiMatrix μ P a.val b.val
     (RN * XPN * RN⁻¹) i j =
-      opJacobiMatrix (μ.withDensity fun x ↦ ENNReal.ofReal (w x)) Q i.1 j.1 := by
+      opJacobiMatrix (μ.withDensity fun x ↦ ENNReal.ofReal (w x)) Q i.val j.val := by
   intro RN XPN
   let XQN : Matrix (Fin N) (Fin N) ℝ := Matrix.of fun a b : Fin N ↦
-    opJacobiMatrix (μ.withDensity fun x ↦ ENNReal.ofReal (w x)) Q a.1 b.1
+    opJacobiMatrix (μ.withDensity fun x ↦ ENNReal.ofReal (w x)) Q a.val b.val
   have htri := exists_upperTriangular_inv (R := RN)
     (fun a b hab ↦ opConnectionMatrix_eq_zero_of_lt hwm hwnn hP hQ hab)
-    (fun a ↦ opConnectionMatrix_diag_pos hwm hwnn hP hQ a.1)
+    (fun a ↦ opConnectionMatrix_diag_pos hwm hwnn hP hQ a.val)
   rw [Matrix.mul_apply]
   have hcongr : ∑ l : Fin N, (RN * XPN) i l * RN⁻¹ l j =
       ∑ l : Fin N, (XQN * RN) i l * RN⁻¹ l j := by
     refine Finset.sum_congr rfl fun l _ ↦ ?_
     by_cases hlj : j < l
     · rw [htri.2 l j hlj, mul_zero, mul_zero]
-    · have hl1 : l.1 + 1 < N := by rw [Fin.lt_def] at hlj; omega
+    · have hl1 : l.val + 1 < N := by rw [Fin.lt_def] at hlj; omega
       rw [opConnectionMatrix_mul_opJacobiMatrix_matrix hwm hwnn hP hQ i l hl1]
   rw [hcongr, ← Matrix.mul_apply, Matrix.mul_assoc,
     Matrix.mul_nonsing_inv RN ((Matrix.isUnit_iff_isUnit_det RN).mp htri.1), Matrix.mul_one]
@@ -1184,8 +1187,8 @@ theorem opJacobiMatrix_eq_opQRMatrix_conj_matrix (hwm : AEMeasurable w μ)
     (hQ : IsPosOrthonormalOn (μ.withDensity fun x ↦ ENNReal.ofReal (w x)) Q)
     (s : ℝ[X]) (hw_sq : ∀ᵐ x ∂μ, w x = (s.eval x) ^ 2)
     {N i j : ℕ} (hN : max i j + s.natDegree + 1 ≤ N) :
-    let QN : Matrix (Fin N) (Fin N) ℝ := Matrix.of fun a b : Fin N ↦ opQRMatrix μ P Q s a.1 b.1
-    let XPN : Matrix (Fin N) (Fin N) ℝ := Matrix.of fun a b : Fin N ↦ opJacobiMatrix μ P a.1 b.1
+    let QN : Matrix (Fin N) (Fin N) ℝ := Matrix.of fun a b : Fin N ↦ opQRMatrix μ P Q s a.val b.val
+    let XPN : Matrix (Fin N) (Fin N) ℝ := Matrix.of fun a b : Fin N ↦ opJacobiMatrix μ P a.val b.val
     (QNᵀ * XPN * QN) ⟨i, by omega⟩ ⟨j, by omega⟩ =
       opJacobiMatrix (μ.withDensity fun x ↦ ENNReal.ofReal (w x)) Q i j := by
   intro QN XPN
@@ -1193,10 +1196,10 @@ theorem opJacobiMatrix_eq_opQRMatrix_conj_matrix (hwm : AEMeasurable w μ)
   simp_rw [Matrix.mul_apply, Matrix.transpose_apply]
   have h1 : ∀ l : Fin N, ∑ k : Fin N, QN k ⟨i, by omega⟩ * XPN k l =
       ∑ k ∈ Finset.range (i + s.natDegree + 1),
-        opQRMatrix μ P Q s k i * opJacobiMatrix μ P k l.1 := fun l ↦ by
+        opQRMatrix μ P Q s k i * opJacobiMatrix μ P k l.val := fun l ↦ by
     simp only [QN, XPN, Matrix.of_apply]
     exact sum_fin_eq_sum_range (by omega : i + s.natDegree + 1 ≤ N)
-      (fun k ↦ opQRMatrix μ P Q s k i * opJacobiMatrix μ P k l.1)
+      (fun k ↦ opQRMatrix μ P Q s k i * opJacobiMatrix μ P k l.val)
       fun k hk _ ↦ by rw [opQRMatrix_eq_zero_of_add_lt (w := w) hP hQ (by omega), zero_mul]
   simp_rw [h1]; dsimp only [QN, Matrix.of_apply]
   rw [sum_fin_eq_sum_range (by omega : j + s.natDegree + 1 ≤ N)
@@ -1284,11 +1287,11 @@ theorem witness_cholesky_Ioo_zero_one_two_sub (N : ℕ) :
     let Q := orthonormalFromMonic (gramSchmidtMonicPoly (Set.Ioo (0 : ℝ) 1) (fun x ↦ 2 - x))
       (gramSchmidtNormSq (Set.Ioo (0 : ℝ) 1) (fun x ↦ 2 - x))
     let R : Matrix (Fin N) (Fin N) ℝ :=
-      Matrix.of fun a b : Fin N ↦ opConnectionMatrix μ P Q (fun x ↦ 2 - x) a.1 b.1
-    let XP : Matrix (Fin N) (Fin N) ℝ := Matrix.of fun a b : Fin N ↦ opJacobiMatrix μ P a.1 b.1
+      Matrix.of fun a b : Fin N ↦ opConnectionMatrix μ P Q (fun x ↦ 2 - x) a.val b.val
+    let XP : Matrix (Fin N) (Fin N) ℝ := Matrix.of fun a b : Fin N ↦ opJacobiMatrix μ P a.val b.val
     (Rᵀ * R).PosDef ∧ Rᵀ * R = Polynomial.aeval XP (C (2 : ℝ) - X) ∧
-      ∀ i j : Fin N, j.1 + 1 < N → (R * XP * R⁻¹) i j =
-        opJacobiMatrix (μ.withDensity fun x ↦ ENNReal.ofReal (2 - x)) Q i.1 j.1 := by
+      ∀ i j : Fin N, j.val + 1 < N → (R * XP * R⁻¹) i j =
+        opJacobiMatrix (μ.withDensity fun x ↦ ENNReal.ofReal (2 - x)) Q i.val j.val := by
   intro μ P Q R XP
   have hP := isPosOrthonormalOn_Ioo_zero_one_const_one
   have hQ := isPosOrthonormalOn_Ioo_zero_one_two_sub
@@ -1301,7 +1304,7 @@ theorem witness_cholesky_Ioo_zero_one_two_sub (N : ℕ) :
   ext i j
   rw [opConnectionMatrix_cholesky_poly_eq hwm hwnn hP hQ (C (2 : ℝ) - X) hws i j,
     ← aeval_opJacobiMatrix_apply_of_natDegree_le_one hP
-      (by simpa using (natDegree_sub_le (C (2 : ℝ)) X).trans (by simp)) i.2 j.2]
+      (by simpa using (natDegree_sub_le (C (2 : ℝ)) X).trans (by simp)) i.isLt j.isLt]
 
 /-- Joint witness instantiating QR factorization and two-sided orthogonality `Qᵀ Q = I`, `Q Qᵀ = I`
 on `(0, 1)` for `s(X) = 2 - X`. -/
@@ -1312,10 +1315,10 @@ theorem witness_qr_Ioo_zero_one_two_sub_sq (N : ℕ) :
     let Q := orthonormalFromMonic (gramSchmidtMonicPoly (Set.Ioo (0 : ℝ) 1) (fun x ↦ (2 - x) ^ 2))
       (gramSchmidtNormSq (Set.Ioo (0 : ℝ) 1) (fun x ↦ (2 - x) ^ 2))
     let s : ℝ[X] := C (2 : ℝ) - X
-    let QN : Matrix (Fin N) (Fin N) ℝ := Matrix.of fun a b : Fin N ↦ opQRMatrix μ P Q s a.1 b.1
+    let QN : Matrix (Fin N) (Fin N) ℝ := Matrix.of fun a b : Fin N ↦ opQRMatrix μ P Q s a.val b.val
     let RN : Matrix (Fin N) (Fin N) ℝ :=
-      Matrix.of fun a b : Fin N ↦ opConnectionMatrix μ P Q (fun x ↦ (2 - x) ^ 2) a.1 b.1
-    let XP : Matrix (Fin N) (Fin N) ℝ := Matrix.of fun a b : Fin N ↦ opJacobiMatrix μ P a.1 b.1
+      Matrix.of fun a b : Fin N ↦ opConnectionMatrix μ P Q (fun x ↦ (2 - x) ^ 2) a.val b.val
+    let XP : Matrix (Fin N) (Fin N) ℝ := Matrix.of fun a b : Fin N ↦ opJacobiMatrix μ P a.val b.val
     QN * RN = Polynomial.aeval XP s ∧
       (∀ i j : ℕ, ∑' k, opQRMatrix μ P Q s k i * opQRMatrix μ P Q s k j = if i = j then 1 else 0) ∧
       (∀ i k : ℕ, ∑' j, opQRMatrix μ P Q s i j * opQRMatrix μ P Q s k j =
@@ -1342,7 +1345,7 @@ theorem witness_qr_Ioo_zero_one_two_sub_sq (N : ℕ) :
   ext i j
   rw [opQRMatrix_mul_opConnectionMatrix_matrix hwm hwnn hP hQ i j,
     ← aeval_opJacobiMatrix_apply_of_natDegree_le_one hP
-      (by simpa [s] using (natDegree_sub_le (C (2 : ℝ)) X).trans (by simp)) i.2 j.2]
+      (by simpa [s] using (natDegree_sub_le (C (2 : ℝ)) X).trans (by simp)) i.isLt j.isLt]
 
 /-- Negative witness: the zero measure admits no positive-leading orthonormal polynomial system. -/
 theorem not_isPosOrthonormalOn_zero_measure (P : ℕ → ℝ[X]) : ¬ IsPosOrthonormalOn 0 P := by

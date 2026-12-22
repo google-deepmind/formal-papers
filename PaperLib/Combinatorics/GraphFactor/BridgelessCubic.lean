@@ -34,6 +34,11 @@ subgraph obtained by deleting a `1`-factor is a `2`-factor.
   `SimpleGraph.not_exists_isPerfectMatching_sylvesterCubicGraph`,
   `SimpleGraph.exists_isBridge_sylvesterCubicGraph`: concrete sharpness witnesses on Sylvester's
   `16`-vertex `3`-regular bridged graph `SimpleGraph.sylvesterCubicGraph`.
+
+## References
+
+* Mateja Grašič, Christopher Mouron, Aljoša Šubašić, Andrej Taranenko, Tanja Vojković, *Span
+  capacities of graphs*, arXiv:2605.16852 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -50,7 +55,7 @@ private lemma even_card_of_forall_ncard_eq_three [Fintype V] {G : SimpleGraph V}
   have hsum := G.sum_degrees_eq_twice_card_edges
   have hdeg : ∑ v : V, G.degree v = Fintype.card V * 3 := by
     have h3 : ∀ v : V, G.degree v = 3 := fun v ↦ (G.ncard_neighborSet v).symm.trans (hnc v)
-    simp [h3, Finset.sum_const, smul_eq_mul]
+    simp [h3, Finset.sum_const]
   rw [hdeg] at hsum
   exact ⟨G.edgeFinset.card - Fintype.card V, by omega⟩
 
@@ -142,9 +147,9 @@ private lemma even_sum_inter_card [Fintype V] [DecidableEq V] (G : SimpleGraph V
     [DecidableRel G.Adj] (A : Finset V) :
     Even (∑ u ∈ A, (G.neighborFinset u ∩ A).card) := by
   let H : SimpleGraph (A : Set V) := G.induce (A : Set V)
-  have hdeg : ∀ u : (A : Set V), H.degree u = (G.neighborFinset u.1 ∩ A).card := fun u ↦ by
+  have hdeg : ∀ u : (A : Set V), H.degree u = (G.neighborFinset u.val ∩ A).card := fun u ↦ by
     rw [← H.card_neighborFinset_eq_degree]
-    have himg : (H.neighborFinset u).image Subtype.val = G.neighborFinset u.1 ∩ A := by
+    have himg : (H.neighborFinset u).image Subtype.val = G.neighborFinset u.val ∩ A := by
       ext w
       simp only [Finset.mem_image, mem_neighborFinset, Finset.mem_inter, Subtype.exists]
       exact ⟨fun ⟨w', hw'A, hadj, hw_eq⟩ ↦ ⟨hw_eq ▸ hadj, hw_eq ▸ hw'A⟩,
@@ -167,7 +172,7 @@ private lemma three_mul_card_compVerts_eq [Fintype V] [DecidableEq V] {G : Simpl
   rw [card_cutEdges_eq_sum G hdisjUS, ← Finset.sum_add_distrib]
   have h3 : ∀ v : V, G.degree v = 3 := fun v ↦ (G.ncard_neighborSet v).symm.trans (hnc v)
   have hdeg_sum : 3 * (compVerts G S K).card = ∑ u ∈ compVerts G S K, G.degree u := by
-    simp [h3, Finset.sum_const, smul_eq_mul, Nat.mul_comm]
+    simp [h3, Finset.sum_const, Nat.mul_comm]
   rw [hdeg_sum]
   refine Finset.sum_congr rfl fun u hu ↦ ?_
   have hdisj :
@@ -244,7 +249,7 @@ private lemma card_oddComponents_le_card_of_forall_ncard_eq_three [Finite V]
   rw [← hO_card]
   have h3O : 3 * O.card ≤ ∑ K ∈ O, (cutEdges G (compVerts G S K) S).card := by
     calc
-      3 * O.card = ∑ _K ∈ O, 3 := by simp [Finset.sum_const, smul_eq_mul, Nat.mul_comm]
+      3 * O.card = ∑ _K ∈ O, 3 := by simp [Finset.sum_const, Nat.mul_comm]
       _ ≤ ∑ K ∈ O, (cutEdges G (compVerts G S K) S).card :=
         Finset.sum_le_sum fun K hK ↦
           three_le_card_cutEdges_of_odd hnc hbr S (Set.mem_toFinset.mp hK)
@@ -287,7 +292,7 @@ private lemma card_oddComponents_le_card_of_forall_ncard_eq_three [Finite V]
         refine Finset.sum_le_sum fun v _ ↦ ?_
         rw [← G.card_neighborFinset_eq_degree]
         exact Finset.card_le_card Finset.inter_subset_left
-      _ = 3 * S.card := by simp [h3, Finset.sum_const, smul_eq_mul, Nat.mul_comm]
+      _ = 3 * S.card := by simp [h3, Finset.sum_const, Nat.mul_comm]
   omega
 
 end CutEdgeHelpers

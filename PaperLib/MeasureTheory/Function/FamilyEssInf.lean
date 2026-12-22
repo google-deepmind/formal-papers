@@ -3,8 +3,6 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 
-import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 
 /-!
@@ -13,21 +11,22 @@ import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 Given a measure space $(\Omega, \mathcal{F}, \mu)$ and an arbitrary (possibly uncountable) family
 $\mathcal{U}$ of measurable functions, the pointwise infimum $\inf_{U \in \mathcal{U}} U(\omega)$
 need not be measurable and need not agree almost everywhere with the measure-theoretic essential
-infimum. Following Föllmer–Schied (Appendix A.5) and Karatzas–Shreve (Appendix A), this module
-develops the extended-real and real-valued essential infimum of arbitrary families on
-$\sigma$-finite measure spaces, together with sub-$\sigma$-algebra restrictions via `μ.trim` and
-measurable lower envelopes:
+infimum. Following Neveu (Proposition VI.1.1), Föllmer–Schied (Appendix A.5), and Karatzas–Shreve
+(Appendix A), this module develops the extended-real and real-valued essential infimum of
+arbitrary and indexed families on $s$-finite (and $\sigma$-finite) measure spaces, together with
+sub-$\sigma$-algebra restrictions via `μ.trim` and measurable lower envelopes:
 
 1. **Strictly positive integrable weights on $\sigma$-finite spaces**
    (`MeasureTheory.exists_pos_integrable_of_sigmaFinite`): existence of an everywhere positive,
    measurable, Bochner-integrable weight $w : \Omega \to (0, \infty)$ for every `[SigmaFinite μ]`.
 2. **Extended-real essential infimum** (`MeasureTheory.IsFamilyEssInfEReal`,
    `MeasureTheory.familyEssInfEReal`): canonical existence and uniqueness almost everywhere for any
-   nonempty family of $\mu$-a.e. measurable functions $\Omega \to \mathrm{EReal}$ via the
-   order-preserving bounded continuous homeomorphism `EReal ≃o Set.Icc (0 : ℝ) 1` and dominated
-   convergence against a strictly positive integrable weight, together with countable sequence
+   nonempty family of $\mu$-a.e. measurable functions $\Omega \to \mathrm{EReal}$ on any
+   `[SFinite μ]` measure space via measurable-union exhaustion, together with countable sequence
    attainment (`MeasureTheory.exists_seq_iInf_isFamilyEssInfEReal`,
-   `MeasureTheory.exists_seq_iInf_ae_eq_familyEssInfEReal`).
+   `MeasureTheory.exists_seq_iInf_ae_eq_familyEssInfEReal`), competitor maximality without
+   measurability (`MeasureTheory.ae_le_familyEssInfEReal_of_ae_le`), absolute-continuity transport,
+   and indexed-family convenience wrappers for `X : ι → Ω → EReal` (`Set.range X`).
 3. **Real-valued essential infimum** (`MeasureTheory.IsFamilyEssInf`,
    `MeasureTheory.familyEssInf`): defined canonically via `(familyEssInfEReal ...).toReal`, proving
    unconditional measurability, existence and universal property under an a.e. measurable lower
@@ -36,12 +35,12 @@ measurable lower envelopes:
    downward-directed antitone sequence attainment
    (`MeasureTheory.exists_antitone_seq_tendsto_ae_familyEssInf`).
 4. **Sub-$\sigma$-algebra essential infimum and measurable lower envelopes**
-   (`MeasureTheory.familyEssInf_trim_ae_le`, `MeasureTheory.ae_le_familyEssInf_trim`,
-   `MeasureTheory.isFamilyEssInf_trim`,
+   (`MeasureTheory.isFamilyEssInfEReal_trim`, `MeasureTheory.familyEssInf_trim_ae_le`,
+   `MeasureTheory.ae_le_familyEssInf_trim`, `MeasureTheory.isFamilyEssInf_trim`,
    `MeasureTheory.exists_antitone_seq_tendsto_ae_familyEssInf_trim`,
    `MeasureTheory.exists_measurable_family_lowerEnvelope`,
    `MeasureTheory.exists_measurable_lowerEnvelope`): restriction along `μ.trim hm` for $m \le m_0$
-   with `[SigmaFinite (μ.trim hm)]` (automatic for finite measures) and the largest
+   with `[SFinite (μ.trim hm)]` (automatic for finite measures) and the largest
    $m$-measurable lower envelope below an arbitrary function bounded below by an $m$-measurable
    function.
 5. **Separation and sharpness witnesses on Lebesgue measure**: an uncountable point-drop family on
@@ -60,9 +59,20 @@ measurable lower envelopes:
 * `MeasureTheory.familyEssInfEReal`, `MeasureTheory.familyEssInfEReal_empty`,
   `MeasureTheory.measurable_familyEssInfEReal`,
   `MeasureTheory.isFamilyEssInfEReal_familyEssInfEReal`, `MeasureTheory.familyEssInfEReal_ae_le`,
-  `MeasureTheory.ae_le_familyEssInfEReal`, `MeasureTheory.familyEssInfEReal_singleton`,
-  `MeasureTheory.familyEssInfEReal_mono`, `MeasureTheory.familyEssInfEReal_congr_ae`,
-  `MeasureTheory.exists_seq_iInf_ae_eq_familyEssInfEReal`.
+  `MeasureTheory.ae_le_familyEssInfEReal`, `MeasureTheory.ae_le_familyEssInfEReal_of_ae_le`,
+  `MeasureTheory.familyEssInfEReal_singleton`, `MeasureTheory.familyEssInfEReal_mono`,
+  `MeasureTheory.familyEssInfEReal_congr_ae`,
+  `MeasureTheory.exists_seq_iInf_ae_eq_familyEssInfEReal`,
+  `MeasureTheory.familyEssInfEReal_ae_le_of_ac`,
+  `MeasureTheory.familyEssInfEReal_le_familyEssInfEReal_of_ac`,
+  `MeasureTheory.familyEssInfEReal_ae_eq_of_ac`,
+  `MeasureTheory.familyEssInfEReal_range_of_isEmpty`,
+  `MeasureTheory.isFamilyEssInfEReal_range`, `MeasureTheory.familyEssInfEReal_range_ae_le`,
+  `MeasureTheory.ae_le_familyEssInfEReal_range`,
+  `MeasureTheory.exists_countable_eq_familyEssInfEReal_range`,
+  `MeasureTheory.familyEssInfEReal_range_ae_eq_iInf`,
+  `MeasureTheory.familyEssInfEReal_range_mono`,
+  `MeasureTheory.familyEssInfEReal_range_congr_ae`, `MeasureTheory.familyEssInfEReal_const`.
 * `MeasureTheory.IsFamilyEssInf`, `MeasureTheory.isFamilyEssInf_iff`,
   `MeasureTheory.IsFamilyEssInf.aemeasurable`, `MeasureTheory.IsFamilyEssInf.ae_le`,
   `MeasureTheory.IsFamilyEssInf.le_ae`, `MeasureTheory.IsFamilyEssInf.ae_eq`,
@@ -75,13 +85,17 @@ measurable lower envelopes:
   `MeasureTheory.familyEssInf_mono`, `MeasureTheory.familyEssInf_congr_ae`,
   `MeasureTheory.exists_seq_runningMin_tendsto_ae_familyEssInf`,
   `MeasureTheory.exists_antitone_seq_tendsto_ae_familyEssInf`.
-* `MeasureTheory.ae_le_trim_of_aemeasurable`, `MeasureTheory.familyEssInf_trim_ae_le`,
+* `MeasureTheory.ae_le_trim_of_aemeasurable_ereal`, `MeasureTheory.familyEssInfEReal_trim_ae_le`,
+  `MeasureTheory.ae_le_familyEssInfEReal_trim`, `MeasureTheory.isFamilyEssInfEReal_trim`,
+  `MeasureTheory.familyEssInfEReal_trim_range_ae_eq_iInf`,
+  `MeasureTheory.ae_le_trim_of_aemeasurable`, `MeasureTheory.familyEssInf_trim_ae_le`,
   `MeasureTheory.ae_le_familyEssInf_trim`, `MeasureTheory.isFamilyEssInf_trim`,
   `MeasureTheory.exists_antitone_seq_tendsto_ae_familyEssInf_trim`,
   `MeasureTheory.exists_measurable_family_lowerEnvelope`,
   `MeasureTheory.exists_measurable_lowerEnvelope`.
 * `MeasureTheory.pointDropFn`, `MeasureTheory.pointDropFn_apply`,
-  `MeasureTheory.pointDropFamily`, `MeasureTheory.familyEssInf_pointDropFamily_ae_eq_one`,
+  `MeasureTheory.pointDropFamily`, `MeasureTheory.pointDropFamily_def`,
+  `MeasureTheory.familyEssInf_pointDropFamily_ae_eq_one`,
   `MeasureTheory.sInf_pointDropFamily_eq_zero`,
   `MeasureTheory.not_familyEssInf_pointDropFamily_ae_eq_zero`,
   `MeasureTheory.leftHalfStep`, `MeasureTheory.leftHalfStep_apply`,
@@ -89,9 +103,14 @@ measurable lower envelopes:
   `MeasureTheory.familyEssInf_pair_halfStep_ae_eq_zero`,
   `MeasureTheory.not_exists_seq_halfStep_tendsto_ae_zero`,
   `MeasureTheory.measurable_bot_lowerEnvelope_step_ae_eq_zero`.
+
+## References
+
+* Paul Dommel, Alois Pichler, *Foundations of Multistage Stochastic Programming*,
+  arXiv:2102.07464 (2021) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter Set
 open scoped ENNReal NNReal Topology
@@ -128,6 +147,7 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
 `𝒰 : Set (Ω → EReal)`: `Y` is `μ`-a.e. measurable, `Y ≤ᵐ[μ] U` for every `U ∈ 𝒰`, and every
 `μ`-a.e. measurable function `Z` satisfying `Z ≤ᵐ[μ] U` for all `U ∈ 𝒰` also satisfies
 `Z ≤ᵐ[μ] Y`. -/
+@[expose]
 def IsFamilyEssInfEReal (μ : Measure Ω) (𝒰 : Set (Ω → EReal)) (Y : Ω → EReal) : Prop :=
   AEMeasurable Y μ ∧ (∀ U ∈ 𝒰, Y ≤ᵐ[μ] U) ∧
     ∀ Z : Ω → EReal, AEMeasurable Z μ → (∀ U ∈ 𝒰, Z ≤ᵐ[μ] U) → Z ≤ᵐ[μ] Y
@@ -181,268 +201,81 @@ theorem isFamilyEssInfEReal_empty_iff (μ : Measure Ω) (Y : Ω → EReal) :
     refine ⟨aemeasurable_const.congr hY.symm, fun _ h ↦ False.elim h,
       fun _ _ _ ↦ EventuallyLE.trans (ae_of_all _ fun _ ↦ le_top) hY.symm.le⟩
 
-private noncomputable def erealToUnit : EReal ≃o Set.Icc (0 : ℝ) 1 :=
-  EReal.expOrderIso.trans ENNReal.orderIsoUnitIntervalBirational
-
-private lemma continuous_erealToUnit_val : Continuous (fun x : EReal ↦ (erealToUnit x : ℝ)) :=
-  continuous_subtype_val.comp
-    (ENNReal.orderIsoUnitIntervalBirational.toHomeomorph.continuous.comp
-      EReal.expHomeomorph.continuous)
-
-private lemma erealToUnit_val_mem (x : EReal) : (erealToUnit x : ℝ) ∈ Set.Icc (0 : ℝ) 1 :=
-  (erealToUnit x).2
-
-private lemma erealToUnit_val_le_iff {x y : EReal} :
-    (erealToUnit x : ℝ) ≤ (erealToUnit y : ℝ) ↔ x ≤ y :=
-  Subtype.coe_le_coe.trans erealToUnit.le_iff_le
-
-private lemma erealToUnit_val_inj {x y : EReal} :
-    (erealToUnit x : ℝ) = (erealToUnit y : ℝ) ↔ x = y :=
-  Subtype.coe_inj.trans erealToUnit.injective.eq_iff
-
-private inductive MinClosure {Ω : Type*} (𝒰 : Set (Ω → EReal)) : (Ω → EReal) → Prop
-  | mem {U : Ω → EReal} : U ∈ 𝒰 → MinClosure 𝒰 U
-  | min {U V : Ω → EReal} : MinClosure 𝒰 U → MinClosure 𝒰 V →
-      MinClosure 𝒰 (fun ω ↦ min (U ω) (V ω))
-
-private lemma MinClosure.aemeasurable {𝒰 : Set (Ω → EReal)}
-    (h𝒰 : ∀ U ∈ 𝒰, AEMeasurable U μ) {V : Ω → EReal} (hV : MinClosure 𝒰 V) :
-    AEMeasurable V μ := by
-  induction hV with
-  | mem hU => exact h𝒰 _ hU
-  | min _ _ ih₁ ih₂ => exact ih₁.inf ih₂
-
-private lemma MinClosure.ae_le {𝒰 : Set (Ω → EReal)} {Z : Ω → EReal}
-    (hZU : ∀ U ∈ 𝒰, Z ≤ᵐ[μ] U) {V : Ω → EReal} (hV : MinClosure 𝒰 V) :
-    Z ≤ᵐ[μ] V := by
-  induction hV with
-  | mem hU => exact hZU _ hU
-  | min _ _ ih₁ ih₂ =>
-    filter_upwards [ih₁, ih₂] with ω h₁ h₂
-    exact le_min h₁ h₂
-
-private lemma MinClosure.exists_finset_inf' {𝒰 : Set (Ω → EReal)} {V : Ω → EReal}
-    (hV : MinClosure 𝒰 V) :
-    ∃ s : Finset (Ω → EReal), ∃ hs : s.Nonempty, (↑s : Set (Ω → EReal)) ⊆ 𝒰 ∧
-      ∀ ω, V ω = s.inf' hs (fun U ↦ U ω) := by
-  classical
-  induction hV with
-  | mem hU =>
-    refine ⟨{_}, Finset.singleton_nonempty _, by simpa, fun ω ↦ by simp⟩
-  | min _ _ ih₁ ih₂ =>
-    rcases ih₁ with ⟨s₁, hs₁, h1sub, h1eq⟩
-    rcases ih₂ with ⟨s₂, hs₂, h2sub, h2eq⟩
-    refine ⟨s₁ ∪ s₂, hs₁.mono Finset.subset_union_left, ?_, fun ω ↦ ?_⟩
-    · simp only [Finset.coe_union, union_subset_iff]
-      exact ⟨h1sub, h2sub⟩
-    · rw [Finset.inf'_union hs₁ hs₂ (fun U ↦ U ω), ← h1eq ω, ← h2eq ω]
-
-private lemma integrable_erealToUnit_mul {w : Ω → ℝ} (hw_pos : ∀ ω, 0 < w ω)
-    (hw_meas : Measurable w) (hw_int : Integrable w μ) {V : Ω → EReal}
-    (hV : AEMeasurable V μ) :
-    Integrable (fun ω ↦ (erealToUnit (V ω) : ℝ) * w ω) μ := by
-  refine hw_int.mono'
-    (((continuous_erealToUnit_val.measurable.comp_aemeasurable hV).mul
-      hw_meas.aemeasurable).aestronglyMeasurable)
-    (ae_of_all _ fun ω ↦ ?_)
-  have h01 := erealToUnit_val_mem (V ω)
-  rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg h01.1, abs_of_pos (hw_pos ω)]
-  exact mul_le_of_le_one_left (hw_pos ω).le h01.2
-
-private lemma integral_erealToUnit_mul_mono_ae {w : Ω → ℝ} (hw_pos : ∀ ω, 0 < w ω)
-    (hw_meas : Measurable w) (hw_int : Integrable w μ) {V₁ V₂ : Ω → EReal}
-    (hV₁ : AEMeasurable V₁ μ) (hV₂ : AEMeasurable V₂ μ) (hle : V₁ ≤ᵐ[μ] V₂) :
-    ∫ ω, (erealToUnit (V₁ ω) : ℝ) * w ω ∂μ ≤ ∫ ω, (erealToUnit (V₂ ω) : ℝ) * w ω ∂μ := by
-  refine integral_mono_ae (integrable_erealToUnit_mul hw_pos hw_meas hw_int hV₁)
-    (integrable_erealToUnit_mul hw_pos hw_meas hw_int hV₂) ?_
-  filter_upwards [hle] with ω hω
-  exact mul_le_mul_of_nonneg_right (erealToUnit_val_le_iff.mpr hω) (hw_pos ω).le
-
-private lemma ae_eq_of_le_of_integral_erealToUnit_mul_eq {w : Ω → ℝ} (hw_pos : ∀ ω, 0 < w ω)
-    (hw_meas : Measurable w) (hw_int : Integrable w μ) {V₁ V₂ : Ω → EReal}
-    (hV₁ : AEMeasurable V₁ μ) (hV₂ : AEMeasurable V₂ μ) (hle : ∀ ω, V₁ ω ≤ V₂ ω)
-    (heq : ∫ ω, (erealToUnit (V₁ ω) : ℝ) * w ω ∂μ =
-      ∫ ω, (erealToUnit (V₂ ω) : ℝ) * w ω ∂μ) :
-    V₁ =ᵐ[μ] V₂ := by
-  have hi₁ := integrable_erealToUnit_mul hw_pos hw_meas hw_int hV₁
-  have hi₂ := integrable_erealToUnit_mul hw_pos hw_meas hw_int hV₂
-  have hsub_int : Integrable (fun ω ↦ (erealToUnit (V₂ ω) : ℝ) * w ω -
-      (erealToUnit (V₁ ω) : ℝ) * w ω) μ := hi₂.sub hi₁
-  have hsub_nn : 0 ≤ᵐ[μ] fun ω ↦ (erealToUnit (V₂ ω) : ℝ) * w ω -
-      (erealToUnit (V₁ ω) : ℝ) * w ω :=
-    ae_of_all _ fun ω ↦ sub_nonneg.mpr
-      (mul_le_mul_of_nonneg_right (erealToUnit_val_le_iff.mpr (hle ω)) (hw_pos ω).le)
-  have hsub_zero : ∫ ω, ((erealToUnit (V₂ ω) : ℝ) * w ω -
-      (erealToUnit (V₁ ω) : ℝ) * w ω) ∂μ = 0 := by
-    rw [integral_sub hi₂ hi₁, heq, sub_self]
-  have hae := (integral_eq_zero_iff_of_nonneg_ae hsub_nn hsub_int).mp hsub_zero
-  filter_upwards [hae] with ω hω
-  have hmul : (erealToUnit (V₂ ω) : ℝ) * w ω = (erealToUnit (V₁ ω) : ℝ) * w ω :=
-    sub_eq_zero.mp hω
-  exact (erealToUnit_val_inj.mp (mul_right_cancel₀ (hw_pos ω).ne' hmul)).symm
-
-private lemma tendsto_integral_erealToUnit_mul_of_antitone {w : Ω → ℝ}
-    (hw_pos : ∀ ω, 0 < w ω) (hw_meas : Measurable w) (hw_int : Integrable w μ)
-    {F : ℕ → Ω → EReal} (hF_meas : ∀ n, AEMeasurable (F n) μ)
-    (hF_anti : ∀ ω, Antitone (fun n ↦ F n ω)) :
-    Tendsto (fun n ↦ ∫ ω, (erealToUnit (F n ω) : ℝ) * w ω ∂μ) atTop
-      (𝓝 (∫ ω, (erealToUnit (⨅ n, F n ω) : ℝ) * w ω ∂μ)) := by
-  refine tendsto_integral_of_dominated_convergence w
-    (fun n ↦ (((continuous_erealToUnit_val.measurable.comp_aemeasurable (hF_meas n)).mul
-      hw_meas.aemeasurable).aestronglyMeasurable))
-    hw_int (fun n ↦ ae_of_all _ fun ω ↦ ?_) (ae_of_all _ fun ω ↦ ?_)
-  · have h01 := erealToUnit_val_mem (F n ω)
-    rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg h01.1, abs_of_pos (hw_pos ω)]
-    exact mul_le_of_le_one_left (hw_pos ω).le h01.2
-  · exact ((continuous_erealToUnit_val.continuousAt.tendsto.comp
-      (tendsto_atTop_iInf (hF_anti ω))).mul tendsto_const_nhds)
-
 /-- **Existence and countable-infimum attainment for extended-real essential infima**
-(Föllmer–Schied, Appendix A.5; Karatzas–Shreve, Appendix A): on any $\sigma$-finite measure space
-`(Ω, μ)`, every nonempty family `𝒰 : Set (Ω → EReal)` of `μ`-a.e. measurable functions admits a
-sequence `u : ℕ → Ω → EReal` with `∀ n, u n ∈ 𝒰` whose measurable countable infimum
-`fun ω ↦ ⨅ n, (h𝒰_meas (u n) (hu n)).mk (u n) ω` is `Measurable` and satisfies
+(Neveu, Proposition VI.1.1; Föllmer–Schied, Appendix A.5; Karatzas–Shreve, Appendix A): on any
+$s$-finite measure space `(Ω, μ)`, every nonempty family `𝒰 : Set (Ω → EReal)` of `μ`-a.e.
+measurable functions admits a sequence `u : ℕ → Ω → EReal` with `∀ n, u n ∈ 𝒰` whose measurable
+countable infimum `fun ω ↦ ⨅ n, (h𝒰_meas (u n) (hu n)).mk (u n) ω` is `Measurable` and satisfies
 `IsFamilyEssInfEReal μ 𝒰`. -/
-theorem exists_seq_iInf_isFamilyEssInfEReal (μ : Measure Ω) [SigmaFinite μ]
+theorem exists_seq_iInf_isFamilyEssInfEReal (μ : Measure Ω) [SFinite μ]
     {𝒰 : Set (Ω → EReal)} (h𝒰_ne : 𝒰.Nonempty)
     (h𝒰_meas : ∀ U ∈ 𝒰, AEMeasurable U μ) :
     ∃ (u : ℕ → Ω → EReal) (hu : ∀ n, u n ∈ 𝒰),
       Measurable (fun ω ↦ ⨅ n, (h𝒰_meas (u n) (hu n)).mk (u n) ω) ∧
       IsFamilyEssInfEReal μ 𝒰 (fun ω ↦ ⨅ n, (h𝒰_meas (u n) (hu n)).mk (u n) ω) := by
   classical
-  obtain ⟨w, hw_pos, hw_meas, hw_int⟩ := exists_pos_integrable_of_sigmaFinite μ
-  let J : (Ω → EReal) → ℝ := fun V ↦ ∫ ω, (erealToUnit (V ω) : ℝ) * w ω ∂μ
-  let S : Set ℝ := J '' {V | MinClosure 𝒰 V}
-  have hS_ne : S.Nonempty := by
-    obtain ⟨U₀, hU₀⟩ := h𝒰_ne
-    exact ⟨J U₀, U₀, MinClosure.mem hU₀, rfl⟩
-  have hS_bdd : BddBelow S := by
-    refine ⟨0, ?_⟩
-    rintro _ ⟨V, _, rfl⟩
-    exact integral_nonneg fun ω ↦ mul_nonneg (erealToUnit_val_mem (V ω)).1 (hw_pos ω).le
-  set α := sInf S
-  have hW_exists : ∀ n : ℕ, ∃ V, MinClosure 𝒰 V ∧ α ≤ J V ∧ J V < α + 1 / ((n : ℝ) + 1) := by
-    intro n
-    have hlt : α < α + 1 / ((n : ℝ) + 1) := lt_add_of_pos_right α (by positivity)
-    obtain ⟨y, ⟨V, hV, rfl⟩, hy_lt⟩ := (csInf_lt_iff hS_bdd hS_ne).mp hlt
-    exact ⟨V, hV, csInf_le hS_bdd ⟨V, hV, rfl⟩, hy_lt⟩
-  choose W hW_mc hW_le hW_lt using hW_exists
-  let V : ℕ → Ω → EReal := Nat.rec (W 0) fun n prev ω ↦ min (prev ω) (W (n + 1) ω)
-  have hV_mc : ∀ n, MinClosure 𝒰 (V n) := by
-    intro n
-    induction n with
-    | zero => exact hW_mc 0
-    | succ n ih => exact MinClosure.min ih (hW_mc (n + 1))
-  have hV_succ : ∀ n ω, V (n + 1) ω ≤ V n ω := fun n ω ↦ min_le_left _ _
-  have hV_anti : ∀ ω, Antitone (fun n ↦ V n ω) := fun ω ↦ antitone_nat_of_succ_le (hV_succ · ω)
-  have hV_le_W : ∀ n ω, V n ω ≤ W n ω := fun n ω ↦ by
-    cases n with
-    | zero => exact le_rfl
-    | succ n => exact min_le_right _ _
-  have hV_tendsto : Tendsto (fun n ↦ J (V n)) atTop (𝓝 α) := by
-    have h_upper : Tendsto (fun n : ℕ ↦ α + 1 / ((n : ℝ) + 1)) atTop (𝓝 α) := by
-      simpa using tendsto_const_nhds.add
-        (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ))
-    have hW_tend : Tendsto (fun n ↦ J (W n)) atTop (𝓝 α) :=
-      tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h_upper hW_le
-        fun n ↦ (hW_lt n).le
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hW_tend
-      (fun n ↦ csInf_le hS_bdd ⟨V n, hV_mc n, rfl⟩)
-      (fun n ↦ integral_erealToUnit_mul_mono_ae hw_pos hw_meas hw_int
-        ((hV_mc n).aemeasurable h𝒰_meas) ((hW_mc n).aemeasurable h𝒰_meas)
-        (ae_of_all _ (hV_le_W n)))
-  let Y₀ : Ω → EReal := fun ω ↦ ⨅ n, V n ω
-  have hY₀_meas : AEMeasurable Y₀ μ := AEMeasurable.iInf fun n ↦ (hV_mc n).aemeasurable h𝒰_meas
-  have hJY₀_eq : J Y₀ = α :=
-    tendsto_nhds_unique
-      (tendsto_integral_erealToUnit_mul_of_antitone hw_pos hw_meas hw_int
-        (fun n ↦ (hV_mc n).aemeasurable h𝒰_meas) hV_anti)
-      hV_tendsto
-  have hY₀_ae_le : ∀ U ∈ 𝒰, Y₀ ≤ᵐ[μ] U := by
-    intro U hU
-    let V' : ℕ → Ω → EReal := fun n ω ↦ min (V n ω) (U ω)
-    have hV'_mc : ∀ n, MinClosure 𝒰 (V' n) := fun n ↦ MinClosure.min (hV_mc n) (MinClosure.mem hU)
-    have hV'_anti : ∀ ω, Antitone (fun n ↦ V' n ω) := fun ω _ _ hij ↦
-      min_le_min (hV_anti ω hij) le_rfl
-    have h_iInf_V' : ∀ ω, (⨅ n, V' n ω) = min (Y₀ ω) (U ω) := fun ω ↦ by
-      refine le_antisymm ?_ (le_iInf fun n ↦ min_le_min (iInf_le _ n) le_rfl)
-      exact le_min (iInf_mono fun n ↦ min_le_left _ _) (iInf_le_of_le 0 (min_le_right _ _))
-    have hJ_V'_lim : Tendsto (fun n ↦ J (V' n)) atTop (𝓝 (J (fun ω ↦ min (Y₀ ω) (U ω)))) := by
-      simpa only [h_iInf_V'] using tendsto_integral_erealToUnit_mul_of_antitone hw_pos hw_meas
-        hw_int (fun n ↦ (hV'_mc n).aemeasurable h𝒰_meas) hV'_anti
-    have hα_le : α ≤ J (fun ω ↦ min (Y₀ ω) (U ω)) :=
-      ge_of_tendsto hJ_V'_lim (Eventually.of_forall fun n ↦ csInf_le hS_bdd ⟨V' n, hV'_mc n, rfl⟩)
-    have hle_α : J (fun ω ↦ min (Y₀ ω) (U ω)) ≤ α := by
-      rw [← hJY₀_eq]
-      exact integral_erealToUnit_mul_mono_ae hw_pos hw_meas hw_int
-        (hY₀_meas.inf (h𝒰_meas U hU)) hY₀_meas (ae_of_all _ fun ω ↦ min_le_left _ _)
-    have hae_min := ae_eq_of_le_of_integral_erealToUnit_mul_eq hw_pos hw_meas hw_int
-      (V₁ := fun ω ↦ min (Y₀ ω) (U ω)) (hY₀_meas.inf (h𝒰_meas U hU)) hY₀_meas
-      (fun ω ↦ min_le_left _ _)
-      (by simpa only [J] using (hle_α.antisymm hα_le).trans hJY₀_eq.symm)
-    filter_upwards [hae_min] with ω hω
-    exact min_eq_left_iff.mp hω
-  have hY₀_spec : IsFamilyEssInfEReal μ 𝒰 Y₀ := by
-    refine ⟨hY₀_meas, hY₀_ae_le, fun Z _ hZU ↦ ?_⟩
-    have hZ_le_V : ∀ n, Z ≤ᵐ[μ] V n := fun n ↦ (hV_mc n).ae_le hZU
-    filter_upwards [ae_all_iff.mpr hZ_le_V] with ω hω
-    exact le_iInf hω
-  have hW_fin : ∀ n : ℕ, ∃ s : Finset (Ω → EReal), ∃ hs : s.Nonempty,
-      (↑s : Set (Ω → EReal)) ⊆ 𝒰 ∧ ∀ ω, W n ω = s.inf' hs (fun U ↦ U ω) :=
-    fun n ↦ (hW_mc n).exists_finset_inf'
-  choose s hs_ne hs_sub hs_eq using hW_fin
-  let S_U : Set (Ω → EReal) := ⋃ n, (s n : Set (Ω → EReal))
-  have hS_U_count : S_U.Countable := countable_iUnion fun n ↦ (s n).countable_toSet
-  have hS_U_ne : S_U.Nonempty := by
-    obtain ⟨U₀, hU₀⟩ := hs_ne 0
-    exact ⟨U₀, mem_iUnion.mpr ⟨0, hU₀⟩⟩
-  obtain ⟨u, hu_range⟩ := hS_U_count.exists_eq_range hS_U_ne
-  have hu : ∀ n, u n ∈ 𝒰 := by
-    intro n
-    have hn : u n ∈ S_U := hu_range ▸ mem_range_self n
-    obtain ⟨k, hk⟩ := mem_iUnion.mp hn
-    exact hs_sub k hk
+  have hrat (q : ℚ) : ∃ K : Set 𝒰, K.Countable ∧ ∀ U : 𝒰,
+      {ω : Ω | (h𝒰_meas U.val U.property).mk U.val ω < ((q : ℝ) : EReal)} ≤ᵐ[μ]
+        ⋃ V ∈ K, {ω : Ω | (h𝒰_meas V.val V.property).mk V.val ω < ((q : ℝ) : EReal)} := by
+    let C : Set (Set Ω) :=
+      range fun U : 𝒰 ↦ {ω : Ω | (h𝒰_meas U.val U.property).mk U.val ω < ((q : ℝ) : EReal)}
+    have hC : ∀ s ∈ C, MeasurableSet s := by
+      rintro _ ⟨U, rfl⟩
+      exact measurableSet_lt (h𝒰_meas U.val U.property).measurable_mk measurable_const
+    obtain ⟨D, hDC, hD_count, hD_ae⟩ := Measure.exists_ae_subset_biUnion_countable μ hC
+    choose idx hidx using fun s : D ↦ hDC s.property
+    have : Countable D := hD_count.to_subtype
+    refine ⟨range idx, countable_range idx, fun U ↦ ?_⟩
+    have hEq : (⋃ V ∈ range idx,
+        {ω : Ω | (h𝒰_meas V.val V.property).mk V.val ω < ((q : ℝ) : EReal)}) = ⋃₀ D := by
+      ext ω
+      simp only [mem_iUnion, mem_range, mem_sUnion]
+      refine ⟨?_, ?_⟩
+      · rintro ⟨_, ⟨s, rfl⟩, hω⟩
+        have hs_eq : {ω' : Ω | (h𝒰_meas (idx s).val (idx s).property).mk (idx s).val ω' <
+            ((q : ℝ) : EReal)} = s.val := hidx s
+        exact ⟨s.val, s.property, hs_eq ▸ hω⟩
+      · rintro ⟨s, hs, hω⟩
+        have hs_eq : {ω' : Ω | (h𝒰_meas (idx ⟨s, hs⟩).val (idx ⟨s, hs⟩).property).mk
+            (idx ⟨s, hs⟩).val ω' < ((q : ℝ) : EReal)} = s := hidx ⟨s, hs⟩
+        exact ⟨idx ⟨s, hs⟩, ⟨⟨s, hs⟩, rfl⟩, hs_eq.symm ▸ hω⟩
+    rw [hEq]
+    exact hD_ae _ (mem_range_self U)
+  choose K hK_count hK_ae using hrat
+  obtain ⟨U₀, hU₀⟩ := h𝒰_ne
+  let J : Set 𝒰 := insert ⟨U₀, hU₀⟩ (⋃ q : ℚ, K q)
+  have hJ_count : J.Countable := (countable_iUnion hK_count).insert _
+  have hJ_ne : J.Nonempty := insert_nonempty _ _
+  obtain ⟨v, hv_range⟩ := hJ_count.exists_eq_range hJ_ne
+  let u : ℕ → Ω → EReal := fun n ↦ (v n).val
+  have hu : ∀ n, u n ∈ 𝒰 := fun n ↦ (v n).property
   let Y : Ω → EReal := fun ω ↦ ⨅ n, (h𝒰_meas (u n) (hu n)).mk (u n) ω
   have hY_meas : Measurable Y :=
     Measurable.iInf fun n ↦ (h𝒰_meas (u n) (hu n)).measurable_mk
-  have hY_ae_iInf : Y =ᵐ[μ] fun ω ↦ ⨅ n, u n ω := by
-    filter_upwards [ae_all_iff.mpr fun n ↦ (h𝒰_meas (u n) (hu n)).ae_eq_mk] with ω hω
-    exact iInf_congr fun n ↦ (hω n).symm
-  have hiInf_le_Y₀ : ∀ ω, (⨅ m, u m ω) ≤ Y₀ ω := by
-    intro ω
-    refine le_iInf fun n ↦ ?_
-    induction n with
-    | zero =>
-      rw [show V 0 ω = W 0 ω from rfl, hs_eq 0 ω]
-      refine Finset.le_inf' (hs_ne 0) _ fun U hU ↦ ?_
-      have hU_mem : U ∈ range u := by
-        rw [← hu_range]
-        exact mem_iUnion.mpr ⟨0, hU⟩
-      obtain ⟨m, rfl⟩ := hU_mem
-      exact iInf_le (fun k ↦ u k ω) m
-    | succ n ih =>
-      refine le_min ih ?_
-      rw [hs_eq (n + 1) ω]
-      refine Finset.le_inf' (hs_ne (n + 1)) _ fun U hU ↦ ?_
-      have hU_mem : U ∈ range u := by
-        rw [← hu_range]
-        exact mem_iUnion.mpr ⟨n + 1, hU⟩
-      obtain ⟨m, rfl⟩ := hU_mem
-      exact iInf_le (fun k ↦ u k ω) m
-  have hY₀_ae_le_iInf : Y₀ ≤ᵐ[μ] fun ω ↦ ⨅ m, u m ω := by
-    filter_upwards [ae_all_iff.mpr fun m ↦ hY₀_ae_le (u m) (hu m)] with ω hω
+  refine ⟨u, hu, hY_meas, hY_meas.aemeasurable, fun U hU ↦ ?_, fun Z _ hZU ↦ ?_⟩
+  · have hY_mk : Y ≤ᵐ[μ] (h𝒰_meas U hU).mk U := by
+      filter_upwards [ae_all_iff.mpr fun q : ℚ ↦ hK_ae q ⟨U, hU⟩] with ω hω
+      by_contra! hlt
+      obtain ⟨q, hq_low, hq_high⟩ := EReal.exists_rat_btwn_of_lt hlt
+      obtain ⟨V, hVK, hVq⟩ := mem_iUnion₂.mp (hω q hq_low)
+      have hVJ : V ∈ J := subset_insert _ _ (mem_iUnion.mpr ⟨q, hVK⟩)
+      rw [hv_range] at hVJ
+      obtain ⟨n, rfl⟩ := hVJ
+      exact not_lt_of_ge (iInf_le (fun k ↦ (h𝒰_meas (u k) (hu k)).mk (u k) ω) n)
+        (lt_trans hVq hq_high)
+    exact hY_mk.trans (h𝒰_meas U hU).ae_eq_mk.symm.le
+  · have hZ_mk : ∀ n, Z ≤ᵐ[μ] (h𝒰_meas (u n) (hu n)).mk (u n) := fun n ↦
+      (hZU (u n) (hu n)).trans (h𝒰_meas (u n) (hu n)).ae_eq_mk.le
+    filter_upwards [ae_all_iff.mpr hZ_mk] with ω hω
     exact le_iInf hω
-  have hY₀_ae_eq_Y : Y₀ =ᵐ[μ] Y :=
-    (hY₀_ae_le_iInf.antisymm (ae_of_all _ hiInf_le_Y₀)).trans hY_ae_iInf.symm
-  exact ⟨u, hu, hY_meas, hY₀_spec.congr_ae hY₀_ae_eq_Y⟩
 
 /-- Canonical extended-real essential infimum `familyEssInfEReal μ 𝒰` of a family
-`𝒰 : Set (Ω → EReal)` on `(Ω, μ)`. When `μ` is $\sigma$-finite, `𝒰` is nonempty, and every
+`𝒰 : Set (Ω → EReal)` on `(Ω, μ)`. When `μ` is $s$-finite, `𝒰` is nonempty, and every
 `U ∈ 𝒰` is `μ`-a.e. measurable, it selects the measurable countable-infimum witness from
 `MeasureTheory.exists_seq_iInf_isFamilyEssInfEReal`; otherwise it defaults to `⊤`. -/
 noncomputable def familyEssInfEReal (μ : Measure Ω) (𝒰 : Set (Ω → EReal)) : Ω → EReal := by
   classical
-  exact if h : SigmaFinite μ ∧ 𝒰.Nonempty ∧ ∀ U ∈ 𝒰, AEMeasurable U μ then
+  exact if h : SFinite μ ∧ 𝒰.Nonempty ∧ ∀ U ∈ 𝒰, AEMeasurable U μ then
     have := h.1
     let ex := exists_seq_iInf_isFamilyEssInfEReal μ h.2.1 h.2.2
     let u := ex.choose
@@ -469,35 +302,35 @@ theorem measurable_familyEssInfEReal (μ : Measure Ω) (𝒰 : Set (Ω → EReal
     exact (exists_seq_iInf_isFamilyEssInfEReal μ h.2.1 h.2.2).choose_spec.choose_spec.1
   · exact measurable_const
 
-/-- On any $\sigma$-finite measure space, `MeasureTheory.familyEssInfEReal μ 𝒰` satisfies
+/-- On any $s$-finite measure space, `MeasureTheory.familyEssInfEReal μ 𝒰` satisfies
 `IsFamilyEssInfEReal μ 𝒰` for every nonempty family of `μ`-a.e. measurable extended-real
 functions. -/
-theorem isFamilyEssInfEReal_familyEssInfEReal [SigmaFinite μ] {𝒰 : Set (Ω → EReal)}
+theorem isFamilyEssInfEReal_familyEssInfEReal [SFinite μ] {𝒰 : Set (Ω → EReal)}
     (h𝒰_ne : 𝒰.Nonempty) (h𝒰_meas : ∀ U ∈ 𝒰, AEMeasurable U μ) :
     IsFamilyEssInfEReal μ 𝒰 (familyEssInfEReal μ 𝒰) := by
   classical
-  have h : SigmaFinite μ ∧ 𝒰.Nonempty ∧ ∀ U ∈ 𝒰, AEMeasurable U μ :=
+  have h : SFinite μ ∧ 𝒰.Nonempty ∧ ∀ U ∈ 𝒰, AEMeasurable U μ :=
     ⟨inferInstance, h𝒰_ne, h𝒰_meas⟩
   dsimp only [familyEssInfEReal]
   rw [dite_eq_left h]
   exact (exists_seq_iInf_isFamilyEssInfEReal μ h.2.1 h.2.2).choose_spec.choose_spec.2
 
 /-- Lower-bound property: `familyEssInfEReal μ 𝒰 ≤ᵐ[μ] U` for every `U ∈ 𝒰`. -/
-theorem familyEssInfEReal_ae_le [SigmaFinite μ] {𝒰 : Set (Ω → EReal)}
+theorem familyEssInfEReal_ae_le [SFinite μ] {𝒰 : Set (Ω → EReal)}
     (h𝒰_meas : ∀ U ∈ 𝒰, AEMeasurable U μ) {U : Ω → EReal} (hU : U ∈ 𝒰) :
     familyEssInfEReal μ 𝒰 ≤ᵐ[μ] U :=
   (isFamilyEssInfEReal_familyEssInfEReal ⟨U, hU⟩ h𝒰_meas).ae_le hU
 
 /-- Greatest-lower-bound property: any `μ`-a.e. measurable `Z` lying `μ`-a.e. below every
 `U ∈ 𝒰` satisfies `Z ≤ᵐ[μ] familyEssInfEReal μ 𝒰`. -/
-theorem ae_le_familyEssInfEReal [SigmaFinite μ] {𝒰 : Set (Ω → EReal)} (h𝒰_ne : 𝒰.Nonempty)
+theorem ae_le_familyEssInfEReal [SFinite μ] {𝒰 : Set (Ω → EReal)} (h𝒰_ne : 𝒰.Nonempty)
     (h𝒰_meas : ∀ U ∈ 𝒰, AEMeasurable U μ) {Z : Ω → EReal} (hZ : AEMeasurable Z μ)
     (hZU : ∀ U ∈ 𝒰, Z ≤ᵐ[μ] U) :
     Z ≤ᵐ[μ] familyEssInfEReal μ 𝒰 :=
   (isFamilyEssInfEReal_familyEssInfEReal h𝒰_ne h𝒰_meas).le_ae hZ hZU
 
 /-- Singleton law for `MeasureTheory.familyEssInfEReal`: `familyEssInfEReal μ {U} =ᵐ[μ] U`. -/
-theorem familyEssInfEReal_singleton [SigmaFinite μ] {U : Ω → EReal} (hU : AEMeasurable U μ) :
+theorem familyEssInfEReal_singleton [SFinite μ] {U : Ω → EReal} (hU : AEMeasurable U μ) :
     familyEssInfEReal μ {U} =ᵐ[μ] U :=
   (isFamilyEssInfEReal_familyEssInfEReal (singleton_nonempty U)
     (fun _ hV ↦ hV ▸ hU)).ae_eq ⟨hU, fun _ hV ↦ hV ▸ ae_of_all _ fun _ ↦ le_rfl,
@@ -505,10 +338,9 @@ theorem familyEssInfEReal_singleton [SigmaFinite μ] {U : Ω → EReal} (hU : AE
 
 /-- Antitonicity of `MeasureTheory.familyEssInfEReal` with respect to family inclusion: if
 `𝒰₁ ⊆ 𝒰₂`, then `familyEssInfEReal μ 𝒰₂ ≤ᵐ[μ] familyEssInfEReal μ 𝒰₁`. -/
-theorem familyEssInfEReal_mono [SigmaFinite μ] {𝒰₁ 𝒰₂ : Set (Ω → EReal)}
+theorem familyEssInfEReal_mono [SFinite μ] {𝒰₁ 𝒰₂ : Set (Ω → EReal)}
     (h𝒰₁_ne : 𝒰₁.Nonempty) (h𝒰₂_meas : ∀ U ∈ 𝒰₂, AEMeasurable U μ) (hsub : 𝒰₁ ⊆ 𝒰₂) :
     familyEssInfEReal μ 𝒰₂ ≤ᵐ[μ] familyEssInfEReal μ 𝒰₁ := by
-  have h𝒰₂_ne : 𝒰₂.Nonempty := h𝒰₁_ne.mono hsub
   have h𝒰₁_meas : ∀ U ∈ 𝒰₁, AEMeasurable U μ := fun U hU ↦ h𝒰₂_meas U (hsub hU)
   exact ae_le_familyEssInfEReal h𝒰₁_ne h𝒰₁_meas
     (measurable_familyEssInfEReal μ 𝒰₂).aemeasurable
@@ -516,7 +348,7 @@ theorem familyEssInfEReal_mono [SigmaFinite μ] {𝒰₁ 𝒰₂ : Set (Ω → E
 
 /-- Almost-everywhere congruence of `MeasureTheory.familyEssInfEReal` for two families whose
 members match up to `μ`-a.e. equality. -/
-theorem familyEssInfEReal_congr_ae [SigmaFinite μ] {𝒰₁ 𝒰₂ : Set (Ω → EReal)}
+theorem familyEssInfEReal_congr_ae [SFinite μ] {𝒰₁ 𝒰₂ : Set (Ω → EReal)}
     (h𝒰₁_ne : 𝒰₁.Nonempty) (h𝒰₂_ne : 𝒰₂.Nonempty)
     (h𝒰₁_meas : ∀ U ∈ 𝒰₁, AEMeasurable U μ) (h𝒰₂_meas : ∀ V ∈ 𝒰₂, AEMeasurable V μ)
     (h₁₂ : ∀ U ∈ 𝒰₁, ∃ V ∈ 𝒰₂, U =ᵐ[μ] V) (h₂₁ : ∀ V ∈ 𝒰₂, ∃ U ∈ 𝒰₁, V =ᵐ[μ] U) :
@@ -534,7 +366,7 @@ theorem familyEssInfEReal_congr_ae [SigmaFinite μ] {𝒰₁ 𝒰₂ : Set (Ω �
 /-- Countable-infimum and running-minimum attainment for `MeasureTheory.familyEssInfEReal`: there
 exists a sequence `u : ℕ → Ω → EReal` in `𝒰` such that `familyEssInfEReal μ 𝒰 =ᵐ[μ] ⨅ n, u n`
 and the pointwise running minima converge `μ`-almost everywhere to `familyEssInfEReal μ 𝒰`. -/
-theorem exists_seq_iInf_ae_eq_familyEssInfEReal [SigmaFinite μ] {𝒰 : Set (Ω → EReal)}
+theorem exists_seq_iInf_ae_eq_familyEssInfEReal [SFinite μ] {𝒰 : Set (Ω → EReal)}
     (h𝒰_ne : 𝒰.Nonempty) (h𝒰_meas : ∀ U ∈ 𝒰, AEMeasurable U μ) :
     ∃ u : ℕ → Ω → EReal, (∀ n, u n ∈ 𝒰) ∧
       (familyEssInfEReal μ 𝒰 =ᵐ[μ] fun ω ↦ ⨅ n, u n ω) ∧
@@ -561,6 +393,142 @@ theorem exists_seq_iInf_ae_eq_familyEssInfEReal [SigmaFinite μ] {𝒰 : Set (Ω
     · exact Finset.le_inf' Finset.nonempty_range_add_one _ fun j _ ↦ iInf_le (u · ω) j
   simpa only [hr_iInf] using tendsto_atTop_iInf hr_anti
 
+/-- Competitor maximality without assuming measurability of `Z`: any function `Z : Ω → EReal`
+lying `μ`-a.e. below every `U ∈ 𝒰` satisfies `Z ≤ᵐ[μ] familyEssInfEReal μ 𝒰` (including
+`𝒰 = ∅`). -/
+theorem ae_le_familyEssInfEReal_of_ae_le [SFinite μ] {𝒰 : Set (Ω → EReal)}
+    (h𝒰_meas : ∀ U ∈ 𝒰, AEMeasurable U μ) {Z : Ω → EReal} (hZU : ∀ U ∈ 𝒰, Z ≤ᵐ[μ] U) :
+    Z ≤ᵐ[μ] familyEssInfEReal μ 𝒰 := by
+  rcases 𝒰.eq_empty_or_nonempty with rfl | h𝒰_ne
+  · rw [familyEssInfEReal_empty]
+    exact ae_of_all _ fun _ ↦ le_top
+  · obtain ⟨u, hu, h_eq, _⟩ := exists_seq_iInf_ae_eq_familyEssInfEReal h𝒰_ne h𝒰_meas
+    filter_upwards [ae_all_iff.mpr fun n ↦ hZU (u n) (hu n), h_eq] with ω hω hω_eq
+    rw [hω_eq]
+    exact le_iInf hω
+
+/-- Absolute-continuity transport: if `ν ≪ μ`, then `familyEssInfEReal μ 𝒰 ≤ᵐ[ν] U` for every
+`U ∈ 𝒰`. -/
+theorem familyEssInfEReal_ae_le_of_ac [SFinite μ] {ν : Measure Ω} (hν : ν ≪ μ)
+    {𝒰 : Set (Ω → EReal)} (h𝒰_meas : ∀ U ∈ 𝒰, AEMeasurable U μ)
+    {U : Ω → EReal} (hU : U ∈ 𝒰) :
+    familyEssInfEReal μ 𝒰 ≤ᵐ[ν] U :=
+  hν.ae_le (familyEssInfEReal_ae_le h𝒰_meas hU)
+
+/-- Passing to an absolutely continuous measure `ν ≪ μ` can only increase `familyEssInfEReal`
+`ν`-almost everywhere. -/
+theorem familyEssInfEReal_le_familyEssInfEReal_of_ac [SFinite μ] {ν : Measure Ω} [SFinite ν]
+    (hν : ν ≪ μ) {𝒰 : Set (Ω → EReal)} (h𝒰_meas : ∀ U ∈ 𝒰, AEMeasurable U μ) :
+    familyEssInfEReal μ 𝒰 ≤ᵐ[ν] familyEssInfEReal ν 𝒰 :=
+  ae_le_familyEssInfEReal_of_ae_le (fun U hU ↦ (h𝒰_meas U hU).mono_ac hν)
+    fun _ hU ↦ familyEssInfEReal_ae_le_of_ac hν h𝒰_meas hU
+
+/-- Mutually absolutely continuous $s$-finite measures yield `μ`-almost-everywhere equal
+extended-real essential infima. -/
+theorem familyEssInfEReal_ae_eq_of_ac [SFinite μ] {ν : Measure Ω} [SFinite ν]
+    (hμν : μ ≪ ν) (hνμ : ν ≪ μ) {𝒰 : Set (Ω → EReal)} (h𝒰_meas : ∀ U ∈ 𝒰, AEMeasurable U μ) :
+    familyEssInfEReal μ 𝒰 =ᵐ[μ] familyEssInfEReal ν 𝒰 :=
+  EventuallyLE.antisymm
+    (hμν.ae_le (familyEssInfEReal_le_familyEssInfEReal_of_ac hνμ h𝒰_meas))
+    (familyEssInfEReal_le_familyEssInfEReal_of_ac hμν
+      fun U hU ↦ (h𝒰_meas U hU).mono_ac hνμ)
+
+/-! #### Indexed-family convenience wrappers (`ι → Ω → EReal`) -/
+
+/-- On an empty index sort, `familyEssInfEReal μ (range X)` is identically `⊤`. -/
+@[simp]
+theorem familyEssInfEReal_range_of_isEmpty (μ : Measure Ω) {ι : Sort*} [IsEmpty ι]
+    (X : ι → Ω → EReal) :
+    familyEssInfEReal μ (range X) = fun _ ↦ ⊤ := by
+  rw [range_eq_empty, familyEssInfEReal_empty]
+
+/-- On an $s$-finite measure space, `familyEssInfEReal μ (range X)` satisfies
+`IsFamilyEssInfEReal μ (range X)` for any indexed family `X : ι → Ω → EReal` of `μ`-a.e.
+measurable functions (including empty `ι`). -/
+theorem isFamilyEssInfEReal_range [SFinite μ] {ι : Sort*} {X : ι → Ω → EReal}
+    (hX : ∀ i, AEMeasurable (X i) μ) :
+    IsFamilyEssInfEReal μ (range X) (familyEssInfEReal μ (range X)) := by
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · rw [range_eq_empty, isFamilyEssInfEReal_empty_iff, familyEssInfEReal_empty]
+  · refine isFamilyEssInfEReal_familyEssInfEReal (range_nonempty X) ?_
+    rintro _ ⟨i, rfl⟩
+    exact hX i
+
+/-- Lower-bound property for an indexed family: `familyEssInfEReal μ (range X) ≤ᵐ[μ] X i`. -/
+theorem familyEssInfEReal_range_ae_le [SFinite μ] {ι : Sort*} {X : ι → Ω → EReal}
+    (hX : ∀ i, AEMeasurable (X i) μ) (i : ι) :
+    familyEssInfEReal μ (range X) ≤ᵐ[μ] X i :=
+  familyEssInfEReal_ae_le (by rintro _ ⟨j, rfl⟩; exact hX j) (mem_range_self i)
+
+/-- Greatest-lower-bound property for an indexed family without requiring measurability of `Z`:
+if `Z ≤ᵐ[μ] X i` for all `i`, then `Z ≤ᵐ[μ] familyEssInfEReal μ (range X)`. -/
+theorem ae_le_familyEssInfEReal_range [SFinite μ] {ι : Sort*} {X : ι → Ω → EReal}
+    (hX : ∀ i, AEMeasurable (X i) μ) {Z : Ω → EReal} (hZX : ∀ i, Z ≤ᵐ[μ] X i) :
+    Z ≤ᵐ[μ] familyEssInfEReal μ (range X) :=
+  ae_le_familyEssInfEReal_of_ae_le (by rintro _ ⟨j, rfl⟩; exact hX j)
+    (by rintro _ ⟨i, rfl⟩; exact hZX i)
+
+/-- Countable subfamily extraction for an indexed family `X : ι → Ω → EReal`: there exists a
+countable `J : Set ι` (nonempty whenever `ι` is nonempty) with
+`familyEssInfEReal μ (range X) =ᵐ[μ] fun ω ↦ ⨅ i ∈ J, X i ω`. -/
+theorem exists_countable_eq_familyEssInfEReal_range [SFinite μ] {ι : Type*}
+    {X : ι → Ω → EReal} (hX : ∀ i, AEMeasurable (X i) μ) :
+    ∃ J : Set ι, J.Countable ∧ (Nonempty ι → J.Nonempty) ∧
+      familyEssInfEReal μ (range X) =ᵐ[μ] fun ω ↦ ⨅ i ∈ J, X i ω := by
+  classical
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · refine ⟨∅, countable_empty, fun h ↦ absurd h (not_nonempty_iff.mpr hι), ?_⟩
+    rw [familyEssInfEReal_range_of_isEmpty]
+    exact ae_of_all _ fun ω ↦ by simp
+  · obtain ⟨u, hu, h_eq, _⟩ := exists_seq_iInf_ae_eq_familyEssInfEReal (μ := μ)
+      (range_nonempty X) (by rintro _ ⟨i, rfl⟩; exact hX i)
+    choose idx hidx using hu
+    refine ⟨range idx, countable_range idx, fun _ ↦ range_nonempty idx, ?_⟩
+    filter_upwards [h_eq] with ω hω
+    rw [hω]
+    refine le_antisymm ?_ ?_
+    · refine le_iInf₂ fun i hi ↦ ?_
+      obtain ⟨n, rfl⟩ := hi
+      exact (iInf_le (fun k ↦ u k ω) n).trans_eq (congrFun (hidx n) ω).symm
+    · refine le_iInf fun n ↦ ?_
+      rw [← hidx n]
+      exact biInf_le (fun i ↦ X i ω) (mem_range_self n)
+
+/-- Over a countable index sort, `familyEssInfEReal μ (range X)` agrees `μ`-almost everywhere
+with the pointwise infimum `fun ω ↦ ⨅ i, X i ω`. -/
+theorem familyEssInfEReal_range_ae_eq_iInf [SFinite μ] {ι : Sort*} [Countable ι]
+    {X : ι → Ω → EReal} (hX : ∀ i, AEMeasurable (X i) μ) :
+    familyEssInfEReal μ (range X) =ᵐ[μ] fun ω ↦ ⨅ i, X i ω := by
+  have hle : familyEssInfEReal μ (range X) ≤ᵐ[μ] fun ω ↦ ⨅ i, X i ω := by
+    filter_upwards [ae_all_iff.mpr fun i ↦ familyEssInfEReal_range_ae_le hX i] with ω hω
+    exact le_iInf hω
+  exact hle.antisymm (ae_le_familyEssInfEReal_range hX fun i ↦
+    ae_of_all μ fun ω ↦ iInf_le (fun j ↦ X j ω) i)
+
+/-- Monotonicity of `familyEssInfEReal μ (range ·)` under indexwise `μ`-a.e. dominance. -/
+theorem familyEssInfEReal_range_mono [SFinite μ] {ι : Sort*} {X Y : ι → Ω → EReal}
+    (hX : ∀ i, AEMeasurable (X i) μ) (hY : ∀ i, AEMeasurable (Y i) μ)
+    (hXY : ∀ i, X i ≤ᵐ[μ] Y i) :
+    familyEssInfEReal μ (range X) ≤ᵐ[μ] familyEssInfEReal μ (range Y) :=
+  ae_le_familyEssInfEReal_range hY fun i ↦ (familyEssInfEReal_range_ae_le hX i).trans (hXY i)
+
+/-- Congruence of `familyEssInfEReal μ (range ·)` under indexwise `μ`-a.e. equality. -/
+theorem familyEssInfEReal_range_congr_ae [SFinite μ] {ι : Sort*} {X Y : ι → Ω → EReal}
+    (hX : ∀ i, AEMeasurable (X i) μ) (hY : ∀ i, AEMeasurable (Y i) μ)
+    (hXY : ∀ i, X i =ᵐ[μ] Y i) :
+    familyEssInfEReal μ (range X) =ᵐ[μ] familyEssInfEReal μ (range Y) :=
+  (familyEssInfEReal_range_mono hX hY fun i ↦ (hXY i).le).antisymm
+    (familyEssInfEReal_range_mono hY hX fun i ↦ (hXY i).symm.le)
+
+/-- Over a nonempty index sort, `familyEssInfEReal` of a constant `μ`-a.e. measurable family `f`
+agrees with `f` `μ`-almost everywhere. -/
+theorem familyEssInfEReal_const [SFinite μ] {ι : Sort*} [Nonempty ι] {f : Ω → EReal}
+    (hf : AEMeasurable f μ) :
+    familyEssInfEReal μ (range fun _ : ι ↦ f) =ᵐ[μ] f :=
+  let ⟨i₀⟩ := ‹Nonempty ι›
+  (familyEssInfEReal_range_ae_le (fun _ ↦ hf) i₀).antisymm
+    (ae_le_familyEssInfEReal_range (fun _ ↦ hf) fun _ ↦ EventuallyLE.rfl)
+
 end FamilyEssInfEReal
 
 /-! ### 2. Real-Valued Essential Infimum of a Family -/
@@ -572,6 +540,7 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
 /-- Predicate stating that `Y : Ω → ℝ` is a `μ`-essential infimum of a family `𝒰 : Set (Ω → ℝ)`:
 `Y` is `μ`-a.e. measurable, `Y ≤ᵐ[μ] U` for every `U ∈ 𝒰`, and every `μ`-a.e. measurable function
 `Z : Ω → ℝ` satisfying `Z ≤ᵐ[μ] U` for all `U ∈ 𝒰` also satisfies `Z ≤ᵐ[μ] Y`. -/
+@[expose]
 def IsFamilyEssInf (μ : Measure Ω) (𝒰 : Set (Ω → ℝ)) (Y : Ω → ℝ) : Prop :=
   AEMeasurable Y μ ∧ (∀ U ∈ 𝒰, Y ≤ᵐ[μ] U) ∧
     ∀ Z : Ω → ℝ, AEMeasurable Z μ → (∀ U ∈ 𝒰, Z ≤ᵐ[μ] U) → Z ≤ᵐ[μ] Y
@@ -614,6 +583,7 @@ theorem IsFamilyEssInf.congr_ae {𝒰 : Set (Ω → ℝ)} {Y₁ Y₂ : Ω → �
 
 /-- Canonical real-valued essential infimum of `𝒰 : Set (Ω → ℝ)` on `(Ω, μ)`, defined as the
 `EReal.toReal` projection of `MeasureTheory.familyEssInfEReal` applied to the coerced family. -/
+@[expose]
 noncomputable def familyEssInf (μ : Measure Ω) (𝒰 : Set (Ω → ℝ)) (ω : Ω) : ℝ :=
   (familyEssInfEReal μ ((fun U ω ↦ (U ω : EReal)) '' 𝒰) ω).toReal
 
@@ -644,7 +614,7 @@ private lemma aemeasurable_coe_image {𝒰 : Set (Ω → ℝ)}
 /-- When `𝒰` is nonempty, consists of `μ`-a.e. measurable functions, and is bounded below
 `μ`-almost everywhere by a `μ`-a.e. measurable function, `familyEssInf μ 𝒰` coincides `μ`-almost
 everywhere (as an `EReal`-valued function) with `familyEssInfEReal`. -/
-theorem familyEssInf_coe_ae_eq_familyEssInfEReal [SigmaFinite μ] {𝒰 : Set (Ω → ℝ)}
+theorem familyEssInf_coe_ae_eq_familyEssInfEReal [SFinite μ] {𝒰 : Set (Ω → ℝ)}
     (h𝒰_ne : 𝒰.Nonempty) (h𝒰_meas : ∀ U ∈ 𝒰, AEMeasurable U μ)
     (hL : ∃ L : Ω → ℝ, AEMeasurable L μ ∧ ∀ U ∈ 𝒰, L ≤ᵐ[μ] U) :
     (fun ω ↦ (familyEssInf μ 𝒰 ω : EReal)) =ᵐ[μ]
@@ -666,10 +636,10 @@ theorem familyEssInf_coe_ae_eq_familyEssInfEReal [SigmaFinite μ] {𝒰 : Set (�
   exact EReal.coe_toReal (hω_top.trans_lt (EReal.coe_lt_top _)).ne
     ((EReal.bot_lt_coe _).trans_le hω_bot).ne'
 
-/-- On any $\sigma$-finite measure space, `MeasureTheory.familyEssInf μ 𝒰` satisfies
+/-- On any $s$-finite measure space, `MeasureTheory.familyEssInf μ 𝒰` satisfies
 `IsFamilyEssInf μ 𝒰` for every nonempty family of `μ`-a.e. measurable functions bounded below
 `μ`-a.e. by a `μ`-a.e. measurable function. -/
-theorem isFamilyEssInf_familyEssInf [SigmaFinite μ] {𝒰 : Set (Ω → ℝ)} (h𝒰_ne : 𝒰.Nonempty)
+theorem isFamilyEssInf_familyEssInf [SFinite μ] {𝒰 : Set (Ω → ℝ)} (h𝒰_ne : 𝒰.Nonempty)
     (h𝒰_meas : ∀ U ∈ 𝒰, AEMeasurable U μ)
     (hL : ∃ L : Ω → ℝ, AEMeasurable L μ ∧ ∀ U ∈ 𝒰, L ≤ᵐ[μ] U) :
     IsFamilyEssInf μ 𝒰 (familyEssInf μ 𝒰) := by
@@ -688,7 +658,7 @@ theorem isFamilyEssInf_familyEssInf [SigmaFinite μ] {𝒰 : Set (Ω → ℝ)} (
     exact EReal.coe_le_coe_iff.mp (h1 ▸ h2)
 
 /-- Lower-bound property: `familyEssInf μ 𝒰 ≤ᵐ[μ] U` for every `U ∈ 𝒰`. -/
-theorem familyEssInf_ae_le [SigmaFinite μ] {𝒰 : Set (Ω → ℝ)}
+theorem familyEssInf_ae_le [SFinite μ] {𝒰 : Set (Ω → ℝ)}
     (h𝒰_meas : ∀ U ∈ 𝒰, AEMeasurable U μ)
     (hL : ∃ L : Ω → ℝ, AEMeasurable L μ ∧ ∀ U ∈ 𝒰, L ≤ᵐ[μ] U)
     {U : Ω → ℝ} (hU : U ∈ 𝒰) :
@@ -697,7 +667,7 @@ theorem familyEssInf_ae_le [SigmaFinite μ] {𝒰 : Set (Ω → ℝ)}
 
 /-- Greatest-lower-bound property: any `μ`-a.e. measurable `Z : Ω → ℝ` lying `μ`-a.e. below every
 `U ∈ 𝒰` satisfies `Z ≤ᵐ[μ] familyEssInf μ 𝒰`. -/
-theorem ae_le_familyEssInf [SigmaFinite μ] {𝒰 : Set (Ω → ℝ)} (h𝒰_ne : 𝒰.Nonempty)
+theorem ae_le_familyEssInf [SFinite μ] {𝒰 : Set (Ω → ℝ)} (h𝒰_ne : 𝒰.Nonempty)
     (h𝒰_meas : ∀ U ∈ 𝒰, AEMeasurable U μ)
     (hL : ∃ L : Ω → ℝ, AEMeasurable L μ ∧ ∀ U ∈ 𝒰, L ≤ᵐ[μ] U)
     {Z : Ω → ℝ} (hZ : AEMeasurable Z μ) (hZU : ∀ U ∈ 𝒰, Z ≤ᵐ[μ] U) :
@@ -705,7 +675,7 @@ theorem ae_le_familyEssInf [SigmaFinite μ] {𝒰 : Set (Ω → ℝ)} (h𝒰_ne 
   (isFamilyEssInf_familyEssInf h𝒰_ne h𝒰_meas hL).le_ae hZ hZU
 
 /-- Singleton law for `MeasureTheory.familyEssInf`: `familyEssInf μ {U} =ᵐ[μ] U`. -/
-theorem familyEssInf_singleton [SigmaFinite μ] {U : Ω → ℝ} (hU : AEMeasurable U μ) :
+theorem familyEssInf_singleton [SFinite μ] {U : Ω → ℝ} (hU : AEMeasurable U μ) :
     familyEssInf μ {U} =ᵐ[μ] U := by
   have hL : ∃ L : Ω → ℝ, AEMeasurable L μ ∧ ∀ V ∈ ({U} : Set (Ω → ℝ)), L ≤ᵐ[μ] V :=
     ⟨U, hU, fun _ hV ↦ hV ▸ ae_of_all _ fun _ ↦ le_rfl⟩
@@ -715,7 +685,7 @@ theorem familyEssInf_singleton [SigmaFinite μ] {U : Ω → ℝ} (hU : AEMeasura
 
 /-- Antitonicity of `MeasureTheory.familyEssInf` with respect to family inclusion: if `𝒰₁ ⊆ 𝒰₂`,
 then `familyEssInf μ 𝒰₂ ≤ᵐ[μ] familyEssInf μ 𝒰₁`. -/
-theorem familyEssInf_mono [SigmaFinite μ] {𝒰₁ 𝒰₂ : Set (Ω → ℝ)} (h𝒰₁_ne : 𝒰₁.Nonempty)
+theorem familyEssInf_mono [SFinite μ] {𝒰₁ 𝒰₂ : Set (Ω → ℝ)} (h𝒰₁_ne : 𝒰₁.Nonempty)
     (h𝒰₂_meas : ∀ U ∈ 𝒰₂, AEMeasurable U μ)
     (hL : ∃ L : Ω → ℝ, AEMeasurable L μ ∧ ∀ U ∈ 𝒰₂, L ≤ᵐ[μ] U) (hsub : 𝒰₁ ⊆ 𝒰₂) :
     familyEssInf μ 𝒰₂ ≤ᵐ[μ] familyEssInf μ 𝒰₁ := by
@@ -727,7 +697,7 @@ theorem familyEssInf_mono [SigmaFinite μ] {𝒰₁ 𝒰₂ : Set (Ω → ℝ)} 
 
 /-- Almost-everywhere congruence of `MeasureTheory.familyEssInf` for two families whose members
 match up to `μ`-a.e. equality. -/
-theorem familyEssInf_congr_ae [SigmaFinite μ] {𝒰₁ 𝒰₂ : Set (Ω → ℝ)}
+theorem familyEssInf_congr_ae [SFinite μ] {𝒰₁ 𝒰₂ : Set (Ω → ℝ)}
     (h𝒰₁_ne : 𝒰₁.Nonempty) (h𝒰₂_ne : 𝒰₂.Nonempty)
     (h𝒰₁_meas : ∀ U ∈ 𝒰₁, AEMeasurable U μ) (h𝒰₂_meas : ∀ V ∈ 𝒰₂, AEMeasurable V μ)
     (hL : ∃ L : Ω → ℝ, AEMeasurable L μ ∧ ∀ U ∈ 𝒰₁, L ≤ᵐ[μ] U)
@@ -752,7 +722,7 @@ theorem familyEssInf_congr_ae [SigmaFinite μ] {𝒰₁ 𝒰₂ : Set (Ω → �
 a sequence `u : ℕ → Ω → ℝ` in `𝒰` whose pointwise running minima
 `r n ω = (Finset.range (n + 1)).inf' Finset.nonempty_range_add_one (fun j ↦ u j ω)` are
 nonincreasing in `n` everywhere and converge `μ`-almost everywhere to `familyEssInf μ 𝒰`. -/
-theorem exists_seq_runningMin_tendsto_ae_familyEssInf [SigmaFinite μ] {𝒰 : Set (Ω → ℝ)}
+theorem exists_seq_runningMin_tendsto_ae_familyEssInf [SFinite μ] {𝒰 : Set (Ω → ℝ)}
     (h𝒰_ne : 𝒰.Nonempty) (h𝒰_meas : ∀ U ∈ 𝒰, AEMeasurable U μ)
     (hL : ∃ L : Ω → ℝ, AEMeasurable L μ ∧ ∀ U ∈ 𝒰, L ≤ᵐ[μ] U) :
     ∃ u : ℕ → Ω → ℝ, (∀ n, u n ∈ 𝒰) ∧
@@ -791,7 +761,7 @@ theorem exists_seq_runningMin_tendsto_ae_familyEssInf [SigmaFinite μ] {𝒰 : S
 Karatzas–Shreve, Appendix A): if `𝒰` is closed under pairwise pointwise minima, then there exists
 an antitone sequence `u : ℕ → Ω → ℝ` in `𝒰` converging `μ`-almost everywhere to
 `familyEssInf μ 𝒰`. -/
-theorem exists_antitone_seq_tendsto_ae_familyEssInf [SigmaFinite μ] {𝒰 : Set (Ω → ℝ)}
+theorem exists_antitone_seq_tendsto_ae_familyEssInf [SFinite μ] {𝒰 : Set (Ω → ℝ)}
     (h𝒰_ne : 𝒰.Nonempty) (h𝒰_meas : ∀ U ∈ 𝒰, AEMeasurable U μ)
     (hL : ∃ L : Ω → ℝ, AEMeasurable L μ ∧ ∀ U ∈ 𝒰, L ≤ᵐ[μ] U)
     (hmin : ∀ U ∈ 𝒰, ∀ V ∈ 𝒰, (fun ω ↦ min (U ω) (V ω)) ∈ 𝒰) :
@@ -832,6 +802,64 @@ section SubSigmaAlgebra
 variable {Ω : Type*} {m m₀ : MeasurableSpace Ω}
 
 /-- Transferring `μ`-almost-everywhere inequality to `μ.trim hm` for `m`-a.e. measurable
+extended-real functions. -/
+theorem ae_le_trim_of_aemeasurable_ereal {μ : Measure[m₀] Ω} (hm : m ≤ m₀) {f g : Ω → EReal}
+    (hf : AEMeasurable[m] f (μ.trim hm)) (hg : AEMeasurable[m] g (μ.trim hm))
+    (hfg : f ≤ᵐ[μ] g) : f ≤ᵐ[μ.trim hm] g := by
+  have hfg_mk : hf.mk f ≤ᵐ[μ] hg.mk g :=
+    (ae_eq_of_ae_eq_trim hf.ae_eq_mk).symm.le.trans
+      (hfg.trans (ae_eq_of_ae_eq_trim hg.ae_eq_mk).le)
+  have h_set : MeasurableSet[m] {ω | ¬ hf.mk f ω ≤ hg.mk g ω} := by
+    have hlt : MeasurableSet[m] {ω | hg.mk g ω < hf.mk f ω} :=
+      (hg.measurable_mk.prodMk hf.measurable_mk) measurableSet_lt'
+    exact hlt.congr (by ext ω; simp [not_le])
+  have h_trim_mk : hf.mk f ≤ᵐ[μ.trim hm] hg.mk g := by
+    rw [EventuallyLE, ae_iff, trim_measurableSet_eq hm h_set]
+    exact hfg_mk
+  exact hf.ae_eq_mk.le.trans (h_trim_mk.trans hg.ae_eq_mk.symm.le)
+
+/-- Lower-bound property for the extended-real sub-$\sigma$-algebra essential infimum
+`familyEssInfEReal (μ.trim hm) 𝒰` against `μ`. -/
+theorem familyEssInfEReal_trim_ae_le {μ : Measure[m₀] Ω} (hm : m ≤ m₀) [SFinite (μ.trim hm)]
+    {𝒰 : Set (Ω → EReal)} (h𝒰_meas : ∀ U ∈ 𝒰, AEMeasurable[m] U (μ.trim hm))
+    {U : Ω → EReal} (hU : U ∈ 𝒰) :
+    familyEssInfEReal (μ.trim hm) 𝒰 ≤ᵐ[μ] U :=
+  ae_le_of_ae_le_trim (familyEssInfEReal_ae_le (μ := μ.trim hm) h𝒰_meas hU)
+
+/-- Greatest-lower-bound property for the extended-real sub-$\sigma$-algebra essential infimum
+`familyEssInfEReal (μ.trim hm) 𝒰` with respect to `μ`: any `m`-a.e. measurable `Z` satisfying
+`Z ≤ᵐ[μ] U` for all `U ∈ 𝒰` satisfies `Z ≤ᵐ[μ] familyEssInfEReal (μ.trim hm) 𝒰`. -/
+theorem ae_le_familyEssInfEReal_trim {μ : Measure[m₀] Ω} (hm : m ≤ m₀) [SFinite (μ.trim hm)]
+    {𝒰 : Set (Ω → EReal)} (h𝒰_meas : ∀ U ∈ 𝒰, AEMeasurable[m] U (μ.trim hm))
+    {Z : Ω → EReal} (hZ : AEMeasurable[m] Z (μ.trim hm)) (hZU : ∀ U ∈ 𝒰, Z ≤ᵐ[μ] U) :
+    Z ≤ᵐ[μ] familyEssInfEReal (μ.trim hm) 𝒰 := by
+  have hZU_trim : ∀ U ∈ 𝒰, Z ≤ᵐ[μ.trim hm] U := fun U hU ↦
+    ae_le_trim_of_aemeasurable_ereal hm hZ (h𝒰_meas U hU) (hZU U hU)
+  exact ae_le_of_ae_le_trim
+    (ae_le_familyEssInfEReal_of_ae_le (μ := μ.trim hm) h𝒰_meas hZU_trim)
+
+/-- Complete conditional sub-$\sigma$-algebra characterization of
+`familyEssInfEReal (μ.trim hm) 𝒰`: it is `Measurable[m]`, lies `μ`-a.e. below every `U ∈ 𝒰`, and
+dominates `μ`-a.e. every `m`-a.e. measurable lower bound `Z`. -/
+theorem isFamilyEssInfEReal_trim {μ : Measure[m₀] Ω} (hm : m ≤ m₀) [SFinite (μ.trim hm)]
+    {𝒰 : Set (Ω → EReal)} (h𝒰_meas : ∀ U ∈ 𝒰, AEMeasurable[m] U (μ.trim hm)) :
+    Measurable[m] (familyEssInfEReal (μ.trim hm) 𝒰) ∧
+      (∀ U ∈ 𝒰, familyEssInfEReal (μ.trim hm) 𝒰 ≤ᵐ[μ] U) ∧
+      ∀ Z : Ω → EReal, AEMeasurable[m] Z (μ.trim hm) → (∀ U ∈ 𝒰, Z ≤ᵐ[μ] U) →
+        Z ≤ᵐ[μ] familyEssInfEReal (μ.trim hm) 𝒰 :=
+  ⟨measurable_familyEssInfEReal (μ.trim hm) 𝒰,
+    fun _ hU ↦ familyEssInfEReal_trim_ae_le hm h𝒰_meas hU,
+    fun _ hZ hZU ↦ ae_le_familyEssInfEReal_trim hm h𝒰_meas hZ hZU⟩
+
+/-- Over a countable index sort, `familyEssInfEReal (μ.trim hm) (range X)` agrees `μ`-almost
+everywhere with the pointwise infimum `fun ω ↦ ⨅ i, X i ω`. -/
+theorem familyEssInfEReal_trim_range_ae_eq_iInf {μ : Measure[m₀] Ω} (hm : m ≤ m₀)
+    [SFinite (μ.trim hm)] {ι : Sort*} [Countable ι] {X : ι → Ω → EReal}
+    (hX : ∀ i, AEMeasurable[m] (X i) (μ.trim hm)) :
+    familyEssInfEReal (μ.trim hm) (range X) =ᵐ[μ] fun ω ↦ ⨅ i, X i ω :=
+  ae_eq_of_ae_eq_trim (familyEssInfEReal_range_ae_eq_iInf (μ := μ.trim hm) hX)
+
+/-- Transferring `μ`-almost-everywhere inequality to `μ.trim hm` for `m`-a.e. measurable
 functions. -/
 theorem ae_le_trim_of_aemeasurable {μ : Measure[m₀] Ω} (hm : m ≤ m₀) {f g : Ω → ℝ}
     (hf : AEMeasurable[m] f (μ.trim hm)) (hg : AEMeasurable[m] g (μ.trim hm))
@@ -850,7 +878,7 @@ theorem ae_le_trim_of_aemeasurable {μ : Measure[m₀] Ω} (hm : m ≤ m₀) {f 
 
 /-- Lower-bound property for the sub-$\sigma$-algebra essential infimum `familyEssInf (μ.trim hm) 𝒰`
 against `μ`. -/
-theorem familyEssInf_trim_ae_le {μ : Measure[m₀] Ω} (hm : m ≤ m₀) [SigmaFinite (μ.trim hm)]
+theorem familyEssInf_trim_ae_le {μ : Measure[m₀] Ω} (hm : m ≤ m₀) [SFinite (μ.trim hm)]
     {𝒰 : Set (Ω → ℝ)} (h𝒰_meas : ∀ U ∈ 𝒰, AEMeasurable[m] U (μ.trim hm))
     (hL : ∃ L : Ω → ℝ, AEMeasurable[m] L (μ.trim hm) ∧ ∀ U ∈ 𝒰, L ≤ᵐ[μ] U)
     {U : Ω → ℝ} (hU : U ∈ 𝒰) :
@@ -864,7 +892,7 @@ theorem familyEssInf_trim_ae_le {μ : Measure[m₀] Ω} (hm : m ≤ m₀) [Sigma
 /-- Greatest-lower-bound property for the sub-$\sigma$-algebra essential infimum
 `familyEssInf (μ.trim hm) 𝒰` with respect to `μ`: any `m`-a.e. measurable `Z` satisfying
 `Z ≤ᵐ[μ] U` for all `U ∈ 𝒰` satisfies `Z ≤ᵐ[μ] familyEssInf (μ.trim hm) 𝒰`. -/
-theorem ae_le_familyEssInf_trim {μ : Measure[m₀] Ω} (hm : m ≤ m₀) [SigmaFinite (μ.trim hm)]
+theorem ae_le_familyEssInf_trim {μ : Measure[m₀] Ω} (hm : m ≤ m₀) [SFinite (μ.trim hm)]
     {𝒰 : Set (Ω → ℝ)} (h𝒰_ne : 𝒰.Nonempty)
     (h𝒰_meas : ∀ U ∈ 𝒰, AEMeasurable[m] U (μ.trim hm))
     (hL : ∃ L : Ω → ℝ, AEMeasurable[m] L (μ.trim hm) ∧ ∀ U ∈ 𝒰, L ≤ᵐ[μ] U)
@@ -881,7 +909,7 @@ theorem ae_le_familyEssInf_trim {μ : Measure[m₀] Ω} (hm : m ≤ m₀) [Sigma
 /-- Complete conditional sub-$\sigma$-algebra characterization of `familyEssInf (μ.trim hm) 𝒰`:
 it is `Measurable[m]`, lies `μ`-a.e. below every `U ∈ 𝒰`, and dominates `μ`-a.e. every `m`-a.e.
 measurable lower bound `Z`. -/
-theorem isFamilyEssInf_trim {μ : Measure[m₀] Ω} (hm : m ≤ m₀) [SigmaFinite (μ.trim hm)]
+theorem isFamilyEssInf_trim {μ : Measure[m₀] Ω} (hm : m ≤ m₀) [SFinite (μ.trim hm)]
     {𝒰 : Set (Ω → ℝ)} (h𝒰_ne : 𝒰.Nonempty)
     (h𝒰_meas : ∀ U ∈ 𝒰, AEMeasurable[m] U (μ.trim hm))
     (hL : ∃ L : Ω → ℝ, AEMeasurable[m] L (μ.trim hm) ∧ ∀ U ∈ 𝒰, L ≤ᵐ[μ] U) :
@@ -896,7 +924,7 @@ theorem isFamilyEssInf_trim {μ : Measure[m₀] Ω} (hm : m ≤ m₀) [SigmaFini
 /-- Downward-directed monotone sequence attainment for `familyEssInf (μ.trim hm) 𝒰` with
 convergence `μ`-almost everywhere. -/
 theorem exists_antitone_seq_tendsto_ae_familyEssInf_trim {μ : Measure[m₀] Ω} (hm : m ≤ m₀)
-    [SigmaFinite (μ.trim hm)] {𝒰 : Set (Ω → ℝ)} (h𝒰_ne : 𝒰.Nonempty)
+    [SFinite (μ.trim hm)] {𝒰 : Set (Ω → ℝ)} (h𝒰_ne : 𝒰.Nonempty)
     (h𝒰_meas : ∀ U ∈ 𝒰, AEMeasurable[m] U (μ.trim hm))
     (hL : ∃ L : Ω → ℝ, AEMeasurable[m] L (μ.trim hm) ∧ ∀ U ∈ 𝒰, L ≤ᵐ[μ] U)
     (hmin : ∀ U ∈ 𝒰, ∀ V ∈ 𝒰, (fun ω ↦ min (U ω) (V ω)) ∈ 𝒰) :
@@ -911,13 +939,13 @@ theorem exists_antitone_seq_tendsto_ae_familyEssInf_trim {μ : Measure[m₀] Ω}
   exact ⟨u, hu, hanti, ae_of_ae_trim hm htend⟩
 
 /-- **`m`-measurable lower envelope of an arbitrary family**: for any sub-$\sigma$-algebra
-`m ≤ m₀` with `[SigmaFinite (μ.trim hm)]` and any nonempty family `𝒰 : Set (Ω → ℝ)` (without
+`m ≤ m₀` with `[SFinite (μ.trim hm)]` and any nonempty family `𝒰 : Set (Ω → ℝ)` (without
 requiring `𝒰` to be `m`-measurable) admitting an `m`-measurable lower bound `L ≤ᵐ[μ] U` for all
 `U ∈ 𝒰`, there exists an `m`-measurable function `Y` (namely `-familyEssInf (μ.trim hm) ℱ` for
 `ℱ = {f | Measurable[m] f ∧ ∀ U ∈ 𝒰, -f ≤ᵐ[μ] U}`) satisfying `Y ≤ᵐ[μ] U` for all `U ∈ 𝒰` and
 `Z ≤ᵐ[μ] Y` for every `m`-a.e. measurable `Z` with `∀ U ∈ 𝒰, Z ≤ᵐ[μ] U`. -/
 theorem exists_measurable_family_lowerEnvelope {μ : Measure[m₀] Ω} (hm : m ≤ m₀)
-    [SigmaFinite (μ.trim hm)] {𝒰 : Set (Ω → ℝ)} (h𝒰_ne : 𝒰.Nonempty)
+    [SFinite (μ.trim hm)] {𝒰 : Set (Ω → ℝ)} (h𝒰_ne : 𝒰.Nonempty)
     (hL : ∃ L : Ω → ℝ, Measurable[m] L ∧ ∀ U ∈ 𝒰, L ≤ᵐ[μ] U) :
     ∃ Y : Ω → ℝ, Measurable[m] Y ∧ (∀ U ∈ 𝒰, Y ≤ᵐ[μ] U) ∧
       ∀ Z : Ω → ℝ, AEMeasurable[m] Z (μ.trim hm) → (∀ U ∈ 𝒰, Z ≤ᵐ[μ] U) → Z ≤ᵐ[μ] Y := by
@@ -988,12 +1016,12 @@ theorem exists_measurable_family_lowerEnvelope {μ : Measure[m₀] Ω} (hm : m �
     simpa only [Y, Pi.neg_apply, h3] using le_neg.mp h_g_le
 
 /-- **Singleton `m`-measurable lower envelope**: for any sub-$\sigma$-algebra `m ≤ m₀` with
-`[SigmaFinite (μ.trim hm)]` and any function `U : Ω → ℝ` bounded below `μ`-almost everywhere by an
+`[SFinite (μ.trim hm)]` and any function `U : Ω → ℝ` bounded below `μ`-almost everywhere by an
 `m`-measurable function `L`, there exists an `m`-measurable function `Y : Ω → ℝ` (constructed as
 `-familyEssInf (μ.trim hm) {f | Measurable[m] f ∧ ∀ᵐ ω ∂μ, -f ω ≤ U ω}`) satisfying `Y ≤ᵐ[μ] U`
 and `Z ≤ᵐ[μ] Y` for every `m`-measurable `Z` with `Z ≤ᵐ[μ] U`. -/
 theorem exists_measurable_lowerEnvelope {μ : Measure[m₀] Ω} (hm : m ≤ m₀)
-    [SigmaFinite (μ.trim hm)] (U : Ω → ℝ)
+    [SFinite (μ.trim hm)] (U : Ω → ℝ)
     (hL : ∃ L : Ω → ℝ, Measurable[m] L ∧ L ≤ᵐ[μ] U) :
     ∃ Y : Ω → ℝ, Measurable[m] Y ∧ Y ≤ᵐ[μ] U ∧
       ∀ Z : Ω → ℝ, Measurable[m] Z → Z ≤ᵐ[μ] U → Z ≤ᵐ[μ] Y := by
@@ -1010,6 +1038,7 @@ end SubSigmaAlgebra
 section Witnesses
 
 /-- Point-drop indicator modification equal to `1` away from `t` and `0` at `t`. -/
+@[expose]
 noncomputable def pointDropFn (t x : ℝ) : ℝ := if x = t then 0 else 1
 
 /-- Evaluation lemma for `MeasureTheory.pointDropFn`. -/
@@ -1017,7 +1046,11 @@ noncomputable def pointDropFn (t x : ℝ) : ℝ := if x = t then 0 else 1
 theorem pointDropFn_apply (t x : ℝ) : pointDropFn t x = if x = t then 0 else 1 := rfl
 
 /-- The uncountable family of all single-point drops `{pointDropFn t | t : ℝ}`. -/
+@[expose]
 noncomputable def pointDropFamily : Set (ℝ → ℝ) := range pointDropFn
+
+/-- Definitional unfolding of `MeasureTheory.pointDropFamily`. -/
+theorem pointDropFamily_def : pointDropFamily = range pointDropFn := rfl
 
 private lemma measurable_pointDropFn (t : ℝ) : Measurable (pointDropFn t) :=
   Measurable.ite (measurableSet_singleton t) measurable_const measurable_const
@@ -1081,6 +1114,7 @@ theorem not_familyEssInf_pointDropFamily_ae_eq_zero :
 
 /-- Complementary half-interval indicator equal to `0` on `(-∞, 1 / 2)` and `1` on `[1 / 2, ∞)`.
 -/
+@[expose]
 noncomputable def leftHalfStep (x : ℝ) : ℝ := if x < 1 / 2 then 0 else 1
 
 /-- Evaluation lemma for `MeasureTheory.leftHalfStep`. -/
@@ -1089,6 +1123,7 @@ theorem leftHalfStep_apply (x : ℝ) : leftHalfStep x = if x < 1 / 2 then 0 else
 
 /-- Complementary half-interval indicator equal to `1` on `(-∞, 1 / 2)` and `0` on `[1 / 2, ∞)`.
 -/
+@[expose]
 noncomputable def rightHalfStep (x : ℝ) : ℝ := if x < 1 / 2 then 1 else 0
 
 /-- Evaluation lemma for `MeasureTheory.rightHalfStep`. -/

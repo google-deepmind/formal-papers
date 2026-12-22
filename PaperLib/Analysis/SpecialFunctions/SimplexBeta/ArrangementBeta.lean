@@ -9,7 +9,6 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 
-import Mathlib.Analysis.SpecialFunctions.Gamma.Deriv
 import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Tactic.FieldSimp
@@ -20,13 +19,14 @@ import Mathlib.Tactic.Ring
 /-!
 # Arrangement Master Function and Regularized Chamber Beta Integrals
 
-This module defines the entire reciprocal Gamma function $1 / \Gamma(s)$, the univalued ray power
-branches $P_{\alpha, c_-, c_+}$ on $\mathbb{R} \setminus \{0\}$, the one-dimensional arrangement
-master function $\Phi(t) = \prod_{k=0}^{n-1} (t - z_k)^{\alpha_k}$, and the regularized chamber
-logarithmic Beta integrals $B^{\mathrm{reg}}_{j, r}$ on the half-space $\mathrm{Re}(\alpha_k) > -1$.
-It proves chamber integrability, the Stokes row-sum identity
-$\sum_{r=0}^{n-1} B^{\mathrm{reg}}_{j, r} = 0$, the factorization of ray branch constants out of the
-$(n - 1) \times (n - 1)$ Beta determinant, and the explicit $n = 2$ Beta-Gamma evaluation.
+This module defines the entire reciprocal Gamma function $1 / \Gamma(s)$ (factored onto Mathlib's
+`(Complex.Gamma s)⁻¹`), the univalued ray power branches $P_{\alpha, c_-, c_+}$ on
+$\mathbb{R} \setminus \{0\}$, the one-dimensional arrangement master function
+$\Phi(t) = \prod_{k=0}^{n-1} (t - z_k)^{\alpha_k}$, and the regularized chamber logarithmic Beta
+integrals $B^{\mathrm{reg}}_{j, r}$ on the half-space $\mathrm{Re}(\alpha_k) > -1$. It proves
+chamber integrability, the Stokes row-sum identity $\sum_{r=0}^{n-1} B^{\mathrm{reg}}_{j, r} = 0$,
+the factorization of ray branch constants out of the $(n - 1) \times (n - 1)$ Beta determinant, and
+the explicit $n = 2$ Beta-Gamma evaluation.
 
 ## Main declarations
 
@@ -45,6 +45,11 @@ $(n - 1) \times (n - 1)$ Beta determinant, and the explicit $n = 2$ Beta-Gamma e
   `Complex.det_regArrangementBetaEntry_two`, `Complex.arrangementBetaEntry_two_eq_reg`: explicit
   $n = 2$ Beta-Gamma evaluation and agreement with the unregularized integral for
   $\mathrm{Re}(\alpha_k) > 0$.
+
+## References
+
+* Alexander Varchenko, *Determinant of $\mathbb F_p$-hypergeometric solutions under ample
+  reduction*, arXiv:2010.11275 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -55,19 +60,15 @@ namespace Complex
 
 /-! ### 1. Entire Reciprocal Gamma Function -/
 
-/-- The entire reciprocal Gamma function $1 / \Gamma(s)$ on $\mathbb{C}$, vanishing at every
-nonpositive integer $s = -m$ ($m \in \mathbb{N}$) and equal to $(\Gamma(s))^{-1}$ elsewhere. -/
-noncomputable def reciprocalGamma (s : ℂ) : ℂ := by
-  classical
-  exact if ∃ m : ℕ, s = -(m : ℂ) then 0 else (Complex.Gamma s)⁻¹
+/-- The entire reciprocal Gamma function $1 / \Gamma(s)$ on $\mathbb{C}$, factored onto Mathlib's
+`(Complex.Gamma s)⁻¹` (which vanishes at every nonpositive integer $s = -m$, $m \in \mathbb{N}$). -/
+@[expose] noncomputable def reciprocalGamma (s : ℂ) : ℂ := (Complex.Gamma s)⁻¹
 
 /-- `Complex.reciprocalGamma` vanishes at every nonpositive integer `-m` (`m : ℕ`). -/
 @[simp]
 theorem reciprocalGamma_neg_nat (m : ℕ) :
     reciprocalGamma (-(m : ℂ)) = 0 := by
-  classical
-  change (if ∃ k : ℕ, -(m : ℂ) = -(k : ℂ) then (0 : ℂ) else (Complex.Gamma (-(m : ℂ)))⁻¹) = 0
-  exact ite_eq_left_iff.mpr fun h ↦ absurd ⟨m, rfl⟩ h
+  rw [reciprocalGamma, Gamma_neg_nat_eq_zero, inv_zero]
 
 /-- `Complex.reciprocalGamma` vanishes at `0`. -/
 @[simp]
@@ -78,32 +79,25 @@ theorem reciprocalGamma_zero :
 /-- Outside nonpositive integers, `Complex.reciprocalGamma s` equals `(Complex.Gamma s)⁻¹`. -/
 theorem reciprocalGamma_of_ne_neg_nat {s : ℂ} (hs : ∀ m : ℕ, s ≠ -(m : ℂ)) :
     reciprocalGamma s = (Complex.Gamma s)⁻¹ := by
-  classical
-  change (if ∃ m : ℕ, s = -(m : ℂ) then (0 : ℂ) else (Complex.Gamma s)⁻¹) = (Complex.Gamma s)⁻¹
-  exact ite_eq_right_iff.mpr fun ⟨m, hm⟩ ↦ absurd hm (hs m)
+  let _ := hs
+  rfl
 
 /-- Because `Complex.Gamma (-m) = 0` in Mathlib, `Complex.reciprocalGamma s` agrees with
 `(Complex.Gamma s)⁻¹` at every complex argument `s`. -/
 theorem reciprocalGamma_eq_inv_Gamma (s : ℂ) :
     reciprocalGamma s = (Complex.Gamma s)⁻¹ := by
-  by_cases h : ∃ m : ℕ, s = -(m : ℂ)
-  · rcases h with ⟨m, rfl⟩
-    rw [reciprocalGamma_neg_nat, Gamma_neg_nat_eq_zero, inv_zero]
-  · push Not at h
-    exact reciprocalGamma_of_ne_neg_nat h
+  rfl
 
 /-- Function-level characterization of `Complex.reciprocalGamma`. -/
 theorem reciprocalGamma_def :
     reciprocalGamma = fun s : ℂ ↦ (Complex.Gamma s)⁻¹ := by
-  funext s
-  exact reciprocalGamma_eq_inv_Gamma s
+  rfl
 
 /-- On the right half-plane `0 < s.re`, `Complex.reciprocalGamma s` equals `(Complex.Gamma s)⁻¹`. -/
 theorem reciprocalGamma_of_re_pos {s : ℂ} (hs : 0 < s.re) :
     reciprocalGamma s = (Complex.Gamma s)⁻¹ := by
-  refine reciprocalGamma_of_ne_neg_nat fun m hm ↦ ?_
-  rw [hm, neg_re, natCast_re] at hs
-  linarith [Nat.cast_nonneg (α := ℝ) m]
+  let _ := hs
+  rfl
 
 /-- `Complex.reciprocalGamma 1` evaluates to `1`. -/
 @[simp]
@@ -114,13 +108,13 @@ theorem reciprocalGamma_one :
 /-- Outside nonpositive integers, `Complex.reciprocalGamma s` is nonzero. -/
 theorem reciprocalGamma_ne_zero {s : ℂ} (hs : ∀ m : ℕ, s ≠ -(m : ℂ)) :
     reciprocalGamma s ≠ 0 := by
-  rw [reciprocalGamma_of_ne_neg_nat hs]
+  rw [reciprocalGamma_eq_inv_Gamma]
   exact inv_ne_zero (Gamma_ne_zero hs)
 
 /-- Outside nonpositive integers, `Complex.Gamma s * Complex.reciprocalGamma s = 1`. -/
 theorem Gamma_mul_reciprocalGamma {s : ℂ} (hs : ∀ m : ℕ, s ≠ -(m : ℂ)) :
     Complex.Gamma s * reciprocalGamma s = 1 := by
-  rw [reciprocalGamma_of_ne_neg_nat hs]
+  rw [reciprocalGamma_eq_inv_Gamma]
   exact mul_inv_cancel₀ (Gamma_ne_zero hs)
 
 /-- Global functional equation
@@ -131,57 +125,10 @@ theorem mul_reciprocalGamma_add_one (s : ℂ) :
   rw [reciprocalGamma_eq_inv_Gamma, reciprocalGamma_eq_inv_Gamma]
   exact (one_div_Gamma_eq_self_mul_one_div_Gamma_add_one s).symm
 
-private lemma reciprocalGamma_eq_prod_mul_shift (N : ℕ) (s : ℂ) :
-    reciprocalGamma s = (∏ i ∈ Finset.range N, (s + (i : ℂ))) * reciprocalGamma (s + (N : ℂ)) := by
-  induction N generalizing s with
-  | zero => simp
-  | succ N ih =>
-    rw [Finset.prod_range_succ, Nat.cast_succ, ← add_assoc, mul_assoc]
-    have hstep : (s + (N : ℂ)) * reciprocalGamma (s + (N : ℂ) + 1) =
-        reciprocalGamma (s + (N : ℂ)) :=
-      mul_reciprocalGamma_add_one (s + (N : ℂ))
-    rw [hstep]
-    exact ih s
-
 /-- The reciprocal Gamma function `Complex.reciprocalGamma` is complex differentiable on all of
 $\mathbb{C}$. -/
-theorem differentiable_reciprocalGamma : Differentiable ℂ reciprocalGamma := by
-  intro s₀
-  obtain ⟨N, hN⟩ := exists_nat_gt (-s₀.re)
-  let V : Set ℂ := {s : ℂ | -(N : ℝ) < s.re}
-  have hV_open : IsOpen V := isOpen_lt continuous_const Complex.continuous_re
-  have hs₀_mem : s₀ ∈ V := by dsimp [V]; linarith
-  have hV_nhds : V ∈ nhds s₀ := hV_open.mem_nhds hs₀_mem
-  have hre_pos : ∀ s ∈ V, 0 < (s + (N : ℂ)).re := by
-    intro s hs
-    simp only [V, mem_ofPred_eq] at hs
-    simp only [add_re, natCast_re]
-    linarith
-  have h_eq : ∀ s ∈ V, reciprocalGamma s =
-      (∏ i ∈ Finset.range N, (s + (i : ℂ))) * (Complex.Gamma (s + (N : ℂ)))⁻¹ := by
-    intro s hs
-    rw [reciprocalGamma_eq_prod_mul_shift N s, reciprocalGamma_of_re_pos (hre_pos s hs)]
-  have hpoly_all : ∀ K : ℕ,
-      DifferentiableAt ℂ (fun s : ℂ ↦ ∏ i ∈ Finset.range K, (s + (i : ℂ))) s₀ := by
-    intro K
-    induction K with
-    | zero =>
-      simp only [Finset.range_zero, Finset.prod_empty]
-      exact differentiableAt_const (1 : ℂ)
-    | succ M ih =>
-      simp_rw [Finset.prod_range_succ]
-      exact ih.mul (differentiableAt_id.add (differentiableAt_const _))
-  have hpoly := hpoly_all N
-  have hgam_ne : ∀ m : ℕ, s₀ + (N : ℂ) ≠ -(m : ℂ) := by
-    intro m hm
-    have h0 := hre_pos s₀ hs₀_mem
-    rw [hm, neg_re, natCast_re] at h0
-    linarith [Nat.cast_nonneg (α := ℝ) m]
-  have hgam : DifferentiableAt ℂ (fun s : ℂ ↦ (Complex.Gamma (s + (N : ℂ)))⁻¹) s₀ := by
-    refine DifferentiableAt.inv ?_ (Gamma_ne_zero hgam_ne)
-    exact (differentiableAt_Gamma _ hgam_ne).comp s₀
-      (differentiableAt_id.add (differentiableAt_const _))
-  exact (hpoly.mul hgam).congr_of_eventuallyEq (Filter.eventually_of_mem hV_nhds h_eq)
+theorem differentiable_reciprocalGamma : Differentiable ℂ reciprocalGamma :=
+  Complex.differentiable_one_div_Gamma
 
 /-! ### 2. Ray Power Branches, Master Function, and Regularized Chamber Beta Entries -/
 
@@ -265,13 +212,13 @@ $\alpha_r \int_{z_j}^{z_{j+1}} \Phi(t) / (t - z_r)\,dt$ for chamber $j \in \{0, 
 index $r \in \{0, \dots, n - 1\}$. -/
 noncomputable def arrangementBetaEntry {n : ℕ} (z : Fin n → ℝ) (α cNeg cPos : Fin n → ℂ)
     (j : Fin (n - 1)) (r : Fin n) : ℂ :=
-  α r * ∫ t in z ⟨j.1, by omega⟩..z ⟨j.1 + 1, by omega⟩,
+  α r * ∫ t in z ⟨j.val, by omega⟩..z ⟨j.val + 1, by omega⟩,
     arrangementMasterFn z α cNeg cPos t / ((t - z r : ℝ) : ℂ)
 
 /-- Function-level unfolding of `Complex.arrangementBetaEntry`. -/
 theorem arrangementBetaEntry_def {n : ℕ} (z : Fin n → ℝ) (α cNeg cPos : Fin n → ℂ) :
     arrangementBetaEntry z α cNeg cPos = fun (j : Fin (n - 1)) (r : Fin n) ↦
-      α r * ∫ t in z ⟨j.1, by omega⟩..z ⟨j.1 + 1, by omega⟩,
+      α r * ∫ t in z ⟨j.val, by omega⟩..z ⟨j.val + 1, by omega⟩,
         arrangementMasterFn z α cNeg cPos t / ((t - z r : ℝ) : ℂ) := by
   rfl
 
@@ -279,7 +226,7 @@ theorem arrangementBetaEntry_def {n : ℕ} (z : Fin n → ℝ) (α cNeg cPos : F
 theorem arrangementBetaEntry_apply {n : ℕ} (z : Fin n → ℝ) (α cNeg cPos : Fin n → ℂ)
     (j : Fin (n - 1)) (r : Fin n) :
     arrangementBetaEntry z α cNeg cPos j r =
-      α r * ∫ t in z ⟨j.1, by omega⟩..z ⟨j.1 + 1, by omega⟩,
+      α r * ∫ t in z ⟨j.val, by omega⟩..z ⟨j.val + 1, by omega⟩,
         arrangementMasterFn z α cNeg cPos t / ((t - z r : ℝ) : ℂ) := by
   rfl
 
@@ -288,11 +235,11 @@ obtained by resolving the endpoint poles at $r = j$ and $r = j + 1$ via integrat
 $(z_j, z_{j+1})$. -/
 noncomputable def regArrangementBetaEntry {n : ℕ} (z : Fin n → ℝ) (α cNeg cPos : Fin n → ℂ)
     (j : Fin (n - 1)) (r : Fin n) : ℂ :=
-  let j₀ : Fin n := ⟨j.1, by omega⟩
-  let j₁ : Fin n := ⟨j.1 + 1, by omega⟩
-  if r.1 ≠ j.1 ∧ r.1 ≠ j.1 + 1 then
+  let j₀ : Fin n := ⟨j.val, by omega⟩
+  let j₁ : Fin n := ⟨j.val + 1, by omega⟩
+  if r.val ≠ j.val ∧ r.val ≠ j.val + 1 then
     arrangementBetaEntry z α cNeg cPos j r
-  else if r.1 = j.1 + 1 then
+  else if r.val = j.val + 1 then
     -(((z j₁ - z j₀ : ℝ) : ℂ)⁻¹) *
       ((1 + α j₀ + α j₁) * (∫ t in z j₀..z j₁, arrangementMasterFn z α cNeg cPos t) +
         ∑ k ∈ (Finset.univ.erase j₀).erase j₁,
@@ -309,11 +256,11 @@ noncomputable def regArrangementBetaEntry {n : ℕ} (z : Fin n → ℝ) (α cNeg
 theorem regArrangementBetaEntry_apply {n : ℕ} (z : Fin n → ℝ) (α cNeg cPos : Fin n → ℂ)
     (j : Fin (n - 1)) (r : Fin n) :
     regArrangementBetaEntry z α cNeg cPos j r =
-      let j₀ : Fin n := ⟨j.1, by omega⟩
-      let j₁ : Fin n := ⟨j.1 + 1, by omega⟩
-      if r.1 ≠ j.1 ∧ r.1 ≠ j.1 + 1 then
+      let j₀ : Fin n := ⟨j.val, by omega⟩
+      let j₁ : Fin n := ⟨j.val + 1, by omega⟩
+      if r.val ≠ j.val ∧ r.val ≠ j.val + 1 then
         arrangementBetaEntry z α cNeg cPos j r
-      else if r.1 = j.1 + 1 then
+      else if r.val = j.val + 1 then
         -(((z j₁ - z j₀ : ℝ) : ℂ)⁻¹) *
           ((1 + α j₀ + α j₁) * (∫ t in z j₀..z j₁, arrangementMasterFn z α cNeg cPos t) +
             ∑ k ∈ (Finset.univ.erase j₀).erase j₁,
@@ -331,17 +278,17 @@ theorem regArrangementBetaEntry_apply {n : ℕ} (z : Fin n → ℝ) (α cNeg cPo
 /-- Away from the chamber endpoints ($r \notin \{j, j + 1\}$), `Complex.regArrangementBetaEntry`
 coincides with `Complex.arrangementBetaEntry`. -/
 theorem regArrangementBetaEntry_of_ne {n : ℕ} (z : Fin n → ℝ) (α cNeg cPos : Fin n → ℂ)
-    (j : Fin (n - 1)) {r : Fin n} (hr₀ : r.1 ≠ j.1) (hr₁ : r.1 ≠ j.1 + 1) :
+    (j : Fin (n - 1)) {r : Fin n} (hr₀ : r.val ≠ j.val) (hr₁ : r.val ≠ j.val + 1) :
     regArrangementBetaEntry z α cNeg cPos j r = arrangementBetaEntry z α cNeg cPos j r := by
   rw [regArrangementBetaEntry_apply]
   exact ite_eq_left_iff.mpr fun h ↦ absurd ⟨hr₀, hr₁⟩ h
 
 /-- Evaluation of `Complex.regArrangementBetaEntry` at the right chamber endpoint $r = j + 1$. -/
 theorem regArrangementBetaEntry_of_eq_succ {n : ℕ} (z : Fin n → ℝ) (α cNeg cPos : Fin n → ℂ)
-    (j : Fin (n - 1)) {r : Fin n} (hr : r.1 = j.1 + 1) :
+    (j : Fin (n - 1)) {r : Fin n} (hr : r.val = j.val + 1) :
     regArrangementBetaEntry z α cNeg cPos j r =
-      let j₀ : Fin n := ⟨j.1, by omega⟩;
-      let j₁ : Fin n := ⟨j.1 + 1, by omega⟩;
+      let j₀ : Fin n := ⟨j.val, by omega⟩;
+      let j₁ : Fin n := ⟨j.val + 1, by omega⟩;
       -(((z j₁ - z j₀ : ℝ) : ℂ)⁻¹) *
         ((1 + α j₀ + α j₁) * (∫ t in z j₀..z j₁, arrangementMasterFn z α cNeg cPos t) +
           ∑ k ∈ (Finset.univ.erase j₀).erase j₁,
@@ -349,24 +296,24 @@ theorem regArrangementBetaEntry_of_eq_succ {n : ℕ} (z : Fin n → ℝ) (α cNe
               arrangementMasterFn z α cNeg cPos t * ((t - z j₀ : ℝ) : ℂ) /
                 ((t - z k : ℝ) : ℂ)) := by
   rw [regArrangementBetaEntry_apply]
-  change (if r.1 ≠ j.1 ∧ r.1 ≠ j.1 + 1 then _ else if r.1 = j.1 + 1 then _ else _) = _
+  change (if r.val ≠ j.val ∧ r.val ≠ j.val + 1 then _ else if r.val = j.val + 1 then _ else _) = _
   rw [ite_eq_right_iff.mpr fun h ↦ absurd hr h.2, ite_eq_left_iff.mpr fun h ↦ absurd hr h]
 
 /-- Evaluation of `Complex.regArrangementBetaEntry` at the left chamber endpoint $r = j$. -/
 theorem regArrangementBetaEntry_of_eq {n : ℕ} (z : Fin n → ℝ) (α cNeg cPos : Fin n → ℂ)
-    (j : Fin (n - 1)) {r : Fin n} (hr : r.1 = j.1) :
+    (j : Fin (n - 1)) {r : Fin n} (hr : r.val = j.val) :
     regArrangementBetaEntry z α cNeg cPos j r =
-      let j₀ : Fin n := ⟨j.1, by omega⟩;
-      let j₁ : Fin n := ⟨j.1 + 1, by omega⟩;
+      let j₀ : Fin n := ⟨j.val, by omega⟩;
+      let j₁ : Fin n := ⟨j.val + 1, by omega⟩;
       (((z j₁ - z j₀ : ℝ) : ℂ)⁻¹) *
         ((1 + α j₀ + α j₁) * (∫ t in z j₀..z j₁, arrangementMasterFn z α cNeg cPos t) +
           ∑ k ∈ (Finset.univ.erase j₀).erase j₁,
             α k * ∫ t in z j₀..z j₁,
               arrangementMasterFn z α cNeg cPos t * ((t - z j₁ : ℝ) : ℂ) /
                 ((t - z k : ℝ) : ℂ)) := by
-  have hr₁ : r.1 ≠ j.1 + 1 := by omega
+  have hr₁ : r.val ≠ j.val + 1 := by omega
   rw [regArrangementBetaEntry_apply]
-  change (if r.1 ≠ j.1 ∧ r.1 ≠ j.1 + 1 then _ else if r.1 = j.1 + 1 then _ else _) = _
+  change (if r.val ≠ j.val ∧ r.val ≠ j.val + 1 then _ else if r.val = j.val + 1 then _ else _) = _
   rw [ite_eq_right_iff.mpr fun h ↦ absurd hr h.1, ite_eq_right_iff.mpr fun h ↦ absurd h hr₁]
 
 /-! ### 3. Chamber Integrability, Stokes Row-Sum Identity, and Branch Factorization -/
@@ -421,8 +368,8 @@ $\mathrm{Re}(\alpha_k) > -1$, the arrangement master function is interval-integr
 bounded chamber $[z_j, z_{j+1}]$. -/
 theorem intervalIntegrable_arrangementMasterFn {n : ℕ} {z : Fin n → ℝ} (hz : StrictMono z)
     {α : Fin n → ℂ} (hα : ∀ k, -1 < (α k).re) (cNeg cPos : Fin n → ℂ) (j : Fin (n - 1)) :
-    let j₀ : Fin n := ⟨j.1, by omega⟩
-    let j₁ : Fin n := ⟨j.1 + 1, by omega⟩
+    let j₀ : Fin n := ⟨j.val, by omega⟩
+    let j₁ : Fin n := ⟨j.val + 1, by omega⟩
     IntervalIntegrable (arrangementMasterFn z α cNeg cPos) volume (z j₀) (z j₁) := by
   intro j₀ j₁
   have hj₀₁_lt : j₀ < j₁ := by simp [j₀, j₁, Fin.lt_def]
@@ -490,9 +437,9 @@ theorem intervalIntegrable_arrangementMasterFn {n : ℕ} {z : Fin n → ℝ} (hz
   exact hleft.trans hright
 
 private lemma continuousOn_inv_sub_of_not_mem {n : ℕ} {z : Fin n → ℝ} (hz : StrictMono z)
-    (j : Fin (n - 1)) {k : Fin n} (hk₀ : k.1 ≠ j.1) (hk₁ : k.1 ≠ j.1 + 1) :
-    let j₀ : Fin n := ⟨j.1, by omega⟩
-    let j₁ : Fin n := ⟨j.1 + 1, by omega⟩
+    (j : Fin (n - 1)) {k : Fin n} (hk₀ : k.val ≠ j.val) (hk₁ : k.val ≠ j.val + 1) :
+    let j₀ : Fin n := ⟨j.val, by omega⟩
+    let j₁ : Fin n := ⟨j.val + 1, by omega⟩
     ContinuousOn (fun t : ℝ ↦ (((t - z k : ℝ) : ℂ))⁻¹) (uIcc (z j₀) (z j₁)) := by
   intro j₀ j₁
   have hj₀₁ : z j₀ < z j₁ := hz (by simp [j₀, j₁, Fin.lt_def])
@@ -518,8 +465,8 @@ $\sum_{r=0}^{n-1} B^{\mathrm{reg}}_{j,r} = 0$. -/
 theorem sum_regArrangementBetaEntry_eq_zero {n : ℕ} {z : Fin n → ℝ} (hz : StrictMono z)
     {α : Fin n → ℂ} (hα : ∀ k, -1 < (α k).re) (cNeg cPos : Fin n → ℂ) (j : Fin (n - 1)) :
     ∑ r : Fin n, regArrangementBetaEntry z α cNeg cPos j r = 0 := by
-  let j₀ : Fin n := ⟨j.1, by omega⟩
-  let j₁ : Fin n := ⟨j.1 + 1, by omega⟩
+  let j₀ : Fin n := ⟨j.val, by omega⟩
+  let j₁ : Fin n := ⟨j.val + 1, by omega⟩
   have hj₀₁_ne : j₀ ≠ j₁ := by simp [j₀, j₁, Fin.ext_iff]
   have hz_lt : z j₀ < z j₁ := hz (by simp [j₀, j₁, Fin.lt_def])
   have hz_ne : ((z j₁ - z j₀ : ℝ) : ℂ) ≠ 0 := ofReal_ne_zero.mpr (sub_ne_zero.mpr hz_lt.ne')
@@ -536,8 +483,8 @@ theorem sum_regArrangementBetaEntry_eq_zero {n : ℕ} {z : Fin n → ℝ} (hz : 
           arrangementMasterFn z α cNeg cPos t / ((t - z k : ℝ) : ℂ) := by
     refine Finset.sum_congr rfl fun k hk ↦ ?_
     rw [Finset.mem_erase, Finset.mem_erase] at hk
-    have hk₀ : k.1 ≠ j.1 := fun h ↦ hk.2.1 (Fin.ext h)
-    have hk₁ : k.1 ≠ j.1 + 1 := fun h ↦ hk.1 (Fin.ext h)
+    have hk₀ : k.val ≠ j.val := fun h ↦ hk.2.1 (Fin.ext h)
+    have hk₁ : k.val ≠ j.val + 1 := fun h ↦ hk.1 (Fin.ext h)
     rw [regArrangementBetaEntry_of_ne z α cNeg cPos j hk₀ hk₁, arrangementBetaEntry_apply]
   rw [hrest]
   have hcancel_const :
@@ -599,8 +546,8 @@ theorem sum_regArrangementBetaEntry_eq_zero {n : ℕ} {z : Fin n → ℝ} (hz : 
   rw [hcancel_const]
   refine Finset.sum_eq_zero fun k hk ↦ ?_
   rw [Finset.mem_erase, Finset.mem_erase] at hk
-  have hk₀ : k.1 ≠ j.1 := fun h ↦ hk.2.1 (Fin.ext h)
-  have hk₁ : k.1 ≠ j.1 + 1 := fun h ↦ hk.1 (Fin.ext h)
+  have hk₀ : k.val ≠ j.val := fun h ↦ hk.2.1 (Fin.ext h)
+  have hk₁ : k.val ≠ j.val + 1 := fun h ↦ hk.1 (Fin.ext h)
   have hinv_cont : ContinuousOn (fun t : ℝ ↦ (((t - z k : ℝ) : ℂ))⁻¹) (uIcc (z j₀) (z j₁)) :=
     continuousOn_inv_sub_of_not_mem hz j hk₀ hk₁
   have hint_sub (c : ℝ) : IntervalIntegrable
@@ -629,15 +576,15 @@ theorem sum_regArrangementBetaEntry_eq_zero {n : ℕ} {z : Fin n → ℝ} (hz : 
 
 private lemma arrangementMasterFn_eqOn_Ioo_branch {n : ℕ} {z : Fin n → ℝ} (hz : StrictMono z)
     (α cNeg cPos : Fin n → ℂ) (j : Fin (n - 1)) :
-    let j₀ : Fin n := ⟨j.1, by omega⟩
-    let j₁ : Fin n := ⟨j.1 + 1, by omega⟩
-    let C : ℂ := ∏ k : Fin n, if k.1 ≤ j.1 then cPos k else cNeg k
+    let j₀ : Fin n := ⟨j.val, by omega⟩
+    let j₁ : Fin n := ⟨j.val + 1, by omega⟩
+    let C : ℂ := ∏ k : Fin n, if k.val ≤ j.val then cPos k else cNeg k
     ∀ t ∈ Ioo (z j₀) (z j₁),
       arrangementMasterFn z α cNeg cPos t = C * arrangementMasterFn z α 1 1 t := by
   intro j₀ j₁ C t ht
   rw [arrangementMasterFn_apply, arrangementMasterFn_apply, ← Finset.prod_mul_distrib]
   refine Finset.prod_congr rfl fun k _ ↦ ?_
-  by_cases hle : k.1 ≤ j.1
+  by_cases hle : k.val ≤ j.val
   · have hpos : 0 < t - z k := by
       have hzk : z k ≤ z j₀ := hz.monotone (Fin.le_def.mpr hle)
       linarith [ht.1]
@@ -655,11 +602,11 @@ private lemma arrangementMasterFn_eqOn_Ioo_branch {n : ℕ} {z : Fin n → ℝ} 
 private lemma regArrangementBetaEntry_eq_rowConst_mul {n : ℕ} {z : Fin n → ℝ} (hz : StrictMono z)
     (α cNeg cPos : Fin n → ℂ) (j : Fin (n - 1)) (r : Fin n) :
     regArrangementBetaEntry z α cNeg cPos j r =
-      (∏ k : Fin n, if k.1 ≤ j.1 then cPos k else cNeg k) *
+      (∏ k : Fin n, if k.val ≤ j.val then cPos k else cNeg k) *
         regArrangementBetaEntry z α 1 1 j r := by
-  let j₀ : Fin n := ⟨j.1, by omega⟩
-  let j₁ : Fin n := ⟨j.1 + 1, by omega⟩
-  let C : ℂ := ∏ k : Fin n, if k.1 ≤ j.1 then cPos k else cNeg k
+  let j₀ : Fin n := ⟨j.val, by omega⟩
+  let j₁ : Fin n := ⟨j.val + 1, by omega⟩
+  let C : ℂ := ∏ k : Fin n, if k.val ≤ j.val then cPos k else cNeg k
   have hzab : z j₀ ≤ z j₁ := (hz (by simp [j₀, j₁, Fin.lt_def])).le
   have hΦ : ∀ t ∈ Ioo (z j₀) (z j₁),
       arrangementMasterFn z α cNeg cPos t = C * arrangementMasterFn z α 1 1 t :=
@@ -677,7 +624,7 @@ private lemma regArrangementBetaEntry_eq_rowConst_mul {n : ℕ} {z : Fin n → �
     refine intervalIntegral.integral_congr_Ioo_of_le hzab fun t ht ↦ ?_
     rw [hΦ t ht]
     ring
-  by_cases hr : r.1 ≠ j.1 ∧ r.1 ≠ j.1 + 1
+  by_cases hr : r.val ≠ j.val ∧ r.val ≠ j.val + 1
   · rw [regArrangementBetaEntry_of_ne z α cNeg cPos j hr.1 hr.2,
       regArrangementBetaEntry_of_ne z α 1 1 j hr.1 hr.2,
       arrangementBetaEntry_apply, arrangementBetaEntry_apply]
@@ -691,7 +638,7 @@ private lemma regArrangementBetaEntry_eq_rowConst_mul {n : ℕ} {z : Fin n → �
     change α r * _ = C * (α r * _)
     rw [hdiv_r]
     ring
-  · by_cases hr₁ : r.1 = j.1 + 1
+  · by_cases hr₁ : r.val = j.val + 1
     · rw [regArrangementBetaEntry_of_eq_succ z α cNeg cPos j hr₁,
         regArrangementBetaEntry_of_eq_succ z α 1 1 j hr₁]
       dsimp only
@@ -708,7 +655,7 @@ private lemma regArrangementBetaEntry_eq_rowConst_mul {n : ℕ} {z : Fin n → �
         ring
       rw [hsum]
       ring
-    · have hr₀ : r.1 = j.1 := by tauto
+    · have hr₀ : r.val = j.val := by tauto
       rw [regArrangementBetaEntry_of_eq z α cNeg cPos j hr₀,
         regArrangementBetaEntry_of_eq z α 1 1 j hr₀]
       dsimp only
@@ -727,38 +674,38 @@ private lemma regArrangementBetaEntry_eq_rowConst_mul {n : ℕ} {z : Fin n → �
       ring
 
 private lemma prod_rowConst_eq (n : ℕ) (cNeg cPos : Fin n → ℂ) :
-    (∏ j : Fin (n - 1), ∏ k : Fin n, if k.1 ≤ j.1 then cPos k else cNeg k) =
-      ∏ k : Fin n, cPos k ^ (n - 1 - k.1) * cNeg k ^ k.1 := by
+    (∏ j : Fin (n - 1), ∏ k : Fin n, if k.val ≤ j.val then cPos k else cNeg k) =
+      ∏ k : Fin n, cPos k ^ (n - 1 - k.val) * cNeg k ^ k.val := by
   rw [Finset.prod_comm]
   refine Finset.prod_congr rfl fun k _ ↦ ?_
-  have hsplit : (∏ j : Fin (n - 1), if k.1 ≤ j.1 then cPos k else cNeg k) =
-      (∏ _j ∈ Finset.univ.filter (fun j : Fin (n - 1) ↦ k.1 ≤ j.1), cPos k) *
-        (∏ _j ∈ Finset.univ.filter (fun j : Fin (n - 1) ↦ ¬ k.1 ≤ j.1), cNeg k) := by
+  have hsplit : (∏ j : Fin (n - 1), if k.val ≤ j.val then cPos k else cNeg k) =
+      (∏ _j ∈ Finset.univ.filter (fun j : Fin (n - 1) ↦ k.val ≤ j.val), cPos k) *
+        (∏ _j ∈ Finset.univ.filter (fun j : Fin (n - 1) ↦ ¬ k.val ≤ j.val), cNeg k) := by
     rw [Finset.prod_ite]
   rw [hsplit, Finset.prod_const, Finset.prod_const]
   congr 1
   · congr 1
     simpa using Finset.card_bij
-      (fun (j : Fin (n - 1)) (hj : j ∈ Finset.univ.filter (fun j : Fin (n - 1) ↦ k.1 ≤ j.1)) ↦
-        (⟨j.1 - k.1, by have hmem := (Finset.mem_filter.mp hj).2; omega⟩ : Fin (n - 1 - k.1)))
+      (fun (j : Fin (n - 1)) (hj : j ∈ Finset.univ.filter (fun j : Fin (n - 1) ↦ k.val ≤ j.val)) ↦
+        (⟨j.val - k.val, by have hmem := (Finset.mem_filter.mp hj).2; omega⟩ : Fin (n - 1 - k.val)))
       (fun _ _ ↦ Finset.mem_univ _)
       (fun j₁ hj₁ j₂ hj₂ h ↦ by
         have h1 := (Finset.mem_filter.mp hj₁).2
         have h2 := (Finset.mem_filter.mp hj₂).2
         simp only [Fin.mk.injEq] at h
         ext; omega)
-      (fun t _ ↦ ⟨⟨k.1 + t.1, by omega⟩,
+      (fun t _ ↦ ⟨⟨k.val + t.val, by omega⟩,
         Finset.mem_filter.mpr ⟨Finset.mem_univ _, by dsimp; omega⟩,
         by ext; dsimp; omega⟩)
   · congr 1
     rcases n with _ | m
     · exact k.elim0
     · simpa using Finset.card_bij
-        (fun (j : Fin m) (hj : j ∈ Finset.univ.filter (fun j : Fin m ↦ ¬ k.1 ≤ j.1)) ↦
-          (⟨j.1, by have hmem := (Finset.mem_filter.mp hj).2; omega⟩ : Fin k.1))
+        (fun (j : Fin m) (hj : j ∈ Finset.univ.filter (fun j : Fin m ↦ ¬ k.val ≤ j.val)) ↦
+          (⟨j.val, by have hmem := (Finset.mem_filter.mp hj).2; omega⟩ : Fin k.val))
         (fun _ _ ↦ Finset.mem_univ _)
         (fun _ _ _ _ h ↦ by simp only [Fin.mk.injEq] at h; ext; exact h)
-        (fun t _ ↦ ⟨⟨t.1, by omega⟩,
+        (fun t _ ↦ ⟨⟨t.val, by omega⟩,
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, by dsimp; omega⟩,
           by ext; rfl⟩)
 
@@ -766,28 +713,28 @@ private lemma prod_rayPowerBranch_eq_const_mul {n : ℕ} {z : Fin n → ℝ} (hz
     (α cNeg cPos : Fin n → ℂ) :
     (∏ j : Fin n, ∏ l ∈ Finset.univ.erase j,
         rayPowerBranch (α l) (cNeg l) (cPos l) (z j - z l)) =
-      (∏ k : Fin n, cPos k ^ (n - 1 - k.1) * cNeg k ^ k.1) *
+      (∏ k : Fin n, cPos k ^ (n - 1 - k.val) * cNeg k ^ k.val) *
         ∏ j : Fin n, ∏ l ∈ Finset.univ.erase j,
           rayPowerBranch (α l) 1 1 (z j - z l) := by
   have hfactor : ∀ j : Fin n, ∀ l ∈ Finset.univ.erase j,
       rayPowerBranch (α l) (cNeg l) (cPos l) (z j - z l) =
-        (if l.1 ≤ j.1 then cPos l else cNeg l) * rayPowerBranch (α l) 1 1 (z j - z l) := by
+        (if l.val ≤ j.val then cPos l else cNeg l) * rayPowerBranch (α l) 1 1 (z j - z l) := by
     intro j l hl
     have hne : l ≠ j := Finset.ne_of_mem_erase hl
     rcases lt_or_gt_of_ne hne with hlt | hgt
-    · have hle : l.1 ≤ j.1 := hlt.le
+    · have hle : l.val ≤ j.val := hlt.le
       have hpos : 0 < z j - z l := sub_pos.mpr (hz hlt)
       rw [ite_eq_left_iff.mpr fun h ↦ absurd hle h, rayPowerBranch_of_pos hpos,
         rayPowerBranch_of_pos hpos]
       simp
-    · have hnle : ¬ l.1 ≤ j.1 := not_le.mpr hgt
+    · have hnle : ¬ l.val ≤ j.val := not_le.mpr hgt
       have hneg : z j - z l < 0 := sub_neg.mpr (hz hgt)
       rw [ite_eq_right_iff.mpr fun h ↦ absurd h hnle, rayPowerBranch_of_neg hneg,
         rayPowerBranch_of_neg hneg]
       simp
   have hsplit : (∏ j : Fin n, ∏ l ∈ Finset.univ.erase j,
       rayPowerBranch (α l) (cNeg l) (cPos l) (z j - z l)) =
-      (∏ j : Fin n, ∏ l ∈ Finset.univ.erase j, if l.1 ≤ j.1 then cPos l else cNeg l) *
+      (∏ j : Fin n, ∏ l ∈ Finset.univ.erase j, if l.val ≤ j.val then cPos l else cNeg l) *
         ∏ j : Fin n, ∏ l ∈ Finset.univ.erase j, rayPowerBranch (α l) 1 1 (z j - z l) := by
     rw [← Finset.prod_mul_distrib]
     refine Finset.prod_congr rfl fun j _ ↦ ?_
@@ -795,16 +742,16 @@ private lemma prod_rayPowerBranch_eq_const_mul {n : ℕ} {z : Fin n → ℝ} (hz
     exact Finset.prod_congr rfl fun l hl ↦ hfactor j l hl
   rw [hsplit]
   congr 1
-  have hswap : (∏ j : Fin n, ∏ l ∈ Finset.univ.erase j, if l.1 ≤ j.1 then cPos l else cNeg l) =
-      ∏ l : Fin n, ∏ _j ∈ Finset.univ.erase l, if l.1 ≤ _j.1 then cPos l else cNeg l := by
-    have hdiag (j : Fin n) : (∏ l ∈ Finset.univ.erase j, if l.1 ≤ j.1 then cPos l else cNeg l) =
-        ∏ l : Fin n, if l = j then 1 else if l.1 ≤ j.1 then cPos l else cNeg l := by
+  have hswap : (∏ j : Fin n, ∏ l ∈ Finset.univ.erase j, if l.val ≤ j.val then cPos l else cNeg l) =
+      ∏ l : Fin n, ∏ _j ∈ Finset.univ.erase l, if l.val ≤ _j.val then cPos l else cNeg l := by
+    have hdiag (j : Fin n) : (∏ l ∈ Finset.univ.erase j, if l.val ≤ j.val then cPos l else cNeg l) =
+        ∏ l : Fin n, if l = j then 1 else if l.val ≤ j.val then cPos l else cNeg l := by
       rw [← Finset.prod_erase_mul Finset.univ _ (Finset.mem_univ j), ite_eq_left rfl, mul_one]
       refine Finset.prod_congr rfl fun l hl ↦ ?_
       rw [ite_eq_right (Finset.ne_of_mem_erase hl)]
     have hdiag' (l : Fin n) :
-        (∏ j ∈ Finset.univ.erase l, if l.1 ≤ j.1 then cPos l else cNeg l) =
-          ∏ j : Fin n, if l = j then 1 else if l.1 ≤ j.1 then cPos l else cNeg l := by
+        (∏ j ∈ Finset.univ.erase l, if l.val ≤ j.val then cPos l else cNeg l) =
+          ∏ j : Fin n, if l = j then 1 else if l.val ≤ j.val then cPos l else cNeg l := by
       rw [← Finset.prod_erase_mul Finset.univ _ (Finset.mem_univ l), ite_eq_left rfl, mul_one]
       refine Finset.prod_congr rfl fun j hj ↦ ?_
       rw [ite_eq_right (Finset.ne_of_mem_erase hj).symm]
@@ -812,42 +759,42 @@ private lemma prod_rayPowerBranch_eq_const_mul {n : ℕ} {z : Fin n → ℝ} (hz
     exact Finset.prod_comm
   rw [hswap]
   refine Finset.prod_congr rfl fun l _ ↦ ?_
-  have hsplit_l : (∏ j ∈ Finset.univ.erase l, if l.1 ≤ j.1 then cPos l else cNeg l) =
-      (∏ _j ∈ (Finset.univ.erase l).filter (fun j : Fin n ↦ l.1 ≤ j.1), cPos l) *
-        (∏ _j ∈ (Finset.univ.erase l).filter (fun j : Fin n ↦ ¬ l.1 ≤ j.1), cNeg l) := by
+  have hsplit_l : (∏ j ∈ Finset.univ.erase l, if l.val ≤ j.val then cPos l else cNeg l) =
+      (∏ _j ∈ (Finset.univ.erase l).filter (fun j : Fin n ↦ l.val ≤ j.val), cPos l) *
+        (∏ _j ∈ (Finset.univ.erase l).filter (fun j : Fin n ↦ ¬ l.val ≤ j.val), cNeg l) := by
     rw [Finset.prod_ite]
   rw [hsplit_l, Finset.prod_const, Finset.prod_const]
   congr 1
   · congr 1
     simpa using Finset.card_bij
-      (fun (j : Fin n) (hj : j ∈ (Finset.univ.erase l).filter (fun j : Fin n ↦ l.1 ≤ j.1)) ↦
-        (⟨j.1 - (l.1 + 1), by
+      (fun (j : Fin n) (hj : j ∈ (Finset.univ.erase l).filter (fun j : Fin n ↦ l.val ≤ j.val)) ↦
+        (⟨j.val - (l.val + 1), by
           have hmem := Finset.mem_filter.mp hj
           have hne : j ≠ l := Finset.ne_of_mem_erase hmem.1
           have hle := hmem.2
-          have hval : j.1 ≠ l.1 := fun h ↦ hne (Fin.ext h)
-          omega⟩ : Fin (n - 1 - l.1)))
+          have hval : j.val ≠ l.val := fun h ↦ hne (Fin.ext h)
+          omega⟩ : Fin (n - 1 - l.val)))
       (fun _ _ ↦ Finset.mem_univ _)
       (fun j₁ hj₁ j₂ hj₂ h ↦ by
         have h1 := Finset.mem_filter.mp hj₁
         have h2 := Finset.mem_filter.mp hj₂
-        have hne1 : j₁.1 ≠ l.1 := fun e ↦ (Finset.ne_of_mem_erase h1.1) (Fin.ext e)
-        have hne2 : j₂.1 ≠ l.1 := fun e ↦ (Finset.ne_of_mem_erase h2.1) (Fin.ext e)
+        have hne1 : j₁.val ≠ l.val := fun e ↦ (Finset.ne_of_mem_erase h1.1) (Fin.ext e)
+        have hne2 : j₂.val ≠ l.val := fun e ↦ (Finset.ne_of_mem_erase h2.1) (Fin.ext e)
         have hle1 := h1.2
         have hle2 := h2.2
         simp only [Fin.mk.injEq] at h
         ext; omega)
-      (fun t _ ↦ ⟨⟨l.1 + 1 + t.1, by omega⟩,
+      (fun t _ ↦ ⟨⟨l.val + 1 + t.val, by omega⟩,
         Finset.mem_filter.mpr ⟨Finset.mem_erase.mpr
           ⟨by simp [Fin.ext_iff]; omega, Finset.mem_univ _⟩, by dsimp; omega⟩,
         by ext; dsimp; omega⟩)
   · congr 1
     simpa using Finset.card_bij
-      (fun (j : Fin n) (hj : j ∈ (Finset.univ.erase l).filter (fun j : Fin n ↦ ¬ l.1 ≤ j.1)) ↦
-        (⟨j.1, by have hmem := (Finset.mem_filter.mp hj).2; omega⟩ : Fin l.1))
+      (fun (j : Fin n) (hj : j ∈ (Finset.univ.erase l).filter (fun j : Fin n ↦ ¬ l.val ≤ j.val)) ↦
+        (⟨j.val, by have hmem := (Finset.mem_filter.mp hj).2; omega⟩ : Fin l.val))
       (fun _ _ ↦ Finset.mem_univ _)
       (fun _ _ _ _ h ↦ by simp only [Fin.mk.injEq] at h; ext; exact h)
-      (fun t _ ↦ ⟨⟨t.1, by omega⟩,
+      (fun t _ ↦ ⟨⟨t.val, by omega⟩,
         Finset.mem_filter.mpr ⟨Finset.mem_erase.mpr
           ⟨by simp [Fin.ext_iff]; omega, Finset.mem_univ _⟩, by dsimp; omega⟩,
         by ext; rfl⟩)
@@ -859,24 +806,24 @@ determinant identity to $c_- = c_+ = 1$. -/
 theorem det_regArrangementBetaEntry_eq_branch_mul_ones {n : ℕ} {z : Fin n → ℝ} (hz : StrictMono z)
     (α cNeg cPos : Fin n → ℂ) :
     ((Matrix.of fun j l : Fin (n - 1) ↦
-        regArrangementBetaEntry z α cNeg cPos j ⟨l.1, by omega⟩).det =
-      (∏ k : Fin n, cPos k ^ (n - 1 - k.1) * cNeg k ^ k.1) *
+        regArrangementBetaEntry z α cNeg cPos j ⟨l.val, by omega⟩).det =
+      (∏ k : Fin n, cPos k ^ (n - 1 - k.val) * cNeg k ^ k.val) *
         (Matrix.of fun j l : Fin (n - 1) ↦
-          regArrangementBetaEntry z α 1 1 j ⟨l.1, by omega⟩).det) ∧
+          regArrangementBetaEntry z α 1 1 j ⟨l.val, by omega⟩).det) ∧
     ((∏ j : Fin n, ∏ l ∈ Finset.univ.erase j,
         rayPowerBranch (α l) (cNeg l) (cPos l) (z j - z l)) =
-      (∏ k : Fin n, cPos k ^ (n - 1 - k.1) * cNeg k ^ k.1) *
+      (∏ k : Fin n, cPos k ^ (n - 1 - k.val) * cNeg k ^ k.val) *
         ∏ j : Fin n, ∏ l ∈ Finset.univ.erase j,
           rayPowerBranch (α l) 1 1 (z j - z l)) := by
   refine ⟨?_, prod_rayPowerBranch_eq_const_mul hz α cNeg cPos⟩
-  let rowC : Fin (n - 1) → ℂ := fun j ↦ ∏ k : Fin n, if k.1 ≤ j.1 then cPos k else cNeg k
+  let rowC : Fin (n - 1) → ℂ := fun j ↦ ∏ k : Fin n, if k.val ≤ j.val then cPos k else cNeg k
   let M : Matrix (Fin (n - 1)) (Fin (n - 1)) ℂ :=
-    Matrix.of fun j l ↦ regArrangementBetaEntry z α 1 1 j ⟨l.1, by omega⟩
+    Matrix.of fun j l ↦ regArrangementBetaEntry z α 1 1 j ⟨l.val, by omega⟩
   have hmat : (Matrix.of fun j l : Fin (n - 1) ↦
-      regArrangementBetaEntry z α cNeg cPos j ⟨l.1, by omega⟩) = Matrix.diagonal rowC * M := by
+      regArrangementBetaEntry z α cNeg cPos j ⟨l.val, by omega⟩) = Matrix.diagonal rowC * M := by
     ext j l
     simp only [Matrix.of_apply, Matrix.diagonal_mul, M, rowC]
-    exact regArrangementBetaEntry_eq_rowConst_mul hz α cNeg cPos j ⟨l.1, by omega⟩
+    exact regArrangementBetaEntry_eq_rowConst_mul hz α cNeg cPos j ⟨l.val, by omega⟩
   rw [hmat, Matrix.det_mul, Matrix.det_diagonal]
   simp only [rowC, prod_rowConst_eq]
   rfl

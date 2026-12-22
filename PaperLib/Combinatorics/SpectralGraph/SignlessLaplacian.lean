@@ -4,6 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Signless.Basic
+
 public import PaperLib.Combinatorics.SpectralGraph.SpectralRadius
 public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
 
@@ -13,22 +15,19 @@ import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Nonnegative
 /-!
 # The Signless Laplacian Matrix, Spectral Radius, and Merris–Das Bounds
 
-This module develops the signless Laplacian matrix `SimpleGraph.signlessLapMatrix` (`Q(G) = D(G) +
-A(G)`) of a finite simple graph, its real spectral radius `SimpleGraph.signlessLapSpectralRadius`
-(`q(G)`), Rayleigh quotient characterizations, nonnegative Perron eigenvectors, subgraph
-monotonicity, Merris's average 2-degree spectral bound, and Das's sharp edge-count upper bound
-`SimpleGraph.dasBound`, together with concrete `[Nontrivial]` and sharpness witnesses.
+This module develops additional properties of the signless Laplacian matrix
+`SimpleGraph.signlessLapMatrix` (`Q(G) = D(G) + A(G)`, imported from
+`TauCeti.Combinatorics.SimpleGraph.LapMatrix.Signless.Basic`), its real spectral radius
+`SimpleGraph.signlessLapSpectralRadius` (`q(G)`), Rayleigh quotient characterizations, nonnegative
+Perron eigenvectors, subgraph monotonicity, Merris's average 2-degree spectral bound, and Das's
+sharp edge-count upper bound `SimpleGraph.dasBound`, together with concrete `[Nontrivial]` and
+sharpness witnesses.
 
 ## Main declarations
 
-- **Signless Laplacian matrix (`SimpleGraph`)**:
-  `SimpleGraph.signlessLapMatrix`, `SimpleGraph.signlessLapMatrix_def`,
-  `SimpleGraph.isSymm_signlessLapMatrix`, `SimpleGraph.isHermitian_signlessLapMatrix`,
-  `SimpleGraph.signlessLapMatrix_apply_eq`, `SimpleGraph.signlessLapMatrix_apply_ne`,
-  `SimpleGraph.signlessLapMatrix_bot`, `SimpleGraph.signlessLapMatrix_nonneg`,
-  `SimpleGraph.signlessLapMatrix_mulVec_apply`, `SimpleGraph.dotProduct_signlessLapMatrix_mulVec`,
+- **Signless Laplacian matrix helpers (`SimpleGraph`)**:
+  `SimpleGraph.dotProduct_signlessLapMatrix_mulVec`,
   `SimpleGraph.dotProduct_signlessLapMatrix_mulVec_nonneg`,
-  `SimpleGraph.posSemidef_signlessLapMatrix`, `SimpleGraph.Iso.reindex_signlessLapMatrix`,
   `SimpleGraph.IsRegularOfDegree.signlessLapMatrix_mulVec_one`.
 - **Signless Laplacian spectral radius (`SimpleGraph`)**:
   `SimpleGraph.signlessLapSpectralRadius`, `SimpleGraph.signlessLapSpectralRadius_def`,
@@ -54,6 +53,11 @@ monotonicity, Merris's average 2-degree spectral bound, and Das's sharp edge-cou
   `SimpleGraph.signlessLapSpectralRadius_bot_fin_two`,
   `SimpleGraph.signlessLapSpectralRadius_top_fin_three`,
   `SimpleGraph.not_signlessLapSpectralRadius_le_dasBound_fin_one`.
+
+## References
+
+* Vladimir I. Benediktovich, *Spectral conditions of pancyclicity for t-tough graphs*,
+  arXiv:2406.17089 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -62,77 +66,11 @@ open scoped NNReal ENNReal Matrix
 
 namespace SimpleGraph
 
-/-! ### 1. The Signless Laplacian Matrix -/
+/-! ### 1. Signless Laplacian Matrix Helpers -/
 
 section SignlessLapMatrix
 
 variable {V : Type*}
-
-/-- The *signless Laplacian matrix* `Q(G) = D(G) + A(G)` of a finite simple graph `G` over `R`,
-defined as the sum of its degree matrix and adjacency matrix. -/
-def signlessLapMatrix (G : SimpleGraph V) (R : Type*) [AddMonoidWithOne R] [Fintype V]
-    [DecidableEq V] [DecidableRel G.Adj] : Matrix V V R :=
-  G.degMatrix R + G.adjMatrix R
-
-/-- Definitional expansion of `SimpleGraph.signlessLapMatrix`. -/
-theorem signlessLapMatrix_def (G : SimpleGraph V) (R : Type*) [AddMonoidWithOne R] [Fintype V]
-    [DecidableEq V] [DecidableRel G.Adj] :
-    G.signlessLapMatrix R = G.degMatrix R + G.adjMatrix R :=
-  rfl
-
-/-- The signless Laplacian matrix `G.signlessLapMatrix R` is symmetric. -/
-theorem isSymm_signlessLapMatrix (G : SimpleGraph V) (R : Type*) [AddMonoidWithOne R] [Fintype V]
-    [DecidableEq V] [DecidableRel G.Adj] :
-    (G.signlessLapMatrix R).IsSymm :=
-  (G.isSymm_degMatrix R).add G.isSymm_adjMatrix
-
-/-- The signless Laplacian matrix `G.signlessLapMatrix R` is Hermitian over any non-associative
-star semiring `R`. -/
-theorem isHermitian_signlessLapMatrix (G : SimpleGraph V) (R : Type*) [NonAssocSemiring R]
-    [StarRing R] [Fintype V] [DecidableEq V] [DecidableRel G.Adj] :
-    (G.signlessLapMatrix R).IsHermitian :=
-  (G.isHermitian_degMatrix R).add (G.isHermitian_adjMatrix R)
-
-/-- The diagonal `(v, v)` entry of `G.signlessLapMatrix R` equals `G.degree v`. -/
-@[simp, grind =]
-theorem signlessLapMatrix_apply_eq (G : SimpleGraph V) (R : Type*) [AddMonoidWithOne R] [Fintype V]
-    [DecidableEq V] [DecidableRel G.Adj] (v : V) :
-    G.signlessLapMatrix R v v = G.degree v := by
-  simp [signlessLapMatrix_def, degMatrix, adjMatrix_apply]
-
-/-- An off-diagonal `(u, v)` entry (`u ≠ v`) of `G.signlessLapMatrix R` equals `1` if `G.Adj u v`
-and `0` otherwise. -/
-@[simp, grind =]
-theorem signlessLapMatrix_apply_ne (G : SimpleGraph V) (R : Type*) [AddMonoidWithOne R] [Fintype V]
-    [DecidableEq V] [DecidableRel G.Adj] {u v : V} (h : u ≠ v) :
-    G.signlessLapMatrix R u v = if G.Adj u v then 1 else 0 := by
-  simp [signlessLapMatrix_def, degMatrix, h, adjMatrix_apply]
-
-/-- The signless Laplacian matrix of the edgeless graph `⊥` is `0`. -/
-@[simp]
-theorem signlessLapMatrix_bot (R : Type*) [AddMonoidWithOne R] [Fintype V] [DecidableEq V]
-    [DecidableRel (⊥ : SimpleGraph V).Adj] :
-    (⊥ : SimpleGraph V).signlessLapMatrix R = 0 := by
-  ext u v
-  by_cases h : u = v <;> simp [h]
-
-/-- Every entry of the real signless Laplacian matrix `G.signlessLapMatrix ℝ` is nonnegative. -/
-theorem signlessLapMatrix_nonneg (G : SimpleGraph V) [Fintype V] [DecidableEq V]
-    [DecidableRel G.Adj] (u v : V) :
-    0 ≤ G.signlessLapMatrix ℝ u v := by
-  by_cases h : u = v
-  · subst h
-    simp
-  · simp only [signlessLapMatrix_apply_ne G ℝ h]
-    split_ifs <;> norm_num
-
-/-- Action of `G.signlessLapMatrix R` on a vector `x : V → R`:
-`(G.signlessLapMatrix R *ᵥ x) v = G.degree v * x v + ∑ u ∈ G.neighborFinset v, x u`. -/
-theorem signlessLapMatrix_mulVec_apply {R : Type*} [NonAssocSemiring R] [Fintype V] [DecidableEq V]
-    (G : SimpleGraph V) [DecidableRel G.Adj] (v : V) (x : V → R) :
-    (G.signlessLapMatrix R *ᵥ x) v = G.degree v * x v + ∑ u ∈ G.neighborFinset v, x u := by
-  simp_rw [signlessLapMatrix_def, Matrix.add_mulVec, Pi.add_apply, degMatrix_mulVec_apply,
-    adjMatrix_mulVec_apply]
 
 /-- Quadratic-form identity for the signless Laplacian matrix over any field of characteristic
 zero: `x ⬝ᵥ (G.signlessLapMatrix R *ᵥ x) = (∑ i, ∑ j, if G.Adj i j then (x i + x j) ^ 2 else 0) /
@@ -160,42 +98,6 @@ theorem dotProduct_signlessLapMatrix_mulVec_nonneg [Fintype V] [DecidableEq V] (
   rw [dotProduct_signlessLapMatrix_mulVec]
   positivity
 
-/-- The real signless Laplacian matrix `G.signlessLapMatrix ℝ` is positive semidefinite. -/
-theorem posSemidef_signlessLapMatrix [Fintype V] [DecidableEq V] (G : SimpleGraph V)
-    [DecidableRel G.Adj] :
-    (G.signlessLapMatrix ℝ).PosSemidef := by
-  refine .of_dotProduct_mulVec_nonneg (G.isHermitian_signlessLapMatrix ℝ) fun x ↦ ?_
-  rw [star_trivial]
-  exact G.dotProduct_signlessLapMatrix_mulVec_nonneg x
-
-private lemma iso_degree_eq {W : Type*} [Fintype V] [Fintype W] {G : SimpleGraph V}
-    {H : SimpleGraph W} [DecidableRel G.Adj] [DecidableRel H.Adj] (e : G ≃g H) (v : V) :
-    H.degree (e v) = G.degree v :=
-  e.toEmbedding.degree_eq_of_neighborSet_subset_range fun w _ ↦ ⟨e.symm w, e.apply_symm_apply w⟩
-
-/-- A graph isomorphism `e : G ≃g H` conjugates `G.signlessLapMatrix R` to
-`H.signlessLapMatrix R` via `Matrix.reindex`. -/
-theorem Iso.reindex_signlessLapMatrix {W : Type*} [Fintype V] [Fintype W] [DecidableEq V]
-    [DecidableEq W] {G : SimpleGraph V} {H : SimpleGraph W} [DecidableRel G.Adj]
-    [DecidableRel H.Adj] (e : G ≃g H) (R : Type*) [AddMonoidWithOne R] :
-    (G.signlessLapMatrix R).reindex e e = H.signlessLapMatrix R := by
-  ext u v
-  rw [Matrix.reindex_apply, Matrix.submatrix_apply]
-  let u' : V := e.symm u
-  let v' : V := e.symm v
-  have hu' : e u' = u := e.apply_symm_apply u
-  have hv' : e v' = v := e.apply_symm_apply v
-  change G.signlessLapMatrix R u' v' = H.signlessLapMatrix R u v
-  by_cases huv : u = v
-  · subst huv
-    have hdeg : H.degree u = G.degree u' := by rw [← hu', iso_degree_eq]
-    rw [show v' = u' from rfl, signlessLapMatrix_apply_eq, signlessLapMatrix_apply_eq, hdeg]
-  · have huv' : u' ≠ v' := fun h ↦ huv (by rw [← hu', ← hv', h])
-    rw [signlessLapMatrix_apply_ne G R huv', signlessLapMatrix_apply_ne H R huv]
-    have hadj : G.Adj u' v' ↔ H.Adj u v := by
-      simpa only [hu', hv'] using (e.map_rel_iff (a := u') (b := v')).symm
-    simp only [hadj]
-
 /-- For a `d`-regular finite simple graph `G`, the all-ones vector `1 : V → R` is an eigenvector of
 `G.signlessLapMatrix R` with eigenvalue `2 * d`. -/
 theorem IsRegularOfDegree.signlessLapMatrix_mulVec_one {G : SimpleGraph V} [Fintype V]
@@ -203,9 +105,7 @@ theorem IsRegularOfDegree.signlessLapMatrix_mulVec_one {G : SimpleGraph V} [Fint
     [NonAssocSemiring R] :
     G.signlessLapMatrix R *ᵥ (1 : V → R) = (2 * (d : R)) • (1 : V → R) := by
   ext v
-  simp only [signlessLapMatrix_mulVec_apply, Pi.one_apply, mul_one, Finset.sum_const,
-    card_neighborFinset_eq_degree, nsmul_eq_mul, Pi.smul_apply, smul_eq_mul, hd.degree_eq v,
-    two_mul]
+  simpa [Pi.one_def, hd.degree_eq v] using congrFun (G.signlessLapMatrix_mulVec_one (R := R)) v
 
 end SignlessLapMatrix
 
@@ -217,14 +117,14 @@ variable {V : Type*} [Fintype V]
 
 private lemma signlessLapMatrix_congr_decEq {G : SimpleGraph V} [DecidableRel G.Adj]
     (d₁ d₂ : DecidableEq V) :
-    @signlessLapMatrix V G ℝ _ _ d₁ _ = @signlessLapMatrix V G ℝ _ _ d₂ _ := by
+    @signlessLapMatrix V _ d₁ G _ ℝ _ = @signlessLapMatrix V _ d₂ G _ ℝ _ := by
   have hd : d₁ = d₂ := Subsingleton.elim d₁ d₂
   subst hd
   rfl
 
 private lemma signlessLapMatrix_eq_of_eq [DecidableEq V] {H G : SimpleGraph V}
     {dH : DecidableRel H.Adj} {dG : DecidableRel G.Adj} (hHG : H = G) :
-    @signlessLapMatrix V H ℝ _ _ _ dH = @signlessLapMatrix V G ℝ _ _ _ dG := by
+    @signlessLapMatrix V _ _ H dH ℝ _ = @signlessLapMatrix V _ _ G dG ℝ _ := by
   subst hHG
   have hd : dH = dG := funext₂ fun _ _ ↦ Subsingleton.elim _ _
   subst hd
@@ -269,7 +169,10 @@ theorem signlessLapSpectralRadius_isEmpty [IsEmpty V] (G : SimpleGraph V) [Decid
 theorem signlessLapSpectralRadius_bot [DecidableRel (⊥ : SimpleGraph V).Adj] :
     (⊥ : SimpleGraph V).signlessLapSpectralRadius = 0 := by
   classical
-  rw [signlessLapSpectralRadius_def, signlessLapMatrix_bot, Matrix.realSpectralRadius_zero]
+  rw [signlessLapSpectralRadius_def]
+  have hbot : (⊥ : SimpleGraph V).signlessLapMatrix ℝ = 0 := by
+    convert SimpleGraph.signlessLapMatrix_bot (V := V) ℝ
+  rw [hbot, Matrix.realSpectralRadius_zero]
 
 /-- On a nonempty finite vertex type, `G.signlessLapSpectralRadius` equals the largest eigenvalue
 `maxEigenvalue` of `G.signlessLapMatrix ℝ`. -/
@@ -278,7 +181,7 @@ theorem signlessLapSpectralRadius_eq_maxEigenvalue [Nonempty V] [DecidableEq V] 
     G.signlessLapSpectralRadius = (G.isSymm_signlessLapMatrix ℝ).maxEigenvalue := by
   rw [signlessLapSpectralRadius_def]
   exact (G.isSymm_signlessLapMatrix ℝ).realSpectralRadius_eq_maxEigenvalue_of_nonneg
-    G.signlessLapMatrix_nonneg
+    G.signlessLapMatrix_apply_nonneg
 
 /-- On a nonempty finite vertex type, `G.signlessLapSpectralRadius` equals the leading eigenvalue
 `eigenvalues₀ ⟨0, Fintype.card_pos⟩` of `G.signlessLapMatrix ℝ`. -/
@@ -317,7 +220,7 @@ theorem exists_unit_nonneg_eigenvector_signlessLapSpectralRadius [Nonempty V] [D
     ∃ v : V → ℝ, (∀ i, 0 ≤ v i) ∧ v ⬝ᵥ v = 1 ∧
       G.signlessLapMatrix ℝ *ᵥ v = G.signlessLapSpectralRadius • v := by
   obtain ⟨r, hr0, hρ, w, hw0, hw_ne, hQw⟩ :=
-    Matrix.exists_mulVec_eq_smul_of_nonneg G.signlessLapMatrix_nonneg
+    Matrix.exists_mulVec_eq_smul_of_nonneg G.signlessLapMatrix_apply_nonneg
   have hr_eq : G.signlessLapSpectralRadius = r := by
     rw [signlessLapSpectralRadius_def, Matrix.realSpectralRadius_def]
     change (spectralRadius ℂ ((G.signlessLapMatrix ℝ).map (↑) : Matrix V V ℂ)).toReal = r
@@ -349,7 +252,7 @@ private lemma iso_signlessLapSpectralRadius_le {W : Type*} [Fintype W] {G : Simp
     have hQw_vec : ∀ a : W,
         (H.signlessLapMatrix ℝ *ᵥ w) a =
           (G.signlessLapMatrix ℝ *ᵥ v) (e.toEquiv.symm a) := fun a ↦ by
-      rw [← e.reindex_signlessLapMatrix ℝ, Matrix.mulVec, Matrix.mulVec, dotProduct, dotProduct]
+      rw [← e.reindex_signlessLapMatrix, Matrix.mulVec, Matrix.mulVec, dotProduct, dotProduct]
       refine Fintype.sum_equiv e.toEquiv.symm _ _ fun b ↦ ?_
       simp only [Matrix.reindex_apply, Matrix.submatrix_apply, w]
       rfl
@@ -375,7 +278,7 @@ theorem IsRegularOfDegree.signlessLapSpectralRadius_eq [Nonempty V] {G : SimpleG
     G.signlessLapSpectralRadius = 2 * (d : ℝ) := by
   classical
   rw [signlessLapSpectralRadius_def]
-  exact Matrix.realSpectralRadius_eq_of_mulVec_eq_smul G.signlessLapMatrix_nonneg
+  exact Matrix.realSpectralRadius_eq_of_mulVec_eq_smul G.signlessLapMatrix_apply_nonneg
     (fun _ ↦ zero_lt_one) (hd.signlessLapMatrix_mulVec_one ℝ)
 
 /-- The complete graph `⊤ : SimpleGraph V` on a nonempty finite vertex type has signless Laplacian
@@ -457,7 +360,7 @@ theorem exists_pos_degree_signlessLapSpectralRadius_le_degree_add_avg
     rw [signlessLapMatrix_mulVec_apply, Pi.smul_apply, smul_eq_mul] at hrow
     have hN : G.neighborFinset u = ∅ :=
       Finset.card_eq_zero.mp (by rwa [card_neighborFinset_eq_degree])
-    rw [hu, Nat.cast_zero, zero_mul, hN, Finset.sum_empty, add_zero] at hrow
+    rw [hN, Finset.sum_empty] at hrow
     exact (mul_eq_zero.mp hrow.symm).resolve_left hq_pos.ne'
   let S : Finset V := Finset.univ.filter fun u ↦ 0 < G.degree u
   have hS : S.Nonempty := ⟨a, Finset.mem_filter.mpr ⟨Finset.mem_univ a, ha_deg⟩⟩
@@ -478,7 +381,8 @@ theorem exists_pos_degree_signlessLapSpectralRadius_le_degree_add_avg
     rwa [div_mul_cancel₀ _ hv_deg_pos.ne'] at hmul_pos
   refine ⟨v, hv_deg, ?_⟩
   have hrow := congrFun heig v
-  rw [signlessLapMatrix_mulVec_apply, Pi.smul_apply, smul_eq_mul] at hrow
+  rw [signlessLapMatrix_mulVec_apply, Finset.sum_add_distrib, Finset.sum_const,
+    card_neighborFinset_eq_degree, nsmul_eq_mul, Pi.smul_apply, smul_eq_mul] at hrow
   have hsum_le :
       ∑ u ∈ G.neighborFinset v, x u ≤
         ∑ u ∈ G.neighborFinset v, (G.degree u : ℝ) * (x v / (G.degree v : ℝ)) := by

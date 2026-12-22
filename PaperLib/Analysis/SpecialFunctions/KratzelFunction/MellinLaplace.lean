@@ -29,6 +29,12 @@ Laplace integral in terms of `Real.kratzel`.
   `Real.integral_Ioi_rpow_mul_exp_neg_rpow_sub_mul`, `Real.integral_Ioi_stacy_laplace_nat`:
   integrability and Krätzel closed form for the Laplace integral of stretched-exponential / Stacy
   generalized Gamma kernels `x^(p - 1) * exp (-((β * x)^c) - t * x)`.
+
+## References
+
+* Pavlina K. Jordanova, Mladen Savov, Assen Tchorbadjieff, Milan Stehlík, *Mixed Poisson process
+  with Stacy mixing variable -- Working version*, arXiv:2303.10226 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

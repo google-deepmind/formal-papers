@@ -62,6 +62,9 @@ weight spaces and coordinate partial flags of type $A_{N-1}$.
   *J. Combin. Theory* **4** (1968), no. 2, 176–180, DOI `10.1016/s0021-9800(68)80039-0`.
 - R. Rimányi, V. Tarasov, and A. N. Varchenko, "Partial flag varieties, stable envelopes, and
   weight functions," *Quantum Topol.* **6** (2015), no. 2, 333–364, DOI `10.4171/qt/65`.
+* Yuhan Jiang, *The doubly asymmetric simple exclusion process, the colored Boolean process, and
+  the restricted random growth model*, arXiv:2312.09427 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -263,9 +266,9 @@ def equivColorWord (n N : ℕ) (w : Fin N → ℕ) :
       { μ : Fin n → Fin N //
         ∀ l : Fin N, (Finset.univ.filter (fun j : Fin n ↦ μ j = l)).card = w l } where
   toFun I := ⟨I.colorOf, I.card_filter_colorOf⟩
-  invFun μ := ofColorWord μ.1 μ.2
+  invFun μ := ofColorWord μ.val μ.property
   left_inv I := ofColorWord_colorOf I
-  right_inv μ := Subtype.ext (funext fun j ↦ colorOf_ofColorWord μ.1 μ.2 j)
+  right_inv μ := Subtype.ext (funext fun j ↦ colorOf_ofColorWord μ.val μ.property j)
 
 lemma equivColorWord_def (n N : ℕ) (w : Fin N → ℕ) (I : OrderedTuplePartition n N w) :
     (equivColorWord n N w I : Fin n → Fin N) = I.colorOf :=
@@ -273,14 +276,14 @@ lemma equivColorWord_def (n N : ℕ) (w : Fin N → ℕ) (I : OrderedTuplePartit
 
 @[simp, grind =]
 lemma equivColorWord_apply (n N : ℕ) (w : Fin N → ℕ) (I : OrderedTuplePartition n N w) :
-    (equivColorWord n N w I).1 = I.colorOf :=
+    (equivColorWord n N w I).val = I.colorOf :=
   by rfl
 
 @[simp, grind =]
 lemma equivColorWord_symm_apply (n N : ℕ) (w : Fin N → ℕ)
     (μ : { μ : Fin n → Fin N //
       ∀ l : Fin N, (Finset.univ.filter (fun j : Fin n ↦ μ j = l)).card = w l }) :
-    (equivColorWord n N w).symm μ = ofColorWord μ.1 μ.2 :=
+    (equivColorWord n N w).symm μ = ofColorWord μ.val μ.property :=
   by rfl
 
 instance instFintype (n N : ℕ) (w : Fin N → ℕ) : Fintype (OrderedTuplePartition n N w) :=
@@ -305,7 +308,7 @@ private def splitFirstEquiv {n N : ℕ} {w : Fin (N + 1) → ℕ} :
           ext a
           simp only [Finset.mem_biUnion, Finset.mem_univ, true_and, Finset.mem_filter, iff_true]
           have hne0 : I.colorOf (e a : Fin n) ≠ 0 :=
-            fun h0 ↦ Finset.mem_compl.mp (e a).2 (I.mem_parts_iff.mpr h0)
+            fun h0 ↦ Finset.mem_compl.mp (e a).property (I.mem_parts_iff.mpr h0)
           obtain ⟨l, hl⟩ := Fin.exists_succ_eq.mpr hne0
           exact ⟨l, I.mem_parts_iff.mpr hl.symm⟩
         card_parts := fun l ↦ by
@@ -325,9 +328,9 @@ private def splitFirstEquiv {n N : ℕ} {w : Fin (N + 1) → ℕ} :
                 by simp [← Finset.coe_orderIsoOfFin_apply]⟩⟩
           rw [← Finset.card_map f, himg, I.card_parts l.succ] })
   invFun p :=
-    let S := p.1.1
+    let S := p.1.val
     have hcard : Sᶜ.card = n - w 0 := by
-      rw [Finset.card_compl, Fintype.card_fin, p.1.2]
+      rw [Finset.card_compl, Fintype.card_fin, p.1.property]
     let e := Sᶜ.orderEmbOfFin hcard
     { parts := Fin.cases S (fun l ↦ (p.2.parts l).map e.toEmbedding)
       pairwiseDisjoint := by
@@ -366,7 +369,7 @@ private def splitFirstEquiv {n N : ℕ} {w : Fin (N + 1) → ℕ} :
           exact ⟨l.succ, by
             rw [Fin.cases_succ, Finset.mem_map]
             exact ⟨a, hl, by simp [a, e, ← Finset.coe_orderIsoOfFin_apply]⟩⟩
-      card_parts := Fin.cases p.1.2 (fun l ↦ by
+      card_parts := Fin.cases p.1.property (fun l ↦ by
         rw [Fin.cases_succ, Finset.card_map, p.2.card_parts l]) }
   left_inv I := by
     ext l j
@@ -418,8 +421,8 @@ theorem card_orderedTuplePartition {n N : ℕ} {w : Fin N → ℕ} (hsum : ∑ l
     have hcardSub : Fintype.card { S : Finset (Fin n) // S.card = w 0 } = n.choose (w 0) := by
       let e : { S : Finset (Fin n) // S.card = w 0 } ≃
           Finset.powersetCard (w 0) (Finset.univ : Finset (Fin n)) :=
-        { toFun := fun S ↦ ⟨S.1, Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, S.2⟩⟩
-          invFun := fun S ↦ ⟨S.1, (Finset.mem_powersetCard.mp S.2).2⟩
+        { toFun := fun S ↦ ⟨S.val, Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, S.property⟩⟩
+          invFun := fun S ↦ ⟨S.val, (Finset.mem_powersetCard.mp S.property).2⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
       rw [Fintype.card_congr e, Fintype.card_coe, Finset.card_powersetCard,
@@ -693,7 +696,7 @@ theorem sortedElem_eq_of_strictMono (I : OrderedTuplePartition n N w) (l : Fin N
 /-- Lower bound `a ≤ (I.sortedElem l a : ℕ)` for any strictly increasing enumeration of `Fin n`. -/
 lemma le_val_sortedElem (I : OrderedTuplePartition n N w) (l : Fin N)
     (a : Fin (prefixSize w l)) :
-    a.1 ≤ (I.sortedElem l a : ℕ) := by
+    a.val ≤ (I.sortedElem l a : ℕ) := by
   rcases a with ⟨k, hk⟩
   induction k with
   | zero => exact Nat.zero_le _
@@ -707,7 +710,7 @@ lemma le_val_sortedElem (I : OrderedTuplePartition n N w) (l : Fin N)
 @[simp, grind =]
 lemma val_sortedElem_last {M : ℕ} {μ : Fin (M + 1) → ℕ}
     (I : OrderedTuplePartition n (M + 1) μ) (a : Fin (prefixSize μ (Fin.last M))) :
-    (I.sortedElem (Fin.last M) a : ℕ) = a.1 := by
+    (I.sortedElem (Fin.last M) a : ℕ) = a.val := by
   have hEq : prefixSize μ (Fin.last M) = n := by rw [prefixSize_last, I.sum_card_eq]
   have hfun : (fun b : Fin (prefixSize μ (Fin.last M)) ↦ b.cast hEq) =
       I.sortedElem (Fin.last M) :=
@@ -888,7 +891,7 @@ lemma reversePerm_def (n : ℕ) : reversePerm n = Fin.revPerm :=
 lemma reversePerm_apply (n : ℕ) (j : Fin n) : reversePerm n j = j.rev :=
   by rfl
 
-lemma val_reversePerm (n : ℕ) (j : Fin n) : (reversePerm n j : ℕ) = n - 1 - j.1 := by
+lemma val_reversePerm (n : ℕ) (j : Fin n) : (reversePerm n j : ℕ) = n - 1 - j.val := by
   rw [reversePerm_apply, Fin.val_rev]
   omega
 

@@ -223,27 +223,29 @@ topologies on $\mathcal{B}(H_1)$ and $\mathcal{B}(H_2)$. -/
 def IsUltraweakContinuous {M : VonNeumannAlgebra H₁} {N : VonNeumannAlgebra H₂}
     (f : M → N) : Prop :=
   Continuous fun x : {A : TauCeti.ContinuousLinearMapUltraweak ℂ H₁ H₁ // A.toCLM ∈ M} ↦
-    TauCeti.ContinuousLinearMapUltraweak.ofCLM ((f ⟨x.1.toCLM, x.2⟩ : N) : H₂ →L[ℂ] H₂)
+    TauCeti.ContinuousLinearMapUltraweak.ofCLM ((f ⟨x.val.toCLM, x.property⟩ : N) : H₂ →L[ℂ] H₂)
 
 /-- Definitional unfolding of `VonNeumannAlgebra.IsUltraweakContinuous`. -/
 theorem isUltraweakContinuous_def {M : VonNeumannAlgebra H₁} {N : VonNeumannAlgebra H₂}
     (f : M → N) :
     IsUltraweakContinuous f =
       Continuous fun x : {A : TauCeti.ContinuousLinearMapUltraweak ℂ H₁ H₁ // A.toCLM ∈ M} ↦
-        TauCeti.ContinuousLinearMapUltraweak.ofCLM ((f ⟨x.1.toCLM, x.2⟩ : N) : H₂ →L[ℂ] H₂) := rfl
+        TauCeti.ContinuousLinearMapUltraweak.ofCLM
+            ((f ⟨x.val.toCLM, x.property⟩ : N) : H₂ →L[ℂ] H₂) := rfl
 
 @[simp, grind =]
 theorem isUltraweakContinuous_iff {M : VonNeumannAlgebra H₁} {N : VonNeumannAlgebra H₂}
     (f : M → N) :
     IsUltraweakContinuous f ↔
       Continuous fun x : {A : TauCeti.ContinuousLinearMapUltraweak ℂ H₁ H₁ // A.toCLM ∈ M} ↦
-        TauCeti.ContinuousLinearMapUltraweak.ofCLM ((f ⟨x.1.toCLM, x.2⟩ : N) : H₂ →L[ℂ] H₂) :=
+        TauCeti.ContinuousLinearMapUltraweak.ofCLM
+            ((f ⟨x.val.toCLM, x.property⟩ : N) : H₂ →L[ℂ] H₂) :=
   Iff.rfl
 
 /-- The identity map on a concrete von Neumann algebra is ultraweakly continuous. -/
 theorem isUltraweakContinuous_id (M : VonNeumannAlgebra H₁) :
     IsUltraweakContinuous (id : M → M) := by
-  rw [isUltraweakContinuous_iff]; exact continuous_subtype_val
+  rw [isUltraweakContinuous_iff]; exact continuous_subtypeVal
 
 /-- Composition of ultraweakly continuous maps is ultraweakly continuous. -/
 theorem IsUltraweakContinuous.comp {M : VonNeumannAlgebra H₁} {N : VonNeumannAlgebra H₂}
@@ -251,7 +253,7 @@ theorem IsUltraweakContinuous.comp {M : VonNeumannAlgebra H₁} {N : VonNeumannA
     (hg : IsUltraweakContinuous g) (hf : IsUltraweakContinuous f) :
     IsUltraweakContinuous (g ∘ f) := by
   rw [isUltraweakContinuous_iff] at hg hf ⊢
-  exact hg.comp (hf.subtype_mk fun x ↦ (f ⟨x.1.toCLM, x.2⟩).2)
+  exact hg.comp (hf.subtype_mk fun x ↦ (f ⟨x.val.toCLM, x.property⟩).property)
 
 /-- Pointwise sum of ultraweakly continuous maps is ultraweakly continuous. -/
 theorem IsUltraweakContinuous.add {M : VonNeumannAlgebra H₁} {N : VonNeumannAlgebra H₂}
@@ -276,14 +278,14 @@ theorem IsUltraweakContinuous.const_mul {M : VonNeumannAlgebra H₁} {N : VonNeu
     (a : N) {f : M → N} (hf : IsUltraweakContinuous f) :
     IsUltraweakContinuous (fun x ↦ a * f x) := by
   rw [isUltraweakContinuous_iff] at hf ⊢
-  exact (continuous_const_mul (TauCeti.ContinuousLinearMapUltraweak.ofCLM a.1)).comp hf
+  exact (continuous_const_mul (TauCeti.ContinuousLinearMapUltraweak.ofCLM a.val)).comp hf
 
 /-- Right multiplication by a fixed element preserves ultraweak continuity. -/
 theorem IsUltraweakContinuous.mul_const {M : VonNeumannAlgebra H₁} {N : VonNeumannAlgebra H₂}
     (a : N) {f : M → N} (hf : IsUltraweakContinuous f) :
     IsUltraweakContinuous (fun x ↦ f x * a) := by
   rw [isUltraweakContinuous_iff] at hf ⊢
-  exact (continuous_mul_const (TauCeti.ContinuousLinearMapUltraweak.ofCLM a.1)).comp hf
+  exact (continuous_mul_const (TauCeti.ContinuousLinearMapUltraweak.ofCLM a.val)).comp hf
 
 /-- Composing an ultraweakly continuous map with `star` preserves ultraweak continuity. -/
 theorem IsUltraweakContinuous.star {M : VonNeumannAlgebra H₁} {N : VonNeumannAlgebra H₂}
@@ -300,8 +302,8 @@ theorem IsUltraweakContinuous.tendsto {M : VonNeumannAlgebra H₁} {N : VonNeuma
       (𝓝 (TauCeti.ContinuousLinearMapUltraweak.ofCLM (f a : H₂ →L[ℂ] H₂))) := by
   rw [isUltraweakContinuous_iff] at hf
   have hsub : Tendsto (fun i ↦ (⟨TauCeti.ContinuousLinearMapUltraweak.ofCLM (x i : H₁ →L[ℂ] H₁),
-      (x i).2⟩ : {A : TauCeti.ContinuousLinearMapUltraweak ℂ H₁ H₁ // A.toCLM ∈ M})) l
-      (𝓝 ⟨TauCeti.ContinuousLinearMapUltraweak.ofCLM (a : H₁ →L[ℂ] H₁), a.2⟩) :=
+      (x i).property⟩ : {A : TauCeti.ContinuousLinearMapUltraweak ℂ H₁ H₁ // A.toCLM ∈ M})) l
+      (𝓝 ⟨TauCeti.ContinuousLinearMapUltraweak.ofCLM (a : H₁ →L[ℂ] H₁), a.property⟩) :=
     tendsto_subtype_rng.mpr hx
   exact (hf.tendsto _).comp hsub
 
@@ -318,8 +320,8 @@ theorem isUltraweakContinuous_tendsto_iff {M : VonNeumannAlgebra H₁} {N : VonN
   refine ⟨fun hf _ _ _ hx ↦ hf.tendsto hx, fun h ↦ ?_⟩
   rw [isUltraweakContinuous_iff, continuous_iff_continuousAt]
   intro x
-  exact h (x := fun y ↦ ⟨y.1.toCLM, y.2⟩) (a := ⟨x.1.toCLM, x.2⟩)
-    continuous_subtype_val.continuousAt
+  exact h (x := fun y ↦ ⟨y.val.toCLM, y.property⟩) (a := ⟨x.val.toCLM, x.property⟩)
+    continuous_subtypeVal.continuousAt
 
 /-- Characterization of ultraweak continuity in terms of all normal vector-sum functionals
 $x \mapsto \sum_n \langle \eta_n, f(x) \xi_n \rangle$. -/
@@ -328,7 +330,7 @@ theorem isUltraweakContinuous_iff_forall_tsum_inner_continuous
     IsUltraweakContinuous f ↔
       ∀ (ξ η : ℓ²(ℕ, H₂)),
         Continuous fun x : {A : TauCeti.ContinuousLinearMapUltraweak ℂ H₁ H₁ // A.toCLM ∈ M} ↦
-          ∑' n, ⟪η n, ((f ⟨x.1.toCLM, x.2⟩ : N) : H₂ →L[ℂ] H₂) (ξ n)⟫_ℂ := by
+          ∑' n, ⟪η n, ((f ⟨x.val.toCLM, x.property⟩ : N) : H₂ →L[ℂ] H₂) (ξ n)⟫_ℂ := by
   rw [isUltraweakContinuous_iff]
   refine ⟨fun hf ξ η ↦ ((TauCeti.ContinuousLinearMapUltraweak.continuous_inner_ampliation_apply
       ξ η).comp hf).congr fun x ↦ lp.inner_ampliation_apply _ ξ η,
@@ -343,7 +345,7 @@ theorem isUltraweakContinuous_iff_forall_tsum_inner_self_continuous
     IsUltraweakContinuous f ↔
       ∀ ξ : ℓ²(ℕ, H₂),
         Continuous fun x : {A : TauCeti.ContinuousLinearMapUltraweak ℂ H₁ H₁ // A.toCLM ∈ M} ↦
-          ∑' n, ⟪ξ n, ((f ⟨x.1.toCLM, x.2⟩ : N) : H₂ →L[ℂ] H₂) (ξ n)⟫_ℂ := by
+          ∑' n, ⟪ξ n, ((f ⟨x.val.toCLM, x.property⟩ : N) : H₂ →L[ℂ] H₂) (ξ n)⟫_ℂ := by
   rw [isUltraweakContinuous_iff_forall_tsum_inner_continuous]
   refine ⟨fun h ξ ↦ h ξ ξ, fun h ξ η ↦ ?_⟩
   have hpol (T : H₂ →L[ℂ] H₂) :
@@ -357,16 +359,18 @@ theorem isUltraweakContinuous_iff_forall_tsum_inner_self_continuous
     ring_nf; simp [Complex.I_sq]; ring
   have hdiag (ζ : ℓ²(ℕ, H₂)) :
       Continuous fun x : {A : TauCeti.ContinuousLinearMapUltraweak ℂ H₁ H₁ // A.toCLM ∈ M} ↦
-        ⟪ζ, lp.ampliation ℕ 2 ((f ⟨x.1.toCLM, x.2⟩ : N) : H₂ →L[ℂ] H₂) ζ⟫_ℂ :=
+        ⟪ζ, lp.ampliation ℕ 2 ((f ⟨x.val.toCLM, x.property⟩ : N) : H₂ →L[ℂ] H₂) ζ⟫_ℂ :=
     (h ζ).congr fun x ↦ (lp.inner_ampliation_apply _ ζ ζ).symm
   let g : {A : TauCeti.ContinuousLinearMapUltraweak ℂ H₁ H₁ // A.toCLM ∈ M} → ℂ := fun x ↦
     (4⁻¹ : ℂ) *
-      (⟪η + ξ, lp.ampliation ℕ 2 ((f ⟨x.1.toCLM, x.2⟩ : N) : H₂ →L[ℂ] H₂) (η + ξ)⟫_ℂ -
-        ⟪η - ξ, lp.ampliation ℕ 2 ((f ⟨x.1.toCLM, x.2⟩ : N) : H₂ →L[ℂ] H₂) (η - ξ)⟫_ℂ -
+      (⟪η + ξ, lp.ampliation ℕ 2 ((f ⟨x.val.toCLM, x.property⟩ : N) : H₂ →L[ℂ] H₂) (η + ξ)⟫_ℂ -
+        ⟪η - ξ, lp.ampliation ℕ 2 ((f ⟨x.val.toCLM, x.property⟩ : N) : H₂ →L[ℂ] H₂) (η - ξ)⟫_ℂ -
         Complex.I * ⟪η + Complex.I • ξ,
-          lp.ampliation ℕ 2 ((f ⟨x.1.toCLM, x.2⟩ : N) : H₂ →L[ℂ] H₂) (η + Complex.I • ξ)⟫_ℂ +
+          lp.ampliation ℕ 2 ((f ⟨x.val.toCLM, x.property⟩ : N) : H₂ →L[ℂ] H₂) (η +
+              Complex.I • ξ)⟫_ℂ +
         Complex.I * ⟪η - Complex.I • ξ,
-          lp.ampliation ℕ 2 ((f ⟨x.1.toCLM, x.2⟩ : N) : H₂ →L[ℂ] H₂) (η - Complex.I • ξ)⟫_ℂ)
+          lp.ampliation ℕ 2 ((f ⟨x.val.toCLM, x.property⟩ : N) : H₂ →L[ℂ] H₂) (η -
+              Complex.I • ξ)⟫_ℂ)
   have hcomb : Continuous g :=
     continuous_const.mul ((((hdiag (η + ξ)).sub (hdiag (η - ξ))).sub
       (continuous_const.mul (hdiag (η + Complex.I • ξ)))).add
@@ -384,8 +388,8 @@ theorem isUltraweakContinuous_of_forall_tsum_inner_eq
   intro ξ η
   obtain ⟨ξ', η', h⟩ := hf ξ η
   exact ((TauCeti.ContinuousLinearMapUltraweak.continuous_inner_ampliation_apply ξ' η').comp
-    continuous_subtype_val).congr fun x ↦
-      (lp.inner_ampliation_apply _ ξ' η').trans (h ⟨x.1.toCLM, x.2⟩).symm
+    continuous_subtypeVal).congr fun x ↦
+      (lp.inner_ampliation_apply _ ξ' η').trans (h ⟨x.val.toCLM, x.property⟩).symm
 
 end UltraweakContinuity
 
@@ -558,7 +562,8 @@ theorem IsJordanStarHom.norm_map_le_of_isSelfAdjoint {Φ : A →ₗ[ℂ] B} (hΦ
   have : IsStarNormal a := ha.isStarNormal
   let Φ' : StarAlgebra.elemental ℂ a →ₗ[ℂ] B := Φ.comp (StarAlgebra.elemental ℂ a).val.toLinearMap
   have hΦ' : IsJordanStarHom Φ' :=
-    ⟨fun x ↦ hΦ.1 x.1, fun x hx ↦ hΦ.2 x.1 (by simpa [IsSelfAdjoint] using congrArg Subtype.val hx)⟩
+    ⟨fun x ↦ hΦ.1 x.val, fun x hx ↦ hΦ.2 x.val
+        (by simpa [IsSelfAdjoint] using congrArg Subtype.val hx)⟩
   have hhom : IsNonUnitalStarHom Φ' :=
     hΦ'.isNonUnitalStarHom_of_commute fun x y ↦ mul_comm x y
   exact NonUnitalStarAlgHom.norm_apply_le hhom.toNonUnitalStarAlgHom
@@ -1407,13 +1412,13 @@ theorem isUltraweakContinuous_witness_euclideanTwo :
   let f : M → M := fun x ↦ if x = 0 then 0 else 1
   refine ⟨isUltraweakContinuous_id M, f, fun hcont ↦ ?_⟩
   let x : ℕ → M := fun n ↦ (((n + 1 : ℝ)⁻¹ : ℂ) • (1 : M))
-  have hx_norm : Tendsto (fun n : ℕ ↦ (x n).1) atTop (𝓝 0) := by
+  have hx_norm : Tendsto (fun n : ℕ ↦ (x n).val) atTop (𝓝 0) := by
     have hinv : Tendsto (fun n : ℕ ↦ (((n + 1 : ℝ)⁻¹ : ℝ) : ℂ)) atTop (𝓝 0) :=
       (Complex.continuous_ofReal.tendsto 0).comp
         (tendsto_one_div_add_atTop_nhds_zero_nat.congr fun n ↦ by simp)
     simpa [x] using hinv.smul_const (1 : EuclideanSpace ℂ (Fin 2) →L[ℂ] EuclideanSpace ℂ (Fin 2))
-  have hx_uwt : Tendsto (fun n : ℕ ↦ TauCeti.ContinuousLinearMapUltraweak.ofCLM (x n).1) atTop
-      (𝓝 (TauCeti.ContinuousLinearMapUltraweak.ofCLM (0 : M).1)) :=
+  have hx_uwt : Tendsto (fun n : ℕ ↦ TauCeti.ContinuousLinearMapUltraweak.ofCLM (x n).val) atTop
+      (𝓝 (TauCeti.ContinuousLinearMapUltraweak.ofCLM (0 : M).val)) :=
     (TauCeti.ContinuousLinearMapUltraweak.continuous_ofCLM.tendsto 0).comp hx_norm
   have hfx_uwt := hcont.tendsto hx_uwt
   have h1ne0 : (1 : EuclideanSpace ℂ (Fin 2) →L[ℂ] EuclideanSpace ℂ (Fin 2)) ≠ 0 := by
@@ -1430,8 +1435,8 @@ theorem isUltraweakContinuous_witness_euclideanTwo :
       have hpos : ((n + 1 : ℝ) : ℂ) ≠ 0 := by exact_mod_cast (by positivity : (0 : ℝ) < n + 1).ne'
       exact h1ne0 ((smul_eq_zero.mp h1).resolve_left (inv_ne_zero hpos))
     simp [f, hne]
-  have h10 : TauCeti.ContinuousLinearMapUltraweak.ofCLM (1 : M).1 =
-      TauCeti.ContinuousLinearMapUltraweak.ofCLM (0 : M).1 :=
+  have h10 : TauCeti.ContinuousLinearMapUltraweak.ofCLM (1 : M).val =
+      TauCeti.ContinuousLinearMapUltraweak.ofCLM (0 : M).val :=
     tendsto_nhds_unique tendsto_const_nhds (by simpa only [f, ↓reduceIte, hfx_eq] using hfx_uwt)
   exact h1ne0 (congrArg TauCeti.ContinuousLinearMapUltraweak.toCLM h10)
 

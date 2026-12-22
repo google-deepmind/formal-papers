@@ -43,6 +43,11 @@ radical ideal.
   witness over `ZMod 2` on `Ideal.span {X 0 ^ 2}`.
 * `MvPolynomial.vanishingIdeal_zeroLocus_span_X_zero_sq_add_one_rat_sharpness`: sharpness witness
   over `ℚ` showing that finiteness of `k` cannot be dropped.
+
+## References
+
+* Peigen Li, Siyong Tao, *On the relations among algebraic models for the MinRank problem*,
+  arXiv:2609.07223 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

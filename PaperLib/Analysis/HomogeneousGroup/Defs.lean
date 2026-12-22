@@ -39,6 +39,12 @@ automorphisms for $r > 0$, together with a bi-invariant Lebesgue Haar measure.
   `HomogeneousGroup.instSmoothHomogeneousGroupHeisenberg`,
   `HomogeneousGroup.heisenberg_dilation_eq_koranyi`,
   `HomogeneousGroup.heisenberg_homNorm_equiv_koranyiNorm`: Euclidean and Heisenberg witnesses.
+
+## References
+
+* Michael Ruzhansky, Anjali Shriwastawa, Bankteshwar Tiwari, *A note on best constants for
+  Weighted Integral Hardy inequalities on homogeneous groups*, arXiv:2202.05873 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

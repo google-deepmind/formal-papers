@@ -269,7 +269,7 @@ variable {ι α : Type*} {I : Finset ι} {f g : ι → α → ℝ}
 private lemma sSup_image_eq_of_isMaxOn {h : α → ℝ} {s : Set α} {x : α} (hx : x ∈ s)
     (hmax : IsMaxOn h s x) : sSup (h '' s) = h x := by
   have hlub : IsLUB (h '' s) (h x) := by simpa only [Set.image] using hmax.isLUB hx
-  exact hlub.csSup_eq ⟨h x, x, hx, rfl⟩
+  exact hlub.sSup_eq
 
 /-- Weierstrass attainment of `max_{x ∈ s} r(lam, x)` on nonempty compact `s`. -/
 theorem exists_isMaxOn_dinkelbachResidual_of_isCompact [TopologicalSpace α] {s : Set α}

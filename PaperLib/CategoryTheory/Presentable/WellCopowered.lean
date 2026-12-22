@@ -50,6 +50,11 @@ We also provide concrete intended-domain witnesses on `Type u` and the two-sorte
   `CategoryTheory.wellCopowered_discrete_bool_functor_type`,
   `CategoryTheory.preservesFiniteLimits_colim_discrete_bool_functor_type`: concrete witnesses on
   `Type u` and `Discrete (ULift.{u} Bool) ⥤ Type u`.
+
+## References
+
+* Luca Reggio, *On implicit operations and balanced categories*, arXiv:2609.15626 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -70,8 +75,8 @@ private lemma isCardinalFiltered_ord_toType (κ : Cardinal.{w}) [Fact κ.IsRegul
   refine isCardinalFiltered_preorder κ.ord.ToType κ fun J f hJ ↦ ?_
   have hcard : Cardinal.mk J < κ.ord.cof := by
     rwa [Cardinal.IsRegular.cof_ord Fact.out]
-  let g : J → Ordinal.{w} := fun j ↦ (e.symm (f j)).1
-  have hb : ⨆ j, g j < κ.ord := Ordinal.iSup_lt_of_lt_cof hcard fun j ↦ (e.symm (f j)).2
+  let g : J → Ordinal.{w} := fun j ↦ (e.symm (f j)).val
+  have hb : ⨆ j, g j < κ.ord := Ordinal.iSup_lt_of_lt_cof hcard fun j ↦ (e.symm (f j)).property
   refine ⟨e ⟨⨆ j, g j, hb⟩, fun j ↦ ?_⟩
   have hle : e.symm (f j) ≤ ⟨⨆ i, g i, hb⟩ :=
     Subtype.mk_le_mk.2 (le_ciSup Ordinal.bddAbove_of_small j)
@@ -90,13 +95,14 @@ private lemma isCardinalPresentable_colimit_subset {C : Type u} [Category.{v} C]
     (p : (isCardinalPresentable C μ).ColimitOfShape J X)
     (A : Subtype (Cardinal.SharplyLT.IsCardinalFilteredAndHasCardinalLT μ ν J)) :
     IsCardinalPresentable (colimit μ ν p A) ν := by
-  have _ (k : A.val) : IsCardinalPresentable ((A.val.mono_coe.functor ⋙ p.diag).obj k) ν :=
-    have _ : IsCardinalPresentable (p.diag.obj k.1) μ := p.prop_diag_obj k.1
-    isCardinalPresentable_of_le (p.diag.obj k.1) hμν
+  have _ (k : A.val) : IsCardinalPresentable
+      ((A.val.subtypeVal_monotone.functor ⋙ p.diag).obj k) ν :=
+    have _ : IsCardinalPresentable (p.diag.obj k.val) μ := p.prop_diag_obj k.val
+    isCardinalPresentable_of_le (p.diag.obj k.val) hμν
   have hA_arrow : HasCardinalLT (Arrow A.val) ν :=
     (hasCardinalLT_arrow_iff_of_isThin A.val ν (Cardinal.IsRegular.aleph0_le Fact.out)).2 A.prop.2
   exact isCardinalPresentable_of_isColimit _
-    (Limits.colimit.isColimit (A.val.mono_coe.functor ⋙ p.diag)) ν hA_arrow
+    (Limits.colimit.isColimit (A.val.subtypeVal_monotone.functor ⋙ p.diag)) ν hA_arrow
 
 open Cardinal.SharplyLT.IsCardinalFilteredAndHasCardinalLT in
 private lemma hasCardinalLT_hom_colimit {C : Type u} [Category.{v} C]
@@ -111,19 +117,19 @@ private lemma hasCardinalLT_hom_colimit {C : Type u} [Category.{v} C]
     (p : (isCardinalPresentable C μ).ColimitOfShape J Z)
     (A : Subtype (Cardinal.SharplyLT.IsCardinalFilteredAndHasCardinalLT μ ν J)) :
     HasCardinalLT (G ⟶ colimit μ ν p A) ν := by
-  have hdom (a : A.val) : HasCardinalLT (G ⟶ p.diag.obj a.1) ν := by
-    obtain ⟨_, ⟨k⟩, ⟨e⟩⟩ : (ObjectProperty.ofObj B₀).isoClosure (p.diag.obj a.1) :=
-      hB₀ ▸ p.prop_diag_obj a.1
-    let eqv : (G ⟶ p.diag.obj a.1) ≃ (G ⟶ B₀ k) :=
+  have hdom (a : A.val) : HasCardinalLT (G ⟶ p.diag.obj a.val) ν := by
+    obtain ⟨_, ⟨k⟩, ⟨e⟩⟩ : (ObjectProperty.ofObj B₀).isoClosure (p.diag.obj a.val) :=
+      hB₀ ▸ p.prop_diag_obj a.val
+    let eqv : (G ⟶ p.diag.obj a.val) ≃ (G ⟶ B₀ k) :=
       { toFun f := f ≫ e.hom, invFun f := f ≫ e.inv,
         left_inv f := by simp, right_inv f := by simp }
     exact ((hasCardinalLT_iff_of_equiv eqv θ).2 (hG k)).of_le hθν
   have _ : IsCardinalFiltered A.val μ := A.prop.1
   have _ : HasColimitsOfShape A.val C := HasCardinalFilteredColimits.hasColimitsOfShape C μ A.val
   refine (hasCardinalLT_sigma _ ν A.prop.2 hdom).of_surjective
-    (fun x ↦ x.2 ≫ colimit.ι μ ν p A x.1.1 x.1.2) fun l ↦ ?_
+    (fun x ↦ x.2 ≫ colimit.ι μ ν p A x.1.val x.1.property) fun l ↦ ?_
   obtain ⟨a, f₀, hf₀⟩ := IsCardinalPresentable.exists_hom_of_isColimit μ
-    (Limits.colimit.isColimit (A.val.mono_coe.functor ⋙ p.diag)) l
+    (Limits.colimit.isColimit (A.val.subtypeVal_monotone.functor ⋙ p.diag)) l
   exact ⟨⟨a, f₀⟩, hf₀⟩
 
 open Cardinal.SharplyLT.IsCardinalFilteredAndHasCardinalLT in
@@ -143,28 +149,28 @@ private lemma exists_witness_of_comp_π_eq {C : Type u} [Category.{v} C]
   have _ : IsCardinalFiltered B.val μ := B.prop.1
   have _ : HasColimitsOfShape B.val C := HasCardinalFilteredColimits.hasColimitsOfShape C μ B.val
   obtain ⟨a₁, u₁, hu₁⟩ := IsCardinalPresentable.exists_hom_of_isColimit μ
-    (Limits.colimit.isColimit (B.val.mono_coe.functor ⋙ pY.diag)) u
+    (Limits.colimit.isColimit (B.val.subtypeVal_monotone.functor ⋙ pY.diag)) u
   obtain ⟨a₂, v₂, hv₂⟩ := IsCardinalPresentable.exists_hom_of_isColimit μ
-    (Limits.colimit.isColimit (B.val.mono_coe.functor ⋙ pY.diag)) v
-  let a : J := IsFiltered.max a₁.1 a₂.1
-  let u' : G ⟶ pY.diag.obj a := u₁ ≫ pY.diag.map (IsFiltered.leftToMax a₁.1 a₂.1)
-  let v' : G ⟶ pY.diag.obj a := v₂ ≫ pY.diag.map (IsFiltered.rightToMax a₁.1 a₂.1)
-  have hu₁' : u = u₁ ≫ colimit.ι μ ν pY B a₁.1 a₁.2 := hu₁.symm
-  have hv₂' : v = v₂ ≫ colimit.ι μ ν pY B a₂.1 a₂.2 := hv₂.symm
+    (Limits.colimit.isColimit (B.val.subtypeVal_monotone.functor ⋙ pY.diag)) v
+  let a : J := IsFiltered.max a₁.val a₂.val
+  let u' : G ⟶ pY.diag.obj a := u₁ ≫ pY.diag.map (IsFiltered.leftToMax a₁.val a₂.val)
+  let v' : G ⟶ pY.diag.obj a := v₂ ≫ pY.diag.map (IsFiltered.rightToMax a₁.val a₂.val)
+  have hu₁' : u = u₁ ≫ colimit.ι μ ν pY B a₁.val a₁.property := hu₁.symm
+  have hv₂' : v = v₂ ≫ colimit.ι μ ν pY B a₂.val a₂.property := hv₂.symm
   have heq_a : u' ≫ pY.ι.app a = v' ≫ pY.ι.app a := by
     calc
-      u' ≫ pY.ι.app a = u₁ ≫ pY.ι.app a₁.1 := by simp [u', pY.w]
+      u' ≫ pY.ι.app a = u₁ ≫ pY.ι.app a₁.val := by simp [u', pY.w]
       _ = u ≫ colimit.π μ ν pY B := by
         rw [hu₁', Category.assoc,
           Cardinal.SharplyLT.IsCardinalFilteredAndHasCardinalLT.colimit.ι_π]
       _ = v ≫ colimit.π μ ν pY B := huv
-      _ = v₂ ≫ pY.ι.app a₂.1 := by
+      _ = v₂ ≫ pY.ι.app a₂.val := by
         rw [hv₂', Category.assoc,
           Cardinal.SharplyLT.IsCardinalFilteredAndHasCardinalLT.colimit.ι_π]
       _ = v' ≫ pY.ι.app a := by simp [v', pY.w]
   obtain ⟨jw, w, hw⟩ := IsCardinalPresentable.exists_eq_of_isColimit' μ pY.isColimit u' v' heq_a
-  have ha₁_jw : a₁.1 ≤ jw := (leOfHom (IsFiltered.leftToMax a₁.1 a₂.1)).trans (leOfHom w)
-  have ha₂_jw : a₂.1 ≤ jw := (leOfHom (IsFiltered.rightToMax a₁.1 a₂.1)).trans (leOfHom w)
+  have ha₁_jw : a₁.val ≤ jw := (leOfHom (IsFiltered.leftToMax a₁.val a₂.val)).trans (leOfHom w)
+  have ha₂_jw : a₂.val ≤ jw := (leOfHom (IsFiltered.rightToMax a₁.val a₂.val)).trans (leOfHom w)
   refine ⟨jw, fun C' hBC hjw ↦ ?_⟩
   have _ : IsCardinalFiltered C'.val μ := C'.prop.1
   have _ : HasColimitsOfShape C'.val C :=
@@ -174,17 +180,17 @@ private lemma exists_witness_of_comp_π_eq {C : Type u} [Category.{v} C]
   have h2 : v' ≫ pY.diag.map w = v₂ ≫ pY.diag.map (homOfLE ha₂_jw) := by
     dsimp [v']; rw [Category.assoc, ← pY.diag.map_comp]; rfl
   have hw₁ : pY.diag.map (homOfLE ha₁_jw) ≫ colimit.ι μ ν pY C' jw hjw =
-      colimit.ι μ ν pY C' a₁.1 (hBC a₁.2) :=
-    Limits.colimit.w (C'.val.mono_coe.functor ⋙ pY.diag)
-      (homOfLE ha₁_jw : (⟨a₁.1, hBC a₁.2⟩ : C'.val) ⟶ ⟨jw, hjw⟩)
+      colimit.ι μ ν pY C' a₁.val (hBC a₁.property) :=
+    Limits.colimit.w (C'.val.subtypeVal_monotone.functor ⋙ pY.diag)
+      (homOfLE ha₁_jw : (⟨a₁.val, hBC a₁.property⟩ : C'.val) ⟶ ⟨jw, hjw⟩)
   have hw₂ : pY.diag.map (homOfLE ha₂_jw) ≫ colimit.ι μ ν pY C' jw hjw =
-      colimit.ι μ ν pY C' a₂.1 (hBC a₂.2) :=
-    Limits.colimit.w (C'.val.mono_coe.functor ⋙ pY.diag)
-      (homOfLE ha₂_jw : (⟨a₂.1, hBC a₂.2⟩ : C'.val) ⟶ ⟨jw, hjw⟩)
+      colimit.ι μ ν pY C' a₂.val (hBC a₂.property) :=
+    Limits.colimit.w (C'.val.subtypeVal_monotone.functor ⋙ pY.diag)
+      (homOfLE ha₂_jw : (⟨a₂.val, hBC a₂.property⟩ : C'.val) ⟶ ⟨jw, hjw⟩)
   calc
     u ≫ colimit.map μ ν pY hBC
-      = (u₁ ≫ colimit.ι μ ν pY B a₁.1 a₁.2) ≫ colimit.map μ ν pY hBC := by rw [← hu₁']
-    _ = u₁ ≫ colimit.ι μ ν pY C' a₁.1 (hBC a₁.2) := by
+      = (u₁ ≫ colimit.ι μ ν pY B a₁.val a₁.property) ≫ colimit.map μ ν pY hBC := by rw [← hu₁']
+    _ = u₁ ≫ colimit.ι μ ν pY C' a₁.val (hBC a₁.property) := by
       rw [Category.assoc, Cardinal.SharplyLT.IsCardinalFilteredAndHasCardinalLT.colimit.ι_map]
     _ = u₁ ≫ pY.diag.map (homOfLE ha₁_jw) ≫ colimit.ι μ ν pY C' jw hjw := by rw [hw₁]
     _ = (u₁ ≫ pY.diag.map (homOfLE ha₁_jw)) ≫ colimit.ι μ ν pY C' jw hjw := by
@@ -194,8 +200,8 @@ private lemma exists_witness_of_comp_π_eq {C : Type u} [Category.{v} C]
     _ = (v₂ ≫ pY.diag.map (homOfLE ha₂_jw)) ≫ colimit.ι μ ν pY C' jw hjw := by rw [h2]
     _ = v₂ ≫ pY.diag.map (homOfLE ha₂_jw) ≫ colimit.ι μ ν pY C' jw hjw := by
       rw [Category.assoc]
-    _ = v₂ ≫ colimit.ι μ ν pY C' a₂.1 (hBC a₂.2) := by rw [hw₂]
-    _ = (v₂ ≫ colimit.ι μ ν pY B a₂.1 a₂.2) ≫ colimit.map μ ν pY hBC := by
+    _ = v₂ ≫ colimit.ι μ ν pY C' a₂.val (hBC a₂.property) := by rw [hw₂]
+    _ = (v₂ ≫ colimit.ι μ ν pY B a₂.val a₂.property) ≫ colimit.map μ ν pY hBC := by
       rw [Category.assoc, Cardinal.SharplyLT.IsCardinalFilteredAndHasCardinalLT.colimit.ι_map]
     _ = v ≫ colimit.map μ ν pY hBC := by rw [← hv₂']
 
@@ -205,17 +211,17 @@ private lemma exists_mono_subset_of_isCardinalLocallyPresentable {C : Type u} [C
     [IsCardinalLocallyPresentable C μ]
     (hμν : Cardinal.SharplyLT μ ν) (hθν : θ ≤ ν)
     {P : ObjectProperty C} (hP_gen : P.IsStrongGenerator)
-    {ι : Type w} (eι : ι ≃ Subtype P) (hg_pres : ∀ i : ι, IsCardinalPresentable (eι i).1 μ)
+    {ι : Type w} (eι : ι ≃ Subtype P) (hg_pres : ∀ i : ι, IsCardinalPresentable (eι i).val μ)
     (hι_θ : HasCardinalLT ι θ)
     {ι₀ : Type w} {B₀ : ι₀ → C}
     (hB₀ : isCardinalPresentable C μ = (ObjectProperty.ofObj B₀).isoClosure)
-    (hG_B₀ : ∀ (i : ι) (k : ι₀), HasCardinalLT ((eι i).1 ⟶ B₀ k) θ)
+    (hG_B₀ : ∀ (i : ι) (k : ι₀), HasCardinalLT ((eι i).val ⟶ B₀ k) θ)
     {Y : C} {J : Type w} [PartialOrder J] [IsCardinalFiltered J μ]
     (pY : (isCardinalPresentable C μ).ColimitOfShape J Y)
     (S_start : Set J) (hS_start : HasCardinalLT S_start ν) :
     ∃ A : Subtype (Cardinal.SharplyLT.IsCardinalFilteredAndHasCardinalLT μ ν J),
       S_start ⊆ A.val ∧ Mono (colimit.π μ ν pY A) := by
-  let g : ι → C := fun i ↦ (eι i).1
+  let g : ι → C := fun i ↦ (eι i).val
   let I := Subtype (Cardinal.SharplyLT.IsCardinalFilteredAndHasCardinalLT μ ν J)
   have hν_inf : Cardinal.aleph0 ≤ ν := Cardinal.IsRegular.aleph0_le Fact.out
   have hord_lt : HasCardinalLT μ.ord.ToType ν := hasCardinalLT_ord_toType hμν.lt
@@ -241,9 +247,9 @@ private lemma exists_mono_subset_of_isCardinalLocallyPresentable {C : Type u} [C
       exact hasCardinalLT_prod hν_inf hHomB hHomB
     have hex_q (q : Pairs) :
         ∃ jw : J, ∀ (C' : I) (hBC : B ≤ C'), jw ∈ C'.val →
-          q.1.2.1 ≫ colimit.map μ ν pY hBC = q.1.2.2 ≫ colimit.map μ ν pY hBC := by
-      have _ : IsCardinalPresentable (g q.1.1) μ := hg_pres q.1.1
-      exact exists_witness_of_comp_π_eq pY B q.1.2.1 q.1.2.2 q.2
+          q.val.2.1 ≫ colimit.map μ ν pY hBC = q.val.2.2 ≫ colimit.map μ ν pY hBC := by
+      have _ : IsCardinalPresentable (g q.val.1) μ := hg_pres q.val.1
+      exact exists_witness_of_comp_π_eq pY B q.val.2.1 q.val.2.2 q.property
     choose jw hjw using hex_q
     have hS : HasCardinalLT (B.val ∪ Set.range jw : Set J) ν :=
       hasCardinalLT_union hν_inf B.prop.2
@@ -255,13 +261,15 @@ private lemma exists_mono_subset_of_isCardinalLocallyPresentable {C : Type u} [C
   choose step hle_step hcoeq_step using hstep_ex
   let A₀ : I := enlarge S_start hS_start
   have hU_lt (α : μ.ord.ToType) (rec : ∀ β < α, I) :
-      HasCardinalLT (A₀.val ∪ ⋃ (β : { γ : μ.ord.ToType // γ < α }), (rec β.1 β.2).val : Set J)
+      HasCardinalLT (A₀.val ∪ ⋃ (β : { γ : μ.ord.ToType // γ < α }),
+          (rec β.val β.property).val : Set J)
         ν :=
     hasCardinalLT_union hν_inf A₀.prop.2
       (hasCardinalLT_iUnion _ (hord_lt.of_injective Subtype.val Subtype.val_injective)
-        fun β ↦ (rec β.1 β.2).prop.2)
+        fun β ↦ (rec β.val β.property).prop.2)
   let preStage (α : μ.ord.ToType) (rec : ∀ β < α, I) : I :=
-    enlarge (A₀.val ∪ ⋃ (β : { γ : μ.ord.ToType // γ < α }), (rec β.1 β.2).val) (hU_lt α rec)
+    enlarge (A₀.val ∪ ⋃ (β : { γ : μ.ord.ToType // γ < α }), (rec β.val β.property).val)
+        (hU_lt α rec)
   let chain : μ.ord.ToType → I := WellFoundedLT.fix fun α rec ↦ step (preStage α rec)
   let B (α : μ.ord.ToType) : I := preStage α fun β _ ↦ chain β
   have hchain_eq (α : μ.ord.ToType) : chain α = step (B α) := WellFoundedLT.fix_eq _ α
@@ -280,15 +288,15 @@ private lemma exists_mono_subset_of_isCardinalLocallyPresentable {C : Type u} [C
   have hAstar_filt : IsCardinalFiltered AstarSet μ := by
     refine isCardinalFiltered_preorder AstarSet μ fun K f hK ↦ ?_
     rw [← hasCardinalLT_iff_cardinal_mk_lt] at hK
-    choose αk hαk using fun (k : K) ↦ Set.mem_iUnion.1 (f k).2
+    choose αk hαk using fun (k : K) ↦ Set.mem_iUnion.1 (f k).property
     let αtop : μ.ord.ToType := IsCardinalFiltered.max (κ := μ) αk hK
-    have hmem_top (k : K) : (f k).1 ∈ (chain αtop).val :=
+    have hmem_top (k : K) : (f k).val ∈ (chain αtop).val :=
       hchain_mono (leOfHom (IsCardinalFiltered.toMax (κ := μ) αk hK k)) (hαk k)
     have _ : IsCardinalFiltered (chain αtop).val μ := (chain αtop).prop.1
-    let g' : K → (chain αtop).val := fun k ↦ ⟨(f k).1, hmem_top k⟩
-    exact ⟨⟨(IsCardinalFiltered.max (κ := μ) g' hK).1,
+    let g' : K → (chain αtop).val := fun k ↦ ⟨(f k).val, hmem_top k⟩
+    exact ⟨⟨(IsCardinalFiltered.max (κ := μ) g' hK).val,
         Set.subset_iUnion (fun α ↦ (chain α).val) αtop
-          (IsCardinalFiltered.max (κ := μ) g' hK).2⟩,
+          (IsCardinalFiltered.max (κ := μ) g' hK).property⟩,
       fun k ↦ leOfHom (IsCardinalFiltered.toMax (κ := μ) g' hK k)⟩
   let Astar : I :=
     ⟨AstarSet, hAstar_filt, hasCardinalLT_iUnion _ hord_lt fun α ↦ (chain α).prop.2⟩
@@ -312,11 +320,11 @@ private lemma exists_mono_subset_of_isCardinalLocallyPresentable {C : Type u} [C
   have huv₀ : u₀ ≫ colimit.π μ ν pY Astar = v₀ ≫ colimit.π μ ν pY Astar := by simp [u₀, v₀, huv]
   suffices h0 : u₀ = v₀ from (cancel_epi (eqToHom hGi)).1 h0
   obtain ⟨a, l₀, hl₀⟩ := IsCardinalPresentable.exists_hom_of_isColimit μ
-    (Limits.colimit.isColimit (Astar.val.mono_coe.functor ⋙ pY.diag)) u₀
+    (Limits.colimit.isColimit (Astar.val.subtypeVal_monotone.functor ⋙ pY.diag)) u₀
   obtain ⟨b, m₀, hm₀⟩ := IsCardinalPresentable.exists_hom_of_isColimit μ
-    (Limits.colimit.isColimit (Astar.val.mono_coe.functor ⋙ pY.diag)) v₀
-  obtain ⟨αa, hαa⟩ := Set.mem_iUnion.1 a.2
-  obtain ⟨αb, hαb⟩ := Set.mem_iUnion.1 b.2
+    (Limits.colimit.isColimit (Astar.val.subtypeVal_monotone.functor ⋙ pY.diag)) v₀
+  obtain ⟨αa, hαa⟩ := Set.mem_iUnion.1 a.property
+  obtain ⟨αb, hαb⟩ := Set.mem_iUnion.1 b.property
   have _ : NoMaxOrder μ.ord.ToType := Cardinal.noMaxOrder (Cardinal.IsRegular.aleph0_le Fact.out)
   let β : μ.ord.ToType := Order.succ (max αa αb)
   have _ : IsCardinalFiltered (B β).val μ := (B β).prop.1
@@ -328,12 +336,12 @@ private lemma exists_mono_subset_of_isCardinalLocallyPresentable {C : Type u} [C
   have _ : IsCardinalFiltered (chain β).val μ := (chain β).prop.1
   have _ : HasColimitsOfShape (chain β).val C :=
     HasCardinalFilteredColimits.hasColimitsOfShape C μ (chain β).val
-  have ha_B : a.1 ∈ (B β).val := hlt_le (Order.lt_succ_of_le (le_max_left αa αb)) hαa
-  have hb_B : b.1 ∈ (B β).val := hlt_le (Order.lt_succ_of_le (le_max_right αa αb)) hαb
+  have ha_B : a.val ∈ (B β).val := hlt_le (Order.lt_succ_of_le (le_max_left αa αb)) hαa
+  have hb_B : b.val ∈ (B β).val := hlt_le (Order.lt_succ_of_le (le_max_right αa αb)) hαb
   let uβ : g i ⟶ colimit μ ν pY (B β) :=
-    (l₀ : g i ⟶ pY.diag.obj a.1) ≫ colimit.ι μ ν pY (B β) a.1 ha_B
+    (l₀ : g i ⟶ pY.diag.obj a.val) ≫ colimit.ι μ ν pY (B β) a.val ha_B
   let vβ : g i ⟶ colimit μ ν pY (B β) :=
-    (m₀ : g i ⟶ pY.diag.obj b.1) ≫ colimit.ι μ ν pY (B β) b.1 hb_B
+    (m₀ : g i ⟶ pY.diag.obj b.val) ≫ colimit.ι μ ν pY (B β) b.val hb_B
   have huβ : uβ ≫ colimit.map μ ν pY (hB_le_Astar β) = u₀ := by
     dsimp [uβ]
     rw [Category.assoc, Cardinal.SharplyLT.IsCardinalFilteredAndHasCardinalLT.colimit.ι_map]
@@ -362,15 +370,15 @@ private lemma isCardinalFiltered_ici {J : Type w} [PartialOrder J] {μ : Cardina
   have _ : IsFiltered J := isFiltered_of_isCardinalFiltered J μ
   refine isCardinalFiltered_preorder (Set.Ici j₀) μ fun K f hK ↦ ?_
   rw [← hasCardinalLT_iff_cardinal_mk_lt] at hK
-  let m₁ : J := IsCardinalFiltered.max (κ := μ) (fun k ↦ (f k).1) hK
+  let m₁ : J := IsCardinalFiltered.max (κ := μ) (fun k ↦ (f k).val) hK
   let m : J := IsFiltered.max j₀ m₁
   refine ⟨⟨m, leOfHom (IsFiltered.leftToMax j₀ m₁)⟩, fun k ↦ ?_⟩
-  exact (leOfHom (IsCardinalFiltered.toMax (κ := μ) (fun k ↦ (f k).1) hK k)).trans
+  exact (leOfHom (IsCardinalFiltered.toMax (κ := μ) (fun k ↦ (f k).val) hK k)).trans
     (leOfHom (IsFiltered.rightToMax j₀ m₁))
 
 private lemma final_ici_functor {J : Type w} [PartialOrder J] [IsFiltered J] (j₀ : J)
     [IsFiltered (Set.Ici j₀)] :
-    (Set.Ici j₀).mono_coe.functor.Final := by
+    (Set.Ici j₀).subtypeVal_monotone.functor.Final := by
   rw [Functor.final_iff_of_isFiltered]
   exact ⟨fun d ↦ ⟨⟨IsFiltered.max j₀ d, leOfHom (IsFiltered.leftToMax j₀ d)⟩,
     ⟨IsFiltered.rightToMax j₀ d⟩⟩, fun _ _ ↦ ⟨_, 𝟙 _, Subsingleton.elim _ _⟩⟩
@@ -475,23 +483,23 @@ private lemma exists_isCardinalPresentable_of_epi {C : Type u} [Category.{v} C]
     (Order.lt_succ Cardinal.aleph0.{w}).trans_le (le_max_right _ _)
   have _ : IsCardinalPresentable X μ := isCardinalPresentable_of_le X hμ₀μ
   have _ : IsCardinalLocallyPresentable C μ := IsCardinalLocallyPresentable.of_le C hκμ
-  have hg_pres (i : ι) : IsCardinalPresentable (eι i).1 μ :=
-    have _ : IsCardinalPresentable (eι i).1 κ := hP_pres _ (eι i).2
-    isCardinalPresentable_of_le (eι i).1 hκμ
+  have hg_pres (i : ι) : IsCardinalPresentable (eι i).val μ :=
+    have _ : IsCardinalPresentable (eι i).val κ := hP_pres _ (eι i).property
+    isCardinalPresentable_of_le (eι i).val hκμ
   obtain ⟨ι₀, B₀, hB₀⟩ :=
     ObjectProperty.EssentiallySmall.exists_eq_isoClosure_ofObj.{w} (isCardinalPresentable C μ)
   let Ω : Type w := Σ (m : ι₀), Shrink.{w} (X ⟶ B₀ m)
   obtain ⟨θ, hθ_reg, hθ_all⟩ := HasCardinalLT.exists_regular_cardinal_forall.{w}
     (Sum.elim (fun _ : Unit ↦ ι)
-      (Sum.elim (fun _ : Unit ↦ Σ (i : ι) (k : ι₀), Shrink.{w} ((eι i).1 ⟶ B₀ k))
+      (Sum.elim (fun _ : Unit ↦ Σ (i : ι) (k : ι₀), Shrink.{w} ((eι i).val ⟶ B₀ k))
         (fun _ : Unit ↦ Ω)))
   let _ : Fact θ.IsRegular := ⟨hθ_reg⟩
   have hι_θ : HasCardinalLT ι θ := hθ_all (Sum.inl ⟨⟩)
-  have hHom_θ : HasCardinalLT (Σ (i : ι) (k : ι₀), Shrink.{w} ((eι i).1 ⟶ B₀ k)) θ :=
+  have hHom_θ : HasCardinalLT (Σ (i : ι) (k : ι₀), Shrink.{w} ((eι i).val ⟶ B₀ k)) θ :=
     hθ_all (Sum.inr (Sum.inl ⟨⟩))
   have hΩ_θ : HasCardinalLT Ω θ := hθ_all (Sum.inr (Sum.inr ⟨⟩))
-  have hG_B₀ (i : ι) (k : ι₀) : HasCardinalLT ((eι i).1 ⟶ B₀ k) θ := by
-    rw [hasCardinalLT_iff_of_equiv (equivShrink.{w} ((eι i).1 ⟶ B₀ k)) θ]
+  have hG_B₀ (i : ι) (k : ι₀) : HasCardinalLT ((eι i).val ⟶ B₀ k) θ := by
+    rw [hasCardinalLT_iff_of_equiv (equivShrink.{w} ((eι i).val ⟶ B₀ k)) θ]
     exact hHom_θ.of_injective (fun f ↦ ⟨i, k, f⟩) fun _ _ h ↦ by cases h; rfl
   obtain ⟨ν', _, hμν', hθν'⟩ := Cardinal.SharplyLT.exists_of_pair μ θ
   have hν'_inf : Cardinal.aleph0 ≤ ν' := Cardinal.IsRegular.aleph0_le Fact.out
@@ -505,16 +513,16 @@ private lemma exists_isCardinalPresentable_of_epi {C : Type u} [Category.{v} C]
   let J := Set.Ici j₀
   have _ : IsCardinalFiltered J μ := isCardinalFiltered_ici j₀
   have _ : IsFiltered J := isFiltered_of_isCardinalFiltered J μ
-  have _ : (Set.Ici j₀).mono_coe.functor.Final := final_ici_functor j₀
+  have _ : (Set.Ici j₀).subtypeVal_monotone.functor.Final := final_ici_functor j₀
   let pY : (isCardinalPresentable C μ).ColimitOfShape J Y :=
-    { diag := (Set.Ici j₀).mono_coe.functor ⋙ p₁.diag
-      ι := Functor.whiskerLeft (Set.Ici j₀).mono_coe.functor p₁.ι
+    { diag := (Set.Ici j₀).subtypeVal_monotone.functor ⋙ p₁.diag
+      ι := Functor.whiskerLeft (Set.Ici j₀).subtypeVal_monotone.functor p₁.ι
       isColimit :=
-        (Functor.Final.isColimitWhiskerEquiv (Set.Ici j₀).mono_coe.functor
-          { pt := Y, ι := p₁.ι }).2 p₁.isColimit
-      prop_diag_obj j := p₁.prop_diag_obj j.1 }
+        (Functor.Final.isColimitWhiskerEquiv (Set.Ici j₀).subtypeVal_monotone.functor
+          { pt := Y, ι := p₁.ι }).invFun p₁.isColimit
+      prop_diag_obj j := p₁.prop_diag_obj j.val }
   let botJ : J := ⟨j₀, Set.mem_Ici.2 le_rfl⟩
-  let e_diag (j : J) : X ⟶ pY.diag.obj j := f₀ ≫ p₁.diag.map (homOfLE (Set.mem_Ici.1 j.2))
+  let e_diag (j : J) : X ⟶ pY.diag.obj j := f₀ ≫ p₁.diag.map (homOfLE (Set.mem_Ici.1 j.property))
   have he_map {j k : J} (hjk : j ≤ k) : e_diag j ≫ pY.diag.map (homOfLE hjk) = e_diag k := by
     dsimp [e_diag, pY]
     rw [Category.assoc, ← p₁.diag.map_comp]
@@ -593,7 +601,7 @@ private lemma exists_isCardinalPresentable_of_epi {C : Type u} [Category.{v} C]
     rw [Category.assoc, Category.assoc, Iso.inv_hom_id_assoc, Limits.colimit.ι_desc]
     exact he_ι j
   let ψ (j : J) : Ω := ⟨m_sub j, equivShrink.{w} (X ⟶ B₀ (m_sub j)) (p_sub j)⟩
-  choose jOfω hjOfω using fun (ω : Set.range ψ) ↦ ω.2
+  choose jOfω hjOfω using fun (ω : Set.range ψ) ↦ ω.property
   have hcancel {m₁ m₂ : ι₀} {p₁ : X ⟶ B₀ m₁} {p₂ : X ⟶ B₀ m₂}
       {i₁ : B₀ m₁ ⟶ Y} {i₂ : B₀ m₂ ⟶ Y} [Epi p₁]
       (hm : m₁ = m₂)
@@ -638,7 +646,7 @@ private lemma exists_isCardinalPresentable_of_epi {C : Type u} [Category.{v} C]
               naturality {n₁ n₂} f := by
                 dsimp [K]
                 rw [Category.comp_id]
-                exact Limits.colimit.w (Astar'.val.mono_coe.functor ⋙ pY.diag)
+                exact Limits.colimit.w (Astar'.val.subtypeVal_monotone.functor ⋙ pY.diag)
                   (homOfLE (hseq_uLift (jOfω ω) (leOfHom f)) :
                     (⟨seq (jOfω ω) n₁.down, hmem_Astar' ω n₁.down⟩ : Astar'.val) ⟶
                       ⟨seq (jOfω ω) n₂.down, hmem_Astar' ω n₂.down⟩) } }

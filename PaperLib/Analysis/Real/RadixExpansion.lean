@@ -317,25 +317,25 @@ theorem digits_ofDigits_eq_self_iff {b : ℕ} [NeZero b] (hb : 1 < b) {a : ℕ �
 `[0, 1)` for `b > 1`. -/
 noncomputable def properDigitsEquivIco {b : ℕ} [NeZero b] (hb : 1 < b) :
     {a : ℕ → Fin b // IsProperDigits a} ≃ Set.Ico (0 : ℝ) 1 where
-  toFun a := ⟨ofDigits a.1, a.2.ofDigits_mem_Ico hb⟩
-  invFun x := ⟨digits x.1 b, isProperDigits_digits hb x.2⟩
-  left_inv a := Subtype.ext (digits_ofDigits_of_isProperDigits hb a.2)
-  right_inv x := Subtype.ext (ofDigits_digits hb x.2)
+  toFun a := ⟨ofDigits a.val, a.property.ofDigits_mem_Ico hb⟩
+  invFun x := ⟨digits x.val b, isProperDigits_digits hb x.property⟩
+  left_inv a := Subtype.ext (digits_ofDigits_of_isProperDigits hb a.property)
+  right_inv x := Subtype.ext (ofDigits_digits hb x.property)
 
 /-- Definitional expansion of `Real.properDigitsEquivIco`. -/
 theorem properDigitsEquivIco_def {b : ℕ} [NeZero b] (hb : 1 < b) :
     properDigitsEquivIco hb =
-      { toFun := fun a ↦ ⟨ofDigits a.1, a.2.ofDigits_mem_Ico hb⟩
-        invFun := fun x ↦ ⟨digits x.1 b, isProperDigits_digits hb x.2⟩
-        left_inv := fun a ↦ Subtype.ext (digits_ofDigits_of_isProperDigits hb a.2)
-        right_inv := fun x ↦ Subtype.ext (ofDigits_digits hb x.2) } :=
+      { toFun := fun a ↦ ⟨ofDigits a.val, a.property.ofDigits_mem_Ico hb⟩
+        invFun := fun x ↦ ⟨digits x.val b, isProperDigits_digits hb x.property⟩
+        left_inv := fun a ↦ Subtype.ext (digits_ofDigits_of_isProperDigits hb a.property)
+        right_inv := fun x ↦ Subtype.ext (ofDigits_digits hb x.property) } :=
   rfl
 
 /-- Forward application of `Real.properDigitsEquivIco` evaluates to `Real.ofDigits a.1`. -/
 @[simp, grind =]
 theorem properDigitsEquivIco_apply {b : ℕ} [NeZero b] (hb : 1 < b)
     (a : {a : ℕ → Fin b // IsProperDigits a}) :
-    (properDigitsEquivIco hb a : ℝ) = ofDigits a.1 :=
+    (properDigitsEquivIco hb a : ℝ) = ofDigits a.val :=
   rfl
 
 /-- Inverse application of `Real.properDigitsEquivIco` returns the greedy digits
@@ -343,7 +343,7 @@ theorem properDigitsEquivIco_apply {b : ℕ} [NeZero b] (hb : 1 < b)
 @[simp, grind =]
 theorem properDigitsEquivIco_symm_apply {b : ℕ} [NeZero b] (hb : 1 < b)
     (x : Set.Ico (0 : ℝ) 1) :
-    ((properDigitsEquivIco hb).symm x : ℕ → Fin b) = digits x.1 b :=
+    ((properDigitsEquivIco hb).symm x : ℕ → Fin b) = digits x.val b :=
   rfl
 
 end ProperBijection
@@ -454,7 +454,7 @@ private lemma split_of_ofDigits_eq_of_lt {b : ℕ} (hb : 1 < b) {a a' : ℕ → 
   have hn_succ : (a' n : ℕ) = (a n : ℕ) + 1 := by
     by_contra hne
     have hlt2 : (a n : ℕ) + 1 < (a' n : ℕ) := by have := Fin.lt_def.mp hlt; omega
-    exact (ofDigits_lt_ofDigits_of_add_one_lt hpre hlt2).ne heq
+    exact (ofDigits_lt_ofDigits_of_add_one_lt (fun i hi ↦ (hpre i hi).le) hlt2).ne heq
   have hsum : ∑ i ∈ Finset.range n, ofDigitsTerm a i =
       ∑ i ∈ Finset.range n, ofDigitsTerm a' i :=
     Finset.sum_congr rfl fun i hi ↦ by simp [ofDigitsTerm, hpre i (Finset.mem_range.mp hi)]

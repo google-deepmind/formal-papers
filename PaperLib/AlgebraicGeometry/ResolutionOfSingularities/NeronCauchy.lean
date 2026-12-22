@@ -264,7 +264,7 @@ noncomputable instance instIsRegularLocalRingStageA {ctx : RegularLocalPBasisDec
 noncomputable def stageRhoA {ctx : RegularLocalPBasisDecomp k R p D}
     (st : EtaleApproxStage ctx) : stageA st →ₐ[k] ResidueField R :=
   IsLocalization.liftAlgHom (M := (stageM st).primeCompl) (f := st.rhoE) fun t ↦
-    isUnit_iff_ne_zero.mpr t.2
+    isUnit_iff_ne_zero.mpr t.property
 
 /-- The localized residue map `stageRhoA st` extends `st.rhoE` along `st.E → stageA st`. -/
 private lemma stageRhoA_algebraMap {ctx : RegularLocalPBasisDecomp k R p D}
@@ -277,8 +277,8 @@ lemma stageKer_rhoA {ctx : RegularLocalPBasisDecomp k R p D} (st : EtaleApproxSt
     RingHom.ker (stageRhoA st).toRingHom = maximalIdeal (stageA st) := by
   ext a
   obtain ⟨⟨x, t⟩, hxt⟩ := IsLocalization.surj (stageM st).primeCompl a
-  have hρt : st.rhoE t.1 ≠ 0 := t.2
-  have hmul : stageRhoA st a * st.rhoE t.1 = st.rhoE x := by
+  have hρt : st.rhoE t.val ≠ 0 := t.property
+  have hmul : stageRhoA st a * st.rhoE t.val = st.rhoE x := by
     have h1 := congrArg (stageRhoA st) hxt
     rw [map_mul, stageRhoA_algebraMap, stageRhoA_algebraMap] at h1
     exact h1
@@ -291,7 +291,7 @@ lemma stageKer_rhoA {ctx : RegularLocalPBasisDecomp k R p D} (st : EtaleApproxSt
     obtain ⟨u, hu⟩ := IsLocalization.map_units (stageA st) t
     have ha_eq : a = algebraMap st.E (stageA st) x * (↑u⁻¹ : stageA st) := by
       calc a = a * ((u : stageA st) * (↑u⁻¹ : stageA st)) := by rw [u.mul_inv, mul_one]
-        _ = (a * algebraMap st.E (stageA st) t.1) * (↑u⁻¹ : stageA st) := by rw [hu]; ring
+        _ = (a * algebraMap st.E (stageA st) t.val) * (↑u⁻¹ : stageA st) := by rw [hu]; ring
         _ = algebraMap st.E (stageA st) x * (↑u⁻¹ : stageA st) := by rw [hxt]
     rw [ha_eq]
     exact Ideal.mul_mem_right _ _
@@ -314,15 +314,15 @@ lemma stageRange_rhoA {ctx : RegularLocalPBasisDecomp k R p D} (st : EtaleApprox
   constructor
   · rintro ⟨a, rfl⟩
     obtain ⟨⟨x, t⟩, hxt⟩ := IsLocalization.surj (stageM st).primeCompl a
-    have hρt : st.rhoE t.1 ≠ 0 := t.2
-    have hmul : stageRhoA st a * st.rhoE t.1 = st.rhoE x := by
+    have hρt : st.rhoE t.val ≠ 0 := t.property
+    have hmul : stageRhoA st a * st.rhoE t.val = st.rhoE x := by
       have h1 := congrArg (stageRhoA st) hxt
       rw [map_mul, stageRhoA_algebraMap, stageRhoA_algebraMap] at h1
       exact h1
-    have ha_eq : stageRhoA st a = st.rhoE x * (st.rhoE t.1)⁻¹ := by
+    have ha_eq : stageRhoA st a = st.rhoE x * (st.rhoE t.val)⁻¹ := by
       rw [← hmul, mul_assoc, mul_inv_cancel₀ hρt, mul_one]
     have hxK : st.rhoE x ∈ (st.K : Set (ResidueField R)) := st.hrange_ρE ▸ ⟨x, rfl⟩
-    have htK : st.rhoE t.1 ∈ (st.K : Set (ResidueField R)) := st.hrange_ρE ▸ ⟨t.1, rfl⟩
+    have htK : st.rhoE t.val ∈ (st.K : Set (ResidueField R)) := st.hrange_ρE ▸ ⟨t.val, rfl⟩
     rw [ha_eq]
     exact st.K.mul_mem hxK (st.K.inv_mem htK)
   · intro hy
@@ -385,7 +385,7 @@ lemma stageHasSmoothFactorization {ctx : RegularLocalPBasisDecomp k R p D}
 /-- Polynomial-level stage map `φ_S : k[W ⊔ V] →ₐ[k] R` sending `X w ↦ s w` and `X v ↦ s v`. -/
 private noncomputable def stagePhiS (ctx : RegularLocalPBasisDecomp k R p D)
     (W V : Finset (ResidueField R)) : stageS k W V →ₐ[k] R :=
-  MvPolynomial.aeval (Sum.elim (fun w : W ↦ ctx.s w.1) (fun v : V ↦ ctx.s v.1))
+  MvPolynomial.aeval (Sum.elim (fun w : W ↦ ctx.s w.val) (fun v : V ↦ ctx.s v.val))
 
 /-- Composing `stagePhiS` with `residue R` recovers the stage polynomial evaluation `stageEv`. -/
 private lemma stagePhiS_residue (ctx : RegularLocalPBasisDecomp k R p D)
@@ -408,9 +408,9 @@ private noncomputable def stagePhiR (ctx : RegularLocalPBasisDecomp k R p D)
     (W V : Finset (ResidueField R)) : stageRLoc (k := k) W V →ₐ[k] R :=
   IsLocalization.liftAlgHom (M := (stageQ (k := k) W V).primeCompl)
     (f := stagePhiS ctx W V) fun t ↦ by
-      have ht_ne : residue R (stagePhiS ctx W V t.1) ≠ 0 := by
+      have ht_ne : residue R (stagePhiS ctx W V t.val) ≠ 0 := by
         rw [stagePhiS_residue]
-        exact t.2
+        exact t.property
       exact of_not_not fun hnu ↦
         ht_ne ((residue_eq_zero_iff _).mpr ((mem_maximalIdeal _).mpr hnu))
 
@@ -426,7 +426,7 @@ private lemma stagePhiR_residue (ctx : RegularLocalPBasisDecomp k R p D)
     (W V : Finset (ResidueField R)) (r : stageRLoc (k := k) W V) :
     residue R (stagePhiR ctx W V r) = stageRhoR (k := k) W V r := by
   obtain ⟨⟨f, t⟩, hft⟩ := IsLocalization.surj (stageQ (k := k) W V).primeCompl r
-  have ht_ne : stageEv (k := k) W V t.1 ≠ 0 := t.2
+  have ht_ne : stageEv (k := k) W V t.val ≠ 0 := t.property
   have h1 := congrArg (fun z ↦ residue R (stagePhiR ctx W V z)) hft
   have h2 := congrArg (stageRhoR (k := k) W V) hft
   simp only [map_mul, stagePhiR_algebraMap, stagePhiS_residue, stageRhoR_algebraMap] at h1 h2
@@ -485,9 +485,9 @@ private lemma stagePhiE_residue {ctx : RegularLocalPBasisDecomp k R p D}
 noncomputable def stagePhiA {ctx : RegularLocalPBasisDecomp k R p D}
     (st : EtaleApproxStage ctx) : stageA st →ₐ[k] R :=
   IsLocalization.liftAlgHom (M := (stageM st).primeCompl) (f := stagePhiE st) fun t ↦ by
-    have ht_ne : residue R (stagePhiE st t.1) ≠ 0 := by
+    have ht_ne : residue R (stagePhiE st t.val) ≠ 0 := by
       rw [stagePhiE_residue]
-      exact t.2
+      exact t.property
     exact of_not_not fun hnu ↦ ht_ne ((residue_eq_zero_iff _).mpr ((mem_maximalIdeal _).mpr hnu))
 
 /-- The localized stage lift `stagePhiA st` extends `stagePhiE st` along `st.E → stageA st`. -/
@@ -501,7 +501,7 @@ lemma stagePhiA_residue {ctx : RegularLocalPBasisDecomp k R p D} (st : EtaleAppr
     (a : stageA st) :
     residue R (stagePhiA st a) = stageRhoA st a := by
   obtain ⟨⟨x, t⟩, hxt⟩ := IsLocalization.surj (stageM st).primeCompl a
-  have ht_ne : st.rhoE t.1 ≠ 0 := t.2
+  have ht_ne : st.rhoE t.val ≠ 0 := t.property
   have h1 := congrArg (fun z ↦ residue R (stagePhiA st z)) hxt
   have h2 := congrArg (stageRhoA st) hxt
   simp only [map_mul, stagePhiA_algebraMap, stagePhiE_residue, stageRhoA_algebraMap] at h1 h2
@@ -511,7 +511,7 @@ lemma stagePhiA_residue {ctx : RegularLocalPBasisDecomp k R p D} (st : EtaleAppr
 @[simp]
 lemma stagePhiA_XW {ctx : RegularLocalPBasisDecomp k R p D} (st : EtaleApproxStage ctx)
     (w : st.W) :
-    stagePhiA st (stageXW st w) = ctx.s w.1 := by
+    stagePhiA st (stageXW st w) = ctx.s w.val := by
   dsimp only [stageXW]
   rw [stagePhiA_algebraMap st, stagePhiE_algebraMap st, stagePhiR_algebraMap]
   simp [stagePhiS]
@@ -527,8 +527,8 @@ private lemma exists_pMonomial_repr_of_mem_adjoinPow_union {k κ : Type u} [Fiel
     ∃ (U : Finset k), (U : Set k) ⊆ Λ₀ ∧
       ∃ c : (U → Fin p) → (W → Fin p) → κ,
         x = ∑ α : U → Fin p, ∑ β : W → Fin p,
-          (c α β) ^ p * (∏ u : U, algebraMap k κ u.1 ^ (α u).1) *
-            (∏ w : W, (w : κ) ^ (β w).1) := by
+          (c α β) ^ p * (∏ u : U, algebraMap k κ u.val ^ (α u).val) *
+            (∏ w : W, (w : κ) ^ (β w).val) := by
   have hx' : x ∈ Subfield.closure
       (Set.range (fun z : κ ↦ z ^ p) ∪ (algebraMap k κ '' Λ₀ ∪ (W : Set κ))) := by
     have hfr : Set.range (fun z : κ ↦ z ^ p) = ((frobenius κ p).fieldRange : Set κ) := by
@@ -557,7 +557,7 @@ theorem exists_etaleApproxStage_zero (ctx : RegularLocalPBasisDecomp k R p D) :
       ∃ c : (U → Fin p) → ResidueField R,
         algebraMap k (ResidueField R) (ctx.t j) =
           ∑ α : U → Fin p,
-            (c α) ^ p * ∏ u : U, algebraMap k (ResidueField R) u.1 ^ (α u).1 := by
+            (c α) ^ p * ∏ u : U, algebraMap k (ResidueField R) u.val ^ (α u).val := by
     intro j
     have hj : algebraMap k (ResidueField R) (ctx.t j) ∈
         adjoinPow p (ResidueField R)
@@ -566,12 +566,12 @@ theorem exists_etaleApproxStage_zero (ctx : RegularLocalPBasisDecomp k R p D) :
       simpa using ctx.hΛ₀_cover (ctx.t j)
     obtain ⟨U, hU, c, hc⟩ :=
       exists_pMonomial_repr_of_mem_adjoinPow_union p ctx.Λ₀ ∅ hj
-    refine ⟨U, hU, fun α ↦ c α (fun w ↦ absurd w.2 (Finset.notMem_empty _)), ?_⟩
+    refine ⟨U, hU, fun α ↦ c α (fun w ↦ absurd w.property (Finset.notMem_empty _)), ?_⟩
     rw [hc]
     refine Finset.sum_congr rfl fun α _ ↦ ?_
     simp only [Finset.univ_unique, Finset.sum_singleton]
     rw [Finset.prod_eq_one (fun (w : (∅ : Finset (ResidueField R))) _ ↦
-      absurd w.2 (Finset.notMem_empty _)), mul_one]
+      absurd w.property (Finset.notMem_empty _)), mul_one]
     congr 3
   choose U_j hU_j c_j hc_j using hrepr
   let C₀ : Finset (ResidueField R) :=
@@ -608,7 +608,7 @@ theorem exists_etaleApproxStage_zero (ctx : RegularLocalPBasisDecomp k R p D) :
     algebraMap k (stageA st₀) (ctx.t j) -
       ∑ α : U_j j → Fin p,
         (algebraMap st₀.E (stageA st₀) (ctilde j α)) ^ p *
-          ∏ u : U_j j, algebraMap k (stageA st₀) u.1 ^ (α u).1
+          ∏ u : U_j j, algebraMap k (stageA st₀) u.val ^ (α u).val
   refine ⟨st₀, g, fun j ↦ ?_, fun j ↦ ?_⟩
   · rw [← stageKer_rhoA st₀, RingHom.mem_ker]
     change stageRhoA st₀ (g j) = 0
@@ -617,31 +617,31 @@ theorem exists_etaleApproxStage_zero (ctx : RegularLocalPBasisDecomp k R p D) :
     rw [← hc_j j, sub_self]
   · have hφg : stagePhiA st₀ (g j) = algebraMap k R (ctx.t j) -
         ∑ α : U_j j → Fin p,
-          (stagePhiE st₀ (ctilde j α)) ^ p * ∏ u : U_j j, algebraMap k R u.1 ^ (α u).1 := by
+          (stagePhiE st₀ (ctilde j α)) ^ p * ∏ u : U_j j, algebraMap k R u.val ^ (α u).val := by
       simp only [g, map_sub, AlgHom.commutes, map_sum, map_mul, map_pow, map_prod,
         stagePhiA_algebraMap]
     have hs_t : ctx.s (algebraMap k (ResidueField R) (ctx.t j)) =
         ∑ α : U_j j → Fin p,
-          (ctx.s (c_j j α)) ^ p * ∏ u : U_j j, algebraMap k R u.1 ^ (α u).1 := by
+          (ctx.s (c_j j α)) ^ p * ∏ u : U_j j, algebraMap k R u.val ^ (α u).val := by
       rw [hc_j j, map_sum]
       refine Finset.sum_congr rfl fun α _ ↦ ?_
       rw [map_mul, map_pow, map_prod]
       congr 1
       refine Finset.prod_congr rfl fun u _ ↦ ?_
-      rw [map_pow, ctx.hs_Λ₀ u.1 (hU_j j (Finset.mem_coe.mpr u.2))]
+      rw [map_pow, ctx.hs_Λ₀ u.val (hU_j j (Finset.mem_coe.mpr u.property))]
     have hdiff : stagePhiA st₀ (g j) - ctx.u j =
         ∑ α : U_j j → Fin p,
           (ctx.s (c_j j α) - stagePhiE st₀ (ctilde j α)) ^ p *
-            ∏ u : U_j j, algebraMap k R u.1 ^ (α u).1 := by
+            ∏ u : U_j j, algebraMap k R u.val ^ (α u).val := by
       rw [hφg, ctx.ht_eq j, hs_t]
       have h1 : (∑ α : U_j j → Fin p,
-            (ctx.s (c_j j α)) ^ p * ∏ u : U_j j, algebraMap k R u.1 ^ (α u).1) + ctx.u j -
+            (ctx.s (c_j j α)) ^ p * ∏ u : U_j j, algebraMap k R u.val ^ (α u).val) + ctx.u j -
           (∑ α : U_j j → Fin p,
-            (stagePhiE st₀ (ctilde j α)) ^ p * ∏ u : U_j j, algebraMap k R u.1 ^ (α u).1) -
+            (stagePhiE st₀ (ctilde j α)) ^ p * ∏ u : U_j j, algebraMap k R u.val ^ (α u).val) -
           ctx.u j =
           ∑ α : U_j j → Fin p,
             ((ctx.s (c_j j α)) ^ p - (stagePhiE st₀ (ctilde j α)) ^ p) *
-              ∏ u : U_j j, algebraMap k R u.1 ^ (α u).1 := by
+              ∏ u : U_j j, algebraMap k R u.val ^ (α u).val := by
         rw [add_sub_right_comm, add_sub_cancel_right, ← Finset.sum_sub_distrib]
         refine Finset.sum_congr rfl fun α _ ↦ by ring
       rw [h1]
@@ -660,15 +660,15 @@ structure EtaleApproxStep {ctx : RegularLocalPBasisDecomp k R p D}
   hK_le : st.K ≤ st'.K
   hW_le : st.W ⊆ st'.W
   hψ_rho : ∀ a : stageA st, stageRhoA st' (ψ a) = stageRhoA st a
-  hψ_XW : ∀ w : st.W, ψ (stageXW st w) = stageXW st' ⟨w.1, hW_le w.2⟩
+  hψ_XW : ∀ w : st.W, ψ (stageXW st w) = stageXW st' ⟨w.val, hW_le w.property⟩
   hψ_mem : ∀ a : stageA st, ψ a ∈ Subring.closure
     (Set.range (algebraMap k (stageA st')) ∪
       Set.range (fun x : stageA st' ↦ x ^ p) ∪
-      Set.range (fun w : st.W ↦ stageXW st' ⟨w.1, hW_le w.2⟩))
+      Set.range (fun w : st.W ↦ stageXW st' ⟨w.val, hW_le w.property⟩))
   hψ_diff : ∀ a : stageA st, stagePhiA st' (ψ a) - stagePhiA st a ∈ maximalIdeal R ^ p
 
 /-- Base congruence on `E` lifted from `R_loc` via formal unramifiedness
-(`TauCeti.Algebra.FormallyUnramified.ext_of_quotient_eq`). -/
+(`Algebra.FormallyUnramified.ext`). -/
 private lemma stage_etale_congruence {ctx : RegularLocalPBasisDecomp k R p D}
     (st : EtaleApproxStage ctx)
     {B' : Type u} [CommRing B'] [Algebra k B'] [Algebra (stageRLoc (k := k) st.W st.V) B']
@@ -707,28 +707,14 @@ private lemma stage_etale_congruence {ctx : RegularLocalPBasisDecomp k R p D}
         change q (stagePhiE st (algebraMap _ st.E r)) = q (stagePhiR ctx st.W st.V r)
         rw [stagePhiE_algebraMap] }
   let J : Ideal (R ⧸ I) := (maximalIdeal R).map q
-  have hJ_nil : J ^ p = ⊥ := by
-    rw [← Ideal.map_pow, Ideal.map_eq_bot_iff_le_ker, Ideal.mk_ker]
-  have hJ_jac : J ≤ Ideal.jacobson ⊥ := by
-    intro y hy
-    rw [Ideal.jacobson_bot, Ring.mem_jacobson_iff]
-    intro z
-    have hpow0 : y ^ p = 0 := by
-      have hmem : y ^ p ∈ J ^ p := Ideal.pow_mem_pow hy p
-      rwa [hJ_nil, Ideal.mem_bot] at hmem
-    have hnil : IsNilpotent (y * z) := ⟨p, by rw [mul_pow, hpow0, zero_mul]⟩
-    exact hnil.isUnit_add_one
-  have hquot_eq : (Ideal.Quotient.mkₐ (stageRLoc (k := k) st.W st.V) J).comp f₁ =
-      (Ideal.Quotient.mkₐ (stageRLoc (k := k) st.W st.V) J).comp f₂ := by
-    ext x
+  have hJ_nil : IsNilpotent J := ⟨p, by
+    rw [Ideal.zero_eq_bot, ← Ideal.map_pow, Ideal.map_eq_bot_iff_le_ker, Ideal.mk_ker]⟩
+  have hf_eq : f₁ = f₂ := Algebra.FormallyUnramified.ext J hJ_nil fun x ↦ by
     change Ideal.Quotient.mk J (q (φ_E' ((1 : B') ⊗ₜ x))) =
       Ideal.Quotient.mk J (q (stagePhiE st x))
     rw [Ideal.Quotient.eq, ← map_sub]
     refine Ideal.mem_map_of_mem q ?_
     rw [← residue_eq_zero_iff, map_sub, hφ_res x, stagePhiE_residue, sub_self]
-  have hf_eq : f₁ = f₂ :=
-    TauCeti.Algebra.FormallyUnramified.ext_of_quotient_eq
-      (stageRLoc (k := k) st.W st.V) st.E J hJ_jac hquot_eq
   intro x
   exact Ideal.Quotient.eq.mp (AlgHom.congr_fun hf_eq x)
 
@@ -741,7 +727,7 @@ theorem exists_etaleApproxStage_step {ctx : RegularLocalPBasisDecomp k R p D}
   -- Step 1: Express every `v ∈ V` as a `p`-monomial sum over `Λ₀` and `W`, enlarge `K`, build
   -- stage `p`-basis `(W', V')` and local étale `R'_loc → B'`.
   choose U_v hU_v c_v hc_v using fun v : st.V ↦
-    exists_pMonomial_repr_of_mem_adjoinPow_union p ctx.Λ₀ st.W (st.hV_in v.1 v.2)
+    exists_pMonomial_repr_of_mem_adjoinPow_union p ctx.Λ₀ st.W (st.hV_in v.val v.property)
   obtain ⟨S_K, hS_K⟩ := st.hK_fg
   let C_new : Finset (ResidueField R) :=
     Finset.univ.biUnion fun v : st.V ↦
@@ -787,7 +773,7 @@ theorem exists_etaleApproxStage_step {ctx : RegularLocalPBasisDecomp k R p D}
   let xB' : st.W → B' := fun w ↦
     algebraMap (stageRLoc (k := k) W' V') B'
       (algebraMap (stageS k W' V') (stageRLoc (k := k) W' V')
-        (MvPolynomial.X (Sum.inl ⟨w.1, hW_le w.2⟩)))
+        (MvPolynomial.X (Sum.inl ⟨w.val, hW_le w.property⟩)))
   have hρ_xB' : ∀ w : st.W, ρ_B' (xB' w) = (w : ResidueField R) := fun w ↦ by
     dsimp only [xB']
     rw [hcompat_B'', stageRhoR_algebraMap]
@@ -796,8 +782,8 @@ theorem exists_etaleApproxStage_step {ctx : RegularLocalPBasisDecomp k R p D}
     MvPolynomial.aeval (Sum.elim xB' fun v : st.V ↦
       ∑ α : U_v v → Fin p, ∑ β : st.W → Fin p,
         (ctilde v α β) ^ p *
-          (∏ u : U_v v, algebraMap k B' u.1 ^ (α u).1) *
-          (∏ w : st.W, (xB' w) ^ (β w).1))
+          (∏ u : U_v v, algebraMap k B' u.val ^ (α u).val) *
+          (∏ w : st.W, (xB' w) ^ (β w).val))
   have hρ_τS : ∀ f : stageS k st.W st.V, ρ_B' (τ_S f) = stageEv (k := k) st.W st.V f := by
     intro f
     induction f using MvPolynomial.induction_on with
@@ -813,9 +799,9 @@ theorem exists_etaleApproxStage_step {ctx : RegularLocalPBasisDecomp k R p D}
         exact (hc_v v).symm
   let τ_R : stageRLoc (k := k) st.W st.V →ₐ[k] B' :=
     IsLocalization.liftAlgHom (M := (stageQ (k := k) st.W st.V).primeCompl) (f := τ_S) fun t ↦ by
-      have ht_ne : ρ_B' (τ_S t.1) ≠ 0 := by rw [hρ_τS]; exact t.2
+      have ht_ne : ρ_B' (τ_S t.val) ≠ 0 := by rw [hρ_τS]; exact t.property
       exact of_not_not fun hnu ↦ ht_ne (by
-        have hmem : τ_S t.1 ∈ RingHom.ker ρ_B'.toRingHom :=
+        have hmem : τ_S t.val ∈ RingHom.ker ρ_B'.toRingHom :=
           hker_B'.symm ▸ (mem_maximalIdeal _).mpr hnu
         exact hmem)
   have hτ_R_alg : ∀ f : stageS k st.W st.V,
@@ -825,7 +811,7 @@ theorem exists_etaleApproxStage_step {ctx : RegularLocalPBasisDecomp k R p D}
       ρ_B' (τ_R r) = stageRhoR (k := k) st.W st.V r := by
     intro r
     obtain ⟨⟨f, t⟩, hft⟩ := IsLocalization.surj (stageQ (k := k) st.W st.V).primeCompl r
-    have ht_ne : stageEv (k := k) st.W st.V t.1 ≠ 0 := t.2
+    have ht_ne : stageEv (k := k) st.W st.V t.val ≠ 0 := t.property
     have h1 := congrArg (fun z ↦ ρ_B' (τ_R z)) hft
     have h2 := congrArg (stageRhoR (k := k) st.W st.V) hft
     simp only [map_mul, hτ_R_alg, hρ_τS, stageRhoR_algebraMap] at h1 h2
@@ -958,23 +944,23 @@ theorem exists_etaleApproxStage_step {ctx : RegularLocalPBasisDecomp k R p D}
   let ψ : stageA st →ₐ[k] stageA st' :=
     IsLocalization.liftAlgHom (M := (stageM st).primeCompl)
       (f := (IsScalarTower.toAlgHom k st'.E (stageA st')).comp ψ_E) fun t ↦ by
-        have ht_not : ψ_E t.1 ∉ stageM st' := by
-          change st'.rhoE (ψ_E t.1) ≠ 0
+        have ht_not : ψ_E t.val ∉ stageM st' := by
+          change st'.rhoE (ψ_E t.val) ≠ 0
           rw [hψE_rho]
-          exact t.2
+          exact t.property
         exact IsLocalization.map_units (stageA st')
-          (⟨ψ_E t.1, ht_not⟩ : (stageM st').primeCompl)
+          (⟨ψ_E t.val, ht_not⟩ : (stageM st').primeCompl)
   have hψ_alg : ∀ x : st.E, ψ (algebraMap st.E (stageA st) x) =
       algebraMap st'.E (stageA st') (ψ_E x) := fun x ↦ IsLocalization.lift_eq _ x
   have hψ_rho : ∀ a : stageA st, stageRhoA st' (ψ a) = stageRhoA st a := by
     intro a
     obtain ⟨⟨x, t⟩, hxt⟩ := IsLocalization.surj (stageM st).primeCompl a
-    have ht_ne : st.rhoE t.1 ≠ 0 := t.2
+    have ht_ne : st.rhoE t.val ≠ 0 := t.property
     have h1 := congrArg (fun z ↦ stageRhoA st' (ψ z)) hxt
     have h2 := congrArg (stageRhoA st) hxt
     simp only [map_mul, hψ_alg, stageRhoA_algebraMap, hψE_rho] at h1 h2
     exact mul_right_cancel₀ ht_ne (h1.trans h2.symm)
-  have hψ_XW : ∀ w : st.W, ψ (stageXW st w) = stageXW st' ⟨w.1, hW_le w.2⟩ := fun w ↦ by
+  have hψ_XW : ∀ w : st.W, ψ (stageXW st w) = stageXW st' ⟨w.val, hW_le w.property⟩ := fun w ↦ by
     dsimp only [stageXW]
     rw [hψ_alg]
     congr 1
@@ -998,7 +984,7 @@ theorem exists_etaleApproxStage_step {ctx : RegularLocalPBasisDecomp k R p D}
   let T_sub : Subring (stageA st') := Subring.closure
     (Set.range (algebraMap k (stageA st')) ∪
       Set.range (fun x : stageA st' ↦ x ^ p) ∪
-      Set.range (fun w : st.W ↦ stageXW st' ⟨w.1, hW_le w.2⟩))
+      Set.range (fun w : st.W ↦ stageXW st' ⟨w.val, hW_le w.property⟩))
   have hT_pow : ∀ x : stageA st', x ^ p ∈ T_sub := fun x ↦
     Subring.subset_closure (Or.inl (Or.inr ⟨x, rfl⟩))
   have hψ_S_mem : ∀ f : stageS k st.W st.V,
@@ -1021,7 +1007,7 @@ theorem exists_etaleApproxStage_step {ctx : RegularLocalPBasisDecomp k R p D}
       refine T_sub.mul_mem hf ?_
       rcases i with w | v
       · have heq : algebraMap st'.E (stageA st') (incL (τ_S (MvPolynomial.X (Sum.inl w)))) =
-            stageXW st' ⟨w.1, hW_le w.2⟩ := by simp [τ_S, stageXW, xB', incL]; rfl
+            stageXW st' ⟨w.val, hW_le w.property⟩ := by simp [τ_S, stageXW, xB', incL]; rfl
         rw [heq]
         exact Subring.subset_closure (Or.inr ⟨w, rfl⟩)
       · simp only [τ_S, MvPolynomial.aeval_X, Sum.elim_inr, map_sum, map_mul, map_pow, map_prod]
@@ -1029,30 +1015,30 @@ theorem exists_etaleApproxStage_step {ctx : RegularLocalPBasisDecomp k R p D}
           T_sub.mul_mem (T_sub.mul_mem ?_ ?_) ?_
         · exact hT_pow _
         · refine T_sub.prod_mem fun u _ ↦ T_sub.pow_mem ?_ _
-          have heq : algebraMap st'.E (stageA st') (incL (algebraMap k B' u.1)) =
-              algebraMap k (stageA st') u.1 := by
+          have heq : algebraMap st'.E (stageA st') (incL (algebraMap k B' u.val)) =
+              algebraMap k (stageA st') u.val := by
             rw [IsScalarTower.algebraMap_apply k (stageRLoc (k := k) st.W st.V) B',
               incL.commutes,
               ← IsScalarTower.algebraMap_apply k (stageRLoc (k := k) st.W st.V) st'.E,
               ← IsScalarTower.algebraMap_apply k st'.E (stageA st')]
           rw [heq]
-          exact Subring.subset_closure (Or.inl (Or.inl ⟨u.1, rfl⟩))
+          exact Subring.subset_closure (Or.inl (Or.inl ⟨u.val, rfl⟩))
         · refine T_sub.prod_mem fun w _ ↦ T_sub.pow_mem ?_ _
           have heq : algebraMap st'.E (stageA st') (incL (xB' w)) =
-              stageXW st' ⟨w.1, hW_le w.2⟩ := rfl
+              stageXW st' ⟨w.val, hW_le w.property⟩ := rfl
           rw [heq]
           exact Subring.subset_closure (Or.inr ⟨w, rfl⟩)
   have hψ_R_mem : ∀ r : stageRLoc (k := k) st.W st.V,
       algebraMap st'.E (stageA st') (incL (τ_R r)) ∈ T_sub := by
     intro r
     obtain ⟨⟨f, t⟩, hft⟩ := IsLocalization.surj (stageQ (k := k) st.W st.V).primeCompl r
-    have ht_unit : IsUnit (algebraMap st'.E (stageA st') (incL (τ_S t.1))) := by
-      have hnt : incL (τ_S t.1) ∉ stageM st' := by
-        change ρ_E' (τ_S t.1 ⊗ₜ 1) ≠ 0
+    have ht_unit : IsUnit (algebraMap st'.E (stageA st') (incL (τ_S t.val))) := by
+      have hnt : incL (τ_S t.val) ∉ stageM st' := by
+        change ρ_E' (τ_S t.val ⊗ₜ 1) ≠ 0
         rw [hρ_E'_tmul, hρ_τS, map_one, mul_one]
-        exact t.2
+        exact t.property
       exact IsLocalization.map_units (stageA st')
-        (⟨incL (τ_S t.1), hnt⟩ : (stageM st').primeCompl)
+        (⟨incL (τ_S t.val), hnt⟩ : (stageM st').primeCompl)
     obtain ⟨u, hu⟩ := ht_unit
     have hmul : algebraMap st'.E (stageA st') (incL (τ_R r)) * (u : stageA st') =
         algebraMap st'.E (stageA st') (incL (τ_S f)) := by
@@ -1066,7 +1052,7 @@ theorem exists_etaleApproxStage_step {ctx : RegularLocalPBasisDecomp k R p D}
     rw [heq]
     exact T_sub.mul_mem (hψ_S_mem f)
       (PaperLib.RingTheory.Subring.mem_of_mul_eq_one_of_pow_mem
-        p hp.ne_zero (hu ▸ hψ_S_mem t.1) (hT_pow _) u.mul_inv)
+        p hp.ne_zero (hu ▸ hψ_S_mem t.val) (hT_pow _) u.mul_inv)
   have hψ_E_mem : ∀ x : st.E, algebraMap st'.E (stageA st') (ψ_E x) ∈ T_sub := by
     let S_pre : Subring st.E :=
       T_sub.comap ((algebraMap st'.E (stageA st')).comp ψ_E.toRingHom)
@@ -1098,12 +1084,12 @@ theorem exists_etaleApproxStage_step {ctx : RegularLocalPBasisDecomp k R p D}
   have hψ_mem : ∀ a : stageA st, ψ a ∈ T_sub := by
     intro a
     obtain ⟨⟨x, t⟩, hxt⟩ := IsLocalization.surj (stageM st).primeCompl a
-    have ht_unit : IsUnit (algebraMap st'.E (stageA st') (ψ_E t.1)) := by
-      have hnt : ψ_E t.1 ∉ stageM st' := by
-        change st'.rhoE (ψ_E t.1) ≠ 0
-        rw [hψE_rho]; exact t.2
+    have ht_unit : IsUnit (algebraMap st'.E (stageA st') (ψ_E t.val)) := by
+      have hnt : ψ_E t.val ∉ stageM st' := by
+        change st'.rhoE (ψ_E t.val) ≠ 0
+        rw [hψE_rho]; exact t.property
       exact IsLocalization.map_units (stageA st')
-        (⟨ψ_E t.1, hnt⟩ : (stageM st').primeCompl)
+        (⟨ψ_E t.val, hnt⟩ : (stageM st').primeCompl)
     obtain ⟨u, hu⟩ := ht_unit
     have hmul : ψ a * (u : stageA st') = algebraMap st'.E (stageA st') (ψ_E x) := by
       rw [hu]
@@ -1115,7 +1101,7 @@ theorem exists_etaleApproxStage_step {ctx : RegularLocalPBasisDecomp k R p D}
     rw [heq]
     exact T_sub.mul_mem (hψ_E_mem x)
       (PaperLib.RingTheory.Subring.mem_of_mul_eq_one_of_pow_mem
-        p hp.ne_zero (hu ▸ hψ_E_mem t.1) (hT_pow _) u.mul_inv)
+        p hp.ne_zero (hu ▸ hψ_E_mem t.val) (hT_pow _) u.mul_inv)
   -- Step 5: Base Cauchy congruence `stagePhiA st' (ψ a) - stagePhiA st a ∈ maximalIdeal R ^ p`.
   let hB : B' →ₐ[k] R :=
     { toRingHom := (stagePhiE st').toRingHom.comp incL.toRingHom
@@ -1129,10 +1115,10 @@ theorem exists_etaleApproxStage_step {ctx : RegularLocalPBasisDecomp k R p D}
     rw [stagePhiE_residue]
     change ρ_E' (b ⊗ₜ 1) = ρ_B' b
     rw [hρ_E'_tmul, map_one, mul_one]
-  have hhB_xB' : ∀ w : st.W, hB (xB' w) = ctx.s w.1 := fun w ↦ by
+  have hhB_xB' : ∀ w : st.W, hB (xB' w) = ctx.s w.val := fun w ↦ by
     change stagePhiE st' (algebraMap (stageRLoc (k := k) W' V') st'.E
       (algebraMap (stageS k W' V') (stageRLoc (k := k) W' V')
-        (MvPolynomial.X (Sum.inl ⟨w.1, hW_le w.2⟩)))) = ctx.s w.1
+        (MvPolynomial.X (Sum.inl ⟨w.val, hW_le w.property⟩)))) = ctx.s w.val
     rw [stagePhiE_algebraMap, stagePhiR_algebraMap]
     simp [stagePhiS]
   have hS_diff : ∀ f : stageS k st.W st.V,
@@ -1155,15 +1141,15 @@ theorem exists_etaleApproxStage_step {ctx : RegularLocalPBasisDecomp k R p D}
         · have h1 : hB (τ_S (MvPolynomial.X (Sum.inr v))) =
               ∑ α : U_v v → Fin p, ∑ β : st.W → Fin p,
                 (hB (ctilde v α β)) ^ p *
-                  (∏ u : U_v v, algebraMap k R u.1 ^ (α u).1) *
-                  (∏ w : st.W, ctx.s w.1 ^ (β w).1) := by
+                  (∏ u : U_v v, algebraMap k R u.val ^ (α u).val) *
+                  (∏ w : st.W, ctx.s w.val ^ (β w).val) := by
             simp only [τ_S, MvPolynomial.aeval_X, Sum.elim_inr, map_sum, map_mul, map_pow,
               map_prod, AlgHom.commutes, hhB_xB']
           have h2 : stagePhiS ctx st.W st.V (MvPolynomial.X (Sum.inr v)) =
               ∑ α : U_v v → Fin p, ∑ β : st.W → Fin p,
                 (ctx.s (c_v v α β)) ^ p *
-                  (∏ u : U_v v, algebraMap k R u.1 ^ (α u).1) *
-                  (∏ w : st.W, ctx.s w.1 ^ (β w).1) := by
+                  (∏ u : U_v v, algebraMap k R u.val ^ (α u).val) *
+                  (∏ w : st.W, ctx.s w.val ^ (β w).val) := by
             simp only [stagePhiS, MvPolynomial.aeval_X, Sum.elim_inr]
             rw [hc_v v, map_sum]
             refine Finset.sum_congr rfl fun α _ ↦ ?_
@@ -1173,21 +1159,21 @@ theorem exists_etaleApproxStage_step {ctx : RegularLocalPBasisDecomp k R p D}
             congr 1
             · congr 1
               refine Finset.prod_congr rfl fun u _ ↦ ?_
-              rw [map_pow, ctx.hs_Λ₀ u.1 (hU_v v u.2)]
-            · refine Finset.prod_congr rfl fun w _ ↦ map_pow ctx.s w.1 (β w).1
+              rw [map_pow, ctx.hs_Λ₀ u.val (hU_v v u.property)]
+            · refine Finset.prod_congr rfl fun w _ ↦ map_pow ctx.s w.val (β w).val
           rw [h1, h2, ← Finset.sum_sub_distrib]
           refine Ideal.sum_mem _ fun α _ ↦ ?_
           rw [← Finset.sum_sub_distrib]
           refine Ideal.sum_mem _ fun β _ ↦ ?_
           have hterm : (hB (ctilde v α β)) ^ p *
-                (∏ u : U_v v, algebraMap k R u.1 ^ (α u).1) *
-                (∏ w : st.W, ctx.s w.1 ^ (β w).1) -
+                (∏ u : U_v v, algebraMap k R u.val ^ (α u).val) *
+                (∏ w : st.W, ctx.s w.val ^ (β w).val) -
               (ctx.s (c_v v α β)) ^ p *
-                (∏ u : U_v v, algebraMap k R u.1 ^ (α u).1) *
-                (∏ w : st.W, ctx.s w.1 ^ (β w).1) =
+                (∏ u : U_v v, algebraMap k R u.val ^ (α u).val) *
+                (∏ w : st.W, ctx.s w.val ^ (β w).val) =
               (hB (ctilde v α β) - ctx.s (c_v v α β)) ^ p *
-                ((∏ u : U_v v, algebraMap k R u.1 ^ (α u).1) *
-                  (∏ w : st.W, ctx.s w.1 ^ (β w).1)) := by
+                ((∏ u : U_v v, algebraMap k R u.val ^ (α u).val) *
+                  (∏ w : st.W, ctx.s w.val ^ (β w).val)) := by
             rw [sub_pow_char]; ring
           rw [hterm]
           refine Ideal.mul_mem_right _ _ (Ideal.pow_mem_pow ?_ p)

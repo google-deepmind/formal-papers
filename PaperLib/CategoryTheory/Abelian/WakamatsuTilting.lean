@@ -12,7 +12,7 @@ public import PaperLib.CategoryTheory.Abelian.CotorsionPair
 This module develops positive $\mathrm{Ext}$-self-orthogonal subcategories, infinite right and left
 resolution hulls, relative right Gorenstein and Gorenstein projective subcategories, and Wakamatsu
 tilting pairs, subcategories, and modules in abelian categories admitting $\mathrm{Ext}$ groups,
-extending `CategoryTheory.ObjectProperty.posExtLeftOrthogonal`, `posExtRightOrthogonal`,
+extending `CategoryTheory.ObjectProperty.positiveExtLeftOrthogonal`, `positiveExtRightOrthogonal`,
 `TauCeti.additiveClosure`, and `CategoryTheory.Abelian.IsCotorsionPair`.
 
 All results are proved under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
@@ -159,47 +159,62 @@ section PosExtSelfOrthogonal
 variable {B : Type u} [Category.{v} B] [Abelian B] [HasExt.{w} B]
 
 /-- A subcategory `W : ObjectProperty B` is positive `Ext`-self-orthogonal if
-`W ≤ W.posExtLeftOrthogonal` ($\mathcal{W} \subseteq {}^{\perp_{\ge 1}}\mathcal{W}$). -/
-@[expose] def IsPosExtSelfOrthogonal (W : ObjectProperty B) : Prop := W ≤ W.posExtLeftOrthogonal
+`W ≤ W.positiveExtLeftOrthogonal` ($\mathcal{W} \subseteq {}^{\perp_{\ge 1}}\mathcal{W}$). -/
+@[expose] def IsPosExtSelfOrthogonal (W : ObjectProperty B) : Prop :=
+  W ≤ W.positiveExtLeftOrthogonal
 
 /-- Definitional formula for `W.IsPosExtSelfOrthogonal`. -/
 lemma isPosExtSelfOrthogonal_def (W : ObjectProperty B) :
-    W.IsPosExtSelfOrthogonal = (W ≤ W.posExtLeftOrthogonal) := rfl
+    W.IsPosExtSelfOrthogonal = (W ≤ W.positiveExtLeftOrthogonal) := rfl
 
 /-- `W` is positive `Ext`-self-orthogonal iff `Ext^{k+1}(X, Y) = 0` for all `X, Y ∈ W`. -/
 @[grind =] theorem isPosExtSelfOrthogonal_iff {W : ObjectProperty B} :
     IsPosExtSelfOrthogonal.{w} W ↔
       ∀ ⦃X Y : B⦄, W X → W Y → ∀ (k : ℕ) (e : Ext.{w} X Y (k + 1)), e = 0 :=
-  ⟨fun h _ _ hX hY k e ↦ h _ hX k hY e, fun h _ hX k _ hY e ↦ h hX hY k e⟩
+  ⟨fun h _ _ hX hY k e ↦
+     extLeftOrthogonal_iff.mp (positiveExtLeftOrthogonal_iff.mp (h _ hX) k) hY e,
+   fun h _ hX ↦ positiveExtLeftOrthogonal_iff.mpr fun k ↦
+     extLeftOrthogonal_iff.mpr fun _ hY e ↦ h hX hY k e⟩
 
 /-- Symmetry of positive `Ext`-self-orthogonality:
 $\mathcal{W} \subseteq {}^{\perp_{\ge 1}}\mathcal{W} \iff
 \mathcal{W} \subseteq \mathcal{W}^{\perp_{\ge 1}}$. -/
 theorem le_posExtLeftOrthogonal_iff_le_posExtRightOrthogonal (W : ObjectProperty B) :
-    W ≤ W.posExtLeftOrthogonal ↔ W ≤ W.posExtRightOrthogonal :=
-  ⟨fun h _ hY k _ hX e ↦ h _ hX k hY e, fun h _ hX k _ hY e ↦ h _ hY k hX e⟩
+    W ≤ W.positiveExtLeftOrthogonal ↔ W ≤ W.positiveExtRightOrthogonal :=
+  ⟨fun h _ hY ↦ positiveExtRightOrthogonal_iff.mpr fun k ↦
+     extRightOrthogonal_iff.mpr fun _ hX e ↦
+       extLeftOrthogonal_iff.mp (positiveExtLeftOrthogonal_iff.mp (h _ hX) k) hY e,
+   fun h _ hX ↦ positiveExtLeftOrthogonal_iff.mpr fun k ↦
+     extLeftOrthogonal_iff.mpr fun _ hY e ↦
+       extRightOrthogonal_iff.mp (positiveExtRightOrthogonal_iff.mp (h _ hY) k) hX e⟩
 
 /-- Antitone heredity of `IsPosExtSelfOrthogonal`: any subproperty `W₁ ≤ W₂` of a self-orthogonal
 property `W₂` is self-orthogonal. -/
 theorem IsPosExtSelfOrthogonal.anti {W₁ W₂ : ObjectProperty B} (hle : W₁ ≤ W₂)
     (h₂ : IsPosExtSelfOrthogonal.{w} W₂) : IsPosExtSelfOrthogonal.{w} W₁ :=
-  hle.trans (h₂.trans (posExtLeftOrthogonal_anti hle))
+  hle.trans (h₂.trans (positiveExtLeftOrthogonal_antitone hle))
 
 /-- Left positive `Ext`-orthogonal invariance under `isoClosure`:
 ${}^{\perp_{\ge 1}}(\overline{\mathcal{W}}^{\cong}) = {}^{\perp_{\ge 1}}\mathcal{W}$. -/
 @[simp] theorem posExtLeftOrthogonal_isoClosure (W : ObjectProperty B) :
-    W.isoClosure.posExtLeftOrthogonal = W.posExtLeftOrthogonal := by
-  refine le_antisymm (posExtLeftOrthogonal_anti W.le_isoClosure) fun X hX k Y ⟨Y', hY', ⟨e⟩⟩ x ↦ ?_
+    W.isoClosure.positiveExtLeftOrthogonal = W.positiveExtLeftOrthogonal := by
+  refine le_antisymm (positiveExtLeftOrthogonal_antitone W.le_isoClosure) fun X hX ↦
+    positiveExtLeftOrthogonal_iff.mpr fun k ↦
+      extLeftOrthogonal_iff.mpr fun Y ⟨Y', hY', ⟨e⟩⟩ x ↦ ?_
   exact (extRightOrthogonalObj_iff X (k + 1) Y).mp
     ((extRightOrthogonalObj X (k + 1)).prop_of_iso e.symm
-      ((extRightOrthogonalObj_iff X (k + 1) Y').mpr (hX k hY'))) x
+      ((extRightOrthogonalObj_iff X (k + 1) Y').mpr
+        (extLeftOrthogonal_iff.mp (positiveExtLeftOrthogonal_iff.mp hX k) hY'))) x
 
 /-- Right positive `Ext`-orthogonal invariance under `isoClosure`:
 $(\overline{\mathcal{W}}^{\cong})^{\perp_{\ge 1}} = \mathcal{W}^{\perp_{\ge 1}}$. -/
 @[simp] theorem posExtRightOrthogonal_isoClosure (W : ObjectProperty B) :
-    W.isoClosure.posExtRightOrthogonal = W.posExtRightOrthogonal := by
-  refine le_antisymm (posExtRightOrthogonal_anti W.le_isoClosure) fun Y hY k X ⟨X', hX', ⟨e⟩⟩ x ↦ ?_
-  exact ext_eq_zero_of_iso e (hY k hX') x
+    W.isoClosure.positiveExtRightOrthogonal = W.positiveExtRightOrthogonal := by
+  refine le_antisymm (positiveExtRightOrthogonal_antitone W.le_isoClosure) fun Y hY ↦
+    positiveExtRightOrthogonal_iff.mpr fun k ↦
+      extRightOrthogonal_iff.mpr fun X ⟨X', hX', ⟨e⟩⟩ x ↦ ?_
+  exact ext_eq_zero_of_iso e
+    (extRightOrthogonal_iff.mp (positiveExtRightOrthogonal_iff.mp hY k) hX') x
 
 /-- `W.isoClosure` is positive `Ext`-self-orthogonal if and only if `W` is. -/
 theorem isPosExtSelfOrthogonal_isoClosure_iff (W : ObjectProperty B) :
@@ -207,36 +222,38 @@ theorem isPosExtSelfOrthogonal_isoClosure_iff (W : ObjectProperty B) :
   rw [isPosExtSelfOrthogonal_def, posExtLeftOrthogonal_isoClosure, isoClosure_le_iff,
     isPosExtSelfOrthogonal_def]
 
-/-- `W.posExtLeftOrthogonal` is closed under kernels of epimorphisms. -/
+/-- `W.positiveExtLeftOrthogonal` is closed under kernels of epimorphisms. -/
 instance instIsClosedUnderKernelsOfEpiPosExtLeftOrthogonal (W : ObjectProperty B) :
-    W.posExtLeftOrthogonal.IsClosedUnderKernelsOfEpi :=
+    W.positiveExtLeftOrthogonal.IsClosedUnderKernelsOfEpi :=
   (isClosedUnderKernelsOfEpi_iff_shortExact _).mpr fun _ hS h₂ h₃ ↦
-    posExtLeftOrthogonal_X₁_of_shortExact hS h₂ h₃
+    positiveExtLeftOrthogonal_prop_X₁_of_shortExact hS h₂ h₃
 
-/-- `C'.posExtRightOrthogonal` is closed under cokernels of monomorphisms. -/
+/-- `C'.positiveExtRightOrthogonal` is closed under cokernels of monomorphisms. -/
 instance instIsClosedUnderCokernelsOfMonoPosExtRightOrthogonal (C' : ObjectProperty B) :
-    C'.posExtRightOrthogonal.IsClosedUnderCokernelsOfMono :=
+    C'.positiveExtRightOrthogonal.IsClosedUnderCokernelsOfMono :=
   (isClosedUnderCokernelsOfMono_iff_shortExact _).mpr fun _ hS h₁ h₂ ↦
-    posExtRightOrthogonal_X₃_of_shortExact hS h₁ h₂
+    positiveExtRightOrthogonal_prop_X₃_of_shortExact hS h₁ h₂
 
 /-- `additiveClosure M` is positive `Ext`-self-orthogonal if and only if `M` is self-orthogonal
 (`Abelian.IsSelfOrthogonal M`, i.e., $\mathrm{Ext}^j_{\mathcal{B}}(M, M) = 0$ for all $j \ge 1$). -/
 theorem isPosExtSelfOrthogonal_additiveClosure_iff (M : B) :
     IsPosExtSelfOrthogonal.{w} (additiveClosure M) ↔ IsSelfOrthogonal M := by
-  rw [isPosExtSelfOrthogonal_def, posExtLeftOrthogonal_additiveClosure, additiveClosure_le_iff,
+  rw [isPosExtSelfOrthogonal_def, positiveExtLeftOrthogonal_additiveClosure, additiveClosure_le_iff,
     posExtLeftOrthogonalObj_iff, isSelfOrthogonal_iff]
 
 /-- Projective objects lie in every left positive `Ext`-orthogonal:
 $\mathrm{Proj}(\mathcal{B}) \subseteq {}^{\perp_{\ge 1}}\mathcal{W}$. -/
 theorem isProjective_le_posExtLeftOrthogonal (W : ObjectProperty B) :
-    isProjective B ≤ W.posExtLeftOrthogonal :=
-  fun Q hQ ↦ by have : Projective Q := hQ; exact W.posExtLeftOrthogonal_of_projective Q
+    isProjective B ≤ W.positiveExtLeftOrthogonal :=
+  fun Q hQ ↦ by have : Projective Q := hQ; exact W.positiveExtLeftOrthogonal_of_projective Q
 
 /-- The right positive `Ext`-orthogonal of `isProjective B` is all of `B`:
 $(\mathrm{Proj}(\mathcal{B}))^{\perp_{\ge 1}} = \mathcal{B}$. -/
 @[simp] theorem posExtRightOrthogonal_isProjective_eq_top :
-    (isProjective B).posExtRightOrthogonal = ⊤ :=
-  top_unique fun _ _ _ X hX e ↦ by have : Projective X := hX; exact Ext.eq_zero_of_projective e
+    (isProjective B).positiveExtRightOrthogonal = ⊤ :=
+  top_unique fun _ _ ↦ positiveExtRightOrthogonal_iff.mpr fun _ ↦
+    extRightOrthogonal_iff.mpr fun X hX e ↦ by
+      have : Projective X := hX; exact Ext.eq_zero_of_projective e
 
 /-- The projective subcategory `isProjective B` is positive `Ext`-self-orthogonal. -/
 theorem isPosExtSelfOrthogonal_isProjective : IsPosExtSelfOrthogonal.{w} (isProjective B) :=
@@ -244,13 +261,13 @@ theorem isPosExtSelfOrthogonal_isProjective : IsPosExtSelfOrthogonal.{w} (isProj
 
 /-- Inclusion ${}^{\perp_{\ge 1}}\mathcal{W} \subseteq {}^{\perp_1}\mathcal{W}$. -/
 theorem posExtLeftOrthogonal_le_extLeftOrthogonal_one (W : ObjectProperty B) :
-    W.posExtLeftOrthogonal ≤ W.extLeftOrthogonal 1 :=
-  W.posExtLeftOrthogonal_le_extLeftOrthogonal_succ 0
+    W.positiveExtLeftOrthogonal ≤ W.extLeftOrthogonal 1 :=
+  W.positiveExtLeftOrthogonal_le_extLeftOrthogonal_succ 0
 
 /-- Inclusion $\mathcal{W}^{\perp_{\ge 1}} \subseteq \mathcal{W}^{\perp_1}$. -/
 theorem posExtRightOrthogonal_le_extRightOrthogonal_one (W : ObjectProperty B) :
-    W.posExtRightOrthogonal ≤ W.extRightOrthogonal 1 :=
-  W.posExtRightOrthogonal_le_extRightOrthogonal_succ 0
+    W.positiveExtRightOrthogonal ≤ W.extRightOrthogonal 1 :=
+  W.positiveExtRightOrthogonal_le_extRightOrthogonal_succ 0
 
 end PosExtSelfOrthogonal
 
@@ -261,22 +278,24 @@ variable {B : Type u} {A : Type u'} [Category.{v} B] [Category.{v'} A]
 /-- For any additive functor `L : B ⥤ A` into an abelian category with `Ext`,
 ${}^{\perp_{\ge 1}} L(\mathrm{add}(M)) = {}^{\perp_{\ge 1}}\mathrm{add}(L(M))$. -/
 theorem posExtLeftOrthogonal_strictMap_additiveClosure (L : B ⥤ A) [L.Additive] (M : B) :
-    ((additiveClosure M).strictMap L).posExtLeftOrthogonal =
-      (additiveClosure (L.obj M)).posExtLeftOrthogonal := by
-  refine le_antisymm ?_ (posExtLeftOrthogonal_anti (strictMap_additiveClosure_le L M))
-  rw [posExtLeftOrthogonal_additiveClosure]
+    ((additiveClosure M).strictMap L).positiveExtLeftOrthogonal =
+      (additiveClosure (L.obj M)).positiveExtLeftOrthogonal := by
+  refine le_antisymm ?_ (positiveExtLeftOrthogonal_antitone (strictMap_additiveClosure_le L M))
+  rw [positiveExtLeftOrthogonal_additiveClosure]
   exact fun X hX ↦ posExtLeftOrthogonalObj_iff (L.obj M) X |>.mpr fun k e ↦
-    hX k ((additiveClosure M).strictMap_obj L (additiveClosure_self M)) e
+    extLeftOrthogonal_iff.mp (positiveExtLeftOrthogonal_iff.mp hX k)
+      ((additiveClosure M).strictMap_obj L (additiveClosure_self M)) e
 
 /-- Dual right orthogonal identity
 $L(\mathrm{add}(M))^{\perp_{\ge 1}} = \mathrm{add}(L(M))^{\perp_{\ge 1}}$. -/
 theorem posExtRightOrthogonal_strictMap_additiveClosure (L : B ⥤ A) [L.Additive] (M : B) :
-    ((additiveClosure M).strictMap L).posExtRightOrthogonal =
-      (additiveClosure (L.obj M)).posExtRightOrthogonal := by
-  refine le_antisymm ?_ (posExtRightOrthogonal_anti (strictMap_additiveClosure_le L M))
-  rw [posExtRightOrthogonal_additiveClosure]
+    ((additiveClosure M).strictMap L).positiveExtRightOrthogonal =
+      (additiveClosure (L.obj M)).positiveExtRightOrthogonal := by
+  refine le_antisymm ?_ (positiveExtRightOrthogonal_antitone (strictMap_additiveClosure_le L M))
+  rw [positiveExtRightOrthogonal_additiveClosure]
   exact fun Y hY ↦ posExtRightOrthogonalObj_iff (L.obj M) Y |>.mpr fun k e ↦
-    hY k ((additiveClosure M).strictMap_obj L (additiveClosure_self M)) e
+    extRightOrthogonal_iff.mp (positiveExtRightOrthogonal_iff.mp hY k)
+      ((additiveClosure M).strictMap_obj L (additiveClosure_self M)) e
 
 /-- For any additive functor `L : B ⥤ A`, $L(\mathrm{add}(M))$ is positive `Ext`-self-orthogonal if
 and only if $\mathrm{add}(L(M))$ is positive `Ext`-self-orthogonal. -/
@@ -300,33 +319,33 @@ $X \in {}^{\perp_{\ge 1}}\mathcal{W}$ admitting sequences $Z_k \in {}^{\perp_{\g
 $W_k \in \mathcal{W}$ ($k \ge 0$), an isomorphism $X \cong Z_0$, and short exact sequences
 $0 \to Z_k \xrightarrow{f_k} W_k \xrightarrow{g_k} Z_{k+1} \to 0$ for all $k \ge 0$. -/
 @[expose] def rightResolutionHull (W : ObjectProperty B) : ObjectProperty B :=
-  fun X ↦ W.posExtLeftOrthogonal X ∧
+  fun X ↦ W.positiveExtLeftOrthogonal X ∧
     ∃ (Z Wseq : ℕ → B) (f : ∀ k, Z k ⟶ Wseq k) (g : ∀ k, Wseq k ⟶ Z (k + 1))
       (hz : ∀ k, f k ≫ g k = 0),
       _root_.Nonempty (X ≅ Z 0) ∧
-      (∀ k, W.posExtLeftOrthogonal (Z k)) ∧
+      (∀ k, W.positiveExtLeftOrthogonal (Z k)) ∧
       (∀ k, W (Wseq k)) ∧
       (∀ k, (ShortComplex.mk (f k) (g k) (hz k)).ShortExact)
 
 /-- Definitional formula for `rightResolutionHull W`. -/
 lemma rightResolutionHull_def (W : ObjectProperty B) :
-    rightResolutionHull.{w} W = fun X ↦ W.posExtLeftOrthogonal X ∧
+    rightResolutionHull.{w} W = fun X ↦ W.positiveExtLeftOrthogonal X ∧
       ∃ (Z Wseq : ℕ → B) (f : ∀ k, Z k ⟶ Wseq k) (g : ∀ k, Wseq k ⟶ Z (k + 1))
         (hz : ∀ k, f k ≫ g k = 0),
-        _root_.Nonempty (X ≅ Z 0) ∧ (∀ k, W.posExtLeftOrthogonal (Z k)) ∧
+        _root_.Nonempty (X ≅ Z 0) ∧ (∀ k, W.positiveExtLeftOrthogonal (Z k)) ∧
         (∀ k, W (Wseq k)) ∧ (∀ k, (ShortComplex.mk (f k) (g k) (hz k)).ShortExact) := rfl
 
 /-- Membership characterization of `rightResolutionHull W X`. -/
 @[grind =] theorem rightResolutionHull_iff {W : ObjectProperty B} {X : B} :
-    rightResolutionHull.{w} W X ↔ W.posExtLeftOrthogonal X ∧
+    rightResolutionHull.{w} W X ↔ W.positiveExtLeftOrthogonal X ∧
       ∃ (Z Wseq : ℕ → B) (f : ∀ k, Z k ⟶ Wseq k) (g : ∀ k, Wseq k ⟶ Z (k + 1))
         (hz : ∀ k, f k ≫ g k = 0),
-        _root_.Nonempty (X ≅ Z 0) ∧ (∀ k, W.posExtLeftOrthogonal (Z k)) ∧
+        _root_.Nonempty (X ≅ Z 0) ∧ (∀ k, W.positiveExtLeftOrthogonal (Z k)) ∧
         (∀ k, W (Wseq k)) ∧ (∀ k, (ShortComplex.mk (f k) (g k) (hz k)).ShortExact) := Iff.rfl
 
-/-- Every object in `W.rightResolutionHull` lies in `W.posExtLeftOrthogonal`. -/
+/-- Every object in `W.rightResolutionHull` lies in `W.positiveExtLeftOrthogonal`. -/
 theorem rightResolutionHull_le_posExtLeftOrthogonal (W : ObjectProperty B) :
-    rightResolutionHull.{w} W ≤ W.posExtLeftOrthogonal := fun _ hX ↦ hX.1
+    rightResolutionHull.{w} W ≤ W.positiveExtLeftOrthogonal := fun _ hX ↦ hX.1
 
 /-- Dually, the left resolution hull ${}_{\mathcal{C}'}\mathcal{X} \subseteq \mathcal{B}$: objects
 $X \in (\mathcal{C}')^{\perp_{\ge 1}}$ admitting sequences
@@ -334,33 +353,33 @@ $Z_k \in (\mathcal{C}')^{\perp_{\ge 1}}$, $C_k \in \mathcal{C}'$ ($k \ge 0$), $X
 short exact sequences $0 \to Z_{k+1} \xrightarrow{f_k} C_k \xrightarrow{g_k} Z_k \to 0$ for all
 $k \ge 0$. -/
 @[expose] def leftResolutionHull (C' : ObjectProperty B) : ObjectProperty B :=
-  fun X ↦ C'.posExtRightOrthogonal X ∧
+  fun X ↦ C'.positiveExtRightOrthogonal X ∧
     ∃ (Z Cseq : ℕ → B) (f : ∀ k, Z (k + 1) ⟶ Cseq k) (g : ∀ k, Cseq k ⟶ Z k)
       (hz : ∀ k, f k ≫ g k = 0),
       _root_.Nonempty (X ≅ Z 0) ∧
-      (∀ k, C'.posExtRightOrthogonal (Z k)) ∧
+      (∀ k, C'.positiveExtRightOrthogonal (Z k)) ∧
       (∀ k, C' (Cseq k)) ∧
       (∀ k, (ShortComplex.mk (f k) (g k) (hz k)).ShortExact)
 
 /-- Definitional formula for `leftResolutionHull C'`. -/
 lemma leftResolutionHull_def (C' : ObjectProperty B) :
-    leftResolutionHull.{w} C' = fun X ↦ C'.posExtRightOrthogonal X ∧
+    leftResolutionHull.{w} C' = fun X ↦ C'.positiveExtRightOrthogonal X ∧
       ∃ (Z Cseq : ℕ → B) (f : ∀ k, Z (k + 1) ⟶ Cseq k) (g : ∀ k, Cseq k ⟶ Z k)
         (hz : ∀ k, f k ≫ g k = 0),
-        _root_.Nonempty (X ≅ Z 0) ∧ (∀ k, C'.posExtRightOrthogonal (Z k)) ∧
+        _root_.Nonempty (X ≅ Z 0) ∧ (∀ k, C'.positiveExtRightOrthogonal (Z k)) ∧
         (∀ k, C' (Cseq k)) ∧ (∀ k, (ShortComplex.mk (f k) (g k) (hz k)).ShortExact) := rfl
 
 /-- Membership characterization of `leftResolutionHull C' X`. -/
 @[grind =] theorem leftResolutionHull_iff {C' : ObjectProperty B} {X : B} :
-    leftResolutionHull.{w} C' X ↔ C'.posExtRightOrthogonal X ∧
+    leftResolutionHull.{w} C' X ↔ C'.positiveExtRightOrthogonal X ∧
       ∃ (Z Cseq : ℕ → B) (f : ∀ k, Z (k + 1) ⟶ Cseq k) (g : ∀ k, Cseq k ⟶ Z k)
         (hz : ∀ k, f k ≫ g k = 0),
-        _root_.Nonempty (X ≅ Z 0) ∧ (∀ k, C'.posExtRightOrthogonal (Z k)) ∧
+        _root_.Nonempty (X ≅ Z 0) ∧ (∀ k, C'.positiveExtRightOrthogonal (Z k)) ∧
         (∀ k, C' (Cseq k)) ∧ (∀ k, (ShortComplex.mk (f k) (g k) (hz k)).ShortExact) := Iff.rfl
 
-/-- Every object in `C'.leftResolutionHull` lies in `C'.posExtRightOrthogonal`. -/
+/-- Every object in `C'.leftResolutionHull` lies in `C'.positiveExtRightOrthogonal`. -/
 theorem leftResolutionHull_le_posExtRightOrthogonal (C' : ObjectProperty B) :
-    leftResolutionHull.{w} C' ≤ C'.posExtRightOrthogonal := fun _ hX ↦ hX.1
+    leftResolutionHull.{w} C' ≤ C'.positiveExtRightOrthogonal := fun _ hX ↦ hX.1
 
 /-- The relative right Gorenstein subcategory $\mathrm{r}\mathbf{G}(\mathcal{W}) \subseteq
 \mathcal{B}$: objects $X \in {}^{\perp_{\ge 1}}\mathcal{W}$ admitting $Z_k \in \mathcal{B}$,
@@ -369,7 +388,7 @@ $0 \to Z_k \xrightarrow{f_k} W_k \xrightarrow{g_k} Z_{k+1} \to 0$ such that
 $f_k^* : \mathrm{Hom}_{\mathcal{B}}(W_k, W') \to \mathrm{Hom}_{\mathcal{B}}(Z_k, W')$ is surjective
 for every $k \ge 0$ and $W' \in \mathcal{W}$. -/
 @[expose] def rightGorenstein (W : ObjectProperty B) : ObjectProperty B :=
-  fun X ↦ W.posExtLeftOrthogonal X ∧
+  fun X ↦ W.positiveExtLeftOrthogonal X ∧
     ∃ (Z Wseq : ℕ → B) (f : ∀ k, Z k ⟶ Wseq k) (g : ∀ k, Wseq k ⟶ Z (k + 1))
       (hz : ∀ k, f k ≫ g k = 0),
       _root_.Nonempty (X ≅ Z 0) ∧
@@ -379,7 +398,7 @@ for every $k \ge 0$ and $W' \in \mathcal{W}$. -/
 
 /-- Definitional formula for `rightGorenstein W`. -/
 lemma rightGorenstein_def (W : ObjectProperty B) :
-    rightGorenstein.{w} W = fun X ↦ W.posExtLeftOrthogonal X ∧
+    rightGorenstein.{w} W = fun X ↦ W.positiveExtLeftOrthogonal X ∧
       ∃ (Z Wseq : ℕ → B) (f : ∀ k, Z k ⟶ Wseq k) (g : ∀ k, Wseq k ⟶ Z (k + 1))
         (hz : ∀ k, f k ≫ g k = 0),
         _root_.Nonempty (X ≅ Z 0) ∧ (∀ k, W (Wseq k)) ∧
@@ -388,7 +407,7 @@ lemma rightGorenstein_def (W : ObjectProperty B) :
 
 /-- Membership characterization of `rightGorenstein W X`. -/
 @[grind =] theorem rightGorenstein_iff {W : ObjectProperty B} {X : B} :
-    rightGorenstein.{w} W X ↔ W.posExtLeftOrthogonal X ∧
+    rightGorenstein.{w} W X ↔ W.positiveExtLeftOrthogonal X ∧
       ∃ (Z Wseq : ℕ → B) (f : ∀ k, Z k ⟶ Wseq k) (g : ∀ k, Wseq k ⟶ Z (k + 1))
         (hz : ∀ k, f k ≫ g k = 0),
         _root_.Nonempty (X ≅ Z 0) ∧ (∀ k, W (Wseq k)) ∧
@@ -400,26 +419,29 @@ lemma rightGorenstein_def (W : ObjectProperty B) :
 instance instIsClosedUnderIsomorphismsRightResolutionHull (W : ObjectProperty B) :
     (rightResolutionHull.{w} W).IsClosedUnderIsomorphisms where
   of_iso e := fun ⟨hpos, Z, Wseq, f, g, hz, ⟨e0⟩, hZ, hW, hS⟩ ↦
-    ⟨W.posExtLeftOrthogonal.prop_of_iso e hpos, Z, Wseq, f, g, hz, ⟨e.symm ≪≫ e0⟩, hZ, hW, hS⟩
+    ⟨W.positiveExtLeftOrthogonal.prop_of_iso e hpos, Z, Wseq, f, g, hz, ⟨e.symm ≪≫ e0⟩, hZ, hW, hS⟩
 
 /-- `C'.leftResolutionHull` is closed under isomorphisms. -/
 instance instIsClosedUnderIsomorphismsLeftResolutionHull (C' : ObjectProperty B) :
     (leftResolutionHull.{w} C').IsClosedUnderIsomorphisms where
   of_iso e := fun ⟨hpos, Z, Cseq, f, g, hz, ⟨e0⟩, hZ, hC, hS⟩ ↦
-    ⟨C'.posExtRightOrthogonal.prop_of_iso e hpos, Z, Cseq, f, g, hz, ⟨e.symm ≪≫ e0⟩, hZ, hC, hS⟩
+    ⟨C'.positiveExtRightOrthogonal.prop_of_iso e hpos, Z, Cseq, f, g, hz, ⟨e.symm ≪≫ e0⟩, hZ, hC,
+      hS⟩
 
 /-- `W.rightGorenstein` is closed under isomorphisms. -/
 instance instIsClosedUnderIsomorphismsRightGorenstein (W : ObjectProperty B) :
     (rightGorenstein.{w} W).IsClosedUnderIsomorphisms where
   of_iso e := fun ⟨hpos, Z, Wseq, f, g, hz, ⟨e0⟩, hW, hS, hsurj⟩ ↦
-    ⟨W.posExtLeftOrthogonal.prop_of_iso e hpos, Z, Wseq, f, g, hz, ⟨e.symm ≪≫ e0⟩, hW, hS, hsurj⟩
+    ⟨W.positiveExtLeftOrthogonal.prop_of_iso e hpos, Z, Wseq, f, g, hz, ⟨e.symm ≪≫ e0⟩, hW, hS,
+      hsurj⟩
 
 /-- General inclusion $\mathcal{X}_{\mathcal{W}} \subseteq \mathrm{r}\mathbf{G}(\mathcal{W})$. -/
 theorem rightResolutionHull_le_rightGorenstein (W : ObjectProperty B) :
     rightResolutionHull.{w} W ≤ rightGorenstein.{w} W := by
   rintro X ⟨hpos, Z, Wseq, f, g, hz, he0, hZ, hW, hS⟩
   refine ⟨hpos, Z, Wseq, f, g, hz, he0, hW, hS, fun k W' hW' φ ↦ ?_⟩
-  exact (hS k).exists_f_comp_eq_of_ext_eq_zero (fun e ↦ hZ (k + 1) 0 hW' e) φ
+  exact (hS k).exists_f_comp_eq_of_ext_eq_zero
+    (fun e ↦ extLeftOrthogonal_iff.mp (positiveExtLeftOrthogonal_iff.mp (hZ (k + 1)) 0) hW' e) φ
 
 /-- When `W` is positive `Ext`-self-orthogonal, $\mathcal{X}_{\mathcal{W}} =
 \mathrm{r}\mathbf{G}(\mathcal{W})$. -/
@@ -431,9 +453,12 @@ theorem rightResolutionHull_eq_rightGorenstein {W : ObjectProperty B}
   refine ⟨hpos, Z, Wseq, f, g, hz, ⟨e0⟩, ?_, hW, hS⟩
   intro k
   induction k with
-  | zero => exact W.posExtLeftOrthogonal.prop_of_iso e0 hpos
+  | zero => exact W.positiveExtLeftOrthogonal.prop_of_iso e0 hpos
   | succ k ih =>
-    intro m W' hW' e
+    rw [positiveExtLeftOrthogonal_iff]
+    intro m
+    rw [extLeftOrthogonal_iff]
+    intro W' hW' e
     cases m with
     | zero =>
       have hg : (Ext.mk₀ (g k)).comp e (zero_add 1) = 0 :=
@@ -448,7 +473,7 @@ theorem rightResolutionHull_eq_rightGorenstein {W : ObjectProperty B}
         isPosExtSelfOrthogonal_iff.mp hso (hW k) hW' (m + 1) _
       obtain ⟨x₁, rfl⟩ := Ext.contravariant_sequence_exact₃ (hS k) W' e hg
         (show 1 + (m + 1) = m + 2 by omega)
-      rw [ih m hW' x₁, Ext.comp_zero]
+      rw [extLeftOrthogonal_iff.mp (positiveExtLeftOrthogonal_iff.mp ih m) hW' x₁, Ext.comp_zero]
 
 private noncomputable def projSyzygySeq [EnoughProjectives B] (X : B) : ℕ → B
   | 0 => X
@@ -459,7 +484,7 @@ private noncomputable def projSyzygySeq [EnoughProjectives B] (X : B) : ℕ → 
 @[simp] theorem leftResolutionHull_isProjective_eq_top [EnoughProjectives B] :
     leftResolutionHull.{w} (isProjective B) = ⊤ := by
   refine top_unique fun X _ ↦ ?_
-  have htop : (isProjective B).posExtRightOrthogonal = ⊤ :=
+  have htop : (isProjective B).positiveExtRightOrthogonal = ⊤ :=
     posExtRightOrthogonal_isProjective_eq_top
   refine ⟨by rw [htop]; trivial, projSyzygySeq X, fun k ↦ Projective.over (projSyzygySeq X k),
     fun k ↦ kernel.ι (Projective.π (projSyzygySeq X k)),
@@ -469,17 +494,19 @@ private noncomputable def projSyzygySeq [EnoughProjectives B] (X : B) : ℕ → 
     fun _ ↦ inferInstance,
     fun k ↦ kernelSequence_shortExact (Projective.π (projSyzygySeq X k))⟩
 
-/-- Monotonicity of `rightResolutionHull` when `W₁ ≤ W₂` have equal `posExtLeftOrthogonal`s. -/
+/-- Monotonicity of `rightResolutionHull` when `W₁ ≤ W₂` have equal `positiveExtLeftOrthogonal`s.
+-/
 theorem rightResolutionHull_mono_of_posExtLeftOrthogonal_eq {W₁ W₂ : ObjectProperty B}
-    (hle : W₁ ≤ W₂) (heq : W₁.posExtLeftOrthogonal = W₂.posExtLeftOrthogonal) :
+    (hle : W₁ ≤ W₂) (heq : W₁.positiveExtLeftOrthogonal = W₂.positiveExtLeftOrthogonal) :
     rightResolutionHull.{w} W₁ ≤ rightResolutionHull.{w} W₂ := by
   rintro X ⟨hpos, Z, Wseq, f, g, hz, he0, hZ, hW, hS⟩
   rw [heq] at hpos
   exact ⟨hpos, Z, Wseq, f, g, hz, he0, fun k ↦ heq ▸ hZ k, fun k ↦ hle _ (hW k), hS⟩
 
-/-- Monotonicity of `leftResolutionHull` when `C₁ ≤ C₂` have equal `posExtRightOrthogonal`s. -/
+/-- Monotonicity of `leftResolutionHull` when `C₁ ≤ C₂` have equal `positiveExtRightOrthogonal`s.
+-/
 theorem leftResolutionHull_mono_of_posExtRightOrthogonal_eq {C₁ C₂ : ObjectProperty B}
-    (hle : C₁ ≤ C₂) (heq : C₁.posExtRightOrthogonal = C₂.posExtRightOrthogonal) :
+    (hle : C₁ ≤ C₂) (heq : C₁.positiveExtRightOrthogonal = C₂.positiveExtRightOrthogonal) :
     leftResolutionHull.{w} C₁ ≤ leftResolutionHull.{w} C₂ := by
   rintro X ⟨hpos, Z, Cseq, f, g, hz, he0, hZ, hC, hS⟩
   rw [heq] at hpos
@@ -549,10 +576,10 @@ theorem rightResolutionHull_biprod {W : ObjectProperty B}
     rightResolutionHull.{w} W (X ⊞ Y) := by
   obtain ⟨hposX, ZX, WX, fX, gX, hzX, ⟨eX⟩, hZX, hWX, hSX⟩ := hX
   obtain ⟨hposY, ZY, WY, fY, gY, hzY, ⟨eY⟩, hZY, hWY, hSY⟩ := hY
-  refine ⟨W.posExtLeftOrthogonal.prop_biprod_of_isClosedUnderBinaryProducts hposX hposY,
+  refine ⟨W.positiveExtLeftOrthogonal.prop_biprod_of_isClosedUnderBinaryProducts hposX hposY,
     fun k ↦ ZX k ⊞ ZY k, fun k ↦ WX k ⊞ WY k, fun k ↦ biprod.map (fX k) (fY k),
     fun k ↦ biprod.map (gX k) (gY k), fun k ↦ ?_, ⟨biprod.mapIso eX eY⟩,
-    fun k ↦ W.posExtLeftOrthogonal.prop_biprod_of_isClosedUnderBinaryProducts (hZX k) (hZY k),
+    fun k ↦ W.positiveExtLeftOrthogonal.prop_biprod_of_isClosedUnderBinaryProducts (hZX k) (hZY k),
     fun k ↦ hbiprod (hWX k) (hWY k), fun k ↦ (hSX k).biprod (hSY k)⟩
   apply biprod.hom_ext' <;> apply biprod.hom_ext <;> simp [hzX k, hzY k]
 
@@ -571,10 +598,11 @@ theorem leftResolutionHull_biprod {C' : ObjectProperty B}
     leftResolutionHull.{w} C' (X ⊞ Y) := by
   obtain ⟨hposX, ZX, CX, fX, gX, hzX, ⟨eX⟩, hZX, hCX, hSX⟩ := hX
   obtain ⟨hposY, ZY, CY, fY, gY, hzY, ⟨eY⟩, hZY, hCY, hSY⟩ := hY
-  refine ⟨C'.posExtRightOrthogonal.prop_biprod_of_isClosedUnderBinaryProducts hposX hposY,
+  refine ⟨C'.positiveExtRightOrthogonal.prop_biprod_of_isClosedUnderBinaryProducts hposX hposY,
     fun k ↦ ZX k ⊞ ZY k, fun k ↦ CX k ⊞ CY k, fun k ↦ biprod.map (fX k) (fY k),
     fun k ↦ biprod.map (gX k) (gY k), fun k ↦ ?_, ⟨biprod.mapIso eX eY⟩,
-    fun k ↦ C'.posExtRightOrthogonal.prop_biprod_of_isClosedUnderBinaryProducts (hZX k) (hZY k),
+    fun k ↦ C'.positiveExtRightOrthogonal.prop_biprod_of_isClosedUnderBinaryProducts
+      (hZX k) (hZY k),
     fun k ↦ hbiprod (hCX k) (hCY k), fun k ↦ (hSX k).biprod (hSY k)⟩
   apply biprod.hom_ext' <;> apply biprod.hom_ext <;> simp [hzX k, hzY k]
 
@@ -591,8 +619,9 @@ zeros. -/
 theorem le_rightResolutionHull_of_containsZero {W : ObjectProperty B} [W.ContainsZero]
     (hso : IsPosExtSelfOrthogonal.{w} W) : W ≤ rightResolutionHull.{w} W := by
   obtain ⟨Z₀, hZ₀, hWZ₀⟩ := W.exists_prop_of_containsZero
-  have hposZ₀ : W.posExtLeftOrthogonal Z₀ :=
-    fun k _ _ _ ↦ (subsingleton_ext_of_isZero_left hZ₀ _ (k + 1)).elim _ _
+  have hposZ₀ : W.positiveExtLeftOrthogonal Z₀ :=
+    positiveExtLeftOrthogonal_iff.mpr fun k ↦ extLeftOrthogonal_iff.mpr fun _ _ _ ↦
+      (subsingleton_ext_of_isZero_left hZ₀ _ (k + 1)).elim _ _
   intro X hX
   let Z : ℕ → B := fun k ↦ match k with | 0 => X | _ + 1 => Z₀
   let f : ∀ k, Z k ⟶ Z k := fun k ↦ match k with | 0 => 𝟙 X | _ + 1 => 𝟙 Z₀
@@ -613,8 +642,9 @@ theorem le_leftResolutionHull_of_containsZero {C' : ObjectProperty B} [C'.Contai
     (hso : IsPosExtSelfOrthogonal.{w} C') : C' ≤ leftResolutionHull.{w} C' := by
   obtain ⟨Z₀, hZ₀, hCZ₀⟩ := C'.exists_prop_of_containsZero
   have hsoR := (le_posExtLeftOrthogonal_iff_le_posExtRightOrthogonal C').mp hso
-  have hposZ₀ : C'.posExtRightOrthogonal Z₀ :=
-    fun k _ _ _ ↦ (subsingleton_ext_of_isZero_right _ hZ₀ (k + 1)).elim _ _
+  have hposZ₀ : C'.positiveExtRightOrthogonal Z₀ :=
+    positiveExtRightOrthogonal_iff.mpr fun k ↦ extRightOrthogonal_iff.mpr fun _ _ _ ↦
+      (subsingleton_ext_of_isZero_right _ hZ₀ (k + 1)).elim _ _
   intro X hX
   let Z : ℕ → B := fun k ↦ match k with | 0 => X | _ + 1 => Z₀
   let f : ∀ k, Z (k + 1) ⟶ Z k := fun _ ↦ 0
@@ -722,7 +752,8 @@ private lemma nonempty_retractResStep {W : ObjectProperty B} [W.ContainsZero]
     ⟨hZ 1, fun k ↦ Z (k + 1), fun k ↦ Wseq (k + 1), fun k ↦ f (k + 1), fun k ↦ g (k + 1),
       fun k ↦ hz (k + 1), ⟨Iso.refl _⟩, fun k ↦ hZ (k + 1), fun k ↦ hW (k + 1),
       fun k ↦ hS (k + 1)⟩
-  have horth : IsExtOrthogonal.{w} (Z 1) (Wseq 0) 1 := fun e ↦ hZ 1 0 (hW 0) e
+  have horth : IsExtOrthogonal.{w} (Z 1) (Wseq 0) 1 :=
+    fun e ↦ extLeftOrthogonal_iff.mp (positiveExtLeftOrthogonal_iff.mp (hZ 1) 0) (hW 0) e
   have hmono_f0 : Mono (f 0) := (hS 0).mono_f
   have hmono_comp : Mono (rAZ0.i ≫ f 0) := mono_comp _ _
   exact ⟨{
@@ -750,8 +781,8 @@ theorem isStableUnderRetracts_rightResolutionHull {W : ObjectProperty B} [W.Cont
   -- Step 2: Assemble the infinite right resolution by iterating `buildRetractResSeq`.
   refine ⟨fun {A B'} r hB' ↦ ?_⟩
   have hA₀ : (rightResolutionHull.{w} W).retractClosure A := ⟨B', hB', ⟨r⟩⟩
-  have hS_pos : (rightResolutionHull.{w} W).retractClosure ≤ W.posExtLeftOrthogonal :=
-    fun _ ⟨_, hY, ⟨rXY⟩⟩ ↦ W.posExtLeftOrthogonal.prop_of_retract rXY hY.1
+  have hS_pos : (rightResolutionHull.{w} W).retractClosure ≤ W.positiveExtLeftOrthogonal :=
+    fun _ ⟨_, hY, ⟨rXY⟩⟩ ↦ W.positiveExtLeftOrthogonal.prop_of_retract rXY hY.1
   let seq := buildRetractResSeq step hA₀
   exact ⟨hS_pos A hA₀, fun k ↦ (seq k).1, fun k ↦ (step (seq k).2.down).W₀,
     fun k ↦ (step (seq k).2.down).f₀, fun k ↦ (step (seq k).2.down).g₀,

@@ -36,6 +36,11 @@ value `⨅ w' ∈ {w' ∈ C | ∀ i ∈ S, ψ i w' ≤ 0}, (ψ₀ w' : EReal)`.
   `outerApprox_real_pos_isOuterApproxSeq`, `outerApprox_real_pos_isMinOn`,
   `outerApprox_real_neg_not_equicontinuous`, `outerApprox_real_neg_isOuterApproxSeq`,
   `outerApprox_real_neg_violates_limit`).
+
+## References
+
+* Johannes O. Royset, *On Stability in Optimistic Bilevel Optimization*, arXiv:2408.13323 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -73,7 +78,7 @@ theorem isEquicontinuousFamilyOn_iff {ψ : I → W → ℝ} {S : Set I} {C : Set
 /-- Equivalence between `IsEquicontinuousFamilyOn` and Mathlib's `Equicontinuous` on the
 restricted family `fun (i : S) (w : C) ↦ ψ i.1 w.1`. -/
 theorem isEquicontinuousFamilyOn_iff_equicontinuous {ψ : I → W → ℝ} {S : Set I} {C : Set W} :
-    IsEquicontinuousFamilyOn ψ S C ↔ Equicontinuous (fun (i : S) (w : C) ↦ ψ i.1 w.1) := by
+    IsEquicontinuousFamilyOn ψ S C ↔ Equicontinuous (fun (i : S) (w : C) ↦ ψ i.val w.val) := by
   simp only [Equicontinuous, Metric.equicontinuousAt_iff, Subtype.forall, Subtype.dist_eq,
     Real.dist_eq]
   constructor

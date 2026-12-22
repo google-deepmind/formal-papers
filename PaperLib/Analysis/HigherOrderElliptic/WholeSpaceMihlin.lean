@@ -36,6 +36,11 @@ Calderón Sobolev–Bessel equivalence `memSobolev_natCast_iff_exists_complexWkp
 whole-space constant-coefficient strongly elliptic resolvent `wholeSpaceConstResolvent` with its
 two-sided inverse identities, scale-invariant derivative bounds, and Schwartz compatibility.
 Everything is proved unconditionally under standard Lean axioms.
+
+## References
+
+* Jakub Siemianowski, *Brezis--Kato Type Regularity Results for Higher Order Elliptic
+  Operators*, arXiv:2202.11408 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -337,7 +342,16 @@ private lemma hasBracketOrder_mihlin_of_nonpos {s : ℝ} (hs : s ≤ 0) {f : E �
     _ ≤ ‖C k‖ * (1 + ‖ξ‖ ^ 2) ^ (-(k : ℝ) / 2) :=
         mul_le_mul_of_nonneg_right (Real.le_norm_self _) (by positivity)
     _ ≤ (∑ i ∈ Finset.range (K + 1), ‖C i‖₊ : ℝ≥0) * (1 / ‖ξ‖ ^ k) := by
-        gcongr; exact Real.one_add_sq_rpow_neg_le (norm_pos_iff.mpr hξ) k
+        gcongr
+        have hpos : 0 < ‖ξ‖ ^ 2 := sq_pos_of_pos (norm_pos_iff.mpr hξ)
+        calc (1 + ‖ξ‖ ^ 2) ^ (-(k : ℝ) / 2)
+            ≤ (‖ξ‖ ^ 2) ^ (-(k : ℝ) / 2) :=
+              Real.rpow_le_rpow_of_nonpos hpos (by linarith)
+                (div_nonpos_of_nonpos_of_nonneg (neg_nonpos.2 (Nat.cast_nonneg k)) zero_le_two)
+          _ = 1 / ‖ξ‖ ^ k := by
+              rw [← Real.rpow_two ‖ξ‖, ← Real.rpow_mul (norm_nonneg ξ),
+                show (2 : ℝ) * (-(k : ℝ) / 2) = -(k : ℝ) by ring,
+                Real.rpow_neg (norm_nonneg ξ), Real.rpow_natCast, one_div]
 
 private lemma hasTemperateGrowth_of_hasBracketOrder {s : ℝ} {f : E → ℂ}
     (hf : HasBracketOrder s f) : f.HasTemperateGrowth :=
@@ -1167,9 +1181,9 @@ private lemma castLp_ellipticOpLpL_add_smul_toTemperedDistribution {N m : ℕ} {
       𝓢'(_, ℂ))
   let term : {α // α ∈ multiIndicesLe N (2 * m)} →
       Lp ℂ r (volume : Measure (EuclideanSpace ℝ (Fin N))) := fun α ↦
-    (if MultiIndex.degree α.1 = 2 * m then c α.1 else 0) •
+    (if MultiIndex.degree α.val = 2 * m then c α.val else 0) •
       castLpₗᵢ (𝕜 := ℂ) (vol_eq_restrict_top N).symm
-        (weakMultiDeriv α.1 (mem_multiIndicesLe.1 α.2) u)
+        (weakMultiDeriv α.val (mem_multiIndicesLe.1 α.property) u)
   have hcast : castLpₗᵢ (𝕜 := ℂ) (vol_eq_restrict_top N).symm
       (ellipticOpLpL ⊤ r m a_const ha_const u + ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp u) =
       (-1 : ℂ) ^ m • ∑ α ∈ (multiIndicesLe N (2 * m)).attach, term α +
@@ -1178,18 +1192,19 @@ private lemma castLp_ellipticOpLpL_add_smul_toTemperedDistribution {N m : ℕ} {
     rw [map_add, map_smul]; congr 1; refine Lp.ext ?_
     have hop : (ellipticOpLpL ⊤ r m a_const ha_const u : _ → ℂ) =ᵐ[volume]
         fun x ↦ (-1 : ℂ) ^ m * ∑ α ∈ (multiIndicesLe N (2 * m)).attach,
-          a_const α.1 x * weakMultiDeriv α.1 (mem_multiIndicesLe.1 α.2) u x := by
+          a_const α.val x * weakMultiDeriv α.val (mem_multiIndicesLe.1 α.property) u x := by
       simpa only [Opens.coe_top, Measure.restrict_univ] using
         coeFn_ellipticOpLpL_ae ⊤ r m a_const ha_const u
     have hterms : ∀ᵐ x ∂(volume : Measure (EuclideanSpace ℝ (Fin N))),
         ∀ α : {α // α ∈ multiIndicesLe N (2 * m)}, (term α : _ → ℂ) x =
-            a_const α.1 x * (weakMultiDeriv α.1 (mem_multiIndicesLe.1 α.2) u : _ → ℂ) x :=
+            a_const α.val x * (weakMultiDeriv α.val (mem_multiIndicesLe.1 α.property) u : _ →
+                ℂ) x :=
       ae_all_iff.2 fun α ↦ by
-        filter_upwards [Lp.coeFn_smul (if MultiIndex.degree α.1 = 2 * m then c α.1 else 0)
+        filter_upwards [Lp.coeFn_smul (if MultiIndex.degree α.val = 2 * m then c α.val else 0)
           (castLpₗᵢ (𝕜 := ℂ) (vol_eq_restrict_top N).symm
-            (weakMultiDeriv α.1 (mem_multiIndicesLe.1 α.2) u))] with x hsmul
+            (weakMultiDeriv α.val (mem_multiIndicesLe.1 α.property) u))] with x hsmul
         rw [show (term α : _ → ℂ) x = _ from hsmul, Pi.smul_apply, smul_eq_mul, coeFn_castLpₗᵢ,
-          ha_eq α.1]
+          ha_eq α.val]
     filter_upwards [hop, Lp.coeFn_smul ((-1 : ℂ) ^ m)
         (∑ α ∈ (multiIndicesLe N (2 * m)).attach, term α),
       coeFn_sum_lp_vol (multiIndicesLe N (2 * m)).attach term, hterms] with x h1 h2 h3 h4
@@ -1198,10 +1213,10 @@ private lemma castLp_ellipticOpLpL_add_smul_toTemperedDistribution {N m : ℕ} {
   rw [hcast, Lp.toTemperedDistribution_add, Lp.toTemperedDistribution_smul,
     Lp.toTemperedDistribution_smul, Lp.toTemperedDistribution_sum]
   let g_term : {α // α ∈ multiIndicesLe N (2 * m)} → EuclideanSpace ℝ (Fin N) → ℂ := fun α ξ ↦
-    (if MultiIndex.degree α.1 = 2 * m then c α.1 else 0) * coordFourierMonomial α.1 ξ
+    (if MultiIndex.degree α.val = 2 * m then c α.val else 0) * coordFourierMonomial α.val ξ
   have hg_term_tg : ∀ α ∈ (multiIndicesLe N (2 * m)).attach, (g_term α).HasTemperateGrowth :=
     fun α _ ↦
-      (Function.HasTemperateGrowth.const _).mul (hasTemperateGrowth_coordFourierMonomial α.1)
+      (Function.HasTemperateGrowth.const _).mul (hasTemperateGrowth_coordFourierMonomial α.val)
   let g_sum : EuclideanSpace ℝ (Fin N) → ℂ :=
     fun ξ ↦ ∑ α ∈ (multiIndicesLe N (2 * m)).attach, g_term α ξ
   have hsum_td : ∑ α ∈ (multiIndicesLe N (2 * m)).attach,
@@ -1211,9 +1226,10 @@ private lemma castLp_ellipticOpLpL_add_smul_toTemperedDistribution {N m : ℕ} {
       TemperedDistribution.fourierMultiplierCLM_sum (F := ℂ) hg_term_tg, sum_apply]
     refine Finset.sum_congr rfl fun α _ ↦ ?_; dsimp only [term]
     rw [Lp.toTemperedDistribution_smul,
-      weakMultiDeriv_toTemperedDistribution_eq u α.1 (mem_multiIndicesLe.1 α.2), ← smul_apply,
+      weakMultiDeriv_toTemperedDistribution_eq u α.val
+          (mem_multiIndicesLe.1 α.property), ← smul_apply,
       ← TemperedDistribution.fourierMultiplierCLM_smul
-        (hasTemperateGrowth_coordFourierMonomial α.1)]; rfl
+        (hasTemperateGrowth_coordFourierMonomial α.val)]; rfl
   have hsym_tg : g_sum.HasTemperateGrowth := Function.HasTemperateGrowth.sum hg_term_tg
   have hsym_eq : ((-1 : ℂ) ^ m • g_sum + fun _ ↦ (μ : ℂ) ^ (2 * m)) = ellipticResDenom m c μ :=
     funext fun ξ ↦ by
@@ -1380,7 +1396,8 @@ theorem toLp_wholeSpaceConstResolvent_schwartz_ae {N m : ℕ} (hN : 1 ≤ N) (hm
         ((⊤ : Opens (EuclideanSpace ℝ (Fin N))) : Set (EuclideanSpace ℝ (Fin N)))]
       SchwartzMap.fourierMultiplierCLM ℂ (fun ξ ↦ (ellipticResDenom m c μ ξ)⁻¹) φ := by
     simpa only [Opens.coe_top, Measure.restrict_univ] using SchwartzMap.coeFn_toLp
-      (SchwartzMap.fourierMultiplierCLM ℂ (fun ξ ↦ (ellipticResDenom m c μ ξ)⁻¹) φ) r volume
+      (SchwartzMap.fourierMultiplierCLM ℂ (fun ξ ↦ (ellipticResDenom m c μ ξ)⁻¹) φ)
+      (zero_lt_one.trans hr1).ne' volume
   filter_upwards [hcoe] with x hx; rw [coeFn_castLpₗᵢ, hx]
 
 end SobolevBridgeAndResolvent

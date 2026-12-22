@@ -28,6 +28,11 @@ fields (Sørensen 1991, Theorem 1) under standard Lean axioms:
 
 * `ProjectiveReedMuller.hammingMinDist_code`, `ProjectiveReedMuller.hammingMinDist_codeWith`.
 * `ProjectiveReedMuller.hammingMinDist_code_zmod_three_two`.
+
+## References
+
+* Cunsheng Ding, Zhonghua Sun, Qianqian Yan, *The Support Designs of Several Families of Lifted
+  Linear Codes*, arXiv:2407.15104 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -482,24 +487,24 @@ private lemma exists_reduced_totalDegree_le {F : Type*} [Field F] [Fintype F] {n
   let coeff := (TauCeti.reedMullerCodeBasis F (h : ℤ) n).repr fRM
   let Q : MvPolynomial (Fin n) F :=
     ∑ e : {e // e ∈ TauCeti.reducedExponentsLE (Fintype.card F) (h : ℤ) n},
-      MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm e.1) (coeff e)
+      MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm e.val) (coeff e)
   have hQ_red : Q ∈ TauCeti.reducedMvPolySubmodule F n := by
     refine Submodule.sum_mem _ fun e _ ↦ ?_
     rw [TauCeti.mem_reducedMvPolySubmodule_iff]
     intro d hd j
-    have hdeq : d = Finsupp.equivFunOnFinite.symm e.1 :=
+    have hdeq : d = Finsupp.equivFunOnFinite.symm e.val :=
       Finset.mem_singleton.mp (MvPolynomial.support_monomial_subset hd)
     rw [hdeq, Finsupp.coe_equivFunOnFinite_symm]
-    exact (TauCeti.mem_reducedExponentsLE_iff.mp e.2).1 j
+    exact (TauCeti.mem_reducedExponentsLE_iff.mp e.property).1 j
   refine ⟨Q, TauCeti.mem_reducedMvPolySubmodule_iff_degreeOf_lt.mp hQ_red, ?_, ?_⟩
   · refine MvPolynomial.totalDegree_finsetSum_le fun e _ ↦ ?_
     refine le_trans (MvPolynomial.totalDegree_monomial_le _ _) ?_
     rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl)]
     simp_rw [id_eq, Finsupp.coe_equivFunOnFinite_symm]
-    exact_mod_cast (TauCeti.mem_reducedExponentsLE_iff.mp e.2).2
+    exact_mod_cast (TauCeti.mem_reducedExponentsLE_iff.mp e.property).2
   · intro x
     have hlin := (TauCeti.reedMullerCodeBasis F (h : ℤ) n).sum_repr fRM
-    have hval := congrArg (fun z : TauCeti.reedMullerCode F (h : ℤ) n ↦ z.1 x) hlin
+    have hval := congrArg (fun z : TauCeti.reedMullerCode F (h : ℤ) n ↦ z.val x) hlin
     simp only [Submodule.coe_sum, SetLike.val_smul, Finset.sum_apply,
       Pi.smul_apply, smul_eq_mul, TauCeti.coe_reedMullerCodeBasis_apply] at hval
     dsimp only [fRM] at hval
@@ -607,7 +612,7 @@ private lemma lower_bound {F : Type*} [Field F] [Fintype F] [DecidableEq F] :
           intro x hx
           have hφx : dotFun c (T x) = 0 := by rw [hx, map_zero]
           have hker_mem : dotFun c (eKer (fun j : Fin (n + 1) ↦ x j.succ) : Fin (n + 2) → F) = 0 :=
-            (eKer (fun j : Fin (n + 1) ↦ x j.succ)).2
+            (eKer (fun j : Fin (n + 1) ↦ x j.succ)).property
           have hx0 : x 0 = 0 := by
             simpa [T, map_add, map_smul, hv₀, hker_mem, smul_eq_mul] using hφx
           have htail : (fun j : Fin (n + 1) ↦ x j.succ) = 0 :=
@@ -629,7 +634,7 @@ private lemma lower_bound {F : Type*} [Field F] [Fintype F] [DecidableEq F] :
           · let p := Projectivization.mk F (eKer x' : Fin (n + 2) → F) hx'
             obtain ⟨u, hu⟩ := exists_smul_eq_mk_stdRep _ hx'
             have hcp : c ⬝ᵥ stdRep p = 0 := by
-              have hker : c ⬝ᵥ (eKer x' : Fin (n + 2) → F) = 0 := (eKer x').2
+              have hker : c ⬝ᵥ (eKer x' : Fin (n + 2) → F) = 0 := (eKer x').property
               rw [← hu, dotProduct_smul, hker, smul_zero]
             have hwp := hcvan p hcp
             dsimp only [w] at hwp
@@ -815,7 +820,7 @@ private lemma lower_bound {F : Type*} [Field F] [Fintype F] [DecidableEq F] :
                   rw [← hu, hP.eval_smul]
                 rw [hval]
                 exact mul_ne_zero (pow_ne_zero k u.ne_zero) hq'_ne
-              · have hker : c ⬝ᵥ T (stdRep q') = 0 := (eKer (stdRep q')).2
+              · have hker : c ⬝ᵥ T (stdRep q') = 0 := (eKer (stdRep q')).property
                 rw [← hu, dotProduct_smul, hker, smul_zero]
           have hsum_ge :
               #C_nz * ((q - (k - 1) % (q - 1)) * q ^ (n - 1 - (k - 1) / (q - 1))) ≤
@@ -893,7 +898,7 @@ theorem hammingMinDist_code (F : Type*) [Field F] [Fintype F] [DecidableEq F] {n
   obtain ⟨S, _, hS_card⟩ := Finset.exists_subset_card_eq (s := (Finset.univ : Finset F))
     (n := v) (by simp; omega)
   let x0 : Fin (n + 1) := ⟨0, by omega⟩
-  let xsucc : Fin u → Fin (n + 1) := fun i ↦ ⟨i.1 + 1, by omega⟩
+  let xsucc : Fin u → Fin (n + 1) := fun i ↦ ⟨i.val + 1, by omega⟩
   let xu1 : Fin (n + 1) := ⟨u + 1, by omega⟩
   let P₁ : MvPolynomial (Fin (n + 1)) F :=
     ∏ i ∈ (Finset.univ : Finset (Fin u)),
@@ -950,21 +955,21 @@ theorem hammingMinDist_code (F : Type*) [Field F] [Fintype F] [DecidableEq F] {n
         rwa [hc_eq]
   let T_dom := (Sᶜ : Finset F) ×ˢ (Finset.univ : Finset (Fin (n - 1 - u) → F))
   let toVec : F × (Fin (n - 1 - u) → F) → (Fin (n + 1) → F) := fun ⟨a, y⟩ j ↦
-    if h0 : j.1 = 0 then 1 else if hle : j.1 ≤ u then 0 else if h1 : j.1 = u + 1 then a else
-      y ⟨j.1 - (u + 2), by omega⟩
+    if h0 : j.val = 0 then 1 else if hle : j.val ≤ u then 0 else if h1 : j.val = u + 1 then a else
+      y ⟨j.val - (u + 2), by omega⟩
   have htoVec_x0 (xy : F × (Fin (n - 1 - u) → F)) : toVec xy x0 = 1 := by
     simp [toVec, x0]
   have htoVec_xsucc (xy : F × (Fin (n - 1 - u) → F)) (i : Fin u) :
       toVec xy (xsucc i) = 0 := by
     dsimp only [toVec, xsucc]
-    rw [dite_eq_right (Nat.succ_ne_zero i.1), dite_eq_left (Nat.succ_le_of_lt i.2)]
+    rw [dite_eq_right (Nat.succ_ne_zero i.val), dite_eq_left (Nat.succ_le_of_lt i.isLt)]
   have htoVec_xu1 (xy : F × (Fin (n - 1 - u) → F)) : toVec xy xu1 = xy.1 := by
     dsimp only [toVec, xu1]
     rw [dite_eq_right (Nat.succ_ne_zero u), dite_eq_right (by omega), dite_eq_left rfl]
   have htoVec_tail (xy : F × (Fin (n - 1 - u) → F)) (j : Fin (n - 1 - u)) :
-      toVec xy ⟨j.1 + (u + 2), by omega⟩ = xy.2 j := by
+      toVec xy ⟨j.val + (u + 2), by omega⟩ = xy.2 j := by
     dsimp only [toVec]
-    rw [dite_eq_right (Nat.ne_of_gt (Nat.add_pos_right j.1 (Nat.succ_pos (u + 1)))),
+    rw [dite_eq_right (Nat.ne_of_gt (Nat.add_pos_right j.val (Nat.succ_pos (u + 1)))),
       dite_eq_right (by omega), dite_eq_right (by omega)]
     exact congrArg xy.2 (Fin.ext (by dsimp; omega))
   have htoVec_ne (p : F × (Fin (n - 1 - u) → F)) : toVec p ≠ 0 := fun h0 ↦
@@ -993,7 +998,7 @@ theorem hammingMinDist_code (F : Type*) [Field F] [Fintype F] [DecidableEq F] {n
         simpa [Units.smul_def, htoVec_xu1, hc1] using h1
       have hy_eq : xy₁.2 = xy₂.2 := by
         ext j
-        have hj := (congrFun hc₀ ⟨j.1 + (u + 2), by omega⟩).symm
+        have hj := (congrFun hc₀ ⟨j.val + (u + 2), by omega⟩).symm
         simpa [Units.smul_def, htoVec_tail, hc1] using hj
       exact Prod.ext ha_eq hy_eq
     · have hne : MvPolynomial.eval (stdRep p) P ≠ 0 := by
@@ -1002,7 +1007,7 @@ theorem hammingMinDist_code (F : Type*) [Field F] [Fintype F] [DecidableEq F] {n
       obtain ⟨hx0, hi0, hnotS⟩ := hne
       let a : F := stdRep p xu1 * (stdRep p x0)⁻¹
       let y : Fin (n - 1 - u) → F :=
-        fun j ↦ stdRep p ⟨j.1 + (u + 2), by omega⟩ * (stdRep p x0)⁻¹
+        fun j ↦ stdRep p ⟨j.val + (u + 2), by omega⟩ * (stdRep p x0)⁻¹
       refine ⟨(a, y), Finset.mem_product.mpr ⟨Finset.mem_compl.mpr hnotS, Finset.mem_univ _⟩, ?_⟩
       rw [← mk_stdRep p, Projectivization.mk_eq_mk_iff]
       refine ⟨(Units.mk0 (stdRep p x0) hx0)⁻¹, ?_⟩
@@ -1012,13 +1017,13 @@ theorem hammingMinDist_code (F : Type*) [Field F] [Fintype F] [DecidableEq F] {n
       split_ifs with h0 hle h1
       · have hj : j = x0 := Fin.ext h0
         rw [hj, inv_mul_cancel₀ hx0]
-      · have hj : j = xsucc ⟨j.1 - 1, by omega⟩ := Fin.ext (by dsimp [xsucc]; omega)
-        rw [hj, hi0 ⟨j.1 - 1, by omega⟩, mul_zero]
+      · have hj : j = xsucc ⟨j.val - 1, by omega⟩ := Fin.ext (by dsimp [xsucc]; omega)
+        rw [hj, hi0 ⟨j.val - 1, by omega⟩, mul_zero]
       · have hj : j = xu1 := Fin.ext h1
         rw [hj]
         dsimp only [a]
         exact mul_comm _ _
-      · have hj : j = ⟨(j.1 - (u + 2)) + (u + 2), by omega⟩ := Fin.ext (by dsimp; omega)
+      · have hj : j = ⟨(j.val - (u + 2)) + (u + 2), by omega⟩ := Fin.ext (by dsimp; omega)
         conv_lhs => rw [hj]
         dsimp only [y]
         exact mul_comm _ _

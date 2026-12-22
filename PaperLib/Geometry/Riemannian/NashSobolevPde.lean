@@ -640,10 +640,8 @@ theorem memSobolev_lineDerivOp_of_diffQuotH_bounded (s : ℝ) (e : E) (u : H^{s}
       (continuous_id.inner continuous_const))).aestronglyMeasurable).mul
       (Lp.aestronglyMeasurable G₀)
   have hf_memLp : MemLp f 2 (volume : Measure E) := by
-    rw [MemLp, eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) (by norm_num) hf_meas]
-    simp only [ENNReal.toReal_ofNat]
-    exact ENNReal.rpow_lt_top_of_nonneg (by norm_num)
-      (ne_of_lt (hfatou.trans_lt ENNReal.ofReal_lt_top))
+    rw [memLp_iff_lintegral_rpow_eNorm_lt_top (by norm_num) (by norm_num) hf_meas]
+    simpa only [ENNReal.toReal_ofNat] using hfatou.trans_lt ENNReal.ofReal_lt_top
   rw [TemperedDistribution.memSobolev_iff_exists_smulLeftCLM_fourier]
   refine ⟨hf_memLp.toLp f, ?_⟩
   rw [fourier_lineDerivOp_eq, map_smul, smulLeftCLM_smulLeftCLM_apply he_tg hws,
@@ -725,7 +723,7 @@ theorem conjDistr_lineDerivOp (m : E) (T : 𝓢'(E, ℂ)) :
     conjDistr (∂_{m} T) = ∂_{m} (conjDistr T) := by
   ext φ
   simp only [conjDistr_apply, TemperedDistribution.lineDerivOp_apply_apply,
-    TauCeti.lineDerivOp_postcompCLM, map_neg]
+    SchwartzMap.lineDerivOp_postcompCLM, map_neg]
 
 theorem IsRealDistr.lineDerivOp (m : E) {T : 𝓢'(E, ℂ)} (hT : IsRealDistr T) :
     IsRealDistr (∂_{m} T) := by
@@ -753,7 +751,7 @@ variable [FiniteDimensional ℝ E]
 theorem conjDistr_laplacian (T : 𝓢'(E, ℂ)) : conjDistr (Δ T) = Δ (conjDistr T) := by
   ext φ
   simp only [conjDistr_apply, TemperedDistribution.laplacian_apply_apply,
-    TauCeti.laplacian_postcompCLM]
+    SchwartzMap.laplacian_postcompCLM]
 
 theorem IsRealDistr.laplacian {T : 𝓢'(E, ℂ)} (hT : IsRealDistr T) : IsRealDistr (Δ T) := by
   rw [IsRealDistr, conjDistr_laplacian, hT]

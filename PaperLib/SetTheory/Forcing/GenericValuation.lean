@@ -507,15 +507,15 @@ variable {B : Type*} [CompleteBooleanAlgebra B]
 `D_S = {p ∈ B⁺ | p ≤ (sSup S)ᶜ ∨ ∃ s ∈ S, p ≤ s}` in the nonzero forcing poset
 `B⁺ = {b : B // b ≠ ⊥}`. -/
 def supDecisionSet (S : Set B) : Set {b : B // b ≠ ⊥} :=
-  {p | p.1 ≤ (sSup S)ᶜ ∨ ∃ s ∈ S, p.1 ≤ s}
+  {p | p.val ≤ (sSup S)ᶜ ∨ ∃ s ∈ S, p.val ≤ s}
 
 theorem supDecisionSet_def (S : Set B) :
-    supDecisionSet S = {p : {b : B // b ≠ ⊥} | p.1 ≤ (sSup S)ᶜ ∨ ∃ s ∈ S, p.1 ≤ s} :=
+    supDecisionSet S = {p : {b : B // b ≠ ⊥} | p.val ≤ (sSup S)ᶜ ∨ ∃ s ∈ S, p.val ≤ s} :=
   rfl
 
 @[simp, grind =]
 theorem mem_supDecisionSet_iff {S : Set B} {p : {b : B // b ≠ ⊥}} :
-    p ∈ supDecisionSet S ↔ p.1 ≤ (sSup S)ᶜ ∨ ∃ s ∈ S, p.1 ≤ s :=
+    p ∈ supDecisionSet S ↔ p.val ≤ (sSup S)ᶜ ∨ ∃ s ∈ S, p.val ≤ s :=
   Iff.rfl
 
 /-- Every supremum decision set `supDecisionSet S` is a lower (open) set in `{b : B // b ≠ ⊥}`. -/
@@ -528,15 +528,15 @@ theorem isLowerSet_supDecisionSet (S : Set B) : IsLowerSet (supDecisionSet S) :=
 theorem isDense_supDecisionSet (S : Set B) : IsDense (supDecisionSet S) := by
   classical
   intro q
-  by_cases hdisj : q.1 ⊓ sSup S = ⊥
-  · have hqc : q.1 ≤ (sSup S)ᶜ := (HeytingAlgebra.himp_bot (sSup S)) ▸ le_himp_iff.mpr hdisj.le
+  by_cases hdisj : q.val ⊓ sSup S = ⊥
+  · have hqc : q.val ≤ (sSup S)ᶜ := (HeytingAlgebra.himp_bot (sSup S)) ▸ le_himp_iff.mpr hdisj.le
     exact ⟨q, le_rfl, Or.inl hqc⟩
-  · have hex : ∃ s ∈ S, q.1 ⊓ s ≠ ⊥ := by
+  · have hex : ∃ s ∈ S, q.val ⊓ s ≠ ⊥ := by
       by_contra! hall
       rw [inf_sSup_eq] at hdisj
       exact hdisj (iSup₂_eq_bot.mpr hall)
     obtain ⟨s, hs, hqs⟩ := hex
-    exact ⟨⟨q.1 ⊓ s, hqs⟩, Subtype.mk_le_mk.mpr inf_le_left, Or.inr ⟨s, hs, inf_le_right⟩⟩
+    exact ⟨⟨q.val ⊓ s, hqs⟩, Subtype.mk_le_mk.mpr inf_le_left, Or.inr ⟨s, hs, inf_le_right⟩⟩
 
 /-- **Existence of `𝒮`-Complete Ultrafilters**: for every nonzero `b ≠ ⊥` in a complete Boolean
 algebra `B` and every countable family `𝒮 : Set (Set B)`, there exists an `𝒮`-complete ultrafilter
@@ -550,24 +550,24 @@ theorem exists_isSupCompleteUltrafilter_mem {b : B} (hb : b ≠ ⊥)
     rintro _ ⟨S, _, rfl⟩
     exact isDense_supDecisionSet S
   obtain ⟨Gpos, hbGpos, hGgen⟩ := exists_generic_pfilter 𝒟 h𝒟 hd ⟨b, hb⟩
-  have hF₀ : Order.IsPFilter {a : B | ∃ p ∈ Gpos, p.1 ≤ a} := by
+  have hF₀ : Order.IsPFilter {a : B | ∃ p ∈ Gpos, p.val ≤ a} := by
     refine Order.IsPFilter.of_def ⟨b, ⟨b, hb⟩, hbGpos, le_rfl⟩
       (fun a₁ ⟨p₁, hp₁, hle₁⟩ a₂ ⟨p₂, hp₂, hle₂⟩ ↦ ?_)
       (fun hxy ⟨p, hp, hpx⟩ ↦ ⟨p, hp, hpx.trans hxy⟩)
     obtain ⟨r, hrG, hr₁, hr₂⟩ := Gpos.directed p₁ hp₁ p₂ hp₂
-    exact ⟨r.1, ⟨r, hrG, le_rfl⟩,
+    exact ⟨r.val, ⟨r, hrG, le_rfl⟩,
       (Subtype.coe_le_coe.mpr hr₁).trans hle₁,
       (Subtype.coe_le_coe.mpr hr₂).trans hle₂⟩
   let G₀ : Order.PFilter B := hF₀.toPFilter
   have hb₀ : b ∈ G₀ := ⟨⟨b, hb⟩, hbGpos, le_rfl⟩
   have hG₀prop : G₀.IsProper :=
-    Order.PFilter.isProper_iff_bot_notMem.mpr fun ⟨p, _, hpbot⟩ ↦ p.2 (le_bot_iff.mp hpbot)
+    Order.PFilter.isProper_iff_bot_notMem.mpr fun ⟨p, _, hpbot⟩ ↦ p.property (le_bot_iff.mp hpbot)
   obtain ⟨G, hG₀G, hGprop, hGprime⟩ := hG₀prop.exists_le_isPrime
   refine ⟨G, ⟨hGprop, hGprime, fun S hS hsup ↦ ?_⟩, hG₀G hb₀⟩
   obtain ⟨p, hpD, hpGpos⟩ :=
     (Order.PFilter.isGeneric_iff.mp hGgen) (supDecisionSet S)
       (Set.mem_image_of_mem supDecisionSet hS)
-  have hpG : p.1 ∈ G := hG₀G ⟨p, hpGpos, le_rfl⟩
+  have hpG : p.val ∈ G := hG₀G ⟨p, hpGpos, le_rfl⟩
   rcases mem_supDecisionSet_iff.mp hpD with hpc | ⟨s, hsS, hps⟩
   · have hscG : (sSup S)ᶜ ∈ G := G.mem_of_le hpc hpG
     exact False.elim
@@ -611,16 +611,16 @@ section Eval
 /-- Generic valuation $\mathrm{val}_G(x)$ of a Boolean-valued set name $x \in V^{(B)}$ by an order
 filter $G$ on $B$, realized recursively as a pre-set in `PSet.{u}`. -/
 def eval {B : Type v} [Preorder B] (G : Order.PFilter B) : BVSet.{u, v} B → PSet.{u}
-  | ⟨α, f, w⟩ => ⟨{i : α // w i ∈ G}, fun p ↦ eval G (f p.1)⟩
+  | ⟨α, f, w⟩ => ⟨{i : α // w i ∈ G}, fun p ↦ eval G (f p.val)⟩
 
 @[simp, grind =]
 theorem eval_mk {B : Type v} [Preorder B] (G : Order.PFilter B) (α : Type u)
     (f : α → BVSet.{u, v} B) (w : α → B) :
-    eval G (mk α f w) = ⟨{i : α // w i ∈ G}, fun p ↦ eval G (f p.1)⟩ :=
+    eval G (mk α f w) = ⟨{i : α // w i ∈ G}, fun p ↦ eval G (f p.val)⟩ :=
   rfl
 
 theorem eval_def {B : Type v} [Preorder B] (G : Order.PFilter B) (x : BVSet.{u, v} B) :
-    eval G x = ⟨{i : x.dom // x.val i ∈ G}, fun p ↦ eval G (x.elem p.1)⟩ := by
+    eval G x = ⟨{i : x.dom // x.val i ∈ G}, fun p ↦ eval G (x.elem p.val)⟩ := by
   cases x; rfl
 
 @[simp, grind =]

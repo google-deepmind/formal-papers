@@ -5,7 +5,13 @@ public import PaperLib.Analysis.Sobolev.OneDimensionalHigher
 public import TauCeti.Analysis.Sobolev.Wkp.Basic
 
 import TauCeti.Analysis.Sobolev.Wkp.Interval
-import TauCeti.Analysis.Sobolev.Wkp.LineDeriv
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Assembly
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Classical
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Contraction
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Examples
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Iterated
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Seminorm
 
 /-!
 # Complex One-Dimensional Second-Order Sobolev Space `W^{2,2}` on Bounded Intervals
@@ -30,6 +36,11 @@ differentiability, and weak second-derivative / homogeneous Dirichlet constructo
   `Sobolev.W22Complex.exists_lowerOrder_mem_w12ZeroSubmodule_and_secondDeriv_eq`.
 * `Sobolev.W22Complex.exists_nonzero_w22Complex_w12Zero_unitInterval`: nontrivial
   `W^{2,2} ∩ W^{1,2}_0` witness.
+
+## References
+
+* Fathi Hassine, Nadia Souayeh, *Stability for coupled waves with locally disturbed Kelvin-Voigt
+  damping*, arXiv:1909.09838 (2019) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -511,7 +522,7 @@ theorem exists_of_grad_hasWeakLineDerivOn {Ω : Opens ℝ} (u : W12Complex volum
       refine ⟨(α * β) • gw, ?_⟩
       have h1 : (fun x ↦ ⟪W1p.gradient w x, b j⟫_ℝ) =ᵐ[volume.restrict (Ω : Set ℝ)]
           fun x ↦ α * W1p.gradient w x :=
-        Eventually.of_forall fun x ↦ by simp [α, mul_comm]
+        Eventually.of_forall fun x ↦ by simp [α]
       have h2 : HasWeakLineDerivOn volume Ω (fun x ↦ α * W1p.gradient w x)
           (fun x ↦ α * (β • gw x)) (b i) := by
         rw [show b i = β • (1 : ℝ) by simp [β]]

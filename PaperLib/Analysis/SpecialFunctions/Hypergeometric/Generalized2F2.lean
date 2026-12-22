@@ -7,7 +7,22 @@ import PaperLib.Analysis.SpecialFunctions.Hypergeometric.ConfluentAsymptotics
 import Mathlib.Analysis.Asymptotics.Lemmas
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
-import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Balance
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.CircleOfConvergence
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Contiguous
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.CubeArgument
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Derivative
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Elementary
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.LargeParameter
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.ProductZeroOne
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Saalschutz
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Shift
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.SquareArgument
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Terminating
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.UnitArgumentThreeTerm
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.WellPoisedSums
 import TauCeti.MeasureTheory.Integral.RpowLaplace
 
 /-!
@@ -34,6 +49,12 @@ proves Luke's large-argument asymptotic expansion on `(0, ∞)` under standard L
   `Real.hypergeometric2F2_eq_add_mul_hypergeometric2F2`.
 * `Real.hypergeometric2F2_asymptotic_isBigO`, `Real.tendsto_hypergeometric2F2_div_asymptotic`,
   `Real.hypergeometric2F2_isEquivalent_atTop`.
+
+## References
+
+* Matthias Baur, Timo Weidl, *Eigenvalues of the magnetic Dirichlet Laplacian with constant
+  magnetic field on disks in the strong field limit*, arXiv:2402.01474 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -568,8 +589,7 @@ private lemma integrableOn_beta_kummerM_sub (a₁ : ℝ) {a₂ b₁ q : ℝ}
       (Ioc 0 1) := by
   have hw : IntegrableOn (fun s : ℝ ↦ s ^ (q - 1) * (1 - s) ^ (a₂ - 1)) (Ioc 0 1) :=
     (intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).mp
-      (TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow hq ha₂ ⟨le_rfl, zero_le_one⟩
-        ⟨zero_le_one, le_rfl⟩)
+      (TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow hq ha₂)
   have hkc : ContinuousOn (fun s : ℝ ↦ kummerM a₁ b₁ ((1 - s) * z)) (Icc 0 1) :=
     ((continuous_kummerM a₁ (add_natCast_ne_zero_of_pos hb₁)).comp
       ((continuous_const.sub continuous_id).mul continuous_const)).continuousOn

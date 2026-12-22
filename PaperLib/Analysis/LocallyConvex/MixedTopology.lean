@@ -40,6 +40,11 @@ results are proved under standard Lean axioms.
   `LocallyConvex.SaksSpace.isUniformEmbedding_mixedDualToNormDual`,
   `LocallyConvex.SaksSpace.range_mixedDualToNormDual_eq_closure`,
   `LocallyConvex.lpPointwiseSaks`, `LocallyConvex.lpPointwiseSaks_strict_sandwich`.
+
+## References
+
+* Karsten Kruse, Christian Seifert, *A note on the Lumer--Phillips theorem for bi-continuous
+  semigroups*, arXiv:2206.00887 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -185,17 +190,17 @@ section SeminormSystems
 /-- A nonempty directed set `Γ` of `𝕜`-seminorms on `X` that induces `υ`. -/
 def IsSeminormSystem (𝕜 : Type u) [RCLike 𝕜] {X : Type v} [AddCommGroup X] [Module 𝕜 X]
     (υ : TopologicalSpace X) (Γ : Set (Seminorm 𝕜 X)) : Prop :=
-  Γ.Nonempty ∧ DirectedOn (· ≤ ·) Γ ∧ @WithSeminorms 𝕜 X Γ _ _ _ (fun p : Γ ↦ p.1) υ
+  Γ.Nonempty ∧ DirectedOn (· ≤ ·) Γ ∧ @WithSeminorms 𝕜 X Γ _ _ _ (fun p : Γ ↦ p.val) υ
 
 theorem isSeminormSystem_def (𝕜 : Type u) [RCLike 𝕜] {X : Type v} [AddCommGroup X] [Module 𝕜 X]
     (υ : TopologicalSpace X) (Γ : Set (Seminorm 𝕜 X)) : IsSeminormSystem 𝕜 υ Γ =
-      (Γ.Nonempty ∧ DirectedOn (· ≤ ·) Γ ∧ @WithSeminorms 𝕜 X Γ _ _ _ (fun p : Γ ↦ p.1) υ) := by
+      (Γ.Nonempty ∧ DirectedOn (· ≤ ·) Γ ∧ @WithSeminorms 𝕜 X Γ _ _ _ (fun p : Γ ↦ p.val) υ) := by
   rfl
 
 @[simp, grind =] theorem isSeminormSystem_iff {𝕜 : Type u} [RCLike 𝕜] {X : Type v}
     [AddCommGroup X] [Module 𝕜 X] {υ : TopologicalSpace X} {Γ : Set (Seminorm 𝕜 X)} :
     IsSeminormSystem 𝕜 υ Γ ↔
-      Γ.Nonempty ∧ DirectedOn (· ≤ ·) Γ ∧ @WithSeminorms 𝕜 X Γ _ _ _ (fun p : Γ ↦ p.1) υ := by rfl
+      Γ.Nonempty ∧ DirectedOn (· ≤ ·) Γ ∧ @WithSeminorms 𝕜 X Γ _ _ _ (fun p : Γ ↦ p.val) υ := by rfl
 
 private lemma exists_mem_ge_finset_sup {𝕜 : Type u} [NormedField 𝕜] {X : Type v} [AddCommGroup X]
     [Module 𝕜 X] {Γ : Set (Seminorm 𝕜 X)} (hne : Γ.Nonempty) (hdir : DirectedOn (· ≤ ·) Γ)
@@ -203,7 +208,7 @@ private lemma exists_mem_ge_finset_sup {𝕜 : Type u} [NormedField 𝕜] {X : T
   induction s using Finset.cons_induction with
   | empty => obtain ⟨p₀, hp₀⟩ := hne; exact ⟨p₀, hp₀, by simp⟩
   | cons a s _ ih =>
-    obtain ⟨p₁, hp₁, hsp₁⟩ := ih; obtain ⟨p₂, hp₂, hap₂, hp₁p₂⟩ := hdir a.1 a.2 p₁ hp₁
+    obtain ⟨p₁, hp₁, hsp₁⟩ := ih; obtain ⟨p₂, hp₂, hap₂, hp₁p₂⟩ := hdir a.val a.property p₁ hp₁
     exact ⟨p₂, hp₂, by rw [Finset.sup_cons]; exact sup_le hap₂ (hsp₁.trans hp₁p₂)⟩
 
 namespace IsSeminormSystem
@@ -214,7 +219,7 @@ theorem nonempty (hΓ : IsSeminormSystem 𝕜 υ Γ) : Γ.Nonempty := hΓ.1
 theorem directedOn (hΓ : IsSeminormSystem 𝕜 υ Γ) : DirectedOn (· ≤ ·) Γ := hΓ.2.1
 
 theorem withSeminorms (hΓ : IsSeminormSystem 𝕜 υ Γ) :
-    WithSeminorms (fun p : Γ ↦ p.1.comp (toWithLinTop 𝕜 υ).symm.toLinearMap) := hΓ.2.2
+    WithSeminorms (fun p : Γ ↦ p.val.comp (toWithLinTop 𝕜 υ).symm.toLinearMap) := hΓ.2.2
 
 theorem continuous_of_mem (hΓ : IsSeminormSystem 𝕜 υ Γ) {p : Seminorm 𝕜 X} (hp : p ∈ Γ) :
     @Continuous X ℝ υ _ p := hΓ.withSeminorms.continuous_seminorm ⟨p, hp⟩
@@ -279,7 +284,8 @@ theorem norm_le (hΓ : IsNormingSeminormSystem 𝕜 υ Γ) :
     (UniformSpace.toTopologicalSpace : TopologicalSpace X) ≤ υ :=
   (@continuous_id_iff_le X UniformSpace.toTopologicalSpace υ).mp <|
     hΓ.isSeminormSystem.withSeminorms.continuous_normedSpace_dom X
-      (toWithLinTop 𝕜 υ).toLinearMap fun p ↦ ⟨1, fun x ↦ by simpa using hΓ.le_norm_of_mem p.2 x⟩
+      (toWithLinTop 𝕜 υ).toLinearMap fun p ↦ ⟨1,
+        fun x ↦ by simpa using hΓ.le_norm_of_mem p.property x⟩
 
 theorem isHausdorffLCS (hΓ : IsNormingSeminormSystem 𝕜 υ Γ) : IsHausdorffLCS 𝕜 υ := by
   refine hΓ.isSeminormSystem.isHausdorffLCS_of_iInter_eq_singleton_zero (Subset.antisymm
@@ -311,20 +317,22 @@ private lemma isSeminormSystem_canonicalSet {𝕜 : Type u} [RCLike 𝕜] {X : T
   refine ⟨⟨0, @continuous_const X ℝ τ _ 0, fun x ↦ by simp [norm_nonneg]⟩, fun p₁ hp₁ p₂ hp₂ ↦
     ⟨p₁ ⊔ p₂, ⟨(show Continuous (p₁.comp (toWithLinTop 𝕜 τ).symm.toLinearMap) from hp₁.1).max
       hp₂.1, fun x ↦ max_le (hp₁.2 x) (hp₂.2 x)⟩, le_sup_left, le_sup_right⟩, ?_⟩
-  change WithSeminorms (fun p : Γ ↦ p.1.comp (toWithLinTop 𝕜 τ).symm.toLinearMap)
+  change WithSeminorms (fun p : Γ ↦ p.val.comp (toWithLinTop 𝕜 τ).symm.toLinearMap)
   refine (PolynormableSpace.withSeminorms 𝕜 (WithLinTop τ)).congr
-    (fun p ↦ ⟨{⟨p.1.comp (toWithLinTop 𝕜 τ).symm.toLinearMap, p.2.1⟩}, 1, by simp⟩) fun q ↦ ?_
+    (fun p ↦ ⟨{⟨p.val.comp (toWithLinTop 𝕜 τ).symm.toLinearMap, p.property.1⟩}, 1,
+      by simp⟩) fun q ↦ ?_
   obtain ⟨C, hC_pos, hC⟩ := Seminorm.bound_of_continuous_normedSpace
-    (q.1.comp (toWithLinTop 𝕜 τ).toLinearMap)
-    (@Continuous.comp X (WithLinTop τ) ℝ UniformSpace.toTopologicalSpace τ _ _ _ q.2
+    (q.val.comp (toWithLinTop 𝕜 τ).toLinearMap)
+    (@Continuous.comp X (WithLinTop τ) ℝ UniformSpace.toTopologicalSpace τ _ _ _ q.property
       ((@continuous_id_iff_le X UniformSpace.toTopologicalSpace τ).mpr h_le))
-  let p : Seminorm 𝕜 X := C⁻¹.toNNReal • q.1.comp (toWithLinTop 𝕜 τ).toLinearMap
-  have hp_mem : p ∈ Γ := ⟨(show Continuous q.1 from q.2).const_smul C⁻¹.toNNReal, fun x ↦ by
-    change C⁻¹.toNNReal * q.1 (toWithLinTop 𝕜 τ x) ≤ ‖x‖
+  let p : Seminorm 𝕜 X := C⁻¹.toNNReal • q.val.comp (toWithLinTop 𝕜 τ).toLinearMap
+  have hp_mem : p ∈ Γ :=
+    ⟨(show Continuous q.val from q.property).const_smul C⁻¹.toNNReal, fun x ↦ by
+    change C⁻¹.toNNReal * q.val (toWithLinTop 𝕜 τ x) ≤ ‖x‖
     rw [Real.coe_toNNReal _ (inv_nonneg.mpr hC_pos.le)]
     exact (inv_mul_le_iff₀ hC_pos).mpr (by simpa [mul_comm] using hC x)⟩
   refine ⟨{⟨p, hp_mem⟩}, C.toNNReal, ?_⟩; rw [Finset.sup_singleton]; intro x
-  change q.1 x ≤ C.toNNReal * (C⁻¹.toNNReal * q.1 x)
+  change q.val x ≤ C.toNNReal * (C⁻¹.toNNReal * q.val x)
   rw [Real.coe_toNNReal _ hC_pos.le, Real.coe_toNNReal _ (inv_nonneg.mpr hC_pos.le),
     mul_inv_cancel_left₀ hC_pos.ne']
 
@@ -536,7 +544,7 @@ variable {𝕜 : Type u} [RCLike 𝕜] {X : Type v} [NormedAddCommGroup X] [Norm
 
 private lemma withSeminorms_mixed (τ : TopologicalSpace X) :
     WithSeminorms (fun p : mixedSeminorms 𝕜 τ ↦
-      p.1.comp (toWithLinTop 𝕜 (mixedTopology 𝕜 τ)).symm.toLinearMap) := WithSeminorms.mk rfl
+      p.val.comp (toWithLinTop 𝕜 (mixedTopology 𝕜 τ)).symm.toLinearMap) := WithSeminorms.mk rfl
 
 /-- Topological additive group instance on `WithLinTop (mixedTopology 𝕜 τ)`. -/
 instance instIsTopologicalAddGroupMixed (τ : TopologicalSpace X) :
@@ -807,14 +815,14 @@ theorem norm_le_mixed : (UniformSpace.toTopologicalSpace : TopologicalSpace X) �
   (@continuous_id_iff_le X UniformSpace.toTopologicalSpace S.mixedTopology).mp <| by
     have hws := (isSeminormSystem_mixedSeminorms 𝕜 S.coarseTopology).withSeminorms
     refine hws.continuous_normedSpace_dom X (toWithLinTop 𝕜 S.mixedTopology).toLinearMap fun q ↦ ?_
-    obtain ⟨p, hp, hle⟩ := q.2 1 one_pos
+    obtain ⟨p, hp, hle⟩ := q.property 1 one_pos
     have hcont_to := (@continuous_id_iff_le X UniformSpace.toTopologicalSpace
       S.coarseTopology).mpr S.norm_le_coarse
     obtain ⟨C, _, hC⟩ := Seminorm.bound_of_continuous_normedSpace p
       (@Continuous.comp X S.Coarse ℝ UniformSpace.toTopologicalSpace S.coarseTopology _ _ _
         hp hcont_to)
     refine ⟨(C + 1).toNNReal, fun x ↦ ?_⟩
-    change q.1 x ≤ (C + 1).toNNReal * ‖x‖; rw [Real.coe_toNNReal _ (by positivity)]
+    change q.val x ≤ (C + 1).toNNReal * ‖x‖; rw [Real.coe_toNNReal _ (by positivity)]
     linarith [hle x, hC x]
 
 /-- `S.mixedTopology` is finer than `S.coarseTopology`. -/
@@ -826,8 +834,8 @@ theorem mixed_le_coarse : S.mixedTopology ≤ S.coarseTopology := by
       (PolynormableSpace.withSeminorms 𝕜 S.Coarse)
       ((toWithLinTop 𝕜 S.coarseTopology).toLinearMap.comp
         (toWithLinTop 𝕜 (LocallyConvex.mixedTopology 𝕜 S.coarseTopology)).symm.toLinearMap)
-      fun p ↦ ⟨{⟨p.1.comp (toWithLinTop 𝕜 S.coarseTopology).toLinearMap,
-        mem_mixedSeminorms_of_continuous p.2⟩}, 1, fun x ↦ by simp⟩
+      fun p ↦ ⟨{⟨p.val.comp (toWithLinTop 𝕜 S.coarseTopology).toLinearMap,
+        mem_mixedSeminorms_of_continuous p.property⟩}, 1, fun x ↦ by simp⟩
 
 /-- `S.mixedTopology` makes `X` a Hausdorff locally convex TVS over `𝕜`. -/
 instance isHausdorffLCS_mixed : IsHausdorffLCS 𝕜 S.mixedTopology :=
@@ -858,28 +866,29 @@ theorem induced_mixedTopology_eq_coarse_of_isBounded {B : Set X} (hB : Bornology
   intro W hW; obtain ⟨V, hV_nhds, hVW⟩ := mem_comap.mp hW
   have hsys := isSeminormSystem_mixedSeminorms 𝕜 S.coarseTopology
   obtain ⟨s, r, hr_pos, hsrV⟩ :=
-    (hsys.withSeminorms.mem_nhds_iff (toWithLinTop 𝕜 S.mixedTopology x₀.1) V).mp hV_nhds
+    (hsys.withSeminorms.mem_nhds_iff (toWithLinTop 𝕜 S.mixedTopology x₀.val) V).mp hV_nhds
   obtain ⟨q, hq_mem, hsq⟩ := exists_mem_ge_finset_sup hsys.nonempty hsys.directedOn s
   obtain ⟨C, hC⟩ := hB.exists_norm_le; let M : ℝ := max (2 * C + 1) 1
   have hM_pos : 0 < M := by positivity
   obtain ⟨p, hp_cont, hp_le⟩ := hq_mem (r / (2 * M)) (div_pos hr_pos (by positivity))
-  refine mem_comap.mpr ⟨p.ball x₀.1 (r / 2), ?_,
+  refine mem_comap.mpr ⟨p.ball x₀.val (r / 2), ?_,
     fun x hx ↦ hVW (hsrV ((Seminorm.mem_ball _).mpr ?_))⟩
-  · let c₀ : S.Coarse := toWithLinTop 𝕜 S.coarseTopology x₀.1
+  · let c₀ : S.Coarse := toWithLinTop 𝕜 S.coarseTopology x₀.val
     have hp_sub : Continuous (fun y : S.Coarse ↦
         p ((toWithLinTop 𝕜 S.coarseTopology).symm (y - c₀))) :=
       (show Continuous (p.comp (toWithLinTop 𝕜 S.coarseTopology).symm.toLinearMap) from
         hp_cont).comp (continuous_id.sub continuous_const)
     exact (isOpen_Iio.preimage hp_sub).mem_nhds (x := c₀) (by simp [c₀, half_pos hr_pos])
-  · have hnorm_sub : ‖x.1 - x₀.1‖ ≤ M := (norm_sub_le x.1 x₀.1).trans
-      ((by linarith [hC x.1 x.2, hC x₀.1 x₀.2] : ‖x.1‖ + ‖x₀.1‖ ≤ 2 * C + 1).trans
+  · have hnorm_sub : ‖x.val - x₀.val‖ ≤ M := (norm_sub_le x.val x₀.val).trans
+      ((by linarith [hC x.val x.property, hC x₀.val x₀.property] : ‖x.val‖ + ‖x₀.val‖ ≤
+        2 * C + 1).trans
         (le_max_left _ _))
-    have hpx : p (x.1 - x₀.1) < r / 2 := (Seminorm.mem_ball p).mp hx
-    have hεM : (r / (2 * M)) * ‖x.1 - x₀.1‖ ≤ r / 2 :=
+    have hpx : p (x.val - x₀.val) < r / 2 := (Seminorm.mem_ball p).mp hx
+    have hεM : (r / (2 * M)) * ‖x.val - x₀.val‖ ≤ r / 2 :=
       (mul_le_mul_of_nonneg_left hnorm_sub (div_nonneg hr_pos.le (by positivity))).trans_eq
         (by field_simp [hM_pos.ne'])
-    exact (hsq (x.1 - x₀.1)).trans_lt
-      ((hp_le (x.1 - x₀.1)).trans_lt ((add_lt_add_of_lt_of_le hpx hεM).trans_eq (add_halves r)))
+    exact (hsq (x.val - x₀.val)).trans_lt
+      ((hp_le (x.val - x₀.val)).trans_lt ((add_lt_add_of_lt_of_le hpx hεM).trans_eq (add_halves r)))
 
 omit [NormedSpace 𝕜 X] [CompleteSpace X] in
 private lemma sum_halving_subset {W : ℕ → Set X} (h0 : ∀ n, (0 : X) ∈ W n)
@@ -910,18 +919,19 @@ theorem mixedTopology_le_of_eq_on_bounded {υ : TopologicalSpace X}
       obtain ⟨U', hU'_open, hU'_zero, hU'_add⟩ :=
         exists_open_nhds_zero_add_subset (M := WithLinTop υ) (show U ∈ 𝓝 (0 : WithLinTop υ) from hU)
       exact ⟨U', hU'_open.mem_nhds hU'_zero, hU'_add⟩
-    choose next hnext_nhds hnext_add using fun (U : {W : Set X // W ∈ @nhds X υ 0}) ↦ hsplit U.1 U.2
+    choose next hnext_nhds hnext_add using fun (U : {W : Set X // W ∈ @nhds X υ 0}) ↦
+      hsplit U.val U.property
     let Wseq : ℕ → {W : Set X // W ∈ @nhds X υ 0} :=
       Nat.rec ⟨V, hV⟩ fun _ Wn ↦ ⟨next Wn, hnext_nhds Wn⟩
-    have hW0 (n : ℕ) : (0 : X) ∈ (Wseq n).1 := @mem_of_mem_nhds X υ 0 _ (Wseq n).2
+    have hW0 (n : ℕ) : (0 : X) ∈ (Wseq n).val := @mem_of_mem_nhds X υ 0 _ (Wseq n).property
     have hball_eq (k : ℕ) : ∃ U_k ∈ @nhds X S.coarseTopology 0,
-        U_k ∩ Metric.closedBall (0 : X) ((2 : ℝ) ^ k) ⊆ (Wseq (k + 1)).1 := by
+        U_k ∩ Metric.closedBall (0 : X) ((2 : ℝ) ^ k) ⊆ (Wseq (k + 1)).val := by
       let B_k : Set X := Metric.closedBall (0 : X) ((2 : ℝ) ^ k)
       let z₀ : B_k := ⟨0, Metric.mem_closedBall_self (by positivity)⟩
-      have hWk_ind : Subtype.val ⁻¹' (Wseq (k + 1)).1 ∈
+      have hWk_ind : Subtype.val ⁻¹' (Wseq (k + 1)).val ∈
           @nhds B_k (TopologicalSpace.induced Subtype.val υ) z₀ := by
         rw [@nhds_induced X B_k υ Subtype.val z₀]
-        exact ⟨(Wseq (k + 1)).1, (Wseq (k + 1)).2, rfl.subset⟩
+        exact ⟨(Wseq (k + 1)).val, (Wseq (k + 1)).property, rfl.subset⟩
       rw [heq B_k Metric.isBounded_closedBall,
         @nhds_induced X B_k S.coarseTopology Subtype.val z₀] at hWk_ind
       obtain ⟨U_k, hUk_nhds, hUk_sub⟩ := mem_comap.mp hWk_ind
@@ -929,7 +939,7 @@ theorem mixedTopology_le_of_eq_on_bounded {υ : TopologicalSpace X}
     choose U hU_nhds hU_sub using hball_eq
     have hsum_sub (N : ℕ) :
         (∑ k ∈ Finset.range N, (U k ∩ Metric.closedBall (0 : X) ((2 : ℝ) ^ k))) ⊆
-          ∑ k ∈ Finset.range N, (Wseq (k + 1)).1 := by
+          ∑ k ∈ Finset.range N, (Wseq (k + 1)).val := by
       induction N with
       | zero => rfl
       | succ N ih =>
@@ -950,12 +960,12 @@ theorem continuous_seminorm_mixedTopology_iff_continuousAt_zero_closedBall {q : 
     @Continuous X ℝ S.mixedTopology _ q ↔
       @ContinuousAt (Metric.closedBall (0 : X) 1) ℝ
         (TopologicalSpace.induced Subtype.val S.coarseTopology) _
-        (fun x ↦ q x.1) ⟨0, Metric.mem_closedBall_self zero_le_one⟩ := by
+        (fun x ↦ q x.val) ⟨0, Metric.mem_closedBall_self zero_le_one⟩ := by
   let B₁ : Set X := Metric.closedBall (0 : X) 1
   let z₀ : B₁ := ⟨0, Metric.mem_closedBall_self zero_le_one⟩
   constructor
   · intro hq
-    change Tendsto (fun x : B₁ ↦ q x.1)
+    change Tendsto (fun x : B₁ ↦ q x.val)
       (@nhds B₁ (TopologicalSpace.induced Subtype.val S.coarseTopology) z₀) (𝓝 (q 0))
     rw [← S.induced_mixedTopology_eq_coarse_of_isBounded Metric.isBounded_closedBall,
       @nhds_induced X B₁ S.mixedTopology Subtype.val z₀]
@@ -965,8 +975,8 @@ theorem continuous_seminorm_mixedTopology_iff_continuousAt_zero_closedBall {q : 
     rw [mixedTopology_def, continuous_seminorm_mixedTopology_iff, mem_mixedSeminorms_iff]
     have hq_norm_at : @ContinuousAt B₁ ℝ
         (TopologicalSpace.induced Subtype.val UniformSpace.toTopologicalSpace) _
-        (fun x : B₁ ↦ q x.1) z₀ := hq_at.mono_left (nhds_mono (induced_mono S.norm_le_coarse))
-    have hpre_norm := hq_norm_at (Iio_mem_nhds (show q z₀.1 < 1 by simp [z₀]))
+        (fun x : B₁ ↦ q x.val) z₀ := hq_at.mono_left (nhds_mono (induced_mono S.norm_le_coarse))
+    have hpre_norm := hq_norm_at (Iio_mem_nhds (show q z₀.val < 1 by simp [z₀]))
     rw [@nhds_induced X B₁ UniformSpace.toTopologicalSpace Subtype.val z₀] at hpre_norm
     obtain ⟨V₀, hV₀_nhds, hV₀_sub⟩ := mem_comap.mp hpre_norm
     obtain ⟨δ₀, hδ₀_pos, hδ₀_ball⟩ := Metric.mem_nhds_iff.mp hV₀_nhds
@@ -979,7 +989,7 @@ theorem continuous_seminorm_mixedTopology_iff_continuousAt_zero_closedBall {q : 
             (hδ₀_ball (Metric.mem_ball.mpr ((Metric.mem_ball.mp hy).trans_le (min_le_left _ _))))
     obtain ⟨M, hM_pos, hM⟩ := Seminorm.bound_of_continuous_normedSpace q hq_norm_cont
     intro ε hε
-    have hpre_τ := hq_at (Iio_mem_nhds (show q z₀.1 < ε by simpa [z₀] using hε))
+    have hpre_τ := hq_at (Iio_mem_nhds (show q z₀.val < ε by simpa [z₀] using hε))
     rw [@nhds_induced X B₁ S.coarseTopology Subtype.val z₀] at hpre_τ
     obtain ⟨U, hU_nhds, hU_sub⟩ := mem_comap.mp hpre_τ
     have hsys := S.isNormingSeminormSystem_canonicalSeminorms.isSeminormSystem
@@ -1298,10 +1308,10 @@ theorem range_mixedDualToNormDual_eq_closure :
       ε.toNNReal • (normSeminorm 𝕜 X).comp (LinearMap.snd 𝕜 X X)
     let Δ : Submodule 𝕜 (X × X) := LinearMap.ker (LinearMap.fst 𝕜 X X - LinearMap.snd 𝕜 X X)
     let g₀ : Module.Dual 𝕜 Δ := f.toLinearMap.comp ((LinearMap.fst 𝕜 X X).domRestrict Δ)
-    have hg₀_le (z : Δ) : ‖g₀ z‖ ≤ P z.1 := by
-      have hz : z.1.1 = z.1.2 := sub_eq_zero.mp z.2
-      change ‖f z.1.1‖ ≤ p z.1.1 + ε.toNNReal * ‖z.1.2‖
-      rw [Real.coe_toNNReal _ hε.le, ← hz]; exact hp_le z.1.1
+    have hg₀_le (z : Δ) : ‖g₀ z‖ ≤ P z.val := by
+      have hz : z.val.1 = z.val.2 := sub_eq_zero.mp z.property
+      change ‖f z.val.1‖ ≤ p z.val.1 + ε.toNNReal * ‖z.val.2‖
+      rw [Real.coe_toNNReal _ hε.le, ← hz]; exact hp_le z.val.1
     obtain ⟨G, hG_ext, hG_le⟩ := Module.Dual.exists_extension_of_le_seminorm Δ g₀ hg₀_le
     let ψ_lin : S.Coarse →ₗ[𝕜] 𝕜 :=
       G.comp ((LinearMap.inl 𝕜 X X).comp (toWithLinTop 𝕜 S.coarseTopology).symm.toLinearMap)
@@ -1359,7 +1369,7 @@ private def lpPointwiseTop : TopologicalSpace (lp (fun _ : ℕ ↦ ℝ) ∞) :=
 private lemma isNormingSeminormSystem_lpFinsetSeminorms :
     IsNormingSeminormSystem ℝ lpPointwiseTop lpFinsetSeminorms := by
   have hws : WithSeminorms (fun p : lpFinsetSeminorms ↦
-      p.1.comp (toWithLinTop ℝ lpPointwiseTop).symm.toLinearMap) := WithSeminorms.mk rfl
+      p.val.comp (toWithLinTop ℝ lpPointwiseTop).symm.toLinearMap) := WithSeminorms.mk rfl
   have hsys : IsSeminormSystem ℝ lpPointwiseTop lpFinsetSeminorms :=
     ⟨⟨lpCoordSeminorm 0, {0}, by simp⟩, by
       rintro _ ⟨s₁, rfl⟩ _ ⟨s₂, rfl⟩

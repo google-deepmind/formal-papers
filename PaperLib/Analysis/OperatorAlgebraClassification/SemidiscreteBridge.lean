@@ -9,7 +9,10 @@ public import PaperLib.Analysis.OperatorAlgebraClassification.SemidiscreteInject
 import PaperLib.Analysis.OperatorAlgebraClassification.AbelianCorner
 import PaperLib.Analysis.OperatorAlgebraClassification.SemifiniteAFD
 import PaperLib.Analysis.OperatorAlgebraClassification.TypeIAFD
+import TauCeti.Analysis.CStarAlgebra.Basic
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
+import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap
+import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 
 /-!
 # Semidiscreteness Equivalence via Tracial Matrix Stages and Haagerup Reduction
@@ -259,16 +262,22 @@ private noncomputable def stagePhi {M : VonNeumannAlgebra H} {τ : M →ₚ[ℂ]
     M →CP CStarMatrix (Fin (Fintype.card (Σ l : Fin S.L, Fin (S.k l))))
       (Fin (Fintype.card (Σ l : Fin S.L, Fin (S.k l)))) ℂ :=
   let e := Fintype.equivFin (Σ l : Fin S.L, Fin (S.k l))
-  cpSum fun l ↦
-    (CompletelyPositiveMap.ofNonUnitalStarAlgHom (embedBlockHom S.k e l)).comp
-      (stageBlockCP S hτ l)
+  _root_.PaperLib.Analysis.OperatorAlgebraClassification.comp
+      (CompletelyPositiveMap.ofNonUnitalStarAlgHom
+      (CStarMatrix.reindexₐ ℂ ℂ e).toNonUnitalStarAlgHom)
+      (cpSum fun l ↦
+        _root_.PaperLib.Analysis.OperatorAlgebraClassification.comp
+      (CompletelyPositiveMap.ofNonUnitalStarAlgHom
+            (CStarMatrix.blockDiagonalSingle (n := fun i ↦ Fin (S.k i)) ℂ ℂ l))
+            (stageBlockCP S hτ l))
 
 private noncomputable def stagePsi {M : VonNeumannAlgebra H} {τ : M →ₚ[ℂ] ℂ}
     (S : MatrixSumStage M τ) :
     CStarMatrix (Fin (Fintype.card (Σ l : Fin S.L, Fin (S.k l))))
       (Fin (Fintype.card (Σ l : Fin S.L, Fin (S.k l)))) ℂ →CP M :=
   let e := Fintype.equivFin (Σ l : Fin S.L, Fin (S.k l))
-  cpSum fun l ↦ (stageBlockLiftCP S l).comp (projBlockCP S.k e l)
+  cpSum fun l ↦ _root_.PaperLib.Analysis.OperatorAlgebraClassification.comp
+      (stageBlockLiftCP S l) (projBlockCP S.k e l)
 
 private lemma stage_diag_inv_mul {M : VonNeumannAlgebra H} {τ : M →ₚ[ℂ] ℂ}
     (S : MatrixSumStage M τ) (l : Fin S.L) :
@@ -282,35 +291,42 @@ private lemma stage_diag_inv_mul {M : VonNeumannAlgebra H} {τ : M →ₚ[ℂ] �
   conv_lhs => rhs; rw [hre]
   exact inv_mul_cancel₀ hne
 
+private lemma stagePhi_apply {M : VonNeumannAlgebra H} {τ : M →ₚ[ℂ] ℂ}
+    (S : MatrixSumStage M τ) (hτ : τ.IsTracialState) (a : M) :
+    stagePhi S hτ a =
+      CStarMatrix.reindexₐ ℂ ℂ (Fintype.equivFin (Σ l : Fin S.L, Fin (S.k l)))
+        (∑ l : Fin S.L, CStarMatrix.blockDiagonalSingle (n := fun i ↦ Fin (S.k i)) ℂ ℂ l
+          (stageBlockCP S hτ l a)) := by
+  dsimp only [stagePhi]
+  rw [PaperLib.Analysis.OperatorAlgebraClassification.comp_apply, cpSum_apply]
+  simp only [PaperLib.Analysis.OperatorAlgebraClassification.comp_apply,
+    CompletelyPositiveMap.ofNonUnitalStarAlgHom_apply]
+  rfl
+
+private lemma stagePsi_apply {M : VonNeumannAlgebra H} {τ : M →ₚ[ℂ] ℂ}
+    (S : MatrixSumStage M τ)
+    (B : CStarMatrix (Fin (Fintype.card (Σ l : Fin S.L, Fin (S.k l))))
+      (Fin (Fintype.card (Σ l : Fin S.L, Fin (S.k l)))) ℂ) :
+    stagePsi S B =
+      ∑ l : Fin S.L, stageBlockLiftCP S l
+        (projBlockCP S.k (Fintype.equivFin (Σ l : Fin S.L, Fin (S.k l))) l B) := by
+  dsimp only [stagePsi]
+  rw [cpSum_apply]
+  rfl
+
 private lemma stagePhi_one {M : VonNeumannAlgebra H} {τ : M →ₚ[ℂ] ℂ}
     (S : MatrixSumStage M τ) (hτ : τ.IsTracialState) : stagePhi S hτ 1 = 1 := by
-  let e := Fintype.equivFin (Σ l : Fin S.L, Fin (S.k l))
   have hbl_one (l : Fin S.L) : stageBlockCP S hτ l 1 = 1 := by
     ext r s
     rw [stageBlockCP_apply, mul_one, CStarMatrix.one_apply]
     by_cases hrs : r = s
     · subst hrs; rw [ite_eq_left rfl, stage_diag_eq S hτ l r, stage_diag_inv_mul]
     · rw [ite_eq_right hrs, stage_offdiag_zero S hτ l (Ne.symm hrs), mul_zero]
-  ext a b
-  change (∑ l : Fin S.L, embedBlockHom S.k e l (stageBlockCP S hτ l 1)) a b =
-    (1 : CStarMatrix _ _ ℂ) a b
-  simp only [CStarMatrix.sum_apply, hbl_one]
-  obtain ⟨⟨la, ra⟩, rfl⟩ := e.surjective a
-  obtain ⟨⟨lb, rb⟩, rfl⟩ := e.surjective b
-  rw [Finset.sum_eq_single la]
-  · by_cases hlab : la = lb
-    · subst hlab
-      rw [embedBlockHom_apply_some_some, CStarMatrix.one_apply, CStarMatrix.one_apply]; simp
-    · rw [embedBlockHom_apply_ne_right S.k e hlab _ _ rb]
-      have hne : e ⟨la, ra⟩ ≠ e ⟨lb, rb⟩ :=
-        fun h ↦ hlab (congrArg Sigma.fst (e.injective h))
-      rw [CStarMatrix.one_apply]; simp [hne]
-  · intro l _ hla; rw [embedBlockHom_apply_ne_left S.k e hla 1 ra _]
-  · intro hla; exact absurd (Finset.mem_univ la) hla
+  rw [stagePhi_apply]
+  simp only [hbl_one, CStarMatrix.sum_blockDiagonalSingle_one, map_one]
 
 private lemma stagePsi_one {M : VonNeumannAlgebra H} {τ : M →ₚ[ℂ] ℂ}
     (S : MatrixSumStage M τ) : stagePsi S 1 = 1 := by
-  let e := Fintype.equivFin (Σ l : Fin S.L, Fin (S.k l))
   have hlift_one (l : Fin S.L) : stageBlockLiftCP S l 1 = ∑ r : Fin (S.k l), S.e l r r := by
     rw [stageBlockLiftCP_apply]
     refine Finset.sum_congr rfl fun r _ ↦ ?_
@@ -318,12 +334,14 @@ private lemma stagePsi_one {M : VonNeumannAlgebra H} {τ : M →ₚ[ℂ] ℂ}
     · simp
     · intro s _ hrs; simp [hrs.symm]
     · intro hr; exact absurd (Finset.mem_univ r) hr
-  have hproj1 (l : Fin S.L) : projBlockCP S.k e l 1 = 1 := by
+  have hproj1 (l : Fin S.L) :
+      projBlockCP S.k (Fintype.equivFin (Σ l : Fin S.L, Fin (S.k l))) l 1 = 1 := by
+    let e := Fintype.equivFin (Σ l : Fin S.L, Fin (S.k l))
     ext r s
     change (1 : CStarMatrix _ _ ℂ) (e ⟨l, r⟩) (e ⟨l, s⟩) =
       (1 : CStarMatrix (Fin (S.k l)) (Fin (S.k l)) ℂ) r s
     simp [CStarMatrix.one_apply]
-  change ∑ l : Fin S.L, stageBlockLiftCP S l (projBlockCP S.k e l 1) = 1
+  rw [stagePsi_apply]
   simp only [hproj1, hlift_one]; exact S.he_sum
 
 private lemma stagePsi_stagePhi_comp {M : VonNeumannAlgebra H} {τ : M →ₚ[ℂ] ℂ}
@@ -331,15 +349,15 @@ private lemma stagePsi_stagePhi_comp {M : VonNeumannAlgebra H} {τ : M →ₚ[�
     stagePsi S (stagePhi S hτ a) =
       ∑ l : Fin S.L, stageBlockLiftCP S l (stageBlockCP S hτ l a) := by
   let e := Fintype.equivFin (Σ l : Fin S.L, Fin (S.k l))
-  change ∑ l : Fin S.L, stageBlockLiftCP S l (projBlockCP S.k e l (stagePhi S hτ a)) = _
+  rw [stagePsi_apply]
   refine Finset.sum_congr rfl fun l _ ↦ ?_
   congr 1; ext r s
-  change (∑ l' : Fin S.L, embedBlockHom S.k e l' (stageBlockCP S hτ l' a))
-    (e ⟨l, r⟩) (e ⟨l, s⟩) = (stageBlockCP S hτ l a) r s
-  simp only [CStarMatrix.sum_apply]
-  rw [Finset.sum_eq_single l]
-  · rw [embedBlockHom_apply_some_some]
-  · intro l' _ hl'; rw [embedBlockHom_apply_ne_left S.k e hl' _ r _]
+  change stagePhi S hτ a (e ⟨l, r⟩) (e ⟨l, s⟩) = stageBlockCP S hτ l a r s
+  rw [stagePhi_apply, CStarMatrix.reindexₐ_apply_apply, e.symm_apply_apply, e.symm_apply_apply,
+    CStarMatrix.sum_apply, Finset.sum_eq_single l]
+  · exact CStarMatrix.blockDiagonalSingle_apply_same ..
+  · intro l' _ hl'
+    exact CStarMatrix.blockDiagonalSingle_apply_diag_of_ne (Ne.symm hl') ..
   · intro hl; exact absurd (Finset.mem_univ l) hl
 
 private lemma stagePsi_stagePhi_subalg {M : VonNeumannAlgebra H} {τ : M →ₚ[ℂ] ℂ}
@@ -390,61 +408,23 @@ private lemma stagePsi_stagePhi_tau {M : VonNeumannAlgebra H} {τ : M →ₚ[ℂ
         rw [Finset.sum_mul, map_sum]
     _ = τ a := by rw [S.he_sum, one_mul]
 
-private lemma matrix_2x2_quad_id {R : Type*} [Ring R] [StarRing R] (c d : R) :
-    (star (-c) * 1 * (-c) + star (-c) * c) +
-      (star (1 : R) * star c * (-c) + star (1 : R) * d * 1) = d - star c * c := by
-  simp only [star_neg, star_one, neg_mul, mul_neg, neg_neg, mul_one, one_mul]
-  rw [add_neg_cancel, zero_add, add_comm, ← sub_eq_add_neg]
-
-private lemma ucp_ks_ineq_aux {M : VonNeumannAlgebra H} {τ : M →ₚ[ℂ] ℂ}
-    (Θ : M →CP M) (hΘ1 : Θ 1 = 1) (hpres : ∀ b, τ (Θ b) = τ b) (a : M)
-    (X : CStarMatrix (Fin 2) (Fin 2) M) (hX_nn : 0 ≤ X)
-    (hX00 : X 0 0 = 1) (hX01 : X 0 1 = a) (hX11 : X 1 1 = star a * a) :
-    ‖τ.toGNS (Θ a)‖ ≤ ‖τ.toGNS a‖ := by
-  have hΘX_nn : 0 ≤ X.map Θ := Θ.map_cstarMatrix_nonneg X hX_nn
-  have hΘX_sa : IsSelfAdjoint (X.map Θ) := IsSelfAdjoint.of_nonneg hΘX_nn
-  let y : Fin 2 → M := ![-(Θ a), 1]
-  have hy_nn : 0 ≤ ∑ i : Fin 2, ∑ j : Fin 2, star (y i) * (X.map Θ i j) * y j :=
-    CStarMatrix.nonneg_iff_forall_sum_nonneg.mp hΘX_nn y
-  have h00 : X.map Θ 0 0 = 1 := by change Θ (X 0 0) = 1; rw [hX00, hΘ1]
-  have h01 : X.map Θ 0 1 = Θ a := by change Θ (X 0 1) = Θ a; rw [hX01]
-  have h10 : X.map Θ 1 0 = star (Θ a) := by
-    have h := CStarMatrix.ext_iff.mpr hΘX_sa.star_eq 1 0
-    rw [CStarMatrix.star_apply, h01] at h; exact h.symm
-  have h11 : X.map Θ 1 1 = Θ (star a * a) := by change Θ (X 1 1) = Θ (star a * a); rw [hX11]
-  have hy_eq : (∑ i : Fin 2, ∑ j : Fin 2, star (y i) * (X.map Θ i j) * y j) =
-      Θ (star a * a) - star (Θ a) * Θ a := by
-    rw [Fin.sum_univ_two, Fin.sum_univ_two, Fin.sum_univ_two]
-    simp only [y, Matrix.cons_val_zero, Matrix.cons_val_one, h00, h01, h10, h11]
-    exact matrix_2x2_quad_id (Θ a) (Θ (star a * a))
-  have hks : 0 ≤ Θ (star a * a) - star (Θ a) * Θ a := hy_eq ▸ hy_nn
-  have h1 : (τ (Θ (star a * a) - star (Θ a) * Θ a)).re =
-      (τ (star a * a)).re - (τ (star (Θ a) * Θ a)).re := by
-    rw [map_sub, Complex.sub_re, hpres (star a * a)]
-  have hτ_re : (τ (star (Θ a) * Θ a)).re ≤ (τ (star a * a)).re :=
-    sub_nonneg.mp (h1 ▸ (Complex.nonneg_iff.mp (τ.map_nonneg hks)).1)
-  have hsq : ‖τ.toGNS (Θ a)‖ ^ 2 ≤ ‖τ.toGNS a‖ ^ 2 := by
-    rw [norm_toGNS_sq_eq_re, norm_toGNS_sq_eq_re]; exact hτ_re
-  exact (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp hsq
-
-private lemma ucp_unital_pres_gns_le {M : VonNeumannAlgebra H} {τ : M →ₚ[ℂ] ℂ}
-    (Θ : M →CP M) (hΘ1 : Θ 1 = 1) (hpres : ∀ b, τ (Θ b) = τ b) (a : M) :
-    ‖τ.toGNS (Θ a)‖ ≤ ‖τ.toGNS a‖ := by
-  let v₀ : CStarMatrix (Fin 2) (Fin 2) M :=
-    CStarMatrix.ofMatrix (Matrix.of fun i j : Fin 2 ↦ if i = 0 then if j = 0 then 1 else a else 0)
-  let X : CStarMatrix (Fin 2) (Fin 2) M := star v₀ * v₀
-  have hEnt : X 0 0 = 1 ∧ X 0 1 = a ∧ X 1 1 = star a * a := by
-    refine ⟨?_, ?_, ?_⟩ <;>
-    · dsimp only [X]; rw [CStarMatrix.mul_apply, Fin.sum_univ_two, CStarMatrix.star_apply]
-      simp [v₀, CStarMatrix.ofMatrix_apply, Matrix.of_apply]
-  exact ucp_ks_ineq_aux Θ hΘ1 hpres a X (star_mul_self_nonneg v₀) hEnt.1 hEnt.2.1 hEnt.2.2
-
 private lemma stagePsi_stagePhi_gns_le {M : VonNeumannAlgebra H} {τ : M →ₚ[ℂ] ℂ}
     (S : MatrixSumStage M τ) (hτ : τ.IsTracialState) (a : M) :
-    ‖τ.toGNS (stagePsi S (stagePhi S hτ a))‖ ≤ ‖τ.toGNS a‖ :=
-  ucp_unital_pres_gns_le ((stagePsi S).comp (stagePhi S hτ))
-    (by change stagePsi S (stagePhi S hτ 1) = 1; rw [stagePhi_one, stagePsi_one])
-    (stagePsi_stagePhi_tau S hτ) a
+    ‖τ.toGNS (stagePsi S (stagePhi S hτ a))‖ ≤ ‖τ.toGNS a‖ := by
+  let Θ : M →CP M := _root_.PaperLib.Analysis.OperatorAlgebraClassification.comp
+      (stagePsi S) (stagePhi S hτ)
+  have hΘ1 : Θ 1 = 1 := by
+    change stagePsi S (stagePhi S hτ 1) = 1
+    rw [stagePhi_one, stagePsi_one]
+  have hks : star (Θ a) * Θ a ≤ Θ (star a * a) :=
+    CompletelyPositiveMapClass.star_map_mul_map_le_of_map_one Θ hΘ1 a
+  have hτ_le : τ (star (Θ a) * Θ a) ≤ τ (star a * a) := by
+    calc τ (star (Θ a) * Θ a) ≤ τ (Θ (star a * a)) := τ.mono hks
+      _ = τ (star a * a) := stagePsi_stagePhi_tau S hτ (star a * a)
+  have hsq : ‖τ.toGNS (Θ a)‖ ^ 2 ≤ ‖τ.toGNS a‖ ^ 2 := by
+    rw [norm_toGNS_sq_eq_re, norm_toGNS_sq_eq_re]
+    exact (Complex.le_def.mp hτ_le).1
+  exact (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp hsq
 
 private structure StageUCPResult {M : VonNeumannAlgebra H} {τ : M →ₚ[ℂ] ℂ}
     (S : MatrixSumStage M τ) where
@@ -465,7 +445,7 @@ private lemma nonempty_stageUCPResult {M : VonNeumannAlgebra H} {τ : M →ₚ[�
      Ψ := stagePsi S
      hΦc := by
        rw [CompletelyPositiveMap.isContractive_iff_norm_map_one_le, stagePhi_one]
-       exact norm_one_cstarMatrix_le _
+       exact CStarRing.norm_one_le
      hΨc := by
        rw [CompletelyPositiveMap.isContractive_iff_norm_map_one_le, stagePsi_one]
        exact ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun v ↦ by simp
@@ -588,8 +568,8 @@ private lemma exists_gns_approx_bound {M : VonNeumannAlgebra H} (τ : M →ₚ[�
     (V : Finset τ.GNS) {δ : ℝ} (hδ : 0 < δ) :
     ∃ Bmax : ℝ, 0 < Bmax ∧ ∀ v ∈ V, ∃ b : M, ‖v - τ.toGNS b‖ < δ ∧ ‖b‖ < Bmax := by
   classical
-  have hchoose_b : ∀ v : V, ∃ b : M, ‖v.1 - τ.toGNS b‖ < δ := fun v ↦ by
-    obtain ⟨b, hb⟩ := Metric.denseRange_iff.mp τ.denseRange_toGNS v.1 δ hδ
+  have hchoose_b : ∀ v : V, ∃ b : M, ‖v.val - τ.toGNS b‖ < δ := fun v ↦ by
+    obtain ⟨b, hb⟩ := Metric.denseRange_iff.mp τ.denseRange_toGNS v.val δ hδ
     exact ⟨b, by rwa [dist_eq_norm] at hb⟩
   choose b_map hb_approx using hchoose_b
   obtain ⟨Bmax, hB_pos, hB_le⟩ := exists_finset_norm_bound (Finset.univ.image b_map)
@@ -609,9 +589,11 @@ private lemma transfer_cp_pair {K : Type*} [NormedAddCommGroup K] [InnerProductS
       Φ.IsContractive ∧ Ψ.IsContractive ∧ Φ 1 = 1 ∧ Ψ 1 = 1 ∧
       ∀ T ∈ FG, ∀ v ∈ VG, ‖((Ψ (Φ T) : K →L[ℂ] K) - (T : K →L[ℂ] K)) v‖ < ε := by
   let Φ : M₂ →CP CStarMatrix (Fin N) (Fin N) ℂ :=
-    Φ₀.comp (CompletelyPositiveMap.ofNonUnitalStarAlgHom θ.symm.toNonUnitalStarAlgHom)
+    PaperLib.Analysis.OperatorAlgebraClassification.comp
+      Φ₀ (CompletelyPositiveMap.ofNonUnitalStarAlgHom θ.symm.toNonUnitalStarAlgHom)
   let Ψ : CStarMatrix (Fin N) (Fin N) ℂ →CP M₂ :=
-    (CompletelyPositiveMap.ofNonUnitalStarAlgHom θ.toNonUnitalStarAlgHom).comp Ψ₀
+    _root_.PaperLib.Analysis.OperatorAlgebraClassification.comp
+      (CompletelyPositiveMap.ofNonUnitalStarAlgHom θ.toNonUnitalStarAlgHom) Ψ₀
   refine ⟨Φ, Ψ,
     hΦc.comp (CompletelyPositiveMap.isContractive_ofNonUnitalStarAlgHom _),
     (CompletelyPositiveMap.isContractive_ofNonUnitalStarAlgHom _).comp hΨc,
@@ -680,9 +662,9 @@ private lemma hasStrongCPAP_of_finite_abelian_partition [SeparableSpace H]
       star v * v = f ⟨0, hk⟩ ∧ v * star v = f i := fun i ↦ (hf_eq i).symm
   choose v hv_init hv_fin using hv_ex
   obtain ⟨θ⟩ := starAlgEquiv_matrixVNA_corner M hk f v hf_proj hf_orth hf_sum hv_init hv_fin
-  have _ : SeparableSpace (cornerSubspace (f ⟨0, hk⟩).1) :=
-    separableSpace_cornerSubspace (f ⟨0, hk⟩).1
-  have hf0_cp : (cornerVonNeumannAlgebra M (f ⟨0, hk⟩).2
+  have _ : SeparableSpace (cornerSubspace (f ⟨0, hk⟩).val) :=
+    separableSpace_cornerSubspace (f ⟨0, hk⟩).val
+  have hf0_cp : (cornerVonNeumannAlgebra M (f ⟨0, hk⟩).property
       (isStarProjection_coe (hf_proj ⟨0, hk⟩))).HasStrongCPAP :=
     HasStrongCPAP.of_isAbelian (isAbelian_cornerVonNeumannAlgebra hf0_ab)
   exact (hf0_cp.matrixVNA k).of_starAlgEquiv θ.symm
@@ -778,10 +760,10 @@ private lemma hasStrongCPAP_corner_of_finite_abelian_cover [SeparableSpace H]
     (he_orth : ∀ i j, i ≠ j → e i * e j = 0)
     (he_eq : ∀ i, StarProjection.MurrayVonNeumannEquiv (e i) q₀)
     (hc₀_eq : rem + ∑ i : Fin k, e i = c₀) :
-    (cornerVonNeumannAlgebra M w'.2
+    (cornerVonNeumannAlgebra M w'.property
       (isStarProjection_coe hw'_cent.isStarProjection)).HasStrongCPAP := by
-  have _ : SeparableSpace (cornerSubspace w'.1) := separableSpace_cornerSubspace w'.1
-  let Mw' := cornerVonNeumannAlgebra M w'.2 (isStarProjection_coe hw'_cent.isStarProjection)
+  have _ : SeparableSpace (cornerSubspace w'.val) := separableSpace_cornerSubspace w'.val
+  let Mw' := cornerVonNeumannAlgebra M w'.property (isStarProjection_coe hw'_cent.isStarProjection)
   let φ' := centralProjHom M hw'_cent
   let f : Fin k → Mw' := fun i ↦ φ' (e i)
   have hf_proj : ∀ i, IsStarProjection (f i) := fun i ↦ (he_proj i).map φ'
@@ -796,22 +778,22 @@ private lemma hasStrongCPAP_corner_of_finite_abelian_cover [SeparableSpace H]
   have hf_sum : ∑ i : Fin k, f i = 1 := by
     have hw'_proj := hw'_cent.isStarProjection
     have h1 : φ' w' = 1 := Subtype.ext <| by
-      apply Function.LeftInverse.injective (compressOp_liftCornerOp w'.1)
+      apply Function.LeftInverse.injective (compressOp_liftCornerOp w'.val)
       rw [OneMemClass.coe_one, liftCornerOp_one (isStarProjection_coe hw'_proj)]
-      change liftCornerOp w'.1 (compressOp w'.1 w'.1) = w'.1
+      change liftCornerOp w'.val (compressOp w'.val w'.val) = w'.val
       rw [liftCornerOp_compressOp (isStarProjection_coe hw'_proj)]
       have hww := congrArg Subtype.val hw'_proj.isIdempotentElem.eq
-      change w'.1 * w'.1 = w'.1 at hww
+      change w'.val * w'.val = w'.val at hww
       rw [hww, hww]
     have h2 : ∀ i, φ' (w' * e i) = f i := fun i ↦ Subtype.ext <| by
-      apply Function.LeftInverse.injective (compressOp_liftCornerOp w'.1)
-      change liftCornerOp w'.1 (compressOp w'.1 (w'.1 * (e i).1)) =
-        liftCornerOp w'.1 (compressOp w'.1 (e i).1)
+      apply Function.LeftInverse.injective (compressOp_liftCornerOp w'.val)
+      change liftCornerOp w'.val (compressOp w'.val (w'.val * (e i).val)) =
+        liftCornerOp w'.val (compressOp w'.val (e i).val)
       rw [liftCornerOp_compressOp (isStarProjection_coe hw'_proj),
         liftCornerOp_compressOp (isStarProjection_coe hw'_proj)]
       have hww := congrArg Subtype.val hw'_proj.isIdempotentElem.eq
-      change w'.1 * w'.1 = w'.1 at hww
-      rw [← mul_assoc w'.1 w'.1, hww]
+      change w'.val * w'.val = w'.val at hww
+      rw [← mul_assoc w'.val w'.val, hww]
     have hsum_w : φ' w' = ∑ i : Fin k, φ' (w' * e i) := by
       calc φ' w' = φ' (∑ i : Fin k, w' * e i) := congrArg φ' hw'_sum
         _ = ∑ i : Fin k, φ' (w' * e i) := map_sum φ' _ _
@@ -827,12 +809,12 @@ private lemma hasStrongCPAP_corner_of_finite_abelian_cover [SeparableSpace H]
       isAbelianProjection_of_murrayVonNeumannEquiv hq₀
         (he_proj ⟨0, hk_pos⟩) (he_eq ⟨0, hk_pos⟩)
     refine ⟨hf_proj ⟨0, hk_pos⟩, fun a b ↦ ?_⟩
-    let liftA : Mw' → M := fun x ↦ ⟨liftCornerOp w'.1 x.1, x.2⟩
+    let liftA : Mw' → M := fun x ↦ ⟨liftCornerOp w'.val x.val, x.property⟩
     have ha' : a = φ' (liftA a) := Subtype.ext <| by
-      change a.1 = compressOp w'.1 (liftCornerOp w'.1 a.1)
+      change a.val = compressOp w'.val (liftCornerOp w'.val a.val)
       rw [compressOp_liftCornerOp]
     have hb' : b = φ' (liftA b) := Subtype.ext <| by
-      change b.1 = compressOp w'.1 (liftCornerOp w'.1 b.1)
+      change b.val = compressOp w'.val (liftCornerOp w'.val b.val)
       rw [compressOp_liftCornerOp]
     rw [ha', hb']
     dsimp only [f]
@@ -905,11 +887,13 @@ private lemma exists_central_hasStrongCPAP_of_abelian_proj [SeparableSpace H]
     (hτ : τ.IsTracialState) (hfaith : τ.IsFaithful)
     {q₀ : M} (hq₀ : StarProjection.IsAbelianProjection q₀) (hq₀0 : q₀ ≠ 0) :
     ∃ (w : M) (hw : StarProjection.IsCentralStarProjection w),
-      w ≠ 0 ∧ StarProjection.ProjLe w (centralSupport M q₀) ∧
-      (cornerVonNeumannAlgebra M w.2
+      w ≠
+        0 ∧ StarProjection.ProjLe w (PaperLib.Analysis.OperatorAlgebraClassification.centralSupport
+        M q₀) ∧
+      (cornerVonNeumannAlgebra M w.property
         (isStarProjection_coe hw.isStarProjection)).HasStrongCPAP := by
   classical
-  let c₀ : M := centralSupport M q₀
+  let c₀ : M := PaperLib.Analysis.OperatorAlgebraClassification.centralSupport M q₀
   have hc₀ : StarProjection.IsCentralStarProjection c₀ :=
     isCentralStarProjection_centralSupport M q₀
   have ha_pos : 0 < (τ q₀).re := by
@@ -966,7 +950,7 @@ private lemma exists_central_hasStrongCPAP_of_abelian_proj [SeparableSpace H]
   have hS_proj : IsStarProjection S :=
     (isStarProjection_finset_sum_of_pairwise_mul_eq_zero e he horth Finset.univ).1
   have he_le_c₀ : ∀ i : Fin k, StarProjection.ProjLe (e i) c₀ := fun i ↦ by
-    have hcs : centralSupport M (e i) = c₀ :=
+    have hcs : PaperLib.Analysis.OperatorAlgebraClassification.centralSupport M (e i) = c₀ :=
       centralSupport_eq_of_murrayVonNeumannEquiv M (he i) hq₀.isStarProjection (heq i)
     rw [← hcs]
     exact projLe_centralSupport M (he i)
@@ -1038,7 +1022,7 @@ private lemma exists_central_hasStrongCPAP_of_abelian_proj [SeparableSpace H]
   have hwq₀_ab : StarProjection.IsAbelianProjection (w * q₀) :=
     isAbelianProjection_of_projLe hq₀ hwq₀_proj
       (projLe_mul_central_self hw_cent hq₀.isStarProjection)
-  let cs : M := centralSupport M s
+  let cs : M := PaperLib.Analysis.OperatorAlgebraClassification.centralSupport M s
   have hcs : StarProjection.IsCentralStarProjection cs :=
     isCentralStarProjection_centralSupport M s
   have hcs_eq : cs * (w * q₀) = s := centralSupport_mul_abelian_eq M hwq₀_ab hs_proj hs_le
@@ -1075,35 +1059,35 @@ private lemma exists_central_hasStrongCPAP_of_abelian_proj [SeparableSpace H]
       rw [hw_cent.mul_comm cs, ← sub_eq_zero.mp h]
     have hrem_eq_wq₀ : StarProjection.MurrayVonNeumannEquiv (w * rem) (w * q₀) := by
       rwa [← (show s = w * q₀ by rw [← hcs_eq, ← mul_assoc, hcs_w])]
-    have _ : SeparableSpace (cornerSubspace w.1) := separableSpace_cornerSubspace w.1
-    let Mw := cornerVonNeumannAlgebra M w.2 (isStarProjection_coe hw_proj)
+    have _ : SeparableSpace (cornerSubspace w.val) := separableSpace_cornerSubspace w.val
+    let Mw := cornerVonNeumannAlgebra M w.property (isStarProjection_coe hw_proj)
     let φ := centralProjHom M hw_cent
     have hφ_c0 : φ c₀ = 1 := Subtype.ext <| by
-      apply Function.LeftInverse.injective (compressOp_liftCornerOp w.1)
+      apply Function.LeftInverse.injective (compressOp_liftCornerOp w.val)
       rw [OneMemClass.coe_one, liftCornerOp_one (isStarProjection_coe hw_proj)]
-      change liftCornerOp w.1 (compressOp w.1 c₀.1) = w.1
+      change liftCornerOp w.val (compressOp w.val c₀.val) = w.val
       rw [liftCornerOp_compressOp (isStarProjection_coe hw_proj)]
       have h1 := congrArg Subtype.val (hw_le_c₀.mul_eq_right hw_proj hc₀.isStarProjection)
-      change c₀.1 * w.1 = w.1 at h1
+      change c₀.val * w.val = w.val at h1
       rw [mul_assoc, h1]
       exact congrArg Subtype.val hw_proj.isIdempotentElem.eq
     have hφ_w_mul : ∀ a : M, φ (w * a) = φ a := fun a ↦ Subtype.ext <| by
-      apply Function.LeftInverse.injective (compressOp_liftCornerOp w.1)
-      change liftCornerOp w.1 (compressOp w.1 (w.1 * a.1)) =
-        liftCornerOp w.1 (compressOp w.1 a.1)
+      apply Function.LeftInverse.injective (compressOp_liftCornerOp w.val)
+      change liftCornerOp w.val (compressOp w.val (w.val * a.val)) =
+        liftCornerOp w.val (compressOp w.val a.val)
       rw [liftCornerOp_compressOp (isStarProjection_coe hw_proj),
         liftCornerOp_compressOp (isStarProjection_coe hw_proj)]
-      have hww : w.1 * w.1 = w.1 := congrArg Subtype.val hw_proj.isIdempotentElem.eq
-      rw [← mul_assoc w.1 w.1, hww]
+      have hww : w.val * w.val = w.val := congrArg Subtype.val hw_proj.isIdempotentElem.eq
+      rw [← mul_assoc w.val w.val, hww]
     have hq0_ab_w : StarProjection.IsAbelianProjection (φ q₀) := by
       rw [← hφ_w_mul q₀]
       refine ⟨hwq₀_proj.map φ, fun a b ↦ ?_⟩
-      let liftA : Mw → M := fun x ↦ ⟨liftCornerOp w.1 x.1, x.2⟩
+      let liftA : Mw → M := fun x ↦ ⟨liftCornerOp w.val x.val, x.property⟩
       have ha' : a = φ (liftA a) := Subtype.ext <| by
-        change a.1 = compressOp w.1 (liftCornerOp w.1 a.1)
+        change a.val = compressOp w.val (liftCornerOp w.val a.val)
         rw [compressOp_liftCornerOp]
       have hb' : b = φ (liftA b) := Subtype.ext <| by
-        change b.1 = compressOp w.1 (liftCornerOp w.1 b.1)
+        change b.val = compressOp w.val (liftCornerOp w.val b.val)
         rw [compressOp_liftCornerOp]
       rw [ha', hb']
       simp only [← map_mul φ]
@@ -1126,16 +1110,19 @@ theorem HasStrongCPAP.of_finite_tracial [SeparableSpace H]
   · obtain ⟨q₀, hq₀_ab, hq₀0, hq₀_le⟩ := hAb
     obtain ⟨w, hw_cent, hw0, hw_le_c0, hw_cp⟩ :=
       exists_central_hasStrongCPAP_of_abelian_proj hτ hfaith hq₀_ab hq₀0
-    have hc0_le_z : StarProjection.ProjLe (centralSupport M q₀) z :=
+    have
+      hc0_le_z
+      : StarProjection.ProjLe
+      (PaperLib.Analysis.OperatorAlgebraClassification.centralSupport M q₀) z :=
       projLe_central_of_mul_eq_self M hz
         (hq₀_le.mul_eq_right hq₀_ab.isStarProjection hz.isStarProjection)
     exact ⟨w, hw_cent, hw0, hw_le_c0.trans hc0_le_z, hw_cp⟩
   · push Not at hAb
     let zp := isStarProjection_coe hz.isStarProjection
-    let Mz := cornerVonNeumannAlgebra M z.2 zp
-    let ιz := cornerEmbed M z.2 zp
-    have _ : SeparableSpace (cornerSubspace z.1) := separableSpace_cornerSubspace z.1
-    have hMz_inj : Mz.IsInjective := hM.cornerVonNeumannAlgebra z.2 zp
+    let Mz := cornerVonNeumannAlgebra M z.property zp
+    let ιz := cornerEmbed M z.property zp
+    have _ : SeparableSpace (cornerSubspace z.val) := separableSpace_cornerSubspace z.val
+    have hMz_inj : Mz.IsInjective := hM.cornerVonNeumannAlgebra z.property zp
     have hz_pos : 0 < (τ z).re := by
       have hre_nn := (positiveLinearMap_map_proj_nonneg_im_zero τ hz.isStarProjection).1
       have him := (positiveLinearMap_map_proj_nonneg_im_zero τ hz.isStarProjection).2
@@ -1148,20 +1135,20 @@ theorem HasStrongCPAP.of_finite_tracial [SeparableSpace H]
     let τz : Mz →ₚ[ℂ] ℂ := scaledPullbackState τ ιz hc₀_pos.le
     have hτz_tr : τz.IsTracialState :=
       isTracialState_scaledPullback_corner hτ hz.isStarProjection hz_pos
-    have hτz_fa : τz.IsFaithful := isFaithful_scaledPullback_corner hfaith z.2 zp hc₀_pos
+    have hτz_fa : τz.IsFaithful := isFaithful_scaledPullback_corner hfaith z.property zp hc₀_pos
     have hτz_ul : IsUltraweakNormLimit τz :=
-      isUltraweakNormLimit_scaledPullback_corner hτ_ul z.2 zp hc₀_pos.le
+      isUltraweakNormLimit_scaledPullback_corner hτ_ul z.property zp hc₀_pos.le
     have hMz_noab : ∀ q : Mz, StarProjection.IsAbelianProjection q → q = 0 := fun q hq ↦ by
       by_contra hq0
       have hq_ab : StarProjection.IsAbelianProjection (ιz q) :=
-        isAbelianProjection_cornerEmbed z.2 zp hq
+        isAbelianProjection_cornerEmbed z.property zp hq
       have hq_le : StarProjection.ProjLe (ιz q) z := by
         rw [StarProjection.projLe_iff]
         have h1 := congrArg ιz (mul_one q)
-        rw [nu_map_mul, cornerEmbed_one_eq z.2 zp] at h1
+        rw [nu_map_mul, cornerEmbed_one_eq z.property zp] at h1
         exact h1
       exact hAb (ιz q) hq_ab
-        (fun h0 ↦ hq0 (cornerEmbed_injective M z.2 zp (h0.trans (map_zero ιz).symm))) hq_le
+        (fun h0 ↦ hq0 (cornerEmbed_injective M z.property zp (h0.trans (map_zero ιz).symm))) hq_le
     exact ⟨z, hz, hz0, StarProjection.projLe_refl hz.isStarProjection,
       HasStrongCPAP.of_finite_tracial_no_abelian hMz_noab hMz_inj hτz_tr hτz_fa hτz_ul⟩
 
@@ -1244,17 +1231,17 @@ private lemma hasUltraweakCPAP_of_isInjective_universeZero
       norm_num
     have hτk_fa : τk.IsFaithful := fun x hx ↦ by
       change ⟪haagerupTraceVec Ω k,
-        (star x.1 * x.1) (haagerupTraceVec Ω k)⟫_ℂ = 0 at hx
-      have hnorm0 : x.1 (haagerupTraceVec Ω k) = 0 := by
-        have hadj : ⟪x.1 (haagerupTraceVec Ω k), x.1 (haagerupTraceVec Ω k)⟫_ℂ = 0 := by
-          calc ⟪x.1 (haagerupTraceVec Ω k), x.1 (haagerupTraceVec Ω k)⟫_ℂ
-              = ⟪haagerupTraceVec Ω k, (ContinuousLinearMap.adjoint x.1)
-                  (x.1 (haagerupTraceVec Ω k))⟫_ℂ :=
+        (star x.val * x.val) (haagerupTraceVec Ω k)⟫_ℂ = 0 at hx
+      have hnorm0 : x.val (haagerupTraceVec Ω k) = 0 := by
+        have hadj : ⟪x.val (haagerupTraceVec Ω k), x.val (haagerupTraceVec Ω k)⟫_ℂ = 0 := by
+          calc ⟪x.val (haagerupTraceVec Ω k), x.val (haagerupTraceVec Ω k)⟫_ℂ
+              = ⟪haagerupTraceVec Ω k, (ContinuousLinearMap.adjoint x.val)
+                  (x.val (haagerupTraceVec Ω k))⟫_ℂ :=
                 (ContinuousLinearMap.adjoint_inner_right _ _ _).symm
-            _ = ⟪haagerupTraceVec Ω k, (star x.1 * x.1) (haagerupTraceVec Ω k)⟫_ℂ := rfl
+            _ = ⟪haagerupTraceVec Ω k, (star x.val * x.val) (haagerupTraceVec Ω k)⟫_ℂ := rfl
             _ = 0 := hx
         exact inner_self_eq_zero.mp hadj
-      exact Subtype.ext (isSeparatingVector_iff.mp (hΩseq_sep k) x.2 hnorm0)
+      exact Subtype.ext (isSeparatingVector_iff.mp (hΩseq_sep k) x.property hnorm0)
     have hτk_ul : IsUltraweakNormLimit τk := fun _ _ ↦
       ⟨1, fun _ ↦ haagerupTraceVec Ω k, fun _ ↦ haagerupTraceVec Ω k, fun x ↦ by
         simp only [τk, vectorFunctional_apply, Finset.univ_unique, Fin.default_eq_zero,
@@ -1290,25 +1277,25 @@ private lemma hasUltraweakCPAP_of_isInjective_universeZero
   let V₀ : Finset (K × K) :=
     (G.product (Finset.range R)).image fun q ↦ (q.1.2 q.2, q.1.1 q.2)
   have hev_k_pair : ∀ x ∈ F, ∀ q ∈ V₀, ∀ᶠ k : ℕ in atTop,
-      ‖⟪crossedOmega q.1, ((E_seq k (ι x)).1 - (ι x).1) (crossedOmega q.2)⟫_ℂ‖ <
+      ‖⟪crossedOmega q.1, ((E_seq k (ι x)).val - (ι x).val) (crossedOmega q.2)⟫_ℂ‖ <
         δ / 2 :=
     fun x _ q _ ↦ by
     have ht : Tendsto (fun k : ℕ ↦
-        ⟪crossedOmega q.1, (E_seq k (ι x)).1 (crossedOmega q.2)⟫_ℂ)
-        atTop (𝓝 ⟪crossedOmega q.1, (ι x).1 (crossedOmega q.2)⟫_ℂ) :=
+        ⟪crossedOmega q.1, (E_seq k (ι x)).val (crossedOmega q.2)⟫_ℂ)
+        atTop (𝓝 ⟪crossedOmega q.1, (ι x).val (crossedOmega q.2)⟫_ℂ) :=
       hEseq_lim x (crossedOmega q.1) (crossedOmega q.2)
     have ht' : Tendsto (fun k : ℕ ↦
-        ⟪crossedOmega q.1, ((E_seq k (ι x)).1 - (ι x).1) (crossedOmega q.2)⟫_ℂ)
+        ⟪crossedOmega q.1, ((E_seq k (ι x)).val - (ι x).val) (crossedOmega q.2)⟫_ℂ)
         atTop (𝓝 0) := by
       have hsub : Tendsto (fun k : ℕ ↦
-          ⟪crossedOmega q.1, (E_seq k (ι x)).1 (crossedOmega q.2)⟫_ℂ -
-            ⟪crossedOmega q.1, (ι x).1 (crossedOmega q.2)⟫_ℂ) atTop (𝓝 0) := by
-        simpa [sub_self] using ht.sub_const ⟪crossedOmega q.1, (ι x).1 (crossedOmega q.2)⟫_ℂ
+          ⟪crossedOmega q.1, (E_seq k (ι x)).val (crossedOmega q.2)⟫_ℂ -
+            ⟪crossedOmega q.1, (ι x).val (crossedOmega q.2)⟫_ℂ) atTop (𝓝 0) := by
+        simpa [sub_self] using ht.sub_const ⟪crossedOmega q.1, (ι x).val (crossedOmega q.2)⟫_ℂ
       refine hsub.congr fun k ↦ ?_
       rw [sub_apply, inner_sub_right]
     exact (tendsto_norm_zero.comp ht').eventually (gt_mem_nhds (by positivity : 0 < δ / 2))
   have hev_k_all : ∀ᶠ k : ℕ in atTop, ∀ x ∈ F, ∀ q ∈ V₀,
-      ‖⟪crossedOmega q.1, ((E_seq k (ι x)).1 - (ι x).1) (crossedOmega q.2)⟫_ℂ‖ <
+      ‖⟪crossedOmega q.1, ((E_seq k (ι x)).val - (ι x).val) (crossedOmega q.2)⟫_ℂ‖ <
         δ / 2 :=
     eventually_ball_finset F fun x hx ↦ eventually_ball_finset V₀ (hev_k_pair x hx)
   obtain ⟨k, hk_approx⟩ := hev_k_all.exists
@@ -1326,14 +1313,18 @@ private lemma hasUltraweakCPAP_of_isInjective_universeZero
     CompletelyPositiveMap.ofNonUnitalStarAlgHom ι.toNonUnitalStarAlgHom
   let incl_k : N_seq k →CP N_tilde :=
     CompletelyPositiveMap.ofNonUnitalStarAlgHom (inclusion (hNseq_le k)).toNonUnitalStarAlgHom
-  let φ : N →CP CStarMatrix (Fin n) (Fin n) ℂ := φk.comp ((E_seq k).comp ιCP)
-  let ψ : CStarMatrix (Fin n) (Fin n) ℂ →CP N := E₀.comp (incl_k.comp ψk)
+  let φ : N →CP CStarMatrix (Fin n) (Fin n) ℂ :=
+    _root_.PaperLib.Analysis.OperatorAlgebraClassification.comp φk
+    (_root_.PaperLib.Analysis.OperatorAlgebraClassification.comp (E_seq k) ιCP)
+  let ψ : CStarMatrix (Fin n) (Fin n) ℂ →CP N :=
+    _root_.PaperLib.Analysis.OperatorAlgebraClassification.comp E₀
+    (_root_.PaperLib.Analysis.OperatorAlgebraClassification.comp incl_k ψk)
   have hφ1 : φ 1 = 1 := by change φk (E_seq k (ι 1)) = 1; rw [map_one ι, hEseq1 k, hφk1]
   have hψ1 : ψ 1 = 1 := by
     change E₀ (incl_k (ψk 1)) = 1; rw [hψk1]; exact hE₀1
   have hφc : φ.IsContractive := by
     rw [CompletelyPositiveMap.isContractive_iff_norm_map_one_le, hφ1]
-    exact norm_one_cstarMatrix_le n
+    exact CStarRing.norm_one_le
   have hψc : ψ.IsContractive := by
     rw [CompletelyPositiveMap.isContractive_iff_norm_map_one_le, hψ1]
     exact ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun v ↦ by simp
@@ -1355,30 +1346,31 @@ private lemma hasUltraweakCPAP_of_isInjective_universeZero
         (fun _ _ ↦ norm_nonneg _) hq
       dsimp only [M_ω]; linarith
     have h1_lt : ‖⟪crossedOmega q.1,
-        ((incl_k (ψk (φk (E_seq k (ι x))))).1 - (E_seq k (ι x)).1)
+        ((incl_k (ψk (φk (E_seq k (ι x))))).val - (E_seq k (ι x)).val)
           (crossedOmega q.2)⟫_ℂ‖ < δ / 2 := by
       have hcp := hk_cp (E_seq k (ι x)) (Finset.mem_image.mpr ⟨x, hx, rfl⟩)
         (crossedOmega q.2) (Finset.mem_image.mpr ⟨q, hq, rfl⟩)
       calc ‖⟪crossedOmega q.1,
-              ((incl_k (ψk (φk (E_seq k (ι x))))).1 - (E_seq k (ι x)).1)
+              ((incl_k (ψk (φk (E_seq k (ι x))))).val - (E_seq k (ι x)).val)
                 (crossedOmega q.2)⟫_ℂ‖
           ≤ ‖crossedOmega q.1‖ *
-              ‖((ψk (φk (E_seq k (ι x)))).1 - (E_seq k (ι x)).1) (crossedOmega q.2)‖ :=
+              ‖((ψk (φk (E_seq k (ι x)))).val - (E_seq k (ι x)).val) (crossedOmega q.2)‖ :=
             norm_inner_le_norm _ _
         _ ≤ M_ω *
-              ‖((ψk (φk (E_seq k (ι x)))).1 - (E_seq k (ι x)).1) (crossedOmega q.2)‖ := by gcongr
+              ‖((ψk (φk (E_seq k (ι x)))).val - (E_seq k (ι x)).val) (crossedOmega q.2)‖ := by
+                  gcongr
         _ < M_ω * εk := by gcongr
         _ = δ / 2 := by dsimp only [εk]; field_simp
     have h2_lt := hk_approx x hx q hq
     have hsplit_inner : ⟪q.1, ((ψ (φ x) : K →L[ℂ] K) - (x : K →L[ℂ] K)) q.2⟫_ℂ =
-        ⟪crossedOmega q.1, ((incl_k (ψk (φk (E_seq k (ι x))))).1 - (E_seq k (ι x)).1)
+        ⟪crossedOmega q.1, ((incl_k (ψk (φk (E_seq k (ι x))))).val - (E_seq k (ι x)).val)
             (crossedOmega q.2)⟫_ℂ +
-          ⟪crossedOmega q.1, ((E_seq k (ι x)).1 - (ι x).1) (crossedOmega q.2)⟫_ℂ := by
+          ⟪crossedOmega q.1, ((E_seq k (ι x)).val - (ι x).val) (crossedOmega q.2)⟫_ℂ := by
       have ha1 : ⟪q.1, (ψ (φ x) : K →L[ℂ] K) q.2⟫_ℂ =
-          ⟪crossedOmega q.1, (incl_k (ψk (φk (E_seq k (ι x))))).1 (crossedOmega q.2)⟫_ℂ :=
+          ⟪crossedOmega q.1, (incl_k (ψk (φk (E_seq k (ι x))))).val (crossedOmega q.2)⟫_ℂ :=
         hE₀_inner q.1 q.2 (incl_k (ψk (φk (E_seq k (ι x)))))
       have ha2 : ⟪q.1, (x : K →L[ℂ] K) q.2⟫_ℂ =
-          ⟪crossedOmega q.1, (ι x).1 (crossedOmega q.2)⟫_ℂ := by
+          ⟪crossedOmega q.1, (ι x).val (crossedOmega q.2)⟫_ℂ := by
         conv_lhs => rw [show x = E₀ (ι x) from (crossedCompressCP_crossedEmb
           N U_mod hU_unitary hU_star hU_zero hU_add hU_N x).symm]
         exact hE₀_inner q.1 q.2 (ι x)
@@ -1475,7 +1467,7 @@ theorem isInjective_iff_hasUltraweakCPAP.{u}
   have _ : Nontrivial (lp (fun _ : Set.range f ↦ ℂ) 2) :=
     let ⟨x, y, hxy⟩ := exists_pair_ne H; ⟨⟨U x, U y, fun h ↦ hxy (U.injective h)⟩⟩
   let M₀ : VonNeumannAlgebra (lp (fun _ : Set.range f ↦ ℂ) 2) := M.mapLinearIsometryEquiv U
-  let θ₀ : M ≃⋆ₐ[ℂ] M₀ := M.mapLinearIsometryEquivStarAlgEquiv U
+  let θ₀ : M ≃⋆ₐ[ℂ] M₀ := VonNeumannAlgebra.equivMapLinearIsometryEquiv U M
   obtain ⟨K, _, _, _, _, N, θ₁, Ω, hΩ_norm, hΩc, hΩs⟩ := exists_cyclic_separating_rep.{0} M₀
   have _ : Nontrivial K :=
     ⟨⟨Ω, 0, fun h0 ↦ by rw [h0, norm_zero] at hΩ_norm; norm_num at hΩ_norm⟩⟩

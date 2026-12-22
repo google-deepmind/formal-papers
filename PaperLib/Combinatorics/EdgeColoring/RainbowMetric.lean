@@ -7,7 +7,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Diam
 import PaperLib.Combinatorics.EdgeColoring.RainbowBounds
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Linarith
-import TauCeti.Combinatorics.SimpleGraph.CycleGraph
+import Mathlib.Combinatorics.SimpleGraph.CycleGraph
 
 /-!
 # Metric Bounds, Spanning-Tree Bounds, and Cycle and Bipartite Rainbow Connection Numbers
@@ -78,6 +78,12 @@ $K_{2, n}$:
   `SimpleGraph.rainbowConnectionNumber_completeBipartiteGraph_fin_two_eq_three`,
   `SimpleGraph.isKRainbowConnected_completeBipartiteGraph_fin_two_nine_three`,
   `SimpleGraph.rainbowConnectionNumber_completeBipartiteGraph_fin_two_nine`
+
+## References
+
+* L. Sunil Chandran, Anita Das, Deepak Rajendraprasad, Nithin M. Varma, *Rainbow Connection
+  Number and Connected Dominating Sets*, arXiv:1010.2296 (2010) (source licensed under CC BY
+  3.0).
 -/
 
 @[expose] public section
@@ -270,6 +276,25 @@ end TreesAndPaths
 
 section CycleGraph
 
+private lemma eq_add_one_or_eq_add_one_of_cycleGraph_adj {m : ℕ} [NeZero m] {u v : Fin m}
+    (h : (cycleGraph m).Adj u v) : v = u + 1 ∨ u = v + 1 := by
+  obtain ⟨n, rfl⟩ : ∃ n, m = n + 1 := ⟨m - 1, by have := NeZero.ne m; omega⟩
+  obtain _ | n := n
+  · exact absurd h cycleGraph_one_adj
+  · have hv : v ∈ (cycleGraph (n + 2)).neighborSet u := h
+    rw [cycleGraph_neighborSet, Set.mem_insert_iff, Set.mem_singleton_iff] at hv
+    rcases hv with hv | hv
+    · exact Or.inr (by rw [hv, sub_add_cancel])
+    · exact Or.inl hv
+
+private lemma cycleGraph_adj_add_one {m : ℕ} [NeZero m] (hm : 3 ≤ m) (v : Fin m) :
+    (cycleGraph m).Adj v (v + 1) := by
+  obtain ⟨n, rfl⟩ : ∃ n, m = n + 2 := ⟨m - 2, by omega⟩
+  have hv : v + 1 ∈ (cycleGraph (n + 2)).neighborSet v := by
+    rw [cycleGraph_neighborSet]
+    exact Set.mem_insert_of_mem _ rfl
+  exact hv
+
 private def cycleDist (n : ℕ) (i j : Fin n) : ℕ := min (j - i).val (i - j).val
 
 private lemma cycleDist_def (n : ℕ) (i j : Fin n) :
@@ -326,7 +351,7 @@ private lemma cycleDist_le_walk_length {n : ℕ} {i j : Fin n} (w : (cycleGraph 
   | nil => simp [cycleDist]
   | @cons a b c hadj w' ih =>
     rw [Walk.length_cons]
-    rcases TauCeti.eq_add_one_or_eq_add_one_of_cycleGraph_adj hadj with rfl | rfl
+    rcases eq_add_one_or_eq_add_one_of_cycleGraph_adj hadj with rfl | rfl
     · have h := (cycleDist_zero_step_le (c - (a + 1))).1
       have hsub : c - (a + 1) + 1 = c - a := by abel
       have hneg1 : -(c - a) = a - c := by abel
@@ -345,7 +370,7 @@ private lemma exists_walk_cycleGraph_add_nat {n : ℕ} [NeZero n] (hn : 3 ≤ n)
   | 0, i => ⟨Walk.nil.copy rfl (by ext; simp), by simp⟩
   | k + 1, i => by
     obtain ⟨w', hw'⟩ := exists_walk_cycleGraph_add_nat hn k (i + 1)
-    have hadj : (cycleGraph n).Adj i (i + 1) := TauCeti.cycleGraph_adj_add_one hn i
+    have hadj : (cycleGraph n).Adj i (i + 1) := cycleGraph_adj_add_one hn i
     have hEq : i + 1 + Fin.ofNat n k = i + Fin.ofNat n (k + 1) := by
       rw [add_assoc]
       congr 1
@@ -391,7 +416,7 @@ private lemma dist_cycleGraph_eq {n : ℕ} (i j : Fin n) :
 private lemma ediam_cycleGraph_eq (k : ℕ) : (cycleGraph k).ediam = ((k / 2 : ℕ) : ℕ∞) := by
   cases k with
   | zero =>
-    rw [ediam, ciSup_of_empty]
+    rw [ediam, iSup_of_empty]
     rfl
   | succ m =>
     refine le_antisymm ?_ ?_
@@ -466,7 +491,7 @@ private def cycleArc {k : ℕ} [NeZero k] (hk : 3 ≤ k) :
     (i : Fin k) → (d : ℕ) → (cycleGraph k).Walk i (i + Fin.ofNat k d)
   | i, 0 => Walk.nil.copy rfl (by ext; simp)
   | i, d + 1 =>
-    (Walk.cons (TauCeti.cycleGraph_adj_add_one hk i) (cycleArc hk (i + 1) d)).copy rfl
+    (Walk.cons (cycleGraph_adj_add_one hk i) (cycleArc hk (i + 1) d)).copy rfl
       (fin_add_one_add_ofNat hk i d)
 
 private def cycleArcColors {k : ℕ} {α : Type*} [NeZero k] (col : Fin k → α) :
@@ -517,7 +542,7 @@ private lemma mem_cycleArcColors_iff {k : ℕ} {α : Type*} [NeZero k] (hk : 3 �
 private lemma map_edgeList_cycleArc {k : ℕ} {α : Type*} [NeZero k] (hk : 3 ≤ k)
     (c : (cycleGraph k).EdgeLabeling α) (i : Fin k) (d : ℕ) :
     (cycleArc hk i d).edgeList.map (c ·) =
-      cycleArcColors (fun j ↦ c ⟨s(j, j + 1), TauCeti.cycleGraph_adj_add_one hk j⟩) i d := by
+      cycleArcColors (fun j ↦ c ⟨s(j, j + 1), cycleGraph_adj_add_one hk j⟩) i d := by
   induction d generalizing i with
   | zero => simp [cycleArc, cycleArcColors]
   | succ d ih => simp [cycleArc, cycleArcColors, ih (i + 1)]
@@ -567,7 +592,7 @@ private lemma isRainbow_cycleArc {k : ℕ} [NeZero k] (hk : 3 ≤ k) (i : Fin k)
     (cycleArc hk i d).IsRainbow (EdgeLabeling.ofSym2 (cycleGraph k) (cycleModSym2Coloring hk)) := by
   rw [Walk.isRainbow_iff, map_edgeList_cycleArc]
   have hcol : (fun j : Fin k ↦ EdgeLabeling.ofSym2 (cycleGraph k) (cycleModSym2Coloring hk)
-      ⟨s(j, j + 1), TauCeti.cycleGraph_adj_add_one hk j⟩) =
+      ⟨s(j, j + 1), cycleGraph_adj_add_one hk j⟩) =
       fun j : Fin k ↦ ⟨j.val % ((k + 1) / 2), Nat.mod_lt _ (by omega)⟩ := by
     funext j
     simp [cycleModSym2Coloring_add_one hk j]
@@ -621,7 +646,7 @@ private lemma edgeList_eq_cycleArc_of_length_le_aux {k : ℕ} [NeZero k] (hk : 3
       omega
     | @cons _ w _ hadj q =>
       rw [Walk.length_cons] at hp
-      rcases TauCeti.eq_add_one_or_eq_add_one_of_cycleGraph_adj hadj with rfl | hprev
+      rcases eq_add_one_or_eq_add_one_of_cycleGraph_adj hadj with rfl | hprev
       · have hEq : j = i + 1 + Fin.ofNat k d := hj.trans (fin_add_one_add_ofNat hk i d).symm
         have hq : q.edgeList = (cycleArc hk (i + 1) d).edgeList :=
           edgeList_eq_cycleArc_of_length_le_aux hk (by omega) q hEq (Nat.le_of_succ_le_succ hp)
@@ -656,7 +681,7 @@ theorem not_isKRainbowConnected_cycleGraph_odd {m : ℕ} (hm : 2 ≤ m) :
   rintro ⟨c, hc⟩
   have hk : 3 ≤ k := by omega
   have : NeZero k := ⟨by omega⟩
-  let col : Fin k → Fin m' := fun i ↦ c ⟨s(i, i + 1), TauCeti.cycleGraph_adj_add_one hk i⟩
+  let col : Fin k → Fin m' := fun i ↦ c ⟨s(i, i + 1), cycleGraph_adj_add_one hk i⟩
   have hnd : ∀ i : Fin k, (cycleArcColors col i m').Nodup := by
     intro i
     obtain ⟨p, hp⟩ := isRainbowConnectedColoring_iff_forall.mp hc i (i + Fin.ofNat k m')

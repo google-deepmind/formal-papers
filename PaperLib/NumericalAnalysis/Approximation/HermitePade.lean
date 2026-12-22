@@ -39,6 +39,11 @@ $m = \sum_{j=1}^k m_j$.
 * `PowerSeries.hermiteDenPoly_map`, `PowerSeries.hermiteNumPoly_map`,
   `PowerSeries.exists_real_hermiteJacobi_of_complex`: reality of Hermite–Padé/Hermite–Jacobi
   polynomials when the input series have real coefficients.
+
+## References
+
+* A. P. Starovoitov, I. V. Kruglikov, *Existence and explicit form of nonlinear
+  Hermite-Chebyshev approximations*, arXiv:2502.03880 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -300,12 +305,12 @@ noncomputable def hermiteRowEquiv {k : ℕ} (mVec : Fin k → ℕ) :
 `f^j_{n - m_j + 1 + r + c}` (with `f^j_p = 0` for `p < 0`). -/
 noncomputable def hermiteFMatrix {k : ℕ} (f : Fin k → R⟦X⟧) (n : ℕ) (mVec : Fin k → ℕ) :
     Matrix (HermiteRowIndex mVec) (Fin (multiIndexOrder mVec + 1)) R :=
-  fun ⟨j, r⟩ c ↦ intCoeff (f j) ((n : ℤ) - (mVec j : ℤ) + 1 + (r.1 : ℤ) + (c.1 : ℤ))
+  fun ⟨j, r⟩ c ↦ intCoeff (f j) ((n : ℤ) - (mVec j : ℤ) + 1 + (r.val : ℤ) + (c.val : ℤ))
 
 theorem hermiteFMatrix_apply {k : ℕ} (f : Fin k → R⟦X⟧) (n : ℕ) (mVec : Fin k → ℕ)
     (i : HermiteRowIndex mVec) (c : Fin (multiIndexOrder mVec + 1)) :
     hermiteFMatrix f n mVec i c =
-      intCoeff (f i.1) ((n : ℤ) - (mVec i.1 : ℤ) + 1 + (i.2.1 : ℤ) + (c.1 : ℤ)) := rfl
+      intCoeff (f i.1) ((n : ℤ) - (mVec i.1 : ℤ) + 1 + (i.2.val : ℤ) + (c.val : ℤ)) := rfl
 
 /-- The square $m \times m$ Hadamard block matrix $H_{n,\vec{m}}(f)$ obtained by taking the first
 $m$ columns (`c.castSucc`) of $F_{n,\vec{m}}(f)$, reindexed on `Fin m` via `hermiteRowEquiv`. -/
@@ -329,16 +334,16 @@ noncomputable def hermiteBorderedMatrix {A : Type*} [CommRing A] (φ : R →+* A
 
 /-- The row vector $E(z) = (z^m, z^{m-1}, \dots, z, 1)$ over `R[X]`. -/
 noncomputable def hermiteDenRow (m : ℕ) : Fin (m + 1) → R[X] :=
-  fun c ↦ Polynomial.X ^ (m - c.1)
+  fun c ↦ Polynomial.X ^ (m - c.val)
 
 /-- The row vector $E_{m_j}(z)$ whose `c`-th entry (`0 ≤ c ≤ m`) is
 $\sum_{l=0}^{n - m_j + c} f^j_l z^{m - c + l}$ (empty sum if $n + c < m_j$). -/
 noncomputable def hermiteNumRow {k : ℕ} (f : Fin k → R⟦X⟧) (n : ℕ) (mVec : Fin k → ℕ)
     (j : Fin k) : Fin (multiIndexOrder mVec + 1) → R[X] :=
   fun c ↦
-    if mVec j ≤ n + c.1 then
-      ∑ l ∈ Finset.range (n + c.1 - mVec j + 1),
-        Polynomial.C ((f j).coeff l) * Polynomial.X ^ (multiIndexOrder mVec - c.1 + l)
+    if mVec j ≤ n + c.val then
+      ∑ l ∈ Finset.range (n + c.val - mVec j + 1),
+        Polynomial.C ((f j).coeff l) * Polynomial.X ^ (multiIndexOrder mVec - c.val + l)
     else 0
 
 /-- The determinantal Hermite–Padé denominator polynomial $D(n, \vec{m}; X) \in R[X]$
@@ -357,13 +362,13 @@ appending the row `(f^j_{n+l}, f^j_{n+l+1}, ..., f^j_{n+m+l})` to $F_{n,\vec{m}}
 noncomputable def hermiteRemainderCoeff {k : ℕ} (f : Fin k → R⟦X⟧) (n : ℕ) (mVec : Fin k → ℕ)
     (j : Fin k) (l : ℕ) : R :=
   (hermiteBorderedMatrix (RingHom.id R) f n mVec
-    (fun c ↦ (f j).coeff (n + l + c.1))).det
+    (fun c ↦ (f j).coeff (n + l + c.val))).det
 
 /-- Column cofactor vector of the bottom row of `hermiteBorderedMatrix`: for each column
 `c : Fin (m + 1)`, the cofactor `(-1)^(m + c) * det (F with column c removed)`. -/
 noncomputable def hermiteCofactor {k : ℕ} (f : Fin k → R⟦X⟧) (n : ℕ) (mVec : Fin k → ℕ)
     (c : Fin (multiIndexOrder mVec + 1)) : R :=
-  (-1 : R) ^ (multiIndexOrder mVec + c.1) *
+  (-1 : R) ^ (multiIndexOrder mVec + c.val) *
     Matrix.det (fun (i₀ : Fin (multiIndexOrder mVec)) (c₀ : Fin (multiIndexOrder mVec)) ↦
       hermiteFMatrix f n mVec ((hermiteRowEquiv mVec).symm i₀) (c.succAbove c₀))
 
@@ -398,7 +403,7 @@ lemma det_hermiteBorderedMatrix {A : Type*} [CommRing A] (φ : R →+* A) {k : �
 lemma hermiteCofactor_last {k : ℕ} (f : Fin k → R⟦X⟧) (n : ℕ) (mVec : Fin k → ℕ) :
     hermiteCofactor f n mVec (Fin.last (multiIndexOrder mVec)) = hermiteHadamardDet f n mVec := by
   unfold hermiteCofactor hermiteHadamardDet hermiteHadamardMatrix
-  have hsign : (-1 : R) ^ (multiIndexOrder mVec + (Fin.last (multiIndexOrder mVec)).1) = 1 := by
+  have hsign : (-1 : R) ^ (multiIndexOrder mVec + (Fin.last (multiIndexOrder mVec)).val) = 1 := by
     rw [Fin.val_last, ← two_mul, pow_mul]
     norm_num
   rw [hsign, one_mul]
@@ -412,7 +417,7 @@ theorem hermiteDenPoly_eq_sum {k : ℕ} (f : Fin k → R⟦X⟧) (n : ℕ) (mVec
     hermiteDenPoly f n mVec =
       ∑ c : Fin (multiIndexOrder mVec + 1),
         Polynomial.C (hermiteCofactor f n mVec c) *
-          Polynomial.X ^ (multiIndexOrder mVec - c.1) := by
+          Polynomial.X ^ (multiIndexOrder mVec - c.val) := by
   simpa [hermiteDenPoly, hermiteDenRow] using
     det_hermiteBorderedMatrix Polynomial.C f n mVec (hermiteDenRow (multiIndexOrder mVec))
 
@@ -445,9 +450,9 @@ theorem eval_zero_hermiteDenPoly {k : ℕ} (f : Fin k → R⟦X⟧) (n : ℕ) (m
   rw [Finset.sum_eq_single (Fin.last (multiIndexOrder mVec))]
   · simp [hermiteCofactor_last]
   · intro c _ hc
-    have hlt : c.1 < multiIndexOrder mVec := lt_of_le_of_ne (Nat.lt_succ_iff.mp c.2)
+    have hlt : c.val < multiIndexOrder mVec := lt_of_le_of_ne (Nat.lt_succ_iff.mp c.isLt)
       (fun h ↦ hc (Fin.ext h))
-    have hpos : multiIndexOrder mVec - c.1 ≠ 0 := by omega
+    have hpos : multiIndexOrder mVec - c.val ≠ 0 := by omega
     simp [zero_pow hpos]
   · intro h; exact absurd (Finset.mem_univ _) h
 
@@ -468,7 +473,7 @@ theorem natDegree_hermiteNumPoly_le {k : ℕ} (f : Fin k → R⟦X⟧) (n : ℕ)
     rw [Finset.mem_range] at hl
     refine (Polynomial.natDegree_C_mul_le _ _).trans ?_
     refine (Polynomial.natDegree_X_pow_le _).trans ?_
-    have hc : c.1 ≤ multiIndexOrder mVec := Nat.lt_succ_iff.mp c.2
+    have hc : c.val ≤ multiIndexOrder mVec := Nat.lt_succ_iff.mp c.isLt
     rw [hermiteNumDeg_def]
     omega
   · simp
@@ -499,11 +504,11 @@ private lemma coeff_finset_sum {ι : Type*} (s : Finset ι) (g : ι → R[X]) (d
 lemma coeff_hermiteDenPoly {k : ℕ} (f : Fin k → R⟦X⟧) (n : ℕ) (mVec : Fin k → ℕ) (d : ℕ) :
     (hermiteDenPoly f n mVec).coeff d =
       ∑ c : Fin (multiIndexOrder mVec + 1),
-        if multiIndexOrder mVec - c.1 = d then hermiteCofactor f n mVec c else 0 := by
+        if multiIndexOrder mVec - c.val = d then hermiteCofactor f n mVec c else 0 := by
   rw [hermiteDenPoly_eq_sum, coeff_finset_sum]
   refine Finset.sum_congr rfl fun c _ ↦ ?_
   rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow]
-  by_cases h : multiIndexOrder mVec - c.1 = d
+  by_cases h : multiIndexOrder mVec - c.val = d
   · simp [h]
   · simp [h, Ne.symm h]
 
@@ -513,60 +518,60 @@ lemma coeff_hermiteNumRow {k : ℕ} (f : Fin k → R⟦X⟧) (n : ℕ) (mVec : F
     (c : Fin (multiIndexOrder mVec + 1)) (p : ℕ) :
     (hermiteNumRow f n mVec j c).coeff p =
       if p ≤ hermiteNumDeg n mVec j then
-        intCoeff (f j) ((p : ℤ) + (c.1 : ℤ) - (multiIndexOrder mVec : ℤ))
+        intCoeff (f j) ((p : ℤ) + (c.val : ℤ) - (multiIndexOrder mVec : ℤ))
       else 0 := by
   let m := multiIndexOrder mVec
-  have hc : c.1 ≤ m := Nat.lt_succ_iff.mp c.2
+  have hc : c.val ≤ m := Nat.lt_succ_iff.mp c.isLt
   have hnj : hermiteNumDeg n mVec j + mVec j = n + m := hermiteNumDeg_add_mVec n mVec j
   unfold hermiteNumRow
   split_ifs with hle hp hp
   · rw [coeff_finset_sum]
     have hcoeff : ∀ l : ℕ,
-        (Polynomial.C ((f j).coeff l) * Polynomial.X ^ (m - c.1 + l)).coeff p =
-          if m - c.1 + l = p then (f j).coeff l else 0 := by
+        (Polynomial.C ((f j).coeff l) * Polynomial.X ^ (m - c.val + l)).coeff p =
+          if m - c.val + l = p then (f j).coeff l else 0 := by
       intro l
       rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow]
-      by_cases h : p = m - c.1 + l
+      by_cases h : p = m - c.val + l
       · simp [h]
       · simp [h, Ne.symm h]
-    change (∑ l ∈ Finset.range (n + c.1 - mVec j + 1),
-      (Polynomial.C ((f j).coeff l) * Polynomial.X ^ (m - c.1 + l)).coeff p) =
-      intCoeff (f j) ((p : ℤ) + (c.1 : ℤ) - (m : ℤ))
+    change (∑ l ∈ Finset.range (n + c.val - mVec j + 1),
+      (Polynomial.C ((f j).coeff l) * Polynomial.X ^ (m - c.val + l)).coeff p) =
+      intCoeff (f j) ((p : ℤ) + (c.val : ℤ) - (m : ℤ))
     simp_rw [hcoeff]
-    by_cases hpc : m - c.1 ≤ p
-    · have hl_mem : p - (m - c.1) ∈ Finset.range (n + c.1 - mVec j + 1) := by
+    by_cases hpc : m - c.val ≤ p
+    · have hl_mem : p - (m - c.val) ∈ Finset.range (n + c.val - mVec j + 1) := by
         rw [Finset.mem_range]
         rw [hermiteNumDeg_def] at hp
         change p ≤ n + m - mVec j at hp
         omega
-      rw [Finset.sum_eq_single (p - (m - c.1))]
-      · have heq : m - c.1 + (p - (m - c.1)) = p := Nat.add_sub_of_le hpc
-        have hint : ((p : ℤ) + (c.1 : ℤ) - (m : ℤ)) = ((p - (m - c.1) : ℕ) : ℤ) := by omega
+      rw [Finset.sum_eq_single (p - (m - c.val))]
+      · have heq : m - c.val + (p - (m - c.val)) = p := Nat.add_sub_of_le hpc
+        have hint : ((p : ℤ) + (c.val : ℤ) - (m : ℤ)) = ((p - (m - c.val) : ℕ) : ℤ) := by omega
         simp [heq, hint]
       · intro l _ hne
-        have hne' : m - c.1 + l ≠ p := fun h ↦ hne (by omega)
+        have hne' : m - c.val + l ≠ p := fun h ↦ hne (by omega)
         simp [hne']
       · intro h; exact absurd hl_mem h
     · rw [Finset.sum_eq_zero]
-      · have hneg : (p : ℤ) + (c.1 : ℤ) - (m : ℤ) < 0 := by omega
+      · have hneg : (p : ℤ) + (c.val : ℤ) - (m : ℤ) < 0 := by omega
         rw [intCoeff_of_neg (f j) hneg]
       · intro l _
-        have hne' : m - c.1 + l ≠ p := fun h ↦ hpc (by omega)
+        have hne' : m - c.val + l ≠ p := fun h ↦ hpc (by omega)
         simp [hne']
   · rw [coeff_finset_sum]
     refine Finset.sum_eq_zero fun l hl ↦ ?_
     rw [Finset.mem_range] at hl
-    have hne' : multiIndexOrder mVec - c.1 + l ≠ p := by
+    have hne' : multiIndexOrder mVec - c.val + l ≠ p := by
       have hp' : hermiteNumDeg n mVec j < p := not_le.mp hp
-      have hn' : n + c.1 - mVec j ≤ hermiteNumDeg n mVec j := by
+      have hn' : n + c.val - mVec j ≤ hermiteNumDeg n mVec j := by
         rw [hermiteNumDeg_def]
         omega
       omega
     rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow]
     simp [hne'.symm]
   · simp only [Polynomial.coeff_zero]
-    have hlt : n + c.1 < mVec j := not_le.mp hle
-    have hneg : (p : ℤ) + (c.1 : ℤ) - (multiIndexOrder mVec : ℤ) < 0 := by
+    have hlt : n + c.val < mVec j := not_le.mp hle
+    have hneg : (p : ℤ) + (c.val : ℤ) - (multiIndexOrder mVec : ℤ) < 0 := by
       rw [hermiteNumDeg_def] at hp
       have hm : mVec j ≤ multiIndexOrder mVec := le_multiIndexOrder mVec j
       omega
@@ -580,27 +585,27 @@ lemma coeff_hermiteDenPoly_mul {k : ℕ} (f : Fin k → R⟦X⟧) (n : ℕ) (mVe
     ((hermiteDenPoly f n mVec : R⟦X⟧) * f j).coeff p =
       ∑ c : Fin (multiIndexOrder mVec + 1),
         hermiteCofactor f n mVec c *
-          intCoeff (f j) ((p : ℤ) + (c.1 : ℤ) - (multiIndexOrder mVec : ℤ)) := by
+          intCoeff (f j) ((p : ℤ) + (c.val : ℤ) - (multiIndexOrder mVec : ℤ)) := by
   set m := multiIndexOrder mVec
   rw [PowerSeries.coeff_mul]
   have h1 : ∀ x ∈ Finset.antidiagonal p,
       ((hermiteDenPoly f n mVec : R⟦X⟧).coeff x.1) * (f j).coeff x.2 =
         ∑ c : Fin (m + 1),
-          (if m - c.1 = x.1 then hermiteCofactor f n mVec c * (f j).coeff x.2 else 0) := by
+          (if m - c.val = x.1 then hermiteCofactor f n mVec c * (f j).coeff x.2 else 0) := by
     intro x _
     rw [Polynomial.coeff_coe, coeff_hermiteDenPoly, Finset.sum_mul]
     refine Finset.sum_congr rfl fun c _ ↦ ?_
     split_ifs <;> simp
   rw [Finset.sum_congr rfl h1, Finset.sum_comm]
   refine Finset.sum_congr rfl fun c _ ↦ ?_
-  have hc : c.1 ≤ m := Nat.lt_succ_iff.mp c.2
-  by_cases hpc : m - c.1 ≤ p
-  · rw [Finset.sum_eq_single (m - c.1, p - (m - c.1))]
-    · have hint : ((p : ℤ) + (c.1 : ℤ) - (m : ℤ)) = ((p - (m - c.1) : ℕ) : ℤ) := by omega
+  have hc : c.val ≤ m := Nat.lt_succ_iff.mp c.isLt
+  by_cases hpc : m - c.val ≤ p
+  · rw [Finset.sum_eq_single (m - c.val, p - (m - c.val))]
+    · have hint : ((p : ℤ) + (c.val : ℤ) - (m : ℤ)) = ((p - (m - c.val) : ℕ) : ℤ) := by omega
       simp [hint, m]
     · intro x hx hne
       rw [Finset.mem_antidiagonal] at hx
-      have hne' : m - c.1 ≠ x.1 := fun h ↦ hne (Prod.ext h.symm (by omega))
+      have hne' : m - c.val ≠ x.1 := fun h ↦ hne (Prod.ext h.symm (by omega))
       simp [hne']
     · intro hnot
       exfalso
@@ -608,11 +613,11 @@ lemma coeff_hermiteDenPoly_mul {k : ℕ} (f : Fin k → R⟦X⟧) (n : ℕ) (mVe
       rw [Finset.mem_antidiagonal]
       omega
   · rw [Finset.sum_eq_zero]
-    · have hneg : (p : ℤ) + (c.1 : ℤ) - (m : ℤ) < 0 := by omega
+    · have hneg : (p : ℤ) + (c.val : ℤ) - (m : ℤ) < 0 := by omega
       rw [intCoeff_of_neg _ hneg, mul_zero]
     · intro x hx
       rw [Finset.mem_antidiagonal] at hx
-      have hne' : m - c.1 ≠ x.1 := fun h ↦ hpc (by omega)
+      have hne' : m - c.val ≠ x.1 := fun h ↦ hpc (by omega)
       simp [hne']
 
 /-- Exact coefficient identity for the Hermite–Padé residual
@@ -633,15 +638,15 @@ theorem coeff_mul_hermiteDenPoly_sub_hermiteNumPoly_eq_zero {k : ℕ} (f : Fin k
   by_cases hpj : p ≤ hermiteNumDeg n mVec j
   · have hEq : ∀ c : Fin (m + 1),
         (hermiteNumRow f n mVec j c).coeff p =
-          intCoeff (f j) ((p : ℤ) + (c.1 : ℤ) - (multiIndexOrder mVec : ℤ)) := by
+          intCoeff (f j) ((p : ℤ) + (c.val : ℤ) - (multiIndexOrder mVec : ℤ)) := by
       intro c
       rw [coeff_hermiteNumRow, ite_eq_left]
       exact hpj
     simp_rw [hEq]
     change (∑ c : Fin (m + 1), hermiteCofactor f n mVec c *
-      intCoeff (f j) ((p : ℤ) + (c.1 : ℤ) - (m : ℤ))) -
+      intCoeff (f j) ((p : ℤ) + (c.val : ℤ) - (m : ℤ))) -
       ∑ c : Fin (m + 1), hermiteCofactor f n mVec c *
-        intCoeff (f j) ((p : ℤ) + (c.1 : ℤ) - (m : ℤ)) = 0
+        intCoeff (f j) ((p : ℤ) + (c.val : ℤ) - (m : ℤ)) = 0
     exact sub_self _
   · have hEq : ∀ c : Fin (m + 1), (hermiteNumRow f n mVec j c).coeff p = 0 := by
       intro c
@@ -658,7 +663,7 @@ theorem coeff_mul_hermiteDenPoly_sub_hermiteNumPoly_eq_zero {k : ℕ} (f : Fin k
     congr 1
     rw [hermiteFMatrix_apply]
     congr 1
-    have hrval : (r.1 : ℤ) = (p : ℤ) - (hermiteNumDeg n mVec j : ℤ) - 1 := by
+    have hrval : (r.val : ℤ) = (p : ℤ) - (hermiteNumDeg n mVec j : ℤ) - 1 := by
       dsimp [r]; omega
     have hnjZ : (hermiteNumDeg n mVec j : ℤ) + (mVec j : ℤ) = (n : ℤ) + (m : ℤ) := by
       exact_mod_cast hnj
@@ -685,7 +690,7 @@ theorem coeff_mul_hermiteDenPoly_sub_hermiteNumPoly_add {k : ℕ} (f : Fin k →
   refine Finset.sum_congr rfl fun c _ ↦ ?_
   simp only [RingHom.id_apply]
   congr 1
-  have hint : ((n + m + l : ℕ) : ℤ) + (c.1 : ℤ) - (m : ℤ) = ((n + l + c.1 : ℕ) : ℤ) := by
+  have hint : ((n + m + l : ℕ) : ℤ) + (c.val : ℤ) - (m : ℤ) = ((n + l + c.val : ℕ) : ℤ) := by
     push_cast; ring
   rw [hint, intCoeff_ofNat]
 
@@ -715,15 +720,15 @@ theorem hermitePade_eq_smul_hermiteDen_and_num {K : Type*} [Field K] {k : ℕ} (
   set m := multiIndexOrder mVec
   set H := hermiteHadamardMatrix f n mVec
   have hHdet : H.det ≠ 0 := hdet
-  let v : Fin (m + 1) → K := fun c ↦ Q.coeff (m - c.1)
+  let v : Fin (m + 1) → K := fun c ↦ Q.coeff (m - c.val)
   let c0 : K := Q.eval 0 / H.det
   let w : Fin (m + 1) → K := fun c ↦ v c - c0 * hermiteCofactor f n mVec c
   have hFv : ∀ i : HermiteRowIndex mVec,
       ∑ c : Fin (m + 1), hermiteFMatrix f n mVec i c * v c = 0 := by
     intro ⟨j, r⟩
     have hnj : hermiteNumDeg n mVec j + mVec j = n + m := hermiteNumDeg_add_mVec n mVec j
-    let p : ℕ := hermiteNumDeg n mVec j + 1 + r.1
-    have hp_le : p ≤ n + m := by have := r.2; omega
+    let p : ℕ := hermiteNumDeg n mVec j + 1 + r.val
+    have hp_le : p ≤ n + m := by have := r.isLt; omega
     have hp_gt : hermiteNumDeg n mVec j < p := by omega
     have hvan := hPQ.2.2.2 j p hp_le
     rw [map_sub, Polynomial.coeff_coe] at hvan
@@ -737,60 +742,60 @@ theorem hermitePade_eq_smul_hermiteDen_and_num {K : Type*} [Field K] {k : ℕ} (
       have h1 : ∀ x ∈ Finset.antidiagonal p,
           ((Q : K⟦X⟧).coeff x.1) * (f j).coeff x.2 =
             ∑ c : Fin (m + 1),
-              if m - c.1 = x.1 then Q.coeff (m - c.1) * (f j).coeff x.2 else 0 := by
+              if m - c.val = x.1 then Q.coeff (m - c.val) * (f j).coeff x.2 else 0 := by
         intro x _
         rw [Polynomial.coeff_coe]
         by_cases hx : x.1 ≤ m
         · let c₀ : Fin (m + 1) := ⟨m - x.1, by omega⟩
           rw [Finset.sum_eq_single c₀]
-          · have hsub : m - c₀.1 = x.1 := by dsimp [c₀]; omega
+          · have hsub : m - c₀.val = x.1 := by dsimp [c₀]; omega
             simp [hsub]
           · intro c _ hne
-            have hne' : m - c.1 ≠ x.1 := fun heq ↦ hne (by
-              ext; dsimp [c₀]; have hc : c.1 ≤ m := Nat.lt_succ_iff.mp c.2; omega)
+            have hne' : m - c.val ≠ x.1 := fun heq ↦ hne (by
+              ext; dsimp [c₀]; have hc : c.val ≤ m := Nat.lt_succ_iff.mp c.isLt; omega)
             simp [hne']
           · intro h; exact absurd (Finset.mem_univ _) h
         · rw [Polynomial.coeff_eq_zero_of_natDegree_lt (lt_of_le_of_lt hQdeg (not_le.mp hx)),
             zero_mul, Finset.sum_eq_zero]
           intro c _
-          have hne' : m - c.1 ≠ x.1 := fun h ↦ hx (by omega)
+          have hne' : m - c.val ≠ x.1 := fun h ↦ hx (by omega)
           simp [hne']
       rw [Finset.sum_congr rfl h1, Finset.sum_comm]
       refine Finset.sum_congr rfl fun c _ ↦ ?_
-      have hc : c.1 ≤ m := Nat.lt_succ_iff.mp c.2
-      have hidx : (n : ℤ) - (mVec j : ℤ) + 1 + (r.1 : ℤ) + (c.1 : ℤ) =
-          (p : ℤ) + (c.1 : ℤ) - (m : ℤ) := by
+      have hc : c.val ≤ m := Nat.lt_succ_iff.mp c.isLt
+      have hidx : (n : ℤ) - (mVec j : ℤ) + 1 + (r.val : ℤ) + (c.val : ℤ) =
+          (p : ℤ) + (c.val : ℤ) - (m : ℤ) := by
         have hnjZ : (hermiteNumDeg n mVec j : ℤ) + (mVec j : ℤ) = (n : ℤ) + (m : ℤ) := by
           exact_mod_cast hnj
-        have hpZ : (p : ℤ) = (hermiteNumDeg n mVec j : ℤ) + 1 + (r.1 : ℤ) := by
+        have hpZ : (p : ℤ) = (hermiteNumDeg n mVec j : ℤ) + 1 + (r.val : ℤ) := by
           push_cast [p]; rfl
         linarith
       rw [hermiteFMatrix_apply, hidx]
-      by_cases hpc : m - c.1 ≤ p
-      · rw [Finset.sum_eq_single (m - c.1, p - (m - c.1))]
-        · have hint : (p : ℤ) + (c.1 : ℤ) - (m : ℤ) = ((p - (m - c.1) : ℕ) : ℤ) := by omega
+      by_cases hpc : m - c.val ≤ p
+      · rw [Finset.sum_eq_single (m - c.val, p - (m - c.val))]
+        · have hint : (p : ℤ) + (c.val : ℤ) - (m : ℤ) = ((p - (m - c.val) : ℕ) : ℤ) := by omega
           rw [hint, intCoeff_ofNat, mul_comm]
           simp [v]
         · intro x hx hne
           rw [Finset.mem_antidiagonal] at hx
-          have hne' : m - c.1 ≠ x.1 := fun h ↦ hne (Prod.ext h.symm (by omega))
+          have hne' : m - c.val ≠ x.1 := fun h ↦ hne (Prod.ext h.symm (by omega))
           simp [hne']
         · intro hnot
           exfalso; apply hnot
           rw [Finset.mem_antidiagonal]; omega
       · rw [Finset.sum_eq_zero]
-        · have hneg : (p : ℤ) + (c.1 : ℤ) - (m : ℤ) < 0 := by omega
+        · have hneg : (p : ℤ) + (c.val : ℤ) - (m : ℤ) < 0 := by omega
           rw [intCoeff_of_neg _ hneg, zero_mul]
         · intro x hx
           rw [Finset.mem_antidiagonal] at hx
-          have hne' : m - c.1 ≠ x.1 := fun h ↦ hpc (by omega)
+          have hne' : m - c.val ≠ x.1 := fun h ↦ hpc (by omega)
           simp [hne']
     rw [← hmul]
     exact hvan
   have hw_last : w (Fin.last m) = 0 := by
     dsimp [w, v, c0]
-    have hsub : m - (Fin.last m).1 = 0 := by simp
-    change Q.coeff (m - (Fin.last m).1) -
+    have hsub : m - (Fin.last m).val = 0 := by simp
+    change Q.coeff (m - (Fin.last m).val) -
       Q.eval 0 / H.det * hermiteCofactor f n mVec (Fin.last m) = 0
     rw [hsub, hermiteCofactor_last, Polynomial.coeff_zero_eq_eval_zero]
     have hHdet' : H.det = hermiteHadamardDet f n mVec := rfl
@@ -830,21 +835,21 @@ theorem hermitePade_eq_smul_hermiteDen_and_num {K : Type*} [Field K] {k : ℕ} (
     by_cases hd : d ≤ m
     · let c₀ : Fin (m + 1) := ⟨m - d, by omega⟩
       rw [Finset.sum_eq_single c₀]
-      · have hsub : m - c₀.1 = d := by dsimp [c₀]; omega
+      · have hsub : m - c₀.val = d := by dsimp [c₀]; omega
         have hwc := hw_zero c₀
         dsimp [w, v] at hwc
         rw [hsub] at hwc
         simp only [m, hsub, ite_true]
         exact sub_eq_zero.mp hwc
       · intro c _ hne
-        have hne' : multiIndexOrder mVec - c.1 ≠ d := fun heq ↦ hne (by
-          ext; dsimp [c₀]; have hc : c.1 ≤ m := Nat.lt_succ_iff.mp c.2; omega)
+        have hne' : multiIndexOrder mVec - c.val ≠ d := fun heq ↦ hne (by
+          ext; dsimp [c₀]; have hc : c.val ≤ m := Nat.lt_succ_iff.mp c.isLt; omega)
         simp [hne']
       · intro h; exact absurd (Finset.mem_univ _) h
     · rw [Polynomial.coeff_eq_zero_of_natDegree_lt (lt_of_le_of_lt hPQ.2.1 (not_le.mp hd)),
         Finset.sum_eq_zero, mul_zero]
       intro c _
-      have hne' : multiIndexOrder mVec - c.1 ≠ d := fun h ↦ hd (by omega)
+      have hne' : multiIndexOrder mVec - c.val ≠ d := fun h ↦ hd (by omega)
       simp [hne']
   have hQ0 : Q.eval 0 ≠ 0 := by
     intro h0
@@ -909,32 +914,32 @@ theorem exists_isHermitePadeApprox {K : Type*} [Field K] {k : ℕ} (f : Fin k �
     have hle := LinearMap.finrank_le_finrank_of_injective hinj
     omega
   rcases hker_nontriv with ⟨v, hv0, hLv⟩
-  let Q : K[X] := ∑ c : Fin (m + 1), Polynomial.C (v c) * Polynomial.X ^ (m - c.1)
+  let Q : K[X] := ∑ c : Fin (m + 1), Polynomial.C (v c) * Polynomial.X ^ (m - c.val)
   let P : Fin k → K[X] := fun j ↦
     ∑ p ∈ Finset.range (hermiteNumDeg n mVec j + 1),
       Polynomial.C (((Q : K⟦X⟧) * f j).coeff p) * Polynomial.X ^ p
   have hQ_coeff : ∀ d : ℕ, Q.coeff d =
-      ∑ c : Fin (m + 1), if m - c.1 = d then v c else 0 := by
+      ∑ c : Fin (m + 1), if m - c.val = d then v c else 0 := by
     intro d
     dsimp [Q]
     rw [coeff_finset_sum]
     refine Finset.sum_congr rfl fun c _ ↦ ?_
     rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow]
-    by_cases h : m - c.1 = d
+    by_cases h : m - c.val = d
     · simp [h]
     · simp [h, Ne.symm h]
   have hQ_ne : Q ≠ 0 := by
     intro hQ0
     apply hv0
     ext c
-    have hc : c.1 ≤ m := Nat.lt_succ_iff.mp c.2
-    have hcd := congrArg (fun p : K[X] ↦ p.coeff (m - c.1)) hQ0
+    have hc : c.val ≤ m := Nat.lt_succ_iff.mp c.isLt
+    have hcd := congrArg (fun p : K[X] ↦ p.coeff (m - c.val)) hQ0
     rw [hQ_coeff, Polynomial.coeff_zero] at hcd
     rw [Finset.sum_eq_single c] at hcd
     · simpa using hcd
     · intro c' _ hne
-      have hne' : m - c'.1 ≠ m - c.1 := fun heq ↦ hne (by
-        ext; have hc' : c'.1 ≤ m := Nat.lt_succ_iff.mp c'.2; omega)
+      have hne' : m - c'.val ≠ m - c.val := fun heq ↦ hne (by
+        ext; have hc' : c'.val ≤ m := Nat.lt_succ_iff.mp c'.isLt; omega)
       simp [hne']
     · intro h; exact absurd (Finset.mem_univ _) h
   have hQ_deg : Q.natDegree ≤ m := by
@@ -981,39 +986,39 @@ theorem exists_isHermitePadeApprox {K : Type*} [Field K] {k : ℕ} (f : Fin k �
     rw [← hrow, PowerSeries.coeff_mul]
     have h1 : ∀ x ∈ Finset.antidiagonal p,
         ((Q : K⟦X⟧).coeff x.1) * (f j).coeff x.2 =
-          ∑ c : Fin (m + 1), if m - c.1 = x.1 then v c * (f j).coeff x.2 else 0 := by
+          ∑ c : Fin (m + 1), if m - c.val = x.1 then v c * (f j).coeff x.2 else 0 := by
       intro x _
       rw [Polynomial.coeff_coe, hQ_coeff, Finset.sum_mul]
       refine Finset.sum_congr rfl fun c _ ↦ ?_
       split_ifs <;> simp
     rw [Finset.sum_congr rfl h1, Finset.sum_comm]
     refine Finset.sum_congr rfl fun c _ ↦ ?_
-    have hc : c.1 ≤ m := Nat.lt_succ_iff.mp c.2
-    have hidx : (n : ℤ) - (mVec j : ℤ) + 1 + (r.1 : ℤ) + (c.1 : ℤ) =
-        (p : ℤ) + (c.1 : ℤ) - (m : ℤ) := by
+    have hc : c.val ≤ m := Nat.lt_succ_iff.mp c.isLt
+    have hidx : (n : ℤ) - (mVec j : ℤ) + 1 + (r.val : ℤ) + (c.val : ℤ) =
+        (p : ℤ) + (c.val : ℤ) - (m : ℤ) := by
       have hnjZ : (hermiteNumDeg n mVec j : ℤ) + (mVec j : ℤ) = (n : ℤ) + (m : ℤ) := by
         exact_mod_cast hnj
-      have hrZ : (r.1 : ℤ) = (p : ℤ) - (hermiteNumDeg n mVec j : ℤ) - 1 := by
+      have hrZ : (r.val : ℤ) = (p : ℤ) - (hermiteNumDeg n mVec j : ℤ) - 1 := by
         dsimp [r]; omega
       linarith
     rw [hermiteFMatrix_apply, hidx]
-    by_cases hpc : m - c.1 ≤ p
-    · rw [Finset.sum_eq_single (m - c.1, p - (m - c.1))]
-      · have hint : (p : ℤ) + (c.1 : ℤ) - (m : ℤ) = ((p - (m - c.1) : ℕ) : ℤ) := by omega
+    by_cases hpc : m - c.val ≤ p
+    · rw [Finset.sum_eq_single (m - c.val, p - (m - c.val))]
+      · have hint : (p : ℤ) + (c.val : ℤ) - (m : ℤ) = ((p - (m - c.val) : ℕ) : ℤ) := by omega
         simp [hint, mul_comm]
       · intro x hx hne
         rw [Finset.mem_antidiagonal] at hx
-        have hne' : m - c.1 ≠ x.1 := fun h ↦ hne (Prod.ext h.symm (by omega))
+        have hne' : m - c.val ≠ x.1 := fun h ↦ hne (Prod.ext h.symm (by omega))
         simp [hne']
       · intro hnot
         exfalso; apply hnot
         rw [Finset.mem_antidiagonal]; omega
     · rw [Finset.sum_eq_zero]
-      · have hneg : (p : ℤ) + (c.1 : ℤ) - (m : ℤ) < 0 := by omega
+      · have hneg : (p : ℤ) + (c.val : ℤ) - (m : ℤ) < 0 := by omega
         rw [intCoeff_of_neg _ hneg, zero_mul]
       · intro x hx
         rw [Finset.mem_antidiagonal] at hx
-        have hne' : m - c.1 ≠ x.1 := fun h ↦ hpc (by omega)
+        have hne' : m - c.val ≠ x.1 := fun h ↦ hpc (by omega)
         simp [hne']
 
 end DeterminantalFormulas
@@ -1214,17 +1219,17 @@ theorem hermiteHadamardDet_geom_one_one :
     let r := (hermiteRowEquiv (![1] : Fin 1 → ℕ)).symm ⟨0, by simp [hcard]⟩
     have h1 : r.1 = 0 := Fin.eq_zero r.1
     have hr1 : ∀ x : Fin 1, (![1] : Fin 1 → ℕ) x = 1 := fun x ↦ by fin_cases x; rfl
-    have h2 : (r.2.1 : ℤ) = 0 := by
-      have hlt : r.2.1 < 1 := lt_of_lt_of_eq r.2.2 (hr1 r.1)
-      have hz : r.2.1 = 0 := by omega
+    have h2 : (r.2.val : ℤ) = 0 := by
+      have hlt : r.2.val < 1 := lt_of_lt_of_eq r.2.isLt (hr1 r.1)
+      have hz : r.2.val = 0 := by omega
       exact_mod_cast hz
     have hm : ((![1] : Fin 1 → ℕ) r.1 : ℤ) = 1 := by simp [h1]
     have hc :
-        ((⟨0, by simp [hcard]⟩ : Fin (multiIndexOrder (![1] : Fin 1 → ℕ))).castSucc.1 : ℤ) =
+        ((⟨0, by simp [hcard]⟩ : Fin (multiIndexOrder (![1] : Fin 1 → ℕ))).castSucc.val : ℤ) =
           0 := rfl
     change (PowerSeries.mk (fun _ ↦ (1 : ℝ))).intCoeff
-      ((1 : ℤ) - ((![1] : Fin 1 → ℕ) r.1 : ℤ) + 1 + (r.2.1 : ℤ) +
-        ((⟨0, by simp [hcard]⟩ : Fin (multiIndexOrder (![1] : Fin 1 → ℕ))).castSucc.1 : ℤ)) = 1
+      ((1 : ℤ) - ((![1] : Fin 1 → ℕ) r.1 : ℤ) + 1 + (r.2.val : ℤ) +
+        ((⟨0, by simp [hcard]⟩ : Fin (multiIndexOrder (![1] : Fin 1 → ℕ))).castSucc.val : ℤ)) = 1
     rw [hm, h2, hc]
     norm_num
     rw [show (1 : ℤ) = ((1 : ℕ) : ℤ) from rfl, intCoeff_ofNat]

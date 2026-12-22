@@ -29,6 +29,11 @@ on convex domains `D : Set ℝ` and globally on `ℝ`, all under standard Lean a
   convex domain `D : Set ℝ`.
 * `Finset.card_threeShift_expander_ge_nat_univ`, `Finset.card_threeShift_expander_ge_real_univ`,
   `Finset.card_threeShift_expander_ge_div_log_cube_univ`: global `ℝ` specializations.
+
+## References
+
+* Oliver Roche-Newton, *A lower bound for the number of pinned angles determined by a Cartesian
+  product set*, arXiv:2406.06206 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -112,9 +117,10 @@ theorem forall_le_sub_orderEmbOfFin_iff
     rcases Finset.mem_image.mp ha with ⟨i, _, rfl⟩
     rcases Finset.mem_image.mp hb with ⟨j, _, rfl⟩
     have hij : i < j := e.lt_iff_lt.mp hab
-    have hstep : δ ≤ e ⟨i.1 + 1, by omega⟩ - e ⟨i.1, i.2⟩ := h i.1 (by omega)
-    have hmono : e ⟨i.1 + 1, by omega⟩ ≤ e j := e.monotone (Fin.mk_le_mk.mpr (by omega))
-    have htel : (e j - e ⟨i.1 + 1, by omega⟩) + (e ⟨i.1 + 1, by omega⟩ - e i) = e j - e i := by abel
+    have hstep : δ ≤ e ⟨i.val + 1, by omega⟩ - e ⟨i.val, i.isLt⟩ := h i.val (by omega)
+    have hmono : e ⟨i.val + 1, by omega⟩ ≤ e j := e.monotone (Fin.mk_le_mk.mpr (by omega))
+    have htel : (e j - e ⟨i.val + 1, by omega⟩) + (e ⟨i.val + 1, by omega⟩ - e i) = e j - e i := by
+      abel
     rw [← htel]
     simpa only [zero_add] using add_le_add (sub_nonneg.mpr hmono) hstep
   · exact h (e ⟨i, Nat.lt_of_succ_lt hi⟩) (Finset.orderEmbOfFin_mem A rfl _)
@@ -133,11 +139,11 @@ private lemma sq_card_le_two_mul_sum_of_one_le {S : Finset ℕ} (hS : ∀ m ∈ 
         (⟨k, Nat.lt_of_succ_lt hk⟩ : Fin #S) < ⟨k + 1, hk⟩)
       omega
   have hsum_eq : ∑ m ∈ S, m = ∑ i : Fin #S, e i := (sum_orderEmbOfFin S id).symm
-  have hsum_ge : ∑ i : Fin #S, (i.1 + 1) ≤ ∑ i : Fin #S, e i :=
-    Finset.sum_le_sum fun i _ ↦ hbound i.1 i.2
+  have hsum_ge : ∑ i : Fin #S, (i.val + 1) ≤ ∑ i : Fin #S, e i :=
+    Finset.sum_le_sum fun i _ ↦ hbound i.val i.isLt
   have hgauss : ∀ n : ℕ, 2 * ∑ k ∈ Finset.range n, (k + 1) = n * (n + 1) := fun n ↦ by
     induction n with | zero => simp | succ n ih => rw [Finset.sum_range_succ, mul_add, ih]; ring
-  have hfin_range : ∑ i : Fin #S, (i.1 + 1) = ∑ k ∈ Finset.range #S, (k + 1) :=
+  have hfin_range : ∑ i : Fin #S, (i.val + 1) = ∑ k ∈ Finset.range #S, (k + 1) :=
     Fin.sum_univ_eq_sum_range (fun k ↦ k + 1) #S
   nlinarith [hgauss #S]
 
@@ -159,10 +165,10 @@ inside the positive-index difference sets `DX` and `DY` satisfy `(M - 1) ^ 3 ≤
 theorem sub_one_pow_three_le_sixteen_mul_sum_rank
     {α : Type*} [LinearOrder α] [AddCommGroup α] {M : ℕ} {x y : Fin M → α}
     (hgap : ∀ s s' : Fin (M - 1), s < s' →
-      x ⟨s.1 + 1, by omega⟩ - x ⟨s.1, by omega⟩ =
-        x ⟨s'.1 + 1, by omega⟩ - x ⟨s'.1, by omega⟩ →
-      y ⟨s.1 + 1, by omega⟩ - y ⟨s.1, by omega⟩ ≠
-        y ⟨s'.1 + 1, by omega⟩ - y ⟨s'.1, by omega⟩) :
+      x ⟨s.val + 1, by omega⟩ - x ⟨s.val, by omega⟩ =
+        x ⟨s'.val + 1, by omega⟩ - x ⟨s'.val, by omega⟩ →
+      y ⟨s.val + 1, by omega⟩ - y ⟨s.val, by omega⟩ ≠
+        y ⟨s'.val + 1, by omega⟩ - y ⟨s'.val, by omega⟩) :
     let DX : Finset α :=
       ((Finset.univ ×ˢ Finset.univ).filter fun ij : Fin M × Fin M ↦ ij.1 < ij.2).image
         fun ij ↦ x ij.2 - x ij.1
@@ -170,17 +176,17 @@ theorem sub_one_pow_three_le_sixteen_mul_sum_rank
       ((Finset.univ ×ˢ Finset.univ).filter fun ij : Fin M × Fin M ↦ ij.1 < ij.2).image
         fun ij ↦ y ij.2 - y ij.1
     let SX : ℕ := ∑ s : Fin (M - 1),
-      #(DX.filter (· ≤ x ⟨s.1 + 1, by omega⟩ - x ⟨s.1, by omega⟩))
+      #(DX.filter (· ≤ x ⟨s.val + 1, by omega⟩ - x ⟨s.val, by omega⟩))
     let SY : ℕ := ∑ s : Fin (M - 1),
-      #(DY.filter (· ≤ y ⟨s.1 + 1, by omega⟩ - y ⟨s.1, by omega⟩))
+      #(DY.filter (· ≤ y ⟨s.val + 1, by omega⟩ - y ⟨s.val, by omega⟩))
     (M - 1) ^ 3 ≤ 16 * SX * SY := by
   intro DX DY SX SY
   rcases lt_or_ge M 2 with hM | hM
   · rw [show M - 1 = 0 by omega]; simp
   let K : ℕ := M - 1
   have hK : 1 ≤ K := by omega
-  let dx : Fin K → α := fun s ↦ x ⟨s.1 + 1, by omega⟩ - x ⟨s.1, by omega⟩
-  let dy : Fin K → α := fun s ↦ y ⟨s.1 + 1, by omega⟩ - y ⟨s.1, by omega⟩
+  let dx : Fin K → α := fun s ↦ x ⟨s.val + 1, by omega⟩ - x ⟨s.val, by omega⟩
+  let dy : Fin K → α := fun s ↦ y ⟨s.val + 1, by omega⟩ - y ⟨s.val, by omega⟩
   let rk : Finset α → α → ℕ := fun D δ ↦ #(D.filter (· ≤ δ))
   have hrk_pos : ∀ {D : Finset α} {z : α}, z ∈ D → 1 ≤ rk D z := fun hz ↦
     Finset.card_pos.mpr ⟨_, Finset.mem_filter.mpr ⟨hz, le_rfl⟩⟩
@@ -190,13 +196,13 @@ theorem sub_one_pow_three_le_sixteen_mul_sum_rank
       ⟨(Finset.mem_filter.mp hu).1, (Finset.mem_filter.mp hu).2.trans hlt.le⟩, fun hsub ↦ ?_⟩
     exact not_le_of_gt hlt (Finset.mem_filter.mp (hsub (Finset.mem_filter.mpr ⟨hz₂, le_rfl⟩))).2
   have hdx_mem : ∀ s : Fin K, dx s ∈ DX := fun s ↦
-    Finset.mem_image.mpr ⟨(⟨s.1, by omega⟩, ⟨s.1 + 1, by omega⟩),
+    Finset.mem_image.mpr ⟨(⟨s.val, by omega⟩, ⟨s.val + 1, by omega⟩),
       Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨Finset.mem_univ _, Finset.mem_univ _⟩,
-        Fin.mk_lt_mk.mpr (Nat.lt_succ_self s.1)⟩, rfl⟩
+        Fin.mk_lt_mk.mpr (Nat.lt_succ_self s.val)⟩, rfl⟩
   have hdy_mem : ∀ s : Fin K, dy s ∈ DY := fun s ↦
-    Finset.mem_image.mpr ⟨(⟨s.1, by omega⟩, ⟨s.1 + 1, by omega⟩),
+    Finset.mem_image.mpr ⟨(⟨s.val, by omega⟩, ⟨s.val + 1, by omega⟩),
       Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨Finset.mem_univ _, Finset.mem_univ _⟩,
-        Fin.mk_lt_mk.mpr (Nat.lt_succ_self s.1)⟩, rfl⟩
+        Fin.mk_lt_mk.mpr (Nat.lt_succ_self s.val)⟩, rfl⟩
   let G : Finset α := Finset.univ.image dx
   let F : α → Finset (Fin K) := fun d ↦ Finset.univ.filter fun s ↦ dx s = d
   let r : α → ℕ := fun d ↦ #(F d)
@@ -237,16 +243,16 @@ theorem sub_one_pow_three_le_sixteen_mul_sum_rank
         Finset.mem_image_of_mem dx (Finset.mem_univ s)) (fun _ ↦ (1 : ℕ))
     simpa only [Finset.sum_const, smul_eq_mul, mul_one, Finset.card_fin, F, r] using hf
   have hE_sum : ∑ k : Fin #G, r (e k) ^ 2 = E := sum_orderEmbOfFin G (fun d ↦ r d ^ 2)
-  have hrk_ge : ∀ k : Fin #G, k.1 + 1 ≤ rk DX (e k) := by
+  have hrk_ge : ∀ k : Fin #G, k.val + 1 ≤ rk DX (e k) := by
     intro k
     let lo_k := Finset.univ.filter fun j : Fin #G ↦ j ≤ k
-    have hlo_card : #lo_k = k.1 + 1 := by
+    have hlo_card : #lo_k = k.val + 1 := by
       rw [← Finset.card_image_of_injective lo_k Fin.val_injective]
-      have heq : lo_k.image Fin.val = Finset.range (k.1 + 1) := by
+      have heq : lo_k.image Fin.val = Finset.range (k.val + 1) := by
         ext m
         simp only [lo_k, Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and,
           Finset.mem_range]
-        exact ⟨fun ⟨j, hjk, hjm⟩ ↦ by have : j.1 ≤ k.1 := hjk; omega,
+        exact ⟨fun ⟨j, hjk, hjm⟩ ↦ by have : j.val ≤ k.val := hjk; omega,
           fun hm ↦ ⟨⟨m, by omega⟩, Fin.mk_le_mk.mpr (by omega), rfl⟩⟩
       rw [heq, Finset.card_range]
     have hsub : lo_k.image e ⊆ DX.filter (· ≤ e k) := by
@@ -257,7 +263,7 @@ theorem sub_one_pow_three_le_sixteen_mul_sum_rank
       exact Finset.mem_filter.mpr ⟨hs_eq ▸ hdx_mem s, e.monotone hjk⟩
     rw [← hlo_card, ← Finset.card_image_of_injective lo_k e.injective]
     exact Finset.card_le_card hsub
-  let S : ℕ := ∑ k : Fin #G, (k.1 + 1) * r (e k)
+  let S : ℕ := ∑ k : Fin #G, (k.val + 1) * r (e k)
   have hS_le_SX : S ≤ SX := by
     have hSX_fib : SX = ∑ d ∈ G, r d * rk DX d := by
       have hf : SX = ∑ d ∈ G, ∑ s ∈ F d, rk DX (dx s) := (Finset.sum_fiberwise_of_maps_to
@@ -272,12 +278,12 @@ theorem sub_one_pow_three_le_sixteen_mul_sum_rank
     rw [hSX_e]
     exact Finset.sum_le_sum fun k _ ↦ Nat.mul_le_mul_right _ (hrk_ge k)
   let L : ℕ := K ^ 2 / (4 * E)
-  let lo : Finset (Fin #G) := Finset.univ.filter fun k : Fin #G ↦ k.1 < L
-  let hi : Finset (Fin #G) := Finset.univ.filter fun k : Fin #G ↦ L ≤ k.1
+  let lo : Finset (Fin #G) := Finset.univ.filter fun k : Fin #G ↦ k.val < L
+  let hi : Finset (Fin #G) := Finset.univ.filter fun k : Fin #G ↦ L ≤ k.val
   let AL : ℕ := ∑ k ∈ lo, r (e k)
   let BL : ℕ := ∑ k ∈ hi, r (e k)
   have hAB : AL + BL = K := by
-    rw [← hK_sum, ← Finset.sum_filter_add_sum_filter_not Finset.univ (fun k : Fin #G ↦ k.1 < L)]
+    rw [← hK_sum, ← Finset.sum_filter_add_sum_filter_not Finset.univ (fun k : Fin #G ↦ k.val < L)]
     congr 1; refine Finset.sum_congr ?_ fun _ _ ↦ rfl
     ext k; simp only [hi, Finset.mem_filter, Finset.mem_univ, true_and, not_lt]
   have hcard_lo : #lo ≤ L := by
@@ -305,7 +311,7 @@ theorem sub_one_pow_three_le_sixteen_mul_sum_rank
     rw [Finset.mul_sum]
     refine (Finset.sum_le_sum fun k hk ↦ ?_).trans
       (Finset.sum_le_univ_sum_of_nonneg fun _ ↦ Nat.zero_le _)
-    have hkL : L ≤ k.1 := (Finset.mem_filter.mp hk).2
+    have hkL : L ≤ k.val := (Finset.mem_filter.mp hk).2
     exact Nat.mul_le_mul_right _ (by omega)
   calc K ^ 3 = K ^ 2 * K := by ring
     _ ≤ (4 * E * (L + 1)) * (2 * BL) := Nat.mul_le_mul hK_sq_lt hK_le_2BL
@@ -321,8 +327,8 @@ theorem sub_one_pow_three_le_sixteen_mul_sum_rank
 (`y 1 - y 0 = 1 ≠ 3 = y 2 - y 1`), yielding cumulative difference ranks `SX = 2`, `SY = 3`, and
 `(3 - 1) ^ 3 ≤ 16 * SX * SY` via `Finset.sub_one_pow_three_le_sixteen_mul_sum_rank`. -/
 theorem sub_one_pow_three_le_sixteen_mul_sum_rank_witness :
-    let x : Fin 3 → ℤ := fun i ↦ (i.1 : ℤ)
-    let y : Fin 3 → ℤ := fun i ↦ (i.1 : ℤ) ^ 2
+    let x : Fin 3 → ℤ := fun i ↦ (i.val : ℤ)
+    let y : Fin 3 → ℤ := fun i ↦ (i.val : ℤ) ^ 2
     let DX : Finset ℤ :=
       ((Finset.univ ×ˢ Finset.univ).filter fun ij : Fin 3 × Fin 3 ↦ ij.1 < ij.2).image
         fun ij ↦ x ij.2 - x ij.1
@@ -330,17 +336,17 @@ theorem sub_one_pow_three_le_sixteen_mul_sum_rank_witness :
       ((Finset.univ ×ˢ Finset.univ).filter fun ij : Fin 3 × Fin 3 ↦ ij.1 < ij.2).image
         fun ij ↦ y ij.2 - y ij.1
     let SX : ℕ := ∑ s : Fin (3 - 1),
-      #(DX.filter (· ≤ x ⟨s.1 + 1, by omega⟩ - x ⟨s.1, by omega⟩))
+      #(DX.filter (· ≤ x ⟨s.val + 1, by omega⟩ - x ⟨s.val, by omega⟩))
     let SY : ℕ := ∑ s : Fin (3 - 1),
-      #(DY.filter (· ≤ y ⟨s.1 + 1, by omega⟩ - y ⟨s.1, by omega⟩))
+      #(DY.filter (· ≤ y ⟨s.val + 1, by omega⟩ - y ⟨s.val, by omega⟩))
     x 1 - x 0 = x 2 - x 1 ∧ y 1 - y 0 ≠ y 2 - y 1 ∧
       SX = 2 ∧ SY = 3 ∧ (3 - 1) ^ 3 ≤ 16 * SX * SY := by
   intro x y DX DY SX SY
   have hgap : ∀ s s' : Fin (3 - 1), s < s' →
-      x ⟨s.1 + 1, by omega⟩ - x ⟨s.1, by omega⟩ =
-        x ⟨s'.1 + 1, by omega⟩ - x ⟨s'.1, by omega⟩ →
-      y ⟨s.1 + 1, by omega⟩ - y ⟨s.1, by omega⟩ ≠
-        y ⟨s'.1 + 1, by omega⟩ - y ⟨s'.1, by omega⟩ := by decide
+      x ⟨s.val + 1, by omega⟩ - x ⟨s.val, by omega⟩ =
+        x ⟨s'.val + 1, by omega⟩ - x ⟨s'.val, by omega⟩ →
+      y ⟨s.val + 1, by omega⟩ - y ⟨s.val, by omega⟩ ≠
+        y ⟨s'.val + 1, by omega⟩ - y ⟨s'.val, by omega⟩ := by decide
   exact ⟨by decide, by decide, by decide, by decide,
     sub_one_pow_three_le_sixteen_mul_sum_rank hgap⟩
 
@@ -363,81 +369,81 @@ private lemma card_mul_rank_le_squeezed {N : ℕ} (hN : 2 ≤ N) {S : Finset ℝ
     {lo hi g : Fin N → ℝ} {Φ₀ : Fin (N - N / 2) → ℝ → ℝ}
     (hg_pos : ∀ i, 0 < g i) (hsep : ∀ p p' : Fin N, p < p' → hi p ≤ lo p')
     (hg_mono : StrictMono g)
-    (hΦ_Ioo : ∀ (q : Fin (N - N / 2)) (t : ℝ), 0 < t → t < g ⟨N / 2 + q.1, by omega⟩ →
-      lo ⟨N / 2 + q.1, by omega⟩ < Φ₀ q t ∧ Φ₀ q t < hi ⟨N / 2 + q.1, by omega⟩)
+    (hΦ_Ioo : ∀ (q : Fin (N - N / 2)) (t : ℝ), 0 < t → t < g ⟨N / 2 + q.val, by omega⟩ →
+      lo ⟨N / 2 + q.val, by omega⟩ < Φ₀ q t ∧ Φ₀ q t < hi ⟨N / 2 + q.val, by omega⟩)
     (hΦ_inj : ∀ q : Fin (N - N / 2), Function.Injective (Φ₀ q))
     (hΦ_mem : ∀ (q : Fin (N - N / 2)) (s : Fin (N / 2)) (c b : Fin (N / 2 + 1)), c < b →
-      Φ₀ q (g ⟨s.1 + 1, by omega⟩ - (g ⟨b.1, by omega⟩ - g ⟨c.1, by omega⟩)) ∈ S) :
+      Φ₀ q (g ⟨s.val + 1, by omega⟩ - (g ⟨b.val, by omega⟩ - g ⟨c.val, by omega⟩)) ∈ S) :
     let M : ℕ := N / 2 + 1
-    let x : Fin M → ℝ := fun i ↦ g ⟨i.1, by omega⟩
+    let x : Fin M → ℝ := fun i ↦ g ⟨i.val, by omega⟩
     let DX : Finset ℝ :=
       ((Finset.univ ×ˢ Finset.univ).filter fun ij : Fin M × Fin M ↦ ij.1 < ij.2).image
         fun ij ↦ x ij.2 - x ij.1
     let SX : ℕ := ∑ s : Fin (M - 1),
-      #(DX.filter (· ≤ x ⟨s.1 + 1, by omega⟩ - x ⟨s.1, by omega⟩))
+      #(DX.filter (· ≤ x ⟨s.val + 1, by omega⟩ - x ⟨s.val, by omega⟩))
     (N - N / 2) * SX ≤ #S := by
   classical
   intro M x DX SX
   let P : ℕ := N - N / 2
   let dom : Finset (Fin P × Sigma fun _ : Fin (M - 1) ↦ ℝ) :=
     Finset.univ ×ˢ (Finset.univ.sigma fun s : Fin (M - 1) ↦
-      DX.filter (· ≤ x ⟨s.1 + 1, by omega⟩ - x ⟨s.1, by omega⟩))
+      DX.filter (· ≤ x ⟨s.val + 1, by omega⟩ - x ⟨s.val, by omega⟩))
   have hdom_card : #dom = P * SX := by
     simp only [dom, Finset.card_product, Finset.card_fin, Finset.card_sigma, SX]
   let Φ : (Fin P × Sigma fun _ : Fin (M - 1) ↦ ℝ) → ℝ :=
-    fun ⟨q, ⟨s, d⟩⟩ ↦ Φ₀ q (x ⟨s.1 + 1, by omega⟩ - d)
+    fun ⟨q, ⟨s, d⟩⟩ ↦ Φ₀ q (x ⟨s.val + 1, by omega⟩ - d)
   have hd_pos : ∀ {d : ℝ}, d ∈ DX → 0 < d := by
     intro d hd
     rcases Finset.mem_image.mp hd with ⟨⟨c, b⟩, hcb, rfl⟩
     exact sub_pos.mpr (hg_mono (Fin.mk_lt_mk.mpr (Finset.mem_filter.mp hcb).2))
   have hΦ_bounds : ∀ z ∈ dom,
-      let q := z.1; let s := z.2.1; let d := z.2.2; let p : Fin N := ⟨N / 2 + q.1, by omega⟩
-      g ⟨s.1, by omega⟩ ≤ g ⟨s.1 + 1, by omega⟩ - d ∧
-        g ⟨s.1 + 1, by omega⟩ - d < g ⟨s.1 + 1, by omega⟩ ∧
+      let q := z.1; let s := z.2.1; let d := z.2.2; let p : Fin N := ⟨N / 2 + q.val, by omega⟩
+      g ⟨s.val, by omega⟩ ≤ g ⟨s.val + 1, by omega⟩ - d ∧
+        g ⟨s.val + 1, by omega⟩ - d < g ⟨s.val + 1, by omega⟩ ∧
         lo p < Φ z ∧ Φ z < hi p := by
     rintro ⟨q, ⟨s, d⟩⟩ hz
     rcases Finset.mem_product.mp hz with ⟨_, hsig⟩
     rcases Finset.mem_filter.mp (Finset.mem_sigma.mp hsig).2 with ⟨hd_DX, hd_le⟩
     have hdp : 0 < d := hd_pos hd_DX
-    have hg0 : 0 < g ⟨s.1, by omega⟩ := hg_pos ⟨s.1, by omega⟩
-    have hd_le' : d ≤ g ⟨s.1 + 1, by omega⟩ - g ⟨s.1, by omega⟩ := hd_le
-    have hle_p : g ⟨s.1 + 1, by omega⟩ ≤ g ⟨N / 2 + q.1, by omega⟩ :=
+    have hg0 : 0 < g ⟨s.val, by omega⟩ := hg_pos ⟨s.val, by omega⟩
+    have hd_le' : d ≤ g ⟨s.val + 1, by omega⟩ - g ⟨s.val, by omega⟩ := hd_le
+    have hle_p : g ⟨s.val + 1, by omega⟩ ≤ g ⟨N / 2 + q.val, by omega⟩ :=
       hg_mono.monotone (Fin.mk_le_mk.mpr (by omega))
-    have hIoo := hΦ_Ioo q (g ⟨s.1 + 1, by omega⟩ - d) (by linarith) (by linarith)
+    have hIoo := hΦ_Ioo q (g ⟨s.val + 1, by omega⟩ - d) (by linarith) (by linarith)
     exact ⟨by linarith, by linarith, hIoo.1, hIoo.2⟩
   have hΦ_maps : ∀ z ∈ dom, Φ z ∈ S := by
     rintro ⟨q, ⟨s, d⟩⟩ hz
     rcases Finset.mem_product.mp hz with ⟨_, hsig⟩
     rcases Finset.mem_image.mp (Finset.mem_filter.mp (Finset.mem_sigma.mp hsig).2).1 with
       ⟨⟨c, b⟩, hcb, rfl⟩
-    exact hΦ_mem q ⟨s.1, by omega⟩ c b (Finset.mem_filter.mp hcb).2
+    exact hΦ_mem q ⟨s.val, by omega⟩ c b (Finset.mem_filter.mp hcb).2
   have hΦ_inj_dom : Set.InjOn Φ dom := by
     rintro ⟨q₁, ⟨s₁, d₁⟩⟩ hz₁ ⟨q₂, ⟨s₂, d₂⟩⟩ hz₂ heq
     obtain ⟨hlo₁, hhi₁, hL₁, hR₁⟩ := hΦ_bounds _ hz₁
     obtain ⟨hlo₂, hhi₂, hL₂, hR₂⟩ := hΦ_bounds _ hz₂
     have hq : q₁ = q₂ := by
       rcases lt_trichotomy q₁ q₂ with hlt | rfl | hgt
-      · have hlt_v : q₁.1 < q₂.1 := hlt
-        have hp := hsep ⟨N / 2 + q₁.1, by omega⟩ ⟨N / 2 + q₂.1, by omega⟩
+      · have hlt_v : q₁.val < q₂.val := hlt
+        have hp := hsep ⟨N / 2 + q₁.val, by omega⟩ ⟨N / 2 + q₂.val, by omega⟩
           (Fin.mk_lt_mk.mpr (by omega))
         linarith
       · rfl
-      · have hgt_v : q₂.1 < q₁.1 := hgt
-        have hp := hsep ⟨N / 2 + q₂.1, by omega⟩ ⟨N / 2 + q₁.1, by omega⟩
+      · have hgt_v : q₂.val < q₁.val := hgt
+        have hp := hsep ⟨N / 2 + q₂.val, by omega⟩ ⟨N / 2 + q₁.val, by omega⟩
           (Fin.mk_lt_mk.mpr (by omega))
         linarith
     subst hq
-    have hsub_eq : g ⟨s₁.1 + 1, by omega⟩ - d₁ = g ⟨s₂.1 + 1, by omega⟩ - d₂ := hΦ_inj q₁ heq
+    have hsub_eq : g ⟨s₁.val + 1, by omega⟩ - d₁ = g ⟨s₂.val + 1, by omega⟩ - d₂ := hΦ_inj q₁ heq
     have hs : s₁ = s₂ := by
       rcases lt_trichotomy s₁ s₂ with hlt | rfl | hgt
-      · have hstep : s₁.1 + 1 ≤ s₂.1 := hlt
+      · have hstep : s₁.val + 1 ≤ s₂.val := hlt
         have hgle := hg_mono.monotone (Fin.mk_le_mk.mpr hstep :
-          (⟨s₁.1 + 1, by omega⟩ : Fin N) ≤ ⟨s₂.1, by omega⟩)
+          (⟨s₁.val + 1, by omega⟩ : Fin N) ≤ ⟨s₂.val, by omega⟩)
         linarith
       · rfl
-      · have hstep : s₂.1 + 1 ≤ s₁.1 := hgt
+      · have hstep : s₂.val + 1 ≤ s₁.val := hgt
         have hgle := hg_mono.monotone (Fin.mk_le_mk.mpr hstep :
-          (⟨s₂.1 + 1, by omega⟩ : Fin N) ≤ ⟨s₁.1, by omega⟩)
+          (⟨s₂.val + 1, by omega⟩ : Fin N) ≤ ⟨s₁.val, by omega⟩)
         linarith
     subst hs
     have hd : d₁ = d₂ := by linarith
@@ -516,58 +522,60 @@ theorem card_threeShift_expander_ge_nat {D I : Set ℝ} {f φ : ℝ → ℝ} {h�
   let K : ℕ := #A / 2
   let M : ℕ := K + 1
   let P : ℕ := #A - K
-  let x : Fin M → ℝ := fun i ↦ v ⟨i.1, by omega⟩ - u ⟨i.1, by omega⟩
-  let y : Fin M → ℝ := fun i ↦ w ⟨i.1, by omega⟩ - v ⟨i.1, by omega⟩
+  let x : Fin M → ℝ := fun i ↦ v ⟨i.val, by omega⟩ - u ⟨i.val, by omega⟩
+  let y : Fin M → ℝ := fun i ↦ w ⟨i.val, by omega⟩ - v ⟨i.val, by omega⟩
   have hgap_xy : ∀ s s' : Fin (M - 1), s < s' →
-      x ⟨s.1 + 1, by omega⟩ - x ⟨s.1, by omega⟩ =
-        x ⟨s'.1 + 1, by omega⟩ - x ⟨s'.1, by omega⟩ →
-      y ⟨s.1 + 1, by omega⟩ - y ⟨s.1, by omega⟩ ≠
-        y ⟨s'.1 + 1, by omega⟩ - y ⟨s'.1, by omega⟩ := by
+      x ⟨s.val + 1, by omega⟩ - x ⟨s.val, by omega⟩ =
+        x ⟨s'.val + 1, by omega⟩ - x ⟨s'.val, by omega⟩ →
+      y ⟨s.val + 1, by omega⟩ - y ⟨s.val, by omega⟩ ≠
+        y ⟨s'.val + 1, by omega⟩ - y ⟨s'.val, by omega⟩ := by
     intro s s' hss' hxeq
-    let δ : ℝ := x ⟨s.1 + 1, by omega⟩ - x ⟨s.1, by omega⟩
-    have hδ : 0 < δ := sub_pos.mpr (hx₀_mono (Fin.mk_lt_mk.mpr (Nat.lt_succ_self s.1)))
-    have hxs_lt : x ⟨s.1, by omega⟩ < x ⟨s'.1, by omega⟩ := hx₀_mono (Fin.mk_lt_mk.mpr hss')
-    have hsI : x ⟨s.1, by omega⟩ ∈ I := hAI _ (ha_mem ⟨s.1, by omega⟩)
-    have hs'I : x ⟨s'.1, by omega⟩ + δ ∈ I := by
-      rw [show x ⟨s'.1, by omega⟩ + δ = x ⟨s'.1 + 1, by omega⟩ by dsimp only [δ]; linarith]
-      exact hAI _ (ha_mem ⟨s'.1 + 1, by omega⟩)
-    have hy_eq : ∀ i : Fin M, y i = φ (x i) := fun i ↦ hgraph _ (ha_mem ⟨i.1, by omega⟩)
+    let δ : ℝ := x ⟨s.val + 1, by omega⟩ - x ⟨s.val, by omega⟩
+    have hδ : 0 < δ := sub_pos.mpr (hx₀_mono (Fin.mk_lt_mk.mpr (Nat.lt_succ_self s.val)))
+    have hxs_lt : x ⟨s.val, by omega⟩ < x ⟨s'.val, by omega⟩ := hx₀_mono (Fin.mk_lt_mk.mpr hss')
+    have hsI : x ⟨s.val, by omega⟩ ∈ I := hAI _ (ha_mem ⟨s.val, by omega⟩)
+    have hs'I : x ⟨s'.val, by omega⟩ + δ ∈ I := by
+      rw [show x ⟨s'.val, by omega⟩ + δ = x ⟨s'.val + 1, by omega⟩ by dsimp only [δ]; linarith]
+      exact hAI _ (ha_mem ⟨s'.val + 1, by omega⟩)
+    have hy_eq : ∀ i : Fin M, y i = φ (x i) := fun i ↦ hgraph _ (ha_mem ⟨i.val, by omega⟩)
     rw [hy_eq, hy_eq, hy_eq, hy_eq,
-      show x ⟨s.1 + 1, by omega⟩ = x ⟨s.1, by omega⟩ + δ by dsimp only [δ]; ring,
-      show x ⟨s'.1 + 1, by omega⟩ = x ⟨s'.1, by omega⟩ + δ by dsimp only [δ]; linarith]
+      show x ⟨s.val + 1, by omega⟩ = x ⟨s.val, by omega⟩ + δ by dsimp only [δ]; ring,
+      show x ⟨s'.val + 1, by omega⟩ = x ⟨s'.val, by omega⟩ + δ by dsimp only [δ]; linarith]
     rcases hφ with hφ_conv | hφ_conc
     · exact ne_of_lt (hφ_conv.sub_lt_sub_of_lt hxs_lt hδ hsI hs'I)
     · exact ne_of_gt (hφ_conc.sub_lt_sub_of_lt hxs_lt hδ hsI hs'I)
   have hrank := sub_one_pow_three_le_sixteen_mul_sum_rank hgap_xy
   have hleft := card_mul_rank_le_squeezed hN (S := 2 • U₁ - 2 • U₁ + 2 • U₂ - U₂)
     (lo := u) (hi := v) (g := fun i ↦ v i - u i)
-    (Φ₀ := fun q t ↦ u ⟨K + q.1, by omega⟩ + t)
+    (Φ₀ := fun q t ↦ u ⟨K + q.val, by omega⟩ + t)
     (fun i ↦ sub_pos.mpr (huv i)) hsep₁ hx₀_mono
     (fun q t ht htg ↦ ⟨by linarith, by linarith⟩)
     (fun q t₁ t₂ h ↦ by linarith)
     (fun q s c b _ ↦ by
-      have hid : u ⟨K + q.1, by omega⟩ +
-          ((v ⟨s.1 + 1, by omega⟩ - u ⟨s.1 + 1, by omega⟩) -
-            ((v ⟨b.1, by omega⟩ - u ⟨b.1, by omega⟩) - (v ⟨c.1, by omega⟩ - u ⟨c.1, by omega⟩))) =
-          (u ⟨K + q.1, by omega⟩ + u ⟨b.1, by omega⟩) -
-            (u ⟨s.1 + 1, by omega⟩ + u ⟨c.1, by omega⟩) +
-            (v ⟨s.1 + 1, by omega⟩ + v ⟨c.1, by omega⟩) - v ⟨b.1, by omega⟩ := by ring
+      have hid : u ⟨K + q.val, by omega⟩ +
+          ((v ⟨s.val + 1, by omega⟩ - u ⟨s.val + 1, by omega⟩) -
+            ((v ⟨b.val, by omega⟩ - u ⟨b.val, by omega⟩) - (v ⟨c.val, by omega⟩ -
+              u ⟨c.val, by omega⟩))) =
+          (u ⟨K + q.val, by omega⟩ + u ⟨b.val, by omega⟩) -
+            (u ⟨s.val + 1, by omega⟩ + u ⟨c.val, by omega⟩) +
+            (v ⟨s.val + 1, by omega⟩ + v ⟨c.val, by omega⟩) - v ⟨b.val, by omega⟩ := by ring
       rw [hid]
       exact mem_threeShift_comb (hu_mem _) (hu_mem _) (hu_mem _) (hu_mem _)
         (hv_mem _) (hv_mem _) (hv_mem _))
   have hright := card_mul_rank_le_squeezed hN (S := 2 • U₃ - 2 • U₃ + 2 • U₂ - U₂)
     (lo := v) (hi := w) (g := fun i ↦ w i - v i)
-    (Φ₀ := fun q t ↦ w ⟨K + q.1, by omega⟩ - t)
+    (Φ₀ := fun q t ↦ w ⟨K + q.val, by omega⟩ - t)
     (fun i ↦ sub_pos.mpr (hvw i)) hsep₂ hy₀_mono
     (fun q t ht htg ↦ ⟨by linarith, by linarith⟩)
     (fun q t₁ t₂ h ↦ by linarith)
     (fun q s c b _ ↦ by
-      have hid : w ⟨K + q.1, by omega⟩ -
-          ((w ⟨s.1 + 1, by omega⟩ - v ⟨s.1 + 1, by omega⟩) -
-            ((w ⟨b.1, by omega⟩ - v ⟨b.1, by omega⟩) - (w ⟨c.1, by omega⟩ - v ⟨c.1, by omega⟩))) =
-          (w ⟨K + q.1, by omega⟩ + w ⟨b.1, by omega⟩) -
-            (w ⟨s.1 + 1, by omega⟩ + w ⟨c.1, by omega⟩) +
-            (v ⟨s.1 + 1, by omega⟩ + v ⟨c.1, by omega⟩) - v ⟨b.1, by omega⟩ := by ring
+      have hid : w ⟨K + q.val, by omega⟩ -
+          ((w ⟨s.val + 1, by omega⟩ - v ⟨s.val + 1, by omega⟩) -
+            ((w ⟨b.val, by omega⟩ - v ⟨b.val, by omega⟩) - (w ⟨c.val, by omega⟩ -
+              v ⟨c.val, by omega⟩))) =
+          (w ⟨K + q.val, by omega⟩ + w ⟨b.val, by omega⟩) -
+            (w ⟨s.val + 1, by omega⟩ + w ⟨c.val, by omega⟩) +
+            (v ⟨s.val + 1, by omega⟩ + v ⟨c.val, by omega⟩) - v ⟨b.val, by omega⟩ := by ring
       rw [hid]
       exact mem_threeShift_comb (hw_mem _) (hw_mem _) (hw_mem _) (hw_mem _)
         (hv_mem _) (hv_mem _) (hv_mem _))

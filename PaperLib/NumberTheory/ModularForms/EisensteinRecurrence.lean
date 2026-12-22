@@ -4,6 +4,7 @@ public import PaperLib.NumberTheory.ModularForms.WeierstrassZeta
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Uniformization
 
 import Mathlib.Analysis.Complex.Liouville
+import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair.Invariants
 
 /-!
 # Hurwitz and Lacunary Mertens–Rolen Eisenstein Series Recurrences
@@ -49,6 +50,11 @@ G_{14}$.
 - `ModularForm.eisensteinG_eight_apply`, `ModularForm.eisensteinG_ten_apply`,
   `ModularForm.eisensteinG_twelve_apply`, `ModularForm.eisensteinG_fourteen_apply`: explicit
   polynomial formulas for $G_8, G_{10}, G_{12}, G_{14}$.
+
+## References
+
+* Liubomir Chiriac, Andrei Jorza, *Lacunary recurrences and 2-adic properties of Eisenstein
+  series*, arXiv:2605.09738 (2026) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -86,19 +92,8 @@ theorem eisensteinG_eq_zero_of_odd {k : ℕ} (hk : 3 ≤ k) (hodd : Odd k) : eis
   ext τ; rw [eisensteinG_eq_G_periodPair hk τ, τ.periodPair.G_eq_zero_of_odd k hodd]; rfl
 
 private lemma riemannZeta_six_eq : riemannZeta 6 = (Real.pi : ℂ) ^ 6 / 945 := by
-  have hb4 : bernoulli 4 = -1 / 30 := by
-    have h := sum_bernoulli 5
-    simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, zero_add, bernoulli_zero,
-      bernoulli_one, bernoulli_two, bernoulli_eq_zero_of_odd (n := 3) (by decide) (by decide)] at h
-    norm_num [Nat.choose] at h; linear_combination h / 5
-  have hb6 : bernoulli 6 = 1 / 42 := by
-    have h := sum_bernoulli 7
-    simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, zero_add, bernoulli_zero,
-      bernoulli_one, bernoulli_two, hb4, bernoulli_eq_zero_of_odd (n := 3) (by decide) (by decide),
-      bernoulli_eq_zero_of_odd (n := 5) (by decide) (by decide)] at h
-    norm_num [Nat.choose] at h; linear_combination h / 7
   have hζ := riemannZeta_two_mul_nat (k := 3) (by decide)
-  norm_num [hb6, Nat.factorial] at hζ; linear_combination hζ
+  norm_num [Nat.factorial] at hζ; linear_combination hζ
 
 /-- At weight $4$, $G_4 = \frac{\pi^4}{45}\,E_4$ as level-one modular forms. -/
 theorem eisensteinG_four : eisensteinG (by decide : 3 ≤ 4) = ((Real.pi : ℂ) ^ 4 / 45) • E₄ := by
@@ -628,9 +623,9 @@ theorem hurwitz_eisensteinG_recurrence {n : ℕ} (hn : 3 ≤ n) (τ : ℍ) :
     ((n : ℂ) - 3) * (2 * (n : ℂ) - 1) * (2 * (n : ℂ) + 1) *
         eisensteinG (by omega : 3 ≤ 2 * n) τ =
       3 * ∑ p ∈ (Finset.Icc 2 (n - 2)).attach,
-        (2 * (p.1 : ℂ) - 1) * (2 * ((n - p.1 : ℕ) : ℂ) - 1) *
-          eisensteinG (by have := Finset.mem_Icc.mp p.2; omega : 3 ≤ 2 * p.1) τ *
-          eisensteinG (by have := Finset.mem_Icc.mp p.2; omega : 3 ≤ 2 * (n - p.1)) τ := by
+        (2 * (p.val : ℂ) - 1) * (2 * ((n - p.val : ℕ) : ℂ) - 1) *
+          eisensteinG (by have := Finset.mem_Icc.mp p.property; omega : 3 ≤ 2 * p.val) τ *
+          eisensteinG (by have := Finset.mem_Icc.mp p.property; omega : 3 ≤ 2 * (n - p.val)) τ := by
   rw [eisensteinG_eq_G_periodPair, τ.periodPair.hurwitz_G_recurrence hn, ← Finset.sum_attach]
   congr 1; exact Finset.sum_congr rfl fun _ _ ↦ by
     rw [eisensteinG_eq_G_periodPair, eisensteinG_eq_G_periodPair]
@@ -641,9 +636,11 @@ theorem hurwitz_eisensteinG_recurrence_antidiagonal {n : ℕ} (hn : 3 ≤ n) (τ
         eisensteinG (by omega : 3 ≤ 2 * n) τ =
       3 * ∑ pq ∈ ((Finset.HasAntidiagonal.antidiagonal n).filter
           (fun pq ↦ 2 ≤ pq.1 ∧ 2 ≤ pq.2)).attach,
-        (2 * (pq.1.1 : ℂ) - 1) * (2 * (pq.1.2 : ℂ) - 1) *
-          eisensteinG (by have := (Finset.mem_filter.mp pq.2).2; omega : 3 ≤ 2 * pq.1.1) τ *
-          eisensteinG (by have := (Finset.mem_filter.mp pq.2).2; omega : 3 ≤ 2 * pq.1.2) τ := by
+        (2 * (pq.val.1 : ℂ) - 1) * (2 * (pq.val.2 : ℂ) - 1) *
+          eisensteinG (by have :=
+              (Finset.mem_filter.mp pq.property).2; omega : 3 ≤ 2 * pq.val.1) τ *
+          eisensteinG (by have :=
+              (Finset.mem_filter.mp pq.property).2; omega : 3 ≤ 2 * pq.val.2) τ := by
   rw [eisensteinG_eq_G_periodPair, τ.periodPair.hurwitz_G_recurrence_antidiagonal hn,
     ← Finset.sum_attach]
   congr 1; exact Finset.sum_congr rfl fun _ _ ↦ by
@@ -1078,17 +1075,19 @@ theorem mertens_rolen_master_eisensteinG_recurrence {n r : ℕ} (hn : 1 ≤ n) (
     (((4 * n + 2 * r + 1).choose (2 * r) + 2 * (4 * n + 2 * r + 1).choose (2 * n) : ℕ) : ℂ) *
         eisensteinG (by omega : 3 ≤ 4 * n + 2 * r + 2) τ =
       (∑ j ∈ (Finset.Icc 1 r).attach,
-        (((2 * n + 2 * j.1 - 1).choose (2 * n) *
-            (2 * n + 2 * r - 2 * j.1 + 1).choose (2 * n) : ℕ) : ℂ) *
-          eisensteinG (by have := Finset.mem_Icc.mp j.2; omega : 3 ≤ 2 * n + 2 * j.1) τ *
+        (((2 * n + 2 * j.val - 1).choose (2 * n) *
+            (2 * n + 2 * r - 2 * j.val + 1).choose (2 * n) : ℕ) : ℂ) *
+          eisensteinG (by have := Finset.mem_Icc.mp j.property; omega : 3 ≤ 2 * n + 2 * j.val) τ *
           eisensteinG
-            (by have := Finset.mem_Icc.mp j.2; omega : 3 ≤ 2 * n + 2 * r - 2 * j.1 + 2) τ) +
+            (by have := Finset.mem_Icc.mp j.property; omega : 3 ≤
+                2 * n + 2 * r - 2 * j.val + 2) τ) +
       2 * ∑ j ∈ (Finset.Icc 1 n).attach,
-        (((2 * n + 2 * j.1 - 1).choose (2 * n) *
-            (2 * n + 2 * r - 2 * j.1 + 1).choose (2 * r) : ℕ) : ℂ) *
-          eisensteinG (by have := Finset.mem_Icc.mp j.2; omega : 3 ≤ 2 * n + 2 * j.1) τ *
+        (((2 * n + 2 * j.val - 1).choose (2 * n) *
+            (2 * n + 2 * r - 2 * j.val + 1).choose (2 * r) : ℕ) : ℂ) *
+          eisensteinG (by have := Finset.mem_Icc.mp j.property; omega : 3 ≤ 2 * n + 2 * j.val) τ *
           eisensteinG
-            (by have := Finset.mem_Icc.mp j.2; omega : 3 ≤ 2 * n + 2 * r - 2 * j.1 + 2) τ := by
+            (by have := Finset.mem_Icc.mp j.property; omega : 3 ≤
+                2 * n + 2 * r - 2 * j.val + 2) τ := by
   rw [eisensteinG_eq_G_periodPair, τ.periodPair.mertens_rolen_master_G_recurrence hn hr,
     ← Finset.sum_attach (Finset.Icc 1 r), ← Finset.sum_attach (Finset.Icc 1 n)]
   congr 1
@@ -1102,10 +1101,11 @@ Eisenstein series $G_k$ ($n \ge 1$). -/
 theorem mertens_rolen_six_mul_add_two_eisensteinG_recurrence {n : ℕ} (hn : 1 ≤ n) (τ : ℍ) :
     ((6 * n + 1).choose (2 * n) : ℂ) * eisensteinG (by omega : 3 ≤ 6 * n + 2) τ =
       ∑ j ∈ (Finset.Icc 1 n).attach,
-        (((2 * n + 2 * j.1 - 1).choose (2 * n) *
-            (4 * n - 2 * j.1 + 1).choose (2 * n) : ℕ) : ℂ) *
-          eisensteinG (by have := Finset.mem_Icc.mp j.2; omega : 3 ≤ 2 * n + 2 * j.1) τ *
-          eisensteinG (by have := Finset.mem_Icc.mp j.2; omega : 3 ≤ 4 * n - 2 * j.1 + 2) τ := by
+        (((2 * n + 2 * j.val - 1).choose (2 * n) *
+            (4 * n - 2 * j.val + 1).choose (2 * n) : ℕ) : ℂ) *
+          eisensteinG (by have := Finset.mem_Icc.mp j.property; omega : 3 ≤ 2 * n + 2 * j.val) τ *
+          eisensteinG (by have :=
+              Finset.mem_Icc.mp j.property; omega : 3 ≤ 4 * n - 2 * j.val + 2) τ := by
   rw [eisensteinG_eq_G_periodPair, τ.periodPair.mertens_rolen_six_mul_add_two_G_recurrence hn,
     ← Finset.sum_attach]
   exact Finset.sum_congr rfl fun _ _ ↦ by
@@ -1116,9 +1116,10 @@ Eisenstein series $G_k$ ($n \ge 1$). -/
 theorem romik_six_mul_add_two_eisensteinG_recurrence {n : ℕ} (hn : 1 ≤ n) (τ : ℍ) :
     ((6 * n + 1 : ℂ) * ((2 * n).factorial : ℂ) ^ 2) * eisensteinG (by omega : 3 ≤ 6 * n + 2) τ =
       ((4 * n + 1).factorial : ℂ) * ∑ j ∈ (Finset.Icc 1 n).attach,
-        (((2 * n).choose (2 * j.1 - 1) : ℂ) / ((6 * n).choose (2 * n + 2 * j.1 - 1) : ℂ)) *
-          eisensteinG (by have := Finset.mem_Icc.mp j.2; omega : 3 ≤ 2 * n + 2 * j.1) τ *
-          eisensteinG (by have := Finset.mem_Icc.mp j.2; omega : 3 ≤ 4 * n - 2 * j.1 + 2) τ := by
+        (((2 * n).choose (2 * j.val - 1) : ℂ) / ((6 * n).choose (2 * n + 2 * j.val - 1) : ℂ)) *
+          eisensteinG (by have := Finset.mem_Icc.mp j.property; omega : 3 ≤ 2 * n + 2 * j.val) τ *
+          eisensteinG (by have :=
+              Finset.mem_Icc.mp j.property; omega : 3 ≤ 4 * n - 2 * j.val + 2) τ := by
   rw [eisensteinG_eq_G_periodPair, τ.periodPair.romik_six_mul_add_two_G_recurrence hn,
     ← Finset.sum_attach]
   congr 1; exact Finset.sum_congr rfl fun _ _ ↦ by
@@ -1128,11 +1129,12 @@ theorem romik_six_mul_add_two_eisensteinG_recurrence {n : ℕ} (hn : 1 ≤ n) (�
 theorem mertens_rolen_six_mul_eisensteinG_recurrence {n : ℕ} (hn : 2 ≤ n) (τ : ℍ) :
     ((6 * n + 1).choose (2 * n) : ℂ) * eisensteinG (by omega : 3 ≤ 6 * n) τ =
       ∑ j ∈ (Finset.Icc 1 n).attach,
-        (((2 * n + 2 * j.1 - 1).choose (2 * n) * (4 * n - 2 * j.1 - 1).choose (2 * n) +
-            2 * (2 * n + 2 * j.1 - 1).choose (2 * n) *
-              (4 * n - 2 * j.1 - 1).choose (2 * n - 2) : ℕ) : ℂ) *
-          eisensteinG (by have := Finset.mem_Icc.mp j.2; omega : 3 ≤ 2 * n + 2 * j.1) τ *
-          eisensteinG (by have := Finset.mem_Icc.mp j.2; omega : 3 ≤ 4 * n - 2 * j.1) τ := by
+        (((2 * n + 2 * j.val - 1).choose (2 * n) * (4 * n - 2 * j.val - 1).choose (2 * n) +
+            2 * (2 * n + 2 * j.val - 1).choose (2 * n) *
+              (4 * n - 2 * j.val - 1).choose (2 * n - 2) : ℕ) : ℂ) *
+          eisensteinG (by have := Finset.mem_Icc.mp j.property; omega : 3 ≤ 2 * n + 2 * j.val) τ *
+          eisensteinG (by have :=
+              Finset.mem_Icc.mp j.property; omega : 3 ≤ 4 * n - 2 * j.val) τ := by
   rw [eisensteinG_eq_G_periodPair, τ.periodPair.mertens_rolen_six_mul_G_recurrence hn,
     ← Finset.sum_attach]
   exact Finset.sum_congr rfl fun _ _ ↦ by
@@ -1144,11 +1146,12 @@ theorem mertens_rolen_six_mul_add_four_eisensteinG_recurrence {n : ℕ} (hn : 1 
     (((6 * n + 3).choose (2 * n + 2) + 2 * (6 * n + 3).choose (2 * n) : ℕ) : ℂ) *
         eisensteinG (by omega : 3 ≤ 6 * n + 4) τ =
       ∑ j ∈ (Finset.Icc 1 (n + 1)).attach,
-        (((2 * n + 2 * j.1 - 1).choose (2 * n) * (4 * n - 2 * j.1 + 3).choose (2 * n) +
-            2 * (2 * n + 2 * j.1 - 1).choose (2 * n) *
-              (4 * n - 2 * j.1 + 3).choose (2 * n + 2) : ℕ) : ℂ) *
-          eisensteinG (by have := Finset.mem_Icc.mp j.2; omega : 3 ≤ 2 * n + 2 * j.1) τ *
-          eisensteinG (by have := Finset.mem_Icc.mp j.2; omega : 3 ≤ 4 * n - 2 * j.1 + 4) τ := by
+        (((2 * n + 2 * j.val - 1).choose (2 * n) * (4 * n - 2 * j.val + 3).choose (2 * n) +
+            2 * (2 * n + 2 * j.val - 1).choose (2 * n) *
+              (4 * n - 2 * j.val + 3).choose (2 * n + 2) : ℕ) : ℂ) *
+          eisensteinG (by have := Finset.mem_Icc.mp j.property; omega : 3 ≤ 2 * n + 2 * j.val) τ *
+          eisensteinG (by have :=
+              Finset.mem_Icc.mp j.property; omega : 3 ≤ 4 * n - 2 * j.val + 4) τ := by
   rw [eisensteinG_eq_G_periodPair, τ.periodPair.mertens_rolen_six_mul_add_four_G_recurrence hn,
     ← Finset.sum_attach]
   exact Finset.sum_congr rfl fun _ _ ↦ by

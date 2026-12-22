@@ -38,6 +38,11 @@ unranking algorithm (`List.lexUnrankFixedLen`), and the prefix-free sum ranking 
   fixed-length letter-scanning unranking algorithm over `{1, ..., n}^len` and exact correctness.
 - `List.lexRankByCount`, `List.lexRankByCount_eq_rankElem`:
   prefix-counting ranking formula and correctness for prefix-free positive-entry word collections.
+
+## References
+
+* Peter Kagey, *Ranking and Unranking Restricted Permutations*, arXiv:2210.17021 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -115,18 +120,18 @@ theorem rankElem_eq_rankElem_iff {C : Finset α} {x y : α} (hx : x ∈ C) (hy :
 /-- The 1-based unranking map on a finite linearly ordered set `C : Finset α`, sending an index
 `i` with `1 ≤ i ≤ C.card` to the `i`-th smallest element of `C`. -/
 def unrankElem (C : Finset α) (i : ℕ) (hi : 1 ≤ i) (hle : i ≤ C.card) : α :=
-  (C.orderIsoOfFin rfl ⟨i - 1, by omega⟩).1
+  (C.orderIsoOfFin rfl ⟨i - 1, by omega⟩).val
 
 /-- Definitional unfolding of `Finset.unrankElem`. -/
 theorem unrankElem_def (C : Finset α) (i : ℕ) (hi : 1 ≤ i) (hle : i ≤ C.card) :
-    C.unrankElem i hi hle = (C.orderIsoOfFin rfl ⟨i - 1, by omega⟩).1 :=
+    C.unrankElem i hi hle = (C.orderIsoOfFin rfl ⟨i - 1, by omega⟩).val :=
   rfl
 
 /-- Every unranked element belongs to `C`. -/
 @[simp]
 theorem unrankElem_mem (C : Finset α) (i : ℕ) (hi : 1 ≤ i) (hle : i ≤ C.card) :
     C.unrankElem i hi hle ∈ C :=
-  (C.orderIsoOfFin rfl ⟨i - 1, by omega⟩).2
+  (C.orderIsoOfFin rfl ⟨i - 1, by omega⟩).property
 
 /-- Strict order-preservation equivalence of `Finset.unrankElem`. -/
 theorem unrankElem_lt_unrankElem_iff (C : Finset α) {i j : ℕ}
@@ -163,12 +168,12 @@ theorem rankElem_unrankElem (C : Finset α) (i : ℕ) (hi : 1 ≤ i) (hle : i �
   have hcard : (Finset.univ.filter (fun k : Fin C.card ↦ k < idx)).card = i - 1 := by
     have himg : Finset.univ.filter (fun k : Fin C.card ↦ k < idx) =
         (Finset.range (i - 1)).attach.map
-          ⟨fun m ↦ ⟨m.1, by have := m.2; rw [Finset.mem_range] at this; omega⟩,
+          ⟨fun m ↦ ⟨m.val, by have := m.property; rw [Finset.mem_range] at this; omega⟩,
             fun a b hab ↦ Subtype.ext (congrArg Fin.val hab)⟩ := by
       ext k
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,
         Finset.mem_attach, Subtype.exists, Finset.mem_range]
-      exact ⟨fun hk ↦ ⟨k.1, hk, Fin.ext rfl⟩, fun ⟨m, hm, hm_eq⟩ ↦ hm_eq ▸ hm⟩
+      exact ⟨fun hk ↦ ⟨k.val, hk, Fin.ext rfl⟩, fun ⟨m, hm, hm_eq⟩ ↦ hm_eq ▸ hm⟩
     rw [himg, Finset.card_map, Finset.card_attach, Finset.card_range]
   rw [rankElem_def, unrankElem_def, coe_orderIsoOfFin_apply]
   change (C.filter (· < e idx)).card + 1 = i
@@ -189,10 +194,10 @@ theorem unrankElem_unique {C : Finset α} {f : ℕ → α}
     (hf_mem : ∀ i, 1 ≤ i → i ≤ C.card → f i ∈ C)
     (hf_mono : ∀ i j, 1 ≤ i → i < j → j ≤ C.card → f i < f j) :
     ∀ i (hi : 1 ≤ i) (hle : i ≤ C.card), f i = C.unrankElem i hi hle := by
-  let g : Fin C.card → α := fun k ↦ f (k.1 + 1)
+  let g : Fin C.card → α := fun k ↦ f (k.val + 1)
   have heq : g = C.orderEmbOfFin rfl := Finset.orderEmbOfFin_unique rfl
-    (fun k ↦ hf_mem (k.1 + 1) (by omega) k.2)
-    (fun k₁ k₂ h ↦ hf_mono (k₁.1 + 1) (k₂.1 + 1) (by omega) (Nat.add_lt_add_right h 1) k₂.2)
+    (fun k ↦ hf_mem (k.val + 1) (by omega) k.isLt)
+    (fun k₁ k₂ h ↦ hf_mono (k₁.val + 1) (k₂.val + 1) (by omega) (Nat.add_lt_add_right h 1) k₂.isLt)
   intro i hi hle
   have hval := congrFun heq ⟨i - 1, by omega⟩
   dsimp only [g] at hval

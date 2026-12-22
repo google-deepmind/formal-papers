@@ -42,6 +42,11 @@ semiring `S(ab)`.
   `AddIdempSemiring.not_satisfiesEquation_flatWordSemiring_ab_mul_comm`,
   `AddIdempSemiring.scABC_satisfiesEquation_mul_comm_and_not_flatWordSemiring_ab`: equational
   separation witness showing `S_c(abc)` satisfies `x * y ≈ y * x` whereas `S(ab)` does not.
+
+## References
+
+* Jun Jiao, Miaomiao Ren, *The finite basis problem for matrix semirings $\mathbf{M}_n(S_7)$*,
+  arXiv:2607.09677 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -553,8 +558,9 @@ theorem projOfSubset_surjective {W' : Set (CommWord α)} (hsub : W' ⊆ commWord
 /-- Subdirect embedding of `S_c(W)` into `∏ w ∈ W, S_c({w})`. -/
 noncomputable def subdirectEmbedding (W : Set (CommWord α)) :
     FlatCommWordSemiring W ↪[addIdempSemiring]
-      ∀ w : W, FlatCommWordSemiring ({w.1} : Set (CommWord α)) :=
-  { toFun := fun a w ↦ projOfSubset (Set.singleton_subset_iff.mpr (subset_commWordSubwords W w.2)) a
+      ∀ w : W, FlatCommWordSemiring ({w.val} : Set (CommWord α)) :=
+  { toFun := fun a w ↦ projOfSubset (Set.singleton_subset_iff.mpr
+      (subset_commWordSubwords W w.property)) a
     inj' := by
       classical
       intro a b hab
@@ -588,7 +594,8 @@ noncomputable def subdirectEmbedding (W : Set (CommWord α)) :
           split_ifs at h
           exact word_inj.mpr (word_inj.mp h)
     map_fun' := fun {_} f xs ↦ funext fun w ↦
-      (projOfSubset (Set.singleton_subset_iff.mpr (subset_commWordSubwords W w.2))).map_fun f xs
+      (projOfSubset (Set.singleton_subset_iff.mpr
+          (subset_commWordSubwords W w.property))).map_fun f xs
     map_rel' := fun {_} r _ ↦ Empty.elim r }
 
 end FlatCommWordSemiring
@@ -732,7 +739,7 @@ noncomputable def scABCEquivOption : ScABC ≃ Option {s : Finset (Fin 3) // s.N
   invFun o :=
     match o with
     | none => 0
-    | some p => ScABC.ofFinset p.1 p.2
+    | some p => ScABC.ofFinset p.val p.property
   left_inv x :=
     match x with
     | .zero => rfl
@@ -762,7 +769,7 @@ theorem scABCEquivOption_symm_def (o : Option {s : Finset (Fin 3) // s.Nonempty}
     scABCEquivOption.symm o =
       match o with
       | none => 0
-      | some p => ScABC.ofFinset p.1 p.2 := rfl
+      | some p => ScABC.ofFinset p.val p.property := rfl
 
 /-- `scABCEquivOption` sends `0` to `none`. -/
 @[simp, grind =] theorem scABCEquivOption_zero : scABCEquivOption (0 : ScABC) = none := rfl
@@ -773,7 +780,7 @@ theorem scABCEquivOption_symm_def (o : Option {s : Finset (Fin 3) // s.Nonempty}
 
 /-- `scABCEquivOption.symm` sends `some p` to `ScABC.ofFinset p.1 p.2`. -/
 @[simp, grind =] theorem scABCEquivOption_symm_some (p : {s : Finset (Fin 3) // s.Nonempty}) :
-    scABCEquivOption.symm (some p) = ScABC.ofFinset p.1 p.2 := rfl
+    scABCEquivOption.symm (some p) = ScABC.ofFinset p.val p.property := rfl
 
 /-- `scABCEquivOption` sends `ScABC.ofFinset s hs` to `some ⟨s, hs⟩`. -/
 @[simp, grind =] theorem scABCEquivOption_ofFinset (s : Finset (Fin 3)) (hs : s.Nonempty) :

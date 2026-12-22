@@ -14,7 +14,9 @@ import TauCeti.Analysis.Matrix.Sqrt
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Cdf
-import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Linear
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.Moments
 
 /-!
@@ -50,6 +52,11 @@ bounds, and `Fin 2` sharpness witnesses.
   correlated Gaussian Hoeffding–Chernoff MGF and empirical tail bounds.
 - `ProbabilityTheory.exists_nontrivial_gaussian_holder_sharpness_witness`: independent and singular
   perfectly correlated `Fin 2` equality and failure witnesses.
+
+## References
+
+* Percy S. Zhai, Maggie Cheng, Wei Biao Wu, *Valid and Efficient Split Conformal Regression for
+  Time Series*, arXiv:2609.33866 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

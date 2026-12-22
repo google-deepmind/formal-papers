@@ -27,6 +27,11 @@ integral and constant-sum (`L + 1`) identities.
   `Polynomial.integral_Icc_bernsteinPolynomial_mul_bernsteinPolynomial`,
   `Polynomial.integral_Icc_bernsteinPolynomial_mul_dualBernsteinPoly_general`.
 * `Polynomial.integral_Icc_dualBernsteinPoly`, `Polynomial.sum_dualBernsteinPoly`.
+
+## References
+
+* Bart Jacobs, Dario Stein, *Overdrawing Urns using Categories of Signed Probabilities*,
+  arXiv:2312.12453 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

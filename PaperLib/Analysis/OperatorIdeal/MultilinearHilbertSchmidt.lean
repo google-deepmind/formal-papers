@@ -13,8 +13,9 @@ for all arities $i \in \mathbb{N}$ over real or complex Hilbert spaces $H$ and $
 
 ## Main declarations
 
-- `ContinuousLinearMap.hilbertSchmidtEnergy_rankOne`, `isHilbertSchmidt_rankOne`,
-  `hilbertSchmidtNorm_rankOne`, `hilbertSchmidtInner_rankOne`: rank-one Hilbert–Schmidt formulas.
+- `ContinuousLinearMap.isHilbertSchmidt_rankOne`,
+  `ContinuousLinearMap.hilbertSchmidtInner_rankOne`: rank-one Hilbert–Schmidt membership and
+  inner product formulas.
 - `TauCeti.HilbertSchmidtOp`, `instInnerHilbertSchmidtCarrier`,
   `instInnerProductSpaceHilbertSchmidtCarrier`, `instSeparableSpaceHilbertSchmidtCarrier`:
   Hilbert-space and separability instances on the Hilbert–Schmidt operator carrier.
@@ -28,6 +29,12 @@ for all arities $i \in \mathbb{N}$ over real or complex Hilbert spaces $H$ and $
 - `TauCeti.MultilinearHilbertSchmidt.pureTensor`, `norm_pureTensor`, `inner_pureTensor`,
   `continuous_pureTensor`, `pureTensorMultilinear`, `dense_span_pureTensor`: pure tensors,
   multiplicative cross-norm, joint continuity, real multilinearity, and span density.
+
+## References
+
+* Marius-Constantin Dinu, Markus Holzleitner, Maximilian Beck, Hoan Duc Nguyen, Andrea Huber, et
+  al., *Addressing Parameter Choice Issues in Unsupervised Domain Adaptation by Aggregation*,
+  arXiv:2305.01281 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -43,34 +50,15 @@ universe u v w
 
 namespace ContinuousLinearMap
 
-variable {𝕜 : Type u} {E : Type v} {F : Type w} {ι : Type*} [RCLike 𝕜]
+variable {𝕜 : Type u} {E : Type v} {F : Type w} [RCLike 𝕜]
   [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
   [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
-
-/-- Hilbert–Schmidt energy of $x \mapsto \langle h, x \rangle y$: $\|h\|_e^2 \|y\|_e^2$. -/
-theorem hilbertSchmidtEnergy_rankOne (h : E) (y : F) (b : HilbertBasis ι 𝕜 E) :
-    ((innerSL 𝕜 h).smulRight y).hilbertSchmidtEnergy b = ‖h‖ₑ ^ 2 * ‖y‖ₑ ^ 2 := by
-  rw [hilbertSchmidtEnergy_def]
-  have hterm (i : ι) :
-      ‖((innerSL 𝕜 h).smulRight y) (b i)‖ₑ ^ 2 = ‖⟪b i, h⟫_𝕜‖ₑ ^ 2 * ‖y‖ₑ ^ 2 := by
-    rw [smulRight_apply, innerSL_apply_apply, eNorm_smul, mul_pow, ← ofReal_norm ⟪h, b i⟫_𝕜,
-      norm_inner_symm, ofReal_norm]
-  simp_rw [hterm, ENNReal.tsum_mul_right, b.tsum_enorm_sq_inner]
 
 /-- Every rank-one operator $x \mapsto \langle h, x \rangle y$ is Hilbert–Schmidt. -/
 theorem isHilbertSchmidt_rankOne [CompleteSpace E] (h : E) (y : F) :
     ((innerSL 𝕜 h).smulRight y).IsHilbertSchmidt := by
-  rw [isHilbertSchmidt_iff, hilbertSchmidtEnergy_rankOne]
+  rw [isHilbertSchmidt_iff, ← InnerProductSpace.rankOne_def, hilbertSchmidtEnergy_rankOne]
   exact ENNReal.mul_ne_top (ENNReal.pow_ne_top eNorm_ne_top) (ENNReal.pow_ne_top eNorm_ne_top)
-
-/-- The Hilbert–Schmidt norm of $x \mapsto \langle h, x \rangle y$ equals $\|h\| \|y\|$. -/
-@[simp, nolint unusedArguments]
-theorem hilbertSchmidtNorm_rankOne [CompleteSpace E] [CompleteSpace F] (h : E) (y : F) :
-    ((innerSL 𝕜 h).smulRight y).hilbertSchmidtNorm = ‖h‖ * ‖y‖ := by
-  obtain ⟨_, b, -⟩ := exists_hilbertBasis 𝕜 E
-  rw [hilbertSchmidtNorm_eq_sqrt _ b, hilbertSchmidtEnergy_rankOne, ENNReal.toReal_mul,
-    ENNReal.toReal_pow, ENNReal.toReal_pow, toReal_eNorm, toReal_eNorm,
-    Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (norm_nonneg _), Real.sqrt_sq (norm_nonneg _)]
 
 /-- The Hilbert–Schmidt inner product of $h_1 \otimes y_1$ and $h_2 \otimes y_2$ equals
 $\langle h_2, h_1 \rangle \langle y_1, y_2 \rangle$. -/
@@ -348,7 +336,7 @@ theorem rankOne_def (h : E) (y : F) : rankOne (𝕜 := 𝕜) h y =
 /-- The Hilbert–Schmidt norm of a rank-one operator equals $\|h\| \|y\|$. -/
 @[simp] theorem norm_rankOne (h : E) (y : F) : ‖rankOne (𝕜 := 𝕜) h y‖ = ‖h‖ * ‖y‖ := by
   rw [norm_eq_hilbertSchmidtNorm, toContinuousLinearMap_rankOne,
-    ContinuousLinearMap.hilbertSchmidtNorm_rankOne]
+    ← InnerProductSpace.rankOne_def, ContinuousLinearMap.hilbertSchmidtNorm_rankOne, mul_comm]
 
 /-- Inner product of two rank-one Hilbert–Schmidt operators. -/
 theorem inner_rankOne (h₁ h₂ : E) (y₁ y₂ : F) :

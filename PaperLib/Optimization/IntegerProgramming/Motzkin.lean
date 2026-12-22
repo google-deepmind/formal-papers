@@ -58,6 +58,11 @@ Specifically, we prove:
   `Matrix.exists_nontrivial_mulVec_lt_zero_and_le_zero_separation_rat`,
   `Matrix.exists_nontrivial_mulVec_lt_zero_and_le_zero_separation_real`: explicit `Fin 2 → ℚ` and
   `Fin 2 → ℝ` primal and dual separation witnesses for Gordan and Motzkin.
+
+## References
+
+* Vsevolod I. Ivanov, *Multiobjective Programming and Weighting Scalar Problem*,
+  arXiv:2509.01108 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

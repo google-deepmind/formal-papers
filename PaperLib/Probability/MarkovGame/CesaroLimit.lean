@@ -66,6 +66,11 @@ irreducibility or aperiodicity assumptions:
   `ProbabilityTheory.not_exists_tendsto_periodicFlipMatrix_pow`,
   `ProbabilityTheory.not_exists_tendsto_periodicFlipMatrix_pow_apply`,
   `ProbabilityTheory.cesaroLimitMatrix_periodicFlipMatrix_apply`.
+
+## References
+
+* K. G. Bakshi, S. Sinha, *On Zero-Sum Two Person Perfect Information Stochastic Games*,
+  arXiv:2302.07151 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

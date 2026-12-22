@@ -52,6 +52,11 @@ van der Put and Singer over $(C(x), x \mapsto x + 1)$:
 - `RingHom.hasNoNewConstants_ratFunc_translationAut_one`,
   `RingHom.isDifferencePicardVessiotRingFor_ratFunc_one`,
   `RingHom.not_exists_surjective_gal_ratFunc_one_glOne`
+
+## References
+
+* Ruyong Feng, *Inverse problem in difference Galois theory*, arXiv:2611.11397 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -452,44 +457,44 @@ megatheorem exists_differencePicardVessiotRingFor_of_no_proper_gauge
         ∀ B : TauCeti.CommHopfAlgCat.quotientPointsSubgroup
           (TauCeti.GeneralLinear.coordinateHopfAlgebra C n) I (CommAlgCat.of C (RatFunc C)),
           (TauCeti.GeneralLinear.pointsMulEquiv n).symm
-            (Matrix.GeneralLinearGroup.map (RatFunc.translationAut (1 : C)).toRingHom
-                (TauCeti.GeneralLinear.pointsMulEquiv n B.1) *
-              TauCeti.GeneralLinear.pointsMulEquiv n A.1 *
-              (TauCeti.GeneralLinear.pointsMulEquiv n B.1)⁻¹) ∉
+            (Matrix.GeneralLinearGroup.map (TauCeti.RatFunc.translationAut (1 : C)).toRingHom
+                (TauCeti.GeneralLinear.pointsMulEquiv n B.val) *
+              TauCeti.GeneralLinear.pointsMulEquiv n A.val *
+              (TauCeti.GeneralLinear.pointsMulEquiv n B.val)⁻¹) ∉
             TauCeti.CommHopfAlgCat.quotientPointsSubgroup
               (TauCeti.GeneralLinear.coordinateHopfAlgebra C n) J
               (CommAlgCat.of C (RatFunc C))) :
     ∃ (R : Type u) (_ : CommRing R) (_ : Algebra (RatFunc C) R) (_ : Algebra C R)
       (_ : IsScalarTower C (RatFunc C) R) (σ_R : R →+* R)
       (Z : Matrix.GeneralLinearGroup (Fin n) R),
-      σ_R.IsDifferencePicardVessiotRingFor (RatFunc.translationAut (1 : C)).toRingHom
-          (TauCeti.GeneralLinear.pointsMulEquiv n A.1 : Matrix (Fin n) (Fin n) (RatFunc C)) Z ∧
+      σ_R.IsDifferencePicardVessiotRingFor (TauCeti.RatFunc.translationAut (1 : C)).toRingHom
+          (TauCeti.GeneralLinear.pointsMulEquiv n A.val : Matrix (Fin n) (Fin n) (RatFunc C)) Z ∧
         (TauCeti.GeneralLinear.pointsMulEquiv n).symm Z ∈
           TauCeti.CommHopfAlgCat.quotientPointsSubgroup
             (TauCeti.GeneralLinear.coordinateHopfAlgebra C n) I (CommAlgCat.of C R) ∧
-        Set.range (fun τ : DifferenceGal (RatFunc.translationAut (1 : C)).toRingHom σ_R ↦
+        Set.range (fun τ : DifferenceGal (TauCeti.RatFunc.translationAut (1 : C)).toRingHom σ_R ↦
             differenceGalMatrix Z τ.toAlgEquiv) =
           Set.range (fun g : TauCeti.CommHopfAlgCat.quotientPointsSubgroup
               (TauCeti.GeneralLinear.coordinateHopfAlgebra C n) I (CommAlgCat.of C C) ↦
             Matrix.GeneralLinearGroup.map (algebraMap C R)
-              (TauCeti.GeneralLinear.pointsMulEquiv n g.1))
+              (TauCeti.GeneralLinear.pointsMulEquiv n g.val))
 
 end ExistenceCriterion
 
 section Witnesses
 
 private lemma translationAut_one_algebraMap {C : Type*} [Field C] (p : Polynomial C) :
-    RatFunc.translationAut (1 : C) (algebraMap (Polynomial C) (RatFunc C) p) =
+    TauCeti.RatFunc.translationAut (1 : C) (algebraMap (Polynomial C) (RatFunc C) p) =
       algebraMap (Polynomial C) (RatFunc C) (Polynomial.shiftEquiv C p) := by
   let φ₁ : Polynomial C →ₐ[C] RatFunc C :=
-    (RatFunc.translationAut (1 : C)).toAlgHom.comp
+    (TauCeti.RatFunc.translationAut (1 : C)).toAlgHom.comp
       (IsScalarTower.toAlgHom C (Polynomial C) (RatFunc C))
   let φ₂ : Polynomial C →ₐ[C] RatFunc C :=
     (IsScalarTower.toAlgHom C (Polynomial C) (RatFunc C)).comp
       (Polynomial.aeval (Polynomial.X + 1 : Polynomial C))
   have hcomp : φ₁ = φ₂ := by
     apply Polynomial.algHom_ext
-    simp [φ₁, φ₂, RatFunc.translationAut_X, Polynomial.aeval_X]
+    simp [φ₁, φ₂, TauCeti.RatFunc.translationAut_X, Polynomial.aeval_X]
   simpa [φ₁, φ₂, Polynomial.shiftEquiv_def] using AlgHom.congr_fun hcomp p
 
 private lemma shiftEquiv_eq_self_eq_C {C : Type*} [Field C] [CharZero C]
@@ -512,23 +517,24 @@ private lemma shiftEquiv_eq_self_eq_C {C : Type*} [Field C] [CharZero C]
 /-- Over a characteristic-zero field $C$, the rational function difference field
 $(C(x), x \mapsto x + 1)$ has no new constants over $(C, \mathrm{id}_C)$: $C(x)^\sigma = C$. -/
 theorem hasNoNewConstants_ratFunc_translationAut_one (C : Type*) [Field C] [CharZero C] :
-    HasNoNewConstants (RingHom.id C) (RatFunc.translationAut (1 : C)).toRingHom := by
+    HasNoNewConstants (RingHom.id C) (TauCeti.RatFunc.translationAut (1 : C)).toRingHom := by
   intro r hr
-  have hr' : RatFunc.translationAut (1 : C) r = r := hr
+  have hr' : TauCeti.RatFunc.translationAut (1 : C) r = r := hr
   have hdiv :
       algebraMap (Polynomial C) (RatFunc C) (Polynomial.shiftEquiv C r.num) /
         algebraMap (Polynomial C) (RatFunc C) (Polynomial.shiftEquiv C r.denom) = r := by
     calc
       algebraMap (Polynomial C) (RatFunc C) (Polynomial.shiftEquiv C r.num) /
           algebraMap (Polynomial C) (RatFunc C) (Polynomial.shiftEquiv C r.denom)
-        = RatFunc.translationAut (1 : C) (algebraMap (Polynomial C) (RatFunc C) r.num) /
-            RatFunc.translationAut (1 : C) (algebraMap (Polynomial C) (RatFunc C) r.denom) := by
+        = TauCeti.RatFunc.translationAut (1 : C) (algebraMap (Polynomial C) (RatFunc C) r.num) /
+            TauCeti.RatFunc.translationAut (1 : C)
+              (algebraMap (Polynomial C) (RatFunc C) r.denom) := by
           rw [translationAut_one_algebraMap, translationAut_one_algebraMap]
-      _ = RatFunc.translationAut (1 : C)
+      _ = TauCeti.RatFunc.translationAut (1 : C)
             (algebraMap (Polynomial C) (RatFunc C) r.num /
               algebraMap (Polynomial C) (RatFunc C) r.denom) := by
           rw [map_div₀]
-      _ = RatFunc.translationAut (1 : C) r := by rw [RatFunc.num_div_denom]
+      _ = TauCeti.RatFunc.translationAut (1 : C) r := by rw [RatFunc.num_div_denom]
       _ = r := hr'
   have hden_ne : Polynomial.shiftEquiv C r.denom ≠ 0 := by
     simpa using (Polynomial.shiftEquiv C).injective.ne r.denom_ne_zero
@@ -586,13 +592,13 @@ $(K, \sigma) = (C(x), x \mapsto x + 1)$ is itself a difference Picard--Vessiot r
 $(K, \sigma)$ for the identity matrix $1 \in M_n(K)$ with fundamental matrix $Z = 1$, and its
 difference Galois group is trivial. -/
 theorem isDifferencePicardVessiotRingFor_ratFunc_one (C : Type*) [Field C] (n : ℕ) :
-    (RatFunc.translationAut (1 : C)).toRingHom.IsDifferencePicardVessiotRingFor
-        (RatFunc.translationAut (1 : C)).toRingHom
+    (TauCeti.RatFunc.translationAut (1 : C)).toRingHom.IsDifferencePicardVessiotRingFor
+        (TauCeti.RatFunc.translationAut (1 : C)).toRingHom
         (1 : Matrix (Fin n) (Fin n) (RatFunc C)) 1 ∧
       Subsingleton (DifferenceGal
-        (RatFunc.translationAut (1 : C)).toRingHom
-        (RatFunc.translationAut (1 : C)).toRingHom) := by
-  let σ : RatFunc C →+* RatFunc C := (RatFunc.translationAut (1 : C)).toRingHom
+        (TauCeti.RatFunc.translationAut (1 : C)).toRingHom
+        (TauCeti.RatFunc.translationAut (1 : C)).toRingHom) := by
+  let σ : RatFunc C →+* RatFunc C := (TauCeti.RatFunc.translationAut (1 : C)).toRingHom
   refine ⟨⟨fun _ ↦ rfl, ⟨inferInstance, fun I _ ↦ Ideal.eq_bot_or_top I⟩, ?_, ?_, ?_⟩, ?_⟩
   · rw [isDifferenceFundamentalMatrix_iff]
     ext i j
@@ -621,32 +627,32 @@ for $G = \mathrm{GL}_1$ ($I = \bot$) and $A = 1 \in \mathrm{GL}_1(C(x))$:
 theorem not_exists_surjective_gal_ratFunc_one_glOne (C : Type*) [Field C] [CharZero C] :
     (⊥ < TauCeti.HopfIdeal.augmentation C (TauCeti.GeneralLinear.coordinateHopfAlgebra C 1) ∧
       (TauCeti.GeneralLinear.pointsMulEquiv 1).symm
-        (Matrix.GeneralLinearGroup.map (RatFunc.translationAut (1 : C)).toRingHom
+        (Matrix.GeneralLinearGroup.map (TauCeti.RatFunc.translationAut (1 : C)).toRingHom
             (TauCeti.GeneralLinear.pointsMulEquiv 1
               (1 : TauCeti.CommHopfAlgCat.quotientPointsSubgroup
                 (TauCeti.GeneralLinear.coordinateHopfAlgebra C 1) ⊥
-                (CommAlgCat.of C (RatFunc C))).1) *
+                (CommAlgCat.of C (RatFunc C))).val) *
           TauCeti.GeneralLinear.pointsMulEquiv 1
             (1 : TauCeti.CommHopfAlgCat.quotientPointsSubgroup
               (TauCeti.GeneralLinear.coordinateHopfAlgebra C 1) ⊥
-              (CommAlgCat.of C (RatFunc C))).1 *
+              (CommAlgCat.of C (RatFunc C))).val *
           (TauCeti.GeneralLinear.pointsMulEquiv 1
             (1 : TauCeti.CommHopfAlgCat.quotientPointsSubgroup
               (TauCeti.GeneralLinear.coordinateHopfAlgebra C 1) ⊥
-              (CommAlgCat.of C (RatFunc C))).1)⁻¹) ∈
+              (CommAlgCat.of C (RatFunc C))).val)⁻¹) ∈
         TauCeti.CommHopfAlgCat.quotientPointsSubgroup
           (TauCeti.GeneralLinear.coordinateHopfAlgebra C 1)
           (TauCeti.HopfIdeal.augmentation C (TauCeti.GeneralLinear.coordinateHopfAlgebra C 1))
           (CommAlgCat.of C (RatFunc C))) ∧
     ∀ (R : Type*) [CommRing R] [Algebra (RatFunc C) R] [Algebra C R]
       [IsScalarTower C (RatFunc C) R] (σ_R : R →+* R) (Z : Matrix.GeneralLinearGroup (Fin 1) R),
-      σ_R.IsDifferencePicardVessiotRingFor (RatFunc.translationAut (1 : C)).toRingHom
+      σ_R.IsDifferencePicardVessiotRingFor (TauCeti.RatFunc.translationAut (1 : C)).toRingHom
         (1 : Matrix (Fin 1) (Fin 1) (RatFunc C)) Z →
-      (∀ τ : DifferenceGal (RatFunc.translationAut (1 : C)).toRingHom σ_R,
+      (∀ τ : DifferenceGal (TauCeti.RatFunc.translationAut (1 : C)).toRingHom σ_R,
         differenceGalMatrix Z τ.toAlgEquiv = 1) ∧
       Matrix.GeneralLinearGroup.map (algebraMap C R)
         (Matrix.GeneralLinearGroup.scalar (Fin 1) (Units.mk0 (2 : C) two_ne_zero)) ∉
-        Set.range (fun τ : DifferenceGal (RatFunc.translationAut (1 : C)).toRingHom σ_R ↦
+        Set.range (fun τ : DifferenceGal (TauCeti.RatFunc.translationAut (1 : C)).toRingHom σ_R ↦
           differenceGalMatrix Z τ.toAlgEquiv) := by
   refine ⟨⟨?_, ?_⟩, fun R _ _ _ _ σ_R Z hPV ↦ ?_⟩
   · refine lt_of_le_of_ne bot_le fun hbot ↦ ?_
@@ -678,7 +684,7 @@ theorem not_exists_surjective_gal_ratFunc_one_glOne (C : Type*) [Field C] [CharZ
     exact one_ne_zero h10
   · rw [OneMemClass.coe_one, map_one, map_one, mul_one, inv_one, mul_one, map_one]
     exact Subgroup.one_mem _
-  · have hno : ∀ τ : DifferenceGal (RatFunc.translationAut (1 : C)).toRingHom σ_R,
+  · have hno : ∀ τ : DifferenceGal (TauCeti.RatFunc.translationAut (1 : C)).toRingHom σ_R,
         differenceGalMatrix Z τ.toAlgEquiv = 1 := by
       intro τ
       have hfund : (Z : Matrix (Fin 1) (Fin 1) R).map σ_R = Z := by

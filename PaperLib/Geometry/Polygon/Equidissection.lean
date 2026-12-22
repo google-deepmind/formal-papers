@@ -64,6 +64,11 @@ sets and simple polygons in `EuclideanSpace ℝ (Fin 2)`:
   `Polygon.even_mem_equidissectionSpectrum_unitSquarePolygon`,
   `Polygon.two_mem_equidissectionSpectrum_dartPolygon`,
   `Polygon.one_notMem_equidissectionSpectrum_dartPolygon`.
+
+## References
+
+* Yusong Deng, Iwan Praton, *Equidissections of darts*, arXiv:2308.06423 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

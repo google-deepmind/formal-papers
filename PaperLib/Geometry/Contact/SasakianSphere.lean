@@ -7,23 +7,21 @@ public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Basic
 
 import TauCeti.Geometry.Manifold.MFDeriv.Inner
 import TauCeti.Geometry.Manifold.Riemannian.Sphere.Gradient
+import TauCeti.Geometry.Manifold.Riemannian.Sphere.Laplacian
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Immersion
 
 /-!
 # Canonical Sasakian Structure on Odd-Dimensional Round Spheres
 
-We establish the Levi-Civita covariant derivative and Riemannian Hessian formulas for height
-functions `p ↦ ⟪a, p⟫` on any round unit sphere `Sᵐ ⊂ E`, construct the canonical smooth Sasakian
-structure `(φ, ξ, η, g)` on any odd-dimensional round unit sphere `S²ⁿ⁺¹ ⊂ E` equipped with an
-orthogonal linear complex structure `J₀ : E →ₗᵢ[ℝ] E` (`J₀² = -id`), prove that it is `1`-Sasakian
-and normal with `∇_u ξ = -φ u`, and instantiate the standard coordinate model on
-`EuclideanSpace ℝ (Fin (2 * n + 2))` for every `n : ℕ`.
+We establish the Levi-Civita covariant derivative formula for height functions `p ↦ ⟪a, p⟫` on any
+round unit sphere `Sᵐ ⊂ E`, construct the canonical smooth Sasakian structure `(φ, ξ, η, g)` on any
+odd-dimensional round unit sphere `S²ⁿ⁺¹ ⊂ E` equipped with an orthogonal linear complex structure
+`J₀ : E →ₗᵢ[ℝ] E` (`J₀² = -id`), prove that it is `1`-Sasakian and normal with `∇_u ξ = -φ u`, and
+instantiate the standard coordinate model on `EuclideanSpace ℝ (Fin (2 * n + 2))` for every `n : ℕ`.
 
 ## Main declarations
 - `TauCeti.Manifold.leviCivitaConnection_mgradient_inner_coe_sphere`:
   `∇_v (grad ⟪a, ·⟫) = -⟪a, p⟫ v` on `Sᵐ`.
-- `TauCeti.Manifold.hessian_inner_coe_sphere`:
-  `Hess ⟪a, ·⟫ (u, v) = -⟪a, p⟫ ⟪u, v⟫` on `Sᵐ`.
 - `TauCeti.Manifold.sphereSasakianStructure`: canonical almost contact metric structure on
   `S²ⁿ⁺¹ ⊂ E` induced by an orthogonal complex structure `J₀`.
 - `TauCeti.Manifold.mvfderiv_coe_sphereSasakianStructure_ξ`,
@@ -49,7 +47,7 @@ noncomputable section
 
 namespace TauCeti.Manifold
 
-/-! ### Height-Function Covariant Derivative and Hessian on Round Unit Spheres -/
+/-! ### Height-Function Covariant Derivative on Round Unit Spheres -/
 
 section HeightFunctions
 
@@ -66,71 +64,15 @@ private theorem contMDiff_mgradient_height_sphere (a : E) :
     CMDiff ∞ (T% (mgradient (𝓡 m) (fun q : Metric.sphere (0 : E) 1 ↦ inner ℝ a (q : E)))) :=
   contMDiff_mgradient ((contMDiff_height_sphere (m := m) a).of_le le_top)
 
-private theorem mgradient_height_mvfderiv_coe (p : Metric.sphere (0 : E) 1)
-    (v : TangentSpace (𝓡 m) p) :
-    mgradient (𝓡 m) (fun q : Metric.sphere (0 : E) 1 ↦ inner ℝ (mvfderiv (𝓡 m) ι p v) (q : E)) p =
-      v := by
-  apply injective_mvfderiv_subtypeVal_sphere p
-  rw [mvfderiv_coe_mgradient_inner_coe_sphere, real_inner_comm,
-    inner_coe_mvfderiv_subtypeVal_sphere, zero_smul, sub_zero]
-
-private theorem mvfderiv_mvfderiv_coe_mgradient_height (a : E) (p : Metric.sphere (0 : E) 1)
-    (v : TangentSpace (𝓡 m) p) :
-    mvfderiv (𝓡 m)
-        (fun y ↦ mvfderiv (𝓡 m) ι y
-          (mgradient (𝓡 m) (fun q : Metric.sphere (0 : E) 1 ↦ inner ℝ a (q : E)) y)) p v =
-      -(inner ℝ a (mvfderiv (𝓡 m) ι p v) • (p : E) +
-        inner ℝ a (p : E) • mvfderiv (𝓡 m) ι p v) := by
-  have heq : (fun y ↦ mvfderiv (𝓡 m) ι y
-      (mgradient (𝓡 m) (fun q : Metric.sphere (0 : E) 1 ↦ inner ℝ a (q : E)) y)) =
-      fun y : Metric.sphere (0 : E) 1 ↦ a - inner ℝ a (y : E) • (y : E) :=
-    funext fun y ↦ mvfderiv_coe_mgradient_inner_coe_sphere a y
-  have hι : MDifferentiableAt (𝓡 m) 𝓘(ℝ, E) ι p :=
-    (contMDiff_coe_sphere (m := 1) p).mdifferentiableAt one_ne_zero
-  have hh : MDifferentiableAt (𝓡 m) 𝓘(ℝ)
-      (fun q : Metric.sphere (0 : E) 1 ↦ inner ℝ a (q : E)) p :=
-    (contMDiff_height_sphere (m := m) a p).mdifferentiableAt (by simp)
-  have hhι : MDifferentiableAt (𝓡 m) 𝓘(ℝ, E)
-      (fun q : Metric.sphere (0 : E) 1 ↦ inner ℝ a (q : E) • (q : E)) p :=
-    hh.smul hι
-  rw [heq, mvfderiv_fun_sub mdifferentiableAt_const hhι, mvfderiv_const,
-    mvfderiv_fun_smul hh hι]
-  simp only [zero_sub, neg_apply, add_apply, smul_apply, ContinuousLinearMap.smulRight_apply,
-    mvfderiv_inner_coe_sphere]
-  rw [add_comm]
-
 /-- The Levi-Civita covariant derivative of the gradient of a height function `q ↦ ⟪a, q⟫` on the
 round unit sphere `Sᵐ` is `∇_v (grad ⟪a, ·⟫) = -⟪a, p⟫ • v`. -/
 theorem leviCivitaConnection_mgradient_inner_coe_sphere (a : E) (p : Metric.sphere (0 : E) 1)
     (v : TangentSpace (𝓡 m) p) :
     CovariantDerivative.leviCivitaConnection (𝓡 m) (Metric.sphere (0 : E) 1)
         (mgradient (𝓡 m) (fun q : Metric.sphere (0 : E) 1 ↦ inner ℝ a (q : E))) p v =
-      -inner ℝ a (p : E) • v := by
-  let X : Π y : Metric.sphere (0 : E) 1, TangentSpace (𝓡 m) y :=
-    mgradient (𝓡 m) (fun q : Metric.sphere (0 : E) 1 ↦ inner ℝ (mvfderiv (𝓡 m) ι p v) (q : E))
-  have hXp : X p = v := mgradient_height_mvfderiv_coe p v
-  have hX : MDiffAt (T% X) p :=
-    (contMDiff_mgradient_height_sphere (m := m) (mvfderiv (𝓡 m) ι p v) p).mdifferentiableAt
-      (by simp)
-  have hY : MDiffAt (T% (mgradient (𝓡 m)
-      (fun q : Metric.sphere (0 : E) 1 ↦ inner ℝ a (q : E)))) p :=
-    (contMDiff_mgradient_height_sphere (m := m) a p).mdifferentiableAt (by simp)
-  refine ext_inner_right ℝ fun w ↦ ?_
-  rw [← hXp,
-    (isLeviCivitaConnection_leviCivitaConnection (I := 𝓡 m)).inner_apply_eq_inner_mvfderiv
-      (contMDiff_coe_sphere (m := 2) p) inner_tangentSpace_sphere hX hY,
-    hXp, mvfderiv_mvfderiv_coe_mgradient_height]
-  simp only [inner_neg_left, inner_add_left, real_inner_smul_left,
-    inner_coe_mvfderiv_subtypeVal_sphere, ← inner_tangentSpace_sphere]
-  ring
-
-/-- The Riemannian Hessian of a height function `q ↦ ⟪a, q⟫` on the round unit sphere `Sᵐ` is
-`Hess ⟪a, ·⟫ (u, v) = -⟪a, p⟫ * ⟪u, v⟫`. -/
-theorem hessian_inner_coe_sphere (a : E) (p : Metric.sphere (0 : E) 1)
-    (u v : TangentSpace (𝓡 m) p) :
-    hessian (𝓡 m) (fun q : Metric.sphere (0 : E) 1 ↦ inner ℝ a (q : E)) p u v =
-      -inner ℝ a (p : E) * inner ℝ u v := by
-  rw [hessian_def, leviCivitaConnection_mgradient_inner_coe_sphere, real_inner_smul_left]
+      -inner ℝ a (p : E) • v :=
+  leviCivitaConnection_mgradient_of_hessian_eq_mul_inner
+    (TauCeti.hessian_inner_coe_sphere a p) v
 
 /-- Smoothness criterion for vector fields on the round unit sphere: if the ambient image
 `p ↦ dι_p (V p)` is smooth as a map `Sᵐ → E`, then `V` is a smooth vector field on `Sᵐ`. -/
@@ -211,7 +153,7 @@ local notation "dι" => mvfderiv (𝓡 (2 * n + 1)) ((↑) : Metric.sphere (0 : 
 private theorem mvfderiv_coe_sphereTangentEquiv_symm (p : Metric.sphere (0 : E) 1)
     (w : E) (hw : w ∈ (ℝ ∙ (p : E))ᗮ) :
     dι p ((TauCeti.sphereTangentEquiv p).symm ⟨w, hw⟩) = w := by
-  rw [mvfderiv_apply_eq_mfderiv_apply, ← coe_sphereTangentEquiv_apply,
+  rw [TauCeti.mvfderiv_subtypeVal_sphere_eq_sphereTangentEquiv,
     LinearIsometryEquiv.apply_symm_apply]
 
 private theorem inner_self_coe_sphere (p : Metric.sphere (0 : E) 1) :
@@ -321,20 +263,21 @@ def sphereSasakianStructure (J₀ : E →ₗᵢ[ℝ] E) (hJ : ∀ v, J₀ (J₀ 
   inner_φ_φ := sphereSasakianPhi_inner J₀
 
 /-- Ambient evaluation of the Reeb vector field of `sphereSasakianStructure`:
-`dι_p (ξ p) = -J₀ p`. (Not `@[simp]`: `mvfderiv_apply_eq_mfderiv_apply` simplifies the LHS to
-`mfderiv_coe_sphereSasakianStructure_ξ`.) -/
+`dι_p (ξ p) = -J₀ p`. -/
 theorem mvfderiv_coe_sphereSasakianStructure_ξ (J₀ : E →ₗᵢ[ℝ] E) (hJ : ∀ v, J₀ (J₀ v) = -v)
     (p : Metric.sphere (0 : E) 1) :
     dι p ((sphereSasakianStructure J₀ hJ).ξ p) = -J₀ (p : E) :=
   dι_sphereSasakianXi J₀ hJ p
 
-/-- Simp-normal-form ambient evaluation of the Reeb vector field of `sphereSasakianStructure`:
+/-- Ambient evaluation of the Reeb vector field of `sphereSasakianStructure` via `mfderiv`:
 `mfderiv ι p (ξ p) = -J₀ p`. -/
 @[simp]
 theorem mfderiv_coe_sphereSasakianStructure_ξ (J₀ : E →ₗᵢ[ℝ] E) (hJ : ∀ v, J₀ (J₀ v) = -v)
     (p : Metric.sphere (0 : E) 1) :
     mfderiv (𝓡 (2 * n + 1)) 𝓘(ℝ, E) ι p ((sphereSasakianStructure J₀ hJ).ξ p) = -J₀ (p : E) := by
-  rw [← mvfderiv_apply_eq_mfderiv_apply, mvfderiv_coe_sphereSasakianStructure_ξ]
+  rw [← TauCeti.coe_sphereTangentEquiv_apply,
+    ← TauCeti.mvfderiv_subtypeVal_sphere_eq_sphereTangentEquiv,
+    mvfderiv_coe_sphereSasakianStructure_ξ]
 
 /-- Ambient evaluation of the contact `1`-form of `sphereSasakianStructure`:
 `η_p u = ⟪J₀ (dι_p u), p⟫`. -/
@@ -345,15 +288,14 @@ theorem sphereSasakianStructure_η_apply (J₀ : E →ₗᵢ[ℝ] E) (hJ : ∀ v
   rfl
 
 /-- Ambient evaluation of the `(1, 1)`-tensor `φ` of `sphereSasakianStructure`:
-`dι_p (φ_p u) = J₀ (dι_p u) - η_p u • p`. (Not `@[simp]`: `mvfderiv_apply_eq_mfderiv_apply`
-simplifies the LHS to `mfderiv_coe_sphereSasakianStructure_φ`.) -/
+`dι_p (φ_p u) = J₀ (dι_p u) - η_p u • p`. -/
 theorem mvfderiv_coe_sphereSasakianStructure_φ (J₀ : E →ₗᵢ[ℝ] E) (hJ : ∀ v, J₀ (J₀ v) = -v)
     (p : Metric.sphere (0 : E) 1) (u : TangentSpace (𝓡 (2 * n + 1)) p) :
     dι p ((sphereSasakianStructure J₀ hJ).φ p u) =
       J₀ (dι p u) - (sphereSasakianStructure J₀ hJ).η p u • (p : E) :=
   dι_sphereSasakianPhi J₀ p u
 
-/-- Simp-normal-form ambient evaluation of the `(1, 1)`-tensor `φ` of `sphereSasakianStructure`:
+/-- Ambient evaluation of the `(1, 1)`-tensor `φ` of `sphereSasakianStructure` via `mfderiv`:
 `mfderiv ι p (φ_p u) = J₀ (mfderiv ι p u) - η_p u • p`. -/
 @[simp]
 theorem mfderiv_coe_sphereSasakianStructure_φ (J₀ : E →ₗᵢ[ℝ] E) (hJ : ∀ v, J₀ (J₀ v) = -v)
@@ -361,7 +303,9 @@ theorem mfderiv_coe_sphereSasakianStructure_φ (J₀ : E →ₗᵢ[ℝ] E) (hJ :
     mfderiv (𝓡 (2 * n + 1)) 𝓘(ℝ, E) ι p ((sphereSasakianStructure J₀ hJ).φ p u) =
       J₀ (mfderiv (𝓡 (2 * n + 1)) 𝓘(ℝ, E) ι p u) -
         (sphereSasakianStructure J₀ hJ).η p u • (p : E) := by
-  rw [← mvfderiv_apply_eq_mfderiv_apply, ← mvfderiv_apply_eq_mfderiv_apply,
+  rw [← TauCeti.coe_sphereTangentEquiv_apply, ← TauCeti.coe_sphereTangentEquiv_apply,
+    ← TauCeti.mvfderiv_subtypeVal_sphere_eq_sphereTangentEquiv,
+    ← TauCeti.mvfderiv_subtypeVal_sphere_eq_sphereTangentEquiv,
     mvfderiv_coe_sphereSasakianStructure_φ]
 
 /-- The canonical almost contact metric structure on an odd round unit sphere `S²ⁿ⁺¹` is
@@ -413,10 +357,10 @@ theorem isAlphaSasakian_one_sphereSasakianStructure (J₀ : E →ₗᵢ[ℝ] E) 
   refine ext_inner_right ℝ fun w ↦ ?_
   rw [AlmostContactMetricStructure.covDerivPhi_def, inner_sub_left,
     (isLeviCivitaConnection_leviCivitaConnection (I := 𝓡 (2 * n + 1))).inner_apply_eq_inner_mvfderiv
-      hι2 inner_tangentSpace_sphere hXd hφYd,
+      hι2 (Filter.Eventually.of_forall inner_tangentSpace_sphere) hXd hφYd,
     hDφY, S.inner_φ_left,
     (isLeviCivitaConnection_leviCivitaConnection (I := 𝓡 (2 * n + 1))).inner_apply_eq_inner_mvfderiv
-      hι2 inner_tangentSpace_sphere hXd hYd,
+      hι2 (Filter.Eventually.of_forall inner_tangentSpace_sphere) hXd hYd,
     mvfderiv_coe_sphereSasakianStructure_φ]
   simp only [one_smul, inner_sub_left, inner_sub_right, inner_add_left, real_inner_smul_left,
     real_inner_smul_right, inner_coe_mvfderiv_subtypeVal_sphere, ← inner_tangentSpace_sphere,
@@ -444,23 +388,23 @@ end OddSphereSasakian
 section StandardModel
 
 private def swapEvenOdd (n : ℕ) : Equiv.Perm (Fin (2 * n + 2)) where
-  toFun i := if h : i.1 % 2 = 0 then ⟨i.1 + 1, by omega⟩ else ⟨i.1 - 1, by omega⟩
-  invFun i := if h : i.1 % 2 = 0 then ⟨i.1 + 1, by omega⟩ else ⟨i.1 - 1, by omega⟩
+  toFun i := if h : i.val % 2 = 0 then ⟨i.val + 1, by omega⟩ else ⟨i.val - 1, by omega⟩
+  invFun i := if h : i.val % 2 = 0 then ⟨i.val + 1, by omega⟩ else ⟨i.val - 1, by omega⟩
   left_inv i := by
     ext; dsimp only
-    by_cases h : i.1 % 2 = 0
-    · simp [h, show ¬ (i.1 + 1) % 2 = 0 by omega]
-    · simp [h, show (i.1 - 1) % 2 = 0 by omega]; omega
+    by_cases h : i.val % 2 = 0
+    · simp [h, show ¬ (i.val + 1) % 2 = 0 by omega]
+    · simp [h, show (i.val - 1) % 2 = 0 by omega]; omega
   right_inv i := by
     ext; dsimp only
-    by_cases h : i.1 % 2 = 0
-    · simp [h, show ¬ (i.1 + 1) % 2 = 0 by omega]
-    · simp [h, show (i.1 - 1) % 2 = 0 by omega]; omega
+    by_cases h : i.val % 2 = 0
+    · simp [h, show ¬ (i.val + 1) % 2 = 0 by omega]
+    · simp [h, show (i.val - 1) % 2 = 0 by omega]; omega
 
 private theorem swapEvenOdd_mod (n : ℕ) (i : Fin (2 * n + 2)) :
-    (swapEvenOdd n i).1 % 2 = 0 ↔ i.1 % 2 ≠ 0 := by
+    (swapEvenOdd n i).val % 2 = 0 ↔ i.val % 2 ≠ 0 := by
   simp only [swapEvenOdd, Equiv.coe_fn_mk]
-  by_cases h : i.1 % 2 = 0 <;> simp [h] <;> omega
+  by_cases h : i.val % 2 = 0 <;> simp [h] <;> omega
 
 /-- The standard orthogonal linear complex structure on `EuclideanSpace ℝ (Fin (2 * n + 2))`,
 sending `(x₀, y₀, x₁, y₁, …)` to `(-y₀, x₀, -y₁, x₁, …)` by pairing coordinates `2k` and
@@ -469,7 +413,7 @@ def standardComplexStructure (n : ℕ) :
     EuclideanSpace ℝ (Fin (2 * n + 2)) →ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (2 * n + 2)) where
   toLinearMap :=
     { toFun v := WithLp.toLp 2 fun i : Fin (2 * n + 2) ↦
-        if i.1 % 2 = 0 then -v (swapEvenOdd n i) else v (swapEvenOdd n i)
+        if i.val % 2 = 0 then -v (swapEvenOdd n i) else v (swapEvenOdd n i)
       map_add' u v := by
         ext i; dsimp only [WithLp.ofLp_toLp, PiLp.add_apply]; split_ifs <;> ring
       map_smul' c v := by
@@ -479,7 +423,7 @@ def standardComplexStructure (n : ℕ) :
     rw [EuclideanSpace.norm_eq, EuclideanSpace.norm_eq]
     congr 1
     have hterm : ∀ i : Fin (2 * n + 2),
-        ‖(if i.1 % 2 = 0 then -v (swapEvenOdd n i) else v (swapEvenOdd n i))‖ ^ 2 =
+        ‖(if i.val % 2 = 0 then -v (swapEvenOdd n i) else v (swapEvenOdd n i))‖ ^ 2 =
           ‖v (swapEvenOdd n i)‖ ^ 2 := by
       intro i; split_ifs <;> simp
     simpa only [LinearMap.coe_mk, AddHom.coe_mk, WithLp.ofLp_toLp, hterm] using
@@ -490,8 +434,8 @@ def standardComplexStructure (n : ℕ) :
 theorem standardComplexStructure_apply (n : ℕ) (v : EuclideanSpace ℝ (Fin (2 * n + 2)))
     (i : Fin (2 * n + 2)) :
     standardComplexStructure n v i =
-      if h : i.1 % 2 = 0 then -v ⟨i.1 + 1, by omega⟩ else v ⟨i.1 - 1, by omega⟩ := by
-  change (if i.1 % 2 = 0 then -v (swapEvenOdd n i) else v (swapEvenOdd n i)) = _
+      if h : i.val % 2 = 0 then -v ⟨i.val + 1, by omega⟩ else v ⟨i.val - 1, by omega⟩ := by
+  change (if i.val % 2 = 0 then -v (swapEvenOdd n i) else v (swapEvenOdd n i)) = _
   simp only [swapEvenOdd, Equiv.coe_fn_mk]
   split_ifs <;> rfl
 
@@ -500,20 +444,20 @@ theorem standardComplexStructure_apply (n : ℕ) (v : EuclideanSpace ℝ (Fin (2
 theorem standardComplexStructure_sq (n : ℕ) (v : EuclideanSpace ℝ (Fin (2 * n + 2))) :
     standardComplexStructure n (standardComplexStructure n v) = -v := by
   ext i
-  change (if i.1 % 2 = 0 then
-      -(if (swapEvenOdd n i).1 % 2 = 0 then
+  change (if i.val % 2 = 0 then
+      -(if (swapEvenOdd n i).val % 2 = 0 then
           -v (swapEvenOdd n (swapEvenOdd n i))
         else v (swapEvenOdd n (swapEvenOdd n i)))
     else
-      if (swapEvenOdd n i).1 % 2 = 0 then
+      if (swapEvenOdd n i).val % 2 = 0 then
         -v (swapEvenOdd n (swapEvenOdd n i))
       else v (swapEvenOdd n (swapEvenOdd n i))) = -v i
   have hinv : swapEvenOdd n (swapEvenOdd n i) = i := (swapEvenOdd n).left_inv i
   rw [hinv]
-  by_cases hi : i.1 % 2 = 0
-  · have hmod : (swapEvenOdd n i).1 % 2 ≠ 0 := mt (swapEvenOdd_mod n i).mp (not_not.mpr hi)
+  by_cases hi : i.val % 2 = 0
+  · have hmod : (swapEvenOdd n i).val % 2 ≠ 0 := mt (swapEvenOdd_mod n i).mp (not_not.mpr hi)
     simp [hi, hmod]
-  · have hmod : (swapEvenOdd n i).1 % 2 = 0 := (swapEvenOdd_mod n i).mpr hi
+  · have hmod : (swapEvenOdd n i).val % 2 = 0 := (swapEvenOdd_mod n i).mpr hi
     simp [hi, hmod]
 
 attribute [local instance] TauCeti.finrank_euclideanSpace_fin_succ_fact

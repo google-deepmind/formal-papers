@@ -4,11 +4,13 @@ public import PaperLib.Algebra.MonoidalHomHopf.Hopf
 public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.GroupTheory.Perm.Fin
 public import Mathlib.RingTheory.Bialgebra.Equiv
+public import Mathlib.RingTheory.Bialgebra.MonoidAlgebra
 public import Mathlib.RingTheory.HopfAlgebra.Basic
 public import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.Basic
+public import TauCeti.Algebra.HopfAlgebra.FiniteDual.Functoriality
 
-import Mathlib.RingTheory.HopfAlgebra.Convolution
+import TauCeti.Algebra.HopfAlgebra.Basic
 
 /-!
 # Yau Twisting and Group-Based Monoidal Hom-Hopf Algebras
@@ -20,28 +22,33 @@ with the antipode) into a monoidal Hom-Hopf algebra `(H, α, ·_α, 1, Δ_α, ε
 non-associative families:
 
 1. **Yau-twisted group monoidal Hom-Hopf algebras (`TwistedGroupAlgebra`)**: `YauTwist R R[G]`
-   for the bialgebra automorphism induced by a group automorphism `φ : G ≃* G`, proving
-   involutive (hence bijective) antipode and non-associativity on `Equiv.Perm (Fin 3)`.
+   for the bialgebra automorphism `MonoidAlgebra.domCongrBialgEquiv R R φ` induced by a group
+   automorphism `φ : G ≃* G`, proving involutive (hence bijective) antipode and non-associativity
+   on `Equiv.Perm (Fin 3)`.
 2. **Yau-twisted finite group function Hom-Hopf algebras (`TwistedGroupDual`)**: `YauTwist R
-   (TauCeti.ConstantGroup.coordinateRing R G)` induced by `φ⁻¹ : G ≃* G`, identifying its carrier
-   linearly with `G → R`. Over `Equiv.Perm (Fin 3)` with `φ = MulAut.conj (Equiv.swap 0 1)`,
-   this yields a commutative, genuinely non-cocommutative, non-associative monoidal Hom-Hopf
-   algebra with bijective antipode.
+   (TauCeti.ConstantGroup.coordinateRing R G)` induced by `TauCeti.ConvolutionDual.mapEquiv R
+   (MonoidAlgebra.domCongrBialgEquiv R R φ.symm)`, identifying its carrier linearly with `G → R`.
+   Over `Equiv.Perm (Fin 3)` with `φ = MulAut.conj (Equiv.swap 0 1)`, this yields a commutative,
+   genuinely non-cocommutative, non-associative monoidal Hom-Hopf algebra with bijective antipode.
 
 ## Main declarations
 
 - `MonoidalHom.YauTwist`, `MonoidalHom.YauTwist.instMonoidalHomHopfAlgebra`,
-  `MonoidalHom.YauTwist.map_antipode_of_bialgEquiv`, `MonoidalHom.YauTwist.hmul_of`,
-  `MonoidalHom.YauTwist.comul_of`, `MonoidalHom.YauTwist.counit_of`,
-  `MonoidalHom.YauTwist.antipode_of`.
-- `MonoidalHom.TwistedGroupAlgebra`, `MonoidalHom.TwistedGroupAlgebra.bialgEquivOfMulEquiv`,
+  `MonoidalHom.YauTwist.hmul_of`, `MonoidalHom.YauTwist.comul_of`,
+  `MonoidalHom.YauTwist.counit_of`, `MonoidalHom.YauTwist.antipode_of`.
+- `MonoidalHom.TwistedGroupAlgebra`,
   `MonoidalHom.TwistedGroupAlgebra.antipode_bijective`,
   `MonoidalHom.TwistedGroupAlgebra.exists_hmul_hmul_ne_permFinThree`.
-- `MonoidalHom.TwistedGroupDual`, `MonoidalHom.TwistedGroupDual.bialgEquivOfMulEquiv`,
+- `MonoidalHom.TwistedGroupDual`,
   `MonoidalHom.TwistedGroupDual.funEquiv`, `MonoidalHom.TwistedGroupDual.delta`,
   `MonoidalHom.TwistedGroupDual.antipode_bijective`,
   `MonoidalHom.TwistedGroupDual.exists_hmul_hmul_ne_permFinThree`,
   `MonoidalHom.TwistedGroupDual.not_cocomm_permFinThree`.
+
+## References
+
+* Serkan Karaçuha, *Covariant Differential Calculus Over Monoidal Hom-Hopf Algebras*,
+  arXiv:1905.10639 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -138,48 +145,6 @@ theorem twist_of (x : H) : twist (R := R) (of x : YauTwist R H α) = of (α x) :
 theorem twistInv_of (x : H) :
     twistInv (R := R) (of x : YauTwist R H α) = of (α.symm x) := rfl
 
-/-- In any ordinary Hopf algebra, every bialgebra automorphism `e : H ≃ₐc[R] H` commutes with the
-antipode `HopfAlgebra.antipode R`. -/
-theorem map_antipode_of_bialgEquiv (e : H ≃ₐc[R] H) (x : H) :
-    e (HopfAlgebra.antipode R x) = HopfAlgebra.antipode R (e x) := by
-  let eA : H →ₐ[R] H := (e.toBialgHom : H →ₐc[R] H).toAlgHom
-  let eC : H →ₗc[R] H := (e.toBialgHom : H →ₐc[R] H).toCoalgHom
-  let S₁ : WithConv (H →ₗ[R] H) :=
-    WithConv.toConv (eA.toLinearMap ∘ₗ HopfAlgebra.antipode R)
-  let S₂ : WithConv (H →ₗ[R] H) :=
-    WithConv.toConv (HopfAlgebra.antipode R ∘ₗ eC.toLinearMap)
-  let f : WithConv (H →ₗ[R] H) := WithConv.toConv eA.toLinearMap
-  have heAC : eA.toLinearMap = eC.toLinearMap := rfl
-  have hf_left : S₁ * f = 1 := by
-    apply WithConv.ofConv_injective
-    calc (S₁ * f).ofConv
-        = eA.toLinearMap ∘ₗ
-            (WithConv.toConv (HopfAlgebra.antipode R (A := H)) *
-              WithConv.toConv (LinearMap.id (R := R) (M := H))).ofConv := by
-          rw [LinearMap.algHom_comp_convMul_distrib eA]
-          rfl
-      _ = (eA.toLinearMap ∘ₗ (1 : WithConv (H →ₗ[R] H)).ofConv).comp eC.toLinearMap := by
-          rw [LinearMap.antipode_mul_id]
-          ext h
-          simp [eA, LinearMap.convOne_apply]
-      _ = _ := by
-          rw [LinearMap.algHom_comp_convOne]
-          ext h
-          simp [LinearMap.convOne_apply]
-  have hf_right : f * S₂ = 1 := by
-    apply WithConv.ofConv_injective
-    calc (f * S₂).ofConv
-        = ((WithConv.toConv (LinearMap.id (R := R) (M := H)) *
-            WithConv.toConv (HopfAlgebra.antipode R (A := H))).ofConv).comp eC.toLinearMap := by
-          rw [LinearMap.convMul_comp_coalgHom_distrib _ _ eC]
-          rfl
-      _ = _ := by
-          rw [LinearMap.id_mul_antipode]
-          ext h
-          simp [LinearMap.convOne_apply]
-  have h_eq : S₁ = S₂ := left_inv_eq_right_inv hf_left hf_right
-  exact DFunLike.congr_fun (congrArg WithConv.ofConv h_eq) x
-
 end TwistDefs
 
 end Basic
@@ -251,15 +216,15 @@ noncomputable instance instMonoidalHomHopfAlgebra : MonoidalHomHopfAlgebra R (Ya
     change yauComul R H α (of (α x)) =
       (TensorProduct.map (twist (R := R)).toLinearMap (twist (R := R)).toLinearMap)
         (yauComul R H α (of x))
-    have hΔ := CoalgHomClass.map_comp_comul_apply (α.toCoalgEquiv : H →ₗc[R] H) x
+    have hΔ := CoalgHomClass.map_comp_comul_apply α.toCoalgEquiv.toCoalgHom x
     rw [yauComul_eq_map, yauComul_eq_map]
     change (TensorProduct.map _ _) (Coalgebra.comul (R := R) (α x)) = _
-    rw [show (α.toCoalgEquiv : H →ₗc[R] H) x = α x from rfl] at hΔ
+    rw [show α.toCoalgEquiv.toCoalgHom x = α x from rfl] at hΔ
     rw [← hΔ]
     generalize Coalgebra.comul (R := R) x = cx
     induction cx using TensorProduct.inductionOn with
     | tmul a b =>
-      simp only [TensorProduct.map_tmul, LinearMap.comp_apply, LinearEquiv.coe_coe]
+      simp only [TensorProduct.map_tmul, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
       change of (α.symm (α a)) ⊗ₜ[R] of (α.symm (α b)) =
         twist (R := R) (of (α.symm a)) ⊗ₜ[R] twist (R := R) (of (α.symm b))
       simp
@@ -268,12 +233,12 @@ noncomputable instance instMonoidalHomHopfAlgebra : MonoidalHomHopfAlgebra R (Ya
     apply LinearMap.ext
     intro ⟨x⟩
     change Coalgebra.counit (R := R) (α x) = Coalgebra.counit (R := R) x
-    exact CoalgHomClass.counit_comp_apply (α.toCoalgEquiv : H →ₗc[R] H) x
+    exact CoalgHomClass.counit_comp_apply α.toCoalgEquiv.toCoalgHom x
   hom_coassoc := by
     apply LinearMap.ext
     intro ⟨x⟩
     have hco := DFunLike.congr_fun (Coalgebra.coassoc (R := R) (A := H)) x
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hco
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hco
     have h_lhs :
         (TensorProduct.map (twistInv (R := R)).toLinearMap (yauComul R H α))
             (yauComul R H α (of x)) =
@@ -290,13 +255,13 @@ noncomputable instance instMonoidalHomHopfAlgebra : MonoidalHomHopfAlgebra R (Ya
       generalize Coalgebra.comul (R := R) x = cx
       induction cx using TensorProduct.inductionOn with
       | tmul a b =>
-        simp only [TensorProduct.map_tmul, LinearMap.comp_apply, LinearEquiv.coe_coe,
+        simp only [TensorProduct.map_tmul, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
           LinearMap.lTensor_tmul]
-        have hΔ := CoalgHomClass.map_comp_comul_apply (α.symm.toCoalgEquiv : H →ₗc[R] H) b
+        have hΔ := CoalgHomClass.map_comp_comul_apply α.symm.toCoalgEquiv.toCoalgHom b
         rw [yauComul_eq_map]
         change _ ⊗ₜ[R] (TensorProduct.map _ _) (Coalgebra.comul (R := R) (α.symm b)) = _
         change _ ⊗ₜ[R] (TensorProduct.map _ _)
-          (Coalgebra.comul (R := R) ((α.symm.toCoalgEquiv : H →ₗc[R] H) b)) = _
+          (Coalgebra.comul (R := R) (α.symm.toCoalgEquiv.toCoalgHom b)) = _
         rw [← hΔ]
         generalize Coalgebra.comul (R := R) b = cb
         induction cb using TensorProduct.inductionOn with
@@ -323,15 +288,15 @@ noncomputable instance instMonoidalHomHopfAlgebra : MonoidalHomHopfAlgebra R (Ya
       generalize Coalgebra.comul (R := R) x = cx
       induction cx using TensorProduct.inductionOn with
       | tmul a b =>
-        simp only [TensorProduct.map_tmul, LinearMap.comp_apply, LinearEquiv.coe_coe,
+        simp only [TensorProduct.map_tmul, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
           LinearMap.rTensor_tmul]
-        have hΔ := CoalgHomClass.map_comp_comul_apply (α.symm.toCoalgEquiv : H →ₗc[R] H) a
+        have hΔ := CoalgHomClass.map_comp_comul_apply α.symm.toCoalgEquiv.toCoalgHom a
         rw [yauComul_eq_map]
         change (TensorProduct.assoc R _ _ _).toLinearMap
             ((TensorProduct.map _ _) (Coalgebra.comul (R := R) (α.symm a)) ⊗ₜ[R] _) = _
         change (TensorProduct.assoc R _ _ _).toLinearMap
             ((TensorProduct.map _ _)
-              (Coalgebra.comul (R := R) ((α.symm.toCoalgEquiv : H →ₗc[R] H) a)) ⊗ₜ[R] _) = _
+              (Coalgebra.comul (R := R) (α.symm.toCoalgEquiv.toCoalgHom a)) ⊗ₜ[R] _) = _
         rw [← hΔ]
         generalize Coalgebra.comul (R := R) a = ca
         induction ca using TensorProduct.inductionOn with
@@ -368,13 +333,13 @@ noncomputable instance instMonoidalHomHopfAlgebra : MonoidalHomHopfAlgebra R (Ya
       intro cx
       induction cx using TensorProduct.inductionOn with
       | tmul a b =>
-        simp only [TensorProduct.map_tmul, LinearMap.comp_apply, LinearEquiv.coe_coe,
+        simp only [TensorProduct.map_tmul, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
           linearEquiv_symm_apply, linearEquiv_of, LinearMap.id_apply, TensorProduct.lid_tmul]
-        have hε := CoalgHomClass.counit_comp_apply (α.symm.toCoalgEquiv : H →ₗc[R] H) a
+        have hε := CoalgHomClass.counit_comp_apply α.symm.toCoalgEquiv.toCoalgHom a
         change Coalgebra.counit (R := R) (α.symm a) • of (α.symm b) =
           of (α.symm (Coalgebra.counit (R := R) a • b))
         rw [show Coalgebra.counit (R := R) (α.symm a) =
-            Coalgebra.counit (R := R) ((α.symm.toCoalgEquiv : H →ₗc[R] H) a) from rfl, hε,
+            Coalgebra.counit (R := R) (α.symm.toCoalgEquiv.toCoalgHom a) from rfl, hε,
           map_smul]
         rfl
       | add u v hu hv =>
@@ -404,13 +369,13 @@ noncomputable instance instMonoidalHomHopfAlgebra : MonoidalHomHopfAlgebra R (Ya
       intro cx
       induction cx using TensorProduct.inductionOn with
       | tmul a b =>
-        simp only [TensorProduct.map_tmul, LinearMap.comp_apply, LinearEquiv.coe_coe,
+        simp only [TensorProduct.map_tmul, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
           LinearMap.id_apply, linearEquiv_symm_apply, linearEquiv_of, TensorProduct.rid_tmul]
-        have hε := CoalgHomClass.counit_comp_apply (α.symm.toCoalgEquiv : H →ₗc[R] H) b
+        have hε := CoalgHomClass.counit_comp_apply α.symm.toCoalgEquiv.toCoalgHom b
         change Coalgebra.counit (R := R) (α.symm b) • of (α.symm a) =
           of (α.symm (Coalgebra.counit (R := R) b • a))
         rw [show Coalgebra.counit (R := R) (α.symm b) =
-            Coalgebra.counit (R := R) ((α.symm.toCoalgEquiv : H →ₗc[R] H) b) from rfl, hε,
+            Coalgebra.counit (R := R) (α.symm.toCoalgEquiv.toCoalgHom b) from rfl, hε,
           map_smul]
         rfl
       | add u v hu hv =>
@@ -426,12 +391,12 @@ noncomputable instance instMonoidalHomHopfAlgebra : MonoidalHomHopfAlgebra R (Ya
         ((TensorProduct.tensorTensorTensorComm R (YauTwist R H α) (YauTwist R H α)
           (YauTwist R H α) (YauTwist R H α)).toLinearMap
           (yauComul R H α (of x) ⊗ₜ[R] yauComul R H α (of y)))
-    have hΔα := CoalgHomClass.map_comp_comul_apply (α.toCoalgEquiv : H →ₗc[R] H) (x * y)
+    have hΔα := CoalgHomClass.map_comp_comul_apply α.toCoalgEquiv.toCoalgHom (x * y)
     have hΔmul := Bialgebra.comul_mul (R := R) x y
     rw [yauComul_eq_map]
     change (TensorProduct.map _ _) (Coalgebra.comul (R := R) (α (x * y))) = _
     change (TensorProduct.map _ _)
-        (Coalgebra.comul (R := R) ((α.toCoalgEquiv : H →ₗc[R] H) (x * y))) = _
+        (Coalgebra.comul (R := R) (α.toCoalgEquiv.toCoalgHom (x * y))) = _
     rw [← hΔα, hΔmul]
     rw [yauComul_eq_map, yauComul_eq_map]
     generalize Coalgebra.comul (R := R) x = cx
@@ -441,7 +406,7 @@ noncomputable instance instMonoidalHomHopfAlgebra : MonoidalHomHopfAlgebra R (Ya
       induction cy using TensorProduct.inductionOn with
       | tmul y₁ y₂ =>
         simp only [Algebra.TensorProduct.tmul_mul_tmul, TensorProduct.map_tmul,
-          LinearMap.comp_apply, LinearEquiv.coe_coe, linearEquiv_symm_apply,
+          LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, linearEquiv_symm_apply,
           TensorProduct.tensorTensorTensorComm_tmul]
         change of (α.symm (α (x₁ * y₁))) ⊗ₜ[R] of (α.symm (α (x₂ * y₂))) =
           yauMul R H α (of (α.symm x₁) ⊗ₜ[R] of (α.symm y₁)) ⊗ₜ[R]
@@ -456,14 +421,14 @@ noncomputable instance instMonoidalHomHopfAlgebra : MonoidalHomHopfAlgebra R (Ya
   comul_one := by
     rw [yauComul_eq_map, Bialgebra.comul_one]
     simp only [Algebra.TensorProduct.one_def, TensorProduct.map_tmul, LinearMap.comp_apply,
-      LinearEquiv.coe_coe, linearEquiv_symm_apply]
+      LinearEquiv.coe_toLinearMap, linearEquiv_symm_apply]
     change of (α.symm 1) ⊗ₜ[R] of (α.symm 1) = of 1 ⊗ₜ[R] of 1
     rw [map_one]
   counit_hmul a b := by
     rcases a with ⟨x⟩; rcases b with ⟨y⟩
     change Coalgebra.counit (R := R) (α (x * y)) =
       Coalgebra.counit (R := R) x * Coalgebra.counit (R := R) y
-    have hε := CoalgHomClass.counit_comp_apply (α.toCoalgEquiv : H →ₗc[R] H) (x * y)
+    have hε := CoalgHomClass.counit_comp_apply α.toCoalgEquiv.toCoalgHom (x * y)
     change Coalgebra.counit (R := R) (α (x * y)) = Coalgebra.counit (x * y) at hε
     rw [hε, Bialgebra.counit_mul]
   counit_one := by
@@ -475,7 +440,7 @@ noncomputable instance instMonoidalHomHopfAlgebra : MonoidalHomHopfAlgebra R (Ya
     apply LinearMap.ext
     intro ⟨x⟩
     change of (HopfAlgebra.antipode R (α x)) = of (α (HopfAlgebra.antipode R x))
-    rw [map_antipode_of_bialgEquiv]
+    rw [BialgHomClass.map_antipode]
   mul_antipode_comul := by
     apply LinearMap.ext
     intro ⟨x⟩
@@ -494,12 +459,12 @@ noncomputable instance instMonoidalHomHopfAlgebra : MonoidalHomHopfAlgebra R (Ya
       intro cx
       induction cx using TensorProduct.inductionOn with
       | tmul a b =>
-        simp only [TensorProduct.map_tmul, LinearMap.comp_apply, LinearEquiv.coe_coe,
+        simp only [TensorProduct.map_tmul, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
           linearEquiv_symm_apply, linearEquiv_of, LinearMap.id_apply, yauMul_tmul,
           LinearMap.rTensor_tmul, LinearMap.mul'_apply]
         change of (α (HopfAlgebra.antipode R (α.symm a) * α.symm b)) =
           of (HopfAlgebra.antipode R a * b)
-        rw [← map_antipode_of_bialgEquiv (α.symm) a, ← map_mul α.symm]
+        rw [← BialgHomClass.map_antipode α.symm a, ← map_mul α.symm]
         simp
       | add u v hu hv =>
         simp only [map_add, hu, hv]
@@ -524,12 +489,12 @@ noncomputable instance instMonoidalHomHopfAlgebra : MonoidalHomHopfAlgebra R (Ya
       intro cx
       induction cx using TensorProduct.inductionOn with
       | tmul a b =>
-        simp only [TensorProduct.map_tmul, LinearMap.comp_apply, LinearEquiv.coe_coe,
+        simp only [TensorProduct.map_tmul, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
           linearEquiv_symm_apply, linearEquiv_of, LinearMap.id_apply, yauMul_tmul,
           LinearMap.lTensor_tmul, LinearMap.mul'_apply]
         change of (α (α.symm a * HopfAlgebra.antipode R (α.symm b))) =
           of (a * HopfAlgebra.antipode R b)
-        rw [← map_antipode_of_bialgEquiv (α.symm) b, ← map_mul α.symm]
+        rw [← BialgHomClass.map_antipode α.symm b, ← map_mul α.symm]
         simp
       | add u v hu hv =>
         simp only [map_add, hu, hv]
@@ -570,44 +535,10 @@ end YauTwist
 
 /-! ### 2. Yau-twisted group monoidal Hom-Hopf algebras -/
 
-namespace TwistedGroupAlgebra
-
-/-- Bialgebra automorphism of `MonoidAlgebra R G` induced by a group automorphism `φ : G ≃* G`. -/
-noncomputable def bialgEquivOfMulEquiv (R : Type*) {G : Type*} [CommRing R] [Group G]
-    (φ : G ≃* G) : MonoidAlgebra R G ≃ₐc[R] MonoidAlgebra R G :=
-  BialgEquiv.ofBialgHom
-    (MonoidAlgebra.mapDomainBialgHom R φ.toMonoidHom)
-    (MonoidAlgebra.mapDomainBialgHom R φ.symm.toMonoidHom)
-    (by
-      rw [← MonoidAlgebra.mapDomainBialgHom_comp]
-      convert MonoidAlgebra.mapDomainBialgHom_id (R := R) (M := G)
-      ext g
-      simp)
-    (by
-      rw [← MonoidAlgebra.mapDomainBialgHom_comp]
-      convert MonoidAlgebra.mapDomainBialgHom_id (R := R) (M := G)
-      ext g
-      simp)
-
-@[simp]
-theorem bialgEquivOfMulEquiv_single (R : Type*) {G : Type*} [CommRing R] [Group G] (φ : G ≃* G)
-    (g : G) (r : R) :
-    bialgEquivOfMulEquiv R φ (MonoidAlgebra.single g r) = MonoidAlgebra.single (φ g) r :=
-  MonoidAlgebra.mapDomainBialgHom_single φ.toMonoidHom g r
-
-@[simp]
-theorem bialgEquivOfMulEquiv_symm_single (R : Type*) {G : Type*} [CommRing R] [Group G]
-    (φ : G ≃* G) (g : G) (r : R) :
-    (bialgEquivOfMulEquiv R φ).symm (MonoidAlgebra.single g r) =
-      MonoidAlgebra.single (φ.symm g) r :=
-  MonoidAlgebra.mapDomainBialgHom_single φ.symm.toMonoidHom g r
-
-end TwistedGroupAlgebra
-
 /-- The Yau-twisted group monoidal Hom-Hopf algebra `R[G]_φ` attached to a group `G` and an
 automorphism `φ : G ≃* G`. -/
 abbrev TwistedGroupAlgebra (R G : Type*) [CommRing R] [Group G] (φ : G ≃* G) : Type _ :=
-  YauTwist R (MonoidAlgebra R G) (TwistedGroupAlgebra.bialgEquivOfMulEquiv R φ)
+  YauTwist R (MonoidAlgebra R G) (MonoidAlgebra.domCongrBialgEquiv R R φ)
 
 namespace TwistedGroupAlgebra
 
@@ -622,17 +553,20 @@ noncomputable def single (g : G) (r : R) : TwistedGroupAlgebra R G φ :=
 @[simp]
 theorem twist_single (g : G) (r : R) :
     twist (R := R) (single φ g r) = single φ (φ g) r := by
-  simp [single]
+  simp only [single, YauTwist.twist_of]
+  exact congrArg YauTwist.of (MonoidAlgebra.domCongr_single (R := R) φ g r)
 
 @[simp]
 theorem twistInv_single (g : G) (r : R) :
     twistInv (R := R) (single φ g r) = single φ (φ.symm g) r := by
-  simp [single]
+  simp only [single, YauTwist.twistInv_of]
+  exact congrArg YauTwist.of (MonoidAlgebra.domCongr_single (R := R) φ.symm g r)
 
 @[simp]
 theorem hmul_single (g h : G) (r s : R) :
     hmul R (single φ g r) (single φ h s) = single φ (φ (g * h)) (r * s) := by
-  simp [single, MonoidAlgebra.single_mul_single]
+  simp only [single, YauTwist.hmul_of, MonoidAlgebra.single_mul_single]
+  exact congrArg YauTwist.of (MonoidAlgebra.domCongr_single (R := R) φ (g * h) (r * s))
 
 @[simp]
 theorem antipode_single (g : G) (r : R) :
@@ -666,10 +600,8 @@ theorem exists_hmul_hmul_ne_of_exists_apply_ne [Nontrivial R] (hφ : ∃ g : G, 
   have h1 : φ (φ g) ≠ φ g := fun h ↦ hg (φ.injective h)
   change (MonoidAlgebra.single (φ (φ g)) (1 : R)).coeff (φ (φ g)) =
     (MonoidAlgebra.single (φ (g * φ 1)) (1 : R)).coeff (φ (φ g)) at h0
-  rw [map_one, mul_one, MonoidAlgebra.coeff_single, MonoidAlgebra.coeff_single] at h0
-  classical
-  simp only [Finsupp.single_apply, ite_true] at h0
-  rw [ite_eq_right_iff.mpr (fun heq ↦ absurd heq h1.symm)] at h0
+  rw [map_one, mul_one, MonoidAlgebra.coeff_single, MonoidAlgebra.coeff_single,
+    Finsupp.single_eq_same, Finsupp.single_eq_of_ne h1] at h0
   exact one_ne_zero h0
 
 /-- Non-associativity witness on `Equiv.Perm (Fin 3)` twisted by transposition conjugation. -/
@@ -689,43 +621,11 @@ end TwistedGroupAlgebra
 
 /-! ### 3. Yau-twisted finite group function monoidal Hom-Hopf algebras -/
 
-namespace TwistedGroupDual
-
-/-- Bialgebra automorphism of `TauCeti.ConstantGroup.coordinateRing R G` (`Fun(G, R)`) induced
-by pullback along `φ⁻¹` for `φ : G ≃* G`. -/
-noncomputable def bialgEquivOfMulEquiv (R : Type*) {G : Type*} [CommRing R] [Group G] [Finite G]
-    (φ : G ≃* G) :
-    TauCeti.ConstantGroup.coordinateRing R G ≃ₐc[R] TauCeti.ConstantGroup.coordinateRing R G :=
-  BialgEquiv.ofBialgHom
-    (TauCeti.ConstantGroup.coordinateBialgHom R G G φ.symm.toMonoidHom)
-    (TauCeti.ConstantGroup.coordinateBialgHom R G G φ.toMonoidHom)
-    (by
-      apply BialgHom.coe_toAlgHom_injective
-      change ((TauCeti.ConstantGroup.coordinateBialgHom R G G φ.symm.toMonoidHom).toAlgHom.comp
-        (TauCeti.ConstantGroup.coordinateBialgHom R G G φ.toMonoidHom).toAlgHom) = AlgHom.id R _
-      simp only [TauCeti.ConstantGroup.coordinateBialgHom_toAlgHom,
-        ← TauCeti.ConstantGroup.coordinateMap_comp]
-      convert TauCeti.ConstantGroup.coordinateMap_id R G
-      ext g
-      simp)
-    (by
-      apply BialgHom.coe_toAlgHom_injective
-      change ((TauCeti.ConstantGroup.coordinateBialgHom R G G φ.toMonoidHom).toAlgHom.comp
-        (TauCeti.ConstantGroup.coordinateBialgHom R G G
-          φ.symm.toMonoidHom).toAlgHom) = AlgHom.id R _
-      simp only [TauCeti.ConstantGroup.coordinateBialgHom_toAlgHom,
-        ← TauCeti.ConstantGroup.coordinateMap_comp]
-      convert TauCeti.ConstantGroup.coordinateMap_id R G
-      ext g
-      simp)
-
-end TwistedGroupDual
-
 /-- The Yau-twisted finite group function monoidal Hom-Hopf algebra `Fun(G, R)_φ` attached to a
 finite group `G` and group automorphism `φ : G ≃* G`. -/
 abbrev TwistedGroupDual (R G : Type*) [CommRing R] [Group G] [Finite G] (φ : G ≃* G) : Type _ :=
   YauTwist R (TauCeti.ConstantGroup.coordinateRing R G)
-    (TwistedGroupDual.bialgEquivOfMulEquiv R φ)
+    (TauCeti.ConvolutionDual.mapEquiv R (MonoidAlgebra.domCongrBialgEquiv R R φ.symm))
 
 namespace TwistedGroupDual
 
@@ -747,35 +647,27 @@ theorem funEquiv_delta [DecidableEq G] (g : G) :
   change TauCeti.ConstantGroup.functionAlgEquiv R G (TauCeti.ConstantGroup.delta R G g) = _
   simp
 
-private lemma bialgEquivOfMulEquiv_apply (f : TauCeti.ConstantGroup.coordinateRing R G) :
-    bialgEquivOfMulEquiv R φ f =
-      TauCeti.ConstantGroup.coordinateMap R G G φ.symm.toMonoidHom f := by
-  change (TauCeti.ConstantGroup.coordinateBialgHom R G G φ.symm.toMonoidHom).toAlgHom f = _
-  rw [TauCeti.ConstantGroup.coordinateBialgHom_toAlgHom]
-
-private lemma bialgEquivOfMulEquiv_symm_apply (f : TauCeti.ConstantGroup.coordinateRing R G) :
-    (bialgEquivOfMulEquiv R φ).symm f =
-      TauCeti.ConstantGroup.coordinateMap R G G φ.toMonoidHom f := by
-  change (TauCeti.ConstantGroup.coordinateBialgHom R G G φ.toMonoidHom).toAlgHom f = _
-  rw [TauCeti.ConstantGroup.coordinateBialgHom_toAlgHom]
-
 @[simp]
 theorem funEquiv_twist (x : TwistedGroupDual R G φ) (g : G) :
     funEquiv φ (twist (R := R) x) g = funEquiv φ x (φ.symm g) := by
   rcases x with ⟨f⟩
-  change TauCeti.ConstantGroup.functionAlgEquiv R G (bialgEquivOfMulEquiv R φ f) g =
+  change TauCeti.ConstantGroup.functionAlgEquiv R G
+      (TauCeti.ConvolutionDual.mapEquiv R (MonoidAlgebra.domCongrBialgEquiv R R φ.symm) f) g =
     TauCeti.ConstantGroup.functionAlgEquiv R G f (φ.symm g)
-  rw [bialgEquivOfMulEquiv_apply]
-  exact TauCeti.ConstantGroup.functionAlgEquiv_coordinateMap_apply R G G φ.symm.toMonoidHom f g
+  simp only [TauCeti.ConstantGroup.functionAlgEquiv_apply, TauCeti.ConvolutionDual.mapEquiv_apply,
+    TauCeti.ConvolutionDual.map_apply_apply]
+  exact congrArg f.ofConv (MonoidAlgebra.domCongr_single (R := R) φ.symm g 1)
 
 @[simp]
 theorem funEquiv_hmul (x y : TwistedGroupDual R G φ) (g : G) :
     funEquiv φ (hmul R x y) g = funEquiv φ x (φ.symm g) * funEquiv φ y (φ.symm g) := by
   rcases x with ⟨f₁⟩; rcases y with ⟨f₂⟩
-  change TauCeti.ConstantGroup.functionAlgEquiv R G (bialgEquivOfMulEquiv R φ (f₁ * f₂)) g = _
-  rw [bialgEquivOfMulEquiv_apply, TauCeti.ConstantGroup.functionAlgEquiv_coordinateMap_apply,
-    map_mul, Pi.mul_apply]
-  rfl
+  change TauCeti.ConstantGroup.functionAlgEquiv R G
+      (TauCeti.ConvolutionDual.mapEquiv R (MonoidAlgebra.domCongrBialgEquiv R R φ.symm)
+        (f₁ * f₂)) g = _
+  rw [map_mul, map_mul, Pi.mul_apply]
+  exact congrArg₂ (· * ·) (funEquiv_twist φ (YauTwist.of f₁) g)
+    (funEquiv_twist φ (YauTwist.of f₂) g)
 
 theorem funEquiv_one (g : G) :
     funEquiv φ (one (R := R) (A := TwistedGroupDual R G φ)) g = 1 := by
@@ -852,31 +744,27 @@ theorem comul_eval (g₁ g₂ : G) (u : TwistedGroupDual R G φ) :
   generalize Coalgebra.comul (R := R) f = cf
   induction cf using TensorProduct.inductionOn with
   | tmul u₁ u₂ =>
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, TensorProduct.map_tmul,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, TensorProduct.map_tmul,
       TensorProduct.lid_tmul, LinearMap.proj_apply, smul_eq_mul,
       TauCeti.ConvolutionDual.dualDistribEquiv_tmul_apply]
-    have h1 : funEquiv φ (YauTwist.of ((bialgEquivOfMulEquiv R φ).symm u₁)) g₁ =
-        u₁.ofConv (MonoidAlgebra.single (φ g₁) 1) := by
+    have heval (v : TauCeti.ConstantGroup.coordinateRing R G) (g : G) :
+        funEquiv φ (YauTwist.of ((TauCeti.ConvolutionDual.mapEquiv R
+            (MonoidAlgebra.domCongrBialgEquiv R R φ.symm)).symm v)) g =
+          v.ofConv (MonoidAlgebra.single (φ g) 1) := by
       change TauCeti.ConstantGroup.functionAlgEquiv R G
-          ((bialgEquivOfMulEquiv R φ).symm u₁) g₁ =
-        u₁.ofConv (MonoidAlgebra.single (φ g₁) 1)
-      rw [bialgEquivOfMulEquiv_symm_apply,
-        TauCeti.ConstantGroup.functionAlgEquiv_coordinateMap_apply,
-        TauCeti.ConstantGroup.functionAlgEquiv_apply]
-      rfl
-    have h2 : funEquiv φ (YauTwist.of ((bialgEquivOfMulEquiv R φ).symm u₂)) g₂ =
-        u₂.ofConv (MonoidAlgebra.single (φ g₂) 1) := by
-      change TauCeti.ConstantGroup.functionAlgEquiv R G
-          ((bialgEquivOfMulEquiv R φ).symm u₂) g₂ =
-        u₂.ofConv (MonoidAlgebra.single (φ g₂) 1)
-      rw [bialgEquivOfMulEquiv_symm_apply,
-        TauCeti.ConstantGroup.functionAlgEquiv_coordinateMap_apply,
-        TauCeti.ConstantGroup.functionAlgEquiv_apply]
-      rfl
-    change funEquiv φ (YauTwist.of ((bialgEquivOfMulEquiv R φ).symm u₁)) g₁ *
-        funEquiv φ (YauTwist.of ((bialgEquivOfMulEquiv R φ).symm u₂)) g₂ =
+          ((TauCeti.ConvolutionDual.mapEquiv R
+            (MonoidAlgebra.domCongrBialgEquiv R R φ.symm)).symm v) g =
+        v.ofConv (MonoidAlgebra.single (φ g) 1)
+      simp only [TauCeti.ConstantGroup.functionAlgEquiv_apply,
+        TauCeti.ConvolutionDual.mapEquiv_symm, TauCeti.ConvolutionDual.mapEquiv_apply,
+        TauCeti.ConvolutionDual.map_apply_apply]
+      exact congrArg v.ofConv (MonoidAlgebra.domCongr_single (R := R) φ g 1)
+    change funEquiv φ (YauTwist.of ((TauCeti.ConvolutionDual.mapEquiv R
+          (MonoidAlgebra.domCongrBialgEquiv R R φ.symm)).symm u₁)) g₁ *
+        funEquiv φ (YauTwist.of ((TauCeti.ConvolutionDual.mapEquiv R
+          (MonoidAlgebra.domCongrBialgEquiv R R φ.symm)).symm u₂)) g₂ =
       u₁.ofConv (MonoidAlgebra.single (φ g₁) 1) * u₂.ofConv (MonoidAlgebra.single (φ g₂) 1)
-    rw [h1, h2]
+    rw [heval u₁ g₁, heval u₂ g₂]
   | add x y hx hy =>
     simp only [map_add, hx, hy]
     rfl

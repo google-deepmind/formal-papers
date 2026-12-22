@@ -15,6 +15,12 @@ coloring, via induction on the number of edges and greedy extension at a degree-
 
 - `SimpleGraph.IsAcyclic.isIntervalColorable_of_ne_bot`: every nonempty finite acyclic simple graph
   (forest) is interval colorable (`G.IsIntervalColorable`).
+
+## References
+
+* MacKenzie Carr, Eun-Kyung Cho, Nicholas Crawford, Vesna Iršič, Leilani Pai, et al., *On the
+  interval coloring impropriety of graphs*, arXiv:2312.14881 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -305,16 +311,17 @@ private lemma exists_degree_eq_one_of_isAcyclic [Finite V] {F : SimpleGraph V}
   obtain ⟨v, hv⟩ := hlt
   have hv_pos : 0 < F'.degree v := by
     rw [← F'.card_neighborFinset_eq_degree, Finset.card_pos]
-    have hex : ∃ w : V, F.Adj v.1 w := by
-      by_contra hnone; push Not at hnone; exact v.2 hnone
+    have hex : ∃ w : V, F.Adj v.val w := by
+      by_contra hnone; push Not at hnone; exact v.property hnone
     obtain ⟨w, hw⟩ := hex
-    have hwS : w ∈ S := fun hiso ↦ hiso v.1 hw.symm
+    have hwS : w ∈ S := fun hiso ↦ hiso v.val hw.symm
     exact ⟨⟨w, hwS⟩, (F'.mem_neighborFinset v ⟨w, hwS⟩).mpr hw⟩
   have hv1 : F'.degree v = 1 := by omega
   obtain ⟨u, hu⟩ := Finset.card_eq_one.mp (F'.card_neighborFinset_eq_degree v ▸ hv1)
-  have huv : F.Adj v.1 u.1 := (F'.mem_neighborFinset v u).mp (hu ▸ Finset.mem_singleton_self u)
-  refine ⟨v.1, u.1, huv, fun w hw ↦ ?_⟩
-  have hwS : w ∈ S := fun hiso ↦ hiso v.1 hw.symm
+  have huv : F.Adj v.val u.val :=
+    (F'.mem_neighborFinset v u).mp (hu ▸ Finset.mem_singleton_self u)
+  refine ⟨v.val, u.val, huv, fun w hw ↦ ?_⟩
+  have hwS : w ∈ S := fun hiso ↦ hiso v.val hw.symm
   have hmem : (⟨w, hwS⟩ : S) ∈ F'.neighborFinset v := (F'.mem_neighborFinset v ⟨w, hwS⟩).mpr hw
   rw [hu, Finset.mem_singleton] at hmem
   exact congrArg Subtype.val hmem

@@ -44,6 +44,8 @@ that from any finite family of pairwise disjoint blocks `J : Fin K → Finset ι
 - P. Casazza, G. Kutyniok, D. Speegle, and J. Tremain, *A decomposition theorem for frames and the
   Feichtinger Conjecture*, Proc. Amer. Math. Soc. **136** (2008), no. 6, 2043–2053,
   doi:10.1090/s0002-9939-08-09264-2.
+* James Tian, *Normalized Orbit Frames and Essential Spectrum, II*, arXiv:2610.19545 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -210,7 +212,7 @@ theorem not_bownikLondner_selector_without_disjoint (𝕜 : Type*) [RCLike 𝕜]
   obtain ⟨sel, hsel, hr⟩ := h J horth.1 horth.isBesselFamily hcard
   let f : Fin (N + 1) → Fin N := fun j ↦ ⟨sel j, Finset.mem_range.mp (hsel j)⟩
   obtain ⟨j₁, j₂, hj_ne, hfeq⟩ := Fintype.exists_ne_map_eq_of_card_lt f (by simp)
-  exact not_isRieszSequence_of_eq hε₁ hj_ne (congrArg (fun x : Fin N ↦ u x.1) hfeq) hr
+  exact not_isRieszSequence_of_eq hε₁ hj_ne (congrArg (fun x : Fin N ↦ u x.val) hfeq) hr
 
 universe u w in
 /-- Sharpness of the linear Bessel factor `B` in
@@ -244,9 +246,9 @@ theorem not_bownikLondner_selector_without_bessel_dependence (𝕜 : Type u) [RC
       nlinarith [norm_nonneg ⟪e₀, x⟫_𝕜, norm_nonneg x]
     exact mul_le_mul_of_nonneg_left hcs (Nat.cast_nonneg _)
   let emb₀ : Fin M ↪ ULift.{w} (Fin (2 * M)) :=
-    ⟨fun k ↦ ULift.up.{w} ⟨k.1, by omega⟩, fun a b hab ↦ Fin.ext (by simpa using hab)⟩
+    ⟨fun k ↦ ULift.up.{w} ⟨k.val, by omega⟩, fun a b hab ↦ Fin.ext (by simpa using hab)⟩
   let emb₁ : Fin M ↪ ULift.{w} (Fin (2 * M)) :=
-    ⟨fun k ↦ ULift.up.{w} ⟨M + k.1, by omega⟩, fun a b hab ↦ Fin.ext (by simpa using hab)⟩
+    ⟨fun k ↦ ULift.up.{w} ⟨M + k.val, by omega⟩, fun a b hab ↦ Fin.ext (by simpa using hab)⟩
   let J : Fin 2 → Finset (ULift.{w} (Fin (2 * M))) := fun j ↦
     if j = 0 then Finset.univ.map emb₀ else Finset.univ.map emb₁
   have hdisj_01 : Disjoint (Finset.univ.map emb₀) (Finset.univ.map emb₁) := by
@@ -254,7 +256,7 @@ theorem not_bownikLondner_selector_without_bessel_dependence (𝕜 : Type u) [RC
     intro z hz₀ hz₁
     rcases Finset.mem_map.mp hz₀ with ⟨a, -, rfl⟩
     rcases Finset.mem_map.mp hz₁ with ⟨b, -, hab⟩
-    have hval : M + b.1 = a.1 := congrArg (fun x : ULift.{w} (Fin (2 * M)) ↦ x.down.1) hab
+    have hval : M + b.val = a.val := congrArg (fun x : ULift.{w} (Fin (2 * M)) ↦ x.down.val) hab
     omega
   have hdisj : Pairwise (Disjoint on J) := by
     intro j₁ j₂ hj_ne

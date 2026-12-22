@@ -34,6 +34,12 @@ matrix permutation and similarity Schur-stability permanence lemmas and concrete
 - `Matrix.isDetectable_iff_pbh`: real Popov–Belevitch–Hautus criterion for `Matrix.IsDetectable`.
 - `Matrix.exists_isDetectable_unstable_pbh_fin_two`,
   `Matrix.exists_not_isDetectable_pbh_fin_two`: concrete `Fin 2` PBH detectability witnesses.
+
+## References
+
+* He Kong, Salah Sukkarieh, Travis J. Arnold, Tianshi Chen, Biqiang Mu, et al., *Identifiability
+  Analysis of Noise Covariances for LTI Stochastic Systems with Unknown Inputs*,
+  arXiv:2209.07104 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -178,7 +184,7 @@ private lemma isDetectable_of_pbh_fin {m k : ℕ} {A : Matrix (Fin m) (Fin m) �
     have hmapU : (unobservableSubmodule Ablk Cblk).map φ.toLinearMap =
         unobservableSubmodule A C := by
       ext v
-      simp only [Submodule.mem_map, LinearEquiv.coe_coe, mem_unobservableSubmodule_iff]
+      simp only [Submodule.mem_map, LinearEquiv.coe_toLinearMap, mem_unobservableSubmodule_iff]
       constructor
       · rintro ⟨w, hw, rfl⟩ t
         rw [← mulVec_mulVec, show φ w = P⁻¹ *ᵥ (w ∘ e.symm) from rfl, hA_conj, hC_conj,
@@ -212,11 +218,11 @@ private lemma isDetectable_of_pbh_fin {m k : ℕ} {A : Matrix (Fin m) (Fin m) �
       simp [Cblk, fromCols_mulVec]
     let eU₁ : (Fin (m - r) → ℝ) ≃ₗ[ℝ] U₁ :=
       { toFun := fun x ↦ ⟨Sum.elim x 0, fun _ ↦ rfl⟩
-        invFun := fun w ↦ w.1 ∘ Sum.inl
+        invFun := fun w ↦ w.val ∘ Sum.inl
         map_add' := fun x y ↦ Subtype.ext (by ext (i | j) <;> simp)
         map_smul' := fun c x ↦ Subtype.ext (by ext (i | j) <;> simp)
         left_inv := fun _ ↦ rfl
-        right_inv := fun w ↦ Subtype.ext (by ext (i | j) <;> [rfl; exact (w.2 j).symm]) }
+        right_inv := fun w ↦ Subtype.ext (by ext (i | j) <;> [rfl; exact (w.property j).symm]) }
     have hfinU₁ : Module.finrank ℝ U₁ = m - r := by
       rw [← eU₁.finrank_eq, Module.finrank_fintype_fun_eq_card, Fintype.card_fin]
     have hU₁_eq : U₁ = unobservableSubmodule Ablk Cblk :=

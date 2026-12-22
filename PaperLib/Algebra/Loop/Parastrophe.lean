@@ -50,6 +50,11 @@ and distributivity of quotients).
   distributive quasigroups, nuclei, cosets, and quotients.
 - `Quasigroup.MidpointZMod3`, `Quasigroup.AffineGF4`:
   concrete finite `[Nontrivial]` commutative and non-commutative distributive quasigroup witnesses.
+
+## References
+
+* Anthony Oyem, Temitope Gbolahan Jaiyeola, *Parastrophes and Cosets of Soft Quasigroups*,
+  arXiv:2207.06582 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -107,13 +112,13 @@ theorem isSubquasigroup_univ (Q : Type*) [Quasigroup Q] [Nonempty Q] :
 @[instance_reducible]
 def IsSubquasigroup.quasigroup {Q : Type*} [Quasigroup Q] {H : Set Q}
     (hH : IsSubquasigroup Q H) : Quasigroup H where
-  mul x y := ⟨x.1 * y.1, hH.2.1 x.2 y.2⟩
-  ldiv x y := ⟨ldiv x.1 y.1, hH.2.2.1 x.2 y.2⟩
-  rdiv x y := ⟨rdiv x.1 y.1, hH.2.2.2 x.2 y.2⟩
-  mul_ldiv_cancel x y := Subtype.ext (mul_ldiv_cancel x.1 y.1)
-  ldiv_mul_cancel x y := Subtype.ext (ldiv_mul_cancel x.1 y.1)
-  rdiv_mul_cancel x y := Subtype.ext (rdiv_mul_cancel x.1 y.1)
-  mul_rdiv_cancel x y := Subtype.ext (mul_rdiv_cancel x.1 y.1)
+  mul x y := ⟨x.val * y.val, hH.2.1 x.property y.property⟩
+  ldiv x y := ⟨ldiv x.val y.val, hH.2.2.1 x.property y.property⟩
+  rdiv x y := ⟨rdiv x.val y.val, hH.2.2.2 x.property y.property⟩
+  mul_ldiv_cancel x y := Subtype.ext (mul_ldiv_cancel x.val y.val)
+  ldiv_mul_cancel x y := Subtype.ext (ldiv_mul_cancel x.val y.val)
+  rdiv_mul_cancel x y := Subtype.ext (rdiv_mul_cancel x.val y.val)
+  mul_rdiv_cancel x y := Subtype.ext (mul_rdiv_cancel x.val y.val)
 
 /-- In a loop `L`, a subset `H` is a subloop if and only if `H` is a subquasigroup containing
 `1`. -/
@@ -242,7 +247,7 @@ noncomputable def equivLeftCosets {H : Set Q} {e : Q} (hH : H = {x : Q | r x e})
     ext w
     simp only [Set.mem_ofPred_eq]
     exact ⟨fun h ↦ hr.1.trans h hab, fun h ↦ hr.1.trans h (hr.1.symm hab)⟩
-  invFun c := mk hr (c.2.choose * e)
+  invFun c := mk hr (c.property.choose * e)
   left_inv := _root_.Quotient.ind fun z ↦ by
     let p : leftCoset (rdiv z e) H ∈ Set.range fun x : Q ↦ leftCoset x H := ⟨rdiv z e, rfl⟩
     change mk hr (p.choose * e) = mk hr z
@@ -256,9 +261,9 @@ noncomputable def equivLeftCosets {H : Set Q} {e : Q} (hH : H = {x : Q | r x e})
     exact hmem
   right_inv c := by
     apply Subtype.ext
-    change leftCoset (rdiv (c.2.choose * e) e) H = c.1
+    change leftCoset (rdiv (c.property.choose * e) e) H = c.val
     rw [mul_rdiv_cancel]
-    exact c.2.choose_spec
+    exact c.property.choose_spec
 
 /-- Canonical bijection between `Quasigroup.Quotient hr` and the set of right cosets
 `Set.range (fun x : Q ↦ rightCoset H x)` when `H = {x | r x e}`. -/
@@ -272,7 +277,7 @@ noncomputable def equivRightCosets {H : Set Q} {e : Q} (hH : H = {x : Q | r x e}
     ext w
     simp only [Set.mem_ofPred_eq]
     exact ⟨fun h ↦ hr.1.trans h hab, fun h ↦ hr.1.trans h (hr.1.symm hab)⟩
-  invFun c := mk hr (e * c.2.choose)
+  invFun c := mk hr (e * c.property.choose)
   left_inv := _root_.Quotient.ind fun z ↦ by
     let p : rightCoset H (ldiv e z) ∈ Set.range fun x : Q ↦ rightCoset H x := ⟨ldiv e z, rfl⟩
     change mk hr (e * p.choose) = mk hr z
@@ -286,9 +291,9 @@ noncomputable def equivRightCosets {H : Set Q} {e : Q} (hH : H = {x : Q | r x e}
     exact hmem
   right_inv c := by
     apply Subtype.ext
-    change rightCoset H (ldiv e (e * c.2.choose)) = c.1
+    change rightCoset H (ldiv e (e * c.property.choose)) = c.val
     rw [ldiv_mul_cancel]
-    exact c.2.choose_spec
+    exact c.property.choose_spec
 
 end Quotient
 
@@ -964,14 +969,14 @@ def leftCosetMulEquiv {H : Set Q} (hH : IsSubquasigroup Q H) (x : Q) :
     (@Quasigroup.toMul H (IsSubquasigroup.quasigroup hH))
     (@Quasigroup.toMul (leftCoset x H)
       (IsSubquasigroup.quasigroup (hQ.isSubquasigroup_leftCoset hH x)))
-    { toFun := fun y ↦ ⟨x * y.1, y.1, y.2, rfl⟩
-      invFun := fun z ↦ ⟨ldiv x z.1, by
-        obtain ⟨y, hy, hyz⟩ := z.2
+    { toFun := fun y ↦ ⟨x * y.val, y.val, y.property, rfl⟩
+      invFun := fun z ↦ ⟨ldiv x z.val, by
+        obtain ⟨y, hy, hyz⟩ := z.property
         rw [← hyz, ldiv_mul_cancel]
         exact hy⟩
-      left_inv := fun y ↦ Subtype.ext (ldiv_mul_cancel x y.1)
-      right_inv := fun z ↦ Subtype.ext (mul_ldiv_cancel x z.1) }
-    (fun y z ↦ Subtype.ext (hQ.1 x y.1 z.1))
+      left_inv := fun y ↦ Subtype.ext (ldiv_mul_cancel x y.val)
+      right_inv := fun z ↦ Subtype.ext (mul_ldiv_cancel x z.val) }
+    (fun y z ↦ Subtype.ext (hQ.1 x y.val z.val))
 
 /-- Every right coset `H * x` of a subquasigroup `H` in a distributive quasigroup `Q` is
 isomorphic as a quasigroup to `H`. -/
@@ -984,14 +989,14 @@ def rightCosetMulEquiv {H : Set Q} (hH : IsSubquasigroup Q H) (x : Q) :
     (@Quasigroup.toMul H (IsSubquasigroup.quasigroup hH))
     (@Quasigroup.toMul (rightCoset H x)
       (IsSubquasigroup.quasigroup (hQ.isSubquasigroup_rightCoset hH x)))
-    { toFun := fun y ↦ ⟨y.1 * x, y.1, y.2, rfl⟩
-      invFun := fun z ↦ ⟨rdiv z.1 x, by
-        obtain ⟨y, hy, hyz⟩ := z.2
+    { toFun := fun y ↦ ⟨y.val * x, y.val, y.property, rfl⟩
+      invFun := fun z ↦ ⟨rdiv z.val x, by
+        obtain ⟨y, hy, hyz⟩ := z.property
         rw [← hyz, mul_rdiv_cancel]
         exact hy⟩
-      left_inv := fun y ↦ Subtype.ext (mul_rdiv_cancel y.1 x)
-      right_inv := fun z ↦ Subtype.ext (rdiv_mul_cancel z.1 x) }
-    (fun y z ↦ Subtype.ext (hQ.2 x y.1 z.1))
+      left_inv := fun y ↦ Subtype.ext (mul_rdiv_cancel y.val x)
+      right_inv := fun z ↦ Subtype.ext (rdiv_mul_cancel z.val x) }
+    (fun y z ↦ Subtype.ext (hQ.2 x y.val z.val))
 
 /-- Every left coset `x * H` of a normal subquasigroup `H` in a distributive quasigroup `Q` is a
 normal subquasigroup of `Q`. -/

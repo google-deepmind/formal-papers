@@ -68,6 +68,11 @@ decoder for Generalized Reed–Solomon (`grsCode`) evaluation codes over arbitra
   `TauCeti.gsWitnessEvalZMod13`, `TauCeti.injective_gsWitnessEvalZMod13`,
   `TauCeti.hammingMinDist_reedSolomonCode_zmod_thirteen`,
   `TauCeti.gsListDecode_zmod_thirteen_two_le_card_and_card_le_eight`.
+
+## References
+
+* Samin Riasat, Hessam Mahdavifar, *Decoding Analog Subspace Codes: Algorithms for
+  Character-Polynomial Codes*, arXiv:2407.03606 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -332,7 +337,7 @@ theorem natDegree_le_of_mem_bivarWeightedDegreeLE {F : Type*} [Semiring F] {w c 
     coeff_eq_zero_of_mem_bivarWeightedDegreeLE hw hQ hj
 
 private lemma coeff_sum_fin_monomial {R : Type*} [Semiring R] (n : ℕ) (g : Fin n → R) (m : ℕ) :
-    (∑ j : Fin n, Polynomial.monomial j.1 (g j)).coeff m =
+    (∑ j : Fin n, Polynomial.monomial j.val (g j)).coeff m =
       if hm : m < n then g ⟨m, hm⟩ else 0 := by
   rw [Polynomial.finsetSum_coeff]
   simp only [Polynomial.coeff_monomial]
@@ -340,10 +345,10 @@ private lemma coeff_sum_fin_monomial {R : Type*} [Semiring R] (n : ℕ) (g : Fin
   · rw [Finset.sum_eq_single_of_mem ⟨m, hm⟩ (Finset.mem_univ _)]
     · simp
     · intro j _ hne
-      have hj : j.1 ≠ m := fun h ↦ hne (Fin.ext h)
+      have hj : j.val ≠ m := fun h ↦ hne (Fin.ext h)
       simp [hj]
   · refine Finset.sum_eq_zero fun j _ ↦ ?_
-    have hj : j.1 ≠ m := fun h ↦ hm (h ▸ j.2)
+    have hj : j.val ≠ m := fun h ↦ hm (h ▸ j.isLt)
     simp [hj]
 
 /-- When `1 ≤ w`, `bivarWeightedDegreeLE F w c` is canonically `F`-linearly isomorphic to the
@@ -351,12 +356,12 @@ coordinate space `((j : Fin (c / w + 1)) × Fin (c + 1 - w * j.1)) → F` indexe
 monomial exponents `(j, u)`. -/
 def bivarWeightedDegreeLEEquiv (F : Type*) [Semiring F] {w : ℕ} (hw : 1 ≤ w) (c : ℕ) :
     bivarWeightedDegreeLE F w c ≃ₗ[F]
-      ((j : Fin (c / w + 1)) × Fin (c + 1 - w * j.1) → F) where
-  toFun Q idx := (Q.1.coeff idx.1.1).coeff idx.2.1
+      ((j : Fin (c / w + 1)) × Fin (c + 1 - w * j.val) → F) where
+  toFun Q idx := (Q.val.coeff idx.1.val).coeff idx.2.val
   invFun f :=
     ⟨∑ j : Fin (c / w + 1),
-        Polynomial.monomial j.1
-          (∑ u : Fin (c + 1 - w * j.1), Polynomial.monomial u.1 (f ⟨j, u⟩)),
+        Polynomial.monomial j.val
+          (∑ u : Fin (c + 1 - w * j.val), Polynomial.monomial u.val (f ⟨j, u⟩)),
       by
         intro j'
         rw [coeff_sum_fin_monomial]
@@ -386,7 +391,7 @@ def bivarWeightedDegreeLEEquiv (F : Type*) [Semiring F] {w : ℕ} (hw : 1 ≤ w)
     · rw [coeff_eq_zero_of_mem_bivarWeightedDegreeLE hw hQ (by omega)]
   right_inv f := by
     ext ⟨j, u⟩
-    simp only [coeff_sum_fin_monomial, j.2, u.2, ↓reduceDIte]
+    simp only [coeff_sum_fin_monomial, j.isLt, u.isLt, ↓reduceDIte]
 
 /-- When `1 ≤ w`, `bivarWeightedDegreeLE F w c` is a finite `F`-module. -/
 theorem finite_bivarWeightedDegreeLE (F : Type*) [Semiring F] {w : ℕ} (hw : 1 ≤ w) (c : ℕ) :
@@ -607,17 +612,17 @@ theorem pow_X_sub_C_dvd_eval_of_hasBivarMultiplicityAt {F : Type*} [CommRing F]
   rwa [hlhs, hrhs] at happly
 
 private lemma card_filter_lt_fin_prod (s : ℕ) :
-    (Finset.univ.filter fun uv : Fin s × Fin s ↦ uv.1.1 + uv.2.1 < s).card =
+    (Finset.univ.filter fun uv : Fin s × Fin s ↦ uv.1.val + uv.2.val < s).card =
       s * (s + 1) / 2 := by
   induction s with
   | zero => simp
   | succ s ih =>
     let S₁ : Finset (Fin (s + 1) × Fin (s + 1)) :=
-      Finset.univ.filter fun uv ↦ uv.1.1 + uv.2.1 < s + 1
+      Finset.univ.filter fun uv ↦ uv.1.val + uv.2.val < s + 1
     let A : Finset (Fin (s + 1) × Fin (s + 1)) :=
-      Finset.univ.filter fun uv ↦ uv.1.1 + uv.2.1 < s
+      Finset.univ.filter fun uv ↦ uv.1.val + uv.2.val < s
     let B : Finset (Fin (s + 1) × Fin (s + 1)) :=
-      Finset.univ.filter fun uv ↦ uv.1.1 + uv.2.1 = s
+      Finset.univ.filter fun uv ↦ uv.1.val + uv.2.val = s
     have hunion : S₁ = A ∪ B := by
       ext uv
       simp only [S₁, A, B, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union]
@@ -628,17 +633,17 @@ private lemma card_filter_lt_fin_prod (s : ℕ) :
       simp only [A, B, Finset.mem_filter, Finset.mem_univ, true_and] at hA hB
       omega
     have hA_card :
-        A.card = (Finset.univ.filter fun uv : Fin s × Fin s ↦ uv.1.1 + uv.2.1 < s).card := by
+        A.card = (Finset.univ.filter fun uv : Fin s × Fin s ↦ uv.1.val + uv.2.val < s).card := by
       refine Finset.card_bij (fun uv huv ↦
-        (⟨uv.1.1, by simp only [A, Finset.mem_filter] at huv; omega⟩,
-         ⟨uv.2.1, by simp only [A, Finset.mem_filter] at huv; omega⟩)) ?_ ?_ ?_
+        (⟨uv.1.val, by simp only [A, Finset.mem_filter] at huv; omega⟩,
+         ⟨uv.2.val, by simp only [A, Finset.mem_filter] at huv; omega⟩)) ?_ ?_ ?_
       · intro uv huv
         simp only [A, Finset.mem_filter, Finset.mem_univ, true_and] at huv ⊢
         exact huv
       · intro uv₁ _ uv₂ _ h
         ext
-        · exact congrArg (fun p : Fin s × Fin s ↦ p.1.1) h
-        · exact congrArg (fun p : Fin s × Fin s ↦ p.2.1) h
+        · exact congrArg (fun p : Fin s × Fin s ↦ p.1.val) h
+        · exact congrArg (fun p : Fin s × Fin s ↦ p.2.val) h
       · intro uv huv
         simp only [Finset.mem_filter, Finset.mem_univ, true_and] at huv
         refine ⟨(uv.1.castSucc, uv.2.castSucc), ?_, by ext <;> rfl⟩
@@ -650,10 +655,10 @@ private lemma card_filter_lt_fin_prod (s : ℕ) :
         simp only [B, Finset.mem_filter, Finset.mem_univ, true_and] at huv₁ huv₂
         ext
         · exact congrArg Fin.val h1
-        · have : uv₁.1.1 = uv₂.1.1 := congrArg Fin.val h1
+        · have : uv₁.1.val = uv₂.1.val := congrArg Fin.val h1
           omega
       · intro u _
-        refine ⟨(u, ⟨s - u.1, by omega⟩), ?_, rfl⟩
+        refine ⟨(u, ⟨s - u.val, by omega⟩), ?_, rfl⟩
         simp only [B, Finset.mem_filter, Finset.mem_univ, true_and]
         omega
     change S₁.card = _
@@ -671,11 +676,12 @@ theorem exists_bivar_interpolant {F : Type*} [Field F] {n k s : ℕ}
       Q ≠ 0 ∧ ∀ i : Fin n, HasBivarMultiplicityAt Q (α i) (β i) s := by
   have hw : 1 ≤ k - 1 := by omega
   set c : ℕ := gsWeightBound n k s
-  let SubIdx := {uv : Fin s × Fin s // uv.1.1 + uv.2.1 < s}
+  let SubIdx := {uv : Fin s × Fin s // uv.1.val + uv.2.val < s}
   let Idx := Fin n × SubIdx
   let Φ : bivarWeightedDegreeLE F (k - 1) c →ₗ[F] (Idx → F) :=
     { toFun := fun Q idx ↦
-        ((bivarShiftAlgEquiv F (α idx.1) (β idx.1) Q.1).coeff idx.2.1.2.1).coeff idx.2.1.1.1
+        ((bivarShiftAlgEquiv F (α idx.1)
+            (β idx.1) Q.val).coeff idx.2.val.2.val).coeff idx.2.val.1.val
       map_add' := fun P Q ↦ by ext idx; simp
       map_smul' := fun a Q ↦ by ext idx; simp }
   have hfin_dom : Module.Finite F (bivarWeightedDegreeLE F (k - 1) c) :=
@@ -715,7 +721,7 @@ univariate specialization `Q.eval g.1` has degree strictly less than `c + 1`. -/
 theorem degree_eval_lt_of_mem_bivarWeightedDegreeLE {F : Type*} [CommRing F] {k c : ℕ}
     (hk : 1 ≤ k) {Q : F[X][Y]} (hQ : Q ∈ bivarWeightedDegreeLE F (k - 1) c)
     (g : Polynomial.degreeLT F k) :
-    (Q.eval g.1).degree < (c + 1 : ℕ) := by
+    (Q.eval g.val).degree < (c + 1 : ℕ) := by
   obtain ⟨w, rfl⟩ : ∃ w, k = w + 1 := ⟨k - 1, by omega⟩
   rw [Nat.add_sub_cancel] at hQ
   rw [Polynomial.eval_eq_sum_range' (n := Q.natDegree + 1) (Nat.lt_succ_self _),
@@ -736,23 +742,23 @@ theorem degree_eval_lt_of_mem_bivarWeightedDegreeLE {F : Type*} [CommRing F] {k 
           rw [hd] at hq_deg
           exact absurd hq_deg (not_lt.mpr (WithBot.coe_le_coe.mpr (Nat.zero_le d)))))
     have hwj_le : w * j ≤ c := by omega
-    have hg_deg : g.1.degree ≤ (w : WithBot ℕ) := by
-      cases hd : g.1.degree with
+    have hg_deg : g.val.degree ≤ (w : WithBot ℕ) := by
+      cases hd : g.val.degree with
       | bot => exact bot_le
       | coe d =>
-        have hlt := Polynomial.mem_degreeLT.mp g.2
+        have hlt := Polynomial.mem_degreeLT.mp g.property
         rw [hd] at hlt
         have hd_le : d ≤ w := Nat.lt_succ_iff.mp (WithBot.coe_lt_coe.mp hlt)
         exact WithBot.coe_le_coe.mpr hd_le
-    have hpow_deg : (g.1 ^ j).degree ≤ ((w * j : ℕ) : WithBot ℕ) := by
-      refine (Polynomial.degree_pow_le g.1 j).trans ?_
-      calc j • g.1.degree ≤ j • (w : WithBot ℕ) := nsmul_le_nsmul_right hg_deg j
+    have hpow_deg : (g.val ^ j).degree ≤ ((w * j : ℕ) : WithBot ℕ) := by
+      refine (Polynomial.degree_pow_le g.val j).trans ?_
+      calc j • g.val.degree ≤ j • (w : WithBot ℕ) := nsmul_le_nsmul_right hg_deg j
         _ = ((w * j : ℕ) : WithBot ℕ) := by simp [mul_comm]
     refine (Polynomial.degree_mul_le _ _).trans_lt ?_
     cases h1 : (Q.coeff j).degree with
     | bot => simp
     | coe d₁ =>
-      cases h2 : (g.1 ^ j).degree with
+      cases h2 : (g.val ^ j).degree with
       | bot => simp
       | coe d₂ =>
         rw [h1] at hq_deg
@@ -769,11 +775,11 @@ theorem dvd_of_bivar_interpolant_of_agree {F ι : Type*} [Field F] [DecidableEq 
     {k c s : ℕ} (hk : 1 ≤ k) {Q : F[X][Y]} (hQ : Q ∈ bivarWeightedDegreeLE F (k - 1) c)
     {α β : ι → F} (hmult : ∀ i, HasBivarMultiplicityAt Q (α i) (β i) s)
     (hα : Function.Injective α) (g : Polynomial.degreeLT F k)
-    (hcard : c < s * (Finset.univ.filter fun i ↦ g.1.eval (α i) = β i).card) :
-    Q.eval g.1 = 0 ∧ (Y - Polynomial.C g.1) ∣ Q := by
-  let S : Finset ι := Finset.univ.filter fun i ↦ g.1.eval (α i) = β i
+    (hcard : c < s * (Finset.univ.filter fun i ↦ g.val.eval (α i) = β i).card) :
+    Q.eval g.val = 0 ∧ (Y - Polynomial.C g.val) ∣ Q := by
+  let S : Finset ι := Finset.univ.filter fun i ↦ g.val.eval (α i) = β i
   let P : F[X] := ∏ i ∈ S, (Polynomial.X - Polynomial.C (α i)) ^ s
-  have hP_dvd : P ∣ Q.eval g.1 := by
+  have hP_dvd : P ∣ Q.eval g.val := by
     refine Finset.prod_dvd_of_coprime (fun i _ j _ hij ↦ ?_) fun i hi ↦ ?_
     · exact (Polynomial.pairwise_coprime_X_sub_C hα hij).pow
     · simp only [S, Finset.mem_filter, Finset.mem_univ, true_and] at hi
@@ -781,13 +787,13 @@ theorem dvd_of_bivar_interpolant_of_agree {F ι : Type*} [Field F] [DecidableEq 
   have hP_deg : P.natDegree = S.card * s := by
     rw [Polynomial.natDegree_prod_of_monic _ _ fun i _ ↦ (Polynomial.monic_X_sub_C (α i)).pow s]
     simp [Polynomial.natDegree_pow]
-  have heval0 : Q.eval g.1 = 0 := by
+  have heval0 : Q.eval g.val = 0 := by
     by_contra hne
-    have hdeg_le : P.natDegree ≤ (Q.eval g.1).natDegree :=
+    have hdeg_le : P.natDegree ≤ (Q.eval g.val).natDegree :=
       Polynomial.natDegree_le_of_dvd hP_dvd hne
-    have hdeg_lt : (Q.eval g.1).degree < (c + 1 : ℕ) :=
+    have hdeg_lt : (Q.eval g.val).degree < (c + 1 : ℕ) :=
       degree_eval_lt_of_mem_bivarWeightedDegreeLE hk hQ g
-    have hnat_lt : (Q.eval g.1).natDegree < c + 1 :=
+    have hnat_lt : (Q.eval g.val).natDegree < c + 1 :=
       (Polynomial.natDegree_lt_iff_degree_lt hne).mpr hdeg_lt
     rw [hP_deg, mul_comm] at hdeg_le
     change c < s * S.card at hcard
@@ -799,16 +805,16 @@ over a field `F`, the set of degree-`< (w + 1)` polynomials `g` such that `(Y - 
 finite of cardinality at most `c / w`. -/
 theorem ncard_root_polynomial_degreeLT_le {F : Type*} [Field F] {w c : ℕ} (hw : 1 ≤ w)
     {Q : F[X][Y]} (hQ : Q ∈ bivarWeightedDegreeLE F w c) (hQ0 : Q ≠ 0) :
-    {g : Polynomial.degreeLT F (w + 1) | (Y - Polynomial.C g.1) ∣ Q}.Finite ∧
-      {g : Polynomial.degreeLT F (w + 1) | (Y - Polynomial.C g.1) ∣ Q}.ncard ≤ c / w := by
+    {g : Polynomial.degreeLT F (w + 1) | (Y - Polynomial.C g.val) ∣ Q}.Finite ∧
+      {g : Polynomial.degreeLT F (w + 1) | (Y - Polynomial.C g.val) ∣ Q}.ncard ≤ c / w := by
   classical
   let ιK : F[X] →+* RatFunc F := algebraMap F[X] (RatFunc F)
   let QK : Polynomial (RatFunc F) := Q.map ιK
   have hιK_inj : Function.Injective ιK := RatFunc.algebraMap_injective F
   have hQK0 : QK ≠ 0 := (Polynomial.map_ne_zero_iff hιK_inj).mpr hQ0
-  let ψ : Polynomial.degreeLT F (w + 1) → RatFunc F := fun g ↦ ιK g.1
+  let ψ : Polynomial.degreeLT F (w + 1) → RatFunc F := fun g ↦ ιK g.val
   have hψ_inj : Function.Injective ψ := hιK_inj.comp Subtype.val_injective
-  let S : Set (Polynomial.degreeLT F (w + 1)) := {g | (Y - Polynomial.C g.1) ∣ Q}
+  let S : Set (Polynomial.degreeLT F (w + 1)) := {g | (Y - Polynomial.C g.val) ∣ Q}
   have himg_sub : ψ '' S ⊆ (QK.roots.toFinset : Set (RatFunc F)) := by
     rintro _ ⟨g, hg, rfl⟩
     rw [Finset.mem_coe, Multiset.mem_toFinset, Polynomial.mem_roots hQK0,
@@ -878,7 +884,7 @@ noncomputable def gsListDecode {F : Type*} [Field F] [DecidableEq F] {n : ℕ}
         exact (Nat.le_add_left 1 _).trans ht
       let Q := gsInterpolant hk hn hs α v y
       have hQ := gsInterpolant_spec hk hn hs α v y
-      have hfin : {g : Polynomial.degreeLT F (k' + 2) | (Y - Polynomial.C g.1) ∣ Q}.Finite :=
+      have hfin : {g : Polynomial.degreeLT F (k' + 2) | (Y - Polynomial.C g.val) ∣ Q}.Finite :=
         (ncard_root_polynomial_degreeLT_le (w := k' + 1) (by omega) hQ.1 hQ.2.1).1
       exact hfin.toFinset.filter fun g ↦
         hammingDist y (grsEvalLinearMap α v (k' + 2) g) ≤ n - gsDecodingThreshold n (k' + 2) s
@@ -909,7 +915,8 @@ theorem gsListDecode_def {F : Type*} [Field F] [DecidableEq F] {n : ℕ}
               exact (Nat.le_add_left 1 _).trans ht
             let Q := gsInterpolant hk hn hs α v y
             have hQ := gsInterpolant_spec hk hn hs α v y
-            have hfin : {g : Polynomial.degreeLT F (k' + 2) | (Y - Polynomial.C g.1) ∣ Q}.Finite :=
+            have hfin : {g : Polynomial.degreeLT F (k' +
+                2) | (Y - Polynomial.C g.val) ∣ Q}.Finite :=
               (ncard_root_polynomial_degreeLT_le (w := k' + 1) (by omega) hQ.1 hQ.2.1).1
             exact hfin.toFinset.filter fun g ↦
               hammingDist y (grsEvalLinearMap α v (k' + 2) g) ≤ n - gsDecodingThreshold n (k' + 2) s
@@ -932,10 +939,10 @@ theorem mem_gsListDecode_iff {F : Type*} [Field F] [DecidableEq F] {n : ℕ}
       simp only [Finset.mem_filter, Finset.mem_singleton, and_iff_right_iff_imp]
       intro _
       ext1
-      have hdeg := Polynomial.mem_degreeLT.mp g.2
+      have hdeg := Polynomial.mem_degreeLT.mp g.property
       rw [Nat.cast_zero] at hdeg
       exact Polynomial.degree_eq_bot.mp (by
-        cases hd : g.1.degree with
+        cases hd : g.val.degree with
         | bot => rfl
         | coe d =>
           rw [hd] at hdeg
@@ -964,16 +971,16 @@ theorem mem_gsListDecode_iff {F : Type*} [Field F] [DecidableEq F] {n : ℕ}
           omega
         obtain ⟨i, hi⟩ := Finset.card_pos.mp hA_pos
         simp only [A, Finset.mem_filter, Finset.mem_univ, true_and, grsEvalLinearMap_apply] at hi
-        have hcoeff0 : g.1 = Polynomial.C (g.1.coeff 0) := by
+        have hcoeff0 : g.val = Polynomial.C (g.val.coeff 0) := by
           ext m
           cases m with
           | zero => simp
           | succ m =>
             simp only [Polynomial.coeff_C_succ]
             exact Polynomial.coeff_eq_zero_of_degree_lt
-              ((Polynomial.mem_degreeLT.mp g.2).trans_le (Nat.cast_le.mpr (by omega)))
-        have heval_i : g.1.coeff 0 = (v i : F)⁻¹ * y i := by
-          have h1 : g.1.eval (α i) = (v i : F)⁻¹ * y i := by
+              ((Polynomial.mem_degreeLT.mp g.property).trans_le (Nat.cast_le.mpr (by omega)))
+        have heval_i : g.val.coeff 0 = (v i : F)⁻¹ * y i := by
+          have h1 : g.val.eval (α i) = (v i : F)⁻¹ * y i := by
             rw [hi, inv_mul_cancel_left₀ (Units.ne_zero (v i))]
           rw [hcoeff0, Polynomial.eval_C] at h1
           exact h1
@@ -989,12 +996,12 @@ theorem mem_gsListDecode_iff {F : Type*} [Field F] [DecidableEq F] {n : ℕ}
           exact (Nat.le_add_left 1 _).trans ht
         let Q := gsInterpolant hk hn hs α v y
         have hQ := gsInterpolant_spec hk hn hs α v y
-        have hfin : {g : Polynomial.degreeLT F (k' + 2) | (Y - Polynomial.C g.1) ∣ Q}.Finite :=
+        have hfin : {g : Polynomial.degreeLT F (k' + 2) | (Y - Polynomial.C g.val) ∣ Q}.Finite :=
           (ncard_root_polynomial_degreeLT_le (w := k' + 1) (by omega) hQ.1 hQ.2.1).1
         rw [Finset.mem_filter, hfin.mem_toFinset, Set.mem_ofPred_eq, and_iff_right_iff_imp]
         intro hdist
         let β : Fin n → F := fun i ↦ (v i : F)⁻¹ * y i
-        let A : Finset (Fin n) := Finset.univ.filter fun i ↦ g.1.eval (α i) = β i
+        let A : Finset (Fin n) := Finset.univ.filter fun i ↦ g.val.eval (α i) = β i
         let A' : Finset (Fin n) :=
           Finset.univ.filter fun i ↦ y i = grsEvalLinearMap α v (k' + 2) g i
         have hAA' : A = A' := by
@@ -1066,7 +1073,7 @@ theorem card_gsListDecode_le {F : Type*} [Field F] [DecidableEq F] {n : ℕ}
               hammingDist y (grsEvalLinearMap α v (k' + 2) g) ≤
                 n - gsDecodingThreshold n (k' + 2) s).card
           ≤ hfin.toFinset.card := Finset.card_filter_le _ _
-        _ = {g : Polynomial.degreeLT F (k' + 2) | (Y - Polynomial.C g.1) ∣ Q}.ncard :=
+        _ = {g : Polynomial.degreeLT F (k' + 2) | (Y - Polynomial.C g.val) ∣ Q}.ncard :=
             (Set.ncard_eq_toFinset_card _ hfin).symm
         _ ≤ gsWeightBound n (k' + 2) s / (k' + 1) := hroot.2
     · exact absurd ⟨hs, ht⟩ h
@@ -1122,16 +1129,16 @@ theorem card_gsListDecode_one_le {F : Type*} [Field F] [DecidableEq F] {n : ℕ}
           omega
         obtain ⟨i, hi⟩ := Finset.card_pos.mp hA_pos
         simp only [A, Finset.mem_filter, Finset.mem_univ, true_and, grsEvalLinearMap_apply] at hi
-        have hcoeff0 : g.1 = Polynomial.C (g.1.coeff 0) := by
+        have hcoeff0 : g.val = Polynomial.C (g.val.coeff 0) := by
           ext m
           cases m with
           | zero => simp
           | succ m =>
             simp only [Polynomial.coeff_C_succ]
             exact Polynomial.coeff_eq_zero_of_degree_lt
-              ((Polynomial.mem_degreeLT.mp g.2).trans_le (Nat.cast_le.mpr (by omega)))
-        have heval_i : g.1.coeff 0 = (v i : F)⁻¹ * y i := by
-          have h1 : g.1.eval (α i) = (v i : F)⁻¹ * y i := by
+              ((Polynomial.mem_degreeLT.mp g.property).trans_le (Nat.cast_le.mpr (by omega)))
+        have heval_i : g.val.coeff 0 = (v i : F)⁻¹ * y i := by
+          have h1 : g.val.eval (α i) = (v i : F)⁻¹ * y i := by
             rw [hi, inv_mul_cancel_left₀ (Units.ne_zero (v i))]
           rw [hcoeff0, Polynomial.eval_C] at h1
           exact h1
@@ -1213,13 +1220,13 @@ theorem gsDecodingRadius_twelve_two_two : gsDecodingRadius 12 2 2 = 7 := by
 
 /-- Standard 12-point evaluation locus `i ↦ (i : ZMod 13)` on `Fin 12`. -/
 def gsWitnessEvalZMod13 : Fin 12 → ZMod 13 :=
-  fun i ↦ (i.1 : ZMod 13)
+  fun i ↦ (i.val : ZMod 13)
 
 /-- `gsWitnessEvalZMod13` is injective on `Fin 12`. -/
 theorem injective_gsWitnessEvalZMod13 : Function.Injective gsWitnessEvalZMod13 := by
   intro i j hij
-  have hi : ZMod.val ((i.1 : ZMod 13)) = i.1 := ZMod.val_natCast_of_lt (by omega)
-  have hj : ZMod.val ((j.1 : ZMod 13)) = j.1 := ZMod.val_natCast_of_lt (by omega)
+  have hi : ZMod.val ((i.val : ZMod 13)) = i.val := ZMod.val_natCast_of_lt (by omega)
+  have hj : ZMod.val ((j.val : ZMod 13)) = j.val := ZMod.val_natCast_of_lt (by omega)
   ext
   rw [← hi, ← hj]
   exact congrArg ZMod.val hij
@@ -1250,7 +1257,7 @@ theorem gsListDecode_zmod_thirteen_two_le_card_and_card_le_eight :
   intro y g₁ g₂
   have hne : g₁ ≠ g₂ := by
     intro h
-    have hcoeff : g₁.1.coeff 1 = g₂.1.coeff 1 := congrArg (fun p ↦ p.1.coeff 1) h
+    have hcoeff : g₁.val.coeff 1 = g₂.val.coeff 1 := congrArg (fun p ↦ p.val.coeff 1) h
     simp [g₁, g₂] at hcoeff
   have ht : gsDecodingThreshold 12 2 2 ≤ 12 := by
     rw [gsDecodingThreshold_twelve_two_two]

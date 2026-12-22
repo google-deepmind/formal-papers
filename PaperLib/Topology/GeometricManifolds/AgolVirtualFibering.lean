@@ -12,8 +12,8 @@ import TauCeti.Geometry.Manifold.ModelTransport.Diffeomorph
 import TauCeti.Geometry.Manifold.Riemannian.GeometricStructure.UniversalCover
 import TauCeti.Topology.Covering.Clopen
 import TauCeti.Topology.Covering.Factorization
-
-import all TauCeti.Topology.MappingTorus.Basic
+import TauCeti.Topology.MappingTorus.Basic
+import TauCeti.Topology.MappingTorus.Refl
 
 /-!
 # Circle-Fibering Witnesses, Hyperbolic Model Transport, and Virtual-Haken Obstructions
@@ -27,29 +27,29 @@ and virtual Haken-ness (`TauCeti.IsVirtuallyHaken`) of 3-manifolds:
 2. Circle-fibering and virtual-fibering constructions via mapping tori (`F × UnitAddCircle`,
    `F × Circle`, the 3-torus `(Circle × Circle) × Circle`, `S² × S¹`, and Hopf manifolds
    `HopfManifold ℝ^(d+2) λ`).
-3. Topological obstructions refuting virtual fibering and virtual Haken-ness for compact spaces
-   covered by a compact simply connected locally path-connected space (including `S³` and every
-   3-dimensional lens space `L(m; ℓ₀, ℓ₁)`), spaces with finite fundamental group, `ℝ³`, and
-   `Bool × T³`.
+3. Topological obstructions refuting finite covers with mapping-torus presentations and virtual
+   Haken-ness for compact spaces covered by a compact simply connected locally path-connected space
+   (including `S³` and every 3-dimensional lens space `L(m; ℓ₀, ℓ₁)`), spaces with finite
+   fundamental group, `ℝ³`, and `Bool × T³`.
 
 ## Main declarations
 
 - `TauCeti.exists_closed_isHyperbolic_modelEuclidean_of_hasGeometricStructure`: model-transport
   bridge under standard Lean axioms from `HasGeometricStructure M .hyperbolic` to a closed
   `ℝ³`-modelled hyperbolic metric manifold.
-- `TauCeti.fibersOverCircle_iff`, `TauCeti.mappingTorusReflHomeomorph`,
-  `TauCeti.fibersOverCircle_prod_unitAddCircle`,
+- `TauCeti.fibersOverCircle_prod_unitAddCircle`,
   `TauCeti.isVirtuallyFibered_prod_unitAddCircle`,
   `TauCeti.isVirtuallyFibered_prod_circle`, `TauCeti.isVirtuallyFibered_torus_three`,
   `TauCeti.isVirtuallyFibered_sphereTwo_prod_circle`, `TauCeti.isVirtuallyFibered_hopfManifold`:
-  circle-fibering characterization and base-case witnesses under standard Lean axioms.
-- `TauCeti.not_isVirtuallyFibered_of_isCoveringMap_compact_simplyConnected`,
-  `TauCeti.not_isVirtuallyFibered_of_compact_simplyConnected`,
+  circle-fibering base-case witnesses under standard Lean axioms.
+- `TauCeti.not_exists_finiteCover_mappingTorus_of_isCoveringMap_compact_simplyConnected`,
+  `TauCeti.not_exists_finiteCover_mappingTorus_of_compact_simplyConnected`,
   `TauCeti.not_isVirtuallyHaken_of_finite_fundamentalGroup`,
   `TauCeti.not_isVirtuallyHaken_of_simplyConnected`,
-  `TauCeti.not_isVirtuallyFibered_sphere_three`, `TauCeti.not_isVirtuallyHaken_sphere_three`,
+  `TauCeti.not_exists_finiteCover_mappingTorus_sphere_three`,
+  `TauCeti.not_isVirtuallyHaken_sphere_three`,
   `TauCeti.not_isVirtuallyHaken_lensSpace_three`,
-  `TauCeti.not_isVirtuallyFibered_lensSpace_three`,
+  `TauCeti.not_exists_finiteCover_mappingTorus_lensSpace_three`,
   `TauCeti.not_isVirtuallyHaken_euclideanSpace_three`,
   `TauCeti.not_isVirtuallyFibered_bool_prod_torus_three`: topological obstructions under standard
   Lean axioms.
@@ -102,65 +102,17 @@ theorem exists_closed_isHyperbolic_modelEuclidean_of_hasGeometricStructure
   have _ : T2Space (EuclideanTransportCopy M) := inferInstanceAs (T2Space M)
   have hConnCopy : ConnectedSpace (EuclideanTransportCopy M) :=
     inferInstanceAs (ConnectedSpace M)
-  let cH : ChartedSpace (EuclideanSpace ℝ (Fin 3)) ModelGeometry.hyperbolic.ChartSpace :=
-    Φ.toHomeomorph.toOpenPartialHomeomorph.singletonChartedSpace (by simp)
   let cCopy : ChartedSpace (EuclideanSpace ℝ (Fin 3)) (EuclideanTransportCopy M) :=
     let _ : ChartedSpace ModelGeometry.hyperbolic.ChartSpace (EuclideanTransportCopy M) := cHyp
-    @ChartedSpace.comp (EuclideanSpace ℝ (Fin 3)) _ ModelGeometry.hyperbolic.ChartSpace _
-      (EuclideanTransportCopy M) _ cH cHyp
+    Φ.toHomeomorph.chartedSpaceComp (EuclideanTransportCopy M)
   have mCopy : IsManifold (𝓡 3) ∞ (EuclideanTransportCopy M) :=
     let _ : ChartedSpace ModelGeometry.hyperbolic.ChartSpace (EuclideanTransportCopy M) := cHyp
     let _ : IsManifold ModelGeometry.hyperbolic.model ∞ (EuclideanTransportCopy M) := mHyp
     Φ.isManifold_chartedSpaceComp (EuclideanTransportCopy M)
   -- The identity `M' → M` is a smooth diffeomorphism between the `𝓡 3` and `ℍ³` atlases.
-  have hΦ_contMDiff :
-      ContMDiff (𝓡 3) ModelGeometry.hyperbolic.model ∞
-        (eCopy.symm : EuclideanTransportCopy M → M) := by
-      intro x
-      rw [contMDiffAt_iff]
-      refine ⟨eCopy.symm.continuous.continuousAt, ?_⟩
-      refine (L.symm.contDiff (n := ∞)).contDiffWithinAt.congr_of_eventuallyEq ?_ ?_
-      · filter_upwards [nhdsWithin_le_nhds
-          ((chartAt (EuclideanSpace ℝ (Fin 3)) x).open_target.mem_nhds
-            ((chartAt (EuclideanSpace ℝ (Fin 3)) x).map_source
-              (mem_chart_source _ x)))] with v hv
-        have hv' : L.symm v ∈ (chartAt ModelGeometry.hyperbolic.ChartSpace (eCopy.symm x)).target :=
-          hv.2
-        change (chartAt ModelGeometry.hyperbolic.ChartSpace (eCopy.symm x))
-            ((chartAt ModelGeometry.hyperbolic.ChartSpace (eCopy.symm x)).symm (L.symm v)) =
-          L.symm v
-        exact (chartAt ModelGeometry.hyperbolic.ChartSpace (eCopy.symm x)).right_inv hv'
-      · change (chartAt ModelGeometry.hyperbolic.ChartSpace (eCopy.symm x))
-            ((chartAt ModelGeometry.hyperbolic.ChartSpace (eCopy.symm x)).symm
-              (L.symm (L (chartAt ModelGeometry.hyperbolic.ChartSpace (eCopy.symm x) x)))) =
-          L.symm (L (chartAt ModelGeometry.hyperbolic.ChartSpace (eCopy.symm x) x))
-        rw [L.symm_apply_apply]
-        exact (chartAt ModelGeometry.hyperbolic.ChartSpace (eCopy.symm x)).right_inv
-          ((chartAt ModelGeometry.hyperbolic.ChartSpace (eCopy.symm x)).map_source
-            (mem_chart_source _ _))
-  have hΦ_inv_contMDiff :
-      ContMDiff ModelGeometry.hyperbolic.model (𝓡 3) ∞ (eCopy : M → EuclideanTransportCopy M) := by
-    intro x
-    rw [contMDiffAt_iff]
-    refine ⟨eCopy.continuous.continuousAt, ?_⟩
-    refine (L.contDiff (n := ∞)).contDiffWithinAt.congr_of_eventuallyEq ?_ ?_
-    · filter_upwards [nhdsWithin_le_nhds
-        ((chartAt ModelGeometry.hyperbolic.ChartSpace x).open_target.mem_nhds
-          ((chartAt ModelGeometry.hyperbolic.ChartSpace x).map_source
-            (mem_chart_source _ x)))] with v hv
-      change L ((chartAt ModelGeometry.hyperbolic.ChartSpace x)
-          ((chartAt ModelGeometry.hyperbolic.ChartSpace x).symm v)) = L v
-      rw [(chartAt ModelGeometry.hyperbolic.ChartSpace x).right_inv hv]
-    · change L ((chartAt ModelGeometry.hyperbolic.ChartSpace x)
-          ((chartAt ModelGeometry.hyperbolic.ChartSpace x).symm
-            (chartAt ModelGeometry.hyperbolic.ChartSpace x x))) =
-        L (chartAt ModelGeometry.hyperbolic.ChartSpace x x)
-      rw [(chartAt ModelGeometry.hyperbolic.ChartSpace x).right_inv
-        ((chartAt ModelGeometry.hyperbolic.ChartSpace x).map_source (mem_chart_source _ x))]
   let Ψ : EuclideanTransportCopy M ≃ₘ^∞⟮𝓡 3, ModelGeometry.hyperbolic.model⟯ M :=
-    { toEquiv := eCopy.symm.toEquiv
-      contMDiff_toFun := hΦ_contMDiff
-      contMDiff_invFun := hΦ_inv_contMDiff }
+    let _ : ChartedSpace ModelGeometry.hyperbolic.ChartSpace (EuclideanTransportCopy M) := cHyp
+    Φ.chartedSpaceCompDiffeomorph (EuclideanTransportCopy M)
   have hΨ_smooth : ContMDiff (𝓡 3) ModelGeometry.hyperbolic.model (∞ + 1) Ψ := by
     simpa using Ψ.contMDiff
   have hΨ_inv : ∀ x, (mfderiv (𝓡 3) ModelGeometry.hyperbolic.model Ψ x).IsInvertible := fun _ ↦
@@ -199,70 +151,13 @@ end ModelTransportBridge
 
 section BaseCaseWitnesses
 
-variable (F : Type u) [TopologicalSpace F]
-
-/-- The mapping torus of the identity homeomorphism on `F` is canonically homeomorphic to the
-product `F × UnitAddCircle`. -/
-noncomputable def mappingTorusReflHomeomorph :
-    MappingTorus (Homeomorph.refl F) ≃ₜ F × UnitAddCircle where
-  toFun := MappingTorus.lift (Homeomorph.refl F) (fun p ↦ (p.1, (p.2 : UnitAddCircle)))
-    fun n x t ↦ by
-      have hpow : ((Homeomorph.refl F) ^ n) x = x := by
-        change ((1 : F ≃ₜ F) ^ n) x = x
-        rw [one_zpow]
-        rfl
-      refine Prod.ext hpow ?_
-      rw [AddCircle.coe_add]
-      simp
-  invFun p := Quotient.liftOn p.2 (fun t ↦ MappingTorus.mk (Homeomorph.refl F) p.1 t)
-    fun t₁ t₂ ht ↦ by
-      obtain ⟨k, hk⟩ := AddSubgroup.mem_zmultiples_iff.mp (QuotientAddGroup.leftRel_apply.mp ht)
-      have hk' : (k : ℝ) = -t₁ + t₂ := by simpa [zsmul_one] using hk
-      have ht1 : t₁ = t₂ + ((-k : ℤ) : ℝ) := by push_cast; linarith
-      rw [ht1]
-      have hpow : ((Homeomorph.refl F) ^ (-k)) p.1 = p.1 := by
-        change ((1 : F ≃ₜ F) ^ (-k)) p.1 = p.1
-        rw [one_zpow]
-        rfl
-      simpa only [hpow] using MappingTorus.mk_vadd (Homeomorph.refl F) (-k) p.1 t₂
-  left_inv z := by
-    obtain ⟨⟨x, t⟩, rfl⟩ := MappingTorus.mk_surjective (Homeomorph.refl F) z
-    dsimp only
-    rw [MappingTorus.lift_mk]
-    rfl
-  right_inv := fun ⟨x, θ⟩ ↦ Quotient.inductionOn θ fun t ↦ by
-    change MappingTorus.lift (Homeomorph.refl F) _ _ (MappingTorus.mk (Homeomorph.refl F) x t) = _
-    exact MappingTorus.lift_mk (Homeomorph.refl F) _ _ x t
-  continuous_toFun := MappingTorus.continuous_lift (Homeomorph.refl F) _
-    (continuous_fst.prodMk ((AddCircle.continuous_mk' (1 : ℝ)).comp continuous_snd))
-  continuous_invFun := by
-    have hq : IsOpenQuotientMap
-        (Prod.map (id : F → F) (QuotientAddGroup.mk : ℝ → UnitAddCircle)) :=
-      .prodMap .id QuotientAddGroup.isOpenQuotientMap_mk
-    exact hq.isQuotientMap.continuous_iff.mpr (MappingTorus.continuous_mk (Homeomorph.refl F))
-
-/-- Forward evaluation of `mappingTorusReflHomeomorph F` on
-`MappingTorus.mk (Homeomorph.refl F) x t`. -/
-@[simp, grind =]
-theorem mappingTorusReflHomeomorph_mk (x : F) (t : ℝ) :
-    mappingTorusReflHomeomorph F (MappingTorus.mk (Homeomorph.refl F) x t) =
-      (x, (t : UnitAddCircle)) := by
-  rfl
-
-/-- Inverse evaluation of `mappingTorusReflHomeomorph F` on `(x, (t : UnitAddCircle))`. -/
-@[simp, grind =]
-theorem mappingTorusReflHomeomorph_symm_apply (x : F) (t : ℝ) :
-    (mappingTorusReflHomeomorph F).symm (x, (t : UnitAddCircle)) =
-      MappingTorus.mk (Homeomorph.refl F) x t := by
-  rfl
-
-variable {F}
+variable {F : Type u} [TopologicalSpace F]
 
 /-- For every nonempty topological space `F`, the product `F × UnitAddCircle` fibers over the
 circle as the mapping torus of `Homeomorph.refl F`. -/
 theorem fibersOverCircle_prod_unitAddCircle [Nonempty F] :
     FibersOverCircle (F × UnitAddCircle) :=
-  (mappingTorusReflHomeomorph F).symm.fibersOverCircle
+  (MappingTorus.reflHomeomorph (F := F)).symm.fibersOverCircle
     (fibersOverCircle_mappingTorus (Homeomorph.refl F))
 
 /-- For every connected topological space `F`, the product `F × UnitAddCircle` is virtually
@@ -310,27 +205,21 @@ end BaseCaseWitnesses
 
 section SharpnessCounterexamples
 
-/-- Unfolding characterization of `TauCeti.FibersOverCircle`: a topological space fibers over the
-circle exactly when it admits a mapping-torus presentation. -/
-theorem fibersOverCircle_iff {M : Type u} [TopologicalSpace M] :
-    FibersOverCircle M ↔ Nonempty (MappingTorusPresentation M) :=
-  Iff.rfl
-
-/-- **General compact universal-cover obstruction to virtual fibering (in Lean with standard
-axioms).**
+/-- **General compact universal-cover obstruction to virtual mapping-torus fibering (in Lean with
+standard axioms).**
 No topological space `M` covered by a compact, simply connected, locally path-connected space `E`
-is virtually fibered: any connected finite cover `N → M` lifts `E → M` to a covering surjection
-`E → N`, pulling back the mapping-torus circle projection to a continuous real-valued lift whose
-values along a lifted fiber-transverse line grow linearly without bound, contradicting compactness
-of `E`. -/
-theorem not_isVirtuallyFibered_of_isCoveringMap_compact_simplyConnected
+admits a connected finite cover `N → M` with a `MappingTorusPresentation N`: any such cover lifts
+`E → M` to a covering surjection `E → N`, pulling back the mapping-torus circle projection to a
+continuous real-valued lift whose values along a lifted fiber-transverse line grow linearly without
+bound, contradicting compactness of `E`. -/
+theorem not_exists_finiteCover_mappingTorus_of_isCoveringMap_compact_simplyConnected
     {E : Type v} {M : Type u} [TopologicalSpace E] [CompactSpace E]
     [SimplyConnectedSpace E] [LocallyPathConnectedSpace E] [TopologicalSpace M]
-    {q : E → M} (hq : IsCoveringMap q) : ¬ IsVirtuallyFibered M := by
-  intro hVF
-  have hMconn : ConnectedSpace M := hVF.connectedSpace
-  obtain ⟨N, tN, hNconn, p, hp, hFib⟩ := isVirtuallyFibered_iff.mp hVF
-  obtain ⟨P⟩ := fibersOverCircle_iff.mp hFib
+    {q : E → M} (hq : IsCoveringMap q) :
+    ¬ ∃ (N : Type u) (_ : TopologicalSpace N) (_ : ConnectedSpace N) (p : N → M),
+        IsFiniteCover p ∧ Nonempty (MappingTorusPresentation N) := by
+  rintro ⟨N, tN, hNconn, p, hp, ⟨P⟩⟩
+  have _ : ConnectedSpace M := hp.surjective.connectedSpace hp.isCoveringMap.continuous
   let _ : TopologicalSpace P.Fiber := P.fiberTopology
   have _ : Nonempty P.Fiber := P.nonemptyFiber
   let φ : P.Fiber ≃ₜ P.Fiber := P.monodromy
@@ -394,11 +283,14 @@ theorem not_isVirtuallyFibered_of_isCoveringMap_compact_simplyConnected
     linarith
   linarith
 
-/-- Any compact, simply connected, locally path-connected space fails to be virtually fibered. -/
-theorem not_isVirtuallyFibered_of_compact_simplyConnected
+/-- Any compact, simply connected, locally path-connected space admits no connected finite cover
+with a mapping-torus presentation. -/
+theorem not_exists_finiteCover_mappingTorus_of_compact_simplyConnected
     {M : Type u} [TopologicalSpace M] [CompactSpace M]
-    [SimplyConnectedSpace M] [LocallyPathConnectedSpace M] : ¬ IsVirtuallyFibered M :=
-  not_isVirtuallyFibered_of_isCoveringMap_compact_simplyConnected IsCoveringMap.id
+    [SimplyConnectedSpace M] [LocallyPathConnectedSpace M] :
+    ¬ ∃ (N : Type u) (_ : TopologicalSpace N) (_ : ConnectedSpace N) (p : N → M),
+        IsFiniteCover p ∧ Nonempty (MappingTorusPresentation N) :=
+  not_exists_finiteCover_mappingTorus_of_isCoveringMap_compact_simplyConnected IsCoveringMap.id
 
 /-- **General finite-`π₁` obstruction to being virtually Haken (under standard Lean axioms).**
 No topological space whose fundamental group is finite at every basepoint is virtually Haken:
@@ -423,14 +315,17 @@ theorem not_isVirtuallyHaken_of_simplyConnected
     {M : Type u} [TopologicalSpace M] [SimplyConnectedSpace M] : ¬ IsVirtuallyHaken M :=
   not_isVirtuallyHaken_of_finite_fundamentalGroup fun _ ↦ inferInstance
 
-/-- Sharpness of `IsHyperbolic`: the closed spherical 3-manifold `S³` is not virtually fibered. -/
-theorem not_isVirtuallyFibered_sphere_three :
-    ¬ IsVirtuallyFibered (sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) := by
+/-- Sharpness of `IsHyperbolic`: the closed spherical 3-manifold `S³` admits no connected finite
+cover with a mapping-torus presentation. -/
+theorem not_exists_finiteCover_mappingTorus_sphere_three :
+    ¬ ∃ (N : Type) (_ : TopologicalSpace N) (_ : ConnectedSpace N)
+        (p : N → sphere (0 : EuclideanSpace ℝ (Fin 4)) 1),
+        IsFiniteCover p ∧ Nonempty (MappingTorusPresentation N) := by
   have _ : SimplyConnectedSpace (sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) :=
     simplyConnectedSpace_sphere_euclideanSpace (n := 3) (by omega)
   have _ : LocallyPathConnectedSpace (sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) :=
     ChartedSpace.locallyPathConnectedSpace (EuclideanSpace ℝ (Fin 3)) _
-  exact not_isVirtuallyFibered_of_compact_simplyConnected
+  exact not_exists_finiteCover_mappingTorus_of_compact_simplyConnected
 
 /-- Sharpness of `IsHyperbolic`: the closed spherical 3-manifold `S³` is not virtually Haken. -/
 theorem not_isVirtuallyHaken_sphere_three :
@@ -448,14 +343,17 @@ theorem not_isVirtuallyHaken_lensSpace_three (m : ℕ) [NeZero m] (ℓ : Fin 2 �
     exact Finite.of_equiv _ (LensSpace.fundamentalGroupMulEquiv m ℓ le_rfl ⟨y, rfl⟩).symm.toEquiv
 
 /-- Sharpness of `IsHyperbolic` on non-simply-connected closed orientable spherical 3-manifolds:
-no 3-dimensional lens space `L(m; ℓ₀, ℓ₁)` is virtually fibered. -/
-theorem not_isVirtuallyFibered_lensSpace_three (m : ℕ) [NeZero m] (ℓ : Fin 2 → (ZMod m)ˣ) :
-    ¬ IsVirtuallyFibered (LensSpace m ℓ) := by
+no 3-dimensional lens space `L(m; ℓ₀, ℓ₁)` admits a connected finite cover with a mapping-torus
+presentation. -/
+theorem not_exists_finiteCover_mappingTorus_lensSpace_three (m : ℕ) [NeZero m]
+    (ℓ : Fin 2 → (ZMod m)ˣ) :
+    ¬ ∃ (N : Type) (_ : TopologicalSpace N) (_ : ConnectedSpace N) (p : N → LensSpace m ℓ),
+        IsFiniteCover p ∧ Nonempty (MappingTorusPresentation N) := by
   have _ : SimplyConnectedSpace (sphere (0 : EuclideanSpace ℂ (Fin 2)) 1) :=
     simplyConnectedSpace_sphere_euclideanSpace_complex (k := 1) le_rfl
   have _ : LocallyPathConnectedSpace (sphere (0 : EuclideanSpace ℂ (Fin 2)) 1) :=
     ChartedSpace.locallyPathConnectedSpace (EuclideanSpace ℝ (Fin 3)) _
-  exact not_isVirtuallyFibered_of_isCoveringMap_compact_simplyConnected
+  exact not_exists_finiteCover_mappingTorus_of_isCoveringMap_compact_simplyConnected
     (LensSpace.isCoveringMap_mk m ℓ)
 
 /-- Sharpness of `CompactSpace`: the noncompact Euclidean 3-space `ℝ³` is not virtually Haken. -/

@@ -313,7 +313,7 @@ theorem norm_le_of_power_sum_bound {k : ℕ} (α : Fin k → ℂ) {M : ℕ} (hM 
   -- Index `B` by `Fin r` and invert the transposed Vandermonde matrix.
   set r := B.card
   let e : Fin r ≃ B := (Fintype.equivFinOfCardEq (Fintype.card_coe B)).symm
-  let v : Fin r → ℂ := fun l ↦ (e l).1
+  let v : Fin r → ℂ := fun l ↦ (e l).val
   have hv_inj : Function.Injective v := fun l₁ l₂ h ↦ e.injective (Subtype.ext h)
   let V : Matrix (Fin r) (Fin r) ℂ := Matrix.vandermonde v
   let VT : Matrix (Fin r) (Fin r) ℂ := V.transpose
@@ -328,11 +328,11 @@ theorem norm_le_of_power_sum_bound {k : ℕ} (α : Fin k → ℂ) {M : ℕ} (hM 
     have hgt' : S < ‖v l‖ := not_le.mp hgt
     let K : ℝ := (C * ∑ j : Fin r, ‖VT⁻¹ l j‖ * S ^ (j : ℕ)) / (mult (v l) : ℝ)
     have hml_pos : (0 : ℝ) < (mult (v l) : ℝ) := by
-      exact_mod_cast hmult_pos (v l) (e l).2
+      exact_mod_cast hmult_pos (v l) (e l).property
     have hpow_le : ∀ m : ℕ, m₀ ≤ m → (‖v l‖ / S) ^ m ≤ K := by
       intro m hm
       let x : Fin r → ℂ := fun t ↦ (mult (v t) : ℂ) * v t ^ m
-      let y : Fin r → ℂ := fun j ↦ ∑ t : Fin r, (mult (v t) : ℂ) * v t ^ (m + j.1)
+      let y : Fin r → ℂ := fun j ↦ ∑ t : Fin r, (mult (v t) : ℂ) * v t ^ (m + j.val)
       have hVTx : VT.mulVec x = y := by
         ext j
         simp only [VT, V, Matrix.mulVec, dotProduct, Matrix.transpose_apply,
@@ -344,14 +344,14 @@ theorem norm_le_of_power_sum_bound {k : ℕ} (α : Fin k → ℂ) {M : ℕ} (hM 
       have hxl : x l = ∑ j : Fin r, VT⁻¹ l j * y j := by
         have h := congrFun hx_eq l
         simpa [Matrix.mulVec, dotProduct] using h
-      have hy_bound : ∀ j : Fin r, ‖y j‖ ≤ C * S ^ (m + j.1) := fun j ↦ by
-        have hy_eq : y j = ∑ i : Fin k, β i ^ (m + j.1) := by
-          rw [hsum_group (m + j.1)]
+      have hy_bound : ∀ j : Fin r, ‖y j‖ ≤ C * S ^ (m + j.val) := fun j ↦ by
+        have hy_eq : y j = ∑ i : Fin k, β i ^ (m + j.val) := by
+          rw [hsum_group (m + j.val)]
           dsimp only [y]
-          rw [← Finset.sum_coe_sort B (fun b ↦ (mult b : ℂ) * b ^ (m + j.1))]
+          rw [← Finset.sum_coe_sort B (fun b ↦ (mult b : ℂ) * b ^ (m + j.val))]
           exact Fintype.sum_equiv e _ _ fun _ ↦ rfl
         rw [hy_eq]
-        exact hβ_bound (m + j.1) (by omega)
+        exact hβ_bound (m + j.val) (by omega)
       have hnorm_xl : (mult (v l) : ℝ) * ‖v l‖ ^ m ≤
           (C * ∑ j : Fin r, ‖VT⁻¹ l j‖ * S ^ (j : ℕ)) * S ^ m := by
         have h1 : ‖x l‖ = (mult (v l) : ℝ) * ‖v l‖ ^ m := by
@@ -360,7 +360,7 @@ theorem norm_le_of_power_sum_bound {k : ℕ} (α : Fin k → ℂ) {M : ℕ} (hM 
         calc ‖∑ j : Fin r, VT⁻¹ l j * y j‖
             ≤ ∑ j : Fin r, ‖VT⁻¹ l j * y j‖ := norm_sum_le _ _
           _ = ∑ j : Fin r, ‖VT⁻¹ l j‖ * ‖y j‖ := by simp_rw [norm_mul]
-          _ ≤ ∑ j : Fin r, ‖VT⁻¹ l j‖ * (C * S ^ (m + j.1)) :=
+          _ ≤ ∑ j : Fin r, ‖VT⁻¹ l j‖ * (C * S ^ (m + j.val)) :=
               Finset.sum_le_sum fun j _ ↦ mul_le_mul_of_nonneg_left (hy_bound j) (norm_nonneg _)
           _ = (C * ∑ j : Fin r, ‖VT⁻¹ l j‖ * S ^ (j : ℕ)) * S ^ m := by
               rw [Finset.mul_sum, Finset.sum_mul]
@@ -819,7 +819,7 @@ private lemma hasse_weil_at_E'
       rintro _ ⟨c, rfl⟩
       exact ⟨⟨algebraMap k' E' c, hsub_k'_F' c⟩,
         algebraMap_mem_constantCompositum F k' F' c, rfl⟩
-    obtain ⟨w, hw, hwy⟩ := hle y.2
+    obtain ⟨w, hw, hwy⟩ := hle y.property
     exact Subtype.ext hwy ▸ hw
   exact hasse_weil_extension_bounds (k := k) (kE := kE) (k' := k') (F := F) (E := E) (E' := E')
     (F' := F') hF hex hE_kE hex_kE hx hx_X hp_sep hsf_E htop_E' htop_F' hfinrank_k_k' hcard_k'
@@ -847,8 +847,8 @@ private lemma hasse_weil_of_galois_closure
   have hq2 : 2 ≤ q := by have := Finite.one_lt_card (α := k); omega
   have hq_pos : (0 : ℝ) < (q : ℝ) := by exact_mod_cast (by omega : 0 < q)
   obtain ⟨α, htrace⟩ := exists_frobenius_roots_and_trace_formula hF hex
-  obtain ⟨Q₀⟩ := exists_place_of_isFunctionField hE_kE
-  obtain ⟨P₀⟩ := exists_place_of_isFunctionField hF
+  obtain ⟨Q₀⟩ := Place.nonempty hE_kE
+  obtain ⟨P₀⟩ := Place.nonempty hF
   set dE := Module.finrank k kE
   set d₀ := Q₀.degree
   set dF := P₀.degree

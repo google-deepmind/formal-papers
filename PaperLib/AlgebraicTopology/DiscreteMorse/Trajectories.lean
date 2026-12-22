@@ -4,6 +4,8 @@ public import PaperLib.AlgebraicTopology.DiscreteMorse.FormanVectorField
 public import TauCeti.AlgebraicTopology.SimplicialComplex.ChainComplex
 public import TauCeti.AlgebraicTopology.SimplicialComplex.InducedChainMap
 
+import PaperLib.AlgebraicTopology.DiscreteMorse.Trajectory
+
 /-!
 # Trajectory Reversal, Incidence Weights, and Critical Chains
 
@@ -41,9 +43,15 @@ incidence coefficients `[σ : τ]`, trajectory weights, and critical / co-critic
 - `PreAbstractSimplicialComplex.FormanVectorField.criticalChain`,
   `PreAbstractSimplicialComplex.FormanVectorField.coCriticalChain`: critical and co-critical
   chains associated with a gradient discrete vector field on a finite simplicial complex.
+
+## References
+
+* Sajal Mukherjee, Pritam Chandra Pramanik, *Combinatorial degree version of a generalized
+  $\mathbb{Z}_p$-Tucker's lemma with a combinatorial proof*, arXiv:2511.10319 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -59,7 +67,7 @@ variable {ι : Type*} {K : _root_.PreAbstractSimplicialComplex ι}
 /-- Reverse the interior of a positive-length `(q + 1)`-dimensional `V`-trajectory
 `σ₀ ⊃ α₀ ≺ σ₁ ⊃ ... ⊃ α_{r-1} ≺ σ_r` to a `q`-dimensional co-`V`-trajectory
 `α_{r-1} ⊂ σ_{r-1} ≻ α_{r-2} ⊂ ... ≻ α₀` of length `r - 1`. -/
-def VTrajectory.toCoVTrajectory (P : V.VTrajectory (q + 1)) (hlen : 0 < P.len) :
+@[expose] def VTrajectory.toCoVTrajectory (P : V.VTrajectory (q + 1)) (hlen : 0 < P.len) :
     V.CoVTrajectory q where
   len := P.len - 1
   beta i := P.alpha ⟨P.len - 1 - i, by have := i.isLt; omega⟩
@@ -118,7 +126,7 @@ theorem VTrajectory.toCoVTrajectory_term (P : V.VTrajectory (q + 1)) (hlen : 0 <
 /-- Extend and reverse a `q`-dimensional co-`V`-trajectory `Q` (from `α` to `β`) into a
 `(q + 1)`-dimensional `V`-trajectory from `σ` to `η` whenever `(α, η) ∈ V.pairs`, `β ⊂ σ`, and
 `σ` differs from the adjacent `(q + 1)`-face (`Q.tau (last)` if `Q.len > 0`, else `η`). -/
-def CoVTrajectory.toVTrajectory (Q : V.CoVTrajectory q) {σ η : Finset ι}
+@[expose] def CoVTrajectory.toVTrajectory (Q : V.CoVTrajectory q) {σ η : Finset ι}
     (hσ : σ ∈ K) (hσc : σ.card = q + 2)
     (hpair : (Q.init, η) ∈ V.pairs) (hfac : Q.term ⊂ σ)
     (hne : if h : 0 < Q.len then σ ≠ Q.tau ⟨Q.len - 1, Nat.sub_lt h zero_lt_one⟩ else σ ≠ η) :
@@ -221,90 +229,92 @@ theorem CoVTrajectory.toVTrajectory_term (Q : V.CoVTrajectory q) {σ η : Finset
 
 /-- Bijection between positive-length `(q + 1)`-dimensional `V`-trajectories from `σ` to `η` and
 `q`-dimensional co-`V`-trajectories from `α` (the partner of `η`) to a facet of `σ`. -/
-def VTrajectory.toCoVTrajectoryEquiv (V : K.FormanVectorField) {q : ℕ}
+@[expose] def VTrajectory.toCoVTrajectoryEquiv (V : K.FormanVectorField) {q : ℕ}
     {σ α η : Finset ι} (hσ : σ ∈ K) (hσc : σ.card = q + 2)
     (hpair : (α, η) ∈ V.pairs) :
     {P : V.VTrajectory (q + 1) // 0 < P.len ∧ P.init = σ ∧ P.term = η} ≃
       {Q : V.CoVTrajectory q // Q.init = α ∧ Q.term ⊂ σ ∧
         (if h : 0 < Q.len then σ ≠ Q.tau ⟨Q.len - 1, Nat.sub_lt h zero_lt_one⟩ else σ ≠ η)} where
   toFun P :=
-    ⟨P.1.toCoVTrajectory P.2.1,
+    ⟨P.val.toCoVTrajectory P.property.1,
       by
-        have hp := P.1.paired ⟨P.1.len - 1, Nat.sub_lt P.2.1 zero_lt_one⟩
-        have hterm : P.1.beta (⟨P.1.len - 1, Nat.sub_lt P.2.1 zero_lt_one⟩ : Fin P.1.len).succ =
+        have hp := P.val.paired ⟨P.val.len - 1, Nat.sub_lt P.property.1 zero_lt_one⟩
+        have hterm : P.val.beta (⟨P.val.len -
+            1, Nat.sub_lt P.property.1 zero_lt_one⟩ : Fin P.val.len).succ =
             η := by
-          have h1 : (⟨P.1.len - 1, Nat.sub_lt P.2.1 zero_lt_one⟩ : Fin P.1.len).succ =
-              Fin.last P.1.len := Fin.ext (by simp only [Fin.val_succ, Fin.val_last]; omega)
-          rw [h1, ← P.1.term_def]; exact P.2.2.2
+          have h1 : (⟨P.val.len - 1, Nat.sub_lt P.property.1 zero_lt_one⟩ : Fin P.val.len).succ =
+              Fin.last P.val.len := Fin.ext (by simp only [Fin.val_succ, Fin.val_last]; omega)
+          rw [h1, ← P.val.term_def]; exact P.property.2.2
         rw [hterm] at hp
         exact V.pairDown_unique hp hpair,
       by
-        have hfac : P.1.alpha ⟨0, P.2.1⟩ ⊂ P.1.beta (⟨0, P.2.1⟩ : Fin P.1.len).castSucc :=
-          P.1.facet ⟨0, P.2.1⟩
-        have h0 : P.1.beta (⟨0, P.2.1⟩ : Fin P.1.len).castSucc = σ := P.2.2.1
+        have hfac : P.val.alpha ⟨0, P.property.1⟩ ⊂ P.val.beta
+            (⟨0, P.property.1⟩ : Fin P.val.len).castSucc :=
+          P.val.facet ⟨0, P.property.1⟩
+        have h0 : P.val.beta (⟨0, P.property.1⟩ : Fin P.val.len).castSucc = σ := P.property.2.1
         rw [h0] at hfac
-        rwa [P.1.toCoVTrajectory_term P.2.1],
+        rwa [P.val.toCoVTrajectory_term P.property.1],
       by
         split_ifs with hq
-        · have hne0 := P.1.ne_step ⟨0, P.2.1⟩
-          have h0 : P.1.beta (⟨0, P.2.1⟩ : Fin P.1.len).castSucc = σ := P.2.2.1
-          have h1 : P.1.beta (⟨0, P.2.1⟩ : Fin P.1.len).succ =
-              (P.1.toCoVTrajectory P.2.1).tau
-                ⟨(P.1.toCoVTrajectory P.2.1).len - 1, Nat.sub_lt hq zero_lt_one⟩ := by
+        · have hne0 := P.val.ne_step ⟨0, P.property.1⟩
+          have h0 : P.val.beta (⟨0, P.property.1⟩ : Fin P.val.len).castSucc = σ := P.property.2.1
+          have h1 : P.val.beta (⟨0, P.property.1⟩ : Fin P.val.len).succ =
+              (P.val.toCoVTrajectory P.property.1).tau
+                ⟨(P.val.toCoVTrajectory P.property.1).len - 1, Nat.sub_lt hq zero_lt_one⟩ := by
             dsimp [VTrajectory.toCoVTrajectory]
-            have hq' : (P.1.toCoVTrajectory P.2.1).len = P.1.len - 1 := rfl
-            exact congrArg P.1.beta (Fin.ext (by dsimp; omega))
+            have hq' : (P.val.toCoVTrajectory P.property.1).len = P.val.len - 1 := rfl
+            exact congrArg P.val.beta (Fin.ext (by dsimp; omega))
           rw [h0, h1] at hne0; exact hne0
-        · have hlen1 : P.1.len = 1 := by
-            have hq' : ¬ 0 < (P.1.toCoVTrajectory P.2.1).len := hq
-            have hlenQ : (P.1.toCoVTrajectory P.2.1).len = P.1.len - 1 := rfl
+        · have hlen1 : P.val.len = 1 := by
+            have hq' : ¬ 0 < (P.val.toCoVTrajectory P.property.1).len := hq
+            have hlenQ : (P.val.toCoVTrajectory P.property.1).len = P.val.len - 1 := rfl
             omega
-          have hne0 := P.1.ne_step ⟨0, P.2.1⟩
-          have h0 : P.1.beta (⟨0, P.2.1⟩ : Fin P.1.len).castSucc = σ := P.2.2.1
-          have h1 : P.1.beta (⟨0, P.2.1⟩ : Fin P.1.len).succ = η := by
-            have hlast : (⟨0, P.2.1⟩ : Fin P.1.len).succ = Fin.last P.1.len :=
+          have hne0 := P.val.ne_step ⟨0, P.property.1⟩
+          have h0 : P.val.beta (⟨0, P.property.1⟩ : Fin P.val.len).castSucc = σ := P.property.2.1
+          have h1 : P.val.beta (⟨0, P.property.1⟩ : Fin P.val.len).succ = η := by
+            have hlast : (⟨0, P.property.1⟩ : Fin P.val.len).succ = Fin.last P.val.len :=
               Fin.ext (by simp only [Fin.val_succ, Fin.val_last]; omega)
-            rw [hlast, ← P.1.term_def]; exact P.2.2.2
+            rw [hlast, ← P.val.term_def]; exact P.property.2.2
           rw [h0, h1] at hne0; exact hne0⟩
   invFun Q :=
-    ⟨Q.1.toVTrajectory hσ hσc (Q.2.1.symm ▸ hpair) Q.2.2.1 Q.2.2.2,
+    ⟨Q.val.toVTrajectory hσ hσc (Q.property.1.symm ▸ hpair) Q.property.2.1 Q.property.2.2,
       Nat.succ_pos _, rfl,
-      Q.1.toVTrajectory_term hσ hσc (Q.2.1.symm ▸ hpair) Q.2.2.1 Q.2.2.2⟩
+      Q.val.toVTrajectory_term hσ hσc (Q.property.1.symm ▸ hpair) Q.property.2.1 Q.property.2.2⟩
   left_inv P := by
-    refine Subtype.ext (VTrajectory.ext (by simp [Nat.sub_add_cancel P.2.1]) fun i => ?_)
+    refine Subtype.ext (VTrajectory.ext (by simp [Nat.sub_add_cancel P.property.1]) fun i => ?_)
     dsimp only [CoVTrajectory.toVTrajectory, VTrajectory.toCoVTrajectory]
-    have hi : (i : ℕ) ≤ P.1.len := by
+    have hi : (i : ℕ) ≤ P.val.len := by
       have := i.isLt
       simp only [CoVTrajectory.toVTrajectory_len, VTrajectory.toCoVTrajectory_len] at this
       omega
     by_cases h0 : (i : ℕ) = 0
     · refine (dite_eq_left h0).trans ?_
-      refine P.2.2.1.symm.trans (P.1.init_def.trans (congrArg P.1.beta (Fin.ext ?_)))
+      refine P.property.2.1.symm.trans (P.val.init_def.trans (congrArg P.val.beta (Fin.ext ?_)))
       change 0 = (i : ℕ); exact h0.symm
     · refine (dite_eq_right h0).trans ?_
-      have hlen : (P.1.toCoVTrajectory P.2.1).len = P.1.len - 1 := rfl
-      by_cases hl : (i : ℕ) = (P.1.toCoVTrajectory P.2.1).len + 1
+      have hlen : (P.val.toCoVTrajectory P.property.1).len = P.val.len - 1 := rfl
+      by_cases hl : (i : ℕ) = (P.val.toCoVTrajectory P.property.1).len + 1
       · refine (dite_eq_left hl).trans ?_
-        refine P.2.2.2.symm.trans (P.1.term_def.trans (congrArg P.1.beta (Fin.ext ?_)))
-        simp only [Fin.val_last]; change P.1.len = (i : ℕ); omega
-      · refine (dite_eq_right hl).trans (congrArg P.1.beta (Fin.ext ?_))
-        change P.1.len - 1 - ((P.1.toCoVTrajectory P.2.1).len - (i : ℕ)) = (i : ℕ)
+        refine P.property.2.2.symm.trans (P.val.term_def.trans (congrArg P.val.beta (Fin.ext ?_)))
+        simp only [Fin.val_last]; change P.val.len = (i : ℕ); omega
+      · refine (dite_eq_right hl).trans (congrArg P.val.beta (Fin.ext ?_))
+        change P.val.len - 1 - ((P.val.toCoVTrajectory P.property.1).len - (i : ℕ)) = (i : ℕ)
         omega
   right_inv Q := by
     refine Subtype.ext (CoVTrajectory.ext (by simp) fun i => ?_)
     dsimp only [VTrajectory.toCoVTrajectory, CoVTrajectory.toVTrajectory]
-    have hi : (i : ℕ) ≤ Q.1.len := by
+    have hi : (i : ℕ) ≤ Q.val.len := by
       have := i.isLt
       simp only [VTrajectory.toCoVTrajectory_len, CoVTrajectory.toVTrajectory_len] at this
       omega
-    exact congrArg Q.1.beta (Fin.ext (by
-      change Q.1.len - ((Q.1.len + 1) - 1 - (i : ℕ)) = (i : ℕ)
+    exact congrArg Q.val.beta (Fin.ext (by
+      change Q.val.len - ((Q.val.len + 1) - 1 - (i : ℕ)) = (i : ℕ)
       omega))
 
 /-- Reverse a positive-length `(q + 1)`-dimensional `V`-trajectory starting at `η` with `(α, η) ∈
 V.pairs` by appending the pair `(α, η)` at the end, yielding a `q`-dimensional co-`V`-trajectory
 ending at `α`. -/
-def VTrajectory.reverseWithPair (P : V.VTrajectory (q + 1)) (hlen : 0 < P.len)
+@[expose] def VTrajectory.reverseWithPair (P : V.VTrajectory (q + 1)) (hlen : 0 < P.len)
     {α η : Finset ι} (hα : α ∈ K) (hpair : (α, η) ∈ V.pairs) (hinit : P.init = η) :
     V.CoVTrajectory q where
   len := P.len
@@ -384,7 +394,7 @@ theorem VTrajectory.reverseWithPair_term (P : V.VTrajectory (q + 1)) (hlen : 0 <
 
 /-- Reverse a closed nontrivial co-`V`-trajectory of dimension `q` into a closed nontrivial
 `V`-trajectory of dimension `q + 1` of the same length. -/
-def CoVTrajectory.closedToVTrajectory (Q : V.CoVTrajectory q) (hlen : 0 < Q.len)
+@[expose] def CoVTrajectory.closedToVTrajectory (Q : V.CoVTrajectory q) (hlen : 0 < Q.len)
     (hclosed : Q.term = Q.init) : V.VTrajectory (q + 1) where
   len := Q.len
   beta i := if hi : (i : ℕ) = 0 then Q.tau ⟨0, hlen⟩
@@ -454,7 +464,7 @@ theorem CoVTrajectory.closedToVTrajectory_term_eq_init (Q : V.CoVTrajectory q)
 
 /-- Reverse a closed nontrivial `V`-trajectory of dimension `q + 1` into a closed nontrivial
 co-`V`-trajectory of dimension `q` of the same length. -/
-def VTrajectory.closedToCoVTrajectory (P : V.VTrajectory (q + 1)) (hlen : 0 < P.len)
+@[expose] def VTrajectory.closedToCoVTrajectory (P : V.VTrajectory (q + 1)) (hlen : 0 < P.len)
     (hclosed : P.term = P.init) : V.CoVTrajectory q where
   len := P.len
   beta i := if hi : (i : ℕ) = 0 then P.alpha ⟨0, hlen⟩
@@ -624,45 +634,42 @@ variable {ι : Type*} [LinearOrder ι] (K : _root_.AbstractSimplicialComplex ι)
 /-- The signed incidence coefficient `[σ : τ]` between faces of `K` with respect to the vertex
 order: `boundaryCell R cσ cτ` when `σ, τ ∈ K`, `τ ⊂ σ`, and `σ.card = τ.card + 1`, and `0`
 otherwise. -/
-def incidence (R : Type*) [Ring R] (σ τ : Finset ι) : R := by
+@[expose] def incidence (R : Type*) [Ring R] (σ τ : Finset ι) : R := by
   classical
   exact if h : σ ∈ K ∧ τ ∈ K ∧ τ ⊂ σ ∧ σ.card = τ.card + 1 then
     let q := τ.card - 1
     have hτpos : 0 < τ.card := Finset.card_pos.mpr (K.isRelLowerSet_faces h.2.1).1
     have hσc : σ.card = (q + 1) + 1 := by dsimp only [q]; omega
     have hτc : τ.card = q + 1 := by dsimp only [q]; omega
-    TauCeti.OrderedSimplicialChain.boundaryCell R (⟨⟨σ, h.1⟩, hσc⟩ : K.RealizationCell (q + 1))
-      (⟨⟨τ, h.2.1⟩, hτc⟩ : K.RealizationCell q)
+    TauCeti.OrderedSimplicialChain.boundaryCell R
+      (⟨⟨σ, h.1⟩, hσc⟩ : K.RealizationCell (q + 1)) (⟨⟨τ, h.2.1⟩, hτc⟩ : K.RealizationCell q)
   else 0
 
 variable {K}
 
-private theorem boundaryCell_congr (R : Type*) [Ring R] {q₁ q₂ : ℕ} (hq : q₁ = q₂)
+private theorem realIncidence_congr (R : Type*) [Ring R] {q₁ q₂ : ℕ} (hq : q₁ = q₂)
     (cσ₁ : K.RealizationCell (q₁ + 1)) (cτ₁ : K.RealizationCell q₁)
     (cσ₂ : K.RealizationCell (q₂ + 1)) (cτ₂ : K.RealizationCell q₂)
-    (hσ : cσ₁.1.1 = cσ₂.1.1) (hτ : cτ₁.1.1 = cτ₂.1.1) :
-    TauCeti.OrderedSimplicialChain.boundaryCell R cσ₁ cτ₁ =
-      TauCeti.OrderedSimplicialChain.boundaryCell R cσ₂ cτ₂ := by
-  subst hq
-  have h1 : cσ₁ = cσ₂ := Subtype.ext (Subtype.ext hσ)
-  have h2 : cτ₁ = cτ₂ := Subtype.ext (Subtype.ext hτ)
-  rw [h1, h2]
+    (hσ : cσ₁.val.val = cσ₂.val.val) (hτ : cτ₁.val.val = cτ₂.val.val) :
+    cσ₁.incidence R cτ₁ = cσ₂.incidence R cτ₂ := by
+  subst hq; cases Subtype.ext (Subtype.ext hσ); cases Subtype.ext (Subtype.ext hτ); rfl
 
 /-- On a pair of cells of dimensions `q + 1` and `q`, `incidence` coincides with the coefficient
 of `TauCeti.OrderedSimplicialChain.boundaryCell`. -/
 theorem incidence_eq_boundaryCell (R : Type*) [Ring R] {q : ℕ}
     (cσ : K.RealizationCell (q + 1)) (cτ : K.RealizationCell q) :
-    K.incidence R cσ.1.1 cτ.1.1 =
+    K.incidence R cσ.val.val cτ.val.val =
       TauCeti.OrderedSimplicialChain.boundaryCell R cσ cτ := by
   classical
+  rw [← RealizationCell.incidence_def]
   unfold incidence
   split_ifs with h
-  · exact boundaryCell_congr R (by have := cτ.2; omega) _ _ cσ cτ rfl rfl
-  · refine (TauCeti.OrderedSimplicialChain.boundaryCell_apply_eq_zero_of_not_subset R cσ cτ
-      fun hsub => h ⟨cσ.1.2, cτ.1.2, ?_, ?_⟩).symm
+  · exact realIncidence_congr R (by have := cτ.property; omega) _ _ cσ cτ rfl rfl
+  · refine (RealizationCell.incidence_eq_zero_of_not_subset R fun hsub =>
+      h ⟨cσ.val.property, cτ.val.property, ?_, ?_⟩).symm
     · exact Finset.ssubset_iff_subset_ne.mpr ⟨hsub, fun heq => by
-        have hc := congrArg Finset.card heq; rw [cτ.2, cσ.2] at hc; omega⟩
-    · rw [cσ.2, cτ.2]
+        have hc := congrArg Finset.card heq; rw [cτ.property, cσ.property] at hc; omega⟩
+    · rw [cσ.property, cτ.property]
 
 /-- If `τ` is not a proper subset of `σ`, the incidence coefficient vanishes. -/
 theorem incidence_eq_zero_of_not_ssubset (R : Type*) [Ring R] {σ τ : Finset ι}
@@ -684,8 +691,9 @@ theorem incidence_ne_zero_iff (R : Type*) [Ring R] [Nontrivial R] {σ τ : Finse
     have hτc : τ.card = q + 1 := by dsimp only [q]; omega
     let cσ : K.RealizationCell (q + 1) := ⟨⟨σ, h.1⟩, hσc⟩
     let cτ : K.RealizationCell q := ⟨⟨τ, h.2.1⟩, hτc⟩
-    rw [show K.incidence R σ τ = K.incidence R cσ.1.1 cτ.1.1 from rfl,
-      incidence_eq_boundaryCell, TauCeti.OrderedSimplicialChain.boundaryCell_apply_ne_zero_iff]
+    rw [show K.incidence R σ τ = K.incidence R cσ.val.val cτ.val.val from rfl,
+      incidence_eq_boundaryCell, ← RealizationCell.incidence_def,
+      RealizationCell.incidence_ne_zero_iff]
     exact h.2.2.1.subset
 
 /-- For a codimension-one pair `τ ⊂ σ` in `K`, the square of `[σ : τ]` is `1`. -/
@@ -698,10 +706,9 @@ theorem incidence_sq_eq_one (R : Type*) [Ring R] {σ τ : Finset ι}
   have hτc : τ.card = q + 1 := by dsimp only [q]; omega
   let cσ : K.RealizationCell (q + 1) := ⟨⟨σ, hσ⟩, hσc⟩
   let cτ : K.RealizationCell q := ⟨⟨τ, hτ⟩, hτc⟩
-  rw [show K.incidence R σ τ = K.incidence R cσ.1.1 cτ.1.1 from rfl, incidence_eq_boundaryCell]
-  obtain ⟨j, hj⟩ := (cσ.exists_face_eq_iff_subset cτ).mpr hsub.subset
-  rw [← hj, TauCeti.OrderedSimplicialChain.boundaryCell_apply_face, ← pow_add, ← two_mul,
-    pow_mul, neg_one_sq, one_pow]
+  rw [show K.incidence R σ τ = K.incidence R cσ.val.val cτ.val.val from rfl,
+    incidence_eq_boundaryCell, ← RealizationCell.incidence_def]
+  exact RealizationCell.incidence_mul_self_of_subset R hsub.subset
 
 /-- The incidence coefficient over `R` is the integer cast of the incidence coefficient over `ℤ`. -/
 theorem incidence_int_cast (R : Type*) [Ring R] (σ τ : Finset ι) :
@@ -709,20 +716,7 @@ theorem incidence_int_cast (R : Type*) [Ring R] (σ τ : Finset ι) :
   classical
   unfold incidence
   split_ifs with h
-  · have hτpos : 0 < τ.card := Finset.card_pos.mpr (K.isRelLowerSet_faces h.2.1).1
-    let q := τ.card - 1
-    have hσc : σ.card = (q + 1) + 1 := by dsimp only [q]; omega
-    have hτc : τ.card = q + 1 := by dsimp only [q]; omega
-    let cσ : K.RealizationCell (q + 1) := ⟨⟨σ, h.1⟩, hσc⟩
-    let cτ : K.RealizationCell q := ⟨⟨τ, h.2.1⟩, hτc⟩
-    by_cases hsub : cτ.1.1 ⊆ cσ.1.1
-    · obtain ⟨j, hj⟩ := (cσ.exists_face_eq_iff_subset cτ).mpr hsub
-      dsimp only [cσ, cτ, q] at hj ⊢
-      rw [← hj, TauCeti.OrderedSimplicialChain.boundaryCell_apply_face,
-        TauCeti.OrderedSimplicialChain.boundaryCell_apply_face]; simp
-    · rw [TauCeti.OrderedSimplicialChain.boundaryCell_apply_eq_zero_of_not_subset _ _ _ hsub,
-        TauCeti.OrderedSimplicialChain.boundaryCell_apply_eq_zero_of_not_subset _ _ _ hsub,
-        Int.cast_zero]
+  · exact RealizationCell.intCast_intIncidence R _ _
   · simp
 
 end Incidence
@@ -739,32 +733,33 @@ variable {ι : Type*} [LinearOrder ι] {K : _root_.AbstractSimplicialComplex ι}
   {V : K.toPreAbstractSimplicialComplex.FormanVectorField}
 
 /-- The terminal `q`-cell of a `V`-trajectory. -/
-def VTrajectory.termCell {q : ℕ} (P : V.VTrajectory q) : K.RealizationCell q :=
+@[expose] def VTrajectory.termCell {q : ℕ} (P : V.VTrajectory q) : K.RealizationCell q :=
   ⟨⟨P.term, (P.beta_mem _).1⟩, (P.beta_mem _).2⟩
 
 /-- The terminal `q`-cell of a co-`V`-trajectory. -/
-def CoVTrajectory.termCell {q : ℕ} (Q : V.CoVTrajectory q) : K.RealizationCell q :=
+@[expose] def CoVTrajectory.termCell {q : ℕ} (Q : V.CoVTrajectory q) : K.RealizationCell q :=
   ⟨⟨Q.term, (Q.beta_mem _).1⟩, (Q.beta_mem _).2⟩
 
 /-- The integer-valued signed weight `∏ i, (-[β_i : α_i] * [β_{i+1} : α_i])` of a
 `V`-trajectory. -/
-def VTrajectory.weightInt {q : ℕ} (P : V.VTrajectory q) : ℤ :=
+@[expose] def VTrajectory.weightInt {q : ℕ} (P : V.VTrajectory q) : ℤ :=
   ∏ i : Fin P.len,
     (- K.incidence ℤ (P.beta i.castSucc) (P.alpha i) *
       K.incidence ℤ (P.beta i.succ) (P.alpha i))
 
 /-- The signed weight of a `V`-trajectory in any ring `R`, cast from `ℤ`. -/
-def VTrajectory.weight {q : ℕ} (P : V.VTrajectory q) (R : Type*) [Ring R] : R := (P.weightInt : R)
+@[expose] def VTrajectory.weight {q : ℕ} (P : V.VTrajectory q) (R : Type*) [Ring R] : R :=
+  (P.weightInt : R)
 
 /-- The integer-valued signed weight `∏ i, (-[τ_i : β_i] * [τ_i : β_{i+1}])` of a
 co-`V`-trajectory. -/
-def CoVTrajectory.weightInt {q : ℕ} (Q : V.CoVTrajectory q) : ℤ :=
+@[expose] def CoVTrajectory.weightInt {q : ℕ} (Q : V.CoVTrajectory q) : ℤ :=
   ∏ i : Fin Q.len,
     (- K.incidence ℤ (Q.tau i) (Q.beta i.castSucc) *
       K.incidence ℤ (Q.tau i) (Q.beta i.succ))
 
 /-- The signed weight of a co-`V`-trajectory in any ring `R`, cast from `ℤ`. -/
-def CoVTrajectory.weight {q : ℕ} (Q : V.CoVTrajectory q) (R : Type*) [Ring R] : R :=
+@[expose] def CoVTrajectory.weight {q : ℕ} (Q : V.CoVTrajectory q) (R : Type*) [Ring R] : R :=
   (Q.weightInt : R)
 
 @[simp] theorem VTrajectory.weight_refl {q : ℕ} {P : V.VTrajectory q} (hlen : P.len = 0)
@@ -838,32 +833,143 @@ theorem VTrajectory.weight_trans {q : ℕ} (P₁ P₂ : V.VTrajectory q) (h : P�
             Fin.ext (by simp only [Fin.val_succ]; omega)]
   exact hprod.trans (Fintype.prod_sum_type (Sum.elim f1 f2))
 
-private theorem prod_neg_mul_int {n : ℕ} (f g : Fin n → ℤ) :
-    (∏ i : Fin n, (- f i * g i)) = (-1 : ℤ) ^ n * (∏ i, f i) * (∏ i, g i) := by
-  simp_rw [show ∀ i, - f i * g i = (-1 : ℤ) * f i * g i by intro i; ring]
-  rw [Finset.prod_mul_distrib, Finset.prod_mul_distrib]
-  simp [Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+private abbrev facePairs {ι : Type*} {K : _root_.AbstractSimplicialComplex ι}
+    (V : K.toPreAbstractSimplicialComplex.FormanVectorField) : Set K.FacePair :=
+  {p : K.FacePair | (p.1.val, p.2.val) ∈ V.pairs}
 
-private theorem prod_fin_split_head {n : ℕ} (hn : 0 < n) (f : Fin n → ℤ) :
-    (∏ i : Fin n, f i) = f ⟨0, hn⟩ * ∏ j : Fin (n - 1), f ⟨j + 1, by omega⟩ := by
-  have hne : n = (n - 1) + 1 := (Nat.sub_add_cancel hn).symm
-  let f' : Fin ((n - 1) + 1) → ℤ := fun i => f (i.cast hne.symm)
-  have h1 : (∏ i : Fin n, f i) = ∏ i : Fin ((n - 1) + 1), f' i :=
-    Fintype.prod_equiv (finCongr hne) f f' fun _ => rfl
-  rw [h1, Fin.prod_univ_succ]
-  refine congrArg₂ (· * ·) (congrArg f (Fin.ext rfl)) ?_
-  refine Finset.prod_congr rfl fun j _ => congrArg f (Fin.ext (by simp [Fin.val_succ]))
+private abbrev vCell {ι : Type*} {K : _root_.AbstractSimplicialComplex ι}
+    {V : K.toPreAbstractSimplicialComplex.FormanVectorField} {q : ℕ}
+    (P : V.VTrajectory q) (i : Fin (P.len + 1)) : K.RealizationCell q :=
+  ⟨⟨P.beta i, (P.beta_mem i).1⟩, (P.beta_mem i).2⟩
 
-private theorem prod_fin_split_last {n : ℕ} (hn : 0 < n) (f : Fin n → ℤ) :
-    (∏ i : Fin n, f i) =
-      (∏ j : Fin (n - 1), f ⟨j, by omega⟩) * f ⟨n - 1, Nat.sub_lt hn zero_lt_one⟩ := by
-  have hne : n = (n - 1) + 1 := (Nat.sub_add_cancel hn).symm
-  let f' : Fin ((n - 1) + 1) → ℤ := fun i => f (i.cast hne.symm)
-  have h1 : (∏ i : Fin n, f i) = ∏ i : Fin ((n - 1) + 1), f' i :=
-    Fintype.prod_equiv (finCongr hne) f f' fun _ => rfl
-  rw [h1, Fin.prod_univ_castSucc]
-  refine congrArg₂ (· * ·) ?_ (congrArg f (Fin.ext (by simp)))
-  refine Finset.prod_congr rfl fun j _ => congrArg f (Fin.ext (by simp))
+private abbrev coBetaCell {ι : Type*} {K : _root_.AbstractSimplicialComplex ι}
+    {V : K.toPreAbstractSimplicialComplex.FormanVectorField} {q : ℕ}
+    (Q : V.CoVTrajectory q) (i : Fin (Q.len + 1)) : K.RealizationCell q :=
+  ⟨⟨Q.beta i, (Q.beta_mem i).1⟩, (Q.beta_mem i).2⟩
+
+private abbrev coTauCell {ι : Type*} {K : _root_.AbstractSimplicialComplex ι}
+    {V : K.toPreAbstractSimplicialComplex.FormanVectorField} {q : ℕ}
+    (Q : V.CoVTrajectory q) (i : Fin Q.len) : K.RealizationCell (q + 1) :=
+  ⟨⟨Q.tau i, (Q.tau_mem i).1⟩, (Q.tau_mem i).2⟩
+
+private def vTrajPrefix {ι : Type*} {K : _root_.AbstractSimplicialComplex ι}
+    {V : K.toPreAbstractSimplicialComplex.FormanVectorField} {q : ℕ}
+    (P : V.VTrajectory (q + 1)) :
+    (k : ℕ) → (hk : k ≤ P.len) →
+      K.Trajectory (facePairs V) (vCell P 0) (vCell P ⟨k, Nat.lt_succ_of_le hk⟩)
+  | 0, _ => .nil
+  | k + 1, hk =>
+    let idx : Fin P.len := ⟨k, hk⟩
+    have hu : ((⟨P.alpha idx, (P.alpha_mem idx).1⟩ : TauCeti.SetLike.Face K),
+        (vCell P ⟨k, Nat.lt_succ_of_le (Nat.le_of_succ_le hk)⟩).val) ∉ facePairs V :=
+      fun hmem => P.ne_step idx (V.pairUp_unique hmem (P.paired idx))
+    (vTrajPrefix P k (Nat.le_of_succ_le hk)).snoc
+      ⟨P.alpha idx, (P.alpha_mem idx).1⟩ (P.facet idx).subset
+      (by rw [(P.beta_mem ⟨k, _⟩).2, (P.alpha_mem idx).2]) hu (P.paired idx)
+
+private def coTrajPrefix {ι : Type*} {K : _root_.AbstractSimplicialComplex ι}
+    {V : K.toPreAbstractSimplicialComplex.FormanVectorField} {q : ℕ}
+    (Q : V.CoVTrajectory q) :
+    (k : ℕ) → (hk : k ≤ Q.len) →
+      K.CoTrajectory (facePairs V) (coBetaCell Q 0) (coBetaCell Q ⟨k, Nat.lt_succ_of_le hk⟩)
+  | 0, _ => .nil
+  | k + 1, hk =>
+    let idx : Fin Q.len := ⟨k, hk⟩
+    have hu : ((coBetaCell Q ⟨k, Nat.lt_succ_of_le (Nat.le_of_succ_le hk)⟩).val,
+        (coTauCell Q idx).val) ∉ facePairs V :=
+      fun hmem => Q.ne_step idx (V.pairUp_inj hmem (Q.paired idx))
+    (coTrajPrefix Q k (Nat.le_of_succ_le hk)).snoc (coTauCell Q idx) (Q.facet idx).subset hu
+      (Q.paired idx)
+
+private theorem vTraj_stepPairs_append {ι : Type*} {K : _root_.AbstractSimplicialComplex ι}
+    {V : Set K.FacePair} {q : ℕ} {β₀ β₁ β₂ : K.RealizationCell q}
+    (P₁ : K.Trajectory V β₀ β₁) (P₂ : K.Trajectory V β₁ β₂) :
+    (P₁.append P₂).stepPairs = P₁.stepPairs ++ P₂.stepPairs := by
+  induction P₁ with
+  | nil => rfl
+  | cons _ _ _ _ _ _ ih => simp [Trajectory.stepPairs, ih]
+
+private theorem coTraj_stepPairs_append {ι : Type*} {K : _root_.AbstractSimplicialComplex ι}
+    {V : Set K.FacePair} {q : ℕ} {α₀ α₁ α₂ : K.RealizationCell q}
+    (Q₁ : K.CoTrajectory V α₀ α₁) (Q₂ : K.CoTrajectory V α₁ α₂) :
+    (Q₁.append Q₂).stepPairs = Q₁.stepPairs ++ Q₂.stepPairs := by
+  induction Q₁ with
+  | nil => rfl
+  | cons _ _ _ _ _ ih => simp [CoTrajectory.stepPairs, ih]
+
+private theorem revStep_init_stepPairs {ι : Type*} {K : _root_.AbstractSimplicialComplex ι}
+    {V : Set K.FacePair} {k : ℕ} {τ : K.RealizationCell k} {σ β : K.RealizationCell (k + 1)}
+    (P : K.Trajectory V σ β) (hs : τ.val.val ⊆ β.val.val) (hu : (τ.val, β.val) ∉ V) :
+    (P.revStep hs hu).init.stepPairs = P.stepPairs.reverse := by
+  induction P with
+  | nil => rfl
+  | @cons _ β₁ _ α _ _ _ _ r ih =>
+    change ((r.revStep hs hu).init.append (.cons _ _ _ _ .nil)).stepPairs =
+      ((α, β₁.val) :: r.stepPairs).reverse
+    rw [coTraj_stepPairs_append, ih hs hu, List.reverse_cons]
+    rfl
+
+private theorem vTrajPrefix_stepPairs {ι : Type*} {K : _root_.AbstractSimplicialComplex ι}
+    {V : K.toPreAbstractSimplicialComplex.FormanVectorField} {q : ℕ}
+    (P : V.VTrajectory (q + 1)) (k : ℕ) (hk : k ≤ P.len) :
+    (vTrajPrefix P k hk).stepPairs = List.ofFn fun i : Fin k =>
+      ((⟨P.alpha ⟨i, by omega⟩, (P.alpha_mem _).1⟩ : TauCeti.SetLike.Face K),
+        (⟨P.beta ⟨i + 1, by omega⟩, (P.beta_mem _).1⟩ : TauCeti.SetLike.Face K)) := by
+  induction k with
+  | zero => simp [vTrajPrefix, Trajectory.stepPairs]
+  | succ k ih =>
+    change ((vTrajPrefix P k (Nat.le_of_succ_le hk)).append (.cons _ _ _ _ _ .nil)).stepPairs = _
+    rw [vTraj_stepPairs_append, ih (Nat.le_of_succ_le hk), List.ofFn_succ',
+      List.concat_eq_append]
+    rfl
+
+private theorem coTrajPrefix_stepPairs {ι : Type*} {K : _root_.AbstractSimplicialComplex ι}
+    {V : K.toPreAbstractSimplicialComplex.FormanVectorField} {q : ℕ}
+    (Q : V.CoVTrajectory q) (k : ℕ) (hk : k ≤ Q.len) :
+    (coTrajPrefix Q k hk).stepPairs = List.ofFn fun i : Fin k =>
+      ((⟨Q.beta ⟨i + 1, by omega⟩, (Q.beta_mem _).1⟩ : TauCeti.SetLike.Face K),
+        (⟨Q.tau ⟨i, by omega⟩, (Q.tau_mem _).1⟩ : TauCeti.SetLike.Face K)) := by
+  induction k with
+  | zero => simp [coTrajPrefix, CoTrajectory.stepPairs]
+  | succ k ih =>
+    change ((coTrajPrefix Q k (Nat.le_of_succ_le hk)).append (.cons _ _ _ _ .nil)).stepPairs = _
+    rw [coTraj_stepPairs_append, ih (Nat.le_of_succ_le hk), List.ofFn_succ',
+      List.concat_eq_append]
+    rfl
+
+private theorem vTrajPrefix_weight_int {ι : Type*} [LinearOrder ι]
+    {K : _root_.AbstractSimplicialComplex ι}
+    {V : K.toPreAbstractSimplicialComplex.FormanVectorField} {q : ℕ}
+    (P : V.VTrajectory (q + 1)) (k : ℕ) (hk : k ≤ P.len) :
+    (vTrajPrefix P k hk).weight ℤ =
+      ∏ i : Fin k,
+        (- K.incidence ℤ (P.beta ⟨i, by omega⟩) (P.alpha ⟨i, by omega⟩) *
+          K.incidence ℤ (P.beta ⟨i + 1, by omega⟩) (P.alpha ⟨i, by omega⟩)) := by
+  induction k with
+  | zero => exact (Finset.prod_eq_one fun i _ => Fin.elim0 i).symm
+  | succ k ih =>
+    dsimp only [vTrajPrefix]
+    rw [Trajectory.weight_snoc, ih (Nat.le_of_succ_le hk), Fin.prod_univ_castSucc]
+    congr 1
+    simp only [RealizationCell.incidence_def, ← K.incidence_eq_boundaryCell ℤ, Fin.val_last]
+    ring
+
+private theorem coTrajPrefix_weight_int {ι : Type*} [LinearOrder ι]
+    {K : _root_.AbstractSimplicialComplex ι}
+    {V : K.toPreAbstractSimplicialComplex.FormanVectorField} {q : ℕ}
+    (Q : V.CoVTrajectory q) (k : ℕ) (hk : k ≤ Q.len) :
+    (coTrajPrefix Q k hk).weight ℤ =
+      ∏ i : Fin k,
+        (- K.incidence ℤ (Q.tau ⟨i, by omega⟩) (Q.beta ⟨i, by omega⟩) *
+          K.incidence ℤ (Q.tau ⟨i, by omega⟩) (Q.beta ⟨i + 1, by omega⟩)) := by
+  induction k with
+  | zero => exact (Finset.prod_eq_one fun i _ => Fin.elim0 i).symm
+  | succ k ih =>
+    dsimp only [coTrajPrefix]
+    rw [CoTrajectory.weight_snoc, ih (Nat.le_of_succ_le hk), Fin.prod_univ_castSucc]
+    congr 1
+    simp only [RealizationCell.incidence_def, ← K.incidence_eq_boundaryCell ℤ, Fin.val_last]
+    ring
 
 /-- Reversing the interior of a `V`-trajectory relates its weight to the resulting co-`V`-trajectory
 weight via the two endpoint incidences. -/
@@ -875,59 +981,98 @@ theorem VTrajectory.toCoVTrajectory_weight {q : ℕ} (P : V.VTrajectory (q + 1))
       (P.toCoVTrajectory hlen).weight R := by
   simp only [VTrajectory.weight, CoVTrajectory.weight, ← K.incidence_int_cast R,
     ← Int.cast_neg, ← Int.cast_mul]
-  congr 1; unfold VTrajectory.weightInt CoVTrajectory.weightInt
-  rw [prod_neg_mul_int, prod_neg_mul_int]
-  have hlen_eq : P.len = (P.len - 1) + 1 := (Nat.sub_add_cancel hlen).symm
-  let f : Fin P.len → ℤ := fun i => K.incidence ℤ (P.beta i.castSucc) (P.alpha i)
-  let g : Fin P.len → ℤ := fun i => K.incidence ℤ (P.beta i.succ) (P.alpha i)
-  have hf_split := prod_fin_split_head hlen f
-  have hg_split := prod_fin_split_last hlen g
+  congr 1
   let Q := P.toCoVTrajectory hlen
-  have hlenQ : Q.len = P.len - 1 := rfl
-  let rev : Fin Q.len ≃ Fin (P.len - 1) :=
-    ⟨fun k => ⟨P.len - 2 - k, by have hk : (k : ℕ) < P.len - 1 := k.isLt; omega⟩,
-     fun k => ⟨P.len - 2 - k, by have hk := k.isLt; change P.len - 2 - (k : ℕ) < P.len - 1; omega⟩,
-     fun k => Fin.ext (by have hk : (k : ℕ) < P.len - 1 := k.isLt; dsimp only; omega),
-     fun k => Fin.ext (by have hk := k.isLt; dsimp only; omega)⟩
-  have hf'_eq : (∏ i : Fin Q.len, K.incidence ℤ (Q.tau i) (Q.beta i.castSucc)) =
-      ∏ j : Fin (P.len - 1), f ⟨j + 1, by omega⟩ := by
-    refine Fintype.prod_equiv rev _ (fun j : Fin (P.len - 1) => f ⟨j + 1, by omega⟩) fun k => ?_
-    have hk : (k : ℕ) < P.len - 1 := k.isLt
-    dsimp [f, rev, Q, toCoVTrajectory]
-    exact congrArg₂ (K.incidence ℤ)
-      (congrArg P.beta (Fin.ext (by
-        change P.len - 1 - (k : ℕ) = (P.len - 2 - (k : ℕ)) + 1 + 0; omega)))
-      (congrArg P.alpha (Fin.ext (by
-        change P.len - 1 - (k : ℕ) = (P.len - 2 - (k : ℕ)) + 1; omega)))
-  have hg'_eq : (∏ i : Fin Q.len, K.incidence ℤ (Q.tau i) (Q.beta i.succ)) =
-      ∏ j : Fin (P.len - 1), g ⟨j, by omega⟩ := by
-    refine Fintype.prod_equiv rev _ (fun j : Fin (P.len - 1) => g ⟨j, by omega⟩) fun k => ?_
-    have hk : (k : ℕ) < P.len - 1 := k.isLt
-    dsimp [g, rev, Q, toCoVTrajectory]
-    exact congrArg₂ (K.incidence ℤ)
-      (congrArg P.beta (Fin.ext (by
-        change P.len - 1 - (k : ℕ) = (P.len - 2 - (k : ℕ)) + 1; omega)))
-      (congrArg P.alpha (Fin.ext (by
-        change P.len - 1 - ((k : ℕ) + 1) = P.len - 2 - (k : ℕ); omega)))
-  have h1 : f ⟨0, hlen⟩ = K.incidence ℤ P.init Q.term := by
-    dsimp [f, Q]
-    exact congrArg₂ (K.incidence ℤ)
-      ((congrArg P.beta (Fin.ext rfl)).trans P.init_def.symm) (P.toCoVTrajectory_term hlen).symm
-  have h2 : g ⟨P.len - 1, Nat.sub_lt hlen zero_lt_one⟩ = K.incidence ℤ P.term Q.init := by
-    dsimp [g, Q]
-    exact congrArg₂ (K.incidence ℤ)
-      ((congrArg P.beta (Fin.ext (by change (P.len - 1) + 1 = P.len; omega))).trans P.term_def.symm)
-      (P.toCoVTrajectory_init hlen).symm
-  have hpow : (-1 : ℤ) ^ P.len = -1 * (-1 : ℤ) ^ Q.len := by
-    rw [hlenQ]; conv_lhs => rw [hlen_eq, pow_succ]
-    ring
-  change (-1 : ℤ) ^ P.len * (∏ i, f i) * (∏ i, g i) =
-    (- K.incidence ℤ P.init Q.term * K.incidence ℤ P.term Q.init) *
-      ((-1 : ℤ) ^ Q.len *
-        (∏ i : Fin Q.len, K.incidence ℤ (Q.tau i) (Q.beta i.castSucc)) *
-        (∏ i : Fin Q.len, K.incidence ℤ (Q.tau i) (Q.beta i.succ)))
-  rw [hf_split, hg_split, hf'_eq, hg'_eq, h1, h2, hpow]
-  ring
+  let r1 := P.len - 1
+  have hr1 : r1 < P.len := Nat.sub_lt hlen zero_lt_one
+  have hQ0 : Q.beta 0 = P.alpha ⟨r1, hr1⟩ := rfl
+  have hQl : Q.beta (Fin.last Q.len) = P.alpha ⟨0, hlen⟩ := P.toCoVTrajectory_term hlen
+  have hsub_last :
+      (coBetaCell Q 0).val.val ⊆ (vCell P ⟨r1, Nat.lt_succ_of_le
+          (Nat.sub_le P.len 1)⟩).val.val := by
+    change Q.beta 0 ⊆ P.beta ⟨r1, Nat.lt_succ_of_le (Nat.sub_le P.len 1)⟩
+    rw [hQ0]; exact (P.facet ⟨r1, hr1⟩).subset
+  have hu_last : ((coBetaCell Q 0).val,
+      (vCell P ⟨r1, Nat.lt_succ_of_le (Nat.sub_le P.len 1)⟩).val) ∉ facePairs V := by
+    intro hmem
+    change (Q.beta 0, P.beta ⟨r1, Nat.lt_succ_of_le (Nat.sub_le P.len 1)⟩) ∈ V.pairs at hmem
+    rw [hQ0] at hmem
+    exact P.ne_step ⟨r1, hr1⟩ (V.pairUp_unique hmem (P.paired ⟨r1, hr1⟩))
+  let S : K.StepTrajectory (facePairs V) (vCell P 0) (coBetaCell Q 0) :=
+    ⟨vCell P ⟨r1, Nat.lt_succ_of_le (Nat.sub_le P.len 1)⟩,
+      vTrajPrefix P r1 (Nat.sub_le P.len 1), hsub_last, hu_last⟩
+  have hsub_co : (coBetaCell Q (Fin.last Q.len)).val.val ⊆ (vCell P 0).val.val := by
+    change Q.beta (Fin.last Q.len) ⊆ P.beta 0
+    rw [hQl]; exact (P.facet ⟨0, hlen⟩).subset
+  have hu_co : ((coBetaCell Q (Fin.last Q.len)).val, (vCell P 0).val) ∉ facePairs V := by
+    intro hmem
+    change (Q.beta (Fin.last Q.len), P.beta 0) ∈ V.pairs at hmem
+    rw [hQl] at hmem
+    exact P.ne_step ⟨0, hlen⟩ (V.pairUp_unique hmem (P.paired ⟨0, hlen⟩))
+  let S_co : K.StepCoTrajectory (facePairs V) (coBetaCell Q 0) (vCell P 0) :=
+    ⟨coBetaCell Q (Fin.last Q.len), coTrajPrefix Q Q.len le_rfl, hsub_co, hu_co⟩
+  have hrev_eq : K.stepTrajectoryRevEquiv (facePairs V) (vCell P 0) (coBetaCell Q 0) S = S_co := by
+    refine StepCoTrajectory.ext_stepPairs ?_
+    change (S.init.revStep S.subset_last S.unpaired_last).init.stepPairs = S_co.init.stepPairs
+    rw [revStep_init_stepPairs, vTrajPrefix_stepPairs, coTrajPrefix_stepPairs]
+    have hrlen : Q.len = r1 := rfl
+    refine List.ext_getElem (by simp [hrlen]) fun i h1 h2 => ?_
+    have hi : i < r1 := by simpa only [List.length_reverse, List.length_ofFn, hrlen] using h1
+    rw [List.getElem_reverse]
+    simp only [List.length_ofFn, List.getElem_ofFn, Prod.mk.injEq]
+    refine ⟨Subtype.ext ?_, Subtype.ext ?_⟩
+    · dsimp only [Q, toCoVTrajectory]
+      exact congrArg P.alpha (Fin.ext (by simp only [r1]; omega))
+    · dsimp only [Q, toCoVTrajectory]
+      exact congrArg P.beta (Fin.ext (by simp only [r1]; omega))
+  have hw := K.weight_stepTrajectoryRevEquiv (facePairs V) ℤ (vCell P 0) (coBetaCell Q 0) S
+  rw [hrev_eq] at hw
+  have hS_wt : S.weight ℤ =
+      (vTrajPrefix P r1 (Nat.sub_le P.len 1)).weight ℤ *
+        K.incidence ℤ (P.beta ⟨r1, Nat.lt_succ_of_le (Nat.sub_le P.len 1)⟩) Q.init := by
+    rw [StepTrajectory.weight_def, RealizationCell.incidence_def, ← K.incidence_eq_boundaryCell ℤ]
+    rfl
+  have hSco_wt : S_co.weight ℤ =
+      (coTrajPrefix Q Q.len le_rfl).weight ℤ * K.incidence ℤ P.init Q.term := by
+    change S_co.init.weight ℤ * (vCell P 0).incidence ℤ S_co.lastLower = _
+    rw [RealizationCell.incidence_def, ← K.incidence_eq_boundaryCell ℤ]
+    rfl
+  have hP_split : P.weightInt =
+      (vTrajPrefix P r1 (Nat.sub_le P.len 1)).weight ℤ *
+        (- K.incidence ℤ (P.beta ⟨r1, Nat.lt_succ_of_le (Nat.sub_le P.len 1)⟩) Q.init *
+          K.incidence ℤ P.term Q.init) := by
+    have hlen_eq : P.len = r1 + 1 := (Nat.sub_add_cancel hlen).symm
+    have hW_eq : P.weightInt =
+        ∏ i : Fin (r1 + 1),
+          (- K.incidence ℤ (P.beta ⟨i, by omega⟩) (P.alpha ⟨i, by omega⟩) *
+            K.incidence ℤ (P.beta ⟨i + 1, by omega⟩) (P.alpha ⟨i, by omega⟩)) :=
+      Fintype.prod_equiv (finCongr hlen_eq) _ _ fun _ => rfl
+    rw [hW_eq, Fin.prod_univ_castSucc]
+    simp only [Fin.val_castSucc, Fin.val_last]
+    rw [← vTrajPrefix_weight_int P r1 (Nat.sub_le P.len 1)]
+    rw [show P.beta ⟨r1 + 1, by omega⟩ = P.term from
+      (congrArg P.beta (Fin.ext (Nat.sub_add_cancel hlen))).trans P.term_def.symm]
+    rfl
+  have hQ_wt : Q.weightInt = (coTrajPrefix Q Q.len le_rfl).weight ℤ :=
+    (coTrajPrefix_weight_int Q Q.len le_rfl).symm
+  have hsq : K.incidence ℤ (P.beta ⟨r1, Nat.lt_succ_of_le (Nat.sub_le P.len 1)⟩) Q.init *
+      K.incidence ℤ (P.beta ⟨r1, Nat.lt_succ_of_le (Nat.sub_le P.len 1)⟩) Q.init = 1 := by
+    refine K.incidence_sq_eq_one ℤ (P.beta_mem _).1 (P.alpha_mem ⟨r1, hr1⟩).1
+      (P.facet ⟨r1, hr1⟩) ?_
+    rw [VTrajectory.toCoVTrajectory_init, (P.beta_mem _).2, (P.alpha_mem ⟨r1, hr1⟩).2]
+  have heq : S_co.weight ℤ = S.weight ℤ := hw
+  rw [hSco_wt, hS_wt, ← hQ_wt] at heq
+  have hmul := congrArg (· * K.incidence ℤ P.term Q.init) heq.symm
+  rw [hP_split]
+  calc (vTrajPrefix P r1 (Nat.sub_le P.len 1)).weight ℤ *
+          (-K.incidence ℤ (P.beta ⟨r1, Nat.lt_succ_of_le (Nat.sub_le P.len 1)⟩) Q.init *
+            K.incidence ℤ P.term Q.init)
+      = -(((vTrajPrefix P r1 (Nat.sub_le P.len 1)).weight ℤ *
+          K.incidence ℤ (P.beta ⟨r1, Nat.lt_succ_of_le (Nat.sub_le P.len 1)⟩) Q.init) *
+          K.incidence ℤ P.term Q.init) := by ring
+    _ = -((Q.weightInt * K.incidence ℤ P.init Q.term) * K.incidence ℤ P.term Q.init) :=
+        congrArg Neg.neg hmul
+    _ = (-K.incidence ℤ P.init Q.term * K.incidence ℤ P.term Q.init) * Q.weightInt := by ring
 
 /-- Appending `(α₁, η₁)` when reversing a `V`-trajectory relates weights cleanly. -/
 theorem VTrajectory.reverseWithPair_weight {q : ℕ} (P : V.VTrajectory (q + 1)) (hlen : 0 < P.len)
@@ -936,173 +1081,121 @@ theorem VTrajectory.reverseWithPair_weight {q : ℕ} (P : V.VTrajectory (q + 1))
     (P.reverseWithPair hlen hα hpair hinit).weight R =
       K.incidence R η α * K.incidence R P.term (P.alpha ⟨P.len - 1, Nat.sub_lt hlen zero_lt_one⟩) *
         P.weight R := by
-  simp only [VTrajectory.weight, CoVTrajectory.weight, ← K.incidence_int_cast R,
-    ← Int.cast_mul]
-  congr 1; unfold VTrajectory.weightInt CoVTrajectory.weightInt
-  rw [prod_neg_mul_int, prod_neg_mul_int]
+  simp only [VTrajectory.weight, CoVTrajectory.weight, ← K.incidence_int_cast R, ← Int.cast_mul]
+  congr 1
   let Q := P.reverseWithPair hlen hα hpair hinit
-  have hlenQ : Q.len = P.len := rfl
-  let f : Fin P.len → ℤ := fun i => K.incidence ℤ (P.beta i.castSucc) (P.alpha i)
-  let g : Fin P.len → ℤ := fun i => K.incidence ℤ (P.beta i.succ) (P.alpha i)
-  let f' : Fin Q.len → ℤ := fun i => K.incidence ℤ (Q.tau i) (Q.beta i.castSucc)
-  let g' : Fin Q.len → ℤ := fun i => K.incidence ℤ (Q.tau i) (Q.beta i.succ)
-  let rev : Fin Q.len ≃ Fin P.len :=
-    ⟨fun k => ⟨P.len - 1 - k, by have hk : (k : ℕ) < P.len := k.isLt; omega⟩,
-     fun k => ⟨P.len - 1 - k, by have hk := k.isLt; change P.len - 1 - (k : ℕ) < P.len; omega⟩,
-     fun k => Fin.ext (by have hk : (k : ℕ) < P.len := k.isLt; dsimp only; omega),
-     fun k => Fin.ext (by have hk := k.isLt; dsimp only; omega)⟩
-  have hf'_eq : (∏ i : Fin Q.len, f' i) = ∏ j : Fin P.len, f j := by
-    refine Fintype.prod_equiv rev f' f fun k => ?_
-    have hk : (k : ℕ) < P.len := k.isLt; dsimp [f', f, rev, Q, reverseWithPair]
-    rw [dite_eq_left (by omega)]
-    exact congrArg₂ (K.incidence ℤ)
-      (congrArg P.beta (Fin.ext (by change P.len - 1 - (k : ℕ) = P.len - 1 - (k : ℕ) + 0; omega)))
-      (congrArg P.alpha (Fin.ext rfl))
-  have hg'_split : (∏ i : Fin Q.len, g' i) =
-      (∏ j : Fin (P.len - 1), g' ⟨j, by rw [hlenQ]; omega⟩) *
-        g' ⟨P.len - 1, by rw [hlenQ]; exact Nat.sub_lt hlen zero_lt_one⟩ := by
-    have h1 : (∏ i : Fin Q.len, g' i) = ∏ j : Fin P.len, g' (j.cast hlenQ.symm) :=
-      Fintype.prod_equiv (finCongr hlenQ) g' (fun j => g' (j.cast hlenQ.symm)) fun _ => rfl
-    rw [h1, prod_fin_split_last hlen]
-    rfl
-  let rev' : Fin (P.len - 1) ≃ Fin (P.len - 1) :=
-    ⟨fun k => ⟨P.len - 2 - k, by omega⟩, fun k => ⟨P.len - 2 - k, by omega⟩,
-      fun k => Fin.ext (by have := k.isLt; dsimp only; omega),
-      fun k => Fin.ext (by have := k.isLt; dsimp only; omega)⟩
-  have hg'_tail : (∏ j : Fin (P.len - 1), g' ⟨j, by rw [hlenQ]; omega⟩) =
-      ∏ j : Fin (P.len - 1), g ⟨j, by omega⟩ := by
-    refine Fintype.prod_equiv rev' _ (fun j : Fin (P.len - 1) => g ⟨j, by omega⟩) fun k => ?_
-    have hk := k.isLt; dsimp [g', g, rev', Q, reverseWithPair]
-    rw [dite_eq_left (by omega)]
-    exact congrArg₂ (K.incidence ℤ)
-      (congrArg P.beta (Fin.ext (by
-        change P.len - 1 - (k : ℕ) = (P.len - 2 - (k : ℕ)) + 1; omega)))
-      (congrArg P.alpha (Fin.ext (by
-        change P.len - 1 - ((k : ℕ) + 1) = P.len - 2 - (k : ℕ); omega)))
-  have hg_split := prod_fin_split_last hlen g
-  have hg'last : g' ⟨P.len - 1, by rw [hlenQ]; exact Nat.sub_lt hlen zero_lt_one⟩ =
-      K.incidence ℤ η α := by
-    dsimp [g', Q, reverseWithPair]
-    rw [dite_eq_right (by change (P.len - 1) + 1 < P.len → False; omega),
-      show P.beta ⟨P.len - 1 - (P.len - 1), by omega⟩ = η from
-        (congrArg P.beta (Fin.ext (by change P.len - 1 - (P.len - 1) = 0; omega))).trans
-          (P.init_def.symm.trans hinit)]
-  have hglast : g ⟨P.len - 1, Nat.sub_lt hlen zero_lt_one⟩ =
-      K.incidence ℤ P.term (P.alpha ⟨P.len - 1, Nat.sub_lt hlen zero_lt_one⟩) := by
-    dsimp [g]
-    exact congrArg (fun x => K.incidence ℤ x _)
-      ((congrArg P.beta (Fin.ext (by change (P.len - 1) + 1 = P.len; omega))).trans
-        P.term_def.symm)
-  have hsq : K.incidence ℤ P.term (P.alpha ⟨P.len - 1, Nat.sub_lt hlen zero_lt_one⟩) *
-      K.incidence ℤ P.term (P.alpha ⟨P.len - 1, Nat.sub_lt hlen zero_lt_one⟩) = 1 := by
-    apply K.incidence_sq_eq_one ℤ (P.beta_mem _).1 (P.alpha_mem _).1
-    · have hsucc : (Fin.last P.len : Fin (P.len + 1)) =
-          (⟨P.len - 1, Nat.sub_lt hlen zero_lt_one⟩ : Fin P.len).succ :=
-        Fin.ext (by change P.len = (P.len - 1) + 1; omega)
-      rw [hsucc]
-      exact V.ssubset_of_mem (P.paired ⟨P.len - 1, Nat.sub_lt hlen zero_lt_one⟩)
-    · rw [(P.beta_mem _).2, (P.alpha_mem _).2]
-  have hpow : (-1 : ℤ) ^ Q.len = (-1 : ℤ) ^ P.len := by rw [hlenQ]
-  change (-1 : ℤ) ^ Q.len * (∏ i : Fin Q.len, f' i) * (∏ i : Fin Q.len, g' i) =
-    K.incidence ℤ η α * K.incidence ℤ P.term (P.alpha ⟨P.len - 1, Nat.sub_lt hlen zero_lt_one⟩) *
-      ((-1 : ℤ) ^ P.len * (∏ i, f i) * (∏ i, g i))
-  rw [hpow, hf'_eq, hg'_split, hg'_tail, hg_split, hg'last, hglast]
-  set p := (-1 : ℤ) ^ P.len * (∏ i, f i) * (∏ j : Fin (P.len - 1), g ⟨j, by omega⟩)
-  calc ((-1 : ℤ) ^ P.len * (∏ i, f i)) *
-          ((∏ j : Fin (P.len - 1), g ⟨j, by omega⟩) * K.incidence ℤ η α)
-      = p * K.incidence ℤ η α := by dsimp only [p]; ring
-    _ = K.incidence ℤ η α * 1 * p := by ring
-    _ = K.incidence ℤ η α *
-          (K.incidence ℤ P.term (P.alpha ⟨P.len - 1, Nat.sub_lt hlen zero_lt_one⟩) *
-            K.incidence ℤ P.term (P.alpha ⟨P.len - 1, Nat.sub_lt hlen zero_lt_one⟩)) * p := by
-        rw [hsq]
-    _ = K.incidence ℤ η α * K.incidence ℤ P.term
-          (P.alpha ⟨P.len - 1, Nat.sub_lt hlen zero_lt_one⟩) *
-          ((-1 : ℤ) ^ P.len * (∏ i, f i) *
-            ((∏ j : Fin (P.len - 1), g ⟨j, by omega⟩) *
-              K.incidence ℤ P.term (P.alpha ⟨P.len - 1, Nat.sub_lt hlen zero_lt_one⟩))) := by
-        dsimp only [p]; ring
+  let Q0 := P.toCoVTrajectory hlen
+  have hlen_eq : Q.len = (P.len - 1) + 1 := (Nat.sub_add_cancel hlen).symm
+  have hQ_wt :
+      Q.weightInt = Q0.weightInt * (- K.incidence ℤ P.init Q0.term * K.incidence ℤ η α) := by
+    let f : Fin Q.len → ℤ := fun i =>
+      - K.incidence ℤ (Q.tau i) (Q.beta i.castSucc) * K.incidence ℤ (Q.tau i) (Q.beta i.succ)
+    have heq : Q.weightInt = ∏ i : Fin ((P.len - 1) + 1), f ⟨i, by omega⟩ :=
+      Fintype.prod_equiv (finCongr hlen_eq) f _ fun _ => rfl
+    rw [heq, Fin.prod_univ_castSucc]
+    congr 1
+    · have heq0 : Q0.weightInt =
+          ∏ i : Fin (P.len - 1),
+            (- K.incidence ℤ (Q0.tau i) (Q0.beta i.castSucc) *
+              K.incidence ℤ (Q0.tau i) (Q0.beta i.succ)) := rfl
+      rw [heq0]
+      refine Finset.prod_congr rfl fun i _ => ?_
+      have hi : (i : ℕ) < P.len - 1 := i.isLt
+      dsimp only [f, Q, Q0, reverseWithPair, toCoVTrajectory]
+      rw [dite_eq_left (by simp only [Fin.val_castSucc]; omega),
+        dite_eq_left (by simp only [Fin.val_succ, Fin.val_castSucc]; omega)]
+      rfl
+    · dsimp only [f, Q, Q0, reverseWithPair]
+      rw [dite_eq_left (by simp only [Fin.val_castSucc, Fin.val_last]; omega),
+        dite_eq_right (by simp only [Fin.val_succ, Fin.val_last]; omega)]
+      simp only [Fin.val_castSucc, Fin.val_last]
+      rw [show P.beta ⟨P.len - 1 - (P.len - 1), by omega⟩ = P.init from
+          congrArg P.beta (Fin.ext (by simp)),
+        show P.alpha ⟨P.len - 1 - (P.len - 1), by omega⟩ = Q0.term from
+          (congrArg P.alpha (Fin.ext (Nat.sub_self (P.len - 1)))).trans
+            (P.toCoVTrajectory_term hlen).symm,
+        hinit]
+  have hsq1 : K.incidence ℤ P.term Q0.init * K.incidence ℤ P.term Q0.init = 1 := by
+    refine K.incidence_sq_eq_one ℤ (P.beta_mem _).1 (P.alpha_mem _).1 ?_ ?_
+    · rw [VTrajectory.term_def, VTrajectory.toCoVTrajectory_init,
+        show Fin.last P.len = (⟨P.len - 1, Nat.sub_lt hlen zero_lt_one⟩ : Fin P.len).succ from
+          Fin.ext (by simp only [Fin.val_last, Fin.val_succ]; omega)]
+      exact V.ssubset_of_mem (P.paired _)
+    · rw [VTrajectory.term_def, VTrajectory.toCoVTrajectory_init,
+        (P.beta_mem _).2, (P.alpha_mem _).2]
+  have hP_wt : P.weightInt = (- K.incidence ℤ P.init Q0.term * K.incidence ℤ P.term Q0.init) *
+      Q0.weightInt := by
+    simpa only [VTrajectory.weight, CoVTrajectory.weight, Int.cast_id] using
+      P.toCoVTrajectory_weight hlen ℤ
+  rw [hQ_wt, hP_wt, ← hinit]
+  change Q0.weightInt * (-K.incidence ℤ P.init Q0.term * K.incidence ℤ P.init α) =
+    K.incidence ℤ P.init α * K.incidence ℤ P.term Q0.init *
+      ((-K.incidence ℤ P.init Q0.term * K.incidence ℤ P.term Q0.init) * Q0.weightInt)
+  calc Q0.weightInt * (-K.incidence ℤ P.init Q0.term * K.incidence ℤ P.init α)
+      = Q0.weightInt * (-K.incidence ℤ P.init Q0.term * K.incidence ℤ P.init α) * 1 := by ring
+    _ = Q0.weightInt * (-K.incidence ℤ P.init Q0.term * K.incidence ℤ P.init α) *
+          (K.incidence ℤ P.term Q0.init * K.incidence ℤ P.term Q0.init) := by rw [hsq1]
+    _ = K.incidence ℤ P.init α * K.incidence ℤ P.term Q0.init *
+          ((-K.incidence ℤ P.init Q0.term * K.incidence ℤ P.term Q0.init) * Q0.weightInt) := by ring
 
 /-- Reversing a closed nontrivial co-`V`-trajectory preserves weight on the nose. -/
 theorem CoVTrajectory.closedToVTrajectory_weight {q : ℕ} (Q : V.CoVTrajectory q) (hlen : 0 < Q.len)
     (hclosed : Q.term = Q.init) (R : Type*) [Ring R] :
     (Q.closedToVTrajectory hlen hclosed).weight R = Q.weight R := by
   simp only [VTrajectory.weight, CoVTrajectory.weight]; congr 1
-  unfold VTrajectory.weightInt CoVTrajectory.weightInt
-  rw [prod_neg_mul_int, prod_neg_mul_int]
   let P := Q.closedToVTrajectory hlen hclosed
-  have hlenPQ : P.len = Q.len := rfl
-  let revF : Fin P.len ≃ Fin Q.len :=
-    ⟨fun k => ⟨if (k : ℕ) = 0 then 0 else Q.len - k, by
-       have hk : (k : ℕ) < Q.len := k.isLt; split_ifs <;> omega⟩,
-     fun j => ⟨if (j : ℕ) = 0 then 0 else P.len - j, by
-       have hj : (j : ℕ) < P.len := j.isLt; split_ifs <;> omega⟩,
-     fun k => Fin.ext (by
-       have hk : (k : ℕ) < Q.len := k.isLt
-       change (if (if (k : ℕ) = 0 then 0 else Q.len - (k : ℕ)) = 0 then 0
-         else P.len - (if (k : ℕ) = 0 then 0 else Q.len - (k : ℕ))) = (k : ℕ)
-       split_ifs <;> omega),
-     fun j => Fin.ext (by
-       have hj : (j : ℕ) < P.len := j.isLt
-       change (if (if (j : ℕ) = 0 then 0 else P.len - (j : ℕ)) = 0 then 0
-         else Q.len - (if (j : ℕ) = 0 then 0 else P.len - (j : ℕ))) = (j : ℕ)
-       split_ifs <;> omega)⟩
-  let revG : Fin P.len ≃ Fin Q.len :=
-    ⟨fun k => ⟨Q.len - 1 - k, by have hk : (k : ℕ) < Q.len := k.isLt; omega⟩,
-     fun k => ⟨Q.len - 1 - k, by have hk : (k : ℕ) < P.len := k.isLt; omega⟩,
-     fun k => Fin.ext (by have hk : (k : ℕ) < Q.len := k.isLt; dsimp only; omega),
-     fun k => Fin.ext (by have hk : (k : ℕ) < Q.len := k.isLt; dsimp only; omega)⟩
-  let f : Fin P.len → ℤ := fun i => K.incidence ℤ (P.beta i.castSucc) (P.alpha i)
-  let g : Fin P.len → ℤ := fun i => K.incidence ℤ (P.beta i.succ) (P.alpha i)
-  let f' : Fin Q.len → ℤ := fun i => K.incidence ℤ (Q.tau i) (Q.beta i.castSucc)
-  let g' : Fin Q.len → ℤ := fun i => K.incidence ℤ (Q.tau i) (Q.beta i.succ)
-  have hf_eq : (∏ i : Fin P.len, f i) = ∏ j : Fin Q.len, f' j := by
-    refine Fintype.prod_equiv revF f f' fun k => ?_
-    have hk : (k : ℕ) < Q.len := k.isLt
-    have hrevF : (revF k : ℕ) = if (k : ℕ) = 0 then 0 else Q.len - (k : ℕ) := rfl
-    dsimp only [f, f']
-    change K.incidence ℤ (if hi : (k.castSucc : ℕ) = 0 then Q.tau ⟨0, hlen⟩
-        else Q.tau ⟨Q.len - (k.castSucc : ℕ),
-          by rw [Fin.val_castSucc]; exact Nat.sub_lt hlen (Nat.pos_of_ne_zero (by
-            rwa [Fin.val_castSucc] at hi))⟩)
-      (Q.beta ⟨Q.len - (k : ℕ), by omega⟩) =
-      K.incidence ℤ (Q.tau (revF k)) (Q.beta (revF k).castSucc)
-    by_cases h0 : (k : ℕ) = 0
-    · have hc : (k.castSucc : ℕ) = 0 := by simp [Fin.val_castSucc, h0]
-      refine congrArg₂ (K.incidence ℤ) ((dite_eq_left hc).trans (congrArg Q.tau (Fin.ext ?_))) ?_
-      · rw [hrevF, ite_eq_left h0]
-      · have hb1 : Q.beta ⟨Q.len - (k : ℕ), by omega⟩ = Q.beta (Fin.last Q.len) :=
-          congrArg Q.beta (Fin.ext (by simp [h0]))
-        refine hb1.trans (Q.term_def.symm.trans (hclosed.trans (Q.init_def.trans
-          (congrArg Q.beta (Fin.ext ?_)))))
-        rw [Fin.val_castSucc, hrevF, ite_eq_left h0]; rfl
-    · have hc : (k.castSucc : ℕ) ≠ 0 := by simp [Fin.val_castSucc, h0]
-      refine congrArg₂ (K.incidence ℤ) ((dite_eq_right hc).trans (congrArg Q.tau (Fin.ext ?_)))
-        (congrArg Q.beta (Fin.ext ?_))
-      · rw [hrevF, ite_eq_right h0]; simp [Fin.val_castSucc]
-      · rw [Fin.val_castSucc, hrevF, ite_eq_right h0]
-  have hg_eq : (∏ i : Fin P.len, g i) = ∏ j : Fin Q.len, g' j := by
-    refine Fintype.prod_equiv revG g g' fun k => ?_
-    have hk : (k : ℕ) < Q.len := k.isLt
-    have hrevG : (revG k : ℕ) = Q.len - 1 - (k : ℕ) := rfl
-    dsimp only [g, g']
-    change K.incidence ℤ (if hi : (k.succ : ℕ) = 0 then Q.tau ⟨0, hlen⟩
-        else Q.tau ⟨Q.len - (k.succ : ℕ), by simp only [Fin.val_succ]; omega⟩)
-      (Q.beta ⟨Q.len - (k : ℕ), by omega⟩) =
-      K.incidence ℤ (Q.tau (revG k)) (Q.beta (revG k).succ)
-    have hs : (k.succ : ℕ) ≠ 0 := by simp [Fin.val_succ]
-    rw [dite_eq_right hs]
-    refine congrArg₂ (K.incidence ℤ) (congrArg Q.tau (Fin.ext ?_)) (congrArg Q.beta (Fin.ext ?_))
-    · simp only [Fin.val_succ]; rw [hrevG]; omega
-    · simp only [Fin.val_succ]; rw [hrevG]; omega
-  have hpow : (-1 : ℤ) ^ P.len = (-1 : ℤ) ^ Q.len := by rw [hlenPQ]
-  change (-1 : ℤ) ^ P.len * (∏ i : Fin P.len, f i) * (∏ i : Fin P.len, g i) =
-    (-1 : ℤ) ^ Q.len * (∏ i : Fin Q.len, f' i) * (∏ i : Fin Q.len, g' i)
-  rw [hpow, hf_eq, hg_eq]
+  have hlenP : 0 < P.len := hlen
+  let Q0 := P.toCoVTrajectory hlenP
+  have hlen_eq : Q.len = (Q.len - 1) + 1 := (Nat.add_sub_of_le hlen).symm.trans (add_comm _ _)
+  have hQ_split : Q.weightInt =
+      (- K.incidence ℤ (Q.tau ⟨0, hlen⟩) Q.init *
+        K.incidence ℤ (Q.tau ⟨0, hlen⟩) (Q.beta ⟨1, Nat.succ_lt_succ hlen⟩)) * Q0.weightInt := by
+    let f : Fin Q.len → ℤ := fun i =>
+      - K.incidence ℤ (Q.tau i) (Q.beta i.castSucc) * K.incidence ℤ (Q.tau i) (Q.beta i.succ)
+    have heq : Q.weightInt = ∏ i : Fin ((Q.len - 1) + 1), f ⟨i, by omega⟩ :=
+      Fintype.prod_equiv (finCongr hlen_eq) f _ fun _ => rfl
+    rw [heq, Fin.prod_univ_succ]
+    congr 1
+    · have heq0 : Q0.weightInt =
+          ∏ i : Fin (Q.len - 1),
+            (- K.incidence ℤ (Q0.tau i) (Q0.beta i.castSucc) *
+              K.incidence ℤ (Q0.tau i) (Q0.beta i.succ)) := rfl
+      rw [heq0]
+      refine Finset.prod_congr rfl fun i _ => ?_
+      have hi : (i : ℕ) < Q.len - 1 := i.isLt
+      dsimp only [f, Q0, P, VTrajectory.toCoVTrajectory, closedToVTrajectory]
+      rw [dite_eq_right (by omega)]
+      refine congrArg₂ (· * ·)
+        (congrArg Neg.neg (congrArg₂ (K.incidence ℤ)
+          (congrArg Q.tau (Fin.ext (by simp only [Fin.val_succ]; omega)))
+          (congrArg Q.beta (Fin.ext (by simp only [Fin.val_castSucc, Fin.val_succ]; omega)))))
+        (congrArg₂ (K.incidence ℤ)
+          (congrArg Q.tau (Fin.ext (by simp only [Fin.val_succ]; omega)))
+          (congrArg Q.beta (Fin.ext (by simp only [Fin.val_succ]; omega))))
+  have hPinit : P.init = Q.tau ⟨0, hlen⟩ := rfl
+  have hPterm : P.term = Q.tau ⟨0, hlen⟩ := by
+    change (if hi : ((Fin.last Q.len : Fin (Q.len + 1)) : ℕ) = 0 then Q.tau ⟨0, hlen⟩
+        else Q.tau ⟨Q.len - ((Fin.last Q.len : Fin (Q.len + 1)) : ℕ), by omega⟩) = _
+    rw [dite_eq_right (by simp [Fin.val_last]; omega)]
+    exact congrArg Q.tau (Fin.ext (by simp [Fin.val_last]))
+  have hQ0term : Q0.term = Q.init := by
+    change (P.toCoVTrajectory hlenP).term = Q.init
+    rw [VTrajectory.toCoVTrajectory_term P hlenP]
+    exact (congrArg Q.beta (Fin.ext (by simp [Fin.val_last]))).trans (Q.term_def.symm.trans hclosed)
+  have hQ0init : Q0.init = Q.beta ⟨1, Nat.succ_lt_succ hlen⟩ := by
+    change (P.toCoVTrajectory hlenP).init = _
+    rw [VTrajectory.toCoVTrajectory_init P hlenP]
+    exact congrArg Q.beta (Fin.ext (by change Q.len - (Q.len - 1) = 1; omega))
+  have hP_wt : P.weightInt = (- K.incidence ℤ P.init Q0.term * K.incidence ℤ P.term Q0.init) *
+      Q0.weightInt := by
+    simpa only [VTrajectory.weight, CoVTrajectory.weight, Int.cast_id] using
+      P.toCoVTrajectory_weight hlenP ℤ
+  rw [hP_wt, hQ_split, hPinit, hPterm, hQ0term, hQ0init]
 
 /-- The **critical chain** `criticalChain V R q σ` (often written `σ⃗^(V)`): the sum over all
 `V`-trajectories `P` of dimension `q` starting at `σ` of `P.weight R • single P.termCell 1`. -/
-def criticalChain (hgrad : V.IsGradient) (hfin : K.toPreAbstractSimplicialComplex.faces.Finite)
+@[expose] def criticalChain (hgrad : V.IsGradient)
+    (hfin : K.toPreAbstractSimplicialComplex.faces.Finite)
     (R : Type*) [Ring R] (q : ℕ) (σ : Finset ι) :
     TauCeti.OrderedSimplicialChain K R q :=
   have : Finite (V.VTrajectory q) := hgrad.finite_vTrajectory hfin q
@@ -1112,7 +1205,8 @@ def criticalChain (hgrad : V.IsGradient) (hfin : K.toPreAbstractSimplicialComple
 /-- The **co-critical chain** `coCriticalChain V R q σ` (often written `σ⃖^(V)`): the sum over
 all co-`V`-trajectories `Q` of dimension `q` starting at `σ` of
 `Q.weight R • single Q.termCell 1`. -/
-def coCriticalChain (hgrad : V.IsGradient) (hfin : K.toPreAbstractSimplicialComplex.faces.Finite)
+@[expose] def coCriticalChain (hgrad : V.IsGradient)
+    (hfin : K.toPreAbstractSimplicialComplex.faces.Finite)
     (R : Type*) [Ring R] (q : ℕ) (σ : Finset ι) :
     TauCeti.OrderedSimplicialChain K R q :=
   have : Finite (V.CoVTrajectory q) := hgrad.finite_coVTrajectory hfin q
@@ -1165,7 +1259,7 @@ theorem criticalChain_apply_self (hgrad : V.IsGradient)
     V.criticalChain hgrad hfin R q σ ⟨⟨σ, hcrit.1⟩, hcard⟩ = 1 := by
   have : Finite (V.VTrajectory q) := hgrad.finite_vTrajectory hfin q
   have : Fintype (V.VTrajectory q) := Fintype.ofFinite _
-  rw [criticalChain_eq_sum, Finsupp.finsetSum_apply]
+  rw [criticalChain_eq_sum, sum_apply]
   let P₀ : V.VTrajectory q := VTrajectory.refl V hcrit.1 hcard
   have hsum : ∀ x ∈ (Finset.univ.filter (fun P : V.VTrajectory q => P.init = σ)),
       x ≠ P₀ → (x.weight R • Finsupp.single x.termCell (1 : R)) ⟨⟨σ, hcrit.1⟩, hcard⟩ = 0 := by
@@ -1176,7 +1270,7 @@ theorem criticalChain_apply_self (hgrad : V.IsGradient)
       exfalso; apply hne; apply VTrajectory.ext hlen0
       intro i; rw [show i = 0 from Fin.ext (by omega)]; exact hP.2
     · have hcne : P.termCell ≠ ⟨⟨σ, hcrit.1⟩, hcard⟩ :=
-        fun heq => hterm (congrArg (fun c => c.1.1) heq)
+        fun heq => hterm (congrArg (fun c => c.val.val) heq)
       simp [hcne]
   have hmem0 : P₀ ∈ Finset.univ.filter (fun P : V.VTrajectory q => P.init = σ) :=
     Finset.mem_filter.mpr ⟨Finset.mem_univ P₀, rfl⟩
@@ -1192,7 +1286,7 @@ theorem coCriticalChain_apply_self (hgrad : V.IsGradient)
     V.coCriticalChain hgrad hfin R q σ ⟨⟨σ, hcrit.1⟩, hcard⟩ = 1 := by
   have : Finite (V.CoVTrajectory q) := hgrad.finite_coVTrajectory hfin q
   have : Fintype (V.CoVTrajectory q) := Fintype.ofFinite _
-  rw [coCriticalChain_eq_sum, Finsupp.finsetSum_apply]
+  rw [coCriticalChain_eq_sum, sum_apply]
   let Q₀ : V.CoVTrajectory q := CoVTrajectory.refl V hcrit.1 hcard
   have hsum : ∀ x ∈ (Finset.univ.filter (fun Q : V.CoVTrajectory q => Q.init = σ)),
       x ≠ Q₀ → (x.weight R • Finsupp.single x.termCell (1 : R)) ⟨⟨σ, hcrit.1⟩, hcard⟩ = 0 := by
@@ -1204,7 +1298,7 @@ theorem coCriticalChain_apply_self (hgrad : V.IsGradient)
       exfalso; apply hne; apply CoVTrajectory.ext hlen0
       intro i; rw [show i = 0 from Fin.ext (by omega)]; exact hQ.2
     · have hcne : Q.termCell ≠ ⟨⟨σ, hcrit.1⟩, hcard⟩ :=
-        fun heq => hterm (congrArg (fun c => c.1.1) heq)
+        fun heq => hterm (congrArg (fun c => c.val.val) heq)
       simp [hcne]
   have hmem0 : Q₀ ∈ Finset.univ.filter (fun Q : V.CoVTrajectory q => Q.init = σ) :=
     Finset.mem_filter.mpr ⟨Finset.mem_univ Q₀, rfl⟩
@@ -1217,10 +1311,10 @@ theorem criticalChain_support_subset (hgrad : V.IsGradient)
     (hfin : K.toPreAbstractSimplicialComplex.faces.Finite)
     (R : Type*) [Ring R] {q : ℕ} {σ : Finset ι}
     {c : K.RealizationCell q} (hc : c ∈ (V.criticalChain hgrad hfin R q σ).support) :
-    c.1.1 = σ ∨ c.1.1 ∈ V.downSet := by
+    c.val.val = σ ∨ c.val.val ∈ V.downSet := by
   have : Finite (V.VTrajectory q) := hgrad.finite_vTrajectory hfin q
   have : Fintype (V.VTrajectory q) := Fintype.ofFinite _
-  rw [Finsupp.mem_support_iff, criticalChain_eq_sum, Finsupp.finsetSum_apply] at hc
+  rw [Finsupp.mem_support_iff, criticalChain_eq_sum, sum_apply] at hc
   obtain ⟨P, hP, hterm_ne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hc
   rw [Finset.mem_filter] at hP
   have hceq : P.termCell = c := by
@@ -1235,10 +1329,10 @@ theorem coCriticalChain_support_subset (hgrad : V.IsGradient)
     (hfin : K.toPreAbstractSimplicialComplex.faces.Finite)
     (R : Type*) [Ring R] {q : ℕ} {σ : Finset ι}
     {c : K.RealizationCell q} (hc : c ∈ (V.coCriticalChain hgrad hfin R q σ).support) :
-    c.1.1 = σ ∨ c.1.1 ∈ V.upSet := by
+    c.val.val = σ ∨ c.val.val ∈ V.upSet := by
   have : Finite (V.CoVTrajectory q) := hgrad.finite_coVTrajectory hfin q
   have : Fintype (V.CoVTrajectory q) := Fintype.ofFinite _
-  rw [Finsupp.mem_support_iff, coCriticalChain_eq_sum, Finsupp.finsetSum_apply] at hc
+  rw [Finsupp.mem_support_iff, coCriticalChain_eq_sum, sum_apply] at hc
   obtain ⟨Q, hQ, hterm_ne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hc
   rw [Finset.mem_filter] at hQ
   have hceq : Q.termCell = c := by

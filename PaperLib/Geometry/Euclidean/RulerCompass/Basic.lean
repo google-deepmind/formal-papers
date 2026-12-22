@@ -53,13 +53,13 @@ finiteness and cardinality bounds, and concrete construction witnesses.
 
 ## Source correspondence
 
-* Section `\label{sec:geometry-euclidean-ruler-compass}`:
-  - Definition `\label{def:rc-curves}`: `EuclideanGeometry.rulerLine`,
+* Section:
+  - Definition: `EuclideanGeometry.rulerLine`,
     `EuclideanGeometry.compassCircle`, `EuclideanGeometry.IsConstructionCurve`,
     `EuclideanGeometry.mem_rulerLine_iff`, `EuclideanGeometry.mem_rulerLine_iff_det`,
     `EuclideanGeometry.rulerLine_eq_of_mem_of_mem_of_ne`,
     `EuclideanGeometry.mem_compassCircle_iff`, `EuclideanGeometry.rulerLine_ne_compassCircle`.
-  - Definition `\label{def:rc-steps}`: `EuclideanGeometry.IsConstructibleState`,
+  - Definition: `EuclideanGeometry.IsConstructibleState`,
     `EuclideanGeometry.IsConstructibleState.base_subset`,
     `EuclideanGeometry.IsConstructibleState.curves_isConstructionCurve`,
     `EuclideanGeometry.IsConstructibleState.finite_curves`,
@@ -73,14 +73,14 @@ finiteness and cardinality bounds, and concrete construction witnesses.
     `EuclideanGeometry.optimalConstructionSteps_eq_iff`,
     `EuclideanGeometry.optimalConstructionSteps_le_of_constructible`,
     `EuclideanGeometry.le_optimalConstructionSteps_of_not_constructible`.
-  - Proposition `\label{prop:rc-intersections}`:
+  - Proposition:
     `EuclideanGeometry.finite_rulerLine_inter_rulerLine`,
     `EuclideanGeometry.ncard_rulerLine_inter_rulerLine_le_one`,
     `EuclideanGeometry.finite_rulerLine_inter_compassCircle`,
     `EuclideanGeometry.ncard_rulerLine_inter_compassCircle_le_two`,
     `EuclideanGeometry.finite_compassCircle_inter_compassCircle`,
     `EuclideanGeometry.ncard_compassCircle_inter_compassCircle_le_two`.
-  - Proposition `\label{prop:rc-witnesses}`:
+  - Proposition:
     `EuclideanGeometry.equilateralTop_constructibleWithinSteps_two`,
     `EuclideanGeometry.not_constructibleWithinSteps_zero_empty`.
 -/

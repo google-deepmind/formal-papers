@@ -71,6 +71,11 @@ Borel measure continuity:
   `Set.exists_antitone_infinite_rep_iterAdd_iInter_ne`,
   `Set.isMaximalSumsetNonbasis_even_int`: concrete standard Lean axioms positive and sharpness
   witnesses.
+
+## References
+
+* Melvyn B. Nathanson, *Intersections of sumsets in additive number theory*, arXiv:2512.23574
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -766,9 +771,9 @@ theorem exists_strictAnti_iInter_eq_iff_infinite_compl {S : Type*} (A : Set S) :
       exact hx_compl q)
   · intro hinf
     let emb := hinf.natEmbedding Aᶜ
-    let b : ℕ → S := fun k ↦ (emb k).1
+    let b : ℕ → S := fun k ↦ (emb k).val
     have hb_inj : Function.Injective b := fun m n hmn ↦ emb.injective (Subtype.ext hmn)
-    have hb_mem : ∀ k, b k ∈ Aᶜ := fun k ↦ (emb k).2
+    have hb_mem : ∀ k, b k ∈ Aᶜ := fun k ↦ (emb k).property
     let A_q : ℕ+ → Set S := fun q ↦ A ∪ Set.range (fun k : ℕ ↦ b ((q : ℕ) + k))
     refine ⟨A_q, ?_, ?_⟩
     · intro p q hpq
@@ -835,7 +840,7 @@ theorem iterMul_iInter_eq_of_finite_rep {ι : Type*} [Preorder ι] [IsDirectedOr
     exact hxnot (mem_iterMul_iff_exists_tupleMul.mpr
       ⟨f, fun i ↦ Set.mem_iInter.mpr fun q ↦ hno q i, hf_rep⟩)
   choose qf hqf using hbad
-  let qset : Finset ι := R.attach.image fun f ↦ qf f.1 f.2
+  let qset : Finset ι := R.attach.image fun f ↦ qf f.val f.property
   obtain ⟨Q, hQ⟩ := qset.exists_le
   obtain ⟨f, hfA, hfx⟩ := mem_iterMul_iff_exists_tupleMul.mp (hx Q)
   have hfR : f ∈ R := (hfin x).mem_toFinset.mpr ⟨fun _ ↦ Set.mem_univ _, hfx⟩
@@ -978,7 +983,7 @@ theorem measure_iterMul_iInter_eq_of_isCompact {M : Type*} [Mul M] [TopologicalS
 
 end MeasureTheory
 
-/-! ### 6. Positive and Sharpness Witnesses (under standard Lean axioms)-/
+/-! ### 6. Positive and Sharpness Witnesses (under standard Lean axioms) -/
 
 namespace Set
 

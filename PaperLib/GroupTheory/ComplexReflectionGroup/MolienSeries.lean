@@ -11,7 +11,8 @@ import Mathlib.RepresentationTheory.Character
 import TauCeti.LinearAlgebra.ExtensionBasis
 import TauCeti.LinearAlgebra.ExteriorPower.Basis
 import TauCeti.RingTheory.MvPolynomial.LinearSubst
-import TauCeti.RingTheory.PowerSeries.Geometric
+import TauCeti.RingTheory.PowerSeries.Geometric.Basic
+import TauCeti.RingTheory.PowerSeries.Geometric.Subst
 
 /-!
 # Exterior-Power Trace Identities and Bigraded and Trigraded Solomon–Molien Series
@@ -138,8 +139,10 @@ private lemma det_id_add_smul_transpose {R M I : Type*} [CommRing R] [AddCommGro
       LinearMap.toMatrix b b (LinearMap.id + t • f) := by
     ext i j; rw [map_add, LinearMap.toMatrix_id, map_smul, map_add, LinearMap.toMatrix_id, map_smul]
     by_cases hij : i = j
-    · subst hij; simp [LinearMap.toMatrix_apply]
-    · simp [hij, Ne.symm hij, LinearMap.toMatrix_apply]
+    · subst hij
+      simp [LinearMap.toMatrix_apply, Module.Dual.transpose_apply, Module.Basis.coord_apply]
+    · simp [hij, Ne.symm hij, LinearMap.toMatrix_apply, Module.Dual.transpose_apply,
+        Module.Basis.coord_apply]
   rw [← LinearMap.det_toMatrix b.dualBasis, ← Matrix.det_transpose, hmat, LinearMap.det_toMatrix]
 
 end ExteriorPowerTraces
@@ -165,12 +168,13 @@ lemma homogeneousMonomialBasis_def (m : ℕ) : homogeneousMonomialBasis (R := R)
 @[simp, grind =]
 lemma coe_homogeneousMonomialBasis_apply (m : ℕ) (d : (Finset.univ : Finset ι).finsuppAntidiag m) :
     ((homogeneousMonomialBasis (R := R) m d : homogeneousSubmodule ι R m) : MvPolynomial ι R) =
-      monomial d.1 1 := by simp [homogeneousMonomialBasis_def]
+      monomial d.val 1 := by simp [homogeneousMonomialBasis_def]
 
 @[simp, grind =]
 lemma homogeneousMonomialBasis_repr_apply (m : ℕ) (p : homogeneousSubmodule ι R m)
     (d : (Finset.univ : Finset ι).finsuppAntidiag m) :
-    (homogeneousMonomialBasis m).repr p d = p.1.coeff d.1 := by simp [homogeneousMonomialBasis_def]
+    (homogeneousMonomialBasis m).repr p d = p.val.coeff d.val := by
+      simp [homogeneousMonomialBasis_def]
 end MonomialBasis
 
 private noncomputable def pullbackPolyAlgHom {R V W ι₁ ι₂ : Type*} [CommSemiring R]
@@ -213,9 +217,9 @@ private noncomputable def pullbackHomogeneousMap {R V ι₁ ι₂ : Type*} [Comm
     [AddCommMonoid V] [Module R V] [Fintype ι₂]
     (b₁ : Module.Basis ι₁ R V) (b₂ : Module.Basis ι₂ R V) (m : ℕ) :
     homogeneousSubmodule ι₁ R m →ₗ[R] homogeneousSubmodule ι₂ R m where
-  toFun p := ⟨pullbackPolyAlgHom b₁ b₂ LinearMap.id p.1, (mem_homogeneousSubmodule m _).mpr <| by
+  toFun p := ⟨pullbackPolyAlgHom b₁ b₂ LinearMap.id p.val, (mem_homogeneousSubmodule m _).mpr <| by
     simpa only [pullbackPolyAlgHom, one_mul] using
-      ((mem_homogeneousSubmodule m p.1).mp p.2).aeval _ fun _ ↦
+      ((mem_homogeneousSubmodule m p.val).mp p.property).aeval _ fun _ ↦
         IsHomogeneous.sum _ _ _ fun _ _ ↦ isHomogeneous_C_mul_X _ _⟩
   map_add' _ _ := Subtype.ext (map_add _ _ _)
   map_smul' _ _ := Subtype.ext (map_smul _ _ _)
@@ -227,36 +231,36 @@ variable {R V ι : Type*} [CommSemiring R] [AddCommMonoid V] [Module R V] [Finty
 induced by pulling back along $\alpha : V \to_R V$ with respect to a finite basis $b$ of $V$. -/
 noncomputable def pullbackHomogeneousEnd (b : Module.Basis ι R V) (α : V →ₗ[R] V) (m : ℕ) :
     Module.End R (homogeneousSubmodule ι R m) where
-  toFun p := ⟨aeval (fun i ↦ ∑ j : ι, C (b.coord i (α (b j))) * X j) p.1,
+  toFun p := ⟨aeval (fun i ↦ ∑ j : ι, C (b.coord i (α (b j))) * X j) p.val,
     (mem_homogeneousSubmodule m _).mpr <| by
-      simpa only [one_mul] using ((mem_homogeneousSubmodule m p.1).mp p.2).aeval _ fun _ ↦
+      simpa only [one_mul] using ((mem_homogeneousSubmodule m p.val).mp p.property).aeval _ fun _ ↦
         IsHomogeneous.sum _ _ _ fun _ _ ↦ isHomogeneous_C_mul_X _ _⟩
   map_add' _ _ := Subtype.ext (map_add _ _ _)
   map_smul' _ _ := Subtype.ext (map_smul _ _ _)
 
 lemma pullbackHomogeneousEnd_def (b : Module.Basis ι R V) (α : V →ₗ[R] V) (m : ℕ) :
     pullbackHomogeneousEnd b α m =
-      { toFun := fun p ↦ ⟨aeval (fun i ↦ ∑ j : ι, C (b.coord i (α (b j))) * X j) p.1,
-          (pullbackHomogeneousEnd b α m p).2⟩
+      { toFun := fun p ↦ ⟨aeval (fun i ↦ ∑ j : ι, C (b.coord i (α (b j))) * X j) p.val,
+          (pullbackHomogeneousEnd b α m p).property⟩
         map_add' := fun _ _ ↦ Subtype.ext (map_add _ _ _)
         map_smul' := fun _ _ ↦ Subtype.ext (map_smul _ _ _) } := rfl
 
 @[simp, grind =]
 lemma coe_pullbackHomogeneousEnd_apply (b : Module.Basis ι R V) (α : V →ₗ[R] V) (m : ℕ)
     (p : homogeneousSubmodule ι R m) : (pullbackHomogeneousEnd b α m p : MvPolynomial ι R) =
-      aeval (fun i ↦ ∑ j : ι, C (b.coord i (α (b j))) * X j) p.1 := rfl
+      aeval (fun i ↦ ∑ j : ι, C (b.coord i (α (b j))) * X j) p.val := rfl
 
 @[simp]
 lemma pullbackHomogeneousEnd_id (b : Module.Basis ι R V) (m : ℕ) :
     pullbackHomogeneousEnd b LinearMap.id m = LinearMap.id := by
-  ext p : 1; apply Subtype.ext; exact DFunLike.congr_fun (pullbackPolyAlgHom_id b) p.1
+  ext p : 1; apply Subtype.ext; exact DFunLike.congr_fun (pullbackPolyAlgHom_id b) p.val
 
 /-- Contravariant composition law $S^m((\alpha \circ \beta)^*) = S^m(\beta^*) \circ S^m(\alpha^*)$
 for `ComplexReflectionGroup.pullbackHomogeneousEnd`. -/
 theorem pullbackHomogeneousEnd_comp (b : Module.Basis ι R V) (α β : V →ₗ[R] V) (m : ℕ) :
     pullbackHomogeneousEnd b (α.comp β) m =
       (pullbackHomogeneousEnd b β m).comp (pullbackHomogeneousEnd b α m) := by
-  ext p : 1; apply Subtype.ext; exact DFunLike.congr_fun (pullbackPolyAlgHom_comp b b b α β) p.1
+  ext p : 1; apply Subtype.ext; exact DFunLike.congr_fun (pullbackPolyAlgHom_comp b b b α β) p.val
 end PullbackEnd
 
 /-- Over any commutative ring $R$, the trace of `pullbackHomogeneousEnd b α m` is independent of
@@ -270,15 +274,17 @@ theorem trace_pullbackHomogeneousEnd_eq {R V ι₁ ι₂ : Type*} [CommRing R] [
     LinearEquiv.ofLinearMap (pullbackHomogeneousMap b₁ b₂ m) (pullbackHomogeneousMap b₂ b₁ m)
       (LinearMap.ext fun q ↦ Subtype.ext <| by
         simpa [pullbackHomogeneousMap, pullbackPolyAlgHom_id] using
-          DFunLike.congr_fun (pullbackPolyAlgHom_comp b₂ b₁ b₂ LinearMap.id LinearMap.id).symm q.1)
+          DFunLike.congr_fun
+            (pullbackPolyAlgHom_comp b₂ b₁ b₂ LinearMap.id LinearMap.id).symm q.val)
       (LinearMap.ext fun p ↦ Subtype.ext <| by
         simpa [pullbackHomogeneousMap, pullbackPolyAlgHom_id] using
-          DFunLike.congr_fun (pullbackPolyAlgHom_comp b₁ b₂ b₁ LinearMap.id LinearMap.id).symm p.1)
+          DFunLike.congr_fun
+            (pullbackPolyAlgHom_comp b₁ b₂ b₁ LinearMap.id LinearMap.id).symm p.val)
   have hconj : e.symm.conj (pullbackHomogeneousEnd b₂ α m) = pullbackHomogeneousEnd b₁ α m := by
     ext p : 1; apply Subtype.ext
     have hcomp := DFunLike.congr_fun
       ((pullbackPolyAlgHom_comp b₁ b₂ b₁ α LinearMap.id).symm.trans (by rw [LinearMap.comp_id]))
-      p.1
+      p.val
     rw [AlgHom.comp_apply, ← LinearMap.id_comp α,
       pullbackPolyAlgHom_comp b₁ b₂ b₂ LinearMap.id α, AlgHom.comp_apply] at hcomp
     exact hcomp
@@ -367,92 +373,15 @@ theorem molienSeries_eq_inv {K V ι : Type*} [Field K] [AddCommGroup V] [Module 
     molienSeries b α = (molienDenomSeries b α)⁻¹ :=
   PowerSeries.invOfUnit_eq' (molienDenomSeries b α) 1 (by simp)
 
-section TriangularMonomial
-variable {R : Type*} [CommRing R] {n : ℕ}
-
-private def finIdxSum (d : Fin n →₀ ℕ) : ℕ := ∑ k : Fin n, (k : ℕ) * d k
-
-private def HasMinIdxSum (w : ℕ) (p : MvPolynomial (Fin n) R) : Prop :=
-  ∀ e : Fin n →₀ ℕ, p.coeff e ≠ 0 → w ≤ finIdxSum e
-
-private def LeadsWith (d : Fin n →₀ ℕ) (c : R) (p : MvPolynomial (Fin n) R) : Prop :=
-  ∃ r : MvPolynomial (Fin n) R, HasMinIdxSum (finIdxSum d + 1) r ∧ p = monomial d c + r
-
-private lemma HasMinIdxSum.add {w : ℕ} {p q : MvPolynomial (Fin n) R}
-    (hp : HasMinIdxSum w p) (hq : HasMinIdxSum w q) : HasMinIdxSum w (p + q) := fun e he ↦ by
-  have hadd : (p + q).coeff e = p.coeff e + q.coeff e := rfl
-  by_cases hp0 : p.coeff e = 0
-  · exact hq e (by rwa [hadd, hp0, zero_add] at he)
-  · exact hp e hp0
-
-private lemma HasMinIdxSum.mul {w₁ w₂ : ℕ} {p q : MvPolynomial (Fin n) R}
-    (hp : HasMinIdxSum w₁ p) (hq : HasMinIdxSum w₂ q) :
-    HasMinIdxSum (w₁ + w₂) (p * q) := fun e he ↦ by
-  obtain ⟨e₁, he₁, e₂, he₂, rfl⟩ := Finset.mem_add.mp (support_mul p q (mem_support_iff.mpr he))
-  have hsum : finIdxSum (e₁ + e₂) = finIdxSum e₁ + finIdxSum e₂ := by
-    simp [finIdxSum, mul_add, Finset.sum_add_distrib]
-  exact hsum ▸ Nat.add_le_add (hp e₁ (mem_support_iff.mp he₁)) (hq e₂ (mem_support_iff.mp he₂))
-
-private lemma LeadsWith.one : LeadsWith (0 : Fin n →₀ ℕ) (1 : R) 1 :=
-  ⟨0, fun _ he ↦ by simp at he, by simp [monomial_zero']⟩
-
-private lemma LeadsWith.mul {d₁ d₂ : Fin n →₀ ℕ} {c₁ c₂ : R} {p₁ p₂ : MvPolynomial (Fin n) R}
-    (h₁ : LeadsWith d₁ c₁ p₁) (h₂ : LeadsWith d₂ c₂ p₂) :
-    LeadsWith (d₁ + d₂) (c₁ * c₂) (p₁ * p₂) := by
-  rcases h₁ with ⟨r₁, hr₁, rfl⟩; rcases h₂ with ⟨r₂, hr₂, rfl⟩
-  have hm : ∀ (d : Fin n →₀ ℕ) (c : R), HasMinIdxSum (finIdxSum d) (monomial d c) := fun d c e he ↦
-    (show d = e by by_contra hne; exact he (by simp [coeff_monomial, hne])) ▸ le_rfl
-  refine ⟨monomial d₁ c₁ * r₂ + r₁ * monomial d₂ c₂ + r₁ * r₂, ?_, by
-    rw [← monomial_mul_monomial]; ring⟩
-  have hsum : finIdxSum (d₁ + d₂) = finIdxSum d₁ + finIdxSum d₂ := by
-    simp [finIdxSum, mul_add, Finset.sum_add_distrib]
-  rw [hsum]
-  refine (HasMinIdxSum.add (Nat.add_assoc _ _ _ ▸ HasMinIdxSum.mul (hm d₁ c₁) hr₂) ?_).add
-    fun e he ↦ by have := (HasMinIdxSum.mul hr₁ hr₂) e he; omega
-  exact (show (finIdxSum d₁ + 1) + finIdxSum d₂ = finIdxSum d₁ + finIdxSum d₂ + 1 by omega) ▸
-    HasMinIdxSum.mul hr₁ (hm d₂ c₂)
-
-private lemma LeadsWith.pow {d : Fin n →₀ ℕ} {c : R} {p : MvPolynomial (Fin n) R}
-    (hp : LeadsWith d c p) : ∀ k : ℕ, LeadsWith (k • d) (c ^ k) (p ^ k)
-  | 0 => by simpa using LeadsWith.one
-  | m + 1 => by rw [pow_succ, pow_succ, succ_nsmul]; exact (LeadsWith.pow hp m).mul hp
-
-private lemma LeadsWith.prod {α : Type*} (s : Finset α) (d : α → (Fin n →₀ ℕ)) (c : α → R)
-    (p : α → MvPolynomial (Fin n) R) (h : ∀ a ∈ s, LeadsWith (d a) (c a) (p a)) :
-    LeadsWith (∑ a ∈ s, d a) (∏ a ∈ s, c a) (∏ a ∈ s, p a) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa using LeadsWith.one
-  | insert a s has ih =>
-    rw [Finset.sum_insert has, Finset.prod_insert has, Finset.prod_insert has]
-    exact (h a (Finset.mem_insert_self a s)).mul (ih fun b hb ↦ h b (Finset.mem_insert_of_mem hb))
-
-private lemma coeff_linearSubst_monomial_of_isUpperTriangular {A : Matrix (Fin n) (Fin n) R}
-    (hA : A.IsUpperTriangular) (d : Fin n →₀ ℕ) :
+private lemma coeff_linearSubst_monomial_of_isUpperTriangular {R : Type*} [CommSemiring R] {n : ℕ}
+    {A : Matrix (Fin n) (Fin n) R} (hA : A.IsUpperTriangular) (d : Fin n →₀ ℕ) :
     (MvPolynomial.linearSubst A (monomial d 1)).coeff d = ∏ i : Fin n, A i i ^ d i := by
-  have hrow (i : Fin n) :
-      LeadsWith (Finsupp.single i 1) (A i i) (∑ j : Fin n, C (A i j) * X j) := by
-    refine ⟨∑ j ∈ Finset.univ.erase i, C (A i j) * X j, fun e he ↦ ?_,
-      (Finset.add_sum_erase Finset.univ _ (Finset.mem_univ i)).symm.trans
-        (by rw [C_mul_X_eq_monomial])⟩
-    obtain ⟨j, hj_mem, hje⟩ := Finset.exists_ne_zero_of_sum_ne_zero (by rwa [coeff_sum] at he)
-    rcases Finset.mem_erase.mp hj_mem with ⟨hji, _⟩
-    have hij : i < j := (lt_trichotomy i j).resolve_right fun h ↦
-      h.elim (fun h' ↦ hji h'.symm) fun hgt ↦ by simp [hA hgt] at hje
-    rw [C_mul_X_eq_monomial] at hje
-    have he_eq : Finsupp.single j 1 = e := by
-      by_contra hne; exact hje (by simp [coeff_monomial, hne])
-    rw [← he_eq]; simp only [finIdxSum, Finsupp.single_apply]; simpa using Nat.succ_le_of_lt hij
-  have hlead := LeadsWith.prod Finset.univ (fun i ↦ d i • Finsupp.single i 1)
-    (fun i ↦ A i i ^ d i) (fun i ↦ (∑ j : Fin n, C (A i j) * X j) ^ d i)
-    fun i _ ↦ (hrow i).pow (d i)
-  have hd_sum : (∑ i : Fin n, d i • Finsupp.single i (1 : ℕ)) = d := by ext k; simp
-  rw [hd_sum] at hlead; rcases hlead with ⟨r, hr, hprod_eq⟩
-  rw [MvPolynomial.linearSubst_eq_aeval, aeval_monomial, map_one, one_mul,
-    Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), hprod_eq]
-  have hr0 : r.coeff d = 0 := by by_contra hne; have := hr d hne; omega
-  simp [coeff_monomial, hr0]
-end TriangularMonomial
+  rw [MvPolynomial.coeff_linearSubst_eq_coeff_rescale_of_least_weight (monomial d 1) A Fin.val
+      (fun i j hij hne ↦ (lt_trichotomy i j).resolve_right fun h ↦
+        h.elim hij fun hgt ↦ hne (hA hgt))
+      d (fun β hβ ↦ by rw [Finset.mem_singleton.mp (support_monomial_subset hβ)]),
+    MvPolynomial.coeff_rescale, coeff_monomial, ite_eq_left rfl, mul_one,
+    Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _)]
 
 private lemma exists_basis_isUpperTriangular {K V : Type*} [Field K] [IsAlgClosed K]
     [AddCommGroup V] [Module K V] [FiniteDimensional K V] {n : ℕ}
@@ -515,8 +444,8 @@ theorem mk_trace_pullbackHomogeneousEnd_eq_molienSeries {K V ι : Type*} [Field 
     simp only [Matrix.diag_apply, LinearMap.toMatrix_apply, homogeneousMonomialBasis_repr_apply,
       coe_pullbackHomogeneousEnd_apply, coe_homogeneousMonomialBasis_apply, PowerSeries.coeff_mk]
     rw [← Finset.sum_coe_sort (s := (Finset.univ : Finset (Fin n)).finsuppAntidiag m)]
-    exact Finset.sum_congr rfl fun d _ ↦ DFunLike.congr_fun hsubst (monomial d.1 1) ▸
-      coeff_linearSubst_monomial_of_isUpperTriangular hbFin_ut d.1
+    exact Finset.sum_congr rfl fun d _ ↦ DFunLike.congr_fun hsubst (monomial d.val 1) ▸
+      coeff_linearSubst_monomial_of_isUpperTriangular hbFin_ut d.val
   have hdenom_ut : molienDenomSeries bFin α =
       ∏ i : Fin n, (1 - PowerSeries.C (A i i) * PowerSeries.X) := by
     have hut : (1 - (PowerSeries.X : K⟦X⟧) • A.map PowerSeries.C).IsUpperTriangular :=
@@ -650,11 +579,11 @@ theorem finrank_repInvariants_eq_trace_sum {K G W : Type*} [Field K] [Group G] [
   have heq : Module.finrank K (repInvariants (conjRep bW.repr ρ)) =
       Module.finrank K (repInvariants ρ) :=
     LinearEquiv.finrank_eq
-      { toFun := fun u ↦ ⟨bW.repr.symm u.1, fun g ↦ by
-          simpa [conjRep] using congrArg bW.repr.symm (u.2 g)⟩
+      { toFun := fun u ↦ ⟨bW.repr.symm u.val, fun g ↦ by
+          simpa [conjRep] using congrArg bW.repr.symm (u.property g)⟩
         map_add' := fun _ _ ↦ by ext; simp
         map_smul' := fun _ _ ↦ by ext; simp
-        invFun := fun w ↦ ⟨bW.repr w.1, fun g ↦ by simp [conjRep, w.2 g]⟩
+        invFun := fun w ↦ ⟨bW.repr w.val, fun g ↦ by simp [conjRep, w.property g]⟩
         left_inv := fun _ ↦ by ext; simp
         right_inv := fun _ ↦ by ext; simp }
   have hchar := @Representation.card_inv_mul_sum_char_eq_finrank G K _ _ _ _ _ _

@@ -8,7 +8,7 @@ module
 public import PaperLib.Analysis.OperatorAlgebraClassification.FactorTrace
 public import PaperLib.Analysis.OperatorAlgebraClassification.GroupVonNeumann
 public import TauCeti.Analysis.CStarAlgebra.GNS.Basic
-import PaperLib.Analysis.VonNeumannAlgebra.KaplanskyDensity
+import TauCeti.Analysis.VonNeumannAlgebra.Kaplansky
 import TauCeti.Analysis.InnerProductSpace.Polar.Bounded
 import TauCeti.Analysis.VonNeumannAlgebra.Bicommutant
 import Mathlib.Analysis.CStarAlgebra.Hom
@@ -170,12 +170,12 @@ private lemma continuous_rep_wot_ball {τ : M →ₚ[ℂ] ℂ}
     Continuous (fun T : {T : H →WOT[ℂ] H // ContinuousLinearMapWOT.toCLM T ∈ M ∧
         ‖ContinuousLinearMapWOT.toCLM T‖ ≤ 1} ↦
       ContinuousLinearMapWOT.ofCLM
-        (π ⟨ContinuousLinearMapWOT.toCLM T.1, T.2.1⟩)) := by
+        (π ⟨ContinuousLinearMapWOT.toCLM T.val, T.property.1⟩)) := by
   let B := {T : H →WOT[ℂ] H // ContinuousLinearMapWOT.toCLM T ∈ M ∧
     ‖ContinuousLinearMapWOT.toCLM T‖ ≤ 1}
-  let πB : B → K →L[ℂ] K := fun T ↦ π ⟨ContinuousLinearMapWOT.toCLM T.1, T.2.1⟩
+  let πB : B → K →L[ℂ] K := fun T ↦ π ⟨ContinuousLinearMapWOT.toCLM T.val, T.property.1⟩
   have hπ_norm : ∀ T : B, ‖πB T‖ ≤ 1 := fun T ↦
-    (NonUnitalStarAlgHom.norm_apply_le _ _).trans T.2.2
+    (NonUnitalStarAlgHom.norm_apply_le _ _).trans T.property.2
   have hcont_dense : ∀ a b : M,
       Continuous (fun T : B ↦ ⟪ι a, πB T (ι b)⟫_ℂ) := fun a b ↦ by
     let R : ℝ := ‖a‖ * ‖b‖
@@ -183,32 +183,32 @@ private lemma continuous_rep_wot_ball {τ : M →ₚ[ℂ] ℂ}
       ‖ContinuousLinearMapWOT.toCLM S‖ ≤ R}
     let mulLR : B → B' := fun T ↦
       ⟨ContinuousLinearMapWOT.ofCLM
-        ((star a : H →L[ℂ] H) * ContinuousLinearMapWOT.toCLM T.1 * (b : H →L[ℂ] H)),
-        ⟨M.mul_mem (M.mul_mem (star a).2 T.2.1) b.2, by
+        ((star a : H →L[ℂ] H) * ContinuousLinearMapWOT.toCLM T.val * (b : H →L[ℂ] H)),
+        ⟨M.mul_mem (M.mul_mem (star a).property T.property.1) b.property, by
           change ‖(star a : H →L[ℂ] H) *
-            ContinuousLinearMapWOT.toCLM T.1 * (b : H →L[ℂ] H)‖ ≤ R
+            ContinuousLinearMapWOT.toCLM T.val * (b : H →L[ℂ] H)‖ ≤ R
           have hna : ‖(star a : H →L[ℂ] H)‖ = ‖a‖ := by
             change ‖star (a : H →L[ℂ] H)‖ = ‖(a : H →L[ℂ] H)‖
             exact norm_star _
           calc ‖(star a : H →L[ℂ] H) *
-                ContinuousLinearMapWOT.toCLM T.1 * (b : H →L[ℂ] H)‖
-              ≤ ‖(star a : H →L[ℂ] H) * ContinuousLinearMapWOT.toCLM T.1‖ *
+                ContinuousLinearMapWOT.toCLM T.val * (b : H →L[ℂ] H)‖
+              ≤ ‖(star a : H →L[ℂ] H) * ContinuousLinearMapWOT.toCLM T.val‖ *
                   ‖(b : H →L[ℂ] H)‖ := norm_mul_le _ _
-            _ ≤ (‖(star a : H →L[ℂ] H)‖ * ‖ContinuousLinearMapWOT.toCLM T.1‖) *
+            _ ≤ (‖(star a : H →L[ℂ] H)‖ * ‖ContinuousLinearMapWOT.toCLM T.val‖) *
                   ‖(b : H →L[ℂ] H)‖ :=
                 mul_le_mul_of_nonneg_right (norm_mul_le _ _) (norm_nonneg _)
             _ ≤ (‖a‖ * 1) * ‖b‖ := by
                 rw [hna]
                 exact mul_le_mul_of_nonneg_right
-                  (mul_le_mul_of_nonneg_left T.2.2 (norm_nonneg _)) (norm_nonneg _)
+                  (mul_le_mul_of_nonneg_left T.property.2 (norm_nonneg _)) (norm_nonneg _)
             _ = R := by simp [R]⟩⟩
     have hmul_cont : Continuous mulLR :=
       Continuous.subtype_mk
         ((continuous_wot_left_right_mul (star a : H →L[ℂ] H) (b : H →L[ℂ] H)).comp
-          continuous_subtype_val) _
+          continuous_subtypeVal) _
     have hτ_cont := continuous_wot_of_approx_vector_state τ happrox R
     have heq : (fun T : B ↦ ⟪ι a, πB T (ι b)⟫_ℂ) =
-        (fun S : B' ↦ τ ⟨ContinuousLinearMapWOT.toCLM S.1, S.2.1⟩) ∘ mulLR := by
+        (fun S : B' ↦ τ ⟨ContinuousLinearMapWOT.toCLM S.val, S.property.1⟩) ∘ mulLR := by
       ext T
       simp only [Function.comp_apply, πB, hπ_apply, hinner]
       exact congrArg τ (Subtype.ext (mul_assoc _ _ _).symm)
@@ -326,7 +326,7 @@ private lemma centralizer_centralizer_rep_range {τ : M →ₚ[ℂ] ℂ}
       ‖ContinuousLinearMapWOT.toCLM T‖ ≤ 1} := isCompact_iff_compactSpace.mp hB_compact
   let F : {T : H →WOT[ℂ] H // ContinuousLinearMapWOT.toCLM T ∈ M ∧
       ‖ContinuousLinearMapWOT.toCLM T‖ ≤ 1} → (K →WOT[ℂ] K) := fun T ↦
-    ContinuousLinearMapWOT.ofCLM (π ⟨ContinuousLinearMapWOT.toCLM T.1, T.2.1⟩)
+    ContinuousLinearMapWOT.ofCLM (π ⟨ContinuousLinearMapWOT.toCLM T.val, T.property.1⟩)
   have hF_range : Set.range F =
       ContinuousLinearMapWOT.ofCLM ''
         ((S : Set (K →L[ℂ] K)) ∩ Metric.closedBall 0 1) := by
@@ -343,39 +343,9 @@ private lemma centralizer_centralizer_rep_range {τ : M →ₚ[ℂ] ℂ}
           simpa [Metric.mem_closedBall, dist_zero_right] using hY1
         rw [hπ_norm] at h
         exact h
-      exact ⟨⟨ContinuousLinearMapWOT.ofCLM (a : H →L[ℂ] H), a.2, ha1⟩, rfl⟩
-  have hS_ball_closed : IsClosed
-      (ContinuousLinearMapWOT.ofCLM ''
-        ((S : Set (K →L[ℂ] K)) ∩ Metric.closedBall 0 1)) := by
-    rw [← hF_range]
-    exact (isCompact_range
-      (continuous_rep_wot_ball π ι hπ_apply hinner hdense happrox)).isClosed
-  have hball_eq :
-      (S : Set (K →L[ℂ] K)).centralizer.centralizer ∩ Metric.closedBall 0 1 =
-        (S : Set (K →L[ℂ] K)) ∩ Metric.closedBall 0 1 := by
-    have hkap := S.closure_image_ofCLM_inter_closedBall
-    rw [hS_ball_closed.closure_eq] at hkap
-    exact ContinuousLinearMapWOT.ofCLM_injective.image_injective hkap.symm
-  refine Set.Subset.antisymm ?_ Set.subset_centralizer_centralizer
-  intro T hT
-  set r : ℝ := ‖T‖ + 1
-  have hr_pos : 0 < r := by positivity
-  have hscaled_mem : ((r⁻¹ : ℝ) : ℂ) • T ∈
-      (S : Set (K →L[ℂ] K)).centralizer.centralizer ∩ Metric.closedBall 0 1 := by
-    refine ⟨?_, ?_⟩
-    · intro X hX
-      rw [Algebra.smul_mul_assoc, Algebra.mul_smul_comm, hT X hX]
-    · rw [Metric.mem_closedBall, dist_zero_right, norm_smul, Complex.norm_real,
-        Real.norm_of_nonneg (inv_nonneg.mpr hr_pos.le)]
-      calc r⁻¹ * ‖T‖ ≤ r⁻¹ * r :=
-            mul_le_mul_of_nonneg_left (by linarith) (inv_nonneg.mpr hr_pos.le)
-        _ = 1 := inv_mul_cancel₀ hr_pos.ne'
-  rw [hball_eq] at hscaled_mem
-  have hT_eq : T = (r : ℂ) • (((r⁻¹ : ℝ) : ℂ) • T) := by
-    rw [smul_smul, ← Complex.ofReal_mul, mul_inv_cancel₀ hr_pos.ne',
-      Complex.ofReal_one, one_smul]
-  rw [hT_eq]
-  exact S.smul_mem hscaled_mem.1 (r : ℂ)
+      exact ⟨⟨ContinuousLinearMapWOT.ofCLM (a : H →L[ℂ] H), a.property, ha1⟩, rfl⟩
+  exact (S.double_commutant_iff_isCompact_image_ofCLM_inter_closedBall one_pos).mpr
+    (hF_range ▸ isCompact_range (continuous_rep_wot_ball π ι hπ_apply hinner hdense happrox))
 
 /-- The image of a concrete von Neumann algebra under the GNS representation of a faithful
 vector-approximable state equals its own bicommutant. -/
@@ -462,7 +432,7 @@ private lemma separableSpace_of_dense_gns [SeparableSpace H] {τ : M →ₚ[ℂ]
     have : SeparableSpace Sk := inferInstance
     obtain ⟨Ds, hDs_cnt, hDs_dense⟩ := exists_countable_dense Sk
     have : Countable Ds := hDs_cnt.to_subtype
-    choose pre hpre_mem hpre_eq using fun z : Ds ↦ z.1.2
+    choose pre hpre_mem hpre_eq using fun z : Ds ↦ z.val.property
     refine ⟨Set.range pre, Set.countable_range pre, fun x hx ε hε ↦ ?_⟩
     obtain ⟨n, hn⟩ := exists_nat_gt ((2 * (k : ℝ)) ^ 2 / (ε ^ 2 / 2))
     have hn_err : ((n + 1 : ℝ)⁻¹) * (2 * (k : ℝ)) ^ 2 < ε ^ 2 / 2 := by
@@ -481,13 +451,13 @@ private lemma separableSpace_of_dense_gns [SeparableSpace H] {τ : M →ₚ[ℂ]
       isOpen_set_pi (Finset.finite_toSet _) fun _ _ ↦ Metric.isOpen_ball
     have hU_mem : Φ x ∈ U := fun p _ ↦ Metric.mem_ball_self hδ_pos
     have hU_sub : IsOpen ((Subtype.val : Sk → ι_idx → H) ⁻¹' U) :=
-      hU_open.preimage continuous_subtype_val
+      hU_open.preimage continuous_subtypeVal
     have hU_nonempty : ((Subtype.val : Sk → ι_idx → H) ⁻¹' U).Nonempty :=
       ⟨⟨Φ x, ⟨x, hx, rfl⟩⟩, hU_mem⟩
     obtain ⟨z, hzU, hzD⟩ := hDs_dense.inter_open_nonempty _ hU_sub hU_nonempty
     let y : M := pre ⟨z, hzD⟩
     have hyMk : y ∈ Mk := hpre_mem ⟨z, hzD⟩
-    have hyΦ : Φ y = z.1 := hpre_eq ⟨z, hzD⟩
+    have hyΦ : Φ y = z.val := hpre_eq ⟨z, hzD⟩
     refine ⟨y, ⟨⟨z, hzD⟩, rfl⟩, ?_⟩
     have hdiff_norm : ‖y - x‖ ≤ 2 * (k : ℝ) := by
       calc ‖y - x‖ ≤ ‖y‖ + ‖x‖ := norm_sub_le y x
@@ -939,8 +909,8 @@ private lemma exists_equivariant_isometry_resolution {D : M → ℝ≥0∞}
     (hdense : DenseRange ι) :
     ∃ s : Set (H →L[ℂ] K),
       (∀ V ∈ s, ∀ a : M, V ∘L (a : H →L[ℂ] H) = π a ∘L V) ∧
-      (∀ x : H, HasSum (fun V : s ↦ ‖V.1 x‖ ^ 2) (‖x‖ ^ 2)) ∧
-      (∀ x : H, HasSum (fun V : s ↦ (V.1† ∘L V.1) x) x) := by
+      (∀ x : H, HasSum (fun V : s ↦ ‖V.val x‖ ^ 2) (‖x‖ ^ 2)) ∧
+      (∀ x : H, HasSum (fun V : s ↦ (V.val† ∘L V.val) x) x) := by
   let ℱ : Set (Set (H →L[ℂ] K)) :=
     {s | (∀ V ∈ s, V ≠ 0 ∧ IsStarProjection (V† ∘L V) ∧
             ∀ a : M, V ∘L (a : H →L[ℂ] H) = π a ∘L V) ∧
@@ -1073,23 +1043,23 @@ private lemma exists_equivariant_isometry_resolution {D : M → ℝ≥0∞}
     have hx := Submodule.starProjection_apply_mem Ksub x
     simpa [Q, hQ1] using hx
   have hQF_proj : ∀ F : Finset s,
-      IsStarProjection (∑ V ∈ F, (V.1† ∘L V.1)) := fun F ↦ by
+      IsStarProjection (∑ V ∈ F, (V.val† ∘L V.val)) := fun F ↦ by
     refine ⟨?_, ?_⟩
-    · change (∑ V ∈ F, (V.1† ∘L V.1)) * (∑ V ∈ F, (V.1† ∘L V.1)) =
-        ∑ V ∈ F, (V.1† ∘L V.1)
+    · change (∑ V ∈ F, (V.val† ∘L V.val)) * (∑ V ∈ F, (V.val† ∘L V.val)) =
+        ∑ V ∈ F, (V.val† ∘L V.val)
       rw [Finset.sum_mul]
       refine Finset.sum_congr rfl fun V hVF ↦ ?_
       rw [Finset.mul_sum, Finset.sum_eq_single V]
-      · exact (hs_mem.1 V.1 V.2).2.1.isIdempotentElem.eq
+      · exact (hs_mem.1 V.val V.property).2.1.isIdempotentElem.eq
       · intro W _ hWV
-        exact hs_mem.2 V.1 V.2 W.1 W.2 (fun h ↦ hWV (Subtype.ext h.symm))
+        exact hs_mem.2 V.val V.property W.val W.property (fun h ↦ hWV (Subtype.ext h.symm))
       · intro h; exact (h hVF).elim
     · rw [IsSelfAdjoint, star_sum]
-      exact Finset.sum_congr rfl fun V _ ↦ (hs_mem.1 V.1 V.2).2.1.isSelfAdjoint.star_eq
+      exact Finset.sum_congr rfl fun V _ ↦ (hs_mem.1 V.val V.property).2.1.isSelfAdjoint.star_eq
   have hQF_vec : ∀ (F : Finset s) (x : H),
-      ‖x - (∑ V ∈ F, (V.1† ∘L V.1)) x‖ ^ 2 =
-        ‖x‖ ^ 2 - ∑ V ∈ F, ‖V.1 x‖ ^ 2 := fun F x ↦ by
-    set QF : H →L[ℂ] H := ∑ V ∈ F, (V.1† ∘L V.1)
+      ‖x - (∑ V ∈ F, (V.val† ∘L V.val)) x‖ ^ 2 =
+        ‖x‖ ^ 2 - ∑ V ∈ F, ‖V.val x‖ ^ 2 := fun F x ↦ by
+    set QF : H →L[ℂ] H := ∑ V ∈ F, (V.val† ∘L V.val)
     have hQpF : IsStarProjection QF := hQF_proj F
     have hre_sq : ∀ r : ℝ, ((RCLike.ofReal (K := ℂ) r) ^ 2).re = r ^ 2 := fun r ↦ by
       rw [← map_pow]; exact Complex.ofReal_re (r ^ 2)
@@ -1106,15 +1076,15 @@ private lemma exists_equivariant_isometry_resolution {D : M → ℝ≥0∞}
       have hre := congrArg Complex.re h0
       simp only [inner_self_eq_norm_sq_to_K, Complex.sub_re, hre_sq] at hre
       exact hre
-    have h2 : (⟪x, QF x⟫_ℂ).re = ∑ V ∈ F, ‖V.1 x‖ ^ 2 := by
+    have h2 : (⟪x, QF x⟫_ℂ).re = ∑ V ∈ F, ‖V.val x‖ ^ 2 := by
       simp only [QF, FunLike.coe_sum, Finset.sum_apply, inner_sum, Complex.re_sum]
       refine Finset.sum_congr rfl fun V _ ↦ ?_
       rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.adjoint_inner_right,
         inner_self_eq_norm_sq_to_K]
-      exact hre_sq ‖V.1 x‖
+      exact hre_sq ‖V.val x‖
     rw [h1, h2]
   have hK0_fin : ∀ y ∈ K₀, ∃ F₀ : Finset s,
-      ∀ F : Finset s, F₀ ⊆ F → (∑ V ∈ F, (V.1† ∘L V.1)) y = y := by
+      ∀ F : Finset s, F₀ ⊆ F → (∑ V ∈ F, (V.val† ∘L V.val)) y = y := by
     intro y hy
     have hmem : y ∈ Submodule.span ℂ (⋃ V ∈ s, ((V† ∘L V).range : Set H)) := by
       have hspan : K₀ ≤ Submodule.span ℂ (⋃ V ∈ s, ((V† ∘L V).range : Set H)) :=
@@ -1130,7 +1100,7 @@ private lemma exists_equivariant_isometry_resolution {D : M → ℝ≥0∞}
       · exact congrArg (fun S : H →L[ℂ] H ↦ S x) (hs_mem.1 V hVs).2.1.isIdempotentElem.eq
       · intro W _ hWV
         exact congrArg (fun S : H →L[ℂ] H ↦ S x)
-          (hs_mem.2 W.1 W.2 V hVs (fun h ↦ hWV (Subtype.ext h)))
+          (hs_mem.2 W.val W.property V hVs (fun h ↦ hWV (Subtype.ext h)))
       · intro h; exact (h hVF).elim
     · exact ⟨∅, fun F _ ↦ map_zero _⟩
     · rintro y₁ y₂ _ _ ⟨F₁, hF₁⟩ ⟨F₂, hF₂⟩
@@ -1139,7 +1109,7 @@ private lemma exists_equivariant_isometry_resolution {D : M → ℝ≥0∞}
         hF₂ F (Finset.subset_union_right.trans hF)]
     · rintro c y₁ _ ⟨F₁, hF₁⟩
       exact ⟨F₁, fun F hF ↦ by rw [map_smul, hF₁ F hF]⟩
-  have hhasSum_vec : ∀ x : H, HasSum (fun V : s ↦ (V.1† ∘L V.1) x) x := fun x ↦ by
+  have hhasSum_vec : ∀ x : H, HasSum (fun V : s ↦ (V.val† ∘L V.val) x) x := fun x ↦ by
     rw [HasSum, SummationFilter.unconditional_filter, Metric.tendsto_atTop]
     intro ε hε
     have hx_mem : x ∈ closure (K₀ : Set H) := by
@@ -1150,45 +1120,45 @@ private lemma exists_equivariant_isometry_resolution {D : M → ℝ≥0∞}
     obtain ⟨F₀, hF₀⟩ := hK0_fin y hyK0
     refine ⟨F₀, fun F hF ↦ ?_⟩
     rw [dist_eq_norm, norm_sub_rev]
-    have hsum_eq : ∑ V ∈ F, (V.1† ∘L V.1) x = (∑ V ∈ F, (V.1† ∘L V.1)) x := by
+    have hsum_eq : ∑ V ∈ F, (V.val† ∘L V.val) x = (∑ V ∈ F, (V.val† ∘L V.val)) x := by
       rw [FunLike.coe_sum, Finset.sum_apply]
     rw [hsum_eq]
-    have hdiff : x - (∑ V ∈ F, (V.1† ∘L V.1)) x =
-        (1 - ∑ V ∈ F, (V.1† ∘L V.1)) (x - y) := by
+    have hdiff : x - (∑ V ∈ F, (V.val† ∘L V.val)) x =
+        (1 - ∑ V ∈ F, (V.val† ∘L V.val)) (x - y) := by
       rw [sub_apply, one_apply_eq_self, map_sub, hF₀ F hF]
       abel
     rw [hdiff]
-    have hPnorm : ‖(1 - ∑ V ∈ F, (V.1† ∘L V.1))‖ ≤ 1 := by
+    have hPnorm : ‖(1 - ∑ V ∈ F, (V.val† ∘L V.val))‖ ≤ 1 := by
       have hp := (hQF_proj F).one_sub
-      have hsq : ‖(1 - ∑ V ∈ F, (V.1† ∘L V.1))‖ ^ 2 = ‖(1 - ∑ V ∈ F, (V.1† ∘L V.1))‖ := by
+      have hsq : ‖(1 - ∑ V ∈ F, (V.val† ∘L V.val))‖ ^ 2 = ‖(1 - ∑ V ∈ F, (V.val† ∘L V.val))‖ := by
         rw [sq, ← CStarRing.norm_star_mul_self, hp.isSelfAdjoint.star_eq, hp.isIdempotentElem.eq]
-      nlinarith [norm_nonneg (1 - ∑ V ∈ F, (V.1† ∘L V.1))]
-    calc ‖(1 - ∑ V ∈ F, (V.1† ∘L V.1)) (x - y)‖
-        ≤ ‖(1 - ∑ V ∈ F, (V.1† ∘L V.1))‖ * ‖x - y‖ :=
-          (1 - ∑ V ∈ F, (V.1† ∘L V.1)).le_opNorm _
+      nlinarith [norm_nonneg (1 - ∑ V ∈ F, (V.val† ∘L V.val))]
+    calc ‖(1 - ∑ V ∈ F, (V.val† ∘L V.val)) (x - y)‖
+        ≤ ‖(1 - ∑ V ∈ F, (V.val† ∘L V.val))‖ * ‖x - y‖ :=
+          (1 - ∑ V ∈ F, (V.val† ∘L V.val)).le_opNorm _
       _ ≤ 1 * ‖x - y‖ := mul_le_mul_of_nonneg_right hPnorm (norm_nonneg _)
       _ = dist x y := by rw [one_mul, dist_eq_norm]
       _ < ε := hxy
   have hhasSum_norm : ∀ x : H,
-      HasSum (fun V : s ↦ ‖V.1 x‖ ^ 2) (‖x‖ ^ 2) := fun x ↦ by
+      HasSum (fun V : s ↦ ‖V.val x‖ ^ 2) (‖x‖ ^ 2) := fun x ↦ by
     rw [HasSum, SummationFilter.unconditional_filter, Metric.tendsto_atTop]
     intro ε hε
     have hv := hhasSum_vec x
     rw [HasSum, SummationFilter.unconditional_filter, Metric.tendsto_atTop] at hv
     obtain ⟨F₀, hF₀⟩ := hv (Real.sqrt ε) (Real.sqrt_pos.mpr hε)
     refine ⟨F₀, fun F hF ↦ ?_⟩
-    have hdist : ‖x - (∑ V ∈ F, (V.1† ∘L V.1)) x‖ < Real.sqrt ε := by
+    have hdist : ‖x - (∑ V ∈ F, (V.val† ∘L V.val)) x‖ < Real.sqrt ε := by
       have h := hF₀ F hF
       rw [dist_eq_norm, norm_sub_rev] at h
       simpa [FunLike.coe_sum, Finset.sum_apply] using h
     have hdiff_eq := hQF_vec F x
     rw [Real.dist_eq, abs_sub_comm]
-    have hnn : 0 ≤ ‖x‖ ^ 2 - ∑ V ∈ F, ‖V.1 x‖ ^ 2 := by
+    have hnn : 0 ≤ ‖x‖ ^ 2 - ∑ V ∈ F, ‖V.val x‖ ^ 2 := by
       rw [← hdiff_eq]; positivity
     rw [abs_of_nonneg hnn, ← hdiff_eq]
-    calc ‖x - (∑ V ∈ F, (V.1† ∘L V.1)) x‖ ^ 2
+    calc ‖x - (∑ V ∈ F, (V.val† ∘L V.val)) x‖ ^ 2
         < (Real.sqrt ε) ^ 2 :=
-          sq_lt_sq' (by linarith [norm_nonneg (x - (∑ V ∈ F, (V.1† ∘L V.1)) x)]) hdist
+          sq_lt_sq' (by linarith [norm_nonneg (x - (∑ V ∈ F, (V.val† ∘L V.val)) x)]) hdist
       _ = ε := Real.sq_sqrt hε.le
   exact ⟨s, fun V hV ↦ (hs_mem.1 V hV).2.2, hhasSum_norm, hhasSum_vec⟩
 
@@ -1207,56 +1177,56 @@ private lemma exists_hypertrace_of_rep {D : M → ℝ≥0∞}
   obtain ⟨s, hs_equiv, hs_norm, hs_vec⟩ :=
     exists_equivariant_isometry_resolution hT hτ_tr hτ_proj π ι hπ_apply hnorm_sq hdense
   have hs_summable : ∀ (S : K →L[ℂ] K) (x y : H),
-      Summable (fun V : s ↦ ⟪S (V.1 y), V.1 x⟫_ℂ) := fun S x y ↦ by
-    have hmaj : Summable (fun V : s ↦ (‖S‖ / 2) * (‖V.1 y‖ ^ 2 + ‖V.1 x‖ ^ 2)) :=
+      Summable (fun V : s ↦ ⟪S (V.val y), V.val x⟫_ℂ) := fun S x y ↦ by
+    have hmaj : Summable (fun V : s ↦ (‖S‖ / 2) * (‖V.val y‖ ^ 2 + ‖V.val x‖ ^ 2)) :=
       ((hs_norm y).summable.add (hs_norm x).summable).mul_left (‖S‖ / 2)
     refine Summable.of_norm_bounded hmaj fun V ↦ ?_
-    have hsq : ‖V.1 y‖ * ‖V.1 x‖ ≤ (‖V.1 y‖ ^ 2 + ‖V.1 x‖ ^ 2) / 2 := by
-      nlinarith [sq_nonneg (‖V.1 y‖ - ‖V.1 x‖)]
-    calc ‖⟪S (V.1 y), V.1 x⟫_ℂ‖
-        ≤ ‖S (V.1 y)‖ * ‖V.1 x‖ := norm_inner_le_norm _ _
-      _ ≤ (‖S‖ * ‖V.1 y‖) * ‖V.1 x‖ :=
+    have hsq : ‖V.val y‖ * ‖V.val x‖ ≤ (‖V.val y‖ ^ 2 + ‖V.val x‖ ^ 2) / 2 := by
+      nlinarith [sq_nonneg (‖V.val y‖ - ‖V.val x‖)]
+    calc ‖⟪S (V.val y), V.val x⟫_ℂ‖
+        ≤ ‖S (V.val y)‖ * ‖V.val x‖ := norm_inner_le_norm _ _
+      _ ≤ (‖S‖ * ‖V.val y‖) * ‖V.val x‖ :=
           mul_le_mul_of_nonneg_right (S.le_opNorm _) (norm_nonneg _)
-      _ = ‖S‖ * (‖V.1 y‖ * ‖V.1 x‖) := by ring
-      _ ≤ ‖S‖ * ((‖V.1 y‖ ^ 2 + ‖V.1 x‖ ^ 2) / 2) :=
+      _ = ‖S‖ * (‖V.val y‖ * ‖V.val x‖) := by ring
+      _ ≤ ‖S‖ * ((‖V.val y‖ ^ 2 + ‖V.val x‖ ^ 2) / 2) :=
           mul_le_mul_of_nonneg_left hsq (norm_nonneg S)
-      _ = (‖S‖ / 2) * (‖V.1 y‖ ^ 2 + ‖V.1 x‖ ^ 2) := by ring
+      _ = (‖S‖ / 2) * (‖V.val y‖ ^ 2 + ‖V.val x‖ ^ 2) := by ring
   have hs_bound : ∀ (S : K →L[ℂ] K) (x y : H),
-      ‖∑' V : s, ⟪S (V.1 y), V.1 x⟫_ℂ‖ ≤
+      ‖∑' V : s, ⟪S (V.val y), V.val x⟫_ℂ‖ ≤
         ‖S‖ * ‖y‖ * ‖x‖ := fun S x y ↦ by
     refine le_of_tendsto (hs_summable S x y).hasSum.norm
       (Filter.Eventually.of_forall fun F ↦ ?_)
-    have hcs : ∑ V ∈ F, ‖V.1 y‖ * ‖V.1 x‖ ≤
-        Real.sqrt (∑ V ∈ F, ‖V.1 y‖ ^ 2) * Real.sqrt (∑ V ∈ F, ‖V.1 x‖ ^ 2) := by
+    have hcs : ∑ V ∈ F, ‖V.val y‖ * ‖V.val x‖ ≤
+        Real.sqrt (∑ V ∈ F, ‖V.val y‖ ^ 2) * Real.sqrt (∑ V ∈ F, ‖V.val x‖ ^ 2) := by
       have h := Finset.sum_mul_sq_le_sq_mul_sq F
-        (fun V : s ↦ ‖V.1 y‖) (fun V : s ↦ ‖V.1 x‖)
-      have hr : (Real.sqrt (∑ V ∈ F, ‖V.1 y‖ ^ 2) *
-          Real.sqrt (∑ V ∈ F, ‖V.1 x‖ ^ 2)) ^ 2 =
-          (∑ V ∈ F, ‖V.1 y‖ ^ 2) * (∑ V ∈ F, ‖V.1 x‖ ^ 2) := by
+        (fun V : s ↦ ‖V.val y‖) (fun V : s ↦ ‖V.val x‖)
+      have hr : (Real.sqrt (∑ V ∈ F, ‖V.val y‖ ^ 2) *
+          Real.sqrt (∑ V ∈ F, ‖V.val x‖ ^ 2)) ^ 2 =
+          (∑ V ∈ F, ‖V.val y‖ ^ 2) * (∑ V ∈ F, ‖V.val x‖ ^ 2) := by
         rw [mul_pow, Real.sq_sqrt (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _),
           Real.sq_sqrt (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)]
-      have h1 : (∑ V ∈ F, ‖V.1 y‖ * ‖V.1 x‖) ^ 2 ≤
-          (Real.sqrt (∑ V ∈ F, ‖V.1 y‖ ^ 2) *
-            Real.sqrt (∑ V ∈ F, ‖V.1 x‖ ^ 2)) ^ 2 :=
+      have h1 : (∑ V ∈ F, ‖V.val y‖ * ‖V.val x‖) ^ 2 ≤
+          (Real.sqrt (∑ V ∈ F, ‖V.val y‖ ^ 2) *
+            Real.sqrt (∑ V ∈ F, ‖V.val x‖ ^ 2)) ^ 2 :=
         hr.symm ▸ h
       exact le_of_sq_le_sq h1 (by positivity)
-    have hFy : ∑ V ∈ F, ‖V.1 y‖ ^ 2 ≤ ‖y‖ ^ 2 := by
+    have hFy : ∑ V ∈ F, ‖V.val y‖ ^ 2 ≤ ‖y‖ ^ 2 := by
       rw [← (hs_norm y).tsum_eq]
       exact (hs_norm y).summable.sum_le_tsum F (fun _ _ ↦ sq_nonneg _)
-    have hFx : ∑ V ∈ F, ‖V.1 x‖ ^ 2 ≤ ‖x‖ ^ 2 := by
+    have hFx : ∑ V ∈ F, ‖V.val x‖ ^ 2 ≤ ‖x‖ ^ 2 := by
       rw [← (hs_norm x).tsum_eq]
       exact (hs_norm x).summable.sum_le_tsum F (fun _ _ ↦ sq_nonneg _)
-    calc ‖∑ V ∈ F, ⟪S (V.1 y), V.1 x⟫_ℂ‖
-        ≤ ∑ V ∈ F, ‖⟪S (V.1 y), V.1 x⟫_ℂ‖ := norm_sum_le _ _
-      _ ≤ ∑ V ∈ F, ‖S‖ * (‖V.1 y‖ * ‖V.1 x‖) := Finset.sum_le_sum fun V _ ↦ by
-          calc ‖⟪S (V.1 y), V.1 x⟫_ℂ‖
-              ≤ ‖S (V.1 y)‖ * ‖V.1 x‖ := norm_inner_le_norm _ _
-            _ ≤ (‖S‖ * ‖V.1 y‖) * ‖V.1 x‖ :=
+    calc ‖∑ V ∈ F, ⟪S (V.val y), V.val x⟫_ℂ‖
+        ≤ ∑ V ∈ F, ‖⟪S (V.val y), V.val x⟫_ℂ‖ := norm_sum_le _ _
+      _ ≤ ∑ V ∈ F, ‖S‖ * (‖V.val y‖ * ‖V.val x‖) := Finset.sum_le_sum fun V _ ↦ by
+          calc ‖⟪S (V.val y), V.val x⟫_ℂ‖
+              ≤ ‖S (V.val y)‖ * ‖V.val x‖ := norm_inner_le_norm _ _
+            _ ≤ (‖S‖ * ‖V.val y‖) * ‖V.val x‖ :=
                 mul_le_mul_of_nonneg_right (S.le_opNorm _) (norm_nonneg _)
-            _ = ‖S‖ * (‖V.1 y‖ * ‖V.1 x‖) := by ring
-      _ = ‖S‖ * ∑ V ∈ F, ‖V.1 y‖ * ‖V.1 x‖ := by rw [← Finset.mul_sum]
-      _ ≤ ‖S‖ * (Real.sqrt (∑ V ∈ F, ‖V.1 y‖ ^ 2) *
-            Real.sqrt (∑ V ∈ F, ‖V.1 x‖ ^ 2)) :=
+            _ = ‖S‖ * (‖V.val y‖ * ‖V.val x‖) := by ring
+      _ = ‖S‖ * ∑ V ∈ F, ‖V.val y‖ * ‖V.val x‖ := by rw [← Finset.mul_sum]
+      _ ≤ ‖S‖ * (Real.sqrt (∑ V ∈ F, ‖V.val y‖ ^ 2) *
+            Real.sqrt (∑ V ∈ F, ‖V.val x‖ ^ 2)) :=
           mul_le_mul_of_nonneg_left hcs (norm_nonneg S)
       _ ≤ ‖S‖ * (Real.sqrt (‖y‖ ^ 2) * Real.sqrt (‖x‖ ^ 2)) :=
           mul_le_mul_of_nonneg_left
@@ -1266,7 +1236,7 @@ private lemma exists_hypertrace_of_rep {D : M → ℝ≥0∞}
           rw [Real.sqrt_sq (norm_nonneg y), Real.sqrt_sq (norm_nonneg x)]; ring
   let φ_func : (K →L[ℂ] K) → H → StrongDual ℂ H := fun S y ↦
     LinearMap.mkContinuous
-      { toFun := fun x ↦ ∑' V : s, ⟪S (V.1 y), V.1 x⟫_ℂ
+      { toFun := fun x ↦ ∑' V : s, ⟪S (V.val y), V.val x⟫_ℂ
         map_add' := fun x₁ x₂ ↦ by
           simp_rw [map_add, inner_add_right]
           exact (hs_summable S x₁ y).tsum_add (hs_summable S x₂ y)
@@ -1281,7 +1251,7 @@ private lemma exists_hypertrace_of_rep {D : M → ℝ≥0∞}
           refine ext_inner_right ℂ fun x ↦ ?_
           rw [inner_add_left]
           have h : ∀ y : H, ⟪(InnerProductSpace.toDual ℂ H).symm (φ_func S y), x⟫_ℂ =
-              ∑' V : s, ⟪S (V.1 y), V.1 x⟫_ℂ := fun y ↦ by
+              ∑' V : s, ⟪S (V.val y), V.val x⟫_ℂ := fun y ↦ by
             have h0 := congrArg (fun f : StrongDual ℂ H ↦ f x)
               ((InnerProductSpace.toDual ℂ H).apply_symm_apply (φ_func S y))
             rw [InnerProductSpace.toDual_apply_apply] at h0
@@ -1293,7 +1263,7 @@ private lemma exists_hypertrace_of_rep {D : M → ℝ≥0∞}
           refine ext_inner_right ℂ fun x ↦ ?_
           rw [RingHom.id_apply, inner_smul_left]
           have h : ∀ w : H, ⟪(InnerProductSpace.toDual ℂ H).symm (φ_func S w), x⟫_ℂ =
-              ∑' V : s, ⟪S (V.1 w), V.1 x⟫_ℂ := fun w ↦ by
+              ∑' V : s, ⟪S (V.val w), V.val x⟫_ℂ := fun w ↦ by
             have h0 := congrArg (fun f : StrongDual ℂ H ↦ f x)
               ((InnerProductSpace.toDual ℂ H).apply_symm_apply (φ_func S w))
             rw [InnerProductSpace.toDual_apply_apply] at h0
@@ -1306,8 +1276,8 @@ private lemma exists_hypertrace_of_rep {D : M → ℝ≥0∞}
         rw [(InnerProductSpace.toDual ℂ H).symm.norm_map]
         exact LinearMap.mkContinuous_norm_le _ (by positivity) _)
   have hΨ_inner : ∀ (S : K →L[ℂ] K) (x y : H),
-      ⟪x, Ψfun S y⟫_ℂ = ∑' V : s, ⟪V.1 x, S (V.1 y)⟫_ℂ := fun S x y ↦ by
-    have h1 : ⟪Ψfun S y, x⟫_ℂ = ∑' V : s, ⟪S (V.1 y), V.1 x⟫_ℂ := by
+      ⟪x, Ψfun S y⟫_ℂ = ∑' V : s, ⟪V.val x, S (V.val y)⟫_ℂ := fun S x y ↦ by
+    have h1 : ⟪Ψfun S y, x⟫_ℂ = ∑' V : s, ⟪S (V.val y), V.val x⟫_ℂ := by
       have h0 := congrArg (fun f : StrongDual ℂ H ↦ f x)
         ((InnerProductSpace.toDual ℂ H).apply_symm_apply (φ_func S y))
       rw [InnerProductSpace.toDual_apply_apply] at h0
@@ -1316,7 +1286,7 @@ private lemma exists_hypertrace_of_rep {D : M → ℝ≥0∞}
     have hconj := (Complex.conjCLE.toContinuousLinearMap.map_tsum (hs_summable S x y))
     simpa [inner_conj_symm] using hconj
   have hΨ_summable_xy : ∀ (S : K →L[ℂ] K) (x y : H),
-      Summable (fun V : s ↦ ⟪V.1 x, S (V.1 y)⟫_ℂ) := fun S x y ↦ by
+      Summable (fun V : s ↦ ⟪V.val x, S (V.val y)⟫_ℂ) := fun S x y ↦ by
     have h := ((hs_summable S x y).hasSum.map Complex.conjCLE.toLinearMap
       Complex.conjCLE.continuous).summable
     simpa [Function.comp_def, inner_conj_symm] using h
@@ -1341,18 +1311,18 @@ private lemma exists_hypertrace_of_rep {D : M → ℝ≥0∞}
           change ⟪Ψfun S x, y⟫_ℂ = ⟪x, Ψfun S y⟫_ℂ
           rw [← inner_conj_symm (Ψfun S x) y, hΨ_inner, hΨ_inner]
           have hconj := Complex.conjCLE.toContinuousLinearMap.map_tsum (hΨ_summable_xy S y x)
-          change Complex.conjCLE.toContinuousLinearMap (∑' V : s, ⟪V.1 y, S (V.1 x)⟫_ℂ) = _
+          change Complex.conjCLE.toContinuousLinearMap (∑' V : s, ⟪V.val y, S (V.val x)⟫_ℂ) = _
           rw [hconj]
           refine tsum_congr fun V ↦ ?_
-          change (starRingEnd ℂ) ⟪V.1 y, S (V.1 x)⟫_ℂ = ⟪V.1 x, S (V.1 y)⟫_ℂ
+          change (starRingEnd ℂ) ⟪V.val y, S (V.val x)⟫_ℂ = ⟪V.val x, S (V.val y)⟫_ℂ
           rw [inner_conj_symm]
-          exact hSpos.1 (V.1 x) (V.1 y)
+          exact hSpos.1 (V.val x) (V.val y)
         · change 0 ≤ (Ψfun S).reApplyInnerSelf x
           rw [ContinuousLinearMap.reApplyInnerSelf_apply, ← inner_conj_symm,
             RCLike.conj_re, RCLike.re_eq_complex_re,
             hΨ_inner, ← Complex.reCLM_apply, Complex.reCLM.map_tsum (hΨ_summable_xy S x x)]
           refine tsum_nonneg fun V ↦ ?_
-          have hV := hSpos.2 (V.1 x)
+          have hV := hSpos.2 (V.val x)
           rw [ContinuousLinearMap.reApplyInnerSelf_apply, ← inner_conj_symm,
             RCLike.conj_re, RCLike.re_eq_complex_re] at hV
           exact hV)
@@ -1360,8 +1330,8 @@ private lemma exists_hypertrace_of_rep {D : M → ℝ≥0∞}
     refine ContinuousLinearMap.ext fun y ↦ ext_inner_left ℂ fun x ↦ ?_
     change ⟪x, Ψfun 1 y⟫_ℂ = ⟪x, y⟫_ℂ
     rw [hΨ_inner]
-    have h1 : ∀ V : s, ⟪V.1 x, (1 : K →L[ℂ] K) (V.1 y)⟫_ℂ =
-        ⟪x, (V.1† ∘L V.1) y⟫_ℂ := fun V ↦ by
+    have h1 : ∀ V : s, ⟪V.val x, (1 : K →L[ℂ] K) (V.val y)⟫_ℂ =
+        ⟪x, (V.val† ∘L V.val) y⟫_ℂ := fun V ↦ by
       simp [ContinuousLinearMap.adjoint_inner_right]
     simp_rw [h1]
     have hinner := (InnerProductSpace.toDual ℂ H x).map_tsum (hs_vec y).summable
@@ -1376,7 +1346,7 @@ private lemma exists_hypertrace_of_rep {D : M → ℝ≥0∞}
     refine tsum_congr fun V ↦ ?_
     rw [mul_apply_eq_comp, ← ContinuousLinearMap.adjoint_inner_left,
       ← ContinuousLinearMap.star_eq_adjoint, ← map_star]
-    have heq := congrArg (fun T : H →L[ℂ] K ↦ T x) (hs_equiv V.1 V.2 (star a))
+    have heq := congrArg (fun T : H →L[ℂ] K ↦ T x) (hs_equiv V.val V.property (star a))
     simp only [ContinuousLinearMap.comp_apply] at heq
     rw [← heq]
     rfl
@@ -1387,7 +1357,7 @@ private lemma exists_hypertrace_of_rep {D : M → ℝ≥0∞}
     rw [hΨ_inner, mul_apply_eq_comp, hΨ_inner]
     refine tsum_congr fun V ↦ ?_
     rw [mul_apply_eq_comp]
-    have heq := congrArg (fun T : H →L[ℂ] K ↦ T y) (hs_equiv V.1 V.2 a)
+    have heq := congrArg (fun T : H →L[ℂ] K ↦ T y) (hs_equiv V.val V.property a)
     simp only [ContinuousLinearMap.comp_apply] at heq
     rw [← heq]
   obtain ⟨E⟩ := isInjective_iff_nonempty_subtype.mp hM

@@ -5,6 +5,7 @@ public import Mathlib.Algebra.Ring.IsFormallyReal
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import Mathlib.FieldTheory.IsRealClosed.Real
 public import TauCeti.Algebra.Order.Ring.Ordering.Semireal
+public import TauCeti.Algebra.Ring.Semireal
 
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Algebra.Polynomial.Eval.Infinity
@@ -32,13 +33,12 @@ both the ordered intermediate-value and order-free Artin–Schreier `List.TFAE` 
    order `IsRealClosed.linearOrder R` (`IsRealClosed.isStrictOrderedRing R`) with which every
    compatible `LinearOrder R` coincides (`IsRealClosed.le_iff_isSquare_sub`,
    `IsRealClosed.linearOrder_unique`, `IsRealClosed.instSubsingletonOrderedLinearOrder`).
-2. **Homomorphism square preservation and ring-equivalence transport**:
-   every non-unital ring homomorphism preserves sums of squares (`IsSumSq.map`), every ring
-   homomorphism from a real closed field into a nontrivial formally real commutative ring reflects
-   squares (`RingHom.isSquare_map_iff_of_isRealClosed`), `IsRealClosed` transports across ring
-   equivalences (`RingEquiv.isRealClosed`, `RingEquiv.isRealClosed_iff`), and any ring equivalence
-   from an ordered real closed field into an ordered field upgrades canonically to an ordered ring
-   isomorphism (`RingEquiv.toOrderRingIsoOfIsRealClosed`).
+2. **Homomorphism square reflection and ring-equivalence transport**:
+   every ring homomorphism from a real closed field into a nontrivial formally real commutative
+   ring reflects squares (`RingHom.isSquare_map_iff_of_isRealClosed`), `IsRealClosed` transports
+   across ring equivalences (`RingEquiv.isRealClosed`, `RingEquiv.isRealClosed_iff`), and any ring
+   equivalence from an ordered real closed field into an ordered field upgrades canonically to an
+   ordered ring isomorphism (`RingEquiv.toOrderRingIsoOfIsRealClosed`).
 3. **Equivalent characterizations (`List.TFAE`) of real closed fields**:
    over a strictly ordered field, `IsRealClosed R`, closure of nonnegatives under square roots plus
    odd-degree root existence, the closed-interval polynomial intermediate value property
@@ -71,7 +71,6 @@ both the ordered intermediate-value and order-free Artin–Schreier `List.TFAE` 
 - `IsRealClosed.linearOrder_unique`
 - `IsRealClosed.instSubsingletonOrderedLinearOrder`
 - `RingHom.isSquare_map_iff_of_isRealClosed`
-- `IsSumSq.map`
 - `RingEquiv.isRealClosed`
 - `RingEquiv.isRealClosed_iff`
 - `RingEquiv.toOrderRingIsoOfIsRealClosed`
@@ -84,6 +83,11 @@ both the ordered intermediate-value and order-free Artin–Schreier `List.TFAE` 
 - `IsRealClosed.real_isRealClosed_and_linearOrder_eq`
 - `IsRealClosed.rat_isSemireal_and_not_isRealClosed`
 - `IsRealClosed.complex_odd_roots_and_not_isRealClosed`
+
+## References
+
+* Labib Haddad, *A propos des nombres de Conway: Lettre à un ami*, arXiv:2101.11790 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -135,7 +139,7 @@ theorem mem_sumSq_iff_isSquare {x : R} : x ∈ Subsemiring.sumSq R ↔ IsSquare 
 
 /-- The subsemiring of sums of squares on a real closed field is a total ring ordering. -/
 theorem isOrdering_sumSq : (Subsemiring.sumSq R).IsOrdering := by
-  refine (Subsemiring.IsPreordering.sumSq (K := R)).isOrdering_of_isSpanning ?_
+  refine (Subsemiring.IsPreordering.sumSq R).isOrdering_of_isSpanning ?_
   rw [Subsemiring.isSpanning_def]
   intro x
   simpa only [mem_sumSq_iff_isSquare] using isSquare_or_isSquare_neg x
@@ -157,8 +161,8 @@ theorem eq_sumSq_of_isOrdering {P : Subsemiring R} (hP : P.IsOrdering) :
 
 /-- A real closed field `R` has a unique ring preordering, namely `Subsemiring.sumSq R`. -/
 instance instUniqueSubtypeIsPreordering : Unique {P : Subsemiring R // P.IsPreordering} where
-  default := ⟨Subsemiring.sumSq R, Subsemiring.IsPreordering.sumSq⟩
-  uniq P := Subtype.ext (eq_sumSq_of_isPreordering P.2)
+  default := ⟨Subsemiring.sumSq R, Subsemiring.IsPreordering.sumSq R⟩
+  uniq P := Subtype.ext (eq_sumSq_of_isPreordering P.property)
 
 /-- The unique ring preordering on a real closed field `R` has underlying subsemiring
 `Subsemiring.sumSq R`. -/
@@ -170,7 +174,7 @@ theorem val_default_isPreordering :
 /-- A real closed field `R` has a unique ring ordering, namely `Subsemiring.sumSq R`. -/
 instance instUniqueSubtypeIsOrdering : Unique {P : Subsemiring R // P.IsOrdering} where
   default := ⟨Subsemiring.sumSq R, isOrdering_sumSq⟩
-  uniq P := Subtype.ext (eq_sumSq_of_isOrdering P.2)
+  uniq P := Subtype.ext (eq_sumSq_of_isOrdering P.property)
 
 /-- The unique ring ordering on a real closed field `R` has underlying subsemiring
 `Subsemiring.sumSq R`. -/
@@ -195,7 +199,7 @@ noncomputable def linearOrder (R : Type*) [Field R] [IsRealClosed R] : LinearOrd
     rw [sub_add_sub_cancel] at hadd
     exact IsSquare.of_isSumSq hadd
   le_antisymm x y hxy hyx := by
-    have hp := (Subsemiring.IsPreordering.sumSq (K := R)).isPointed
+    have hp := (Subsemiring.IsPreordering.sumSq R).isPointed
     have h0 : y - x = 0 := hp.eq_zero_of_mem_of_neg_mem
       (mem_sumSq_iff_isSquare.mpr hxy)
       (mem_sumSq_iff_isSquare.mpr (by simpa only [neg_sub] using hyx))
@@ -278,7 +282,8 @@ theorem linearOrder_unique (o : LinearOrder R) (ho : @IsOrderedRing R _ o.toPart
 /-- A real closed field admits at most one ring-compatible `LinearOrder`. -/
 instance instSubsingletonOrderedLinearOrder :
     Subsingleton {o : LinearOrder R // @IsOrderedRing R _ o.toPartialOrder} where
-  allEq a b := Subtype.ext <| (linearOrder_unique a.1 a.2).trans (linearOrder_unique b.1 b.2).symm
+  allEq a b := Subtype.ext <|
+    (linearOrder_unique a.val a.property).trans (linearOrder_unique b.val b.property).symm
 
 end OrderUniqueness
 
@@ -311,23 +316,12 @@ theorem isSquare_map_iff_of_isRealClosed {R S : Type*} [Field R] [IsRealClosed R
 
 end RingHom
 
-/-- Every non-unital ring homomorphism preserves sums of squares. -/
-theorem IsSumSq.map {F R S : Type*} [NonUnitalNonAssocSemiring R]
-    [NonUnitalNonAssocSemiring S] [FunLike F R S] [NonUnitalRingHomClass F R S]
-    (f : F) {x : R} (hx : IsSumSq x) : IsSumSq (f x) := by
-  induction hx with
-  | zero => simp
-  | sq_add a _ ih =>
-    rw [map_add, map_mul]
-    exact .sq_add (f a) ih
-
 namespace RingEquiv
 
 /-- Transport `IsRealClosed` along a ring isomorphism of fields. -/
 theorem isRealClosed {R S : Type*} [Field R] [Field S] [IsRealClosed R] (e : R ≃+* S) :
     IsRealClosed S where
-  one_add_ne_zero {s} hs h1 :=
-    IsSemireal.one_add_ne_zero (hs.map e.symm) (e.injective (by simpa using h1))
+  toIsSemireal := IsSemireal.of_ringHom e.symm
   isSquare_or_isSquare_neg y := by
     rcases IsRealClosed.isSquare_or_isSquare_neg (e.symm y) with h | h
     · exact .inl (by simpa using h.map e)
@@ -484,19 +478,12 @@ end OrderedTFAE
 
 section ArtinSchreierMaximality
 
-private lemma isFormallyReal_of_isSemireal {E : Type*} [Field E] [IsSemireal E] :
-    IsFormallyReal E := by
-  obtain ⟨o, ho⟩ := IsSemireal.exists_linearOrder (K := E)
-  let := o
-  exact inferInstance
-
 /-- **Artin–Schreier algebraic maximality**: a real closed field `R` admits no proper algebraic
 semireal field extension, i.e., for every algebraic field extension `E / R` with `IsSemireal E`,
 `algebraMap R E` is surjective. -/
 theorem surjective_algebraMap_of_isAlgebraic_of_isSemireal {R E : Type*} [Field R] [IsRealClosed R]
     [Field E] [Algebra R E] [Algebra.IsAlgebraic R E] [IsSemireal E] :
     Function.Surjective (algebraMap R E) := by
-  have : IsFormallyReal E := isFormallyReal_of_isSemireal
   intro y
   have hint : IsIntegral R y := Algebra.IsIntegral.isIntegral y
   have hp0 : minpoly R y ≠ 0 := minpoly.ne_zero hint

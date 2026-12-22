@@ -57,6 +57,12 @@ matrix factorization geometry in `namespace PaperLib.Matrix`, extending
   `PaperLib.Matrix.isLeast_frobenius_sub_mul_unitary_sq`,
   `PaperLib.Matrix.isLeast_frobenius_sub_mul_unitary`.
 - `PaperLib.Matrix.tu_factor_distance_sq_le`.
+
+## References
+
+* Junhyung Lyle Kim, George Kollias, Amir Kalev, Ken X. Wei, Anastasios Kyrillidis, *Fast
+  quantum state reconstruction via accelerated non-convex programming*, arXiv:2104.07006 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

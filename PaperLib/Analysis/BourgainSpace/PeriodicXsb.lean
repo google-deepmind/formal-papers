@@ -415,7 +415,9 @@ private theorem memLp_ofFun (u : ℤ → ℝ → ℂ) (hu : ∀ k : ℤ, AEStron
     (hfin : periodicXsbENorm α L s b u ≠ ⊤) :
     MemLp (fun p : ℤ × ℝ ↦ (periodicXsbWeight α L s b p.1 p.2 : ℝ) • u p.1 p.2) 2
       (spacetimeFreqMeasure L) := by
-  rw [memLp_iff, ← periodicXsbENorm_eq_eLpNorm α L s b hu, lt_top_iff_ne_top]; exact hfin
+  rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero, ← periodicXsbENorm_eq_eLpNorm α L s b hu,
+    lt_top_iff_ne_top]
+  exact hfin
 
 /-- Construct an element of `PeriodicXsb α L s b` from a measurable raw function with finite
 `periodicXsbENorm`. -/
@@ -635,25 +637,25 @@ instance : Add (PeriodicBourgainL1 α L s b m) :=
   ⟨fun u v ↦ ⟨u.toXsb + v.toXsb, u.toL2L1 + v.toL2L1, fun k ↦ by
     filter_upwards [Lp.coeFn_add (u.toL2L1 k) (v.toL2L1 k), u.compat k, v.compat k,
       PeriodicXsb.fourier_add u.toXsb v.toXsb k] with τ h1 h2 h3 h4
-    simp only [lp.coeFn_add, Pi.add_apply, h1, h2, h3, h4, smul_add]⟩⟩
+    simp only [FunLike.coe_add, Pi.add_apply, h1, h2, h3, h4, smul_add]⟩⟩
 
 instance : Neg (PeriodicBourgainL1 α L s b m) :=
   ⟨fun u ↦ ⟨-u.toXsb, -u.toL2L1, fun k ↦ by
     filter_upwards [Lp.coeFn_neg (u.toL2L1 k), u.compat k,
       PeriodicXsb.fourier_neg u.toXsb k] with τ h1 h2 h3
-    simp only [lp.coeFn_neg, Pi.neg_apply, h1, h2, h3, smul_neg]⟩⟩
+    simp only [FunLike.coe_neg, Pi.neg_apply, h1, h2, h3, smul_neg]⟩⟩
 
 instance : Sub (PeriodicBourgainL1 α L s b m) :=
   ⟨fun u v ↦ ⟨u.toXsb - v.toXsb, u.toL2L1 - v.toL2L1, fun k ↦ by
     filter_upwards [Lp.coeFn_sub (u.toL2L1 k) (v.toL2L1 k), u.compat k, v.compat k,
       PeriodicXsb.fourier_sub u.toXsb v.toXsb k] with τ h1 h2 h3 h4
-    simp only [lp.coeFn_sub, Pi.sub_apply, h1, h2, h3, h4, smul_sub]⟩⟩
+    simp only [FunLike.coe_sub, Pi.sub_apply, h1, h2, h3, h4, smul_sub]⟩⟩
 
 instance : SMul ℂ (PeriodicBourgainL1 α L s b m) :=
   ⟨fun c u ↦ ⟨c • u.toXsb, c • u.toL2L1, fun k ↦ by
     filter_upwards [Lp.coeFn_smul c (u.toL2L1 k), u.compat k,
       PeriodicXsb.fourier_smul c u.toXsb k] with τ h1 h2 h3
-    simp only [lp.coeFn_smul, Pi.smul_apply, h1, h2, h3, smul_eq_mul, Complex.real_smul]; ring⟩⟩
+    simp only [FunLike.coe_smul, Pi.smul_apply, h1, h2, h3, smul_eq_mul, Complex.real_smul]; ring⟩⟩
 
 instance : SMul ℕ (PeriodicBourgainL1 α L s b m) := ⟨fun n u ↦ (n : ℂ) • u⟩
 
@@ -849,7 +851,8 @@ private theorem ofFun_toL2L1_mem (hm_cont : ∀ k : ℤ, Continuous (m k)) (hm_n
   have hmem1 (k : ℤ) : MemLp (fun τ : ℝ ↦ (sobNormWeight L s k * m k τ : ℝ) • u k τ) 1 volume := by
     have hm : AEStronglyMeasurable (fun τ : ℝ ↦ (sobNormWeight L s k * m k τ : ℝ) • u k τ) volume :=
       (continuous_const.mul (hm_cont k)).aestronglyMeasurable.smul (hu k)
-    rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal one_ne_zero ENNReal.one_ne_top hm]
+    rw [memLp_iff_eLpNorm_of_ne_zero one_ne_zero,
+      eLpNorm_eq_lintegral_rpow_eNorm_toReal one_ne_zero ENNReal.one_ne_top hm]
     simp only [ENNReal.toReal_one, ENNReal.rpow_one, one_div, inv_one, hpull k]
     exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top (lt_top_iff_ne_top.2 (hterm_ne_top k))
   let f : ℤ → Lp ℂ 1 (volume : Measure ℝ) := fun k ↦ (hmem1 k).toLp _

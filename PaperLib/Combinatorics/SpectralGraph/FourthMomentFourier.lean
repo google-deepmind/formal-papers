@@ -37,6 +37,11 @@ odd cyclic groups `ZMod (2 * (k * s) + 1)`.
 * `SimpleGraph.exists_perm_and_signs_fourier_bound`: deterministic existence of a permutation `σ`
   and sign map `η` whose block exponential sums are bounded by `ε * s` at every nonzero frequency.
 * `SimpleGraph.zExp_witness_mod_three`: concrete `[Nontrivial]` non-vacuity witness on `ZMod 3`.
+
+## References
+
+* Kunal Marwaha, Stuart Hadfield, *Bounds on approximating Max $k$XOR with quantum and classical
+  local algorithms*, arXiv:2109.10833 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -746,19 +751,19 @@ private lemma sum_bool_sign_subset_pow_four_le {M s : ℕ} (hsM : s ≤ M)
         (Fintype.card (Fin M → Bool) : ℝ) * (3 * (s : ℝ) ^ 2) := by
   let eS : Fin s ≃ ↥S := (Fintype.equivFinOfCardEq (by simpa)).symm
   let splitEquiv : (Fin M → Bool) ≃ ((Fin s → Bool) × (↥(Sᶜ) → Bool)) :=
-    { toFun := fun η ↦ (fun i ↦ η (eS i).1, fun y ↦ η y.1)
+    { toFun := fun η ↦ (fun i ↦ η (eS i).val, fun y ↦ η y.val)
       invFun := fun p x ↦ if hx : x ∈ S then p.1 (eS.symm ⟨x, hx⟩) else p.2 ⟨x, by simp [hx]⟩
       left_inv := fun η ↦ by
         ext x
         by_cases hx : x ∈ S <;> simp [hx]
       right_inv := fun p ↦ Prod.ext
-        (funext fun i ↦ by simp [(eS i).2])
+        (funext fun i ↦ by simp [(eS i).property])
         (funext fun y ↦ by
-          have hy : y.1 ∉ S := Finset.mem_compl.mp y.2
+          have hy : y.val ∉ S := Finset.mem_compl.mp y.property
           simp [hy]) }
   have hterm : ∀ η : Fin M → Bool,
       (∑ x ∈ S, (if η x then (1 : ℝ) else -1) * a x) =
-        ∑ i : Fin s, (if (splitEquiv η).1 i then (1 : ℝ) else -1) * a (eS i).1 := fun η ↦ by
+        ∑ i : Fin s, (if (splitEquiv η).1 i then (1 : ℝ) else -1) * a (eS i).val := fun η ↦ by
     rw [← Finset.sum_coe_sort S, ← Equiv.sum_comp eS]
     rfl
   rw [← Equiv.sum_comp splitEquiv.symm, Fintype.sum_prod_type]
@@ -768,17 +773,17 @@ private lemma sum_bool_sign_subset_pow_four_le {M s : ℕ} (hsM : s ≤ M)
           3 * (2 : ℝ) ^ s * (s : ℝ) ^ 2 := fun η' ↦ by
     have hrew : (∑ ηS : Fin s → Bool,
         (∑ x ∈ S, (if (splitEquiv.symm (ηS, η')) x then (1 : ℝ) else -1) * a x) ^ 4) =
-        ∑ ηS : Fin s → Bool, (∑ i : Fin s, (if ηS i then (1 : ℝ) else -1) * a (eS i).1) ^ 4 := by
+        ∑ ηS : Fin s → Bool, (∑ i : Fin s, (if ηS i then (1 : ℝ) else -1) * a (eS i).val) ^ 4 := by
       refine Finset.sum_congr rfl fun ηS _ ↦ ?_
       rw [hterm, splitEquiv.apply_symm_apply]
     rw [hrew]
-    have hm := (sum_bool_sign_moments s (fun i ↦ a (eS i).1)).2.2.2
-    have hsq : (∑ i : Fin s, a (eS i).1 ^ 2) ≤ (s : ℝ) := by
-      calc ∑ i : Fin s, a (eS i).1 ^ 2
+    have hm := (sum_bool_sign_moments s (fun i ↦ a (eS i).val)).2.2.2
+    have hsq : (∑ i : Fin s, a (eS i).val ^ 2) ≤ (s : ℝ) := by
+      calc ∑ i : Fin s, a (eS i).val ^ 2
           ≤ ∑ _i : Fin s, (1 : ℝ) := Finset.sum_le_sum fun i _ ↦ by
-            simpa [sq_abs] using pow_le_pow_left₀ (abs_nonneg _) (ha (eS i).1) 2
+            simpa [sq_abs] using pow_le_pow_left₀ (abs_nonneg _) (ha (eS i).val) 2
         _ = (s : ℝ) := by simp
-    have hsq_nn : 0 ≤ ∑ i : Fin s, a (eS i).1 ^ 2 := Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
+    have hsq_nn : 0 ≤ ∑ i : Fin s, a (eS i).val ^ 2 := Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
     exact hm.trans (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hsq_nn hsq 2) (by positivity))
   have hcomp_card : Fintype.card (↥(Sᶜ)) = M - s := by
     rw [Fintype.card_coe, Finset.card_compl, Fintype.card_fin, hS]
@@ -831,21 +836,21 @@ private lemma sum_perm_image_pow_four_le {k s : ℕ} (hk : 1 ≤ k) (hs4 : 4 ≤
     let e₂ : ↥(S₀ᶜ) ≃ ↥(Sᶜ) := Fintype.equivOfCardEq (by
       simp [Fintype.card_coe, Fintype.card_fin, hS₀, hS_card])
     let τFun : Fin M → Fin M := fun x ↦
-      if hx : x ∈ S₀ then (e₁ ⟨x, hx⟩).1 else (e₂ ⟨x, Finset.mem_compl.mpr hx⟩).1
+      if hx : x ∈ S₀ then (e₁ ⟨x, hx⟩).val else (e₂ ⟨x, Finset.mem_compl.mpr hx⟩).val
     have hτ_inj : Function.Injective τFun := by
       intro x₁ x₂ h
       by_cases hx₁ : x₁ ∈ S₀ <;> by_cases hx₂ : x₂ ∈ S₀
       · simp only [τFun, hx₁, hx₂, ↓reduceDIte] at h
         exact congrArg Subtype.val (e₁.injective (Subtype.ext h))
       · simp only [τFun, hx₁, hx₂, ↓reduceDIte] at h
-        have h1 : (e₁ ⟨x₁, hx₁⟩).1 ∈ S := (e₁ ⟨x₁, hx₁⟩).2
-        have h2 : (e₂ ⟨x₂, Finset.mem_compl.mpr hx₂⟩).1 ∉ S :=
-          Finset.mem_compl.mp (e₂ ⟨x₂, Finset.mem_compl.mpr hx₂⟩).2
+        have h1 : (e₁ ⟨x₁, hx₁⟩).val ∈ S := (e₁ ⟨x₁, hx₁⟩).property
+        have h2 : (e₂ ⟨x₂, Finset.mem_compl.mpr hx₂⟩).val ∉ S :=
+          Finset.mem_compl.mp (e₂ ⟨x₂, Finset.mem_compl.mpr hx₂⟩).property
         exact absurd (h ▸ h1) h2
       · simp only [τFun, hx₁, hx₂, ↓reduceDIte] at h
-        have h1 : (e₂ ⟨x₁, Finset.mem_compl.mpr hx₁⟩).1 ∉ S :=
-          Finset.mem_compl.mp (e₂ ⟨x₁, Finset.mem_compl.mpr hx₁⟩).2
-        have h2 : (e₁ ⟨x₂, hx₂⟩).1 ∈ S := (e₁ ⟨x₂, hx₂⟩).2
+        have h1 : (e₂ ⟨x₁, Finset.mem_compl.mpr hx₁⟩).val ∉ S :=
+          Finset.mem_compl.mp (e₂ ⟨x₁, Finset.mem_compl.mpr hx₁⟩).property
+        have h2 : (e₁ ⟨x₂, hx₂⟩).val ∈ S := (e₁ ⟨x₂, hx₂⟩).property
         exact absurd (h.symm ▸ h2) h1
       · simp only [τFun, hx₁, hx₂, ↓reduceDIte] at h
         exact congrArg Subtype.val (e₂.injective (Subtype.ext h))
@@ -858,8 +863,8 @@ private lemma sum_perm_image_pow_four_le {k s : ℕ} (hk : 1 ≤ k) (hs4 : 4 ≤
         rcases Finset.mem_map.mp hy with ⟨x, hx, rfl⟩
         simp [τ, τFun, hx]
       · intro hy
-        refine Finset.mem_map.mpr ⟨(e₁.symm ⟨y, hy⟩).1, (e₁.symm ⟨y, hy⟩).2, ?_⟩
-        simp [τ, τFun, (e₁.symm ⟨y, hy⟩).2]
+        refine Finset.mem_map.mpr ⟨(e₁.symm ⟨y, hy⟩).val, (e₁.symm ⟨y, hy⟩).property, ?_⟩
+        simp [τ, τFun, (e₁.symm ⟨y, hy⟩).property]
     refine Finset.card_bij (fun σ _ ↦ τ⁻¹ * σ) ?_ ?_ ?_
     · intro σ hσ
       rw [Finset.mem_filter] at hσ ⊢
@@ -1162,7 +1167,8 @@ theorem zExp_plancherel (R : ℕ) [NeZero R] (f : ZMod R → ℂ) :
 
 private lemma sum_cos_fin_half {M : ℕ} {ξ : ZMod (2 * M + 1)} (hξ : ξ ≠ 0) :
     |∑ x : Fin M,
-      Real.cos (2 * Real.pi * (ξ.val : ℝ) * ((x.1 + 1 : ℕ) : ℝ) / ((2 * M + 1 : ℕ) : ℝ))| ≤ 1 := by
+      Real.cos (2 * Real.pi * (ξ.val : ℝ) * ((x.val + 1 : ℕ) : ℝ) / ((2 * M + 1 : ℕ) : ℝ))| ≤
+        1 := by
   let R : ℕ := 2 * M + 1
   have : NeZero R := ⟨by omega⟩
   have hsum0 := sum_zExp_eq_zero hξ
@@ -1204,12 +1210,12 @@ private lemma sum_cos_fin_half {M : ℕ} {ξ : ZMod (2 * M + 1)} (hξ : ξ ≠ 0
       simp_rw [← two_mul, ← Finset.mul_sum]
     linarith [hre, h2]
   have hcos_eq : ∀ x : Fin M,
-      Real.cos (2 * Real.pi * (ξ.val : ℝ) * ((x.1 + 1 : ℕ) : ℝ) / ((2 * M + 1 : ℕ) : ℝ)) =
-        (zExp R (ξ * ((x.1 + 1 : ℕ) : ZMod R))).re := fun x ↦ by
-    have harg : zExp R (ξ * ((x.1 + 1 : ℕ) : ZMod R)) =
-        Complex.exp (((2 * Real.pi * (ξ.val : ℝ) * ((x.1 + 1 : ℕ) : ℝ) /
+      Real.cos (2 * Real.pi * (ξ.val : ℝ) * ((x.val + 1 : ℕ) : ℝ) / ((2 * M + 1 : ℕ) : ℝ)) =
+        (zExp R (ξ * ((x.val + 1 : ℕ) : ZMod R))).re := fun x ↦ by
+    have harg : zExp R (ξ * ((x.val + 1 : ℕ) : ZMod R)) =
+        Complex.exp (((2 * Real.pi * (ξ.val : ℝ) * ((x.val + 1 : ℕ) : ℝ) /
           ((2 * M + 1 : ℕ) : ℝ) : ℝ) : ℂ) * Complex.I) := by
-      have hx_cast : ξ * ((x.1 + 1 : ℕ) : ZMod R) = (((ξ.val * (x.1 + 1) : ℕ) : ZMod R)) := by
+      have hx_cast : ξ * ((x.val + 1 : ℕ) : ZMod R) = (((ξ.val * (x.val + 1) : ℕ) : ZMod R)) := by
         push_cast; rw [ZMod.natCast_zmod_val]
       rw [hx_cast, zExp_natCast]
       congr 1
@@ -1220,19 +1226,19 @@ private lemma sum_cos_fin_half {M : ℕ} {ξ : ZMod (2 * M + 1)} (hξ : ξ ≠ 0
       Complex.mul_re, Complex.sin_ofReal_re, Complex.sin_ofReal_im, Complex.I_re, Complex.I_im]
     ring
   have hsum_icc : ∑ x ∈ Finset.Icc 1 M, (zExp R (ξ * (x : ZMod R))).re =
-      ∑ x : Fin M, (zExp R (ξ * ((x.1 + 1 : ℕ) : ZMod R))).re := by
+      ∑ x : Fin M, (zExp R (ξ * ((x.val + 1 : ℕ) : ZMod R))).re := by
     refine Finset.sum_bij (fun x hx ↦ ⟨x - 1, by
         simp only [Finset.mem_Icc] at hx; omega⟩) (fun _ _ ↦ Finset.mem_univ _)
       (fun x₁ hx₁ x₂ hx₂ h ↦ by
         simp only [Finset.mem_Icc] at hx₁ hx₂
         have := congrArg Fin.val h
         dsimp at this; omega)
-      (fun y _ ↦ ⟨y.1 + 1, Finset.mem_Icc.mpr ⟨by omega, by omega⟩, Fin.ext (by simp)⟩)
+      (fun y _ ↦ ⟨y.val + 1, Finset.mem_Icc.mpr ⟨by omega, by omega⟩, Fin.ext (by simp)⟩)
       (fun x hx ↦ by
         simp only [Finset.mem_Icc] at hx
         dsimp; rw [Nat.sub_add_cancel hx.1])
   have hval_half : ∑ x : Fin M,
-      Real.cos (2 * Real.pi * (ξ.val : ℝ) * ((x.1 + 1 : ℕ) : ℝ) / ((2 * M + 1 : ℕ) : ℝ)) =
+      Real.cos (2 * Real.pi * (ξ.val : ℝ) * ((x.val + 1 : ℕ) : ℝ) / ((2 * M + 1 : ℕ) : ℝ)) =
         -1 / 2 := by
     simp_rw [hcos_eq]
     rw [← hsum_icc]
@@ -1248,7 +1254,7 @@ theorem exists_perm_and_signs_fourier_bound {k : ℕ} (hk : 1 ≤ k) {ε : ℝ} 
       ∀ (j : Fin k) (ξ : ZMod (2 * (k * s) + 1)), ξ ≠ 0 →
         ‖∑ i : Fin s, zExp (2 * (k * s) + 1)
           (ξ * ((if η (finProdFinEquiv (j, i)) then (1 : ZMod (2 * (k * s) + 1)) else -1) *
-            (((σ (finProdFinEquiv (j, i))).1 + 1 : ℕ) : ZMod (2 * (k * s) + 1))))‖ < ε * s := by
+            (((σ (finProdFinEquiv (j, i))).val + 1 : ℕ) : ZMod (2 * (k * s) + 1))))‖ < ε * s := by
   obtain ⟨s₀, hs₀⟩ := exists_nat_gt ((144 : ℝ) * (k : ℝ) ^ 2 / ((ε / 2) ^ 4))
   let s : ℕ := max 4 s₀
   have hs4 : 4 ≤ s := le_max_left 4 s₀
@@ -1276,7 +1282,7 @@ theorem exists_perm_and_signs_fourier_bound {k : ℕ} (hk : 1 ≤ k) {ε : ℝ} 
     rw [Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ, ZMod.card]
     dsimp [R, M]; ring
   let θ : ZMod R → Fin M → ℝ := fun ξ x ↦
-    2 * Real.pi * (ξ.val : ℝ) * ((x.1 + 1 : ℕ) : ℝ) / (R : ℝ)
+    2 * Real.pi * (ξ.val : ℝ) * ((x.val + 1 : ℕ) : ℝ) / (R : ℝ)
   have hperm_avg : ∑ σ : Equiv.Perm (Fin M),
       ∑ p ∈ (Finset.univ : Finset (Fin k)) ×ˢ nzFreqs,
         (∑ i : Fin s, Real.cos (θ p.2 (σ (finProdFinEquiv (p.1, i))))) ^ 4 <
@@ -1388,7 +1394,7 @@ theorem exists_perm_and_signs_fourier_bound {k : ℕ} (hk : 1 ≤ k) {ε : ℝ} 
   refine ⟨s, hs4, σ, η, fun j ξ hξ ↦ ?_⟩
   have hterm_eq : ∀ i : Fin s,
       zExp R (ξ * ((if η (finProdFinEquiv (j, i)) then (1 : ZMod R) else -1) *
-        (((σ (finProdFinEquiv (j, i))).1 + 1 : ℕ) : ZMod R))) =
+        (((σ (finProdFinEquiv (j, i))).val + 1 : ℕ) : ZMod R))) =
       ((Real.cos (θ ξ (σ (finProdFinEquiv (j, i)))) : ℂ) +
         Complex.I * (((if η (finProdFinEquiv (j, i)) then (1 : ℝ) else -1) *
           Real.sin (θ ξ (σ (finProdFinEquiv (j, i)))) : ℝ) : ℂ)) := fun i ↦ by
@@ -1396,12 +1402,12 @@ theorem exists_perm_and_signs_fourier_bound {k : ℕ} (hk : 1 ≤ k) {ε : ℝ} 
     let angle : ℝ := θ ξ (σ idx)
     cases hη : η idx
     · simp only [Bool.false_eq_true, ↓reduceIte, neg_one_mul]
-      have hneg : ξ * (-(((σ idx).1 + 1 : ℕ) : ZMod R)) =
-          ((-((ξ.val * ((σ idx).1 + 1) : ℕ) : ℤ) : ℤ) : ZMod R) := by
+      have hneg : ξ * (-(((σ idx).val + 1 : ℕ) : ZMod R)) =
+          ((-((ξ.val * ((σ idx).val + 1) : ℕ) : ℤ) : ℤ) : ZMod R) := by
         push_cast; rw [ZMod.natCast_zmod_val]; ring
       rw [hneg, zExp_intCast]
       have harg : (2 * Real.pi * Complex.I *
-            (((-((ξ.val * ((σ idx).1 + 1) : ℕ) : ℤ) : ℤ) : ℂ)) / (R : ℂ)) =
+            (((-((ξ.val * ((σ idx).val + 1) : ℕ) : ℤ) : ℤ) : ℂ)) / (R : ℂ)) =
           ((-angle : ℝ) : ℂ) * Complex.I := by
         dsimp [angle, θ, R]
         push_cast; ring
@@ -1410,11 +1416,11 @@ theorem exists_perm_and_signs_fourier_bound {k : ℕ} (hk : 1 ≤ k) {ε : ℝ} 
         Complex.ofReal_cos, Complex.ofReal_sin]
       ring
     · simp only [↓reduceIte, one_mul]
-      have hpos : ξ * (((σ idx).1 + 1 : ℕ) : ZMod R) =
-          (((ξ.val * ((σ idx).1 + 1) : ℕ) : ZMod R)) := by
+      have hpos : ξ * (((σ idx).val + 1 : ℕ) : ZMod R) =
+          (((ξ.val * ((σ idx).val + 1) : ℕ) : ZMod R)) := by
         push_cast; rw [ZMod.natCast_zmod_val]
       rw [hpos, zExp_natCast]
-      have harg : (2 * Real.pi * Complex.I * (((ξ.val * ((σ idx).1 + 1) : ℕ) : ℂ)) / (R : ℂ)) =
+      have harg : (2 * Real.pi * Complex.I * (((ξ.val * ((σ idx).val + 1) : ℕ) : ℂ)) / (R : ℂ)) =
           (angle : ℂ) * Complex.I := by
         dsimp [angle, θ, R]
         push_cast; ring

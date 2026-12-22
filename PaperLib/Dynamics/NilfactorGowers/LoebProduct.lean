@@ -285,7 +285,7 @@ theorem countable_saturation {k : ℕ} {N : ℕ → ℕ} (hN : ∀ m, 0 < N m)
     intro n
     have hne : B n ≠ ∅ := (hne_all n).ne_empty
     rw [← hF_eq n, ne_eq, internalSet_eq_empty_iff hN] at hne
-    exact (Ultrafilter.eventually_not.mpr hne).mono fun m hm ↦ Finset.nonempty_iff_ne_empty.mpr hm
+    exact (Ultrafilter.eventually_not.mpr hne).mono fun m hm ↦ Finset.ne_empty_iff_nonempty.mp hm
   have hU_ev : ∀ n, ∀ᶠ m in (natUltra : Filter ℕ), n ≤ m ∧ (F n m).Nonempty := fun n ↦
     Filter.Eventually.and (Nat.hyperfilter_le_atTop (Filter.eventually_ge_atTop n)) (hF_ne n)
   let S : ℕ → Finset ℕ := fun m ↦ (Finset.range (m + 1)).filter fun n ↦ (F n m).card ≠ 0

@@ -1,31 +1,43 @@
 module
 
 public import Mathlib.NumberTheory.ZetaValues
+public import PaperLib.NumberTheory.BernoulliPolynomial.PeriodicBernoulli
 
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.MeasureTheory.Function.Floor
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.ContDiff
+import Mathlib.Topology.Algebra.Order.Floor
 import TauCeti.NumberTheory.ZetaValues
 
 /-!
 # Periodic Bernoulli Kernels, Abel Summation, and Euler–Maclaurin Summation
 
 Building on `bernoulliFun` (`Mathlib.NumberTheory.ZetaValues` and
-`TauCeti.NumberTheory.ZetaValues`), this module develops $\mathbb{Z}$-periodic Bernoulli kernels,
-continuous-integral Abel summation by parts on real intervals, and the all-orders discrete and
-trapezoidal Euler–Maclaurin summation formulas with explicit integral remainders and truncation
-bounds.
+`TauCeti.NumberTheory.ZetaValues`) and bridged to the midpoint-regularized periodic Bernoulli
+function `Real.periodicBernoulli` (`PaperLib.NumberTheory.BernoulliPolynomial.PeriodicBernoulli`),
+this module develops the canonical unregularized $\mathbb{Z}$-periodic Bernoulli kernels
+`Asymptotics.periodicBernoulli` (regularity, measurability, piecewise derivatives, zero unit-cell
+mean, Fourier cosine series, and sharp even-order uniform bounds), continuous-integral Abel
+summation by parts on real intervals, and the all-orders discrete, trapezoidal, and even-index
+Euler–Maclaurin summation formulas with explicit integral remainders and truncation bounds.
 
 ## Main declarations
 
-* `Asymptotics.periodicBernoulli`, `Asymptotics.bernoulliPolyBound`,
-  `Asymptotics.continuous_periodicBernoulli`, `Asymptotics.not_continuous_periodicBernoulli_one`,
+* `Asymptotics.periodicBernoulli`, `Asymptotics.real_periodicBernoulli_eq_ite`,
+  `Asymptotics.periodicBernoulli_eq_real_of_ne_one`,
+  `Asymptotics.periodicBernoulli_eq_real_of_fract_ne_zero`,
+  `Asymptotics.bernoulliPolyBound`, `Asymptotics.continuous_periodicBernoulli`,
+  `Asymptotics.not_continuous_periodicBernoulli_one`,
+  `Asymptotics.measurable_periodicBernoulli`,
   `Asymptotics.hasDerivAt_periodicBernoulli_succ`,
   `Asymptotics.integral_periodicBernoulli_intCast_succ`,
   `Asymptotics.abs_periodicBernoulli_one_le`, `Asymptotics.abs_periodicBernoulli_two_le`,
   `Asymptotics.integral_abs_periodicBernoulli_one`,
   `Asymptotics.abs_bernoulliFun_le_bernoulliPolyBound`,
-  `Asymptotics.abs_periodicBernoulli_le_bernoulliPolyBound`
+  `Asymptotics.abs_periodicBernoulli_le_bernoulliPolyBound`,
+  `Asymptotics.periodicBernoulli_even_hasSum_cos`,
+  `Asymptotics.bernoulli_even_sign`,
+  `Asymptotics.abs_periodicBernoulli_even_le`
 * `Asymptotics.partialSumIoc`,
   `Asymptotics.sum_Ioc_mul_eq_partialSumIoc_mul_sub_integral_of_hasDerivAt`,
   `Asymptotics.sum_Ioc_mul_eq_partialSumIoc_mul_sub_integral`
@@ -34,17 +46,20 @@ bounds.
   `Asymptotics.sum_Ioc_euler_maclaurin_iteratedDeriv`,
   `Asymptotics.trapezoidal_euler_maclaurin_iteratedDeriv`,
   `Asymptotics.trapezoidal_euler_maclaurin_first_order_derivChain`,
-  `Asymptotics.trapezoidal_euler_maclaurin_second_order_derivChain`
+  `Asymptotics.trapezoidal_euler_maclaurin_second_order_derivChain`,
+  `Asymptotics.sum_Icc_even_euler_maclaurin_of_contDiffAt`,
+  `Asymptotics.sum_Icc_even_euler_maclaurin`
 * `Asymptotics.abs_trapezoidal_sub_integral_le_of_hasDerivAt`,
   `Asymptotics.abs_trapezoidal_sub_integral_sub_deriv_le_of_hasDerivAt`,
   `Asymptotics.abs_euler_maclaurin_remainder_derivChain_le`,
   `Asymptotics.abs_euler_maclaurin_remainder_iteratedDeriv_le`,
+  `Asymptotics.abs_euler_maclaurin_even_remainder_le`,
   `Asymptotics.sum_Ioc_floor_eq_integral_sub_periodicBernoulli_add_integral`,
   `Asymptotics.abs_sum_Ioc_floor_sub_integral_le_of_monotoneOn`,
   `Asymptotics.abs_sum_Ioc_floor_sub_integral_le_of_antitoneOn`
 -/
 
-@[expose] public section
+public section
 
 open Set MeasureTheory intervalIntegral
 
@@ -57,12 +72,31 @@ private lemma bernoulliFun_eval_one_eq (n : ℕ) : bernoulliFun n 1 = bernoulli'
 
 /-- The $n$-th periodic Bernoulli function $\tilde{B}_n(x) := B_n(\{x\})$ on $\mathbb{R}$, built on
 `bernoulliFun`. -/
-noncomputable def periodicBernoulli (n : ℕ) (x : ℝ) : ℝ :=
+@[expose] noncomputable def periodicBernoulli (n : ℕ) (x : ℝ) : ℝ :=
   bernoulliFun n (Int.fract x)
 
 /-- Definitional unfolding of `periodicBernoulli` in terms of `bernoulliFun` and `Int.fract`. -/
 lemma periodicBernoulli_def (n : ℕ) (x : ℝ) :
     periodicBernoulli n x = bernoulliFun n (Int.fract x) := rfl
+
+/-- Pointwise relation between the midpoint-regularized periodic Bernoulli function
+`Real.periodicBernoulli` and the unregularized kernel `Asymptotics.periodicBernoulli`. -/
+theorem real_periodicBernoulli_eq_ite (k : ℕ) (t : ℝ) :
+    Real.periodicBernoulli k t =
+      if Int.fract t = 0 ∧ k = 1 then 0 else periodicBernoulli k t :=
+  rfl
+
+/-- For every $k \ne 1$, `Asymptotics.periodicBernoulli` agrees identically with the
+midpoint-regularized `Real.periodicBernoulli`. -/
+theorem periodicBernoulli_eq_real_of_ne_one {k : ℕ} (hk : k ≠ 1) (t : ℝ) :
+    periodicBernoulli k t = Real.periodicBernoulli k t := by
+  simp [real_periodicBernoulli_eq_ite, hk]
+
+/-- Away from integers ($\{t\} \ne 0$), `Asymptotics.periodicBernoulli` agrees with
+`Real.periodicBernoulli` for every $k \in \mathbb{N}$. -/
+theorem periodicBernoulli_eq_real_of_fract_ne_zero (k : ℕ) {t : ℝ} (ht : Int.fract t ≠ 0) :
+    periodicBernoulli k t = Real.periodicBernoulli k t := by
+  simp [real_periodicBernoulli_eq_ite, ht]
 
 /-- The zeroth periodic Bernoulli kernel is identically $1$. -/
 @[simp, grind =]
@@ -128,14 +162,14 @@ theorem not_continuous_periodicBernoulli_one : ¬ Continuous (periodicBernoulli 
   have hleft : Filter.Tendsto (periodicBernoulli 1) (nhdsWithin (0 : ℝ) (Iio 0))
       (nhds (1 / 2 : ℝ)) := by
     have h1 := ((continuous_bernoulliFun 1).tendsto 1).comp hfr
-    rwa [Function.comp_def, bernoulliFun_eval_one_eq, bernoulli'_one, Rat.cast_div, Rat.cast_one,
-      Rat.cast_ofNat] at h1
+    rwa [Function.comp_def, bernoulliFun_eval_one_eq, bernoulli'_one, Rat.cast_inv, Rat.cast_ofNat,
+      ← one_div] at h1
   have hright : Filter.Tendsto (periodicBernoulli 1) (nhdsWithin (0 : ℝ) (Iio 0))
       (nhds (-1 / 2 : ℝ)) := by
     have h0 : Filter.Tendsto (periodicBernoulli 1) (nhdsWithin (0 : ℝ) (Iio 0))
         (nhds (periodicBernoulli 1 0)) := (hc.tendsto 0).mono_left nhdsWithin_le_nhds
     rwa [show periodicBernoulli 1 0 = -1 / 2 by
-      simp [periodicBernoulli, bernoulliFun_eval_zero]] at h0
+      simp [periodicBernoulli, bernoulliFun_eval_zero]; norm_num] at h0
   have heq := tendsto_nhds_unique hleft hright
   norm_num at heq
 
@@ -207,7 +241,7 @@ theorem integral_abs_periodicBernoulli_one (k : ℤ) :
 
 /-- Uniform coefficient majorant $B^*_n := \sum_{i=0}^n |B_i| \binom{n}{i}$ for $B_n$ on $[0, 1]$.
 -/
-noncomputable def bernoulliPolyBound (n : ℕ) : ℝ :=
+@[expose] noncomputable def bernoulliPolyBound (n : ℕ) : ℝ :=
   ∑ i ∈ Finset.range (n + 1), |(_root_.bernoulli i : ℝ)| * (n.choose i : ℝ)
 
 /-- Definitional unfolding of the Bernoulli envelope constant `bernoulliPolyBound n`. -/
@@ -249,7 +283,8 @@ theorem abs_periodicBernoulli_le_bernoulliPolyBound (n : ℕ) (x : ℝ) :
 
 /-- Step partial sum $C(x) := \sum_{n \in \mathrm{Ioc}\,\lfloor a \rfloor\,\lfloor x \rfloor} c_n$
 of a sequence $c : \mathbb{Z} \to M$ over integers in $(\lfloor a \rfloor, \lfloor x \rfloor]$. -/
-noncomputable def partialSumIoc {M : Type*} [AddCommMonoid M] (c : ℤ → M) (a x : ℝ) : M :=
+@[expose] noncomputable def partialSumIoc {M : Type*} [AddCommMonoid M] (c : ℤ → M) (a x : ℝ) :
+    M :=
   ∑ n ∈ Finset.Ioc ⌊a⌋ ⌊x⌋, c n
 
 /-- Definitional unfolding of `partialSumIoc c a` as a function of $x \in \mathbb{R}$. -/
@@ -457,8 +492,8 @@ theorem unit_euler_maclaurin_derivChain {D : ℕ → ℝ → ℝ} {m : ℕ} (hm 
     have hIcc : Finset.Icc 2 1 = ∅ := by simp
     rw [show (-1 : ℝ) ^ (0 + 1 + 1) = 1 by norm_num]
     simp only [hIcc, Finset.sum_empty, add_zero, Nat.zero_add, Nat.factorial_one, Nat.cast_one,
-      div_one, one_mul, Nat.factorial_zero, bernoulli'_one, bernoulli_one, Rat.cast_div,
-      Rat.cast_neg, Rat.cast_one, Rat.cast_ofNat, periodicBernoulli_zero] at h0 ⊢
+      div_one, one_mul, Nat.factorial_zero, bernoulli'_one, bernoulli_one, Rat.cast_neg,
+      periodicBernoulli_zero] at h0 ⊢
     linarith
   | succ j ih =>
     have hprev := ih (Nat.le_add_left 1 j) (fun r hr x hx ↦ hderiv r (by omega) x hx)
@@ -1047,5 +1082,328 @@ theorem abs_sum_Ioc_floor_sub_integral_le_of_antitoneOn {f : ℝ → ℝ} {a b :
       abs_of_nonpos (sub_nonpos.mpr (hanti ⟨le_rfl, hab⟩ ⟨hab, le_rfl⟩ hab))]
   linarith [abs_sum_Ioc_floor_sub_integral_le_add_abs_integral hab hf,
     hint_abs ▸ abs_integral_periodicBernoulli_one_mul_deriv_le hab hf, abs_sub (f b) (f a)]
+
+/-! ### 5. Even-Order Fourier Expansion and Even-Index Euler–Maclaurin Formula -/
+
+/-- **Fourier cosine series** of the even-order 1-periodic Bernoulli kernel $\tilde{B}_{2k}$:
+for every $k \ne 0$ and $x \in \mathbb{R}$,
+$$\tilde{B}_{2k}(x) = (-1)^{k+1} \frac{2 (2k)!}{(2\pi)^{2k}}
+  \sum_{n = 1}^{\infty} \frac{\cos(2\pi n x)}{n^{2k}}.$$ -/
+theorem periodicBernoulli_even_hasSum_cos {k : ℕ} (hk : k ≠ 0) (x : ℝ) :
+    HasSum
+      (fun n : ℕ ↦
+        (-1 : ℝ) ^ (k + 1) * 2 * ((2 * k).factorial : ℝ) / (2 * Real.pi) ^ (2 * k) *
+          (1 / (n : ℝ) ^ (2 * k) * Real.cos (2 * Real.pi * n * x)))
+      (periodicBernoulli (2 * k) x) := by
+  have hfr : Int.fract x ∈ Icc (0 : ℝ) 1 :=
+    ⟨Int.fract_nonneg x, le_of_lt (Int.fract_lt_one x)⟩
+  have hcos := hasSum_one_div_nat_pow_mul_cos hk hfr
+  have hcos_eq :
+      (fun n : ℕ ↦ 1 / (n : ℝ) ^ (2 * k) * Real.cos (2 * Real.pi * n * Int.fract x)) =
+      (fun n : ℕ ↦ 1 / (n : ℝ) ^ (2 * k) * Real.cos (2 * Real.pi * n * x)) := by
+    funext n
+    congr 1
+    have hx : x = Int.fract x + (⌊x⌋ : ℝ) := by rw [Int.fract_add_floor]
+    conv_rhs => rw [hx]
+    have harg : 2 * Real.pi * (n : ℝ) * (Int.fract x + (⌊x⌋ : ℝ)) =
+        2 * Real.pi * (n : ℝ) * Int.fract x + ((n : ℤ) * ⌊x⌋ : ℤ) * (2 * Real.pi) := by
+      push_cast; ring
+    rw [harg, Real.cos_add_int_mul_two_pi]
+  rw [hcos_eq] at hcos
+  set c : ℝ := (-1 : ℝ) ^ (k + 1) * 2 * ((2 * k).factorial : ℝ) / (2 * Real.pi) ^ (2 * k)
+  have hscaled := hcos.mul_left c
+  have hpi : (2 * Real.pi) ^ (2 * k) ≠ 0 := by positivity
+  have hfac : ((2 * k).factorial : ℝ) ≠ 0 := by positivity
+  have hrhs : c * ((-1 : ℝ) ^ (k + 1) * (2 * Real.pi) ^ (2 * k) / 2 / ((2 * k).factorial : ℝ) *
+      ((Polynomial.bernoulli (2 * k)).map (algebraMap ℚ ℝ)).eval (Int.fract x)) =
+      periodicBernoulli (2 * k) x := by
+    rw [periodicBernoulli_def, bernoulliFun]
+    dsimp only [c]
+    have hcoeff :
+        ((-1 : ℝ) ^ (k + 1) * 2 * ((2 * k).factorial : ℝ) / (2 * Real.pi) ^ (2 * k)) *
+        ((-1 : ℝ) ^ (k + 1) * (2 * Real.pi) ^ (2 * k) / 2 / ((2 * k).factorial : ℝ)) = 1 := by
+      field_simp [hpi, hfac]
+      rw [← pow_mul, mul_comm (k + 1) 2, pow_mul]
+      norm_num
+    calc
+      ((-1 : ℝ) ^ (k + 1) * 2 * ((2 * k).factorial : ℝ) / (2 * Real.pi) ^ (2 * k)) *
+          ((-1 : ℝ) ^ (k + 1) * (2 * Real.pi) ^ (2 * k) / 2 / ((2 * k).factorial : ℝ) *
+            ((Polynomial.bernoulli (2 * k)).map (algebraMap ℚ ℝ)).eval (Int.fract x))
+        = (((-1 : ℝ) ^ (k + 1) * 2 * ((2 * k).factorial : ℝ) / (2 * Real.pi) ^ (2 * k)) *
+            ((-1 : ℝ) ^ (k + 1) * (2 * Real.pi) ^ (2 * k) / 2 / ((2 * k).factorial : ℝ))) *
+          ((Polynomial.bernoulli (2 * k)).map (algebraMap ℚ ℝ)).eval (Int.fract x) := by ring
+      _ = ((Polynomial.bernoulli (2 * k)).map (algebraMap ℚ ℝ)).eval (Int.fract x) := by
+          rw [hcoeff, one_mul]
+  rwa [hrhs] at hscaled
+
+/-- Alternating sign of even Bernoulli numbers: $(-1)^{m+1} B_{2m} > 0$ for all $m \ge 1$. -/
+theorem bernoulli_even_sign {m : ℕ} (hm : 1 ≤ m) :
+    0 < (-1 : ℝ) ^ (m + 1) * (_root_.bernoulli (2 * m) : ℝ) := by
+  have hm0 : m ≠ 0 := by omega
+  have hzeta := hasSum_zeta_nat hm0
+  have hpos : (0 : ℝ) < ∑' n : ℕ, 1 / (n : ℝ) ^ (2 * m) := by
+    have hle : (1 : ℝ) / ((1 : ℕ) : ℝ) ^ (2 * m) ≤ ∑' n : ℕ, 1 / (n : ℝ) ^ (2 * m) :=
+      hzeta.summable.le_tsum 1 fun n _ ↦ by positivity
+    have h1 : (1 : ℝ) / ((1 : ℕ) : ℝ) ^ (2 * m) = 1 := by norm_num
+    linarith
+  rw [hzeta.tsum_eq] at hpos
+  have hcoeff_pos :
+      (0 : ℝ) < (2 : ℝ) ^ (2 * m - 1) * Real.pi ^ (2 * m) / ((2 * m).factorial : ℝ) := by
+    positivity
+  have heq : (-1 : ℝ) ^ (m + 1) * (2 : ℝ) ^ (2 * m - 1) * Real.pi ^ (2 * m) *
+      (_root_.bernoulli (2 * m) : ℝ) / ((2 * m).factorial : ℝ) =
+      ((2 : ℝ) ^ (2 * m - 1) * Real.pi ^ (2 * m) / ((2 * m).factorial : ℝ)) *
+        ((-1 : ℝ) ^ (m + 1) * (_root_.bernoulli (2 * m) : ℝ)) := by ring
+  rw [heq] at hpos
+  exact (mul_pos_iff_of_pos_left hcoeff_pos).mp hpos
+
+/-- **Sharp uniform bound for even-order periodic Bernoulli kernels**: for every $m \ge 1$ and
+$x \in \mathbb{R}$, $|\tilde{B}_{2m}(x)| \le |B_{2m}|$. -/
+theorem abs_periodicBernoulli_even_le {m : ℕ} (hm : 1 ≤ m) (x : ℝ) :
+    |periodicBernoulli (2 * m) x| ≤ |(_root_.bernoulli (2 * m) : ℝ)| := by
+  have hm0 : m ≠ 0 := by omega
+  have hcos := periodicBernoulli_even_hasSum_cos hm0 x
+  have hzeta := hasSum_zeta_nat hm0
+  set a : ℝ := 2 * ((2 * m).factorial : ℝ) / (2 * Real.pi) ^ (2 * m)
+  have ha_pos : 0 < a := by positivity
+  have hbound_sum :
+      HasSum (fun n : ℕ ↦ a * (1 / (n : ℝ) ^ (2 * m))) |(_root_.bernoulli (2 * m) : ℝ)| := by
+    have hmul := hzeta.mul_left a
+    have hsign_pos := bernoulli_even_sign hm
+    have habs :
+        |(_root_.bernoulli (2 * m) : ℝ)| =
+          (-1 : ℝ) ^ (m + 1) * (_root_.bernoulli (2 * m) : ℝ) := by
+      have h1 :
+          |(-1 : ℝ) ^ (m + 1) * (_root_.bernoulli (2 * m) : ℝ)| =
+            |(_root_.bernoulli (2 * m) : ℝ)| := by
+        rw [abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul]
+      rw [← h1, abs_of_pos hsign_pos]
+    have hm2 : 1 ≤ 2 * m := by omega
+    have hpi : Real.pi ^ (2 * m) ≠ 0 := by positivity
+    have h2pow : (2 : ℝ) ^ (2 * m) = 2 * (2 : ℝ) ^ (2 * m - 1) := by
+      conv_lhs => rw [← Nat.sub_add_cancel hm2, pow_succ']
+    have h2ne : (2 : ℝ) ^ (2 * m - 1) ≠ 0 := by positivity
+    have hfac : ((2 * m).factorial : ℝ) ≠ 0 := by positivity
+    have heq : a * ((-1 : ℝ) ^ (m + 1) * (2 : ℝ) ^ (2 * m - 1) * Real.pi ^ (2 * m) *
+        (_root_.bernoulli (2 * m) : ℝ) / ((2 * m).factorial : ℝ)) =
+        |(_root_.bernoulli (2 * m) : ℝ)| := by
+      rw [habs]
+      dsimp only [a]
+      rw [mul_pow, h2pow]
+      field_simp [hpi, h2ne, hfac]
+    rwa [heq] at hmul
+  have hterm : ∀ n : ℕ,
+      |(-1 : ℝ) ^ (m + 1) * 2 * ((2 * m).factorial : ℝ) / (2 * Real.pi) ^ (2 * m) *
+        (1 / (n : ℝ) ^ (2 * m) * Real.cos (2 * Real.pi * n * x))| ≤
+      a * (1 / (n : ℝ) ^ (2 * m)) := fun n ↦ by
+    have hc_abs :
+        |(-1 : ℝ) ^ (m + 1) * 2 * ((2 * m).factorial : ℝ) / (2 * Real.pi) ^ (2 * m)| = a := by
+      have heq : (-1 : ℝ) ^ (m + 1) * 2 * ((2 * m).factorial : ℝ) / (2 * Real.pi) ^ (2 * m) =
+          (-1 : ℝ) ^ (m + 1) * a := by
+        dsimp only [a]; ring
+      rw [heq, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul, abs_of_pos ha_pos]
+    rw [abs_mul, hc_abs, abs_mul,
+      abs_of_nonneg (by positivity : (0 : ℝ) ≤ 1 / (n : ℝ) ^ (2 * m))]
+    have hcos_le : |Real.cos (2 * Real.pi * n * x)| ≤ 1 := Real.abs_cos_le_one _
+    calc a * (1 / (n : ℝ) ^ (2 * m) * |Real.cos (2 * Real.pi * n * x)|)
+        ≤ a * (1 / (n : ℝ) ^ (2 * m) * 1) := by gcongr
+      _ = a * (1 / (n : ℝ) ^ (2 * m)) := by rw [mul_one]
+  have hnorm_le : ∀ n : ℕ,
+      ‖(-1 : ℝ) ^ (m + 1) * 2 * ((2 * m).factorial : ℝ) / (2 * Real.pi) ^ (2 * m) *
+        (1 / (n : ℝ) ^ (2 * m) * Real.cos (2 * Real.pi * n * x))‖ ≤
+      a * (1 / (n : ℝ) ^ (2 * m)) := fun n ↦ by
+    rw [Real.norm_eq_abs]
+    exact hterm n
+  have hnorm_sum : Summable (fun n : ℕ ↦
+      ‖(-1 : ℝ) ^ (m + 1) * 2 * ((2 * m).factorial : ℝ) / (2 * Real.pi) ^ (2 * m) *
+        (1 / (n : ℝ) ^ (2 * m) * Real.cos (2 * Real.pi * n * x))‖) :=
+    Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) hnorm_le hbound_sum.summable
+  calc |periodicBernoulli (2 * m) x|
+      = ‖∑' n : ℕ, (-1 : ℝ) ^ (m + 1) * 2 * ((2 * m).factorial : ℝ) / (2 * Real.pi) ^ (2 * m) *
+          (1 / (n : ℝ) ^ (2 * m) * Real.cos (2 * Real.pi * n * x))‖ := by
+        rw [hcos.tsum_eq, Real.norm_eq_abs]
+    _ ≤ ∑' n : ℕ, ‖(-1 : ℝ) ^ (m + 1) * 2 * ((2 * m).factorial : ℝ) / (2 * Real.pi) ^ (2 * m) *
+          (1 / (n : ℝ) ^ (2 * m) * Real.cos (2 * Real.pi * n * x))‖ :=
+        norm_tsum_le_tsum_norm hnorm_sum
+    _ ≤ ∑' n : ℕ, a * (1 / (n : ℝ) ^ (2 * m)) :=
+        hnorm_sum.tsum_le_tsum hnorm_le hbound_sum.summable
+    _ = |(_root_.bernoulli (2 * m) : ℝ)| := hbound_sum.tsum_eq
+
+private lemma hasDerivAt_iteratedDeriv_of_contDiffAt {f : ℝ → ℝ} {n r : ℕ} {x : ℝ}
+    (hf : ContDiffAt ℝ n f x) (hr : r < n) :
+    HasDerivAt (iteratedDeriv r f) (iteratedDeriv (r + 1) f x) x := by
+  have hsub : ((1 : ℕ) + (r : ℕ) : WithTop ℕ∞) ≤ (n : WithTop ℕ∞) := by
+    exact_mod_cast (show 1 + r ≤ n by omega)
+  have hF : ContDiffAt ℝ 1 (iteratedFDeriv ℝ r f) x := hf.iteratedFDeriv_right hsub
+  let heval : ContinuousLinearMap (RingHom.id ℝ)
+      (ContinuousMultilinearMap ℝ (fun _ : Fin r ↦ ℝ) ℝ) ℝ :=
+    ContinuousMultilinearMap.apply ℝ (fun _ : Fin r ↦ ℝ) ℝ (fun _ ↦ (1 : ℝ))
+  have hdiff : DifferentiableAt ℝ (iteratedDeriv r f) x := by
+    have hcomp : DifferentiableAt ℝ (fun y ↦ heval (iteratedFDeriv ℝ r f y)) x :=
+      heval.differentiableAt.comp x (hF.differentiableAt (by simp))
+    have hfun : (fun y ↦ heval (iteratedFDeriv ℝ r f y)) = iteratedDeriv r f := by
+      funext y
+      exact (iteratedDeriv_eq_iteratedFDeriv (n := r) (f := f) (x := y)).symm
+    rwa [hfun] at hcomp
+  rw [iteratedDeriv_succ]
+  exact hdiff.hasDerivAt
+
+private lemma continuousOn_iteratedDeriv_of_contDiffAt {f : ℝ → ℝ} {n : ℕ} {s : Set ℝ}
+    (hf : ∀ x ∈ s, ContDiffAt ℝ n f x) :
+    ContinuousOn (iteratedDeriv n f) s := fun x hx ↦ by
+  have hF : ContDiffAt ℝ 0 (iteratedFDeriv ℝ n f) x :=
+    (hf x hx).iteratedFDeriv_right (by simp)
+  let heval : ContinuousLinearMap (RingHom.id ℝ)
+      (ContinuousMultilinearMap ℝ (fun _ : Fin n ↦ ℝ) ℝ) ℝ :=
+    ContinuousMultilinearMap.apply ℝ (fun _ : Fin n ↦ ℝ) ℝ (fun _ ↦ (1 : ℝ))
+  have hcont : ContinuousAt (fun y ↦ heval (iteratedFDeriv ℝ n f y)) x :=
+    heval.continuous.continuousAt.comp hF.continuousAt
+  have hfun : (fun y ↦ heval (iteratedFDeriv ℝ n f y)) = iteratedDeriv n f := by
+    funext y
+    exact (iteratedDeriv_eq_iteratedFDeriv (n := n) (f := f) (x := y)).symm
+  rw [hfun] at hcont
+  exact hcont.continuousWithinAt
+
+private lemma sum_Icc_two_even_bernoulli {m : ℕ} (g : ℕ → ℝ) :
+    ∑ r ∈ Finset.Icc 2 (2 * m),
+      ((-1 : ℝ) ^ r * (_root_.bernoulli r : ℝ) / (r.factorial : ℝ)) * g r =
+    ∑ k ∈ Finset.Icc 1 m,
+      ((_root_.bernoulli (2 * k) : ℝ) / ((2 * k).factorial : ℝ)) * g (2 * k) := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    cases m with
+    | zero =>
+      simp only [Nat.reduceAdd, mul_one, Finset.Icc_self, Finset.sum_singleton]
+      norm_num
+    | succ m =>
+      have hsplit : Finset.Icc 2 (2 * (m + 2)) =
+          insert (2 * (m + 2)) (insert (2 * (m + 1) + 1) (Finset.Icc 2 (2 * (m + 1)))) := by
+        ext r
+        simp only [Finset.mem_Icc, Finset.mem_insert]
+        omega
+      have h1 : 2 * (m + 2) ∉ insert (2 * (m + 1) + 1) (Finset.Icc 2 (2 * (m + 1))) := by
+        simp only [Finset.mem_insert, Finset.mem_Icc]; omega
+      have h2 : 2 * (m + 1) + 1 ∉ Finset.Icc 2 (2 * (m + 1)) := by
+        simp only [Finset.mem_Icc]; omega
+      have hIcc_succ : Finset.Icc 1 (m + 2) = insert (m + 2) (Finset.Icc 1 (m + 1)) := by
+        ext k; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
+      have hmem : m + 2 ∉ Finset.Icc 1 (m + 1) := by simp
+      rw [hsplit, Finset.sum_insert h1, Finset.sum_insert h2, hIcc_succ, Finset.sum_insert hmem, ih]
+      have hzero : _root_.bernoulli (2 * (m + 1) + 1) = 0 :=
+        bernoulli_eq_zero_of_odd ⟨m + 1, rfl⟩ (by omega)
+      have heven_sign : (-1 : ℝ) ^ (2 * (m + 2)) = 1 := by
+        rw [pow_mul]; norm_num
+      simp [hzero, heven_sign]
+
+/-- **Full order-$m$ even-index Euler–Maclaurin summation formula with exact remainder** (local
+$C^{2m}$ form): for every $m \ge 1$, integers $a \le b$, and $f : \mathbb{R} \to \mathbb{R}$ which
+is $C^{2m}$ at every point of $[a, b]$,
+$$\sum_{n = a}^{b} f(n) = \int_a^b f(x)\,dx + \frac{f(a) + f(b)}{2}
+  + \sum_{k = 1}^{m} \frac{B_{2k}}{(2k)!}\bigl(f^{(2k-1)}(b) - f^{(2k-1)}(a)\bigr)
+  - \frac{1}{(2m)!} \int_a^b \tilde{B}_{2m}(x) f^{(2m)}(x)\,dx.$$ -/
+theorem sum_Icc_even_euler_maclaurin_of_contDiffAt {f : ℝ → ℝ} {m : ℕ} (hm : 1 ≤ m) {a b : ℤ}
+    (hab : a ≤ b)
+    (hf : ∀ x ∈ Icc (a : ℝ) (b : ℝ), ContDiffAt ℝ (2 * m) f x) :
+    ∑ n ∈ Finset.Icc a b, f n =
+      (∫ x in (a : ℝ)..(b : ℝ), f x) + (f a + f b) / 2 +
+      ∑ k ∈ Finset.Icc 1 m,
+        ((_root_.bernoulli (2 * k) : ℝ) / ((2 * k).factorial : ℝ)) *
+          (iteratedDeriv (2 * k - 1) f b - iteratedDeriv (2 * k - 1) f a) -
+      (((2 * m).factorial : ℝ))⁻¹ *
+        ∫ x in (a : ℝ)..(b : ℝ),
+          periodicBernoulli (2 * m) x * iteratedDeriv (2 * m) f x := by
+  have hIcc : Finset.Icc a b = insert a (Finset.Ioc a b) := by
+    ext n; simp only [Finset.mem_Icc, Finset.mem_insert, Finset.mem_Ioc]; omega
+  rw [hIcc, Finset.sum_insert (by simp)]
+  have hem := sum_Ioc_euler_maclaurin_derivChain
+    (D := fun r ↦ iteratedDeriv r f) (m := 2 * m) (by omega) hab
+    (fun r hr x hx ↦ hasDerivAt_iteratedDeriv_of_contDiffAt (hf x hx) hr)
+    (continuousOn_iteratedDeriv_of_contDiffAt hf)
+  simp only [iteratedDeriv_zero] at hem
+  rw [hem]
+  have hsum :
+      ∑ r ∈ Finset.Icc 2 (2 * m),
+        ((-1 : ℝ) ^ r * (_root_.bernoulli r : ℝ) / (r.factorial : ℝ)) *
+          (iteratedDeriv (r - 1) f b - iteratedDeriv (r - 1) f a) =
+      ∑ k ∈ Finset.Icc 1 m,
+        ((_root_.bernoulli (2 * k) : ℝ) / ((2 * k).factorial : ℝ)) *
+          (iteratedDeriv (2 * k - 1) f b - iteratedDeriv (2 * k - 1) f a) :=
+    sum_Icc_two_even_bernoulli (fun r ↦ iteratedDeriv (r - 1) f b - iteratedDeriv (r - 1) f a)
+  rw [hsum]
+  have hrem_sign : (-1 : ℝ) ^ (2 * m + 1) / ((2 * m).factorial : ℝ) =
+      -(((2 * m).factorial : ℝ))⁻¹ := by
+    rw [pow_succ, pow_mul]
+    norm_num
+    ring
+  rw [hrem_sign]
+  ring
+
+/-- Global $C^{2m}$ corollary of `Asymptotics.sum_Icc_even_euler_maclaurin_of_contDiffAt`. -/
+theorem sum_Icc_even_euler_maclaurin {f : ℝ → ℝ} {m : ℕ} (hm : 1 ≤ m) {a b : ℤ}
+    (hab : a ≤ b) (hf : ContDiff ℝ (2 * m) f) :
+    ∑ n ∈ Finset.Icc a b, f n =
+      (∫ x in (a : ℝ)..(b : ℝ), f x) + (f a + f b) / 2 +
+      ∑ k ∈ Finset.Icc 1 m,
+        ((_root_.bernoulli (2 * k) : ℝ) / ((2 * k).factorial : ℝ)) *
+          (iteratedDeriv (2 * k - 1) f b - iteratedDeriv (2 * k - 1) f a) -
+      (((2 * m).factorial : ℝ))⁻¹ *
+        ∫ x in (a : ℝ)..(b : ℝ),
+          periodicBernoulli (2 * m) x * iteratedDeriv (2 * m) f x :=
+  sum_Icc_even_euler_maclaurin_of_contDiffAt hm hab fun _ _ ↦ hf.contDiffAt
+
+/-- **Sharp remainder bound** for the order-$m$ even-index Euler–Maclaurin formula using
+$|\tilde{B}_{2m}(x)| \le |B_{2m}|$. -/
+theorem abs_euler_maclaurin_even_remainder_le {f : ℝ → ℝ} {m : ℕ} (hm : 1 ≤ m) {a b : ℤ}
+    (hab : a ≤ b)
+    (hf : ∀ x ∈ Icc (a : ℝ) (b : ℝ), ContDiffAt ℝ (2 * m) f x) :
+    |(((2 * m).factorial : ℝ))⁻¹ *
+        ∫ x in (a : ℝ)..(b : ℝ),
+          periodicBernoulli (2 * m) x * iteratedDeriv (2 * m) f x| ≤
+      (|(_root_.bernoulli (2 * m) : ℝ)| / ((2 * m).factorial : ℝ)) *
+        ∫ x in (a : ℝ)..(b : ℝ), |iteratedDeriv (2 * m) f x| := by
+  have habR : (a : ℝ) ≤ (b : ℝ) := Int.cast_le.mpr hab
+  have hcontD : ContinuousOn (iteratedDeriv (2 * m) f) (Icc (a : ℝ) (b : ℝ)) :=
+    continuousOn_iteratedDeriv_of_contDiffAt hf
+  have hcontB : Continuous (periodicBernoulli (2 * m)) :=
+    continuous_periodicBernoulli (by omega)
+  have hint_abs :
+      IntervalIntegrable (fun x ↦ |iteratedDeriv (2 * m) f x|) volume (a : ℝ) (b : ℝ) :=
+    (continuous_abs.comp_continuousOn hcontD).intervalIntegrable_of_Icc habR
+  have hfac_nonneg : (0 : ℝ) ≤ (((2 * m).factorial : ℝ))⁻¹ := by positivity
+  rw [abs_mul, abs_of_nonneg hfac_nonneg]
+  have hint_le :
+      |∫ x in (a : ℝ)..(b : ℝ),
+          periodicBernoulli (2 * m) x * iteratedDeriv (2 * m) f x| ≤
+      |(_root_.bernoulli (2 * m) : ℝ)| *
+        ∫ x in (a : ℝ)..(b : ℝ), |iteratedDeriv (2 * m) f x| := by
+    calc |∫ x in (a : ℝ)..(b : ℝ),
+            periodicBernoulli (2 * m) x * iteratedDeriv (2 * m) f x|
+        ≤ ∫ x in (a : ℝ)..(b : ℝ),
+            |periodicBernoulli (2 * m) x * iteratedDeriv (2 * m) f x| := by
+          simpa [Real.norm_eq_abs] using
+            intervalIntegral.norm_integral_le_integral_norm
+              (f := fun x ↦ periodicBernoulli (2 * m) x * iteratedDeriv (2 * m) f x) habR
+      _ ≤ ∫ x in (a : ℝ)..(b : ℝ),
+            |(_root_.bernoulli (2 * m) : ℝ)| * |iteratedDeriv (2 * m) f x| := by
+          refine intervalIntegral.integral_mono_on habR
+            (continuous_abs.comp_continuousOn (hcontB.continuousOn.mul hcontD)
+              |>.intervalIntegrable_of_Icc habR)
+            (hint_abs.const_mul _) fun x _ ↦ ?_
+          rw [abs_mul]
+          exact mul_le_mul_of_nonneg_right (abs_periodicBernoulli_even_le hm x)
+            (abs_nonneg _)
+      _ = |(_root_.bernoulli (2 * m) : ℝ)| *
+            ∫ x in (a : ℝ)..(b : ℝ), |iteratedDeriv (2 * m) f x| :=
+          intervalIntegral.integral_const_mul _ _
+  calc (((2 * m).factorial : ℝ))⁻¹ *
+        |∫ x in (a : ℝ)..(b : ℝ),
+            periodicBernoulli (2 * m) x * iteratedDeriv (2 * m) f x|
+      ≤ (((2 * m).factorial : ℝ))⁻¹ *
+          (|(_root_.bernoulli (2 * m) : ℝ)| *
+            ∫ x in (a : ℝ)..(b : ℝ), |iteratedDeriv (2 * m) f x|) :=
+        mul_le_mul_of_nonneg_left hint_le hfac_nonneg
+    _ = (|(_root_.bernoulli (2 * m) : ℝ)| / ((2 * m).factorial : ℝ)) *
+          ∫ x in (a : ℝ)..(b : ℝ), |iteratedDeriv (2 * m) f x| := by ring
 
 end Asymptotics

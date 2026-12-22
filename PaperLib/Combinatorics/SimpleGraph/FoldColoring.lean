@@ -44,6 +44,11 @@ axioms.
   `SimpleGraph.not_isFoldColorable_cycleGraph_five_two_four`,
   `SimpleGraph.exists_isFoldColoring_and_not_cycleGraph_five`,
   `SimpleGraph.isFoldColorable_zero_and_isEmpty_hom_kneserGraph_zero`.
+
+## References
+
+* Olivier Togni, *On Multi-label radio Labelings of Graphs*, arXiv:2610.25863 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -194,7 +199,7 @@ theorem isFoldColorable_iff_nonempty_hom_kneserGraph (G : SimpleGraph V) {m : �
     (hm : 1 ≤ m) (c : ℕ) : G.IsFoldColorable m c ↔ Nonempty (G →g kneserGraph (Fin c) m) := by
   refine ⟨fun ⟨φ, hφ⟩ ↦ ⟨⟨fun v ↦ ⟨φ v, hφ.card_eq v⟩, fun hadj ↦ ?_⟩⟩, fun ⟨f⟩ ↦ ?_⟩
   · exact (kneserGraph_adj_iff_disjoint hm _ _).mpr (hφ.disjoint hadj)
-  · exact ⟨fun v ↦ (f v).1, fun v ↦ (f v).2, fun _ _ hadj ↦
+  · exact ⟨fun v ↦ (f v).val, fun v ↦ (f v).property, fun _ _ hadj ↦
       ((kneserGraph_adj_iff_disjoint hm _ _).mp (f.map_rel hadj))⟩
 
 /-- Repeating each color of a proper `q`-coloring across `m` disjoint blocks produces an
@@ -455,7 +460,7 @@ theorem fractionalChromaticNumber_eq_two_of_isBipartite {G : SimpleGraph V}
     let _ : Fintype s := Fintype.ofFinite s
     let e : (⊤ : SimpleGraph (Fin 2)) ≃g G.induce s :=
       { toFun := fun i ↦ if i = 0 then ⟨u, by simp [s]⟩ else ⟨v, by simp [s]⟩
-        invFun := fun x ↦ if x.1 = u then 0 else 1
+        invFun := fun x ↦ if x.val = u then 0 else 1
         left_inv := fun i ↦ by fin_cases i <;> simp [huv.symm]
         right_inv := fun ⟨x, hx⟩ ↦ by rcases hx with rfl | rfl <;> simp [huv.symm]
         map_rel_iff' := fun {a b} ↦ by
@@ -571,7 +576,7 @@ theorem fractionalChromaticNumber_cycleGraph {n : ℕ} (hn : 2 ≤ n) :
 /-- Every Kneser graph `kneserGraph (Fin c) m` admits the canonical tautological `(m, c)`-fold
 coloring `s ↦ s.1`. -/
 theorem isFoldColorable_kneserGraph (m c : ℕ) : (kneserGraph (Fin c) m).IsFoldColorable m c :=
-  ⟨fun s ↦ s.1, fun s ↦ s.2, fun _ _ hadj ↦ hadj.2⟩
+  ⟨fun s ↦ s.val, fun s ↦ s.property, fun _ _ hadj ↦ hadj.2⟩
 
 /-- Exact fractional chromatic number of the Petersen graph `KG(5, 2)`:
 `χ_f(KG(5, 2)) = 5 / 2`. -/
@@ -654,7 +659,7 @@ theorem isFoldColorable_zero_and_isEmpty_hom_kneserGraph_zero :
   have hadj : (kneserGraph (Fin 1) 0).Adj (f 0) (f 1) :=
     f.map_rel (by decide : (⊤ : SimpleGraph (Fin 2)).Adj 0 1)
   exact hadj.ne <| Subtype.ext
-    ((Finset.card_eq_zero.mp (f 0).2).trans (Finset.card_eq_zero.mp (f 1).2).symm)
+    ((Finset.card_eq_zero.mp (f 0).property).trans (Finset.card_eq_zero.mp (f 1).property).symm)
 
 end Witnesses
 

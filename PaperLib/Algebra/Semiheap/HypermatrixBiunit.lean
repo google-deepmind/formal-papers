@@ -33,6 +33,11 @@ essential in `contractionDiagram_classification`, proves that the diagonal indic
   and its one-sided biunit properties.
 - `Hypermatrix.HypermatrixLeftProd.not_isRightBiunit_fin_two`: non-existence of right biunits in
   `HypermatrixLeftProd (Fin 2) R` over a nontrivial commutative ring `R`.
+
+## References
+
+* Viktor Abramov, *Biunits of ternary algebra of hypermatrices*, arXiv:2405.17907 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 namespace Hypermatrix

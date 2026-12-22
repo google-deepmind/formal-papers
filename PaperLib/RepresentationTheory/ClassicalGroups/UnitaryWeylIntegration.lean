@@ -13,7 +13,7 @@ public import TauCeti.Topology.Algebra.UnitaryGroup
 
 import PaperLib.RepresentationTheory.ClassicalGroups.Contragredient
 import Mathlib.MeasureTheory.Integral.Pi
-import TauCeti.RepresentationTheory.ClassicalGroups.UnitaryTrick
+import TauCeti.RepresentationTheory.ClassicalGroups.Unitary.Trick
 import TauCeti.RepresentationTheory.ClassicalGroups.WeylModule.Classification
 import TauCeti.RepresentationTheory.Compact.Invariants
 
@@ -81,7 +81,8 @@ theorem coe_unitaryTorusDiag (N : ℕ) (θ : Fin N → ℝ) :
 
 @[simp, grind =]
 theorem toUnits_unitaryTorusDiag (N : ℕ) (θ : Fin N → ℝ) :
-    Unitary.toUnits (unitaryTorusDiag N θ) = diagGL fun j ↦ Circle.toUnits (Circle.exp (θ j)) := by
+    Unitary.toUnits (unitaryTorusDiag N θ) =
+      Matrix.GeneralLinearGroup.diagonal fun j ↦ Circle.toUnits (Circle.exp (θ j)) := by
   rw [unitaryTorusDiag_def, toUnits_unitaryTorusHom]
 
 @[fun_prop]
@@ -415,8 +416,9 @@ theorem isClassFunction_unitaryWeylChar (N : ℕ) (l : DominantWeight N) :
     IsClassFunction (unitaryWeylChar N l) :=
   ContRepresentation.isClassFunction_character _ _
 
-private theorem char_rationalWeylRep_eq_one_of_zero {N : ℕ} {l : DominantWeight N} (hl : l.1 = 0)
-    (t : Fin N → ℂˣ) : (rationalWeylRep ℂ N l).character (diagGL t) = 1 := by
+private theorem char_rationalWeylRep_eq_one_of_zero {N : ℕ} {l : DominantWeight N} (hl : l.val = 0)
+    (t : Fin N → ℂˣ) :
+    (rationalWeylRep ℂ N l).character (Matrix.GeneralLinearGroup.diagonal t) = 1 := by
   have hdet : l.detShift = 0 := by
     cases N with
     | zero => exact DominantWeight.detShift_eq_zero_of_isEmpty l
@@ -429,12 +431,12 @@ private theorem char_rationalWeylRep_eq_one_of_zero {N : ℕ} {l : DominantWeigh
     · have h := DominantWeight.rowLen_detShiftShape l ⟨i, hi⟩
       rw [hdet, hl] at h; simpa using h
     · exact DominantWeight.rowLen_detShiftShape_eq_zero_of_le l (by omega)
-  change (rationalWeylFDRep ℂ N l).character (diagGL t) = 1
+  change (rationalWeylFDRep ℂ N l).character (Matrix.GeneralLinearGroup.diagonal t) = 1
   rw [char_rationalWeylFDRep_diagonal_eq_eval_diagramSchurPoly, hdet, hshape,
     diagramSchurPoly_bot, zpow_zero, Units.val_one, one_mul, map_one]
 
 /-- The rational Weyl character of the trivial weight `l = 0` is identically `1`. -/
-theorem unitaryWeylChar_eq_one_of_zero {N : ℕ} {l : DominantWeight N} (hl : l.1 = 0)
+theorem unitaryWeylChar_eq_one_of_zero {N : ℕ} {l : DominantWeight N} (hl : l.val = 0)
     (U : Matrix.unitaryGroup (Fin N) ℂ) : unitaryWeylChar N l U = 1 := by
   obtain ⟨z, hz⟩ := exists_isConj_unitaryTorusHom U
   rw [(isClassFunction_unitaryWeylChar N l).apply_eq_of_isConj hz, unitaryWeylChar_apply,
@@ -444,8 +446,8 @@ theorem unitaryWeylChar_eq_one_of_zero {N : ℕ} {l : DominantWeight N} (hl : l.
 $\int_{U(N)} \chi_l(U)\,dU = \delta_{l, 0}$. -/
 theorem integral_haarProb_unitaryWeylChar (N : ℕ) (l : DominantWeight N) :
     ∫ U, unitaryWeylChar N l U ∂haarProb (Matrix.unitaryGroup (Fin N) ℂ) =
-      if l.1 = 0 then 1 else 0 := by
-  by_cases hl : l.1 = 0
+      if l.val = 0 then 1 else 0 := by
+  by_cases hl : l.val = 0
   · simp [hl, unitaryWeylChar_eq_one_of_zero hl]
   · simp only [hl, ↓reduceIte]
     let π := rationalToUnitaryContRep (isRationalRep_rationalWeylRep N l)
@@ -574,7 +576,7 @@ private theorem circleExp_toUnits_zpow (k : ℤ) (x : ℝ) :
     (((Circle.toUnits (Circle.exp x)) ^ k : ℂˣ) : ℂ) =
       Complex.exp (Complex.I * (k : ℂ) * (x : ℂ)) := by
   rw [Units.val_zpow_eq_zpow_val, Circle.toUnits_apply, Units.val_mk0, Circle.coe_exp,
-    ← Complex.exp_int_mul]; congr 1; ring
+    ← Complex.exp_intCast_mul]; congr 1; ring
 
 private theorem conj_exp_I_mul_int (k : ℤ) (x : ℝ) :
     starRingEnd ℂ (Complex.exp (Complex.I * (k : ℂ) * (x : ℂ))) =
@@ -601,20 +603,21 @@ theorem integral_unitaryTorusMeasure_unitaryWeylChar_mul_weight (N : ℕ) (l : D
     (N.factorial : ℂ)⁻¹ *
         ∫ θ, unitaryWeylChar N l (unitaryTorusDiag N θ) * (unitaryWeylWeight N θ : ℂ)
           ∂(unitaryTorusMeasure N) =
-      if l.1 = 0 then 1 else 0 := by
+      if l.val = 0 then 1 else 0 := by
   have hpoint : ∀ θ : Fin N → ℝ,
       unitaryWeylChar N l (unitaryTorusDiag N θ) * (unitaryWeylWeight N θ : ℂ) =
         ∑ σ : Equiv.Perm (Fin N), ∑ τ : Equiv.Perm (Fin N),
           ((Equiv.Perm.sign σ : ℂ) * (Equiv.Perm.sign τ : ℂ)) *
             ∏ j : Fin N, Complex.exp
-              (Complex.I * ((l.1 (σ j) + glRho N (σ j) - glRho N (τ j) : ℤ) : ℂ) * (θ j : ℂ)) := by
+              (Complex.I * ((l.val (σ j) +
+                  glRho N (σ j) - glRho N (τ j) : ℤ) : ℂ) * (θ j : ℂ)) := by
     intro θ
     rw [unitaryWeylChar_apply, toUnits_unitaryTorusDiag, ofReal_unitaryWeylWeight_eq_mul_conj,
       ← mul_assoc]
     have hchar : (rationalWeylRep ℂ N l).character
-          (diagGL fun j ↦ Circle.toUnits (Circle.exp (θ j))) *
+          (Matrix.GeneralLinearGroup.diagonal fun j ↦ Circle.toUnits (Circle.exp (θ j))) *
         glWeylDenom N (fun j ↦ Circle.toUnits (Circle.exp (θ j))) =
-        glWeylNum N l.1 (fun j ↦ Circle.toUnits (Circle.exp (θ j))) :=
+        glWeylNum N l.val (fun j ↦ Circle.toUnits (Circle.exp (θ j))) :=
       char_rationalWeylFDRep_diagGL_mul_glWeylDenom (K := ℂ) l _
     rw [hchar, glWeylNum_def, glWeylDenom_def, _root_.Matrix.det_apply, _root_.Matrix.det_apply,
       map_sum, Finset.sum_mul]
@@ -624,11 +627,11 @@ theorem integral_unitaryTorusMeasure_unitaryWeylChar_mul_weight (N : ℕ) (l : D
     simp only [Units.smul_def, zsmul_eq_mul, map_mul, map_intCast, map_prod,
       glAlternantMatrix_apply, Pi.add_apply, circleExp_toUnits_zpow, conj_exp_I_mul_int]
     calc (Equiv.Perm.sign σ : ℂ) * (∏ j : Fin N,
-            Complex.exp (Complex.I * ((l.1 (σ j) + glRho N (σ j) : ℤ) : ℂ) * (θ j : ℂ))) *
+            Complex.exp (Complex.I * ((l.val (σ j) + glRho N (σ j) : ℤ) : ℂ) * (θ j : ℂ))) *
             ((Equiv.Perm.sign τ : ℂ) * ∏ j : Fin N,
               Complex.exp (Complex.I * ((-glRho N (τ j) : ℤ) : ℂ) * (θ j : ℂ)))
         = ((Equiv.Perm.sign σ : ℂ) * (Equiv.Perm.sign τ : ℂ)) *
-            ((∏ j : Fin N, Complex.exp (Complex.I * ((l.1 (σ j) + glRho N (σ j) : ℤ) : ℂ) *
+            ((∏ j : Fin N, Complex.exp (Complex.I * ((l.val (σ j) + glRho N (σ j) : ℤ) : ℂ) *
                 (θ j : ℂ))) *
               ∏ j : Fin N, Complex.exp (Complex.I * ((-glRho N (τ j) : ℤ) : ℂ) * (θ j : ℂ))) := by
           ring
@@ -640,38 +643,38 @@ theorem integral_unitaryTorusMeasure_unitaryWeylChar_mul_weight (N : ℕ) (l : D
       Integrable (fun θ : Fin N → ℝ ↦
         ((Equiv.Perm.sign σ : ℂ) * (Equiv.Perm.sign τ : ℂ)) *
           ∏ j : Fin N, Complex.exp
-            (Complex.I * ((l.1 (σ j) + glRho N (σ j) - glRho N (τ j) : ℤ) : ℂ) * (θ j : ℂ)))
+            (Complex.I * ((l.val (σ j) + glRho N (σ j) - glRho N (τ j) : ℤ) : ℂ) * (θ j : ℂ)))
         (unitaryTorusMeasure N) := fun _ _ ↦ (integrable_unitaryTorusMeasure_prod_exp _).const_mul _
   rw [integral_finsetSum _ fun σ _ ↦ integrable_finsetSum _ fun τ _ ↦ hint σ τ]
-  have hstrict : StrictAnti (l.1 + glRho N) := fun _ _ hij ↦
+  have hstrict : StrictAnti (l.val + glRho N) := fun _ _ hij ↦
     add_lt_add_of_le_of_lt (l.antitone hij.le) (strictAnti_glRho N hij)
   have heval : ∀ σ : Equiv.Perm (Fin N),
       ∫ θ, (∑ τ : Equiv.Perm (Fin N),
         ((Equiv.Perm.sign σ : ℂ) * (Equiv.Perm.sign τ : ℂ)) *
           ∏ j : Fin N, Complex.exp
-            (Complex.I * ((l.1 (σ j) + glRho N (σ j) - glRho N (τ j) : ℤ) : ℂ) * (θ j : ℂ)))
-        ∂(unitaryTorusMeasure N) = if l.1 = 0 then 1 else 0 := fun σ ↦ by
+            (Complex.I * ((l.val (σ j) + glRho N (σ j) - glRho N (τ j) : ℤ) : ℂ) * (θ j : ℂ)))
+        ∂(unitaryTorusMeasure N) = if l.val = 0 then 1 else 0 := fun σ ↦ by
     rw [integral_finsetSum _ fun τ _ ↦ hint σ τ]
     have hterm : ∀ τ : Equiv.Perm (Fin N),
         ∫ θ, ((Equiv.Perm.sign σ : ℂ) * (Equiv.Perm.sign τ : ℂ)) *
             ∏ j : Fin N, Complex.exp
-              (Complex.I * ((l.1 (σ j) + glRho N (σ j) - glRho N (τ j) : ℤ) : ℂ) * (θ j : ℂ))
-          ∂(unitaryTorusMeasure N) = if l.1 = 0 ∧ σ = τ then 1 else 0 := fun τ ↦ by
+              (Complex.I * ((l.val (σ j) + glRho N (σ j) - glRho N (τ j) : ℤ) : ℂ) * (θ j : ℂ))
+          ∂(unitaryTorusMeasure N) = if l.val = 0 ∧ σ = τ then 1 else 0 := fun τ ↦ by
       rw [integral_const_mul, integral_unitaryTorusMeasure_prod_exp]
-      have hiff : (fun j : Fin N ↦ l.1 (σ j) + glRho N (σ j) - glRho N (τ j)) = 0 ↔
-          l.1 = 0 ∧ σ = τ := by
+      have hiff : (fun j : Fin N ↦ l.val (σ j) + glRho N (σ j) - glRho N (τ j)) = 0 ↔
+          l.val = 0 ∧ σ = τ := by
         rw [funext_iff]; simp only [Pi.zero_apply, sub_eq_zero]
-        change (∀ j : Fin N, (l.1 + glRho N) (σ j) = glRho N (τ j)) ↔ _
+        change (∀ j : Fin N, (l.val + glRho N) (σ j) = glRho N (τ j)) ↔ _
         rw [strictAnti_comp_perm_eq_iff hstrict (strictAnti_glRho N) σ τ]
         exact and_congr_left' ⟨fun h ↦ funext fun i ↦ by simpa using congrFun h i,
           fun h ↦ by simp [h]⟩
-      by_cases hcond : l.1 = 0 ∧ σ = τ
+      by_cases hcond : l.val = 0 ∧ σ = τ
       · rw [ite_eq_left (hiff.mpr hcond), ite_eq_left hcond, mul_one, hcond.2]
         rcases Int.units_eq_one_or (Equiv.Perm.sign τ) with hs | hs <;> simp [hs]
       · rw [ite_eq_right (mt hiff.mp hcond), ite_eq_right hcond, mul_zero]
-    simp_rw [hterm]; by_cases hl : l.1 = 0 <;> simp [hl]
+    simp_rw [hterm]; by_cases hl : l.val = 0 <;> simp [hl]
   simp_rw [heval]
-  by_cases hl : l.1 = 0
+  by_cases hl : l.val = 0
   · simp [hl, Fintype.card_perm,
       inv_mul_cancel₀ ((Nat.cast_ne_zero (R := ℂ)).mpr (Nat.factorial_ne_zero N))]
   · simp [hl]
@@ -689,7 +692,7 @@ theorem integral_unitaryTorusMeasure_unitaryWeylWeight (N : ℕ) :
   have h1 : ∀ θ : Fin N → ℝ, unitaryWeylChar N l₀ (unitaryTorusDiag N θ) = 1 :=
     fun θ ↦ unitaryWeylChar_eq_one_of_zero (l := l₀) rfl (unitaryTorusDiag N θ)
   simp only [h1, one_mul] at h
-  rw [integral_complex_ofReal, ite_eq_left (rfl : l₀.1 = 0)] at h
+  rw [integral_complex_ofReal, ite_eq_left (rfl : l₀.val = 0)] at h
   have hfact : (N.factorial : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero N)
   have hC : ((∫ θ, unitaryWeylWeight N θ ∂(unitaryTorusMeasure N) : ℝ) : ℂ) =
       (N.factorial : ℂ) := by
@@ -748,7 +751,7 @@ theorem lintegral_unitaryWeylMeasure_eq_torus {N : ℕ} {g : (Fin N → ℝ) →
 /-- Integral of `TauCeti.unitaryWeylChar N l` against `TauCeti.unitaryWeylMeasure N`. -/
 theorem integral_unitaryWeylMeasure_unitaryWeylChar (N : ℕ) (l : DominantWeight N) :
     ∫ θ, unitaryWeylChar N l (unitaryTorusDiag N θ) ∂(unitaryWeylMeasure N) =
-      if l.1 = 0 then 1 else 0 := by
+      if l.val = 0 then 1 else 0 := by
   rw [integral_unitaryWeylMeasure_eq_torus]
   simpa only [Complex.real_smul, Complex.ofReal_inv, Complex.ofReal_natCast, mul_comm] using
     integral_unitaryTorusMeasure_unitaryWeylChar_mul_weight N l
@@ -880,7 +883,7 @@ private theorem rationalMatrixCoeffStarSubalgebra_separatesPoints (N : ℕ) :
     by_contra hall; push Not at hall; exact hne (Subtype.ext (_root_.Matrix.ext hall))
   let f : C(Matrix.unitaryGroup (Fin N) ℂ, ℂ) :=
     ⟨fun U ↦ (U : _root_.Matrix (Fin N) (Fin N) ℂ) i j,
-      (continuous_apply j).comp ((continuous_apply i).comp continuous_subtype_val)⟩
+      (continuous_apply j).comp ((continuous_apply i).comp continuous_subtypeVal)⟩
   refine ⟨f, ⟨f, ⟨Fin N → ℂ, inferInstance, inferInstance, stdRep ℂ N,
     (isPolynomialRep_stdRep N).isRationalRep, LinearMap.proj i, Pi.single j 1, fun U ↦ by
       simp [f, stdRep_apply, _root_.Matrix.mulVec_single]⟩, rfl⟩, hij⟩
@@ -894,11 +897,12 @@ private theorem isRationalRep_subrepresentation {N : ℕ} {W : Type*} [AddCommGr
   obtain ⟨T, hT⟩ := Submodule.exists_isCompl S.toSubmodule
   let Φ : Module.Dual ℂ W := φ.comp (Submodule.projectionOnto S.toSubmodule T hT)
   have heq : (fun g : GL (Fin N) ℂ ↦ φ (S.toRepresentation g v)) =
-      fun g : GL (Fin N) ℂ ↦ Φ (ρ g v.1) := funext fun g ↦ by
-    change φ (S.toRepresentation g v) = φ (Submodule.projectionOnto S.toSubmodule T hT (ρ g v.1))
+      fun g : GL (Fin N) ℂ ↦ Φ (ρ g v.val) := funext fun g ↦ by
+    change φ (S.toRepresentation g v) = φ (Submodule.projectionOnto S.toSubmodule T hT (ρ g v.val))
     exact congrArg φ
-      (Submodule.projectionOnto_apply_left hT ⟨ρ g v.1, S.apply_mem_toSubmodule g v.2⟩).symm
-  rw [heq]; exact hρ.dual_apply_mem_rationalFunctions Φ v.1
+      (Submodule.projectionOnto_apply_left hT ⟨ρ g v.val, S.apply_mem_toSubmodule g
+          v.property⟩).symm
+  rw [heq]; exact hρ.dual_apply_mem_rationalFunctions Φ v.val
 
 private theorem conjAverage_star {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
     [CompactSpace G] [MeasurableSpace G] [BorelSpace G] (f : C(G, ℂ)) :
@@ -931,21 +935,21 @@ private theorem conjAverage_mem_unitaryWeylCharSpan_of_isRationalMatrixCoeff {N 
         map_mul' U V := by ext x; simp [map_mul] }
   have hπk_cont : ∀ k : Fin m, Continuous (πk k) := fun k ↦
     continuous_clm_apply.mpr fun x ↦ continuous_induced_rng.mpr
-      ((ContinuousLinearMap.apply ℂ E x.1).continuous.comp hπ)
+      ((ContinuousLinearMap.apply ℂ E x.val).continuous.comp hπ)
   have hπk_unitary : ∀ k : Fin m, ContRepresentation.IsUnitary (πk k) := fun k ↦
     (ContRepresentation.isUnitary_iff_norm_map _).mpr fun U ↦
-      (LinearMap.norm_map_iff_inner_map_map _).mpr fun x y ↦ he.inner_map_map U x.1 y.1
+      (LinearMap.norm_map_iff_inner_map_map _).mpr fun x y ↦ he.inner_map_map U x.val y.val
   have hmc_sum : star f =
       ∑ k : Fin m, ContRepresentation.matrixCoeff (πk k) (hπk_cont k)
         (decomp.symm v k) (decomp.symm u k) := by
-    ext U; rw [hstarf, ContRepresentation.matrixCoeff_apply, ContinuousMap.sum_apply]
+    ext U; rw [hstarf, ContRepresentation.matrixCoeff_apply, sum_apply]
     conv_lhs => rw [hdecomp_sum v, hdecomp_sum u, map_sum, sum_inner]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     rw [inner_sum, Finset.sum_eq_single k]
     · rw [ContRepresentation.matrixCoeff_apply]; rfl
     · intro j _ hjk
       exact horth hjk.symm ⟨π U (decomp.symm v k : E),
-        (S k).apply_mem_toSubmodule U (decomp.symm v k).2⟩ (decomp.symm u j)
+        (S k).apply_mem_toSubmodule U (decomp.symm v k).property⟩ (decomp.symm u j)
     · simp
   have hchar_mem : ∀ k : Fin m,
       ContRepresentation.character (πk k) (hπk_cont k) ∈ unitaryWeylCharSpan N := fun k ↦ by
@@ -953,7 +957,7 @@ private theorem conjAverage_mem_unitaryWeylCharSpan_of_isRationalMatrixCoeff {N 
         (ρ.comp (Unitary.toUnits : Matrix.unitaryGroup (Fin N) ℂ →* GL (Fin N) ℂ)) :=
       { toSubmodule := (S k).toSubmodule.comap T.toLinearMap
         apply_mem_toSubmodule U x hx := by
-          simp only [Submodule.mem_comap, LinearEquiv.coe_coe, MonoidHom.comp_apply] at hx ⊢
+          simp only [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, MonoidHom.comp_apply] at hx ⊢
           rw [← hT U x]; exact (S k).apply_mem_toSubmodule U hx }
     let S' : Subrepresentation ρ := hρ.subrepresentationOrderIso S'u
     have hS'_sub : S'.toSubmodule = (S k).toSubmodule.comap T.toLinearMap :=
@@ -964,13 +968,13 @@ private theorem conjAverage_mem_unitaryWeylCharSpan_of_isRationalMatrixCoeff {N 
           (Unitary.toUnits : Matrix.unitaryGroup (Fin N) ℂ →* GL (Fin N) ℂ))
         (πk k).toRepresentation :=
       Representation.Equiv.mk
-        { toFun x := ⟨T x.1, by simpa [hS'_sub] using x.2⟩
-          invFun y := ⟨T.symm y.1, by rw [hS'_sub]; simp [y.2]⟩
-          left_inv x := Subtype.ext (T.symm_apply_apply x.1)
-          right_inv y := Subtype.ext (T.apply_symm_apply y.1)
+        { toFun x := ⟨T x.val, by simpa [hS'_sub] using x.property⟩
+          invFun y := ⟨T.symm y.val, by rw [hS'_sub]; simp [y.property]⟩
+          left_inv x := Subtype.ext (T.symm_apply_apply x.val)
+          right_inv y := Subtype.ext (T.apply_symm_apply y.val)
           map_add' _ _ := Subtype.ext (map_add T _ _)
           map_smul' _ _ := Subtype.ext (map_smul T _ _) }
-        fun U ↦ LinearMap.ext fun x ↦ Subtype.ext (hT U x.1).symm
+        fun U ↦ LinearMap.ext fun x ↦ Subtype.ext (hT U x.val).symm
     have hS'_irr : S'.toRepresentation.IsIrreducible :=
       hS'_rat.isIrreducible_comp_toUnits_iff.mp <|
         Representation.isIrreducible_of_linearEquiv hTeq.toLinearEquiv.symm
@@ -1342,7 +1346,7 @@ private theorem continuous_unitaryTrace (N : ℕ) :
     Continuous (fun U : Matrix.unitaryGroup (Fin N) ℂ ↦
       (U : _root_.Matrix (Fin N) (Fin N) ℂ).trace) :=
   continuous_finsetSum _ fun i _ ↦
-    (continuous_apply i).comp ((continuous_apply i).comp continuous_subtype_val)
+    (continuous_apply i).comp ((continuous_apply i).comp continuous_subtypeVal)
 
 private theorem isClassFunction_unitaryTrace (N : ℕ) :
     IsClassFunction (fun U : Matrix.unitaryGroup (Fin N) ℂ ↦
@@ -1400,12 +1404,14 @@ theorem integral_haarProb_unitaryGroup_two_norm_sq_trace :
         Complex.exp (Complex.I * ((![(2 : ℤ), -2] j : ℤ) : ℂ) * (θ j : ℂ))) =
         z₀ ^ 2 * (starRingEnd ℂ z₁) ^ 2 := by
       rw [Fin.prod_univ_two, hz]; simp only [Matrix.cons_val_zero, Matrix.cons_val_one, z₀]
-      rw [← Complex.exp_nat_mul, ← Complex.exp_nat_mul]; congr 1 <;> congr 1 <;> push_cast <;> ring
+      rw [← Complex.exp_natCast_mul, ← Complex.exp_natCast_mul]; congr 1 <;> congr 1 <;> push_cast
+          <;> ring
     have hprod2 : (∏ j : Fin 2,
         Complex.exp (Complex.I * ((![(-2 : ℤ), 2] j : ℤ) : ℂ) * (θ j : ℂ))) =
         (starRingEnd ℂ z₀) ^ 2 * z₁ ^ 2 := by
       rw [Fin.prod_univ_two, hz]; simp only [Matrix.cons_val_zero, Matrix.cons_val_one, z₁]
-      rw [← Complex.exp_nat_mul, ← Complex.exp_nat_mul]; congr 1 <;> congr 1 <;> push_cast <;> ring
+      rw [← Complex.exp_natCast_mul, ← Complex.exp_natCast_mul]; congr 1 <;> congr 1 <;> push_cast
+          <;> ring
     rw [hprod1, hprod2, map_sub, map_pow, map_pow]; linear_combination hinv (θ 0) + hinv (θ 1)
   have hC : ((∫ θ, ‖(unitaryTorusDiag 2 θ : _root_.Matrix (Fin 2) (Fin 2) ℂ).trace‖ ^ 2 *
         unitaryWeylWeight 2 θ ∂(unitaryTorusMeasure 2) : ℝ) : ℂ) = 2 := by

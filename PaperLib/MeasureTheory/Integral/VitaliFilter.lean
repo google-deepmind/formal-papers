@@ -7,9 +7,12 @@ module
 
 public import Mathlib.MeasureTheory.Function.UniformIntegrable
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-public import PaperLib.MeasureTheory.Measure.Atomless
+public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+public import Mathlib.MeasureTheory.Measure.Typeclasses.NoAtoms
 
 import Mathlib.Analysis.SpecialFunctions.NonIntegrable
+import TauCeti.MeasureTheory.Measure.Atom
+import TauCeti.MeasureTheory.Measure.Typeclasses.NoAtoms
 
 /-!
 # Filter-Generalized Vitali Convergence and Uniform Integrability on Atomless Spaces
@@ -51,12 +54,12 @@ counterexamples. All results are proved unconditionally under standard Lean axio
   `MeasureTheory.tendsto_integral_eq_of_unifIntegrable`,
   `MeasureTheory.tendsto_integral_eq_of_tendstoInMeasure`: Bochner `L¹` Vitali convergence
   corollaries along countably generated filters.
-* `MeasureTheory.exists_eLpNorm_le_of_forall_restrict_le_of_isAtomless`,
-  `MeasureTheory.exists_eLpNorm_le_of_unifIntegrable_of_isAtomless`,
-  `MeasureTheory.uniformIntegrable_of_unifIntegrable_of_isAtomless`,
-  `MeasureTheory.uniformIntegrable_one_of_unifIntegrable_of_isAtomless`,
-  `MeasureTheory.integrable_and_integral_norm_le_of_unifIntegrable_of_isAtomless`,
-  `MeasureTheory.integrable_and_integral_norm_le_of_setLIntegral_of_isAtomless`: uniform `Lᵖ`
+* `MeasureTheory.exists_eLpNorm_le_of_forall_restrict_le_of_noAtoms`,
+  `MeasureTheory.exists_eLpNorm_le_of_unifIntegrable_of_noAtoms`,
+  `MeasureTheory.uniformIntegrable_of_unifIntegrable_of_noAtoms`,
+  `MeasureTheory.uniformIntegrable_one_of_unifIntegrable_of_noAtoms`,
+  `MeasureTheory.integrable_and_integral_norm_le_of_unifIntegrable_of_noAtoms`,
+  `MeasureTheory.integrable_and_integral_norm_le_of_setLIntegral_of_noAtoms`: uniform `Lᵖ`
   boundedness on atomless finite measure spaces (Bogachev, Proposition 4.5.3).
 * `MeasureTheory.vitaliFilter_nonDominated_witness`,
   `MeasureTheory.unifIntegrable_not_uniformIntegrable_dirac`,
@@ -71,6 +74,8 @@ counterexamples. All results are proved unconditionally under standard Lean axio
   Modelling **99**, Springer Nature Switzerland, 2021, ISBN 978-3-030-61871-1,
   `doi:10.1007/978-3-030-61871-1`.
 * G. Vitali, *Sull'integrazione per serie*, Rend. Circ. Mat. Palermo **23** (1907), 137–155.
+* A. R. Mirotin, *On the regularity of generic Hausdorff-type transformations*, arXiv:2508.01452
+  (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -296,7 +301,7 @@ private lemma memLp_of_aestronglyMeasurable_of_restrict_le [IsFiniteMeasure μ] 
         ENNReal.ofReal_lt_top)
   have hsplit : h₀ = (s N).indicator h₀ + (s N)ᶜ.indicator h₀ :=
     (Set.indicator_self_add_compl (s N) h₀).symm
-  rw [MemLp, eLpNorm_congr_ae hheq, hsplit]
+  rw [memLp_iff_eLpNorm_of_isFiniteMeasure, eLpNorm_congr_ae hheq, hsplit]
   exact (eLpNorm_add_le hp).trans_lt (ENNReal.add_lt_top.mpr ⟨hle_tail.trans_lt hM, hle_head⟩)
 
 /-- On a finite measure space, every `μ`-a.e. strongly measurable member of a uniformly integrable
@@ -524,7 +529,7 @@ variable {α β ι : Type*} {m : MeasurableSpace α} {μ : Measure α} [NormedAd
 finite and atomless, `1 ≤ p`, and there exist `δ > 0` and `M : ℝ≥0` such that
 `eLpNorm (f i) p (μ.restrict s) ≤ M` for all `i` and all measurable `s` with `μ s ≤ δ`, then
 `eLpNorm (f i) p μ` is uniformly bounded by a constant `C : ℝ≥0` independent of `i`. -/
-theorem exists_eLpNorm_le_of_forall_restrict_le_of_isAtomless [IsFiniteMeasure μ] [IsAtomless μ]
+theorem exists_eLpNorm_le_of_forall_restrict_le_of_noAtoms [IsFiniteMeasure μ] [NoAtoms μ]
     (hp : 1 ≤ p) {δ : ℝ≥0∞} (hδ : 0 < δ) {M : ℝ≥0}
     (hbound : ∀ i (s : Set α), MeasurableSet s → μ s ≤ δ → eLpNorm (f i) p (μ.restrict s) ≤ M) :
     ∃ C : ℝ≥0, ∀ i, eLpNorm (f i) p μ ≤ C := by
@@ -547,27 +552,20 @@ theorem exists_eLpNorm_le_of_forall_restrict_le_of_isAtomless [IsFiniteMeasure �
             ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (by positivity)]
           exact ENNReal.ofReal_le_ofReal (by simpa [mul_comm] using hmul_real)
         exact ⟨N, hN_pos, ENNReal.div_le_of_le_mul hmul⟩
-    have hN_ne : (N : ℝ≥0∞) ≠ 0 := Nat.cast_ne_zero.mpr hN_pos.ne'
-    have hsum : ∑ _ : Fin N, μ univ / N = μ univ := by
-      simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-      rw [mul_comm, ENNReal.div_mul_cancel hN_ne (ENNReal.natCast_ne_top N)]
-    have hne : (Finset.univ : Finset (Fin N)).Nonempty := ⟨⟨0, hN_pos⟩, Finset.mem_univ _⟩
+    have : NeZero N := ⟨hN_pos.ne'⟩
     obtain ⟨B, hB_meas, hB_disj, hB_union, hB_mass⟩ :=
-      IsAtomless.exists_disjoint_biUnion_eq_of_sum_eq MeasurableSet.univ
-        (measure_lt_top μ univ) hne hsum
+      NoAtoms.exists_partition_measure_eq_div (μ := μ) MeasurableSet.univ (measure_ne_top μ univ) N
     -- Step 2: Decompose each `f i` across the partition and sum the `Lᵖ` bounds.
     refine ⟨N • M, fun i ↦ ?_⟩
     have hdecomp : f i = ∑ k : Fin N, (B k).indicator (f i) := by
       ext x
-      have hx : x ∈ ⋃ k ∈ (Finset.univ : Finset (Fin N)), B k := by
+      have hx : x ∈ ⋃ k : Fin N, B k := by
         rw [hB_union]; exact mem_univ x
-      simp only [mem_iUnion, Finset.mem_univ, exists_prop, true_and] at hx
-      obtain ⟨k₀, hk₀⟩ := hx
+      obtain ⟨k₀, hk₀⟩ := mem_iUnion.mp hx
       rw [Finset.sum_apply, Finset.sum_eq_single k₀]
       · exact (Set.indicator_of_mem hk₀ (f i)).symm
       · intro k _ hk_ne
-        have hnot : x ∉ B k := disjoint_left.mp
-          (hB_disj (Finset.mem_univ k₀) (Finset.mem_univ k) hk_ne.symm) hk₀
+        have hnot : x ∉ B k := disjoint_left.mp (hB_disj hk_ne.symm) hk₀
         exact Set.indicator_of_notMem hnot (f i)
       · intro hk_mem; exact (hk_mem (Finset.mem_univ k₀)).elim
     calc eLpNorm (f i) p μ
@@ -575,44 +573,44 @@ theorem exists_eLpNorm_le_of_forall_restrict_le_of_isAtomless [IsFiniteMeasure �
       _ ≤ ∑ k : Fin N, eLpNorm ((B k).indicator (f i)) p μ := eLpNorm_sum_le hp
       _ = ∑ k : Fin N, eLpNorm (f i) p (μ.restrict (B k)) := by
           refine Finset.sum_congr rfl fun k _ ↦ ?_
-          exact eLpNorm_indicator_eq_eLpNorm_restrict
-            (hB_meas k (Finset.mem_univ k)).nullMeasurableSet
+          exact eLpNorm_indicator_eq_eLpNorm_restrict (hB_meas k).nullMeasurableSet
       _ ≤ ∑ _ : Fin N, (M : ℝ≥0∞) := by
-          refine Finset.sum_le_sum fun k hk ↦ ?_
-          exact hbound i (B k) (hB_meas k hk) ((hB_mass k hk).le.trans hN_div)
+          refine Finset.sum_le_sum fun k _ ↦ ?_
+          exact hbound i (B k) (hB_meas k) ((hB_mass k).le.trans hN_div)
       _ = ((N • M : ℝ≥0) : ℝ≥0∞) := by
           simp [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
 
 /-- On an atomless finite measure space, `UnifIntegrable f p μ` (`1 ≤ p`) automatically implies a
 uniform global `eLpNorm` bound `∃ C : ℝ≥0, ∀ i, eLpNorm (f i) p μ ≤ C`. -/
-theorem exists_eLpNorm_le_of_unifIntegrable_of_isAtomless [IsFiniteMeasure μ] [IsAtomless μ]
+theorem exists_eLpNorm_le_of_unifIntegrable_of_noAtoms [IsFiniteMeasure μ] [NoAtoms μ]
     (hp : 1 ≤ p) (hui : UnifIntegrable f p μ) : ∃ C : ℝ≥0, ∀ i, eLpNorm (f i) p μ ≤ C := by
   obtain ⟨δ, hδ, hbound⟩ := unifIntegrable_iff'.mp hui 1 zero_lt_one
-  exact exists_eLpNorm_le_of_forall_restrict_le_of_isAtomless hp hδ (M := 1) hbound
+  exact exists_eLpNorm_le_of_forall_restrict_le_of_noAtoms hp hδ (M := 1) hbound
 
 /-- On an atomless finite measure space, `UnifIntegrable f p μ` (`1 ≤ p`) upgrades automatically to
 `UniformIntegrable f p μ` (Bogachev Proposition 4.5.3). -/
-theorem uniformIntegrable_of_unifIntegrable_of_isAtomless [IsFiniteMeasure μ] [IsAtomless μ]
+theorem uniformIntegrable_of_unifIntegrable_of_noAtoms [IsFiniteMeasure μ] [NoAtoms μ]
     (hp : 1 ≤ p) (hui : UnifIntegrable f p μ) : UniformIntegrable f p μ := by
-  obtain ⟨C, hC⟩ := exists_eLpNorm_le_of_unifIntegrable_of_isAtomless hp hui
+  obtain ⟨C, hC⟩ := exists_eLpNorm_le_of_unifIntegrable_of_noAtoms hp hui
   exact ⟨hui, (iSup_le hC).trans_lt ENNReal.coe_lt_top⟩
 
 /-- On an atomless finite measure space, `UnifIntegrable f 1 μ` automatically implies a uniform
 $L^1$ norm bound `∃ C : ℝ≥0, ∀ i, eLpNorm (f i) 1 μ ≤ C`. -/
-theorem eLpNorm_one_le_of_unifIntegrable_of_isAtomless [IsFiniteMeasure μ] [IsAtomless μ]
+theorem eLpNorm_one_le_of_unifIntegrable_of_noAtoms [IsFiniteMeasure μ] [NoAtoms μ]
     (hui : UnifIntegrable f 1 μ) : ∃ C : ℝ≥0, ∀ i, eLpNorm (f i) 1 μ ≤ C :=
-  exists_eLpNorm_le_of_unifIntegrable_of_isAtomless le_rfl hui
+  exists_eLpNorm_le_of_unifIntegrable_of_noAtoms le_rfl hui
 
 /-- On an atomless finite measure space, `UnifIntegrable f 1 μ` upgrades automatically to
 `UniformIntegrable f 1 μ` (Bogachev Proposition 4.5.3 in $L^1$). -/
-theorem uniformIntegrable_one_of_unifIntegrable_of_isAtomless [IsFiniteMeasure μ] [IsAtomless μ]
+theorem uniformIntegrable_one_of_unifIntegrable_of_noAtoms [IsFiniteMeasure μ] [NoAtoms μ]
     (hui : UnifIntegrable f 1 μ) : UniformIntegrable f 1 μ :=
-  uniformIntegrable_of_unifIntegrable_of_isAtomless le_rfl hui
+  uniformIntegrable_of_unifIntegrable_of_noAtoms le_rfl hui
 
 private lemma integrable_and_integral_norm_le_of_eLpNorm_one_le {C : ℝ≥0}
     (hC : ∀ i, eLpNorm (f i) 1 μ ≤ C) :
     ∀ i, Integrable (f i) μ ∧ ∫ x, ‖f i x‖ ∂μ ≤ C := fun i ↦ by
-  have hmem : MemLp (f i) 1 μ := (hC i).trans_lt ENNReal.coe_lt_top
+  have hmem : MemLp (f i) 1 μ :=
+    (memLp_iff_eLpNorm_of_ne_zero one_ne_zero).mpr ((hC i).trans_lt ENNReal.coe_lt_top)
   refine ⟨memLp_one_iff_integrable.mp hmem, ?_⟩
   rw [integral_norm_eq_lintegral_eNorm hmem.aestronglyMeasurable,
     ← eLpNorm_one_eq_lintegral_eNorm hmem.aestronglyMeasurable]
@@ -620,20 +618,20 @@ private lemma integrable_and_integral_norm_le_of_eLpNorm_one_le {C : ℝ≥0}
 
 /-- On an atomless finite measure space, `UnifIntegrable f 1 μ` implies every `f i` is Bochner
 integrable and `∫ x, ‖f i x‖ ∂μ` is uniformly bounded by a constant `C : ℝ≥0`. -/
-theorem integrable_and_integral_norm_le_of_unifIntegrable_of_isAtomless [IsFiniteMeasure μ]
-    [IsAtomless μ] (hui : UnifIntegrable f 1 μ) :
+theorem integrable_and_integral_norm_le_of_unifIntegrable_of_noAtoms [IsFiniteMeasure μ]
+    [NoAtoms μ] (hui : UnifIntegrable f 1 μ) :
     ∃ C : ℝ≥0, ∀ i, Integrable (f i) μ ∧ ∫ x, ‖f i x‖ ∂μ ≤ C :=
-  let ⟨C, hC⟩ := eLpNorm_one_le_of_unifIntegrable_of_isAtomless hui
+  let ⟨C, hC⟩ := eLpNorm_one_le_of_unifIntegrable_of_noAtoms hui
   ⟨C, integrable_and_integral_norm_le_of_eLpNorm_one_le hC⟩
 
 /-- On an atomless finite measure space, a single-scale uniform extended-Lebesgue bound on small
 measurable sets for `μ`-a.e. strongly measurable functions `f i` implies every `f i` is Bochner
 integrable with uniformly bounded `∫ x, ‖f i x‖ ∂μ`. -/
-theorem integrable_and_integral_norm_le_of_setLIntegral_of_isAtomless [IsFiniteMeasure μ]
-    [IsAtomless μ] (hf : ∀ i, AEStronglyMeasurable (f i) μ) {δ : ℝ≥0∞} (hδ : 0 < δ) {M : ℝ≥0}
+theorem integrable_and_integral_norm_le_of_setLIntegral_of_noAtoms [IsFiniteMeasure μ]
+    [NoAtoms μ] (hf : ∀ i, AEStronglyMeasurable (f i) μ) {δ : ℝ≥0∞} (hδ : 0 < δ) {M : ℝ≥0}
     (hbound : ∀ i (s : Set α), MeasurableSet s → μ s ≤ δ → ∫⁻ x in s, ‖f i x‖ₑ ∂μ ≤ M) :
     ∃ C : ℝ≥0, ∀ i, Integrable (f i) μ ∧ ∫ x, ‖f i x‖ ∂μ ≤ C := by
-  obtain ⟨C, hC⟩ := exists_eLpNorm_le_of_forall_restrict_le_of_isAtomless (p := 1) le_rfl hδ
+  obtain ⟨C, hC⟩ := exists_eLpNorm_le_of_forall_restrict_le_of_noAtoms (p := 1) le_rfl hδ
     (M := M) fun i s hs hμs ↦ by
       rw [eLpNorm_one_eq_lintegral_eNorm (hf i).restrict]
       exact hbound i s hs hμs
@@ -769,7 +767,7 @@ theorem vitaliFilter_nonDominated_witness :
     let μ : Measure ℝ := volume.restrict (Icc (0 : ℝ) 1)
     let f : ℝ → ℝ → ℝ :=
       fun t x ↦ if 0 < t then (Ioo t (t + t ^ 2)).indicator (fun _ ↦ t⁻¹) x else 0
-    IsFiniteMeasure μ ∧ IsAtomless μ ∧
+    IsFiniteMeasure μ ∧ NoAtoms μ ∧
       UnifIntegrable f 1 μ ∧ UniformIntegrable f 1 μ ∧
       (∀ x : ℝ, Tendsto (fun t ↦ f t x) (𝓝[>] 0) (𝓝 0)) ∧
       Tendsto (fun t ↦ ∫ x in Icc (0 : ℝ) 1, ‖f t x‖) (𝓝[>] 0) (𝓝 0) ∧
@@ -777,9 +775,10 @@ theorem vitaliFilter_nonDominated_witness :
         ∀ q : ℚ, (q : ℝ) ∈ Ioo (0 : ℝ) 1 → ∀ᵐ x ∂μ, ‖f q x‖ ≤ G x := by
   intro μ f
   have hfin : IsFiniteMeasure μ := isFiniteMeasure_restrict.mpr measure_Icc_lt_top.ne
-  have hatomless : IsAtomless μ := IsAtomless.restrict measurableSet_Icc
+  have hatomless : NoAtoms μ :=
+    (noAtoms_iff μ).mpr fun s ↦ Measure.not_isAtom_of_nullSingletonClass s
   have hui := nonDominatedWitness_unifIntegrable
-  have hUI : UniformIntegrable f 1 μ := uniformIntegrable_one_of_unifIntegrable_of_isAtomless hui
+  have hUI : UniformIntegrable f 1 μ := uniformIntegrable_one_of_unifIntegrable_of_noAtoms hui
   have hpt := nonDominatedWitness_tendsto_zero
   have htend_int : Tendsto (fun t ↦ ∫ x in Icc (0 : ℝ) 1, ‖f t x‖) (𝓝[>] 0) (𝓝 0) :=
     tendsto_integral_norm_zero_of_unifIntegrable nonDominatedWitness_aestronglyMeasurable hui
@@ -793,12 +792,13 @@ individually integrable, yet `∫ x, ‖h n x‖ ∂(Measure.dirac 0) = n`, so `
 theorem unifIntegrable_not_uniformIntegrable_dirac :
     let μ : Measure ℝ := Measure.dirac 0
     let h : ℕ → ℝ → ℝ := fun n _ ↦ (n : ℝ)
-    IsFiniteMeasure μ ∧ ¬ IsAtomless μ ∧ (∀ n, Integrable (h n) μ) ∧
+    IsFiniteMeasure μ ∧ ¬ NoAtoms μ ∧ (∀ n, Integrable (h n) μ) ∧
       UnifIntegrable h 1 μ ∧ (∀ n, ∫ x, ‖h n x‖ ∂μ = n) ∧
       ¬ UniformIntegrable h 1 μ ∧ ¬ ∃ C : ℝ, ∀ n, ∫ x, ‖h n x‖ ∂μ ≤ C := by
   intro μ h
   have hfin : IsFiniteMeasure μ := inferInstance
-  have hnot_atomless : ¬ IsAtomless μ := not_isAtomless_dirac_real 0
+  have hnot_atomless : ¬ NoAtoms μ := fun hno ↦
+    hno.not_isAtom {0} (Measure.isAtom_singleton_iff.mpr (by simp [μ]))
   have hint : ∀ n, Integrable (h n) μ := fun n ↦ integrable_const (n : ℝ)
   have hui : UnifIntegrable h 1 μ := by
     refine unifIntegrable_iff.mpr fun ε _ ↦ ⟨(1 : ℝ≥0∞) / 2, by norm_num, fun n s hμs ↦ ?_⟩

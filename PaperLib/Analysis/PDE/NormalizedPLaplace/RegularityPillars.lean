@@ -58,6 +58,9 @@ approximation and regularity theory of normalized variable-exponent $p(\cdot)$-L
   Springer, 2001.
 * J. Siltakoski, *Hölder gradient regularity for the inhomogeneous normalized $p(x)$-Laplace
   equation*, J. Math. Anal. Appl. 513 (2022), no. 1, Paper 126187.
+* Yuqing Wang, Yuan Zhou, *A quantitative second order Sobolev regularity for (inhmogeneous)
+  normalized $p(\cdot)$-Laplace equations*, arXiv:2403.03784 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -514,10 +517,10 @@ private lemma neg_regNormalizedPLaplaceOp_sub_le_of_coupled_le {n : ℕ} (hn : 2
   let w : Fin n → E := fun i ↦ if i = ⟨0, hn0⟩ then e else 0
   have hw : Orthonormal ℝ (s.domRestrict w) := by
     refine ⟨fun i ↦ ?_, fun i j hij ↦ ?_⟩
-    · have hi : (i : Fin n) = ⟨0, hn0⟩ := Set.mem_singleton_iff.mp i.2
+    · have hi : (i : Fin n) = ⟨0, hn0⟩ := Set.mem_singleton_iff.mp i.property
       simp [w, hi, he_norm]
-    · have hi : (i : Fin n) = ⟨0, hn0⟩ := Set.mem_singleton_iff.mp i.2
-      have hj : (j : Fin n) = ⟨0, hn0⟩ := Set.mem_singleton_iff.mp j.2
+    · have hi : (i : Fin n) = ⟨0, hn0⟩ := Set.mem_singleton_iff.mp i.property
+      have hj : (j : Fin n) = ⟨0, hn0⟩ := Set.mem_singleton_iff.mp j.property
       exact absurd (Subtype.ext (hi.trans hj.symm)) hij
   have hcard : Module.finrank ℝ E = Fintype.card (Fin n) := by
     rw [finrank_euclideanSpace_fin, Fintype.card_fin]

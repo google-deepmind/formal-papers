@@ -162,8 +162,8 @@ theorem IsLocallyFinitePlanar.isTopologicallyPlanar {V : Type*} {G : SimpleGraph
 private noncomputable def linePath (a b : ℂ) : _root_.Path a b where
   toFun t := (1 - (t : ℝ)) • a + (t : ℝ) • b
   continuous_toFun :=
-    ((continuous_const.sub continuous_subtype_val).smul continuous_const).add
-      (continuous_subtype_val.smul continuous_const)
+    ((continuous_const.sub continuous_subtypeVal).smul continuous_const).add
+      (continuous_subtypeVal.smul continuous_const)
   source' := by simp
   target' := by simp
 
@@ -231,8 +231,8 @@ private lemma rayGraph_linePath_re_bounds {u v : ℕ} (h : rayGraph.Adj u v) (t 
     ((min u v : ℕ) : ℝ) ≤ (linePath (u : ℂ) (v : ℂ) t).re ∧
       (linePath (u : ℂ) (v : ℂ) t).re ≤ ((max u v : ℕ) : ℝ) := by
   rw [rayGraph_linePath_re]
-  have ht0 : 0 ≤ (t : ℝ) := t.2.1
-  have ht1 : (t : ℝ) ≤ 1 := t.2.2
+  have ht0 : 0 ≤ (t : ℝ) := t.property.1
+  have ht1 : (t : ℝ) ≤ 1 := t.property.2
   rcases h with rfl | rfl
   · have hmin : min u (u + 1) = u := by omega
     have hmax : max u (u + 1) = u + 1 := by omega

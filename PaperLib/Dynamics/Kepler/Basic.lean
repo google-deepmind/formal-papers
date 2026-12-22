@@ -46,6 +46,12 @@ concrete circular, elliptic, and degenerate orbital witnesses.
 - `Dynamics.circularOrbit_kinematics_witness`, `Dynamics.ellipticOrbit_kinematics_witness`,
   `Dynamics.degenerateOrbit_kinematics_witness`:
   concrete circular, elliptic rational-conic, and collinear degeneracy witnesses.
+
+## References
+
+* Andrea Carlo Morelli, Carmine Giordano, Riccardo Bonalli, Francesco Topputo, *Characterization
+  of Singular Arcs in Spacecraft Trajectory Optimization*, arXiv:2311.04123 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

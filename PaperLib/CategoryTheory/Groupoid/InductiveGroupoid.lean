@@ -1052,7 +1052,7 @@ def mulHomEquivInductiveHomOfLe {S : Type u} {T : Type v}
       (ofInverseSemigroup_isInductiveGroupoid_of_le_iff hS)
       (ofInverseSemigroup_isInductiveGroupoid_of_le_iff hT) φ} where
   toFun f := ⟨f, (isMulHom_iff_isInductiveHom hS hT).mp (map_mul f)⟩
-  invFun φ := ⟨φ.1, (isMulHom_iff_isInductiveHom hS hT).mpr φ.2⟩
+  invFun φ := ⟨φ.val, (isMulHom_iff_isInductiveHom hS hT).mpr φ.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -1069,7 +1069,7 @@ def mulHomEquivInductiveHom (S : Type u) (T : Type v) [InverseSemigroup S] [Inve
 @[simp, grind =] lemma mulHomEquivInductiveHomOfLe_apply {S : Type u} {T : Type v}
     [InverseSemigroup S] [PartialOrder S] (hS : ∀ a b : S, a ≤ b ↔ NaturalLE a b)
     [InverseSemigroup T] [PartialOrder T] (hT : ∀ a b : T, a ≤ b ↔ NaturalLE a b)
-    (f : S →ₙ* T) (s : S) : (mulHomEquivInductiveHomOfLe hS hT f).1 s = f s := rfl
+    (f : S →ₙ* T) (s : S) : (mulHomEquivInductiveHomOfLe hS hT f).val s = f s := rfl
 
 /-- Inverse evaluation of `mulHomEquivInductiveHomOfLe`. -/
 @[simp, grind =] lemma mulHomEquivInductiveHomOfLe_symm_apply {S : Type u} {T : Type v}
@@ -1078,7 +1078,7 @@ def mulHomEquivInductiveHom (S : Type u) (T : Type v) [InverseSemigroup S] [Inve
     (φ : {φ : S → T // (ofInverseSemigroup S).IsInductiveHom (ofInverseSemigroup T)
       (ofInverseSemigroup_isInductiveGroupoid_of_le_iff hS)
       (ofInverseSemigroup_isInductiveGroupoid_of_le_iff hT) φ}) (s : S) :
-    (mulHomEquivInductiveHomOfLe hS hT).symm φ s = φ.1 s := rfl
+    (mulHomEquivInductiveHomOfLe hS hT).symm φ s = φ.val s := rfl
 
 /-- Equivalence `(S →* T) ≃ {φ // IsInductiveHom ... φ ∧ φ 1 = 1}` for inverse monoids. -/
 def monoidHomEquivUnitalInductiveHomOfLe {S : Type u} {T : Type v}
@@ -1088,7 +1088,7 @@ def monoidHomEquivUnitalInductiveHomOfLe {S : Type u} {T : Type v}
       (ofInverseSemigroup_isInductiveGroupoid_of_le_iff hS)
       (ofInverseSemigroup_isInductiveGroupoid_of_le_iff hT) φ ∧ φ 1 = 1} where
   toFun f := ⟨f, (isMulHom_iff_isInductiveHom hS hT).mp (map_mul f), map_one f⟩
-  invFun φ := ⟨⟨φ.1, φ.2.2⟩, (isMulHom_iff_isInductiveHom hS hT).mpr φ.2.1⟩
+  invFun φ := ⟨⟨φ.val, φ.property.2⟩, (isMulHom_iff_isInductiveHom hS hT).mpr φ.property.1⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -1107,7 +1107,7 @@ def monoidHomEquivUnitalInductiveHom (S : Type u) (T : Type v)
 @[simp, grind =] lemma monoidHomEquivUnitalInductiveHomOfLe_apply {S : Type u} {T : Type v}
     [InverseMonoid S] [PartialOrder S] (hS : ∀ a b : S, a ≤ b ↔ NaturalLE a b)
     [InverseMonoid T] [PartialOrder T] (hT : ∀ a b : T, a ≤ b ↔ NaturalLE a b)
-    (f : S →* T) (s : S) : (monoidHomEquivUnitalInductiveHomOfLe hS hT f).1 s = f s := rfl
+    (f : S →* T) (s : S) : (monoidHomEquivUnitalInductiveHomOfLe hS hT f).val s = f s := rfl
 
 /-- Inverse evaluation of `monoidHomEquivUnitalInductiveHomOfLe`. -/
 @[simp, grind =] lemma monoidHomEquivUnitalInductiveHomOfLe_symm_apply {S : Type u} {T : Type v}
@@ -1116,7 +1116,7 @@ def monoidHomEquivUnitalInductiveHom (S : Type u) (T : Type v)
     (φ : {φ : S → T // (ofInverseSemigroup S).IsInductiveHom (ofInverseSemigroup T)
       (ofInverseSemigroup_isInductiveGroupoid_of_le_iff hS)
       (ofInverseSemigroup_isInductiveGroupoid_of_le_iff hT) φ ∧ φ 1 = 1}) (s : S) :
-    (monoidHomEquivUnitalInductiveHomOfLe hS hT).symm φ s = φ.1 s := rfl
+    (monoidHomEquivUnitalInductiveHomOfLe hS hT).symm φ s = φ.val s := rfl
 end Homomorphisms
 end PartialGroupoid
 end CategoryTheory

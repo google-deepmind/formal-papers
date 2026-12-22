@@ -43,6 +43,12 @@ strongly continuous semigroups, including embedded mild solutions in non-lattice
 * `Analysis.Semigroups.exists_scalar_exp_mildSolutions_and_comparison`,
   `Analysis.Semigroups.exists_mildSolutionOn_not_le_without_quasimonotonicity`: scalar exponential
   comparison witness and 2D sharpness counterexample showing quasimonotonicity cannot be omitted.
+
+## References
+
+* Flank D. M. Bezerra, Silvia Sastre-Gómez, *Non-autonomous problem for a $2m$-th order
+  semilinear nonlocal parabolic equation*, arXiv:2507.20257 (2025) (source licensed under CC0
+  1.0).
 -/
 
 public section

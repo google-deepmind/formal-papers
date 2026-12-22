@@ -28,6 +28,11 @@ sequences of subsets (Davies 1952 / Howroyd 1995 / Mattila, Chapter 8).
 - `MeasureTheory.dyadicUnitContent_halfOpenUnitCube_one_pos`,
   `MeasureTheory.dyadicUnitContent_singleton_zero_one`: positive and negative witnesses in
   dimension `1`.
+
+## References
+
+* Utsav Dewan, *Transference principles for divergence sets of dispersive equations and their
+  applications*, arXiv:2610.20480 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -366,7 +371,7 @@ theorem UnitDyadicCube.exists_pairwiseDisjoint_subcover {n : ℕ} (hn : 0 < n) (
       (⋃ Q ∈ 𝒰, Q.toSet) ⊆ (⋃ Q ∈ ℳ, Q.toSet) ∧
       ℳ.Pairwise (fun Q R ↦ Disjoint Q.toSet R.toSet) ∧
       (∀ M ∈ ℳ, ∀ R ∈ 𝒰, M.toSet ⊆ R.toSet → R = M) ∧
-      (∑' Q : ℳ, Q.1.weight α) ≤ ∑' Q : 𝒰, Q.1.weight α := by
+      (∑' Q : ℳ, Q.val.weight α) ≤ ∑' Q : 𝒰, Q.val.weight α := by
   classical
   let ℳ : Set (UnitDyadicCube n) :=
     {Q ∈ 𝒰 | ∀ R ∈ 𝒰, Q.toSet ⊆ R.toSet → R = Q}
@@ -391,22 +396,22 @@ theorem UnitDyadicCube.exists_pairwiseDisjoint_subcover {n : ℕ} (hn : 0 < n) (
     · exact hdisj
     · exact absurd (hQ.2 R hR.1 hsub).symm hQR
     · exact absurd (hR.2 Q hQ.1 hsub) hQR
-  · let ι : ℳ → 𝒰 := fun Q ↦ ⟨Q.1, Q.2.1⟩
+  · let ι : ℳ → 𝒰 := fun Q ↦ ⟨Q.val, Q.property.1⟩
     have hι : Function.Injective ι := fun _ _ h ↦
       Subtype.ext (congrArg (Subtype.val (p := (· ∈ 𝒰))) h)
-    exact tsum_comp_le_tsum_of_injective hι (fun Q : 𝒰 ↦ Q.1.weight α)
+    exact tsum_comp_le_tsum_of_injective hι (fun Q : 𝒰 ↦ Q.val.weight α)
 
 /-- The `α`-dimensional dyadic net content of a subset `A ⊆ EuclideanSpace ℝ (Fin n)` inside
 `[0, 1)^n`, defined as the infimum of `∑' Q ∈ 𝒰, (2^{-Q.level})^α` over covers `𝒰` by dyadic
 subcubes of `[0, 1)^n`. -/
 noncomputable def dyadicUnitContent (n : ℕ) (α : ℝ)
     (A : Set (EuclideanSpace ℝ (Fin n))) : ℝ≥0∞ :=
-  ⨅ (𝒰 : Set (UnitDyadicCube n)) (_ : A ⊆ ⋃ Q ∈ 𝒰, Q.toSet), ∑' Q : 𝒰, Q.1.weight α
+  ⨅ (𝒰 : Set (UnitDyadicCube n)) (_ : A ⊆ ⋃ Q ∈ 𝒰, Q.toSet), ∑' Q : 𝒰, Q.val.weight α
 
 /-- Definitional unfolding of `MeasureTheory.dyadicUnitContent`. -/
 lemma dyadicUnitContent_def (n : ℕ) (α : ℝ) (A : Set (EuclideanSpace ℝ (Fin n))) :
     dyadicUnitContent n α A =
-      ⨅ (𝒰 : Set (UnitDyadicCube n)) (_ : A ⊆ ⋃ Q ∈ 𝒰, Q.toSet), ∑' Q : 𝒰, Q.1.weight α :=
+      ⨅ (𝒰 : Set (UnitDyadicCube n)) (_ : A ⊆ ⋃ Q ∈ 𝒰, Q.toSet), ∑' Q : 𝒰, Q.val.weight α :=
   rfl
 
 /-- `MeasureTheory.dyadicUnitContent` is monotone in the set. -/
@@ -429,7 +434,7 @@ theorem dyadicUnitContent_le_one {n : ℕ} (α : ℝ) {A : Set (EuclideanSpace �
   have hcov : A ⊆ ⋃ Q ∈ ({UnitDyadicCube.root n} : Set (UnitDyadicCube n)), Q.toSet := by
     simpa using hA
   refine (iInf₂_le ({UnitDyadicCube.root n} : Set (UnitDyadicCube n)) hcov).trans ?_
-  have hsum : ∑' Q : ({UnitDyadicCube.root n} : Set (UnitDyadicCube n)), Q.1.weight α =
+  have hsum : ∑' Q : ({UnitDyadicCube.root n} : Set (UnitDyadicCube n)), Q.val.weight α =
       (UnitDyadicCube.root n).weight α := by
     rw [tsum_fintype]; simp
   rw [hsum, UnitDyadicCube.weight_eq_one_of_level_zero α rfl]
@@ -452,7 +457,7 @@ theorem hausdorffMeasure_eq_zero_of_dyadicUnitContent_eq_zero {n : ℕ} (hn : 0 
       obtain ⟨x, hxA⟩ := hAne
       obtain ⟨Q, hQ, _⟩ := mem_iUnion₂.mp (h𝒰 hxA)
       calc (1 : ℝ≥0∞) = Q.weight 0 := by simp [UnitDyadicCube.weight]
-        _ ≤ ∑' R : 𝒰, R.1.weight 0 := le_tsum (fun R : 𝒰 ↦ R.1.weight 0) ⟨Q, hQ⟩
+        _ ≤ ∑' R : 𝒰, R.val.weight 0 := le_tsum (fun R : 𝒰 ↦ R.val.weight 0) ⟨Q, hQ⟩
     rw [h0] at h1
     exact not_lt_of_ge h1 zero_lt_one
   have hα_pos : 0 < α := lt_of_le_of_ne hα (Ne.symm hα0)
@@ -481,13 +486,13 @@ theorem hausdorffMeasure_eq_zero_of_dyadicUnitContent_eq_zero {n : ℕ} (hn : 0 
   obtain ⟨𝒰, hlt⟩ := hlt
   rw [iInf_lt_iff] at hlt
   obtain ⟨h𝒰cov, h𝒰sum⟩ := hlt
-  have h𝒰sum1 : ∑' Q : 𝒰, Q.1.weight α < (r / ENNReal.ofReal (Real.sqrt n)) ^ α :=
+  have h𝒰sum1 : ∑' Q : 𝒰, Q.val.weight α < (r / ENNReal.ofReal (Real.sqrt n)) ^ α :=
     lt_of_lt_of_le h𝒰sum (min_le_left _ _)
-  have h𝒰sum2 : ∑' Q : 𝒰, Q.1.weight α < (ε : ℝ≥0∞) / (ENNReal.ofReal (Real.sqrt n) ^ α) :=
+  have h𝒰sum2 : ∑' Q : 𝒰, Q.val.weight α < (ε : ℝ≥0∞) / (ENNReal.ofReal (Real.sqrt n) ^ α) :=
     lt_of_lt_of_le h𝒰sum (min_le_right _ _)
   obtain ⟨emb, hemb⟩ := Countable.exists_injective_nat 𝒰
   let t' : ℕ → Set (EuclideanSpace ℝ (Fin n)) := fun k ↦
-    if h : ∃ Q : 𝒰, emb Q = k then (Classical.choose h).1.toSet else ∅
+    if h : ∃ Q : 𝒰, emb Q = k then (Classical.choose h).val.toSet else ∅
   have ht'_cov : A ⊆ ⋃ k : ℕ, t' k := by
     intro x hx
     obtain ⟨Q, hQ, hxQ⟩ := mem_iUnion₂.mp (h𝒰cov hx)
@@ -497,18 +502,18 @@ theorem hausdorffMeasure_eq_zero_of_dyadicUnitContent_eq_zero {n : ℕ} (hn : 0 
     have heq : Classical.choose hex = ⟨Q, hQ⟩ := hemb (Classical.choose_spec hex)
     rw [heq]
     exact hxQ
-  have hdiam_Q : ∀ Q : 𝒰, Metric.ediam Q.1.toSet ≤ r := by
+  have hdiam_Q : ∀ Q : 𝒰, Metric.ediam Q.val.toSet ≤ r := by
     intro Q
-    have hw_lt : Q.1.weight α < (r / ENNReal.ofReal (Real.sqrt n)) ^ α :=
-      lt_of_le_of_lt (le_tsum (fun R : 𝒰 ↦ R.1.weight α) Q) h𝒰sum1
-    have hside_le : ENNReal.ofReal ((2 : ℝ) ^ (-(Q.1.level : ℤ))) ≤
+    have hw_lt : Q.val.weight α < (r / ENNReal.ofReal (Real.sqrt n)) ^ α :=
+      lt_of_le_of_lt (le_tsum (fun R : 𝒰 ↦ R.val.weight α) Q) h𝒰sum1
+    have hside_le : ENNReal.ofReal ((2 : ℝ) ^ (-(Q.val.level : ℤ))) ≤
         r / ENNReal.ofReal (Real.sqrt n) := by
       by_contra hgt
       push Not at hgt
       exact hw_lt.not_ge (ENNReal.rpow_le_rpow hgt.le hα)
-    calc Metric.ediam Q.1.toSet
-        ≤ ENNReal.ofReal (Real.sqrt n * (2 : ℝ) ^ (-(Q.1.level : ℤ))) := Q.1.ediam_toSet_le
-      _ = ENNReal.ofReal (Real.sqrt n) * ENNReal.ofReal ((2 : ℝ) ^ (-(Q.1.level : ℤ))) :=
+    calc Metric.ediam Q.val.toSet
+        ≤ ENNReal.ofReal (Real.sqrt n * (2 : ℝ) ^ (-(Q.val.level : ℤ))) := Q.val.ediam_toSet_le
+      _ = ENNReal.ofReal (Real.sqrt n) * ENNReal.ofReal ((2 : ℝ) ^ (-(Q.val.level : ℤ))) :=
           ENNReal.ofReal_mul hsqrt_pos.le
       _ ≤ ENNReal.ofReal (Real.sqrt n) * (r / ENNReal.ofReal (Real.sqrt n)) :=
           mul_le_mul_right hside_le _
@@ -522,24 +527,24 @@ theorem hausdorffMeasure_eq_zero_of_dyadicUnitContent_eq_zero {n : ℕ} (hn : 0 
   refine iInf₂_le_of_le t' ht'_cov (iInf_le_of_le ht'_diam ?_)
   let g : ℕ → ℝ≥0∞ := fun k ↦
     if h : ∃ Q : 𝒰, emb Q = k then
-      ENNReal.ofReal (Real.sqrt n) ^ α * (Classical.choose h).1.weight α
+      ENNReal.ofReal (Real.sqrt n) ^ α * (Classical.choose h).val.weight α
     else 0
   have hterm : ∀ k : ℕ, (⨆ (_ : (t' k).Nonempty), Metric.ediam (t' k) ^ α) ≤ g k := by
     intro k
     dsimp only [t', g]
     split_ifs with h
     · refine iSup_le fun _ ↦ ?_
-      calc Metric.ediam (Classical.choose h).1.toSet ^ α
-          ≤ ENNReal.ofReal (Real.sqrt n * (2 : ℝ) ^ (-((Classical.choose h).1.level : ℤ))) ^ α :=
-            ENNReal.rpow_le_rpow (Classical.choose h).1.ediam_toSet_le hα
+      calc Metric.ediam (Classical.choose h).val.toSet ^ α
+          ≤ ENNReal.ofReal (Real.sqrt n * (2 : ℝ) ^ (-((Classical.choose h).val.level : ℤ))) ^ α :=
+            ENNReal.rpow_le_rpow (Classical.choose h).val.ediam_toSet_le hα
         _ = (ENNReal.ofReal (Real.sqrt n) *
-              ENNReal.ofReal ((2 : ℝ) ^ (-((Classical.choose h).1.level : ℤ)))) ^ α := by
+              ENNReal.ofReal ((2 : ℝ) ^ (-((Classical.choose h).val.level : ℤ)))) ^ α := by
             rw [ENNReal.ofReal_mul hsqrt_pos.le]
-        _ = ENNReal.ofReal (Real.sqrt n) ^ α * (Classical.choose h).1.weight α :=
+        _ = ENNReal.ofReal (Real.sqrt n) ^ α * (Classical.choose h).val.weight α :=
             ENNReal.mul_rpow_of_nonneg _ _ hα
     · simp
   have htsum_eq : ∑' k : ℕ, g k =
-      ∑' Q : 𝒰, ENNReal.ofReal (Real.sqrt n) ^ α * Q.1.weight α := by
+      ∑' Q : 𝒰, ENNReal.ofReal (Real.sqrt n) ^ α * Q.val.weight α := by
     have hsupp : Function.support g ⊆ range emb := by
       intro k hk
       rw [Function.mem_support] at hk
@@ -553,8 +558,8 @@ theorem hausdorffMeasure_eq_zero_of_dyadicUnitContent_eq_zero {n : ℕ} (hn : 0 
     rw [dite_eq_left hex, heq]
   calc ∑' k : ℕ, ⨆ (_ : (t' k).Nonempty), Metric.ediam (t' k) ^ α
       ≤ ∑' k : ℕ, g k := tsum_le_tsum hterm
-    _ = ∑' Q : 𝒰, ENNReal.ofReal (Real.sqrt n) ^ α * Q.1.weight α := htsum_eq
-    _ = ENNReal.ofReal (Real.sqrt n) ^ α * ∑' Q : 𝒰, Q.1.weight α := ENNReal.tsum_mul_left
+    _ = ∑' Q : 𝒰, ENNReal.ofReal (Real.sqrt n) ^ α * Q.val.weight α := htsum_eq
+    _ = ENNReal.ofReal (Real.sqrt n) ^ α * ∑' Q : 𝒰, Q.val.weight α := ENNReal.tsum_mul_left
     _ ≤ ENNReal.ofReal (Real.sqrt n) ^ α * ((ε : ℝ≥0∞) / ENNReal.ofReal (Real.sqrt n) ^ α) :=
         mul_le_mul_right h𝒰sum2.le _
     _ = (ε : ℝ≥0∞) :=
@@ -594,7 +599,7 @@ theorem dyadicUnitContent_iUnion_of_monotone {n : ℕ} (hn : 0 < n) {α : ℝ}
   have hpick : ∀ k : ℕ, ∃ 𝒰 : Set (UnitDyadicCube n),
       A k ⊆ ⋃ Q ∈ 𝒰, Q.toSet ∧
       𝒰.Pairwise (fun Q R ↦ Disjoint Q.toSet R.toSet) ∧
-      (∑' Q : 𝒰, Q.1.weight α) ≤
+      (∑' Q : 𝒰, Q.val.weight α) ≤
         dyadicUnitContent n α (A k) + (ε : ℝ≥0∞) * ((2 : ℝ≥0∞)⁻¹) ^ (k + 2) := by
     intro k
     have hη_pos : (0 : ℝ≥0∞) < (ε : ℝ≥0∞) * ((2 : ℝ≥0∞)⁻¹) ^ (k + 2) :=
@@ -620,28 +625,28 @@ theorem dyadicUnitContent_iUnion_of_monotone {n : ℕ} (hn : 0 < n) {α : ℝ}
   refine (iInf₂_le ℳ hcov_all).trans ?_
   rw [tsum_eq_iSup_sum]
   refine iSup_le fun F ↦ ?_
-  have hQ_ex : ∀ Q : ℳ, ∃ k : ℕ, Q.1 ∈ 𝒰 k := fun Q ↦ mem_iUnion.mp (hℳsub Q.2)
+  have hQ_ex : ∀ Q : ℳ, ∃ k : ℕ, Q.val ∈ 𝒰 k := fun Q ↦ mem_iUnion.mp (hℳsub Q.property)
   let idx : ℳ → ℕ := fun Q ↦ Nat.find (hQ_ex Q)
-  have hidx_mem : ∀ Q : ℳ, Q.1 ∈ 𝒰 (idx Q) := fun Q ↦ Nat.find_spec (hQ_ex Q)
+  have hidx_mem : ∀ Q : ℳ, Q.val ∈ 𝒰 (idx Q) := fun Q ↦ Nat.find_spec (hQ_ex Q)
   let N : ℕ := F.sup idx
   have hidx_le : ∀ Q ∈ F, idx Q ≤ N := fun Q hQ ↦ Finset.le_sup hQ
   let Fk : ℕ → Finset ℳ := fun k ↦ F.filter fun Q ↦ idx Q = k
-  have hF_part : ∑ Q ∈ F, Q.1.weight α =
-      ∑ k ∈ Finset.range (N + 1), ∑ Q ∈ Fk k, Q.1.weight α := by
+  have hF_part : ∑ Q ∈ F, Q.val.weight α =
+      ∑ k ∈ Finset.range (N + 1), ∑ Q ∈ Fk k, Q.val.weight α := by
     rw [← Finset.sum_fiberwise_of_maps_to (g := idx) (t := Finset.range (N + 1))
       (fun Q hQ ↦ Finset.mem_range.mpr (Nat.lt_succ_of_le (hidx_le Q hQ)))]
   have hR_sub_Q : ∀ (Q : ℳ) (R : UnitDyadicCube n), R ∈ 𝒰 N →
-      (R.toSet ∩ Q.1.toSet).Nonempty → R.toSet ⊆ Q.1.toSet := by
+      (R.toSet ∩ Q.val.toSet).Nonempty → R.toSet ⊆ Q.val.toSet := by
     intro Q R hRN hne
-    rcases UnitDyadicCube.dichotomy R Q.1 with hdisj | hRQ | hQR
+    rcases UnitDyadicCube.dichotomy R Q.val with hdisj | hRQ | hQR
     · exact ((Set.disjoint_iff_inter_eq_empty.mp hdisj ▸ hne).elim fun _ h ↦ h).elim
     · exact hRQ
-    · have hEq : R = Q.1 := hℳmax Q.1 Q.2 R (mem_iUnion.mpr ⟨N, hRN⟩) hQR
+    · have hEq : R = Q.val := hℳmax Q.val Q.property R (mem_iUnion.mpr ⟨N, hRN⟩) hQR
       rw [hEq]
-  let subN : ℳ → Set (UnitDyadicCube n) := fun Q ↦ {R ∈ 𝒰 N | R.toSet ⊆ Q.1.toSet}
+  let subN : ℳ → Set (UnitDyadicCube n) := fun Q ↦ {R ∈ 𝒰 N | R.toSet ⊆ Q.val.toSet}
   have hFk_bound : ∀ k ∈ Finset.range (N + 1),
-      ∑ Q ∈ Fk k, Q.1.weight α ≤
-        (∑ Q ∈ Fk k, ∑' R : subN Q, R.1.weight α) + (ε : ℝ≥0∞) * ((2 : ℝ≥0∞)⁻¹) ^ (k + 2) := by
+      ∑ Q ∈ Fk k, Q.val.weight α ≤
+        (∑ Q ∈ Fk k, ∑' R : subN Q, R.val.weight α) + (ε : ℝ≥0∞) * ((2 : ℝ≥0∞)⁻¹) ^ (k + 2) := by
     intro k hk
     have hkN : k ≤ N := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
     let Fk_set : Set (UnitDyadicCube n) := Subtype.val '' (Fk k : Set ℳ)
@@ -657,18 +662,18 @@ theorem dyadicUnitContent_iUnion_of_monotone {n : ℕ} (hn : 0 < n) {α : ℝ}
       by_cases hQ₀F : Q₀ ∈ Fk_set
       · obtain ⟨Q, hQFk, rfl⟩ := hQ₀F
         obtain ⟨R, hRN, hxR⟩ := mem_iUnion₂.mp (h𝒰cov N (hmono hkN hxAk))
-        have hRQ : R.toSet ⊆ Q.1.toSet := hR_sub_Q Q R hRN ⟨x, hxR, hxQ₀⟩
+        have hRQ : R.toSet ⊆ Q.val.toSet := hR_sub_Q Q R hRN ⟨x, hxR, hxQ₀⟩
         exact mem_iUnion₂.mpr ⟨R, Or.inr (mem_iUnion₂.mpr ⟨Q, hQFk, hRN, hRQ⟩), hxR⟩
       · exact mem_iUnion₂.mpr ⟨Q₀, Or.inl ⟨hQ₀k, hQ₀F⟩, hxQ₀⟩
     have hcontent_le : dyadicUnitContent n α (A k) ≤
-        ∑' R : (keep ∪ repl : Set (UnitDyadicCube n)), R.1.weight α :=
+        ∑' R : (keep ∪ repl : Set (UnitDyadicCube n)), R.val.weight α :=
       iInf₂_le (keep ∪ repl) hcov_k
-    have hrepl_le : (∑' R : repl, R.1.weight α) ≤ ∑ Q ∈ Fk k, ∑' R : subN Q, R.1.weight α := by
-      have h1 : ∑' R : repl, R.1.weight α =
+    have hrepl_le : (∑' R : repl, R.val.weight α) ≤ ∑ Q ∈ Fk k, ∑' R : subN Q, R.val.weight α := by
+      have h1 : ∑' R : repl, R.val.weight α =
           ∑' R : UnitDyadicCube n, if R ∈ repl then R.weight α else 0 := by
         rw [tsum_subtype (s := repl) (f := fun R ↦ R.weight α)]
         refine tsum_congr fun R ↦ by by_cases h : R ∈ repl <;> simp [h]
-      have h2 : ∀ Q : ℳ, ∑' R : subN Q, R.1.weight α =
+      have h2 : ∀ Q : ℳ, ∑' R : subN Q, R.val.weight α =
           ∑' R : UnitDyadicCube n, if R ∈ subN Q then R.weight α else 0 := fun Q ↦ by
         rw [tsum_subtype (s := subN Q) (f := fun R ↦ R.weight α)]
         refine tsum_congr fun R ↦ by by_cases h : R ∈ subN Q <;> simp [h]
@@ -683,29 +688,29 @@ theorem dyadicUnitContent_iUnion_of_monotone {n : ℕ} (hn : 0 < n) {α : ℝ}
               Finset.single_le_sum (f := fun Q' ↦ if R ∈ subN Q' then R.weight α else 0)
                 (fun _ _ ↦ zero_le) hQFk
       · simp [hR]
-    have hunion_le : (∑' R : (keep ∪ repl : Set (UnitDyadicCube n)), R.1.weight α) ≤
-        (∑' R : keep, R.1.weight α) + ∑' R : repl, R.1.weight α := by
+    have hunion_le : (∑' R : (keep ∪ repl : Set (UnitDyadicCube n)), R.val.weight α) ≤
+        (∑' R : keep, R.val.weight α) + ∑' R : repl, R.val.weight α := by
       have h1 : ∀ S : Set (UnitDyadicCube n),
-          ∑' R : S, R.1.weight α = ∑' R : UnitDyadicCube n, if R ∈ S then R.weight α else 0 :=
+          ∑' R : S, R.val.weight α = ∑' R : UnitDyadicCube n, if R ∈ S then R.weight α else 0 :=
         fun S ↦ by
           rw [tsum_subtype (s := S) (f := fun R ↦ R.weight α)]
           refine tsum_congr fun R ↦ by by_cases h : R ∈ S <;> simp [h]
       rw [h1, h1, h1, ← tsum_add]
       refine tsum_le_tsum fun R ↦ ?_
       by_cases h1 : R ∈ keep <;> by_cases h2 : R ∈ repl <;> simp [h1, h2]
-    have hsplit_Uk : (∑' R : 𝒰 k, R.1.weight α) =
-        (∑ Q ∈ Fk k, Q.1.weight α) + ∑' R : keep, R.1.weight α := by
-      have h1 : ∑' R : 𝒰 k, R.1.weight α =
+    have hsplit_Uk : (∑' R : 𝒰 k, R.val.weight α) =
+        (∑ Q ∈ Fk k, Q.val.weight α) + ∑' R : keep, R.val.weight α := by
+      have h1 : ∑' R : 𝒰 k, R.val.weight α =
           ∑' R : UnitDyadicCube n, if R ∈ 𝒰 k then R.weight α else 0 := by
         rw [tsum_subtype (s := 𝒰 k) (f := fun R ↦ R.weight α)]
         refine tsum_congr fun R ↦ by by_cases h : R ∈ 𝒰 k <;> simp [h]
-      have h2 : ∑' R : keep, R.1.weight α =
+      have h2 : ∑' R : keep, R.val.weight α =
           ∑' R : UnitDyadicCube n, if R ∈ keep then R.weight α else 0 := by
         rw [tsum_subtype (s := keep) (f := fun R ↦ R.weight α)]
         refine tsum_congr fun R ↦ by by_cases h : R ∈ keep <;> simp [h]
-      have h3 : ∑ Q ∈ Fk k, Q.1.weight α =
+      have h3 : ∑ Q ∈ Fk k, Q.val.weight α =
           ∑' R : UnitDyadicCube n, if R ∈ Fk_set then R.weight α else 0 := by
-        have hfin_eq : ∑ Q ∈ Fk k, Q.1.weight α =
+        have hfin_eq : ∑ Q ∈ Fk k, Q.val.weight α =
             ∑ R ∈ (Fk k).image Subtype.val, R.weight α :=
           (Finset.sum_image (fun _ _ _ _ h ↦ Subtype.ext h)).symm
         have htsum_fin : ∑' R : UnitDyadicCube n, (if R ∈ Fk_set then R.weight α else 0) =
@@ -722,45 +727,45 @@ theorem dyadicUnitContent_iUnion_of_monotone {n : ℕ} (hn : 0 < n) {α : ℝ}
       by_cases hR : R ∈ Fk_set
       · simp [hFk_sub_Uk hR, keep, hR]
       · by_cases hRU : R ∈ 𝒰 k <;> simp [keep, hR, hRU]
-    have hkeep_fin : ∑' R : keep, R.1.weight α ≠ ⊤ := by
-      have hle : ∑' R : keep, R.1.weight α ≤ ∑' R : 𝒰 k, R.1.weight α := by
+    have hkeep_fin : ∑' R : keep, R.val.weight α ≠ ⊤ := by
+      have hle : ∑' R : keep, R.val.weight α ≤ ∑' R : 𝒰 k, R.val.weight α := by
         rw [hsplit_Uk]; exact le_add_self
-      have hUk_fin : ∑' R : 𝒰 k, R.1.weight α < ⊤ :=
+      have hUk_fin : ∑' R : 𝒰 k, R.val.weight α < ⊤ :=
         (h𝒰sum k).trans_lt (ENNReal.add_lt_top.mpr
           ⟨(dyadicUnitContent_le_one α (hsub k)).trans_lt ENNReal.one_lt_top,
             ENNReal.mul_lt_top ENNReal.coe_lt_top
               (ENNReal.pow_lt_top (ENNReal.inv_ne_top.mpr two_ne_zero).lt_top)⟩)
       exact (hle.trans_lt hUk_fin).ne
-    have hcomb : (∑ Q ∈ Fk k, Q.1.weight α) + ∑' R : keep, R.1.weight α ≤
-        ((∑ Q ∈ Fk k, ∑' R : subN Q, R.1.weight α) + (ε : ℝ≥0∞) * ((2 : ℝ≥0∞)⁻¹) ^ (k + 2)) +
-          ∑' R : keep, R.1.weight α := by
-      calc (∑ Q ∈ Fk k, Q.1.weight α) + ∑' R : keep, R.1.weight α
-          = ∑' R : 𝒰 k, R.1.weight α := hsplit_Uk.symm
+    have hcomb : (∑ Q ∈ Fk k, Q.val.weight α) + ∑' R : keep, R.val.weight α ≤
+        ((∑ Q ∈ Fk k, ∑' R : subN Q, R.val.weight α) + (ε : ℝ≥0∞) * ((2 : ℝ≥0∞)⁻¹) ^ (k + 2)) +
+          ∑' R : keep, R.val.weight α := by
+      calc (∑ Q ∈ Fk k, Q.val.weight α) + ∑' R : keep, R.val.weight α
+          = ∑' R : 𝒰 k, R.val.weight α := hsplit_Uk.symm
         _ ≤ dyadicUnitContent n α (A k) + (ε : ℝ≥0∞) * ((2 : ℝ≥0∞)⁻¹) ^ (k + 2) := h𝒰sum k
-        _ ≤ ((∑' R : keep, R.1.weight α) + ∑' R : repl, R.1.weight α) +
+        _ ≤ ((∑' R : keep, R.val.weight α) + ∑' R : repl, R.val.weight α) +
               (ε : ℝ≥0∞) * ((2 : ℝ≥0∞)⁻¹) ^ (k + 2) :=
             add_le_add_left (hcontent_le.trans hunion_le) _
-        _ ≤ ((∑' R : keep, R.1.weight α) + ∑ Q ∈ Fk k, ∑' R : subN Q, R.1.weight α) +
+        _ ≤ ((∑' R : keep, R.val.weight α) + ∑ Q ∈ Fk k, ∑' R : subN Q, R.val.weight α) +
               (ε : ℝ≥0∞) * ((2 : ℝ≥0∞)⁻¹) ^ (k + 2) :=
             add_le_add_left (add_le_add_right hrepl_le _) _
-        _ = ((∑ Q ∈ Fk k, ∑' R : subN Q, R.1.weight α) +
-              (ε : ℝ≥0∞) * ((2 : ℝ≥0∞)⁻¹) ^ (k + 2)) + ∑' R : keep, R.1.weight α := by
+        _ = ((∑ Q ∈ Fk k, ∑' R : subN Q, R.val.weight α) +
+              (ε : ℝ≥0∞) * ((2 : ℝ≥0∞)⁻¹) ^ (k + 2)) + ∑' R : keep, R.val.weight α := by
             ac_rfl
     exact (ENNReal.add_le_add_iff_right hkeep_fin).mp hcomb
   have hsubN_disj : ∀ Q₁ ∈ F, ∀ Q₂ ∈ F, Q₁ ≠ Q₂ → Disjoint (subN Q₁) (subN Q₂) := by
     intro Q₁ _ Q₂ _ hne
     rw [Set.disjoint_left]
     intro R hR₁ hR₂
-    have hdisj : Disjoint Q₁.1.toSet Q₂.1.toSet :=
-      hℳdisj Q₁.2 Q₂.2 (fun h ↦ hne (Subtype.ext h))
+    have hdisj : Disjoint Q₁.val.toSet Q₂.val.toSet :=
+      hℳdisj Q₁.property Q₂.property (fun h ↦ hne (Subtype.ext h))
     obtain ⟨x, hxR⟩ := R.toSet_nonempty
     exact Set.disjoint_left.mp hdisj (hR₁.2 hxR) (hR₂.2 hxR)
-  have hsubN_sum : ∑ Q ∈ F, ∑' R : subN Q, R.1.weight α ≤ ∑' R : 𝒰 N, R.1.weight α := by
-    have h1 : ∀ Q : ℳ, ∑' R : subN Q, R.1.weight α =
+  have hsubN_sum : ∑ Q ∈ F, ∑' R : subN Q, R.val.weight α ≤ ∑' R : 𝒰 N, R.val.weight α := by
+    have h1 : ∀ Q : ℳ, ∑' R : subN Q, R.val.weight α =
         ∑' R : UnitDyadicCube n, if R ∈ subN Q then R.weight α else 0 := fun Q ↦ by
       rw [tsum_subtype (s := subN Q) (f := fun R ↦ R.weight α)]
       refine tsum_congr fun R ↦ by by_cases h : R ∈ subN Q <;> simp [h]
-    have h2 : ∑' R : 𝒰 N, R.1.weight α =
+    have h2 : ∑' R : 𝒰 N, R.val.weight α =
         ∑' R : UnitDyadicCube n, if R ∈ 𝒰 N then R.weight α else 0 := by
       rw [tsum_subtype (s := 𝒰 N) (f := fun R ↦ R.weight α)]
       refine tsum_congr fun R ↦ by by_cases h : R ∈ 𝒰 N <;> simp [h]
@@ -807,20 +812,20 @@ theorem dyadicUnitContent_iUnion_of_monotone {n : ℕ} (hn : 0 < n) {α : ℝ}
           rw [← Finset.mul_sum, ← mul_add]
       _ ≤ (ε : ℝ≥0∞) * 1 := mul_le_mul_right hsum_le _
       _ = (ε : ℝ≥0∞) := mul_one _
-  have hpart_subN : ∑ k ∈ Finset.range (N + 1), ∑ Q ∈ Fk k, ∑' R : subN Q, R.1.weight α =
-      ∑ Q ∈ F, ∑' R : subN Q, R.1.weight α :=
+  have hpart_subN : ∑ k ∈ Finset.range (N + 1), ∑ Q ∈ Fk k, ∑' R : subN Q, R.val.weight α =
+      ∑ Q ∈ F, ∑' R : subN Q, R.val.weight α :=
     Finset.sum_fiberwise_of_maps_to (g := idx) (t := Finset.range (N + 1))
       (fun Q hQ ↦ Finset.mem_range.mpr (Nat.lt_succ_of_le (hidx_le Q hQ)))
-      (fun Q ↦ ∑' R : subN Q, R.1.weight α)
-  calc ∑ Q ∈ F, Q.1.weight α
-      = ∑ k ∈ Finset.range (N + 1), ∑ Q ∈ Fk k, Q.1.weight α := hF_part
+      (fun Q ↦ ∑' R : subN Q, R.val.weight α)
+  calc ∑ Q ∈ F, Q.val.weight α
+      = ∑ k ∈ Finset.range (N + 1), ∑ Q ∈ Fk k, Q.val.weight α := hF_part
     _ ≤ ∑ k ∈ Finset.range (N + 1),
-          ((∑ Q ∈ Fk k, ∑' R : subN Q, R.1.weight α) +
+          ((∑ Q ∈ Fk k, ∑' R : subN Q, R.val.weight α) +
             (ε : ℝ≥0∞) * ((2 : ℝ≥0∞)⁻¹) ^ (k + 2)) := Finset.sum_le_sum hFk_bound
-    _ = (∑ Q ∈ F, ∑' R : subN Q, R.1.weight α) +
+    _ = (∑ Q ∈ F, ∑' R : subN Q, R.val.weight α) +
           ∑ k ∈ Finset.range (N + 1), (ε : ℝ≥0∞) * ((2 : ℝ≥0∞)⁻¹) ^ (k + 2) := by
         rw [Finset.sum_add_distrib, hpart_subN]
-    _ ≤ (∑' R : 𝒰 N, R.1.weight α) +
+    _ ≤ (∑' R : 𝒰 N, R.val.weight α) +
           ∑ k ∈ Finset.range (N + 1), (ε : ℝ≥0∞) * ((2 : ℝ≥0∞)⁻¹) ^ (k + 2) :=
         add_le_add_left hsubN_sum _
     _ ≤ (dyadicUnitContent n α (A N) + (ε : ℝ≥0∞) * ((2 : ℝ≥0∞)⁻¹) ^ (N + 2)) +
@@ -856,10 +861,10 @@ lemma dyadicUnitContent_union_le {n : ℕ} {α : ℝ}
     · obtain ⟨Q, hQ, hyQ⟩ := mem_iUnion₂.mp (hcovB hyB)
       exact mem_iUnion₂.mpr ⟨Q, Or.inr hQ, hyQ⟩
   refine (iInf₂_le (𝒰A ∪ 𝒰B) hcovAB).trans ?_
-  have htsum_u : ∑' Q : (𝒰A ∪ 𝒰B : Set (UnitDyadicCube n)), Q.1.weight α ≤
-      (∑' Q : 𝒰A, Q.1.weight α) + ∑' Q : 𝒰B, Q.1.weight α := by
+  have htsum_u : ∑' Q : (𝒰A ∪ 𝒰B : Set (UnitDyadicCube n)), Q.val.weight α ≤
+      (∑' Q : 𝒰A, Q.val.weight α) + ∑' Q : 𝒰B, Q.val.weight α := by
     have h1 : ∀ S : Set (UnitDyadicCube n),
-        ∑' R : S, R.1.weight α = ∑' R : UnitDyadicCube n, if R ∈ S then R.weight α else 0 :=
+        ∑' R : S, R.val.weight α = ∑' R : UnitDyadicCube n, if R ∈ S then R.weight α else 0 :=
       fun S ↦ by
         rw [tsum_subtype (s := S) (f := fun R ↦ R.weight α)]
         refine tsum_congr fun R ↦ by by_cases h : R ∈ S <;> simp [h]
@@ -870,8 +875,8 @@ lemma dyadicUnitContent_union_le {n : ℕ} {α : ℝ}
     · simp [hA, hB]
     · simp [hA, hB]
     · simp [hA, hB]
-  calc ∑' Q : (𝒰A ∪ 𝒰B : Set (UnitDyadicCube n)), Q.1.weight α
-      ≤ (∑' Q : 𝒰A, Q.1.weight α) + ∑' Q : 𝒰B, Q.1.weight α := htsum_u
+  calc ∑' Q : (𝒰A ∪ 𝒰B : Set (UnitDyadicCube n)), Q.val.weight α
+      ≤ (∑' Q : 𝒰A, Q.val.weight α) + ∑' Q : 𝒰B, Q.val.weight α := htsum_u
     _ ≤ (dyadicUnitContent n α A + (ε : ℝ≥0∞) / 2) +
           (dyadicUnitContent n α B + (ε : ℝ≥0∞) / 2) := add_le_add hsumA.le hsumB.le
     _ = dyadicUnitContent n α A + dyadicUnitContent n α B +
@@ -920,14 +925,14 @@ lemma UnitDyadicCube.card_level_inter_ball_le {n k : ℕ}
       exact_mod_cast this
     exact ⟨by omega, hhi_lt⟩
   let φ : ℱ → (Fin n → Fin 5) := fun c i ↦
-    ⟨((c.1 i : ℤ) - low i).toNat, by have h := hcoord c.1 c.2 i; omega⟩
+    ⟨((c.val i : ℤ) - low i).toNat, by have h := hcoord c.val c.property i; omega⟩
   have hφ_inj : Function.Injective φ := by
     intro c₁ c₂ hEq
     refine Subtype.ext (funext fun i ↦ Fin.ext ?_)
     have hi := congrArg (fun f : Fin n → Fin 5 ↦ (f i : ℕ)) hEq
     dsimp only [φ] at hi
-    have h1 := hcoord c₁.1 c₁.2 i
-    have h2 := hcoord c₂.1 c₂.2 i
+    have h1 := hcoord c₁.val c₁.property i
+    have h2 := hcoord c₂.val c₂.property i
     omega
   simpa only [Fintype.card_coe, Fintype.card_fun, Fintype.card_fin] using
     Fintype.card_le_of_injective φ hφ_inj
@@ -980,7 +985,8 @@ lemma dyadicUnitContent_inter_ball_le {n : ℕ} {α : ℝ} (hα : 0 ≤ α)
   refine (iInf₂_le 𝒰 hcov).trans ?_
   have h𝒰fin : 𝒰 = (ℱ.image (UnitDyadicCube.mk k) : Set (UnitDyadicCube n)) := by
     ext Q; simp [𝒰]
-  have hsum_sort : (∑ Q : (ℱ.image (UnitDyadicCube.mk k) : Set (UnitDyadicCube n)), Q.1.weight α) =
+  have hsum_sort : (∑ Q : (ℱ.image (UnitDyadicCube.mk k) : Set (UnitDyadicCube n)),
+    Q.val.weight α) =
       ∑ Q ∈ ℱ.image (UnitDyadicCube.mk k), Q.weight α :=
     Finset.sum_coe_sort (ℱ.image (UnitDyadicCube.mk k)) (fun Q ↦ Q.weight α)
   rw [h𝒰fin, tsum_fintype, hsum_sort]
@@ -1036,7 +1042,7 @@ theorem dyadicUnitContent_singleton_zero_one :
     simp only [Q, PiLp.zero_apply, Nat.cast_zero, zero_mul, le_refl, zero_add, one_mul, true_and]
     positivity
   refine (iInf₂_le ({Q} : Set (UnitDyadicCube 1)) hcov).trans ?_
-  have hsum : ∑' R : ({Q} : Set (UnitDyadicCube 1)), R.1.weight 1 = Q.weight 1 := by
+  have hsum : ∑' R : ({Q} : Set (UnitDyadicCube 1)), R.val.weight 1 = Q.weight 1 := by
     rw [tsum_fintype]; simp
   rw [hsum]
   have hw : Q.weight 1 = ((2 : ℝ≥0∞)⁻¹) ^ k := by

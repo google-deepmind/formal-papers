@@ -81,6 +81,8 @@ Krasner `(m, n)`-hyperrings under standard Lean axioms:
   `doi:10.1142/s1793557120500266`.
 - N. Jacobson, *Structure of Rings*, Amer. Math. Soc., Providence, RI, 1956,
   ISBN `9780821810378`.
+* Mahdi Anbarloei, *Merging N-hyperideals and J-hyperideals in one frame*, arXiv:2405.01294
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

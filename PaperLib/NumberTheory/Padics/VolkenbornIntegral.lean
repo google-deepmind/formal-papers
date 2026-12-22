@@ -474,7 +474,7 @@ theorem volkenbornIntegral_tsum_of_contDiffOne {f : ℕ → ℤ_[p] → E} {Φ :
       ((Φ n).norm_coe_le_norm (x, 0))
   have hsumm_Φ : Summable Φ := summable_of_norm_zero hΦ0
   let Ψ : C(ℤ_[p] × ℤ_[p], E) := ∑' n, Φ n
-  have hΨ_apply := ContinuousMap.hasSum_apply hsumm_Φ.hasSum
+  have hΨ_apply := hasSum_apply hsumm_Φ.hasSum
   have hΨ_sub : ∀ x y : ℤ_[p],
       (∑' n, f n x) - (∑' n, f n y) = ((x - y : ℤ_[p]) : ℚ_[p]) • Ψ (x, y) := fun x y ↦
     ((hsumm_f x).hasSum.sub (hsumm_f y).hasSum).unique <| by
@@ -503,7 +503,7 @@ theorem volkenbornIntegral_tsum_of_contDiffOne {f : ℕ → ℤ_[p] → E} {Φ :
         (VolkenbornIntegrable.sum (Finset.range M) fun n _ ↦ (hfn_c1 n).volkenbornIntegrable)],
     norm_neg]
   refine norm_volkenbornIntegral_le_of_quotient (Φ := Ψ - ∑ n ∈ Finset.range M, Φ n) fun x y ↦ ?_
-  simp only [ContinuousMap.sub_apply, ContinuousMap.coe_sum, Finset.sum_apply, smul_sub,
+  simp only [sub_apply, FunLike.coe_sum, Finset.sum_apply, smul_sub,
     Finset.smul_sum, ← hΨ_sub x y, ← hsub _ x y, Finset.sum_sub_distrib]; abel
 end Complete
 end ContDiffOneIntegrability
@@ -797,7 +797,7 @@ theorem continuous_nonVolkenbornIntegrableWitness :
     (tendsto_pow_atTop_nhds_zero_of_lt_one (by positivity)
       (inv_lt_one_of_one_lt₀ (mod_cast hp.out.one_lt)))
   rw [show nonVolkenbornIntegrableWitness p = ⇑(∑' m, term m) from
-    funext fun x ↦ (ContinuousMap.hasSum_apply hs.hasSum x).tsum_eq]
+    funext fun x ↦ (hasSum_apply hs.hasSum x).tsum_eq]
   exact (∑' m, term m).continuous
 
 /-- Exact evaluation of odd partial averages: $S_{2m+1}(f) = \sum_{j=1}^m p^{-(j+1)}$. -/

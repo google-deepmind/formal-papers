@@ -141,18 +141,18 @@ private lemma coeff_logDeriv_mul_shear {R : Type*} [CommRing R]
 
 private lemma coeff_jetPoly {R : Type*} [CommRing R] (m : ℕ) (v : Fin (m + 1) → R)
     (i : ℕ) (hi : i ≤ m) :
-    PowerSeries.coeff i (∑ j : Fin (m + 1), PowerSeries.C (v j) * PowerSeries.X ^ j.1) =
+    PowerSeries.coeff i (∑ j : Fin (m + 1), PowerSeries.C (v j) * PowerSeries.X ^ j.val) =
       v ⟨i, Nat.lt_succ_of_le hi⟩ := by
   simp only [map_sum, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow]
   rw [Finset.sum_eq_single ⟨i, Nat.lt_succ_of_le hi⟩]
   · simp
-  · intro j _ hj; simp [show i ≠ j.1 from fun h ↦ hj (Fin.ext h.symm)]
+  · intro j _ hj; simp [show i ≠ j.val from fun h ↦ hj (Fin.ext h.symm)]
   · intro h; exact (h (Finset.mem_univ _)).elim
 
 private noncomputable def jetLogDerivCoeff {R : Type*} [Field R]
     (m : ℕ) (U : PowerSeries R) (v : Fin (m + 1) → R) : R :=
   let _ := Classical.propDecidable
-  let g : PowerSeries R := ∑ i : Fin (m + 1), PowerSeries.C (v i) * PowerSeries.X ^ i.1
+  let g : PowerSeries R := ∑ i : Fin (m + 1), PowerSeries.C (v i) * PowerSeries.X ^ i.val
   if hv : v ⟨0, Nat.succ_pos m⟩ ≠ 0 then
     have hu : IsUnit g := PowerSeries.isUnit_iff_constantCoeff.mpr (by
       rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, coeff_jetPoly m v 0 (Nat.zero_le m)]
@@ -162,7 +162,7 @@ private noncomputable def jetLogDerivCoeff {R : Type*} [Field R]
 
 private lemma jetLogDerivCoeff_eq_of_powerSeries {R : Type*} [Field R]
     {m : ℕ} (hm : 1 ≤ m) (U g h : PowerSeries R) (hh : g * h = 1) (v : Fin (m + 1) → R)
-    (hv : ∀ i : Fin (m + 1), PowerSeries.coeff i.1 g = v i) :
+    (hv : ∀ i : Fin (m + 1), PowerSeries.coeff i.val g = v i) :
     jetLogDerivCoeff m U v = PowerSeries.coeff (m - 1) (U * (h * d⁄dX g)) := by
   have hv0 : v ⟨0, Nat.succ_pos m⟩ ≠ 0 := by
     rw [← hv ⟨0, Nat.succ_pos m⟩]; intro h0
@@ -172,7 +172,7 @@ private lemma jetLogDerivCoeff_eq_of_powerSeries {R : Type*} [Field R]
       PowerSeries.coeff_zero_eq_constantCoeff_apply, map_one] at h1
     exact zero_ne_one h1
   unfold jetLogDerivCoeff; dsimp only; split_ifs
-  have hu : IsUnit (∑ i : Fin (m + 1), PowerSeries.C (v i) * PowerSeries.X ^ i.1) :=
+  have hu : IsUnit (∑ i : Fin (m + 1), PowerSeries.C (v i) * PowerSeries.X ^ i.val) :=
     PowerSeries.isUnit_iff_constantCoeff.mpr (by
       rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, coeff_jetPoly m v 0 (Nat.zero_le m)]
       exact hv0.isUnit)
@@ -184,28 +184,28 @@ private lemma jetLogDerivCoeff_shear {R : Type*} [Field R]
     {m : ℕ} (hm : 1 ≤ m) (U : PowerSeries R) (v : Fin (m + 1) → R)
     (hv0 : v ⟨0, Nat.succ_pos m⟩ ≠ 0) (α : R) :
     let v' : Fin (m + 1) → R := fun i ↦
-      if i.1 = m then v i + α * v ⟨0, Nat.succ_pos m⟩ else v i
+      if i.val = m then v i + α * v ⟨0, Nat.succ_pos m⟩ else v i
     jetLogDerivCoeff m U v' =
       jetLogDerivCoeff m U v + PowerSeries.constantCoeff U * ((m : R) * α) := by
   intro v'
-  set g₁ : PowerSeries R := ∑ i : Fin (m + 1), PowerSeries.C (v i) * PowerSeries.X ^ i.1
+  set g₁ : PowerSeries R := ∑ i : Fin (m + 1), PowerSeries.C (v i) * PowerSeries.X ^ i.val
   obtain ⟨u, hu_eq⟩ : IsUnit g₁ := PowerSeries.isUnit_iff_constantCoeff.mpr (by
     rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, coeff_jetPoly m v 0 (Nat.zero_le m)]
     exact hv0.isUnit)
   have hh₁ : g₁ * (u⁻¹ : (PowerSeries R)ˣ).val = 1 := by rw [← hu_eq]; exact Units.mul_inv u
   obtain ⟨h', hh', hlt, hm_eq, hshear⟩ := coeff_logDeriv_mul_shear U hh₁ hm α
   have h1 := jetLogDerivCoeff_eq_of_powerSeries hm U g₁ u⁻¹.val hh₁ v fun i ↦
-    coeff_jetPoly m v i.1 (Nat.lt_succ_iff.mp i.2)
+    coeff_jetPoly m v i.val (Nat.lt_succ_iff.mp i.isLt)
   have h2 : jetLogDerivCoeff m U v' =
       PowerSeries.coeff (m - 1)
         (U * (h' * d⁄dX (g₁ * (1 + PowerSeries.C α * PowerSeries.X ^ m)))) := by
     refine jetLogDerivCoeff_eq_of_powerSeries hm U _ h' hh' v' fun i ↦ ?_
-    by_cases him : i.1 = m
+    by_cases him : i.val = m
     · simp only [v', him, ↓reduceIte]
       rw [hm_eq, coeff_jetPoly m v m le_rfl, coeff_jetPoly m v 0 (Nat.zero_le m)]
       congr 1; exact congrArg v (Fin.ext him.symm)
-    · have hilt : i.1 < m := lt_of_le_of_ne (Nat.lt_succ_iff.mp i.2) him
-      simp only [v', him, ↓reduceIte]; rw [hlt i.1 hilt, coeff_jetPoly m v i.1 hilt.le]
+    · have hilt : i.val < m := lt_of_le_of_ne (Nat.lt_succ_iff.mp i.isLt) him
+      simp only [v', him, ↓reduceIte]; rw [hlt i.val hilt, coeff_jetPoly m v i.val hilt.le]
   rw [h2, hshear, ← h1]
 
 end PowerSeriesShear
@@ -221,17 +221,17 @@ private lemma divFieldTraceEval_principal_add_eq_sub_sum_jet (p : ℕ)
     (S : Finset (Place k K)) (m : Place k K → ℕ)
     {x : K} (hprime : ∀ P ∈ S, ¬ p ∣ m P) (hreg : ∀ P : Place k K, P ∉ S → x ∈ P.integers)
     (t : Place k K → K) (ht : ∀ P, P.ord (t P) = 1)
-    (uS : ∀ P : S, P.1.integers) (huS : ∀ P : S, (uS P : K) = t P.1 ^ m P.1 * x)
+    (uS : ∀ P : S, P.val.integers) (huS : ∀ P : S, (uS P : K) = t P.val ^ m P.val * x)
     (D₀ : Divisor k K) {h : K} (hh0 : h ≠ 0) (hhS : ∀ P ∈ S, P.ord h = 0) :
     divFieldTraceEval x (Divisor.principal hK (Units.mk0 h hh0) + D₀) =
       divFieldTraceEval x D₀ -
         ∑ P : S,
-          Algebra.trace k P.1.ResidueField
-            (jetLogDerivCoeff (m P.1)
-              (P.1.powerSeriesExpansionResidueField (ht P.1) (uS P))
-              (fun i : Fin (m P.1 + 1) ↦
-                PowerSeries.coeff i.1 (P.1.powerSeriesExpansionResidueField (ht P.1)
-                  ⟨h, P.1.mem_integers_iff_ord_nonneg.mpr (by rw [hhS P.1 P.2])⟩))) := by
+          Algebra.trace k P.val.ResidueField
+            (jetLogDerivCoeff (m P.val)
+              (P.val.powerSeriesExpansionResidueField (ht P.val) (uS P))
+              (fun i : Fin (m P.val + 1) ↦
+                PowerSeries.coeff i.val (P.val.powerSeriesExpansionResidueField (ht P.val)
+                  ⟨h, P.val.mem_integers_iff_ord_nonneg.mpr (by rw [hhS P.val P.property])⟩))) := by
   classical
   have htr : ∀ P : Place k K, Transcendental k (t P) :=
     fun P ↦ (P.transcendental_and_isSeparable_adjoin_of_ord_eq_one hK (ht P)).1
@@ -269,42 +269,49 @@ private lemma divFieldTraceEval_principal_add_eq_sub_sum_jet (p : ℕ)
       P.traceResidue_mul_inv_uniformizer (ht P), ← placeFieldTraceEval_of_mem_integers hxint,
       zsmul_eq_mul]
   have hterm_mem : ∀ P : S,
-      P.1.traceResidue (ht P.1) ((kaehlerBasisOfSeparating (htr P.1)).coord () ω) =
-        Algebra.trace k P.1.ResidueField
-          (jetLogDerivCoeff (m P.1)
-            (P.1.powerSeriesExpansionResidueField (ht P.1) (uS P))
-            (fun i : Fin (m P.1 + 1) ↦
-              PowerSeries.coeff i.1 (P.1.powerSeriesExpansionResidueField (ht P.1)
-                ⟨h, P.1.mem_integers_iff_ord_nonneg.mpr (by rw [hhS P.1 P.2])⟩))) := fun P ↦ by
-    rw [hcoord P.1, Place.traceResidue_apply]; congr 1
-    have hmpos : 1 ≤ m P.1 := Nat.pos_of_ne_zero fun h0 ↦ hprime P.1 P.2 (h0 ▸ dvd_zero p)
-    have hh_mem : h ∈ P.1.integers := P.1.mem_integers_iff_ord_nonneg.mpr (by rw [hhS P.1 P.2])
-    let hP : P.1.integers := ⟨h, hh_mem⟩
-    let hinvP : P.1.integers :=
-      ⟨h⁻¹, P.1.mem_integers_iff_ord_nonneg.mpr (by rw [P.1.ord_inv, hhS P.1 P.2, neg_zero])⟩
-    let dhP : P.1.integers :=
-      ⟨derivativeOfSeparating (htr P.1) h,
-        P.1.derivativeOfSeparating_mem_integers (ht P.1) (htr P.1) hh_mem⟩
-    have hprod_eq : t P.1 ^ (m P.1 - 1 + 1) * (x * h⁻¹ * derivativeOfSeparating (htr P.1) h) =
-        ((uS P * (hinvP * dhP) : P.1.integers) : K) := by
+      P.val.traceResidue (ht P.val) ((kaehlerBasisOfSeparating (htr P.val)).coord () ω) =
+        Algebra.trace k P.val.ResidueField
+          (jetLogDerivCoeff (m P.val)
+            (P.val.powerSeriesExpansionResidueField (ht P.val) (uS P))
+            (fun i : Fin (m P.val + 1) ↦
+              PowerSeries.coeff i.val (P.val.powerSeriesExpansionResidueField (ht P.val)
+                ⟨h, P.val.mem_integers_iff_ord_nonneg.mpr (by rw [hhS P.val P.property])⟩))) :=
+                    fun P ↦ by
+    rw [hcoord P.val, Place.traceResidue_apply]; congr 1
+    have hmpos : 1 ≤ m P.val :=
+        Nat.pos_of_ne_zero fun h0 ↦ hprime P.val P.property (h0 ▸ dvd_zero p)
+    have hh_mem : h ∈ P.val.integers :=
+        P.val.mem_integers_iff_ord_nonneg.mpr (by rw [hhS P.val P.property])
+    let hP : P.val.integers := ⟨h, hh_mem⟩
+    let hinvP : P.val.integers :=
+      ⟨h⁻¹, P.val.mem_integers_iff_ord_nonneg.mpr
+          (by rw [P.val.ord_inv, hhS P.val P.property, neg_zero])⟩
+    let dhP : P.val.integers :=
+      ⟨derivativeOfSeparating (htr P.val) h,
+        P.val.derivativeOfSeparating_mem_integers (ht P.val) (htr P.val) hh_mem⟩
+    have hprod_eq : t P.val ^ (m P.val - 1 + 1) * (x * h⁻¹ * derivativeOfSeparating (htr P.val) h) =
+        ((uS P * (hinvP * dhP) : P.val.integers) : K) := by
       rw [Nat.sub_add_cancel hmpos]; change _ = (uS P : K) * (h⁻¹ * _); rw [huS P]; ring
-    have hprod_mem : t P.1 ^ (m P.1 - 1 + 1) * (x * h⁻¹ * derivativeOfSeparating (htr P.1) h) ∈
-        P.1.integers := hprod_eq ▸ (uS P * (hinvP * dhP)).2
-    rw [P.1.residueResidueField_eq_coeff_powerSeriesExpansionResidueField (ht P.1) (m P.1 - 1)
-      hprod_mem, show (⟨_, hprod_mem⟩ : P.1.integers) = uS P * (hinvP * dhP) from
+    have hprod_mem : t P.val ^ (m P.val - 1 +
+        1) * (x * h⁻¹ * derivativeOfSeparating (htr P.val) h) ∈
+        P.val.integers := hprod_eq ▸ (uS P * (hinvP * dhP)).property
+    rw [P.val.residueResidueField_eq_coeff_powerSeriesExpansionResidueField (ht P.val) (m P.val - 1)
+      hprod_mem, show (⟨_, hprod_mem⟩ : P.val.integers) = uS P * (hinvP * dhP) from
         Subtype.ext hprod_eq,
-      map_mul (P.1.powerSeriesExpansionResidueField (ht P.1)),
-      map_mul (P.1.powerSeriesExpansionResidueField (ht P.1))]
-    set U := P.1.powerSeriesExpansionResidueField (ht P.1) (uS P)
-    set G := P.1.powerSeriesExpansionResidueField (ht P.1) hP
-    set Hinv := P.1.powerSeriesExpansionResidueField (ht P.1) hinvP
-    set dH := P.1.powerSeriesExpansionResidueField (ht P.1) dhP
+      map_mul (P.val.powerSeriesExpansionResidueField (ht P.val)),
+      map_mul (P.val.powerSeriesExpansionResidueField (ht P.val))]
+    set U := P.val.powerSeriesExpansionResidueField (ht P.val) (uS P)
+    set G := P.val.powerSeriesExpansionResidueField (ht P.val) hP
+    set Hinv := P.val.powerSeriesExpansionResidueField (ht P.val) hinvP
+    set dH := P.val.powerSeriesExpansionResidueField (ht P.val) dhP
     have hGH : G * Hinv = 1 := by
       rw [← map_mul, show hP * hinvP = 1 from Subtype.ext (mul_inv_cancel₀ hh0), map_one]
-    have hdH : dH = d⁄dX G := HahnSeries.ofPowerSeries_injective (Γ := ℤ) (R := P.1.ResidueField)
-      (by rw [PowerSeries.coe_derivative, ← P.1.laurentSeriesExpansionResidueField_coe (ht P.1) dhP,
-            ← P.1.laurentSeriesExpansionResidueField_coe (ht P.1) hP]
-          exact P.1.laurentSeriesExpansionResidueField_derivativeOfSeparating (ht P.1) (htr P.1) h)
+    have hdH : dH = d⁄dX G := HahnSeries.ofPowerSeries_injective (Γ := ℤ) (R := P.val.ResidueField)
+      (by rw [PowerSeries.coe_derivative, ← P.val.laurentSeriesExpansionResidueField_coe
+          (ht P.val) dhP,
+            ← P.val.laurentSeriesExpansionResidueField_coe (ht P.val) hP]
+          exact P.val.laurentSeriesExpansionResidueField_derivativeOfSeparating (ht P.val)
+              (htr P.val) h)
     rw [hdH]; exact (jetLogDerivCoeff_eq_of_powerSeries hmpos U G Hinv hGH _ fun _ ↦ rfl).symm
   set Dp : Divisor k K := Divisor.principal hK (Units.mk0 h hh0)
   have hdisj : Disjoint S Dp.support := Finset.disjoint_left.mpr fun P hPS hPD ↦ by
@@ -355,35 +362,38 @@ private lemma sum_completeLinearSystemDisjoint_eq_zero (p : ℕ) [Fact p.Prime]
     rintro rfl
     have hm0 : 0 < m P₀ := Nat.pos_of_ne_zero fun h0 ↦ hprime P₀ hP₀ (h0 ▸ dvd_zero p)
     have := hord P₀ hP₀; rw [P₀.ord_zero] at this; omega
-  let uS : ∀ P : S, P.1.integers := fun P ↦
-    ⟨t P.1 ^ m P.1 * x, by
-      rw [P.1.mem_integers_iff_ord_nonneg, P.1.ord_mul (pow_ne_zero _ (ht0 P.1)) hx0,
-        P.1.ord_pow, ht P.1, mul_one, hord P.1 P.2, add_neg_cancel]⟩
+  let uS : ∀ P : S, P.val.integers := fun P ↦
+    ⟨t P.val ^ m P.val * x, by
+      rw [P.val.mem_integers_iff_ord_nonneg, P.val.ord_mul (pow_ne_zero _ (ht0 P.val)) hx0,
+        P.val.ord_pow, ht P.val, mul_one, hord P.val P.property, add_neg_cancel]⟩
   have hmem_int : ∀ (h : ↥(riemannRochSpace D₀)) (P : Place k K), P ∈ S → (h : K) ∈ P.integers :=
     fun h P hPS ↦ by
       rcases eq_or_ne (h : K) 0 with h0 | hne
       · rw [h0]; exact P.integers.zero_mem
       · rw [P.mem_integers_iff_ord_nonneg]
-        simpa [hD₀_disj P hPS] using (mem_riemannRochSpace_iff_neg_le_ord hne).mp h.2 P
-  let V := ∀ P : S, Fin (m P.1 + 1) → P.1.ResidueField
+        simpa [hD₀_disj P hPS] using (mem_riemannRochSpace_iff_neg_le_ord hne).mp h.property P
+  let V := ∀ P : S, Fin (m P.val + 1) → P.val.ResidueField
   have _ : FiniteDimensional k V := inferInstance
   have _ : Finite V := Module.finite_of_finite k
   let ev : ↥(riemannRochSpace D₀) →ₗ[k] V :=
     { toFun := fun h P i ↦
-        PowerSeries.coeff i.1
-          (P.1.powerSeriesExpansionResidueField (ht P.1) ⟨(h : K), hmem_int h P.1 P.2⟩)
+        PowerSeries.coeff i.val
+          (P.val.powerSeriesExpansionResidueField (ht P.val) ⟨(h : K), hmem_int h P.val P.property⟩)
       map_add' := fun h₁ h₂ ↦ by
         ext P i
-        rw [show (⟨((h₁ + h₂ : ↥(riemannRochSpace D₀)) : K), hmem_int _ P.1 P.2⟩ : P.1.integers) =
-          ⟨h₁.1, hmem_int h₁ P.1 P.2⟩ + ⟨h₂.1, hmem_int h₂ P.1 P.2⟩ from rfl, map_add, map_add]; rfl
+        rw [show (⟨((h₁ +
+            h₂ : ↥(riemannRochSpace D₀)) : K), hmem_int _ P.val P.property⟩ : P.val.integers) =
+          ⟨h₁.val, hmem_int h₁ P.val P.property⟩ +
+              ⟨h₂.val, hmem_int h₂ P.val P.property⟩ from rfl, map_add, map_add]; rfl
       map_smul' := fun c h ↦ by
         ext P i
-        rw [show (⟨((c • h : ↥(riemannRochSpace D₀)) : K), hmem_int _ P.1 P.2⟩ : P.1.integers) =
-          algebraMap k P.1.integers c * ⟨h.1, hmem_int h P.1 P.2⟩ from
-            Subtype.ext (Algebra.smul_def c h.1),
+        rw [show (⟨((c • h : ↥(riemannRochSpace D₀)) : K), hmem_int _ P.val P.property⟩ :
+            P.val.integers) =
+          algebraMap k P.val.integers c * ⟨h.val, hmem_int h P.val P.property⟩ from
+            Subtype.ext (Algebra.smul_def c h.val),
           map_mul, AlgHom.commutes,
-          IsScalarTower.algebraMap_apply k P.1.ResidueField (P.1.ResidueField⟦X⟧) c]
-        change PowerSeries.coeff i.1 (PowerSeries.C (algebraMap k P.1.ResidueField c) * _) = _
+          IsScalarTower.algebraMap_apply k P.val.ResidueField (P.val.ResidueField⟦X⟧) c]
+        change PowerSeries.coeff i.val (PowerSeries.C (algebraMap k P.val.ResidueField c) * _) = _
         rw [PowerSeries.coeff_C_mul, ← Algebra.smul_def]; rfl }
   set D_cond : Divisor k K := ∑ P ∈ S, ((m P : ℤ) + 1) • ofPoint P
   have hdeg_cond : Divisor.degree D_cond = ∑ P ∈ S, ((m P : ℤ) + 1) * (P.degree : ℤ) := by
@@ -413,31 +423,33 @@ private lemma sum_completeLinearSystemDisjoint_eq_zero (p : ℕ) [Fact p.Prime]
       by_cases hPS : P ∈ S
       · have hfilt : (h : K) ∈ P.filtration ((m P + 1 : ℕ) : ℤ) := by
           rw [P.mem_filtration_iff_le_order_powerSeriesExpansionResidueField (ht P) (m P + 1)
-            ⟨h.1, hmem_int h P hPS⟩, PowerSeries.nat_le_order_iff]
+            ⟨h.val, hmem_int h P hPS⟩, PowerSeries.nat_le_order_iff]
           exact fun i hi ↦ congrFun (congrFun hev ⟨P, hPS⟩) ⟨i, hi⟩
         have hord_ge := (P.mem_filtration_iff_le_ord hne).mp hfilt
         rw [coeff_sub, hD₀_disj P hPS, hcoeff_Dcond P]; simp only [hPS, ↓reduceIte]
         push_cast at hord_ge; omega
       · rw [coeff_sub, hcoeff_Dcond P]; simp only [hPS, ↓reduceIte, sub_zero]
-        exact (mem_riemannRochSpace_iff_neg_le_ord hne).mp h.2 P
+        exact (mem_riemannRochSpace_iff_neg_le_ord hne).mp h.property P
     · ext P i; change ev h P i = 0
       rcases eq_or_ne (h : K) 0 with h0 | hne
       · simp only [ev, LinearMap.coe_mk, AddHom.coe_mk,
-          show (⟨(h : K), hmem_int h P.1 P.2⟩ : P.1.integers) = 0 from Subtype.ext h0, map_zero]
-      · have hord_le := (mem_riemannRochSpace_iff_neg_le_ord hne).mp hmem P.1
-        rw [coeff_sub, hD₀_disj P.1 P.2, hcoeff_Dcond P.1] at hord_le
-        simp only [P.2, ↓reduceIte] at hord_le
-        have hfilt := (P.1.mem_filtration_iff_le_ord hne).mpr (by push_cast; omega :
-          ((m P.1 + 1 : ℕ) : ℤ) ≤ P.1.ord (h : K))
+          show (⟨(h : K), hmem_int h P.val P.property⟩ : P.val.integers) =
+              0 from Subtype.ext h0, map_zero]
+      · have hord_le := (mem_riemannRochSpace_iff_neg_le_ord hne).mp hmem P.val
+        rw [coeff_sub, hD₀_disj P.val P.property, hcoeff_Dcond P.val] at hord_le
+        simp only [P.property, ↓reduceIte] at hord_le
+        have hfilt := (P.val.mem_filtration_iff_le_ord hne).mpr (by push_cast; omega :
+          ((m P.val + 1 : ℕ) : ℤ) ≤ P.val.ord (h : K))
         exact (PowerSeries.nat_le_order_iff.mp
-          ((P.1.mem_filtration_iff_le_order_powerSeriesExpansionResidueField (ht P.1) (m P.1 + 1)
-            ⟨h.1, hmem_int h P.1 P.2⟩).mp hfilt)) i.1 i.2
+          ((P.val.mem_filtration_iff_le_order_powerSeriesExpansionResidueField (ht P.val)
+              (m P.val + 1)
+            ⟨h.val, hmem_int h P.val P.property⟩).mp hfilt)) i.val i.isLt
   have hfin_ker : Module.finrank k (LinearMap.ker ev) = Divisor.dim (D₀ - D_cond) := by
     have hle_sub : riemannRochSpace (D₀ - D_cond) ≤ riemannRochSpace D₀ := by
       refine riemannRochSpace_mono ?_; rw [sub_le_self_iff]
       exact le_iff.mpr fun P ↦ by rw [coeff_zero, hcoeff_Dcond P]; split_ifs <;> positivity
     let e_ker : LinearMap.ker ev ≃ₗ[k] ↥(riemannRochSpace (D₀ - D_cond)) :=
-      { toFun := fun ⟨h, hh⟩ ↦ ⟨h.1, (hker_iff h).mp hh⟩, map_add' := fun _ _ ↦ rfl,
+      { toFun := fun ⟨h, hh⟩ ↦ ⟨h.val, (hker_iff h).mp hh⟩, map_add' := fun _ _ ↦ rfl,
         map_smul' := fun _ _ ↦ rfl,
         invFun := fun ⟨z, hz⟩ ↦ ⟨⟨z, hle_sub hz⟩, (hker_iff ⟨z, hle_sub hz⟩).mpr hz⟩,
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
@@ -453,7 +465,7 @@ private lemma sum_completeLinearSystemDisjoint_eq_zero (p : ℕ) [Fact p.Prime]
       (by rw [map_sub, hdeg_cond]; omega)
   have hfin_V : (Module.finrank k V : ℤ) = Divisor.degree D_cond := by
     rw [hdeg_cond]
-    change (Module.finrank k (∀ P : S, Fin (m P.1 + 1) → P.1.ResidueField) : ℤ) = _
+    change (Module.finrank k (∀ P : S, Fin (m P.val + 1) → P.val.ResidueField) : ℤ) = _
     rw [Module.finrank_pi_fintype]
     simp_rw [Module.finrank_pi_fintype, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
       smul_eq_mul, ← Place.degree_eq_finrank]
@@ -478,14 +490,14 @@ private lemma sum_completeLinearSystemDisjoint_eq_zero (p : ℕ) [Fact p.Prime]
       h ∈ L_unit ↔ (h : K) ≠ 0 ∧ ∀ P ∈ S, P.ord (h : K) = 0 := fun h ↦ by
     simp only [L_unit, V_unit, Finset.mem_filter, Finset.mem_univ, true_and, Subtype.forall]
     have hpt : ∀ (P : Place k K) (hPS : P ∈ S),
-        ev h ⟨P, hPS⟩ ⟨0, Nat.succ_pos _⟩ ≠ 0 ↔ IsUnit (⟨h.1, hmem_int h P hPS⟩ : P.integers) :=
+        ev h ⟨P, hPS⟩ ⟨0, Nat.succ_pos _⟩ ≠ 0 ↔ IsUnit (⟨h.val, hmem_int h P hPS⟩ : P.integers) :=
       fun P hPS ↦ by
         change PowerSeries.coeff 0 (P.powerSeriesExpansionResidueField (ht P) _) ≠ 0 ↔ _
         rw [PowerSeries.coeff_zero_eq_constantCoeff_apply,
           P.constantCoeff_powerSeriesExpansionResidueField (ht P),
           IsLocalRing.residue_ne_zero_iff_isUnit]
     refine ⟨fun hall ↦ ?_, fun ⟨hne0, hord0⟩ P hPS ↦ (hpt P hPS).mpr <|
-      isUnit_iff_exists_inv.mpr ⟨⟨h.1⁻¹, P.mem_integers_iff_ord_nonneg.mpr
+      isUnit_iff_exists_inv.mpr ⟨⟨h.val⁻¹, P.mem_integers_iff_ord_nonneg.mpr
         (by rw [P.ord_inv, hord0 P hPS, neg_zero])⟩, Subtype.ext (mul_inv_cancel₀ hne0)⟩⟩
     have hne0 : (h : K) ≠ 0 := fun h0 ↦ ((hpt P₀ hP₀).mp (hall P₀ hP₀)).ne_zero (Subtype.ext h0)
     refine ⟨hne0, fun P hPS ↦ ?_⟩
@@ -498,20 +510,21 @@ private lemma sum_completeLinearSystemDisjoint_eq_zero (p : ℕ) [Fact p.Prime]
         rw [show ((w : P.integers) : K) = (h : K) from congrArg Subtype.val hw] at hmul
         rw [mul_inv_cancel₀ hne0, hmul])
     have hle : P.ord (h : K) ≤ 0 := by
-      have := P.mem_integers_iff_ord_nonneg.mp (hinv_eq ▸ ((w⁻¹ : (P.integers)ˣ) : P.integers).2)
+      have := P.mem_integers_iff_ord_nonneg.mp (hinv_eq ▸ ((w⁻¹ :
+          (P.integers)ˣ) : P.integers).property)
       rw [P.ord_inv] at this; omega
     omega
   let φ : ↥(riemannRochSpace D₀) → Divisor k K := fun h ↦
-    if hh : (h : K) ≠ 0 then Divisor.principal hK (Units.mk0 h.1 hh) + D₀ else 0
+    if hh : (h : K) ≠ 0 then Divisor.principal hK (Units.mk0 h.val hh) + D₀ else 0
   have hφ_of : ∀ (h : ↥(riemannRochSpace D₀)) (hh : (h : K) ≠ 0),
-      φ h = Divisor.principal hK (Units.mk0 h.1 hh) + D₀ := fun h hh ↦ by
+      φ h = Divisor.principal hK (Units.mk0 h.val hh) + D₀ := fun h hh ↦ by
     dsimp only [φ]; split_ifs; rfl
   have hφ_maps : ∀ h ∈ L_unit, φ h ∈ C_disj := fun h hh ↦ by
     obtain ⟨hne0, hord0⟩ := (hmem_L_unit h).mp hh
     rw [hφ_of h hne0]; simp only [C_disj, Finset.mem_filter, Set.Finite.mem_toFinset]
     exact ⟨((Place.orderSystem hK).mem_completeLinearSystem).mpr
-      ⟨(mem_riemannRochSpace_units_iff hK).mp h.2, (Divisor.linearlyEquivalent_iff hK).mpr
-        ⟨(Units.mk0 h.1 hne0)⁻¹, by rw [Divisor.principal_inv]; abel⟩⟩, fun P hPS ↦ by
+      ⟨(mem_riemannRochSpace_units_iff hK).mp h.property, (Divisor.linearlyEquivalent_iff hK).mpr
+        ⟨(Units.mk0 h.val hne0)⁻¹, by rw [Divisor.principal_inv]; abel⟩⟩, fun P hPS ↦ by
       rw [coeff_add, Divisor.coeff_principal, Units.val_mk0, hord0 P hPS, hD₀_disj P hPS, add_zero]⟩
   have hφ_fiber_card : ∀ D ∈ C_disj,
       (L_unit.filter fun h ↦ φ h = D).card = Fintype.card k - 1 := fun D hD ↦ by
@@ -569,8 +582,8 @@ private lemma sum_completeLinearSystemDisjoint_eq_zero (p : ℕ) [Fact p.Prime]
     have := Fintype.one_lt_card (α := k)
     exact (mul_eq_zero.mp hsum_L_eq.symm).resolve_left (Nat.cast_ne_zero.mpr (by omega))
   let Ψ : V → k := fun v ↦
-    ∑ P : S, Algebra.trace k P.1.ResidueField
-      (jetLogDerivCoeff (m P.1) (P.1.powerSeriesExpansionResidueField (ht P.1) (uS P)) (v P))
+    ∑ P : S, Algebra.trace k P.val.ResidueField
+      (jetLogDerivCoeff (m P.val) (P.val.powerSeriesExpansionResidueField (ht P.val) (uS P)) (v P))
   have hrec : ∀ h ∈ L_unit, divFieldTraceEval x (φ h) = divFieldTraceEval x D₀ - Ψ (ev h) :=
     fun h hh ↦ by
       obtain ⟨hne, hord0⟩ := (hmem_L_unit h).mp hh
@@ -581,12 +594,13 @@ private lemma sum_completeLinearSystemDisjoint_eq_zero (p : ℕ) [Fact p.Prime]
       (L_unit.filter fun h ↦ ev h = v).card = Fintype.card (LinearMap.ker ev) := fun v hv ↦ by
     obtain ⟨h_v, hh_v⟩ := hev_surj v
     have hbij : L_unit.filter (fun h ↦ ev h = v) =
-        Finset.univ.image (fun z : LinearMap.ker ev ↦ h_v + z.1) := by
+        Finset.univ.image (fun z : LinearMap.ker ev ↦ h_v + z.val) := by
       ext h; simp only [Finset.mem_filter, Finset.mem_image, Finset.mem_univ, true_and]
       refine ⟨fun ⟨_, hevh⟩ ↦ ⟨⟨h - h_v, by rw [LinearMap.mem_ker, map_sub, hevh, hh_v, sub_self]⟩,
           add_sub_cancel h_v h⟩, ?_⟩
       rintro ⟨z, rfl⟩
-      have hevz : ev (h_v + z.1) = v := by rw [map_add, hh_v, LinearMap.mem_ker.mp z.2, add_zero]
+      have hevz : ev (h_v + z.val) = v := by
+          rw [map_add, hh_v, LinearMap.mem_ker.mp z.property, add_zero]
       exact ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hevz ▸ hv⟩, hevz⟩
     rw [hbij, Finset.card_image_of_injective _ (fun _ _ h ↦ Subtype.ext (add_left_cancel h)),
       Finset.card_univ]
@@ -639,7 +653,7 @@ private lemma sum_completeLinearSystemDisjoint_eq_zero (p : ℕ) [Fact p.Prime]
       Algebra.trace_trace (R := ZMod p) (S := k) (T := P₀.ResidueField) β, hβ]
   let shearJet : P₀.ResidueField → (Fin (m P₀ + 1) → P₀.ResidueField) →
       (Fin (m P₀ + 1) → P₀.ResidueField) :=
-    fun c w i ↦ if i.1 = m P₀ then w i + c * w ⟨0, Nat.succ_pos _⟩ else w i
+    fun c w i ↦ if i.val = m P₀ then w i + c * w ⟨0, Nat.succ_pos _⟩ else w i
   let σ : V → V := fun v ↦ Function.update v P₀S (shearJet α (v P₀S))
   let σinv : V → V := fun v ↦ Function.update v P₀S (shearJet (-α) (v P₀S))
   have hshear_zero : ∀ c w, shearJet c w ⟨0, Nat.succ_pos _⟩ = w ⟨0, Nat.succ_pos _⟩ :=
@@ -669,8 +683,8 @@ private lemma sum_completeLinearSystemDisjoint_eq_zero (p : ℕ) [Fact p.Prime]
       show σ v P₀S = shearJet α (v P₀S) from Function.update_self P₀S _ v]
     have hsh := jetLogDerivCoeff_shear hm₀_pos U₀ (v P₀S) hv₀ α
     dsimp only at hsh
-    rw [show jetLogDerivCoeff (m P₀S.1)
-          (P₀S.1.powerSeriesExpansionResidueField (ht P₀S.1) (uS P₀S)) (shearJet α (v P₀S)) =
+    rw [show jetLogDerivCoeff (m P₀S.val)
+          (P₀S.val.powerSeriesExpansionResidueField (ht P₀S.val) (uS P₀S)) (shearJet α (v P₀S)) =
         jetLogDerivCoeff (m P₀) U₀ (v P₀S) +
           PowerSeries.constantCoeff U₀ * ((m P₀ : P₀.ResidueField) * α) from hsh, map_add]
     ring
@@ -814,7 +828,7 @@ theorem norm_sum_traceAddChar_placeFieldTraceEval_le (p : ℕ) [Fact p.Prime]
       ((Pa a : ℂ[X]) : PowerSeries ℂ) = artinSchreierFieldLSeries p S x a := fun a ha ↦ by
     ext n; rw [Polynomial.coeff_coe]
     simp only [Pa, Polynomial.finsetSum_coeff, Polynomial.coeff_monomial_apply,
-      Finset.sum_ite_eq', Finset.mem_range, Nat.lt_succ_iff]
+      Finset.sum_ite_eq, Finset.mem_range, Nat.lt_succ_iff]
     split_ifs with hle
     · rfl
     · exact (coeff_artinSchreierFieldLSeries_eq_zero_of_gt p hK hex S m ⟨P₀, hP₀⟩ hord hprime hreg
@@ -822,7 +836,7 @@ theorem norm_sum_traceAddChar_placeFieldTraceEval_le (p : ℕ) [Fact p.Prime]
   have hPa_deg : ∀ a : ZMod p, (Pa a).natDegree ≤ M := fun a ↦
     Polynomial.natDegree_le_iff_coeff_eq_zero.mpr fun n hn ↦ by
       simp only [Pa, Polynomial.finsetSum_coeff, Polynomial.coeff_monomial_apply,
-        Finset.sum_ite_eq', Finset.mem_range, show ¬ n < M + 1 by omega, ↓reduceIte]
+        Finset.sum_ite_eq, Finset.mem_range, show ¬ n < M + 1 by omega, ↓reduceIte]
   have hpoly : (TauCeti.zetaPolynomial k E).map (Int.castRingHom ℂ) =
       (TauCeti.zetaPolynomial k K).map (Int.castRingHom ℂ) *
         ∏ a ∈ Finset.univ.erase (0 : ZMod p), Pa a :=

@@ -31,6 +31,12 @@ via `TauCeti.schauderFixedPoint_closedConvex_continuousOn`.
   `exists_fixedPoint_coneAnnulus_of_norm_ge_on_coneTruncatedBall`,
   `exists_fixedPoint_coneAnnulus_of_coneFunctionalSlice`: Krasnosel'skii cone compression and
   expansion fixed-point theorems.
+
+## References
+
+* Cheikh Guendouz, Faouzi Haddouchi, Slimane Benaicha, *Existence of Positive Solutions for a
+  Nonlinear Third-order Integral Boundary Value Problem*, arXiv:1801.08990 (2018) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -104,14 +110,14 @@ def toPointedCone {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {K : Se
   carrier := K
   add_mem' hx hy := hK.add_mem hx hy
   zero_mem' := hK.zero_mem
-  smul_mem' c _ hx := hK.smul_mem c.2 hx
+  smul_mem' c _ hx := hK.smul_mem c.val_nonneg hx
 
 /-- Definitional equality for the bundled `PointedCone ℝ E` of a proper closed convex cone. -/
 lemma toPointedCone_def {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {K : Set E}
     (hK : IsProperConvexCone K) :
     hK.toPointedCone =
       { carrier := K, add_mem' := fun hx hy ↦ hK.add_mem hx hy,
-        zero_mem' := hK.zero_mem, smul_mem' := fun c _ hx ↦ hK.smul_mem c.2 hx } := rfl
+        zero_mem' := hK.zero_mem, smul_mem' := fun c _ hx ↦ hK.smul_mem c.val_nonneg hx } := rfl
 
 /-- The underlying set of `hK.toPointedCone` equals $K$. -/
 @[simp, grind =]

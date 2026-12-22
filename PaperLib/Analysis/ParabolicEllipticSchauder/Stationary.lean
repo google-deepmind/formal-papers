@@ -11,7 +11,7 @@ Building on `PaperLib.Analysis.ParabolicEllipticSchauder.TimeShift` and
 slice-trace retractions, idempotent projections, topological direct-sum splittings, and stationary
 elliptic–parabolic operator intertwining on closed space-time slabs:
 
-1. **Stationary embeddings and norm comparisons**: injectivity and exact norm preservation of
+1. **Stationary embeddings and norm comparisons**: injectivity of
    `HolderSpace.compSlabSpaceL` on nonempty slabs (`a ≤ b`), stationary embeddings
    `ParabolicC1HolderSpace.ofCkHolderSpaceL` (with sharp two-sided bounds `[1, 2]`),
    `ParabolicC2HolderSpace.ofCkHolderSpaceLI`, `ParabolicC2HolderSpace.ofCkHolderSpaceL` (exact
@@ -30,8 +30,7 @@ elliptic–parabolic operator intertwining on closed space-time slabs:
 
 ## Main declarations
 
-* `TauCeti.HolderSpace.norm_compSlabSpaceL_le`, `TauCeti.HolderSpace.compSlabSpaceL_injective`,
-  `TauCeti.HolderSpace.norm_compSlabSpaceL_apply_eq`: norm and injectivity of `compSlabSpaceL`.
+* `TauCeti.HolderSpace.compSlabSpaceL_injective`: injectivity of `compSlabSpaceL` on nonempty slabs.
 * `TauCeti.ParabolicC1HolderSpace.ofCkHolderSpaceL`,
   `TauCeti.ParabolicC1HolderSpace.norm_le_norm_ofCkHolderSpaceL`,
   `TauCeti.ParabolicC1HolderSpace.norm_ofCkHolderSpaceL_apply_le`: order-one stationary embedding
@@ -43,7 +42,7 @@ elliptic–parabolic operator intertwining on closed space-time slabs:
   `TauCeti.ParabolicC2HolderSpace.norm_stationaryProjL_eq_one`,
   `TauCeti.ParabolicC2HolderSpace.isTopCompl_range_ofCkHolderSpaceL_ker_spatialTraceL`: order-two
   stationary embeddings, slice projection, and topological direct sum.
-* `TauCeti.ParabolicC2HolderSpace.timeDerivL_eq_zero_iff_forall_spatialTrace_eq`,
+* `TauCeti.ParabolicC2HolderSpace.timeDerivL_eq_zero_iff_forall_spatialTraceL_eq`,
   `TauCeti.ParabolicC2HolderSpace.timeDerivL_eq_zero_iff_exists_ofCkHolderSpaceL`,
   `TauCeti.ParabolicC2HolderSpace.stationaryProjL_eq_self_iff_timeDerivL_eq_zero`: characterizations
   of vanishing time derivative.
@@ -74,19 +73,8 @@ variable {α : ℝ≥0} {E F : Type*} [MetricSpace E] [NormedAddCommGroup F] [No
 
 /-- Lifting a spatial `α`-Hölder function to any slab `E × [a, b]` does not increase its norm. -/
 theorem norm_compSlabSpaceL_apply_le_stationary {a b : ℝ} (f : HolderSpace α E F) :
-    ‖compSlabSpaceL (a := a) (b := b) f‖ ≤ ‖f‖ := by
-  have heq : compSlabSpaceL (a := a) (b := b) f =
-      compLipschitzL (fun p : slab (E := E) a b ↦ (p : ParabolicSpaceTime E).space)
-        lipschitzWith_slabSpace f := by ext p; simp
-  rw [heq]
-  simpa using (compLipschitzL _ lipschitzWith_slabSpace).le_of_opNorm_le
-    (norm_compLipschitzL_le_one lipschitzWith_slabSpace) f
-
-/-- The spatial-lifting operator `compSlabSpaceL` has operator norm at most `1`. -/
-theorem norm_compSlabSpaceL_le {a b : ℝ} :
-    ‖compSlabSpaceL (α := α) (E := E) (Y := F) (a := a) (b := b)‖ ≤ 1 :=
-  ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun f ↦ by
-    simpa using norm_compSlabSpaceL_apply_le_stationary f
+    ‖compSlabSpaceL (a := a) (b := b) f‖ ≤ ‖f‖ :=
+  norm_compSlabSpaceL_apply_le f
 
 /-- On a nonempty closed time slab (`a ≤ b`), `compSlabSpaceL` is injective. -/
 theorem compSlabSpaceL_injective {a b : ℝ} (hab : a ≤ b) :
@@ -94,21 +82,6 @@ theorem compSlabSpaceL_injective {a b : ℝ} (hab : a ≤ b) :
   intro f g hfg; ext x
   simpa using congrArg (fun h : HolderSpace α (slab (E := E) a b) F ↦
     h (slabMk x ⟨a, left_mem_Icc.mpr hab⟩)) hfg
-
-/-- On a nonempty closed time slab (`a ≤ b`), `compSlabSpaceL` preserves norms exactly. -/
-@[simp] theorem norm_compSlabSpaceL_apply_eq {a b : ℝ} (hab : a ≤ b) (f : HolderSpace α E F) :
-    ‖compSlabSpaceL (a := a) (b := b) f‖ = ‖f‖ := by
-  refine le_antisymm (norm_compSlabSpaceL_apply_le_stationary f) ?_
-  let t₀ : Icc a b := ⟨a, left_mem_Icc.mpr hab⟩
-  have hlip : LipschitzWith 1 (fun x : E ↦ slabMk x t₀) :=
-    LipschitzWith.of_edist_le fun x y ↦ by simp [edist_slabMk]
-  have hret : compLipschitzL (fun x : E ↦ slabMk x t₀) hlip
-      (compSlabSpaceL (a := a) (b := b) f) = f := by ext x; simp
-  calc ‖f‖ = ‖compLipschitzL (fun x : E ↦ slabMk x t₀) hlip
-        (compSlabSpaceL (a := a) (b := b) f)‖ := by rw [hret]
-    _ ≤ ‖compSlabSpaceL (a := a) (b := b) f‖ := by
-      simpa using (compLipschitzL (fun x : E ↦ slabMk x t₀) hlip).le_of_opNorm_le
-        (norm_compLipschitzL_le_one hlip) _
 
 end SlabOperations
 
@@ -166,7 +139,7 @@ private theorem norm_ofC1Aux_equiv_le (g : CkHolderSpace 1 α E F) :
     simp
   have hux : ‖HolderSpace.compSlabSpaceL (a := a) (b := b) v.fderiv‖ ≤
       ‖g.iteratedFDeriv 1‖ + nnHolderNorm α (_root_.iteratedFDeriv ℝ 1 g) := by
-    refine (HolderSpace.norm_compSlabSpaceL_apply_le_stationary _).trans ?_
+    refine (HolderSpace.norm_compSlabSpaceL_apply_le _).trans ?_
     rw [hf_eq, HolderSpace.norm_compLeftLIE, HolderSpace.norm_def,
       HolderSpace.coe_toBoundedContinuousFunction, CkHolderSpace.coe_iteratedFDerivHolder,
       CkHolderSpace.toBoundedContinuousFunction_iteratedFDerivHolder]; rfl
@@ -208,8 +181,8 @@ theorem ofCkHolderSpaceL_def (g : CkHolderSpace 1 α E F) :
     ← C1HolderSpace.fderiv_eq, CkHolderSpace.equivC1HolderSpaceCLE_def]
 
 /-- Every spatial trace of `ofCkHolderSpaceL g` recovers `g`. -/
-@[simp] theorem spatialTrace_ofCkHolderSpaceL (g : CkHolderSpace 1 α E F) (t : Icc a b) :
-    (ofCkHolderSpaceL (a := a) (b := b) g).spatialTrace t = g := by ext x; simp
+@[simp] theorem spatialTraceL_ofCkHolderSpaceL (g : CkHolderSpace 1 α E F) (t : Icc a b) :
+    spatialTraceL t (ofCkHolderSpaceL (a := a) (b := b) g) = g := by ext x; simp
 
 /-- `spatialTraceL t` is a continuous linear retraction of `ofCkHolderSpaceL`. -/
 @[simp] theorem spatialTraceL_comp_ofCkHolderSpaceL (t : Icc a b) :
@@ -220,8 +193,8 @@ theorem ofCkHolderSpaceL_def (g : CkHolderSpace 1 α E F) :
 theorem norm_le_norm_ofCkHolderSpaceL (hab : a ≤ b) (g : CkHolderSpace 1 α E F) :
     ‖g‖ ≤ ‖ofCkHolderSpaceL (a := a) (b := b) g‖ := by
   let t₀ : Icc a b := ⟨a, left_mem_Icc.mpr hab⟩
-  calc ‖g‖ = ‖(ofCkHolderSpaceL (a := a) (b := b) g).spatialTrace t₀‖ := by simp
-    _ ≤ ‖ofCkHolderSpaceL (a := a) (b := b) g‖ := norm_spatialTrace_le _ t₀
+  calc ‖g‖ = ‖spatialTraceL t₀ (ofCkHolderSpaceL (a := a) (b := b) g)‖ := by simp
+    _ ≤ ‖ofCkHolderSpaceL (a := a) (b := b) g‖ := norm_spatialTraceL_le _ t₀
 
 /-- Stationary lift into `ParabolicC1HolderSpace` increases the `CkHolderSpace 1` norm by at most
 a factor of `2`. -/
@@ -310,17 +283,17 @@ private theorem norm_ofCkHolderAux_eq (hab : a < b) (g : CkHolderSpace 2 α E F)
       funext fun x ↦ by rw [← v.fderiv_fderiv_eq, ← v.fderiv_eq_fderiv, hcoe]
     have h2 : ‖HolderSpace.compSlabSpaceL (a := a) (b := b) v.secondFDeriv‖ ≤
         ‖g.iteratedFDeriv 2‖ + nnHolderNorm α (_root_.iteratedFDeriv ℝ 2 g) :=
-      (HolderSpace.norm_compSlabSpaceL_apply_le_stationary _).trans
+      (HolderSpace.norm_compSlabSpaceL_apply_le _).trans
         (HolderSpace.norm_le_of_norm_le_of_holderWith (norm_nonneg _)
           (fun x ↦ by
             rw [hsec_fun]; exact CkHolderSpace.norm_fderiv_fderiv_le_iteratedFDeriv_two g x)
           (by rw [hsec_fun]; exact CkHolderSpace.holderWith_fderiv_fderiv g))
     have hg := CkHolderSpace.norm_eq g; rw [Fin.sum_univ_three] at hg; linarith
-  · have htr : (ofCkHolderAux hab g).spatialTrace ⟨a, left_mem_Icc.mpr hab.le⟩ = g := by
+  · have htr : spatialTraceL ⟨a, left_mem_Icc.mpr hab.le⟩ (ofCkHolderAux hab g) = g := by
       ext x; simp [ofCkHolderAux_apply]
-    calc ‖g‖ = ‖(ofCkHolderAux hab g).spatialTrace ⟨a, left_mem_Icc.mpr hab.le⟩‖ := by rw [htr]
+    calc ‖g‖ = ‖spatialTraceL ⟨a, left_mem_Icc.mpr hab.le⟩ (ofCkHolderAux hab g)‖ := by rw [htr]
       _ ≤ ‖ofCkHolderAux hab g‖ :=
-        norm_spatialTrace_le (ofCkHolderAux hab g) ⟨a, left_mem_Icc.mpr hab.le⟩
+        norm_spatialTraceL_le (ofCkHolderAux hab g) ⟨a, left_mem_Icc.mpr hab.le⟩
 
 /-- Isometric stationary embedding `g ↦ ((x, t) ↦ g x)` of `CkHolderSpace 2 α E F` into
 `ParabolicC2HolderSpace α E F hab`, with `timeDerivL = 0`. -/
@@ -407,8 +380,8 @@ theorem ofCkHolderSpaceL_injective :
     u (slabMk x ⟨a, left_mem_Icc.mpr hab.le⟩)) hfg
 
 /-- Every spatial trace of `ofCkHolderSpaceL g` recovers `g`. -/
-@[simp] theorem spatialTrace_ofCkHolderSpaceL (g : CkHolderSpace 2 α E F) (t : Icc a b) :
-    (ofCkHolderSpaceL (hab := hab) g).spatialTrace t = g := by ext x; simp
+@[simp] theorem spatialTraceL_ofCkHolderSpaceL (g : CkHolderSpace 2 α E F) (t : Icc a b) :
+    spatialTraceL t (ofCkHolderSpaceL (hab := hab) g) = g := by ext x; simp
 
 /-- `spatialTraceL t` is a continuous linear retraction of `ofCkHolderSpaceL`. -/
 @[simp] theorem spatialTraceL_comp_ofCkHolderSpaceL (t : Icc a b) :
@@ -433,23 +406,23 @@ theorem stationaryProjL_def (t : Icc a b) :
 @[simp, grind =] theorem stationaryProjL_apply (t : Icc a b)
     (u : ParabolicC2HolderSpace α E F hab) (p : slab (E := E) a b) :
     stationaryProjL t u p = u (slabMk (p : ParabolicSpaceTime E).space t) := by
-  rw [stationaryProjL_eq, ofCkHolderSpaceL_apply, spatialTraceL_apply, spatialTrace_apply]
+  rw [stationaryProjL_eq, ofCkHolderSpaceL_apply, spatialTraceL_apply]
 
 /-- The time derivative of `stationaryProjL t u` vanishes identically. -/
 @[simp] theorem timeDerivL_stationaryProjL (t : Icc a b) (u : ParabolicC2HolderSpace α E F hab) :
     timeDerivL (stationaryProjL t u) = 0 := by
   rw [stationaryProjL_eq, timeDerivL_ofCkHolderSpaceL]
 
-/-- Every spatial trace of `stationaryProjL t u` equals `u.spatialTrace t`. -/
-@[simp] theorem spatialTrace_stationaryProjL (t s : Icc a b)
+/-- Every spatial trace of `stationaryProjL t u` equals `spatialTraceL t u`. -/
+@[simp] theorem spatialTraceL_stationaryProjL (t s : Icc a b)
     (u : ParabolicC2HolderSpace α E F hab) :
-    (stationaryProjL t u).spatialTrace s = u.spatialTrace t := by
-  rw [stationaryProjL_eq, spatialTrace_ofCkHolderSpaceL, spatialTraceL_apply]
+    spatialTraceL s (stationaryProjL t u) = spatialTraceL t u := by
+  rw [stationaryProjL_eq, spatialTraceL_ofCkHolderSpaceL]
 
 /-- `stationaryProjL t` fixes every stationary lift `ofCkHolderSpaceL g`. -/
 @[simp] theorem stationaryProjL_ofCkHolderSpaceL (t : Icc a b) (g : CkHolderSpace 2 α E F) :
     stationaryProjL t (ofCkHolderSpaceL (hab := hab) g) = ofCkHolderSpaceL (hab := hab) g := by
-  rw [stationaryProjL_eq, spatialTraceL_apply, spatialTrace_ofCkHolderSpaceL]
+  rw [stationaryProjL_eq, spatialTraceL_ofCkHolderSpaceL]
 
 /-- `stationaryProjL` is idempotent on `ParabolicC2HolderSpace`. -/
 @[simp] theorem stationaryProjL_comp_stationaryProjL (t : Icc a b) :
@@ -460,8 +433,8 @@ theorem stationaryProjL_def (t : Icc a b) :
 theorem norm_stationaryProjL_le_one (t : Icc a b) :
     ‖stationaryProjL (α := α) (E := E) (F := F) (hab := hab) t‖ ≤ 1 :=
   ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun u ↦ by
-    rw [one_mul, stationaryProjL_eq, norm_ofCkHolderSpaceL_apply, spatialTraceL_apply]
-    exact norm_spatialTrace_le u t
+    rw [one_mul, stationaryProjL_eq, norm_ofCkHolderSpaceL_apply]
+    exact norm_spatialTraceL_le u t
 
 /-- When `F` is nontrivial, `stationaryProjL t` has operator norm equal to `1`. -/
 @[simp] theorem norm_stationaryProjL_eq_one [Nontrivial F] (t : Icc a b) :
@@ -487,12 +460,12 @@ theorem isTopCompl_range_ofCkHolderSpaceL_ker_spatialTraceL (t : Icc a b) :
   (ofCkHolderSpaceL (α := α) (E := E) (F := F) (hab := hab)).isTopCompl_range_ker_of_leftInverse
     (spatialTraceL t) fun g ↦ by simp
 
-/-- `timeDerivL u = 0` holds if and only if all spatial traces `u.spatialTrace t` coincide across
+/-- `timeDerivL u = 0` holds if and only if all spatial traces `spatialTraceL t u` coincide across
 `t ∈ [a, b]`. -/
-theorem timeDerivL_eq_zero_iff_forall_spatialTrace_eq (u : ParabolicC2HolderSpace α E F hab) :
-    timeDerivL u = 0 ↔ ∀ t s : Icc a b, u.spatialTrace t = u.spatialTrace s := by
+theorem timeDerivL_eq_zero_iff_forall_spatialTraceL_eq (u : ParabolicC2HolderSpace α E F hab) :
+    timeDerivL u = 0 ↔ ∀ t s : Icc a b, spatialTraceL t u = spatialTraceL s u := by
   constructor
-  · intro hu t s; ext x; simp only [spatialTrace_apply]
+  · intro hu t s; ext x; simp only [spatialTraceL_apply]
     have hd : ∀ τ ∈ Icc a b,
         HasFDerivWithinAt (timeExtension hab.le u x) (0 : ℝ →L[ℝ] F) (Icc a b) τ := fun τ hτ ↦ by
       have h1 := u.hasTimeDerivWithinAt x ⟨τ, hτ⟩
@@ -502,7 +475,7 @@ theorem timeDerivL_eq_zero_iff_forall_spatialTrace_eq (u : ParabolicC2HolderSpac
     have hf0 : ∀ τ ∈ Icc a b, fderivWithin ℝ (timeExtension hab.le u x) (Icc a b) τ = 0 :=
       fun τ hτ ↦ (hd τ hτ).fderivWithin (uniqueDiffOn_Icc hab τ hτ)
     simpa only [timeExtension_of_mem] using
-      (convex_Icc a b).is_const_of_fderivWithin_eq_zero hdiff hf0 t.2 s.2
+      (convex_Icc a b).is_const_of_fderivWithin_eq_zero hdiff hf0 t.property s.property
   · intro hconst
     have heq : stationaryProjL ⟨a, left_mem_Icc.mpr hab.le⟩ u = u := by
       ext p; obtain ⟨x, t, rfl⟩ : ∃ x t, slabMk x t = p := ⟨_, _, slabMk_space_slabTime p⟩
@@ -515,8 +488,8 @@ theorem timeDerivL_eq_zero_iff_exists_ofCkHolderSpaceL (u : ParabolicC2HolderSpa
     timeDerivL u = 0 ↔ ∃ g : CkHolderSpace 2 α E F, ofCkHolderSpaceL (hab := hab) g = u := by
   constructor
   · intro hu
-    have htr := (timeDerivL_eq_zero_iff_forall_spatialTrace_eq u).mp hu
-    refine ⟨u.spatialTrace ⟨a, left_mem_Icc.mpr hab.le⟩, ?_⟩
+    have htr := (timeDerivL_eq_zero_iff_forall_spatialTraceL_eq u).mp hu
+    refine ⟨spatialTraceL ⟨a, left_mem_Icc.mpr hab.le⟩ u, ?_⟩
     ext p; obtain ⟨x, t, rfl⟩ : ∃ x t, slabMk x t = p := ⟨_, _, slabMk_space_slabTime p⟩
     simpa using congrArg (fun g : CkHolderSpace 2 α E F ↦ g x)
       (htr ⟨a, left_mem_Icc.mpr hab.le⟩ t)
@@ -527,7 +500,7 @@ theorem stationaryProjL_eq_self_iff_timeDerivL_eq_zero (t : Icc a b)
     (u : ParabolicC2HolderSpace α E F hab) :
     stationaryProjL t u = u ↔ timeDerivL u = 0 := by
   refine ⟨fun h ↦ by rw [← h, timeDerivL_stationaryProjL], fun hu ↦ ?_⟩
-  have htr := (timeDerivL_eq_zero_iff_forall_spatialTrace_eq u).mp hu
+  have htr := (timeDerivL_eq_zero_iff_forall_spatialTraceL_eq u).mp hu
   ext p; obtain ⟨x, s, rfl⟩ : ∃ x s, slabMk x s = p := ⟨_, _, slabMk_space_slabTime p⟩
   simpa using congrArg (fun g : CkHolderSpace 2 α E F ↦ g x) (htr t s)
 
@@ -583,16 +556,17 @@ theorem ofC2HolderSpaceL_def :
 
 /-- Every spatial trace of `ofC2HolderSpaceL v` equals
 `CkHolderSpace.equivC2HolderSpaceCLE.symm v`. -/
-@[simp] theorem spatialTrace_ofC2HolderSpaceL (v : C2HolderSpace α E F) (t : Icc a b) :
-    (ofC2HolderSpaceL (hab := hab) v).spatialTrace t =
+@[simp] theorem spatialTraceL_ofC2HolderSpaceL (v : C2HolderSpace α E F) (t : Icc a b) :
+    spatialTraceL t (ofC2HolderSpaceL (hab := hab) v) =
       CkHolderSpace.equivC2HolderSpaceCLE.symm v := by
-  rw [ofC2HolderSpaceL_eq, spatialTrace_ofCkHolderSpaceL]
+  rw [ofC2HolderSpaceL_eq, spatialTraceL_ofCkHolderSpaceL]
 
-/-- Applying `CkHolderSpace.equivC2HolderSpaceCLE` to `(ofC2HolderSpaceL v).spatialTrace t`
+/-- Applying `CkHolderSpace.equivC2HolderSpaceCLE` to `spatialTraceL t (ofC2HolderSpaceL v)`
 recovers `v`. -/
-theorem equivC2HolderSpaceCLE_spatialTrace_ofC2HolderSpaceL (v : C2HolderSpace α E F)
+theorem equivC2HolderSpaceCLE_spatialTraceL_ofC2HolderSpaceL (v : C2HolderSpace α E F)
     (t : Icc a b) :
-    CkHolderSpace.equivC2HolderSpaceCLE ((ofC2HolderSpaceL (hab := hab) v).spatialTrace t) = v := by
+    CkHolderSpace.equivC2HolderSpaceCLE
+      (spatialTraceL t (ofC2HolderSpaceL (hab := hab) v)) = v := by
   simp
 
 /-- `ofC2HolderSpaceL` increases norms by a factor of at most `3`. -/

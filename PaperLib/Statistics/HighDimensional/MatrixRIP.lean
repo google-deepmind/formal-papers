@@ -25,6 +25,12 @@ $(\mathcal{A}^*\mathcal{A} - \mathcal{I})(M_1) B$.
 - `Matrix.IsMatrixRIP.abs_inner_sub_le`, `Matrix.IsMatrixRIP.abs_trace_sub_le`,
   `Matrix.IsMatrixRIP.frobenius_norm_sub_mul_le`: low-rank polarization near-orthogonality and
   Frobenius bound on `(matrixRIPAdjoint A (matrixRIPOp A M₁) - M₁) * B`.
+
+## References
+
+* Cong Ma, Yuanxin Li, Yuejie Chi, *Beyond Procrustes: Balancing-Free Gradient Descent for
+  Asymmetric Low-Rank Matrix Sensing*, arXiv:2101.05113 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

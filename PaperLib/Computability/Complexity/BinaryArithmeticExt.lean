@@ -30,6 +30,11 @@ coefficients with `Computability.unaryUnit`, building on the binary arithmetic p
   `(n, k) ↦ n.choose k` is computable in polynomial time.
 - `Computability.exists_binaryNatArith_witness`: concrete non-vacuity witness bundling binomial
   evaluation `(10 : ℕ).choose 3 = 120` with polynomial-time binary-unary binomial computability.
+
+## References
+
+* Riley Brown, Istvan Miklos, *Fixed-Parameter Tractability of $t$-Uniform Hypergraphicality*,
+  arXiv:2606.08523 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

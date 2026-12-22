@@ -43,12 +43,13 @@ on `ball x₀ r₀ × [0, τ]` with `v (k + 1) = ∂_t (v k)`, `bootJetOf (v 0) 
 `C^∞` initial slices at `t = 0`, shows that `v 0` is `C^∞` on `ball x₀ (r₀ / 2) × (0, τ)` and
 every `iteratedFDeriv ℝ m (uncurry u)` extends continuously to `closedBall x₀ (r₀ / 2) × [0, τ)`. -/
 theorem interior_spatial_bootstrap
-    {F_ext : BootJetSpace n → ℝ} (hF_cd : ContDiff ℝ ∞ F_ext) (hF_cs : HasCompactSupport F_ext)
+    {F_ext : EuclideanSpace ℝ (Fin n) × BootJet4 n → ℝ}
+    (hF_cd : ContDiff ℝ ∞ F_ext) (hF_cs : HasCompactSupport F_ext)
     {lam₁ Lam₁ δ_par : ℝ} (hlam₁ : 0 < lam₁) (hLam₁ : lam₁ ≤ Lam₁) (hδ_par : 0 < δ_par)
-    {K_tube : Set (BootJetSpace n)}
+    {K_tube : Set (EuclideanSpace ℝ (Fin n) × BootJet4 n)}
     (hK_par : ∀ q ∈ K_tube, IsUniformlyParabolicMatrix lam₁ Lam₁
       (matrixPartialDeriv (fun R ↦ F_ext (q.1, q.2.1, q.2.2.1, R)) q.2.2.2))
-    (hpar_thick : ∀ q₀ ∈ K_tube, ∀ q : BootJetSpace n, dist q q₀ ≤ δ_par →
+    (hpar_thick : ∀ q₀ ∈ K_tube, ∀ q : EuclideanSpace ℝ (Fin n) × BootJet4 n, dist q q₀ ≤ δ_par →
       ∀ ξ : EuclideanSpace ℝ (Fin n),
         (lam₁ / 2) * ‖ξ‖ ^ 2 ≤
           (matrixPartialDeriv (fun R ↦ F_ext (q.1, q.2.1, q.2.2.1, R)) q.2.2.2).toQuadraticForm' ξ ∧
@@ -74,7 +75,7 @@ theorem interior_spatial_bootstrap
         D m z = iteratedFDeriv ℝ m
           (uncurry (fun x t ↦ v 0 (slabMk x (projIcc 0 τ hτ.le t)))) z) ∧
       (∀ x ∈ closedBall x₀ (r₀ / 2), ∀ t : Ico (0 : ℝ) τ,
-        D 0 (x, t.1) ![] = v 0 (slabMk x ⟨t.1, Ico_subset_Icc_self t.2⟩)) := by
+        D 0 (x, t.val) ![] = v 0 (slabMk x ⟨t.val, Ico_subset_Icc_self t.property⟩)) := by
   let rad : ℕ → ℝ := fun s ↦ r₀ * (1 / 2 + 1 / ((2 : ℝ) ^ (s + 2)))
   have hrad_pos : ∀ s, 0 < rad s := fun s ↦ by dsimp only [rad]; positivity
   have hrad_half : ∀ s, r₀ / 2 < rad s := fun s ↦ by
@@ -204,8 +205,8 @@ theorem interior_spatial_bootstrap
                 (fun l σ p x hx t ↦ hWdx p (List.ofFn σ) (by simp; omega) 0 (by simp) x
                   (ball_subset_ball (hrad_mono _ _ (by
                     simp only [List.length_cons, List.length_ofFn]
-                    have hl_lt : l.1 < m := hL ▸ l.isLt
-                    have h1 : (l.1 + 1) * (2 * M + 1) ≤ m * (2 * M + 1) :=
+                    have hl_lt : l.val < m := hL ▸ l.isLt
+                    have h1 : (l.val + 1) * (2 * M + 1) ≤ m * (2 * M + 1) :=
                       Nat.mul_le_mul_right _ hl_lt
                     omega)) hx) t) s
               have hpde_grid := lowerPDEForcing_eq_on_open isOpen_ball hF_cd
@@ -244,7 +245,7 @@ theorem interior_spatial_bootstrap
                 L hL.le 0 (le_refl 0) (fun _ ↦ by omega) x hx t
               exact hpde_grid
           choose W_new hW_new using fun (p : Fin n × {L : List (Fin n) // L.length = m}) ↦
-            hbuild p.1 p.2.1 p.2.2
+            hbuild p.1 p.2.val p.2.property
           let W : List (Fin n) → ℕ → ParabolicC2HolderSpace (1 / 2 : ℝ≥0)
               (EuclideanSpace ℝ (Fin n)) ℝ hτ := fun L k ↦
             if hL : L.length = m + 1 then
@@ -350,26 +351,26 @@ theorem interior_spatial_bootstrap
                   have hmul : 1 * (2 * M + 1) ≤ (m + 1) * (2 * M + 1) :=
                     Nat.mul_le_mul_right _ (Nat.succ_pos m)
                   omega)) hx) t)
-              (fun l σ j p x hx t ↦ hWk_dx p (List.ofFn σ) (by simp; omega) j.1
+              (fun l σ j p x hx t ↦ hWk_dx p (List.ofFn σ) (by simp; omega) j.val
                 (fun _ ↦ by simp; omega) (fun _ ↦ by omega) x
                 (ball_subset_ball (hrad_mono _ _ (by
                   simp only [List.length_cons, List.length_ofFn]
-                  have hl_le : l.1 ≤ m := Nat.lt_succ_iff.mp (hL ▸ l.isLt)
-                  have hj_le : j.1 ≤ K := Nat.lt_succ_iff.mp j.isLt
-                  have h1 : (l.1 + 1) * (2 * M + 1) ≤ (m + 1) * (2 * M + 1) :=
+                  have hl_le : l.val ≤ m := Nat.lt_succ_iff.mp (hL ▸ l.isLt)
+                  have hj_le : j.val ≤ K := Nat.lt_succ_iff.mp j.isLt
+                  have h1 : (l.val + 1) * (2 * M + 1) ≤ (m + 1) * (2 * M + 1) :=
                     Nat.mul_le_mul_right _ (by omega)
                   omega)) hx) t)
               (fun l σ p x hx t ↦ hWk_dx p (List.ofFn σ) (by simp; omega) (K + 1)
                 (fun _ ↦ by omega) (fun heq ↦ by simp at heq; omega) x
                 (ball_subset_ball (hrad_mono _ _ (by
                   simp only [List.length_cons, List.length_ofFn]
-                  have hl_lt : l.1 < m := hL ▸ l.isLt
-                  have h1 : (l.1 + 1) * (2 * M + 1) ≤ m * (2 * M + 1) :=
+                  have hl_lt : l.val < m := hL ▸ l.isLt
+                  have h1 : (l.val + 1) * (2 * M + 1) ≤ m * (2 * M + 1) :=
                     Nat.mul_le_mul_right _ hl_lt
                   have h2 : m * (2 * M + 1) + (2 * M + 1) = (m + 1) * (2 * M + 1) := by
                     rw [Nat.add_mul, one_mul]
                   have h3 : K + 1 ≤ (2 * M + 1) + K := by omega
-                  calc (l.1 + 1) * (2 * M + 1) + (K + 1)
+                  calc (l.val + 1) * (2 * M + 1) + (K + 1)
                       ≤ m * (2 * M + 1) + (2 * M + 1 + K) := Nat.add_le_add h1 h3
                     _ = (m + 1) * (2 * M + 1) + K := by rw [← Nat.add_assoc, h2])) hx) t) s
             exact lowerPDEForcing_eq_on_open isOpen_ball hF_cd W_k (M := m) (K := K + 1)
@@ -404,7 +405,7 @@ theorem interior_spatial_bootstrap
                 exact hv_pde x (ball_subset_ball (hrad_lt_r0 _).le hx) t)
               L hL.le (K + 1) (le_refl _) (fun _ ↦ by omega) x hx t
           choose W_new hW_new using fun (p : Fin n × {L : List (Fin n) // L.length = m}) ↦
-            hbuild p.1 p.2.1 p.2.2
+            hbuild p.1 p.2.val p.2.property
           let W : List (Fin n) → ℕ → ParabolicC2HolderSpace (1 / 2 : ℝ≥0)
               (EuclideanSpace ℝ (Fin n)) ℝ hτ := fun L k ↦
             if hL : L.length = m + 1 then
@@ -480,20 +481,20 @@ theorem interior_spatial_bootstrap
                   have hd_L : HasDerivWithinAt
                       (fun r ↦ timeExtension hτ.le (spatialFDerivL (W_k L' K)) x r
                         (EuclideanSpace.single s 1))
-                      (timeDerivL (W (s :: L') K) (slabMk x t)) (Icc 0 τ) t.1 :=
+                      (timeDerivL (W (s :: L') K) (slabMk x t)) (Icc 0 τ) t.val :=
                     ((W (s :: L') K).hasTimeDerivWithinAt x t).congr_of_eventuallyEq
-                      (Eventually.of_forall (congrFun hev_t.symm)) (congrFun hev_t.symm t.1)
+                      (Eventually.of_forall (congrFun hev_t.symm)) (congrFun hev_t.symm t.val)
                   have hd_R : HasDerivWithinAt
                       (fun r ↦ timeExtension hτ.le (spatialFDerivL (W_k L' K)) x r
                         (EuclideanSpace.single s 1))
                       (spatialFDerivL (W_k L' (K + 1)) (slabMk x t) (EuclideanSpace.single s 1))
-                      (Icc 0 τ) t.1 := by
+                      (Icc 0 τ) t.val := by
                     simpa [Function.comp_def] using
                       ((ContinuousLinearMap.apply ℝ ℝ
-                        (EuclideanSpace.single s 1)).hasFDerivAt.comp_hasDerivWithinAt t.1
+                        (EuclideanSpace.single s 1)).hasFDerivAt.comp_hasDerivWithinAt t.val
                         hcomm.2.1)
                   rw [hk_eq, hdx1 x (by simpa [heq_m1, hk_eq] using hx) t]
-                  exact (uniqueDiffOn_Icc hτ _ t.2).eq_deriv (Icc 0 τ) hd_R hd_L
+                  exact (uniqueDiffOn_Icc hτ _ t.property).eq_deriv (Icc 0 τ) hd_R hd_L
                 · have hk_ne : k ≠ K + 1 := by omega
                   have hk1_ne : k + 1 ≠ K + 1 := by omega
                   simp only [W, heq_m1, ↓reduceDIte, hk_ne, hk1_ne, ↓reduceIte]
@@ -652,18 +653,18 @@ theorem interior_spatial_bootstrap
       have hd₁ := (W_of M₁ L k).hasTimeDerivWithinAt x t_s
       have hd₂ := (W_of M₂ L k).hasTimeDerivWithinAt x t_s
       rw [hev_t] at hd₁
-      have heq_td := (hd₁.derivWithin (uniqueDiffOn_Icc hτ _ t_s.2)).symm.trans
-        (hd₂.derivWithin (uniqueDiffOn_Icc hτ _ t_s.2))
+      have heq_td := (hd₁.derivWithin (uniqueDiffOn_Icc hτ _ t_s.property)).symm.trans
+        (hd₂.derivWithin (uniqueDiffOn_Icc hτ _ t_s.property))
       rw [heq_td, ← (hW_of M₂).2.2.1 L hM₂_le k hk₂_lt x (ball_subset_ball (hrad_half _).le hx) t_s]
       simp [W_diag, ht_eq, M₂]
     simpa [W_diag, timeExtension_def, heq_rhs] using hd'
   obtain ⟨D, hD_cont, hu_cd, hD_eq, hD0⟩ := exists_contDiffOn_and_iteratedFDeriv_of_partialDerivs
     isOpen_ball ball_subset_closedBall hW_diag_0 hW_diag_cont hW_diag_dx hW_diag_dt
   refine ⟨D, hD_cont, hu_cd, hD_eq, fun x hx t ↦ ?_⟩
-  have h1 := hD0 (x, t.1) ⟨hx, t.2⟩
+  have h1 := hD0 (x, t.val) ⟨hx, t.property⟩
   dsimp only [u_fn] at h1
-  have ht_eq : projIcc 0 τ hτ.le t.1 = ⟨t.1, Ico_subset_Icc_self t.2⟩ :=
-    projIcc_of_mem hτ.le (Ico_subset_Icc_self t.2)
+  have ht_eq : projIcc 0 τ hτ.le t.val = ⟨t.val, Ico_subset_Icc_self t.property⟩ :=
+    projIcc_of_mem hτ.le (Ico_subset_Icc_self t.property)
   simpa [ht_eq] using h1
 
 end InteriorMain

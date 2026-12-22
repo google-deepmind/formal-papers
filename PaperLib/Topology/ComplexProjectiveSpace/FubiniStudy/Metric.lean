@@ -2,9 +2,12 @@ module
 
 public import PaperLib.Topology.ComplexProjectiveSpace.FubiniStudy.Basic
 public import PaperLib.Topology.ComplexProjectiveSpace.Projectivization
-public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius
+public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Basic
+public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.ProjectionBounds
+public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Trace
 
-import TauCeti.Analysis.InnerProductSpace.Projection.Gap
+import TauCeti.Analysis.InnerProductSpace.Projection.Gap.Basic
+import TauCeti.Analysis.InnerProductSpace.Projection.Gap.Distance
 
 /-!
 # Fubini–Study and Chordal Metric Spaces, Unitary Isometries, and Operator Norm

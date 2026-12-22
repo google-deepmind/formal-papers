@@ -42,7 +42,7 @@ private lemma pow_div_factorial_le_half_pow_of_small {u : ℝ} (hu : 0 ≤ u) {k
   have hkk : (k : ℝ) ^ k / (k.factorial : ℝ) ≤ Real.exp (k : ℝ) :=
     Real.pow_div_factorial_le_exp (k : ℝ) (Nat.cast_nonneg k) k
   have hinv_fac : 1 / (k.factorial : ℝ) ≤ (Real.exp 1 / (k : ℝ)) ^ k := by
-    rw [div_pow, ← Real.exp_nat_mul, mul_one,
+    rw [div_pow, ← Real.exp_natCast_mul, mul_one,
       div_le_div_iff₀ hfac_pos (pow_pos hk_pos k), one_mul]
     exact (div_le_iff₀ hfac_pos).mp hkk
   calc u ^ k / (k.factorial : ℝ)
@@ -66,7 +66,7 @@ private lemma pow_div_factorial_mul_exp_neg_le_half_pow_of_large {u : ℝ} {k : 
   have he3 : (16 : ℝ) ≤ Real.exp 3 := by
     have he1 : (2.7 : ℝ) ≤ Real.exp 1 := by linarith [Real.exp_one_gt_d9]
     have hpow : (2.7 : ℝ) ^ 3 ≤ Real.exp 1 ^ 3 := pow_le_pow_left₀ (by norm_num) he1 3
-    rw [← Real.exp_nat_mul] at hpow
+    rw [← Real.exp_natCast_mul] at hpow
     norm_num at hpow ⊢; linarith
   calc u ^ k / (k.factorial : ℝ) * Real.exp (-u / 4)
       ≤ 8 ^ k * Real.exp (u / 8) * Real.exp (-u / 4) :=
@@ -76,7 +76,7 @@ private lemma pow_div_factorial_mul_exp_neg_le_half_pow_of_large {u : ℝ} {k : 
     _ ≤ 8 ^ k * Real.exp (-(3 * (k : ℝ))) :=
         mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr (by linarith)) (by positivity)
     _ = (8 / Real.exp 3) ^ k := by
-        rw [div_pow, div_eq_mul_inv, ← Real.exp_nat_mul, ← Real.exp_neg, mul_comm (k : ℝ) 3]
+        rw [div_pow, div_eq_mul_inv, ← Real.exp_natCast_mul, ← Real.exp_neg, mul_comm (k : ℝ) 3]
     _ ≤ (1 / 2 : ℝ) ^ k := by
         refine pow_le_pow_left₀ (by positivity) ?_ k
         rw [div_le_div_iff₀ (Real.exp_pos 3) (by norm_num)]; linarith
@@ -393,7 +393,7 @@ private lemma turan_lower_bound_exp {N m : ℕ} (hN : 1 ≤ N) (hm : 1 ≤ m) :
     have he1 : (2.7 : ℝ) ≤ Real.exp 1 := by linarith [Real.exp_one_gt_d9]
     have he1_u : Real.exp 1 ≤ 2.72 := by linarith [Real.exp_one_lt_d9]
     have h7 : (2.7 : ℝ) ^ 7 ≤ Real.exp 1 ^ 7 := pow_le_pow_left₀ (by norm_num) he1 7
-    rw [← Real.exp_nat_mul] at h7
+    rw [← Real.exp_natCast_mul] at h7
     norm_num at h7 ⊢; linarith
   have hlog_le : Real.log (24 * Real.exp 1 * ((m : ℝ) + (N : ℝ)) / (N : ℝ)) ≤
       7 + ((m : ℝ) + (N : ℝ)) / (8 * (N : ℝ)) := by
@@ -523,7 +523,7 @@ private lemma prime_poly_dirichlet_tail_bound {K : Type} [Field K] [NumberField 
       (Real.log (Ideal.absNorm pe.1.asIdeal) : ℂ) *
         (((((pe.2 + 1 : ℕ) : ℝ) * Real.log (Ideal.absNorm pe.1.asIdeal)) ^ k /
           (k.factorial : ℝ) : ℝ) : ℂ) *
-        ((PrimitiveRayClassCharacter.of χ).character.toUnitaryIdealWeight.1 pe.1.asIdeal /
+        ((PrimitiveRayClassCharacter.of χ).character.toUnitaryIdealWeight.val pe.1.asIdeal /
           (Ideal.absNorm pe.1.asIdeal : ℂ) ^ (((1 + η : ℝ) : ℂ) + (γ : ℂ) * Complex.I)) ^
           (pe.2 + 1))) :
     let s₀ : ℂ := ((1 + η : ℝ) : ℂ) + (γ : ℂ) * Complex.I
@@ -532,7 +532,7 @@ private lemma prime_poly_dirichlet_tail_bound {K : Type} [Field K] [NumberField 
         ((Real.log (Ideal.absNorm pe.1.asIdeal) : ℂ) *
           (((((pe.2 + 1 : ℕ) : ℝ) * Real.log (Ideal.absNorm pe.1.asIdeal)) ^ k /
             (k.factorial : ℝ) : ℝ) : ℂ) *
-          ((PrimitiveRayClassCharacter.of χ).character.toUnitaryIdealWeight.1 pe.1.asIdeal /
+          ((PrimitiveRayClassCharacter.of χ).character.toUnitaryIdealWeight.val pe.1.asIdeal /
             (Ideal.absNorm pe.1.asIdeal : ℂ) ^ s₀) ^ (pe.2 + 1))
     ‖(∑' pe : HeightOneSpectrum (𝓞 K) × ℕ, term pe) -
       ∑ P ∈ S_P, term (P, 0)‖ ≤
@@ -547,7 +547,7 @@ private lemma prime_poly_dirichlet_tail_bound {K : Type} [Field K] [NumberField 
       ((Real.log (Ideal.absNorm pe.1.asIdeal) : ℂ) *
         (((((pe.2 + 1 : ℕ) : ℝ) * Real.log (Ideal.absNorm pe.1.asIdeal)) ^ k /
           (k.factorial : ℝ) : ℝ) : ℂ) *
-        ((PrimitiveRayClassCharacter.of χ).character.toUnitaryIdealWeight.1 pe.1.asIdeal /
+        ((PrimitiveRayClassCharacter.of χ).character.toUnitaryIdealWeight.val pe.1.asIdeal /
           (Ideal.absNorm pe.1.asIdeal : ℂ) ^ s₀) ^ (pe.2 + 1))
   have hterm_sum : Summable term := hdir_sum.mul_left _
   set S_pe : Finset (HeightOneSpectrum (𝓞 K) × ℕ) := S_P.image fun P ↦ (P, 0)
@@ -564,7 +564,7 @@ private lemma prime_poly_dirichlet_tail_bound {K : Type} [Field K] [NumberField 
         rw [Set.mem_compl_iff, Finset.mem_coe, not_not] at hmem
         exact hpe (ite_eq_left hmem))]
     exact tsum_congr fun pe ↦
-      (ite_eq_right (show (pe : HeightOneSpectrum (𝓞 K) × ℕ) ∉ S_pe from pe.2)).symm
+      (ite_eq_right (show (pe : HeightOneSpectrum (𝓞 K) × ℕ) ∉ S_pe from pe.property)).symm
   rw [hsplit_tsum]
   have hterm_norm (pe : HeightOneSpectrum (𝓞 K) × ℕ) :
       ‖term pe‖ ≤ (2 * η) ^ (k + 1) * Real.log (Ideal.absNorm pe.1.asIdeal) *
@@ -586,14 +586,14 @@ private lemma prime_poly_dirichlet_tail_bound {K : Type} [Field K] [NumberField 
       Complex.norm_real, Complex.norm_real, Real.norm_of_nonneg (by positivity),
       Real.norm_of_nonneg hlog, Real.norm_of_nonneg (by positivity), hcpow_n, div_pow, hpow_eq]
     have hw1 : ‖(PrimitiveRayClassCharacter.of
-        χ).character.toUnitaryIdealWeight.1 pe.1.asIdeal‖ ^ (pe.2 + 1) ≤ 1 :=
+        χ).character.toUnitaryIdealWeight.val pe.1.asIdeal‖ ^ (pe.2 + 1) ≤ 1 :=
       pow_le_one₀ (norm_nonneg _)
         ((PrimitiveRayClassCharacter.of χ).character.toUnitaryIdealWeight.norm_le_one _)
     calc (2 * η) ^ (k + 1) * (Real.log (Ideal.absNorm pe.1.asIdeal) *
           ((((pe.2 + 1 : ℕ) : ℝ) * Real.log (Ideal.absNorm pe.1.asIdeal)) ^ k /
             (k.factorial : ℝ)) *
           (‖(PrimitiveRayClassCharacter.of
-            χ).character.toUnitaryIdealWeight.1 pe.1.asIdeal‖ ^ (pe.2 + 1) /
+            χ).character.toUnitaryIdealWeight.val pe.1.asIdeal‖ ^ (pe.2 + 1) /
             (Ideal.absNorm pe.1.asIdeal : ℝ) ^ (((pe.2 + 1 : ℕ) : ℝ) * (1 + η))))
         ≤ (2 * η) ^ (k + 1) * (Real.log (Ideal.absNorm pe.1.asIdeal) *
           ((((pe.2 + 1 : ℕ) : ℝ) * Real.log (Ideal.absNorm pe.1.asIdeal)) ^ k /
@@ -820,11 +820,11 @@ private lemma prime_poly_l2_bound {K : Type} [Field K] [NumberField K]
     have h32 : (32 : ℝ) ≤ Real.exp 4 := by
       have he1 : (2.7 : ℝ) ≤ Real.exp 1 := by linarith [Real.exp_one_gt_d9]
       have h4 : (2.7 : ℝ) ^ 4 ≤ Real.exp 1 ^ 4 := pow_le_pow_left₀ (by norm_num) he1 4
-      rw [← Real.exp_nat_mul] at h4
+      rw [← Real.exp_natCast_mul] at h4
       norm_num at h4 ⊢; linarith
     calc (32 : ℝ) ^ (k + 1) ≤ (Real.exp 4) ^ (k + 1) := pow_le_pow_left₀ (by norm_num) h32 _
       _ = Real.exp (4 * ((k : ℝ) + 1)) := by
-          rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
+          rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring
   have hpre_exp : 2 + 2 * C * lam ≤ Real.exp ((2 / lam₀ + 2 * C) * lam) := by
     have h1 : 2 + 2 * C * lam ≤ (2 / lam₀ + 2 * C) * lam := by
       have : 2 ≤ (2 / lam₀) * lam := by
@@ -985,14 +985,14 @@ theorem exists_prime_poly_large_of_zero
     have hcongr (pe : HeightOneSpectrum (𝓞 K) × ℕ) :
         Real.log (Ideal.absNorm pe.1.asIdeal) *
             (((1 : GlobalNumberFields.RayClassCharacter
-                (GlobalNumberFields.Modulus.one K)).toUnitaryIdealWeight.1 pe.1.asIdeal /
+                (GlobalNumberFields.Modulus.one K)).toUnitaryIdealWeight.val pe.1.asIdeal /
               (Ideal.absNorm pe.1.asIdeal : ℂ) ^ ((1 + r : ℝ) : ℂ)) ^ (pe.2 + 1)).re =
           Real.log (Ideal.absNorm pe.1.asIdeal) *
             ((1 : ℝ) / (Ideal.absNorm pe.1.asIdeal : ℝ) ^ (1 + r)) ^ (pe.2 + 1) := by
       have hNpos : (0 : ℝ) < (Ideal.absNorm pe.1.asIdeal : ℝ) := by
         linarith [TauCeti.two_le_absNorm_asIdeal_real pe.1]
       have hw1 : (1 : GlobalNumberFields.RayClassCharacter
-          (GlobalNumberFields.Modulus.one K)).toUnitaryIdealWeight.1 pe.1.asIdeal = 1 := by
+          (GlobalNumberFields.Modulus.one K)).toUnitaryIdealWeight.val pe.1.asIdeal = 1 := by
         rw [GlobalNumberFields.RayClassCharacter.val_toUnitaryIdealWeight,
           GlobalNumberFields.RayClassCharacter.toMultiplicativeIdealWeight_apply_of_isPrimeTo _
             (by rw [GlobalNumberFields.Modulus.support_one, Finset.coe_empty]
@@ -1121,7 +1121,7 @@ theorem exists_prime_poly_large_of_zero
         ((Real.log (Ideal.absNorm pe.1.asIdeal) : ℂ) *
           (((((pe.2 + 1 : ℕ) : ℝ) * Real.log (Ideal.absNorm pe.1.asIdeal)) ^ k /
             (k.factorial : ℝ) : ℝ) : ℂ) *
-          ((PrimitiveRayClassCharacter.of χ).character.toUnitaryIdealWeight.1 pe.1.asIdeal /
+          ((PrimitiveRayClassCharacter.of χ).character.toUnitaryIdealWeight.val pe.1.asIdeal /
             (Ideal.absNorm pe.1.asIdeal : ℂ) ^ s₀) ^ (pe.2 + 1))
     have hterm_sum : Summable term := hdir_sum.mul_left _
     have hdir_scaled : ((2 * η : ℝ) : ℂ) ^ (k + 1) *
@@ -1172,9 +1172,9 @@ theorem exists_prime_poly_large_of_zero
         exact absurd hle (not_le_of_gt hNP_gt_m)
       have hprime_to : Ideal.IsPrimeTo P.asIdeal 𝔪.support :=
         Ideal.isPrimeTo_asIdeal_iff.mpr hnot_mem
-      have hw_eq : (PrimitiveRayClassCharacter.of χ).character.toUnitaryIdealWeight.1 P.asIdeal =
+      have hw_eq : (PrimitiveRayClassCharacter.of χ).character.toUnitaryIdealWeight.val P.asIdeal =
           χ.toMultiplicativeIdealWeight P.asIdeal := by
-        have h1 := congrArg (fun w : TauCeti.UnitaryIdealWeight K ↦ w.1 P.asIdeal)
+        have h1 := congrArg (fun w : TauCeti.UnitaryIdealWeight K ↦ w.val P.asIdeal)
           (GlobalNumberFields.RayClassCharacter.toUnitaryIdealWeight_induced
             (PrimitiveRayClassCharacter.conductor_of_dvd χ)
             (PrimitiveRayClassCharacter.of χ).character)
@@ -1268,7 +1268,7 @@ theorem exists_prime_poly_large_of_zero
         have hlog2 : (1 / 2 : ℝ) ≤ Real.log 2 := by
           have h2e : Real.exp (1 / 2 : ℝ) ≤ 2 := by
             have hsq : Real.exp (1 / 2 : ℝ) ^ 2 ≤ 2 ^ 2 := by
-              rw [← Real.exp_nat_mul]; norm_num
+              rw [← Real.exp_natCast_mul]; norm_num
               linarith [Real.exp_one_lt_d9]
             exact le_of_sq_le_sq hsq (by norm_num)
           exact (Real.le_log_iff_exp_le (by norm_num)).mpr h2e
@@ -1280,7 +1280,7 @@ theorem exists_prime_poly_large_of_zero
         calc (1 / 2 : ℝ) ^ k = (Real.exp (-Real.log 2)) ^ k := by
               rw [Real.exp_neg, Real.exp_log (by norm_num), one_div]
           _ = Real.exp (-((k : ℝ) * Real.log 2)) := by
-              rw [← Real.exp_nat_mul]; congr 1; ring
+              rw [← Real.exp_natCast_mul]; congr 1; ring
           _ ≤ Real.exp (-(m : ℝ) / 2) := Real.exp_le_exp.mpr (by linarith)
       have hN_small : 8 * (idx.card : ℝ) ≤ (m : ℝ) / 8 := by
         have hcardR : (idx.card : ℝ) ≤ C_N * lam := by

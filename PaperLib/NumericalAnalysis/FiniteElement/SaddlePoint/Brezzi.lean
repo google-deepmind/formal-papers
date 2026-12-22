@@ -152,41 +152,41 @@ private lemma exists_saddlePoint_with_bounds {a : V →L[ℝ] V →L[ℝ] ℝ} {
   let K : Submodule ℝ V := b.ker
   let a_K : K →L[ℝ] K →L[ℝ] ℝ := a.bilinearComp K.subtypeL K.subtypeL
   have ha_coercive : IsCoercive a_K := ⟨α, hα, fun z ↦ by
-    change α * ‖z‖ * ‖z‖ ≤ a z.1 z.1
+    change α * ‖z‖ * ‖z‖ ≤ a z.val z.val
     rw [← Submodule.norm_coe, mul_assoc, ← sq]
-    exact ha z.1 z.2⟩
+    exact ha z.val z.property⟩
   let ℓK : StrongDual ℝ K := (f - a u_g).comp K.subtypeL
   let u_0 : K := ha_coercive.solutionOfFunctional ℓK
-  have hu_0_eq (z : K) : a u_0.1 z.1 = f z.1 - a u_g z.1 := by
+  have hu_0_eq (z : K) : a u_0.val z.val = f z.val - a u_g z.val := by
     have hsol := ha_coercive.apply_solutionOfFunctional_eq ℓK z
     exact hsol
-  have hu_0_norm : ‖u_0.1‖ ≤ α⁻¹ * (‖f‖ + ‖a‖ * ‖u_g‖) := by
-    by_cases hu0 : u_0.1 = 0
+  have hu_0_norm : ‖u_0.val‖ ≤ α⁻¹ * (‖f‖ + ‖a‖ * ‖u_g‖) := by
+    by_cases hu0 : u_0.val = 0
     · rw [hu0, norm_zero]
       positivity
-    · have hpos : 0 < ‖u_0.1‖ := norm_pos_iff.mpr hu0
-      have h1 : α * ‖u_0.1‖ ^ 2 ≤ (‖f‖ + ‖a‖ * ‖u_g‖) * ‖u_0.1‖ := by
-        calc α * ‖u_0.1‖ ^ 2 ≤ a u_0.1 u_0.1 := ha u_0.1 u_0.2
-          _ = f u_0.1 - a u_g u_0.1 := hu_0_eq u_0
-          _ ≤ |f u_0.1 - a u_g u_0.1| := le_abs_self _
-          _ = ‖(f - a u_g) u_0.1‖ := (Real.norm_eq_abs _).symm
-          _ ≤ ‖f - a u_g‖ * ‖u_0.1‖ := (f - a u_g).le_opNorm u_0.1
-          _ ≤ (‖f‖ + ‖a u_g‖) * ‖u_0.1‖ :=
+    · have hpos : 0 < ‖u_0.val‖ := norm_pos_iff.mpr hu0
+      have h1 : α * ‖u_0.val‖ ^ 2 ≤ (‖f‖ + ‖a‖ * ‖u_g‖) * ‖u_0.val‖ := by
+        calc α * ‖u_0.val‖ ^ 2 ≤ a u_0.val u_0.val := ha u_0.val u_0.property
+          _ = f u_0.val - a u_g u_0.val := hu_0_eq u_0
+          _ ≤ |f u_0.val - a u_g u_0.val| := le_abs_self _
+          _ = ‖(f - a u_g) u_0.val‖ := (Real.norm_eq_abs _).symm
+          _ ≤ ‖f - a u_g‖ * ‖u_0.val‖ := (f - a u_g).le_opNorm u_0.val
+          _ ≤ (‖f‖ + ‖a u_g‖) * ‖u_0.val‖ :=
               mul_le_mul_of_nonneg_right (norm_sub_le f (a u_g)) hpos.le
-          _ ≤ (‖f‖ + ‖a‖ * ‖u_g‖) * ‖u_0.1‖ := by
+          _ ≤ (‖f‖ + ‖a‖ * ‖u_g‖) * ‖u_0.val‖ := by
               gcongr
               exact a.le_opNorm u_g
-      have h2 : α * ‖u_0.1‖ ≤ ‖f‖ + ‖a‖ * ‖u_g‖ := by
+      have h2 : α * ‖u_0.val‖ ≤ ‖f‖ + ‖a‖ * ‖u_g‖ := by
         refine le_of_mul_le_mul_right ?_ hpos
         simpa [sq, mul_assoc] using h1
       rwa [le_inv_mul_iff₀ hα]
-  let u : V := u_0.1 + u_g
+  let u : V := u_0.val + u_g
   have hu_b (q : Q) : b u q = g q := by
-    have hb0 : b u_0.1 = 0 := u_0.2
+    have hb0 : b u_0.val = 0 := u_0.property
     simp [u, hb0, u_g, hR_eq g q]
   have hu_bound : ‖u‖ ≤ (1 / α) * ‖f‖ + (1 / β) * (1 + ‖a‖ / α) * ‖g‖ := by
     have hαpos : 0 ≤ α⁻¹ * ‖a‖ := mul_nonneg (inv_nonneg.mpr hα.le) (norm_nonneg a)
-    calc ‖u‖ ≤ ‖u_0.1‖ + ‖u_g‖ := norm_add_le _ _
+    calc ‖u‖ ≤ ‖u_0.val‖ + ‖u_g‖ := norm_add_le _ _
       _ ≤ α⁻¹ * (‖f‖ + ‖a‖ * ‖u_g‖) + ‖u_g‖ := by gcongr
       _ = α⁻¹ * ‖f‖ + (1 + α⁻¹ * ‖a‖) * ‖u_g‖ := by ring
       _ ≤ α⁻¹ * ‖f‖ + (1 + α⁻¹ * ‖a‖) * (β⁻¹ * ‖g‖) := by
@@ -391,7 +391,7 @@ lemma discreteConstraintKer_def (b : V →L[ℝ] Q →L[ℝ] ℝ)
 @[simp, grind =]
 lemma mem_discreteConstraintKer_iff {b : V →L[ℝ] Q →L[ℝ] ℝ}
     {V_h : Submodule ℝ V} {Q_h : Submodule ℝ Q} {v_h : V_h} :
-    v_h ∈ b.discreteConstraintKer V_h Q_h ↔ ∀ q_h ∈ Q_h, b v_h.1 q_h = 0 := by
+    v_h ∈ b.discreteConstraintKer V_h Q_h ↔ ∀ q_h ∈ Q_h, b v_h.val q_h = 0 := by
   rw [discreteConstraintKer_def, LinearMap.mem_ker]
   refine ⟨fun h q_h hq_h ↦ ?_, fun h ↦ ?_⟩
   · simpa using congr($h ⟨q_h, hq_h⟩)
@@ -414,21 +414,21 @@ private lemma exists_discrete_constraint_lift (b : V →L[ℝ] Q →L[ℝ] ℝ)
     (hb_h : (b.bilinearComp V_h.subtypeL Q_h.subtypeL).flip.SatisfiesInfSupWith βh)
     {u u_h v_h : V} (hu_h : u_h ∈ V_h) (hv_h : v_h ∈ V_h)
     (horth_b : ∀ r_h ∈ Q_h, b u r_h = b u_h r_h) :
-    ∃ w_h : V_h, (⟨w_h.1 - u_h, Submodule.sub_mem V_h w_h.2 hu_h⟩ : V_h) ∈
+    ∃ w_h : V_h, (⟨w_h.val - u_h, Submodule.sub_mem V_h w_h.property hu_h⟩ : V_h) ∈
         b.discreteConstraintKer V_h Q_h ∧
-      ‖u - w_h.1‖ ≤ (1 + ‖b‖ / βh) * ‖u - v_h‖ := by
+      ‖u - w_h.val‖ ≤ (1 + ‖b‖ / βh) * ‖u - v_h‖ := by
   let b_h : V_h →L[ℝ] Q_h →L[ℝ] ℝ := b.bilinearComp V_h.subtypeL Q_h.subtypeL
   obtain ⟨R_h, hRh_norm, -, hRh_eq⟩ := exists_constraint_rightInverse b_h hb_h
   let g_err : StrongDual ℝ Q_h :=
     b.bilinearComp (ContinuousLinearMap.id ℝ V) Q_h.subtypeL (u - v_h)
   have hg_err_norm : ‖g_err‖ ≤ ‖b‖ * ‖u - v_h‖ := by
     refine g_err.opNorm_le_bound (mul_nonneg (norm_nonneg b) (norm_nonneg _)) fun r_h ↦ ?_
-    change ‖b (u - v_h) r_h.1‖ ≤ ‖b‖ * ‖u - v_h‖ * ‖r_h‖
+    change ‖b (u - v_h) r_h.val‖ ≤ ‖b‖ * ‖u - v_h‖ * ‖r_h‖
     rw [← Submodule.norm_coe]
-    exact b.le_opNorm₂ (u - v_h) r_h.1
+    exact b.le_opNorm₂ (u - v_h) r_h.val
   let y_h : V_h := R_h g_err
-  have hy_h_norm : ‖y_h.1‖ ≤ (‖b‖ / βh) * ‖u - v_h‖ := by
-    calc ‖y_h.1‖ = ‖y_h‖ := rfl
+  have hy_h_norm : ‖y_h.val‖ ≤ (‖b‖ / βh) * ‖u - v_h‖ := by
+    calc ‖y_h.val‖ = ‖y_h‖ := rfl
       _ ≤ ‖R_h‖ * ‖g_err‖ := R_h.le_opNorm g_err
       _ ≤ βh⁻¹ * (‖b‖ * ‖u - v_h‖) :=
           mul_le_mul hRh_norm hg_err_norm (norm_nonneg g_err) (inv_nonneg.mpr hb_h.pos.le)
@@ -437,16 +437,16 @@ private lemma exists_discrete_constraint_lift (b : V →L[ℝ] Q →L[ℝ] ℝ)
   refine ⟨w_h, ?_, ?_⟩
   · rw [mem_discreteConstraintKer_iff]
     intro r_h hr_h
-    have hy_eq : b y_h.1 r_h = b (u - v_h) r_h := hRh_eq g_err ⟨r_h, hr_h⟩
+    have hy_eq : b y_h.val r_h = b (u - v_h) r_h := hRh_eq g_err ⟨r_h, hr_h⟩
     have hob := horth_b r_h hr_h
-    change b ((v_h + y_h.1) - u_h) r_h = 0
+    change b ((v_h + y_h.val) - u_h) r_h = 0
     simp only [map_sub, map_add, sub_apply, add_apply] at hy_eq ⊢
     linarith
-  · have hdecomp : u - w_h.1 = (u - v_h) - y_h.1 := by
-      change u - (v_h + y_h.1) = (u - v_h) - y_h.1
+  · have hdecomp : u - w_h.val = (u - v_h) - y_h.val := by
+      change u - (v_h + y_h.val) = (u - v_h) - y_h.val
       abel
-    calc ‖u - w_h.1‖ = ‖(u - v_h) - y_h.1‖ := by rw [hdecomp]
-      _ ≤ ‖u - v_h‖ + ‖y_h.1‖ := norm_sub_le _ _
+    calc ‖u - w_h.val‖ = ‖(u - v_h) - y_h.val‖ := by rw [hdecomp]
+      _ ≤ ‖u - v_h‖ + ‖y_h.val‖ := norm_sub_le _ _
       _ ≤ ‖u - v_h‖ + (‖b‖ / βh) * ‖u - v_h‖ := by gcongr
       _ = (1 + ‖b‖ / βh) * ‖u - v_h‖ := by ring
 
@@ -472,61 +472,61 @@ theorem mixed_primal_error_le {a : V →L[ℝ] V →L[ℝ] ℝ} {b : V →L[ℝ]
     (hb_eq r_h).trans (hb_h_eq r_h hr_h).symm
   obtain ⟨w_h, hz_mem, hw_bound⟩ :=
     exists_discrete_constraint_lift b V_h Q_h hb_h hu_h_mem hv_h horth_b
-  let z_h : V_h := ⟨w_h.1 - u_h, Submodule.sub_mem V_h w_h.2 hu_h_mem⟩
-  have hz_bound : ‖z_h.1‖ ≤ (‖a‖ / αh) * ‖u - w_h.1‖ + (‖b‖ / αh) * ‖p - q_h‖ := by
-    by_cases hz0 : z_h.1 = 0
+  let z_h : V_h := ⟨w_h.val - u_h, Submodule.sub_mem V_h w_h.property hu_h_mem⟩
+  have hz_bound : ‖z_h.val‖ ≤ (‖a‖ / αh) * ‖u - w_h.val‖ + (‖b‖ / αh) * ‖p - q_h‖ := by
+    by_cases hz0 : z_h.val = 0
     · rw [hz0, norm_zero]
       positivity
-    · have hz_pos : 0 < ‖z_h.1‖ := norm_pos_iff.mpr hz0
-      have horth_a : a (u - u_h) z_h.1 + b z_h.1 (p - p_h) = 0 := by
-        have hc := hu_eq z_h.1
-        have hd := hu_h_eq z_h.1 z_h.2
+    · have hz_pos : 0 < ‖z_h.val‖ := norm_pos_iff.mpr hz0
+      have horth_a : a (u - u_h) z_h.val + b z_h.val (p - p_h) = 0 := by
+        have hc := hu_eq z_h.val
+        have hd := hu_h_eq z_h.val z_h.property
         simp only [map_sub, sub_apply]
         linarith
-      have hb_zh_diff : b z_h.1 (q_h - p_h) = 0 :=
+      have hb_zh_diff : b z_h.val (q_h - p_h) = 0 :=
         (mem_discreteConstraintKer_iff.mp hz_mem) (q_h - p_h)
           (Submodule.sub_mem Q_h hq_h hp_h_mem)
-      have hazz_eq : a z_h.1 z_h.1 = a (w_h.1 - u) z_h.1 - b z_h.1 (p - q_h) := by
-        have hz_val : z_h.1 = (w_h.1 - u) + (u - u_h) := by
-          change w_h.1 - u_h = (w_h.1 - u) + (u - u_h)
+      have hazz_eq : a z_h.val z_h.val = a (w_h.val - u) z_h.val - b z_h.val (p - q_h) := by
+        have hz_val : z_h.val = (w_h.val - u) + (u - u_h) := by
+          change w_h.val - u_h = (w_h.val - u) + (u - u_h)
           abel
         have hp_val : p - p_h = (p - q_h) + (q_h - p_h) := by abel
-        have ha_split : a z_h.1 z_h.1 = a (w_h.1 - u) z_h.1 + a (u - u_h) z_h.1 := by
-          have hfun : a z_h.1 = a (w_h.1 - u) + a (u - u_h) := by rw [hz_val, map_add]
-          exact congr($hfun z_h.1)
-        calc a z_h.1 z_h.1 = a (w_h.1 - u) z_h.1 + a (u - u_h) z_h.1 := ha_split
-          _ = a (w_h.1 - u) z_h.1 - b z_h.1 (p - p_h) := by linarith
-          _ = a (w_h.1 - u) z_h.1 - (b z_h.1 (p - q_h) + b z_h.1 (q_h - p_h)) := by
+        have ha_split : a z_h.val z_h.val = a (w_h.val - u) z_h.val + a (u - u_h) z_h.val := by
+          have hfun : a z_h.val = a (w_h.val - u) + a (u - u_h) := by rw [hz_val, map_add]
+          exact congr($hfun z_h.val)
+        calc a z_h.val z_h.val = a (w_h.val - u) z_h.val + a (u - u_h) z_h.val := ha_split
+          _ = a (w_h.val - u) z_h.val - b z_h.val (p - p_h) := by linarith
+          _ = a (w_h.val - u) z_h.val - (b z_h.val (p - q_h) + b z_h.val (q_h - p_h)) := by
               rw [hp_val, map_add]
-          _ = a (w_h.1 - u) z_h.1 - b z_h.1 (p - q_h) := by rw [hb_zh_diff, add_zero]
-      have hsq : αh * ‖z_h.1‖ ^ 2 ≤ (‖a‖ * ‖u - w_h.1‖ + ‖b‖ * ‖p - q_h‖) * ‖z_h.1‖ := by
-        calc αh * ‖z_h.1‖ ^ 2 ≤ a z_h.1 z_h.1 := ha_h z_h hz_mem
-          _ = a (w_h.1 - u) z_h.1 - b z_h.1 (p - q_h) := hazz_eq
-          _ ≤ ‖a (w_h.1 - u) z_h.1 - b z_h.1 (p - q_h)‖ := by
+          _ = a (w_h.val - u) z_h.val - b z_h.val (p - q_h) := by rw [hb_zh_diff, add_zero]
+      have hsq : αh * ‖z_h.val‖ ^ 2 ≤ (‖a‖ * ‖u - w_h.val‖ + ‖b‖ * ‖p - q_h‖) * ‖z_h.val‖ := by
+        calc αh * ‖z_h.val‖ ^ 2 ≤ a z_h.val z_h.val := ha_h z_h hz_mem
+          _ = a (w_h.val - u) z_h.val - b z_h.val (p - q_h) := hazz_eq
+          _ ≤ ‖a (w_h.val - u) z_h.val - b z_h.val (p - q_h)‖ := by
               rw [Real.norm_eq_abs]
               exact le_abs_self _
-          _ ≤ ‖a (w_h.1 - u) z_h.1‖ + ‖b z_h.1 (p - q_h)‖ := norm_sub_le _ _
-          _ ≤ ‖a‖ * ‖w_h.1 - u‖ * ‖z_h.1‖ + ‖b‖ * ‖z_h.1‖ * ‖p - q_h‖ :=
+          _ ≤ ‖a (w_h.val - u) z_h.val‖ + ‖b z_h.val (p - q_h)‖ := norm_sub_le _ _
+          _ ≤ ‖a‖ * ‖w_h.val - u‖ * ‖z_h.val‖ + ‖b‖ * ‖z_h.val‖ * ‖p - q_h‖ :=
               add_le_add (a.le_opNorm₂ _ _) (b.le_opNorm₂ _ _)
-          _ = (‖a‖ * ‖u - w_h.1‖ + ‖b‖ * ‖p - q_h‖) * ‖z_h.1‖ := by
-              rw [norm_sub_rev w_h.1 u]
+          _ = (‖a‖ * ‖u - w_h.val‖ + ‖b‖ * ‖p - q_h‖) * ‖z_h.val‖ := by
+              rw [norm_sub_rev w_h.val u]
               ring
-      have hlin : αh * ‖z_h.1‖ ≤ ‖a‖ * ‖u - w_h.1‖ + ‖b‖ * ‖p - q_h‖ := by
+      have hlin : αh * ‖z_h.val‖ ≤ ‖a‖ * ‖u - w_h.val‖ + ‖b‖ * ‖p - q_h‖ := by
         refine le_of_mul_le_mul_right ?_ hz_pos
         simpa [sq, mul_assoc] using hsq
       rw [← le_div_iff₀' hαh] at hlin
-      calc ‖z_h.1‖ ≤ (‖a‖ * ‖u - w_h.1‖ + ‖b‖ * ‖p - q_h‖) / αh := hlin
-        _ = (‖a‖ / αh) * ‖u - w_h.1‖ + (‖b‖ / αh) * ‖p - q_h‖ := by
+      calc ‖z_h.val‖ ≤ (‖a‖ * ‖u - w_h.val‖ + ‖b‖ * ‖p - q_h‖) / αh := hlin
+        _ = (‖a‖ / αh) * ‖u - w_h.val‖ + (‖b‖ / αh) * ‖p - q_h‖ := by
             simp only [div_eq_mul_inv]
             ring
-  have hdecomp : u - u_h = (u - w_h.1) + z_h.1 := by
-    change u - u_h = (u - w_h.1) + (w_h.1 - u_h)
+  have hdecomp : u - u_h = (u - w_h.val) + z_h.val := by
+    change u - u_h = (u - w_h.val) + (w_h.val - u_h)
     abel
   have haαnonneg : 0 ≤ 1 + ‖a‖ / αh := by positivity
-  calc ‖u - u_h‖ = ‖(u - w_h.1) + z_h.1‖ := by rw [hdecomp]
-    _ ≤ ‖u - w_h.1‖ + ‖z_h.1‖ := norm_add_le _ _
-    _ ≤ ‖u - w_h.1‖ + ((‖a‖ / αh) * ‖u - w_h.1‖ + (‖b‖ / αh) * ‖p - q_h‖) := by gcongr
-    _ = (1 + ‖a‖ / αh) * ‖u - w_h.1‖ + (‖b‖ / αh) * ‖p - q_h‖ := by ring
+  calc ‖u - u_h‖ = ‖(u - w_h.val) + z_h.val‖ := by rw [hdecomp]
+    _ ≤ ‖u - w_h.val‖ + ‖z_h.val‖ := norm_add_le _ _
+    _ ≤ ‖u - w_h.val‖ + ((‖a‖ / αh) * ‖u - w_h.val‖ + (‖b‖ / αh) * ‖p - q_h‖) := by gcongr
+    _ = (1 + ‖a‖ / αh) * ‖u - w_h.val‖ + (‖b‖ / αh) * ‖p - q_h‖ := by ring
     _ ≤ (1 + ‖a‖ / αh) * ((1 + ‖b‖ / βh) * ‖u - v_h‖) + (‖b‖ / αh) * ‖p - q_h‖ := by gcongr
     _ = (1 + ‖a‖ / αh) * (1 + ‖b‖ / βh) * ‖u - v_h‖ + (‖b‖ / αh) * ‖p - q_h‖ := by ring
 
@@ -546,21 +546,21 @@ theorem mixed_multiplier_error_le {a : V →L[ℝ] V →L[ℝ] ℝ} {b : V →L[
   let e_p : Q_h := ⟨q_h - p_h, Submodule.sub_mem Q_h hq_h hp_h_mem⟩
   have hflip_bound : ‖b_h.flip e_p‖ ≤ ‖a‖ * ‖u - u_h‖ + ‖b‖ * ‖p - q_h‖ := by
     refine (b_h.flip e_p).opNorm_le_bound (by positivity) fun w ↦ ?_
-    have horth : a (u - u_h) w.1 + b w.1 (p - p_h) = 0 := by
-      have hc := hu_eq w.1
-      have hd := hu_h_eq w.1 w.2
+    have horth : a (u - u_h) w.val + b w.val (p - p_h) = 0 := by
+      have hc := hu_eq w.val
+      have hd := hu_h_eq w.val w.property
       simp only [map_sub, sub_apply]
       linarith
-    have hbw : b w.1 e_p.1 = b w.1 (q_h - p) - a (u - u_h) w.1 := by
-      have hp_split : e_p.1 = (q_h - p) + (p - p_h) := by
+    have hbw : b w.val e_p.val = b w.val (q_h - p) - a (u - u_h) w.val := by
+      have hp_split : e_p.val = (q_h - p) + (p - p_h) := by
         change q_h - p_h = (q_h - p) + (p - p_h)
         abel
       rw [hp_split, map_add]
       linarith
-    calc ‖b_h.flip e_p w‖ = ‖b w.1 e_p.1‖ := rfl
-      _ = ‖b w.1 (q_h - p) - a (u - u_h) w.1‖ := by rw [hbw]
-      _ ≤ ‖b w.1 (q_h - p)‖ + ‖a (u - u_h) w.1‖ := norm_sub_le _ _
-      _ ≤ ‖b‖ * ‖w.1‖ * ‖q_h - p‖ + ‖a‖ * ‖u - u_h‖ * ‖w.1‖ :=
+    calc ‖b_h.flip e_p w‖ = ‖b w.val e_p.val‖ := rfl
+      _ = ‖b w.val (q_h - p) - a (u - u_h) w.val‖ := by rw [hbw]
+      _ ≤ ‖b w.val (q_h - p)‖ + ‖a (u - u_h) w.val‖ := norm_sub_le _ _
+      _ ≤ ‖b‖ * ‖w.val‖ * ‖q_h - p‖ + ‖a‖ * ‖u - u_h‖ * ‖w.val‖ :=
           add_le_add (b.le_opNorm₂ _ _) (a.le_opNorm₂ _ _)
       _ = (‖a‖ * ‖u - u_h‖ + ‖b‖ * ‖p - q_h‖) * ‖w‖ := by
           rw [norm_sub_rev q_h p, ← Submodule.norm_coe]
@@ -601,54 +601,54 @@ theorem mixed_primal_error_le_of_kernel_conforming
     (hb_eq r_h).trans (hb_h_eq r_h hr_h).symm
   obtain ⟨w_h, hz_mem, hw_bound⟩ :=
     exists_discrete_constraint_lift b V_h Q_h hb_h hu_h_mem hv_h horth_b
-  let z_h : V_h := ⟨w_h.1 - u_h, Submodule.sub_mem V_h w_h.2 hu_h_mem⟩
-  have hz_bound : ‖z_h.1‖ ≤ (‖a‖ / αh) * ‖u - w_h.1‖ := by
-    by_cases hz0 : z_h.1 = 0
+  let z_h : V_h := ⟨w_h.val - u_h, Submodule.sub_mem V_h w_h.property hu_h_mem⟩
+  have hz_bound : ‖z_h.val‖ ≤ (‖a‖ / αh) * ‖u - w_h.val‖ := by
+    by_cases hz0 : z_h.val = 0
     · rw [hz0, norm_zero]
       positivity
-    · have hz_pos : 0 < ‖z_h.1‖ := norm_pos_iff.mpr hz0
-      have hz_ker : z_h.1 ∈ b.ker := hconf z_h hz_mem
-      have hb_zp : b z_h.1 p = 0 := by
-        have hk : b z_h.1 = 0 := hz_ker
+    · have hz_pos : 0 < ‖z_h.val‖ := norm_pos_iff.mpr hz0
+      have hz_ker : z_h.val ∈ b.ker := hconf z_h hz_mem
+      have hb_zp : b z_h.val p = 0 := by
+        have hk : b z_h.val = 0 := hz_ker
         simp [hk]
-      have hb_zph : b z_h.1 p_h = 0 := (mem_discreteConstraintKer_iff.mp hz_mem) p_h hp_h_mem
-      have horth_a : a (u - u_h) z_h.1 = 0 := by
-        have hc := hu_eq z_h.1
-        have hd := hu_h_eq z_h.1 z_h.2
+      have hb_zph : b z_h.val p_h = 0 := (mem_discreteConstraintKer_iff.mp hz_mem) p_h hp_h_mem
+      have horth_a : a (u - u_h) z_h.val = 0 := by
+        have hc := hu_eq z_h.val
+        have hd := hu_h_eq z_h.val z_h.property
         simp only [map_sub, sub_apply]
         linarith
-      have hazz_eq : a z_h.1 z_h.1 = a (w_h.1 - u) z_h.1 := by
-        have hz_val : z_h.1 = (w_h.1 - u) + (u - u_h) := by
-          change w_h.1 - u_h = (w_h.1 - u) + (u - u_h)
+      have hazz_eq : a z_h.val z_h.val = a (w_h.val - u) z_h.val := by
+        have hz_val : z_h.val = (w_h.val - u) + (u - u_h) := by
+          change w_h.val - u_h = (w_h.val - u) + (u - u_h)
           abel
-        have ha_split : a z_h.1 z_h.1 = a (w_h.1 - u) z_h.1 + a (u - u_h) z_h.1 := by
-          have hfun : a z_h.1 = a (w_h.1 - u) + a (u - u_h) := by rw [hz_val, map_add]
-          exact congr($hfun z_h.1)
+        have ha_split : a z_h.val z_h.val = a (w_h.val - u) z_h.val + a (u - u_h) z_h.val := by
+          have hfun : a z_h.val = a (w_h.val - u) + a (u - u_h) := by rw [hz_val, map_add]
+          exact congr($hfun z_h.val)
         linarith
-      have hsq : αh * ‖z_h.1‖ ^ 2 ≤ ‖a‖ * ‖u - w_h.1‖ * ‖z_h.1‖ := by
-        calc αh * ‖z_h.1‖ ^ 2 ≤ a z_h.1 z_h.1 := ha_h z_h hz_mem
-          _ = a (w_h.1 - u) z_h.1 := hazz_eq
-          _ ≤ ‖a (w_h.1 - u) z_h.1‖ := by
+      have hsq : αh * ‖z_h.val‖ ^ 2 ≤ ‖a‖ * ‖u - w_h.val‖ * ‖z_h.val‖ := by
+        calc αh * ‖z_h.val‖ ^ 2 ≤ a z_h.val z_h.val := ha_h z_h hz_mem
+          _ = a (w_h.val - u) z_h.val := hazz_eq
+          _ ≤ ‖a (w_h.val - u) z_h.val‖ := by
               rw [Real.norm_eq_abs]
               exact le_abs_self _
-          _ ≤ ‖a‖ * ‖w_h.1 - u‖ * ‖z_h.1‖ := a.le_opNorm₂ _ _
-          _ = ‖a‖ * ‖u - w_h.1‖ * ‖z_h.1‖ := by rw [norm_sub_rev w_h.1 u]
-      have hlin : αh * ‖z_h.1‖ ≤ ‖a‖ * ‖u - w_h.1‖ := by
+          _ ≤ ‖a‖ * ‖w_h.val - u‖ * ‖z_h.val‖ := a.le_opNorm₂ _ _
+          _ = ‖a‖ * ‖u - w_h.val‖ * ‖z_h.val‖ := by rw [norm_sub_rev w_h.val u]
+      have hlin : αh * ‖z_h.val‖ ≤ ‖a‖ * ‖u - w_h.val‖ := by
         refine le_of_mul_le_mul_right ?_ hz_pos
         simpa [sq, mul_assoc] using hsq
       rw [← le_div_iff₀' hαh] at hlin
-      calc ‖z_h.1‖ ≤ (‖a‖ * ‖u - w_h.1‖) / αh := hlin
-        _ = (‖a‖ / αh) * ‖u - w_h.1‖ := by
+      calc ‖z_h.val‖ ≤ (‖a‖ * ‖u - w_h.val‖) / αh := hlin
+        _ = (‖a‖ / αh) * ‖u - w_h.val‖ := by
             simp only [div_eq_mul_inv]
             ring
-  have hdecomp : u - u_h = (u - w_h.1) + z_h.1 := by
-    change u - u_h = (u - w_h.1) + (w_h.1 - u_h)
+  have hdecomp : u - u_h = (u - w_h.val) + z_h.val := by
+    change u - u_h = (u - w_h.val) + (w_h.val - u_h)
     abel
   have haαnonneg : 0 ≤ 1 + ‖a‖ / αh := by positivity
-  calc ‖u - u_h‖ = ‖(u - w_h.1) + z_h.1‖ := by rw [hdecomp]
-    _ ≤ ‖u - w_h.1‖ + ‖z_h.1‖ := norm_add_le _ _
-    _ ≤ ‖u - w_h.1‖ + (‖a‖ / αh) * ‖u - w_h.1‖ := by gcongr
-    _ = (1 + ‖a‖ / αh) * ‖u - w_h.1‖ := by ring
+  calc ‖u - u_h‖ = ‖(u - w_h.val) + z_h.val‖ := by rw [hdecomp]
+    _ ≤ ‖u - w_h.val‖ + ‖z_h.val‖ := norm_add_le _ _
+    _ ≤ ‖u - w_h.val‖ + (‖a‖ / αh) * ‖u - w_h.val‖ := by gcongr
+    _ = (1 + ‖a‖ / αh) * ‖u - w_h.val‖ := by ring
     _ ≤ (1 + ‖a‖ / αh) * ((1 + ‖b‖ / βh) * ‖u - v_h‖) :=
         mul_le_mul_of_nonneg_left hw_bound haαnonneg
     _ = (1 + ‖a‖ / αh) * (1 + ‖b‖ / βh) * ‖u - v_h‖ := by ring

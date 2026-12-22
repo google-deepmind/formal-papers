@@ -987,18 +987,18 @@ theorem mem_space_iff_comp_mem_refSpace {Ω_hat Ω ι : Type*} (F : Ω_hat ≃ �
 /-- Pushforward `u ∘ F.symm` of any `u ∈ Isoparametric.refSpace ψ_hat` lies in
 `Isoparametric.space F ψ_hat`. -/
 theorem mem_space_comp_symm {Ω_hat Ω ι : Type*} (F : Ω_hat ≃ Ω)
-    (ψ_hat : ι → Ω_hat → ℝ) (u : refSpace ψ_hat) : (u.1 ∘ F.symm) ∈ space F ψ_hat := by
+    (ψ_hat : ι → Ω_hat → ℝ) (u : refSpace ψ_hat) : (u.val ∘ F.symm) ∈ space F ψ_hat := by
   rw [mem_space_iff_comp_mem_refSpace]
-  have hcomp : (u.1 ∘ F.symm) ∘ F = u.1 := by ext ξ; simp
+  have hcomp : (u.val ∘ F.symm) ∘ F = u.val := by ext ξ; simp
   rw [hcomp]
-  exact u.2
+  exact u.property
 
 /-- Explicit linear isomorphism `Isoparametric.space F ψ_hat ≃ₗ[ℝ] Isoparametric.refSpace ψ_hat`
 given by pullback `v ↦ v ∘ F` and inverse pushforward `u ↦ u ∘ F.symm`. -/
 def pullbackEquiv {Ω_hat Ω ι : Type*} (F : Ω_hat ≃ Ω) (ψ_hat : ι → Ω_hat → ℝ) :
     space F ψ_hat ≃ₗ[ℝ] refSpace ψ_hat where
-  toFun v := ⟨v.1 ∘ F, (mem_space_iff_comp_mem_refSpace F ψ_hat).mp v.2⟩
-  invFun u := ⟨u.1 ∘ F.symm, mem_space_comp_symm F ψ_hat u⟩
+  toFun v := ⟨v.val ∘ F, (mem_space_iff_comp_mem_refSpace F ψ_hat).mp v.property⟩
+  invFun u := ⟨u.val ∘ F.symm, mem_space_comp_symm F ψ_hat u⟩
   left_inv v := by ext x; simp
   right_inv u := by ext ξ; simp
   map_add' _ _ := rfl
@@ -1007,8 +1007,8 @@ def pullbackEquiv {Ω_hat Ω ι : Type*} (F : Ω_hat ≃ Ω) (ψ_hat : ι → Ω
 /-- Definitional formula for `Isoparametric.pullbackEquiv`. -/
 theorem pullbackEquiv_def {Ω_hat Ω ι : Type*} (F : Ω_hat ≃ Ω) (ψ_hat : ι → Ω_hat → ℝ) :
     pullbackEquiv F ψ_hat =
-      { toFun := fun v ↦ ⟨v.1 ∘ F, (mem_space_iff_comp_mem_refSpace F ψ_hat).mp v.2⟩
-        invFun := fun u ↦ ⟨u.1 ∘ F.symm, mem_space_comp_symm F ψ_hat u⟩
+      { toFun := fun v ↦ ⟨v.val ∘ F, (mem_space_iff_comp_mem_refSpace F ψ_hat).mp v.property⟩
+        invFun := fun u ↦ ⟨u.val ∘ F.symm, mem_space_comp_symm F ψ_hat u⟩
         left_inv := fun v ↦ by ext x; simp
         right_inv := fun u ↦ by ext ξ; simp
         map_add' := fun _ _ ↦ rfl
@@ -1016,35 +1016,35 @@ theorem pullbackEquiv_def {Ω_hat Ω ι : Type*} (F : Ω_hat ≃ Ω) (ψ_hat : �
 
 /-- Underlying function equality for `Isoparametric.pullbackEquiv`. -/
 theorem coe_pullbackEquiv {Ω_hat Ω ι : Type*} (F : Ω_hat ≃ Ω) (ψ_hat : ι → Ω_hat → ℝ)
-    (v : space F ψ_hat) : (pullbackEquiv F ψ_hat v : Ω_hat → ℝ) = v.1 ∘ F := rfl
+    (v : space F ψ_hat) : (pullbackEquiv F ψ_hat v : Ω_hat → ℝ) = v.val ∘ F := rfl
 
 /-- Underlying function equality for `(Isoparametric.pullbackEquiv F ψ_hat).symm`. -/
 theorem coe_pullbackEquiv_symm {Ω_hat Ω ι : Type*} (F : Ω_hat ≃ Ω) (ψ_hat : ι → Ω_hat → ℝ)
-    (u : refSpace ψ_hat) : ((pullbackEquiv F ψ_hat).symm u : Ω → ℝ) = u.1 ∘ F.symm := rfl
+    (u : refSpace ψ_hat) : ((pullbackEquiv F ψ_hat).symm u : Ω → ℝ) = u.val ∘ F.symm := rfl
 
 /-- Pointwise evaluation of `Isoparametric.pullbackEquiv`. -/
 @[simp, grind =]
 theorem pullbackEquiv_apply {Ω_hat Ω ι : Type*} (F : Ω_hat ≃ Ω) (ψ_hat : ι → Ω_hat → ℝ)
-    (v : space F ψ_hat) (ξ : Ω_hat) : (pullbackEquiv F ψ_hat v : Ω_hat → ℝ) ξ = v.1 (F ξ) := rfl
+    (v : space F ψ_hat) (ξ : Ω_hat) : (pullbackEquiv F ψ_hat v : Ω_hat → ℝ) ξ = v.val (F ξ) := rfl
 
 /-- Pointwise evaluation of `(Isoparametric.pullbackEquiv F ψ_hat).symm`. -/
 @[simp, grind =]
 theorem pullbackEquiv_symm_apply {Ω_hat Ω ι : Type*} (F : Ω_hat ≃ Ω) (ψ_hat : ι → Ω_hat → ℝ)
     (u : refSpace ψ_hat) (x : Ω) :
-    ((pullbackEquiv F ψ_hat).symm u : Ω → ℝ) x = u.1 (F.symm x) := rfl
+    ((pullbackEquiv F ψ_hat).symm u : Ω → ℝ) x = u.val (F.symm x) := rfl
 
 /-- Over the identity equivalence, `Isoparametric.pullbackEquiv` acts pointwise as the identity. -/
 theorem pullbackEquiv_refl_apply {Ω ι : Type*} (ψ_hat : ι → Ω → ℝ)
     (v : space (Equiv.refl Ω) ψ_hat) (x : Ω) :
-    (pullbackEquiv (Equiv.refl Ω) ψ_hat v : Ω → ℝ) x = v.1 x := rfl
+    (pullbackEquiv (Equiv.refl Ω) ψ_hat v : Ω → ℝ) x = v.val x := rfl
 
 /-- Functorial action of `Isoparametric.pullbackEquiv` under composition of equivalences. -/
 theorem pullbackEquiv_trans_apply {Ω₀ Ω₁ Ω₂ ι : Type*} (F₁ : Ω₀ ≃ Ω₁) (F₂ : Ω₁ ≃ Ω₂)
     (ψ_hat : ι → Ω₀ → ℝ) (v : space (F₁.trans F₂) ψ_hat) (ξ : Ω₀) :
     (pullbackEquiv (F₁.trans F₂) ψ_hat v : Ω₀ → ℝ) ξ =
       (pullbackEquiv F₁ ψ_hat
-        ⟨v.1 ∘ F₂, (mem_space_iff_comp_mem_refSpace F₁ ψ_hat).mpr (by
-          have hv := (mem_space_iff_comp_mem_refSpace (F₁.trans F₂) ψ_hat).mp v.2
+        ⟨v.val ∘ F₂, (mem_space_iff_comp_mem_refSpace F₁ ψ_hat).mpr (by
+          have hv := (mem_space_iff_comp_mem_refSpace (F₁.trans F₂) ψ_hat).mp v.property
           simpa [Function.comp_def] using hv)⟩ : Ω₀ → ℝ) ξ := rfl
 
 /-- Finite-dimensionality of `Isoparametric.space F ψ_hat` when `ι` is finite. -/
@@ -1126,17 +1126,17 @@ theorem exists_isoparametric_coord_witness :
         (∀ k : Fin 2, (fun x : Ω ↦ (x : EuclideanSpace ℝ (Fin 2)) k) ∈
           space F (fun i ξ ↦ NURBS.basis w (fun j ↦ b_hat j ξ) i)) ∧
         (fun x : Ω ↦ (x : EuclideanSpace ℝ (Fin 2)) 0) ∉ space F b_hat := by
-  let b_hat : Fin 2 → Set.Icc (0 : ℝ) 1 → ℝ := fun i ξ ↦ if i = 0 then 1 - ξ.1 else ξ.1
+  let b_hat : Fin 2 → Set.Icc (0 : ℝ) 1 → ℝ := fun i ξ ↦ if i = 0 then 1 - ξ.val else ξ.val
   let w : Fin 2 → ℝ := ![1, 2]
   let ctrl : Fin 2 → EuclideanSpace ℝ (Fin 2) := ![!₂[0, 0], !₂[1, 2]]
   let G : Set.Icc (0 : ℝ) 1 → EuclideanSpace ℝ (Fin 2) :=
     fun ξ ↦ NURBS.point w (fun j ↦ b_hat j ξ) ctrl
   let Ω : Set (EuclideanSpace ℝ (Fin 2)) := Set.range G
-  have hW_eq : ∀ ξ : Set.Icc (0 : ℝ) 1, NURBS.weightSum w (fun j ↦ b_hat j ξ) = 1 + ξ.1 := by
+  have hW_eq : ∀ ξ : Set.Icc (0 : ℝ) 1, NURBS.weightSum w (fun j ↦ b_hat j ξ) = 1 + ξ.val := by
     intro ξ
     simp [NURBS.weightSum, Fin.sum_univ_two, w, b_hat]
     ring
-  have hG0_eq : ∀ ξ : Set.Icc (0 : ℝ) 1, G ξ 0 = (2 * ξ.1) / (1 + ξ.1) := by
+  have hG0_eq : ∀ ξ : Set.Icc (0 : ℝ) 1, G ξ 0 = (2 * ξ.val) / (1 + ξ.val) := by
     intro ξ
     simp [G, NURBS.point_euclidean_apply, Fin.sum_univ_two, NURBS.basis_apply, hW_eq, w, b_hat,
       ctrl]
@@ -1144,13 +1144,13 @@ theorem exists_isoparametric_coord_witness :
     intro ξ₁ ξ₂ heq
     have h0 := congrArg (fun p : EuclideanSpace ℝ (Fin 2) ↦ p 0) heq
     rw [hG0_eq ξ₁, hG0_eq ξ₂] at h0
-    have hpos1 : (0 : ℝ) < 1 + ξ₁.1 := by linarith [ξ₁.2.1]
-    have hpos2 : (0 : ℝ) < 1 + ξ₂.1 := by linarith [ξ₂.2.1]
+    have hpos1 : (0 : ℝ) < 1 + ξ₁.val := by linarith [ξ₁.property.1]
+    have hpos2 : (0 : ℝ) < 1 + ξ₂.val := by linarith [ξ₂.property.1]
     field_simp [hpos1.ne', hpos2.ne'] at h0
     exact Subtype.ext (by linarith)
   have hbij : Function.Bijective (fun ξ : Set.Icc (0 : ℝ) 1 ↦ (⟨G ξ, ⟨ξ, rfl⟩⟩ : Ω)) := by
     refine ⟨fun ξ₁ ξ₂ h ↦ hG_inj (congrArg Subtype.val h), fun y ↦ ?_⟩
-    obtain ⟨ξ, hξ⟩ := y.2
+    obtain ⟨ξ, hξ⟩ := y.property
     exact ⟨ξ, Subtype.ext hξ⟩
   let F : Set.Icc (0 : ℝ) 1 ≃ Ω := Equiv.ofBijective _ hbij
   have hF : ∀ ξ, (F ξ : EuclideanSpace ℝ (Fin 2)) = G ξ := fun _ ↦ rfl

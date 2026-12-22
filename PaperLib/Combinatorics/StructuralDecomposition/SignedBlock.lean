@@ -38,50 +38,51 @@ private lemma isBalanced_deleteVerts_of_isBalanced {G : Graph α β} [Finite E(G
   intro z hz
   have hz_deg := (mem_cycleMatroid_binaryCycleSpace_iff (G.deleteVerts {v})).mp hz
   let w : G.cycleMatroid.E → ZMod 2 := fun e ↦
-    if h : e.1 ∈ (G.deleteVerts {v}).cycleMatroid.E then z ⟨e.1, h⟩ else 0
+    if h : e.val ∈ (G.deleteVerts {v}).cycleMatroid.E then z ⟨e.val, h⟩ else 0
   have hw : w ∈ G.cycleMatroid.binaryCycleSpace := by
     rw [mem_cycleMatroid_binaryCycleSpace_iff G]
     intro x
     rw [← Finset.sum_filter_add_sum_filter_not Finset.univ
-      (fun e : G.cycleMatroid.E ↦ e.1 ∈ (G.deleteVerts {v}).cycleMatroid.E)]
+      (fun e : G.cycleMatroid.E ↦ e.val ∈ (G.deleteVerts {v}).cycleMatroid.E)]
     have h0 : ∑ e ∈ Finset.univ.filter
-        (fun e : G.cycleMatroid.E ↦ ¬ e.1 ∈ (G.deleteVerts {v}).cycleMatroid.E),
-        w e * graphIncVec G e.1 x = 0 :=
+        (fun e : G.cycleMatroid.E ↦ ¬ e.val ∈ (G.deleteVerts {v}).cycleMatroid.E),
+        w e * graphIncVec G e.val x = 0 :=
       Finset.sum_eq_zero fun e he ↦ by
         have hnot := (Finset.mem_filter.mp he).2
         simp only [w, hnot, ↓reduceDIte, zero_mul]
     rw [h0, add_zero, ← hz_deg x]
-    refine Finset.sum_bij (fun e he ↦ ⟨e.1, (Finset.mem_filter.mp he).2⟩)
+    refine Finset.sum_bij (fun e he ↦ ⟨e.val, (Finset.mem_filter.mp he).2⟩)
       (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ Subtype.ext (Subtype.mk.inj h))
-      (fun e _ ↦ ⟨⟨e.1, by
+      (fun e _ ↦ ⟨⟨e.val, by
         rw [Graph.cycleMatroid_ground]
-        exact G.deleteVerts_le.edgeSet_mono (by rw [← Graph.cycleMatroid_ground]; exact e.2)⟩,
-        Finset.mem_filter.mpr ⟨Finset.mem_univ _, e.2⟩, Subtype.ext rfl⟩)
+        exact G.deleteVerts_le.edgeSet_mono
+            (by rw [← Graph.cycleMatroid_ground]; exact e.property)⟩,
+        Finset.mem_filter.mpr ⟨Finset.mem_univ _, e.property⟩, Subtype.ext rfl⟩)
       fun e he ↦ by
-        have heD : e.1 ∈ (G.deleteVerts {v}).cycleMatroid.E := (Finset.mem_filter.mp he).2
+        have heD : e.val ∈ (G.deleteVerts {v}).cycleMatroid.E := (Finset.mem_filter.mp he).2
         simp only [w, heD, ↓reduceDIte]
-        have heE : e.1 ∈ E(G.deleteVerts {v}) := by rw [← Graph.cycleMatroid_ground]; exact heD
+        have heE : e.val ∈ E(G.deleteVerts {v}) := by rw [← Graph.cycleMatroid_ground]; exact heD
         obtain ⟨a, b, hab⟩ := (G.deleteVerts {v}).exists_isLink_of_mem_edgeSet heE
         rw [graphIncVec_of_isLink hab x,
           graphIncVec_of_isLink ((G.deleteVerts_isLink {v}).mp hab).1 x]
   have hw0 := hbal w hw
   rw [← Finset.sum_filter_add_sum_filter_not Finset.univ
-    (fun e : G.cycleMatroid.E ↦ e.1 ∈ (G.deleteVerts {v}).cycleMatroid.E)] at hw0
+    (fun e : G.cycleMatroid.E ↦ e.val ∈ (G.deleteVerts {v}).cycleMatroid.E)] at hw0
   have h0 : ∑ e ∈ Finset.univ.filter
-      (fun e : G.cycleMatroid.E ↦ ¬ e.1 ∈ (G.deleteVerts {v}).cycleMatroid.E),
-      (if e.1 ∈ sig then w e else 0) = 0 :=
+      (fun e : G.cycleMatroid.E ↦ ¬ e.val ∈ (G.deleteVerts {v}).cycleMatroid.E),
+      (if e.val ∈ sig then w e else 0) = 0 :=
     Finset.sum_eq_zero fun e he ↦ by
       have hnot := (Finset.mem_filter.mp he).2
       simp only [w, hnot, ↓reduceDIte, ite_self]
   rw [h0, add_zero] at hw0
   refine Eq.trans ?_ hw0
   symm
-  refine Finset.sum_bij (fun e he ↦ ⟨e.1, (Finset.mem_filter.mp he).2⟩)
+  refine Finset.sum_bij (fun e he ↦ ⟨e.val, (Finset.mem_filter.mp he).2⟩)
     (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ Subtype.ext (Subtype.mk.inj h))
-    (fun e _ ↦ ⟨⟨e.1, by
+    (fun e _ ↦ ⟨⟨e.val, by
       rw [Graph.cycleMatroid_ground]
-      exact G.deleteVerts_le.edgeSet_mono (by rw [← Graph.cycleMatroid_ground]; exact e.2)⟩,
-      Finset.mem_filter.mpr ⟨Finset.mem_univ _, e.2⟩, Subtype.ext rfl⟩)
+      exact G.deleteVerts_le.edgeSet_mono (by rw [← Graph.cycleMatroid_ground]; exact e.property)⟩,
+      Finset.mem_filter.mpr ⟨Finset.mem_univ _, e.property⟩, Subtype.ext rfl⟩)
     fun e he ↦ by
       have heD := (Finset.mem_filter.mp he).2
       simp only [w, heD, ↓reduceDIte]
@@ -142,34 +143,34 @@ private lemma signedCoext_isGraphic_of_inc_sig {G : Graph α β} [Finite E(G)] [
       mem_cycleMatroid_binaryCycleSpace_iff G]
     have hnoneH : none ∈ H.cycleMatroid.E := hHE ▸ mem_insert _ _
     have hsum_H : ∀ x : Option α,
-        (∑ f : H.cycleMatroid.E, z f * graphIncVec H f.1 x) =
+        (∑ f : H.cycleMatroid.E, z f * graphIncVec H f.val x) =
           z ⟨none, hnoneH⟩ * graphIncVec H none x +
           ∑ e : G.cycleMatroid.E,
-            z ⟨some e.1, hHE ▸ mem_signedCoextGround_some e⟩ * graphIncVec H (some e.1) x := by
+            z ⟨some e.val, hHE ▸ mem_signedCoextGround_some e⟩ * graphIncVec H (some e.val) x := by
       intro x
       rw [← Finset.add_sum_erase _ _ (Finset.mem_univ (⟨none, hnoneH⟩ : H.cycleMatroid.E))]
       congr 1
       refine Finset.sum_bij (fun f hf ↦ by
-          have hf' : f.1 ∈ some '' E(G) :=
-            ((Set.ext_iff.mp hHE f.1).mp f.2).resolve_left fun h ↦
+          have hf' : f.val ∈ some '' E(G) :=
+            ((Set.ext_iff.mp hHE f.val).mp f.property).resolve_left fun h ↦
               (Finset.mem_erase.mp hf).1 (Subtype.ext h)
-          exact ⟨Option.get f.1 (by obtain ⟨e, -, hEq⟩ := hf'; rw [← hEq]; rfl), by
+          exact ⟨Option.get f.val (by obtain ⟨e, -, hEq⟩ := hf'; rw [← hEq]; rfl), by
             obtain ⟨e, he, hEq⟩ := hf'; rw [Graph.cycleMatroid_ground]; simpa [← hEq] using he⟩)
         (fun _ _ ↦ Finset.mem_univ _)
         (fun f₁ hf₁ f₂ hf₂ hEq ↦ by
-          obtain ⟨e₁, -, h1'⟩ := ((Set.ext_iff.mp hHE f₁.1).mp f₁.2).resolve_left fun h ↦
+          obtain ⟨e₁, -, h1'⟩ := ((Set.ext_iff.mp hHE f₁.val).mp f₁.property).resolve_left fun h ↦
             (Finset.mem_erase.mp hf₁).1 (Subtype.ext h)
-          obtain ⟨e₂, -, h2'⟩ := ((Set.ext_iff.mp hHE f₂.1).mp f₂.2).resolve_left fun h ↦
+          obtain ⟨e₂, -, h2'⟩ := ((Set.ext_iff.mp hHE f₂.val).mp f₂.property).resolve_left fun h ↦
             (Finset.mem_erase.mp hf₂).1 (Subtype.ext h)
           apply Subtype.ext; rw [← h1', ← h2']
           simpa [← h1', ← h2'] using Subtype.mk.inj hEq)
-        (fun e _ ↦ ⟨⟨some e.1, hHE ▸ mem_signedCoextGround_some e⟩,
-          Finset.mem_erase.mpr ⟨fun h ↦ Option.some_ne_none e.1 (Subtype.mk.inj h),
+        (fun e _ ↦ ⟨⟨some e.val, hHE ▸ mem_signedCoextGround_some e⟩,
+          Finset.mem_erase.mpr ⟨fun h ↦ Option.some_ne_none e.val (Subtype.mk.inj h),
             Finset.mem_univ _⟩, Subtype.ext rfl⟩)
         fun f hf ↦ by
-          obtain ⟨e, -, h1'⟩ := ((Set.ext_iff.mp hHE f.1).mp f.2).resolve_left fun h ↦
+          obtain ⟨e, -, h1'⟩ := ((Set.ext_iff.mp hHE f.val).mp f.property).resolve_left fun h ↦
             (Finset.mem_erase.mp hf).1 (Subtype.ext h)
-          have hfe : f = ⟨some e, by rw [h1']; exact f.2⟩ := Subtype.ext h1'.symm
+          have hfe : f = ⟨some e, by rw [h1']; exact f.property⟩ := Subtype.ext h1'.symm
           conv_lhs => rw [hfe]
           simp only [← h1', Option.get_some]
     have hinc_none : ∀ x : Option α, graphIncVec H none x =
@@ -180,23 +181,23 @@ private lemma signedCoext_isGraphic_of_inc_sig {G : Graph α β} [Finite E(G)] [
       | none => simp
       | some u => by_cases huv : u = v <;> simp [huv]
     have hinc_some : ∀ (e : G.cycleMatroid.E) (x : Option α),
-        graphIncVec H (some e.1) x =
+        graphIncVec H (some e.val) x =
           match x with
-          | none => if e.1 ∈ sig then 1 else 0
+          | none => if e.val ∈ sig then 1 else 0
           | some u =>
-            if u = v then graphIncVec G e.1 v + (if e.1 ∈ sig then 1 else 0)
-            else graphIncVec G e.1 u := by
+            if u = v then graphIncVec G e.val v + (if e.val ∈ sig then 1 else 0)
+            else graphIncVec G e.val u := by
       intro e x
-      have heG : e.1 ∈ E(G) := by rw [← Graph.cycleMatroid_ground]; exact e.2
+      have heG : e.val ∈ E(G) := by rw [← Graph.cycleMatroid_ground]; exact e.property
       obtain ⟨a, b, hab⟩ := G.exists_isLink_of_mem_edgeSet heG
-      have hab_ne : a ≠ b := fun h ↦ ‹G.Loopless›.not_isLoopAt e.1 a (h ▸ hab)
-      have hlinkH : H.IsLink (some e.1) (if e.1 ∈ sig ∧ a = v then none else some a)
-          (if e.1 ∈ sig ∧ b = v then none else some b) := ⟨a, b, hab, rfl, rfl⟩
+      have hab_ne : a ≠ b := fun h ↦ ‹G.Loopless›.not_isLoopAt e.val a (h ▸ hab)
+      have hlinkH : H.IsLink (some e.val) (if e.val ∈ sig ∧ a = v then none else some a)
+          (if e.val ∈ sig ∧ b = v then none else some b) := ⟨a, b, hab, rfl, rfl⟩
       rw [graphIncVec_of_isLink hlinkH x]
       cases x with
       | none =>
-        by_cases heS : e.1 ∈ sig
-        · rcases (hsig e.1 heG heS).eq_or_eq_of_isLink hab with rfl | rfl
+        by_cases heS : e.val ∈ sig
+        · rcases (hsig e.val heG heS).eq_or_eq_of_isLink hab with rfl | rfl
           · simp [heS, hab_ne.symm]
           · simp [heS, hab_ne]
         · simp [heS]
@@ -205,8 +206,8 @@ private lemma signedCoext_isGraphic_of_inc_sig {G : Graph α β} [Finite E(G)] [
         by_cases huv : u = v
         · subst u
           simp only [↓reduceIte, graphIncVec_of_isLink hab v]
-          by_cases heS : e.1 ∈ sig
-          · rcases (hsig e.1 heG heS).eq_or_eq_of_isLink hab with rfl | rfl
+          by_cases heS : e.val ∈ sig
+          · rcases (hsig e.val heG heS).eq_or_eq_of_isLink hab with rfl | rfl
             · simp only [heS, hab_ne.symm, hab_ne, and_true, and_false, ↓reduceIte,
                 Option.some_ne_none, Option.some.injEq, add_zero]; decide
             · simp only [heS, hab_ne, hab_ne.symm, and_true, and_false, ↓reduceIte,
@@ -214,39 +215,39 @@ private lemma signedCoext_isGraphic_of_inc_sig {G : Graph α β} [Finite E(G)] [
           · simp [heS]
         · simp only [huv, ↓reduceIte, graphIncVec_of_isLink hab u]
           have hpt : ∀ y : α,
-              (some u = (if e.1 ∈ sig ∧ y = v then none else some y) ↔ u = y) := fun y ↦ by
+              (some u = (if e.val ∈ sig ∧ y = v then none else some y) ↔ u = y) := fun y ↦ by
             split_ifs with h
             · simp only [false_iff]
               exact fun hu ↦ huv (hu.trans h.2)
             · simp
           simp [hpt]
-    have hnone_eq : (∑ f : H.cycleMatroid.E, z f * graphIncVec H f.1 none) = 0 ↔
-        z ⟨none, hnoneH⟩ = ∑ e : G.cycleMatroid.E, if e.1 ∈ sig then
-          z ⟨some e.1, hHE ▸ mem_signedCoextGround_some e⟩ else 0 := by
+    have hnone_eq : (∑ f : H.cycleMatroid.E, z f * graphIncVec H f.val none) = 0 ↔
+        z ⟨none, hnoneH⟩ = ∑ e : G.cycleMatroid.E, if e.val ∈ sig then
+          z ⟨some e.val, hHE ▸ mem_signedCoextGround_some e⟩ else 0 := by
       rw [hsum_H none, hinc_none none]; simp only [↓reduceIte, mul_one]
       have hEq : (∑ e : G.cycleMatroid.E,
-          z ⟨some e.1, hHE ▸ mem_signedCoextGround_some e⟩ * graphIncVec H (some e.1) none) =
-          ∑ e : G.cycleMatroid.E, if e.1 ∈ sig then
-            z ⟨some e.1, hHE ▸ mem_signedCoextGround_some e⟩ else 0 :=
+          z ⟨some e.val, hHE ▸ mem_signedCoextGround_some e⟩ * graphIncVec H (some e.val) none) =
+          ∑ e : G.cycleMatroid.E, if e.val ∈ sig then
+            z ⟨some e.val, hHE ▸ mem_signedCoextGround_some e⟩ else 0 :=
         Finset.sum_congr rfl fun e _ ↦ by rw [hinc_some e none, zmod2_mul_ite]
       rw [hEq]
       generalize z ⟨none, hnoneH⟩ = a
-      generalize (∑ e : G.cycleMatroid.E, if e.1 ∈ sig then
-        z ⟨some e.1, hHE ▸ mem_signedCoextGround_some e⟩ else 0) = b
+      generalize (∑ e : G.cycleMatroid.E, if e.val ∈ sig then
+        z ⟨some e.val, hHE ▸ mem_signedCoextGround_some e⟩ else 0) = b
       revert a b; decide
     have hsplit_v : (∑ e : G.cycleMatroid.E,
-        z ⟨some e.1, hHE ▸ mem_signedCoextGround_some e⟩ * graphIncVec H (some e.1) (some v)) =
+        z ⟨some e.val, hHE ▸ mem_signedCoextGround_some e⟩ * graphIncVec H (some e.val) (some v)) =
         (∑ e : G.cycleMatroid.E,
-          z ⟨some e.1, hHE ▸ mem_signedCoextGround_some e⟩ * graphIncVec G e.1 v) +
-        (∑ e : G.cycleMatroid.E, if e.1 ∈ sig then
-          z ⟨some e.1, hHE ▸ mem_signedCoextGround_some e⟩ else 0) := by
+          z ⟨some e.val, hHE ▸ mem_signedCoextGround_some e⟩ * graphIncVec G e.val v) +
+        (∑ e : G.cycleMatroid.E, if e.val ∈ sig then
+          z ⟨some e.val, hHE ▸ mem_signedCoextGround_some e⟩ else 0) := by
       rw [← Finset.sum_add_distrib]
       exact Finset.sum_congr rfl fun e _ ↦ by
         rw [hinc_some e (some v)]; simp only [↓reduceIte, mul_add, zmod2_mul_ite]
     have hEq_other : ∀ u : α, u ≠ v → (∑ e : G.cycleMatroid.E,
-        z ⟨some e.1, hHE ▸ mem_signedCoextGround_some e⟩ * graphIncVec H (some e.1) (some u)) =
+        z ⟨some e.val, hHE ▸ mem_signedCoextGround_some e⟩ * graphIncVec H (some e.val) (some u)) =
         ∑ e : G.cycleMatroid.E,
-          z ⟨some e.1, hHE ▸ mem_signedCoextGround_some e⟩ * graphIncVec G e.1 u :=
+          z ⟨some e.val, hHE ▸ mem_signedCoextGround_some e⟩ * graphIncVec G e.val u :=
       fun u huv ↦ Finset.sum_congr rfl fun e _ ↦ by rw [hinc_some e (some u)]; simp [huv]
     constructor
     · intro hH
@@ -259,7 +260,7 @@ private lemma signedCoext_isGraphic_of_inc_sig {G : Graph α β} [Finite E(G)] [
       · subst u; simp only [↓reduceIte, mul_one, hsplit_v, ← hnone'] at hsu
         generalize z ⟨none, hnoneH⟩ = a at hsu
         generalize (∑ e : G.cycleMatroid.E,
-          z ⟨some e.1, hHE ▸ mem_signedCoextGround_some e⟩ * graphIncVec G e.1 v) = b at hsu ⊢
+          z ⟨some e.val, hHE ▸ mem_signedCoextGround_some e⟩ * graphIncVec G e.val v) = b at hsu ⊢
         revert a b hsu; decide
       · simp only [huv, Option.some.injEq, ↓reduceIte, mul_zero, zero_add] at hsu
         rw [← hEq_other u huv]; exact hsu
@@ -326,13 +327,13 @@ theorem isGraphic_signedCoext_iff_exists_blocking_vertex {G : Graph α β} [Fini
           exact hgen H₀.cycleMatroid hH₀.symm hnoneM hsing
         have h2 := ((mem_signedCoextSpace_iff G sig).mp hmem_sc).2
         simp only [Pi.single_eq_same] at h2
-        have hsum0 : (∑ e : G.cycleMatroid.E, if e.1 ∈ sig then
+        have hsum0 : (∑ e : G.cycleMatroid.E, if e.val ∈ sig then
             Pi.single (M := fun _ : signedCoextGround G ↦ ZMod 2)
               ⟨none, mem_insert _ _⟩ (1 : ZMod 2)
-              ⟨some e.1, mem_signedCoextGround_some e⟩ else (0 : ZMod 2)) = 0 :=
+              ⟨some e.val, mem_signedCoextGround_some e⟩ else (0 : ZMod 2)) = 0 :=
           Finset.sum_eq_zero fun e _ ↦ by
-            have hne : (⟨some e.1, mem_signedCoextGround_some e⟩ : signedCoextGround G) ≠
-                ⟨none, mem_insert _ _⟩ := fun h ↦ Option.some_ne_none e.1 (Subtype.mk.inj h)
+            have hne : (⟨some e.val, mem_signedCoextGround_some e⟩ : signedCoextGround G) ≠
+                ⟨none, mem_insert _ _⟩ := fun h ↦ Option.some_ne_none e.val (Subtype.mk.inj h)
             simp only [Pi.single_eq_of_ne hne, ite_self]
         rw [hsum0] at h2; exact (by decide : (1 : ZMod 2) ≠ 0) h2
       let H₁ := contractEdge H₀ none a b
@@ -358,7 +359,7 @@ theorem isGraphic_signedCoext_iff_exists_blocking_vertex {G : Graph α β} [Fini
               rw [hH₁E] at hm; simpa using hm, h.inc_left⟩ }
       have hH₂V_fin : Finite V(H₂) := by
         choose u w huw using fun e : E(G) ↦
-          H₂.exists_isLink_of_mem_edgeSet (show e.1 ∈ E(H₂) from e.2)
+          H₂.exists_isLink_of_mem_edgeSet (show e.val ∈ E(H₂) from e.property)
         refine ((finite_iUnion fun e : E(G) ↦
           (finite_singleton (w e)).insert (u e)).subset ?_).to_subtype
         rintro x ⟨_, e, he, hi⟩
@@ -372,46 +373,47 @@ theorem isGraphic_signedCoext_iff_exists_blocking_vertex {G : Graph α β} [Fini
         refine ofBinaryCycleSpace_congr hEeq _ _ fun z ↦ ?_
         let _ : Fintype H₂.cycleMatroid.E := Fintype.ofFinite _
         let _ : Fintype H₁.cycleMatroid.E := Fintype.ofFinite _
-        have h12 : (fun x : H₂.cycleMatroid.E ↦ z ⟨x.1, hEeq.symm ▸ x.2⟩) ∈
+        have h12 : (fun x : H₂.cycleMatroid.E ↦ z ⟨x.val, hEeq.symm ▸ x.property⟩) ∈
             H₂.cycleMatroid.binaryCycleSpace ↔
             (fun y : H₁.cycleMatroid.E ↦
-              z ⟨Option.get y.1 (by
-                have hm : y.1 ∈ some '' E(G) := by
-                  rw [← hH₁E, ← Graph.cycleMatroid_ground]; exact y.2
+              z ⟨Option.get y.val (by
+                have hm : y.val ∈ some '' E(G) := by
+                  rw [← hH₁E, ← Graph.cycleMatroid_ground]; exact y.property
                 obtain ⟨e, -, hEq⟩ := hm; rw [← hEq]; rfl), by
-                have hm : y.1 ∈ some '' E(G) := by
-                  rw [← hH₁E, ← Graph.cycleMatroid_ground]; exact y.2
+                have hm : y.val ∈ some '' E(G) := by
+                  rw [← hH₁E, ← Graph.cycleMatroid_ground]; exact y.property
                 obtain ⟨e, he, hEq⟩ := hm
                 rw [Graph.cycleMatroid_ground]; simpa [← hEq] using he⟩) ∈
               H₁.cycleMatroid.binaryCycleSpace := by
           rw [mem_cycleMatroid_binaryCycleSpace_iff H₂, mem_cycleMatroid_binaryCycleSpace_iff H₁]
           refine forall_congr' fun x ↦ iff_of_eq (congr_arg (· = 0) ?_)
-          refine Finset.sum_bij (fun e _ ↦ ⟨some e.1, by
+          refine Finset.sum_bij (fun e _ ↦ ⟨some e.val, by
               rw [Graph.cycleMatroid_ground, hH₁E]
-              exact ⟨e.1, (Set.ext_iff.mp (Graph.cycleMatroid_ground H₂) e.1).mp e.2, rfl⟩⟩)
+              exact ⟨e.val, (Set.ext_iff.mp
+                  (Graph.cycleMatroid_ground H₂) e.val).mp e.property, rfl⟩⟩)
             (fun _ _ ↦ Finset.mem_univ _)
             (fun _ _ _ _ h ↦ Subtype.ext (Option.some.inj (Subtype.mk.inj h)))
             (fun y _ ↦ by
-              have hm : y.1 ∈ some '' E(G) := by
-                rw [← hH₁E, ← Graph.cycleMatroid_ground]; exact y.2
+              have hm : y.val ∈ some '' E(G) := by
+                rw [← hH₁E, ← Graph.cycleMatroid_ground]; exact y.property
               obtain ⟨e, he, hEq⟩ := hm
               exact ⟨⟨e, by rw [Graph.cycleMatroid_ground]; exact he⟩,
                 Finset.mem_univ _, Subtype.ext hEq⟩)
             fun e _ ↦ by
-              have heE : e.1 ∈ E(H₂) := by rw [← Graph.cycleMatroid_ground]; exact e.2
+              have heE : e.val ∈ E(H₂) := by rw [← Graph.cycleMatroid_ground]; exact e.property
               obtain ⟨u, w, huw⟩ := H₂.exists_isLink_of_mem_edgeSet heE
               rw [graphIncVec_of_isLink huw x, graphIncVec_of_isLink (G := H₁) huw x]; rfl
         rw [h12]
         have hH₁_iff : ∀ u : H₁.cycleMatroid.E → ZMod 2,
             u ∈ H₁.cycleMatroid.binaryCycleSpace ↔
             ∃ w ∈ signedCoextSpace G sig, ∀ y : H₁.cycleMatroid.E,
-              w ⟨y.1, mem_insert_of_mem none (by
-                rw [← hH₁E, ← Graph.cycleMatroid_ground]; exact y.2)⟩ = u y := by
+              w ⟨y.val, mem_insert_of_mem none (by
+                rw [← hH₁E, ← Graph.cycleMatroid_ground]; exact y.property)⟩ = u y := by
           intro u
           have hgen : ∀ (N : Matroid (Option β)) (hN : N = (signedCoext G sig) ／ {none})
               (hsub : N.E ⊆ signedCoextGround G) (u' : N.E → ZMod 2),
               u' ∈ N.binaryCycleSpace ↔
-              ∃ w ∈ signedCoextSpace G sig, ∀ y : N.E, w ⟨y.1, hsub y.2⟩ = u' y := by
+              ∃ w ∈ signedCoextSpace G sig, ∀ y : N.E, w ⟨y.val, hsub y.property⟩ = u' y := by
             rintro _ rfl _ u'
             rw [mem_contract_binaryCycleSpace_iff (signedCoext_isBinary G sig) {none},
               signedCoext_binaryCycleSpace]; rfl
@@ -422,7 +424,7 @@ theorem isGraphic_signedCoext_iff_exists_blocking_vertex {G : Graph α β} [Fini
         · intro hz
           let w : signedCoextGround G → ZMod 2 := fun ⟨x, hx⟩ ↦
             match x, hx with
-            | none, _ => ∑ e : G.cycleMatroid.E, if e.1 ∈ sig then z e else 0
+            | none, _ => ∑ e : G.cycleMatroid.E, if e.val ∈ sig then z e else 0
             | some e, hx => z ⟨e, by
                 rw [signedCoextGround_def] at hx
                 obtain ⟨e', he', hEq⟩ := hx.resolve_left (Option.some_ne_none e)
@@ -432,10 +434,11 @@ theorem isGraphic_signedCoext_iff_exists_blocking_vertex {G : Graph α β} [Fini
           obtain ⟨e, -, rfl⟩ := hm; rfl
         · rintro ⟨w, hw, hweq⟩
           have hw1 := ((mem_signedCoextSpace_iff G sig).mp hw).1
-          have hfun : (fun e : G.cycleMatroid.E ↦ w ⟨some e.1, mem_signedCoextGround_some e⟩) = z :=
-            funext fun e ↦ hweq ⟨some e.1, by
+          have hfun : (fun e : G.cycleMatroid.E ↦ w ⟨some e.val, mem_signedCoextGround_some e⟩) =
+              z :=
+            funext fun e ↦ hweq ⟨some e.val, by
               rw [Graph.cycleMatroid_ground, hH₁E]
-              exact ⟨e.1, by rw [← Graph.cycleMatroid_ground]; exact e.2, rfl⟩⟩
+              exact ⟨e.val, by rw [← Graph.cycleMatroid_ground]; exact e.property, rfl⟩⟩
           exact hfun ▸ hw1
       have hH₂_loopless : H₂.Loopless := ⟨fun e x hx ↦ by
         have hl : H₂.cycleMatroid.IsLoop e := by
@@ -452,18 +455,18 @@ theorem isGraphic_signedCoext_iff_exists_blocking_vertex {G : Graph α β} [Fini
         apply hbal; rw [isBalanced_iff]; intro z hz
         let w : signedCoextGround G → ZMod 2 := fun ⟨x, hx⟩ ↦
           match x, hx with
-          | none, _ => ∑ e : G.cycleMatroid.E, if e.1 ∈ sig then z e else 0
+          | none, _ => ∑ e : G.cycleMatroid.E, if e.val ∈ sig then z e else 0
           | some e, hx => z ⟨e, by
               rw [signedCoextGround_def] at hx
               obtain ⟨e', he', hEq⟩ := hx.resolve_left (Option.some_ne_none e)
               rw [Graph.cycleMatroid_ground]; exact Option.some.inj hEq ▸ he'⟩
         have hw_sc : w ∈ signedCoextSpace G sig := (mem_signedCoextSpace_iff G sig).mpr ⟨hz, rfl⟩
         have hw_H₀ : (fun f : H₀.cycleMatroid.E ↦
-            w ⟨f.1, by rw [← hH₀E, ← Graph.cycleMatroid_ground]; exact f.2⟩) ∈
+            w ⟨f.val, by rw [← hH₀E, ← Graph.cycleMatroid_ground]; exact f.property⟩) ∈
             H₀.cycleMatroid.binaryCycleSpace := by
           have hgen : ∀ (M : Matroid (Option β)) (hM : M = signedCoext G sig)
               (hs : M.E ⊆ signedCoextGround G),
-              (fun f : M.E ↦ w ⟨f.1, hs f.2⟩) ∈ M.binaryCycleSpace := by
+              (fun f : M.E ↦ w ⟨f.val, hs f.property⟩) ∈ M.binaryCycleSpace := by
             rintro _ rfl _; rwa [signedCoext_binaryCycleSpace]
           exact hgen H₀.cycleMatroid hH₀.symm (fun _ hx ↦ by
             rw [Graph.cycleMatroid_ground, hH₀E] at hx; exact hx)
@@ -490,24 +493,24 @@ theorem isGraphic_signedCoext_iff_exists_blocking_vertex {G : Graph α β} [Fini
         simp only [hab_ne, ↓reduceIte, add_zero, mul_one] at ha_deg
         exact ha_deg
       let v : V(G) := φ.symm ⟨a, ha_mem⟩
-      refine ⟨v.1, v.2, ?_⟩
-      let _ : Fintype (G.deleteVerts {v.1}).cycleMatroid.E := Fintype.ofFinite _
+      refine ⟨v.val, v.property, ?_⟩
+      let _ : Fintype (G.deleteVerts {v.val}).cycleMatroid.E := Fintype.ofFinite _
       rw [isBalanced_iff]; intro z hz
-      have hz_deg := (mem_cycleMatroid_binaryCycleSpace_iff (G.deleteVerts {v.1})).mp hz
+      have hz_deg := (mem_cycleMatroid_binaryCycleSpace_iff (G.deleteVerts {v.val})).mp hz
       let w : H₀.cycleMatroid.E → ZMod 2 := fun f ↦
-        match f.1 with
+        match f.val with
         | none => 0
-        | some e => if h : e ∈ (G.deleteVerts {v.1}).cycleMatroid.E then z ⟨e, h⟩ else 0
+        | some e => if h : e ∈ (G.deleteVerts {v.val}).cycleMatroid.E then z ⟨e, h⟩ else 0
       have hw_H₀ : w ∈ H₀.cycleMatroid.binaryCycleSpace := by
         rw [mem_cycleMatroid_binaryCycleSpace_iff H₀]
         intro x
-        have hnot_ab : ∀ (e : β) (he : e ∈ (G.deleteVerts {v.1}).cycleMatroid.E),
+        have hnot_ab : ∀ (e : β) (he : e ∈ (G.deleteVerts {v.val}).cycleMatroid.E),
             ¬ H₀.Inc (some e) a ∧ ¬ H₀.Inc (some e) b := fun e he ↦ by
-          have heD : e ∈ E(G.deleteVerts {v.1}) := by rw [← Graph.cycleMatroid_ground]; exact he
-          obtain ⟨p, q, hpq⟩ := (G.deleteVerts {v.1}).exists_isLink_of_mem_edgeSet heD
-          have ⟨hpqG, hpv, hqv⟩ := (G.deleteVerts_isLink {v.1}).mp hpq
+          have heD : e ∈ E(G.deleteVerts {v.val}) := by rw [← Graph.cycleMatroid_ground]; exact he
+          obtain ⟨p, q, hpq⟩ := (G.deleteVerts {v.val}).exists_isLink_of_mem_edgeSet heD
+          have ⟨hpqG, hpv, hqv⟩ := (G.deleteVerts_isLink {v.val}).mp hpq
           refine hinc_H₁ e hpqG.edge_mem fun ⟨u, hu⟩ ↦ ?_
-          have hφv : (φ v).1 = a := congr_arg Subtype.val (φ.apply_symm_apply ⟨a, ha_mem⟩)
+          have hφv : (φ v).val = a := congr_arg Subtype.val (φ.apply_symm_apply ⟨a, ha_mem⟩)
           have huV : u ∈ V(H₂) := ⟨hu.symm.left_mem, e, hpqG.edge_mem, hu.symm.inc_left⟩
           have hlink := (hφ e v (φ.symm ⟨u, huV⟩)).mpr (by
             rw [hφv, congr_arg Subtype.val (φ.apply_symm_apply ⟨u, huV⟩)]; exact hu)
@@ -518,7 +521,7 @@ theorem isGraphic_signedCoext_iff_exists_blocking_vertex {G : Graph α β} [Fini
           cases fx with
           | none => simp [w]
           | some e =>
-            by_cases he : e ∈ (G.deleteVerts {v.1}).cycleMatroid.E
+            by_cases he : e ∈ (G.deleteVerts {v.val}).cycleMatroid.E
             · have h0 : graphIncVec H₀ (some e) x = 0 := by
                 by_contra hn
                 have hi := (graphIncVec_eq_one_iff.mp (zmod2_ne_zero_iff.mp hn)).1
@@ -529,44 +532,45 @@ theorem isGraphic_signedCoext_iff_exists_blocking_vertex {G : Graph α β} [Fini
         · push Not at hxab; obtain ⟨hxa, hxb⟩ := hxab
           by_cases hxV : x ∈ V(H₂)
           · let u : V(G) := φ.symm ⟨x, hxV⟩
-            rw [← hz_deg u.1, ← Finset.sum_filter_add_sum_filter_not Finset.univ
-              (fun f : H₀.cycleMatroid.E ↦ ∃ e ∈ (G.deleteVerts {v.1}).cycleMatroid.E,
-                f.1 = some e)]
+            rw [← hz_deg u.val, ← Finset.sum_filter_add_sum_filter_not Finset.univ
+              (fun f : H₀.cycleMatroid.E ↦ ∃ e ∈ (G.deleteVerts {v.val}).cycleMatroid.E,
+                f.val = some e)]
             have h0 : ∑ f ∈ Finset.univ.filter (fun f : H₀.cycleMatroid.E ↦
-                ¬ ∃ e ∈ (G.deleteVerts {v.1}).cycleMatroid.E, f.1 = some e),
-                w f * graphIncVec H₀ f.1 x = 0 :=
+                ¬ ∃ e ∈ (G.deleteVerts {v.val}).cycleMatroid.E, f.val = some e),
+                w f * graphIncVec H₀ f.val x = 0 :=
               Finset.sum_eq_zero fun ⟨fx, hfx⟩ hf ↦ by
                 have hnot := (Finset.mem_filter.mp hf).2
                 cases fx with
                 | none => simp [w]
                 | some e =>
-                  have he : e ∉ (G.deleteVerts {v.1}).cycleMatroid.E := fun h ↦ hnot ⟨e, h, rfl⟩
+                  have he : e ∉ (G.deleteVerts {v.val}).cycleMatroid.E := fun h ↦ hnot ⟨e, h, rfl⟩
                   simp only [w, he, ↓reduceDIte, zero_mul]
             rw [h0, add_zero]
             refine Finset.sum_bij (fun f hf ↦ by
                 have h := (Finset.mem_filter.mp hf).2
-                exact ⟨Option.get f.1 (by obtain ⟨e, -, hEq⟩ := h; rw [hEq]; rfl),
+                exact ⟨Option.get f.val (by obtain ⟨e, -, hEq⟩ := h; rw [hEq]; rfl),
                   by obtain ⟨e, he, hEq⟩ := h; simpa [hEq] using he⟩)
               (fun _ _ ↦ Finset.mem_univ _)
               (fun f₁ hf₁ f₂ hf₂ hEq ↦ by
                 obtain ⟨e₁, -, h1⟩ := (Finset.mem_filter.mp hf₁).2
                 obtain ⟨e₂, -, h2⟩ := (Finset.mem_filter.mp hf₂).2
                 apply Subtype.ext; rw [h1, h2]; simpa [h1, h2] using Subtype.mk.inj hEq)
-              (fun e _ ↦ ⟨⟨some e.1, by
+              (fun e _ ↦ ⟨⟨some e.val, by
                   rw [Graph.cycleMatroid_ground, hH₀E]
-                  exact mem_insert_of_mem none ⟨e.1,
-                    G.deleteVerts_le.edgeSet_mono (by rw [← Graph.cycleMatroid_ground]; exact e.2),
+                  exact mem_insert_of_mem none ⟨e.val,
+                    G.deleteVerts_le.edgeSet_mono
+                        (by rw [← Graph.cycleMatroid_ground]; exact e.property),
                     rfl⟩⟩,
-                Finset.mem_filter.mpr ⟨Finset.mem_univ _, e.1, e.2, rfl⟩, Subtype.ext rfl⟩)
+                Finset.mem_filter.mpr ⟨Finset.mem_univ _, e.val, e.property, rfl⟩, Subtype.ext rfl⟩)
               fun f hf ↦ by
                 obtain ⟨e, he, hf1⟩ := (Finset.mem_filter.mp hf).2
                 have hwf : w f = z ⟨e, he⟩ := by
                   dsimp only [w]; rw [hf1]; simp only [he, ↓reduceDIte]
-                have hget : (⟨Option.get f.1 (by
+                have hget : (⟨Option.get f.val (by
                     obtain ⟨e', -, hEq⟩ := (Finset.mem_filter.mp hf).2; rw [hEq]; rfl),
                     by obtain ⟨e', he', hEq⟩ := (Finset.mem_filter.mp hf).2
                        simpa [hEq] using he'⟩ :
-                    (G.deleteVerts {v.1}).cycleMatroid.E) = ⟨e, he⟩ := by
+                    (G.deleteVerts {v.val}).cycleMatroid.E) = ⟨e, he⟩ := by
                   apply Subtype.ext; simp [hf1]
                 rw [hwf, hget, hf1]; congr 1
                 have heH₁ : some e ∈ E(H₀) \ {none} := ⟨by
@@ -577,28 +581,28 @@ theorem isGraphic_signedCoext_iff_exists_blocking_vertex {G : Graph α β} [Fini
                 have hinc1 : graphIncVec H₁ (some e) x = graphIncVec H₀ (some e) x :=
                   graphIncVec_contractEdge_of_ne H₀ heH₁ hxa hxb
                 rw [← hinc1]
-                have heD : e ∈ E(G.deleteVerts {v.1}) := by
+                have heD : e ∈ E(G.deleteVerts {v.val}) := by
                   rw [← Graph.cycleMatroid_ground]; exact he
-                obtain ⟨p, q, hpq⟩ := (G.deleteVerts {v.1}).exists_isLink_of_mem_edgeSet heD
-                have hpqG := ((G.deleteVerts_isLink {v.1}).mp hpq).1
-                have hlink2 : H₂.IsLink e (φ ⟨p, hpqG.left_mem⟩).1 (φ ⟨q, hpqG.right_mem⟩).1 :=
+                obtain ⟨p, q, hpq⟩ := (G.deleteVerts {v.val}).exists_isLink_of_mem_edgeSet heD
+                have hpqG := ((G.deleteVerts_isLink {v.val}).mp hpq).1
+                have hlink2 : H₂.IsLink e (φ ⟨p, hpqG.left_mem⟩).val (φ ⟨q, hpqG.right_mem⟩).val :=
                   (hφ e ⟨p, hpqG.left_mem⟩ ⟨q, hpqG.right_mem⟩).mp hpqG
-                rw [graphIncVec_of_isLink (G := H₁) hlink2 x, graphIncVec_of_isLink hpq u.1]
-                have hφu : (φ u).1 = x := congr_arg Subtype.val (φ.apply_symm_apply ⟨x, hxV⟩)
-                have heq_p : x = (φ ⟨p, hpqG.left_mem⟩).1 ↔ u.1 = p := by
+                rw [graphIncVec_of_isLink (G := H₁) hlink2 x, graphIncVec_of_isLink hpq u.val]
+                have hφu : (φ u).val = x := congr_arg Subtype.val (φ.apply_symm_apply ⟨x, hxV⟩)
+                have heq_p : x = (φ ⟨p, hpqG.left_mem⟩).val ↔ u.val = p := by
                   rw [← hφu]
                   exact ⟨fun h ↦ congr_arg Subtype.val (φ.injective (Subtype.ext h)),
-                    fun h ↦ congr_arg (fun t : V(G) ↦ (φ t).1) (Subtype.ext h)⟩
-                have heq_q : x = (φ ⟨q, hpqG.right_mem⟩).1 ↔ u.1 = q := by
+                    fun h ↦ congr_arg (fun t : V(G) ↦ (φ t).val) (Subtype.ext h)⟩
+                have heq_q : x = (φ ⟨q, hpqG.right_mem⟩).val ↔ u.val = q := by
                   rw [← hφu]
                   exact ⟨fun h ↦ congr_arg Subtype.val (φ.injective (Subtype.ext h)),
-                    fun h ↦ congr_arg (fun t : V(G) ↦ (φ t).1) (Subtype.ext h)⟩
+                    fun h ↦ congr_arg (fun t : V(G) ↦ (φ t).val) (Subtype.ext h)⟩
                 simp [heq_p, heq_q]
           · refine Finset.sum_eq_zero fun ⟨fx, _⟩ _ ↦ ?_
             cases fx with
             | none => simp [w]
             | some e =>
-              by_cases he : e ∈ (G.deleteVerts {v.1}).cycleMatroid.E
+              by_cases he : e ∈ (G.deleteVerts {v.val}).cycleMatroid.E
               · have heH₁ : some e ∈ E(H₀) \ {none} := ⟨by
                   rw [hH₀E]; exact mem_insert_of_mem none
                     ⟨e, G.deleteVerts_le.edgeSet_mono
@@ -615,22 +619,22 @@ theorem isGraphic_signedCoext_iff_exists_blocking_vertex {G : Graph α β} [Fini
                 rw [← hinc1, h0, mul_zero]
               · simp only [w, he, ↓reduceDIte, zero_mul]
       have hw_sc : (fun f : signedCoextGround G ↦
-          w ⟨f.1, by rw [Graph.cycleMatroid_ground, hH₀E]; exact f.2⟩) ∈
+          w ⟨f.val, by rw [Graph.cycleMatroid_ground, hH₀E]; exact f.property⟩) ∈
           signedCoextSpace G sig := by
         have hgen : ∀ (M : Matroid (Option β)) (hM : M = signedCoext G sig)
             (hs : signedCoextGround G ⊆ M.E) (w' : M.E → ZMod 2),
             w' ∈ M.binaryCycleSpace →
-            (fun f : signedCoextGround G ↦ w' ⟨f.1, hs f.2⟩) ∈ signedCoextSpace G sig := by
+            (fun f : signedCoextGround G ↦ w' ⟨f.val, hs f.property⟩) ∈ signedCoextSpace G sig := by
           rintro _ rfl _ w' hw'; rwa [signedCoext_binaryCycleSpace] at hw'
         exact hgen H₀.cycleMatroid hH₀.symm (fun _ hx ↦ by
           rw [Graph.cycleMatroid_ground, hH₀E]; exact hx) w hw_H₀
       have h2 := ((mem_signedCoextSpace_iff G sig).mp hw_sc).2
       have hnone0 : w ⟨none, by rw [Graph.cycleMatroid_ground]; exact hnone_mem⟩ = 0 := rfl
       rw [hnone0, ← Finset.sum_filter_add_sum_filter_not Finset.univ
-        (fun e : G.cycleMatroid.E ↦ e.1 ∈ (G.deleteVerts {v.1}).cycleMatroid.E)] at h2
+        (fun e : G.cycleMatroid.E ↦ e.val ∈ (G.deleteVerts {v.val}).cycleMatroid.E)] at h2
       have h0 : ∑ e ∈ Finset.univ.filter
-          (fun e : G.cycleMatroid.E ↦ ¬ e.1 ∈ (G.deleteVerts {v.1}).cycleMatroid.E),
-          (if e.1 ∈ sig then w ⟨some e.1, by
+          (fun e : G.cycleMatroid.E ↦ ¬ e.val ∈ (G.deleteVerts {v.val}).cycleMatroid.E),
+          (if e.val ∈ sig then w ⟨some e.val, by
             rw [Graph.cycleMatroid_ground, hH₀E]; exact mem_signedCoextGround_some e⟩ else 0) = 0 :=
         Finset.sum_eq_zero fun e he ↦ by
           have hnot := (Finset.mem_filter.mp he).2
@@ -638,12 +642,13 @@ theorem isGraphic_signedCoext_iff_exists_blocking_vertex {G : Graph α β} [Fini
       rw [h0, add_zero] at h2
       refine Eq.trans ?_ h2.symm
       symm
-      refine Finset.sum_bij (fun e he ↦ ⟨e.1, (Finset.mem_filter.mp he).2⟩)
+      refine Finset.sum_bij (fun e he ↦ ⟨e.val, (Finset.mem_filter.mp he).2⟩)
         (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ Subtype.ext (Subtype.mk.inj h))
-        (fun e _ ↦ ⟨⟨e.1, by
+        (fun e _ ↦ ⟨⟨e.val, by
             rw [Graph.cycleMatroid_ground]
-            exact G.deleteVerts_le.edgeSet_mono (by rw [← Graph.cycleMatroid_ground]; exact e.2)⟩,
-          Finset.mem_filter.mpr ⟨Finset.mem_univ _, e.2⟩, Subtype.ext rfl⟩)
+            exact G.deleteVerts_le.edgeSet_mono
+                (by rw [← Graph.cycleMatroid_ground]; exact e.property)⟩,
+          Finset.mem_filter.mpr ⟨Finset.mem_univ _, e.property⟩, Subtype.ext rfl⟩)
         fun e he ↦ by
           have heD := (Finset.mem_filter.mp he).2
           simp only [w, heD, ↓reduceDIte]

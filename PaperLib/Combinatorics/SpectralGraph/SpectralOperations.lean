@@ -54,6 +54,11 @@ theorems for finite simple graphs on `SimpleGraph V` and `SimpleGraph.adjSpectra
 - **Witnesses**: `SimpleGraph.adjSpectralRadius_eq_hongShuFang_top_fin_three`,
   `SimpleGraph.adjSpectralRadius_pathGraph_four_lt_kelmans`,
   `SimpleGraph.kelmans_pathGraph_three_ne_self_and_iso_and_adjSpectralRadius_eq`.
+
+## References
+
+* Vladimir I. Benediktovich, *Spectral conditions of pancyclicity for t-tough graphs*,
+  arXiv:2406.17089 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -376,7 +381,7 @@ theorem Connected.adjSpectralRadius_induce_lt_of_ssubset {G : SimpleGraph V} [De
     obtain ⟨p⟩ := hG u v
     obtain ⟨a, _, b, hb, hab⟩ := exists_adj_mem_notMem_of_walk p hu hv
     exact hb (heq.symm ▸ hab : H.Adj a b).2.1
-  let f : G.induce S →g H := ⟨Subtype.val, fun {a b} hab ↦ ⟨a.2, b.2, hab⟩⟩
+  let f : G.induce S →g H := ⟨Subtype.val, fun {a b} hab ↦ ⟨a.property, b.property, hab⟩⟩
   exact lt_of_le_of_lt (f.adjSpectralRadius_le_of_injective Subtype.val_injective)
     (hG.adjSpectralRadius_lt_of_lt_right hHG_lt)
 
@@ -397,8 +402,8 @@ theorem Connected.card_sub_one_lt_adjSpectralRadius_of_isClique {G : SimpleGraph
     { toEquiv := Equiv.refl _
       map_rel_iff' := fun {a b} ↦ by
         simp only [Equiv.refl_apply, top_adj, comap_adj, Function.Embedding.coe_subtype]
-        exact ⟨fun hne ↦ hclique a.2 b.2 (Subtype.coe_ne_coe.mpr hne),
-          fun hab hne ↦ G.loopless.irrefl a.1 (congrArg Subtype.val hne ▸ hab)⟩ }
+        exact ⟨fun hne ↦ hclique a.property b.property (Subtype.coe_ne_coe.mpr hne),
+          fun hab hne ↦ G.loopless.irrefl a.val (congrArg Subtype.val hne ▸ hab)⟩ }
   have hcard : Fintype.card (S : Set V) = S.card := Fintype.card_coe S
   have htop : (G.induce (S : Set V)).adjSpectralRadius = (S.card : ℝ) - 1 := by
     rw [e.adjSpectralRadius_eq, adjSpectralRadius_top, hcard]
@@ -904,11 +909,11 @@ theorem Connected.adjSpectralRadius_lt_kelmans_of_not_iso [Fintype V] {G : Simpl
     G.adjSpectralRadius < (G.kelmans u v).adjSpectralRadius := by
   classical
   have hv : (G.neighborSet v \ insert u (G.neighborSet u)).Nonempty := by
-    rw [Set.nonempty_iff_ne_empty]; intro hempty
+    rw [← Set.ne_empty_iff_nonempty]; intro hempty
     have heq : G.kelmans u v = G := (G.kelmans_eq_self_iff u v).mpr (Set.sdiff_eq_empty.mp hempty)
     exact hnot ⟨{ toEquiv := Equiv.refl V, map_rel_iff' := by simp [heq] }⟩
   have hu : (G.neighborSet u \ insert v (G.neighborSet v)).Nonempty := by
-    rw [Set.nonempty_iff_ne_empty]; intro hempty
+    rw [← Set.ne_empty_iff_nonempty]; intro hempty
     have heq : G.kelmans v u = G := (G.kelmans_eq_self_iff v u).mpr (Set.sdiff_eq_empty.mp hempty)
     exact hnot ⟨{ toEquiv := (G.kelmansSymmIso v u).toEquiv
                   map_rel_iff' := fun {a b} ↦ by

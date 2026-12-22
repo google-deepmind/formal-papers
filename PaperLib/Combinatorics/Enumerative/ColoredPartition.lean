@@ -40,6 +40,11 @@ specializations), polynomial-gap-prefix sharpness counterexample, and concrete w
   `Combinatorics.hasPolyGapPrefix_of_true`, `Combinatorics.hasPolyGapPrefix_odd`,
   `Combinatorics.hasPolyGapPrefix_even`, `Combinatorics.not_summable_sumLeastGapWeight_tower_half`,
   `Combinatorics.exists_distinct_leastGap_witness`.
+
+## References
+
+* Hartosh Singh Bal, Gaurav Bhatnagar, *Stanley--Elder--Fine theorems for colored partitions*,
+  arXiv:2102.03486 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -183,7 +188,7 @@ noncomputable def equivWeightedFinsuppAntidiag (α : ℕ → ℕ) (n : ℕ) :
           _ = n := Λ.parts_sum⟩⟩
   invFun l :=
     { parts := ∑ p : (k : Fin n) × Fin (α (k.val + 1)),
-        Multiset.replicate (l.1 p) (p.1.val + 1, p.2.val)
+        Multiset.replicate (l.val p) (p.1.val + 1, p.2.val)
       parts_pos hp := by
         rw [Multiset.mem_sum] at hp; obtain ⟨_, _, hp⟩ := hp
         rw [(Multiset.mem_replicate.mp hp).2]; exact Nat.succ_pos _
@@ -193,7 +198,7 @@ noncomputable def equivWeightedFinsuppAntidiag (α : ℕ → ℕ) (n : ℕ) :
       parts_sum := by
         rw [sum_map_fst_finset_sum]
         simpa [Multiset.map_replicate, Multiset.sum_replicate, smul_eq_mul, mul_comm] using
-          (Finset.mem_weightedFinsuppAntidiag.mp l.2).2 }
+          (Finset.mem_weightedFinsuppAntidiag.mp l.property).2 }
   left_inv Λ := by
     ext1; rw [Multiset.ext]; intro q
     change (∑ p : (k : Fin n) × Fin (α (k.val + 1)),
@@ -217,7 +222,7 @@ noncomputable def equivWeightedFinsuppAntidiag (α : ℕ → ℕ) (n : ℕ) :
   right_inv l := by
     ext p₀
     change (∑ p : (k : Fin n) × Fin (α (k.val + 1)),
-      Multiset.replicate (l.1 p) (p.1.val + 1, p.2.val)).count (p₀.1.val + 1, p₀.2.val) = l.1 p₀
+      Multiset.replicate (l.val p) (p.1.val + 1, p.2.val)).count (p₀.1.val + 1, p₀.2.val) = l.val p₀
     rw [Multiset.count_sum', Finset.sum_eq_single p₀ (fun p _ hp ↦ by
       simp [Multiset.count_replicate,
         show (p.1.val + 1, p.2.val) ≠ (p₀.1.val + 1, p₀.2.val) from fun h ↦ hp (sigma_pair_inj h)])
@@ -583,16 +588,17 @@ private theorem card_filter_le_leastGapSize (α : ℕ → ℕ) (P : ℕ → Prop
   · rw [shiftedWeightedPartitionCount_of_le hW, ← card_coloredPartition, ← Fintype.card_subtype]
     refine Fintype.card_congr
       { toFun := fun Λ ↦
-          { parts := Λ.1.parts - gapPrefixMultiset α P r M
-            parts_pos := fun hp ↦ Λ.1.parts_pos (Multiset.mem_of_le (Multiset.sub_le_self ..) hp)
+          { parts := Λ.val.parts - gapPrefixMultiset α P r M
+            parts_pos := fun hp ↦ Λ.val.parts_pos (Multiset.mem_of_le (Multiset.sub_le_self ..) hp)
             parts_color := fun hp ↦
-              Λ.1.parts_color (Multiset.mem_of_le (Multiset.sub_le_self ..) hp)
+              Λ.val.parts_color (Multiset.mem_of_le (Multiset.sub_le_self ..) hp)
             parts_sum := by
-              have hle := (gapPrefixMultiset_le_iff_le_leastGapSize α P hinf r hr Λ.1 M).mpr Λ.2
+              have hle := (gapPrefixMultiset_le_iff_le_leastGapSize α P hinf r hr Λ.val M).mpr
+                  Λ.property
               have hsum := congrArg (fun s : Multiset (ℕ × ℕ) ↦ (s.map Prod.fst).sum)
                 (Multiset.add_sub_cancel hle)
               simp only [Multiset.map_add, Multiset.sum_add, sum_map_fst_gapPrefixMultiset,
-                Λ.1.parts_sum] at hsum; omega }
+                Λ.val.parts_sum] at hsum; omega }
         invFun := fun Λ' ↦
           ⟨{ parts := gapPrefixMultiset α P r M + Λ'.parts
              parts_pos := fun hp ↦
@@ -606,7 +612,7 @@ private theorem card_filter_le_leastGapSize (α : ℕ → ℕ) (P : ℕ → Prop
         left_inv := fun Λ ↦ by
           ext1; ext1; dsimp only; rw [Multiset.add_comm]
           exact Multiset.add_sub_cancel
-            ((gapPrefixMultiset_le_iff_le_leastGapSize α P hinf r hr Λ.1 M).mpr Λ.2)
+            ((gapPrefixMultiset_le_iff_le_leastGapSize α P hinf r hr Λ.val M).mpr Λ.property)
         right_inv := fun Λ' ↦ by
           ext1; dsimp only; rw [Multiset.add_comm]; exact Multiset.add_sub_cancel_right }
   · rw [shiftedWeightedPartitionCount_of_lt (lt_of_not_ge hW), Finset.card_eq_zero,
@@ -944,12 +950,12 @@ private lemma summable_of_le_prefixWeight {α : ℕ → ℕ} {P : ℕ → Prop} 
         _ = (C : ℝ) * ((k + 1 : ℝ) ^ d * q ^ k) := by rw [mul_inv_cancel₀ hq_pos.ne', mul_one]
   let S : Set ℕ := {m : ℕ | 0 < m ∧ P m ∧ 0 < α m}
   let g : ℕ → ℝ := fun m ↦ (w m : ℝ) * q ^ gapPrefixWeight α P r m
-  have hf_sum : Summable (fun m : S ↦ g m.1) := by
-    have hcomp := hmaj.comp_injective (i := fun m : S ↦ gapPrefixWeight α P r m.1) fun a b hab ↦
-      Subtype.ext ((gapPrefixWeight_strictMonoOn α P hr).injOn a.2 b.2 hab)
+  have hf_sum : Summable (fun m : S ↦ g m.val) := by
+    have hcomp := hmaj.comp_injective (i := fun m : S ↦ gapPrefixWeight α P r m.val) fun a b hab ↦
+      Subtype.ext ((gapPrefixWeight_strictMonoOn α P hr).injOn a.property b.property hab)
     refine hcomp.of_nonneg_of_le (fun _ ↦ by dsimp only [g]; positivity) fun m ↦ ?_
-    have hle : (w m.1 : ℝ) ≤ (C : ℝ) * ((gapPrefixWeight α P r m.1 : ℝ) + 1) ^ d := by
-      exact_mod_cast hCd m.1 m.2.1 m.2.2.1 m.2.2.2
+    have hle : (w m.val : ℝ) ≤ (C : ℝ) * ((gapPrefixWeight α P r m.val : ℝ) + 1) ^ d := by
+      exact_mod_cast hCd m.val m.property.1 m.property.2.1 m.property.2.2
     exact (mul_le_mul_of_nonneg_right hle (pow_nonneg hq0 _)).trans_eq (mul_assoc _ _ _)
   refine (summable_subtype_iff_indicator (f := g) |>.mp hf_sum).congr fun m ↦ ?_
   by_cases hm : 0 < m ∧ P m ∧ 0 < α m

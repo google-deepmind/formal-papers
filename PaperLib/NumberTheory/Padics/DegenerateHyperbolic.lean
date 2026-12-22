@@ -34,6 +34,12 @@ axioms.
   `Padic.tendsto_degCoth_zero` and their punctured `𝓝[≠] 0` variants: classical limits as
   $\lambda \to 0$.
 * `Padic.exists_degHyperbolic_witness_padicComplex_three`: concrete witness on $\mathbb{C}_3$.
+
+## References
+
+* Taekyun Kim, Dae San Kim, Hye Kyung Kim, *Some identities on degenerate hyperbolic functions
+  arising from $p$-adic integrals on $\mathbb{Z}_p$*, arXiv:2303.02295 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

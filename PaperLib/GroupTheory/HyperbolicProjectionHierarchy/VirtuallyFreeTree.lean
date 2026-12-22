@@ -200,7 +200,7 @@ private lemma schreier_signedWordDist_le {G : Type*} [Group G] (K : Subgroup G) 
   have ht_coe : ∀ k : K, t (k : G) = 1 := fun k ↦ by
     dsimp only [t]
     have hq : (QuotientGroup.mk (k : G)⁻¹ : G ⧸ K) = q₁ :=
-      QuotientGroup.eq.mpr (by simpa only [inv_inv, mul_one] using k.2)
+      QuotientGroup.eq.mpr (by simpa only [inv_inv, mul_one] using k.property)
     rw [hq, hsec_one, inv_one]
   have hπ_coe : ∀ k : K, π (k : G) = k := fun k ↦
     Subtype.ext (by simp [π, ht_coe k])

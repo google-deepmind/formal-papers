@@ -41,6 +41,8 @@ Inner Frame Geometric Ratio Theorem, and the Second and Third Frame Constraints.
   Linear Algebra and its Applications (2005), DOI: `10.1016/j.laa.2005.06.042`.
 * W. B. Gragg, *The Padé Table and Its Relation to Certain Algorithms of Numerical Analysis*,
   SIAM Review (1972), DOI: `10.1137/1014001`.
+* Samuel Garrett, Steven Robertson, *Counterexamples to the $p(t)$-adic Littlewood Conjecture
+  Over Small Finite Fields*, arXiv:2405.14454 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -308,7 +310,7 @@ private theorem det_eq_zero_of_supported {K : Type*} [Field K] {m₀ k : ℕ}
   classical
   let eB : Fin B.card ≃ B := (finCongr (Fintype.card_coe B).symm).trans (Fintype.equivFin B).symm
   let Q : Matrix (Fin (k + 1)) (Fin (k + 1)) K :=
-    Matrix.of fun i j ↦ if h : (j : ℕ) < B.card then M ⟨i, by omega⟩ (eB ⟨j, h⟩).1 else 0
+    Matrix.of fun i j ↦ if h : (j : ℕ) < B.card then M ⟨i, by omega⟩ (eB ⟨j, h⟩).val else 0
   have hQdet : Q.det = 0 := by
     rw [← Matrix.det_transpose]; refine Matrix.det_eq_zero_of_row_eq_zero (Fin.last k) fun i ↦ ?_
     simp only [Matrix.transpose_apply, Q, Matrix.of_apply, Fin.val_last]; split_ifs <;> [omega; rfl]
@@ -324,7 +326,7 @@ private theorem det_eq_zero_of_supported {K : Type*} [Field K] {m₀ k : ℕ}
     (fun i : Fin (m₀ + k + 1) ↦ (i : ℕ) < k + 1), hrest, add_zero]
   by_cases hj : j ∈ B
   · let bj : Fin B.card := eB.symm ⟨j, hj⟩
-    have hj_eq : (eB ⟨bj, by omega⟩).1 = j := by
+    have hj_eq : (eB ⟨bj, by omega⟩).val = j := by
       rw [show (⟨bj, by omega⟩ : Fin B.card) = bj from Fin.ext rfl, eB.apply_symm_apply]
     rw [show ∑ i ∈ Finset.univ.filter (fun i : Fin (m₀ + k + 1) ↦ (i : ℕ) < k + 1),
         w' i * M i j = ∑ i : Fin (k + 1), w i * Q i ⟨bj, by omega⟩ from
@@ -381,25 +383,27 @@ private theorem det_diagBot {K : Type*} [Field K] {a b : ℕ}
     exact hur _ _
   rw [Matrix.twoBlockTriangular_det' M p hzero]
   let e1 : Fin a ≃ { i : Fin (a + b) // p i } :=
-    ⟨fun i ↦ ⟨Fin.castAdd b i, i.isLt⟩, fun i ↦ ⟨i.1, i.2⟩,
+    ⟨fun i ↦ ⟨Fin.castAdd b i, i.isLt⟩, fun i ↦ ⟨i.val, i.property⟩,
       fun _ ↦ Fin.ext rfl, fun _ ↦ Subtype.ext (Fin.ext rfl)⟩
   let e2 : Fin b ≃ { i : Fin (a + b) // ¬ p i } :=
     ⟨fun j ↦ ⟨Fin.natAdd a j, not_lt.mpr (Nat.le_add_right a j)⟩,
-      fun j ↦ ⟨(j.1 : ℕ) - a, by have := j.2; have := j.1.isLt; simp only [p, not_lt] at *; omega⟩,
+      fun j ↦ ⟨(j.val : ℕ) - a, by
+        have := j.property; have := j.val.isLt; simp only [p, not_lt] at *; omega⟩,
       fun _ ↦ Fin.ext (by simp),
-      fun j ↦ Subtype.ext (Fin.ext (by have := j.2; simp only [p, not_lt] at this; dsimp; omega))⟩
+      fun j ↦ Subtype.ext (Fin.ext (by
+        have := j.property; simp only [p, not_lt] at this; dsimp; omega))⟩
   rw [← Matrix.det_submatrix_equiv_self e1, ← Matrix.det_submatrix_equiv_self e2]
-  have hdet1 : ((M.toSquareBlockProp p).submatrix e1 e1).det = δ ^ a := by
+  have hdet1 : ((M.toBlock p p).submatrix e1 e1).det = δ ^ a := by
     rcases htri_or with hlow | hupp
-    · have htri : ((M.toSquareBlockProp p).submatrix e1 e1).IsLowerTriangular :=
+    · have htri : ((M.toBlock p p).submatrix e1 e1).IsLowerTriangular :=
         fun i j hij ↦ hlow i j hij
       rw [Matrix.det_of_isLowerTriangular _ htri]
-      simp_rw [show ∀ i : Fin a, ((M.toSquareBlockProp p).submatrix e1 e1) i i = δ from hdiag,
+      simp_rw [show ∀ i : Fin a, ((M.toBlock p p).submatrix e1 e1) i i = δ from hdiag,
         Finset.prod_const, Finset.card_univ, Fintype.card_fin]
-    · have htri : ((M.toSquareBlockProp p).submatrix e1 e1).IsUpperTriangular :=
+    · have htri : ((M.toBlock p p).submatrix e1 e1).IsUpperTriangular :=
         fun i j hij ↦ hupp i j hij
       rw [Matrix.det_of_isUpperTriangular htri]
-      simp_rw [show ∀ i : Fin a, ((M.toSquareBlockProp p).submatrix e1 e1) i i = δ from hdiag,
+      simp_rw [show ∀ i : Fin a, ((M.toBlock p p).submatrix e1 e1) i i = δ from hdiag,
         Finset.prod_const, Finset.card_univ, Fintype.card_fin]
   rw [hdet1]; rfl
 
@@ -889,7 +893,7 @@ theorem innerFrame_geometric_and_ratio_law (S : ℤ → K) {m₀ n₀ : ℤ} {l 
     div_eq_of_eq_mul (mul_ne_zero hdL hr_ne) hlaw⟩
 
 /-- Existential formulation of the Inner Frame Geometric Ratio Theorem
-(`\label{thm:nw-ratio-law}`). -/
+. -/
 theorem exists_innerFrame_ratios (S : ℤ → K) {m₀ n₀ : ℤ} {l : ℕ} (hw : IsWindow S m₀ n₀ l) :
     ∃ P Q R S_ratio : K, P ≠ 0 ∧ Q ≠ 0 ∧ R ≠ 0 ∧ S_ratio ≠ 0 ∧
       (∀ i : ℕ, i ≤ l → innerTop S m₀ n₀ (i + 1) = P * innerTop S m₀ n₀ i) ∧
@@ -1376,7 +1380,7 @@ theorem thirdFrameConstraint (S : ℤ → K) {m₀ n₀ : ℤ} {l k : ℕ}
   rw [hXeq]
   ring
 
-/-- Solved division form of the Third Frame Constraint (`\label{thm:nw-second-third-fc}`):
+/-- Solved division form of the Third Frame Constraint:
 for every window `IsWindow S m₀ n₀ l` over a field `K` and `1 ≤ k ≤ l`, `outerBottom S m₀ n₀ l k`
 (`H_k`) is uniquely expressed in terms of the preceding rows. -/
 theorem thirdFrameConstraint_div (S : ℤ → K) {m₀ n₀ : ℤ} {l k : ℕ}

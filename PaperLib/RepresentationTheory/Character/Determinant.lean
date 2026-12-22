@@ -4,37 +4,39 @@ public import Mathlib.GroupTheory.IsPerfect
 public import Mathlib.GroupTheory.SpecificGroups.Alternating
 public import TauCeti.LinearAlgebra.ExteriorPower.Basis
 public import TauCeti.RepresentationTheory.Character.Twist
+public import TauCeti.RepresentationTheory.Charpoly
 public import TauCeti.RepresentationTheory.ExteriorPower
 public import TauCeti.RepresentationTheory.Symmetric.SignCharacter
 import Mathlib.GroupTheory.SpecificGroups.Alternating.Centralizer
 import Mathlib.LinearAlgebra.Matrix.Permutation
-import Mathlib.LinearAlgebra.TensorProduct.Matrix
 import TauCeti.Algebra.MonoidAlgebra.Basis
+import TauCeti.LinearAlgebra.Determinant.TensorProduct
 import TauCeti.LinearAlgebra.Trace.Prod
 
 /-!
 # Determinant Characters Over Commutative Rings and Commutator Obstructions
 
 This module develops the multiplicative determinant character of a linear representation over an
-arbitrary commutative ring, together with its functoriality, exactness on finite free modules,
-contragredient dual, character twist, and tensor-product formulas, top exterior power
+arbitrary commutative ring, building on `Representation.detChar` from
+`TauCeti.RepresentationTheory.Charpoly`, together with its functoriality, exactness on finite free
+modules, contragredient dual, character twist, and tensor-product formulas, top exterior power
 identification, degree-`2` Adams trace formula, and commutator subgroup obstructions:
 
-1. **Determinant endomorphism and linear character** (`\label{def:det_char}`):
+1. **Determinant endomorphism and linear character**:
    - `Representation.detEnd`: the multiplicative monoid homomorphism `G →* R` sending `g` to
-     `LinearMap.det (ρ g)` for any representation `ρ : Representation R G M` of a monoid `G` over a
+     `LinearMap.det (ρ g)` for any representation `ρ: Representation R G M` of a monoid `G` over a
      commutative ring `R`.
-   - `Representation.detChar` and `Representation.detRep`: when `G` is a group, the determinant
-     linear character `G →* Rˣ` and its rank-one determinant line representation
-     `Representation.ofLinearCharacter ρ.detChar : Representation R G R`.
+   - `Representation.detRep`: when `G` is a group, the rank-one determinant line representation
+     `Representation.ofLinearCharacter ρ.detChar: Representation R G R` built over `TauCeti`'s
+     determinant character `Representation.detChar : G →* Rˣ`.
    - `FDRep.detChar` and `FDRep.detFDRep`: bundled counterparts on `FDRep R G`.
-2. **Functoriality, exactness, duals, twists, and tensor products**
-   (`\label{thm:det_char_calculus}` (i)–(iii)):
+2. **Functoriality, exactness, duals, twists, and tensor products**:
    - Isomorphism invariance (`Representation.detEnd_eq_of_equiv`,
      `Representation.detChar_eq_of_equiv`, `FDRep.detChar_eq_of_iso`), pullback along homomorphisms
-     (`Representation.detEnd_comp`, `Representation.detChar_comp`), triviality
-     (`Representation.detEnd_trivial`, `Representation.detChar_trivial`), and rank-one recovery
-     (`Representation.detEnd_ofLinearCharacter`, `Representation.detChar_ofLinearCharacter`).
+     (`Representation.detEnd_comp`, extending `Representation.detChar_comp`), triviality
+     (`Representation.detEnd_trivial`, extending `Representation.detChar_trivial`), and rank-one
+     recovery (`Representation.detEnd_ofLinearCharacter`,
+     `Representation.detChar_ofLinearCharacter`).
    - Multiplicativity across direct products (`Representation.detEnd_prod`,
      `Representation.detChar_prod`) and short exact sequences `0 → M₁ → M₂ → M₃ → 0` with finite
      free outer modules (`Representation.detEnd_eq_mul_of_exact`,
@@ -43,16 +45,14 @@ identification, degree-`2` Adams trace formula, and commutator subgroup obstruct
    - Contragredient dual (`Representation.detChar_dual`), character twist
      (`Representation.detEnd_charTwist`, `Representation.detChar_charTwist`), and tensor product
      (`Representation.detEnd_tprod`, `Representation.detChar_tprod`) on finite free modules.
-3. **Top exterior power equivalence and degree-`2` Adams trace formula**
-   (`\label{thm:det_char_calculus}` (iv)):
+3. **Top exterior power equivalence and degree-`2` Adams trace formula**:
    - `Representation.exteriorPowerTopEquivDetRep`: explicit `R[G]`-equivariant linear equivalence
      between `ρ.exteriorPower m` and `ρ.detRep` induced by a `Fin m`-indexed `R`-basis `b` of `M`.
    - `Representation.char_exteriorPower_finrank`: over a field `k`, the character of the top
-     exterior power `⋀^(finrank k V) ρ` equals `g ↦ (ρ.detChar g : k)`.
-   - `Representation.coe_detChar_eq_of_finrank_eq_two`: when `finrank k V = 2` and `(2 : k) ≠ 0`,
-     `(ρ.detChar g : k) = (ρ.character g ^ 2 - ρ.character (g ^ 2)) / 2`.
-4. **Commutator subgroup obstruction, regular parity sign, and nontrivial witnesses**
-   (`\label{thm:det_char_calculus}` (v)):
+     exterior power `⋀^(finrank k V) ρ` equals `g ↦ (ρ.detChar g: k)`.
+   - `Representation.coe_detChar_eq_of_finrank_eq_two`: when `finrank k V = 2` and `(2: k) ≠ 0`,
+     `(ρ.detChar g: k) = (ρ.character g ^ 2 - ρ.character (g ^ 2)) / 2`.
+4. **Commutator subgroup obstruction, regular parity sign, and nontrivial witnesses**:
    - `Representation.commutator_le_ker_detChar` and `Representation.detChar_eq_one_of_isPerfect`:
      vanishing of `ρ.detChar` on `commutator G`, and triviality on every perfect group.
    - `Representation.detChar_leftRegular`: identification of `(leftRegular k G).detChar` with the
@@ -63,11 +63,11 @@ identification, degree-`2` Adams trace formula, and commutator subgroup obstruct
 
 ## Main declarations
 
-- `Representation.detEnd`, `Representation.detChar`, `Representation.detRep`
+- `Representation.detEnd`, `Representation.detRep`
 - `FDRep.detChar`, `FDRep.detFDRep`
 - `Representation.detEnd_eq_of_equiv`, `Representation.detChar_eq_of_equiv`,
   `FDRep.detChar_eq_of_iso`
-- `Representation.detChar_comp`, `Representation.detChar_trivial`,
+- `Representation.detEnd_comp`, `Representation.detEnd_trivial`,
   `Representation.detChar_ofLinearCharacter`
 - `Representation.detChar_prod`, `Representation.detEnd_eq_mul_of_exact`,
   `Representation.detChar_eq_mul_of_exact`, `Subrepresentation.detChar_mul_quotient`
@@ -82,7 +82,7 @@ identification, degree-`2` Adams trace formula, and commutator subgroup obstruct
 @[expose] public section
 
 open CategoryTheory
-open scoped TensorProduct Kronecker commutatorElement
+open scoped TensorProduct commutatorElement
 
 /-! ### 1. Determinant Endomorphism Homomorphism and Determinant Linear Character -/
 
@@ -121,34 +121,24 @@ universe u v w
 variable {R : Type u} {G : Type v} {M : Type w} [CommRing R] [Group G]
   [AddCommGroup M] [Module R M]
 
-/-- The **determinant linear character** of an `R`-linear representation `ρ` of a group `G` on an
-`R`-module `M`: the group homomorphism `G →* Rˣ` sending `g` to the unit `LinearMap.det (ρ g)` with
-inverse `LinearMap.det (ρ g⁻¹)`. -/
-noncomputable def detChar (ρ : Representation R G M) : G →* Rˣ :=
-  ρ.detEnd.toHomUnits
-
-/-- Definitional expansion of `Representation.detChar` via `MonoidHom.toHomUnits`. -/
+/-- Characterization of `Representation.detChar` via `MonoidHom.toHomUnits` and
+`Representation.detEnd`. -/
 theorem detChar_def (ρ : Representation R G M) :
-    ρ.detChar = ρ.detEnd.toHomUnits :=
-  (rfl)
-
-/-- Coercing `ρ.detChar g : Rˣ` to `R` yields `LinearMap.det (ρ g)`. -/
-@[simp, grind =]
-theorem coe_detChar_apply (ρ : Representation R G M) (g : G) :
-    (ρ.detChar g : R) = LinearMap.det (ρ g) :=
-  (rfl)
+    ρ.detChar = ρ.detEnd.toHomUnits := by
+  ext g
+  rw [coe_detChar_apply, MonoidHom.coe_toHomUnits, detEnd_apply]
 
 /-- Evaluating `ρ.detChar` at `g⁻¹` and coercing to `R` yields `LinearMap.det (ρ g⁻¹)`. -/
 theorem coe_detChar_inv_apply (ρ : Representation R G M) (g : G) :
     ((ρ.detChar g⁻¹ : Rˣ) : R) = LinearMap.det (ρ g⁻¹) :=
-  (rfl)
+  coe_detChar_apply ρ g⁻¹
 
 /-- Coercing `ρ.detChar` to `R` via `Units.coeHom R` recovers `ρ.detEnd`. -/
 @[simp, grind =]
 theorem coeHom_comp_detChar (ρ : Representation R G M) :
     (Units.coeHom R).comp ρ.detChar = ρ.detEnd := by
   ext g
-  rfl
+  exact coe_detChar_apply ρ g
 
 /-- The **determinant line representation** associated to `ρ : Representation R G M`: the rank-one
 representation `Representation.ofLinearCharacter ρ.detChar` on `R` in which `g` acts by scalar
@@ -192,12 +182,12 @@ theorem detChar_def (V : FDRep R G) :
 @[simp, grind =]
 theorem coe_detChar_apply (V : FDRep R G) (g : G) :
     (V.detChar g : R) = LinearMap.det (V.ρ g) :=
-  (rfl)
+  Representation.coe_detChar_apply V.ρ g
 
 /-- Evaluating `V.detChar` at `g⁻¹` and coercing to `R` yields `LinearMap.det (V.ρ g⁻¹)`. -/
 theorem coe_detChar_inv_apply (V : FDRep R G) (g : G) :
     ((V.detChar g⁻¹ : Rˣ) : R) = LinearMap.det (V.ρ g⁻¹) :=
-  (rfl)
+  Representation.coe_detChar_apply V.ρ g⁻¹
 
 /-- The determinant linear character of `FDRep.of ρ` coincides with `ρ.detChar`. -/
 @[simp, grind =]
@@ -246,10 +236,7 @@ theorem detEnd_eq_of_equiv {ρ : Representation R G M} {σ : Representation R G 
     (e : ρ.Equiv σ) :
     ρ.detEnd = σ.detEnd := by
   ext g
-  have hconj : (e.toLinearEquiv : M →ₗ[R] N) ∘ₗ ρ g ∘ₗ (e.toLinearEquiv.symm : N →ₗ[R] M) =
-      σ g := by
-    rw [← LinearMap.comp_assoc, ← LinearEquiv.conj_apply, e.conj_apply_self]
-  rw [detEnd_apply, detEnd_apply, ← hconj, LinearMap.det_conj]
+  exact e.det_apply_eq g
 
 /-- Pulling back a representation along a monoid homomorphism `f : H →* G` precomposes its
 endomorphism determinant with `f`. -/
@@ -287,22 +274,8 @@ theorem detChar_eq_of_equiv {ρ : Representation R G M} {σ : Representation R G
     (e : ρ.Equiv σ) :
     ρ.detChar = σ.detChar := by
   ext g
-  exact congr($(detEnd_eq_of_equiv e) g)
-
-/-- Pulling back a representation along a group homomorphism `f : H →* G` precomposes its
-determinant linear character with `f`. -/
-@[simp, grind =]
-theorem detChar_comp (ρ : Representation R G M) (f : H →* G) :
-    detChar (ρ.comp f) = ρ.detChar.comp f := by
-  ext g
-  rfl
-
-/-- The determinant linear character of any trivial representation is `1`. -/
-@[simp, grind =]
-theorem detChar_trivial :
-    (trivial R G M).detChar = 1 := by
-  ext g
-  exact LinearMap.det_id
+  rw [coe_detChar_apply, coe_detChar_apply]
+  exact e.det_apply_eq g
 
 /-- The determinant linear character of the rank-one representation associated to `χ : G →* Rˣ`
 recovers `χ`. -/
@@ -340,6 +313,7 @@ theorem detChar_eq_of_iso {V W : FDRep R G} (i : V ≅ W) :
 theorem detChar_actionRes (f : H →* G) (V : FDRep R G) :
     detChar ((Action.res (FGModuleCat R) f).obj V) = V.detChar.comp f := by
   ext h
+  rw [coe_detChar_apply, MonoidHom.comp_apply, coe_detChar_apply]
   rfl
 
 /-- Restricting `V.detFDRep` along `f : H →* G` equals taking the determinant representation of
@@ -408,6 +382,7 @@ theorem detChar_prod [Group G] [Module.Free R M] [Module.Finite R M]
     (ρ : Representation R G M) (σ : Representation R G N) :
     (ρ.prod σ).detChar = ρ.detChar * σ.detChar := by
   ext g
+  rw [coe_detChar_apply, MonoidHom.mul_apply, Units.val_mul, coe_detChar_apply, coe_detChar_apply]
   exact LinearMap.det_prodMap (ρ g) (σ g)
 
 /-- **Multiplicativity of endomorphism determinants across short exact sequences.** If
@@ -470,6 +445,7 @@ theorem detChar_eq_mul_of_exact [Group G]
     (hi : Function.Injective i) (hπ : Function.Surjective π) (hex : Function.Exact i π) :
     ρ₂.detChar = ρ₁.detChar * ρ₃.detChar := by
   ext g
+  rw [coe_detChar_apply, MonoidHom.mul_apply, Units.val_mul, coe_detChar_apply, coe_detChar_apply]
   exact congr($(detEnd_eq_mul_of_exact i π hi hπ hex) g)
 
 end ProdAndExact
@@ -496,7 +472,7 @@ theorem detChar_mul_quotient {k : Type u} {G : Type v} {V : Type w}
     have hmk : π v = U.toSubmodule.mkQ v := rfl
     rw [hmk, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, Set.mem_range]
     simp only [U.coe_subtype]
-    exact ⟨fun hv ↦ ⟨⟨v, hv⟩, rfl⟩, fun ⟨u, hu⟩ ↦ hu ▸ u.2⟩
+    exact ⟨fun hv ↦ ⟨⟨v, hv⟩, rfl⟩, fun ⟨u, hu⟩ ↦ hu ▸ u.property⟩
   exact (Representation.detChar_eq_mul_of_exact U.subtype π
     U.subtype_injective (Submodule.mkQ_surjective U.toSubmodule) hex).symm
 
@@ -532,6 +508,8 @@ theorem detChar_charTwist [Group G] [Module.Finite R M] (χ : G →* Rˣ)
     (ρ : Representation R G M) :
     (charTwist χ ρ).detChar = χ ^ Module.finrank R M * ρ.detChar := by
   ext g
+  rw [coe_detChar_apply, MonoidHom.mul_apply, MonoidHom.pow_apply, Units.val_mul,
+    Units.val_pow_eq_pow_val, coe_detChar_apply]
   exact congr($(detEnd_charTwist χ ρ) g)
 
 end Twist
@@ -550,22 +528,8 @@ representation `ρ.dual` is `(ρ.detChar)⁻¹`. -/
 theorem detChar_dual [Group G] (ρ : Representation R G M) :
     ρ.dual.detChar = (ρ.detChar)⁻¹ := by
   ext g
-  change LinearMap.det (ρ g⁻¹).dualMap = ((ρ.detChar g)⁻¹ : Rˣ)
-  rw [LinearMap.det_dualMap, ← map_inv, coe_detChar_apply]
-
-/-- Helper: the determinant of `TensorProduct.map f g` on finite free `R`-modules `M` and `N`
-equals `(det f) ^ (finrank R N) * (det g) ^ (finrank R M)`. -/
-private theorem det_tensorProduct_map (f : M →ₗ[R] M) (g : N →ₗ[R] N) :
-    LinearMap.det (TensorProduct.map f g) =
-      LinearMap.det f ^ Module.finrank R N * LinearMap.det g ^ Module.finrank R M := by
-  rcases subsingleton_or_nontrivial R with hR | hR
-  · exact Subsingleton.elim _ _
-  · classical
-    let bM := Module.Free.chooseBasis R M
-    let bN := Module.Free.chooseBasis R N
-    rw [← LinearMap.det_toMatrix (bM.tensorProduct bN), TensorProduct.toMatrix_map,
-      Matrix.det_kronecker, LinearMap.det_toMatrix bM, LinearMap.det_toMatrix bN,
-      ← Module.finrank_eq_card_chooseBasisIndex, ← Module.finrank_eq_card_chooseBasisIndex]
+  rw [coe_detChar_apply, MonoidHom.inv_apply, dual_apply, ← LinearMap.dualMap_def,
+    LinearMap.det_dualMap, ← map_inv, coe_detChar_apply]
 
 /-- On finite free `R`-modules `M` and `N`, the endomorphism determinant of the tensor product
 `ρ.tprod σ` satisfies `(ρ.tprod σ).detEnd = ρ.detEnd ^ finrank R N * σ.detEnd ^ finrank R M`. -/
@@ -574,7 +538,7 @@ theorem detEnd_tprod [Monoid G] (ρ : Representation R G M) (σ : Representation
     (ρ.tprod σ).detEnd =
       ρ.detEnd ^ Module.finrank R N * σ.detEnd ^ Module.finrank R M := by
   ext g
-  exact det_tensorProduct_map (ρ g) (σ g)
+  exact LinearMap.det_tensorProductMap (ρ g) (σ g)
 
 /-- On finite free `R`-modules `M` and `N`, the determinant linear character of the tensor product
 `ρ.tprod σ` satisfies
@@ -584,7 +548,7 @@ theorem detChar_tprod [Group G] (ρ : Representation R G M) (σ : Representation
     (ρ.tprod σ).detChar =
       ρ.detChar ^ Module.finrank R N * σ.detChar ^ Module.finrank R M := by
   ext g
-  simpa [coe_detChar_apply] using det_tensorProduct_map (ρ g) (σ g)
+  simpa [coe_detChar_apply] using LinearMap.det_tensorProductMap (ρ g) (σ g)
 
 end DualAndTensor
 
@@ -605,7 +569,8 @@ noncomputable def exteriorPowerTopEquivDetRep (ρ : Representation R G M)
     (ρ.exteriorPower m).Equiv ρ.detRep :=
   .mk b.exteriorPowerTopEquiv fun g ↦ by
     refine LinearMap.ext fun x ↦ ?_
-    simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe, exteriorPower_apply,
+    simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
+      exteriorPower_apply,
       b.map_exteriorPower_top_eq_det_smul (ρ g), LinearMap.smul_apply, LinearMap.id_coe, id_eq,
       map_smul, detRep_apply, smul_eq_mul]
 
@@ -725,12 +690,12 @@ theorem detChar_leftRegular {k : Type u} {G : Type v}
       MonoidAlgebra.basis_repr, MonoidAlgebra.coeff_single, Finsupp.single_apply,
       PEquiv.toMatrix_apply, Equiv.toPEquiv_apply, Option.mem_def, Option.some_inj,
       MulAction.toPermHom_apply, MulAction.toPerm_apply, smul_eq_mul]
-    by_cases hxy : g * y = x
+    by_cases hxy : x = g * y
     · subst hxy
       simp
     · have hyx : g⁻¹ * x ≠ y := by
         intro h
-        exact hxy (eq_mul_of_inv_mul_eq h).symm
+        exact hxy (eq_mul_of_inv_mul_eq h)
       simp [hxy, hyx]
   rw [coe_detChar_apply, ← LinearMap.det_toMatrix b, hmat, Matrix.det_permutation, map_inv,
     Int.units_inv_eq_self, MonoidHom.comp_apply, TauCeti.coe_signLinearCharacter_apply]

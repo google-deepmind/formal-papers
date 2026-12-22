@@ -6,6 +6,7 @@ public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Basic
 
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Probability.Distributions.Exponential.Basic
 import TauCeti.Probability.Distributions.Gamma.Sum
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Affine
@@ -61,6 +62,12 @@ isotropic proper complex Gaussian vectors on canonical `Mathlib` and `TauCeti` c
   `hasLaw_mul_sum_norm_sq_properComplexGaussianMeasure`,
   `iIndepFun.hasLaw_sum_norm_sq_of_stdComplexGaussian`,
   `iIndepFun.hasLaw_mul_sum_norm_sq_of_stdComplexGaussian`.
+
+## References
+
+* Hong Ren, Cunhua Pan, Yansha Deng, Maged Elkashlan, Arumugam Nallanathan, *Joint Pilot and
+  Payload Power Allocation for Massive-MIMO-enabled URLLC IIoT Networks*, arXiv:1912.12438
+  (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -158,7 +165,7 @@ private lemma integrable_withDensity_ite_Ioi_iff {F : Type*} [NormedAddCommGroup
     (hρ_nn : ∀ y > 0, 0 ≤ ρ y) (φ : ℝ → F) :
     Integrable φ (volume.withDensity (fun y ↦ ENNReal.ofReal (if 0 < y then ρ y else 0))) ↔
       IntegrableOn (fun y ↦ ρ y • φ y) (Ioi 0) := by
-  rw [TauCeti.Probability.integrable_withDensity_ofReal_iff hρ.aemeasurable
+  rw [TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff hρ.aemeasurable
       (ae_nonneg_ite_Ioi hρ_nn), ← integrableOn_univ, ← Iic_union_Ioi (a := (0 : ℝ)),
     integrableOn_union]
   have hleft : IntegrableOn (fun y : ℝ ↦ (if 0 < y then ρ y else 0) • φ y) (Iic 0) :=
@@ -173,7 +180,7 @@ private lemma integral_withDensity_ite_Ioi {F : Type*} [NormedAddCommGroup F] [N
     (hρ_nn : ∀ y > 0, 0 ≤ ρ y) (φ : ℝ → F) :
     ∫ y, φ y ∂(volume.withDensity (fun y ↦ ENNReal.ofReal (if 0 < y then ρ y else 0))) =
       ∫ y in Ioi 0, ρ y • φ y := by
-  rw [TauCeti.Probability.integral_withDensity_ofReal hρ.aemeasurable (ae_nonneg_ite_Ioi hρ_nn),
+  rw [TauCeti.MeasureTheory.integral_withDensity_ofReal hρ.aemeasurable (ae_nonneg_ite_Ioi hρ_nn),
     ← setIntegral_eq_integral_of_forall_compl_eq_zero (s := Ioi 0)
       (fun y hy ↦ by simp [mem_Ioi.not.mp hy])]
   exact setIntegral_congr_fun measurableSet_Ioi fun y hy ↦ by simp [mem_Ioi.mp hy]
@@ -279,10 +286,9 @@ theorem HasLaw.hasPDF_comp_of_hasDerivAt_nonneg_Ioi {Ω : Type*} [MeasurableSpac
     {X : Ω → ℝ}
     (hX : HasLaw X ((volume.restrict (Ioi 0)).withDensity (fun x ↦ ENNReal.ofReal (f x))) P)
     (hf_meas : Measurable f) : HasPDF (fun ω ↦ g (X ω)) P :=
-  TauCeti.Probability.hasPDF_of_hasLaw_withDensity
+  (map_withDensity_restrict_Ioi_eq_withDensity_of_hasDerivAt_nonneg_Ioi
+    hg_meas hg_inv hh_inv hh_deriv hh'_nonneg ▸ (hasLaw_map hg_meas.aemeasurable).comp hX).hasPDF
     (measurable_ite_deriv hf_meas hh_deriv).ennreal_ofReal.aemeasurable
-    (map_withDensity_restrict_Ioi_eq_withDensity_of_hasDerivAt_nonneg_Ioi
-      hg_meas hg_inv hh_inv hh_deriv hh'_nonneg ▸ (hasLaw_map hg_meas.aemeasurable).comp hX)
 
 /-- Almost-everywhere PDF formula for `g ∘ X` when `0 ≤ h'`. -/
 theorem HasLaw.pdf_comp_ae_eq_of_hasDerivAt_nonneg_Ioi {Ω : Type*} [MeasurableSpace Ω]
@@ -291,10 +297,9 @@ theorem HasLaw.pdf_comp_ae_eq_of_hasDerivAt_nonneg_Ioi {Ω : Type*} [MeasurableS
     (hf_meas : Measurable f) :
     pdf (fun ω ↦ g (X ω)) P =ᵐ[volume]
       fun y ↦ ENNReal.ofReal (if 0 < y then f (h y) * h' y else 0) :=
-  TauCeti.Probability.pdf_eq_of_hasLaw_withDensity
+  (map_withDensity_restrict_Ioi_eq_withDensity_of_hasDerivAt_nonneg_Ioi
+    hg_meas hg_inv hh_inv hh_deriv hh'_nonneg ▸ (hasLaw_map hg_meas.aemeasurable).comp hX).pdf_eq
     (measurable_ite_deriv hf_meas hh_deriv).ennreal_ofReal.aemeasurable
-    (map_withDensity_restrict_Ioi_eq_withDensity_of_hasDerivAt_nonneg_Ioi
-      hg_meas hg_inv hh_inv hh_deriv hh'_nonneg ▸ (hasLaw_map hg_meas.aemeasurable).comp hX)
 
 /-- Unconditional `lintegral` transfer for the pushforward measure when `0 ≤ h'`. -/
 theorem lintegral_map_withDensity_of_hasDerivAt_nonneg_Ioi (hf_meas : Measurable f) (φ : ℝ → ℝ≥0∞) :
@@ -401,10 +406,9 @@ theorem HasLaw.hasPDF_comp_of_hasDerivAt_nonpos_Ioi {Ω : Type*} [MeasurableSpac
     {X : Ω → ℝ}
     (hX : HasLaw X ((volume.restrict (Ioi 0)).withDensity (fun x ↦ ENNReal.ofReal (f x))) P)
     (hf_meas : Measurable f) : HasPDF (fun ω ↦ g (X ω)) P :=
-  TauCeti.Probability.hasPDF_of_hasLaw_withDensity
+  (map_withDensity_restrict_Ioi_eq_withDensity_of_hasDerivAt_nonpos_Ioi
+    hg_meas hg_inv hh_inv hh_deriv hh'_nonpos ▸ (hasLaw_map hg_meas.aemeasurable).comp hX).hasPDF
     (measurable_ite_neg_deriv hf_meas hh_deriv).ennreal_ofReal.aemeasurable
-    (map_withDensity_restrict_Ioi_eq_withDensity_of_hasDerivAt_nonpos_Ioi
-      hg_meas hg_inv hh_inv hh_deriv hh'_nonpos ▸ (hasLaw_map hg_meas.aemeasurable).comp hX)
 
 /-- Almost-everywhere PDF formula for `g ∘ X` when `h' ≤ 0`. -/
 theorem HasLaw.pdf_comp_ae_eq_of_hasDerivAt_nonpos_Ioi {Ω : Type*} [MeasurableSpace Ω]
@@ -413,10 +417,9 @@ theorem HasLaw.pdf_comp_ae_eq_of_hasDerivAt_nonpos_Ioi {Ω : Type*} [MeasurableS
     (hf_meas : Measurable f) :
     pdf (fun ω ↦ g (X ω)) P =ᵐ[volume]
       fun t ↦ ENNReal.ofReal (if 0 < t then f (h t) * (-h' t) else 0) :=
-  TauCeti.Probability.pdf_eq_of_hasLaw_withDensity
+  (map_withDensity_restrict_Ioi_eq_withDensity_of_hasDerivAt_nonpos_Ioi
+    hg_meas hg_inv hh_inv hh_deriv hh'_nonpos ▸ (hasLaw_map hg_meas.aemeasurable).comp hX).pdf_eq
     (measurable_ite_neg_deriv hf_meas hh_deriv).ennreal_ofReal.aemeasurable
-    (map_withDensity_restrict_Ioi_eq_withDensity_of_hasDerivAt_nonpos_Ioi
-      hg_meas hg_inv hh_inv hh_deriv hh'_nonpos ▸ (hasLaw_map hg_meas.aemeasurable).comp hX)
 
 /-- Unconditional `lintegral` transfer for the pushforward measure when `h' ≤ 0`. -/
 theorem lintegral_map_withDensity_of_hasDerivAt_nonpos_Ioi (hf_meas : Measurable f) (φ : ℝ → ℝ≥0∞) :

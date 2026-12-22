@@ -12,7 +12,11 @@ import PaperLib.Geometry.ComplexGeometricAnalysis.SlopeStability.HermitianEinste
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Analysis.Calculus.Gradient
-import TauCeti.Analysis.Complex.LeviForm
+import TauCeti.Analysis.Complex.LeviForm.Basic
+import TauCeti.Analysis.Complex.LeviForm.Laplacian
+import TauCeti.Analysis.Complex.LeviForm.MaximumPrinciple
+import TauCeti.Analysis.Complex.LeviForm.MeanValue
+import TauCeti.Analysis.Complex.LeviForm.RealTrace
 import TauCeti.Analysis.PDE.MaximumPrinciple.AleksandrovBakelmanPucci.Basic
 import TauCeti.Analysis.PDE.MaximumPrinciple.ContactSet
 import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
@@ -281,8 +285,8 @@ private lemma exists_darboux_inChartAt {E M : Type*} [NormedAddCommGroup E] [Nor
     {τ : SmoothTwoForm 𝓘(ℝ, E) M} (hτ : τ.IsKahlerForm E) {n : ℕ} (hn : Module.finrank ℂ E = n)
     (p : M) {z : E} (hz : z ∈ (extChartAt 𝓘(ℂ, E) p).target) :
     ∃ v : Fin n → E,
-      (∀ j : Fin n, RoughForm.inChartAt τ.1 p z ![v j, Complex.I • v j] = 1) ∧
-      |RoughForm.inChartAt (τ.volumeForm n).1 p z
+      (∀ j : Fin n, RoughForm.inChartAt τ.val p z ![v j, Complex.I • v j] = 1) ∧
+      |RoughForm.inChartAt (τ.volumeForm n).val p z
         (fun k : Fin (2 * n) ↦
           match (finProdFinEquiv (m := 2) (n := n)).symm k with
           | (0, j) => v j
@@ -356,7 +360,7 @@ private lemma exists_darboux_inChartAt {E M : Type*} [NormedAddCommGroup E] [Nor
       ext k; fin_cases k
       · exact hDinv_v j
       · exact hDinv_Iv j
-    change τ.1 x (fun k : Fin 2 ↦ Dinv ((![v j, Complex.I • v j] : Fin 2 → E) k)) = 1
+    change τ.val x (fun k : Fin 2 ↦ Dinv ((![v j, Complex.I • v j] : Fin 2 → E) k)) = 1
     rw [hp, ← SmoothBundleForm.eval₂_apply,
       ← SmoothTwoForm.IsKahler.toContMDiffRiemannianMetric_inner hτ,
       ← kahlerTangentInnerProductSpace_re_inner hτ x, inner_self_eq_norm_sq_to_K,
@@ -433,7 +437,7 @@ private lemma exists_darboux_inChartAt {E M : Type*} [NormedAddCommGroup E] [Nor
         exact hinner_00 i j
     let eIdx : Fin n × Fin 2 ≃ Fin (2 * n) :=
       finProdFinEquiv.trans (finCongr (Nat.mul_comm n 2))
-    have hvol1 : (τ.volumeForm n).1 x (bPair.reindex eIdx) = 1 :=
+    have hvol1 : (τ.volumeForm n).val x (bPair.reindex eIdx) = 1 :=
       hτ.isNondegenerate.volumeForm_apply_reindex hDarboux
     let e2 : Fin 2 × Fin n ≃ Fin (2 * n) := finProdFinEquiv
     let σ_perm : Equiv.Perm (Fin (2 * n)) :=
@@ -449,12 +453,12 @@ private lemma exists_darboux_inChartAt {E M : Type*} [NormedAddCommGroup E] [Nor
       · simpa [bPair, vPair] using hDinv_v j
       · simpa [bPair, vPair] using hDinv_Iv j
     rw [RoughForm.inChartAt_apply]
-    change |(τ.volumeForm n).1 x (fun k : Fin (2 * n) ↦
+    change |(τ.volumeForm n).val x (fun k : Fin (2 * n) ↦
       Dinv (match e2.symm k with | (0, j) => v j | (1, j) => Complex.I • v j))| = 1
     rw [harg]
-    change |((τ.volumeForm n).1 x).toAlternatingMap ((bPair.reindex eIdx) ∘ σ_perm)| = 1
+    change |((τ.volumeForm n).val x).toAlternatingMap ((bPair.reindex eIdx) ∘ σ_perm)| = 1
     rw [AlternatingMap.map_perm, Units.smul_def, zsmul_eq_mul, abs_mul]
-    change |(Equiv.Perm.sign σ_perm : ℝ)| * |(τ.volumeForm n).1 x (bPair.reindex eIdx)| = 1
+    change |(Equiv.Perm.sign σ_perm : ℝ)| * |(τ.volumeForm n).val x (bPair.reindex eIdx)| = 1
     rw [hvol1, abs_one, mul_one]
     rcases Int.units_eq_one_or (Equiv.Perm.sign σ_perm) with h | h <;> simp [h]
 
@@ -629,7 +633,7 @@ theorem exists_c0_bound_of_maRatio_le
     (fun p _ ↦ (hV₀_open p).mem_nhds (hV₀_mem p))
   let m := t.card
   let eFin : Fin m ≃ t := (Fintype.equivFinOfCardEq (Fintype.card_coe t)).symm
-  let p : Fin m → M := fun i ↦ (eFin i).1
+  let p : Fin m → M := fun i ↦ (eFin i).val
   let r : Fin m → ℝ := fun i ↦ r₀ (p i)
   let V_cov : Fin m → Set M := fun i ↦ V₀ (p i)
   have hcover : ∀ x : M, ∃ i : Fin m, x ∈ V_cov i := fun x ↦ by
@@ -643,8 +647,8 @@ theorem exists_c0_bound_of_maRatio_le
     simpa using hy
   have hchart_data : ∀ i : Fin m, ∃ (ε_i C_σ c_d : ℝ), 0 < ε_i ∧ 0 < C_σ ∧ 0 < c_d ∧
       (∀ z ∈ K i, ∀ v : V, 2 * ε_i * ‖v‖ ^ 2 ≤
-        RoughForm.inChartAt σ.1 (p i) (eR.symm z) ![eR.symm v, Complex.I • eR.symm v]) ∧
-      (∀ z ∈ K i, |RoughForm.inChartAt (σ.volumeForm n).1 (p i) (eR.symm z)
+        RoughForm.inChartAt σ.val (p i) (eR.symm z) ![eR.symm v, Complex.I • eR.symm v]) ∧
+      (∀ z ∈ K i, |RoughForm.inChartAt (σ.volumeForm n).val (p i) (eR.symm z)
         (fun k ↦ eR.symm (b_std k))| ≤ C_σ) ∧
       (∀ z ∈ K i, c_d ≤
         chartVolumeDensity (I := 𝓘(ℝ, E)) (p i) ((extChartAt 𝓘(ℝ, E) (p i)).symm (eR.symm z))) := by
@@ -656,14 +660,14 @@ theorem exists_c0_bound_of_maRatio_le
       rintro _ ⟨z, hz, rfl⟩; exact hK_tgt i z hz
     have hopenR : IsOpen (extChartAt 𝓘(ℝ, E) (p i)).target := isOpen_extChartAt_target (p i)
     -- (a) Uniform ellipticity `ε_i > 0` of `σ` on `K i × sphere 0 1`.
-    have hσ_cont : ContinuousOn (RoughForm.inChartAt σ.1 (p i)) (eR.symm '' K i) := by
+    have hσ_cont : ContinuousOn (RoughForm.inChartAt σ.val (p i)) (eR.symm '' K i) := by
       have hsm := σ.isSmoothForm.contDiffOn_inChartAt_interior_target (p i)
       rw [hopenR.interior_eq] at hsm
       exact hsm.continuousOn.mono hK_sub_tgt
     let f_ell : V × V → ℝ := fun q ↦
-      RoughForm.inChartAt σ.1 (p i) (eR.symm q.1) ![eR.symm q.2, Complex.I • eR.symm q.2]
+      RoughForm.inChartAt σ.val (p i) (eR.symm q.1) ![eR.symm q.2, Complex.I • eR.symm q.2]
     have hf_ell_cont : ContinuousOn f_ell (K i ×ˢ sphere (0 : V) 1) := by
-      have h1 : ContinuousOn (fun q : V × V ↦ RoughForm.inChartAt σ.1 (p i) (eR.symm q.1))
+      have h1 : ContinuousOn (fun q : V × V ↦ RoughForm.inChartAt σ.val (p i) (eR.symm q.1))
           (K i ×ˢ sphere (0 : V) 1) :=
         hσ_cont.comp (eR.symm.continuous.comp continuous_fst).continuousOn
           fun q hq ↦ ⟨q.1, hq.1, rfl⟩
@@ -743,13 +747,14 @@ theorem exists_c0_bound_of_maRatio_le
       exact SmoothTwoForm.tames_iff.mp hσ.tames _ w hw0
     -- (b) Upper bound `C_σ > 0` on `|(σ.volumeForm n).inChartAt p_i (eR.symm z) ...|`.
     have hvol_cont : ContinuousOn (fun z : V ↦
-        RoughForm.inChartAt (σ.volumeForm n).1 (p i) (eR.symm z) (fun k ↦ eR.symm (b_std k)))
+        RoughForm.inChartAt (σ.volumeForm n).val (p i) (eR.symm z) (fun k ↦ eR.symm (b_std k)))
         (K i) := by
       have hsm := (σ.volumeForm n).isSmoothForm.contDiffOn_inChartAt_interior_target (p i)
       rw [hopenR.interior_eq] at hsm
-      have hc1 : ContinuousOn (fun z : V ↦ RoughForm.inChartAt (σ.volumeForm n).1 (p i) (eR.symm z))
-          (K i) := (hsm.continuousOn.mono hK_sub_tgt).comp eR.symm.continuous.continuousOn
-            fun z hz ↦ ⟨z, hz, rfl⟩
+      have hc1 : ContinuousOn
+          (fun z : V ↦ RoughForm.inChartAt (σ.volumeForm n).val (p i) (eR.symm z)) (K i) :=
+        (hsm.continuousOn.mono hK_sub_tgt).comp eR.symm.continuous.continuousOn
+          fun z hz ↦ ⟨z, hz, rfl⟩
       exact continuous_eval.comp_continuousOn (hc1.prodMk continuousOn_const)
     obtain ⟨C₀, hC₀⟩ := hK_compact.exists_bound_of_continuousOn hvol_cont
     -- (c) Lower bound `c_d > 0` on `chartVolumeDensity p_i ((extChartAt p_i).symm (eR.symm z))`.
@@ -787,7 +792,7 @@ theorem exists_c0_bound_of_maRatio_le
           rw [mem_sphere_zero_iff_norm, norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hnv.ne']
         have hmin : f_ell q₀ ≤ f_ell (z, u) :=
           hq₀_min (show (z, u) ∈ K i ×ˢ sphere (0 : V) 1 from ⟨hz, hu⟩)
-        have hscale : RoughForm.inChartAt σ.1 (p i) (eR.symm z)
+        have hscale : RoughForm.inChartAt σ.val (p i) (eR.symm z)
             ![eR.symm v, Complex.I • eR.symm v] =
             ‖v‖ ^ 2 * f_ell (z, u) := by
           have hv_eq : eR.symm v = ‖v‖ • eR.symm u := by
@@ -812,9 +817,9 @@ theorem exists_c0_bound_of_maRatio_le
   have hcd_pos : ∀ i, 0 < c_d i := fun i ↦
     (hchart_data i).choose_spec.choose_spec.choose_spec.2.2.1
   have hell : ∀ i, ∀ z ∈ K i, ∀ v : V, 2 * ε_c i * ‖v‖ ^ 2 ≤
-      RoughForm.inChartAt σ.1 (p i) (eR.symm z) ![eR.symm v, Complex.I • eR.symm v] :=
+      RoughForm.inChartAt σ.val (p i) (eR.symm z) ![eR.symm v, Complex.I • eR.symm v] :=
     fun i ↦ (hchart_data i).choose_spec.choose_spec.choose_spec.2.2.2.1
-  have hvol_le : ∀ i, ∀ z ∈ K i, |RoughForm.inChartAt (σ.volumeForm n).1 (p i) (eR.symm z)
+  have hvol_le : ∀ i, ∀ z ∈ K i, |RoughForm.inChartAt (σ.volumeForm n).val (p i) (eR.symm z)
       (fun k ↦ eR.symm (b_std k))| ≤ C_σ i :=
     fun i ↦ (hchart_data i).choose_spec.choose_spec.choose_spec.2.2.2.2.1
   have hdens_ge : ∀ i, ∀ z ∈ K i, c_d i ≤
@@ -905,22 +910,22 @@ theorem exists_c0_bound_of_maRatio_le
     set x_z := (extChartAt 𝓘(ℂ, E) (p i)).symm (eR.symm z)
     let R_val : ℝ :=
       hσ.maRatio (σ.perturbedForm φ) hn x_z *
-        RoughForm.inChartAt (σ.volumeForm n).1 (p i) (eR.symm z) (fun k ↦ eR.symm (b_std k))
+        RoughForm.inChartAt (σ.volumeForm n).val (p i) (eR.symm z) (fun k ↦ eR.symm (b_std k))
     have hdet_eq : |b_std.det b_τ * R_val| = 1 := by
       let η : V [⋀^Fin (2 * n)]→L[ℝ] ℝ :=
-        (RoughForm.inChartAt ((σ.perturbedForm φ).volumeForm n).1 (p i)
+        (RoughForm.inChartAt ((σ.perturbedForm φ).volumeForm n).val (p i)
           (eR.symm z)).compContinuousLinearMap (eR.symm : V →L[ℝ] E)
       have hη_bτ : |η b_τ| = 1 := by
-        change |RoughForm.inChartAt ((σ.perturbedForm φ).volumeForm n).1 (p i) (eR.symm z)
+        change |RoughForm.inChartAt ((σ.perturbedForm φ).volumeForm n).val (p i) (eR.symm z)
           (fun k ↦ eR.symm (b_τ k))| = 1
         simp only [hb_symm]
         exact hvE_vol
       have hη_std : η b_std = R_val := by
-        change RoughForm.inChartAt ((σ.perturbedForm φ).volumeForm n).1 (p i) (eR.symm z)
+        change RoughForm.inChartAt ((σ.perturbedForm φ).volumeForm n).val (p i) (eR.symm z)
           (fun k ↦ eR.symm (b_std k)) = R_val
         rw [RoughForm.inChartAt_apply]
         have hvf := volumeForm_eq_maRatio_smul hσ (σ.perturbedForm φ) hn x_z
-        change (((σ.perturbedForm φ).volumeForm n).1 x_z) _ = _
+        change (((σ.perturbedForm φ).volumeForm n).val x_z) _ = _
         rw [hvf]
         simp only [R_val, RoughForm.inChartAt_apply]
         rfl
@@ -1021,10 +1026,10 @@ theorem exists_c0_bound_of_maRatio_le
         rw [re_leviForm_apply] at hddbar
         have hσ_low := hell i z hz_K (eR (vE j))
         rw [ContinuousLinearEquiv.symm_apply_apply] at hσ_low
-        have hsplit : RoughForm.inChartAt (σ.perturbedForm φ).1 (p i) (eR.symm z)
+        have hsplit : RoughForm.inChartAt (σ.perturbedForm φ).val (p i) (eR.symm z)
             ![vE j, Complex.I • vE j] =
-            RoughForm.inChartAt σ.1 (p i) (eR.symm z) ![vE j, Complex.I • vE j] +
-              RoughForm.inChartAt (realIDelDelBar E φ).1 (p i) (eR.symm z)
+            RoughForm.inChartAt σ.val (p i) (eR.symm z) ![vE j, Complex.I • vE j] +
+              RoughForm.inChartAt (realIDelDelBar E φ).val (p i) (eR.symm z)
                 ![vE j, Complex.I • vE j] := by
           simp [SmoothTwoForm.perturbedForm_def, RoughForm.inChartAt_apply]
         have hdiag := hvE_diag j

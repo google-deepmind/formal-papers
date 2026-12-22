@@ -43,6 +43,12 @@ All results are proved directly under standard Lean axioms.
   `Computability.HasBPOddP.compl`, `Computability.HasBPOddP.exists_bits`,
   `Computability.HasBPOddP.of_one_eighth_error`, `Computability.HasBPOddP.of_manyOneReducible`.
 - **Witness**: `Computability.exists_hasBPOddP_witness`.
+
+## References
+
+* Christian Ikenmeyer, Igor Pak, Greta Panova, *Positivity of the Symmetric Group Characters Is
+  as Hard as the Polynomial Time Hierarchy*, arXiv:2207.05423 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -192,9 +198,9 @@ private lemma nat_card_fixed_eq_finset_card_prop (n : ℕ) (P : List Bool → Pr
       (Finset.univ.filter fun v : Fin n → Bool ↦ P (List.ofFn v)).card := by
   rw [← Nat.card_eq_finsetCard]
   refine Nat.card_congr
-    { toFun := fun ⟨w, hw, hP⟩ ↦ ⟨fun i ↦ w[i.1]'(hw.symm ▸ i.2), by
+    { toFun := fun ⟨w, hw, hP⟩ ↦ ⟨fun i ↦ w[i.val]'(hw.symm ▸ i.isLt), by
         simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-        have hof : List.ofFn (fun i : Fin n ↦ w[i.1]'(hw.symm ▸ i.2)) = w :=
+        have hof : List.ofFn (fun i : Fin n ↦ w[i.val]'(hw.symm ▸ i.isLt)) = w :=
           List.ext_getElem (by simp [hw]) fun i hi _ ↦ by simp
         rwa [hof]⟩
       invFun := fun ⟨v, hv⟩ ↦ ⟨List.ofFn v, List.length_ofFn, by
@@ -246,9 +252,10 @@ private lemma inSharpP_sum_bits_of_le {f : α × List Bool → ℕ} {mFn : α �
   dsimp only
   set m := mFn x; set M := mPoly.eval (ea x).length
   have hmM : m ≤ M := hmle x
-  let pad : (Fin m → Bool) → (Fin M → Bool) := fun w i ↦ if h : i.1 < m then w ⟨i.1, h⟩ else false
+  let pad : (Fin m → Bool) → (Fin M → Bool) :=
+      fun w i ↦ if h : i.val < m then w ⟨i.val, h⟩ else false
   have hpad_inj : Function.Injective pad := fun w₁ w₂ h ↦ funext fun i ↦ by
-    have hi := congrFun h ⟨i.1, lt_of_lt_of_le i.2 hmM⟩; simpa [pad, i.2] using hi
+    have hi := congrFun h ⟨i.val, lt_of_lt_of_le i.isLt hmM⟩; simpa [pad, i.isLt] using hi
   have htake : ∀ w : Fin m → Bool, (List.ofFn (pad w)).take m = List.ofFn w := fun w ↦
     List.ext_getElem (by simp [hmM]) fun i hi _ ↦ by
       simp only [List.length_take, List.length_ofFn, min_eq_left hmM] at hi; simp [pad, hi]
@@ -261,14 +268,14 @@ private lemma inSharpP_sum_bits_of_le {f : α × List Bool → ℕ} {mFn : α �
       intro hall
       simp only [List.length_ofFn, List.all_eq_true, List.mem_range, Bool.or_eq_true,
         decide_eq_true_eq, Bool.not_eq_true'] at hall
-      refine hz (Finset.mem_image.mpr ⟨fun i ↦ z ⟨i.1, lt_of_lt_of_le i.2 hmM⟩,
+      refine hz (Finset.mem_image.mpr ⟨fun i ↦ z ⟨i.val, lt_of_lt_of_le i.isLt hmM⟩,
         Finset.mem_univ _, funext fun i ↦ ?_⟩)
-      by_cases hi : i.1 < m
+      by_cases hi : i.val < m
       · simp [pad, hi]
       · simp only [pad, hi, ↓reduceDIte]
-        rcases hall i.1 i.2 with hlt | hfalse
+        rcases hall i.val i.isLt with hlt | hfalse
         · exact (hi hlt).elim
-        · rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by simp [i.2])] at hfalse
+        · rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by simp [i.isLt])] at hfalse
           simpa using hfalse.symm
     rw [ite_eq_right_iff.mpr fun h ↦ (hnot h).elim, zero_mul]
   rw [← Finset.sum_subset (Finset.subset_univ _) (fun z _ hz ↦ hsupp z hz),
@@ -349,16 +356,17 @@ private lemma plistAffineHashEval {U w : α → List Bool} {base k m : α → �
   exact hk.forall_lt (hdot.beq_bool hoff)
 
 private def equivAddBits (a b : ℕ) : (Fin (a + b) → Bool) ≃ (Fin a → Bool) × (Fin b → Bool) where
-  toFun z := (fun i ↦ z ⟨i.1, by omega⟩, fun j ↦ z ⟨a + j.1, by omega⟩)
-  invFun p i := if h : i.1 < a then p.1 ⟨i.1, h⟩ else p.2 ⟨i.1 - a, by omega⟩
+  toFun z := (fun i ↦ z ⟨i.val, by omega⟩, fun j ↦ z ⟨a + j.val, by omega⟩)
+  invFun p i := if h : i.val < a then p.1 ⟨i.val, h⟩ else p.2 ⟨i.val - a, by omega⟩
   left_inv z := funext fun i ↦ by
-    by_cases h : i.1 < a
+    by_cases h : i.val < a
     · simp [h]
     · simp only [h, ↓reduceDIte]; congr 1; apply Fin.ext; dsimp only; omega
-  right_inv p := Prod.ext (funext fun i ↦ by simp [i.2]) (funext fun j ↦ by simp)
+  right_inv p := Prod.ext (funext fun i ↦ by simp [i.isLt]) (funext fun j ↦ by simp)
 
 private lemma length_filter_range_eq_card (n : ℕ) (p : ℕ → Bool) :
-    ((List.range n).filter p).length = (Finset.univ.filter fun i : Fin n ↦ p i.1 = true).card := by
+    ((List.range n).filter p).length = (Finset.univ.filter fun i : Fin n ↦ p i.val =
+        true).card := by
   have hmap : (List.finRange n).map Fin.val = List.range n :=
     List.ext_getElem (by simp) fun _ _ _ ↦ by simp
   rw [← hmap, List.filter_map, List.length_map,
@@ -379,33 +387,33 @@ private lemma drop_take_ofFn_addBits {a b : ℕ} (W : Fin (a + b) → Bool) :
     simp [equivAddBits]
 
 private def equivMulBits (a b : ℕ) : (Fin (a * b) → Bool) ≃ (Fin a → Fin b → Bool) where
-  toFun z i j := z ⟨i.1 * b + j.1, by
-    have := Nat.mul_le_mul_right b (Nat.succ_le_of_lt i.2)
+  toFun z i j := z ⟨i.val * b + j.val, by
+    have := Nat.mul_le_mul_right b (Nat.succ_le_of_lt i.isLt)
     rw [Nat.add_one_mul] at this; omega⟩
   invFun f k :=
-    have hb : 0 < b := Nat.pos_of_ne_zero fun h0 ↦ by have hk := k.2; simp [h0] at hk
-    f ⟨k.1 / b, Nat.div_lt_of_lt_mul (lt_of_lt_of_eq k.2 (mul_comm a b))⟩
-      ⟨k.1 % b, Nat.mod_lt k.1 hb⟩
+    have hb : 0 < b := Nat.pos_of_ne_zero fun h0 ↦ by have hk := k.isLt; simp [h0] at hk
+    f ⟨k.val / b, Nat.div_lt_of_lt_mul (lt_of_lt_of_eq k.isLt (mul_comm a b))⟩
+      ⟨k.val % b, Nat.mod_lt k.val hb⟩
   left_inv z := funext fun k ↦ by
-    have hb : 0 < b := Nat.pos_of_ne_zero fun h0 ↦ by have hk := k.2; simp [h0] at hk
+    have hb : 0 < b := Nat.pos_of_ne_zero fun h0 ↦ by have hk := k.isLt; simp [h0] at hk
     dsimp only; congr 1; apply Fin.ext; dsimp only
-    rw [mul_comm]; exact Nat.div_add_mod k.1 b
+    rw [mul_comm]; exact Nat.div_add_mod k.val b
   right_inv f := funext fun i ↦ funext fun j ↦ by
-    have hb : 0 < b := Nat.zero_lt_of_lt j.2
-    have hd : (i.1 * b + j.1) / b = i.1 := by
-      rw [mul_comm, Nat.mul_add_div hb, Nat.div_eq_of_lt j.2, Nat.add_zero]
-    have hm : (i.1 * b + j.1) % b = j.1 := by
-      rw [mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt j.2]
+    have hb : 0 < b := Nat.zero_lt_of_lt j.isLt
+    have hd : (i.val * b + j.val) / b = i.val := by
+      rw [mul_comm, Nat.mul_add_div hb, Nat.div_eq_of_lt j.isLt, Nat.add_zero]
+    have hm : (i.val * b + j.val) % b = j.val := by
+      rw [mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt j.isLt]
     dsimp only; congr 1 <;> exact Fin.ext (by assumption)
 
 private def equivRowBits (m : ℕ) : (Fin (m + 1) → Bool) ≃ (Fin m → Bool) × Bool where
-  toFun v := (fun c ↦ v ⟨c.1, by omega⟩, v ⟨m, by omega⟩)
-  invFun p j := if h : j.1 < m then p.1 ⟨j.1, h⟩ else p.2
+  toFun v := (fun c ↦ v ⟨c.val, by omega⟩, v ⟨m, by omega⟩)
+  invFun p j := if h : j.val < m then p.1 ⟨j.val, h⟩ else p.2
   left_inv v := funext fun j ↦ by
-    by_cases h : j.1 < m
+    by_cases h : j.val < m
     · simp [h]
     · simp only [h, ↓reduceDIte]; congr 1; apply Fin.ext; dsimp only; omega
-  right_inv p := Prod.ext (funext fun c ↦ by simp [c.2]) (by simp)
+  right_inv p := Prod.ext (funext fun c ↦ by simp [c.isLt]) (by simp)
 
 private def unpackHashSpace (R_S m T : ℕ) :
     (Fin (R_S + (m + 1) * T * ((m + 1) * (m + 1))) → Bool) ≃
@@ -425,15 +433,15 @@ private lemma listAffineHashEval_unpack (R_S m T : ℕ) (hT : 0 < T)
     let H := (unpackHashSpace R_S m T z).2
     let ℓ : Fin (m + 1) := ⟨idx / T, Nat.div_lt_of_lt_mul (lt_of_lt_of_eq hidx (mul_comm _ _))⟩
     let t : Fin T := ⟨idx % T, Nat.mod_lt idx hT⟩
-    listAffineHashEval (List.ofFn z) (R_S + idx * ((m + 1) * (m + 1))) (ℓ.1 + 1) m (List.ofFn w) =
-      affineHashEval (ℓ.1 + 1) m (fun i : Fin (ℓ.1 + 1) ↦ H ℓ t ⟨i.1, by omega⟩) w := by
+    listAffineHashEval (List.ofFn z) (R_S + idx * ((m + 1) * (m + 1))) (ℓ.val + 1) m (List.ofFn w) =
+      affineHashEval (ℓ.val + 1) m (fun i : Fin (ℓ.val + 1) ↦ H ℓ t ⟨i.val, by omega⟩) w := by
   intro H ℓ t
   apply Bool.eq_iff_iff.mpr
   simp only [listAffineHashEval, affineHashEval_def, List.all_eq_true, List.mem_range, beq_iff_eq,
     decide_eq_true_eq]
-  have hdivmod : t.1 + T * ℓ.1 = idx := by
+  have hdivmod : t.val + T * ℓ.val = idx := by
     dsimp only [ℓ, t]; rw [add_comm]; exact Nat.div_add_mod idx T
-  have hget : ∀ (i : ℕ) (hi : i < ℓ.1 + 1) (c : ℕ) (hc : c < m + 1),
+  have hget : ∀ (i : ℕ) (hi : i < ℓ.val + 1) (c : ℕ) (hc : c < m + 1),
       R_S + idx * ((m + 1) * (m + 1)) + i * (m + 1) + c <
         R_S + (m + 1) * T * ((m + 1) * (m + 1)) := fun i hi c hc ↦ by
     have h1 : i * (m + 1) + c < (m + 1) * (m + 1) := by
@@ -442,36 +450,37 @@ private lemma listAffineHashEval_unpack (R_S m T : ℕ) (hT : 0 < T)
     have h2 : (idx + 1) * ((m + 1) * (m + 1)) ≤ (m + 1) * T * ((m + 1) * (m + 1)) :=
       Nat.mul_le_mul_right _ (Nat.succ_le_of_lt hidx)
     rw [Nat.add_one_mul] at h2; omega
-  have hrow_c : ∀ (i : Fin (ℓ.1 + 1)) (c : Fin m),
-      (List.ofFn z).getD (R_S + idx * ((m + 1) * (m + 1)) + i.1 * (m + 1) + c.1) false =
-        (H ℓ t ⟨i.1, by omega⟩).1 c := fun i c ↦ by
-    have hlt := hget i.1 i.2 c.1 (by omega)
+  have hrow_c : ∀ (i : Fin (ℓ.val + 1)) (c : Fin m),
+      (List.ofFn z).getD (R_S + idx * ((m + 1) * (m + 1)) + i.val * (m + 1) + c.val) false =
+        (H ℓ t ⟨i.val, by omega⟩).1 c := fun i c ↦ by
+    have hlt := hget i.val i.isLt c.val (by omega)
     rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by simp [hlt])]
     simp only [Option.getD_some, List.getElem_ofFn, H, unpackHashSpace, Equiv.trans_apply,
       Equiv.prodCongr_apply, Prod.map_apply, Equiv.refl_apply, equivAddBits, equivMulBits,
       equivRowBits, Equiv.curry_apply, Equiv.coe_fn_mk]
     congr 1; apply Fin.ext; dsimp only [Equiv.arrowCongr]
     rw [Equiv.symm_symm]; simp only [finProdFinEquiv, Equiv.coe_fn_mk]; rw [hdivmod]; omega
-  have hrow_b : ∀ i : Fin (ℓ.1 + 1),
-      (List.ofFn z).getD (R_S + idx * ((m + 1) * (m + 1)) + i.1 * (m + 1) + m) false =
-        (H ℓ t ⟨i.1, by omega⟩).2 := fun i ↦ by
-    have hlt := hget i.1 i.2 m (Nat.lt_succ_self m)
+  have hrow_b : ∀ i : Fin (ℓ.val + 1),
+      (List.ofFn z).getD (R_S + idx * ((m + 1) * (m + 1)) + i.val * (m + 1) + m) false =
+        (H ℓ t ⟨i.val, by omega⟩).2 := fun i ↦ by
+    have hlt := hget i.val i.isLt m (Nat.lt_succ_self m)
     rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by simp [hlt])]
     simp only [Option.getD_some, List.getElem_ofFn, H, unpackHashSpace, Equiv.trans_apply,
       Equiv.prodCongr_apply, Prod.map_apply, Equiv.refl_apply, equivAddBits, equivMulBits,
       equivRowBits, Equiv.curry_apply, Equiv.coe_fn_mk]
     congr 1; apply Fin.ext; dsimp only [Equiv.arrowCongr]
     rw [Equiv.symm_symm]; simp only [finProdFinEquiv, Equiv.coe_fn_mk]; rw [hdivmod]; omega
-  have hcnt : ∀ i : Fin (ℓ.1 + 1),
+  have hcnt : ∀ i : Fin (ℓ.val + 1),
       ((List.range m).filter fun c ↦
-        (List.ofFn z).getD (R_S + idx * ((m + 1) * (m + 1)) + i.1 * (m + 1) + c) false &&
+        (List.ofFn z).getD (R_S + idx * ((m + 1) * (m + 1)) + i.val * (m + 1) + c) false &&
           (List.ofFn w).getD c false).length =
-        (Finset.univ.filter fun c : Fin m ↦ ((H ℓ t ⟨i.1, by omega⟩).1 c && w c) = true).card := by
+        (Finset.univ.filter fun c : Fin m ↦ ((H ℓ t ⟨i.val, by omega⟩).1 c && w c) =
+            true).card := by
     intro i; rw [length_filter_range_eq_card]; congr 1; ext c
     simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-    rw [hrow_c i c, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by simp [c.2])]; simp
+    rw [hrow_c i c, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by simp [c.isLt])]; simp
   constructor
-  · intro hall i; have hi := hall i.1 i.2
+  · intro hall i; have hi := hall i.val i.isLt
     rw [boolDot_def, ← hcnt i, ← hrow_b i]; exact hi
   · intro hall i hi; have hi' := hall ⟨i, hi⟩
     rw [boolDot_def] at hi'
@@ -484,21 +493,22 @@ private lemma pad_rows_isolation {k m : ℕ} (hk : k ≤ m + 1) (S : Finset (Fin
     Fintype.card (Fin (m + 1) → (Fin m → Bool) × Bool) ≤
       8 * (Finset.univ.filter fun M : Fin (m + 1) → (Fin m → Bool) × Bool ↦
         (S.filter fun w ↦
-          affineHashEval k m (fun i : Fin k ↦ M ⟨i.1, lt_of_lt_of_le i.2 hk⟩) w = true).card =
+          affineHashEval k m (fun i : Fin k ↦ M ⟨i.val, lt_of_lt_of_le i.isLt hk⟩) w = true).card =
         1).card := by
   let R := (Fin m → Bool) × Bool
   let e : (Fin (m + 1) → R) ≃ (Fin k → R) × (Fin (m + 1 - k) → R) :=
     { toFun := fun M ↦
-        (fun i ↦ M ⟨i.1, lt_of_lt_of_le i.2 hk⟩, fun j ↦ M ⟨k + j.1, by omega⟩)
-      invFun := fun p i ↦ if h : i.1 < k then p.1 ⟨i.1, h⟩ else p.2 ⟨i.1 - k, by omega⟩
+        (fun i ↦ M ⟨i.val, lt_of_lt_of_le i.isLt hk⟩, fun j ↦ M ⟨k + j.val, by omega⟩)
+      invFun := fun p i ↦ if h : i.val < k then p.1 ⟨i.val, h⟩ else p.2 ⟨i.val - k, by omega⟩
       left_inv := fun M ↦ funext fun i ↦ by
-        by_cases h : i.1 < k
+        by_cases h : i.val < k
         · simp [h]
         · simp only [h, ↓reduceDIte]; congr 1; apply Fin.ext; dsimp only; omega
-      right_inv := fun p ↦ Prod.ext (funext fun i ↦ by simp [i.2]) (funext fun j ↦ by simp) }
+      right_inv := fun p ↦ Prod.ext (funext fun i ↦ by simp [i.isLt]) (funext fun j ↦ by simp) }
   have hgood : (Finset.univ.filter fun M : Fin (m + 1) → R ↦
       (S.filter fun w ↦
-        affineHashEval k m (fun i : Fin k ↦ M ⟨i.1, lt_of_lt_of_le i.2 hk⟩) w = true).card = 1).card
+        affineHashEval k m (fun i : Fin k ↦ M ⟨i.val, lt_of_lt_of_le i.isLt hk⟩) w =
+            true).card = 1).card
       = (Finset.univ.filter fun h : Fin k → R ↦
           (S.filter fun w ↦ affineHashEval k m h w = true).card = 1).card *
         Fintype.card (Fin (m + 1 - k) → R) := by
@@ -549,10 +559,10 @@ private lemma coord_filter_bound {ι β : Type*} [Fintype ι] [DecidableEq ι] [
     (hQ : c * (Finset.univ.filter Q).card ≤ Fintype.card β) :
     c * (Finset.univ.filter fun f : ι → β ↦ Q (f i₀)).card ≤ Fintype.card (ι → β) := by
   let e : (ι → β) ≃ β × ({i : ι // i ≠ i₀} → β) :=
-    { toFun := fun f ↦ (f i₀, fun i ↦ f i.1)
+    { toFun := fun f ↦ (f i₀, fun i ↦ f i.val)
       invFun := fun p i ↦ if h : i = i₀ then p.1 else p.2 ⟨i, h⟩
       left_inv := fun f ↦ funext fun i ↦ by by_cases h : i = i₀ <;> simp [h]
-      right_inv := fun p ↦ Prod.ext (by simp) (funext fun i ↦ by simp [i.2]) }
+      right_inv := fun p ↦ Prod.ext (by simp) (funext fun i ↦ by simp [i.property]) }
   have hcard : (Finset.univ.filter fun f : ι → β ↦ Q (f i₀)).card =
       (Finset.univ.filter Q).card * Fintype.card ({i : ι // i ≠ i₀} → β) := by
     rw [← Finset.card_univ (α := {i : ι // i ≠ i₀} → β), ← Finset.card_product]
@@ -815,7 +825,7 @@ theorem HasBPOddP.exists_bits {ea : α → List αΓ} {q : Polynomial ℕ}
           affineHashEval (idx / T + 1) m
             (fun i : Fin (idx / T + 1) ↦
               (unpack z).2 ⟨idx / T, Nat.div_lt_of_lt_mul (lt_of_lt_of_eq hidx (mul_comm _ _))⟩
-                ⟨idx % T, Nat.mod_lt idx hT_pos⟩ ⟨i.1, by
+                ⟨idx % T, Nat.mod_lt idx hT_pos⟩ ⟨i.val, by
                   have := Nat.div_lt_of_lt_mul (lt_of_lt_of_eq hidx (mul_comm _ _)); omega⟩)
             w = true).card) := by
     intro z idx hidx hgood
@@ -839,22 +849,22 @@ theorem HasBPOddP.exists_bits {ea : α → List αΓ} {q : Polynomial ℕ}
       show tPoly.eval (ea x).length = T from rfl, hwidth, htake]
     let ℓ : Fin (m + 1) := ⟨idx / T, Nat.div_lt_of_lt_mul (lt_of_lt_of_eq hidx (mul_comm _ _))⟩
     let t : Fin T := ⟨idx % T, Nat.mod_lt idx hT_pos⟩
-    let h_idx : Fin (ℓ.1 + 1) → (Fin m → Bool) × Bool :=
-      fun i ↦ (unpack z).2 ℓ t ⟨i.1, by omega⟩
+    let h_idx : Fin (ℓ.val + 1) → (Fin m → Bool) × Bool :=
+      fun i ↦ (unpack z).2 ℓ t ⟨i.val, by omega⟩
     have heval : ∀ w : Fin m → Bool,
-        listAffineHashEval (List.ofFn z) (R_S + idx * ((m + 1) * (m + 1))) (ℓ.1 + 1) m
-          (List.ofFn w) = affineHashEval (ℓ.1 + 1) m h_idx w := fun w ↦
+        listAffineHashEval (List.ofFn z) (R_S + idx * ((m + 1) * (m + 1))) (ℓ.val + 1) m
+          (List.ofFn w) = affineHashEval (ℓ.val + 1) m h_idx w := fun w ↦
       listAffineHashEval_unpack R_S m T hT_pos z idx hidx w
     rw [odd_sum_iff_odd_card_filter Finset.univ _
-      (fun w : Fin m → Bool ↦ (x, List.ofFn w) ∈ S ∧ affineHashEval (ℓ.1 + 1) m h_idx w = true)]
+      (fun w : Fin m → Bool ↦ (x, List.ofFn w) ∈ S ∧ affineHashEval (ℓ.val + 1) m h_idx w = true)]
     · have hfilt : (Finset.univ.filter fun w : Fin m → Bool ↦
-          (x, List.ofFn w) ∈ S ∧ affineHashEval (ℓ.1 + 1) m h_idx w = true) =
-          Sx.filter fun w : Fin m → Bool ↦ affineHashEval (ℓ.1 + 1) m h_idx w = true := by
+          (x, List.ofFn w) ∈ S ∧ affineHashEval (ℓ.val + 1) m h_idx w = true) =
+          Sx.filter fun w : Fin m → Bool ↦ affineHashEval (ℓ.val + 1) m h_idx w = true := by
         ext w; simp [Sx]
       rw [hfilt]
     · intro w _
       rw [heval w, Nat.odd_mul, hgood' w]
-      cases affineHashEval (ℓ.1 + 1) m h_idx w <;> simp
+      cases affineHashEval (ℓ.val + 1) m h_idx w <;> simp
   -- Convert `Nat.card` on length `R` to `Finset.card` on `Fin R' → Bool`
   have hcard_eq : ∀ P : List Bool → Prop,
       [DecidablePred fun z : Fin R' → Bool ↦ P (List.ofFn z)] →
@@ -872,18 +882,18 @@ theorem HasBPOddP.exists_bits {ea : α → List αΓ} {q : Polynomial ℕ}
     intro hx
     have hSx_ne : Sx.Nonempty := by
       rcases (hL x).mp hx with ⟨w, hw, hxw⟩
-      refine ⟨fun i ↦ w[i.1]'(hw.symm ▸ i.2), ?_⟩
+      refine ⟨fun i ↦ w[i.val]'(hw.symm ▸ i.isLt), ?_⟩
       simp only [Sx, Finset.mem_filter, Finset.mem_univ, true_and]
-      have hof : List.ofFn (fun i : Fin m ↦ w[i.1]'(hw.symm ▸ i.2)) = w :=
+      have hof : List.ofFn (fun i : Fin m ↦ w[i.val]'(hw.symm ▸ i.isLt)) = w :=
         List.ext_getElem (by simp [hw, m, n]) fun i hi _ ↦ by simp
       rwa [hof]
     rcases valiantVazirani_isolation_exists m Sx hSx_ne with ⟨k, hk1, hkm, hiso⟩
     let ℓ0 : Fin (m + 1) := ⟨k - 1, by omega⟩
-    have hk_eq : ℓ0.1 + 1 = k := by dsimp [ℓ0]; omega
+    have hk_eq : ℓ0.val + 1 = k := by dsimp [ℓ0]; omega
     let isoPred : (Fin (m + 1) → (Fin m → Bool) × Bool) → Prop := fun M ↦
       (Sx.filter fun w ↦
-        affineHashEval (ℓ0.1 + 1) m
-          (fun i : Fin (ℓ0.1 + 1) ↦ M ⟨i.1, by omega⟩) w = true).card = 1
+        affineHashEval (ℓ0.val + 1) m
+          (fun i : Fin (ℓ0.val + 1) ↦ M ⟨i.val, by omega⟩) w = true).card = 1
     have hiso_pad : Fintype.card (Fin (m + 1) → (Fin m → Bool) × Bool) ≤
         8 * (Finset.univ.filter isoPred).card := by
       have hgen : ∀ k' (hk' : k' ≤ m + 1), k' = k →
@@ -891,9 +901,10 @@ theorem HasBPOddP.exists_bits {ea : α → List αΓ} {q : Polynomial ℕ}
             8 * (Finset.univ.filter fun M : Fin (m + 1) → (Fin m → Bool) × Bool ↦
               (Sx.filter fun w ↦
                 affineHashEval k' m
-                  (fun i : Fin k' ↦ M ⟨i.1, lt_of_lt_of_le i.2 hk'⟩) w = true).card = 1).card := by
+                  (fun i : Fin k' ↦ M ⟨i.val, lt_of_lt_of_le i.isLt hk'⟩) w = true).card =
+                      1).card := by
         rintro _ _ rfl; exact pad_rows_isolation hkm Sx hiso
-      exact hgen (ℓ0.1 + 1) (by omega) hk_eq
+      exact hgen (ℓ0.val + 1) (by omega) hk_eq
     let badQ : (Fin T → Fin (m + 1) → (Fin m → Bool) × Bool) → Prop := fun f ↦
       ∀ t : Fin T, ¬ isoPred (f t)
     let badH : Finset HType := Finset.univ.filter fun H : HType ↦ badQ (H ℓ0)
@@ -925,15 +936,15 @@ theorem HasBPOddP.exists_bits {ea : α → List αΓ} {q : Polynomial ℕ}
         simp only [badH, badQ, Finset.mem_filter, Finset.mem_univ, true_and, not_forall,
           not_not] at hH
         rcases hH with ⟨t0, ht0⟩
-        set idx0 := ℓ0.1 * T + t0.1
+        set idx0 := ℓ0.val * T + t0.val
         have hidx0 : idx0 < (m + 1) * T := by
-          have := Nat.mul_le_mul_right T (Nat.succ_le_of_lt ℓ0.2)
+          have := Nat.mul_le_mul_right T (Nat.succ_le_of_lt ℓ0.isLt)
           rw [Nat.add_one_mul] at this; omega
-        have hd0 : idx0 / T = ℓ0.1 := by
+        have hd0 : idx0 / T = ℓ0.val := by
           dsimp only [idx0]
-          rw [mul_comm, Nat.mul_add_div hT_pos, Nat.div_eq_of_lt t0.2, Nat.add_zero]
-        have hm0 : idx0 % T = t0.1 := by
-          dsimp only [idx0]; rw [mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt t0.2]
+          rw [mul_comm, Nat.mul_add_div hT_pos, Nat.div_eq_of_lt t0.isLt, Nat.add_zero]
+        have hm0 : idx0 % T = t0.val := by
+          dsimp only [idx0]; rw [mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt t0.isLt]
         have hodd_g : Odd (g ((x, List.ofFn z), idx0)) := by
           rw [hg_parity z idx0 hidx0 hu]
           have hcard1 : (Sx.filter fun w : Fin m → Bool ↦
@@ -941,14 +952,14 @@ theorem HasBPOddP.exists_bits {ea : α → List αΓ} {q : Polynomial ℕ}
                 (fun i : Fin (idx0 / T + 1) ↦
                   (unpack z).2 ⟨idx0 / T, Nat.div_lt_of_lt_mul
                       (lt_of_lt_of_eq hidx0 (mul_comm _ _))⟩
-                    ⟨idx0 % T, Nat.mod_lt idx0 hT_pos⟩ ⟨i.1, by
+                    ⟨idx0 % T, Nat.mod_lt idx0 hT_pos⟩ ⟨i.val, by
                       have := Nat.div_lt_of_lt_mul (lt_of_lt_of_eq hidx0 (mul_comm _ _))
                       omega⟩)
                 w = true).card = 1 := by
             have hgen : ∀ (a : Fin (m + 1)) (b : Fin T), a = ℓ0 → b = t0 →
                 (Sx.filter fun w : Fin m → Bool ↦
-                  affineHashEval (a.1 + 1) m
-                    (fun i : Fin (a.1 + 1) ↦ (unpack z).2 a b ⟨i.1, by omega⟩) w = true).card =
+                  affineHashEval (a.val + 1) m
+                    (fun i : Fin (a.val + 1) ↦ (unpack z).2 a b ⟨i.val, by omega⟩) w = true).card =
                 1 := by
               rintro _ _ rfl rfl; exact ht0
             exact hgen ⟨idx0 / T, _⟩ ⟨idx0 % T, _⟩ (Fin.ext hd0) (Fin.ext hm0)
@@ -1127,16 +1138,16 @@ theorem HasBPOddP.of_one_eighth_error {ea : α → List αΓ} {L : Set α}
         M + 1 ≤ (Finset.univ.filter fun i : Fin T ↦ Odd (f₀ (x, List.ofFn (u i)))).card := by
     intro u U
     have hslice : ∀ i : Fin T,
-        ((List.ofFn U).drop (i.1 * R₀)).take R₀ = List.ofFn (u i) := fun i ↦
+        ((List.ofFn U).drop (i.val * R₀)).take R₀ = List.ofFn (u i) := fun i ↦
       List.ext_getElem (by
         simp only [List.length_take, List.length_drop, List.length_ofFn]
-        have := Nat.mul_le_mul_right R₀ (Nat.succ_le_of_lt i.2)
+        have := Nat.mul_le_mul_right R₀ (Nat.succ_le_of_lt i.isLt)
         rw [Nat.add_one_mul] at this; omega) fun j hj _ ↦ by
         simp only [List.length_take, List.length_drop, List.length_ofFn, lt_min_iff] at hj
         have hR0p : 0 < R₀ := Nat.zero_lt_of_lt hj.1
-        have hd : (i.1 * R₀ + j) / R₀ = i.1 := by
+        have hd : (i.val * R₀ + j) / R₀ = i.val := by
           rw [mul_comm, Nat.mul_add_div hR0p, Nat.div_eq_of_lt hj.1, Nat.add_zero]
-        have hm : (i.1 * R₀ + j) % R₀ = j := by
+        have hm : (i.val * R₀ + j) % R₀ = j := by
           rw [mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt hj.1]
         simp only [List.getElem_take, List.getElem_drop, List.getElem_ofFn, U, equivMulBits,
           Equiv.coe_fn_symm_mk]
@@ -1147,7 +1158,7 @@ theorem HasBPOddP.of_one_eighth_error {ea : α → List αΓ} {L : Set α}
       rw [length_filter_range_eq_card] at hcnt
       refine hcnt.trans (Finset.card_le_card fun i hi ↦ ?_)
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi ⊢
-      have ho := hall i.1 i.2 hi; rwa [hslice i] at ho
+      have ho := hall i.val i.isLt hi; rwa [hslice i] at ho
     · intro hmaj
       set Llen := tPoly.eval (encXU (x, List.ofFn U)).length
       have hTL : T ≤ Llen := by
@@ -1156,11 +1167,11 @@ theorem HasBPOddP.of_one_eighth_error {ea : α → List αΓ} {L : Set α}
         if hi : i < T then decide (Odd (f₀ (x, List.ofFn (u ⟨i, hi⟩)))) else false
       refine ⟨w, by simp [w, Llen], ?_, ?_⟩
       · dsimp only [Srel]; rw [hM_eq, hT_eq, length_filter_range_eq_card]
-        have hfl : (Finset.univ.filter fun i : Fin T ↦ w.getD i.1 false = true) =
+        have hfl : (Finset.univ.filter fun i : Fin T ↦ w.getD i.val false = true) =
             Finset.univ.filter fun i : Fin T ↦ Odd (f₀ (x, List.ofFn (u i))) := by
           ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-          have hilt : i.1 < w.length := by simp [w]; omega
-          rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hilt]; simp [w, i.2]
+          have hilt : i.val < w.length := by simp [w]; omega
+          rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hilt]; simp [w, i.isLt]
         rwa [hfl]
       · dsimp only [Srel]; intro i hi hbit
         rw [hT_eq] at hi
@@ -1378,13 +1389,14 @@ theorem HasBPOddP.of_manyOneReducible {ea : α → List αΓ} {eb : β → List 
     intro P _ _
     rw [nat_card_fixed_eq_finset_card_prop, nat_card_fixed_eq_finset_card_prop]
     let e : (Fin R₀ → Bool) ≃ (Fin R₂ → Bool) × (Fin (R₀ - R₂) → Bool) :=
-      { toFun := fun u ↦ (fun i ↦ u ⟨i.1, lt_of_lt_of_le i.2 hle⟩, fun j ↦ u ⟨R₂ + j.1, by omega⟩)
-        invFun := fun p i ↦ if hi : i.1 < R₂ then p.1 ⟨i.1, hi⟩ else p.2 ⟨i.1 - R₂, by omega⟩
+      { toFun := fun u ↦ (fun i ↦ u ⟨i.val, lt_of_lt_of_le i.isLt hle⟩, fun j ↦ u ⟨R₂ +
+          j.val, by omega⟩)
+        invFun := fun p i ↦ if hi : i.val < R₂ then p.1 ⟨i.val, hi⟩ else p.2 ⟨i.val - R₂, by omega⟩
         left_inv := fun u ↦ funext fun i ↦ by
-          by_cases hi : i.1 < R₂
+          by_cases hi : i.val < R₂
           · simp [hi]
           · simp only [hi, ↓reduceDIte]; congr 1; apply Fin.ext; dsimp only; omega
-        right_inv := fun p ↦ Prod.ext (funext fun i ↦ by simp [i.2]) (funext fun j ↦ by simp) }
+        right_inv := fun p ↦ Prod.ext (funext fun i ↦ by simp [i.isLt]) (funext fun j ↦ by simp) }
     rw [show 2 ^ (R₀ - R₂) = (Finset.univ : Finset (Fin (R₀ - R₂) → Bool)).card by simp,
       ← Finset.card_product]
     refine Finset.card_bij (fun u _ ↦ e u) ?_ (fun _ _ _ _ h ↦ e.injective h) ?_

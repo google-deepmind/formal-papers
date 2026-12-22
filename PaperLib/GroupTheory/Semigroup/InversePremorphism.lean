@@ -642,71 +642,76 @@ private abbrev GlobDom (τ : S → (PartialPerm Y)ᵐᵒᵖ) : Type (max u v) :=
   {p : S × Y // p.2 ∈ (τ (star p.1 * p.1)).unop.dom}
 
 private def globRel (τ : S → (PartialPerm Y)ᵐᵒᵖ) (p q : GlobDom τ) : Prop :=
-  q.1.2 ∈ (τ (star q.1.1 * p.1.1)).unop.toPEquiv p.1.2
+  q.val.2 ∈ (τ (star q.val.1 * p.val.1)).unop.toPEquiv p.val.2
 
 private lemma globRel_equivalence (hτ : IsStrongPremorphism τ) : Equivalence (globRel τ) where
   refl p := (mem_idempotent_toPEquiv_iff hτ.toIsPremorphism
-    (star_mul_self_mem_idempotents p.1.1)).mpr ⟨p.2, rfl⟩
+    (star_mul_self_mem_idempotents p.val.1)).mpr ⟨p.property, rfl⟩
   symm {p q} h := by
-    have hstar : star p.1.1 * q.1.1 = star (star q.1.1 * p.1.1) := by rw [star_mul, star_star]
-    change p.1.2 ∈ (τ (star p.1.1 * q.1.1)).unop.toPEquiv q.1.2
+    have hstar : star p.val.1 * q.val.1 = star (star q.val.1 * p.val.1) := by
+        rw [star_mul, star_star]
+    change p.val.2 ∈ (τ (star p.val.1 * q.val.1)).unop.toPEquiv q.val.2
     rw [hstar, hτ.toIsPremorphism.map_star, MulOpposite.unop_star, PartialPerm.toPEquiv_star]
     exact (PEquiv.mem_iff_mem _).mpr h
   trans {p q r} hpq hqr := by
-    have hprod : r.1.2 ∈ (τ (star r.1.1 * q.1.1) * τ (star q.1.1 * p.1.1)).unop.toPEquiv p.1.2 :=
-      PartialPerm.mem_unop_mul_iff.mpr ⟨q.1.2, hpq, hqr⟩
+    have hprod : r.val.2 ∈ (τ (star r.val.1 * q.val.1) * τ
+        (star q.val.1 * p.val.1)).unop.toPEquiv p.val.2 :=
+      PartialPerm.mem_unop_mul_iff.mpr ⟨q.val.2, hpq, hqr⟩
     have h1 := (PartialPerm.naturalLE_mulOpposite_iff_le _ _).mp
-      (hτ.toIsPremorphism.mul_le (star r.1.1 * q.1.1) (star q.1.1 * p.1.1))
-    have h2 : NaturalLE ((star r.1.1 * q.1.1) * (star q.1.1 * p.1.1)) (star r.1.1 * p.1.1) := by
+      (hτ.toIsPremorphism.mul_le (star r.val.1 * q.val.1) (star q.val.1 * p.val.1))
+    have h2 : NaturalLE ((star r.val.1 * q.val.1) * (star q.val.1 * p.val.1))
+        (star r.val.1 * p.val.1) := by
       simpa only [mul_assoc] using
-        naturalLE_mul_idempotent_mul (a := star r.1.1) (b := p.1.1)
-          (mul_star_self_mem_idempotents q.1.1)
+        naturalLE_mul_idempotent_mul (a := star r.val.1) (b := p.val.1)
+          (mul_star_self_mem_idempotents q.val.1)
     exact PartialPerm.le_iff_mem.mp (MulOpposite.unop_le_unop.mpr
-      (h1.trans ((PartialPerm.naturalLE_mulOpposite_iff_le _ _).mp (hτ.mono h2)))) p.1.2 r.1.2 hprod
+      (h1.trans ((PartialPerm.naturalLE_mulOpposite_iff_le _ _).mp
+          (hτ.mono h2)))) p.val.2 r.val.2 hprod
 
 private def globSetoid (hτ : IsStrongPremorphism τ) : Setoid (GlobDom τ) :=
   ⟨globRel τ, globRel_equivalence hτ⟩
 
 private lemma glob_mul_rel (hτ : IsStrongPremorphism τ) {r : S} {p q : GlobDom τ}
-    (hpq : globRel τ p q) (hrp : p.1.2 ∈ (τ (star (r * p.1.1) * (r * p.1.1))).unop.dom) :
-    q.1.2 ∈ (τ (star (r * q.1.1) * (r * p.1.1))).unop.toPEquiv p.1.2 := by
-  have heq : star (r * q.1.1) * (r * p.1.1) =
-      (star q.1.1 * p.1.1) * (star (r * p.1.1) * (r * p.1.1)) := by
-    calc star (r * q.1.1) * (r * p.1.1)
-        = star q.1.1 * ((star r * r) * (p.1.1 * star p.1.1)) * p.1.1 := by
-            conv_lhs => rw [← InverseSemigroup.mul_star_mul_self p.1.1]
+    (hpq : globRel τ p q) (hrp : p.val.2 ∈ (τ (star (r * p.val.1) * (r * p.val.1))).unop.dom) :
+    q.val.2 ∈ (τ (star (r * q.val.1) * (r * p.val.1))).unop.toPEquiv p.val.2 := by
+  have heq : star (r * q.val.1) * (r * p.val.1) =
+      (star q.val.1 * p.val.1) * (star (r * p.val.1) * (r * p.val.1)) := by
+    calc star (r * q.val.1) * (r * p.val.1)
+        = star q.val.1 * ((star r * r) * (p.val.1 * star p.val.1)) * p.val.1 := by
+            conv_lhs => rw [← InverseSemigroup.mul_star_mul_self p.val.1]
             rw [star_mul]; simp only [mul_assoc]
-      _ = star q.1.1 * ((p.1.1 * star p.1.1) * (star r * r)) * p.1.1 := by
+      _ = star q.val.1 * ((p.val.1 * star p.val.1) * (star r * r)) * p.val.1 := by
             rw [InverseSemigroup.comm_of_idempotent (star_mul_self_mem_idempotents r)
-              (mul_star_self_mem_idempotents p.1.1)]
-      _ = (star q.1.1 * p.1.1) * (star (r * p.1.1) * (r * p.1.1)) := by
+              (mul_star_self_mem_idempotents p.val.1)]
+      _ = (star q.val.1 * p.val.1) * (star (r * p.val.1) * (r * p.val.1)) := by
             rw [star_mul]; simp only [mul_assoc]
-  rw [heq, mem_mul_idempotent_toPEquiv_iff hτ (star_mul_self_mem_idempotents (r * p.1.1))]
+  rw [heq, mem_mul_idempotent_toPEquiv_iff hτ (star_mul_self_mem_idempotents (r * p.val.1))]
   exact ⟨hrp, hpq⟩
 
 private lemma glob_mul_dom (hτ : IsStrongPremorphism τ) {r : S} {p q : GlobDom τ}
-    (hpq : globRel τ p q) (hrp : p.1.2 ∈ (τ (star (r * p.1.1) * (r * p.1.1))).unop.dom) :
-    q.1.2 ∈ (τ (star (r * q.1.1) * (r * q.1.1))).unop.dom := by
-  have hdom := hτ.toIsPremorphism.ran_subset_dom_mul_star (star (r * q.1.1) * (r * p.1.1))
-    (PartialPerm.mem_ran_iff.mpr ⟨p.1.2, glob_mul_rel hτ hpq hrp⟩)
-  have hle : NaturalLE ((star (r * q.1.1) * (r * p.1.1)) * star (star (r * q.1.1) * (r * p.1.1)))
-      (star (r * q.1.1) * (r * q.1.1)) := by
+    (hpq : globRel τ p q) (hrp : p.val.2 ∈ (τ (star (r * p.val.1) * (r * p.val.1))).unop.dom) :
+    q.val.2 ∈ (τ (star (r * q.val.1) * (r * q.val.1))).unop.dom := by
+  have hdom := hτ.toIsPremorphism.ran_subset_dom_mul_star (star (r * q.val.1) * (r * p.val.1))
+    (PartialPerm.mem_ran_iff.mpr ⟨p.val.2, glob_mul_rel hτ hpq hrp⟩)
+  have hle : NaturalLE ((star (r * q.val.1) * (r * p.val.1)) * star (star (r * q.val.1) *
+      (r * p.val.1)))
+      (star (r * q.val.1) * (r * q.val.1)) := by
     simpa only [star_mul, star_star, mul_assoc] using
-      naturalLE_mul_idempotent_mul (a := star (r * q.1.1)) (b := r * q.1.1)
-        (mul_star_self_mem_idempotents (r * p.1.1))
+      naturalLE_mul_idempotent_mul (a := star (r * q.val.1)) (b := r * q.val.1)
+        (mul_star_self_mem_idempotents (r * p.val.1))
   exact mem_dom_of_naturalLE hτ hle hdom
 
 private noncomputable def globActFun (hτ : IsStrongPremorphism τ) (r : S) :
     Quotient (globSetoid hτ) → Option (Quotient (globSetoid hτ)) :=
   Quotient.lift (fun p : GlobDom τ ↦
-    have := Classical.propDecidable (p.1.2 ∈ (τ (star (r * p.1.1) * (r * p.1.1))).unop.dom)
-    if h : p.1.2 ∈ (τ (star (r * p.1.1) * (r * p.1.1))).unop.dom then
-      some (Quotient.mk (globSetoid hτ) ⟨(r * p.1.1, p.1.2), h⟩) else none) fun p q hpq ↦ by
+    have := Classical.propDecidable (p.val.2 ∈ (τ (star (r * p.val.1) * (r * p.val.1))).unop.dom)
+    if h : p.val.2 ∈ (τ (star (r * p.val.1) * (r * p.val.1))).unop.dom then
+      some (Quotient.mk (globSetoid hτ) ⟨(r * p.val.1, p.val.2), h⟩) else none) fun p q hpq ↦ by
     classical
-    by_cases hrp : p.1.2 ∈ (τ (star (r * p.1.1) * (r * p.1.1))).unop.dom
+    by_cases hrp : p.val.2 ∈ (τ (star (r * p.val.1) * (r * p.val.1))).unop.dom
     · simp only [hrp, glob_mul_dom hτ hpq hrp, ↓reduceDIte, Option.some.injEq]
       exact Quotient.sound (glob_mul_rel hτ hpq hrp)
-    · have hrq : ¬ q.1.2 ∈ (τ (star (r * q.1.1) * (r * q.1.1))).unop.dom :=
+    · have hrq : ¬ q.val.2 ∈ (τ (star (r * q.val.1) * (r * q.val.1))).unop.dom :=
         fun h ↦ hrp (glob_mul_dom hτ ((globRel_equivalence hτ).symm hpq) h)
       simp only [hrp, hrq, ↓reduceDIte]
 
@@ -718,17 +723,17 @@ private lemma globActFun_star_of_eq_some (hτ : IsStrongPremorphism τ) (r : S)
   | h p =>
     change (if h : _ then some _ else none) = some x' at h
     split_ifs at h with hrp; rcases h with ⟨⟩; change (if h : _ then some _ else none) = some _
-    have hprod : star (star r * (r * p.1.1)) * (star r * (r * p.1.1)) =
-        star (r * p.1.1) * (r * p.1.1) := by
+    have hprod : star (star r * (r * p.val.1)) * (star r * (r * p.val.1)) =
+        star (r * p.val.1) * (r * p.val.1) := by
       simpa only [star_mul, star_star, mul_assoc] using
-        congrArg (fun u ↦ star p.1.1 * u * r * p.1.1) (star_mul_self_mul_star r)
+        congrArg (fun u ↦ star p.val.1 * u * r * p.val.1) (star_mul_self_mul_star r)
     simp only [hprod ▸ hrp, ↓reduceDIte, Option.some.injEq]
     refine Quotient.sound ?_
-    change p.1.2 ∈ (τ (star p.1.1 * (star r * (r * p.1.1)))).unop.toPEquiv p.1.2
-    rw [show star p.1.1 * (star r * (r * p.1.1)) = star (r * p.1.1) * (r * p.1.1) by
+    change p.val.2 ∈ (τ (star p.val.1 * (star r * (r * p.val.1)))).unop.toPEquiv p.val.2
+    rw [show star p.val.1 * (star r * (r * p.val.1)) = star (r * p.val.1) * (r * p.val.1) by
       rw [star_mul]; simp only [mul_assoc]]
     exact (mem_idempotent_toPEquiv_iff hτ.toIsPremorphism
-      (star_mul_self_mem_idempotents (r * p.1.1))).mpr ⟨hrp, rfl⟩
+      (star_mul_self_mem_idempotents (r * p.val.1))).mpr ⟨hrp, rfl⟩
 
 private abbrev GlobSpace (hτ : IsStrongPremorphism τ) : Type (max u v) :=
   Quotient (globSetoid hτ) ⊕ {y : Y // ∀ e ∈ idempotents S, y ∉ (τ e).unop.dom}
@@ -749,8 +754,8 @@ private noncomputable def globPEquiv (hτ : IsStrongPremorphism τ) (r : S) :
 private lemma mem_globPEquiv_inl_iff (hτ : IsStrongPremorphism τ) (r : S) (p : GlobDom τ)
     (x' : GlobSpace hτ) :
     x' ∈ (globPEquiv hτ r) (Sum.inl (Quotient.mk (globSetoid hτ) p)) ↔
-      ∃ h : p.1.2 ∈ (τ (star (r * p.1.1) * (r * p.1.1))).unop.dom,
-        x' = Sum.inl (Quotient.mk (globSetoid hτ) ⟨(r * p.1.1, p.1.2), h⟩) := by
+      ∃ h : p.val.2 ∈ (τ (star (r * p.val.1) * (r * p.val.1))).unop.dom,
+        x' = Sum.inl (Quotient.mk (globSetoid hτ) ⟨(r * p.val.1, p.val.2), h⟩) := by
   classical
   change (Option.map Sum.inl (if h : _ then some _ else none)) = some x' ↔ _
   split_ifs with hdom
@@ -774,22 +779,22 @@ private noncomputable def globHom (hτ : IsStrongPremorphism τ) :
         rw [mem_globPEquiv_inl_iff]
         constructor
         · rintro ⟨hdom12, rfl⟩
-          have hle : NaturalLE (star ((r₁ * r₂) * p.1.1) * ((r₁ * r₂) * p.1.1))
-              (star (r₂ * p.1.1) * (r₂ * p.1.1)) := by
+          have hle : NaturalLE (star ((r₁ * r₂) * p.val.1) * ((r₁ * r₂) * p.val.1))
+              (star (r₂ * p.val.1) * (r₂ * p.val.1)) := by
             simpa only [star_mul, mul_assoc] using naturalLE_mul_idempotent_mul
-              (a := star (r₂ * p.1.1)) (b := r₂ * p.1.1) (star_mul_self_mem_idempotents r₁)
+              (a := star (r₂ * p.val.1)) (b := r₂ * p.val.1) (star_mul_self_mem_idempotents r₁)
           have hdom2 := mem_dom_of_naturalLE hτ hle hdom12
-          refine ⟨Sum.inl (Quotient.mk (globSetoid hτ) ⟨(r₂ * p.1.1, p.1.2), hdom2⟩),
+          refine ⟨Sum.inl (Quotient.mk (globSetoid hτ) ⟨(r₂ * p.val.1, p.val.2), hdom2⟩),
             (mem_globPEquiv_inl_iff hτ r₂ p _).mpr ⟨hdom2, rfl⟩,
-            (mem_globPEquiv_inl_iff hτ r₁ _ _).mpr ⟨mul_assoc r₁ r₂ p.1.1 ▸ hdom12,
+            (mem_globPEquiv_inl_iff hτ r₁ _ _).mpr ⟨mul_assoc r₁ r₂ p.val.1 ▸ hdom12,
               congrArg (Sum.inl ∘ Quotient.mk (globSetoid hτ))
-                (Subtype.ext (Prod.ext (mul_assoc r₁ r₂ p.1.1) rfl))⟩⟩
+                (Subtype.ext (Prod.ext (mul_assoc r₁ r₂ p.val.1) rfl))⟩⟩
         · rintro ⟨x', hx', hx''⟩
           rcases (mem_globPEquiv_inl_iff hτ r₂ p x').mp hx' with ⟨_, rfl⟩
           rcases (mem_globPEquiv_inl_iff hτ r₁ _ x'').mp hx'' with ⟨hdom1, rfl⟩
-          exact ⟨(mul_assoc r₁ r₂ p.1.1).symm ▸ hdom1,
+          exact ⟨(mul_assoc r₁ r₂ p.val.1).symm ▸ hdom1,
             congrArg (Sum.inl ∘ Quotient.mk (globSetoid hτ))
-              (Subtype.ext (Prod.ext (mul_assoc r₁ r₂ p.1.1).symm rfl))⟩
+              (Subtype.ext (Prod.ext (mul_assoc r₁ r₂ p.val.1).symm rfl))⟩
 
 private noncomputable def globEmbed (hτ : IsStrongPremorphism τ) (y : Y) : GlobSpace hτ :=
   have := Classical.propDecidable (∃ e ∈ idempotents S, y ∈ (τ e).unop.dom)

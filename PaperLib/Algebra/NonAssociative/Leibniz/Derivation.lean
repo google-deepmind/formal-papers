@@ -44,6 +44,11 @@ on `CyclicLeibniz` and `LeftLeibnizWitness`.
   `CyclicLeibniz.adIdeal_lt_top`, `CyclicLeibniz.dCenter_top_lt_center_rat`,
   `CyclicLeibniz.derivedIdeal_lt_dDerivedIdeal_top_rat`: explicit outer derivation and central
   separation witnesses on `CyclicLeibniz`.
+
+## References
+
+* Aleksandr A. Pypka, *Relationships between the generalized central series of Leibniz
+  algebras*, arXiv:2105.02610 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -384,7 +389,7 @@ def adIdealOfLe (D : LieSubalgebra R (LeftLeibnizDerivation R L))
     adIdealOfLe (adSubalgebra R L) (le_refl _) = ⊤ := by
   ext α
   simp only [LieSubmodule.mem_top, iff_true, mem_adIdealOfLe_iff]
-  exact α.2
+  exact α.property
 
 /-- The quotient of `adSubalgebra R L` by `adIdealOfLe (adSubalgebra R L) le_rfl` is a
 subsingleton. -/
@@ -395,10 +400,10 @@ instance instSubsingletonAdSubalgebraQuot :
   induction q₂ using Submodule.Quotient.induction_on with | _ y =>
   have hx : (Submodule.Quotient.mk x :
       adSubalgebra R L ⧸ (adIdealOfLe (adSubalgebra R L) le_rfl).toSubmodule) = 0 :=
-    (Submodule.Quotient.mk_eq_zero _).mpr ((mem_adIdealOfLe_iff le_rfl).mpr x.2)
+    (Submodule.Quotient.mk_eq_zero _).mpr ((mem_adIdealOfLe_iff le_rfl).mpr x.property)
   have hy : (Submodule.Quotient.mk y :
       adSubalgebra R L ⧸ (adIdealOfLe (adSubalgebra R L) le_rfl).toSubmodule) = 0 :=
-    (Submodule.Quotient.mk_eq_zero _).mpr ((mem_adIdealOfLe_iff le_rfl).mpr y.2)
+    (Submodule.Quotient.mk_eq_zero _).mpr ((mem_adIdealOfLe_iff le_rfl).mpr y.property)
   exact hx.trans hy.symm
 
 /-- Over a field, `adSubalgebra F L ⧸ adIdealOfLe (adSubalgebra F L) le_rfl` is
@@ -875,7 +880,7 @@ def quotientDerivHom (I : LeftLeibnizIdeal R L)
     (D : LieSubalgebra R (LeftLeibnizDerivation R L))
     (hI : LeftLeibnizDerivation.IsDInvariant I.toSubmodule D) :
     D →ₗ⁅R⁆ LeftLeibnizDerivation R (L ⧸ I) where
-  toFun α := α.1.quotientMap I (hI α.1 α.2)
+  toFun α := α.val.quotientMap I (hI α.val α.property)
   map_add' α β := LeftLeibnizDerivation.ext fun q ↦ by
     obtain ⟨x, rfl⟩ := I.mkQ_surjective q
     simp [map_add]
@@ -889,12 +894,12 @@ def quotientDerivHom (I : LeftLeibnizIdeal R L)
 @[simp] theorem quotientDerivHom_apply (I : LeftLeibnizIdeal R L)
     (D : LieSubalgebra R (LeftLeibnizDerivation R L))
     (hI : LeftLeibnizDerivation.IsDInvariant I.toSubmodule D) (α : D) :
-    I.quotientDerivHom D hI α = α.1.quotientMap I (hI α.1 α.2) := rfl
+    I.quotientDerivHom D hI α = α.val.quotientMap I (hI α.val α.property) := rfl
 
 theorem quotientDerivHom_apply_mkQ (I : LeftLeibnizIdeal R L)
     (D : LieSubalgebra R (LeftLeibnizDerivation R L))
     (hI : LeftLeibnizDerivation.IsDInvariant I.toSubmodule D) (α : D) (x : L) :
-    I.quotientDerivHom D hI α (I.mkQ x) = I.mkQ (α.1 x) := rfl
+    I.quotientDerivHom D hI α (I.mkQ x) = I.mkQ (α.val x) := rfl
 
 /-- Image Lie subalgebra of `D` in `LeftLeibnizDerivation R (L ⧸ I)`. -/
 def quotientDerivSubalgebra (I : LeftLeibnizIdeal R L)
@@ -1002,7 +1007,7 @@ def restrictDerivHom (K : LeftLeibnizSubalgebra R L)
     (D : LieSubalgebra R (LeftLeibnizDerivation R L))
     (hK : LeftLeibnizDerivation.IsDInvariant K.toSubmodule D) :
     D →ₗ⁅R⁆ LeftLeibnizDerivation R ↥K where
-  toFun α := α.1.restrictMap K (hK α.1 α.2)
+  toFun α := α.val.restrictMap K (hK α.val α.property)
   map_add' _ _ := LeftLeibnizDerivation.ext fun _ ↦ Subtype.ext rfl
   map_smul' _ _ := LeftLeibnizDerivation.ext fun _ ↦ Subtype.ext rfl
   map_lie' := LeftLeibnizDerivation.ext fun _ ↦ Subtype.ext rfl
@@ -1010,12 +1015,12 @@ def restrictDerivHom (K : LeftLeibnizSubalgebra R L)
 @[simp] theorem restrictDerivHom_apply (K : LeftLeibnizSubalgebra R L)
     (D : LieSubalgebra R (LeftLeibnizDerivation R L))
     (hK : LeftLeibnizDerivation.IsDInvariant K.toSubmodule D) (α : D) :
-    K.restrictDerivHom D hK α = α.1.restrictMap K (hK α.1 α.2) := rfl
+    K.restrictDerivHom D hK α = α.val.restrictMap K (hK α.val α.property) := rfl
 
 theorem restrictDerivHom_apply_coe (K : LeftLeibnizSubalgebra R L)
     (D : LieSubalgebra R (LeftLeibnizDerivation R L))
     (hK : LeftLeibnizDerivation.IsDInvariant K.toSubmodule D) (α : D) (x : K) :
-    ((K.restrictDerivHom D hK α x : K) : L) = α.1 x := rfl
+    ((K.restrictDerivHom D hK α x : K) : L) = α.val x := rfl
 
 /-- Image Lie subalgebra of `D` in `LeftLeibnizDerivation R ↥K`. -/
 def restrictDerivSubalgebra (K : LeftLeibnizSubalgebra R L)
@@ -1188,7 +1193,7 @@ theorem map_dDerived_restrictDerivSubalgebra (K : LeftLeibnizSubalgebra R L)
   rw [Submodule.map_le_iff_le_comap, LeftLeibnizAlgebra.dDerived_le_iff]
   intro β hβ x
   obtain ⟨α, rfl⟩ := (K.mem_restrictDerivSubalgebra_iff D hK).mp hβ
-  exact LeftLeibnizAlgebra.apply_mem_dBracket L α.2 x.2
+  exact LeftLeibnizAlgebra.apply_mem_dBracket L α.property x.property
 
 /-- Counterexample on `LeftLeibnizWitness ℚ` showing that `finrank` of
 `K.restrictDerivSubalgebra D hK ⧸ adIdealOfLe ...` can strictly exceed
@@ -1224,14 +1229,14 @@ theorem exists_restrictDerivSubalgebra_quot_adIdeal_finrank_gt :
     obtain ⟨k, hk⟩ := hα
     have hk1 : (k : L).1 = 0 :=
       LeftLeibnizWitness.mem_leftCenter_iff.mp
-        ((LeftLeibnizIdeal.mem_toLeftLeibnizSubalgebra _).mp k.2)
+        ((LeftLeibnizIdeal.mem_toLeftLeibnizSubalgebra _).mp k.property)
     have hval := congrArg (fun z : L ↦ z.2)
       (congrArg Subtype.val (DFunLike.congr_fun hk ⟨LeftLeibnizWitness.mk 0 1, h01⟩))
     have hL : (LeftLeibnizAlgebra.leftMulDeriv ℚ ↥K k ⟨LeftLeibnizWitness.mk 0 1, h01⟩ : L).2 =
         0 := by
       rw [LeftLeibnizAlgebra.leftMulDeriv_apply, K.coe_bracket, LeftLeibnizWitness.snd_lie, hk1,
         zero_mul]
-    have hR : (α.1 ⟨LeftLeibnizWitness.mk 0 1, h01⟩ : L).2 = 1 := by
+    have hR : (α.val ⟨LeftLeibnizWitness.mk 0 1, h01⟩ : L).2 = 1 := by
       change (LeftLeibnizAlgebra.leftMulDeriv ℚ L (LeftLeibnizWitness.mk 1 0)
         (LeftLeibnizWitness.mk 0 1)).2 = 1
       rw [LeftLeibnizAlgebra.leftMulDeriv_apply, LeftLeibnizWitness.snd_lie,

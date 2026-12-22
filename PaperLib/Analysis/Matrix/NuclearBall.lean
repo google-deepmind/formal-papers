@@ -57,6 +57,8 @@ closed matrix nuclear norm ball
   `doi:10.1017/cbo9780511804441`, `ISBN 9780521833783`.
 - R. T. Rockafellar and R. J.-B. Wets, *Variational Analysis*, Grundlehren der mathematischen
   Wissenschaften **317**, Springer, 1998, `doi:10.1007/978-3-642-02431-3`, `ISBN 9783540627722`.
+* Kamiar Asgari, Michael J. Neely, *Nonsmooth Projection-Free Optimization with Functional
+  Constraints*, arXiv:2311.11180 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 

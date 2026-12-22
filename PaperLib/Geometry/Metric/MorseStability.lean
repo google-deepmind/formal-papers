@@ -104,7 +104,8 @@ theorem isQuasiGeodesic_iff_isQuasiIsometricEmbedding :
       a ≤ b ∧ IsQuasiIsometricEmbedding K C ((Icc a b).domRestrict γ) := by
   rw [isQuasiGeodesic_iff, isQuasiIsometricEmbedding_iff]
   exact ⟨fun ⟨hab, hK, hC, h⟩ ↦ ⟨hab, hK, hC, fun s t ↦ by
-      simpa only [domRestrict_apply, Subtype.dist_eq, Real.dist_eq] using h s.1 s.2 t.1 t.2⟩,
+      simpa only [domRestrict_apply, Subtype.dist_eq, Real.dist_eq] using h s.val s.property t.val
+          t.property⟩,
     fun ⟨hab, hK, hC, h⟩ ↦ ⟨hab, hK, hC, fun s hs t ht ↦ by
       simpa only [domRestrict_apply, Subtype.dist_eq, Real.dist_eq] using
         h ⟨s, hs⟩ ⟨t, ht⟩⟩⟩

@@ -27,6 +27,11 @@ when `F` is `ℝ` or `ℂ` (`[RCLike F]`), a canonical choice-independent **norm
   `Algebra.normalizedDet_eq_of_mem_matrixSubalgebra`,
   `Algebra.normalizedDet_zero`, `Algebra.normalizedDet_one`, `Algebra.normalizedDet_nonneg`,
   `Algebra.normalizedDet_mul`, `Algebra.normalizedDet_eq_zero_iff_not_isUnit`
+
+## References
+
+* Oksana Bezushchak, *Normalized Rank- and Determinant-Preserving Mappings of Locally Matrix
+  Algebras*, arXiv:2601.06950 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -131,7 +136,8 @@ theorem normalizedRank_le_one (hA : IsLocallyMatrix F A) (a : A) : normalizedRan
   · intro hrank
     have hM0 : e ⟨a, ha⟩ = 0 := by
       ext i j
-      have hker : LinearMap.range (e ⟨a, ha⟩).mulVecLin = ⊥ := Submodule.finrank_eq_zero.mp hrank
+      have hker : LinearMap.range (e ⟨a, ha⟩).mulVecLin = ⊥ :=
+        Submodule.finrank_eq_zero.mp ((e ⟨a, ha⟩).finrank_range_mulVecLin.trans hrank)
       have hmem : (e ⟨a, ha⟩) *ᵥ Pi.single j (1 : F) ∈ LinearMap.range (e ⟨a, ha⟩).mulVecLin :=
         ⟨Pi.single j 1, rfl⟩
       rw [hker, Submodule.mem_bot] at hmem
@@ -223,7 +229,8 @@ theorem normalizedRank_isIdempotentElem_add_one_sub (hA : IsLocallyMatrix F A) {
     rw [← hy, Matrix.mulVec_sub, Matrix.mulVec_mulVec, hP_idem, sub_self]
   have hsum_rank : P.rank + (1 - P).rank = n := by
     have h := LinearMap.finrank_range_add_finrank_ker P.mulVecLin
-    rwa [← hrange_ker, Module.finrank_fintype_fun_eq_card, Fintype.card_fin] at h
+    rwa [← hrange_ker, P.finrank_range_mulVecLin, (1 - P).finrank_range_mulVecLin,
+      Module.finrank_fintype_fun_eq_card, Fintype.card_fin] at h
   rw [normalizedRank_eq_of_mem_matrixSubalgebra hA hn B e hp_mem,
     normalizedRank_eq_of_mem_matrixSubalgebra hA hn B e h1p_mem, h1P_eq,
     ← add_div, div_eq_iff (Nat.cast_ne_zero.mpr hn.ne'), one_mul]
@@ -265,14 +272,15 @@ theorem normalizedRank_antiAlgHom {C : Type*} [Ring C] [Algebra F C]
       zero_mem' := ⟨0, zero_mem _, rfl⟩,
       algebraMap_mem' := fun r ↦ ⟨algebraMap F Cᵐᵒᵖ r, algebraMap_mem _ r, rfl⟩ }
   let mopB : B' ≃ₐ[F] (B.map φ)ᵐᵒᵖ :=
-    { toFun := fun x ↦ MulOpposite.op ⟨MulOpposite.op x.1, by
-        rcases x.2 with ⟨y, hy, hyx⟩; simpa [← hyx] using hy⟩,
-      invFun := fun y ↦ ⟨MulOpposite.unop (MulOpposite.unop y).1, ⟨_, (MulOpposite.unop y).2, rfl⟩⟩,
+    { toFun := fun x ↦ MulOpposite.op ⟨MulOpposite.op x.val, by
+        rcases x.property with ⟨y, hy, hyx⟩; simpa [← hyx] using hy⟩,
+      invFun := fun y ↦ ⟨MulOpposite.unop (MulOpposite.unop y).val, ⟨_,
+          (MulOpposite.unop y).property, rfl⟩⟩,
       left_inv := fun _ ↦ Subtype.ext rfl,
       right_inv := fun _ ↦ MulOpposite.unop_injective (Subtype.ext rfl),
       map_mul' := fun _ _ ↦ MulOpposite.unop_injective (Subtype.ext rfl),
       map_add' := fun _ _ ↦ MulOpposite.unop_injective (Subtype.ext rfl),
-      commutes' := fun _ ↦ MulOpposite.unop_injective (Subtype.ext rfl) }
+      map_smul' := fun _ _ ↦ MulOpposite.unop_injective (Subtype.ext rfl) }
   let e' : B' ≃ₐ[F] Matrix (Fin n) (Fin n) F :=
     mopB.trans (((B.equivMapOfInjective φ hinj).symm.trans e).op.trans
       (Matrix.transposeAlgEquiv (Fin n) F F).symm)

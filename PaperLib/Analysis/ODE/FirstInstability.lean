@@ -10,6 +10,7 @@ public import PaperLib.Analysis.ODE.RouthHurwitz
 
 import PaperLib.Analysis.ODE.LyapunovComparison
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import TauCeti.Analysis.ODE.Gronwall
 
 /-!
 # Indirect Lyapunov Stability and Linear Instability in Finite Dimension
@@ -63,6 +64,12 @@ unstable eigenvalue criteria, and coupled 3D nonlinear witnesses:
   `PaperLib.ODE.not_isLocallyAsymptoticallyStable_fin_three_of_hasFDerivAt_violation`,
   `PaperLib.ODE.not_isLyapunovStable_fin_three_of_contDiffAt_violation`,
   `PaperLib.ODE.not_isLocallyAsymptoticallyStable_fin_three_of_contDiffAt_violation`.
+
+## References
+
+* Hassnaa Akil, Nadia Idrissi Fatmi, *A mathematical model of Breast cancer (ER+) with excess
+  estrogen: Mixed treatments using Ketogenic diet, endocrine therapy and Immunotherapy*,
+  arXiv:2205.11974 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -686,8 +693,8 @@ private lemma not_isLyapunovStable_block_shifted
     exact lt_of_lt_of_le (by positivity) h1
   let T : ℝ := (C * ε ^ 2 / W 0) / (2 * σ)
   have hT : 0 ≤ T := by positivity
-  have hgron := le_mul_exp_of_hasDerivWithinAt_le_neg_mul hW_cont hW_deriv hW_ineq hT
-  rw [sub_zero, neg_neg] at hgron
+  have hgron := TauCeti.le_mul_exp_of_hasDerivWithinAt_le_neg_mul hW_cont hW_deriv hW_ineq hT
+  rw [sub_zero, neg_mul, neg_mul, neg_neg] at hgron
   have hWT_up : W T ≤ C * ε ^ 2 := by
     have hq2_up : L₂.lyapunovQuadratic (y T).2 ≤ C * ‖(y T).2‖ ^ 2 :=
       (hq₂ (y T).2).2.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (sq_nonneg _))

@@ -75,6 +75,11 @@ The proof follows Kesten's truncated-sum / conditional Borel–Cantelli method:
   `ProbabilityTheory.not_kesten_of_const_one`,
   `ProbabilityTheory.not_kesten_of_bernoulli_bounded`: positive St. Petersburg and negative
   integrable sharpness witnesses.
+
+## References
+
+* Noam Berger, Diana Conache, Anders Johansson, Anders Öberg, *Doeblin measures: uniqueness and
+  mixing properties*, arXiv:2303.13891 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

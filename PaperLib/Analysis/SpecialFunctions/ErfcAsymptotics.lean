@@ -38,6 +38,11 @@ logarithmic expansion of `Real.log (erfc x / 2)` on `[x₀, ∞)`, negative-axis
 - `TauCeti.Real.integrableOn_log_erfc_div_two_Iic_zero`,
   `TauCeti.Real.integrableOn_log_erfc_div_two_sub_asymp_Ioi_zero`: `I₁` integrability on
   `(-∞, 0]` and `(0, ∞)`.
+
+## References
+
+* Yang Qi, *An efficient numerical algorithm for the moment neural activation*, arXiv:2212.01480
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

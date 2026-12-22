@@ -623,21 +623,21 @@ private lemma exists_isSymm_nondegenerate_congr_iff {V W : Type*}
   · rintro ⟨B, hB, hsymm, hnd⟩
     let B' := PaperLib.Representation.symmetricInvariantFormsCongr φ
       ⟨B, Representation.mem_symmetricInvariantForms.mpr ⟨hB, hsymm⟩⟩
-    obtain ⟨hB'inv, hB'symm⟩ := Representation.mem_symmetricInvariantForms.mp B'.2
+    obtain ⟨hB'inv, hB'symm⟩ := Representation.mem_symmetricInvariantForms.mp B'.property
     have hB0 : B ≠ 0 := hB.nondegenerate_iff_ne_zero.mp hnd
-    have hB'0 : B'.1 ≠ 0 := fun h0 ↦ hB0 <| LinearMap.ext₂ fun v w ↦ by
+    have hB'0 : B'.val ≠ 0 := fun h0 ↦ hB0 <| LinearMap.ext₂ fun v w ↦ by
       have hvw := DFunLike.congr_fun (DFunLike.congr_fun h0 (φ v)) (φ w)
       simpa [B'] using hvw
-    exact ⟨B'.1, hB'inv, hB'symm, hB'inv.nondegenerate hB'0⟩
+    exact ⟨B'.val, hB'inv, hB'symm, hB'inv.nondegenerate hB'0⟩
   · rintro ⟨C, hC, hsymm, hnd⟩
     let B := (PaperLib.Representation.symmetricInvariantFormsCongr φ).symm
       ⟨C, Representation.mem_symmetricInvariantForms.mpr ⟨hC, hsymm⟩⟩
-    obtain ⟨hBinv, hBsymm⟩ := Representation.mem_symmetricInvariantForms.mp B.2
+    obtain ⟨hBinv, hBsymm⟩ := Representation.mem_symmetricInvariantForms.mp B.property
     have hC0 : C ≠ 0 := hC.nondegenerate_iff_ne_zero.mp hnd
-    have hB0 : B.1 ≠ 0 := fun h0 ↦ hC0 <| LinearMap.ext₂ fun x y ↦ by
+    have hB0 : B.val ≠ 0 := fun h0 ↦ hC0 <| LinearMap.ext₂ fun x y ↦ by
       have hxy := DFunLike.congr_fun (DFunLike.congr_fun h0 (φ.symm x)) (φ.symm y)
       simpa [B] using hxy
-    exact ⟨B.1, hBinv, hBsymm, hBinv.nondegenerate hB0⟩
+    exact ⟨B.val, hBinv, hBsymm, hBinv.nondegenerate hB0⟩
 
 /-- Transport of nondegenerate alternating `SU(2)`-invariant bilinear forms across an equivalence of
 irreducible representations via `PaperLib.Representation.alternatingInvariantFormsCongr`. -/
@@ -651,21 +651,21 @@ private lemma exists_isAlt_nondegenerate_congr_iff {V W : Type*}
   · rintro ⟨B, hB, halt, hnd⟩
     let B' := PaperLib.Representation.alternatingInvariantFormsCongr φ
       ⟨B, Representation.mem_alternatingInvariantForms.mpr ⟨hB, halt⟩⟩
-    obtain ⟨hB'inv, hB'alt⟩ := Representation.mem_alternatingInvariantForms.mp B'.2
+    obtain ⟨hB'inv, hB'alt⟩ := Representation.mem_alternatingInvariantForms.mp B'.property
     have hB0 : B ≠ 0 := hB.nondegenerate_iff_ne_zero.mp hnd
-    have hB'0 : B'.1 ≠ 0 := fun h0 ↦ hB0 <| LinearMap.ext₂ fun v w ↦ by
+    have hB'0 : B'.val ≠ 0 := fun h0 ↦ hB0 <| LinearMap.ext₂ fun v w ↦ by
       have hvw := DFunLike.congr_fun (DFunLike.congr_fun h0 (φ v)) (φ w)
       simpa [B'] using hvw
-    exact ⟨B'.1, hB'inv, hB'alt, hB'inv.nondegenerate hB'0⟩
+    exact ⟨B'.val, hB'inv, hB'alt, hB'inv.nondegenerate hB'0⟩
   · rintro ⟨C, hC, halt, hnd⟩
     let B := (PaperLib.Representation.alternatingInvariantFormsCongr φ).symm
       ⟨C, Representation.mem_alternatingInvariantForms.mpr ⟨hC, halt⟩⟩
-    obtain ⟨hBinv, hBalt⟩ := Representation.mem_alternatingInvariantForms.mp B.2
+    obtain ⟨hBinv, hBalt⟩ := Representation.mem_alternatingInvariantForms.mp B.property
     have hC0 : C ≠ 0 := hC.nondegenerate_iff_ne_zero.mp hnd
-    have hB0 : B.1 ≠ 0 := fun h0 ↦ hC0 <| LinearMap.ext₂ fun x y ↦ by
+    have hB0 : B.val ≠ 0 := fun h0 ↦ hC0 <| LinearMap.ext₂ fun x y ↦ by
       have hxy := DFunLike.congr_fun (DFunLike.congr_fun h0 (φ.symm x)) (φ.symm y)
       simpa [B] using hxy
-    exact ⟨B.1, hBinv, hBalt, hBinv.nondegenerate hB0⟩
+    exact ⟨B.val, hBinv, hBalt, hBinv.nondegenerate hB0⟩
 
 /-- **Orthogonal invariant bilinear forms on `Sym[ℂ]^d (Fin 2 → ℂ)`**: the irreducible
 representation `symPower d` admits a nondegenerate `SU(2)`-invariant symmetric `ℂ`-bilinear form if

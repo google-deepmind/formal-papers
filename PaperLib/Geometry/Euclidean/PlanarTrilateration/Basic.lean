@@ -40,6 +40,12 @@ Reusable Euclidean planar distance-geometry and trilateration infrastructure on
   `EuclideanGeometry.eq_of_tdoa_dist_sq_fourAnchors`,
   `EuclideanGeometry.exists_tdoaTrilaterationMatrix_det_ne_zero`,
   `EuclideanGeometry.exists_tdoaTrilaterationMatrix_det_eq_zero`.
+
+## References
+
+* Luca Ferranti, Kalle Åström, Magnus Oskarsson, Jani Boutellier, Juho Kannala, *Homotopy
+  Continuation for Sensor Networks Self-Calibration*, arXiv:2108.00667 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -277,7 +283,7 @@ theorem rank_dispMatrix_eq_two_iff_not_collinear {k : ℕ}
     rw [hspan_v, Submodule.map_span, ← Set.range_comp]
     rfl
   have hrank : (dispMatrix p).rank = Module.finrank ℝ (vectorSpan ℝ (Set.range p)) := by
-    rw [Matrix.rank_eq_finrank_span_row, ← hspan_e, e.finrank_map_eq]
+    rw [← Matrix.finrank_span_range_row, ← hspan_e, e.finrank_map_eq]
   have hle2 : Module.finrank ℝ (vectorSpan ℝ (Set.range p)) ≤ 2 := by
     have h := Submodule.finrank_le (vectorSpan ℝ (Set.range p))
     rwa [finrank_euclideanSpace_fin] at h

@@ -70,6 +70,8 @@ non-minimal benchmarks on `ℤ`, unconditionally under standard Lean axioms (`pr
   Springer, 1996, doi:10.1007/978-1-4757-3845-2.
 * Terence Tao and Van H. Vu, *Additive Combinatorics*, Cambridge University Press, 2006,
   doi:10.1017/cbo9780511755149.
+* Min Tang, Wenjing He, *On a problem of minimal additive complements for not eventually
+  periodic $S$-difference sets*, arXiv:2607.27059 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 

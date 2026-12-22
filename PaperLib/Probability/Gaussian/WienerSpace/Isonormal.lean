@@ -8,7 +8,6 @@ import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.Probability.Independence.InfinitePi
 import Mathlib.Probability.Independence.Integration
-import TauCeti.Analysis.InnerProductSpace.Parseval
 import TauCeti.MeasureTheory.Integral.PiSystem
 import TauCeti.Probability.Distributions.Gaussian.Hermite.Pi.Basis
 
@@ -58,6 +57,12 @@ dimensional multi-index Hermite Hilbert basis `wienerHermiteBasis` of `L²(wiene
   `PaperLib.ProbabilityTheory.orthogonal_span_range_wienerHermiteLp_eq_bot`,
   `PaperLib.ProbabilityTheory.wienerHermiteBasis`,
   `PaperLib.ProbabilityTheory.coeFn_wienerHermiteBasis`.
+
+## References
+
+* Laurent Loosveldt, Yassine Nachit, Ivan Nourdin, Ciprian Tudor, *Absolute continuity of
+  finite-dimensional distributions of Hermite processes via Malliavin calculus*,
+  arXiv:2509.21169 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -104,19 +109,19 @@ end WienerSpaceDefs
 section IsonormalRealization
 
 /-- Restriction of a Wiener sequence `ω : ℕ → ℝ` to the first `N` coordinates `Fin N → ℝ`. -/
-def wienerResN (N : ℕ) (ω : WienerOmega) : Fin N → ℝ := fun i ↦ ω i.1
+def wienerResN (N : ℕ) (ω : WienerOmega) : Fin N → ℝ := fun i ↦ ω i.val
 
 /-- Definitional expansion of `wienerResN`. -/
-lemma wienerResN_def (N : ℕ) : wienerResN N = fun ω (i : Fin N) ↦ ω i.1 := by rfl
+lemma wienerResN_def (N : ℕ) : wienerResN N = fun ω (i : Fin N) ↦ ω i.val := by rfl
 
 /-- Pointwise evaluation of `wienerResN`. -/
 @[simp, grind =]
-lemma wienerResN_apply (N : ℕ) (ω : WienerOmega) (i : Fin N) : wienerResN N ω i = ω i.1 := by rfl
+lemma wienerResN_apply (N : ℕ) (ω : WienerOmega) (i : Fin N) : wienerResN N ω i = ω i.val := by rfl
 
 /-- `wienerResN N : WienerOmega → (Fin N → ℝ)` is measurable. -/
 @[fun_prop]
 theorem measurable_wienerResN (N : ℕ) : Measurable (wienerResN N) :=
-  measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1
+  measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val
 
 /-- Pushing `wienerSeqMeasure` forward along `wienerResN N` gives the `N`-fold standard Gaussian
 product measure `γ^{Fin N}`. -/
@@ -363,7 +368,7 @@ theorem isIsonormalProcess_wienerIso : IsIsonormalProcess wienerIso wienerSeqMea
         ∫ ω : WienerOmega, Complex.exp (↑t * ↑(s N ω) * Complex.I) ∂wienerSeqMeasure :=
       integral_congr_ae <| (hS_ae N).mono fun ω hω ↦ by simp [hω]
     rw [hcongr]
-    let uN : EuclideanSpace ℝ (Fin N) := WithLp.toLp 2 (fun i : Fin N ↦ c i.1)
+    let uN : EuclideanSpace ℝ (Fin N) := WithLp.toLp 2 (fun i : Fin N ↦ c i.val)
     have hs_eq : s N = fun ω ↦ piGaussianLinearObservable (Fin N) uN (wienerResN N ω) := by
       ext ω
       simp only [s, uN, piGaussianLinearObservable_apply, wienerResN_apply, mul_comm]
@@ -445,7 +450,7 @@ theorem isIsonormalProcess_wienerIso : IsIsonormalProcess wienerIso wienerSeqMea
       atTop (𝓝 (Complex.exp (-(↑(‖h‖ ^ 2) * ↑t ^ 2 / 2)))) := by
     have hpars : HasSum (fun k : ℕ ↦ c k ^ 2) (‖h‖ ^ 2) := by
       simpa only [c, (TauCeti.hermiteHilbertBasis ℝ).repr_apply_apply, Real.norm_eq_abs, sq_abs]
-        using (TauCeti.hermiteHilbertBasis ℝ).hasSum_norm_sq_inner h
+        using (TauCeti.hermiteHilbertBasis ℝ).hasSum_norm_inner_sq h
     have hsum_tend := hpars.tendsto_sum_nat
     have hcont : Continuous (fun r : ℝ ↦ Complex.exp (-(↑r * ↑t ^ 2 / 2))) := by fun_prop
     refine (hcont.continuousAt.tendsto.comp hsum_tend).congr fun N ↦ ?_
@@ -558,8 +563,8 @@ theorem map_wienerIso_eq_of_inner_eq {ι : Type*} {h₁ h₂ : ι → WienerH}
     ← Measure.map_apply (Finset.measurable_restrict I) hS,
     Measure.map_map (Finset.measurable_restrict I) hm1,
     Measure.map_map (Finset.measurable_restrict I) hm2]
-  have hfin := map_wienerIso_eq_of_inner_eq_finite (h₁ := fun i : I ↦ h₁ i.1)
-    (h₂ := fun i : I ↦ h₂ i.1) (fun i j ↦ hinner i.1 j.1)
+  have hfin := map_wienerIso_eq_of_inner_eq_finite (h₁ := fun i : I ↦ h₁ i.val)
+    (h₂ := fun i : I ↦ h₂ i.val) (fun i j ↦ hinner i.val j.val)
   exact congrArg (fun μ ↦ μ S) hfin
 
 /-- Any finite orthonormal family `e : ι → WienerH` pushes `wienerSeqMeasure` under
@@ -683,7 +688,7 @@ private lemma hermiteProdFin_ae_eq_basis (N : ℕ) (a : Fin N → ℕ) :
 
 private lemma wienerHermitePoly_eq_comp_resN {α : ℕ →₀ ℕ} {N : ℕ}
     (hN : ∀ k ∈ α.support, k < N) (ω : WienerOmega) :
-    wienerHermitePoly α ω = hermiteProdFin N (fun i ↦ α i.1) (wienerResN N ω) := by
+    wienerHermitePoly α ω = hermiteProdFin N (fun i ↦ α i.val) (wienerResN N ω) := by
   have hsub : α.support ⊆ Finset.range N := fun k hk ↦ Finset.mem_range.mpr (hN k hk)
   have hprod : wienerHermitePoly α ω = ∏ k ∈ Finset.range N,
       (aeval (ω k) (hermite (α k)) / Real.sqrt (((α k).factorial : ℝ))) := by
@@ -701,11 +706,11 @@ theorem memLp_wienerHermitePoly (α : ℕ →₀ ℕ) :
   let N := α.support.sup (· + 1)
   have hN : ∀ k ∈ α.support, k < N := fun k hk ↦
     Nat.lt_of_lt_of_le (Nat.lt_succ_self k) (Finset.le_sup (f := (· + 1)) hk)
-  have hmem_fin : MemLp (hermiteProdFin N fun i ↦ α i.1) 2
+  have hmem_fin : MemLp (hermiteProdFin N fun i ↦ α i.val) 2
       (Measure.pi fun _ : Fin N ↦ (gaussianReal 0 1 : Measure ℝ)) :=
-    (Lp.memLp (TauCeti.gaussianHermitePiBasis ℝ (Fin N) fun i ↦ α i.1)).ae_eq
+    (Lp.memLp (TauCeti.gaussianHermitePiBasis ℝ (Fin N) fun i ↦ α i.val)).ae_eq
       (hermiteProdFin_ae_eq_basis N _).symm
-  have heq : wienerHermitePoly α = (hermiteProdFin N fun i ↦ α i.1) ∘ wienerResN N :=
+  have heq : wienerHermitePoly α = (hermiteProdFin N fun i ↦ α i.val) ∘ wienerResN N :=
     funext (wienerHermitePoly_eq_comp_resN hN)
   rw [heq]
   exact hmem_fin.comp_measurePreserving (measurePreserving_wienerResN N)
@@ -727,12 +732,12 @@ private lemma wienerHermiteLp_eq_compMeasurePreserving {α : ℕ →₀ ℕ} {N 
     (hN : ∀ k ∈ α.support, k < N) :
     wienerHermiteLp α =
       Lp.compMeasurePreserving (wienerResN N) (measurePreserving_wienerResN N)
-        (TauCeti.gaussianHermitePiBasis ℝ (Fin N) fun i ↦ α i.1) := by
+        (TauCeti.gaussianHermitePiBasis ℝ (Fin N) fun i ↦ α i.val) := by
   apply Lp.ext
   have hcomp := Lp.coeFn_compMeasurePreserving
-    (TauCeti.gaussianHermitePiBasis ℝ (Fin N) fun i ↦ α i.1) (measurePreserving_wienerResN N)
+    (TauCeti.gaussianHermitePiBasis ℝ (Fin N) fun i ↦ α i.val) (measurePreserving_wienerResN N)
   have hres := (measurePreserving_wienerResN N).quasiMeasurePreserving.tendsto_ae.eventually
-    (hermiteProdFin_ae_eq_basis N (fun i ↦ α i.1))
+    (hermiteProdFin_ae_eq_basis N (fun i ↦ α i.val))
   filter_upwards [coeFn_wienerHermiteLp α, hcomp, hres] with ω h1 h2 h3
   rw [h1, wienerHermitePoly_eq_comp_resN hN, h2, Function.comp_apply, h3]
 
@@ -761,8 +766,8 @@ theorem orthonormal_wienerHermiteLp : Orthonormal ℝ wienerHermiteLp := by
   let J : Lp ℝ 2 (Measure.pi fun _ : Fin N ↦ (gaussianReal 0 1 : Measure ℝ)) →ₗᵢ[ℝ]
       Lp ℝ 2 wienerSeqMeasure :=
     Lp.compMeasurePreservingₗᵢ ℝ (wienerResN N) (measurePreserving_wienerResN N)
-  change inner ℝ (J (TauCeti.gaussianHermitePiBasis ℝ (Fin N) fun i ↦ α i.1))
-    (J (TauCeti.gaussianHermitePiBasis ℝ (Fin N) fun i ↦ β i.1)) = if α = β then 1 else 0
+  change inner ℝ (J (TauCeti.gaussianHermitePiBasis ℝ (Fin N) fun i ↦ α i.val))
+    (J (TauCeti.gaussianHermitePiBasis ℝ (Fin N) fun i ↦ β i.val)) = if α = β then 1 else 0
   rw [J.inner_map_map, orthonormal_iff_ite.mp
     (TauCeti.gaussianHermitePiBasis ℝ (Fin N)).orthonormal]
   congr 1
@@ -803,10 +808,10 @@ theorem orthogonal_span_range_wienerHermiteLp_eq_bot :
     have hFN_zero : FN = 0 := by
       have hrepr : ∀ a : Fin N → ℕ, (TauCeti.gaussianHermitePiBasis ℝ (Fin N)).repr FN a = 0 := by
         intro a
-        let α : ℕ →₀ ℕ := ∑ i : Fin N, Finsupp.single i.1 (a i)
+        let α : ℕ →₀ ℕ := ∑ i : Fin N, Finsupp.single i.val (a i)
         have hα_apply : ∀ k : ℕ, α k = if hk : k < N then a ⟨k, hk⟩ else 0 := fun k ↦ by
-          have hsum_k : ∀ s : Finset (Fin N), (∑ i ∈ s, Finsupp.single i.1 (a i)) k =
-              ∑ i ∈ s, (Finsupp.single i.1 (a i) : ℕ →₀ ℕ) k := fun s ↦ by
+          have hsum_k : ∀ s : Finset (Fin N), (∑ i ∈ s, Finsupp.single i.val (a i)) k =
+              ∑ i ∈ s, (Finsupp.single i.val (a i) : ℕ →₀ ℕ) k := fun s ↦ by
             induction s using Finset.induction_on with
             | empty => simp
             | @insert j s hj ih => simp [hj]
@@ -818,18 +823,18 @@ theorem orthogonal_span_range_wienerHermiteLp_eq_bot :
             · simp
             · intro j _ hj
               rw [Finsupp.single_apply, ite_eq_right]
-              intro hjk; exact False.elim (hj (Fin.ext hjk))
+              intro hjk; exact False.elim (hj (Fin.ext hjk.symm))
             · intro hmem; exact False.elim (hmem (Finset.mem_univ _))
           · simp only [hk, ↓reduceDIte]
             refine Finset.sum_eq_zero fun j _ ↦ ?_
             rw [Finsupp.single_apply, ite_eq_right]
-            intro hjk; exact False.elim (hk (hjk ▸ j.2))
+            intro hjk; exact False.elim (hk (hjk ▸ j.isLt))
         have hα_lt : ∀ k ∈ α.support, k < N := fun k hk ↦ by
           by_contra hnot
           have h0 : α k = 0 := by simp only [hα_apply, hnot, ↓reduceDIte]
           exact Finsupp.mem_support_iff.mp hk h0
-        have hα_fin : (fun i : Fin N ↦ α i.1) = a := funext fun i ↦ by
-          simp only [hα_apply, i.2, ↓reduceDIte]
+        have hα_fin : (fun i : Fin N ↦ α i.val) = a := funext fun i ↦ by
+          simp only [hα_apply, i.isLt, ↓reduceDIte]
         have hJ_eq : J (TauCeti.gaussianHermitePiBasis ℝ (Fin N) a) = wienerHermiteLp α := by
           have hw := wienerHermiteLp_eq_compMeasurePreserving hα_lt
           rw [hα_fin] at hw
@@ -847,7 +852,7 @@ theorem orthogonal_span_range_wienerHermiteLp_eq_bot :
     simpa using hG
   have hae : F =ᵐ[wienerSeqMeasure] 0 := by
     have hintF : Integrable F wienerSeqMeasure := (Lp.memLp F).integrable one_le_two
-    refine Lp.ae_eq_zero_of_forall_setIntegral_eq_zero F (by norm_num) (by norm_num)
+    refine Lp.ae_eq_zero_of_forall_setIntegral_eq_zero F (by norm_num)
       (fun s _ _ ↦ hintF.integrableOn) (fun u hu _ ↦ ?_)
     have huniv : ∫ ω, F ω ∂wienerSeqMeasure = 0 := by
       simpa using hres_zero 0 Set.univ MeasurableSet.univ
@@ -858,7 +863,7 @@ theorem orthogonal_span_range_wienerHermiteLp_eq_bot :
     let N := t.sup (· + 1)
     have htN : ∀ k ∈ t, k < N := fun k hk ↦
       Nat.lt_of_lt_of_le (Nat.lt_succ_self k) (Finset.le_sup (f := (· + 1)) hk)
-    let res : (Fin N → ℝ) → (t → ℝ) := fun x k ↦ x ⟨k.1, htN k.1 k.2⟩
+    let res : (Fin N → ℝ) → (t → ℝ) := fun x k ↦ x ⟨k.val, htN k.val k.property⟩
     have hres_meas : Measurable res := measurable_pi_iff.mpr fun k ↦ measurable_pi_apply _
     have hcyl_eq : cylinder t S = wienerResN N ⁻¹' (res ⁻¹' S) := by
       ext ω; rfl

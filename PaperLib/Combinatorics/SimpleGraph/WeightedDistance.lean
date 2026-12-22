@@ -6,7 +6,10 @@ public import PaperLib.Combinatorics.SimpleGraph.MeanDistance
 public import PaperLib.Combinatorics.SimpleGraph.TreeSplitting
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import Mathlib.Data.Nat.Dist
-public import TauCeti.Combinatorics.SimpleGraph.PathGraph
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.Counting
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.LapSpectrum
 
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
@@ -65,6 +68,11 @@ with equality for `|V| ≥ 2` iff `G ≃g pathGraph |V|`.
   `SimpleGraph.weightedMeanDist_pathGraph_two_strict_sum_witness`,
   `SimpleGraph.weightedMeanDist_pathGraph_two_nonconst_weight_witness`,
   `SimpleGraph.not_meanDist_pathGraph_one_eq_card_add_one_div_three`.
+
+## References
+
+* Peter Dankelmann, Alex Alochukwu, *Wiener index in graphs with given minimum degree and
+  maximum degree*, arXiv:2011.13970 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -554,8 +562,8 @@ private lemma bridgeReachSet_leaf_compl {V : Type*} {T : SimpleGraph V} (hT : T.
 private noncomputable def isoInduceComplLeaf {V : Type*} {T : SimpleGraph V} (hT : T.IsTree)
     {z z' : V} (hzz' : T.Adj z z') (huniq : ∀ w : V, T.Adj z w → w = z') :
     (T.induce (T.bridgeReachSet z' z)) ≃g (T.induce ({z}ᶜ : Set V)) where
-  toFun x := ⟨x.1, (Set.ext_iff.mp (bridgeReachSet_leaf_compl hT hzz' huniq) _).mp x.2⟩
-  invFun y := ⟨y.1, (Set.ext_iff.mp (bridgeReachSet_leaf_compl hT hzz' huniq) _).mpr y.2⟩
+  toFun x := ⟨x.val, (Set.ext_iff.mp (bridgeReachSet_leaf_compl hT hzz' huniq) _).mp x.property⟩
+  invFun y := ⟨y.val, (Set.ext_iff.mp (bridgeReachSet_leaf_compl hT hzz' huniq) _).mpr y.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := Iff.rfl
@@ -568,7 +576,7 @@ private lemma isTree_induce_compl_leaf {V : Type*} {T : SimpleGraph V} (hT : T.I
 private lemma dist_induce_compl_leaf {V : Type*} {T : SimpleGraph V} (hT : T.IsTree)
     {z z' : V} (hzz' : T.Adj z z') (huniq : ∀ w : V, T.Adj z w → w = z')
     (a b : ({z}ᶜ : Set V)) :
-    (T.induce ({z}ᶜ : Set V)).dist a b = T.dist a.1 b.1 := by
+    (T.induce ({z}ᶜ : Set V)).dist a b = T.dist a.val b.val := by
   let e := isoInduceComplLeaf hT hzz' huniq
   have hd := (hT.isBridge_of_adj hzz'.symm).dist_induce_bridgeReachSet (e.symm a) (e.symm b)
   exact (e.symm.dist_eq a b).symm.trans hd
@@ -576,19 +584,19 @@ private lemma dist_induce_compl_leaf {V : Type*} {T : SimpleGraph V} (hT : T.IsT
 private lemma dist_leaf_eq_one_add_dist {V : Type*} {T : SimpleGraph V} (hT : T.IsTree)
     {z z' : V} (hzz' : T.Adj z z') (huniq : ∀ w : V, T.Adj z w → w = z')
     (x : ({z}ᶜ : Set V)) :
-    T.dist z x.1 = 1 + (T.induce ({z}ᶜ : Set V)).dist ⟨z', hzz'.ne.symm⟩ x := by
+    T.dist z x.val = 1 + (T.induce ({z}ᶜ : Set V)).dist ⟨z', hzz'.ne.symm⟩ x := by
   have heq := bridgeReachSet_leaf_compl hT hzz' huniq
   have hd := (hT.isBridge_of_adj hzz').dist_eq_add_one_add_of_adj hzz'
-    (T.self_mem_bridgeReachSet z z') ((Set.ext_iff.mp heq _).mpr x.2)
+    (T.self_mem_bridgeReachSet z z') ((Set.ext_iff.mp heq _).mpr x.property)
   rw [dist_self, zero_add] at hd
   rw [hd, dist_induce_compl_leaf hT hzz' huniq]
 
 private lemma sum_eq_add_sum_compl {V : Type*} [Fintype V] [DecidableEq V] (z : V) (f : V → ℝ) :
-    ∑ v : V, f v = f z + ∑ x : ({z}ᶜ : Set V), f x.1 := by
+    ∑ v : V, f v = f z + ∑ x : ({z}ᶜ : Set V), f x.val := by
   rw [← Finset.add_sum_erase Finset.univ f (Finset.mem_univ z)]
   congr 1
-  exact (Finset.sum_bij (fun (x : ({z}ᶜ : Set V)) _ ↦ x.1)
-    (fun x _ ↦ Finset.mem_erase.mpr ⟨x.2, Finset.mem_univ _⟩)
+  exact (Finset.sum_bij (fun (x : ({z}ᶜ : Set V)) _ ↦ x.val)
+    (fun x _ ↦ Finset.mem_erase.mpr ⟨x.property, Finset.mem_univ _⟩)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun v hv ↦ ⟨⟨v, (Finset.mem_erase.mp hv).1⟩, Finset.mem_univ _, rfl⟩)
     (fun _ _ ↦ rfl)).symm
@@ -612,13 +620,13 @@ private lemma weightedTransmission_prune_step {V : Type*} [Fintype V] [Decidable
     {T : SimpleGraph V} (hT : T.IsTree) {z z' w : V} (hzz' : T.Adj z z')
     (huniq : ∀ y : V, T.Adj z y → y = z') (hzw : z ≠ w) {k : ℝ} (hk : 0 < k) {c : V → ℝ}
     (hc : ∀ v : V, k ≤ c v)
-    (hih : (T.induce ({z}ᶜ : Set V)).weightedTransmission (fun x ↦ c x.1) ⟨w, hzw.symm⟩ ≤
-      (∑ x : ({z}ᶜ : Set V), c x.1) * ((∑ x : ({z}ᶜ : Set V), c x.1) - k) / (2 * k)) :
+    (hih : (T.induce ({z}ᶜ : Set V)).weightedTransmission (fun x ↦ c x.val) ⟨w, hzw.symm⟩ ≤
+      (∑ x : ({z}ᶜ : Set V), c x.val) * ((∑ x : ({z}ᶜ : Set V), c x.val) - k) / (2 * k)) :
     T.weightedTransmission c w ≤ (∑ v : V, c v) * ((∑ v : V, c v) - k) / (2 * k) := by
-  set S' : ℝ := ∑ x : ({z}ᶜ : Set V), c x.1
+  set S' : ℝ := ∑ x : ({z}ᶜ : Set V), c x.val
   have hS : ∑ v : V, c v = S' + c z := by rw [sum_eq_add_sum_compl z c]; ring
   have htr_split : T.weightedTransmission c w = c z * (T.dist w z : ℝ) +
-      (T.induce ({z}ᶜ : Set V)).weightedTransmission (fun x ↦ c x.1) ⟨w, hzw.symm⟩ := by
+      (T.induce ({z}ᶜ : Set V)).weightedTransmission (fun x ↦ c x.val) ⟨w, hzw.symm⟩ := by
     rw [weightedTransmission_def, sum_eq_add_sum_compl z (fun v ↦ c v * (T.dist w v : ℝ)),
       weightedTransmission_def]
     congr 1
@@ -630,7 +638,7 @@ private lemma weightedTransmission_prune_step {V : Type*} [Fintype V] [Decidable
     omega
   have hS'_ge : (Fintype.card ({z}ᶜ : Set V) : ℝ) * k ≤ S' := by
     calc (Fintype.card ({z}ᶜ : Set V) : ℝ) * k = ∑ _x : ({z}ᶜ : Set V), k := by simp
-      _ ≤ S' := Finset.sum_le_sum fun x _ ↦ hc x.1
+      _ ≤ S' := Finset.sum_le_sum fun x _ ↦ hc x.val
   have hdist_le : (T.dist w z : ℝ) ≤ S' / k := by
     rw [le_div_iff₀ hk]
     exact (mul_le_mul_of_nonneg_right (by exact_mod_cast hd_le_card) hk.le).trans hS'_ge
@@ -683,7 +691,7 @@ private lemma weightedTransmission_le_aux.{u} :
       have hcard' := card_compl_singleton_add_one z
       have hT' := isTree_induce_compl_leaf hT hzz' huniq
       exact weightedTransmission_prune_step hT hzz' huniq hzw hk hc
-        (ih (Fintype.card ({z}ᶜ : Set V)) (by omega) hT' rfl hk (fun x ↦ hc x.1) ⟨w, hzw.symm⟩)
+        (ih (Fintype.card ({z}ᶜ : Set V)) (by omega) hT' rfl hk (fun x ↦ hc x.val) ⟨w, hzw.symm⟩)
 
 /-- **Weighted transmission upper bound for trees**: in a finite tree `T` with vertex weights
 `c v ≥ k > 0` and total weight `S = ∑ v, c v`, every vertex `w` satisfies
@@ -697,12 +705,12 @@ private lemma weightedWienerIndex_prune_leaf {V : Type*} [Fintype V] [DecidableE
     {T : SimpleGraph V} (hT : T.IsTree) {z z' : V} (hzz' : T.Adj z z')
     (huniq : ∀ w : V, T.Adj z w → w = z') (c : V → ℝ) :
     T.weightedWienerIndex c =
-      (T.induce ({z}ᶜ : Set V)).weightedWienerIndex (fun x ↦ c x.1) +
-        c z * ((∑ x : ({z}ᶜ : Set V), c x.1) +
-          (T.induce ({z}ᶜ : Set V)).weightedTransmission (fun x ↦ c x.1) ⟨z', hzz'.ne.symm⟩) := by
+      (T.induce ({z}ᶜ : Set V)).weightedWienerIndex (fun x ↦ c x.val) +
+        c z * ((∑ x : ({z}ᶜ : Set V), c x.val) +
+          (T.induce ({z}ᶜ : Set V)).weightedTransmission (fun x ↦ c x.val) ⟨z', hzz'.ne.symm⟩) := by
   let V' := ({z}ᶜ : Set V)
   let T' := T.induce V'
-  let c' : V' → ℝ := fun x ↦ c x.1
+  let c' : V' → ℝ := fun x ↦ c x.val
   have hsplit_u := sum_eq_add_sum_compl z (fun u ↦ ∑ v : V, c u * c v * (T.dist u v : ℝ))
   have hrow_z : ∑ v : V, c z * c v * (T.dist z v : ℝ) =
       c z * ((∑ x : V', c' x) + T'.weightedTransmission c' ⟨z', hzz'.ne.symm⟩) := by
@@ -712,45 +720,45 @@ private lemma weightedWienerIndex_prune_leaf {V : Type*} [Fintype V] [DecidableE
     refine Finset.sum_congr rfl fun x _ ↦ ?_
     rw [dist_leaf_eq_one_add_dist hT hzz' huniq x]
     push_cast; dsimp only [c']; ring
-  have hrow_rest : ∑ x : V', ∑ v : V, c x.1 * c v * (T.dist x.1 v : ℝ) =
-      (∑ x : V', c' x * c z * (T.dist x.1 z : ℝ)) +
+  have hrow_rest : ∑ x : V', ∑ v : V, c x.val * c v * (T.dist x.val v : ℝ) =
+      (∑ x : V', c' x * c z * (T.dist x.val z : ℝ)) +
         ∑ x : V', ∑ y : V', c' x * c' y * (T'.dist x y : ℝ) := by
     simp_rw [sum_eq_add_sum_compl z (fun v ↦ c _ * c v * (T.dist _ v : ℝ)),
       Finset.sum_add_distrib]
     congr 1
     exact Finset.sum_congr rfl fun x _ ↦ Finset.sum_congr rfl fun y _ ↦ by
       rw [dist_induce_compl_leaf hT hzz' huniq x y]
-  have hcol_z : ∑ x : V', c' x * c z * (T.dist x.1 z : ℝ) =
+  have hcol_z : ∑ x : V', c' x * c z * (T.dist x.val z : ℝ) =
       c z * ((∑ x : V', c' x) + T'.weightedTransmission c' ⟨z', hzz'.ne.symm⟩) := by
     rw [← hrow_z, sum_eq_add_sum_compl z (fun v ↦ c z * c v * (T.dist z v : ℝ))]
     simp only [dist_self, Nat.cast_zero, mul_zero, zero_add]
     exact Finset.sum_congr rfl fun x _ ↦ by
-      rw [T.dist_comm (u := x.1) (v := z)]; dsimp only [c']; ring
+      rw [T.dist_comm (u := x.val) (v := z)]; dsimp only [c']; ring
   rw [weightedWienerIndex_def, weightedWienerIndex_def, hsplit_u, hrow_z, hrow_rest, hcol_z]
   ring
 
 private lemma weightedWienerIndex_prune_step {V : Type*} [Fintype V] [DecidableEq V]
     {T : SimpleGraph V} (hT : T.IsTree) {z z' : V} (hzz' : T.Adj z z')
     (huniq : ∀ w : V, T.Adj z w → w = z') {k : ℝ} (hk : 0 < k) {c : V → ℝ} (hc : ∀ v : V, k ≤ c v)
-    (hih : (T.induce ({z}ᶜ : Set V)).weightedWienerIndex (fun x ↦ c x.1) ≤
-      (∑ x : ({z}ᶜ : Set V), c x.1) * ((∑ x : ({z}ᶜ : Set V), c x.1) ^ 2 - k ^ 2) / (6 * k)) :
+    (hih : (T.induce ({z}ᶜ : Set V)).weightedWienerIndex (fun x ↦ c x.val) ≤
+      (∑ x : ({z}ᶜ : Set V), c x.val) * ((∑ x : ({z}ᶜ : Set V), c x.val) ^ 2 - k ^ 2) / (6 * k)) :
     T.weightedWienerIndex c ≤ (∑ v : V, c v) * ((∑ v : V, c v) ^ 2 - k ^ 2) / (6 * k) ∧
     (T.weightedWienerIndex c = (∑ v : V, c v) * ((∑ v : V, c v) ^ 2 - k ^ 2) / (6 * k) →
       c z = k ∧
-      (T.induce ({z}ᶜ : Set V)).weightedWienerIndex (fun x ↦ c x.1) =
-        (∑ x : ({z}ᶜ : Set V), c x.1) *
-          ((∑ x : ({z}ᶜ : Set V), c x.1) ^ 2 - k ^ 2) / (6 * k) ∧
-      (T.induce ({z}ᶜ : Set V)).weightedTransmission (fun x ↦ c x.1) ⟨z', hzz'.ne.symm⟩ =
-        (∑ x : ({z}ᶜ : Set V), c x.1) * ((∑ x : ({z}ᶜ : Set V), c x.1) - k) / (2 * k)) := by
+      (T.induce ({z}ᶜ : Set V)).weightedWienerIndex (fun x ↦ c x.val) =
+        (∑ x : ({z}ᶜ : Set V), c x.val) *
+          ((∑ x : ({z}ᶜ : Set V), c x.val) ^ 2 - k ^ 2) / (6 * k) ∧
+      (T.induce ({z}ᶜ : Set V)).weightedTransmission (fun x ↦ c x.val) ⟨z', hzz'.ne.symm⟩ =
+        (∑ x : ({z}ᶜ : Set V), c x.val) * ((∑ x : ({z}ᶜ : Set V), c x.val) - k) / (2 * k)) := by
   let T' := T.induce ({z}ᶜ : Set V)
-  let c' : ({z}ᶜ : Set V) → ℝ := fun x ↦ c x.1
+  let c' : ({z}ᶜ : Set V) → ℝ := fun x ↦ c x.val
   have hT' : T'.IsTree := isTree_induce_compl_leaf hT hzz' huniq
   have hprune := weightedWienerIndex_prune_leaf hT hzz' huniq c
-  have htr := hT'.weightedTransmission_le hk (fun x ↦ hc x.1) ⟨z', hzz'.ne.symm⟩
+  have htr := hT'.weightedTransmission_le hk (fun x ↦ hc x.val) ⟨z', hzz'.ne.symm⟩
   set S' : ℝ := ∑ x : ({z}ᶜ : Set V), c' x
   have hS : ∑ v : V, c v = S' + c z := by rw [sum_eq_add_sum_compl z c]; ring
   have hS'_pos : 0 < S' := hk.trans_le ((hc z').trans
-    (Finset.single_le_sum (f := c') (fun x _ ↦ hk.le.trans (hc x.1))
+    (Finset.single_le_sum (f := c') (fun x _ ↦ hk.le.trans (hc x.val))
       (Finset.mem_univ ⟨z', hzz'.ne.symm⟩)))
   have hcz_pos : 0 < c z := hk.trans_le (hc z)
   have hgap : (S' + c z) * ((S' + c z) ^ 2 - k ^ 2) / (6 * k) -
@@ -812,7 +820,7 @@ private lemma weightedWienerIndex_le_aux.{u} :
       have hcard' := card_compl_singleton_add_one z
       have hT' := isTree_induce_compl_leaf hT hzz' huniq
       exact (weightedWienerIndex_prune_step hT hzz' huniq hk hc
-        (ih (Fintype.card ({z}ᶜ : Set V)) (by omega) hT' rfl hk (fun x ↦ hc x.1))).1
+        (ih (Fintype.card ({z}ᶜ : Set V)) (by omega) hT' rfl hk (fun x ↦ hc x.val))).1
 
 /-- **Weighted Wiener index upper bound for trees**: in a finite tree `T` with vertex weights
 `c v ≥ k > 0` and total weight `S = ∑ v, c v`,
@@ -857,25 +865,26 @@ private lemma pathGraph_degree_endpoint_le_one {m : ℕ} (i : Fin m)
 private lemma degree_induce_compl_leaf_eq {V : Type*} [Fintype V] [DecidableEq V]
     {T : SimpleGraph V} [DecidableRel T.Adj] {z z' : V} (hzz' : T.Adj z z')
     (huniq : ∀ w : V, T.Adj z w → w = z') (v : ({z}ᶜ : Set V)) :
-    T.degree v.1 = (T.induce ({z}ᶜ : Set V)).degree v + if v.1 = z' then 1 else 0 := by
+    T.degree v.val = (T.induce ({z}ᶜ : Set V)).degree v + if v.val = z' then 1 else 0 := by
   let T' := T.induce ({z}ᶜ : Set V)
   rw [← card_neighborFinset_eq_degree, ← card_neighborFinset_eq_degree]
   split_ifs with hv
-  · have hz_mem : z ∈ T.neighborFinset v.1 := (mem_neighborFinset T v.1 z).mpr (hv ▸ hzz'.symm)
+  · have hz_mem : z ∈ T.neighborFinset v.val := (mem_neighborFinset T v.val z).mpr (hv ▸ hzz'.symm)
     rw [← Finset.card_erase_add_one hz_mem]
     congr 1
     exact Finset.card_bij (fun u hu ↦ ⟨u, (Finset.mem_erase.mp hu).1⟩)
       (fun u hu ↦ (mem_neighborFinset T' v _).mpr
-        ((mem_neighborFinset T v.1 u).mp (Finset.mem_erase.mp hu).2))
+        ((mem_neighborFinset T v.val u).mp (Finset.mem_erase.mp hu).2))
       (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-      (fun w hw ↦ ⟨w.1, Finset.mem_erase.mpr ⟨w.2,
-        (mem_neighborFinset T v.1 w.1).mpr ((mem_neighborFinset T' v w).mp hw)⟩, rfl⟩)
+      (fun w hw ↦ ⟨w.val, Finset.mem_erase.mpr ⟨w.property,
+        (mem_neighborFinset T v.val w.val).mpr ((mem_neighborFinset T' v w).mp hw)⟩, rfl⟩)
   · rw [add_zero]
-    exact Finset.card_bij (fun w hw ↦ ⟨w, fun heq ↦ hv (huniq v.1 ((heq ▸
-        (mem_neighborFinset T v.1 w).mp hw).symm))⟩)
-      (fun w hw ↦ (mem_neighborFinset T' v _).mpr ((mem_neighborFinset T v.1 w).mp hw))
+    exact Finset.card_bij (fun w hw ↦ ⟨w, fun heq ↦ hv (huniq v.val ((heq ▸
+        (mem_neighborFinset T v.val w).mp hw).symm))⟩)
+      (fun w hw ↦ (mem_neighborFinset T' v _).mpr ((mem_neighborFinset T v.val w).mp hw))
       (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-      (fun w hw ↦ ⟨w.1, (mem_neighborFinset T v.1 w.1).mpr ((mem_neighborFinset T' v w).mp hw),
+      (fun w hw ↦ ⟨w.val, (mem_neighborFinset T v.val w.val).mpr
+          ((mem_neighborFinset T' v w).mp hw),
         rfl⟩)
 
 private lemma weightedWienerIndex_eq_imp_aux.{u} :
@@ -916,9 +925,9 @@ private lemma weightedWienerIndex_eq_imp_aux.{u} :
       have hT' := isTree_induce_compl_leaf hT hzz' huniq
       have hcard' := card_compl_singleton_add_one z
       obtain ⟨hcz_eq, hwi_eq, htr_eq⟩ := (weightedWienerIndex_prune_step hT hzz' huniq hk hc
-        (hT'.weightedWienerIndex_le hk (fun x ↦ hc x.1))).2 heq
+        (hT'.weightedWienerIndex_le hk (fun x ↦ hc x.val))).2 heq
       obtain ⟨⟨e'⟩, hc'⟩ := ih (Fintype.card ({z}ᶜ : Set V)) (by omega) hT' rfl hk
-        (fun x ↦ hc x.1) hwi_eq
+        (fun x ↦ hc x.val) hwi_eq
       have hconst : ∀ v : V, c v = k := fun v ↦ by
         by_cases hv : v = z
         · exact hv ▸ hcz_eq
@@ -926,15 +935,15 @@ private lemma weightedWienerIndex_eq_imp_aux.{u} :
       refine ⟨?_, hconst⟩
       let m := Fintype.card ({z}ᶜ : Set V)
       let i₀ : Fin m := e' ⟨z', hzz'.ne.symm⟩
-      have hS'_eq : ∑ x : ({z}ᶜ : Set V), c x.1 = (m : ℝ) * k := by
-        calc ∑ x : ({z}ᶜ : Set V), c x.1 = ∑ _x : ({z}ᶜ : Set V), k :=
+      have hS'_eq : ∑ x : ({z}ᶜ : Set V), c x.val = (m : ℝ) * k := by
+        calc ∑ x : ({z}ᶜ : Set V), c x.val = ∑ _x : ({z}ᶜ : Set V), k :=
               Finset.sum_congr rfl fun x _ ↦ hc' x
           _ = (m : ℝ) * k := by simp [m]
       have htr_path : k * ∑ j : Fin m, ((pathGraph m).dist i₀ j : ℝ) =
           k * ((m : ℝ) * ((m : ℝ) - 1) / 2) := by
-        have he_tr := (e'.symm.weightedTransmission_eq (fun x ↦ c x.1) i₀).symm
+        have he_tr := (e'.symm.weightedTransmission_eq (fun x ↦ c x.val) i₀).symm
         simp only [i₀, e'.symm_apply_apply] at he_tr
-        have hcomp : (fun x : ({z}ᶜ : Set V) ↦ c x.1) ∘ e'.symm = fun _ : Fin m ↦ k :=
+        have hcomp : (fun x : ({z}ᶜ : Set V) ↦ c x.val) ∘ e'.symm = fun _ : Fin m ↦ k :=
           funext fun j ↦ hc' (e'.symm j)
         rw [hcomp] at he_tr
         conv_lhs at he_tr => rw [weightedTransmission_def, ← Finset.mul_sum]

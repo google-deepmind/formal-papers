@@ -46,6 +46,12 @@ Brouwer–Haemers, *Spectra of Graphs*, 2012).
   `SimpleGraph.lapEigenvaluesAsc_top_fin_three_zero`,
   `SimpleGraph.lapEigenvaluesAsc_top_fin_three_one`,
   `SimpleGraph.lapEigenvaluesAsc_top_fin_three_two`.
+
+## References
+
+* Indranil Mukherjee, Suvra Kanti Chakraborty, Arpita Das, *Spectra of T-vertex and T-edge
+  neighbourhood corona of Two Graphs*, arXiv:2509.12342 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -129,7 +135,7 @@ theorem IsRegularOfDegree.det_sub_adjMatrix_eq_mul_prod_tail [Nonempty V] {G : S
     [DecidableRel G.Adj] {r : ℕ} (hG : G.IsRegularOfDegree r) (x : ℝ) :
     (x • (1 : Matrix V V ℝ) - G.adjMatrix ℝ).det =
       (x - (r : ℝ)) *
-        ∏ j : Fin (Fintype.card V - 1), (x - G.adjEigenvalues ⟨j.1 + 1, by omega⟩) := by
+        ∏ j : Fin (Fintype.card V - 1), (x - G.adjEigenvalues ⟨j.val + 1, by omega⟩) := by
   have hm : Fintype.card V - 1 + 1 = Fintype.card V := Nat.sub_add_cancel Fintype.card_pos
   rw [G.det_sub_adjMatrix_eq_prod, ← Equiv.prod_comp (finCongr hm), Fin.prod_univ_succ]
   have h0 : G.adjEigenvalues (finCongr hm 0) = (r : ℝ) := by
@@ -170,7 +176,7 @@ theorem det_sub_lapMatrix_eq_prod (G : SimpleGraph V) [DecidableRel G.Adj] (x : 
 theorem det_sub_lapMatrix_eq_mul_prod_tail [Nonempty V] (G : SimpleGraph V) [DecidableRel G.Adj]
     (x : ℝ) :
     (x • (1 : Matrix V V ℝ) - G.lapMatrix ℝ).det =
-      x * ∏ j : Fin (Fintype.card V - 1), (x - G.lapEigenvaluesAsc ⟨j.1 + 1, by omega⟩) := by
+      x * ∏ j : Fin (Fintype.card V - 1), (x - G.lapEigenvaluesAsc ⟨j.val + 1, by omega⟩) := by
   have hm : Fintype.card V - 1 + 1 = Fintype.card V := Nat.sub_add_cancel Fintype.card_pos
   rw [G.det_sub_lapMatrix_eq_prod, ← Equiv.prod_comp (finCongr hm), Fin.prod_univ_succ]
   have h0 : G.lapEigenvaluesAsc (finCongr hm 0) = 0 := by

@@ -32,6 +32,11 @@ under $L^2$, empirical-$L^2$, and population-$L^p$ envelopes.
   Lederer--van de Geer empirical-$L^2$ and population-$L^p$ polynomial moment and tail bounds.
 - `ProbabilityTheory.variance_empiricalSupExcess_pair_rademacherMeasure`: two-point Rademacher
   variance example.
+
+## References
+
+* Ho Yun, Byeong U. Park, *Exponential concentration for geometric-median-of-means in
+  non-positive curvature spaces*, arXiv:2211.17155 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

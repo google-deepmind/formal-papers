@@ -59,6 +59,11 @@ space `H` over an arbitrary `RCLike 𝕜`:
 * `ContinuousLinearMap.intrinsicOp_injective`
 * `ContinuousLinearMap.intrinsicPull`
 * `ContinuousLinearMap.existsUnique_intrinsicOp_eq`
+
+## References
+
+* James Tian, *Alternating Weighted Residual Flows and the Non-Commutative Gap*,
+  arXiv:2512.06968 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -131,7 +136,7 @@ theorem injective_posSqrt_restrict_sqrtRangeClosure {R₀ : H →L[𝕜] H} (hR�
     exact hzero
   have horth : (u : H) - v ∈ R₀.kerᗮ := by
     rw [← sqrtRangeClosure_eq_orthogonal_ker hR₀]
-    exact Submodule.sub_mem _ u.2 v.2
+    exact Submodule.sub_mem _ u.property v.property
   have hbot : (u : H) - v ∈ (⊥ : Submodule 𝕜 H) := by
     rw [← R₀.ker.inf_orthogonal_eq_bot]
     exact ⟨hker, horth⟩
@@ -144,7 +149,7 @@ theorem denseRange_orthogonalProjectionOnto_comp_posSqrt (R₀ : H →L[𝕜] H)
   intro u
   have hu : (u : H) ∈ closure (R₀.posSqrt.range : Set H) := by
     rw [← Submodule.topologicalClosure_coe]
-    exact u.2
+    exact u.property
   have hmem := image_closure_subset_closure_image
     R₀.sqrtRangeClosure.orthogonalProjectionOnto.continuous (Set.mem_image_of_mem _ hu)
   rw [Submodule.orthogonalProjectionOnto_mem_subspace_eq_self u] at hmem
@@ -268,8 +273,8 @@ constructed by factoring `A.sqrtRangeClosure.orthogonalProjectionOnto ∘L A.pos
 `B.posSqrt` and restricting to `B.sqrtRangeClosure`. When `0 ≤ A ≤ B`, this is a contraction
 intertwining the square roots. -/
 noncomputable def sqrtFactor (A B : H →L[𝕜] H) : B.sqrtRangeClosure →L[𝕜] A.sqrtRangeClosure :=
-  have : B.posSqrt.range.topologicalClosure.HasOrthogonalProjection :=
-    (inferInstance : B.sqrtRangeClosure.HasOrthogonalProjection)
+  haveI : CompleteSpace B.posSqrt.range.topologicalClosure :=
+    B.posSqrt.range.isClosed_topologicalClosure.completeSpace_coe
   ((A.sqrtRangeClosure.orthogonalProjectionOnto ∘L A.posSqrt).factorThru B.posSqrt) ∘L
     B.sqrtRangeClosure.subtypeL
 

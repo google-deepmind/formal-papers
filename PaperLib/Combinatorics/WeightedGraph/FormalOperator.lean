@@ -544,12 +544,12 @@ lemma schrodingerBilin_add_left (hb : IsGraphWeight b) (q : X → ℝ) (φ₁ φ
       (∑' p : X × X, b p.1 p.2 * (φ₁ p.1 - φ₁ p.2) * (ψ p.1 - ψ p.2)) +
         ∑' p : X × X, b p.1 p.2 * (φ₂ p.1 - φ₂ p.2) * (ψ p.1 - ψ p.2) := by
     rw [← h1.tsum_add h2]
-    exact tsum_congr fun _ ↦ by simp only [Finsupp.coe_add, Pi.add_apply]; ring
+    exact tsum_congr fun _ ↦ by simp only [FunLike.coe_add, Pi.add_apply]; ring
   have hpot : ∑ x ∈ (φ₁ + φ₂).support, q x * (φ₁ + φ₂) x * ψ x =
       (∑ x ∈ φ₁.support, q x * φ₁ x * ψ x) + ∑ x ∈ φ₂.support, q x * φ₂ x * ψ x := by
     rw [sum_support_mul_comm, sum_support_mul_comm q φ₁ ψ, sum_support_mul_comm q φ₂ ψ,
       ← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl fun _ _ ↦ by simp only [Finsupp.coe_add, Pi.add_apply]; ring
+    exact Finset.sum_congr rfl fun _ _ ↦ by simp only [FunLike.coe_add, Pi.add_apply]; ring
   rw [hedge, hpot]; ring
 
 lemma schrodingerBilin_add_right (hb : IsGraphWeight b) (q : X → ℝ) (φ ψ₁ ψ₂ : X →₀ ℝ) :
@@ -564,11 +564,11 @@ lemma schrodingerBilin_smul_left (b : X → X → ℝ) (q : X → ℝ) (c : ℝ)
   have hedge : (∑' p : X × X, b p.1 p.2 * ((c • φ) p.1 - (c • φ) p.2) * (ψ p.1 - ψ p.2)) =
       c * ∑' p : X × X, b p.1 p.2 * (φ p.1 - φ p.2) * (ψ p.1 - ψ p.2) := by
     rw [← tsum_mul_left]
-    exact tsum_congr fun _ ↦ by simp only [Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul]; ring
+    exact tsum_congr fun _ ↦ by simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]; ring
   have hpot : ∑ x ∈ ψ.support, q x * ψ x * (c • φ) x = c * ∑ x ∈ ψ.support, q x * ψ x * φ x := by
     rw [Finset.mul_sum]
     exact Finset.sum_congr rfl fun _ _ ↦ by
-      simp only [Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul]; ring
+      simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]; ring
   rw [hedge, hpot]; ring
 
 lemma schrodingerBilin_smul_right (b : X → X → ℝ) (q : X → ℝ) (c : ℝ) (φ ψ : X →₀ ℝ) :
@@ -655,7 +655,7 @@ theorem schrodingerForm_mapRange_le (hb : IsGraphWeight b) {F : ℝ → ℝ} (hF
 
 private lemma finsupp_abs_apply (φ : X →₀ ℝ) (x : X) : |φ| x = |φ x| := by
   change (φ ⊔ -φ) x = |φ x|
-  rw [Finsupp.sup_apply, Finsupp.neg_apply, abs_eq_max_neg]
+  rw [Finsupp.sup_apply, neg_apply, abs_eq_max_neg]
 
 /-- Taking the pointwise absolute value does not increase $h_{b, q}$ for any potential $q$. -/
 theorem schrodingerForm_abs_le (hb : IsGraphWeight b) (q : X → ℝ) (φ : X →₀ ℝ) :

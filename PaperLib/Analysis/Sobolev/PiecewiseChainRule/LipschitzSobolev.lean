@@ -1,6 +1,6 @@
 module
 
-public import TauCeti.Analysis.Sobolev.W1p.Basic
+public import TauCeti.Analysis.Sobolev.W1p.Lipschitz.Basic
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Lipschitz
 
 import TauCeti.MeasureTheory.Function.Lp.Norm
@@ -22,21 +22,24 @@ positive witness on `EuclideanSpace ℝ (Fin 2)`.
 * `LipschitzOnWith.euclidean_coord`, `LipschitzOnWith.hasWeakFDerivOn_euclidean_fderiv_comp`:
   coordinate-wise Lipschitz regularity and weak Fréchet derivative compatibility for
   `EuclideanSpace ℝ (Fin m)`-valued Lipschitz maps.
-* `TauCeti.W1p.exists_value_gradient_ae_eq_of_lipschitzOnWith`: every `K`-Lipschitz real function
-  on a bounded open set `Ω` belongs to `W^{1,p}(Ω, μ)` for all `1 ≤ p ≤ ∞` with weak gradient
-  represented a.e. by the Riesz dual of `fderiv ℝ u` and norm bounded a.e. by `K`.
-* `TauCeti.W1p.ofLipschitzOnWith`, `TauCeti.W1p.ofLipschitzOnWith_def`,
+* `TauCeti.W1p.ofLipschitzOnWith`,
   `TauCeti.W1p.value_ofLipschitzOnWith_ae`, `TauCeti.W1p.gradient_ofLipschitzOnWith_ae`,
   `TauCeti.W1p.ae_norm_gradient_ofLipschitzOnWith_le`,
   `TauCeti.W1p.norm_gradient_ofLipschitzOnWith_top_le`,
   `TauCeti.W1p.ofExponentLE_ofLipschitzOnWith`,
   `TauCeti.W1p.ofLipschitzOnWith_eq_of_value_ae_eq`,
   `TauCeti.W1p.ofLipschitzOnWith_coord`: canonical `W^{1,p}(Ω, μ)` embedding of a Lipschitz
-  function, norm bounds, exponent-lowering compatibility, and Euclidean coordinate projection.
+  function on a bounded open set, norm bounds, exponent-lowering compatibility, and Euclidean
+  coordinate projection.
 * `Sobolev.lipschitzOnWith_hingeFin2`, `Sobolev.w1pHingeFin2`, `Sobolev.w1pHingeFin2_def`,
   `Sobolev.norm_gradient_w1pHingeFin2_le`, `Sobolev.norm_gradient_w1pHingeFin2_eq`:
   positive witness `x ↦ max (x 0) 0` in `W^{1,∞}(ball 0 1)` on `EuclideanSpace ℝ (Fin 2)` with
   gradient norm equal to `1`.
+
+## References
+
+* Charles Pierre, Guy Vallet, *A mathematical model of marine mucilage, the case of the liga on
+  the Basque coast*, arXiv:2301.03476 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -124,83 +127,45 @@ end LipschitzOnWith
 
 namespace TauCeti.W1p
 
+private lemma exists_abs_le_of_lipschitzOnWith {E : Type*} [NormedAddCommGroup E]
+    {Ω : Opens E} (hΩ : Bornology.IsBounded (Ω : Set E))
+    {K : ℝ≥0} {u : E → ℝ} (hu : LipschitzOnWith K u Ω) :
+    ∃ K₀ : ℝ, ∀ x ∈ (Ω : Set E), |u x| ≤ K₀ := by
+  rcases (Ω : Set E).eq_empty_or_nonempty with hΩe | ⟨x₀, hx₀⟩
+  · exact ⟨0, by simp [hΩe]⟩
+  · obtain ⟨R, hR⟩ := hΩ.subset_closedBall x₀
+    refine ⟨(K : ℝ) * max R 0 + ‖u x₀‖, fun x hx ↦ ?_⟩
+    have hdist : dist x x₀ ≤ max R 0 := (mem_closedBall.mp (hR hx)).trans (le_max_left R 0)
+    calc |u x|
+        = ‖u x‖ := (Real.norm_eq_abs _).symm
+      _ ≤ ‖u x - u x₀‖ + ‖u x₀‖ := norm_le_norm_sub_add _ _
+      _ = dist (u x) (u x₀) + ‖u x₀‖ := by rw [dist_eq_norm]
+      _ ≤ K * dist x x₀ + ‖u x₀‖ := add_le_add (hu.dist_le_mul x hx x₀ hx₀) le_rfl
+      _ ≤ K * max R 0 + ‖u x₀‖ := by gcongr
+
 section BoundedLipschitzW1p
 
 variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
   {Ω : Opens E}
 
-private lemma memLp_of_lipschitzOnWith (hΩ : Bornology.IsBounded (Ω : Set E)) {K : ℝ≥0}
-    {u : E → ℝ} (hu : LipschitzOnWith K u Ω) (p : ℝ≥0∞) : MemLp u p (μ.restrict Ω) := by
-  have : IsFiniteMeasure (μ.restrict (Ω : Set E)) :=
-    isFiniteMeasure_restrict.2 hΩ.measure_lt_top.ne
-  have htop : MemLp u ⊤ (μ.restrict Ω) := by
-    rcases (Ω : Set E).eq_empty_or_nonempty with hΩe | ⟨x₀, hx₀⟩
-    · simp [hΩe]
-    · obtain ⟨R, hR⟩ := hΩ.subset_closedBall x₀
-      refine memLp_top_of_bound (hu.continuousOn.aestronglyMeasurable Ω.isOpen.measurableSet)
-        ((K : ℝ) * max R 0 + ‖u x₀‖) ?_
-      filter_upwards [ae_restrict_mem Ω.isOpen.measurableSet] with x hx
-      have hdist : dist x x₀ ≤ max R 0 := (mem_closedBall.mp (hR hx)).trans (le_max_left R 0)
-      calc ‖u x‖
-          ≤ ‖u x - u x₀‖ + ‖u x₀‖ := norm_le_norm_sub_add _ _
-        _ = dist (u x) (u x₀) + ‖u x₀‖ := by rw [dist_eq_norm]
-        _ ≤ K * dist x x₀ + ‖u x₀‖ := add_le_add (hu.dist_le_mul x hx x₀ hx₀) le_rfl
-        _ ≤ K * max R 0 + ‖u x₀‖ := by gcongr
-  exact htop.mono_exponent le_top
-
-private lemma memLp_fderiv_of_lipschitzOnWith (hΩ : Bornology.IsBounded (Ω : Set E)) {K : ℝ≥0}
-    {u : E → ℝ} (hu : LipschitzOnWith K u Ω) (p : ℝ≥0∞) :
-    MemLp (fderiv ℝ u) p (μ.restrict Ω) := by
-  have : IsFiniteMeasure (μ.restrict (Ω : Set E)) :=
-    isFiniteMeasure_restrict.2 hΩ.measure_lt_top.ne
-  obtain ⟨hweak, hbound⟩ := hu.hasWeakFDerivOn_fderiv (μ := μ)
-  have htop : MemLp (fderiv ℝ u) ⊤ (μ.restrict Ω) := by
-    refine memLp_top_of_bound hweak.locallyIntegrableOn_deriv.aestronglyMeasurable K ?_
-    filter_upwards [ae_restrict_mem Ω.isOpen.measurableSet] with x hx
-    exact hbound x hx
-  exact htop.mono_exponent le_top
-
 section Exponent
 
 variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
-
-/-- Every `K`-Lipschitz real function on a bounded open set `Ω` admits a representative in
-`W^{1,p}(Ω, μ)` for any `1 ≤ p ≤ ∞` (including `p = ∞`) whose weak gradient agrees almost
-everywhere with the Riesz dual of `fderiv ℝ u` and has pointwise norm bounded a.e. by `K`. -/
-theorem exists_value_gradient_ae_eq_of_lipschitzOnWith
-    (hΩ : Bornology.IsBounded (Ω : Set E)) {K : ℝ≥0} {u : E → ℝ}
-    (hu : LipschitzOnWith K u Ω) :
-    ∃ U : W1p μ Ω p,
-      value U =ᵐ[μ.restrict Ω] u ∧
-      gradient U =ᵐ[μ.restrict Ω]
-        (fun x ↦ (InnerProductSpace.toDual ℝ E).symm (fderiv ℝ u x)) ∧
-      ∀ᵐ x ∂μ.restrict Ω, ‖gradient U x‖ ≤ K := by
-  obtain ⟨hweak, hbound⟩ := hu.hasWeakFDerivOn_fderiv (μ := μ)
-  obtain ⟨U, hval, hgrad⟩ := exists_value_gradient_ae_eq_of_hasWeakFDerivOn
-    (memLp_of_lipschitzOnWith hΩ hu p) (memLp_fderiv_of_lipschitzOnWith hΩ hu p) hweak
-  refine ⟨U, hval, hgrad, ?_⟩
-  filter_upwards [hgrad, ae_restrict_mem Ω.isOpen.measurableSet] with x hx hxΩ
-  rw [hx, LinearIsometryEquiv.norm_map]
-  exact hbound x hxΩ
 
 /-- Canonical `W^{1,p}(Ω, μ)` element associated to a `K`-Lipschitz function `u : E → ℝ` on a
 bounded open set `Ω`, for any exponent `1 ≤ p ≤ ∞`. -/
 noncomputable def ofLipschitzOnWith (hΩ : Bornology.IsBounded (Ω : Set E)) {K : ℝ≥0}
     {u : E → ℝ} (hu : LipschitzOnWith K u Ω) : W1p μ Ω p :=
-  (exists_value_gradient_ae_eq_of_lipschitzOnWith (p := p) hΩ hu).choose
-
-/-- Definitional characterization of `TauCeti.W1p.ofLipschitzOnWith`. -/
-theorem ofLipschitzOnWith_def (hΩ : Bornology.IsBounded (Ω : Set E)) {K : ℝ≥0}
-    {u : E → ℝ} (hu : LipschitzOnWith K u Ω) :
-    ofLipschitzOnWith (μ := μ) (Ω := Ω) (p := p) hΩ hu =
-      (exists_value_gradient_ae_eq_of_lipschitzOnWith hΩ hu).choose := by rfl
+  (exists_value_gradient_ae_eq_of_lipschitzOnWith (mu := μ) (Omega := Ω) (p := p) hu
+    (exists_abs_le_of_lipschitzOnWith hΩ hu).choose_spec hΩ.measure_lt_top.ne).choose
 
 /-- The Sobolev value of `ofLipschitzOnWith hΩ hu` agrees almost everywhere on `Ω` with `u`. -/
 theorem value_ofLipschitzOnWith_ae (hΩ : Bornology.IsBounded (Ω : Set E)) {K : ℝ≥0}
     {u : E → ℝ} (hu : LipschitzOnWith K u Ω) :
     value (ofLipschitzOnWith (μ := μ) (Ω := Ω) (p := p) hΩ hu) =ᵐ[μ.restrict Ω] u :=
-  (exists_value_gradient_ae_eq_of_lipschitzOnWith hΩ hu).choose_spec.1
+  (exists_value_gradient_ae_eq_of_lipschitzOnWith (mu := μ) (Omega := Ω) (p := p) hu
+    (exists_abs_le_of_lipschitzOnWith hΩ hu).choose_spec hΩ.measure_lt_top.ne).choose_spec.1
 
 /-- The weak gradient of `ofLipschitzOnWith hΩ hu` agrees almost everywhere on `Ω` with the
 Riesz dual of `fderiv ℝ u`. -/
@@ -208,7 +173,8 @@ theorem gradient_ofLipschitzOnWith_ae (hΩ : Bornology.IsBounded (Ω : Set E)) {
     {u : E → ℝ} (hu : LipschitzOnWith K u Ω) :
     gradient (ofLipschitzOnWith (μ := μ) (Ω := Ω) (p := p) hΩ hu) =ᵐ[μ.restrict Ω]
       (fun x ↦ (InnerProductSpace.toDual ℝ E).symm (fderiv ℝ u x)) :=
-  (exists_value_gradient_ae_eq_of_lipschitzOnWith hΩ hu).choose_spec.2.1
+  (exists_value_gradient_ae_eq_of_lipschitzOnWith (mu := μ) (Omega := Ω) (p := p) hu
+    (exists_abs_le_of_lipschitzOnWith hΩ hu).choose_spec hΩ.measure_lt_top.ne).choose_spec.2
 
 /-- The weak gradient of `ofLipschitzOnWith hΩ hu` has pointwise norm bounded by `K` almost
 everywhere on `Ω`. -/
@@ -216,7 +182,7 @@ theorem ae_norm_gradient_ofLipschitzOnWith_le (hΩ : Bornology.IsBounded (Ω : S
     {K : ℝ≥0} {u : E → ℝ} (hu : LipschitzOnWith K u Ω) :
     ∀ᵐ x ∂μ.restrict Ω,
       ‖gradient (ofLipschitzOnWith (μ := μ) (Ω := Ω) (p := p) hΩ hu) x‖ ≤ K :=
-  (exists_value_gradient_ae_eq_of_lipschitzOnWith hΩ hu).choose_spec.2.2
+  ae_norm_gradient_le_of_lipschitzOnWith _ (value_ofLipschitzOnWith_ae hΩ hu) hu
 
 /-- Any element of `W^{1,p}(Ω, μ)` whose value agrees almost everywhere on `Ω` with a Lipschitz
 function `u` equals `ofLipschitzOnWith hΩ hu`. -/
@@ -231,7 +197,7 @@ Lipschitz constant `K`. -/
 theorem norm_gradient_ofLipschitzOnWith_top_le (hΩ : Bornology.IsBounded (Ω : Set E))
     {K : ℝ≥0} {u : E → ℝ} (hu : LipschitzOnWith K u Ω) :
     ‖gradient (ofLipschitzOnWith (μ := μ) (Ω := Ω) (p := ⊤) hΩ hu)‖ ≤ K :=
-  MeasureTheory.Lp.norm_top_le_of_ae_bound K.coe_nonneg
+  MeasureTheory.Lp.norm_le_of_ae_bound_top K.coe_nonneg
     (ae_norm_gradient_ofLipschitzOnWith_le hΩ hu)
 
 /-- Lowering the Sobolev exponent maps the canonical Lipschitz Sobolev class at exponent `q` to

@@ -55,6 +55,8 @@ finite-dimensional normed spaces, and inner product spaces:
   IEEE Trans. Inform. Theory **28** (1982), 139–149.
 - S. Graf and H. Luschgy, *Foundations of Quantization for Probability Distributions*,
   Lecture Notes in Math. **1730**, Springer, 2000.
+* Guillaume Boutoille, Gilles Pagès, *Zador Theorem for optimal quantization with respect to
+  Bregman divergences*, arXiv:2604.02354 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

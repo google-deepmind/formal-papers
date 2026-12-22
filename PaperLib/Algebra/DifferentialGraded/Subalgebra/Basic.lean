@@ -104,9 +104,9 @@ theorem isDGAlgebra (hA : IsDGAlgebra 𝒜 d) (S : Subalgebra R A) [hS : IsDGSub
   let _ := Subalgebra.gradedAlgebra hS.isHomogeneous
   { map_mem := fun {_ _} hx ↦
       (S.mem_grading_iff 𝒜).mpr (hA.map_mem ((S.mem_grading_iff 𝒜).mp hx))
-    sq_zero := fun x ↦ Subtype.ext (hA.sq_zero x.1)
+    sq_zero := fun x ↦ Subtype.ext (hA.sq_zero x.val)
     leibniz := fun {_ _} ha b ↦
-      Subtype.ext (hA.leibniz ((S.mem_grading_iff 𝒜).mp ha) b.1) }
+      Subtype.ext (hA.leibniz ((S.mem_grading_iff 𝒜).mp ha) b.val) }
 
 /-- The canonical inclusion `ι_S : (S, d|_S) ↪ (A, d)` of a differential graded subalgebra as a
 morphism of differential graded `R`-algebras. -/
@@ -222,7 +222,7 @@ theorem IsDGAlgebra.restrictDifferential_cycles (hA : IsDGAlgebra 𝒜 d) :
     IsDGSubalgebra.restrictDifferential (𝒜 := 𝒜) (d := d) hA.cycles = 0 := by
   let _ := hA.isDGSubalgebra_cycles
   ext z
-  exact hA.mem_cycles.mp z.2
+  exact hA.mem_cycles.mp z.property
 
 namespace DGAlgHom
 

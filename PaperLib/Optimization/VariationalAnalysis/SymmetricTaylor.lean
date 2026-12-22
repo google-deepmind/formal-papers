@@ -54,6 +54,12 @@ Taylor calculus for $C^{1,1}$ functions on real Hilbert and Euclidean spaces:
   `VariationalAnalysis.IsC11On.eventually_lt_of_parabolic_lt_zero`.
 - `VariationalAnalysis.asymQuad`, `VariationalAnalysis.isC11_asymQuad`,
   `VariationalAnalysis.saddleC11`.
+
+## References
+
+* Nguyen Quang Huy, Do Sang Kim, Nguyen Van Tuyen, *Strong Second-Order Karush--Kuhn--Tucker
+  Optimality Conditions for Vector Optimization*, arXiv:1612.00142 (2016) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1066,8 +1072,8 @@ theorem secondOrderSymmetricSubdiff_asymQuad_zero :
       ext g
       rw [mem_clarkeGradSubdiff_iff, clarkeSubdiff_eq_subdifferential_of_convexOn hconv
         (by fun_prop), TauCeti.mem_subdifferential_coe_iff]
-      simp only [max_self, mul_zero, neg_zero, sub_zero, evalPairing_apply,
-        innerSL_apply_apply, RCLike.inner_apply, conj_trivial, Set.mem_Icc]
+      simp only [max_self, mul_zero, neg_zero, sub_zero, LinearMap.flip_apply,
+        topDualPairing_apply, innerSL_apply_apply, RCLike.inner_apply, conj_trivial, Set.mem_Icc]
       constructor
       · intro hg
         have h1 := hg 1; have h2 := hg (-1)

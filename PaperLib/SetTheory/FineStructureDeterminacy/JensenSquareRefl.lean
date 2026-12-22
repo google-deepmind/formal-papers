@@ -29,13 +29,13 @@ theorem strictHullA_jensen_union_eq_iUnion {ρ α₀ : Ordinal.{u}} {A P : Set Z
     (hLim : Order.IsSuccLimit α₀) :
     StrictHullA ρ A ({z | z ∈ jensen α₀} ∪ P) =
       ⋃ γ : {δ : Ordinal.{u} // 0 < δ ∧ δ < α₀},
-        StrictHullA ρ A ({z | z ∈ jensen γ.1} ∪ P) := by
+        StrictHullA ρ A ({z | z ∈ jensen γ.val} ∪ P) := by
   have h1lt : (1 : Ordinal.{u}) < α₀ := by
     rw [← zero_add (1 : Ordinal.{u}), ← Order.succ_eq_add_one]
     exact hLim.succ_lt hLim.bot_lt
   let hNE : Nonempty {δ : Ordinal.{u} // 0 < δ ∧ δ < α₀} := ⟨⟨1, zero_lt_one, h1lt⟩⟩
   have hUnion : ({z | z ∈ jensen α₀} ∪ P) =
-      ⋃ γ : {δ : Ordinal.{u} // 0 < δ ∧ δ < α₀}, ({z | z ∈ jensen γ.1} ∪ P) := by
+      ⋃ γ : {δ : Ordinal.{u} // 0 < δ ∧ δ < α₀}, ({z | z ∈ jensen γ.val} ∪ P) := by
     ext z; simp only [Set.mem_union, Set.mem_iUnion, Set.mem_ofPred_eq]
     constructor
     · rintro (hz | hP)
@@ -46,11 +46,11 @@ theorem strictHullA_jensen_union_eq_iUnion {ρ α₀ : Ordinal.{u}} {A P : Set Z
           Or.inl (jensen_subset_of_le (Order.le_succ δ) hzδ)⟩
       · exact ⟨⟨1, zero_lt_one, h1lt⟩, Or.inr hP⟩
     · rintro ⟨γ, hz | hP⟩
-      · exact Or.inl (jensen_subset_of_le γ.2.2.le hz)
+      · exact Or.inl (jensen_subset_of_le γ.property.2.le hz)
       · exact Or.inr hP
   rw [hUnion]
   exact @strictHullA_iUnion_directed _ _ _ hNE _ fun a b ↦
-    ⟨⟨max a.1 b.1, lt_max_of_lt_left a.2.1, max_lt a.2.2 b.2.2⟩,
+    ⟨⟨max a.val b.val, lt_max_of_lt_left a.property.1, max_lt a.property.2 b.property.2⟩,
       Set.union_subset_union_left _ (fun _ hz ↦ jensen_subset_of_le (le_max_left _ _) hz),
       Set.union_subset_union_left _ (fun _ hz ↦ jensen_subset_of_le (le_max_right _ _) hz)⟩
 

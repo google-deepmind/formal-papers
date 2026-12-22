@@ -3,8 +3,9 @@ module
 public import PaperLib.Topology.CompactOpen.CoreCompact
 public import Mathlib.CategoryTheory.Monoidal.Closed.Cartesian
 public import Mathlib.Topology.Category.CompactlyGenerated
-public import Mathlib.Topology.Convenient.HomSpace
+public import Mathlib.Topology.Convenient.Category
 public import TauCeti.Topology.Convenient.CompactlyGenerated
+public import TauCeti.Topology.Convenient.HomSpace
 
 
 /-!
@@ -12,8 +13,9 @@ public import TauCeti.Topology.Convenient.CompactlyGenerated
 
 Escardó--Lawson--Simpson probe-generated spaces, change of probe families, symmetric Cartesian
 closedness of `ContinuousGeneratedByCat X` and `GeneratedByTopCat X`, quotient preservation under
-$X$-products, and compact Hausdorff probes (`CompactlyGenerated`), including Whitehead's product
-theorem and compact-open hom comparisons.
+$X$-products, and compact Hausdorff probes (`CompactlyGenerated`), including core-compact
+Whitehead--Day--Kelly product theorems and compact-open hom comparisons extending
+`TauCeti.Topology.Convenient.CompactlyGenerated` and `TauCeti.Topology.Convenient.HomSpace`.
 
 ## Main declarations
 
@@ -27,9 +29,16 @@ theorem and compact-open hom comparisons.
   quotient preservation by $X$-products.
 * `CompactlyGenerated.equivGeneratedByTopCat`, `CompactlyGenerated.instMonoidalClosed`,
   `Topology.uCompactlyGeneratedSpace_prod_of_coreCompactSpace_left`,
+  `Topology.uCompactlyGeneratedSpace_prod_of_coreCompactSpace_right`,
+  `Topology.compactlyGeneratedSpace_prod_of_coreCompactSpace_left`,
   `Topology.compactlyGeneratedProductHomeomorph`,
-  `Topology.ContinuousMapGeneratedBy.homeomorphContinuousMapOfCompactLift`: `CompactlyGenerated`,
-  Whitehead--Day--Kelly products, and compact-open comparisons.
+  `Topology.ContinuousMapGeneratedBy.homeomorphContinuousMapOfCompactT2`: `CompactlyGenerated`,
+  core-compact Whitehead--Day--Kelly products, and compact-open comparisons.
+
+## References
+
+* Markus Linckelmann, *The operad of Latin hypercubes*, arXiv:2402.19077 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -412,32 +421,6 @@ instance instSymmetricCategory :
       (WithGeneratedByTopology.equiv (X := X) (Y := Y × Z) p).2 := rfl
 end GeneratedByTopCat
 
-/-- Canonical bijection `ContinuousMapGeneratedBy X Y T ≃ C(Y, T)` when `Y` is `X`-generated. -/
-def Topology.ContinuousMapGeneratedBy.equivContinuousMap
-    {Y T : Type*} [TopologicalSpace Y] [TopologicalSpace T] [IsGeneratedBy X Y] :
-    ContinuousMapGeneratedBy X Y T ≃ C(Y, T) :=
-  { toFun := fun f ↦ ⟨f, (IsGeneratedBy.continuous_iff X f).mpr f.prop⟩,
-    invFun := fun f ↦ ⟨f, f.continuous.continuousGeneratedBy⟩,
-    left_inv := fun _ ↦ by ext; rfl, right_inv := fun _ ↦ by ext; rfl }
-
-/-- Definitional unfolding of `Topology.ContinuousMapGeneratedBy.equivContinuousMap`. -/
-theorem Topology.ContinuousMapGeneratedBy.equivContinuousMap_def
-    {Y T : Type*} [TopologicalSpace Y] [TopologicalSpace T] [IsGeneratedBy X Y] :
-    equivContinuousMap (X := X) (Y := Y) (T := T) =
-      { toFun := fun f ↦ ⟨f, (IsGeneratedBy.continuous_iff X f).mpr f.prop⟩,
-        invFun := fun f ↦ ⟨f, f.continuous.continuousGeneratedBy⟩,
-        left_inv := fun _ ↦ by ext; rfl, right_inv := fun _ ↦ by ext; rfl } := rfl
-
-/-- Forward evaluation of `Topology.ContinuousMapGeneratedBy.equivContinuousMap`. -/
-@[simp, grind =] theorem Topology.ContinuousMapGeneratedBy.equivContinuousMap_apply
-    {Y T : Type*} [TopologicalSpace Y] [TopologicalSpace T] [IsGeneratedBy X Y]
-    (f : ContinuousMapGeneratedBy X Y T) (y : Y) : equivContinuousMap (X := X) f y = f y := rfl
-
-/-- Inverse evaluation of `Topology.ContinuousMapGeneratedBy.equivContinuousMap`. -/
-@[simp, grind =] theorem Topology.ContinuousMapGeneratedBy.equivContinuousMap_symm_apply
-    {Y T : Type*} [TopologicalSpace Y] [TopologicalSpace T] [IsGeneratedBy X Y]
-    (f : C(Y, T)) (y : Y) : (equivContinuousMap (X := X)).symm f y = f y := rfl
-
 /-- Induced continuous map `A ×_X C → B ×_X D` between `X`-generated binary products. -/
 def Topology.WithGeneratedByTopology.prodMap {A B C D : Type*} [TopologicalSpace A]
     [TopologicalSpace B] [TopologicalSpace C] [TopologicalSpace D]
@@ -639,6 +622,7 @@ instance instMonoidalClosed :
     MonoidalClosed (GeneratedByTopCat.{v} X) where
   closed Y := { rightAdj := ihomFunctor Y, adj := tensorProductAdjunction Y }
 end GeneratedByTopCat
+
 /-- One-sided quotient preservation for `X`-products: if `p : A → B` is a quotient map in
 $\mathbf{Gen}(X)$ and `C` is any topological space, then `p ×_X id_C` is a quotient map. -/
 theorem Topology.IsQuotientMap.withGeneratedByTopology_prodMap_id {A B C : Type*}
@@ -712,11 +696,6 @@ namespace Topology
 instance instIsGeneratedByCompHausProd (K₁ K₂ : CompHaus.{u}) :
     IsGeneratedBy (fun K : CompHaus.{u} ↦ K) (K₁ × K₂) :=
   inferInstanceAs (IsGeneratedBy (fun K : CompHaus.{u} ↦ K) (CompHaus.of (K₁ × K₂)))
-
-/-- The `CompHaus.{u}`-generated refinement of any space `Y` is `u`-compactly generated. -/
-instance instUCompactlyGeneratedSpaceWithGeneratedByTopology (Y : Type v) [TopologicalSpace Y] :
-    UCompactlyGeneratedSpace.{u} (WithGeneratedByTopology (fun K : CompHaus.{u} ↦ K) Y) :=
-  (isGeneratedBy_compHaus_iff _).mp inferInstance
 end Topology
 
 namespace CompactlyGenerated
@@ -830,35 +809,6 @@ private theorem isQuotientMap_sigmaEvalCompHaus (A : Type v) [TopologicalSpace A
   have h := IsGeneratedBy.generatedBy_eq (X := fun K : CompHaus.{u} ↦ K) (Y := A)
   rw [TopologicalSpace.generatedBy_eq_coinduced] at h; exact h.symm
 
-/-- **Whitehead--Day--Kelly product theorem** (probe step, right): `A × K` is `u`-compactly
-generated for `A` `u`-compactly generated and `K : CompHaus.{u}`. -/
-theorem uCompactlyGeneratedSpace_prod_compHaus_right {A : Type v} [TopologicalSpace A]
-    [UCompactlyGeneratedSpace.{u} A] (K : CompHaus.{u}) : UCompactlyGeneratedSpace.{u} (A × K) := by
-  have hq := PaperLib.Topology.IsQuotientMap.prodMap_id_of_coreCompactSpace (X := K)
-    (isQuotientMap_sigmaEvalCompHaus.{u, v} A)
-  have hq' := hq.comp (Homeomorph.sigmaProdDistrib).symm.isQuotientMap
-  exact (isGeneratedBy_compHaus_iff (A × K)).mp (hq'.isGeneratedBy (X := fun M : CompHaus.{u} ↦ M))
-
-/-- **Whitehead--Day--Kelly product theorem** (probe step, left): `K × A` is `u`-compactly
-generated for `A` `u`-compactly generated and `K : CompHaus.{u}`. -/
-theorem uCompactlyGeneratedSpace_prod_compHaus_left {A : Type v} [TopologicalSpace A]
-    [UCompactlyGeneratedSpace.{u} A] (K : CompHaus.{u}) : UCompactlyGeneratedSpace.{u} (K × A) := by
-  have : UCompactlyGeneratedSpace.{u} (A × K) := uCompactlyGeneratedSpace_prod_compHaus_right K
-  exact (isGeneratedBy_compHaus_iff (K × A)).mp
-    ((Homeomorph.prodComm A K).isQuotientMap.isGeneratedBy (X := fun M : CompHaus.{u} ↦ M))
-
-/-- Unbundled compact Hausdorff version of `uCompactlyGeneratedSpace_prod_compHaus_right`. -/
-theorem uCompactlyGeneratedSpace_prod_of_compactSpace_right {A : Type v} (K : Type u)
-    [TopologicalSpace A] [TopologicalSpace K] [UCompactlyGeneratedSpace.{u} A]
-    [CompactSpace K] [T2Space K] : UCompactlyGeneratedSpace.{u} (A × K) :=
-  uCompactlyGeneratedSpace_prod_compHaus_right (CompHaus.of K)
-
-/-- Unbundled compact Hausdorff version of `uCompactlyGeneratedSpace_prod_compHaus_left`. -/
-theorem uCompactlyGeneratedSpace_prod_of_compactSpace_left (K : Type u) {A : Type v}
-    [TopologicalSpace K] [TopologicalSpace A] [CompactSpace K] [T2Space K]
-    [UCompactlyGeneratedSpace.{u} A] : UCompactlyGeneratedSpace.{u} (K × A) :=
-  uCompactlyGeneratedSpace_prod_compHaus_left (CompHaus.of K)
-
 /-- **Whitehead--Day--Kelly product theorem** (core-compact left factor): if `A` is core-compact and
 `u`-compactly generated, and `B` is `u`-compactly generated, then `A × B` is `u`-compactly
 generated. -/
@@ -872,7 +822,9 @@ theorem uCompactlyGeneratedSpace_prod_of_coreCompactSpace_left {A : Type v} {B :
   have hqBA := hqB.comp (Homeomorph.sigmaProdDistrib).symm.isQuotientMap
   have : ∀ f : (L : CompHaus.{u}) × C(L, B),
       IsGeneratedBy (fun M : CompHaus.{u} ↦ M) (f.1 × A) := fun f ↦ by
-    have : UCompactlyGeneratedSpace.{u} (f.1 × A) := uCompactlyGeneratedSpace_prod_compHaus_left f.1
+    have : UCompactlyGeneratedSpace.{u} f.1 := (isGeneratedBy_compHaus_iff f.1).mp inferInstance
+    have : UCompactlyGeneratedSpace.{u} (f.1 × A) :=
+      TauCeti.uCompactlyGeneratedSpace_prod_of_locallyCompactSpace_left
     infer_instance
   have : IsGeneratedBy (fun M : CompHaus.{u} ↦ M) (B × A) :=
     hqBA.isGeneratedBy (X := fun M : CompHaus.{u} ↦ M)
@@ -896,12 +848,6 @@ theorem uCompactlyGeneratedSpace_prod_of_coreCompactSpace_right {A : Type v} {B 
 theorem compactlyGeneratedSpace_prod_of_coreCompactSpace_left {A B : Type u}
     [TopologicalSpace A] [TopologicalSpace B]
     [PaperLib.CoreCompactSpace A] [CompactlyGeneratedSpace A] [CompactlyGeneratedSpace B] :
-    CompactlyGeneratedSpace (A × B) := uCompactlyGeneratedSpace_prod_of_coreCompactSpace_left
-
-/-- Classical Whitehead theorem specialization for locally compact Hausdorff `A`. -/
-theorem compactlyGeneratedSpace_prod_of_locallyCompactSpace_t2_left {A B : Type u}
-    [TopologicalSpace A] [TopologicalSpace B]
-    [LocallyCompactSpace A] [T2Space A] [CompactlyGeneratedSpace B] :
     CompactlyGeneratedSpace (A × B) := uCompactlyGeneratedSpace_prod_of_coreCompactSpace_left
 
 section ProductHomeomorph
@@ -941,106 +887,37 @@ end CompactlyGeneratedCategory
 section CompactOpenComparison
 universe u v w
 
-section ToCompHausHom
-variable {Y : Type v} {T : Type w} [TopologicalSpace Y] [TopologicalSpace T]
-
-/-- Canonical comparison map `C(Y, T) → ContinuousMapGeneratedBy (CompHaus.{u}) Y T`. -/
-def ContinuousMap.toContinuousMapGeneratedByCompHaus (g : C(Y, T)) :
-    ContinuousMapGeneratedBy (fun K : CompHaus.{u} ↦ K) Y T :=
-  ⟨g, g.continuous.continuousGeneratedBy⟩
-
-/-- Definitional unfolding of `ContinuousMap.toContinuousMapGeneratedByCompHaus`. -/
-theorem ContinuousMap.toContinuousMapGeneratedByCompHaus_def (g : C(Y, T)) :
-    g.toContinuousMapGeneratedByCompHaus.{u, v, w} = ⟨g, g.continuous.continuousGeneratedBy⟩ := rfl
-
-/-- Pointwise evaluation of `ContinuousMap.toContinuousMapGeneratedByCompHaus`. -/
-@[simp, grind =] theorem ContinuousMap.toContinuousMapGeneratedByCompHaus_apply (g : C(Y, T))
-    (y : Y) : g.toContinuousMapGeneratedByCompHaus.{u, v, w} y = g y := rfl
-
-/-- Continuity of `ContinuousMap.toContinuousMapGeneratedByCompHaus`: `compactOpen` refines the
-initial `CompHaus.{u}`-probe topology on `C(Y, T)`. -/
-@[continuity, fun_prop] theorem ContinuousMap.continuous_toContinuousMapGeneratedByCompHaus :
-    Continuous (ContinuousMap.toContinuousMapGeneratedByCompHaus.{u, v, w} (Y := Y) (T := T)) := by
-  rw [ContinuousMapGeneratedBy.continuous_iff]; exact fun _ f ↦ ContinuousMap.continuous_precomp f
-
-/-- `ContinuousMap.toContinuousMapGeneratedByCompHaus` is bijective when `Y` is `u`-compactly
-generated. -/
-theorem ContinuousMap.bijective_toContinuousMapGeneratedByCompHaus
-    [UCompactlyGeneratedSpace.{u} Y] : Function.Bijective
-      (ContinuousMap.toContinuousMapGeneratedByCompHaus.{u, v, w} (Y := Y) (T := T)) :=
-  (ContinuousMapGeneratedBy.equivContinuousMap
-    (X := fun K : CompHaus.{u} ↦ K) (Y := Y) (T := T)).symm.bijective
-end ToCompHausHom
+/-- `ContinuousMap.toContinuousMapGeneratedBy G` is bijective when `Y` is `G`-generated. -/
+theorem ContinuousMap.bijective_toContinuousMapGeneratedBy {ι : Type*} (G : ι → Type*)
+    [∀ i, TopologicalSpace (G i)] {Y : Type v} {T : Type w}
+    [TopologicalSpace Y] [TopologicalSpace T] [IsGeneratedBy G Y] :
+    Function.Bijective (ContinuousMap.toContinuousMapGeneratedBy G (Y := Y) (Z := T)) :=
+  (ContinuousMapGeneratedBy.equivContinuousMap (G := G) (Y := Y) (Z := T)).symm.bijective
 
 namespace Topology
-section CompactLift
-variable {Y : Type v} {T : Type w} [TopologicalSpace Y] [TopologicalSpace T]
-  [UCompactlyGeneratedSpace.{u} Y]
+/-- `k`-refinement homeomorphism identifying the internal hom in `GeneratedByTopCat G` with
+`WithGeneratedByTopology G C(Y, T)` when compact subsets of `Y` lift along `G`. -/
+def WithGeneratedByTopology.homeomorphContinuousMap {ι : Type*} {G : ι → Type u}
+    [∀ i, TopologicalSpace (G i)] {Y : Type v} {T : Type w}
+    [TopologicalSpace Y] [TopologicalSpace T] [IsGeneratedBy G Y]
+    (hG : ∀ ⦃K : Set Y⦄, IsCompact K →
+      ∃ (i : ι) (L : Set (G i)) (p : C(G i, Y)), IsCompact L ∧ p '' L = K) :
+    WithGeneratedByTopology G (ContinuousMapGeneratedBy G Y T) ≃ₜ
+      WithGeneratedByTopology G C(Y, T) :=
+  congrHomeomorph G (ContinuousMapGeneratedBy.homeomorphContinuousMap (G := G) hG)
 
-/-- **Compact-open comparison homeomorphism** when compact subsets of `Y` lift along `CompHaus`. -/
-def ContinuousMapGeneratedBy.homeomorphContinuousMapOfCompactLift
-    (hlift : ∀ ⦃L : Set Y⦄, IsCompact L → ∃ (K : CompHaus.{u}) (f : C(K, Y)), Set.range f = L) :
-    ContinuousMapGeneratedBy (fun K : CompHaus.{u} ↦ K) Y T ≃ₜ C(Y, T) where
-  toEquiv := ContinuousMapGeneratedBy.equivContinuousMap (X := fun K : CompHaus.{u} ↦ K)
-  continuous_toFun := ContinuousMap.continuous_compactOpen.mpr fun L hL U hU ↦ by
-    obtain ⟨K, f, rfl⟩ := hlift hL
-    have hpre := (ContinuousMap.isOpen_setOfPred_mapsTo (X := K) isCompact_univ hU).preimage
-      (ContinuousMapGeneratedBy.continuous_precomp (X := fun K : CompHaus.{u} ↦ K) (T := T) f)
-    convert hpre using 1; ext g; simp [Set.MapsTo]
-  continuous_invFun := ContinuousMap.continuous_toContinuousMapGeneratedByCompHaus.{u, v, w}
-
-/-- Underlying equivalence of `ContinuousMapGeneratedBy.homeomorphContinuousMapOfCompactLift`. -/
-theorem ContinuousMapGeneratedBy.homeomorphContinuousMapOfCompactLift_def
-    (hlift : ∀ ⦃L : Set Y⦄, IsCompact L → ∃ (K : CompHaus.{u}) (f : C(K, Y)), Set.range f = L) :
-    (homeomorphContinuousMapOfCompactLift.{u, v, w} (T := T) hlift).toEquiv =
-      ContinuousMapGeneratedBy.equivContinuousMap (X := fun K : CompHaus.{u} ↦ K) := rfl
-
-/-- Forward evaluation of `ContinuousMapGeneratedBy.homeomorphContinuousMapOfCompactLift`. -/
-@[simp, grind =] theorem ContinuousMapGeneratedBy.homeomorphContinuousMapOfCompactLift_apply
-    (hlift : ∀ ⦃L : Set Y⦄, IsCompact L → ∃ (K : CompHaus.{u}) (f : C(K, Y)), Set.range f = L)
-    (g : ContinuousMapGeneratedBy (fun K : CompHaus.{u} ↦ K) Y T) (y : Y) :
-    homeomorphContinuousMapOfCompactLift.{u, v, w} hlift g y = g y := rfl
-
-/-- Inverse evaluation of `ContinuousMapGeneratedBy.homeomorphContinuousMapOfCompactLift`. -/
-@[simp, grind =] theorem ContinuousMapGeneratedBy.homeomorphContinuousMapOfCompactLift_symm_apply
-    (hlift : ∀ ⦃L : Set Y⦄, IsCompact L → ∃ (K : CompHaus.{u}) (f : C(K, Y)), Set.range f = L)
-    (g : C(Y, T)) (y : Y) : (homeomorphContinuousMapOfCompactLift.{u, v, w} hlift).symm g y = g y :=
-  rfl
-
-/-- `k`-refinement homeomorphism identifying the internal hom in `CompactlyGenerated` with
-`WithGeneratedByTopology (CompHaus.{u}) C(Y, T)`. -/
-def WithGeneratedByTopology.homeomorphContinuousMapOfCompactLift
-    (hlift : ∀ ⦃L : Set Y⦄, IsCompact L → ∃ (K : CompHaus.{u}) (f : C(K, Y)), Set.range f = L) :
-    WithGeneratedByTopology (fun K : CompHaus.{u} ↦ K)
-        (ContinuousMapGeneratedBy (fun K : CompHaus.{u} ↦ K) Y T) ≃ₜ
-      WithGeneratedByTopology (fun K : CompHaus.{u} ↦ K) C(Y, T) :=
-  congrHomeomorph (fun K : CompHaus.{u} ↦ K)
-    (ContinuousMapGeneratedBy.homeomorphContinuousMapOfCompactLift.{u, v, w} hlift)
-end CompactLift
-
-/-- Specialization of `homeomorphContinuousMapOfCompactLift` when compact subsets of `Y` are T2. -/
+/-- Specialization of `ContinuousMapGeneratedBy.homeomorphContinuousMap` when compact subsets
+of `Y` are T2. -/
 def ContinuousMapGeneratedBy.homeomorphContinuousMapOfCompactT2 {Y : Type u} {T : Type w}
     [TopologicalSpace Y] [TopologicalSpace T] [CompactlyGeneratedSpace Y]
     (hY : ∀ ⦃L : Set Y⦄, IsCompact L → T2Space L) :
     ContinuousMapGeneratedBy (fun K : CompHaus.{u} ↦ K) Y T ≃ₜ C(Y, T) :=
-  homeomorphContinuousMapOfCompactLift.{u, u, w} fun L hL ↦ by
+  homeomorphContinuousMap fun L hL ↦ by
     have : CompactSpace L := isCompact_iff_compactSpace.mp hL
     have : T2Space L := hY hL
-    exact ⟨CompHaus.of L, ⟨Subtype.val, continuous_subtype_val⟩, Subtype.range_val⟩
+    exact ⟨CompHaus.of L, Set.univ, ⟨Subtype.val, continuous_subtypeVal⟩, isCompact_univ,
+      by simp⟩
 
-/-- Specialization when `Y : Type u` is compactly generated and Hausdorff (`T2Space Y`). -/
-def ContinuousMapGeneratedBy.homeomorphContinuousMapOfT2 (Y : Type u) (T : Type w)
-    [TopologicalSpace Y] [TopologicalSpace T] [CompactlyGeneratedSpace Y] [T2Space Y] :
-    ContinuousMapGeneratedBy (fun K : CompHaus.{u} ↦ K) Y T ≃ₜ C(Y, T) :=
-  homeomorphContinuousMapOfCompactT2 fun _ _ ↦ inferInstance
-
-/-- Unconditional compact-open identification when `Y : Type u` is compact Hausdorff. -/
-def ContinuousMapGeneratedBy.homeomorphContinuousMapOfCompHaus (Y : Type u) (T : Type w)
-    [TopologicalSpace Y] [TopologicalSpace T] [CompactSpace Y] [T2Space Y] :
-    ContinuousMapGeneratedBy (fun K : CompHaus.{u} ↦ K) Y T ≃ₜ C(Y, T) :=
-  have : CompactlyGeneratedSpace Y := (isGeneratedBy_compHaus_iff.{u, u} Y).mp
-    (inferInstanceAs (IsGeneratedBy (fun K : CompHaus.{u} ↦ K) (CompHaus.of Y)))
-  homeomorphContinuousMapOfT2 Y T
 
 /-- Every function `g : Y → Z` is `PUnit`-continuous, since every map from `PUnit` is continuous. -/
 theorem continuousGeneratedBy_punit {Y Z : Type*} [TopologicalSpace Y] [TopologicalSpace Z]

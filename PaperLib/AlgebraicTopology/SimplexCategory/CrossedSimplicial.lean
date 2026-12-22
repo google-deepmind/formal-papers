@@ -24,6 +24,11 @@ canonical equivalences `symmetricEquivFas : ΔS ≌ F(as)` and
 * `CategoryTheory.HyperoctahedralCategory`: the hyperoctahedral crossed simplicial category `ΔH`,
   with equivalence `hyperoctahedralEquivIFas : ΔH ≌ InvolutiveNonCommSetCat` and factorization
   `hyperoctahedralFactorization : ΔH = Δ ∘ H`.
+
+## References
+
+* Daniel Graves, *Pirashvili--Richter-type theorems for the reflexive and dihedral homology
+  theories*, arXiv:2401.12884 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

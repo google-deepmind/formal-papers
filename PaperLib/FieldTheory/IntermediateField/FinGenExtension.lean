@@ -14,6 +14,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 import Mathlib.Algebra.GCDMonoid.IntegrallyClosed
 import Mathlib.Algebra.Polynomial.SpecificDegree
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import Mathlib.Data.Nat.Prime.Int
 import Mathlib.FieldTheory.FinTrdeg
 import Mathlib.NumberTheory.Real.Irrational
 import Mathlib.RingTheory.Polynomial.Eisenstein.Criterion
@@ -78,6 +79,11 @@ This module develops four reusable field-theoretic pillars around finitely gener
 - `Real.pow_mem_of_finrank_adjoin_eq`, `Real.sq_mem_of_finrank_adjoin_sqrt_two`,
   `Real.pow_four_mem_of_finrank_adjoin_fourth_root_two`,
   `Real.not_pow_mem_of_finrank_adjoin_eq_untyped_zero`
+
+## References
+
+* George Peterzil, Guy Sapire, *Irrationality of the Length Spectrum*, arXiv:2503.03461 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -96,7 +102,7 @@ private lemma field_fg_bot_subfield (F : Type*) [Field F] : Field.FG (⊥ : Subf
   refine (Field.fg_iff (⊥ : Subfield F)).mpr ⟨∅, eq_top_iff.mpr fun x _ ↦ ?_⟩
   have hx : (x : F) ∈ (⊥ : Subfield (⊥ : Subfield F)).map (⊥ : Subfield F).subtype := by
     rw [Subfield.map_bot]
-    exact x.2
+    exact x.property
   obtain ⟨y, hy, hyx⟩ := hx
   rw [Subtype.ext hyx.symm]
   simpa using hy
@@ -106,10 +112,10 @@ private lemma field_fg_closure_finset {F : Type*} [Field F] (s : Finset F) :
   classical
   let K₀ := Subfield.closure (s : Set F)
   refine (Field.fg_iff K₀).mpr
-    ⟨s.attach.image (fun x ↦ (⟨x.1, Subfield.subset_closure x.2⟩ : K₀)), ?_⟩
+    ⟨s.attach.image (fun x ↦ (⟨x.val, Subfield.subset_closure x.property⟩ : K₀)), ?_⟩
   refine eq_top_iff.mpr fun y _ ↦ ?_
   let L₀ : Subfield K₀ :=
-    Subfield.closure ((s.attach.image (fun x ↦ (⟨x.1, Subfield.subset_closure x.2⟩ : K₀)) :
+    Subfield.closure ((s.attach.image (fun x ↦ (⟨x.val, Subfield.subset_closure x.property⟩ : K₀)) :
       Finset K₀) : Set K₀)
   have hle : K₀ ≤ L₀.map K₀.subtype := by
     refine Subfield.closure_le.mpr fun x hx ↦ ?_
@@ -117,7 +123,7 @@ private lemma field_fg_closure_finset {F : Type*} [Field F] (s : Finset F) :
     simp only [Finset.coe_image, Set.mem_image, Finset.mem_coe, Finset.mem_attach, true_and,
       Subtype.exists]
     exact ⟨x, hx, rfl⟩
-  obtain ⟨z, hz, hzy⟩ := hle y.2
+  obtain ⟨z, hz, hzy⟩ := hle y.property
   exact Subtype.ext hzy ▸ hz
 
 private lemma countable_of_field_fg {F : Type*} [DivisionRing F] (h : Field.FG F) :
@@ -129,7 +135,7 @@ private lemma countable_of_field_fg {F : Type*} [DivisionRing F] (h : Field.FG F
   have hle := Subfield.cardinalMk_closure_le_max (S : Set F)
   rw [hS] at hle
   have hS_le : Cardinal.mk (S : Set F) ≤ Cardinal.aleph0 :=
-    (Cardinal.lt_aleph0_iff_finite.mpr S.finite_toSet).le
+    (Cardinal.mk_lt_aleph0_iff.mpr S.finite_toSet).le
   exact htop.symm.trans_le (hle.trans (max_le hS_le le_rfl))
 
 /-- Every intermediate field `E` of a finitely generated field extension `K / F` is itself
@@ -162,7 +168,7 @@ theorem Algebra.essFiniteType_of_isScalarTower (F E K : Type*) [Field F] [Field 
   let fBK : E →ₐ[B] K := IsScalarTower.toAlgHom B E K
   let φ : E →ₗ[B] algebraicClosure B K :=
     { toFun := fun e ↦ ⟨algebraMap E K e, mem_algebraicClosure_iff.mpr
-        ((halgBE.1 e).algHom fBK)⟩
+        ((halgBE.isAlgebraic e).algHom fBK)⟩
       map_add' := fun x y ↦ Subtype.ext (map_add (algebraMap E K) x y)
       map_smul' := fun b x ↦ Subtype.ext (by
         simp [Algebra.smul_def, IsScalarTower.algebraMap_apply B E K b]) }
@@ -239,7 +245,8 @@ theorem Field.fg_iff_essFiniteType_rat (K : Type*) [Field K] [Algebra ℚ K] :
     let M : IntermediateField (⊥ : Subfield K) K :=
       { (IntermediateField.adjoin ℚ (s : Set K)).toSubfield with
         algebraMap_mem' := fun q ↦
-          (bot_le : (⊥ : Subfield K) ≤ (IntermediateField.adjoin ℚ (s : Set K)).toSubfield) q.2 }
+          (bot_le : (⊥ : Subfield K) ≤
+            (IntermediateField.adjoin ℚ (s : Set K)).toSubfield) q.property }
     have hle : (⊤ : IntermediateField (⊥ : Subfield K) K) ≤ M := by
       rw [← hs, IntermediateField.adjoin_le_iff]
       exact IntermediateField.subset_adjoin ℚ (s : Set K)
@@ -290,12 +297,12 @@ variable {n F : Type*} [Fintype n] [DecidableEq n] [Field F]
 /-- The trace field `ℚ(tr γ : γ ∈ Γ)` (over the prime subfield of `F`) of a subgroup
 `Γ ≤ GL n F`. -/
 noncomputable def traceField (Γ : Subgroup (GL n F)) : Subfield F :=
-  Subfield.closure (Set.range fun γ : Γ ↦ Matrix.trace (γ.1 : Matrix n n F))
+  Subfield.closure (Set.range fun γ : Γ ↦ Matrix.trace (γ.val : Matrix n n F))
 
 /-- Definitional unfolding of `Matrix.GeneralLinearGroup.traceField`. -/
 lemma traceField_def (Γ : Subgroup (GL n F)) :
     traceField Γ =
-      Subfield.closure (Set.range fun γ : Γ ↦ Matrix.trace (γ.1 : Matrix n n F)) := rfl
+      Subfield.closure (Set.range fun γ : Γ ↦ Matrix.trace (γ.val : Matrix n n F)) := rfl
 
 /-- The trace of every element `γ ∈ Γ` lies in `traceField Γ`. -/
 @[simp]
@@ -505,7 +512,7 @@ theorem hasDegreeLe_iff_forall_exists_aeval_eq_zero (K L : Type*) [Field K] [Fie
       ∀ α : L, ∃ p : K[X], p ≠ 0 ∧ p.natDegree ≤ n ∧ Polynomial.aeval α p = 0 := by
   constructor
   · intro h α
-    have hint : IsIntegral K α := (h.1.1 α).isIntegral
+    have hint : IsIntegral K α := (h.1.isAlgebraic α).isIntegral
     exact ⟨minpoly K α, minpoly.ne_zero hint, h.2 α, minpoly.aeval K α⟩
   · intro h
     refine ⟨⟨fun α ↦ ?_⟩, fun α ↦ ?_⟩
@@ -527,7 +534,7 @@ theorem HasDegreeLe.natDegree_minpoly_le {K L : Type*} [Field K] [Field L] [Alge
 degree at most `n`. -/
 theorem HasDegreeLe.finrank_adjoin_simple_le {K L : Type*} [Field K] [Field L] [Algebra K L]
     {n : ℕ} (h : HasDegreeLe K L n) (α : L) : Module.finrank K K⟮α⟯ ≤ n := by
-  have hint : IsIntegral K α := (h.1.1 α).isIntegral
+  have hint : IsIntegral K α := (h.1.isAlgebraic α).isIntegral
   rw [IntermediateField.adjoin.finrank hint]
   exact h.2 α
 
@@ -550,7 +557,7 @@ theorem hasDegreeLe_one_iff (K L : Type*) [Field K] [Field L] [Algebra K L] :
     HasDegreeLe K L 1 ↔ Function.Surjective (algebraMap K L) := by
   constructor
   · intro h α
-    have hint : IsIntegral K α := (h.1.1 α).isIntegral
+    have hint : IsIntegral K α := (h.1.isAlgebraic α).isIntegral
     have hpos : 0 < (minpoly K α).natDegree := minpoly.natDegree_pos hint
     have heq : (minpoly K α).natDegree = 1 := Nat.le_antisymm (h.2 α) hpos
     exact minpoly.natDegree_eq_one_iff.mp heq
@@ -579,7 +586,7 @@ theorem HasDegreeLe.of_isScalarTower_left (K E L : Type*) [Field K] [Field E] [F
     [Algebra K E] [Algebra E L] [Algebra K L] [IsScalarTower K E L] {n : ℕ}
     (h : HasDegreeLe K L n) : HasDegreeLe K E n := by
   refine ⟨⟨fun α ↦ ?_⟩, fun α ↦ ?_⟩
-  · have halg : IsAlgebraic K (algebraMap E L α) := h.1.1 _
+  · have halg : IsAlgebraic K (algebraMap E L α) := h.1.isAlgebraic _
     rwa [← isAlgebraic_algHom_iff (IsScalarTower.toAlgHom K E L)
       (FaithfulSMul.algebraMap_injective E L)]
   · rw [← minpoly.algHom_eq (IsScalarTower.toAlgHom K E L)
@@ -592,7 +599,7 @@ theorem HasDegreeLe.tower_top (K E L : Type*) [Field K] [Field E] [Field L]
     (h : HasDegreeLe K L n) : HasDegreeLe E L n := by
   have halgKL : Algebra.IsAlgebraic K L := h.1
   refine ⟨Algebra.IsAlgebraic.tower_top (K := K) E, fun α ↦ ?_⟩
-  have hintK : IsIntegral K α := (halgKL.1 α).isIntegral
+  have hintK : IsIntegral K α := (halgKL.isAlgebraic α).isIntegral
   have hdvd : minpoly E α ∣ (minpoly K α).map (algebraMap K E) :=
     minpoly.dvd_map_of_isScalarTower K E α
   have hne : (minpoly K α).map (algebraMap K E) ≠ 0 :=
@@ -607,7 +614,7 @@ private lemma hasDegreeLe_of_algEquiv {K A B : Type*} [Field K] [Field A] [Field
     HasDegreeLe K B n := by
   refine ⟨⟨fun b ↦ ?_⟩, fun β ↦ ?_⟩
   · rw [← f.apply_symm_apply b]
-    exact (hA.1.1 (f.symm b)).algHom f.toAlgHom
+    exact (hA.1.isAlgebraic (f.symm b)).algHom f.toAlgHom
   · have heq : β = f (f.symm β) := (f.apply_symm_apply β).symm
     rw [heq, minpoly.algEquiv_eq]
     exact hA.2 (f.symm β)
@@ -792,13 +799,13 @@ theorem pow_mem_of_finrank_adjoin_eq {K : Subfield ℝ} {α : ℝ} {m n : ℕ}
     rw [hcoeff0_real, Complex.norm_real, Real.norm_eq_abs] at h1
     exact h1.symm
   rcases abs_eq_abs.mp habs_eq with hpos | hneg
-  · exact hpos ▸ ((minpoly K α).coeff 0).2
-  · exact hneg ▸ K.neg_mem ((minpoly K α).coeff 0).2
+  · exact hpos ▸ ((minpoly K α).coeff 0).property
+  · exact hneg ▸ K.neg_mem ((minpoly K α).coeff 0).property
 
 private noncomputable def botSubfieldRealEquivRat : ℚ ≃+* (⊥ : Subfield ℝ) :=
   RingEquiv.ofBijective (algebraMap ℚ (⊥ : Subfield ℝ))
     ⟨(algebraMap ℚ (⊥ : Subfield ℝ)).injective, fun x ↦ by
-      obtain ⟨q, hq⟩ := (bot_le : (⊥ : Subfield ℝ) ≤ (Rat.castHom ℝ).fieldRange) x.2
+      obtain ⟨q, hq⟩ := (bot_le : (⊥ : Subfield ℝ) ≤ (Rat.castHom ℝ).fieldRange) x.property
       exact ⟨q, Subtype.ext hq⟩⟩
 
 /-- Positive witness: `√2` satisfies `(√2) ^ 4 ∈ (⊥ : Subfield ℝ)` and
@@ -919,7 +926,7 @@ theorem not_pow_mem_of_finrank_adjoin_eq_untyped_zero :
         have hsq : ((r : ℝ) - 1) ^ 2 = 2 := by linarith
         have habs : |(r : ℝ) - 1| = Real.sqrt 2 := by
           rw [← Real.sqrt_sq_eq_abs, hsq]
-        obtain ⟨q, hq⟩ := (bot_le : (⊥ : Subfield ℝ) ≤ (Rat.castHom ℝ).fieldRange) r.2
+        obtain ⟨q, hq⟩ := (bot_le : (⊥ : Subfield ℝ) ≤ (Rat.castHom ℝ).fieldRange) r.property
         have hqr : (q : ℝ) = (r : ℝ) := by simpa using hq
         rcases abs_cases ((r : ℝ) - 1) with ⟨hval, _⟩ | ⟨hval, _⟩
         · exact irrational_sqrt_two ⟨q - 1, by push_cast; linarith⟩

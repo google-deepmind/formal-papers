@@ -56,6 +56,12 @@ This module develops three gluing and isotopy constructions on `EuclideanSpace �
   `EuclideanSpace.exists_diffeomorph_rearrange_points`,
   `EuclideanSpace.not_exists_diffeomorph_rearrange_points_fin_one`: finite-set rearrangement and
   `n = 1` counterexample.
+
+## References
+
+* Paweł Goldstein, Zofia Grochulska, Piotr Hajłasz, *Constructing diffeomorphisms and
+  homeomorphisms with prescribed derivative*, arXiv:2312.13078 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -95,16 +101,16 @@ private lemma isLocalHomeomorph_domRestrict_of_contDiffOn {n : ℕ}
     he ▸ (hfAt.differentiableAt hk0).hasFDerivAt
   let φ := hfAt.toOpenPartialHomeomorph f hf' hk0
   let s : Set U := Subtype.val ⁻¹' (U ∩ φ.source)
-  refine ⟨s, ((hU.inter φ.open_source).preimage continuous_subtype_val).mem_nhds
+  refine ⟨s, ((hU.inter φ.open_source).preimage continuous_subtypeVal).mem_nhds
     ⟨hx, hfAt.mem_toOpenPartialHomeomorph_source hf' hk0⟩, ?_⟩
   let e_sub : s ≃ₜ ↥(U ∩ φ.source) :=
-    { toFun := fun a ↦ ⟨a.1.1, a.2⟩
-      invFun := fun a ↦ ⟨⟨a.1, a.2.1⟩, a.2⟩
+    { toFun := fun a ↦ ⟨a.val.val, a.property⟩
+      invFun := fun a ↦ ⟨⟨a.val, a.property.1⟩, a.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       continuous_toFun :=
-        (continuous_subtype_val.comp continuous_subtype_val).subtype_mk _
-      continuous_invFun := (continuous_subtype_val.subtype_mk _).subtype_mk _ }
+        (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _
+      continuous_invFun := (continuous_subtypeVal.subtype_mk _).subtype_mk _ }
   exact (_root_.IsOpen.isOpenEmbedding_domRestrict_of_continuousOn_of_injOn
     (E := EuclideanSpace ℝ (Fin n)) (F := EuclideanSpace ℝ (Fin n)) (hU.inter φ.open_source)
     (hf.continuousOn.mono inter_subset_left)
@@ -144,7 +150,8 @@ def diffeomorphOfContDiffOn {n : ℕ} {U : Set (EuclideanSpace ℝ (Fin n))} (hU
   let ψ : OpenPartialHomeomorph (EuclideanSpace ℝ (Fin n)) (EuclideanSpace ℝ (Fin n)) :=
     { toFun := f, invFun := invFun, source := U, target := f '' U
       map_source' := fun x hx ↦ ⟨x, hx, rfl⟩
-      map_target' := fun y hy ↦ by simp only [invFun, hy, ↓reduceDIte]; exact (e.symm ⟨y, hy⟩).2
+      map_target' := fun y hy ↦ by simp only [invFun, hy, ↓reduceDIte]; exact
+          (e.symm ⟨y, hy⟩).property
       left_inv' := fun x hx ↦ by
         have hfx : f x ∈ f '' U := ⟨x, hx, rfl⟩
         simp only [invFun, hfx, ↓reduceDIte]; exact congrArg Subtype.val (e.left_inv ⟨x, hx⟩)
@@ -153,7 +160,7 @@ def diffeomorphOfContDiffOn {n : ℕ} {U : Set (EuclideanSpace ℝ (Fin n))} (hU
       open_source := hU, open_target := hopen_img, continuousOn_toFun := hf.continuousOn
       continuousOn_invFun := by
         rw [continuousOn_iff_continuous_domRestrict]
-        convert continuous_subtype_val.comp e.symm.continuous using 1
+        convert continuous_subtypeVal.comp e.symm.continuous using 1
         ext ⟨y, hy⟩; dsimp [invFun]; split_ifs; rfl }
   have hinv_smooth : ContDiffOn ℝ k ψ.symm (f '' U) :=
     ψ.contDiffOn_symm_of_isInvertible_fderiv hf hinv
@@ -162,11 +169,11 @@ def diffeomorphOfContDiffOn {n : ℕ} {U : Set (EuclideanSpace ℝ (Fin n))} (hU
       contMDiff_toFun := (TauCeti.ContMDiff.subtypeVal_comp_iff
         (I' := 𝓘(ℝ, EuclideanSpace ℝ (Fin n))) (n := (k : WithTop ℕ∞))
         (⟨f '' U, hopen_img⟩ : TopologicalSpace.Opens _) _).1
-        (hf.contMDiffOn.comp_contMDiff contMDiff_subtype_val fun x ↦ x.2)
+        (hf.contMDiffOn.comp_contMDiff contMDiff_subtypeVal fun x ↦ x.property)
       contMDiff_invFun := (TauCeti.ContMDiff.subtypeVal_comp_iff
         (I' := 𝓘(ℝ, EuclideanSpace ℝ (Fin n))) (n := (k : WithTop ℕ∞))
         (⟨U, hU⟩ : TopologicalSpace.Opens _) _).1
-        (hinv_smooth.contMDiffOn.comp_contMDiff contMDiff_subtype_val fun y ↦ y.2) }
+        (hinv_smooth.contMDiffOn.comp_contMDiff contMDiff_subtypeVal fun y ↦ y.property) }
 
 @[simp]
 theorem diffeomorphOfContDiffOn_apply_coe {n : ℕ} {U : Set (EuclideanSpace ℝ (Fin n))}
@@ -229,9 +236,9 @@ private lemma simplyConnected_filledHull_sphere_of_open_diffeo {n : ℕ}
       (hΦ.continuousOn.mono hcU)).isBounded.subset (image_mono ball_subset_closedBall)
   have hD_comp := ball_image_eq_connectedComponentIn hΦ hΦ_inj hr hcU
   have hcont_sph : Continuous (fun x : sphere c r ↦ Φ x) :=
-    (hΦ.continuousOn.mono hsU).comp_continuous continuous_subtype_val fun x ↦ x.2
+    (hΦ.continuousOn.mono hsU).comp_continuous continuous_subtypeVal fun x ↦ x.property
   have hinj_sph : Injective (fun x : sphere c r ↦ Φ x) := fun x y hxy ↦
-    Subtype.ext (hΦ_inj (hsU x.2) (hsU y.2) hxy)
+    Subtype.ext (hΦ_inj (hsU x.property) (hsU y.property) hxy)
   have hrange_sph : range (fun x : sphere c r ↦ Φ x) = Φ '' sphere c r :=
     (image_eq_range Φ (sphere c r)).symm
   have hD_hull : Φ '' ball c r = TauCeti.filledHull (Φ '' sphere c r) \ Φ '' sphere c r := by
@@ -583,16 +590,17 @@ private lemma exists_diffeomorph_eq_cle_ball_of_norm_sub_lt {n : ℕ}
     rw [← NNReal.coe_lt_coe, NNReal.coe_mul, NNReal.coe_ofNat, coe_nnNorm, NNReal.coe_one]
     have hL : ‖L‖ < 1 / 4 := by simpa only [L, ContinuousLinearMap.one_def] using hA
     linarith
-  obtain ⟨φ, hφ⟩ := ContDiff.exists_diffeomorph_apply_eq_add_of_lipschitzWith
-    ((hη_smooth.comp (contDiff_id.const_smul r⁻¹)).smul L.contDiff)
-    (by norm_num : (1 : WithTop ℕ∞) ≤ ∞) hu_lip hK_lt
+  have hu_cd : ContDiff ℝ ∞ u := (hη_smooth.comp (contDiff_id.const_smul r⁻¹)).smul L.contDiff
+  let φ := hu_lip.idAddDiffeomorph hK_lt hu_cd (by norm_num : (1 : WithTop ℕ∞) ≤ ∞)
+  have hφ : ∀ x, φ x = x + u x :=
+    congrFun (hu_lip.coe_idAddDiffeomorph hK_lt hu_cd (by norm_num : (1 : WithTop ℕ∞) ≤ ∞))
   refine ⟨φ, fun x hx ↦ ?_, fun x hx ↦ ?_⟩
   · have hx_cb : r⁻¹ • x ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) (1 / 2) := by
       rw [mem_closedBall_zero_iff, norm_smul, Real.norm_eq_abs, abs_inv, abs_of_pos hr,
         inv_mul_le_iff₀ hr]
       linarith [mem_ball_zero_iff.mp hx]
-    rw [hφ]; simp [hη_one hx_cb, L]
-  · rw [hφ]; simp [hu_out x hx]
+    rw [hφ]; simp [u, hη_one hx_cb, L]
+  · rw [hφ, hu_zero x hx, add_zero]
 
 /-- **Connecting `GL(n)^+` linear maps to the identity**:
 for any orientation-preserving continuous linear automorphism `A : E ≃L[ℝ] E` of
@@ -1118,21 +1126,22 @@ private lemma exists_diffeomorph_translate_ball_segment {n : ℕ}
     exact ⟨r / 2, half_pos hr, (closedBall_subset_ball (half_lt_self hr)).trans hrW⟩
   choose r_fn hr_pos hr_sub using h_nbd
   obtain ⟨t, ht⟩ := hseg_comp.elim_finite_subcover
-    (fun z : segment ℝ a b ↦ ball z.1 (r_fn z.1 z.2 / 2)) (fun _ ↦ isOpen_ball)
+    (fun z : segment ℝ a b ↦ ball z.val (r_fn z.val z.property / 2)) (fun _ ↦ isOpen_ball)
     fun z hz ↦ mem_iUnion.mpr ⟨⟨z, hz⟩, mem_ball_self (half_pos (hr_pos z hz))⟩
   have ht_ne : t.Nonempty := by
     by_contra h; rw [Finset.not_nonempty_iff_eq_empty] at h
     have := ht (left_mem_segment ℝ a b); simp [h] at this
-  let r_min : ℝ := t.inf' ht_ne (fun z ↦ r_fn z.1 z.2 / 2)
+  let r_min : ℝ := t.inf' ht_ne (fun z ↦ r_fn z.val z.property / 2)
   let ρ : ℝ := r_min / 2
-  have hρ_pos : 0 < ρ := half_pos ((Finset.lt_inf'_iff _).mpr fun z _ ↦ half_pos (hr_pos z.1 z.2))
+  have hρ_pos : 0 < ρ :=
+      half_pos ((Finset.lt_inf'_iff _).mpr fun z _ ↦ half_pos (hr_pos z.val z.property))
   have hseg_closed : ∀ z ∈ segment ℝ a b, closedBall z (2 * ρ) ⊆ W := fun z hz ↦ by
     obtain ⟨w, hwt, hzw⟩ := by simpa only [mem_iUnion, exists_prop] using ht hz
-    refine Subset.trans (fun x hx ↦ ?_) (hr_sub w.1 w.2)
+    refine Subset.trans (fun x hx ↦ ?_) (hr_sub w.val w.property)
     rw [mem_closedBall] at hx ⊢
-    have hle : 2 * ρ ≤ r_fn w.1 w.2 / 2 :=
+    have hle : 2 * ρ ≤ r_fn w.val w.property / 2 :=
       (show 2 * ρ = r_min by ring).symm ▸ Finset.inf'_le _ hwt
-    linarith [dist_triangle x z w.1, mem_ball.mp hzw]
+    linarith [dist_triangle x z w.val, mem_ball.mp hzw]
   obtain ⟨M₀, hM₀⟩ := exists_nat_gt (‖b - a‖ / (ρ / 2))
   let M : ℕ := M₀ + 1
   have hM_pos : (0 : ℝ) < M := by positivity
@@ -1287,7 +1296,7 @@ private lemma exists_diffeomorph_rearrange_disjoint_fin {n : ℕ} (hn : 2 ≤ n)
         simp only [prefixDiffeo, Diffeomorph.coe_mul, comp_apply, ih (Nat.le_of_succ_le hk),
           H_nat, hkm, ↓reduceDIte, hH_out ⟨k, hkm⟩ x hxK]
     have hH_nat_in : ∀ k, k ≤ m + 1 → ∀ (i : Fin (m + 1)) (x : EuclideanSpace ℝ (Fin n)),
-        x ∈ ball (p i) ε → prefixDiffeo H_nat k x = if i.1 < k then x + (q i - p i) else x := by
+        x ∈ ball (p i) ε → prefixDiffeo H_nat k x = if i.val < k then x + (q i - p i) else x := by
       intro k hk i x hx
       induction k with
       | zero => simp [prefixDiffeo]
@@ -1295,15 +1304,15 @@ private lemma exists_diffeomorph_rearrange_disjoint_fin {n : ℕ} (hn : 2 ≤ n)
         have hkm : k < m + 1 := hk
         simp only [prefixDiffeo, Diffeomorph.coe_mul, comp_apply, ih (Nat.le_of_succ_le hk),
           H_nat, hkm, ↓reduceDIte]
-        rcases lt_trichotomy i.1 k with hik | hik | hik
-        · have hik' : i.1 < k + 1 := Nat.lt_succ_of_lt hik
+        rcases lt_trichotomy i.val k with hik | hik | hik
+        · have hik' : i.val < k + 1 := Nat.lt_succ_of_lt hik
           simp only [hik, hik', ↓reduceIte]
           have hx_q : x + (q i - p i) ∈ ball (q i) ε := by
             simpa only [mem_ball_iff_norm, show x + (q i - p i) - q i = x - p i by abel] using hx
           exact hH_out ⟨k, hkm⟩ _
             ((hδ_disj ⟨k, hkm⟩ i (Fin.ne_of_val_ne hik.ne)).2.notMem_of_mem_left
               (ball_subset_ball (hε_le_δ ⟨k, hkm⟩ i) hx_q))
-        · have hik' : i.1 < k + 1 := hik ▸ Nat.lt_succ_self k
+        · have hik' : i.val < k + 1 := hik ▸ Nat.lt_succ_self k
           simp only [not_lt_of_ge hik.symm.le, hik', ↓reduceIte]
           have hieq : i = ⟨k, hkm⟩ := Fin.ext hik
           subst hieq; exact hH_in ⟨k, hkm⟩ x (ball_subset_ball (hε_le_ε ⟨k, hkm⟩) hx)

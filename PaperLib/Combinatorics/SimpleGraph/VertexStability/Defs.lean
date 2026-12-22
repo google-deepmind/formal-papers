@@ -95,6 +95,11 @@ and clique number on canonical `SimpleGraph` carriers:
   `SimpleGraph.indepChromaticVertexStability_pathGraph_four`,
   `SimpleGraph.cliqueVertexStability_pathGraph_four`,
   `SimpleGraph.indepCliqueVertexStability_pathGraph_four`.
+
+## References
+
+* Stijn Cambie, John Haslegrave, Ross J. Kang, *When removing an independent set is optimal for
+  reducing the chromatic number*, arXiv:2203.13833 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -120,10 +125,10 @@ private lemma enatCliqueNum_le_of_iso {V W : Type*} {G : SimpleGraph V} {H : Sim
     (f : G ≃g H) : enatCliqueNum G ≤ enatCliqueNum H := by
   classical
   refine iSup₂_le fun n ⟨s, hs⟩ ↦ le_iSup₂_of_le n ⟨s.map f.toEquiv.toEmbedding,
-    ⟨fun _ ha _ hb hab ↦ ?_, by simpa using hs.2⟩⟩ le_rfl
+    ⟨fun _ ha _ hb hab ↦ ?_, by simpa using hs.card_eq⟩⟩ le_rfl
   obtain ⟨a, ha', rfl⟩ := Finset.mem_map.mp ha
   obtain ⟨b, hb', rfl⟩ := Finset.mem_map.mp hb
-  exact f.map_rel_iff.mpr (hs.1 ha' hb' (fun h ↦ hab (congrArg f h)))
+  exact f.map_rel_iff.mpr (hs.isClique ha' hb' (fun h ↦ hab (congrArg f h)))
 
 private lemma enatCliqueNum_congr {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
     (e : G ≃g H) : enatCliqueNum G = enatCliqueNum H :=
@@ -132,7 +137,7 @@ private lemma enatCliqueNum_congr {V W : Type*} {G : SimpleGraph V} {H : SimpleG
 private lemma enatCliqueNum_of_isEmpty {V : Type*} [IsEmpty V] (G : SimpleGraph V) :
     enatCliqueNum G = 0 :=
   nonpos_iff_eq_zero.mp <| iSup₂_le fun n ⟨s, hs⟩ ↦ by
-    rw [s.eq_empty_of_isEmpty] at hs; simp [← hs.2]
+    rw [s.eq_empty_of_isEmpty] at hs; simp [← hs.card_eq]
 
 /-- The **chromatic vertex stability number** $\mathrm{vs}_\chi(G) \in \mathbb{N}_\infty$: the
 minimum cardinality of a vertex subset $S \subseteq V$ whose deletion strictly lowers the
@@ -529,7 +534,7 @@ theorem cliqueNum_induce_compl_lt_iff {V : Type*} [Finite V] [DecidableEq V]
     obtain ⟨x, hx⟩ := hhit _ hK'
     obtain ⟨hxS, hxK⟩ := Finset.mem_inter.mp hx
     obtain ⟨y, _, rfl⟩ := Finset.mem_map.mp hxK
-    exact y.2 (Finset.mem_coe.mpr hxS)
+    exact y.property (Finset.mem_coe.mpr hxS)
 
 /-- If a `Finset` `S` intersects every `G.cliqueNum`-clique of a finite graph `G`, then
 `G.cliqueVertexStability ≤ #S`. -/
@@ -572,10 +577,10 @@ section IsoTransfer
 
 private def isoInduceCompl {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H)
     (S : Set V) : G.induce Sᶜ ≃g H.induce (e '' S)ᶜ where
-  toFun x := ⟨e x.1, by rintro ⟨y, hy, hyx⟩; exact x.2 (e.injective hyx ▸ hy)⟩
-  invFun y := ⟨e.symm y.1, fun hx ↦ y.2 ⟨e.symm y.1, hx, e.apply_symm_apply y.1⟩⟩
-  left_inv x := Subtype.ext (e.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (e.apply_symm_apply y.1)
+  toFun x := ⟨e x.val, by rintro ⟨y, hy, hyx⟩; exact x.property (e.injective hyx ▸ hy)⟩
+  invFun y := ⟨e.symm y.val, fun hx ↦ y.property ⟨e.symm y.val, hx, e.apply_symm_apply y.val⟩⟩
+  left_inv x := Subtype.ext (e.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (e.apply_symm_apply y.val)
   map_rel_iff' := fun {_ _} ↦ e.map_rel_iff'
 
 private lemma isIndepSet_image_iso {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
@@ -659,20 +664,12 @@ theorem cliqueVertexStability_le_indepCliqueVertexStability {V : Type*}
     (G : SimpleGraph V) : G.cliqueVertexStability ≤ G.indepCliqueVertexStability :=
   le_iInf₂ fun S _ ↦ le_iInf fun hlt ↦ iInf₂_le S hlt
 
-private def isoInduceUniv {V : Type*} (G : SimpleGraph V) :
-    G.induce (Set.univ : Set V) ≃g G where
-  toFun x := x.1
-  invFun x := ⟨x, trivial⟩
-  left_inv _ := Subtype.ext rfl
-  right_inv _ := rfl
-  map_rel_iff' := Iff.rfl
-
 /-- Every simple graph satisfies `1 ≤ G.chromaticVertexStability` (deleting `∅` never lowers
 `G.chromaticNumber`). -/
 theorem one_le_chromaticVertexStability {V : Type*} (G : SimpleGraph V) :
     1 ≤ G.chromaticVertexStability := le_iInf₂ fun S hlt ↦ by
   rcases S.eq_empty_or_nonempty with rfl | hne
-  · rw [Set.compl_empty, chromaticNumber_congr (isoInduceUniv G)] at hlt
+  · rw [Set.compl_empty, chromaticNumber_congr (induceUnivIso G)] at hlt
     exact (lt_irrefl _ hlt).elim
   · exact Set.one_le_encard_iff_nonempty.mpr hne
 
@@ -688,7 +685,7 @@ theorem one_le_cliqueVertexStability {V : Type*} (G : SimpleGraph V) :
     1 ≤ G.cliqueVertexStability := le_iInf₂ fun S hlt ↦ by
   rcases S.eq_empty_or_nonempty with rfl | hne
   · have hlt' : enatCliqueNum (G.induce (∅ : Set V)ᶜ) < enatCliqueNum G := hlt
-    rw [Set.compl_empty, enatCliqueNum_congr (isoInduceUniv G)] at hlt'
+    rw [Set.compl_empty, enatCliqueNum_congr (induceUnivIso G)] at hlt'
     exact (lt_irrefl _ hlt').elim
   · exact Set.one_le_encard_iff_nonempty.mpr hne
 
@@ -763,7 +760,7 @@ theorem isIndepSet_and_colorable_induce_compl_iff_exists_coloring {k : ℕ} (hk 
   · subst hS
     refine ⟨C.isIndepSet_colorClass i, ?_⟩
     let D : (G.induce (C.colorClass i)ᶜ).Coloring {j : Fin (m + 1) // j ≠ i} :=
-      Coloring.mk (fun v ↦ ⟨C v.1, v.2⟩)
+      Coloring.mk (fun v ↦ ⟨C v.val, v.property⟩)
         (fun {x y} hxy hEq ↦ C.valid hxy (congrArg Subtype.val hEq))
     exact D.colorable.mono (by simp)
 
@@ -876,7 +873,7 @@ theorem chromaticVertexStability_eq_one_iff {V : Type*} {G : SimpleGraph V} :
   have h2 : (2 : ℕ∞) ≤ G.chromaticVertexStability := le_iInf₂ fun S hlt ↦ by
     by_contra! hlt2
     rcases Set.encard_le_one_iff_eq.mp (Order.le_of_lt_add_one hlt2) with rfl | ⟨v, rfl⟩
-    · rw [Set.compl_empty, chromaticNumber_congr (isoInduceUniv G)] at hlt; exact lt_irrefl _ hlt
+    · rw [Set.compl_empty, chromaticNumber_congr (induceUnivIso G)] at hlt; exact lt_irrefl _ hlt
     · exact lt_irrefl _ (hlt.trans_le (hno v))
   exact absurd (h ▸ h2 : (2 : ℕ∞) ≤ 1) (by decide)
 
@@ -909,7 +906,7 @@ theorem cliqueVertexStability_eq_one_iff {V : Type*} [Finite V] {G : SimpleGraph
     refine le_iInf₂ fun S hlt ↦ ?_
     by_contra! hlt2
     rcases Set.encard_le_one_iff_eq.mp (Order.le_of_lt_add_one hlt2) with rfl | ⟨v, rfl⟩
-    · rw [Set.compl_empty, cliqueNum_congr (isoInduceUniv G)] at hlt; exact lt_irrefl _ hlt
+    · rw [Set.compl_empty, cliqueNum_congr (induceUnivIso G)] at hlt; exact lt_irrefl _ hlt
     · exact lt_irrefl _ (hlt.trans_le (hno v))
   exact absurd (h ▸ h2 : (2 : ℕ∞) ≤ 1) (by decide)
 
@@ -1013,7 +1010,7 @@ theorem chromaticVertexStability_sum_eq_left_of_lt {V W : Type*} {G : SimpleGrap
     have hpreR : Sum.inr ⁻¹' S = ∅ := by ext w; simp [S]
     have hlt' : ((G ⊕g H).induce Sᶜ).chromaticNumber < (G ⊕g H).chromaticNumber := by
       rw [chromaticNumber_congr (isoInduceSum G H S), chromaticNumber_sum, hpreL, hpreR,
-        Set.compl_empty, chromaticNumber_congr (isoInduceUniv H),
+        Set.compl_empty, chromaticNumber_congr (induceUnivIso H),
         chromaticNumber_sum_eq_left_of_lt h]
       exact max_lt hlt₀ h
     exact ((G ⊕g H).chromaticVertexStability_le_encard_of_lt hlt').trans_eq
@@ -1046,7 +1043,7 @@ theorem indepChromaticVertexStability_sum_eq_left_of_lt {V W : Type*} {G : Simpl
       exact hI₀ ha hb (fun heq ↦ hab (congrArg Sum.inl heq)) (sum_adj_inl.mp hadj)
     have hlt' : ((G ⊕g H).induce Sᶜ).chromaticNumber < (G ⊕g H).chromaticNumber := by
       rw [chromaticNumber_congr (isoInduceSum G H S), chromaticNumber_sum, hpreL, hpreR,
-        Set.compl_empty, chromaticNumber_congr (isoInduceUniv H),
+        Set.compl_empty, chromaticNumber_congr (induceUnivIso H),
         chromaticNumber_sum_eq_left_of_lt h]
       exact max_lt hlt₀ h
     exact ((G ⊕g H).indepChromaticVertexStability_le_encard_of_lt hIS hlt').trans_eq
@@ -1067,18 +1064,6 @@ theorem indepChromaticVertexStability_sum_eq_right_of_lt {V W : Type*} {G : Simp
   Iso.sumComm.indepChromaticVertexStability_eq.trans
     (indepChromaticVertexStability_sum_eq_left_of_lt h)
 
-private lemma degree_sum_inl {V W : Type*} [Fintype V] [Fintype W] (G : SimpleGraph V)
-    (H : SimpleGraph W) [DecidableRel G.Adj] [DecidableRel H.Adj] (v : V) :
-    (G ⊕g H).degree (.inl v) = G.degree v := by
-  rw [← ncard_neighborSet, ← ncard_neighborSet, neighborSet_sum_inl,
-    Set.ncard_image_of_injective _ Sum.inl_injective]
-
-private lemma degree_sum_inr {V W : Type*} [Fintype V] [Fintype W] (G : SimpleGraph V)
-    (H : SimpleGraph W) [DecidableRel G.Adj] [DecidableRel H.Adj] (w : W) :
-    (G ⊕g H).degree (.inr w) = H.degree w := by
-  rw [← ncard_neighborSet, ← ncard_neighborSet, neighborSet_sum_inr,
-    Set.ncard_image_of_injective _ Sum.inr_injective]
-
 /-- The maximum degree of a disjoint union `G ⊕g H` of finite simple graphs is
 `max G.maxDegree H.maxDegree`. -/
 theorem maxDegree_sum {V W : Type*} [Fintype V] [Fintype W] (G : SimpleGraph V)
@@ -1091,11 +1076,11 @@ theorem maxDegree_sum {V W : Type*} [Fintype V] [Fintype W] (G : SimpleGraph V)
   · cases isEmpty_or_nonempty V
     · simp
     · obtain ⟨v, hv⟩ := G.exists_maximal_degree_vertex
-      exact hv ▸ degree_sum_inl G H v ▸ (G ⊕g H).degree_le_maxDegree (.inl v)
+      exact hv ▸ degree_sum_inl (G := G) (H := H) v ▸ (G ⊕g H).degree_le_maxDegree (.inl v)
   · cases isEmpty_or_nonempty W
     · simp
     · obtain ⟨w, hw⟩ := H.exists_maximal_degree_vertex
-      exact hw ▸ degree_sum_inr G H w ▸ (G ⊕g H).degree_le_maxDegree (.inr w)
+      exact hw ▸ degree_sum_inr (G := G) (H := H) w ▸ (G ⊕g H).degree_le_maxDegree (.inr w)
 
 end DisjointUnion
 

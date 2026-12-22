@@ -194,15 +194,8 @@ private lemma memLp_two_of_measure_eq {P Q : @Measure Ω mΩ} {m : MeasurableSpa
   have htrim : Q.trim hm = P.trim hm :=
     @Measure.ext Ω m _ _ fun A hA ↦ by
       rw [trim_measurableSet_eq hm hA, trim_measurableSet_eq hm hA, heq A hA]
-  rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal (μ := Q) (by norm_num) (by norm_num)
-    (hf.mono hm).aestronglyMeasurable]
-  have hlt : eLpNorm f 2 P < ∞ := hfP
-  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (μ := P) (by norm_num) (by norm_num)
-    (hf.mono hm).aestronglyMeasurable] at hlt
-  have hme : Measurable[m] (fun ω ↦ ‖f ω‖ₑ ^ (2 : ℝ)) := hf.eNorm.pow_const (2 : ℝ)
-  have hle : ∫⁻ ω, ‖f ω‖ₑ ^ (2 : ℝ) ∂Q = ∫⁻ ω, ‖f ω‖ₑ ^ (2 : ℝ) ∂P := by
-    rw [← lintegral_trim hm hme, htrim, lintegral_trim hm hme]
-  simpa only [ENNReal.toReal_ofNat, hle] using hlt
+  rw [memLp_iff, ← inhmgELpNorm_trim hm hf, htrim, inhmgELpNorm_trim hm hf]
+  exact hfP
 
 private lemma ae_eq_zero_of_measure_eq {P Q : @Measure Ω mΩ} {m : MeasurableSpace Ω}
     (heq : ∀ A, MeasurableSet[m] A → Q A = P A) {f : Ω → ℝ} (hf : StronglyMeasurable[m] f)
@@ -305,7 +298,7 @@ private lemma isCenteredL2Martingale_singleJump {Ω : Type*} [Finite Ω] [mΩ : 
     by_cases ht : t₁ ≤ t
     · simp only [ht, ↓reduceIte]; rw [htop t ht]; exact Measurable.of_discrete.stronglyMeasurable
     · simp only [ht, ↓reduceIte]; exact stronglyMeasurable_const
-  refine ⟨⟨⟨hadp, fun s t hst ↦ ?_⟩, fun _ ↦ MemLp.of_discrete⟩,
+  refine ⟨⟨⟨hadp, fun {s t} hst ↦ ?_⟩, fun _ ↦ MemLp.of_discrete⟩,
     .of_forall fun ω ↦ by simp [not_le.mpr ht₁]⟩
   by_cases hs : t₁ ≤ s
   · have ht : t₁ ≤ t := hs.trans hst
@@ -391,25 +384,26 @@ theorem davisVaraiyaMultiplicity_singleJump_eq_card_sub_one {Ω : Type*} [Fintyp
   · let b : Module.Basis (Fin (Fintype.card Ω - 1)) ℝ V :=
       (Module.finBasis ℝ V).reindex (finCongr hfinrank_V)
     let M : Fin (Fintype.card Ω - 1) → ℝ≥0 → Ω → ℝ :=
-      fun i t ω ↦ if t₁ ≤ t then (b i).1 ω else 0
+      fun i t ω ↦ if t₁ ≤ t then (b i).val ω else 0
     refine davisVaraiyaMultiplicity_le_of_isMartingaleGeneratingFamily (M := M) ⟨?_, ?_⟩
     · intro i
-      exact isCenteredL2Martingale_singleJump ht₁ hbot htop (LinearMap.mem_ker.mp (b i).2)
+      exact isCenteredL2Martingale_singleJump ht₁ hbot htop (LinearMap.mem_ker.mp (b i).property)
     · intro Y hY horth t _
       have hY1_V : Y t₁ ∈ V := LinearMap.mem_ker.mpr (hY.integral_eq_zero zero_le)
-      have horth_b : ∀ i, ∫ ω, Y t₁ ω * (b i).1 ω ∂P = 0 := fun i ↦ by
+      have horth_b : ∀ i, ∫ ω, Y t₁ ω * (b i).val ω ∂P = 0 := fun i ↦ by
         have h1 := (isStronglyOrthogonal_singleJump_iff hP ht₁ hbot htop hY
-          (isCenteredL2Martingale_singleJump ht₁ hbot htop (LinearMap.mem_ker.mp (b i).2))).mp
+          (isCenteredL2Martingale_singleJump ht₁ hbot htop (LinearMap.mem_ker.mp
+              (b i).property))).mp
           (horth i)
         simpa [M] using h1
       let pairL : V →ₗ[ℝ] ℝ :=
-        { toFun := fun v ↦ ∫ ω, Y t₁ ω * v.1 ω ∂P
+        { toFun := fun v ↦ ∫ ω, Y t₁ ω * v.val ω ∂P
           map_add' := fun u v ↦ by
             simp only [Submodule.coe_add, Pi.add_apply, mul_add]
             exact integral_add Integrable.of_finite Integrable.of_finite
           map_smul' := fun c u ↦ by
             simp only [SetLike.val_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
-            have : (fun ω ↦ Y t₁ ω * (c * u.1 ω)) = fun ω ↦ c * (Y t₁ ω * u.1 ω) := by
+            have : (fun ω ↦ Y t₁ ω * (c * u.val ω)) = fun ω ↦ c * (Y t₁ ω * u.val ω) := by
               ext ω; ring
             rw [this, integral_const_mul] }
       have hpair_zero : pairL ⟨Y t₁, hY1_V⟩ = 0 := by
@@ -435,13 +429,13 @@ theorem davisVaraiyaMultiplicity_singleJump_eq_card_sub_one {Ω : Type*} [Fintyp
     by_contra hlt
     push Not at hlt
     let evalL : V →ₗ[ℝ] (Fin k → ℝ) :=
-      { toFun := fun v i ↦ ∫ ω, v.1 ω * M i t₁ ω ∂P
+      { toFun := fun v i ↦ ∫ ω, v.val ω * M i t₁ ω ∂P
         map_add' := fun u v ↦ funext fun i ↦ by
           simp only [Submodule.coe_add, Pi.add_apply, add_mul, Pi.add_apply]
           exact integral_add Integrable.of_finite Integrable.of_finite
         map_smul' := fun c u ↦ funext fun i ↦ by
           simp only [SetLike.val_smul, Pi.smul_apply, smul_eq_mul, Pi.smul_apply, RingHom.id_apply]
-          have : (fun ω ↦ c * u.1 ω * M i t₁ ω) = fun ω ↦ c * (u.1 ω * M i t₁ ω) := by
+          have : (fun ω ↦ c * u.val ω * M i t₁ ω) = fun ω ↦ c * (u.val ω * M i t₁ ω) := by
             ext ω; ring
           rw [this, integral_const_mul] }
     have hker_pos : 0 < Module.finrank ℝ (LinearMap.ker evalL) := by
@@ -454,10 +448,10 @@ theorem davisVaraiyaMultiplicity_singleJump_eq_card_sub_one {Ω : Type*} [Fintyp
     have hker_nt : Nontrivial (LinearMap.ker evalL) :=
       Module.nontrivial_of_finrank_pos hker_pos
     obtain ⟨⟨v, hv_ker⟩, hv_ne⟩ := exists_ne (0 : LinearMap.ker evalL)
-    have hv_val_ne : v.1 ≠ 0 := fun h0 ↦ hv_ne (Subtype.ext (Subtype.ext h0))
-    let Y : ℝ≥0 → Ω → ℝ := fun t ω ↦ if t₁ ≤ t then v.1 ω else 0
+    have hv_val_ne : v.val ≠ 0 := fun h0 ↦ hv_ne (Subtype.ext (Subtype.ext h0))
+    let Y : ℝ≥0 → Ω → ℝ := fun t ω ↦ if t₁ ≤ t then v.val ω else 0
     have hY : IsCenteredL2Martingale ℱ P 0 Y :=
-      isCenteredL2Martingale_singleJump ht₁ hbot htop (LinearMap.mem_ker.mp v.2)
+      isCenteredL2Martingale_singleJump ht₁ hbot htop (LinearMap.mem_ker.mp v.property)
     have horth : ∀ i, IsStronglyOrthogonalMartingales ℱ P 0 Y (M i) := fun i ↦ by
       rw [isStronglyOrthogonal_singleJump_iff hP ht₁ hbot htop hY (hM.1 i)]
       have hi := congrFun (LinearMap.mem_ker.mp hv_ker) i
@@ -559,15 +553,15 @@ private lemma jointIteratedJumpBracket_dCoin {d : ℕ} {I J : Finset (Fin d)} (h
   · by_cases ht : (1 : ℝ≥0) ≤ t <;> simp [ht, dCoinJump]
   · intro s hs; simp [prod_dCoinJump_eq_zero hI hs ω]
 
-private lemma dCoinFiltration_joinᵢ_bot (d : ℕ) {t : ℝ≥0} (ht : t < 1) :
-    Filtration.joinᵢ (dCoinFiltration d) t = ⊥ := by
-  rw [Filtration.joinᵢ_apply]
+private lemma dCoinFiltration_iSup_bot (d : ℕ) {t : ℝ≥0} (ht : t < 1) :
+    (⨆ k, dCoinFiltration d k) t = ⊥ := by
+  rw [Filtration.iSup_apply]
   refine le_antisymm (iSup_le fun k ↦ ?_) bot_le
   change (if t < 1 then ⊥ else _) ≤ ⊥; simp [ht]
 
-private lemma dCoinFiltration_joinᵢ_top (d : ℕ) {t : ℝ≥0} (ht : 1 ≤ t) :
-    Filtration.joinᵢ (dCoinFiltration d) t = (inferInstance : MeasurableSpace (Fin d → Bool)) := by
-  rw [Filtration.joinᵢ_apply]
+private lemma dCoinFiltration_iSup_top (d : ℕ) {t : ℝ≥0} (ht : 1 ≤ t) :
+    (⨆ k, dCoinFiltration d k) t = (inferInstance : MeasurableSpace (Fin d → Bool)) := by
+  rw [Filtration.iSup_apply]
   have h1 : ∀ k : Fin d, dCoinFiltration d k t =
       MeasurableSpace.comap (fun ω : Fin d → Bool ↦ ω k) inferInstance := fun k ↦ by
     change (if t < 1 then ⊥ else _) = _; rw [ite_eq_right (not_lt.mpr ht)]
@@ -597,7 +591,7 @@ theorem davisVaraiyaMultiplicity_dCoinFiltration_factor (d : ℕ) (k : Fin d) :
         exact (Measurable.of_discrete (f := fun b : Bool ↦ if b then (1 : ℝ) else -1)).comp
           (comap_measurable _) |>.stronglyMeasurable
       · simp only [M₀, ht, ↓reduceIte]; exact stronglyMeasurable_const
-    refine ⟨⟨⟨hadp, fun s t hst ↦ ?_⟩, fun _ ↦ MemLp.of_discrete⟩,
+    refine ⟨⟨⟨hadp, fun {s t} hst ↦ ?_⟩, fun _ ↦ MemLp.of_discrete⟩,
       .of_forall fun ω ↦ by simp [M₀]⟩
     by_cases hs : 1 ≤ s
     · have ht : 1 ≤ t := hs.trans hst
@@ -663,32 +657,32 @@ theorem duffieSpanningNumber_dCoinFiltration_factor (d : ℕ) (k : Fin d) :
   rw [duffieSpanningNumber_def, davisVaraiyaMultiplicity_dCoinFiltration_factor]; norm_num
 
 /-- **Exact Davis–Varaiya multiplicity `2 ^ d - 1`** of the simultaneous independent join
-`Filtration.joinᵢ (dCoinFiltration d)` of `d` multiplicity-1 filtrations. -/
-theorem davisVaraiyaMultiplicity_joinᵢ_dCoinFiltration (d : ℕ) :
-    davisVaraiyaMultiplicity (Filtration.joinᵢ (dCoinFiltration d)) (dCoinMeasure d) 0 =
+`⨆ k, dCoinFiltration d k` of `d` multiplicity-1 filtrations. -/
+theorem davisVaraiyaMultiplicity_iSup_dCoinFiltration (d : ℕ) :
+    davisVaraiyaMultiplicity (⨆ k, dCoinFiltration d k) (dCoinMeasure d) 0 =
       ((2 ^ d - 1 : ℕ) : ℕ∞) := by
   rw [davisVaraiyaMultiplicity_singleJump_eq_card_sub_one (dCoinMeasure_singleton_pos d)
-    (by norm_num : (0 : ℝ≥0) < 1) (fun _ ht ↦ dCoinFiltration_joinᵢ_bot d ht)
-    (fun _ ht ↦ dCoinFiltration_joinᵢ_top d ht)]
+    (by norm_num : (0 : ℝ≥0) < 1) (fun _ ht ↦ dCoinFiltration_iSup_bot d ht)
+    (fun _ ht ↦ dCoinFiltration_iSup_top d ht)]
   simp [Fintype.card_bool, Fintype.card_fin]
 
-/-- **Exact Duffie spanning number `2 ^ d`** of `Filtration.joinᵢ (dCoinFiltration d)`. -/
-theorem duffieSpanningNumber_joinᵢ_dCoinFiltration (d : ℕ) :
-    duffieSpanningNumber (Filtration.joinᵢ (dCoinFiltration d)) (dCoinMeasure d) 0 =
+/-- **Exact Duffie spanning number `2 ^ d`** of `⨆ k, dCoinFiltration d k`. -/
+theorem duffieSpanningNumber_iSup_dCoinFiltration (d : ℕ) :
+    duffieSpanningNumber (⨆ k, dCoinFiltration d k) (dCoinMeasure d) 0 =
       ((2 ^ d : ℕ) : ℕ∞) := by
   rw [duffieSpanningNumber_singleJump_eq_card (dCoinMeasure_singleton_pos d)
-    (by norm_num : (0 : ℝ≥0) < 1) (fun _ ht ↦ dCoinFiltration_joinᵢ_bot d ht)
-    (fun _ ht ↦ dCoinFiltration_joinᵢ_top d ht)]
+    (by norm_num : (0 : ℝ≥0) < 1) (fun _ ht ↦ dCoinFiltration_iSup_bot d ht)
+    (fun _ ht ↦ dCoinFiltration_iSup_top d ht)]
   simp [Fintype.card_bool, Fintype.card_fin]
 
 /-- **Explicit iterated-jump orthogonal generating basis**: the `2 ^ d - 1` iterated jump brackets
 `iteratedJumpBracket (dCoinJump d) J` indexed by nonempty `J : Finset (Fin d)` form a pairwise
-strongly orthogonal martingale generating family for `Filtration.joinᵢ (dCoinFiltration d)`. -/
+strongly orthogonal martingale generating family for `⨆ k, dCoinFiltration d k`. -/
 theorem isPairwiseStronglyOrthogonal_and_generating_iteratedJumpBracket_dCoin (d : ℕ) :
-    IsPairwiseStronglyOrthogonal (Filtration.joinᵢ (dCoinFiltration d)) (dCoinMeasure d) 0
-      (fun J : {J : Finset (Fin d) // J.Nonempty} ↦ iteratedJumpBracket (dCoinJump d) J.1) ∧
-    IsMartingaleGeneratingFamily (Filtration.joinᵢ (dCoinFiltration d)) (dCoinMeasure d) 0
-      (fun J : {J : Finset (Fin d) // J.Nonempty} ↦ iteratedJumpBracket (dCoinJump d) J.1) := by
+    IsPairwiseStronglyOrthogonal (⨆ k, dCoinFiltration d k) (dCoinMeasure d) 0
+      (fun J : {J : Finset (Fin d) // J.Nonempty} ↦ iteratedJumpBracket (dCoinJump d) J.val) ∧
+    IsMartingaleGeneratingFamily (⨆ k, dCoinFiltration d k) (dCoinMeasure d) 0
+      (fun J : {J : Finset (Fin d) // J.Nonempty} ↦ iteratedJumpBracket (dCoinJump d) J.val) := by
   have hInd := iIndep_dCoinFiltration d
   have hΔm : ∀ (k : Fin d) (s : ℝ≥0), StronglyMeasurable[dCoinFiltration d k s]
       (dCoinJump d k s) := fun k s ↦ by
@@ -722,9 +716,9 @@ theorem isPairwiseStronglyOrthogonal_and_generating_iteratedJumpBracket_dCoin (d
       rw [hint0]; rfl
     · rw [show dCoinJump d k s = 0 from funext fun ω ↦ by simp [dCoinJump, hs], condExp_zero]
   have hL2 (J : Finset (Fin d)) (hJ : J.Nonempty) :
-      IsCenteredL2Martingale (Filtration.joinᵢ (dCoinFiltration d)) (dCoinMeasure d) 0
+      IsCenteredL2Martingale (⨆ k, dCoinFiltration d k) (dCoinMeasure d) 0
         (iteratedJumpBracket (dCoinJump d) J) :=
-    ⟨⟨martingale_iteratedJumpBracket_joinᵢ hInd hJ (Set.countable_singleton 1)
+    ⟨⟨martingale_iteratedJumpBracket_iSup hInd hJ (Set.countable_singleton 1)
       (fun s hs ω ↦ prod_dCoinJump_eq_zero hJ (Set.mem_singleton_iff.not.mp hs) ω)
       hΔm (fun _ _ ↦ Integrable.of_finite) hjump0
       (fun t ω ↦ summable_of_ne_finset_zero (s := {(1 : ℝ≥0)}) fun s hs ↦ by
@@ -733,7 +727,7 @@ theorem isPairwiseStronglyOrthogonal_and_generating_iteratedJumpBracket_dCoin (d
       fun _ ↦ MemLp.of_discrete⟩,
       .of_forall fun ω ↦ by rw [iteratedJumpBracket_dCoin hJ]; simp⟩
   have hcov_pair (I J : Finset (Fin d)) (hI : I.Nonempty) (hJ : J.Nonempty) :
-      IsCovariationBracket (Filtration.joinᵢ (dCoinFiltration d)) (dCoinMeasure d) 0
+      IsCovariationBracket (⨆ k, dCoinFiltration d k) (dCoinMeasure d) 0
         (iteratedJumpBracket (dCoinJump d) I) (iteratedJumpBracket (dCoinJump d) J)
         (jointIteratedJumpBracket (dCoinJump d) I J) := by
     have hmul_eq (t : ℝ≥0) : jointIteratedJumpBracket (dCoinJump d) I J t =
@@ -750,21 +744,22 @@ theorem isPairwiseStronglyOrthogonal_and_generating_iteratedJumpBracket_dCoin (d
           iteratedJumpBracket (dCoinJump d) J t ω -
           jointIteratedJumpBracket (dCoinJump d) I J t ω) = 0 from
         funext fun t ↦ funext fun ω ↦ by rw [hmul_eq t]; exact sub_self _) ▸ martingale_zero ℝ _ _⟩
-  have hpair : IsPairwiseStronglyOrthogonal (Filtration.joinᵢ (dCoinFiltration d))
+  have hpair : IsPairwiseStronglyOrthogonal (⨆ k, dCoinFiltration d k)
       (dCoinMeasure d) 0
-      (fun J : {J : Finset (Fin d) // J.Nonempty} ↦ iteratedJumpBracket (dCoinJump d) J.1) := by
+      (fun J : {J : Finset (Fin d) // J.Nonempty} ↦ iteratedJumpBracket (dCoinJump d) J.val) := by
     intro I J hne
     exact isStronglyOrthogonalMartingales_iteratedJumpBracket_of_ne hInd
       (Subtype.coe_ne_coe.mpr hne)
       (Set.countable_singleton 1)
-      (fun s hs ω ↦ by simp [prod_dCoinJump_eq_zero I.2 (Set.mem_singleton_iff.not.mp hs) ω])
+      (fun s hs ω ↦ by simp [prod_dCoinJump_eq_zero I.property (Set.mem_singleton_iff.not.mp hs) ω])
       hΔm (fun _ _ ↦ Integrable.of_finite) (fun _ _ _ _ ↦ Integrable.of_finite) hjump0
       (fun t ω ↦ summable_of_ne_finset_zero (s := {(1 : ℝ≥0)}) fun s hs ↦ by
-        simp [prod_dCoinJump_eq_zero I.2 (Finset.mem_singleton.not.mp hs) ω])
+        simp [prod_dCoinJump_eq_zero I.property (Finset.mem_singleton.not.mp hs) ω])
       (fun _ _ _ ↦ (Set.finite_singleton (1 : ℝ≥0)).to_subtype |> fun _ ↦
         hasSum_fintype _ |>.summable)
-      (hL2 I.1 I.2).1 (hL2 J.1 J.2).1 (hcov_pair I.1 J.1 I.2 J.2) (Or.inl (hL2 I.1 I.2).2)
-  refine ⟨hpair, fun J ↦ hL2 J.1 J.2, fun Y hY horth t _ ↦ ?_⟩
+      (hL2 I.val I.property).1 (hL2 J.val J.property).1
+          (hcov_pair I.val J.val I.property J.property) (Or.inl (hL2 I.val I.property).2)
+  refine ⟨hpair, fun J ↦ hL2 J.val J.property, fun Y hY horth t _ ↦ ?_⟩
   let meanMap : ((Fin d → Bool) → ℝ) →ₗ[ℝ] ℝ :=
     { toFun := fun f ↦ ∫ ω, f ω ∂(dCoinMeasure d)
       map_add' := fun f g ↦ integral_add Integrable.of_finite Integrable.of_finite
@@ -779,36 +774,37 @@ theorem isPairwiseStronglyOrthogonal_and_generating_iteratedJumpBracket_dCoin (d
         Fintype.card_fun, Fintype.card_bool, Fintype.card_fin] at h
     omega
   let v : {J : Finset (Fin d) // J.Nonempty} → V := fun J ↦
-    ⟨iteratedJumpBracket (dCoinJump d) J.1 1,
-      LinearMap.mem_ker.mpr ((hL2 J.1 J.2).integral_eq_zero zero_le)⟩
+    ⟨iteratedJumpBracket (dCoinJump d) J.val 1,
+      LinearMap.mem_ker.mpr ((hL2 J.val J.property).integral_eq_zero zero_le)⟩
   have hv_norm (J : {J : Finset (Fin d) // J.Nonempty}) :
-      ∫ ω, (v J).1 ω * (v J).1 ω ∂(dCoinMeasure d) = 1 := by
-    have hpt (ω : Fin d → Bool) : (v J).1 ω * (v J).1 ω = 1 := by
-      simp only [v, iteratedJumpBracket_dCoin J.2, le_refl, ↓reduceIte, ← Finset.prod_mul_distrib]
+      ∫ ω, (v J).val ω * (v J).val ω ∂(dCoinMeasure d) = 1 := by
+    have hpt (ω : Fin d → Bool) : (v J).val ω * (v J).val ω = 1 := by
+      simp only [v, iteratedJumpBracket_dCoin J.property, le_refl, ↓reduceIte, ←
+          Finset.prod_mul_distrib]
       exact Finset.prod_eq_one fun k _ ↦ by cases ω k <;> norm_num
     simp_rw [hpt, integral_const, smul_eq_mul, probReal_univ, one_mul]
   have hv_orth {I J : {J : Finset (Fin d) // J.Nonempty}} (hne : I ≠ J) :
-      ∫ ω, (v I).1 ω * (v J).1 ω ∂(dCoinMeasure d) = 0 := by
+      ∫ ω, (v I).val ω * (v J).val ω ∂(dCoinMeasure d) = 0 := by
     have h0 := (hpair hne).martingaleL2Inner_eq_zero
-      ((hL2 I.1 I.2).2.mono fun ω hω ↦ show
-        iteratedJumpBracket (dCoinJump d) I.1 0 ω *
-          iteratedJumpBracket (dCoinJump d) J.1 0 ω = 0 by
-        rw [show iteratedJumpBracket (dCoinJump d) I.1 0 ω = 0 from hω, zero_mul])
+      ((hL2 I.val I.property).2.mono fun ω hω ↦ show
+        iteratedJumpBracket (dCoinJump d) I.val 0 ω *
+          iteratedJumpBracket (dCoinJump d) J.val 0 ω = 0 by
+        rw [show iteratedJumpBracket (dCoinJump d) I.val 0 ω = 0 from hω, zero_mul])
       (T := (1 : ℝ≥0)) zero_le
     simpa only [martingaleL2Inner_apply, RCLike.inner_apply, conj_trivial, mul_comm, v] using h0
   have hv_li : LinearIndependent ℝ v := by
     rw [Fintype.linearIndependent_iff]
     intro c hsum J
-    have h0 : ∫ ω, (∑ I, c I • (v I).1) ω * (v J).1 ω ∂(dCoinMeasure d) = 0 := by
-      have hval : (∑ I, c I • (v I).1) = 0 := by
+    have h0 : ∫ ω, (∑ I, c I • (v I).val) ω * (v J).val ω ∂(dCoinMeasure d) = 0 := by
+      have hval : (∑ I, c I • (v I).val) = 0 := by
         simpa [Submodule.coe_sum] using congrArg Subtype.val hsum
       rw [hval]; simp
-    have hexp : ∫ ω, (∑ I, c I • (v I).1) ω * (v J).1 ω ∂(dCoinMeasure d) =
-        ∑ I, c I * ∫ ω, (v I).1 ω * (v J).1 ω ∂(dCoinMeasure d) := by
-      have hpt : (fun ω ↦ (∑ I, c I • (v I).1) ω * (v J).1 ω) =
-          ∑ I, c I • fun ω ↦ (v I).1 ω * (v J).1 ω := funext fun ω ↦ by
+    have hexp : ∫ ω, (∑ I, c I • (v I).val) ω * (v J).val ω ∂(dCoinMeasure d) =
+        ∑ I, c I * ∫ ω, (v I).val ω * (v J).val ω ∂(dCoinMeasure d) := by
+      have hpt : (fun ω ↦ (∑ I, c I • (v I).val) ω * (v J).val ω) =
+          ∑ I, c I • fun ω ↦ (v I).val ω * (v J).val ω := funext fun ω ↦ by
         simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Finset.sum_mul, mul_assoc]
-      change meanMap (fun ω ↦ (∑ I, c I • (v I).1) ω * (v J).1 ω) = _
+      change meanMap (fun ω ↦ (∑ I, c I • (v I).val) ω * (v J).val ω) = _
       rw [hpt, map_sum]
       exact Finset.sum_congr rfl fun I _ ↦ by
         simp only [map_smul, smul_eq_mul]; rfl
@@ -819,20 +815,20 @@ theorem isPairwiseStronglyOrthogonal_and_generating_iteratedJumpBracket_dCoin (d
     have hfilt : (Finset.univ.filter fun J : Finset (Fin d) ↦ J.Nonempty) =
         (Finset.univ : Finset (Fin d)).powerset.erase ∅ := by
       ext J; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_erase,
-        Finset.mem_powerset, Finset.subset_univ, and_true, Finset.nonempty_iff_ne_empty]
+        Finset.mem_powerset, Finset.subset_univ, and_true, ← Finset.ne_empty_iff_nonempty]
     rw [Fintype.card_subtype, hfilt, Finset.card_erase_of_mem (Finset.empty_mem_powerset _),
       Finset.card_powerset, Finset.card_univ, Fintype.card_fin, hfinrank_V]
   have hspan_top : Submodule.span ℝ (Set.range v) = ⊤ :=
     Submodule.eq_top_of_finrank_eq (by rw [finrank_span_eq_card hv_li, hcard])
   have hY1_V : Y 1 ∈ V := LinearMap.mem_ker.mpr (hY.integral_eq_zero zero_le)
   let pairL : V →ₗ[ℝ] ℝ :=
-    { toFun := fun u ↦ ∫ ω, Y 1 ω * u.1 ω ∂(dCoinMeasure d)
+    { toFun := fun u ↦ ∫ ω, Y 1 ω * u.val ω ∂(dCoinMeasure d)
       map_add' := fun u w ↦ by
         simp only [Submodule.coe_add, Pi.add_apply, mul_add]
         exact integral_add Integrable.of_finite Integrable.of_finite
       map_smul' := fun c u ↦ by
         simp only [SetLike.val_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
-        have : (fun ω ↦ Y 1 ω * (c * u.1 ω)) = fun ω ↦ c * (Y 1 ω * u.1 ω) := by ext ω; ring
+        have : (fun ω ↦ Y 1 ω * (c * u.val ω)) = fun ω ↦ c * (Y 1 ω * u.val ω) := by ext ω; ring
         rw [this, integral_const_mul] }
   have hpair_zero : pairL ⟨Y 1, hY1_V⟩ = 0 := by
     have hmem : (⟨Y 1, hY1_V⟩ : V) ∈ Submodule.span ℝ (Set.range v) := by
@@ -843,7 +839,7 @@ theorem isPairwiseStronglyOrthogonal_and_generating_iteratedJumpBracket_dCoin (d
     rintro _ ⟨J, rfl⟩
     have h0 := (horth J).martingaleL2Inner_eq_zero
       (hY.2.mono fun ω hω ↦ show
-        Y 0 ω * iteratedJumpBracket (dCoinJump d) J.1 0 ω = 0 by
+        Y 0 ω * iteratedJumpBracket (dCoinJump d) J.val 0 ω = 0 by
         rw [show Y 0 ω = 0 from hω, zero_mul])
       (T := (1 : ℝ≥0)) zero_le
     simpa only [pairL, LinearMap.coe_mk, AddHom.coe_mk, v, martingaleL2Inner_apply,
@@ -853,27 +849,27 @@ theorem isPairwiseStronglyOrthogonal_and_generating_iteratedJumpBracket_dCoin (d
       simpa [pairL, Real.norm_eq_abs, sq_abs, sq] using hpair_zero)
   by_cases ht : t < 1
   · exact .of_forall fun ω ↦ ae_eq_const_zero_of_measurable_bot
-      (dCoinFiltration_joinᵢ_bot d ht ▸ hY.1.1.stronglyMeasurable t)
+      (dCoinFiltration_iSup_bot d ht ▸ hY.1.1.stronglyMeasurable t)
       (hY.integral_eq_zero zero_le) ω
   · push Not at ht
     have hce := hY.1.1.condExp_ae_eq ht
-    rw [condExp_of_stronglyMeasurable ((Filtration.joinᵢ (dCoinFiltration d)).le 1)
-      (by rw [dCoinFiltration_joinᵢ_top d le_rfl]; exact Measurable.of_discrete.stronglyMeasurable)
+    rw [condExp_of_stronglyMeasurable ((⨆ k, dCoinFiltration d k).le 1)
+      (by rw [dCoinFiltration_iSup_top d le_rfl]; exact Measurable.of_discrete.stronglyMeasurable)
       Integrable.of_finite] at hce
     exact hce.trans hY1_0
 
 /-- Combinatorial correspondence: `davisVaraiyaMultiplicity` of
-`Filtration.joinᵢ (dCoinFiltration d)` equals the number of nonempty subsets of `Fin d` and the
+`⨆ k, dCoinFiltration d k` equals the number of nonempty subsets of `Fin d` and the
 binomial sum `∑ k ∈ Icc 1 d, d.choose k`. -/
-theorem davisVaraiyaMultiplicity_joinᵢ_dCoinFiltration_eq_card_and_sum (d : ℕ) :
-    davisVaraiyaMultiplicity (Filtration.joinᵢ (dCoinFiltration d)) (dCoinMeasure d) 0 =
+theorem davisVaraiyaMultiplicity_iSup_dCoinFiltration_eq_card_and_sum (d : ℕ) :
+    davisVaraiyaMultiplicity (⨆ k, dCoinFiltration d k) (dCoinMeasure d) 0 =
         (Fintype.card {J : Finset (Fin d) // J.Nonempty} : ℕ∞) ∧
-      davisVaraiyaMultiplicity (Filtration.joinᵢ (dCoinFiltration d)) (dCoinMeasure d) 0 =
+      davisVaraiyaMultiplicity (⨆ k, dCoinFiltration d k) (dCoinMeasure d) 0 =
         ((∑ k ∈ Finset.Icc 1 d, Nat.choose d k : ℕ) : ℕ∞) := by
   have hfilt : (Finset.univ.filter fun J : Finset (Fin d) ↦ J.Nonempty) =
       (Finset.univ : Finset (Fin d)).powerset.erase ∅ := by
     ext J; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_erase,
-      Finset.mem_powerset, Finset.subset_univ, and_true, Finset.nonempty_iff_ne_empty]
+      Finset.mem_powerset, Finset.subset_univ, and_true, ← Finset.ne_empty_iff_nonempty]
   have hcard : Fintype.card {J : Finset (Fin d) // J.Nonempty} = 2 ^ d - 1 := by
     rw [Fintype.card_subtype, hfilt, Finset.card_erase_of_mem (Finset.empty_mem_powerset _),
       Finset.card_powerset, Finset.card_univ, Fintype.card_fin]
@@ -882,24 +878,24 @@ theorem davisVaraiyaMultiplicity_joinᵢ_dCoinFiltration_eq_card_and_sum (d : �
     rw [Finset.sum_range_eq_add_Ico _ (Nat.zero_lt_succ d), Nat.choose_zero_right] at hfull
     change 1 + ∑ k ∈ Finset.Icc 1 d, Nat.choose d k = 2 ^ d at hfull
     omega
-  rw [davisVaraiyaMultiplicity_joinᵢ_dCoinFiltration, hcard, hsum]; exact ⟨rfl, rfl⟩
+  rw [davisVaraiyaMultiplicity_iSup_dCoinFiltration, hcard, hsum]; exact ⟨rfl, rfl⟩
 
 /-- **Concrete `d = 3` witness**: joining `3` independent multiplicity-1 coin filtrations produces
 Davis–Varaiya multiplicity `7 ≠ 3` and Duffie spanning number `8`. -/
 theorem exists_davisVaraiyaMultiplicity_and_duffieSpanningNumber_witness :
     ∃ d : ℕ, 1 < d ∧
       (∀ k : Fin d, davisVaraiyaMultiplicity (dCoinFiltration d k) (dCoinMeasure d) 0 = 1) ∧
-      davisVaraiyaMultiplicity (Filtration.joinᵢ (dCoinFiltration d)) (dCoinMeasure d) 0 = 7 ∧
-      duffieSpanningNumber (Filtration.joinᵢ (dCoinFiltration d)) (dCoinMeasure d) 0 = 8 ∧
+      davisVaraiyaMultiplicity (⨆ k, dCoinFiltration d k) (dCoinMeasure d) 0 = 7 ∧
+      duffieSpanningNumber (⨆ k, dCoinFiltration d k) (dCoinMeasure d) 0 = 8 ∧
       Fintype.card {J : Finset (Fin d) // J.Nonempty} = 7 ∧
-      davisVaraiyaMultiplicity (Filtration.joinᵢ (dCoinFiltration d)) (dCoinMeasure d) 0 ≠ d := by
+      davisVaraiyaMultiplicity (⨆ k, dCoinFiltration d k) (dCoinMeasure d) 0 ≠ d := by
   refine ⟨3, by decide, fun k ↦ davisVaraiyaMultiplicity_dCoinFiltration_factor 3 k, ?_, ?_, ?_, ?_⟩
-  · rw [davisVaraiyaMultiplicity_joinᵢ_dCoinFiltration]; norm_num
-  · rw [duffieSpanningNumber_joinᵢ_dCoinFiltration]; norm_num
-  · have h := (davisVaraiyaMultiplicity_joinᵢ_dCoinFiltration_eq_card_and_sum 3).1
-    rw [davisVaraiyaMultiplicity_joinᵢ_dCoinFiltration] at h
+  · rw [davisVaraiyaMultiplicity_iSup_dCoinFiltration]; norm_num
+  · rw [duffieSpanningNumber_iSup_dCoinFiltration]; norm_num
+  · have h := (davisVaraiyaMultiplicity_iSup_dCoinFiltration_eq_card_and_sum 3).1
+    rw [davisVaraiyaMultiplicity_iSup_dCoinFiltration] at h
     exact (Nat.cast_injective h).symm
-  · rw [davisVaraiyaMultiplicity_joinᵢ_dCoinFiltration]; norm_num
+  · rw [davisVaraiyaMultiplicity_iSup_dCoinFiltration]; norm_num
 
 private def seqCoinFiltration1 :
     Filtration ℝ≥0 (inferInstance : MeasurableSpace (Fin 2 → Bool)) where
@@ -927,7 +923,7 @@ theorem exists_simultaneous_vs_sequential_multiplicity_witness :
   let P := dCoinMeasure 2
   let ℱ₀ := dCoinFiltration 2 0
   let ℱ₁ := seqCoinFiltration1
-  let ℱseq := ℱ₀.join₂ ℱ₁
+  let ℱseq := ℱ₀ ⊔ ℱ₁
   have hP_eq : P = fairCoinPairMeasure := by rfl
   have hint (f : (Fin 2 → Bool) → ℝ) :
       ∫ ω, f ω ∂P = (1 / 4 : ℝ) * (f ![true, true] + f ![true, false] + f ![false, true] +
@@ -949,16 +945,19 @@ theorem exists_simultaneous_vs_sequential_multiplicity_witness :
     · change (if t < 2 then ⊥ else _) ≤ _; split_ifs; exacts [bot_le, le_rfl]
   have hseq_lt1 : ∀ t < (1 : ℝ≥0), ℱseq t = ⊥ := fun t ht ↦ by
     have ht2 : t < 2 := lt_trans ht (by norm_num)
+    rw [show ℱseq t = ℱ₀ t ⊔ ℱ₁ t from Filtration.sup_apply ℱ₀ ℱ₁ t]
     change (if t < 1 then ⊥ else _) ⊔ (if t < 2 then ⊥ else _) = ⊥
     simp [ht, ht2]
   have hseq_Ico : ∀ t : ℝ≥0, 1 ≤ t → t < 2 →
       ℱseq t = MeasurableSpace.comap (fun ω : Fin 2 → Bool ↦ ω 0) inferInstance := by
     intro t ht1 ht2
+    rw [show ℱseq t = ℱ₀ t ⊔ ℱ₁ t from Filtration.sup_apply ℱ₀ ℱ₁ t]
     change (if t < 1 then ⊥ else _) ⊔ (if t < 2 then ⊥ else _) = _
     simp [not_lt.mpr ht1, ht2]
   have hseq_ge2 : ∀ t : ℝ≥0, 2 ≤ t →
       ℱseq t = (inferInstance : MeasurableSpace (Fin 2 → Bool)) := fun t ht2 ↦ by
     have ht1 : ¬ t < 1 := not_lt.mpr (le_trans (by norm_num) ht2)
+    rw [show ℱseq t = ℱ₀ t ⊔ ℱ₁ t from Filtration.sup_apply ℱ₀ ℱ₁ t]
     change (if t < 1 then ⊥ else _) ⊔ (if t < 2 then ⊥ else _) = _
     rw [ite_eq_right ht1, ite_eq_right (not_lt.mpr ht2)]
     refine le_antisymm (sup_le (measurable_pi_apply 0).comap_le (measurable_pi_apply 1).comap_le) ?_
@@ -975,7 +974,7 @@ theorem exists_simultaneous_vs_sequential_multiplicity_witness :
         exact ((Measurable.of_discrete (f := fun b : Bool ↦ if b then (1 : ℝ) else -1)).comp
           (comap_measurable _)).stronglyMeasurable
       · simp only [M₀, ht, ↓reduceIte]; exact stronglyMeasurable_const
-    refine ⟨hadp, fun s t hst ↦ ?_⟩
+    refine ⟨hadp, fun {s t} hst ↦ ?_⟩
     by_cases hs : 1 ≤ s
     · have ht : 1 ≤ t := hs.trans hst
       simp only [M₀, hs, ht, ↓reduceIte]
@@ -996,7 +995,7 @@ theorem exists_simultaneous_vs_sequential_multiplicity_witness :
         exact ((Measurable.of_discrete (f := fun b : Bool ↦ if b then (1 : ℝ) else -1)).comp
           (comap_measurable _)).stronglyMeasurable
       · simp only [M₁, ht, ↓reduceIte]; exact stronglyMeasurable_const
-    refine ⟨hadp, fun s t hst ↦ ?_⟩
+    refine ⟨hadp, fun {s t} hst ↦ ?_⟩
     by_cases hs : 2 ≤ s
     · have ht : 2 ≤ t := hs.trans hst
       simp only [M₁, hs, ht, ↓reduceIte]
@@ -1010,7 +1009,7 @@ theorem exists_simultaneous_vs_sequential_multiplicity_witness :
       · simp only [ht, ↓reduceIte, integral_zero]; rfl
   let M : ℝ≥0 → (Fin 2 → Bool) → ℝ := M₀ + M₁
   have hM_c : IsCenteredL2Martingale ℱseq P 0 M :=
-    ⟨⟨(hM₀_ℱ₀.join₂_left_of_indep hInd).add (hM₁_ℱ₁.join₂_right_of_indep hInd),
+    ⟨⟨(hM₀_ℱ₀.sup_left_of_indep hInd).add (hM₁_ℱ₁.sup_right_of_indep hInd),
       fun _ ↦ MemLp.of_discrete⟩,
       .of_forall fun ω ↦ by simp [M, M₀, M₁]⟩
   have hle1 : davisVaraiyaMultiplicity ℱseq P 0 ≤ 1 := by
@@ -1084,9 +1083,9 @@ theorem exists_simultaneous_vs_sequential_multiplicity_witness :
     simp [M, M₀, M₁, show ¬ ((2 : ℝ≥0) ≤ 1) by norm_num] at hpt
   have hseq1 : davisVaraiyaMultiplicity ℱseq P 0 = 1 :=
     le_antisymm hle1 (Order.one_le_iff_pos.mpr (pos_iff_ne_zero.mpr hne0))
-  refine ⟨Filtration.joinᵢ (dCoinFiltration 2), ℱseq, ?_, ?_, hseq1, ?_⟩
-  · rw [davisVaraiyaMultiplicity_joinᵢ_dCoinFiltration]; norm_num
-  · rw [duffieSpanningNumber_joinᵢ_dCoinFiltration]; norm_num
+  refine ⟨⨆ k, dCoinFiltration 2 k, ℱseq, ?_, ?_, hseq1, ?_⟩
+  · rw [davisVaraiyaMultiplicity_iSup_dCoinFiltration]; norm_num
+  · rw [duffieSpanningNumber_iSup_dCoinFiltration]; norm_num
   · rw [duffieSpanningNumber_def, hseq1]; norm_num
 
 end CoinMultiplicity
@@ -1340,18 +1339,18 @@ theorem exists_amendingerDecouplingMeasure_decouples_dependent :
 /-- Positive and negative witnesses on `Fin 3 → Bool` for `iteratedJumpBracket`,
 `IsStronglyOrthogonalMartingales`, and `IsCovariationJumpDecomp`:
 distinct nonempty subsets `{0}`, `{0, 1}`, and `{0, 1, 2}` produce strongly orthogonal
-`L²`-martingales under `Filtration.joinᵢ`, whereas `{0, 1}` is not strongly orthogonal to itself.
+`L²`-martingales under `⨆ k, ℱ k`, whereas `{0, 1}` is not strongly orthogonal to itself.
 -/
 theorem exists_iteratedJumpBracket_stronglyOrthogonal_and_not_self :
     ∃ (P : Measure (Fin 3 → Bool))
       (ℱ : Fin 3 → Filtration ℝ≥0 (inferInstance : MeasurableSpace (Fin 3 → Bool)))
       (Δ : Fin 3 → ℝ≥0 → (Fin 3 → Bool) → ℝ),
       IsProbabilityMeasure P ∧ iIndep (fun k ↦ ⨆ s, ℱ k s) P ∧
-      IsStronglyOrthogonalMartingales (Filtration.joinᵢ ℱ) P 0
+      IsStronglyOrthogonalMartingales (⨆ k, ℱ k) P 0
         (iteratedJumpBracket Δ {0}) (iteratedJumpBracket Δ {0, 1}) ∧
-      IsStronglyOrthogonalMartingales (Filtration.joinᵢ ℱ) P 0
+      IsStronglyOrthogonalMartingales (⨆ k, ℱ k) P 0
         (iteratedJumpBracket Δ {0, 1}) (iteratedJumpBracket Δ {0, 1, 2}) ∧
-      ¬ IsStronglyOrthogonalMartingales (Filtration.joinᵢ ℱ) P 0
+      ¬ IsStronglyOrthogonalMartingales (⨆ k, ℱ k) P 0
         (iteratedJumpBracket Δ {0, 1}) (iteratedJumpBracket Δ {0, 1}) := by
   have hpair := (isPairwiseStronglyOrthogonal_and_generating_iteratedJumpBracket_dCoin 3).1
   refine ⟨dCoinMeasure 3, dCoinFiltration 3, dCoinJump 3, inferInstance, iIndep_dCoinFiltration 3,
@@ -1428,7 +1427,7 @@ theorem exists_isCovariationJumpDecomp_and_not_continuous_surrogate :
       IsCovariationJumpDecomp ℱ P M M 0 covar (jumpProcess M) (jumpProcess M) ∧
       ¬ IsCovariationJumpDecomp ℱ P M M covar covar 0 0 := by
   let P := dCoinMeasure 2
-  let ℱ := Filtration.joinᵢ (dCoinFiltration 2)
+  let ℱ := ⨆ k, dCoinFiltration 2 k
   let M := iteratedJumpBracket (dCoinJump 2) {0}
   let covar := jointIteratedJumpBracket (dCoinJump 2) {0} {0}
   have hM_eq (t : ℝ≥0) (ω : Fin 2 → Bool) :

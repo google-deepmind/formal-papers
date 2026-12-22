@@ -5,7 +5,9 @@ Authors: The PaperLib contributors
 -/
 module
 
+public import PaperLib.Analysis.Spectral.CompactCoercive
 public import PaperLib.Analysis.Spectral.RitzSpectrum
+public import TauCeti.Analysis.Normed.Lp.Basic
 
 import TauCeti.Analysis.InnerProductSpace.Variational.Rayleigh
 
@@ -67,14 +69,14 @@ private lemma exists_mem_span_ne_zero_forall_eq_zero {V : Type*} [AddCommGroup V
   have hWdim : Module.finrank ℝ W = k + 1 := by rw [finrank_span_eq_card hf, Fintype.card_fin]
   have : FiniteDimensional ℝ W := Module.finite_of_finrank_pos (by omega)
   let F : W →ₗ[ℝ] (Fin k → ℝ) :=
-    { toFun := fun w j ↦ g j w.1
+    { toFun := fun w j ↦ g j w.val
       map_add' := fun w₁ w₂ ↦ by ext j; simp [map_add]
       map_smul' := fun r w ↦ by ext j; simp [map_smul] }
   have hlt : Module.finrank ℝ (Fin k → ℝ) < Module.finrank ℝ W := by
     rw [Module.finrank_fin_fun, hWdim]; exact Nat.lt_succ_self k
   obtain ⟨w, hwker, hwne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
     (LinearMap.ker_ne_bot_of_finrank_lt (f := F) hlt)
-  refine ⟨w.1, w.2, fun h ↦ hwne (Subtype.ext h), fun j ↦ ?_⟩
+  refine ⟨w.val, w.property, fun h ↦ hwne (Subtype.ext h), fun j ↦ ?_⟩
   exact congrFun (LinearMap.mem_ker.mp hwker) j
 
 /-! ### 3. `M`-Orthogonal Ritz Projection and Liu's Eigenvalue Inclusion -/
@@ -134,7 +136,7 @@ theorem eq_ritzProj_of_forall_ortho (hM : IsCoercive M) (V_h : Submodule ℝ V)
   apply Subtype.ext
   by_contra hne
   have hmem : (w : V) - (hM.ritzProj V_h u : V) ∈ V_h :=
-    V_h.sub_mem w.2 (hM.ritzProj V_h u).2
+    V_h.sub_mem w.property (hM.ritzProj V_h u).property
   have h1 := hw _ hmem
   have h2 := hM.sub_ritzProj_ortho V_h u hmem
   have h0 : M ((w : V) - (hM.ritzProj V_h u : V)) ((w : V) - (hM.ritzProj V_h u : V)) = 0 := by
@@ -170,7 +172,7 @@ theorem ritzProj_pythagoras (hM : IsCoercive M) (hsymm : ∀ u v : V, M u v = M 
     M u u = M (hM.ritzProj V_h u : V) (hM.ritzProj V_h u : V) +
         M (u - (hM.ritzProj V_h u : V)) (u - (hM.ritzProj V_h u : V)) := by
   let uh : V := (hM.ritzProj V_h u : V)
-  have h1 : M (u - uh) uh = 0 := hM.sub_ritzProj_ortho V_h u (hM.ritzProj V_h u).2
+  have h1 : M (u - uh) uh = 0 := hM.sub_ritzProj_ortho V_h u (hM.ritzProj V_h u).property
   have h2 : M uh (u - uh) = 0 := (hsymm uh (u - uh)).trans h1
   have hu : u = uh + (u - uh) := (add_sub_cancel uh u).symm
   calc M u u = M (uh + (u - uh)) (uh + (u - uh)) := by conv_lhs => rw [hu]
@@ -199,11 +201,11 @@ theorem liu_eigenvalue_inclusion [CompleteSpace X] (hM : IsCoercive M)
   let ritzVal := hM.ritzEigval hsymm J hJinj V_h
   let ritzVec := hM.ritzEigvec hsymm J hJinj V_h
   constructor
-  · let fE : Fin ((i : ℕ) + 1) → V := fun k ↦ eigvec k.1
+  · let fE : Fin ((i : ℕ) + 1) → V := fun k ↦ eigvec k.val
     have hlinE : LinearIndependent ℝ fE :=
       (hM.linearIndependent_variationalEigenvec hsymm J hJ hdense hinf).comp _ Fin.val_injective
     let gE : Fin (i : ℕ) → V →ₗ[ℝ] ℝ := fun k ↦
-      M.toBilinForm (ritzVec ⟨k.1, k.2.trans i.2⟩ : V) ∘ₗ
+      M.toBilinForm (ritzVec ⟨k.val, k.isLt.trans i.isLt⟩ : V) ∘ₗ
         V_h.subtype ∘ₗ (hM.ritzProj V_h).toLinearMap
     obtain ⟨u, humem, hune, huker⟩ := exists_mem_span_ne_zero_forall_eq_zero fE hlinE gE
     have hJu_pos : 0 < ‖J u‖ ^ 2 :=
@@ -211,11 +213,11 @@ theorem liu_eigenvalue_inclusion [CompleteSpace X] (hM : IsCoercive M)
     let uh : V := (hM.ritzProj V_h u : V)
     let e : V := u - uh
     have horth_uh : ∀ k : Fin (Module.finrank ℝ V_h), k < i → M (ritzVec k : V) uh = 0 :=
-      fun k hki ↦ by simpa [gE, uh] using huker ⟨k.1, hki⟩
+      fun k hki ↦ by simpa [gE, uh] using huker ⟨k.val, hki⟩
     have hritz_low := hM.ritzEigval_mul_sq_le_apply_self hsymm J hJinj V_h i
-      (hM.ritzProj V_h u).2 horth_uh
+      (hM.ritzProj V_h u).property horth_uh
     have huIic : u ∈ Submodule.span ℝ (eigvec '' Set.Iic (i : ℕ)) :=
-      Submodule.span_mono (by rintro _ ⟨k, rfl⟩; exact ⟨k.1, Nat.le_of_lt_succ k.2, rfl⟩) humem
+      Submodule.span_mono (by rintro _ ⟨k, rfl⟩; exact ⟨k.val, Nat.le_of_lt_succ k.isLt, rfl⟩) humem
     have hMup := hM.apply_self_le_variationalEigval_mul_sq hsymm J hJ hdense hinf huIic
     have hpyth : M u u = M uh uh + M e e := hM.ritzProj_pythagoras hsymm V_h u
     have hrpos : 0 < ritzVal i := hM.ritzEigval_pos hsymm J hJinj V_h i
@@ -256,17 +258,18 @@ theorem liu_eigenvalue_inclusion [CompleteSpace X] (hM : IsCoercive M)
         (1 + C_M ^ 2 * ritzVal i) * eigval (i : ℕ) := by field_simp [hrpos.ne']
     change ritzVal i ≤ eigval (i : ℕ) * (1 + C_M ^ 2 * ritzVal i)
     linarith
-  · let fW : Fin ((i : ℕ) + 1) → V := fun k ↦ (ritzVec ⟨k.1, by omega⟩ : V)
+  · let fW : Fin ((i : ℕ) + 1) → V := fun k ↦ (ritzVec ⟨k.val, by omega⟩ : V)
     have hlinW : LinearIndependent ℝ fW :=
       (hM.linearIndependent_ritzEigvec hsymm J hJinj V_h).comp _
         (fun a b hab ↦ Fin.ext (by simpa using congrArg Fin.val hab))
-    let gW : Fin (i : ℕ) → V →ₗ[ℝ] ℝ := fun k ↦ (innerSL ℝ (basis k.1)).toLinearMap ∘ₗ J.toLinearMap
+    let gW : Fin (i : ℕ) → V →ₗ[ℝ] ℝ := fun k ↦
+      (innerSL ℝ (basis k.val)).toLinearMap ∘ₗ J.toLinearMap
     obtain ⟨w, hwmem, hwne, hwker⟩ := exists_mem_span_ne_zero_forall_eq_zero fW hlinW gW
     have hJw_pos : 0 < ‖J w‖ ^ 2 :=
       sq_pos_of_ne_zero (norm_ne_zero_iff.mpr fun h0 ↦ hwne (hJinj (h0.trans (map_zero J).symm)))
     have hwIic : w ∈ Submodule.span ℝ ((fun k ↦ (ritzVec k : V)) '' Set.Iic i) :=
       Submodule.span_mono (by
-        rintro _ ⟨k, rfl⟩; exact ⟨⟨k.1, by omega⟩, Nat.le_of_lt_succ k.2, rfl⟩) hwmem
+        rintro _ ⟨k, rfl⟩; exact ⟨⟨k.val, by omega⟩, Nat.le_of_lt_succ k.isLt, rfl⟩) hwmem
     have hlow := hM.variationalEigval_mul_sq_le_apply_self hsymm J hJ hdense hinf
       (fun k hk ↦ by simpa [gW] using hwker ⟨k, hk⟩)
     have hup := hM.apply_self_le_ritzEigval_mul_sq hsymm J hJinj V_h i hwIic
@@ -353,21 +356,15 @@ end TempleBound
 
 section Witnesses
 
-private lemma isCoercive_innerSL_lp : IsCoercive (innerSL ℝ (E := lp (fun _ : ℕ ↦ ℝ) 2)) :=
-  ⟨1, zero_lt_one, fun u ↦ by
-    change 1 * ‖u‖ * ‖u‖ ≤ ⟪u, u⟫_ℝ; rw [one_mul, real_inner_self_eq_norm_mul_norm]⟩
-
 private lemma lp_norm_sq_eq_tsum (x : lp (fun _ : ℕ ↦ ℝ) 2) :
-    HasSum (fun n : ℕ ↦ x n ^ 2) (‖x‖ ^ 2) := by
-  have h := lp.hasSum_inner (𝕜 := ℝ) x x
-  rw [real_inner_self_eq_norm_sq x] at h
-  exact h.congr_fun fun n ↦ by rw [real_inner_self_eq_norm_sq, Real.norm_eq_abs, sq_abs]
+    HasSum (fun n : ℕ ↦ x n ^ 2) (‖x‖ ^ 2) :=
+  (lp.hasSum_norm_sq x).congr_fun fun n ↦ by rw [Real.norm_eq_abs, sq_abs]
 
 private lemma harmonicDiagOp_single (n : ℕ) :
     harmonicDiagOp (lp.single (E := fun _ : ℕ ↦ ℝ) 2 n (1 : ℝ)) =
       (((n : ℝ) + 1)⁻¹) • lp.single (E := fun _ : ℕ ↦ ℝ) 2 n (1 : ℝ) := by
   ext k
-  rw [harmonicDiagOp_apply, lp.coeFn_smul, Pi.smul_apply, lp.single_apply, smul_eq_mul,
+  rw [harmonicDiagOp_apply, FunLike.coe_smul, Pi.smul_apply, lp.single_apply, smul_eq_mul,
     Pi.single_apply]
   split_ifs with h
   · subst h; simp [div_eq_inv_mul]
@@ -398,31 +395,32 @@ theorem variationalEigval_harmonicDiagOp
     (hM : IsCoercive (innerSL ℝ (E := lp (fun _ : ℕ ↦ ℝ) 2))) (n : ℕ) :
     hM.variationalEigval (fun u v ↦ real_inner_comm v u) harmonicDiagOp
         isCompactOperator_harmonicDiagOp denseRange_harmonicDiagOp
-        not_finiteDimensional_lp_nat_real n = ((n : ℝ) + 1) ^ 2 := by
+        lp.not_finite n = ((n : ℝ) + 1) ^ 2 := by
   let e : ℕ → lp (fun _ : ℕ ↦ ℝ) 2 := fun k ↦ lp.single 2 k (1 : ℝ)
   have horth_e : Orthonormal ℝ e := ⟨fun k ↦ by rw [lp.norm_single (by norm_num), norm_one],
     fun k l hkl ↦ by simp [e, lp.inner_single_left, lp.single_apply, Pi.single_eq_of_ne hkl]⟩
   let b := hM.variationalBasis (fun u v ↦ real_inner_comm v u) harmonicDiagOp
-    isCompactOperator_harmonicDiagOp denseRange_harmonicDiagOp not_finiteDimensional_lp_nat_real
+    isCompactOperator_harmonicDiagOp denseRange_harmonicDiagOp lp.not_finite
   let eigvec := hM.variationalEigenvec (fun u v ↦ real_inner_comm v u) harmonicDiagOp
-    isCompactOperator_harmonicDiagOp denseRange_harmonicDiagOp not_finiteDimensional_lp_nat_real
+    isCompactOperator_harmonicDiagOp denseRange_harmonicDiagOp lp.not_finite
   refine le_antisymm ?_ ?_
-  · let fW : Fin (n + 1) → lp (fun _ : ℕ ↦ ℝ) 2 := fun k ↦ e k.1
+  · let fW : Fin (n + 1) → lp (fun _ : ℕ ↦ ℝ) 2 := fun k ↦ e k.val
     let gW : Fin n → lp (fun _ : ℕ ↦ ℝ) 2 →ₗ[ℝ] ℝ :=
-      fun k ↦ (innerSL ℝ (b k.1)).toLinearMap ∘ₗ harmonicDiagOp.toLinearMap
+      fun k ↦ (innerSL ℝ (b k.val)).toLinearMap ∘ₗ harmonicDiagOp.toLinearMap
     obtain ⟨w, hwmem, hwne, hwker⟩ := exists_mem_span_ne_zero_forall_eq_zero fW
       (horth_e.linearIndependent.comp _ Fin.val_injective) gW
     have hJpos : 0 < ‖harmonicDiagOp w‖ ^ 2 := sq_pos_of_ne_zero (norm_ne_zero_iff.mpr
       (fun h0 ↦ hwne (injective_harmonicDiagOp (h0.trans (map_zero _).symm))))
     have hlow := hM.variationalEigval_mul_sq_le_apply_self (fun u v ↦ real_inner_comm v u)
       harmonicDiagOp isCompactOperator_harmonicDiagOp denseRange_harmonicDiagOp
-      not_finiteDimensional_lp_nat_real (fun k hk ↦ by simpa [gW] using hwker ⟨k, hk⟩)
+      lp.not_finite (fun k hk ↦ by simpa [gW] using hwker ⟨k, hk⟩)
     obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun ℝ).mp hwmem
     have hw_eval : ∀ m : ℕ, n + 1 ≤ m → w m = 0 := fun m hm ↦ by
       rw [← hc]
-      simp only [lp.coeFn_sum, lp.coeFn_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, fW, e,
-        lp.single_apply]
-      exact Finset.sum_eq_zero fun k _ ↦ by simp [Pi.single_eq_of_ne (show m ≠ k.1 by omega)]
+      simp only [FunLike.coe_sum, FunLike.coe_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
+        fW, e, lp.single_apply]
+      exact Finset.sum_eq_zero fun k _ ↦ by
+        simp [Pi.single_eq_of_ne (show m ≠ k.val by omega)]
     have hup : ‖w‖ ^ 2 ≤ ((n : ℝ) + 1) ^ 2 * ‖harmonicDiagOp w‖ ^ 2 := by
       refine hasSum_le (fun m ↦ ?_) (lp_norm_sq_eq_tsum w)
         ((lp_norm_sq_eq_tsum (harmonicDiagOp w)).mul_left (((n : ℝ) + 1) ^ 2))
@@ -440,12 +438,12 @@ theorem variationalEigval_harmonicDiagOp
     change _ ≤ innerSL ℝ w w at hlow
     rw [innerSL_apply_apply, real_inner_self_eq_norm_sq] at hlow
     exact le_of_mul_le_mul_right (hlow.trans hup) hJpos
-  · let fV : Fin (n + 1) → lp (fun _ : ℕ ↦ ℝ) 2 := fun k ↦ eigvec k.1
+  · let fV : Fin (n + 1) → lp (fun _ : ℕ ↦ ℝ) 2 := fun k ↦ eigvec k.val
     have hlinV : LinearIndependent ℝ fV :=
       (hM.linearIndependent_variationalEigenvec (fun u v ↦ real_inner_comm v u) harmonicDiagOp
         isCompactOperator_harmonicDiagOp denseRange_harmonicDiagOp
-        not_finiteDimensional_lp_nat_real).comp _ Fin.val_injective
-    let gV : Fin n → lp (fun _ : ℕ ↦ ℝ) 2 →ₗ[ℝ] ℝ := fun k ↦ (innerSL ℝ (e k.1)).toLinearMap
+        lp.not_finite).comp _ Fin.val_injective
+    let gV : Fin n → lp (fun _ : ℕ ↦ ℝ) 2 →ₗ[ℝ] ℝ := fun k ↦ (innerSL ℝ (e k.val)).toLinearMap
     obtain ⟨v, hvmem, hvne, hvker⟩ := exists_mem_span_ne_zero_forall_eq_zero fV hlinV gV
     have hJpos : 0 < ‖harmonicDiagOp v‖ ^ 2 := sq_pos_of_ne_zero (norm_ne_zero_iff.mpr
       (fun h0 ↦ hvne (injective_harmonicDiagOp (h0.trans (map_zero _).symm))))
@@ -467,10 +465,11 @@ theorem variationalEigval_harmonicDiagOp
               ((div_le_one (by positivity)).mpr (pow_le_pow_left₀ hnpos.le hle 2)) (sq_nonneg _)
           _ = v m ^ 2 := one_mul _
     have hvIic : v ∈ Submodule.span ℝ (eigvec '' Set.Iic n) :=
-      Submodule.span_mono (by rintro _ ⟨k, rfl⟩; exact ⟨k.1, Nat.le_of_lt_succ k.2, rfl⟩) hvmem
+      Submodule.span_mono (by
+        rintro _ ⟨k, rfl⟩; exact ⟨k.val, Nat.le_of_lt_succ k.isLt, rfl⟩) hvmem
     have hup := hM.apply_self_le_variationalEigval_mul_sq (fun u v ↦ real_inner_comm v u)
       harmonicDiagOp isCompactOperator_harmonicDiagOp denseRange_harmonicDiagOp
-      not_finiteDimensional_lp_nat_real hvIic
+      lp.not_finite hvIic
     change innerSL ℝ v v ≤ _ at hup
     rw [innerSL_apply_apply, real_inner_self_eq_norm_sq] at hup
     exact le_of_mul_le_mul_right (hlow.trans hup) hJpos
@@ -495,9 +494,9 @@ private lemma ritzEigval_harmonicDiagOp_span2
     rw [hVh] at hw
     obtain ⟨a, b, rfl⟩ := Submodule.mem_span_pair.mp hw
     have ha : (a • e0 + b • e1) 0 = a := by
-      rw [lp.coeFn_add, lp.coeFn_smul, lp.coeFn_smul]; simp [e0, e1, lp.single_apply]
+      rw [FunLike.coe_add, FunLike.coe_smul, FunLike.coe_smul]; simp [e0, e1, lp.single_apply]
     have hb : (a • e0 + b • e1) 1 = b := by
-      rw [lp.coeFn_add, lp.coeFn_smul, lp.coeFn_smul]; simp [e0, e1, lp.single_apply]
+      rw [FunLike.coe_add, FunLike.coe_smul, FunLike.coe_smul]; simp [e0, e1, lp.single_apply]
     rw [ha, hb]
     refine ⟨norm_sq_add_smul_lp_single a b, ?_⟩
     have hJ : harmonicDiagOp (a • e0 + b • e1) = a • e0 + (b / 2) • e1 := by
@@ -514,7 +513,7 @@ private lemma ritzEigval_harmonicDiagOp_span2
     refine le_antisymm ?_ ?_
     · have hlow := hM.ritzEigval_mul_sq_le_apply_self (fun u v ↦ real_inner_comm v u)
         harmonicDiagOp injective_harmonicDiagOp V_h i0 he0_mem
-        (fun k hk ↦ absurd (show k.1 < 0 from hk) (Nat.not_lt_zero k.1))
+        (fun k hk ↦ absurd (show k.val < 0 from hk) (Nat.not_lt_zero k.val))
       have hJe0 : ‖harmonicDiagOp e0‖ ^ 2 = 1 := by
         rw [(hw_norms e0 he0_mem).2]; simp [e0, lp.single_apply]
       have he0M : innerSL ℝ e0 e0 = 1 := by
@@ -522,42 +521,45 @@ private lemma ritzEigval_harmonicDiagOp_span2
           norm_one, one_pow]
       simpa [hJe0, he0M] using hlow
     · let v0 := ritzVec i0
-      have hv0_norm := hw_norms v0.1 v0.2
-      have hJe0 : ‖harmonicDiagOp v0.1‖ ^ 2 = 1 := by
+      have hv0_norm := hw_norms v0.val v0.property
+      have hJe0 : ‖harmonicDiagOp v0.val‖ ^ 2 = 1 := by
         rw [← real_inner_self_eq_norm_sq]
         exact hM.inner_ritzEigvec (fun u v ↦ real_inner_comm v u)
           harmonicDiagOp injective_harmonicDiagOp V_h i0 i0
-      have hMv0 : ‖v0.1‖ ^ 2 = ritzVal i0 := by
+      have hMv0 : ‖v0.val‖ ^ 2 = ritzVal i0 := by
         have heq := hM.ritzEigvec_apply_eq (fun u v ↦ real_inner_comm v u)
           harmonicDiagOp injective_harmonicDiagOp V_h i0 v0
-        change ⟪v0.1, v0.1⟫_ℝ = ritzVal i0 * ⟪harmonicDiagOp v0.1, harmonicDiagOp v0.1⟫_ℝ at heq
+        change ⟪v0.val, v0.val⟫_ℝ =
+          ritzVal i0 * ⟪harmonicDiagOp v0.val, harmonicDiagOp v0.val⟫_ℝ at heq
         rwa [real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq, hJe0, mul_one] at heq
       rw [hv0_norm.1] at hMv0; rw [hv0_norm.2] at hJe0
-      dsimp only [ritzVal] at hMv0 ⊢; linarith [sq_nonneg (v0.1 1)]
+      dsimp only [ritzVal] at hMv0 ⊢; linarith [sq_nonneg (v0.val 1)]
   have hr1 : ritzVal i1 = 4 := by
     refine le_antisymm ?_ ?_
     · let v1 := ritzVec i1
-      have hv1_norm := hw_norms v1.1 v1.2
-      have hJe1 : ‖harmonicDiagOp v1.1‖ ^ 2 = 1 := by
+      have hv1_norm := hw_norms v1.val v1.property
+      have hJe1 : ‖harmonicDiagOp v1.val‖ ^ 2 = 1 := by
         rw [← real_inner_self_eq_norm_sq]
         exact hM.inner_ritzEigvec (fun u v ↦ real_inner_comm v u)
           harmonicDiagOp injective_harmonicDiagOp V_h i1 i1
-      have hMv1 : ‖v1.1‖ ^ 2 = ritzVal i1 := by
+      have hMv1 : ‖v1.val‖ ^ 2 = ritzVal i1 := by
         have heq := hM.ritzEigvec_apply_eq (fun u v ↦ real_inner_comm v u)
           harmonicDiagOp injective_harmonicDiagOp V_h i1 v1
-        change ⟪v1.1, v1.1⟫_ℝ = ritzVal i1 * ⟪harmonicDiagOp v1.1, harmonicDiagOp v1.1⟫_ℝ at heq
+        change ⟪v1.val, v1.val⟫_ℝ =
+          ritzVal i1 * ⟪harmonicDiagOp v1.val, harmonicDiagOp v1.val⟫_ℝ at heq
         rwa [real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq, hJe1, mul_one] at heq
       rw [hv1_norm.1] at hMv1; rw [hv1_norm.2] at hJe1
-      dsimp only [ritzVal] at hMv1 ⊢; linarith [sq_nonneg (v1.1 0)]
+      dsimp only [ritzVal] at hMv1 ⊢; linarith [sq_nonneg (v1.val 0)]
     · let S : Submodule ℝ (lp (fun _ : ℕ ↦ ℝ) 2) :=
         Submodule.span ℝ ((fun k ↦ (ritzVec k : lp (fun _ : ℕ ↦ ℝ) 2)) '' Set.Iic i1)
-      have hSV : S ≤ V_h := Submodule.span_le.mpr (by rintro _ ⟨k, -, rfl⟩; exact (ritzVec k).2)
+      have hSV : S ≤ V_h :=
+        Submodule.span_le.mpr (by rintro _ ⟨k, -, rfl⟩; exact (ritzVec k).property)
       have himg : (fun k ↦ (ritzVec k : lp (fun _ : ℕ ↦ ℝ) 2)) '' Set.Iic i1 =
           Set.range (fun k ↦ (ritzVec k : lp (fun _ : ℕ ↦ ℝ) 2)) := by
         ext x
         exact ⟨fun ⟨k, _, h⟩ ↦ ⟨k, h⟩, fun ⟨k, h⟩ ↦
-          ⟨k, Fin.le_iff_val_le_val.mpr (by have hk : k.1 < 2 := hfin ▸ k.2; change k.1 ≤ 1; omega),
-            h⟩⟩
+          ⟨k, Fin.le_iff_val_le_val.mpr
+            (by have hk : k.val < 2 := hfin ▸ k.isLt; change k.val ≤ 1; omega), h⟩⟩
       have hSdim : Module.finrank ℝ S = Module.finrank ℝ V_h := by
         rw [show S = Submodule.span ℝ (Set.range (fun k ↦ (ritzVec k : lp (fun _ : ℕ ↦ ℝ) 2))) by
           simp [S, himg]]
@@ -595,19 +597,20 @@ theorem liu_eigenvalue_inclusion_harmonicDiagOp_witness :
       (∀ i : Fin (Module.finrank ℝ V_h),
         let r := hM.ritzEigval symm harmonicDiagOp injective_harmonicDiagOp V_h i
         let lam := hM.variationalEigval symm harmonicDiagOp isCompactOperator_harmonicDiagOp
-          denseRange_harmonicDiagOp not_finiteDimensional_lp_nat_real (i : ℕ)
+          denseRange_harmonicDiagOp lp.not_finite (i : ℕ)
         r / (1 + (1 / 3 : ℝ) ^ 2 * r) ≤ lam ∧ lam ≤ r) ∧
       ((9 / 10 : ℝ) ≤ hM.variationalEigval symm harmonicDiagOp isCompactOperator_harmonicDiagOp
-          denseRange_harmonicDiagOp not_finiteDimensional_lp_nat_real 0 ∧
+          denseRange_harmonicDiagOp lp.not_finite 0 ∧
         hM.variationalEigval symm harmonicDiagOp isCompactOperator_harmonicDiagOp
-          denseRange_harmonicDiagOp not_finiteDimensional_lp_nat_real 0 ≤ 1) ∧
+          denseRange_harmonicDiagOp lp.not_finite 0 ≤ 1) ∧
       ((36 / 13 : ℝ) ≤ hM.variationalEigval symm harmonicDiagOp isCompactOperator_harmonicDiagOp
-          denseRange_harmonicDiagOp not_finiteDimensional_lp_nat_real 1 ∧
+          denseRange_harmonicDiagOp lp.not_finite 1 ∧
         hM.variationalEigval symm harmonicDiagOp isCompactOperator_harmonicDiagOp
-          denseRange_harmonicDiagOp not_finiteDimensional_lp_nat_real 1 ≤ 4) := by
+          denseRange_harmonicDiagOp lp.not_finite 1 ≤ 4) := by
   let e0 : lp (fun _ : ℕ ↦ ℝ) 2 := lp.single 2 0 (1 : ℝ)
   let e1 : lp (fun _ : ℕ ↦ ℝ) 2 := lp.single 2 1 (1 : ℝ)
   let V_h : Submodule ℝ (lp (fun _ : ℕ ↦ ℝ) 2) := Submodule.span ℝ {e0, e1}
+  let hM : IsCoercive (innerSL ℝ (E := lp (fun _ : ℕ ↦ ℝ) 2)) := TauCeti.isCoercive_innerSL
   have horth : Orthonormal ℝ (fun k : Fin 2 ↦ if k = 0 then e0 else e1) := by
     refine ⟨fun k ↦ by fin_cases k <;> simp [e0, e1, lp.norm_single], fun k l hkl ↦ ?_⟩
     fin_cases k <;> fin_cases l <;> simp_all [e0, e1, lp.inner_single_left, lp.single_apply]
@@ -619,17 +622,17 @@ theorem liu_eigenvalue_inclusion_harmonicDiagOp_witness :
   have he0_mem : e0 ∈ V_h := Submodule.subset_span (Set.mem_insert _ _)
   have he1_mem : e1 ∈ V_h := Submodule.subset_span (Set.mem_insert_of_mem _ rfl)
   have hCM : ∀ u : lp (fun _ : ℕ ↦ ℝ) 2,
-      ‖harmonicDiagOp (u - (isCoercive_innerSL_lp.ritzProj V_h u : lp (fun _ : ℕ ↦ ℝ) 2))‖ ^ 2 ≤
+      ‖harmonicDiagOp (u - (hM.ritzProj V_h u : lp (fun _ : ℕ ↦ ℝ) 2))‖ ^ 2 ≤
         (1 / 3 : ℝ) ^ 2 *
-          innerSL ℝ (u - (isCoercive_innerSL_lp.ritzProj V_h u : lp (fun _ : ℕ ↦ ℝ) 2))
-            (u - (isCoercive_innerSL_lp.ritzProj V_h u : lp (fun _ : ℕ ↦ ℝ) 2)) := by
+          innerSL ℝ (u - (hM.ritzProj V_h u : lp (fun _ : ℕ ↦ ℝ) 2))
+            (u - (hM.ritzProj V_h u : lp (fun _ : ℕ ↦ ℝ) 2)) := by
     intro u
-    let w := u - (isCoercive_innerSL_lp.ritzProj V_h u : lp (fun _ : ℕ ↦ ℝ) 2)
+    let w := u - (hM.ritzProj V_h u : lp (fun _ : ℕ ↦ ℝ) 2)
     have hw0 : w 0 = 0 := by
-      have h := isCoercive_innerSL_lp.sub_ritzProj_ortho V_h u he0_mem
+      have h := hM.sub_ritzProj_ortho V_h u he0_mem
       rw [innerSL_apply_apply, real_inner_comm, inner_single_apply] at h; exact h
     have hw1 : w 1 = 0 := by
-      have h := isCoercive_innerSL_lp.sub_ritzProj_ortho V_h u he1_mem
+      have h := hM.sub_ritzProj_ortho V_h u he1_mem
       rw [innerSL_apply_apply, real_inner_comm, inner_single_apply] at h; exact h
     have hle : ‖harmonicDiagOp w‖ ^ 2 ≤ (1 / 3 : ℝ) ^ 2 * ‖w‖ ^ 2 := by
       refine hasSum_le (fun n ↦ ?_) (lp_norm_sq_eq_tsum (harmonicDiagOp w))
@@ -644,15 +647,15 @@ theorem liu_eigenvalue_inclusion_harmonicDiagOp_witness :
         rw [← one_div, one_div_pow]
         exact one_div_le_one_div_of_le (by norm_num) (by nlinarith)
     rwa [innerSL_apply_apply, real_inner_self_eq_norm_sq]
-  have hincl := fun i ↦ isCoercive_innerSL_lp.liu_eigenvalue_inclusion
+  have hincl := fun i ↦ hM.liu_eigenvalue_inclusion
     (fun u v ↦ real_inner_comm v u) harmonicDiagOp isCompactOperator_harmonicDiagOp
-    injective_harmonicDiagOp denseRange_harmonicDiagOp not_finiteDimensional_lp_nat_real
+    injective_harmonicDiagOp denseRange_harmonicDiagOp lp.not_finite
     V_h (by norm_num) hCM i
-  obtain ⟨hr0, hr1⟩ := ritzEigval_harmonicDiagOp_span2 isCoercive_innerSL_lp V_h rfl hdim
+  obtain ⟨hr0, hr1⟩ := ritzEigval_harmonicDiagOp_span2 hM V_h rfl hdim
   have hi0 := hincl ⟨0, by omega⟩
   have hi1 := hincl ⟨1, by omega⟩
   rw [hr0] at hi0; rw [hr1] at hi1; norm_num at hi0 hi1
-  exact ⟨isCoercive_innerSL_lp, hfin, hdim, hCM, hincl, hi0, hi1⟩
+  exact ⟨hM, hfin, hdim, hCM, hincl, hi0, hi1⟩
 
 /-- **Sharpness witness on `ℓ²(ℕ, ℝ)`**: on `V_h = span {e₁}`, the Ritz eigenvalue is `4` while
 the principal variational eigenvalue is `1`; consequently `C_M = 0` fails the projection error
@@ -666,7 +669,7 @@ theorem liu_lower_bound_sharpness_witness :
       (_ : FiniteDimensional ℝ V_h) (_ : Module.finrank ℝ V_h = 1),
       let r0 := hM.ritzEigval symm harmonicDiagOp injective_harmonicDiagOp V_h ⟨0, by omega⟩
       let lam0 := hM.variationalEigval symm harmonicDiagOp isCompactOperator_harmonicDiagOp
-        denseRange_harmonicDiagOp not_finiteDimensional_lp_nat_real 0
+        denseRange_harmonicDiagOp lp.not_finite 0
       r0 = 4 ∧ lam0 = 1 ∧
       ¬ (∀ u : lp (fun _ : ℕ ↦ ℝ) 2,
           ‖harmonicDiagOp (u - (hM.ritzProj V_h u : lp (fun _ : ℕ ↦ ℝ) 2))‖ ^ 2 ≤
@@ -677,6 +680,7 @@ theorem liu_lower_bound_sharpness_witness :
   let e0 : lp (fun _ : ℕ ↦ ℝ) 2 := lp.single 2 0 (1 : ℝ)
   let e1 : lp (fun _ : ℕ ↦ ℝ) 2 := lp.single 2 1 (1 : ℝ)
   let V_h : Submodule ℝ (lp (fun _ : ℕ ↦ ℝ) 2) := Submodule.span ℝ {e1}
+  let hM : IsCoercive (innerSL ℝ (E := lp (fun _ : ℕ ↦ ℝ) 2)) := TauCeti.isCoercive_innerSL
   have he1_ne : e1 ≠ 0 := by
     intro h0
     have := lp.norm_single (E := fun _ : ℕ ↦ ℝ) (p := 2) (by norm_num) 1 (1 : ℝ)
@@ -684,9 +688,9 @@ theorem liu_lower_bound_sharpness_witness :
     norm_num at this
   have hdim : Module.finrank ℝ V_h = 1 := finrank_span_singleton he1_ne
   have hfin : FiniteDimensional ℝ V_h := Module.finite_of_finrank_pos (by omega)
-  let ritzVal := isCoercive_innerSL_lp.ritzEigval (fun u v ↦ real_inner_comm v u)
+  let ritzVal := hM.ritzEigval (fun u v ↦ real_inner_comm v u)
     harmonicDiagOp injective_harmonicDiagOp V_h
-  let ritzVec := isCoercive_innerSL_lp.ritzEigvec (fun u v ↦ real_inner_comm v u)
+  let ritzVec := hM.ritzEigvec (fun u v ↦ real_inner_comm v u)
     harmonicDiagOp injective_harmonicDiagOp V_h
   have hw_eval : ∀ w ∈ V_h, ‖w‖ ^ 2 = 4 * ‖harmonicDiagOp w‖ ^ 2 := by
     intro w hw
@@ -699,30 +703,30 @@ theorem liu_lower_bound_sharpness_witness :
     rw [ha1, ha2]; ring
   have hr0 : ritzVal ⟨0, by omega⟩ = 4 := by
     let v0 := ritzVec ⟨0, by omega⟩
-    have hJe : ‖harmonicDiagOp v0.1‖ ^ 2 = 1 := by
+    have hJe : ‖harmonicDiagOp v0.val‖ ^ 2 = 1 := by
       rw [← real_inner_self_eq_norm_sq]
-      exact isCoercive_innerSL_lp.inner_ritzEigvec (fun u v ↦ real_inner_comm v u)
+      exact hM.inner_ritzEigvec (fun u v ↦ real_inner_comm v u)
         harmonicDiagOp injective_harmonicDiagOp V_h ⟨0, by omega⟩ ⟨0, by omega⟩
-    have heq := isCoercive_innerSL_lp.ritzEigvec_apply_eq (fun u v ↦ real_inner_comm v u)
+    have heq := hM.ritzEigvec_apply_eq (fun u v ↦ real_inner_comm v u)
       harmonicDiagOp injective_harmonicDiagOp V_h ⟨0, by omega⟩ v0
-    change ⟪v0.1, v0.1⟫_ℝ = ritzVal ⟨0, by omega⟩ *
-      ⟪harmonicDiagOp v0.1, harmonicDiagOp v0.1⟫_ℝ at heq
+    change ⟪v0.val, v0.val⟫_ℝ = ritzVal ⟨0, by omega⟩ *
+      ⟪harmonicDiagOp v0.val, harmonicDiagOp v0.val⟫_ℝ at heq
     rw [real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq, hJe, mul_one,
-      hw_eval v0.1 v0.2, hJe] at heq
+      hw_eval v0.val v0.property, hJe] at heq
     dsimp only [ritzVal]; linarith
-  have hlam0 : isCoercive_innerSL_lp.variationalEigval (fun u v ↦ real_inner_comm v u)
+  have hlam0 : hM.variationalEigval (fun u v ↦ real_inner_comm v u)
       harmonicDiagOp isCompactOperator_harmonicDiagOp denseRange_harmonicDiagOp
-      not_finiteDimensional_lp_nat_real 0 = 1 := by
-    simpa using variationalEigval_harmonicDiagOp isCoercive_innerSL_lp 0
+      lp.not_finite 0 = 1 := by
+    simpa using variationalEigval_harmonicDiagOp hM 0
   have hnotCM : ¬ (∀ u : lp (fun _ : ℕ ↦ ℝ) 2,
-      ‖harmonicDiagOp (u - (isCoercive_innerSL_lp.ritzProj V_h u : lp (fun _ : ℕ ↦ ℝ) 2))‖ ^ 2 ≤
+      ‖harmonicDiagOp (u - (hM.ritzProj V_h u : lp (fun _ : ℕ ↦ ℝ) 2))‖ ^ 2 ≤
         (0 : ℝ) ^ 2 *
-          innerSL ℝ (u - (isCoercive_innerSL_lp.ritzProj V_h u : lp (fun _ : ℕ ↦ ℝ) 2))
-            (u - (isCoercive_innerSL_lp.ritzProj V_h u : lp (fun _ : ℕ ↦ ℝ) 2))) := by
+          innerSL ℝ (u - (hM.ritzProj V_h u : lp (fun _ : ℕ ↦ ℝ) 2))
+            (u - (hM.ritzProj V_h u : lp (fun _ : ℕ ↦ ℝ) 2))) := by
     intro h
-    have he0proj : (isCoercive_innerSL_lp.ritzProj V_h e0 : lp (fun _ : ℕ ↦ ℝ) 2) = 0 := by
+    have he0proj : (hM.ritzProj V_h e0 : lp (fun _ : ℕ ↦ ℝ) 2) = 0 := by
       refine congrArg Subtype.val
-        (isCoercive_innerSL_lp.eq_ritzProj_of_forall_ortho V_h (u := e0) (w := 0) ?_).symm
+        (hM.eq_ritzProj_of_forall_ortho V_h (u := e0) (w := 0) ?_).symm
       intro v_h hv_h
       obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.mp hv_h
       change ⟪e0 - 0, a • e1⟫_ℝ = 0
@@ -732,11 +736,11 @@ theorem liu_lower_bound_sharpness_witness :
     rw [he0proj, sub_zero, harmonicDiagOp_single 0] at hu
     norm_num [e0, lp.norm_single] at hu
   have hfalse : ¬ (ritzVal ⟨0, by omega⟩ / (1 + (0 : ℝ) ^ 2 * ritzVal ⟨0, by omega⟩) ≤
-      isCoercive_innerSL_lp.variationalEigval (fun u v ↦ real_inner_comm v u)
+      hM.variationalEigval (fun u v ↦ real_inner_comm v u)
         harmonicDiagOp isCompactOperator_harmonicDiagOp denseRange_harmonicDiagOp
-        not_finiteDimensional_lp_nat_real 0) := by
+        lp.not_finite 0) := by
     rw [hr0, hlam0]; norm_num
-  exact ⟨isCoercive_innerSL_lp, hfin, hdim, hr0, hlam0, hnotCM, hfalse⟩
+  exact ⟨hM, hfin, hdim, hr0, hlam0, hnotCM, hfalse⟩
 
 end Witnesses
 

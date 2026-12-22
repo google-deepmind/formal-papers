@@ -259,10 +259,10 @@ private theorem exists_isCoordComparableSeeded_and_not_isCoordComparableSeeded :
   rw [isCoordComparableSeeded_iff]
   rintro ⟨h1 | h1, _⟩
   · have heq := antidiagSet_le_iff_eq.mp h1
-    have hfst := congrArg (fun z : AntidiagSet ↦ z.1.1) heq
+    have hfst := congrArg (fun z : AntidiagSet ↦ z.val.1) heq
     norm_num [a, b] at hfst
   · have heq := antidiagSet_le_iff_eq.mp h1
-    have hfst := congrArg (fun z : AntidiagSet ↦ z.1.1) heq
+    have hfst := congrArg (fun z : AntidiagSet ↦ z.val.1) heq
     norm_num [a, b] at hfst
 
 /-- **Two-Step Midpoint Contraction Bound**: for any `IsCoordComparableSeeded` initial pair `z₀`

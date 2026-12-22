@@ -32,25 +32,31 @@ under standard Lean axioms.
   `FiniteElement.norm_simplexFaceTrace_sq_le`.
 * Inverse inequality: `FiniteElement.exists_simplicial_l2_inverse_ineq`.
 
-## Source correspondence (`SimplicialSobolev.tex`)
+## Source correspondence
 
-* `\label{thm:simplicial-sobolev-measure-bounds}`:
+*
   `FiniteElement.simplexAltitude_le_diam_closedInterior`,
   `FiniteElement.simplexAltitude_mul_measureReal_simplexFace`,
   `FiniteElement.volume_closedInterior_bounds_of_isShapeRegularSimplex`,
   `FiniteElement.measure_simplexFace_bounds_of_isShapeRegularSimplex`.
-* `\label{def:simplicial-sobolev-face-trace}`: `FiniteElement.simplexOpen`,
+* `FiniteElement.simplexOpen`,
   `FiniteElement.simplexOpen_def`, `FiniteElement.coe_simplexOpen`,
   `FiniteElement.mem_simplexOpen_iff`, `FiniteElement.simplexFaceTrace`.
-* `\label{thm:simplicial-sobolev-face-trace}`:
+*
   `FiniteElement.denseRange_restrictL_ofTestFunctionₗ_simplexOpen`,
   `FiniteElement.simplexFaceTrace_ae_eq_of_continuousOn`, `FiniteElement.eq_simplexFaceTrace`,
   `FiniteElement.simplexFaceTrace_eq_zero_of_mem_w1p0Submodule`,
   `FiniteElement.simplexFaceTrace_restrict_eq_of_simplexFace_eq`,
   `FiniteElement.simplexAltitude_mul_norm_simplexFaceTrace_sq_le`,
   `FiniteElement.norm_simplexFaceTrace_sq_le`.
-* `\label{thm:simplicial-sobolev-inverse-ineq}`:
+*
   `FiniteElement.exists_simplicial_l2_inverse_ineq`.
+
+## References
+
+* Petr Vacek, Jan Papež, Zdeněk Strakoš, *A posteriori error estimates based on multilevel
+  decompositions with large problems on the coarsest level*, arXiv:2405.06532 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -530,10 +536,9 @@ theorem simplexAltitude_mul_norm_simplexFaceTrace_sq_le (T : MeshSimplex[d]) (i 
     continuous_const.mul (((simplexFaceTrace T i).continuous.norm).pow 2)
   have hrhs : Continuous fun u : TauCeti.W1p volume (simplexOpen T) 2 ↦
       ((d : ℝ) + 1) * ‖TauCeti.W1p.value u‖ ^ 2 +
-        Metric.diam T.closedInterior ^ 2 * ‖TauCeti.W1p.gradient u‖ ^ 2 := by
-    simp_rw [← TauCeti.W1p.valueL_apply, ← TauCeti.W1p.gradientL_apply]
-    exact (continuous_const.mul ((TauCeti.W1p.valueL.continuous.norm).pow 2)).add
-      (continuous_const.mul ((TauCeti.W1p.gradientL.continuous.norm).pow 2))
+        Metric.diam T.closedInterior ^ 2 * ‖TauCeti.W1p.gradient u‖ ^ 2 :=
+    (continuous_const.mul ((TauCeti.W1p.value.continuous.norm).pow 2)).add
+      (continuous_const.mul ((TauCeti.W1p.gradient.continuous.norm).pow 2))
   refine (denseRange_restrictL_ofTestFunctionₗ_simplexOpen T).induction_on w
     (isClosed_le hlhs hrhs) fun φ ↦ ?_
   set wφ := TauCeti.W1p.restrictL (le_top : simplexOpen T ≤ ⊤)

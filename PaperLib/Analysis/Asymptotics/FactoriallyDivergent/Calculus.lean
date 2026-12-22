@@ -27,6 +27,12 @@ and non-membership witnesses (`factorialSeries`, `doubleFactorialSeries`, `facto
   $f_n / \Gamma^\alpha_\beta(n)$.
 - `PowerSeries.factorialSeries`, `PowerSeries.doubleFactorialSeries`,
   `PowerSeries.factorialSqSeries` and their membership / non-membership theorems.
+
+## References
+
+* Michael Borinsky, Gerald V. Dunne, Karen Yeats, *Tree-tubings and the combinatorics of
+  resurgent Dyson-Schwinger equations*, arXiv:2408.15883 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

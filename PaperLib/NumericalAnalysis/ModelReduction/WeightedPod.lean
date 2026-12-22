@@ -17,14 +17,20 @@ Finite-dimensional $M$-weighted Proper Orthogonal Decomposition (POD) theory on
 
 * **Eigenpair predicate and truncated basis**: `Matrix.IsWeightedPodEigenpair`,
   `Matrix.isWeightedPodEigenpair_iff`, `Matrix.weightedPodTruncMatrix`, and
-  `Matrix.weightedPodTruncMatrix_apply` (`\label{def:mor_weighted_pod_eigen}`).
+  `Matrix.weightedPodTruncMatrix_apply`.
 * **Spectral existence and Parseval truncation identity**:
   `Matrix.exists_ordered_weightedPodEigenbasis`, `Matrix.isQOrthonormal_weightedPodTruncMatrix`, and
-  `Matrix.norm_sub_qOrthProj_weightedPodTruncMatrix_sq` (`\label{thm:mor_weighted_pod_spectral}`).
+  `Matrix.norm_sub_qOrthProj_weightedPodTruncMatrix_sq`.
 * **Ky Fan / Hilbert--Schmidt optimality**: `Matrix.weightedPod_kyFan_optimal`
-  (`\label{thm:mor_weighted_pod_optimality}`).
+.
 * **Weighted snapshot POD via SVD of $M^{1/2} U$**: `Matrix.weightedSnapshotPod_of_compactSVD`
-  and `Matrix.exists_weightedSnapshotPod_svd` (`\label{thm:mor_weighted_snapshot_svd}`).
+  and `Matrix.exists_weightedSnapshotPod_svd`.
+
+## References
+
+* Dingcheng Luo, Thomas O'Leary-Roseberry, Peng Chen, Omar Ghattas, *Efficient PDE-Constrained
+  optimization under high-dimensional uncertainty using derivative-informed neural operators*,
+  arXiv:2305.20053 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -218,7 +224,7 @@ theorem norm_sub_qOrthProj_weightedPodTruncMatrix_sq {d r : ℕ}
     ‖w - Matrix.toWeightedEuclidean
         (Matrix.qOrthProj M (weightedPodTruncMatrix M ϕ hr) *ᵥ
           Matrix.ofWeightedEuclidean w)‖ ^ 2 =
-      ∑ i : Fin d with r ≤ i.1, ⟪ϕ i, w⟫_ℝ ^ 2 := by
+      ∑ i : Fin d with r ≤ i.val, ⟪ϕ i, w⟫_ℝ ^ 2 := by
   have hcol : ∀ j : Fin r,
       basisColVec M (weightedPodTruncMatrix M ϕ hr) j = ϕ (Fin.castLE hr j) := fun j ↦ by
     rw [Matrix.weightedEuclidean_ext_iff, basisColVec,
@@ -234,19 +240,19 @@ theorem norm_sub_qOrthProj_weightedPodTruncMatrix_sq {d r : ℕ}
   rw [hproj, ← ϕ.sum_sq_inner_right]
   have hterm : ∀ i : Fin d,
       ⟪ϕ i, w - ∑ j : Fin r, ⟪ϕ (Fin.castLE hr j), w⟫_ℝ • ϕ (Fin.castLE hr j)⟫_ℝ ^ 2 =
-        if r ≤ i.1 then ⟪ϕ i, w⟫_ℝ ^ 2 else 0 := fun i ↦ by
+        if r ≤ i.val then ⟪ϕ i, w⟫_ℝ ^ 2 else 0 := fun i ↦ by
     rw [inner_sub_right, inner_sum]
-    by_cases hi : r ≤ i.1
+    by_cases hi : r ≤ i.val
     · simp only [hi, ↓reduceIte]
       rw [Finset.sum_eq_zero fun j _ ↦ by
         have hne : i ≠ Fin.castLE hr j := fun h ↦ by
-          have hlt : (Fin.castLE hr j).1 < r := j.isLt
+          have hlt : (Fin.castLE hr j).val < r := j.isLt
           rw [← h] at hlt
           omega
         rw [inner_smul_right, ϕ.inner_eq_ite]
         simp only [hne, ↓reduceIte, mul_zero], sub_zero]
     · simp only [hi, ↓reduceIte]
-      let j₀ : Fin r := ⟨i.1, Nat.lt_of_not_ge hi⟩
+      let j₀ : Fin r := ⟨i.val, Nat.lt_of_not_ge hi⟩
       have hj₀ : Fin.castLE hr j₀ = i := Fin.ext rfl
       rw [Finset.sum_eq_single j₀ (fun j _ hjne ↦ by
         have hne : i ≠ Fin.castLE hr j := by
@@ -358,32 +364,32 @@ private lemma norm_sub_qOrthProj_sq_of_isQOrthonormal {d r : ℕ}
 private lemma sum_tail_le_sum_mul_of_antitone {d r : ℕ} (lam α : Fin d → ℝ)
     (hanti : Antitone lam) (h0 : ∀ i, 0 ≤ α i) (h1 : ∀ i, α i ≤ 1) (hr : r ≤ d)
     (hsum : ∑ i : Fin d, α i = (d : ℝ) - (r : ℝ)) :
-    ∑ i : Fin d with r ≤ i.1, lam i ≤ ∑ i : Fin d, lam i * α i := by
+    ∑ i : Fin d with r ≤ i.val, lam i ≤ ∑ i : Fin d, lam i * α i := by
   by_cases hlt : r < d
   · set t := lam ⟨r, hlt⟩
-    let w : Fin d → ℝ := fun i ↦ if r ≤ i.1 then 1 else 0
-    have hcard : ((Finset.univ.filter fun i : Fin d ↦ r ≤ i.1).card : ℝ) =
+    let w : Fin d → ℝ := fun i ↦ if r ≤ i.val then 1 else 0
+    have hcard : ((Finset.univ.filter fun i : Fin d ↦ r ≤ i.val).card : ℝ) =
         (d : ℝ) - (r : ℝ) := by
-      have hcomp : (Finset.univ.filter fun i : Fin d ↦ i.1 < r).card = r := by
-        have heq : (Finset.univ.filter fun i : Fin d ↦ i.1 < r) =
+      have hcomp : (Finset.univ.filter fun i : Fin d ↦ i.val < r).card = r := by
+        have heq : (Finset.univ.filter fun i : Fin d ↦ i.val < r) =
             Finset.univ.image (Fin.castLE hr) := by
           ext i
           simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
-          refine ⟨fun hi ↦ ⟨⟨i.1, hi⟩, Fin.ext rfl⟩, fun ⟨j, hj⟩ ↦ ?_⟩
+          refine ⟨fun hi ↦ ⟨⟨i.val, hi⟩, Fin.ext rfl⟩, fun ⟨j, hj⟩ ↦ ?_⟩
           rw [← hj]
           exact j.isLt
         rw [heq, Finset.card_image_of_injective _ (Fin.castLE_injective hr), Finset.card_fin]
       have htot := Finset.card_filter_add_card_filter_not (s := Finset.univ)
-        (p := fun i : Fin d ↦ r ≤ i.1)
+        (p := fun i : Fin d ↦ r ≤ i.val)
       simp only [not_le, Finset.card_fin] at htot
-      rw [show (Finset.univ.filter fun i : Fin d ↦ r ≤ i.1).card = d - r by omega,
+      rw [show (Finset.univ.filter fun i : Fin d ↦ r ≤ i.val).card = d - r by omega,
         Nat.cast_sub hr]
     have hw_sum : ∑ i : Fin d, w i = (d : ℝ) - (r : ℝ) := by
       simp only [w, ← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, mul_one, hcard]
-    have hlhs : ∑ i : Fin d with r ≤ i.1, lam i = ∑ i : Fin d, lam i * w i := by
+    have hlhs : ∑ i : Fin d with r ≤ i.val, lam i = ∑ i : Fin d, lam i * w i := by
       simp only [w, mul_ite, mul_one, mul_zero, Finset.sum_filter]
     have hdiff : 0 ≤ ∑ i : Fin d, (lam i - t) * (α i - w i) := Finset.sum_nonneg fun i _ ↦ by
-      by_cases hi : r ≤ i.1
+      by_cases hi : r ≤ i.val
       · simp only [w, hi, ↓reduceIte]
         exact mul_nonneg_of_nonpos_of_nonpos
           (sub_nonpos.mpr (hanti (show (⟨r, hlt⟩ : Fin d) ≤ i from hi)))
@@ -404,7 +410,7 @@ private lemma sum_tail_le_sum_mul_of_antitone {d r : ℕ} (lam α : Fin d → �
     have hα0 : ∀ i : Fin d, α i = 0 := fun i ↦
       (Finset.sum_eq_zero_iff_of_nonneg fun j _ ↦ h0 j).mp (by rw [hsum, heq, sub_self]) i
         (Finset.mem_univ i)
-    have hempty : (Finset.univ.filter fun i : Fin d ↦ r ≤ i.1) = ∅ := by
+    have hempty : (Finset.univ.filter fun i : Fin d ↦ r ≤ i.val) = ∅ := by
       ext i
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty,
         iff_false, not_le]
@@ -428,7 +434,7 @@ theorem weightedPod_kyFan_optimal {X : Type*} [MeasurableSpace X] {d r : ℕ}
         Matrix.ofWeightedEuclidean (u x - uBar) j ∂ν) ϕ lam)
     (hanti : Antitone lam)
     {Ψ : Matrix (Fin d) (Fin r) ℝ} (hΨ : Matrix.IsQOrthonormal M Ψ) :
-    ∑ i : Fin d with r ≤ i.1, lam i ≤
+    ∑ i : Fin d with r ≤ i.val, lam i ≤
       ∫ x, ‖(u x - uBar) - Matrix.toWeightedEuclidean
         (Matrix.qOrthProj M Ψ *ᵥ Matrix.ofWeightedEuclidean (u x - uBar))‖ ^ 2 ∂ν := by
   let Q : Matrix.WeightedEuclidean M →ₗ[ℝ] Matrix.WeightedEuclidean M :=

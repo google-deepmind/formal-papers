@@ -130,7 +130,7 @@ variable {W V : Type*}
 
 private def isoInduceUniv (G : SimpleGraph V) : G ≃g G.induce Set.univ where
   toFun v := ⟨v, trivial⟩
-  invFun v := v.1
+  invFun v := v.val
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := Iff.rfl
@@ -149,10 +149,10 @@ private lemma isMinorModel_of_induce {H : SimpleGraph W} {G : SimpleGraph V} {U 
     fun u v hne ↦ Set.disjoint_image_of_injective Subtype.val_injective (hB.disjoint hne),
     fun {u v} hadj ↦ ?_⟩, ?_⟩
   · obtain ⟨x, hx, y, hy, hxy⟩ := hB.exists_adj hadj
-    exact ⟨x.1, ⟨x, hx, rfl⟩, y.1, ⟨y, hy, rfl⟩, hxy⟩
+    exact ⟨x.val, ⟨x, hx, rfl⟩, y.val, ⟨y, hy, rfl⟩, hxy⟩
   · rintro _ hv
     obtain ⟨w, x, -, rfl⟩ := mem_minorModelSupp_iff.mp hv
-    exact x.2
+    exact x.property
 
 private lemma isMinorModel_induce_of_subset {H : SimpleGraph W} {G : SimpleGraph V} {U : Set V}
     {B : W → Set V} (hB : IsMinorModel H G B) (hsub : minorModelSupp B ⊆ U) :
@@ -185,12 +185,12 @@ private lemma subset_left_or_right_of_connected_of_no_adj {G : SimpleGraph V} {S
     (hno : ∀ u ∈ U₁, ∀ v ∈ U₂, ¬ G.Adj u v) (hconn : (G.induce S).Connected) :
     S ⊆ U₁ ∨ S ⊆ U₂ := by
   have walk_stay {A B : Set V} (hAB : S ⊆ A ∪ B) (hnoAB : ∀ u ∈ A, ∀ v ∈ B, ¬ G.Adj u v) :
-      ∀ {a b : S} (_ : (G.induce S).Walk a b), a.1 ∈ A → b.1 ∈ A := by
+      ∀ {a b : S} (_ : (G.induce S).Walk a b), a.val ∈ A → b.val ∈ A := by
     intro a b p ha
     induction p with
     | nil => exact ha
     | @cons x y _ hadj _ ih =>
-      have hy : y.1 ∈ A := (hAB y.2).resolve_right fun hyB ↦ hnoAB x.1 ha y.1 hyB hadj
+      have hy : y.val ∈ A := (hAB y.property).resolve_right fun hyB ↦ hnoAB x.val ha y.val hyB hadj
       exact ih hy
   obtain ⟨⟨v₀, hv₀⟩⟩ := hconn.nonempty
   rcases hsub hv₀ with hv₁ | hv₂
@@ -292,7 +292,7 @@ private lemma mem_treePath_of_mem_rootedSubtree_of_notMem {T : SimpleGraph I} (h
   classical
   by_contra hnot
   let w : T.Walk r a := (treePath hT r b).append (treePath hT a b).reverse
-  have heq : w.toPath.1 = treePath hT r a := eq_treePath hT w.toPath.2
+  have heq : w.toPath.val = treePath hT r a := eq_treePath hT w.toPath.property
   have ht_mem : t ∈ w.support := w.support_toPath_subset_support (heq.symm ▸ ha)
   rcases (Walk.mem_support_append_iff _ _).mp ht_mem with h1 | h2
   · exact hb h1
@@ -471,7 +471,7 @@ private lemma hasMinorPacking_or_exists_hitting_of_connected_aux
             intro hmem
             rw [Walk.support_map] at hmem
             obtain ⟨z, -, hzt⟩ := List.mem_map.mp hmem
-            exact ht_notF (hzt ▸ z.2)
+            exact ht_notF (hzt ▸ z.property)
           exact mem_rootedSubtree_child_of_walk hT hrc (q.map ι) hs₀_c ht_not_q
         have hM_sub_Vc : M ⊆ Vsub c := by
           intro v hvM
@@ -504,7 +504,7 @@ private lemma hasMinorPacking_or_exists_hitting_of_connected_aux
           ext v
           by_cases hv : v ∈ Vsub t
           · have hvR : v ∉ R := fun h ↦ h hv
-            have hvY : v ∉ Subtype.val '' Y := fun ⟨x, _, hx⟩ ↦ hvR (hx ▸ x.2)
+            have hvY : v ∉ Subtype.val '' Y := fun ⟨x, _, hx⟩ ↦ hvR (hx ▸ x.property)
             simp [X, U, hv, hvR, hvY]
           · have hvR : v ∈ R := hv
             have hvS : v ∉ S := fun h ↦ hv (hS_sub h)
@@ -518,9 +518,10 @@ private lemma hasMinorPacking_or_exists_hitting_of_connected_aux
           rcases isMinor_induce_left_or_right_of_connected hH hnoUR hminX with hU | hRY
           · exact hno_minor_U hU
           · let φ : G.induce (R \ Subtype.val '' Y) ≃g (G.induce R).induce Yᶜ :=
-              { toFun := fun x ↦ ⟨⟨x.1, x.2.1⟩, fun hxY ↦ x.2.2 ⟨⟨x.1, x.2.1⟩, hxY, rfl⟩⟩
-                invFun := fun y ↦ ⟨y.1.1, y.1.2, fun ⟨z, hzY, hzy⟩ ↦
-                  y.2 (by have : z = y.1 := Subtype.ext hzy; exact this ▸ hzY)⟩
+              { toFun := fun x ↦ ⟨⟨x.val, x.property.1⟩, fun hxY ↦ x.property.2 ⟨⟨x.val,
+                  x.property.1⟩, hxY, rfl⟩⟩
+                invFun := fun y ↦ ⟨y.val.val, y.val.property, fun ⟨z, hzY, hzy⟩ ↦
+                  y.property (by have : z = y.val := Subtype.ext hzy; exact this ▸ hzY)⟩
                 left_inv := fun _ ↦ rfl
                 right_inv := fun _ ↦ rfl
                 map_rel_iff' := Iff.rfl }
@@ -677,12 +678,12 @@ private lemma hasMinorPacking_induce_of_subset_finset {U V : Type*} {F : SimpleG
     HasMinorPacking F (G.induce R) J.card := by
   let e : Fin J.card ≃ J := J.equivFin.symm
   refine (hasMinorPacking_iff _ _ _).mpr
-    ⟨fun i u ↦ Subtype.val ⁻¹' B (e i).1 u,
-     fun i ↦ isMinorModel_induce_of_subset (hB (e i).1) (hJ (e i).1 (e i).2),
+    ⟨fun i u ↦ Subtype.val ⁻¹' B (e i).val u,
+     fun i ↦ isMinorModel_induce_of_subset (hB (e i).val) (hJ (e i).val (e i).property),
      fun i₁ i₂ hne ↦ Set.disjoint_left.mpr fun x hx₁ hx₂ ↦ ?_⟩
   obtain ⟨u₁, hu₁⟩ := mem_minorModelSupp_iff.mp hx₁
   obtain ⟨u₂, hu₂⟩ := mem_minorModelSupp_iff.mp hx₂
-  have hne' : (e i₁).1 ≠ (e i₂).1 := fun h ↦ hne (e.injective (Subtype.ext h))
+  have hne' : (e i₁).val ≠ (e i₂).val := fun h ↦ hne (e.injective (Subtype.ext h))
   exact Set.disjoint_left.mp (hdisj hne')
     (mem_minorModelSupp_iff.mpr ⟨u₁, hu₁⟩) (mem_minorModelSupp_iff.mpr ⟨u₂, hu₂⟩)
 
@@ -754,7 +755,7 @@ private lemma exists_balanced_separation_of_packing {U V : Type*} [Finite V]
     simp only [Set.mem_iUnion, Finset.mem_univ, exists_prop, true_and, Set.mem_image,
       Set.mem_compl_iff]
     constructor
-    · rintro ⟨_, x, -, rfl⟩; exact x.2
+    · rintro ⟨_, x, -, rfl⟩; exact x.property
     · intro hv
       refine ⟨(G.induce Sᶜ).connectedComponentMk ⟨v, hv⟩, ⟨v, hv⟩, ?_, rfl⟩
       rw [ConnectedComponent.mem_supp_iff]
@@ -916,71 +917,71 @@ private lemma hasMinorPacking_union_components_of_disjoint {W V : Type*} {H : Si
     exact Finset.disjoint_left.mp hdisjI hC₁ (hCeq ▸ hC₂)
   obtain ⟨B₁, hB₁, hd₁⟩ := (hasMinorPacking_iff _ _ _).mp h₁
   obtain ⟨B₂, hB₂, hd₂⟩ := (hasMinorPacking_iff _ _ _).mp h₂
-  have memU₂ {x : U} (hx : x.1 ∉ U₁) : x.1 ∈ U₂ := by
-    have hxU : x.1 ∈ U₁ ∪ U₂ := by rw [← hU_eq]; exact x.2
+  have memU₂ {x : U} (hx : x.val ∉ U₁) : x.val ∈ U₂ := by
+    have hxU : x.val ∈ U₁ ∪ U₂ := by rw [← hU_eq]; exact x.property
     exact hxU.resolve_left hx
   let M (i : Fin k) (x : U) : Set V :=
-    if hx : x.1 ∈ U₁ then Subtype.val '' B₁ i ⟨x.1, hx⟩
-    else Subtype.val '' B₂ i ⟨x.1, memU₂ hx⟩
-  have hM_sub₁ {i : Fin k} {x : U} (hx : x.1 ∈ U₁) : M i x ⊆ V₁ := by
+    if hx : x.val ∈ U₁ then Subtype.val '' B₁ i ⟨x.val, hx⟩
+    else Subtype.val '' B₂ i ⟨x.val, memU₂ hx⟩
+  have hM_sub₁ {i : Fin k} {x : U} (hx : x.val ∈ U₁) : M i x ⊆ V₁ := by
     simp only [M, hx, ↓reduceDIte]
-    rintro _ ⟨v, -, rfl⟩; exact v.2
-  have hM_sub₂ {i : Fin k} {x : U} (hx : x.1 ∉ U₁) : M i x ⊆ V₂ := by
+    rintro _ ⟨v, -, rfl⟩; exact v.property
+  have hM_sub₂ {i : Fin k} {x : U} (hx : x.val ∉ U₁) : M i x ⊆ V₂ := by
     simp only [M, hx, ↓reduceDIte]
-    rintro _ ⟨v, -, rfl⟩; exact v.2
+    rintro _ ⟨v, -, rfl⟩; exact v.property
   refine (hasMinorPacking_iff _ _ _).mpr ⟨M, fun i ↦ (isMinorModel_iff _ _ _).mpr ⟨?_, ?_, ?_, ?_⟩,
     fun i j hij ↦ ?_⟩
   · intro x
     dsimp only [M]; split_ifs with hx
-    · exact ((hB₁ i).nonempty ⟨x.1, hx⟩).image Subtype.val
-    · exact ((hB₂ i).nonempty ⟨x.1, memU₂ hx⟩).image Subtype.val
+    · exact ((hB₁ i).nonempty ⟨x.val, hx⟩).image Subtype.val
+    · exact ((hB₂ i).nonempty ⟨x.val, memU₂ hx⟩).image Subtype.val
   · intro x
-    by_cases hx : x.1 ∈ U₁
-    · have hM : M i x = Subtype.val '' B₁ i ⟨x.1, hx⟩ := by simp only [M, hx, ↓reduceDIte]
+    by_cases hx : x.val ∈ U₁
+    · have hM : M i x = Subtype.val '' B₁ i ⟨x.val, hx⟩ := by simp only [M, hx, ↓reduceDIte]
       rw [hM]
-      exact (isoInduceImage G (B₁ i ⟨x.1, hx⟩)).connected_iff.mp ((hB₁ i).connected ⟨x.1, hx⟩)
-    · have hM : M i x = Subtype.val '' B₂ i ⟨x.1, memU₂ hx⟩ := by simp only [M, hx, ↓reduceDIte]
+      exact (isoInduceImage G (B₁ i ⟨x.val, hx⟩)).connected_iff.mp ((hB₁ i).connected ⟨x.val, hx⟩)
+    · have hM : M i x = Subtype.val '' B₂ i ⟨x.val, memU₂ hx⟩ := by simp only [M, hx, ↓reduceDIte]
       rw [hM]
-      exact (isoInduceImage G (B₂ i ⟨x.1, memU₂ hx⟩)).connected_iff.mp
-        ((hB₂ i).connected ⟨x.1, memU₂ hx⟩)
+      exact (isoInduceImage G (B₂ i ⟨x.val, memU₂ hx⟩)).connected_iff.mp
+        ((hB₂ i).connected ⟨x.val, memU₂ hx⟩)
   · intro x y hne
-    by_cases hx : x.1 ∈ U₁ <;> by_cases hy : y.1 ∈ U₁
+    by_cases hx : x.val ∈ U₁ <;> by_cases hy : y.val ∈ U₁
     · simp only [M, hx, hy, ↓reduceDIte]
-      have hne' : (⟨x.1, hx⟩ : U₁) ≠ ⟨y.1, hy⟩ := fun h ↦
-        hne (Subtype.ext (congrArg (fun z : U₁ ↦ z.1) h))
+      have hne' : (⟨x.val, hx⟩ : U₁) ≠ ⟨y.val, hy⟩ := fun h ↦
+        hne (Subtype.ext (congrArg (fun z : U₁ ↦ z.val) h))
       exact Set.disjoint_image_of_injective Subtype.val_injective ((hB₁ i).disjoint hne')
     · exact hdisjV.mono (hM_sub₁ hx) (hM_sub₂ hy)
     · exact hdisjV.symm.mono (hM_sub₂ hx) (hM_sub₁ hy)
     · simp only [M, hx, hy, ↓reduceDIte]
-      have hne' : (⟨x.1, memU₂ hx⟩ : U₂) ≠ ⟨y.1, memU₂ hy⟩ := fun h ↦
-        hne (Subtype.ext (congrArg (fun z : U₂ ↦ z.1) h))
+      have hne' : (⟨x.val, memU₂ hx⟩ : U₂) ≠ ⟨y.val, memU₂ hy⟩ := fun h ↦
+        hne (Subtype.ext (congrArg (fun z : U₂ ↦ z.val) h))
       exact Set.disjoint_image_of_injective Subtype.val_injective ((hB₂ i).disjoint hne')
   · intro x y hadj
-    by_cases hx : x.1 ∈ U₁
-    · have hy : y.1 ∈ U₁ := by
+    by_cases hx : x.val ∈ U₁
+    · have hy : y.val ∈ U₁ := by
         by_contra hy
-        exact hnoH x.1 hx y.1 (memU₂ hy) hadj
+        exact hnoH x.val hx y.val (memU₂ hy) hadj
       simp only [M, hx, hy, ↓reduceDIte]
       obtain ⟨a, ha, b, hb, hab⟩ :=
-        (hB₁ i).exists_adj (show (H.induce U₁).Adj ⟨x.1, hx⟩ ⟨y.1, hy⟩ from hadj)
-      exact ⟨a.1, ⟨a, ha, rfl⟩, b.1, ⟨b, hb, rfl⟩, hab⟩
-    · have hy : y.1 ∉ U₁ := fun hy ↦ hnoH y.1 hy x.1 (memU₂ hx) hadj.symm
+        (hB₁ i).exists_adj (show (H.induce U₁).Adj ⟨x.val, hx⟩ ⟨y.val, hy⟩ from hadj)
+      exact ⟨a.val, ⟨a, ha, rfl⟩, b.val, ⟨b, hb, rfl⟩, hab⟩
+    · have hy : y.val ∉ U₁ := fun hy ↦ hnoH y.val hy x.val (memU₂ hx) hadj.symm
       simp only [M, hx, hy, ↓reduceDIte]
       obtain ⟨a, ha, b, hb, hab⟩ :=
-        (hB₂ i).exists_adj (show (H.induce U₂).Adj ⟨x.1, memU₂ hx⟩ ⟨y.1, memU₂ hy⟩ from hadj)
-      exact ⟨a.1, ⟨a, ha, rfl⟩, b.1, ⟨b, hb, rfl⟩, hab⟩
+        (hB₂ i).exists_adj (show (H.induce U₂).Adj ⟨x.val, memU₂ hx⟩ ⟨y.val, memU₂ hy⟩ from hadj)
+      exact ⟨a.val, ⟨a, ha, rfl⟩, b.val, ⟨b, hb, rfl⟩, hab⟩
   · refine Set.disjoint_left.mpr fun v hv₁ hv₂ ↦ ?_
     obtain ⟨x, hxM⟩ := mem_minorModelSupp_iff.mp hv₁
     obtain ⟨y, hyM⟩ := mem_minorModelSupp_iff.mp hv₂
-    by_cases hx : x.1 ∈ U₁ <;> by_cases hy : y.1 ∈ U₁
+    by_cases hx : x.val ∈ U₁ <;> by_cases hy : y.val ∈ U₁
     · simp only [M, hx, ↓reduceDIte] at hxM
       simp only [M, hy, ↓reduceDIte] at hyM
       obtain ⟨a, ha, rfl⟩ := hxM
       obtain ⟨b, hb, heq⟩ := hyM
       have hab : b = a := Subtype.ext heq; subst hab
       exact Set.disjoint_left.mp (hd₁ hij)
-        (mem_minorModelSupp_iff.mpr ⟨⟨x.1, hx⟩, ha⟩)
-        (mem_minorModelSupp_iff.mpr ⟨⟨y.1, hy⟩, hb⟩)
+        (mem_minorModelSupp_iff.mpr ⟨⟨x.val, hx⟩, ha⟩)
+        (mem_minorModelSupp_iff.mpr ⟨⟨y.val, hy⟩, hb⟩)
     · exact Set.disjoint_left.mp hdisjV (hM_sub₁ hx hxM) (hM_sub₂ hy hyM)
     · exact Set.disjoint_left.mp hdisjV (hM_sub₁ hy hyM) (hM_sub₂ hx hxM)
     · simp only [M, hx, ↓reduceDIte] at hxM
@@ -989,8 +990,8 @@ private lemma hasMinorPacking_union_components_of_disjoint {W V : Type*} {H : Si
       obtain ⟨b, hb, heq⟩ := hyM
       have hab : b = a := Subtype.ext heq; subst hab
       exact Set.disjoint_left.mp (hd₂ hij)
-        (mem_minorModelSupp_iff.mpr ⟨⟨x.1, memU₂ hx⟩, ha⟩)
-        (mem_minorModelSupp_iff.mpr ⟨⟨y.1, memU₂ hy⟩, hb⟩)
+        (mem_minorModelSupp_iff.mpr ⟨⟨x.val, memU₂ hx⟩, ha⟩)
+        (mem_minorModelSupp_iff.mpr ⟨⟨y.val, memU₂ hy⟩, hb⟩)
 
 private lemma hasMinorPacking_singleton_component_iso {W V : Type*} {H : SimpleGraph W}
     {G : SimpleGraph V} (C : H.ConnectedComponent) (k : ℕ) :

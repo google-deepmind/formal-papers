@@ -45,6 +45,12 @@ All results in this module are proved unconditionally under standard Lean axioms
   `TopologicalSpace.feeblyCompactSpace_prod_singleton_unitInterval`,
   `TopologicalSpace.golombIntervalWitnessSet` and its witness theorems: positive and sharpness
   witnesses on `unitInterval` and `GolombSpace`.
+
+## References
+
+* Oleksandr Maslyuchenko, Vadym Myronyk, Roman Ivasiuk, *Compact subspaces of the space of
+  separately continuous functions with the cross-uniform topology*, arXiv:2406.05705 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -129,9 +135,9 @@ theorem FeeblyCompactSpace.union {A B : Set X} [FeeblyCompactSpace A] [FeeblyCom
     FeeblyCompactSpace.finite_nonempty_of_locallyFinite_nat (fun n ↦ iB ⁻¹' U n)
       (fun n ↦ (hUo n).preimage hiB) (hUlf.preimage_continuous hiB)
   refine (hfinA.union hfinB).subset fun n ⟨x, hx⟩ ↦ ?_
-  rcases x.2 with hxA | hxB
-  · exact Or.inl ⟨⟨x.1, hxA⟩, hx⟩
-  · exact Or.inr ⟨⟨x.1, hxB⟩, hx⟩
+  rcases x.property with hxA | hxB
+  · exact Or.inl ⟨⟨x.val, hxA⟩, hx⟩
+  · exact Or.inr ⟨⟨x.val, hxB⟩, hx⟩
 
 /-- Homeomorphisms preserve feeble compactness of subsets. -/
 theorem Homeomorph.isFeeblyCompact_image (e : X ≃ₜ Y) {s : Set X} :
@@ -183,10 +189,10 @@ theorem FeeblyCompactSpace.closure_of_isOpen {C : Type*} [TopologicalSpace C]
   have hVfin : {n : ℕ | (V n).Nonempty}.Finite :=
     FeeblyCompactSpace.finite_nonempty_of_locallyFinite_nat V hVo hVlf
   refine hVfin.subset fun n ⟨x, hx⟩ ↦ ?_
-  have hxUtilde : x.1 ∈ Utilde n := by
+  have hxUtilde : x.val ∈ Utilde n := by
     have hpre : x ∈ (Subtype.val ⁻¹' Utilde n : Set (closure G)) := hUtilde_eq n ▸ hx
     exact hpre
-  exact mem_closure_iff.mp x.2 (Utilde n) (hUtilde_o n) hxUtilde
+  exact mem_closure_iff.mp x.property (Utilde n) (hUtilde_o n) hxUtilde
 
 /-- Ambient subspace variant of `FeeblyCompactSpace.closure_of_isOpen`: if $C \subseteq X$ is
 feebly compact and $G \subseteq C$ is relatively open in $C$, then $\overline{G} \cap C$ is feebly
@@ -200,9 +206,9 @@ theorem FeeblyCompactSpace.closure_inter_of_isOpen {C : Set X} [FeeblyCompactSpa
     ext x
     simp only [mem_image, mem_preimage, Subtype.exists, exists_and_right, exists_eq_right, Gc]
     exact ⟨fun ⟨_, hx⟩ ↦ hx, fun hx ↦ ⟨hGC hx, hx⟩⟩
-  have hmem_amb : ∀ {c : C}, c ∈ closure Gc → c.1 ∈ closure G ∩ C := fun {c} hc ↦
-    ⟨himg_Gc ▸ (image_closure_subset_closure_image continuous_subtype_val) (mem_image_of_mem _ hc),
-      c.2⟩
+  have hmem_amb : ∀ {c : C}, c ∈ closure Gc → c.val ∈ closure G ∩ C := fun {c} hc ↦
+    ⟨himg_Gc ▸ (image_closure_subset_closure_image continuous_subtypeVal) (mem_image_of_mem _ hc),
+      c.property⟩
   have hmem_cl : ∀ {x : X} (hx : x ∈ closure G ∩ C), (⟨x, hx.2⟩ : C) ∈ closure Gc := by
     intro x ⟨hxG, hxC⟩
     refine mem_closure_iff.mpr fun U hUo hxU ↦ ?_
@@ -213,14 +219,15 @@ theorem FeeblyCompactSpace.closure_inter_of_isOpen {C : Set X} [FeeblyCompactSpa
     obtain ⟨y, hyU', hyG⟩ := mem_closure_iff.mp hxG U' hU'o hxU'
     exact ⟨⟨y, hGC hyG⟩, hU'eq ▸ hyU', hyG⟩
   let e : ↥(closure Gc) ≃ₜ ↥(closure G ∩ C) :=
-    { toFun := fun p ↦ ⟨p.1.1, hmem_amb p.2⟩
-      invFun := fun q ↦ ⟨⟨q.1, q.2.2⟩, hmem_cl q.2⟩
+    { toFun := fun p ↦ ⟨p.val.val, hmem_amb p.property⟩
+      invFun := fun q ↦ ⟨⟨q.val, q.property.2⟩, hmem_cl q.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       continuous_toFun :=
-        (continuous_subtype_val.comp continuous_subtype_val).subtype_mk fun p ↦ hmem_amb p.2
+        (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk fun p ↦ hmem_amb p.property
       continuous_invFun :=
-        (continuous_subtype_val.subtype_mk fun q ↦ q.2.2).subtype_mk fun q ↦ hmem_cl q.2 }
+        (continuous_subtypeVal.subtype_mk fun q ↦ q.property.2).subtype_mk fun q ↦ hmem_cl
+            q.property }
   exact e.feeblyCompactSpace_iff.mp hfeeb
 
 /-- Continuous maps from a feebly compact space into a pseudometrizable space have compact
@@ -240,7 +247,7 @@ theorem FeeblyCompactSpace.isCompact_image_of_metrizable [TopologicalSpace Z]
     [PseudoMetrizableSpace Z] {s : Set X} [FeeblyCompactSpace s] {f : X → Z}
     (hf : ContinuousOn f s) : IsCompact (f '' s) := by
   have hfeeb : FeeblyCompactSpace ↥(f '' s) := by
-    let g : s → f '' s := fun x ↦ ⟨f x.1, mem_image_of_mem f x.2⟩
+    let g : s → f '' s := fun x ↦ ⟨f x.val, mem_image_of_mem f x.property⟩
     have hg_cont : Continuous g := hf.domRestrict.subtype_mk _
     have hg_surj : Surjective g := fun ⟨_, x, hxs, hy⟩ ↦ ⟨⟨x, hxs⟩, Subtype.ext hy⟩
     exact hg_surj.feeblyCompactSpace hg_cont
@@ -285,7 +292,7 @@ theorem IsFeeblyCompact.of_homeomorph {K : Type*} [TopologicalSpace K] [FeeblyCo
 theorem IsFeeblyCompact.image {s : Set X} (hs : IsFeeblyCompact s) {f : X → Y}
     (hf : ContinuousOn f s) : IsFeeblyCompact (f '' s) := by
   have : FeeblyCompactSpace s := hs
-  let g : s → f '' s := fun x ↦ ⟨f x.1, mem_image_of_mem f x.2⟩
+  let g : s → f '' s := fun x ↦ ⟨f x.val, mem_image_of_mem f x.property⟩
   have hg_cont : Continuous g := hf.domRestrict.subtype_mk _
   have hg_surj : Surjective g := by
     rintro ⟨y, x, hxs, rfl⟩
@@ -298,11 +305,11 @@ theorem feeblyCompactSpace_prod_singleton_left [FeeblyCompactSpace Y] (a : X) :
     FeeblyCompactSpace ↥(({a} : Set X) ×ˢ (Set.univ : Set Y)) := by
   let e : Y ≃ₜ ↥(({a} : Set X) ×ˢ (Set.univ : Set Y)) :=
     { toFun := fun y ↦ ⟨(a, y), rfl, trivial⟩
-      invFun := fun p ↦ p.1.2
+      invFun := fun p ↦ p.val.2
       left_inv := fun _ ↦ rfl
-      right_inv := fun p ↦ Subtype.ext (Prod.ext (mem_singleton_iff.mp p.2.1).symm rfl)
+      right_inv := fun p ↦ Subtype.ext (Prod.ext (mem_singleton_iff.mp p.property.1).symm rfl)
       continuous_toFun := (continuous_const.prodMk continuous_id).subtype_mk _
-      continuous_invFun := continuous_snd.comp continuous_subtype_val }
+      continuous_invFun := continuous_snd.comp continuous_subtypeVal }
   exact e.feeblyCompactSpace_iff.mp inferInstance
 
 /-- For any feebly compact space $X$ and point $b \in Y$, the horizontal slice $X \times \{b\}$ is
@@ -311,11 +318,11 @@ theorem feeblyCompactSpace_prod_singleton_right [FeeblyCompactSpace X] (b : Y) :
     FeeblyCompactSpace ↥((Set.univ : Set X) ×ˢ ({b} : Set Y)) := by
   let e : X ≃ₜ ↥((Set.univ : Set X) ×ˢ ({b} : Set Y)) :=
     { toFun := fun x ↦ ⟨(x, b), trivial, rfl⟩
-      invFun := fun p ↦ p.1.1
+      invFun := fun p ↦ p.val.1
       left_inv := fun _ ↦ rfl
-      right_inv := fun p ↦ Subtype.ext (Prod.ext rfl (mem_singleton_iff.mp p.2.2).symm)
+      right_inv := fun p ↦ Subtype.ext (Prod.ext rfl (mem_singleton_iff.mp p.property.2).symm)
       continuous_toFun := (continuous_id.prodMk continuous_const).subtype_mk _
-      continuous_invFun := continuous_fst.comp continuous_subtype_val }
+      continuous_invFun := continuous_fst.comp continuous_subtypeVal }
   exact e.feeblyCompactSpace_iff.mp inferInstance
 
 /-- `IsFeeblyCompact` formulation of `FeeblyCompactSpace.closure_of_isOpen`. -/
@@ -432,7 +439,7 @@ lemma golombIntervalWitnessSet_def : golombIntervalWitnessSet =
       (p.1 = 0 ∧ p.2 = GolombSpace.ofNat 1) ∨ (0 : unitInterval) < p.1 := by
   simp only [golombIntervalWitnessSet_def, Set.mem_union, Set.mem_singleton_iff,
     Prod.ext_iff, Set.mem_prod, Set.mem_Ioc, Set.mem_univ, and_true]
-  exact or_congr_right ⟨fun h ↦ h.1, fun h ↦ ⟨h, p.1.2.2⟩⟩
+  exact or_congr_right ⟨fun h ↦ h.1, fun h ↦ ⟨h, p.1.property.2⟩⟩
 
 /-- For every $t \in [0, 1]$, $(t, \mathrm{GolombSpace.ofNat}\ 1)$ lies in
 `TopologicalSpace.golombIntervalWitnessSet`. -/
@@ -441,13 +448,13 @@ theorem mem_golombIntervalWitnessSet_ofNat_one (t : unitInterval) :
   rw [mem_golombIntervalWitnessSet_iff]
   rcases eq_or_ne t 0 with rfl | ht
   · exact Or.inl ⟨rfl, rfl⟩
-  · exact Or.inr (lt_of_le_of_ne t.2.1 (by simpa [Subtype.ext_iff] using ht.symm))
+  · exact Or.inr (lt_of_le_of_ne t.property.1 (by simpa [Subtype.ext_iff] using ht.symm))
 
 /-- `TopologicalSpace.golombIntervalWitnessSet` is nontrivial. -/
 theorem nontrivial_golombIntervalWitnessSet : Nontrivial golombIntervalWitnessSet :=
   ⟨⟨((0 : unitInterval), GolombSpace.ofNat 1), mem_golombIntervalWitnessSet_ofNat_one 0⟩,
     ⟨((1 : unitInterval), GolombSpace.ofNat 1), mem_golombIntervalWitnessSet_ofNat_one 1⟩,
-    fun h ↦ zero_ne_one (congrArg (fun p : golombIntervalWitnessSet ↦ p.1.1) h)⟩
+    fun h ↦ zero_ne_one (congrArg (fun p : golombIntervalWitnessSet ↦ p.val.1) h)⟩
 
 /-- `TopologicalSpace.golombIntervalWitnessSet` is Hausdorff (`T2Space`). -/
 theorem t2Space_golombIntervalWitnessSet : T2Space golombIntervalWitnessSet := inferInstance
@@ -492,36 +499,36 @@ theorem exists_isOpen_not_isPseudocompact_closure_golombIntervalWitnessSet :
   have hpq : p₀ ≠ q₀ := by decide
   obtain ⟨V₀, U, hV₀o, hUo, hp₀, hq₀, hVU⟩ := t2_separation hpq
   let G : Set golombIntervalWitnessSet :=
-    {x | (0 : unitInterval) < x.1.1 ∧ x.1.2 ∈ U}
+    {x | (0 : unitInterval) < x.val.1 ∧ x.val.2 ∈ U}
   have hGo : IsOpen G := by
     have hpre : G = Subtype.val ⁻¹' (Set.Ioi (0 : unitInterval) ×ˢ U) := by
       ext x; simp [G]
     rw [hpre]
-    exact (isOpen_Ioi.prod hUo).preimage continuous_subtype_val
+    exact (isOpen_Ioi.prod hUo).preimage continuous_subtypeVal
   have hGne : G.Nonempty :=
     ⟨⟨((1 : unitInterval), q₀), mem_golombIntervalWitnessSet_iff.mpr (Or.inr zero_lt_one)⟩,
       zero_lt_one, hq₀⟩
   refine ⟨G, hGo, hGne, fun hps ↦ ?_⟩
-  have hpos : ∀ x : closure G, (0 : ℝ) < (x.1.1.1 : ℝ) := by
+  have hpos : ∀ x : closure G, (0 : ℝ) < (x.val.val.1 : ℝ) := by
     intro ⟨x, hx⟩
     by_contra! hle
-    have hx0 : x.1.1 = 0 := Subtype.ext (le_antisymm hle x.1.1.2.1)
-    have hxp₀ : x.1.2 = p₀ := by
-      rcases mem_golombIntervalWitnessSet_iff.mp x.2 with ⟨_, h⟩ | hlt
+    have hx0 : x.val.1 = 0 := Subtype.ext (le_antisymm hle x.val.1.property.1)
+    have hxp₀ : x.val.2 = p₀ := by
+      rcases mem_golombIntervalWitnessSet_iff.mp x.property with ⟨_, h⟩ | hlt
       · exact h
       · exact False.elim ((lt_irrefl (0 : unitInterval)) (hx0 ▸ hlt))
-    let W : Set golombIntervalWitnessSet := {y | y.1.2 ∈ V₀}
+    let W : Set golombIntervalWitnessSet := {y | y.val.2 ∈ V₀}
     have hWo : IsOpen W := by
       have hpre : W = Subtype.val ⁻¹' (Set.univ ×ˢ V₀) := by ext y; simp [W]
       rw [hpre]
-      exact (isOpen_univ.prod hV₀o).preimage continuous_subtype_val
+      exact (isOpen_univ.prod hV₀o).preimage continuous_subtypeVal
     have hxW : x ∈ W := by simpa [W, hxp₀] using hp₀
     obtain ⟨y, hyW, hyG⟩ := mem_closure_iff.mp hx W hWo hxW
     exact Set.disjoint_left.mp hVU hyW hyG.2
   let invF : C(↥(closure G), ℝ) :=
-    ⟨fun x ↦ ((x.1.1.1 : ℝ))⁻¹,
-      (continuous_subtype_val.comp (continuous_fst.comp
-        (continuous_subtype_val.comp continuous_subtype_val))).inv₀
+    ⟨fun x ↦ ((x.val.val.1 : ℝ))⁻¹,
+      (continuous_subtypeVal.comp (continuous_fst.comp
+        (continuous_subtypeVal.comp continuous_subtypeVal))).inv₀
         fun x ↦ (hpos x).ne'⟩
   obtain ⟨M, hM⟩ := Metric.isBounded_iff_subset_closedBall (c := (0 : ℝ)).mp
     (hps.isBounded_range invF)

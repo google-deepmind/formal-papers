@@ -45,6 +45,11 @@ partitions into even parts (`Nat.Partition.evenParts`) on `Nat.Partition`.
 - `Nat.Partition.evenPartitionCount_one`, `Nat.Partition.evenPartitionCount_two`,
   `Nat.Partition.evenPartitionCount_four`, `Nat.Partition.exists_mem_evenParts_and_not_two`:
   small exact evaluations and explicit membership and non-membership examples at `n = 2`.
+
+## References
+
+* Sabi Biswas, Nipen Saikia, *Some restricted partition functions in terms of 2-adic valuation*,
+  arXiv:2410.20064 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -190,15 +195,15 @@ theorem evenPartitionCount_of_odd {n : ℕ} (hn : Odd n) :
 of `m`, obtained by halving and doubling parts. -/
 def evenPartsEquiv (m : ℕ) : {p // p ∈ evenParts (2 * m)} ≃ Nat.Partition m where
   toFun x :=
-    have hx : ∀ a ∈ x.1.parts, Even a := mem_evenParts.mp x.2
-    { parts := x.1.parts.map (· / 2)
+    have hx : ∀ a ∈ x.val.parts, Even a := mem_evenParts.mp x.property
+    { parts := x.val.parts.map (· / 2)
       parts_pos := fun ha ↦ by
         obtain ⟨a, ha_mem, rfl⟩ := Multiset.mem_map.mp ha
-        have hpos := x.1.parts_pos ha_mem
+        have hpos := x.val.parts_pos ha_mem
         obtain ⟨k, rfl⟩ := hx a ha_mem
         omega
       parts_sum := by
-        rw [sum_map_div_two_of_even hx, x.1.parts_sum]
+        rw [sum_map_div_two_of_even hx, x.val.parts_sum]
         omega }
   invFun q :=
     ⟨{ parts := q.parts.map (2 * ·)
@@ -214,21 +219,22 @@ def evenPartsEquiv (m : ℕ) : {p // p ∈ evenParts (2 * m)} ≃ Nat.Partition 
      mem_evenParts.mpr fun a ha ↦ by
        obtain ⟨b, _, rfl⟩ := Multiset.mem_map.mp ha
        exact even_two_mul b⟩
-  left_inv x := Subtype.ext (Partition.ext (map_two_mul_div_two_of_even (mem_evenParts.mp x.2)))
+  left_inv x := Subtype.ext (Partition.ext (map_two_mul_div_two_of_even
+      (mem_evenParts.mp x.property)))
   right_inv q := Partition.ext (map_div_two_map_two_mul q.parts)
 
 /-- Halving the parts of a partition in `evenParts (2 * m)` gives the parts of its image under
 `evenPartsEquiv m`. -/
 @[simp]
 theorem evenPartsEquiv_apply_parts (m : ℕ) (x : {p // p ∈ evenParts (2 * m)}) :
-    (evenPartsEquiv m x).parts = x.1.parts.map (· / 2) := by
+    (evenPartsEquiv m x).parts = x.val.parts.map (· / 2) := by
   dsimp [evenPartsEquiv]
 
 /-- Doubling the parts of a partition `q : Nat.Partition m` gives the parts of
 `(evenPartsEquiv m).symm q`. -/
 @[simp]
 theorem evenPartsEquiv_symm_apply_parts (m : ℕ) (q : Nat.Partition m) :
-    ((evenPartsEquiv m).symm q).1.parts = q.parts.map (2 * ·) := by
+    ((evenPartsEquiv m).symm q).val.parts = q.parts.map (2 * ·) := by
   dsimp [evenPartsEquiv]
 
 /-- The number of partitions of `2 * m` into even parts equals the unrestricted partition

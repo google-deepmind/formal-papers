@@ -48,9 +48,16 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
   `FourAlgebra.not_isMetabelianAlg_nonMetabelianSixDim`, `FourAlgebra.metabelianTwoDimMul`,
   `FourAlgebra.metabelianTwoDimMul_apply`, `FourAlgebra.isFourAlgebra_metabelianTwoDim`,
   `FourAlgebra.isMetabelianAlg_metabelianTwoDim`, `FourAlgebra.exists_mul_ne_zero_metabelianTwoDim`.
+
+## References
+
+* G. Militaru, *Crossed products of 4-algebras. Applications*, arXiv:2204.09474 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
+
+open scoped NonUnitalAlgEquiv
 
 namespace FourAlgebra
 
@@ -260,7 +267,7 @@ theorem isMetabelianAlg_iff_derivedSubalgebra_mul_eq_zero (R A : Type*) [CommSem
     [NonUnitalNonAssocSemiring A] [Module R A] [IsScalarTower R A A] [SMulCommClass R A A] :
     IsMetabelianAlg A ↔ ∀ x y : derivedSubalgebra R A, x * y = 0 := by
   rw [isMetabelianAlg_iff_squareSubmodule_abelian R A]
-  refine ⟨fun h x y ↦ Subtype.ext (h x.1 x.2 y.1 y.2), fun h x hx y hy ↦ ?_⟩
+  refine ⟨fun h x y ↦ Subtype.ext (h x.val x.property y.val y.property), fun h x hx y hy ↦ ?_⟩
   exact congrArg Subtype.val (h ⟨x, hx⟩ ⟨y, hy⟩)
 
 /-- An `R`-algebra `A` is metabelian iff its second derived submodule `A^{(2)}` vanishes. -/
@@ -296,12 +303,12 @@ theorem isMetabelianAlg_congr {R A B : Type*} [NonUnitalNonAssocSemiring A]
 theorem IsMetabelianAlg.nonUnitalSubalgebra {R A : Type*} [CommSemiring R]
     [NonUnitalNonAssocSemiring A] [Module R A] (h : IsMetabelianAlg A)
     (S : NonUnitalSubalgebra R A) : IsMetabelianAlg S :=
-  fun a b c d ↦ Subtype.ext (h a.1 b.1 c.1 d.1)
+  fun a b c d ↦ Subtype.ext (h a.val b.val c.val d.val)
 
 /-- Every two-sided ideal of a metabelian algebra is metabelian. -/
 theorem IsMetabelianAlg.ideal {R A : Type*} [CommSemiring R] [NonUnitalNonAssocSemiring A]
     [Module R A] (h : IsMetabelianAlg A) (I : NonAssocAlgebra.Ideal R A) : IsMetabelianAlg I :=
-  fun a b c d ↦ Subtype.ext (h a.1 b.1 c.1 d.1)
+  fun a b c d ↦ Subtype.ext (h a.val b.val c.val d.val)
 
 /-- Every quotient `A ⧸ I` of a metabelian algebra is metabelian. -/
 theorem IsMetabelianAlg.quotient {R A : Type*} [CommRing R] [NonUnitalNonAssocRing A]

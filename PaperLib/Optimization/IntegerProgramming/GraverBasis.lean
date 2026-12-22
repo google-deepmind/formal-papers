@@ -5,10 +5,12 @@ public import Mathlib.Analysis.Convex.Function
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 
 import Mathlib.Algebra.Order.Floor.Ring
+import Mathlib.Data.Int.Interval
 import Mathlib.Data.Set.Card
 import Mathlib.Order.WellFoundedSet
 import Mathlib.Tactic.Linarith
 import Mathlib.Topology.Algebra.Monoid.FunOnFinite
+import Mathlib.Topology.Algebra.Ring.Real
 import Mathlib.Topology.Order.Compact
 
 /-!
@@ -56,6 +58,11 @@ convex optimality, and exact Graver-best augmentation for box-constrained linear
   `Matrix.graverBasis_isTestSet_separable_convex`,
   `Matrix.graverBasis_inter_Icc_isTestSet_separable_convex`, `graverBestAugment`,
   `graverBestAugment_isMinOn`: test sets, separable convex optimality, and Graver-best augmentation.
+
+## References
+
+* Wenbo Liu, Akang Wang, Wenguo Yang, *Parallel Graver Basis Extraction for Nonlinear Integer
+  Optimization*, arXiv:2412.13576 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -403,14 +410,14 @@ private lemma conformal_polytope_isCompact {n : Type*} {H : Finset (n → ℤ)} 
     (hH_ne : ∀ h ∈ H, h ≠ 0) (hH_conf : ∀ h ∈ H, ConformalLe h d)
     (hM : ∀ j, |(d j : ℝ)| ≤ M_box) :
     IsCompact {α : H → ℝ | (∀ h, 0 ≤ α h) ∧
-      ∑ h : H, α h • (fun j ↦ (h.1 j : ℝ)) = (fun j ↦ (d j : ℝ))} := by
+      ∑ h : H, α h • (fun j ↦ (h.val j : ℝ)) = (fun j ↦ (d j : ℝ))} := by
   have hsub : {α : H → ℝ | (∀ h, 0 ≤ α h) ∧
-      ∑ h : H, α h • (fun j ↦ (h.1 j : ℝ)) = (fun j ↦ (d j : ℝ))} ⊆
+      ∑ h : H, α h • (fun j ↦ (h.val j : ℝ)) = (fun j ↦ (d j : ℝ))} ⊆
       Set.univ.pi fun _ : H ↦ Set.Icc (0 : ℝ) M_box := by
     rintro α ⟨hα_nn, hα_sum⟩ h _
     refine ⟨hα_nn h, ?_⟩
-    obtain ⟨j₀, hj₀⟩ : ∃ j, h.1 j ≠ 0 := by
-      by_contra hall; push Not at hall; exact hH_ne h.1 h.2 (funext hall)
+    obtain ⟨j₀, hj₀⟩ : ∃ j, h.val j ≠ 0 := by
+      by_contra hall; push Not at hall; exact hH_ne h.val h.property (funext hall)
     let σ : ℝ := if s j₀ then 1 else -1
     have hσ_abs : ∀ v : n → ℤ, ConformalLe v d → σ * (v j₀ : ℝ) = |(v j₀ : ℝ)| := fun v hv ↦ by
       have hvO := (mem_orthant_and_sub_mem_orthant_of_conformalLe hs_d
@@ -418,24 +425,24 @@ private lemma conformal_polytope_isCompact {n : Type*} {H : Finset (n → ℤ)} 
       cases hsj : s j₀
       · simpa [σ, hsj] using (abs_of_nonpos (orthant_coord_false hvO hsj)).symm
       · simpa [σ, hsj] using (abs_of_nonneg (orthant_coord_true hvO hsj)).symm
-    have hsum_j : ∑ h' : H, α h' * |(h'.1 j₀ : ℝ)| = |(d j₀ : ℝ)| := by
-      have h1 : ∑ h' : H, α h' * (σ * (h'.1 j₀ : ℝ)) = σ * (d j₀ : ℝ) := by
+    have hsum_j : ∑ h' : H, α h' * |(h'.val j₀ : ℝ)| = |(d j₀ : ℝ)| := by
+      have h1 : ∑ h' : H, α h' * (σ * (h'.val j₀ : ℝ)) = σ * (d j₀ : ℝ) := by
         simpa [Finset.mul_sum, mul_left_comm] using congrArg (fun f ↦ σ * f j₀) hα_sum
       rw [← hσ_abs d (conformalLe_refl d), ← h1]
-      exact Finset.sum_congr rfl fun h' _ ↦ by rw [hσ_abs h'.1 (hH_conf h'.1 h'.2)]
-    have hge1 : (1 : ℝ) ≤ |(h.1 j₀ : ℝ)| := by
+      exact Finset.sum_congr rfl fun h' _ ↦ by rw [hσ_abs h'.val (hH_conf h'.val h'.property)]
+    have hge1 : (1 : ℝ) ≤ |(h.val j₀ : ℝ)| := by
       rw [← Int.cast_abs, ← Int.natCast_natAbs, Int.cast_natCast]
       exact_mod_cast Int.natAbs_pos.mpr hj₀
     have hterm_le : α h ≤ |(d j₀ : ℝ)| := calc
       α h = α h * 1 := (mul_one _).symm
-      _ ≤ α h * |(h.1 j₀ : ℝ)| := mul_le_mul_of_nonneg_left hge1 (hα_nn h)
-      _ ≤ ∑ h' : H, α h' * |(h'.1 j₀ : ℝ)| :=
-        Finset.single_le_sum (f := fun h' : H ↦ α h' * |(h'.1 j₀ : ℝ)|)
+      _ ≤ α h * |(h.val j₀ : ℝ)| := mul_le_mul_of_nonneg_left hge1 (hα_nn h)
+      _ ≤ ∑ h' : H, α h' * |(h'.val j₀ : ℝ)| :=
+        Finset.single_le_sum (f := fun h' : H ↦ α h' * |(h'.val j₀ : ℝ)|)
           (fun h' _ ↦ mul_nonneg (hα_nn h') (abs_nonneg _)) (Finset.mem_univ h)
       _ = |(d j₀ : ℝ)| := hsum_j
     exact le_trans hterm_le (hM j₀)
   have hclosed : IsClosed {α : H → ℝ | (∀ h, 0 ≤ α h) ∧
-      ∑ h : H, α h • (fun j ↦ (h.1 j : ℝ)) = (fun j ↦ (d j : ℝ))} := by
+      ∑ h : H, α h • (fun j ↦ (h.val j : ℝ)) = (fun j ↦ (d j : ℝ))} := by
     have h1 : IsClosed {α : H → ℝ | ∀ h, 0 ≤ α h} := by
       rw [show {α : H → ℝ | ∀ h, 0 ≤ α h} = ⋂ h : H, {α | 0 ≤ α h} by ext; simp]
       exact isClosed_iInter fun h ↦ isClosed_le continuous_const (continuous_apply h)
@@ -608,12 +615,12 @@ theorem exists_conformal_graver_sum (A : Matrix m n ℤ) {d : n → ℤ}
   classical
   obtain ⟨f, hsupp, heq⟩ := exists_conformal_graver_finsupp A d hd
   let e := f.support.equivFin
-  refine ⟨f.support.card, fun i ↦ (e.symm i).1, fun i ↦ f (e.symm i).1,
-    fun i ↦ Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp (e.symm i).2),
-    fun i ↦ (hsupp _ (e.symm i).2).1, fun i ↦ (hsupp _ (e.symm i).2).2,
+  refine ⟨f.support.card, fun i ↦ (e.symm i).val, fun i ↦ f (e.symm i).val,
+    fun i ↦ Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp (e.symm i).property),
+    fun i ↦ (hsupp _ (e.symm i).property).1, fun i ↦ (hsupp _ (e.symm i).property).2,
     fun _ _ hij ↦ e.symm.injective (Subtype.ext hij), ?_⟩
   rw [heq, ← Finset.sum_coe_sort f.support]
-  exact (Equiv.sum_comp e.symm (fun x : f.support ↦ (f x.1 : ℤ) • x.1)).symm
+  exact (Equiv.sum_comp e.symm (fun x : f.support ↦ (f x.val : ℤ) • x.val)).symm
 
 private lemma lp_maximizer_min_supp_linearIndependent {ι : Type*} [Fintype ι] {V : Type*}
     [AddCommGroup V] [Module ℝ V] (v : ι → V) (b : V) {α : ι → ℝ}
@@ -621,7 +628,7 @@ private lemma lp_maximizer_min_supp_linearIndependent {ι : Type*} [Fintype ι] 
     (hα_max : ∀ β : ι → ℝ, (∀ i, 0 ≤ β i) → ∑ i, β i • v i = b → ∑ i, β i ≤ ∑ i, α i)
     (hα_min : ∀ β : ι → ℝ, (∀ i, 0 ≤ β i) → ∑ i, β i • v i = b → ∑ i, β i = ∑ i, α i →
       (Finset.univ.filter fun i ↦ α i ≠ 0).card ≤ (Finset.univ.filter fun i ↦ β i ≠ 0).card) :
-    LinearIndependent ℝ (fun i : (Finset.univ.filter fun i ↦ α i ≠ 0) ↦ v i.1) := by
+    LinearIndependent ℝ (fun i : (Finset.univ.filter fun i ↦ α i ≠ 0) ↦ v i.val) := by
   classical
   let S : Finset ι := Finset.univ.filter fun i ↦ α i ≠ 0
   have hα_pos : ∀ i ∈ S, 0 < α i := fun i hi ↦
@@ -740,10 +747,10 @@ theorem exists_conformal_graver_sum_card_le_two_mul_finrank_sub_one (A : Matrix 
     A.graverBasis_finite.subset fun _ hh ↦ hh.1
   let H : Finset (n → ℤ) := hHfin.toFinset
   have hH_mem : ∀ h : n → ℤ, h ∈ H ↔ h ∈ A.graverBasis ∧ ConformalLe h d := fun h ↦ by simp [H]
-  let P : Set (H → ℝ) := {α | (∀ h, 0 ≤ α h) ∧ ∑ h : H, α h • castVec h.1 = castVec d}
+  let P : Set (H → ℝ) := {α | (∀ h, 0 ≤ α h) ∧ ∑ h : H, α h • castVec h.val = castVec d}
   have hP_nonempty : P.Nonempty := by
     obtain ⟨f, hsupp, heq⟩ := exists_conformal_graver_finsupp A d hd
-    refine ⟨fun h ↦ (f h.1 : ℝ), fun _ ↦ Nat.cast_nonneg _, funext fun j ↦ ?_⟩
+    refine ⟨fun h ↦ (f h.val : ℝ), fun _ ↦ Nat.cast_nonneg _, funext fun j ↦ ?_⟩
     simp only [castVec, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
     rw [Finset.univ_eq_attach, Finset.sum_attach H (fun x ↦ (f x : ℝ) * (x j : ℝ)),
       ← Finset.sum_subset (fun x hx ↦ (hH_mem x).mpr (hsupp x hx))
@@ -768,14 +775,15 @@ theorem exists_conformal_graver_sum_card_le_two_mul_finrank_sub_one (A : Matrix 
   have hα_max : ∀ β ∈ P, Φ β ≤ Φ α := fun β hβ ↦ hαOpt ▸ hα₀Max hβ
   have hα_zero : ∀ h, h ∉ S → α h = 0 := fun h hh ↦ by
     by_contra hne; exact hh (Finset.mem_filter.mpr ⟨Finset.mem_univ h, hne⟩)
-  have hS_linInd : LinearIndependent ℝ (fun h : S ↦ castVec h.1.1) :=
-    lp_maximizer_min_supp_linearIndependent (fun h : H ↦ castVec h.1) (castVec d) hαP.1 hαP.2
+  have hS_linInd : LinearIndependent ℝ (fun h : S ↦ castVec h.val.val) :=
+    lp_maximizer_min_supp_linearIndependent (fun h : H ↦ castVec h.val) (castVec d) hαP.1 hαP.2
       (fun β hnn heq ↦ hα_max β ⟨hnn, heq⟩)
       (fun β hnn heq hsum ↦ by
         rw [hαMinCard]; exact Nat.find_min' hex_card ⟨β, ⟨hnn, heq⟩, hsum.trans hαOpt, rfl⟩)
   have hS_card_le_k : S.card ≤ Module.finrank ℝ K_ℝ := by
     let v : S → K_ℝ := fun h ↦
-      ⟨castVec h.1.1, (intCast_mem_realKer_iff A h.1.1).mpr ((hH_mem h.1.1).mp h.1.2).1.1⟩
+      ⟨castVec h.val.val,
+        (intCast_mem_realKer_iff A h.val.val).mpr ((hH_mem h.val.val).mp h.val.property).1.1⟩
     have hv_ind : LinearIndependent ℝ v :=
       LinearIndependent.of_comp K_ℝ.subtype
         (show LinearIndependent ℝ (K_ℝ.subtype ∘ v) from hS_linInd)
@@ -784,12 +792,12 @@ theorem exists_conformal_graver_sum_card_le_two_mul_finrank_sub_one (A : Matrix 
   let f : H → ℝ := fun h ↦ α h - (q h : ℝ)
   have hq_out : ∀ h, h ∉ S → q h = 0 := fun h hh ↦ by simp [q, hα_zero h hh]
   have hf_out : ∀ h, h ∉ S → f h = 0 := fun h hh ↦ by simp [f, q, hα_zero h hh]
-  let w : n → ℤ := d - ∑ h ∈ S, (q h : ℤ) • h.1
+  let w : n → ℤ := d - ∑ h ∈ S, (q h : ℤ) • h.val
   have hwK : w ∈ LinearMap.ker A.mulVecLin :=
     (LinearMap.ker A.mulVecLin).sub_mem hd (Submodule.sum_mem _ fun h _ ↦
-      (LinearMap.ker A.mulVecLin).smul_mem _ ((hH_mem h.1).mp h.2).1.1)
-  have hw_cast : castVec w = ∑ h ∈ S, f h • castVec h.1 := by
-    have hα_sumS : ∑ h ∈ S, α h • castVec h.1 = castVec d := by
+      (LinearMap.ker A.mulVecLin).smul_mem _ ((hH_mem h.val).mp h.property).1.1)
+  have hw_cast : castVec w = ∑ h ∈ S, f h • castVec h.val := by
+    have hα_sumS : ∑ h ∈ S, α h • castVec h.val = castVec d := by
       rw [← hαP.2]
       exact Finset.sum_subset (Finset.subset_univ S) fun h _ hh ↦ by simp [hα_zero h hh]
     funext j
@@ -800,35 +808,35 @@ theorem exists_conformal_graver_sum_card_le_two_mul_finrank_sub_one (A : Matrix 
     exact Finset.sum_congr rfl fun h _ ↦ by dsimp [f]; ring
   have hw_conf : ConformalLe w d := by
     have hcone : ∀ (u : H → ℝ), (∀ h ∈ S, 0 ≤ u h) →
-        (∑ h ∈ S, u h • castVec h.1) ∈ orthant s := fun u hu j ↦ by
-      have : (if s j then (1 : ℝ) else -1) * (∑ h ∈ S, u h • castVec h.1) j =
-          ∑ h ∈ S, u h * ((if s j then (1 : ℝ) else -1) * (h.1 j : ℝ)) := by
+        (∑ h ∈ S, u h • castVec h.val) ∈ orthant s := fun u hu j ↦ by
+      have : (if s j then (1 : ℝ) else -1) * (∑ h ∈ S, u h • castVec h.val) j =
+          ∑ h ∈ S, u h * ((if s j then (1 : ℝ) else -1) * (h.val j : ℝ)) := by
         simp [Finset.sum_apply, Finset.mul_sum, mul_left_comm, castVec]
       rw [this]
       exact Finset.sum_nonneg fun h hh ↦ mul_nonneg (hu h hh)
         ((mem_orthant_and_sub_mem_orthant_of_conformalLe hs_d
-          (ConformalLe.map_intCast_iff.mpr ((hH_mem h.1).mp h.2).2)).1 j)
+          (ConformalLe.map_intCast_iff.mpr ((hH_mem h.val).mp h.property).2)).1 j)
     have hwO : castVec w ∈ orthant s :=
       hw_cast ▸ hcone f fun h _ ↦ sub_nonneg.mpr (Nat.floor_le (hαP.1 h))
     have hdwO : castVec d - castVec w ∈ orthant s :=
       (funext fun j ↦ by simp [w, castVec, Finset.sum_apply] :
-        castVec d - castVec w = ∑ h ∈ S, (q h : ℝ) • castVec h.1) ▸
+        castVec d - castVec w = ∑ h ∈ S, (q h : ℝ) • castVec h.val) ▸
       hcone (fun h ↦ (q h : ℝ)) fun _ _ ↦ Nat.cast_nonneg _
     exact ConformalLe.map_intCast_iff.mp ((conformalLe_iff_of_mem_orthant hwO hs_d).mpr hdwO)
   obtain ⟨β₀, hβ₀_supp, hβ₀_eq⟩ := exists_conformal_graver_finsupp A w hwK
-  let β : H → ℕ := fun h ↦ β₀ h.1
-  have hw_eq_β : w = ∑ h : H, (β h : ℤ) • h.1 := by
+  let β : H → ℕ := fun h ↦ β₀ h.val
+  have hw_eq_β : w = ∑ h : H, (β h : ℤ) • h.val := by
     rw [hβ₀_eq, Finset.univ_eq_attach, Finset.sum_attach H (fun x ↦ (β₀ x : ℤ) • x)]
     exact Finset.sum_subset (fun x hx ↦ (hH_mem x).mpr
       ⟨(hβ₀_supp x hx).1, conformalLe_trans (hβ₀_supp x hx).2 hw_conf⟩) fun x _ hx ↦ by
         simp [Finsupp.notMem_support_iff.mp hx]
   let c : H → ℕ := fun h ↦ q h + β h
-  have hd_eq_c : d = ∑ h : H, (c h : ℤ) • h.1 := by
-    have hq_sum : ∑ h : H, (q h : ℤ) • h.1 = ∑ h ∈ S, (q h : ℤ) • h.1 :=
+  have hd_eq_c : d = ∑ h : H, (c h : ℤ) • h.val := by
+    have hq_sum : ∑ h : H, (q h : ℤ) • h.val = ∑ h ∈ S, (q h : ℤ) • h.val :=
       (Finset.sum_subset (Finset.subset_univ S) fun h _ hh ↦ by simp [hq_out h hh]).symm
-    calc d = (∑ h ∈ S, (q h : ℤ) • h.1) + w := by dsimp [w]; abel
-      _ = (∑ h : H, (q h : ℤ) • h.1) + ∑ h : H, (β h : ℤ) • h.1 := by rw [← hq_sum, ← hw_eq_β]
-      _ = ∑ h : H, (c h : ℤ) • h.1 := by
+    calc d = (∑ h ∈ S, (q h : ℤ) • h.val) + w := by dsimp [w]; abel
+      _ = (∑ h : H, (q h : ℤ) • h.val) + ∑ h : H, (β h : ℤ) • h.val := by rw [← hq_sum, ← hw_eq_β]
+      _ = ∑ h : H, (c h : ℤ) • h.val := by
         rw [← Finset.sum_add_distrib]
         exact Finset.sum_congr rfl fun h _ ↦ by dsimp [c]; rw [add_smul]
   have hc_P : (fun h : H ↦ (c h : ℝ)) ∈ P := ⟨fun _ ↦ Nat.cast_nonneg _, funext fun j ↦ by
@@ -871,17 +879,17 @@ theorem exists_conformal_graver_sum_card_le_two_mul_finrank_sub_one (A : Matrix 
     have := le_trans (Finset.card_le_card hsuppC_sub) (Finset.card_union_le S suppβ)
     have := Finset.Nonempty.card_pos hS_ne; omega
   let e := suppC.equivFin
-  refine ⟨suppC.card, fun i ↦ (e.symm i).1.1, fun i ↦ c (e.symm i).1, hsuppC_card,
-    fun i ↦ Nat.pos_of_ne_zero (Finset.mem_filter.mp (e.symm i).2).2,
-    fun i ↦ ((hH_mem (e.symm i).1.1).mp (e.symm i).1.2).1,
-    fun i ↦ ((hH_mem (e.symm i).1.1).mp (e.symm i).1.2).2,
+  refine ⟨suppC.card, fun i ↦ (e.symm i).val.val, fun i ↦ c (e.symm i).val, hsuppC_card,
+    fun i ↦ Nat.pos_of_ne_zero (Finset.mem_filter.mp (e.symm i).property).2,
+    fun i ↦ ((hH_mem (e.symm i).val.val).mp (e.symm i).val.property).1,
+    fun i ↦ ((hH_mem (e.symm i).val.val).mp (e.symm i).val.property).2,
     fun _ _ hij ↦ e.symm.injective (Subtype.ext (Subtype.ext hij)), ?_⟩
   rw [hd_eq_c,
     (Finset.sum_subset (Finset.subset_univ suppC) fun h _ hh ↦ by
       have hc0 : c h = 0 := by
         by_contra hne; exact hh (Finset.mem_filter.mpr ⟨Finset.mem_univ h, hne⟩)
       simp [hc0]).symm, ← Finset.sum_coe_sort suppC]
-  exact (Equiv.sum_comp e.symm (fun h : suppC ↦ (c h.1 : ℤ) • h.1.1)).symm
+  exact (Equiv.sum_comp e.symm (fun h : suppC ↦ (c h.val : ℤ) • h.val.val)).symm
 
 /-- Sebő / Cook–Fonlupt–Schrijver dimension bound: when `2 ≤ Fintype.card n`, every vector
 `d ∈ LinearMap.ker A.mulVecLin` is a conformal positive integer combination of at most
@@ -934,14 +942,15 @@ theorem exists_conformal_graver_sum_card_le_two_mul_sub_two (A : Matrix m n ℤ)
         simp only [dir, Pi.single_eq_same, Pi.single_eq_of_ne hne, sgn] at this
         split_ifs at this; omega
       let e := S.equivFin
-      refine ⟨S.card, fun i ↦ dir (e.symm i).1, fun i ↦ (d (e.symm i).1).natAbs,
+      refine ⟨S.card, fun i ↦ dir (e.symm i).val, fun i ↦ (d (e.symm i).val).natAbs,
         by have := Finset.card_le_univ S; omega,
-        fun i ↦ Int.natAbs_pos.mpr (Finset.mem_filter.mp (e.symm i).2).2,
-        fun i ↦ hdir_grav (e.symm i).1, fun i ↦ hdir_conf (e.symm i).1 (e.symm i).2,
-        fun _ _ hij ↦ e.symm.injective (Subtype.ext (hdir_inj (e.symm _).2 (e.symm _).2 hij)),
+        fun i ↦ Int.natAbs_pos.mpr (Finset.mem_filter.mp (e.symm i).property).2,
+        fun i ↦ hdir_grav (e.symm i).val, fun i ↦ hdir_conf (e.symm i).val (e.symm i).property,
+        fun _ _ hij ↦ e.symm.injective (Subtype.ext (hdir_inj (e.symm _).property
+            (e.symm _).property hij)),
         funext fun k ↦ ?_⟩
       simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
-      rw [Equiv.sum_comp e.symm (fun j : S ↦ ((d j.1).natAbs : ℤ) * dir j.1 k),
+      rw [Equiv.sum_comp e.symm (fun j : S ↦ ((d j.val).natAbs : ℤ) * dir j.val k),
         Finset.sum_coe_sort S (fun j ↦ ((d j).natAbs : ℤ) * dir j k)]
       by_cases hk : k ∈ S
       · rw [Finset.sum_eq_single k (fun j _ hjk ↦ by simp [dir, Pi.single_eq_of_ne (Ne.symm hjk)])

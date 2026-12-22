@@ -55,6 +55,11 @@ standard Lean axioms:
   `EuclideanGeometry.StarGraphConfig.toMetricGraph`,
   `EuclideanGeometry.StarGraphConfig.toMetricGraph_edgeLen_eq_segmentGraph`,
   `EuclideanGeometry.exists_starGraphConfig_witness`.
+
+## References
+
+* Lung-Hui Chen, *Recovering the Topology in One Point Interaction Problem on Extended Non-Local
+  Star Graphs*, arXiv:2506.22322 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

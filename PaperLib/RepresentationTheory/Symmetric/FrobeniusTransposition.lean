@@ -162,7 +162,7 @@ theorem rowSymmetrizer_mul_swap_mul_columnAntisymmetrizer_coeff_one_of_col (t : 
   rw [mul_assoc, MonoidAlgebra.of_apply, mul_columnAntisymmetrizer_left t ⟨Equiv.swap x y, hmem⟩,
     Equiv.Perm.sign_swap hxy, Units.val_neg, Units.val_one, Int.cast_neg, Int.cast_one,
     mul_smul_comm, ← youngSymmetrizer_def, neg_one_smul, MonoidAlgebra.coeff_neg,
-    Finsupp.coe_neg, Pi.neg_apply, youngSymmetrizer_coeff_one]
+    FunLike.coe_neg, Pi.neg_apply, youngSymmetrizer_coeff_one]
 
 /-- If two labels `x, y` lie in distinct rows and distinct columns of a Young tableau `t`, the
 coefficient of $1 \in S_n$ in $a_t (x \; y) b_t$ equals $0$. -/
@@ -177,8 +177,8 @@ theorem rowSymmetrizer_mul_swap_mul_columnAntisymmetrizer_coeff_one_of_ne (t : Y
     intro p q hpq
     set p' : Equiv.Perm (Fin D.card) := (p : Equiv.Perm (Fin D.card))⁻¹
     set q' : Equiv.Perm (Fin D.card) := (q : Equiv.Perm (Fin D.card))⁻¹
-    have hp' : p' ∈ rowSubgroup t := inv_mem p.2
-    have hq' : q' ∈ colSubgroup t := inv_mem q.2
+    have hp' : p' ∈ rowSubgroup t := inv_mem p.property
+    have hq' : q' ∈ colSubgroup t := inv_mem q.property
     have hτ : Equiv.swap x y = p' * q' := eq_mul_inv_of_mul_eq
       (mul_eq_one_iff_eq_inv'.mp (by rwa [← mul_assoc]))
     have hfix : ∀ z : Fin D.card, z ≠ x → z ≠ y → q' z = z := fun z hzx hzy ↦ by
@@ -212,11 +212,11 @@ theorem rowSymmetrizer_mul_swap_mul_columnAntisymmetrizer_coeff_one_of_ne (t : Y
       exact hcol h.symm
   classical
   rw [rowSymmetrizer_def, columnAntisymmetrizer_def, Finset.sum_mul, Finset.sum_mul]
-  simp only [Finset.mul_sum, MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
+  simp only [Finset.mul_sum, MonoidAlgebra.coeff_sum, sum_apply]
   refine Finset.sum_eq_zero fun p _ ↦ Finset.sum_eq_zero fun q _ ↦ ?_
   simp only [MonoidAlgebra.of_apply, mul_smul_comm, MonoidAlgebra.coeff_smul_apply,
     MonoidAlgebra.single_mul_single, one_mul, MonoidAlgebra.coeff_single, Finsupp.single_apply,
-    hnone p q, ↓reduceIte, smul_zero]
+    (hnone p q).symm, ↓reduceIte, smul_zero]
 
 private theorem card_same_index_pairs (f : Fin D.card → ℕ) {m : ℕ}
     (hbound : ∀ x, f x < m) :
@@ -245,7 +245,7 @@ theorem transpositionSum_mul_youngSymmetrizer_coeff_one_eq_sub (t : YoungTableau
       rowSymmetrizer (R := R) t * Equiv.Perm.transpositionSum R D.card :=
     (Subalgebra.mem_center_iff.mp (Equiv.Perm.transpositionSum_mem_center R D.card) _).symm
   rw [youngSymmetrizer_def, ← mul_assoc, hcomm, Equiv.Perm.transpositionSum_def,
-    Finset.mul_sum, Finset.sum_mul, MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
+    Finset.mul_sum, Finset.sum_mul, MonoidAlgebra.coeff_sum, sum_apply]
   have hterm : ∀ p ∈ Equiv.Perm.transpositionPairs D.card,
       (rowSymmetrizer (R := R) t *
         MonoidAlgebra.single (Equiv.swap p.1 p.2) (1 : R) *

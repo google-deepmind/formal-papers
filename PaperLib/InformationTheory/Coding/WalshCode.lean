@@ -73,6 +73,12 @@ and the ternary Walsh-sum criterion for $1$-minimality:
   `TauCeti.isMinimalCode_one_genericEvalCode_iff`,
   `TauCeti.not_isMinimalCode_one_genericEvalCode_sqZeroTwo`,
   `TauCeti.isMinimalCode_one_genericEvalCode_sumSqThree`.
+
+## References
+
+* Wajid M. Shaikh, Rupali S. Jain, B. Surendranath Reddy, Bhagyashri S. Patil, Sahar M. A.
+  Maqbol, *A new approach to construct minimal linear codes over $\mathbb{F}_{3}$*,
+  arXiv:2404.06768 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -265,7 +271,7 @@ theorem LinearCode.isMinimalCode_one_iff_forall_coversWord {ι K : Type*} [Finty
       intro hemp
       apply hy0
       rw [← hammingNorm_eq_zero, ← card_wordSupport, hemp, card_empty]
-    obtain ⟨i₀, hi₀⟩ := nonempty_iff_ne_empty.mpr hne_empty
+    obtain ⟨i₀, hi₀⟩ := ne_empty_iff_nonempty.mp hne_empty
     have hyi₀ : y i₀ ≠ 0 := mem_wordSupport.mp hi₀
     have hwi₀ : w i₀ ≠ 0 := mem_wordSupport.mp (hsupp_eq ▸ hi₀)
     let a : Kˣ := Units.mk0 (y i₀ * (w i₀)⁻¹) (mul_ne_zero hyi₀ (inv_ne_zero hwi₀))
@@ -302,7 +308,7 @@ section GenericEvalCode
 $F \times F^n$ to functions on $F^n \setminus \{0\}$. -/
 def genericEvalMap (F : Type*) [CommRing F] (n : ℕ) (f : (Fin n → F) → F) :
     (F × (Fin n → F)) →ₗ[F] ({x : Fin n → F // x ≠ 0} → F) where
-  toFun p x := p.1 * f x.1 + p.2 ⬝ᵥ x.1
+  toFun p x := p.1 * f x.val + p.2 ⬝ᵥ x.val
   map_add' p q := by
     ext x
     simp only [Prod.fst_add, Prod.snd_add, Pi.add_apply, add_mul, add_dotProduct]
@@ -316,7 +322,7 @@ def genericEvalMap (F : Type*) [CommRing F] (n : ℕ) (f : (Fin n → F) → F) 
 /-- Definitional expansion of `genericEvalMap`. -/
 theorem genericEvalMap_def (F : Type*) [CommRing F] (n : ℕ) (f : (Fin n → F) → F) :
     genericEvalMap F n f =
-      { toFun := fun p x ↦ p.1 * f x.1 + p.2 ⬝ᵥ x.1
+      { toFun := fun p x ↦ p.1 * f x.val + p.2 ⬝ᵥ x.val
         map_add' := fun p q ↦ by
           ext x
           simp only [Prod.fst_add, Prod.snd_add, Pi.add_apply, add_mul, add_dotProduct]
@@ -331,7 +337,7 @@ theorem genericEvalMap_def (F : Type*) [CommRing F] (n : ℕ) (f : (Fin n → F)
 @[simp, grind =]
 theorem genericEvalMap_apply {F : Type*} [CommRing F] {n : ℕ} {f : (Fin n → F) → F}
     (p : F × (Fin n → F)) (x : {x : Fin n → F // x ≠ 0}) :
-    genericEvalMap F n f p x = p.1 * f x.1 + p.2 ⬝ᵥ x.1 := rfl
+    genericEvalMap F n f p x = p.1 * f x.val + p.2 ⬝ᵥ x.val := rfl
 
 /-- The generic linear evaluation code $\mathscr{C}_f$ over a field $F$, defined as the range of
 `genericEvalMap F n f` in $F^{F^n \setminus \{0\}}$. -/
@@ -588,7 +594,7 @@ private lemma three_mul_hammingNorm_genericEvalMap_eq {n : ℕ}
     refine Finset.sum_bij (fun x hx ↦ ⟨x, (Finset.mem_erase.mp hx).1⟩)
       (fun _ _ ↦ Finset.mem_univ _)
       (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-      (fun y _ ↦ ⟨y.1, Finset.mem_erase.mpr ⟨y.2, Finset.mem_univ _⟩, rfl⟩)
+      (fun y _ ↦ ⟨y.val, Finset.mem_erase.mpr ⟨y.property, Finset.mem_univ _⟩, rfl⟩)
       (fun _ _ ↦ rfl)
   have hcoord : ∀ a : ZMod 3,
       (3 : ℝ) * (if a ≠ 0 then (1 : ℝ) else 0) = 2 - 2 * (ζ ^ a.val).re := by
@@ -756,7 +762,7 @@ theorem weightMultiset_genericEvalCode {n : ℕ} {f : (Fin n → ZMod 3) → ZMo
     (hf0 : f 0 = 0) (hf_nlin : ∀ w : Fin n → ZMod 3, f ≠ fun x ↦ w ⬝ᵥ x)
     {ζ : ℂ} (hζ : IsPrimitiveRoot ζ 3) :
     ((Finset.univ : Finset (genericEvalCode (ZMod 3) n f)).val.map fun c ↦
-        (hammingNorm c.1 : ℝ)) =
+        (hammingNorm c.val : ℝ)) =
       ({0} : Multiset ℝ) +
         Multiset.replicate (3 ^ n - 1) ((3 ^ n - 3 ^ (n - 1) : ℕ) : ℝ) +
         ((Finset.univ : Finset (Fin n → ZMod 3)).val.map fun w ↦
@@ -774,7 +780,7 @@ theorem weightMultiset_genericEvalCode {n : ℕ} {f : (Fin n → ZMod 3) → ZMo
     rfl
   rw [huniv, Multiset.map_map]
   have hcoord : ∀ p : ZMod 3 × (Fin n → ZMod 3),
-      (hammingNorm ((e p).1) : ℝ) = (hammingNorm (genericEvalMap (ZMod 3) n f p) : ℝ) :=
+      (hammingNorm ((e p).val) : ℝ) = (hammingNorm (genericEvalMap (ZMod 3) n f p) : ℝ) :=
     fun _ ↦ rfl
   simp_rw [Function.comp_def, hcoord]
   have hprod : (Finset.univ : Finset (ZMod 3 × (Fin n → ZMod 3))).val =
@@ -842,16 +848,17 @@ theorem weightDistribution_genericEvalCode {n : ℕ} {f : (Fin n → ZMod 3) →
   have heq : {c : {x : Fin n → ZMod 3 // x ≠ 0} → ZMod 3 //
       c ∈ genericEvalCode (ZMod 3) n f ∧ hammingNorm c = k} ≃
       {p : ZMod 3 × (Fin n → ZMod 3) // genericEvalWeight ζ f p = (k : ℝ)} :=
-    { toFun := fun c ↦ ⟨e.symm ⟨c.1, c.2.1⟩, by
+    { toFun := fun c ↦ ⟨e.symm ⟨c.val, c.property.1⟩, by
         rw [← hammingNorm_genericEvalMap_eq_genericEvalWeight hf0 hf_nlin hζ,
           ← coe_genericEvalEncodingEquiv_apply hf0 hf_nlin, e.apply_symm_apply]
-        exact congrArg Nat.cast c.2.2⟩
-      invFun := fun p ↦ ⟨(e p.1).1, (e p.1).2, by
+        exact congrArg Nat.cast c.property.2⟩
+      invFun := fun p ↦ ⟨(e p.val).val, (e p.val).property, by
         apply Nat.cast_injective (R := ℝ)
         rw [coe_genericEvalEncodingEquiv_apply]
-        exact (hammingNorm_genericEvalMap_eq_genericEvalWeight hf0 hf_nlin hζ p.1).trans p.2⟩
+        exact (hammingNorm_genericEvalMap_eq_genericEvalWeight hf0 hf_nlin hζ p.val).trans
+            p.property⟩
       left_inv := fun c ↦ Subtype.ext (by simp [e])
-      right_inv := fun p ↦ Subtype.ext (e.symm_apply_apply p.1) }
+      right_inv := fun p ↦ Subtype.ext (e.symm_apply_apply p.val) }
   rw [Nat.card_congr heq, Nat.card_eq_fintype_card, Fintype.card_subtype, Finset.sum_const,
     smul_eq_mul, mul_one]
 

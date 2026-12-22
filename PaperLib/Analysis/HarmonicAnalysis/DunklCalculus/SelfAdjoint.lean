@@ -43,6 +43,11 @@ On the compactly supported smooth regular test subspace
   `DunklCalculus.dunklDirichletEnergy`, `DunklCalculus.dunklDirichletEnergy_eq_sum`,
   `DunklCalculus.dunklDirichletEnergy_nonneg`, `DunklCalculus.dunklDirichletEnergy_eq_zero_iff`,
   `DunklCalculus.dunklDirichletEnergy_pos_of_ne_zero`.
+
+## References
+
+* Christiane Quesne, *Dynamical and invariance algebras of the $d$-dimensional Dunkl-Coulomb
+  problem*, arXiv:2410.07862 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -341,29 +346,29 @@ private theorem rayCurve_mem_regularLocus {d : ℕ} {x : EuclideanSpace ℝ (Fin
 private theorem eq_zero_of_mem_range_testFunction_of_partialOp_eq {d : ℕ} (i : Fin d)
     {h : SmoothMap (regularLocusOpens d) ℂ}
     (hh : h ∈ LinearMap.range (testFunctionToSmoothMap d)) (a : ℝ)
-    (hp : ∀ y : regularLocusOpens d, partialOp d i h y = -(a : ℂ) * (y.1 i : ℂ)⁻¹ * h y) :
+    (hp : ∀ y : regularLocusOpens d, partialOp d i h y = -(a : ℂ) * (y.val i : ℂ)⁻¹ * h y) :
     h = 0 := by
   refine SmoothMap.ext fun x ↦ ?_
   rw [IsZeroApply.zero_apply]
-  have hx : x.1 ∈ regularLocus d := mem_regularLocusOpens_iff_mem_regularLocus.mp x.2
-  have hx_coord : ∀ j, x.1 j ≠ 0 := mem_regularLocus_iff.mp hx
+  have hx : x.val ∈ regularLocus d := mem_regularLocusOpens_iff_mem_regularLocus.mp x.property
+  have hx_coord : ∀ j, x.val j ≠ 0 := mem_regularLocus_iff.mp hx
   let v : EuclideanSpace ℝ (Fin d) := EuclideanSpace.single i 1
-  let γ : ℝ → EuclideanSpace ℝ (Fin d) := fun u ↦ x.1 + ((u - 1) * x.1 i) • v
+  let γ : ℝ → EuclideanSpace ℝ (Fin d) := fun u ↦ x.val + ((u - 1) * x.val i) • v
   let Ψ : ℝ → ℂ := fun u ↦ ((u ^ a : ℝ) : ℂ) * h.extend (γ u)
-  have hγ1 : γ 1 = x.1 := by simp [γ]
+  have hγ1 : γ 1 = x.val := by simp [γ]
   have hΨ_deriv : ∀ u ∈ Set.Ioi (0 : ℝ), HasDerivAt Ψ 0 u := by
     intro u hu
     have hu_pos : 0 < u := hu
     have hγu : γ u ∈ regularLocus d := rayCurve_mem_regularLocus hx i hu_pos
     have hγuo : γ u ∈ regularLocusOpens d := mem_regularLocusOpens_iff_mem_regularLocus.mpr hγu
     let y : regularLocusOpens d := ⟨γ u, hγuo⟩
-    have hd_γ : HasDerivAt γ (x.1 i • v) u := by
-      have hd_lin : HasDerivAt (fun t : ℝ ↦ (t - 1) * x.1 i) (1 * x.1 i) u :=
-        ((hasDerivAt_id u).sub_const 1).mul_const (x.1 i)
+    have hd_γ : HasDerivAt γ (x.val i • v) u := by
+      have hd_lin : HasDerivAt (fun t : ℝ ↦ (t - 1) * x.val i) (1 * x.val i) u :=
+        ((hasDerivAt_id u).sub_const 1).mul_const (x.val i)
       rw [one_mul] at hd_lin
-      simpa [γ] using (hd_lin.smul_const v).const_add x.1
+      simpa [γ] using (hd_lin.smul_const v).const_add x.val
     have hd_h : HasDerivAt (fun t : ℝ ↦ h.extend (γ t))
-        ((x.1 i : ℂ) * partialOp d i h y) u := by
+        ((x.val i : ℂ) * partialOp d i h y) u := by
       have hdf :=
         ((h.contDiffAt_extend hγuo).differentiableAt (by simp)).hasFDerivAt.comp_hasDerivAt u hd_γ
       refine hdf.congr_deriv ?_
@@ -374,10 +379,10 @@ private theorem eq_zero_of_mem_range_testFunction_of_partialOp_eq {d : ℕ} (i :
         (Real.hasDerivAt_rpow_const (p := a) (Or.inl hu_pos.ne'))
       exact hc.congr_deriv (by simp)
     refine (hd_pow.mul hd_h).congr_deriv ?_
-    have hγui : γ u i = u * x.1 i := by
+    have hγui : γ u i = u * x.val i := by
       simp only [γ, v, PiLp.add_apply, PiLp.smul_apply, PiLp.single_apply, ↓reduceIte, smul_eq_mul]
       ring
-    have hxi_ne : (x.1 i : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (hx_coord i)
+    have hxi_ne : (x.val i : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (hx_coord i)
     have hu_ne : (u : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hu_pos.ne'
     have hrpow : u ^ (a - 1) = u ^ a * u⁻¹ := by
       rw [Real.rpow_sub hu_pos, Real.rpow_one, div_eq_mul_inv]
@@ -392,19 +397,19 @@ private theorem eq_zero_of_mem_range_testFunction_of_partialOp_eq {d : ℕ} (i :
   have hΨ_d0 : Set.EqOn (deriv Ψ) 0 (Set.Ioi 0) := fun u hu ↦ (hΨ_deriv u hu).deriv
   obtain ⟨R, hR⟩ :=
     (hasCompactSupport_extend_of_mem_range_testFunction hh).isBounded.subset_ball 0
-  have hxi_abs : 0 < |x.1 i| := abs_pos.mpr (hx_coord i)
-  let u₀ : ℝ := max 1 ((max R 0 + 1) / |x.1 i|)
+  have hxi_abs : 0 < |x.val i| := abs_pos.mpr (hx_coord i)
+  let u₀ : ℝ := max 1 ((max R 0 + 1) / |x.val i|)
   have hu₀_pos : u₀ ∈ Set.Ioi (0 : ℝ) := lt_of_lt_of_le zero_lt_one (le_max_left _ _)
   have hγu₀_zero : h.extend (γ u₀) = 0 := by
     refine Function.notMem_support.mp fun hs ↦ ?_
     have hlt : ‖γ u₀‖ < R := by simpa using hR (subset_tsupport h.extend hs)
     have hcoord : |γ u₀ i| ≤ ‖γ u₀‖ := by
       simpa [Real.norm_eq_abs] using PiLp.norm_apply_le (γ u₀) i
-    have hγu₀i : γ u₀ i = u₀ * x.1 i := by
+    have hγu₀i : γ u₀ i = u₀ * x.val i := by
       simp only [γ, v, PiLp.add_apply, PiLp.smul_apply, PiLp.single_apply, ↓reduceIte, smul_eq_mul]
       ring
-    have hge : max R 0 + 1 ≤ u₀ * |x.1 i| := by
-      have hle : (max R 0 + 1) / |x.1 i| ≤ u₀ := le_max_right _ _
+    have hge : max R 0 + 1 ≤ u₀ * |x.val i| := by
+      have hle : (max R 0 + 1) / |x.val i| ≤ u₀ := le_max_right _ _
       exact (div_le_iff₀ hxi_abs).mp hle
     rw [hγu₀i, abs_mul, abs_of_pos hu₀_pos] at hcoord
     linarith [le_max_left R 0]

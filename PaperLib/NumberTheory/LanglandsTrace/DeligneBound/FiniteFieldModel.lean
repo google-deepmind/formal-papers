@@ -130,12 +130,12 @@ instance instFiniteFqSubfield (p d m : ℕ) [Fact p.Prime] : Finite (FqSubfield 
   have hP0 : P ≠ 0 :=
     Polynomial.X_pow_sub_X_ne_zero (one_lt_pow₀ (Fact.out : p.Prime).one_lt (by omega))
   refine Finite.of_injective
-    (fun x : FqSubfield p d m => (⟨x.1, by
+    (fun x : FqSubfield p d m => (⟨x.val, by
       rw [Multiset.mem_toFinset, Polynomial.mem_roots hP0, Polynomial.IsRoot.def]
       simp only [P, Polynomial.eval_sub, Polynomial.eval_pow, Polynomial.eval_X, sub_eq_zero]
-      exact x.2⟩ : P.roots.toFinset)) ?_
+      exact x.property⟩ : P.roots.toFinset)) ?_
   intro x y h
-  exact Subtype.ext (congr_arg (fun z : P.roots.toFinset => z.1) h)
+  exact Subtype.ext (congr_arg (fun z : P.roots.toFinset => z.val) h)
 
 noncomputable instance instFintypeFqSubfield (p d m : ℕ) [Fact p.Prime] :
     Fintype (FqSubfield p d m) :=
@@ -155,12 +155,12 @@ theorem card_fqSubfield_eq (p d m : ℕ) [Fact p.Prime] :
   have hP0 : P ≠ 0 :=
     Polynomial.X_pow_sub_X_ne_zero (one_lt_pow₀ (Fact.out : p.Prime).one_lt (by omega))
   let e : FqSubfield p d m ≃ P.roots.toFinset :=
-    { toFun := fun x => ⟨x.1, by
+    { toFun := fun x => ⟨x.val, by
         rw [Multiset.mem_toFinset, Polynomial.mem_roots hP0, Polynomial.IsRoot.def]
         simp only [P, Polynomial.eval_sub, Polynomial.eval_pow, Polynomial.eval_X, sub_eq_zero]
-        exact x.2⟩
-      invFun := fun y => ⟨y.1, by
-        have hy := y.2
+        exact x.property⟩
+      invFun := fun y => ⟨y.val, by
+        have hy := y.property
         rw [Multiset.mem_toFinset, Polynomial.mem_roots hP0, Polynomial.IsRoot.def] at hy
         simpa [P, sub_eq_zero] using hy⟩
       left_inv := fun _ => Subtype.ext rfl
@@ -176,11 +176,11 @@ theorem card_fqSubfield (p d m : ℕ) [Fact p.Prime] (hd : 1 ≤ d) (hm : 1 ≤ 
 /-- Canonical field inclusion `FqSubfield p d 1 →+* FqSubfield p d m`. -/
 def fqSubfieldIncl (p d m : ℕ) [Fact p.Prime] :
     FqSubfield p d 1 →+* FqSubfield p d m where
-  toFun x := ⟨x.1, by
-    change x.1 ^ (p ^ (max 1 d * max 1 m)) = x.1
+  toFun x := ⟨x.val, by
+    change x.val ^ (p ^ (max 1 d * max 1 m)) = x.val
     rw [pow_mul]
-    have hx : x.1 ^ (p ^ max 1 d) = x.1 := by
-      have h := x.2
+    have hx : x.val ^ (p ^ max 1 d) = x.val := by
+      have h := x.property
       simp only [mem_fqSubfield, max_self, mul_one] at h
       exact h
     induction (max 1 m), (le_max_left 1 m) using Nat.le_induction with
@@ -241,7 +241,7 @@ theorem fqTrace_eq_algebra_trace (p d m : ℕ) [Fact p.Prime] (x : FqSubfield p 
 /-- Explicit Frobenius-sum formula for `fqTrace p d m` inside `AlgebraicClosure (ZMod p)`. -/
 theorem algebraMap_fqTrace (p d m : ℕ) [Fact p.Prime] (x : FqSubfield p d m) :
     algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) (fqTrace p d m x) =
-      ∑ j ∈ Finset.range (max 1 d * max 1 m), x.1 ^ (p ^ j) := by
+      ∑ j ∈ Finset.range (max 1 d * max 1 m), x.val ^ (p ^ j) := by
   have hfin : ∀ (inst : Module (ZMod p) (FqSubfield p d m)),
       @Module.finrank (ZMod p) (FqSubfield p d m) _ _ inst = max 1 d * max 1 m := fun inst => by
     have hcard := @Module.card_eq_pow_finrank (ZMod p) (FqSubfield p d m) _ _ inst _ _
@@ -264,7 +264,7 @@ lemma fqTrace_mul_zmod (p d m : ℕ) [Fact p.Prime] (c : ZMod p) (x : FqSubfield
   apply (algebraMap (ZMod p) (AlgebraicClosure (ZMod p))).injective
   rw [RingHom.map_mul, algebraMap_fqTrace, algebraMap_fqTrace, Finset.mul_sum]
   refine Finset.sum_congr rfl fun j _ => ?_
-  change (algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) c * x.1) ^ (p ^ j) = _
+  change (algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) c * x.val) ^ (p ^ j) = _
   rw [mul_pow, ← map_pow]
   have hc : c ^ (p ^ j) = c := by
     cases j with
@@ -275,7 +275,7 @@ lemma fqTrace_mul_zmod (p d m : ℕ) [Fact p.Prime] (c : ZMod p) (x : FqSubfield
 /-- Tower scaling of `fqTrace`: for `r ∣ m` (`1 ≤ r`, `1 ≤ m`), the `m`-trace of an element in
 `FqSubfield p d r` equals `(m / r : ZMod p)` times its `r`-trace. -/
 theorem fqTrace_tower {p d r m : ℕ} [Fact p.Prime] (hr : 1 ≤ r) (hm : 1 ≤ m)
-    (hdvd : r ∣ m) (x : FqSubfield p d r) (y : FqSubfield p d m) (hxy : x.1 = y.1) :
+    (hdvd : r ∣ m) (x : FqSubfield p d r) (y : FqSubfield p d m) (hxy : x.val = y.val) :
     fqTrace p d m y = ((m / r : ℕ) : ZMod p) * fqTrace p d r x := by
   apply (algebraMap (ZMod p) (AlgebraicClosure (ZMod p))).injective
   rw [map_mul, map_natCast, algebraMap_fqTrace, algebraMap_fqTrace, ← hxy]
@@ -287,21 +287,21 @@ theorem fqTrace_tower {p d r m : ℕ} [Fact p.Prime] (hr : 1 ≤ r) (hm : 1 ≤ 
       d' * m = d' * (r * (m / r)) := by rw [Nat.mul_div_cancel' hdvd]
       _ = (m / r) * (d' * r) := by ring
   rw [h1, h2]
-  have hperiod : ∀ t j : ℕ, x.1 ^ (p ^ (t * (d' * r) + j)) = x.1 ^ (p ^ j) := by
+  have hperiod : ∀ t j : ℕ, x.val ^ (p ^ (t * (d' * r) + j)) = x.val ^ (p ^ j) := by
     intro t j
     induction t with
     | zero => simp
     | succ s ih =>
       have hexp : (s + 1) * (d' * r) + j = (s * (d' * r) + j) + d' * r := by ring
       rw [hexp, pow_add, pow_mul, ih, ← pow_mul, mul_comm (p ^ j), pow_mul]
-      have hx : x.1 ^ (p ^ (d' * r)) = x.1 := by
-        have h := x.2
+      have hx : x.val ^ (p ^ (d' * r)) = x.val := by
+        have h := x.property
         rw [mem_fqSubfield, h1] at h
         exact h
       rw [hx]
   have hsplit : ∀ q : ℕ,
-      (∑ i ∈ Finset.range (q * (d' * r)), x.1 ^ (p ^ i)) =
-        (q : AlgebraicClosure (ZMod p)) * ∑ j ∈ Finset.range (d' * r), x.1 ^ (p ^ j) := by
+      (∑ i ∈ Finset.range (q * (d' * r)), x.val ^ (p ^ i)) =
+        (q : AlgebraicClosure (ZMod p)) * ∑ j ∈ Finset.range (d' * r), x.val ^ (p ^ j) := by
     intro q
     induction q with
     | zero => simp
@@ -313,7 +313,7 @@ theorem fqTrace_tower {p d r m : ℕ} [Fact p.Prime] (hr : 1 ≤ r) (hm : 1 ≤ 
 
 /-- Frobenius invariance of `fqTrace`: raising to the `p ^ max 1 d`-th power preserves `fqTrace`. -/
 theorem fqTrace_frob_eq {p d m : ℕ} [Fact p.Prime]
-    (x y : FqSubfield p d m) (hxy : y.1 = x.1 ^ (p ^ max 1 d)) :
+    (x y : FqSubfield p d m) (hxy : y.val = x.val ^ (p ^ max 1 d)) :
     fqTrace p d m y = fqTrace p d m x := by
   apply (algebraMap (ZMod p) (AlgebraicClosure (ZMod p))).injective
   have hpow : (algebraMap (ZMod p) (AlgebraicClosure (ZMod p)) (fqTrace p d m x)) ^
@@ -373,7 +373,7 @@ def expTwoPiI (p : ℕ) : ℂ :=
 
 @[simp]
 lemma expTwoPiI_pow {p : ℕ} (hp : p ≠ 0) : (expTwoPiI p) ^ p = 1 := by
-  rw [expTwoPiI, ← Complex.exp_nat_mul]
+  rw [expTwoPiI, ← Complex.exp_natCast_mul]
   have hpC : (p : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hp
   have hmul : (p : ℂ) * (2 * Real.pi * Complex.I / p) = 2 * Real.pi * Complex.I := by
     field_simp [hpC]
@@ -488,11 +488,11 @@ private lemma exists_end_eigenvalues_trace_pow {K : Type*} [Field K] [IsAlgClose
     let snd : L × W →ₗ[K] W := LinearMap.snd K L W
     have hT_inl : ∀ x : L, T (inl x) = inl (μ₀ • x) := by
       intro x
-      obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp x.2
-      have hfx : f x.1 = μ₀ • x.1 := by rw [← ha, map_smul, hfv, smul_comm]
+      obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp x.property
+      have hfx : f x.val = μ₀ • x.val := by rw [← ha, map_smul, hfv, smul_comm]
       have h1 : f (e (inl x)) = e (inl (μ₀ • x)) := by
-        have he_inl : ∀ y : L, e (inl y) = y.1 := fun y => by
-          change (L.subtype.coprod W.subtype) (y, 0) = y.1
+        have he_inl : ∀ y : L, e (inl y) = y.val := fun y => by
+          change (L.subtype.coprod W.subtype) (y, 0) = y.val
           simp
         rw [he_inl, he_inl, hfx, SetLike.val_smul]
       simpa [T, LinearEquiv.conj_apply] using congr_arg e.symm h1
@@ -502,7 +502,7 @@ private lemma exists_end_eigenvalues_trace_pow {K : Type*} [Field K] [IsAlgClose
     let T₂ : Module.End K W := snd.comp (T.comp inr)
     have hT₁_eq : T₁ = μ₀ • (1 : Module.End K L) := by
       ext x
-      change (fst (T (inl x)) : V) = (μ₀ • x : L).1
+      change (fst (T (inl x)) : V) = (μ₀ • x : L).val
       rw [hT_inl]; simp [fst, inl]
     have hdecomp : ∀ g : Module.End K (L × W),
         g = inl.comp (fst.comp g) + inr.comp (snd.comp g) := fun g => by
@@ -526,12 +526,12 @@ private lemma exists_end_eigenvalues_trace_pow {K : Type*} [Field K] [IsAlgClose
         refine ⟨fun x => ?_, ?_, ?_⟩
         · rw [hstep, hT_z, map_add, ihs.1 x, map_zero, map_zero, map_zero, add_zero, hbot]
         · ext x
-          change (fst ((T ^ (s + 1)) (inl x)) : V) = ((T₁ ^ (s + 1)) x : L).1
+          change (fst ((T ^ (s + 1)) (inl x)) : V) = ((T₁ ^ (s + 1)) x : L).val
           rw [hstep, hT_z, map_add, ihs.1 x, map_zero, map_zero, map_zero, add_zero, pow_succ',
             mul_apply_eq_comp, ← ihs.2.1]
           rfl
         · ext y
-          change (snd ((T ^ (s + 1)) (inr y)) : V) = ((T₂ ^ (s + 1)) y : W).1
+          change (snd ((T ^ (s + 1)) (inr y)) : V) = ((T₂ ^ (s + 1)) y : W).val
           rw [hstep, hT_z, map_add, hbot, zero_add, pow_succ', mul_apply_eq_comp, ← ihs.2.2]
           rfl
     have hdimL : Module.finrank K L = 1 := finrank_span_singleton hv0
@@ -566,8 +566,8 @@ private lemma exists_matrix_eigenvalues_trace_pow {K : Type*} [Field K] [IsAlgCl
     (M₀ : Matrix (Fin n) (Fin n) K) :
     ∃ β : Fin n → K, ∀ m : ℕ, 1 ≤ m → Matrix.trace (M₀ ^ m) = ∑ r : Fin n, (β r) ^ m := by
   obtain ⟨β, hβ⟩ := exists_end_eigenvalues_trace_pow n (Fin n → K)
-    (Module.finrank_fin_fun K) (Matrix.toLin' M₀)
-  refine ⟨β, fun m hm => by rw [← Matrix.trace_toLin'_eq, Matrix.toLin'_pow]; exact hβ m hm⟩
+    (Module.finrank_fin_fun K) M₀.mulVecLin
+  refine ⟨β, fun m hm => by rw [← Matrix.trace_mulVecLin_eq, Matrix.mulVecLin_pow]; exact hβ m hm⟩
 
 private lemma coeff_X_mul_derivative_eq {R : Type*} [CommSemiring R] (F : PowerSeries R) (k : ℕ) :
     PowerSeries.coeff k (PowerSeries.X * PowerSeries.derivative F) =
@@ -632,7 +632,7 @@ private lemma map_X_mul_derivative {R S : Type*} [CommSemiring R] [CommSemiring 
 private def expNegCoeffField {K : Type*} [Field K] (s : ℕ → K) : ℕ → K
   | 0 => 1
   | n + 1 =>
-    -(((n + 1 : ℕ) : K)⁻¹ * ∑ j : Fin (n + 1), s (j.1 + 1) * expNegCoeffField s (n - j.1))
+    -(((n + 1 : ℕ) : K)⁻¹ * ∑ j : Fin (n + 1), s (j.val + 1) * expNegCoeffField s (n - j.val))
 termination_by n => n
 
 private lemma expNegCoeffField_series {K : Type*} [Field K] [CharZero K] (s : ℕ → K) :
@@ -814,17 +814,17 @@ theorem exists_complex_roots_of_padic_matrix_trace
   let l : List ℂ := (P_c.roots.map Inv.inv).toList
   have hl_len : l.length ≤ n := by
     rw [Multiset.length_toList, Multiset.card_map, ← hsplit.natDegree_eq_card_roots]; exact hPc_deg
-  let α : Fin n → ℂ := fun i => if h : i.1 < l.length then l.get ⟨i.1, h⟩ else 0
+  let α : Fin n → ℂ := fun i => if h : i.val < l.length then l.get ⟨i.val, h⟩ else 0
   have hPc_prod_ps : (P_c : PowerSeries ℂ) =
       ∏ r : Fin n, (1 - PowerSeries.C (α r) * PowerSeries.X) := by
     have hfin_prod : (∏ r : Fin n, (1 - PowerSeries.C (α r) * PowerSeries.X)) =
         ∏ r : Fin l.length, (1 - PowerSeries.C (l.get r) * PowerSeries.X) := by
       let g : ℕ → PowerSeries ℂ := fun j =>
         if h : j < l.length then 1 - PowerSeries.C (l.get ⟨j, h⟩) * PowerSeries.X else 1
-      have hα_g : ∀ r : Fin n, 1 - PowerSeries.C (α r) * PowerSeries.X = g r.1 := fun r => by
+      have hα_g : ∀ r : Fin n, 1 - PowerSeries.C (α r) * PowerSeries.X = g r.val := fun r => by
         dsimp [α, g]; split_ifs <;> simp
-      have hl_g : ∀ r : Fin l.length, 1 - PowerSeries.C (l.get r) * PowerSeries.X = g r.1 :=
-        fun r => by simp [g, r.2]
+      have hl_g : ∀ r : Fin l.length, 1 - PowerSeries.C (l.get r) * PowerSeries.X = g r.val :=
+        fun r => by simp [g, r.isLt]
       simp_rw [hα_g, hl_g, Fin.prod_univ_eq_prod_range g]
       symm
       refine Finset.prod_subset (Finset.range_mono hl_len) fun j _ hj => ?_

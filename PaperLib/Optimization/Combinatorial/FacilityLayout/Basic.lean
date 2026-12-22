@@ -67,6 +67,8 @@ Foundational algebraic and combinatorial framework for the single-row facility l
   (2008), 611–617, DOI `10.1287/ijoc.1080.0270`.
 - Bernhard Korte and Jens Vygen, *Combinatorial Optimization*, Springer (2012),
   DOI `10.1007/978-3-642-24488-9`.
+* Thomas Pammer, Markus Sinnl, *A matheuristic for solving the single row facility layout
+  problem*, arXiv:2506.09793 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

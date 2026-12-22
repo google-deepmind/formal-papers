@@ -53,6 +53,11 @@ a symmetric positive definite metric matrix $K \in \mathbb{R}^{n \times n}$:
   `Matrix.IsMetricLanczosDecomp.full_eigendecomp_of_card_eq`,
   `Matrix.IsMetricLanczosDecomp.full_eigendecomp_fin`,
   `Matrix.PosDef.exists_isMetricLanczosDecomp`.
+
+## References
+
+* Dong Min Roh, Chao Yang, Jonathan Engel, Matthew L. Dai, *Lanczos Method for QRPA Strength
+  Functions in Atomic Nuclei*, arXiv:2607.01114 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -517,9 +522,9 @@ theorem IsMetricLanczosDecomp.ritzValues₀_pos {K A : Matrix n n ℝ} {m : ℕ}
     {Q : Matrix n (Fin m) ℝ} {T : Matrix (Fin m) (Fin m) ℝ} {f : n → ℝ}
     (h : IsMetricLanczosDecomp K A Q T f) (hpos : IsMetricPosDef K A)
     (hsa : IsMetricSelfAdjoint K A) (i : Fin (Fintype.card (Fin m))) :
-    0 < (h.posDef_tridiag hpos hsa).isHermitian.eigenvalues₀ i := by
-  rw [← (h.posDef_tridiag hpos hsa).isHermitian.eigenvalues_apply_equivOfCardEq]
-  exact (h.posDef_tridiag hpos hsa).eigenvalues_pos _
+    0 < (h.posDef_tridiag hpos hsa).isHermitian.eigenvalues₀ i :=
+  ((h.posDef_tridiag hpos hsa).isHermitian.posDef_iff_eigenvalues₀_pos.mp
+    (h.posDef_tridiag hpos hsa)) i
 
 end MetricLanczosAlgebra
 

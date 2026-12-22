@@ -43,6 +43,8 @@ classifications, bipartite vanishing, and the bijection
 * D. M. Cvetković, M. Doob, and H. Sachs, *Spectra of Graphs: Theory and Applications*,
   Academic Press, 1980.
 * R. B. Bapat, *Graphs and Matrices*, 2nd ed., Universitext, Springer, 2014.
+* Michal Jablonowski, *Squarefree Matrix Formulas for the CWR Invariant of Alternating Knots and
+  Links*, arXiv:2608.06372 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -591,16 +593,17 @@ noncomputable def sachsSubgraphsEquivCyclesOfLength [Fintype V] (G : SimpleGraph
     (hk : Odd k) (hmin : ∀ m, Odd m → m < k → G.cycleCount m = 0) :
     (G.sachsSubgraphs k) ≃ (G.cyclesOfLength k) where
   toFun H :=
-    let h := H.1.exists_mem_cyclesOfLength_of_min_odd hk hmin
+    let h := H.val.exists_mem_cyclesOfLength_of_min_odd hk hmin
     ⟨h.choose, h.choose_spec.1⟩
   invFun γ :=
-    ⟨SachsSubgraph.ofCycleOfLength γ.1 ((mem_cyclesOfLength G k γ.1).mp γ.2), mem_sachsSubgraphs _⟩
+    ⟨SachsSubgraph.ofCycleOfLength γ.val
+        ((mem_cyclesOfLength G k γ.val).mp γ.property), mem_sachsSubgraphs _⟩
   left_inv H := by
     apply Subtype.ext
-    exact (H.1.exists_mem_cyclesOfLength_of_min_odd hk hmin).choose_spec.2.2.symm
+    exact (H.val.exists_mem_cyclesOfLength_of_min_odd hk hmin).choose_spec.2.2.symm
   right_inv γ := by
     apply Subtype.ext
-    let H := SachsSubgraph.ofCycleOfLength γ.1 ((mem_cyclesOfLength G k γ.1).mp γ.2)
+    let H := SachsSubgraph.ofCycleOfLength γ.val ((mem_cyclesOfLength G k γ.val).mp γ.property)
     have hEq := (H.exists_mem_cyclesOfLength_of_min_odd hk hmin).choose_spec.2.2
     have hc := congrArg SachsSubgraph.cycles hEq
     simp only [H, SachsSubgraph.cycles_ofCycleOfLength] at hc

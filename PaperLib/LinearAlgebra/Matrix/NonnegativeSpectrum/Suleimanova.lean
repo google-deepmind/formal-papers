@@ -53,6 +53,8 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
 * R. L. Soto, A. I. Julio, and M. Collao, *Brauer's theorem and nonnegative matrices with
   prescribed diagonal entries*, Electron. J. Linear Algebra **35** (2019), 524–534,
   `doi:10.13001/1081-3810.3886`.
+* Ana I. Julio, Oscar Rojo, Ricardo L. Soto, *Centrosymmetric nonnegative realization of
+  spectra*, arXiv:1902.09354 (2019) (source licensed under CC0 1.0).
 -/
 
 public section

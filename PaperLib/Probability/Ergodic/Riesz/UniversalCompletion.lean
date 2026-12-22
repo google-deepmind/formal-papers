@@ -33,6 +33,11 @@ commutative $f$-algebra structure with weak order unit $1$.
   `VectorLattice.instAlgebraRealUniversalCompletion`,
   `VectorLattice.instIsFAlgebraUniversalCompletion`,
   `VectorLattice.instIsWeakOrderUnitOneUniversalCompletion`
+
+## References
+
+* Youssef Azouzi, Marwa Masmoudi, *Some characterizations of ergodicity in Riesz spaces*,
+  arXiv:2312.12454 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

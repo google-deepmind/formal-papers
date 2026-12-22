@@ -44,6 +44,11 @@ tight rational bounds for Apéry's constant $\zeta(3)$.
 - `Real.one_lt_riemannZeta_three`, `Real.riemannZeta_three_lt`,
   `Real.six_mul_riemannZeta_three_lt_pi_sq`, `Real.two_mul_riemannZeta_three_lt_pi_sq`: rational
   enclosure $1 < \zeta(3) < 65 / 54$ via telescoping tail majorization and comparisons with $\pi^2$.
+
+## References
+
+* Enes Makalic, Daniel F. Schmidt, *Asymptotic theory and first-order bias of the
+  Wallace--Freeman estimator*, arXiv:2604.01568 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

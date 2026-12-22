@@ -57,6 +57,11 @@ This module develops the canonical calculus of operator-valued matrices on `lp (
   diagonal multiplication operators and unitary invertibility.
 * `InnerProductSpace.exists_opMatrix_comp_not_summable`: sharpness counterexample separating
   SOT matrix multiplication from operator-norm summability.
+
+## References
+
+* Lukas Köhldorfer, Peter Balazs, *Wiener pairs of Banach algebras of operator-valued matrices*,
+  arXiv:2407.16416 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -394,10 +399,10 @@ private def rowSumCLM (M : ι → ι → (H →L[𝕜] H)) (hM : IsFullDomainOpM
   let rowLM : lp (fun _ : ι ↦ H) 2 →ₗ[𝕜] H :=
     { toFun := fun f ↦ ∑' l : ι, M k l (f l)
       map_add' := fun f g ↦ by
-        simpa only [lp.coeFn_add, Pi.add_apply, map_add] using
+        simpa only [FunLike.coe_add, Pi.add_apply, map_add] using
           (hM.summable f k).tsum_add (hM.summable g k)
       map_smul' := fun c f ↦ by
-        simpa only [lp.coeFn_smul, Pi.smul_apply, map_smul, RingHom.id_apply] using
+        simpa only [FunLike.coe_smul, Pi.smul_apply, map_smul, RingHom.id_apply] using
           (hM.summable f k).tsum_const_smul c }
   have hbound : ∃ C : ℝ, ∀ F : Finset ι, ‖partialRowSum M k F‖ ≤ C := by
     refine banach_steinhaus fun f ↦ ?_
@@ -440,11 +445,11 @@ def opMatrixCLM (M : ι → ι → (H →L[𝕜] H)) (hM : IsFullDomainOpMatrix 
     { toFun := fun f ↦ ⟨fun k ↦ ∑' l : ι, M k l (f l), hM.memℓp f⟩
       map_add' := fun f g ↦ by
         ext k
-        simpa only [lp.coeFn_add, Pi.add_apply, map_add] using
+        simpa only [lp.coe_mk, FunLike.coe_add, Pi.add_apply, map_add] using
           (hM.summable f k).tsum_add (hM.summable g k)
       map_smul' := fun c f ↦ by
         ext k
-        simpa only [lp.coeFn_smul, Pi.smul_apply, map_smul, RingHom.id_apply] using
+        simpa only [lp.coe_mk, FunLike.coe_smul, Pi.smul_apply, map_smul, RingHom.id_apply] using
           (hM.summable f k).tsum_const_smul c }
   ContinuousLinearMap.ofSeqClosedGraph (g := T) fun u x y hu hTu ↦ by
     ext k
@@ -781,7 +786,7 @@ private lemma seqRankOneProj_apply_coord (n m : ℕ) (x : Seqℓ2) :
 
 private def diagExtractLM : lp (fun _ : ℕ ↦ Seqℓ2) 2 →ₗ[ℂ] Seqℓ2 where
   toFun f := ⟨fun n ↦ (f n) n, by
-    refine Memℓp.mono (lp.toNorm f).2 fun n ↦ ?_
+    refine Memℓp.mono (lp.toNorm f).memℓp fun n ↦ ?_
     simpa using lp.norm_apply_le_norm (by norm_num : (2 : ℝ≥0∞) ≠ 0) (f n) n⟩
   map_add' _ _ := by ext; rfl
   map_smul' _ _ := by ext; rfl
@@ -813,7 +818,7 @@ private lemma norm_diagExtractCLM_le : ‖diagExtractCLM‖ ≤ 1 :=
 
 private def diagSpreadLM : Seqℓ2 →ₗ[ℂ] lp (fun _ : ℕ ↦ Seqℓ2) 2 where
   toFun x := ⟨fun n ↦ lp.single 2 n (x n), by
-    refine Memℓp.mono (lp.toNorm x).2 fun n ↦ ?_
+    refine Memℓp.mono (lp.toNorm x).memℓp fun n ↦ ?_
     simp⟩
   map_add' x y := lp.ext <|
     funext fun n ↦ lp.single_add (E := fun _ : ℕ ↦ ℂ) 2 n (x n) (y n)

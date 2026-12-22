@@ -71,6 +71,8 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
   DOI `10.1016/0003-4843(70)90009-4`.
 * T. Jech, *Set Theory*, 3rd millennium ed., Springer-Verlag, Berlin, 2003,
   DOI `10.1007/3-540-44761-x`.
+* B. Miller, *Two Generalizations of the G_0 Dichotomy*, arXiv:2610.25587 (2026) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 
@@ -218,12 +220,12 @@ lemma isKappaSouslin_iff {X : Type*} [TopologicalSpace X] (K : Type*) [Topologic
 lemma isKappaSouslin_empty {X : Type*} [TopologicalSpace X] (K : Type*) [TopologicalSpace K] :
     IsKappaSouslin K (∅ : Set X) :=
   ⟨∅, isClosed_empty,
-    ⟨fun x ↦ False.elim x.2, continuous_of_discreteTopology, Set.range_eq_empty _⟩⟩
+    ⟨fun x ↦ False.elim x.property, continuous_of_discreteTopology, Set.range_eq_empty _⟩⟩
 
 /-- Every closed subset of `ℕ → K` is `K`-Souslin. -/
 theorem _root_.IsClosed.isKappaSouslin_piNat {K : Type*} [TopologicalSpace K]
     {C : Set (ℕ → K)} (hC : IsClosed C) : IsKappaSouslin K C :=
-  ⟨C, hC, Subtype.val, continuous_subtype_val, Subtype.range_val⟩
+  ⟨C, hC, Subtype.val, continuous_subtypeVal, Subtype.range_val⟩
 
 /-- Continuous images preserve `Descriptive.IsKappaSouslin`. -/
 theorem IsKappaSouslin.image {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
@@ -249,34 +251,34 @@ theorem IsKappaSouslin.union {X : Type*} [TopologicalSpace X] {K : Type*}
   have hC : IsClosed C :=
     (((isClosed_discrete ({k₀} : Set K)).preimage hhead).inter (hC₀.preimage htail)).union
       (((isClosed_discrete ({k₁} : Set K)).preimage hhead).inter (hC₁.preimage htail))
-  have hmem₀ : ∀ α : C, α.1 0 = k₀ → tail α.1 ∈ C₀ := by
+  have hmem₀ : ∀ α : C, α.val 0 = k₀ → tail α.val ∈ C₀ := by
     rintro ⟨α, (⟨_, h⟩ | ⟨h1, _⟩)⟩ h0; exacts [h, False.elim (hne (h0.symm.trans h1))]
-  have hmem₁ : ∀ α : C, α.1 0 = k₁ → tail α.1 ∈ C₁ := by
+  have hmem₁ : ∀ α : C, α.val 0 = k₁ → tail α.val ∈ C₁ := by
     rintro ⟨α, (⟨h0, _⟩ | ⟨_, h⟩)⟩ h1; exacts [False.elim (hne (h0.symm.trans h1)), h]
   let f : C → X := fun α ↦
-    if h0 : α.1 0 = k₀ then f₀ ⟨tail α.1, hmem₀ α h0⟩
-    else f₁ ⟨tail α.1, hmem₁ α (α.2.resolve_left (fun h ↦ h0 h.1)).1⟩
-  have hf₀_eq : ∀ (α : C) (h0 : α.1 0 = k₀), f α = f₀ ⟨tail α.1, hmem₀ α h0⟩ :=
+    if h0 : α.val 0 = k₀ then f₀ ⟨tail α.val, hmem₀ α h0⟩
+    else f₁ ⟨tail α.val, hmem₁ α (α.property.resolve_left (fun h ↦ h0 h.1)).1⟩
+  have hf₀_eq : ∀ (α : C) (h0 : α.val 0 = k₀), f α = f₀ ⟨tail α.val, hmem₀ α h0⟩ :=
     fun _ h0 ↦ dite_eq_left h0
-  have hf₁_eq : ∀ (α : C) (h1 : α.1 0 = k₁), f α = f₁ ⟨tail α.1, hmem₁ α h1⟩ :=
+  have hf₁_eq : ∀ (α : C) (h1 : α.val 0 = k₁), f α = f₁ ⟨tail α.val, hmem₁ α h1⟩ :=
     fun _ h1 ↦ dite_eq_right fun h0 ↦ hne (h0.symm.trans h1)
   refine ⟨C, hC, f, continuous_def.mpr fun V hV ↦ ?_, ?_⟩
-  · let U₀ : Set C := (fun α : C ↦ α.1 0) ⁻¹' {k₀}
-    let U₁ : Set C := (fun α : C ↦ α.1 0) ⁻¹' {k₁}
+  · let U₀ : Set C := (fun α : C ↦ α.val 0) ⁻¹' {k₀}
+    let U₁ : Set C := (fun α : C ↦ α.val 0) ⁻¹' {k₁}
     have hU₀ : IsOpen U₀ :=
-      (isOpen_discrete ({k₀} : Set K)).preimage (hhead.comp continuous_subtype_val)
+      (isOpen_discrete ({k₀} : Set K)).preimage (hhead.comp continuous_subtypeVal)
     have hU₁ : IsOpen U₁ :=
-      (isOpen_discrete ({k₁} : Set K)).preimage (hhead.comp continuous_subtype_val)
-    let φ₀ : U₀ → C₀ := fun α ↦ ⟨tail α.1.1, hmem₀ α.1 α.2⟩
-    let φ₁ : U₁ → C₁ := fun α ↦ ⟨tail α.1.1, hmem₁ α.1 α.2⟩
+      (isOpen_discrete ({k₁} : Set K)).preimage (hhead.comp continuous_subtypeVal)
+    let φ₀ : U₀ → C₀ := fun α ↦ ⟨tail α.val.val, hmem₀ α.val α.property⟩
+    let φ₁ : U₁ → C₁ := fun α ↦ ⟨tail α.val.val, hmem₁ α.val α.property⟩
     have hφ : Continuous (tail ∘ Subtype.val ∘ Subtype.val : U₀ → ℕ → K) :=
-      htail.comp (continuous_subtype_val.comp continuous_subtype_val)
+      htail.comp (continuous_subtypeVal.comp continuous_subtypeVal)
     have hφ' : Continuous (tail ∘ Subtype.val ∘ Subtype.val : U₁ → ℕ → K) :=
-      htail.comp (continuous_subtype_val.comp continuous_subtype_val)
+      htail.comp (continuous_subtypeVal.comp continuous_subtypeVal)
     have hpre : f ⁻¹' V =
         (Subtype.val '' (φ₀ ⁻¹' (f₀ ⁻¹' V))) ∪ (Subtype.val '' (φ₁ ⁻¹' (f₁ ⁻¹' V))) := by
       ext α; simp only [mem_preimage, mem_union, mem_image]; constructor
-      · intro hα; rcases α.2 with ⟨h0, _⟩ | ⟨h1, _⟩
+      · intro hα; rcases α.property with ⟨h0, _⟩ | ⟨h1, _⟩
         · exact Or.inl ⟨⟨α, h0⟩, by rwa [← hf₀_eq α h0], rfl⟩
         · exact Or.inr ⟨⟨α, h1⟩, by rwa [← hf₁_eq α h1], rfl⟩
       · rintro (⟨⟨β, h0⟩, hβ, rfl⟩ | ⟨⟨β, h1⟩, hβ, rfl⟩)
@@ -303,7 +305,7 @@ theorem isKappaSouslin_subtype_univ_iff {X : Type*} [TopologicalSpace X]
     (K : Type*) [TopologicalSpace K] {A : Set X} :
     IsKappaSouslin K (Set.univ : Set A) ↔ IsKappaSouslin K A := by
   constructor
-  · intro h; simpa using h.image continuous_subtype_val
+  · intro h; simpa using h.image continuous_subtypeVal
   · rintro ⟨C, hC, f, hf, rfl⟩
     exact ⟨C, hC, Set.rangeFactorization f, hf.subtype_mk _,
       Set.rangeFactorization_surjective.range_eq⟩
@@ -325,8 +327,8 @@ theorem IsKappaSouslin.card_le_of_pairwiseDisjoint_open
   have hemb_ind : Topology.IsInducing emb :=
     Topology.IsInducing.id.prodMap Topology.IsInducing.subtypeVal
   have hWit : ∀ i : I, ∃ (N : ℕ) (u v : Fin N → K), ∃ q : (ℕ → K) × C, g q ∈ W i ∧
-      (∀ k : Fin N, q.1 k = u k) ∧ (∀ k : Fin N, q.2.1 k = v k) ∧
-      ∀ q' : (ℕ → K) × C, (∀ k : Fin N, q'.1 k = u k) → (∀ k : Fin N, q'.2.1 k = v k) →
+      (∀ k : Fin N, q.1 k = u k) ∧ (∀ k : Fin N, q.2.val k = v k) ∧
+      ∀ q' : (ℕ → K) × C, (∀ k : Fin N, q'.1 k = u k) → (∀ k : Fin N, q'.2.val k = v k) →
         g q' ∈ W i := by
     intro i
     obtain ⟨p, hpB⟩ := hB_ne i
@@ -338,7 +340,7 @@ theorem IsKappaSouslin.card_le_of_pairwiseDisjoint_open
     obtain ⟨J₁, t₁, ht₁, hJ₁⟩ := isOpen_pi_iff.mp hU₁ (emb q).1 hq₁
     obtain ⟨J₂, t₂, ht₂, hJ₂⟩ := isOpen_pi_iff.mp hU₂ (emb q).2 hq₂
     let N : ℕ := max (J₁.sup id + 1) (J₂.sup id + 1)
-    refine ⟨N, fun k ↦ q.1 k, fun k ↦ q.2.1 k, q, hBW i hpB, fun _ ↦ rfl, fun _ ↦ rfl,
+    refine ⟨N, fun k ↦ q.1 k, fun k ↦ q.2.val k, q, hBW i hpB, fun _ ↦ rfl, fun _ ↦ rfl,
       fun q' hq'₁ hq'₂ ↦ ?_⟩
     have hmem₁ : (emb q').1 ∈ U₁ := hJ₁ fun j hj ↦ by
       have hjN : j < N := lt_max_of_lt_left (Nat.lt_succ_of_le (Finset.le_sup (f := id) hj))
@@ -346,20 +348,20 @@ theorem IsKappaSouslin.card_le_of_pairwiseDisjoint_open
       exact (ht₁ j hj).2
     have hmem₂ : (emb q').2 ∈ U₂ := hJ₂ fun j hj ↦ by
       have hjN : j < N := lt_max_of_lt_right (Nat.lt_succ_of_le (Finset.le_sup (f := id) hj))
-      rw [show (emb q').2 j = q'.2.1 j from rfl, hq'₂ ⟨j, hjN⟩]
+      rw [show (emb q').2 j = q'.2.val j from rfl, hq'₂ ⟨j, hjN⟩]
       exact (ht₂ j hj).2
     exact Set.mem_preimage.mp (hU_eq ▸ (Set.mem_preimage.mpr (hUsub ⟨hmem₁, hmem₂⟩)))
   choose N u v q hqW hq1 hq2 hrect using hWit
   let code : I → Σ n : ℕ, (Fin n → K) × (Fin n → K) := fun i ↦ ⟨N i, u i, v i⟩
   have hpair : ∀ {n m : ℕ} {p : (Fin n → K) × (Fin n → K)} {q : (Fin m → K) × (Fin m → K)},
       (⟨n, p⟩ : Σ k, (Fin k → K) × (Fin k → K)) = ⟨m, q⟩ →
-      ∀ (k : Fin m) (hk : k.1 < n), p.1 ⟨k.1, hk⟩ = q.1 k ∧ p.2 ⟨k.1, hk⟩ = q.2 k := by
+      ∀ (k : Fin m) (hk : k.val < n), p.1 ⟨k.val, hk⟩ = q.1 k ∧ p.2 ⟨k.val, hk⟩ = q.2 k := by
     intro n m p q h; cases h; intro k _; exact ⟨rfl, rfl⟩
   have hcode_inj : Injective code := fun i j hij ↦ by_contra fun hne ↦ by
     have hN : N i = N j := congrArg Sigma.fst hij
     have hqWj : g (q i) ∈ W j := hrect j (q i)
-      (fun k ↦ (hq1 i ⟨k.1, hN.symm ▸ k.2⟩).trans (hpair hij k (hN.symm ▸ k.2)).1)
-      (fun k ↦ (hq2 i ⟨k.1, hN.symm ▸ k.2⟩).trans (hpair hij k (hN.symm ▸ k.2)).2)
+      (fun k ↦ (hq1 i ⟨k.val, hN.symm ▸ k.isLt⟩).trans (hpair hij k (hN.symm ▸ k.isLt)).1)
+      (fun k ↦ (hq2 i ⟨k.val, hN.symm ▸ k.isLt⟩).trans (hpair hij k (hN.symm ▸ k.isLt)).2)
     exact Set.disjoint_left.mp (hW_disj hne) (hqW i) hqWj
   have hcard_code : #(Σ n : ℕ, (Fin n → K) × (Fin n → K)) ≤ #K := by
     rw [Cardinal.mk_sigma]
@@ -500,7 +502,7 @@ theorem IsKappaPlusBorel.preimage {X Y : Type*} [TopologicalSpace X] [Topologica
   | compl _ ih => exact Set.preimage_compl ▸ ih.compl
   | sUnion h𝒜 _ ih =>
     rw [Set.preimage_sUnion, Set.biUnion_eq_iUnion]
-    exact IsKappaPlusBorel.iUnion h𝒜 fun A ↦ ih A.1 A.2
+    exact IsKappaPlusBorel.iUnion h𝒜 fun A ↦ ih A.val A.property
 
 /-- Every $\kappa^+$-Borel subset of a topological subspace `A ⊆ X` is the preimage under
 `Subtype.val` of a $\kappa^+$-Borel subset of `X`. -/
@@ -514,7 +516,7 @@ theorem IsKappaPlusBorel.exists_eq_preimage_subtypeVal {X : Type*} [TopologicalS
     exact ⟨V, IsKappaPlusBorel.isOpen hV, hVU.symm⟩
   | compl _ ih => obtain ⟨C, hC, rfl⟩ := ih; exact ⟨Cᶜ, hC.compl, Set.preimage_compl.symm⟩
   | @sUnion 𝒜 h𝒜 _ ih =>
-    choose C hC hCeq using fun t : 𝒜 ↦ ih t.1 t.2
+    choose C hC hCeq using fun t : 𝒜 ↦ ih t.val t.property
     refine ⟨⋃ t, C t, IsKappaPlusBorel.iUnion h𝒜 hC, ?_⟩
     ext x; simp only [Set.mem_sUnion, Set.mem_preimage, Set.mem_iUnion, Subtype.exists]
     exact ⟨fun ⟨B, hB, hxB⟩ ↦ ⟨B, hB, (hCeq ⟨B, hB⟩).subset hxB⟩,
@@ -577,7 +579,7 @@ theorem exists_isKappaPlusBorelMap_discrete_of_cover {X : Type u} [TopologicalSp
     le_of_not_gt (WellFounded.not_lt_min wellFounded_lt {α : Cardinal.Discrete κ | x ∈ E' α} hβ)
   refine ⟨c, fun α ↦ ?_, fun x y hxy heq ↦
     SetRel.isIndependent_iff.mp (hE'_ind (c x)) (hc_mem x) (heq ▸ hc_mem y) hxy⟩
-  have hpre : c ⁻¹' {α} = E' α \ ⋃ β : {β : Cardinal.Discrete κ // β < α}, E' β.1 := by
+  have hpre : c ⁻¹' {α} = E' α \ ⋃ β : {β : Cardinal.Discrete κ // β < α}, E' β.val := by
     ext x
     simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_sdiff, Set.mem_iUnion,
       Subtype.exists, not_exists]
@@ -586,7 +588,7 @@ theorem exists_isKappaPlusBorelMap_discrete_of_cover {X : Type u} [TopologicalSp
         (le_of_not_gt fun hlt ↦ hnot (c x) hlt (hc_mem x))⟩
   rw [hpre]
   refine (hE'_borel α).sdiff ((Cardinal.natCast_le_aleph0 (n := 2)).trans hκ)
-    (IsKappaPlusBorel.iUnion ?_ fun β ↦ hE'_borel β.1)
+    (IsKappaPlusBorel.iUnion ?_ fun β ↦ hE'_borel β.val)
   simpa [Cardinal.card_discrete] using Cardinal.mk_subtype_le (fun β : Cardinal.Discrete κ ↦ β < α)
 
 end KappaPlusBorel
@@ -643,12 +645,12 @@ theorem IsProjectivePi.exists_iUnion_alephOne_measurableSet {X : Type u} [Topolo
         · have hzy : OrdinalNorm.LtStar φ z y := OrdinalNorm.ltStar_trans hzx hxy
           rw [← hr_def z, ih z hzx hzy]
           exact Ordinal.le_iSup
-            (fun w : {w : X // R_y w x} ↦ Order.succ (@WellFounded.rank X R_y hwf_y w.1))
+            (fun w : {w : X // R_y w x} ↦ Order.succ (@WellFounded.rank X R_y hwf_y w.val))
             ⟨z, hzy, hxy, hzx⟩
         · rw [← ih z hzx.2.2 hzx.1, hr_def z]
           exact Ordinal.le_iSup
             (fun w : {w : X // OrdinalNorm.LtStar φ w x} ↦
-              Order.succ (@WellFounded.rank X (OrdinalNorm.LtStar φ) hwf w.1)) ⟨z, hzx.2.2⟩
+              Order.succ (@WellFounded.rank X (OrdinalNorm.LtStar φ) hwf w.val)) ⟨z, hzx.2.2⟩
     have hry_le : r y ≤ γ := by
       rw [hr_def y, @WellFounded.rank_eq X (OrdinalNorm.LtStar φ) hwf y]
       exact Ordinal.iSup_le fun ⟨x, hxy⟩ ↦
@@ -684,15 +686,15 @@ theorem IsProjectivePi.exists_iUnion_alephOne_measurableSet {X : Type u} [Topolo
     (e0.trans (Cardinal.Discrete.ltEquiv (Cardinal.aleph.{u} 1)))
   let B_ord : Ordinal.{u} → Set X := fun ξ ↦
     if h : ∃ y ∈ C, r y = ξ then {x : X | OrdinalNorm.LeStar φ x h.choose} else ∅
-  refine ⟨fun α ↦ B_ord (e α).1, fun α ↦ ?_, ?_⟩
+  refine ⟨fun α ↦ B_ord (e α).val, fun α ↦ ?_, ?_⟩
   · dsimp only [B_ord]; split_ifs with h
     exacts [hmeas_leStar h.choose h.choose_spec.1, MeasurableSet.empty]
   · ext x; simp only [Set.mem_iUnion]; constructor
     · intro hxC
       have hx_lt : r x < (Cardinal.aleph.{u} 1).ord := (Cardinal.ord_aleph 1).symm ▸ hr_lt x hxC
       let α := e.symm ⟨r x, hx_lt⟩
-      have hα : (e α).1 = r x := congrArg Subtype.val (e.apply_symm_apply ⟨r x, hx_lt⟩)
-      have hex : ∃ y ∈ C, r y = (e α).1 := ⟨x, hxC, hα.symm⟩
+      have hα : (e α).val = r x := congrArg Subtype.val (e.apply_symm_apply ⟨r x, hx_lt⟩)
+      have hex : ∃ y ∈ C, r y = (e α).val := ⟨x, hxC, hα.symm⟩
       refine ⟨α, ?_⟩
       dsimp only [B_ord]; rw [dite_eq_left hex]
       exact hle_of_eq hxC hex.choose_spec.1 (hα.symm.trans hex.choose_spec.2.symm)
@@ -753,15 +755,15 @@ private lemma not_isWellFounded_iff_nil_mem_derivTree_omega_one (T : Descriptive
     simpa using hall (ω₁ : Ordinal.{0}) 0
   · intro hnil
     have hex_stab : ∃ α : Set.Iio (ω₁ : Ordinal.{0}),
-        derivTree (α.1 + 1) T = derivTree α.1 T := by
+        derivTree (α.val + 1) T = derivTree α.val T := by
       by_contra! hne
       have hwit : ∀ α : Set.Iio (ω₁ : Ordinal.{0}),
-          ∃ u : List ℕ, u ∈ derivTree α.1 T ∧ u ∉ derivTree (α.1 + 1) T := fun α ↦ by
+          ∃ u : List ℕ, u ∈ derivTree α.val T ∧ u ∉ derivTree (α.val + 1) T := fun α ↦ by
         by_contra! hsub
-        exact hne α (le_antisymm (derivTree_antitone (Order.le_succ α.1) T) hsub)
+        exact hne α (le_antisymm (derivTree_antitone (Order.le_succ α.val) T) hsub)
       choose u hu_mem hu_not using hwit
       have hu_inj : Injective u := fun α β hab ↦ by_contra fun hαβ ↦ by
-        rcases lt_trichotomy α.1 β.1 with hlt | heq | hlt
+        rcases lt_trichotomy α.val β.val with hlt | heq | hlt
         · exact hu_not α (derivTree_antitone (Order.succ_le_of_lt hlt) T (hab ▸ hu_mem β))
         · exact hαβ (Subtype.ext heq)
         · exact hu_not β (derivTree_antitone (Order.succ_le_of_lt hlt) T (hab.symm ▸ hu_mem α))
@@ -774,16 +776,17 @@ private lemma not_isWellFounded_iff_nil_mem_derivTree_omega_one (T : Descriptive
       ((mem_derivTree_iff (α₀ + 1) T v).mp (hstab ▸ hv)).2 α₀ (Order.lt_succ α₀)
     choose next hnext using hstep
     let seq : ℕ → {v : List ℕ // v ∈ derivTree α₀ T} := Nat.rec
-      ⟨[], derivTree_antitone hα₀.le T hnil⟩ fun _ s ↦ ⟨s.1 ++ [next s.1 s.2], hnext s.1 s.2⟩
-    let f : ℕ → ℕ := fun i ↦ next (seq i).1 (seq i).2
-    have hseq_eq : ∀ n : ℕ, (seq n).1 = List.ofFn (fun i : Fin n ↦ f i) := fun n ↦ by
+      ⟨[], derivTree_antitone hα₀.le T hnil⟩ fun _ s ↦ ⟨s.val ++ [next s.val s.property], hnext
+          s.val s.property⟩
+    let f : ℕ → ℕ := fun i ↦ next (seq i).val (seq i).property
+    have hseq_eq : ∀ n : ℕ, (seq n).val = List.ofFn (fun i : Fin n ↦ f i) := fun n ↦ by
       induction n with
       | zero => simp [seq]
       | succ n ih =>
-        have hsucc : (seq (n + 1)).1 = (seq n).1 ++ [f n] := rfl
+        have hsucc : (seq (n + 1)).val = (seq n).val ++ [f n] := rfl
         rw [hsucc, ih, List.ofFn_succ', List.concat_eq_append]; rfl
     rw [Descriptive.Tree.not_isWellFounded_iff]
-    exact ⟨f, fun n ↦ ((mem_derivTree_iff α₀ T _).mp (hseq_eq n ▸ (seq n).2)).1⟩
+    exact ⟨f, fun n ↦ ((mem_derivTree_iff α₀ T _).mp (hseq_eq n ▸ (seq n).property)).1⟩
 
 /-- Every $\boldsymbol{\Sigma}^1_1$ subset of a Polish space is $\aleph_2$-Borel
 (`IsKappaPlusBorel (Cardinal.aleph 1)`). -/
@@ -825,7 +828,7 @@ private theorem isKappaPlusBorel_alephOne_of_isProjectiveSigma_one {X : Type u} 
     | ind α ih =>
       intro hα u
       have heq : {x : X | u ∈ derivTree α (T x)} = {x : X | u ∈ T x} ∩
-          ⋂ β : Set.Iio α, ⋃ a : ℕ, {x : X | u ++ [a] ∈ derivTree β.1 (T x)} := by
+          ⋂ β : Set.Iio α, ⋃ a : ℕ, {x : X | u ++ [a] ∈ derivTree β.val (T x)} := by
         ext x
         simp only [Set.mem_ofPred_eq, Set.mem_inter_iff, Set.mem_iInter,
           Set.mem_iUnion, Subtype.forall, Set.mem_Iio]
@@ -833,9 +836,9 @@ private theorem isKappaPlusBorel_alephOne_of_isProjectiveSigma_one {X : Type u} 
       rw [heq]
       have _ : Countable (Set.Iio α) := (Cardinal.countable_Iio_of_lt_omega_one hα).to_subtype
       exact isClosed_closure.measurableSet.inter (MeasurableSet.iInter fun β ↦
-        MeasurableSet.iUnion fun a ↦ ih β.1 β.2 (β.2.trans hα) (u ++ [a]))
+        MeasurableSet.iUnion fun a ↦ ih β.val β.property (β.property.trans hα) (u ++ [a]))
   have hS_eq : Prod.fst '' F =
-      ⋂ α : Set.Iio (ω₁ : Ordinal.{0}), {x : X | [] ∈ derivTree α.1 (T x)} := by
+      ⋂ α : Set.Iio (ω₁ : Ordinal.{0}), {x : X | [] ∈ derivTree α.val (T x)} := by
     ext x
     simp only [hT_iff, not_isWellFounded_iff_nil_mem_derivTree_omega_one, Set.mem_iInter,
       Set.mem_ofPred_eq, Subtype.forall]
@@ -846,7 +849,7 @@ private theorem isKappaPlusBorel_alephOne_of_isProjectiveSigma_one {X : Type u} 
         (hall (β + 1) ((Cardinal.isSuccLimit_omega 1).succ_lt hβ))).2 β (Order.lt_succ β)⟩
   rw [hS_eq]
   exact IsKappaPlusBorel.iInter (by simp) fun α ↦
-    IsKappaPlusBorel.of_measurableSet (Cardinal.aleph0_le_aleph 1) (hmeas_deriv α.1 α.2 [])
+    IsKappaPlusBorel.of_measurableSet (Cardinal.aleph0_le_aleph 1) (hmeas_deriv α.val α.property [])
 
 /-- Every $\boldsymbol{\Sigma}^1_2$ subset of a Polish space is $\aleph_2$-Borel
 (`IsKappaPlusBorel (Cardinal.aleph 1)`). -/
@@ -892,7 +895,7 @@ private structure MeagreCoverCond {X : Type u}
     (Y : Set X) (BPos : Set (Set X)) {ι : Type u} (F : ι → Set X) : Type u where
   pos : Finset (ℕ × BPos)
   neg : Finset (ℕ × ι)
-  disj : ∀ n U i, (n, U) ∈ pos → (n, i) ∈ neg → Disjoint (U.1 ∩ Y) (F i)
+  disj : ∀ n U i, (n, U) ∈ pos → (n, i) ∈ neg → Disjoint (U.val ∩ Y) (F i)
 
 private instance {X : Type u} (Y : Set X) (BPos : Set (Set X))
     {ι : Type u} (F : ι → Set X) : PartialOrder (MeagreCoverCond Y BPos F) where
@@ -938,41 +941,44 @@ private theorem isMeagre_iUnion_of_isClosed_isNowhereDense_of_martinsAxiom
     have hccc : Order.HasCountableChainCondition P := by
       rw [Order.hasCountableChainCondition_iff]
       intro A hA; rw [Order.isForcingAntichain_iff] at hA
-      refine Function.Injective.countable (f := fun p : A ↦ p.1.pos) fun p q hpq ↦ ?_
+      refine Function.Injective.countable (f := fun p : A ↦ p.val.pos) fun p q hpq ↦ ?_
       by_contra hne
-      have hincomp := Order.incompatible_iff.mp (hA p.2 q.2 (Subtype.coe_ne_coe.mpr hne))
-      have hpos_eq : p.1.pos = q.1.pos := hpq
-      refine hincomp (Order.compatible_iff.mpr ⟨⟨p.1.pos, p.1.neg ∪ q.1.neg, fun n U i hU hi ↦ ?_⟩,
+      have hincomp :=
+          Order.incompatible_iff.mp (hA p.property q.property (Subtype.coe_ne_coe.mpr hne))
+      have hpos_eq : p.val.pos = q.val.pos := hpq
+      refine hincomp (Order.compatible_iff.mpr ⟨⟨p.val.pos, p.val.neg ∪ q.val.neg, fun n U i hU hi
+          ↦ ?_⟩,
         ⟨Subset.rfl, Finset.subset_union_left⟩, ⟨hpos_eq.symm.subset, Finset.subset_union_right⟩⟩)
       rcases Finset.mem_union.mp hi with hi | hi
-      exacts [p.1.disj n U i hU hi, q.1.disj n U i (hpos_eq ▸ hU) hi]
+      exacts [p.val.disj n U i hU hi, q.val.disj n U i (hpos_eq ▸ hU) hi]
     -- Step 3: Establish density of the coverage family `D_dense` and avoidance family `D_avoid`.
     let D_dense : ℕ → BPos → Set P :=
-      fun n V ↦ {q : P | ∃ U : BPos, (n, U) ∈ q.pos ∧ U.1 ⊆ V.1}
+      fun n V ↦ {q : P | ∃ U : BPos, (n, U) ∈ q.pos ∧ U.val ⊆ V.val}
     let D_avoid : ι → Set P := fun i ↦ {q : P | ∃ n : ℕ, (n, i) ∈ q.neg}
     have hd_dense : ∀ n V, Order.IsDenseSet (D_dense n V) := fun n V ↦
       Order.isDenseSet_iff.mpr fun p ↦ by
         let I_n : Finset ι := (p.neg.filter (fun x ↦ x.1 = n)).image Prod.snd
-        let O : Set X := V.1 \ ⋃ i ∈ I_n, F i
+        let O : Set X := V.val \ ⋃ i ∈ I_n, F i
         have hF_closed_union : IsClosed (⋃ i ∈ I_n, F i) :=
           isClosed_biUnion_finset fun i _ ↦ hF_closed i
         have hOY_ne : (O ∩ Y).Nonempty := by
           by_contra hOY_empty
           rw [Set.not_nonempty_iff_eq_empty] at hOY_empty
-          have hVY_meagre : IsMeagre (V.1 ∩ Y) :=
+          have hVY_meagre : IsMeagre (V.val ∩ Y) :=
             (isMeagre_biUnion I_n.countable_toSet fun i _ ↦ (hF_nd i).isMeagre).mono
               fun x ⟨hxV, hxY⟩ ↦ by_contra fun hxF ↦ by
                 have hxOY : x ∈ O ∩ Y := ⟨⟨hxV, hxF⟩, hxY⟩
                 rw [hOY_empty] at hxOY; exact hxOY
-          have hVM₀_meagre : IsMeagre (V.1 \ Y) :=
+          have hVM₀_meagre : IsMeagre (V.val \ Y) :=
             hM₀_meagre.mono fun x ⟨_, hxY⟩ ↦ by_contra fun hn ↦ hxY (hY_eq ▸ hn)
-          obtain ⟨y, hyV, hyY⟩ := V.2.2
-          have hnot := mem_meagreSupport_iff.mp hyY V.1 ((hℬ_basis.isOpen V.2.1).mem_nhds hyV)
+          obtain ⟨y, hyV, hyY⟩ := V.property.2
+          have hnot := mem_meagreSupport_iff.mp hyY V.val
+              ((hℬ_basis.isOpen V.property.1).mem_nhds hyV)
           rw [Set.inter_univ] at hnot
-          exact hnot (Set.inter_union_sdiff V.1 Y ▸ hVY_meagre.union hVM₀_meagre)
+          exact hnot (Set.inter_union_sdiff V.val Y ▸ hVY_meagre.union hVM₀_meagre)
         obtain ⟨x, hxO, hxY⟩ := hOY_ne
         obtain ⟨U, hUℬ, hxU, hUO⟩ :=
-          hℬ_basis.isOpen_iff.mp ((hℬ_basis.isOpen V.2.1).sdiff hF_closed_union) x hxO
+          hℬ_basis.isOpen_iff.mp ((hℬ_basis.isOpen V.property.1).sdiff hF_closed_union) x hxO
         let U' : BPos := ⟨U, hUℬ, ⟨x, hxU, hxY⟩⟩
         refine ⟨⟨insert (n, U') p.pos, p.neg, fun m W i hW hi ↦ ?_⟩,
           ⟨U', Finset.mem_insert_self _ _, hUO.trans Set.sdiff_subset⟩,
@@ -1006,17 +1012,18 @@ private theorem isMeagre_iUnion_of_isClosed_isNowhereDense_of_martinsAxiom
           exact max_eq_right (Cardinal.aleph0_le_aleph 1)))
     rw [Cardinal.martinsAxiom_iff] at hma
     obtain ⟨G, hG⟩ := hma P hccc 𝒟 h𝒟_dense h𝒟_mk
-    let W : ℕ → Set X := fun n ↦ ⋃ (U : BPos) (_ : ∃ p ∈ G, (n, U) ∈ p.pos), U.1
+    let W : ℕ → Set X := fun n ↦ ⋃ (U : BPos) (_ : ∃ p ∈ G, (n, U) ∈ p.pos), U.val
     have hW_nd : ∀ n, IsNowhereDense (Y \ W n) := fun n ↦ by
       rw [((isClosed_meagreSupport (Set.univ : Set X)).sdiff
-        (isOpen_iUnion fun U ↦ isOpen_iUnion fun _ ↦ hℬ_basis.isOpen U.2.1)).isNowhereDense_iff,
+        (isOpen_iUnion fun U ↦ isOpen_iUnion fun _ ↦ hℬ_basis.isOpen
+            U.property.1)).isNowhereDense_iff,
         Set.eq_empty_iff_forall_notMem]
       intro x hx
       obtain ⟨V, hVℬ, hxV, hVO⟩ := hℬ_basis.isOpen_iff.mp isOpen_interior x hx
       let V' : BPos := ⟨V, hVℬ, ⟨x, hxV, (interior_subset hx).1⟩⟩
       obtain ⟨q, ⟨U, hUq, hUV⟩, hqG⟩ :=
         Order.PFilter.isGeneric_iff.mp hG (D_dense n V') (Set.mem_union_left _ ⟨(n, V'), rfl⟩)
-      obtain ⟨z, hzU, _⟩ := U.2.2
+      obtain ⟨z, hzU, _⟩ := U.property.2
       exact (interior_subset (hVO (hUV hzU))).2
         (Set.mem_iUnion.mpr ⟨U, Set.mem_iUnion.mpr ⟨⟨q, hqG, hUq⟩, hzU⟩⟩)
     have hF_sub : ∀ i : ι, ∃ n : ℕ, F i ∩ Y ⊆ Y \ W n := fun i ↦ by
@@ -1052,7 +1059,8 @@ private theorem isMeagre_iUnion_of_martinsAxiom
     rcases T.eq_empty_or_nonempty with rfl | hT_ne
     · exact ⟨fun _ ↦ ∅, fun _ ↦ ⟨isClosed_empty, isNowhereDense_empty⟩, by simpa using hsub⟩
     · obtain ⟨g, hg_surj⟩ := hT_cnt.exists_surjective hT_ne
-      exact ⟨fun n ↦ closure (g n).1, fun n ↦ ⟨isClosed_closure, (hT_nd (g n).1 (g n).2).closure⟩,
+      exact ⟨fun n ↦ closure (g n).val, fun n ↦ ⟨isClosed_closure, (hT_nd (g n).val
+          (g n).property).closure⟩,
         fun x hx ↦ by
           obtain ⟨N, hNT, hxN⟩ := Set.mem_sUnion.mp (hsub hx)
           obtain ⟨n, hn⟩ := hg_surj ⟨N, hNT⟩
@@ -1084,7 +1092,7 @@ theorem IsKappaPlusBorel.baireMeasurableSet_of_martinsAxiom {X : Type u} [Topolo
   | @sUnion 𝒜 h𝒜 _ ih =>
     have h𝒜_le : #𝒜 ≤ Cardinal.aleph.{u} 1 := by rw [← Cardinal.lift_le.{v, u}]; simpa using h𝒜
     choose U hU_open hU_meagre using fun A : 𝒜 ↦
-      baireMeasurableSet_iff_exists_isOpen_isMeagre_symmDiff.mp (ih A.1 A.2)
+      baireMeasurableSet_iff_exists_isOpen_isMeagre_symmDiff.mp (ih A.val A.property)
     refine baireMeasurableSet_iff_exists_isOpen_isMeagre_symmDiff.mpr
       ⟨⋃ A : 𝒜, U A, isOpen_iUnion hU_open, ?_⟩
     refine (isMeagre_iUnion_of_martinsAxiom hma h𝒜_le hU_meagre).mono fun x hx ↦ ?_
@@ -1092,7 +1100,7 @@ theorem IsKappaPlusBorel.baireMeasurableSet_of_martinsAxiom {X : Type u} [Topolo
     · exact Set.mem_iUnion.mpr ⟨⟨A, hA𝒜⟩,
         Or.inl ⟨hxA, fun hxU ↦ hxU₀ (Set.mem_iUnion.mpr ⟨⟨A, hA𝒜⟩, hxU⟩)⟩⟩
     · obtain ⟨A, hxU⟩ := Set.mem_iUnion.mp hxU₀
-      exact Set.mem_iUnion.mpr ⟨A, Or.inr ⟨hxU, fun hxA ↦ hxS ⟨A.1, A.2, hxA⟩⟩⟩
+      exact Set.mem_iUnion.mpr ⟨A, Or.inr ⟨hxU, fun hxA ↦ hxS ⟨A.val, A.property, hxA⟩⟩⟩
 
 end ProjectiveAndMartinsAxiom
 
@@ -1122,7 +1130,7 @@ theorem nontrivial_discrete_alephOne_isKappaSouslin_and_not_nat :
       ¬ IsKappaSouslin ℕ (Set.univ : Set (Cardinal.Discrete (Cardinal.aleph.{0} 1))) := by
   let K := Cardinal.Discrete (Cardinal.aleph.{0} 1)
   refine ⟨Cardinal.nontrivial_discrete_of_one_lt (one_lt_aleph0.trans Cardinal.aleph0_lt_aleph_one),
-    ⟨Set.univ, isClosed_univ, fun α ↦ α.1 0, (continuous_apply 0).comp continuous_subtype_val,
+    ⟨Set.univ, isClosed_univ, fun α ↦ α.val 0, (continuous_apply 0).comp continuous_subtypeVal,
       Set.ext fun x ↦ ⟨fun _ ↦ Set.mem_univ _, fun _ ↦ ⟨⟨fun _ ↦ x, ⟨⟩⟩, rfl⟩⟩⟩,
     fun hnat ↦ ?_⟩
   let B : K → Set ((ℕ → ℕ) × K) := fun x ↦ Set.univ ×ˢ {x}

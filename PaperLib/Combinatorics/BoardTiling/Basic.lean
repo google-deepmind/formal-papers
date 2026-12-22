@@ -24,6 +24,11 @@ contiguous positive-integer intervals with cardinalities in `Λ : Set ℕ`.
   `Finpartition.boardTilingsEquivWords`, `Finpartition.card_boardTilings_eq_card_boardWords`:
   bijections between $\Lambda$-board tilings, `Composition n`, and length words, together with
   tile, singleton, reversal, and first-tile cons characterizations.
+
+## References
+
+* Brody Lynch, Yihan Qin, *Statistics on Almost-Fibonacci Pattern-Avoiding Permutations*,
+  arXiv:2203.11416 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -502,7 +507,7 @@ def boardTilingOfComposition (c : Composition n) : Finpartition (Finset.Icc 1 n)
       exact ⟨_, ⟨i, rfl⟩, Finset.mem_Icc.mpr ⟨by omega, by omega⟩⟩
   bot_notMem := fun hbot ↦ by
     rcases Finset.mem_image.mp hbot with ⟨i, _, hi⟩
-    exact (Finset.nonempty_Icc.mpr (c.sizeUpTo_strict_mono i.2)).ne_empty
+    exact (Finset.nonempty_Icc.mpr (c.sizeUpTo_strict_mono i.isLt)).ne_empty
       (Finset.bot_eq_empty ▸ hi)
 
 theorem mem_parts_boardTilingOfComposition {c : Composition n} {I : Finset ℕ} :
@@ -518,17 +523,17 @@ theorem isBoardTiling_boardTilingOfComposition_iff {c : Composition n} :
     rw [Nat.card_Icc, c.sizeUpTo_succ' i]; omega
   refine ⟨fun hT b hb ↦ ?_, fun hc I hI ↦ ?_⟩
   · rcases List.mem_iff_get.mp hb with ⟨i, rfl⟩
-    have hΛ := (hT _ (mem_parts_boardTilingOfComposition.mpr ⟨⟨i.1, i.2⟩, rfl⟩)).2
-    rwa [hcard ⟨i.1, i.2⟩] at hΛ
+    have hΛ := (hT _ (mem_parts_boardTilingOfComposition.mpr ⟨⟨i.val, i.isLt⟩, rfl⟩)).2
+    rwa [hcard ⟨i.val, i.isLt⟩] at hΛ
   · rcases mem_parts_boardTilingOfComposition.mp hI with ⟨i, rfl⟩
-    exact ⟨isContiguousInterval_Icc (by omega) (c.sizeUpTo_strict_mono i.2),
+    exact ⟨isContiguousInterval_Icc (by omega) (c.sizeUpTo_strict_mono i.isLt),
       hcard i ▸ hc _ (c.blocksFun_mem_blocks i)⟩
 
 private def compositionAsSetOfBoardTiling (T : Finpartition (Finset.Icc 1 n)) :
     CompositionAsSet n where
   boundaries := insert 0 (T.parts.attach.image fun I ↦
-    ⟨I.1.max' (T.nonempty_of_mem_parts I.2),
-      Nat.lt_succ_of_le (Finset.mem_Icc.mp (T.subset I.2 (Finset.max'_mem _ _))).2⟩)
+    ⟨I.val.max' (T.nonempty_of_mem_parts I.property),
+      Nat.lt_succ_of_le (Finset.mem_Icc.mp (T.subset I.property (Finset.max'_mem _ _))).2⟩)
   zero_mem := Finset.mem_insert_self _ _
   getLast_mem := by
     by_cases hn : n = 0
@@ -576,11 +581,11 @@ theorem compositionOfBoardTiling_boardTilingOfComposition (c : Composition n) :
     · exact ⟨0, Composition.boundary_zero c⟩
     · rcases mem_parts_boardTilingOfComposition.mp hI with ⟨i, rfl⟩
       exact ⟨i.succ, Fin.ext (by
-        simpa [Composition.boundary, max'_Icc (c.sizeUpTo_strict_mono i.2)] using hx.symm)⟩
+        simpa [Composition.boundary, max'_Icc (c.sizeUpTo_strict_mono i.isLt)] using hx.symm)⟩
   · revert hk
     refine Fin.cases (fun hk ↦ Or.inl (by rw [← hk, Composition.boundary_zero])) (fun i hk ↦
       Or.inr ⟨_, mem_parts_boardTilingOfComposition.mpr ⟨i, rfl⟩,
-        by rw [max'_Icc (c.sizeUpTo_strict_mono i.2), ← hk]; rfl⟩) k
+        by rw [max'_Icc (c.sizeUpTo_strict_mono i.isLt), ← hk]; rfl⟩) k
 
 /-- `boardTilingOfComposition` is a left inverse to `compositionOfBoardTiling` on every
 `Set.univ`-board tiling. -/
@@ -618,9 +623,9 @@ theorem boardTilingOfComposition_compositionOfBoardTiling
   have hij : i < j := by by_contra hle; have := c.boundary.monotone (not_lt.mp hle); omega
   have hj_eq : (j : ℕ) = (i : ℕ) + 1 := by
     by_contra hne
-    let k : Fin (c.length + 1) := ⟨(i : ℕ) + 1, lt_trans (show (i : ℕ) + 1 < j by omega) j.2⟩
+    let k : Fin (c.length + 1) := ⟨(i : ℕ) + 1, lt_trans (show (i : ℕ) + 1 < j by omega) j.isLt⟩
     have hk_gt : a - 1 < (c.boundary k : ℕ) :=
-      hival ▸ c.boundary.strictMono (Fin.lt_def.mpr (Nat.lt_succ_self i.1))
+      hival ▸ c.boundary.strictMono (Fin.lt_def.mpr (Nat.lt_succ_self i.val))
     have hk_lt : (c.boundary k : ℕ) < b :=
       hjval ▸ c.boundary.strictMono (Fin.lt_def.mpr (show (i : ℕ) + 1 < j by omega))
     rcases mem_boundaries_compositionOfBoardTiling.mp
@@ -631,9 +636,9 @@ theorem boardTilingOfComposition_compositionOfBoardTiling
         (Finset.mem_Icc.mpr ⟨by omega, by omega⟩)
       have : (c.boundary k : ℕ) = b := by subst hKI; rw [hkK, max'_Icc hab]
       omega
-  refine mem_parts_boardTilingOfComposition.mpr ⟨⟨i.1, by omega⟩, ?_⟩
-  rw [show c.sizeUpTo i.1 = a - 1 from hival,
-    show c.sizeUpTo (i.1 + 1) = b by simpa [Composition.boundary, hj_eq] using hjval,
+  refine mem_parts_boardTilingOfComposition.mpr ⟨⟨i.val, by omega⟩, ?_⟩
+  rw [show c.sizeUpTo i.val = a - 1 from hival,
+    show c.sizeUpTo (i.val + 1) = b by simpa [Composition.boundary, hj_eq] using hjval,
     show a - 1 + 1 = a by omega]
 
 /-- The board tiling of `[n]` induced by `w : List ℕ`, totalized as `⊥` when `w` is not a list
@@ -704,42 +709,43 @@ theorem boardTilingOfWord_wordOfBoardTiling {T : Finpartition (Finset.Icc 1 n)}
 def boardTilingsEquivComposition (Λ : Set ℕ) (n : ℕ) :
     {T : Finpartition (Finset.Icc 1 n) // T.IsBoardTiling Λ} ≃
       {c : Composition n // ∀ b ∈ c.blocks, b ∈ Λ} :=
-  ⟨fun T ↦ ⟨compositionOfBoardTiling T.1, fun b hb ↦
-      ((mem_boardWords.mp (wordOfBoardTiling_mem_boardWords T.2)).2 b hb).2⟩,
-    fun c ↦ ⟨boardTilingOfComposition c.1, isBoardTiling_boardTilingOfComposition_iff.mpr c.2⟩,
+  ⟨fun T ↦ ⟨compositionOfBoardTiling T.val, fun b hb ↦
+      ((mem_boardWords.mp (wordOfBoardTiling_mem_boardWords T.property)).2 b hb).2⟩,
+    fun c ↦ ⟨boardTilingOfComposition c.val,
+      isBoardTiling_boardTilingOfComposition_iff.mpr c.property⟩,
     fun T ↦ Subtype.ext <|
-      boardTilingOfComposition_compositionOfBoardTiling (T.2.mono (Set.subset_univ _)),
-    fun c ↦ Subtype.ext (compositionOfBoardTiling_boardTilingOfComposition c.1)⟩
+      boardTilingOfComposition_compositionOfBoardTiling (T.property.mono (Set.subset_univ _)),
+    fun c ↦ Subtype.ext (compositionOfBoardTiling_boardTilingOfComposition c.val)⟩
 
 @[simp]
 theorem coe_boardTilingsEquivComposition_apply
     (T : {T : Finpartition (Finset.Icc 1 n) // T.IsBoardTiling Λ}) :
-    (boardTilingsEquivComposition Λ n T : Composition n) = compositionOfBoardTiling T.1 := by rfl
+    (boardTilingsEquivComposition Λ n T : Composition n) = compositionOfBoardTiling T.val := by rfl
 
 @[simp]
 theorem coe_boardTilingsEquivComposition_symm_apply
     (c : {c : Composition n // ∀ b ∈ c.blocks, b ∈ Λ}) :
     ((boardTilingsEquivComposition Λ n).symm c : Finpartition (Finset.Icc 1 n)) =
-      boardTilingOfComposition c.1 := by rfl
+      boardTilingOfComposition c.val := by rfl
 
 /-- Canonical equivalence between `Λ`-board tilings of `[n]` and `boardWords Λ n`. -/
 def boardTilingsEquivWords (Λ : Set ℕ) (n : ℕ) :
     {T : Finpartition (Finset.Icc 1 n) // T.IsBoardTiling Λ} ≃
       {w : List ℕ // w ∈ boardWords Λ n} :=
-  ⟨fun T ↦ ⟨wordOfBoardTiling T.1, wordOfBoardTiling_mem_boardWords T.2⟩,
-    fun w ↦ ⟨boardTilingOfWord n w.1, isBoardTiling_boardTilingOfWord w.2⟩,
-    fun T ↦ Subtype.ext (boardTilingOfWord_wordOfBoardTiling T.2),
-    fun w ↦ Subtype.ext (wordOfBoardTiling_boardTilingOfWord w.2)⟩
+  ⟨fun T ↦ ⟨wordOfBoardTiling T.val, wordOfBoardTiling_mem_boardWords T.property⟩,
+    fun w ↦ ⟨boardTilingOfWord n w.val, isBoardTiling_boardTilingOfWord w.property⟩,
+    fun T ↦ Subtype.ext (boardTilingOfWord_wordOfBoardTiling T.property),
+    fun w ↦ Subtype.ext (wordOfBoardTiling_boardTilingOfWord w.property)⟩
 
 @[simp]
 theorem coe_boardTilingsEquivWords_apply
     (T : {T : Finpartition (Finset.Icc 1 n) // T.IsBoardTiling Λ}) :
-    (boardTilingsEquivWords Λ n T : List ℕ) = wordOfBoardTiling T.1 := by rfl
+    (boardTilingsEquivWords Λ n T : List ℕ) = wordOfBoardTiling T.val := by rfl
 
 @[simp]
 theorem coe_boardTilingsEquivWords_symm_apply (w : {w : List ℕ // w ∈ boardWords Λ n}) :
     ((boardTilingsEquivWords Λ n).symm w : Finpartition (Finset.Icc 1 n)) =
-      boardTilingOfWord n w.1 := by rfl
+      boardTilingOfWord n w.val := by rfl
 
 /-- The number of `Λ`-board tilings of `[n]` equals `#(boardWords Λ n)`. -/
 theorem card_boardTilings_eq_card_boardWords (Λ : Set ℕ) (n : ℕ) :
@@ -769,8 +775,9 @@ theorem mem_parts_boardTilingOfWord_iff {w : List ℕ} (hw : w ∈ boardWords Se
   let c := compositionOfWord hw
   rw [boardTilingOfWord_eq_of_mem hw, mem_parts_boardTilingOfComposition]
   refine ⟨fun ⟨i, hi⟩ ↦ ?_, fun ⟨u, l, v, hsplit, hI⟩ ↦ ?_⟩
-  · refine ⟨w.take i, w[i.1]'i.2, w.drop (i.1 + 1), ?_, ?_⟩
-    · rw [show w[i.1]'i.2 :: w.drop (i.1 + 1) = w.drop i.1 from List.cons_getElem_drop_succ,
+  · refine ⟨w.take i, w[i.val]'i.isLt, w.drop (i.val + 1), ?_, ?_⟩
+    · rw [show w[i.val]'i.isLt :: w.drop (i.val + 1) =
+      w.drop i.val from List.cons_getElem_drop_succ,
         List.take_append_drop]
     · rw [hi, show c.sizeUpTo i = (w.take i).sum from rfl, c.sizeUpTo_succ' i]; rfl
   · have hlen : u.length < c.length := by change u.length < w.length; rw [hsplit]; simp
@@ -807,13 +814,13 @@ theorem boardTilingOfComposition_reverse (c : Composition n) :
     have hlen : c.reverse.length = c.length := by
       change c.reverse.blocks.length = c.blocks.length; rw [c.reverse_blocks, List.length_reverse]
     rcases mem_parts_boardTilingOfComposition.mp hI with ⟨i, rfl⟩
-    have hi : (i : ℕ) < c.length := hlen ▸ i.2
-    let j : Fin c.length := ⟨c.length - 1 - i.1, by omega⟩
+    have hi : (i : ℕ) < c.length := hlen ▸ i.isLt
+    let j : Fin c.length := ⟨c.length - 1 - i.val, by omega⟩
     refine mem_parts_reverseBoard.mpr ⟨_, mem_parts_boardTilingOfComposition.mpr ⟨j, rfl⟩, ?_⟩
-    have hj_lt := c.sizeUpTo_strict_mono j.2; have hj_le := c.sizeUpTo_le (j + 1)
+    have hj_lt := c.sizeUpTo_strict_mono j.isLt; have hj_le := c.sizeUpTo_le (j + 1)
     rw [image_rev_Icc (by omega) hj_lt hj_le, sizeUpTo_reverse_aux, sizeUpTo_reverse_aux,
-      show c.length - i.1 = (j : ℕ) + 1 by dsimp only [j]; omega,
-      show c.length - (i.1 + 1) = j.1 by dsimp only [j]; omega]
+      show c.length - i.val = (j : ℕ) + 1 by dsimp only [j]; omega,
+      show c.length - (i.val + 1) = j.val by dsimp only [j]; omega]
     congr 1 <;> omega
 
 /-- Reversing a length word corresponds to board reversal of its induced tiling. -/
@@ -887,7 +894,7 @@ instance instNontrivialBoardTilingsThree :
   have hw : ([2, 1] : List ℕ) ∈ boardWords ({1, 2} : Set ℕ) 3 := mem_boardWords.mpr ⟨rfl, by simp⟩
   refine ⟨⟨⊥, isBoardTiling_bot_iff.mpr (Or.inl (by simp))⟩,
     ⟨boardTilingOfWord 3 [2, 1], isBoardTiling_boardTilingOfWord hw⟩, fun heq ↦ ?_⟩
-  have hpart := congrArg (fun x ↦ #(x.1.part 1)) heq
+  have hpart := congrArg (fun x ↦ #(x.val.part 1)) heq
   have hbot := (singleton_one_mem_parts_iff (T := (⊥ : Finpartition (Finset.Icc 1 3)))
     (by omega)).mp (Finpartition.mem_bot_iff.mpr ⟨1, by simp, rfl⟩)
   rw [hbot, part_one_boardTilingOfWord_cons (by omega) (by omega)

@@ -31,6 +31,11 @@ reflection duality $E_\lambda(-\xi) = -E_{1 - \lambda}(\xi)$, and positive/negat
 - `ProbabilityTheory.parametricExpectation_neg`,
   `ProbabilityTheory.parametricExpectation_smul_nonneg`,
   `ProbabilityTheory.parametricExpectation_smul_nonpos`: complement-reflection duality and scaling.
+
+## References
+
+* Irina Georgescu, *Inventory problems and the parametric measure $m_{\lambda}$*,
+  arXiv:2408.02700 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

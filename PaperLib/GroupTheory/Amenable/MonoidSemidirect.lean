@@ -51,6 +51,12 @@ monoids underlying amenability of non-cancellative and one-sided cancellative se
   `Semigroup.exists_finite_rightCancel_klawe_witness`,
   `Semigroup.exists_infinite_monoid_rightCancel_klawe_witness`,
   `Semigroup.exists_not_klawe_without_isRightCancelMul`
+
+## References
+
+* Tom Hutchcroft, Nicolas Monod, Omer Tamuz, *A fixed-point theorem for face maps, or
+  deletion-tolerant random finite sets*, arXiv:2505.21484 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -619,11 +625,11 @@ private lemma exists_subset_card_eq_card_image {α β : Type*} [DecidableEq β]
     (f : α → β) (X : Finset α) :
     ∃ X' ⊆ X, X'.card = (X.image f).card ∧ Set.InjOn f X' := by
   classical
-  let g : {y // y ∈ X.image f} → α := fun y ↦ (Finset.mem_image.mp y.2).choose
+  let g : {y // y ∈ X.image f} → α := fun y ↦ (Finset.mem_image.mp y.property).choose
   let X' : Finset α := (X.image f).attach.image g
   have hsub : X' ⊆ X := fun a ha ↦ by
     obtain ⟨y, _, rfl⟩ := Finset.mem_image.mp ha
-    exact (Finset.mem_image.mp y.2).choose_spec.1
+    exact (Finset.mem_image.mp y.property).choose_spec.1
   have himg : X'.image f = X.image f := Finset.Subset.antisymm (Finset.image_subset_image hsub)
     fun z hz ↦ Finset.mem_image.mpr ⟨g ⟨z, hz⟩,
       Finset.mem_image_of_mem g (Finset.mem_attach _ ⟨z, hz⟩),

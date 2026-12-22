@@ -41,6 +41,11 @@ law at `b = a + 1`. All results are proved under standard Lean axioms.
   `Real.not_integrableOn_Ioo_one_sub_rpow_mul_rpow_exp_neg_div_zero_right`,
   `Real.not_integrableOn_Ioo_one_sub_rpow_mul_rpow_exp_neg_div_neg_right`: concrete evaluations
   and boundary non-integrability results.
+
+## References
+
+* Malte Henkel, Stoimen Stoimenov, *Critical ageing correlators from Schrödinger-invariance*,
+  arXiv:2505.22301 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -22,6 +22,11 @@ witness attaining $C_\tau(H) = 6$.
 - `Hypergraph.witnessCycleThreeThreeUniform`,
   `Hypergraph.transversalCoalitionNumber_witnessCycleThreeThreeUniform`: explicit `3`-uniform
   linear `3`-cycle on `Fin 6` attaining `H.transversalCoalitionNumber = 6`.
+
+## References
+
+* Vrushali Shinde, Lata Kadam, *On the Transversal Coalition in r-Uniform Hypergraphs*,
+  arXiv:2603.00664 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -38,21 +43,22 @@ private lemma exists_hittingParts_vc {H : Hypergraph V} [DecidableEq V] {s : Fin
     (π : Finpartition s) {e : Set V} (he : e ∈ E(H)) {r : ℕ}
     (he_fin : e.Finite) (he_card : e.ncard ≤ r) :
     ∃ S : Finset π.parts, S.card ≤ r ∧
-      (∀ A : π.parts, A ∈ S ↔ ¬ Disjoint (A.1 : Set V) e) ∧
+      (∀ A : π.parts, A ∈ S ↔ ¬ Disjoint (A.val : Set V) e) ∧
       (H.transversalCoalitionGraph π).IsVertexCover (S : Set π.parts) := by
   classical
-  let S := Finset.univ.filter fun A : π.parts ↦ ¬ Disjoint (A.1 : Set V) e
-  have hpick : ∀ A : S, ∃ v : V, v ∈ A.1.1 ∧ v ∈ e := fun A ↦
-    Set.not_disjoint_iff.mp (Finset.mem_filter.mp A.2).2
+  let S := Finset.univ.filter fun A : π.parts ↦ ¬ Disjoint (A.val : Set V) e
+  have hpick : ∀ A : S, ∃ v : V, v ∈ A.val.val ∧ v ∈ e := fun A ↦
+    Set.not_disjoint_iff.mp (Finset.mem_filter.mp A.property).2
   let f : S → he_fin.toFinset := fun A ↦
     ⟨(hpick A).choose, he_fin.mem_toFinset.mpr (hpick A).choose_spec.2⟩
   have hfinj : Function.Injective f := by
     intro A₁ A₂ heq
-    have hv₁ : (f A₁ : V) ∈ A₁.1.1 := (hpick A₁).choose_spec.1
-    have hv₂ : (f A₂ : V) ∈ A₂.1.1 := (hpick A₂).choose_spec.1
+    have hv₁ : (f A₁ : V) ∈ A₁.val.val := (hpick A₁).choose_spec.1
+    have hv₂ : (f A₂ : V) ∈ A₂.val.val := (hpick A₂).choose_spec.1
     have hveq : (f A₁ : V) = (f A₂ : V) := congrArg Subtype.val heq
     by_contra hne
-    have hdisj := π.disjoint A₁.1.2 A₂.1.2 (fun h ↦ hne (Subtype.ext (Subtype.ext h)))
+    have hdisj :=
+      π.disjoint A₁.val.property A₂.val.property (fun h ↦ hne (Subtype.ext (Subtype.ext h)))
     exact Finset.disjoint_left.mp hdisj hv₁ (hveq ▸ hv₂)
   have hScard : S.card ≤ r := by
     calc S.card = Fintype.card S := (Fintype.card_coe S).symm
@@ -76,14 +82,14 @@ private lemma exists_vc_avoiding_of_no_vc_parts {H : Hypergraph V} [DecidableEq 
     (hno : ∀ A ∈ π.parts, ¬ H.IsVertexCover (A : Set V)) (A : π.parts) :
     ∃ S : Finset π.parts, S.card ≤ r ∧ A ∉ S ∧
       (H.transversalCoalitionGraph π).IsVertexCover (S : Set π.parts) := by
-  have hncov := hno A.1 A.2
+  have hncov := hno A.val A.property
   rw [isVertexCover_iff] at hncov
   push Not at hncov
   obtain ⟨e, he, hdisj⟩ := hncov
-  have he_disj : Disjoint (A.1 : Set V) e := by
+  have he_disj : Disjoint (A.val : Set V) e := by
     rw [Set.disjoint_left]
     intro x hxA hxe
-    have hmem : x ∈ e ∩ (A.1 : Set V) := ⟨hxe, hxA⟩
+    have hmem : x ∈ e ∩ (A.val : Set V) := ⟨hxe, hxA⟩
     rw [hdisj] at hmem
     exact hmem
   obtain ⟨S, hScard, hSmem, hSvc⟩ :=
@@ -372,7 +378,7 @@ theorem transversalCoalitionNumber_le_four_of_two_uniform {H : Hypergraph V}
         ⟨C₀, hC₀le, hC₀vc⟩
       have hdeg : ∀ A : π.parts, ∃ B : π.parts,
           (H.transversalCoalitionGraph π).Adj A B := fun A ↦ by
-        obtain ⟨B, hB, hAB⟩ := hπ.exists_isTransversalCoalition A.2 (hcov A.1 A.2)
+        obtain ⟨B, hB, hAB⟩ := hπ.exists_isTransversalCoalition A.property (hcov A.val A.property)
         exact ⟨⟨B, hB⟩, (transversalCoalitionGraph_adj_iff H π A ⟨B, hB⟩).mpr hAB⟩
       simpa [Fintype.card_coe] using
         card_le_two_of_two_vc (H.transversalCoalitionGraph π) hdeg
@@ -384,7 +390,7 @@ theorem transversalCoalitionNumber_le_four_of_two_uniform {H : Hypergraph V}
       intro s π hπ _
       have hs : s = hV.toFinset := Finset.coe_injective (hπ.vertexSet_eq.trans hV.coe_toFinset.symm)
       subst hs; exact hex ⟨π, hπ⟩
-    rw [transversalCoalitionNumber_def, hemp, csSup_empty, Nat.bot_eq_zero]; omega
+    rw [transversalCoalitionNumber_def, hemp, sSup_empty, Nat.bot_eq_zero]; omega
 
 private lemma card_le_six_of_three_vc {α : Type*} [Fintype α]
     (G : SimpleGraph α)
@@ -799,7 +805,7 @@ theorem transversalCoalitionNumber_le_six_of_three_uniform {H : Hypergraph V}
         ⟨C₀, hC₀le, hC₀vc⟩
       have hdeg : ∀ A : π.parts, ∃ B : π.parts,
           (H.transversalCoalitionGraph π).Adj A B := fun A ↦ by
-        obtain ⟨B, hB, hAB⟩ := hπ.exists_isTransversalCoalition A.2 (hcov A.1 A.2)
+        obtain ⟨B, hB, hAB⟩ := hπ.exists_isTransversalCoalition A.property (hcov A.val A.property)
         exact ⟨⟨B, hB⟩, (transversalCoalitionGraph_adj_iff H π A ⟨B, hB⟩).mpr hAB⟩
       have hle6 := card_le_six_of_three_vc (H.transversalCoalitionGraph π) hdeg
         (exists_vc_avoiding_of_no_vc_parts hu hcov) hexC
@@ -811,7 +817,7 @@ theorem transversalCoalitionNumber_le_six_of_three_uniform {H : Hypergraph V}
       intro s π hπ _
       have hs : s = hV.toFinset := Finset.coe_injective (hπ.vertexSet_eq.trans hV.coe_toFinset.symm)
       subst hs; exact hex ⟨π, hπ⟩
-    rw [transversalCoalitionNumber_def, hemp, csSup_empty, Nat.bot_eq_zero]; omega
+    rw [transversalCoalitionNumber_def, hemp, sSup_empty, Nat.bot_eq_zero]; omega
 
 end UniformBounds
 

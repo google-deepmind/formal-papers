@@ -22,6 +22,11 @@ one and value semigroup `ℕ^d` inside `Lex (Fin d →₀ ℤ)`) and the minimal
 * `MvPolynomial.minTotalDegValuation`, `MvPolynomial.leafOneEquivFinTwo`,
   `MvPolynomial.finrank_leaf_one_minTotalDegValuation_fin_two`,
   `MvPolynomial.not_hasOneDimLeaves_minTotalDegValuation_fin_two`.
+
+## References
+
+* Alexey Yashunsky, Dmitrii Tabalin, *Value distributions for read-once polynomials on finite
+  fields*, arXiv:2608.00081 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -153,7 +158,7 @@ private lemma lt_lexFlagValuation_sub_monomial (α : Fin d →₀ ℕ) (f : MvPo
   rw [lexFlagValuation_def, Finset.lt_inf_iff (WithTop.coe_lt_top (lexExponent d α))]
   intro β hβ; have hβ_ne : β ≠ α := fun h ↦ mem_support_iff.mp hβ (h ▸ by simp [smul_monomial])
   have hβ_supp : β ∈ f.support := mem_support_iff.mpr <| by
-    simpa [smul_monomial, coeff_monomial, hβ_ne.symm] using mem_support_iff.mp hβ
+    simpa [smul_monomial, coeff_monomial, hβ_ne] using mem_support_iff.mp hβ
   exact lt_of_le_of_ne
     (hf.trans (Finset.inf_le (f := fun γ ↦ (lexExponent d γ : WithTop (Lex (Fin d →₀ ℤ)))) hβ_supp))
     fun heq ↦ hβ_ne (lexExponent_injective d (WithTop.coe_eq_coe.mp heq)).symm
@@ -168,8 +173,8 @@ theorem hasOneDimLeaves_lexFlagValuation : (lexFlagValuation k d).HasOneDimLeave
       ⟨monomial α 1, (lexFlagValuation_monomial k d α one_ne_zero).ge⟩
     have hd : ∀ q : v.leaf (lexExponent d α), ∃ c : k, q = c • m₀ := fun q ↦ by
       obtain ⟨x, rfl⟩ := v.leafMk_surjective (lexExponent d α) q
-      refine ⟨x.1.coeff α, sub_eq_zero.mp ?_⟩; rw [← LinearMap.map_smul, ← LinearMap.map_sub,
-        v.leafMk_eq_zero_iff]; exact lt_lexFlagValuation_sub_monomial k d α x.1 x.2
+      refine ⟨x.val.coeff α, sub_eq_zero.mp ?_⟩; rw [← LinearMap.map_smul, ← LinearMap.map_sub,
+        v.leafMk_eq_zero_iff]; exact lt_lexFlagValuation_sub_monomial k d α x.val x.property
     obtain ⟨cu, hcu⟩ := hd u; obtain ⟨cw, hcw⟩ := hd w
     exact ⟨cw * cu⁻¹, by rw [hcw, hcu, mul_smul, inv_smul_smul₀ (fun h0 ↦ hu (by simp [hcu, h0]))]⟩
   · have _ : Subsingleton (v.leaf γ) := v.subsingleton_leaf_iff_notMem_valueSet.mpr hγ
@@ -272,7 +277,7 @@ noncomputable def leafOneEquivFinTwo :
     (minTotalDegValuation k (Fin 2)).leaf 1 ≃ₗ[k] (Fin 2 → k) := by
   let v := (minTotalDegValuation k (Fin 2)).toLinearValuation
   let φ : v.filtration 1 →ₗ[k] (Fin 2 → k) :=
-    { toFun := fun f i ↦ f.1.coeff (Finsupp.single i 1), map_add' := fun f g ↦ by ext i; simp
+    { toFun := fun f i ↦ f.val.coeff (Finsupp.single i 1), map_add' := fun f g ↦ by ext i; simp
       map_smul' := fun c f ↦ by ext i; simp }
   have hne01 : Finsupp.single (1 : Fin 2) 1 ≠ Finsupp.single 0 1 := fun h ↦ by
     simpa using DFunLike.congr_fun h 0
@@ -282,17 +287,17 @@ noncomputable def leafOneEquivFinTwo :
       ((minTotalDegValuation_X k (Fin 2) 1).symm.le.trans (v.le_map_smul (g 1) (X 1)))⟩, by
       classical ext i; fin_cases i
       · change (g 0 • X 0 + g 1 • X 1 : MvPolynomial (Fin 2) k).coeff (Finsupp.single 0 1) = g 0
-        simp [X, smul_monomial, coeff_monomial, hne01]
+        simp [X, smul_monomial, coeff_monomial, hne01.symm]
       · change (g 0 • X 0 + g 1 • X 1 : MvPolynomial (Fin 2) k).coeff (Finsupp.single 1 1) = g 1
-        simp [X, smul_monomial, coeff_monomial, hne01.symm]⟩
+        simp [X, smul_monomial, coeff_monomial, hne01]⟩
   have hker : LinearMap.ker φ = (v.strictFiltration 1).comap (v.filtration 1).subtype := by
     ext f; rw [LinearMap.mem_ker, funext_iff, Submodule.mem_comap, Submodule.coe_subtype,
-      v.mem_strictFiltration_iff]; change (∀ i : Fin 2, f.1.coeff (Finsupp.single i 1) = 0) ↔
-        ((1 : ℤ) : WithTop ℤ) < minTotalDegValuation k (Fin 2) f.1
+      v.mem_strictFiltration_iff]; change (∀ i : Fin 2, f.val.coeff (Finsupp.single i 1) = 0) ↔
+        ((1 : ℤ) : WithTop ℤ) < minTotalDegValuation k (Fin 2) f.val
     rw [minTotalDegValuation_def, Finset.lt_inf_iff (WithTop.coe_lt_top (1 : ℤ))]
     refine ⟨fun h0 α hα ↦ ?_, fun hlt i ↦ by_contradiction fun hne ↦ ?_⟩
-    · have hf2 : ((1 : ℤ) : WithTop ℤ) ≤ (f.1.support.inf _) := f.2
-      have hge1 := hf2.trans (Finset.inf_le (s := f.1.support)
+    · have hf2 : ((1 : ℤ) : WithTop ℤ) ≤ (f.val.support.inf _) := f.property
+      have hge1 := hf2.trans (Finset.inf_le (s := f.val.support)
         (f := fun β : Fin 2 →₀ ℕ ↦ WithTop.some (β.sum fun _ n ↦ (n : ℤ))) hα)
       rw [sum_int_eq_degree] at hge1 ⊢; have h1 := WithTop.coe_le_coe.mp hge1
       have hne1 : α.degree ≠ 1 := fun heq ↦ (finTwo_degree_eq_one_iff α).mp heq |>.elim

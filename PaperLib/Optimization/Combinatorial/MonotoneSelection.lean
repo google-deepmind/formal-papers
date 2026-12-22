@@ -84,7 +84,8 @@ axioms:
   Princeton University Press, 1998.
 * R. K. Sundaram, *A First Course in Optimization Theory*,
   Cambridge University Press, 1996, Ch. 10 (Monotone Comparative Statics).
-
+* Royi Jacobovic, Nikki Levering, *Minimizing the externalities variance in a LCFS-PR $M/G/1$
+  queue under various constraints*, arXiv:2308.08189 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

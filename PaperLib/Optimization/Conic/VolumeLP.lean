@@ -37,6 +37,12 @@ truncated Putinar sum-of-squares certificates, and Moment–SOS hierarchy dualit
   `IsDegree2kSOSDualFeasible`, `IsDegree2kMomentPrimalFeasible`, `sosDualVolumeOptValue`,
   `momentPrimalVolumeOptValue`, `momentPrimalVolumeOptValue_le_sosDualVolumeOptValue`,
   `tendsto_sosDualVolumeOptValue`.
+
+## References
+
+* Rui Soares Barbosa, Tom Douce, Pierre-Emmanuel Emeriau, Elham Kashefi, Shane Mansfield,
+  *Continuous-variable nonlocality and contextuality*, arXiv:1905.08267 (2019) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -657,7 +663,8 @@ noncomputable def rieszFunctional (y : (σ →₀ ℕ) → ℝ) : MvPolynomial �
     classical
     simp only [RingHom.id_apply, smul_eq_mul, Finset.mul_sum]
     rw [Finset.sum_subset support_smul fun α _ hα ↦ by rw [notMem_support_iff.mp hα, zero_mul]]
-    exact Finset.sum_congr rfl fun α _ ↦ by rw [coeff_smul, smul_eq_mul, mul_assoc]
+    exact Finset.sum_congr rfl fun α _ ↦ by
+      rw [AddMonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul, mul_assoc]
 
 @[simp, grind =] theorem rieszFunctional_apply (y : (σ →₀ ℕ) → ℝ) (p : MvPolynomial σ ℝ) :
     rieszFunctional y p = ∑ α ∈ p.support, p.coeff α * y α := rfl

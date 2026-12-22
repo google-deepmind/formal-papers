@@ -25,6 +25,8 @@ standard Lean axioms.
   Mathematics (1965), doi:10.2140/pjm.1965.15.835.
 * P. C. Gilmore and A. J. Hoffman, *A Characterization of Comparability Graphs and of Interval
   Graphs*, Canadian Journal of Mathematics (1964), doi:10.4153/cjm-1964-055-5.
+* Clément Dallard, Vadim Lozin, Martin Milanič, Kenny Štorgel, Viktor Zamaraev, *Functionality
+  of box intersection graphs*, arXiv:2301.09493 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

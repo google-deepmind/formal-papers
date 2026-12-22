@@ -506,19 +506,7 @@ theorem IsBlockSVD.rank_eq [Fintype r] (h : IsBlockSVD eRow eCol A U d V) :
       simpa only [← Matrix.mul_assoc, h.transpose_mul_left, Matrix.one_mul] using
         rank_mul_le_right Uᵀ (U * reindex eRow eCol S)
     exact h1.trans h2
-  have hre : (reindex eRow eCol S).rank = S.rank := by
-    let e₁ : (r ⊕ m₂ → ℝ) ≃ₗ[ℝ] (m → ℝ) := LinearEquiv.funCongrLeft ℝ ℝ eRow.symm
-    let e₂ : (r ⊕ n₂ → ℝ) ≃ₗ[ℝ] (n → ℝ) := LinearEquiv.funCongrLeft ℝ ℝ eCol.symm
-    have hcomp : (reindex eRow eCol S).mulVecLin =
-        e₁.toLinearMap ∘ₗ S.mulVecLin ∘ₗ e₂.symm.toLinearMap := by
-      ext x i
-      simp only [mulVecLin_apply, LinearMap.comp_apply, LinearEquiv.coe_coe, e₁, e₂,
-        LinearEquiv.funCongrLeft_apply, LinearEquiv.funCongrLeft_symm, mulVec, dotProduct,
-        reindex_apply, submatrix_apply]
-      rw [← eCol.sum_comp]; exact Finset.sum_congr rfl fun k _ ↦ by simp
-    change Module.finrank ℝ (LinearMap.range (reindex eRow eCol S).mulVecLin) =
-      Module.finrank ℝ (LinearMap.range S.mulVecLin)
-    rw [hcomp, LinearMap.range_comp, LinearEquiv.range_comp, LinearEquiv.finrank_map_eq]
+  have hre : (reindex eRow eCol S).rank = S.rank := rank_reindex eRow eCol S
   let emb : (r → ℝ) →ₗ[ℝ] (r ⊕ m₂ → ℝ) :=
     { toFun := fun u ↦ Sum.elim u 0
       map_add' := fun u v ↦ by ext (i | j) <;> simp
@@ -535,8 +523,8 @@ theorem IsBlockSVD.rank_eq [Fintype r] (h : IsBlockSVD eRow eCol A U d V) :
     simp only [LinearMap.comp_apply, emb, LinearMap.coe_mk, AddHom.coe_mk, Sum.elim_inl,
       mulVecLin_apply, mulVec_diagonal] at hi
     exact mul_left_cancel₀ (h.pos i).ne' hi
-  rw [hA, hre]; change Module.finrank ℝ (LinearMap.range S.mulVecLin) = Fintype.card r
-  rw [hrange, LinearMap.finrank_range_of_inj hinj, Module.finrank_pi]
+  rw [hA, hre, ← finrank_range_mulVecLin, hrange, LinearMap.finrank_range_of_inj hinj,
+    Module.finrank_pi]
 
 end BlockSVDDefs
 
@@ -578,10 +566,12 @@ theorem exists_isBlockSVD {m n : Type*} [Fintype m] [DecidableEq m]
   have hMD : M = D.submatrix em.symm en.symm := by
     ext y x
     have hval_row : ∀ a : Fin A.rank ⊕ Fin (Fintype.card m - A.rank),
-        (em.symm (eRow a) : ℕ) = match a with | Sum.inl i => i.1 | Sum.inr j => A.rank + j.1 := by
+        (em.symm (eRow a) : ℕ) =
+            match a with | Sum.inl i => i.val | Sum.inr j => A.rank + j.val := by
       rintro (i | j) <;> simp [eRow]
     have hval_col : ∀ b : Fin A.rank ⊕ Fin (Fintype.card n - A.rank),
-        (en.symm (eCol b) : ℕ) = match b with | Sum.inl i => i.1 | Sum.inr j => A.rank + j.1 := by
+        (en.symm (eCol b) : ℕ) =
+            match b with | Sum.inl i => i.val | Sum.inr j => A.rank + j.val := by
       rintro (i | j) <;> simp [eCol]
     have hσ0 : ∀ k : ℕ, A.rank ≤ k → (toEuclideanLin A).singularValues k = 0 := fun k hk ↦ by
       rw [(toEuclideanLin A).singularValues_eq_zero_iff_le_finrank_range,

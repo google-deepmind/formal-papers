@@ -50,6 +50,12 @@ on `{s : Finset V // s.card = r}`:
   `SimpleGraph.isAntipodal_johnsonGraph_fin_six_three`,
   `SimpleGraph.not_connected_johnsonGraph_fin_three_four`,
   `SimpleGraph.not_isAntipodal_johnsonGraph_fin_five_two`
+
+## References
+
+* Anqi Li, Tiande Guo, Congying Han, Bonan Li, Haoran Li, *On the optimal pivot path of simplex
+  method for linear programming based on reinforcement learning*, arXiv:2210.02945 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -71,30 +77,30 @@ private lemma card_sdiff_eq_sub_inter {a b : Finset V} :
 
 private lemma card_inter_le_card_inter_add_one_of_adj {r : ℕ}
     {a b c : {s : Finset V // s.card = r}} (hadj : (johnsonGraph V r).Adj a b) :
-    (b.1 ∩ c.1).card ≤ (a.1 ∩ c.1).card + 1 := by
-  have hsub : b.1 ∩ c.1 ⊆ (a.1 ∩ c.1) ∪ (b.1 \ a.1) := by
+    (b.val ∩ c.val).card ≤ (a.val ∩ c.val).card + 1 := by
+  have hsub : b.val ∩ c.val ⊆ (a.val ∩ c.val) ∪ (b.val \ a.val) := by
     intro x hx
     rw [Finset.mem_inter] at hx
     rw [Finset.mem_union, Finset.mem_inter, Finset.mem_sdiff]
-    by_cases hxa : x ∈ a.1
+    by_cases hxa : x ∈ a.val
     · exact Or.inl ⟨hxa, hx.2⟩
     · exact Or.inr ⟨hx.1, hxa⟩
-  have hcard_sdiff : (b.1 \ a.1).card = 1 := by
-    have h1 : (a.1 ∩ b.1).card + 1 = r := (johnsonGraph_adj r a b).mp hadj
-    rw [card_sdiff_eq_sub_inter, b.2, Finset.inter_comm b.1 a.1]
+  have hcard_sdiff : (b.val \ a.val).card = 1 := by
+    have h1 : (a.val ∩ b.val).card + 1 = r := (johnsonGraph_adj r a b).mp hadj
+    rw [card_sdiff_eq_sub_inter, b.property, Finset.inter_comm b.val a.val]
     omega
   calc
-    (b.1 ∩ c.1).card ≤ ((a.1 ∩ c.1) ∪ (b.1 \ a.1)).card := Finset.card_le_card hsub
-    _ ≤ (a.1 ∩ c.1).card + (b.1 \ a.1).card := Finset.card_union_le _ _
-    _ = (a.1 ∩ c.1).card + 1 := by rw [hcard_sdiff]
+    (b.val ∩ c.val).card ≤ ((a.val ∩ c.val) ∪ (b.val \ a.val)).card := Finset.card_le_card hsub
+    _ ≤ (a.val ∩ c.val).card + (b.val \ a.val).card := Finset.card_union_le _ _
+    _ = (a.val ∩ c.val).card + 1 := by rw [hcard_sdiff]
 
 /-- Any walk in `johnsonGraph V r` between `s` and `t` has length at least `r - (s.1 ∩ t.1).card`.
 -/
 theorem card_sdiff_le_length_walk_johnsonGraph {r : ℕ} {s t : {s : Finset V // s.card = r}}
-    (w : (johnsonGraph V r).Walk s t) : r - (s.1 ∩ t.1).card ≤ w.length := by
+    (w : (johnsonGraph V r).Walk s t) : r - (s.val ∩ t.val).card ≤ w.length := by
   induction w with
   | @nil u =>
-    rw [Finset.inter_self, u.2, Nat.sub_self]
+    rw [Finset.inter_self, u.property, Nat.sub_self]
     exact Nat.zero_le _
   | @cons a b c hadj _ ih =>
     have hstep := card_inter_le_card_inter_add_one_of_adj (c := c) hadj
@@ -103,40 +109,41 @@ theorem card_sdiff_le_length_walk_johnsonGraph {r : ℕ} {s t : {s : Finset V //
 
 private lemma exists_walk_johnsonGraph_of_sub_eq {r : ℕ} :
     ∀ (k : ℕ) (s t : {s : Finset V // s.card = r}),
-      r - (s.1 ∩ t.1).card = k → ∃ w : (johnsonGraph V r).Walk s t, w.length = k
+      r - (s.val ∩ t.val).card = k → ∃ w : (johnsonGraph V r).Walk s t, w.length = k
   | 0, s, t, hk => by
-    have hle : (s.1 ∩ t.1).card ≤ r := (Finset.card_le_card Finset.inter_subset_left).trans_eq s.2
-    have hcard : (s.1 ∩ t.1).card = r := by omega
-    have hs_eq : s.1 ∩ t.1 = s.1 :=
-      Finset.eq_of_subset_of_card_le Finset.inter_subset_left (by rw [hcard, s.2])
-    have ht_eq : s.1 ∩ t.1 = t.1 :=
-      Finset.eq_of_subset_of_card_le Finset.inter_subset_right (by rw [hcard, t.2])
+    have hle : (s.val ∩ t.val).card ≤ r :=
+        (Finset.card_le_card Finset.inter_subset_left).trans_eq s.property
+    have hcard : (s.val ∩ t.val).card = r := by omega
+    have hs_eq : s.val ∩ t.val = s.val :=
+      Finset.eq_of_subset_of_card_le Finset.inter_subset_left (by rw [hcard, s.property])
+    have ht_eq : s.val ∩ t.val = t.val :=
+      Finset.eq_of_subset_of_card_le Finset.inter_subset_right (by rw [hcard, t.property])
     obtain rfl : s = t := Subtype.ext (hs_eq.symm.trans ht_eq)
     exact ⟨.nil, rfl⟩
   | k + 1, s, t, hk => by
-    have hlt : (s.1 ∩ t.1).card < r := by omega
-    have hnot_st : ¬ s.1 ⊆ t.1 := by
+    have hlt : (s.val ∩ t.val).card < r := by omega
+    have hnot_st : ¬ s.val ⊆ t.val := by
       intro hsub
-      have heq : s.1 ∩ t.1 = s.1 := Finset.inter_eq_left.mpr hsub
-      rw [heq, s.2] at hlt
+      have heq : s.val ∩ t.val = s.val := Finset.inter_eq_left.mpr hsub
+      rw [heq, s.property] at hlt
       exact Nat.lt_irrefl r hlt
-    have hnot_ts : ¬ t.1 ⊆ s.1 := by
+    have hnot_ts : ¬ t.val ⊆ s.val := by
       intro hsub
-      have heq : s.1 ∩ t.1 = t.1 := Finset.inter_eq_right.mpr hsub
-      rw [heq, t.2] at hlt
+      have heq : s.val ∩ t.val = t.val := Finset.inter_eq_right.mpr hsub
+      rw [heq, t.property] at hlt
       exact Nat.lt_irrefl r hlt
     obtain ⟨a, has, hat⟩ := Finset.not_subset.mp hnot_st
     obtain ⟨b, hbt, hbs⟩ := Finset.not_subset.mp hnot_ts
     have hab : a ≠ b := fun h ↦ hbs (h ▸ has)
-    let u : Finset V := insert b (s.1.erase a)
-    have hbu : b ∉ s.1.erase a := fun h ↦ hbs (Finset.mem_of_mem_erase h)
-    have herase_card : (s.1.erase a).card + 1 = r := by
-      rw [Finset.card_erase_add_one has, s.2]
+    let u : Finset V := insert b (s.val.erase a)
+    have hbu : b ∉ s.val.erase a := fun h ↦ hbs (Finset.mem_of_mem_erase h)
+    have herase_card : (s.val.erase a).card + 1 = r := by
+      rw [Finset.card_erase_add_one has, s.property]
     have hu_card : u.card = r := by
       dsimp only [u]
       rw [Finset.card_insert_of_notMem hbu, herase_card]
     let s' : {s : Finset V // s.card = r} := ⟨u, hu_card⟩
-    have hinter_s : s.1 ∩ s'.1 = s.1.erase a := by
+    have hinter_s : s.val ∩ s'.val = s.val.erase a := by
       ext x
       simp only [s', u, Finset.mem_inter, Finset.mem_insert, Finset.mem_erase]
       constructor
@@ -147,7 +154,7 @@ private lemma exists_walk_johnsonGraph_of_sub_eq {r : ℕ} :
         exact ⟨hxs, Or.inr ⟨hne, hxs⟩⟩
     have hadj : (johnsonGraph V r).Adj s s' := by
       rw [johnsonGraph_adj, hinter_s, herase_card]
-    have hinter_t : s'.1 ∩ t.1 = insert b (s.1 ∩ t.1) := by
+    have hinter_t : s'.val ∩ t.val = insert b (s.val ∩ t.val) := by
       ext x
       simp only [s', u, Finset.mem_inter, Finset.mem_insert, Finset.mem_erase]
       constructor
@@ -157,18 +164,18 @@ private lemma exists_walk_johnsonGraph_of_sub_eq {r : ℕ} :
       · rintro (rfl | ⟨hxs, hxt⟩)
         · exact ⟨Or.inl rfl, hbt⟩
         · exact ⟨Or.inr ⟨fun h ↦ hat (h ▸ hxt), hxs⟩, hxt⟩
-    have hb_not : b ∉ s.1 ∩ t.1 := fun h ↦ hbs (Finset.mem_inter.mp h).1
-    have hcard_t : (s'.1 ∩ t.1).card = (s.1 ∩ t.1).card + 1 := by
+    have hb_not : b ∉ s.val ∩ t.val := fun h ↦ hbs (Finset.mem_inter.mp h).1
+    have hcard_t : (s'.val ∩ t.val).card = (s.val ∩ t.val).card + 1 := by
       rw [hinter_t, Finset.card_insert_of_notMem hb_not]
-    have hk' : r - (s'.1 ∩ t.1).card = k := by rw [hcard_t]; omega
+    have hk' : r - (s'.val ∩ t.val).card = k := by rw [hcard_t]; omega
     obtain ⟨w, hw⟩ := exists_walk_johnsonGraph_of_sub_eq k s' t hk'
     exact ⟨.cons hadj w, by simp [hw]⟩
 
 /-- Between any two `r`-subsets `s` and `t`, there is a swap walk in `johnsonGraph V r` of exact
 length `r - (s.1 ∩ t.1).card`. -/
 theorem exists_walk_johnsonGraph_length_eq {r : ℕ} (s t : {s : Finset V // s.card = r}) :
-    ∃ w : (johnsonGraph V r).Walk s t, w.length = r - (s.1 ∩ t.1).card :=
-  exists_walk_johnsonGraph_of_sub_eq (r - (s.1 ∩ t.1).card) s t rfl
+    ∃ w : (johnsonGraph V r).Walk s t, w.length = r - (s.val ∩ t.val).card :=
+  exists_walk_johnsonGraph_of_sub_eq (r - (s.val ∩ t.val).card) s t rfl
 
 end WalkAndConnectedness
 
@@ -192,7 +199,7 @@ theorem connected_johnsonGraph_iff (V : Type*) [Fintype V] [DecidableEq V] (r : 
     (johnsonGraph V r).Connected ↔ r ≤ Fintype.card V := by
   refine ⟨fun h ↦ ?_, connected_johnsonGraph⟩
   obtain ⟨s⟩ := h.nonempty
-  exact s.2 ▸ s.1.card_le_univ
+  exact s.property ▸ s.val.card_le_univ
 
 /-! ### 2. Exact Shortest-Path Metric and Diameter -/
 
@@ -203,7 +210,7 @@ variable {V : Type*} [DecidableEq V]
 /-- The extended shortest-path distance in `johnsonGraph V r` equals `r - (s.1 ∩ t.1).card`. -/
 @[simp, grind =]
 theorem edist_johnsonGraph {r : ℕ} (s t : {s : Finset V // s.card = r}) :
-    (johnsonGraph V r).edist s t = (r - (s.1 ∩ t.1).card : ℕ) := by
+    (johnsonGraph V r).edist s t = (r - (s.val ∩ t.val).card : ℕ) := by
   refine le_antisymm ?_ (le_iInf fun w ↦ Nat.cast_le.mpr (card_sdiff_le_length_walk_johnsonGraph w))
   obtain ⟨w, hw⟩ := exists_walk_johnsonGraph_length_eq s t
   exact (edist_le w).trans_eq (by simp [hw])
@@ -211,13 +218,13 @@ theorem edist_johnsonGraph {r : ℕ} (s t : {s : Finset V // s.card = r}) :
 /-- The shortest-path distance in `johnsonGraph V r` equals `r - (s.1 ∩ t.1).card`. -/
 @[simp, grind =]
 theorem dist_johnsonGraph {r : ℕ} (s t : {s : Finset V // s.card = r}) :
-    (johnsonGraph V r).dist s t = r - (s.1 ∩ t.1).card := by
+    (johnsonGraph V r).dist s t = r - (s.val ∩ t.val).card := by
   rw [SimpleGraph.dist, edist_johnsonGraph, ENat.toNat_natCast]
 
 /-- Between any two `r`-subsets `s` and `t`, there is a simple path in `johnsonGraph V r` of exact
 length `r - (s.1 ∩ t.1).card`. -/
 theorem exists_path_johnsonGraph_length_eq {r : ℕ} (s t : {s : Finset V // s.card = r}) :
-    ∃ p : (johnsonGraph V r).Walk s t, p.IsPath ∧ p.length = r - (s.1 ∩ t.1).card := by
+    ∃ p : (johnsonGraph V r).Walk s t, p.IsPath ∧ p.length = r - (s.val ∩ t.val).card := by
   obtain ⟨p, hp⟩ := exists_walk_johnsonGraph_length_eq s t
   exact ⟨p, p.isPath_of_length_eq_dist (hp.trans (dist_johnsonGraph s t).symm), hp⟩
 
@@ -228,9 +235,9 @@ theorem ediam_johnsonGraph [Fintype V] {r : ℕ} (hr : r ≤ Fintype.card V) :
   refine le_antisymm (ediam_le_of_edist_le fun s t ↦ ?_) ?_
   · rw [edist_johnsonGraph, Nat.cast_le, le_min_iff]
     refine ⟨Nat.sub_le _ _, ?_⟩
-    have hcard := Finset.card_union_add_card_inter s.1 t.1
-    rw [s.2, t.2] at hcard
-    have huniv : (s.1 ∪ t.1).card ≤ Fintype.card V := Finset.card_le_univ _
+    have hcard := Finset.card_union_add_card_inter s.val t.val
+    rw [s.property, t.property] at hcard
+    have huniv : (s.val ∪ t.val).card ≤ Fintype.card V := Finset.card_le_univ _
     omega
   · set m := min r (Fintype.card V - r)
     have hrm : r + m ≤ Fintype.card V := by omega
@@ -257,8 +264,8 @@ theorem ediam_johnsonGraph [Fintype V] {r : ℕ} (hr : r ≤ Fintype.card V) :
     let s : {s : Finset V // s.card = r} := ⟨s₀, hs₀_card⟩
     let t : {s : Finset V // s.card = r} := ⟨t₀, ht₀_card⟩
     have hed : (johnsonGraph V r).edist s t = (m : ℕ) := by
-      rw [edist_johnsonGraph, show (s.1 ∩ t.1).card = r - m by rw [show s.1 = s₀ from rfl,
-        show t.1 = t₀ from rfl, hinter, hC_card]]
+      rw [edist_johnsonGraph, show (s.val ∩ t.val).card = r - m by rw [show s.val = s₀ from rfl,
+        show t.val = t₀ from rfl, hinter, hC_card]]
       congr 1
       omega
     exact hed ▸ edist_le_ediam
@@ -281,28 +288,28 @@ variable {V : Type*} [Fintype V] [DecidableEq V]
 `r ≤ Fintype.card V`. -/
 def johnsonGraphComplIso {r : ℕ} (hr : r ≤ Fintype.card V) :
     johnsonGraph V r ≃g johnsonGraph V (Fintype.card V - r) where
-  toFun s := ⟨s.1ᶜ, by rw [Finset.card_compl, s.2]⟩
-  invFun t := ⟨t.1ᶜ, by rw [Finset.card_compl, t.2]; omega⟩
-  left_inv s := Subtype.ext (compl_compl s.1)
-  right_inv t := Subtype.ext (compl_compl t.1)
+  toFun s := ⟨s.valᶜ, by rw [Finset.card_compl, s.property]⟩
+  invFun t := ⟨t.valᶜ, by rw [Finset.card_compl, t.property]; omega⟩
+  left_inv s := Subtype.ext (compl_compl s.val)
+  right_inv t := Subtype.ext (compl_compl t.val)
   map_rel_iff' {s t} := by
-    change (s.1ᶜ ∩ t.1ᶜ).card + 1 = Fintype.card V - r ↔ (s.1 ∩ t.1).card + 1 = r
-    have hcomp : s.1ᶜ ∩ t.1ᶜ = (s.1 ∪ t.1)ᶜ := (Finset.compl_union s.1 t.1).symm
-    have hcard_c : (s.1ᶜ ∩ t.1ᶜ).card = Fintype.card V - (s.1 ∪ t.1).card := by
+    change (s.valᶜ ∩ t.valᶜ).card + 1 = Fintype.card V - r ↔ (s.val ∩ t.val).card + 1 = r
+    have hcomp : s.valᶜ ∩ t.valᶜ = (s.val ∪ t.val)ᶜ := (Finset.compl_union s.val t.val).symm
+    have hcard_c : (s.valᶜ ∩ t.valᶜ).card = Fintype.card V - (s.val ∪ t.val).card := by
       rw [hcomp, Finset.card_compl]
-    have hcard_ui := Finset.card_union_add_card_inter s.1 t.1
-    rw [s.2, t.2] at hcard_ui
-    have huniv : (s.1 ∪ t.1).card ≤ Fintype.card V := Finset.card_le_univ _
+    have hcard_ui := Finset.card_union_add_card_inter s.val t.val
+    rw [s.property, t.property] at hcard_ui
+    have huniv : (s.val ∪ t.val).card ≤ Fintype.card V := Finset.card_le_univ _
     omega
 
 @[simp, grind =]
 theorem johnsonGraphComplIso_apply_val {r : ℕ} (hr : r ≤ Fintype.card V)
-    (s : {s : Finset V // s.card = r}) : (johnsonGraphComplIso hr s).1 = s.1ᶜ := rfl
+    (s : {s : Finset V // s.card = r}) : (johnsonGraphComplIso hr s).val = s.valᶜ := rfl
 
 @[simp, grind =]
 theorem johnsonGraphComplIso_symm_apply_val {r : ℕ} (hr : r ≤ Fintype.card V)
     (t : {t : Finset V // t.card = Fintype.card V - r}) :
-    ((johnsonGraphComplIso hr).symm t).1 = t.1ᶜ := rfl
+    ((johnsonGraphComplIso hr).symm t).val = t.valᶜ := rfl
 
 private def equivOfFourPart {A₁ A₂ A₃ A₄ : Finset V}
     (h12 : Disjoint A₁ A₂) (h13 : Disjoint A₁ A₃) (h14 : Disjoint A₁ A₄)
@@ -395,28 +402,28 @@ private lemma exists_perm_map_pair_finset [Finite V] {s t s' t' : Finset V}
   let π : Equiv.Perm V := eA.trans (e1234.trans eB.symm)
   have hπ₁ (x : V) (h1 : x ∈ A₁) : π x ∈ B₁ := by
     have he : eA x = .inl (.inl ⟨x, h1⟩) := by simp [eA, equivOfFourPart, h1]
-    have hval : π x = (e1 ⟨x, h1⟩).1 := by
+    have hval : π x = (e1 ⟨x, h1⟩).val := by
       simp [π, he, e1234, eB, equivOfFourPart]
-    exact hval ▸ (e1 ⟨x, h1⟩).2
+    exact hval ▸ (e1 ⟨x, h1⟩).property
   have hπ₂ (x : V) (h1 : x ∉ A₁) (h2 : x ∈ A₂) : π x ∈ B₂ := by
     have he : eA x = .inl (.inr ⟨x, h2⟩) := by simp [eA, equivOfFourPart, h1, h2]
-    have hval : π x = (e2 ⟨x, h2⟩).1 := by
+    have hval : π x = (e2 ⟨x, h2⟩).val := by
       simp [π, he, e1234, eB, equivOfFourPart]
-    exact hval ▸ (e2 ⟨x, h2⟩).2
+    exact hval ▸ (e2 ⟨x, h2⟩).property
   have hπ₃ (x : V) (h1 : x ∉ A₁) (h2 : x ∉ A₂) (h3 : x ∈ A₃) : π x ∈ B₃ := by
     have he : eA x = .inr (.inl ⟨x, h3⟩) := by simp [eA, equivOfFourPart, h1, h2, h3]
-    have hval : π x = (e3 ⟨x, h3⟩).1 := by
+    have hval : π x = (e3 ⟨x, h3⟩).val := by
       simp [π, he, e1234, eB, equivOfFourPart]
-    exact hval ▸ (e3 ⟨x, h3⟩).2
+    exact hval ▸ (e3 ⟨x, h3⟩).property
   have hπ₄ (x : V) (h1 : x ∉ A₁) (h2 : x ∉ A₂) (h3 : x ∉ A₃) : π x ∈ B₄ := by
     have h4 : x ∈ A₄ := by
       have hx := hUA ▸ Finset.mem_univ x
       simp only [Finset.mem_union] at hx
       tauto
     have he : eA x = .inr (.inr ⟨x, h4⟩) := by simp [eA, equivOfFourPart, h1, h2, h3]
-    have hval : π x = (e4 ⟨x, h4⟩).1 := by
+    have hval : π x = (e4 ⟨x, h4⟩).val := by
       simp [π, he, e1234, eB, equivOfFourPart]
-    exact hval ▸ (e4 ⟨x, h4⟩).2
+    exact hval ▸ (e4 ⟨x, h4⟩).property
   have hmem_s (x : V) : π x ∈ s' ↔ x ∈ s := by
     by_cases h1 : x ∈ A₁
     · exact ⟨fun _ ↦ (Finset.mem_inter.mp h1).1, fun _ ↦ (Finset.mem_inter.mp (hπ₁ x h1)).1⟩
@@ -465,13 +472,13 @@ theorem isDistanceTransitive_johnsonGraph {r : ℕ} (hr : r ≤ Fintype.card V) 
     (johnsonGraph V r).IsDistanceTransitive := by
   refine ⟨connected_johnsonGraph hr, fun s t s' t' hedist ↦ ?_⟩
   rw [edist_johnsonGraph, edist_johnsonGraph, Nat.cast_inj] at hedist
-  have hst_le : (s.1 ∩ t.1).card ≤ r :=
-    (Finset.card_le_card Finset.inter_subset_left).trans_eq s.2
-  have hst'_le : (s'.1 ∩ t'.1).card ≤ r :=
-    (Finset.card_le_card Finset.inter_subset_left).trans_eq s'.2
-  have hcard_inter : (s.1 ∩ t.1).card = (s'.1 ∩ t'.1).card := by omega
-  obtain ⟨π, hπs, hπt⟩ := exists_perm_map_pair_finset (s.2.trans s'.2.symm)
-    (t.2.trans t'.2.symm) hcard_inter
+  have hst_le : (s.val ∩ t.val).card ≤ r :=
+    (Finset.card_le_card Finset.inter_subset_left).trans_eq s.property
+  have hst'_le : (s'.val ∩ t'.val).card ≤ r :=
+    (Finset.card_le_card Finset.inter_subset_left).trans_eq s'.property
+  have hcard_inter : (s.val ∩ t.val).card = (s'.val ∩ t'.val).card := by omega
+  obtain ⟨π, hπs, hπt⟩ := exists_perm_map_pair_finset (s.property.trans s'.property.symm)
+    (t.property.trans t'.property.symm) hcard_inter
   refine ⟨johnsonGraphIso π r, Subtype.ext ?_, Subtype.ext ?_⟩
   · simpa using hπs
   · simpa using hπt
@@ -492,19 +499,19 @@ variable {V : Type*} [Fintype V] [DecidableEq V]
 
 private lemma dist_johnsonGraph_eq_self_iff_eq_compl {k : ℕ}
     (hcard : Fintype.card V = 2 * k) (hk : 1 ≤ k) (s t : {s : Finset V // s.card = k}) :
-    (johnsonGraph V k).dist s t = k ↔ t.1 = s.1ᶜ := by
+    (johnsonGraph V k).dist s t = k ↔ t.val = s.valᶜ := by
   rw [dist_johnsonGraph]
   constructor
   · intro hdist
-    have hzero : (s.1 ∩ t.1).card = 0 := by omega
-    have hdisj : Disjoint s.1 t.1 := Finset.disjoint_iff_inter_eq_empty.mpr
+    have hzero : (s.val ∩ t.val).card = 0 := by omega
+    have hdisj : Disjoint s.val t.val := Finset.disjoint_iff_inter_eq_empty.mpr
       (Finset.card_eq_zero.mp hzero)
-    have hsub : t.1 ⊆ s.1ᶜ := Finset.subset_compl_iff_disjoint_left.mpr hdisj
-    have hcc : (s.1ᶜ).card ≤ t.1.card := by
-      rw [Finset.card_compl, hcard, s.2, t.2]; omega
+    have hsub : t.val ⊆ s.valᶜ := Finset.subset_compl_iff_disjoint_left.mpr hdisj
+    have hcc : (s.valᶜ).card ≤ t.val.card := by
+      rw [Finset.card_compl, hcard, s.property, t.property]; omega
     exact Finset.eq_of_subset_of_card_le hsub hcc
   · intro ht
-    have hzero : (s.1 ∩ t.1).card = 0 := by
+    have hzero : (s.val ∩ t.val).card = 0 := by
       rw [ht, Finset.disjoint_iff_inter_eq_empty.mp disjoint_compl_right, Finset.card_empty]
     rw [hzero, Nat.sub_zero]
 
@@ -512,14 +519,14 @@ private lemma dist_johnsonGraph_eq_self_iff_eq_compl {k : ℕ}
 if and only if they are equal or complementary. -/
 theorem antipodalRel_johnsonGraph_of_card_eq_two_mul {k : ℕ} (hcard : Fintype.card V = 2 * k)
     (s t : {s : Finset V // s.card = k}) :
-    (johnsonGraph V k).antipodalRel s t ↔ s = t ∨ t.1 = s.1ᶜ := by
+    (johnsonGraph V k).antipodalRel s t ↔ s = t ∨ t.val = s.valᶜ := by
   have hr : k ≤ Fintype.card V := by omega
   rw [(connected_johnsonGraph hr).antipodalRel_iff, diam_johnsonGraph hr]
   have hmin : min k (Fintype.card V - k) = k := by omega
   rw [hmin]
   rcases Nat.eq_zero_or_pos k with rfl | hk
-  · have hs : s.1 = ∅ := Finset.card_eq_zero.mp s.2
-    have ht : t.1 = ∅ := Finset.card_eq_zero.mp t.2
+  · have hs : s.val = ∅ := Finset.card_eq_zero.mp s.property
+    have ht : t.val = ∅ := Finset.card_eq_zero.mp t.property
     have hst : s = t := Subtype.ext (hs.trans ht.symm)
     simp [hst]
   · rw [dist_johnsonGraph_eq_self_iff_eq_compl hcard hk s t]
@@ -532,10 +539,10 @@ theorem isAntipodal_johnsonGraph_of_card_eq_two_mul {k : ℕ} (hcard : Fintype.c
     rw [diam_johnsonGraph hr]; omega
   refine isAntipodal_of_existsUnique_dist_eq_diam (connected_johnsonGraph hr)
     (by rw [hdiam]; exact hk) fun s ↦ ?_
-  have hcompl_card : (s.1ᶜ).card = k := by rw [Finset.card_compl, hcard, s.2]; omega
-  refine ⟨⟨s.1ᶜ, hcompl_card⟩, ?_, fun t ht ↦ ?_⟩
+  have hcompl_card : (s.valᶜ).card = k := by rw [Finset.card_compl, hcard, s.property]; omega
+  refine ⟨⟨s.valᶜ, hcompl_card⟩, ?_, fun t ht ↦ ?_⟩
   · dsimp only
-    rw [hdiam, dist_johnsonGraph_eq_self_iff_eq_compl hcard (by omega) s ⟨s.1ᶜ, hcompl_card⟩]
+    rw [hdiam, dist_johnsonGraph_eq_self_iff_eq_compl hcard (by omega) s ⟨s.valᶜ, hcompl_card⟩]
   · rw [hdiam, dist_johnsonGraph_eq_self_iff_eq_compl hcard (by omega) s t] at ht
     exact Subtype.ext ht
 
@@ -548,8 +555,8 @@ theorem not_isAntipodal_johnsonGraph_of_two_mul_lt {r : ℕ} (hr : 2 ≤ r)
     rw [diam_johnsonGraph hle]; omega
   obtain ⟨s₀, -, hs₀⟩ := (Finset.univ : Finset V).exists_subset_card_eq (by simpa using hle)
   let s : {u : Finset V // u.card = r} := ⟨s₀, hs₀⟩
-  have hc_card : r + 1 ≤ (s.1ᶜ).card := by rw [Finset.card_compl, s.2]; omega
-  obtain ⟨U, hUs, hU⟩ := (s.1ᶜ).exists_subset_card_eq hc_card
+  have hc_card : r + 1 ≤ (s.valᶜ).card := by rw [Finset.card_compl, s.property]; omega
+  obtain ⟨U, hUs, hU⟩ := (s.valᶜ).exists_subset_card_eq hc_card
   obtain ⟨x, hxU⟩ := Finset.card_pos.mp (by omega : 0 < U.card)
   obtain ⟨y, hyU⟩ := Finset.card_pos.mp (by
     rw [Finset.card_erase_of_mem hxU, hU]; omega : 0 < (U.erase x).card)
@@ -559,11 +566,11 @@ theorem not_isAntipodal_johnsonGraph_of_two_mul_lt {r : ℕ} (hr : 2 ≤ r)
     ⟨U.erase x, by rw [Finset.card_erase_of_mem hxU, hU]; omega⟩
   let t₂ : {u : Finset V // u.card = r} :=
     ⟨U.erase y, by rw [Finset.card_erase_of_mem hyU', hU]; omega⟩
-  have hdisj₁ : (s.1 ∩ t₁.1).card = 0 := by
+  have hdisj₁ : (s.val ∩ t₁.val).card = 0 := by
     rw [Finset.card_eq_zero, ← Finset.disjoint_iff_inter_eq_empty, Finset.disjoint_left]
     intro z hzs hzt
     exact (Finset.mem_compl.mp (hUs (Finset.mem_of_mem_erase hzt))) hzs
-  have hdisj₂ : (s.1 ∩ t₂.1).card = 0 := by
+  have hdisj₂ : (s.val ∩ t₂.val).card = 0 := by
     rw [Finset.card_eq_zero, ← Finset.disjoint_iff_inter_eq_empty, Finset.disjoint_left]
     intro z hzs hzt
     exact (Finset.mem_compl.mp (hUs (Finset.mem_of_mem_erase hzt))) hzs
@@ -576,16 +583,16 @@ theorem not_isAntipodal_johnsonGraph_of_two_mul_lt {r : ℕ} (hr : 2 ≤ r)
   have hant₁₂ : (johnsonGraph V r).antipodalRel t₁ t₂ :=
     hant.equivalence.trans (antipodalRel_symm hant₁) hant₂
   rw [hant.connected.antipodalRel_iff, hdiam, dist_johnsonGraph] at hant₁₂
-  have hinter : t₁.1 ∩ t₂.1 = (U.erase x).erase y := by
+  have hinter : t₁.val ∩ t₂.val = (U.erase x).erase y := by
     ext z
     simp only [t₁, t₂, Finset.mem_inter, Finset.mem_erase]
     tauto
-  have hcard_inter : (t₁.1 ∩ t₂.1).card = r - 1 := by
+  have hcard_inter : (t₁.val ∩ t₂.val).card = r - 1 := by
     rw [hinter, Finset.card_erase_of_mem hyU, Finset.card_erase_of_mem hxU, hU]
     omega
   rcases hant₁₂ with heq | hdist
-  · have hx_t₂ : x ∈ t₂.1 := Finset.mem_erase.mpr ⟨hxy.symm, hxU⟩
-    have hx_t₁ : x ∈ t₁.1 := by rw [heq]; exact hx_t₂
+  · have hx_t₂ : x ∈ t₂.val := Finset.mem_erase.mpr ⟨hxy.symm, hxU⟩
+    have hx_t₁ : x ∈ t₁.val := by rw [heq]; exact hx_t₂
     exact (Finset.mem_erase.mp hx_t₁).1 rfl
   · rw [hcard_inter] at hdist
     omega

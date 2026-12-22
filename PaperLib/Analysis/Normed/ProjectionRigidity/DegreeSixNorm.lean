@@ -23,13 +23,13 @@ This module develops the degree-`6` perturbed Euclidean spaces
    on the Banach–Mazur distance
    `TauCeti.banachMazurDist ℝ (DegreeSixSpace a t) (EuclideanSpace ℝ (Fin n))`.
 2. **Multilinear polarization & six-fold polarization (`lem:dsix-multilinear-pol`,
-   `lem:dsix-sixfold-pol`):** Using the alternating inclusion-exclusion polarization identity from
-   `TauCeti.LinearAlgebra.Multilinear.Polarization`, any symmetric multilinear map vanishing on the
-   diagonal vanishes identically (`PaperLib.MultilinearMap.eq_zero_of_apply_const_eq_zero`), and
-   symmetric multilinear maps admit a binomial expansion along lines `u + s • v`
-   (`PaperLib.MultilinearMap.apply_add_smul_const`). This yields the symmetric `6`-linear forms
-   `PaperLib.NormedSpace.polarSixEuclid`, `PaperLib.NormedSpace.polarSixProj`, and
-   `PaperLib.NormedSpace.polarSixPerturbed` polarizing `PaperLib.NormedSpace.degreeSixEnergy`.
+   `lem:dsix-sixfold-pol`):** Using the alternating inclusion-exclusion polarization identity and
+   zero-diagonal vanishing (`MultilinearMap.eq_zero_of_apply_const_eq_zero`) from
+   `TauCeti.LinearAlgebra.Multilinear.Polarization`, symmetric multilinear maps admit a binomial
+   expansion along lines `u + s • v` (`PaperLib.MultilinearMap.apply_add_smul_const`). This yields
+   the symmetric `6`-linear forms `PaperLib.NormedSpace.polarSixEuclid`,
+   `PaperLib.NormedSpace.polarSixProj`, and `PaperLib.NormedSpace.polarSixPerturbed` polarizing
+   `PaperLib.NormedSpace.degreeSixEnergy`.
 3. **Polarization obstruction for `1`-complemented subspaces (`prop:dsix-obstruction`):**
    If `M` is a `1`-complemented subspace of `DegreeSixSpace a t`, there exists a complementary
    subspace `K` (the kernel of a norm-one idempotent projection onto `M`) such that
@@ -38,9 +38,8 @@ This module develops the degree-`6` perturbed Euclidean spaces
 ## Main declarations
 
 - `PaperLib.MultilinearMap.factorial_smul_eq_sum_nonempty`,
-  `PaperLib.MultilinearMap.eq_zero_of_apply_const_eq_zero`,
-  `PaperLib.MultilinearMap.apply_add_smul_const`: symmetric multilinear polarization, zero-diagonal
-  vanishing, and binomial expansion along `u + s • v`.
+  `PaperLib.MultilinearMap.apply_add_smul_const`: symmetric multilinear polarization over nonempty
+  subsets and binomial expansion along `u + s • v`.
 - `PaperLib.NormedSpace.degreeSixEnergy`, `PaperLib.NormedSpace.DegreeSixSpace`,
   `PaperLib.NormedSpace.toEuclidean`, `PaperLib.NormedSpace.ofEuclidean`: degree-`6` energy
   functional and diamond-free carrier type with algebraic linear equivalences to
@@ -63,6 +62,11 @@ This module develops the degree-`6` perturbed Euclidean spaces
   `PaperLib.NormedSpace.polarSixPerturbed_eq_zero_of_isOneComplemented`: `5`-fold polarization
   obstruction on `1`-complemented subspaces and norm-one idempotent projections.
 - `PaperLib.NormedSpace.polarSixPerturbed_witness_fin_three`: concrete `3`-dimensional witness.
+
+## References
+
+* Tomasz Kobos, *Finite-dimensional normed spaces without small-norm hyperplane projections*,
+  arXiv:2610.09113 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -121,33 +125,7 @@ theorem factorial_smul_eq_sum_nonempty
   rw [← hsplit]
   congr 1
   ext I
-  simp [Finset.nonempty_iff_ne_empty]
-
-/-- **Zero-diagonal vanishing for symmetric multilinear maps.** Over a division ring of
-characteristic zero, any symmetric multilinear map `f : (ι → M) →ₘₗ[R] N` with finite index type `ι`
-that vanishes on the diagonal (`∀ u, f (fun _ ↦ u) = 0`) is identically zero. -/
-theorem eq_zero_of_apply_const_eq_zero
-    [DivisionRing R] [CharZero R] [AddCommMonoid M] [Module R M]
-    [AddCommMonoid N] [Module R N] [Finite ι]
-    (f : MultilinearMap (RingHom.id R) (fun _ : ι ↦ M) N)
-    (hsymm : ∀ (σ : Equiv.Perm ι) (m : ι → M), f (fun i ↦ m (σ i)) = f m)
-    (hdiag : ∀ u : M, f (fun _ ↦ u) = 0) : f = 0 := by
-  classical
-  have : Fintype ι := Fintype.ofFinite ι
-  ext m
-  have hpol := f.sum_neg_one_pow_card_smul_apply_sum_compl m
-  have hlhs : ∑ S : Finset ι, (-1 : R) ^ #S • f (fun _ ↦ ∑ i ∈ Sᶜ, m i) = 0 := by
-    refine Finset.sum_eq_zero fun S _ ↦ ?_
-    rw [hdiag, smul_zero]
-  have hrhs : ∑ σ : Equiv.Perm ι, f (fun i ↦ m (σ i)) =
-      ((Fintype.card ι).factorial : R) • f m := by
-    simp_rw [hsymm, Finset.sum_const, Finset.card_univ, Fintype.card_perm,
-      Nat.cast_smul_eq_nsmul]
-  rw [hlhs, hrhs] at hpol
-  have hfac : ((Fintype.card ι).factorial : R) ≠ 0 :=
-    Nat.cast_ne_zero.2 (Nat.factorial_ne_zero _)
-  have hinv := congrArg (fun z : N ↦ ((Fintype.card ι).factorial : R)⁻¹ • z) hpol.symm
-  simpa [smul_smul, hfac] using hinv
+  simp
 
 /-- **Binomial expansion along affine lines for symmetric multilinear maps.** If
 `f : (Fin k → M) →ₘₗ[R] N` is symmetric over a commutative semiring `R`, then for all `u v : M`
@@ -184,16 +162,16 @@ theorem apply_add_smul_const
     let T : Finset (Fin k) := Finset.univ.filter (fun i : Fin k ↦ ¬ ((i : ℕ) < k - #S))
     have hcard_lt : #{i : Fin k | (i : ℕ) < k - #S} = k - #S := by
       have hmap : Finset.univ.filter (fun i : Fin k ↦ (i : ℕ) < k - #S) =
-          Finset.map ⟨fun j : Fin (k - #S) ↦ ⟨j.1, lt_of_lt_of_le j.2 (Nat.sub_le k #S)⟩,
+          Finset.map ⟨fun j : Fin (k - #S) ↦ ⟨j.val, lt_of_lt_of_le j.isLt (Nat.sub_le k #S)⟩,
             fun a b h ↦ Fin.ext (Fin.mk.inj h)⟩ Finset.univ := by
         ext i
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map]
         constructor
         · intro hi
-          exact ⟨⟨i.1, hi⟩, Fin.ext rfl⟩
+          exact ⟨⟨i.val, hi⟩, Fin.ext rfl⟩
         · rintro ⟨j, hj⟩
           rw [← hj]
-          exact j.2
+          exact j.isLt
       rw [hmap, Finset.card_map, Finset.card_univ, Fintype.card_fin]
     have hcardT : #T = #S := by
       have hsum : #{i : Fin k | (i : ℕ) < k - #S} + #T = k := by
@@ -213,18 +191,18 @@ theorem apply_add_smul_const
     have hσ_mem : ∀ i : Fin k, σ i ∈ S ↔ ¬ ((i : ℕ) < k - #S) := by
       intro i
       by_cases hi : i ∈ T
-      · have hmem : σ i = (eIn ⟨i, hi⟩).1 := by
+      · have hmem : σ i = (eIn ⟨i, hi⟩).val := by
           simp [σ, Equiv.sumCompl, hi]
         have hTmem : ¬ ((i : ℕ) < k - #S) := (Finset.mem_filter.1 hi).2
         rw [hmem]
-        exact ⟨fun _ ↦ hTmem, fun _ ↦ (eIn ⟨i, hi⟩).2⟩
-      · have hmem : σ i = (eOut ⟨i, hi⟩).1 := by
+        exact ⟨fun _ ↦ hTmem, fun _ ↦ (eIn ⟨i, hi⟩).property⟩
+      · have hmem : σ i = (eOut ⟨i, hi⟩).val := by
           simp [σ, Equiv.sumCompl, hi]
         have hTnot : (i : ℕ) < k - #S := by
           by_contra hnot
           exact hi (Finset.mem_filter.2 ⟨Finset.mem_univ i, hnot⟩)
         rw [hmem]
-        exact ⟨fun hS ↦ absurd hS (eOut ⟨i, hi⟩).2, fun hnot ↦ absurd hTnot hnot⟩
+        exact ⟨fun hS ↦ absurd hS (eOut ⟨i, hi⟩).property, fun hnot ↦ absurd hTnot hnot⟩
     let target : Fin k → M := fun j ↦ if (j : ℕ) < k - #S then u else v
     have hrew : (fun i : Fin k ↦ if i ∈ S then v else u) = fun i : Fin k ↦ target (σ.symm i) := by
       ext i
@@ -821,8 +799,8 @@ variable {n : ℕ} {Q : Type*} [Fintype Q]
   {a : Q → EuclideanSpace ℝ (Fin n)} {t : Q → ℝ≥0}
 
 private noncomputable def permSnocLift (σ : Equiv.Perm (Fin 5)) : Equiv.Perm (Fin 6) where
-  toFun i := if h : (i : ℕ) < 5 then (σ ⟨i.1, h⟩).castSucc else Fin.last 5
-  invFun i := if h : (i : ℕ) < 5 then (σ.symm ⟨i.1, h⟩).castSucc else Fin.last 5
+  toFun i := if h : (i : ℕ) < 5 then (σ ⟨i.val, h⟩).castSucc else Fin.last 5
+  invFun i := if h : (i : ℕ) < 5 then (σ.symm ⟨i.val, h⟩).castSucc else Fin.last 5
   left_inv i := by
     by_cases h : (i : ℕ) < 5
     · simp [h]
@@ -869,29 +847,29 @@ theorem polarSixPerturbed_eq_zero_of_isIdempotentElem
     (hP_idem : IsIdempotentElem P) (hP_norm : ‖P‖ ≤ 1)
     (u : Fin 5 → LinearMap.range P.toLinearMap) (v : LinearMap.ker P.toLinearMap) :
     polarSixPerturbed a (fun q ↦ (t q : ℝ))
-      (Fin.snoc (fun r ↦ toEuclidean (u r).1) (toEuclidean v.1)) = 0 := by
+      (Fin.snoc (fun r ↦ toEuclidean (u r).val) (toEuclidean v.val)) = 0 := by
   let tR : Q → ℝ := fun q ↦ (t q : ℝ)
   have hdiag : ∀ u₀ : LinearMap.range P.toLinearMap,
       polarSixPerturbed a tR
-        (Fin.snoc (fun _ : Fin 5 ↦ toEuclidean u₀.1) (toEuclidean v.1)) = 0 := by
+        (Fin.snoc (fun _ : Fin 5 ↦ toEuclidean u₀.val) (toEuclidean v.val)) = 0 := by
     intro u₀
-    let u' : EuclideanSpace ℝ (Fin n) := toEuclidean u₀.1
-    let v' : EuclideanSpace ℝ (Fin n) := toEuclidean v.1
-    have hPu : P u₀.1 = u₀.1 := by
-      obtain ⟨z, hz⟩ := u₀.2
+    let u' : EuclideanSpace ℝ (Fin n) := toEuclidean u₀.val
+    let v' : EuclideanSpace ℝ (Fin n) := toEuclidean v.val
+    have hPu : P u₀.val = u₀.val := by
+      obtain ⟨z, hz⟩ := u₀.property
       rw [← hz]
       exact congrArg (fun f : DegreeSixSpace a t →L[ℝ] DegreeSixSpace a t ↦ f z) hP_idem.eq
-    have hPv : P v.1 = 0 := v.2
+    have hPv : P v.val = 0 := v.property
     have hline : ∀ s : ℝ, degreeSixEnergy a tR u' ≤ degreeSixEnergy a tR (u' + s • v') := by
       intro s
-      have hnorm_le : ‖u₀.1‖ ≤ ‖u₀.1 + s • v.1‖ := by
-        calc ‖u₀.1‖ = ‖P (u₀.1 + s • v.1)‖ := by
+      have hnorm_le : ‖u₀.val‖ ≤ ‖u₀.val + s • v.val‖ := by
+        calc ‖u₀.val‖ = ‖P (u₀.val + s • v.val)‖ := by
               rw [map_add, map_smul, hPu, hPv, smul_zero, add_zero]
-          _ ≤ ‖P‖ * ‖u₀.1 + s • v.1‖ := P.le_opNorm _
-          _ ≤ 1 * ‖u₀.1 + s • v.1‖ :=
+          _ ≤ ‖P‖ * ‖u₀.val + s • v.val‖ := P.le_opNorm _
+          _ ≤ 1 * ‖u₀.val + s • v.val‖ :=
               mul_le_mul_of_nonneg_right hP_norm (norm_nonneg _)
-          _ = ‖u₀.1 + s • v.1‖ := one_mul _
-      have hpow : ‖u₀.1‖ ^ 6 ≤ ‖u₀.1 + s • v.1‖ ^ 6 :=
+          _ = ‖u₀.val + s • v.val‖ := one_mul _
+      have hpow : ‖u₀.val‖ ^ 6 ≤ ‖u₀.val + s • v.val‖ ^ 6 :=
         pow_le_pow_left₀ (norm_nonneg _) hnorm_le 6
       simpa only [norm_pow_six_eq_degreeSixEnergy, map_add, map_smul, u', v', tR] using hpow
     set c₁ : ℝ := 6 * polarSixPerturbed a tR (Fin.snoc (fun _ : Fin 5 ↦ u') v')
@@ -997,36 +975,38 @@ theorem polarSixPerturbed_eq_zero_of_isIdempotentElem
   let coordMap : LinearMap.range P.toLinearMap →ₗ[ℝ] EuclideanSpace ℝ (Fin n) :=
     toEuclidean.toLinearMap.comp (LinearMap.range P.toLinearMap).subtype
   let evalV : (EuclideanSpace ℝ (Fin n) →ₗ[ℝ] ℝ) →ₗ[ℝ] ℝ :=
-    { toFun := fun g ↦ g (toEuclidean v.1)
+    { toFun := fun g ↦ g (toEuclidean v.val)
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   let Λ : (Fin 5 → LinearMap.range P.toLinearMap) →ₘₗ[ℝ] ℝ :=
     (evalV.compMultilinearMap (polarSixPerturbed a tR).curryRight).compLinearMap
       fun _ ↦ coordMap
   have hΛ_apply (m : Fin 5 → LinearMap.range P.toLinearMap) :
-      Λ m = polarSixPerturbed a tR (Fin.snoc (fun r ↦ toEuclidean (m r).1) (toEuclidean v.1)) := by
+      Λ m = polarSixPerturbed a tR (Fin.snoc (fun r ↦ toEuclidean (m r).val)
+          (toEuclidean v.val)) := by
     dsimp only [Λ]
     rw [MultilinearMap.compLinearMap_apply, LinearMap.compMultilinearMap_apply]
     dsimp only [evalV, LinearMap.coe_mk, AddHom.coe_mk]
     rw [MultilinearMap.curryRight_apply]
     congr 1
-  have hΛ_symm : ∀ (σ : Equiv.Perm (Fin 5)) (m : Fin 5 → LinearMap.range P.toLinearMap),
-      Λ (fun r ↦ m (σ r)) = Λ m := by
-    intro σ m
+  have hΛ_symm : ∀ (m : Fin 5 → LinearMap.range P.toLinearMap) (σ : Equiv.Perm (Fin 5)),
+      Λ (m ∘ σ) = Λ m := by
+    intro m σ
     have harg : Fin.snoc (α := fun _ ↦ EuclideanSpace ℝ (Fin n))
-          (fun r ↦ toEuclidean (m (σ r)).1) (toEuclidean v.1) =
+          (fun r ↦ toEuclidean (m (σ r)).val) (toEuclidean v.val) =
         fun i ↦ Fin.snoc (α := fun _ ↦ EuclideanSpace ℝ (Fin n))
-          (fun r ↦ toEuclidean (m r).1) (toEuclidean v.1) (permSnocLift σ i) :=
-      snoc_comp_permSnocLift σ (fun r ↦ toEuclidean (m r).1) (toEuclidean v.1)
+          (fun r ↦ toEuclidean (m r).val) (toEuclidean v.val) (permSnocLift σ i) :=
+      snoc_comp_permSnocLift σ (fun r ↦ toEuclidean (m r).val) (toEuclidean v.val)
     rw [hΛ_apply, hΛ_apply]
-    have hsnoc1 : Fin.snoc (fun r ↦ toEuclidean (m (σ r)).1) (toEuclidean v.1) =
+    simp only [Function.comp_apply]
+    have hsnoc1 : Fin.snoc (fun r ↦ toEuclidean (m (σ r)).val) (toEuclidean v.val) =
         Fin.snoc (α := fun _ ↦ EuclideanSpace ℝ (Fin n))
-          (fun r ↦ toEuclidean (m (σ r)).1) (toEuclidean v.1) := by
+          (fun r ↦ toEuclidean (m (σ r)).val) (toEuclidean v.val) := by
       ext i
       refine Fin.lastCases ?_ (fun j ↦ ?_) i <;> simp
-    have hsnoc2 : Fin.snoc (fun r ↦ toEuclidean (m r).1) (toEuclidean v.1) =
+    have hsnoc2 : Fin.snoc (fun r ↦ toEuclidean (m r).val) (toEuclidean v.val) =
         Fin.snoc (α := fun _ ↦ EuclideanSpace ℝ (Fin n))
-          (fun r ↦ toEuclidean (m r).1) (toEuclidean v.1) := by
+          (fun r ↦ toEuclidean (m r).val) (toEuclidean v.val) := by
       ext i
       refine Fin.lastCases ?_ (fun j ↦ ?_) i <;> simp
     rw [hsnoc1, harg, ← hsnoc2]
@@ -1035,8 +1015,7 @@ theorem polarSixPerturbed_eq_zero_of_isIdempotentElem
     intro u₀
     rw [hΛ_apply]
     exact hdiag u₀
-  have hΛ_zero : Λ = 0 :=
-    MultilinearMap.eq_zero_of_apply_const_eq_zero Λ hΛ_symm hΛ_diag
+  have hΛ_zero : Λ = 0 := Λ.eq_zero_of_apply_const_eq_zero hΛ_symm hΛ_diag
   have hres := MultilinearMap.congr_fun hΛ_zero u
   rw [hΛ_apply] at hres
   exact hres
@@ -1050,7 +1029,7 @@ theorem polarSixPerturbed_eq_zero_of_isOneComplemented
     ∃ K : Submodule ℝ (DegreeSixSpace a t), IsCompl M K ∧
       ∀ (u : Fin 5 → M) (v : K),
         polarSixPerturbed a (fun q ↦ (t q : ℝ))
-          (Fin.snoc (fun r ↦ toEuclidean (u r).1) (toEuclidean v.1)) = 0 := by
+          (Fin.snoc (fun r ↦ toEuclidean (u r).val) (toEuclidean v.val)) = 0 := by
   obtain ⟨P, hP_idem, hP_range, hP_norm⟩ :=
     Submodule.isOneComplemented_iff_exists_isIdempotentElem.1 hM
   let K : Submodule ℝ (DegreeSixSpace a t) := LinearMap.ker P.toLinearMap
@@ -1083,7 +1062,8 @@ theorem polarSixPerturbed_eq_zero_of_isOneComplemented
         exact (congrArg (fun f : DegreeSixSpace a t →L[ℝ] DegreeSixSpace a t ↦ f x)
           hP_idem.eq).symm
   refine ⟨K, hcompl, fun u v ↦ ?_⟩
-  let u' : Fin 5 → LinearMap.range P.toLinearMap := fun r ↦ ⟨(u r).1, hP_range.symm ▸ (u r).2⟩
+  let u' : Fin 5 → LinearMap.range P.toLinearMap :=
+      fun r ↦ ⟨(u r).val, hP_range.symm ▸ (u r).property⟩
   convert polarSixPerturbed_eq_zero_of_isIdempotentElem hP_idem hP_norm u' v using 2
 
 end PolarizationObstruction
@@ -1164,7 +1144,7 @@ theorem polarSixPerturbed_witness_fin_three :
   have hw_lt : ∀ i : Fin 6, i ≠ Fin.last 5 → w i = e₀ := by
     intro i hi
     have hne5 : (i : ℕ) ≠ 5 := by simpa using Fin.val_ne_of_ne hi
-    have hlt : i.1 < 5 := by have := i.isLt; omega
+    have hlt : i.val < 5 := by have := i.isLt; omega
     simp [w, Fin.snoc, hlt]
   have heuc : polarSixEuclid 3 w = 0 := by
     rw [polarSixEuclid_apply]

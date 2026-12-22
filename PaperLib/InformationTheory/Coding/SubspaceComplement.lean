@@ -51,6 +51,11 @@ vectors of a family of subspaces `S : Fin h → Submodule F (Fin k → F)` from 
   `CodingTheory.griesmerBound_add_one_ge_of_pow_dvd`,
   `CodingTheory.hasLinearCodeParams_puncture_of_lt`,
   `CodingTheory.hasLinearCodeParams_punctureAt_sub_one_of_exists`.
+
+## References
+
+* Hao Chen, *Griesmer and Optimal Linear Codes from the Affine Solomon-Stiffler Construction*,
+  arXiv:2406.10825 (2024) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -87,8 +92,8 @@ def SubspaceComplementCoord {F : Type*} [Semiring F] {k h : ℕ}
 
 @[ext]
 theorem SubspaceComplementCoord.ext {F : Type*} [Semiring F] {k h : ℕ}
-    {S : Fin h → Submodule F (Fin k → F)} {u v : SubspaceComplementCoord S} (huv : u.1 = v.1) :
-    u = v :=
+    {S : Fin h → Submodule F (Fin k → F)} {u v : SubspaceComplementCoord S}
+    (huv : u.val = v.val) : u = v :=
   Subtype.ext huv
 
 /-- Finite-type instance on `SubspaceComplementCoord S`. -/
@@ -103,19 +108,19 @@ noncomputable instance instFintypeSubspaceComplementCoord {F : Type*} [Semiring 
 instance instDecidableEqSubspaceComplementCoord {F : Type*} [Semiring F] [DecidableEq F]
     {k h : ℕ} (S : Fin h → Submodule F (Fin k → F)) :
     DecidableEq (SubspaceComplementCoord S) :=
-  fun u v ↦ decidable_of_iff (u.1 = v.1) ⟨Subtype.ext, congrArg Subtype.val⟩
+  fun u v ↦ decidable_of_iff (u.val = v.val) ⟨Subtype.ext, congrArg Subtype.val⟩
 
 /-- Nonzero vectors of the form `(u : F) • P.rep` with `u ∈ H` and `P` outside every `S i`. -/
 def SubgroupComplementCoord {F : Type*} [Field F] {k h : ℕ}
     (H : Subgroup Fˣ) (S : Fin h → Submodule F (Fin k → F)) : Type _ :=
   {v : Fin k → F //
     ∃ (u : H) (P : Projectivization F (Fin k → F)),
-      (∀ i : Fin h, ¬ P.submodule ≤ S i) ∧ v = (u.1 : F) • P.rep}
+      (∀ i : Fin h, ¬ P.submodule ≤ S i) ∧ v = (u.val : F) • P.rep}
 
 @[ext]
 theorem SubgroupComplementCoord.ext {F : Type*} [Field F] {k h : ℕ} {H : Subgroup Fˣ}
-    {S : Fin h → Submodule F (Fin k → F)} {u v : SubgroupComplementCoord H S} (huv : u.1 = v.1) :
-    u = v :=
+    {S : Fin h → Submodule F (Fin k → F)} {u v : SubgroupComplementCoord H S}
+    (huv : u.val = v.val) : u = v :=
   Subtype.ext huv
 
 /-- Finite-type instance on `SubgroupComplementCoord H S`. -/
@@ -130,27 +135,27 @@ noncomputable instance instFintypeSubgroupComplementCoord {F : Type*} [Field F] 
 instance instDecidableEqSubgroupComplementCoord {F : Type*} [Field F] [DecidableEq F]
     {k h : ℕ} (H : Subgroup Fˣ) (S : Fin h → Submodule F (Fin k → F)) :
     DecidableEq (SubgroupComplementCoord H S) :=
-  fun u v ↦ decidable_of_iff (u.1 = v.1) ⟨Subtype.ext, congrArg Subtype.val⟩
+  fun u v ↦ decidable_of_iff (u.val = v.val) ⟨Subtype.ext, congrArg Subtype.val⟩
 
 variable {F : Type*} [Field F] {k h : ℕ}
 
 /-- Linear evaluation map `(Fin k → F) →ₗ[F] (SubspaceComplementCoord S → F)`. -/
 def subspaceComplementEvalMap (S : Fin h → Submodule F (Fin k → F)) :
     (Fin k → F) →ₗ[F] (SubspaceComplementCoord S → F) where
-  toFun a v := a ⬝ᵥ v.1
-  map_add' a b := by ext v; exact add_dotProduct a b v.1
+  toFun a v := a ⬝ᵥ v.val
+  map_add' a b := by ext v; exact add_dotProduct a b v.val
   map_smul' c a := by ext v; simp [smul_dotProduct]
 
 theorem subspaceComplementEvalMap_def (S : Fin h → Submodule F (Fin k → F)) :
     subspaceComplementEvalMap S =
-      { toFun := fun a v ↦ a ⬝ᵥ v.1
-        map_add' := fun a b ↦ by ext v; exact add_dotProduct a b v.1
+      { toFun := fun a v ↦ a ⬝ᵥ v.val
+        map_add' := fun a b ↦ by ext v; exact add_dotProduct a b v.val
         map_smul' := fun c a ↦ by ext v; simp [smul_dotProduct] } := rfl
 
 @[simp, grind =]
 theorem subspaceComplementEvalMap_apply (S : Fin h → Submodule F (Fin k → F))
     (a : Fin k → F) (v : SubspaceComplementCoord S) :
-    subspaceComplementEvalMap S a v = a ⬝ᵥ v.1 := rfl
+    subspaceComplementEvalMap S a v = a ⬝ᵥ v.val := rfl
 
 /-- The affine subspace-complement linear code formed by evaluating linear forms on
 `SubspaceComplementCoord S`. -/
@@ -170,21 +175,21 @@ theorem mem_subspaceComplementCode {S : Fin h → Submodule F (Fin k → F)}
 /-- Linear evaluation map `(Fin k → F) →ₗ[F] (SubgroupComplementCoord H S → F)`. -/
 def subgroupComplementEvalMap (H : Subgroup Fˣ) (S : Fin h → Submodule F (Fin k → F)) :
     (Fin k → F) →ₗ[F] (SubgroupComplementCoord H S → F) where
-  toFun a v := a ⬝ᵥ v.1
-  map_add' a b := by ext v; exact add_dotProduct a b v.1
+  toFun a v := a ⬝ᵥ v.val
+  map_add' a b := by ext v; exact add_dotProduct a b v.val
   map_smul' c a := by ext v; simp [smul_dotProduct]
 
 theorem subgroupComplementEvalMap_def (H : Subgroup Fˣ)
     (S : Fin h → Submodule F (Fin k → F)) :
     subgroupComplementEvalMap H S =
-      { toFun := fun a v ↦ a ⬝ᵥ v.1
-        map_add' := fun a b ↦ by ext v; exact add_dotProduct a b v.1
+      { toFun := fun a v ↦ a ⬝ᵥ v.val
+        map_add' := fun a b ↦ by ext v; exact add_dotProduct a b v.val
         map_smul' := fun c a ↦ by ext v; simp [smul_dotProduct] } := rfl
 
 @[simp, grind =]
 theorem subgroupComplementEvalMap_apply (H : Subgroup Fˣ)
     (S : Fin h → Submodule F (Fin k → F)) (a : Fin k → F) (v : SubgroupComplementCoord H S) :
-    subgroupComplementEvalMap H S a v = a ⬝ᵥ v.1 := rfl
+    subgroupComplementEvalMap H S a v = a ⬝ᵥ v.val := rfl
 
 /-- The modified affine subspace-complement linear code obtained by restricting column scalars
 to a multiplicative subgroup `H : Subgroup Fˣ`. -/
@@ -221,7 +226,7 @@ theorem mem_orthAvoidSet {S : Fin h → Submodule F (Fin k → F)} {a : Fin k �
 theorem orthAvoidSet_zero (S : Fin h → Submodule F (Fin k → F)) :
     orthAvoidSet S (0 : Fin k → F) = ∅ := by
   ext j
-  simp [mem_orthAvoidSet, IsConcreteLE.le_iff]
+  simp [mem_orthAvoidSet, le_iff_mem_imp_mem]
 
 end SubspaceComplementDefs
 
@@ -235,21 +240,21 @@ variable {F : Type*} [Field F] {k h : ℕ}
 `SubgroupComplementCoord ⊤ S`. -/
 noncomputable def subspaceComplementEquivTopSubgroup (S : Fin h → Submodule F (Fin k → F)) :
     SubspaceComplementCoord S ≃ SubgroupComplementCoord (⊤ : Subgroup Fˣ) S where
-  toFun v := ⟨v.1, by
-    obtain ⟨u, hu⟩ := Projectivization.exists_smul_eq_mk_rep F v.1 v.2.1
-    have hveq : v.1 = ((u⁻¹ : Fˣ) : F) • (Projectivization.mk F v.1 v.2.1).rep := by
+  toFun v := ⟨v.val, by
+    obtain ⟨u, hu⟩ := Projectivization.exists_smul_eq_mk_rep F v.val v.property.1
+    have hveq : v.val = ((u⁻¹ : Fˣ) : F) • (Projectivization.mk F v.val v.property.1).rep := by
       rw [← Units.smul_def, ← hu, inv_smul_smul]
-    refine ⟨⟨u⁻¹, Subgroup.mem_top _⟩, Projectivization.mk F v.1 v.2.1,
-      fun i hle ↦ v.2.2 i ?_, hveq⟩
-    have hmem : (Projectivization.mk F v.1 v.2.1).rep ∈ S i :=
+    refine ⟨⟨u⁻¹, Subgroup.mem_top _⟩, Projectivization.mk F v.val v.property.1,
+      fun i hle ↦ v.property.2 i ?_, hveq⟩
+    have hmem : (Projectivization.mk F v.val v.property.1).rep ∈ S i :=
       (rep_mem_iff_submodule_le _ (S i)).mpr hle
     exact hveq ▸ (S i).smul_mem ((u⁻¹ : Fˣ) : F) hmem⟩
-  invFun v := ⟨v.1, by
-    obtain ⟨u, P, hP, hveq⟩ := v.2
+  invFun v := ⟨v.val, by
+    obtain ⟨u, P, hP, hveq⟩ := v.property
     rw [hveq]
-    refine ⟨smul_ne_zero u.1.ne_zero P.rep_ne_zero, fun i hmem ↦ hP i ?_⟩
+    refine ⟨smul_ne_zero u.val.ne_zero P.rep_ne_zero, fun i hmem ↦ hP i ?_⟩
     rw [← rep_mem_iff_submodule_le]
-    have hin : ((u.1⁻¹ : Fˣ) : F) • ((u.1 : F) • P.rep) ∈ S i := (S i).smul_mem _ hmem
+    have hin : ((u.val⁻¹ : Fˣ) : F) • ((u.val : F) • P.rep) ∈ S i := (S i).smul_mem _ hmem
     simpa [smul_smul] using hin⟩
   left_inv _ := SubspaceComplementCoord.ext rfl
   right_inv _ := SubgroupComplementCoord.ext rfl
@@ -257,13 +262,13 @@ noncomputable def subspaceComplementEquivTopSubgroup (S : Fin h → Submodule F 
 @[simp, grind =]
 theorem subspaceComplementEquivTopSubgroup_apply_coe
     (S : Fin h → Submodule F (Fin k → F)) (v : SubspaceComplementCoord S) :
-    (subspaceComplementEquivTopSubgroup S v).1 = v.1 := rfl
+    (subspaceComplementEquivTopSubgroup S v).val = v.val := rfl
 
 @[simp, grind =]
 theorem subspaceComplementEquivTopSubgroup_symm_apply_coe
     (S : Fin h → Submodule F (Fin k → F))
     (v : SubgroupComplementCoord (⊤ : Subgroup Fˣ) S) :
-    ((subspaceComplementEquivTopSubgroup S).symm v).1 = v.1 := rfl
+    ((subspaceComplementEquivTopSubgroup S).symm v).val = v.val := rfl
 
 /-- `subspaceComplementCode S` is permutation-equivalent to `subgroupComplementCode ⊤ S`. -/
 theorem isPermutationEquivalent_subspaceComplementCode
@@ -274,7 +279,7 @@ theorem isPermutationEquivalent_subspaceComplementCode
   rw [isPermutationEquivalent_iff]
   refine ⟨e, ?_⟩
   ext w
-  simp only [Submodule.mem_map, LinearEquiv.coe_coe, mem_subspaceComplementCode,
+  simp only [Submodule.mem_map, LinearEquiv.coe_toLinearMap, mem_subspaceComplementCode,
     mem_subgroupComplementCode]
   constructor
   · rintro ⟨_, ⟨a, rfl⟩, rfl⟩
@@ -330,24 +335,24 @@ private noncomputable def subgroupComplementCoordEquivAndUnit (H : Subgroup Fˣ)
     {σ : SubgroupComplementCoord H S ≃
         (Nat.card H • solomonStifflerMultiset 1 S).Coord //
       ∃ u : SubgroupComplementCoord H S → Fˣ,
-        ∀ v : SubgroupComplementCoord H S, v.1 = (u v : F) • (σ v).1.rep} := by
+        ∀ v : SubgroupComplementCoord H S, v.val = (u v : F) • (σ v).1.rep} := by
   classical
   let _ : Fintype H := Fintype.ofFinite H
   let eH : ↥H ≃ Fin (Nat.card H) :=
     (Fintype.equivFin H).trans (finCongr Nat.card_eq_fintype_card.symm)
   let PSub := {P : Projectivization F (Fin k → F) // ∀ i : Fin h, ¬ P.submodule ≤ S i}
   let g : ↥H × PSub → SubgroupComplementCoord H S :=
-    fun p ↦ ⟨(p.1.1 : F) • p.2.1.rep, ⟨p.1, p.2.1, p.2.2, rfl⟩⟩
+    fun p ↦ ⟨(p.1.val : F) • p.2.val.rep, ⟨p.1, p.2.val, p.2.property, rfl⟩⟩
   have hg_bij : Function.Bijective g := by
     refine ⟨fun p₁ p₂ hp ↦ ?_, fun v ↦ ?_⟩
     · have hv := congrArg Subtype.val hp
       obtain ⟨hu, hP⟩ := unit_smul_rep_inj hv
       exact Prod.ext (Subtype.ext hu) (Subtype.ext hP)
-    · obtain ⟨u, P, hP, huv⟩ := v.2
+    · obtain ⟨u, P, hP, huv⟩ := v.property
       exact ⟨⟨u, ⟨P, hP⟩⟩, SubgroupComplementCoord.ext huv.symm⟩
   let e1 : SubgroupComplementCoord H S ≃ ↥H × PSub := (Equiv.ofBijective g hg_bij).symm
   have he1_val : ∀ v : SubgroupComplementCoord H S,
-      v.1 = ((e1 v).1.1 : F) • (e1 v).2.1.rep := fun v ↦
+      v.val = ((e1 v).1.val : F) • (e1 v).2.val.rep := fun v ↦
     (congrArg Subtype.val ((Equiv.ofBijective g hg_bij).apply_symm_apply v)).symm
   let M := Nat.card H • solomonStifflerMultiset 1 S
   have hM_pos : ∀ P : Projectivization F (Fin k → F),
@@ -357,14 +362,14 @@ private noncomputable def subgroupComplementCoordEquivAndUnit (H : Subgroup Fˣ)
       (∀ i : Fin h, ¬ P.submodule ≤ S i) → M P = Nat.card H := fun P hP ↦ by
     rw [hM_pos P]; simp [hP]
   let f2 : ↥H × PSub → M.Coord := fun p ↦
-    ⟨p.2.1, Fin.cast (hcastM p.2.1 p.2.2).symm (eH p.1)⟩
+    ⟨p.2.val, Fin.cast (hcastM p.2.val p.2.property).symm (eH p.1)⟩
   have hf2_bij : Function.Bijective f2 := by
     refine ⟨fun p₁ p₂ hp ↦ ?_, fun ⟨P, idx⟩ ↦ ?_⟩
-    · have hP : p₁.2.1 = p₂.2.1 := congrArg Sigma.fst hp
+    · have hP : p₁.2.val = p₂.2.val := congrArg Sigma.fst hp
       have hPsub : p₁.2 = p₂.2 := Subtype.ext hP
       have hcast : ∀ (q : PSub), q = p₁.2 → ∀ (i₁ : Fin (Nat.card H)),
-          (⟨p₁.2.1, Fin.cast (hcastM p₁.2.1 p₁.2.2).symm i₁⟩ : M.Coord) =
-            ⟨q.1, Fin.cast (hcastM q.1 q.2).symm (eH p₂.1)⟩ →
+          (⟨p₁.2.val, Fin.cast (hcastM p₁.2.val p₁.2.property).symm i₁⟩ : M.Coord) =
+            ⟨q.val, Fin.cast (hcastM q.val q.property).symm (eH p₂.1)⟩ →
           i₁ = eH p₂.1 := by
         rintro q rfl i₁ h1
         have hs := eq_of_heq (Sigma.ext_iff.mp h1).2
@@ -380,8 +385,8 @@ private noncomputable def subgroupComplementCoordEquivAndUnit (H : Subgroup Fˣ)
       refine Sigma.ext rfl (heq_of_eq ?_)
       simp [f2, idx']
   let σ : SubgroupComplementCoord H S ≃ M.Coord := e1.trans (Equiv.ofBijective f2 hf2_bij)
-  refine ⟨σ, fun v ↦ (e1 v).1.1, fun v ↦ ?_⟩
-  have hfst : (σ v).1 = (e1 v).2.1 := rfl
+  refine ⟨σ, fun v ↦ (e1 v).1.val, fun v ↦ ?_⟩
+  have hfst : (σ v).1 = (e1 v).2.val := rfl
   rw [hfst]
   exact he1_val v
 
@@ -395,7 +400,7 @@ theorem isMonomialEquivalent_subgroupComplementCode (H : Subgroup Fˣ)
   rw [isMonomialEquivalent_iff]
   refine ⟨fun v ↦ (u v)⁻¹, σ, ?_⟩
   ext w
-  simp only [Submodule.mem_map, LinearEquiv.coe_coe, mem_subgroupComplementCode,
+  simp only [Submodule.mem_map, LinearEquiv.coe_toLinearMap, mem_subgroupComplementCode,
     PointMultiset.mem_toLinearCode]
   constructor
   · rintro ⟨_, ⟨a, rfl⟩, rfl⟩
@@ -682,14 +687,14 @@ theorem card_filter_orthAvoidSet_of_iSupIndep {S : Fin h → Submodule F (Fin k 
   classical
   let φ : (Fin k → F) →ₗ[F] (Π j : Fin h, S j →ₗ[F] F) :=
     { toFun := fun a j ↦
-        ({ toFun := fun v ↦ a ⬝ᵥ v.1
-           map_add' := fun x y ↦ dotProduct_add a x.1 y.1
+        ({ toFun := fun v ↦ a ⬝ᵥ v.val
+           map_add' := fun x y ↦ dotProduct_add a x.val y.val
            map_smul' := fun c x ↦ by simp [dotProduct_smul] } : S j →ₗ[F] F)
-      map_add' := fun a b ↦ by ext j x; exact add_dotProduct a b x.1
+      map_add' := fun a b ↦ by ext j x; exact add_dotProduct a b x.val
       map_smul' := fun c a ↦ by ext j x; simp [smul_dotProduct] }
   have hsum_map_le : ∀ a : Fin k → F, ∀ j : Fin h, φ a j = 0 ↔ S j ≤ orthHyperplane a :=
     fun a j ↦ ⟨fun h v hv ↦ by simpa [φ] using LinearMap.ext_iff.mp h ⟨v, hv⟩,
-      fun h ↦ LinearMap.ext fun v ↦ h v.2⟩
+      fun h ↦ LinearMap.ext fun v ↦ h v.property⟩
   have hsurj : Function.Surjective φ := by
     intro g
     let gSum : (Π₀ j : Fin h, ↥(S j)) →ₗ[F] F := DFinsupp.lsum F g
@@ -702,19 +707,19 @@ theorem card_filter_orthAvoidSet_of_iSupIndep {S : Fin h → Submodule F (Fin k 
     let a : Fin k → F := fun i ↦ f (Pi.single i 1)
     refine ⟨a, ?_⟩
     ext j x
-    have hx : f x.1 = g j x := by
+    have hx : f x.val = g j x := by
       have h1 := LinearMap.congr_fun hfLeft (DFinsupp.single j x)
       rw [LinearMap.comp_apply, LinearMap.id_apply] at h1
-      have hls : lsum (DFinsupp.single j x) = x.1 := by simp [lsum]
+      have hls : lsum (DFinsupp.single j x) = x.val := by simp [lsum]
       have hgs : gSum (DFinsupp.single j x) = g j x := by simp [gSum]
-      calc f x.1 = gSum (fLeft (lsum (DFinsupp.single j x))) := by simp [f, hls]
+      calc f x.val = gSum (fLeft (lsum (DFinsupp.single j x))) := by simp [f, hls]
         _ = gSum (DFinsupp.single j x) := by rw [h1]
         _ = g j x := hgs
-    have hdot : a ⬝ᵥ x.1 = f x.1 := by
-      calc a ⬝ᵥ x.1 = ∑ i : Fin k, (x.1 i) • f (Pi.single i 1) := by
+    have hdot : a ⬝ᵥ x.val = f x.val := by
+      calc a ⬝ᵥ x.val = ∑ i : Fin k, (x.val i) • f (Pi.single i 1) := by
             simp [a, dotProduct, mul_comm, smul_eq_mul]
-        _ = f (∑ i : Fin k, (x.1 i) • Pi.single i 1) := by rw [map_sum]; simp [map_smul]
-        _ = f x.1 := by
+        _ = f (∑ i : Fin k, (x.val i) • Pi.single i 1) := by rw [map_sum]; simp [map_smul]
+        _ = f x.val := by
             congr 1
             funext m
             simp [Finset.sum_apply, Pi.single_apply]
@@ -932,8 +937,8 @@ theorem isProjective_pointMultiset_toLinearCode {F : Type*} [Field F] {k : ℕ}
     rcases y with ⟨Py, iy⟩
     dsimp only at hP
     subst hP
-    have hix : ix.1 = 0 := by have := hm Px; omega
-    have hiy : iy.1 = 0 := by have := hm Px; omega
+    have hix : ix.val = 0 := by have := hm Px; omega
+    have hiy : iy.val = 0 := by have := hm Px; omega
     congr 1
     exact Fin.ext (hix.trans hiy.symm)
   have hall : ∀ b : Fin k → F, b ⬝ᵥ (x.1.rep - a • y.1.rep) = 0 := fun b ↦ by
@@ -974,7 +979,8 @@ theorem exists_iSupIndep_subspaces {F : Type*} [Field F] {k h : ℕ} {u : Fin h 
       · exact hj1.trans h12
     have hsum := Finset.sum_le_sum_of_subset hsub (f := u)
     rwa [Finset.sum_insert (by simp), add_comm] at hsum
-  let coordSet : Fin h → Set (Fin k) := fun i ↦ {m : Fin k | off i ≤ m.1 ∧ m.1 < off i + u i}
+  let coordSet : Fin h → Set (Fin k) :=
+    fun i ↦ {m : Fin k | off i ≤ m.val ∧ m.val < off i + u i}
   have hdisj_set : ∀ {i₁ i₂ : Fin h}, i₁ ≠ i₂ → Disjoint (coordSet i₁) (coordSet i₂) := by
     intro i₁ i₂ hne
     rw [Set.disjoint_left]
@@ -1004,25 +1010,25 @@ theorem exists_iSupIndep_subspaces {F : Type*} [Field F] {k h : ℕ} {u : Fin h 
       simpa [hm] using hmem
   · let e : (Fin (u i) → F) ≃ₗ[F] ↥(S i) :=
       { toFun := fun x ↦ ⟨fun m ↦ if hm : m ∈ coordSet i then
-            x ⟨m.1 - off i, by have := hm.1; have := hm.2; omega⟩ else 0,
+            x ⟨m.val - off i, by have := hm.1; have := hm.2; omega⟩ else 0,
           Submodule.mem_pi.mpr fun m _ ↦ by
             by_cases hm : m ∈ coordSet i <;> simp [hm]⟩
-        invFun := fun y t ↦ y.1 ⟨off i + t.1, by have := hoff_add i; have := t.2; omega⟩
+        invFun := fun y t ↦ y.val ⟨off i + t.val, by have := hoff_add i; have := t.isLt; omega⟩
         map_add' := fun x y ↦ Subtype.ext <| funext fun m ↦ by
           by_cases hm : m ∈ coordSet i <;> simp [hm]
         map_smul' := fun c x ↦ Subtype.ext <| funext fun m ↦ by
           by_cases hm : m ∈ coordSet i <;> simp [hm]
         left_inv := fun x ↦ funext fun t ↦ by
-          have hm : (⟨off i + t.1, by have := hoff_add i; have := t.2; omega⟩ : Fin k) ∈
+          have hm : (⟨off i + t.val, by have := hoff_add i; have := t.isLt; omega⟩ : Fin k) ∈
               coordSet i := by
-            simp [coordSet, t.2]
+            simp [coordSet, t.isLt]
           simp [hm]
         right_inv := fun y ↦ Subtype.ext <| funext fun m ↦ by
           by_cases hm : m ∈ coordSet i
           · simp only [hm, ↓reduceDIte]
-            exact congrArg y.1 (Fin.ext (Nat.add_sub_of_le hm.1))
+            exact congrArg y.val (Fin.ext (Nat.add_sub_of_le hm.1))
           · simp only [hm, ↓reduceDIte]
-            have hmem := Submodule.mem_pi.mp y.2 m (Set.mem_univ m)
+            have hmem := Submodule.mem_pi.mp y.property m (Set.mem_univ m)
             simp only [hm, ↓reduceIte, Submodule.mem_bot] at hmem
             exact hmem.symm }
     rw [← LinearEquiv.finrank_eq e, Module.finrank_fin_fun]
@@ -1069,17 +1075,17 @@ theorem exists_three_subspaces_disjoint_one_two {F : Type*} [Field F] {m : ℕ} 
         Module.finrank F (S 2) = m := by
   let S0 : Submodule F (Fin (m + 2) → F) := Submodule.span F {fun _ ↦ (1 : F)}
   let S1 : Submodule F (Fin (m + 2) → F) :=
-    Submodule.pi Set.univ fun t ↦ if t.1 < 2 then (⊤ : Submodule F F) else ⊥
+    Submodule.pi Set.univ fun t ↦ if t.val < 2 then (⊤ : Submodule F F) else ⊥
   let S2 : Submodule F (Fin (m + 2) → F) :=
-    Submodule.pi Set.univ fun t ↦ if 2 ≤ t.1 then (⊤ : Submodule F F) else ⊥
+    Submodule.pi Set.univ fun t ↦ if 2 ≤ t.val then (⊤ : Submodule F F) else ⊥
   let S : Fin 3 → Submodule F (Fin (m + 2) → F) := ![S0, S1, S2]
   have h12 : Disjoint S1 S2 := by
     rw [Submodule.disjoint_def]
     intro x hx1 hx2
     ext t
-    by_cases ht : t.1 < 2
+    by_cases ht : t.val < 2
     · have hmem := Submodule.mem_pi.mp hx2 t (Set.mem_univ t)
-      simp only [show ¬ 2 ≤ t.1 by omega, ↓reduceIte, Submodule.mem_bot] at hmem
+      simp only [show ¬ 2 ≤ t.val by omega, ↓reduceIte, Submodule.mem_bot] at hmem
       exact hmem
     · have hmem := Submodule.mem_pi.mp hx1 t (Set.mem_univ t)
       simp only [ht, ↓reduceIte, Submodule.mem_bot] at hmem
@@ -1104,43 +1110,43 @@ theorem exists_three_subspaces_disjoint_one_two {F : Type*} [Field F] {m : ℕ} 
     finrank_span_singleton (fun h ↦ one_ne_zero (congrFun h ⟨0, by omega⟩))
   have hdim1 : Module.finrank F S1 = 2 := by
     let e : (Fin 2 → F) ≃ₗ[F] ↥S1 :=
-      { toFun := fun x ↦ ⟨fun t ↦ if ht : t.1 < 2 then x ⟨t.1, ht⟩ else 0,
-          Submodule.mem_pi.mpr fun t _ ↦ by by_cases ht : t.1 < 2 <;> simp [ht]⟩
-        invFun := fun y t ↦ y.1 ⟨t.1, by omega⟩
+      { toFun := fun x ↦ ⟨fun t ↦ if ht : t.val < 2 then x ⟨t.val, ht⟩ else 0,
+          Submodule.mem_pi.mpr fun t _ ↦ by by_cases ht : t.val < 2 <;> simp [ht]⟩
+        invFun := fun y t ↦ y.val ⟨t.val, by omega⟩
         map_add' := fun x y ↦ Subtype.ext <| funext fun t ↦ by
-          by_cases ht : t.1 < 2
+          by_cases ht : t.val < 2
           · simp only [ht, ↓reduceDIte, Pi.add_apply, Submodule.coe_add]
           · simp only [ht, ↓reduceDIte, Pi.add_apply, Submodule.coe_add, add_zero]
         map_smul' := fun c x ↦ Subtype.ext <| funext fun t ↦ by
-          by_cases ht : t.1 < 2
+          by_cases ht : t.val < 2
           · simp only [ht, ↓reduceDIte, Pi.smul_apply, SetLike.val_smul, RingHom.id_apply]
           · simp only [ht, ↓reduceDIte, Pi.smul_apply, SetLike.val_smul, RingHom.id_apply,
               smul_zero]
-        left_inv := fun x ↦ funext fun t ↦ by simp [t.2]
+        left_inv := fun x ↦ funext fun t ↦ by simp [t.isLt]
         right_inv := fun y ↦ Subtype.ext <| funext fun t ↦ by
-          by_cases ht : t.1 < 2
+          by_cases ht : t.val < 2
           · simp only [ht, ↓reduceDIte]
           · simp only [ht, ↓reduceDIte]
-            have hmem := Submodule.mem_pi.mp y.2 t (Set.mem_univ t)
+            have hmem := Submodule.mem_pi.mp y.property t (Set.mem_univ t)
             simp only [ht, ↓reduceIte, Submodule.mem_bot] at hmem
             exact hmem.symm }
     rw [← LinearEquiv.finrank_eq e, Module.finrank_fin_fun]
   have hdim2 : Module.finrank F S2 = m := by
     let e : (Fin m → F) ≃ₗ[F] ↥S2 :=
-      { toFun := fun x ↦ ⟨fun t ↦ if ht : 2 ≤ t.1 then x ⟨t.1 - 2, by omega⟩ else 0,
-          Submodule.mem_pi.mpr fun t _ ↦ by by_cases ht : 2 ≤ t.1 <;> simp [ht]⟩
-        invFun := fun y t ↦ y.1 ⟨t.1 + 2, by have := t.2; omega⟩
+      { toFun := fun x ↦ ⟨fun t ↦ if ht : 2 ≤ t.val then x ⟨t.val - 2, by omega⟩ else 0,
+          Submodule.mem_pi.mpr fun t _ ↦ by by_cases ht : 2 ≤ t.val <;> simp [ht]⟩
+        invFun := fun y t ↦ y.val ⟨t.val + 2, by have := t.isLt; omega⟩
         map_add' := fun x y ↦ Subtype.ext <| funext fun t ↦ by
-          by_cases ht : 2 ≤ t.1 <;> simp [ht]
+          by_cases ht : 2 ≤ t.val <;> simp [ht]
         map_smul' := fun c x ↦ Subtype.ext <| funext fun t ↦ by
-          by_cases ht : 2 ≤ t.1 <;> simp [ht]
+          by_cases ht : 2 ≤ t.val <;> simp [ht]
         left_inv := fun x ↦ funext fun t ↦ by simp
         right_inv := fun y ↦ Subtype.ext <| funext fun t ↦ by
-          by_cases ht : 2 ≤ t.1
+          by_cases ht : 2 ≤ t.val
           · simp only [ht, ↓reduceDIte]
-            exact congrArg y.1 (Fin.ext (Nat.sub_add_cancel ht))
+            exact congrArg y.val (Fin.ext (Nat.sub_add_cancel ht))
           · simp only [ht, ↓reduceDIte]
-            have hmem := Submodule.mem_pi.mp y.2 t (Set.mem_univ t)
+            have hmem := Submodule.mem_pi.mp y.property t (Set.mem_univ t)
             simp only [ht, ↓reduceIte, Submodule.mem_bot] at hmem
             exact hmem.symm }
     rw [← LinearEquiv.finrank_eq e, Module.finrank_fin_fun]
@@ -1288,12 +1294,13 @@ theorem hasLinearCodeParams_puncture_of_lt {F : Type*} [Field F] [DecidableEq F]
   classical
   rw [hasLinearCodeParams_iff] at hC
   obtain ⟨C, hdim, hdist⟩ := hC
-  let s : Set (Fin n) := {i : Fin n | r ≤ i.1}
+  let s : Set (Fin n) := {i : Fin n | r ≤ i.val}
   have hcard_s : Fintype.card ↥s = n - r := by
     have hbij : ↥s ≃ Fin (n - r) :=
-      { toFun := fun i ↦ ⟨i.1.1 - r, by have h1 : r ≤ i.1.1 := i.2; have h2 := i.1.2; omega⟩
-        invFun := fun j ↦ ⟨⟨r + j.1, by have := j.2; omega⟩, by simp [s]⟩
-        left_inv := fun i ↦ Subtype.ext (Fin.ext (Nat.add_sub_of_le i.2))
+      { toFun := fun i ↦ ⟨i.val.val - r, by
+          have h1 : r ≤ i.val.val := i.property; have h2 := i.val.isLt; omega⟩
+        invFun := fun j ↦ ⟨⟨r + j.val, by have := j.isLt; omega⟩, by simp [s]⟩
+        left_inv := fun i ↦ Subtype.ext (Fin.ext (Nat.add_sub_of_le i.property))
         right_inv := fun j ↦ Fin.ext (by simp) }
     rw [Fintype.card_congr hbij, Fintype.card_fin]
   have hcard_compl : Fintype.card ↥sᶜ = r := by

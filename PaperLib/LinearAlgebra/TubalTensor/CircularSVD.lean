@@ -40,6 +40,12 @@ Hoffman–Wielandt inequality.
   `TubalTensor.ltnnProx_def`, `TubalTensor.ltnnProx_eq_tProd`,
   `TubalTensor.singularValues_frontalSlice_mode3DFT_ltnnProx`,
   `TubalTensor.frobNorm_sq_add_ltnnNorm_prox_le`, `TubalTensor.ltnnProx_isMin`.
+
+## References
+
+* Jun Zhang, Chao Yi, Mingxi Ma, Mengling He, Chao Wang, *Low-rankness and Smoothness Meet
+  Subspace: A Unified Tensor Regularization for Hyperspectral Image Super-resolution*,
+  arXiv:2508.03049 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -334,14 +340,14 @@ def canonicalRealTSVD [NeZero I₃] (X : Tensor3 ℝ I₁ I₂ I₃) : RealTSVD 
       exact hspec.2.2.2.1
     fourier_diag_re := fun j k ↦ by
       rw [frontalSlice_mode3DFT_eq_fft3,
-        hspec.2.2.2.2 k ⟨j, lt_of_lt_of_le j.2 (min_le_left _ _)⟩
-          ⟨j, lt_of_lt_of_le j.2 (min_le_right _ _)⟩,
+        hspec.2.2.2.2 k ⟨j, lt_of_lt_of_le j.isLt (min_le_left _ _)⟩
+          ⟨j, lt_of_lt_of_le j.isLt (min_le_right _ _)⟩,
         ite_eq_left rfl, Complex.ofReal_re]
       exact LinearMap.singularValues_nonneg _ _
     fourier_diag_im := fun j k ↦ by
       rw [frontalSlice_mode3DFT_eq_fft3,
-        hspec.2.2.2.2 k ⟨j, lt_of_lt_of_le j.2 (min_le_left _ _)⟩
-          ⟨j, lt_of_lt_of_le j.2 (min_le_right _ _)⟩,
+        hspec.2.2.2.2 k ⟨j, lt_of_lt_of_le j.isLt (min_le_left _ _)⟩
+          ⟨j, lt_of_lt_of_le j.isLt (min_le_right _ _)⟩,
         ite_eq_left rfl, Complex.ofReal_im] }
 
 /-- Every real third-order tensor (`0 < I₃`) admits a `TubalTensor.RealTSVD` factorization. -/
@@ -658,7 +664,7 @@ theorem frobNorm_sq_add_ltnnNorm_prox_le {τ ε : ℝ} (hτ : 0 ≤ τ) (hε : 0
           ((Matrix.toEuclideanLin
             (frontalSlice (mode3DFT (ofRealTensor Y)) k)).singularValues (l : ℕ)) :=
     fun k l ↦ singularValues_frontalSlice_mode3DFT_ltnnProx hτ hε Y k
-      ⟨l, lt_of_lt_of_le l.2 (min_le_right _ _)⟩
+      ⟨l, lt_of_lt_of_le l.isLt (min_le_right _ _)⟩
   have hL :
       (1 / 2 : ℝ) * frobNorm (ltnnProx τ ε Y - Y) ^ 2 + τ * ltnnNorm ε (ltnnProx τ ε Y) =
         (1 / (I₃ : ℝ)) * ∑ k : Fin I₃, ∑ l : Fin (min I₁ I₂),

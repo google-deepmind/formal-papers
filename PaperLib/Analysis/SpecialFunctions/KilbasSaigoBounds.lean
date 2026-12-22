@@ -26,6 +26,12 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   homogeneous scalar Riemann–Liouville fractional differential equation
   $(D_{0^+}^\alpha y)(t) + \lambda t^\beta y(t) = 0$ on $(0, T]$ with vanishing boundary trace
   $(I_{0^+}^{1 - \alpha} y)(0) = 0$.
+
+## References
+
+* Ravshan Ashurov, Yusuf Fayziev, Muattar Khudoykulova, *Forward and Inverse Problems for
+  Subdiffusion Equation with Time-Dependent Coefficients*, arXiv:2304.00998 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

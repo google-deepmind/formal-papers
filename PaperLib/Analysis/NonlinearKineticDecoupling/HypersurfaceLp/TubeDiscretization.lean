@@ -5,6 +5,8 @@ public import PaperLib.Analysis.NonlinearKineticDecoupling.HypersurfaceLp.BallFu
 public import PaperLib.Analysis.HarmonicAnalysis.PolynomialWeight
 public import PaperLib.Analysis.HarmonicAnalysis.SchwartzSlicing
 
+import TauCeti.Analysis.MeanInequalities
+
 /-!
 # Anisotropic Tube Discretization and Dyadic Scale Hierarchy
 
@@ -17,18 +19,16 @@ Bourgain–Demeter ball-inflation engine for `modelQuadPhase m s`:
 2. **Dyadic scale hierarchy**: recursive scales `levelScale K k = K^(2^(k + 1))` and disjoint child
    partitions `levelChildren m K k a` with exact cardinality, bucket summation, and sharp center
    distance bounds.
-3. **Tube $L^2$ discretization**: `tubeL2` cell averages, unconditional Hölder inequality
-   `ennreal_tsum_rpow_mul_rpow_le`, anisotropic constancy discretization `ballL2Avg_le_tube_sum`,
-   and lattice summation `tsum_tubeL2_rpow_le`.
+3. **Tube $L^2$ discretization**: `tubeL2` cell averages, anisotropic constancy discretization
+   `ballL2Avg_le_tube_sum`, and lattice summation `tsum_tubeL2_rpow_le`.
 
 ## Main declarations
 
 * `MeasureTheory.tubeFrameVec`, `MeasureTheory.tubeFrame`: orthonormal frame vectors and linear
   isometry equivalence in `ℝ^(m + 1)` aligning the last basis vector with a unit normal `n`,
-  together with `MeasureTheory.finrank_orth_span_eq`, `MeasureTheory.tubeFrameVec_orthonormal`,
-  `MeasureTheory.tubeFrameVec_span_orth`, `MeasureTheory.tubeFrame_single_last`,
-  `MeasureTheory.tubeFrame_symm_last`, `MeasureTheory.tubeFrame_liftHoriz_eq_add`, and
-  `MeasureTheory.norm_horiz_tubeFrame_symm`.
+  together with `MeasureTheory.tubeFrameVec_orthonormal`, `MeasureTheory.tubeFrameVec_span_orth`,
+  `MeasureTheory.tubeFrame_single_last`, `MeasureTheory.tubeFrame_symm_last`,
+  `MeasureTheory.tubeFrame_liftHoriz_eq_add`, and `MeasureTheory.norm_horiz_tubeFrame_symm`.
 * `MeasureTheory.tubeCell`, `MeasureTheory.measurableSet_tubeCell`,
   `MeasureTheory.lintegral_eq_tsum_tubeCell`, `MeasureTheory.lintegral_polyWeight_tubeCell_le`:
   measurable lattice partition of `ℝ^(m + 1)` into tubes oriented along `n` and uniform tube-cell
@@ -43,11 +43,10 @@ Bourgain–Demeter ball-inflation engine for `modelQuadPhase m s`:
   `MeasureTheory.levelScale_mono`, `MeasureTheory.card_levelChildren`,
   `MeasureTheory.sum_levelChildren_bucket`, `MeasureTheory.gridCenter_child_dist_sharp`,
   `MeasureTheory.levelChildren_center_mem_cube`).
-* `MeasureTheory.tubeL2`, `MeasureTheory.tubeL2_ne_top`,
-  `MeasureTheory.ennreal_tsum_rpow_mul_rpow_le`, `MeasureTheory.ballL2Avg_le_tube_sum`,
-  `MeasureTheory.tsum_tubeL2_rpow_le`: weighted tube $L^2$ cell averages, `tsum` Hölder
-  inequality in `ℝ≥0∞`, ball-to-tube discretization via anisotropic constancy, and critical
-  $(2, p)$ Hölder splitting over the transverse lattice.
+* `MeasureTheory.tubeL2`, `MeasureTheory.tubeL2_ne_top`, `MeasureTheory.ballL2Avg_le_tube_sum`,
+  `MeasureTheory.tsum_tubeL2_rpow_le`: weighted tube $L^2$ cell averages, ball-to-tube
+  discretization via anisotropic constancy, and critical $(2, p)$ Hölder splitting over the
+  transverse lattice.
 -/
 
 open scoped ENNReal NNReal RealInnerProductSpace FourierTransform Pointwise SchwartzMap
@@ -62,29 +61,22 @@ open PaperLib.MeasureTheory
 
 section TubeDiscretization
 
-/-- The orthogonal complement of the line spanned by a unit vector `n` in `ℝ^(m + 1)` has real
-dimension `m`. -/
-lemma finrank_orth_span_eq {m : ℕ} {n : EuclideanSpace ℝ (Fin (m + 1))} (hn : ‖n‖ = 1) :
-    Module.finrank ℝ (ℝ ∙ n)ᗮ = m := by
-  have hn_ne : n ≠ 0 := by intro h0; simp [h0] at hn
-  have hadd := Submodule.finrank_add_finrank_orthogonal (ℝ ∙ n)
-  have hspan : Module.finrank ℝ (ℝ ∙ n) = 1 := finrank_span_singleton hn_ne
-  have htot : Module.finrank ℝ (EuclideanSpace ℝ (Fin (m + 1))) = m + 1 :=
-    finrank_euclideanSpace_fin
-  omega
-
 /-- Orthonormal frame in `ℝ^(m + 1)` whose last vector is the unit vector `n` and whose first `m`
 vectors span the orthogonal complement `(ℝ ∙ n)ᗮ`. -/
 noncomputable def tubeFrameVec {m : ℕ} (n : EuclideanSpace ℝ (Fin (m + 1))) (hn : ‖n‖ = 1) :
     Fin (m + 1) → EuclideanSpace ℝ (Fin (m + 1)) :=
-  Fin.snoc (fun i : Fin m ↦ (((stdOrthonormalBasis ℝ (ℝ ∙ n)ᗮ).reindex
-    (finCongr (finrank_orth_span_eq hn))) i : EuclideanSpace ℝ (Fin (m + 1)))) n
+  letI : Fact (Module.finrank ℝ (EuclideanSpace ℝ (Fin (m + 1))) = m + 1) :=
+    ⟨finrank_euclideanSpace_fin⟩
+  Fin.snoc (fun i : Fin m ↦ ((OrthonormalBasis.fromOrthogonalSpanSingleton m
+    (by intro h0; simp [h0] at hn) i : (ℝ ∙ n)ᗮ) : EuclideanSpace ℝ (Fin (m + 1)))) n
 
 /-- The vectors `tubeFrameVec n hn` form an orthonormal family in `ℝ^(m + 1)`. -/
 lemma tubeFrameVec_orthonormal {m : ℕ} (n : EuclideanSpace ℝ (Fin (m + 1)))
     (hn : ‖n‖ = 1) : Orthonormal ℝ (tubeFrameVec n hn) := by
+  let : Fact (Module.finrank ℝ (EuclideanSpace ℝ (Fin (m + 1))) = m + 1) :=
+    ⟨finrank_euclideanSpace_fin⟩
   let bOrth : OrthonormalBasis (Fin m) ℝ (ℝ ∙ n)ᗮ :=
-    (stdOrthonormalBasis ℝ (ℝ ∙ n)ᗮ).reindex (finCongr (finrank_orth_span_eq hn))
+    OrthonormalBasis.fromOrthogonalSpanSingleton m (by intro h0; simp [h0] at hn)
   refine ⟨fun i ↦ ?_, fun i j hij ↦ ?_⟩
   · refine Fin.lastCases ?_ (fun k ↦ ?_) i
     · simpa [tubeFrameVec] using hn
@@ -94,11 +86,13 @@ lemma tubeFrameVec_orthonormal {m : ℕ} (n : EuclideanSpace ℝ (Fin (m + 1)))
     refine Fin.lastCases ?_ (fun k ↦ ?_) i
     · refine Fin.lastCases (fun h ↦ absurd rfl h) (fun l _ ↦ ?_) j
       simp only [tubeFrameVec, Fin.snoc_last, Fin.snoc_castSucc]
-      exact (Submodule.mem_orthogonal _ _).mp (bOrth l).2 n (Submodule.mem_span_singleton_self n)
+      exact (Submodule.mem_orthogonal _ _).mp (bOrth l).property n
+          (Submodule.mem_span_singleton_self n)
     · refine Fin.lastCases (fun _ ↦ ?_) (fun l hkl ↦ ?_) j
       · simp only [tubeFrameVec, Fin.snoc_last, Fin.snoc_castSucc]
         rw [real_inner_comm]
-        exact (Submodule.mem_orthogonal _ _).mp (bOrth k).2 n (Submodule.mem_span_singleton_self n)
+        exact (Submodule.mem_orthogonal _ _).mp (bOrth k).property n
+            (Submodule.mem_span_singleton_self n)
       · have hne : k ≠ l := fun h ↦ hkl (congrArg Fin.castSucc h)
         simp only [tubeFrameVec, Fin.snoc_castSucc]
         exact bOrth.orthonormal.2 hne
@@ -106,8 +100,10 @@ lemma tubeFrameVec_orthonormal {m : ℕ} (n : EuclideanSpace ℝ (Fin (m + 1)))
 /-- The span of `tubeFrameVec n hn` has trivial orthogonal complement in `ℝ^(m + 1)`. -/
 lemma tubeFrameVec_span_orth {m : ℕ} (n : EuclideanSpace ℝ (Fin (m + 1)))
     (hn : ‖n‖ = 1) : (Submodule.span ℝ (Set.range (tubeFrameVec n hn)))ᗮ = ⊥ := by
+  let : Fact (Module.finrank ℝ (EuclideanSpace ℝ (Fin (m + 1))) = m + 1) :=
+    ⟨finrank_euclideanSpace_fin⟩
   let bOrth : OrthonormalBasis (Fin m) ℝ (ℝ ∙ n)ᗮ :=
-    (stdOrthonormalBasis ℝ (ℝ ∙ n)ᗮ).reindex (finCongr (finrank_orth_span_eq hn))
+    OrthonormalBasis.fromOrthogonalSpanSingleton m (by intro h0; simp [h0] at hn)
   rw [Submodule.eq_bot_iff]
   intro x hx
   have hxn : ⟪n, x⟫ = 0 :=
@@ -648,11 +644,11 @@ lemma gridCenter_child_dist_sharp {m M₁ q : ℕ} (hM₁ : 0 < M₁) (hq : 0 < 
     (hb : b ∈ gridChildren m M₁ q a) (i : Fin m) :
     |gridCenter m (q * M₁) b i - gridCenter m M₁ a i| ≤
       (M₁ : ℝ)⁻¹ / 2 - ((q * M₁ : ℕ) : ℝ)⁻¹ / 2 := by
-  have hdiv : (b i).1 / q = (a i).1 :=
-    congrArg (fun f : Fin m → Fin (2 * M₁) ↦ (f i).1) (mem_gridChildren_iff.mp hb)
-  set rem : ℕ := (b i).1 % q
+  have hdiv : (b i).val / q = (a i).val :=
+    congrArg (fun f : Fin m → Fin (2 * M₁) ↦ (f i).val) (mem_gridChildren_iff.mp hb)
+  set rem : ℕ := (b i).val % q
   have hrem_lt : rem < q := Nat.mod_lt _ hq
-  have hb_eq : (b i).1 = q * (a i).1 + rem := by
+  have hb_eq : (b i).val = q * (a i).val + rem := by
     dsimp [rem]; rw [← hdiv, Nat.div_add_mod]
   have hMr : (0 : ℝ) < (M₁ : ℝ) := Nat.cast_pos.mpr hM₁
   have hqr : (0 : ℝ) < (q : ℝ) := Nat.cast_pos.mpr hq
@@ -706,20 +702,6 @@ end DyadicHierarchy
 
 section SingleStepBallInflation
 
-/-- Unconditional-sum (`tsum`) `(a, b)` Hölder inequality in `ℝ≥0∞` for `a, b > 0` with
-`a + b = 1`. -/
-lemma ennreal_tsum_rpow_mul_rpow_le {α : Type*} {a b : ℝ}
-    (ha : 0 < a) (hb : 0 < b) (hab : a + b = 1) (X Y : α → ℝ≥0∞) :
-    ∑' i, X i ^ a * Y i ^ b ≤ (∑' i, X i) ^ a * (∑' i, Y i) ^ b := by
-  rw [tsum_eq_iSup_sum]
-  refine iSup_le fun s ↦ ?_
-  calc ∑ i ∈ s, X i ^ a * Y i ^ b
-      ≤ (∑ i ∈ s, X i) ^ a * (∑ i ∈ s, Y i) ^ b :=
-        ennreal_sum_rpow_mul_rpow_le s ha hb hab X Y
-    _ ≤ (∑' i, X i) ^ a * (∑' i, Y i) ^ b :=
-        mul_le_mul' (ENNReal.rpow_le_rpow (sum_le_tsum s) ha.le)
-          (ENNReal.rpow_le_rpow (sum_le_tsum s) hb.le)
-
 /-- Tube-localized $L^2$ energy of `g` on `tubeCell ρ n hn w q` weighted by
 `hpPolyWt10 N₃ (ρ⁻¹ ^ 2) w` and normalized by `ρ^(m + 2)`. -/
 noncomputable def tubeL2 {m : ℕ} (ρ N₃ : ℝ)
@@ -740,7 +722,7 @@ lemma tubeL2_ne_top {m : ℕ} {ρ N₃ : ℝ} (hρ : 0 < ρ) (hN₃ : 0 ≤ N₃
       (2 : ℝ) < ⊤ := by
     have hint : Integrable (fun z : EuclideanSpace ℝ (Fin (m + 1)) ↦ ‖g z‖ ^ 2) volume :=
       (memLp_two_iff_integrable_sq g.continuous.norm.aestronglyMeasurable).mp
-        (g.memLp 2 volume).norm
+        (g.memLp 2 (by norm_num) volume).norm
     have hlt : ∫⁻ z : EuclideanSpace ℝ (Fin (m + 1)), ‖‖g z‖ ^ 2‖ₑ < ⊤ := hint.2
     refine lt_of_eq_of_lt ?_ hlt
     refine lintegral_congr fun z ↦ ?_
@@ -848,7 +830,7 @@ lemma ballL2Avg_le_tube_sum {m s M N₁ N₃ : ℕ} (hM : 0 < M)
   -- Step 2: Bound `ballL2Avg` by `hpPolyWt10 (2N)` integral and convert to Bochner integral.
   have hg2_int : Integrable (fun x : EuclideanSpace ℝ (Fin (m + 1)) ↦ ‖g x‖ ^ 2) volume :=
     (memLp_two_iff_integrable_sq g.continuous.norm.aestronglyMeasurable).mp
-      (g.memLp 2 volume).norm
+      (g.memLp 2 (by norm_num) volume).norm
   have hpw_int : Integrable (fun x : EuclideanSpace ℝ (Fin (m + 1)) ↦
       ‖g x‖ ^ 2 * hpPolyWt10 (2 * (N : ℝ)) ρ⁻¹ x₀ x) volume := by
     refine hg2_int.mono' ?_ (Filter.Eventually.of_forall fun x ↦ ?_)
@@ -1162,6 +1144,14 @@ lemma tsum_tubeL2_rpow_le {m : ℕ} (hm : 1 ≤ m) {ρ N₃ : ℝ} (hρ : 0 < ρ
           ‖g z‖ₑ ^ p * ENNReal.ofReal (hpPolyWt10 N₃ (ρ⁻¹ ^ 2) w z) := by
     dsimp [B]
     rw [ENNReal.tsum_mul_left, ← lintegral_eq_tsum_tubeCell hρ n hn w]
+  have hconj : Real.HolderConjugate α⁻¹ β⁻¹ :=
+    Real.holderConjugate_iff.mpr ⟨one_lt_inv_iff₀.mpr ⟨hα_pos, by linarith⟩, by simp [hαβ]⟩
+  have hholder : ∑' q : Fin m → ℤ, tubeL2 ρ N₃ n hn w g q ^ α * B q ^ β ≤
+      (∑' q : Fin m → ℤ, tubeL2 ρ N₃ n hn w g q) ^ α * (∑' q : Fin m → ℤ, B q) ^ β := by
+    have h := ENNReal.inner_le_Lp_mul_Lq_tsum (fun q ↦ tubeL2 ρ N₃ n hn w g q ^ α)
+      (fun q ↦ B q ^ β) hconj
+    simpa only [← ENNReal.rpow_mul, mul_inv_cancel₀ hα_pos.ne',
+      mul_inv_cancel₀ hβ_pos.ne', ENNReal.rpow_one, one_div, inv_inv] using h
   calc ∑' q : Fin m → ℤ, tubeL2 ρ N₃ n hn w g q ^ r
       ≤ ∑' q : Fin m → ℤ, ENNReal.ofReal (hpPolyWtMass14 1 N₃ ^ (α * (1 - 2 / p))) *
           (tubeL2 ρ N₃ n hn w g q ^ α * B q ^ β) := tsum_le_tsum hterm_r
@@ -1169,7 +1159,7 @@ lemma tsum_tubeL2_rpow_le {m : ℕ} (hm : 1 ≤ m) {ρ N₃ : ℝ} (hρ : 0 < ρ
           ∑' q : Fin m → ℤ, tubeL2 ρ N₃ n hn w g q ^ α * B q ^ β := ENNReal.tsum_mul_left
     _ ≤ ENNReal.ofReal (hpPolyWtMass14 1 N₃ ^ (α * (1 - 2 / p))) *
           ((∑' q : Fin m → ℤ, tubeL2 ρ N₃ n hn w g q) ^ α * (∑' q : Fin m → ℤ, B q) ^ β) :=
-        mul_le_mul_right (ennreal_tsum_rpow_mul_rpow_le hα_pos hβ_pos hαβ _ B) _
+        mul_le_mul_right hholder _
     _ = ENNReal.ofReal (hpPolyWtMass14 1 N₃ ^ (α * (1 - 2 / p))) *
           (ENNReal.ofReal (ρ ^ (m + 2)) *
             ∫⁻ z : EuclideanSpace ℝ (Fin (m + 1)),

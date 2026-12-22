@@ -154,18 +154,18 @@ private lemma flip_square_coord_eq {a b c d : H → Bool} {k₁ k₂ k₁' k₂'
   exact ⟨(hk1_mem.resolve_left hk12).symm, (hk2_mem.resolve_left hk12.symm).symm⟩
 
 private lemma carrier_edge_const [IsMedianCubeSet V] (g : V ≃ V)
-    (hg : ∀ u v : V, (diffSet (g u).1 (g v).1).ncard = (diffSet u.1 v.1).ncard)
+    (hg : ∀ u v : V, (diffSet (g u).val (g v).val).ncard = (diffSet u.val v.val).ncard)
     (h : H) : ∀ n : ℕ, ∀ {u v : H → Bool} (hu : u ∈ carrier V h) (hv : v ∈ carrier V h),
     (diffSet u v).ncard = n →
-    ∃ k : H, (g ⟨flipCoord u h, hu.2.2⟩).1 = flipCoord (g ⟨u, hu.1⟩).1 k ∧
-      (g ⟨flipCoord v h, hv.2.2⟩).1 = flipCoord (g ⟨v, hv.1⟩).1 k ∧
-      (g ⟨u, hu.1⟩).1 k = (g ⟨v, hv.1⟩).1 k := by
+    ∃ k : H, (g ⟨flipCoord u h, hu.2.2⟩).val = flipCoord (g ⟨u, hu.1⟩).val k ∧
+      (g ⟨flipCoord v h, hv.2.2⟩).val = flipCoord (g ⟨v, hv.1⟩).val k ∧
+      (g ⟨u, hu.1⟩).val k = (g ⟨v, hv.1⟩).val k := by
   intro n; induction n using Nat.strongRecOn with
   | ind n ih =>
     intro u v hu hv hcard
     by_cases huv : u = v
     · subst huv
-      have h1 : (diffSet (g ⟨u, hu.1⟩).1 (g ⟨flipCoord u h, hu.2.2⟩).1).ncard = 1 := by
+      have h1 : (diffSet (g ⟨u, hu.1⟩).val (g ⟨flipCoord u h, hu.2.2⟩).val).ncard = 1 := by
         rw [hg, diffSet_flipCoord_self, Set.ncard_singleton]
       obtain ⟨k, hk⟩ := eq_flipCoord_of_ncard_diffSet_eq_one h1
       exact ⟨k, hk, hk, rfl⟩
@@ -178,33 +178,33 @@ private lemma carrier_edge_const [IsMedianCubeSet V] (g : V ≃ V)
         rw [← hcard, diffSet_flipCoord_of_mem hh'ne, Set.ncard_sdiff_singleton_of_mem hh'ne]
         omega
       obtain ⟨k, hku', hkv, hbit'⟩ := ih _ hlt hu' hv rfl
-      have h1_u : (diffSet (g ⟨u, hu.1⟩).1 (g ⟨flipCoord u h, hu.2.2⟩).1).ncard = 1 := by
+      have h1_u : (diffSet (g ⟨u, hu.1⟩).val (g ⟨flipCoord u h, hu.2.2⟩).val).ncard = 1 := by
         rw [hg, diffSet_flipCoord_self, Set.ncard_singleton]
-      have h1_uu' : (diffSet (g ⟨u, hu.1⟩).1 (g ⟨flipCoord u h', hu'.1⟩).1).ncard = 1 := by
+      have h1_uu' : (diffSet (g ⟨u, hu.1⟩).val (g ⟨flipCoord u h', hu'.1⟩).val).ncard = 1 := by
         rw [hg, diffSet_flipCoord_self, Set.ncard_singleton]
       have hcomm : flipCoord (flipCoord u h) h' = flipCoord (flipCoord u h') h :=
         flipCoord_comm u h h'
-      have h1_uh : (diffSet (g ⟨flipCoord u h, hu.2.2⟩).1
-          (g ⟨flipCoord (flipCoord u h') h, hu'.2.2⟩).1).ncard = 1 := by
+      have h1_uh : (diffSet (g ⟨flipCoord u h, hu.2.2⟩).val
+          (g ⟨flipCoord (flipCoord u h') h, hu'.2.2⟩).val).ncard = 1 := by
         rw [hg]; dsimp only; rw [← hcomm, diffSet_flipCoord_self, Set.ncard_singleton]
       obtain ⟨k₁, hk₁⟩ := eq_flipCoord_of_ncard_diffSet_eq_one h1_u
       obtain ⟨k₂, hk₂⟩ := eq_flipCoord_of_ncard_diffSet_eq_one h1_uu'
       obtain ⟨k₂', hk₂'⟩ := eq_flipCoord_of_ncard_diffSet_eq_one h1_uh
-      have hbc2 : (diffSet (g ⟨flipCoord u h, hu.2.2⟩).1
-          (g ⟨flipCoord u h', hu'.1⟩).1).ncard = 2 := by
+      have hbc2 : (diffSet (g ⟨flipCoord u h, hu.2.2⟩).val
+          (g ⟨flipCoord u h', hu'.1⟩).val).ncard = 2 := by
         rw [hg]; dsimp only
         rw [diffSet_flipCoord_symm_pair hh'h.symm, Set.ncard_pair hh'h.symm]
-      have had2 : (diffSet (g ⟨u, hu.1⟩).1
-          (g ⟨flipCoord (flipCoord u h') h, hu'.2.2⟩).1).ncard = 2 := by
+      have had2 : (diffSet (g ⟨u, hu.1⟩).val
+          (g ⟨flipCoord (flipCoord u h') h, hu'.2.2⟩).val).ncard = 2 := by
         rw [hg]; dsimp only
         rw [diffSet_flipCoord_flipCoord hh'h, Set.ncard_pair hh'h]
       obtain ⟨hk_eq, _⟩ := flip_square_coord_eq hk₁ hk₂ hk₂' hku' hbc2 had2
       have hk12 : k₁ ≠ k₂ := by
         intro heq; subst heq
-        have heqb : (g ⟨flipCoord u h, hu.2.2⟩).1 = (g ⟨flipCoord u h', hu'.1⟩).1 :=
+        have heqb : (g ⟨flipCoord u h, hu.2.2⟩).val = (g ⟨flipCoord u h', hu'.1⟩).val :=
           hk₁.trans hk₂.symm
         rw [heqb, diffSet_self, Set.ncard_empty] at hbc2; omega
-      have hbit_u : (g ⟨u, hu.1⟩).1 k = (g ⟨flipCoord u h', hu'.1⟩).1 k := by
+      have hbit_u : (g ⟨u, hu.1⟩).val k = (g ⟨flipCoord u h', hu'.1⟩).val k := by
         rw [hk₂, flipCoord_ne _ (hk_eq.trans_ne hk12)]
       exact ⟨k, hk_eq ▸ hk₁, hkv, hbit_u.trans hbit'⟩
 
@@ -212,75 +212,76 @@ private lemma carrier_edge_const [IsMedianCubeSet V] (g : V ≃ V)
 median cube set `V ⊆ {false, true} ^ H` acts on `activeCoords V` by a signed permutation
 `(σ, ε)`, i.e., `(f v) (σ h) = xor (v h) (ε h)` for all `v ∈ V` and `h ∈ activeCoords V`. -/
 theorem exists_signedPerm_of_hammingIso [IsMedianCubeSet V] (f : V ≃ V)
-    (hf : ∀ u v : V, (diffSet (f u).1 (f v).1).ncard = (diffSet u.1 v.1).ncard) :
+    (hf : ∀ u v : V, (diffSet (f u).val (f v).val).ncard = (diffSet u.val v.val).ncard) :
     ∃ (σ : activeCoords V ≃ activeCoords V) (ε : activeCoords V → Bool),
       ∀ (v : H → Bool) (hv : v ∈ V) (h : activeCoords V),
-        (f ⟨v, hv⟩).1 (σ h).1 = xor (v h.1) (ε h) := by
+        (f ⟨v, hv⟩).val (σ h).val = xor (v h.val) (ε h) := by
   have hf_symm : ∀ u v : V,
-      (diffSet (f.symm u).1 (f.symm v).1).ncard = (diffSet u.1 v.1).ncard := fun u v ↦ by
+      (diffSet (f.symm u).val (f.symm v).val).ncard = (diffSet u.val v.val).ncard := fun u v ↦ by
     have h := hf (f.symm u) (f.symm v); simpa only [Equiv.apply_symm_apply] using h.symm
   have hex_dir : ∀ (g : V ≃ V),
-      (∀ u v : V, (diffSet (g u).1 (g v).1).ncard = (diffSet u.1 v.1).ncard) →
+      (∀ u v : V, (diffSet (g u).val (g v).val).ncard = (diffSet u.val v.val).ncard) →
       ∀ h : activeCoords V, ∃ (k : activeCoords V) (b : Bool),
-        ∀ {u : H → Bool} (hu : u ∈ carrier V h.1),
-          (g ⟨flipCoord u h.1, hu.2.2⟩).1 = flipCoord (g ⟨u, hu.1⟩).1 k.1 ∧
-          (g ⟨u, hu.1⟩).1 k.1 = b := by
+        ∀ {u : H → Bool} (hu : u ∈ carrier V h.val),
+          (g ⟨flipCoord u h.val, hu.2.2⟩).val = flipCoord (g ⟨u, hu.1⟩).val k.val ∧
+          (g ⟨u, hu.1⟩).val k.val = b := by
     intro g hg h
-    obtain ⟨u₀, hu₀⟩ := nonempty_carrier_of_mem_activeCoords h.2
-    obtain ⟨k, hk0, _, _⟩ := carrier_edge_const g hg h.1 _ hu₀ hu₀ rfl
+    obtain ⟨u₀, hu₀⟩ := nonempty_carrier_of_mem_activeCoords h.property
+    obtain ⟨k, hk0, _, _⟩ := carrier_edge_const g hg h.val _ hu₀ hu₀ rfl
     have hk_act : k ∈ activeCoords V :=
-      ⟨(g ⟨u₀, hu₀.1⟩).1, (g ⟨u₀, hu₀.1⟩).2,
-        (g ⟨flipCoord u₀ h.1, hu₀.2.2⟩).1,
-        (g ⟨flipCoord u₀ h.1, hu₀.2.2⟩).2, by rw [hk0, flipCoord_self]; simp⟩
-    refine ⟨⟨k, hk_act⟩, (g ⟨u₀, hu₀.1⟩).1 k, fun {u} hu ↦ ?_⟩
-    obtain ⟨k', hk'0, hk'u, hbit⟩ := carrier_edge_const g hg h.1 _ hu₀ hu rfl
+      ⟨(g ⟨u₀, hu₀.1⟩).val, (g ⟨u₀, hu₀.1⟩).property,
+        (g ⟨flipCoord u₀ h.val, hu₀.2.2⟩).val,
+        (g ⟨flipCoord u₀ h.val, hu₀.2.2⟩).property, by rw [hk0, flipCoord_self]; simp⟩
+    refine ⟨⟨k, hk_act⟩, (g ⟨u₀, hu₀.1⟩).val k, fun {u} hu ↦ ?_⟩
+    obtain ⟨k', hk'0, hk'u, hbit⟩ := carrier_edge_const g hg h.val _ hu₀ hu rfl
     have hkk' : k' = k := by
-      have hne : flipCoord (g ⟨u₀, hu₀.1⟩).1 k' = flipCoord (g ⟨u₀, hu₀.1⟩).1 k :=
+      have hne : flipCoord (g ⟨u₀, hu₀.1⟩).val k' = flipCoord (g ⟨u₀, hu₀.1⟩).val k :=
         hk'0.symm.trans hk0
       by_contra hne'
       have := congrFun hne k'; simp [flipCoord_ne _ hne'] at this
     subst hkk'; exact ⟨hk'u, hbit.symm⟩
   let σ_fun : activeCoords V → activeCoords V := fun h ↦ (hex_dir f hf h).choose
   let ε : activeCoords V → Bool := fun h ↦ (hex_dir f hf h).choose_spec.choose
-  have hσ_spec : ∀ (h : activeCoords V) {u : H → Bool} (hu : u ∈ carrier V h.1),
-      (f ⟨flipCoord u h.1, hu.2.2⟩).1 = flipCoord (f ⟨u, hu.1⟩).1 (σ_fun h).1 ∧
-      (f ⟨u, hu.1⟩).1 (σ_fun h).1 = ε h :=
+  have hσ_spec : ∀ (h : activeCoords V) {u : H → Bool} (hu : u ∈ carrier V h.val),
+      (f ⟨flipCoord u h.val, hu.2.2⟩).val = flipCoord (f ⟨u, hu.1⟩).val (σ_fun h).val ∧
+      (f ⟨u, hu.1⟩).val (σ_fun h).val = ε h :=
     fun h _ hu ↦ (hex_dir f hf h).choose_spec.choose_spec hu
   let τ_fun : activeCoords V → activeCoords V := fun h ↦ (hex_dir f.symm hf_symm h).choose
-  have hτ_spec : ∀ (h : activeCoords V) {u : H → Bool} (hu : u ∈ carrier V h.1),
-      (f.symm ⟨flipCoord u h.1, hu.2.2⟩).1 = flipCoord (f.symm ⟨u, hu.1⟩).1 (τ_fun h).1 :=
+  have hτ_spec : ∀ (h : activeCoords V) {u : H → Bool} (hu : u ∈ carrier V h.val),
+      (f.symm ⟨flipCoord u h.val, hu.2.2⟩).val = flipCoord (f.symm ⟨u, hu.1⟩).val (τ_fun h).val :=
     fun h _ hu ↦ ((hex_dir f.symm hf_symm h).choose_spec.choose_spec hu).1
   have h_inv_pair : ∀ (g g' : V ≃ V) (hg : ∀ x, g' (g x) = x)
       (φ ψ : activeCoords V → activeCoords V)
-      (hφ : ∀ (h : activeCoords V) {u : H → Bool} (hu : u ∈ carrier V h.1),
-        (g ⟨flipCoord u h.1, hu.2.2⟩).1 = flipCoord (g ⟨u, hu.1⟩).1 (φ h).1)
-      (hψ : ∀ (h : activeCoords V) {u : H → Bool} (hu : u ∈ carrier V h.1),
-        (g' ⟨flipCoord u h.1, hu.2.2⟩).1 = flipCoord (g' ⟨u, hu.1⟩).1 (ψ h).1),
+      (hφ : ∀ (h : activeCoords V) {u : H → Bool} (hu : u ∈ carrier V h.val),
+        (g ⟨flipCoord u h.val, hu.2.2⟩).val = flipCoord (g ⟨u, hu.1⟩).val (φ h).val)
+      (hψ : ∀ (h : activeCoords V) {u : H → Bool} (hu : u ∈ carrier V h.val),
+        (g' ⟨flipCoord u h.val, hu.2.2⟩).val = flipCoord (g' ⟨u, hu.1⟩).val (ψ h).val),
       ∀ h : activeCoords V, ψ (φ h) = h := by
     intro g g' hg φ ψ hφ hψ h
-    obtain ⟨u, hu⟩ := nonempty_carrier_of_mem_activeCoords h.2
-    let a := g ⟨u, hu.1⟩; let b := g ⟨flipCoord u h.1, hu.2.2⟩
-    have hba : b.1 = flipCoord a.1 (φ h).1 := hφ h hu
-    have hga : (g' a).1 = u := congrArg Subtype.val (hg ⟨u, hu.1⟩)
-    have hgb : (g' b).1 = flipCoord u h.1 := congrArg Subtype.val (hg ⟨flipCoord u h.1, hu.2.2⟩)
+    obtain ⟨u, hu⟩ := nonempty_carrier_of_mem_activeCoords h.property
+    let a := g ⟨u, hu.1⟩; let b := g ⟨flipCoord u h.val, hu.2.2⟩
+    have hba : b.val = flipCoord a.val (φ h).val := hφ h hu
+    have hga : (g' a).val = u := congrArg Subtype.val (hg ⟨u, hu.1⟩)
+    have hgb : (g' b).val = flipCoord u h.val :=
+        congrArg Subtype.val (hg ⟨flipCoord u h.val, hu.2.2⟩)
     apply Subtype.ext
-    cases ha : a.1 (φ h).1
-    · have ha_car : a.1 ∈ carrier V (φ h).1 := ⟨a.2, ha, hba ▸ b.2⟩
+    cases ha : a.val (φ h).val
+    · have ha_car : a.val ∈ carrier V (φ h).val := ⟨a.property, ha, hba ▸ b.property⟩
       have heq1 := hψ (φ h) ha_car
-      have hb_sub : (⟨flipCoord a.1 (φ h).1, ha_car.2.2⟩ : V) = b := Subtype.ext hba.symm
+      have hb_sub : (⟨flipCoord a.val (φ h).val, ha_car.2.2⟩ : V) = b := Subtype.ext hba.symm
       rw [hb_sub, hgb, hga] at heq1
       by_contra hne
-      have := congrFun heq1 h.1; simp [flipCoord_ne _ (Ne.symm hne)] at this
-    · have hab : a.1 = flipCoord b.1 (φ h).1 := by rw [hba, flipCoord_flipCoord]
-      have hb_car : b.1 ∈ carrier V (φ h).1 :=
-        ⟨b.2, by rw [hba, flipCoord_self, ha]; rfl, hab ▸ a.2⟩
+      have := congrFun heq1 h.val; simp [flipCoord_ne _ (Ne.symm hne)] at this
+    · have hab : a.val = flipCoord b.val (φ h).val := by rw [hba, flipCoord_flipCoord]
+      have hb_car : b.val ∈ carrier V (φ h).val :=
+        ⟨b.property, by rw [hba, flipCoord_self, ha]; rfl, hab ▸ a.property⟩
       have heq1 := hψ (φ h) hb_car
-      have ha_sub : (⟨flipCoord b.1 (φ h).1, hb_car.2.2⟩ : V) = a := Subtype.ext hab.symm
+      have ha_sub : (⟨flipCoord b.val (φ h).val, hb_car.2.2⟩ : V) = a := Subtype.ext hab.symm
       rw [ha_sub, hga, hgb] at heq1
-      have heq2 : flipCoord u h.1 = flipCoord u (ψ (φ h)).1 := by
-        rw [← flipCoord_flipCoord (flipCoord u h.1) (ψ (φ h)).1, ← heq1]
+      have heq2 : flipCoord u h.val = flipCoord u (ψ (φ h)).val := by
+        rw [← flipCoord_flipCoord (flipCoord u h.val) (ψ (φ h)).val, ← heq1]
       by_contra hne
-      have := congrFun heq2 h.1; simp [flipCoord_ne _ (Ne.symm hne)] at this
+      have := congrFun heq2 h.val; simp [flipCoord_ne _ (Ne.symm hne)] at this
   let σ : activeCoords V ≃ activeCoords V :=
     ⟨σ_fun, τ_fun,
       h_inv_pair f f.symm f.symm_apply_apply σ_fun τ_fun
@@ -288,9 +289,9 @@ theorem exists_signedPerm_of_hammingIso [IsMedianCubeSet V] (f : V ≃ V)
       h_inv_pair f.symm f f.apply_symm_apply τ_fun σ_fun
         hτ_spec (fun h _ hu ↦ (hσ_spec h hu).1)⟩
   refine ⟨σ, ε, fun v hv h ↦ ?_⟩
-  obtain ⟨u₀, hu₀⟩ := nonempty_carrier_of_mem_activeCoords h.2
+  obtain ⟨u₀, hu₀⟩ := nonempty_carrier_of_mem_activeCoords h.property
   have hstep : ∀ n : ℕ, ∀ (w : H → Bool) (hw : w ∈ V), (diffSet u₀ w).ncard = n →
-      (f ⟨w, hw⟩).1 (σ h).1 = xor (w h.1) (ε h) := by
+      (f ⟨w, hw⟩).val (σ h).val = xor (w h.val) (ε h) := by
     intro n; induction n using Nat.strongRecOn with
     | ind n ih =>
       intro w hw hcard
@@ -306,9 +307,9 @@ theorem exists_signedPerm_of_hammingIso [IsMedianCubeSet V] (f : V ≃ V)
         have hih := ih _ hlt (flipCoord w k) hw' rfl
         have hk_act : k ∈ activeCoords V :=
           ⟨w, hw, flipCoord w k, hw', by rw [flipCoord_self]; simp⟩
-        have hσeq : (σ ⟨k, hk_act⟩).1 = (σ_fun ⟨k, hk_act⟩).1 := rfl
-        have hflip_f : (f ⟨w, hw⟩).1 =
-            flipCoord (f ⟨flipCoord w k, hw'⟩).1 (σ ⟨k, hk_act⟩).1 := by
+        have hσeq : (σ ⟨k, hk_act⟩).val = (σ_fun ⟨k, hk_act⟩).val := rfl
+        have hflip_f : (f ⟨w, hw⟩).val =
+            flipCoord (f ⟨flipCoord w k, hw'⟩).val (σ ⟨k, hk_act⟩).val := by
           rw [hσeq]
           cases hwk : w k
           · have hwc : w ∈ carrier V k := ⟨hw, hwk, hw'⟩
@@ -319,11 +320,11 @@ theorem exists_signedPerm_of_hammingIso [IsMedianCubeSet V] (f : V ≃ V)
             have h1 := (hσ_spec ⟨k, hk_act⟩ hw'c).1
             simpa only [flipCoord_flipCoord] using h1
         rw [hflip_f]
-        by_cases hkh : k = h.1
+        by_cases hkh : k = h.val
         · have hsub : (⟨k, hk_act⟩ : activeCoords V) = h := Subtype.ext hkh
           rw [hsub, flipCoord_self, hih]
-          subst hkh; rw [flipCoord_self]; cases w h.1 <;> cases ε h <;> rfl
-        · have hne_σ : (σ h).1 ≠ (σ ⟨k, hk_act⟩).1 := fun heq ↦
+          subst hkh; rw [flipCoord_self]; cases w h.val <;> cases ε h <;> rfl
+        · have hne_σ : (σ h).val ≠ (σ ⟨k, hk_act⟩).val := fun heq ↦
             hkh (congrArg Subtype.val (σ.injective (Subtype.ext heq))).symm
           rw [flipCoord_ne _ hne_σ, hih, flipCoord_ne _ (Ne.symm hkh)]
   exact hstep _ v hv rfl
@@ -340,94 +341,94 @@ private lemma coord_eq_const_of_not_active {v₀ : H → Bool} (hv₀ : v₀ ∈
 private noncomputable def ofSignedPerm
     (f : V ≃ V) (σ : activeCoords V ≃ activeCoords V) (ε : activeCoords V → Bool)
     (hspec : ∀ (v : H → Bool) (hv : v ∈ V) (h : activeCoords V),
-      (f ⟨v, hv⟩).1 (σ h).1 = xor (v h.1) (ε h))
+      (f ⟨v, hv⟩).val (σ h).val = xor (v h.val) (ε h))
     (x : MedianCubeSpace V) : MedianCubeSpace V where
   coord k := @dite _ (k ∈ activeCoords V) (Classical.propDecidable _)
-    (fun hk ↦ let h := σ.symm ⟨k, hk⟩; if ε h then 1 - x.coord h.1 else x.coord h.1)
+    (fun hk ↦ let h := σ.symm ⟨k, hk⟩; if ε h then 1 - x.coord h.val else x.coord h.val)
     (fun _ ↦ x.coord k)
   coord_mem_Icc k := by
     by_cases hk : k ∈ activeCoords V
     · rw [dite_eq_left hk]; dsimp only
       split_ifs
-      · have := x.coord_mem_Icc (σ.symm ⟨k, hk⟩).1
+      · have := x.coord_mem_Icc (σ.symm ⟨k, hk⟩).val
         exact ⟨by linarith [this.2], by linarith [this.1]⟩
       · exact x.coord_mem_Icc _
     · rw [dite_eq_right hk]; exact x.coord_mem_Icc k
   finite_fracSupp := by
     let g : H → H := fun h ↦ @dite _ (h ∈ activeCoords V) (Classical.propDecidable _)
-      (fun hh ↦ (σ ⟨h, hh⟩).1) (fun _ ↦ h)
+      (fun hh ↦ (σ ⟨h, hh⟩).val) (fun _ ↦ h)
     refine (x.finite_fracSupp.image g).subset fun k hk ↦ ?_
     rw [mem_ofPred_eq] at hk
     by_cases hka : k ∈ activeCoords V
     · rw [dite_eq_left hka] at hk; dsimp only at hk
-      refine ⟨(σ.symm ⟨k, hka⟩).1, ?_, ?_⟩
+      refine ⟨(σ.symm ⟨k, hka⟩).val, ?_, ?_⟩
       · rw [mem_ofPred_eq]; split_ifs at hk
         · exact ⟨by linarith [hk.2], by linarith [hk.1]⟩
         · exact hk
-      · dsimp only [g]; rw [dite_eq_left (σ.symm ⟨k, hka⟩).2]; simp
+      · dsimp only [g]; rw [dite_eq_left (σ.symm ⟨k, hka⟩).property]; simp
     · rw [dite_eq_right hka] at hk
       exact ⟨k, hk, by dsimp only [g]; rw [dite_eq_right hka]⟩
   rounding_mem r h0 h1 := by
     let r' : H → Bool := fun j ↦ @dite _ (j ∈ activeCoords V) (Classical.propDecidable _)
-      (fun hj ↦ xor (r (σ ⟨j, hj⟩).1) (ε ⟨j, hj⟩)) (fun _ ↦ r j)
+      (fun hj ↦ xor (r (σ ⟨j, hj⟩).val) (ε ⟨j, hj⟩)) (fun _ ↦ r j)
     have hr' : r' ∈ V := by
       refine x.rounding_mem r' (fun j hj0 ↦ ?_) (fun j hj1 ↦ ?_)
       · by_cases hja : j ∈ activeCoords V
         · dsimp only [r']; rw [dite_eq_left hja]
-          have hsym : σ.symm ⟨(σ ⟨j, hja⟩).1, (σ ⟨j, hja⟩).2⟩ = ⟨j, hja⟩ := by
+          have hsym : σ.symm ⟨(σ ⟨j, hja⟩).val, (σ ⟨j, hja⟩).property⟩ = ⟨j, hja⟩ := by
             simp
           cases hε : ε ⟨j, hja⟩
-          · have hrk : r (σ ⟨j, hja⟩).1 = false := h0 _ (by
-              rw [dite_eq_left (σ ⟨j, hja⟩).2]; dsimp only; rw [hsym, hε]; simpa using hj0)
+          · have hrk : r (σ ⟨j, hja⟩).val = false := h0 _ (by
+              rw [dite_eq_left (σ ⟨j, hja⟩).property]; dsimp only; rw [hsym, hε]; simpa using hj0)
             rw [hrk]; rfl
-          · have hrk : r (σ ⟨j, hja⟩).1 = true := h1 _ (by
-              rw [dite_eq_left (σ ⟨j, hja⟩).2]; dsimp only; rw [hsym, hε]; simp [hj0])
+          · have hrk : r (σ ⟨j, hja⟩).val = true := h1 _ (by
+              rw [dite_eq_left (σ ⟨j, hja⟩).property]; dsimp only; rw [hsym, hε]; simp [hj0])
             rw [hrk]; rfl
         · dsimp only [r']; rw [dite_eq_right hja]
           exact h0 j (by rw [dite_eq_right hja]; exact hj0)
       · by_cases hja : j ∈ activeCoords V
         · dsimp only [r']; rw [dite_eq_left hja]
-          have hsym : σ.symm ⟨(σ ⟨j, hja⟩).1, (σ ⟨j, hja⟩).2⟩ = ⟨j, hja⟩ := by
+          have hsym : σ.symm ⟨(σ ⟨j, hja⟩).val, (σ ⟨j, hja⟩).property⟩ = ⟨j, hja⟩ := by
             simp
           cases hε : ε ⟨j, hja⟩
-          · have hrk : r (σ ⟨j, hja⟩).1 = true := h1 _ (by
-              rw [dite_eq_left (σ ⟨j, hja⟩).2]; dsimp only; rw [hsym, hε]; simpa using hj1)
+          · have hrk : r (σ ⟨j, hja⟩).val = true := h1 _ (by
+              rw [dite_eq_left (σ ⟨j, hja⟩).property]; dsimp only; rw [hsym, hε]; simpa using hj1)
             rw [hrk]; rfl
-          · have hrk : r (σ ⟨j, hja⟩).1 = false := h0 _ (by
-              rw [dite_eq_left (σ ⟨j, hja⟩).2]; dsimp only; rw [hsym, hε]; simp [hj1])
+          · have hrk : r (σ ⟨j, hja⟩).val = false := h0 _ (by
+              rw [dite_eq_left (σ ⟨j, hja⟩).property]; dsimp only; rw [hsym, hε]; simp [hj1])
             rw [hrk]; rfl
         · dsimp only [r']; rw [dite_eq_right hja]
           exact h1 j (by rw [dite_eq_right hja]; exact hj1)
-    have hreq : r = (f ⟨r', hr'⟩).1 := funext fun k ↦ by
+    have hreq : r = (f ⟨r', hr'⟩).val := funext fun k ↦ by
       by_cases hka : k ∈ activeCoords V
       · let h := σ.symm ⟨k, hka⟩
-        have hσh : (σ h).1 = k := congrArg Subtype.val (σ.apply_symm_apply ⟨k, hka⟩)
+        have hσh : (σ h).val = k := congrArg Subtype.val (σ.apply_symm_apply ⟨k, hka⟩)
         have hf_eq := hspec r' hr' h
-        rw [hσh] at hf_eq; rw [hf_eq]; dsimp only [r']; rw [dite_eq_left h.2, hσh]
+        rw [hσh] at hf_eq; rw [hf_eq]; dsimp only [r']; rw [dite_eq_left h.property, hσh]
         cases r k <;> cases ε h <;> rfl
-      · have hconst : (f ⟨r', hr'⟩).1 k = x.floor k := by
-          by_contra hne; exact hka ⟨_, (f ⟨r', hr'⟩).2, x.floor, x.floor_mem, hne⟩
+      · have hconst : (f ⟨r', hr'⟩).val k = x.floor k := by
+          by_contra hne; exact hka ⟨_, (f ⟨r', hr'⟩).property, x.floor, x.floor_mem, hne⟩
         rw [hconst]
         have hxk := coord_eq_const_of_not_active x.floor_mem hka x
         cases hfl : x.floor k
         · rw [hfl] at hxk; exact h0 k (by rw [dite_eq_right hka]; exact hxk)
         · rw [hfl] at hxk; exact h1 k (by rw [dite_eq_right hka]; exact hxk)
-    exact hreq ▸ (f ⟨r', hr'⟩).2
+    exact hreq ▸ (f ⟨r', hr'⟩).property
 
 private lemma ofSignedPerm_coord_of_mem
     (f : V ≃ V) (σ : activeCoords V ≃ activeCoords V) (ε : activeCoords V → Bool)
     (hspec : ∀ (v : H → Bool) (hv : v ∈ V) (h : activeCoords V),
-      (f ⟨v, hv⟩).1 (σ h).1 = xor (v h.1) (ε h))
+      (f ⟨v, hv⟩).val (σ h).val = xor (v h.val) (ε h))
     (x : MedianCubeSpace V) {k : H} (hk : k ∈ activeCoords V) :
     (ofSignedPerm f σ ε hspec x).coord k =
-      if ε (σ.symm ⟨k, hk⟩) then 1 - x.coord (σ.symm ⟨k, hk⟩).1
-      else x.coord (σ.symm ⟨k, hk⟩).1 :=
+      if ε (σ.symm ⟨k, hk⟩) then 1 - x.coord (σ.symm ⟨k, hk⟩).val
+      else x.coord (σ.symm ⟨k, hk⟩).val :=
   dite_eq_left hk
 
 private lemma ofSignedPerm_coord_of_not_mem
     (f : V ≃ V) (σ : activeCoords V ≃ activeCoords V) (ε : activeCoords V → Bool)
     (hspec : ∀ (v : H → Bool) (hv : v ∈ V) (h : activeCoords V),
-      (f ⟨v, hv⟩).1 (σ h).1 = xor (v h.1) (ε h))
+      (f ⟨v, hv⟩).val (σ h).val = xor (v h.val) (ε h))
     (x : MedianCubeSpace V) {k : H} (hk : k ∉ activeCoords V) :
     (ofSignedPerm f σ ε hspec x).coord k = x.coord k :=
   dite_eq_right hk
@@ -435,28 +436,28 @@ private lemma ofSignedPerm_coord_of_not_mem
 private lemma ofSignedPerm_inSameCube
     (f : V ≃ V) (σ : activeCoords V ≃ activeCoords V) (ε : activeCoords V → Bool)
     (hspec : ∀ (v : H → Bool) (hv : v ∈ V) (h : activeCoords V),
-      (f ⟨v, hv⟩).1 (σ h).1 = xor (v h.1) (ε h))
+      (f ⟨v, hv⟩).val (σ h).val = xor (v h.val) (ε h))
     {x y : MedianCubeSpace V} (hxy : InSameCube x y) :
     InSameCube (ofSignedPerm f σ ε hspec x) (ofSignedPerm f σ ε hspec y) := by
   intro r h0 h1
   let r' : H → Bool := fun j ↦ @dite _ (j ∈ activeCoords V) (Classical.propDecidable _)
-    (fun hj ↦ xor (r (σ ⟨j, hj⟩).1) (ε ⟨j, hj⟩)) (fun _ ↦ r j)
+    (fun hj ↦ xor (r (σ ⟨j, hj⟩).val) (ε ⟨j, hj⟩)) (fun _ ↦ r j)
   have hr' : r' ∈ V := by
     refine hxy r' (fun j hj0x hj0y ↦ ?_) (fun j hj1x hj1y ↦ ?_)
     · by_cases hja : j ∈ activeCoords V
       · dsimp only [r']; rw [dite_eq_left hja]
-        have hsym : σ.symm ⟨(σ ⟨j, hja⟩).1, (σ ⟨j, hja⟩).2⟩ = ⟨j, hja⟩ := by simp
+        have hsym : σ.symm ⟨(σ ⟨j, hja⟩).val, (σ ⟨j, hja⟩).property⟩ = ⟨j, hja⟩ := by simp
         cases hε : ε ⟨j, hja⟩
-        · have hrk : r (σ ⟨j, hja⟩).1 = false := h0 _
-            (by rw [ofSignedPerm_coord_of_mem _ _ _ _ _ (σ ⟨j, hja⟩).2, hsym, hε]
+        · have hrk : r (σ ⟨j, hja⟩).val = false := h0 _
+            (by rw [ofSignedPerm_coord_of_mem _ _ _ _ _ (σ ⟨j, hja⟩).property, hsym, hε]
                 simpa using hj0x)
-            (by rw [ofSignedPerm_coord_of_mem _ _ _ _ _ (σ ⟨j, hja⟩).2, hsym, hε]
+            (by rw [ofSignedPerm_coord_of_mem _ _ _ _ _ (σ ⟨j, hja⟩).property, hsym, hε]
                 simpa using hj0y)
           rw [hrk]; rfl
-        · have hrk : r (σ ⟨j, hja⟩).1 = true := h1 _
-            (by rw [ofSignedPerm_coord_of_mem _ _ _ _ _ (σ ⟨j, hja⟩).2, hsym, hε]
+        · have hrk : r (σ ⟨j, hja⟩).val = true := h1 _
+            (by rw [ofSignedPerm_coord_of_mem _ _ _ _ _ (σ ⟨j, hja⟩).property, hsym, hε]
                 simp [hj0x])
-            (by rw [ofSignedPerm_coord_of_mem _ _ _ _ _ (σ ⟨j, hja⟩).2, hsym, hε]
+            (by rw [ofSignedPerm_coord_of_mem _ _ _ _ _ (σ ⟨j, hja⟩).property, hsym, hε]
                 simp [hj0y])
           rw [hrk]; rfl
       · dsimp only [r']; rw [dite_eq_right hja]
@@ -464,32 +465,32 @@ private lemma ofSignedPerm_inSameCube
           (by rw [ofSignedPerm_coord_of_not_mem _ _ _ _ _ hja]; exact hj0y)
     · by_cases hja : j ∈ activeCoords V
       · dsimp only [r']; rw [dite_eq_left hja]
-        have hsym : σ.symm ⟨(σ ⟨j, hja⟩).1, (σ ⟨j, hja⟩).2⟩ = ⟨j, hja⟩ := by simp
+        have hsym : σ.symm ⟨(σ ⟨j, hja⟩).val, (σ ⟨j, hja⟩).property⟩ = ⟨j, hja⟩ := by simp
         cases hε : ε ⟨j, hja⟩
-        · have hrk : r (σ ⟨j, hja⟩).1 = true := h1 _
-            (by rw [ofSignedPerm_coord_of_mem _ _ _ _ _ (σ ⟨j, hja⟩).2, hsym, hε]
+        · have hrk : r (σ ⟨j, hja⟩).val = true := h1 _
+            (by rw [ofSignedPerm_coord_of_mem _ _ _ _ _ (σ ⟨j, hja⟩).property, hsym, hε]
                 simpa using hj1x)
-            (by rw [ofSignedPerm_coord_of_mem _ _ _ _ _ (σ ⟨j, hja⟩).2, hsym, hε]
+            (by rw [ofSignedPerm_coord_of_mem _ _ _ _ _ (σ ⟨j, hja⟩).property, hsym, hε]
                 simpa using hj1y)
           rw [hrk]; rfl
-        · have hrk : r (σ ⟨j, hja⟩).1 = false := h0 _
-            (by rw [ofSignedPerm_coord_of_mem _ _ _ _ _ (σ ⟨j, hja⟩).2, hsym, hε]
+        · have hrk : r (σ ⟨j, hja⟩).val = false := h0 _
+            (by rw [ofSignedPerm_coord_of_mem _ _ _ _ _ (σ ⟨j, hja⟩).property, hsym, hε]
                 simp [hj1x])
-            (by rw [ofSignedPerm_coord_of_mem _ _ _ _ _ (σ ⟨j, hja⟩).2, hsym, hε]
+            (by rw [ofSignedPerm_coord_of_mem _ _ _ _ _ (σ ⟨j, hja⟩).property, hsym, hε]
                 simp [hj1y])
           rw [hrk]; rfl
       · dsimp only [r']; rw [dite_eq_right hja]
         exact h1 j (by rw [ofSignedPerm_coord_of_not_mem _ _ _ _ _ hja]; exact hj1x)
           (by rw [ofSignedPerm_coord_of_not_mem _ _ _ _ _ hja]; exact hj1y)
-  have hreq : r = (f ⟨r', hr'⟩).1 := funext fun k ↦ by
+  have hreq : r = (f ⟨r', hr'⟩).val := funext fun k ↦ by
     by_cases hka : k ∈ activeCoords V
     · let h := σ.symm ⟨k, hka⟩
-      have hσh : (σ h).1 = k := congrArg Subtype.val (σ.apply_symm_apply ⟨k, hka⟩)
+      have hσh : (σ h).val = k := congrArg Subtype.val (σ.apply_symm_apply ⟨k, hka⟩)
       have hf_eq := hspec r' hr' h
-      rw [hσh] at hf_eq; rw [hf_eq]; dsimp only [r']; rw [dite_eq_left h.2, hσh]
+      rw [hσh] at hf_eq; rw [hf_eq]; dsimp only [r']; rw [dite_eq_left h.property, hσh]
       cases r k <;> cases ε h <;> rfl
-    · have hconst : (f ⟨r', hr'⟩).1 k = x.floor k := by
-        by_contra hne; exact hka ⟨_, (f ⟨r', hr'⟩).2, x.floor, x.floor_mem, hne⟩
+    · have hconst : (f ⟨r', hr'⟩).val k = x.floor k := by
+        by_contra hne; exact hka ⟨_, (f ⟨r', hr'⟩).property, x.floor, x.floor_mem, hne⟩
       rw [hconst]
       have hxk := coord_eq_const_of_not_active x.floor_mem hka x
       have hyk := coord_eq_const_of_not_active x.floor_mem hka y
@@ -500,35 +501,35 @@ private lemma ofSignedPerm_inSameCube
       · rw [hfl] at hxk hyk
         exact h1 k (by rw [ofSignedPerm_coord_of_not_mem _ _ _ _ _ hka]; exact hxk)
           (by rw [ofSignedPerm_coord_of_not_mem _ _ _ _ _ hka]; exact hyk)
-  exact hreq ▸ (f ⟨r', hr'⟩).2
+  exact hreq ▸ (f ⟨r', hr'⟩).property
 
 private lemma ofSignedPerm_l2Dist
     (f : V ≃ V) (σ : activeCoords V ≃ activeCoords V) (ε : activeCoords V → Bool)
     (hspec : ∀ (v : H → Bool) (hv : v ∈ V) (h : activeCoords V),
-      (f ⟨v, hv⟩).1 (σ h).1 = xor (v h.1) (ε h))
+      (f ⟨v, hv⟩).val (σ h).val = xor (v h.val) (ε h))
     (x y : MedianCubeSpace V) :
     l2Dist (ofSignedPerm f σ ε hspec x) (ofSignedPerm f σ ε hspec y) = l2Dist x y := by
   let e : H ≃ H :=
     { toFun := fun h ↦ @dite _ (h ∈ activeCoords V) (Classical.propDecidable _)
-        (fun hh ↦ (σ ⟨h, hh⟩).1) (fun _ ↦ h)
+        (fun hh ↦ (σ ⟨h, hh⟩).val) (fun _ ↦ h)
       invFun := fun k ↦ @dite _ (k ∈ activeCoords V) (Classical.propDecidable _)
-        (fun hk ↦ (σ.symm ⟨k, hk⟩).1) (fun _ ↦ k)
+        (fun hk ↦ (σ.symm ⟨k, hk⟩).val) (fun _ ↦ k)
       left_inv := fun h ↦ by
         dsimp only; by_cases hh : h ∈ activeCoords V
-        · rw [dite_eq_left hh, dite_eq_left (σ ⟨h, hh⟩).2]; simp
+        · rw [dite_eq_left hh, dite_eq_left (σ ⟨h, hh⟩).property]; simp
         · rw [dite_eq_right hh, dite_eq_right hh]
       right_inv := fun k ↦ by
         dsimp only; by_cases hk : k ∈ activeCoords V
-        · rw [dite_eq_left hk, dite_eq_left (σ.symm ⟨k, hk⟩).2]; simp
+        · rw [dite_eq_left hk, dite_eq_left (σ.symm ⟨k, hk⟩).property]; simp
         · rw [dite_eq_right hk, dite_eq_right hk] }
   refine congrArg Real.sqrt ?_
   rw [← finsum_comp_equiv e]
   refine finsum_congr fun h ↦ ?_
   by_cases hh : h ∈ activeCoords V
-  · have heh : e h = (σ ⟨h, hh⟩).1 := dite_eq_left hh
-    rw [heh, ofSignedPerm_coord_of_mem _ _ _ _ _ (σ ⟨h, hh⟩).2,
-      ofSignedPerm_coord_of_mem _ _ _ _ _ (σ ⟨h, hh⟩).2]
-    have hsym : σ.symm ⟨(σ ⟨h, hh⟩).1, (σ ⟨h, hh⟩).2⟩ = ⟨h, hh⟩ := by simp
+  · have heh : e h = (σ ⟨h, hh⟩).val := dite_eq_left hh
+    rw [heh, ofSignedPerm_coord_of_mem _ _ _ _ _ (σ ⟨h, hh⟩).property,
+      ofSignedPerm_coord_of_mem _ _ _ _ _ (σ ⟨h, hh⟩).property]
+    have hsym : σ.symm ⟨(σ ⟨h, hh⟩).val, (σ ⟨h, hh⟩).property⟩ = ⟨h, hh⟩ := by simp
     rw [hsym]; cases ε ⟨h, hh⟩ <;> simp; ring
   · have heh : e h = h := dite_eq_right hh
     rw [heh, ofSignedPerm_coord_of_not_mem _ _ _ _ _ hh,
@@ -537,7 +538,7 @@ private lemma ofSignedPerm_l2Dist
 private lemma ofSignedPerm_dist_le [IsMedianCubeSet V]
     (f : V ≃ V) (σ : activeCoords V ≃ activeCoords V) (ε : activeCoords V → Bool)
     (hspec : ∀ (v : H → Bool) (hv : v ∈ V) (h : activeCoords V),
-      (f ⟨v, hv⟩).1 (σ h).1 = xor (v h.1) (ε h))
+      (f ⟨v, hv⟩).val (σ h).val = xor (v h.val) (ε h))
     (x y : MedianCubeSpace V) :
     dist (ofSignedPerm f σ ε hspec x) (ofSignedPerm f σ ε hspec y) ≤ dist x y := by
   let F := ofSignedPerm f σ ε hspec
@@ -559,62 +560,62 @@ theorem signedPerm_unique [IsMedianCubeSet V]
     (f : V ≃ V) (σ₁ σ₂ : activeCoords V ≃ activeCoords V)
     (ε₁ ε₂ : activeCoords V → Bool)
     (h₁ : ∀ (v : H → Bool) (hv : v ∈ V) (h : activeCoords V),
-      (f ⟨v, hv⟩).1 (σ₁ h).1 = xor (v h.1) (ε₁ h))
+      (f ⟨v, hv⟩).val (σ₁ h).val = xor (v h.val) (ε₁ h))
     (h₂ : ∀ (v : H → Bool) (hv : v ∈ V) (h : activeCoords V),
-      (f ⟨v, hv⟩).1 (σ₂ h).1 = xor (v h.1) (ε₂ h)) :
+      (f ⟨v, hv⟩).val (σ₂ h).val = xor (v h.val) (ε₂ h)) :
     σ₁ = σ₂ ∧ ε₁ = ε₂ := by
   have hσ : σ₁ = σ₂ := by
     ext h; by_contra hne
-    obtain ⟨u, hu⟩ := nonempty_carrier_of_mem_activeCoords h.2
+    obtain ⟨u, hu⟩ := nonempty_carrier_of_mem_activeCoords h.property
     have hdiff1 :
-        (f ⟨flipCoord u h.1, hu.2.2⟩).1 (σ₁ h).1 ≠ (f ⟨u, hu.1⟩).1 (σ₁ h).1 := by
+        (f ⟨flipCoord u h.val, hu.2.2⟩).val (σ₁ h).val ≠ (f ⟨u, hu.1⟩).val (σ₁ h).val := by
       rw [h₁ _ hu.2.2 h, h₁ _ hu.1 h, flipCoord_self, hu.2.1]; cases ε₁ h <;> decide
     let h' := σ₂.symm (σ₁ h)
     have hh'ne : h' ≠ h := fun heq ↦ hne (congrArg Subtype.val
       (by simpa [h'] using congrArg σ₂ heq))
-    have hσ2h' : (σ₂ h').1 = (σ₁ h).1 :=
+    have hσ2h' : (σ₂ h').val = (σ₁ h).val :=
       congrArg Subtype.val (σ₂.apply_symm_apply (σ₁ h))
     have hsame :
-        (f ⟨flipCoord u h.1, hu.2.2⟩).1 (σ₁ h).1 = (f ⟨u, hu.1⟩).1 (σ₁ h).1 := by
+        (f ⟨flipCoord u h.val, hu.2.2⟩).val (σ₁ h).val = (f ⟨u, hu.1⟩).val (σ₁ h).val := by
       rw [← hσ2h', h₂ _ hu.2.2 h', h₂ _ hu.1 h',
         flipCoord_ne _ (fun heq ↦ hh'ne (Subtype.ext heq))]
     exact hdiff1 hsame
   refine ⟨hσ, funext fun h ↦ ?_⟩
   subst hσ
-  obtain ⟨u, hu⟩ := nonempty_carrier_of_mem_activeCoords h.2
-  have h12 : xor (u h.1) (ε₁ h) = xor (u h.1) (ε₂ h) :=
+  obtain ⟨u, hu⟩ := nonempty_carrier_of_mem_activeCoords h.property
+  have h12 : xor (u h.val) (ε₁ h) = xor (u h.val) (ε₂ h) :=
     (h₁ u hu.1 h).symm.trans (h₂ u hu.1 h)
   rw [hu.2.1] at h12; simpa using h12
 
 /-- The canonical global isometry `MedianCubeSpace V ≃ᵢ MedianCubeSpace V` extending a
 Hamming-distance-preserving vertex bijection `f : V ≃ V`. -/
 noncomputable def cubeIsoOfVertexIso [IsMedianCubeSet V] (f : V ≃ V)
-    (hf : ∀ u v : V, (diffSet (f u).1 (f v).1).ncard = (diffSet u.1 v.1).ncard) :
+    (hf : ∀ u v : V, (diffSet (f u).val (f v).val).ncard = (diffSet u.val v.val).ncard) :
     MedianCubeSpace V ≃ᵢ MedianCubeSpace V := by
   let σ := (exists_signedPerm_of_hammingIso f hf).choose
   let ε := (exists_signedPerm_of_hammingIso f hf).choose_spec.choose
   have hspec : ∀ (v : H → Bool) (hv : v ∈ V) (h : activeCoords V),
-      (f ⟨v, hv⟩).1 (σ h).1 = xor (v h.1) (ε h) :=
+      (f ⟨v, hv⟩).val (σ h).val = xor (v h.val) (ε h) :=
     (exists_signedPerm_of_hammingIso f hf).choose_spec.choose_spec
   let σ' := σ.symm
   let ε' : activeCoords V → Bool := fun k ↦ ε (σ.symm k)
   have hspec' : ∀ (v : H → Bool) (hv : v ∈ V) (k : activeCoords V),
-      (f.symm ⟨v, hv⟩).1 (σ' k).1 = xor (v k.1) (ε' k) := by
+      (f.symm ⟨v, hv⟩).val (σ' k).val = xor (v k.val) (ε' k) := by
     intro v hv k
-    have heq := hspec (f.symm ⟨v, hv⟩).1 (f.symm ⟨v, hv⟩).2 (σ.symm k)
-    have hfv : f ⟨(f.symm ⟨v, hv⟩).1, (f.symm ⟨v, hv⟩).2⟩ = ⟨v, hv⟩ :=
+    have heq := hspec (f.symm ⟨v, hv⟩).val (f.symm ⟨v, hv⟩).property (σ.symm k)
+    have hfv : f ⟨(f.symm ⟨v, hv⟩).val, (f.symm ⟨v, hv⟩).property⟩ = ⟨v, hv⟩ :=
       f.apply_symm_apply ⟨v, hv⟩
     rw [hfv, σ.apply_symm_apply] at heq
-    change (f.symm ⟨v, hv⟩).1 (σ.symm k).1 = xor (v k.1) (ε (σ.symm k))
-    have hvk : v k.1 = xor ((f.symm ⟨v, hv⟩).1 (σ.symm k).1) (ε (σ.symm k)) := heq
-    rw [hvk]; cases (f.symm ⟨v, hv⟩).1 (σ.symm k).1 <;> cases ε (σ.symm k) <;> rfl
+    change (f.symm ⟨v, hv⟩).val (σ.symm k).val = xor (v k.val) (ε (σ.symm k))
+    have hvk : v k.val = xor ((f.symm ⟨v, hv⟩).val (σ.symm k).val) (ε (σ.symm k)) := heq
+    rw [hvk]; cases (f.symm ⟨v, hv⟩).val (σ.symm k).val <;> cases ε (σ.symm k) <;> rfl
   have hleft (x : MedianCubeSpace V) :
       ofSignedPerm f.symm σ' ε' hspec' (ofSignedPerm f σ ε hspec x) = x := by
     ext k; by_cases hk : k ∈ activeCoords V
     · rw [ofSignedPerm_coord_of_mem _ _ _ _ _ hk]
       dsimp only [σ', ε']; simp only [Equiv.symm_symm]
-      rw [ofSignedPerm_coord_of_mem _ _ _ _ _ (σ ⟨k, hk⟩).2]
-      have hsym : σ.symm ⟨(σ ⟨k, hk⟩).1, (σ ⟨k, hk⟩).2⟩ = ⟨k, hk⟩ := by simp
+      rw [ofSignedPerm_coord_of_mem _ _ _ _ _ (σ ⟨k, hk⟩).property]
+      have hsym : σ.symm ⟨(σ ⟨k, hk⟩).val, (σ ⟨k, hk⟩).property⟩ = ⟨k, hk⟩ := by simp
       rw [hsym]; cases ε ⟨k, hk⟩ <;> simp
     · rw [ofSignedPerm_coord_of_not_mem _ _ _ _ _ hk,
         ofSignedPerm_coord_of_not_mem _ _ _ _ _ hk]
@@ -622,9 +623,9 @@ noncomputable def cubeIsoOfVertexIso [IsMedianCubeSet V] (f : V ≃ V)
       ofSignedPerm f σ ε hspec (ofSignedPerm f.symm σ' ε' hspec' x) = x := by
     ext k; by_cases hk : k ∈ activeCoords V
     · rw [ofSignedPerm_coord_of_mem _ _ _ _ _ hk,
-        ofSignedPerm_coord_of_mem _ _ _ _ _ (σ.symm ⟨k, hk⟩).2]
+        ofSignedPerm_coord_of_mem _ _ _ _ _ (σ.symm ⟨k, hk⟩).property]
       dsimp only [σ', ε']; simp only [Equiv.symm_symm]
-      have hsym : σ ⟨(σ.symm ⟨k, hk⟩).1, (σ.symm ⟨k, hk⟩).2⟩ = ⟨k, hk⟩ := by simp
+      have hsym : σ ⟨(σ.symm ⟨k, hk⟩).val, (σ.symm ⟨k, hk⟩).property⟩ = ⟨k, hk⟩ := by simp
       rw [hsym]; cases ε (σ.symm ⟨k, hk⟩) <;> simp
     · rw [ofSignedPerm_coord_of_not_mem _ _ _ _ _ hk,
         ofSignedPerm_coord_of_not_mem _ _ _ _ _ hk]
@@ -635,10 +636,10 @@ noncomputable def cubeIsoOfVertexIso [IsMedianCubeSet V] (f : V ≃ V)
   rwa [hleft x, hleft y] at hrev
 
 private lemma cubeIsoOfVertexIso_eq_ofSignedPerm [IsMedianCubeSet V] (f : V ≃ V)
-    (hf : ∀ u v : V, (diffSet (f u).1 (f v).1).ncard = (diffSet u.1 v.1).ncard)
+    (hf : ∀ u v : V, (diffSet (f u).val (f v).val).ncard = (diffSet u.val v.val).ncard)
     (σ : activeCoords V ≃ activeCoords V) (ε : activeCoords V → Bool)
     (hspec : ∀ (v : H → Bool) (hv : v ∈ V) (h : activeCoords V),
-      (f ⟨v, hv⟩).1 (σ h).1 = xor (v h.1) (ε h)) (x : MedianCubeSpace V) :
+      (f ⟨v, hv⟩).val (σ h).val = xor (v h.val) (ε h)) (x : MedianCubeSpace V) :
     cubeIsoOfVertexIso f hf x = ofSignedPerm f σ ε hspec x := by
   have ⟨hσ, hε⟩ := signedPerm_unique f
     (exists_signedPerm_of_hammingIso f hf).choose σ
@@ -663,60 +664,60 @@ private lemma cubeIsoOfVertexIso_eq_ofSignedPerm [IsMedianCubeSet V] (f : V ≃ 
 
 /-- `cubeIsoOfVertexIso f hf` restricts on vertices to `f`. -/
 @[simp] theorem cubeIsoOfVertexIso_vertex [IsMedianCubeSet V] (f : V ≃ V)
-    (hf : ∀ u v : V, (diffSet (f u).1 (f v).1).ncard = (diffSet u.1 v.1).ncard)
+    (hf : ∀ u v : V, (diffSet (f u).val (f v).val).ncard = (diffSet u.val v.val).ncard)
     {v : H → Bool} (hv : v ∈ V) :
-    cubeIsoOfVertexIso f hf (vertex hv) = vertex (f ⟨v, hv⟩).2 := by
+    cubeIsoOfVertexIso f hf (vertex hv) = vertex (f ⟨v, hv⟩).property := by
   obtain ⟨σ, ε, hspec⟩ := exists_signedPerm_of_hammingIso f hf
   rw [cubeIsoOfVertexIso_eq_ofSignedPerm f hf σ ε hspec]
   ext k; by_cases hk : k ∈ activeCoords V
   · rw [ofSignedPerm_coord_of_mem _ _ _ _ _ hk]; simp only [vertex_coord]
     let h := σ.symm ⟨k, hk⟩
-    have hσh : (σ h).1 = k := congrArg Subtype.val (σ.apply_symm_apply ⟨k, hk⟩)
+    have hσh : (σ h).val = k := congrArg Subtype.val (σ.apply_symm_apply ⟨k, hk⟩)
     have hf_eq := hspec v hv h; rw [hσh] at hf_eq
-    rw [hf_eq]; cases v h.1 <;> cases ε h <;> norm_num
+    rw [hf_eq]; cases v h.val <;> cases ε h <;> norm_num
   · rw [ofSignedPerm_coord_of_not_mem _ _ _ _ _ hk]; simp only [vertex_coord]
-    have hconst : (f ⟨v, hv⟩).1 k = v k := by
-      by_contra hne; exact hk ⟨_, (f ⟨v, hv⟩).2, v, hv, hne⟩
+    have hconst : (f ⟨v, hv⟩).val k = v k := by
+      by_contra hne; exact hk ⟨_, (f ⟨v, hv⟩).property, v, hv, hne⟩
     rw [hconst]
 
 /-- `cubeIsoOfVertexIso f hf` carries every vertex rounding of `x` to a vertex rounding of
 `cubeIsoOfVertexIso f hf x`. -/
 theorem cubeIsoOfVertexIso_rounding [IsMedianCubeSet V] (f : V ≃ V)
-    (hf : ∀ u v : V, (diffSet (f u).1 (f v).1).ncard = (diffSet u.1 v.1).ncard)
+    (hf : ∀ u v : V, (diffSet (f u).val (f v).val).ncard = (diffSet u.val v.val).ncard)
     {x : MedianCubeSpace V} {v : H → Bool} (hv : v ∈ V)
     (h0 : ∀ h, x.coord h = 0 → v h = false) (h1 : ∀ h, x.coord h = 1 → v h = true) :
-    (∀ k, (cubeIsoOfVertexIso f hf x).coord k = 0 → (f ⟨v, hv⟩).1 k = false) ∧
-    (∀ k, (cubeIsoOfVertexIso f hf x).coord k = 1 → (f ⟨v, hv⟩).1 k = true) := by
+    (∀ k, (cubeIsoOfVertexIso f hf x).coord k = 0 → (f ⟨v, hv⟩).val k = false) ∧
+    (∀ k, (cubeIsoOfVertexIso f hf x).coord k = 1 → (f ⟨v, hv⟩).val k = true) := by
   obtain ⟨σ, ε, hspec⟩ := exists_signedPerm_of_hammingIso f hf
   rw [cubeIsoOfVertexIso_eq_ofSignedPerm f hf σ ε hspec]
   constructor <;> intro k hk
   · by_cases hka : k ∈ activeCoords V
     · rw [ofSignedPerm_coord_of_mem _ _ _ _ _ hka] at hk
       let h := σ.symm ⟨k, hka⟩
-      have hσh : (σ h).1 = k := congrArg Subtype.val (σ.apply_symm_apply ⟨k, hka⟩)
+      have hσh : (σ h).val = k := congrArg Subtype.val (σ.apply_symm_apply ⟨k, hka⟩)
       have hf_eq := hspec v hv h; rw [hσh] at hf_eq; rw [hf_eq]
       cases hε : ε h
       · rw [hε] at hk; simp only [Bool.false_eq_true, ↓reduceIte] at hk
-        rw [h0 h.1 hk]; rfl
+        rw [h0 h.val hk]; rfl
       · rw [hε] at hk; simp only [↓reduceIte] at hk
-        rw [h1 h.1 (by linarith)]; rfl
+        rw [h1 h.val (by linarith)]; rfl
     · rw [ofSignedPerm_coord_of_not_mem _ _ _ _ _ hka] at hk
-      have hconst : (f ⟨v, hv⟩).1 k = v k := by
-        by_contra hne; exact hka ⟨_, (f ⟨v, hv⟩).2, v, hv, hne⟩
+      have hconst : (f ⟨v, hv⟩).val k = v k := by
+        by_contra hne; exact hka ⟨_, (f ⟨v, hv⟩).property, v, hv, hne⟩
       rw [hconst]; exact h0 k hk
   · by_cases hka : k ∈ activeCoords V
     · rw [ofSignedPerm_coord_of_mem _ _ _ _ _ hka] at hk
       let h := σ.symm ⟨k, hka⟩
-      have hσh : (σ h).1 = k := congrArg Subtype.val (σ.apply_symm_apply ⟨k, hka⟩)
+      have hσh : (σ h).val = k := congrArg Subtype.val (σ.apply_symm_apply ⟨k, hka⟩)
       have hf_eq := hspec v hv h; rw [hσh] at hf_eq; rw [hf_eq]
       cases hε : ε h
       · rw [hε] at hk; simp only [Bool.false_eq_true, ↓reduceIte] at hk
-        rw [h1 h.1 hk]; rfl
+        rw [h1 h.val hk]; rfl
       · rw [hε] at hk; simp only [↓reduceIte] at hk
-        rw [h0 h.1 (by linarith)]; rfl
+        rw [h0 h.val (by linarith)]; rfl
     · rw [ofSignedPerm_coord_of_not_mem _ _ _ _ _ hka] at hk
-      have hconst : (f ⟨v, hv⟩).1 k = v k := by
-        by_contra hne; exact hka ⟨_, (f ⟨v, hv⟩).2, v, hv, hne⟩
+      have hconst : (f ⟨v, hv⟩).val k = v k := by
+        by_contra hne; exact hka ⟨_, (f ⟨v, hv⟩).property, v, hv, hne⟩
       rw [hconst]; exact h1 k hk
 
 /-- Functoriality on the identity bijection. -/
@@ -725,8 +726,8 @@ theorem cubeIsoOfVertexIso_rounding [IsMedianCubeSet V] (f : V ≃ V)
       IsometryEquiv.refl (MedianCubeSpace V) := by
   ext x k
   have hrefl : ∀ (v : H → Bool) (hv : v ∈ V) (h : activeCoords V),
-      ((Equiv.refl V) ⟨v, hv⟩).1 ((Equiv.refl (activeCoords V)) h).1 = xor (v h.1) false :=
-    fun v _ h ↦ (Bool.xor_false (v h.1)).symm
+      ((Equiv.refl V) ⟨v, hv⟩).val ((Equiv.refl (activeCoords V)) h).val = xor (v h.val) false :=
+    fun v _ h ↦ (Bool.xor_false (v h.val)).symm
   rw [cubeIsoOfVertexIso_eq_ofSignedPerm (Equiv.refl V) (fun _ _ ↦ rfl)
     (Equiv.refl _) (fun _ ↦ false) hrefl]
   by_cases hk : k ∈ activeCoords V
@@ -735,19 +736,19 @@ theorem cubeIsoOfVertexIso_rounding [IsMedianCubeSet V] (f : V ≃ V)
 
 /-- Functoriality on composition of Hamming-preserving vertex bijections. -/
 theorem cubeIsoOfVertexIso_trans [IsMedianCubeSet V] (f g : V ≃ V)
-    (hf : ∀ u v : V, (diffSet (f u).1 (f v).1).ncard = (diffSet u.1 v.1).ncard)
-    (hg : ∀ u v : V, (diffSet (g u).1 (g v).1).ncard = (diffSet u.1 v.1).ncard) :
+    (hf : ∀ u v : V, (diffSet (f u).val (f v).val).ncard = (diffSet u.val v.val).ncard)
+    (hg : ∀ u v : V, (diffSet (g u).val (g v).val).ncard = (diffSet u.val v.val).ncard) :
     cubeIsoOfVertexIso (f.trans g) (fun u v ↦ (hg (f u) (f v)).trans (hf u v)) =
       (cubeIsoOfVertexIso f hf).trans (cubeIsoOfVertexIso g hg) := by
   obtain ⟨σ₁, ε₁, h₁⟩ := exists_signedPerm_of_hammingIso f hf
   obtain ⟨σ₂, ε₂, h₂⟩ := exists_signedPerm_of_hammingIso g hg
   have h12 : ∀ (v : H → Bool) (hv : v ∈ V) (h : activeCoords V),
-      ((f.trans g) ⟨v, hv⟩).1 ((σ₁.trans σ₂) h).1 =
-        xor (v h.1) (xor (ε₁ h) (ε₂ (σ₁ h))) := by
+      ((f.trans g) ⟨v, hv⟩).val ((σ₁.trans σ₂) h).val =
+        xor (v h.val) (xor (ε₁ h) (ε₂ (σ₁ h))) := by
     intro v hv h
-    have h2 := h₂ (f ⟨v, hv⟩).1 (f ⟨v, hv⟩).2 (σ₁ h)
+    have h2 := h₂ (f ⟨v, hv⟩).val (f ⟨v, hv⟩).property (σ₁ h)
     rw [h₁ v hv h] at h2
-    change (g (f ⟨v, hv⟩)).1 (σ₂ (σ₁ h)).1 = _
+    change (g (f ⟨v, hv⟩)).val (σ₂ (σ₁ h)).val = _
     simpa only [Bool.xor_assoc] using h2
   ext x k
   change (cubeIsoOfVertexIso (f.trans g)
@@ -760,7 +761,7 @@ theorem cubeIsoOfVertexIso_trans [IsMedianCubeSet V] (f g : V ≃ V)
     cubeIsoOfVertexIso_eq_ofSignedPerm f hf σ₁ ε₁ h₁]
   by_cases hk : k ∈ activeCoords V
   · rw [ofSignedPerm_coord_of_mem _ _ _ _ _ hk, ofSignedPerm_coord_of_mem _ _ _ _ _ hk,
-      ofSignedPerm_coord_of_mem _ _ _ _ _ (σ₂.symm ⟨k, hk⟩).2]
+      ofSignedPerm_coord_of_mem _ _ _ _ _ (σ₂.symm ⟨k, hk⟩).property]
     change (if xor (ε₁ (σ₁.symm (σ₂.symm ⟨k, hk⟩)))
         (ε₂ (σ₁ (σ₁.symm (σ₂.symm ⟨k, hk⟩))))
       then _ else _) = _
@@ -828,7 +829,7 @@ private lemma isCATZeroGroup_of_medianCubeAction_type0 {G : Type*} [Group G] {H�
     {V₀ : Set (H₀ → Bool)} [IsMedianCubeSet V₀] [IsLocallyFiniteCubeSet V₀]
     (hV₀ : V₀.Nonempty) [MulAction G V₀]
     (hiso : ∀ (g : G) (u v : V₀),
-      (diffSet (g • u).1 (g • v).1).ncard = (diffSet u.1 v.1).ncard)
+      (diffSet (g • u).val (g • v).val).ncard = (diffSet u.val v.val).ncard)
     (hstab : ∀ v : V₀, {g : G | g • v = v}.Finite)
     (hcocmp : ∃ F : Set V₀, F.Finite ∧ ∀ v : V₀, ∃ g : G, g • v ∈ F) :
     TauCeti.IsCATZeroGroup G := by
@@ -868,8 +869,8 @@ private lemma isCATZeroGroup_of_medianCubeAction_type0 {G : Type*} [Group G] {H�
       MedianCubeSpace.exists_finite_hull_covering_closedBall (MedianCubeSpace.vertex hv₀) R₁
     obtain ⟨F₂, hF₂V, hF₂_fin, _, hcov₂⟩ :=
       MedianCubeSpace.exists_finite_hull_covering_closedBall (MedianCubeSpace.vertex hv₀) R₂
-    let C₁ : Set V₀ := {v : V₀ | v.1 ∈ hull V₀ F₁}
-    let C₂ : Set V₀ := {v : V₀ | v.1 ∈ hull V₀ F₂}
+    let C₁ : Set V₀ := {v : V₀ | v.val ∈ hull V₀ F₁}
+    let C₂ : Set V₀ := {v : V₀ | v.val ∈ hull V₀ F₂}
     have hC₁_fin : C₁.Finite :=
       (finite_hull hF₁V hF₁_fin).preimage (Subtype.val_injective.injOn)
     have hC₂_fin : C₂.Finite :=
@@ -892,25 +893,25 @@ private lemma isCATZeroGroup_of_medianCubeAction_type0 {G : Type*} [Group G] {H�
         rw [← hx₁eq]; exact x₁.round_mem
       let u : V₀ := ⟨x.round, x.round_mem⟩
       have hgu_round := MedianCubeSpace.cubeIsoOfVertexIso_rounding
-        (MulAction.toPerm g) (hiso g) u.2
+        (MulAction.toPerm g) (hiso g) u.property
         (fun _ h0 ↦ MedianCubeSpace.round_eq_false_iff.2 (by rw [h0]; norm_num))
         (fun _ h1 ↦ MedianCubeSpace.round_eq_true_iff.2 (by rw [h1]; norm_num))
-      have hgu_mem : (g • u).1 ∈ hull V₀ F₂ := by
-        refine y₂.rounding_mem (g • u).1 (fun h h0 ↦ hgu_round.1 h ?_)
+      have hgu_mem : (g • u).val ∈ hull V₀ F₂ := by
+        refine y₂.rounding_mem (g • u).val (fun h h0 ↦ hgu_round.1 h ?_)
           (fun h h1 ↦ hgu_round.2 h ?_)
         · change (g • x).coord h = 0; rw [← hy₂eq]; exact h0
         · change (g • x).coord h = 1; rw [← hy₂eq]; exact h1
       exact mem_biUnion hx_round_mem (mem_biUnion hgu_mem rfl)
     exact (hC₁_fin.biUnion fun u _ ↦ hC₂_fin.biUnion fun w _ ↦ hfin_pair u w).subset hsub
   obtain ⟨F, hF_fin, hF_cov⟩ := hcocmp
-  let S : Set (H₀ → Bool) := ⋃ v ∈ F, MedianCubeSpace.starVerts V₀ v.1
-  have hS_sub : S ⊆ V₀ := iUnion₂_subset fun v _ ↦ MedianCubeSpace.starVerts_subset V₀ v.1
-  have hS_fin : S.Finite := hF_fin.biUnion fun v _ ↦ MedianCubeSpace.finite_starVerts v.2
+  let S : Set (H₀ → Bool) := ⋃ v ∈ F, MedianCubeSpace.starVerts V₀ v.val
+  have hS_sub : S ⊆ V₀ := iUnion₂_subset fun v _ ↦ MedianCubeSpace.starVerts_subset V₀ v.val
+  have hS_fin : S.Finite := hF_fin.biUnion fun v _ ↦ MedianCubeSpace.finite_starVerts v.property
   obtain ⟨g₀, hg₀⟩ := hF_cov ⟨v₀, hv₀⟩
   have hS_ne : S.Nonempty :=
-    ⟨(g₀ • (⟨v₀, hv₀⟩ : V₀)).1,
+    ⟨(g₀ • (⟨v₀, hv₀⟩ : V₀)).val,
       mem_biUnion hg₀
-        (MedianCubeSpace.self_mem_starVerts (g₀ • (⟨v₀, hv₀⟩ : V₀)).2)⟩
+        (MedianCubeSpace.self_mem_starVerts (g₀ • (⟨v₀, hv₀⟩ : V₀)).property)⟩
   have hC_med : IsMedianCubeSet (hull V₀ S) := IsMedianCubeSet.hull S
   have hC_fin : (hull V₀ S).Finite := finite_hull hS_sub hS_fin
   have hC_ne : (hull V₀ S).Nonempty := hS_ne.mono (subset_hull hS_sub)
@@ -937,7 +938,7 @@ theorem isCATZeroGroup_of_medianCubeAction {G : Type*} [Group G] {H : Type u}
     {V : Set (H → Bool)} [IsMedianCubeSet V] [IsLocallyFiniteCubeSet V]
     (hV : V.Nonempty) [MulAction G V]
     (hiso : ∀ (g : G) (u v : V),
-      (diffSet (g • u).1 (g • v).1).ncard = (diffSet u.1 v.1).ncard)
+      (diffSet (g • u).val (g • v).val).ncard = (diffSet u.val v.val).ncard)
     (hstab : ∀ v : V, {g : G | g • v = v}.Finite)
     (hcocmp : ∃ F : Set V, F.Finite ∧ ∀ v : V, ∃ g : G, g • v ∈ F) :
     TauCeti.IsCATZeroGroup G := by
@@ -945,13 +946,13 @@ theorem isCATZeroGroup_of_medianCubeAction {G : Type*} [Group G] {H : Type u}
     (countable_activeCoords_of_isLocallyFiniteCubeSet (V := V)).to_subtype
   let H₀ : Type := Shrink.{0} (activeCoords V)
   let e : H₀ ≃ activeCoords V := (equivShrink.{0} (activeCoords V)).symm
-  let π : (H → Bool) → (H₀ → Bool) := fun v k ↦ v (e k).1
+  let π : (H → Bool) → (H₀ → Bool) := fun v k ↦ v (e k).val
   let V₀ : Set (H₀ → Bool) := π '' V
   have hπ_ncard : ∀ {u v : H → Bool}, u ∈ V → v ∈ V →
       (diffSet (π u) (π v)).ncard = (diffSet u v).ncard := by
     intro u v hu hv
     have hsub : diffSet u v ⊆ activeCoords V := fun h hh ↦ ⟨u, hu, v, hv, hh⟩
-    have himg : (fun k : H₀ ↦ (e k).1) '' diffSet (π u) (π v) = diffSet u v := by
+    have himg : (fun k : H₀ ↦ (e k).val) '' diffSet (π u) (π v) = diffSet u v := by
       ext h; constructor
       · rintro ⟨k, hk, rfl⟩; exact hk
       · intro hh
@@ -963,11 +964,11 @@ theorem isCATZeroGroup_of_medianCubeAction {G : Type*} [Group G] {H : Type u}
       rw [← hπ_ncard hu hv, heq, diffSet_self, Set.ncard_empty]
     exact diffSet_eq_empty_iff.1 ((Set.ncard_eq_zero (IsMedianCubeSet.finite_diffSet hu hv)).1 h0)
   have hπ_flip : ∀ (u : H → Bool) (k : H₀),
-      π (flipCoord u (e k).1) = flipCoord (π u) k := by
+      π (flipCoord u (e k).val) = flipCoord (π u) k := by
     intro u k; ext j
     by_cases hjk : j = k
     · subst hjk; simp [π]
-    · have hne : (e j).1 ≠ (e k).1 := fun heq ↦ hjk (e.injective (Subtype.ext heq))
+    · have hne : (e j).val ≠ (e k).val := fun heq ↦ hjk (e.injective (Subtype.ext heq))
       simp [π, flipCoord_ne _ hne, flipCoord_ne _ hjk]
   have hV₀_med : IsMedianCubeSet V₀ :=
     { isMedianClosed := by
@@ -990,7 +991,7 @@ theorem isCATZeroGroup_of_medianCubeAction {G : Type*} [Group G] {H : Type u}
       refine ((IsLocallyFiniteCubeSet.finite_flip_mem hu).preimage
         (Subtype.val_injective.comp e.injective).injOn).subset fun k hk ↦ ?_
       rcases hk with ⟨w, hw, hweq⟩
-      have hw_eq : w = flipCoord u (e k).1 := by
+      have hw_eq : w = flipCoord u (e k).val := by
         have hdiff1 : (diffSet u w).ncard = 1 := by
           rw [← hπ_ncard hu hw, hweq, diffSet_flipCoord_self, Set.ncard_singleton]
         obtain ⟨h, rfl⟩ := MedianCubeSpace.eq_flipCoord_of_ncard_diffSet_eq_one hdiff1
@@ -1000,13 +1001,13 @@ theorem isCATZeroGroup_of_medianCubeAction {G : Type*} [Group G] {H : Type u}
         rw [hweq, diffSet_flipCoord_self, mem_singleton_iff] at hmem
         have hsub_eq : (⟨h, hha⟩ : activeCoords V) = e k := by
           rw [← hmem, e.apply_symm_apply]
-        have : h = (e k).1 := congrArg Subtype.val hsub_eq
+        have : h = (e k).val := congrArg Subtype.val hsub_eq
         rw [this]
-      change flipCoord u (e k).1 ∈ V
+      change flipCoord u (e k).val ∈ V
       exact hw_eq ▸ hw⟩
   let eV : V ≃ V₀ :=
-    Equiv.ofBijective (fun u : V ↦ ⟨π u.1, u.1, u.2, rfl⟩)
-      ⟨fun u v heq ↦ Subtype.ext (hπ_inj u.2 v.2 (congrArg Subtype.val heq)),
+    Equiv.ofBijective (fun u : V ↦ ⟨π u.val, u.val, u.property, rfl⟩)
+      ⟨fun u v heq ↦ Subtype.ext (hπ_inj u.property v.property (congrArg Subtype.val heq)),
        fun ⟨_, u, hu, hEq⟩ ↦ ⟨⟨u, hu⟩, Subtype.ext hEq⟩⟩
   let mulV₀ : MulAction G V₀ :=
     { smul := fun g v ↦ eV (g • eV.symm v)
@@ -1017,14 +1018,14 @@ theorem isCATZeroGroup_of_medianCubeAction {G : Type*} [Group G] {H : Type u}
         change eV ((g₁ * g₂) • eV.symm v) = eV (g₁ • eV.symm (eV (g₂ • eV.symm v)))
         rw [eV.symm_apply_apply, mul_smul] }
   have hiso₀ : ∀ (g : G) (u v : V₀),
-      (diffSet (g • u).1 (g • v).1).ncard = (diffSet u.1 v.1).ncard := by
+      (diffSet (g • u).val (g • v).val).ncard = (diffSet u.val v.val).ncard := by
     intro g u v
-    have hgu : (g • u).1 = π (g • eV.symm u).1 := rfl
-    have hgv : (g • v).1 = π (g • eV.symm v).1 := rfl
-    have hu_eq : u.1 = π (eV.symm u).1 := congrArg Subtype.val (eV.apply_symm_apply u).symm
-    have hv_eq : v.1 = π (eV.symm v).1 := congrArg Subtype.val (eV.apply_symm_apply v).symm
-    rw [hgu, hgv, hπ_ncard (g • eV.symm u).2 (g • eV.symm v).2, hiso,
-      ← hπ_ncard (eV.symm u).2 (eV.symm v).2, ← hu_eq, ← hv_eq]
+    have hgu : (g • u).val = π (g • eV.symm u).val := rfl
+    have hgv : (g • v).val = π (g • eV.symm v).val := rfl
+    have hu_eq : u.val = π (eV.symm u).val := congrArg Subtype.val (eV.apply_symm_apply u).symm
+    have hv_eq : v.val = π (eV.symm v).val := congrArg Subtype.val (eV.apply_symm_apply v).symm
+    rw [hgu, hgv, hπ_ncard (g • eV.symm u).property (g • eV.symm v).property, hiso,
+      ← hπ_ncard (eV.symm u).property (eV.symm v).property, ← hu_eq, ← hv_eq]
   have hstab₀ : ∀ v : V₀, {g : G | g • v = v}.Finite := fun v ↦ by
     have : {g : G | g • v = v} = {g : G | g • eV.symm v = eV.symm v} := by
       ext g; simp only [mem_ofPred_eq]; constructor
@@ -1102,7 +1103,7 @@ theorem isLocallyFiniteCubeSet_range_hyperplaneEmbed (hSC : X.IsSimplyConnected)
   finite_flip_mem := by
     rintro _ ⟨a, rfl⟩
     let f : {w : V | X.oneSkeleton.Adj a w} → X.Hyperplane :=
-      fun w ↦ X.hyperplaneOf (X.edgeOfAdj w.2)
+      fun w ↦ X.hyperplaneOf (X.edgeOfAdj w.property)
     have : Finite {w : V | X.oneSkeleton.Adj a w} := (hloc a).to_subtype
     refine (Set.finite_range f).subset fun H hH ↦ ?_
     obtain ⟨w, hw⟩ := hH
@@ -1181,14 +1182,14 @@ theorem isCATZeroGroup_of_cayley {G : Type*} [Group G] {S : Set G}
         (_root_.SimpleGraph.Walk.length_map _ _)
     exact le_antisymm (hle iso u v) (by simpa [iso] using hle iso.symm (g * u) (g * v))
   have hiso : ∀ (g : G) (u v : V),
-      (PaperLib.CubicalComplex.diffSet (g • u).1 (g • v).1).ncard =
-        (PaperLib.CubicalComplex.diffSet u.1 v.1).ncard := by
+      (PaperLib.CubicalComplex.diffSet (g • u).val (g • v).val).ncard =
+        (PaperLib.CubicalComplex.diffSet u.val v.val).ncard := by
     intro g u v
-    have hgu : (g • u).1 = X.hyperplaneEmbed 1 (g * eG.symm u) := rfl
-    have hgv : (g • v).1 = X.hyperplaneEmbed 1 (g * eG.symm v) := rfl
-    have hu : u.1 = X.hyperplaneEmbed 1 (eG.symm u) :=
+    have hgu : (g • u).val = X.hyperplaneEmbed 1 (g * eG.symm u) := rfl
+    have hgv : (g • v).val = X.hyperplaneEmbed 1 (g * eG.symm v) := rfl
+    have hu : u.val = X.hyperplaneEmbed 1 (eG.symm u) :=
       congrArg Subtype.val (eG.apply_symm_apply u).symm
-    have hv : v.1 = X.hyperplaneEmbed 1 (eG.symm v) :=
+    have hv : v.val = X.hyperplaneEmbed 1 (eG.symm v) :=
       congrArg Subtype.val (eG.apply_symm_apply v).symm
     rw [hgu, hgv, hu, hv]
     change (X.hyperplaneDiff 1 (g * eG.symm u) (g * eG.symm v)).ncard =
@@ -1291,10 +1292,10 @@ theorem isCATZeroGroup_multiplicative_int : TauCeti.IsCATZeroGroup (Multiplicati
         simp [add_assoc] }
   refine isCATZeroGroup_of_medianCubeAction (V := V) ⟨ray 0, 0, rfl⟩ ?_ ?_ ?_
   · intro g u v
-    have hgu : (g • u).1 = ray (Multiplicative.toAdd g + eZ.symm u) := rfl
-    have hgv : (g • v).1 = ray (Multiplicative.toAdd g + eZ.symm v) := rfl
-    have hu : u.1 = ray (eZ.symm u) := congrArg Subtype.val (eZ.apply_symm_apply u).symm
-    have hv : v.1 = ray (eZ.symm v) := congrArg Subtype.val (eZ.apply_symm_apply v).symm
+    have hgu : (g • u).val = ray (Multiplicative.toAdd g + eZ.symm u) := rfl
+    have hgv : (g • v).val = ray (Multiplicative.toAdd g + eZ.symm v) := rfl
+    have hu : u.val = ray (eZ.symm u) := congrArg Subtype.val (eZ.apply_symm_apply u).symm
+    have hv : v.val = ray (eZ.symm v) := congrArg Subtype.val (eZ.apply_symm_apply v).symm
     rw [hgu, hgv, hu, hv, hdiff_ray, hdiff_ray]
     have himg : (fun k : ℤ ↦ Multiplicative.toAdd g + k) ''
         Set.Ico (min (eZ.symm u) (eZ.symm v)) (max (eZ.symm u) (eZ.symm v)) =
@@ -1326,16 +1327,17 @@ theorem cubeIsoOfVertexIso_swap_fin_two :
   let V : Set (Fin 2 → Bool) := Set.univ
   have : IsMedianCubeSet V := isMedianCubeSet_univ_fin_two.1
   let swap : V ≃ V :=
-    { toFun := fun v ↦ ⟨fun i ↦ v.1 (if i = 0 then 1 else 0), mem_univ _⟩
-      invFun := fun v ↦ ⟨fun i ↦ v.1 (if i = 0 then 1 else 0), mem_univ _⟩
+    { toFun := fun v ↦ ⟨fun i ↦ v.val (if i = 0 then 1 else 0), mem_univ _⟩
+      invFun := fun v ↦ ⟨fun i ↦ v.val (if i = 0 then 1 else 0), mem_univ _⟩
       left_inv := fun v ↦ Subtype.ext (funext fun i ↦ by fin_cases i <;> rfl)
       right_inv := fun v ↦ Subtype.ext (funext fun i ↦ by fin_cases i <;> rfl) }
-  have hswap : ∀ u v : V, (diffSet (swap u).1 (swap v).1).ncard = (diffSet u.1 v.1).ncard := by
+  have hswap : ∀ u v : V, (diffSet (swap u).val (swap v).val).ncard =
+      (diffSet u.val v.val).ncard := by
     intro u v
     let τ : Fin 2 ≃ Fin 2 :=
       ⟨fun i ↦ if i = 0 then 1 else 0, fun i ↦ if i = 0 then 1 else 0,
         fun i ↦ by fin_cases i <;> rfl, fun i ↦ by fin_cases i <;> rfl⟩
-    have himg : τ '' diffSet (swap u).1 (swap v).1 = diffSet u.1 v.1 := by
+    have himg : τ '' diffSet (swap u).val (swap v).val = diffSet u.val v.val := by
       ext i; simp only [mem_image, mem_diffSet_iff, swap, τ]; constructor
       · rintro ⟨j, hj, rfl⟩; fin_cases j <;> exact hj
       · intro hi; exact ⟨if i = 0 then 1 else 0, by fin_cases i <;> exact hi,
@@ -1346,7 +1348,7 @@ theorem cubeIsoOfVertexIso_swap_fin_two :
   · let v : Fin 2 → Bool := fun i ↦ decide (i = 0)
     have hv := congrArg (fun φ ↦ (φ (MedianCubeSpace.vertex (V := V) (mem_univ v))).coord 0) heq
     rw [MedianCubeSpace.cubeIsoOfVertexIso_vertex] at hv
-    change (MedianCubeSpace.vertex (V := V) (swap ⟨v, mem_univ v⟩).2).coord 0 =
+    change (MedianCubeSpace.vertex (V := V) (swap ⟨v, mem_univ v⟩).property).coord 0 =
       (MedianCubeSpace.vertex (V := V) (mem_univ v)).coord 0 at hv
     simp [swap, v] at hv
   · rw [← MedianCubeSpace.cubeIsoOfVertexIso_trans swap swap hswap hswap]
@@ -1364,7 +1366,7 @@ theorem not_finite_stabilizer_trivial_action :
     let _ : MulAction (Multiplicative ℤ) V :=
       { smul := fun _ v ↦ v, one_smul := fun _ ↦ rfl, mul_smul := fun _ _ _ ↦ rfl }
     (∀ (g : Multiplicative ℤ) (u v : V),
-      (diffSet (g • u).1 (g • v).1).ncard = (diffSet u.1 v.1).ncard) ∧
+      (diffSet (g • u).val (g • v).val).ncard = (diffSet u.val v.val).ncard) ∧
     (∃ F : Set V, F.Finite ∧ ∀ v : V, ∃ g : Multiplicative ℤ, g • v ∈ F) ∧
     ¬ ∀ v : V, {g : Multiplicative ℤ | g • v = v}.Finite := by
   intro V

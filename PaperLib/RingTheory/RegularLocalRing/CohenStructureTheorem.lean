@@ -21,7 +21,8 @@ import Mathlib.RingTheory.HopkinsLevitzki
 import TauCeti.Algebra.Module.SpanRank
 import TauCeti.RingTheory.AdicCompletion.Nilpotent
 import TauCeti.RingTheory.LocalRing.CoefficientField
-import TauCeti.RingTheory.MvPowerSeries.Evaluation
+import TauCeti.RingTheory.MvPowerSeries.Evaluation.Basic
+import TauCeti.RingTheory.MvPowerSeries.Evaluation.IdealBounds
 import TauCeti.RingTheory.RegularLocalRing.Basic
 
 /-!
@@ -137,16 +138,16 @@ private theorem exists_section_of_sqZero_charP {p : ℕ} [hp : Fact p.Prime] {k 
   choose bLift hbLift using fun b : B ↦ hqbar_surj (b : k)
   let I₁ := {e : B →₀ ℕ // ∀ b, e b < p ^ 1}
   let bas : Module.Basis I₁ K₁ k := Field.IsPBasis.powBasis hB 1
-  let mLift : I₁ → E := fun e ↦ e.1.prod fun b n ↦ bLift b ^ n
+  let mLift : I₁ → E := fun e ↦ e.val.prod fun b n ↦ bLift b ^ n
   let sLin : k →ₗ[K₁] E := bas.constr ℕ mLift
   have hsLin_basis : ∀ e : I₁, sLin (bas e) = mLift e := bas.constr_basis ℕ mLift
   have hmLift_mul : ∀ e₁ e₂ : I₁, sLin (bas e₁ * bas e₂) = mLift e₁ * mLift e₂ := by
     intro e₁ e₂
-    let q : B →₀ ℕ := (e₁.1 + e₂.1).mapRange (· / p) (Nat.zero_div p)
-    let rem : B →₀ ℕ := (e₁.1 + e₂.1).mapRange (· % p) (Nat.zero_mod p)
+    let q : B →₀ ℕ := (e₁.val + e₂.val).mapRange (· / p) (Nat.zero_div p)
+    let rem : B →₀ ℕ := (e₁.val + e₂.val).mapRange (· % p) (Nat.zero_mod p)
     let rem' : I₁ := ⟨rem, fun b ↦ by
       simpa only [rem, Finsupp.mapRange_apply, pow_one] using
-        Nat.mod_lt ((e₁.1 + e₂.1) b) hp.out.pos⟩
+        Nat.mod_lt ((e₁.val + e₂.val) b) hp.out.pos⟩
     let qk : k := q.prod fun b n ↦ (b : k) ^ n
     have hqk_pow : qk ^ p ∈ K₁ := by
       rw [Field.mem_powSubfield_iff, pow_one]
@@ -155,7 +156,7 @@ private theorem exists_section_of_sqZero_charP {p : ℕ} [hp : Fact p.Prime] {k 
       rw [Field.IsPBasis.powBasis_apply, Field.IsPBasis.powBasis_apply,
         Field.IsPBasis.powBasis_apply]
       rw [← Finsupp.prod_add_index' (fun _ ↦ pow_zero _) (fun _ _ _ ↦ pow_add _ _ _)]
-      exact Field.finsuppProd_divMod_eq Subtype.val (e₁.1 + e₂.1) p
+      exact Field.finsuppProd_divMod_eq Subtype.val (e₁.val + e₂.val) p
     rw [hbas_mul, LinearMap.map_smul, hsLin_basis rem', Algebra.smul_def, halg_pow qk hqk_pow]
     have hg_qbar' : ∀ e : E, g (qbar e) = e ^ p := fun e ↦ hg_qbar e
     have hg_qk : g qk = (q.prod fun b n ↦ bLift b ^ n) ^ p := by
@@ -165,8 +166,8 @@ private theorem exists_section_of_sqZero_charP {p : ℕ} [hp : Fact p.Prime] {k 
       rw [map_pow, ← hbLift b, hg_qbar' (bLift b), ← pow_mul, ← pow_mul, mul_comm p]
     rw [hg_qk]
     change (q.prod fun b n ↦ bLift b ^ n) ^ p * (rem.prod fun b n ↦ bLift b ^ n) =
-      (e₁.1.prod fun b n ↦ bLift b ^ n) * (e₂.1.prod fun b n ↦ bLift b ^ n)
-    rw [← Field.finsuppProd_divMod_eq bLift (e₁.1 + e₂.1) p,
+      (e₁.val.prod fun b n ↦ bLift b ^ n) * (e₂.val.prod fun b n ↦ bLift b ^ n)
+    rw [← Field.finsuppProd_divMod_eq bLift (e₁.val + e₂.val) p,
       Finsupp.prod_add_index' (fun _ ↦ pow_zero _) (fun _ _ _ ↦ pow_add _ _ _)]
   let mulLeftLin (z : k) : k →ₗ[K₁] k :=
     { toFun := fun y ↦ z * y
@@ -249,7 +250,7 @@ theorem cohenSubring_lift_sqZero {p : ℕ} [hp : Fact p.Prime] {k : Type u} [Fie
     WittVector.constantCoeff_cohenSubring_surjective hB
   have hc_res_ker : ∀ c : C, c_res c = 0 ↔ (p : C) ∣ c := fun c ↦ by
     simpa only [c_res, RingHom.comp_apply, Subring.coe_subtype, constantCoeff_apply] using
-      coeff_zero_eq_zero_iff_p_dvd hB c
+      coeff_zero_eq_zero_iff_p_dvd_cohenSubring hB c
   let A'' : Subring (C × A') :=
     { carrier := {z : C × A' | f z.1 = π z.2}
       zero_mem' := by simp
@@ -268,8 +269,8 @@ theorem cohenSubring_lift_sqZero {p : ℕ} [hp : Fact p.Prime] {k : Type u} [Fie
   have hq_mem_ker : ∀ z : A'', z ∈ RingHom.ker q → snd' z ∈ RingHom.ker π := by
     intro z hz
     rw [RingHom.mem_ker] at hz ⊢
-    change π z.1.2 = 0
-    rw [← z.2]
+    change π z.val.2 = 0
+    rw [← z.property]
     change f (q z) = 0
     rw [hz, map_zero]
   have hker_sq : ∀ x ∈ RingHom.ker q, ∀ y ∈ RingHom.ker q, x * y = 0 := fun x hx y hy ↦
@@ -375,8 +376,8 @@ theorem cohenSubring_lift_sqZero {p : ℕ} [hp : Fact p.Prime] {k : Type u} [Fie
         (by rw [RingHom.map_add r, (hu_spec c₁).2, (hu_spec c₂).2,
           RingHom.map_add c_res, RingHom.map_add s]) }
   refine ⟨snd'.comp lift, RingHom.ext fun c ↦ ?_⟩
-  change π ((lift c).1.2) = f c
-  rw [← (lift c).2]
+  change π ((lift c).val.2) = f c
+  rw [← (lift c).property]
   exact congrArg f (hu_spec c).1
 
 /-- Ideal-power formulation of square-zero lifting from a Witt Cohen subring: along any surjective

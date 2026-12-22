@@ -31,6 +31,11 @@ fixed-point index theorem, and $\mathbb{Q}$-witnesses.
 - `Dynamics.RatMap.projMultiplier_gl_smul`, `Dynamics.RatMap.projMultiplier_smul`,
   `Dynamics.RatMap.hasDerivAt_div_projMultiplier`, `Dynamics.RatMap.sum_holomorphicIndex_eq_one`,
   `Dynamics.RatMap.forall_projMultiplier_ne_one_iff_ncard_fixedPoints`.
+
+## References
+
+* Mohd Vaseem, *Real non-attractive fixed point conjecture for complex harmonic functions*,
+  arXiv:2507.18414 (2025) (source licensed under CC BY 4.0).
 -/
 @[expose] public section
 open scoped Matrix MatrixGroups Polynomial
@@ -306,22 +311,22 @@ noncomputable def projMultiplier (f : RatMap d K) (z : P1 K) : K :=
   Quotient.liftOn f
     (fun pq ↦ by
       classical
-      exact if Polynomial.evalP1 K d pq.1.1 pq.1.2 z = z then match z with
-        | P1.finite x => (pq.1.1.derivative.eval x * pq.1.2.eval x -
-            pq.1.1.eval x * pq.1.2.derivative.eval x) / (pq.1.2.eval x) ^ 2
-        | P1.infty => pq.1.2.coeff (d - 1) / pq.1.1.coeff d
+      exact if Polynomial.evalP1 K d pq.val.1 pq.val.2 z = z then match z with
+        | P1.finite x => (pq.val.1.derivative.eval x * pq.val.2.eval x -
+            pq.val.1.eval x * pq.val.2.derivative.eval x) / (pq.val.2.eval x) ^ 2
+        | P1.infty => pq.val.2.coeff (d - 1) / pq.val.1.coeff d
       else 0)
     fun pq₁ _ ⟨u, hp, hq⟩ ↦ by
       classical have hu : (u : K) ≠ 0 := u.ne_zero
-      rw [hp, hq, Polynomial.evalP1_C_mul d pq₁.1.1 pq₁.1.2 hu z]; split_ifs with hfix
+      rw [hp, hq, Polynomial.evalP1_C_mul d pq₁.val.1 pq₁.val.2 hu z]; split_ifs with hfix
       · cases z with
         | finite x =>
           simp only [derivative_C_mul, eval_mul, eval_C]
-          rw [show (u : K) * pq₁.1.1.derivative.eval x * ((u : K) * pq₁.1.2.eval x) -
-              (u : K) * pq₁.1.1.eval x * ((u : K) * pq₁.1.2.derivative.eval x) =
-              (u : K) ^ 2 * (pq₁.1.1.derivative.eval x * pq₁.1.2.eval x -
-                pq₁.1.1.eval x * pq₁.1.2.derivative.eval x) by ring,
-            show ((u : K) * pq₁.1.2.eval x) ^ 2 = (u : K) ^ 2 * (pq₁.1.2.eval x) ^ 2 by ring,
+          rw [show (u : K) * pq₁.val.1.derivative.eval x * ((u : K) * pq₁.val.2.eval x) -
+              (u : K) * pq₁.val.1.eval x * ((u : K) * pq₁.val.2.derivative.eval x) =
+              (u : K) ^ 2 * (pq₁.val.1.derivative.eval x * pq₁.val.2.eval x -
+                pq₁.val.1.eval x * pq₁.val.2.derivative.eval x) by ring,
+            show ((u : K) * pq₁.val.2.eval x) ^ 2 = (u : K) ^ 2 * (pq₁.val.2.eval x) ^ 2 by ring,
             mul_div_mul_left _ _ (pow_ne_zero 2 hu)]
         | infty => simp only [coeff_C_mul]; exact (mul_div_mul_left _ _ hu).symm
       · rfl

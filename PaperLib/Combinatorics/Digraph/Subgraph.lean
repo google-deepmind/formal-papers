@@ -44,6 +44,11 @@ and finite witnesses on `Fin 3`:
   `Digraph.Subgraph.minSemidegree`, `Digraph.exists_subgraph_of_containsCopy`
 - `Digraph.exists_fin_three_subgraph_spanning_induced_witnesses`,
   `Digraph.exists_fin_three_subgraph_copy_and_loopless_sharpness`
+
+## References
+
+* Andrzej Grzesik, Vojtěch Rödl, Jan Volec, *Subgraphs with a positive minimum semidegree in
+  digraphs with large outdegree*, arXiv:2408.06015 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -55,24 +60,38 @@ namespace Digraph
 /-! ### Section 1: Subdigraph Structure, Order, and Arc Reversal -/
 
 /-- A subdigraph of a directed graph `D : Digraph V`, consisting of a vertex subset `verts`
-together with an adjacency relation `Adj` supported on `verts × verts` and contained in `D.Adj`. -/
-@[ext]
+together with an arc subset `arcs` supported on `verts × verts` and contained in `D.Adj`. -/
 structure Subgraph {V : Type*} (D : Digraph V) where
   /-- The vertex set of the subdigraph. -/
   verts : Set V
-  /-- The adjacency relation of the subdigraph. -/
-  Adj : V → V → Prop
+  /-- The arc set of the subdigraph as a set of ordered vertex pairs. -/
+  arcs : Set (V × V)
   /-- Every arc of the subdigraph is an arc of `D`. -/
-  adj_sub : ∀ {v w : V}, Adj v w → D.Adj v w
+  adj_sub : ∀ {v w : V}, (v, w) ∈ arcs → D.Adj v w
   /-- Every arc `(v, w)` of the subdigraph has `v ∈ verts`. -/
-  head_vert : ∀ {v w : V}, Adj v w → v ∈ verts
+  head_vert : ∀ {v w : V}, (v, w) ∈ arcs → v ∈ verts
   /-- Every arc `(v, w)` of the subdigraph has `w ∈ verts`. -/
-  tail_vert : ∀ {v w : V}, Adj v w → w ∈ verts
+  tail_vert : ∀ {v w : V}, (v, w) ∈ arcs → w ∈ verts
 
 namespace Subgraph
 
 section OrderAndReverse
 variable {V : Type*} {D : Digraph V}
+
+/-- The adjacency relation of a subdigraph `H`, holding when `(v, w) ∈ H.arcs`. -/
+def Adj (H : D.Subgraph) (v w : V) : Prop := (v, w) ∈ H.arcs
+
+/-- Two subdigraphs are equal when their vertex sets and adjacency relations coincide. -/
+@[ext]
+theorem ext {H₁ H₂ : D.Subgraph} (hverts : H₁.verts = H₂.verts)
+    (hadj : H₁.Adj = H₂.Adj) : H₁ = H₂ := by
+  cases H₁ with | mk v₁ a₁ _ _ _ =>
+  cases H₂ with | mk v₂ a₂ _ _ _ =>
+  cases hverts
+  have harcs : a₁ = a₂ := Set.ext fun ⟨v, w⟩ ↦ by
+    simpa [Adj] using congr_fun (congr_fun hadj v) w
+  cases harcs
+  rfl
 
 /-- Every arc of `H` is an arc of the ambient digraph `D`. -/
 theorem Adj.adj_sub {H : D.Subgraph} {v w : V} (h : H.Adj v w) : D.Adj v w := H.adj_sub h
@@ -96,7 +115,7 @@ instance instPartialOrderSubgraph : PartialOrder (D.Subgraph) where
 instance instTopSubgraph : Top (D.Subgraph) where
   top :=
     { verts := Set.univ
-      Adj := D.Adj
+      arcs := {p | D.Adj p.1 p.2}
       adj_sub := id
       head_vert := fun _ ↦ Set.mem_univ _
       tail_vert := fun _ ↦ Set.mem_univ _ }
@@ -105,7 +124,7 @@ instance instTopSubgraph : Top (D.Subgraph) where
 instance instBotSubgraph : Bot (D.Subgraph) where
   bot :=
     { verts := ∅
-      Adj := fun _ _ ↦ False
+      arcs := ∅
       adj_sub := False.elim
       head_vert := False.elim
       tail_vert := False.elim }
@@ -148,20 +167,20 @@ theorem eq_bot_iff_verts_eq_empty (H : D.Subgraph) : H = ⊥ ↔ H.verts = ∅ :
 
 /-- A subdigraph differs from `⊥` if and only if its vertex set is nonempty. -/
 theorem ne_bot_iff_verts_nonempty (H : D.Subgraph) : H ≠ ⊥ ↔ H.verts.Nonempty :=
-  H.eq_bot_iff_verts_eq_empty.not.trans Set.nonempty_iff_ne_empty.symm
+  H.eq_bot_iff_verts_eq_empty.not.trans Set.ne_empty_iff_nonempty
 
 /-- The converse subdigraph `H.reverse : D.reverse.Subgraph`, keeping `H.verts` and reversing
 all arcs. -/
 def reverse (H : D.Subgraph) : D.reverse.Subgraph where
   verts := H.verts
-  Adj v w := H.Adj w v
+  arcs := {p | H.Adj p.2 p.1}
   adj_sub h := H.adj_sub h
   head_vert h := H.tail_vert h
   tail_vert h := H.head_vert h
 
 /-- Definitional unfolding of `Digraph.Subgraph.reverse`. -/
 lemma reverse_def (H : D.Subgraph) :
-    H.reverse = ⟨H.verts, fun v w ↦ H.Adj w v,
+    H.reverse = ⟨H.verts, {p | H.Adj p.2 p.1},
       fun h ↦ H.adj_sub h, fun h ↦ H.tail_vert h, fun h ↦ H.head_vert h⟩ := rfl
 
 /-- The vertex set of `H.reverse` equals `H.verts`. -/
@@ -172,7 +191,8 @@ lemma reverse_def (H : D.Subgraph) :
     H.reverse.Adj v w ↔ H.Adj w v := .rfl
 
 /-- Arc reversal on subdigraphs is an involution. -/
-@[simp] theorem reverse_reverse (H : D.Subgraph) : H.reverse.reverse = H := rfl
+@[simp] theorem reverse_reverse (H : D.Subgraph) : H.reverse.reverse = H := by
+  cases H; rfl
 
 @[simp] theorem reverse_top : (⊤ : D.Subgraph).reverse = (⊤ : D.reverse.Subgraph) := rfl
 
@@ -194,21 +214,21 @@ section CoeAndInduced
 variable {V : Type*} {D : Digraph V}
 
 /-- The intrinsic digraph `H.coe : Digraph H.verts` associated to a subdigraph `H`. -/
-def coe (H : D.Subgraph) : Digraph H.verts := ⟨fun u v ↦ H.Adj u.1 v.1⟩
+def coe (H : D.Subgraph) : Digraph H.verts := ⟨fun u v ↦ H.Adj u.val v.val⟩
 
 /-- Definitional unfolding of `Digraph.Subgraph.coe`. -/
-lemma coe_def (H : D.Subgraph) : H.coe = ⟨fun u v ↦ H.Adj u.1 v.1⟩ := rfl
+lemma coe_def (H : D.Subgraph) : H.coe = ⟨fun u v ↦ H.Adj u.val v.val⟩ := rfl
 
 /-- Adjacency in `H.coe` agrees with `H.Adj` on the underlying vertices. -/
 @[simp, grind =] theorem coe_adj (H : D.Subgraph) (u v : H.verts) :
-    H.coe.Adj u v ↔ H.Adj u.1 v.1 := .rfl
+    H.coe.Adj u v ↔ H.Adj u.val v.val := .rfl
 
 /-- Coercion to `Digraph H.verts` commutes with arc reversal. -/
 theorem coe_reverse (H : D.Subgraph) : H.reverse.coe = H.coe.reverse := rfl
 
 /-- Any subdigraph of a loopless digraph has a loopless intrinsic digraph `H.coe`. -/
 theorem isLoopless (H : D.Subgraph) (hD : D.IsLoopless) : H.coe.IsLoopless :=
-  fun v hv ↦ hD v.1 (H.adj_sub hv)
+  fun v hv ↦ hD v.val (H.adj_sub hv)
 
 /-- Any subdigraph of an oriented digraph has an oriented intrinsic digraph `H.coe`. -/
 theorem isOriented (H : D.Subgraph) (hD : D.IsOriented) : H.coe.IsOriented :=
@@ -245,8 +265,8 @@ lemma isInduced_def (H : D.Subgraph) :
 /-- In an induced subdigraph `H`, adjacency between vertices of `H.verts` coincides with adjacency
 in `D`. -/
 @[simp] protected theorem IsInduced.adj {H : D.Subgraph} (hH : H.IsInduced) {a b : H.verts} :
-    H.Adj a.1 b.1 ↔ D.Adj a.1 b.1 :=
-  ⟨H.adj_sub, hH a.2 b.2⟩
+    H.Adj a.val b.val ↔ D.Adj a.val b.val :=
+  ⟨H.adj_sub, hH a.property b.property⟩
 
 @[simp] theorem isInduced_top : (⊤ : D.Subgraph).IsInduced := fun _ _ _ _ h ↦ h
 
@@ -288,14 +308,14 @@ theorem isOriented_spanningCoe (H : D.Subgraph) (hD : D.IsOriented) :
 `H.verts ∩ S` and arcs of `H` whose both endpoints lie in `S`. -/
 def induce (H : D.Subgraph) (S : Set V) : D.Subgraph where
   verts := H.verts ∩ S
-  Adj v w := v ∈ S ∧ w ∈ S ∧ H.Adj v w
+  arcs := {p | p.1 ∈ S ∧ p.2 ∈ S ∧ H.Adj p.1 p.2}
   adj_sub h := H.adj_sub h.2.2
   head_vert h := ⟨H.head_vert h.2.2, h.1⟩
   tail_vert h := ⟨H.tail_vert h.2.2, h.2.1⟩
 
 /-- Definitional unfolding of `Digraph.Subgraph.induce`. -/
 lemma induce_def (H : D.Subgraph) (S : Set V) :
-    H.induce S = ⟨H.verts ∩ S, fun v w ↦ v ∈ S ∧ w ∈ S ∧ H.Adj v w,
+    H.induce S = ⟨H.verts ∩ S, {p | p.1 ∈ S ∧ p.2 ∈ S ∧ H.Adj p.1 p.2},
       fun h ↦ H.adj_sub h.2.2, fun h ↦ ⟨H.head_vert h.2.2, h.1⟩,
       fun h ↦ ⟨H.tail_vert h.2.2, h.2.1⟩⟩ := rfl
 
@@ -323,14 +343,14 @@ variable {V : Type*}
 `D.Subgraph`. -/
 def induceSubgraph (D : Digraph V) (S : Set V) : D.Subgraph where
   verts := S
-  Adj v w := v ∈ S ∧ w ∈ S ∧ D.Adj v w
+  arcs := {p | p.1 ∈ S ∧ p.2 ∈ S ∧ D.Adj p.1 p.2}
   adj_sub h := h.2.2
   head_vert h := h.1
   tail_vert h := h.2.1
 
 /-- Definitional unfolding of `Digraph.induceSubgraph`. -/
 lemma induceSubgraph_def (D : Digraph V) (S : Set V) :
-    D.induceSubgraph S = ⟨S, fun v w ↦ v ∈ S ∧ w ∈ S ∧ D.Adj v w,
+    D.induceSubgraph S = ⟨S, {p | p.1 ∈ S ∧ p.2 ∈ S ∧ D.Adj p.1 p.2},
       fun h ↦ h.2.2, fun h ↦ h.1, fun h ↦ h.2.1⟩ := rfl
 
 /-- The vertex set of `D.induceSubgraph S` is `S`. -/
@@ -367,14 +387,14 @@ theorem reverse_induceSubgraph (D : Digraph V) (S : Set V) :
 /-- Package a spanning subdigraph relation `G ≤ D` on `Digraph V` as a `D.Subgraph`. -/
 def toSubgraph {G D : Digraph V} (h : G ≤ D) : D.Subgraph where
   verts := Set.univ
-  Adj := G.Adj
+  arcs := {p | G.Adj p.1 p.2}
   adj_sub hadj := h hadj
   head_vert _ := Set.mem_univ _
   tail_vert _ := Set.mem_univ _
 
 /-- Definitional unfolding of `Digraph.toSubgraph`. -/
 lemma toSubgraph_def {G D : Digraph V} (h : G ≤ D) :
-    toSubgraph h = ⟨Set.univ, G.Adj, fun hadj ↦ h hadj,
+    toSubgraph h = ⟨Set.univ, {p | G.Adj p.1 p.2}, fun hadj ↦ h hadj,
       fun _ ↦ Set.mem_univ _, fun _ ↦ Set.mem_univ _⟩ := rfl
 
 /-- The vertex set of `toSubgraph h` is `Set.univ`. -/
@@ -405,7 +425,7 @@ def Subgraph.toCopy {D : Digraph V} (H : D.Subgraph) : H.coe.Copy D where
   injective' := Subtype.val_injective
 
 @[simp] theorem Subgraph.toCopy_apply {D : Digraph V} (H : D.Subgraph) (v : H.verts) :
-    H.toCopy v = v.1 := rfl
+    H.toCopy v = v.val := rfl
 
 /-- Every subdigraph `H : D.Subgraph` witnesses `H.coe.ContainsCopy D`. -/
 theorem Subgraph.containsCopy {D : Digraph V} (H : D.Subgraph) : H.coe.ContainsCopy D :=
@@ -414,14 +434,14 @@ theorem Subgraph.containsCopy {D : Digraph V} (H : D.Subgraph) : H.coe.ContainsC
 /-- The image subdigraph of a copy `f : G.Copy D` inside the host digraph `D`. -/
 def Copy.toSubgraph {G : Digraph U} {D : Digraph V} (f : G.Copy D) : D.Subgraph where
   verts := Set.range f
-  Adj v w := ∃ u₁ u₂ : U, G.Adj u₁ u₂ ∧ f u₁ = v ∧ f u₂ = w
+  arcs := {p | ∃ u₁ u₂ : U, G.Adj u₁ u₂ ∧ f u₁ = p.1 ∧ f u₂ = p.2}
   adj_sub := by rintro _ _ ⟨_, _, hadj, rfl, rfl⟩; exact f.map_adj hadj
   head_vert := by rintro _ _ ⟨u₁, _, _, rfl, _⟩; exact ⟨u₁, rfl⟩
   tail_vert := by rintro _ _ ⟨_, u₂, _, _, rfl⟩; exact ⟨u₂, rfl⟩
 
 /-- Definitional unfolding of `Digraph.Copy.toSubgraph`. -/
 lemma Copy.toSubgraph_def {G : Digraph U} {D : Digraph V} (f : G.Copy D) :
-    f.toSubgraph = ⟨Set.range f, fun v w ↦ ∃ u₁ u₂ : U, G.Adj u₁ u₂ ∧ f u₁ = v ∧ f u₂ = w,
+    f.toSubgraph = ⟨Set.range f, {p | ∃ u₁ u₂ : U, G.Adj u₁ u₂ ∧ f u₁ = p.1 ∧ f u₂ = p.2},
       by rintro _ _ ⟨_, _, hadj, rfl, rfl⟩; exact f.map_adj hadj,
       by rintro _ _ ⟨u₁, _, _, rfl, _⟩; exact ⟨u₁, rfl⟩,
       by rintro _ _ ⟨_, u₂, _, _, rfl⟩; exact ⟨u₂, rfl⟩⟩ := rfl
@@ -789,7 +809,7 @@ theorem minSemidegree_lt_vertCard_of_amb_isLoopless (H : D.Subgraph) (hne : H.ve
 
 /-- On finite `H.verts`, the outdegree of `v : H.verts` in `H.coe` equals `H.outDegree v.1`. -/
 theorem coe_outDegree (H : D.Subgraph) [Fintype H.verts] (v : H.verts) :
-    H.coe.outDegree v = H.outDegree v.1 := by
+    H.coe.outDegree v = H.outDegree v.val := by
   rw [Digraph.outDegree_def, outDegree_def,
     ← Set.ncard_image_of_injective _ Subtype.val_injective]
   congr 1; ext w
@@ -798,7 +818,7 @@ theorem coe_outDegree (H : D.Subgraph) [Fintype H.verts] (v : H.verts) :
 
 /-- On finite `H.verts`, the indegree of `v : H.verts` in `H.coe` equals `H.inDegree v.1`. -/
 theorem coe_inDegree (H : D.Subgraph) [Fintype H.verts] (v : H.verts) :
-    H.coe.inDegree v = H.inDegree v.1 := by
+    H.coe.inDegree v = H.inDegree v.val := by
   rw [Digraph.inDegree_def, inDegree_def,
     ← Set.ncard_image_of_injective _ Subtype.val_injective]
   congr 1; ext u

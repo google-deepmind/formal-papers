@@ -9,6 +9,7 @@ import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Finsupp.Defs
 import Mathlib.RepresentationTheory.Equiv
 import TauCeti.RepresentationTheory.CharacterTable.Determined
+import TauCeti.RepresentationTheory.Maschke
 import TauCeti.RepresentationTheory.Rep.DirectSum.Character
 import PaperLib.RepresentationTheory.Character.Filtration
 import PaperLib.RepresentationTheory.GarsiaHaiman.FrobeniusPillar
@@ -22,11 +23,9 @@ the Garsia–Haiman module $\mathcal{H}_\mu = \mathbb{Q}[X, Y] / \mathfrak{I}_\m
 (`PaperLib.YoungDiagram.garsiaHaimanFrobeniusSeries_eq_transformedMacdonaldH`) and establishes
 both structural results under standard Lean axioms and `@[megatheorem_corollary]` consequences:
 
-1. **Finite-group regular invariants and intertwining symmetry under standard Lean axioms
-   (`Representation`)**:
-   - `Representation.finrank_monoidAlgebra`, `Representation.finrank_invariants_leftRegular`, and
-     `Representation.finrank_intertwiningMap_symm` (building on `Representation.char_leftRegular`
-     and `Representation.char_directSum`).
+1. **Finite-group regular invariants under standard Lean axioms (`Representation`)**:
+   - `Representation.finrank_monoidAlgebra` and `Representation.finrank_invariants_leftRegular`
+     (building on `Representation.char_leftRegular` and `Representation.char_directSum`).
 2. **Semisimplicity, bigraded representation decomposition, base cases ($n \le 1$), and
    representation-level sharpness under standard Lean axioms (`YoungDiagram`)**:
    - Maschke semisimplicity `YoungDiagram.instIsSemisimpleRepresentationGarsiaHaimanRep` and
@@ -58,8 +57,7 @@ both structural results under standard Lean axioms and `@[megatheorem_corollary]
 
 ## Main declarations
 
-- `Representation.finrank_monoidAlgebra`, `Representation.finrank_invariants_leftRegular`,
-  `Representation.finrank_intertwiningMap_symm`
+- `Representation.finrank_monoidAlgebra`, `Representation.finrank_invariants_leftRegular`
 - `YoungDiagram.directSumGarsiaHaimanBidegreeRepEquiv`,
   `YoungDiagram.garsiaHaimanRep_character_eq_sum_bidegree`,
   `YoungDiagram.garsiaHaimanModule_equiv_leftRegular_bot`,
@@ -68,6 +66,11 @@ both structural results under standard Lean axioms and `@[megatheorem_corollary]
 - `YoungDiagram.garsiaHaimanModule_equiv_leftRegular`,
   `YoungDiagram.finrank_garsiaHaimanModule`, `YoungDiagram.finrank_garsiaHaimanHarmonic`,
   `YoungDiagram.garsiaHaimanRep_character`, `YoungDiagram.finrank_intertwiningMap_garsiaHaimanRep`
+
+## References
+
+* Sam Armon, *A proof of the $\frac{n!}{2}$ conjecture for hook shapes*, arXiv:2203.15146 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -104,24 +107,6 @@ theorem finrank_invariants_leftRegular (G : Type*) [Group G] [Finite G] :
     inv_mul_cancel₀ hcard_ne] at hsum
   exact Nat.cast_injective (R := ℚ) hsum.symm
 
-/-- Symmetry of intertwining-space dimensions over `ℚ` for any finite group `G` and
-finite-dimensional representations `ρ` and `σ`. -/
-theorem finrank_intertwiningMap_symm {G V W : Type*} [Group G] [Finite G]
-    [AddCommGroup V] [Module ℚ V] [FiniteDimensional ℚ V]
-    [AddCommGroup W] [Module ℚ W] [FiniteDimensional ℚ W]
-    (ρ : Representation ℚ G V) (σ : Representation ℚ G W) :
-    Module.finrank ℚ (IntertwiningMap σ ρ) = Module.finrank ℚ (IntertwiningMap ρ σ) := by
-  cases nonempty_fintype G
-  have hcard_ne : (Nat.card G : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.card_pos (α := G)).ne'
-  let _ : Invertible (Nat.card G : ℚ) := invertibleOfNonzero hcard_ne
-  apply Nat.cast_injective (R := ℚ)
-  rw [← card_inv_mul_sum_char_mul_char_eq_finrank σ ρ,
-    ← card_inv_mul_sum_char_mul_char_eq_finrank ρ σ]
-  congr 1
-  rw [← Equiv.sum_comp (Equiv.inv G)]
-  refine Finset.sum_congr rfl fun g _ ↦ ?_
-  simp [mul_comm]
-
 end Representation
 
 namespace YoungDiagram
@@ -145,24 +130,24 @@ instance instIsSemisimpleRepresentationGarsiaHaimanBidegreeRep (μ : YoungDiagra
   infer_instance
 
 /-- Explicit `Equiv.Perm (Fin μ.card)`-equivariant linear isomorphism between the finite direct sum
-of `μ.garsiaHaimanBidegreeRep p.1.1 p.2.1` over `0 ≤ i ≤ b(μ)`, `0 ≤ j ≤ b(μ')` and
+of `μ.garsiaHaimanBidegreeRep p.1.val p.2.val` over `0 ≤ i ≤ b(μ)`, `0 ≤ j ≤ b(μ')` and
 `μ.garsiaHaimanRep`. -/
 noncomputable def directSumGarsiaHaimanBidegreeRepEquiv (μ : YoungDiagram) :
     (Representation.directSum
       (fun p : Fin (μ.garsiaHaimanBidegX + 1) × Fin (μ.garsiaHaimanBidegY + 1) ↦
-        μ.garsiaHaimanBidegreeRep p.1.1 p.2.1)).Equiv μ.garsiaHaimanRep :=
+        μ.garsiaHaimanBidegreeRep p.1.val p.2.val)).Equiv μ.garsiaHaimanRep :=
   let M : Fin (μ.garsiaHaimanBidegX + 1) × Fin (μ.garsiaHaimanBidegY + 1) → Type :=
-    fun p ↦ μ.garsiaHaimanBidegree p.1.1 p.2.1
+    fun p ↦ μ.garsiaHaimanBidegree p.1.val p.2.val
   Representation.Equiv.mk
     (LinearEquiv.ofBijective
       (DirectSum.coeLinearMap
         (fun p : Fin (μ.garsiaHaimanBidegX + 1) × Fin (μ.garsiaHaimanBidegY + 1) ↦
-          μ.garsiaHaimanBidegree p.1.1 p.2.1))
+          μ.garsiaHaimanBidegree p.1.val p.2.val))
       μ.isInternal_garsiaHaimanBidegree_fin)
     fun σ ↦ by
       refine DirectSum.linearMap_ext ℚ fun p ↦ LinearMap.ext fun x ↦ ?_
       change DirectSum.coeLinearMap _
-          (DirectSum.lmap (fun q ↦ μ.garsiaHaimanBidegreeRep q.1.1 q.2.1 σ)
+          (DirectSum.lmap (fun q ↦ μ.garsiaHaimanBidegreeRep q.1.val q.2.val σ)
             (DirectSum.lof ℚ _ M p x)) =
         μ.garsiaHaimanRep σ (DirectSum.coeLinearMap _ (DirectSum.lof ℚ _ M p x))
       simp [M, DirectSum.lof_eq_of]
@@ -181,7 +166,7 @@ theorem garsiaHaimanRep_character_eq_sum_bidegree (μ : YoungDiagram)
     Representation.char_directSum, Fintype.sum_prod_type]
   dsimp only
   rw [Fin.sum_univ_eq_sum_range (fun i ↦ ∑ y : Fin (μ.garsiaHaimanBidegY + 1),
-    (μ.garsiaHaimanBidegreeRep i y.1).character σ)]
+    (μ.garsiaHaimanBidegreeRep i y.val).character σ)]
   exact Finset.sum_congr rfl fun i _ ↦
     Fin.sum_univ_eq_sum_range (fun j ↦ (μ.garsiaHaimanBidegreeRep i j).character σ) _
 
@@ -359,6 +344,8 @@ theorem finrank_intertwiningMap_garsiaHaimanRep (μ : YoungDiagram) {W : Type*} 
     (ρ : Representation ℚ (Equiv.Perm (Fin μ.card)) W) :
     Module.finrank ℚ (Representation.IntertwiningMap ρ μ.garsiaHaimanRep) =
       Module.finrank ℚ W := by
-  rw [Representation.finrank_intertwiningMap_symm, μ.finrank_garsiaHaimanRep_intertwiningMap]
+  have : NeZero (Nat.card (Equiv.Perm (Fin μ.card)) : ℚ) :=
+    ⟨Nat.cast_ne_zero.mpr (Nat.card_pos (α := Equiv.Perm (Fin μ.card))).ne'⟩
+  rw [Representation.finrank_intertwiningMap_comm, μ.finrank_garsiaHaimanRep_intertwiningMap]
 
 end YoungDiagram

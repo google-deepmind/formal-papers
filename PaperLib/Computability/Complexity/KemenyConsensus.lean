@@ -56,6 +56,12 @@ Karp reduction from `Computability.vertexCoverLanguage` under standard Lean axio
   `Computability.polyTimeManyOneReducible_threeSAT_kemenyConsensus`,
   `Computability.kemenyConsensusLanguage_isStronglyNPHard`,
   `Computability.kemenyConsensusLanguage_isNPHard`.
+
+## References
+
+* Dorit S. Hochbaum, Erick Moreno-Centeno, *Joint aggregation of cardinal and ordinal
+  evaluations with an application to a student paper competition*, arXiv:2101.04765 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -282,20 +288,20 @@ theorem toNatList_injective : Function.Injective toNatList := by
   let row : (Fin n₁ → Option ℕ) → List ℕ :=
     fun b ↦ (List.finRange n₁).map fun k ↦ Option.elim (b k) 0 Nat.succ
   have hrow_len : ∀ b, (row b).length = n₁ := fun _ ↦ by simp [row]
-  have hget₁ := getElem?_flatMap_const_nat hrow_len rs₁ j i.1 i.2
-  have hget₂ := getElem?_flatMap_const_nat hrow_len rs₂ j i.1 i.2
-  change (rs₁.flatMap row)[j * n₁ + i.1]? = _ at hget₁
-  change (rs₂.flatMap row)[j * n₁ + i.1]? = _ at hget₂
+  have hget₁ := getElem?_flatMap_const_nat hrow_len rs₁ j i.val i.isLt
+  have hget₂ := getElem?_flatMap_const_nat hrow_len rs₂ j i.val i.isLt
+  change (rs₁.flatMap row)[j * n₁ + i.val]? = _ at hget₁
+  change (rs₂.flatMap row)[j * n₁ + i.val]? = _ at hget₂
   have hsome : some (Option.elim ((rs₁[j]'hj₁) i) 0 Nat.succ) =
       some (Option.elim ((rs₂[j]'hj₂) i) 0 Nat.succ) := by
     calc some (Option.elim ((rs₁[j]'hj₁) i) 0 Nat.succ)
-        = (rs₁.flatMap row)[j * n₁ + i.1]? := by
+        = (rs₁.flatMap row)[j * n₁ + i.val]? := by
           rw [hget₁, List.getElem?_eq_getElem hj₁, Option.bind_some]
-          simp [row, i.2]
-      _ = (rs₂.flatMap row)[j * n₁ + i.1]? := by rw [hflat]
+          simp [row, i.isLt]
+      _ = (rs₂.flatMap row)[j * n₁ + i.val]? := by rw [hflat]
       _ = some (Option.elim ((rs₂[j]'hj₂) i) 0 Nat.succ) := by
           rw [hget₂, List.getElem?_eq_getElem hj₂, Option.bind_some]
-          simp [row, i.2]
+          simp [row, i.isLt]
   exact option_elim_succ_inj (Option.some.inj hsome)
 
 end KemenyConsensusInstance
@@ -379,19 +385,19 @@ theorem computableInPolyTime_thresholdDen_kemenyConsensus :
 /-- Partial ranking on `Fin n` preferring object `u` (rank `0`) strictly over object `v`
 (rank `1`) and leaving all other objects unranked (`none`). -/
 def pairPartialRanking (n u v : ℕ) : Fin n → Option ℕ :=
-  fun i ↦ if i.1 = u then some 0 else if i.1 = v then some 1 else none
+  fun i ↦ if i.val = u then some 0 else if i.val = v then some 1 else none
 
 /-- Definitional unfolding of `Computability.pairPartialRanking`. -/
 lemma pairPartialRanking_def (n u v : ℕ) :
     pairPartialRanking n u v =
-      fun i ↦ if i.1 = u then some 0 else if i.1 = v then some 1 else none := by
+      fun i ↦ if i.val = u then some 0 else if i.val = v then some 1 else none := by
   funext i; rw [pairPartialRanking]
 
 /-- Evaluation of `Computability.pairPartialRanking` at an index `i : Fin n`. -/
 @[simp, grind =]
 lemma pairPartialRanking_apply (n u v : ℕ) (i : Fin n) :
     pairPartialRanking n u v i =
-      if i.1 = u then some 0 else if i.1 = v then some 1 else none := by
+      if i.val = u then some 0 else if i.val = v then some 1 else none := by
   rw [pairPartialRanking_def]
 
 /-- Exact evaluation of `PaperLib.SocialChoice.npksDist` against `pairPartialRanking n u v` for any
@@ -406,9 +412,9 @@ theorem npksDist_pairPartialRanking_eq {n u v : ℕ} (hu : u < n) (hv : v < n) (
   · simp
   · simp [huv.symm]
   · intro w hw
-    by_cases hwu : w.1 = u
+    by_cases hwu : w.val = u
     · left; exact Fin.ext hwu
-    · by_cases hwv : w.1 = v
+    · by_cases hwv : w.val = v
       · right; exact Fin.ext hwv
       · simp [hwu, hwv] at hw
 
@@ -468,7 +474,7 @@ theorem exists_mem_and_not_mem_kemenyConsensusLanguage :
 /-! ### Section 4: Karp Reduction from Vertex Cover and Strong $\mathrm{NP}$-Hardness -/
 
 private def kcVertexRankings (n : ℕ) : List (Fin (2 * n) → Option ℕ) :=
-  (List.finRange n).map fun v ↦ pairPartialRanking (2 * n) (2 * v.1) (2 * v.1 + 1)
+  (List.finRange n).map fun v ↦ pairPartialRanking (2 * n) (2 * v.val) (2 * v.val + 1)
 
 private noncomputable def kcEdgeRankings (G : SimpleGraph.FinGraph) :
     List (Fin (2 * G.1) → Option ℕ) :=
@@ -476,7 +482,7 @@ private noncomputable def kcEdgeRankings (G : SimpleGraph.FinGraph) :
   (List.finRange G.1).flatMap fun u ↦
     (List.finRange G.1).flatMap fun v ↦
       if G.2.Adj u v then
-        List.replicate (2 * G.1 + 2) (pairPartialRanking (2 * G.1) (2 * u.1 + 1) (2 * v.1))
+        List.replicate (2 * G.1 + 2) (pairPartialRanking (2 * G.1) (2 * u.val + 1) (2 * v.val))
       else []
 
 /-- Polynomial-time Karp reduction from `vertexCoverLanguage` (`SimpleGraph.FinGraph × ℕ`) to
@@ -490,13 +496,13 @@ noncomputable def vertexCoverToKemenyConsensus (I : SimpleGraph.FinGraph × ℕ)
   else
     let _ := Classical.decRel I.1.2.Adj
     let vertexRankings :=
-      (List.finRange I.1.1).map fun v ↦ pairPartialRanking (2 * I.1.1) (2 * v.1) (2 * v.1 + 1)
+      (List.finRange I.1.1).map fun v ↦ pairPartialRanking (2 * I.1.1) (2 * v.val) (2 * v.val + 1)
     let edgeRankings :=
       (List.finRange I.1.1).flatMap fun u ↦
         (List.finRange I.1.1).flatMap fun v ↦
           if I.1.2.Adj u v then
             List.replicate (2 * I.1.1 + 2)
-              (pairPartialRanking (2 * I.1.1) (2 * u.1 + 1) (2 * v.1))
+              (pairPartialRanking (2 * I.1.1) (2 * u.val + 1) (2 * v.val))
           else []
     ⟨2 * I.1.1, vertexRankings ++ edgeRankings, I.2, 1⟩
 
@@ -507,13 +513,14 @@ lemma vertexCoverToKemenyConsensus_def (I : SimpleGraph.FinGraph × ℕ) :
       else
         let _ := Classical.decRel I.1.2.Adj
         let vertexRankings :=
-          (List.finRange I.1.1).map fun v ↦ pairPartialRanking (2 * I.1.1) (2 * v.1) (2 * v.1 + 1)
+          (List.finRange I.1.1).map fun v ↦ pairPartialRanking (2 * I.1.1) (2 * v.val)
+              (2 * v.val + 1)
         let edgeRankings :=
           (List.finRange I.1.1).flatMap fun u ↦
             (List.finRange I.1.1).flatMap fun v ↦
               if I.1.2.Adj u v then
                 List.replicate (2 * I.1.1 + 2)
-                  (pairPartialRanking (2 * I.1.1) (2 * u.1 + 1) (2 * v.1))
+                  (pairPartialRanking (2 * I.1.1) (2 * u.val + 1) (2 * v.val))
               else []
         ⟨2 * I.1.1, vertexRankings ++ edgeRankings, I.2, 1⟩ := by
   rw [vertexCoverToKemenyConsensus]
@@ -534,13 +541,13 @@ private lemma kemenyConsensusObj_kc_split {n : ℕ} {G : SimpleGraph (Fin n)} {�
       ⟨2 * n, kcVertexRankings n ++ kcEdgeRankings ⟨n, G⟩, ℓ, 1⟩
     kemenyConsensusObj J y =
       (∑ v : Fin n,
-        PaperLib.SocialChoice.npksDist (pairPartialRanking (2 * n) (2 * v.1) (2 * v.1 + 1))
+        PaperLib.SocialChoice.npksDist (pairPartialRanking (2 * n) (2 * v.val) (2 * v.val + 1))
           (fun i ↦ some (y i))) +
       ∑ u : Fin n, ∑ v : Fin n,
         let _ := Classical.decRel G.Adj
         if G.Adj u v then
           ((2 * n + 2 : ℕ) : ℝ) *
-            PaperLib.SocialChoice.npksDist (pairPartialRanking (2 * n) (2 * u.1 + 1) (2 * v.1))
+            PaperLib.SocialChoice.npksDist (pairPartialRanking (2 * n) (2 * u.val + 1) (2 * v.val))
               (fun i ↦ some (y i))
         else 0 := by
   classical
@@ -588,93 +595,98 @@ theorem vertexCoverToKemenyConsensus_mem_iff (I : SimpleGraph.FinGraph × ℕ) :
       have hobj := kemenyConsensusObj_kc_split (G := G) (ℓ := ℓ) y
       rw [hobj] at hy
       have hv_nonneg : 0 ≤ ∑ v : Fin n,
-          PaperLib.SocialChoice.npksDist (pairPartialRanking (2 * n) (2 * v.1) (2 * v.1 + 1))
+          PaperLib.SocialChoice.npksDist (pairPartialRanking (2 * n) (2 * v.val) (2 * v.val + 1))
             (fun i ↦ some (y i)) :=
         Finset.sum_nonneg fun _ _ ↦ PaperLib.SocialChoice.npksDist_nonneg _ _
       have he_term_nonneg : ∀ u v : Fin n, 0 ≤ if G.Adj u v then ((2 * n + 2 : ℕ) : ℝ) *
-          PaperLib.SocialChoice.npksDist (pairPartialRanking (2 * n) (2 * u.1 + 1) (2 * v.1))
+          PaperLib.SocialChoice.npksDist (pairPartialRanking (2 * n) (2 * u.val + 1) (2 * v.val))
             (fun i ↦ some (y i)) else 0 := fun u v ↦ by
         split_ifs
         · exact mul_nonneg (by positivity) (PaperLib.SocialChoice.npksDist_nonneg _ _)
         · exact le_rfl
       have hedge_lt : ∀ u v : Fin n, G.Adj u v →
-          y ⟨2 * u.1 + 1, by omega⟩ < y ⟨2 * v.1, by omega⟩ := by
+          y ⟨2 * u.val + 1, by omega⟩ < y ⟨2 * v.val, by omega⟩ := by
         intro u v huv
         by_contra hnot
         have hd_ge : (1 / 2 : ℝ) ≤
-            PaperLib.SocialChoice.npksDist (pairPartialRanking (2 * n) (2 * u.1 + 1) (2 * v.1))
+            PaperLib.SocialChoice.npksDist (pairPartialRanking (2 * n) (2 * u.val + 1) (2 * v.val))
               (fun i ↦ some (y i)) := by
           rw [npksDist_pairPartialRanking_eq (by omega) (by omega) (by omega)]
           simp only [hnot, ↓reduceIte]
           split_ifs <;> norm_num
         have hterm_ge : (n : ℝ) + 1 ≤
             if G.Adj u v then ((2 * n + 2 : ℕ) : ℝ) *
-              PaperLib.SocialChoice.npksDist (pairPartialRanking (2 * n) (2 * u.1 + 1) (2 * v.1))
+              PaperLib.SocialChoice.npksDist (pairPartialRanking (2 * n) (2 * u.val +
+                  1) (2 * v.val))
                 (fun i ↦ some (y i)) else 0 := by
           simp only [huv, ↓reduceIte]
           have hmul : ((2 * n + 2 : ℕ) : ℝ) * (1 / 2 : ℝ) ≤ ((2 * n + 2 : ℕ) : ℝ) *
-              PaperLib.SocialChoice.npksDist (pairPartialRanking (2 * n) (2 * u.1 + 1) (2 * v.1))
+              PaperLib.SocialChoice.npksDist (pairPartialRanking (2 * n) (2 * u.val +
+                  1) (2 * v.val))
                 (fun i ↦ some (y i)) :=
             mul_le_mul_of_nonneg_left hd_ge (by positivity)
           have hhalf : ((2 * n + 2 : ℕ) : ℝ) * (1 / 2 : ℝ) = (n : ℝ) + 1 := by
             push_cast; ring
           exact hhalf ▸ hmul
         have hsingle_inner : (if G.Adj u v then ((2 * n + 2 : ℕ) : ℝ) *
-            PaperLib.SocialChoice.npksDist (pairPartialRanking (2 * n) (2 * u.1 + 1) (2 * v.1))
+            PaperLib.SocialChoice.npksDist (pairPartialRanking (2 * n) (2 * u.val + 1) (2 * v.val))
               (fun i ↦ some (y i)) else 0) ≤
             ∑ v' : Fin n, if G.Adj u v' then ((2 * n + 2 : ℕ) : ℝ) *
-              PaperLib.SocialChoice.npksDist (pairPartialRanking (2 * n) (2 * u.1 + 1) (2 * v'.1))
+              PaperLib.SocialChoice.npksDist (pairPartialRanking (2 * n) (2 * u.val +
+                  1) (2 * v'.val))
                 (fun i ↦ some (y i)) else 0 :=
           Finset.single_le_sum (fun v' _ ↦ he_term_nonneg u v') (Finset.mem_univ v)
         have hsingle_outer : (∑ v' : Fin n, if G.Adj u v' then ((2 * n + 2 : ℕ) : ℝ) *
-            PaperLib.SocialChoice.npksDist (pairPartialRanking (2 * n) (2 * u.1 + 1) (2 * v'.1))
+            PaperLib.SocialChoice.npksDist (pairPartialRanking (2 * n) (2 * u.val + 1) (2 * v'.val))
               (fun i ↦ some (y i)) else 0) ≤
             ∑ u' : Fin n, ∑ v' : Fin n, if G.Adj u' v' then ((2 * n + 2 : ℕ) : ℝ) *
-              PaperLib.SocialChoice.npksDist (pairPartialRanking (2 * n) (2 * u'.1 + 1) (2 * v'.1))
+              PaperLib.SocialChoice.npksDist (pairPartialRanking (2 * n) (2 * u'.val +
+                  1) (2 * v'.val))
                 (fun i ↦ some (y i)) else 0 :=
           Finset.single_le_sum (fun u' _ ↦ Finset.sum_nonneg fun v' _ ↦ he_term_nonneg u' v')
             (Finset.mem_univ u)
         have hℓn : (ℓ : ℝ) + 1 ≤ (n : ℝ) := by exact_mod_cast hlt
         linarith
       let S : Finset (Fin n) := Finset.univ.filter fun v : Fin n ↦
-        y ⟨2 * v.1 + 1, by omega⟩ < y ⟨2 * v.1, by omega⟩
+        y ⟨2 * v.val + 1, by omega⟩ < y ⟨2 * v.val, by omega⟩
       have hcov : G.IsVertexCover (S : Set (Fin n)) := by
         intro u v huv
         by_contra hneither
         simp only [Finset.mem_coe, S, Finset.mem_filter, Finset.mem_univ,
           true_and, not_or] at hneither
-        have hu : y ⟨2 * u.1, by omega⟩ ≤ y ⟨2 * u.1 + 1, by omega⟩ :=
+        have hu : y ⟨2 * u.val, by omega⟩ ≤ y ⟨2 * u.val + 1, by omega⟩ :=
           le_of_not_gt hneither.1
-        have hv : y ⟨2 * v.1, by omega⟩ ≤ y ⟨2 * v.1 + 1, by omega⟩ :=
+        have hv : y ⟨2 * v.val, by omega⟩ ≤ y ⟨2 * v.val + 1, by omega⟩ :=
           le_of_not_gt hneither.2
         have huv' := hedge_lt u v huv
         have hvu' := hedge_lt v u ((G.adj_comm u v).mp huv)
         exact lt_irrefl _ (lt_of_le_of_lt hu (lt_trans huv' (lt_of_le_of_lt hv hvu')))
       have he_nonneg : 0 ≤ ∑ u : Fin n, ∑ v : Fin n,
           if G.Adj u v then ((2 * n + 2 : ℕ) : ℝ) *
-            PaperLib.SocialChoice.npksDist (pairPartialRanking (2 * n) (2 * u.1 + 1) (2 * v.1))
+            PaperLib.SocialChoice.npksDist (pairPartialRanking (2 * n) (2 * u.val + 1) (2 * v.val))
               (fun i ↦ some (y i)) else 0 :=
         Finset.sum_nonneg fun u _ ↦ Finset.sum_nonneg fun v _ ↦ he_term_nonneg u v
       have hS_le : (S.card : ℝ) ≤ (ℓ : ℝ) := by
         have hsum_ge : (S.card : ℝ) ≤ ∑ v : Fin n,
-            PaperLib.SocialChoice.npksDist (pairPartialRanking (2 * n) (2 * v.1) (2 * v.1 + 1))
+            PaperLib.SocialChoice.npksDist (pairPartialRanking (2 * n) (2 * v.val) (2 * v.val + 1))
               (fun i ↦ some (y i)) := by
           have hsub : ∑ v ∈ S, (1 : ℝ) ≤ ∑ v : Fin n,
-              PaperLib.SocialChoice.npksDist (pairPartialRanking (2 * n) (2 * v.1) (2 * v.1 + 1))
+              PaperLib.SocialChoice.npksDist (pairPartialRanking (2 * n) (2 * v.val)
+                  (2 * v.val + 1))
                 (fun i ↦ some (y i)) := by
             calc ∑ v ∈ S, (1 : ℝ)
                 = ∑ v ∈ S,
                     PaperLib.SocialChoice.npksDist
-                      (pairPartialRanking (2 * n) (2 * v.1) (2 * v.1 + 1))
+                      (pairPartialRanking (2 * n) (2 * v.val) (2 * v.val + 1))
                       (fun i ↦ some (y i)) := by
                   refine Finset.sum_congr rfl fun v hv ↦ ?_
-                  have hvlt : y ⟨2 * v.1 + 1, by omega⟩ < y ⟨2 * v.1, by omega⟩ :=
+                  have hvlt : y ⟨2 * v.val + 1, by omega⟩ < y ⟨2 * v.val, by omega⟩ :=
                     (Finset.mem_filter.mp hv).2
                   rw [npksDist_pairPartialRanking_eq (by omega) (by omega) (by omega)]
                   simp [hvlt.not_gt, hvlt.ne']
               _ ≤ ∑ v : Fin n,
                     PaperLib.SocialChoice.npksDist
-                      (pairPartialRanking (2 * n) (2 * v.1) (2 * v.1 + 1))
+                      (pairPartialRanking (2 * n) (2 * v.val) (2 * v.val + 1))
                       (fun i ↦ some (y i)) :=
                   Finset.sum_le_univ_sum_of_nonneg fun _ ↦
                     PaperLib.SocialChoice.npksDist_nonneg _ _
@@ -688,28 +700,28 @@ theorem vertexCoverToKemenyConsensus_mem_iff (I : SimpleGraph.FinGraph × ℕ) :
         ⟨2 * n, kcVertexRankings n ++ kcEdgeRankings ⟨n, G⟩, ℓ, 1⟩
       rw [exists_fin_rank_le_iff_nat_rank J (ℓ : ℝ)]
       let h : Fin (2 * n) → ℕ := fun i ↦
-        if h0 : i.1 % 2 = 0 then
-          if (⟨i.1 / 2, by omega⟩ : Fin n) ∈ S then 3 else 1
+        if h0 : i.val % 2 = 0 then
+          if (⟨i.val / 2, by omega⟩ : Fin n) ∈ S then 3 else 1
         else
-          if (⟨i.1 / 2, by omega⟩ : Fin n) ∈ S then 0 else 2
-      have h_even : ∀ v : Fin n, h ⟨2 * v.1, by omega⟩ = if v ∈ S then 3 else 1 := fun v ↦ by
-        have hmod : (2 * v.1) % 2 = 0 := by omega
-        have hdiv : (⟨(2 * v.1) / 2, by omega⟩ : Fin n) = v := Fin.ext (by simp)
+          if (⟨i.val / 2, by omega⟩ : Fin n) ∈ S then 0 else 2
+      have h_even : ∀ v : Fin n, h ⟨2 * v.val, by omega⟩ = if v ∈ S then 3 else 1 := fun v ↦ by
+        have hmod : (2 * v.val) % 2 = 0 := by omega
+        have hdiv : (⟨(2 * v.val) / 2, by omega⟩ : Fin n) = v := Fin.ext (by simp)
         simp only [h, hmod, ↓reduceDIte, hdiv]
-      have h_odd : ∀ v : Fin n, h ⟨2 * v.1 + 1, by omega⟩ = if v ∈ S then 0 else 2 := fun v ↦ by
-        have hmod : (2 * v.1 + 1) % 2 ≠ 0 := by omega
-        have hdiv : (⟨(2 * v.1 + 1) / 2, by omega⟩ : Fin n) = v :=
-          Fin.ext (show (2 * v.1 + 1) / 2 = v.1 by omega)
+      have h_odd : ∀ v : Fin n, h ⟨2 * v.val + 1, by omega⟩ = if v ∈ S then 0 else 2 := fun v ↦ by
+        have hmod : (2 * v.val + 1) % 2 ≠ 0 := by omega
+        have hdiv : (⟨(2 * v.val + 1) / 2, by omega⟩ : Fin n) = v :=
+          Fin.ext (show (2 * v.val + 1) / 2 = v.val by omega)
         simp only [h, hmod, ↓reduceDIte, hdiv]
       refine ⟨h, ?_⟩
       rw [kemenyConsensusObj_kc_split (G := G) (ℓ := ℓ) h]
       have hedge_zero : ∑ u : Fin n, ∑ v : Fin n,
           (if G.Adj u v then ((2 * n + 2 : ℕ) : ℝ) *
-            PaperLib.SocialChoice.npksDist (pairPartialRanking (2 * n) (2 * u.1 + 1) (2 * v.1))
+            PaperLib.SocialChoice.npksDist (pairPartialRanking (2 * n) (2 * u.val + 1) (2 * v.val))
               (fun i ↦ some (h i)) else 0) = 0 := by
         refine Finset.sum_eq_zero fun u _ ↦ Finset.sum_eq_zero fun v _ ↦ ?_
         split_ifs with huv
-        · have hlt_uv : h ⟨2 * u.1 + 1, by omega⟩ < h ⟨2 * v.1, by omega⟩ := by
+        · have hlt_uv : h ⟨2 * u.val + 1, by omega⟩ < h ⟨2 * v.val, by omega⟩ := by
             rw [h_odd u, h_even v]
             rcases hcov huv with hu | hv
             · have hu' : u ∈ S := Finset.mem_coe.mp hu
@@ -720,10 +732,11 @@ theorem vertexCoverToKemenyConsensus_mem_iff (I : SimpleGraph.FinGraph × ℕ) :
           simp [hlt_uv]
         · rfl
       have hvert_sum : (∑ v : Fin n,
-          PaperLib.SocialChoice.npksDist (pairPartialRanking (2 * n) (2 * v.1) (2 * v.1 + 1))
+          PaperLib.SocialChoice.npksDist (pairPartialRanking (2 * n) (2 * v.val) (2 * v.val + 1))
             (fun i ↦ some (h i))) = (S.card : ℝ) := by
         calc (∑ v : Fin n,
-              PaperLib.SocialChoice.npksDist (pairPartialRanking (2 * n) (2 * v.1) (2 * v.1 + 1))
+              PaperLib.SocialChoice.npksDist (pairPartialRanking (2 * n) (2 * v.val)
+                  (2 * v.val + 1))
                 (fun i ↦ some (h i)))
             = ∑ v : Fin n, if v ∈ S then (1 : ℝ) else 0 := by
               refine Finset.sum_congr rfl fun v _ ↦ ?_
@@ -812,7 +825,7 @@ private lemma poly_pairRankingTokens [Finite αΓ]
 end PolyCombinators
 
 private lemma flatMap_finRange_eq_range_kc {β : Type*} (n : ℕ) (f : Fin n → List β)
-    (g : ℕ → List β) (h : ∀ i : Fin n, f i = g i.1) :
+    (g : ℕ → List β) (h : ∀ i : Fin n, f i = g i.val) :
     (List.finRange n).flatMap f = (List.range n).flatMap g := by
   have hfin : (List.finRange n).map Fin.val = List.range n :=
     List.ext_getElem (by simp) fun i hi _ ↦ by simp
@@ -934,16 +947,16 @@ private lemma kcEdgeRankings_length (G : SimpleGraph.FinGraph) :
           if G.2.Adj u v then 2 * G.1 + 2 else 0).sum).sum =
       ((List.range G.1).map fun u ↦
         ((List.range G.1).filter fun v ↦ pAdj u v).length * (2 * G.1 + 2)).sum := by
-    have hm : ∀ (n : ℕ) (f : Fin n → ℕ) (g : ℕ → ℕ), (∀ i : Fin n, f i = g i.1) →
+    have hm : ∀ (n : ℕ) (f : Fin n → ℕ) (g : ℕ → ℕ), (∀ i : Fin n, f i = g i.val) →
         (List.finRange n).map f = (List.range n).map g := fun n f g h ↦ by
       have hfin : (List.finRange n).map Fin.val = List.range n :=
         List.ext_getElem (by simp) fun i hi _ ↦ by simp
       rw [← hfin, List.map_map]; exact List.map_congr_left fun i _ ↦ h i
     rw [hm G.1 _ (fun u ↦
       ((List.range G.1).filter fun v ↦ pAdj u v).length * (2 * G.1 + 2)) fun u ↦ ?_]
-    rw [hm G.1 _ (fun v ↦ if pAdj u.1 v then 2 * G.1 + 2 else 0) fun v ↦ by
-      simp [pAdj, u.2, v.2]]
-    exact hsum_range (List.range G.1) (pAdj u.1) (2 * G.1 + 2)
+    rw [hm G.1 _ (fun v ↦ if pAdj u.val v then 2 * G.1 + 2 else 0) fun v ↦ by
+      simp [pAdj, u.isLt, v.isLt]]
+    exact hsum_range (List.range G.1) (pAdj u.val) (2 * G.1 + 2)
   have hsum_mul : ∀ (L : List ℕ) (c : ℕ), (L.map (· * c)).sum = L.sum * c := fun L c ↦ by
     induction L with
     | nil => simp
@@ -1076,7 +1089,7 @@ theorem computableInPolyTime_vertexCoverToKemenyConsensus :
         ((List.finRange n).flatMap fun u ↦ (List.finRange n).flatMap fun v ↦
           let _ := Classical.decRel G.Adj
           if G.Adj u v then List.replicate (2 * n + 2)
-            (pairPartialRanking (2 * n) (2 * u.1 + 1) (2 * v.1)) else []).length =
+            (pairPartialRanking (2 * n) (2 * u.val + 1) (2 * v.val)) else []).length =
           ((List.range (n * n)).filter
             fun idx ↦ (SimpleGraph.encodeFinGraph ⟨n, G⟩).getD idx false).length *
               (2 * n + 2) := by
@@ -1095,22 +1108,22 @@ theorem computableInPolyTime_vertexCoverToKemenyConsensus :
             else if i = b then encodeUnaryNat 2 else encodeUnaryNat 0 := fun a b ↦ by
       rw [List.flatMap_map]
       refine flatMap_finRange_eq_range_kc (2 * n) _ _ fun i ↦ ?_
-      by_cases hia : i.1 = a
+      by_cases hia : i.val = a
       · simp [pairPartialRanking_apply, hia]
-      · by_cases hib : i.1 = b
+      · by_cases hib : i.val = b
         · have hba : b ≠ a := fun hba ↦ hia (hib.trans hba)
           simp [pairPartialRanking_apply, hib, hba]
         · simp [pairPartialRanking_apply, hia, hib]
     congr 1
     · rw [List.flatMap_map]
       refine flatMap_finRange_eq_range_kc n _ _ fun v ↦ ?_
-      exact hpair_enc (2 * v.1) (2 * v.1 + 1)
+      exact hpair_enc (2 * v.val) (2 * v.val + 1)
     · have hF :
           ((List.finRange n).flatMap fun u ↦
             (List.finRange n).flatMap fun v ↦
               let _ := Classical.decRel G.Adj
               (if G.Adj u v then List.replicate (2 * n + 2)
-                (pairPartialRanking (2 * n) (2 * u.1 + 1) (2 * v.1)) else []).flatMap fun b ↦
+                (pairPartialRanking (2 * n) (2 * u.val + 1) (2 * v.val)) else []).flatMap fun b ↦
                   ((List.finRange (2 * n)).map fun i ↦
                     Option.elim (b i) 0 Nat.succ).flatMap encodeUnaryNat) =
           (List.range (n * n)).flatMap fun idx ↦
@@ -1134,17 +1147,17 @@ theorem computableInPolyTime_vertexCoverToKemenyConsensus :
               (List.finRange n).flatMap fun v ↦
                 let _ := Classical.decRel G.Adj
                 (if G.Adj u v then List.replicate (2 * n + 2)
-                  (pairPartialRanking (2 * n) (2 * u.1 + 1) (2 * v.1)) else []).flatMap fun b ↦
+                  (pairPartialRanking (2 * n) (2 * u.val + 1) (2 * v.val)) else []).flatMap fun b ↦
                     ((List.finRange (2 * n)).map fun i ↦
                       Option.elim (b i) 0 Nat.succ).flatMap encodeUnaryNat) =
             (List.range n).flatMap fun u ↦ (List.range n).flatMap fun v ↦ F u v := by
           refine flatMap_finRange_eq_range_kc n _ _ fun u ↦ ?_
           refine flatMap_finRange_eq_range_kc n _ _ fun v ↦ ?_
-          simp only [F, u.2, v.2, and_self, ↓reduceDIte]
+          simp only [F, u.isLt, v.isLt, and_self, ↓reduceDIte]
           by_cases huv : G.Adj u v
           · simp only [huv, ↓reduceIte, flatMap_replicate_eq_range_kc]
             refine List.flatMap_congr fun _ _ ↦ ?_
-            exact hpair_enc (2 * u.1 + 1) (2 * v.1)
+            exact hpair_enc (2 * u.val + 1) (2 * v.val)
           · simp [huv]
         rw [hL, ← flatMap_range_mul_kc n n F]
         refine List.flatMap_congr fun idx hidx ↦ ?_

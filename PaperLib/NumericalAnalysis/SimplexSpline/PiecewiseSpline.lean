@@ -38,6 +38,11 @@ complexes and degree-zero spaces with a shared point across facets.
   `Geometry.SimplicialComplex.splineSpaceZeroEquivOfCommonPoint`,
   `Geometry.SimplicialComplex.finrank_splineSpace_zero_of_common_point`: single-facet polynomial
   isomorphism and degree-zero constant-spline dimension benchmarks.
+
+## References
+
+* Maritza Sirvent, Tatyana Sorokina, Nelly Villamizar, Beihui Yuan, *Multivariate polynomial
+  splines on generalized oranges*, arXiv:2307.09627 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -311,31 +316,33 @@ $\mathrm{conv}(\sigma)$. -/
 noncomputable def facetPoly (Δ : Geometry.SimplicialComplex ℝ E)
     (hpure : Δ.toPreAbstractSimplicialComplex.IsPure k) (hdim : Module.finrank ℝ E = k)
     {r d : ℕ} (f : Δ.splineSpace r d) (σ : Δ.facets) : Module.polyFunSubmodule E d :=
-  ⟨Classical.choose (Δ.existsUnique_facet_poly hpure hdim f.2 σ.2).exists,
-    (Classical.choose_spec (Δ.existsUnique_facet_poly hpure hdim f.2 σ.2).exists).1⟩
+  ⟨Classical.choose (Δ.existsUnique_facet_poly hpure hdim f.property σ.property).exists,
+    (Classical.choose_spec (Δ.existsUnique_facet_poly hpure hdim f.property σ.property).exists).1⟩
 
 theorem facetPoly_def (hpure : Δ.toPreAbstractSimplicialComplex.IsPure k)
     (hdim : Module.finrank ℝ E = k) {r d : ℕ} (f : Δ.splineSpace r d) (σ : Δ.facets) :
     (Δ.facetPoly hpure hdim f σ : E → ℝ) =
-      Classical.choose (Δ.existsUnique_facet_poly hpure hdim f.2 σ.2).exists := by rfl
+      Classical.choose (Δ.existsUnique_facet_poly hpure hdim f.property σ.property).exists := by rfl
 
 /-- Evaluating `facetPoly` at a point $x \in \mathrm{conv}(\sigma)$ recovers $f(x)$. -/
 @[simp, grind =]
 theorem facetPoly_apply_of_mem_convexHull (hpure : Δ.toPreAbstractSimplicialComplex.IsPure k)
     (hdim : Module.finrank ℝ E = k) {r d : ℕ} (f : Δ.splineSpace r d) (σ : Δ.facets)
-    (x : Δ.space) (hx : (x : E) ∈ convexHull ℝ (σ.1 : Set E)) :
-    (Δ.facetPoly hpure hdim f σ : E → ℝ) x = f.1 x :=
-  ((Classical.choose_spec (Δ.existsUnique_facet_poly hpure hdim f.2 σ.2).exists).2 x hx).symm
+    (x : Δ.space) (hx : (x : E) ∈ convexHull ℝ (σ.val : Set E)) :
+    (Δ.facetPoly hpure hdim f σ : E → ℝ) x = f.val x :=
+  ((Classical.choose_spec
+      (Δ.existsUnique_facet_poly hpure hdim f.property σ.property).exists).2 x hx).symm
 
 /-- Uniqueness characterization of `facetPoly`: any $q \in \mathbb{P}_d(E)$ agreeing with $f$ on
 $\mathrm{conv}(\sigma)$ equals `facetPoly`. -/
 theorem eq_facetPoly_of_eqOn (hpure : Δ.toPreAbstractSimplicialComplex.IsPure k)
     (hdim : Module.finrank ℝ E = k) {r d : ℕ} (f : Δ.splineSpace r d) (σ : Δ.facets)
     {q : Module.polyFunSubmodule E d}
-    (hq : ∀ x : Δ.space, (x : E) ∈ convexHull ℝ (σ.1 : Set E) → f.1 x = q.1 x) :
+    (hq : ∀ x : Δ.space, (x : E) ∈ convexHull ℝ (σ.val : Set E) → f.val x = q.val x) :
     q = Δ.facetPoly hpure hdim f σ :=
-  Subtype.ext <| (Δ.existsUnique_facet_poly hpure hdim f.2 σ.2).unique ⟨q.2, hq⟩
-    (Classical.choose_spec (Δ.existsUnique_facet_poly hpure hdim f.2 σ.2).exists)
+  Subtype.ext <| (Δ.existsUnique_facet_poly hpure hdim f.property σ.property).unique ⟨q.property,
+      hq⟩
+    (Classical.choose_spec (Δ.existsUnique_facet_poly hpure hdim f.property σ.property).exists)
 
 @[simp, grind =]
 theorem facetPoly_zero (hpure : Δ.toPreAbstractSimplicialComplex.IsPure k)
@@ -381,10 +388,10 @@ theorem facetPolyLM_injective (hpure : Δ.toPreAbstractSimplicialComplex.IsPure 
     (hdim : Module.finrank ℝ E = k) (r d : ℕ) :
     Function.Injective (Δ.facetPolyLM hpure hdim r d) := by
   intro f₁ f₂ h; ext x
-  obtain ⟨σ, hσ, hxσ⟩ := mem_iUnion₂.mp ((Δ.space_eq_biUnion_facets hpure).subset x.2)
+  obtain ⟨σ, hσ, hxσ⟩ := mem_iUnion₂.mp ((Δ.space_eq_biUnion_facets hpure).subset x.property)
   rw [← Δ.facetPoly_apply_of_mem_convexHull hpure hdim f₁ ⟨σ, hσ⟩ x hxσ,
     ← Δ.facetPoly_apply_of_mem_convexHull hpure hdim f₂ ⟨σ, hσ⟩ x hxσ]
-  exact congrFun (congrArg Subtype.val (congrFun h ⟨σ, hσ⟩)) x.1
+  exact congrFun (congrArg Subtype.val (congrFun h ⟨σ, hσ⟩)) x.val
 
 /-- On a finite pure $k$-dimensional simplicial complex in a $k$-dimensional real normed space,
 every spline space $S^r_d(\Delta)$ is finite-dimensional over $\mathbb{R}$. -/
@@ -400,25 +407,25 @@ iterated Fréchet derivatives up to order $r$ on $\mathrm{conv}(\sigma) \cap \ma
 -/
 theorem iteratedFDeriv_facetPoly_eq (hpure : Δ.toPreAbstractSimplicialComplex.IsPure k)
     (hdim : Module.finrank ℝ E = k) {r d : ℕ} (f : Δ.splineSpace r d) (σ σ' : Δ.facets)
-    {x : E} (hx : x ∈ convexHull ℝ (σ.1 : Set E) ∩ convexHull ℝ (σ'.1 : Set E))
+    {x : E} (hx : x ∈ convexHull ℝ (σ.val : Set E) ∩ convexHull ℝ (σ'.val : Set E))
     {m : ℕ} (hm : m ≤ r) :
-    iteratedFDeriv ℝ m (Δ.facetPoly hpure hdim f σ).1 x =
-      iteratedFDeriv ℝ m (Δ.facetPoly hpure hdim f σ').1 x := by
-  obtain ⟨F, hF, hfF⟩ := f.2.1
-  have key : ∀ (τ : Δ.facets), x ∈ convexHull ℝ (τ.1 : Set E) →
-      iteratedFDeriv ℝ m (Δ.facetPoly hpure hdim f τ).1 x =
+    iteratedFDeriv ℝ m (Δ.facetPoly hpure hdim f σ).val x =
+      iteratedFDeriv ℝ m (Δ.facetPoly hpure hdim f σ').val x := by
+  obtain ⟨F, hF, hfF⟩ := f.property.1
+  have key : ∀ (τ : Δ.facets), x ∈ convexHull ℝ (τ.val : Set E) →
+      iteratedFDeriv ℝ m (Δ.facetPoly hpure hdim f τ).val x =
         iteratedFDerivWithin ℝ m F Δ.space x := fun τ hxτ ↦ by
-    have hUτ := Δ.uniqueDiffOn_convexHull_facet hpure hdim τ.2
-    have hEq : Set.EqOn (Δ.facetPoly hpure hdim f τ).1 F (convexHull ℝ (τ.1 : Set E)) :=
+    have hUτ := Δ.uniqueDiffOn_convexHull_facet hpure hdim τ.property
+    have hEq : Set.EqOn (Δ.facetPoly hpure hdim f τ).val F (convexHull ℝ (τ.val : Set E)) :=
       fun y hy ↦ (Δ.facetPoly_apply_of_mem_convexHull hpure hdim f τ
-        ⟨y, Δ.convexHull_subset_space τ.2.1 hy⟩ hy).trans
-        (hfF ⟨y, Δ.convexHull_subset_space τ.2.1 hy⟩)
-    have hcd : ContDiffAt ℝ (m : WithTop ℕ∞) (Δ.facetPoly hpure hdim f τ).1 x :=
+        ⟨y, Δ.convexHull_subset_space τ.property.1 hy⟩ hy).trans
+        (hfF ⟨y, Δ.convexHull_subset_space τ.property.1 hy⟩)
+    have hcd : ContDiffAt ℝ (m : WithTop ℕ∞) (Δ.facetPoly hpure hdim f τ).val x :=
       ((Module.contDiff_of_mem_polyFunSubmodule
-        (Δ.facetPoly hpure hdim f τ).2).contDiffAt).of_le le_top
+        (Δ.facetPoly hpure hdim f τ).property).contDiffAt).of_le le_top
     rw [← iteratedFDerivWithin_eq_iteratedFDeriv hUτ hcd hxτ,
       iteratedFDerivWithin_congr hEq hxτ m,
-      iteratedFDerivWithin_subset (Δ.convexHull_subset_space τ.2.1) hUτ
+      iteratedFDerivWithin_subset (Δ.convexHull_subset_space τ.property.1) hUτ
         (Δ.uniqueDiffOn_space hpure hdim) (hF.of_le (Nat.cast_le.mpr hm)) hxτ]
   exact (key σ hx.1).trans (key σ' hx.2).symm
 
@@ -445,48 +452,48 @@ theorem mem_range_facetPolyLM_iff (hfin : Δ.faces.Finite)
     (r d : ℕ) {p : Δ.facets → Module.polyFunSubmodule E d} :
     p ∈ LinearMap.range (Δ.facetPolyLM hpure hdim r d) ↔
       ∀ (σ σ' : Δ.facets) (x : E),
-        x ∈ convexHull ℝ (σ.1 : Set E) ∩ convexHull ℝ (σ'.1 : Set E) →
-        ∀ m ≤ r, iteratedFDeriv ℝ m (p σ).1 x = iteratedFDeriv ℝ m (p σ').1 x := by
+        x ∈ convexHull ℝ (σ.val : Set E) ∩ convexHull ℝ (σ'.val : Set E) →
+        ∀ m ≤ r, iteratedFDeriv ℝ m (p σ).val x = iteratedFDeriv ℝ m (p σ').val x := by
   refine ⟨?_, fun hmatch ↦ ?_⟩
   · rintro ⟨f, rfl⟩ σ σ' x hx m hm
     exact Δ.iteratedFDeriv_facetPoly_eq hpure hdim f σ σ' hx hm
   · classical
     have : Finite Δ.facets := (Δ.finite_facets hfin).to_subtype
     cases nonempty_fintype Δ.facets
-    have hspace : Δ.space = ⋃ σ : Δ.facets, convexHull ℝ (σ.1 : Set E) := by
+    have hspace : Δ.space = ⋃ σ : Δ.facets, convexHull ℝ (σ.val : Set E) := by
       rw [Δ.space_eq_biUnion_facets hpure]; ext y; simp
-    have hex : ∀ x ∈ Δ.space, ∃ σ : Δ.facets, x ∈ convexHull ℝ (σ.1 : Set E) :=
+    have hex : ∀ x ∈ Δ.space, ∃ σ : Δ.facets, x ∈ convexHull ℝ (σ.val : Set E) :=
       fun x hx ↦ mem_iUnion.mp (hspace ▸ hx)
     let pick (x : E) (hx : x ∈ Δ.space) : Δ.facets := Classical.choose (hex x hx)
-    have hpick : ∀ (x : E) (hx : x ∈ Δ.space), x ∈ convexHull ℝ ((pick x hx).1 : Set E) :=
+    have hpick : ∀ (x : E) (hx : x ∈ Δ.space), x ∈ convexHull ℝ ((pick x hx).val : Set E) :=
       fun x hx ↦ Classical.choose_spec (hex x hx)
-    let F : E → ℝ := fun x ↦ if hx : x ∈ Δ.space then (p (pick x hx)).1 x else 0
+    let F : E → ℝ := fun x ↦ if hx : x ∈ Δ.space then (p (pick x hx)).val x else 0
     let P : E → FormalMultilinearSeries ℝ E ℝ := fun x m ↦
-      if hx : x ∈ Δ.space then iteratedFDeriv ℝ m (p (pick x hx)).1 x else 0
-    have hF_eq : ∀ (σ : Δ.facets) {x : E}, x ∈ convexHull ℝ (σ.1 : Set E) → F x = (p σ).1 x :=
+      if hx : x ∈ Δ.space then iteratedFDeriv ℝ m (p (pick x hx)).val x else 0
+    have hF_eq : ∀ (σ : Δ.facets) {x : E}, x ∈ convexHull ℝ (σ.val : Set E) → F x = (p σ).val x :=
       fun σ {x} hxσ ↦ by
-        have hx : x ∈ Δ.space := Δ.convexHull_subset_space σ.2.1 hxσ
+        have hx : x ∈ Δ.space := Δ.convexHull_subset_space σ.property.1 hxσ
         simp only [F, hx, ↓reduceDIte]
         simpa using congrArg (fun L ↦ L ![])
           (hmatch (pick x hx) σ x ⟨hpick x hx, hxσ⟩ 0 (Nat.zero_le r))
-    have hP_eq : ∀ (σ : Δ.facets) {x : E}, x ∈ convexHull ℝ (σ.1 : Set E) → ∀ {m : ℕ}, m ≤ r →
-        P x m = iteratedFDeriv ℝ m (p σ).1 x := fun σ {x} hxσ {m} hm ↦ by
-      have hx : x ∈ Δ.space := Δ.convexHull_subset_space σ.2.1 hxσ
+    have hP_eq : ∀ (σ : Δ.facets) {x : E}, x ∈ convexHull ℝ (σ.val : Set E) → ∀ {m : ℕ}, m ≤ r →
+        P x m = iteratedFDeriv ℝ m (p σ).val x := fun σ {x} hxσ {m} hm ↦ by
+      have hx : x ∈ Δ.space := Δ.convexHull_subset_space σ.property.1 hxσ
       simpa only [P, hx, ↓reduceDIte] using hmatch (pick x hx) σ x ⟨hpick x hx, hxσ⟩ m hm
-    have hclosed : ∀ σ : Δ.facets, IsClosed (convexHull ℝ (σ.1 : Set E)) :=
-      fun σ ↦ (σ.1.finite_toSet.isCompact_convexHull ℝ).isClosed
+    have hclosed : ∀ σ : Δ.facets, IsClosed (convexHull ℝ (σ.val : Set E)) :=
+      fun σ ↦ (σ.val.finite_toSet.isCompact_convexHull ℝ).isClosed
     have htaylor : HasFTaylorSeriesUpToOn (r : ℕ∞) F P Δ.space :=
       { zero_eq := fun x hx ↦ by simp [F, P, hx]
         fderivWithin := fun m hm x hx ↦ by
           have hmr : m + 1 ≤ r := Nat.succ_le_of_lt (by exact_mod_cast hm)
-          rw [show Δ.space = ⋃ σ ∈ (Finset.univ : Finset Δ.facets), convexHull ℝ (σ.1 : Set E)
+          rw [show Δ.space = ⋃ σ ∈ (Finset.univ : Finset Δ.facets), convexHull ℝ (σ.val : Set E)
             by simpa using hspace]
           refine hasFDerivWithinAt_biUnion_finset Finset.univ _ fun σ _ ↦ ?_
-          by_cases hxσ : x ∈ convexHull ℝ (σ.1 : Set E)
-          · have hsm : ContDiff ℝ (r : ℕ∞) (p σ).1 :=
-              (Module.contDiff_of_mem_polyFunSubmodule (p σ).2).of_le le_top
+          by_cases hxσ : x ∈ convexHull ℝ (σ.val : Set E)
+          · have hsm : ContDiff ℝ (r : ℕ∞) (p σ).val :=
+              (Module.contDiff_of_mem_polyFunSubmodule (p σ).property).of_le le_top
             have hd := (hsm.ftaylorSeries.fderiv m hm x).hasFDerivWithinAt
-              (s := convexHull ℝ (σ.1 : Set E))
+              (s := convexHull ℝ (σ.val : Set E))
             dsimp only [ftaylorSeries] at hd; rw [← hP_eq σ hxσ hmr] at hd
             exact hd.congr (fun y hy ↦ hP_eq σ hy (Nat.le_of_succ_le hmr))
               (hP_eq σ hxσ (Nat.le_of_succ_le hmr))
@@ -496,10 +503,10 @@ theorem mem_range_facetPolyLM_iff (hfin : Δ.faces.Finite)
           have hmr : m ≤ r := by exact_mod_cast hm
           rw [hspace]
           exact (locallyFinite_of_finite _).continuousOn_iUnion hclosed fun σ ↦
-            ((Module.contDiff_of_mem_polyFunSubmodule (p σ).2).continuous_iteratedFDeriv
+            ((Module.contDiff_of_mem_polyFunSubmodule (p σ).property).continuous_iteratedFDeriv
               (le_top : (m : WithTop ℕ∞) ≤ ⊤)).continuousOn.congr fun y hy ↦ hP_eq σ hy hmr }
-    let f : Δ.splineSpace r d := ⟨fun x ↦ F x.1, ⟨F, htaylor.contDiffOn, fun _ ↦ rfl⟩,
-      fun σ hσ ↦ ⟨(p ⟨σ, hσ⟩).1, (p ⟨σ, hσ⟩).2, fun x hx ↦ hF_eq ⟨σ, hσ⟩ hx⟩⟩
+    let f : Δ.splineSpace r d := ⟨fun x ↦ F x.val, ⟨F, htaylor.contDiffOn, fun _ ↦ rfl⟩,
+      fun σ hσ ↦ ⟨(p ⟨σ, hσ⟩).val, (p ⟨σ, hσ⟩).property, fun x hx ↦ hF_eq ⟨σ, hσ⟩ hx⟩⟩
     exact ⟨f, funext fun σ ↦ (Δ.eq_facetPoly_of_eqOn hpure hdim f σ fun x hx ↦ hF_eq σ hx).symm⟩
 
 /-- Specialized $r = 0$ ($C^0$) pairwise continuity criterion: a facet polynomial family arises from
@@ -510,7 +517,8 @@ theorem mem_range_facetPolyLM_zero_iff (hfin : Δ.faces.Finite)
     (d : ℕ) {p : Δ.facets → Module.polyFunSubmodule E d} :
     p ∈ LinearMap.range (Δ.facetPolyLM hpure hdim 0 d) ↔
       ∀ (σ σ' : Δ.facets) (x : E),
-        x ∈ convexHull ℝ (σ.1 : Set E) ∩ convexHull ℝ (σ'.1 : Set E) → (p σ).1 x = (p σ').1 x := by
+        x ∈ convexHull ℝ (σ.val : Set E) ∩ convexHull ℝ (σ'.val : Set E) →
+            (p σ).val x = (p σ').val x := by
   rw [Δ.mem_range_facetPolyLM_iff hfin hpure hdim 0 d]
   refine ⟨fun h σ σ' x hx ↦ by simpa using congrArg (fun L ↦ L ![]) (h σ σ' x hx 0 le_rfl),
     fun h σ σ' x hx m hm ↦ ?_⟩
@@ -565,17 +573,17 @@ private lemma pullback_mem_splineSpace (Δ : Geometry.SimplicialComplex ℝ E) (
       (fun _ _ ↦ ⟨Φ.toAffineMap, Set.eqOn_refl _ _⟩)).space → ℝ}
     (hg : g ∈ (Δ.map Φ Φ.injective.injOn
       (fun _ _ ↦ ⟨Φ.toAffineMap, Set.eqOn_refl _ _⟩)).splineSpace r d) :
-    (fun x : Δ.space ↦ g ⟨Φ x.1, mem_map_space_of_mem Δ Φ x.2⟩) ∈ Δ.splineSpace r d := by
+    (fun x : Δ.space ↦ g ⟨Φ x.val, mem_map_space_of_mem Δ Φ x.property⟩) ∈ Δ.splineSpace r d := by
   obtain ⟨⟨G, hG, hgG⟩, hp⟩ := hg
   have hΦc := Module.contDiff_affineMap_of_finiteDimensional Φ.toAffineMap
   refine ⟨⟨G ∘ Φ, hG.comp (hΦc.contDiffOn.of_le le_top) fun _ hx ↦ mem_map_space_of_mem Δ Φ hx,
-    fun x ↦ hgG ⟨Φ x.1, mem_map_space_of_mem Δ Φ x.2⟩⟩, fun σ hσ ↦ ?_⟩
+    fun x ↦ hgG ⟨Φ x.val, mem_map_space_of_mem Δ Φ x.property⟩⟩, fun σ hσ ↦ ?_⟩
   classical
   obtain ⟨q, hq, hgq⟩ :=
     hp (σ.image Φ) ((mem_map_facets_iff Δ Φ).mpr ⟨σ, hσ, Finset.coe_image.symm⟩)
   refine ⟨q ∘ Φ, Module.comp_affineEquiv_mem_polyFunSubmodule Φ hq,
-    fun x hx ↦ hgq ⟨Φ x.1, mem_map_space_of_mem Δ Φ x.2⟩ ?_⟩
-  change (Φ.toAffineMap : E → E') x.1 ∈ convexHull ℝ ((σ.image Φ : Finset E') : Set E')
+    fun x hx ↦ hgq ⟨Φ x.val, mem_map_space_of_mem Δ Φ x.property⟩ ?_⟩
+  change (Φ.toAffineMap : E → E') x.val ∈ convexHull ℝ ((σ.image Φ : Finset E') : Set E')
   rw [Finset.coe_image, ← AffineEquiv.coe_toAffineMap Φ,
     ← AffineMap.image_convexHull (f := Φ.toAffineMap)]
   exact mem_image_of_mem Φ.toAffineMap hx
@@ -584,18 +592,18 @@ private lemma pushforward_mem_splineSpace (Δ : Geometry.SimplicialComplex ℝ E
     {r d : ℕ} {f : Δ.space → ℝ} (hf : f ∈ Δ.splineSpace r d) :
     (fun y : (Δ.map Φ Φ.injective.injOn
       (fun _ _ ↦ ⟨Φ.toAffineMap, Set.eqOn_refl _ _⟩)).space ↦
-        f ⟨Φ.symm y.1, symm_mem_space_of_mem_map Δ Φ y.2⟩) ∈
+        f ⟨Φ.symm y.val, symm_mem_space_of_mem_map Δ Φ y.property⟩) ∈
       (Δ.map Φ Φ.injective.injOn
         (fun _ _ ↦ ⟨Φ.toAffineMap, Set.eqOn_refl _ _⟩)).splineSpace r d := by
   obtain ⟨⟨F, hF, hfF⟩, hp⟩ := hf
   have hΦc := Module.contDiff_affineMap_of_finiteDimensional Φ.symm.toAffineMap
   refine ⟨⟨F ∘ Φ.symm, hF.comp (hΦc.contDiffOn.of_le le_top)
       fun _ hy ↦ symm_mem_space_of_mem_map Δ Φ hy,
-    fun y ↦ hfF ⟨Φ.symm y.1, symm_mem_space_of_mem_map Δ Φ y.2⟩⟩, fun τ hτ ↦ ?_⟩
+    fun y ↦ hfF ⟨Φ.symm y.val, symm_mem_space_of_mem_map Δ Φ y.property⟩⟩, fun τ hτ ↦ ?_⟩
   obtain ⟨σ, hσ, hστ⟩ := (mem_map_facets_iff Δ Φ).mp hτ
   obtain ⟨p, hp_mem, hfp⟩ := hp σ hσ
   refine ⟨p ∘ Φ.symm, Module.comp_affineEquiv_mem_polyFunSubmodule Φ.symm hp_mem,
-    fun y hy ↦ hfp ⟨Φ.symm y.1, symm_mem_space_of_mem_map Δ Φ y.2⟩ ?_⟩
+    fun y hy ↦ hfp ⟨Φ.symm y.val, symm_mem_space_of_mem_map Δ Φ y.property⟩ ?_⟩
   have hy' : (y : E') ∈ Φ.toAffineMap '' convexHull ℝ (σ : Set E) := by
     rw [AffineMap.image_convexHull]; simpa [hστ] using hy
   obtain ⟨x, hx, hxy⟩ := hy'; simpa [← hxy] using hx
@@ -607,35 +615,36 @@ noncomputable def splineSpaceAffineEquiv (Δ : Geometry.SimplicialComplex ℝ E)
     (r d : ℕ) : (Δ.map Φ Φ.injective.injOn
       (fun _ _ ↦ ⟨Φ.toAffineMap, Set.eqOn_refl _ _⟩)).splineSpace r d ≃ₗ[ℝ]
       Δ.splineSpace r d where
-  toFun g := ⟨fun x ↦ g.1 ⟨Φ x.1, mem_map_space_of_mem Δ Φ x.2⟩, pullback_mem_splineSpace Δ Φ g.2⟩
+  toFun g := ⟨fun x ↦ g.val ⟨Φ x.val, mem_map_space_of_mem Δ Φ x.property⟩,
+      pullback_mem_splineSpace Δ Φ g.property⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
-  invFun f := ⟨fun y ↦ f.1 ⟨Φ.symm y.1, symm_mem_space_of_mem_map Δ Φ y.2⟩,
-    pushforward_mem_splineSpace Δ Φ f.2⟩
+  invFun f := ⟨fun y ↦ f.val ⟨Φ.symm y.val, symm_mem_space_of_mem_map Δ Φ y.property⟩,
+    pushforward_mem_splineSpace Δ Φ f.property⟩
   left_inv g := by ext y; simp
   right_inv f := by ext x; simp
 
 theorem splineSpaceAffineEquiv_def (Δ : Geometry.SimplicialComplex ℝ E) (Φ : E ≃ᵃ[ℝ] E') (r d : ℕ)
     (g : (Δ.map Φ Φ.injective.injOn
       (fun _ _ ↦ ⟨Φ.toAffineMap, Set.eqOn_refl _ _⟩)).splineSpace r d) :
-    (Δ.splineSpaceAffineEquiv Φ r d g).1 =
-      fun x ↦ g.1 ⟨Φ x.1, by rw [space_map]; exact mem_image_of_mem Φ x.2⟩ := by
+    (Δ.splineSpaceAffineEquiv Φ r d g).val =
+      fun x ↦ g.val ⟨Φ x.val, by rw [space_map]; exact mem_image_of_mem Φ x.property⟩ := by
   simp [splineSpaceAffineEquiv]
 
 @[simp, grind =]
 theorem splineSpaceAffineEquiv_apply (Δ : Geometry.SimplicialComplex ℝ E) (Φ : E ≃ᵃ[ℝ] E')
     (r d : ℕ) (g : (Δ.map Φ Φ.injective.injOn
       (fun _ _ ↦ ⟨Φ.toAffineMap, Set.eqOn_refl _ _⟩)).splineSpace r d) (x : Δ.space) :
-    (Δ.splineSpaceAffineEquiv Φ r d g).1 x =
-      g.1 ⟨Φ x.1, by rw [space_map]; exact mem_image_of_mem Φ x.2⟩ := by
+    (Δ.splineSpaceAffineEquiv Φ r d g).val x =
+      g.val ⟨Φ x.val, by rw [space_map]; exact mem_image_of_mem Φ x.property⟩ := by
   simp [splineSpaceAffineEquiv]
 
 @[simp, grind =]
 theorem splineSpaceAffineEquiv_symm_apply (Δ : Geometry.SimplicialComplex ℝ E) (Φ : E ≃ᵃ[ℝ] E')
     (r d : ℕ) (f : Δ.splineSpace r d) (y : (Δ.map Φ Φ.injective.injOn
       (fun _ _ ↦ ⟨Φ.toAffineMap, Set.eqOn_refl _ _⟩)).space) :
-    ((Δ.splineSpaceAffineEquiv Φ r d).symm f).1 y = f.1 ⟨Φ.symm y.1, by
-      obtain ⟨x, hx, hxy⟩ := Δ.space_map.subset y.2; simpa [← hxy] using hx⟩ := by
+    ((Δ.splineSpaceAffineEquiv Φ r d).symm f).val y = f.val ⟨Φ.symm y.val, by
+      obtain ⟨x, hx, hxy⟩ := Δ.space_map.subset y.property; simpa [← hxy] using hx⟩ := by
   simp [splineSpaceAffineEquiv]
 
 /-- **Affine Covariance of Ungraded Total Spline Spaces**: precomposition with an affine
@@ -645,13 +654,13 @@ noncomputable def totalSplineSpaceAffineEquiv (Δ : Geometry.SimplicialComplex �
     (Φ : E ≃ᵃ[ℝ] E') (r : ℕ) : (Δ.map Φ Φ.injective.injOn
       (fun _ _ ↦ ⟨Φ.toAffineMap, Set.eqOn_refl _ _⟩)).totalSplineSpace r ≃ₗ[ℝ]
       Δ.totalSplineSpace r where
-  toFun g := ⟨fun x ↦ g.1 ⟨Φ x.1, mem_map_space_of_mem Δ Φ x.2⟩, by
-    obtain ⟨d, hd⟩ := mem_totalSplineSpace_iff.mp g.2
+  toFun g := ⟨fun x ↦ g.val ⟨Φ x.val, mem_map_space_of_mem Δ Φ x.property⟩, by
+    obtain ⟨d, hd⟩ := mem_totalSplineSpace_iff.mp g.property
     exact mem_totalSplineSpace_iff.mpr ⟨d, pullback_mem_splineSpace Δ Φ hd⟩⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
-  invFun f := ⟨fun y ↦ f.1 ⟨Φ.symm y.1, symm_mem_space_of_mem_map Δ Φ y.2⟩, by
-    obtain ⟨d, hd⟩ := mem_totalSplineSpace_iff.mp f.2
+  invFun f := ⟨fun y ↦ f.val ⟨Φ.symm y.val, symm_mem_space_of_mem_map Δ Φ y.property⟩, by
+    obtain ⟨d, hd⟩ := mem_totalSplineSpace_iff.mp f.property
     exact mem_totalSplineSpace_iff.mpr ⟨d, pushforward_mem_splineSpace Δ Φ hd⟩⟩
   left_inv g := by ext y; simp
   right_inv f := by ext x; simp
@@ -659,24 +668,24 @@ noncomputable def totalSplineSpaceAffineEquiv (Δ : Geometry.SimplicialComplex �
 theorem totalSplineSpaceAffineEquiv_def (Δ : Geometry.SimplicialComplex ℝ E) (Φ : E ≃ᵃ[ℝ] E')
     (r : ℕ) (g : (Δ.map Φ Φ.injective.injOn
       (fun _ _ ↦ ⟨Φ.toAffineMap, Set.eqOn_refl _ _⟩)).totalSplineSpace r) :
-    (Δ.totalSplineSpaceAffineEquiv Φ r g).1 =
-      fun x ↦ g.1 ⟨Φ x.1, by rw [space_map]; exact mem_image_of_mem Φ x.2⟩ := by
+    (Δ.totalSplineSpaceAffineEquiv Φ r g).val =
+      fun x ↦ g.val ⟨Φ x.val, by rw [space_map]; exact mem_image_of_mem Φ x.property⟩ := by
   simp [totalSplineSpaceAffineEquiv]
 
 @[simp, grind =]
 theorem totalSplineSpaceAffineEquiv_apply (Δ : Geometry.SimplicialComplex ℝ E) (Φ : E ≃ᵃ[ℝ] E')
     (r : ℕ) (g : (Δ.map Φ Φ.injective.injOn
       (fun _ _ ↦ ⟨Φ.toAffineMap, Set.eqOn_refl _ _⟩)).totalSplineSpace r) (x : Δ.space) :
-    (Δ.totalSplineSpaceAffineEquiv Φ r g).1 x =
-      g.1 ⟨Φ x.1, by rw [space_map]; exact mem_image_of_mem Φ x.2⟩ := by
+    (Δ.totalSplineSpaceAffineEquiv Φ r g).val x =
+      g.val ⟨Φ x.val, by rw [space_map]; exact mem_image_of_mem Φ x.property⟩ := by
   simp [totalSplineSpaceAffineEquiv]
 
 @[simp, grind =]
 theorem totalSplineSpaceAffineEquiv_symm_apply (Δ : Geometry.SimplicialComplex ℝ E)
     (Φ : E ≃ᵃ[ℝ] E') (r : ℕ) (f : Δ.totalSplineSpace r) (y : (Δ.map Φ Φ.injective.injOn
       (fun _ _ ↦ ⟨Φ.toAffineMap, Set.eqOn_refl _ _⟩)).space) :
-    ((Δ.totalSplineSpaceAffineEquiv Φ r).symm f).1 y = f.1 ⟨Φ.symm y.1, by
-      obtain ⟨x, hx, hxy⟩ := Δ.space_map.subset y.2; simpa [← hxy] using hx⟩ := by
+    ((Δ.totalSplineSpaceAffineEquiv Φ r).symm f).val y = f.val ⟨Φ.symm y.val, by
+      obtain ⟨x, hx, hxy⟩ := Δ.space_map.subset y.property; simpa [← hxy] using hx⟩ := by
   simp [totalSplineSpaceAffineEquiv]
 
 /-- Dimension invariance $\dim_{\mathbb{R}} S^r_d(\Phi(\Delta)) = \dim_{\mathbb{R}} S^r_d(\Delta)$
@@ -696,9 +705,10 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {Δ : Geometry.SimplicialComplex ℝ E} {k : ℕ}
 
 private lemma restrict_mem_splineSpace (Δ : Geometry.SimplicialComplex ℝ E) (r : ℕ) {d : ℕ}
-    (p : Module.polyFunSubmodule E d) : (fun x : Δ.space ↦ p.1 x.1) ∈ Δ.splineSpace r d :=
-  ⟨⟨p.1, (Module.contDiff_of_mem_polyFunSubmodule p.2).contDiffOn.of_le le_top, fun _ ↦ rfl⟩,
-    fun _ _ ↦ ⟨p.1, p.2, fun _ _ ↦ rfl⟩⟩
+    (p : Module.polyFunSubmodule E d) : (fun x : Δ.space ↦ p.val x.val) ∈ Δ.splineSpace r d :=
+  ⟨⟨p.val, (Module.contDiff_of_mem_polyFunSubmodule p.property).contDiffOn.of_le le_top, fun _ ↦
+      rfl⟩,
+    fun _ _ ↦ ⟨p.val, p.property, fun _ _ ↦ rfl⟩⟩
 
 /-- On a pure $k$-dimensional simplicial complex in a $k$-dimensional real normed space with a
 single facet $\mathcal{F}_k(\Delta) = \{\sigma\}$, `facetPolyLM` induces an $\mathbb{R}$-linear
@@ -710,14 +720,14 @@ noncomputable def splineSpaceEquivOfFacetsEqSingleton
   toFun f := Δ.facetPolyLM hpure hdim r d f ⟨σ, by simp [hfacets]⟩
   map_add' f₁ f₂ := by simp
   map_smul' c f := by simp
-  invFun p := ⟨fun x ↦ p.1 x.1, restrict_mem_splineSpace Δ r p⟩
+  invFun p := ⟨fun x ↦ p.val x.val, restrict_mem_splineSpace Δ r p⟩
   left_inv f := by
     ext x
     have hxσ : (x : E) ∈ convexHull ℝ (σ : Set E) := by
-      simpa [hfacets] using (Δ.space_eq_biUnion_facets hpure).subset x.2
+      simpa [hfacets] using (Δ.space_eq_biUnion_facets hpure).subset x.property
     exact Δ.facetPoly_apply_of_mem_convexHull hpure hdim f ⟨σ, by simp [hfacets]⟩ x hxσ
   right_inv p := (Δ.eq_facetPoly_of_eqOn hpure hdim
-    ⟨fun x ↦ p.1 x.1, restrict_mem_splineSpace Δ r p⟩ ⟨σ, by simp [hfacets]⟩ fun _ _ ↦ rfl).symm
+    ⟨fun x ↦ p.val x.val, restrict_mem_splineSpace Δ r p⟩ ⟨σ, by simp [hfacets]⟩ fun _ _ ↦ rfl).symm
 
 theorem splineSpaceEquivOfFacetsEqSingleton_def
     (hpure : Δ.toPreAbstractSimplicialComplex.IsPure k) (hdim : Module.finrank ℝ E = k)
@@ -739,7 +749,8 @@ theorem splineSpaceEquivOfFacetsEqSingleton_symm_apply
     (hpure : Δ.toPreAbstractSimplicialComplex.IsPure k) (hdim : Module.finrank ℝ E = k)
     {σ : Finset E} (hfacets : Δ.facets = {σ}) (r d : ℕ)
     (p : Module.polyFunSubmodule E d) (x : Δ.space) :
-    ((Δ.splineSpaceEquivOfFacetsEqSingleton hpure hdim hfacets r d).symm p).1 x = p.1 x.1 := by
+    ((Δ.splineSpaceEquivOfFacetsEqSingleton hpure hdim hfacets r d).symm p).val x =
+        p.val x.val := by
   simp [splineSpaceEquivOfFacetsEqSingleton]
 
 /-- On a pure $k$-dimensional complex in a $k$-dimensional space with a single facet
@@ -759,7 +770,7 @@ noncomputable def splineSpaceZeroEquivOfCommonPoint
     (hpure : Δ.toPreAbstractSimplicialComplex.IsPure k) (hne : Δ.facets.Nonempty) {x₀ : E}
     (hx₀ : x₀ ∈ ⋂ σ ∈ Δ.facets, convexHull ℝ (σ : Set E)) (r : ℕ) :
     Δ.splineSpace r 0 ≃ₗ[ℝ] ℝ where
-  toFun f := f.1 ⟨x₀, by
+  toFun f := f.val ⟨x₀, by
     obtain ⟨σ₀, hσ₀⟩ := hne; exact Δ.convexHull_subset_space hσ₀.1 (mem_iInter₂.mp hx₀ σ₀ hσ₀)⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
@@ -767,8 +778,8 @@ noncomputable def splineSpaceZeroEquivOfCommonPoint
     ⟨Function.const E c, Module.mem_polyFunSubmodule_zero_iff.mpr ⟨c, rfl⟩⟩⟩
   left_inv f := by
     ext x
-    obtain ⟨σ, hσ, hxσ⟩ := mem_iUnion₂.mp ((Δ.space_eq_biUnion_facets hpure).subset x.2)
-    obtain ⟨p, hp, hfp⟩ := f.2.2 σ hσ
+    obtain ⟨σ, hσ, hxσ⟩ := mem_iUnion₂.mp ((Δ.space_eq_biUnion_facets hpure).subset x.property)
+    obtain ⟨p, hp, hfp⟩ := f.property.2 σ hσ
     obtain ⟨c, rfl⟩ := Module.mem_polyFunSubmodule_zero_iff.mp hp
     have hx₀s : x₀ ∈ Δ.space := by
       obtain ⟨σ₀, hσ₀⟩ := hne; exact Δ.convexHull_subset_space hσ₀.1 (mem_iInter₂.mp hx₀ σ₀ hσ₀)
@@ -778,7 +789,7 @@ noncomputable def splineSpaceZeroEquivOfCommonPoint
 theorem splineSpaceZeroEquivOfCommonPoint_def
     (hpure : Δ.toPreAbstractSimplicialComplex.IsPure k) (hne : Δ.facets.Nonempty) {x₀ : E}
     (hx₀ : x₀ ∈ ⋂ σ ∈ Δ.facets, convexHull ℝ (σ : Set E)) (r : ℕ) :
-    ⇑(Δ.splineSpaceZeroEquivOfCommonPoint hpure hne hx₀ r) = fun f ↦ f.1 ⟨x₀, by
+    ⇑(Δ.splineSpaceZeroEquivOfCommonPoint hpure hne hx₀ r) = fun f ↦ f.val ⟨x₀, by
       obtain ⟨σ₀, hσ₀⟩ := hne
       exact Δ.convexHull_subset_space hσ₀.1 (mem_iInter₂.mp hx₀ σ₀ hσ₀)⟩ := by
   ext f; simp [splineSpaceZeroEquivOfCommonPoint]
@@ -787,7 +798,7 @@ theorem splineSpaceZeroEquivOfCommonPoint_def
 theorem splineSpaceZeroEquivOfCommonPoint_apply
     (hpure : Δ.toPreAbstractSimplicialComplex.IsPure k) (hne : Δ.facets.Nonempty) {x₀ : E}
     (hx₀ : x₀ ∈ ⋂ σ ∈ Δ.facets, convexHull ℝ (σ : Set E)) (r : ℕ) (f : Δ.splineSpace r 0) :
-    Δ.splineSpaceZeroEquivOfCommonPoint hpure hne hx₀ r f = f.1 ⟨x₀, by
+    Δ.splineSpaceZeroEquivOfCommonPoint hpure hne hx₀ r f = f.val ⟨x₀, by
       obtain ⟨σ₀, hσ₀⟩ := hne
       exact Δ.convexHull_subset_space hσ₀.1 (mem_iInter₂.mp hx₀ σ₀ hσ₀)⟩ := by
   simp [splineSpaceZeroEquivOfCommonPoint]
@@ -796,7 +807,7 @@ theorem splineSpaceZeroEquivOfCommonPoint_apply
 theorem splineSpaceZeroEquivOfCommonPoint_symm_apply
     (hpure : Δ.toPreAbstractSimplicialComplex.IsPure k) (hne : Δ.facets.Nonempty) {x₀ : E}
     (hx₀ : x₀ ∈ ⋂ σ ∈ Δ.facets, convexHull ℝ (σ : Set E)) (r : ℕ) (c : ℝ) (x : Δ.space) :
-    ((Δ.splineSpaceZeroEquivOfCommonPoint hpure hne hx₀ r).symm c).1 x = c := by
+    ((Δ.splineSpaceZeroEquivOfCommonPoint hpure hne hx₀ r).symm c).val x = c := by
   simp [splineSpaceZeroEquivOfCommonPoint]
 
 /-- On any pure $k$-dimensional complex whose facets are nonempty and share a common point

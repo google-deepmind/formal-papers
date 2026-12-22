@@ -37,6 +37,12 @@ varentropy cutoff criterion and non-vacuity / non-tautology witnesses.
 * `ProbabilityTheory.HasContCutoff`, `ProbabilityTheory.hasContCutoff_of_window_ratio_tendsto_zero`,
   `ProbabilityTheory.hasContCutoff_of_mixingTime_div_relaxationTime_varentropy`: continuous-time
   cutoff and varentropy cutoff criterion.
+
+## References
+
+* Hong-Quan Tran, *Cutoff for the Glauber-Exclusion process in the full high-temperature regime:
+  an information percolation approach*, arXiv:2310.15810 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -713,7 +719,7 @@ theorem tvDistVec_vecMul_exp_smul_le_of_spectralGap [Fintype S] [DecidableEq S]
       ← mul_sub_one, abs_mul, abs_of_pos (hπ_pos y)]
   have hsq : (∑ y : S, π.real {y} * |poissonSemigroup κ t h y - 1|) ^ 2 ≤
       (Real.exp (-(κ.spectralGap π) * t) * Real.sqrt (Kernel.stationaryVar π h)) ^ 2 := by
-    rw [mul_pow, ← Real.exp_nat_mul, Real.sq_sqrt (Kernel.stationaryVar_nonneg π h),
+    rw [mul_pow, ← Real.exp_natCast_mul, Real.sq_sqrt (Kernel.stationaryVar_nonneg π h),
       show (2 : ℕ) * (-(κ.spectralGap π) * t) = -2 * κ.spectralGap π * t by ring]
     exact hcs.trans (stationaryVar_poissonSemigroup_le hrev.invariant h ht)
   rw [htv_eq, mul_assoc]
@@ -903,7 +909,7 @@ private lemma half_l1_poissonSemigroup_sub_mean_le [Fintype S] [MeasurableSpace 
       _ ≤ Real.exp (-2 * κ.spectralGap π * s) * Real.exp a :=
           mul_le_mul_of_nonneg_left hvar_g (Real.exp_nonneg _)
       _ = (Real.exp (a / 2 - κ.spectralGap π * s)) ^ 2 := by
-          rw [← Real.exp_add, ← Real.exp_nat_mul]; congr 1; ring
+          rw [← Real.exp_add, ← Real.exp_natCast_mul]; congr 1; ring
   linarith [le_of_sq_le_sq hbound_sq (Real.exp_nonneg _), hexp_le]
 
 private lemma tvDistVec_vecMul_exp_smul_split_le [Fintype S] [DecidableEq S] [MeasurableSpace S]
@@ -1398,7 +1404,7 @@ theorem not_exists_hasContCutoff_expDecay :
     (by norm_num : (1 / 2 : ℝ) < 1)).pow 3
   have hpow_eq : (fun n ↦ (Real.exp (-((1 - 1 / 2) * t n) / ((n : ℝ) + 1))) ^ 3) =
       fun n ↦ Real.exp (-((1 + 1 / 2) * t n) / ((n : ℝ) + 1)) := by
-    ext n; rw [← Real.exp_nat_mul]; congr 1; ring
+    ext n; rw [← Real.exp_natCast_mul]; congr 1; ring
   rw [hpow_eq, one_pow] at hlo
   have h01 : (0 : ℝ) = 1 := tendsto_nhds_unique hup hlo
   norm_num at h01

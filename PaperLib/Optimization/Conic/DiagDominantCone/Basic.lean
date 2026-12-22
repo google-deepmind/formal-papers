@@ -67,6 +67,8 @@ closure hierarchy developed in `PaperLib.Optimization.Conic.DiagDominantCone.Hie
   DOI `10.1017/cbo9780511804441`.
 - R. A. Horn and C. R. Johnson, *Matrix Analysis*, 2nd ed., Cambridge University Press, 2012,
   DOI `10.1017/cbo9781139020411`.
+* Yuzhu Wang, Akiko Yoshise, *Evaluating approximations of the semidefinite cone with trace
+  normalized distance*, arXiv:2105.13579 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -154,7 +156,7 @@ theorem IsCompact.exists_mem_extremePoints_isMaxOn_of_convexOn {s : Set E} {f : 
   have hM_comp : IsCompact M := by
     rw [hM_eq]
     have : CompactSpace s := isCompact_iff_compactSpace.mp hs
-    exact hsub_closed.isCompact.image continuous_subtype_val
+    exact hsub_closed.isCompact.image continuous_subtypeVal
   have hM_ne : M.Nonempty := ⟨x₀, hx₀s, hx₀max⟩
   have hM_ext : IsExtreme ℝ s M := by
     refine ⟨fun _ hx ↦ hx.1, ?_⟩
@@ -303,7 +305,7 @@ are weakly row diagonally dominant (`X.toMatrix.IsRowDiagDominant`). -/
     change (∀ i, 0 ≤ ((c : ℝ) • X).toMatrix i i) ∧ ((c : ℝ) • X).toMatrix.IsRowDiagDominant
     refine ⟨fun i ↦ by
         rw [map_smul, _root_.Matrix.smul_apply, smul_eq_mul]
-        exact mul_nonneg c.2 (hX.1 i),
+        exact mul_nonneg c.val_nonneg (hX.1 i),
       fun i ↦ ?_⟩
     have hiX := hX.2 i
     rw [_root_.Matrix.offDiagRowSum_def] at hiX ⊢
@@ -312,10 +314,10 @@ are weakly row diagonally dominant (`X.toMatrix.IsRowDiagDominant`). -/
       _ = (c : ℝ) * ∑ j ∈ Finset.univ.erase i, ‖X.toMatrix i j‖ := by
           rw [Finset.mul_sum]
           refine Finset.sum_congr rfl fun j _ ↦ ?_
-          rw [_root_.Matrix.smul_apply, norm_smul, Real.norm_eq_abs, abs_of_nonneg c.2]
-      _ ≤ (c : ℝ) * ‖X.toMatrix i i‖ := mul_le_mul_of_nonneg_left hiX c.2
+          rw [_root_.Matrix.smul_apply, norm_smul, Real.norm_eq_abs, abs_of_nonneg c.val_nonneg]
+      _ ≤ (c : ℝ) * ‖X.toMatrix i i‖ := mul_le_mul_of_nonneg_left hiX c.val_nonneg
       _ = ‖((c : ℝ) • X.toMatrix) i i‖ := by
-          rw [_root_.Matrix.smul_apply, norm_smul, Real.norm_of_nonneg c.2]
+          rw [_root_.Matrix.smul_apply, norm_smul, Real.norm_of_nonneg c.val_nonneg]
   isClosed' := by
     have h1 : IsClosed {X : _root_.Matrix.SymmFrobenius ι | ∀ i, 0 ≤ X.toMatrix i i} := by
       simp_rw [Set.ofPred_forall]
@@ -392,11 +394,11 @@ section DDDualCones
     · rw [show (c : ℝ) * X.toMatrix i i + (c : ℝ) * X.toMatrix j j +
           2 * ((c : ℝ) * X.toMatrix i j) =
         (c : ℝ) * (X.toMatrix i i + X.toMatrix j j + 2 * X.toMatrix i j) by ring]
-      exact mul_nonneg c.2 hXij.1
+      exact mul_nonneg c.val_nonneg hXij.1
     · rw [show (c : ℝ) * X.toMatrix i i + (c : ℝ) * X.toMatrix j j -
           2 * ((c : ℝ) * X.toMatrix i j) =
         (c : ℝ) * (X.toMatrix i i + X.toMatrix j j - 2 * X.toMatrix i j) by ring]
-      exact mul_nonneg c.2 hXij.2
+      exact mul_nonneg c.val_nonneg hXij.2
   isClosed' := by
     have heq : {X : _root_.Matrix.SymmFrobenius ι | ∀ i j : ι,
         0 ≤ X.toMatrix i i + X.toMatrix j j + 2 * X.toMatrix i j ∧

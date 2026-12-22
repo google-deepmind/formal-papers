@@ -30,6 +30,11 @@ subspace in `Lp ℂ (ENNReal.ofReal p) volume` for `Complex.TubeHardy p (octantC
 - `Complex.TubeHardy.lpClosure`, `Complex.TubeHardy.tubeBoundaryLp`,
   `Complex.TubeHardy.coeFn_tubeBoundaryLp`, `Complex.TubeHardy.norm_tubeBoundaryLp`,
   `Complex.TubeHardy.tubeBoundaryRange`, and `Complex.TubeHardy.mem_tubeBoundaryRange_of_lpClosure`.
+
+## References
+
+* Guantie Deng, Haichou Li, Tao Qian, *Hardy Space Decompositions of $L^p(\mathbb{R}^n)$ for
+  $0<p<1$ with Rational Approximation*, arXiv:1711.04918 (2017) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -87,7 +92,7 @@ private lemma memLp_of_integrable_norm_rpow {α : Type*} [MeasurableSpace α] {�
     {p : ℝ} (hp : 0 < p) {f : α → ℂ} (hm : AEStronglyMeasurable f μ)
     (hint : Integrable (fun x ↦ ‖f x‖ ^ p) μ) :
     MemLp f (ENNReal.ofReal p) μ := by
-  refine memLp_iff.mpr ?_
+  refine (memLp_iff_eLpNorm_of_pos (ENNReal.ofReal_pos.mpr hp)).mpr ?_
   rw [eLpNorm_eq_eLpNorm' (ENNReal.ofReal_pos.mpr hp).ne' ENNReal.ofReal_ne_top hm, eLpNorm',
     ENNReal.toReal_ofReal hp.le, lintegral_enorm_rpow_eq_ofReal hp hint]
   exact ENNReal.rpow_lt_top_of_nonneg (one_div_nonneg.mpr hp.le) ENNReal.ofReal_ne_top
@@ -266,7 +271,7 @@ private theorem memOctantTrueOfMemFirstOctant {y : Fin n → ℝ} (hy : y ∈ cl
 
 private lemma continuous_shiftOp_firstOctant_monomial (α : Fin n → ℕ) :
     Continuous (fun y : closure (firstOctant n) ↦
-      shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y.2)
+      shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y.property)
         (firstOctantEquiv (fromPolydisc (PolydiscHardy.monomial p n α)))) := by
   have hp : 0 < p := Fact.out
   let F := fromPolydisc (PolydiscHardy.monomial p n α)
@@ -446,29 +451,29 @@ private lemma continuous_shiftOp_firstOctant_monomial (α : Fin n → ℕ) :
       (integrable_const 1)).const_mul (K * (2 * (4 * Real.pi) ^ n))).congr
       (Eventually.of_forall fun x ↦ by simp only [dom, smul_eq_mul, mul_one]; ring)
   have hlim_int : Tendsto (fun y : closure (firstOctant n) ↦
-      ∫ x : Fin n → ℝ, ‖gFun y.1 x - gFun y₀.1 x‖ ^ p) (𝓝 y₀) (𝓝 0) := by
-    have hzero : ∫ x : Fin n → ℝ, ‖gFun y₀.1 x - gFun y₀.1 x‖ ^ p = 0 := by
+      ∫ x : Fin n → ℝ, ‖gFun y.val x - gFun y₀.val x‖ ^ p) (𝓝 y₀) (𝓝 0) := by
+    have hzero : ∫ x : Fin n → ℝ, ‖gFun y₀.val x - gFun y₀.val x‖ ^ p = 0 := by
       simp [Real.zero_rpow hp.ne']
     rw [← hzero]
     refine tendsto_integral_filter_of_dominated_convergence dom ?_ ?_ hdom_int ?_
     · refine Eventually.of_forall fun y ↦ ?_
-      exact (((hg_cont_x y.1 (mem_closure_firstOctant_iff.mp y.2)).sub
-        (hg_cont_x y₀.1 (mem_closure_firstOctant_iff.mp y₀.2))).norm.rpow_const
+      exact (((hg_cont_x y.val (mem_closure_firstOctant_iff.mp y.property)).sub
+        (hg_cont_x y₀.val (mem_closure_firstOctant_iff.mp y₀.property))).norm.rpow_const
         fun _ ↦ Or.inr hp.le).aestronglyMeasurable
     · refine Eventually.of_forall fun y ↦ Eventually.of_forall fun x ↦ ?_
       rw [Real.norm_of_nonneg (Real.rpow_nonneg (_root_.norm_nonneg _) p)]
-      refine (norm_rpow_sub_le_const (gFun y.1 x) (gFun y₀.1 x) hp).trans ?_
+      refine (norm_rpow_sub_le_const (gFun y.val x) (gFun y₀.val x) hp).trans ?_
       refine mul_le_mul_of_nonneg_left ?_ (le_trans zero_le_one (le_max_left _ _))
-      have h1 := hg_bound y.1 (mem_closure_firstOctant_iff.mp y.2) x
-      have h2 := hg_bound y₀.1 (mem_closure_firstOctant_iff.mp y₀.2) x
+      have h1 := hg_bound y.val (mem_closure_firstOctant_iff.mp y.property) x
+      have h2 := hg_bound y₀.val (mem_closure_firstOctant_iff.mp y₀.property) x
       linarith
     · refine Eventually.of_forall fun x ↦ ?_
-      have h1 : Tendsto (fun y : closure (firstOctant n) ↦ gFun y.1 x - gFun y₀.1 x)
+      have h1 : Tendsto (fun y : closure (firstOctant n) ↦ gFun y.val x - gFun y₀.val x)
           (𝓝 y₀) (𝓝 0) := by
-        have hc := ((hg_cont y₀.1 (mem_closure_firstOctant_iff.mp y₀.2) x).comp
-          continuousAt_subtype_val).tendsto.sub_const (gFun y₀.1 x)
+        have hc := ((hg_cont y₀.val (mem_closure_firstOctant_iff.mp y₀.property) x).comp
+          continuousAt_subtypeVal).tendsto.sub_const (gFun y₀.val x)
         simpa only [Function.comp_apply, sub_self] using hc
-      have h1n : Tendsto (fun y : closure (firstOctant n) ↦ ‖gFun y.1 x - gFun y₀.1 x‖)
+      have h1n : Tendsto (fun y : closure (firstOctant n) ↦ ‖gFun y.val x - gFun y₀.val x‖)
           (𝓝 y₀) (𝓝 0) := by
         convert h1.norm using 2
         exact _root_.norm_zero.symm
@@ -477,56 +482,57 @@ private lemma continuous_shiftOp_firstOctant_monomial (α : Fin n → ℕ) :
       simp only [sub_self, _root_.norm_zero, Real.zero_rpow hp.ne']
       exact h2
   have heq_norm : ∀ y : closure (firstOctant n),
-      ‖shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y.2) (firstOctantEquiv F) -
-        shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y₀.2) (firstOctantEquiv F)‖ =
-      (∫ x : Fin n → ℝ, ‖gFun y.1 x - gFun y₀.1 x‖ ^ p) ^ (1 / p) := fun y ↦ by
+      ‖shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y.property) (firstOctantEquiv F) -
+        shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y₀.property) (firstOctantEquiv F)‖ =
+      (∫ x : Fin n → ℝ, ‖gFun y.val x - gFun y₀.val x‖ ^ p) ^ (1 / p) := fun y ↦ by
     have h1 := integral_norm_tubeBoundaryValue_rpow (fun _ : Fin n ↦ true)
-      (shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y.2) (firstOctantEquiv F) -
-        shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y₀.2) (firstOctantEquiv F))
+      (shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y.property) (firstOctantEquiv F) -
+        shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y₀.property) (firstOctantEquiv F))
     have hcongr : (fun x : Fin n → ℝ ↦ ‖tubeBoundaryValue (fun _ ↦ true)
-        (shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y.2) (firstOctantEquiv F) -
-          shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y₀.2)
+        (shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y.property) (firstOctantEquiv F) -
+          shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y₀.property)
             (firstOctantEquiv F)) x‖ ^ p) =ᵐ[volume]
-        fun x ↦ ‖gFun y.1 x - gFun y₀.1 x‖ ^ p := by
+        fun x ↦ ‖gFun y.val x - gFun y₀.val x‖ ^ p := by
       filter_upwards [tubeBoundaryValue_sub_ae_eq (fun _ ↦ true)
-          (shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y.2) (firstOctantEquiv F))
-          (shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y₀.2) (firstOctantEquiv F)),
-        hg_bv y.1 y.2, hg_bv y₀.1 y₀.2] with x hx1 hx2 hx3
+          (shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y.property) (firstOctantEquiv F))
+          (shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y₀.property) (firstOctantEquiv F)),
+        hg_bv y.val y.property, hg_bv y₀.val y₀.property] with x hx1 hx2 hx3
       rw [hx1, hx2, hx3]
     rw [integral_congr_ae hcongr] at h1
     calc
-      ‖shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y.2) (firstOctantEquiv F) -
-          shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y₀.2) (firstOctantEquiv F)‖
-          = (‖shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y.2) (firstOctantEquiv F) -
-              shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y₀.2)
+      ‖shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y.property) (firstOctantEquiv F) -
+          shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y₀.property) (firstOctantEquiv F)‖
+          = (‖shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y.property)
+              (firstOctantEquiv F) -
+              shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y₀.property)
                 (firstOctantEquiv F)‖ ^ p) ^ (1 / p) := by
             rw [← Real.rpow_mul (norm_nonneg _), mul_one_div_cancel hp.ne', Real.rpow_one]
-      _ = (∫ x : Fin n → ℝ, ‖gFun y.1 x - gFun y₀.1 x‖ ^ p) ^ (1 / p) := by rw [← h1]
+      _ = (∫ x : Fin n → ℝ, ‖gFun y.val x - gFun y₀.val x‖ ^ p) ^ (1 / p) := by rw [← h1]
   rw [ContinuousAt,
-    (nhds_hasBasis (shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y₀.2)
+    (nhds_hasBasis (shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y₀.property)
       (firstOctantEquiv F))).tendsto_right_iff]
   intro ε hε
   have hlim_pow : Tendsto (fun y : closure (firstOctant n) ↦
-      (∫ x : Fin n → ℝ, ‖gFun y.1 x - gFun y₀.1 x‖ ^ p) ^ (1 / p)) (𝓝 y₀) (𝓝 0) := by
+      (∫ x : Fin n → ℝ, ‖gFun y.val x - gFun y₀.val x‖ ^ p) ^ (1 / p)) (𝓝 y₀) (𝓝 0) := by
     rw [← Real.zero_rpow (one_div_ne_zero hp.ne')]
     exact ((Real.continuous_rpow_const (one_div_nonneg.mpr hp.le)).tendsto 0).comp hlim_int
   filter_upwards [Metric.tendsto_nhds.mp hlim_pow ε hε] with y hy
-  change ‖shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y₀.2) (firstOctantEquiv F) -
-    shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y.2) (firstOctantEquiv F)‖ < ε
+  change ‖shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y₀.property) (firstOctantEquiv F) -
+    shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y.property) (firstOctantEquiv F)‖ < ε
   rw [norm_sub_rev, heq_norm y]
-  have hnn : 0 ≤ (∫ x : Fin n → ℝ, ‖gFun y.1 x - gFun y₀.1 x‖ ^ p) ^ (1 / p) :=
+  have hnn : 0 ≤ (∫ x : Fin n → ℝ, ‖gFun y.val x - gFun y₀.val x‖ ^ p) ^ (1 / p) :=
     Real.rpow_nonneg (integral_nonneg fun _ ↦ Real.rpow_nonneg (_root_.norm_nonneg _) p) _
   rw [Real.dist_eq, sub_zero, abs_of_nonneg hnn] at hy
   exact hy
 
 private lemma continuous_shiftOp_firstOctant (f : TubeHardy p (firstOctant n)) :
     Continuous (fun y : closure (firstOctant n) ↦
-      shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y.2) (firstOctantEquiv f)) := by
+      shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y.property) (firstOctantEquiv f)) := by
   classical
   have hp : 0 < p := Fact.out
   let S : Set (PolydiscHardy p n) := Submodule.span ℂ (Set.range (PolydiscHardy.monomial p n))
   have hS_cont : ∀ G ∈ S, Continuous (fun y : closure (firstOctant n) ↦
-      shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y.2)
+      shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y.property)
         (firstOctantEquiv (fromPolydisc G))) := by
     intro G hG
     induction hG using Submodule.span_induction with
@@ -535,7 +541,7 @@ private lemma continuous_shiftOp_firstOctant (f : TubeHardy p (firstOctant n)) :
       exact continuous_shiftOp_firstOctant_monomial α
     | zero =>
       have hcongr : (fun y : closure (firstOctant n) ↦
-          shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y.2)
+          shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y.property)
             (firstOctantEquiv (fromPolydisc (0 : PolydiscHardy p n)))) =
           fun _ ↦ 0 := funext fun y ↦ by
         have hz : fromPolydisc (0 : PolydiscHardy p n) = 0 :=
@@ -544,11 +550,11 @@ private lemma continuous_shiftOp_firstOctant (f : TubeHardy p (firstOctant n)) :
       rw [hcongr]; exact continuous_const
     | add G₁ G₂ _ _ h1 h2 =>
       have hcongr : (fun y : closure (firstOctant n) ↦
-          shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y.2)
+          shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y.property)
             (firstOctantEquiv (fromPolydisc (G₁ + G₂)))) =
-          fun y ↦ shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y.2)
+          fun y ↦ shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y.property)
               (firstOctantEquiv (fromPolydisc G₁)) +
-            shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y.2)
+            shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y.property)
               (firstOctantEquiv (fromPolydisc G₂)) := funext fun y ↦ by
         have hadd : fromPolydisc (G₁ + G₂) = fromPolydisc G₁ + fromPolydisc G₂ :=
           tubeHardyEquivPolydisc.symm.map_add G₁ G₂
@@ -556,9 +562,9 @@ private lemma continuous_shiftOp_firstOctant (f : TubeHardy p (firstOctant n)) :
       rw [hcongr]; exact h1.add h2
     | smul c G _ h1 =>
       have hcongr : (fun y : closure (firstOctant n) ↦
-          shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y.2)
+          shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y.property)
             (firstOctantEquiv (fromPolydisc (c • G)))) =
-          fun y ↦ c • shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y.2)
+          fun y ↦ c • shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y.property)
             (firstOctantEquiv (fromPolydisc G)) := funext fun y ↦ by
         have hsmul : fromPolydisc (c • G) = c • fromPolydisc G :=
           tubeHardyEquivPolydisc.symm.map_smul c G
@@ -567,7 +573,7 @@ private lemma continuous_shiftOp_firstOctant (f : TubeHardy p (firstOctant n)) :
   rw [continuous_iff_continuousAt]
   intro y₀
   rw [ContinuousAt,
-    (nhds_hasBasis (shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y₀.2)
+    (nhds_hasBasis (shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y₀.property)
       (firstOctantEquiv f))).tendsto_right_iff]
   intro ε hε
   let K : ℝ := max 1 ((2 : ℝ) ^ (1 / p))
@@ -596,12 +602,15 @@ private lemma continuous_shiftOp_firstOctant (f : TubeHardy p (firstOctant n)) :
   rw [(nhds_hasBasis _).tendsto_right_iff] at hG_tend
   filter_upwards [hG_tend η hη_pos] with y hy
   have hdiff_eq :
-      shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y.2) (firstOctantEquiv f) -
-        shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y₀.2) (firstOctantEquiv f) =
-      (shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y.2) (firstOctantEquiv (f - g)) -
-        shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y₀.2) (firstOctantEquiv (f - g))) +
-      (shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y.2) (firstOctantEquiv g) -
-        shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y₀.2) (firstOctantEquiv g)) := by
+      shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y.property) (firstOctantEquiv f) -
+        shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y₀.property) (firstOctantEquiv f) =
+      (shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y.property) (firstOctantEquiv (f -
+          g)) -
+        shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y₀.property) (firstOctantEquiv
+            (f - g))) +
+      (shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y.property) (firstOctantEquiv g) -
+        shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y₀.property)
+            (firstOctantEquiv g)) := by
     rw [map_sub, map_sub, map_sub]; abel
   have htri : ∀ u v : TubeHardy p (octantCone (fun _ : Fin n ↦ true)),
       ‖u + v‖ ≤ K * (‖u‖ + ‖v‖) := fun u v ↦ by
@@ -630,15 +639,17 @@ private lemma continuous_shiftOp_firstOctant (f : TubeHardy p (firstOctant n)) :
         (le_mul_of_one_le_left (add_nonneg (norm_nonneg u) (norm_nonneg v)) (le_max_left _ _))
   have hfg_eq : ‖firstOctantEquiv (f - g)‖ < η := by
     rw [norm_firstOctantEquiv]; exact hfg_norm
-  have h1 : ‖shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y.2)
+  have h1 : ‖shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y.property)
       (firstOctantEquiv (f - g))‖ < η :=
     (norm_shiftOp_le _ _ _).trans_lt hfg_eq
-  have h2 : ‖shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y₀.2)
+  have h2 : ‖shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y₀.property)
       (firstOctantEquiv (f - g))‖ < η :=
     (norm_shiftOp_le _ _ _).trans_lt hfg_eq
   have hsub1 :
-      ‖shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y.2) (firstOctantEquiv (f - g)) -
-        shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y₀.2) (firstOctantEquiv (f - g))‖ <
+      ‖shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y.property) (firstOctantEquiv (f -
+          g)) -
+        shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y₀.property) (firstOctantEquiv
+            (f - g))‖ <
         2 * K * η := by
     rw [sub_eq_add_neg]
     exact lt_of_le_of_lt (htri _ _) (by
@@ -648,20 +659,24 @@ private lemma continuous_shiftOp_firstOctant (f : TubeHardy p (firstOctant n)) :
           < K * (η + η) := mul_lt_mul_of_pos_left (add_lt_add h1 h2) hK_pos
         _ = 2 * K * η := by ring)
   rw [norm_sub_rev, hdiff_eq]
-  have hy' : ‖shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y.2) (firstOctantEquiv g) -
-      shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y₀.2) (firstOctantEquiv g)‖ < η := by
+  have hy' : ‖shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y.property)
+      (firstOctantEquiv g) -
+      shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y₀.property)
+          (firstOctantEquiv g)‖ < η := by
     simpa [norm_sub_rev] using hy
   calc
-    ‖(shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y.2) (firstOctantEquiv (f - g)) -
-        shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y₀.2) (firstOctantEquiv (f - g))) +
-      (shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y.2) (firstOctantEquiv g) -
-        shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y₀.2) (firstOctantEquiv g))‖
-        ≤ K * (‖shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y.2)
+    ‖(shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y.property) (firstOctantEquiv (f - g)) -
+        shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y₀.property) (firstOctantEquiv
+            (f - g))) +
+      (shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y.property) (firstOctantEquiv g) -
+        shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y₀.property) (firstOctantEquiv g))‖
+        ≤ K * (‖shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y.property)
               (firstOctantEquiv (f - g)) -
-            shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y₀.2)
+            shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y₀.property)
               (firstOctantEquiv (f - g))‖ +
-          ‖shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y.2) (firstOctantEquiv g) -
-            shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y₀.2) (firstOctantEquiv g)‖) :=
+          ‖shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y.property) (firstOctantEquiv g) -
+            shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant y₀.property)
+                (firstOctantEquiv g)‖) :=
           htri _ _
     _ < K * (2 * K * η + η) := mul_lt_mul_of_pos_left (add_lt_add hsub1 hy') hK_pos
     _ ≤ K * (2 * K * η + K * η) := by
@@ -672,34 +687,34 @@ private lemma continuous_shiftOp_firstOctant (f : TubeHardy p (firstOctant n)) :
 /-- Shift continuity in `TubeHardy p (octantCone σ)`: the map `y ↦ shiftOp σ y.2 f` is
 continuous on `closure (octantCone σ)`. -/
 theorem continuous_shiftOp (σ : Fin n → Bool) (f : TubeHardy p (octantCone σ)) :
-    Continuous (fun y : closure (octantCone σ) ↦ shiftOp σ y.2 f) := by
+    Continuous (fun y : closure (octantCone σ) ↦ shiftOp σ y.property f) := by
   let φ : closure (octantCone σ) → closure (firstOctant n) := fun y ↦
-    ⟨fun i ↦ octantSign (σ i) * y.1 i,
-      mem_closure_firstOctant_iff.mpr (mem_closure_octantCone_iff.mp y.2)⟩
+    ⟨fun i ↦ octantSign (σ i) * y.val i,
+      mem_closure_firstOctant_iff.mpr (mem_closure_octantCone_iff.mp y.property)⟩
   have hφ_cont : Continuous φ := by
     refine Continuous.subtype_mk (continuous_pi fun i ↦ ?_) _
     exact continuous_const.mul
-      ((continuous_apply i : Continuous fun u : Fin n → ℝ ↦ u i).comp continuous_subtype_val)
+      ((continuous_apply i : Continuous fun u : Fin n → ℝ ↦ u i).comp continuous_subtypeVal)
   have hcomm : ∀ y : closure (octantCone σ),
-      octantEquiv σ (shiftOp σ y.2 f) =
-        shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant (φ y).2)
+      octantEquiv σ (shiftOp σ y.property f) =
+        shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant (φ y).property)
           (firstOctantEquiv (octantEquiv σ f)) := fun y ↦
     ext fun w hw ↦ by
       have hw_refl : octantReflect σ w ∈ imagTubeDomain (octantCone σ) := by
         rw [← octantReflect_mem_imagTubeDomain_firstOctant_iff, octantReflect_involutive]
         exact hw
-      rw [octantEquiv_apply_of_mem σ _ hw, shiftOp_apply_of_mem σ y.2 f hw_refl]
-      have hrhs : ((shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant (φ y).2)
+      rw [octantEquiv_apply_of_mem σ _ hw, shiftOp_apply_of_mem σ y.property f hw_refl]
+      have hrhs : ((shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant (φ y).property)
           (firstOctantEquiv (octantEquiv σ f))) : (Fin n → ℂ) → ℂ) w =
           firstOctantEquiv (octantEquiv σ f)
-            (w + fun i ↦ ((φ y).1 i : ℂ) * Complex.I) :=
+            (w + fun i ↦ ((φ y).val i : ℂ) * Complex.I) :=
         shiftOp_apply_of_mem (fun _ ↦ true) _ _ (by rw [← firstOctant_def]; exact hw)
       refine Eq.trans ?_ hrhs.symm
       rw [firstOctantEquiv_apply, octantEquiv_apply_of_mem σ f (by
         rw [mem_imagTubeDomain_iff] at hw ⊢
         refine mem_firstOctant_iff.mpr fun i ↦ ?_
         have hwi := mem_firstOctant_iff.mp hw i
-        have hyi := (mem_closure_firstOctant_iff.mp (φ y).2) i
+        have hyi := (mem_closure_firstOctant_iff.mp (φ y).property) i
         simp only [φ] at hyi
         simp only [Pi.add_apply, Complex.add_im, Complex.mul_im, Complex.ofReal_re,
           Complex.ofReal_im, Complex.I_re, Complex.I_im, mul_zero, mul_one, add_zero]
@@ -709,15 +724,17 @@ theorem continuous_shiftOp (σ : Fin n → Bool) (f : TubeHardy p (octantCone σ
       have hsq : (octantSign (σ i) : ℂ) * (octantSign (σ i) : ℂ) = 1 := by
         rw [← Complex.ofReal_mul, ← sq, octantSign_sq, Complex.ofReal_one]
       calc
-        (octantSign (σ i) : ℂ) * w i + (y.1 i : ℂ) * Complex.I
+        (octantSign (σ i) : ℂ) * w i + (y.val i : ℂ) * Complex.I
             = (octantSign (σ i) : ℂ) * w i +
-                ((octantSign (σ i) : ℂ) * (octantSign (σ i) : ℂ)) * (y.1 i : ℂ) * Complex.I := by
+                ((octantSign (σ i) : ℂ) * (octantSign (σ i) : ℂ)) * (y.val i : ℂ) * Complex.I := by
                   rw [hsq, one_mul]
-        _ = (octantSign (σ i) : ℂ) * (w i + ((octantSign (σ i) * y.1 i : ℝ) : ℂ) * Complex.I) := by
+        _ = (octantSign (σ i) : ℂ) * (w i +
+            ((octantSign (σ i) * y.val i : ℝ) : ℂ) * Complex.I) := by
           push_cast; ring
-  have hcomp : Continuous (fun y : closure (octantCone σ) ↦ octantEquiv σ (shiftOp σ y.2 f)) := by
-    have heq : (fun y : closure (octantCone σ) ↦ octantEquiv σ (shiftOp σ y.2 f)) =
-        fun y ↦ shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant (φ y).2)
+  have hcomp : Continuous (fun y : closure (octantCone σ) ↦ octantEquiv σ
+      (shiftOp σ y.property f)) := by
+    have heq : (fun y : closure (octantCone σ) ↦ octantEquiv σ (shiftOp σ y.property f)) =
+        fun y ↦ shiftOp (fun _ ↦ true) (memOctantTrueOfMemFirstOctant (φ y).property)
           (firstOctantEquiv (octantEquiv σ f)) := funext hcomm
     rw [heq]
     exact (continuous_shiftOp_firstOctant (octantEquiv σ f)).comp hφ_cont
@@ -728,8 +745,8 @@ theorem continuous_shiftOp (σ : Fin n → Bool) (f : TubeHardy p (octantCone σ
     change ‖(octantEquiv σ).symm x - (octantEquiv σ).symm y‖ < ε
     rw [← norm_octantEquiv σ, map_sub, LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply]
     exact hxy
-  have heq_inv : (fun y : closure (octantCone σ) ↦ shiftOp σ y.2 f) =
-      fun y ↦ (octantEquiv σ).symm (octantEquiv σ (shiftOp σ y.2 f)) :=
+  have heq_inv : (fun y : closure (octantCone σ) ↦ shiftOp σ y.property f) =
+      fun y ↦ (octantEquiv σ).symm (octantEquiv σ (shiftOp σ y.property f)) :=
     funext fun y ↦ ((octantEquiv σ).symm_apply_apply _).symm
   rw [heq_inv]
   exact hsymm_cont.comp hcomp
@@ -757,8 +774,8 @@ theorem continuousOn_tubeExtSliceIntegral (σ : Fin n → Bool) (f : TubeHardy p
   have hp : 0 < p := Fact.out
   rw [continuousOn_iff_continuous_domRestrict]
   have heq : (closure (octantCone σ)).domRestrict (tubeExtSliceIntegral σ f) =
-      fun y : closure (octantCone σ) ↦ ‖shiftOp σ y.2 f‖ ^ p :=
-    funext fun y ↦ tubeExtSliceIntegral_eq_norm_rpow_shiftOp f y.2
+      fun y : closure (octantCone σ) ↦ ‖shiftOp σ y.property f‖ ^ p :=
+    funext fun y ↦ tubeExtSliceIntegral_eq_norm_rpow_shiftOp f y.property
   rw [heq, continuous_iff_continuousAt]
   intro y₀
   rw [Metric.continuousAt_iff]
@@ -769,24 +786,26 @@ theorem continuousOn_tubeExtSliceIntegral (σ : Fin n → Bool) (f : TubeHardy p
     obtain ⟨δ, hδ_pos, hδ⟩ := Metric.eventually_nhds_iff.mp
       (ht (ε ^ (1 / p)) (Real.rpow_pos_of_pos hε (1 / p)))
     refine ⟨δ, hδ_pos, fun {y} hy ↦ ?_⟩
-    have hdiff : ‖shiftOp σ y.2 f - shiftOp σ y₀.2 f‖ < ε ^ (1 / p) := by
+    have hdiff : ‖shiftOp σ y.property f - shiftOp σ y₀.property f‖ < ε ^ (1 / p) := by
       rw [norm_sub_rev]; exact hδ hy
-    have hpow_lt : ‖shiftOp σ y.2 f - shiftOp σ y₀.2 f‖ ^ p < ε := by
+    have hpow_lt : ‖shiftOp σ y.property f - shiftOp σ y₀.property f‖ ^ p < ε := by
       calc
-        ‖shiftOp σ y.2 f - shiftOp σ y₀.2 f‖ ^ p
+        ‖shiftOp σ y.property f - shiftOp σ y₀.property f‖ ^ p
             < (ε ^ (1 / p)) ^ p := Real.rpow_lt_rpow (norm_nonneg _) hdiff hp
         _ = ε := by rw [← Real.rpow_mul hε.le, one_div_mul_cancel hp.ne', Real.rpow_one]
-    have h1 : ‖shiftOp σ y.2 f‖ ^ p ≤
-        ‖shiftOp σ y.2 f - shiftOp σ y₀.2 f‖ ^ p + ‖shiftOp σ y₀.2 f‖ ^ p := by
-      have h := norm_add_rpow_le hp1 (shiftOp σ y.2 f - shiftOp σ y₀.2 f) (shiftOp σ y₀.2 f)
+    have h1 : ‖shiftOp σ y.property f‖ ^ p ≤
+        ‖shiftOp σ y.property f - shiftOp σ y₀.property f‖ ^ p + ‖shiftOp σ y₀.property f‖ ^ p := by
+      have h := norm_add_rpow_le hp1 (shiftOp σ y.property f -
+          shiftOp σ y₀.property f) (shiftOp σ y₀.property f)
       simpa [sub_add_cancel] using h
-    have h2 : ‖shiftOp σ y₀.2 f‖ ^ p ≤
-        ‖shiftOp σ y.2 f - shiftOp σ y₀.2 f‖ ^ p + ‖shiftOp σ y.2 f‖ ^ p := by
-      have h := norm_add_rpow_le hp1 (shiftOp σ y₀.2 f - shiftOp σ y.2 f) (shiftOp σ y.2 f)
+    have h2 : ‖shiftOp σ y₀.property f‖ ^ p ≤
+        ‖shiftOp σ y.property f - shiftOp σ y₀.property f‖ ^ p + ‖shiftOp σ y.property f‖ ^ p := by
+      have h := norm_add_rpow_le hp1 (shiftOp σ y₀.property f -
+          shiftOp σ y.property f) (shiftOp σ y.property f)
       simpa [sub_add_cancel, norm_sub_rev] using h
     rw [Real.dist_eq, abs_lt]
     constructor <;> linarith
-  · let M : ℝ := ‖shiftOp σ y₀.2 f‖ + 1
+  · let M : ℝ := ‖shiftOp σ y₀.property f‖ + 1
     have hM_pos : 0 < M := add_pos_of_nonneg_of_pos (norm_nonneg _) zero_lt_one
     let C_lip : ℝ := p * M ^ (p - 1)
     have hC_pos : 0 < C_lip := by positivity
@@ -796,21 +815,23 @@ theorem continuousOn_tubeExtSliceIntegral (σ : Fin n → Bool) (f : TubeHardy p
     rw [(nhds_hasBasis _).tendsto_right_iff] at ht
     obtain ⟨δ, hδ_pos, hδ⟩ := Metric.eventually_nhds_iff.mp (ht η hη_pos)
     refine ⟨δ, hδ_pos, fun {y} hy ↦ ?_⟩
-    have hdiff : ‖shiftOp σ y.2 f - shiftOp σ y₀.2 f‖ < η := by
+    have hdiff : ‖shiftOp σ y.property f - shiftOp σ y₀.property f‖ < η := by
       rw [norm_sub_rev]; exact hδ hy
-    have hsub1 : ‖shiftOp σ y.2 f‖ - ‖shiftOp σ y₀.2 f‖ ≤ ‖shiftOp σ y.2 f - shiftOp σ y₀.2 f‖ := by
+    have hsub1 : ‖shiftOp σ y.property f‖ - ‖shiftOp σ y₀.property f‖ ≤
+        ‖shiftOp σ y.property f - shiftOp σ y₀.property f‖ := by
       have h := norm_add_le_of_one_le hp1.le
-        (shiftOp σ y.2 f - shiftOp σ y₀.2 f) (shiftOp σ y₀.2 f)
+        (shiftOp σ y.property f - shiftOp σ y₀.property f) (shiftOp σ y₀.property f)
       simp only [sub_add_cancel] at h; linarith
-    have hsub2 : ‖shiftOp σ y₀.2 f‖ - ‖shiftOp σ y.2 f‖ ≤ ‖shiftOp σ y.2 f - shiftOp σ y₀.2 f‖ := by
+    have hsub2 : ‖shiftOp σ y₀.property f‖ - ‖shiftOp σ y.property f‖ ≤
+        ‖shiftOp σ y.property f - shiftOp σ y₀.property f‖ := by
       have h := norm_add_le_of_one_le hp1.le
-        (shiftOp σ y₀.2 f - shiftOp σ y.2 f) (shiftOp σ y.2 f)
+        (shiftOp σ y₀.property f - shiftOp σ y.property f) (shiftOp σ y.property f)
       simp only [sub_add_cancel] at h; rw [norm_sub_rev] at h; linarith
-    have habs_norm : |‖shiftOp σ y.2 f‖ - ‖shiftOp σ y₀.2 f‖| < η :=
+    have habs_norm : |‖shiftOp σ y.property f‖ - ‖shiftOp σ y₀.property f‖| < η :=
       abs_lt.mpr ⟨by linarith, by linarith⟩
-    have hy_le_M : ‖shiftOp σ y.2 f‖ ≤ M := by
+    have hy_le_M : ‖shiftOp σ y.property f‖ ≤ M := by
       linarith [hsub1, show η ≤ 1 from min_le_left _ _]
-    have hy0_le_M : ‖shiftOp σ y₀.2 f‖ ≤ M := by dsimp [M]; linarith
+    have hy0_le_M : ‖shiftOp σ y₀.property f‖ ≤ M := by dsimp [M]; linarith
     have hmv_one : ∀ {u v : ℝ}, 0 ≤ u → u ≤ v → v ≤ M → v ^ p - u ^ p ≤ C_lip * (v - u) := by
       intro u v hu huv hvM
       rcases eq_or_lt_of_le huv with rfl | hlt
@@ -826,9 +847,9 @@ theorem continuousOn_tubeExtSliceIntegral (σ : Fin n → Bool) (f : TubeHardy p
           rw [hslope, div_mul_cancel₀ _ (sub_ne_zero.mpr hlt.ne')]
         rw [hdiff_eq]
         exact mul_le_mul_of_nonneg_right hcM (sub_nonneg.mpr huv)
-    have hmv : |‖shiftOp σ y.2 f‖ ^ p - ‖shiftOp σ y₀.2 f‖ ^ p| ≤
-        C_lip * |‖shiftOp σ y.2 f‖ - ‖shiftOp σ y₀.2 f‖| := by
-      rcases le_total ‖shiftOp σ y.2 f‖ ‖shiftOp σ y₀.2 f‖ with hle | hle
+    have hmv : |‖shiftOp σ y.property f‖ ^ p - ‖shiftOp σ y₀.property f‖ ^ p| ≤
+        C_lip * |‖shiftOp σ y.property f‖ - ‖shiftOp σ y₀.property f‖| := by
+      rcases le_total ‖shiftOp σ y.property f‖ ‖shiftOp σ y₀.property f‖ with hle | hle
       · rw [abs_of_nonpos (sub_nonpos.mpr (Real.rpow_le_rpow (norm_nonneg _) hle hp.le)),
           abs_of_nonpos (sub_nonpos.mpr hle), neg_sub, neg_sub]
         exact hmv_one (norm_nonneg _) hle hy0_le_M
@@ -837,8 +858,8 @@ theorem continuousOn_tubeExtSliceIntegral (σ : Fin n → Bool) (f : TubeHardy p
         exact hmv_one (norm_nonneg _) hle hy_le_M
     rw [Real.dist_eq]
     calc
-      |‖shiftOp σ y.2 f‖ ^ p - ‖shiftOp σ y₀.2 f‖ ^ p|
-          ≤ C_lip * |‖shiftOp σ y.2 f‖ - ‖shiftOp σ y₀.2 f‖| := hmv
+      |‖shiftOp σ y.property f‖ ^ p - ‖shiftOp σ y₀.property f‖ ^ p|
+          ≤ C_lip * |‖shiftOp σ y.property f‖ - ‖shiftOp σ y₀.property f‖| := hmv
       _ < C_lip * η := mul_lt_mul_of_pos_left habs_norm hC_pos
       _ ≤ C_lip * (ε / C_lip) := mul_le_mul_of_nonneg_left (min_le_right _ _) hC_pos.le
       _ = ε := mul_div_cancel₀ ε hC_pos.ne'

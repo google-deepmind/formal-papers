@@ -3,6 +3,8 @@ module
 public import PaperLib.Analysis.Complex.UnivalentDistortion.AreaTheorem
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Complex.Poisson
 import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Analysis.Normed.Module.Connected
@@ -34,6 +36,11 @@ Möbius renormalization `Complex.moebiusRenorm` with its second-coefficient form
   `Complex.moebiusRenorm_zero_right`, `Complex.isSchlicht_moebiusRenorm`,
   `Complex.iteratedDeriv_two_moebiusRenorm_zero_div_two`: unit-disc Möbius renormalization in
   $\mathcal{S}$ and its second Taylor coefficient.
+
+## References
+
+* Rahim Kargar, Hesam Mahzoon, *Notes on the starlike log--harmonic mappings of order alpha*,
+  arXiv:1711.00896 (2017) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -108,7 +115,7 @@ theorem hasSum_rotatedKoebeFun (θ : ℝ) {z : ℂ} (hz : z ∈ Metric.ball (0 :
   rw [rotatedKoebeFun_eq_exp_mul_koebeFun θ z]
   refine (hshift.mul_left (Complex.exp (-θ * I))).congr_fun fun n ↦ ?_
   dsimp only [u]
-  rw [mul_pow, pow_succ (Complex.exp (θ * I)) n, ← Complex.exp_nat_mul]
+  rw [mul_pow, pow_succ (Complex.exp (θ * I)) n, ← exp_natCast_mul]
   have hexp : Complex.exp (-θ * I) * Complex.exp (↑n * (↑θ * I)) * Complex.exp (↑θ * I) =
       Complex.exp (↑n * ↑θ * I) := by rw [← Complex.exp_add, ← Complex.exp_add]; congr 1; ring
   rw [← hexp]; ring

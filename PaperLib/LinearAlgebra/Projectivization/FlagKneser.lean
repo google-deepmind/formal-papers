@@ -74,6 +74,11 @@ hyperplane-avoidance, quotient-projection, and dual-space isomorphism APIs:
   `SimpleGraph.maximal_isIndepSet_image_dual_iff`,
   `SimpleGraph.exists_adj_subspaceFlagKneserGraph_fin_three_rat`,
   `SimpleGraph.exists_ne_and_not_adj_subspaceFlagKneserGraph_fin_three_rat`.
+
+## References
+
+* Philipp Heering, *Cocliques in the Kneser graph on $(n-1,n)$-flags of PG$(2n,q)$*,
+  arXiv:2603.09769 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -140,7 +145,7 @@ theorem quotPointEquiv_def (P : Submodule R M) : quotPointEquiv P = (comapMkQRel
 
 @[simp, grind =]
 theorem quotPointEquiv_apply (P : Submodule R M) (U : {U : Submodule R M // P ≤ U}) :
-    quotPointEquiv P U = U.1.map P.mkQ := rfl
+    quotPointEquiv P U = U.val.map P.mkQ := rfl
 
 @[simp, grind =]
 theorem coe_quotPointEquiv_symm_apply (P : Submodule R M) (W : Submodule R (M ⧸ P)) :
@@ -315,7 +320,7 @@ theorem le_hyperplane_of_forall_not_disjoint {H A : Submodule F V} {n : ℕ}
   rw [disjoint_iff, eq_bot_iff]
   rintro x ⟨hxA, b, hbB', rfl⟩
   have hb0 : b = 0 := by
-    have hb_mem : b ∈ B' ⊓ (A ⊓ H).comap H.subtype := ⟨hbB', hxA, b.2⟩
+    have hb_mem : b ∈ B' ⊓ (A ⊓ H).comap H.subtype := ⟨hbB', hxA, b.property⟩
     rwa [hB'inf, mem_bot] at hb_mem
   simp [hb0]
 
@@ -341,7 +346,7 @@ theorem exists_le_and_finrank_eq_and_disjoint {P A : Submodule F V} {r : ℕ}
       rwa [hAB.symm.eq_bot, finrank_bot, add_zero, hB] at hgrass
     have hnot_top : ¬ (⊤ : Submodule F V) ≤ B ⊔ A := fun htop ↦ by
       have hle := finrank_mono htop; rw [finrank_top, hsup_dim] at hle; omega
-    obtain ⟨v, -, hv⟩ := IsConcreteLE.not_le_iff_exists.mp hnot_top
+    obtain ⟨v, -, hv⟩ := not_le_iff_exists_mem_notMem.mp hnot_top
     refine ⟨B ⊔ F ∙ v, hPB.trans le_sup_left, ?_, ?_⟩
     · rw [finrank_sup_span_singleton (fun hvB ↦ hv (mem_sup_left hvB)), hB, add_assoc]
     · rw [disjoint_comm, disjoint_iff, sup_span_singleton_inf_eq_of_notMem_sup hv]
@@ -421,21 +426,21 @@ theorem natCard_finrank_eq_succ_and_le_and_not_le {H A : Submodule F V}
     have hsub : Module.finrank F (⊤ : Submodule F V) - Module.finrank F A =
         Module.finrank F H - Module.finrank F A + 1 := by rw [finrank_top]; omega
     rwa [hsub] at htop
-  have hleH : Nat.card {x : S // x.1 ≤ H} =
+  have hleH : Nat.card {x : S // x.val ≤ H} =
       qBinom (Nat.card F) (Module.finrank F H - Module.finrank F A) 1 := by
     rw [← natCard_le_and_le_and_finrank_eq hAH 1]
     exact Nat.card_congr
-      { toFun := fun x ↦ ⟨x.1.1, x.1.2.1, x.2, x.1.2.2.2⟩
-        invFun := fun y ↦ ⟨⟨y.1, y.2.1, le_top, y.2.2.2⟩, y.2.2.1⟩
+      { toFun := fun x ↦ ⟨x.val.val, x.val.property.1, x.property, x.val.property.2.2⟩
+        invFun := fun y ↦ ⟨⟨y.val, y.property.1, le_top, y.property.2.2⟩, y.property.2.1⟩
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
-  have hnotH : Nat.card {x : S // ¬ x.1 ≤ H} = Nat.card
+  have hnotH : Nat.card {x : S // ¬ x.val ≤ H} = Nat.card
       {B : Submodule F V // Module.finrank F B = Module.finrank F A + 1 ∧ A ≤ B ∧ ¬ B ≤ H} :=
     Nat.card_congr
-      { toFun := fun x ↦ ⟨x.1.1, x.1.2.2.2, x.1.2.1, x.2⟩
-        invFun := fun y ↦ ⟨⟨y.1, y.2.2.1, le_top, y.2.1⟩, y.2.2.2⟩
+      { toFun := fun x ↦ ⟨x.val.val, x.val.property.2.2, x.val.property.1, x.property⟩
+        invFun := fun y ↦ ⟨⟨y.val, y.property.2.1, le_top, y.property.1⟩, y.property.2.2⟩
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
-  have hsum : Nat.card {x : S // x.1 ≤ H} + Nat.card {x : S // ¬ x.1 ≤ H} = Nat.card S := by
-    rw [← Nat.card_sum]; exact Nat.card_congr (Equiv.sumCompl (fun x : S ↦ x.1 ≤ H))
+  have hsum : Nat.card {x : S // x.val ≤ H} + Nat.card {x : S // ¬ x.val ≤ H} = Nat.card S := by
+    rw [← Nat.card_sum]; exact Nat.card_congr (Equiv.sumCompl (fun x : S ↦ x.val ≤ H))
   rw [hleH, hnotH, hS, qBinom_one_right_succ] at hsum
   omega
 
@@ -525,7 +530,7 @@ def toProdEquiv : SubspaceFlag F V r s ≃
     {p : Submodule F V × Submodule F V //
       Module.finrank F p.1 = r ∧ Module.finrank F p.2 = s ∧ p.1 ≤ p.2} where
   toFun x := ⟨(x.lower, x.upper), x.finrank_lower, x.finrank_upper, x.lower_le_upper⟩
-  invFun p := ⟨p.1.1, p.1.2, p.2.1, p.2.2.1, p.2.2.2⟩
+  invFun p := ⟨p.val.1, p.val.2, p.property.1, p.property.2.1, p.property.2.2⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -539,24 +544,25 @@ theorem toProdEquiv_def (x : SubspaceFlag F V r s) :
 @[simp, grind =] theorem toProdEquiv_symm_lower
     (p : {p : Submodule F V × Submodule F V //
       Module.finrank F p.1 = r ∧ Module.finrank F p.2 = s ∧ p.1 ≤ p.2}) :
-    (toProdEquiv.symm p).lower = p.1.1 := rfl
+    (toProdEquiv.symm p).lower = p.val.1 := rfl
 
 @[simp, grind =] theorem toProdEquiv_symm_upper
     (p : {p : Submodule F V × Submodule F V //
       Module.finrank F p.1 = r ∧ Module.finrank F p.2 = s ∧ p.1 ≤ p.2}) :
-    (toProdEquiv.symm p).upper = p.1.2 := rfl
+    (toProdEquiv.symm p).upper = p.val.2 := rfl
 
 /-- Canonical equivalence between $(r, s)$-flags of $V$ whose upper subspace is contained in
 $U \le V$ and $(r, s)$-flags of the subspace $U$ itself. -/
 def upperLeEquiv (U : Submodule F V) (r s : ℕ) :
     {x : SubspaceFlag F V r s // x.upper ≤ U} ≃ SubspaceFlag F U r s where
   toFun x :=
-    { lower := x.1.lower.comap U.subtype
-      upper := x.1.upper.comap U.subtype
+    { lower := x.val.lower.comap U.subtype
+      upper := x.val.upper.comap U.subtype
       finrank_lower :=
-        (comapSubtypeEquivOfLe (x.1.lower_le_upper.trans x.2)).finrank_eq.trans x.1.finrank_lower
-      finrank_upper := (comapSubtypeEquivOfLe x.2).finrank_eq.trans x.1.finrank_upper
-      lower_le_upper := comap_mono x.1.lower_le_upper }
+        (comapSubtypeEquivOfLe
+            (x.val.lower_le_upper.trans x.property)).finrank_eq.trans x.val.finrank_lower
+      finrank_upper := (comapSubtypeEquivOfLe x.property).finrank_eq.trans x.val.finrank_upper
+      lower_le_upper := comap_mono x.val.lower_le_upper }
   invFun y :=
     ⟨{ lower := y.lower.map U.subtype
        upper := y.upper.map U.subtype
@@ -567,24 +573,25 @@ def upperLeEquiv (U : Submodule F V) (r s : ℕ) :
        lower_le_upper := map_mono y.lower_le_upper },
      map_subtype_le U y.upper⟩
   left_inv x := Subtype.ext <| SubspaceFlag.ext
-    ((map_comap_subtype U x.1.lower).trans (inf_eq_right.mpr (x.1.lower_le_upper.trans x.2)))
-    ((map_comap_subtype U x.1.upper).trans (inf_eq_right.mpr x.2))
+    ((map_comap_subtype U x.val.lower).trans (inf_eq_right.mpr
+        (x.val.lower_le_upper.trans x.property)))
+    ((map_comap_subtype U x.val.upper).trans (inf_eq_right.mpr x.property))
   right_inv y := SubspaceFlag.ext
     (comap_map_eq_of_injective U.injective_subtype y.lower)
     (comap_map_eq_of_injective U.injective_subtype y.upper)
 
 /-- Definitional unfolding of `SubspaceFlag.upperLeEquiv` on lower and upper subspaces. -/
 theorem upperLeEquiv_def (U : Submodule F V) (x : {x : SubspaceFlag F V r s // x.upper ≤ U}) :
-    (upperLeEquiv U r s x).lower = x.1.lower.comap U.subtype ∧
-      (upperLeEquiv U r s x).upper = x.1.upper.comap U.subtype := ⟨rfl, rfl⟩
+    (upperLeEquiv U r s x).lower = x.val.lower.comap U.subtype ∧
+      (upperLeEquiv U r s x).upper = x.val.upper.comap U.subtype := ⟨rfl, rfl⟩
 
 @[simp, grind =] theorem upperLeEquiv_lower (U : Submodule F V)
     (x : {x : SubspaceFlag F V r s // x.upper ≤ U}) :
-    (upperLeEquiv U r s x).lower = x.1.lower.comap U.subtype := rfl
+    (upperLeEquiv U r s x).lower = x.val.lower.comap U.subtype := rfl
 
 @[simp, grind =] theorem upperLeEquiv_upper (U : Submodule F V)
     (x : {x : SubspaceFlag F V r s // x.upper ≤ U}) :
-    (upperLeEquiv U r s x).upper = x.1.upper.comap U.subtype := rfl
+    (upperLeEquiv U r s x).upper = x.val.upper.comap U.subtype := rfl
 
 @[simp, grind =] theorem coe_upperLeEquiv_symm_lower (U : Submodule F V)
     (y : SubspaceFlag F U r s) :
@@ -611,11 +618,12 @@ def lowerGeEquiv [FiniteDimensional F V] (P : Submodule F V) {r s : ℕ}
     {x : SubspaceFlag F V r s // P ≤ x.lower} ≃
       SubspaceFlag F (V ⧸ P) (r - Module.finrank F P) (s - Module.finrank F P) where
   toFun x :=
-    { lower := x.1.lower.map P.mkQ
-      upper := x.1.upper.map P.mkQ
-      finrank_lower := by rw [finrank_map_mkQ_eq x.2, x.1.finrank_lower]
-      finrank_upper := by rw [finrank_map_mkQ_eq (x.2.trans x.1.lower_le_upper), x.1.finrank_upper]
-      lower_le_upper := map_mono x.1.lower_le_upper }
+    { lower := x.val.lower.map P.mkQ
+      upper := x.val.upper.map P.mkQ
+      finrank_lower := by rw [finrank_map_mkQ_eq x.property, x.val.finrank_lower]
+      finrank_upper := by
+          rw [finrank_map_mkQ_eq (x.property.trans x.val.lower_le_upper), x.val.finrank_upper]
+      lower_le_upper := map_mono x.val.lower_le_upper }
   invFun y :=
     ⟨{ lower := y.lower.comap P.mkQ
        upper := y.upper.comap P.mkQ
@@ -624,8 +632,8 @@ def lowerGeEquiv [FiniteDimensional F V] (P : Submodule F V) {r s : ℕ}
        lower_le_upper := comap_mono y.lower_le_upper },
      le_comap_mkQ P y.lower⟩
   left_inv x := Subtype.ext <| SubspaceFlag.ext
-    (by simpa [comap_map_mkQ P] using sup_eq_right.mpr x.2)
-    (by simpa [comap_map_mkQ P] using sup_eq_right.mpr (x.2.trans x.1.lower_le_upper))
+    (by simpa [comap_map_mkQ P] using sup_eq_right.mpr x.property)
+    (by simpa [comap_map_mkQ P] using sup_eq_right.mpr (x.property.trans x.val.lower_le_upper))
   right_inv y := SubspaceFlag.ext
     (map_comap_eq_self ((range_mkQ P).symm ▸ le_top))
     (map_comap_eq_self ((range_mkQ P).symm ▸ le_top))
@@ -634,18 +642,18 @@ def lowerGeEquiv [FiniteDimensional F V] (P : Submodule F V) {r s : ℕ}
 theorem lowerGeEquiv_def [FiniteDimensional F V] (P : Submodule F V) {r s : ℕ}
     (hP : Module.finrank F P ≤ r) (hrs : r ≤ s)
     (x : {x : SubspaceFlag F V r s // P ≤ x.lower}) :
-    (lowerGeEquiv P hP hrs x).lower = x.1.lower.map P.mkQ ∧
-      (lowerGeEquiv P hP hrs x).upper = x.1.upper.map P.mkQ := ⟨rfl, rfl⟩
+    (lowerGeEquiv P hP hrs x).lower = x.val.lower.map P.mkQ ∧
+      (lowerGeEquiv P hP hrs x).upper = x.val.upper.map P.mkQ := ⟨rfl, rfl⟩
 
 @[simp, grind =] theorem lowerGeEquiv_lower [FiniteDimensional F V] (P : Submodule F V) {r s : ℕ}
     (hP : Module.finrank F P ≤ r) (hrs : r ≤ s)
     (x : {x : SubspaceFlag F V r s // P ≤ x.lower}) :
-    (lowerGeEquiv P hP hrs x).lower = x.1.lower.map P.mkQ := rfl
+    (lowerGeEquiv P hP hrs x).lower = x.val.lower.map P.mkQ := rfl
 
 @[simp, grind =] theorem lowerGeEquiv_upper [FiniteDimensional F V] (P : Submodule F V) {r s : ℕ}
     (hP : Module.finrank F P ≤ r) (hrs : r ≤ s)
     (x : {x : SubspaceFlag F V r s // P ≤ x.lower}) :
-    (lowerGeEquiv P hP hrs x).upper = x.1.upper.map P.mkQ := rfl
+    (lowerGeEquiv P hP hrs x).upper = x.val.upper.map P.mkQ := rfl
 
 end Basic
 
@@ -667,8 +675,8 @@ theorem natCard_upper_eq {B : Submodule F V} {r s : ℕ} (hB : Module.finrank F 
   subst hB
   rw [← natCard_le_and_finrank_eq B r]
   exact Nat.card_congr
-    { toFun := fun x ↦ ⟨x.1.lower, x.1.lower_le_upper.trans_eq x.2, x.1.finrank_lower⟩
-      invFun := fun A ↦ ⟨⟨A.1, B, A.2.2, rfl, A.2.1⟩, rfl⟩
+    { toFun := fun x ↦ ⟨x.val.lower, x.val.lower_le_upper.trans_eq x.property, x.val.finrank_lower⟩
+      invFun := fun A ↦ ⟨⟨A.val, B, A.property.2, rfl, A.property.1⟩, rfl⟩
       left_inv := fun ⟨_, hx⟩ ↦ Subtype.ext (SubspaceFlag.ext rfl hx.symm)
       right_inv := fun _ ↦ rfl }
 
@@ -684,9 +692,10 @@ theorem natCard_lower_eq {A : Submodule F V} {r s : ℕ} (hA : Module.finrank F 
   rw [finrank_top] at htop
   rw [← htop]
   exact Nat.card_congr
-    { toFun := fun x ↦ ⟨x.1.upper, x.2.symm.trans_le x.1.lower_le_upper, le_top,
-        by rw [x.1.finrank_upper, Nat.add_sub_of_le hrs]⟩
-      invFun := fun B ↦ ⟨⟨A, B.1, rfl, by rw [B.2.2.2, Nat.add_sub_of_le hrs], B.2.1⟩, rfl⟩
+    { toFun := fun x ↦ ⟨x.val.upper, x.property.symm.trans_le x.val.lower_le_upper, le_top,
+        by rw [x.val.finrank_upper, Nat.add_sub_of_le hrs]⟩
+      invFun := fun B ↦ ⟨⟨A, B.val, rfl, by rw [B.property.2.2, Nat.add_sub_of_le hrs],
+          B.property.1⟩, rfl⟩
       left_inv := fun ⟨_, hx⟩ ↦ Subtype.ext (SubspaceFlag.ext hx.symm rfl)
       right_inv := fun _ ↦ rfl }
 
@@ -703,10 +712,10 @@ theorem natCard_eq (r s : ℕ) :
   rw [← Nat.card_congr (Equiv.sigmaFiberEquiv f), Nat.card_sigma]
   have hconst : ∀ B : {B : Submodule F V // Module.finrank F B = s},
       Nat.card {x : SubspaceFlag F V r s // f x = B} = qBinom (Nat.card F) s r := fun B ↦ by
-    rw [← natCard_upper_eq (r := r) B.2]
+    rw [← natCard_upper_eq (r := r) B.property]
     exact Nat.card_congr
-      { toFun := fun x ↦ ⟨x.1, congr_arg Subtype.val x.2⟩
-        invFun := fun x ↦ ⟨x.1, Subtype.ext x.2⟩
+      { toFun := fun x ↦ ⟨x.val, congr_arg Subtype.val x.property⟩
+        invFun := fun x ↦ ⟨x.val, Subtype.ext x.property⟩
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
   simp_rw [hconst, Finset.sum_const, Finset.card_univ, ← Nat.card_eq_fintype_card, smul_eq_mul,
     natCard_finrank_eq]

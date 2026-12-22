@@ -28,6 +28,11 @@ displacements.
   `Complex.lowerBeurlingDensity_eq_of_bounded_displacement`,
   `Complex.upperBeurlingDensity_eq_of_bounded_displacement`: monotonicity, affine/rotation,
   finite-perturbation, and bounded-displacement laws.
+
+## References
+
+* Trevor Camper, Mishko Mitkovski, *A Semi-Classical Szegő-type Limit Theorem for Toeplitz
+  Operators*, arXiv:2411.19298 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -578,7 +583,7 @@ private lemma ncard_inter_closedBall_le_of_equiv {Λ Λ' : Set ℂ} (e : Λ ≃ 
   refine Set.ncard_le_ncard_of_injOn f ?_ ?_ hfin
   · intro w ⟨hwΛ, hwB⟩
     rw [show f w = (e ⟨w, hwΛ⟩ : ℂ) from dite_eq_left hwΛ]
-    refine ⟨(e ⟨w, hwΛ⟩).2, ?_⟩
+    refine ⟨(e ⟨w, hwΛ⟩).property, ?_⟩
     rw [mem_closedBall, dist_eq_norm] at hwB ⊢
     calc ‖(e ⟨w, hwΛ⟩ : ℂ) - z‖ = ‖((e ⟨w, hwΛ⟩ : ℂ) - w) + (w - z)‖ := by ring_nf
       _ ≤ ‖(e ⟨w, hwΛ⟩ : ℂ) - w‖ + ‖w - z‖ := norm_add_le _ _

@@ -32,6 +32,11 @@ reduction via `decide`.
   `PaperLib.RibbonGraph.partialDualGenusPoly_eq_sum_range_count`:
   tabulated `ℕ`-list evaluator for all partial-dual genera and polynomial recovery by list
   multiplicity.
+
+## References
+
+* Sergei Chmutov, *Partial-dual genus polynomial as a weight system*, arXiv:2307.15211 (2023)
+  (source licensed under CC0 1.0).
 -/
 
 public section
@@ -141,8 +146,8 @@ private theorem natIterMin_mem (f : ℕ → ℕ) :
     · exact Or.inr ⟨i + 1, Nat.succ_lt_succ hi, by rw [Function.iterate_succ_apply]; exact heq⟩
 
 private theorem nat_iterate_eq_perm_pow {m : ℕ} (f : ℕ → ℕ) (σ : Perm (Fin m))
-    (hf : ∀ x : Fin m, f x.1 = (σ x).1) (k : ℕ) (x : Fin m) :
-    (f^[k]) x.1 = ((σ ^ k) x).1 := by
+    (hf : ∀ x : Fin m, f x.val = (σ x).val) (k : ℕ) (x : Fin m) :
+    (f^[k]) x.val = ((σ ^ k) x).val := by
   induction k with
   | zero => rfl
   | succ k ih =>
@@ -161,7 +166,7 @@ private theorem sameCycle_iff_exists_lt {m : ℕ} (σ : Perm (Fin m)) (x y : Fin
     · exact Finset.mem_image.mpr
         ⟨i + 1, Finset.mem_range.mpr him, by rw [pow_succ', Perm.mul_apply]⟩
     · have him_eq : i + 1 = m := by omega
-      let g : Fin (m + 1) → Fin m := fun j ↦ (σ ^ j.1) x
+      let g : Fin (m + 1) → Fin m := fun j ↦ (σ ^ j.val) x
       have hnot : ¬ Function.Injective g := by
         intro hinj
         have hle := Fintype.card_le_of_injective g hinj
@@ -172,10 +177,10 @@ private theorem sameCycle_iff_exists_lt {m : ℕ} (σ : Perm (Fin m)) (x y : Fin
       obtain ⟨a, b, hab, hne⟩ := hnot
       have hper : ∃ d : ℕ, 0 < d ∧ d ≤ m ∧ (σ ^ d) x = x := by
         rcases lt_or_gt_of_ne hne with hlt | hlt
-        · refine ⟨b.1 - a.1, by omega, by omega, (σ ^ a.1).injective ?_⟩
+        · refine ⟨b.val - a.val, by omega, by omega, (σ ^ a.val).injective ?_⟩
           rw [← Perm.mul_apply, ← pow_add, Nat.add_sub_cancel' (by omega)]
           exact hab.symm
-        · refine ⟨a.1 - b.1, by omega, by omega, (σ ^ b.1).injective ?_⟩
+        · refine ⟨a.val - b.val, by omega, by omega, (σ ^ b.val).injective ?_⟩
           rw [← Perm.mul_apply, ← pow_add, Nat.add_sub_cancel' (by omega)]
           exact hab
       obtain ⟨d, hd0, hdm, hdx⟩ := hper
@@ -217,17 +222,17 @@ private theorem sameCycle_iff_exists_lt {m : ℕ} (σ : Perm (Fin m)) (x y : Fin
   exact ⟨i, Finset.mem_range.mp hi, hy⟩
 
 private theorem natIterMin_eq_self_iff {m : ℕ} (f : ℕ → ℕ) (σ : Perm (Fin m))
-    (hf : ∀ x : Fin m, f x.1 = (σ x).1) (x : Fin m) :
-    natIterMin f m x.1 x.1 = x.1 ↔ ∀ y : Fin m, σ.SameCycle x y → x ≤ y := by
+    (hf : ∀ x : Fin m, f x.val = (σ x).val) (x : Fin m) :
+    natIterMin f m x.val x.val = x.val ↔ ∀ y : Fin m, σ.SameCycle x y → x ≤ y := by
   constructor
   · intro hmin y hxy
     obtain ⟨i, hi, rfl⟩ := (sameCycle_iff_exists_lt σ x y).mp hxy
-    have hle := natIterMin_le_iterate f m x.1 x.1 i hi
+    have hle := natIterMin_le_iterate f m x.val x.val i hi
     rw [hmin, nat_iterate_eq_perm_pow f σ hf i x] at hle
     exact Fin.val_le_of_le (Fin.le_def.mpr hle)
   · intro hmin
-    refine le_antisymm (natIterMin_le_best f m x.1 x.1) ?_
-    rcases natIterMin_mem f m x.1 x.1 with heq | ⟨i, _, hi⟩
+    refine le_antisymm (natIterMin_le_best f m x.val x.val) ?_
+    rcases natIterMin_mem f m x.val x.val with heq | ⟨i, _, hi⟩
     · exact heq.ge
     · rw [hi, nat_iterate_eq_perm_pow f σ hf i x]
       exact hmin ((σ ^ i) x) ⟨(i : ℤ), by simp⟩
@@ -248,7 +253,7 @@ private theorem mem_orbitFinset_singleton_iff {m : ℕ} (σ : Perm (Fin m)) (x y
     simpa [Subgroup.smul_def] using hy
 
 private theorem natCycleCount_eq_orbitCount {m : ℕ} (f : ℕ → ℕ) (σ : Perm (Fin m))
-    (hf : ∀ x : Fin m, f x.1 = (σ x).1) :
+    (hf : ∀ x : Fin m, f x.val = (σ x).val) :
     natCycleCount m f = TauCeti.orbitCount σ := by
   have himg : ((List.range m).filter fun x ↦ natIterMin f m x x == x).toFinset =
       (Finset.univ.filter fun x : Fin m ↦
@@ -287,7 +292,7 @@ private structure ExpandInv (f g : ℕ → ℕ) (m : ℕ) (ρ α : Perm (Fin m))
     (cur vis : List ℕ) : Prop where
   vis_lt : ∀ z ∈ vis, z < m
   vis_orb : ∀ z ∈ vis,
-    ∃ y : Fin m, y ∈ Finset.orbitFinset ({ρ, α} : Finset (Perm (Fin m))) x ∧ y.1 = z
+    ∃ y : Fin m, y ∈ Finset.orbitFinset ({ρ, α} : Finset (Perm (Fin m))) x ∧ y.val = z
   cur_sub : ∀ z ∈ cur, z ∈ vis
   vis_nodup : vis.Nodup
   closed_outside : ∀ z ∈ vis, z ∉ cur → f z ∈ vis ∧ g z ∈ vis
@@ -308,9 +313,9 @@ private theorem natExpand_insert_step (m : ℕ) (ρ α : Perm (Fin m)) (x : Fin 
     (hnodup : st.2.Nodup)
     (hlt : ∀ z ∈ st.2, z < m)
     (horb : ∀ z ∈ st.2,
-      ∃ y : Fin m, y ∈ Finset.orbitFinset ({ρ, α} : Finset (Perm (Fin m))) x ∧ y.1 = z)
+      ∃ y : Fin m, y ∈ Finset.orbitFinset ({ρ, α} : Finset (Perm (Fin m))) x ∧ y.val = z)
     (hb_lt : b < m)
-    (hb_orb : ∃ y : Fin m, y ∈ Finset.orbitFinset ({ρ, α} : Finset (Perm (Fin m))) x ∧ y.1 = b) :
+    (hb_orb : ∃ y : Fin m, y ∈ Finset.orbitFinset ({ρ, α} : Finset (Perm (Fin m))) x ∧ y.val = b) :
     let st' := if st.2.contains b then st else (b :: st.1, b :: st.2)
     b ∈ st'.2 ∧
       (∀ z ∈ vis0, z ∈ st'.2) ∧
@@ -320,7 +325,7 @@ private theorem natExpand_insert_step (m : ℕ) (ρ α : Perm (Fin m)) (x : Fin 
       st'.2.Nodup ∧
       (∀ z ∈ st'.2, z < m) ∧
       (∀ z ∈ st'.2,
-        ∃ y : Fin m, y ∈ Finset.orbitFinset ({ρ, α} : Finset (Perm (Fin m))) x ∧ y.1 = z) := by
+        ∃ y : Fin m, y ∈ Finset.orbitFinset ({ρ, α} : Finset (Perm (Fin m))) x ∧ y.val = z) := by
   by_cases hb : b ∈ st.2
   · have hcont : st.2.contains b = true := List.contains_iff_mem.mpr hb
     simp only [hcont, ↓reduceIte]
@@ -354,13 +359,13 @@ private theorem natExpand_insert_step (m : ℕ) (ρ α : Perm (Fin m)) (x : Fin 
       · exact horb z hz'
 
 private theorem orb_step {m : ℕ} (f g : ℕ → ℕ) (ρ α : Perm (Fin m))
-    (hf : ∀ x : Fin m, f x.1 = (ρ x).1) (hg : ∀ x : Fin m, g x.1 = (α x).1)
+    (hf : ∀ x : Fin m, f x.val = (ρ x).val) (hg : ∀ x : Fin m, g x.val = (α x).val)
     {x : Fin m} {a : ℕ}
-    (ha : ∃ y : Fin m, y ∈ Finset.orbitFinset ({ρ, α} : Finset (Perm (Fin m))) x ∧ y.1 = a) :
+    (ha : ∃ y : Fin m, y ∈ Finset.orbitFinset ({ρ, α} : Finset (Perm (Fin m))) x ∧ y.val = a) :
     (f a < m ∧
-      ∃ y : Fin m, y ∈ Finset.orbitFinset ({ρ, α} : Finset (Perm (Fin m))) x ∧ y.1 = f a) ∧
+      ∃ y : Fin m, y ∈ Finset.orbitFinset ({ρ, α} : Finset (Perm (Fin m))) x ∧ y.val = f a) ∧
     (g a < m ∧
-      ∃ y : Fin m, y ∈ Finset.orbitFinset ({ρ, α} : Finset (Perm (Fin m))) x ∧ y.1 = g a) := by
+      ∃ y : Fin m, y ∈ Finset.orbitFinset ({ρ, α} : Finset (Perm (Fin m))) x ∧ y.val = g a) := by
   obtain ⟨y, hy, rfl⟩ := ha
   rw [Finset.mem_orbitFinset] at hy
   refine ⟨⟨by rw [hf]; exact (ρ y).isLt, ρ y, Finset.mem_orbitFinset.mpr ?_, (hf y).symm⟩,
@@ -377,10 +382,10 @@ private theorem orb_step {m : ℕ} (f g : ℕ → ℕ) (ρ α : Perm (Fin m))
     exact congrArg α hty
 
 private theorem natExpand_foldl_inv {m : ℕ} (f g : ℕ → ℕ) (ρ α : Perm (Fin m))
-    (hf : ∀ x : Fin m, f x.1 = (ρ x).1) (hg : ∀ x : Fin m, g x.1 = (α x).1)
+    (hf : ∀ x : Fin m, f x.val = (ρ x).val) (hg : ∀ x : Fin m, g x.val = (α x).val)
     (x : Fin m) (vis : List ℕ) (hvis : vis.Nodup) (hlt : ∀ z ∈ vis, z < m)
     (horb : ∀ z ∈ vis,
-      ∃ y : Fin m, y ∈ Finset.orbitFinset ({ρ, α} : Finset (Perm (Fin m))) x ∧ y.1 = z)
+      ∃ y : Fin m, y ∈ Finset.orbitFinset ({ρ, α} : Finset (Perm (Fin m))) x ∧ y.val = z)
     (cur0 : List ℕ) (hcur0 : ∀ z ∈ cur0, z ∈ vis)
     (hclosed : ∀ z ∈ vis, z ∉ cur0 → f z ∈ vis ∧ g z ∈ vis) :
     let step := cur0.foldl (natExpandStep f g) ([], vis)
@@ -397,7 +402,7 @@ private theorem natExpand_foldl_inv {m : ℕ} (f g : ℕ → ℕ) (ρ α : Perm 
       st.2.Nodup →
       (∀ z ∈ st.2, z < m) →
       (∀ z ∈ st.2,
-        ∃ y : Fin m, y ∈ Finset.orbitFinset ({ρ, α} : Finset (Perm (Fin m))) x ∧ y.1 = z) →
+        ∃ y : Fin m, y ∈ Finset.orbitFinset ({ρ, α} : Finset (Perm (Fin m))) x ∧ y.val = z) →
       let res := l.foldl (natExpandStep f g) st
       (∀ z ∈ vis, z ∈ res.2) ∧
       (∀ z ∈ res.1, z ∈ res.2 ∧ z ∉ vis) ∧
@@ -406,7 +411,7 @@ private theorem natExpand_foldl_inv {m : ℕ} (f g : ℕ → ℕ) (ρ α : Perm 
       res.2.Nodup ∧
       (∀ z ∈ res.2, z < m) ∧
       (∀ z ∈ res.2,
-        ∃ y : Fin m, y ∈ Finset.orbitFinset ({ρ, α} : Finset (Perm (Fin m))) x ∧ y.1 = z) ∧
+        ∃ y : Fin m, y ∈ Finset.orbitFinset ({ρ, α} : Finset (Perm (Fin m))) x ∧ y.val = z) ∧
       (∀ a ∈ l, f a ∈ res.2 ∧ g a ∈ res.2) ∧
       (∀ z ∈ st.2, z ∈ res.2) := by
     intro l
@@ -488,14 +493,14 @@ private theorem natExpand_succ (f g : ℕ → ℕ) (k : ℕ) (cur vis : List ℕ
         natExpand f g k step.1 step.2 := rfl
 
 private theorem natExpand_spec {m : ℕ} (f g : ℕ → ℕ) (ρ α : Perm (Fin m))
-    (hf : ∀ x : Fin m, f x.1 = (ρ x).1) (hg : ∀ x : Fin m, g x.1 = (α x).1)
+    (hf : ∀ x : Fin m, f x.val = (ρ x).val) (hg : ∀ x : Fin m, g x.val = (α x).val)
     (x : Fin m) :
     ∀ k : ℕ, ∀ cur vis : List ℕ,
       ExpandInv f g m ρ α x cur vis →
       m < vis.length + k →
       let out := natExpand f g k cur vis
       (∀ z ∈ out, z < m ∧
-        ∃ y : Fin m, y ∈ Finset.orbitFinset ({ρ, α} : Finset (Perm (Fin m))) x ∧ y.1 = z) ∧
+        ∃ y : Fin m, y ∈ Finset.orbitFinset ({ρ, α} : Finset (Perm (Fin m))) x ∧ y.val = z) ∧
       (∀ z ∈ vis, z ∈ out) ∧
       (∀ z ∈ out, f z ∈ out ∧ g z ∈ out) := by
   intro k
@@ -536,11 +541,11 @@ private theorem natExpand_spec {m : ℕ} (f g : ℕ → ℕ) (ρ α : Perm (Fin 
         exact ⟨ih_res.1, fun z hz ↦ ih_res.2.1 z (hstep.2.1 z hz), ih_res.2.2⟩
 
 private theorem natExpand_mem_orbitFinset_iff {m : ℕ} (f g : ℕ → ℕ) (ρ α : Perm (Fin m))
-    (hf : ∀ x : Fin m, f x.1 = (ρ x).1) (hg : ∀ x : Fin m, g x.1 = (α x).1)
+    (hf : ∀ x : Fin m, f x.val = (ρ x).val) (hg : ∀ x : Fin m, g x.val = (α x).val)
     (x y : Fin m) :
-    y.1 ∈ natExpand f g m [x.1] [x.1] ↔
+    y.val ∈ natExpand f g m [x.val] [x.val] ↔
       y ∈ Finset.orbitFinset ({ρ, α} : Finset (Perm (Fin m))) x := by
-  have hinv : ExpandInv f g m ρ α x [x.1] [x.1] :=
+  have hinv : ExpandInv f g m ρ α x [x.val] [x.val] :=
     { vis_lt := fun z hz ↦ by simp only [List.mem_singleton] at hz; subst hz; exact x.isLt
       vis_orb := fun z hz ↦ by
         simp only [List.mem_singleton] at hz; subst hz
@@ -548,16 +553,16 @@ private theorem natExpand_mem_orbitFinset_iff {m : ℕ} (f g : ℕ → ℕ) (ρ 
       cur_sub := fun _ h ↦ h
       vis_nodup := List.nodup_singleton _
       closed_outside := fun z hz1 hz2 ↦ False.elim (hz2 hz1) }
-  have hspec := natExpand_spec f g ρ α hf hg x m [x.1] [x.1] hinv (by simp)
-  set out := natExpand f g m [x.1] [x.1]
+  have hspec := natExpand_spec f g ρ α hf hg x m [x.val] [x.val] hinv (by simp)
+  set out := natExpand f g m [x.val] [x.val]
   constructor
   · intro hy
-    obtain ⟨w, hw, hwy⟩ := (hspec.1 y.1 hy).2
+    obtain ⟨w, hw, hwy⟩ := (hspec.1 y.val hy).2
     have hweq : w = y := Fin.ext hwy
     rwa [← hweq]
   · intro hy
-    let S : Finset (Fin m) := Finset.univ.filter fun w : Fin m ↦ w.1 ∈ out
-    have hxS : x ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hspec.2.1 x.1 (by simp)⟩
+    let S : Finset (Fin m) := Finset.univ.filter fun w : Fin m ↦ w.val ∈ out
+    have hxS : x ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hspec.2.1 x.val (by simp)⟩
     have hclosed_perm (τ : Perm (Fin m)) (hτ : ∀ w : Fin m, w ∈ S → τ w ∈ S) :
         ∀ w ∈ S, τ⁻¹ w ∈ S := by
       have himg : S.image τ = S := by
@@ -574,10 +579,10 @@ private theorem natExpand_mem_orbitFinset_iff {m : ℕ} (f g : ℕ → ℕ) (ρ 
       rwa [τ.symm_apply_apply]
     have hρ : ∀ w : Fin m, w ∈ S → ρ w ∈ S := fun w hw ↦
       Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
-        rw [← hf]; exact (hspec.2.2 w.1 (Finset.mem_filter.mp hw).2).1⟩
+        rw [← hf]; exact (hspec.2.2 w.val (Finset.mem_filter.mp hw).2).1⟩
     have hα : ∀ w : Fin m, w ∈ S → α w ∈ S := fun w hw ↦
       Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
-        rw [← hg]; exact (hspec.2.2 w.1 (Finset.mem_filter.mp hw).2).2⟩
+        rw [← hg]; exact (hspec.2.2 w.val (Finset.mem_filter.mp hw).2).2⟩
     have hact : ∀ γ ∈ Subgroup.closure (({ρ, α} : Finset (Perm (Fin m))) : Set (Perm (Fin m))),
         ∀ w ∈ S, γ w ∈ S := fun γ hγ ↦ Subgroup.closure_induction
       (p := fun δ _ ↦ ∀ w ∈ S, δ w ∈ S)
@@ -601,7 +606,7 @@ private def natCompCount (m : ℕ) (f g : ℕ → ℕ) : ℕ :=
   ((List.range m).filter fun x ↦ (natExpand f g m [x] [x]).all fun y ↦ decide (x ≤ y)).length
 
 private theorem natCompCount_eq_card_filter {m : ℕ} (f g : ℕ → ℕ) (ρ α : Perm (Fin m))
-    (hf : ∀ x : Fin m, f x.1 = (ρ x).1) (hg : ∀ x : Fin m, g x.1 = (α x).1) :
+    (hf : ∀ x : Fin m, f x.val = (ρ x).val) (hg : ∀ x : Fin m, g x.val = (α x).val) :
     natCompCount m f g =
       (Finset.univ.filter fun d : Fin m ↦
         ∀ y ∈ Finset.orbitFinset ({ρ, α} : Finset (Perm (Fin m))) d, d ≤ y).card := by
@@ -614,18 +619,18 @@ private theorem natCompCount_eq_card_filter {m : ℕ} (f g : ℕ → ℕ) (ρ α
       decide_eq_true_eq] at hx
     simp only [Finset.mem_filter, Finset.mem_univ, true_and]
     intro y hy
-    have hmem : y.1 ∈ natExpand f g m [x] [x] :=
+    have hmem : y.val ∈ natExpand f g m [x] [x] :=
       (natExpand_mem_orbitFinset_iff f g ρ α hf hg ⟨x, hx.1⟩ y).mpr hy
-    exact Fin.le_def.mpr (hx.2 y.1 hmem)
+    exact Fin.le_def.mpr (hx.2 y.val hmem)
   · intro x₁ _ x₂ _ h
     exact Fin.mk.inj h
   · intro d hd
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hd
-    refine ⟨d.1, ?_, Fin.eta _ _⟩
+    refine ⟨d.val, ?_, Fin.eta _ _⟩
     simp only [List.mem_toFinset, List.mem_filter, List.mem_range, List.all_eq_true,
       decide_eq_true_eq]
     refine ⟨d.isLt, fun z hz ↦ ?_⟩
-    have hinv : ExpandInv f g m ρ α d [d.1] [d.1] :=
+    have hinv : ExpandInv f g m ρ α d [d.val] [d.val] :=
       { vis_lt := fun w hw ↦ by simp only [List.mem_singleton] at hw; subst hw; exact d.isLt
         vis_orb := fun w hw ↦ by
           simp only [List.mem_singleton] at hw; subst hw
@@ -633,21 +638,21 @@ private theorem natCompCount_eq_card_filter {m : ℕ} (f g : ℕ → ℕ) (ρ α
         cur_sub := fun _ h ↦ h
         vis_nodup := List.nodup_singleton _
         closed_outside := fun w hw1 hw2 ↦ False.elim (hw2 hw1) }
-    have hspec := natExpand_spec f g ρ α hf hg d m [d.1] [d.1] hinv (by simp)
+    have hspec := natExpand_spec f g ρ α hf hg d m [d.val] [d.val] hinv (by simp)
     have hzlt : z < m := (hspec.1 z hz).1
     have hmem : (⟨z, hzlt⟩ : Fin m) ∈ Finset.orbitFinset ({ρ, α} : Finset (Perm (Fin m))) d :=
       (natExpand_mem_orbitFinset_iff f g ρ α hf hg d ⟨z, hzlt⟩).mp hz
     exact Fin.le_def.mp (hd ⟨z, hzlt⟩ hmem)
 
 private theorem list_getD_map_finRange {m : ℕ} (f : Fin m → ℕ) (x : Fin m) :
-    ((List.finRange m).map f).getD x.1 0 = f x := by
-  have hx : x.1 < ((List.finRange m).map f).length := by simp [x.isLt]
+    ((List.finRange m).map f).getD x.val 0 = f x := by
+  have hx : x.val < ((List.finRange m).map f).length := by simp [x.isLt]
   rw [List.getD, List.getElem?_eq_getElem hx]
   simp
 
 private theorem list_getD_map_range {m : ℕ} (f : ℕ → ℕ) (x : Fin m) :
-    ((List.range m).map f).getD x.1 0 = f x.1 := by
-  have hx : x.1 < ((List.range m).map f).length := by simp [x.isLt]
+    ((List.range m).map f).getD x.val 0 = f x.val := by
+  have hx : x.val < ((List.range m).map f).length := by simp [x.isLt]
   rw [List.getD, List.getElem?_eq_getElem hx]
   simp
 
@@ -703,8 +708,8 @@ using tabulated `ℕ`-list cycle and component counting for fast kernel reductio
   let compCount : (ℕ → ℕ) → (ℕ → ℕ) → ℕ := fun f g ↦
     ((List.range m).filter fun x ↦
       (expand f g m [x] [x]).all fun y ↦ decide (x ≤ y)).length
-  let rT := (List.finRange m).map fun i ↦ (e (M.rot (e.symm i))).1
-  let eT := (List.finRange m).map fun i ↦ (e (M.edgeRev (e.symm i))).1
+  let rT := (List.finRange m).map fun i ↦ (e (M.rot (e.symm i))).val
+  let eT := (List.finRange m).map fun i ↦ (e (M.edgeRev (e.symm i))).val
   let rF (x : ℕ) : ℕ := rT.getD x 0
   let eF (x : ℕ) : ℕ := eT.getD x 0
   let fT := (List.range m).map fun d ↦ eF (rF d)
@@ -722,18 +727,18 @@ theorem computableSurfaceGenusFin_eq {m : ℕ} (M : RibbonGraph.{u}) (e : M.D �
   let α : Perm (Fin m) := e.permCongr M.edgeRev
   have hpm : IsPerfectMatching α := (M.reindexFin e).isPerfectMatching_edgeRev
   let N : RibbonGraph.{0} := mkFinRibbonGraph ρ α hpm
-  let rT := (List.finRange m).map fun i ↦ (e (M.rot (e.symm i))).1
-  let eT := (List.finRange m).map fun i ↦ (e (M.edgeRev (e.symm i))).1
+  let rT := (List.finRange m).map fun i ↦ (e (M.rot (e.symm i))).val
+  let eT := (List.finRange m).map fun i ↦ (e (M.edgeRev (e.symm i))).val
   let rF (x : ℕ) : ℕ := rT.getD x 0
   let eF (x : ℕ) : ℕ := eT.getD x 0
   let fT := (List.range m).map fun d ↦ eF (rF d)
   let fF (x : ℕ) : ℕ := fT.getD x 0
-  have hrF (x : Fin m) : rF x.1 = (ρ x).1 :=
-    list_getD_map_finRange (fun i ↦ (e (M.rot (e.symm i))).1) x
-  have heF (x : Fin m) : eF x.1 = (α x).1 :=
-    list_getD_map_finRange (fun i ↦ (e (M.edgeRev (e.symm i))).1) x
-  have hfF (x : Fin m) : fF x.1 = ((α * ρ) x).1 := by
-    change ((List.range m).map fun d ↦ eF (rF d)).getD x.1 0 = (α (ρ x)).1
+  have hrF (x : Fin m) : rF x.val = (ρ x).val :=
+    list_getD_map_finRange (fun i ↦ (e (M.rot (e.symm i))).val) x
+  have heF (x : Fin m) : eF x.val = (α x).val :=
+    list_getD_map_finRange (fun i ↦ (e (M.edgeRev (e.symm i))).val) x
+  have hfF (x : Fin m) : fF x.val = ((α * ρ) x).val := by
+    change ((List.range m).map fun d ↦ eF (rF d)).getD x.val 0 = (α (ρ x)).val
     rw [list_getD_map_range, hrF, heF]
   have hc : natCompCount m rF eF = N.componentCount := by
     rw [natCompCount_eq_card_filter rF eF ρ α hrF heF, ← mkFin_componentCount ρ α hpm]
@@ -773,8 +778,8 @@ half-edge darts `{d : Fin m | d < (M.reindexFin e).edgeRev d}` via `e : M.D ≃ 
   let compCount : (ℕ → ℕ) → (ℕ → ℕ) → ℕ := fun f g ↦
     ((List.range m).filter fun x ↦
       (expand f g m [x] [x]).all fun y ↦ decide (x ≤ y)).length
-  let rT := (List.finRange m).map fun i ↦ (e (M.rot (e.symm i))).1
-  let eT := (List.finRange m).map fun i ↦ (e (M.edgeRev (e.symm i))).1
+  let rT := (List.finRange m).map fun i ↦ (e (M.rot (e.symm i))).val
+  let eT := (List.finRange m).map fun i ↦ (e (M.edgeRev (e.symm i))).val
   let rF (x : ℕ) : ℕ := rT.getD x 0
   let eF (x : ℕ) : ℕ := eT.getD x 0
   let c := compCount rF eF
@@ -835,14 +840,14 @@ private theorem reindexFin_partialDualGenusPoly {m : ℕ} (M : RibbonGraph.{u}) 
   have hpm : IsPerfectMatching α := (M.reindexFin e).isPerfectMatching_edgeRev
   let N : RibbonGraph.{0} := mkFinRibbonGraph ρ α hpm
   have hN_eq : M.reindexFin e = N := rfl
-  let rT := (List.finRange m).map fun i ↦ (e (M.rot (e.symm i))).1
-  let eT := (List.finRange m).map fun i ↦ (e (M.edgeRev (e.symm i))).1
+  let rT := (List.finRange m).map fun i ↦ (e (M.rot (e.symm i))).val
+  let eT := (List.finRange m).map fun i ↦ (e (M.edgeRev (e.symm i))).val
   let rF (x : ℕ) : ℕ := rT.getD x 0
   let eF (x : ℕ) : ℕ := eT.getD x 0
-  have hrF (x : Fin m) : rF x.1 = (ρ x).1 :=
-    list_getD_map_finRange (fun i ↦ (e (M.rot (e.symm i))).1) x
-  have heF (x : Fin m) : eF x.1 = (α x).1 :=
-    list_getD_map_finRange (fun i ↦ (e (M.edgeRev (e.symm i))).1) x
+  have hrF (x : Fin m) : rF x.val = (ρ x).val :=
+    list_getD_map_finRange (fun i ↦ (e (M.rot (e.symm i))).val) x
+  have heF (x : Fin m) : eF x.val = (α x).val :=
+    list_getD_map_finRange (fun i ↦ (e (M.edgeRev (e.symm i))).val) x
   have hc : natCompCount m rF eF = N.componentCount := by
     rw [natCompCount_eq_card_filter rF eF ρ α hrF heF, ← mkFin_componentCount ρ α hpm]
   have hE : natCycleCount m eF = N.edgeCount := by
@@ -850,12 +855,12 @@ private theorem reindexFin_partialDualGenusPoly {m : ℕ} (M : RibbonGraph.{u}) 
   let baseList : List ℕ := (List.range m).filter fun d ↦ decide (d < eF d)
   have hnodup_base : baseList.Nodup := List.nodup_range.filter _
   have hnodup_sub : baseList.sublists.Nodup := List.nodup_sublists.mpr hnodup_base
-  let toFinsetFin (l : List ℕ) : Finset (Fin m) := Finset.univ.filter fun d : Fin m ↦ d.1 ∈ l
-  have htoFinset_mem (l : List ℕ) (d : Fin m) : d ∈ toFinsetFin l ↔ d.1 ∈ l := by
+  let toFinsetFin (l : List ℕ) : Finset (Fin m) := Finset.univ.filter fun d : Fin m ↦ d.val ∈ l
+  have htoFinset_mem (l : List ℕ) (d : Fin m) : d ∈ toFinsetFin l ↔ d.val ∈ l := by
     simp [toFinsetFin]
   have hbase_fin : toFinsetFin baseList = Finset.univ.filter fun d : Fin m ↦ d < α d := by
     ext d
-    have hd : d.1 < m := d.isLt
+    have hd : d.val < m := d.isLt
     rw [htoFinset_mem, Finset.mem_filter, Fin.lt_def]
     simp only [Finset.mem_univ, true_and, baseList, List.mem_filter, List.mem_range,
       decide_eq_true_eq, hd, heF]
@@ -879,23 +884,23 @@ private theorem reindexFin_partialDualGenusPoly {m : ℕ} (M : RibbonGraph.{u}) 
     let rAF (x : ℕ) : ℕ := rAT.getD x 0
     let fT := (List.range m).map fun d ↦ eF (rAF d)
     let fF (x : ℕ) : ℕ := fT.getD x 0
-    have hrAF (x : Fin m) : rAF x.1 = (ρS x).1 := by
-      change rAT.getD x.1 0 = (if ρ x ∈ S ∨ α (ρ x) ∈ S then α (ρ x) else ρ x).1
+    have hrAF (x : Fin m) : rAF x.val = (ρS x).val := by
+      change rAT.getD x.val 0 = (if ρ x ∈ S ∨ α (ρ x) ∈ S then α (ρ x) else ρ x).val
       rw [list_getD_map_range, hrF]
       dsimp only
       rw [heF (ρ x)]
-      have hcond : (l.contains (ρ x).1 || l.contains (α (ρ x)).1) = true ↔
+      have hcond : (l.contains (ρ x).val || l.contains (α (ρ x)).val) = true ↔
           ρ x ∈ S ∨ α (ρ x) ∈ S := by
         simp [Bool.or_eq_true, S, htoFinset_mem]
       by_cases h : ρ x ∈ S ∨ α (ρ x) ∈ S
       · rw [ite_eq_left (hcond.mpr h), ite_eq_left h]
-      · have hf : (l.contains (ρ x).1 || l.contains (α (ρ x)).1) = false := by
-          cases hb : (l.contains (ρ x).1 || l.contains (α (ρ x)).1)
+      · have hf : (l.contains (ρ x).val || l.contains (α (ρ x)).val) = false := by
+          cases hb : (l.contains (ρ x).val || l.contains (α (ρ x)).val)
           · rfl
           · exact False.elim (h (hcond.mp hb))
         rw [hf, ite_eq_right Bool.false_ne_true, ite_eq_right h]
-    have hfF (x : Fin m) : fF x.1 = ((α * ρS) x).1 := by
-      change fT.getD x.1 0 = (α (ρS x)).1
+    have hfF (x : Fin m) : fF x.val = ((α * ρS) x).val := by
+      change fT.getD x.val 0 = (α (ρS x)).val
       rw [list_getD_map_range, hrAF, heF (ρS x)]
     have hc' : natCompCount m rF eF = NS.componentCount := by
       rw [← hNS_eq, hc, N.partialDualDarts_eq_partialDual S, N.componentCount_partialDual]

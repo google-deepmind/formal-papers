@@ -84,6 +84,11 @@ nonnegative eigenpair incompatibility:
   `Matrix.exists_hankelActionMatrix_witness_fin2`,
   `Matrix.exists_hankelActionMatrix_kernel_witness_fin3`,
   `Matrix.exists_not_mulVec_eq_smul_hankel_fin3`.
+
+## References
+
+* Prince Kanhya, Udit Raj, *Construction of the Nearest Nonnegative Hankel Matrix for a
+  Prescribed Eigenpair*, arXiv:2512.04812 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -398,9 +403,9 @@ of `n × n` Hankel matrices. -/
 def hankelLinearEquiv (n : ℕ) (R : Type*) [Semiring R] :
     (Fin (2 * n - 1) → R) ≃ₗ[R] hankelSubmodule n R where
   toFun c := ⟨hankelOfVec n c, isHankelMatrix_hankelOfVec n c⟩
-  invFun H := vecOfHankel H.1
+  invFun H := vecOfHankel H.val
   left_inv := vecOfHankel_hankelOfVec n
-  right_inv H := Subtype.ext H.2.hankelOfVec_vecOfHankel
+  right_inv H := Subtype.ext H.property.hankelOfVec_vecOfHankel
   map_add' c d := Subtype.ext (hankelOfVec_add n c d)
   map_smul' a c := Subtype.ext (hankelOfVec_smul n a c)
 
@@ -408,9 +413,9 @@ def hankelLinearEquiv (n : ℕ) (R : Type*) [Semiring R] :
 theorem hankelLinearEquiv_def (n : ℕ) (R : Type*) [Semiring R] :
     hankelLinearEquiv n R =
       { toFun := fun c ↦ ⟨hankelOfVec n c, isHankelMatrix_hankelOfVec n c⟩
-        invFun := fun H ↦ vecOfHankel H.1
+        invFun := fun H ↦ vecOfHankel H.val
         left_inv := vecOfHankel_hankelOfVec n
-        right_inv := fun H ↦ Subtype.ext H.2.hankelOfVec_vecOfHankel
+        right_inv := fun H ↦ Subtype.ext H.property.hankelOfVec_vecOfHankel
         map_add' := fun c d ↦ Subtype.ext (hankelOfVec_add n c d)
         map_smul' := fun a c ↦ Subtype.ext (hankelOfVec_smul n a c) } := rfl
 
@@ -422,7 +427,7 @@ theorem hankelLinearEquiv_apply (n : ℕ) (R : Type*) [Semiring R]
 @[simp, grind =]
 theorem hankelLinearEquiv_symm_apply (n : ℕ) (R : Type*) [Semiring R]
     (H : hankelSubmodule n R) :
-    (hankelLinearEquiv n R).symm H = vecOfHankel H.1 := rfl
+    (hankelLinearEquiv n R).symm H = vecOfHankel H.val := rfl
 
 /-- Over any field `F` and for every `n : ℕ` (including `n = 0`), the subspace of `n × n`
 Hankel matrices has dimension `2 * n - 1`. -/

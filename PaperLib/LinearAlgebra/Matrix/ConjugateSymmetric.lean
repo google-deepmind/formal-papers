@@ -73,10 +73,10 @@ theorem mem_conjInvolutionSubmodule_iff {σ : ι ≃ ι} {v : ι → ℂ} :
     v ∈ conjInvolutionSubmodule σ ↔ ∀ i, star (v i) = v (σ i) := Iff.rfl
 
 theorem conjInvolutionSubmodule_coe_star {σ : ι ≃ ι} (v : conjInvolutionSubmodule σ) (i : ι) :
-    star ((v : ι → ℂ) i) = (v : ι → ℂ) (σ i) := v.2 i
+    star ((v : ι → ℂ) i) = (v : ι → ℂ) (σ i) := v.property i
 
 theorem conjInvolutionSubmodule_coe_starRingEnd {σ : ι ≃ ι} (v : conjInvolutionSubmodule σ)
-    (i : ι) : starRingEnd ℂ ((v : ι → ℂ) i) = (v : ι → ℂ) (σ i) := v.2 i
+    (i : ι) : starRingEnd ℂ ((v : ι → ℂ) i) = (v : ι → ℂ) (σ i) := v.property i
 
 theorem conjInvolutionSubmodule_apply_eq_star {σ : ι ≃ ι} (hσ : Function.Involutive σ)
     {v : ι → ℂ} (hv : v ∈ conjInvolutionSubmodule σ) (i : ι) : v i = star (v (σ i)) := by
@@ -112,7 +112,7 @@ noncomputable def conjInvolutionDecomp {σ : ι ≃ ι} (hσ : Function.Involuti
     have h2I : (2 * Complex.I : ℂ) ≠ 0 := mul_ne_zero two_ne_zero Complex.I_ne_zero
     have hstar : ∀ i, star ((p.1 : ι → ℂ) (σ i) + Complex.I * (p.2 : ι → ℂ) (σ i)) =
         (p.1 : ι → ℂ) i - Complex.I * (p.2 : ι → ℂ) i := fun i ↦ by
-      simp [Complex.star_def, p.1.2 (σ i), p.2.2 (σ i), hσ i, sub_eq_add_neg]
+      simp [Complex.star_def, p.1.property (σ i), p.2.property (σ i), hσ i, sub_eq_add_neg]
     ext i
     · simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, hstar i]; ring
     · simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, hstar i]; field_simp [h2I]; ring
@@ -143,7 +143,8 @@ theorem existsUnique_mem_conjInvolutionSubmodule_add_I_smul {σ : ι ≃ ι}
       p.1 ∈ conjInvolutionSubmodule σ ∧ p.2 ∈ conjInvolutionSubmodule σ ∧
         v = p.1 + Complex.I • p.2 := by
   let q := (conjInvolutionDecomp hσ).symm v
-  refine ⟨(q.1.1, q.2.1), ⟨q.1.2, q.2.2, ((conjInvolutionDecomp hσ).apply_symm_apply v).symm⟩, ?_⟩
+  refine ⟨(q.1.val, q.2.val), ⟨q.1.property, q.2.property,
+    ((conjInvolutionDecomp hσ).apply_symm_apply v).symm⟩, ?_⟩
   rintro ⟨u, w⟩ ⟨hu, hw, hvw⟩
   have hEq : conjInvolutionDecomp hσ (⟨u, hu⟩, ⟨w, hw⟩) = conjInvolutionDecomp hσ q := by
     rw [conjInvolutionDecomp_apply, ← hvw, (conjInvolutionDecomp hσ).apply_symm_apply v]
@@ -555,10 +556,10 @@ noncomputable def scaledConjInvolutionEquiv {σ : ι ≃ ι} {d : ι → ℂ} (h
     rw [mem_scaledConjInvolutionSubmodule_iff]
     have hEq : (fun i ↦ d i * ((d i)⁻¹ * (u : ι → ℂ) i)) = u := by
       ext i; rw [mul_inv_cancel_left₀ (hd i)]
-    rw [hEq]; exact u.2⟩
+    rw [hEq]; exact u.property⟩
   map_add' u v := by ext i; simp [mul_add]
   map_smul' r u := by ext i; simp [Complex.real_smul]; ring
-  invFun v := ⟨fun i ↦ d i * (v : ι → ℂ) i, v.2⟩
+  invFun v := ⟨fun i ↦ d i * (v : ι → ℂ) i, v.property⟩
   left_inv u := by ext i; simp [mul_inv_cancel_left₀ (hd i)]
   right_inv v := by ext i; simp [inv_mul_cancel_left₀ (hd i)]
 

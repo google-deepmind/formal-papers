@@ -89,6 +89,9 @@ quantity $T(n)$ in $[c_1, c_2]$.
   119–130, Theorem 2.
 - J.-L. Nicolas (2022), *The sum of divisors function and the Riemann hypothesis*, The Ramanujan
   Journal 58 (4), 1113–1157, Theorem 1.1.
+* Dmitry R. Leshchiner, Oleg R. Musin, James Thompson, *CA2 numbers and the Riemann hypothesis:
+  a numerical investigation of Ramanujan's inequalities*, arXiv:2610.39120 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -96,7 +99,7 @@ public section
 open Finset Filter Set
 open scoped Topology
 
-/-! ### 1. Wu `CA3` Jump Dominance and Base / Sharpness Witnesses (under standard Lean axioms)-/
+/-! ### 1. Wu `CA3` Jump Dominance and Base / Sharpness Witnesses (under standard Lean axioms) -/
 
 namespace PaperLib.Nat
 
@@ -305,7 +308,7 @@ theorem robinQuotient_prime_lt_exp_gamma {p : ℕ} (hp : p.Prime) (hp29 : 29 ≤
     have hpow : (Real.exp 1) ^ 3 < (3 : ℝ) ^ 3 :=
       pow_lt_pow_left₀ he_lt3 (Real.exp_pos 1).le (by decide)
     have hexp3_eq : Real.exp 3 = (Real.exp 1) ^ 3 := by
-      rw [← Real.exp_nat_mul]; norm_num
+      rw [← Real.exp_natCast_mul]; norm_num
     linarith
   have hlogp_gt3 : 3 < Real.log (p : ℝ) := (Real.lt_log_iff_exp_lt hp_pos).mpr hexp3_lt
   have hllp_gt1 : 1 < Real.log (Real.log (p : ℝ)) :=

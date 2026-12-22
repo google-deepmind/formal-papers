@@ -509,12 +509,12 @@ theorem IsC2BoundedOpen.measure_frontier_lt_top {n : ℕ} {Ω : Set Euc[n + 1]}
     let K : Submodule ℝ Euc[n + 1] := (ℝ ∙ u)ᗮ
     let P : Euc[n + 1] → K := fun y ↦ ⟨y - inner ℝ u y • u, mem_orth_sub_inner_smul hu_norm y⟩
     have hpyth : ∀ y z, ‖y - z‖ ^ 2 = ‖P y - P z‖ ^ 2 + (inner ℝ u (y - z)) ^ 2 := fun y z ↦ by
-      have hsub : (P y - P z : K).1 = (y - z) - inner ℝ u (y - z) • u := by
+      have hsub : (P y - P z : K).val = (y - z) - inner ℝ u (y - z) • u := by
         simp [P, inner_sub_right, sub_smul]; abel
-      have horth : inner ℝ ((P y - P z : K).1) (inner ℝ u (y - z) • u) = 0 := by
+      have horth : inner ℝ ((P y - P z : K).val) (inner ℝ u (y - z) • u) = 0 := by
         rw [real_inner_smul_right,
-          Submodule.mem_orthogonal_singleton_iff_inner_left.mp (P y - P z).2, mul_zero]
-      calc ‖y - z‖ ^ 2 = ‖(P y - P z : K).1 + inner ℝ u (y - z) • u‖ ^ 2 := by rw [hsub]; simp
+          Submodule.mem_orthogonal_singleton_iff_inner_left.mp (P y - P z).property, mul_zero]
+      calc ‖y - z‖ ^ 2 = ‖(P y - P z : K).val + inner ℝ u (y - z) • u‖ ^ 2 := by rw [hsub]; simp
         _ = ‖P y - P z‖ ^ 2 + (inner ℝ u (y - z)) ^ 2 := by
             rw [norm_add_sq_real, Submodule.norm_coe, horth, norm_smul, hu_norm, mul_one,
               Real.norm_eq_abs, sq_abs]; ring
@@ -574,12 +574,13 @@ theorem IsC2BoundedOpen.measure_frontier_lt_top {n : ℕ} {Ω : Set Euc[n + 1]}
     refine ⟨δ, hδ, hle.trans_lt ?_⟩; rw [hvol]
     exact ENNReal.mul_lt_top (ENNReal.pow_ne_top ENNReal.ofNat_ne_top).lt_top measure_ball_lt_top
   choose δ hδ_pos hδ_fin using hloc
-  rcases hΩ.isCompact_frontier.elim_finite_subcover (fun x : frontier Ω ↦ ball x.1 (δ x.1 x.2))
+  rcases hΩ.isCompact_frontier.elim_finite_subcover (fun x : frontier Ω ↦
+    ball x.val (δ x.val x.property))
     (fun _ ↦ isOpen_ball) (fun x hx ↦ mem_iUnion.mpr ⟨⟨x, hx⟩, mem_ball_self (hδ_pos x hx)⟩)
       with ⟨F, hFcov⟩
   refine lt_of_le_of_lt ((measure_mono (s := frontier Ω)
-    (t := ⋃ x ∈ F, (ball x.1 (δ x.1 x.2) ∩ frontier Ω)) fun y hy ↦ ?_).trans
-      (measure_biUnion_finset_le F _)) (ENNReal.sum_lt_top.mpr fun x _ ↦ hδ_fin x.1 x.2)
+    (t := ⋃ x ∈ F, (ball x.val (δ x.val x.property) ∩ frontier Ω)) fun y hy ↦ ?_).trans
+      (measure_biUnion_finset_le F _)) (ENNReal.sum_lt_top.mpr fun x _ ↦ hδ_fin x.val x.property)
   rcases mem_iUnion₂.mp (hFcov hy) with ⟨x, hxF, hyb⟩; exact mem_iUnion₂.mpr ⟨x, hxF, hyb, hy⟩
 
 /-- Every `C^2` bounded nonempty open set in `ℝ^{n+1}` has strictly positive `n`-perimeter. -/

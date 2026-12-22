@@ -59,6 +59,9 @@ useful-state coverage is both achievable and sharp.
 * [O. Kallenberg, *Foundations of modern probability*][kallenberg2021] (2021), 3rd ed.,
   Probability Theory and Stochastic Modelling **99**, Springer Nature Switzerland,
   doi:10.1007/978-3-030-61871-1, ISBN 978-3-030-61870-4.
+* MohammadJavad Vaez, Marjan Kaedi, Mahdi Kalbasi, *Random generation of group elements using
+  combinatorial group theory and automata theory, along with a hardware example*,
+  arXiv:2311.16347 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 

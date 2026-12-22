@@ -45,6 +45,11 @@ together with its asymptotic corollaries under standard Lean axioms.
   `SimpleGraph.KLeftRegularConfig.tendsto_lsa_linear_prob`,
   `SimpleGraph.KLeftRegularConfig.exists_lsa_expected_linear`,
   `SimpleGraph.KLeftRegularConfig.exists_lsa_whp_and_expected_linear`.
+
+## References
+
+* Megha Khosla, Avishek Anand, *Revisiting the Auction Algorithm for Weighted Bipartite Perfect
+  Matchings*, arXiv:2101.07155 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

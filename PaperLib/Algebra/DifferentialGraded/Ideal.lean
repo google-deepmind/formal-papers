@@ -236,8 +236,8 @@ theorem ker_quotientDGAlgHom (hA : IsDGAlgebra 𝒜 d) (I : TwoSidedIdeal A)
 theorem ringHomKer_quotientDGAlgHom (hA : IsDGAlgebra 𝒜 d) (I : TwoSidedIdeal A)
     [hI : IsDGIdeal 𝒜 d I] :
     (let _ := GradedAlgebra.gradedAlgebraQuotientPiece 𝒜 I.asIdeal hI.isHomogeneous
-     RingHom.ker (quotientDGAlgHom hA I)) = I.asIdeal := by
-  ext a; rw [RingHom.mem_ker, quotientDGAlgHom_apply, Ideal.Quotient.eq_zero_iff_mem]
+     RingHom.ker (quotientDGAlgHom hA I : A →+* A ⧸ I.asIdeal)) = I.asIdeal := by
+  ext a; rw [RingHom.mem_ker]; exact Ideal.Quotient.eq_zero_iff_mem
 
 /-- Universal quotient lift of a morphism `f : (A, d) → (B, d_B)` vanishing on a differential
 graded two-sided ideal `I` (`I ≤ TwoSidedIdeal.ker f`). -/
@@ -408,9 +408,9 @@ theorem isDGIdeal_ker (f : DGAlgHom hA hB) : IsDGIdeal 𝒜 d (TwoSidedIdeal.ker
 /-- Corestricting `f` to its range preserves the two-sided kernel. -/
 @[simp]
 theorem ker_rangeRestrict (f : DGAlgHom hA hB) :
-    let hR := f.isDGSubalgebra_range; let _ := Subalgebra.gradedAlgebra hR.1
+    let hR := f.isDGSubalgebra_range; let _ := Subalgebra.gradedAlgebra hR.isHomogeneous
     TwoSidedIdeal.ker f.rangeRestrict = TwoSidedIdeal.ker f := by
-  let hR := f.isDGSubalgebra_range; let _ := Subalgebra.gradedAlgebra hR.1; ext a
+  let hR := f.isDGSubalgebra_range; let _ := Subalgebra.gradedAlgebra hR.isHomogeneous; ext a
   rw [TwoSidedIdeal.mem_ker, TwoSidedIdeal.mem_ker, Subtype.ext_iff, coe_rangeRestrict_apply,
     ZeroMemClass.coe_zero]
 
@@ -418,12 +418,13 @@ theorem ker_rangeRestrict (f : DGAlgHom hA hB) :
 `f : (A, d) → (B, d_B)` induces a canonical equivalence
 `(A ⧸ (TwoSidedIdeal.ker f).asIdeal, d̄) ≃ (range f, d_B|_{range f})`. -/
 noncomputable def quotientKerEquivRange (f : DGAlgHom hA hB) :
-    let hI := f.isDGIdeal_ker; let _ := GradedAlgebra.gradedAlgebraQuotientPiece 𝒜 _ hI.1
-    let hR := f.isDGSubalgebra_range; let _ := Subalgebra.gradedAlgebra hR.1
+    let hI := f.isDGIdeal_ker; let _ :=
+        GradedAlgebra.gradedAlgebraQuotientPiece 𝒜 _ hI.isHomogeneous
+    let hR := f.isDGSubalgebra_range; let _ := Subalgebra.gradedAlgebra hR.isHomogeneous
     DGAlgEquiv (IsDGIdeal.isDGAlgebra_quotient hA (TwoSidedIdeal.ker f))
       (IsDGSubalgebra.isDGAlgebra hB f.toGradedAlgHom.toAlgHom.range) :=
-  let hI := f.isDGIdeal_ker; let _ := GradedAlgebra.gradedAlgebraQuotientPiece 𝒜 _ hI.1
-  let hR := f.isDGSubalgebra_range; let _ := Subalgebra.gradedAlgebra hR.1
+  let hI := f.isDGIdeal_ker; let _ := GradedAlgebra.gradedAlgebraQuotientPiece 𝒜 _ hI.isHomogeneous
+  let hR := f.isDGSubalgebra_range; let _ := Subalgebra.gradedAlgebra hR.isHomogeneous
   DGAlgEquiv.ofBijective
     (IsDGIdeal.quotientLift hA (TwoSidedIdeal.ker f) f.rangeRestrict
       (le_of_eq f.ker_rangeRestrict.symm))
@@ -436,46 +437,53 @@ noncomputable def quotientKerEquivRange (f : DGAlgHom hA hB) :
 -/
 @[simp]
 theorem quotientKerEquivRange_mk (f : DGAlgHom hA hB) (a : A) :
-    let hI := f.isDGIdeal_ker; let _ := GradedAlgebra.gradedAlgebraQuotientPiece 𝒜 _ hI.1
-    let hR := f.isDGSubalgebra_range; let _ := Subalgebra.gradedAlgebra hR.1
+    let hI := f.isDGIdeal_ker; let _ :=
+        GradedAlgebra.gradedAlgebraQuotientPiece 𝒜 _ hI.isHomogeneous
+    let hR := f.isDGSubalgebra_range; let _ := Subalgebra.gradedAlgebra hR.isHomogeneous
     f.quotientKerEquivRange (Ideal.Quotient.mk (TwoSidedIdeal.ker f).asIdeal a) =
       f.rangeRestrict a := by
-  let hI := f.isDGIdeal_ker; let _ := GradedAlgebra.gradedAlgebraQuotientPiece 𝒜 _ hI.1
-  let hR := f.isDGSubalgebra_range; let _ := Subalgebra.gradedAlgebra hR.1
+  let hI := f.isDGIdeal_ker; let _ := GradedAlgebra.gradedAlgebraQuotientPiece 𝒜 _ hI.isHomogeneous
+  let hR := f.isDGSubalgebra_range; let _ := Subalgebra.gradedAlgebra hR.isHomogeneous
   exact DGAlgEquiv.ofBijective_apply _ _ (Ideal.Quotient.mk (TwoSidedIdeal.ker f).asIdeal a)
 
 /-- Underlying value in `B` of `f.quotientKerEquivRange` on a quotient class `⟦a⟧`. -/
 theorem coe_quotientKerEquivRange_mk (f : DGAlgHom hA hB) (a : A) :
-    let hI := f.isDGIdeal_ker; let _ := GradedAlgebra.gradedAlgebraQuotientPiece 𝒜 _ hI.1
-    let hR := f.isDGSubalgebra_range; let _ := Subalgebra.gradedAlgebra hR.1
+    let hI := f.isDGIdeal_ker; let _ :=
+        GradedAlgebra.gradedAlgebraQuotientPiece 𝒜 _ hI.isHomogeneous
+    let hR := f.isDGSubalgebra_range; let _ := Subalgebra.gradedAlgebra hR.isHomogeneous
     (f.quotientKerEquivRange (Ideal.Quotient.mk (TwoSidedIdeal.ker f).asIdeal a) : B) = f a := by
-  dsimp only; let hI := f.isDGIdeal_ker; let _ := GradedAlgebra.gradedAlgebraQuotientPiece 𝒜 _ hI.1
-  let hR := f.isDGSubalgebra_range; let _ := Subalgebra.gradedAlgebra hR.1
+  dsimp only; let hI := f.isDGIdeal_ker; let _ :=
+      GradedAlgebra.gradedAlgebraQuotientPiece 𝒜 _ hI.isHomogeneous
+  let hR := f.isDGSubalgebra_range; let _ := Subalgebra.gradedAlgebra hR.isHomogeneous
   rw [f.quotientKerEquivRange_mk a, f.coe_rangeRestrict_apply a]
 
 /-- Composing `f.quotientKerEquivRange` with `quotientDGAlgHom` onto `A ⧸ ker(f)` recovers
 `f.rangeRestrict`. -/
 @[simp]
 theorem toDGAlgHom_quotientKerEquivRange_comp_quotientDGAlgHom (f : DGAlgHom hA hB) :
-    let hI := f.isDGIdeal_ker; let _ := GradedAlgebra.gradedAlgebraQuotientPiece 𝒜 _ hI.1
-    let hR := f.isDGSubalgebra_range; let _ := Subalgebra.gradedAlgebra hR.1
+    let hI := f.isDGIdeal_ker; let _ :=
+        GradedAlgebra.gradedAlgebraQuotientPiece 𝒜 _ hI.isHomogeneous
+    let hR := f.isDGSubalgebra_range; let _ := Subalgebra.gradedAlgebra hR.isHomogeneous
     f.quotientKerEquivRange.toDGAlgHom.comp
       (IsDGIdeal.quotientDGAlgHom hA (TwoSidedIdeal.ker f)) = f.rangeRestrict := by
-  dsimp only; let hI := f.isDGIdeal_ker; let _ := GradedAlgebra.gradedAlgebraQuotientPiece 𝒜 _ hI.1
-  let hR := f.isDGSubalgebra_range; let _ := Subalgebra.gradedAlgebra hR.1
+  dsimp only; let hI := f.isDGIdeal_ker; let _ :=
+      GradedAlgebra.gradedAlgebraQuotientPiece 𝒜 _ hI.isHomogeneous
+  let hR := f.isDGSubalgebra_range; let _ := Subalgebra.gradedAlgebra hR.isHomogeneous
   ext a
   rw [DGAlgHom.comp_apply, DGAlgEquiv.toDGAlgHom_apply, IsDGIdeal.quotientDGAlgHom_apply,
     f.quotientKerEquivRange_mk a]
 
 /-- Canonical three-stage factorization of `f` through `A ⧸ ker(f)` and `range(f)`. -/
 theorem subtypeDGAlgHom_comp_quotientKerEquivRange_comp_quotientDGAlgHom (f : DGAlgHom hA hB) :
-    let hI := f.isDGIdeal_ker; let _ := GradedAlgebra.gradedAlgebraQuotientPiece 𝒜 _ hI.1
-    let hR := f.isDGSubalgebra_range; let _ := Subalgebra.gradedAlgebra hR.1
+    let hI := f.isDGIdeal_ker; let _ :=
+        GradedAlgebra.gradedAlgebraQuotientPiece 𝒜 _ hI.isHomogeneous
+    let hR := f.isDGSubalgebra_range; let _ := Subalgebra.gradedAlgebra hR.isHomogeneous
     (IsDGSubalgebra.subtypeDGAlgHom hB f.toGradedAlgHom.toAlgHom.range).comp
       (f.quotientKerEquivRange.toDGAlgHom.comp
         (IsDGIdeal.quotientDGAlgHom hA (TwoSidedIdeal.ker f))) = f := by
-  dsimp only; let hI := f.isDGIdeal_ker; let _ := GradedAlgebra.gradedAlgebraQuotientPiece 𝒜 _ hI.1
-  let hR := f.isDGSubalgebra_range; let _ := Subalgebra.gradedAlgebra hR.1
+  dsimp only; let hI := f.isDGIdeal_ker; let _ :=
+      GradedAlgebra.gradedAlgebraQuotientPiece 𝒜 _ hI.isHomogeneous
+  let hR := f.isDGSubalgebra_range; let _ := Subalgebra.gradedAlgebra hR.isHomogeneous
   rw [f.toDGAlgHom_quotientKerEquivRange_comp_quotientDGAlgHom,
     f.subtypeDGAlgHom_comp_rangeRestrict]
 
@@ -484,9 +492,10 @@ surjective morphism `f : (A, d) → (B, d_B)` induces a canonical equivalence
 `(A ⧸ (TwoSidedIdeal.ker f).asIdeal, d̄) ≃ (B, d_B)`. -/
 noncomputable def quotientKerEquivOfSurjective (f : DGAlgHom hA hB)
     (hf : Function.Surjective f) :
-    let hI := f.isDGIdeal_ker; let _ := GradedAlgebra.gradedAlgebraQuotientPiece 𝒜 _ hI.1
+    let hI := f.isDGIdeal_ker; let _ :=
+        GradedAlgebra.gradedAlgebraQuotientPiece 𝒜 _ hI.isHomogeneous
     DGAlgEquiv (IsDGIdeal.isDGAlgebra_quotient hA (TwoSidedIdeal.ker f)) hB :=
-  let hI := f.isDGIdeal_ker; let _ := GradedAlgebra.gradedAlgebraQuotientPiece 𝒜 _ hI.1
+  let hI := f.isDGIdeal_ker; let _ := GradedAlgebra.gradedAlgebraQuotientPiece 𝒜 _ hI.isHomogeneous
   DGAlgEquiv.ofBijective
     (IsDGIdeal.quotientLift hA (TwoSidedIdeal.ker f) f le_rfl)
     ⟨(IsDGIdeal.quotientLift_injective_iff hA (TwoSidedIdeal.ker f) f le_rfl).mpr rfl,
@@ -496,10 +505,11 @@ noncomputable def quotientKerEquivOfSurjective (f : DGAlgHom hA hB)
 @[simp]
 theorem quotientKerEquivOfSurjective_mk (f : DGAlgHom hA hB) (hf : Function.Surjective f)
     (a : A) :
-    let hI := f.isDGIdeal_ker; let _ := GradedAlgebra.gradedAlgebraQuotientPiece 𝒜 _ hI.1
+    let hI := f.isDGIdeal_ker; let _ :=
+        GradedAlgebra.gradedAlgebraQuotientPiece 𝒜 _ hI.isHomogeneous
     f.quotientKerEquivOfSurjective hf (Ideal.Quotient.mk (TwoSidedIdeal.ker f).asIdeal a) =
       f a := by
-  let hI := f.isDGIdeal_ker; let _ := GradedAlgebra.gradedAlgebraQuotientPiece 𝒜 _ hI.1
+  let hI := f.isDGIdeal_ker; let _ := GradedAlgebra.gradedAlgebraQuotientPiece 𝒜 _ hI.isHomogeneous
   exact DGAlgEquiv.ofBijective_apply _ _ (Ideal.Quotient.mk (TwoSidedIdeal.ker f).asIdeal a)
 
 /-- The inverse of `f.quotientKerEquivOfSurjective hf` maps `f a` back to the quotient class
@@ -507,10 +517,12 @@ theorem quotientKerEquivOfSurjective_mk (f : DGAlgHom hA hB) (hf : Function.Surj
 @[simp]
 theorem quotientKerEquivOfSurjective_symm_apply (f : DGAlgHom hA hB)
     (hf : Function.Surjective f) (a : A) :
-    let hI := f.isDGIdeal_ker; let _ := GradedAlgebra.gradedAlgebraQuotientPiece 𝒜 _ hI.1
+    let hI := f.isDGIdeal_ker; let _ :=
+        GradedAlgebra.gradedAlgebraQuotientPiece 𝒜 _ hI.isHomogeneous
     (f.quotientKerEquivOfSurjective hf).symm (f a) =
       Ideal.Quotient.mk (TwoSidedIdeal.ker f).asIdeal a := by
-  dsimp only; let hI := f.isDGIdeal_ker; let _ := GradedAlgebra.gradedAlgebraQuotientPiece 𝒜 _ hI.1
+  dsimp only; let hI := f.isDGIdeal_ker; let _ :=
+      GradedAlgebra.gradedAlgebraQuotientPiece 𝒜 _ hI.isHomogeneous
   apply EquivLike.injective (f.quotientKerEquivOfSurjective hf)
   rw [DGAlgEquiv.apply_symm_apply, f.quotientKerEquivOfSurjective_mk hf a]
 
@@ -518,10 +530,12 @@ theorem quotientKerEquivOfSurjective_symm_apply (f : DGAlgHom hA hB)
 @[simp]
 theorem toDGAlgHom_quotientKerEquivOfSurjective_comp_quotientDGAlgHom (f : DGAlgHom hA hB)
     (hf : Function.Surjective f) :
-    let hI := f.isDGIdeal_ker; let _ := GradedAlgebra.gradedAlgebraQuotientPiece 𝒜 _ hI.1
+    let hI := f.isDGIdeal_ker; let _ :=
+        GradedAlgebra.gradedAlgebraQuotientPiece 𝒜 _ hI.isHomogeneous
     (f.quotientKerEquivOfSurjective hf).toDGAlgHom.comp
       (IsDGIdeal.quotientDGAlgHom hA (TwoSidedIdeal.ker f)) = f := by
-  dsimp only; let hI := f.isDGIdeal_ker; let _ := GradedAlgebra.gradedAlgebraQuotientPiece 𝒜 _ hI.1
+  dsimp only; let hI := f.isDGIdeal_ker; let _ :=
+      GradedAlgebra.gradedAlgebraQuotientPiece 𝒜 _ hI.isHomogeneous
   ext a
   rw [DGAlgHom.comp_apply, DGAlgEquiv.toDGAlgHom_apply, IsDGIdeal.quotientDGAlgHom_apply,
     f.quotientKerEquivOfSurjective_mk hf a]
@@ -594,7 +608,7 @@ private theorem isAcyclic_of_isQuasiIso_quotientDGAlgHom (hA : IsDGAlgebra 𝒜 
     rw [map_sub, map_sub, hb_bar, sub_self]
   refine ⟨a - (cc : A) - d b,
     TwoSidedIdeal.mem_asIdeal.mp (Ideal.Quotient.eq_zero_iff_mem.mp hmk_eq), ?_⟩
-  rw [map_sub, map_sub, hda, hA.mem_cycles.mp cc.2, hA.sq_zero, sub_zero, sub_zero]
+  rw [map_sub, map_sub, hda, hA.mem_cycles.mp cc.property, hA.sq_zero, sub_zero, sub_zero]
 
 private theorem isQuasiIso_quotientDGAlgHom_of_isAcyclic (hA : IsDGAlgebra 𝒜 d)
     (I : TwoSidedIdeal A) [hI : IsDGIdeal 𝒜 d I] (hac : IsAcyclic d I) :
@@ -612,15 +626,15 @@ private theorem isQuasiIso_quotientDGAlgHom_of_isAcyclic (hA : IsDGAlgebra 𝒜 
     have hzda_mem : (z : A) - d a ∈ I := TwoSidedIdeal.mem_asIdeal.mp <|
       Ideal.Quotient.eq_zero_iff_mem.mp (by rw [map_sub, hx, sub_self])
     have hzda_d : d ((z : A) - d a) = 0 := by
-      rw [map_sub, hA.mem_cycles.mp z.2, hA.sq_zero, sub_self]
+      rw [map_sub, hA.mem_cycles.mp z.property, hA.sq_zero, sub_self]
     obtain ⟨y, _, hdy⟩ := hac hzda_mem hzda_d
     rw [hA.quotientMk_eq_zero_iff, hA.mem_boundaries]
     exact ⟨a + y, by rw [map_add, hdy, add_sub_cancel]⟩
   · obtain ⟨w, hw⟩ := Ideal.Quotient.mk_surjective c
-    obtain ⟨x, hx⟩ := Ideal.Quotient.mk_surjective w.1
+    obtain ⟨x, hx⟩ := Ideal.Quotient.mk_surjective w.val
     have hdx_mem : d x ∈ I := TwoSidedIdeal.mem_asIdeal.mp <| Ideal.Quotient.eq_zero_iff_mem.mp <|
       by rw [← quotientDifferential_mk (𝒜 := 𝒜) (d := d) I x, hx]
-         exact (isDGAlgebra_quotient hA I).mem_cycles.mp w.2
+         exact (isDGAlgebra_quotient hA I).mem_cycles.mp w.property
     obtain ⟨y, hyI, hdy⟩ := hac hdx_mem (hA.sq_zero x)
     let z : hA.cycles := ⟨x - y, hA.mem_cycles.mpr (by rw [map_sub, hdy, sub_self])⟩
     have hz_coe : (z : A) = x - y := rfl
@@ -752,21 +766,21 @@ private noncomputable def gradedAlgebraIdealWitnessPiece (R : Type*) [CommRing R
     | add x y hx hy => simp [map_add, hx, hy]
     | of k x =>
       rcases eq_or_ne k 0 with rfl | hk0
-      · have hx0 := (mem_idealWitnessPiece_zero R).mp x.2
-        have hp0 : idealWitnessProjZero R x.1 = x :=
+      · have hx0 := (mem_idealWitnessPiece_zero R).mp x.property
+        have hp0 : idealWitnessProjZero R x.val = x :=
           Subtype.ext (by ext <;> simp [idealWitnessProjZero, hx0])
-        have hp1 : idealWitnessProjOne R x.1 = 0 :=
+        have hp1 : idealWitnessProjOne R x.val = 0 :=
           Subtype.ext (by ext <;> simp [idealWitnessProjOne, hx0])
         simp [dec, DirectSum.lof_eq_of, hp0, hp1]
       · rcases eq_or_ne k 1 with rfl | hk1
-        · obtain ⟨hx1, hx2⟩ := (mem_idealWitnessPiece_one R).mp x.2
-          have hp0 : idealWitnessProjZero R x.1 = 0 :=
+        · obtain ⟨hx1, hx2⟩ := (mem_idealWitnessPiece_one R).mp x.property
+          have hp0 : idealWitnessProjZero R x.val = 0 :=
             Subtype.ext (by ext <;> simp [idealWitnessProjZero, hx1, hx2])
-          have hp1 : idealWitnessProjOne R x.1 = x :=
+          have hp1 : idealWitnessProjOne R x.val = x :=
             Subtype.ext (by ext <;> simp [idealWitnessProjOne, hx1, hx2])
           simp [dec, DirectSum.lof_eq_of, hp0, hp1]
         · have hx_bot : x = 0 := Subtype.ext
-            ((Submodule.eq_bot_iff _).mp (idealWitnessPiece_eq_bot R hk0 hk1) x.1 x.2)
+            ((Submodule.eq_bot_iff _).mp (idealWitnessPiece_eq_bot R hk0 hk1) x.val x.property)
           subst hx_bot; simp
 
 private def idealWitnessDiff (R : Type*) [CommRing R] :

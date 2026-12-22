@@ -1,37 +1,39 @@
 module
 
-public import PaperLib.InformationTheory.FDivergence.Basic
+public import PaperLib.InformationTheory.FDivergence.Csiszar
 public import PaperLib.InformationTheory.KullbackLeibler.JointConvexity
 public import PaperLib.InformationTheory.Renyi.Hellinger
 
 /-!
-# Perspective Csiszár $f$-Divergences on Arbitrary Probability Measures
+# Perspective $f$-Divergence Integrands, Recession Slope, and Classical Bridges
 
-This module develops the full perspective (recession-completed) Csiszár $f$-divergence
-`InformationTheory.perspectiveFDiv` in `ℝ≥0∞` for arbitrary convex generators
-`f : (0, ∞) → ℝ` with `f 1 = 0`, removing the `μ ≪ ν` cutoff of `InformationTheory.fDiv` by
-integrating the positively homogeneous perspective integrand against a common dominating measure
-`μ + ν` and handling both boundary behaviors `f(0⁺)` and `f^*(0⁺) = lim_{u → ∞} f(u) / u`.
+This module extends `PaperLib.InformationTheory.FDivergence.Csiszar` with the extended-real
+recession slope `InformationTheory.fDivRecessionSlope`, the parametric shifted perspective
+integrand `InformationTheory.perspectiveFDivIntegrand`, the divergence
+`InformationTheory.perspectiveFDiv`, their canonical equivalences
+`InformationTheory.perspectiveFDivIntegrand_eq_csiszarPerspective` and
+`InformationTheory.perspectiveFDiv_eq_csiszarFDiv` with `InformationTheory.csiszarFDiv`,
+parameter-dependent subgradient invariance, and unconditional bridges to `klDiv`, `ehellingerSq`,
+and `jensenShannonDiv`.
 
 ## Main declarations
 
-* `InformationTheory.fDivDual`, `InformationTheory.convexOn_fDivDual`,
-  `InformationTheory.fDivRecessionSlope`, `InformationTheory.tendsto_fDivRecessionSlope`,
-  `InformationTheory.fDivRecessionSlope_ne_bot`: the conjugate perspective generator
-  `t ↦ t * f t⁻¹` and the recession slope `lim_{u → ∞} f(u) / u ∈ (-∞, +∞]`.
+* `InformationTheory.fDivRecessionSlope`, `InformationTheory.tendsto_fDivRecessionSlope`,
+  `InformationTheory.fDivRecessionSlope_ne_bot`: the recession slope
+  `lim_{u → ∞} f(u) / u ∈ [-∞, +∞]` via `fDivAtZero (fDivDual f)`.
 * `InformationTheory.perspectiveFDivIntegrand`,
   `InformationTheory.perspectiveFDivIntegrand_smul`,
   `InformationTheory.perspectiveFDivIntegrand_dual`,
-  `InformationTheory.measurable_perspectiveFDivIntegrand`: positively homogeneous shifted
-  perspective integrand on `ℝ × ℝ` and its symmetry under swapping `(p, q)` and `f ↔ fDivDual f`.
-* `InformationTheory.perspectiveFDiv`, `InformationTheory.perspectiveFDiv_self`,
+  `InformationTheory.perspectiveFDivIntegrand_eq_csiszarPerspective`: positively homogeneous shifted
+  perspective integrand on `ℝ × ℝ`, its dual symmetry, and bridge to `csiszarPerspective`.
+* `InformationTheory.perspectiveFDiv`, `InformationTheory.perspectiveFDiv_eq_csiszarFDiv`,
+  `InformationTheory.perspectiveFDiv_self`,
   `InformationTheory.perspectiveFDiv_eq_lintegral_of_subgrad`,
   `InformationTheory.perspectiveFDiv_eq_lintegral_of_ac`,
   `InformationTheory.perspectiveFDiv_eq_lintegral_of_nonneg`,
-  `InformationTheory.perspectiveFDiv_dual`,
-  `InformationTheory.perspectiveFDiv_eq_fDiv_of_ac`: measure-theoretic perspective $f$-divergence,
-  subgradient and dominating-measure invariance, dual swap invariance, and coincidence with `fDiv`
-  under `μ ≪ ν`.
+  `InformationTheory.perspectiveFDiv_dual`, `InformationTheory.perspectiveFDiv_eq_fDiv_of_ac`:
+  parametric perspective $f$-divergence, equivalence with `csiszarFDiv`, subgradient and
+  dominating-measure invariance, dual swap invariance, and coincidence with `fDiv` under `μ ≪ ν`.
 * `InformationTheory.perspectiveFDiv_mul_log_eq_klDiv`,
   `InformationTheory.perspectiveFDiv_half_sqrt_sub_one_sq_eq_ehellingerSq`,
   `InformationTheory.perspectiveFDiv_jensenShannon_eq_jensenShannonDiv`: unconditional bridges to
@@ -39,6 +41,11 @@ integrating the positively homogeneous perspective integrand against a common do
 * `InformationTheory.perspectiveFDiv_bernoulliMeasure`,
   `InformationTheory.exists_bool_perspectiveFDiv_interior_and_singular`: Bernoulli evaluation
   and evaluations on interior and mutually singular binary distributions.
+
+## References
+
+* Tomohiro Nishiyama, *On Relations Between Tight Bounds for Symmetric $f$-Divergences and
+  Binary Divergences*, arXiv:2210.09571 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -48,64 +55,9 @@ open scoped ENNReal NNReal Topology
 
 namespace InformationTheory
 
-/-! ### Perspective dual generator and recession slope -/
+/-! ### Extended-real recession slope -/
 
-section DualAndRecession
-
-/-- The **Csiszár perspective dual generator** `t ↦ t * f t⁻¹` associated with `f : ℝ → ℝ`. -/
-noncomputable def fDivDual (f : ℝ → ℝ) (t : ℝ) : ℝ := t * f t⁻¹
-
-/-- Definitional unfolding of `fDivDual`. -/
-theorem fDivDual_def (f : ℝ → ℝ) (t : ℝ) : fDivDual f t = t * f t⁻¹ := by rfl
-
-/-- Normalization of `fDivDual` at `t = 1` when `f 1 = 0`. -/
-@[simp, grind =]
-theorem fDivDual_one {f : ℝ → ℝ} (hf1 : f 1 = 0) : fDivDual f 1 = 0 := by
-  simp [fDivDual_def, hf1]
-
-/-- Involution property of `fDivDual` on `(0, ∞)`. -/
-theorem fDivDual_dual (f : ℝ → ℝ) {t : ℝ} (ht : 0 < t) : fDivDual (fDivDual f) t = f t := by
-  rw [fDivDual_def, fDivDual_def, inv_inv, ← mul_assoc, mul_inv_cancel₀ ht.ne', one_mul]
-
-/-- The perspective dual `fDivDual f` preserves convexity on `(0, ∞)`. -/
-theorem convexOn_fDivDual {f : ℝ → ℝ} (hf : ConvexOn ℝ (Set.Ioi 0) f) :
-    ConvexOn ℝ (Set.Ioi 0) (fDivDual f) := by
-  refine ⟨convex_Ioi (0 : ℝ), fun x hx y hy u v hu hv huv ↦ ?_⟩
-  rcases hu.eq_or_lt with rfl | hu_pos
-  · have hv1 : v = 1 := by linarith
-    subst hv1; simp
-  rcases hv.eq_or_lt with rfl | hv_pos
-  · have hu1 : u = 1 := by linarith
-    subst hu1; simp
-  set z : ℝ := u * x + v * y
-  have hz_pos : 0 < z := add_pos (mul_pos hu_pos hx) (mul_pos hv_pos hy)
-  set α : ℝ := (u * x) / z
-  set β : ℝ := (v * y) / z
-  have hα_nn : 0 ≤ α := div_nonneg (mul_nonneg hu hx.le) hz_pos.le
-  have hβ_nn : 0 ≤ β := div_nonneg (mul_nonneg hv hy.le) hz_pos.le
-  have hαβ : α + β = 1 := by
-    dsimp [α, β]; rw [← add_div, div_self hz_pos.ne']
-  have hcomb : α * x⁻¹ + β * y⁻¹ = z⁻¹ := by
-    dsimp [α, β]
-    rw [div_mul_eq_mul_div, div_mul_eq_mul_div, mul_assoc, mul_inv_cancel₀ hx.ne', mul_one,
-      mul_assoc, mul_inv_cancel₀ hy.ne', mul_one, ← add_div, huv, one_div]
-  have hineq := hf.2 (inv_pos.mpr hx) (inv_pos.mpr hy) hα_nn hβ_nn hαβ
-  simp only [smul_eq_mul] at hineq ⊢
-  rw [hcomb] at hineq
-  have hmul := mul_le_mul_of_nonneg_left hineq hz_pos.le
-  dsimp [fDivDual]
-  calc z * f z⁻¹
-      ≤ z * (α * f x⁻¹ + β * f y⁻¹) := hmul
-    _ = u * (x * f x⁻¹) + v * (y * f y⁻¹) := by
-        dsimp [α, β]; field_simp [hz_pos.ne']
-
-/-- If `a` is a subgradient of `f` at `1`, then `-a` is a subgradient of `fDivDual f` at `1`. -/
-theorem fDivDual_subgrad_le {f : ℝ → ℝ} {a : ℝ} (ha : ∀ t > 0, a * (t - 1) ≤ f t)
-    {t : ℝ} (ht : 0 < t) : (-a) * (t - 1) ≤ fDivDual f t := by
-  have h := mul_le_mul_of_nonneg_left (ha t⁻¹ (inv_pos.mpr ht)) ht.le
-  rw [fDivDual_def]
-  calc (-a) * (t - 1) = t * (a * (t⁻¹ - 1)) := by field_simp [ht.ne']; ring
-    _ ≤ t * f t⁻¹ := h
+section RecessionSlope
 
 /-- Right-hand recession slope `lim_{u → ∞} f(u) / u ∈ [-∞, +∞]` in `EReal`, defined via
 `fDivAtZero (fDivDual f)`. -/
@@ -126,15 +78,14 @@ theorem tendsto_fDivRecessionSlope {f : ℝ → ℝ} (hf : ConvexOn ℝ (Set.Ioi
       (eventually_atTop.mpr ⟨1, fun u hu ↦ inv_pos.mpr (zero_lt_one.trans_le hu)⟩)
   refine (ht_dual.comp hinv).congr' ?_
   filter_upwards [eventually_gt_atTop (0 : ℝ)] with u hu
-  dsimp only [Function.comp_apply, fDivDual]
-  rw [inv_inv, div_eq_inv_mul]
+  rw [Function.comp_apply, fDivDual_def, inv_inv, div_eq_inv_mul]
 
 /-- For any function `f` convex on `(0, ∞)`, `fDivRecessionSlope f ≠ ⊥`. -/
 theorem fDivRecessionSlope_ne_bot {f : ℝ → ℝ} (hf : ConvexOn ℝ (Set.Ioi 0) f) :
     fDivRecessionSlope f ≠ ⊥ :=
   fDivAtZero_ne_bot (convexOn_fDivDual hf)
 
-end DualAndRecession
+end RecessionSlope
 
 /-! ### Shifted perspective integrand on `ℝ × ℝ` -/
 
@@ -218,7 +169,7 @@ private lemma fDivShifted_fDivDual_dual_zero (f : ℝ → ℝ) (a : ℝ) :
     fDivShifted (fDivDual (fDivDual f)) (-(-a)) 0 = fDivShifted f a 0 := by
   rw [fDivShifted_of_nonpos _ _ le_rfl, fDivShifted_of_nonpos _ _ le_rfl, neg_neg]
   refine iSup_congr fun s ↦ ?_
-  rw [fDivDual_dual f s.2.1]
+  rw [fDivDual_dual f s.property.1]
 
 /-- **Duality symmetry of the perspective integrand**: for `0 ≤ p, q`,
 `perspectiveFDivIntegrand (fDivDual f) (-a) q p = perspectiveFDivIntegrand f a p q`. -/
@@ -253,53 +204,6 @@ theorem measurable_perspectiveFDivIntegrand {α : Type*} [MeasurableSpace α] {f
   exact hm₁.piecewise (measurableSet_lt measurable_const hq)
     (hm₂.piecewise (measurableSet_lt measurable_const hp) measurable_const)
 
-private lemma tendsto_fDivShifted_nhdsGT_zero_local {f : ℝ → ℝ} (hf : ConvexOn ℝ (Set.Ioi 0) f)
-    (hf1 : f 1 = 0) {a : ℝ} (ha : ∀ t > 0, a * (t - 1) ≤ f t) :
-    Tendsto (fDivShifted f a) (𝓝[>] 0) (𝓝 (fDivShifted f a 0)) := by
-  have hcont := continuousOn_fDivShifted hf hf1 ha 0 (mem_Ici.mpr le_rfl)
-  exact hcont.tendsto.mono_left (nhdsWithin_mono 0 Ioi_subset_Ici_self)
-
-private lemma fDivShifted_add_subgrad_diff_local {f : ℝ → ℝ} (hf : ConvexOn ℝ (Set.Ioi 0) f)
-    (hf1 : f 1 = 0) {a b : ℝ} (ha : ∀ t > 0, a * (t - 1) ≤ f t)
-    (hb : ∀ t > 0, b * (t - 1) ≤ f t) {t : ℝ} (ht : 0 ≤ t) :
-    fDivShifted f a t + ENNReal.ofReal (max (a - b) 0) * ENNReal.ofReal t +
-        ENNReal.ofReal (max (b - a) 0) =
-      fDivShifted f b t + ENNReal.ofReal (max (b - a) 0) * ENNReal.ofReal t +
-        ENNReal.ofReal (max (a - b) 0) := by
-  set cp := max (a - b) 0; set cm := max (b - a) 0
-  have hcp : 0 ≤ cp := le_max_right _ _; have hcm : 0 ≤ cm := le_max_right _ _
-  have hdiff : cp - cm = a - b := by
-    dsimp [cp, cm]; rcases le_total (a - b) 0 with hle | hge
-    · rw [max_eq_right hle, max_eq_left (by linarith)]; ring
-    · rw [max_eq_left hge, max_eq_right (by linarith)]; ring
-  have hpos_eq (s : ℝ) (hs : 0 < s) :
-      fDivShifted f a s + ENNReal.ofReal cp * ENNReal.ofReal s + ENNReal.ofReal cm =
-        fDivShifted f b s + ENNReal.ofReal cm * ENNReal.ofReal s + ENNReal.ofReal cp := by
-    rw [fDivShifted_of_pos f a hs, fDivShifted_of_pos f b hs,
-      ← ENNReal.ofReal_mul hcp, ← ENNReal.ofReal_mul hcm,
-      ← ENNReal.ofReal_add (sub_nonneg.mpr (ha s hs)) (mul_nonneg hcp hs.le),
-      ← ENNReal.ofReal_add (add_nonneg (sub_nonneg.mpr (ha s hs)) (mul_nonneg hcp hs.le)) hcm,
-      ← ENNReal.ofReal_add (sub_nonneg.mpr (hb s hs)) (mul_nonneg hcm hs.le),
-      ← ENNReal.ofReal_add (add_nonneg (sub_nonneg.mpr (hb s hs)) (mul_nonneg hcm hs.le)) hcp]
-    congr 1; linear_combination (s - 1) * hdiff
-  rcases ht.eq_or_lt with rfl | ht_pos
-  · have htend (d : ℝ) (hd : ∀ u > 0, d * (u - 1) ≤ f u) (c₁ c₂ : ℝ) :
-        Tendsto (fun s : ℝ ↦
-          fDivShifted f d s + ENNReal.ofReal c₁ * ENNReal.ofReal s + ENNReal.ofReal c₂)
-          (𝓝[>] 0) (𝓝 (fDivShifted f d 0 + ENNReal.ofReal c₁ * ENNReal.ofReal 0 +
-            ENNReal.ofReal c₂)) :=
-      Tendsto.add (Tendsto.add (tendsto_fDivShifted_nhdsGT_zero_local hf hf1 hd)
-        ((((ENNReal.continuous_const_mul ENNReal.ofReal_ne_top).comp
-          ENNReal.continuous_ofReal).continuousAt (x := 0)).tendsto.mono_left nhdsWithin_le_nhds))
-        tendsto_const_nhds
-    have hev : (fun s : ℝ ↦
-          fDivShifted f a s + ENNReal.ofReal cp * ENNReal.ofReal s + ENNReal.ofReal cm) =ᶠ[𝓝[>] 0]
-        fun s : ℝ ↦
-          fDivShifted f b s + ENNReal.ofReal cm * ENNReal.ofReal s + ENNReal.ofReal cp :=
-      eventually_nhdsWithin_of_forall fun s hs ↦ hpos_eq s hs
-    exact tendsto_nhds_unique ((htend a ha cp cm).congr' hev) (htend b hb cm cp)
-  · exact hpos_eq t ht_pos
-
 /-- **Pointwise subgradient exchange identity** for `perspectiveFDivIntegrand` when `p, q ≥ 0`. -/
 theorem perspectiveFDivIntegrand_add_subgrad_diff {f : ℝ → ℝ} (hf : ConvexOn ℝ (Set.Ioi 0) f)
     (hf1 : f 1 = 0) {a b : ℝ} (ha : ∀ t > 0, a * (t - 1) ≤ f t)
@@ -312,7 +216,7 @@ theorem perspectiveFDivIntegrand_add_subgrad_diff {f : ℝ → ℝ} (hf : Convex
   rcases hq.eq_or_lt with rfl | hq_pos
   · rcases hp.eq_or_lt with rfl | hp_pos
     · simp
-    · have hdual := fDivShifted_add_subgrad_diff_local (convexOn_fDivDual hf) (fDivDual_one hf1)
+    · have hdual := fDivShifted_add_subgrad_exchange (convexOn_fDivDual hf) (fDivDual_one hf1)
         (fun t ht ↦ fDivDual_subgrad_le hb ht) (fun t ht ↦ fDivDual_subgrad_le ha ht) le_rfl
       have hcp_eq : max (-b - -a) 0 = cp := by dsimp [cp]; congr 1; ring
       have hcm_eq : max (-a - -b) 0 = cm := by dsimp [cm]; congr 1; ring
@@ -329,7 +233,7 @@ theorem perspectiveFDivIntegrand_add_subgrad_diff {f : ℝ → ℝ} (hf : Convex
               ENNReal.ofReal p * ENNReal.ofReal cm := hmul.symm
         _ = ENNReal.ofReal p * fDivShifted (fDivDual f) (-b) 0 +
               ENNReal.ofReal cm * ENNReal.ofReal p := by rw [mul_comm (ENNReal.ofReal cm)]
-  · have h := fDivShifted_add_subgrad_diff_local hf hf1 ha hb (div_nonneg hp hq_pos.le)
+  · have h := fDivShifted_add_subgrad_exchange hf hf1 ha hb (div_nonneg hp hq_pos.le)
     have hmul := congrArg (ENNReal.ofReal q * ·) h
     simp only [mul_add] at hmul
     have hp_eq : ENNReal.ofReal q * (ENNReal.ofReal cp * ENNReal.ofReal (p / q)) =
@@ -344,6 +248,19 @@ theorem perspectiveFDivIntegrand_add_subgrad_diff {f : ℝ → ℝ} (hf : Convex
     rw [mul_comm (ENNReal.ofReal q) (ENNReal.ofReal cm),
       mul_comm (ENNReal.ofReal q) (ENNReal.ofReal cp)] at hmul
     exact hmul
+
+/-- **Canonical bridge for the perspective integrand**: for `f` convex on `(0, ∞)` with `f 1 = 0`
+and `0 ≤ p, q`, `perspectiveFDivIntegrand f (fDivSubgrad f) p q = csiszarPerspective f p q`. -/
+theorem perspectiveFDivIntegrand_eq_csiszarPerspective {f : ℝ → ℝ}
+    (hf : ConvexOn ℝ (Set.Ioi 0) f) (hf1 : f 1 = 0) {p q : ℝ} (hp : 0 ≤ p) (hq : 0 ≤ q) :
+    perspectiveFDivIntegrand f (fDivSubgrad f) p q = csiszarPerspective f p q := by
+  rcases hq.eq_or_lt with rfl | hq_pos
+  · rcases hp.eq_or_lt with rfl | hp_pos
+    · simp
+    · rw [perspectiveFDivIntegrand_of_nonpos_right_of_pos_left f (fDivSubgrad f) hp_pos le_rfl,
+        csiszarPerspective_of_nonpos f p le_rfl, fDivRecession_eq_fDivShifted_dual hf hf1]
+  · rw [perspectiveFDivIntegrand_of_pos_right f (fDivSubgrad f) p hq_pos,
+      csiszarPerspective_of_pos f p hq_pos, fDivIntegrand_def]
 
 end PerspectiveIntegrand
 
@@ -515,20 +432,24 @@ theorem perspectiveFDiv_eq_lintegral_of_subgrad {f : ℝ → ℝ} (hf : ConvexOn
        ENNReal.mul_ne_top ENNReal.ofReal_ne_top (measure_ne_top ν Set.univ)⟩
   exact (ENNReal.add_left_inj hfin).mp hint
 
+/-- **Canonical equivalence with `csiszarFDiv`**: for `f` convex on `(0, ∞)` with `f 1 = 0` and
+`σ`-finite measures `μ, ν`, `perspectiveFDiv f μ ν = csiszarFDiv f μ ν`. -/
+theorem perspectiveFDiv_eq_csiszarFDiv {f : ℝ → ℝ} (hf : ConvexOn ℝ (Set.Ioi 0) f)
+    (hf1 : f 1 = 0) (μ ν : Measure α) [SigmaFinite μ] [SigmaFinite ν] :
+    perspectiveFDiv f μ ν = csiszarFDiv f μ ν := by
+  rw [perspectiveFDiv_def, csiszarFDiv_eq_lintegral_add hf μ ν]
+  exact lintegral_congr fun x ↦
+    perspectiveFDivIntegrand_eq_csiszarPerspective hf hf1
+      ENNReal.toReal_nonneg ENNReal.toReal_nonneg
+
 /-- **Dual swap invariance**: for equal-mass finite measures `μ, ν` (in particular probability
 measures) and `f` convex on `(0, ∞)` with `f 1 = 0`,
 `perspectiveFDiv (fDivDual f) μ ν = perspectiveFDiv f ν μ`. -/
 theorem perspectiveFDiv_dual {f : ℝ → ℝ} (hf : ConvexOn ℝ (Set.Ioi 0) f) (hf1 : f 1 = 0)
     {μ ν : Measure α} [IsFiniteMeasure μ] [IsFiniteMeasure ν] (hmass : μ Set.univ = ν Set.univ) :
     perspectiveFDiv (fDivDual f) μ ν = perspectiveFDiv f ν μ := by
-  have ha : ∀ t > 0, (-fDivSubgrad f) * (t - 1) ≤ fDivDual f t := fun t ht ↦
-    fDivDual_subgrad_le (fun s hs ↦ fDivSubgrad_spec hf hf1 hs) ht
-  rw [perspectiveFDiv_eq_lintegral_of_subgrad (convexOn_fDivDual hf) (fDivDual_one hf1) ha hmass
-      (Measure.AbsolutelyContinuous.rfl.add_right ν)
-      (Measure.AbsolutelyContinuous.rfl.add_right' μ),
-    perspectiveFDiv_def, add_comm ν μ]
-  refine lintegral_congr fun x ↦ ?_
-  exact perspectiveFDivIntegrand_dual f (fDivSubgrad f) ENNReal.toReal_nonneg ENNReal.toReal_nonneg
+  rw [perspectiveFDiv_eq_csiszarFDiv (convexOn_fDivDual hf) (fDivDual_one hf1),
+    perspectiveFDiv_eq_csiszarFDiv hf hf1, csiszarFDiv_dual hf hf1 hmass]
 
 /-- **Unshifted integral formula for bounded nonnegative generators**: when `f ≥ 0` on `(0, ∞)`
 with `f 1 = 0`, finite right-hand limit `f 0` at `0`, and finite recession slope `c`,
@@ -543,43 +464,8 @@ theorem perspectiveFDiv_eq_lintegral_of_nonneg {f : ℝ → ℝ} (hf : ConvexOn 
       let q := (ν.rnDeriv ξ x).toReal
       if 0 < q then (if 0 < p then q * f (p / q) else q * f 0)
       else p * c) ∂ξ := by
-  have ha0 : ∀ t > 0, (0 : ℝ) * (t - 1) ≤ f t := fun t ht ↦ by simpa using hnonneg t ht
-  rw [perspectiveFDiv_eq_lintegral_of_subgrad hf hf1 ha0 hmass hμξ hνξ]
-  have h0_f : fDivShifted f 0 0 = ENNReal.ofReal (f 0) := by
-    have hev : fDivShifted f 0 =ᶠ[𝓝[>] 0] fun t ↦ ENNReal.ofReal (f t) :=
-      eventually_nhdsWithin_of_forall fun t ht ↦ by
-        rw [fDivShifted_of_pos f 0 ht, zero_mul, sub_zero]
-    exact tendsto_nhds_unique ((tendsto_fDivShifted_nhdsGT_zero_local hf hf1 ha0).congr' hev)
-      (ENNReal.continuous_ofReal.tendsto (f 0) |>.comp hcont0)
-  have hdual_cont : Tendsto (fDivDual f) (𝓝[>] 0) (𝓝 c) := by
-    have hinv : Tendsto (fun t : ℝ ↦ t⁻¹) (𝓝[>] 0) atTop := tendsto_inv_nhdsGT_zero
-    exact (hc.comp hinv).congr' (eventually_nhdsWithin_of_forall fun t ht ↦ by
-      dsimp only [Function.comp_apply, fDivDual]; rw [div_eq_inv_mul, inv_inv])
-  have h0_dual : fDivShifted (fDivDual f) 0 0 = ENNReal.ofReal c := by
-    have hev : fDivShifted (fDivDual f) 0 =ᶠ[𝓝[>] 0] fun t ↦ ENNReal.ofReal (fDivDual f t) :=
-      eventually_nhdsWithin_of_forall fun t ht ↦ by
-        rw [fDivShifted_of_pos _ _ ht, zero_mul, sub_zero]
-    have hdual0' : ∀ t > 0, (0 : ℝ) * (t - 1) ≤ fDivDual f t := fun t ht ↦ by
-      simpa using fDivDual_subgrad_le ha0 ht
-    exact tendsto_nhds_unique
-      ((tendsto_fDivShifted_nhdsGT_zero_local (convexOn_fDivDual hf) (fDivDual_one hf1)
-        hdual0').congr' hev)
-      (ENNReal.continuous_ofReal.tendsto c |>.comp hdual_cont)
-  refine lintegral_congr fun x ↦ ?_
-  dsimp only
-  set p := (μ.rnDeriv ξ x).toReal; set q := (ν.rnDeriv ξ x).toReal
-  have hp_nn : 0 ≤ p := ENNReal.toReal_nonneg
-  by_cases hq : 0 < q
-  · rcases hp_nn.eq_or_lt with hp0 | hp_pos
-    · rw [← hp0, perspectiveFDivIntegrand_of_pos_right f 0 0 hq, zero_div, h0_f,
-        ite_eq_left hq, ite_eq_right (lt_irrefl 0), ENNReal.ofReal_mul hq.le]
-    · rw [perspectiveFDivIntegrand_of_pos_of_pos f 0 hp_pos hq, zero_mul, sub_zero,
-        ite_eq_left hq, ite_eq_left hp_pos]
-  · rcases hp_nn.eq_or_lt with hp0 | hp_pos
-    · rw [← hp0, perspectiveFDivIntegrand_def]
-      simp [hq]
-    · rw [perspectiveFDivIntegrand_of_nonpos_right_of_pos_left f 0 hp_pos (not_lt.mp hq),
-        neg_zero, h0_dual, ite_eq_right hq, ENNReal.ofReal_mul hp_pos.le]
+  rw [perspectiveFDiv_eq_csiszarFDiv hf hf1]
+  exact csiszarFDiv_eq_lintegral_of_nonneg hf hf1 hnonneg hcont0 hc hmass hμξ hνξ
 
 /-- **Coincidence with `fDiv` under absolute continuity**: for probability measures `μ ≪ ν` and
 convex `f` on `(0, ∞)`, `perspectiveFDiv f μ ν = fDiv f μ ν`. -/
@@ -598,87 +484,7 @@ theorem perspectiveFDiv_mul_log_eq_klDiv (μ ν : Measure α) [IsProbabilityMeas
     perspectiveFDiv (fun t : ℝ ↦ t * Real.log t) μ ν = klDiv μ ν := by
   have hcvx : ConvexOn ℝ (Set.Ioi (0 : ℝ)) (fun t : ℝ ↦ t * Real.log t) :=
     convexOn_mul_log.subset (Ioi_subset_Ici le_rfl) (convex_Ioi (0 : ℝ))
-  by_cases hμν : μ ≪ ν
-  · rw [perspectiveFDiv_eq_fDiv_of_ac hcvx hμν, fDiv_mul_log]
-  · rw [klDiv_of_not_ac hμν]
-    have ha1 : ∀ t > 0, (1 : ℝ) * (t - 1) ≤ t * Real.log t := fun t ht ↦ by
-      have h := klFun_nonneg ht.le; rw [klFun_apply] at h; linarith
-    rw [perspectiveFDiv_eq_lintegral_of_subgrad hcvx (by simp) ha1 (by simp)
-      (Measure.AbsolutelyContinuous.rfl.add_right ν)
-      (Measure.AbsolutelyContinuous.rfl.add_right' μ)]
-    set f := fun t : ℝ ↦ t * Real.log t
-    have hdual_top : fDivShifted (fDivDual f) (-1) 0 = ⊤ := by
-      rw [fDivShifted_of_nonpos _ _ le_rfl]
-      refine iSup_eq_top.mpr fun b hb ↦ ?_
-      rcases eq_or_lt_of_le (le_top : b ≤ ⊤) with rfl | hb_lt
-      · exact False.elim (hb.ne rfl)
-      · obtain ⟨r, hr_pos, hr_lt, -⟩ := ENNReal.lt_iff_exists_real_btwn.mp hb_lt
-        obtain ⟨n, hn⟩ := exists_nat_gt (Real.exp (r + 1) + 2)
-        have hn_pos : (0 : ℝ) < (n : ℝ) := by linarith [Real.exp_pos (r + 1)]
-        have hs_mem : ((n : ℝ)⁻¹ : ℝ) ∈ Set.Ioo (0 : ℝ) 1 := by
-          refine ⟨inv_pos.mpr hn_pos, inv_lt_one_of_one_lt₀ ?_⟩
-          linarith [Real.exp_pos (r + 1)]
-        refine ⟨⟨((n : ℝ)⁻¹ : ℝ), hs_mem.1, hs_mem.2⟩, ?_⟩
-        have hval : fDivDual f (n : ℝ)⁻¹ - (-1) * ((n : ℝ)⁻¹ - 1) =
-            Real.log n + (n : ℝ)⁻¹ - 1 := by
-          dsimp [fDivDual, f]
-          rw [inv_inv]; field_simp [hn_pos.ne']; ring
-        rw [hval]
-        refine hr_lt.trans ((ENNReal.ofReal_lt_ofReal_iff_of_nonneg hr_pos).mpr ?_)
-        have hlog : r + 1 < Real.log n := by
-          rw [← Real.log_exp (r + 1)]
-          exact Real.log_lt_log (Real.exp_pos _) (by linarith)
-        have hinv_pos : (0 : ℝ) < (n : ℝ)⁻¹ := inv_pos.mpr hn_pos
-        linarith
-    set S : Set α := {x | ν.rnDeriv (μ + ν) x = 0}
-    have hS_meas : MeasurableSet S :=
-      (ν.measurable_rnDeriv (μ + ν)) (measurableSet_singleton 0)
-    have hμS_ne : μ S ≠ 0 := by
-      intro hμS0
-      apply hμν
-      refine Measure.AbsolutelyContinuous.mk fun A hA hνA ↦ ?_
-      have hν_int : ∫⁻ x in A, ν.rnDeriv (μ + ν) x ∂(μ + ν) = 0 := by
-        rw [Measure.setLIntegral_rnDeriv' (Measure.AbsolutelyContinuous.rfl.add_right' μ) hA, hνA]
-      have hae0 : ∀ᵐ x ∂(μ + ν).restrict A, ν.rnDeriv (μ + ν) x = 0 :=
-        (lintegral_eq_zero_iff (ν.measurable_rnDeriv (μ + ν))).mp hν_int
-      have hAS : (μ + ν) (A \ S) = 0 := by
-        rw [ae_restrict_iff' hA, ae_iff] at hae0
-        refine measure_mono_null (fun x hx ↦ ?_) hae0
-        intro himp
-        exact hx.2 (himp hx.1)
-      have hle : μ (A \ S) ≤ (μ + ν) (A \ S) := Measure.le_add_right le_rfl (A \ S)
-      have hμAS : μ (A \ S) = 0 := le_antisymm (hle.trans hAS.le) bot_le
-      refine le_antisymm ?_ bot_le
-      calc μ A ≤ μ (A ∩ S) + μ (A \ S) := measure_le_inter_add_sdiff μ A S
-        _ ≤ μ S + μ (A \ S) := add_le_add_left (measure_mono Set.inter_subset_right) _
-        _ = 0 := by rw [hμS0, hμAS, add_zero]
-    have hS_int : ∫⁻ x in S, perspectiveFDivIntegrand f 1
-        ((μ.rnDeriv (μ + ν) x).toReal) ((ν.rnDeriv (μ + ν) x).toReal) ∂(μ + ν) = ⊤ := by
-      have hcongr : Set.EqOn
-          (fun x ↦ perspectiveFDivIntegrand f 1
-            ((μ.rnDeriv (μ + ν) x).toReal) ((ν.rnDeriv (μ + ν) x).toReal))
-          (fun x ↦ ENNReal.ofReal ((μ.rnDeriv (μ + ν) x).toReal) * ⊤) S := by
-        intro x hx
-        dsimp only
-        have hqx : (ν.rnDeriv (μ + ν) x).toReal = 0 := by
-          have hx0 : ν.rnDeriv (μ + ν) x = 0 := hx
-          rw [hx0, ENNReal.toReal_zero]
-        rw [hqx]
-        rcases (ENNReal.toReal_nonneg (a := μ.rnDeriv (μ + ν) x)).eq_or_lt with hp0 | hp_pos
-        · rw [← hp0, perspectiveFDivIntegrand_zero_zero, ENNReal.ofReal_zero, zero_mul]
-        · rw [perspectiveFDivIntegrand_of_nonpos_right_of_pos_left f 1 hp_pos le_rfl, hdual_top]
-      rw [setLIntegral_congr_fun hS_meas hcongr,
-        lintegral_mul_const ⊤ (f := fun x ↦ ENNReal.ofReal ((μ.rnDeriv (μ + ν) x).toReal))
-          (ENNReal.measurable_ofReal.comp (μ.measurable_rnDeriv (μ + ν)).ennreal_toReal)]
-      have hμ_int : ∫⁻ x in S, ENNReal.ofReal ((μ.rnDeriv (μ + ν) x).toReal) ∂(μ + ν) = μ S := by
-        have hae : (fun x ↦ ENNReal.ofReal ((μ.rnDeriv (μ + ν) x).toReal)) =ᵐ[(μ + ν).restrict S]
-            μ.rnDeriv (μ + ν) :=
-          ae_restrict_of_ae ((μ.rnDeriv_ne_top (μ + ν)).mono fun _ hx ↦ ENNReal.ofReal_toReal hx)
-        rw [lintegral_congr_ae hae,
-          Measure.setLIntegral_rnDeriv' (Measure.AbsolutelyContinuous.rfl.add_right ν) hS_meas]
-      rw [hμ_int]
-      exact ENNReal.mul_top hμS_ne
-    exact top_unique (hS_int ▸ setLIntegral_le_lintegral S _)
+  rw [perspectiveFDiv_eq_csiszarFDiv hcvx (by simp), csiszarFDiv_mul_log]
 
 private lemma convexOn_half_sqrt_sub_one_sq :
     ConvexOn ℝ (Set.Ioi (0 : ℝ)) (fun t : ℝ ↦ (1 / 2 : ℝ) * (Real.sqrt t - 1) ^ 2) := by
@@ -977,7 +783,9 @@ theorem perspectiveFDiv_jensenShannon_eq_jensenShannonDiv (μ ν : Measure α)
           simpa using (hc0.mono_left nhdsWithin_le_nhds).sub
             ((tendsto_id.sub tendsto_const_nhds).const_mul (1 : ℝ) |>.mono_left nhdsWithin_le_nhds)
         exact tendsto_nhds_unique
-          ((tendsto_fDivShifted_nhdsGT_zero_local hcvx_kl (by simp) ha1).congr' hev)
+          (((continuousOn_fDivShifted hcvx_kl (by simp) ha1 0
+            (mem_Ici.mpr le_rfl)).tendsto.mono_left
+            (nhdsWithin_mono 0 Ioi_subset_Ici_self)).congr' hev)
           (ENNReal.continuous_ofReal.tendsto 1 |>.comp hlim)
       have hnn0 : 0 ≤ (1 / 2 : ℝ) * ((q / 2) * 1) := by positivity
       have hnn2 : 0 ≤ (1 / 2 : ℝ) * ((q / 2) * (q / (q / 2) * Real.log (q / (q / 2))) -
@@ -1042,7 +850,9 @@ theorem perspectiveFDiv_jensenShannon_eq_jensenShannonDiv (μ ν : Measure α)
           simpa using (hc0.mono_left nhdsWithin_le_nhds).sub
             ((tendsto_id.sub tendsto_const_nhds).const_mul (1 : ℝ) |>.mono_left nhdsWithin_le_nhds)
         exact tendsto_nhds_unique
-          ((tendsto_fDivShifted_nhdsGT_zero_local hcvx_kl (by simp) ha1).congr' hev)
+          (((continuousOn_fDivShifted hcvx_kl (by simp) ha1 0
+            (mem_Ici.mpr le_rfl)).tendsto.mono_left
+            (nhdsWithin_mono 0 Ioi_subset_Ici_self)).congr' hev)
           (ENNReal.continuous_ofReal.tendsto 1 |>.comp hlim)
       rw [h0, ← ENNReal.ofReal_mul hr_pos'.le, ← ENNReal.ofReal_mul (by norm_num),
         ← ENNReal.ofReal_mul (by norm_num),
@@ -1066,7 +876,7 @@ theorem perspectiveFDiv_fintype_of_subgrad {β : Type*} [MeasurableSpace β] [Fi
   have hμξ : μ ≪ ξ := Measure.AbsolutelyContinuous.mk fun s _ hξs ↦ by
     have hs_eq : s = ∅ := by
       by_contra hne
-      obtain ⟨x, hx⟩ := Set.nonempty_iff_ne_empty.mpr hne
+      obtain ⟨x, hx⟩ := Set.ne_empty_iff_nonempty.mp hne
       have h1 : (1 : ℝ≥0∞) ≤ ξ s :=
         (Measure.count_singleton x).symm.trans_le (measure_mono (Set.singleton_subset_iff.mpr hx))
       exact one_ne_zero (le_antisymm (h1.trans_eq hξs) bot_le)
@@ -1074,7 +884,7 @@ theorem perspectiveFDiv_fintype_of_subgrad {β : Type*} [MeasurableSpace β] [Fi
   have hνξ : ν ≪ ξ := Measure.AbsolutelyContinuous.mk fun s _ hξs ↦ by
     have hs_eq : s = ∅ := by
       by_contra hne
-      obtain ⟨x, hx⟩ := Set.nonempty_iff_ne_empty.mpr hne
+      obtain ⟨x, hx⟩ := Set.ne_empty_iff_nonempty.mp hne
       have h1 : (1 : ℝ≥0∞) ≤ ξ s :=
         (Measure.count_singleton x).symm.trans_le (measure_mono (Set.singleton_subset_iff.mpr hx))
       exact one_ne_zero (le_antisymm (h1.trans_eq hξs) bot_le)

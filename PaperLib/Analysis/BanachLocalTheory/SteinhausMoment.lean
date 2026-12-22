@@ -36,6 +36,12 @@ and Kluyver's Bessel $J_0$ integral formula for the scalar $L^1$ Steinhaus avera
   `BanachLocalTheory.kluyver_steinhaus_integral`, `BanachLocalTheory.kluyver_steinhausMoment_one`:
   Kluyver's Bessel $J_0$ integral formula for
   $\mathbb{E}_{z \in \mathbb{T}^\iota} |\sum_{i \in \iota} a_i z_i|$.
+
+## References
+
+* Nicolás Caro-Montoya, Daniel Núñez-Alarcón, Diana Serrano-Rodríguez, *The sharp constants in
+  the real anisotropic Littlewood's $\boldsymbol{4 / 3}$ inequality and applications*,
+  arXiv:2407.06804 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -55,7 +61,7 @@ variable {ι κ E : Type*} [Fintype ι] [Fintype κ]
   [SeminormedAddCommGroup E] [NormedSpace ℂ E]
 
 private lemma continuous_coe_circle : Continuous fun z : Circle ↦ (z : ℂ) :=
-  continuous_subtype_val.comp (continuous_id (X := Circle))
+  continuous_subtypeVal.comp (continuous_id (X := Circle))
 
 private lemma continuous_steinhausSum (y : ι → E) :
     Continuous fun z : ι → Circle ↦ ∑ i : ι, (z i : ℂ) • y i :=

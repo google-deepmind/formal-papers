@@ -231,51 +231,51 @@ theorem IsRealTree.image_Icc_eq_metricSegment {γ : ℝ → T} {x y : T}
 /-- The unique point on `Metric.metricSegment T x y` at distance $s \in [0, \mathrm{dist}(x, y)]$
 from $x$. -/
 noncomputable def IsRealTree.pointAtDist (x y : T) (s : Set.Icc (0 : ℝ) (dist x y)) : T :=
-  (IsRealTree.existsUnique_mem_metricSegment_dist_eq x y s.2).choose
+  (IsRealTree.existsUnique_mem_metricSegment_dist_eq x y s.property).choose
 
 /-- Definitional unfolding of `Metric.IsRealTree.pointAtDist`. -/
 theorem IsRealTree.pointAtDist_def (x y : T) (s : Set.Icc (0 : ℝ) (dist x y)) :
     IsRealTree.pointAtDist x y s =
-      (IsRealTree.existsUnique_mem_metricSegment_dist_eq x y s.2).choose := rfl
+      (IsRealTree.existsUnique_mem_metricSegment_dist_eq x y s.property).choose := rfl
 
 /-- `Metric.IsRealTree.pointAtDist x y s` belongs to `Metric.metricSegment T x y`. -/
 theorem IsRealTree.pointAtDist_mem_metricSegment (x y : T) (s : Set.Icc (0 : ℝ) (dist x y)) :
     IsRealTree.pointAtDist x y s ∈ metricSegment T x y :=
-  (IsRealTree.existsUnique_mem_metricSegment_dist_eq x y s.2).choose_spec.1.1
+  (IsRealTree.existsUnique_mem_metricSegment_dist_eq x y s.property).choose_spec.1.1
 
 /-- The distance from $x$ to `Metric.IsRealTree.pointAtDist x y s` equals $s$. -/
 @[simp, grind =]
 theorem IsRealTree.dist_left_pointAtDist (x y : T) (s : Set.Icc (0 : ℝ) (dist x y)) :
-    dist x (IsRealTree.pointAtDist x y s) = s.1 :=
-  (IsRealTree.existsUnique_mem_metricSegment_dist_eq x y s.2).choose_spec.1.2
+    dist x (IsRealTree.pointAtDist x y s) = s.val :=
+  (IsRealTree.existsUnique_mem_metricSegment_dist_eq x y s.property).choose_spec.1.2
 
 /-- The distance from `Metric.IsRealTree.pointAtDist x y s` to $y$ equals
 $\mathrm{dist}(x, y) - s$. -/
 @[simp, grind =]
 theorem IsRealTree.dist_pointAtDist_right (x y : T) (s : Set.Icc (0 : ℝ) (dist x y)) :
-    dist (IsRealTree.pointAtDist x y s) y = dist x y - s.1 := by
+    dist (IsRealTree.pointAtDist x y s) y = dist x y - s.val := by
   have h := mem_metricSegment_iff.mp (IsRealTree.pointAtDist_mem_metricSegment x y s)
   linarith [IsRealTree.dist_left_pointAtDist x y s]
 
 /-- Uniqueness characterization of `Metric.IsRealTree.pointAtDist x y s`. -/
 theorem IsRealTree.eq_pointAtDist_of_mem_metricSegment {x y z : T}
-    {s : Set.Icc (0 : ℝ) (dist x y)} (hz : z ∈ metricSegment T x y) (hdz : dist x z = s.1) :
+    {s : Set.Icc (0 : ℝ) (dist x y)} (hz : z ∈ metricSegment T x y) (hdz : dist x z = s.val) :
     z = IsRealTree.pointAtDist x y s :=
-  (IsRealTree.existsUnique_mem_metricSegment_dist_eq x y s.2).unique ⟨hz, hdz⟩
+  (IsRealTree.existsUnique_mem_metricSegment_dist_eq x y s.property).unique ⟨hz, hdz⟩
     ⟨IsRealTree.pointAtDist_mem_metricSegment x y s, IsRealTree.dist_left_pointAtDist x y s⟩
 
 /-- Canonical isometric equivalence `[0, dist x y] ≃ᵢ metricSegment T x y` in a metric tree $T$. -/
 noncomputable def IsRealTree.metricSegmentIsometryEquiv (x y : T) :
     Set.Icc (0 : ℝ) (dist x y) ≃ᵢ metricSegment T x y where
   toFun s := ⟨IsRealTree.pointAtDist x y s, IsRealTree.pointAtDist_mem_metricSegment x y s⟩
-  invFun z := ⟨dist x z.1, dist_nonneg, by
-    have hz := mem_metricSegment_iff.mp z.2
-    have h2 : 0 ≤ dist z.1 y := dist_nonneg
+  invFun z := ⟨dist x z.val, dist_nonneg, by
+    have hz := mem_metricSegment_iff.mp z.property
+    have h2 : 0 ≤ dist z.val y := dist_nonneg
     linarith⟩
   left_inv s := Subtype.ext (IsRealTree.dist_left_pointAtDist x y s)
-  right_inv z := Subtype.ext (IsRealTree.eq_pointAtDist_of_mem_metricSegment z.2 rfl).symm
+  right_inv z := Subtype.ext (IsRealTree.eq_pointAtDist_of_mem_metricSegment z.property rfl).symm
   isometry_toFun := Isometry.of_dist_eq fun s t ↦ by
-    change dist (IsRealTree.pointAtDist x y s) (IsRealTree.pointAtDist x y t) = dist s.1 t.1
+    change dist (IsRealTree.pointAtDist x y s) (IsRealTree.pointAtDist x y t) = dist s.val t.val
     rw [IsRealTree.dist_eq_abs_sub_of_mem_metricSegment
       (IsRealTree.pointAtDist_mem_metricSegment x y s)
       (IsRealTree.pointAtDist_mem_metricSegment x y t),
@@ -284,7 +284,7 @@ noncomputable def IsRealTree.metricSegmentIsometryEquiv (x y : T) :
 /-- Definitional unfolding of `Metric.IsRealTree.metricSegmentIsometryEquiv`. -/
 theorem IsRealTree.metricSegmentIsometryEquiv_def (x y : T)
     (s : Set.Icc (0 : ℝ) (dist x y)) :
-    (IsRealTree.metricSegmentIsometryEquiv x y s).1 = IsRealTree.pointAtDist x y s := rfl
+    (IsRealTree.metricSegmentIsometryEquiv x y s).val = IsRealTree.pointAtDist x y s := rfl
 
 /-- Evaluating `Metric.IsRealTree.metricSegmentIsometryEquiv x y` at $s$ yields
 `Metric.IsRealTree.pointAtDist x y s` in $T$. -/
@@ -298,7 +298,7 @@ $\mathrm{dist}(x, z) \in [0, \mathrm{dist}(x, y)]$. -/
 @[simp, grind =]
 theorem IsRealTree.metricSegmentIsometryEquiv_symm_apply_coe (x y : T)
     (z : metricSegment T x y) :
-    ((IsRealTree.metricSegmentIsometryEquiv x y).symm z : ℝ) = dist x z.1 := rfl
+    ((IsRealTree.metricSegmentIsometryEquiv x y).symm z : ℝ) = dist x z.val := rfl
 
 private lemma dist_le_of_mem_metricSegment_mul {x y x₀ z w : T} {s : ℝ}
     (hs : s ∈ Set.Icc (0 : ℝ) 1)
@@ -455,18 +455,18 @@ theorem continuous_realTreeContract (x₀ : T) :
 
 /-- Joint continuity of `Metric.realTreeContract x₀` restricted to $[0, 1] \times T$. -/
 theorem continuous_realTreeContract_Icc (x₀ : T) :
-    Continuous (fun p : Set.Icc (0 : ℝ) 1 × T ↦ realTreeContract x₀ p.1.1 p.2) :=
+    Continuous (fun p : Set.Icc (0 : ℝ) 1 × T ↦ realTreeContract x₀ p.1.val p.2) :=
   (continuous_realTreeContract x₀).comp
-    ((continuous_subtype_val.comp continuous_fst).prodMk continuous_snd)
+    ((continuous_subtypeVal.comp continuous_fst).prodMk continuous_snd)
 
 /-- Every nonempty metric tree (`Metric.IsRealTree`) is contractible (`ContractibleSpace`). -/
 theorem IsRealTree.contractibleSpace [Nonempty T] : ContractibleSpace T := by
   obtain ⟨x₀⟩ := (inferInstance : Nonempty T)
   rw [contractible_iff_id_nullhomotopic]
   refine ⟨x₀, ⟨{
-    toFun := fun p ↦ realTreeContract x₀ (1 - p.1.1) p.2
+    toFun := fun p ↦ realTreeContract x₀ (1 - p.1.val) p.2
     continuous_toFun := (continuous_realTreeContract x₀).comp
-      ((continuous_const.sub (continuous_subtype_val.comp continuous_fst)).prodMk continuous_snd)
+      ((continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).prodMk continuous_snd)
     map_zero_left := fun x ↦ by simp
     map_one_left := fun x ↦ by simp }⟩⟩
 
@@ -496,14 +496,15 @@ metric tree (`Metric.IsRealTree`). -/
 instance instIsRealTreeIcc (a b : ℝ) : IsRealTree (Set.Icc a b) where
   exists_isGeodesicSegment x y := by
     let γ : ℝ → Set.Icc a b := fun t ↦
-      ⟨AffineMap.lineMap x.1 y.1 (max 0 (min 1 t)), by
+      ⟨AffineMap.lineMap x.val y.val (max 0 (min 1 t)), by
         have hs0 : 0 ≤ max 0 (min 1 t) := le_max_left _ _
         have hs1 : max 0 (min 1 t) ≤ 1 := max_le zero_le_one (min_le_left _ _)
         rw [AffineMap.lineMap_apply_ring']
-        exact ⟨by nlinarith [x.2.1, y.2.1], by nlinarith [x.2.2, y.2.2]⟩⟩
+        exact ⟨by nlinarith [x.property.1, y.property.1], by nlinarith [x.property.2,
+            y.property.2]⟩⟩
     refine ⟨γ, Subtype.ext (by simp [γ]), Subtype.ext (by simp [γ]), fun s hs t ht ↦ ?_⟩
-    change dist (AffineMap.lineMap x.1 y.1 (max 0 (min 1 s)))
-      (AffineMap.lineMap x.1 y.1 (max 0 (min 1 t))) = |s - t| * dist x.1 y.1
+    change dist (AffineMap.lineMap x.val y.val (max 0 (min 1 s)))
+      (AffineMap.lineMap x.val y.val (max 0 (min 1 t))) = |s - t| * dist x.val y.val
     rw [min_eq_right hs.2, max_eq_right hs.1, min_eq_right ht.2, max_eq_right ht.1,
       dist_lineMap_lineMap, Real.dist_eq]
   isGromovHyperbolicWith_zero := isGromovHyperbolicWith_zero_real.subtype _
@@ -526,13 +527,13 @@ theorem not_isRealTree_pair_zero_one :
   have hd01 : dist (⟨0, by simp⟩ : ({0, 1} : Set ℝ)) ⟨1, by simp⟩ = 1 := by
     change dist (0 : ℝ) 1 = 1
     norm_num [Real.dist_eq]
-  rcases m.2 with hm | hm
+  rcases m.property with hm | hm
   · have h0 : dist m ⟨0, by simp⟩ = 0 := by
-      change dist m.1 (0 : ℝ) = 0
+      change dist m.val (0 : ℝ) = 0
       rw [hm, dist_self]
     linarith
   · have h1 : dist m ⟨1, by simp⟩ = 0 := by
-      change dist m.1 (1 : ℝ) = 0
+      change dist m.val (1 : ℝ) = 0
       rw [Set.mem_singleton_iff.mp hm, dist_self]
     linarith
 

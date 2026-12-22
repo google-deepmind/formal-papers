@@ -43,6 +43,21 @@ of second-order arithmetic $\mathcal{L}_2^{\mathrm{exp}} = (0, 1, +, \cdot, 2^x,
   subsystems, plus standard-model satisfaction (`modelsRCA0Star_nat_univ`, `modelsRCA0_nat_univ`,
   `modelsACA0_nat_univ`) and empty-family refutation (`not_modelsDelta1CA_nat_empty`,
   `not_modelsRCA0Star_nat_empty`, `not_modelsRCA0_nat_empty`, `not_modelsACA0_nat_empty`).
+
+## References
+
+* Stephen G. Simpson (2009), Subsystems of Second Order Arithmetic (2nd ed., Cambridge
+  University Press), for L2 syntax/semantics, RCA₀, ACA₀, Σ⁰₁-CA / ranges of injections, and
+  König's lemma in ACA₀.
+* Stephen G. Simpson and Rick L. Smith (1986), Factorization of polynomials and Σ⁰₁ induction,
+  Annals of Pure and Applied Logic 31, 289–306, for L2^exp, RCA₀*, and elementary-cut
+  nonstandard models.
+* Saharon Shelah (1988), Primitive recursive bounds for van der Waerden numbers, Journal of the
+  American Mathematical Society 1(3), 683–697, for the single-induction proof of Hales–Jewett
+  and finite van der Waerden in IΣ⁰₁.
+* Jeffry L. Hirst (1987), Combinatorics in Subsystems of Second Order Arithmetic (PhD thesis,
+  Pennsylvania State University), for the equivalence RT¹_{<∞} ↔ BΣ⁰₂ (refined to RCA₀* by Keita
+  Yokoyama)
 -/
 
 @[expose] public section

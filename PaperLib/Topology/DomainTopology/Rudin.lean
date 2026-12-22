@@ -53,6 +53,11 @@ the domain-topology hierarchy, and `[Nontrivial]` separating witnesses.
   `TopologicalSpace.isWellFilteredSpace_cocountableSetNat`,
   `TopologicalSpace.not_quasiSober_cocountableSetNat`: `[Nontrivial]` positive and negative
   separation witnesses.
+
+## References
+
+* Wei Luan, Qingguo Li, *Function spaces, web spaces, and Lawson-compactness in Domain Theory*,
+  arXiv:2609.11671 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -259,12 +264,12 @@ theorem exists_minimalHitCloseds_subset {ℱ : Set (Set X)} (hK : ∀ K ∈ ℱ,
       by_contra hdisj
       rw [not_nonempty_iff_eq_empty, Set.inter_comm, ← disjoint_iff_inter_eq_empty] at hdisj
       have hdir𝒞 : Directed (· ⊇ ·) (fun D : 𝒞 ↦ (D : Set X)) := fun D₁ D₂ ↦ by
-        rcases h𝒞chain.total D₁.2 D₂.2 with h | h
+        rcases h𝒞chain.total D₁.property D₂.property with h | h
         · exact ⟨D₁, Subset.rfl, h⟩
         · exact ⟨D₂, h, Subset.rfl⟩
       obtain ⟨D, hDdisj⟩ := (hK K hKmem).elim_directed_family_closed (fun D : 𝒞 ↦ (D : Set X))
-        (fun D ↦ (h𝒞𝒮 D.2).1.1) hdisj hdir𝒞
-      exact not_disjoint_iff_nonempty_inter.mpr ((h𝒞𝒮 D.2).1.2 K hKmem) hDdisj.symm
+        (fun D ↦ (h𝒞𝒮 D.property).1.1) hdisj hdir𝒞
+      exact not_disjoint_iff_nonempty_inter.mpr ((h𝒞𝒮 D.property).1.2 K hKmem) hDdisj.symm
     · obtain ⟨D₀, hD₀⟩ := h𝒞ne
       exact (sInter_subset_of_mem hD₀).trans (h𝒞𝒮 hD₀).2
   obtain ⟨A, hAC, hAmin⟩ := hzorn
@@ -514,7 +519,7 @@ theorem isKFSet_closure_iff {A : Set X} : IsKFSet (closure A) ↔ IsKFSet A := b
   refine ⟨fun h ↦ ?_, IsKFSet.closure⟩
   obtain ⟨hAne, ℱ, hℱ, hK, hAcl⟩ := h
   rw [closure_closure] at hAcl
-  exact ⟨nonempty_iff_ne_empty.mpr (fun hAe ↦ by simp [hAe] at hAne), ℱ, hℱ, hK, hAcl⟩
+  exact ⟨closure_nonempty_iff.mp hAne, ℱ, hℱ, hK, hAcl⟩
 
 /-- The image of a KF-set under a continuous map is a KF-set. -/
 theorem IsKFSet.image {Y : Type*} [TopologicalSpace Y] {f : X → Y} (hf : Continuous f)
@@ -849,9 +854,9 @@ theorem isCompact_cocountableSetNat_iff_finite {K : Set CocountableSetNat} :
   by_contra hinf
   have hKinf : K.Infinite := hinf
   let f : ℕ ↪ K := hKinf.natEmbedding
-  let S : Set CocountableSetNat := Set.range (fun n : ℕ ↦ (f n).1)
+  let S : Set CocountableSetNat := Set.range (fun n : ℕ ↦ (f n).val)
   have hS_cnt : S.Countable := countable_range _
-  let U : ℕ → Set CocountableSetNat := fun n ↦ Sᶜ ∪ {(f n).1}
+  let U : ℕ → Set CocountableSetNat := fun n ↦ Sᶜ ∪ {(f n).val}
   have hU_open : ∀ n, IsOpen (U n) := fun n ↦ by
     rw [isOpen_cocountableSetNat_iff]
     refine Or.inr (hS_cnt.mono fun x hx ↦ ?_)
@@ -864,7 +869,7 @@ theorem isCompact_cocountableSetNat_iff_finite {K : Set CocountableSetNat} :
     · exact mem_iUnion.mpr ⟨0, Or.inl hxS⟩
   obtain ⟨t, ht⟩ := hK.elim_finite_subcover U hU_open hcov
   let m : ℕ := t.sup id + 1
-  have hmU : (f m).1 ∈ ⋃ n ∈ t, U n := ht (f m).2
+  have hmU : (f m).val ∈ ⋃ n ∈ t, U n := ht (f m).property
   obtain ⟨n, hnt, hmn⟩ := mem_iUnion₂.mp hmU
   rcases hmn with hnotS | heq
   · exact hnotS ⟨m, rfl⟩

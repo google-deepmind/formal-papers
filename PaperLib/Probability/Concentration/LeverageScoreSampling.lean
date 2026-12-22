@@ -44,6 +44,11 @@ polar orthonormalization, `(1 ± ε)` subspace embeddings, Ritz residuals, and `
   `Matrix.subspaceEmbedding_residual_norm_sq_bounds`, `Matrix.leverageScore_witness_fin_two`,
   `Matrix.leverageScore_subspaceEmbedding_witness_fin_two`,
   `Matrix.probReal_leverageScore_exists_kernel_witness_fin_two`
+
+## References
+
+* Francesco Hrobat, Yuji Nakatsukasa, *Solving a sequence of eigenvalue problems using snapshot
+  and row subsampling*, arXiv:2610.19326 (2026) (source licensed under CC BY 4.0).
 -/
 public section
 noncomputable section

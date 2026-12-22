@@ -48,6 +48,11 @@ characterizations of derivation closedness under standard Lean axioms.
 
 * Komatsu (1973), Section 2 (`(M.2)'`, Roumieu and Beurling classes).
 * Rainer–Schindl (2014), Proposition 2.12 (6) and Proposition 4.6 (6).
+
+## References
+
+* Gerhard Schindl, *On equivalent reformulations of condition derivation closedness*,
+  arXiv:2610.06868 (2026) (source licensed under CC BY 4.0).
 -/
 
 open Filter Finset Function Metric Set Topology

@@ -23,6 +23,12 @@ for solutions of the Sturm–Liouville equation `-y'' + q(x) y = ρ² y` with `q
    singularity `dslope` form valid at `ρ = 0`), together with the corresponding identities for the
    Savchuk–Shkalikov fundamental basis `{C, S}` when `q` is real-valued.
 3. Exact vanishing of all NSBF coefficients for the zero potential.
+
+## References
+
+* Vladislav V. Kravchenko, L. Estefania Murcia-Lozano, Nikolaos Pallikarakis, *Neumann series of
+  Bessel functions in direct and inverse spherically symmetric transmission eigenvalue
+  problems*, arXiv:2507.16554 (2025) (source licensed under CC BY 4.0).
 -/
 
 open Complex Filter MeasureTheory Set Topology

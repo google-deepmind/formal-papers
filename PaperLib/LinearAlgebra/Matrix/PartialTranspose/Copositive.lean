@@ -64,6 +64,8 @@ Lean axioms.
   DOI: `10.1007/978-3-642-34369-8`.
 * R. Bhatia, *Positive Definite Matrices*, Princeton University Press, 2007.
   DOI: `10.1515/9781400827787`.
+* Yongtao Li, Weijun Liu, Yang Huang, *A new matrix inequality involving partial traces*,
+  arXiv:2002.09649 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

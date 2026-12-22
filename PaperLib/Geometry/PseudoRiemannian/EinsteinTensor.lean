@@ -15,7 +15,10 @@ import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.Geometry.Manifold.VectorField.CoordinateFrame
@@ -47,6 +50,11 @@ smooth nondegenerate metric constructors on open subsets of normed spaces and `F
 - `TopologicalSpace.Opens.contMDiffNondegenerateMetricOfBilin`,
   `TopologicalSpace.Opens.contMDiffNondegenerateMetricOfMatrix`, and coordinate-jet bridges on
   open coordinate domains.
+
+## References
+
+* Andronikos Paliathanasis, *Exact Anti-Self-Dual four-manifolds with a Killing symmetry by
+  similarity transformations*, arXiv:2105.07802 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -603,7 +611,8 @@ theorem IsLeviCivitaConnection.lieDerivMetric_localFrame_eq_lieDerivOfJet
       refine Finset.sum_congr rfl fun r _ ↦ ?_
       rw [map_smul, mfderiv_extChartAt_localFrame_trivializationAt b x₀ hy r]
       rfl
-    rw [heq.mvfderiv_eq, mvfderiv_apply_eq_mfderiv_apply, hmf]
+    rw [heq.mvfderiv_eq, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, hmf,
+      NormedSpace.fromTangentSpace_apply]
     refine ((ContinuousLinearMap.comp_apply _ _ _).trans
       (congrArg (fderiv ℝ _ (extChartAt I x₀ y)) hVsum)).trans ?_
     rw [hcomp_eq.fderiv_eq, map_sum]
@@ -651,7 +660,7 @@ private lemma contMDiffAt_tangentBilinOfModel (U : Opens E) (G : E → E →L[�
     ContMDiffAt 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) ∞
       (fun y : E ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ) y (tangentBilinOfModel G y))
       (x : E) := by
-  have hGAt : ContDiffAt ℝ ∞ G (x : E) := hG.contDiffAt (U.isOpen.mem_nhds x.2)
+  have hGAt : ContDiffAt ℝ ∞ G (x : E) := hG.contDiffAt (U.isOpen.mem_nhds x.property)
   rw [contMDiffAt_section_iff]
   refine hGAt.contMDiffAt.congr_of_eventuallyEq (Filter.Eventually.of_forall fun y ↦ ?_)
   have hyb : y ∈ (trivializationAt E (TangentSpace 𝓘(ℝ, E)) (x : E)).baseSet := by simp
@@ -682,7 +691,7 @@ def contMDiffNondegenerateMetricOfBilin (U : Opens E) (G : E → E →L[ℝ] E �
         rw [ContinuousLinearMap.toBilinForm_apply, ContinuousLinearMap.toBilinForm_apply,
           restrictOpenTangentSpaceBilinear_apply, restrictOpenTangentSpaceBilinear_apply,
           tangentBilinOfModel_apply, tangentBilinOfModel_apply]
-        exact (hsym x.1 x.2).eq _ _⟩
+        exact (hsym x.val x.property).eq _ _⟩
     exact key
   nondegenerate x := by
     have key :
@@ -690,15 +699,15 @@ def contMDiffNondegenerateMetricOfBilin (U : Opens E) (G : E → E →L[ℝ] E �
       by
       let eT : TangentSpace 𝓘(ℝ, E) x ≃L[ℝ] E :=
         (tangentSpaceOpenEquiv (I := 𝓘(ℝ, E)) x).trans
-          (NormedSpace.fromTangentSpace (𝕜 := ℝ) x.1)
+          (NormedSpace.fromTangentSpace (𝕜 := ℝ) x.val)
       have heq : (restrictOpenTangentSpaceBilinear (tangentBilinOfModel G) U x).toBilinForm =
-          (G x.1).toBilinForm.congr eT.symm.toLinearEquiv := by
+          (G x.val).toBilinForm.congr eT.symm.toLinearEquiv := by
         ext v w
         rw [ContinuousLinearMap.toBilinForm_apply, LinearMap.BilinForm.congr_apply,
           restrictOpenTangentSpaceBilinear_apply, tangentBilinOfModel_apply]
         rfl
       rw [heq]
-      exact (hnd x.1 x.2).congr _
+      exact (hnd x.val x.property).congr _
     exact key
 
 omit [FiniteDimensional ℝ E] in
@@ -874,7 +883,7 @@ private lemma chartMetric_contMDiffNondegenerateMetricOfMatrix_basis_eventuallyE
     (fun z ↦ (contMDiffNondegenerateMetricOfMatrix U M hM hsym hdet).chartMetric x₀ z
         (Pi.basisFun ℝ (Fin n) p) (Pi.basisFun ℝ (Fin n) q)) =ᶠ[𝓝 (x : Fin n → ℝ)]
       fun z ↦ M z p q := by
-  filter_upwards [U.isOpen.mem_nhds x.2] with z hz
+  filter_upwards [U.isOpen.mem_nhds x.property] with z hz
   rw [contMDiffNondegenerateMetricOfMatrix,
     chartMetric_contMDiffNondegenerateMetricOfBilin U _ _ _ _ x₀ hz,
     matrixToCLMBilin_apply]
@@ -884,11 +893,6 @@ omit [FiniteDimensional ℝ E] in
 private lemma extChartAt_opens_mem_source (U : Opens E) (x₀ x : U) :
     x ∈ (extChartAt 𝓘(ℝ, E) x₀).source := by
   simp [Opens.chartAt_eq, OpenPartialHomeomorph.subtypeRestr_def]
-
-omit [FiniteDimensional ℝ E] in
-private lemma extChartAt_opens_apply (U : Opens E) (x₀ x : U) :
-    extChartAt 𝓘(ℝ, E) x₀ x = (x : E) := by
-  simp [extChartAt, Opens.chartAt_eq, OpenPartialHomeomorph.subtypeRestr_def]
 
 omit [FiniteDimensional ℝ E] in
 private lemma extChartAt_opens_mem_interior (U : Opens E) (x₀ x : U) :
@@ -926,7 +930,7 @@ private lemma fderiv2_chartMetric_matrix (U : Opens (Fin n → ℝ))
         (Pi.basisFun ℝ (Fin n) p) (Pi.basisFun ℝ (Fin n) q))
       z (Pi.basisFun ℝ (Fin n) c)) =ᶠ[𝓝 (x : Fin n → ℝ)]
       fun z ↦ fderiv ℝ (fun z' ↦ M z' p q) z (Pi.single c 1) := by
-    filter_upwards [U.isOpen.mem_nhds x.2] with z hz
+    filter_upwards [U.isOpen.mem_nhds x.property] with z hz
     rw [(chartMetric_contMDiffNondegenerateMetricOfMatrix_basis_eventuallyEq U M hM hsym hdet x₀
       ⟨z, hz⟩ p q).fderiv_eq, Pi.basisFun_apply]
   rw [hinner.fderiv_eq, Pi.basisFun_apply]
@@ -958,7 +962,7 @@ theorem ricciTensor_contMDiffNondegenerateMetricOfMatrix
   have hint := extChartAt_opens_mem_interior U x x
   rw [hcov.ricciTensor_eq_ricciOfJet (Pi.basisFun ℝ (Fin n)) hy hint j k,
     fderiv_chartMetric_matrix, fderiv2_chartMetric_matrix, extChartAt_opens_apply U x x,
-    toMatrix_chartMetric_contMDiffNondegenerateMetricOfMatrix U M hM hsym hdet x x.2]
+    toMatrix_chartMetric_contMDiffNondegenerateMetricOfMatrix U M hM hsym hdet x x.property]
 
 /-- Scalar curvature of `contMDiffNondegenerateMetricOfMatrix` at `x : U`. -/
 theorem scalarCurvature_contMDiffNondegenerateMetricOfMatrix
@@ -973,7 +977,7 @@ theorem scalarCurvature_contMDiffNondegenerateMetricOfMatrix
   have hint := extChartAt_opens_mem_interior U x x
   rw [hcov.scalarCurvature_eq_scalarCurvatureOfJet (Pi.basisFun ℝ (Fin n)) hy hint,
     fderiv_chartMetric_matrix, fderiv2_chartMetric_matrix, extChartAt_opens_apply U x x,
-    toMatrix_chartMetric_contMDiffNondegenerateMetricOfMatrix U M hM hsym hdet x x.2]
+    toMatrix_chartMetric_contMDiffNondegenerateMetricOfMatrix U M hM hsym hdet x x.property]
 
 /-- Einstein tensor of `contMDiffNondegenerateMetricOfMatrix` in the standard coordinate frame. -/
 theorem einsteinTensor_contMDiffNondegenerateMetricOfMatrix
@@ -994,7 +998,7 @@ theorem einsteinTensor_contMDiffNondegenerateMetricOfMatrix
   have hint := extChartAt_opens_mem_interior U x x
   rw [hcov.einsteinTensor_eq_einsteinOfJet (Pi.basisFun ℝ (Fin n)) hy hint j k,
     fderiv_chartMetric_matrix, fderiv2_chartMetric_matrix, extChartAt_opens_apply U x x,
-    toMatrix_chartMetric_contMDiffNondegenerateMetricOfMatrix U M hM hsym hdet x x.2]
+    toMatrix_chartMetric_contMDiffNondegenerateMetricOfMatrix U M hM hsym hdet x x.property]
 
 /-- Lowered Riemann tensor of `contMDiffNondegenerateMetricOfMatrix` in the standard coordinate
 frame. -/
@@ -1019,7 +1023,7 @@ theorem riemannTensor_contMDiffNondegenerateMetricOfMatrix
   have hint := extChartAt_opens_mem_interior U x x
   rw [hcov.riemannTensor_eq_riemannLowerOfJet (Pi.basisFun ℝ (Fin n)) hy hint i j k l,
     fderiv_chartMetric_matrix, fderiv2_chartMetric_matrix, extChartAt_opens_apply U x x,
-    toMatrix_chartMetric_contMDiffNondegenerateMetricOfMatrix U M hM hsym hdet x x.2]
+    toMatrix_chartMetric_contMDiffNondegenerateMetricOfMatrix U M hM hsym hdet x x.property]
 
 /-- Schouten tensor of `contMDiffNondegenerateMetricOfMatrix` in the standard coordinate frame. -/
 theorem schoutenTensor_contMDiffNondegenerateMetricOfMatrix
@@ -1039,7 +1043,7 @@ theorem schoutenTensor_contMDiffNondegenerateMetricOfMatrix
   have hint := extChartAt_opens_mem_interior U x x
   rw [hcov.schoutenTensor_eq_schoutenOfJet (Pi.basisFun ℝ (Fin n)) hy hint j k,
     fderiv_chartMetric_matrix, fderiv2_chartMetric_matrix, extChartAt_opens_apply U x x,
-    toMatrix_chartMetric_contMDiffNondegenerateMetricOfMatrix U M hM hsym hdet x x.2]
+    toMatrix_chartMetric_contMDiffNondegenerateMetricOfMatrix U M hM hsym hdet x x.property]
 
 /-- Lowered `(0, 4)` Weyl tensor of `contMDiffNondegenerateMetricOfMatrix` in the standard
 coordinate frame. -/
@@ -1064,7 +1068,7 @@ theorem weylTensor_contMDiffNondegenerateMetricOfMatrix
   have hint := extChartAt_opens_mem_interior U x x
   rw [hcov.weylTensor_eq_weylOfJet (Pi.basisFun ℝ (Fin n)) hy hint i j k l,
     fderiv_chartMetric_matrix, fderiv2_chartMetric_matrix, extChartAt_opens_apply U x x,
-    toMatrix_chartMetric_contMDiffNondegenerateMetricOfMatrix U M hM hsym hdet x x.2]
+    toMatrix_chartMetric_contMDiffNondegenerateMetricOfMatrix U M hM hsym hdet x x.property]
 
 /-- A vector field on `U : Opens (Fin n → ℝ)` induced by coordinate component functions
 `Vc : Fin n → (Fin n → ℝ) → ℝ`. -/
@@ -1094,8 +1098,8 @@ theorem lieDerivMetric_contMDiffNondegenerateMetricOfMatrix
   let b := Pi.basisFun ℝ (Fin n)
   have hVc_m (r : Fin n) :
       MDifferentiableAt 𝓘(ℝ, Fin n → ℝ) 𝓘(ℝ) (fun z : U ↦ Vc r (z : Fin n → ℝ)) x :=
-    ((hVc r).differentiableAt (U.isOpen.mem_nhds x.2)).mdifferentiableAt.comp x
-      ((contMDiff_subtype_val (I := 𝓘(ℝ, Fin n → ℝ)) (U := U) (n := ∞)).mdifferentiableAt
+    ((hVc r).differentiableAt (U.isOpen.mem_nhds x.property)).mdifferentiableAt.comp x
+      ((contMDiff_subtypeVal (I := 𝓘(ℝ, Fin n → ℝ)) (U := U) (n := ∞)).mdifferentiableAt
         (by simp))
   have hVeq : ∀ z : U, coordVectorField U Vc z =
       ∑ r, Vc r (z : Fin n → ℝ) •
@@ -1111,11 +1115,11 @@ theorem lieDerivMetric_contMDiffNondegenerateMetricOfMatrix
           (tangentSpaceOpenEquiv (I := 𝓘(ℝ, Fin n → ℝ)) z
             ((trivializationAt (Fin n → ℝ) (TangentSpace 𝓘(ℝ, Fin n → ℝ)) x).localFrame b a z)) =
           b a := by
-      have hsymm := tangentSpaceOpenEquiv_trivializationAt_symm U x z.2 (b a)
+      have hsymm := tangentSpaceOpenEquiv_trivializationAt_symm U x z.property (b a)
       have hz_inv : (extChartAt 𝓘(ℝ, Fin n → ℝ) x).symm (z : Fin n → ℝ) = z := by
         have hleft := (extChartAt 𝓘(ℝ, Fin n → ℝ) x).left_inv (extChartAt_opens_mem_source U x z)
         rwa [extChartAt_opens_apply U x z] at hleft
-      rw [← TauCeti.Manifold.symmL_basis_eq_localFrame b hzb a,
+      rw [← TauCeti.Manifold.symmL_basis_eq_localFrame b a,
         Bundle.Trivialization.symmL_apply _ hzb]
       rw [hz_inv] at hsymm
       exact hsymm
@@ -1141,19 +1145,19 @@ theorem lieDerivMetric_contMDiffNondegenerateMetricOfMatrix
   rw [hcov.lieDerivMetric_localFrame_eq_lieDerivOfJet b hy hint hV_m hVc_m
     (Filter.Eventually.of_forall hVeq) i j,
     fderiv_chartMetric_matrix, extChartAt_opens_apply U x x,
-    toMatrix_chartMetric_contMDiffNondegenerateMetricOfMatrix U M hM hsym hdet x x.2]
+    toMatrix_chartMetric_contMDiffNondegenerateMetricOfMatrix U M hM hsym hdet x x.property]
   have hdv (k r : Fin n) :
       mvfderiv 𝓘(ℝ, Fin n → ℝ) (fun z : U ↦ Vc r (z : Fin n → ℝ)) x
           ((trivializationAt (Fin n → ℝ) (TangentSpace 𝓘(ℝ, Fin n → ℝ)) x).localFrame b k x) =
         fderiv ℝ (Vc r) (x : Fin n → ℝ) (Pi.single k 1) := by
     have hVcd : DifferentiableAt ℝ (Vc r) (x : Fin n → ℝ) :=
-      (hVc r).differentiableAt (U.isOpen.mem_nhds x.2)
+      (hVc r).differentiableAt (U.isOpen.mem_nhds x.property)
     have harg : (tangentSpaceOpenEquiv (I := 𝓘(ℝ, Fin n → ℝ)) x
         ((trivializationAt (Fin n → ℝ) (TangentSpace 𝓘(ℝ, Fin n → ℝ)) x).localFrame b k x) :
           Fin n → ℝ) = Pi.single k 1 := by
       rw [tangentSpaceOpenEquiv_apply, localFrame_trivializationAt_self, Pi.basisFun_apply]
     exact ((mvfderiv_comp_apply x hVcd.mdifferentiableAt
-        ((contMDiff_subtype_val (I := 𝓘(ℝ, Fin n → ℝ)) (U := U) (n := ∞)).mdifferentiableAt
+        ((contMDiff_subtypeVal (I := 𝓘(ℝ, Fin n → ℝ)) (U := U) (n := ∞)).mdifferentiableAt
           (by simp)) _).trans
       (by
         rw [TauCeti.mvfderiv_eq_fderiv_apply, mfderiv_subtype_val, ContinuousLinearEquiv.coe_coe]
@@ -1200,7 +1204,7 @@ theorem isKillingField_contMDiffNondegenerateMetricOfMatrix_iff
     have hj : B j = e.localFrame (Pi.basisFun ℝ (Fin n)) j x :=
       (e.localFrame_apply_of_mem_baseSet (Pi.basisFun ℝ (Fin n)) hxb).symm
     rw [hi, hj, lieDerivMetric_contMDiffNondegenerateMetricOfMatrix hcov hVc x j i,
-      hjet x.1 x.2 j i, mul_zero]
+      hjet x.val x.property j i, mul_zero]
 
 end MatrixBridges
 

@@ -7,7 +7,9 @@ import PaperLib.Probability.Malliavin.DerivativeSkorokhod.ChainRule
 import PaperLib.Probability.Malliavin.DerivativeSkorokhod.HermiteSobolev
 import PaperLib.Probability.Malliavin.IsonormalChaos.SpectralOU
 import TauCeti.MeasureTheory.Function.Lp.Norm
-import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Linear
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 
 /-!
 # Martingale Orthogonality and Conditional Poincaré Variance Sandwich
@@ -27,6 +29,11 @@ conditional Poincaré upper variance bound on `(Fin d → ℝ, γ^d)`.
   `ProbabilityTheory.variance_le_sum_integral_coordPartial_sq`:
   conditional Poincaré variance sandwich
   `∑ k, ∫ (P_k(∂_k F))² dγ^d ≤ Var[F; γ^d] ≤ ∑ k, ∫ (∂_k F)² dγ^d`.
+
+## References
+
+* Marius Butzek, Peter Eichelsbacher, *Non-uniform Berry--Esseen bounds for Gaussian, Poisson
+  and Rademacher processes*, arXiv:2409.09439 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

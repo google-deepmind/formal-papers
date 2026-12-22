@@ -800,32 +800,33 @@ theorem hasWEP_boundedOperators (H : Type u) [NormedAddCommGroup H] [InnerProduc
     [CompleteSpace H] : HasWEP (H →L[ℂ] H) := by
   intro B _ ι hι
   have hex : ∀ F : FinSub H,
-      let _ := F.2; let _ := FiniteDimensional.completeSpace ℂ F.1
-      ∃ Φ : UCPMap B (F.1 →L[ℂ] F.1), ∀ T : H →L[ℂ] H, Φ (ι T) = compressUCP F.1 T := fun F ↦ by
-    have _ := F.2; have _ := FiniteDimensional.completeSpace ℂ F.1
-    let eF := finiteDimCLMEquivCStarMatrix F.1
-    obtain ⟨Ψ, hΨ⟩ := arveson_extension_cstarMatrix ι hι (Module.finrank ℂ F.1)
-      ((UCPMap.ofStarAlgHom eF.toStarAlgHom).comp (compressUCP F.1))
+      let _ := F.property; let _ := FiniteDimensional.completeSpace ℂ F.val
+      ∃ Φ : UCPMap B (F.val →L[ℂ] F.val), ∀ T : H →L[ℂ] H, Φ (ι T) = compressUCP F.val T :=
+          fun F ↦ by
+    have _ := F.property; have _ := FiniteDimensional.completeSpace ℂ F.val
+    let eF := finiteDimCLMEquivCStarMatrix F.val
+    obtain ⟨Ψ, hΨ⟩ := arveson_extension_cstarMatrix ι hι (Module.finrank ℂ F.val)
+      ((UCPMap.ofStarAlgHom eF.toStarAlgHom).comp (compressUCP F.val))
     exact ⟨(UCPMap.ofStarAlgHom eF.symm.toStarAlgHom).comp Ψ, fun T ↦ by simp [hΨ T]⟩
   choose Φ hΦ using hex
   have _ : Nonempty (FinSub H) := ⟨⟨⊥, inferInstance⟩⟩
   have _ : IsDirectedOrder (FinSub H) := ⟨fun F₁ F₂ ↦ by
-    have _ := F₁.2; have _ := F₂.2
-    exact ⟨⟨F₁.1 ⊔ F₂.1, inferInstance⟩,
-      (le_sup_left : F₁.1 ≤ F₁.1 ⊔ F₂.1), (le_sup_right : F₂.1 ≤ F₁.1 ⊔ F₂.1)⟩⟩
+    have _ := F₁.property; have _ := F₂.property
+    exact ⟨⟨F₁.val ⊔ F₂.val, inferInstance⟩,
+      (le_sup_left : F₁.val ≤ F₁.val ⊔ F₂.val), (le_sup_right : F₂.val ≤ F₁.val ⊔ F₂.val)⟩⟩
   let 𝒰 : Ultrafilter (FinSub H) := Ultrafilter.of Filter.atTop
   let g : B → H → H → FinSub H → ℂ := fun b x y F ↦
-    let _ := F.2; let _ := FiniteDimensional.completeSpace ℂ F.1
-    ⟪F.1.orthogonalProjectionOnto x, Φ F b (F.1.orthogonalProjectionOnto y)⟫_ℂ
+    let _ := F.property; let _ := FiniteDimensional.completeSpace ℂ F.val
+    ⟪F.val.orthogonalProjectionOnto x, Φ F b (F.val.orthogonalProjectionOnto y)⟫_ℂ
   have hg_bound (b : B) (x y : H) (F : FinSub H) : ‖g b x y F‖ ≤ ‖b‖ * ‖x‖ * ‖y‖ := by
-    have _ := F.2; have _ := FiniteDimensional.completeSpace ℂ F.1
-    have h1 := norm_inner_le_norm (𝕜 := ℂ) (F.1.orthogonalProjectionOnto x)
-      (Φ F b (F.1.orthogonalProjectionOnto y))
-    have h2 : ‖Φ F b (F.1.orthogonalProjectionOnto y)‖ ≤ ‖b‖ * ‖y‖ := ((Φ F b).le_opNorm _).trans
-      (mul_le_mul ((Φ F).norm_apply_le b) (F.1.norm_orthogonalProjectionOnto_apply_le y)
+    have _ := F.property; have _ := FiniteDimensional.completeSpace ℂ F.val
+    have h1 := norm_inner_le_norm (𝕜 := ℂ) (F.val.orthogonalProjectionOnto x)
+      (Φ F b (F.val.orthogonalProjectionOnto y))
+    have h2 : ‖Φ F b (F.val.orthogonalProjectionOnto y)‖ ≤ ‖b‖ * ‖y‖ := ((Φ F b).le_opNorm _).trans
+      (mul_le_mul ((Φ F).norm_apply_le b) (F.val.norm_orthogonalProjectionOnto_apply_le y)
         (norm_nonneg _) (norm_nonneg _))
     calc ‖g b x y F‖ ≤ ‖x‖ * (‖b‖ * ‖y‖) := h1.trans (mul_le_mul
-        (F.1.norm_orthogonalProjectionOnto_apply_le x) h2 (norm_nonneg _) (norm_nonneg _))
+        (F.val.norm_orthogonalProjectionOnto_apply_le x) h2 (norm_nonneg _) (norm_nonneg _))
       _ = ‖b‖ * ‖x‖ * ‖y‖ := by ring
   let q : B → H → H → ℂ := fun b x y ↦ limUnder (𝒰 : Filter (FinSub H)) (g b x y)
   have hq_tendsto (b : B) (x y : H) : Tendsto (g b x y) (𝒰 : Filter (FinSub H)) (𝓝 (q b x y)) := by
@@ -847,11 +848,11 @@ theorem hasWEP_boundedOperators (H : Type u) [NormedAddCommGroup H] [InnerProduc
     { toFun := fun x ↦ star (q b x y)
       map_add' := fun x₁ x₂ ↦ by
         rw [show q b (x₁ + x₂) y = q b x₁ y + q b x₂ y from hq_add fun F ↦ by
-          have _ := F.2; have _ := FiniteDimensional.completeSpace ℂ F.1
+          have _ := F.property; have _ := FiniteDimensional.completeSpace ℂ F.val
           simp only [g, map_add, inner_add_left], star_add]
       map_smul' := fun c x ↦ by
         rw [show q b (c • x) y = star c * q b x y from hq_smul fun F ↦ by
-          have _ := F.2; have _ := FiniteDimensional.completeSpace ℂ F.1
+          have _ := F.property; have _ := FiniteDimensional.completeSpace ℂ F.val
           simp only [g, map_smul, inner_smul_left, starRingEnd_apply]]
         simp only [star_mul', star_star, RingHom.id_apply, smul_eq_mul] }
   let formDual (b : B) (y : H) : StrongDual ℂ H :=
@@ -866,12 +867,12 @@ theorem hasWEP_boundedOperators (H : Type u) [NormedAddCommGroup H] [InnerProduc
       map_add' := fun y₁ y₂ ↦ ext_inner_left ℂ fun x ↦ by
         rw [hEFun_inner, inner_add_right, hEFun_inner, hEFun_inner]
         exact hq_add fun F ↦ by
-          have _ := F.2; have _ := FiniteDimensional.completeSpace ℂ F.1
+          have _ := F.property; have _ := FiniteDimensional.completeSpace ℂ F.val
           simp only [g, map_add, inner_add_right]
       map_smul' := fun c y ↦ ext_inner_left ℂ fun x ↦ by
         rw [hEFun_inner, RingHom.id_apply, inner_smul_right, hEFun_inner]
         exact hq_smul fun F ↦ by
-          have _ := F.2; have _ := FiniteDimensional.completeSpace ℂ F.1
+          have _ := F.property; have _ := FiniteDimensional.completeSpace ℂ F.val
           simp only [g, map_smul, inner_smul_right] }
   let EOp (b : B) : H →L[ℂ] H :=
     (EOpLin b).mkContinuous ‖b‖ fun y ↦ by
@@ -887,13 +888,13 @@ theorem hasWEP_boundedOperators (H : Type u) [NormedAddCommGroup H] [InnerProduc
     have hev : ∀ᶠ F in (𝒰 : Filter (FinSub H)), g (ι T) x y F = ⟪x, T y⟫_ℂ := by
       refine (Ultrafilter.of_le (Filter.atTop : Filter (FinSub H)))
         (Filter.eventually_atTop.mpr ⟨F₀, fun F hF ↦ ?_⟩)
-      have _ := F.2; have _ := FiniteDimensional.completeSpace ℂ F.1
-      have hxF : x ∈ F.1 := hF (Submodule.subset_span (by simp))
-      have hyF : y ∈ F.1 := hF (Submodule.subset_span (by simp))
-      change ⟪F.1.orthogonalProjectionOnto x, Φ F (ι T) (F.1.orthogonalProjectionOnto y)⟫_ℂ = _
+      have _ := F.property; have _ := FiniteDimensional.completeSpace ℂ F.val
+      have hxF : x ∈ F.val := hF (Submodule.subset_span (by simp))
+      have hyF : y ∈ F.val := hF (Submodule.subset_span (by simp))
+      change ⟪F.val.orthogonalProjectionOnto x, Φ F (ι T) (F.val.orthogonalProjectionOnto y)⟫_ℂ = _
       rw [hΦ F T]
-      change ⟪F.1.orthogonalProjectionOnto x,
-        F.1.orthogonalProjectionOnto (T (F.1.orthogonalProjectionOnto y : H))⟫_ℂ = ⟪x, T y⟫_ℂ
+      change ⟪F.val.orthogonalProjectionOnto x,
+        F.val.orthogonalProjectionOnto (T (F.val.orthogonalProjectionOnto y : H))⟫_ℂ = ⟪x, T y⟫_ℂ
       rw [Submodule.inner_orthogonalProjectionOnto_eq_of_mem_left,
         congr_arg Subtype.val (Submodule.orthogonalProjectionOnto_mem_subspace_eq_self ⟨x, hxF⟩),
         congr_arg Subtype.val (Submodule.orthogonalProjectionOnto_mem_subspace_eq_self ⟨y, hyF⟩)]
@@ -905,13 +906,13 @@ theorem hasWEP_boundedOperators (H : Type u) [NormedAddCommGroup H] [InnerProduc
         ext y; exact ext_inner_left ℂ fun x ↦ by
           rw [hEOp_inner, add_apply, inner_add_right, hEOp_inner, hEOp_inner]
           exact hq_add fun F ↦ by
-            have _ := F.2; have _ := FiniteDimensional.completeSpace ℂ F.1
+            have _ := F.property; have _ := FiniteDimensional.completeSpace ℂ F.val
             simp only [g, map_add, add_apply, inner_add_right]
       map_smul' := fun c b ↦ by
         ext y; exact ext_inner_left ℂ fun x ↦ by
           rw [hEOp_inner, RingHom.id_apply, smul_apply, inner_smul_right, hEOp_inner]
           exact hq_smul fun F ↦ by
-            have _ := F.2; have _ := FiniteDimensional.completeSpace ℂ F.1
+            have _ := F.property; have _ := FiniteDimensional.completeSpace ℂ F.val
             simp only [g, map_smul, smul_apply, inner_smul_right] }
   refine .of_ucpRetraction
     ⟨EL, by change EOp 1 = 1; rw [← map_one ι, hEOp_ext 1], fun k M hM ↦ ?_⟩ hEOp_ext
@@ -924,9 +925,9 @@ theorem hasWEP_boundedOperators (H : Type u) [NormedAddCommGroup H] [InnerProduc
       (𝒰 : Filter (FinSub H)) (𝓝 (∑ i : Fin k, ∑ j : Fin k, q (M i j) (v i) (v j))) :=
     tendsto_finsetSum _ fun i _ ↦ tendsto_finsetSum _ fun j _ ↦ hq_tendsto (M i j) (v i) (v j)
   refine ge_of_tendsto ht (Filter.Eventually.of_forall fun F ↦ ?_)
-  have _ := F.2; have _ := FiniteDimensional.completeSpace ℂ F.1
+  have _ := F.property; have _ := FiniteDimensional.completeSpace ℂ F.val
   exact (cstarMatrix_clm_nonneg_iff (M.map (Φ F))).mp
-    ((Φ F).map_cstarMatrix_nonneg k M hM) (fun i ↦ F.1.orthogonalProjectionOnto (v i))
+    ((Φ F).map_cstarMatrix_nonneg k M hM) (fun i ↦ F.val.orthogonalProjectionOnto (v i))
 
 /-- Every bounded operator C*-algebra $\mathcal{B}(H) = (H \toL[\mathbb{C}] H)$ on a complex
 Hilbert space $H$ has Kirchberg's QWEP. -/

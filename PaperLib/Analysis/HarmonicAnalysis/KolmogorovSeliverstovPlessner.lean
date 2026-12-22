@@ -7,6 +7,7 @@ import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.MeasureTheory.Integral.Pi
@@ -54,6 +55,11 @@ on `AddCircle T`:
   `AddCircle.integral_sup_circlePartialSum_zero_div_sqrt_log_sq_le`,
   `AddCircle.integral_sup_rectPartialSum_zero_div_sqrt_log_sq_le`: one-dimensional KSP
   maximal inequalities and `N = 0` / `M = 0` base-case bounds.
+
+## References
+
+* Ushangi Goginava, *A Critical-Scale Extension of Zhizhiashvili's Theorem for Rectangular
+  Fourier Series*, arXiv:2606.21637 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1208,7 +1214,7 @@ theorem exists_lintegral_iSup_rectPartialSum_div_sqrt_log_sq_le :
         ((continuous_rectPartialSum n f).norm).div_const _
     rw [heq]; exact (ENNReal.continuous_ofReal.comp hcont).measurable.pow_const 2
   have hS_mono : Monotone fun K x ↦ S K x ^ 2 := fun K₁ K₂ hK x ↦
-    pow_le_pow_left' (iSup₂_le fun n hn ↦
+    pow_le_pow_left (iSup₂_le fun n hn ↦
       le_iSup₂ (f := fun m (_ : m ∈ rectNatBox (fun _ : ι ↦ K₂)) ↦ g_e m x) n
         ((mem_rectNatBox_iff _ _).mpr fun j ↦ ((mem_rectNatBox_iff _ _).mp hn j).trans hK)) 2
   have hiSup_eq (x : ι → AddCircle T) :
@@ -1220,7 +1226,7 @@ theorem exists_lintegral_iSup_rectPartialSum_div_sqrt_log_sq_le :
           (le_iSup (fun K ↦ S K x) (Finset.univ.sup n)))
         (iSup_le fun _ ↦ iSup₂_le fun n _ ↦ le_iSup (fun m ↦ g_e m x) n)
     rw [h1]
-    refine le_antisymm ?_ (iSup_le fun K ↦ pow_le_pow_left' (le_iSup (fun K ↦ S K x) K) 2)
+    refine le_antisymm ?_ (iSup_le fun K ↦ pow_le_pow_left (le_iSup (fun K ↦ S K x) K) 2)
     rw [sq, ENNReal.iSup_mul]
     refine iSup_le fun K₁ ↦ ?_
     rw [ENNReal.mul_iSup]
@@ -1431,7 +1437,7 @@ theorem integral_sup_rectPartialSum_zero_div_sqrt_log_sq_le {T : ℝ} [Fact (0 <
       funext_iff]
     exact ⟨fun h j ↦ by have := h j; omega, fun h j ↦ by rw [h j]; exact ⟨le_rfl, le_rfl⟩⟩
   have hS0 (x : ι → AddCircle T) : rectPartialSum (0 : ι → ℕ) f x = mFourierCoeff f 0 := by
-    rw [rectPartialSum_apply, hboxZ0, Finset.sum_singleton, mFourier_zero, ContinuousMap.coe_one,
+    rw [rectPartialSum_apply, hboxZ0, Finset.sum_singleton, mFourier_zero, FunLike.coe_one,
       Pi.one_apply, one_smul]
   have heq : (fun x : ι → AddCircle T ↦
       ((rectNatBox (0 : ι → ℕ)).sup' (rectNatBox_nonempty (0 : ι → ℕ)) fun n ↦

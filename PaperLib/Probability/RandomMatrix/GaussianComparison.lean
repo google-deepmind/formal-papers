@@ -13,7 +13,9 @@ import TauCeti.Analysis.InnerProductSpace.BilinearNet
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Normed.Module.CoveringNumber
 import TauCeti.MeasureTheory.Constructions.Pi
-import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Linear
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.Moments
 
 /-!
@@ -52,6 +54,12 @@ theorem, the Gordon–Chevet operator-norm expectation bound, and non-vacuity / 
   `TauCeti.Probability.integral_opNorm_mul_mul_stdGaussianMatrix_zero_left`,
   `TauCeti.Probability.integral_opNorm_mul_mul_stdGaussianMatrix_zero_right`,
   `TauCeti.Probability.exists_fin_two_gaussian_sketch_witness`.
+
+## References
+
+* Jirong Yi, Anh Duc Le, Tianming Wang, Xiaodong Wu, Weiyu Xu, *Outlier Detection using
+  Generative Models with Theoretical Performance Guarantees*, arXiv:1810.11335 (2018) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -1193,8 +1201,8 @@ theorem integral_opNorm_mul_mul_stdGaussianMatrix_le {m r k n : ℕ}
     obtain ⟨V, hV_sub, hV_cov, hV_ne, _⟩ :=
       exists_symm_finset_isCover_sphere (Nat.pos_of_ne_zero hn) hη0
     let I := ↥(U ×ˢ V); have : Nonempty I := (hU_ne.product hV_ne).coe_sort
-    let xVec : I → Fin r → ℝ := fun p ↦ Sᵀ *ᵥ p.1.1.ofLp
-    let yVec : I → Fin k → ℝ := fun p ↦ T *ᵥ p.1.2.ofLp
+    let xVec : I → Fin r → ℝ := fun p ↦ Sᵀ *ᵥ p.val.1.ofLp
+    let yVec : I → Fin k → ℝ := fun p ↦ T *ᵥ p.val.2.ofLp
     let A : I → Fin r × Fin k → ℝ := fun p q ↦ xVec p q.1 * yVec p q.2
     let B : I → Fin r ⊕ Fin k → ℝ := fun p s ↦
       Sum.elim (fun a ↦ ‖WithLp.toLp 2 (yVec p)‖ * xVec p a)
@@ -1251,21 +1259,23 @@ theorem integral_opNorm_mul_mul_stdGaussianMatrix_le {m r k n : ℕ}
             ‖S.toEuclideanLin.toContinuousLinearMap‖ *
               ‖Tᵀ.toEuclideanLin (WithLp.toLp 2 (hOf z))‖ := by
       refine Finset.sup'_le Finset.univ_nonempty _ fun p _ ↦ ?_
-      have hu : ‖p.1.1‖ = 1 := mem_sphere_zero_iff_norm.mp (hU_sub (Finset.mem_product.mp p.2).1)
-      have hv : ‖p.1.2‖ = 1 := mem_sphere_zero_iff_norm.mp (hV_sub (Finset.mem_product.mp p.2).2)
+      have hu : ‖p.val.1‖ = 1 :=
+        mem_sphere_zero_iff_norm.mp (hU_sub (Finset.mem_product.mp p.property).1)
+      have hv : ‖p.val.2‖ = 1 :=
+        mem_sphere_zero_iff_norm.mp (hV_sub (Finset.mem_product.mp p.property).2)
       rw [Fintype.sum_sum_type]; simp only [B, Sum.elim_inl, Sum.elim_inr]
       have hny : ‖WithLp.toLp 2 (yVec p)‖ ≤ ‖T.toEuclideanLin.toContinuousLinearMap‖ := by
         simpa [hv, yVec, Matrix.toLpLin_apply] using
-          T.toEuclideanLin.toContinuousLinearMap.le_opNorm p.1.2
+          T.toEuclideanLin.toContinuousLinearMap.le_opNorm p.val.2
       have hnx : ‖WithLp.toLp 2 (xVec p)‖ ≤ ‖S.toEuclideanLin.toContinuousLinearMap‖ := by
         simpa [hu, xVec, Matrix.toLpLin_apply, opNorm_transpose_toEuclideanLin S] using
-          Sᵀ.toEuclideanLin.toContinuousLinearMap.le_opNorm p.1.1
+          Sᵀ.toEuclideanLin.toContinuousLinearMap.le_opNorm p.val.1
       refine add_le_add ?_ ?_
       · calc ∑ a : Fin r, ‖WithLp.toLp 2 (yVec p)‖ * xVec p a * z (Sum.inl a)
             = ‖WithLp.toLp 2 (yVec p)‖ * ∑ a : Fin r, xVec p a * gOf z a := by
               rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun a _ ↦ by ring
           _ ≤ ‖WithLp.toLp 2 (yVec p)‖ * ‖S.toEuclideanLin (WithLp.toLp 2 (gOf z))‖ :=
-              mul_le_mul_of_nonneg_left (sum_transpose_mulVec_mul_le S p.1.1 hu (gOf z))
+              mul_le_mul_of_nonneg_left (sum_transpose_mulVec_mul_le S p.val.1 hu (gOf z))
                 (norm_nonneg _)
           _ ≤ _ := mul_le_mul_of_nonneg_right hny (norm_nonneg _)
       · calc ∑ b : Fin k, ‖WithLp.toLp 2 (xVec p)‖ * yVec p b * z (Sum.inr b)
@@ -1273,7 +1283,7 @@ theorem integral_opNorm_mul_mul_stdGaussianMatrix_le {m r k n : ℕ}
               rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun b _ ↦ by ring
           _ ≤ ‖WithLp.toLp 2 (xVec p)‖ * ‖Tᵀ.toEuclideanLin (WithLp.toLp 2 (hOf z))‖ :=
               mul_le_mul_of_nonneg_left
-                (by simpa [yVec] using sum_transpose_mulVec_mul_le Tᵀ p.1.2 hv (hOf z))
+                (by simpa [yVec] using sum_transpose_mulVec_mul_le Tᵀ p.val.2 hv (hOf z))
                 (norm_nonneg _)
           _ ≤ _ := mul_le_mul_of_nonneg_right hnx (norm_nonneg _)
     have hmp_g : MeasurePreserving gOf μS (Measure.pi fun _ : Fin r ↦ gaussianReal 0 1) :=

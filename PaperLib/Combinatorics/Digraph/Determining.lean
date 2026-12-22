@@ -38,6 +38,11 @@ directed line digraphs on canonical `Mathlib` `Digraph V` carriers, reusing `Dig
 - `Digraph.lineDigraphAutHom`, `Digraph.lineDigraphAutHom_apply`,
   `Digraph.lineDigraphAutHom_injective`, `Digraph.lineDigraphAutMulEquiv`,
   `Digraph.lineDigraphAutMulEquiv_apply`
+
+## References
+
+* Debra Boutin, Victoria Horan Goliber, Mikko Pelto, *Identifying Codes on Directed De Bruijn
+  Graphs*, arXiv:1412.5842 (2014) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

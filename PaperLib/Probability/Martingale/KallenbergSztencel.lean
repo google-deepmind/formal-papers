@@ -51,6 +51,11 @@ perpendicular `ksPlanarOrtho w_k` multiplied by an independent Rademacher sign.
   `MeasureTheory.exists_nonMartingale_ksMartingale_not_martingale`,
   `MeasureTheory.exists_deterministic_sign_not_martingale_finThree`: non-vacuity and sharpness
   witnesses on `EuclideanSpace ℝ (Fin 3)`.
+
+## References
+
+* Tomas Juškevičius, Matas Šileikis, *Concentration inequalities for vector-valued martingales*,
+  arXiv:2610.31449 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -771,24 +776,6 @@ private lemma setIntegral_ksMartingale_par_eq_zero {Ω E : Type*} {mΩ : Measura
   rw [heq_slice, ← integral_condExp (ℱ.le k)]
   exact integral_eq_zero_of_ae hce
 
-private noncomputable def ksPiSplitAtMeasEquiv (n : ℕ) (i₀ : Fin n) :
-    (Fin n → Bool) ≃ᵐ Bool × ({j : Fin n // j ≠ i₀} → Bool) where
-  toEquiv := Equiv.piSplitAt i₀ (fun _ : Fin n ↦ Bool)
-  measurable_toFun :=
-    (measurable_pi_apply i₀).prodMk (measurable_pi_iff.mpr fun j ↦ measurable_pi_apply j.1)
-  measurable_invFun := by
-    refine measurable_pi_iff.mpr fun j ↦ ?_
-    by_cases hj : j = i₀
-    · subst hj
-      rw [show (fun q : Bool × ({x : Fin n // x ≠ j} → Bool) ↦
-          (Equiv.piSplitAt j (fun _ : Fin n ↦ Bool)).symm q j) = Prod.fst from by
-        ext q; simp [Equiv.piSplitAt_symm_apply]]
-      exact measurable_fst
-    · rw [show (fun q : Bool × ({x : Fin n // x ≠ i₀} → Bool) ↦
-          (Equiv.piSplitAt i₀ (fun _ : Fin n ↦ Bool)).symm q j) = fun q ↦ q.2 ⟨j, hj⟩ from by
-        ext q; simp [Equiv.piSplitAt_symm_apply, hj]]
-      exact (measurable_pi_apply (⟨j, hj⟩ : {x : Fin n // x ≠ i₀})).comp measurable_snd
-
 private lemma setIntegral_ksMartingale_orth_eq_zero {Ω E : Type*} {mΩ : MeasurableSpace Ω}
     {P : Measure Ω} [IsProbabilityMeasure P] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     {ℱ : Filtration ℕ mΩ} {M : ℕ → Ω → E} (hM : StronglyAdapted ℱ M)
@@ -868,7 +855,7 @@ private lemma setIntegral_ksMartingale_orth_eq_zero {Ω E : Type*} {mΩ : Measur
     · simp [T, g, hmem]
   let μCoin : Measure Bool :=
     ProbabilityTheory.bernoulliMeasure true false ⟨1 / 2, by constructor <;> norm_num⟩
-  let e := ksPiSplitAtMeasEquiv n i₀
+  let e := MeasurableEquiv.piSplitAt i₀ (fun _ : Fin n ↦ Bool)
   have hmp : MeasurePreserving e (ksCoinMeasure n)
       (μCoin.prod (Measure.pi fun _ : {j : Fin n // j ≠ i₀} ↦ μCoin)) := by
     rw [ksCoinMeasure_def]
@@ -892,14 +879,15 @@ private lemma setIntegral_ksMartingale_orth_eq_zero {Ω E : Type*} {mΩ : Measur
   rw [integral_prod_symm _ hslice_int]
   refine integral_eq_zero_of_ae (.of_forall fun τ ↦ ?_)
   change ∫ b, A.indicator T (ω, e.symm (b, τ)) ∂μCoin = 0
+  have he_symm : ∀ q, e.symm q = (Equiv.piSplitAt i₀ (fun _ : Fin n ↦ Bool)).symm q := fun q ↦ by
+    change e.toEquiv.symm q = _
+    rw [MeasurableEquiv.piSplitAt_toEquiv]
   have hcoord_eq : ∀ b : Bool, (e.symm (b, τ)) i₀ = b := fun b ↦ by
-    change (Equiv.piSplitAt i₀ (fun _ : Fin n ↦ Bool)).symm (b, τ) i₀ = b
-    simp
+    rw [he_symm]; simp
   have hg_const : ∀ b : Bool, g (e.symm (b, τ)) = g (e.symm (true, τ)) := fun b ↦ by
     refine hg_inv _ _ fun j hj ↦ ?_
     have hjne : j ≠ i₀ := fun h ↦ by have : (j : ℕ) = k := congrArg Fin.val h; omega
-    change (Equiv.piSplitAt i₀ (fun _ : Fin n ↦ Bool)).symm (b, τ) j =
-      (Equiv.piSplitAt i₀ (fun _ : Fin n ↦ Bool)).symm (true, τ) j
+    rw [he_symm, he_symm]
     simp [Equiv.piSplitAt_symm_apply, hjne]
   have hfun : (fun b : Bool ↦ A.indicator T (ω, e.symm (b, τ))) =
       fun b ↦ (if b then (1 : ℝ) else -1) • g (e.symm (true, τ)) := by

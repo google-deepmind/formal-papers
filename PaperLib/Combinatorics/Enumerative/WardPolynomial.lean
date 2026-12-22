@@ -41,6 +41,11 @@ arbitrary commutative $\mathbb{Q}$-algebra, and their exponential generating ser
   `PowerSeries.coeff_inv_factorial_smul_wardGenSeries_pow`,
   `Combinatorics.exists_wardPoly_witness`: formal Ward generating series, power identity, and
   rational non-vacuity witness.
+
+## References
+
+* Mohammad Alminawi, *Covariance of Scattering Amplitudes from Counting Carefully*,
+  arXiv:2510.24866 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

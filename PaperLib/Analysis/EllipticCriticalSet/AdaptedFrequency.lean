@@ -13,7 +13,17 @@ import TauCeti.Analysis.InnerProductSpace.Harmonic.InteriorLp
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.PDE.Caccioppoli.Divergence
 import TauCeti.Analysis.PDE.Regularity.Classical
-import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder
+import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Basic
+import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.BoundaryData
+import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.BoundedDomain
+import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.CurvedBoundary
+import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.FlatBoundary
+import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Global
+import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Interval
+import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Line
+import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Morrey
+import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Scaled
+import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.ZeroOrder
 import TauCeti.Analysis.PDE.Regularity.FrozenCoefficient
 import TauCeti.Analysis.Sobolev.Poincare.W1p0
 import TauCeti.MeasureTheory.Function.PreciseRepresentative
@@ -1040,8 +1050,8 @@ private lemma exists_frozen_harmonic {n : ℕ}
     hpoinc.trans ((mul_le_mul_of_nonneg_left hgrad_diff_norm (by positivity)).trans_eq (by ring))
   have hsub_grad_ae : W1p.gradient (u1 - w) =ᵐ[volume.restrict (ball 0 R₁)]
       fun x ↦ ∇ v x - ∇ h₀ x := by
-    filter_upwards [hu1_grad, hw_grad, Lp.coeFn_sub (W1p.gradient u1) (W1p.gradient w)]
-      with x h1 h2 h3; rw [W1p.gradient_sub, h3, Pi.sub_apply, h1, h2]
+    filter_upwards [W1p.gradient_sub_ae u1 w, hu1_grad, hw_grad] with x h1 h2 h3
+    rw [h1, Pi.sub_apply, h2, h3]
   have hsub_val_ae : W1p.value (u1 - w) =ᵐ[volume.restrict (ball 0 R₁)] fun x ↦ v x - h₀ x := by
     filter_upwards [W1p.value_sub_ae u1 w, hu1_val, hw_val] with x h1 h2 h3
     rw [h1, Pi.sub_apply, h2, h3]
@@ -1064,7 +1074,7 @@ private lemma exists_frozen_harmonic {n : ℕ}
     exact pow_le_pow_left₀ (norm_nonneg _) hgrad_diff_norm 2
   · have hnorm_w : ‖W1p.gradient w‖ ≤ (C_sch + C_grad) * S := by
       rw [show W1p.gradient w = W1p.gradient u1 - W1p.gradient (u1 - w) by
-        rw [W1p.gradient_sub, sub_sub_cancel]]
+        rw [map_sub, sub_sub_cancel]]
       calc ‖W1p.gradient u1 - W1p.gradient (u1 - w)‖
           ≤ ‖W1p.gradient u1‖ + ‖W1p.gradient (u1 - w)‖ := norm_sub_le _ _
         _ ≤ C_sch * S + C_grad * ε * S := add_le_add hu1_norm hgrad_diff_norm

@@ -1,11 +1,14 @@
 module
 
-public import PaperLib.GroupTheory.Quotient.Hopfian
+public import Mathlib.GroupTheory.CoprodI
+public import Mathlib.GroupTheory.Nilpotent
+public import Mathlib.GroupTheory.Solvable
 public import TauCeti.GroupTheory.Amenable.FreeGroup
 public import TauCeti.GroupTheory.LimitGroup.Characterization
 public import TauCeti.GroupTheory.LimitGroup.TwoGenerator
 
 import TauCeti.GroupTheory.Amenable.Abelian
+import TauCeti.GroupTheory.CoprodI
 import TauCeti.GroupTheory.LimitGroup.CentralizerExtension.Discrimination
 
 /-!
@@ -274,7 +277,7 @@ theorem IsResiduallyFree.isFullyResiduallyFree_of_isMulCommutative [IsMulCommuta
     have hφC1 : φC g = 1 := eC.symm.injective (hχ1.trans (map_one eC.symm).symm)
     exact hφg (congrArg Subtype.val hφC1)
   let eFin : Fin s.card ≃ s := s.equivFin.symm
-  choose ψ hψ using fun i : Fin s.card ↦ hex_hom (eFin i).1 (eFin i).2
+  choose ψ hψ using fun i : Fin s.card ↦ hex_hom (eFin i).val (eFin i).property
   let B : ℕ := 1 + ∑ g ∈ s, ∑ i : Fin s.card, (ψ i (Additive.ofMul g)).natAbs
   let Ψ : Additive G →+ ℤ :=
     AddMonoidHom.mk' (fun x ↦ ∑ i : Fin s.card, (B : ℤ) ^ (i : ℕ) * ψ i x) fun x y ↦ by
@@ -284,7 +287,7 @@ theorem IsResiduallyFree.isFullyResiduallyFree_of_isMulCommutative [IsMulCommuta
     dsimp [Ψ]
     refine sum_base_pow_mul_ne_zero ?_ ?_
     · refine ⟨s.equivFin ⟨g, hg⟩, ?_⟩
-      have heq : (eFin (s.equivFin ⟨g, hg⟩)).1 = g := by simp [eFin]
+      have heq : (eFin (s.equivFin ⟨g, hg⟩)).val = g := by simp [eFin]
       simpa [heq] using hψ (s.equivFin ⟨g, hg⟩)
     · have hle : ∑ i : Fin s.card, (ψ i (Additive.ofMul g)).natAbs ≤
           ∑ x ∈ s, ∑ i : Fin s.card, (ψ i (Additive.ofMul x)).natAbs :=
@@ -641,7 +644,7 @@ theorem IsFullyResiduallyFree.coprodI {ι : Type*} {G : ι → Type*} [∀ i, Gr
       exact List.mem_map.mpr ⟨⟨i, m⟩, hm, rfl⟩
   choose φ hφ using hex_φ
   let Φ : Monoid.CoprodI G →* Monoid.CoprodI (fun _ : ι ↦ FreeGroup (Fin 2)) :=
-    Monoid.CoprodI.map φ
+    Monoid.CoprodI.lift fun i ↦ (Monoid.CoprodI.of (i := i)).comp (φ i)
   let mapLetter : (Σ i, G i) → (Σ _ : ι, FreeGroup (Fin 2)) := fun l ↦ ⟨l.1, φ l.1 l.2⟩
   have hΦ_ne : ∀ x ∈ s, Φ x ≠ 1 := by
     intro x hx
@@ -661,7 +664,8 @@ theorem IsFullyResiduallyFree.coprodI {ι : Type*} {G : ι → Type*} [∀ i, Gr
     have hΦ_prod : Φ x = w'.prod := by
       rw [← hwx]
       simp only [Φ, Monoid.CoprodI.Word.prod, w', mapLetter, map_list_prod, List.map_map]
-      exact congrArg List.prod (List.map_congr_left fun l _ ↦ Monoid.CoprodI.map_of φ l.2)
+      exact congrArg List.prod (List.map_congr_left fun l _ ↦ by
+        simp [Monoid.CoprodI.lift_of])
     rw [hΦ_prod]
     intro h1
     have hw'_eq : w' = Monoid.CoprodI.Word.empty :=
@@ -675,21 +679,62 @@ theorem IsFullyResiduallyFree.coprodI {ι : Type*} {G : ι → Type*} [∀ i, Gr
     exact hΦ_ne x hx
   exact ⟨ψ.comp Φ, fun x hx ↦ hψ (Φ x) (Finset.mem_image_of_mem Φ hx)⟩
 
+private def coprodBoolFamily.{u, v} (G : Type u) (H : Type v) : Bool → Type (max u v)
+  | false => ULift.{v} G
+  | true => ULift.{u} H
+
+private instance instGroupCoprodBoolFamily.{u, v} {G : Type u} {H : Type v} [Group G] [Group H] :
+    ∀ b, Group (coprodBoolFamily G H b)
+  | false => inferInstanceAs (Group (ULift.{v} G))
+  | true => inferInstanceAs (Group (ULift.{u} H))
+
+private def coprodEquivCoprodIBool.{u, v} (G : Type u) (H : Type v) [Group G] [Group H] :
+    Monoid.Coprod G H ≃* Monoid.CoprodI (coprodBoolFamily G H) :=
+  (MulEquiv.coprodCongr (MulEquiv.ulift : ULift.{v} G ≃* G).symm
+    (MulEquiv.ulift : ULift.{u} H ≃* H).symm).trans
+    (Monoid.CoprodI.boolEquivCoprod (coprodBoolFamily G H)).symm
+
+private lemma group_fg_coprod {G H : Type*} [Group G] [Group H] [Group.FG G] [Group.FG H] :
+    Group.FG (Monoid.Coprod G H) := by
+  classical
+  obtain ⟨_, sG, _, hsG⟩ := Group.fg_iff'.mp ‹Group.FG G›
+  obtain ⟨_, sH, _, hsH⟩ := Group.fg_iff'.mp ‹Group.FG H›
+  rw [Group.fg_iff']
+  refine ⟨_, sG.image Monoid.Coprod.inl ∪ sH.image Monoid.Coprod.inr, rfl, ?_⟩
+  rw [eq_top_iff']
+  intro x
+  induction x using Monoid.Coprod.induction_on with
+  | inl g =>
+    have hg : g ∈ Subgroup.closure (sG : Set G) := hsG ▸ mem_top g
+    have hmap : Monoid.Coprod.inl g ∈
+        (Subgroup.closure (sG : Set G)).map (Monoid.Coprod.inl : G →* Monoid.Coprod G H) :=
+      Subgroup.mem_map_of_mem (Monoid.Coprod.inl : G →* Monoid.Coprod G H) hg
+    rw [MonoidHom.map_closure] at hmap
+    exact Subgroup.closure_mono (by simp [Finset.coe_union, Finset.coe_image]) hmap
+  | inr h =>
+    have hh : h ∈ Subgroup.closure (sH : Set H) := hsH ▸ mem_top h
+    have hmap : Monoid.Coprod.inr h ∈
+        (Subgroup.closure (sH : Set H)).map (Monoid.Coprod.inr : H →* Monoid.Coprod G H) :=
+      Subgroup.mem_map_of_mem (Monoid.Coprod.inr : H →* Monoid.Coprod G H) hh
+    rw [MonoidHom.map_closure] at hmap
+    exact Subgroup.closure_mono (by simp [Finset.coe_union, Finset.coe_image]) hmap
+  | mul _ _ ha hb => exact mul_mem ha hb
+
 /-- The binary free product `Monoid.Coprod G H` of two fully residually free groups is fully
 residually free. -/
 theorem IsFullyResiduallyFree.coprod.{u, v} {G : Type u} {H : Type v} [Group G] [Group H]
     (hG : IsFullyResiduallyFree G) (hH : IsFullyResiduallyFree H) :
     IsFullyResiduallyFree (Monoid.Coprod G H) := by
-  have hfam : ∀ b : Bool, IsFullyResiduallyFree (Monoid.Coprod.boolFamily G H b) := by
+  have hfam : ∀ b : Bool, IsFullyResiduallyFree (coprodBoolFamily G H b) := by
     intro b
     cases b
-    · exact hH.of_injective (f := (MulEquiv.ulift : ULift.{u} H ≃* H).toMonoidHom)
-        (MulEquiv.ulift : ULift.{u} H ≃* H).injective
     · exact hG.of_injective (f := (MulEquiv.ulift : ULift.{v} G ≃* G).toMonoidHom)
         (MulEquiv.ulift : ULift.{v} G ≃* G).injective
+    · exact hH.of_injective (f := (MulEquiv.ulift : ULift.{u} H ≃* H).toMonoidHom)
+        (MulEquiv.ulift : ULift.{u} H ≃* H).injective
   exact (IsFullyResiduallyFree.coprodI hfam).of_injective
-    (f := (Monoid.Coprod.mulEquivCoprodIBool G H).toMonoidHom)
-    (Monoid.Coprod.mulEquivCoprodIBool G H).injective
+    (f := (coprodEquivCoprodIBool G H).toMonoidHom)
+    (coprodEquivCoprodIBool G H).injective
 
 /-- The binary free product `Monoid.Coprod G H` of two limit groups is a limit group. -/
 theorem IsLimitGroup.coprod {G : Type*} {H : Type*} [Group G] [Group H]
@@ -697,6 +742,7 @@ theorem IsLimitGroup.coprod {G : Type*} {H : Type*} [Group G] [Group H]
     IsLimitGroup (Monoid.Coprod G H) := by
   have : Group.FG G := hG.fg
   have : Group.FG H := hH.fg
+  have : Group.FG (Monoid.Coprod G H) := group_fg_coprod
   exact (hG.isFullyResiduallyFree.coprod hH.isFullyResiduallyFree).isLimitGroup
 
 private lemma comm_inr_conj_inl_ne_one {A : Type*} {B : Type*} [Group A] [Group B]
@@ -705,11 +751,11 @@ private lemma comm_inr_conj_inl_ne_one {A : Type*} {B : Type*} [Group A] [Group 
       Monoid.Coprod.inr b * Monoid.Coprod.inl y * (Monoid.Coprod.inr b)⁻¹⁆ ≠
       (1 : Monoid.Coprod A B) := by
   classical
-  let e := Monoid.Coprod.mulEquivCoprodIBool A B
-  let F := Monoid.Coprod.boolFamily A B
-  let La : F true := ULift.up a
-  let Ly : F true := ULift.up y
-  let Lb : F false := ULift.up b
+  let e := coprodEquivCoprodIBool A B
+  let F := coprodBoolFamily A B
+  let La : F false := ULift.up a
+  let Ly : F false := ULift.up y
+  let Lb : F true := ULift.up b
   have hLa : La ≠ 1 := fun h ↦ ha (congrArg ULift.down h)
   have hLy : Ly ≠ 1 := fun h ↦ hy (congrArg ULift.down h)
   have hLb : Lb ≠ 1 := fun h ↦ hb (congrArg ULift.down h)
@@ -717,8 +763,8 @@ private lemma comm_inr_conj_inl_ne_one {A : Type*} {B : Type*} [Group A] [Group 
   have hLy_inv : Ly⁻¹ ≠ 1 := inv_ne_one.mpr hLy
   have hLb_inv : Lb⁻¹ ≠ 1 := inv_ne_one.mpr hLb
   let L : List (Σ k : Bool, F k) :=
-    [⟨true, La⟩, ⟨false, Lb⟩, ⟨true, Ly⟩, ⟨false, Lb⁻¹⟩,
-     ⟨true, La⁻¹⟩, ⟨false, Lb⟩, ⟨true, Ly⁻¹⟩, ⟨false, Lb⁻¹⟩]
+    [⟨false, La⟩, ⟨true, Lb⟩, ⟨false, Ly⟩, ⟨true, Lb⁻¹⟩,
+     ⟨false, La⁻¹⟩, ⟨true, Lb⟩, ⟨false, Ly⁻¹⟩, ⟨true, Lb⁻¹⟩]
   have hne_one : ∀ l ∈ L, l.2 ≠ 1 := by
     rintro l hl
     simp only [L, List.mem_cons, List.not_mem_nil, or_false] at hl
@@ -732,16 +778,36 @@ private lemma comm_inr_conj_inl_ne_one {A : Type*} {B : Type*} [Group A] [Group 
     · exact hLy_inv
     · exact hLb_inv
   have hchain : L.IsChain (fun l l' ↦ l.1 ≠ l'.1) := by
-    have hmap : L.map Sigma.fst = [true, false, true, false, true, false, true, false] := rfl
-    have hch : ([true, false, true, false, true, false, true, false] : List Bool).IsChain (· ≠ ·) :=
+    have hmap : L.map Sigma.fst = [false, true, false, true, false, true, false, true] := rfl
+    have hch : ([false, true, false, true, false, true, false, true] : List Bool).IsChain (· ≠ ·) :=
       by decide
     rwa [hmap.symm, List.isChain_map] at hch
   let w : Monoid.CoprodI.Word F := ⟨L, hne_one, hchain⟩
+  have he_inl : ∀ g : A, e (Monoid.Coprod.inl g) = Monoid.CoprodI.of (i := false) (ULift.up g) :=
+    fun g ↦ by
+      change (Monoid.CoprodI.boolEquivCoprod F).symm
+          (Monoid.Coprod.map (MulEquiv.ulift.symm : A ≃* F false).toMonoidHom
+            (MulEquiv.ulift.symm : B ≃* F true).toMonoidHom (Monoid.Coprod.inl g)) = _
+      have hmap := DFunLike.congr_fun
+        (Monoid.Coprod.map_comp_inl (MulEquiv.ulift.symm : A ≃* F false).toMonoidHom
+          (MulEquiv.ulift.symm : B ≃* F true).toMonoidHom) g
+      simp only [MonoidHom.comp_apply] at hmap
+      rw [hmap]
+      exact Monoid.CoprodI.boolEquivCoprod_symm_inl (M := F) (ULift.up g)
+  have he_inr : ∀ g : B, e (Monoid.Coprod.inr g) = Monoid.CoprodI.of (i := true) (ULift.up g) :=
+    fun g ↦ by
+      change (Monoid.CoprodI.boolEquivCoprod F).symm
+          (Monoid.Coprod.map (MulEquiv.ulift.symm : A ≃* F false).toMonoidHom
+            (MulEquiv.ulift.symm : B ≃* F true).toMonoidHom (Monoid.Coprod.inr g)) = _
+      have hmap := DFunLike.congr_fun
+        (Monoid.Coprod.map_comp_inr (MulEquiv.ulift.symm : A ≃* F false).toMonoidHom
+          (MulEquiv.ulift.symm : B ≃* F true).toMonoidHom) g
+      simp only [MonoidHom.comp_apply] at hmap
+      rw [hmap]
+      exact Monoid.CoprodI.boolEquivCoprod_symm_inr (M := F) (ULift.up g)
   have he_eq : e ⁅(Monoid.Coprod.inl a : Monoid.Coprod A B),
       Monoid.Coprod.inr b * Monoid.Coprod.inl y * (Monoid.Coprod.inr b)⁻¹⁆ = w.prod := by
-    simp only [e, commutatorElement_def, mul_inv_rev, inv_inv, map_mul, map_inv,
-      Monoid.Coprod.mulEquivCoprodIBool_apply_inl,
-      Monoid.Coprod.mulEquivCoprodIBool_apply_inr,
+    simp only [commutatorElement_def, mul_inv_rev, inv_inv, map_mul, map_inv, he_inl, he_inr,
       Monoid.CoprodI.Word.prod, w, L, List.map_cons, List.map_nil, List.prod_cons, List.prod_nil,
       mul_one, mul_assoc]
     rfl
@@ -779,7 +845,7 @@ private lemma isCommTransitive_left_of_isResiduallyFree_coprod {A : Type*} {B : 
     apply hψ
     simp [w, map_commutatorElement, hψ_y]
   have hcomm_fz : Commute (f x) (f z) :=
-    IsFreeGroup.commute_of_commute hf_y (hxy.map f) (hyz.map f)
+    IsFreeGroup.commute_trans (hxy.map f) (hyz.map f) hf_y
   exact hf_xz
     ((map_commutatorElement f x z).trans (commutatorElement_eq_one_iff_commute.mpr hcomm_fz))
 
@@ -837,7 +903,7 @@ theorem not_isResiduallyFree_coprod_freeGroup_prod_int_int :
   have : Nontrivial (Multiplicative ℤ) :=
     ⟨⟨1, Multiplicative.ofAdd 1, fun h ↦ by
       have := congrArg Multiplicative.toAdd h; simp at this⟩⟩
-  refine ⟨inferInstance, isResiduallyFree_freeGroup_prod_int, hZ_rf, fun hRF ↦ ?_⟩
+  refine ⟨group_fg_coprod, isResiduallyFree_freeGroup_prod_int, hZ_rf, fun hRF ↦ ?_⟩
   exact not_isFullyResiduallyFree_freeGroup_prod_int
     ((isResiduallyFree_coprod_iff.mp hRF).1)
 

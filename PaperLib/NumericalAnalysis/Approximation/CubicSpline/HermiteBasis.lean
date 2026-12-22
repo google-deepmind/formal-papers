@@ -72,6 +72,9 @@ arbitrary physical interval `[a, b]` (`a ≠ b`), proved under standard Lean axi
   doi:10.1017/cbo9781139171502.
 * C. A. Hall, *On error bounds for spline interpolation*, J. Approx. Theory 1 (1968), 209--218,
   doi:10.1016/0021-9045(68)90025-7.
+* Pauline Vidal, Emily Bourne, Virginie Grandgirard, Michel Mehrenberger, Eric Sonnendrücker,
+  *Local cubic spline interpolation for Vlasov-type equations on a multi-patch geometry.*,
+  arXiv:2505.22078 (source licensed under CC BY 4.0).
 
 ## Tags
 

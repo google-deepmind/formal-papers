@@ -47,6 +47,11 @@ This module develops **Graphical Regular Representations (GRRs)** on `SimpleGrap
   `SimpleGraph.cubic_mulCayley_genSet_dichotomy`, `SimpleGraph.isGRR_mulCayley_zmod_two_singleton`,
   `SimpleGraph.isGRR_mulCayley_zmod_two_empty_not_connected`,
   `SimpleGraph.not_isGRR_mulCayley_zmod_three`, `SimpleGraph.isGRR_mulCayley_dihedralSixGRRSet`.
+
+## References
+
+* Josef Lauri, Jonathan Ebejer, *Using Schur Rings to Produce GRRs for Dihedral Groups*,
+  arXiv:2401.02305 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

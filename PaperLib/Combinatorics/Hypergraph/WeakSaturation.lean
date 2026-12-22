@@ -32,7 +32,7 @@ already belong to the closure. When the closure of a finite $r$-uniform hypergra
 - **Weak $K^r_k$-saturation & invariance**: `IsWeaklyCliqueSaturated`,
   `isWeaklyCliqueSaturated_iff`, `isWeaklyCliqueSaturated_complete`,
   `IsWeaklyCliqueSaturated.mono`, `isWeaklyCliqueSaturated_of_card_lt_iff`,
-  `IsWeaklyCliqueSaturated.forall_card_eq_of_step`, `map`, `equivCongr`,
+  `IsWeaklyCliqueSaturated.forall_card_eq_of_step`, `equivCongr`,
   `weakSatClosure_map_equiv`, `isWeaklyCliqueSaturated_map_equiv_iff`,
   `isWeaklyCliqueSaturated_equivCongr_iff`.
 - **Extremal threshold, Bollobás transversal stars & `Fin 6` benchmarks**:
@@ -45,6 +45,11 @@ already belong to the closure. When the closure of a finite $r$-uniform hypergra
   `exists_isWeaklyCliqueSaturated_six_card_edges_eq`, `fin6CompleteEraseOne`,
   `isWeaklyCliqueSaturated_fin6CompleteEraseOne`, `fin6CompleteEraseTwo`,
   `not_isWeaklyCliqueSaturated_fin6CompleteEraseTwo`.
+
+## References
+
+* Vašek Chvátal, Ida Kantor, *Metric spaces in which many triangles are degenerate*,
+  arXiv:2209.14361 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -489,41 +494,6 @@ section WeakSaturation
 
 variable {r k : ℕ} {V W U : Type*}
 
-/-- Pushforward of an `r`-uniform hypergraph along an injective vertex embedding `f : V ↪ W`. -/
-def map (f : V ↪ W) (H : UniformHypergraph r V) : UniformHypergraph r W where
-  edges := H.edges.map ⟨Finset.map f, Finset.map_injective f⟩
-  edge_card _ he := by
-    rcases mem_map.1 he with ⟨s, hs, rfl⟩
-    exact (card_map f).trans (H.edge_card s hs)
-
-theorem map_def (f : V ↪ W) (H : UniformHypergraph r V) :
-    (H.map f).edges = H.edges.map ⟨Finset.map f, Finset.map_injective f⟩ := by rfl
-
-@[simp, grind =]
-theorem mem_edges_map_iff {f : V ↪ W} {H : UniformHypergraph r V} {e : Finset W} :
-    e ∈ (H.map f).edges ↔ ∃ s ∈ H.edges, s.map f = e := by
-  rw [map_def, mem_map]; rfl
-
-theorem map_mem_edges_map_iff {f : V ↪ W} {H : UniformHypergraph r V} {s : Finset V} :
-    s.map f ∈ (H.map f).edges ↔ s ∈ H.edges := by
-  simp
-
-@[simp]
-theorem card_edges_map (f : V ↪ W) (H : UniformHypergraph r V) :
-    #(H.map f).edges = #H.edges := by
-  rw [map_def, Finset.card_map]
-
-@[simp]
-theorem map_refl (H : UniformHypergraph r V) : H.map (Function.Embedding.refl V) = H := by
-  ext e; simp [mem_edges_map_iff]
-
-theorem map_trans (f : V ↪ W) (g : W ↪ U) (H : UniformHypergraph r V) :
-    (H.map f).map g = H.map (f.trans g) := by
-  ext e; simp only [mem_edges_map_iff]
-  refine ⟨?_, ?_⟩
-  · rintro ⟨_, ⟨s, hs, rfl⟩, rfl⟩; exact ⟨s, hs, (Finset.map_map f g s).symm⟩
-  · rintro ⟨s, hs, rfl⟩; exact ⟨s.map f, ⟨s, hs, rfl⟩, Finset.map_map f g s⟩
-
 private lemma finset_map_symm_map (e : V ≃ W) (t : Finset W) :
     (t.map e.symm.toEmbedding).map e.toEmbedding = t := by
   rw [Finset.map_map]; ext x; simp
@@ -536,14 +506,8 @@ private lemma finset_map_map_symm (e : V ≃ W) (s : Finset V) :
 def equivCongr (e : V ≃ W) : UniformHypergraph r V ≃ UniformHypergraph r W where
   toFun := map e.toEmbedding
   invFun := map e.symm.toEmbedding
-  left_inv H := by
-    ext s; simp only [mem_edges_map_iff]
-    refine ⟨?_, fun hs ↦ ⟨s.map e.toEmbedding, ⟨s, hs, rfl⟩, finset_map_map_symm e s⟩⟩
-    rintro ⟨_, ⟨u, hu, rfl⟩, rfl⟩; simpa [finset_map_map_symm] using hu
-  right_inv H := by
-    ext t; simp only [mem_edges_map_iff]
-    refine ⟨?_, fun ht ↦ ⟨t.map e.symm.toEmbedding, ⟨t, ht, rfl⟩, finset_map_symm_map e t⟩⟩
-    rintro ⟨_, ⟨u, hu, rfl⟩, rfl⟩; simpa [finset_map_symm_map] using hu
+  left_inv := map_symm_map e
+  right_inv := map_map_symm e
 
 @[simp]
 theorem equivCongr_apply (e : V ≃ W) (H : UniformHypergraph r V) :
@@ -562,21 +526,14 @@ theorem equivCongr_refl :
 theorem equivCongr_trans (e₁ : V ≃ W) (e₂ : W ≃ U) :
     (equivCongr (e₁.trans e₂) : UniformHypergraph r V ≃ UniformHypergraph r U) =
       (equivCongr e₁).trans (equivCongr e₂) := by
-  ext H s; simp only [Equiv.trans_apply, equivCongr_apply, map_trans]; rfl
-
-@[simp]
-theorem map_equiv_complete [Fintype V] [Fintype W] (e : V ≃ W) (r : ℕ) :
-    (complete r V).map e.toEmbedding = complete r W := by
-  ext t; simp only [mem_edges_map_iff, mem_edges_complete]
-  exact ⟨fun ⟨s, hs, hEq⟩ ↦ hEq ▸ (card_map _).trans hs,
-    fun ht ↦ ⟨t.map e.symm.toEmbedding, by simp [ht], finset_map_symm_map e t⟩⟩
+  ext H s; simp only [Equiv.trans_apply, equivCongr_apply, map_map]; rfl
 
 /-- Pushforward of `InWeakSatClosure` along a vertex equivalence. -/
 theorem InWeakSatClosure.map_equiv {H : UniformHypergraph r V} (e : V ≃ W) {T : Finset V}
     (h : InWeakSatClosure k H T) :
     InWeakSatClosure k (H.map e.toEmbedding) (T.map e.toEmbedding) := by
   induction h with
-  | base hT => exact .base (map_mem_edges_map_iff.2 hT)
+  | base hT => exact .base (map_mem_map_edges.2 hT)
   | @step S T₀ hS hT₀ hTS _ ih =>
     refine .step (S := S.map e.toEmbedding) (by simpa using hS) (by simpa using hT₀)
       (Finset.map_subset_map.2 hTS) fun T' hT'card hT'S hT'ne ↦ ?_
@@ -603,7 +560,7 @@ theorem weakSatClosure_map_equiv [Fintype V] [Fintype W] (e : V ≃ W) (k : ℕ)
     (H : UniformHypergraph r V) :
     (H.map e.toEmbedding).weakSatClosure k = (H.weakSatClosure k).map e.toEmbedding := by
   ext T
-  simp only [mem_edges_weakSatClosure_iff, inWeakSatClosure_map_equiv_iff, mem_edges_map_iff]
+  simp only [mem_edges_weakSatClosure_iff, inWeakSatClosure_map_equiv_iff, mem_map_edges]
   exact ⟨fun h ↦ ⟨T.map e.symm.toEmbedding, h, finset_map_symm_map e T⟩,
     fun ⟨s, hs, hEq⟩ ↦ hEq ▸ (finset_map_map_symm e s).symm ▸ hs⟩
 
@@ -647,7 +604,7 @@ theorem isWeaklyCliqueSaturated_map_equiv_iff [Fintype V] [Fintype W] (e : V ≃
     {H : UniformHypergraph r V} :
     (H.map e.toEmbedding).IsWeaklyCliqueSaturated k ↔ H.IsWeaklyCliqueSaturated k := by
   rw [isWeaklyCliqueSaturated_def, isWeaklyCliqueSaturated_def, weakSatClosure_map_equiv,
-    ← map_equiv_complete e r, ← equivCongr_apply, ← equivCongr_apply]
+    ← map_complete e, ← equivCongr_apply, ← equivCongr_apply]
   exact (equivCongr e).injective.eq_iff
 
 /-- Invariance of weak $K^r_k$-saturation under `UniformHypergraph.equivCongr`. -/
@@ -711,10 +668,10 @@ theorem isWeaklyCliqueSaturated_of_card_edges_ge {H : UniformHypergraph r V} (hr
         rcases mem_erase.1 hT' with ⟨hT'ne, hT'sdiff⟩
         have hT'card : #T' = r := (mem_powersetCard.1 (mem_sdiff.1 hT'sdiff).1).2
         exact sdiff_nonempty.2 fun hsub ↦ hT'ne (eq_of_subset_of_card_le hsub (by omega))
-      let pick : {T' // T' ∈ M} → V := fun x ↦ (hnonempty x.1 x.2).choose
+      let pick : {T' // T' ∈ M} → V := fun x ↦ (hnonempty x.val x.property).choose
       let W : Finset V := M.attach.image pick
-      have hW_mem : ∀ x : {T' // T' ∈ M}, pick x ∈ x.1 ∧ pick x ∉ T :=
-        fun x ↦ mem_sdiff.1 (hnonempty x.1 x.2).choose_spec
+      have hW_mem : ∀ x : {T' // T' ∈ M}, pick x ∈ x.val ∧ pick x ∉ T :=
+        fun x ↦ mem_sdiff.1 (hnonempty x.val x.property).choose_spec
       have hT_sub_compl : T ⊆ univ \ W := fun v hv ↦ mem_sdiff.2 ⟨mem_univ v, fun hvW ↦ by
         rcases mem_image.1 hvW with ⟨x, -, rfl⟩; exact (hW_mem x).2 hv⟩
       have hcard_W : #W ≤ Fintype.card V - k :=

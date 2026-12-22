@@ -74,6 +74,8 @@ theorems under standard Lean axioms.
 - H. Kaplan, J. Matoušek, and M. Sharir (2012), *Simple proofs of classical theorems in discrete
   geometry via the Guth–Katz polynomial partitioning technique*, Discrete & Computational Geometry
   48, 499–517, `doi:10.1007/s00454-012-9443-3`.
+* Conrad Crowley, Marco Vitturi, *A conditional bound on sphere tangencies in all dimensions*,
+  arXiv:2301.06414 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -234,7 +236,7 @@ private lemma exists_expEmb {d : ℕ} (hd : 1 ≤ d) (j : ℕ) :
   let emb : Fin (2 ^ j + 1) ↪ (Fin d →₀ ℕ) :=
     { toFun := fun c ↦
         Finsupp.equivFunOnFinite.symm
-          (fun i : Fin d ↦ (eBox (Fin.castLE (card_box_ge_sphere hd j) c) i).1)
+          (fun i : Fin d ↦ (eBox (Fin.castLE (card_box_ge_sphere hd j) c) i).val)
       inj' := fun c₁ c₂ hEq ↦ by
         have heBox_eq :
             eBox (Fin.castLE (card_box_ge_sphere hd j) c₁) =
@@ -243,17 +245,17 @@ private lemma exists_expEmb {d : ℕ} (hd : 1 ≤ d) (j : ℕ) :
         exact Fin.castLE_injective _ (eBox.injective heBox_eq) }
   refine ⟨emb, fun c ↦ ?_⟩
   have hsum : (emb c).sum (fun _ a ↦ a) =
-      ∑ i : Fin d, (eBox (Fin.castLE (card_box_ge_sphere hd j) c) i).1 := by
+      ∑ i : Fin d, (eBox (Fin.castLE (card_box_ge_sphere hd j) c) i).val := by
     rw [Finsupp.sum_fintype (emb c) (fun _ a ↦ a) (fun _ ↦ rfl)]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     change (Finsupp.equivFunOnFinite.symm
-      (fun k : Fin d ↦ (eBox (Fin.castLE (card_box_ge_sphere hd j) c) k).1)) i = _
+      (fun k : Fin d ↦ (eBox (Fin.castLE (card_box_ge_sphere hd j) c) k).val)) i = _
     simp
   rw [hsum]
-  calc ∑ i : Fin d, (eBox (Fin.castLE (card_box_ge_sphere hd j) c) i).1
+  calc ∑ i : Fin d, (eBox (Fin.castLE (card_box_ge_sphere hd j) c) i).val
       ≤ ∑ _ : Fin d, coordDeg d j :=
         Finset.sum_le_sum fun i _ ↦
-          Nat.lt_succ_iff.mp (eBox (Fin.castLE (card_box_ge_sphere hd j) c) i).2
+          Nat.lt_succ_iff.mp (eBox (Fin.castLE (card_box_ge_sphere hd j) c) i).isLt
     _ = d * coordDeg d j := by simp
 
 private noncomputable def expEmb {d : ℕ} (hd : 1 ≤ d) (j : ℕ) :
@@ -266,24 +268,24 @@ private lemma expEmb_sum_le {d : ℕ} (hd : 1 ≤ d) (j : ℕ) (c : Fin (2 ^ j +
 
 private noncomputable def polyOf {d : ℕ} (hd : 1 ≤ d) (j : ℕ)
     (u : AntipodalSphere (2 ^ j + 1)) : MvPolynomial (Fin d) ℝ :=
-  ∑ c : Fin (2 ^ j + 1), monomial (expEmb hd j c) (u.1 c)
+  ∑ c : Fin (2 ^ j + 1), monomial (expEmb hd j c) (u.val c)
 
 private lemma coeff_polyOf_expEmb {d : ℕ} (hd : 1 ≤ d) (j : ℕ)
     (u : AntipodalSphere (2 ^ j + 1)) (c : Fin (2 ^ j + 1)) :
-    (polyOf hd j u).coeff (expEmb hd j c) = u.1 c := by
+    (polyOf hd j u).coeff (expEmb hd j c) = u.val c := by
   rw [polyOf, MvPolynomial.coeff_sum]
   simp only [MvPolynomial.coeff_monomial]
   rw [Finset.sum_eq_single c]
   · simp
   · intro c' _ hc'
-    simp [(expEmb hd j).injective.ne hc']
+    simp [hc'.symm]
   · intro hc
     exact (hc (Finset.mem_univ c)).elim
 
 private lemma polyOf_ne_zero {d : ℕ} (hd : 1 ≤ d) (j : ℕ)
     (u : AntipodalSphere (2 ^ j + 1)) : polyOf hd j u ≠ 0 := by
   intro h0
-  have hu0 : ∀ c : Fin (2 ^ j + 1), u.1 c = 0 := fun c ↦ by
+  have hu0 : ∀ c : Fin (2 ^ j + 1), u.val c = 0 := fun c ↦ by
     have hc := congrArg (fun p : MvPolynomial (Fin d) ℝ ↦ p.coeff (expEmb hd j c)) h0
     simpa [coeff_polyOf_expEmb hd j u c] using hc
   have hsum := AntipodalSphere.sum_sq_val u
@@ -306,7 +308,7 @@ private lemma eval_polyOf_smul {d : ℕ} (hd : 1 ≤ d) (j : ℕ) (b : Bool)
 
 private lemma sum_factor_degrees_le {d S D : ℕ} (hd : 1 ≤ d)
     (hS_low : scaleConst d * (r2 d) ^ S ≤ (D : ℝ)) :
-    (∑ j : Fin S, d * coordDeg d j.1) ≤ D := by
+    (∑ j : Fin S, d * coordDeg d j.val) ≤ D := by
   have hd_ne : d ≠ 0 := by omega
   have hr_gt := one_lt_r2 hd
   have hr_le := r2_le_two hd
@@ -321,7 +323,7 @@ private lemma sum_factor_degrees_le {d S D : ℕ} (hd : 1 ≤ d)
     calc ((d * coordDeg d j : ℕ) : ℝ) = (d : ℝ) * (coordDeg d j : ℝ) := by push_cast; ring
       _ ≤ (d : ℝ) * (2 * (r2 d) ^ (j + 1)) := mul_le_mul_of_nonneg_left hceil_le hd_nn
       _ = 2 * (d : ℝ) * r2 d * (r2 d) ^ j := by rw [pow_succ']; ring
-  have hsum_r : ((∑ j : Fin S, d * coordDeg d j.1 : ℕ) : ℝ) ≤ (D : ℝ) := by
+  have hsum_r : ((∑ j : Fin S, d * coordDeg d j.val : ℕ) : ℝ) ≤ (D : ℝ) := by
     rw [Nat.cast_sum, Fin.sum_univ_eq_sum_range (fun j ↦ ((d * coordDeg d j : ℕ) : ℝ))]
     calc ∑ j ∈ Finset.range S, ((d * coordDeg d j : ℕ) : ℝ)
         ≤ ∑ j ∈ Finset.range S, (2 * (d : ℝ) * r2 d * (r2 d) ^ j) :=
@@ -343,29 +345,29 @@ private lemma sum_factor_degrees_le {d S D : ℕ} (hd : 1 ≤ d)
       _ ≤ (D : ℝ) := hS_low
   exact_mod_cast hsum_r
 
-private abbrev SphereProd (S : ℕ) : Type := ∀ j : Fin S, AntipodalSphere (2 ^ j.1 + 1)
+private abbrev SphereProd (S : ℕ) : Type := ∀ j : Fin S, AntipodalSphere (2 ^ j.val + 1)
 
 private noncomputable def prodPoly {d S : ℕ} (hd : 1 ≤ d) (x : SphereProd S) :
     MvPolynomial (Fin d) ℝ :=
-  ∏ j : Fin S, polyOf hd j.1 (x j)
+  ∏ j : Fin S, polyOf hd j.val (x j)
 
 private lemma prodPoly_ne_zero {d S : ℕ} (hd : 1 ≤ d) (x : SphereProd S) :
     prodPoly hd x ≠ 0 :=
-  Finset.prod_ne_zero_iff.mpr fun j _ ↦ polyOf_ne_zero hd j.1 (x j)
+  Finset.prod_ne_zero_iff.mpr fun j _ ↦ polyOf_ne_zero hd j.val (x j)
 
 private lemma totalDegree_prodPoly_le {d S D : ℕ} (hd : 1 ≤ d)
     (hS_low : scaleConst d * (r2 d) ^ S ≤ (D : ℝ)) (x : SphereProd S) :
     (prodPoly hd x).totalDegree ≤ D :=
-  (totalDegree_finset_prod_le Finset.univ _ (fun j : Fin S ↦ d * coordDeg d j.1)
-    fun j _ ↦ totalDegree_polyOf_le hd j.1 (x j)).trans (sum_factor_degrees_le hd hS_low)
+  (totalDegree_finset_prod_le Finset.univ _ (fun j : Fin S ↦ d * coordDeg d j.val)
+    fun j _ ↦ totalDegree_polyOf_le hd j.val (x j)).trans (sum_factor_degrees_le hd hS_low)
 
 private def signCell {d S : ℕ} (hd : 1 ≤ d) (x : SphereProd S) (σ : Fin S → Bool) :
     Set (Fin d → ℝ) :=
-  {y | ∀ j : Fin S, 0 < (if σ j then (-1 : ℝ) else 1) * eval y (polyOf hd j.1 (x j))}
+  {y | ∀ j : Fin S, 0 < (if σ j then (-1 : ℝ) else 1) * eval y (polyOf hd j.val (x j))}
 
 private noncomputable def signVecOf {d S : ℕ} (hd : 1 ≤ d) (x : SphereProd S)
     (y : Fin d → ℝ) : Fin S → Bool :=
-  fun j ↦ decide (eval y (polyOf hd j.1 (x j)) < 0)
+  fun j ↦ decide (eval y (polyOf hd j.val (x j)) < 0)
 
 private lemma eval_prodPoly_ne_zero_and_signVecOf_eq {d S : ℕ} (hd : 1 ≤ d)
     (x : SphereProd S) {σ : Fin S → Bool} {y : Fin d → ℝ}
@@ -391,7 +393,7 @@ private lemma mem_signCell_signVecOf {d S : ℕ} (hd : 1 ≤ d) (x : SphereProd 
     y ∈ signCell hd x (signVecOf hd x y) := by
   intro j
   rw [prodPoly, map_prod] at hy
-  have hj_ne : eval y (polyOf hd j.1 (x j)) ≠ 0 :=
+  have hj_ne : eval y (polyOf hd j.val (x j)) ≠ 0 :=
     (Finset.prod_ne_zero_iff.mp hy) j (Finset.mem_univ j)
   dsimp [signVecOf]
   rcases lt_or_gt_of_ne hj_ne with hlt | hgt
@@ -400,23 +402,23 @@ private lemma mem_signCell_signVecOf {d S : ℕ} (hd : 1 ≤ d) (x : SphereProd 
 
 private lemma continuous_signVecOf_compl {d S : ℕ} (hd : 1 ≤ d) (x : SphereProd S) :
     Continuous (fun z : ↥{y : Fin d → ℝ | eval y (prodPoly hd x) ≠ 0} ↦
-      signVecOf hd x z.1) := by
+      signVecOf hd x z.val) := by
   refine continuous_pi fun j ↦ continuous_def.mpr fun U _ ↦ ?_
   have hj_ne : ∀ z : ↥{y : Fin d → ℝ | eval y (prodPoly hd x) ≠ 0},
-      eval z.1 (polyOf hd j.1 (x j)) ≠ 0 := fun z ↦ by
-    have hz : eval z.1 (∏ i : Fin S, polyOf hd i.1 (x i)) ≠ 0 := z.2
+      eval z.val (polyOf hd j.val (x j)) ≠ 0 := fun z ↦ by
+    have hz : eval z.val (∏ i : Fin S, polyOf hd i.val (x i)) ≠ 0 := z.property
     rw [map_prod] at hz
     exact (Finset.prod_ne_zero_iff.mp hz) j (Finset.mem_univ j)
   have hcont_j : Continuous (fun z : ↥{y : Fin d → ℝ | eval y (prodPoly hd x) ≠ 0} ↦
-      eval z.1 (polyOf hd j.1 (x j))) :=
-    (MvPolynomial.continuous_eval (polyOf hd j.1 (x j))).comp continuous_subtype_val
+      eval z.val (polyOf hd j.val (x j))) :=
+    (MvPolynomial.continuous_eval (polyOf hd j.val (x j))).comp continuous_subtypeVal
   by_cases ht : true ∈ U <;> by_cases hf : false ∈ U
   · convert isOpen_univ using 1
     ext z; simp only [Set.mem_preimage, Set.mem_univ, iff_true]
-    cases signVecOf hd x z.1 j <;> assumption
+    cases signVecOf hd x z.val j <;> assumption
   · convert isOpen_lt hcont_j (continuous_const (y := (0 : ℝ))) using 1
     ext z; simp only [Set.mem_preimage, signVecOf, Set.mem_ofPred_eq]
-    by_cases hlt : eval z.1 (polyOf hd j.1 (x j)) < 0 <;> simp [hlt, ht, hf]
+    by_cases hlt : eval z.val (polyOf hd j.val (x j)) < 0 <;> simp [hlt, ht, hf]
   · convert isOpen_lt (continuous_const (y := (0 : ℝ))) hcont_j using 1
     ext z
     simp only [Set.mem_preimage, signVecOf, Set.mem_ofPred_eq]
@@ -425,7 +427,7 @@ private lemma continuous_signVecOf_compl {d S : ℕ} (hd : 1 ≤ d) (x : SphereP
     · simp only [decide_eq_false (not_lt.mpr hgt.le), hf, true_iff]; exact hgt
   · convert isOpen_empty using 1
     ext z; simp only [Set.mem_preimage, Set.mem_empty_iff_false, iff_false]
-    cases signVecOf hd x z.1 j <;> assumption
+    cases signVecOf hd x z.val j <;> assumption
 
 private lemma finite_connectedComponents_zeroLocus_inter_ne_zero {d r : ℕ}
     (f : Fin r → MvPolynomial (Fin d) ℝ) (P : MvPolynomial (Fin d) ℝ) :
@@ -442,13 +444,13 @@ private lemma finite_connectedComponents_zeroLocus_inter_ne_zero {d r : ℕ}
     exact (TauCeti.isSemialgebraic_eval_eq_zero F_sq).inter
       (TauCeti.isSemialgebraic_eval_ne_zero P)
   let j_cc : ConnectedComponents ↥S_ne → Set (Fin d → ℝ) :=
-    fun C ↦ connectedComponentIn S_ne (Quotient.out C).1
+    fun C ↦ connectedComponentIn S_ne (Quotient.out C).val
   have hj_inj : Function.Injective j_cc := fun C₁ C₂ hEq ↦ by
     have h := (ConnectedComponents.coe_eq_coe_iff_connectedComponentIn_eq
-      (Quotient.out C₁).2 (Quotient.out C₂).2).mpr hEq
+      (Quotient.out C₁).property (Quotient.out C₂).property).mpr hEq
     exact (Quotient.out_eq' C₁).symm.trans (h.trans (Quotient.out_eq' C₂))
   exact (Set.finite_range_iff hj_inj).mp <| hSne_sa.finite_image_connectedComponentIn.subset <|
-    by rintro _ ⟨C, rfl⟩; exact ⟨(Quotient.out C).1, (Quotient.out C).2, rfl⟩
+    by rintro _ ⟨C, rfl⟩; exact ⟨(Quotient.out C).val, (Quotient.out C).property, rfl⟩
 
 private lemma isConnected_subset_signCell {d S : ℕ} (hd : 1 ≤ d) (x : SphereProd S)
     {K : Set (Fin d → ℝ)} (hK_conn : IsConnected K)
@@ -458,9 +460,9 @@ private lemma isConnected_subset_signCell {d S : ℕ} (hd : 1 ≤ d) (x : Sphere
   let σ₀ := signVecOf hd x y₀
   refine ⟨σ₀, fun y hy ↦ ?_⟩
   let incl : K → ↥{z : Fin d → ℝ | eval z (prodPoly hd x) ≠ 0} :=
-    fun z ↦ ⟨z.1, hK_sub z.2⟩
-  have hincl_cont : Continuous incl := Continuous.subtype_mk continuous_subtype_val _
-  have himg_pre : IsPreconnected ((fun z : K ↦ signVecOf hd x z.1) '' Set.univ) :=
+    fun z ↦ ⟨z.val, hK_sub z.property⟩
+  have hincl_cont : Continuous incl := Continuous.subtype_mk continuous_subtypeVal _
+  have himg_pre : IsPreconnected ((fun z : K ↦ signVecOf hd x z.val) '' Set.univ) :=
     (isPreconnected_iff_preconnectedSpace.mp hK_conn.2).isPreconnected_univ.image _
       ((continuous_signVecOf_compl hd x).comp hincl_cont).continuousOn
   have hsub := himg_pre.subsingleton
@@ -479,10 +481,10 @@ private lemma card_active_signCells_le {d r e k S D : ℕ} (hd : 1 ≤ d) (hk : 
   let e_fin : Fin act.card ≃ ↥act :=
     (@Fintype.equivFinOfCardEq ↥act (Finset.fintypeCoeSort act) act.card
       (Fintype.card_coe act)).symm
-  choose y_of hyV hy_cell using fun i : Fin act.card ↦ hact (e_fin i).1 (e_fin i).2
+  choose y_of hyV hy_cell using fun i : Fin act.card ↦ hact (e_fin i).val (e_fin i).property
   have hy_ne : ∀ i : Fin act.card, eval (y_of i) (prodPoly hd x) ≠ 0 :=
     fun i ↦ (eval_prodPoly_ne_zero_and_signVecOf_eq hd x (hy_cell i)).1
-  have hvec : ∀ i : Fin act.card, signVecOf hd x (y_of i) = (e_fin i).1 :=
+  have hvec : ∀ i : Fin act.card, signVecOf hd x (y_of i) = (e_fin i).val :=
     fun i ↦ (eval_prodPoly_ne_zero_and_signVecOf_eq hd x (hy_cell i)).2
   let wit : Fin act.card → ConnectedComponents ↥S_ne :=
     fun i ↦ ConnectedComponents.mk ⟨y_of i, hyV i, hy_ne i⟩
@@ -524,7 +526,7 @@ private lemma isCompact_cubeSet (d : ℕ) (R : ℝ) : IsCompact (cubeSet d R) :=
 private noncomputable def cellMargin {d S : ℕ} (hd : 1 ≤ d) (hS : 1 ≤ S)
     (x : SphereProd S) (σ : Fin S → Bool) (y : Fin d → ℝ) : ℝ :=
   Finset.univ.inf' (Finset.univ_nonempty_iff.mpr (Fin.pos_iff_nonempty.mp hS))
-    fun j : Fin S ↦ (if σ j then (-1 : ℝ) else 1) * eval y (polyOf hd j.1 (x j))
+    fun j : Fin S ↦ (if σ j then (-1 : ℝ) else 1) * eval y (polyOf hd j.val (x j))
 
 private lemma cellMargin_pos_iff {d S : ℕ} (hd : 1 ≤ d) (hS : 1 ≤ S)
     (x : SphereProd S) (σ : Fin S → Bool) (y : Fin d → ℝ) :
@@ -537,12 +539,12 @@ private lemma continuous_cellMargin_uncurry {d S : ℕ} (hd : 1 ≤ d) (hS : 1 �
   dsimp only [cellMargin]
   refine Continuous.finset_inf'_apply
     (f := fun (j : Fin S) (p : SphereProd S × (Fin d → ℝ)) ↦
-      (if σ j then (-1 : ℝ) else 1) * eval p.2 (polyOf hd j.1 (p.1 j)))
+      (if σ j then (-1 : ℝ) else 1) * eval p.2 (polyOf hd j.val (p.1 j)))
     (Finset.univ_nonempty_iff.mpr (Fin.pos_iff_nonempty.mp hS)) fun j _ ↦ ?_
   refine continuous_const.mul ?_
-  have hEq : (fun p : SphereProd S × (Fin d → ℝ) ↦ eval p.2 (polyOf hd j.1 (p.1 j))) =
-      fun p ↦ ∑ c : Fin (2 ^ j.1 + 1),
-        ((p.1 j).1 c) * eval p.2 (monomial (expEmb hd j.1 c) (1 : ℝ)) := by
+  have hEq : (fun p : SphereProd S × (Fin d → ℝ) ↦ eval p.2 (polyOf hd j.val (p.1 j))) =
+      fun p ↦ ∑ c : Fin (2 ^ j.val + 1),
+        ((p.1 j).val c) * eval p.2 (monomial (expEmb hd j.val c) (1 : ℝ)) := by
     ext p
     simp only [polyOf, map_sum, eval_monomial, one_mul]
   rw [hEq]
@@ -551,13 +553,13 @@ private lemma continuous_cellMargin_uncurry {d S : ℕ} (hd : 1 ≤ d) (hS : 1 �
   have hp2 : Continuous (fun p : SphereProd S × (Fin d → ℝ) ↦ p.2) := continuous_snd
   have hpj : Continuous (fun p : SphereProd S × (Fin d → ℝ) ↦ p.1 j) :=
     (continuous_apply j).comp hp1
-  have hpv : Continuous (fun p : SphereProd S × (Fin d → ℝ) ↦ (p.1 j).1) :=
+  have hpv : Continuous (fun p : SphereProd S × (Fin d → ℝ) ↦ (p.1 j).val) :=
     AntipodalSphere.continuous_val.comp hpj
-  have hpc : Continuous (fun p : SphereProd S × (Fin d → ℝ) ↦ (p.1 j).1 c) :=
-    (PiLp.continuous_apply 2 (fun _ : Fin (2 ^ j.1 + 1) ↦ ℝ) c).comp hpv
+  have hpc : Continuous (fun p : SphereProd S × (Fin d → ℝ) ↦ (p.1 j).val c) :=
+    (PiLp.continuous_apply 2 (fun _ : Fin (2 ^ j.val + 1) ↦ ℝ) c).comp hpv
   have hpm : Continuous (fun p : SphereProd S × (Fin d → ℝ) ↦
-      eval p.2 (monomial (expEmb hd j.1 c) (1 : ℝ))) :=
-    (MvPolynomial.continuous_eval (monomial (expEmb hd j.1 c) (1 : ℝ))).comp hp2
+      eval p.2 (monomial (expEmb hd j.val c) (1 : ℝ))) :=
+    (MvPolynomial.continuous_eval (monomial (expEmb hd j.val c) (1 : ℝ))).comp hp2
   exact hpc.mul hpm
 
 private lemma continuous_cellMargin_right {d S : ℕ} (hd : 1 ≤ d) (hS : 1 ≤ S)
@@ -566,9 +568,9 @@ private lemma continuous_cellMargin_right {d S : ℕ} (hd : 1 ≤ d) (hS : 1 ≤
   dsimp only [cellMargin]
   refine Continuous.finset_inf'_apply
     (f := fun (j : Fin S) (y : Fin d → ℝ) ↦
-      (if σ j then (-1 : ℝ) else 1) * eval y (polyOf hd j.1 (x j)))
+      (if σ j then (-1 : ℝ) else 1) * eval y (polyOf hd j.val (x j)))
     (Finset.univ_nonempty_iff.mpr (Fin.pos_iff_nonempty.mp hS)) fun j _ ↦ ?_
-  exact continuous_const.mul (MvPolynomial.continuous_eval (polyOf hd j.1 (x j)))
+  exact continuous_const.mul (MvPolynomial.continuous_eval (polyOf hd j.val (x j)))
 
 private lemma continuous_cellMargin_left {d S : ℕ} (hd : 1 ≤ d) (hS : 1 ≤ S)
     (σ : Fin S → Bool) (y : Fin d → ℝ) :
@@ -576,21 +578,21 @@ private lemma continuous_cellMargin_left {d S : ℕ} (hd : 1 ≤ d) (hS : 1 ≤ 
   dsimp only [cellMargin]
   refine Continuous.finset_inf'_apply
     (f := fun (j : Fin S) (x : SphereProd S) ↦
-      (if σ j then (-1 : ℝ) else 1) * eval y (polyOf hd j.1 (x j)))
+      (if σ j then (-1 : ℝ) else 1) * eval y (polyOf hd j.val (x j)))
     (Finset.univ_nonempty_iff.mpr (Fin.pos_iff_nonempty.mp hS)) fun j _ ↦ ?_
   refine continuous_const.mul ?_
-  have hEq : (fun x : SphereProd S ↦ eval y (polyOf hd j.1 (x j))) =
-      fun x ↦ ∑ c : Fin (2 ^ j.1 + 1),
-        ((x j).1 c) * eval y (monomial (expEmb hd j.1 c) (1 : ℝ)) := by
+  have hEq : (fun x : SphereProd S ↦ eval y (polyOf hd j.val (x j))) =
+      fun x ↦ ∑ c : Fin (2 ^ j.val + 1),
+        ((x j).val c) * eval y (monomial (expEmb hd j.val c) (1 : ℝ)) := by
     ext x
     simp only [polyOf, map_sum, eval_monomial, one_mul]
   rw [hEq]
   refine continuous_sum_finset Finset.univ _ fun c _ ↦ ?_
   have hxj : Continuous (fun x : SphereProd S ↦ x j) := continuous_apply j
-  have hxv : Continuous (fun x : SphereProd S ↦ (x j).1) :=
+  have hxv : Continuous (fun x : SphereProd S ↦ (x j).val) :=
     AntipodalSphere.continuous_val.comp hxj
-  have hxc : Continuous (fun x : SphereProd S ↦ (x j).1 c) :=
-    (PiLp.continuous_apply 2 (fun _ : Fin (2 ^ j.1 + 1) ↦ ℝ) c).comp hxv
+  have hxc : Continuous (fun x : SphereProd S ↦ (x j).val c) :=
+    (PiLp.continuous_apply 2 (fun _ : Fin (2 ^ j.val + 1) ↦ ℝ) c).comp hxv
   exact hxc.mul continuous_const
 
 private lemma cellMargin_smul {d S : ℕ} (hd : 1 ≤ d) (hS : 1 ≤ S)
@@ -694,7 +696,7 @@ private lemma exists_cube_balanced_sphere_point {d m e k S D : ℕ}
   classical
   have hV_closed : ∀ V ∈ Γ, IsClosed V := fun V hV ↦ by
     obtain ⟨_, _, f, _, _, rfl⟩ := hΓ V hV
-    exact TauCeti.isClosed_affineZeroLocus f
+    exact TauCeti.isClosed_affineZeroLocus f isClosed_singleton
   have hKV_compact : ∀ V ∈ Γ, IsCompact (V ∩ cubeSet d R) := fun V hV ↦
     (isCompact_cubeSet d R).inter_left (hV_closed V hV)
   have hex_seq : ∀ n : ℕ, ∃ x : SphereProd S, ∀ σ₀ : Fin S → Bool,
@@ -789,10 +791,10 @@ private lemma exists_cube_balanced_sphere_point {d m e k S D : ℕ}
         hx_seq (φ m₀) σ₀
 
 private abbrev SubDeg (d D : ℕ) : Type :=
-  {g : Fin d → Fin (D + 1) // (∑ i : Fin d, (g i).1) ≤ D}
+  {g : Fin d → Fin (D + 1) // (∑ i : Fin d, (g i).val) ≤ D}
 
 private noncomputable def expOfGrid {d D : ℕ} (g : Fin d → Fin (D + 1)) : Fin d →₀ ℕ :=
-  Finsupp.equivFunOnFinite.symm (fun i ↦ (g i).1)
+  Finsupp.equivFunOnFinite.symm (fun i ↦ (g i).val)
 
 private lemma expOfGrid_injective {d D : ℕ} :
     Function.Injective (expOfGrid (d := d) (D := D)) := fun g₁ g₂ hEq ↦
@@ -800,18 +802,18 @@ private lemma expOfGrid_injective {d D : ℕ} :
 
 private noncomputable def polyFromVec {d D : ℕ}
     (v : EuclideanSpace ℝ (SubDeg d D)) : MvPolynomial (Fin d) ℝ :=
-  ∑ g : SubDeg d D, monomial (expOfGrid g.1) (v g)
+  ∑ g : SubDeg d D, monomial (expOfGrid g.val) (v g)
 
 private lemma coeff_polyFromVec {d D : ℕ} (v : EuclideanSpace ℝ (SubDeg d D))
     (g : SubDeg d D) :
-    (polyFromVec v).coeff (expOfGrid g.1) = v g := by
+    (polyFromVec v).coeff (expOfGrid g.val) = v g := by
   rw [polyFromVec, MvPolynomial.coeff_sum]
   simp only [MvPolynomial.coeff_monomial]
   rw [Finset.sum_eq_single g]
   · simp
   · intro g' _ hg'
-    have hne : expOfGrid g'.1 ≠ expOfGrid g.1 := fun hEq ↦
-      hg' (Subtype.ext (expOfGrid_injective hEq))
+    have hne : expOfGrid g.val ≠ expOfGrid g'.val := fun hEq ↦
+      hg' (Subtype.ext (expOfGrid_injective hEq.symm))
     simp [hne]
   · intro hg; exact (hg (Finset.mem_univ g)).elim
 
@@ -821,7 +823,7 @@ private lemma polyFromVec_ne_zero_of_mem_sphere {d D : ℕ}
     polyFromVec v ≠ 0 := by
   intro h0
   have hv0 : ∀ g : SubDeg d D, v g = 0 := fun g ↦ by
-    have hc := congrArg (fun p : MvPolynomial (Fin d) ℝ ↦ p.coeff (expOfGrid g.1)) h0
+    have hc := congrArg (fun p : MvPolynomial (Fin d) ℝ ↦ p.coeff (expOfGrid g.val)) h0
     simpa [coeff_polyFromVec v g] using hc
   rw [EuclideanSpace.sphere_zero_eq 1 zero_le_one, Set.mem_ofPred_eq, one_pow] at hv
   simp only [hv0, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
@@ -833,17 +835,17 @@ private lemma totalDegree_polyFromVec_le {d D : ℕ}
     (polyFromVec v).totalDegree ≤ D := by
   refine totalDegree_finset_sum_le Finset.univ _ D fun g _ ↦ ?_
   refine (MvPolynomial.totalDegree_monomial_le _ _).trans ?_
-  have hsum : (expOfGrid g.1).sum (fun _ a ↦ a) = ∑ i : Fin d, (g.1 i).1 := by
-    simpa [expOfGrid] using (Finsupp.sum_fintype (expOfGrid g.1) (fun _ a ↦ a) (fun _ ↦ rfl))
-  exact hsum.le.trans g.2
+  have hsum : (expOfGrid g.val).sum (fun _ a ↦ a) = ∑ i : Fin d, (g.val i).val := by
+    simpa [expOfGrid] using (Finsupp.sum_fintype (expOfGrid g.val) (fun _ a ↦ a) (fun _ ↦ rfl))
+  exact hsum.le.trans g.property
 
 private lemma exists_unit_vec_representing {d D : ℕ}
     {Q : MvPolynomial (Fin d) ℝ} (hQ_ne : Q ≠ 0) (hQ_deg : Q.totalDegree ≤ D) :
     ∃ v ∈ Metric.sphere (0 : EuclideanSpace ℝ (SubDeg d D)) 1,
       ∀ y : Fin d → ℝ, eval y (polyFromVec v) ≠ 0 ↔ eval y Q ≠ 0 := by
   let v_raw : EuclideanSpace ℝ (SubDeg d D) :=
-    WithLp.toLp 2 (fun g : SubDeg d D ↦ Q.coeff (expOfGrid g.1))
-  have hex_supp : ∀ s ∈ Q.support, ∃ g : SubDeg d D, expOfGrid g.1 = s := fun s hs ↦ by
+    WithLp.toLp 2 (fun g : SubDeg d D ↦ Q.coeff (expOfGrid g.val))
+  have hex_supp : ∀ s ∈ Q.support, ∃ g : SubDeg d D, expOfGrid g.val = s := fun s hs ↦ by
     have hs_tot : (s.sum fun _ a ↦ a) ≤ D := (MvPolynomial.le_totalDegree hs).trans hQ_deg
     have hs_fintype : (∑ i : Fin d, s i) = s.sum fun _ a ↦ a :=
       (Finsupp.sum_fintype s (fun _ a ↦ a) (fun _ ↦ rfl)).symm
@@ -893,8 +895,8 @@ private lemma exists_compact_connected_path_union {d : ℕ} {U : Set (Fin d → 
   have hCx_path : IsPathConnected C_x := (hCx_open.isConnected_iff_isPathConnected).mp hCx_conn
   have hx_Cx : x ∈ C_x := mem_connectedComponentIn hx
   have hex_path : ∀ V : ↥Γ_hit, ∃ (y : Fin d → ℝ) (γ : Path x y),
-      y ∈ V.1 ∧ ∀ t : unitInterval, γ t ∈ C_x := fun V ↦ by
-    obtain ⟨y, hyV, hyCx⟩ := hΓ_hit V.1 V.2
+      y ∈ V.val ∧ ∀ t : unitInterval, γ t ∈ C_x := fun V ↦ by
+    obtain ⟨y, hyV, hyCx⟩ := hΓ_hit V.val V.property
     have hjoin : JoinedIn C_x x y := hCx_path.joinedIn x hx_Cx y hyCx
     exact ⟨y, hjoin.somePath, hyV, fun t ↦ hjoin.somePath_mem t⟩
   choose y_of γ_of hy_mem hγ_mem using hex_path
@@ -1099,11 +1101,11 @@ theorem guth_variety_polynomial_partitioning
     exact (Finset.single_le_sum (f := fun j : Fin d ↦ |y j|) (fun _ _ ↦ abs_nonneg _)
       (Finset.mem_univ i)).trans (hym hy)
   have hex_Mg : ∀ g : SubDeg d D, ∃ M_g : ℝ, 0 ≤ M_g ∧
-      ∀ y ∈ K_paths, |eval y (monomial (expOfGrid g.1) (1 : ℝ))| ≤ M_g := fun g ↦ by
+      ∀ y ∈ K_paths, |eval y (monomial (expOfGrid g.val) (1 : ℝ))| ≤ M_g := fun g ↦ by
     obtain ⟨y_g, _, hyg⟩ := hK_cpt.exists_isMaxOn hK_ne
       (continuous_abs.comp
-        (MvPolynomial.continuous_eval (monomial (expOfGrid g.1) (1 : ℝ)))).continuousOn
-    exact ⟨|eval y_g (monomial (expOfGrid g.1) (1 : ℝ))|, abs_nonneg _, fun y hy ↦ hyg hy⟩
+        (MvPolynomial.continuous_eval (monomial (expOfGrid g.val) (1 : ℝ)))).continuousOn
+    exact ⟨|eval y_g (monomial (expOfGrid g.val) (1 : ℝ))|, abs_nonneg _, fun y hy ↦ hyg hy⟩
   choose M_g hMg_nn hMg_le using hex_Mg
   let B_mon : ℝ := 1 + ∑ g : SubDeg d D, M_g g
   have hB_pos : 0 < B_mon := by
@@ -1128,7 +1130,7 @@ theorem guth_variety_polynomial_partitioning
     have hmin_y : η_P ≤ |eval y P| := hy_min_le hy
     have hdiff_eq : eval y (polyFromVec (v_seq (ψ q₀))) - eval y P =
         ∑ g : SubDeg d D, (v_seq (ψ q₀) g - v_lim g) *
-          eval y (monomial (expOfGrid g.1) (1 : ℝ)) := by
+          eval y (monomial (expOfGrid g.val) (1 : ℝ)) := by
       simp only [P, polyFromVec, map_sum, eval_monomial, one_mul, ← Finset.sum_sub_distrib,
         sub_mul]
     have hMg_le_B : ∀ g : SubDeg d D, M_g g ≤ B_mon := fun g ↦ by
@@ -1138,7 +1140,7 @@ theorem guth_variety_polynomial_partitioning
     have hdiff_lt : |eval y (polyFromVec (v_seq (ψ q₀))) - eval y P| < η_P / 2 := by
       calc |eval y (polyFromVec (v_seq (ψ q₀))) - eval y P|
           ≤ ∑ g : SubDeg d D, |(v_seq (ψ q₀) g - v_lim g) *
-              eval y (monomial (expOfGrid g.1) (1 : ℝ))| := by
+              eval y (monomial (expOfGrid g.val) (1 : ℝ))| := by
             rw [hdiff_eq]; exact Finset.abs_sum_le_sum_abs _ _
         _ ≤ ∑ g : SubDeg d D, |v_seq (ψ q₀) g - v_lim g| * B_mon :=
             Finset.sum_le_sum fun g _ ↦ by

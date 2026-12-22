@@ -29,9 +29,12 @@ symbols, and their universal polynomial specializations in $R[X]$.
   `QAnalogue.natDegree_polyQInt`, `QAnalogue.natDegree_polyQFactorial`,
   `QAnalogue.natDegree_polyQPochhammer`: monicity, regularity, and exact degree formulas over
   commutative rings.
+- `QAnalogue.mul_pow_of_qCommute`, `QAnalogue.qBinom_add_pow_of_qCommute`,
+  `QAnalogue.qBinom_add_pow_of_mul_eq_smul`: the noncommutative quantum-plane $q$-binomial theorem
+  over semirings and algebras.
 -/
 
-@[expose] public section
+public section
 
 namespace QAnalogue
 
@@ -40,7 +43,7 @@ section QIntSemiring
 variable {A B : Type*} [Semiring A] [Semiring B]
 
 /-- The characteristic-free $q$-integer $[n]_q = \sum_{i = 0}^{n - 1} q^i$ in a semiring `A`. -/
-def qInt (q : A) (n : ℕ) : A := ∑ i ∈ Finset.range n, q ^ i
+@[expose] def qInt (q : A) (n : ℕ) : A := ∑ i ∈ Finset.range n, q ^ i
 
 /-- Explicit unfolding of `QAnalogue.qInt` as a finite geometric sum over `Finset.range n`. -/
 lemma qInt_def (q : A) (n : ℕ) : qInt q n = ∑ i ∈ Finset.range n, q ^ i := rfl
@@ -95,6 +98,25 @@ lemma qInt_dvd_of_dvd (q : A) {m n : ℕ} (h : m ∣ n) : qInt q m ∣ qInt q n 
   obtain ⟨r, rfl⟩ := h
   exact ⟨qInt (q ^ m) r, qInt_mul q m r⟩
 
+/-- Specialization $[n + 1]_0 = 1$ at $q = 0$ in a semiring `A`. -/
+@[grind =] lemma qInt_zero_succ (n : ℕ) : qInt (0 : A) (n + 1) = 1 := by
+  rw [qInt_def, Finset.sum_range_succ']
+  simp
+
+/-- In any semiring `A`, $q$ commutes multiplicatively with $[n]_q$. -/
+lemma commute_qInt (q : A) (n : ℕ) : Commute q (qInt q n) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [qInt_succ]
+    exact ih.add_right ((Commute.refl q).pow_right n)
+
+/-- For natural numbers $q, n \in \mathbb{N}$ with $n > 0$, $[n]_q > 0$. -/
+lemma qInt_pos (q : ℕ) {n : ℕ} (hn : 0 < n) : 0 < qInt q n := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn.ne'
+  rw [qInt_succ']
+  exact Nat.add_pos_left Nat.one_pos _
+
 end QIntSemiring
 
 section QIntRing
@@ -124,7 +146,7 @@ section QFactorialSemiring
 variable {A B : Type*} [Semiring A] [Semiring B]
 
 /-- The $q$-factorial $[n]_q! = \prod_{i = 1}^n [i]_q$ defined recursively in a semiring `A`. -/
-def qFactorial (q : A) : ℕ → A
+@[expose] def qFactorial (q : A) : ℕ → A
   | 0 => 1
   | n + 1 => qFactorial q n * qInt q (n + 1)
 
@@ -151,6 +173,14 @@ lemma map_qFactorial (f : A →+* B) (q : A) (n : ℕ) : f (qFactorial q n) = qF
   induction n with
   | zero => simp
   | succ n ih => simp [qFactorial_succ, ih, map_qInt]
+
+/-- For all natural numbers $q, n \in \mathbb{N}$, $[n]_q! > 0$. -/
+lemma qFactorial_pos (q n : ℕ) : 0 < qFactorial q n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [qFactorial_succ]
+    exact Nat.mul_pos ih (qInt_pos q (Nat.succ_pos n))
 
 end QFactorialSemiring
 
@@ -181,7 +211,7 @@ variable {A B : Type*} [Semiring A] [Semiring B]
 /-- The Gaussian $q$-binomial coefficient $\binom{n}{k}_q$ defined recursively in a semiring `A`
 by $\binom{n}{0}_q = 1$, $\binom{0}{k + 1}_q = 0$, and
 $\binom{n + 1}{k + 1}_q = q^{k + 1} \binom{n}{k + 1}_q + \binom{n}{k}_q$. -/
-def qBinom (q : A) : ℕ → ℕ → A
+@[expose] def qBinom (q : A) : ℕ → ℕ → A
   | _, 0 => 1
   | 0, _ + 1 => 0
   | n + 1, k + 1 => q ^ (k + 1) * qBinom q n (k + 1) + qBinom q n k
@@ -313,6 +343,53 @@ theorem qBinom_sub_self (q : A) {n k : ℕ} (h : k ≤ n) : qBinom q n (n - k) =
         have hsub3 : n - (n - (r + 1)) = r + 1 := by omega
         rw [hsub, qBinom_succ_succ', hsub2, ih hr0, ih hr1, hsub3, add_comm, ← qBinom_succ_succ]
 
+/-- Dual $q$-Pascal recurrence
+$\binom{n + 1}{k + 1}_q = q^{n - k} \binom{n}{k}_q + \binom{n}{k + 1}_q$ in any semiring `A`. -/
+theorem qBinom_succ_succ_dual (q : A) (n k : ℕ) :
+    qBinom q (n + 1) (k + 1) = q ^ (n - k) * qBinom q n k + qBinom q n (k + 1) := by
+  rw [qBinom_succ_succ', add_comm]
+
+/-- Specialization at $q = 0$: $\binom{n}{k}_0 = 1$ if $k \le n$ and $0$ otherwise. -/
+theorem qBinom_zero_left (n k : ℕ) : qBinom (0 : A) n k = if k ≤ n then 1 else 0 := by
+  induction n generalizing k with
+  | zero =>
+    cases k with
+    | zero => simp
+    | succ k => simp
+  | succ n ih =>
+    cases k with
+    | zero => simp
+    | succ k =>
+      rw [qBinom_succ_succ, zero_pow (Nat.succ_ne_zero k), zero_mul, zero_add, ih k]
+      simp
+
+/-- In any semiring `A`, $q$ commutes multiplicatively with $\binom{n}{k}_q$. -/
+lemma commute_qBinom (q : A) (n k : ℕ) : Commute q (qBinom q n k) := by
+  induction n generalizing k with
+  | zero =>
+    cases k with
+    | zero => simp
+    | succ k => simp
+  | succ n ih =>
+    cases k with
+    | zero => simp
+    | succ k =>
+      rw [qBinom_succ_succ]
+      exact (((Commute.refl q).pow_right (k + 1)).mul_right (ih (k + 1))).add_right (ih k)
+
+/-- For natural numbers $q, n, k \in \mathbb{N}$ with $k \le n$, $\binom{n}{k}_q > 0$. -/
+lemma qBinom_pos (q : ℕ) {n k : ℕ} (h : k ≤ n) : 0 < qBinom q n k := by
+  induction n generalizing k with
+  | zero =>
+    obtain rfl : k = 0 := Nat.eq_zero_of_le_zero h
+    simp
+  | succ n ih =>
+    cases k with
+    | zero => simp
+    | succ k =>
+      rw [qBinom_succ_succ]
+      exact Nat.add_pos_right _ (ih (Nat.le_of_succ_le_succ h))
+
 end QBinomSemiring
 
 section QBinomCommSemiring
@@ -427,7 +504,7 @@ variable (R : Type*) [Semiring R]
 
 /-- The universal polynomial $q$-integer $[n]_X = \sum_{i = 0}^{n - 1} X^i \in R[X]$ over a
 semiring `R`. -/
-noncomputable def polyQInt (n : ℕ) : R[X] := qInt (Polynomial.X : R[X]) n
+@[expose] noncomputable def polyQInt (n : ℕ) : R[X] := qInt (Polynomial.X : R[X]) n
 
 /-- Explicit unfolding of `QAnalogue.polyQInt` in terms of `QAnalogue.qInt`. -/
 lemma polyQInt_def (n : ℕ) : polyQInt R n = qInt (Polynomial.X : R[X]) n := rfl
@@ -444,7 +521,7 @@ lemma polyQInt_succ (n : ℕ) : polyQInt R (n + 1) = polyQInt R n + Polynomial.X
 
 /-- The universal polynomial $q$-factorial $[n]_X! = \prod_{i = 1}^n [i]_X \in R[X]$ over a
 semiring `R`. -/
-noncomputable def polyQFactorial (n : ℕ) : R[X] := qFactorial (Polynomial.X : R[X]) n
+@[expose] noncomputable def polyQFactorial (n : ℕ) : R[X] := qFactorial (Polynomial.X : R[X]) n
 
 /-- Explicit unfolding of `QAnalogue.polyQFactorial` in terms of `QAnalogue.qFactorial`. -/
 lemma polyQFactorial_def (n : ℕ) : polyQFactorial R n = qFactorial (Polynomial.X : R[X]) n := rfl
@@ -460,7 +537,7 @@ lemma polyQFactorial_def (n : ℕ) : polyQFactorial R n = qFactorial (Polynomial
     polyQFactorial R (n + 1) = polyQFactorial R n * polyQInt R (n + 1) := rfl
 
 /-- The universal Gaussian $q$-binomial polynomial $\binom{n}{k}_X \in R[X]$ over a semiring `R`. -/
-noncomputable def polyQBinom (n k : ℕ) : R[X] := qBinom (Polynomial.X : R[X]) n k
+@[expose] noncomputable def polyQBinom (n k : ℕ) : R[X] := qBinom (Polynomial.X : R[X]) n k
 
 /-- Explicit unfolding of `QAnalogue.polyQBinom` in terms of `QAnalogue.qBinom`. -/
 lemma polyQBinom_def (n k : ℕ) : polyQBinom R n k = qBinom (Polynomial.X : R[X]) n k := rfl
@@ -474,6 +551,37 @@ lemma polyQBinom_def (n k : ℕ) : polyQBinom R n k = qBinom (Polynomial.X : R[X
 /-- Primary $q$-Pascal recurrence for `QAnalogue.polyQBinom` in $R[X]$. -/
 @[grind =] lemma polyQBinom_succ_succ (n k : ℕ) : polyQBinom R (n + 1) (k + 1) =
       Polynomial.X ^ (k + 1) * polyQBinom R n (k + 1) + polyQBinom R n k := rfl
+
+/-- Vanishing of `QAnalogue.polyQBinom` when $n < k$ in $R[X]$. -/
+@[grind =] lemma polyQBinom_eq_zero_of_lt {n k : ℕ} (h : n < k) :
+    polyQBinom R n k = 0 :=
+  qBinom_eq_zero_of_lt _ h
+
+/-- Diagonal evaluation $\binom{n}{n}_X = 1$ in $R[X]$. -/
+@[grind =] lemma polyQBinom_self (n : ℕ) : polyQBinom R n n = 1 :=
+  qBinom_self _ n
+
+/-- First column evaluation $\binom{n}{1}_X = [n]_X$ in $R[X]$. -/
+@[grind =] lemma polyQBinom_one_right (n : ℕ) : polyQBinom R n 1 = polyQInt R n :=
+  qBinom_one_right _ n
+
+/-- Dual $q$-Pascal recurrence
+$\binom{n + 1}{k + 1}_X = \binom{n}{k + 1}_X + X^{n - k} \binom{n}{k}_X$ in $R[X]$. -/
+lemma polyQBinom_succ_succ' (n k : ℕ) :
+    polyQBinom R (n + 1) (k + 1) =
+      polyQBinom R n (k + 1) + Polynomial.X ^ (n - k) * polyQBinom R n k :=
+  qBinom_succ_succ' _ n k
+
+/-- Dual $q$-Pascal recurrence
+$\binom{n + 1}{k + 1}_X = X^{n - k} \binom{n}{k}_X + \binom{n}{k + 1}_X$ in $R[X]$. -/
+lemma polyQBinom_succ_succ_dual (n k : ℕ) :
+    polyQBinom R (n + 1) (k + 1) =
+      Polynomial.X ^ (n - k) * polyQBinom R n k + polyQBinom R n (k + 1) :=
+  qBinom_succ_succ_dual _ n k
+
+/-- Reflection symmetry $\binom{n}{n - k}_X = \binom{n}{k}_X$ for $k \le n$ in $R[X]$. -/
+lemma polyQBinom_sub_self {n k : ℕ} (h : k ≤ n) : polyQBinom R n (n - k) = polyQBinom R n k :=
+  qBinom_sub_self _ h
 
 end PolyQAnaloguesSemiring
 
@@ -547,6 +655,19 @@ lemma map_polyQBinom {R S : Type*} [Semiring R] [Semiring S] (f : R →+* S) (n 
     Polynomial.aeval q (polyQBinom R n k) = qBinom q n k := by
   simpa [polyQBinom_def] using map_qBinom (Polynomial.aeval q).toRingHom (Polynomial.X : R[X]) n k
 
+/-- Every coefficient of $\binom{n}{k}_X \in R[X]$ is the natural-number cast of the corresponding
+coefficient of `polyQBinom ℕ n k`. -/
+lemma coeff_polyQBinom_eq_natCast (R : Type*) [Semiring R] (n k d : ℕ) :
+    (polyQBinom R n k).coeff d = ((polyQBinom ℕ n k).coeff d : R) := by
+  rw [← map_polyQBinom (Nat.castRingHom R) n k, Polynomial.coeff_map, eq_natCast]
+
+/-- For $k \le n$, the constant term of $\binom{n}{k}_X \in R[X]$ is $1$. -/
+@[grind =] lemma polyQBinom_coeff_zero {R : Type*} [Semiring R] {n k : ℕ} (h : k ≤ n) :
+    (polyQBinom R n k).coeff 0 = 1 := by
+  rw [coeff_polyQBinom_eq_natCast, Polynomial.coeff_zero_eq_eval_zero, eval_polyQBinom,
+    qBinom_zero_left]
+  simp [h]
+
 end EvalMapPolyQAnalogues
 
 section SignedQIntegers
@@ -556,7 +677,7 @@ variable {A B : Type*} [Ring A] [Ring B]
 /-- The signed $q$-integer $[n]_q \in A$ for $n \in \mathbb{Z}$ and a unit $q \in A^\times$ in a
 ring `A`, extending `QAnalogue.qInt` on $\mathbb{N}$ by
 $[-(k + 1)]_q = -(q^{-1})^{k + 1} [k + 1]_q$. -/
-def signedQInt (q : Aˣ) : ℤ → A
+@[expose] def signedQInt (q : Aˣ) : ℤ → A
   | Int.ofNat k => qInt (q : A) k
   | Int.negSucc k => -((((q⁻¹ : Aˣ) : A) ^ (k + 1)) * qInt (q : A) (k + 1))
 
@@ -708,7 +829,7 @@ variable {A B : Type*} [CommRing A] [CommRing B]
 
 /-- The finite $q$-Pochhammer symbol $(a; q)_n = \prod_{k = 0}^{n - 1} (1 - a q^k)$ in a
 commutative ring `A`. -/
-def qPochhammer (a q : A) (n : ℕ) : A := ∏ k ∈ Finset.range n, (1 - a * q ^ k)
+@[expose] def qPochhammer (a q : A) (n : ℕ) : A := ∏ k ∈ Finset.range n, (1 - a * q ^ k)
 
 /-- Explicit unfolding of `QAnalogue.qPochhammer` as a product over `Finset.range n`. -/
 lemma qPochhammer_def (a q : A) (n : ℕ) :
@@ -721,6 +842,15 @@ lemma qPochhammer_zero (a q : A) : qPochhammer a q 0 = 1 := by simp [qPochhammer
 /-- Length-one evaluation $(a; q)_1 = 1 - a$ in a commutative ring `A`. -/
 @[simp, grind =]
 lemma qPochhammer_one (a q : A) : qPochhammer a q 1 = 1 - a := by simp [qPochhammer_def]
+
+/-- Specialization $(0; q)_n = 1$ in a commutative ring `A`. -/
+@[grind =]
+lemma qPochhammer_zero_left (q : A) (n : ℕ) : qPochhammer 0 q n = 1 := by simp [qPochhammer_def]
+
+/-- Specialization $(a; 1)_n = (1 - a)^n$ in a commutative ring `A`. -/
+@[grind =]
+lemma qPochhammer_one_right (a : A) (n : ℕ) : qPochhammer a 1 n = (1 - a) ^ n := by
+  simp [qPochhammer_def]
 
 /-- Right-step recurrence $(a; q)_{n + 1} = (a; q)_n (1 - a q^n)$ in a commutative ring `A`. -/
 @[grind =] lemma qPochhammer_succ_right (a q : A) (n : ℕ) :
@@ -794,7 +924,7 @@ open scoped Polynomial
 
 /-- The universal Habiro polynomial $(X; X)_d = \prod_{k = 0}^{d - 1} (1 - X^{k + 1}) \in R[X]$
 over a commutative ring `R`. -/
-noncomputable def polyQPochhammer (R : Type*) [CommRing R] (d : ℕ) : R[X] :=
+@[expose] noncomputable def polyQPochhammer (R : Type*) [CommRing R] (d : ℕ) : R[X] :=
   qPochhammer (Polynomial.X : R[X]) (Polynomial.X : R[X]) d
 
 /-- Explicit unfolding of `QAnalogue.polyQPochhammer` in terms of `QAnalogue.qPochhammer`. -/
@@ -956,5 +1086,109 @@ has exact degree $\binom{n + 1}{2}$. -/
   rw [← hsign n (polyQPochhammer R n), natDegree_neg_one_pow_mul_polyQPochhammer]
 
 end MonicityAndDegrees
+
+section NoncommutativeQBinomial
+
+/-- Commutation of $y$ across a power $x^k$ in a quantum plane satisfying $y x = q (x y)$ with
+$q$ commuting with $x$. -/
+theorem mul_pow_of_qCommute {A : Type*} [Semiring A] {q x y : A}
+    (hcomm : y * x = q * (x * y)) (hqx : Commute q x) (k : ℕ) :
+    y * x ^ k = q ^ k * (x ^ k * y) := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    calc
+      y * x ^ (k + 1) = (y * x ^ k) * x := by rw [pow_succ, mul_assoc]
+      _ = q ^ k * (x ^ k * (y * x)) := by rw [ih, mul_assoc, mul_assoc]
+      _ = q ^ k * (x ^ k * (q * (x * y))) := by rw [hcomm]
+      _ = q ^ k * ((x ^ k * q) * (x * y)) := by rw [mul_assoc (x ^ k) q]
+      _ = q ^ k * ((q * x ^ k) * (x * y)) := by rw [(hqx.pow_right k).eq]
+      _ = q ^ (k + 1) * (x ^ (k + 1) * y) := by
+        rw [pow_succ, pow_succ]
+        simp only [mul_assoc]
+
+private lemma commute_qBinom_of_commute {A : Type*} [Semiring A] {q a : A}
+    (hqa : Commute q a) (n k : ℕ) : Commute (qBinom q n k) a := by
+  induction n generalizing k with
+  | zero =>
+    cases k with
+    | zero => simp
+    | succ k => simp
+  | succ n ih =>
+    cases k with
+    | zero => simp
+    | succ k =>
+      rw [qBinom_succ_succ]
+      exact ((hqa.pow_left (k + 1)).mul_left (ih (k + 1))).add_left (ih k)
+
+/-- Noncommutative quantum-plane $q$-binomial theorem: in any semiring `A`, if $y x = q (x y)$
+and $q$ commutes with both $x$ and $y$, then
+$(x + y)^n = \sum_{k = 0}^n \binom{n}{k}_q x^k y^{n - k}$. -/
+theorem qBinom_add_pow_of_qCommute {A : Type*} [Semiring A] {q x y : A}
+    (hcomm : y * x = q * (x * y)) (hqx : Commute q x) (hqy : Commute q y) (n : ℕ) :
+    (x + y) ^ n = ∑ k ∈ Finset.range (n + 1), qBinom q n k * x ^ k * y ^ (n - k) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ', ih, add_mul, Finset.mul_sum, Finset.mul_sum]
+    have hx_sum :
+        ∑ k ∈ Finset.range (n + 1), x * (qBinom q n k * x ^ k * y ^ (n - k)) =
+          ∑ k ∈ Finset.range (n + 1), qBinom q n k * x ^ (k + 1) * y ^ (n - k) := by
+      refine Finset.sum_congr rfl fun k _ ↦ ?_
+      have hcx : x * qBinom q n k = qBinom q n k * x :=
+        (commute_qBinom_of_commute hqx n k).symm.eq
+      calc
+        x * (qBinom q n k * x ^ k * y ^ (n - k))
+          = (x * qBinom q n k) * x ^ k * y ^ (n - k) := by simp only [mul_assoc]
+        _ = qBinom q n k * (x * x ^ k) * y ^ (n - k) := by rw [hcx]; simp only [mul_assoc]
+        _ = qBinom q n k * x ^ (k + 1) * y ^ (n - k) := by rw [← pow_succ']
+    have hy_sum :
+        ∑ k ∈ Finset.range (n + 1), y * (qBinom q n k * x ^ k * y ^ (n - k)) =
+          ∑ k ∈ Finset.range (n + 1), q ^ k * qBinom q n k * x ^ k * y ^ (n + 1 - k) := by
+      refine Finset.sum_congr rfl fun k hk ↦ ?_
+      have hkn : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
+      have hcy : y * qBinom q n k = qBinom q n k * y :=
+        (commute_qBinom_of_commute hqy n k).symm.eq
+      have hcq : qBinom q n k * q ^ k = q ^ k * qBinom q n k :=
+        ((commute_qBinom q n k).pow_left k).symm.eq
+      have hsub : n + 1 - k = (n - k) + 1 := by omega
+      calc
+        y * (qBinom q n k * x ^ k * y ^ (n - k))
+          = (y * qBinom q n k) * x ^ k * y ^ (n - k) := by simp only [mul_assoc]
+        _ = qBinom q n k * (y * x ^ k) * y ^ (n - k) := by rw [hcy]; simp only [mul_assoc]
+        _ = qBinom q n k * (q ^ k * (x ^ k * y)) * y ^ (n - k) := by
+            rw [mul_pow_of_qCommute hcomm hqx k]
+        _ = (qBinom q n k * q ^ k) * x ^ k * (y * y ^ (n - k)) := by simp only [mul_assoc]
+        _ = q ^ k * qBinom q n k * x ^ k * y ^ (n + 1 - k) := by
+            rw [hcq, ← pow_succ', hsub]
+    rw [hx_sum, hy_sum, Finset.sum_range_succ' (f := fun k ↦ qBinom q (n + 1) k * x ^ k *
+      y ^ (n + 1 - k))]
+    have hy_split :
+        ∑ k ∈ Finset.range (n + 1), q ^ k * qBinom q n k * x ^ k * y ^ (n + 1 - k) =
+          (∑ k ∈ Finset.range (n + 1),
+            q ^ (k + 1) * qBinom q n (k + 1) * x ^ (k + 1) * y ^ (n - k)) +
+            y ^ (n + 1) := by
+      rw [Finset.sum_range_succ', Finset.sum_range_succ]
+      simp
+    rw [hy_split, ← add_assoc, ← Finset.sum_add_distrib]
+    congr 1
+    · refine Finset.sum_congr rfl fun k _ ↦ ?_
+      rw [qBinom_succ_succ, Nat.succ_sub_succ_eq_sub, add_mul, add_mul, add_comm]
+    · simp
+
+/-- Algebra formulation of the noncommutative $q$-binomial theorem: for an `R`-algebra `A` over a
+commutative semiring `R` and $q \in R$, if $y x = q \cdot (x y)$ in `A`, then
+$(x + y)^n = \sum_{k = 0}^n \binom{n}{k}_q \cdot (x^k y^{n - k})$. -/
+theorem qBinom_add_pow_of_mul_eq_smul {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    {q : R} {x y : A} (hcomm : y * x = q • (x * y)) (n : ℕ) :
+    (x + y) ^ n = ∑ k ∈ Finset.range (n + 1), qBinom q n k • (x ^ k * y ^ (n - k)) := by
+  have hcomm' : y * x = algebraMap R A q * (x * y) := by
+    simpa [Algebra.smul_def] using hcomm
+  have h := qBinom_add_pow_of_qCommute hcomm' (Algebra.commutes q x) (Algebra.commutes q y) n
+  rw [h]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [← map_qBinom (algebraMap R A), Algebra.smul_def, mul_assoc]
+
+end NoncommutativeQBinomial
 
 end QAnalogue

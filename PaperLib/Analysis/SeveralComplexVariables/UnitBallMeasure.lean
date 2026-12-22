@@ -66,6 +66,11 @@ This module develops the measure-theoretic foundations of function theory on the
 * `Complex.integral_unitSphereMeasure_coord_pow_mul_conj_eq_zero`,
   `Complex.integral_unitSphereMeasure_norm_coord_pow`,
   `Complex.integral_unitSphereMeasure_norm_coord_pow_eq_gamma`.
+
+## References
+
+* Hongxin Chen, Xuejun Zhang, *Composition Operators on $\bf H^{p,q,s}(B_{n})$ of $\bf
+  \mathbb{C}^{n}$*, arXiv:2505.08661 (2025) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -992,7 +997,7 @@ theorem tendsto_integral_weightedBallVolume_to_sphere {n : ℕ} [NeZero n]
       rw [norm_smul, norm_eq_of_mem_sphere ξ, mul_one, Real.norm_of_nonneg hr.1.le]
     have hF_sphere : Integrable (fun ξ : sphere (0 : EuclideanSpace ℂ (Fin n)) 1 ↦
         F (r • (ξ : EuclideanSpace ℂ (Fin n)))) (unitSphereMeasure n) :=
-      (hF.comp_continuous ((continuous_const (y := r)).smul continuous_subtype_val) fun ξ ↦ by
+      (hF.comp_continuous ((continuous_const (y := r)).smul continuous_subtypeVal) fun ξ ↦ by
         rw [mem_closedBall_zero_iff]; simpa [hnorm ξ] using hr.2.le).integrable_of_hasCompactSupport
         (HasCompactSupport.of_compactSpace _)
     simp only [smul_eq_mul, hnorm, integral_const_mul,
@@ -1115,7 +1120,7 @@ theorem integral_unitSphereMeasure_coord_pow_mul_conj_eq_zero (n : ℕ) [NeZero 
   have hζ_norm : ‖ζ‖ = 1 := Complex.norm_exp_ofReal_mul_I _
   have hζ_pow : ζ ^ m = -1 := by
     dsimp only [ζ]
-    rw [← Complex.exp_nat_mul]
+    rw [← exp_natCast_mul]
     have hexp : (m : ℂ) * (((Real.pi / (m : ℝ) : ℝ) : ℂ) * Complex.I) =
         (Real.pi : ℂ) * Complex.I := by
       push_cast; field_simp [hm_ne]

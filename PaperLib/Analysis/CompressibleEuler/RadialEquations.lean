@@ -60,6 +60,11 @@ polytropic ideal gas under radial symmetry:
   `PaperLib.CompressibleEuler.eq_charDensityPowerLaw_of_hasDerivAt`,
   `PaperLib.CompressibleEuler.tendsto_charDensityPowerLaw_nhdsWithin_zero_iff`,
   `PaperLib.CompressibleEuler.tendsto_charDensityPowerLaw_nhdsWithin_zero_atTop_of_neg`
+
+## References
+
+* Rafael Bailo, Thomas Rey, *Projective and Telescopic Projective Integration for Non-Linear
+  Kinetic Mixtures*, arXiv:2106.08811 (2021) (source licensed under CC BY 4.0).
 -/
 
 namespace PaperLib.CompressibleEuler

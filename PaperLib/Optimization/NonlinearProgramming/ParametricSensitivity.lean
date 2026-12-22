@@ -43,6 +43,12 @@ $\min \{ f(\theta, x) \mid h_i(\theta, x) = 0 \}$ parameterized by $\theta \in \
   `Optimization.exists_parametric_no_licq_no_feasible_and_nonunique_fin2`,
   `Optimization.exists_parametric_no_ssosc_nondiff_kkt_fin2`:
   concrete `EuclideanSpace ℝ (Fin 2)` positive and sharpness witnesses.
+
+## References
+
+* Anirudh Subramanyam, Youngdae Kim, Michel Schanen, François Pacaud, Mihai Anitescu, *A
+  Globally Convergent Distributed Jacobi Scheme for Block-Structured Nonconvex Constrained
+  Optimization Problems*, arXiv:2112.09027 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -215,31 +221,31 @@ private lemma invertible_paramKKTMap_snd {Θ E ιEq : Type*}
   let W := StrongDual ℝ E × (ιEq → ℝ)
   let W' := StrongDual ℝ E × (ιEq → ℝ) × (A → ℝ)
   let eZ : Z ≃L[ℝ] Z' :=
-    { toFun := fun z ↦ (z.1, z.2, fun j ↦ isEmptyElim j.1), invFun := fun z ↦ (z.1, z.2.1)
+    { toFun := fun z ↦ (z.1, z.2, fun j ↦ isEmptyElim j.val), invFun := fun z ↦ (z.1, z.2.1)
       left_inv := fun ⟨_, _⟩ ↦ rfl
-      right_inv := fun ⟨_, _, _⟩ ↦ Prod.ext rfl (Prod.ext rfl (funext fun j ↦ isEmptyElim j.1))
-      map_add' := fun ⟨_, _⟩ ⟨_, _⟩ ↦ Prod.ext rfl (Prod.ext rfl (funext fun j ↦ isEmptyElim j.1))
-      map_smul' := fun _ ⟨_, _⟩ ↦ Prod.ext rfl (Prod.ext rfl (funext fun j ↦ isEmptyElim j.1))
+      right_inv := fun ⟨_, _, _⟩ ↦ Prod.ext rfl (Prod.ext rfl (funext fun j ↦ isEmptyElim j.val))
+      map_add' := fun ⟨_, _⟩ ⟨_, _⟩ ↦ Prod.ext rfl (Prod.ext rfl (funext fun j ↦ isEmptyElim j.val))
+      map_smul' := fun _ ⟨_, _⟩ ↦ Prod.ext rfl (Prod.ext rfl (funext fun j ↦ isEmptyElim j.val))
       continuous_toFun := continuous_fst.prodMk
-        (continuous_snd.prodMk (continuous_pi fun j ↦ isEmptyElim j.1))
+        (continuous_snd.prodMk (continuous_pi fun j ↦ isEmptyElim j.val))
       continuous_invFun := continuous_fst.prodMk (continuous_fst.comp continuous_snd) }
   let eW : W' ≃L[ℝ] W :=
-    { toFun := fun w ↦ (w.1, w.2.1), invFun := fun w ↦ (w.1, w.2, fun j ↦ isEmptyElim j.1)
-      left_inv := fun ⟨_, _, _⟩ ↦ Prod.ext rfl (Prod.ext rfl (funext fun j ↦ isEmptyElim j.1))
+    { toFun := fun w ↦ (w.1, w.2.1), invFun := fun w ↦ (w.1, w.2, fun j ↦ isEmptyElim j.val)
+      left_inv := fun ⟨_, _, _⟩ ↦ Prod.ext rfl (Prod.ext rfl (funext fun j ↦ isEmptyElim j.val))
       right_inv := fun ⟨_, _⟩ ↦ rfl, map_add' := fun ⟨_, _, _⟩ ⟨_, _, _⟩ ↦ rfl
       map_smul' := fun _ ⟨_, _, _⟩ ↦ rfl
       continuous_toFun := continuous_fst.prodMk (continuous_fst.comp continuous_snd)
       continuous_invFun := continuous_fst.prodMk
-        (continuous_snd.prodMk (continuous_pi fun j ↦ isEmptyElim j.1)) }
+        (continuous_snd.prodMk (continuous_pi fun j ↦ isEmptyElim j.val)) }
   let eFull : Z ≃L[ℝ] W := (eZ.trans (P₀.activeKKTEquiv hlicq₀ hssosc₀)).trans eW
   have hslice_eq : (fun z : Z ↦ paramKKTMap obj eqCon (θ₀, z)) =
       (eW ∘ P₀.activeKKTMap x₀ ∘ eZ) := by
     funext z
-    have hfs : (∑ᶠ j : A, (isEmptyElim j.1 : ℝ) • fderiv ℝ (P₀.ineqCon j.1) z.1) = 0 := by
-      rw [finsum_def]; split_ifs <;> [exact Finset.sum_eq_zero fun j _ ↦ j.1.elim; rfl]
+    have hfs : (∑ᶠ j : A, (isEmptyElim j.val : ℝ) • fderiv ℝ (P₀.ineqCon j.val) z.1) = 0 := by
+      rw [finsum_def]; split_ifs <;> [exact Finset.sum_eq_zero fun j _ ↦ j.val.elim; rfl]
     change paramKKTMap obj eqCon (θ₀, z) =
-      ((P₀.activeKKTMap x₀ (z.1, z.2, fun j ↦ isEmptyElim j.1)).1,
-        (P₀.activeKKTMap x₀ (z.1, z.2, fun j ↦ isEmptyElim j.1)).2.1)
+      ((P₀.activeKKTMap x₀ (z.1, z.2, fun j ↦ isEmptyElim j.val)).1,
+        (P₀.activeKKTMap x₀ (z.1, z.2, fun j ↦ isEmptyElim j.val)).2.1)
     rw [NonlinearProgram.activeKKTMap_apply, hfs, sub_zero]
     rfl
   have hfd_active := P₀.hasFDerivAt_activeKKTMap_equiv (contDiffAt_slice_of_joint obj hObj)

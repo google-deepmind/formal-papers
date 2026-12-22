@@ -3,9 +3,11 @@ module
 public import PaperLib.GroupTheory.PGroup.MaximalClass
 public import PaperLib.GroupTheory.PGroup.MaximalClassBlackburn
 public import PaperLib.GroupTheory.PGroup.TwoStepCentralizer
+import Mathlib.GroupTheory.IndexNormal
+import TauCeti.GroupTheory.Commutator.Basic
+import TauCeti.GroupTheory.Nilpotent.LowerCentralSeries
 import PaperLib.GroupTheory.PGroup.MaximalClassTwo
 import PaperLib.GroupTheory.PGroup.NormalAbelian
-import PaperLib.GroupTheory.Commutator.ThreeSubgroups
 import PaperLib.GroupTheory.Commutator.GradedLie
 
 /-!
@@ -36,6 +38,11 @@ $p$-groups of maximal nilpotency class:
    ($n$ odd sharpness).
 
 All results are proved under standard Lean axioms.
+
+## References
+
+* Jingjing Duan, Lijian An, *On quadratic conjecture*, arXiv:2309.10474 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -125,7 +132,7 @@ private lemma commutator_eq_bot_iff_isMulCommutative {G : Type*} [Group G] (H : 
   · intro hbot
     refine ⟨⟨fun a b ↦ Subtype.ext ?_⟩⟩
     have hmem : ⁅(a : G), (b : G)⁆ ∈ (⊥ : Subgroup G) :=
-      hbot ▸ Subgroup.commutator_mem_commutator a.2 b.2
+      hbot ▸ Subgroup.commutator_mem_commutator a.property b.property
     exact commutatorElement_eq_one_iff_commute.mp (Subgroup.mem_bot.mp hmem)
   · intro hcomm
     rw [eq_bot_iff, Subgroup.commutator_le]
@@ -270,19 +277,6 @@ private lemma eq_lowerCentralSeries_of_normal_le_commutator_aux {p : ℕ} [Fact 
 
 namespace Group
 
-/-- Equivalence of Blackburn's `Group.twoStepCentralizer` and `Group.lcsTwoStepCentralizer`. -/
-theorem twoStepCentralizer_eq_lcsTwoStepCentralizer (G : Type*) [Group G] (k : ℕ) :
-    twoStepCentralizer G k = lcsTwoStepCentralizer G k := by
-  ext g
-  rw [mem_twoStepCentralizer_iff, mem_lcsTwoStepCentralizer_iff]
-  constructor
-  · intro hg x hx
-    rw [← commutatorElement_inv]
-    exact inv_mem (hg x hx)
-  · intro hg x hx
-    rw [← commutatorElement_inv]
-    exact inv_mem (hg x hx)
-
 /-- The standard Blackburn / Leedham-Green--McKay series $G_0 \ge G_1 \ge G_2 \ge \dots$ of a
 group $G$: $G_0 = G$, $G_1 = P_1(G)$ is the first two-step centralizer, and
 $G_{k+2} = \gamma_{k+1}(G)$ for all $k \ge 0$ (in `0`-indexed `lowerCentralSeries`, so
@@ -372,7 +366,7 @@ theorem commutator_maximalClassSeries_le_add (G : Type*) [Group G] {i j : ℕ}
       rw [show a + 2 + (b + 2) = (a + b + 2) + 2 by omega, maximalClassSeries_add_two,
         maximalClassSeries_add_two, maximalClassSeries_add_two]
       simpa [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using
-        Subgroup.commutator_lowerCentralSeries_le (G := G) (a + 1) (b + 1)
+        Subgroup.commutator_lowerCentralSeries_le (⊤ : Subgroup G) (a + 1) (b + 1)
 
 end Group
 
@@ -442,7 +436,7 @@ theorem commutator_maximalClassSeries_top (hG : IsMaximalClassPGroup p G) {i : �
     · have hne : Group.firstTwoStepCentralizer G ≠ ⊤ := hG.firstTwoStepCentralizer_ne_top hcard hn4
       have hne' : ¬ (⊤ : Subgroup G) ≤ Group.firstTwoStepCentralizer G := fun h ↦
         hne (top_unique h)
-      obtain ⟨s, -, hs_not⟩ := IsConcreteLE.not_le_iff_exists.mp hne'
+      obtain ⟨s, -, hs_not⟩ := not_le_iff_exists_mem_notMem.mp hne'
       have htop : (⊤ : Subgroup G) = Group.firstTwoStepCentralizer G ⊔ Subgroup.zpowers s := by
         refine eq_sup_zpowers_of_prime_index hp le_top (Subgroup.mem_top s) hs_not ?_
         rw [Subgroup.card_top, hcard, hG.natCard_firstTwoStepCentralizer hcard hn4, ← pow_succ',
@@ -485,7 +479,7 @@ theorem commutator_maximalClassSeries_self_eq (hG : IsMaximalClassPGroup p G) {n
       rw [hcard_i, hcard_succ] at hcard_le
       have := (Nat.pow_le_pow_iff_right hp.one_lt).mp hcard_le
       omega
-    obtain ⟨x, hx, hx_not⟩ := IsConcreteLE.not_le_iff_exists.mp hne
+    obtain ⟨x, hx, hx_not⟩ := not_le_iff_exists_mem_notMem.mp hne
     have hsup :
         Group.maximalClassSeries G i =
           Group.maximalClassSeries G (i + 1) ⊔ Subgroup.zpowers x := by
@@ -546,7 +540,7 @@ theorem commutator_le_of_normal_not_le_commutator (hG : IsMaximalClassPGroup p G
       rwa [hG.frattini_eq_commutator]
     rw [hN_top]
     exact le_top
-  · obtain ⟨x, hxN, hx_not⟩ := IsConcreteLE.not_le_iff_exists.mp hnot
+  · obtain ⟨x, hxN, hx_not⟩ := not_le_iff_exists_mem_notMem.mp hnot
     have hC_lt_M : commutator G < M :=
       lt_of_le_of_ne le_sup_right fun heq ↦ hx_not (heq ▸ Subgroup.mem_sup_left hxN)
     have hC_card : Nat.card ↥(commutator G) = p ^ (n - 2) := hG.natCard_commutator hcard
@@ -570,7 +564,7 @@ theorem commutator_le_of_normal_not_le_commutator (hG : IsMaximalClassPGroup p G
       refine eq_sup_zpowers_of_prime_index hp le_sup_right (Subgroup.mem_sup_left hxN) hx_not ?_
       rw [hM_card, hC_card, ← pow_succ', show n - 2 + 1 = n - 1 by omega]
     have hM_not_top : ¬ (⊤ : Subgroup G) ≤ M := fun h ↦ hM_top (top_unique h)
-    obtain ⟨y, -, hy_not⟩ := IsConcreteLE.not_le_iff_exists.mp hM_not_top
+    obtain ⟨y, -, hy_not⟩ := not_le_iff_exists_mem_notMem.mp hM_not_top
     have htop_sup : (⊤ : Subgroup G) = M ⊔ Subgroup.zpowers y := by
       refine eq_sup_zpowers_of_prime_index hp le_top (Subgroup.mem_top y) hy_not ?_
       rw [Subgroup.card_top, hcard, hM_card, ← pow_succ', Nat.sub_add_cancel (by omega)]
@@ -767,32 +761,28 @@ two-step centralizer `Group.twoStepCentralizer G k` ($1 \le k \le n - 3$) equals
 `Group.firstTwoStepCentralizer G`. -/
 theorem not_isExceptional_iff_twoStepCentralizer_eq (hG : IsMaximalClassPGroup p G) {n : ℕ}
     (hcard : Nat.card G = p ^ n) (hn : 4 ≤ n) :
-    ¬ IsExceptionalMaximalClassPGroup p G ↔
+    ¬ PaperLib.IsExceptionalMaximalClassPGroup p G ↔
       ∀ k : ℕ, 1 ≤ k → k ≤ n - 3 →
         Group.twoStepCentralizer G k = Group.firstTwoStepCentralizer G := by
   have hp : p.Prime := Fact.out
-  rw [isExceptionalMaximalClassPGroup_iff]
+  rw [PaperLib.isExceptionalMaximalClassPGroup_iff]
   constructor
   · intro hnot k hk1 hkn
     by_contra hne
-    refine hnot ⟨n, hn, hcard, hG.nilpotencyClass_eq_of_natCard_eq_pow hcard, k, 1,
+    refine hnot ⟨hp, n, hn, hcard, hG.nilpotencyClass_eq_of_natCard_eq_pow hcard, k, 1,
       hk1, hkn, le_rfl, by omega, ?_⟩
-    rw [← Group.twoStepCentralizer_eq_lcsTwoStepCentralizer,
-      ← Group.twoStepCentralizer_eq_lcsTwoStepCentralizer, ← Group.firstTwoStepCentralizer_def]
-    exact hne
-  · rintro hall ⟨m, hm4, hcardm, -, k₁, k₂, hk₁1, hk₁m, hk₂1, hk₂m, hne⟩
+    rwa [← Group.firstTwoStepCentralizer_def]
+  · rintro hall ⟨-, m, hm4, hcardm, -, k₁, k₂, hk₁1, hk₁m, hk₂1, hk₂m, hne⟩
     have hmn : m = n := Nat.pow_right_injective hp.two_le (hcardm.symm.trans hcard)
     subst hmn
-    rw [← Group.twoStepCentralizer_eq_lcsTwoStepCentralizer,
-      ← Group.twoStepCentralizer_eq_lcsTwoStepCentralizer,
-      hall k₁ hk₁1 hk₁m, hall k₂ hk₂1 hk₂m] at hne
+    rw [hall k₁ hk₁1 hk₁m, hall k₂ hk₂1 hk₂m] at hne
     exact hne rfl
 
 /-- **Leedham-Green--McKay, Corollary 3.2.7**: a maximal-class $p$-group $G$ of order $p^n$
 ($n \ge 4$) has positive degree of commutativity if and only if it is not exceptional. -/
 theorem degreeOfCommutativity_pos_iff_not_exceptional (hG : IsMaximalClassPGroup p G) {n : ℕ}
     (hcard : Nat.card G = p ^ n) (hn : 4 ≤ n) :
-    0 < degreeOfCommutativity G n ↔ ¬ IsExceptionalMaximalClassPGroup p G := by
+    0 < degreeOfCommutativity G n ↔ ¬ PaperLib.IsExceptionalMaximalClassPGroup p G := by
   have : Finite G := hG.finite
   rw [hG.not_isExceptional_iff_twoStepCentralizer_eq hcard hn]
   constructor
@@ -845,7 +835,7 @@ theorem degreeOfCommutativity_pos_iff_not_exceptional (hG : IsMaximalClassPGroup
       | succ i hi ih =>
         intro j hj
         rw [← hG.commutator_maximalClassSeries_top hi]
-        refine Subgroup.commutator_commutator_le_of_rotate ?_ ?_
+        refine TauCeti.commutator_commutator_le_of_rotate ?_ ?_
         · rw [Subgroup.commutator_comm (⊤ : Subgroup G), hG.commutator_maximalClassSeries_top hj,
             Subgroup.commutator_comm]
           simpa [Nat.add_comm, Nat.add_left_comm, Nat.add_assoc] using ih (j + 1) (by omega)
@@ -938,14 +928,14 @@ theorem degreeOfCommutativity_two (hG : IsMaximalClassPGroup 2 G) {n : ℕ}
 
 /-- No maximal-class $2$-group is exceptional. -/
 theorem not_isExceptional_two (hG : IsMaximalClassPGroup 2 G) :
-    ¬ IsExceptionalMaximalClassPGroup 2 G := by
+    ¬ PaperLib.IsExceptionalMaximalClassPGroup 2 G := by
   have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   obtain ⟨n, hn3, hcard, _⟩ := isMaximalClassPGroup_iff.mp hG
   by_cases hn4 : 4 ≤ n
   · rw [← hG.degreeOfCommutativity_pos_iff_not_exceptional hcard hn4,
       hG.degreeOfCommutativity_two hcard hn4]
     omega
-  · exact not_isExceptionalMaximalClassPGroup_of_natCard_eq_pow_le_four hcard (by omega)
+  · exact PaperLib.not_isExceptionalMaximalClassPGroup_of_natCard_eq_pow_le_four hcard (by omega)
 
 private lemma lie_right_deriv {L : Type*} [LieRing L] (x y z : L) :
     ⁅⁅x, y⁆, z⁆ = ⁅⁅x, z⁆, y⁆ + ⁅x, ⁅y, z⁆⁆ := by
@@ -1106,7 +1096,7 @@ private lemma twoStepCentralizer_sub_three_eq_of_odd_odd (hp_odd : Odd p)
 prime-power exponent $n \ge 5$ is exceptional. -/
 theorem not_isExceptional_of_odd (hG : IsMaximalClassPGroup p G) {n : ℕ}
     (hcard : Nat.card G = p ^ n) (hn : 5 ≤ n) (hodd : Odd n) :
-    ¬ IsExceptionalMaximalClassPGroup p G := by
+    ¬ PaperLib.IsExceptionalMaximalClassPGroup p G := by
   have hp : p.Prime := Fact.out
   rcases hp.eq_two_or_odd' with rfl | hp_odd
   · exact hG.not_isExceptional_two

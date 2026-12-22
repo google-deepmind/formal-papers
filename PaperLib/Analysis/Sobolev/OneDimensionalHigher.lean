@@ -19,7 +19,13 @@ import TauCeti.Analysis.Normed.Operator.Compact.Ehrling
 import TauCeti.Analysis.Sobolev.RellichKondrachov
 import TauCeti.Analysis.Sobolev.W1p.Interval.Trace
 import TauCeti.Analysis.Sobolev.Wkp.Compactness
-import TauCeti.Analysis.Sobolev.Wkp.LineDeriv
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Assembly
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Classical
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Contraction
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Examples
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Iterated
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Seminorm
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
@@ -79,6 +85,12 @@ This module develops reusable one-dimensional Sobolev theory on bounded open int
 * `TauCeti.Wkp.exists_two_of_hasWeakLineDerivOn`, `TauCeti.Wkp.exists_two_of_contDiffOn`,
   `TauCeti.Wkp.exists_two_sq_Ioo`, `TauCeti.W1p.exists_value_ae_eq_ramp_Ioo`,
   `TauCeti.Wkp.not_exists_two_ramp_Ioo`: 1D `W^{2,p}` constructors and nontrivial witnesses.
+
+## References
+
+* Amritam Das, Sachin Shivakumar, Siep Weiland, Matthew Peet, *Representation and Stability
+  Analysis of PDE-ODE Coupled Systems*, arXiv:1812.07186 (2018) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -101,7 +113,7 @@ For `1 ≤ p < ∞` and `a < b`, the canonical value map `W^{1,p}(a, b) → L^p(
 operator, proved by decomposing `u = (u - L(T u)) + L(T u)` into its zero-boundary part in
 `W^{1,p}_0(a, b)` and its finite-rank affine boundary lift. -/
 theorem W1p.isCompactOperator_valueL_interval (hp : p ≠ ⊤) (hab : a < b) :
-    IsCompactOperator (W1p.valueL (mu := volume) (Omega := ⟨Ioo a b, isOpen_Ioo⟩) (p := p)) := by
+    IsCompactOperator (W1p.value (mu := volume) (Omega := ⟨Ioo a b, isOpen_Ioo⟩) (p := p)) := by
   let Ω : Opens ℝ := ⟨Ioo a b, isOpen_Ioo⟩
   let L : (ℝ × ℝ) →L[ℝ] W1p volume Ω p := W1p.intervalLiftL (p := p) a b
   let T : W1p volume Ω p →L[ℝ] ℝ × ℝ := W1p.intervalTraceL (p := p) hab
@@ -118,15 +130,15 @@ theorem W1p.isCompactOperator_valueL_interval (hp : p ≠ ⊤) (hab : a < b) :
     (W1p0.isCompactOperator_valueL (mu := volume) (Omega := Ω) (p := p) hp
       (by simpa [Ω] using Metric.isBounded_Ioo a b)).comp_clm P₀
   have hfin : IsCompactOperator
-      ((W1p.valueL (mu := volume) (Omega := Ω) (p := p)).comp (L.comp T)) :=
-    (isCompactOperator_of_locallyCompactSpace_dom T).clm_comp (W1p.valueL.comp L)
-  have hsplit : (W1p.valueL (mu := volume) (Omega := Ω) (p := p) : W1p volume Ω p → _) =
+      ((W1p.value (mu := volume) (Omega := Ω) (p := p)).comp (L.comp T)) :=
+    (isCompactOperator_of_locallyCompactSpace_dom T).clm_comp (W1p.value.comp L)
+  have hsplit : (W1p.value (mu := volume) (Omega := Ω) (p := p) : W1p volume Ω p → _) =
       ((W1p0.valueL (mu := volume) (Omega := Ω) (p := p)).comp P₀) +
-        ((W1p.valueL (mu := volume) (Omega := Ω) (p := p)).comp (L.comp T)) := by
+        ((W1p.value (mu := volume) (Omega := Ω) (p := p)).comp (L.comp T)) := by
     funext u
     simp only [Pi.add_apply, ContinuousLinearMap.comp_apply, W1p0.valueL_apply, P₀,
       ContinuousLinearMap.coe_codRestrict_apply, P, sub_apply, ContinuousLinearMap.id_apply,
-      ← W1p.valueL_apply, map_sub, sub_add_cancel]
+      map_sub, sub_add_cancel]
   rw [hsplit]
   exact h0.add hfin
 
@@ -136,7 +148,7 @@ For `1 ≤ p < ∞`, `a < b`, and every `k : ℕ`, forgetting the highest weak d
 theorem Wkp.isCompactOperator_lowerOrderL_interval (hp : p ≠ ⊤) (hab : a < b) (k : ℕ) :
     IsCompactOperator
       (Wkp.lowerOrderL (mu := volume) (Omega := ⟨Ioo a b, isOpen_Ioo⟩) (p := p) k) :=
-  Wkp.isCompactOperator_lowerOrderL_of_isCompactOperator_valueL
+  Wkp.isCompactOperator_lowerOrderL_of_isCompactOperator_w1pValue
     (W1p.isCompactOperator_valueL_interval hp hab) k
 
 /-- **Compactness of the value map `W^{k,p}(a, b) → L^p(a, b)` for `k ≥ 1`.**
@@ -198,26 +210,24 @@ theorem W1p.sumNorm_nonneg (u : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ p) : 0 ≤ 
 
 @[simp]
 theorem W1p.sumNorm_zero : W1p.sumNorm (0 : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ p) = 0 := by
-  simp only [W1p.sumNorm_def, ← W1p.valueL_apply, ← W1p.gradientL_apply, map_zero, norm_zero,
-    add_zero]
+  simp only [W1p.sumNorm_def, map_zero, norm_zero, add_zero]
 
 @[simp]
 theorem W1p.sumNorm_neg (u : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ p) :
     W1p.sumNorm (-u) = W1p.sumNorm u := by
-  simp only [W1p.sumNorm_def, ← W1p.valueL_apply, ← W1p.gradientL_apply, map_neg, norm_neg]
+  simp only [W1p.sumNorm_def, map_neg, norm_neg]
 
 /-- Subadditivity of `W1p.sumNorm`. -/
 theorem W1p.sumNorm_add_le (u v : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ p) :
     W1p.sumNorm (u + v) ≤ W1p.sumNorm u + W1p.sumNorm v := by
-  simp only [W1p.sumNorm_def, ← W1p.valueL_apply, ← W1p.gradientL_apply, map_add]
-  linarith [norm_add_le (W1p.valueL u) (W1p.valueL v),
-    norm_add_le (W1p.gradientL u) (W1p.gradientL v)]
+  simp only [W1p.sumNorm_def, map_add]
+  linarith [norm_add_le (W1p.value u) (W1p.value v),
+    norm_add_le (W1p.gradient u) (W1p.gradient v)]
 
 @[simp]
 theorem W1p.sumNorm_smul (c : ℝ) (u : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ p) :
     W1p.sumNorm (c • u) = |c| * W1p.sumNorm u := by
-  simp only [W1p.sumNorm_def, ← W1p.valueL_apply, ← W1p.gradientL_apply, map_smul, norm_smul,
-    Real.norm_eq_abs, mul_add]
+  simp only [W1p.sumNorm_def, map_smul, norm_smul, Real.norm_eq_abs, mul_add]
 
 /-- The canonical `W^{1,p}` norm is bounded above by `W1p.sumNorm`. -/
 theorem W1p.norm_le_sumNorm (u : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ p) :
@@ -381,18 +391,15 @@ def Wkp.derivW1pL (a b : ℝ) (p : ℝ≥0∞) [Fact (1 ≤ p)] :
     { toFun := derivW1pFun
       map_add' := fun u v ↦ by
         apply W1p.ext_value
-        rw [value_derivW1pFun (u + v), ← W1p.valueL_apply, map_add, W1p.valueL_apply,
-          W1p.valueL_apply, value_derivW1pFun u, value_derivW1pFun v,
+        rw [value_derivW1pFun (u + v), map_add, value_derivW1pFun u, value_derivW1pFun v,
           ← Wkp.firstOrder_one (u + v), ← Wkp.firstOrder_one u, ← Wkp.firstOrder_one v,
           ← Wkp.firstOrderL_apply 1 (u + v), ← Wkp.firstOrderL_apply 1 u,
-          ← Wkp.firstOrderL_apply 1 v, map_add, W1p.gradient_add]
+          ← Wkp.firstOrderL_apply 1 v, map_add, map_add]
       map_smul' := fun c u ↦ by
         apply W1p.ext_value
-        rw [RingHom.id_apply, value_derivW1pFun (c • u), ← W1p.valueL_apply, map_smul,
-          W1p.valueL_apply, value_derivW1pFun u,
+        rw [RingHom.id_apply, value_derivW1pFun (c • u), map_smul, value_derivW1pFun u,
           ← Wkp.firstOrder_one (c • u), ← Wkp.firstOrder_one u,
-          ← Wkp.firstOrderL_apply 1 (c • u), ← Wkp.firstOrderL_apply 1 u, map_smul,
-          ← W1p.gradientL_apply, ← W1p.gradientL_apply, map_smul] }
+          ← Wkp.firstOrderL_apply 1 (c • u), ← Wkp.firstOrderL_apply 1 u, map_smul, map_smul] }
     2 fun u ↦ by
       have h1 : ‖W1p.value (derivW1pFun u)‖ ≤ ‖u‖ := by
         rw [value_derivW1pFun]
@@ -618,7 +625,7 @@ theorem W1p.abs_intervalRepresentativeL_le_one (hab : a < b)
 private lemma eVariationOn_intervalRepresentativeL_Ico_le (hab : a < b)
     (u : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 1) :
     eVariationOn
-      (fun x : Ico a b ↦ W1p.intervalRepresentativeL hab u ⟨x.1, Ico_subset_Icc_self x.2⟩)
+      (fun x : Ico a b ↦ W1p.intervalRepresentativeL hab u ⟨x.val, Ico_subset_Icc_self x.property⟩)
       univ ≤ ENNReal.ofReal ‖W1p.gradient u‖ := by
   have hgrad_int : IntegrableOn (W1p.gradient u : ℝ → ℝ) (Ioo a b) volume :=
     memLp_one_iff_integrable.mp (Lp.memLp (W1p.gradient u))
@@ -626,38 +633,42 @@ private lemma eVariationOn_intervalRepresentativeL_Ico_le (hab : a < b)
     (L1.norm_eq_integral_norm (W1p.gradient u)).symm
   refine iSup_le fun ⟨n, x, hxmono, _⟩ ↦ ?_
   have hle_real : ∀ i ∈ Finset.range n,
-      ‖W1p.intervalRepresentativeL hab u ⟨(x (i + 1)).1, Ico_subset_Icc_self (x (i + 1)).2⟩ -
-        W1p.intervalRepresentativeL hab u ⟨(x i).1, Ico_subset_Icc_self (x i).2⟩‖ ≤
-      ∫ s in Ioc (x i).1 (x (i + 1)).1, ‖W1p.gradient u s‖ := by
+      ‖W1p.intervalRepresentativeL hab u ⟨(x (i + 1)).val, Ico_subset_Icc_self (x (i +
+          1)).property⟩ -
+        W1p.intervalRepresentativeL hab u ⟨(x i).val, Ico_subset_Icc_self (x i).property⟩‖ ≤
+      ∫ s in Ioc (x i).val (x (i + 1)).val, ‖W1p.gradient u s‖ := by
     intro i _
     have hftc := W1p.integral_gradient_eq_intervalRepresentativeL_sub hab u
-      ⟨(x i).1, Ico_subset_Icc_self (x i).2⟩ ⟨(x (i + 1)).1, Ico_subset_Icc_self (x (i + 1)).2⟩
-    have hle : (x i).1 ≤ (x (i + 1)).1 := hxmono (Nat.le_succ i)
+      ⟨(x i).val, Ico_subset_Icc_self (x i).property⟩ ⟨(x (i +
+          1)).val, Ico_subset_Icc_self (x (i + 1)).property⟩
+    have hle : (x i).val ≤ (x (i + 1)).val := hxmono (Nat.le_succ i)
     rw [← hftc, intervalIntegral.integral_of_le hle]
     exact norm_integral_le_integral_norm _
   have hdisj : (Finset.range n : Set ℕ).PairwiseDisjoint
-      (fun i ↦ Ioc (x i).1 (x (i + 1)).1) := by
+      (fun i ↦ Ioc (x i).val (x (i + 1)).val) := by
     intro i _ j _ hij
     rcases lt_or_gt_of_ne hij with hlt | hgt
     · refine Set.disjoint_left.2 fun s hsi hsj ↦ ?_
-      have hmid : (x (i + 1)).1 ≤ (x j).1 := hxmono (Nat.succ_le_of_lt hlt)
+      have hmid : (x (i + 1)).val ≤ (x j).val := hxmono (Nat.succ_le_of_lt hlt)
       linarith [hsi.2, hsj.1]
     · refine Set.disjoint_left.2 fun s hsi hsj ↦ ?_
-      have hmid : (x (j + 1)).1 ≤ (x i).1 := hxmono (Nat.succ_le_of_lt hgt)
+      have hmid : (x (j + 1)).val ≤ (x i).val := hxmono (Nat.succ_le_of_lt hgt)
       linarith [hsj.2, hsi.1]
-  have hsub : ∀ i ∈ Finset.range n, Ioc (x i).1 (x (i + 1)).1 ⊆ Ioo a b := fun i _ s hs ↦
-    ⟨lt_of_le_of_lt (x i).2.1 hs.1, lt_of_le_of_lt hs.2 (x (i + 1)).2.2⟩
+  have hsub : ∀ i ∈ Finset.range n, Ioc (x i).val (x (i + 1)).val ⊆ Ioo a b := fun i _ s hs ↦
+    ⟨lt_of_le_of_lt (x i).property.1 hs.1, lt_of_le_of_lt hs.2 (x (i + 1)).property.2⟩
   have hsum_le : ∑ i ∈ Finset.range n,
-      ‖W1p.intervalRepresentativeL hab u ⟨(x (i + 1)).1, Ico_subset_Icc_self (x (i + 1)).2⟩ -
-        W1p.intervalRepresentativeL hab u ⟨(x i).1, Ico_subset_Icc_self (x i).2⟩‖ ≤
+      ‖W1p.intervalRepresentativeL hab u ⟨(x (i + 1)).val, Ico_subset_Icc_self (x (i +
+          1)).property⟩ -
+        W1p.intervalRepresentativeL hab u ⟨(x i).val, Ico_subset_Icc_self (x i).property⟩‖ ≤
       ‖W1p.gradient u‖ := by
     calc
       ∑ i ∈ Finset.range n,
-          ‖W1p.intervalRepresentativeL hab u ⟨(x (i + 1)).1, Ico_subset_Icc_self (x (i + 1)).2⟩ -
-            W1p.intervalRepresentativeL hab u ⟨(x i).1, Ico_subset_Icc_self (x i).2⟩‖
-          ≤ ∑ i ∈ Finset.range n, ∫ s in Ioc (x i).1 (x (i + 1)).1, ‖W1p.gradient u s‖ :=
+          ‖W1p.intervalRepresentativeL hab u ⟨(x (i + 1)).val, Ico_subset_Icc_self (x (i +
+              1)).property⟩ -
+            W1p.intervalRepresentativeL hab u ⟨(x i).val, Ico_subset_Icc_self (x i).property⟩‖
+          ≤ ∑ i ∈ Finset.range n, ∫ s in Ioc (x i).val (x (i + 1)).val, ‖W1p.gradient u s‖ :=
         Finset.sum_le_sum hle_real
-      _ = ∫ s in ⋃ i ∈ Finset.range n, Ioc (x i).1 (x (i + 1)).1, ‖W1p.gradient u s‖ := by
+      _ = ∫ s in ⋃ i ∈ Finset.range n, Ioc (x i).val (x (i + 1)).val, ‖W1p.gradient u s‖ := by
         rw [integral_biUnion_finset (Finset.range n) (fun _ _ ↦ measurableSet_Ioc) hdisj
           (fun i hi ↦ (hgrad_int.mono_set (hsub i hi)).norm)]
       _ ≤ ∫ s in Ioo a b, ‖W1p.gradient u s‖ :=
@@ -669,17 +680,22 @@ private lemma eVariationOn_intervalRepresentativeL_Ico_le (hab : a < b)
   calc
     ∑ i ∈ Finset.range n,
         edist
-          (W1p.intervalRepresentativeL hab u ⟨(x (i + 1)).1, Ico_subset_Icc_self (x (i + 1)).2⟩)
-          (W1p.intervalRepresentativeL hab u ⟨(x i).1, Ico_subset_Icc_self (x i).2⟩)
+          (W1p.intervalRepresentativeL hab u ⟨(x (i + 1)).val, Ico_subset_Icc_self (x (i +
+              1)).property⟩)
+          (W1p.intervalRepresentativeL hab u ⟨(x i).val, Ico_subset_Icc_self (x i).property⟩)
         = ∑ i ∈ Finset.range n,
           ENNReal.ofReal
-            ‖W1p.intervalRepresentativeL hab u ⟨(x (i + 1)).1, Ico_subset_Icc_self (x (i + 1)).2⟩ -
-              W1p.intervalRepresentativeL hab u ⟨(x i).1, Ico_subset_Icc_self (x i).2⟩‖ := by
+            ‖W1p.intervalRepresentativeL hab u ⟨(x (i + 1)).val, Ico_subset_Icc_self (x (i +
+                1)).property⟩ -
+              W1p.intervalRepresentativeL hab u ⟨(x i).val, Ico_subset_Icc_self
+                  (x i).property⟩‖ := by
           refine Finset.sum_congr rfl fun i _ ↦ ?_
           rw [edist_dist, dist_eq_norm]
     _ = ENNReal.ofReal (∑ i ∈ Finset.range n,
-          ‖W1p.intervalRepresentativeL hab u ⟨(x (i + 1)).1, Ico_subset_Icc_self (x (i + 1)).2⟩ -
-            W1p.intervalRepresentativeL hab u ⟨(x i).1, Ico_subset_Icc_self (x i).2⟩‖) := by
+          ‖W1p.intervalRepresentativeL hab u ⟨(x (i + 1)).val, Ico_subset_Icc_self (x (i +
+              1)).property⟩ -
+            W1p.intervalRepresentativeL hab u ⟨(x i).val, Ico_subset_Icc_self
+                (x i).property⟩‖) := by
           rw [ENNReal.ofReal_sum_of_nonneg (fun _ _ ↦ norm_nonneg _)]
     _ ≤ ENNReal.ofReal ‖W1p.gradient u‖ := ENNReal.ofReal_le_ofReal hsum_le
 
@@ -689,23 +705,25 @@ def W1p.toBoundedVariationFunL (hab : a < b) :
     W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 1 →L[ℝ] BoundedVariationFun (Ico a b) ℝ :=
   LinearMap.mkContinuous
     { toFun := fun u ↦
-        ⟨fun x : Ico a b ↦ W1p.intervalRepresentativeL hab u ⟨x.1, Ico_subset_Icc_self x.2⟩,
+        ⟨fun x : Ico a b ↦ W1p.intervalRepresentativeL hab u ⟨x.val, Ico_subset_Icc_self
+            x.property⟩,
           ne_top_of_le_ne_top ENNReal.ofReal_ne_top
             (eVariationOn_intervalRepresentativeL_Ico_le hab u)⟩
       map_add' := fun u v ↦ by
         ext x
-        change W1p.intervalRepresentativeL hab (u + v) ⟨x.1, Ico_subset_Icc_self x.2⟩ =
-          W1p.intervalRepresentativeL hab u ⟨x.1, Ico_subset_Icc_self x.2⟩ +
-            W1p.intervalRepresentativeL hab v ⟨x.1, Ico_subset_Icc_self x.2⟩
-        rw [map_add, ContinuousMap.add_apply]
+        change W1p.intervalRepresentativeL hab (u + v) ⟨x.val, Ico_subset_Icc_self x.property⟩ =
+          W1p.intervalRepresentativeL hab u ⟨x.val, Ico_subset_Icc_self x.property⟩ +
+            W1p.intervalRepresentativeL hab v ⟨x.val, Ico_subset_Icc_self x.property⟩
+        rw [map_add, add_apply]
       map_smul' := fun c u ↦ by
         ext x
-        change W1p.intervalRepresentativeL hab (c • u) ⟨x.1, Ico_subset_Icc_self x.2⟩ =
-          c • W1p.intervalRepresentativeL hab u ⟨x.1, Ico_subset_Icc_self x.2⟩
-        rw [map_smul, ContinuousMap.smul_apply] }
+        change W1p.intervalRepresentativeL hab (c • u) ⟨x.val, Ico_subset_Icc_self x.property⟩ =
+          c • W1p.intervalRepresentativeL hab u ⟨x.val, Ico_subset_Icc_self x.property⟩
+        rw [map_smul, smul_apply] }
     ((b - a)⁻¹ + 2) fun u ↦ by
       let f : BoundedVariationFun (Ico a b) ℝ :=
-        ⟨fun x : Ico a b ↦ W1p.intervalRepresentativeL hab u ⟨x.1, Ico_subset_Icc_self x.2⟩,
+        ⟨fun x : Ico a b ↦ W1p.intervalRepresentativeL hab u ⟨x.val, Ico_subset_Icc_self
+            x.property⟩,
           ne_top_of_le_ne_top ENNReal.ofReal_ne_top
             (eVariationOn_intervalRepresentativeL_Ico_le hab u)⟩
       change ‖f‖ ≤ ((b - a)⁻¹ + 2) * ‖u‖
@@ -713,9 +731,9 @@ def W1p.toBoundedVariationFunL (hab : a < b) :
       have hL : 0 < b - a := sub_pos.2 hab
       have hsup : f.supNorm ≤ (b - a)⁻¹ * ‖W1p.value u‖ + ‖W1p.gradient u‖ :=
         (BoundedVariationFun.supNorm_le_iff (by positivity)).2 fun x ↦ by
-          change ‖W1p.intervalRepresentativeL hab u ⟨x.1, Ico_subset_Icc_self x.2⟩‖ ≤ _
+          change ‖W1p.intervalRepresentativeL hab u ⟨x.val, Ico_subset_Icc_self x.property⟩‖ ≤ _
           rw [Real.norm_eq_abs]
-          exact W1p.abs_intervalRepresentativeL_le_one hab u ⟨x.1, Ico_subset_Icc_self x.2⟩
+          exact W1p.abs_intervalRepresentativeL_le_one hab u ⟨x.val, Ico_subset_Icc_self x.property⟩
       have hvar : f.variation ≤ ‖W1p.gradient u‖ :=
         ENNReal.toReal_le_of_le_ofReal (norm_nonneg _)
           (eVariationOn_intervalRepresentativeL_Ico_le hab u)
@@ -729,7 +747,7 @@ def W1p.toBoundedVariationFunL (hab : a < b) :
 theorem W1p.toBoundedVariationFunL_apply (hab : a < b)
     (u : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 1) (x : Ico a b) :
     W1p.toBoundedVariationFunL hab u x =
-      W1p.intervalRepresentativeL hab u ⟨x.1, Ico_subset_Icc_self x.2⟩ := (rfl)
+      W1p.intervalRepresentativeL hab u ⟨x.val, Ico_subset_Icc_self x.property⟩ := (rfl)
 
 /-- The total variation of `W1p.toBoundedVariationFunL hab u` on `[a, b)` is at most
 `‖W1p.gradient u‖`. -/
@@ -796,7 +814,7 @@ theorem Wkp.exists_two_of_hasWeakLineDerivOn {u u' u'' : ℝ → ℝ}
   let w₁ : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ p := W1p.mk (hu.toLp u) (hu'.toLp u') hF₁
   have hw₁_val : W1p.value w₁ = hu.toLp u := W1p.value_mk _ _ _
   have hw₁_grad : W1p.gradient w₁ = hu'.toLp u' := W1p.gradient_mk _ _ _
-  let smulOne : ℝ →L[ℝ] (ℝ →L[ℝ] ℝ) := ContinuousLinearMap.smulRightL ℝ ℝ ℝ (1 : ℝ →L[ℝ] ℝ)
+  let smulOne : ℝ →L[ℝ] (ℝ →L[ℝ] ℝ) := ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℝ ℝ (1 : ℝ →L[ℝ] ℝ)
   let D : Lp (ℝ →L[ℝ] ℝ) p (volume.restrict (Ioo a b)) :=
     smulOne.compLpL p (volume.restrict (Ioo a b)) (hu''.toLp u'')
   have hDae : (D : ℝ → ℝ →L[ℝ] ℝ) =ᵐ[volume.restrict (Ioo a b)]
@@ -995,7 +1013,7 @@ theorem W1p.exists_value_ae_eq_ramp_Ioo :
     simp [Pi.smul_apply, smul_eq_mul]
   have hD_memLp : MemLp (fun x ↦ ContinuousLinearMap.smulRight (1 : ℝ →L[ℝ] ℝ) (g' x)) 1
       (volume.restrict (Ioo (0 : ℝ) 1)) :=
-    (ContinuousLinearMap.smulRightL ℝ ℝ ℝ (1 : ℝ →L[ℝ] ℝ)).comp_memLp' hg'_memLp
+    (ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℝ ℝ (1 : ℝ →L[ℝ] ℝ)).comp_memLp' hg'_memLp
   obtain ⟨u, hu, -⟩ := W1p.exists_value_gradient_ae_eq_of_hasWeakFDerivOn hg_memLp hD_memLp hF
   exact ⟨u, hu⟩
 

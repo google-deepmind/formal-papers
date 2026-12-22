@@ -7,9 +7,16 @@ import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Integral.Pi
-import TauCeti.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Integral.Prod.Basic
+import TauCeti.MeasureTheory.Integral.Prod.Lp
+import TauCeti.MeasureTheory.Integral.Prod.MulLog
+import TauCeti.MeasureTheory.Integral.Prod.Support
+import TauCeti.MeasureTheory.Integral.Prod.Swap
+import TauCeti.MeasureTheory.Integral.Prod.WeightedSeries
 import TauCeti.Probability.Distributions.Gaussian.Affine
-import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Linear
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.Moments
 
 /-!
@@ -34,7 +41,7 @@ section PerturbedSKDefs
 
 /-- Finite multi-spin perturbation index `(p, α)` with `p : Fin P` and
 `α : Fin (p.1 + 1) → Fin N`. -/
-abbrev PertSpinIdx (N P : ℕ) : Type := Σ p : Fin P, (Fin (p.1 + 1) → Fin N)
+abbrev PertSpinIdx (N P : ℕ) : Type := Σ p : Fin P, (Fin (p.val + 1) → Fin N)
 
 /-- Independent standard Gaussian law on multi-spin perturbation couplings. -/
 noncomputable def pertCouplingMeasure (N P : ℕ) : Measure (PertSpinIdx N P → ℝ) :=
@@ -88,15 +95,15 @@ lemma pertWeight_nonneg (p : ℕ) : 0 ≤ pertWeight p := by
 `N^(-(p+1)/2) ∑ α, z_{p, α} ∏ j, σ_{α j}`. -/
 noncomputable def pertTermField {N P : ℕ} (p : Fin P) (z : PertSpinIdx N P → ℝ)
     (σ : Fin N → Bool) : ℝ :=
-  (Real.sqrt ((N : ℝ) ^ (p.1 + 1)))⁻¹ *
-    ∑ α : Fin (p.1 + 1) → Fin N,
-      z ⟨p, α⟩ * ∏ j : Fin (p.1 + 1), isingSpin (σ (α j))
+  (Real.sqrt ((N : ℝ) ^ (p.val + 1)))⁻¹ *
+    ∑ α : Fin (p.val + 1) → Fin N,
+      z ⟨p, α⟩ * ∏ j : Fin (p.val + 1), isingSpin (σ (α j))
 
 lemma pertTermField_def {N P : ℕ} (p : Fin P) (z : PertSpinIdx N P → ℝ)
     (σ : Fin N → Bool) :
-    pertTermField p z σ = (Real.sqrt ((N : ℝ) ^ (p.1 + 1)))⁻¹ *
-      ∑ α : Fin (p.1 + 1) → Fin N,
-        z ⟨p, α⟩ * ∏ j : Fin (p.1 + 1), isingSpin (σ (α j)) := rfl
+    pertTermField p z σ = (Real.sqrt ((N : ℝ) ^ (p.val + 1)))⁻¹ *
+      ∑ α : Fin (p.val + 1) → Fin N,
+        z ⟨p, α⟩ * ∏ j : Fin (p.val + 1), isingSpin (σ (α j)) := rfl
 
 lemma continuous_pertTermField {N P : ℕ} (p : Fin P) (σ : Fin N → Bool) :
     Continuous (fun z : PertSpinIdx N P → ℝ ↦ pertTermField p z σ) := by
@@ -112,12 +119,12 @@ lemma pertTermField_neg {N P : ℕ} (p : Fin P) (z : PertSpinIdx N P → ℝ)
 /-- Total multi-spin perturbation Hamiltonian `s * ∑ p, 2^(-(p+1)) u_p X_p(z, σ)`. -/
 noncomputable def pertHamiltonian {N P : ℕ} (s : ℝ) (u : Fin P → ℝ)
     (z : PertSpinIdx N P → ℝ) (σ : Fin N → Bool) : ℝ :=
-  s * ∑ p : Fin P, pertWeight p.1 * u p * pertTermField p z σ
+  s * ∑ p : Fin P, pertWeight p.val * u p * pertTermField p z σ
 
 lemma pertHamiltonian_def {N P : ℕ} (s : ℝ) (u : Fin P → ℝ)
     (z : PertSpinIdx N P → ℝ) (σ : Fin N → Bool) :
     pertHamiltonian s u z σ =
-      s * ∑ p : Fin P, pertWeight p.1 * u p * pertTermField p z σ := rfl
+      s * ∑ p : Fin P, pertWeight p.val * u p * pertTermField p z σ := rfl
 
 lemma continuous_pertHamiltonian {N P : ℕ} (s : ℝ) (σ : Fin N → Bool) :
     Continuous (fun p : (Fin P → ℝ) × (PertSpinIdx N P → ℝ) ↦
@@ -212,8 +219,8 @@ private lemma memLp_two_eval_skCoupling (N : ℕ) (p : Fin N × Fin N) :
 
 private lemma abs_pertTermField_le {N P : ℕ} (p : Fin P) (z : PertSpinIdx N P → ℝ)
     (σ : Fin N → Bool) :
-    |pertTermField p z σ| ≤ (Real.sqrt ((N : ℝ) ^ (p.1 + 1)))⁻¹ *
-      ∑ α : Fin (p.1 + 1) → Fin N, |z ⟨p, α⟩| := by
+    |pertTermField p z σ| ≤ (Real.sqrt ((N : ℝ) ^ (p.val + 1)))⁻¹ *
+      ∑ α : Fin (p.val + 1) → Fin N, |z ⟨p, α⟩| := by
   rw [pertTermField_def, abs_mul, abs_of_nonneg (inv_nonneg.mpr (Real.sqrt_nonneg _))]
   refine mul_le_mul_of_nonneg_left ((Finset.abs_sum_le_sum_abs _ _).trans_eq ?_)
     (inv_nonneg.mpr (Real.sqrt_nonneg _))
@@ -239,24 +246,24 @@ lemma continuous_pertPartition (N P : ℕ) (β_eff h s : ℝ) :
     (continuous_pertHamiltonian s σ).comp (continuous_snd.snd.prodMk continuous_snd.fst)
   exact (h1.add continuous_const).add h2
 
-lemma sum_pertWeight_sq_le (P : ℕ) : ∑ p : Fin P, pertWeight p.1 ^ 2 ≤ 1 / 3 := by
+lemma sum_pertWeight_sq_le (P : ℕ) : ∑ p : Fin P, pertWeight p.val ^ 2 ≤ 1 / 3 := by
   have hterm (p : ℕ) : pertWeight p ^ 2 = (1 / 4 : ℝ) ^ (p + 1) := by
     rw [pertWeight, inv_pow, one_div, inv_pow]
     congr 1
     rw [← pow_mul, mul_comm, pow_mul]
     norm_num
-  have hsum : ∑ p : Fin P, (1 / 4 : ℝ) ^ (p.1 + 1) =
-      (1 / 4 : ℝ) * ∑ p : Fin P, (1 / 4 : ℝ) ^ p.1 := by
+  have hsum : ∑ p : Fin P, (1 / 4 : ℝ) ^ (p.val + 1) =
+      (1 / 4 : ℝ) * ∑ p : Fin P, (1 / 4 : ℝ) ^ p.val := by
     rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun p _ ↦ by rw [pow_succ']
-  have hgeom : ∑ p : Fin P, (1 / 4 : ℝ) ^ p.1 =
+  have hgeom : ∑ p : Fin P, (1 / 4 : ℝ) ^ p.val =
       (1 - (1 / 4 : ℝ) ^ P) / (1 - (1 / 4 : ℝ)) := by
     rw [Fin.sum_univ_eq_sum_range (fun n ↦ (1 / 4 : ℝ) ^ n), geom_sum_eq (by norm_num)]
     have h1 : (1 / 4 : ℝ) - 1 ≠ 0 := by norm_num
     field_simp [h1]; ring
   have hnn : 0 ≤ (1 / 4 : ℝ) ^ P := by positivity
-  calc ∑ p : Fin P, pertWeight p.1 ^ 2
-      = (1 / 4 : ℝ) * ∑ p : Fin P, (1 / 4 : ℝ) ^ p.1 := by
+  calc ∑ p : Fin P, pertWeight p.val ^ 2
+      = (1 / 4 : ℝ) * ∑ p : Fin P, (1 / 4 : ℝ) ^ p.val := by
         simp_rw [hterm]; exact hsum
     _ = (1 - (1 / 4 : ℝ) ^ P) / 3 := by rw [hgeom]; ring
     _ ≤ 1 / 3 := by linarith
@@ -290,9 +297,9 @@ lemma integrable_log_pertPartition (N P : ℕ) (β_eff h s : ℝ) :
   let C (ω : (Fin N × Fin N → ℝ) × (PertSpinIdx N P → ℝ) × (Fin P → ℝ)) : ℝ :=
     |β_eff| * ((Real.sqrt (2 * (N : ℝ)))⁻¹ * ∑ p : Fin N × Fin N, |ω.1 p|) +
       |h| * (N : ℝ) +
-      |s| * ∑ p : Fin P, pertWeight p.1 * 2 *
-        ((Real.sqrt ((N : ℝ) ^ (p.1 + 1)))⁻¹ *
-          ∑ α : Fin (p.1 + 1) → Fin N, |ω.2.1 ⟨p, α⟩|)
+      |s| * ∑ p : Fin P, pertWeight p.val * 2 *
+        ((Real.sqrt ((N : ℝ) ^ (p.val + 1)))⁻¹ *
+          ∑ α : Fin (p.val + 1) → Fin N, |ω.2.1 ⟨p, α⟩|)
   have hg_int (p : Fin N × Fin N) : Integrable
       (fun ω : (Fin N × Fin N → ℝ) × (PertSpinIdx N P → ℝ) × (Fin P → ℝ) ↦
         |ω.1 p|) (pertJointMeasure N P) := by
@@ -334,17 +341,17 @@ lemma integrable_log_pertPartition (N P : ℕ) (β_eff h s : ℝ) :
     have hmag : |∑ i : Fin N, isingSpin (σ i)| ≤ (N : ℝ) :=
       (Finset.abs_sum_le_sum_abs _ _).trans_eq (by simp [abs_isingSpin])
     have hpert : |pertHamiltonian s ω.2.2 ω.2.1 σ| ≤
-        |s| * ∑ p : Fin P, pertWeight p.1 * 2 *
-          ((Real.sqrt ((N : ℝ) ^ (p.1 + 1)))⁻¹ *
-            ∑ α : Fin (p.1 + 1) → Fin N, |ω.2.1 ⟨p, α⟩|) := by
+        |s| * ∑ p : Fin P, pertWeight p.val * 2 *
+          ((Real.sqrt ((N : ℝ) ^ (p.val + 1)))⁻¹ *
+            ∑ α : Fin (p.val + 1) → Fin N, |ω.2.1 ⟨p, α⟩|) := by
       rw [pertHamiltonian_def, abs_mul]
       refine mul_le_mul_of_nonneg_left ((Finset.abs_sum_le_sum_abs _ _).trans ?_) (abs_nonneg _)
       refine Finset.sum_le_sum fun p _ ↦ ?_
-      rw [abs_mul, abs_mul, abs_of_nonneg (pertWeight_nonneg p.1),
+      rw [abs_mul, abs_mul, abs_of_nonneg (pertWeight_nonneg p.val),
         abs_of_nonneg (by linarith [(hu p).1])]
-      refine mul_le_mul (mul_le_mul_of_nonneg_left (hu p).2 (pertWeight_nonneg p.1))
+      refine mul_le_mul (mul_le_mul_of_nonneg_left (hu p).2 (pertWeight_nonneg p.val))
         (abs_pertTermField_le p ω.2.1 σ)
-        (abs_nonneg _) (mul_nonneg (pertWeight_nonneg p.1) (by norm_num))
+        (abs_nonneg _) (mul_nonneg (pertWeight_nonneg p.val) (by norm_num))
     calc |β_eff * skHamiltonian ω.1 σ + h * ∑ i : Fin N, isingSpin (σ i) +
             pertHamiltonian s ω.2.2 ω.2.1 σ|
         ≤ |β_eff * skHamiltonian ω.1 σ + h * ∑ i : Fin N, isingSpin (σ i)| +
@@ -354,9 +361,9 @@ lemma integrable_log_pertPartition (N P : ℕ) (β_eff h s : ℝ) :
           add_le_add (abs_add_le _ _) le_rfl
       _ ≤ (|β_eff| * ((Real.sqrt (2 * (N : ℝ)))⁻¹ * ∑ p : Fin N × Fin N, |ω.1 p|) +
             |h| * (N : ℝ)) +
-            |s| * ∑ p : Fin P, pertWeight p.1 * 2 *
-              ((Real.sqrt ((N : ℝ) ^ (p.1 + 1)))⁻¹ *
-                ∑ α : Fin (p.1 + 1) → Fin N, |ω.2.1 ⟨p, α⟩|) := by
+            |s| * ∑ p : Fin P, pertWeight p.val * 2 *
+              ((Real.sqrt ((N : ℝ) ^ (p.val + 1)))⁻¹ *
+                ∑ α : Fin (p.val + 1) → Fin N, |ω.2.1 ⟨p, α⟩|) := by
           rw [abs_mul, abs_mul]
           exact add_le_add
             (add_le_add (mul_le_mul_of_nonneg_left hH (abs_nonneg _))
@@ -394,7 +401,7 @@ lemma integrable_log_pertPartition_z (N P : ℕ) (β_eff h s : ℝ)
     refine continuous_finsetSum Finset.univ fun σ _ ↦ Real.continuous_exp.comp ?_
     refine continuous_const.add ?_
     rw [show (fun z ↦ pertHamiltonian s u z σ) =
-        fun z ↦ s * ∑ p : Fin P, pertWeight p.1 * u p * pertTermField p z σ by rfl]
+        fun z ↦ s * ∑ p : Fin P, pertWeight p.val * u p * pertTermField p z σ by rfl]
     exact continuous_const.mul (continuous_finsetSum Finset.univ fun p _ ↦
       continuous_const.mul (continuous_pertTermField p σ))
   have hcont : Continuous (fun z : PertSpinIdx N P → ℝ ↦
@@ -404,9 +411,9 @@ lemma integrable_log_pertPartition_z (N P : ℕ) (β_eff h s : ℝ)
     β_eff * skHamiltonian g σ + h * ∑ i : Fin N, isingSpin (σ i)
   let B₀ : ℝ := ∑ σ : Fin N → Bool, |b σ|
   let C (z : PertSpinIdx N P → ℝ) : ℝ :=
-    B₀ + |s| * ∑ p : Fin P, pertWeight p.1 * |u p| *
-      ((Real.sqrt ((N : ℝ) ^ (p.1 + 1)))⁻¹ *
-        ∑ α : Fin (p.1 + 1) → Fin N, |z ⟨p, α⟩|)
+    B₀ + |s| * ∑ p : Fin P, pertWeight p.val * |u p| *
+      ((Real.sqrt ((N : ℝ) ^ (p.val + 1)))⁻¹ *
+        ∑ α : Fin (p.val + 1) → Fin N, |z ⟨p, α⟩|)
   have hz_int (idx : PertSpinIdx N P) :
       Integrable (fun z : PertSpinIdx N P → ℝ ↦ |z idx|) (pertCouplingMeasure N P) := by
     simpa [Real.norm_eq_abs] using
@@ -421,15 +428,15 @@ lemma integrable_log_pertPartition_z (N P : ℕ) (β_eff h s : ℝ)
     have hb : |b σ| ≤ B₀ :=
       Finset.single_le_sum (fun τ _ ↦ abs_nonneg (b τ)) (Finset.mem_univ σ)
     have hp : |pertHamiltonian s u z σ| ≤
-        |s| * ∑ p : Fin P, pertWeight p.1 * |u p| *
-          ((Real.sqrt ((N : ℝ) ^ (p.1 + 1)))⁻¹ *
-            ∑ α : Fin (p.1 + 1) → Fin N, |z ⟨p, α⟩|) := by
+        |s| * ∑ p : Fin P, pertWeight p.val * |u p| *
+          ((Real.sqrt ((N : ℝ) ^ (p.val + 1)))⁻¹ *
+            ∑ α : Fin (p.val + 1) → Fin N, |z ⟨p, α⟩|) := by
       rw [pertHamiltonian_def, abs_mul]
       refine mul_le_mul_of_nonneg_left ((Finset.abs_sum_le_sum_abs _ _).trans ?_) (abs_nonneg _)
       refine Finset.sum_le_sum fun p _ ↦ ?_
-      rw [abs_mul, abs_mul, abs_of_nonneg (pertWeight_nonneg p.1)]
+      rw [abs_mul, abs_mul, abs_of_nonneg (pertWeight_nonneg p.val)]
       refine mul_le_mul_of_nonneg_left (abs_pertTermField_le p z σ)
-        (mul_nonneg (pertWeight_nonneg p.1) (abs_nonneg (u p)))
+        (mul_nonneg (pertWeight_nonneg p.val) (abs_nonneg (u p)))
     exact (abs_add_le _ _).trans (add_le_add hb hp)
   rw [Real.norm_eq_abs, abs_le]
   constructor
@@ -454,7 +461,7 @@ lemma integrable_log_pertPartition_z (N P : ℕ) (β_eff h s : ℝ)
 /-- Exact covariance of `pertTermField` under `pertCouplingMeasure N P`. -/
 theorem covariance_pertTermField {N P : ℕ} (hN : N ≠ 0) (p q : Fin P) (σ τ : Fin N → Bool) :
     cov[fun z ↦ pertTermField p z σ, fun z ↦ pertTermField q z τ; pertCouplingMeasure N P] =
-      if p = q then (siteOverlap Finset.univ (isingSpin ∘ σ) (isingSpin ∘ τ)) ^ (p.1 + 1)
+      if p = q then (siteOverlap Finset.univ (isingSpin ∘ σ) (isingSpin ∘ τ)) ^ (p.val + 1)
       else 0 := by
   have hNpos : (0 : ℝ) < N := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hN)
   have hμ : pertCouplingMeasure N P =
@@ -476,29 +483,29 @@ theorem covariance_pertTermField {N P : ℕ} (hN : N ≠ 0) (p q : Fin P) (σ τ
     · simp only [hab, ↓reduceIte]
       exact (hindep.indepFun hab).covariance_eq_zero
         (memLp_two_eval_pertCoupling N P a) (memLp_two_eval_pertCoupling N P b)
-  have hmem (r : Fin P) (s : Fin N → Bool) (α : Fin (r.1 + 1) → Fin N) :
+  have hmem (r : Fin P) (s : Fin N → Bool) (α : Fin (r.val + 1) → Fin N) :
       MemLp (fun z : PertSpinIdx N P → ℝ ↦
-        z ⟨r, α⟩ * ∏ j : Fin (r.1 + 1), isingSpin (s (α j))) 2 (pertCouplingMeasure N P) :=
+        z ⟨r, α⟩ * ∏ j : Fin (r.val + 1), isingSpin (s (α j))) 2 (pertCouplingMeasure N P) :=
     (memLp_two_eval_pertCoupling N P ⟨r, α⟩).mul_const _
   simp_rw [pertTermField_def]
   rw [covariance_const_mul_left, covariance_const_mul_right,
     covariance_fun_sum_left (fun α ↦ hmem p σ α) (memLp_finsetSum _ fun β _ ↦ hmem q τ β)]
-  have hsum_cov : (∑ α : Fin (p.1 + 1) → Fin N,
-      cov[fun z ↦ z ⟨p, α⟩ * ∏ j : Fin (p.1 + 1), isingSpin (σ (α j)),
-        fun z ↦ ∑ β : Fin (q.1 + 1) → Fin N,
-          z ⟨q, β⟩ * ∏ j : Fin (q.1 + 1), isingSpin (τ (β j)); pertCouplingMeasure N P]) =
+  have hsum_cov : (∑ α : Fin (p.val + 1) → Fin N,
+      cov[fun z ↦ z ⟨p, α⟩ * ∏ j : Fin (p.val + 1), isingSpin (σ (α j)),
+        fun z ↦ ∑ β : Fin (q.val + 1) → Fin N,
+          z ⟨q, β⟩ * ∏ j : Fin (q.val + 1), isingSpin (τ (β j)); pertCouplingMeasure N P]) =
       if h : p = q then
-        (∑ i : Fin N, isingSpin (σ i) * isingSpin (τ i)) ^ (p.1 + 1)
+        (∑ i : Fin N, isingSpin (σ i) * isingSpin (τ i)) ^ (p.val + 1)
       else 0 := by
     by_cases hpq : p = q
     · subst hpq
       simp only [↓reduceDIte]
-      have h1 : ∀ α : Fin (p.1 + 1) → Fin N,
-          cov[fun z ↦ z ⟨p, α⟩ * ∏ j : Fin (p.1 + 1), isingSpin (σ (α j)),
-            fun z ↦ ∑ β : Fin (p.1 + 1) → Fin N,
-              z ⟨p, β⟩ * ∏ j : Fin (p.1 + 1), isingSpin (τ (β j));
+      have h1 : ∀ α : Fin (p.val + 1) → Fin N,
+          cov[fun z ↦ z ⟨p, α⟩ * ∏ j : Fin (p.val + 1), isingSpin (σ (α j)),
+            fun z ↦ ∑ β : Fin (p.val + 1) → Fin N,
+              z ⟨p, β⟩ * ∏ j : Fin (p.val + 1), isingSpin (τ (β j));
               pertCouplingMeasure N P] =
-            ∏ j : Fin (p.1 + 1), isingSpin (σ (α j)) * isingSpin (τ (α j)) := fun α ↦ by
+            ∏ j : Fin (p.val + 1), isingSpin (σ (α j)) * isingSpin (τ (α j)) := fun α ↦ by
         rw [covariance_fun_sum_right (fun β ↦ hmem p τ β) (hmem p σ α)]
         simp_rw [covariance_mul_const_left, covariance_mul_const_right, hcov_idx ⟨p, α⟩]
         rw [Finset.sum_eq_single α (fun β _ hβα ↦ by
@@ -508,7 +515,7 @@ theorem covariance_pertTermField {N P : ℕ} (hN : N ≠ 0) (p q : Fin P) (σ τ
         simp only [↓reduceIte]
         rw [one_mul, mul_comm, ← Finset.prod_mul_distrib]
       rw [Finset.sum_congr rfl fun α _ ↦ h1 α]
-      exact (Fintype.prod_sum fun (_ : Fin (p.1 + 1)) (i : Fin N) ↦
+      exact (Fintype.prod_sum fun (_ : Fin (p.val + 1)) (i : Fin N) ↦
         isingSpin (σ i) * isingSpin (τ i)).symm.trans (by simp)
     · simp only [hpq, ↓reduceDIte]
       refine Finset.sum_eq_zero fun α _ ↦ ?_
@@ -524,8 +531,8 @@ theorem covariance_pertTermField {N P : ℕ} (hN : N ≠ 0) (p q : Fin P) (σ τ
     simp only [↓reduceDIte, ↓reduceIte]
     rw [siteOverlap_def, Finset.card_univ, Fintype.card_fin, mul_pow, inv_pow]
     simp only [Function.comp_apply]
-    have hsq : (Real.sqrt ((N : ℝ) ^ (p.1 + 1)))⁻¹ * (Real.sqrt ((N : ℝ) ^ (p.1 + 1)))⁻¹ =
-        ((N : ℝ) ^ (p.1 + 1))⁻¹ := by
+    have hsq : (Real.sqrt ((N : ℝ) ^ (p.val + 1)))⁻¹ * (Real.sqrt ((N : ℝ) ^ (p.val + 1)))⁻¹ =
+        ((N : ℝ) ^ (p.val + 1))⁻¹ := by
       rw [← mul_inv, Real.mul_self_sqrt (by positivity)]
     rw [← mul_assoc, hsq, mul_comm]
   · simp [hpq]
@@ -564,11 +571,12 @@ private lemma two_mul_log_skPartition_le (N P : ℕ) (β h s : ℝ) (u : Fin P �
     have hf1 : ∑ σ : Fin N → Bool, f1 σ ^ 2 = pertPartition N P β h s u g z := by
       rw [pertPartition_def]
       refine Finset.sum_congr rfl fun σ _ ↦ ?_
-      dsimp only [f1]; rw [← Real.exp_nat_mul]; congr 1; dsimp only [b]; ring
+      dsimp only [f1]; rw [← Real.exp_natCast_mul]; congr 1; dsimp only [b]; ring
     have hf2 : ∑ σ : Fin N → Bool, f2 σ ^ 2 = pertPartition N P β h s u g (-z) := by
       rw [pertPartition_def]
       refine Finset.sum_congr rfl fun σ _ ↦ ?_
-      dsimp only [f2]; rw [← Real.exp_nat_mul, pertHamiltonian_neg]; congr 1; dsimp only [b]; ring
+      dsimp only [f2]; rw [← Real.exp_natCast_mul, pertHamiltonian_neg]; congr 1; dsimp only [b];
+          ring
     rw [← hid, hf1, hf2] at hcs
     exact hcs
   have hlog := Real.log_le_log (sq_pos_of_pos (skPartition_pos N β h g)) hsq
@@ -610,28 +618,28 @@ private lemma integral_exp_pertHamiltonian_le {N P : ℕ} (hN : 1 ≤ N) (s : �
   have hNpos : (0 : ℝ) < N := Nat.cast_pos.mpr hN
   have hexp_eq : (fun z : PertSpinIdx N P → ℝ ↦ Real.exp (pertHamiltonian s u z σ)) =
       fun z ↦ ∏ idx : PertSpinIdx N P,
-        Real.exp (s * pertWeight idx.1.1 * u idx.1 *
-          (Real.sqrt ((N : ℝ) ^ (idx.1.1 + 1)))⁻¹ *
-          (∏ j : Fin (idx.1.1 + 1), isingSpin (σ (idx.2 j))) * z idx) := by
+        Real.exp (s * pertWeight idx.1.val * u idx.1 *
+          (Real.sqrt ((N : ℝ) ^ (idx.1.val + 1)))⁻¹ *
+          (∏ j : Fin (idx.1.val + 1), isingSpin (σ (idx.2 j))) * z idx) := by
     ext z
     rw [pertHamiltonian_def, Finset.mul_sum, Real.exp_sum]
     have hprod_p : ∀ p : Fin P,
-        Real.exp (s * (pertWeight p.1 * u p * pertTermField p z σ)) =
-          ∏ α : Fin (p.1 + 1) → Fin N,
-            Real.exp (s * pertWeight p.1 * u p *
-              (Real.sqrt ((N : ℝ) ^ (p.1 + 1)))⁻¹ *
-              (∏ j : Fin (p.1 + 1), isingSpin (σ (α j))) * z ⟨p, α⟩) := fun p ↦ by
+        Real.exp (s * (pertWeight p.val * u p * pertTermField p z σ)) =
+          ∏ α : Fin (p.val + 1) → Fin N,
+            Real.exp (s * pertWeight p.val * u p *
+              (Real.sqrt ((N : ℝ) ^ (p.val + 1)))⁻¹ *
+              (∏ j : Fin (p.val + 1), isingSpin (σ (α j))) * z ⟨p, α⟩) := fun p ↦ by
       rw [pertTermField_def, ← mul_assoc, ← mul_assoc, ← mul_assoc,
         Finset.mul_sum, Real.exp_sum]
       refine Finset.prod_congr rfl fun α _ ↦ ?_
       ring_nf
     simp_rw [hprod_p]
     exact (Fintype.prod_sigma (f := fun idx : PertSpinIdx N P ↦
-      Real.exp (s * pertWeight idx.1.1 * u idx.1 * (Real.sqrt ((N : ℝ) ^ (idx.1.1 + 1)))⁻¹ *
-        (∏ j : Fin (idx.1.1 + 1), isingSpin (σ (idx.2 j))) * z idx))).symm
+      Real.exp (s * pertWeight idx.1.val * u idx.1 * (Real.sqrt ((N : ℝ) ^ (idx.1.val + 1)))⁻¹ *
+        (∏ j : Fin (idx.1.val + 1), isingSpin (σ (idx.2 j))) * z idx))).symm
   let c (idx : PertSpinIdx N P) : ℝ :=
-    s * pertWeight idx.1.1 * u idx.1 * (Real.sqrt ((N : ℝ) ^ (idx.1.1 + 1)))⁻¹ *
-      (∏ j : Fin (idx.1.1 + 1), isingSpin (σ (idx.2 j)))
+    s * pertWeight idx.1.val * u idx.1 * (Real.sqrt ((N : ℝ) ^ (idx.1.val + 1)))⁻¹ *
+      (∏ j : Fin (idx.1.val + 1), isingSpin (σ (idx.2 j)))
   have hmgf (t : ℝ) :
       (∫ x : ℝ, Real.exp (t * x) ∂gaussianReal 0 1) = Real.exp (t ^ 2 / 2) := by
     simpa [mgf] using congrFun (mgf_id_gaussianReal (μ := 0) (v := 1)) t
@@ -642,39 +650,39 @@ private lemma integral_exp_pertHamiltonian_le {N P : ℕ} (hN : 1 ≤ N) (s : �
       integral_fintype_prod_eq_prod (f := fun idx (x : ℝ) ↦ Real.exp (c idx * x))]
     exact Finset.prod_congr rfl fun idx _ ↦ hmgf (c idx)
   have hc_sum : ∑ idx : PertSpinIdx N P, c idx ^ 2 / 2 ≤ 2 / 3 * s ^ 2 := by
-    have hspin_sq (p : Fin P) (α : Fin (p.1 + 1) → Fin N) :
-        (∏ j : Fin (p.1 + 1), isingSpin (σ (α j))) ^ 2 = 1 := by
+    have hspin_sq (p : Fin P) (α : Fin (p.val + 1) → Fin N) :
+        (∏ j : Fin (p.val + 1), isingSpin (σ (α j))) ^ 2 = 1 := by
       rw [← Finset.prod_pow]
       refine Finset.prod_eq_one fun j _ ↦ ?_
       cases σ (α j) <;> simp [isingSpin_true, isingSpin_false]
-    have hsq_term (p : Fin P) (α : Fin (p.1 + 1) → Fin N) :
+    have hsq_term (p : Fin P) (α : Fin (p.val + 1) → Fin N) :
         c ⟨p, α⟩ ^ 2 / 2 =
-          (s ^ 2 * pertWeight p.1 ^ 2 * u p ^ 2 / 2) * ((N : ℝ) ^ (p.1 + 1))⁻¹ := by
+          (s ^ 2 * pertWeight p.val ^ 2 * u p ^ 2 / 2) * ((N : ℝ) ^ (p.val + 1))⁻¹ := by
       dsimp only [c]
       rw [mul_pow, mul_pow, mul_pow, mul_pow, hspin_sq p α, mul_one, inv_pow,
         Real.sq_sqrt (pow_nonneg hNpos.le _)]
       ring
     calc ∑ idx : PertSpinIdx N P, c idx ^ 2 / 2
-        = ∑ p : Fin P, ∑ α : Fin (p.1 + 1) → Fin N, c ⟨p, α⟩ ^ 2 / 2 :=
+        = ∑ p : Fin P, ∑ α : Fin (p.val + 1) → Fin N, c ⟨p, α⟩ ^ 2 / 2 :=
           Fintype.sum_sigma _
-      _ = ∑ p : Fin P, (s ^ 2 * pertWeight p.1 ^ 2 * u p ^ 2 / 2) *
-            ((N : ℝ) ^ (p.1 + 1))⁻¹ * (Fintype.card (Fin (p.1 + 1) → Fin N) : ℝ) := by
+      _ = ∑ p : Fin P, (s ^ 2 * pertWeight p.val ^ 2 * u p ^ 2 / 2) *
+            ((N : ℝ) ^ (p.val + 1))⁻¹ * (Fintype.card (Fin (p.val + 1) → Fin N) : ℝ) := by
           refine Finset.sum_congr rfl fun p _ ↦ ?_
           simp_rw [hsq_term, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
           ring
-      _ = ∑ p : Fin P, s ^ 2 * pertWeight p.1 ^ 2 * u p ^ 2 / 2 := by
+      _ = ∑ p : Fin P, s ^ 2 * pertWeight p.val ^ 2 * u p ^ 2 / 2 := by
           refine Finset.sum_congr rfl fun p _ ↦ ?_
           rw [Fintype.card_fun, Fintype.card_fin, Fintype.card_fin, Nat.cast_pow]
           rw [mul_assoc, inv_mul_cancel₀ (pow_ne_zero _ hNpos.ne'), mul_one]
-      _ ≤ ∑ p : Fin P, 2 * s ^ 2 * pertWeight p.1 ^ 2 := by
+      _ ≤ ∑ p : Fin P, 2 * s ^ 2 * pertWeight p.val ^ 2 := by
           refine Finset.sum_le_sum fun p _ ↦ ?_
           have hu2 : u p ^ 2 ≤ 4 := by nlinarith [(hu p).1, (hu p).2]
-          calc s ^ 2 * pertWeight p.1 ^ 2 * u p ^ 2 / 2
-              = (s ^ 2 * pertWeight p.1 ^ 2) * (u p ^ 2 / 2) := by ring
-            _ ≤ (s ^ 2 * pertWeight p.1 ^ 2) * 2 :=
+          calc s ^ 2 * pertWeight p.val ^ 2 * u p ^ 2 / 2
+              = (s ^ 2 * pertWeight p.val ^ 2) * (u p ^ 2 / 2) := by ring
+            _ ≤ (s ^ 2 * pertWeight p.val ^ 2) * 2 :=
                 mul_le_mul_of_nonneg_left (by linarith) (by positivity)
-            _ = 2 * s ^ 2 * pertWeight p.1 ^ 2 := by ring
-      _ = 2 * s ^ 2 * ∑ p : Fin P, pertWeight p.1 ^ 2 := by rw [← Finset.mul_sum]
+            _ = 2 * s ^ 2 * pertWeight p.val ^ 2 := by ring
+      _ = 2 * s ^ 2 * ∑ p : Fin P, pertWeight p.val ^ 2 := by rw [← Finset.mul_sum]
       _ ≤ 2 * s ^ 2 * (1 / 3) := by gcongr; exact sum_pertWeight_sq_le P
       _ = 2 / 3 * s ^ 2 := by ring
   rw [hexp_eq]
@@ -698,31 +706,31 @@ lemma integral_log_pertPartition_le {N P : ℕ} (hN : 1 ≤ N) (β h s : ℝ)
         (pertCouplingMeasure N P) := by
     have heq : (fun z : PertSpinIdx N P → ℝ ↦ Real.exp (pertHamiltonian s u z σ)) =
         fun z ↦ ∏ idx : PertSpinIdx N P,
-          Real.exp (s * pertWeight idx.1.1 * u idx.1 *
-            (Real.sqrt ((N : ℝ) ^ (idx.1.1 + 1)))⁻¹ *
-            (∏ j : Fin (idx.1.1 + 1), isingSpin (σ (idx.2 j))) * z idx) := by
+          Real.exp (s * pertWeight idx.1.val * u idx.1 *
+            (Real.sqrt ((N : ℝ) ^ (idx.1.val + 1)))⁻¹ *
+            (∏ j : Fin (idx.1.val + 1), isingSpin (σ (idx.2 j))) * z idx) := by
       ext z
       rw [pertHamiltonian_def, Finset.mul_sum, Real.exp_sum]
       have hprod_p : ∀ p : Fin P,
-          Real.exp (s * (pertWeight p.1 * u p * pertTermField p z σ)) =
-            ∏ α : Fin (p.1 + 1) → Fin N,
-              Real.exp (s * pertWeight p.1 * u p *
-                (Real.sqrt ((N : ℝ) ^ (p.1 + 1)))⁻¹ *
-                (∏ j : Fin (p.1 + 1), isingSpin (σ (α j))) * z ⟨p, α⟩) := fun p ↦ by
+          Real.exp (s * (pertWeight p.val * u p * pertTermField p z σ)) =
+            ∏ α : Fin (p.val + 1) → Fin N,
+              Real.exp (s * pertWeight p.val * u p *
+                (Real.sqrt ((N : ℝ) ^ (p.val + 1)))⁻¹ *
+                (∏ j : Fin (p.val + 1), isingSpin (σ (α j))) * z ⟨p, α⟩) := fun p ↦ by
         rw [pertTermField_def, ← mul_assoc, ← mul_assoc, ← mul_assoc,
           Finset.mul_sum, Real.exp_sum]
         refine Finset.prod_congr rfl fun α _ ↦ ?_
         ring_nf
       simp_rw [hprod_p]
       exact (Fintype.prod_sigma (f := fun idx : PertSpinIdx N P ↦
-        Real.exp (s * pertWeight idx.1.1 * u idx.1 * (Real.sqrt ((N : ℝ) ^ (idx.1.1 + 1)))⁻¹ *
-          (∏ j : Fin (idx.1.1 + 1), isingSpin (σ (idx.2 j))) * z idx))).symm
+        Real.exp (s * pertWeight idx.1.val * u idx.1 * (Real.sqrt ((N : ℝ) ^ (idx.1.val + 1)))⁻¹ *
+          (∏ j : Fin (idx.1.val + 1), isingSpin (σ (idx.2 j))) * z idx))).symm
     rw [heq, pertCouplingMeasure_def]
     exact Integrable.fintype_prod (μ := fun _ : PertSpinIdx N P ↦ gaussianReal 0 1)
       fun idx ↦ by
         simpa using integrable_exp_mul_gaussianReal
-          (s * pertWeight idx.1.1 * u idx.1 * (Real.sqrt ((N : ℝ) ^ (idx.1.1 + 1)))⁻¹ *
-            ∏ j : Fin (idx.1.1 + 1), isingSpin (σ (idx.2 j)))
+          (s * pertWeight idx.1.val * u idx.1 * (Real.sqrt ((N : ℝ) ^ (idx.1.val + 1)))⁻¹ *
+            ∏ j : Fin (idx.1.val + 1), isingSpin (σ (idx.2 j)))
   have hpart_int : Integrable (fun z ↦ pertPartition N P β h s u g z)
       (pertCouplingMeasure N P) := by
     simp_rw [pertPartition_def, add_assoc]
@@ -976,9 +984,9 @@ lemma integrable_log_pertExtPartition (N m : ℕ) (β_eff h s : ℝ) :
     |β_eff| * ((Real.sqrt (2 * ((N + m : ℕ) : ℝ)))⁻¹ *
         ∑ p : Fin (N + m) × Fin (N + m), |ω.1 p|) +
       |h| * ((N + m : ℕ) : ℝ) +
-      |s| * ∑ p : Fin N, pertWeight p.1 * 2 *
-        ((Real.sqrt ((N : ℝ) ^ (p.1 + 1)))⁻¹ *
-          ∑ α : Fin (p.1 + 1) → Fin N, |ω.2.1 ⟨p, α⟩|)
+      |s| * ∑ p : Fin N, pertWeight p.val * 2 *
+        ((Real.sqrt ((N : ℝ) ^ (p.val + 1)))⁻¹ *
+          ∑ α : Fin (p.val + 1) → Fin N, |ω.2.1 ⟨p, α⟩|)
   have hg_int (p : Fin (N + m) × Fin (N + m)) :
       Integrable (fun ω : (Fin (N + m) × Fin (N + m) → ℝ) ×
           (PertSpinIdx N N → ℝ) × (Fin N → ℝ) ↦ |ω.1 p|)
@@ -1026,17 +1034,17 @@ lemma integrable_log_pertExtPartition (N m : ℕ) (β_eff h s : ℝ) :
     have hmag : |∑ i : Fin (N + m), isingSpin (σ i)| ≤ ((N + m : ℕ) : ℝ) :=
       (Finset.abs_sum_le_sum_abs _ _).trans_eq (by simp [abs_isingSpin])
     have hpert : |pertHamiltonian s ω.2.2 ω.2.1 (pertExtSpinRestr σ)| ≤
-        |s| * ∑ p : Fin N, pertWeight p.1 * 2 *
-          ((Real.sqrt ((N : ℝ) ^ (p.1 + 1)))⁻¹ *
-            ∑ α : Fin (p.1 + 1) → Fin N, |ω.2.1 ⟨p, α⟩|) := by
+        |s| * ∑ p : Fin N, pertWeight p.val * 2 *
+          ((Real.sqrt ((N : ℝ) ^ (p.val + 1)))⁻¹ *
+            ∑ α : Fin (p.val + 1) → Fin N, |ω.2.1 ⟨p, α⟩|) := by
       rw [pertHamiltonian_def, abs_mul]
       refine mul_le_mul_of_nonneg_left ((Finset.abs_sum_le_sum_abs _ _).trans ?_) (abs_nonneg _)
       refine Finset.sum_le_sum fun p _ ↦ ?_
-      rw [abs_mul, abs_mul, abs_of_nonneg (pertWeight_nonneg p.1),
+      rw [abs_mul, abs_mul, abs_of_nonneg (pertWeight_nonneg p.val),
         abs_of_nonneg (by linarith [(hu p).1])]
-      refine mul_le_mul (mul_le_mul_of_nonneg_left (hu p).2 (pertWeight_nonneg p.1))
+      refine mul_le_mul (mul_le_mul_of_nonneg_left (hu p).2 (pertWeight_nonneg p.val))
         (abs_pertTermField_le p ω.2.1 (pertExtSpinRestr σ))
-        (abs_nonneg _) (mul_nonneg (pertWeight_nonneg p.1) (by norm_num))
+        (abs_nonneg _) (mul_nonneg (pertWeight_nonneg p.val) (by norm_num))
     calc |β_eff * skHamiltonian ω.1 σ + h * ∑ i : Fin (N + m), isingSpin (σ i) +
             pertHamiltonian s ω.2.2 ω.2.1 (pertExtSpinRestr σ)|
         ≤ |β_eff * skHamiltonian ω.1 σ + h * ∑ i : Fin (N + m), isingSpin (σ i)| +
@@ -1047,9 +1055,9 @@ lemma integrable_log_pertExtPartition (N m : ℕ) (β_eff h s : ℝ) :
       _ ≤ (|β_eff| * ((Real.sqrt (2 * ((N + m : ℕ) : ℝ)))⁻¹ *
               ∑ p : Fin (N + m) × Fin (N + m), |ω.1 p|) +
             |h| * ((N + m : ℕ) : ℝ)) +
-            |s| * ∑ p : Fin N, pertWeight p.1 * 2 *
-              ((Real.sqrt ((N : ℝ) ^ (p.1 + 1)))⁻¹ *
-                ∑ α : Fin (p.1 + 1) → Fin N, |ω.2.1 ⟨p, α⟩|) := by
+            |s| * ∑ p : Fin N, pertWeight p.val * 2 *
+              ((Real.sqrt ((N : ℝ) ^ (p.val + 1)))⁻¹ *
+                ∑ α : Fin (p.val + 1) → Fin N, |ω.2.1 ⟨p, α⟩|) := by
           rw [abs_mul, abs_mul]
           exact add_le_add
             (add_le_add (mul_le_mul_of_nonneg_left hH (abs_nonneg _))
@@ -1086,7 +1094,7 @@ lemma integrable_log_pertExtPartition_z (N m : ℕ) (β_eff h s : ℝ)
     refine continuous_finsetSum Finset.univ fun σ _ ↦ Real.continuous_exp.comp ?_
     refine continuous_const.add ?_
     rw [show (fun z ↦ pertHamiltonian s u z (pertExtSpinRestr σ)) =
-        fun z ↦ s * ∑ p : Fin N, pertWeight p.1 * u p *
+        fun z ↦ s * ∑ p : Fin N, pertWeight p.val * u p *
           pertTermField p z (pertExtSpinRestr σ) by rfl]
     exact continuous_const.mul (continuous_finsetSum Finset.univ fun p _ ↦
       continuous_const.mul (continuous_pertTermField p (pertExtSpinRestr σ)))
@@ -1097,9 +1105,9 @@ lemma integrable_log_pertExtPartition_z (N m : ℕ) (β_eff h s : ℝ)
     β_eff * skHamiltonian g σ + h * ∑ i : Fin (N + m), isingSpin (σ i)
   let B₀ : ℝ := ∑ σ : Fin (N + m) → Bool, |b σ|
   let C (z : PertSpinIdx N N → ℝ) : ℝ :=
-    B₀ + |s| * ∑ p : Fin N, pertWeight p.1 * |u p| *
-      ((Real.sqrt ((N : ℝ) ^ (p.1 + 1)))⁻¹ *
-        ∑ α : Fin (p.1 + 1) → Fin N, |z ⟨p, α⟩|)
+    B₀ + |s| * ∑ p : Fin N, pertWeight p.val * |u p| *
+      ((Real.sqrt ((N : ℝ) ^ (p.val + 1)))⁻¹ *
+        ∑ α : Fin (p.val + 1) → Fin N, |z ⟨p, α⟩|)
   have hz_int (idx : PertSpinIdx N N) :
       Integrable (fun z : PertSpinIdx N N → ℝ ↦ |z idx|) (pertCouplingMeasure N N) := by
     simpa [Real.norm_eq_abs] using
@@ -1116,15 +1124,15 @@ lemma integrable_log_pertExtPartition_z (N m : ℕ) (β_eff h s : ℝ)
     have hb : |b σ| ≤ B₀ :=
       Finset.single_le_sum (fun τ _ ↦ abs_nonneg (b τ)) (Finset.mem_univ σ)
     have hp : |pertHamiltonian s u z (pertExtSpinRestr σ)| ≤
-        |s| * ∑ p : Fin N, pertWeight p.1 * |u p| *
-          ((Real.sqrt ((N : ℝ) ^ (p.1 + 1)))⁻¹ *
-            ∑ α : Fin (p.1 + 1) → Fin N, |z ⟨p, α⟩|) := by
+        |s| * ∑ p : Fin N, pertWeight p.val * |u p| *
+          ((Real.sqrt ((N : ℝ) ^ (p.val + 1)))⁻¹ *
+            ∑ α : Fin (p.val + 1) → Fin N, |z ⟨p, α⟩|) := by
       rw [pertHamiltonian_def, abs_mul]
       refine mul_le_mul_of_nonneg_left ((Finset.abs_sum_le_sum_abs _ _).trans ?_) (abs_nonneg _)
       refine Finset.sum_le_sum fun p _ ↦ ?_
-      rw [abs_mul, abs_mul, abs_of_nonneg (pertWeight_nonneg p.1)]
+      rw [abs_mul, abs_mul, abs_of_nonneg (pertWeight_nonneg p.val)]
       refine mul_le_mul_of_nonneg_left (abs_pertTermField_le p z (pertExtSpinRestr σ))
-        (mul_nonneg (pertWeight_nonneg p.1) (abs_nonneg (u p)))
+        (mul_nonneg (pertWeight_nonneg p.val) (abs_nonneg (u p)))
     exact (abs_add_le _ _).trans (add_le_add hb hp)
   rw [Real.norm_eq_abs, abs_le]
   constructor
@@ -1169,12 +1177,13 @@ private lemma two_mul_log_skPartition_ext_le (N m : ℕ) (β h s : ℝ) (u : Fin
     have hf1 : ∑ σ : Fin (N + m) → Bool, f1 σ ^ 2 = pertExtPartition N m β h s u g z := by
       rw [pertExtPartition_def]
       refine Finset.sum_congr rfl fun σ _ ↦ ?_
-      dsimp only [f1]; rw [← Real.exp_nat_mul]; congr 1; dsimp only [b]; ring
+      dsimp only [f1]; rw [← Real.exp_natCast_mul]; congr 1; dsimp only [b]; ring
     have hf2 : ∑ σ : Fin (N + m) → Bool, f2 σ ^ 2 =
         pertExtPartition N m β h s u g (-z) := by
       rw [pertExtPartition_def]
       refine Finset.sum_congr rfl fun σ _ ↦ ?_
-      dsimp only [f2]; rw [← Real.exp_nat_mul, pertHamiltonian_neg]; congr 1; dsimp only [b]; ring
+      dsimp only [f2]; rw [← Real.exp_natCast_mul, pertHamiltonian_neg]; congr 1; dsimp only [b];
+          ring
     rw [← hid, hf1, hf2] at hcs
     exact hcs
   have hlog := Real.log_le_log (sq_pos_of_pos (skPartition_pos (N + m) β h g)) hsq
@@ -1224,17 +1233,17 @@ lemma integral_log_pertExtPartition_le {N m : ℕ} (hN : 1 ≤ N) (β h s : ℝ)
     have heq : (fun z : PertSpinIdx N N → ℝ ↦
           Real.exp (pertHamiltonian s u z (pertExtSpinRestr σ))) =
         fun z ↦ ∏ idx : PertSpinIdx N N,
-          Real.exp (s * pertWeight idx.1.1 * u idx.1 *
-            (Real.sqrt ((N : ℝ) ^ (idx.1.1 + 1)))⁻¹ *
-            (∏ j : Fin (idx.1.1 + 1), isingSpin ((pertExtSpinRestr σ) (idx.2 j))) * z idx) := by
+          Real.exp (s * pertWeight idx.1.val * u idx.1 *
+            (Real.sqrt ((N : ℝ) ^ (idx.1.val + 1)))⁻¹ *
+            (∏ j : Fin (idx.1.val + 1), isingSpin ((pertExtSpinRestr σ) (idx.2 j))) * z idx) := by
       ext z
       rw [pertHamiltonian_def, Finset.mul_sum, Real.exp_sum]
       have hprod_p : ∀ p : Fin N,
-          Real.exp (s * (pertWeight p.1 * u p * pertTermField p z (pertExtSpinRestr σ))) =
-            ∏ α : Fin (p.1 + 1) → Fin N,
-              Real.exp (s * pertWeight p.1 * u p *
-                (Real.sqrt ((N : ℝ) ^ (p.1 + 1)))⁻¹ *
-                (∏ j : Fin (p.1 + 1), isingSpin ((pertExtSpinRestr σ) (α j))) *
+          Real.exp (s * (pertWeight p.val * u p * pertTermField p z (pertExtSpinRestr σ))) =
+            ∏ α : Fin (p.val + 1) → Fin N,
+              Real.exp (s * pertWeight p.val * u p *
+                (Real.sqrt ((N : ℝ) ^ (p.val + 1)))⁻¹ *
+                (∏ j : Fin (p.val + 1), isingSpin ((pertExtSpinRestr σ) (α j))) *
                 z ⟨p, α⟩) := fun p ↦ by
         rw [pertTermField_def, ← mul_assoc, ← mul_assoc, ← mul_assoc,
           Finset.mul_sum, Real.exp_sum]
@@ -1242,15 +1251,15 @@ lemma integral_log_pertExtPartition_le {N m : ℕ} (hN : 1 ≤ N) (β h s : ℝ)
         ring_nf
       simp_rw [hprod_p]
       exact (Fintype.prod_sigma (f := fun idx : PertSpinIdx N N ↦
-        Real.exp (s * pertWeight idx.1.1 * u idx.1 * (Real.sqrt ((N : ℝ) ^ (idx.1.1 + 1)))⁻¹ *
-          (∏ j : Fin (idx.1.1 + 1), isingSpin ((pertExtSpinRestr σ) (idx.2 j))) *
+        Real.exp (s * pertWeight idx.1.val * u idx.1 * (Real.sqrt ((N : ℝ) ^ (idx.1.val + 1)))⁻¹ *
+          (∏ j : Fin (idx.1.val + 1), isingSpin ((pertExtSpinRestr σ) (idx.2 j))) *
           z idx))).symm
     rw [heq, pertCouplingMeasure_def]
     exact Integrable.fintype_prod (μ := fun _ : PertSpinIdx N N ↦ gaussianReal 0 1)
       fun idx ↦ by
         simpa using integrable_exp_mul_gaussianReal
-          (s * pertWeight idx.1.1 * u idx.1 * (Real.sqrt ((N : ℝ) ^ (idx.1.1 + 1)))⁻¹ *
-            ∏ j : Fin (idx.1.1 + 1), isingSpin ((pertExtSpinRestr σ) (idx.2 j)))
+          (s * pertWeight idx.1.val * u idx.1 * (Real.sqrt ((N : ℝ) ^ (idx.1.val + 1)))⁻¹ *
+            ∏ j : Fin (idx.1.val + 1), isingSpin ((pertExtSpinRestr σ) (idx.2 j)))
   have hpart_int : Integrable (fun z ↦ pertExtPartition N m β h s u g z)
       (pertCouplingMeasure N N) := by
     simp_rw [pertExtPartition_def, add_assoc]

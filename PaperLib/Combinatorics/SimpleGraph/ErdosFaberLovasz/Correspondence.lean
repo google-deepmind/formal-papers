@@ -63,6 +63,11 @@ and small-order verifications for `SimpleGraph.IsLinearNCliqueFamily`:
 - `SimpleGraph.erdosFaberLovaszFor_iff_forall_cliqueDecomp`,
   `SimpleGraph.erdosFaberLovaszFor_iff_forall_top_cliqueDecomp`,
   `SimpleGraph.erdosFaberLovaszConjecture_iff_forall_top_cliqueDecomp`.
+
+## References
+
+* John Baptist Gauci, Jean Paul Zerafa, *The Erd\H{o}s--Faber--Lov\'{a}sz Conjecture revisited*,
+  arXiv:2103.00875 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -119,15 +124,17 @@ theorem IsLinearNCliqueFamily.maximal_isClique (hQ : G.IsLinearNCliqueFamily Q)
     exact ⟨j, hji, huj, hwj⟩
   classical
   let f : Q i → Finset.univ.erase i := fun u ↦
-    ⟨(hex u.1 u.2).choose, Finset.mem_erase.mpr ⟨(hex u.1 u.2).choose_spec.1, Finset.mem_univ _⟩⟩
+    ⟨(hex u.val u.property).choose, Finset.mem_erase.mpr ⟨(hex u.val u.property).choose_spec.1,
+        Finset.mem_univ _⟩⟩
   have hf_inj : Function.Injective f := by
     intro u₁ u₂ heq
-    have hjeq : (hex u₁.1 u₁.2).choose = (hex u₂.1 u₂.2).choose :=
+    have hjeq : (hex u₁.val u₁.property).choose = (hex u₂.val u₂.property).choose :=
       congrArg Subtype.val heq
-    have hne := (hex u₁.1 u₁.2).choose_spec.1
-    have hu₁ := (hex u₁.1 u₁.2).choose_spec.2.1
-    have hu₂ : u₂.1 ∈ Q (hex u₁.1 u₁.2).choose := hjeq ▸ (hex u₂.1 u₂.2).choose_spec.2.1
-    exact Subtype.ext (hQ.inter_subsingleton hne ⟨hu₁, u₁.2⟩ ⟨hu₂, u₂.2⟩)
+    have hne := (hex u₁.val u₁.property).choose_spec.1
+    have hu₁ := (hex u₁.val u₁.property).choose_spec.2.1
+    have hu₂ : u₂.val ∈ Q (hex u₁.val u₁.property).choose :=
+        hjeq ▸ (hex u₂.val u₂.property).choose_spec.2.1
+    exact Subtype.ext (hQ.inter_subsingleton hne ⟨hu₁, u₁.property⟩ ⟨hu₂, u₂.property⟩)
   have hle := Fintype.card_le_of_injective f hf_inj
   rw [Fintype.card_coe, Fintype.card_coe, Finset.card_erase_of_mem (Finset.mem_univ i),
     Finset.card_fin, hQ.card_eq i] at hle
@@ -149,21 +156,21 @@ theorem IsLinearNCliqueFamily.exists_coloring_eqOn_sharedVertices
     (hQ : G.IsLinearNCliqueFamily Q) {α : Type*} [Fintype α] (hα : Fintype.card α = n)
     (c₀ : (G.induce (sharedVertices Q)).Coloring α) :
     ∃ c : G.Coloring α,
-      (∀ v : sharedVertices Q, c v.1 = c₀ v) ∧
+      (∀ v : sharedVertices Q, c v.val = c₀ v) ∧
       ∀ i : Fin n, Set.BijOn c (Q i : Set V) Set.univ := by
   classical
   let Si : Fin n → Finset V := fun i ↦ (Q i).filter (fun v ↦ v ∈ sharedVertices Q)
   let Ui : Fin n → Finset V := fun i ↦ (Q i).filter (fun v ↦ v ∈ unsharedVertices Q)
   let usedColors : Fin n → Finset α :=
-    fun i ↦ (Si i).attach.image fun v ↦ c₀ ⟨v.1, (Finset.mem_filter.mp v.2).2⟩
+    fun i ↦ (Si i).attach.image fun v ↦ c₀ ⟨v.val, (Finset.mem_filter.mp v.property).2⟩
   let unusedColors : Fin n → Finset α := fun i ↦ (usedColors i)ᶜ
   have hc₀_inj : ∀ i : Fin n,
-      Function.Injective (fun v : Si i ↦ c₀ ⟨v.1, (Finset.mem_filter.mp v.2).2⟩) := by
+      Function.Injective (fun v : Si i ↦ c₀ ⟨v.val, (Finset.mem_filter.mp v.property).2⟩) := by
     intro i u v huv
     by_contra hne
     have hadj : (G.induce (sharedVertices Q)).Adj
-        ⟨u.1, (Finset.mem_filter.mp u.2).2⟩ ⟨v.1, (Finset.mem_filter.mp v.2).2⟩ :=
-      hQ.isClique i (Finset.mem_filter.mp u.2).1 (Finset.mem_filter.mp v.2).1
+        ⟨u.val, (Finset.mem_filter.mp u.property).2⟩ ⟨v.val, (Finset.mem_filter.mp v.property).2⟩ :=
+      hQ.isClique i (Finset.mem_filter.mp u.property).1 (Finset.mem_filter.mp v.property).1
         (fun h ↦ hne (Subtype.ext h))
     exact c₀.valid hadj huv
   have hcard_used : ∀ i : Fin n, (usedColors i).card = (Si i).card := fun i ↦ by
@@ -182,11 +189,11 @@ theorem IsLinearNCliqueFamily.exists_coloring_eqOn_sharedVertices
   have hne_alpha : ∀ i : Fin n, Nonempty α := fun i ↦
     Fintype.card_pos_iff.mp (hα ▸ Fin.pos i)
   let colFun : ∀ i : Fin n, V → α := fun i v ↦
-    if hv : v ∈ Ui i then (φ i ⟨v, hv⟩).1 else (hne_alpha i).some
+    if hv : v ∈ Ui i then (φ i ⟨v, hv⟩).val else (hne_alpha i).some
   have hcolFun_mem : ∀ {i : Fin n} {v : V} (hv : v ∈ Ui i),
       colFun i v ∈ unusedColors i := fun {i v} hv ↦ by
     simp only [colFun, hv, ↓reduceDIte]
-    exact (φ i ⟨v, hv⟩).2
+    exact (φ i ⟨v, hv⟩).property
   let idxOf : ∀ {v : V}, v ∈ unsharedVertices Q → Fin n :=
     fun hv ↦ (hQ.existsUnique_mem_of_mem_unsharedVertices hv).exists.choose
   have idxOf_mem : ∀ {v : V} (hv : v ∈ unsharedVertices Q), v ∈ Ui (idxOf hv) := fun hv ↦
@@ -234,8 +241,8 @@ theorem IsLinearNCliqueFamily.exists_coloring_eqOn_sharedVertices
       exact G.ne_of_adj hadj (congrArg Subtype.val ((φ (idxOf huU)).injective (Subtype.ext h_eq)))
   let c : G.Coloring α := Coloring.mk col (fun hadj ↦ hvalid hadj)
   refine ⟨c, fun v ↦ ?_, fun i ↦ ?_⟩
-  · change col v.1 = c₀ v
-    simp only [col, v.2, ↓reduceDIte]
+  · change col v.val = c₀ v
+    simp only [col, v.property, ↓reduceDIte]
   · have hinj : Set.InjOn c (Q i : Set V) := by
       intro u hu v hv huv
       by_contra hne
@@ -372,17 +379,17 @@ noncomputable def IsLinearNCliqueFamily.induceSharedVerticesIso
     {Q : Fin n → Finset V} (hQ : G.IsLinearNCliqueFamily Q) :
     G.induce (sharedVertices Q) ≃g cliqueDecompIntersectionGraph (sharedIncidenceDecomp Q) :=
   let toDecomp : sharedVertices Q → ↥(sharedIncidenceDecomp Q) :=
-    fun v ↦ ⟨cliqueIndices Q v.1, mem_sharedIncidenceDecomp.mpr ⟨v.1, v.2, rfl⟩⟩
+    fun v ↦ ⟨cliqueIndices Q v.val, mem_sharedIncidenceDecomp.mpr ⟨v.val, v.property, rfl⟩⟩
   have h_inj : Function.Injective toDecomp := by
     intro u v heq
-    have hval : cliqueIndices Q u.1 = cliqueIndices Q v.1 := congrArg Subtype.val heq
+    have hval : cliqueIndices Q u.val = cliqueIndices Q v.val := congrArg Subtype.val heq
     obtain ⟨i, hi, j, hj, hij⟩ :=
       Finset.one_lt_card.mp (lt_of_lt_of_le (by decide)
-        (mem_sharedVertices_iff_two_le_card_cliqueIndices.mp u.2))
-    have hiu : u.1 ∈ Q i := mem_cliqueIndices.mp hi
-    have hju : u.1 ∈ Q j := mem_cliqueIndices.mp hj
-    have hiv : v.1 ∈ Q i := mem_cliqueIndices.mp (hval ▸ hi)
-    have hjv : v.1 ∈ Q j := mem_cliqueIndices.mp (hval ▸ hj)
+        (mem_sharedVertices_iff_two_le_card_cliqueIndices.mp u.property))
+    have hiu : u.val ∈ Q i := mem_cliqueIndices.mp hi
+    have hju : u.val ∈ Q j := mem_cliqueIndices.mp hj
+    have hiv : v.val ∈ Q i := mem_cliqueIndices.mp (hval ▸ hi)
+    have hjv : v.val ∈ Q j := mem_cliqueIndices.mp (hval ▸ hj)
     exact Subtype.ext (hQ.inter_subsingleton hij ⟨hiu, hju⟩ ⟨hiv, hjv⟩)
   have h_surj : Function.Surjective toDecomp := by
     rintro ⟨d, hd⟩
@@ -403,7 +410,7 @@ noncomputable def IsLinearNCliqueFamily.induceSharedVerticesIso
 @[simp]
 theorem IsLinearNCliqueFamily.induceSharedVerticesIso_apply
     {Q : Fin n → Finset V} (hQ : G.IsLinearNCliqueFamily Q) (v : sharedVertices Q) :
-    (hQ.induceSharedVerticesIso v).1 = cliqueIndices Q v.1 := by
+    (hQ.induceSharedVerticesIso v).val = cliqueIndices Q v.val := by
   rfl
 
 /-- For any `k : ℕ`, `G.induce (sharedVertices Q)` is `k`-colorable iff
@@ -464,7 +471,7 @@ noncomputable def cliqueDecompEFLClique (𝒟 : Finset (Finset W)) (w : W) :
     Finset (CliqueDecompEFLVertex 𝒟) := by
   classical
   exact ((cliqueDecompAtVertex 𝒟 w).attach.map
-    ⟨fun d ↦ Sum.inl ⟨d.1, (mem_cliqueDecompAtVertex.mp d.2).1⟩, fun _ _ h ↦
+    ⟨fun d ↦ Sum.inl ⟨d.val, (mem_cliqueDecompAtVertex.mp d.property).1⟩, fun _ _ h ↦
       Subtype.ext (Subtype.mk.inj (Sum.inl.inj h))⟩) ∪
     (Finset.univ.image fun r : Fin (Fintype.card W - (cliqueDecompAtVertex 𝒟 w).card) ↦
       Sum.inr ⟨w, r⟩)
@@ -472,17 +479,17 @@ noncomputable def cliqueDecompEFLClique (𝒟 : Finset (Finset W)) (w : W) :
 /-- Membership of a shared vertex `Sum.inl d` in `cliqueDecompEFLClique 𝒟 w`. -/
 @[simp, grind =]
 theorem mem_cliqueDecompEFLClique_inl {𝒟 : Finset (Finset W)} {w : W} {d : ↥𝒟} :
-    Sum.inl d ∈ cliqueDecompEFLClique 𝒟 w ↔ w ∈ d.1 := by
+    Sum.inl d ∈ cliqueDecompEFLClique 𝒟 w ↔ w ∈ d.val := by
   classical
   simp only [cliqueDecompEFLClique, Finset.mem_union, Finset.mem_map, Finset.mem_attach,
     true_and, Subtype.exists, mem_cliqueDecompAtVertex, Finset.mem_image, Finset.mem_univ,
     reduceCtorEq, and_false, exists_false, or_false]
   constructor
   · rintro ⟨a, ⟨_, hwa⟩, ha⟩
-    have ha' : a = d.1 := congrArg Subtype.val (Sum.inl.inj ha)
+    have ha' : a = d.val := congrArg Subtype.val (Sum.inl.inj ha)
     exact ha' ▸ hwa
   · intro hw
-    exact ⟨d.1, ⟨d.2, hw⟩, rfl⟩
+    exact ⟨d.val, ⟨d.property, hw⟩, rfl⟩
 
 /-- Membership of a private vertex `Sum.inr ⟨u, r⟩` in `cliqueDecompEFLClique 𝒟 w`. -/
 @[simp, grind =]
@@ -520,7 +527,7 @@ theorem IsEdgeDisjointCliqueDecomp.card_cliqueDecompEFLClique {H : SimpleGraph W
   classical
   have hdisj : Disjoint
       ((cliqueDecompAtVertex 𝒟 w).attach.map
-        ⟨fun d ↦ Sum.inl ⟨d.1, (mem_cliqueDecompAtVertex.mp d.2).1⟩, fun _ _ h ↦
+        ⟨fun d ↦ Sum.inl ⟨d.val, (mem_cliqueDecompAtVertex.mp d.property).1⟩, fun _ _ h ↦
           Subtype.ext (Subtype.mk.inj (Sum.inl.inj h))⟩)
       (Finset.univ.image fun r : Fin (Fintype.card W - (cliqueDecompAtVertex 𝒟 w).card) ↦
         (Sum.inr ⟨w, r⟩ : CliqueDecompEFLVertex 𝒟)) := by
@@ -551,8 +558,8 @@ theorem IsEdgeDisjointCliqueDecomp.isLinearNCliqueFamily_cliqueDecompEFLGraph {n
   have hcardW : Fintype.card W = n := by simpa using Fintype.card_congr e.symm
   refine ⟨?_, ?_, fun i ↦ (h𝒟.card_cliqueDecompEFLClique (e i)).trans hcardW, ?_⟩
   · rintro (d | ⟨w, r⟩)
-    · have h2 : 1 < d.1.card := by have := h𝒟.two_le_card d.2; omega
-      obtain ⟨w, hw⟩ := Finset.card_pos.mp (by omega : 0 < d.1.card)
+    · have h2 : 1 < d.val.card := by have := h𝒟.two_le_card d.property; omega
+      obtain ⟨w, hw⟩ := Finset.card_pos.mp (by omega : 0 < d.val.card)
       exact ⟨e.symm w, by simp [cliqueDecompEFLCliques, hw]⟩
     · exact ⟨e.symm w, by simp [cliqueDecompEFLCliques]⟩
   · intro x y
@@ -568,15 +575,15 @@ theorem IsEdgeDisjointCliqueDecomp.isLinearNCliqueFamily_cliqueDecompEFLGraph {n
     rcases x with d₁ | ⟨w₁, r₁⟩ <;> rcases y with d₂ | ⟨w₂, r₂⟩
     · simp only [cliqueDecompEFLCliques, mem_cliqueDecompEFLClique_inl] at hx hy
       by_contra hne
-      have hdne : d₁.1 ≠ d₂.1 := fun h ↦ hne (congrArg Sum.inl (Subtype.ext h))
-      have hle := h𝒟.card_inter_le_one d₁.2 d₂.2 hdne
-      have hsub : ({e i, e j} : Finset W) ⊆ d₁.1 ∩ d₂.1 := by
+      have hdne : d₁.val ≠ d₂.val := fun h ↦ hne (congrArg Sum.inl (Subtype.ext h))
+      have hle := h𝒟.card_inter_le_one d₁.property d₂.property hdne
+      have hsub : ({e i, e j} : Finset W) ⊆ d₁.val ∩ d₂.val := by
         intro z hz
         rcases Finset.mem_insert.mp hz with rfl | hz
         · exact Finset.mem_inter.mpr ⟨hx.1, hy.1⟩
         · rw [Finset.mem_singleton.mp hz]
           exact Finset.mem_inter.mpr ⟨hx.2, hy.2⟩
-      have h2 : 2 ≤ #(d₁.1 ∩ d₂.1) := (Finset.card_pair hene).symm ▸ Finset.card_le_card hsub
+      have h2 : 2 ≤ #(d₁.val ∩ d₂.val) := (Finset.card_pair hene).symm ▸ Finset.card_le_card hsub
       omega
     · simp only [cliqueDecompEFLCliques, mem_cliqueDecompEFLClique_inr] at hy
       exact False.elim (hene (hy.1.symm.trans hy.2))
@@ -603,7 +610,7 @@ theorem IsEdgeDisjointCliqueDecomp.sharedVertices_cliqueDecompEFLCliques {n : �
     · intro _; exact ⟨d, rfl⟩
     · intro _
       rw [mem_sharedVertices]
-      have h2 : 1 < d.1.card := by have := h𝒟.two_le_card d.2; omega
+      have h2 : 1 < d.val.card := by have := h𝒟.two_le_card d.property; omega
       obtain ⟨u, hu, v, hv, huv⟩ := Finset.one_lt_card.mp h2
       exact ⟨e.symm u, e.symm v, e.symm.injective.ne huv,
         by simpa [cliqueDecompEFLCliques] using hu, by simpa [cliqueDecompEFLCliques] using hv⟩
@@ -620,8 +627,8 @@ noncomputable def IsEdgeDisjointCliqueDecomp.intersectionGraphIsoInduceShared {n
     cliqueDecompIntersectionGraph 𝒟 ≃g
       (cliqueDecompEFLGraph 𝒟).induce (sharedVertices (cliqueDecompEFLCliques 𝒟 e)) :=
   have hmem : ∀ x : ↥(sharedVertices (cliqueDecompEFLCliques 𝒟 e)),
-      ∃ d : ↥𝒟, Sum.inl d = x.1 := fun x ↦
-    (h𝒟.sharedVertices_cliqueDecompEFLCliques e).subset x.2
+      ∃ d : ↥𝒟, Sum.inl d = x.val := fun x ↦
+    (h𝒟.sharedVertices_cliqueDecompEFLCliques e).subset x.property
   { toFun := fun d ↦ ⟨Sum.inl d, (h𝒟.sharedVertices_cliqueDecompEFLCliques e) ▸ ⟨d, rfl⟩⟩
     invFun := fun x ↦ (hmem x).choose
     left_inv := fun d ↦ Sum.inl.inj (hmem
@@ -636,7 +643,7 @@ noncomputable def IsEdgeDisjointCliqueDecomp.intersectionGraphIsoInduceShared {n
       rw [comap_adj, Function.Embedding.coe_subtype, cliqueDecompIntersectionGraph_adj]
       change (Sum.inl d₁ ≠ Sum.inl d₂ ∧ ∃ w : W,
           Sum.inl d₁ ∈ cliqueDecompEFLClique 𝒟 w ∧ Sum.inl d₂ ∈ cliqueDecompEFLClique 𝒟 w) ↔
-        d₁ ≠ d₂ ∧ ((d₁.1 : Set W) ∩ (d₂.1 : Set W)).Nonempty
+        d₁ ≠ d₂ ∧ ((d₁.val : Set W) ∩ (d₂.val : Set W)).Nonempty
       refine and_congr Sum.inl_injective.ne_iff ?_
       simp only [mem_cliqueDecompEFLClique_inl, Set.Nonempty, Set.mem_inter_iff, Finset.mem_coe] }
 
@@ -645,7 +652,7 @@ noncomputable def IsEdgeDisjointCliqueDecomp.intersectionGraphIsoInduceShared {n
 theorem IsEdgeDisjointCliqueDecomp.intersectionGraphIsoInduceShared_apply {n : ℕ}
     {H : SimpleGraph W} {𝒟 : Finset (Finset W)} (h𝒟 : H.IsEdgeDisjointCliqueDecomp 𝒟)
     (e : Fin n ≃ W) (d : ↥𝒟) :
-    (h𝒟.intersectionGraphIsoInduceShared e d).1 = Sum.inl d := by
+    (h𝒟.intersectionGraphIsoInduceShared e d).val = Sum.inl d := by
   rfl
 
 /-- Round-trip graph recovery on `W = Fin n`: `familyIntersectionGraph` of the backward
@@ -661,7 +668,7 @@ theorem IsEdgeDisjointCliqueDecomp.familyIntersectionGraph_cliqueDecompEFLClique
     rcases x with d | ⟨w, r⟩
     · simp only [cliqueDecompEFLCliques, Equiv.refl_apply, Finset.mem_coe,
         mem_cliqueDecompEFLClique_inl] at hxi hxj
-      exact h𝒟.isClique d.2 hxi hxj hij
+      exact h𝒟.isClique d.property hxi hxj hij
     · simp only [cliqueDecompEFLCliques, Equiv.refl_apply, Finset.mem_coe,
         mem_cliqueDecompEFLClique_inr] at hxi hxj
       exact False.elim (hij (hxi.symm.trans hxj))
@@ -683,11 +690,11 @@ theorem IsEdgeDisjointCliqueDecomp.sharedIncidenceDecomp_cliqueDecompEFLCliques 
     rw [h𝒟.sharedVertices_cliqueDecompEFLCliques] at hxS
     obtain ⟨d₀, rfl⟩ := hxS
     have heq : cliqueIndices (cliqueDecompEFLCliques 𝒟 (Equiv.refl (Fin n))) (Sum.inl d₀) =
-        d₀.1 := by
+        d₀.val := by
       ext i
       simp [cliqueDecompEFLCliques]
     rw [heq]
-    exact d₀.2
+    exact d₀.property
   · intro hd
     let x : CliqueDecompEFLVertex 𝒟 := Sum.inl ⟨d, hd⟩
     refine ⟨x, (h𝒟.sharedVertices_cliqueDecompEFLCliques _).symm ▸ ⟨⟨d, hd⟩, rfl⟩, ?_⟩
@@ -718,9 +725,9 @@ theorem IsLinearNCliqueFamily.exists_iso_cliqueDecompEFLGraph {V₀ : Type*} {G�
     (hQ₀.induceSharedVerticesIso).trans
       (h𝒟.intersectionGraphIsoInduceShared e)
   have hφ_sh_mem : ∀ (v : sharedVertices Q₀) (i : Fin n),
-      (φ_sh v).1 ∈ Q₁ i ↔ v.1 ∈ Q₀ i := by
+      (φ_sh v).val ∈ Q₁ i ↔ v.val ∈ Q₀ i := by
     intro v i
-    have hval : (φ_sh v).1 =
+    have hval : (φ_sh v).val =
         Sum.inl (hQ₀.induceSharedVerticesIso v) :=
       h𝒟.intersectionGraphIsoInduceShared_apply e _
     rw [hval]
@@ -733,11 +740,11 @@ theorem IsLinearNCliqueFamily.exists_iso_cliqueDecompEFLGraph {V₀ : Type*} {G�
     fun i ↦ (Q₁ i).filter (· ∈ unsharedVertices Q₁)
   have hcard_sh : ∀ i : Fin n, (Si₀ i).card = (Si₁ i).card := by
     intro i
-    refine Finset.card_bij (fun v hv ↦ (φ_sh ⟨v, (Finset.mem_filter.mp hv).2⟩).1) ?_ ?_ ?_
+    refine Finset.card_bij (fun v hv ↦ (φ_sh ⟨v, (Finset.mem_filter.mp hv).2⟩).val) ?_ ?_ ?_
     · intro v hv
       have hv' := Finset.mem_filter.mp hv
       exact Finset.mem_filter.mpr ⟨(hφ_sh_mem ⟨v, hv'.2⟩ i).mpr hv'.1,
-        (φ_sh ⟨v, hv'.2⟩).2⟩
+        (φ_sh ⟨v, hv'.2⟩).property⟩
     · intro u hu v hv heq
       have hu2 := (Finset.mem_filter.mp hu).2
       have hv2 := (Finset.mem_filter.mp hv).2
@@ -745,7 +752,7 @@ theorem IsLinearNCliqueFamily.exists_iso_cliqueDecompEFLGraph {V₀ : Type*} {G�
     · intro x hx
       have hx' := Finset.mem_filter.mp hx
       let v := φ_sh.symm ⟨x, hx'.2⟩
-      refine ⟨v.1, Finset.mem_filter.mpr ⟨(hφ_sh_mem v i).mp ?_, v.2⟩, ?_⟩
+      refine ⟨v.val, Finset.mem_filter.mpr ⟨(hφ_sh_mem v i).mp ?_, v.property⟩, ?_⟩
       · simpa [v] using hx'.1
       · exact congrArg Subtype.val (φ_sh.apply_symm_apply ⟨x, hx'.2⟩)
   have hcard_unsh : ∀ i : Fin n, Fintype.card (Ui₀ i) = Fintype.card (Ui₁ i) := by
@@ -782,52 +789,52 @@ theorem IsLinearNCliqueFamily.exists_iso_cliqueDecompEFLGraph {V₀ : Type*} {G�
     (hQ₁.existsUnique_mem_of_mem_unsharedVertices hx).unique
       (Finset.mem_filter.mp (idx₁_mem hx)).1 hi
   let ψFun : V₀ → CliqueDecompEFLVertex 𝒟 := fun v ↦
-    if hv : v ∈ sharedVertices Q₀ then (φ_sh ⟨v, hv⟩).1 else (β (idx₀ hv) ⟨v, idx₀_mem hv⟩).1
+    if hv : v ∈ sharedVertices Q₀ then (φ_sh ⟨v, hv⟩).val else (β (idx₀ hv) ⟨v, idx₀_mem hv⟩).val
   let ψInv : CliqueDecompEFLVertex 𝒟 → V₀ := fun x ↦
-    if hx : x ∈ sharedVertices Q₁ then (φ_sh.symm ⟨x, hx⟩).1
-    else ((β (idx₁ hx)).symm ⟨x, idx₁_mem hx⟩).1
-  have hψFun_sh_eq : ∀ {v : V₀} (hv : v ∈ sharedVertices Q₀), ψFun v = (φ_sh ⟨v, hv⟩).1 :=
+    if hx : x ∈ sharedVertices Q₁ then (φ_sh.symm ⟨x, hx⟩).val
+    else ((β (idx₁ hx)).symm ⟨x, idx₁_mem hx⟩).val
+  have hψFun_sh_eq : ∀ {v : V₀} (hv : v ∈ sharedVertices Q₀), ψFun v = (φ_sh ⟨v, hv⟩).val :=
     fun {v} hv ↦ by dsimp only [ψFun]; split_ifs; rfl
   have hψFun_unsh_eq : ∀ {v : V₀} (hv : v ∉ sharedVertices Q₀),
-      ψFun v = (β (idx₀ hv) ⟨v, idx₀_mem hv⟩).1 := fun {v} hv ↦ by
+      ψFun v = (β (idx₀ hv) ⟨v, idx₀_mem hv⟩).val := fun {v} hv ↦ by
     dsimp only [ψFun]; split_ifs; rfl
   have hψFun_unsh : ∀ {v : V₀} (hv : v ∉ sharedVertices Q₀),
       ψFun v ∈ unsharedVertices Q₁ := fun {v} hv ↦ by
     rw [hψFun_unsh_eq hv]
-    exact (Finset.mem_filter.mp (β (idx₀ hv) ⟨v, idx₀_mem hv⟩).2).2
+    exact (Finset.mem_filter.mp (β (idx₀ hv) ⟨v, idx₀_mem hv⟩).property).2
   have hψFun_idx₁ : ∀ {v : V₀} (hv : v ∉ sharedVertices Q₀),
       idx₁ (hψFun_unsh hv) = idx₀ hv := fun {v} hv ↦ by
     apply idx₁_eq (hψFun_unsh hv)
     rw [hψFun_unsh_eq hv]
-    exact (Finset.mem_filter.mp (β (idx₀ hv) ⟨v, idx₀_mem hv⟩).2).1
+    exact (Finset.mem_filter.mp (β (idx₀ hv) ⟨v, idx₀_mem hv⟩).property).1
   have hψInv_sh_eq : ∀ {x : CliqueDecompEFLVertex 𝒟} (hx : x ∈ sharedVertices Q₁),
-      ψInv x = (φ_sh.symm ⟨x, hx⟩).1 := fun {x} hx ↦ by
+      ψInv x = (φ_sh.symm ⟨x, hx⟩).val := fun {x} hx ↦ by
     dsimp only [ψInv]; split_ifs; rfl
   have hψInv_unsh_eq : ∀ {x : CliqueDecompEFLVertex 𝒟} (hx : x ∉ sharedVertices Q₁),
-      ψInv x = ((β (idx₁ hx)).symm ⟨x, idx₁_mem hx⟩).1 := fun {x} hx ↦ by
+      ψInv x = ((β (idx₁ hx)).symm ⟨x, idx₁_mem hx⟩).val := fun {x} hx ↦ by
     dsimp only [ψInv]; split_ifs; rfl
   have hψInv_unsh : ∀ {x : CliqueDecompEFLVertex 𝒟} (hx : x ∉ sharedVertices Q₁),
       ψInv x ∈ unsharedVertices Q₀ := fun {x} hx ↦ by
     rw [hψInv_unsh_eq hx]
-    exact (Finset.mem_filter.mp ((β (idx₁ hx)).symm ⟨x, idx₁_mem hx⟩).2).2
+    exact (Finset.mem_filter.mp ((β (idx₁ hx)).symm ⟨x, idx₁_mem hx⟩).property).2
   have hψInv_idx₀ : ∀ {x : CliqueDecompEFLVertex 𝒟} (hx : x ∉ sharedVertices Q₁),
       idx₀ (hψInv_unsh hx) = idx₁ hx := fun {x} hx ↦ by
     apply idx₀_eq (hψInv_unsh hx)
     rw [hψInv_unsh_eq hx]
-    exact (Finset.mem_filter.mp ((β (idx₁ hx)).symm ⟨x, idx₁_mem hx⟩).2).1
+    exact (Finset.mem_filter.mp ((β (idx₁ hx)).symm ⟨x, idx₁_mem hx⟩).property).1
   have h_symm_val : ∀ {i j : Fin n} (hij : i = j) (x : Ui₁ i) (y : Ui₁ j),
-      x.1 = y.1 → ((β i).symm x).1 = ((β j).symm y).1 := by
+      x.val = y.val → ((β i).symm x).val = ((β j).symm y).val := by
     rintro i _ rfl x y hxy
-    exact congrArg (fun u ↦ ((β i).symm u).1) (Subtype.ext hxy)
+    exact congrArg (fun u ↦ ((β i).symm u).val) (Subtype.ext hxy)
   have h_apply_val : ∀ {i j : Fin n} (hij : i = j) (x : Ui₀ i) (y : Ui₀ j),
-      x.1 = y.1 → (β i x).1 = (β j y).1 := by
+      x.val = y.val → (β i x).val = (β j y).val := by
     rintro i _ rfl x y hxy
-    exact congrArg (fun u ↦ (β i u).1) (Subtype.ext hxy)
+    exact congrArg (fun u ↦ (β i u).val) (Subtype.ext hxy)
   have hleft : Function.LeftInverse ψInv ψFun := by
     intro v
     by_cases hv : v ∈ sharedVertices Q₀
     · have h1 := hψFun_sh_eq hv
-      have hsh : ψFun v ∈ sharedVertices Q₁ := h1 ▸ (φ_sh ⟨v, hv⟩).2
+      have hsh : ψFun v ∈ sharedVertices Q₁ := h1 ▸ (φ_sh ⟨v, hv⟩).property
       rw [hψInv_sh_eq hsh]
       have hs : (⟨ψFun v, hsh⟩ : sharedVertices Q₁) = φ_sh ⟨v, hv⟩ := Subtype.ext h1
       rw [hs]
@@ -842,7 +849,7 @@ theorem IsLinearNCliqueFamily.exists_iso_cliqueDecompEFLGraph {V₀ : Type*} {G�
     intro x
     by_cases hx : x ∈ sharedVertices Q₁
     · have h1 := hψInv_sh_eq hx
-      have hsh : ψInv x ∈ sharedVertices Q₀ := h1 ▸ (φ_sh.symm ⟨x, hx⟩).2
+      have hsh : ψInv x ∈ sharedVertices Q₀ := h1 ▸ (φ_sh.symm ⟨x, hx⟩).property
       rw [hψFun_sh_eq hsh]
       have hs : (⟨ψInv x, hsh⟩ : sharedVertices Q₀) = φ_sh.symm ⟨x, hx⟩ := Subtype.ext h1
       rw [hs]
@@ -861,7 +868,7 @@ theorem IsLinearNCliqueFamily.exists_iso_cliqueDecompEFLGraph {V₀ : Type*} {G�
       exact hφ_sh_mem ⟨v, hv⟩ i
     · have hvU : v ∈ unsharedVertices Q₀ := hv
       rw [hψFun_unsh_eq hv]
-      have hmem₁ := Finset.mem_filter.mp (β (idx₀ hvU) ⟨v, idx₀_mem hvU⟩).2
+      have hmem₁ := Finset.mem_filter.mp (β (idx₀ hvU) ⟨v, idx₀_mem hvU⟩).property
       constructor
       · intro hq1
         have heq_i : idx₀ hvU = i := (idx₁_eq hmem₁.2 hmem₁.1).symm.trans (idx₁_eq hmem₁.2 hq1)

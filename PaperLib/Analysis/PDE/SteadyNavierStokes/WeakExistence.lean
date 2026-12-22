@@ -7,7 +7,7 @@ module
 
 public import PaperLib.Analysis.PDE.SteadyNavierStokes.SaddlePoint
 
-import PaperLib.Analysis.FixedPoint.SchaeferRetraction
+import TauCeti.Analysis.Convex.SchauderFixedPoint
 
 /-!
 # General-Data Weak Steady Navier--Stokes Existence on Closed Subspaces
@@ -37,6 +37,12 @@ $\Omega \subseteq \mathbb{R}^d$ ($1 \le d \le 3$).
   `SteadyNavierStokes.exists_isWeakSteadyNSSolution_solenoidal`,
   `SteadyNavierStokes.formNorm_le_of_isWeakSteadyNSSolution_strongDual`,
   `SteadyNavierStokes.eq_zero_of_isWeakSteadyNSSolution_zero`.
+
+## References
+
+* Sara Pollock, Leo Rebholz, Xuemin Tu, Mengying Xiao, *Analysis of the Picard-Newton iteration
+  for the Navier-Stokes equations: global stability and quadratic convergence*, arXiv:2402.12304
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -49,24 +55,24 @@ open scoped ENNReal InnerProductSpace NNReal Topology
 attribute [local instance] W1p0.instNormedAddCommGroup W1p0.instInnerProductSpace
 
 /-- Local `NormedAddCommGroup` shortcut on `SobolevH10Vec Ω`. -/
-local instance (priority := high) instWeakExistenceSobolevNormed {d : ℕ}
+local instance instWeakExistenceSobolevNormed {d : ℕ}
     {Ω : Opens (EuclideanSpace ℝ (Fin d))} : NormedAddCommGroup (SobolevH10Vec Ω) := inferInstance
 
 /-- Local `InnerProductSpace` shortcut on `SobolevH10Vec Ω`. -/
-local instance (priority := high) instWeakExistenceSobolevInner {d : ℕ}
+local instance instWeakExistenceSobolevInner {d : ℕ}
     {Ω : Opens (EuclideanSpace ℝ (Fin d))} :
     InnerProductSpace ℝ (SobolevH10Vec Ω) := inferInstance
 
 /-- Local `NormedSpace` shortcut on `SobolevH10Vec Ω`. -/
-local instance (priority := high) instWeakExistenceSobolevNormedSpace {d : ℕ}
+local instance instWeakExistenceSobolevNormedSpace {d : ℕ}
     {Ω : Opens (EuclideanSpace ℝ (Fin d))} : NormedSpace ℝ (SobolevH10Vec Ω) := inferInstance
 
 /-- Local `AddCommGroup` shortcut on `SobolevH10Vec Ω`. -/
-local instance (priority := high) instWeakExistenceSobolevAddCommGroup {d : ℕ}
+local instance instWeakExistenceSobolevAddCommGroup {d : ℕ}
     {Ω : Opens (EuclideanSpace ℝ (Fin d))} : AddCommGroup (SobolevH10Vec Ω) := inferInstance
 
 /-- Local `Module` shortcut on `SobolevH10Vec Ω`. -/
-local instance (priority := high) instWeakExistenceSobolevModule {d : ℕ}
+local instance instWeakExistenceSobolevModule {d : ℕ}
     {Ω : Opens (EuclideanSpace ℝ (Fin d))} : Module ℝ (SobolevH10Vec Ω) := inferInstance
 
 section PrivateHelpers
@@ -247,7 +253,8 @@ private theorem exists_steady_fixed_point_abstract {H F : Type*} [NormedAddCommG
     (Aₗ : H →ₗ[ℝ] H →ₗ[ℝ] ℝ) (Bₗ : H →ₗ[ℝ] H →ₗ[ℝ] H →ₗ[ℝ] ℝ) (hAeq : ∀ u v : H, A u v = Aₗ u v)
     (hbEq : ∀ w u v : H, bStar w u v = Bₗ w u v) (J : H →L[ℝ] F) (hJ : IsCompactOperator J)
     {ν R C_N : ℝ} (hν : 0 < ν) (hR : 0 ≤ R) (hC : 0 ≤ C_N) (f : StrongDual ℝ H) (hSchaefer :
-      ∀ T : H → H, (∀ u v : H, ν * Aₗ (T u) v = f v - Bₗ u u v) → SchaeferBounded T R)
+      ∀ T : H → H, (∀ u v : H, ν * Aₗ (T u) v = f v - Bₗ u u v) →
+        ∀ u : H, ∀ θ : ℝ, 0 ≤ θ → θ ≤ 1 → u = θ • T u → ‖u‖ ≤ R)
     (hpt : ∀ u₁ u₂ v : H, u₁ ∈ closedBall (0 : H) (R + 1) → u₂ ∈ closedBall (0 : H) (R + 1) →
       |Bₗ (u₁ - u₂) u₁ v + Bₗ u₂ (u₁ - u₂) v| ≤ C_N * Real.sqrt ‖J (u₁ - u₂)‖ * ‖v‖) :
     ∃ u : H, ∀ v : H, ν * Aₗ u v + Bₗ u u v = f v := by
@@ -259,9 +266,11 @@ private theorem exists_steady_fixed_point_abstract {H F : Type*} [NormedAddCommG
     (bStar.isBoundedBilinearMap.continuous.comp (continuous_id.prodMk continuous_id)))
   have hK := isCompact_closure_image_of_sqrt_bound hJ (mul_nonneg (norm_nonneg S) hC) fun u₁ hu₁ u₂
     hu₂ ↦ clm_comp_sub_trilin_norm_le S bStar Bₗ hbEq J f hC u₁ u₂ fun v ↦ hpt u₁ u₂ v hu₁ hu₂
-  obtain ⟨u, -, hfp⟩ := exists_fixed_point_of_schaeferBounded hR (hSchaefer T hT_eq) hT_cont hK
-    fun v hv ↦ subset_closure ⟨v, hv, rfl⟩
-  exact ⟨u, fun v ↦ by have hsp := hT_eq u v; rw [hfp] at hsp; linarith⟩
+  obtain ⟨u, -, hfp⟩ := leraySchauderFixedPoint_closedBall (by linarith : 0 < R + 1)
+    hT_cont.continuousOn hK fun u hu θ hθ hθu ↦ by
+      have hle := hSchaefer T hT_eq u θ hθ.1.le hθ.2.le hθu
+      linarith
+  exact ⟨u, fun v ↦ by have hsp := hT_eq u v; rw [hfp.eq] at hsp; linarith⟩
 
 private theorem real_le_inv_mul_of_sq_le {ν F x : ℝ} (hν : 0 < ν) (hF : 0 ≤ F) (hx : 0 ≤ x)
     (h : ν * x ^ 2 ≤ F * x) : x ≤ ν⁻¹ * F := by
@@ -282,9 +291,9 @@ private theorem abs_galerkinGradForm_le (Vh : Submodule ℝ (SobolevH10Vec Ω)) 
     |galerkinGradForm Vh u v| ≤ 1 * ‖u‖ * ‖v‖ := by
   rw [one_mul, galerkinGradForm_apply, velocityGradForm_apply, ← Submodule.norm_coe u,
     ← Submodule.norm_coe v]
-  exact (abs_real_inner_le_norm (sobolevH10VecGradL u.1) (sobolevH10VecGradL v.1)).trans
-    (mul_le_mul (norm_sobolevH10VecGradL_le u.1) (norm_sobolevH10VecGradL_le v.1)
-      (norm_nonneg _) (norm_nonneg u.1))
+  exact (abs_real_inner_le_norm (sobolevH10VecGradL u.val) (sobolevH10VecGradL v.val)).trans
+    (mul_le_mul (norm_sobolevH10VecGradL_le u.val) (norm_sobolevH10VecGradL_le v.val)
+      (norm_nonneg _) (norm_nonneg u.val))
 
 /-- Continuous gradient bilinear form `(u, v) ↦ ⟪∇u, ∇v⟫_{L²(Ω)}` on a velocity subspace `Vh`. -/
 def subspaceGradBilinL (Vh : Submodule ℝ (SobolevH10Vec Ω)) : Vh →L[ℝ] Vh →L[ℝ] ℝ :=
@@ -313,7 +322,7 @@ theorem exists_coercive_subspaceGradBilinL
   obtain ⟨c, hc, hcbd⟩ := exists_mul_norm_le_formNorm_velocityGradForm (Ω := Ω) hb
   refine ⟨c ^ 2, sq_pos_of_pos hc, fun v ↦ ?_⟩
   have hle : c * ‖v‖ ≤ formNorm (galerkinGradForm Vh) v := by
-    rw [formNorm_galerkinGradForm_eq, ← Submodule.norm_coe]; exact hcbd v.1
+    rw [formNorm_galerkinGradForm_eq, ← Submodule.norm_coe]; exact hcbd v.val
   have hsq := pow_le_pow_left₀ (mul_nonneg hc.le (norm_nonneg v)) hle 2
   rw [subspaceGradBilinL_apply, ← formNorm_sq (isInnerProductForm_galerkinGradForm hb Vh)]
   linarith [show (c * ‖v‖) ^ 2 = c ^ 2 * ‖v‖ * ‖v‖ by ring,
@@ -327,10 +336,10 @@ private theorem exists_abs_galerkinTemam_norm_le
   obtain ⟨Cp, hCp_pos, hCp⟩ := exists_poincare_velocityH10 (Ω := Ω) hb
   obtain ⟨M, hM_pos, -, hM_bd⟩ := exists_temamCoupledConst hb hd1 hd3 hCp_pos hCp
   refine ⟨M, hM_pos, fun u v w ↦ ?_⟩
-  have hfn (x : Vh) : formNorm (velocityGradForm Ω) x.1 ≤ ‖x‖ :=
-    (formNorm_velocityGradForm_le_norm x.1).trans_eq (Submodule.norm_coe x)
+  have hfn (x : Vh) : formNorm (velocityGradForm Ω) x.val ≤ ‖x‖ :=
+    (formNorm_velocityGradForm_le_norm x.val).trans_eq (Submodule.norm_coe x)
   rw [galerkinTemamForm_apply]
-  exact (hM_bd u.1 v.1 w.1).trans
+  exact (hM_bd u.val v.val w.val).trans
     (mul_le_mul (mul_le_mul (mul_le_mul_of_nonneg_left (hfn u) hM_pos.le) (hfn v)
       (formNorm_nonneg _ _) (mul_nonneg hM_pos.le (norm_nonneg u))) (hfn w)
       (formNorm_nonneg _ _)
@@ -371,7 +380,7 @@ theorem dualFormNorm_strongDual_bdd (hb : IsBounded (Ω : Set (EuclideanSpace �
   obtain ⟨c, hc, hcbd⟩ := exists_mul_norm_le_formNorm_velocityGradForm (Ω := Ω) hb
   refine ⟨‖f‖ * c⁻¹, fun v ↦ ((Real.norm_eq_abs _).symm.trans_le (f.le_opNorm v)).trans ?_⟩
   have hv : ‖v‖ ≤ c⁻¹ * formNorm (galerkinGradForm Vh) v := by
-    rw [formNorm_galerkinGradForm_eq, ← Submodule.norm_coe, le_inv_mul_iff₀ hc]; exact hcbd v.1
+    rw [formNorm_galerkinGradForm_eq, ← Submodule.norm_coe, le_inv_mul_iff₀ hc]; exact hcbd v.val
   exact (mul_le_mul_of_nonneg_left hv (norm_nonneg f)).trans_eq (mul_assoc _ _ _).symm
 
 /-- Dual gradient-norm pairing inequality `|f(v)| ≤ ‖f‖_{V_h'} ‖∇v‖` for `f : StrongDual ℝ Vh`. -/
@@ -550,7 +559,8 @@ private theorem schaefer_grad_bound_of_eq (Vh : Submodule ℝ (SobolevH10Vec Ω)
     (f : StrongDual ℝ Vh) (T : Vh → Vh)
     (hT : ∀ u v : Vh, ν * galerkinGradForm Vh (T u) v =
       f v - galerkinTemamForm hb hd1 hd3 Vh u u v) :
-    SchaeferBounded T (c⁻¹ * (ν⁻¹ * dualFormNorm (galerkinGradForm Vh) f.toLinearMap)) := by
+    ∀ u : Vh, ∀ θ : ℝ, 0 ≤ θ → θ ≤ 1 → u = θ • T u →
+      ‖u‖ ≤ c⁻¹ * (ν⁻¹ * dualFormNorm (galerkinGradForm Vh) f.toLinearMap) := by
   intro u θ hθ0 hθ1 hu
   have heq : ν * formNorm (galerkinGradForm Vh) u ^ 2 = θ * f u := by
     have hu1 : galerkinGradForm Vh u u = θ * galerkinGradForm Vh (T u) u := by
@@ -563,7 +573,7 @@ private theorem schaefer_grad_bound_of_eq (Vh : Submodule ℝ (SobolevH10Vec Ω)
   have hle := heq.le.trans <| (mul_le_mul_of_nonneg_left (le_abs_self _) hθ0).trans <|
     (mul_le_of_le_one_left (abs_nonneg _) hθ1).trans (abs_strongDual_apply_le_dualFormNorm hb f u)
   have hnorm : c * ‖u‖ ≤ formNorm (galerkinGradForm Vh) u := by
-    rw [formNorm_galerkinGradForm_eq, ← Submodule.norm_coe]; exact hcbd u.1
+    rw [formNorm_galerkinGradForm_eq, ← Submodule.norm_coe]; exact hcbd u.val
   exact ((le_inv_mul_iff₀ hc).mpr hnorm).trans (mul_le_mul_of_nonneg_left
     (real_le_inv_mul_of_sq_le hν (dualFormNorm_nonneg _ _) (formNorm_nonneg _ _) hle)
     (inv_nonneg.mpr hc.le))
@@ -581,29 +591,29 @@ private theorem temam_diff_pointwise_bound (Vh : Submodule ℝ (SobolevH10Vec Ω
         galerkinTemamForm hb hd1 hd3 Vh u₂ (u₁ - u₂) v| ≤
       ((M₀ + Cmid) * (R + 1) * Real.sqrt (2 * (R + 1))) *
         Real.sqrt ‖(sobolevH10VecValueL.comp Vh.subtypeL) (u₁ - u₂)‖ * ‖v‖ := by
-  have hg₁ : formNorm (velocityGradForm Ω) u₁.1 ≤ R + 1 :=
-    (formNorm_velocityGradForm_le_norm u₁.1).trans (by rw [Submodule.norm_coe]; exact hn₁)
-  have hg₂ : formNorm (velocityGradForm Ω) u₂.1 ≤ R + 1 :=
-    (formNorm_velocityGradForm_le_norm u₂.1).trans (by rw [Submodule.norm_coe]; exact hn₂)
-  have hg_diff : formNorm (velocityGradForm Ω) ((u₁ - u₂ : Vh).1) ≤ 2 * (R + 1) :=
+  have hg₁ : formNorm (velocityGradForm Ω) u₁.val ≤ R + 1 :=
+    (formNorm_velocityGradForm_le_norm u₁.val).trans (by rw [Submodule.norm_coe]; exact hn₁)
+  have hg₂ : formNorm (velocityGradForm Ω) u₂.val ≤ R + 1 :=
+    (formNorm_velocityGradForm_le_norm u₂.val).trans (by rw [Submodule.norm_coe]; exact hn₂)
+  have hg_diff : formNorm (velocityGradForm Ω) ((u₁ - u₂ : Vh).val) ≤ 2 * (R + 1) :=
     (formNorm_velocityGradForm_le_norm _).trans (by
       rw [Submodule.norm_coe]; exact (norm_sub_le u₁ u₂).trans (by linarith))
-  have hgv := (formNorm_velocityGradForm_le_norm v.1).trans_eq (Submodule.norm_coe v)
-  have hL2 : formNorm (velocityL2Form Ω) ((u₁ - u₂ : Vh).1) =
+  have hgv := (formNorm_velocityGradForm_le_norm v.val).trans_eq (Submodule.norm_coe v)
+  have hL2 : formNorm (velocityL2Form Ω) ((u₁ - u₂ : Vh).val) =
       ‖(sobolevH10VecValueL.comp Vh.subtypeL) (u₁ - u₂)‖ := formNorm_velocityL2Form_eq _
   have h1 : |galerkinTemamForm hb hd1 hd3 Vh (u₁ - u₂) u₁ v| ≤
       M₀ * Real.sqrt ‖(sobolevH10VecValueL.comp Vh.subtypeL) (u₁ - u₂)‖ *
         Real.sqrt (2 * (R + 1)) * (R + 1) * ‖v‖ := by
     rw [galerkinTemamForm_apply, ← hL2]
-    exact (hcpl ((u₁ - u₂ : Vh).1) u₁.1 v.1).trans (mul_le_mul (mul_le_mul
+    exact (hcpl ((u₁ - u₂ : Vh).val) u₁.val v.val).trans (mul_le_mul (mul_le_mul
       (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt hg_diff) (mul_nonneg hM₀ (Real.sqrt_nonneg _)))
-      hg₁ (formNorm_nonneg _ _) (by positivity [formNorm_nonneg (velocityGradForm Ω) u₁.1]))
+      hg₁ (formNorm_nonneg _ _) (by positivity [formNorm_nonneg (velocityGradForm Ω) u₁.val]))
       hgv (formNorm_nonneg _ _) (by positivity))
   have h2 : |galerkinTemamForm hb hd1 hd3 Vh u₂ (u₁ - u₂) v| ≤
       Cmid * (R + 1) * Real.sqrt ‖(sobolevH10VecValueL.comp Vh.subtypeL) (u₁ - u₂)‖ *
         Real.sqrt (2 * (R + 1)) * ‖v‖ := by
     rw [galerkinTemamForm_apply, ← hL2]
-    exact (hmid u₂.1 ((u₁ - u₂ : Vh).1) v.1).trans (mul_le_mul (mul_le_mul (mul_le_mul
+    exact (hmid u₂.val ((u₁ - u₂ : Vh).val) v.val).trans (mul_le_mul (mul_le_mul (mul_le_mul
       (mul_le_mul_of_nonneg_left hg₂ hCmid) le_rfl (Real.sqrt_nonneg _) (by positivity))
       (Real.sqrt_le_sqrt hg_diff) (Real.sqrt_nonneg _) (by positivity))
       hgv (formNorm_nonneg _ _) (by positivity))

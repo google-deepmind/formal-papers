@@ -39,6 +39,11 @@ and Prokhorov tightness transfer on Hausdorff and Polish Borel spaces.
   `MeasureTheory.isTightMeasureSet_range_map_of_isContiguous`,
   `MeasureTheory.isTightMeasureSet_range_map_of_isContiguous_polish`: sequential `ε`-`δ`
   characterization, subsequence stability, and tightness transfer.
+
+## References
+
+* Washieu Anan, Gwyneth Liu, *Community Recovery on Noisy Stochastic Block Models*,
+  arXiv:2505.08251 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -56,6 +56,11 @@ $\gamma(s, x) + \Gamma(s, x) = \Gamma(s)$ for all $s \notin -\mathbb{N}$ and $x 
   `Real.analyticLowerGamma_neg_half_one_lt_zero`,
   `Real.analyticLowerGamma_neg_half_one_ne_lowerIncompleteGamma`: exponential specialization at
   $s = 1$ and negative-shape evaluations at $s = -1 / 2$.
+
+## References
+
+* Gaetano Agazzotti, Jean-Philippe Aguilar, *Fast and explicit European option pricing under
+  tempered stable processes*, arXiv:2510.01211 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

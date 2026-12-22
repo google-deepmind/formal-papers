@@ -3,7 +3,8 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Cholesky.Basic
 
 import PaperLib.Analysis.Matrix.Cholesky
-import TauCeti.Analysis.InnerProductSpace.GramSchmidtOrtho
+import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Ortho
+import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
 import TauCeti.Analysis.Matrix.GramFactorization
 import TauCeti.Analysis.Matrix.OrthogonalRows
 import TauCeti.LinearAlgebra.Matrix.Triangular
@@ -64,6 +65,11 @@ For square matrices over a finite linear order (`[Fintype ι] [LinearOrder ι]`,
   `Matrix.singularMinimalRankOneFinTwo`, `Matrix.minimalCholesky_fin_two_witnesses`,
   `Matrix.chronologicalInv_not_symm_mul_fin_two`,
   `Matrix.exists_isMinimal_not_isMinimal_mul_fin_two`.
+
+## References
+
+* Fenglong Song, Roland Schwan, Yuwen Chen, Colin N. Jones, *Parallel KKT Solver in PIQP for
+  Multistage Optimization*, arXiv:2511.00946 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -98,7 +104,7 @@ theorem IsNonnegDiagLowerTriangular.diag_nonneg [LT ι] [Zero R] [LE R]
     {L : Matrix ι ι R} (hL : L.IsNonnegDiagLowerTriangular) (i : ι) : 0 ≤ L i i := hL.2 i
 
 @[simp] theorem isNonnegDiagLowerTriangular_zero [LT ι] [Zero R] [Preorder R] :
-    (0 : Matrix ι ι R).IsNonnegDiagLowerTriangular := ⟨blockTriangular_zero, fun _ ↦ le_rfl⟩
+    (0 : Matrix ι ι R).IsNonnegDiagLowerTriangular := ⟨BlockTriangular.zero, fun _ ↦ le_rfl⟩
 
 @[simp] theorem isNonnegDiagLowerTriangular_one [Preorder ι] [DecidableEq ι] [Zero R] [One R]
     [LE R] [ZeroLEOneClass R] : (1 : Matrix ι ι R).IsNonnegDiagLowerTriangular :=
@@ -224,7 +230,7 @@ end PosDiagInv
 
 /-- Every `TauCeti.PosDiagLowerTriangular p` matrix satisfies `Matrix.IsPosDiagLowerTriangular`. -/
 theorem isPosDiagLowerTriangular_of_tauCeti {p : ℕ} (L : TauCeti.PosDiagLowerTriangular p) :
-    L.1.IsPosDiagLowerTriangular := L.2
+    L.val.IsPosDiagLowerTriangular := L.property
 
 /-- Bundle a `Matrix.IsPosDiagLowerTriangular` matrix on `Fin p` as
 `TauCeti.PosDiagLowerTriangular p`. -/
@@ -235,7 +241,7 @@ theorem IsPosDiagLowerTriangular.toTauCeti_def {p : ℕ} {L : Matrix (Fin p) (Fi
     (hL : L.IsPosDiagLowerTriangular) : hL.toTauCeti = ⟨L, hL⟩ := rfl
 
 @[simp, grind =] theorem IsPosDiagLowerTriangular.coe_toTauCeti {p : ℕ}
-    {L : Matrix (Fin p) (Fin p) ℝ} (hL : L.IsPosDiagLowerTriangular) : hL.toTauCeti.1 = L := rfl
+    {L : Matrix (Fin p) (Fin p) ℝ} (hL : L.IsPosDiagLowerTriangular) : hL.toTauCeti.val = L := rfl
 
 end PosDiag
 
@@ -495,8 +501,8 @@ theorem minimalCholesky_isPosDiag_of_posDef {A : Matrix ι ι ℝ} (hA : A.PosDe
 /-- Bridge to `TauCeti.cholesky`: on `Fin p`, for every `A : TauCeti.PosDefMatrix p`, the minimal
 Cholesky factor coincides with `TauCeti.cholesky A`. -/
 theorem minimalCholesky_eq_tauCeti_cholesky {p : ℕ} (A : TauCeti.PosDefMatrix p) :
-    A.2.posSemidef.minimalCholesky = (TauCeti.cholesky A).1 :=
-  A.2.posSemidef.minimalCholesky_eq_of_isMinimal
+    A.property.posSemidef.minimalCholesky = (TauCeti.cholesky A).val :=
+  A.property.posSemidef.minimalCholesky_eq_of_isMinimal
     (isPosDiagLowerTriangular_of_tauCeti (TauCeti.cholesky A)).isMinimalLowerTriangular
     (TauCeti.cholesky_mul_transpose A)
 
@@ -543,26 +549,26 @@ theorem IsPosDiagLowerTriangular.activeDiagIndexSet_eq_univ [Fintype ι] [LT ι]
 /-- The canonical coordinate embedding matrix `E_I : Matrix ι I R` whose columns are the standard
 basis vectors indexed by `I : Finset ι`. -/
 def activeEmbedding [DecidableEq ι] [Zero R] [One R] (I : Finset ι) : Matrix ι I R :=
-  Matrix.of fun i j ↦ if i = j.1 then 1 else 0
+  Matrix.of fun i j ↦ if i = j.val then 1 else 0
 
 theorem activeEmbedding_def [DecidableEq ι] [Zero R] [One R] (I : Finset ι) :
-    (activeEmbedding I : Matrix ι I R) = Matrix.of fun i j ↦ if i = j.1 then 1 else 0 := rfl
+    (activeEmbedding I : Matrix ι I R) = Matrix.of fun i j ↦ if i = j.val then 1 else 0 := rfl
 
 @[simp, grind =] theorem activeEmbedding_apply [DecidableEq ι] [Zero R] [One R] (I : Finset ι)
-    (i : ι) (j : I) : (activeEmbedding I : Matrix ι I R) i j = if i = j.1 then 1 else 0 := rfl
+    (i : ι) (j : I) : (activeEmbedding I : Matrix ι I R) i j = if i = j.val then 1 else 0 := rfl
 
 section EmbeddingAlgebra
 variable [DecidableEq ι] [Semiring R]
 
 @[simp] theorem transpose_activeEmbedding_mul_self [Fintype ι] (I : Finset ι) :
     (activeEmbedding I : Matrix ι I R)ᵀ * activeEmbedding I = (1 : Matrix I I R) := by
-  ext a b; rw [Matrix.mul_apply, Finset.sum_eq_single a.1]
+  ext a b; rw [Matrix.mul_apply, Finset.sum_eq_single a.val]
   · simp only [transpose_apply, activeEmbedding_apply, ↓reduceIte, one_mul]
     by_cases hab : a = b
     · subst hab; simp
-    · simp [show a.1 ≠ b.1 from fun h ↦ hab (Subtype.ext h), hab]
+    · simp [show a.val ≠ b.val from fun h ↦ hab (Subtype.ext h), hab]
   · intro k _ hka; simp [transpose_apply, hka]
-  · exact fun h ↦ absurd (Finset.mem_univ a.1) h
+  · exact fun h ↦ absurd (Finset.mem_univ a.val) h
 
 /-- `E_I * E_Iᵀ` is the diagonal coordinate projection onto the index set `I`. -/
 theorem activeEmbedding_mul_transpose_self (I : Finset ι) :
@@ -574,9 +580,9 @@ theorem activeEmbedding_mul_transpose_self (I : Finset ι) :
     · by_cases hij : i = j
       · subst hij; simp [hi]
       · simp [hij, Ne.symm hij]
-    · intro k _ hki; simp [show i ≠ k.1 from fun h ↦ hki (Subtype.ext h.symm)]
+    · intro k _ hki; simp [show i ≠ k.val from fun h ↦ hki (Subtype.ext h.symm)]
     · exact fun h ↦ absurd (Finset.mem_univ _) h
-  · rw [Finset.sum_eq_zero fun k _ ↦ by simp [show i ≠ k.1 from fun h ↦ hi (h ▸ k.2)]]
+  · rw [Finset.sum_eq_zero fun k _ ↦ by simp [show i ≠ k.val from fun h ↦ hi (h ▸ k.property)]]
     by_cases hij : i = j
     · subst hij; simp [hi]
     · simp [diagonal_apply_ne _ hij]
@@ -584,18 +590,18 @@ theorem activeEmbedding_mul_transpose_self (I : Finset ι) :
 /-- Right multiplication by `E_I` selects the columns indexed by `I`. -/
 theorem mul_activeEmbedding {κ : Type*} [Fintype ι] (M : Matrix κ ι R) (I : Finset ι) :
     M * activeEmbedding I = M.submatrix id Subtype.val := by
-  ext i j; rw [Matrix.mul_apply, Finset.sum_eq_single j.1]
+  ext i j; rw [Matrix.mul_apply, Finset.sum_eq_single j.val]
   · simp
   · intro k _ hk; simp [hk]
-  · exact fun h ↦ absurd (Finset.mem_univ j.1) h
+  · exact fun h ↦ absurd (Finset.mem_univ j.val) h
 
 /-- Left multiplication by `E_Iᵀ` selects the rows indexed by `I`. -/
 theorem transpose_activeEmbedding_mul {κ : Type*} [Fintype ι] (I : Finset ι) (M : Matrix ι κ R) :
     (activeEmbedding I)ᵀ * M = M.submatrix Subtype.val id := by
-  ext i j; rw [Matrix.mul_apply, Finset.sum_eq_single i.1]
+  ext i j; rw [Matrix.mul_apply, Finset.sum_eq_single i.val]
   · simp
   · intro k _ hk; simp [hk]
-  · exact fun h ↦ absurd (Finset.mem_univ i.1) h
+  · exact fun h ↦ absurd (Finset.mem_univ i.val) h
 
 /-- Principal compression `E_Iᵀ * M * E_I` equals `M.submatrix Subtype.val Subtype.val`. -/
 theorem transpose_activeEmbedding_mul_mul_activeEmbedding [Fintype ι] (I : Finset ι)
@@ -614,14 +620,14 @@ theorem activeEmbedding_mul_mul_transpose_apply (I : Finset ι) (X : Matrix I I 
       by_cases hi : i ∈ I
       · simp only [hi, hj, ↓reduceDIte]; rw [Finset.sum_eq_single ⟨i, hi⟩]
         · simp
-        · intro k _ hki; simp [show i ≠ k.1 from fun h ↦ hki (Subtype.ext h.symm)]
+        · intro k _ hki; simp [show i ≠ k.val from fun h ↦ hki (Subtype.ext h.symm)]
         · exact fun h ↦ absurd (Finset.mem_univ _) h
       · simp only [hi, ↓reduceDIte]
-        exact Finset.sum_eq_zero fun k _ ↦ by simp [show i ≠ k.1 from fun h ↦ hi (h ▸ k.2)]
-    · intro k _ hkj; simp [transpose_apply, show j ≠ k.1 from fun h ↦ hkj (Subtype.ext h.symm)]
+        exact Finset.sum_eq_zero fun k _ ↦ by simp [show i ≠ k.val from fun h ↦ hi (h ▸ k.property)]
+    · intro k _ hkj; simp [transpose_apply, show j ≠ k.val from fun h ↦ hkj (Subtype.ext h.symm)]
     · exact fun h ↦ absurd (Finset.mem_univ _) h
   · rw [Finset.sum_eq_zero fun k _ ↦ by
-      simp [transpose_apply, show j ≠ k.1 from fun h ↦ hj (h ▸ k.2)]]
+      simp [transpose_apply, show j ≠ k.val from fun h ↦ hj (h ▸ k.property)]]
     by_cases hi : i ∈ I <;> simp [hi, hj]
 
 end EmbeddingAlgebra
@@ -680,7 +686,7 @@ theorem IsMinimalLowerTriangular.activeSubmatrix_isPosDiag {L : Matrix ι ι K}
     (hL : L.IsMinimalLowerTriangular) :
     (L.submatrix (Subtype.val : L.activeDiagIndexSet → ι) Subtype.val).IsPosDiagLowerTriangular :=
   ⟨fun _ _ hij ↦ hL.isLowerTriangular hij,
-    fun i ↦ hL.isNonnegDiagLowerTriangular.mem_activeDiagIndexSet_iff_pos.mp i.2⟩
+    fun i ↦ hL.isNonnegDiagLowerTriangular.mem_activeDiagIndexSet_iff_pos.mp i.property⟩
 
 /-- Right multiplication of a minimal lower-triangular matrix by `E_I * E_Iᵀ` fixes `L`. -/
 theorem IsMinimalLowerTriangular.mul_activeProj {L : Matrix ι ι K}
@@ -700,11 +706,11 @@ theorem IsMinimalLowerTriangular.transpose_activeEmbedding_mul_eq {L : Matrix ι
   by_cases hj : j ∈ L.activeDiagIndexSet
   · rw [Finset.sum_eq_single ⟨j, hj⟩]
     · simp
-    · intro k _ hkj; simp [transpose_apply, show j ≠ k.1 from fun h ↦ hkj (Subtype.ext h.symm)]
+    · intro k _ hkj; simp [transpose_apply, show j ≠ k.val from fun h ↦ hkj (Subtype.ext h.symm)]
     · exact fun h ↦ absurd (Finset.mem_univ _) h
-  · rw [hL.col_eq_zero (by simpa only [mem_activeDiagIndexSet_iff, not_not] using hj) a.1]
+  · rw [hL.col_eq_zero (by simpa only [mem_activeDiagIndexSet_iff, not_not] using hj) a.val]
     exact (Finset.sum_eq_zero fun k _ ↦ by
-      simp [transpose_apply, show j ≠ k.1 from fun h ↦ hj (h ▸ k.2)]).symm
+      simp [transpose_apply, show j ≠ k.val from fun h ↦ hj (h ▸ k.property)]).symm
 
 variable [IsStrictOrderedRing K]
 
@@ -839,11 +845,11 @@ theorem chronologicalInv_diagonal {d : ι → K} (hd : ∀ i, 0 ≤ d i) :
     split_ifs with hi hj
     · have hsub : (diagonal d).submatrix
           (Subtype.val : (diagonal d).activeDiagIndexSet → ι) Subtype.val =
-          diagonal (fun a : (diagonal d).activeDiagIndexSet ↦ d a.1) := by
+          diagonal (fun a : (diagonal d).activeDiagIndexSet ↦ d a.val) := by
         ext a b
         by_cases hab : a = b
         · subst hab; simp
-        · simp [show a.1 ≠ b.1 from fun h ↦ hab (Subtype.ext h), hab]
+        · simp [show a.val ≠ b.val from fun h ↦ hab (Subtype.ext h), hab]
       rw [hsub, inv_diagonal]
       exact diagonal_apply_ne _ (fun h ↦ hij (congrArg Subtype.val h))
     · rfl

@@ -48,6 +48,11 @@ $C \in \mathbb{C}^{n \times n}$):
 ## Source notes
 
 None.
+
+## References
+
+* Frederik Geth, James Foster, *Improving Optimal Power Flow Relaxations Using 3-Cycle
+  Second-Order Cone Constraints*, arXiv:2104.06695 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -440,12 +445,12 @@ section PivotAndSharpness
 permuted block partition placing `M k k` in the top-left corner is positive semidefinite. -/
 theorem posSemidef_hermBlockPartition_pivot {ι : Type*}
     {M : Matrix ι ι ℂ} (hM : M.PosSemidef) (k : ι) :
-    (hermBlockPartition (M k k).re (fun i : {i : ι // i ≠ k} ↦ M i.1 k)
+    (hermBlockPartition (M k k).re (fun i : {i : ι // i ≠ k} ↦ M i.val k)
       (M.submatrix Subtype.val Subtype.val)).PosSemidef := by
   let e : Unit ⊕ {i : ι // i ≠ k} → ι := Sum.elim (fun _ ↦ k) Subtype.val
   have hsub : (M.submatrix e e).PosSemidef := hM.submatrix e
   have heq : M.submatrix e e =
-      hermBlockPartition (M k k).re (fun i : {i : ι // i ≠ k} ↦ M i.1 k)
+      hermBlockPartition (M k k).re (fun i : {i : ι // i ≠ k} ↦ M i.val k)
         (M.submatrix Subtype.val Subtype.val) := by
     ext x y
     cases x <;> cases y
@@ -467,7 +472,7 @@ theorem posSemidef_hermBlockPartition_pivot {ι : Type*}
 top-left corner. -/
 theorem kimKojima_ineq_diag {ι q : Type*} [Fintype ι] [DecidableEq ι] [Fintype q]
     {M : Matrix ι ι ℂ} (hM : M.PosSemidef) (k : ι) (c : Matrix {i : ι // i ≠ k} q ℂ) :
-    ∑ l : q, Complex.normSq ((cᴴ *ᵥ fun i : {i : ι // i ≠ k} ↦ M i.1 k) l) ≤
+    ∑ l : q, Complex.normSq ((cᴴ *ᵥ fun i : {i : ι // i ≠ k} ↦ M i.val k) l) ≤
       (M k k).re * hermTraceInner (c * cᴴ) (M.submatrix Subtype.val Subtype.val) :=
   kimKojima_ineq (posSemidef_hermBlockPartition_pivot hM k) c
 
@@ -476,7 +481,7 @@ theorem kimKojima_ineq_diag {ι q : Type*} [Fintype ι] [DecidableEq ι] [Fintyp
 theorem kimKojima_ineq_hermPsdCone_diag {ι q : Type*} [Fintype ι] [DecidableEq ι] [Fintype q]
     {M : Matrix.HermFrobenius ι} (hM : M ∈ ProperCone.hermPsdCone ι)
     (k : ι) (c : Matrix {i : ι // i ≠ k} q ℂ) :
-    ∑ l : q, Complex.normSq ((cᴴ *ᵥ fun i : {i : ι // i ≠ k} ↦ M.toMatrix i.1 k) l) ≤
+    ∑ l : q, Complex.normSq ((cᴴ *ᵥ fun i : {i : ι // i ≠ k} ↦ M.toMatrix i.val k) l) ≤
       (M.toMatrix k k).re *
         hermTraceInner (c * cᴴ) (M.toMatrix.submatrix Subtype.val Subtype.val) :=
   kimKojima_ineq_diag (ProperCone.mem_hermPsdCone_iff.mp hM) k c

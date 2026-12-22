@@ -24,6 +24,11 @@ import TauCeti.Order.Partition.Finpartition
 
 Higher-order moment/cumulant stationarity, polyspectral densities, Brillinger–Rosenblatt DFT
 cumulant asymptotics, and two-sided linear process factorization, under standard Lean axioms.
+
+## References
+
+* Dhrubajyoti Ghosh, Tucker McElroy, Soumendra Lahiri, *Polyspectral Mean Estimation of General
+  Nonlinear Processes*, arXiv:2410.15187 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -34,7 +39,7 @@ private lemma map_equiv_eq {α : Type*} {m : ℕ} {S : Finset α} (e : Fin m ≃
     (univ : Finset (Fin m)).map (e.toEmbedding.trans (Function.Embedding.subtype _)) = S := by
   ext u; simp only [Finset.mem_map, mem_univ, true_and, Function.Embedding.trans_apply,
     Equiv.toEmbedding_apply, Function.Embedding.coe_subtype]
-  exact ⟨fun ⟨j, hj⟩ ↦ hj ▸ (e j).2, fun hu ↦ ⟨e.symm ⟨u, hu⟩, by simp⟩⟩
+  exact ⟨fun ⟨j, hj⟩ ↦ hj ▸ (e j).property, fun hu ↦ ⟨e.symm ⟨u, hu⟩, by simp⟩⟩
 section HigherOrderStationarity
 variable {Ω : Type*} [MeasurableSpace Ω] {r r₁ r₂ k : ℕ} {X : ℤ → Ω → ℝ} {μ : Measure Ω}
 /-- Moment stationarity up to order `r`: each `X t ∈ L^r(μ)` and all joint moments of orders
@@ -78,7 +83,7 @@ theorem isCumulantStationaryUpTo_iff : IsCumulantStationaryUpTo r X μ ↔ (∀ 
 
 private lemma jointCumulant_eq_univ {ι : Type*} [DecidableEq ι] (B : Finset ι) (f : ι → Ω → ℝ)
     (μ : Measure Ω) : jointCumulant B f μ = jointCumulant univ (fun i : Fin B.card ↦ f
-    (B.equivFin.symm i).1) μ := by
+    (B.equivFin.symm i).val) μ := by
   conv_lhs => rw [jointCumulant_def, ← map_equiv_eq B.equivFin.symm, setCumulant_map]
   rw [jointCumulant_def]
   exact setCumulant_congr fun _ _ _ ↦ by simp only [jointMomentSetFun_def, prod_map]; rfl
@@ -92,19 +97,19 @@ theorem isMomentStationaryUpTo_iff_isCumulantStationaryUpTo : IsMomentStationary
   · simp only [jointCumulant_eq_sum_finpartition]
     refine sum_congr rfl fun P _ ↦ congrArg _ <| prod_congr rfl fun B hB ↦ ?_
     have hrew (g : Fin m → Ω → ℝ) : ∫ ω, (∏ i ∈ B, g i ω) ∂μ = ∫ ω, (∏ i, g (B.equivFin.symm
-        i).1 ω) ∂μ := by conv_lhs => rw [← map_equiv_eq B.equivFin.symm]; simp
+        i).val ω) ∂μ := by conv_lhs => rw [← map_equiv_eq B.equivFin.symm]; simp
     rw [hrew, hrew]; exact hmom B.card (one_le_card.mpr (P.nonempty_of_mem_parts hB))
-      ((card_le_univ B).trans (by simpa using hmr)) (fun i ↦ h (B.equivFin.symm i).1) t
+      ((card_le_univ B).trans (by simpa using hmr)) (fun i ↦ h (B.equivFin.symm i).val) t
   · have hm (g : Fin m → Ω → ℝ) : ∫ ω, (∏ j, g j ω) ∂μ = ∑ P : Finpartition (univ : Finset
         (Fin m)), ∏ B ∈ P.parts, jointCumulant univ (fun i : Fin B.card ↦ g
-        (B.equivFin.symm i).1) μ := by
+        (B.equivFin.symm i).val) μ := by
       have h := eq_sum_finpartition_prod_setCumulant (⟨⟨0, hm1⟩, mem_univ _⟩ :
         (univ : Finset (Fin m)).Nonempty) (jointMomentSetFun g μ)
       rw [jointMomentSetFun_def] at h; rw [h]; refine sum_congr rfl fun P _ ↦ prod_congr rfl
         fun B _ ↦ by rw [← jointCumulant_def, jointCumulant_eq_univ B]
     rw [hm, hm]; exact sum_congr rfl fun P _ ↦ prod_congr rfl fun B hB ↦ hcum B.card
       (one_le_card.mpr (P.nonempty_of_mem_parts hB)) ((card_le_univ B).trans (by simpa using hmr))
-      (fun i ↦ h (B.equivFin.symm i).1) t
+      (fun i ↦ h (B.equivFin.symm i).val) t
 
 /-- Order-`2` moment stationarity on a probability space is equivalent to `IsWeaklyStationary`. -/
 theorem isMomentStationaryUpTo_two_iff_isWeaklyStationary [IsProbabilityMeasure μ] :
@@ -353,13 +358,14 @@ theorem polyspectralDensity_perm_hyperplane (hX : IsMomentStationaryUpTo (k + 1)
     1))) : polyspectralDensity X μ (fun i : Fin k ↦ ξ (σ i.castSucc)) = polyspectralDensity X μ (fun
     i : Fin k ↦ ξ i.castSucc) := by
   have hlt {ρ : Equiv.Perm (Fin (k + 1))} (hρ : ρ (Fin.last k) = Fin.last k) (i : Fin k) :
-      (ρ i.castSucc).1 < k := Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp (ρ i.castSucc).2) fun hEq ↦
-    (Fin.castSucc_lt_last i).ne <| ρ.injective (hρ.symm ▸ Fin.ext hEq)
+      (ρ i.castSucc).val < k :=
+    Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp (ρ i.castSucc).isLt) fun hEq ↦
+      (Fin.castSucc_lt_last i).ne <| ρ.injective (hρ.symm ▸ Fin.ext hEq)
   have hfix (ν : Fin (k + 1) → ℝ) (π : Equiv.Perm (Fin (k + 1))) (hπ : π (Fin.last k) = Fin.last k)
       : polyspectralDensity X μ (fun i ↦ ν (π i.castSucc)) = polyspectralDensity X μ (fun i ↦ ν
         i.castSucc) := by
-    let π₀ : Equiv.Perm (Fin k) := ⟨fun i ↦ ⟨(π i.castSucc).1, hlt hπ i⟩,
-      fun i ↦ ⟨(π.symm i.castSucc).1, hlt (π.symm_apply_eq.mpr hπ.symm) i⟩,
+    let π₀ : Equiv.Perm (Fin k) := ⟨fun i ↦ ⟨(π i.castSucc).val, hlt hπ i⟩,
+      fun i ↦ ⟨(π.symm i.castSucc).val, hlt (π.symm_apply_eq.mpr hπ.symm) i⟩,
       fun _ ↦ by ext; simp, fun _ ↦ by ext; simp⟩
     rw [show (fun i : Fin k ↦ ν (π i.castSucc)) = (fun i ↦ ν i.castSucc) ∘ π₀ from
       funext fun _ ↦ congrArg ν (Fin.ext rfl), polyspectralDensity_perm]
@@ -662,8 +668,9 @@ theorem norm_complexJointCumulant_sampleDFT_nonresonant_grid_le {T : ℕ} (hT : 
 
 private lemma cjc_finset_sampleDFT_eq {α : Type*} [DecidableEq α] {m : ℕ} {S : Finset α}
     (e : Fin m ≃ S) (X : ℤ → Ω → ℝ) (P : Measure Ω) (T : ℕ) (ξ : α → ℝ) :
-    (∑ u ∈ S, ξ u) = (∑ j : Fin m, ξ (e j).1) ∧ complexJointCumulant S (fun u ↦ sampleDFT T X (ξ u))
-      P = complexJointCumulant univ (fun j : Fin m ↦ sampleDFT T X (ξ (e j).1)) P :=
+    (∑ u ∈ S, ξ u) = (∑ j : Fin m, ξ (e j).val) ∧
+      complexJointCumulant S (fun u ↦ sampleDFT T X (ξ u)) P =
+        complexJointCumulant univ (fun j : Fin m ↦ sampleDFT T X (ξ (e j).val)) P :=
   ⟨by (conv_lhs => rw [← map_equiv_eq e]); rw [sum_map]; rfl,
    by (conv_lhs => rw [← map_equiv_eq e]); rw [complexJointCumulant_map]; rfl⟩
 
@@ -671,16 +678,17 @@ theorem norm_complexJointCumulant_finset_sampleDFT_sub_le_of_equiv {α : Type*} 
     Finset α} (e : Fin (k + 1) ≃ S) [IsProbabilityMeasure P] (hX : IsMomentStationaryUpTo (k + 1) X
     P) (hh : HasCumulantFirstMoment k X P) (T : ℕ) (ξ : α → ℝ) : ‖complexJointCumulant S (fun u ↦
     sampleDFT T X (ξ u)) P - oneSidedDirichlet T (∑ u ∈ S, ξ u) * polyspectralDensity X P (fun i :
-    Fin k ↦ ξ (e i.castSucc).1)‖ ≤ 2 * cumulantFirstMomentNorm k X P := by
+    Fin k ↦ ξ (e i.castSucc).val)‖ ≤ 2 * cumulantFirstMomentNorm k X P := by
   obtain ⟨hsum, hcum⟩ := cjc_finset_sampleDFT_eq e X P T ξ
-  rw [hcum, hsum]; exact norm_complexJointCumulant_sampleDFT_sub_le hX hh T (fun j ↦ ξ (e j).1)
+  rw [hcum, hsum]
+  exact norm_complexJointCumulant_sampleDFT_sub_le hX hh T (fun j ↦ ξ (e j).val)
 
 theorem norm_complexJointCumulant_finset_sampleDFT_resonant_le_of_equiv {α : Type*} [DecidableEq α]
     {S : Finset α} (e : Fin (k + 1) ≃ S) [IsProbabilityMeasure P] (hX : IsMomentStationaryUpTo (k +
     1) X P) (hh : HasCumulantFirstMoment k X P) (T : ℕ) {ξ : α → ℝ} (hm : ∃ m : ℤ, ∑ u ∈ S, ξ u =
     2 * Real.pi * (m : ℝ)) : ‖complexJointCumulant S (fun u ↦ sampleDFT T X (ξ u)) P - (T : ℂ) *
-    polyspectralDensity X P (fun i : Fin k ↦ ξ (e i.castSucc).1)‖ ≤ 2 * cumulantFirstMomentNorm k X
-    P :=
+    polyspectralDensity X P (fun i : Fin k ↦ ξ (e i.castSucc).val)‖ ≤
+    2 * cumulantFirstMomentNorm k X P :=
   oneSidedDirichlet_of_mem_two_pi_int T hm ▸
     norm_complexJointCumulant_finset_sampleDFT_sub_le_of_equiv e hX hh T ξ
 
@@ -689,8 +697,9 @@ theorem norm_complexJointCumulant_finset_sampleDFT_resonant_le {α : Type*} [Dec
     Finset α} (hS : S.Nonempty) [IsProbabilityMeasure P] (hX : IsMomentStationaryUpTo S.card X P)
     (hh : HasCumulantFirstMoment (S.card - 1) X P) (T : ℕ) {ξ : α → ℝ} (hm : ∃ m : ℤ, ∑ u ∈ S, ξ u
     = 2 * Real.pi * (m : ℝ)) : ‖complexJointCumulant S (fun u ↦ sampleDFT T X (ξ u)) P - (T : ℂ) *
-    polyspectralDensity X P (fun i : Fin (S.card - 1) ↦ ξ (S.equivFin.symm ⟨i.1, Nat.lt_of_lt_of_le
-    i.2 (Nat.sub_le _ _)⟩).1)‖ ≤ 2 * cumulantFirstMomentNorm (S.card - 1) X P :=
+    polyspectralDensity X P (fun i : Fin (S.card - 1) ↦ ξ (S.equivFin.symm ⟨i.val,
+    Nat.lt_of_lt_of_le i.isLt (Nat.sub_le _ _)⟩).val)‖ ≤
+    2 * cumulantFirstMomentNorm (S.card - 1) X P :=
   have hk : S.card - 1 + 1 = S.card := Nat.sub_add_cancel (one_le_card.mpr hS)
   norm_complexJointCumulant_finset_sampleDFT_resonant_le_of_equiv
     ((Fin.castOrderIso hk).toEquiv.trans S.equivFin.symm) (hk.symm ▸ hX) hh T hm
@@ -706,7 +715,7 @@ theorem norm_complexJointCumulant_finset_sampleDFT_nonresonant_grid_le {α : Typ
   let e : Fin (S.card - 1 + 1) ≃ S := (Fin.castOrderIso hk).toEquiv.trans S.equivFin.symm
   obtain ⟨hsum, hcum⟩ := cjc_finset_sampleDFT_eq e X P T ξ
   rw [hcum]; exact norm_complexJointCumulant_sampleDFT_nonresonant_grid_le hT (hk.symm ▸ hX) hh
-    (fun j ↦ hgrid (e j).1 (e j).2) (hsum ▸ hnot)
+    (fun j ↦ hgrid (e j).val (e j).property) (hsum ▸ hnot)
 
 /-- Process-dependent `O(T⁻¹)` bias constant `K_k(X)` for `higherPeriodogram` on non-resonant
 Fourier grids. -/
@@ -938,8 +947,10 @@ theorem eLpNorm_twoSidedLinearProcess_le {p : ℝ≥0∞} (hp : 1 ≤ p) (hε : 
 /-- `L^p` integrability of `twoSidedLinearProcess` for `1 ≤ p` under `Summable |ψ|`. -/
 theorem memLp_twoSidedLinearProcess {p : ℝ≥0∞} (hp : 1 ≤ p) (hε : IsTwoSidedIID ε P) (hεLp : MemLp
     (ε 0) p P) (hψ : Summable fun j : ℤ ↦ |ψ j|) (t : ℤ) : MemLp (twoSidedLinearProcess ψ ε t) p P
-    := lt_of_le_of_lt (eLpNorm_twoSidedLinearProcess_le hp hε hεLp hψ t) (ENNReal.mul_lt_top
-    (tsum_abs_ne_top hψ).lt_top hεLp.eLpNorm_lt_top)
+    :=
+  (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hp)).mpr <|
+    lt_of_le_of_lt (eLpNorm_twoSidedLinearProcess_le hp hε hεLp hψ t)
+      (ENNReal.mul_lt_top (tsum_abs_ne_top hψ).lt_top hεLp.eLpNorm_lt_top)
 
 /-- `L^p` convergence of symmetric partial sums `∑_{|j| ≤ M} ψ j * ε (t - j)` to
 `twoSidedLinearProcess`. -/
@@ -983,9 +994,9 @@ private lemma tendsto_integral_prod {m : ℕ} (hm : 1 ≤ m) [IsProbabilityMeasu
     : ℝ≥0∞) P) (ht : ∀ a, Tendsto (fun M ↦ eLpNorm (U M a - V a) (m : ℝ≥0∞) P) atTop (nhds 0)) {B :
     Finset (Fin m)} (hB : B.Nonempty) : Tendsto (fun M ↦ ∫ ω, (∏ c ∈ B, U M c ω) ∂P) atTop (nhds
     (∫ ω, (∏ c ∈ B, V c ω) ∂P)) := by
-  let G (r M : ℕ) (c : Fin m) : Ω → ℂ := if c.1 < r then U M c else V c
+  let G (r M : ℕ) (c : Fin m) : Ω → ℂ := if c.val < r then U M c else V c
   have hG (r M : ℕ) (c : Fin m) : MemLp (G r M c) (m : ℝ≥0∞) P := by
-    by_cases hlt : c.1 < r <;> [simpa [G, hlt] using hU M c; simpa [G, hlt] using hV c]
+    by_cases hlt : c.val < r <;> [simpa [G, hlt] using hU M c; simpa [G, hlt] using hV c]
   suffices ∀ r ≤ m, Tendsto (fun M ↦ ∫ ω, (∏ c ∈ B, G r M c ω) ∂P) atTop
       (nhds (∫ ω, (∏ c ∈ B, V c ω) ∂P)) by simpa [G, Fin.is_lt] using this m le_rfl
   intro r hr; induction r with | zero => simp [G] | succ r ih =>
@@ -1006,8 +1017,9 @@ private lemma tendsto_integral_prod {m : ℕ} (hm : 1 ≤ m) [IsProbabilityMeasu
           ← mul_prod_erase B (fun c ↦ W M c ω) hjB,
           show ∏ c ∈ B.erase j, G (r + 1) M c ω = ∏ c ∈ B.erase j, G r M c ω from
             prod_congr rfl fun c hc ↦ by
-              have : c.1 ≠ r := fun h ↦ (ne_of_mem_erase hc) (Fin.ext h)
-              by_cases hlt : c.1 < r <;> simp [G, hlt, show c.1 < r + 1 ↔ c.1 < r by omega],
+              have : c.val ≠ r := fun h ↦ (ne_of_mem_erase hc) (Fin.ext h)
+              by_cases hlt : c.val < r <;>
+                simp [G, hlt, show c.val < r + 1 ↔ c.val < r by omega],
           show ∏ c ∈ B.erase j, W M c ω = ∏ c ∈ B.erase j, G r M c ω from
             prod_congr rfl fun c hc ↦ by simp [W, ne_of_mem_erase hc]]
         simp [G, W, j, sub_mul]
@@ -1042,8 +1054,8 @@ private lemma tendsto_integral_prod {m : ℕ} (hm : 1 ≤ m) [IsProbabilityMeasu
       simpa using hdiff.add ih'
     · refine ih'.congr fun M ↦ integral_congr_ae (ae_of_all _ fun ω ↦ prod_congr rfl fun c hc ↦
         ?_)
-      have : c.1 ≠ r := fun h ↦ hjB ((Fin.ext h : c = j) ▸ hc)
-      by_cases hlt : c.1 < r <;> simp [G, hlt, show c.1 < r + 1 ↔ c.1 < r by omega]
+      have : c.val ≠ r := fun h ↦ hjB ((Fin.ext h : c = j) ▸ hc)
+      by_cases hlt : c.val < r <;> simp [G, hlt, show c.val < r + 1 ↔ c.val < r by omega]
 
 private lemma tendsto_jointCumulant {m : ℕ} (hm : 1 ≤ m) [IsProbabilityMeasure P] {U : ℕ → Fin m →
     Ω → ℝ} {V : Fin m → Ω → ℝ} (hU_lp : ∀ M a, MemLp (U M a) (m : ℝ≥0∞) P) (hV_lp : ∀ a, MemLp (V
@@ -1175,8 +1187,8 @@ theorem jointCumulant_finset_twoSidedLinearProcess_comp {ι : Type*} [DecidableE
     jointCumulant S (fun a : ι ↦ twoSidedLinearProcess (ψ a) (fun s ω ↦ η a (ε s ω)) (t a)) P =
     jointCumulant S (fun a : ι ↦ fun ω ↦ η a (ε 0 ω)) P * ∑' v : ℤ, ∏ a ∈ S, ψ a (t a - v) := by
   rw [jointCumulant_eq_univ S, jointCumulant_eq_univ S, jointCumulant_twoSidedLinearProcess_comp
-    (one_le_card.mpr hS) hε (fun i ↦ hη_meas _ (S.equivFin.symm i).2)
-    (fun i ↦ hη_lp _ (S.equivFin.symm i).2) (fun i ↦ hψ _ (S.equivFin.symm i).2)]
+    (one_le_card.mpr hS) hε (fun i ↦ hη_meas _ (S.equivFin.symm i).property)
+    (fun i ↦ hη_lp _ (S.equivFin.symm i).property) (fun i ↦ hψ _ (S.equivFin.symm i).property)]
   congr 1; refine tsum_congr fun _ ↦ ?_; conv_rhs => rw [← map_equiv_eq S.equivFin.symm]; simp
 
 theorem complexJointCumulant_finset_twoSidedLinearProcess_comp {ι : Type*} [DecidableEq ι] {S :

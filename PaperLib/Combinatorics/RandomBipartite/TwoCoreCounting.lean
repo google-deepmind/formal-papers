@@ -35,6 +35,11 @@ from `TwoCoreRate` and `TwoCoreSwitching` under standard Lean axioms.
   configurations admitting a large minimal Hall violator.
 - `SimpleGraph.exists_twoCore_large_violator_ratio_le`: main conditional exponential upper bound on
   the ratio of full 2-core configurations containing a large minimal Hall violator.
+
+## References
+
+* Megha Khosla, Avishek Anand, *Revisiting the Auction Algorithm for Weighted Bipartite Perfect
+  Matchings*, arXiv:2101.07155 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -66,7 +71,8 @@ private lemma exp_neg_mul_binEntropy {n r : ℕ} (hr0 : 0 < r) (hrn : r < n) :
       (r : ℝ) * Real.log p + ((n - r : ℕ) : ℝ) * Real.log (1 - p) := by
     rw [Real.binEntropy_eq_negMulLog_add_negMulLog_one_sub, Real.negMulLog, Real.negMulLog]
     linear_combination Real.log p * hnp + Real.log (1 - p) * hn1p
-  rw [hexp, Real.exp_add, Real.exp_nat_mul, Real.exp_nat_mul, Real.exp_log hp, Real.exp_log h1p]
+  rw [hexp, Real.exp_add, Real.exp_natCast_mul, Real.exp_natCast_mul, Real.exp_log hp,
+      Real.exp_log h1p]
 
 private lemma binom_sum_eq_one (n : ℕ) (p : ℝ) :
     ∑ j ∈ Finset.range (n + 1), p ^ j * (1 - p) ^ (n - j) * (n.choose j : ℝ) = 1 := by
@@ -206,12 +212,12 @@ private lemma card_fiber_profile_mul_factorial_le {α : Type*} [Fintype α] [Dec
   classical
   set F := Finset.univ.filter fun φ : Fin M → α ↦
     ∀ x : α, (Finset.univ.filter fun m : Fin M ↦ φ m = x).card = d x
-  let Dom := Σ φ : F, ∀ x : α, {m : Fin M // φ.1 m = x} ≃ Fin (d x)
+  let Dom := Σ φ : F, ∀ x : α, {m : Fin M // φ.val m = x} ≃ Fin (d x)
   let Cod := Fin M ≃ Σ x : α, Fin (d x)
   let Ψ : Dom → Cod := fun ⟨φ, e⟩ ↦
-    { toFun := fun m ↦ ⟨φ.1 m, e (φ.1 m) ⟨m, rfl⟩⟩
-      invFun := fun p ↦ ((e p.1).symm p.2).1
-      left_inv := fun m ↦ congrArg Subtype.val ((e (φ.1 m)).symm_apply_apply ⟨m, rfl⟩)
+    { toFun := fun m ↦ ⟨φ.val m, e (φ.val m) ⟨m, rfl⟩⟩
+      invFun := fun p ↦ ((e p.1).symm p.2).val
+      left_inv := fun m ↦ congrArg Subtype.val ((e (φ.val m)).symm_apply_apply ⟨m, rfl⟩)
       right_inv := fun ⟨x, t⟩ ↦ by
         generalize hy : (e x).symm t = y
         rcases y with ⟨m, hm⟩
@@ -220,7 +226,7 @@ private lemma card_fiber_profile_mul_factorial_le {α : Type*} [Fintype α] [Dec
         rw [hy]
         dsimp only
         congr 1
-        exact (e (φ.1 m)).eq_symm_apply.mp hy.symm }
+        exact (e (φ.val m)).eq_symm_apply.mp hy.symm }
   have hΨ_inj : Function.Injective Ψ := by
     rintro ⟨⟨φ₁, hφ₁⟩, e₁⟩ ⟨⟨φ₂, hφ₂⟩, e₂⟩ heq
     have hφ : φ₁ = φ₂ := funext fun m ↦ congrArg Sigma.fst (Equiv.congr_fun heq m)
@@ -230,11 +236,11 @@ private lemma card_fiber_profile_mul_factorial_le {α : Type*} [Fintype α] [Dec
   have hle := Fintype.card_le_of_injective Ψ hΨ_inj
   have hcard_dom : Fintype.card Dom = F.card * ∏ x : α, (d x).factorial := by
     rw [Fintype.card_sigma]
-    have hinner : ∀ φ : F, Fintype.card (∀ x : α, {m : Fin M // φ.1 m = x} ≃ Fin (d x)) =
+    have hinner : ∀ φ : F, Fintype.card (∀ x : α, {m : Fin M // φ.val m = x} ≃ Fin (d x)) =
         ∏ x : α, (d x).factorial := fun φ ↦ by
       rw [Fintype.card_pi]; refine Finset.prod_congr rfl fun x _ ↦ ?_
-      have hc : Fintype.card {m : Fin M // φ.1 m = x} = Fintype.card (Fin (d x)) := by
-        rw [Fintype.card_subtype, Fintype.card_fin]; exact (Finset.mem_filter.mp φ.2).2 x
+      have hc : Fintype.card {m : Fin M // φ.val m = x} = Fintype.card (Fin (d x)) := by
+        rw [Fintype.card_subtype, Fintype.card_fin]; exact (Finset.mem_filter.mp φ.property).2 x
       rw [card_equiv_of_card_eq hc, hc, Fintype.card_fin]
     simp [hinner]
   have hcard_cod : Fintype.card Cod = M.factorial := by
@@ -307,7 +313,7 @@ theorem card_fun_ge_two_sum_le (a b M : ℕ) {z : ℝ} (hz : 0 < z) :
         z ^ (c : ℕ) / (((c : ℕ).factorial : ℝ)) =
         ∑ d ∈ Finset.Icc 2 M, z ^ d / (d.factorial : ℝ) :=
       Finset.sum_bij (fun c _ ↦ (c : ℕ))
-        (fun c hc ↦ Finset.mem_Icc.mpr ⟨(Finset.mem_filter.mp hc).2, Nat.lt_succ_iff.mp c.2⟩)
+        (fun c hc ↦ Finset.mem_Icc.mpr ⟨(Finset.mem_filter.mp hc).2, Nat.lt_succ_iff.mp c.isLt⟩)
         (fun _ _ _ _ h ↦ Fin.ext h)
         (fun d hd ↦ ⟨⟨d, Nat.lt_succ_of_le (Finset.mem_Icc.mp hd).2⟩,
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_Icc.mp hd).1⟩, rfl⟩)
@@ -422,18 +428,19 @@ private lemma card_goodTuples_fixed_ST_le {e v k s : ℕ} (hk : 3 ≤ k)
   let Φ : {g : Fin e → Fin k → Fin v // g ∈ G} →
       (Fin (k * s) → Fin (s - 1)) × (Fin (k * (e - s)) → Fin (v - (s - 1)) ⊕ Fin (s - 1)) :=
     fun ⟨g, hg⟩ ↦
-      (fun m ↦ eT ⟨g (eS m).1.1 (eS m).2, (Finset.mem_filter.mp hg).2.1 _ (eS m).1.2 _⟩,
-       fun m ↦ eV (g (eSc m).1.1 (eSc m).2))
+      (fun m ↦ eT ⟨g (eS m).1.val (eS m).2, (Finset.mem_filter.mp hg).2.1 _ (eS m).1.property _⟩,
+       fun m ↦ eV (g (eSc m).1.val (eSc m).2))
   have hΦ_mem : ∀ x : {g : Fin e → Fin k → Fin v // g ∈ G}, Φ x ∈ A₁ ×ˢ A₂ := by
     rintro ⟨g, hg⟩
     obtain ⟨hsub, hdegT, hdegTc⟩ := (Finset.mem_filter.mp hg).2
     refine Finset.mem_product.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun i ↦ ?_⟩,
       Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun i ↦ ?_⟩⟩
-    · set j := (eT.symm i).1
+    · set j := (eT.symm i).val
       have hcard_eq : (Finset.univ.filter fun m : Fin (k * s) ↦ (Φ ⟨g, hg⟩).1 m = i).card =
           ((S ×ˢ Finset.univ).filter fun p : Fin e × Fin k ↦ g p.1 p.2 = j).card := by
-        refine Finset.card_bij (fun m _ ↦ ((eS m).1.1, (eS m).2))
-          (fun m hm ↦ Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨(eS m).1.2, Finset.mem_univ _⟩,
+        refine Finset.card_bij (fun m _ ↦ ((eS m).1.val, (eS m).2))
+          (fun m hm ↦ Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨(eS m).1.property,
+              Finset.mem_univ _⟩,
             congrArg Subtype.val (eT.injective
               (((Finset.mem_filter.mp hm).2).trans (eT.apply_symm_apply i).symm))⟩)
           (fun _ _ _ _ h ↦ eS.injective (Prod.ext (Subtype.ext (Prod.ext_iff.mp h).1)
@@ -444,9 +451,9 @@ private lemma card_goodTuples_fixed_ST_le {e v k s : ℕ} (hk : 3 ≤ k)
         have hsub_eq : (⟨g u r, hsub u huS r⟩ : T) = eT.symm i :=
           Subtype.ext (Finset.mem_filter.mp hp).2
         rw [hsub_eq, Equiv.apply_symm_apply]
-      rw [hcard_eq]; exact hdegT j (eT.symm i).2
-    · set j := (eTc.symm i).1
-      have hj_not : j ∉ T := (Finset.mem_sdiff.mp (eTc.symm i).2).2
+      rw [hcard_eq]; exact hdegT j (eT.symm i).property
+    · set j := (eTc.symm i).val
+      have hj_not : j ∉ T := (Finset.mem_sdiff.mp (eTc.symm i).property).2
       have heVj : eV j = Sum.inl i := by
         simp only [eV, hj_not, ↓reduceDIte]
         have : (⟨j, Finset.mem_sdiff.mpr ⟨Finset.mem_univ j, hj_not⟩⟩ :
@@ -456,16 +463,16 @@ private lemma card_goodTuples_fixed_ST_le {e v k s : ℕ} (hk : 3 ≤ k)
           (Finset.univ.filter fun m : Fin (k * (e - s)) ↦ (Φ ⟨g, hg⟩).2 m = Sum.inl i).card =
           (((Finset.univ \ S) ×ˢ Finset.univ).filter fun p : Fin e × Fin k ↦ g p.1 p.2 =
             j).card := by
-        refine Finset.card_bij (fun m _ ↦ ((eSc m).1.1, (eSc m).2))
+        refine Finset.card_bij (fun m _ ↦ ((eSc m).1.val, (eSc m).2))
           (fun m hm ↦ Finset.mem_filter.mpr
-            ⟨Finset.mem_product.mpr ⟨(eSc m).1.2, Finset.mem_univ _⟩,
+            ⟨Finset.mem_product.mpr ⟨(eSc m).1.property, Finset.mem_univ _⟩,
               heV_inj ((Finset.mem_filter.mp hm).2.trans heVj.symm)⟩)
           (fun _ _ _ _ h ↦ eSc.injective (Prod.ext (Subtype.ext (Prod.ext_iff.mp h).1)
             (Prod.ext_iff.mp h).2)) fun ⟨u, r⟩ hp ↦ ?_
         have huSc : u ∈ Finset.univ \ S := (Finset.mem_product.mp (Finset.mem_filter.mp hp).1).1
         refine ⟨eSc.symm (⟨u, huSc⟩, r), Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, by simp⟩
         dsimp only [Φ]; simp only [Equiv.apply_symm_apply, (Finset.mem_filter.mp hp).2, heVj]
-      rw [hcard_eq]; exact hdegTc j (eTc.symm i).2
+      rw [hcard_eq]; exact hdegTc j (eTc.symm i).property
   have hΦ_inj : Function.Injective Φ := by
     rintro ⟨g₁, hg₁⟩ ⟨g₂, hg₂⟩ heq
     apply Subtype.ext; funext u r
@@ -586,9 +593,9 @@ private lemma card_fixed_s_term_le {k v e s : ℕ} (hk : 3 ≤ k)
       Real.exp (-twoCorePsi ξ) *
         Real.exp ((v : ℝ) * (x * (twoCorePsi ξ - (k : ℝ) * Real.log ξ))) := by
     have h1 : (Real.exp ξ - 1 - ξ) ^ (s - 1) = Real.exp (((s - 1 : ℕ) : ℝ) * twoCorePsi ξ) := by
-      rw [twoCorePsi_def, Real.exp_nat_mul, Real.exp_log hξ_psi]
+      rw [twoCorePsi_def, Real.exp_natCast_mul, Real.exp_log hξ_psi]
     have h2 : ξ ^ (k * s) = Real.exp (((k * s : ℕ) : ℝ) * Real.log ξ) := by
-      rw [Real.exp_nat_mul, Real.exp_log hξ_pos]
+      rw [Real.exp_natCast_mul, Real.exp_log hξ_pos]
     rw [h1, h2, ← Real.exp_sub, ← Real.exp_add]; congr 1
     rw [Nat.cast_sub hs1, Nat.cast_one, Nat.cast_mul]
     linear_combination (twoCorePsi ξ - (k : ℝ) * Real.log ξ) * hxv.symm
@@ -605,10 +612,10 @@ private lemma card_fixed_s_term_le {k v e s : ℕ} (hk : 3 ≤ k)
     have hpow_eq : (Real.exp z - 1 - z) ^ (v - s) * (Real.exp z) ^ s / z ^ (k * (e - s)) =
         Real.exp ((v : ℝ) * ((1 - x) * twoCorePsi z + x * z - (k : ℝ) * (β - x) * Real.log z)) := by
       have h1 : (Real.exp z - 1 - z) ^ (v - s) = Real.exp (((v - s : ℕ) : ℝ) * twoCorePsi z) := by
-        rw [twoCorePsi_def, Real.exp_nat_mul, Real.exp_log hz_psi]
-      have h2 : (Real.exp z) ^ s = Real.exp ((s : ℝ) * z) := by rw [← Real.exp_nat_mul]
+        rw [twoCorePsi_def, Real.exp_natCast_mul, Real.exp_log hz_psi]
+      have h2 : (Real.exp z) ^ s = Real.exp ((s : ℝ) * z) := by rw [← Real.exp_natCast_mul]
       have h3 : z ^ (k * (e - s)) = Real.exp (((k * (e - s) : ℕ) : ℝ) * Real.log z) := by
-        rw [Real.exp_nat_mul, Real.exp_log hz]
+        rw [Real.exp_natCast_mul, Real.exp_log hz]
       rw [h1, h2, h3, ← Real.exp_add, ← Real.exp_sub]; congr 1
       rw [Nat.cast_sub hsv.le, Nat.cast_mul, Nat.cast_sub hse.le]
       linear_combination (z - twoCorePsi z + (k : ℝ) * Real.log z) * hxv.symm -
@@ -704,12 +711,12 @@ theorem card_twoCore_large_violator_le
   let embK : ∀ (f : KLeftRegularConfig e v k) (u : Fin e), Fin k ≃ (f u).val := fun f u ↦
     (Fintype.equivFinOfCardEq (by rw [Fintype.card_coe, (f u).card_eq])).symm
   let lift : Bad × (Fin e → Equiv.Perm (Fin k)) → (Fin e → Fin k → Fin v) :=
-    fun ⟨f, π⟩ u r ↦ (embK f.1 u (π u r)).1
+    fun ⟨f, π⟩ u r ↦ (embK f.val u (π u r)).val
   have hlift_img : ∀ (f : Bad) (π : Fin e → Equiv.Perm (Fin k)) (u : Fin e),
-      Finset.univ.image (lift (f, π) u) = (f.1 u).val := fun f π u ↦ by
+      Finset.univ.image (lift (f, π) u) = (f.val u).val := fun f π u ↦ by
     ext j; simp only [Finset.mem_image, Finset.mem_univ, true_and, lift]
-    exact ⟨fun ⟨r, hr⟩ ↦ hr ▸ (embK f.1 u (π u r)).2,
-      fun hj ↦ ⟨(π u).symm ((embK f.1 u).symm ⟨j, hj⟩), by simp⟩⟩
+    exact ⟨fun ⟨r, hr⟩ ↦ hr ▸ (embK f.val u (π u r)).property,
+      fun hj ↦ ⟨(π u).symm ((embK f.val u).symm ⟨j, hj⟩), by simp⟩⟩
   have hlift_inj : Function.Injective lift := by
     rintro ⟨⟨f₁, hf₁⟩, π₁⟩ ⟨⟨f₂, hf₂⟩, π₂⟩ heq
     have hf : f₁ = f₂ := funext fun u ↦ KSubset.ext <| by
@@ -735,7 +742,7 @@ theorem card_twoCore_large_violator_le
       exact Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨(Finset.mem_filter.mp hu).1,
         Finset.mem_univ _⟩, by simp [hex, hex.choose_spec]⟩
     have hg_good : g ∈ GoodST S T := Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-      fun u hu r ↦ Finset.mem_biUnion.mpr ⟨u, hu, (embK f u (π u r)).2⟩,
+      fun u hu r ↦ Finset.mem_biUnion.mpr ⟨u, hu, (embK f u (π u r)).property⟩,
       fun j hj ↦ (hdegT j hj).trans (hmem_deg S j),
       fun j hj ↦ (hdegRem j hj).trans (hmem_deg (Finset.univ \ S) j)⟩
     have hrem_nat : 2 * (v - (s - 1)) ≤ k * (e - s) := by

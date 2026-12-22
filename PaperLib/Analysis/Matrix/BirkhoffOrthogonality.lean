@@ -32,6 +32,12 @@ sharpness counterexample, and concrete `2 × 2` positive and negative witnesses.
 * `Matrix.isBirkhoffOrthogonal_one_diagonal_fin_two`,
   `Matrix.not_isBirkhoffOrthogonal_one_one_fin_two`: concrete `Fin 2 × Fin 2` positive and
   negative witnesses.
+
+## References
+
+* Pierre Clare, Chi-Kwong Li, Edward Poon, Eric Swartz, *Noncommutative distances on graphs: An
+  explicit approach via Birkhoff-James orthogonality*, arXiv:2409.04146 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -471,7 +477,7 @@ theorem isBirkhoffOrthogonal_iff_exists_unit_inner_eq_l2_opNorm
     · rw [mem_numericalRange_iff] at h0
       obtain ⟨w, hw_norm, hw0⟩ := h0
       let y : EuclideanSpace 𝕜 (Fin n) := (b.repr.symm w : EuclideanSpace 𝕜 (Fin n))
-      have hy_mem : y ∈ V₁ := (b.repr.symm w).2
+      have hy_mem : y ∈ V₁ := (b.repr.symm w).property
       have hy_norm : ‖y‖ = 1 := by
         have hcoe : ‖y‖ = ‖b.repr.symm w‖ := rfl
         rw [hcoe, LinearIsometryEquiv.norm_map, hw_norm]

@@ -11,7 +11,8 @@ public import PaperLib.GroupTheory.SpecificGroups.SplitMetacyclic
 import Mathlib.RingTheory.ZMod.UnitsCyclic
 import PaperLib.GroupTheory.LatticeNormalReflection.DedekindPGroup
 import PaperLib.GroupTheory.SpecificGroups.MetacyclicFaithfulness
-import TauCeti.GroupTheory.ExponentPrime
+import TauCeti.GroupTheory.ExponentPrime.Automorphisms
+import TauCeti.GroupTheory.ExponentPrime.Basic
 
 /-!
 # Classification of Finite Groups of Small Prime-Factor Order
@@ -99,6 +100,8 @@ All results are proved unconditionally under standard Lean axioms.
   doi:10.1007/978-1-4419-8594-1.
 * I. M. Isaacs, *Finite Group Theory*, Graduate Studies in Mathematics, vol. 92, American
   Mathematical Society, 2008, doi:10.1090/gsm/092.
+* Marco Castelli, *On commutative set-theoretic solutions of the Pentagon Equation*,
+  arXiv:2404.13758 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -438,7 +441,7 @@ private lemma card_sylow_of_card_eq_mul_prime {G : Type*} [Group G] [Finite G]
     (P : Sylow p G) : Nat.card (P : Subgroup G) = p := by
   have : Fact p.Prime := ⟨hp⟩
   rw [P.card_eq_multiplicity, hcard, Nat.factorization_mul hp.ne_zero hq.ne_zero,
-    Finsupp.coe_add, Pi.add_apply, hp.factorization_self,
+    FunLike.coe_add, Pi.add_apply, hp.factorization_self,
     Nat.factorization_eq_zero_of_not_dvd (fun hdvd ↦ by
       rcases (Nat.dvd_prime hq).mp hdvd with h1 | rfl <;> [exact hp.ne_one h1; exact hne rfl]),
     add_zero, pow_one]

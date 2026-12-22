@@ -42,6 +42,11 @@ and negative witnesses.
   `Matrix.threeByOneColumnMagic` (`3 × 1` column-magic separation witness),
   `Matrix.not_isColumnMagicRectangle_zero`, `Matrix.not_isColumnMagicRectangle_zero_fin_two`, and
   `Matrix.not_isColumnMagicRectangle_fin_three_two`.
+
+## References
+
+* Maurice Genevieva Almeida, Tarkeshwar Singh, *Some Results on Local Distance Antimagic
+  Chromatic Number of Graphs*, arXiv:2410.19674 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -476,7 +481,7 @@ private lemma oddColOffset_inj (t k i j₁ j₂ : ℕ) (hj₁ : j₁ < 2 * k + 1
   · omega
 
 private def oddColMagic (t k : ℕ) : Matrix (Fin (t + (3 + t))) (Fin (2 * k + 1)) ℕ :=
-  Matrix.of fun i j ↦ 1 + (i.1 * (2 * k + 1) + oddColOffset t k i.1 j.1)
+  Matrix.of fun i j ↦ 1 + (i.val * (2 * k + 1) + oddColOffset t k i.val j.val)
 
 private lemma oddColMagic_one_le (t k : ℕ) (i : Fin (t + (3 + t))) (j : Fin (2 * k + 1)) :
     1 ≤ oddColMagic t k i j := by
@@ -486,11 +491,12 @@ private lemma oddColMagic_one_le (t k : ℕ) (i : Fin (t + (3 + t))) (j : Fin (2
 private lemma oddColMagic_le_card (t k : ℕ) (i : Fin (t + (3 + t))) (j : Fin (2 * k + 1)) :
     oddColMagic t k i j ≤ Fintype.card (Fin (t + (3 + t))) * Fintype.card (Fin (2 * k + 1)) := by
   simp only [oddColMagic, Matrix.of_apply, Fintype.card_fin]
-  have hc : oddColOffset t k i.1 j.1 < 2 * k + 1 := oddColOffset_lt t k i.1 j.1 j.isLt
-  have hi : i.1 + 1 ≤ t + (3 + t) := i.isLt
-  have hmul : (i.1 + 1) * (2 * k + 1) ≤ (t + (3 + t)) * (2 * k + 1) :=
+  have hc : oddColOffset t k i.val j.val < 2 * k + 1 := oddColOffset_lt t k i.val j.val j.isLt
+  have hi : i.val + 1 ≤ t + (3 + t) := i.isLt
+  have hmul : (i.val + 1) * (2 * k + 1) ≤ (t + (3 + t)) * (2 * k + 1) :=
     Nat.mul_le_mul_right _ hi
-  have hstep : i.1 * (2 * k + 1) + oddColOffset t k i.1 j.1 + 1 ≤ (i.1 + 1) * (2 * k + 1) := by
+  have hstep : i.val * (2 * k + 1) + oddColOffset t k i.val j.val + 1 ≤
+    (i.val + 1) * (2 * k + 1) := by
     rw [add_mul, one_mul]
     omega
   omega
@@ -500,17 +506,18 @@ private lemma oddColMagic_injective (t k : ℕ) :
   rintro ⟨i₁, j₁⟩ ⟨i₂, j₂⟩ h
   simp only [oddColMagic, Matrix.of_apply] at h
   have heq :
-      i₁.1 * (2 * k + 1) + oddColOffset t k i₁.1 j₁.1 =
-        i₂.1 * (2 * k + 1) + oddColOffset t k i₂.1 j₂.1 := by omega
-  have hc₁ : oddColOffset t k i₁.1 j₁.1 < 2 * k + 1 := oddColOffset_lt t k i₁.1 j₁.1 j₁.isLt
-  have hc₂ : oddColOffset t k i₂.1 j₂.1 < 2 * k + 1 := oddColOffset_lt t k i₂.1 j₂.1 j₂.isLt
+      i₁.val * (2 * k + 1) + oddColOffset t k i₁.val j₁.val =
+        i₂.val * (2 * k + 1) + oddColOffset t k i₂.val j₂.val := by omega
+  have hc₁ : oddColOffset t k i₁.val j₁.val < 2 * k + 1 := oddColOffset_lt t k i₁.val j₁.val j₁.isLt
+  have hc₂ : oddColOffset t k i₂.val j₂.val < 2 * k + 1 := oddColOffset_lt t k i₂.val j₂.val j₂.isLt
   have hdiv := congrArg (· / (2 * k + 1)) heq
-  rw [mul_comm i₁.1, Nat.mul_add_div (by omega), Nat.div_eq_of_lt hc₁, add_zero,
-    mul_comm i₂.1, Nat.mul_add_div (by omega), Nat.div_eq_of_lt hc₂, add_zero] at hdiv
+  rw [mul_comm i₁.val, Nat.mul_add_div (by omega), Nat.div_eq_of_lt hc₁, add_zero,
+    mul_comm i₂.val, Nat.mul_add_div (by omega), Nat.div_eq_of_lt hc₂, add_zero] at hdiv
   have hi : i₁ = i₂ := Fin.ext hdiv
   subst hi
-  have hrem : oddColOffset t k i₁.1 j₁.1 = oddColOffset t k i₁.1 j₂.1 := Nat.add_left_cancel heq
-  have hj : j₁ = j₂ := Fin.ext (oddColOffset_inj t k i₁.1 j₁.1 j₂.1 j₁.isLt j₂.isLt hrem)
+  have hrem : oddColOffset t k i₁.val j₁.val = oddColOffset t k i₁.val j₂.val :=
+    Nat.add_left_cancel heq
+  have hj : j₁ = j₂ := Fin.ext (oddColOffset_inj t k i₁.val j₁.val j₂.val j₁.isLt j₂.isLt hrem)
   rw [hj]
 
 private lemma oddColMagic_two_mul_sum_col (t k : ℕ) (j : Fin (2 * k + 1)) :
@@ -537,26 +544,26 @@ private lemma oddColMagic_two_mul_sum_col (t k : ℕ) (j : Fin (2 * k + 1)) :
         oddColMagic t k (Fin.castAdd (3 + t) i) j +
             oddColMagic t k (Fin.natAdd t (Fin.natAdd 3 (Fin.rev i))) j =
           (t + (3 + t)) * (2 * k + 1) + 1 := fun i ↦ by
-      have hi : i.1 < t := i.isLt
-      have hrevval : (Fin.rev i).1 = t - (i.1 + 1) := Fin.val_rev i
-      have hj : j.1 ≤ 2 * k := by omega
-      have hc1 : oddColOffset t k i.1 j.1 = j.1 := by
-        simp [oddColOffset, show i.1 ≤ t by omega]
-      have hc2 : oddColOffset t k (t + (3 + (t - (i.1 + 1)))) j.1 = 2 * k - j.1 := by
+      have hi : i.val < t := i.isLt
+      have hrevval : (Fin.rev i).val = t - (i.val + 1) := Fin.val_rev i
+      have hj : j.val ≤ 2 * k := by omega
+      have hc1 : oddColOffset t k i.val j.val = j.val := by
+        simp [oddColOffset, show i.val ≤ t by omega]
+      have hc2 : oddColOffset t k (t + (3 + (t - (i.val + 1)))) j.val = 2 * k - j.val := by
         unfold oddColOffset
         split_ifs <;> omega
       simp only [oddColMagic, Matrix.of_apply, Fin.val_castAdd, Fin.val_natAdd, hrevval, hc1, hc2]
-      have hrow : i.1 + (t + (3 + (t - (i.1 + 1)))) = t + (2 + t) := by omega
+      have hrow : i.val + (t + (3 + (t - (i.val + 1)))) = t + (2 + t) := by omega
       have hmul :
-          i.1 * (2 * k + 1) + (t + (3 + (t - (i.1 + 1)))) * (2 * k + 1) =
+          i.val * (2 * k + 1) + (t + (3 + (t - (i.val + 1)))) * (2 * k + 1) =
             (t + (2 + t)) * (2 * k + 1) := by
         rw [← add_mul, hrow]
-      have hmid : 1 + j.1 + 1 + (2 * k - j.1) = (2 * k + 1) + 1 := by omega
+      have hmid : 1 + j.val + 1 + (2 * k - j.val) = (2 * k + 1) + 1 := by omega
       calc
-        1 + (i.1 * (2 * k + 1) + j.1) + (1 + ((t + (3 + (t - (i.1 + 1)))) * (2 * k + 1) +
-            (2 * k - j.1)))
-            = (i.1 * (2 * k + 1) + (t + (3 + (t - (i.1 + 1)))) * (2 * k + 1)) +
-                (1 + j.1 + 1 + (2 * k - j.1)) := by ring
+        1 + (i.val * (2 * k + 1) + j.val) + (1 + ((t + (3 + (t - (i.val + 1)))) * (2 * k + 1) +
+            (2 * k - j.val)))
+            = (i.val * (2 * k + 1) + (t + (3 + (t - (i.val + 1)))) * (2 * k + 1)) +
+                (1 + j.val + 1 + (2 * k - j.val)) := by ring
         _ = (t + (2 + t)) * (2 * k + 1) + ((2 * k + 1) + 1) := by rw [hmul, hmid]
         _ = (t + (3 + t)) * (2 * k + 1) + 1 := by ring
     simp [hpair]
@@ -564,26 +571,26 @@ private lemma oddColMagic_two_mul_sum_col (t k : ℕ) (j : Fin (2 * k + 1)) :
       2 * ∑ i : Fin 3, oddColMagic t k (Fin.natAdd t (Fin.castAdd t i)) j =
         3 * ((t + (3 + t)) * (2 * k + 1) + 1) := by
     rw [Fin.sum_univ_three]
-    have hj : j.1 ≤ 2 * k := by omega
-    have hr : j.1 + (j.1 + k + 1) % (2 * k + 1) ≤ 3 * k := by
-      rw [mod_two_mul_add_one_lt k j.1 hj]
+    have hj : j.val ≤ 2 * k := by omega
+    have hr : j.val + (j.val + k + 1) % (2 * k + 1) ≤ 3 * k := by
+      rw [mod_two_mul_add_one_lt k j.val hj]
       split_ifs <;> omega
-    have h0 : oddColOffset t k (t + 0) j.1 = j.1 := by simp [oddColOffset]
-    have h1 : oddColOffset t k (t + 1) j.1 = (j.1 + k + 1) % (2 * k + 1) := by
+    have h0 : oddColOffset t k (t + 0) j.val = j.val := by simp [oddColOffset]
+    have h1 : oddColOffset t k (t + 1) j.val = (j.val + k + 1) % (2 * k + 1) := by
       simp [oddColOffset, show ¬ t + 1 ≤ t by omega]
-    have h2 : oddColOffset t k (t + 2) j.1 = 3 * k - j.1 - (j.1 + k + 1) % (2 * k + 1) := by
+    have h2 : oddColOffset t k (t + 2) j.val = 3 * k - j.val - (j.val + k + 1) % (2 * k + 1) := by
       unfold oddColOffset
       split_ifs <;> omega
     simp only [oddColMagic, Matrix.of_apply, Fin.val_natAdd, Fin.val_castAdd, Fin.val_zero,
       Fin.val_one, Fin.val_two, h0, h1, h2]
-    set r := (j.1 + k + 1) % (2 * k + 1)
-    have hcancel : j.1 + r + (3 * k - j.1 - r) = 3 * k := by omega
+    set r := (j.val + k + 1) % (2 * k + 1)
+    have hcancel : j.val + r + (3 * k - j.val - r) = 3 * k := by omega
     calc
-      2 * ((1 + ((t + 0) * (2 * k + 1) + j.1)) +
+      2 * ((1 + ((t + 0) * (2 * k + 1) + j.val)) +
           (1 + ((t + 1) * (2 * k + 1) + r)) +
-          (1 + ((t + 2) * (2 * k + 1) + (3 * k - j.1 - r))))
+          (1 + ((t + 2) * (2 * k + 1) + (3 * k - j.val - r))))
           = 2 * (3 + (t + 0) * (2 * k + 1) + (t + 1) * (2 * k + 1) + (t + 2) * (2 * k + 1) +
-              (j.1 + r + (3 * k - j.1 - r))) := by ring
+              (j.val + r + (3 * k - j.val - r))) := by ring
       _ = 2 * (3 + (t + 0) * (2 * k + 1) + (t + 1) * (2 * k + 1) + (t + 2) * (2 * k + 1) +
             3 * k) := by rw [hcancel]
       _ = 3 * ((t + (3 + t)) * (2 * k + 1) + 1) := by ring

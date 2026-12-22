@@ -64,6 +64,8 @@ in `(H.bootstrapClosure F).edges`.
   `doi:10.1007/978-1-4612-0619-4`.
 * S. Jukna, *Extremal Combinatorics*, Texts in Theoretical Computer Science, Springer, 2011,
   `doi:10.1007/978-3-642-17364-6`.
+* Weichan Liu, Xiangxiang Nie, Simón Piga, Bjarne Schülke, *Upper bounds on the running time of
+  bootstrap percolation*, arXiv:2604.22630 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 

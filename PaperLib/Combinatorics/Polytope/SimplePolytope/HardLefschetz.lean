@@ -31,6 +31,8 @@ active $(n + 1)$-normal circuit walls to an $n$-simplex (`PolytopeFlipPath`).
 * P. McMullen, *On simple polytopes*, Invent. Math. **113** (1993), 419--444.
 * V. A. Timorin, *An analogue of the Hodge--Riemannian relations for simple convex
   polytopes*, Russian Math. Surveys **54** (1999), 381--426.
+* David Allen, José J. La Luz, Guarionex Salivia, Jonathan Hardwick, *Non-detectable patterns
+  hidden within sequences of bits*, arXiv:2405.03587 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -180,12 +182,12 @@ private lemma satisfiesHodgeRiemann_of_genPos_of_facets {n N : ℕ}
   let Circuits : Finset (Finset (Fin N)) :=
     Finset.univ.filter fun C : Finset (Fin N) ↦ C.card = n + 1
   let αC : Circuits → (Fin N → ℝ) := fun C ↦
-    (exists_circuit_coeffs hgp (Finset.mem_filter.mp C.2).2).choose
+    (exists_circuit_coeffs hgp (Finset.mem_filter.mp C.property).2).choose
   have hαC_spec : ∀ C : Circuits,
-      (∀ i ∈ C.1, αC C i ≠ 0) ∧ (∀ j ∉ C.1, αC C j = 0) ∧ ∑ i ∈ C.1, αC C i • u i = 0 :=
-    fun C ↦ (exists_circuit_coeffs hgp (Finset.mem_filter.mp C.2).2).choose_spec
+      (∀ i ∈ C.val, αC C i ≠ 0) ∧ (∀ j ∉ C.val, αC C j = 0) ∧ ∑ i ∈ C.val, αC C i • u i = 0 :=
+    fun C ↦ (exists_circuit_coeffs hgp (Finset.mem_filter.mp C.property).2).choose_spec
   have hLC_ne : ∀ C : Circuits, circuitLM (αC C) ≠ 0 := fun C ↦
-    circuitLM_ne_zero (Finset.card_pos.mp (by rw [(Finset.mem_filter.mp C.2).2]; omega))
+    circuitLM_ne_zero (Finset.card_pos.mp (by rw [(Finset.mem_filter.mp C.property).2]; omega))
       (hαC_spec C).1
   have hpos_open : IsOpen {h : Fin N → ℝ | ∀ i : Fin N, 0 < h i} := by
     have heq : {h : Fin N → ℝ | ∀ i : Fin N, 0 < h i} =
@@ -197,35 +199,36 @@ private lemma satisfiesHodgeRiemann_of_genPos_of_facets {n N : ℕ}
   let U₁ : Set (Fin N → ℝ) :=
     {h | ∀ i, 0 < h i} ∩ {h | (h ∘ ι_s) ∈ T_s.cone} ∩
       ⋂ I : T_s.vertices, ⋂ j : Fin N,
-        if j ∈ I.1.image ι_s then Set.univ
-        else {h | ⟪T_s.vertexPoint I.1 (h ∘ ι_s), u j⟫ < h j}
+        if j ∈ I.val.image ι_s then Set.univ
+        else {h | ⟪T_s.vertexPoint I.val (h ∘ ι_s), u j⟫ < h j}
   have hU₁_open : IsOpen U₁ := by
     refine (hpos_open.inter (T_s.isOpen_cone.preimage
       (continuous_pi fun r ↦ continuous_apply (ι_s r)))).inter
       (isOpen_iInter_of_finite fun I ↦ isOpen_iInter_of_finite fun j ↦ ?_)
     split_ifs
     · exact isOpen_univ
-    · exact isOpen_lt (((T_s.continuous_vertexPoint I.1).comp
+    · exact isOpen_lt (((T_s.continuous_vertexPoint I.val).comp
         (continuous_pi fun r ↦ continuous_apply (ι_s r))).inner continuous_const)
           (continuous_apply j)
   have hh_s_U₁ : h_s ∈ U₁ := by
     refine ⟨⟨hh_s_pos, hh_s_cone⟩, Set.mem_iInter.mpr fun I ↦ Set.mem_iInter.mpr fun j ↦ ?_⟩
     split_ifs with hj
     · trivial
-    · exact hh_s_slack I.1 I.2 j hj
+    · exact hh_s_slack I.val I.property j hj
   let Pair := {p : Circuits × Circuits // p.1 ≠ p.2}
   let fam : Sum Circuits Pair → ((Fin N → ℝ) →ₗ[ℝ] ℝ) := Sum.elim
     (fun C ↦ circuitLM (αC C))
-    (fun p ↦ (circuitLM (αC p.1.1) h₀') • circuitLM (αC p.1.2) -
-      (circuitLM (αC p.1.2) h₀') • circuitLM (αC p.1.1))
+    (fun p ↦ (circuitLM (αC p.val.1) h₀') • circuitLM (αC p.val.2) -
+      (circuitLM (αC p.val.2) h₀') • circuitLM (αC p.val.1))
   have hfam_ne : ∀ idx, fam idx ≠ 0 := fun idx ↦ by
     cases idx with
     | inl C => exact hLC_ne C
     | inr p =>
       exact circuitLM_pair_ne_zero
-        (by rw [(Finset.mem_filter.mp p.1.1.2).2, (Finset.mem_filter.mp p.1.2.2).2])
-        (fun heq ↦ p.2 (Subtype.ext heq))
-        (hαC_spec p.1.1).2.1 (hαC_spec p.1.2).1 (hαC_spec p.1.2).2.1 (hh₀'_off p.1.1)
+        (by rw [(Finset.mem_filter.mp p.val.1.property).2,
+            (Finset.mem_filter.mp p.val.2.property).2])
+        (fun heq ↦ p.property (Subtype.ext heq))
+        (hαC_spec p.val.1).2.1 (hαC_spec p.val.2).1 (hαC_spec p.val.2).2.1 (hh₀'_off p.val.1)
   obtain ⟨h₁', ⟨⟨hh₁'_pos, hh₁'_cone⟩, hh₁'_slack_iInter⟩, hh₁'_off⟩ :=
     exists_mem_open_forall_ne_zero hU₁_open ⟨h_s, hh_s_U₁⟩ fam hfam_ne
   have hh₁'_slack : ∀ I ∈ T_s.vertices, ∀ j : Fin N, j ∉ I.image ι_s →
@@ -407,7 +410,7 @@ private lemma satisfiesHodgeRiemann_of_genPos_of_facets {n N : ℕ}
     have hw_Ioo : w ∈ Set.Ioo (0 : ℝ) 1 := hW_sub w hwW
     have hw_Icc : w ∈ Set.Icc (0 : ℝ) 1 := ⟨hw_Ioo.1.le, hw_Ioo.2.le⟩
     obtain ⟨C, hCw0⟩ := (hmem_W_iff w hw_Icc).mp hwW
-    have hCcard : C.1.card = n + 1 := (Finset.mem_filter.mp C.2).2
+    have hCcard : C.val.card = n + 1 := (Finset.mem_filter.mp C.property).2
     have hC_uniq : ∀ C' : Circuits, circuitLM (αC C') (γ w) = 0 → C' = C := fun C' hC'0 ↦ by
       by_contra hne; exact hγ_no_pair C' C hne w ⟨hC'0, hCw0⟩
     have hslope_ne : circuitLM (αC C) h₁' - circuitLM (αC C) h₀' ≠ 0 := fun h0 ↦ by
@@ -416,11 +419,11 @@ private lemma satisfiesHodgeRiemann_of_genPos_of_facets {n N : ℕ}
       exact hh₀'_off C (by linarith)
     let α : Fin N → ℝ :=
       if circuitLM (αC C) h₁' - circuitLM (αC C) h₀' < 0 then αC C else -αC C
-    have hα_ne : ∀ i ∈ C.1, α i ≠ 0 := fun i hi ↦ by
+    have hα_ne : ∀ i ∈ C.val, α i ≠ 0 := fun i hi ↦ by
       dsimp only [α]; split_ifs <;> simp [(hαC_spec C).1 i hi]
-    have hα_out : ∀ j ∉ C.1, α j = 0 := fun j hj ↦ by
+    have hα_out : ∀ j ∉ C.val, α j = 0 := fun j hj ↦ by
       dsimp only [α]; split_ifs <;> simp [(hαC_spec C).2.1 j hj]
-    have hα_dep : ∑ i ∈ C.1, α i • u i = 0 := by
+    have hα_dep : ∑ i ∈ C.val, α i • u i = 0 := by
       dsimp only [α]; split_ifs
       · exact (hαC_spec C).2.2
       · simp [(hαC_spec C).2.2]
@@ -444,10 +447,10 @@ private lemma satisfiesHodgeRiemann_of_genPos_of_facets {n N : ℕ}
     obtain ⟨x_star, hx_star⟩ :=
       (circuitLM_eq_zero_iff hn1 hgp hCcard hα_ne hα_out hα_dep (γ w)).mp hα_w
     by_cases hx_mem : x_star ∈ halfspacePolytope u (γ w)
-    · have hx_out : ∀ j ∉ C.1, ⟪x_star, u j⟫ < γ w j := fun j hj ↦
+    · have hx_out : ∀ j ∉ C.val, ⟪x_star, u j⟫ < γ w j := fun j hj ↦
         lt_of_le_of_ne (hx_mem j) fun heq ↦ by
-          obtain ⟨k, hk⟩ := Finset.card_pos.mp (by omega : 0 < C.1.card)
-          let C' : Finset (Fin N) := insert j (C.1.erase k)
+          obtain ⟨k, hk⟩ := Finset.card_pos.mp (by omega : 0 < C.val.card)
+          let C' : Finset (Fin N) := insert j (C.val.erase k)
           have hC'card : C'.card = n + 1 := by
             rw [Finset.card_insert_of_notMem (fun h ↦ hj (Finset.mem_of_mem_erase h)),
               Finset.card_erase_of_mem hk, hCcard]; omega
@@ -458,26 +461,26 @@ private lemma satisfiesHodgeRiemann_of_genPos_of_facets {n N : ℕ}
                 rcases Finset.mem_insert.mp hi with rfl | hi'
                 · exact heq
                 · exact hx_star i (Finset.mem_of_mem_erase hi')⟩
-          have hCeq : C' = C.1 := congrArg Subtype.val (hC_uniq C'sub h0)
+          have hCeq : C' = C.val := congrArg Subtype.val (hC_uniq C'sub h0)
           exact hj (hCeq ▸ Finset.mem_insert_self j _)
-      let Vext : Finset (Finset (Fin N)) := (feasibleVerts u (γ w)).filter fun I ↦ ¬ I ⊆ C.1
+      let Vext : Finset (Finset (Fin N)) := (feasibleVerts u (γ w)).filter fun I ↦ ¬ I ⊆ C.val
       have hW_other : ∀ᶠ t in nhds w, ∀ w' ∈ W, w' ≠ w → t ≠ w' := by
-        have hall : ∀ᶠ t in nhds w, ∀ w' : W, w'.1 ≠ w → t ≠ w'.1 :=
+        have hall : ∀ᶠ t in nhds w, ∀ w' : W, w'.val ≠ w → t ≠ w'.val :=
           Filter.eventually_all.mpr fun w' ↦ by
-            by_cases hne : w'.1 ≠ w
+            by_cases hne : w'.val ≠ w
             · exact (continuousAt_id.eventually_ne hne.symm).mono fun _ ht _ ↦ ht
             · exact Filter.Eventually.of_forall fun _ h ↦ (hne h).elim
         exact hall.mono fun t ht w' hw' hne ↦ ht ⟨w', hw'⟩ hne
       have hI_ev : ∀ᶠ t in nhds w, ∀ I : Finset (Fin N), (hI : I.card = n) →
-          (¬ I ⊆ C.1 → (I ∈ feasibleVerts u (γ t) ↔ I ∈ Vext)) ∧
-          (I ⊆ C.1 → ∀ j ∉ C.1, ⟪framePointLM hn1 u hI (hgp I hI) (γ t), u j⟫ < γ t j) := by
+          (¬ I ⊆ C.val → (I ∈ feasibleVerts u (γ t) ↔ I ∈ Vext)) ∧
+          (I ⊆ C.val → ∀ j ∉ C.val, ⟪framePointLM hn1 u hI (hgp I hI) (γ t), u j⟫ < γ t j) := by
         rw [Filter.eventually_all]; intro I
         by_cases hIc : I.card = n
-        · by_cases hIC : I ⊆ C.1
-          · have hall_j : ∀ᶠ t in nhds w, ∀ j ∉ C.1,
+        · by_cases hIC : I ⊆ C.val
+          · have hall_j : ∀ᶠ t in nhds w, ∀ j ∉ C.val,
                 ⟪framePointLM hn1 u hIc (hgp I hIc) (γ t), u j⟫ < γ t j := by
               rw [Filter.eventually_all]; intro j
-              by_cases hj : j ∈ C.1
+              by_cases hj : j ∈ C.val
               · exact Filter.Eventually.of_forall fun _ h ↦ (h hj).elim
               · have hxI : framePointLM hn1 u hIc (hgp I hIc) (γ w) = x_star :=
                   (eq_framePointLM_of_inner_eq hn1 u hIc (hgp I hIc)
@@ -501,7 +504,7 @@ private lemma satisfiesHodgeRiemann_of_genPos_of_facets {n N : ℕ}
                     rcases Finset.mem_insert.mp hi with rfl | hi'
                     · exact heq
                     · exact inner_framePointLM_eq hn1 u hIc (hgp I hIc) (γ w) hi'⟩
-              have hCeq : C' = C.1 := congrArg Subtype.val (hC_uniq C's h0)
+              have hCeq : C' = C.val := congrArg Subtype.val (hC_uniq C's h0)
               exact hIC (hCeq ▸ Finset.subset_insert j I)
             by_cases hI_in : I ∈ Vext
             · have hsl : ∀ j ∉ I, ⟪xI, u j⟫ < γ w j := fun j hj ↦ by
@@ -555,33 +558,34 @@ private lemma satisfiesHodgeRiemann_of_genPos_of_facets {n N : ℕ}
       have hδpos : 0 < δ := lt_min hδ₀pos (lt_min hw_Ioo.1 (sub_pos.mpr hw_Ioo.2))
       have hside_verts : ∀ (t : ℝ) (sgn : ℝ), (sgn = 1 ∨ sgn = -1) →
           dist t w < δ₀ → 0 < sgn * circuitLM α (γ t) →
-          feasibleVerts u (γ t) = Vext ∪ (C.1.filter fun i ↦ 0 < sgn * α i).image (C.1.erase ·) :=
+          feasibleVerts u (γ t) =
+              Vext ∪ (C.val.filter fun i ↦ 0 < sgn * α i).image (C.val.erase ·) :=
         fun t sgn hsgn hdt hsgn_pos ↦ by
           obtain ⟨_, hI_t⟩ := hδ₀ hdt
           ext I; simp only [Finset.mem_union, Finset.mem_image, Finset.mem_filter]
-          by_cases hIC : I ⊆ C.1
+          by_cases hIC : I ⊆ C.val
           · have hnotV : I ∉ Vext := fun h ↦ (Finset.mem_filter.mp h).2 hIC
             simp only [hnotV, false_or]
             constructor
             · intro hI_f
               obtain ⟨hIc, y, _, hyI, hy_out⟩ := mem_feasibleVerts_iff.mp hI_f
-              have hdiff_c : (C.1 \ I).card = 1 := by
+              have hdiff_c : (C.val \ I).card = 1 := by
                 rw [Finset.card_sdiff, Finset.inter_eq_left.mpr hIC, hCcard, hIc]; omega
               obtain ⟨k, hk_eq⟩ := Finset.card_eq_one.mp hdiff_c
-              have hkC : k ∈ C.1 := (Finset.mem_sdiff.mp (hk_eq ▸ Finset.mem_singleton_self k)).1
+              have hkC : k ∈ C.val := (Finset.mem_sdiff.mp (hk_eq ▸ Finset.mem_singleton_self k)).1
               have hkI : k ∉ I := (Finset.mem_sdiff.mp (hk_eq ▸ Finset.mem_singleton_self k)).2
-              have hIeq : I = C.1.erase k := by
+              have hIeq : I = C.val.erase k := by
                 ext i; constructor
                 · intro hi; exact Finset.mem_erase.mpr ⟨fun h ↦ hkI (h ▸ hi), hIC hi⟩
                 · intro hi; obtain ⟨hne, hiC⟩ := Finset.mem_erase.mp hi
                   by_contra hiI
-                  have : i ∈ C.1 \ I := Finset.mem_sdiff.mpr ⟨hiC, hiI⟩
+                  have : i ∈ C.val \ I := Finset.mem_sdiff.mpr ⟨hiC, hiI⟩
                   rw [hk_eq, Finset.mem_singleton] at this; exact hne this
               have hident : α k * (γ t k - ⟪y, u k⟫) = circuitLM α (γ t) := by
-                rw [circuitLM_eq_sum_on_support hα_out, ← Finset.add_sum_erase C.1 _ hkC]
-                have h0 : ⟪y, ∑ i ∈ C.1, α i • u i⟫ = 0 := by rw [hα_dep, inner_zero_right]
-                rw [inner_sum, ← Finset.add_sum_erase C.1 _ hkC, real_inner_smul_right] at h0
-                have her : ∑ i ∈ C.1.erase k, ⟪y, α i • u i⟫ = ∑ i ∈ C.1.erase k, α i * γ t i :=
+                rw [circuitLM_eq_sum_on_support hα_out, ← Finset.add_sum_erase C.val _ hkC]
+                have h0 : ⟪y, ∑ i ∈ C.val, α i • u i⟫ = 0 := by rw [hα_dep, inner_zero_right]
+                rw [inner_sum, ← Finset.add_sum_erase C.val _ hkC, real_inner_smul_right] at h0
+                have her : ∑ i ∈ C.val.erase k, ⟪y, α i • u i⟫ = ∑ i ∈ C.val.erase k, α i * γ t i :=
                   Finset.sum_congr rfl fun i hi ↦ by
                     rw [real_inner_smul_right, hyI i (hIeq ▸ hi)]
                 rw [her] at h0; linarith
@@ -589,32 +593,32 @@ private lemma satisfiesHodgeRiemann_of_genPos_of_facets {n N : ℕ}
                 rw [← hident]; ring
               exact ⟨k, ⟨hkC, by nlinarith [hy_out k hkI]⟩, hIeq.symm⟩
             · rintro ⟨k, ⟨hkC, hαk⟩, rfl⟩
-              have hIc : (C.1.erase k).card = n := by
+              have hIc : (C.val.erase k).card = n := by
                 rw [Finset.card_erase_of_mem hkC, hCcard]; omega
               let y := framePointLM hn1 u hIc (hgp _ hIc) (γ t)
               have hident : α k * (γ t k - ⟪y, u k⟫) = circuitLM α (γ t) := by
-                rw [circuitLM_eq_sum_on_support hα_out, ← Finset.add_sum_erase C.1 _ hkC]
-                have h0 : ⟪y, ∑ i ∈ C.1, α i • u i⟫ = 0 := by rw [hα_dep, inner_zero_right]
-                rw [inner_sum, ← Finset.add_sum_erase C.1 _ hkC, real_inner_smul_right] at h0
-                have her : ∑ i ∈ C.1.erase k, ⟪y, α i • u i⟫ = ∑ i ∈ C.1.erase k, α i * γ t i :=
+                rw [circuitLM_eq_sum_on_support hα_out, ← Finset.add_sum_erase C.val _ hkC]
+                have h0 : ⟪y, ∑ i ∈ C.val, α i • u i⟫ = 0 := by rw [hα_dep, inner_zero_right]
+                rw [inner_sum, ← Finset.add_sum_erase C.val _ hkC, real_inner_smul_right] at h0
+                have her : ∑ i ∈ C.val.erase k, ⟪y, α i • u i⟫ = ∑ i ∈ C.val.erase k, α i * γ t i :=
                   Finset.sum_congr rfl fun i hi ↦ by
                     rw [real_inner_smul_right, inner_framePointLM_eq hn1 u hIc (hgp _ hIc) (γ t) hi]
                 rw [her] at h0; linarith
               have hmul : (sgn * α k) * (γ t k - ⟪y, u k⟫) = sgn * circuitLM α (γ t) := by
                 rw [← hident]; ring
               have hy_k : ⟪y, u k⟫ < γ t k := by nlinarith
-              have hy_out : ∀ j ∉ C.1.erase k, ⟪y, u j⟫ < γ t j := fun j hj ↦ by
+              have hy_out : ∀ j ∉ C.val.erase k, ⟪y, u j⟫ < γ t j := fun j hj ↦ by
                 by_cases hjk : j = k
                 · exact hjk ▸ hy_k
-                · exact (hI_t (C.1.erase k) hIc).2 (Finset.erase_subset k C.1) j
+                · exact (hI_t (C.val.erase k) hIc).2 (Finset.erase_subset k C.val) j
                     fun hjC ↦ hj (Finset.mem_erase.mpr ⟨hjk, hjC⟩)
               exact mem_feasibleVerts_iff.mpr ⟨hIc, y, fun j ↦ by
-                by_cases hj : j ∈ C.1.erase k
+                by_cases hj : j ∈ C.val.erase k
                 · exact (inner_framePointLM_eq hn1 u hIc (hgp _ hIc) (γ t) hj).le
                 · exact (hy_out j hj).le,
                 fun i hi ↦ inner_framePointLM_eq hn1 u hIc (hgp _ hIc) (γ t) hi, hy_out⟩
-          · have hnotC : ¬ ∃ k, (k ∈ C.1 ∧ 0 < sgn * α k) ∧ C.1.erase k = I :=
-              fun ⟨k, _, heq⟩ ↦ hIC (heq ▸ Finset.erase_subset k C.1)
+          · have hnotC : ¬ ∃ k, (k ∈ C.val ∧ 0 < sgn * α k) ∧ C.val.erase k = I :=
+              fun ⟨k, _, heq⟩ ↦ hIC (heq ▸ Finset.erase_subset k C.val)
             simp only [hnotC, or_false]
             by_cases hIc : I.card = n
             · exact (hI_t I hIc).1 hIC
@@ -644,10 +648,10 @@ private lemma satisfiesHodgeRiemann_of_genPos_of_facets {n N : ℕ}
       have hα_m : 0 < circuitLM α (γ (w - ε)) := by rw [hα_t]; nlinarith
       have hα_p : circuitLM α (γ (w + ε)) < 0 := by rw [hα_t]; nlinarith
       have hVm_eq : feasibleVerts u (γ (w - ε)) =
-          Vext ∪ (C.1.filter fun i ↦ 0 < α i).image (C.1.erase ·) := by
+          Vext ∪ (C.val.filter fun i ↦ 0 < α i).image (C.val.erase ·) := by
         simpa [one_mul] using hside_verts (w - ε) 1 (Or.inl rfl) hdm (by linarith)
       have hVp_eq : feasibleVerts u (γ (w + ε)) =
-          Vext ∪ (C.1.filter fun i ↦ α i < 0).image (C.1.erase ·) := by
+          Vext ∪ (C.val.filter fun i ↦ α i < 0).image (C.val.erase ·) := by
         have h1 := hside_verts (w + ε) (-1) (Or.inr rfl) hdp (by linarith)
         simpa [neg_one_mul, Left.neg_pos_iff] using h1
       have hseg_helper : ∀ {M : ℕ} (T' : SimplePolytopeType n M) (ι' : Fin M → Fin N)
@@ -655,7 +659,7 @@ private lemma satisfiesHodgeRiemann_of_genPos_of_facets {n N : ℕ}
           (hc' : (γ (w - ε) ∘ ι') ∈ T'.cone ∨ (γ (w + ε) ∘ ι') ∈ T'.cone)
           (hcone_ne : T'.cone.Nonempty) (sgn : ℝ) (hsgn : sgn = 1 ∨ sgn = -1)
           (hv' : T'.vertices.image (fun I ↦ I.image ι') =
-            Vext ∪ (C.1.filter fun i ↦ 0 < sgn * α i).image (C.1.erase ·)),
+            Vext ∪ (C.val.filter fun i ↦ 0 < sgn * α i).image (C.val.erase ·)),
           ∀ s ∈ Set.Ico (0 : ℝ) 1,
             ((1 - s) • γ (w - sgn * ε) + s • γ w) ∘ ι' ∈ T'.cone :=
         fun T' ι' hι' hu' _ hne sgn hsgn hv' s hs ↦ by
@@ -711,9 +715,9 @@ private lemma satisfiesHodgeRiemann_of_genPos_of_facets {n N : ℕ}
         have h0 : circuitLM (αC C's) (γ w) = 0 :=
           (circuitLM_eq_zero_iff hn1 hgp hC'card (hαC_spec C's).1 (hαC_spec C's).2.1
             (hαC_spec C's).2.2 (γ w)).mpr ⟨y, fun i hi ↦ (Finset.mem_filter.mp (hC'sub hi)).2⟩
-        have hCeq : C' = C.1 := congrArg Subtype.val (hC_uniq C's h0)
-        obtain ⟨k, hk⟩ := Finset.card_pos.mp (by omega : 0 < C.1.card)
-        have hIc : (C.1.erase k).card = n := by rw [Finset.card_erase_of_mem hk, hCcard]; omega
+        have hCeq : C' = C.val := congrArg Subtype.val (hC_uniq C's h0)
+        obtain ⟨k, hk⟩ := Finset.card_pos.mp (by omega : 0 < C.val.card)
+        have hIc : (C.val.erase k).card = n := by rw [Finset.card_erase_of_mem hk, hCcard]; omega
         have hy_eq : y = x_star := by
           rw [eq_framePointLM_of_inner_eq hn1 u hIc (hgp _ hIc)
               (fun i hi ↦

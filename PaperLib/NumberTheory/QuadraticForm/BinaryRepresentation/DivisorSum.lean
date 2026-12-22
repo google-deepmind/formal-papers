@@ -26,6 +26,11 @@ sharpness witnesses on `TauCeti.BinaryQuadraticForm ℤ`.
   `TauCeti.BinaryQuadraticForm.equivModRootFinset_mk_one_zero_one_five_and_three`: concrete
   split/inert, universal-bound (`12`), imprimitive-bound (`6`), and modular-root non-vacuity and
   sharpness witnesses.
+
+## References
+
+* Christian Aebi, Grant Cairns, *Following in Yiu's Footsteps but on the Eisenstein Lattice*,
+  arXiv:2309.13551 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

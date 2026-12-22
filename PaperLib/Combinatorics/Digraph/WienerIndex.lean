@@ -7,7 +7,10 @@ public import PaperLib.Combinatorics.SimpleGraph.TransitiveOrientation
 public import PaperLib.Combinatorics.SimpleGraph.TreeSplitting
 public import PaperLib.Combinatorics.SimpleGraph.WienerIndex
 public import PaperLib.Combinatorics.StructuralDecomposition.TreeMedian
-public import TauCeti.Combinatorics.SimpleGraph.PathGraph
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.Counting
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.LapSpectrum
 
 /-!
 # Directed Wiener Index, Transitive Orientations, and Core Vertices of Trees
@@ -70,6 +73,11 @@ finite trees:
 - `Digraph.zigZagPathFinFour`, `Digraph.monotonePathFinFour`,
   `Digraph.pathGraph_four_orientation_witnesses`,
   `Digraph.exists_fin_two_isLoopless_wienerIndex_eq_arcCount_not_isTransitive`
+
+## References
+
+* Peter Dankelmann, *On the Wiener Index of Orientations of Graphs*, arXiv:2209.08946 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1421,7 +1429,8 @@ theorem pathGraph_four_orientation_witnesses :
     exact fun u v ↦ ⟨fun h ↦ by induction h with | refl => exact le_rfl | tail _ hadj ih =>
       have hadj' : (_ : ℕ) + 1 = (_ : ℕ) := hadj; exact ih.trans (by omega),
       fun huv ↦ by obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le huv
-                   exact (show v = ⟨u.1 + d, by omega⟩ from Fin.ext hd) ▸ aux d u.1 u.2 (by omega)⟩
+                   exact (show v =
+                       ⟨u.val + d, by omega⟩ from Fin.ext hd) ▸ aux d u.val u.isLt (by omega)⟩
   have hcore2 : monotonePathFinFour.HasCoreVertex :=
     ⟨0, fun u ↦ .inr ((hreach 0 u).mpr (Fin.zero_le u))⟩
   have hw2 : monotonePathFinFour.wienerIndex = 10 := by

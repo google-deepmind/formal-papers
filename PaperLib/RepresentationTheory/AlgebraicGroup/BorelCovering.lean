@@ -8,7 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Basic
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Basic
 public import TauCeti.Algebra.AlgebraicGroup.FiniteType.CommHopfAlgCat
-public import TauCeti.Algebra.AlgebraicGroup.Hopf.Conjugation
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.Conjugation.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.Conjugation.Coaction
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.IdentityComponent
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Smooth.CommHopfAlgCat
@@ -37,7 +38,10 @@ import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
 import TauCeti.AlgebraicGeometry.AugmentationPoint.ClosedPoints
-import TauCeti.AlgebraicGeometry.Morphisms.FiniteType
+import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Affine
+import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.DominantPart
+import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Over
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.LinearAction
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricBaseChange
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
@@ -182,7 +186,7 @@ private lemma moduleFinite_cotangentSpace {k H : Type u} [Field k] [CommRing H]
   obtain ⟨x, rfl⟩ := (TauCeti.Bialgebra.AugmentationIdeal k H).toCotangent_surjective v
   rw [← TauCeti.Bialgebra.cotangentMap_augmentation]
   have hx : (x : H) ∈ Submodule.span H (s : Set H) := by
-    rw [hs]; exact x.2
+    rw [hs]; exact x.property
   rw [Submodule.mem_span_finset] at hx
   obtain ⟨c, -, hc⟩ := hx
   rw [← hc, map_sum, Finset.coe_image]
@@ -227,13 +231,13 @@ private lemma exists_regular_torus_point {k : Type u} [Field k] [IsAlgClosed k]
     simp [P, map_prod]]
   exact Finset.prod_eq_zero hαS (by simp [h1])
 
-private lemma toConv_comp_rightTranslationAlgEquiv {k : Type u} [CommRing k]
+private lemma toConv_comp_rightTranslationAlgAut {k : Type u} [CommRing k]
     {H : Type u} [CommRing H] [HopfAlgebra k H]
     {A : Type*} [CommRing A] [Algebra k A]
     (f : WithConv (H →ₐ[k] A)) (g : WithConv (H →ₐ[k] k)) :
-    WithConv.toConv (f.ofConv.comp (TauCeti.HopfAlgebra.rightTranslationAlgEquiv g).toAlgHom) =
+    WithConv.toConv (f.ofConv.comp (TauCeti.HopfAlgebra.rightTranslationAlgAut g).toAlgHom) =
       f * AlgHom.mapValue (Algebra.ofId k A) g := by
-  rw [TauCeti.HopfAlgebra.rightTranslationAlgEquiv_toAlgHom]
+  rw [TauCeti.HopfAlgebra.rightTranslationAlgAut_toAlgHom]
   apply WithConv.ofConv_injective
   ext x
   change f.ofConv (TauCeti.HopfAlgebra.rightTranslationAlgHom g x) =
@@ -249,9 +253,9 @@ private noncomputable def translatedConjAlgHom {k : Type u} [CommRing k]
     (tG : WithConv (H →ₐ[k] k)) (tB : WithConv ((H ⧸ B.toIdeal) →ₐ[k] k)) :
     H →ₐ[k] H ⊗[k] (H ⧸ B.toIdeal) :=
   (Algebra.TensorProduct.map (AlgHom.id k H)
-      (TauCeti.HopfAlgebra.rightTranslationAlgEquiv tB).toAlgHom).comp
+      (TauCeti.HopfAlgebra.rightTranslationAlgAut tB).toAlgHom).comp
     ((conjugationQuotientAlgHom B).comp
-      (TauCeti.HopfAlgebra.rightTranslationAlgEquiv tG⁻¹).toAlgHom)
+      (TauCeti.HopfAlgebra.rightTranslationAlgAut tG⁻¹).toAlgHom)
 
 private lemma productMap_comp_translatedConjAlgHom {k : Type u} [CommRing k]
     {H : Type u} [CommRing H] [HopfAlgebra k H] (B : TauCeti.HopfIdeal k H)
@@ -269,14 +273,14 @@ private lemma productMap_comp_translatedConjAlgHom {k : Type u} [CommRing k]
   have h1 :
       (Algebra.TensorProduct.productMap x.ofConv b.ofConv).comp
           (Algebra.TensorProduct.map (AlgHom.id k H)
-            (TauCeti.HopfAlgebra.rightTranslationAlgEquiv tB).toAlgHom) =
+            (TauCeti.HopfAlgebra.rightTranslationAlgAut tB).toAlgHom) =
         Algebra.TensorProduct.productMap x.ofConv (b * tBA).ofConv := by
     apply Algebra.TensorProduct.ext <;> ext a
     · simp
     · simp only [AlgHom.comp_apply, AlgHom.coe_restrictScalars',
         Algebra.TensorProduct.includeRight_apply, Algebra.TensorProduct.map_tmul,
         Algebra.TensorProduct.productMap_apply_tmul, map_one, one_mul]
-      have hb := congrArg (fun u ↦ u.ofConv a) (toConv_comp_rightTranslationAlgEquiv b tB)
+      have hb := congrArg (fun u ↦ u.ofConv a) (toConv_comp_rightTranslationAlgAut b tB)
       simpa [tBA] using hb
   have hmap_tB :
       BialgHom.mapDomain (Bialgebra.Quotient.mkBialgHom B.toIdeal) tBA = tGA := by
@@ -292,7 +296,7 @@ private lemma productMap_comp_translatedConjAlgHom {k : Type u} [CommRing k]
         BialgHom.mapDomain (Bialgebra.Quotient.mkBialgHom B.toIdeal) b * tGA := by
     rw [map_mul, hmap_tB]
   rw [hmul]
-  have h2 := congrArg WithConv.ofConv (toConv_comp_rightTranslationAlgEquiv
+  have h2 := congrArg WithConv.ofConv (toConv_comp_rightTranslationAlgAut
     (x * (BialgHom.mapDomain (Bialgebra.Quotient.mkBialgHom B.toIdeal) b * tGA) * x⁻¹) tG⁻¹)
   simpa only [map_inv, tGA, mul_assoc] using h2
 
@@ -395,9 +399,7 @@ private lemma adDerivation_cotangentLinearEquiv_of_mem_adjointWeightSpace
     rw [Derivation.algEquivSelf_cotangentLinearEquiv_apply,
       Derivation.algEquivSelf_tangentScalarExtensionEquiv_tmul_apply]
     simp
-  rw [h1, ← Derivation.tangentScalarExtensionEquiv_adjointAction (CommAlgCat.of k k)
-      (BialgHom.mapDomain π t),
-    ← Derivation.adjointComodule_endOfPoint_eq_adjointAction (CommAlgCat.of k k)
+  rw [h1, ← Derivation.tangentScalarExtensionEquiv_adjointComodule_endOfPoint (CommAlgCat.of k k)
       (BialgHom.mapDomain π t)]
   have hmap : (BialgHom.mapDomain π t).ofConv = t.ofConv.comp (π : H →ₐ[k] MonoidAlgebra k X) := by
     ext a; simp [BialgHom.mapDomain_apply]
@@ -606,7 +608,7 @@ theorem conjugationQuotientAlgHom_injective_of_le_centralizer
         have hy_mem : tε * xv⁻¹ * tε⁻¹ ∈ TauCeti.tangentKer k H.obj.X k := by
           rw [TauCeti.tangentKer_def, MonoidHom.mem_ker, map_mul, map_mul, map_inv, map_inv]
           have hx1 : TauCeti.dualNumberReduction k H.obj.X k xv = 1 := by
-            have hxmem : xv ∈ TauCeti.tangentKer k H.obj.X k := xε.2
+            have hxmem : xv ∈ TauCeti.tangentKer k H.obj.X k := xε.property
             rw [TauCeti.tangentKer_def, MonoidHom.mem_ker] at hxmem
             exact hxmem
           rw [hx1, inv_one, mul_one, mul_inv_cancel]
@@ -712,19 +714,19 @@ theorem conjugationQuotientAlgHom_injective_of_le_centralizer
   intro a₁ a₂ ha
   have h1 :
       (Algebra.TensorProduct.map (AlgHom.id k H.obj.X)
-        (TauCeti.HopfAlgebra.rightTranslationAlgEquiv tB).toAlgHom)
+        (TauCeti.HopfAlgebra.rightTranslationAlgAut tB).toAlgHom)
         (conjugationQuotientAlgHom B a₁) =
       (Algebra.TensorProduct.map (AlgHom.id k H.obj.X)
-        (TauCeti.HopfAlgebra.rightTranslationAlgEquiv tB).toAlgHom)
+        (TauCeti.HopfAlgebra.rightTranslationAlgAut tB).toAlgHom)
         (conjugationQuotientAlgHom B a₂) :=
     congrArg _ ha
-  let eG := TauCeti.HopfAlgebra.rightTranslationAlgEquiv tG⁻¹
+  let eG := TauCeti.HopfAlgebra.rightTranslationAlgAut tG⁻¹
   have h2 : ν (eG.symm a₁) = ν (eG.symm a₂) := by
     change (Algebra.TensorProduct.map (AlgHom.id k H.obj.X)
-        (TauCeti.HopfAlgebra.rightTranslationAlgEquiv tB).toAlgHom)
+        (TauCeti.HopfAlgebra.rightTranslationAlgAut tB).toAlgHom)
         (conjugationQuotientAlgHom B (eG (eG.symm a₁))) =
       (Algebra.TensorProduct.map (AlgHom.id k H.obj.X)
-        (TauCeti.HopfAlgebra.rightTranslationAlgEquiv tB).toAlgHom)
+        (TauCeti.HopfAlgebra.rightTranslationAlgAut tB).toAlgHom)
         (conjugationQuotientAlgHom B (eG (eG.symm a₂)))
     rw [AlgEquiv.apply_symm_apply, AlgEquiv.apply_symm_apply]
     exact h1
@@ -1085,7 +1087,7 @@ private lemma lift_comp_projActionMap {k H N : Type u} [Field k] [CommRing H]
           (TauCeti.Comodule.basePointsRepresentation (H := H) N g).dualMap) φ
       simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply] at hmapH hmapk
       rw [SymmetricAlgebra.scalarTensorBialgEquiv_tmul_ι, hmapH, hmapk,
-        LinearEquiv.coe_coe, evalSymGradedRingHom_ι, evalDual_dualActionEquiv_one_tmul]
+        LinearEquiv.coe_toLinearMap, evalSymGradedRingHom_ι, evalDual_dualActionEquiv_one_tmul]
     exact AlgHom.congr_fun halg s
   congr 1
 

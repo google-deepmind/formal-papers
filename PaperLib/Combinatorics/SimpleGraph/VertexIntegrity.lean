@@ -146,9 +146,9 @@ theorem IsVertexIntegritySeparator.induce {G : SimpleGraph V} {S A : Set V} {k :
     exact Set.ncard_le_ncard himg h.1
   refine ⟨hSfin, hScard.trans h.2.1, fun C ↦ ?_⟩
   let emb : ((G.induce A).induce (((↑) : A → V) ⁻¹' S)ᶜ) →g G.induce Sᶜ :=
-    ⟨fun x ↦ ⟨x.1.1, x.2⟩, fun hadj ↦ hadj⟩
+    ⟨fun x ↦ ⟨x.val.val, x.property⟩, fun hadj ↦ hadj⟩
   have hemb_inj : Function.Injective emb := fun x y hxy ↦
-    Subtype.ext (Subtype.ext (congrArg (fun z : ↑Sᶜ ↦ z.1) hxy))
+    Subtype.ext (Subtype.ext (congrArg (fun z : ↑Sᶜ ↦ z.val) hxy))
   let C' : (G.induce Sᶜ).ConnectedComponent := C.map emb
   have hsupp : emb '' C.supp ⊆ C'.supp := by
     rintro _ ⟨x, hx, rfl⟩
@@ -176,10 +176,11 @@ private lemma Iso.hasVertexIntegrityLe_imp {G : SimpleGraph V} {H : SimpleGraph 
   · rwa [Set.ncard_image_of_injective S e.injective]
   · let eC : (H.induce (e '' S)ᶜ) ≃g (G.induce Sᶜ) :=
       { toEquiv :=
-          { toFun := fun x ↦ ⟨e.symm x.1, fun hv ↦ x.2 ⟨e.symm x.1, hv, e.apply_symm_apply x.1⟩⟩
-            invFun := fun x ↦ ⟨e x.1, fun ⟨u, hu, heu⟩ ↦ x.2 (e.injective heu ▸ hu)⟩
-            left_inv := fun x ↦ Subtype.ext (e.apply_symm_apply x.1)
-            right_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1) }
+          { toFun := fun x ↦ ⟨e.symm x.val, fun hv ↦ x.property ⟨e.symm x.val, hv,
+            e.apply_symm_apply x.val⟩⟩
+            invFun := fun x ↦ ⟨e x.val, fun ⟨u, hu, heu⟩ ↦ x.property (e.injective heu ▸ hu)⟩
+            left_inv := fun x ↦ Subtype.ext (e.apply_symm_apply x.val)
+            right_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val) }
         map_rel_iff' := fun {a b} ↦ e.symm.map_rel_iff }
     let C' : (G.induce Sᶜ).ConnectedComponent := C.map eC.toHom
     have hsupp : eC '' C.supp = C'.supp := by
@@ -217,7 +218,7 @@ theorem hasVertexIntegrityLe_natCard [Finite V] (G : SimpleGraph V) :
     HasVertexIntegrityLe G (Nat.card V) := by
   refine ⟨Set.univ, Set.finite_univ, by rw [Set.ncard_univ], fun C ↦ ?_⟩
   exfalso
-  exact C.out.2 (Set.mem_univ _)
+  exact C.out.property (Set.mem_univ _)
 
 /-- Every finite graph attains its vertex integrity. -/
 theorem hasVertexIntegrityLe_vertexIntegrity [Finite V] (G : SimpleGraph V) :
@@ -356,8 +357,8 @@ theorem hasVertexIntegrityLe_of_isVertexCover [Finite V] {G : SimpleGraph V} {S 
       cases p with
       | nil => rfl
       | @cons _ w _ hadj _ =>
-        have hmem : C.out.1 ∈ S ∨ w.1 ∈ S := hS hadj
-        exact (hmem.elim C.out.2 w.2).elim
+        have hmem : C.out.val ∈ S ∨ w.val ∈ S := hS hadj
+        exact (hmem.elim C.out.property w.property).elim
     · rintro rfl
       exact Quot.out_eq C
   rw [hsub, Set.ncard_singleton]
@@ -400,8 +401,8 @@ theorem exists_connected_subset_of_component_gt {G : SimpleGraph V}
     refine ⟨{v}, by simp, by simpa using hv, ?_⟩
     have : Nonempty ↥(({v} : Finset V) : Set V) := ⟨⟨v, by simp⟩⟩
     refine ⟨fun x y ↦ ?_⟩
-    have hx : x.1 = v := by simpa using x.2
-    have hy : y.1 = v := by simpa using y.2
+    have hx : x.val = v := by simpa using x.property
+    have hy : y.val = v := by simpa using y.property
     have hxy : x = y := Subtype.ext (hx.trans hy.symm)
     rw [hxy]
   | succ b ih =>
@@ -455,14 +456,14 @@ theorem exists_connected_subset_of_component_gt {G : SimpleGraph V}
       have hreach_x : ∀ z : ↥((insert y T : Finset V) : Set V),
           (G.induce ((insert y T : Finset V) : Set V)).Reachable ⟨x, hxIns⟩ z := by
         intro z
-        rcases Finset.mem_insert.mp (Finset.mem_coe.mp z.2) with hzy | hzT
+        rcases Finset.mem_insert.mp (Finset.mem_coe.mp z.property) with hzy | hzT
         · have hzeq : z = ⟨y, Finset.mem_coe.mpr (Finset.mem_insert_self y T)⟩ := Subtype.ext hzy
           rw [hzeq]
           exact Adj.reachable hxy
-        · have hreachT : (G.induce (T : Set V)).Reachable ⟨x, hxT⟩ ⟨z.1, hzT⟩ :=
-            hTconn.preconnected ⟨x, hxT⟩ ⟨z.1, hzT⟩
+        · have hreachT : (G.induce (T : Set V)).Reachable ⟨x, hxT⟩ ⟨z.val, hzT⟩ :=
+            hTconn.preconnected ⟨x, hxT⟩ ⟨z.val, hzT⟩
           let emb : G.induce (T : Set V) →g G.induce ((insert y T : Finset V) : Set V) :=
-            ⟨fun v ↦ ⟨v.1, Finset.mem_coe.mpr (Finset.mem_insert_of_mem v.2)⟩, fun h ↦ h⟩
+            ⟨fun v ↦ ⟨v.val, Finset.mem_coe.mpr (Finset.mem_insert_of_mem v.property)⟩, fun h ↦ h⟩
           exact hreachT.map emb
       exact (hreach_x a).symm.trans (hreach_x b)
 
@@ -481,7 +482,7 @@ theorem exists_mem_separator_of_connected_subset {G : SimpleGraph V} {S : Set V}
     refine ⟨⟨u, hTsub hu⟩, ?_, rfl⟩
     rw [ConnectedComponent.mem_supp_iff]
     let emb : G.induce (T : Set V) →g G.induce Sᶜ :=
-      ⟨fun w ↦ ⟨w.1, hTsub w.2⟩, fun h ↦ h⟩
+      ⟨fun w ↦ ⟨w.val, hTsub w.property⟩, fun h ↦ h⟩
     exact ConnectedComponent.eq.mpr ((hTconn.preconnected ⟨v0, hv0⟩ ⟨u, hu⟩).map emb).symm
   have hle := Set.ncard_le_ncard hTC ((hS.2.2 C).1.image Subtype.val)
   rw [Set.ncard_coe_finset, Set.ncard_image_of_injective _ Subtype.val_injective, hTcard] at hle
@@ -516,13 +517,13 @@ theorem vertexIntegrity_two_stars_le_three (n : ℕ) :
       cases p with
       | nil => rfl
       | @cons _ w _ hadj _ =>
-        have hadj' : G.Adj C.out.1 w.1 := hadj
+        have hadj' : G.Adj C.out.val w.val := hadj
         simp only [G, SimpleGraph.fromRel_adj] at hadj'
         rcases hadj'.2 with (⟨h1, _⟩ | ⟨b, i, h1, _⟩) | (⟨h2, _⟩ | ⟨b, i, h2, _⟩)
-        · exact absurd (by simp [S, h1] : C.out.1 ∈ S) C.out.2
-        · exact absurd (by cases b <;> simp [S, h1] : C.out.1 ∈ S) C.out.2
-        · exact absurd (by simp [S, h2] : w.1 ∈ S) w.2
-        · exact absurd (by cases b <;> simp [S, h2] : w.1 ∈ S) w.2
+        · exact absurd (by simp [S, h1] : C.out.val ∈ S) C.out.property
+        · exact absurd (by cases b <;> simp [S, h1] : C.out.val ∈ S) C.out.property
+        · exact absurd (by simp [S, h2] : w.val ∈ S) w.property
+        · exact absurd (by cases b <;> simp [S, h2] : w.val ∈ S) w.property
     · rintro rfl
       exact Quot.out_eq C
   rw [hCsub, Set.ncard_singleton]

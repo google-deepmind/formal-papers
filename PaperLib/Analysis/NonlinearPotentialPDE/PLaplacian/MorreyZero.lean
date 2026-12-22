@@ -117,7 +117,7 @@ theorem W1p0.morreyRep_eq_zero_of_notMem (hp : (finrank ℝ E : ℝ≥0) < p)
     W1p0.morreyRep hp u x = 0 := by
   have hu_mem : (u : W1p m Ω (p : ℝ≥0∞)) ∈
       closure (Set.range (W1p.ofTestFunctionₗ m Ω (p : ℝ≥0∞))) := by
-    rw [← coe_w1p0Submodule]; exact u.2
+    rw [← coe_w1p0Submodule]; exact u.property
   obtain ⟨v, hv_mem, hv_lim⟩ := mem_closure_iff_seq_limit.1 hu_mem
   choose φ hφ using hv_mem
   let uφ : ℕ → W1p0 m Ω (p : ℝ≥0∞) := fun k ↦
@@ -128,7 +128,7 @@ theorem W1p0.morreyRep_eq_zero_of_notMem (hp : (finrank ℝ E : ℝ≥0) < p)
     (HolderSpace.evalCLM x).comp (W1p.morreyEmbedding (mu := m) hp)
   have hext_lim : Tendsto (fun k ↦ (W1p0.extendByZeroL le_top (uφ k) : W1p m ⊤ (p : ℝ≥0∞)))
       atTop (𝓝 (W1p0.extendByZeroL le_top u : W1p m ⊤ (p : ℝ≥0∞))) :=
-    (continuous_subtype_val.tendsto _).comp
+    (continuous_subtypeVal.tendsto _).comp
       (((W1p0.extendByZeroL (mu := m) (p := (p : ℝ≥0∞)) (le_top : Ω ≤ ⊤)).continuous.tendsto u).comp
         huφ_lim)
   have hpt : Tendsto (fun k ↦ W1p0.morreyRep hp (uφ k) x) atTop (𝓝 (W1p0.morreyRep hp u x)) := by
@@ -698,7 +698,7 @@ theorem exists_subseq_tendstoUniformlyOn_lipschitz_of_holder {K : Set E} (hK : I
     intro x ε hε
     by_cases hLk : L k = 0
     · refine ⟨1, one_pos, fun y _ ↦ ?_⟩
-      have h := hf_holder k y y.2 x x.2
+      have h := hf_holder k y y.property x x.property
       rw [hLk, zero_mul] at h
       rw [Real.dist_eq]
       exact h.trans_lt hε
@@ -711,7 +711,7 @@ theorem exists_subseq_tendstoUniformlyOn_lipschitz_of_holder {K : Set E} (hK : I
       rw [← Real.rpow_mul (by positivity), one_div_mul_cancel (hα k).1.ne', Real.rpow_one] at hrpow
       rw [Real.dist_eq]
       calc
-        |f k y - f k x| ≤ L k * ‖(y : E) - (x : E)‖ ^ α k := hf_holder k y y.2 x x.2
+        |f k y - f k x| ≤ L k * ‖(y : E) - (x : E)‖ ^ α k := hf_holder k y y.property x x.property
         _ ≤ L k * (ε / (2 * L k)) := mul_le_mul_of_nonneg_left hrpow hLk_pos.le
         _ = ε / 2 := by field_simp
         _ < ε := half_lt_self hε
@@ -721,7 +721,7 @@ theorem exists_subseq_tendstoUniformlyOn_lipschitz_of_holder {K : Set E} (hK : I
   let A : Set (K →ᵇ ℝ) := Set.range g
   have hA_in : ∀ (h : K →ᵇ ℝ) (x : K), h ∈ A → h x ∈ Set.Icc (-B) B := by
     rintro _ x ⟨k, rfl⟩
-    exact abs_le.1 (hf_bdd k x x.2)
+    exact abs_le.1 (hf_bdd k x x.property)
   have hA_eqcont : Equicontinuous ((↑) : A → K → ℝ) := by
     intro x
     rw [Metric.equicontinuousAt_iff_pair]
@@ -730,7 +730,7 @@ theorem exists_subseq_tendstoUniformlyOn_lipschitz_of_holder {K : Set E} (hK : I
     · refine ⟨Set.univ, Filter.univ_mem, fun y _ z _ ⟨h, hh⟩ ↦ ?_⟩
       obtain ⟨k, rfl⟩ := hh
       have hLk0 : L k = 0 := le_antisymm (hM0 ▸ hL_le k) (hL_nonneg k)
-      have h1 := hf_holder k y y.2 z z.2
+      have h1 := hf_holder k y y.property z z.property
       rw [hLk0, zero_mul] at h1
       rw [hg_apply, hg_apply, Real.dist_eq]
       exact h1.trans_lt hε
@@ -756,7 +756,7 @@ theorem exists_subseq_tendstoUniformlyOn_lipschitz_of_holder {K : Set E} (hK : I
           rw [← Real.rpow_mul (by positivity), one_div_mul_cancel hα₀_pos.ne', Real.rpow_one]
       rw [hg_apply, hg_apply, Real.dist_eq]
       calc
-        |f k y - f k z| ≤ L k * ‖(y : E) - (z : E)‖ ^ α k := hf_holder k y y.2 z z.2
+        |f k y - f k z| ≤ L k * ‖(y : E) - (z : E)‖ ^ α k := hf_holder k y y.property z z.property
         _ ≤ M * (ε / (2 * M)) :=
           mul_le_mul (hL_le k) hrpow (Real.rpow_nonneg (norm_nonneg _) _) hM_pos.le
         _ = ε / 2 := by field_simp
@@ -770,7 +770,7 @@ theorem exists_subseq_tendstoUniformlyOn_lipschitz_of_holder {K : Set E} (hK : I
     dite_eq_left hx
   have hf_lim_cont : ContinuousOn f_lim K := by
     rw [continuousOn_iff_continuous_domRestrict]
-    have heq : K.domRestrict f_lim = fun x : K ↦ g_lim x := funext fun x ↦ hf_lim_eq x.2
+    have heq : K.domRestrict f_lim = fun x : K ↦ g_lim x := funext fun x ↦ hf_lim_eq x.property
     rw [heq]
     exact g_lim.continuous
   have hf_unif : TendstoUniformlyOn (fun j ↦ f (φ j)) f_lim atTop K := by

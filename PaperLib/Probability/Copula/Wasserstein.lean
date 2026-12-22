@@ -44,6 +44,12 @@ Sklar-copula characterizations of independence, comonotonicity, and countermonot
   `ProbabilityTheory.isCountermonotone_iff_ae_cdf_add_eq_one`: comonotone and countermonotone
   dependence, atomless-marginal bridges, and characterizations via Sklar's copula and marginal CDF
   transforms.
+
+## References
+
+* Jinghui Chen, Edward Furman, X. Sheldon Lin, *Static marginal expected shortfall: Systemic
+  risk measurement under dependence uncertainty*, arXiv:2504.19953 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

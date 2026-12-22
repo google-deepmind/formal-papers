@@ -26,6 +26,8 @@ axioms.
 
 * S. Ball, G. Gamboa, and M. Lavrauw, *On additive MDS codes over small fields*,
   Adv. Math. Commun. **17**(4) (2023), 828–844.
+* Sam Adriaensen, Simeon Ball, *On additive MDS codes with linear projections*, arXiv:2209.09767
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -778,19 +780,19 @@ private theorem dse_range_graph_eq (N : Matrix (Fin 2) (Fin 2) DseGF4)
       dsimp only [z]; rw [mul_right_comm, inv_mul_cancel₀ hβ, one_mul]
     refine ⟨z • ![α, β], ⟨z, rfl⟩, ?_⟩
     funext r; fin_cases r
-    · simp only [Fin.zero_eta, LinearEquiv.coe_coe, LinearEquiv.piCongrRight_apply,
+    · simp only [Fin.zero_eta, LinearEquiv.coe_toLinearMap, LinearEquiv.piCongrRight_apply,
         Pi.smul_apply, smul_eq_mul, Matrix.cons_val_zero]
       rw [mul_comm z α, hφ α z, hM (φ z), ← hφ β z, mul_comm β z, hzb, φ.apply_symm_apply]
-    · simp only [Fin.mk_one, LinearEquiv.coe_coe, LinearEquiv.piCongrRight_apply,
+    · simp only [Fin.mk_one, LinearEquiv.coe_toLinearMap, LinearEquiv.piCongrRight_apply,
         Pi.smul_apply, smul_eq_mul, Matrix.cons_val_one, Matrix.cons_val_fin_one]
       rw [hzb, φ.apply_symm_apply]
   · rintro ⟨_, ⟨z, rfl⟩, rfl⟩
     refine ⟨φ (z * β), ?_⟩
     funext r; fin_cases r
-    · simp only [Fin.zero_eta, LinearEquiv.coe_coe, LinearEquiv.piCongrRight_apply,
+    · simp only [Fin.zero_eta, LinearEquiv.coe_toLinearMap, LinearEquiv.piCongrRight_apply,
         Pi.smul_apply, smul_eq_mul, Matrix.cons_val_zero]
       rw [mul_comm z α, mul_comm z β, hφ α z, hφ β z, hM (φ z)]
-    · simp only [Fin.mk_one, LinearEquiv.coe_coe, LinearEquiv.piCongrRight_apply,
+    · simp only [Fin.mk_one, LinearEquiv.coe_toLinearMap, LinearEquiv.piCongrRight_apply,
         Pi.smul_apply, smul_eq_mul, Matrix.cons_val_one, Matrix.cons_val_fin_one]
 
 private theorem dse_proj_all (A : Finset (Fin 7))

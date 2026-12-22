@@ -200,14 +200,14 @@ theorem exists_isHindmanSolution_computablePred_of_le_one {r : ℕ} (hr : r ≤ 
       Set.computablePred_of_cofinite (hHc ▸ Set.finite_singleton 0)
     refine ⟨H, fun _ hx ↦ hx,
       Combinatorics.isHindmanSolution_iff.mpr ⟨hinf, ⟨0, Nat.zero_lt_one⟩, fun x _ ↦ ?_⟩, hcomp⟩
-    exact Fin.ext (Nat.lt_one_iff.mp (c x).2)
+    exact Fin.ext (Nat.lt_one_iff.mp (c x).isLt)
 
 /-- Unconditional `r ≤ 1` base case of the $(\omega + 1)$-jump upper bound for Hindman's theorem:
 every coloring `c : ℕ → Fin r` with `r ≤ 1` admits an infinite positive Hindman solution Turing
 reducible to `(Set.funGraph fun n ↦ (c n).1).omegaJump.jump`. -/
 theorem exists_isHindmanSolution_omegaJump_of_le_one {r : ℕ} (hr : r ≤ 1) (c : ℕ → Fin r) :
     ∃ H : Set ℕ, (∀ x ∈ H, 0 < x) ∧ Combinatorics.IsHindmanSolution c H ∧
-      H.oracle ≤ᵀ (Set.funGraph fun n ↦ (c n).1).omegaJump.jump.oracle := by
+      H.oracle ≤ᵀ (Set.funGraph fun n ↦ (c n).val).omegaJump.jump.oracle := by
   obtain ⟨H, hpos, hsol, hcomp⟩ := exists_isHindmanSolution_computablePred_of_le_one hr c
   refine ⟨H, hpos, hsol, ?_⟩
   exact ((Set.turingReducible_empty_iff H).mpr hcomp).trans (Set.empty_turingReducible _)
@@ -437,14 +437,14 @@ private lemma exists_pigeonhole_blockSum (a : ℕ → ℕ) (idx M : ℕ) :
   let N : ℕ := 2 ^ M
   have hN : 0 < N := by positivity
   let pref : ℕ → ℕ := fun j ↦ ∑ i ∈ Finset.range j, a (idx + i)
-  let f : Fin (N + 1) → Fin N := fun j ↦ ⟨pref j.1 % N, Nat.mod_lt _ hN⟩
+  let f : Fin (N + 1) → Fin N := fun j ↦ ⟨pref j.val % N, Nat.mod_lt _ hN⟩
   obtain ⟨j₁, j₂, hne, hfeq⟩ := Fintype.exists_ne_map_eq_of_card_lt f (by simp)
-  have hmod_eq : pref j₁.1 % N = pref j₂.1 % N := congr_arg Fin.val hfeq
+  have hmod_eq : pref j₁.val % N = pref j₂.val % N := congr_arg Fin.val hfeq
   have hwlog : ∃ p q : ℕ, p < q ∧ q ≤ N ∧ pref p % N = pref q % N := by
-    rcases lt_trichotomy j₁.1 j₂.1 with hlt | heq | hgt
-    · exact ⟨j₁.1, j₂.1, hlt, Nat.le_of_lt_succ j₂.2, hmod_eq⟩
+    rcases lt_trichotomy j₁.val j₂.val with hlt | heq | hgt
+    · exact ⟨j₁.val, j₂.val, hlt, Nat.le_of_lt_succ j₂.isLt, hmod_eq⟩
     · exact absurd (Fin.ext heq) hne
-    · exact ⟨j₂.1, j₁.1, hgt, Nat.le_of_lt_succ j₁.2, hmod_eq.symm⟩
+    · exact ⟨j₂.val, j₁.val, hgt, Nat.le_of_lt_succ j₁.isLt, hmod_eq.symm⟩
   obtain ⟨p, q, hpq, hqN, hrem⟩ := hwlog
   have hsplit : pref q = pref p + blockSum a idx p q := by
     dsimp only [pref]
@@ -910,7 +910,7 @@ private noncomputable def bhsColoring (Z : Set ℕ) : ℕ → Fin 2 :=
   approxColoring Z.jumpApproximation
 
 private lemma val_bhsColoring (Z : Set ℕ) (x : ℕ) :
-    (bhsColoring Z x).1 = rawApproxCount Z.jumpApproximation x % 2 := by
+    (bhsColoring Z x).val = rawApproxCount Z.jumpApproximation x % 2 := by
   dsimp only [bhsColoring, approxColoring]
   split_ifs with h
   · exact h.symm
@@ -1097,19 +1097,19 @@ theorem exists_computableIn_isHindmanSolution_jump_le (Z : Set ℕ) :
 theorem exists_computable_isHindmanSolution_jump_le :
     ∃ c : ℕ → Fin 2, Computable c ∧ ∀ H : Set ℕ, Combinatorics.IsHindmanSolution c H →
       (∅ : Set ℕ).jump.oracle ≤ᵀ H.oracle ∧
-        (Set.funGraph fun n ↦ (c n).1).jump.oracle ≤ᵀ H.oracle := by
+        (Set.funGraph fun n ↦ (c n).val).jump.oracle ≤ᵀ H.oracle := by
   obtain ⟨c, hc_in, hc_low⟩ := exists_computableIn_isHindmanSolution_jump_le ∅
   have hc : Computable c := by
     rw [Set.oracle_empty] at hc_in
     exact RecursiveIn.partrec_of_const hc_in
-  have hc_val : Computable (fun n : ℕ ↦ (c n).1) := Primrec.fin_val.to_comp.comp hc
-  have hfg_comp : ComputablePred (· ∈ Set.funGraph fun n ↦ (c n).1) := by
+  have hc_val : Computable (fun n : ℕ ↦ (c n).val) := Primrec.fin_val.to_comp.comp hc
+  have hfg_comp : ComputablePred (· ∈ Set.funGraph fun n ↦ (c n).val) := by
     rw [← Set.partrec_oracle_iff]
-    have hred := Set.oracle_funGraph_turingReducible (fun n ↦ (c n).1)
+    have hred := Set.oracle_funGraph_turingReducible (fun n ↦ (c n).val)
     exact RecursiveIn.partrec_of_oracle
       (fun g hg ↦ Set.mem_singleton_iff.mp hg ▸ hc_val) hred
   have hfg_jump_le :
-      (Set.funGraph fun n ↦ (c n).1).jump.oracle ≤ᵀ (∅ : Set ℕ).jump.oracle :=
+      (Set.funGraph fun n ↦ (c n).val).jump.oracle ≤ᵀ (∅ : Set ℕ).jump.oracle :=
     Set.low_iff_jump_turingReducible.mp (Set.low_of_computablePred hfg_comp)
   refine ⟨c, hc, fun H hH ↦ ?_⟩
   have hjoin_le : ((∅ : Set ℕ).join H).oracle ≤ᵀ H.oracle :=
@@ -1146,7 +1146,7 @@ solution for `c` and is Turing reducible to the $(\omega + 1)$-th Turing jump
 `(Set.funGraph fun n ↦ (c n).1).omegaJump.jump` of `c`. -/
 theorem blassHirstSimpson_omegaPlusOne_upperBound (r : ℕ) (c : ℕ → Fin r) :
     ∃ H : Set ℕ, (∀ x ∈ H, 0 < x) ∧ Combinatorics.IsHindmanSolution c H ∧
-      H.oracle ≤ᵀ (Set.funGraph fun n ↦ (c n).1).omegaJump.jump.oracle :=
+      H.oracle ≤ᵀ (Set.funGraph fun n ↦ (c n).val).omegaJump.jump.oracle :=
   blassHirstSimpson_omegaPlusOne_upperBound_proved r c
 
 /-- Every computable coloring `c : ℕ → Fin r` admits an infinite positive Hindman solution Turing
@@ -1156,13 +1156,13 @@ theorem exists_isHindmanSolution_turingReducible_omegaJump_jump_computable {r : 
     ∃ H : Set ℕ, (∀ x ∈ H, 0 < x) ∧ Combinatorics.IsHindmanSolution c H ∧
       H.oracle ≤ᵀ (∅ : Set ℕ).omegaJump.jump.oracle := by
   obtain ⟨H, hpos, hsol, hred⟩ := blassHirstSimpson_omegaPlusOne_upperBound r c
-  have hc_val : Computable (fun n : ℕ ↦ (c n).1) := Primrec.fin_val.to_comp.comp hc
-  have hfg_comp : ComputablePred (· ∈ Set.funGraph fun n ↦ (c n).1) := by
+  have hc_val : Computable (fun n : ℕ ↦ (c n).val) := Primrec.fin_val.to_comp.comp hc
+  have hfg_comp : ComputablePred (· ∈ Set.funGraph fun n ↦ (c n).val) := by
     rw [← Set.partrec_oracle_iff]
     exact RecursiveIn.partrec_of_oracle
       (fun g hg ↦ Set.mem_singleton_iff.mp hg ▸ hc_val)
-      (Set.oracle_funGraph_turingReducible fun n ↦ (c n).1)
-  have hfg_le_empty : (Set.funGraph fun n ↦ (c n).1).oracle ≤ᵀ (∅ : Set ℕ).oracle :=
+      (Set.oracle_funGraph_turingReducible fun n ↦ (c n).val)
+  have hfg_le_empty : (Set.funGraph fun n ↦ (c n).val).oracle ≤ᵀ (∅ : Set ℕ).oracle :=
     (Set.turingReducible_empty_iff _).mpr hfg_comp
   exact ⟨H, hpos, hsol, hred.trans (turingReducible_omegaJump_jump hfg_le_empty)⟩
 
@@ -1172,7 +1172,7 @@ exists an infinite positive `k`-restricted Hindman solution Turing reducible to
 theorem exists_isRestrictedHindmanSolution_turingReducible_omegaJump_jump (r k : ℕ)
     (c : ℕ → Fin r) :
     ∃ H : Set ℕ, (∀ x ∈ H, 0 < x) ∧ Combinatorics.IsRestrictedHindmanSolution k c H ∧
-      H.oracle ≤ᵀ (Set.funGraph fun n ↦ (c n).1).omegaJump.jump.oracle := by
+      H.oracle ≤ᵀ (Set.funGraph fun n ↦ (c n).val).omegaJump.jump.oracle := by
   obtain ⟨H, hpos, hsol, hred⟩ := blassHirstSimpson_omegaPlusOne_upperBound r c
   exact ⟨H, hpos, hsol.isRestrictedHindmanSolution k, hred⟩
 

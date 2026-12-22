@@ -46,6 +46,12 @@ frequency-grid symmetric circulant matrices `Matrix.circulantOfGrid`:
   `Matrix.l2OpNorm_circulantOfGrid_le`, `Matrix.posDef_circulantOfGrid`,
   `Matrix.trace_circulantOfGrid`, `Matrix.det_circulantOfGrid`, `Matrix.trace_circulantOfGrid_eq`,
   `Matrix.det_circulantOfGrid_eq`, `Matrix.circulantOfGrid_apply`.
+
+## References
+
+* Yifu Tang, Claudia Kirch, Jeong Eun Lee, Renate Meyer, *Posterior consistency for the spectral
+  density of non-Gaussian stationary time series*, arXiv:2103.01357 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -330,25 +336,25 @@ section RealDFT
 (Brockwell & Davis (4.5.4)). -/
 def realDFT (n : ℕ) : Matrix (Fin n) (Fin n) ℝ :=
   Matrix.of fun i t : Fin n ↦
-    if i.1 = 0 then 1 / Real.sqrt (n : ℝ)
-    else if Even n ∧ i.1 = n - 1 then (-1 : ℝ) ^ t.1 / Real.sqrt (n : ℝ)
-    else if i.1 % 2 = 1 then
+    if i.val = 0 then 1 / Real.sqrt (n : ℝ)
+    else if Even n ∧ i.val = n - 1 then (-1 : ℝ) ^ t.val / Real.sqrt (n : ℝ)
+    else if i.val % 2 = 1 then
       Real.sqrt (2 / (n : ℝ)) *
-        Real.cos (2 * Real.pi * (((i.1 + 1) / 2 : ℕ) : ℝ) * (t.1 : ℝ) / (n : ℝ))
+        Real.cos (2 * Real.pi * (((i.val + 1) / 2 : ℕ) : ℝ) * (t.val : ℝ) / (n : ℝ))
     else
       Real.sqrt (2 / (n : ℝ)) *
-        Real.sin (2 * Real.pi * ((i.1 / 2 : ℕ) : ℝ) * (t.1 : ℝ) / (n : ℝ))
+        Real.sin (2 * Real.pi * ((i.val / 2 : ℕ) : ℝ) * (t.val : ℝ) / (n : ℝ))
 
 theorem realDFT_def (n : ℕ) :
     realDFT n = Matrix.of fun i t : Fin n ↦
-      if i.1 = 0 then 1 / Real.sqrt (n : ℝ)
-      else if Even n ∧ i.1 = n - 1 then (-1 : ℝ) ^ t.1 / Real.sqrt (n : ℝ)
-      else if i.1 % 2 = 1 then
+      if i.val = 0 then 1 / Real.sqrt (n : ℝ)
+      else if Even n ∧ i.val = n - 1 then (-1 : ℝ) ^ t.val / Real.sqrt (n : ℝ)
+      else if i.val % 2 = 1 then
         Real.sqrt (2 / (n : ℝ)) *
-          Real.cos (2 * Real.pi * (((i.1 + 1) / 2 : ℕ) : ℝ) * (t.1 : ℝ) / (n : ℝ))
+          Real.cos (2 * Real.pi * (((i.val + 1) / 2 : ℕ) : ℝ) * (t.val : ℝ) / (n : ℝ))
       else
         Real.sqrt (2 / (n : ℝ)) *
-          Real.sin (2 * Real.pi * ((i.1 / 2 : ℕ) : ℝ) * (t.1 : ℝ) / (n : ℝ)) := rfl
+          Real.sin (2 * Real.pi * ((i.val / 2 : ℕ) : ℝ) * (t.val : ℝ) / (n : ℝ)) := rfl
 
 @[simp] theorem realDFT_apply_zero {n : ℕ} (hn : 0 < n) (t : Fin n) :
     realDFT n ⟨0, hn⟩ t = 1 / Real.sqrt (n : ℝ) := by
@@ -357,7 +363,7 @@ theorem realDFT_def (n : ℕ) :
 theorem realDFT_apply_cos {n j : ℕ} (hj1 : 1 ≤ j) (hj2 : j ≤ (n - 1) / 2) (t : Fin n) :
     realDFT n ⟨2 * j - 1, by omega⟩ t =
       Real.sqrt (2 / (n : ℝ)) *
-        Real.cos (2 * Real.pi * (j : ℝ) * (t.1 : ℝ) / (n : ℝ)) := by
+        Real.cos (2 * Real.pi * (j : ℝ) * (t.val : ℝ) / (n : ℝ)) := by
   rw [realDFT_def, of_apply]
   dsimp only
   split_ifs with h1 h2 h3
@@ -369,7 +375,7 @@ theorem realDFT_apply_cos {n j : ℕ} (hj1 : 1 ≤ j) (hj2 : j ≤ (n - 1) / 2) 
 theorem realDFT_apply_sin {n j : ℕ} (hj1 : 1 ≤ j) (hj2 : j ≤ (n - 1) / 2) (t : Fin n) :
     realDFT n ⟨2 * j, by omega⟩ t =
       Real.sqrt (2 / (n : ℝ)) *
-        Real.sin (2 * Real.pi * (j : ℝ) * (t.1 : ℝ) / (n : ℝ)) := by
+        Real.sin (2 * Real.pi * (j : ℝ) * (t.val : ℝ) / (n : ℝ)) := by
   rw [realDFT_def, of_apply]
   dsimp only
   split_ifs with h1 h2 h3
@@ -380,7 +386,7 @@ theorem realDFT_apply_sin {n j : ℕ} (hj1 : 1 ≤ j) (hj2 : j ≤ (n - 1) / 2) 
 
 theorem realDFT_apply_nyquist {n : ℕ} (hn : 0 < n) (heven : Even n) (t : Fin n) :
     realDFT n ⟨n - 1, Nat.sub_lt hn Nat.one_pos⟩ t =
-      (-1 : ℝ) ^ t.1 / Real.sqrt (n : ℝ) := by
+      (-1 : ℝ) ^ t.val / Real.sqrt (n : ℝ) := by
   rw [realDFT_def, of_apply]
   dsimp only
   obtain ⟨m, rfl⟩ := heven
@@ -398,7 +404,7 @@ private lemma sum_exp_grid {n : ℕ} (hn : 0 < n) (m : ℤ) :
   have hpow : ∀ t : ℕ,
       Complex.exp (2 * Real.pi * Complex.I * (m : ℂ) * (t : ℂ) / (n : ℂ)) = ω ^ t := fun t ↦ by
     dsimp only [ω]
-    rw [← Complex.exp_nat_mul]
+    rw [← Complex.exp_natCast_mul]
     congr 1
     ring
   simp_rw [hpow]
@@ -433,7 +439,7 @@ private lemma sum_exp_grid {n : ℕ} (hn : 0 < n) (m : ℤ) :
     rw [geom_sum_eq hne n]
     have hwn : ω ^ n = 1 := by
       dsimp only [ω]
-      rw [← Complex.exp_nat_mul]
+      rw [← Complex.exp_natCast_mul]
       have harg : (n : ℂ) * (2 * Real.pi * Complex.I * (m : ℂ) / (n : ℂ)) =
           (m : ℂ) * (2 * Real.pi * Complex.I) := by
         field_simp [hnC]
@@ -441,15 +447,15 @@ private lemma sum_exp_grid {n : ℕ} (hn : 0 < n) (m : ℤ) :
     rw [hwn, sub_self, zero_div]
 
 theorem sum_cos_grid {n : ℕ} (hn : 0 < n) (m : ℤ) :
-    ∑ t : Fin n, Real.cos (2 * Real.pi * (m : ℝ) * (t.1 : ℝ) / (n : ℝ)) =
+    ∑ t : Fin n, Real.cos (2 * Real.pi * (m : ℝ) * (t.val : ℝ) / (n : ℝ)) =
       if (n : ℤ) ∣ m then (n : ℝ) else 0 := by
   have hre := congrArg Complex.re (sum_exp_grid hn m)
   rw [Complex.re_sum, ← Fin.sum_univ_eq_sum_range] at hre
   have hterm : ∀ t : Fin n,
-      (Complex.exp (2 * Real.pi * Complex.I * (m : ℂ) * (t.1 : ℂ) / (n : ℂ))).re =
-        Real.cos (2 * Real.pi * (m : ℝ) * (t.1 : ℝ) / (n : ℝ)) := fun t ↦ by
-    have harg : 2 * Real.pi * Complex.I * (m : ℂ) * (t.1 : ℂ) / (n : ℂ) =
-        (((2 * Real.pi * (m : ℝ) * (t.1 : ℝ) / (n : ℝ) : ℝ) : ℂ)) * Complex.I := by
+      (Complex.exp (2 * Real.pi * Complex.I * (m : ℂ) * (t.val : ℂ) / (n : ℂ))).re =
+        Real.cos (2 * Real.pi * (m : ℝ) * (t.val : ℝ) / (n : ℝ)) := fun t ↦ by
+    have harg : 2 * Real.pi * Complex.I * (m : ℂ) * (t.val : ℂ) / (n : ℂ) =
+        (((2 * Real.pi * (m : ℝ) * (t.val : ℝ) / (n : ℝ) : ℝ) : ℂ)) * Complex.I := by
       push_cast; ring
     rw [harg, Complex.exp_mul_I]
     simp only [Complex.add_re, Complex.mul_re, Complex.I_re, Complex.I_im, mul_zero, mul_one,
@@ -459,14 +465,14 @@ theorem sum_cos_grid {n : ℕ} (hn : 0 < n) (m : ℤ) :
   split_ifs <;> simp
 
 private lemma sum_sin_grid {n : ℕ} (hn : 0 < n) (m : ℤ) :
-    ∑ t : Fin n, Real.sin (2 * Real.pi * (m : ℝ) * (t.1 : ℝ) / (n : ℝ)) = 0 := by
+    ∑ t : Fin n, Real.sin (2 * Real.pi * (m : ℝ) * (t.val : ℝ) / (n : ℝ)) = 0 := by
   have him := congrArg Complex.im (sum_exp_grid hn m)
   rw [Complex.im_sum, ← Fin.sum_univ_eq_sum_range] at him
   have hterm : ∀ t : Fin n,
-      (Complex.exp (2 * Real.pi * Complex.I * (m : ℂ) * (t.1 : ℂ) / (n : ℂ))).im =
-        Real.sin (2 * Real.pi * (m : ℝ) * (t.1 : ℝ) / (n : ℝ)) := fun t ↦ by
-    have harg : 2 * Real.pi * Complex.I * (m : ℂ) * (t.1 : ℂ) / (n : ℂ) =
-        (((2 * Real.pi * (m : ℝ) * (t.1 : ℝ) / (n : ℝ) : ℝ) : ℂ)) * Complex.I := by
+      (Complex.exp (2 * Real.pi * Complex.I * (m : ℂ) * (t.val : ℂ) / (n : ℂ))).im =
+        Real.sin (2 * Real.pi * (m : ℝ) * (t.val : ℝ) / (n : ℝ)) := fun t ↦ by
+    have harg : 2 * Real.pi * Complex.I * (m : ℂ) * (t.val : ℂ) / (n : ℂ) =
+        (((2 * Real.pi * (m : ℝ) * (t.val : ℝ) / (n : ℝ) : ℝ) : ℂ)) * Complex.I := by
       push_cast; ring
     rw [harg, Complex.exp_mul_I]
     simp only [Complex.add_im, Complex.mul_im, Complex.I_re, Complex.I_im, mul_zero, mul_one,
@@ -477,22 +483,22 @@ private lemma sum_sin_grid {n : ℕ} (hn : 0 < n) (m : ℤ) :
 
 private lemma sum_cos_mul_cos_grid {n : ℕ} (hn : 0 < n) (j₁ j₂ : ℕ) :
     ∑ t : Fin n,
-        Real.cos (2 * Real.pi * (j₁ : ℝ) * (t.1 : ℝ) / (n : ℝ)) *
-          Real.cos (2 * Real.pi * (j₂ : ℝ) * (t.1 : ℝ) / (n : ℝ)) =
+        Real.cos (2 * Real.pi * (j₁ : ℝ) * (t.val : ℝ) / (n : ℝ)) *
+          Real.cos (2 * Real.pi * (j₂ : ℝ) * (t.val : ℝ) / (n : ℝ)) =
       (1 / 2 : ℝ) * ((if (n : ℤ) ∣ ((j₁ : ℤ) - j₂) then (n : ℝ) else 0) +
         (if (n : ℤ) ∣ ((j₁ : ℤ) + j₂) then (n : ℝ) else 0)) := by
   have hprod : ∀ t : Fin n,
-      Real.cos (2 * Real.pi * (j₁ : ℝ) * (t.1 : ℝ) / (n : ℝ)) *
-        Real.cos (2 * Real.pi * (j₂ : ℝ) * (t.1 : ℝ) / (n : ℝ)) =
-      (1 / 2 : ℝ) * (Real.cos (2 * Real.pi * (((j₁ : ℤ) - j₂ : ℤ) : ℝ) * (t.1 : ℝ) / (n : ℝ)) +
-        Real.cos (2 * Real.pi * (((j₁ : ℤ) + j₂ : ℤ) : ℝ) * (t.1 : ℝ) / (n : ℝ))) := fun t ↦ by
-    have h1 : 2 * Real.pi * (((j₁ : ℤ) - j₂ : ℤ) : ℝ) * (t.1 : ℝ) / (n : ℝ) =
-        2 * Real.pi * (j₁ : ℝ) * (t.1 : ℝ) / (n : ℝ) -
-          2 * Real.pi * (j₂ : ℝ) * (t.1 : ℝ) / (n : ℝ) := by
+      Real.cos (2 * Real.pi * (j₁ : ℝ) * (t.val : ℝ) / (n : ℝ)) *
+        Real.cos (2 * Real.pi * (j₂ : ℝ) * (t.val : ℝ) / (n : ℝ)) =
+      (1 / 2 : ℝ) * (Real.cos (2 * Real.pi * (((j₁ : ℤ) - j₂ : ℤ) : ℝ) * (t.val : ℝ) / (n : ℝ)) +
+        Real.cos (2 * Real.pi * (((j₁ : ℤ) + j₂ : ℤ) : ℝ) * (t.val : ℝ) / (n : ℝ))) := fun t ↦ by
+    have h1 : 2 * Real.pi * (((j₁ : ℤ) - j₂ : ℤ) : ℝ) * (t.val : ℝ) / (n : ℝ) =
+        2 * Real.pi * (j₁ : ℝ) * (t.val : ℝ) / (n : ℝ) -
+          2 * Real.pi * (j₂ : ℝ) * (t.val : ℝ) / (n : ℝ) := by
       push_cast; ring
-    have h2 : 2 * Real.pi * (((j₁ : ℤ) + j₂ : ℤ) : ℝ) * (t.1 : ℝ) / (n : ℝ) =
-        2 * Real.pi * (j₁ : ℝ) * (t.1 : ℝ) / (n : ℝ) +
-          2 * Real.pi * (j₂ : ℝ) * (t.1 : ℝ) / (n : ℝ) := by
+    have h2 : 2 * Real.pi * (((j₁ : ℤ) + j₂ : ℤ) : ℝ) * (t.val : ℝ) / (n : ℝ) =
+        2 * Real.pi * (j₁ : ℝ) * (t.val : ℝ) / (n : ℝ) +
+          2 * Real.pi * (j₂ : ℝ) * (t.val : ℝ) / (n : ℝ) := by
       push_cast; ring
     rw [h1, h2, Real.cos_sub, Real.cos_add]
     ring
@@ -500,22 +506,22 @@ private lemma sum_cos_mul_cos_grid {n : ℕ} (hn : 0 < n) (j₁ j₂ : ℕ) :
 
 private lemma sum_sin_mul_sin_grid {n : ℕ} (hn : 0 < n) (j₁ j₂ : ℕ) :
     ∑ t : Fin n,
-        Real.sin (2 * Real.pi * (j₁ : ℝ) * (t.1 : ℝ) / (n : ℝ)) *
-          Real.sin (2 * Real.pi * (j₂ : ℝ) * (t.1 : ℝ) / (n : ℝ)) =
+        Real.sin (2 * Real.pi * (j₁ : ℝ) * (t.val : ℝ) / (n : ℝ)) *
+          Real.sin (2 * Real.pi * (j₂ : ℝ) * (t.val : ℝ) / (n : ℝ)) =
       (1 / 2 : ℝ) * ((if (n : ℤ) ∣ ((j₁ : ℤ) - j₂) then (n : ℝ) else 0) -
         (if (n : ℤ) ∣ ((j₁ : ℤ) + j₂) then (n : ℝ) else 0)) := by
   have hprod : ∀ t : Fin n,
-      Real.sin (2 * Real.pi * (j₁ : ℝ) * (t.1 : ℝ) / (n : ℝ)) *
-        Real.sin (2 * Real.pi * (j₂ : ℝ) * (t.1 : ℝ) / (n : ℝ)) =
-      (1 / 2 : ℝ) * (Real.cos (2 * Real.pi * (((j₁ : ℤ) - j₂ : ℤ) : ℝ) * (t.1 : ℝ) / (n : ℝ)) -
-        Real.cos (2 * Real.pi * (((j₁ : ℤ) + j₂ : ℤ) : ℝ) * (t.1 : ℝ) / (n : ℝ))) := fun t ↦ by
-    have h1 : 2 * Real.pi * (((j₁ : ℤ) - j₂ : ℤ) : ℝ) * (t.1 : ℝ) / (n : ℝ) =
-        2 * Real.pi * (j₁ : ℝ) * (t.1 : ℝ) / (n : ℝ) -
-          2 * Real.pi * (j₂ : ℝ) * (t.1 : ℝ) / (n : ℝ) := by
+      Real.sin (2 * Real.pi * (j₁ : ℝ) * (t.val : ℝ) / (n : ℝ)) *
+        Real.sin (2 * Real.pi * (j₂ : ℝ) * (t.val : ℝ) / (n : ℝ)) =
+      (1 / 2 : ℝ) * (Real.cos (2 * Real.pi * (((j₁ : ℤ) - j₂ : ℤ) : ℝ) * (t.val : ℝ) / (n : ℝ)) -
+        Real.cos (2 * Real.pi * (((j₁ : ℤ) + j₂ : ℤ) : ℝ) * (t.val : ℝ) / (n : ℝ))) := fun t ↦ by
+    have h1 : 2 * Real.pi * (((j₁ : ℤ) - j₂ : ℤ) : ℝ) * (t.val : ℝ) / (n : ℝ) =
+        2 * Real.pi * (j₁ : ℝ) * (t.val : ℝ) / (n : ℝ) -
+          2 * Real.pi * (j₂ : ℝ) * (t.val : ℝ) / (n : ℝ) := by
       push_cast; ring
-    have h2 : 2 * Real.pi * (((j₁ : ℤ) + j₂ : ℤ) : ℝ) * (t.1 : ℝ) / (n : ℝ) =
-        2 * Real.pi * (j₁ : ℝ) * (t.1 : ℝ) / (n : ℝ) +
-          2 * Real.pi * (j₂ : ℝ) * (t.1 : ℝ) / (n : ℝ) := by
+    have h2 : 2 * Real.pi * (((j₁ : ℤ) + j₂ : ℤ) : ℝ) * (t.val : ℝ) / (n : ℝ) =
+        2 * Real.pi * (j₁ : ℝ) * (t.val : ℝ) / (n : ℝ) +
+          2 * Real.pi * (j₂ : ℝ) * (t.val : ℝ) / (n : ℝ) := by
       push_cast; ring
     rw [h1, h2, Real.cos_sub, Real.cos_add]
     ring
@@ -523,30 +529,30 @@ private lemma sum_sin_mul_sin_grid {n : ℕ} (hn : 0 < n) (j₁ j₂ : ℕ) :
 
 private lemma sum_cos_mul_sin_grid {n : ℕ} (hn : 0 < n) (j₁ j₂ : ℕ) :
     ∑ t : Fin n,
-        Real.cos (2 * Real.pi * (j₁ : ℝ) * (t.1 : ℝ) / (n : ℝ)) *
-          Real.sin (2 * Real.pi * (j₂ : ℝ) * (t.1 : ℝ) / (n : ℝ)) = 0 := by
+        Real.cos (2 * Real.pi * (j₁ : ℝ) * (t.val : ℝ) / (n : ℝ)) *
+          Real.sin (2 * Real.pi * (j₂ : ℝ) * (t.val : ℝ) / (n : ℝ)) = 0 := by
   have hprod : ∀ t : Fin n,
-      Real.cos (2 * Real.pi * (j₁ : ℝ) * (t.1 : ℝ) / (n : ℝ)) *
-        Real.sin (2 * Real.pi * (j₂ : ℝ) * (t.1 : ℝ) / (n : ℝ)) =
-      (1 / 2 : ℝ) * (Real.sin (2 * Real.pi * (((j₁ : ℤ) + j₂ : ℤ) : ℝ) * (t.1 : ℝ) / (n : ℝ)) -
-        Real.sin (2 * Real.pi * (((j₁ : ℤ) - j₂ : ℤ) : ℝ) * (t.1 : ℝ) / (n : ℝ))) := fun t ↦ by
-    have h1 : 2 * Real.pi * (((j₁ : ℤ) + j₂ : ℤ) : ℝ) * (t.1 : ℝ) / (n : ℝ) =
-        2 * Real.pi * (j₁ : ℝ) * (t.1 : ℝ) / (n : ℝ) +
-          2 * Real.pi * (j₂ : ℝ) * (t.1 : ℝ) / (n : ℝ) := by
+      Real.cos (2 * Real.pi * (j₁ : ℝ) * (t.val : ℝ) / (n : ℝ)) *
+        Real.sin (2 * Real.pi * (j₂ : ℝ) * (t.val : ℝ) / (n : ℝ)) =
+      (1 / 2 : ℝ) * (Real.sin (2 * Real.pi * (((j₁ : ℤ) + j₂ : ℤ) : ℝ) * (t.val : ℝ) / (n : ℝ)) -
+        Real.sin (2 * Real.pi * (((j₁ : ℤ) - j₂ : ℤ) : ℝ) * (t.val : ℝ) / (n : ℝ))) := fun t ↦ by
+    have h1 : 2 * Real.pi * (((j₁ : ℤ) + j₂ : ℤ) : ℝ) * (t.val : ℝ) / (n : ℝ) =
+        2 * Real.pi * (j₁ : ℝ) * (t.val : ℝ) / (n : ℝ) +
+          2 * Real.pi * (j₂ : ℝ) * (t.val : ℝ) / (n : ℝ) := by
       push_cast; ring
-    have h2 : 2 * Real.pi * (((j₁ : ℤ) - j₂ : ℤ) : ℝ) * (t.1 : ℝ) / (n : ℝ) =
-        2 * Real.pi * (j₁ : ℝ) * (t.1 : ℝ) / (n : ℝ) -
-          2 * Real.pi * (j₂ : ℝ) * (t.1 : ℝ) / (n : ℝ) := by
+    have h2 : 2 * Real.pi * (((j₁ : ℤ) - j₂ : ℤ) : ℝ) * (t.val : ℝ) / (n : ℝ) =
+        2 * Real.pi * (j₁ : ℝ) * (t.val : ℝ) / (n : ℝ) -
+          2 * Real.pi * (j₂ : ℝ) * (t.val : ℝ) / (n : ℝ) := by
       push_cast; ring
     rw [h1, h2, Real.sin_add, Real.sin_sub]
     ring
   simp_rw [hprod, ← Finset.mul_sum, Finset.sum_sub_distrib, sum_sin_grid hn, sub_zero, mul_zero]
 
 private def dftRowKey (n : ℕ) (i : Fin n) : Bool × ℕ :=
-  if i.1 = 0 then (false, 0)
-  else if Even n ∧ i.1 = n - 1 then (false, n / 2)
-  else if i.1 % 2 = 1 then (false, (i.1 + 1) / 2)
-  else (true, i.1 / 2)
+  if i.val = 0 then (false, 0)
+  else if Even n ∧ i.val = n - 1 then (false, n / 2)
+  else if i.val % 2 = 1 then (false, (i.val + 1) / 2)
+  else (true, i.val / 2)
 
 private def dftRowKeyInv (n : ℕ) (k : Bool × ℕ) : ℕ :=
   if k.1 then 2 * k.2
@@ -555,11 +561,11 @@ private def dftRowKeyInv (n : ℕ) (k : Bool × ℕ) : ℕ :=
   else 2 * k.2 - 1
 
 private lemma dftRowKeyInv_dftRowKey (n : ℕ) (i : Fin n) :
-    dftRowKeyInv n (dftRowKey n i) = i.1 := by
+    dftRowKeyInv n (dftRowKey n i) = i.val := by
   have hilt := i.isLt
-  by_cases h0 : i.1 = 0
+  by_cases h0 : i.val = 0
   · simp [dftRowKey, dftRowKeyInv, h0]
-  · by_cases hnyq : Even n ∧ i.1 = n - 1
+  · by_cases hnyq : Even n ∧ i.val = n - 1
     · obtain ⟨⟨m, rfl⟩, heq⟩ := hnyq
       have hm1 : 1 ≤ m := by omega
       have hdiv : (m + m) / 2 = m := by omega
@@ -567,10 +573,10 @@ private lemma dftRowKeyInv_dftRowKey (n : ℕ) (i : Fin n) :
       have hne0 : m + m - 1 ≠ 0 := by omega
       simp [dftRowKey, dftRowKeyInv, heq, hev, hdiv, hne0]
       omega
-    · by_cases hodd : i.1 % 2 = 1
+    · by_cases hodd : i.val % 2 = 1
       · simp only [dftRowKey, dftRowKeyInv, h0, hnyq, hodd, ↓reduceIte, Bool.false_eq_true]
-        have hne0 : (i.1 + 1) / 2 ≠ 0 := by omega
-        have hnenyq : ¬(Even n ∧ (i.1 + 1) / 2 = n / 2) := by
+        have hne0 : (i.val + 1) / 2 ≠ 0 := by omega
+        have hnenyq : ¬(Even n ∧ (i.val + 1) / 2 = n / 2) := by
           rintro ⟨⟨m, rfl⟩, heq⟩
           exact hnyq ⟨⟨m, rfl⟩, by omega⟩
         simp [hne0, hnenyq]
@@ -588,14 +594,14 @@ private lemma realDFT_apply_of_dftRowKey_false {n : ℕ} (hn : 0 < n) {i : Fin n
       realDFT n i t =
         (if (dftRowKey n i).2 = 0 ∨ (Even n ∧ (dftRowKey n i).2 = n / 2) then
           1 / Real.sqrt (n : ℝ) else Real.sqrt (2 / (n : ℝ))) *
-          Real.cos (2 * Real.pi * ((dftRowKey n i).2 : ℝ) * (t.1 : ℝ) / (n : ℝ)) := by
+          Real.cos (2 * Real.pi * ((dftRowKey n i).2 : ℝ) * (t.val : ℝ) / (n : ℝ)) := by
   have hilt := i.isLt
-  by_cases h0 : i.1 = 0
+  by_cases h0 : i.val = 0
   · simp only [dftRowKey, h0, ↓reduceIte, true_or]
     have hi : i = ⟨0, hn⟩ := Fin.ext h0
     rw [hi, realDFT_apply_zero hn t]
     simp
-  · by_cases hnyq : Even n ∧ i.1 = n - 1
+  · by_cases hnyq : Even n ∧ i.val = n - 1
     · obtain ⟨⟨m, rfl⟩, heq⟩ := hnyq
       have hm1 : 1 ≤ m := by omega
       have hdiv : (m + m) / 2 = m := by omega
@@ -605,22 +611,22 @@ private lemma realDFT_apply_of_dftRowKey_false {n : ℕ} (hn : 0 < n) {i : Fin n
       refine ⟨by omega, ?_⟩
       have hi : i = ⟨m + m - 1, Nat.sub_lt hn Nat.one_pos⟩ := Fin.ext heq
       rw [hi, realDFT_apply_nyquist hn ⟨m, rfl⟩ t]
-      have hcos : Real.cos (2 * Real.pi * (m : ℝ) * (t.1 : ℝ) / ((m + m : ℕ) : ℝ)) =
-          (-1 : ℝ) ^ t.1 := by
+      have hcos : Real.cos (2 * Real.pi * (m : ℝ) * (t.val : ℝ) / ((m + m : ℕ) : ℝ)) =
+          (-1 : ℝ) ^ t.val := by
         have hm0 : (m : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-        have harg : 2 * Real.pi * (m : ℝ) * (t.1 : ℝ) / ((m + m : ℕ) : ℝ) =
-            (t.1 : ℝ) * Real.pi := by
+        have harg : 2 * Real.pi * (m : ℝ) * (t.val : ℝ) / ((m + m : ℕ) : ℝ) =
+            (t.val : ℝ) * Real.pi := by
           push_cast; field_simp [hm0]; ring
         rw [harg, Real.cos_nat_mul_pi]
       rw [hcos, div_eq_mul_inv, one_div, mul_comm]
-    · by_cases hodd : i.1 % 2 = 1
+    · by_cases hodd : i.val % 2 = 1
       · simp only [dftRowKey, h0, hnyq, hodd, ↓reduceIte]
-        let j := (i.1 + 1) / 2
+        let j := (i.val + 1) / 2
         have hj1 : 1 ≤ j := by omega
         have hj2 : j ≤ (n - 1) / 2 := by
           by_cases hev : Even n
           · obtain ⟨m, rfl⟩ := hev
-            have hik : i.1 ≠ m + m - 1 := fun h ↦ hnyq ⟨⟨m, rfl⟩, h⟩
+            have hik : i.val ≠ m + m - 1 := fun h ↦ hnyq ⟨⟨m, rfl⟩, h⟩
             omega
           · rw [Nat.not_even_iff_odd] at hev
             obtain ⟨m, rfl⟩ := hev; omega
@@ -641,20 +647,20 @@ private lemma realDFT_apply_of_dftRowKey_true {n : ℕ} (hn : 0 < n) {i : Fin n}
     (hb : (dftRowKey n i).1 = true) (t : Fin n) :
     1 ≤ (dftRowKey n i).2 ∧ 2 * (dftRowKey n i).2 < n ∧
       realDFT n i t = Real.sqrt (2 / (n : ℝ)) *
-        Real.sin (2 * Real.pi * ((dftRowKey n i).2 : ℝ) * (t.1 : ℝ) / (n : ℝ)) := by
+        Real.sin (2 * Real.pi * ((dftRowKey n i).2 : ℝ) * (t.val : ℝ) / (n : ℝ)) := by
   have hilt := i.isLt
-  by_cases h0 : i.1 = 0
+  by_cases h0 : i.val = 0
   · simp only [dftRowKey, h0, ↓reduceIte] at hb
     exact absurd hb (by decide)
-  · by_cases hnyq : Even n ∧ i.1 = n - 1
+  · by_cases hnyq : Even n ∧ i.val = n - 1
     · have hne0 : n - 1 ≠ 0 := fun h ↦ h0 (hnyq.2.trans h)
       simp only [dftRowKey, hnyq.2, hnyq.1, and_self, hne0, ↓reduceIte] at hb
       exact absurd hb (by decide)
-    · by_cases hodd : i.1 % 2 = 1
+    · by_cases hodd : i.val % 2 = 1
       · simp only [dftRowKey, h0, hnyq, hodd, ↓reduceIte] at hb
         exact absurd hb (by decide)
       · simp only [dftRowKey, h0, hnyq, hodd, ↓reduceIte]
-        let j := i.1 / 2
+        let j := i.val / 2
         have hj1 : 1 ≤ j := by omega
         have hj2 : j ≤ (n - 1) / 2 := by
           by_cases hev : Even n
@@ -710,20 +716,20 @@ private lemma realDFT_inner_cos_sin {n : ℕ} (hn : 0 < n) {i₁ i₂ : Fin n}
   set w₁ := if j₁ = 0 ∨ (Even n ∧ j₁ = n / 2) then 1 / Real.sqrt (n : ℝ)
     else Real.sqrt (2 / (n : ℝ))
   have hf₁ : ∀ t : Fin n, realDFT n i₁ t =
-      w₁ * Real.cos (2 * Real.pi * (j₁ : ℝ) * (t.1 : ℝ) / (n : ℝ)) :=
+      w₁ * Real.cos (2 * Real.pi * (j₁ : ℝ) * (t.val : ℝ) / (n : ℝ)) :=
     fun t ↦ (realDFT_apply_of_dftRowKey_false hn hb₁ t).2
   have hf₂ : ∀ t : Fin n, realDFT n i₂ t =
-      Real.sqrt (2 / (n : ℝ)) * Real.sin (2 * Real.pi * (j₂ : ℝ) * (t.1 : ℝ) / (n : ℝ)) :=
+      Real.sqrt (2 / (n : ℝ)) * Real.sin (2 * Real.pi * (j₂ : ℝ) * (t.val : ℝ) / (n : ℝ)) :=
     fun t ↦ (realDFT_apply_of_dftRowKey_true hn hb₂ t).2.2
   simp_rw [hf₁, hf₂]
   have hpull :
       ∑ t : Fin n,
-        (w₁ * Real.cos (2 * Real.pi * (j₁ : ℝ) * (t.1 : ℝ) / (n : ℝ))) *
+        (w₁ * Real.cos (2 * Real.pi * (j₁ : ℝ) * (t.val : ℝ) / (n : ℝ))) *
           (Real.sqrt (2 / (n : ℝ)) *
-            Real.sin (2 * Real.pi * (j₂ : ℝ) * (t.1 : ℝ) / (n : ℝ))) =
+            Real.sin (2 * Real.pi * (j₂ : ℝ) * (t.val : ℝ) / (n : ℝ))) =
         (w₁ * Real.sqrt (2 / (n : ℝ))) * ∑ t : Fin n,
-          Real.cos (2 * Real.pi * (j₁ : ℝ) * (t.1 : ℝ) / (n : ℝ)) *
-            Real.sin (2 * Real.pi * (j₂ : ℝ) * (t.1 : ℝ) / (n : ℝ)) := by
+          Real.cos (2 * Real.pi * (j₁ : ℝ) * (t.val : ℝ) / (n : ℝ)) *
+            Real.sin (2 * Real.pi * (j₂ : ℝ) * (t.val : ℝ) / (n : ℝ)) := by
     rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun t _ ↦ by ring
   rw [hpull, sum_cos_mul_sin_grid hn, mul_zero]
@@ -744,28 +750,28 @@ theorem realDFT_mul_transpose_self (n : ℕ) : realDFT n * (realDFT n)ᵀ = 1 :=
     have hf₁ : ∀ t : Fin n, realDFT n i₁ t =
         (if j₁ = 0 ∨ (Even n ∧ j₁ = n / 2) then 1 / Real.sqrt (n : ℝ)
           else Real.sqrt (2 / (n : ℝ))) *
-          Real.cos (2 * Real.pi * (j₁ : ℝ) * (t.1 : ℝ) / (n : ℝ)) :=
+          Real.cos (2 * Real.pi * (j₁ : ℝ) * (t.val : ℝ) / (n : ℝ)) :=
       fun t ↦ (realDFT_apply_of_dftRowKey_false hn hb₁ t).2
     have hf₂ : ∀ t : Fin n, realDFT n i₂ t =
         (if j₂ = 0 ∨ (Even n ∧ j₂ = n / 2) then 1 / Real.sqrt (n : ℝ)
           else Real.sqrt (2 / (n : ℝ))) *
-          Real.cos (2 * Real.pi * (j₂ : ℝ) * (t.1 : ℝ) / (n : ℝ)) :=
+          Real.cos (2 * Real.pi * (j₂ : ℝ) * (t.val : ℝ) / (n : ℝ)) :=
       fun t ↦ (realDFT_apply_of_dftRowKey_false hn hb₂ t).2
     simp_rw [hf₁, hf₂]
     have hpull :
         ∑ t : Fin n,
           ((if j₁ = 0 ∨ (Even n ∧ j₁ = n / 2) then 1 / Real.sqrt (n : ℝ)
             else Real.sqrt (2 / (n : ℝ))) *
-            Real.cos (2 * Real.pi * (j₁ : ℝ) * (t.1 : ℝ) / (n : ℝ))) *
+            Real.cos (2 * Real.pi * (j₁ : ℝ) * (t.val : ℝ) / (n : ℝ))) *
           ((if j₂ = 0 ∨ (Even n ∧ j₂ = n / 2) then 1 / Real.sqrt (n : ℝ)
             else Real.sqrt (2 / (n : ℝ))) *
-            Real.cos (2 * Real.pi * (j₂ : ℝ) * (t.1 : ℝ) / (n : ℝ))) =
+            Real.cos (2 * Real.pi * (j₂ : ℝ) * (t.val : ℝ) / (n : ℝ))) =
           ((if j₁ = 0 ∨ (Even n ∧ j₁ = n / 2) then 1 / Real.sqrt (n : ℝ)
             else Real.sqrt (2 / (n : ℝ))) *
            (if j₂ = 0 ∨ (Even n ∧ j₂ = n / 2) then 1 / Real.sqrt (n : ℝ)
             else Real.sqrt (2 / (n : ℝ)))) * ∑ t : Fin n,
-            Real.cos (2 * Real.pi * (j₁ : ℝ) * (t.1 : ℝ) / (n : ℝ)) *
-              Real.cos (2 * Real.pi * (j₂ : ℝ) * (t.1 : ℝ) / (n : ℝ)) := by
+            Real.cos (2 * Real.pi * (j₁ : ℝ) * (t.val : ℝ) / (n : ℝ)) *
+              Real.cos (2 * Real.pi * (j₂ : ℝ) * (t.val : ℝ) / (n : ℝ)) := by
       rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun t _ ↦ by ring
     rw [hpull, sum_cos_mul_cos_grid hn]
@@ -819,21 +825,21 @@ theorem realDFT_mul_transpose_self (n : ℕ) : realDFT n * (realDFT n)ᵀ = 1 :=
     change 1 ≤ j₂ at hj₂1
     change 2 * j₂ < n at hj₂2
     have hf₁ : ∀ t : Fin n, realDFT n i₁ t =
-        Real.sqrt (2 / (n : ℝ)) * Real.sin (2 * Real.pi * (j₁ : ℝ) * (t.1 : ℝ) / (n : ℝ)) :=
+        Real.sqrt (2 / (n : ℝ)) * Real.sin (2 * Real.pi * (j₁ : ℝ) * (t.val : ℝ) / (n : ℝ)) :=
       fun t ↦ (realDFT_apply_of_dftRowKey_true hn hb₁ t).2.2
     have hf₂ : ∀ t : Fin n, realDFT n i₂ t =
-        Real.sqrt (2 / (n : ℝ)) * Real.sin (2 * Real.pi * (j₂ : ℝ) * (t.1 : ℝ) / (n : ℝ)) :=
+        Real.sqrt (2 / (n : ℝ)) * Real.sin (2 * Real.pi * (j₂ : ℝ) * (t.val : ℝ) / (n : ℝ)) :=
       fun t ↦ (realDFT_apply_of_dftRowKey_true hn hb₂ t).2.2
     simp_rw [hf₁, hf₂]
     have hpull :
         ∑ t : Fin n,
           (Real.sqrt (2 / (n : ℝ)) *
-            Real.sin (2 * Real.pi * (j₁ : ℝ) * (t.1 : ℝ) / (n : ℝ))) *
+            Real.sin (2 * Real.pi * (j₁ : ℝ) * (t.val : ℝ) / (n : ℝ))) *
             (Real.sqrt (2 / (n : ℝ)) *
-              Real.sin (2 * Real.pi * (j₂ : ℝ) * (t.1 : ℝ) / (n : ℝ))) =
+              Real.sin (2 * Real.pi * (j₂ : ℝ) * (t.val : ℝ) / (n : ℝ))) =
           (Real.sqrt (2 / (n : ℝ)) * Real.sqrt (2 / (n : ℝ))) * ∑ t : Fin n,
-            Real.sin (2 * Real.pi * (j₁ : ℝ) * (t.1 : ℝ) / (n : ℝ)) *
-              Real.sin (2 * Real.pi * (j₂ : ℝ) * (t.1 : ℝ) / (n : ℝ)) := by
+            Real.sin (2 * Real.pi * (j₁ : ℝ) * (t.val : ℝ) / (n : ℝ)) *
+              Real.sin (2 * Real.pi * (j₂ : ℝ) * (t.val : ℝ) / (n : ℝ)) := by
       rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun t _ ↦ by ring
     have hsq : Real.sqrt (2 / (n : ℝ)) * Real.sqrt (2 / (n : ℝ)) = 2 / (n : ℝ) :=
@@ -865,10 +871,10 @@ theorem realDFT_transpose_mul_self (n : ℕ) : (realDFT n)ᵀ * realDFT n = 1 :=
 /-- Normalized frequency grid node in `[0, 1]` corresponding to row `i : Fin n` of
 `Matrix.realDFT n`. -/
 def freqGridNode (n : ℕ) (i : Fin n) : ℝ :=
-  if i.1 = 0 then 0
-  else if Even n ∧ i.1 = n - 1 then 1
-  else if i.1 % 2 = 1 then 2 * (((i.1 + 1) / 2 : ℕ) : ℝ) / (n : ℝ)
-  else 2 * ((i.1 / 2 : ℕ) : ℝ) / (n : ℝ)
+  if i.val = 0 then 0
+  else if Even n ∧ i.val = n - 1 then 1
+  else if i.val % 2 = 1 then 2 * (((i.val + 1) / 2 : ℕ) : ℝ) / (n : ℝ)
+  else 2 * ((i.val / 2 : ℕ) : ℝ) / (n : ℝ)
 
 theorem freqGridNode_mem_Icc (n : ℕ) (i : Fin n) :
     freqGridNode n i ∈ Set.Icc (0 : ℝ) 1 := by
@@ -880,10 +886,10 @@ theorem freqGridNode_mem_Icc (n : ℕ) (i : Fin n) :
   · refine ⟨by positivity, ?_⟩
     have hn_pos : (0 : ℝ) < n := Nat.cast_pos.mpr (by omega)
     rw [div_le_one hn_pos]
-    have hnat : 2 * ((i.1 + 1) / 2) ≤ n := by
+    have hnat : 2 * ((i.val + 1) / 2) ≤ n := by
       by_cases hev : Even n
       · obtain ⟨m, rfl⟩ := hev
-        have hne : i.1 ≠ m + m - 1 := fun h ↦ hnyq ⟨⟨m, rfl⟩, h⟩
+        have hne : i.val ≠ m + m - 1 := fun h ↦ hnyq ⟨⟨m, rfl⟩, h⟩
         omega
       · rw [Nat.not_even_iff_odd] at hev
         obtain ⟨m, rfl⟩ := hev
@@ -892,7 +898,7 @@ theorem freqGridNode_mem_Icc (n : ℕ) (i : Fin n) :
   · refine ⟨by positivity, ?_⟩
     have hn_pos : (0 : ℝ) < n := Nat.cast_pos.mpr (by omega)
     rw [div_le_one hn_pos]
-    have hnat : 2 * (i.1 / 2) ≤ n := by omega
+    have hnat : 2 * (i.val / 2) ≤ n := by omega
     exact_mod_cast hnat
 
 /-- Diagonal matrix placing `ξ` at the normalized frequency grid nodes of `Matrix.realDFT n`. -/
@@ -1190,25 +1196,25 @@ private lemma prod_fin_dft_partition {M : Type*} [CommMonoid M] {n : ℕ} (hn : 
     ∏ i : Fin n, g i =
       g ⟨0, hn⟩ *
         (∏ j ∈ (Finset.Icc 1 ((n - 1) / 2)).attach,
-          (g ⟨2 * j.1 - 1, by have hj := Finset.mem_Icc.mp j.2; omega⟩ *
-            g ⟨2 * j.1, by have hj := Finset.mem_Icc.mp j.2; omega⟩)) *
+          (g ⟨2 * j.val - 1, by have hj := Finset.mem_Icc.mp j.property; omega⟩ *
+            g ⟨2 * j.val, by have hj := Finset.mem_Icc.mp j.property; omega⟩)) *
         if Even n then g ⟨n - 1, Nat.sub_lt hn Nat.one_pos⟩ else 1 := by
   let f : ℕ → M := fun t ↦ if ht : t < n then g ⟨t, ht⟩ else 1
   have hf_lt : ∀ {t : ℕ} (ht : t < n), f t = g ⟨t, ht⟩ :=
     fun {_} ht ↦ dite_eq_left ht
-  have hg_eq : ∏ i : Fin n, g i = ∏ i : Fin n, f i.1 :=
+  have hg_eq : ∏ i : Fin n, g i = ∏ i : Fin n, f i.val :=
     Finset.prod_congr rfl fun i _ ↦ (hf_lt i.isLt).symm
   have hf0 : f 0 = g ⟨0, hn⟩ := hf_lt hn
   have hfj :
       (∏ j ∈ Finset.Icc 1 ((n - 1) / 2), (f (2 * j - 1) * f (2 * j))) =
         ∏ j ∈ (Finset.Icc 1 ((n - 1) / 2)).attach,
-          (g ⟨2 * j.1 - 1, by have hj := Finset.mem_Icc.mp j.2; omega⟩ *
-            g ⟨2 * j.1, by have hj := Finset.mem_Icc.mp j.2; omega⟩) := by
+          (g ⟨2 * j.val - 1, by have hj := Finset.mem_Icc.mp j.property; omega⟩ *
+            g ⟨2 * j.val, by have hj := Finset.mem_Icc.mp j.property; omega⟩) := by
     rw [← Finset.prod_attach (Finset.Icc 1 ((n - 1) / 2))
       (fun j ↦ f (2 * j - 1) * f (2 * j))]
     refine Finset.prod_congr rfl fun j _ ↦ ?_
-    have hj := Finset.mem_Icc.mp j.2
-    rw [hf_lt (by omega : 2 * j.1 - 1 < n), hf_lt (by omega : 2 * j.1 < n)]
+    have hj := Finset.mem_Icc.mp j.property
+    rw [hf_lt (by omega : 2 * j.val - 1 < n), hf_lt (by omega : 2 * j.val < n)]
   rw [hg_eq, Fin.prod_univ_eq_prod_range f n]
   by_cases hev : Even n
   · obtain ⟨m, rfl⟩ := hev
@@ -1237,16 +1243,16 @@ theorem trace_circulantOfGrid_eq {n : ℕ} (hn : 0 < n) (ξ : ℝ → ℝ) :
   rw [trace_circulantOfGrid, sum_fin_dft_partition hn, freqGridNode_zero hn]
   have hsum_j :
       (∑ j ∈ (Finset.Icc 1 ((n - 1) / 2)).attach,
-        (ξ (freqGridNode n ⟨2 * j.1 - 1, by have hj := Finset.mem_Icc.mp j.2; omega⟩) +
-          ξ (freqGridNode n ⟨2 * j.1, by have hj := Finset.mem_Icc.mp j.2; omega⟩))) =
+        (ξ (freqGridNode n ⟨2 * j.val - 1, by have hj := Finset.mem_Icc.mp j.property; omega⟩) +
+          ξ (freqGridNode n ⟨2 * j.val, by have hj := Finset.mem_Icc.mp j.property; omega⟩))) =
         2 * ∑ j ∈ Finset.Icc 1 ((n - 1) / 2), ξ (2 * (j : ℝ) / (n : ℝ)) := by
     have hcongr :
         (∑ j ∈ (Finset.Icc 1 ((n - 1) / 2)).attach,
-          (ξ (freqGridNode n ⟨2 * j.1 - 1, by have hj := Finset.mem_Icc.mp j.2; omega⟩) +
-            ξ (freqGridNode n ⟨2 * j.1, by have hj := Finset.mem_Icc.mp j.2; omega⟩))) =
-          ∑ j ∈ (Finset.Icc 1 ((n - 1) / 2)).attach, (2 * ξ (2 * (j.1 : ℝ) / (n : ℝ))) := by
+          (ξ (freqGridNode n ⟨2 * j.val - 1, by have hj := Finset.mem_Icc.mp j.property; omega⟩) +
+            ξ (freqGridNode n ⟨2 * j.val, by have hj := Finset.mem_Icc.mp j.property; omega⟩))) =
+          ∑ j ∈ (Finset.Icc 1 ((n - 1) / 2)).attach, (2 * ξ (2 * (j.val : ℝ) / (n : ℝ))) := by
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      have hj := Finset.mem_Icc.mp j.2
+      have hj := Finset.mem_Icc.mp j.property
       rw [freqGridNode_cos hj.1 hj.2, freqGridNode_sin hj.1 hj.2]
       ring
     rw [hcongr, ← Finset.mul_sum, Finset.sum_attach (Finset.Icc 1 ((n - 1) / 2))
@@ -1263,16 +1269,16 @@ theorem det_circulantOfGrid_eq {n : ℕ} (hn : 0 < n) (ξ : ℝ → ℝ) :
   rw [det_circulantOfGrid, prod_fin_dft_partition hn, freqGridNode_zero hn]
   have hprod_j :
       (∏ j ∈ (Finset.Icc 1 ((n - 1) / 2)).attach,
-        (ξ (freqGridNode n ⟨2 * j.1 - 1, by have hj := Finset.mem_Icc.mp j.2; omega⟩) *
-          ξ (freqGridNode n ⟨2 * j.1, by have hj := Finset.mem_Icc.mp j.2; omega⟩))) =
+        (ξ (freqGridNode n ⟨2 * j.val - 1, by have hj := Finset.mem_Icc.mp j.property; omega⟩) *
+          ξ (freqGridNode n ⟨2 * j.val, by have hj := Finset.mem_Icc.mp j.property; omega⟩))) =
         ∏ j ∈ Finset.Icc 1 ((n - 1) / 2), ξ (2 * (j : ℝ) / (n : ℝ)) ^ 2 := by
     have hcongr :
         (∏ j ∈ (Finset.Icc 1 ((n - 1) / 2)).attach,
-          (ξ (freqGridNode n ⟨2 * j.1 - 1, by have hj := Finset.mem_Icc.mp j.2; omega⟩) *
-            ξ (freqGridNode n ⟨2 * j.1, by have hj := Finset.mem_Icc.mp j.2; omega⟩))) =
-          ∏ j ∈ (Finset.Icc 1 ((n - 1) / 2)).attach, ξ (2 * (j.1 : ℝ) / (n : ℝ)) ^ 2 := by
+          (ξ (freqGridNode n ⟨2 * j.val - 1, by have hj := Finset.mem_Icc.mp j.property; omega⟩) *
+            ξ (freqGridNode n ⟨2 * j.val, by have hj := Finset.mem_Icc.mp j.property; omega⟩))) =
+          ∏ j ∈ (Finset.Icc 1 ((n - 1) / 2)).attach, ξ (2 * (j.val : ℝ) / (n : ℝ)) ^ 2 := by
       refine Finset.prod_congr rfl fun j _ ↦ ?_
-      have hj := Finset.mem_Icc.mp j.2
+      have hj := Finset.mem_Icc.mp j.property
       rw [freqGridNode_cos hj.1 hj.2, freqGridNode_sin hj.1 hj.2, sq]
     rw [hcongr, Finset.prod_attach (Finset.Icc 1 ((n - 1) / 2))
       (fun j : ℕ ↦ ξ (2 * (j : ℝ) / (n : ℝ)) ^ 2)]
@@ -1305,51 +1311,54 @@ theorem circulantOfGrid_apply {n : ℕ} (hn : 0 < n) (ξ : ℝ → ℝ) (r s : F
     rw [hsq]
   have hsum_j :
       (∑ j ∈ (Finset.Icc 1 ((n - 1) / 2)).attach,
-        (ξ (freqGridNode n ⟨2 * j.1 - 1, by have hj := Finset.mem_Icc.mp j.2; omega⟩) *
-          realDFT n ⟨2 * j.1 - 1, by have hj := Finset.mem_Icc.mp j.2; omega⟩ r *
-          realDFT n ⟨2 * j.1 - 1, by have hj := Finset.mem_Icc.mp j.2; omega⟩ s +
-        ξ (freqGridNode n ⟨2 * j.1, by have hj := Finset.mem_Icc.mp j.2; omega⟩) *
-          realDFT n ⟨2 * j.1, by have hj := Finset.mem_Icc.mp j.2; omega⟩ r *
-          realDFT n ⟨2 * j.1, by have hj := Finset.mem_Icc.mp j.2; omega⟩ s)) =
+        (ξ (freqGridNode n ⟨2 * j.val - 1, by have hj := Finset.mem_Icc.mp j.property; omega⟩) *
+          realDFT n ⟨2 * j.val - 1, by have hj := Finset.mem_Icc.mp j.property; omega⟩ r *
+          realDFT n ⟨2 * j.val - 1, by have hj := Finset.mem_Icc.mp j.property; omega⟩ s +
+        ξ (freqGridNode n ⟨2 * j.val, by have hj := Finset.mem_Icc.mp j.property; omega⟩) *
+          realDFT n ⟨2 * j.val, by have hj := Finset.mem_Icc.mp j.property; omega⟩ r *
+          realDFT n ⟨2 * j.val, by have hj := Finset.mem_Icc.mp j.property; omega⟩ s)) =
         (1 / (n : ℝ)) * (2 * ∑ j ∈ Finset.Icc 1 ((n - 1) / 2),
           ξ (2 * (j : ℝ) / (n : ℝ)) *
             Real.cos (2 * Real.pi * (j : ℝ) * ((r : ℤ) - s : ℝ) / (n : ℝ))) := by
     have hcongr :
         (∑ j ∈ (Finset.Icc 1 ((n - 1) / 2)).attach,
-          (ξ (freqGridNode n ⟨2 * j.1 - 1, by have hj := Finset.mem_Icc.mp j.2; omega⟩) *
-            realDFT n ⟨2 * j.1 - 1, by have hj := Finset.mem_Icc.mp j.2; omega⟩ r *
-            realDFT n ⟨2 * j.1 - 1, by have hj := Finset.mem_Icc.mp j.2; omega⟩ s +
-          ξ (freqGridNode n ⟨2 * j.1, by have hj := Finset.mem_Icc.mp j.2; omega⟩) *
-            realDFT n ⟨2 * j.1, by have hj := Finset.mem_Icc.mp j.2; omega⟩ r *
-            realDFT n ⟨2 * j.1, by have hj := Finset.mem_Icc.mp j.2; omega⟩ s)) =
+          (ξ (freqGridNode n ⟨2 * j.val - 1, by have hj := Finset.mem_Icc.mp j.property; omega⟩) *
+            realDFT n ⟨2 * j.val - 1, by have hj := Finset.mem_Icc.mp j.property; omega⟩ r *
+            realDFT n ⟨2 * j.val - 1, by have hj := Finset.mem_Icc.mp j.property; omega⟩ s +
+          ξ (freqGridNode n ⟨2 * j.val, by have hj := Finset.mem_Icc.mp j.property; omega⟩) *
+            realDFT n ⟨2 * j.val, by have hj := Finset.mem_Icc.mp j.property; omega⟩ r *
+            realDFT n ⟨2 * j.val, by have hj := Finset.mem_Icc.mp j.property; omega⟩ s)) =
           ∑ j ∈ (Finset.Icc 1 ((n - 1) / 2)).attach,
-            (2 / (n : ℝ)) * (ξ (2 * (j.1 : ℝ) / (n : ℝ)) *
-              Real.cos (2 * Real.pi * (j.1 : ℝ) * ((r : ℤ) - s : ℝ) / (n : ℝ))) := by
+            (2 / (n : ℝ)) * (ξ (2 * (j.val : ℝ) / (n : ℝ)) *
+              Real.cos (2 * Real.pi * (j.val : ℝ) * ((r : ℤ) - s : ℝ) / (n : ℝ))) := by
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      have hj := Finset.mem_Icc.mp j.2
+      have hj := Finset.mem_Icc.mp j.property
       rw [freqGridNode_cos hj.1 hj.2, freqGridNode_sin hj.1 hj.2,
         realDFT_apply_cos hj.1 hj.2 r, realDFT_apply_cos hj.1 hj.2 s,
         realDFT_apply_sin hj.1 hj.2 r, realDFT_apply_sin hj.1 hj.2 s]
       have hsq : Real.sqrt (2 / (n : ℝ)) * Real.sqrt (2 / (n : ℝ)) = 2 / (n : ℝ) :=
         Real.mul_self_sqrt (by positivity)
-      have harg : 2 * Real.pi * (j.1 : ℝ) * ((r : ℤ) - s : ℝ) / (n : ℝ) =
-          2 * Real.pi * (j.1 : ℝ) * (r.1 : ℝ) / (n : ℝ) -
-            2 * Real.pi * (j.1 : ℝ) * (s.1 : ℝ) / (n : ℝ) := by
+      have harg : 2 * Real.pi * (j.val : ℝ) * ((r : ℤ) - s : ℝ) / (n : ℝ) =
+          2 * Real.pi * (j.val : ℝ) * (r.val : ℝ) / (n : ℝ) -
+            2 * Real.pi * (j.val : ℝ) * (s.val : ℝ) / (n : ℝ) := by
         push_cast; ring
       rw [harg, Real.cos_sub]
-      calc ξ (2 * (j.1 : ℝ) / (n : ℝ)) *
-            (Real.sqrt (2 / (n : ℝ)) * Real.cos (2 * Real.pi * (j.1 : ℝ) * (r.1 : ℝ) / (n : ℝ))) *
-            (Real.sqrt (2 / (n : ℝ)) * Real.cos (2 * Real.pi * (j.1 : ℝ) * (s.1 : ℝ) / (n : ℝ))) +
-            ξ (2 * (j.1 : ℝ) / (n : ℝ)) *
-            (Real.sqrt (2 / (n : ℝ)) * Real.sin (2 * Real.pi * (j.1 : ℝ) * (r.1 : ℝ) / (n : ℝ))) *
-            (Real.sqrt (2 / (n : ℝ)) * Real.sin (2 * Real.pi * (j.1 : ℝ) * (s.1 : ℝ) / (n : ℝ)))
+      calc ξ (2 * (j.val : ℝ) / (n : ℝ)) *
+            (Real.sqrt (2 / (n : ℝ)) * Real.cos (2 * Real.pi * (j.val : ℝ) * (r.val : ℝ) /
+                (n : ℝ))) *
+            (Real.sqrt (2 / (n : ℝ)) * Real.cos (2 * Real.pi * (j.val : ℝ) * (s.val : ℝ) /
+                (n : ℝ))) +
+            ξ (2 * (j.val : ℝ) / (n : ℝ)) *
+            (Real.sqrt (2 / (n : ℝ)) * Real.sin (2 * Real.pi * (j.val : ℝ) * (r.val : ℝ) /
+                (n : ℝ))) *
+            (Real.sqrt (2 / (n : ℝ)) * Real.sin (2 * Real.pi * (j.val : ℝ) * (s.val : ℝ) / (n : ℝ)))
           = (Real.sqrt (2 / (n : ℝ)) * Real.sqrt (2 / (n : ℝ))) *
-              (ξ (2 * (j.1 : ℝ) / (n : ℝ)) *
-                (Real.cos (2 * Real.pi * (j.1 : ℝ) * (r.1 : ℝ) / (n : ℝ)) *
-                  Real.cos (2 * Real.pi * (j.1 : ℝ) * (s.1 : ℝ) / (n : ℝ)) +
-                Real.sin (2 * Real.pi * (j.1 : ℝ) * (r.1 : ℝ) / (n : ℝ)) *
-                  Real.sin (2 * Real.pi * (j.1 : ℝ) * (s.1 : ℝ) / (n : ℝ)))) := by ring
-        _ = (2 / (n : ℝ)) * (ξ (2 * (j.1 : ℝ) / (n : ℝ)) * _) := by rw [hsq]
+              (ξ (2 * (j.val : ℝ) / (n : ℝ)) *
+                (Real.cos (2 * Real.pi * (j.val : ℝ) * (r.val : ℝ) / (n : ℝ)) *
+                  Real.cos (2 * Real.pi * (j.val : ℝ) * (s.val : ℝ) / (n : ℝ)) +
+                Real.sin (2 * Real.pi * (j.val : ℝ) * (r.val : ℝ) / (n : ℝ)) *
+                  Real.sin (2 * Real.pi * (j.val : ℝ) * (s.val : ℝ) / (n : ℝ)))) := by ring
+        _ = (2 / (n : ℝ)) * (ξ (2 * (j.val : ℝ) / (n : ℝ)) * _) := by rw [hsq]
     rw [hcongr, ← Finset.mul_sum, Finset.sum_attach (Finset.Icc 1 ((n - 1) / 2))
       (fun j : ℕ ↦ ξ (2 * (j : ℝ) / (n : ℝ)) *
         Real.cos (2 * Real.pi * (j : ℝ) * ((r : ℤ) - s : ℝ) / (n : ℝ)))]
@@ -1357,11 +1366,13 @@ theorem circulantOfGrid_apply {n : ℕ} (hn : 0 < n) (ξ : ℝ → ℝ) (r s : F
   rw [h0, hsum_j]
   split_ifs with hev
   · rw [freqGridNode_nyquist hn hev, realDFT_apply_nyquist hn hev r, realDFT_apply_nyquist hn hev s]
-    have hcos_pi : (-1 : ℝ) ^ r.1 * (-1 : ℝ) ^ s.1 =
+    have hcos_pi : (-1 : ℝ) ^ r.val * (-1 : ℝ) ^ s.val =
         Real.cos (Real.pi * ((r : ℤ) - s : ℝ)) := by
-      have h1 : (-1 : ℝ) ^ r.1 = Real.cos ((r.1 : ℝ) * Real.pi) := (Real.cos_nat_mul_pi r.1).symm
-      have h2 : (-1 : ℝ) ^ s.1 = Real.cos ((s.1 : ℝ) * Real.pi) := (Real.cos_nat_mul_pi s.1).symm
-      have harg : Real.pi * ((r : ℤ) - s : ℝ) = (r.1 : ℝ) * Real.pi - (s.1 : ℝ) * Real.pi := by
+      have h1 : (-1 : ℝ) ^ r.val = Real.cos ((r.val : ℝ) * Real.pi) :=
+          (Real.cos_nat_mul_pi r.val).symm
+      have h2 : (-1 : ℝ) ^ s.val = Real.cos ((s.val : ℝ) * Real.pi) :=
+          (Real.cos_nat_mul_pi s.val).symm
+      have harg : Real.pi * ((r : ℤ) - s : ℝ) = (r.val : ℝ) * Real.pi - (s.val : ℝ) * Real.pi := by
         push_cast; ring
       rw [h1, h2, harg, Real.cos_sub, Real.sin_nat_mul_pi, Real.sin_nat_mul_pi, mul_zero, add_zero]
     have hsq : Real.sqrt (n : ℝ) * Real.sqrt (n : ℝ) = (n : ℝ) := Real.mul_self_sqrt hn_pos.le
@@ -1369,13 +1380,13 @@ theorem circulantOfGrid_apply {n : ℕ} (hn : 0 < n) (ξ : ℝ → ℝ) (r s : F
           (1 / (n : ℝ)) * (2 * ∑ j ∈ Finset.Icc 1 ((n - 1) / 2),
             ξ (2 * (j : ℝ) / (n : ℝ)) *
               Real.cos (2 * Real.pi * (j : ℝ) * ((r : ℤ) - s : ℝ) / (n : ℝ))) +
-          ξ 1 * ((-1 : ℝ) ^ r.1 / Real.sqrt (n : ℝ)) * ((-1 : ℝ) ^ s.1 / Real.sqrt (n : ℝ))
+          ξ 1 * ((-1 : ℝ) ^ r.val / Real.sqrt (n : ℝ)) * ((-1 : ℝ) ^ s.val / Real.sqrt (n : ℝ))
         = (1 / (n : ℝ)) * ξ 0 +
           (1 / (n : ℝ)) * (2 * ∑ j ∈ Finset.Icc 1 ((n - 1) / 2),
             ξ (2 * (j : ℝ) / (n : ℝ)) *
               Real.cos (2 * Real.pi * (j : ℝ) * ((r : ℤ) - s : ℝ) / (n : ℝ))) +
           (1 / (Real.sqrt (n : ℝ) * Real.sqrt (n : ℝ))) *
-            (ξ 1 * ((-1 : ℝ) ^ r.1 * (-1 : ℝ) ^ s.1)) := by ring
+            (ξ 1 * ((-1 : ℝ) ^ r.val * (-1 : ℝ) ^ s.val)) := by ring
       _ = _ := by rw [hsq, hcos_pi]; ring
   · ring
 

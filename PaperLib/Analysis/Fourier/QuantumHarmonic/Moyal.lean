@@ -58,6 +58,11 @@ $\widehat{G}$ (regular whenever $\mu$ is regular) with unit-constant dual Moyal 
   `QuantumHarmonic.IsContUnitaryProjectiveRep.IsHeisenbergMultiplier.integral_norm_inner_dualOp_sq`,
   `QuantumHarmonic.formalDim_punit_complex`: canonical Plancherel–Weyl dual Haar measure $\nu_U$,
   unit-norm dual Moyal orthogonality, and concrete sanity check on `PUnit` and `ℂ`.
+
+## References
+
+* Anaté K. Lakmon, Yaogan Mensah, *On quantum Sobolev spaces consisting of Hilbert-Schmidt
+  operators*, arXiv:2509.16575 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -358,7 +363,7 @@ private lemma inner_map_map_right_eq_twistPhase (hU : IsContUnitaryProjectiveRep
 
 private lemma continuous_twistPhase [IsTopologicalGroup G] [Nontrivial H]
     (hU : IsContUnitaryProjectiveRep U m) (y : G) : Continuous (twistPhase m y) :=
-  continuous_const.mul <| continuous_star.comp <| continuous_subtype_val.comp <|
+  continuous_const.mul <| continuous_star.comp <| continuous_subtypeVal.comp <|
     hU.continuous_uncurry_multiplier.comp (continuous_const.prodMk continuous_id)
 
 end IsContUnitaryProjectiveRep
@@ -469,15 +474,15 @@ private def graphEquiv [Nontrivial H] (hU : IsContUnitaryProjectiveRep U m) (φ 
     graphSubmodule U φ μ ≃ₗᵢ[ℂ] graphSubmodule U φ μ := by
   let diagE := prodL2LinearIsometryEquiv (hU.toLinearIsometryEquiv y) (twistedLeftTrans hU μ y)
   exact
-    { toFun := fun z ↦ ⟨diagE z.1, (hU.prodL2_mem_graphSubmodule_iff φ y z.1).mpr z.2⟩
-      invFun := fun z ↦ ⟨diagE.symm z.1, by
-        have hz := z.2; rw [← diagE.apply_symm_apply z.1] at hz
-        exact (hU.prodL2_mem_graphSubmodule_iff φ y (diagE.symm z.1)).mp hz⟩
-      map_add' := fun z₁ z₂ ↦ Subtype.ext (map_add diagE z₁.1 z₂.1)
-      map_smul' := fun c z ↦ Subtype.ext (map_smul diagE c z.1)
-      left_inv := fun z ↦ Subtype.ext (diagE.symm_apply_apply z.1)
-      right_inv := fun z ↦ Subtype.ext (diagE.apply_symm_apply z.1)
-      norm_map' := fun z ↦ diagE.norm_map z.1 }
+    { toFun := fun z ↦ ⟨diagE z.val, (hU.prodL2_mem_graphSubmodule_iff φ y z.val).mpr z.property⟩
+      invFun := fun z ↦ ⟨diagE.symm z.val, by
+        have hz := z.property; rw [← diagE.apply_symm_apply z.val] at hz
+        exact (hU.prodL2_mem_graphSubmodule_iff φ y (diagE.symm z.val)).mp hz⟩
+      map_add' := fun z₁ z₂ ↦ Subtype.ext (map_add diagE z₁.val z₂.val)
+      map_smul' := fun c z ↦ Subtype.ext (map_smul diagE c z.val)
+      left_inv := fun z ↦ Subtype.ext (diagE.symm_apply_apply z.val)
+      right_inv := fun z ↦ Subtype.ext (diagE.apply_symm_apply z.val)
+      norm_map' := fun z ↦ diagE.norm_map z.val }
 
 private theorem exists_pos_forall_memLp_and_integral_sq_of_witness
     (hU : IsContUnitaryProjectiveRep U m) (hirr : IsTopIrreducible U) {φ : H} (hφ : φ ≠ 0)
@@ -493,7 +498,7 @@ private theorem exists_pos_forall_memLp_and_integral_sq_of_witness
   have hR_sa : IsSelfAdjoint R := isSelfAdjoint_comp_adjoint J
   have hR_comm : ∀ y : G, Commute (U y) R := fun y ↦
     commute_comp_adjoint_of_intertwine J (hU.graphEquiv φ y) (U y) (hU.inner_map_map y)
-      fun z ↦ hU.toLinearIsometryEquiv_apply y z.1.fst
+      fun z ↦ hU.toLinearIsometryEquiv_apply y z.val.fst
   obtain ⟨c, hc⟩ := hirr.exists_real_eq_smul_id_of_isSelfAdjoint hR_sa hR_comm
   have hnorm_Jadj (η : H) : ‖J.adjoint η‖ ^ 2 = c * ‖η‖ ^ 2 := by
     have h1 : ⟪J.adjoint η, J.adjoint η⟫_ℂ = (c : ℂ) * ⟪η, η⟫_ℂ := by
@@ -529,19 +534,19 @@ private theorem exists_pos_forall_memLp_and_integral_sq_of_witness
         ∫ x, ‖⟪U x φ, ψ⟫_ℂ‖ ^ 2 ∂μ = (c⁻¹ - 1) * ‖ψ‖ ^ 2 := by
     have hcC_ne : (c : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hc_pos.ne'
     let z : graphSubmodule U φ μ := (c : ℂ)⁻¹ • J.adjoint ψ
-    have hfst : z.1.fst = ψ := by
+    have hfst : z.val.fst = ψ := by
       change J ((c : ℂ)⁻¹ • J.adjoint ψ) = ψ
       rw [map_smul]
       change (c : ℂ)⁻¹ • R ψ = ψ
       rw [hc, smul_apply, ContinuousLinearMap.id_apply, smul_smul, inv_mul_cancel₀ hcC_ne,
         one_smul]
-    have hae : (fun x ↦ ⟪U x φ, ψ⟫_ℂ) =ᵐ[μ] z.1.snd := hfst ▸ z.2
-    have hψ_mem : MemLp (fun x ↦ ⟪U x φ, ψ⟫_ℂ) 2 μ := (Lp.memLp z.1.snd).ae_eq hae.symm
-    have htoLp : hψ_mem.toLp (fun x ↦ ⟪U x φ, ψ⟫_ℂ) = z.1.snd :=
+    have hae : (fun x ↦ ⟪U x φ, ψ⟫_ℂ) =ᵐ[μ] z.val.snd := hfst ▸ z.property
+    have hψ_mem : MemLp (fun x ↦ ⟪U x φ, ψ⟫_ℂ) 2 μ := (Lp.memLp z.val.snd).ae_eq hae.symm
+    have htoLp : hψ_mem.toLp (fun x ↦ ⟪U x φ, ψ⟫_ℂ) = z.val.snd :=
       Lp.ext (hψ_mem.coeFn_toLp.trans hae)
-    have hz_norm1 : ‖z.1‖ ^ 2 = ‖ψ‖ ^ 2 + ∫ x, ‖⟪U x φ, ψ⟫_ℂ‖ ^ 2 ∂μ := by
+    have hz_norm1 : ‖z.val‖ ^ 2 = ‖ψ‖ ^ 2 + ∫ x, ‖⟪U x φ, ψ⟫_ℂ‖ ^ 2 ∂μ := by
       rw [WithLp.prod_norm_sq_eq_of_L2, hfst, ← htoLp, norm_toLp_two_sq]
-    have hz_norm2 : ‖z.1‖ ^ 2 = c⁻¹ * ‖ψ‖ ^ 2 := by
+    have hz_norm2 : ‖z.val‖ ^ 2 = c⁻¹ * ‖ψ‖ ^ 2 := by
       change ‖z‖ ^ 2 = c⁻¹ * ‖ψ‖ ^ 2
       rw [norm_smul, mul_pow, norm_inv, Complex.norm_real, Real.norm_of_nonneg hc_pos.le,
         hnorm_Jadj ψ]

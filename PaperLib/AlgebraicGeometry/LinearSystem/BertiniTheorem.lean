@@ -2,6 +2,7 @@ module
 
 public import PaperLib.AlgebraicGeometry.LinearSystem.PencilLuroth
 
+import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
 import TauCeti.Algebra.MvPolynomial.Units
 import TauCeti.RingTheory.MvPolynomial.Finrank
 
@@ -44,6 +45,11 @@ sharpness witnesses over `AlgebraicClosure ℚ` and `AlgebraicClosure (ZMod 2)`.
   `MvPolynomial.allPderivZeroSubmodule_frob_witness_two_four`,
   `MvPolynomial.allPderivZeroSubmodule_frob_witness_three_two`: tightness witnesses over
   `AlgebraicClosure ℚ` and `AlgebraicClosure (ZMod 2)`.
+
+## References
+
+* Shamil Asgarli, Dragos Ghioca, Zinovy Reichstein, *Linear system of hypersurfaces passing
+  through a Galois orbit*, arXiv:2310.10361 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -85,7 +91,7 @@ theorem exists_pderiv_ne_zero_of_not_ringChar_dvd {K : Type*} [Field K] {n d : �
     (hd : ¬ ringChar K ∣ d) {f : homogeneousSubmodule (Fin (n + 1)) K d} (hf : f ≠ 0) :
     ∃ i : Fin (n + 1), pderiv i (f : MvPolynomial (Fin (n + 1)) K) ≠ 0 := by
   by_contra! hall
-  have heuler := f.2.sum_X_mul_pderiv
+  have heuler := f.property.sum_X_mul_pderiv
   simp only [hall, mul_zero, Finset.sum_const_zero] at heuler
   rw [nsmul_eq_mul] at heuler
   have hd0 : (d : MvPolynomial (Fin (n + 1)) K) ≠ 0 := by
@@ -158,7 +164,7 @@ theorem exists_pow_eq_of_forall_pderiv_eq_zero {K σ : Type*} [Field K] [Perfect
   rw [monomial_pow, frobeniusEquiv_symm_pow_p]
   have hexp : p • s.mapRange (· / p) (Nat.zero_div p) = s := by
     ext i
-    rw [Finsupp.smul_apply, smul_eq_mul, Finsupp.mapRange_apply]
+    rw [smul_apply, smul_eq_mul, Finsupp.mapRange_apply]
     exact Nat.mul_div_cancel' (dvd_apply_of_forall_pderiv_eq_zero hf hs i)
   rw [hexp]
 
@@ -179,11 +185,11 @@ theorem exists_pow_eq_of_mem_allPderivZeroSubmodule {K : Type*} [Field K] [Perfe
   have hg_hom : g.IsHomogeneous g.totalDegree := by
     have hmul_hom : (g * g ^ k).IsHomogeneous d := by
       rw [← pow_succ', hgp]
-      exact f.2
+      exact f.property
     exact IsHomogeneous.of_mul_left hmul_hom (pow_ne_zero k hg_ne)
   have hdeg : (k + 1) * g.totalDegree = d := by
     rw [← totalDegree_pow_of_ne_zero hg_ne hp.out.ne_zero, hgp]
-    exact f.2.totalDegree hf_ne
+    exact f.property.totalDegree hf_ne
   have hpd : (k + 1) ∣ d := ⟨g.totalDegree, hdeg.symm⟩
   have hdeg_div : g.totalDegree = d / (k + 1) :=
     Nat.eq_div_of_mul_eq_right hp.out.ne_zero hdeg
@@ -199,7 +205,7 @@ theorem not_irreducible_of_mem_allPderivZeroSubmodule {K : Type*} [Field K] [Per
   · rw [hf0, ZeroMemClass.coe_zero]
     exact not_irreducible_zero
   obtain ⟨hpd, g_sub, hgp⟩ := exists_pow_eq_of_mem_allPderivZeroSubmodule hf hf0
-  let g : MvPolynomial (Fin (n + 1)) K := g_sub.1
+  let g : MvPolynomial (Fin (n + 1)) K := g_sub.val
   change g ^ p = (f : MvPolynomial (Fin (n + 1)) K) at hgp
   rw [← hgp]
   intro hirr
@@ -210,7 +216,7 @@ theorem not_irreducible_of_mem_allPderivZeroSubmodule {K : Type*} [Field K] [Per
     rw [hk]
     ring
   have hgu : ¬ IsUnit g := by
-    rw [isUnit_iff_totalDegree_eq_zero hg_ne, g_sub.2.totalDegree hg_ne]
+    rw [isUnit_iff_totalDegree_eq_zero hg_ne, g_sub.property.totalDegree hg_ne]
     have hpos : 0 < d / p := Nat.div_pos (Nat.le_of_dvd (by omega) hpd) hp.out.pos
     omega
   exact (hirr.isUnit_or_isUnit hfac).elim hgu fun hu ↦
@@ -232,32 +238,34 @@ theorem finrank_allPderivZeroSubmodule_eq {K : Type*} [Field K]
   let _ : Fintype Idx := Fintype.ofEquiv _ eIdx.symm
   let bU : Module.Basis Idx K U := TauCeti.homogeneousMonomialBasis (d / p)
   let φ : Idx → V := fun s ↦
-    ⟨⟨(bU s).1 ^ p, by
-      have hh := (bU s).2.pow p
+    ⟨⟨(bU s).val ^ p, by
+      have hh := (bU s).property.pow p
       rwa [Nat.div_mul_cancel hpd] at hh⟩, fun i ↦ by
-      change pderiv i ((bU s).1 ^ p) = 0
+      change pderiv i ((bU s).val ^ p) = 0
       rw [TauCeti.coe_homogeneousMonomialBasis, monomial_pow, one_pow, pderiv_monomial,
-        Finsupp.smul_apply, smul_eq_mul, Nat.cast_mul, CharP.cast_eq_zero, zero_mul, mul_zero,
+        smul_apply, smul_eq_mul, Nat.cast_mul, CharP.cast_eq_zero, zero_mul, mul_zero,
         monomial_zero]⟩
   have hφ_coeff (s : Idx) (m : Fin (n + 1) →₀ ℕ) :
-      ((φ s).1.1).coeff m = if p • s.1 = m then 1 else 0 := by
-    change ((bU s).1 ^ p).coeff m = _
+      ((φ s).val.val).coeff m = if p • s.val = m then 1 else 0 := by
+    change ((bU s).val ^ p).coeff m = _
     rw [TauCeti.coe_homogeneousMonomialBasis, monomial_pow, one_pow, coeff_monomial]
+    exact if_congr eq_comm rfl rfl
   have hφ_indep : LinearIndependent K φ := by
     rw [Fintype.linearIndependent_iff]
     intro c hc j
-    have h0 := congrArg (fun v : V ↦ (v.1 : MvPolynomial (Fin (n + 1)) K).coeff (p • j.1)) hc
+    have h0 := congrArg (fun v : V ↦ (v.val : MvPolynomial (Fin (n + 1)) K).coeff (p • j.val)) hc
     rw [Submodule.coe_sum, Submodule.coe_sum, ZeroMemClass.coe_zero, ZeroMemClass.coe_zero,
-      AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply, coeff_sum] at h0
-    have hsum : (∑ x : Idx, (((c x • φ x : V).1 : homogeneousSubmodule _ K d).1).coeff (p • j.1)) =
+      AddMonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply, coeff_sum] at h0
+    have hsum :
+        (∑ x : Idx, (((c x • φ x : V).val : homogeneousSubmodule _ K d).val).coeff (p • j.val)) =
         c j := by
       rw [Finset.sum_eq_single j]
       · rw [SetLike.val_smul, SetLike.val_smul, smul_eq_C_mul, coeff_C_mul, hφ_coeff,
           ite_eq_left_iff.mpr (fun h ↦ (h rfl).elim), mul_one]
       · intro s _ hsj
-        have hne : p • s.1 ≠ p • j.1 := fun heq ↦ hsj (Subtype.ext (Finsupp.ext fun k ↦ by
+        have hne : p • s.val ≠ p • j.val := fun heq ↦ hsj (Subtype.ext (Finsupp.ext fun k ↦ by
           have hk := DFunLike.congr_fun heq k
-          simp only [Finsupp.smul_apply, smul_eq_mul] at hk
+          simp only [smul_apply, smul_eq_mul] at hk
           exact Nat.eq_of_mul_eq_mul_left hp.out.pos hk))
         rw [SetLike.val_smul, SetLike.val_smul, smul_eq_C_mul, coeff_C_mul, hφ_coeff,
           ite_eq_right hne, mul_zero]
@@ -265,37 +273,37 @@ theorem finrank_allPderivZeroSubmodule_eq {K : Type*} [Field K]
     exact hsum.symm.trans h0
   have hspan : ∀ v : V, v ∈ Submodule.span K (Set.range φ) := by
     intro v
-    have hsupp : ∀ s ∈ v.1.1.support, ∃ t : Idx, p • t.1 = s := by
+    have hsupp : ∀ s ∈ v.val.val.support, ∃ t : Idx, p • t.val = s := by
       intro s hs
       let t : Fin (n + 1) →₀ ℕ := s.mapRange (· / p) (Nat.zero_div p)
       have hpt : p • t = s := by
         ext i
-        rw [Finsupp.smul_apply, smul_eq_mul, Finsupp.mapRange_apply]
-        exact Nat.mul_div_cancel' (dvd_apply_of_forall_pderiv_eq_zero v.2 hs i)
+        rw [smul_apply, smul_eq_mul, Finsupp.mapRange_apply]
+        exact Nat.mul_div_cancel' (dvd_apply_of_forall_pderiv_eq_zero v.property hs i)
       have ht_deg : t.degree = d / p := by
         have hs_deg : s.degree = d := by
           rw [Finsupp.degree_eq_weight_one]
-          exact v.1.2 (mem_support_iff.mp hs)
+          exact v.val.property (mem_support_iff.mp hs)
         have hmul_deg : p * t.degree = s.degree := by
           rw [← hpt, Finsupp.degree_eq_sum, Finsupp.degree_eq_sum, Finset.mul_sum]
           refine Finset.sum_congr rfl fun i _ ↦ ?_
-          simp [smul_eq_mul]
+          simp
         exact Nat.eq_div_of_mul_eq_right hp.out.ne_zero (hmul_deg.trans hs_deg)
       exact ⟨⟨t, ht_deg⟩, hpt⟩
-    have hv_eq : v = ∑ t : Idx, (v.1.1.coeff (p • t.1)) • φ t := by
+    have hv_eq : v = ∑ t : Idx, (v.val.val.coeff (p • t.val)) • φ t := by
       apply Subtype.ext
       apply Subtype.ext
       ext s
       rw [Submodule.coe_sum, Submodule.coe_sum, coeff_sum]
-      by_cases hs : s ∈ v.1.1.support
+      by_cases hs : s ∈ v.val.val.support
       · obtain ⟨t₀, ht₀⟩ := hsupp s hs
         rw [Finset.sum_eq_single t₀]
         · rw [SetLike.val_smul, SetLike.val_smul, smul_eq_C_mul, coeff_C_mul, hφ_coeff,
             ite_eq_left ht₀, mul_one, ht₀]
         · intro t _ hne
-          have hne' : p • t.1 ≠ s := fun heq ↦ hne (Subtype.ext (Finsupp.ext fun k ↦ by
+          have hne' : p • t.val ≠ s := fun heq ↦ hne (Subtype.ext (Finsupp.ext fun k ↦ by
             have hk := DFunLike.congr_fun (heq.trans ht₀.symm) k
-            simp only [Finsupp.smul_apply, smul_eq_mul] at hk
+            simp only [smul_apply, smul_eq_mul] at hk
             exact Nat.eq_of_mul_eq_mul_left hp.out.pos hk))
           rw [SetLike.val_smul, SetLike.val_smul, smul_eq_C_mul, coeff_C_mul, hφ_coeff,
             ite_eq_right hne', mul_zero]
@@ -303,7 +311,7 @@ theorem finrank_allPderivZeroSubmodule_eq {K : Type*} [Field K]
       · rw [notMem_support_iff.mp hs, eq_comm]
         refine Finset.sum_eq_zero fun t _ ↦ ?_
         rw [SetLike.val_smul, SetLike.val_smul, smul_eq_C_mul, coeff_C_mul, hφ_coeff]
-        by_cases heq : p • t.1 = s
+        by_cases heq : p • t.val = s
         · rw [ite_eq_left heq, heq, notMem_support_iff.mp hs, zero_mul]
         · rw [ite_eq_right heq, mul_zero]
     rw [hv_eq]
@@ -353,12 +361,12 @@ private noncomputable def evalBinHomogLinearMap {K : Type*} [Field K] {n dz d : 
     {u v : MvPolynomial (Fin (n + 1)) K}
     (hu : u.IsHomogeneous dz) (hv : v.IsHomogeneous dz) (hd : m * dz = d) :
     homogeneousSubmodule (Fin 2) K m →ₗ[K] homogeneousSubmodule (Fin (n + 1)) K d where
-  toFun P := ⟨evalBinHomog u v P.1, hd ▸ isHomogeneous_evalBinHomog hu hv P.2⟩
-  map_add' P Q := Subtype.ext (map_add (evalBinHomog u v) P.1 Q.1)
+  toFun P := ⟨evalBinHomog u v P.val, hd ▸ isHomogeneous_evalBinHomog hu hv P.property⟩
+  map_add' P Q := Subtype.ext (map_add (evalBinHomog u v) P.val Q.val)
   map_smul' c P := Subtype.ext (by
     change evalBinHomog u v ((c • P : homogeneousSubmodule (Fin 2) K m) :
       MvPolynomial (Fin 2) K) =
-      ((c • ⟨evalBinHomog u v P.1, _⟩ : homogeneousSubmodule (Fin (n + 1)) K d) :
+      ((c • ⟨evalBinHomog u v P.val, _⟩ : homogeneousSubmodule (Fin (n + 1)) K d) :
         MvPolynomial (Fin (n + 1)) K)
     rw [SetLike.val_smul, SetLike.val_smul, smul_eq_C_mul, smul_eq_C_mul, map_mul,
       evalBinHomog_apply, aeval_C, algebraMap_eq])
@@ -460,7 +468,7 @@ private lemma exists_squarefree_pderiv_ne_zero_in_pencil {K : Type*} [Field K]
       have hsub : C (c₁ - c₂) * pderiv i₀ g = 0 := by
         rw [map_sub, sub_mul]; linear_combination hc₁ - hc₂
       have hcs := congrArg (fun q : MvPolynomial (Fin (n + 1)) K ↦ q.coeff s) hsub
-      rw [coeff_C_mul, AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply] at hcs
+      rw [coeff_C_mul, AddMonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply] at hcs
       exact sub_eq_zero.mp ((mul_eq_zero.mp hcs).resolve_right hs)
   have hAB_top : A.coeff m ≠ 0 ∨ B.coeff m ≠ 0 := by
     rcases le_total A.natDegree B.natDegree with hle | hle
@@ -670,16 +678,16 @@ private lemma exists_mem_evalBinHomogSubmodule_of_not_proper_power {K : Type*} [
     (hDivSet : ∀ p : MvPolynomial (Fin (n + 1)) K, p ∣ f₀ →
       ∃ D ∈ DivSet, ∃ c : K, c ≠ 0 ∧ p = C c * D)
     {g : homogeneousSubmodule (Fin (n + 1)) K d}
-    (hg_ne : g ≠ 0) (hrel : IsRelPrime f₀ g.1)
-    (hred : ∀ c : K, ¬ Irreducible (f₀ + C c * g.1)) :
+    (hg_ne : g ≠ 0) (hrel : IsRelPrime f₀ g.val)
+    (hred : ∀ c : K, ¬ Irreducible (f₀ + C c * g.val)) :
     ∃ (m : ℕ) (hm : 2 ≤ m ∧ m ∣ d) (D₁ D₂ : DivSet)
-      (hD₁ : D₁.1.IsHomogeneous (d / m)) (hD₂ : D₂.1.IsHomogeneous (d / m)),
+      (hD₁ : D₁.val.IsHomogeneous (d / m)) (hD₂ : D₂.val.IsHomogeneous (d / m)),
       g ∈ evalBinHomogSubmodule m hD₁ hD₂ (Nat.mul_div_cancel' hm.2) := by
   classical
-  have hg0 : g.1 ≠ 0 := Subtype.coe_injective.ne hg_ne
+  have hg0 : g.val ≠ 0 := Subtype.coe_injective.ne hg_ne
   obtain ⟨m, dz, u, v, A, B, μ, hm_ge_two, _, hmdz_eq, hu_hom, hv_hom, _, _, _,
     _, hA_le, _, _, _, _, _, _, hf₀_eq_A, hg_eq_B⟩ :=
-    pencil_luroth_factorization hd hf₀_hom g.2 hf₀_ne hg0 hrel hi₀ hred
+    pencil_luroth_factorization hd hf₀_hom g.property hf₀_ne hg0 hrel hi₀ hred
   have hm_dvd_d : m ∣ d := ⟨dz, hmdz_eq.symm⟩
   have hdz_eq : dz = d / m := Nat.eq_div_of_mul_eq_right (by omega) hmdz_eq
   subst hdz_eq
@@ -785,7 +793,7 @@ private lemma exists_mem_evalBinHomogSubmodule_of_not_proper_power {K : Type*} [
       (Polynomial.isHomogeneous_homogenize (n := m) B)
     rw [mul_one] at h1
     exact h1.C_mul μ
-  have hg_Q : g.1 = evalBinHomog D₁ D₂ Q_bin := by
+  have hg_Q : g.val = evalBinHomog D₁ D₂ Q_bin := by
     rw [hg_eq_B]
     simp only [Q_bin, evalBinHomog_apply, map_mul, aeval_C, algebraMap_eq]
     congr 1
@@ -816,52 +824,53 @@ private lemma finrank_le_add_one_of_not_le_allPderivZero {K : Type*} [Field K]
   obtain ⟨i₀, hi₀_init⟩ := hf_not_pd
   obtain ⟨g_init, hg_init_W, hg_init_0, hrel_init⟩ :=
     exists_relPrime_mem_of_not_common_dvd hno hf_init_W hf_init_0
-  have hred_pencil_init : ∀ c : K, ¬ Irreducible (f_init.1 + C c * g_init.1) := fun c ↦ by
+  have hred_pencil_init : ∀ c : K, ¬ Irreducible (f_init.val + C c * g_init.val) := fun c ↦ by
     have hmem : f_init + c • g_init ∈ W := W.add_mem hf_init_W (W.smul_mem c hg_init_W)
     simpa [SetLike.val_smul, smul_eq_C_mul] using hred (f_init + c • g_init) hmem
   obtain ⟨c₀, hc₀_pd, hc₀_ne, hnot_pow⟩ :=
-    exists_squarefree_pderiv_ne_zero_in_pencil hd f_init.2 g_init.2
+    exists_squarefree_pderiv_ne_zero_in_pencil hd f_init.property g_init.property
       (Subtype.coe_injective.ne hf_init_0) (Subtype.coe_injective.ne hg_init_0)
       hrel_init hi₀_init hred_pencil_init
   let f₀ : homogeneousSubmodule (Fin (n + 1)) K d := f_init + c₀ • g_init
   have hf₀_W : f₀ ∈ W := W.add_mem hf_init_W (W.smul_mem c₀ hg_init_W)
-  have hf₀_val : f₀.1 = f_init.1 + C c₀ * g_init.1 := by
+  have hf₀_val : f₀.val = f_init.val + C c₀ * g_init.val := by
     simp [f₀, SetLike.val_smul, smul_eq_C_mul]
-  have hf₀_ne : f₀.1 ≠ 0 := hf₀_val ▸ hc₀_ne
-  have hi₀ : pderiv i₀ f₀.1 ≠ 0 := hf₀_val ▸ hc₀_pd
+  have hf₀_ne : f₀.val ≠ 0 := hf₀_val ▸ hc₀_ne
+  have hi₀ : pderiv i₀ f₀.val ≠ 0 := hf₀_val ▸ hc₀_pd
   have hnot_pow₀ : ¬ ∃ (r : ℕ) (c : K) (h : MvPolynomial (Fin (n + 1)) K),
-      2 ≤ r ∧ f₀.1 = C c * h ^ r := hf₀_val ▸ hnot_pow
+      2 ≤ r ∧ f₀.val = C c * h ^ r := hf₀_val ▸ hnot_pow
   obtain ⟨DivSet, hDivSet⟩ := exists_finite_divisor_representatives hf₀_ne
   let fac : Finset (MvPolynomial (Fin (n + 1)) K) :=
-    (UniqueFactorizationMonoid.factors f₀.1).toFinset
+    (UniqueFactorizationMonoid.factors f₀.val).toFinset
   let dvdSub (p : MvPolynomial (Fin (n + 1)) K) :
       Submodule K (homogeneousSubmodule (Fin (n + 1)) K d) :=
-    { carrier := {f | p ∣ f.1}
+    { carrier := {f | p ∣ f.val}
       zero_mem' := dvd_zero p
       add_mem' := fun hf₁ hf₂ ↦ dvd_add hf₁ hf₂
       smul_mem' := fun c f hf ↦ by
-        change p ∣ (c • f).1
+        change p ∣ (c • f).val
         rw [SetLike.val_smul, smul_eq_C_mul]
         exact dvd_mul_of_dvd_right hf (C c) }
   let BinIdx :=
     { t : Fin (d + 1) × DivSet × DivSet //
       (2 ≤ (t.1 : ℕ) ∧ (t.1 : ℕ) ∣ d) ∧
-      t.2.1.1.IsHomogeneous (d / (t.1 : ℕ)) ∧ t.2.2.1.IsHomogeneous (d / (t.1 : ℕ)) }
+      t.2.1.val.IsHomogeneous (d / (t.1 : ℕ)) ∧ t.2.2.val.IsHomogeneous (d / (t.1 : ℕ)) }
   let binSub (idx : BinIdx) : Submodule K (homogeneousSubmodule (Fin (n + 1)) K d) :=
-    evalBinHomogSubmodule (idx.1.1 : ℕ) idx.2.2.1 idx.2.2.2 (Nat.mul_div_cancel' idx.2.1.2)
-  have hnot_le_fac : ∀ p : fac, ¬ W ≤ dvdSub p.1 := fun ⟨p, hp⟩ hle ↦ by
+    evalBinHomogSubmodule (idx.val.1 : ℕ) idx.property.2.1 idx.property.2.2
+      (Nat.mul_div_cancel' idx.property.1.2)
+  have hnot_le_fac : ∀ p : fac, ¬ W ≤ dvdSub p.val := fun ⟨p, hp⟩ hle ↦ by
     have hirr : Irreducible p :=
       UniqueFactorizationMonoid.irreducible_of_factor p (Multiset.mem_toFinset.mp hp)
     exact hno ⟨p, hirr.not_isUnit, hirr.ne_zero, fun f hfW ↦ hle hfW⟩
   by_contra! hgt_d1
   have hnot_le_bin : ∀ idx : BinIdx, ¬ W ≤ binSub idx := fun idx hle ↦ by
-    have hm_le_d : (idx.1.1 : ℕ) ≤ d := Nat.le_of_dvd (by omega) idx.2.1.2
-    have hfin_le : Module.finrank K W ≤ (idx.1.1 : ℕ) + 1 :=
+    have hm_le_d : (idx.val.1 : ℕ) ≤ d := Nat.le_of_dvd (by omega) idx.property.1.2
+    have hfin_le : Module.finrank K W ≤ (idx.val.1 : ℕ) + 1 :=
       (Submodule.finrank_mono hle).trans
-        (finrank_evalBinHomogSubmodule_le (idx.1.1 : ℕ) idx.2.2.1 idx.2.2.2 _)
+        (finrank_evalBinHomogSubmodule_le (idx.val.1 : ℕ) idx.property.2.1 idx.property.2.2 _)
     omega
   let fam : fac ⊕ BinIdx → Submodule K (homogeneousSubmodule (Fin (n + 1)) K d) :=
-    Sum.elim (fun p ↦ dvdSub p.1) binSub
+    Sum.elim (fun p ↦ dvdSub p.val) binSub
   have hnot_le_all : ∀ j : fac ⊕ BinIdx, ¬ W ≤ fam j := by
     rintro (p | idx)
     · exact hnot_le_fac p
@@ -869,23 +878,23 @@ private lemma finrank_le_add_one_of_not_le_allPderivZero {K : Type*} [Field K]
   obtain ⟨g, hgW, hg_avoid⟩ := Submodule.exists_mem_notMem_iUnion hnot_le_all
   have hg_ne : g ≠ 0 := by
     rintro rfl
-    have hunit : ¬ IsUnit f₀.1 := by
-      rw [isUnit_iff_totalDegree_eq_zero hf₀_ne, f₀.2.totalDegree hf₀_ne]
+    have hunit : ¬ IsUnit f₀.val := by
+      rw [isUnit_iff_totalDegree_eq_zero hf₀_ne, f₀.property.totalDegree hf₀_ne]
       omega
     obtain ⟨p, hp⟩ := UniqueFactorizationMonoid.exists_mem_factors hf₀_ne hunit
     exact hg_avoid (Sum.inl ⟨p, Multiset.mem_toFinset.mpr hp⟩) (dvd_zero p)
-  have hrel : IsRelPrime f₀.1 g.1 := by
+  have hrel : IsRelPrime f₀.val g.val := by
     rw [UniqueFactorizationMonoid.isRelPrime_iff_no_prime_factors hf₀_ne]
     intro q hqf₀ hqg hqprime
     obtain ⟨p, hp_fac, hqp⟩ := UniqueFactorizationMonoid.exists_mem_factors_of_dvd
       hf₀_ne hqprime.irreducible hqf₀
     exact hg_avoid (Sum.inl ⟨p, Multiset.mem_toFinset.mpr hp_fac⟩)
       (hqp.dvd_iff_dvd_left.mp hqg)
-  have hred_g : ∀ c : K, ¬ Irreducible (f₀.1 + C c * g.1) := fun c ↦ by
+  have hred_g : ∀ c : K, ¬ Irreducible (f₀.val + C c * g.val) := fun c ↦ by
     have hmem : f₀ + c • g ∈ W := W.add_mem hf₀_W (W.smul_mem c hgW)
     simpa [SetLike.val_smul, smul_eq_C_mul] using hred (f₀ + c • g) hmem
   obtain ⟨m, hm, D₁, D₂, hD₁, hD₂, hg_mem⟩ :=
-    exists_mem_evalBinHomogSubmodule_of_not_proper_power hd f₀.2 hf₀_ne hi₀ hnot_pow₀
+    exists_mem_evalBinHomogSubmodule_of_not_proper_power hd f₀.property hf₀_ne hi₀ hnot_pow₀
       hDivSet hg_ne hrel hred_g
   have hm_lt : m < d + 1 := Nat.lt_succ_of_le (Nat.le_of_dvd (by omega) hm.2)
   exact hg_avoid (Sum.inr ⟨(⟨m, hm_lt⟩, D₁, D₂), hm, hD₁, hD₂⟩) hg_mem
@@ -1019,7 +1028,7 @@ theorem exists_irreducible_rep_mem_subspace_of_choose_lt_finrank {K : Type*} [Fi
   let p := Projectivization.mk K f hf0
   have hpL : p ∈ L := (Projectivization.Subspace.mem_submodule_iff L hf0).mp hfL
   obtain ⟨u, hu⟩ := Projectivization.exists_smul_eq_mk_rep K f hf0
-  have hrep_eq : (p.rep : MvPolynomial (Fin (n + 1)) K) = C (u : K) * f.1 := by
+  have hrep_eq : (p.rep : MvPolynomial (Fin (n + 1)) K) = C (u : K) * f.val := by
     have h1 := congrArg (Subtype.val : homogeneousSubmodule (Fin (n + 1)) K d →
       MvPolynomial (Fin (n + 1)) K) hu.symm
     simpa [p, Units.smul_def, SetLike.val_smul, smul_eq_C_mul] using h1
@@ -1039,21 +1048,21 @@ degree-`d` binary form. -/
 def binaryFormSubmodule (K : Type*) [Field K] (n d : ℕ) (hn : 1 ≤ n) :
     Submodule K (homogeneousSubmodule (Fin (n + 1)) K d) where
   carrier := {f | ∃ P : homogeneousSubmodule (Fin 2) K d,
-    evalBinHomog (X 0) (X ⟨1, by omega⟩) P.1 = f.1}
+    evalBinHomog (X 0) (X ⟨1, by omega⟩) P.val = f.val}
   zero_mem' := ⟨0, by simp⟩
   add_mem' := by
     rintro f₁ f₂ ⟨P₁, hP₁⟩ ⟨P₂, hP₂⟩
     refine ⟨P₁ + P₂, ?_⟩
-    change evalBinHomog (X 0) (X ⟨1, by omega⟩) (P₁.1 + P₂.1) = f₁.1 + f₂.1
+    change evalBinHomog (X 0) (X ⟨1, by omega⟩) (P₁.val + P₂.val) = f₁.val + f₂.val
     rw [map_add, hP₁, hP₂]
   smul_mem' := by
     rintro c f ⟨P, hP⟩
     refine ⟨c • P, ?_⟩
     have hcP : ((c • P : homogeneousSubmodule (Fin 2) K d) :
-        MvPolynomial (Fin 2) K) = C c * P.1 := by
+        MvPolynomial (Fin 2) K) = C c * P.val := by
       rw [SetLike.val_smul, smul_eq_C_mul]
     have hcf : ((c • f : homogeneousSubmodule (Fin (n + 1)) K d) :
-        MvPolynomial (Fin (n + 1)) K) = C c * f.1 := by
+        MvPolynomial (Fin (n + 1)) K) = C c * f.val := by
       rw [SetLike.val_smul, smul_eq_C_mul]
     rw [hcP, hcf, map_mul, evalBinHomog_apply, aeval_C, algebraMap_eq, hP]
 
@@ -1061,7 +1070,7 @@ def binaryFormSubmodule (K : Type*) [Field K] (n d : ℕ) (hn : 1 ≤ n) :
 theorem binaryFormSubmodule_def (K : Type*) [Field K] (n d : ℕ) (hn : 1 ≤ n) :
     (binaryFormSubmodule K n d hn : Set (homogeneousSubmodule (Fin (n + 1)) K d)) =
       {f | ∃ P : homogeneousSubmodule (Fin 2) K d,
-        evalBinHomog (X 0) (X ⟨1, by omega⟩) P.1 = f.1} := rfl
+        evalBinHomog (X 0) (X ⟨1, by omega⟩) P.val = f.val} := rfl
 
 /-- Membership characterization for `MvPolynomial.binaryFormSubmodule`. -/
 @[simp, grind =]
@@ -1069,7 +1078,7 @@ theorem mem_binaryFormSubmodule_iff {K : Type*} [Field K] {n d : ℕ} {hn : 1 �
     {f : homogeneousSubmodule (Fin (n + 1)) K d} :
     f ∈ binaryFormSubmodule K n d hn ↔
       ∃ P : homogeneousSubmodule (Fin 2) K d,
-        evalBinHomog (X 0) (X ⟨1, by omega⟩) P.1 = f.1 := Iff.rfl
+        evalBinHomog (X 0) (X ⟨1, by omega⟩) P.val = f.val := Iff.rfl
 
 /-- Tightness witness for `finrank_le_add_one_of_forall_reducible_of_not_common_dvd`: over any
 algebraically closed field `K` (in particular `AlgebraicClosure ℚ`) with `1 ≤ n` and `2 ≤ d`,
@@ -1079,8 +1088,8 @@ theorem binaryFormSubmodule_witness (K : Type*) [Field K] [IsAlgClosed K]
     {n d : ℕ} (hn : 1 ≤ n) (hd : 2 ≤ d) :
     Module.finrank K (binaryFormSubmodule K n d hn) = d + 1 ∧
       (¬ ∃ g : MvPolynomial (Fin (n + 1)) K,
-        ¬ IsUnit g ∧ g ≠ 0 ∧ ∀ f ∈ binaryFormSubmodule K n d hn, g ∣ f.1) ∧
-      ∀ f ∈ binaryFormSubmodule K n d hn, ¬ Irreducible f.1 := by
+        ¬ IsUnit g ∧ g ≠ 0 ∧ ∀ f ∈ binaryFormSubmodule K n d hn, g ∣ f.val) ∧
+      ∀ f ∈ binaryFormSubmodule K n d hn, ¬ Irreducible f.val := by
   let x₁ : Fin (n + 1) := ⟨1, by omega⟩
   have hx01 : (0 : Fin (n + 1)) ≠ x₁ := by simp [x₁, Fin.ext_iff]
   let ret : MvPolynomial (Fin (n + 1)) K →ₐ[K] MvPolynomial (Fin 2) K :=
@@ -1106,13 +1115,13 @@ theorem binaryFormSubmodule_witness (K : Type*) [Field K] [IsAlgClosed K]
   have hinj : Function.Injective Lmap := by
     intro P Q hPQ
     apply Subtype.ext
-    have hval : evalBinHomog (X 0) (X x₁) P.1 = evalBinHomog (X 0) (X x₁) Q.1 :=
+    have hval : evalBinHomog (X 0) (X x₁) P.val = evalBinHomog (X 0) (X x₁) Q.val :=
       congrArg Subtype.val hPQ
-    rw [← hret_left P.1, ← hret_left Q.1, hval]
+    rw [← hret_left P.val, ← hret_left Q.val, hval]
   have hfin : Module.finrank K (binaryFormSubmodule K n d hn) = d + 1 := by
     rw [hrange, LinearMap.finrank_range_of_inj hinj, TauCeti.finrank_homogeneousSubmodule_fin_two]
   have hno_com : ¬ ∃ g : MvPolynomial (Fin (n + 1)) K,
-      ¬ IsUnit g ∧ g ≠ 0 ∧ ∀ f ∈ binaryFormSubmodule K n d hn, g ∣ f.1 := by
+      ¬ IsUnit g ∧ g ≠ 0 ∧ ∀ f ∈ binaryFormSubmodule K n d hn, g ∣ f.val := by
     rintro ⟨g, hgu, _, hdiv⟩
     let f₀ : homogeneousSubmodule (Fin (n + 1)) K d := ⟨X 0 ^ d, isHomogeneous_X_pow 0 d⟩
     let f₁ : homogeneousSubmodule (Fin (n + 1)) K d := ⟨X x₁ ^ d, isHomogeneous_X_pow x₁ d⟩
@@ -1131,12 +1140,12 @@ theorem binaryFormSubmodule_witness (K : Type*) [Field K] [IsAlgClosed K]
         · exact ha.dvd
       exact hx01 (X_dvd_X.mp (h0p.trans hp1))
     exact hgu (hrel hg0 hg1)
-  have hred_all : ∀ f ∈ binaryFormSubmodule K n d hn, ¬ Irreducible f.1 := by
+  have hred_all : ∀ f ∈ binaryFormSubmodule K n d hn, ¬ Irreducible f.val := by
     intro f hf hirr
     obtain ⟨P, hP⟩ := mem_binaryFormSubmodule_iff.mp hf
-    have hP0 : P.1 ≠ 0 := fun h0 ↦ hirr.ne_zero (by rw [← hP, h0, map_zero])
-    have hP_red : ¬ Irreducible P.1 := not_irreducible_of_isAlgClosed_fin_two P.2 hd
-    rw [P.2.irreducible_iff_not_exists_mul hP0 (by omega)] at hP_red
+    have hP0 : P.val ≠ 0 := fun h0 ↦ hirr.ne_zero (by rw [← hP, h0, map_zero])
+    have hP_red : ¬ Irreducible P.val := not_irreducible_of_isAlgClosed_fin_two P.property hd
+    rw [P.property.irreducible_iff_not_exists_mul hP0 (by omega)] at hP_red
     push Not at hP_red
     obtain ⟨d₁, d₂, hd₁, hd₂, hsum, A, B, hA, hB, hAB⟩ := hP_red
     have hfA_hom : (evalBinHomog (X 0) (X x₁) A).IsHomogeneous d₁ := by
@@ -1145,8 +1154,8 @@ theorem binaryFormSubmodule_witness (K : Type*) [Field K] [IsAlgClosed K]
     have hfB_hom : (evalBinHomog (X 0) (X x₁) B).IsHomogeneous d₂ := by
       simpa using isHomogeneous_evalBinHomog (isHomogeneous_X K (0 : Fin (n + 1)))
         (isHomogeneous_X K x₁) hB
-    have hf0 : f.1 ≠ 0 := hirr.ne_zero
-    rw [f.2.irreducible_iff_not_exists_mul hf0 (by omega)] at hirr
+    have hf0 : f.val ≠ 0 := hirr.ne_zero
+    rw [f.property.irreducible_iff_not_exists_mul hf0 (by omega)] at hirr
     exact hirr ⟨d₁, d₂, hd₁, hd₂, hsum, evalBinHomog (X 0) (X x₁) A,
       evalBinHomog (X 0) (X x₁) B, hfA_hom, hfB_hom, by rw [← hP, hAB, map_mul]⟩
   exact ⟨hfin, hno_com, hred_all⟩
@@ -1159,16 +1168,16 @@ theorem allPderivZeroSubmodule_frob_witness {n d : ℕ} (hn : 1 ≤ n) (hd : 2 �
     let K := AlgebraicClosure (ZMod 2)
     Module.finrank K (allPderivZeroSubmodule K n d) = (n + d / 2).choose n ∧
       (¬ ∃ g : MvPolynomial (Fin (n + 1)) K,
-        ¬ IsUnit g ∧ g ≠ 0 ∧ ∀ f ∈ allPderivZeroSubmodule K n d, g ∣ f.1) ∧
-      ∀ f ∈ allPderivZeroSubmodule K n d, ¬ Irreducible f.1 := by
+        ¬ IsUnit g ∧ g ≠ 0 ∧ ∀ f ∈ allPderivZeroSubmodule K n d, g ∣ f.val) ∧
+      ∀ f ∈ allPderivZeroSubmodule K n d, ¬ Irreducible f.val := by
   intro K
   have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   have hfin : Module.finrank K (allPderivZeroSubmodule K n d) = (n + d / 2).choose n :=
     finrank_allPderivZeroSubmodule_eq n heven
-  have hred : ∀ f ∈ allPderivZeroSubmodule K n d, ¬ Irreducible f.1 :=
+  have hred : ∀ f ∈ allPderivZeroSubmodule K n d, ¬ Irreducible f.val :=
     fun f hf ↦ not_irreducible_of_mem_allPderivZeroSubmodule hd hf
   have hno_com : ¬ ∃ g : MvPolynomial (Fin (n + 1)) K,
-      ¬ IsUnit g ∧ g ≠ 0 ∧ ∀ f ∈ allPderivZeroSubmodule K n d, g ∣ f.1 := by
+      ¬ IsUnit g ∧ g ≠ 0 ∧ ∀ f ∈ allPderivZeroSubmodule K n d, g ∣ f.val := by
     rintro ⟨g, hgu, _, hdiv⟩
     let x₁ : Fin (n + 1) := ⟨1, by omega⟩
     have hx01 : (0 : Fin (n + 1)) ≠ x₁ := by simp [x₁, Fin.ext_iff]
@@ -1177,7 +1186,7 @@ theorem allPderivZeroSubmodule_frob_witness {n d : ℕ} (hn : 1 ≤ n) (hd : 2 �
       intro i
       rw [X_pow_eq_monomial, pderiv_monomial, Finsupp.single_apply]
       obtain ⟨k, rfl⟩ := heven
-      by_cases hij : j = i
+      by_cases hij : i = j
       · subst hij
         simp only [↓reduceIte, Nat.cast_mul, Nat.cast_ofNat]
         have h20 : (2 : K) = 0 := CharP.cast_eq_zero (R := K) 2
@@ -1205,8 +1214,8 @@ theorem allPderivZeroSubmodule_frob_witness_two_four :
     Module.finrank K (allPderivZeroSubmodule K 2 4) = 6 ∧
       4 + 1 < Module.finrank K (allPderivZeroSubmodule K 2 4) ∧
       (¬ ∃ g : MvPolynomial (Fin 3) K,
-        ¬ IsUnit g ∧ g ≠ 0 ∧ ∀ f ∈ allPderivZeroSubmodule K 2 4, g ∣ f.1) ∧
-      ∀ f ∈ allPderivZeroSubmodule K 2 4, ¬ Irreducible f.1 := by
+        ¬ IsUnit g ∧ g ≠ 0 ∧ ∀ f ∈ allPderivZeroSubmodule K 2 4, g ∣ f.val) ∧
+      ∀ f ∈ allPderivZeroSubmodule K 2 4, ¬ Irreducible f.val := by
   obtain ⟨hfin, hno, hred⟩ :=
     allPderivZeroSubmodule_frob_witness (by decide : 1 ≤ 2) (by decide : 2 ≤ 4) (by decide : 2 ∣ 4)
   have hfin6 : Module.finrank (AlgebraicClosure (ZMod 2))
@@ -1221,8 +1230,8 @@ theorem allPderivZeroSubmodule_frob_witness_three_two :
     Module.finrank K (allPderivZeroSubmodule K 3 2) = 4 ∧
       2 + 1 < Module.finrank K (allPderivZeroSubmodule K 3 2) ∧
       (¬ ∃ g : MvPolynomial (Fin 4) K,
-        ¬ IsUnit g ∧ g ≠ 0 ∧ ∀ f ∈ allPderivZeroSubmodule K 3 2, g ∣ f.1) ∧
-      ∀ f ∈ allPderivZeroSubmodule K 3 2, ¬ Irreducible f.1 := by
+        ¬ IsUnit g ∧ g ≠ 0 ∧ ∀ f ∈ allPderivZeroSubmodule K 3 2, g ∣ f.val) ∧
+      ∀ f ∈ allPderivZeroSubmodule K 3 2, ¬ Irreducible f.val := by
   obtain ⟨hfin, hno, hred⟩ :=
     allPderivZeroSubmodule_frob_witness (by decide : 1 ≤ 3) (by decide : 2 ≤ 2) (by decide : 2 ∣ 2)
   have hfin4 : Module.finrank (AlgebraicClosure (ZMod 2))

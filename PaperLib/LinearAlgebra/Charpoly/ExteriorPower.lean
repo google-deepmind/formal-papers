@@ -6,11 +6,11 @@ Authors: The PaperLib contributors
 module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import Mathlib.LinearAlgebra.Charpoly.BaseChange
 public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.ExteriorPower.Basis
 
-import Mathlib.LinearAlgebra.Charpoly.BaseChange
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import TauCeti.LinearAlgebra.Charpoly.Quotient
 import TauCeti.LinearAlgebra.ExtensionBasis
@@ -77,6 +77,8 @@ factorization on exterior powers, proved under standard Lean axioms:
   2013, doi:10.1017/cbo9781139020411, ISBN 978-0-521-54823-6.
 * S. Lang, *Algebra*, rev. 3rd ed., Graduate Texts in Mathematics 211, Springer-Verlag, New York,
   2002, doi:10.1007/978-1-4613-0041-0, ISBN 978-0-387-95385-4.
+* John Cullinan, *Unisingular Specht Modules*, arXiv:2406.16558 (2024) (source licensed under CC
+  BY 4.0).
 
 ## Tags
 
@@ -440,12 +442,12 @@ theorem charpoly_exteriorPower_map_baseChange {R : Type*} (A : Type*) {M : Type*
     (_root_.exteriorPower.map p (f.baseChange A)).charpoly =
       (_root_.exteriorPower.map p f).charpoly.map (algebraMap R A) := by
   let e : (⋀[A]^p (A ⊗[R] M)) ≃ₗ[A] A ⊗[R] (⋀[R]^p M) :=
-    TauCeti.exteriorPower.equivBaseChange A p
+    (exteriorPower.baseChangeEquiv R M A p).symm
   have hconj : e.conj (_root_.exteriorPower.map p (f.baseChange A)) =
       (_root_.exteriorPower.map p f).baseChange A := by
     refine LinearMap.ext fun y ↦ ?_
     rw [LinearEquiv.conj_apply]
-    simp [e]
+    simp [e, TauCeti.exteriorPower.baseChangeEquiv_symm_map]
   rw [← e.charpoly_conj (_root_.exteriorPower.map p (f.baseChange A)), hconj,
     LinearMap.charpoly_baseChange]
 
@@ -592,7 +594,7 @@ private lemma toMatrix_piBasisFun_mulVecLin {R : Type*} [CommRing R] {n : ℕ}
     (A : Matrix (Fin n) (Fin n) R) :
     LinearMap.toMatrix (Pi.basisFun R (Fin n)) (Pi.basisFun R (Fin n)) A.mulVecLin = A := by
   rw [LinearMap.toMatrix_eq_toMatrix']
-  simpa [Matrix.toLin'_apply'] using LinearMap.toMatrix'_toLin' A
+  simp
 
 /-- Non-vacuity witness on `Fin 3 → ℚ`: the non-diagonal upper-triangular matrix
 `![![2, 1, 0], ![0, 3, 1], ![0, 0, 5]]` has upper-triangular matrix in the standard basis,
@@ -731,7 +733,7 @@ theorem exteriorPower_charpoly_quarterTurn_non_split_rat_witness :
     have htop : _root_.exteriorPower.map 2 f = LinearMap.det f • LinearMap.id :=
       (Pi.basisFun ℚ (Fin 2)).map_exteriorPower_top_eq_det_smul f
     have hdet : LinearMap.det f = 1 := by
-      rw [show f = Matrix.toLin' R from rfl, LinearMap.det_toLin', Matrix.det_fin_two]
+      rw [show f = R.mulVecLin from rfl, Matrix.det_mulVecLin, Matrix.det_fin_two]
       simp [R]
     rw [htop, hdet, one_smul, ← Module.End.one_eq_id, LinearMap.charpoly_one]
     have hrank : Module.finrank ℚ (⋀[ℚ]^2 (Fin 2 → ℚ)) = 1 := by

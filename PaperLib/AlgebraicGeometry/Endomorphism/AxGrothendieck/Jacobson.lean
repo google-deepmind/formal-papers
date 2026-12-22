@@ -5,7 +5,10 @@ public import Mathlib.AlgebraicGeometry.AlgClosed.Basic
 
 import Mathlib.AlgebraicGeometry.Noetherian
 import Mathlib.RingTheory.Ideal.Int
-import TauCeti.AlgebraicGeometry.Morphisms.FiniteType
+import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Affine
+import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.DominantPart
+import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Over
 import TauCeti.AlgebraicGeometry.ResidueField
 import TauCeti.RingTheory.Jacobson.FiniteType
 import TauCeti.Topology.Constructible.Jacobson
@@ -28,6 +31,12 @@ scheme points and bijective on `closedPoints X`.
 - `AlgebraicGeometry.surjective_of_injOn_closedPoints_over_int`
 - `AlgebraicGeometry.surjective_of_injOn_closedPoints_over_uliftInt`
 - `AlgebraicGeometry.surjective_of_injOn_closedPoints_of_finiteType_int`
+
+## References
+
+* Nicholas Touikan, Ashot Minasyan, *On the proofs of Leighton's Graph Covering Theorem, a
+  notion dual to commensurability, and normal virtual retracts*, arXiv:2507.01839 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -268,7 +277,7 @@ theorem surjective_and_bijOn_closedPoints_of_injOn_closedPoints
     let _ : Fintype E := hE_fin.fintype
     have hfE_surj : Function.Surjective (hE_maps.restrict f E E) :=
       Finite.injective_iff_surjective.mp fun a b hab ↦
-        Subtype.ext (hinj a.2.1 b.2.1 (congrArg Subtype.val hab))
+        Subtype.ext (hinj a.property.1 b.property.1 (congrArg Subtype.val hab))
     obtain ⟨⟨w, hwE⟩, hw_eq⟩ := hfE_surj ⟨x₀, hx₀, rfl, le_rfl⟩
     exact ⟨w, hwE.1, congrArg Subtype.val hw_eq⟩
   have hrange_constr : IsConstructible (Set.range f) := by

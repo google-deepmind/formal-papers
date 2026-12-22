@@ -36,6 +36,11 @@ proved under standard Lean axioms.
   `LocallyConvex.LCSemigroup.lcGenerator`, `LocallyConvex.LCSemigroup.dense_lcGenerator_domain`,
   `LocallyConvex.LCSemigroup.isClosed_lcGenerator`,
   `LocallyConvex.LCSemigroup.eq_of_lcGenerator_eq`.
+
+## References
+
+* Karsten Kruse, Christian Seifert, *A note on the Lumer--Phillips theorem for bi-continuous
+  semigroups*, arXiv:2206.00887 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -69,7 +74,7 @@ theorem isSeqDenseDomain_def (A : E →ₗ.[R] F) :
 /-- A sequentially dense domain is topologically dense. -/
 theorem IsSeqDenseDomain.dense_domain {A : E →ₗ.[R] F} (hA : A.IsSeqDenseDomain) :
     Dense (A.domain : Set E) := fun x ↦
-  let ⟨u, hu⟩ := hA x; mem_closure_of_tendsto hu (Eventually.of_forall fun n ↦ (u n).2)
+  let ⟨u, hu⟩ := hA x; mem_closure_of_tendsto hu (Eventually.of_forall fun n ↦ (u n).property)
 
 variable [TopologicalSpace F]
 
@@ -80,7 +85,7 @@ theorem exists_mem_domain_of_isClosed {A : E →ₗ.[R] F} (hA : A.IsClosed)
     ∃ hx' : x ∈ A.domain, A ⟨x, hx'⟩ = y := by
   obtain ⟨v, hv₁, hv₂⟩ := A.mem_graph_iff.mp (_root_.IsClosed.mem_of_tendsto hA (hx.prodMk_nhds hy)
     (Eventually.of_forall fun i ↦ A.mem_graph (u i)))
-  dsimp only at hv₁ hv₂; subst hv₁; exact ⟨v.2, hv₂⟩
+  dsimp only at hv₁ hv₂; subst hv₁; exact ⟨v.property, hv₂⟩
 
 /-- Filter characterization of `LinearPMap.IsClosed` via convergent nets in `A.domain`. -/
 theorem isClosed_iff_forall_filter_tendsto (A : E →ₗ.[R] F) :
@@ -110,7 +115,7 @@ theorem isSeqClosedGraph_def (A : E →ₗ.[R] F) :
       ∃ hx : x ∈ A.domain, A ⟨x, hx⟩ = y := by
   refine ⟨fun hA u x y hx hy ↦ ?_, fun h p y hp hy ↦ ?_⟩
   · obtain ⟨v, hv₁, hv₂⟩ := A.mem_graph_iff.mp (hA (fun n ↦ A.mem_graph (u n)) (hx.prodMk_nhds hy))
-    dsimp only at hv₁ hv₂; subst hv₁; exact ⟨v.2, hv₂⟩
+    dsimp only at hv₁ hv₂; subst hv₁; exact ⟨v.property, hv₂⟩
   · choose u hu using fun n ↦ A.mem_graph_iff.mp (hp n)
     obtain ⟨hx₀, hAx₀⟩ := h
       (((continuous_fst.tendsto y).comp hy).congr' (Eventually.of_forall fun n ↦ ((hu n).1).symm))
@@ -164,13 +169,13 @@ def dualOperator [TopologicalSpace E] (A : E →ₗ.[𝕜] E) (hA : Dense (A.dom
     StrongDual 𝕜 E →ₗ.[𝕜] StrongDual 𝕜 E where
   domain := dualOperatorDomain A
   toFun :=
-    { toFun := fun x' ↦ x'.2.choose
+    { toFun := fun x' ↦ x'.property.choose
       map_add' := fun x₁' x₂' ↦ dualOperator_unique hA fun x ↦ by
-        rw [_root_.add_apply, ← x₁'.2.choose_spec x, ← x₂'.2.choose_spec x,
-          ← (x₁' + x₂').2.choose_spec x]; rfl
+        rw [_root_.add_apply, ← x₁'.property.choose_spec x, ← x₂'.property.choose_spec x,
+          ← (x₁' + x₂').property.choose_spec x]; rfl
       map_smul' := fun c x' ↦ dualOperator_unique hA fun x ↦ by
-        rw [RingHom.id_apply, _root_.smul_apply, ← x'.2.choose_spec x,
-          ← (c • x').2.choose_spec x]; rfl }
+        rw [RingHom.id_apply, _root_.smul_apply, ← x'.property.choose_spec x,
+          ← (c • x').property.choose_spec x]; rfl }
 
 theorem dualOperator_def [TopologicalSpace E] (A : E →ₗ.[𝕜] E) (hA : Dense (A.domain : Set E)) :
     ∀ x' : StrongDual 𝕜 E, x' ∈ (A.dualOperator hA).domain ↔
@@ -183,7 +188,7 @@ theorem dualOperator_def [TopologicalSpace E] (A : E →ₗ.[𝕜] E) (hA : Dens
 
 @[simp] theorem dualOperator_apply_apply [TopologicalSpace E] (A : E →ₗ.[𝕜] E)
     (hA : Dense (A.domain : Set E)) (x' : (A.dualOperator hA).domain) (x : A.domain) :
-    (A.dualOperator hA x') (x : E) = (x' : StrongDual 𝕜 E) (A x) := (x'.2.choose_spec x).symm
+    (A.dualOperator hA x') (x : E) = (x' : StrongDual 𝕜 E) (A x) := (x'.property.choose_spec x).symm
 
 theorem eq_dualOperator_apply_iff [TopologicalSpace E] (A : E →ₗ.[𝕜] E)
     (hA : Dense (A.domain : Set E)) (x' : (A.dualOperator hA).domain) (y' : StrongDual 𝕜 E) :
@@ -232,17 +237,17 @@ private lemma sub_seminorm_le {A : E →ₗ.[𝕜] E} {Γ : Set (Seminorm 𝕜 E
 
 /-- For a `Γ`-dissipative operator on a Hausdorff space, `λ • I - A` is injective for `λ > 0`. -/
 theorem IsSeminormDissipative.smul_sub_injective [TopologicalSpace E] [T2Space E]
-    {A : E →ₗ.[𝕜] E} {Γ : Set (Seminorm 𝕜 E)} (hΓ : WithSeminorms (fun p : Γ ↦ p.1))
+    {A : E →ₗ.[𝕜] E} {Γ : Set (Seminorm 𝕜 E)} (hΓ : WithSeminorms (fun p : Γ ↦ p.val))
     (hA : A.IsSeminormDissipative Γ) {lam : ℝ} (hlam : 0 < lam) :
     Function.Injective (fun x : A.domain ↦ algebraMap ℝ 𝕜 lam • (x : E) - A x) := by
   intro x₁ x₂ h; apply Subtype.ext; by_contra hne
   obtain ⟨p, hp0⟩ := hΓ.separating_of_T1 ((x₁ : E) - (x₂ : E)) (sub_ne_zero.mpr hne)
-  have hle := sub_seminorm_le hA hlam x₁ x₂ p.2; dsimp only at h
+  have hle := sub_seminorm_le hA hlam x₁ x₂ p.property; dsimp only at h
   rw [h, sub_self, _root_.map_zero, mul_zero] at hle
-  exact hp0 (le_antisymm hle (apply_nonneg p.1 _))
+  exact hp0 (le_antisymm hle (apply_nonneg p.val _))
 
 private lemma tendsto_domain_of_smul_sub [TopologicalSpace E] {A : E →ₗ.[𝕜] E}
-    {Γ : Set (Seminorm 𝕜 E)} (hΓ : WithSeminorms (fun p : Γ ↦ p.1))
+    {Γ : Set (Seminorm 𝕜 E)} (hΓ : WithSeminorms (fun p : Γ ↦ p.val))
     (hA : A.IsSeminormDissipative Γ) {lam : ℝ} (hlam : 0 < lam) {α : Type*} {l : Filter α}
     {u : α → A.domain} {z : A.domain}
     (hw : Tendsto (fun a ↦ algebraMap ℝ 𝕜 lam • (u a : E) - A (u a)) l
@@ -250,12 +255,12 @@ private lemma tendsto_domain_of_smul_sub [TopologicalSpace E] {A : E →ₗ.[�
     Tendsto (fun a ↦ (u a : E)) l (𝓝 (z : E)) :=
   (hΓ.tendsto_nhds _ _).mpr fun p ε hε ↦
     ((hΓ.tendsto_nhds _ _).mp hw p (lam * ε) (mul_pos hlam hε)).mono fun a ha ↦
-      (sub_seminorm_le hA hlam (u a) z p.2).trans_lt
+      (sub_seminorm_le hA hlam (u a) z p.property).trans_lt
         ((mul_lt_mul_of_pos_left ha (inv_pos.mpr hlam)).trans_eq (inv_mul_cancel_left₀ hlam.ne' ε))
 
 /-- If `A` is `Γ`-dissipative and `λ • I - A` has closed range (`λ > 0`), then `A` is closed. -/
 theorem IsSeminormDissipative.isClosed_of_isClosed_range [TopologicalSpace E] [T2Space E]
-    {A : E →ₗ.[𝕜] E} {Γ : Set (Seminorm 𝕜 E)} (hΓ : WithSeminorms (fun p : Γ ↦ p.1))
+    {A : E →ₗ.[𝕜] E} {Γ : Set (Seminorm 𝕜 E)} (hΓ : WithSeminorms (fun p : Γ ↦ p.val))
     (hA : A.IsSeminormDissipative Γ) {lam : ℝ} (hlam : 0 < lam)
     (hrange : _root_.IsClosed (range fun x : A.domain ↦ algebraMap ℝ 𝕜 lam • (x : E) - A x)) :
     A.IsClosed := by
@@ -267,11 +272,11 @@ theorem IsSeminormDissipative.isClosed_of_isClosed_range [TopologicalSpace E] [T
   have hxz : x = (z : E) := tendsto_nhds_unique hx
     (tendsto_domain_of_smul_sub hΓ hA hlam (by simpa [← hz] using hw))
   subst hxz
-  exact ⟨z.2, by simpa [sub_sub_cancel] using congrArg (algebraMap ℝ 𝕜 lam • (z : E) - ·) hz⟩
+  exact ⟨z.property, by simpa [sub_sub_cancel] using congrArg (algebraMap ℝ 𝕜 lam • (z : E) - ·) hz⟩
 
 /-- Sequential counterpart: sequentially closed range of `λ • I - A` implies `IsSeqClosedGraph`. -/
 theorem IsSeminormDissipative.isSeqClosedGraph_of_isSeqClosed_range [TopologicalSpace E] [T2Space E]
-    {A : E →ₗ.[𝕜] E} {Γ : Set (Seminorm 𝕜 E)} (hΓ : WithSeminorms (fun p : Γ ↦ p.1))
+    {A : E →ₗ.[𝕜] E} {Γ : Set (Seminorm 𝕜 E)} (hΓ : WithSeminorms (fun p : Γ ↦ p.val))
     (hA : A.IsSeminormDissipative Γ) {lam : ℝ} (hlam : 0 < lam)
     (hrange : IsSeqClosed (range fun x : A.domain ↦ algebraMap ℝ 𝕜 lam • (x : E) - A x)) :
     A.IsSeqClosedGraph := by
@@ -283,10 +288,10 @@ theorem IsSeminormDissipative.isSeqClosedGraph_of_isSeqClosed_range [Topological
   have hxz : x = (z : E) := tendsto_nhds_unique hx
     (tendsto_domain_of_smul_sub hΓ hA hlam (by simpa [← hz] using hw))
   subst hxz
-  exact ⟨z.2, by simpa [sub_sub_cancel] using congrArg (algebraMap ℝ 𝕜 lam • (z : E) - ·) hz⟩
+  exact ⟨z.property, by simpa [sub_sub_cancel] using congrArg (algebraMap ℝ 𝕜 lam • (z : E) - ·) hz⟩
 
 private lemma cauchy_of_dissipative_tendsto [UniformSpace E] [IsUniformAddGroup E]
-    {A : E →ₗ.[𝕜] E} {Γ : Set (Seminorm 𝕜 E)} (hΓ : WithSeminorms (fun p : Γ ↦ p.1))
+    {A : E →ₗ.[𝕜] E} {Γ : Set (Seminorm 𝕜 E)} (hΓ : WithSeminorms (fun p : Γ ↦ p.val))
     (hA : A.IsSeminormDissipative Γ) {lam : ℝ} (hlam : 0 < lam)
     {α : Type*} {l : Filter α} [l.NeBot] {u : α → A.domain} {y : E}
     (hLu : Tendsto (fun a ↦ algebraMap ℝ 𝕜 lam • (u a : E) - A (u a)) l (𝓝 y)) :
@@ -298,18 +303,18 @@ private lemma cauchy_of_dissipative_tendsto [UniformSpace E] [IsUniformAddGroup 
   rw [Function.comp_apply, sub_zero]
   set La := algebraMap ℝ 𝕜 lam • (u a : E) - A (u a)
   set Lb := algebraMap ℝ 𝕜 lam • (u b : E) - A (u b)
-  have htri : p.1 (Lb - La) < lam * ε := by
-    calc p.1 (Lb - La) = p.1 ((Lb - y) - (La - y)) := congrArg p.1 (by abel)
-      _ ≤ p.1 (Lb - y) + p.1 (La - y) := map_sub_le_add p.1 _ _
+  have htri : p.val (Lb - La) < lam * ε := by
+    calc p.val (Lb - La) = p.val ((Lb - y) - (La - y)) := congrArg p.val (by abel)
+      _ ≤ p.val (Lb - y) + p.val (La - y) := map_sub_le_add p.val _ _
       _ < lam * ε / 2 + lam * ε / 2 := add_lt_add hb ha
       _ = lam * ε := add_halves _
-  exact (sub_seminorm_le hA hlam (u b) (u a) p.2).trans_lt
+  exact (sub_seminorm_le hA hlam (u b) (u a) p.property).trans_lt
     ((mul_lt_mul_of_pos_left htri (inv_pos.mpr hlam)).trans_eq (inv_mul_cancel_left₀ hlam.ne' ε))
 
 /-- Converse on complete spaces: closed `Γ`-dissipative `A` has closed range of `λ • I - A`. -/
 theorem IsSeminormDissipative.isClosed_range_of_isClosed [UniformSpace E] [IsUniformAddGroup E]
     [CompleteSpace E] {A : E →ₗ.[𝕜] E} {Γ : Set (Seminorm 𝕜 E)}
-    (hΓ : WithSeminorms (fun p : Γ ↦ p.1)) (hA : A.IsSeminormDissipative Γ)
+    (hΓ : WithSeminorms (fun p : Γ ↦ p.val)) (hA : A.IsSeminormDissipative Γ)
     (hclosed : A.IsClosed) {lam : ℝ} (hlam : 0 < lam) :
     _root_.IsClosed (range fun x : A.domain ↦ algebraMap ℝ 𝕜 lam • (x : E) - A x) := by
   have : ContinuousSMul 𝕜 E := hΓ.continuousSMul
@@ -318,7 +323,7 @@ theorem IsSeminormDissipative.isClosed_range_of_isClosed [UniformSpace E] [IsUni
   let l : Filter (range L) := comap Subtype.val (𝓝 y)
   have : l.NeBot := comap_neBot_iff.mpr fun U hU ↦
     let ⟨z, hzU, hzR⟩ := mem_closure_iff_nhds.mp hy U hU; ⟨⟨z, hzR⟩, hzU⟩
-  choose u hu using fun w : range L ↦ w.2
+  choose u hu using fun w : range L ↦ w.property
   have hLu : Tendsto (fun w : range L ↦ L (u w)) l (𝓝 y) := by
     simpa [hu] using (tendsto_comap : Tendsto (Subtype.val : range L → E) l (𝓝 y))
   obtain ⟨x, hx⟩ := CompleteSpace.complete (cauchy_of_dissipative_tendsto hΓ hA hlam hLu)
@@ -330,7 +335,7 @@ theorem IsSeminormDissipative.isClosed_range_of_isClosed [UniformSpace E] [IsUni
 /-- Sequential converse on sequentially complete spaces for sequentially closed `A`. -/
 theorem IsSeminormDissipative.isSeqClosed_range_of_isSeqClosedGraph [UniformSpace E]
     [IsUniformAddGroup E] (hseq : ∀ u : ℕ → E, CauchySeq u → ∃ x : E, Tendsto u atTop (𝓝 x))
-    {A : E →ₗ.[𝕜] E} {Γ : Set (Seminorm 𝕜 E)} (hΓ : WithSeminorms (fun p : Γ ↦ p.1))
+    {A : E →ₗ.[𝕜] E} {Γ : Set (Seminorm 𝕜 E)} (hΓ : WithSeminorms (fun p : Γ ↦ p.val))
     (hA : A.IsSeminormDissipative Γ) (hclosed : A.IsSeqClosedGraph) {lam : ℝ} (hlam : 0 < lam) :
     IsSeqClosed (range fun x : A.domain ↦ algebraMap ℝ 𝕜 lam • (x : E) - A x) := by
   have : ContinuousSMul 𝕜 E := hΓ.continuousSMul
@@ -342,25 +347,27 @@ theorem IsSeminormDissipative.isSeqClosed_range_of_isSeqClosedGraph [UniformSpac
     (by simpa [L, sub_sub_cancel] using (hx.const_smul (algebraMap ℝ 𝕜 lam)).sub hLu)
   exact ⟨⟨x, hxd⟩, by dsimp only [L]; rw [hAx, sub_sub_cancel]⟩
 
-/-- Surjectivity of `λ • I - A` (`λ > 0`) for `Γ`-dissipative `A` gives `λ ∈ A.resolventSet`. -/
+/-- Surjectivity of `λ • I - A` (`λ > 0`) for `Γ`-dissipative `A` gives
+`λ ∈ A.continuousResolventSet`. -/
 theorem IsSeminormDissipative.mem_resolventSet_of_surjective [TopologicalSpace E] [T2Space E]
-    {A : E →ₗ.[𝕜] E} {Γ : Set (Seminorm 𝕜 E)} (hΓ : WithSeminorms (fun p : Γ ↦ p.1))
+    {A : E →ₗ.[𝕜] E} {Γ : Set (Seminorm 𝕜 E)} (hΓ : WithSeminorms (fun p : Γ ↦ p.val))
     (hA : A.IsSeminormDissipative Γ) {lam : ℝ} (hlam : 0 < lam)
     (hsurj : Function.Surjective (fun x : A.domain ↦ algebraMap ℝ 𝕜 lam • (x : E) - A x)) :
-    algebraMap ℝ 𝕜 lam ∈ A.resolventSet := by
+    algebraMap ℝ 𝕜 lam ∈ A.continuousResolventSet := by
   let e : A.domain ≃ₗ[𝕜] E := LinearEquiv.ofBijective (A.smulIdSub (algebraMap ℝ 𝕜 lam)).toFun
     ⟨hA.smul_sub_injective hΓ hlam, hsurj⟩
   let Rlin : E →ₗ[𝕜] E := A.domain.subtype.comp e.symm.toLinearMap
-  refine IsResolventAt.mem_resolventSet (R := ⟨Rlin, hΓ.continuous_of_isBounded hΓ Rlin
+  refine IsResolventAt.mem_continuousResolventSet (R := ⟨Rlin, hΓ.continuous_of_isBounded hΓ Rlin
     (Seminorm.IsBounded.of_real fun p ↦ ⟨{p}, lam⁻¹, fun y ↦ ?_⟩)⟩)
-    ⟨fun y ↦ (e.symm y).2, e.apply_symm_apply, fun x ↦ congrArg Subtype.val (e.symm_apply_apply x)⟩
+    ⟨fun y ↦ (e.symm y).property, e.apply_symm_apply,
+      fun x ↦ congrArg Subtype.val (e.symm_apply_apply x)⟩
   have hy : algebraMap ℝ 𝕜 lam • (e.symm y : E) - A (e.symm y) = y := e.apply_symm_apply y
-  simpa [Rlin, hy] using hA.seminorm_le_inv_mul hlam (e.symm y) p.2
+  simpa [Rlin, hy] using hA.seminorm_le_inv_mul hlam (e.symm y) p.property
 
-/-- Seminorm bound `p (A.resolvent λ y) ≤ λ⁻¹ * p y` for `λ > 0` in `A.resolventSet`. -/
+/-- Seminorm bound `p (A.resolvent λ y) ≤ λ⁻¹ * p y` for `λ > 0` in `A.continuousResolventSet`. -/
 theorem IsSeminormDissipative.resolvent_seminorm_le [TopologicalSpace E]
     {A : E →ₗ.[𝕜] E} {Γ : Set (Seminorm 𝕜 E)} (hA : A.IsSeminormDissipative Γ)
-    {lam : ℝ} (hlam : 0 < lam) (hres : algebraMap ℝ 𝕜 lam ∈ A.resolventSet)
+    {lam : ℝ} (hlam : 0 < lam) (hres : algebraMap ℝ 𝕜 lam ∈ A.continuousResolventSet)
     {p : Seminorm 𝕜 E} (hp : p ∈ Γ) (y : E) :
     p (A.resolvent (algebraMap ℝ 𝕜 lam) y) ≤ lam⁻¹ * p y := by
   simpa [A.smul_sub_apply_resolvent hres y] using hA.seminorm_le_inv_mul hlam
@@ -368,7 +375,7 @@ theorem IsSeminormDissipative.resolvent_seminorm_le [TopologicalSpace E]
 
 private lemma pow_resolvent_seminorm_le [TopologicalSpace E]
     {A : E →ₗ.[𝕜] E} {Γ : Set (Seminorm 𝕜 E)} (hA : A.IsSeminormDissipative Γ)
-    {lam : ℝ} (hlam : 0 < lam) (hres : algebraMap ℝ 𝕜 lam ∈ A.resolventSet)
+    {lam : ℝ} (hlam : 0 < lam) (hres : algebraMap ℝ 𝕜 lam ∈ A.continuousResolventSet)
     {p : Seminorm 𝕜 E} (hp : p ∈ Γ) (m : ℕ) (y : E) :
     p (((A.resolvent (algebraMap ℝ 𝕜 lam)) ^ m) y) ≤ (lam⁻¹) ^ m * p y := by
   induction m generalizing y with
@@ -381,7 +388,7 @@ private lemma pow_resolvent_seminorm_le [TopologicalSpace E]
 
 private lemma surjective_of_lt_two_mul [UniformSpace E] [IsUniformAddGroup E] [T2Space E]
     (hseq : ∀ u : ℕ → E, CauchySeq u → ∃ x : E, Tendsto u atTop (𝓝 x))
-    {A : E →ₗ.[𝕜] E} {Γ : Set (Seminorm 𝕜 E)} (hΓ : WithSeminorms (fun p : Γ ↦ p.1))
+    {A : E →ₗ.[𝕜] E} {Γ : Set (Seminorm 𝕜 E)} (hΓ : WithSeminorms (fun p : Γ ↦ p.val))
     (hA : A.IsSeminormDissipative Γ) {lam₀ mu : ℝ} (hlam₀ : 0 < lam₀) (hmu : 0 < mu)
     (hmu₂ : mu < 2 * lam₀)
     (hsurj₀ : Function.Surjective (fun x : A.domain ↦ algebraMap ℝ 𝕜 lam₀ • (x : E) - A x)) :
@@ -411,14 +418,14 @@ private lemma surjective_of_lt_two_mul [UniformSpace E] [IsUniformAddGroup E] [T
   have hr_lt : |lam₀ - mu| * lam₀⁻¹ < 1 := by
     rw [mul_inv_lt_iff₀ hlam₀, one_mul, abs_lt]; constructor <;> linarith
   refine hseq_mu (fun N ↦ mem_range_self (s N)) ((hΓ.tendsto_nhds _ y).mpr fun p ε hε ↦ ?_)
-  have hrem : Tendsto (fun N : ℕ ↦ (|lam₀ - mu| * lam₀⁻¹) ^ (N + 1) * p.1 y) atTop (𝓝 0) := by
+  have hrem : Tendsto (fun N : ℕ ↦ (|lam₀ - mu| * lam₀⁻¹) ^ (N + 1) * p.val y) atTop (𝓝 0) := by
     simpa using ((tendsto_pow_atTop_nhds_zero_of_lt_one (by positivity) hr_lt).comp
-      (tendsto_add_atTop_nat 1)).mul_const (p.1 y)
+      (tendsto_add_atTop_nat 1)).mul_const (p.val y)
   filter_upwards [(tendsto_order.mp hrem).2 ε hε] with N hN
   rw [show (algebraMap ℝ 𝕜 mu • (s N : E) - A (s N)) - y = -(δ ^ (N + 1) • ((R₀ ^ (N + 1)) y)) by
     rw [htele N]; abel, map_neg_eq_map, map_smul_eq_mul, norm_pow, norm_algebraMap',
     Real.norm_eq_abs]
-  exact (mul_le_mul_of_nonneg_left (pow_resolvent_seminorm_le hA hlam₀ hres₀ p.2 (N + 1) y)
+  exact (mul_le_mul_of_nonneg_left (pow_resolvent_seminorm_le hA hlam₀ hres₀ p.property (N + 1) y)
     (by positivity)).trans_lt (by rwa [← mul_assoc, ← mul_pow])
 
 /-- **Neumann-series range propagation**: under sequential completeness, `λ • I - A` is surjective
@@ -426,7 +433,7 @@ for some `λ > 0` iff for every `λ > 0`. -/
 theorem IsSeminormDissipative.surjective_iff_forall_surjective
     [UniformSpace E] [IsUniformAddGroup E] [T2Space E]
     (hseq : ∀ u : ℕ → E, CauchySeq u → ∃ x : E, Tendsto u atTop (𝓝 x))
-    {A : E →ₗ.[𝕜] E} {Γ : Set (Seminorm 𝕜 E)} (hΓ : WithSeminorms (fun p : Γ ↦ p.1))
+    {A : E →ₗ.[𝕜] E} {Γ : Set (Seminorm 𝕜 E)} (hΓ : WithSeminorms (fun p : Γ ↦ p.val))
     (hA : A.IsSeminormDissipative Γ) :
     (∃ lam : ℝ, 0 < lam ∧
         Function.Surjective (fun x : A.domain ↦ algebraMap ℝ 𝕜 lam • (x : E) - A x)) ↔
@@ -447,14 +454,14 @@ theorem IsSeminormDissipative.surjective_iff_forall_surjective
   exact surjective_of_lt_two_mul hseq hΓ hA (by positivity) hlam (by linarith) (hstep n)
 
 /-- Under sequential completeness, surjectivity of `λ₀ • I - A` (`λ₀ > 0`) puts `(0, ∞)` in
-`A.resolventSet`. -/
+`A.continuousResolventSet`. -/
 theorem IsSeminormDissipative.mem_resolventSet_of_exists_surjective
     [UniformSpace E] [IsUniformAddGroup E] [T2Space E]
     (hseq : ∀ u : ℕ → E, CauchySeq u → ∃ x : E, Tendsto u atTop (𝓝 x))
-    {A : E →ₗ.[𝕜] E} {Γ : Set (Seminorm 𝕜 E)} (hΓ : WithSeminorms (fun p : Γ ↦ p.1))
+    {A : E →ₗ.[𝕜] E} {Γ : Set (Seminorm 𝕜 E)} (hΓ : WithSeminorms (fun p : Γ ↦ p.val))
     (hA : A.IsSeminormDissipative Γ) {lam₀ : ℝ} (hlam₀ : 0 < lam₀)
     (hsurj₀ : Function.Surjective (fun x : A.domain ↦ algebraMap ℝ 𝕜 lam₀ • (x : E) - A x))
-    {lam : ℝ} (hlam : 0 < lam) : algebraMap ℝ 𝕜 lam ∈ A.resolventSet :=
+    {lam : ℝ} (hlam : 0 < lam) : algebraMap ℝ 𝕜 lam ∈ A.continuousResolventSet :=
   hA.mem_resolventSet_of_surjective hΓ hlam
     ((hA.surjective_iff_forall_surjective hseq hΓ).mp ⟨lam₀, hlam₀, hsurj₀⟩ lam hlam)
 
@@ -462,18 +469,19 @@ theorem IsSeminormDissipative.mem_resolventSet_of_exists_surjective
 operators on Hausdorff spaces with topology induced by `Γ` are closable. -/
 theorem IsSeminormDissipative.isClosable_of_dense_domain
     [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul 𝕜 E] [T2Space E]
-    {A : E →ₗ.[𝕜] E} {Γ : Set (Seminorm 𝕜 E)} (hΓ : WithSeminorms (fun p : Γ ↦ p.1))
+    {A : E →ₗ.[𝕜] E} {Γ : Set (Seminorm 𝕜 E)} (hΓ : WithSeminorms (fun p : Γ ↦ p.val))
     (hD : Dense (A.domain : Set E)) (hA : A.IsSeminormDissipative Γ) : A.IsClosable := by
   rw [isClosable_iff_tendsto_zero]; intro l _ y hu hAu; by_contra hy0
   obtain ⟨p, hp0⟩ := hΓ.separating_of_T1 y hy0
-  have hp_cont : Continuous p.1 := hΓ.continuous_seminorm p
-  have hp_pos : 0 < p.1 y := lt_of_le_of_ne (apply_nonneg p.1 y) (Ne.symm hp0)
-  have hle_dom : ∀ z : A.domain, p.1 (z : E) ≤ p.1 ((z : E) - y) := fun z ↦ by
-    have hmu : ∀ μ : ℝ, 0 < μ → p.1 (z : E) ≤ p.1 ((z : E) - y) + μ⁻¹ * p.1 (A z) := fun μ hμ ↦ by
+  have hp_cont : Continuous p.val := hΓ.continuous_seminorm p
+  have hp_pos : 0 < p.val y := lt_of_le_of_ne (apply_nonneg p.val y) (Ne.symm hp0)
+  have hle_dom : ∀ z : A.domain, p.val (z : E) ≤ p.val ((z : E) - y) := fun z ↦ by
+    have hmu : ∀ μ : ℝ, 0 < μ → p.val (z : E) ≤ p.val ((z : E) - y) + μ⁻¹ * p.val (A z) :=
+      fun μ hμ ↦ by
       let c : 𝕜 := algebraMap ℝ 𝕜 μ; let cinv : 𝕜 := algebraMap ℝ 𝕜 μ⁻¹
-      have hstep : ∀ v : A.domain, p.1 (c • (v : E) + (z : E)) ≤
-          p.1 (c • (v : E) + (z : E) - A v - cinv • A z) := fun v ↦ by
-        have hdiss := hA hμ (c • v + z) p.1 p.2
+      have hstep : ∀ v : A.domain, p.val (c • (v : E) + (z : E)) ≤
+          p.val (c • (v : E) + (z : E) - A v - cinv • A z) := fun v ↦ by
+        have hdiss := hA hμ (c • v + z) p.val p.property
         have hcc : c * cinv = 1 := by rw [← _root_.map_mul, mul_inv_cancel₀ hμ.ne', _root_.map_one]
         have hrhs : algebraMap ℝ 𝕜 μ • ((c • v + z : A.domain) : E) - A (c • v + z) =
             c • (c • (v : E) + (z : E) - A v - cinv • A z) := by
@@ -488,18 +496,18 @@ theorem IsSeminormDissipative.isClosable_of_dense_domain
           (𝓝 ((z : E) - y - cinv • A z)) := by
         simpa using (((hu.const_smul c).add tendsto_const_nhds).sub hAu).sub tendsto_const_nhds
       exact (le_of_tendsto_of_tendsto ((hp_cont.tendsto _).comp h1) ((hp_cont.tendsto _).comp h2)
-        (Eventually.of_forall hstep)).trans ((map_sub_le_add p.1 _ _).trans_eq
+        (Eventually.of_forall hstep)).trans ((map_sub_le_add p.val _ _).trans_eq
         (by rw [map_smul_eq_mul, norm_algebraMap', Real.norm_eq_abs, abs_of_pos (inv_pos.mpr hμ)]))
-    have ht : Tendsto (fun μ : ℝ ↦ p.1 ((z : E) - y) + μ⁻¹ * p.1 (A z)) atTop
-        (𝓝 (p.1 ((z : E) - y) + 0 * p.1 (A z))) :=
+    have ht : Tendsto (fun μ : ℝ ↦ p.val ((z : E) - y) + μ⁻¹ * p.val (A z)) atTop
+        (𝓝 (p.val ((z : E) - y) + 0 * p.val (A z))) :=
       tendsto_const_nhds.add (tendsto_inv_atTop_zero.mul_const _)
     simpa using ge_of_tendsto ht ((eventually_gt_atTop 0).mono hmu)
-  obtain ⟨z, hzy, hz_dom⟩ := mem_closure_iff.mp (hD y) {w : E | p.1 (w - y) < p.1 y / 2}
+  obtain ⟨z, hzy, hz_dom⟩ := mem_closure_iff.mp (hD y) {w : E | p.val (w - y) < p.val y / 2}
     (isOpen_lt (hp_cont.comp (continuous_id.sub continuous_const)) continuous_const)
     (by simp [sub_self, half_pos hp_pos])
-  have htri : p.1 y ≤ p.1 (z - y) + p.1 z := by
-    simpa [map_sub_rev] using map_add_le_add p.1 (y - z) z
-  exact lt_irrefl (p.1 y) (htri.trans_lt
+  have htri : p.val y ≤ p.val (z - y) + p.val z := by
+    simpa [map_sub_rev] using map_add_le_add p.val (y - z) z
+  exact lt_irrefl (p.val y) (htri.trans_lt
     ((add_lt_add hzy ((hle_dom ⟨z, hz_dom⟩).trans_lt hzy)).trans_eq (add_halves _)))
 
 /-- The closure `A.closure` of any `Γ`-dissipative operator remains `Γ`-dissipative. -/
@@ -527,23 +535,24 @@ theorem IsSeminormDissipative.closure [TopologicalSpace E] [IsTopologicalAddGrou
   · rwa [LinearPMap.closure_def' hclos]
 
 /-- **Closure surjectivity and resolvent set**: on complete Hausdorff `E`, dense domain + dense
-range at `λ₀ > 0` makes `λ • I - A.closure` surjective with `λ ∈ A.closure.resolventSet`. -/
+range at `λ₀ > 0` makes `λ • I - A.closure` surjective with
+`λ ∈ A.closure.continuousResolventSet`. -/
 theorem IsSeminormDissipative.closure_surjective_and_mem_resolventSet
     [UniformSpace E] [IsUniformAddGroup E] [ContinuousSMul 𝕜 E] [CompleteSpace E] [T2Space E]
-    {A : E →ₗ.[𝕜] E} {Γ : Set (Seminorm 𝕜 E)} (hΓ : WithSeminorms (fun p : Γ ↦ p.1))
+    {A : E →ₗ.[𝕜] E} {Γ : Set (Seminorm 𝕜 E)} (hΓ : WithSeminorms (fun p : Γ ↦ p.val))
     (hD : Dense (A.domain : Set E)) (hA : A.IsSeminormDissipative Γ) {lam₀ : ℝ} (hlam₀ : 0 < lam₀)
     (hrange : Dense (range fun x : A.domain ↦ algebraMap ℝ 𝕜 lam₀ • (x : E) - A x))
     {lam : ℝ} (hlam : 0 < lam) :
     Function.Surjective
         (fun x : A.closure.domain ↦ algebraMap ℝ 𝕜 lam • (x : E) - A.closure x) ∧
-      algebraMap ℝ 𝕜 lam ∈ A.closure.resolventSet := by
+      algebraMap ℝ 𝕜 lam ∈ A.closure.continuousResolventSet := by
   have hclos := hA.isClosable_of_dense_domain hΓ hD
   have hAbar := hA.closure fun p hp ↦ hΓ.continuous_seminorm ⟨p, hp⟩
   have hclosed_rng := hAbar.isClosed_range_of_isClosed hΓ hclos.closure_isClosed hlam₀
   have hsub : (range fun x : A.domain ↦ algebraMap ℝ 𝕜 lam₀ • (x : E) - A x) ⊆
       range fun x : A.closure.domain ↦ algebraMap ℝ 𝕜 lam₀ • (x : E) - A.closure x := by
-    rintro _ ⟨x, rfl⟩; exact ⟨⟨x.1, A.le_closure.1 x.2⟩, by
-      dsimp only; rw [A.le_closure.2 (x := x) (y := ⟨x.1, A.le_closure.1 x.2⟩) rfl]⟩
+    rintro _ ⟨x, rfl⟩; exact ⟨⟨x.val, A.le_closure.1 x.property⟩, by
+      dsimp only; rw [A.le_closure.2 (x := x) (y := ⟨x.val, A.le_closure.1 x.property⟩) rfl]⟩
   have hsurj₀ : Function.Surjective
       (fun x : A.closure.domain ↦ algebraMap ℝ 𝕜 lam₀ • (x : E) - A.closure x) := by
     rw [← Set.range_eq_univ, ← hclosed_rng.closure_eq]; exact (hrange.mono hsub).closure_eq
@@ -566,7 +575,7 @@ theorem dense_range_smul_sub_iff_dualOperator
   · intro hdense x' hx'; apply Subtype.ext; ext z
     refine congrFun
       (Continuous.ext_on hdense (x' : StrongDual 𝕜 E).continuous continuous_zero fun w hw ↦ ?_) z
-    obtain ⟨x, rfl⟩ := hw; let x₀ : A.domain := ⟨x.1, x.2⟩
+    obtain ⟨x, rfl⟩ := hw; let x₀ : A.domain := ⟨x.val, x.property⟩
     have hAx : (A.dualOperator hA x') (x₀ : E) = μ * (x' : StrongDual 𝕜 E) (x₀ : E) := by
       simpa [_root_.smul_apply] using congrArg (fun f : StrongDual 𝕜 E ↦ f (x₀ : E)) hx'
     rw [dualOperator_apply_apply] at hAx
@@ -649,18 +658,18 @@ theorem isEquicontinuousFamily_def (I : Type*) (F : I → E →ₗ[𝕜] E) :
 omit [TopologicalSpace E] in
 private lemma exists_mem_ge_finsetSup {Γ : Set (Seminorm 𝕜 E)} (hΓ_ne : Γ.Nonempty)
     (hΓ_dir : DirectedOn (· ≤ ·) Γ) (s : Finset Γ) :
-    ∃ p' ∈ Γ, s.sup (fun q : Γ ↦ q.1) ≤ p' := by
+    ∃ p' ∈ Γ, s.sup (fun q : Γ ↦ q.val) ≤ p' := by
   classical
   induction s using Finset.induction_on with
   | empty => obtain ⟨p₀, hp₀⟩ := hΓ_ne; exact ⟨p₀, hp₀, by simp⟩
   | insert a s _ ih =>
-    obtain ⟨p₁, hp₁, hle₁⟩ := ih; obtain ⟨p₂, hp₂, ha₂, hp₁₂⟩ := hΓ_dir a.1 a.2 p₁ hp₁
+    obtain ⟨p₁, hp₁, hle₁⟩ := ih; obtain ⟨p₂, hp₂, ha₂, hp₁₂⟩ := hΓ_dir a.val a.property p₁ hp₁
     exact ⟨p₂, hp₂, Finset.sup_insert.trans_le (sup_le ha₂ (hle₁.trans hp₁₂))⟩
 
 /-- Equivalence of `IsEquicontinuousFamily` with `Γ`-seminorm bounds for nonempty directed `Γ`. -/
 theorem isEquicontinuousFamily_iff_withSeminorms {I : Type*} {F : I → E →ₗ[𝕜] E}
     {Γ : Set (Seminorm 𝕜 E)} (hΓ_ne : Γ.Nonempty) (hΓ_dir : DirectedOn (· ≤ ·) Γ)
-    (hΓ : WithSeminorms (fun p : Γ ↦ p.1)) :
+    (hΓ : WithSeminorms (fun p : Γ ↦ p.val)) :
     IsEquicontinuousFamily I F ↔
       ∀ p ∈ Γ, ∃ p' ∈ Γ, ∃ C : ℝ, 0 ≤ C ∧ ∀ i x, p (F i x) ≤ C * p' x := by
   have : IsTopologicalAddGroup E := hΓ.isTopologicalAddGroup; constructor
@@ -668,8 +677,8 @@ theorem isEquicontinuousFamily_iff_withSeminorms {I : Type*} {F : I → E →ₗ
     obtain ⟨r, hr, hF⟩ := hequi p (hΓ.continuous_seminorm ⟨p, hp⟩)
     obtain ⟨s, C, _, hCr⟩ := Seminorm.bound_of_continuous hΓ r hr
     obtain ⟨p', hp', hsp⟩ := exists_mem_ge_finsetSup hΓ_ne hΓ_dir s
-    refine ⟨p', hp', C, C.2, fun i x ↦ (hF i x).trans ((hCr x).trans ?_)⟩
-    rw [_root_.smul_apply, NNReal.smul_def]; exact mul_le_mul_of_nonneg_left (hsp x) C.2
+    refine ⟨p', hp', C, C.val_nonneg, fun i x ↦ (hF i x).trans ((hCr x).trans ?_)⟩
+    rw [_root_.smul_apply, NNReal.smul_def]; exact mul_le_mul_of_nonneg_left (hsp x) C.val_nonneg
   · intro h q hq
     obtain ⟨s, C₁, _, hCq⟩ := Seminorm.bound_of_continuous hΓ q hq
     obtain ⟨p, hp, hsp⟩ := exists_mem_ge_finsetSup hΓ_ne hΓ_dir s
@@ -680,23 +689,24 @@ theorem isEquicontinuousFamily_iff_withSeminorms {I : Type*} {F : I → E →ₗ
         fun x ↦ by simp [_root_.smul_apply, NNReal.smul_def]
     refine ⟨C • p', hp'_cont, fun i x ↦ ?_⟩
     calc q (F i x) ≤ (C₁ : ℝ) * p (F i x) := (hCq (F i x)).trans (by
-          rw [_root_.smul_apply, NNReal.smul_def]; exact mul_le_mul_of_nonneg_left (hsp _) C₁.2)
-      _ ≤ (C₁ : ℝ) * (C₂ * p' x) := mul_le_mul_of_nonneg_left (hFp i x) C₁.2
+          rw [_root_.smul_apply,
+            NNReal.smul_def]; exact mul_le_mul_of_nonneg_left (hsp _) C₁.val_nonneg)
+      _ ≤ (C₁ : ℝ) * (C₂ * p' x) := mul_le_mul_of_nonneg_left (hFp i x) C₁.val_nonneg
       _ = (C • p') x := by
         rw [_root_.smul_apply, NNReal.smul_def, smul_eq_mul, show (C : ℝ) = (C₁ : ℝ) * C₂ from rfl,
           mul_assoc]
 
 /-- Local equicontinuity of a semigroup `S` on every compact time interval `[0, T]`. -/
 def LCSemigroup.IsLocallyEquicontinuous (S : LCSemigroup 𝕜 E) : Prop :=
-  ∀ T : ℝ≥0, IsEquicontinuousFamily (Icc (0 : ℝ≥0) T) (fun t ↦ (S t.1).toLinearMap)
+  ∀ T : ℝ≥0, IsEquicontinuousFamily (Icc (0 : ℝ≥0) T) (fun t ↦ (S t.val).toLinearMap)
 
 theorem LCSemigroup.isLocallyEquicontinuous_def (S : LCSemigroup 𝕜 E) :
     S.IsLocallyEquicontinuous =
-      ∀ T : ℝ≥0, IsEquicontinuousFamily (Icc (0 : ℝ≥0) T) (fun t ↦ (S t.1).toLinearMap) := by rfl
+      ∀ T : ℝ≥0, IsEquicontinuousFamily (Icc (0 : ℝ≥0) T) (fun t ↦ (S t.val).toLinearMap) := by rfl
 
 @[simp] theorem LCSemigroup.isLocallyEquicontinuous_iff (S : LCSemigroup 𝕜 E) :
     S.IsLocallyEquicontinuous ↔
-      ∀ T : ℝ≥0, IsEquicontinuousFamily (Icc (0 : ℝ≥0) T) (fun t ↦ (S t.1).toLinearMap) := by rfl
+      ∀ T : ℝ≥0, IsEquicontinuousFamily (Icc (0 : ℝ≥0) T) (fun t ↦ (S t.val).toLinearMap) := by rfl
 
 /-- Quasi-equicontinuity: `{e^{-α t} S(t)}_{t ≥ 0}` is equicontinuous for some `α ∈ ℝ`. -/
 def LCSemigroup.IsQuasiEquicontinuous [Module ℝ E] [IsScalarTower ℝ 𝕜 E]
@@ -721,14 +731,15 @@ theorem LCSemigroup.IsQuasiEquicontinuous.isLocallyEquicontinuous [Module ℝ E]
   let M : ℝ≥0 := ⟨Real.exp (max α 0 * (T : ℝ)), (Real.exp_pos _).le⟩
   refine ⟨M • p, ((continuous_const (y := (M : ℝ))).mul hp).congr
     (fun x ↦ by simp [_root_.smul_apply, NNReal.smul_def]), fun t x ↦ ?_⟩
-  have ht := hbound t.1 x
+  have ht := hbound t.val x
   rw [LinearMap.smul_apply, ← algebraMap_smul 𝕜, map_smul_eq_mul, norm_algebraMap',
     Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)] at ht
-  have hexp : Real.exp (α * (t.1 : ℝ)) ≤ (M : ℝ) :=
-    Real.exp_le_exp.mpr (mul_le_mul (le_max_left α 0) t.2.2 t.1.2 (le_max_right α 0))
-  have h1 : q (S t.1 x) ≤ Real.exp (α * (t.1 : ℝ)) * p x := by
-    have hmul := mul_le_mul_of_nonneg_left ht (Real.exp_pos (α * (t.1 : ℝ))).le
-    rwa [← mul_assoc, ← Real.exp_add, show α * (t.1 : ℝ) + -α * (t.1 : ℝ) = 0 by ring,
+  have hexp : Real.exp (α * (t.val : ℝ)) ≤ (M : ℝ) :=
+    Real.exp_le_exp.mpr (mul_le_mul (le_max_left α 0) t.property.2 t.val.val_nonneg
+      (le_max_right α 0))
+  have h1 : q (S t.val x) ≤ Real.exp (α * (t.val : ℝ)) * p x := by
+    have hmul := mul_le_mul_of_nonneg_left ht (Real.exp_pos (α * (t.val : ℝ))).le
+    rwa [← mul_assoc, ← Real.exp_add, show α * (t.val : ℝ) + -α * (t.val : ℝ) = 0 by ring,
       Real.exp_zero, one_mul] at hmul
   exact h1.trans ((mul_le_mul_of_nonneg_right hexp (apply_nonneg p x)).trans_eq
     (by simp [_root_.smul_apply, NNReal.smul_def]))
@@ -736,7 +747,7 @@ theorem LCSemigroup.IsQuasiEquicontinuous.isLocallyEquicontinuous [Module ℝ E]
 /-- Continuous `𝕜`-seminorms generate the topology of a Hausdorff locally convex space over `𝕜`. -/
 theorem withSeminorms_continuous_𝕜 [Module ℝ E] [IsScalarTower ℝ 𝕜 E]
     [IsTopologicalAddGroup E] [ContinuousSMul 𝕜 E] [LocallyConvexSpace ℝ E] :
-    WithSeminorms (fun p : {q : Seminorm 𝕜 E // Continuous q} ↦ p.1) := by
+    WithSeminorms (fun p : {q : Seminorm 𝕜 E // Continuous q} ↦ p.val) := by
   open scoped ComplexOrder in
   have : ContinuousSMul ℝ E := IsScalarTower.continuousSMul 𝕜
   open scoped ComplexOrder in
@@ -781,7 +792,7 @@ theorem LCSemigroup.IsLocallyEquicontinuous.isLocallySeqEquicontinuous [Module �
   intro T u hu; have hws := withSeminorms_continuous_𝕜 (𝕜 := 𝕜) (E := E)
   rw [tendstoUniformlyOn_iff_tendsto, uniformity_eq_comap_nhds_zero E, tendsto_comap_iff]
   refine (hws.tendsto_nhds _ 0).mpr fun q ε hε ↦ ?_
-  obtain ⟨p, hp, hbound⟩ := hS T q.1 q.2
+  obtain ⟨p, hp, hbound⟩ := hS T q.val q.property
   filter_upwards [prod_mem_prod ((hws.tendsto_nhds u 0).mp hu ⟨p, hp⟩ ε hε)
     (mem_principal_self (Icc (0 : ℝ≥0) T))] with ⟨n, t⟩ ⟨hn, ht⟩
   simpa [Function.comp_apply, sub_zero, map_neg_eq_map] using
@@ -805,12 +816,12 @@ variable [T2Space E]
 def LCSemigroup.lcGenerator (S : LCSemigroup 𝕜 E) : E →ₗ.[𝕜] E where
   domain := lcGeneratorDomain S
   toFun :=
-    { toFun := fun x ↦ x.2.choose
-      map_add' := fun x₁ x₂ ↦ tendsto_nhds_unique (x₁ + x₂).2.choose_spec
-        ((x₁.2.choose_spec.add x₂.2.choose_spec).congr fun t ↦ by
+    { toFun := fun x ↦ x.property.choose
+      map_add' := fun x₁ x₂ ↦ tendsto_nhds_unique (x₁ + x₂).property.choose_spec
+        ((x₁.property.choose_spec.add x₂.property.choose_spec).congr fun t ↦ by
           rw [← smul_add, Submodule.coe_add, _root_.map_add]; congr 1; abel)
-      map_smul' := fun c x ↦ tendsto_nhds_unique (c • x).2.choose_spec
-        ((x.2.choose_spec.const_smul c).congr fun t ↦ by
+      map_smul' := fun c x ↦ tendsto_nhds_unique (c • x).property.choose_spec
+        ((x.property.choose_spec.const_smul c).congr fun t ↦ by
           rw [SetLike.val_smul, _root_.map_smul, ← smul_sub, ← algebraMap_smul 𝕜 t⁻¹,
             smul_comm, algebraMap_smul]) }
 
@@ -824,7 +835,7 @@ theorem LCSemigroup.lcGenerator_def (S : LCSemigroup 𝕜 E) :
 
 theorem LCSemigroup.tendsto_lcGenerator (S : LCSemigroup 𝕜 E) (x : S.lcGenerator.domain) :
     Tendsto (fun t : ℝ ↦ t⁻¹ • (S t.toNNReal (x : E) - (x : E))) (𝓝[>] 0) (𝓝 (S.lcGenerator x)) :=
-  x.2.choose_spec
+  x.property.choose_spec
 
 theorem LCSemigroup.lcGenerator_eq_iff (S : LCSemigroup 𝕜 E) (x : S.lcGenerator.domain) (y : E) :
     S.lcGenerator x = y ↔
@@ -1024,19 +1035,19 @@ private lemma tendsto_riemannSum {f : ℝ → E} {a b : ℝ} (hab : a ≤ b)
       ⟨hm, hn⟩
     dsimp only [Function.comp_apply] at hm hn ⊢; rw [sub_zero, map_sub_rev]
     have hosc : ∀ u ∈ Icc a b, ∀ v ∈ Icc a b, |u - v| ≤ (b - a) / 2 ^ min m n →
-        p.1 (f u - f v) ≤ ε / (2 * (b - a)) := fun u hu v hv huv ↦ by
+        p.val (f u - f v) ≤ ε / (2 * (b - a)) := fun u hu v hv huv ↦ by
       have hlt_δ : (b - a) / 2 ^ min m n < δ := by
         have hN' : (b - a) * (1 / 2 : ℝ) ^ min m n < δ := hN (min m n) (le_min hm hn)
         rwa [one_div, inv_pow, ← div_eq_mul_inv] at hN'
       have hd : dist v u < δ := by simpa [Real.dist_eq, abs_sub_comm] using huv.trans_lt hlt_δ
-      have hmem : p.1 (f u - f v - 0) < ε / (2 * (b - a)) := @hδU v u hd ⟨hv, hu⟩
+      have hmem : p.val (f u - f v - 0) < ε / (2 * (b - a)) := @hδU v u hd ⟨hv, hu⟩
       rw [sub_zero] at hmem; exact le_of_lt hmem
-    have hbound : p.1 (riemannSum f a b m - riemannSum f a b n) ≤
+    have hbound : p.val (riemannSum f a b m - riemannSum f a b n) ≤
         (b - a) * (ε / (2 * (b - a))) := by
       rcases le_total n m with hnm | hmn
-      · exact riemannSum_sub_seminorm_le hab p.1 hnm (by simpa [min_eq_right hnm] using hosc)
+      · exact riemannSum_sub_seminorm_le hab p.val hnm (by simpa [min_eq_right hnm] using hosc)
       · rw [map_sub_rev]
-        exact riemannSum_sub_seminorm_le hab p.1 hmn (by simpa [min_eq_left hmn] using hosc)
+        exact riemannSum_sub_seminorm_le hab p.val hmn (by simpa [min_eq_left hmn] using hosc)
     exact hbound.trans_lt (by field_simp; linarith)
 
 /-- Continuous linear functionals commute with `lcIntervalIntegral` over `[a, b]`. -/
@@ -1156,9 +1167,9 @@ theorem tendsto_inv_smul_lcIntervalIntegral {f : ℝ → E} {a : ℝ}
     rw [lcIntervalIntegral_sub ha_le (hcont h hh0) continuousOn_const,
       lcIntervalIntegral_const (f a) ha_le, add_sub_cancel_left, smul_sub, inv_smul_smul₀ hh0.ne'],
     map_smul_eq_mul, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr hh0)]
-  have hbnd : q.1 (lcIntervalIntegral (fun s ↦ f s - f a) a (a + h)) ≤ (a + h - a) * (ε / 2) :=
+  have hbnd : q.val (lcIntervalIntegral (fun s ↦ f s - f a) a (a + h)) ≤ (a + h - a) * (ε / 2) :=
     seminorm_lcIntervalIntegral_le_real ha_le ((hcont h hh0).sub continuousOn_const)
-      q.2 fun s hs ↦ (hU_sub ⟨hball (by
+      q.property fun s hs ↦ (hU_sub ⟨hball (by
         rw [Metric.mem_ball, Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr hs.1)]
         linarith [hs.2]), hs.1⟩).le
   rw [add_sub_cancel_left] at hbnd
@@ -1277,7 +1288,7 @@ private lemma sub_eq_lcIntervalIntegral_lcGenerator (S : LCSemigroup 𝕜 E)
     refine (hgen ▸ S.tendsto_lcGenerator ⟨S s.toNNReal (x : E), hdom⟩).congr' ?_
     filter_upwards [self_mem_nhdsWithin] with h (hh : 0 < h)
     rw [Real.toNNReal_add hs.1.le hh.le, add_comm, S.map_add_apply]
-  simpa using (lcIntervalIntegral_eq_sub_of_hasDeriv_right t.2
+  simpa using (lcIntervalIntegral_eq_sub_of_hasDeriv_right t.val_nonneg
     (orbit_continuous S (x : E)).continuousOn
     (orbit_continuous S (S.lcGenerator x)).continuousOn hderiv).symm
 
@@ -1296,7 +1307,7 @@ theorem LCSemigroup.isClosed_lcGenerator {S : LCSemigroup 𝕜 E} (hS : S.IsLoca
         lcIntervalIntegral (fun s ↦ S s.toNNReal (S.lcGenerator v)) 0 h) l
         (𝓝 (lcIntervalIntegral (fun s ↦ S s.toNNReal y) 0 h)) := by
       refine (hws.tendsto_nhds _ _).mpr fun q ε hε ↦ ?_
-      obtain ⟨p, hp, hbnd⟩ := hS h.toNNReal q.1 q.2
+      obtain ⟨p, hp, hbnd⟩ := hS h.toNNReal q.val q.property
       filter_upwards [(hws.tendsto_nhds _ y).mp hy ⟨p, hp⟩ (ε / (2 * h)) (by positivity)] with v hv
       rw [← lcIntervalIntegral_sub hh.le (orbit_continuous S (S.lcGenerator v)).continuousOn
         (orbit_continuous S y).continuousOn, show lcIntervalIntegral
@@ -1304,7 +1315,7 @@ theorem LCSemigroup.isClosed_lcGenerator {S : LCSemigroup 𝕜 E} (hS : S.IsLoca
           lcIntervalIntegral (fun s ↦ S s.toNNReal (S.lcGenerator v - y)) 0 h from
         eq_of_forall_strongDual_eq fun φ ↦ by simp only [_root_.map_sub]]
       have hle := seminorm_lcIntervalIntegral_le_const (ε / (2 * h)) hh.le
-        (orbit_continuous S (S.lcGenerator v - y)).continuousOn q.2 fun s hs ↦
+        (orbit_continuous S (S.lcGenerator v - y)).continuousOn q.property fun s hs ↦
           (hbnd ⟨s.toNNReal, ⟨by positivity, Real.toNNReal_le_toNNReal hs.2⟩⟩ _).trans hv.le
       refine hle.trans_lt ?_
       rw [sub_zero, show h * (ε / (2 * h)) = ε / 2 by field_simp]; exact half_lt_self hε
@@ -1326,7 +1337,7 @@ private lemma continuousOn_apply_sub_time {U : LCSemigroup 𝕜 E}
     ContinuousOn (fun s : ℝ ↦ U ((t : ℝ) - s).toNNReal (φ s)) (Icc 0 t) := by
   have hws := withSeminorms_continuous_𝕜 (𝕜 := 𝕜) (E := E)
   intro s₀ hs₀; rw [ContinuousWithinAt, hws.tendsto_nhds]
-  intro q ε hε; obtain ⟨p, hp, hbnd⟩ := hU t q.1 q.2
+  intro q ε hε; obtain ⟨p, hp, hbnd⟩ := hU t q.val q.property
   have hU_cont : Continuous (fun s : ℝ ↦ U ((t : ℝ) - s).toNNReal (φ s₀)) :=
     (U.continuous_orbit (φ s₀)).comp
       (continuous_real_toNNReal.comp (continuous_const.sub continuous_id))
@@ -1339,7 +1350,7 @@ private lemma continuousOn_apply_sub_time {U : LCSemigroup 𝕜 E}
     rw [_root_.map_sub]; abel]
   have hmem : ((t : ℝ) - s).toNNReal ∈ Icc (0 : ℝ≥0) t := ⟨by positivity, by
     simpa using Real.toNNReal_le_toNNReal (sub_le_self (t : ℝ) hs_mem.1)⟩
-  exact (map_add_le_add q.1 _ _).trans_lt
+  exact (map_add_le_add q.val _ _).trans_lt
     ((add_lt_add ((hbnd ⟨_, hmem⟩ _).trans_lt hs1) hs2).trans_eq (add_halves ε))
 
 private lemma duhamel_sub {U V : LCSemigroup 𝕜 E}
@@ -1373,7 +1384,7 @@ private lemma duhamel_sub {U V : LCSemigroup 𝕜 E}
         (U.continuous_orbit (w s)).comp (continuous_real_toNNReal.comp
           (continuous_const.sub (continuous_const.add continuous_id)))
       simpa using hc.tendsto 0 |>.mono_left nhdsWithin_le_nhds
-    rw [hws.tendsto_nhds]; intro q ε hε; obtain ⟨p, hp, hbnd⟩ := hU t q.1 q.2
+    rw [hws.tendsto_nhds]; intro q ε hε; obtain ⟨p, hp, hbnd⟩ := hU t q.val q.property
     filter_upwards [Ioo_mem_nhdsGT (sub_pos.mpr hs.2),
       (hws.tendsto_nhds _ _).mp hinner ⟨p, hp⟩ (ε / 2) (half_pos hε),
       (hws.tendsto_nhds _ _).mp hU_ws q (ε / 2) (half_pos hε)] with h ⟨hh0, hht⟩ h1 h2
@@ -1395,7 +1406,7 @@ private lemma duhamel_sub {U V : LCSemigroup 𝕜 E}
     rw [hsub_id, show ∀ (z₁ z₂ : E) (r₁ r₂ : ℝ≥0),
         U r₁ z₁ - U r₂ z₂ = U r₁ (z₁ - z₂) + (U r₁ z₂ - U r₂ z₂) from
       fun _ _ _ _ ↦ by rw [_root_.map_sub]; abel]
-    exact (map_add_le_add q.1 _ _).trans_lt
+    exact (map_add_le_add q.val _ _).trans_lt
       ((add_lt_add ((hbnd ⟨_, hmem⟩ _).trans_lt h1) h2).trans_eq (add_halves ε))
   have hftc := lcIntervalIntegral_eq_sub_of_hasDeriv_right t.coe_nonneg hg_cont hf_cont hderiv
   simp only [sub_self, Real.toNNReal_zero, U.map_zero_apply, Real.toNNReal_coe, sub_zero,
@@ -1427,7 +1438,7 @@ theorem LCSemigroup.eq_of_lcGenerator_eq {U V : LCSemigroup 𝕜 E} (hU : U.IsLo
       U ((t : ℝ) - s).toNNReal (V s.toNNReal (V.lcGenerator x₀) -
         U.lcGenerator ⟨V s.toNNReal (x₀ : E), hVU s.toNNReal⟩)) 0 t = 0 := by
     simp only [hval, sub_self, _root_.map_zero]
-    simpa using lcIntervalIntegral_const (E := E) (0 : E) t.2
+    simpa using lcIntervalIntegral_const (E := E) (0 : E) t.val_nonneg
   exact (sub_eq_zero.mp (hduh.trans hzero)).symm
 
 end SemigroupGeneratorTheory

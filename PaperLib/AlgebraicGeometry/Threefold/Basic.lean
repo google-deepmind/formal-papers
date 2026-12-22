@@ -42,7 +42,7 @@ canonical class `-4 [H]` in the Weil divisor class group of `projectiveSpace K 3
 4. **Coordinate hyperplanes and Weil divisor classes on `projectiveSpace K 3`**:
    Transporting the height-one coordinate primes `(Tⱼ) ⊂ K[T₀, T₁, T₂]` across the zeroth standard
    dehomogenization chart `projectiveSpaceChartIsoSpec K 3 0` and
-   `SchemeWeilDivisor.openCodimensionOneInclusion`, we construct three pairwise distinct
+   `CodimensionOnePoint.mapOfIsOpenImmersion`, we construct three pairwise distinct
    codimension-one points `projectiveThreeCoordHyperplane K j` on `projectiveSpace K 3`, prove
    `ℤ`-torsion-freeness of prime Weil divisor classes on normal universally closed integral
    Noetherian `K`-schemes via algebraic Hartogs' principle, and define the hyperplane class
@@ -817,12 +817,12 @@ private lemma coheight_specMvPolynomialCoordPoint (K : Type u) [Field K] {n : �
 /-- The `j`-th coordinate hyperplane codimension-one point `H_{j+1}` (`V₊(Z_{j+1}) ∩ D₊(Z₀)`) on
 `projectiveSpace K 3`, constructed by transporting the height-one coordinate prime `(Yⱼ)` of
 `Spec K[Y₀, Y₁, Y₂]` across `(projectiveSpaceChartIsoSpec K 3 0).inv` and embedding into
-`projectiveSpace K 3` via `SchemeWeilDivisor.openCodimensionOneInclusion`. -/
+`projectiveSpace K 3` via `CodimensionOnePoint.mapOfIsOpenImmersion`. -/
 @[no_expose]
 noncomputable def projectiveThreeCoordHyperplane (K : Type u) [Field K] (j : Fin 3) :
     TauCeti.AlgebraicGeometry.CodimensionOnePoint (projectiveSpace K 3) :=
-  TauCeti.AlgebraicGeometry.SchemeWeilDivisor.openCodimensionOneInclusion
-    (projectiveSpaceBasicOpen K 3 0)
+  TauCeti.AlgebraicGeometry.CodimensionOnePoint.mapOfIsOpenImmersion
+    (projectiveSpaceBasicOpen K 3 0).ι
     ⟨(projectiveSpaceChartIsoSpec K 3 0).inv (specMvPolynomialCoordPoint K j),
       (coheight_eq_of_isOpenImmersion (projectiveSpaceChartIsoSpec K 3 0).inv).trans
         (coheight_specMvPolynomialCoordPoint K j)⟩
@@ -833,8 +833,8 @@ theorem projectiveThreeCoordHyperplane_mem_basicOpen_zero (K : Type u) [Field K]
     (projectiveThreeCoordHyperplane K j : projectiveSpace K 3) ∈
       projectiveSpaceBasicOpen K 3 0 := by
   rw [projectiveThreeCoordHyperplane,
-    TauCeti.AlgebraicGeometry.SchemeWeilDivisor.coe_openCodimensionOneInclusion]
-  exact ((projectiveSpaceChartIsoSpec K 3 0).inv (specMvPolynomialCoordPoint K j)).2
+    TauCeti.AlgebraicGeometry.CodimensionOnePoint.coe_mapOfIsOpenImmersion]
+  exact ((projectiveSpaceChartIsoSpec K 3 0).inv (specMvPolynomialCoordPoint K j)).property
 
 /-- The three coordinate hyperplane codimension-one points on `projectiveSpace K 3` are pairwise
 distinct. -/
@@ -842,8 +842,8 @@ theorem projectiveThreeCoordHyperplane_injective (K : Type u) [Field K] :
     Function.Injective (projectiveThreeCoordHyperplane K) := by
   intro j₁ j₂ h
   have hchart :=
-    TauCeti.AlgebraicGeometry.SchemeWeilDivisor.openCodimensionOneInclusion_injective
-      (projectiveSpaceBasicOpen K 3 0) h
+    TauCeti.AlgebraicGeometry.CodimensionOnePoint.mapOfIsOpenImmersion_injective
+      (projectiveSpaceBasicOpen K 3 0).ι h
   have hval : (projectiveSpaceChartIsoSpec K 3 0).inv (specMvPolynomialCoordPoint K j₁) =
       (projectiveSpaceChartIsoSpec K 3 0).inv (specMvPolynomialCoordPoint K j₂) :=
     congrArg Subtype.val hchart

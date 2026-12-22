@@ -34,6 +34,12 @@ Murnaghan–Nakayama branching identities under fixing one element or swapping a
 * `Nat.Partition.hookChar_three_two_one`, `Nat.Partition.hookChar_three_two_swap`,
   `Nat.Partition.hookChar_four_two_swap`: concrete non-vacuity and branching witnesses on
   $\mathfrak{S}_3$ and $\mathfrak{S}_4$.
+
+## References
+
+* Tingzeng Wu, Wenwei Zhang, Hong-Jian Lai, *On the edge reconstruction of the second immanantal
+  polynomials of undirected graph and digraph*, arXiv:2507.14607 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -149,7 +155,7 @@ private lemma parts_partition_of_fix {n : ℕ} {i : Fin (n + 1)} {σ : Equiv.Per
   let f : Fin (n + 1) ≃ Fin (n + 1) :=
     { toFun := Fin.lastCases i (fun j ↦ (e j : Fin (n + 1)))
       invFun := fun x ↦ if hx : x = i then Fin.last n else (e.symm ⟨x, hx⟩).castSucc
-      left_inv := Fin.lastCases (by simp) fun j ↦ by simp [Fin.lastCases_castSucc, (e j).2]
+      left_inv := Fin.lastCases (by simp) fun j ↦ by simp [Fin.lastCases_castSucc, (e j).property]
       right_inv := fun x ↦ by by_cases hx : x = i <;> simp [hx] }
   have hconj : σ = f.permCongr (Equiv.Perm.finCastSuccHom n σ') := by
     ext x
@@ -266,7 +272,7 @@ private lemma parts_partition_of_swap {n : ℕ} {u v : Fin (n + 2)} (huv : u ≠
       left_inv := by
         rintro (b | j)
         · fin_cases b <;> simp [huv.symm]
-        · simp [(e j).2.1, (e j).2.2]
+        · simp [(e j).property.1, (e j).property.2]
       right_inv := fun x ↦ by
         by_cases hxu : x = u
         · simp [hxu]

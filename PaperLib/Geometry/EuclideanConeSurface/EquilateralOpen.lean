@@ -78,36 +78,37 @@ private theorem isOpenEmbedding_of_dart_preimage_nhds {U : Set ℂ}
 private theorem exists_nhds_image_of_continuous_pullback {U : Set ℂ} (hU : IsOpen U)
     {φ : U → EquilateralSurface M hconn} {V : Set U} (hV : IsOpen V)
     {d : M.D} {z₀ : stdTriangle} {w₀ : U} (hw₀V : w₀ ∈ V)
-    (g : stdTriangle → ℂ) (hg_cont : Continuous g) (hg0 : g z₀ = w₀.1)
+    (g : stdTriangle → ℂ) (hg_cont : Continuous g) (hg0 : g z₀ = w₀.val)
     (hg_eq : ∀ z : stdTriangle, ∀ hgz : g z ∈ U,
       equilateralQuotMk (hconn := hconn) d z = φ ⟨g z, hgz⟩) :
     ∃ T ∈ 𝓝 z₀, ∀ z' ∈ T, equilateralQuotMk (hconn := hconn) d z' ∈ φ '' V := by
   obtain ⟨W, hW_open, hW_eq⟩ := isOpen_induced_iff.mp hV
-  have hw₀_mem : w₀.1 ∈ W ∩ U :=
-    ⟨by have : w₀ ∈ Subtype.val ⁻¹' W := hW_eq.symm ▸ hw₀V; exact this, w₀.2⟩
+  have hw₀_mem : w₀.val ∈ W ∩ U :=
+    ⟨by have : w₀ ∈ Subtype.val ⁻¹' W := hW_eq.symm ▸ hw₀V; exact this, w₀.property⟩
   refine ⟨g ⁻¹' (W ∩ U), ((hW_open.inter hU).preimage hg_cont).mem_nhds
     (by rwa [mem_preimage, hg0]), fun z' hz' ↦ ?_⟩
   have hz'V : (⟨g z', hz'.2⟩ : U) ∈ V := by rw [← hW_eq]; exact hz'.1
   exact ⟨⟨g z', hz'.2⟩, hz'V, (hg_eq z' hz'.2).symm⟩
 
 private theorem edge_pullback_upper (d : M.D) (t : stdTriangle)
-    (htu : stdToWedge (M.faceDegree (M.faceOf d)) t.1 ∈ edgeDiamond M d) :
+    (htu : stdToWedge (M.faceDegree (M.faceOf d)) t.val ∈ edgeDiamond M d) :
     equilateralQuotMk (hconn := hconn) d t = equilateralEdgeEmbed hconn hface d ⟨_, htu⟩ := by
   have hk := hface (M.faceOf d)
-  have htim : 0 ≤ (stdToWedge (M.faceDegree (M.faceOf d)) t.1).im := by
+  have htim : 0 ≤ (stdToWedge (M.faceDegree (M.faceOf d)) t.val).im := by
     rw [stdToWedge_im]
-    exact mul_nonneg ((mem_stdTriangle_iff t.1).mp t.2 2) (equilateralApothem_pos hk).le
+    exact mul_nonneg ((mem_stdTriangle_iff t.val).mp t.property 2) (equilateralApothem_pos hk).le
   rw [equilateralEdgeEmbed_of_im_nonneg hconn hface d ⟨_, htu⟩ htim]
-  congr 1; exact Subtype.ext (wedgeToStd_stdToWedge hk t.1).symm
+  congr 1; exact Subtype.ext (wedgeToStd_stdToWedge hk t.val).symm
 
 private theorem edge_pullback_lower (d : M.D) (t : stdTriangle)
-    (htu : 1 - stdToWedge (M.faceDegree (M.faceOf (M.edgeRev d))) t.1 ∈ edgeDiamond M d) :
+    (htu : 1 - stdToWedge (M.faceDegree (M.faceOf (M.edgeRev d))) t.val ∈ edgeDiamond M d) :
     equilateralQuotMk (hconn := hconn) (M.edgeRev d) t =
       equilateralEdgeEmbed hconn hface d ⟨_, htu⟩ := by
   have hk' := hface (M.faceOf (M.edgeRev d))
-  have htim : (1 - stdToWedge (M.faceDegree (M.faceOf (M.edgeRev d))) t.1).im ≤ 0 := by
+  have htim : (1 - stdToWedge (M.faceDegree (M.faceOf (M.edgeRev d))) t.val).im ≤ 0 := by
     simp only [Complex.sub_im, Complex.one_im, zero_sub, stdToWedge_im]
-    linarith [mul_nonneg ((mem_stdTriangle_iff t.1).mp t.2 2) (equilateralApothem_pos hk').le]
+    linarith [mul_nonneg ((mem_stdTriangle_iff t.val).mp t.property 2)
+        (equilateralApothem_pos hk').le]
   rcases eq_or_lt_of_le htim with him0 | him_neg
   · rw [equilateralEdgeEmbed_of_im_nonneg hconn hface d ⟨_, htu⟩ him0.ge,
       equilateralEdgeEmbed_of_im_zero hconn hface d ⟨_, htu⟩ him0]
@@ -121,75 +122,77 @@ theorem isOpenEmbedding_equilateralEdgeEmbed (d : M.D) :
     (equilateralEdgeEmbed_injective hconn hface d) fun V hV d' z w heq hwV ↦ ?_
   have hk := hface (M.faceOf d); have hk' := hface (M.faceOf (M.edgeRev d))
   have hh := equilateralApothem_pos hk; have hh' := equilateralApothem_pos hk'
-  by_cases him : 0 ≤ w.1.im
+  by_cases him : 0 ≤ w.val.im
   · rw [equilateralEdgeEmbed_of_im_nonneg hconn hface d w him] at heq
-    have hb := stdTriBary_wedgeToStd (M.faceDegree (M.faceOf d)) w.1
-    have ha_pos : 0 < stdTriBary 0 (wedgeToStd (M.faceDegree (M.faceOf d)) w.1) := by
-      rw [hb.1]; linarith [(div_lt_iff₀ (mul_pos two_pos hh)).mpr (by linarith [w.2.2.1] :
-        w.1.im < (1 - w.1.re) * (2 * equilateralApothem (M.faceDegree (M.faceOf d))))]
-    have hb1_pos : 0 < stdTriBary 1 (wedgeToStd (M.faceDegree (M.faceOf d)) w.1) := by
-      rw [hb.2.1]; linarith [(div_lt_iff₀ (mul_pos two_pos hh)).mpr (by linarith [w.2.1] :
-        w.1.im < w.1.re * (2 * equilateralApothem (M.faceDegree (M.faceOf d))))]
-    have hc_lt1 : stdTriBary 2 (wedgeToStd (M.faceDegree (M.faceOf d)) w.1) < 1 := by
-      linarith [stdTriBary_sum (wedgeToStd (M.faceDegree (M.faceOf d)) w.1)]
+    have hb := stdTriBary_wedgeToStd (M.faceDegree (M.faceOf d)) w.val
+    have ha_pos : 0 < stdTriBary 0 (wedgeToStd (M.faceDegree (M.faceOf d)) w.val) := by
+      rw [hb.1]; linarith [(div_lt_iff₀ (mul_pos two_pos hh)).mpr (by linarith [w.property.2.1] :
+        w.val.im < (1 - w.val.re) * (2 * equilateralApothem (M.faceDegree (M.faceOf d))))]
+    have hb1_pos : 0 < stdTriBary 1 (wedgeToStd (M.faceDegree (M.faceOf d)) w.val) := by
+      rw [hb.2.1]; linarith [(div_lt_iff₀ (mul_pos two_pos hh)).mpr (by linarith [w.property.1] :
+        w.val.im < w.val.re * (2 * equilateralApothem (M.faceDegree (M.faceOf d))))]
+    have hc_lt1 : stdTriBary 2 (wedgeToStd (M.faceDegree (M.faceOf d)) w.val) < 1 := by
+      linarith [stdTriBary_sum (wedgeToStd (M.faceDegree (M.faceOf d)) w.val)]
     rw [equilateralQuotMk_eq_iff] at heq
     rcases heq with ⟨_, hc1, _⟩ | ⟨_, _, hv⟩ | ⟨hc0, hc0', _, _, hcase⟩ | ⟨_, _, _, hs⟩ |
         ⟨_, _, _, hprod⟩
     · linarith
     · rcases hv with ⟨_, h1, _⟩ | ⟨_, h1, _⟩ | ⟨_, h1, _⟩ | ⟨_, h1, _⟩ <;>
-        linarith [stdTriBary_sum (wedgeToStd (M.faceDegree (M.faceOf d)) w.1)]
+        linarith [stdTriBary_sum (wedgeToStd (M.faceDegree (M.faceOf d)) w.val)]
     · rcases hcase with ⟨hd', hz⟩ | ⟨hd', h0, h1⟩
       · cases hd'.symm; dsimp only at hz
         exact exists_nhds_image_of_continuous_pullback hconn (isOpen_edgeDiamond M d) hV hwV
-          (fun t : stdTriangle ↦ stdToWedge (M.faceDegree (M.faceOf d)) t.1)
-          ((continuous_stdToWedge _).comp continuous_subtype_val)
-          (by rw [hz]; exact stdToWedge_wedgeToStd hk w.1) (edge_pullback_upper hconn hface d)
+          (fun t : stdTriangle ↦ stdToWedge (M.faceDegree (M.faceOf d)) t.val)
+          ((continuous_stdToWedge _).comp continuous_subtypeVal)
+          (by rw [hz]; exact stdToWedge_wedgeToStd hk w.val) (edge_pullback_upper hconn hface d)
       · have hd'_eq : d' = M.edgeRev d := by
           have := congrArg M.edgeRev hd'.symm; rwa [M.edgeRev_apply_apply] at this
         subst hd'_eq
-        have hw_im0 : w.1.im = 0 := (div_eq_zero_iff.mp (hb.2.2 ▸ hc0')).resolve_right hh.ne'
-        have hz_eq : 1 - stdToWedge (M.faceDegree (M.faceOf (M.edgeRev d))) z.1 = w.1 := by
-          have hb_w := stdTriBary_wedgeToStd (M.faceDegree (M.faceOf (M.edgeRev d))) (1 - w.1)
-          have hzw : wedgeToStd (M.faceDegree (M.faceOf (M.edgeRev d))) (1 - w.1) = z.1 :=
+        have hw_im0 : w.val.im = 0 := (div_eq_zero_iff.mp (hb.2.2 ▸ hc0')).resolve_right hh.ne'
+        have hz_eq : 1 - stdToWedge (M.faceDegree (M.faceOf (M.edgeRev d))) z.val = w.val := by
+          have hb_w := stdTriBary_wedgeToStd (M.faceDegree (M.faceOf (M.edgeRev d))) (1 - w.val)
+          have hzw : wedgeToStd (M.faceDegree (M.faceOf (M.edgeRev d))) (1 - w.val) = z.val :=
             congrArg Subtype.val (stdTriangle_ext_bary
-              (z := ⟨_, wedgeToStd_one_sub_mem_of_edgeDiamond_nonpos hface w.2 hw_im0.le⟩) (w := z)
+              (z := ⟨_, wedgeToStd_one_sub_mem_of_edgeDiamond_nonpos hface w.property hw_im0.le⟩)
+                  (w := z)
               (by rw [hb_w.1]; simp [hw_im0, ← h1, hb.2.1])
               (by rw [hb_w.2.1]; simp [hw_im0, ← h0, hb.1])
               (by rw [hb_w.2.2]; simp [hw_im0, hc0]))
           rw [← hzw, stdToWedge_wedgeToStd hk']; ring
         exact exists_nhds_image_of_continuous_pullback hconn (isOpen_edgeDiamond M d) hV hwV
-          (fun t : stdTriangle ↦ 1 - stdToWedge (M.faceDegree (M.faceOf (M.edgeRev d))) t.1)
-          (continuous_const.sub ((continuous_stdToWedge _).comp continuous_subtype_val))
+          (fun t : stdTriangle ↦ 1 - stdToWedge (M.faceDegree (M.faceOf (M.edgeRev d))) t.val)
+          (continuous_const.sub ((continuous_stdToWedge _).comp continuous_subtypeVal))
           hz_eq (edge_pullback_lower hconn hface d)
     · rcases hs with ⟨_, h0, _⟩ | ⟨_, h0, _⟩ | ⟨_, h0, _⟩ | ⟨_, h0, _⟩ <;> linarith
     · obtain ⟨hd', hz⟩ := Prod.mk.inj hprod
       cases hd'.symm
       exact exists_nhds_image_of_continuous_pullback hconn (isOpen_edgeDiamond M d) hV hwV
-        (fun t : stdTriangle ↦ stdToWedge (M.faceDegree (M.faceOf d)) t.1)
-        ((continuous_stdToWedge _).comp continuous_subtype_val)
-        (by rw [hz]; exact stdToWedge_wedgeToStd hk w.1) (edge_pullback_upper hconn hface d)
+        (fun t : stdTriangle ↦ stdToWedge (M.faceDegree (M.faceOf d)) t.val)
+        ((continuous_stdToWedge _).comp continuous_subtypeVal)
+        (by rw [hz]; exact stdToWedge_wedgeToStd hk w.val) (edge_pullback_upper hconn hface d)
   · push Not at him
     rw [equilateralEdgeEmbed_of_im_neg hconn hface d w him] at heq
-    have hb := stdTriBary_wedgeToStd (M.faceDegree (M.faceOf (M.edgeRev d))) (1 - w.1)
+    have hb := stdTriBary_wedgeToStd (M.faceDegree (M.faceOf (M.edgeRev d))) (1 - w.val)
     have ha_pos :
-        0 < stdTriBary 0 (wedgeToStd (M.faceDegree (M.faceOf (M.edgeRev d))) (1 - w.1)) := by
+        0 < stdTriBary 0 (wedgeToStd (M.faceDegree (M.faceOf (M.edgeRev d))) (1 - w.val)) := by
       rw [hb.1]
       simp only [Complex.sub_re, Complex.one_re, Complex.sub_im, Complex.one_im, zero_sub]
-      linarith [(div_lt_iff₀ (mul_pos two_pos hh')).mpr (by linarith [w.2.2.2.1] :
-        -w.1.im < w.1.re * (2 * equilateralApothem (M.faceDegree (M.faceOf (M.edgeRev d)))))]
+      linarith [(div_lt_iff₀ (mul_pos two_pos hh')).mpr (by linarith [w.property.2.2.1] :
+        -w.val.im < w.val.re * (2 * equilateralApothem (M.faceDegree (M.faceOf (M.edgeRev d)))))]
     have hb1_pos :
-        0 < stdTriBary 1 (wedgeToStd (M.faceDegree (M.faceOf (M.edgeRev d))) (1 - w.1)) := by
+        0 < stdTriBary 1 (wedgeToStd (M.faceDegree (M.faceOf (M.edgeRev d))) (1 - w.val)) := by
       rw [hb.2.1]
       simp only [Complex.sub_re, Complex.one_re, Complex.sub_im, Complex.one_im, zero_sub]
-      linarith [(div_lt_iff₀ (mul_pos two_pos hh')).mpr (by linarith [w.2.2.2.2] :
-        -w.1.im < (1 - w.1.re) * (2 * equilateralApothem (M.faceDegree (M.faceOf (M.edgeRev d)))))]
+      linarith [(div_lt_iff₀ (mul_pos two_pos hh')).mpr (by linarith [w.property.2.2.2] :
+        -w.val.im < (1 -
+            w.val.re) * (2 * equilateralApothem (M.faceDegree (M.faceOf (M.edgeRev d)))))]
     have hc_pos :
-        0 < stdTriBary 2 (wedgeToStd (M.faceDegree (M.faceOf (M.edgeRev d))) (1 - w.1)) := by
+        0 < stdTriBary 2 (wedgeToStd (M.faceDegree (M.faceOf (M.edgeRev d))) (1 - w.val)) := by
       rw [hb.2.2]; simp only [Complex.sub_im, Complex.one_im, zero_sub]
       exact div_pos (by linarith) hh'
     have hc_lt1 :
-        stdTriBary 2 (wedgeToStd (M.faceDegree (M.faceOf (M.edgeRev d))) (1 - w.1)) < 1 := by
-      linarith [stdTriBary_sum (wedgeToStd (M.faceDegree (M.faceOf (M.edgeRev d))) (1 - w.1))]
+        stdTriBary 2 (wedgeToStd (M.faceDegree (M.faceOf (M.edgeRev d))) (1 - w.val)) < 1 := by
+      linarith [stdTriBary_sum (wedgeToStd (M.faceDegree (M.faceOf (M.edgeRev d))) (1 - w.val))]
     rw [equilateralQuotMk_eq_iff] at heq
     rcases heq with ⟨_, hc1, _⟩ | ⟨_, hc0, _⟩ | ⟨_, hc0, _⟩ | ⟨_, _, _, hs⟩ | ⟨_, _, _, hprod⟩
     · linarith
@@ -199,38 +202,38 @@ theorem isOpenEmbedding_equilateralEdgeEmbed (d : M.D) :
     · obtain ⟨hd', hz⟩ := Prod.mk.inj hprod
       cases hd'
       exact exists_nhds_image_of_continuous_pullback hconn (isOpen_edgeDiamond M d) hV hwV
-        (fun t : stdTriangle ↦ 1 - stdToWedge (M.faceDegree (M.faceOf (M.edgeRev d))) t.1)
-        (continuous_const.sub ((continuous_stdToWedge _).comp continuous_subtype_val))
+        (fun t : stdTriangle ↦ 1 - stdToWedge (M.faceDegree (M.faceOf (M.edgeRev d))) t.val)
+        (continuous_const.sub ((continuous_stdToWedge _).comp continuous_subtypeVal))
         (by rw [hz, stdToWedge_wedgeToStd hk']; ring) (edge_pullback_lower hconn hface d)
 
 private theorem spoke_pullback_left (d : M.D) (t : stdTriangle)
-    (htu : stdToWedge (M.faceDegree (M.faceOf d)) t.1 ∈
+    (htu : stdToWedge (M.faceDegree (M.faceOf d)) t.val ∈
       spokeDiamond (M.faceDegree (M.faceOf d))) :
     equilateralQuotMk (hconn := hconn) d t = equilateralSpokeEmbed hconn hface d ⟨_, htu⟩ := by
   have hk := hface (M.faceOf d); have hh := equilateralApothem_pos hk
-  have hle : (stdToWedge (M.faceDegree (M.faceOf d)) t.1).im ≤
+  have hle : (stdToWedge (M.faceDegree (M.faceOf d)) t.val).im ≤
       2 * equilateralApothem (M.faceDegree (M.faceOf d)) *
-        (1 - (stdToWedge (M.faceDegree (M.faceOf d)) t.1).re) := by
+        (1 - (stdToWedge (M.faceDegree (M.faceOf d)) t.val).re) := by
     rw [stdToWedge_re, stdToWedge_im]
-    nlinarith [(mem_stdTriangle_iff t.1).mp t.2 0, stdTriBary_sum t.1]
+    nlinarith [(mem_stdTriangle_iff t.val).mp t.property 0, stdTriBary_sum t.val]
   rw [equilateralSpokeEmbed_of_le hconn hface d ⟨_, htu⟩ hle]
-  congr 1; exact Subtype.ext (wedgeToStd_stdToWedge hk t.1).symm
+  congr 1; exact Subtype.ext (wedgeToStd_stdToWedge hk t.val).symm
 
 private theorem spoke_pullback_right (d : M.D) (t : stdTriangle)
     (htu : spokeRotFromNext (M.faceDegree (M.faceOf d))
-      (stdToWedge (M.faceDegree (M.faceOf d)) t.1) ∈
+      (stdToWedge (M.faceDegree (M.faceOf d)) t.val) ∈
       spokeDiamond (M.faceDegree (M.faceOf d))) :
     equilateralQuotMk (hconn := hconn) (M.facePerm d) t =
       equilateralSpokeEmbed hconn hface d ⟨_, htu⟩ := by
   have hk := hface (M.faceOf d); have hh := equilateralApothem_pos hk
   set w := spokeRotFromNext (M.faceDegree (M.faceOf d))
-    (stdToWedge (M.faceDegree (M.faceOf d)) t.1)
+    (stdToWedge (M.faceDegree (M.faceOf d)) t.val)
   have hb0_le : stdTriBary 0 (wedgeToStd (M.faceDegree (M.faceOf d)) w) ≤ 0 := by
     have hrel := spokeRotToNext_bary1_eq_neg_bary0 hk w
     rw [show spokeRotToNext (M.faceDegree (M.faceOf d)) w =
-        stdToWedge (M.faceDegree (M.faceOf d)) t.1 from spokeRotToNext_fromNext _ _,
+        stdToWedge (M.faceDegree (M.faceOf d)) t.val from spokeRotToNext_fromNext _ _,
       wedgeToStd_stdToWedge hk] at hrel
-    linarith [(mem_stdTriangle_iff t.1).mp t.2 1]
+    linarith [(mem_stdTriangle_iff t.val).mp t.property 1]
   have hge : 2 * equilateralApothem (M.faceDegree (M.faceOf d)) * (1 - w.re) ≤ w.im := by
     rw [(stdTriBary_wedgeToStd _ _).1] at hb0_le
     have h1 : 1 - w.re ≤ w.im / (2 * equilateralApothem (M.faceDegree (M.faceOf d))) := by linarith
@@ -250,19 +253,19 @@ theorem isOpenEmbedding_equilateralSpokeEmbed (d : M.D) :
     (continuous_equilateralSpokeEmbed hconn hface d)
     (equilateralSpokeEmbed_injective hconn hface d) fun V hV d' z w heq hwV ↦ ?_
   have hk := hface (M.faceOf d); have hh := equilateralApothem_pos hk
-  by_cases hle : w.1.im ≤ 2 * equilateralApothem (M.faceDegree (M.faceOf d)) * (1 - w.1.re)
+  by_cases hle : w.val.im ≤ 2 * equilateralApothem (M.faceDegree (M.faceOf d)) * (1 - w.val.re)
   · rw [equilateralSpokeEmbed_of_le hconn hface d w hle] at heq
-    have hb := stdTriBary_wedgeToStd (M.faceDegree (M.faceOf d)) w.1
-    have hc_pos : 0 < stdTriBary 2 (wedgeToStd (M.faceDegree (M.faceOf d)) w.1) := by
-      rw [hb.2.2]; exact div_pos w.2.1.1 hh
-    have hb1_pos : 0 < stdTriBary 1 (wedgeToStd (M.faceDegree (M.faceOf d)) w.1) := by
-      rw [hb.2.1]; linarith [(div_lt_iff₀ (mul_pos two_pos hh)).mpr (by linarith [w.2.1.2] :
-        w.1.im < w.1.re * (2 * equilateralApothem (M.faceDegree (M.faceOf d))))]
-    have hc_lt1 : stdTriBary 2 (wedgeToStd (M.faceDegree (M.faceOf d)) w.1) < 1 := by
-      have ha0 : 0 ≤ stdTriBary 0 (wedgeToStd (M.faceDegree (M.faceOf d)) w.1) := by
+    have hb := stdTriBary_wedgeToStd (M.faceDegree (M.faceOf d)) w.val
+    have hc_pos : 0 < stdTriBary 2 (wedgeToStd (M.faceDegree (M.faceOf d)) w.val) := by
+      rw [hb.2.2]; exact div_pos w.property.1.1 hh
+    have hb1_pos : 0 < stdTriBary 1 (wedgeToStd (M.faceDegree (M.faceOf d)) w.val) := by
+      rw [hb.2.1]; linarith [(div_lt_iff₀ (mul_pos two_pos hh)).mpr (by linarith [w.property.1.2] :
+        w.val.im < w.val.re * (2 * equilateralApothem (M.faceDegree (M.faceOf d))))]
+    have hc_lt1 : stdTriBary 2 (wedgeToStd (M.faceDegree (M.faceOf d)) w.val) < 1 := by
+      have ha0 : 0 ≤ stdTriBary 0 (wedgeToStd (M.faceDegree (M.faceOf d)) w.val) := by
         rw [hb.1]; linarith [(div_le_iff₀ (mul_pos two_pos hh)).mpr (by linarith :
-          w.1.im ≤ (1 - w.1.re) * (2 * equilateralApothem (M.faceDegree (M.faceOf d))))]
-      linarith [stdTriBary_sum (wedgeToStd (M.faceDegree (M.faceOf d)) w.1)]
+          w.val.im ≤ (1 - w.val.re) * (2 * equilateralApothem (M.faceDegree (M.faceOf d))))]
+      linarith [stdTriBary_sum (wedgeToStd (M.faceDegree (M.faceOf d)) w.val)]
     rw [equilateralQuotMk_eq_iff] at heq
     rcases heq with ⟨_, hc1, _⟩ | ⟨_, hc0, _⟩ | ⟨_, hc0, _⟩ | ⟨_, _, hce, hs⟩ | ⟨_, _, _, hprod⟩
     · linarith
@@ -271,81 +274,81 @@ theorem isOpenEmbedding_equilateralSpokeEmbed (d : M.D) :
     · rcases hs with ⟨hz0, hw0, hd'⟩ | ⟨_, hw1, _⟩ | ⟨_, hw1, _⟩ | ⟨hz1, hw0, hd'⟩
       · cases hd'.symm
         dsimp only at hz0 hw0 hce
-        have hz_eq : z = ⟨wedgeToStd (M.faceDegree (M.faceOf d)) w.1,
-            wedgeToStd_mem_of_spokeDiamond_left hk w.2 hle⟩ :=
+        have hz_eq : z = ⟨wedgeToStd (M.faceDegree (M.faceOf d)) w.val,
+            wedgeToStd_mem_of_spokeDiamond_left hk w.property hle⟩ :=
           stdTriangle_ext_bary (hz0.trans hw0.symm) (by
-            change stdTriBary 1 z.1 = stdTriBary 1 (wedgeToStd (M.faceDegree (M.faceOf d)) w.1)
-            linarith [stdTriBary_sum z.1,
-              stdTriBary_sum (wedgeToStd (M.faceDegree (M.faceOf d)) w.1)]) hce.symm
+            change stdTriBary 1 z.val = stdTriBary 1 (wedgeToStd (M.faceDegree (M.faceOf d)) w.val)
+            linarith [stdTriBary_sum z.val,
+              stdTriBary_sum (wedgeToStd (M.faceDegree (M.faceOf d)) w.val)]) hce.symm
         exact exists_nhds_image_of_continuous_pullback hconn (isOpen_spokeDiamond _) hV hwV
-          (fun t : stdTriangle ↦ stdToWedge (M.faceDegree (M.faceOf d)) t.1)
-          ((continuous_stdToWedge _).comp continuous_subtype_val)
-          (by rw [hz_eq]; exact stdToWedge_wedgeToStd hk w.1) (spoke_pullback_left hconn hface d)
+          (fun t : stdTriangle ↦ stdToWedge (M.faceDegree (M.faceOf d)) t.val)
+          ((continuous_stdToWedge _).comp continuous_subtypeVal)
+          (by rw [hz_eq]; exact stdToWedge_wedgeToStd hk w.val) (spoke_pullback_left hconn hface d)
       · linarith
       · linarith
       · cases hd'
         dsimp only at hz1 hw0 hce
-        have hline : w.1.im =
-            2 * equilateralApothem (M.faceDegree (M.faceOf d)) * (1 - w.1.re) := by
+        have hline : w.val.im =
+            2 * equilateralApothem (M.faceDegree (M.faceOf d)) * (1 - w.val.re) := by
           rw [hb.1] at hw0
           linarith [(div_eq_iff (mul_pos two_pos hh).ne').mp (by linarith :
-            w.1.im / (2 * equilateralApothem (M.faceDegree (M.faceOf d))) = 1 - w.1.re)]
-        have hb_sp := spokeRotToNext_bary1_eq_neg_bary0 hk w.1; rw [hw0, neg_zero] at hb_sp
+            w.val.im / (2 * equilateralApothem (M.faceDegree (M.faceOf d))) = 1 - w.val.re)]
+        have hb_sp := spokeRotToNext_bary1_eq_neg_bary0 hk w.val; rw [hw0, neg_zero] at hb_sp
         have hc_eq : stdTriBary 2 (wedgeToStd (M.faceDegree (M.faceOf d))
-            (spokeRotToNext (M.faceDegree (M.faceOf d)) w.1)) =
-            stdTriBary 2 (wedgeToStd (M.faceDegree (M.faceOf d)) w.1) := by
+            (spokeRotToNext (M.faceDegree (M.faceOf d)) w.val)) =
+            stdTriBary 2 (wedgeToStd (M.faceDegree (M.faceOf d)) w.val) := by
           have h2 := congrArg (centerHeight (M := M) (hconn := hconn))
             (equilateralSpokeEmbed_on_line hconn hface d w hline)
           simpa only [centerHeight_equilateralQuotMk] using h2.symm
         have hzt : z = ⟨wedgeToStd (M.faceDegree (M.faceOf d))
-            (spokeRotToNext (M.faceDegree (M.faceOf d)) w.1),
-            wedgeToStd_spokeRotToNext_mem_of_spokeDiamond_right hk w.2 hline.ge⟩ :=
+            (spokeRotToNext (M.faceDegree (M.faceOf d)) w.val),
+            wedgeToStd_spokeRotToNext_mem_of_spokeDiamond_right hk w.property hline.ge⟩ :=
           stdTriangle_ext_bary (by
-            change stdTriBary 0 z.1 = stdTriBary 0 (wedgeToStd (M.faceDegree (M.faceOf d))
-              (spokeRotToNext (M.faceDegree (M.faceOf d)) w.1))
-            linarith [stdTriBary_sum z.1,
+            change stdTriBary 0 z.val = stdTriBary 0 (wedgeToStd (M.faceDegree (M.faceOf d))
+              (spokeRotToNext (M.faceDegree (M.faceOf d)) w.val))
+            linarith [stdTriBary_sum z.val,
               stdTriBary_sum (wedgeToStd (M.faceDegree (M.faceOf d))
-                (spokeRotToNext (M.faceDegree (M.faceOf d)) w.1)),
+                (spokeRotToNext (M.faceDegree (M.faceOf d)) w.val)),
               hz1, hb_sp, hce, hc_eq])
             (hz1.trans hb_sp.symm) (hce.symm.trans hc_eq.symm)
         exact exists_nhds_image_of_continuous_pullback hconn (isOpen_spokeDiamond _) hV hwV
           (fun t : stdTriangle ↦ spokeRotFromNext (M.faceDegree (M.faceOf d))
-            (stdToWedge (M.faceDegree (M.faceOf d)) t.1))
+            (stdToWedge (M.faceDegree (M.faceOf d)) t.val))
           ((continuous_spokeRotFromNext _).comp
-            ((continuous_stdToWedge _).comp continuous_subtype_val))
+            ((continuous_stdToWedge _).comp continuous_subtypeVal))
           (by rw [hzt, stdToWedge_wedgeToStd hk, spokeRotFromNext_toNext])
           (spoke_pullback_right hconn hface d)
     · obtain ⟨hd', hz⟩ := Prod.mk.inj hprod
       cases hd'.symm
       exact exists_nhds_image_of_continuous_pullback hconn (isOpen_spokeDiamond _) hV hwV
-        (fun t : stdTriangle ↦ stdToWedge (M.faceDegree (M.faceOf d)) t.1)
-        ((continuous_stdToWedge _).comp continuous_subtype_val)
-        (by rw [hz]; exact stdToWedge_wedgeToStd hk w.1) (spoke_pullback_left hconn hface d)
+        (fun t : stdTriangle ↦ stdToWedge (M.faceDegree (M.faceOf d)) t.val)
+        ((continuous_stdToWedge _).comp continuous_subtypeVal)
+        (by rw [hz]; exact stdToWedge_wedgeToStd hk w.val) (spoke_pullback_left hconn hface d)
   · push Not at hle
     rw [equilateralSpokeEmbed_of_gt hconn hface d w hle] at heq
     have hb := stdTriBary_wedgeToStd (M.faceDegree (M.faceOf d))
-      (spokeRotToNext (M.faceDegree (M.faceOf d)) w.1)
-    have ha0_neg : stdTriBary 0 (wedgeToStd (M.faceDegree (M.faceOf d)) w.1) < 0 := by
+      (spokeRotToNext (M.faceDegree (M.faceOf d)) w.val)
+    have ha0_neg : stdTriBary 0 (wedgeToStd (M.faceDegree (M.faceOf d)) w.val) < 0 := by
       rw [(stdTriBary_wedgeToStd _ _).1]
       linarith [(lt_div_iff₀ (mul_pos two_pos hh)).mpr (by linarith :
-        (1 - w.1.re) * (2 * equilateralApothem (M.faceDegree (M.faceOf d))) < w.1.im)]
+        (1 - w.val.re) * (2 * equilateralApothem (M.faceDegree (M.faceOf d))) < w.val.im)]
     have hb1_pos : 0 < stdTriBary 1 (wedgeToStd (M.faceDegree (M.faceOf d))
-        (spokeRotToNext (M.faceDegree (M.faceOf d)) w.1)) := by
+        (spokeRotToNext (M.faceDegree (M.faceOf d)) w.val)) := by
       rw [spokeRotToNext_bary1_eq_neg_bary0 hk]; linarith
     have ha_pos : 0 < stdTriBary 0 (wedgeToStd (M.faceDegree (M.faceOf d))
-        (spokeRotToNext (M.faceDegree (M.faceOf d)) w.1)) := by
+        (spokeRotToNext (M.faceDegree (M.faceOf d)) w.val)) := by
       rw [hb.1]
-      linarith [(div_lt_iff₀ (mul_pos two_pos hh)).mpr (by linarith [w.2.2.2] :
-        (spokeRotToNext (M.faceDegree (M.faceOf d)) w.1).im <
-          (1 - (spokeRotToNext (M.faceDegree (M.faceOf d)) w.1).re) *
+      linarith [(div_lt_iff₀ (mul_pos two_pos hh)).mpr (by linarith [w.property.2.2] :
+        (spokeRotToNext (M.faceDegree (M.faceOf d)) w.val).im <
+          (1 - (spokeRotToNext (M.faceDegree (M.faceOf d)) w.val).re) *
             (2 * equilateralApothem (M.faceDegree (M.faceOf d))))]
     have hc_pos : 0 < stdTriBary 2 (wedgeToStd (M.faceDegree (M.faceOf d))
-        (spokeRotToNext (M.faceDegree (M.faceOf d)) w.1)) := by
-      rw [hb.2.2]; exact div_pos w.2.2.1 hh
+        (spokeRotToNext (M.faceDegree (M.faceOf d)) w.val)) := by
+      rw [hb.2.2]; exact div_pos w.property.2.1 hh
     have hc_lt1 : stdTriBary 2 (wedgeToStd (M.faceDegree (M.faceOf d))
-        (spokeRotToNext (M.faceDegree (M.faceOf d)) w.1)) < 1 := by
+        (spokeRotToNext (M.faceDegree (M.faceOf d)) w.val)) < 1 := by
       linarith [stdTriBary_sum (wedgeToStd (M.faceDegree (M.faceOf d))
-        (spokeRotToNext (M.faceDegree (M.faceOf d)) w.1))]
+        (spokeRotToNext (M.faceDegree (M.faceOf d)) w.val))]
     rw [equilateralQuotMk_eq_iff] at heq
     rcases heq with ⟨_, hc1, _⟩ | ⟨_, hc0, _⟩ | ⟨_, hc0, _⟩ | ⟨_, _, _, hs⟩ | ⟨_, _, _, hprod⟩
     · linarith
@@ -356,9 +359,9 @@ theorem isOpenEmbedding_equilateralSpokeEmbed (d : M.D) :
       cases hd'
       exact exists_nhds_image_of_continuous_pullback hconn (isOpen_spokeDiamond _) hV hwV
         (fun t : stdTriangle ↦ spokeRotFromNext (M.faceDegree (M.faceOf d))
-          (stdToWedge (M.faceDegree (M.faceOf d)) t.1))
+          (stdToWedge (M.faceDegree (M.faceOf d)) t.val))
         ((continuous_spokeRotFromNext _).comp
-          ((continuous_stdToWedge _).comp continuous_subtype_val))
+          ((continuous_stdToWedge _).comp continuous_subtypeVal))
         (by rw [hz, stdToWedge_wedgeToStd hk, spokeRotFromNext_toNext])
         (spoke_pullback_right hconn hface d)
 
@@ -369,12 +372,12 @@ theorem isOpenEmbedding_equilateralFaceEmbed (f : M.Face) :
     (continuous_equilateralFaceEmbed hconn hface f)
     (equilateralFaceEmbed_injective hconn hface f) fun V hV d z u heq huV ↦ ?_
   have hfd : M.faceOf d = f := by
-    obtain ⟨j₀, hj₀⟩ := exists_mem_faceClosedSector hk u.1
+    obtain ⟨j₀, hj₀⟩ := exists_mem_faceClosedSector hk u.val
     rw [equilateralFaceEmbed_eq_quot hconn hface f j₀ u hj₀] at heq
     have hc_pos : 0 < stdTriBary 2 (wedgeToStd (M.faceDegree f)
-        (faceSectorToWedge (M.faceDegree f) j₀ u.1)) := by
+        (faceSectorToWedge (M.faceDegree f) j₀ u.val)) := by
       rw [(stdTriBary_wedgeToStd _ _).2.2]
-      exact div_pos (faceSectorToWedge_im_pos_of_ball hk j₀ u.2) (equilateralApothem_pos hk)
+      exact div_pos (faceSectorToWedge_im_pos_of_ball hk j₀ u.property) (equilateralApothem_pos hk)
     rw [equilateralQuotMk_eq_iff] at heq
     rcases heq with ⟨_, _, hf⟩ | ⟨_, hc0, _⟩ | ⟨_, hc0, _⟩ | ⟨_, _, _, hs⟩ | ⟨_, _, _, hprod⟩
     · rwa [faceOf_faceCycleDart] at hf
@@ -388,68 +391,70 @@ theorem isOpenEmbedding_equilateralFaceEmbed (f : M.Face) :
       · dsimp only at hd; rw [hd, M.faceOf_facePerm, faceOf_faceCycleDart]
     · rw [(Prod.mk.inj hprod).1, faceOf_faceCycleDart]
   obtain ⟨j, hj_eq, -⟩ := existsUnique_faceCycleDart M d
-  set j' : Fin (M.faceDegree f) := ⟨j.1, hfd ▸ j.2⟩
+  set j' : Fin (M.faceDegree f) := ⟨j.val, hfd ▸ j.isLt⟩
   have hj_eq' : faceCycleDart M f j' = d := by
     have : ∀ (f₁ f₂ : M.Face) (hf : f₁ = f₂) (j₁ : Fin (M.faceDegree f₁)),
-        faceCycleDart M f₂ ⟨j₁.1, hf ▸ j₁.2⟩ = faceCycleDart M f₁ j₁ := by
+        faceCycleDart M f₂ ⟨j₁.val, hf ▸ j₁.isLt⟩ = faceCycleDart M f₁ j₁ := by
       rintro f₁ _ rfl _; rfl
     exact (this (M.faceOf d) f hfd j).trans hj_eq
   have hpull : ∀ t : stdTriangle,
-      ∀ ht : wedgeToFaceSector (M.faceDegree f) j' (stdToWedge (M.faceDegree f) t.1) ∈
+      ∀ ht : wedgeToFaceSector (M.faceDegree f) j' (stdToWedge (M.faceDegree f) t.val) ∈
         faceCenterBall (M.faceDegree f),
       equilateralQuotMk (hconn := hconn) d t = equilateralFaceEmbed hconn hface f ⟨_, ht⟩ :=
     fun t ht ↦ by
-      have hsec : wedgeToFaceSector (M.faceDegree f) j' (stdToWedge (M.faceDegree f) t.1) ∈
+      have hsec : wedgeToFaceSector (M.faceDegree f) j' (stdToWedge (M.faceDegree f) t.val) ∈
           faceClosedSector (M.faceDegree f) j' := by
-        have hm := (wedgeToStd_mem_stdTriangle_iff hk (stdToWedge (M.faceDegree f) t.1)).mp
-          (by rw [wedgeToStd_stdToWedge hk]; exact t.2)
+        have hm := (wedgeToStd_mem_stdTriangle_iff hk (stdToWedge (M.faceDegree f) t.val)).mp
+          (by rw [wedgeToStd_stdToWedge hk]; exact t.property)
         rw [mem_faceClosedSector_iff, faceSectorToWedge_wedgeToFaceSector]
         exact ⟨hm.2.1, hm.2.2⟩
       rw [equilateralFaceEmbed_eq_quot hconn hface f j' ⟨_, ht⟩ hsec]
       exact congrArg₂ (equilateralQuotMk (hconn := hconn)) hj_eq'.symm
         (Subtype.ext (by dsimp only; rw [faceSectorToWedge_wedgeToFaceSector,
           wedgeToStd_stdToWedge hk]))
-  have hz_ball : wedgeToFaceSector (M.faceDegree f) j' (stdToWedge (M.faceDegree f) z.1) ∈
+  have hz_ball : wedgeToFaceSector (M.faceDegree f) j' (stdToWedge (M.faceDegree f) z.val) ∈
       faceCenterBall (M.faceDegree f) := by
-    obtain ⟨j₀, hj₀⟩ := exists_mem_faceClosedSector hk u.1
+    obtain ⟨j₀, hj₀⟩ := exists_mem_faceClosedSector hk u.val
     rw [equilateralFaceEmbed_eq_quot hconn hface f j₀ u hj₀] at heq
-    have hnorm_u : ‖u.1‖ < equilateralApothem (M.faceDegree f) / 2 := mem_ball_zero_iff.mp u.2
-    have hnorm_eq : ‖wedgeToFaceSector (M.faceDegree f) j' (stdToWedge (M.faceDegree f) z.1)‖ =
-        ‖u.1‖ := by
+    have hnorm_u : ‖u.val‖ < equilateralApothem (M.faceDegree f) / 2 :=
+        mem_ball_zero_iff.mp u.property
+    have hnorm_eq : ‖wedgeToFaceSector (M.faceDegree f) j' (stdToWedge (M.faceDegree f) z.val)‖ =
+        ‖u.val‖ := by
       have h1 : ∀ (i : Fin (M.faceDegree f)) (w : ℂ),
           ‖wedgeToFaceSector (M.faceDegree f) i w‖ =
             ‖w - wedgeApex (M.faceDegree f)‖ := fun i w ↦ by
         rw [wedgeToFaceSector_def, norm_mul, Complex.norm_exp_ofReal_mul_I, one_mul]
       rw [h1]
-      have hnorm_w0 : ‖faceSectorToWedge (M.faceDegree f) j₀ u.1 - wedgeApex (M.faceDegree f)‖ =
-          ‖u.1‖ := by rw [← h1 j₀, wedgeToFaceSector_faceSectorToWedge]
+      have hnorm_w0 : ‖faceSectorToWedge (M.faceDegree f) j₀ u.val - wedgeApex (M.faceDegree f)‖ =
+          ‖u.val‖ := by rw [← h1 j₀, wedgeToFaceSector_faceSectorToWedge]
       have hc_pos : 0 < stdTriBary 2 (wedgeToStd (M.faceDegree f)
-          (faceSectorToWedge (M.faceDegree f) j₀ u.1)) := by
+          (faceSectorToWedge (M.faceDegree f) j₀ u.val)) := by
         rw [(stdTriBary_wedgeToStd _ _).2.2]
-        exact div_pos (faceSectorToWedge_im_pos_of_ball hk j₀ u.2) (equilateralApothem_pos hk)
+        exact div_pos (faceSectorToWedge_im_pos_of_ball hk j₀ u.property)
+            (equilateralApothem_pos hk)
       rw [equilateralQuotMk_eq_iff] at heq
       rcases heq with ⟨hc1, hc1', _⟩ | ⟨_, hc0, _⟩ | ⟨_, hc0, _⟩ | ⟨_, _, hce, hs⟩ |
           ⟨_, _, _, hprod⟩
-      · have hap : ∀ t : stdTriangle, stdTriBary 2 t.1 = 1 →
-            stdToWedge (M.faceDegree f) t.1 = wedgeApex (M.faceDegree f) := fun t ht ↦ by
-          have hm := (mem_stdTriangle_iff t.1).mp t.2; have hs := stdTriBary_sum t.1
+      · have hap : ∀ t : stdTriangle, stdTriBary 2 t.val = 1 →
+            stdToWedge (M.faceDegree f) t.val = wedgeApex (M.faceDegree f) := fun t ht ↦ by
+          have hm := (mem_stdTriangle_iff t.val).mp t.property; have hs := stdTriBary_sum t.val
           apply Complex.ext
           · rw [stdToWedge_re, wedgeApex_re]; linarith [hm 0, hm 1]
           · rw [stdToWedge_im, wedgeApex_im, ht, one_mul]
         rw [hap z hc1, sub_self, norm_zero, ← hnorm_w0,
-          ← stdToWedge_wedgeToStd hk (faceSectorToWedge _ j₀ u.1),
-          hap ⟨_, wedgeToStd_faceCenterBall_mem hk u.2 hj₀⟩ hc1', sub_self, norm_zero]
+          ← stdToWedge_wedgeToStd hk (faceSectorToWedge _ j₀ u.val),
+          hap ⟨_, wedgeToStd_faceCenterBall_mem hk u.property hj₀⟩ hc1', sub_self, norm_zero]
       · linarith
       · linarith
-      · have hspoke_dist : ∀ t : stdTriangle, (stdTriBary 0 t.1 = 0 ∨ stdTriBary 1 t.1 = 0) →
-            ‖stdToWedge (M.faceDegree f) t.1 - wedgeApex (M.faceDegree f)‖ =
-              (1 - stdTriBary 2 t.1) * ‖(1 : ℂ) - wedgeApex (M.faceDegree f)‖ := fun t ht ↦ by
-          have hsum := stdTriBary_sum t.1
-          have hc_le : stdTriBary 2 t.1 ≤ 1 := by
-            have hm := (mem_stdTriangle_iff t.1).mp t.2; linarith [hm 0, hm 1]
+      · have hspoke_dist : ∀ t : stdTriangle, (stdTriBary 0 t.val = 0 ∨ stdTriBary 1 t.val = 0) →
+            ‖stdToWedge (M.faceDegree f) t.val - wedgeApex (M.faceDegree f)‖ =
+              (1 - stdTriBary 2 t.val) * ‖(1 : ℂ) - wedgeApex (M.faceDegree f)‖ := fun t ht ↦ by
+          have hsum := stdTriBary_sum t.val
+          have hc_le : stdTriBary 2 t.val ≤ 1 := by
+            have hm := (mem_stdTriangle_iff t.val).mp t.property; linarith [hm 0, hm 1]
           rcases ht with h0 | h1
-          · have hvec : stdToWedge (M.faceDegree f) t.1 - wedgeApex (M.faceDegree f) =
-                ((1 - stdTriBary 2 t.1 : ℝ) : ℂ) * ((1 : ℂ) - wedgeApex (M.faceDegree f)) := by
+          · have hvec : stdToWedge (M.faceDegree f) t.val - wedgeApex (M.faceDegree f) =
+                ((1 - stdTriBary 2 t.val : ℝ) : ℂ) * ((1 : ℂ) - wedgeApex (M.faceDegree f)) := by
               apply Complex.ext
               · simp only [Complex.sub_re, stdToWedge_re, wedgeApex_re, Complex.mul_re,
                   Complex.ofReal_re, Complex.ofReal_im, Complex.one_re, zero_mul, sub_zero]
@@ -457,8 +462,8 @@ theorem isOpenEmbedding_equilateralFaceEmbed (f : M.Face) :
               · simp only [Complex.sub_im, stdToWedge_im, wedgeApex_im, Complex.mul_im,
                   Complex.ofReal_re, Complex.ofReal_im, Complex.one_im, zero_mul, add_zero]; ring
             rw [hvec, norm_mul, Complex.norm_of_nonneg (sub_nonneg.mpr hc_le)]
-          · have hvec : stdToWedge (M.faceDegree f) t.1 - wedgeApex (M.faceDegree f) =
-                ((1 - stdTriBary 2 t.1 : ℝ) : ℂ) * ((0 : ℂ) - wedgeApex (M.faceDegree f)) := by
+          · have hvec : stdToWedge (M.faceDegree f) t.val - wedgeApex (M.faceDegree f) =
+                ((1 - stdTriBary 2 t.val : ℝ) : ℂ) * ((0 : ℂ) - wedgeApex (M.faceDegree f)) := by
               apply Complex.ext
               · simp only [Complex.sub_re, stdToWedge_re, wedgeApex_re, Complex.mul_re,
                   Complex.ofReal_re, Complex.ofReal_im, Complex.zero_re, zero_mul, sub_zero]
@@ -472,34 +477,35 @@ theorem isOpenEmbedding_equilateralFaceEmbed (f : M.Face) :
                 apply Complex.ext <;> simp [wedgeApex_re, wedgeApex_im]; ring
               rw [hconj, norm_neg, Complex.norm_conj]
             rw [hvec, norm_mul, Complex.norm_of_nonneg (sub_nonneg.mpr hc_le), hsym]
-        have hz_sp : stdTriBary 0 z.1 = 0 ∨ stdTriBary 1 z.1 = 0 := by
+        have hz_sp : stdTriBary 0 z.val = 0 ∨ stdTriBary 1 z.val = 0 := by
           rcases hs with ⟨h, _, _⟩ | ⟨h, _, _⟩ | ⟨h, _, _⟩ | ⟨h, _, _⟩
           · exact Or.inl h
           · exact Or.inr h
           · exact Or.inl h
           · exact Or.inr h
         have hu_sp : stdTriBary 0 (wedgeToStd (M.faceDegree f)
-              (faceSectorToWedge (M.faceDegree f) j₀ u.1)) = 0 ∨
+              (faceSectorToWedge (M.faceDegree f) j₀ u.val)) = 0 ∨
             stdTriBary 1 (wedgeToStd (M.faceDegree f)
-              (faceSectorToWedge (M.faceDegree f) j₀ u.1)) = 0 := by
+              (faceSectorToWedge (M.faceDegree f) j₀ u.val)) = 0 := by
           rcases hs with ⟨_, h, _⟩ | ⟨_, h, _⟩ | ⟨_, h, _⟩ | ⟨_, h, _⟩
           · exact Or.inl h
           · exact Or.inr h
           · exact Or.inr h
           · exact Or.inl h
         rw [hspoke_dist z hz_sp, ← hnorm_w0,
-          ← stdToWedge_wedgeToStd hk (faceSectorToWedge _ j₀ u.1),
-          hspoke_dist ⟨_, wedgeToStd_faceCenterBall_mem hk u.2 hj₀⟩ hu_sp, hce]
-      · have hz_val := congrArg (fun p : M.D × stdTriangle ↦ p.2.1) hprod
+          ← stdToWedge_wedgeToStd hk (faceSectorToWedge _ j₀ u.val),
+          hspoke_dist ⟨_, wedgeToStd_faceCenterBall_mem hk u.property hj₀⟩ hu_sp, hce]
+      · have hz_val := congrArg (fun p : M.D × stdTriangle ↦ p.2.val) hprod
         dsimp only at hz_val; rw [hz_val, stdToWedge_wedgeToStd hk, hnorm_w0]
     exact mem_ball_zero_iff.mpr (hnorm_eq.symm ▸ hnorm_u)
-  have hu_eq : wedgeToFaceSector (M.faceDegree f) j' (stdToWedge (M.faceDegree f) z.1) = u.1 :=
+  have hu_eq : wedgeToFaceSector (M.faceDegree f) j' (stdToWedge (M.faceDegree f) z.val) = u.val :=
     congrArg Subtype.val (equilateralFaceEmbed_injective hconn hface f
       ((hpull z hz_ball).symm.trans heq))
   exact exists_nhds_image_of_continuous_pullback hconn Metric.isOpen_ball hV huV
-    (fun t : stdTriangle ↦ wedgeToFaceSector (M.faceDegree f) j' (stdToWedge (M.faceDegree f) t.1))
+    (fun t : stdTriangle ↦ wedgeToFaceSector (M.faceDegree f) j' (stdToWedge
+        (M.faceDegree f) t.val))
     ((continuous_wedgeToFaceSector _ _).comp
-      ((continuous_stdToWedge _).comp continuous_subtype_val))
+      ((continuous_stdToWedge _).comp continuous_subtypeVal))
     hu_eq hpull
 
 theorem hasDerivAt_vertBranchPower (v : M.Vertex) (β : ℝ) {z : ℂ}
@@ -533,35 +539,35 @@ theorem deriv_vertBranchPower_ne_zero (hface : ∀ f : M.Face, 3 ≤ M.faceDegre
 private theorem image_mem_nhds_of_eventuallyEq_openEmbedding_analytic {U U' : Set ℂ}
     (hU : IsOpen U) {φ : U → EquilateralSurface M hconn}
     {e : U' → EquilateralSurface M hconn} (he : IsOpenEmbedding e)
-    {ψ : ℂ → ℂ} {z₀ : U} (hψ_an : AnalyticAt ℂ ψ z₀.1) (hψ_der : deriv ψ z₀.1 ≠ 0)
-    (hev : ∀ᶠ z : U in 𝓝 z₀, ∃ hmem : ψ z.1 ∈ U', φ z = e ⟨ψ z.1, hmem⟩)
+    {ψ : ℂ → ℂ} {z₀ : U} (hψ_an : AnalyticAt ℂ ψ z₀.val) (hψ_der : deriv ψ z₀.val ≠ 0)
+    (hev : ∀ᶠ z : U in 𝓝 z₀, ∃ hmem : ψ z.val ∈ U', φ z = e ⟨ψ z.val, hmem⟩)
     {V : Set U} (hV : IsOpen V) (hz₀V : z₀ ∈ V) :
     φ '' V ∈ 𝓝 (φ z₀) := by
   obtain ⟨W, hW_open, hW_eq⟩ := isOpen_induced_iff.mp hV
-  have hz₀_WU : z₀.1 ∈ W ∩ U :=
-    ⟨by have : z₀ ∈ Subtype.val ⁻¹' W := hW_eq.symm ▸ hz₀V; exact this, z₀.2⟩
+  have hz₀_WU : z₀.val ∈ W ∩ U :=
+    ⟨by have : z₀ ∈ Subtype.val ⁻¹' W := hW_eq.symm ▸ hz₀V; exact this, z₀.property⟩
   obtain ⟨S, hS_ev, hS_open, hz₀S⟩ := _root_.eventually_nhds_iff.mp hev
   obtain ⟨W', hW'_open, hW'_eq⟩ := isOpen_induced_iff.mp hS_open
-  have hz₀_W' : z₀.1 ∈ W' := by
+  have hz₀_W' : z₀.val ∈ W' := by
     have : z₀ ∈ Subtype.val ⁻¹' W' := hW'_eq.symm ▸ hz₀S; exact this
   set Ω : Set ℂ := W ∩ U ∩ W'
   have hΩ_open : IsOpen Ω := (hW_open.inter hU).inter hW'_open
-  have hz₀Ω : z₀.1 ∈ Ω := ⟨hz₀_WU, hz₀_W'⟩
-  have hstrict : HasStrictFDerivAt ψ _ z₀.1 :=
+  have hz₀Ω : z₀.val ∈ Ω := ⟨hz₀_WU, hz₀_W'⟩
+  have hstrict : HasStrictFDerivAt ψ _ z₀.val :=
     hψ_an.hasStrictDerivAt.hasStrictFDerivAt_equiv hψ_der
   set Θ := hstrict.toOpenPartialHomeomorph ψ
-  have hΘ_src : z₀.1 ∈ Θ.source := hstrict.mem_toOpenPartialHomeomorph_source
+  have hΘ_src : z₀.val ∈ Θ.source := hstrict.mem_toOpenPartialHomeomorph_source
   set Ω₁ : Set ℂ := Θ.source ∩ Ω
   have hΩ₁_open : IsOpen Ω₁ := Θ.open_source.inter hΩ_open
-  have hz₀Ω₁ : z₀.1 ∈ Ω₁ := ⟨hΘ_src, hz₀Ω⟩
+  have hz₀Ω₁ : z₀.val ∈ Ω₁ := ⟨hΘ_src, hz₀Ω⟩
   have himg_open : IsOpen (Θ '' Ω₁) := Θ.isOpen_image_of_subset_source hΩ₁_open inter_subset_left
-  have hmem_img : ψ z₀.1 ∈ Θ '' Ω₁ := ⟨z₀.1, hz₀Ω₁, rfl⟩
+  have hmem_img : ψ z₀.val ∈ Θ '' Ω₁ := ⟨z₀.val, hz₀Ω₁, rfl⟩
   set V' : Set U' := Subtype.val ⁻¹' (Θ '' Ω₁)
-  have hV'_open : IsOpen V' := himg_open.preimage continuous_subtype_val
+  have hV'_open : IsOpen V' := himg_open.preimage continuous_subtypeVal
   obtain ⟨hmem₀, hval₀⟩ := hS_ev z₀ hz₀S
-  have hz₀V' : (⟨ψ z₀.1, hmem₀⟩ : U') ∈ V' := hmem_img
+  have hz₀V' : (⟨ψ z₀.val, hmem₀⟩ : U') ∈ V' := hmem_img
   refine Filter.mem_of_superset
-    ((he.isOpenMap V' hV'_open).mem_nhds ⟨⟨ψ z₀.1, hmem₀⟩, hz₀V', hval₀.symm⟩) ?_
+    ((he.isOpenMap V' hV'_open).mem_nhds ⟨⟨ψ z₀.val, hmem₀⟩, hz₀V', hval₀.symm⟩) ?_
   rintro _ ⟨y, ⟨w, ⟨_, ⟨hwW, hwU⟩, hwW'⟩, hwy⟩, rfl⟩
   have hwV : (⟨w, hwU⟩ : U) ∈ V := by rw [← hW_eq]; exact hwW
   have hwS : (⟨w, hwU⟩ : U) ∈ S := by rw [← hW'_eq]; exact hwW'
@@ -591,7 +597,7 @@ private theorem mem_image_vertEmbed_of_wedge_zero (v : M.Vertex) {ρ : ℝ}
     (hv₁ : M.vertexOf d₁ = v)
     (hwn : ‖w‖ < min (ρ ^ (equilateralVertexAngle M v / (2 * Real.pi))) (1 / 4)) :
     equilateralQuotMk (hconn := hconn) d₁ ⟨_, hw⟩ ∈
-      equilateralVertEmbed hconn hface v '' {z : vertConeBall M v | ‖z.1‖ < ρ} := by
+      equilateralVertEmbed hconn hface v '' {z : vertConeBall M v | ‖z.val‖ < ρ} := by
   have hω := equilateralVertexAngle_pos M hface v
   have h2pi : (0 : ℝ) < 2 * Real.pi := by positivity
   by_cases hw0 : w = 0
@@ -603,10 +609,10 @@ private theorem mem_image_vertEmbed_of_wedge_zero (v : M.Vertex) {ρ : ℝ}
       (w := stdTriV0) (by simpa [hv0.1] using hb.1) (by simpa [hv0.2.1] using hb.2.1)
       (by simpa [hv0.2.2] using hb.2.2)).symm
   · obtain ⟨j, hj_eq, -⟩ := existsUnique_vertCycleDart M d₁
-    set j' : Fin (M.vertexDegree v) := ⟨j.1, hv₁ ▸ j.2⟩
+    set j' : Fin (M.vertexDegree v) := ⟨j.val, hv₁ ▸ j.isLt⟩
     have hj'_eq : vertCycleDart M v j' = d₁ := by
       have : ∀ (v₁ v₂ : M.Vertex) (hv : v₁ = v₂) (j₁ : Fin (M.vertexDegree v₁)),
-          vertCycleDart M v₂ ⟨j₁.1, hv ▸ j₁.2⟩ = vertCycleDart M v₁ j₁ := by
+          vertCycleDart M v₂ ⟨j₁.val, hv ▸ j₁.isLt⟩ = vertCycleDart M v₁ j₁ := by
         rintro v₁ _ rfl _; rfl
       exact (this (M.vertexOf d₁) v hv₁ j).trans hj_eq
     set k := M.faceDegree (M.faceOf d₁); have hk := hface (M.faceOf d₁)
@@ -632,7 +638,7 @@ private theorem mem_image_vertEmbed_of_wedge_zero (v : M.Vertex) {ρ : ℝ}
         rw [vertSectorAngle_def, hj'_eq]
       rw [hsec]; linarith [regularPolygonInteriorAngle_pos hk]
     set r_c : ℝ := ‖w‖ ^ (2 * Real.pi / equilateralVertexAngle M v)
-    set θ : ℝ := vertAngularOffset M v j'.1 + w.arg
+    set θ : ℝ := vertAngularOffset M v j'.val + w.arg
     set α : ℝ := 2 * Real.pi / equilateralVertexAngle M v * θ
     set zc : ℂ := (r_c : ℂ) * Complex.exp ((α : ℂ) * Complex.I)
     have hr_c_pos : 0 < r_c := Real.rpow_pos_of_pos hr_pos _
@@ -650,11 +656,12 @@ private theorem mem_image_vertEmbed_of_wedge_zero (v : M.Vertex) {ρ : ℝ}
               Real.rpow_one]
     have hzc_ball : zc ∈ vertConeBall M v := mem_ball_zero_iff.mpr (by rw [hzc_norm]; linarith)
     have hzc_ne : zc ≠ 0 := fun h0 ↦ by rw [h0, norm_zero] at hzc_norm; linarith
-    have hθ_nn : 0 ≤ θ := add_nonneg (vertAngularOffset_nonneg hface v (Nat.le_of_lt j'.2)) harg_nn
+    have hθ_nn : 0 ≤ θ :=
+        add_nonneg (vertAngularOffset_nonneg hface v (Nat.le_of_lt j'.isLt)) harg_nn
     have hθ_lt : θ < equilateralVertexAngle M v := by
       have hsucc := vertAngularOffset_succ M v j'
-      have hle_ω : vertAngularOffset M v (j'.1 + 1) ≤ equilateralVertexAngle M v := by
-        rcases eq_or_lt_of_le (by omega : j'.1 + 1 ≤ M.vertexDegree v) with heq | hlt
+      have hle_ω : vertAngularOffset M v (j'.val + 1) ≤ equilateralVertexAngle M v := by
+        rcases eq_or_lt_of_le (by omega : j'.val + 1 ≤ M.vertexDegree v) with heq | hlt
         · rw [heq, vertAngularOffset_full]
         · have h1 := vertAngularOffset_strictMono hface v (by simp only [mem_Iic]; omega)
             (by simp only [mem_Iic, le_rfl]) hlt
@@ -665,7 +672,7 @@ private theorem mem_image_vertEmbed_of_wedge_zero (v : M.Vertex) {ρ : ℝ}
       calc α < 2 * Real.pi / equilateralVertexAngle M v * equilateralVertexAngle M v :=
             mul_lt_mul_of_pos_left hθ_lt (div_pos h2pi hω)
         _ = 2 * Real.pi := div_mul_cancel₀ _ hω.ne'
-    have hθ_unf : vertUnfoldedAngle M v zc = vertAngularOffset M v j'.1 + w.arg := by
+    have hθ_unf : vertUnfoldedAngle M v zc = vertAngularOffset M v j'.val + w.arg := by
       rw [vertUnfoldedAngle_of_polar_Ico M v hzc_ne hα_nn hα_lt (by rw [hzc_norm])]
       dsimp only [α, θ]; field_simp [hω.ne', h2pi.ne']
     refine ⟨⟨zc, hzc_ball⟩, by change ‖zc‖ < ρ; rwa [hzc_norm], ?_⟩
@@ -738,7 +745,7 @@ private theorem mem_image_vertEmbed_of_wedge_one (v : M.Vertex) {ρ : ℝ}
     (hv₁ : M.vertexOf (M.edgeRev d₁) = v)
     (hwn : ‖w - 1‖ < min (ρ ^ (equilateralVertexAngle M v / (2 * Real.pi))) (1 / 4)) :
     equilateralQuotMk (hconn := hconn) d₁ ⟨_, hw⟩ ∈
-      equilateralVertEmbed hconn hface v '' {z : vertConeBall M v | ‖z.1‖ < ρ} := by
+      equilateralVertEmbed hconn hface v '' {z : vertConeBall M v | ‖z.val‖ < ρ} := by
   have hω := equilateralVertexAngle_pos M hface v
   have h2pi : (0 : ℝ) < 2 * Real.pi := by positivity
   set d := M.facePerm d₁
@@ -844,10 +851,10 @@ private theorem mem_image_vertEmbed_of_wedge_one (v : M.Vertex) {ρ : ℝ}
         linarith [regularPolygonInteriorAngle_pos hk]
       have hφ_lt : φ < regularPolygonInteriorAngle k := by dsimp only [φ]; linarith
       obtain ⟨j, hj_eq, -⟩ := existsUnique_vertCycleDart M d
-      set j' : Fin (M.vertexDegree v) := ⟨j.1, hvd ▸ j.2⟩
+      set j' : Fin (M.vertexDegree v) := ⟨j.val, hvd ▸ j.isLt⟩
       have hj'_eq : vertCycleDart M v j' = d := by
         have : ∀ (v₁ v₂ : M.Vertex) (hv : v₁ = v₂) (j₁ : Fin (M.vertexDegree v₁)),
-            vertCycleDart M v₂ ⟨j₁.1, hv ▸ j₁.2⟩ = vertCycleDart M v₁ j₁ := by
+            vertCycleDart M v₂ ⟨j₁.val, hv ▸ j₁.isLt⟩ = vertCycleDart M v₁ j₁ := by
           rintro v₁ _ rfl _; rfl
         exact (this (M.vertexOf d) v hvd j).trans hj_eq
       have hφ_lt_sec : φ < vertSectorAngle M v j' := by
@@ -855,7 +862,7 @@ private theorem mem_image_vertEmbed_of_wedge_one (v : M.Vertex) {ρ : ℝ}
           rw [vertSectorAngle_def, hj'_eq, hfd]
         rwa [hsec]
       set r_c : ℝ := ‖ζ‖ ^ (2 * Real.pi / equilateralVertexAngle M v)
-      set θ : ℝ := vertAngularOffset M v j'.1 + φ
+      set θ : ℝ := vertAngularOffset M v j'.val + φ
       set α : ℝ := 2 * Real.pi / equilateralVertexAngle M v * θ
       set zc : ℂ := (r_c : ℂ) * Complex.exp ((α : ℂ) * Complex.I)
       have hr_c_pos : 0 < r_c := Real.rpow_pos_of_pos hr_pos _
@@ -876,11 +883,11 @@ private theorem mem_image_vertEmbed_of_wedge_one (v : M.Vertex) {ρ : ℝ}
       have hzc_ball : zc ∈ vertConeBall M v := mem_ball_zero_iff.mpr (by rw [hzc_norm]; linarith)
       have hzc_ne : zc ≠ 0 := fun h0 ↦ by rw [h0, norm_zero] at hzc_norm; linarith
       have hθ_nn : 0 ≤ θ :=
-        add_nonneg (vertAngularOffset_nonneg hface v (Nat.le_of_lt j'.2)) hφ_pos.le
+        add_nonneg (vertAngularOffset_nonneg hface v (Nat.le_of_lt j'.isLt)) hφ_pos.le
       have hθ_lt : θ < equilateralVertexAngle M v := by
         have hsucc := vertAngularOffset_succ M v j'
-        have hle_ω : vertAngularOffset M v (j'.1 + 1) ≤ equilateralVertexAngle M v := by
-          rcases eq_or_lt_of_le (by omega : j'.1 + 1 ≤ M.vertexDegree v) with heq | hlt
+        have hle_ω : vertAngularOffset M v (j'.val + 1) ≤ equilateralVertexAngle M v := by
+          rcases eq_or_lt_of_le (by omega : j'.val + 1 ≤ M.vertexDegree v) with heq | hlt
           · rw [heq, vertAngularOffset_full]
           · have h1 := vertAngularOffset_strictMono hface v (by simp only [mem_Iic]; omega)
               (by simp only [mem_Iic, le_rfl]) hlt
@@ -891,7 +898,7 @@ private theorem mem_image_vertEmbed_of_wedge_one (v : M.Vertex) {ρ : ℝ}
         calc α < 2 * Real.pi / equilateralVertexAngle M v * equilateralVertexAngle M v :=
               mul_lt_mul_of_pos_left hθ_lt (div_pos h2pi hω)
           _ = 2 * Real.pi := div_mul_cancel₀ _ hω.ne'
-      have hθ_unf : vertUnfoldedAngle M v zc = vertAngularOffset M v j'.1 + φ := by
+      have hθ_unf : vertUnfoldedAngle M v zc = vertAngularOffset M v j'.val + φ := by
         rw [vertUnfoldedAngle_of_polar_Ico M v hzc_ne hα_nn hα_lt (by rw [hzc_norm])]
         dsimp only [α, θ]; field_simp [hω.ne', h2pi.ne']
       refine ⟨⟨zc, hzc_ball⟩, by change ‖zc‖ < ρ; rwa [hzc_norm], ?_⟩
@@ -924,33 +931,36 @@ private theorem mem_image_vertEmbed_of_wedge_one (v : M.Vertex) {ρ : ℝ}
 private theorem image_vertBall_mem_nhds_vertexPoint (v : M.Vertex) {ρ : ℝ}
     (hρ_pos : 0 < ρ) (hρ_le : ρ ≤ vertConeRad M v) :
     equilateralVertEmbed hconn hface v ''
-      {z : vertConeBall M v | ‖z.1‖ < ρ} ∈ 𝓝 (vertexPoint (hconn := hconn) v) := by
+      {z : vertConeBall M v | ‖z.val‖ < ρ} ∈ 𝓝 (vertexPoint (hconn := hconn) v) := by
   have hω := equilateralVertexAngle_pos M hface v
   set r₀ : ℝ := min (ρ ^ (equilateralVertexAngle M v / (2 * Real.pi))) (1 / 4)
   have hr₀_pos : 0 < r₀ := lt_min (Real.rpow_pos_of_pos hρ_pos _) (by positivity)
   have hr₀_le_q : r₀ ≤ 1 / 4 := min_le_right _ _
   let U₀ : Set (EquilateralSurface M hconn) :=
     {x | ∃ (d : M.D) (z : stdTriangle), equilateralQuotMk (hconn := hconn) d z = x ∧
-      ((M.vertexOf d = v ∧ ‖stdToWedge (M.faceDegree (M.faceOf d)) z.1‖ < r₀) ∨
-       (M.vertexOf (M.edgeRev d) = v ∧ ‖stdToWedge (M.faceDegree (M.faceOf d)) z.1 - 1‖ < r₀))}
-  have hU₀_sub : U₀ ⊆ equilateralVertEmbed hconn hface v '' {z : vertConeBall M v | ‖z.1‖ < ρ} := by
+      ((M.vertexOf d = v ∧ ‖stdToWedge (M.faceDegree (M.faceOf d)) z.val‖ < r₀) ∨
+       (M.vertexOf (M.edgeRev d) = v ∧ ‖stdToWedge (M.faceDegree (M.faceOf d)) z.val - 1‖ < r₀))}
+  have hU₀_sub :
+      U₀ ⊆ equilateralVertEmbed hconn hface v '' {z : vertConeBall M v | ‖z.val‖ < ρ} := by
     rintro x ⟨d, z, rfl, ⟨hv, hwn⟩ | ⟨hv, hwn⟩⟩
     · have hw : wedgeToStd (M.faceDegree (M.faceOf d))
-          (stdToWedge (M.faceDegree (M.faceOf d)) z.1) ∈ stdTriangle := by
-        rw [wedgeToStd_stdToWedge (hface _)]; exact z.2
+          (stdToWedge (M.faceDegree (M.faceOf d)) z.val) ∈ stdTriangle := by
+        rw [wedgeToStd_stdToWedge (hface _)]; exact z.property
       have h1 := mem_image_vertEmbed_of_wedge_zero hconn hface v hρ_pos hρ_le d _ hw hv hwn
-      rwa [show (⟨_, hw⟩ : stdTriangle) = z from Subtype.ext (wedgeToStd_stdToWedge (hface _) z.1)]
+      rwa [show (⟨_, hw⟩ : stdTriangle) =
+          z from Subtype.ext (wedgeToStd_stdToWedge (hface _) z.val)]
         at h1
     · have hw : wedgeToStd (M.faceDegree (M.faceOf d))
-          (stdToWedge (M.faceDegree (M.faceOf d)) z.1) ∈ stdTriangle := by
-        rw [wedgeToStd_stdToWedge (hface _)]; exact z.2
+          (stdToWedge (M.faceDegree (M.faceOf d)) z.val) ∈ stdTriangle := by
+        rw [wedgeToStd_stdToWedge (hface _)]; exact z.property
       have h1 := mem_image_vertEmbed_of_wedge_one hconn hface v hρ_pos hρ_le d _ hw hv hwn
-      rwa [show (⟨_, hw⟩ : stdTriangle) = z from Subtype.ext (wedgeToStd_stdToWedge (hface _) z.1)]
+      rwa [show (⟨_, hw⟩ : stdTriangle) =
+          z from Subtype.ext (wedgeToStd_stdToWedge (hface _) z.val)]
         at h1
   have hv_mem : vertexPoint (hconn := hconn) v ∈ U₀ := by
     refine ⟨vertBaseDart M v, stdTriV0, by rw [← vertexPoint_vertexOf, vertexOf_vertBaseDart],
       Or.inl ⟨vertexOf_vertBaseDart M v, ?_⟩⟩
-    have hz0 : stdToWedge (M.faceDegree (M.faceOf (vertBaseDart M v))) stdTriV0.1 = 0 := by
+    have hz0 : stdToWedge (M.faceDegree (M.faceOf (vertBaseDart M v))) stdTriV0.val = 0 := by
       apply Complex.ext <;>
         simp [stdToWedge_re, stdToWedge_im, stdTriBary_v0.2.1, stdTriBary_v0.2.2]
     rw [hz0, norm_zero]; exact hr₀_pos
@@ -958,47 +968,47 @@ private theorem image_vertBall_mem_nhds_vertexPoint (v : M.Vertex) {ρ : ℝ}
     rw [isOpen_equilateralSurface_iff hconn]; intro d
     have hpre_eq : equilateralQuotMk (hconn := hconn) d ⁻¹' U₀ =
         {z : stdTriangle |
-          (M.vertexOf d = v ∧ ‖stdToWedge (M.faceDegree (M.faceOf d)) z.1‖ < r₀) ∨
+          (M.vertexOf d = v ∧ ‖stdToWedge (M.faceDegree (M.faceOf d)) z.val‖ < r₀) ∨
           (M.vertexOf (M.edgeRev d) = v ∧
-            ‖stdToWedge (M.faceDegree (M.faceOf d)) z.1 - 1‖ < r₀)} := by
+            ‖stdToWedge (M.faceDegree (M.faceOf d)) z.val - 1‖ < r₀)} := by
       ext z; constructor
       · rintro ⟨d', z', heq, hcond⟩
         have hlt_q : ∀ {a : M.D} {t : stdTriangle},
-            ‖stdToWedge (M.faceDegree (M.faceOf a)) t.1‖ < r₀ →
-            stdTriBary 1 t.1 < 1 / 4 ∧ stdTriBary 2 t.1 < 1 / 2 := fun {a} {t} hn ↦ by
+            ‖stdToWedge (M.faceDegree (M.faceOf a)) t.val‖ < r₀ →
+            stdTriBary 1 t.val < 1 / 4 ∧ stdTriBary 2 t.val < 1 / 2 := fun {a} {t} hn ↦ by
           have hka := hface (M.faceOf a); have hha := equilateralApothem_pos hka
           have hh2 := half_lt_two_mul_equilateralApothem hka
-          have hre_lt : (stdToWedge (M.faceDegree (M.faceOf a)) t.1).re < 1 / 4 :=
+          have hre_lt : (stdToWedge (M.faceDegree (M.faceOf a)) t.val).re < 1 / 4 :=
             lt_of_le_of_lt (le_trans (le_abs_self _) (Complex.abs_re_le_norm _))
               (lt_of_lt_of_le hn hr₀_le_q)
-          have him_lt : (stdToWedge (M.faceDegree (M.faceOf a)) t.1).im < 1 / 4 :=
+          have him_lt : (stdToWedge (M.faceDegree (M.faceOf a)) t.val).im < 1 / 4 :=
             lt_of_le_of_lt (le_trans (le_abs_self _) (Complex.abs_im_le_norm _))
               (lt_of_lt_of_le hn hr₀_le_q)
           rw [stdToWedge_re] at hre_lt; rw [stdToWedge_im] at him_lt
-          have ht := (mem_stdTriangle_iff t.1).mp t.2
+          have ht := (mem_stdTriangle_iff t.val).mp t.property
           exact ⟨by linarith [ht 2], by linarith [ht 1]⟩
         have hlt_q1 : ∀ {a : M.D} {t : stdTriangle},
-            ‖stdToWedge (M.faceDegree (M.faceOf a)) t.1 - 1‖ < r₀ →
-            stdTriBary 0 t.1 < 1 / 4 ∧ stdTriBary 2 t.1 < 1 / 2 := fun {a} {t} hn ↦ by
+            ‖stdToWedge (M.faceDegree (M.faceOf a)) t.val - 1‖ < r₀ →
+            stdTriBary 0 t.val < 1 / 4 ∧ stdTriBary 2 t.val < 1 / 2 := fun {a} {t} hn ↦ by
           have hka := hface (M.faceOf a); have hha := equilateralApothem_pos hka
           have hh2 := half_lt_two_mul_equilateralApothem hka
-          have hre_gt : 3 / 4 < (stdToWedge (M.faceDegree (M.faceOf a)) t.1).re := by
+          have hre_gt : 3 / 4 < (stdToWedge (M.faceDegree (M.faceOf a)) t.val).re := by
             have := neg_lt_of_abs_lt (lt_of_le_of_lt (Complex.abs_re_le_norm _)
               (lt_of_lt_of_le hn hr₀_le_q))
             simp only [Complex.sub_re, Complex.one_re] at this; linarith
-          have him_lt : (stdToWedge (M.faceDegree (M.faceOf a)) t.1).im < 1 / 4 := by
+          have him_lt : (stdToWedge (M.faceDegree (M.faceOf a)) t.val).im < 1 / 4 := by
             have := lt_of_le_of_lt (le_trans (le_abs_self _) (Complex.abs_im_le_norm _))
               (lt_of_lt_of_le hn hr₀_le_q)
             simpa only [Complex.sub_im, Complex.one_im, sub_zero] using this
           rw [stdToWedge_re] at hre_gt; rw [stdToWedge_im] at him_lt
-          have ht := (mem_stdTriangle_iff t.1).mp t.2; have hs := stdTriBary_sum t.1
+          have ht := (mem_stdTriangle_iff t.val).mp t.property; have hs := stdTriBary_sum t.val
           exact ⟨by linarith [ht 2], by linarith [ht 0]⟩
         have hspoke_norm0 : ∀ {k : ℕ} (hk : 3 ≤ k) {t : stdTriangle},
-            stdTriBary 1 t.1 = 0 →
-              ‖stdToWedge k t.1‖ = stdTriBary 2 t.1 * equilateralCircumradius k :=
+            stdTriBary 1 t.val = 0 →
+              ‖stdToWedge k t.val‖ = stdTriBary 2 t.val * equilateralCircumradius k :=
           fun {k} hk {t} hb1 ↦ by
-            have h2 := (mem_stdTriangle_iff t.1).mp t.2 2
-            have hvec : stdToWedge k t.1 = ((stdTriBary 2 t.1 : ℝ) : ℂ) * wedgeApex k := by
+            have h2 := (mem_stdTriangle_iff t.val).mp t.property 2
+            have hvec : stdToWedge k t.val = ((stdTriBary 2 t.val : ℝ) : ℂ) * wedgeApex k := by
               apply Complex.ext
               · simp only [stdToWedge_re, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im,
                   wedgeApex_re, wedgeApex_im, zero_mul, sub_zero, hb1]; ring
@@ -1012,12 +1022,12 @@ private theorem image_vertBall_mem_nhds_vertexPoint (v : M.Vertex) {ρ : ℝ}
               nlinarith [norm_nonneg (wedgeApex k), equilateralCircumradius_pos hk]
             rw [hnorm_ap]
         have hspoke_norm1 : ∀ {k : ℕ} (hk : 3 ≤ k) {t : stdTriangle},
-            stdTriBary 0 t.1 = 0 →
-            ‖stdToWedge k t.1 - 1‖ = stdTriBary 2 t.1 * equilateralCircumradius k :=
+            stdTriBary 0 t.val = 0 →
+            ‖stdToWedge k t.val - 1‖ = stdTriBary 2 t.val * equilateralCircumradius k :=
           fun {k} hk {t} hb0 ↦ by
-            have h2 := (mem_stdTriangle_iff t.1).mp t.2 2; have hs := stdTriBary_sum t.1
-            have hvec : stdToWedge k t.1 - 1 =
-                ((stdTriBary 2 t.1 : ℝ) : ℂ) * (wedgeApex k - 1) := by
+            have h2 := (mem_stdTriangle_iff t.val).mp t.property 2; have hs := stdTriBary_sum t.val
+            have hvec : stdToWedge k t.val - 1 =
+                ((stdTriBary 2 t.val : ℝ) : ℂ) * (wedgeApex k - 1) := by
               apply Complex.ext
               · simp only [Complex.sub_re, stdToWedge_re, Complex.one_re, Complex.mul_re,
                   Complex.ofReal_re, Complex.ofReal_im, wedgeApex_re, zero_mul, sub_zero]
@@ -1032,16 +1042,18 @@ private theorem image_vertBall_mem_nhds_vertexPoint (v : M.Vertex) {ρ : ℝ}
               nlinarith [norm_nonneg (wedgeApex k - 1), equilateralCircumradius_pos hk]
             rw [hnorm_ap]
         have hedge_norm0 : ∀ {k : ℕ} {t : stdTriangle},
-            stdTriBary 2 t.1 = 0 → ‖stdToWedge k t.1‖ = stdTriBary 1 t.1 := fun {k} {t} hc0 ↦ by
-          have hb1 := (mem_stdTriangle_iff t.1).mp t.2 1
-          have hvec : stdToWedge k t.1 = ((stdTriBary 1 t.1 : ℝ) : ℂ) := by
+            stdTriBary 2 t.val = 0 → ‖stdToWedge k t.val‖ = stdTriBary 1 t.val :=
+                fun {k} {t} hc0 ↦ by
+          have hb1 := (mem_stdTriangle_iff t.val).mp t.property 1
+          have hvec : stdToWedge k t.val = ((stdTriBary 1 t.val : ℝ) : ℂ) := by
             apply Complex.ext <;> simp only [stdToWedge_re, stdToWedge_im, Complex.ofReal_re,
               Complex.ofReal_im, hc0, zero_div, add_zero, zero_mul]
           rw [hvec, Complex.norm_of_nonneg hb1]
         have hedge_norm1 : ∀ {k : ℕ} {t : stdTriangle},
-            stdTriBary 2 t.1 = 0 → ‖stdToWedge k t.1 - 1‖ = stdTriBary 0 t.1 := fun {k} {t} hc0 ↦ by
-          have hb0 := (mem_stdTriangle_iff t.1).mp t.2 0; have hs := stdTriBary_sum t.1
-          have hvec : stdToWedge k t.1 - 1 = -((stdTriBary 0 t.1 : ℝ) : ℂ) := by
+            stdTriBary 2 t.val = 0 → ‖stdToWedge k t.val - 1‖ = stdTriBary 0 t.val :=
+                fun {k} {t} hc0 ↦ by
+          have hb0 := (mem_stdTriangle_iff t.val).mp t.property 0; have hs := stdTriBary_sum t.val
+          have hvec : stdToWedge k t.val - 1 = -((stdTriBary 0 t.val : ℝ) : ℂ) := by
             apply Complex.ext
             · simp only [Complex.sub_re, stdToWedge_re, Complex.one_re, Complex.neg_re,
                 Complex.ofReal_re, hc0, zero_div, add_zero]; linarith
@@ -1056,12 +1068,14 @@ private theorem image_vertBall_mem_nhds_vertexPoint (v : M.Vertex) {ρ : ℝ}
           · linarith
           · rcases hv with ⟨ha', ha, hveq⟩ | ⟨ha', hb, hveq⟩ | ⟨hb', _, _⟩ | ⟨hb', _, _⟩
             · refine Or.inl ⟨hveq.symm.trans hv', ?_⟩
-              have hb1 : stdTriBary 1 z.1 = 0 := by
-                have hm := (mem_stdTriangle_iff z.1).mp z.2; linarith [stdTriBary_sum z.1, hm 1]
+              have hb1 : stdTriBary 1 z.val = 0 := by
+                have hm := (mem_stdTriangle_iff z.val).mp z.property; linarith [stdTriBary_sum
+                    z.val, hm 1]
               rw [hedge_norm0 hc0, hb1]; exact hr₀_pos
             · refine Or.inr ⟨hveq.symm.trans hv', ?_⟩
-              have ha0 : stdTriBary 0 z.1 = 0 := by
-                have hm := (mem_stdTriangle_iff z.1).mp z.2; linarith [stdTriBary_sum z.1, hm 0]
+              have ha0 : stdTriBary 0 z.val = 0 := by
+                have hm := (mem_stdTriangle_iff z.val).mp z.property; linarith [stdTriBary_sum
+                    z.val, hm 0]
               rw [hedge_norm1 hc0, ha0]; exact hr₀_pos
             · linarith
             · linarith
@@ -1071,12 +1085,12 @@ private theorem image_vertBall_mem_nhds_vertexPoint (v : M.Vertex) {ρ : ℝ}
               refine Or.inr ⟨by rwa [M.edgeRev_apply_apply], ?_⟩
               rw [hedge_norm1 hc0, h0_eq, ← hedge_norm0 hc0']; exact hwn'
           · rcases hsp with ⟨ha', _, _⟩ | ⟨hb', hb, rfl⟩ | ⟨ha', _, _⟩ | ⟨hb', ha, hfp⟩
-            · have hm := (mem_stdTriangle_iff z'.1).mp z'.2
-              linarith [stdTriBary_sum z'.1, hm 0, hm 1, hm 2]
+            · have hm := (mem_stdTriangle_iff z'.val).mp z'.property
+              linarith [stdTriBary_sum z'.val, hm 0, hm 1, hm 2]
             · refine Or.inl ⟨hv', ?_⟩
               rw [hspoke_norm0 (hface _) hb, hce, ← hspoke_norm0 (hface _) hb']; exact hwn'
-            · have hm := (mem_stdTriangle_iff z'.1).mp z'.2
-              linarith [stdTriBary_sum z'.1, hm 0, hm 1, hm 2]
+            · have hm := (mem_stdTriangle_iff z'.val).mp z'.property
+              linarith [stdTriBary_sum z'.val, hm 0, hm 1, hm 2]
             · subst hfp
               have hvd_eq : M.vertexOf (M.edgeRev d) = M.vertexOf (M.facePerm d) := by
                 rw [M.facePerm_eq_rot_inv_mul_edgeRev, Equiv.Perm.mul_apply]
@@ -1094,12 +1108,14 @@ private theorem image_vertBall_mem_nhds_vertexPoint (v : M.Vertex) {ρ : ℝ}
             · linarith
             · linarith
             · refine Or.inl ⟨hveq.symm.trans hv', ?_⟩
-              have hb1 : stdTriBary 1 z.1 = 0 := by
-                have hm := (mem_stdTriangle_iff z.1).mp z.2; linarith [stdTriBary_sum z.1, hm 1]
+              have hb1 : stdTriBary 1 z.val = 0 := by
+                have hm := (mem_stdTriangle_iff z.val).mp z.property; linarith [stdTriBary_sum
+                    z.val, hm 1]
               rw [hedge_norm0 hc0, hb1]; exact hr₀_pos
             · refine Or.inr ⟨hveq.symm.trans hv', ?_⟩
-              have ha0 : stdTriBary 0 z.1 = 0 := by
-                have hm := (mem_stdTriangle_iff z.1).mp z.2; linarith [stdTriBary_sum z.1, hm 0]
+              have ha0 : stdTriBary 0 z.val = 0 := by
+                have hm := (mem_stdTriangle_iff z.val).mp z.property; linarith [stdTriBary_sum
+                    z.val, hm 0]
               rw [hedge_norm1 hc0, ha0]; exact hr₀_pos
           · rcases hcase with ⟨rfl, rfl⟩ | ⟨hd_eq, _, h1_eq⟩
             · exact Or.inr ⟨hv', hwn'⟩
@@ -1109,8 +1125,8 @@ private theorem image_vertBall_mem_nhds_vertexPoint (v : M.Vertex) {ρ : ℝ}
           · rcases hsp with ⟨ha', ha, rfl⟩ | ⟨hb', _, _⟩ | ⟨ha', hb, hfp⟩ | ⟨hb', _, _⟩
             · refine Or.inr ⟨hv', ?_⟩
               rw [hspoke_norm1 (hface _) ha, hce, ← hspoke_norm1 (hface _) ha']; exact hwn'
-            · have hm := (mem_stdTriangle_iff z'.1).mp z'.2
-              linarith [stdTriBary_sum z'.1, hm 0, hm 1, hm 2]
+            · have hm := (mem_stdTriangle_iff z'.val).mp z'.property
+              linarith [stdTriBary_sum z'.val, hm 0, hm 1, hm 2]
             · subst hfp
               have hvd_eq : M.vertexOf (M.facePerm d') = M.vertexOf (M.edgeRev d') := by
                 rw [M.facePerm_eq_rot_inv_mul_edgeRev, Equiv.Perm.mul_apply]
@@ -1118,18 +1134,19 @@ private theorem image_vertBall_mem_nhds_vertexPoint (v : M.Vertex) {ρ : ℝ}
               refine Or.inl ⟨hvd_eq.trans hv', ?_⟩
               rw [hspoke_norm0 (hface _) hb, hce, M.faceOf_facePerm,
                 ← hspoke_norm1 (hface _) ha']; exact hwn'
-            · have hm := (mem_stdTriangle_iff z'.1).mp z'.2
-              linarith [stdTriBary_sum z'.1, hm 0, hm 1, hm 2]
+            · have hm := (mem_stdTriangle_iff z'.val).mp z'.property
+              linarith [stdTriBary_sum z'.val, hm 0, hm 1, hm 2]
           · obtain ⟨rfl, rfl⟩ := Prod.mk.inj hprod; exact Or.inr ⟨hv', hwn'⟩
       · intro h; exact ⟨d, z, rfl, h⟩
     rw [hpre_eq]
-    have hcont_w : Continuous (fun z : stdTriangle ↦ stdToWedge (M.faceDegree (M.faceOf d)) z.1) :=
-      (continuous_stdToWedge _).comp continuous_subtype_val
+    have hcont_w : Continuous (fun z : stdTriangle ↦ stdToWedge (M.faceDegree
+        (M.faceOf d)) z.val) :=
+      (continuous_stdToWedge _).comp continuous_subtypeVal
     have ho1 : IsOpen {z : stdTriangle | M.vertexOf d = v ∧
-        ‖stdToWedge (M.faceDegree (M.faceOf d)) z.1‖ < r₀} :=
+        ‖stdToWedge (M.faceDegree (M.faceOf d)) z.val‖ < r₀} :=
       (isOpen_const (p := M.vertexOf d = v)).inter (isOpen_lt hcont_w.norm continuous_const)
     have ho2 : IsOpen {z : stdTriangle | M.vertexOf (M.edgeRev d) = v ∧
-        ‖stdToWedge (M.faceDegree (M.faceOf d)) z.1 - 1‖ < r₀} :=
+        ‖stdToWedge (M.faceDegree (M.faceOf d)) z.val - 1‖ < r₀} :=
       (isOpen_const (p := M.vertexOf (M.edgeRev d) = v)).inter
         (isOpen_lt (hcont_w.sub continuous_const).norm continuous_const)
     exact ho1.union ho2
@@ -1143,7 +1160,7 @@ theorem isOpenEmbedding_equilateralVertEmbed (v : M.Vertex) :
   intro V hV
   rw [isOpen_iff_mem_nhds]
   rintro _ ⟨z₀, hz₀V, rfl⟩
-  by_cases hz₀ : z₀.1 = 0
+  by_cases hz₀ : z₀.val = 0
   · have hz₀_eq : z₀ = ⟨0, zero_mem_vertConeBall M v⟩ := Subtype.ext hz₀
     subst hz₀_eq; rw [equilateralVertEmbed_zero]
     obtain ⟨W, hW_open, hW_eq⟩ := isOpen_induced_iff.mp hV
@@ -1157,9 +1174,9 @@ theorem isOpenEmbedding_equilateralVertEmbed (v : M.Vertex) :
       (image_vertBall_mem_nhds_vertexPoint hconn hface v (lt_min hδ_pos (vertConeRad_pos M v))
         (min_le_right _ _)) ?_
     rintro _ ⟨z, hzρ, rfl⟩
-    have hzW : z.1 ∈ W := hδ_sub (mem_ball_zero_iff.mpr (lt_of_lt_of_le hzρ (min_le_left _ _)))
+    have hzW : z.val ∈ W := hδ_sub (mem_ball_zero_iff.mpr (lt_of_lt_of_le hzρ (min_le_left _ _)))
     exact ⟨z, by rw [← hW_eq]; exact hzW, rfl⟩
-  · have hb := vertUnfoldedAngle_bounds hface v z₀.1
+  · have hb := vertUnfoldedAngle_bounds hface v z₀.val
     set j := (existsUnique_vertSector hface v hb.1 hb.2).choose
     have hj := (existsUnique_vertSector hface v hb.1 hb.2).choose_spec.1
     rcases eq_or_lt_of_le hj.1 with hray | hgt
@@ -1170,8 +1187,8 @@ theorem isOpenEmbedding_equilateralVertEmbed (v : M.Vertex) :
         (deriv_vertBranchPower_ne_zero hface v _ hslit) hev hV hz₀V
     · obtain ⟨hev, hslit⟩ := equilateralVertEmbed_eventuallyEq_spoke hconn hface v z₀ hz₀ j hgt hj.2
       set d := vertCycleDart M v j; set k := M.faceDegree (M.faceOf d)
-      set φ₀ := vertUnfoldedAngle M v z₀.1 - vertAngularOffset M v j.1
-      set β := 2 * Real.pi / equilateralVertexAngle M v * vertUnfoldedAngle M v z₀.1
+      set φ₀ := vertUnfoldedAngle M v z₀.val - vertAngularOffset M v j.val
+      set β := 2 * Real.pi / equilateralVertexAngle M v * vertUnfoldedAngle M v z₀.val
       let ψ : ℂ → ℂ := fun w ↦
         spokeRotFromNext k (Complex.exp ((φ₀ : ℂ) * Complex.I) * vertBranchPower M v β w)
       have hψ_eq : ψ = fun w ↦ wedgeApex k +
@@ -1179,11 +1196,11 @@ theorem isOpenEmbedding_equilateralVertEmbed (v : M.Vertex) :
             Complex.exp ((φ₀ : ℂ) * Complex.I)) * vertBranchPower M v β w -
           Complex.exp (((2 * Real.pi / (k : ℝ) : ℝ) : ℂ) * Complex.I) * wedgeApex k := by
         funext w; dsimp only [ψ]; rw [spokeRotFromNext_def]; ring
-      have hψ_an : AnalyticAt ℂ ψ z₀.1 := by
+      have hψ_an : AnalyticAt ℂ ψ z₀.val := by
         rw [hψ_eq]
         exact (analyticAt_const.add
           (analyticAt_const.mul (analyticAt_vertBranchPower M v β hslit))).sub analyticAt_const
-      have hψ_der : deriv ψ z₀.1 ≠ 0 := by
+      have hψ_der : deriv ψ z₀.val ≠ 0 := by
         have h1 := (hasDerivAt_vertBranchPower v β hslit).const_mul
           (Complex.exp (((2 * Real.pi / (k : ℝ) : ℝ) : ℂ) * Complex.I) *
             Complex.exp ((φ₀ : ℂ) * Complex.I))

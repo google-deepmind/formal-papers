@@ -64,6 +64,11 @@ Schwarzschild, Kerr, and Hawking mass geometry under standard Lean axioms.
   self-acceleration commutation, constancy of surface gravity along null generators, Minkowski and
   flat de Sitter vacuum witnesses, Eddington–Finkelstein Schwarzschild horizon (`κ = 1 / (4 M)`),
   and Kerr–Teukolsky–Hawking Smarr and Christodoulou irreducible-mass identities.
+
+## References
+
+* Mohsen Fathi, Ariel Guzmán, J. R. Villanueva, *A causal magnetic black hole with finite
+  self-energy*, arXiv:2608.06639 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -132,7 +137,7 @@ private theorem mdifferentiableAt_einsteinTensor_apply {x : M}
     funext fun y ↦ by simp [einsteinTensor_apply, div_eq_mul_inv, Pi.mul_apply, Pi.sub_apply]
   rw [hfun]
   exact (cov.mdifferentiableAt_ricciTensor_apply hα hβ).sub
-    ((hS.mul mdifferentiableAt_const).mul (g.mdifferentiableAt_apply hα hβ))
+    ((hS.mul mdifferentiableAt_const).mul (g.mdifferentiableAt_apply (by simp) hα hβ))
 
 section MetricCompat
 variable {g cov}
@@ -290,11 +295,11 @@ theorem IsMetricCompatible.derivBilinearTensor_smul_metric (hcov : g.IsMetricCom
     fun α β hα hβ ↦ by
       have hfun : (fun y ↦ ((f y • (g y).toBilinForm).toContinuousBilinearMap) (α y) (β y)) =
           f * fun y ↦ g y (α y) (β y) := funext fun y ↦ by simp [Pi.mul_apply]
-      rw [hfun]; exact hf.mul (g.mdifferentiableAt_apply hα hβ)
+      rw [hfun]; exact hf.mul (g.mdifferentiableAt_apply (by simp) hα hβ)
   have hfun : (fun y ↦ ((f y • (g y).toBilinForm).toContinuousBilinearMap) (σ y) (τ y)) =
       f * fun y ↦ g y (σ y) (τ y) := funext fun y ↦ by simp [Pi.mul_apply]
   rw [cov.derivBilinearTensor_apply hdiff hσx hτx w, hfun,
-    mvfderiv_mul hf (g.mdifferentiableAt_apply hσx hτx)]
+    mvfderiv_mul hf (g.mdifferentiableAt_apply (by simp) hσx hτx)]
   simp only [add_apply, smul_apply, smul_eq_mul, hcov.mvfderiv_eq hσx hτx w,
     LinearMap.toContinuousBilinearMap_apply, LinearMap.smul_apply,
     ContinuousLinearMap.toBilinForm_apply]; ring
@@ -336,8 +341,8 @@ theorem IsMetricCompatible.derivBilinearTensor_einsteinTensor (hcov : g.IsMetric
   rw [cov.derivBilinearTensor_apply (mdifferentiableAt_einsteinTensor_apply g cov) hσx hτx w,
     cov.derivRicciTensor_apply hσx hτx w, hfun,
     mvfderiv_sub (cov.mdifferentiableAt_ricciTensor_apply hσx hτx)
-      ((hS.mul mdifferentiableAt_const).mul (g.mdifferentiableAt_apply hσx hτx)),
-    mvfderiv_mul (hS.mul mdifferentiableAt_const) (g.mdifferentiableAt_apply hσx hτx),
+      ((hS.mul mdifferentiableAt_const).mul (g.mdifferentiableAt_apply (by simp) hσx hτx)),
+    mvfderiv_mul (hS.mul mdifferentiableAt_const) (g.mdifferentiableAt_apply (by simp) hσx hτx),
     mvfderiv_mul hS mdifferentiableAt_const]
   simp only [mvfderiv_const, add_apply, sub_apply, smul_apply, zero_apply, smul_eq_mul, mul_zero,
     hcov.mvfderiv_eq hσx hτx w, LinearMap.toContinuousBilinearMap_apply, einsteinTensor_apply,
@@ -386,7 +391,8 @@ theorem IsMetricCompatible.derivBilinearTensor_einsteinTensor_add_smul
           (fun _ ↦ Λ) * fun y ↦ g y (α y) (β y) :=
       funext fun y ↦ by simp [Pi.add_apply, Pi.mul_apply]
     rw [hfun]
-    exact (hdiffG hα hβ).add (mdifferentiableAt_const.mul (g.mdifferentiableAt_apply hα hβ))
+    exact (hdiffG hα hβ).add
+      (mdifferentiableAt_const.mul (g.mdifferentiableAt_apply (by simp) hα hβ))
   have hfun : (fun y ↦ (einsteinTensor g cov y +
         Λ • (g y).toBilinForm).toContinuousBilinearMap (σ y) (τ y)) =
       (fun y ↦ (einsteinTensor g cov y).toContinuousBilinearMap (σ y) (τ y)) +
@@ -394,8 +400,9 @@ theorem IsMetricCompatible.derivBilinearTensor_einsteinTensor_add_smul
     funext fun y ↦ by simp [Pi.add_apply, Pi.mul_apply]
   rw [cov.derivBilinearTensor_apply hdiff hσx hτx w,
     cov.derivBilinearTensor_apply hdiffG hσx hτx w, hfun,
-    mvfderiv_add (hdiffG hσx hτx) (mdifferentiableAt_const.mul (g.mdifferentiableAt_apply hσx hτx)),
-    mvfderiv_mul mdifferentiableAt_const (g.mdifferentiableAt_apply hσx hτx)]
+    mvfderiv_add (hdiffG hσx hτx)
+      (mdifferentiableAt_const.mul (g.mdifferentiableAt_apply (by simp) hσx hτx)),
+    mvfderiv_mul mdifferentiableAt_const (g.mdifferentiableAt_apply (by simp) hσx hτx)]
   simp only [mvfderiv_const, add_apply, smul_apply, zero_apply, smul_eq_mul,
     hcov.mvfderiv_eq hσx hτx w, LinearMap.toContinuousBilinearMap_apply, LinearMap.add_apply,
     LinearMap.smul_apply, ContinuousLinearMap.toBilinForm_apply]; ring
@@ -941,10 +948,8 @@ theorem IsKillingHorizonAt.const_smul {c : ℝ} (hc : c ≠ 0) (hξ : ∀ y, MDi
     (hKH : IsKillingHorizonAt g cov ξ x κ) :
     IsKillingHorizonAt g cov (fun y ↦ c • ξ y) x (c * κ) := by
   have hcov_smul (y : M) (v : TangentSpace I y) : cov (fun z ↦ c • ξ z) y v = c • cov ξ y v := by
-    have hleib := cov.covariantDerivative_smul_section_apply (f := fun _ : M ↦ c) (σ := ξ)
-      mdifferentiableAt_const (hξ y) v
-    change cov ((fun _ : M ↦ c) • ξ) y v = c • cov ξ y v
-    simpa only [mvfderiv_const, zero_apply, zero_smul, add_zero] using hleib
+    have hsmul := congrArg (· v) (cov.isCovariantDerivativeOnUniv.smul_const c (hξ y))
+    rwa [smul_apply] at hsmul
   refine ⟨?_, ?_, ?_⟩
   · rw [g.isKillingField_iff_apply]; intro y u v
     rw [hcov_smul y u, hcov_smul y v, map_smul, smul_apply, map_smul, smul_eq_mul, smul_eq_mul,
@@ -998,7 +1003,8 @@ theorem cov_self_cov_self_of_isKillingField [FiniteDimensional ℝ E] [T2Space M
     have hYd := hY.mdifferentiable (by simp) x; have hZd := hZ.mdifferentiable (by simp) x
     have hd := congrArg (fun f : M → ℝ ↦ mvfderiv I f x (X x)) h0
     rw [mvfderiv_const, zero_apply,
-      mvfderiv_fun_add (g.mdifferentiableAt_apply hY' hZd) (g.mdifferentiableAt_apply hYd hZ'),
+      mvfderiv_fun_add (g.mdifferentiableAt_apply (by simp) hY' hZd)
+        (g.mdifferentiableAt_apply (by simp) hYd hZ'),
       add_apply, hmc.mvfderiv_eq hY' hZd (X x), hmc.mvfderiv_eq hYd hZ' (X x)] at hd
     have hK1 := (g.isKillingField_iff_apply cov ξ).mp hK x (Y x) (cov Z x (X x))
     have hK2 := (g.isKillingField_iff_apply cov ξ).mp hK x (cov Y x (X x)) (Z x)

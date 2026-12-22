@@ -38,6 +38,11 @@ scale-subordination identities required for Calderón heat-window visibility est
 - `MeasureTheory.lintegral_euclideanHeatConv_diff_sq_subordination_le`,
   `MeasureTheory.lintegral_euclideanHeatConv_sq_subordination_eq`: frequency `charFun` difference
   subordination inequality and physical Riesz-energy subordination identity.
+
+## References
+
+* Paige Bright, Ben Lund, Thang Pham, *On a radial projection conjecture and pinned directions
+  in finite spaces*, arXiv:2311.05127 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

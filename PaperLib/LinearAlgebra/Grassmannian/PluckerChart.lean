@@ -160,17 +160,17 @@ theorem pluckerChartLift_pluckerChartCoords [DecidableEq κ] [Zero R] [One R]
 `Matrix.pluckerChartCoords` and `Matrix.pluckerChartLift`. -/
 def pluckerChartEquiv [DecidableEq κ] [Zero R] [One R] :
     {B : Matrix κ (κ ⊕ τ) R // B.IsPluckerNormalized Sum.inl} ≃ Matrix κ τ R where
-  toFun B := B.1.pluckerChartCoords
+  toFun B := B.val.pluckerChartCoords
   invFun W := ⟨pluckerChartLift W, isPluckerNormalized_pluckerChartLift W⟩
-  left_inv B := Subtype.ext (pluckerChartLift_pluckerChartCoords B.2)
+  left_inv B := Subtype.ext (pluckerChartLift_pluckerChartCoords B.property)
   right_inv W := pluckerChartCoords_pluckerChartLift W
 
 /-- Definitional equation for `Matrix.pluckerChartEquiv`. -/
 theorem pluckerChartEquiv_def [DecidableEq κ] [Zero R] [One R] :
     pluckerChartEquiv (κ := κ) (τ := τ) (R := R) =
-      { toFun := fun B ↦ B.1.pluckerChartCoords
+      { toFun := fun B ↦ B.val.pluckerChartCoords
         invFun := fun W ↦ ⟨pluckerChartLift W, isPluckerNormalized_pluckerChartLift W⟩
-        left_inv := fun B ↦ Subtype.ext (pluckerChartLift_pluckerChartCoords B.2)
+        left_inv := fun B ↦ Subtype.ext (pluckerChartLift_pluckerChartCoords B.property)
         right_inv := fun W ↦ pluckerChartCoords_pluckerChartLift W } :=
   rfl
 
@@ -178,7 +178,7 @@ theorem pluckerChartEquiv_def [DecidableEq κ] [Zero R] [One R] :
 @[simp, grind =]
 theorem pluckerChartEquiv_apply [DecidableEq κ] [Zero R] [One R]
     (B : {B : Matrix κ (κ ⊕ τ) R // B.IsPluckerNormalized Sum.inl}) :
-    pluckerChartEquiv B = B.1.pluckerChartCoords :=
+    pluckerChartEquiv B = B.val.pluckerChartCoords :=
   rfl
 
 /-- Inverse evaluation of `Matrix.pluckerChartEquiv` constructs `Matrix.pluckerChartLift`. -/
@@ -471,18 +471,18 @@ theorem InPluckerChart.toGrassmannian_submodule {k : ℕ} {ν K : Type*} [Field 
 over a field `K` to the `k`-plane spanned by its rows in `Grassmannian K k (ν → K)`. -/
 def pluckerChartRowSpan (K : Type*) [Field K] (k : ℕ) {ν : Type*} (I : Fin k → ν) :
     {A : Matrix (Fin k) ν K // A.InPluckerChart I} → Grassmannian K k (ν → K) :=
-  fun A ↦ A.2.toGrassmannian
+  fun A ↦ A.property.toGrassmannian
 
 /-- Definitional equation for `Matrix.pluckerChartRowSpan`. -/
 theorem pluckerChartRowSpan_def (K : Type*) [Field K] (k : ℕ) {ν : Type*} (I : Fin k → ν) :
-    pluckerChartRowSpan K k I = fun A ↦ A.2.toGrassmannian :=
+    pluckerChartRowSpan K k I = fun A ↦ A.property.toGrassmannian :=
   rfl
 
 /-- Evaluating `Matrix.pluckerChartRowSpan` on `A` returns `A.2.toGrassmannian`. -/
 @[simp, grind =]
 theorem pluckerChartRowSpan_apply {K : Type*} [Field K] {k : ℕ} {ν : Type*} (I : Fin k → ν)
     (A : {A : Matrix (Fin k) ν K // A.InPluckerChart I}) :
-    pluckerChartRowSpan K k I A = A.2.toGrassmannian :=
+    pluckerChartRowSpan K k I A = A.property.toGrassmannian :=
   rfl
 
 /-- Invariance of `Matrix.pluckerChartRowSpan` under left multiplication by any matrix
@@ -490,9 +490,9 @@ theorem pluckerChartRowSpan_apply {K : Type*} [Field K] {k : ℕ} {ν : Type*} (
 theorem pluckerChartRowSpan_mul {K : Type*} [Field K] {k : ℕ} {ν : Type*} (I : Fin k → ν)
     (g : Matrix (Fin k) (Fin k) K) (hg : IsUnit g.det)
     (A : {A : Matrix (Fin k) ν K // A.InPluckerChart I}) :
-    pluckerChartRowSpan K k I ⟨g * A.1, (inPluckerChart_mul_iff g hg I A.1).mpr A.2⟩ =
+    pluckerChartRowSpan K k I ⟨g * A.val, (inPluckerChart_mul_iff g hg I A.val).mpr A.property⟩ =
       pluckerChartRowSpan K k I A :=
-  Grassmannian.ext (rowSpan_mul_eq g hg A.1)
+  Grassmannian.ext (rowSpan_mul_eq g hg A.val)
 
 /-- Invariance of `Matrix.pluckerChartRowSpan` under the left row-operation action of
 `Matrix.GeneralLinearGroup (Fin k) K`. -/
@@ -500,9 +500,9 @@ theorem pluckerChartRowSpan_generalLinearGroup_mul {K : Type*} [Field K] {k : �
     (I : Fin k → ν) (g : Matrix.GeneralLinearGroup (Fin k) K)
     (A : {A : Matrix (Fin k) ν K // A.InPluckerChart I}) :
     pluckerChartRowSpan K k I
-        ⟨(g : Matrix (Fin k) (Fin k) K) * A.1,
+        ⟨(g : Matrix (Fin k) (Fin k) K) * A.val,
           (inPluckerChart_mul_iff (g : Matrix (Fin k) (Fin k) K)
-            (Matrix.GeneralLinearGroup.det g).isUnit I A.1).mpr A.2⟩ =
+            (Matrix.GeneralLinearGroup.det g).isUnit I A.val).mpr A.property⟩ =
       pluckerChartRowSpan K k I A :=
   pluckerChartRowSpan_mul I (g : Matrix (Fin k) (Fin k) K)
     (Matrix.GeneralLinearGroup.det g).isUnit A
@@ -513,11 +513,11 @@ same point of `Grassmannian K k (ν → K)` are equal. -/
 theorem pluckerChartRowSpan_injective_on_isPluckerNormalized {K : Type*} [Field K] {k : ℕ}
     {ν : Type*} (I : Fin k → ν) :
     Function.Injective (fun B : {B : Matrix (Fin k) ν K // B.IsPluckerNormalized I} ↦
-      pluckerChartRowSpan K k I ⟨B.1, B.2.inPluckerChart⟩) := by
+      pluckerChartRowSpan K k I ⟨B.val, B.property.inPluckerChart⟩) := by
   intro B₁ B₂ h
-  have hspan : Submodule.span K (Set.range B₁.1.row) = Submodule.span K (Set.range B₂.1.row) :=
+  have hspan : Submodule.span K (Set.range B₁.val.row) = Submodule.span K (Set.range B₂.val.row) :=
     congrArg Grassmannian.submodule h
-  exact Subtype.ext (eq_of_isPluckerNormalized_of_rowSpan_le B₁.2 B₂.2 hspan.le)
+  exact Subtype.ext (eq_of_isPluckerNormalized_of_rowSpan_le B₁.property B₂.property hspan.le)
 
 /-- Reindexing `Matrix.pluckerChartLift W` along `finSumFinEquiv.symm : Fin (r + q) ≃ Fin r ⊕ Fin q`
 yields a matrix normalized along `Fin.castAdd q` (`Matrix.IsPluckerNormalized`). -/

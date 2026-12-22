@@ -287,7 +287,7 @@ private lemma bijective_homBaseChangeMap {A : Type u'} [CommRing A] [Algebra R A
       obtain ⟨y, hy⟩ := hsurj ⟨x, hx⟩
       exact ⟨y, congrArg Subtype.val hy⟩
     · rintro ⟨y, rfl⟩
-      exact (Fintype.linearCombination R g₀ y).2
+      exact (Fintype.linearCombination R g₀ y).property
   let ΦM := homBaseChangeMap (R := R) A M N
   let Φ₀ := homBaseChangeMap (R := R) A P₀ N
   let Φ₁ := homBaseChangeMap (R := R) A P₁ N

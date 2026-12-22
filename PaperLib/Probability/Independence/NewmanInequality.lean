@@ -57,6 +57,13 @@ Newman–Wright (1981) for positively associated real random families
   `ProbabilityTheory.tendsto_norm_charFun_sum_div_newman_bound_rademacherMeasure`,
   `ProbabilityTheory.exists_gt_of_lt_half_newman_charFun_rademacherMeasure`,
   `ProbabilityTheory.not_norm_charFun_sum_le_variance_diff_pair_neg_rademacherMeasure`.
+
+## References
+
+* Akim Adekpedjou, Aladji Babacar Niang, Chérif Mamadou Moctar Traoré, Gane samb Lo, *Central
+  limit theorems for associated possibly moving partial sums and application to the
+  non-stationary invariance principle*, arXiv:2108.10906 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -1111,23 +1118,24 @@ theorem IsPosAssociated.norm_integral_cexp_finsetSum_sub_prod_le
         ∏ j ∈ s, ∫ ω, Complex.exp ((t j : ℂ) * (X j ω : ℂ) * Complex.I) ∂P‖ ≤
       (1 / 2 : ℝ) * ∑ j ∈ s, ∑ h ∈ s.erase j, |t j * t h| * cov[X j, X h; P] := by
   have hsub := (hX.reindex (Subtype.val : ↥s → ι)).norm_integral_cexp_sum_sub_prod_le
-    (fun u ↦ h2 u.1 u.2) (fun u ↦ t u.1)
+    (fun u ↦ h2 u.val u.property) (fun u ↦ t u.val)
   have h_sum_lhs : ∀ ω : Ω,
-      (∑ u : ↥s, (t u.1 : ℂ) * (X u.1 ω : ℂ) * Complex.I) =
+      (∑ u : ↥s, (t u.val : ℂ) * (X u.val ω : ℂ) * Complex.I) =
         ∑ j ∈ s, (t j : ℂ) * (X j ω : ℂ) * Complex.I := fun ω ↦
     Finset.sum_coe_sort s fun j ↦ (t j : ℂ) * (X j ω : ℂ) * Complex.I
   have h_prod_lhs :
-      (∏ u : ↥s, ∫ ω, Complex.exp ((t u.1 : ℂ) * (X u.1 ω : ℂ) * Complex.I) ∂P) =
+      (∏ u : ↥s, ∫ ω, Complex.exp ((t u.val : ℂ) * (X u.val ω : ℂ) * Complex.I) ∂P) =
         ∏ j ∈ s, ∫ ω, Complex.exp ((t j : ℂ) * (X j ω : ℂ) * Complex.I) ∂P :=
     Finset.prod_coe_sort s fun j ↦ ∫ ω, Complex.exp ((t j : ℂ) * (X j ω : ℂ) * Complex.I) ∂P
   have h_rhs :
-      (∑ u : ↥s, ∑ v ∈ Finset.univ.erase u, |t u.1 * t v.1| * cov[X u.1, X v.1; P]) =
+      (∑ u : ↥s, ∑ v ∈ Finset.univ.erase u, |t u.val * t v.val| * cov[X u.val, X v.val; P]) =
         ∑ j ∈ s, ∑ h ∈ s.erase j, |t j * t h| * cov[X j, X h; P] := by
     have h_inner : ∀ u : ↥s,
-        (∑ v ∈ Finset.univ.erase u, |t u.1 * t v.1| * cov[X u.1, X v.1; P]) =
-          ∑ h ∈ s.erase u.1, |t u.1 * t h| * cov[X u.1, X h; P] := fun u ↦
-      Finset.sum_bij (fun v _ ↦ v.1)
-        (fun v hv ↦ Finset.mem_erase.mpr ⟨Subtype.coe_ne_coe.mpr (Finset.mem_erase.mp hv).1, v.2⟩)
+        (∑ v ∈ Finset.univ.erase u, |t u.val * t v.val| * cov[X u.val, X v.val; P]) =
+          ∑ h ∈ s.erase u.val, |t u.val * t h| * cov[X u.val, X h; P] := fun u ↦
+      Finset.sum_bij (fun v _ ↦ v.val)
+        (fun v hv ↦ Finset.mem_erase.mpr ⟨Subtype.coe_ne_coe.mpr
+            (Finset.mem_erase.mp hv).1, v.property⟩)
         (fun _ _ _ _ h12 ↦ Subtype.ext h12)
         (fun h hh ↦ ⟨⟨h, Finset.mem_of_mem_erase hh⟩,
           Finset.mem_erase.mpr ⟨fun heq ↦ (Finset.mem_erase.mp hh).1 (congrArg Subtype.val heq),
@@ -1252,14 +1260,14 @@ theorem IsPosAssociated.iIndepFun_of_covariance_eq_zero
     iIndepFun X P := by
   classical
   refine iIndepFun_iff_finset.mpr fun s ↦ ?_
-  refine (iIndepFun_iff_charFun_pi fun u : ↥s ↦ (h2 u.1).aemeasurable).mpr fun t ↦ ?_
+  refine (iIndepFun_iff_charFun_pi fun u : ↥s ↦ (h2 u.val).aemeasurable).mpr fun t ↦ ?_
   have hb := (hX.reindex (Subtype.val : ↥s → ι)).norm_charFun_map_toLp_sub_prod_charFun_le
-    (fun u ↦ h2 u.1) t
+    (fun u ↦ h2 u.val) t
   have h_zero : ∑ u : ↥s, ∑ v ∈ Finset.univ.erase u,
-      |t.ofLp u * t.ofLp v| * cov[X u.1, X v.1; P] = 0 := by
+      |t.ofLp u * t.ofLp v| * cov[X u.val, X v.val; P] = 0 := by
     refine Finset.sum_eq_zero fun u _ ↦ Finset.sum_eq_zero fun v hv ↦ ?_
-    have hne : u.1 ≠ v.1 := Subtype.coe_ne_coe.mpr (Finset.mem_erase.mp hv).1.symm
-    rw [hcov u.1 v.1 hne, mul_zero]
+    have hne : u.val ≠ v.val := Subtype.coe_ne_coe.mpr (Finset.mem_erase.mp hv).1.symm
+    rw [hcov u.val v.val hne, mul_zero]
   rw [h_zero, mul_zero, norm_le_zero_iff, sub_eq_zero] at hb
   exact hb
 

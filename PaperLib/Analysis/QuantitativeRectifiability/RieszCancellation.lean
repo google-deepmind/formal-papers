@@ -644,7 +644,7 @@ private lemma continuousOn_compl_of_ball {m : ℕ} {E : Set (EuclideanSpace ℝ 
   have hcat : ContinuousAt g x₀ :=
     (hball x₀ hx₀).continuousAt (Metric.isOpen_ball.mem_nhds (Metric.mem_ball_self hr₀))
   change ContinuousAt (g ∘ Subtype.val) ⟨x₀, hx₀⟩
-  exact hcat.comp continuous_subtype_val.continuousAt
+  exact hcat.comp continuous_subtypeVal.continuousAt
 
 /-- Domination of `rTentKer E x y` on the half-distance ball around $x_0 \in E^c$. -/
 private lemma tentKernel_le_indicator_ball {m : ℕ} {E : Set (EuclideanSpace ℝ (Fin m))}

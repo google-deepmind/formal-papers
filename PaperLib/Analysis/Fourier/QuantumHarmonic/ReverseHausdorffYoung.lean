@@ -18,7 +18,7 @@ import TauCeti.MeasureTheory.Function.Lp.Duality
 
 For a strongly continuous, topologically irreducible, square-integrable unitary projective
 representation $U : G \to \mathcal{U}(H)$ of a locally compact Hausdorff abelian group $G$ with
-regular Haar measure $\mu$ on a separable complex Hilbert space $H$ and Heisenberg multiplier $m$,
+regular Haar measure $\mu$ on an arbitrary complex Hilbert space $H$ and Heisenberg multiplier $m$,
 let $\nu_U = (\Phi_\sigma)_*(d_U\mu)$ be the canonical Plancherel--Weyl dual Haar measure on
 $\widehat{G}$. For H"older conjugate exponents $1 < p \le 2$ and $2 \le q < \infty$
 ($1/p + 1/q = 1$), Hadamard three-lines complex interpolation between the
@@ -44,6 +44,11 @@ $L^p(\widehat{G}, \nu_U) \cap L^2(\widehat{G}, \nu_U)$.
   `QuantumHarmonic.invQuantumFourierLp_eq_plancherel_symm`: the reverse operator Hausdorff--Young
   contraction $L^p(\widehat{G}, \nu_U) \toL[\mathbb{C}] S_q(H)$ and its compatibility with the
   inverse Plancherel isomorphism on $L^p(\widehat{G}, \nu_U) \cap L^2(\widehat{G}, \nu_U)$.
+
+## References
+
+* Anaté K. Lakmon, Yaogan Mensah, *On quantum Sobolev spaces consisting of Hilbert-Schmidt
+  operators*, arXiv:2509.16575 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -90,7 +95,6 @@ variable {G H : Type*} [CommGroup G] [TopologicalSpace G] [IsTopologicalGroup G]
   [T2Space G] [LocallyCompactSpace G] [MeasurableSpace G] [BorelSpace G]
   {μ : Measure G} [μ.IsHaarMeasure] [μ.Regular]
   [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H] [Nontrivial H]
-  [TopologicalSpace.SeparableSpace H]
   {U : G → H →L[ℂ] H} {m : G → G → Circle}
 
 private lemma integrable_finset_sum {α ι E : Type*} [MeasurableSpace α] {ν : Measure α}
@@ -137,7 +141,7 @@ private lemma integrable_star {α : Type*} [MeasurableSpace α] {ν : Measure α
     Integrable (fun ξ ↦ star (f ξ)) ν :=
   (starL' ℝ : ℂ ≃L[ℝ] ℂ).toContinuousLinearMap.integrable_comp hf
 
-omit [Nontrivial H] [TopologicalSpace.SeparableSpace H] in
+omit [Nontrivial H] in
 private lemma norm_sq_sum_orthonormal_rankOne {κ : Type*} (sK : Finset κ) (d : κ → ℂ)
     {φ ψ : κ → H} (hφ : Orthonormal ℂ φ) (hψ : Orthonormal ℂ ψ) :
     ‖∑ k ∈ sK, d k • SchattenSpace.rankOne (𝕜 := ℂ) 2 one_le_two (ψ k) (φ k)‖ ^ 2 =
@@ -388,10 +392,10 @@ theorem norm_quantumFourier_simple_rankOne_pairing_le {hU : IsContUnitaryProject
           (Submodule.smul_mem _ _ (ContinuousLinearMap.rankOne_mem_traceClass _ _)) _
     have hadjBz_fin :
         Module.Finite ℂ (LinearMap.range (ContinuousLinearMap.adjoint Bz : H →ₗ[ℂ] H)) := by
-      have : FiniteDimensional ℂ (Submodule.span ℂ (Set.range fun k : sK ↦ ψ k.1)) :=
+      have : FiniteDimensional ℂ (Submodule.span ℂ (Set.range fun k : sK ↦ ψ k.val)) :=
         FiniteDimensional.span_of_finite ℂ (Set.finite_range _)
       refine Submodule.finiteDimensional_of_le
-        (S₂ := Submodule.span ℂ (Set.range fun k : sK ↦ ψ k.1)) ?_
+        (S₂ := Submodule.span ℂ (Set.range fun k : sK ↦ ψ k.val)) ?_
       rintro _ ⟨x, rfl⟩
       simp only [hadj_Bz, ContinuousLinearMap.coe_coe, FunLike.coe_sum, Finset.sum_apply,
         smul_apply, InnerProductSpace.rankOne_apply]
@@ -674,10 +678,9 @@ end SVD
 section SimpleFuncLp
 
 private lemma simpleFunc_memLp_one_and_two {α : Type*} [MeasurableSpace α] {ν : Measure α}
-    {p : ℝ} (hp1 : 1 < p) (s : SimpleFunc α ℂ) (hs : MemLp s (ENNReal.ofReal p) ν) :
+    {p : ℝ} (_hp1 : 1 < p) (s : SimpleFunc α ℂ) (hs : MemLp s (ENNReal.ofReal p) ν) :
     MemLp s 1 ν ∧ MemLp s 2 ν := by
-  have hp0 : (ENNReal.ofReal p) ≠ 0 := (ENNReal.ofReal_pos.mpr (zero_lt_one.trans hp1)).ne'
-  have hfib := SimpleFunc.measure_preimage_lt_top_of_memLp hp0 ENNReal.ofReal_ne_top s hs
+  have hfib := SimpleFunc.measure_preimage_lt_top_of_memLp ENNReal.ofReal_ne_top s hs
   exact ⟨SimpleFunc.memLp_of_finite_measure_preimage 1 hfib,
     SimpleFunc.memLp_of_finite_measure_preimage 2 hfib⟩
 
@@ -686,8 +689,7 @@ private lemma eLpNorm_simpleFunc_ofReal_pow {α : Type*} [MeasurableSpace α] {�
     (eLpNorm s (ENNReal.ofReal p) ν).toReal ^ p =
       ∑ c ∈ s.range.filter (· ≠ 0), ‖c‖ ^ p * (ν (s ⁻¹' {c})).toReal := by
   have hp0 : 0 < p := zero_lt_one.trans hp1
-  have hfib := SimpleFunc.measure_preimage_lt_top_of_memLp
-    (ENNReal.ofReal_pos.mpr hp0).ne' ENNReal.ofReal_ne_top s hs
+  have hfib := SimpleFunc.measure_preimage_lt_top_of_memLp ENNReal.ofReal_ne_top s hs
   have hint_eq : ∫ ξ, ‖s ξ‖ ^ p ∂ν =
       ∑ c ∈ s.range.filter (· ≠ 0), ‖c‖ ^ p * (ν (s ⁻¹' {c})).toReal := by
     have hpt : ∀ ξ, ‖s ξ‖ ^ p =
@@ -743,7 +745,6 @@ variable {G H : Type*} [CommGroup G] [TopologicalSpace G] [IsTopologicalGroup G]
   [T2Space G] [LocallyCompactSpace G] [MeasurableSpace G] [BorelSpace G]
   {μ : Measure G} [μ.IsHaarMeasure] [μ.Regular]
   [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H] [Nontrivial H]
-  [TopologicalSpace.SeparableSpace H]
   {U : G → H →L[ℂ] H} {m : G → G → Circle}
 
 omit [T2Space G] in
@@ -884,8 +885,7 @@ private lemma norm_invQuantumFourierSimple_le {hU : IsContUnitaryProjectiveRep U
             let sI : Finset ℂ := s.range.filter (· ≠ 0)
             let cI : ℂ → ℂ := fun j ↦ star j / (N : ℂ)
             let E_fib : ℂ → Set (PontryaginDual G) := fun j ↦ s ⁻¹' {j}
-            have hfib := SimpleFunc.measure_preimage_lt_top_of_memLp
-              (ENNReal.ofReal_pos.mpr (zero_lt_one.trans hp1)).ne' ENNReal.ofReal_ne_top s
+            have hfib := SimpleFunc.measure_preimage_lt_top_of_memLp ENNReal.ofReal_ne_top s
               (Lp.simpleFunc.memLp f)
             have hc_norm : ∑ j ∈ sI, ‖cI j‖ ^ p * (ν (E_fib j)).toReal = 1 := by
               have hsum_eq : ∑ j ∈ sI, ‖cI j‖ ^ p * (ν (E_fib j)).toReal =

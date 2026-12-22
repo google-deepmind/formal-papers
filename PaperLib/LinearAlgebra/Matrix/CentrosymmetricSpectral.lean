@@ -62,6 +62,12 @@ This module develops the parity-adapted spectral theory of centrosymmetric matri
 * J. R. Weaver, *Centrosymmetric (cross-symmetric) matrices, their basic properties, eigenvalues,
   and eigenvectors*, Amer. Math. Monthly 92 (1985), 711–717, Theorem 11.
 * R. A. Horn and C. R. Johnson, *Matrix Analysis*, 2nd ed., Cambridge Univ. Press, 2013, §7.2.
+
+## References
+
+* Cleonice F. Bracciali, Glalco S. Costa, Teresa E. Pérez, *Centrosymmetric and reverse matrices
+  in bivariate orthogonal polynomials*, arXiv:2310.08239 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -549,7 +555,7 @@ theorem IsCentrosymmetric.exists_orthonormalBasis_eigenvector_parity {n : ℕ}
   let bp : OrthonormalBasis (Fin p) ℝ Vp := hTp.eigenvectorBasis rfl
   let bm : OrthonormalBasis (Fin q) ℝ Vm := hTm.eigenvectorBasis rfl
   let b := parityConcatBasis hpq Vp Vm bp bm
-    (fun i j ↦ inner_eq_zero_of_mem_revSymm_of_mem_revSkewSymm (bp i).2 (bm j).2)
+    (fun i j ↦ inner_eq_zero_of_mem_revSymm_of_mem_revSkewSymm (bp i).property (bm j).property)
     (revSymmEuclideanSubmodule_sup_revSkewSymmEuclideanSubmodule n)
   let lam : Fin n → ℝ := fun k ↦
     match finSumFinEquiv.symm (finCongr hpq.symm k) with
@@ -593,9 +599,9 @@ theorem IsCentrosymmetric.exists_orthonormalBasis_eigenvector_parity {n : ℕ}
     rw [hb_def]
     cases hk : finSumFinEquiv.symm (finCongr hpq.symm k) with
     | inl i =>
-      exact Or.inl ((mem_revSymmEuclideanSubmodule).mp (bp i).2)
+      exact Or.inl ((mem_revSymmEuclideanSubmodule).mp (bp i).property)
     | inr j =>
-      exact Or.inr ((mem_revSkewSymmEuclideanSubmodule).mp (bm j).2)
+      exact Or.inr ((mem_revSkewSymmEuclideanSubmodule).mp (bm j).property)
 
 /-- Orthogonal matrix diagonalization form of Weaver's theorem: every real symmetric
 centrosymmetric matrix factors as `Q * diagonal lam * Qᵀ` with `Q` orthogonal and every column of

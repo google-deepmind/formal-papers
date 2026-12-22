@@ -74,6 +74,11 @@ nonlinear Lyapunov instability at discrete-time repelling fixed points:
   `Dynamics.not_isDiscreteLyapunovStable_rotExpand`,
   `Dynamics.isDiscreteLocallyAsymptoticallyStable_oneDHalf`,
   `Dynamics.not_isDiscreteLyapunovStable_oneDNegTwo`.
+
+## References
+
+* Xiaoliang Li, Li Su, *Stability of Cournot duopoly games with isoelastic demands and quadratic
+  costs*, arXiv:2112.05948 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -93,8 +98,8 @@ theorem complexifiedSpectrum_toLin'_eq_spectrum_map {α : Type*} [Fintype α] [D
     (A : Matrix α α ℝ) :
     complexifiedSpectrum (Matrix.toLin' A) = spectrum ℂ (A.map Complex.ofRealHom) := by
   ext z
-  rw [mem_complexifiedSpectrum_toLin'_iff_aeval_charpoly, ← Matrix.spectrum_toLin',
-    Module.End.mem_spectrum_iff_isRoot_charpoly, Matrix.charpoly_toLin', Matrix.charpoly_map,
+  rw [mem_complexifiedSpectrum_toLin'_iff_aeval_charpoly, ← Matrix.spectrum_mulVecLin,
+    Module.End.mem_spectrum_iff_isRoot_charpoly, Matrix.charpoly_mulVecLin, Matrix.charpoly_map,
     Polynomial.IsRoot.def, Polynomial.eval_map, Polynomial.aeval_def]
   rfl
 
@@ -160,7 +165,7 @@ theorem IsDiscreteAttractingPt.isDiscreteLocallyAsymptoticallyStable {E : Type*}
   let J : Matrix (Fin n) (Fin n) ℝ := LinearMap.toMatrix' L.toLinearMap
   have hJ_att : IsDiscreteAttracting (Matrix.toLin' J) := by
     dsimp only [J]
-    rwa [Matrix.toLin'_toMatrix']
+    rwa [Matrix.toLin'_apply', LinearMap.mulVecLin_toMatrix']
   have hJ_schur : J.IsSchurStable := (isDiscreteAttracting_toLin'_iff_isSchurStable J).mp hJ_att
   have hg_stab : IsDiscreteLocallyAsymptoticallyStable g (e p) :=
     isDiscreteLocallyAsymptoticallyStable_of_isSchurStable_toMatrix' hg_fix hg_deriv hJ_schur
@@ -739,7 +744,7 @@ private lemma complexifiedSpectrum_toSpanSingleton_real (d : ℝ) :
       e.conj (ContinuousLinearMap.toSpanSingleton ℝ d).toLinearMap = Matrix.toLin' D := by
     ext x i
     fin_cases i
-    simp [e, D, LinearEquiv.conj_apply, Matrix.toLin'_apply, Matrix.mulVec_diagonal, mul_comm]
+    simp [e, D, LinearEquiv.conj_apply, Matrix.mulVec_diagonal, mul_comm]
   rw [← complexifiedSpectrum_conj_equiv e, hconj]
   ext z
   rw [mem_complexifiedSpectrum_toLin'_diagonal_iff]
@@ -842,7 +847,7 @@ theorem not_isDiscreteLyapunovStable_rotExpand :
       · simp [A, Matrix.trace_fin_two, Matrix.det_fin_two]; norm_num
   have hL : HasFDerivAt (fun x : Fin 2 → ℝ ↦ A *ᵥ x) (Matrix.toLin' A).toContinuousLinearMap 0 := by
     have heq : (fun x : Fin 2 → ℝ ↦ A *ᵥ x) = (Matrix.toLin' A).toContinuousLinearMap := by
-      ext x i; simp [Matrix.toLin'_apply]
+      ext x i; simp
     rw [heq]
     exact (Matrix.toLin' A).toContinuousLinearMap.hasFDerivAt
   have hpt : IsDiscreteRepellingPt (fun x : Fin 2 → ℝ ↦ A *ᵥ x) 0 := by

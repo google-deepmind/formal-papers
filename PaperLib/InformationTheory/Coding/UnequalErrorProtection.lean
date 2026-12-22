@@ -76,6 +76,8 @@ symbolwise bounded-distance decoding, direct-sum encoder concatenation
   ISBN 978-0-13-042672-7.
 * S. Borade, B. Nakiboğlu, and L. Zheng, *Unequal Error Protection: An Information-Theoretic
   Perspective*, *IEEE Trans. Inform. Theory* 55 (2009), doi:10.1109/tit.2009.2032819.
+* Henk D. L. Hollmann, Martin Puškin, Ago-Erik Riet, *PIR Codes, Unequal-Data-Demand Codes, and
+  the Griesmer Bound*, arXiv:2407.18124 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -484,7 +486,7 @@ private theorem greedyMinWeightSeq_span_eq (C : LinearCode F ι) {k : ℕ}
   refine le_antisymm hle' fun x hx ↦ ?_
   obtain ⟨y, hy⟩ := LinearMap.mem_range.mp (htop ▸ Submodule.mem_top (x := (⟨x, hx⟩ : C)))
   have hval : (y : ι → F) = x := congrArg Subtype.val hy
-  exact hval ▸ y.2
+  exact hval ▸ y.property
 
 private theorem matrixSepVec_rev_greedyMinWeightSeq (C : LinearCode F ι) {k : ℕ}
     (hk : Module.finrank F C = k) :
@@ -569,17 +571,17 @@ theorem exists_optimal_isGeneratorMatrix (C : LinearCode F ι) {k : ℕ}
     omega
   -- Step 4: The remaining `k - 1 - j = m` coordinates cannot hold `m + 1` independent vectors.
   have hli_f : LinearIndependent F (fun (r : {r : Fin k // r ≤ m}) (i : {i : Fin k // j < i}) ↦
-      a r.1 i.1) := by
+      a r.val i.val) := by
     rw [Fintype.linearIndependent_iff]
     intro c hc
-    let w : Fin k → F := ∑ r : {r : Fin k // r ≤ m}, c r • a r.1
+    let w : Fin k → F := ∑ r : {r : Fin k // r ≤ m}, c r • a r.val
     have hw0 : w = 0 := by
       ext i
       by_cases hij : i ≤ j
       · simp only [w, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply]
-        exact Finset.sum_eq_zero fun r _ ↦ by rw [ha_zero r.1 r.2 i hij, mul_zero]
+        exact Finset.sum_eq_zero fun r _ ↦ by rw [ha_zero r.val r.property i hij, mul_zero]
       · simpa [w, Finset.sum_apply] using congrFun hc ⟨i, lt_of_not_ge hij⟩
-    have hvw : ∑ r : {r : Fin k // r ≤ m}, c r • v r.1 = 0 := by
+    have hvw : ∑ r : {r : Fin k // r ≤ m}, c r • v r.val = 0 := by
       have hmul : G.vecMulLinear w = 0 := by rw [hw0, map_zero]
       simpa [w, map_sum, ha_mul] using hmul
     exact Fintype.linearIndependent_iff.mp (hli_v.comp Subtype.val Subtype.val_injective) c hvw
@@ -709,7 +711,7 @@ theorem uepGriesmerBound_const (q k d : ℕ) :
 
 private theorem sum_hammingNorm_sub_smul_eq {F ι : Type*} [Field F] [Fintype F] [DecidableEq F]
     [Fintype ι] (cStar yTil : ι → F) (y : ↥(zeroCoords cStar) → F)
-    (hy_eq : ∀ i : ↥(zeroCoords cStar), y i = yTil i.1) :
+    (hy_eq : ∀ i : ↥(zeroCoords cStar), y i = yTil i.val) :
     ∑ μ : F, hammingNorm (yTil - μ • cStar) =
       Fintype.card F * hammingNorm y + (Fintype.card F - 1) * hammingNorm cStar := by
   classical
@@ -728,8 +730,8 @@ private theorem sum_hammingNorm_sub_smul_eq {F ι : Type*} [Field F] [Fintype F]
       exact Finset.sum_bij
         (fun i hi ↦ (⟨i, mem_zeroCoords.mpr (Finset.mem_filter.mp hi).2⟩ : ↥(zeroCoords cStar)))
         (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ Subtype.mk.inj h)
-        (fun x _ ↦ ⟨x.1, Finset.mem_filter.mpr
-          ⟨Finset.mem_univ _, mem_zeroCoords.mp x.2⟩, rfl⟩) fun i _ ↦ by rw [hy_eq]
+        (fun x _ ↦ ⟨x.val, Finset.mem_filter.mpr
+          ⟨Finset.mem_univ _, mem_zeroCoords.mp x.property⟩, rfl⟩) fun i _ ↦ by rw [hy_eq]
   · trans ∑ _i ∈ Finset.univ.filter (fun i : ι ↦ ¬cStar i = 0), (q - 1)
     · refine Finset.sum_congr rfl fun i hi ↦ ?_
       have hci : cStar i ≠ 0 := (Finset.mem_filter.mp hi).2
@@ -771,7 +773,7 @@ private theorem uepGriesmerBound_le_card_aux {F : Type*} [Field F] [Fintype F] [
     have hd₀_le_n : d₀ ≤ Fintype.card ι := hcStar_wt ▸ hammingNorm_le_card_fintype
     let Z : Set ι := zeroCoords cStar
     have hZ_card : Fintype.card ↥Z = Fintype.card ι - d₀ := by rw [card_zeroCoords, hcStar_wt]
-    let G' : Matrix (Fin k) ↥Z F := Matrix.of fun (r : Fin k) (i : ↥Z) ↦ G r.succ i.1
+    let G' : Matrix (Fin k) ↥Z F := Matrix.of fun (r : Fin k) (i : ↥Z) ↦ G r.succ i.val
     -- Step 2: Lower-bound `matrixSepVec G'` by double counting over `F`.
     have hs' : ∀ j : Fin k, (s j.succ + q - 1) / q ≤ matrixSepVec G' j := fun j ↦ by
       rw [le_matrixSepVec_iff]
@@ -779,7 +781,7 @@ private theorem uepGriesmerBound_le_card_aux {F : Type*} [Field F] [Fintype F] [
       let y : ↥Z → F := b' ᵥ* G'
       change (s j.succ + q - 1) / q ≤ hammingNorm y
       let yTil : ι → F := Fin.cons 0 b' ᵥ* G
-      have hy_eq : ∀ i : ↥Z, y i = yTil i.1 := fun i ↦ by
+      have hy_eq : ∀ i : ↥Z, y i = yTil i.val := fun i ↦ by
         simp [y, yTil, G', Matrix.vecMul, dotProduct, Fin.sum_univ_succ]
       have hlow0 : s j.succ ≤ hammingNorm (yTil - (0 : F) • cStar) := by
         rw [zero_smul, sub_zero]

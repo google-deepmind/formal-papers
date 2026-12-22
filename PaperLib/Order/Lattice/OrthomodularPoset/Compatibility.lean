@@ -38,6 +38,11 @@ partitions, Mackey's compatibility theory, and indexed products of orthomodular 
 - `PaperLib.Pi.instOrthoposet`, `PaperLib.Pi.instOrthomodularPoset`,
   `PaperLib.Prod.areCompatible_iff`, `PaperLib.Pi.areCompatible_iff`,
   `PaperLib.ConcreteLogic.evenCard_two_pair_zero_one_one_two_not_areCompatible`
+
+## References
+
+* Dominika Burešová, Pavel Pták, *Quantum Logics that are Symmetric-difference-closed*,
+  arXiv:2401.13651 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -118,7 +123,7 @@ instance instBoundedOrder : BoundedOrder S where
 
 /-- Induced orthocomplementation on a sub-OMP `S`. -/
 @[instance_reducible]
-instance instCompl : Compl S where compl x := ⟨(x : P)ᶜ, S.compl_mem x.2⟩
+instance instCompl : Compl S where compl x := ⟨(x : P)ᶜ, S.compl_mem x.property⟩
 
 @[simp] theorem coe_bot : ((⊥ : S) : P) = ⊥ := rfl
 
@@ -158,7 +163,7 @@ noncomputable instance instOrthomodularPoset : OrthomodularPoset S :=
     (fun {x y} hxy ↦
       have hxy' : Orthoposet.Orthogonal (x : P) (y : P) := hxy
       have hz := OrthomodularPoset.isLUB_orthJoin hxy'
-      ⟨⟨OrthomodularPoset.orthJoin hxy', S.orthJoin_mem x.2 y.2 hxy'⟩,
+      ⟨⟨OrthomodularPoset.orthJoin hxy', S.orthJoin_mem x.property y.property hxy'⟩,
         ⟨fun u hu ↦ by
           rcases Set.mem_insert_iff.mp hu with hux | hu
           · rw [hux]; exact hz.1 (Set.mem_insert (x : P) {(y : P)})
@@ -171,7 +176,7 @@ noncomputable instance instOrthomodularPoset : OrthomodularPoset S :=
       have hxy' : (x : P) ≤ (y : P) := hxy
       have hd_mem : OrthomodularPoset.orthDiff hxy' ∈ S := by
         rw [OrthomodularPoset.orthDiff_def]
-        exact S.compl_mem (S.orthJoin_mem x.2 (S.compl_mem y.2) _)
+        exact S.compl_mem (S.orthJoin_mem x.property (S.compl_mem y.property) _)
       let d : S := ⟨OrthomodularPoset.orthDiff hxy', hd_mem⟩
       have hz := OrthomodularPoset.isLUB_orthDiff hxy'
       ⟨d, OrthomodularPoset.orthogonal_orthDiff hxy',
@@ -191,7 +196,7 @@ noncomputable instance instOrthomodularPoset : OrthomodularPoset S :=
   have h' : Orthoposet.Orthogonal (x : P) (y : P) := (orthogonal_iff S).mp h
   have hz := OrthomodularPoset.isLUB_orthJoin h'
   have hlub : IsLUB {x, y}
-      (⟨OrthomodularPoset.orthJoin h', S.orthJoin_mem x.2 y.2 h'⟩ : S) :=
+      (⟨OrthomodularPoset.orthJoin h', S.orthJoin_mem x.property y.property h'⟩ : S) :=
     ⟨fun u hu ↦ by
       rcases Set.mem_insert_iff.mp hu with hux | hu
       · rw [hux]; exact hz.1 (Set.mem_insert (x : P) {(y : P)})
@@ -209,7 +214,7 @@ noncomputable instance instOrthomodularPoset : OrthomodularPoset S :=
   have h' : (x : P) ≤ (y : P) := Subtype.coe_le_coe.mpr h
   have hd_mem : OrthomodularPoset.orthDiff h' ∈ S := by
     rw [OrthomodularPoset.orthDiff_def]
-    exact S.compl_mem (S.orthJoin_mem x.2 (S.compl_mem y.2) _)
+    exact S.compl_mem (S.orthJoin_mem x.property (S.compl_mem y.property) _)
   let d : S := ⟨OrthomodularPoset.orthDiff h', hd_mem⟩
   have hz := OrthomodularPoset.isLUB_orthDiff h'
   have hlub : IsLUB {x, d} y :=
@@ -437,17 +442,21 @@ theorem exists_boolean_suborthomodularPoset_partition {ι : Type*} [Finite ι]
             (isLUB_partitionJoin_union e horth A C)⟩ }
   have hmem : ∀ A : Finset ι, partitionJoin e horth A ∈ B := fun A ↦ ⟨A, rfl⟩
   let supB : B → B → B := fun x y ↦
-    ⟨partitionJoin e horth (Classical.choose x.2 ∪ Classical.choose y.2), hmem _⟩
+    ⟨partitionJoin e horth (Classical.choose x.property ∪ Classical.choose y.property), hmem _⟩
   let infB : B → B → B := fun x y ↦
-    ⟨partitionJoin e horth (Classical.choose x.2 ∩ Classical.choose y.2), hmem _⟩
+    ⟨partitionJoin e horth (Classical.choose x.property ∩ Classical.choose y.property), hmem _⟩
   have hsupB : ∀ x y : B, IsLUB {x, y} (supB x y) := fun x y ↦
     SuborthomodularPoset.isLUB_coe_of_isLUB B (by
-      simpa only [Set.image_pair, Classical.choose_spec x.2, Classical.choose_spec y.2] using
-        isLUB_partitionJoin_union e horth (Classical.choose x.2) (Classical.choose y.2))
+      simpa only [Set.image_pair, Classical.choose_spec x.property, Classical.choose_spec
+          y.property] using
+        isLUB_partitionJoin_union e horth (Classical.choose x.property)
+            (Classical.choose y.property))
   have hinfB : ∀ x y : B, IsGLB {x, y} (infB x y) := fun x y ↦
     SuborthomodularPoset.isGLB_coe_of_isGLB B (by
-      simpa only [Set.image_pair, Classical.choose_spec x.2, Classical.choose_spec y.2] using
-        isGLB_partitionJoin_inter e horth htop (Classical.choose x.2) (Classical.choose y.2))
+      simpa only [Set.image_pair, Classical.choose_spec x.property, Classical.choose_spec
+          y.property] using
+        isGLB_partitionJoin_inter e horth htop (Classical.choose x.property)
+            (Classical.choose y.property))
   have hsup_eq : ∀ A C : Finset ι,
       supB ⟨partitionJoin e horth A, hmem A⟩ ⟨partitionJoin e horth C, hmem C⟩ =
         ⟨partitionJoin e horth (A ∪ C), hmem (A ∪ C)⟩ := fun A C ↦
@@ -823,8 +832,8 @@ def map {P Q : Type*} [OrthomodularPoset P] [OrthomodularPoset Q]
 def isoMap {P Q : Type*} [OrthomodularPoset P] [OrthomodularPoset Q]
     (f : OrthoposetIso P Q) (S : SuborthomodularPoset P) : OrthoposetIso S (S.map f) :=
   let e : S ≃o S.map f :=
-    { toFun := fun x ↦ ⟨f x, ⟨x, x.2, rfl⟩⟩
-      invFun := fun y ↦ ⟨f.symm y, (mem_map f S (y : Q)).mp y.2⟩
+    { toFun := fun x ↦ ⟨f x, ⟨x, x.property, rfl⟩⟩
+      invFun := fun y ↦ ⟨f.symm y, (mem_map f S (y : Q)).mp y.property⟩
       left_inv := fun x ↦ Subtype.ext (f.symm_apply_apply x)
       right_inv := fun y ↦ Subtype.ext (f.apply_symm_apply y)
       map_rel_iff' := f.map_le_map_iff }
@@ -977,7 +986,7 @@ theorem evenCard_two_pair_zero_one_one_two_not_areCompatible :
     fin_cases x <;> simp_all
   have hu_card : (u : Set (Fin (2 * 2))).ncard ≤ 1 :=
     (Set.ncard_le_ncard hu_sub).trans (by rw [Set.ncard_singleton])
-  obtain ⟨m, hm⟩ := (mem_evenCard_iff (n := 2)).mp u.2
+  obtain ⟨m, hm⟩ := (mem_evenCard_iff (n := 2)).mp u.property
   have hu_empty : u = ⊥ :=
     Subtype.ext ((Set.ncard_eq_zero (Set.toFinite (u : Set (Fin (2 * 2))))).mp (by omega))
   have hva : v = a := by

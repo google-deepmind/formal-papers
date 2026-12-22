@@ -65,7 +65,7 @@ theorem exists_goodCover_frontier_nonsingY {n m s d : ℕ} (hm : 0 < m) (exps : 
     -- Step 3: Face + ideal-matrix rank strata cover (proper faces and interior `Δ_y = 0`)
     let StratumIdx : Type :=
       Σ (F : FaceSpec m) (r₀ : Fin (R_max + 1)),
-        (Fin r₀.1 → DegIdx m N) × (Fin r₀.1 → DegIdx m N × Fin m)
+        (Fin r₀.val → DegIdx m N) × (Fin r₀.val → DegIdx m N × Fin m)
     have hstratum_cover : ∀ idx : StratumIdx, ∃ W : Set (Fin n → ℝ),
         {x : Fin n → ℝ | ∃ w₀ ∈ powerBox n (faceDim idx.1),
           xCoord w₀ = x ∧ faceEmbedVec idx.1 w₀ ∈ closure M ∧
@@ -73,7 +73,7 @@ theorem exists_goodCover_frontier_nonsingY {n m s d : ℕ} (hm : 0 < m) (exps : 
             evalPowerPolyVec exps Δ_y (faceEmbedVec idx.1 w₀) = 0) ∧
           evalPowerPolyVec exps (idealMinorPoly exps N h idx.2.2.1 idx.2.2.2)
             (faceEmbedVec idx.1 w₀) ≠ 0 ∧
-          (∀ p ∈ allIdealMinorPolys exps N h (idx.2.1.1 + 1),
+          (∀ p ∈ allIdealMinorPolys exps N h (idx.2.1.val + 1),
             evalPowerPolyVec exps p (faceEmbedVec idx.1 w₀) = 0)} ⊆ W ∧
         IsGoodCover exps W := by
       intro ⟨F, r₀, rowEmb, colEmb⟩
@@ -81,7 +81,7 @@ theorem exists_goodCover_frontier_nonsingY {n m s d : ℕ} (hm : 0 < m) (exps : 
       let isProper : Prop := ∃ j : Fin m, F j ≠ none
       let eqsZ : Finset (MvPolynomial (PowerVar n m' s) ℝ) :=
         (((List.finRange m).map fun a ↦ restrictPolyToFace exps F (h a)) ++
-        ((allIdealMinorPolys exps N h (r₀.1 + 1)).map (restrictPolyToFace exps F)) ++
+        ((allIdealMinorPolys exps N h (r₀.val + 1)).map (restrictPolyToFace exps F)) ++
         (if isProper then [] else [restrictPolyToFace exps F Δ_y])).toFinset
       let ineqsZ : Finset (MvPolynomial (PowerVar n m' s) ℝ) :=
         {(restrictPolyToFace exps F (idealMinorPoly exps N h rowEmb colEmb)) ^ 2}
@@ -213,8 +213,8 @@ theorem exists_goodCover_frontier_nonsingY {n m s d : ℕ} (hm : 0 < m) (exps : 
           Set.mem_iUnion.mpr ⟨k, (hγ_mem x' (hx₀_eq ▸ hx'₁)).1⟩
         rw [← hR_eq] at hγZ
         have hmem_p : idealMinorPoly exps N h (Fin.snoc rowEmb row) (Fin.snoc colEmb col) ∈
-            allIdealMinorPolys exps N h (r₀.1 + 1) :=
-          (mem_allIdealMinorPolys_iff exps N h (r₀.1 + 1) _).mpr
+            allIdealMinorPolys exps N h (r₀.val + 1) :=
+          (mem_allIdealMinorPolys_iff exps N h (r₀.val + 1) _).mpr
             ⟨Fin.snoc rowEmb row, Fin.snoc colEmb col, rfl⟩
         have h0 := hγZ.2.1 (restrictPolyToFace exps F _)
           (List.mem_toFinset.mpr
@@ -261,7 +261,7 @@ theorem exists_goodCover_frontier_nonsingY {n m s d : ℕ} (hm : 0 < m) (exps : 
           {x : Fin n → ℝ | ∃ z₀ ∈ powerBox n m,
             xCoord z₀ = x ∧ z₀ ∈ closure M ∧
             evalPowerPolyVec exps Δ_y z₀ ≠ 0 ∧
-            evalPowerPolyVec exps g.1 z₀ = 0} ⊆ W ∧
+            evalPowerPolyVec exps g.val z₀ = 0} ⊆ W ∧
           IsGoodCover exps W := by
       intro ⟨g, hg⟩
       let eqsG : Finset (MvPolynomial (PowerVar n m s) ℝ) :=
@@ -819,12 +819,12 @@ theorem isExistentialDefinableIn_compl_finiteRestrictedPowerFamily (S : Finset �
   let s : ℕ := S.card
   let eS : Fin s ≃ {r : ℝ // r ∈ S} :=
     (finCongr (Fintype.card_coe S).symm).trans (Fintype.equivFin {r : ℝ // r ∈ S}).symm
-  let exps : Fin s → ℝ := fun i ↦ (eS i).1
+  let exps : Fin s → ℝ := fun i ↦ (eS i).val
   have himg : Finset.univ.image exps = S := by
     ext r
     simp only [Finset.mem_image, Finset.mem_univ, true_and, exps]
     constructor
-    · rintro ⟨i, rfl⟩; exact (eS i).2
+    · rintro ⟨i, rfl⟩; exact (eS i).property
     · intro hr; exact ⟨eS.symm ⟨r, hr⟩, by simp⟩
   rw [← himg] at hE ⊢
   refine compl_closed_finiteRestrictedPowerFamily_of_frontier_cover exps ?_ n E hE

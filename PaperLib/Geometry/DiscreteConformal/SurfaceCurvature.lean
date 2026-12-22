@@ -44,6 +44,11 @@ geometries:
   `DiscreteConformal.euclidSurfaceCurvature_add_const`,
   `DiscreteConformal.hyperSurfaceCurvature_polytope_ineq`,
   `DiscreteConformal.euclidSurfaceCurvature_polytope_ineq`
+
+## References
+
+* Shengyu Li, Zhigang Wang, *Combinatorial Calabi flow for ideal circle pattern*,
+  arXiv:2501.01678 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -380,17 +385,17 @@ lemma hyperSurfaceCurvature_eq_sum_faces (T : TriangulatedSurface V) (ε : V →
     (u : V → ℝ) (i : V) :
     hyperSurfaceCurvature T ε η u i =
       2 * Real.pi - ∑ f ∈ T.faces.attach, ∑ a : Fin 3,
-        if faceVerts f.1 (T.face_card f.1 f.2) a = i then
-          hyperAngle (triVert (faceVerts f.1 (T.face_card f.1 f.2)) ε)
-            (triEdge (faceVerts f.1 (T.face_card f.1 f.2)) η)
-            (triVert (faceVerts f.1 (T.face_card f.1 f.2)) u) a
+        if faceVerts f.val (T.face_card f.val f.property) a = i then
+          hyperAngle (triVert (faceVerts f.val (T.face_card f.val f.property)) ε)
+            (triEdge (faceVerts f.val (T.face_card f.val f.property)) η)
+            (triVert (faceVerts f.val (T.face_card f.val f.property)) u) a
         else 0 := by
   rw [hyperSurfaceCurvature_def, TriangulatedSurface.combinatorialCurvature_def,
     TriangulatedSurface.coneAngle_def]
   congr 1
   refine Finset.sum_congr rfl fun f _ ↦ ?_
-  let g := faceVerts f.1 (T.face_card f.1 f.2)
-  by_cases hi : i ∈ f.1
+  let g := faceVerts f.val (T.face_card f.val f.property)
+  by_cases hi : i ∈ f.val
   · rw [dite_eq_left hi]
     have hmem : i ∈ Finset.univ.image g := by rwa [image_faceVerts]
     obtain ⟨a₀, _, ha₀⟩ := Finset.mem_image.mp hmem
@@ -403,28 +408,28 @@ lemma hyperSurfaceCurvature_eq_sum_faces (T : TriangulatedSurface V) (ε : V →
         rw [ite_eq_right]; intro h; exact hb (g.injective (h.trans ha₀.symm))
       · intro h; exact absurd (Finset.mem_univ a₀) h
     rw [hsingle]
-    have hca := hyperFaceCornerAngle_faceVerts ε η u f.1 (T.face_card f.1 f.2) a₀
+    have hca := hyperFaceCornerAngle_faceVerts ε η u f.val (T.face_card f.val f.property) a₀
     subst ha₀
     exact hca
   · rw [dite_eq_right hi, eq_comm]
     refine Finset.sum_eq_zero fun a _ ↦ ?_
-    rw [ite_eq_right]; intro h; exact hi (h ▸ faceVerts_mem f.1 (T.face_card f.1 f.2) a)
+    rw [ite_eq_right]; intro h; exact hi (h ▸ faceVerts_mem f.val (T.face_card f.val f.property) a)
 
 lemma euclidSurfaceCurvature_eq_sum_faces (T : TriangulatedSurface V) (ε : V → ℝ) (η : Sym2 V → ℝ)
     (u : V → ℝ) (i : V) :
     euclidSurfaceCurvature T ε η u i =
       2 * Real.pi - ∑ f ∈ T.faces.attach, ∑ a : Fin 3,
-        if faceVerts f.1 (T.face_card f.1 f.2) a = i then
-          euclidAngle (triVert (faceVerts f.1 (T.face_card f.1 f.2)) ε)
-            (triEdge (faceVerts f.1 (T.face_card f.1 f.2)) η)
-            (triVert (faceVerts f.1 (T.face_card f.1 f.2)) u) a
+        if faceVerts f.val (T.face_card f.val f.property) a = i then
+          euclidAngle (triVert (faceVerts f.val (T.face_card f.val f.property)) ε)
+            (triEdge (faceVerts f.val (T.face_card f.val f.property)) η)
+            (triVert (faceVerts f.val (T.face_card f.val f.property)) u) a
         else 0 := by
   rw [euclidSurfaceCurvature_def, TriangulatedSurface.combinatorialCurvature_def,
     TriangulatedSurface.coneAngle_def]
   congr 1
   refine Finset.sum_congr rfl fun f _ ↦ ?_
-  let g := faceVerts f.1 (T.face_card f.1 f.2)
-  by_cases hi : i ∈ f.1
+  let g := faceVerts f.val (T.face_card f.val f.property)
+  by_cases hi : i ∈ f.val
   · rw [dite_eq_left hi]
     have hmem : i ∈ Finset.univ.image g := by rwa [image_faceVerts]
     obtain ⟨a₀, _, ha₀⟩ := Finset.mem_image.mp hmem
@@ -437,12 +442,12 @@ lemma euclidSurfaceCurvature_eq_sum_faces (T : TriangulatedSurface V) (ε : V �
         rw [ite_eq_right]; intro h; exact hb (g.injective (h.trans ha₀.symm))
       · intro h; exact absurd (Finset.mem_univ a₀) h
     rw [hsingle]
-    have hca := euclidFaceCornerAngle_faceVerts ε η u f.1 (T.face_card f.1 f.2) a₀
+    have hca := euclidFaceCornerAngle_faceVerts ε η u f.val (T.face_card f.val f.property) a₀
     subst ha₀
     exact hca
   · rw [dite_eq_right hi, eq_comm]
     refine Finset.sum_eq_zero fun a _ ↦ ?_
-    rw [ite_eq_right]; intro h; exact hi (h ▸ faceVerts_mem f.1 (T.face_card f.1 f.2) a)
+    rw [ite_eq_right]; intro h; exact hi (h ▸ faceVerts_mem f.val (T.face_card f.val f.property) a)
 
 lemma face_triEdge_mem_edges (T : TriangulatedSurface V) {f : Finset V} (hf : f ∈ T.faces)
     (k : Fin 3) : triEdge (faceVerts f (T.face_card f hf)) id k ∈ T.edges := by
@@ -473,11 +478,11 @@ theorem hyperSurfaceCurvature_lt_two_pi {T : TriangulatedSurface V} {η : Sym2 V
           (faceVerts_mem f (T.face_card f hf) a) := by
       revert h; rw [← ha]; intro; rfl
     rw [hswap, hca]; exact hyperAngle_pos hadm a
-  have hpos : 0 < ∑ f ∈ T.faces.attach, if h : i ∈ f.1 then
-      hyperFaceCornerAngle (fun _ ↦ 1) η u f.1 (T.face_card f.1 f.2) i h else 0 :=
+  have hpos : 0 < ∑ f ∈ T.faces.attach, if h : i ∈ f.val then
+      hyperFaceCornerAngle (fun _ ↦ 1) η u f.val (T.face_card f.val f.property) i h else 0 :=
     lt_of_lt_of_le (by rw [dite_eq_left hif₀]; exact hface_pos f₀ hf₀ hif₀)
       (Finset.single_le_sum (fun f _ ↦ by
-        split_ifs with h; exacts [(hface_pos f.1 f.2 h).le, le_rfl])
+        split_ifs with h; exacts [(hface_pos f.val f.property h).le, le_rfl])
         (Finset.mem_attach T.faces ⟨f₀, hf₀⟩))
   linarith
 
@@ -504,11 +509,11 @@ theorem euclidSurfaceCurvature_lt_two_pi {T : TriangulatedSurface V} {η : Sym2 
           (faceVerts_mem f (T.face_card f hf) a) := by
       revert h; rw [← ha]; intro; rfl
     rw [hswap, hca]; exact euclidAngle_pos hadm a
-  have hpos : 0 < ∑ f ∈ T.faces.attach, if h : i ∈ f.1 then
-      euclidFaceCornerAngle (fun _ ↦ 1) η u f.1 (T.face_card f.1 f.2) i h else 0 :=
+  have hpos : 0 < ∑ f ∈ T.faces.attach, if h : i ∈ f.val then
+      euclidFaceCornerAngle (fun _ ↦ 1) η u f.val (T.face_card f.val f.property) i h else 0 :=
     lt_of_lt_of_le (by rw [dite_eq_left hif₀]; exact hface_pos f₀ hf₀ hif₀)
       (Finset.single_le_sum (fun f _ ↦ by
-        split_ifs with h; exacts [(hface_pos f.1 f.2 h).le, le_rfl])
+        split_ifs with h; exacts [(hface_pos f.val f.property h).le, le_rfl])
         (Finset.mem_attach T.faces ⟨f₀, hf₀⟩))
   linarith
 
@@ -1025,21 +1030,21 @@ private lemma single_tri_euclidAngle_lt_extAngle {Θ0 Θ1 Θ2 : ℝ}
 private lemma two_mul_sum_edges_meeting_eq_sum_faces (T : TriangulatedSurface V)
     (Θ : Sym2 V → ℝ) (A : Finset V) :
     2 * ∑ e ∈ T.edges.filter (fun e ↦ ∃ v ∈ e, v ∈ A), Θ e =
-      ∑ f ∈ T.faces.attach, ∑ e ∈ T.edges.filter (fun e ↦ (∀ v ∈ e, v ∈ f.1) ∧ ∃ v ∈ e, v ∈ A),
+      ∑ f ∈ T.faces.attach, ∑ e ∈ T.edges.filter (fun e ↦ (∀ v ∈ e, v ∈ f.val) ∧ ∃ v ∈ e, v ∈ A),
         Θ e := by
   classical
   let E_A := T.edges.filter (fun e ↦ ∃ v ∈ e, v ∈ A)
   have hleft : 2 * ∑ e ∈ E_A, Θ e =
-      ∑ e ∈ E_A, ∑ _f ∈ T.faces.attach.filter (fun f ↦ ∀ v ∈ e, v ∈ f.1), Θ e := by
+      ∑ e ∈ E_A, ∑ _f ∈ T.faces.attach.filter (fun f ↦ ∀ v ∈ e, v ∈ f.val), Θ e := by
     rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun e he ↦ ?_
     have heE : e ∈ T.edges := (Finset.mem_filter.mp he).1
-    have hcard : (T.faces.attach.filter (fun f ↦ ∀ v ∈ e, v ∈ f.1)).card = 2 := by
+    have hcard : (T.faces.attach.filter (fun f ↦ ∀ v ∈ e, v ∈ f.val)).card = 2 := by
       rw [← T.card_incidentFaces heE, TriangulatedSurface.incidentFaces_def]
-      refine Finset.card_bij (fun f _ ↦ f.1) ?_ ?_ ?_
+      refine Finset.card_bij (fun f _ ↦ f.val) ?_ ?_ ?_
       · intro f hf
         have h2 := (Finset.mem_filter.mp hf).2
-        exact Finset.mem_filter.mpr ⟨f.2, h2⟩
+        exact Finset.mem_filter.mpr ⟨f.property, h2⟩
       · intro f₁ _ f₂ _ h; exact Subtype.ext h
       · intro f hf
         rcases Finset.mem_filter.mp hf with ⟨hfF, hsub⟩
@@ -1052,7 +1057,7 @@ private lemma two_mul_sum_edges_meeting_eq_sum_faces (T : TriangulatedSurface V)
   simp_rw [E_A, Finset.sum_filter]
   refine Finset.sum_congr rfl fun e _ ↦ ?_
   by_cases heE : e ∈ T.edges <;> by_cases hA : ∃ v ∈ e, v ∈ A <;>
-    by_cases hf : ∀ v ∈ e, v ∈ f.1 <;> simp [hA, hf]
+    by_cases hf : ∀ v ∈ e, v ∈ f.val <;> simp [hA, hf]
 
 private lemma sum_subset_curvature_decomp (T : TriangulatedSurface V)
     (θ : ∀ f ∈ T.faces, ∀ v ∈ f, ℝ) (Θ : Sym2 V → ℝ) (A : Finset V) :
@@ -1060,23 +1065,23 @@ private lemma sum_subset_curvature_decomp (T : TriangulatedSurface V)
         (2 * Real.pi * (A.card : ℝ) -
           2 * ∑ e ∈ T.edges.filter (fun e ↦ ∃ v ∈ e, v ∈ A), Θ e) =
       ∑ f ∈ T.faces.attach,
-        (∑ e ∈ T.edges.filter (fun e ↦ (∀ v ∈ e, v ∈ f.1) ∧ ∃ v ∈ e, v ∈ A), Θ e -
-          ∑ v ∈ f.1.attach, if v.1 ∈ A then θ f.1 f.2 v.1 v.2 else 0) := by
+        (∑ e ∈ T.edges.filter (fun e ↦ (∀ v ∈ e, v ∈ f.val) ∧ ∃ v ∈ e, v ∈ A), Θ e -
+          ∑ v ∈ f.val.attach, if v.val ∈ A then θ f.val f.property v.val v.property else 0) := by
   have hcurv : ∑ i ∈ A, T.combinatorialCurvature θ i =
       2 * Real.pi * (A.card : ℝ) -
         ∑ f ∈ T.faces.attach,
-          ∑ v ∈ f.1.attach, if v.1 ∈ A then θ f.1 f.2 v.1 v.2 else 0 := by
+          ∑ v ∈ f.val.attach, if v.val ∈ A then θ f.val f.property v.val v.property else 0 := by
     simp only [TriangulatedSurface.combinatorialCurvature_def, TriangulatedSurface.coneAngle_def,
       Finset.sum_sub_distrib, Finset.sum_const, nsmul_eq_mul, mul_comm (A.card : ℝ)]
     congr 1
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun f _ ↦ ?_
-    have hlhs : (∑ x ∈ A, if h : x ∈ f.1 then θ f.1 f.2 x h else 0) =
-        ∑ x ∈ A.filter (· ∈ f.1), if h : x ∈ f.1 then θ f.1 f.2 x h else 0 := by
+    have hlhs : (∑ x ∈ A, if h : x ∈ f.val then θ f.val f.property x h else 0) =
+        ∑ x ∈ A.filter (· ∈ f.val), if h : x ∈ f.val then θ f.val f.property x h else 0 := by
       rw [Finset.sum_filter]
       refine Finset.sum_congr rfl fun x _ ↦ ?_
       split_ifs <;> rfl
-    rw [hlhs, ← Finset.sum_filter (p := fun v : f.1 ↦ v.1 ∈ A)]
+    rw [hlhs, ← Finset.sum_filter (p := fun v : f.val ↦ v.val ∈ A)]
     refine Finset.sum_bij (fun x hx ↦ ⟨x, (Finset.mem_filter.mp hx).2⟩) ?_ ?_ ?_ ?_
     · intro x hx
       exact Finset.mem_filter.mpr ⟨Finset.mem_attach _ _, (Finset.mem_filter.mp hx).1⟩
@@ -1084,7 +1089,7 @@ private lemma sum_subset_curvature_decomp (T : TriangulatedSurface V)
       exact congrArg Subtype.val h
     · intro v hv
       rcases Finset.mem_filter.mp hv with ⟨_, hvA⟩
-      exact ⟨v.1, Finset.mem_filter.mpr ⟨hvA, v.2⟩, Subtype.ext rfl⟩
+      exact ⟨v.val, Finset.mem_filter.mpr ⟨hvA, v.property⟩, Subtype.ext rfl⟩
     · intro x hx
       rw [dite_eq_left (Finset.mem_filter.mp hx).2]
   rw [hcurv, two_mul_sum_edges_meeting_eq_sum_faces, Finset.sum_sub_distrib]
@@ -1094,30 +1099,33 @@ private lemma face_polytope_terms (T : TriangulatedSurface V) {Θ : Sym2 V → �
     (hΘ : IsIdealAngleCond T Θ) {f : Finset V} (hf : f ∈ T.faces) (A : Finset V) :
     (∀ u ∈ hyperSurfaceUDom V,
       0 ≤ ∑ e ∈ T.edges.filter (fun e ↦ (∀ v ∈ e, v ∈ f) ∧ ∃ v ∈ e, v ∈ A), Θ e -
-          ∑ v ∈ f.attach, if v.1 ∈ A then
-            hyperFaceCornerAngle (fun _ ↦ 1) (fun e ↦ Real.cos (Θ e)) u f (T.face_card f hf) v.1 v.2
+          ∑ v ∈ f.attach, if v.val ∈ A then
+            hyperFaceCornerAngle (fun _ ↦ 1) (fun e ↦ Real.cos (Θ e)) u f
+                (T.face_card f hf) v.val v.property
           else 0) ∧
     (∀ u ∈ hyperSurfaceUDom V, (f ∩ A).Nonempty →
       0 < ∑ e ∈ T.edges.filter (fun e ↦ (∀ v ∈ e, v ∈ f) ∧ ∃ v ∈ e, v ∈ A), Θ e -
-          ∑ v ∈ f.attach, if v.1 ∈ A then
-            hyperFaceCornerAngle (fun _ ↦ 1) (fun e ↦ Real.cos (Θ e)) u f (T.face_card f hf) v.1 v.2
+          ∑ v ∈ f.attach, if v.val ∈ A then
+            hyperFaceCornerAngle (fun _ ↦ 1) (fun e ↦ Real.cos (Θ e)) u f
+                (T.face_card f hf) v.val v.property
           else 0) ∧
     (∀ u : V → ℝ,
       0 ≤ ∑ e ∈ T.edges.filter (fun e ↦ (∀ v ∈ e, v ∈ f) ∧ ∃ v ∈ e, v ∈ A), Θ e -
-          ∑ v ∈ f.attach, if v.1 ∈ A then
+          ∑ v ∈ f.attach, if v.val ∈ A then
             euclidFaceCornerAngle (fun _ ↦ 1) (fun e ↦ Real.cos (Θ e))
-              u f (T.face_card f hf) v.1 v.2
+              u f (T.face_card f hf) v.val v.property
           else 0) ∧
     (∀ u : V → ℝ, (f ∩ A).Nonempty → ¬ f ⊆ A →
       0 < ∑ e ∈ T.edges.filter (fun e ↦ (∀ v ∈ e, v ∈ f) ∧ ∃ v ∈ e, v ∈ A), Θ e -
-          ∑ v ∈ f.attach, if v.1 ∈ A then
+          ∑ v ∈ f.attach, if v.val ∈ A then
             euclidFaceCornerAngle (fun _ ↦ 1) (fun e ↦ Real.cos (Θ e))
-              u f (T.face_card f hf) v.1 v.2
+              u f (T.face_card f hf) v.val v.property
           else 0) ∧
     (∀ u : V → ℝ, f ⊆ A →
       ∑ e ∈ T.edges.filter (fun e ↦ (∀ v ∈ e, v ∈ f) ∧ ∃ v ∈ e, v ∈ A), Θ e -
-        (∑ v ∈ f.attach, if v.1 ∈ A then
-          euclidFaceCornerAngle (fun _ ↦ 1) (fun e ↦ Real.cos (Θ e)) u f (T.face_card f hf) v.1 v.2
+        (∑ v ∈ f.attach, if v.val ∈ A then
+          euclidFaceCornerAngle (fun _ ↦ 1) (fun e ↦ Real.cos (Θ e)) u f
+              (T.face_card f hf) v.val v.property
         else 0) = 0) := by
   let g := faceVerts f (T.face_card f hf)
   have hfeq : f = {g 0, g 1, g 2} := face_eq_triple_faceVerts f (T.face_card f hf)
@@ -1132,8 +1140,9 @@ private lemma face_polytope_terms (T : TriangulatedSurface V) {Θ : Sym2 V → �
     rw [sum_edges_in_triple_eq hf h01 h02 h12 hfeq Θ] at h
     linarith
   have hsum_v_hyper : ∀ u : V → ℝ,
-      (∑ v ∈ f.attach, if v.1 ∈ A then
-        hyperFaceCornerAngle (fun _ ↦ 1) (fun e ↦ Real.cos (Θ e)) u f (T.face_card f hf) v.1 v.2
+      (∑ v ∈ f.attach, if v.val ∈ A then
+        hyperFaceCornerAngle (fun _ ↦ 1) (fun e ↦ Real.cos (Θ e)) u f
+            (T.face_card f hf) v.val v.property
       else 0) =
       ∑ k : Fin 3, if g k ∈ A then
         hyperAngle (fun _ ↦ 1) (triEdge g (fun e ↦ Real.cos (Θ e))) (triVert g u) k else 0 :=
@@ -1143,8 +1152,9 @@ private lemma face_polytope_terms (T : TriangulatedSurface V) {Θ : Sym2 V → �
       else 0)]
       simp only [hyperFaceCornerAngle_faceVerts, triVert_def]; rfl
   have hsum_v_euclid : ∀ u : V → ℝ,
-      (∑ v ∈ f.attach, if v.1 ∈ A then
-        euclidFaceCornerAngle (fun _ ↦ 1) (fun e ↦ Real.cos (Θ e)) u f (T.face_card f hf) v.1 v.2
+      (∑ v ∈ f.attach, if v.val ∈ A then
+        euclidFaceCornerAngle (fun _ ↦ 1) (fun e ↦ Real.cos (Θ e)) u f
+            (T.face_card f hf) v.val v.property
       else 0) =
       ∑ k : Fin 3, if g k ∈ A then
         euclidAngle (fun _ ↦ 1) (triEdge g (fun e ↦ Real.cos (Θ e))) (triVert g u) k else 0 :=
@@ -1234,8 +1244,9 @@ private lemma face_polytope_terms (T : TriangulatedSurface V) {Θ : Sym2 V → �
         (hΘ.1 _ he0) (by linarith) (fun a ↦ triVert g u (Equiv.swap 0 2 a))
   have hpos_hyper : ∀ u ∈ hyperSurfaceUDom V, (f ∩ A).Nonempty →
       0 < ∑ e ∈ T.edges.filter (fun e ↦ (∀ v ∈ e, v ∈ f) ∧ ∃ v ∈ e, v ∈ A), Θ e -
-          ∑ v ∈ f.attach, if v.1 ∈ A then
-            hyperFaceCornerAngle (fun _ ↦ 1) (fun e ↦ Real.cos (Θ e)) u f (T.face_card f hf) v.1 v.2
+          ∑ v ∈ f.attach, if v.val ∈ A then
+            hyperFaceCornerAngle (fun _ ↦ 1) (fun e ↦ Real.cos (Θ e)) u f
+                (T.face_card f hf) v.val v.property
           else 0 := by
     intro u hu ⟨x, hx⟩
     simp only [Finset.mem_inter, hfeq, Finset.mem_insert, Finset.mem_singleton] at hx
@@ -1253,9 +1264,9 @@ private lemma face_polytope_terms (T : TriangulatedSurface V) {Θ : Sym2 V → �
       first | contradiction | linarith
   have hpos_euclid : ∀ u : V → ℝ, (f ∩ A).Nonempty → ¬ f ⊆ A →
       0 < ∑ e ∈ T.edges.filter (fun e ↦ (∀ v ∈ e, v ∈ f) ∧ ∃ v ∈ e, v ∈ A), Θ e -
-          ∑ v ∈ f.attach, if v.1 ∈ A then
+          ∑ v ∈ f.attach, if v.val ∈ A then
             euclidFaceCornerAngle (fun _ ↦ 1) (fun e ↦ Real.cos (Θ e))
-              u f (T.face_card f hf) v.1 v.2
+              u f (T.face_card f hf) v.val v.property
           else 0 := by
     intro u ⟨x, hx⟩ hnsub
     simp only [Finset.mem_inter, hfeq, Finset.mem_insert, Finset.mem_singleton] at hx
@@ -1277,8 +1288,9 @@ private lemma face_polytope_terms (T : TriangulatedSurface V) {Θ : Sym2 V → �
       first | contradiction | linarith
   have hzero_euclid : ∀ u : V → ℝ, f ⊆ A →
       ∑ e ∈ T.edges.filter (fun e ↦ (∀ v ∈ e, v ∈ f) ∧ ∃ v ∈ e, v ∈ A), Θ e -
-        (∑ v ∈ f.attach, if v.1 ∈ A then
-          euclidFaceCornerAngle (fun _ ↦ 1) (fun e ↦ Real.cos (Θ e)) u f (T.face_card f hf) v.1 v.2
+        (∑ v ∈ f.attach, if v.val ∈ A then
+          euclidFaceCornerAngle (fun _ ↦ 1) (fun e ↦ Real.cos (Θ e)) u f
+              (T.face_card f hf) v.val v.property
         else 0) = 0 := by
     intro u hsub
     have hA0 : g 0 ∈ A := hsub (faceVerts_mem f _ 0)
@@ -1324,13 +1336,13 @@ theorem hyperSurfaceCurvature_polytope_ineq {T : TriangulatedSurface V} {Θ : Sy
   obtain ⟨v₀, hv₀⟩ := hA
   obtain ⟨f₀, hf₀, hvf₀⟩ := T.vertex_in_face v₀
   have hsum_pos : 0 < ∑ f ∈ T.faces.attach,
-      (∑ e ∈ T.edges.filter (fun e ↦ (∀ v ∈ e, v ∈ f.1) ∧ ∃ v ∈ e, v ∈ A), Θ e -
-        ∑ v ∈ f.1.attach, if v.1 ∈ A then
-          hyperFaceCornerAngle (fun _ ↦ 1) (fun e ↦ Real.cos (Θ e)) u f.1
-            (T.face_card f.1 f.2) v.1 v.2 else 0) :=
+      (∑ e ∈ T.edges.filter (fun e ↦ (∀ v ∈ e, v ∈ f.val) ∧ ∃ v ∈ e, v ∈ A), Θ e -
+        ∑ v ∈ f.val.attach, if v.val ∈ A then
+          hyperFaceCornerAngle (fun _ ↦ 1) (fun e ↦ Real.cos (Θ e)) u f.val
+            (T.face_card f.val f.property) v.val v.property else 0) :=
     lt_of_lt_of_le
       ((face_polytope_terms T hΘ hf₀ A).2.1 u hu ⟨v₀, Finset.mem_inter.mpr ⟨hvf₀, hv₀⟩⟩)
-      (Finset.single_le_sum (fun f _ ↦ (face_polytope_terms T hΘ f.2 A).1 u hu)
+      (Finset.single_le_sum (fun f _ ↦ (face_polytope_terms T hΘ f.property A).1 u hu)
         (Finset.mem_attach T.faces ⟨f₀, hf₀⟩))
   linarith
 
@@ -1358,11 +1370,11 @@ theorem euclidSurfaceCurvature_polytope_ineq {T : TriangulatedSurface V} {Θ : S
         (fun f hf v hv ↦ euclidFaceCornerAngle (fun _ ↦ 1) (fun e ↦ Real.cos (Θ e)) u f
           (T.face_card f hf) v hv) i := by
     have hnn : 0 ≤ ∑ f ∈ T.faces.attach,
-        (∑ e ∈ T.edges.filter (fun e ↦ (∀ v ∈ e, v ∈ f.1) ∧ ∃ v ∈ e, v ∈ A), Θ e -
-          ∑ v ∈ f.1.attach, if v.1 ∈ A then
-            euclidFaceCornerAngle (fun _ ↦ 1) (fun e ↦ Real.cos (Θ e)) u f.1
-              (T.face_card f.1 f.2) v.1 v.2 else 0) :=
-      Finset.sum_nonneg fun f _ ↦ (face_polytope_terms T hΘ f.2 A).2.2.1 u
+        (∑ e ∈ T.edges.filter (fun e ↦ (∀ v ∈ e, v ∈ f.val) ∧ ∃ v ∈ e, v ∈ A), Θ e -
+          ∑ v ∈ f.val.attach, if v.val ∈ A then
+            euclidFaceCornerAngle (fun _ ↦ 1) (fun e ↦ Real.cos (Θ e)) u f.val
+              (T.face_card f.val f.property) v.val v.property else 0) :=
+      Finset.sum_nonneg fun f _ ↦ (face_polytope_terms T hΘ f.property A).2.2.1 u
     linarith
   refine ⟨hge, ⟨fun heq ↦ ?_, fun hAuniv ↦ ?_⟩⟩
   · by_contra hne_univ
@@ -1384,29 +1396,29 @@ theorem euclidSurfaceCurvature_polytope_ineq {T : TriangulatedSurface V} {Θ : S
     obtain ⟨x, y, hxyE, hxA, hyA⟩ := hexists_edge
     obtain ⟨f₀, hf₀, hsub₀⟩ := T.exists_face_of_mem_edges hxyE
     have hterm_pos : 0 < ∑ e ∈ T.edges.filter (fun e ↦ (∀ v ∈ e, v ∈ f₀) ∧ ∃ v ∈ e, v ∈ A), Θ e -
-        ∑ v ∈ f₀.attach, if v.1 ∈ A then
+        ∑ v ∈ f₀.attach, if v.val ∈ A then
           euclidFaceCornerAngle (fun _ ↦ 1) (fun e ↦ Real.cos (Θ e)) u f₀
-            (T.face_card f₀ hf₀) v.1 v.2 else 0 :=
+            (T.face_card f₀ hf₀) v.val v.property else 0 :=
       (face_polytope_terms T hΘ hf₀ A).2.2.2.1 u
         ⟨x, Finset.mem_inter.mpr ⟨hsub₀ x (Sym2.mem_mk_left x y), hxA⟩⟩
         fun hsub ↦ hyA (hsub (hsub₀ y (Sym2.mem_mk_right x y)))
     have hsum_pos : 0 < ∑ f ∈ T.faces.attach,
-        (∑ e ∈ T.edges.filter (fun e ↦ (∀ v ∈ e, v ∈ f.1) ∧ ∃ v ∈ e, v ∈ A), Θ e -
-          ∑ v ∈ f.1.attach, if v.1 ∈ A then
-            euclidFaceCornerAngle (fun _ ↦ 1) (fun e ↦ Real.cos (Θ e)) u f.1
-              (T.face_card f.1 f.2) v.1 v.2 else 0) :=
+        (∑ e ∈ T.edges.filter (fun e ↦ (∀ v ∈ e, v ∈ f.val) ∧ ∃ v ∈ e, v ∈ A), Θ e -
+          ∑ v ∈ f.val.attach, if v.val ∈ A then
+            euclidFaceCornerAngle (fun _ ↦ 1) (fun e ↦ Real.cos (Θ e)) u f.val
+              (T.face_card f.val f.property) v.val v.property else 0) :=
       lt_of_lt_of_le hterm_pos (Finset.single_le_sum
-        (fun f _ ↦ (face_polytope_terms T hΘ f.2 A).2.2.1 u)
+        (fun f _ ↦ (face_polytope_terms T hΘ f.property A).2.2.1 u)
         (Finset.mem_attach T.faces ⟨f₀, hf₀⟩))
     linarith
   · subst hAuniv
     have hzero : ∑ f ∈ T.faces.attach,
-        (∑ e ∈ T.edges.filter (fun e ↦ (∀ v ∈ e, v ∈ f.1) ∧ ∃ v ∈ e, v ∈ Finset.univ), Θ e -
-          ∑ v ∈ f.1.attach, if v.1 ∈ (Finset.univ : Finset V) then
-            euclidFaceCornerAngle (fun _ ↦ 1) (fun e ↦ Real.cos (Θ e)) u f.1
-              (T.face_card f.1 f.2) v.1 v.2 else 0) = 0 :=
+        (∑ e ∈ T.edges.filter (fun e ↦ (∀ v ∈ e, v ∈ f.val) ∧ ∃ v ∈ e, v ∈ Finset.univ), Θ e -
+          ∑ v ∈ f.val.attach, if v.val ∈ (Finset.univ : Finset V) then
+            euclidFaceCornerAngle (fun _ ↦ 1) (fun e ↦ Real.cos (Θ e)) u f.val
+              (T.face_card f.val f.property) v.val v.property else 0) = 0 :=
       Finset.sum_eq_zero fun f _ ↦
-        (face_polytope_terms T hΘ f.2 Finset.univ).2.2.2.2 u (Finset.subset_univ f.1)
+        (face_polytope_terms T hΘ f.property Finset.univ).2.2.2.2 u (Finset.subset_univ f.val)
     linarith
 
 end SurfaceCurvature

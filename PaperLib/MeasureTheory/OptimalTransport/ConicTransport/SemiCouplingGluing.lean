@@ -3,6 +3,7 @@ module
 public import PaperLib.MeasureTheory.OptimalTransport.ConicTransport.TensorHellinger
 public import TauCeti.MeasureTheory.OptimalTransport.Gluing
 
+import PaperLib.MeasureTheory.OptimalTransport.WassersteinFisherRao.Triangle
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Decomposition.IntegralRNDeriv
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
@@ -47,6 +48,12 @@ product Hellinger affinities:
 - `MeasureTheory.prodHellingerPairing_eq_integral_gluedDensityLeft`,
   `MeasureTheory.prodHellingerPairing_eq_integral_gluedDensityRight`,
   `MeasureTheory.le_prodHellingerPairing_gluedSemiCoupling`.
+
+## References
+
+* Mary Chriselda Antony Oliver, Emmanuel Hartman, Tom Needham, *Conic Formulations of Transport
+  Metrics for Unbalanced Measure Networks and Hypernetworks*, arXiv:2508.10888 (2026) (source
+  licensed under CC0 1.0).
 -/
 
 public section

@@ -62,6 +62,9 @@ on real inner-product and Hilbert spaces, linking `LinearPMap.IsAccretive` from
   DOI: `10.1007/978-3-642-66282-9`.
 * Amnon Pazy, *Semigroups of Linear Operators and Applications to Partial Differential Equations*,
   Springer, 1983. DOI: `10.1007/978-1-4612-5561-1`.
+* Rainer Picard, Sascha Trostorff, Marcus Waurick, *Adjoints of sums of m-accretive operators
+  and applications to non-autonomous evolutionary equations*, arXiv:2312.14642 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -126,15 +129,15 @@ theorem isMDissipative_neg_iff_isMAccretive (T : H →ₗ.[ℝ] H) :
   rw [TauCeti.Semigroups.isMDissipative_iff, isDissipative_neg_iff_isAccretive, isMAccretive_iff]
   refine and_congr_right fun _ ↦ exists_congr fun lam ↦ and_congr_right fun _ ↦ ?_
   have hfun : (fun x : (-T).domain ↦ lam • (x : H) - (-T) x) =
-      fun x : (-T).domain ↦ T ⟨x.1, x.2⟩ + lam • (x : H) := by
+      fun x : (-T).domain ↦ T ⟨x.val, x.property⟩ + lam • (x : H) := by
     ext1 x; simp only [_root_.LinearPMap.neg_apply, sub_neg_eq_add]; rw [add_comm]; rfl
   rw [hfun]
   constructor
-  · intro h y; obtain ⟨x, hx⟩ := h y; exact ⟨⟨x.1, x.2⟩, hx⟩
-  · intro h y; obtain ⟨x, hx⟩ := h y; exact ⟨⟨x.1, x.2⟩, hx⟩
+  · intro h y; obtain ⟨x, hx⟩ := h y; exact ⟨⟨x.val, x.property⟩, hx⟩
+  · intro h y; obtain ⟨x, hx⟩ := h y; exact ⟨⟨x.val, x.property⟩, hx⟩
 
 /-- For any `T : H →ₗ.[ℝ] H` and `eps : ℝ`, `invAddSmul T eps := (-eps⁻¹) • T.resolvent (-eps⁻¹)`
-is `(1 + eps T)⁻¹` when `eps > 0` and `(-eps⁻¹) ∈ T.resolventSet`. -/
+is `(1 + eps T)⁻¹` when `eps > 0` and `(-eps⁻¹) ∈ T.continuousResolventSet`. -/
 def invAddSmul (T : H →ₗ.[ℝ] H) (eps : ℝ) : H →L[ℝ] H :=
   (-eps⁻¹) • T.resolvent (-eps⁻¹)
 
@@ -162,7 +165,7 @@ theorem IsMAccretive.dense_domain {T : H →ₗ.[ℝ] H} (hT : IsMAccretive T) :
   intro y hy
   obtain ⟨hTacc, lam, hlam, hsurj⟩ := hT
   obtain ⟨x, hx⟩ := hsurj y
-  have horth : ⟪(x : H), y⟫_ℝ = 0 := (Submodule.mem_orthogonal _ y).mp hy (x : H) x.2
+  have horth : ⟪(x : H), y⟫_ℝ = 0 := (Submodule.mem_orthogonal _ y).mp hy (x : H) x.property
   have hge : lam * ‖(x : H)‖ ^ 2 ≤ 0 := by
     have hacc : 0 ≤ ⟪(x : H), T x⟫_ℝ := (isAccretive_iff T).mp hTacc x
     have heq : ⟪(x : H), T x + lam • (x : H)⟫_ℝ = ⟪(x : H), T x⟫_ℝ + lam * ‖(x : H)‖ ^ 2 := by
@@ -187,8 +190,8 @@ theorem IsMAccretive.surjective_add_smul {T : H →ₗ.[ℝ] H} (hT : IsMAccreti
   have hsurj := hmd.smul_sub_surjective hlam
   intro y
   obtain ⟨x, hx⟩ := hsurj y
-  refine ⟨⟨x.1, x.2⟩, ?_⟩
-  have hstep : T ⟨x.1, x.2⟩ + lam • (x : H) = lam • (x : H) - (-T) x := by
+  refine ⟨⟨x.val, x.property⟩, ?_⟩
+  have hstep : T ⟨x.val, x.property⟩ + lam • (x : H) = lam • (x : H) - (-T) x := by
     simp only [_root_.LinearPMap.neg_apply, sub_neg_eq_add]; rw [add_comm]; rfl
   exact hstep.trans hx
 
@@ -201,17 +204,17 @@ theorem isMAccretive_iff_forall_surjective (T : H →ₗ.[ℝ] H) :
     fun ⟨hacc, hfor⟩ ↦ ⟨hacc, 1, one_pos, hfor 1 one_pos⟩⟩
 
 /-- For an m-accretive operator `T`, every negative real `-lam` (`lam > 0`) lies in
-`T.resolventSet`. -/
+`T.continuousResolventSet`. -/
 theorem IsMAccretive.neg_mem_resolventSet {T : H →ₗ.[ℝ] H} (hT : IsMAccretive T)
-    {lam : ℝ} (hlam : 0 < lam) : (-lam) ∈ T.resolventSet := by
+    {lam : ℝ} (hlam : 0 < lam) : (-lam) ∈ T.continuousResolventSet := by
   have hmd : TauCeti.Semigroups.IsMDissipative (-T) :=
     (isMDissipative_neg_iff_isMAccretive T).mpr hT
-  have hres := hmd.mem_resolventSet hlam
+  have hres := hmd.mem_continuousResolventSet hlam
   have hR := isResolventAt_resolvent hres
   have hdom : ∀ y : H, (-(resolvent (-T) lam)) y ∈ T.domain := fun y ↦ by
     change -(((-T).resolvent lam) y) ∈ T.domain
     exact T.domain.neg_mem (hR.mem_domain y)
-  refine IsResolventAt.mem_resolventSet (R := -(resolvent (-T) lam))
+  refine IsResolventAt.mem_continuousResolventSet (R := -(resolvent (-T) lam))
     ⟨hdom, fun y ↦ ?_, fun x ↦ ?_⟩
   · have hsm := hR.smul_sub_apply y
     have hneg : (-T) ⟨(-T).resolvent lam y, hR.mem_domain y⟩ =
@@ -230,9 +233,9 @@ theorem IsMAccretive.neg_mem_resolventSet {T : H →ₗ.[ℝ] H} (hT : IsMAccret
           rw [hTneg, hRy]
       _ = lam • ((-T).resolvent lam) y + T ⟨(-T).resolvent lam y, hR.mem_domain y⟩ := by module
       _ = y := hsm
-  · have hleft := hR.apply_smul_sub ⟨x.1, x.2⟩
-    have heq : lam • (x : H) - (-T) ⟨x.1, x.2⟩ = -((-lam) • (x : H) - T x) := by
-      have hneg : (-T) ⟨x.1, x.2⟩ = -T x := rfl
+  · have hleft := hR.apply_smul_sub ⟨x.val, x.property⟩
+    have heq : lam • (x : H) - (-T) ⟨x.val, x.property⟩ = -((-lam) • (x : H) - T x) := by
+      have hneg : (-T) ⟨x.val, x.property⟩ = -T x := rfl
       rw [hneg]; module
     rw [heq, ContinuousLinearMap.map_neg] at hleft
     have hRapp : (-(resolvent (-T) lam)) ((-lam) • (x : H) - T x) =
@@ -262,7 +265,7 @@ theorem IsMAccretive.norm_resolvent_neg_le {T : H →ₗ.[ℝ] H} (hT : IsMAccre
 
 /-- Every m-accretive operator on a real Hilbert space is closed. -/
 theorem IsMAccretive.isClosed {T : H →ₗ.[ℝ] H} (hT : IsMAccretive T) : T.IsClosed :=
-  isClosed_of_mem_resolventSet (hT.neg_mem_resolventSet one_pos)
+  isClosed_of_mem_continuousResolventSet (hT.neg_mem_resolventSet one_pos)
 
 omit [CompleteSpace H] in
 /-- Every densely defined accretive operator on a real Hilbert space is closable. -/
@@ -565,7 +568,7 @@ theorem isMAccretive_iff_adjoint_isAccretive {T : H →ₗ.[ℝ] H} (hcl : T.IsC
     rw [coe_range_smulSub]
     ext y
     constructor <;> rintro ⟨x, rfl⟩ <;> refine ⟨-x, ?_⟩ <;>
-      simp only [_root_.LinearPMap.map_neg, Submodule.coe_neg, neg_smul, one_smul] <;> module
+      simp only [_root_.LinearPMap.map_neg, Submodule.coe_neg, _root_.neg_smul, one_smul] <;> module
   have hVcl : _root_.IsClosed (V : Set H) := hV ▸ hsub_closed
   have hVperp : Vᗮ = ⊥ := by
     rw [Submodule.eq_bot_iff]
@@ -583,7 +586,7 @@ theorem isMAccretive_iff_adjoint_isAccretive {T : H →ₗ.[ℝ] H} (hcl : T.IsC
       linarith
     have hwdom : w ∈ T†.domain := mem_adjoint_domain_of_exists w ⟨-w, hpair⟩
     have hwadj : T† ⟨w, hwdom⟩ = -w := adjoint_apply_eq hd ⟨w, hwdom⟩ hpair
-    have hacc : 0 ≤ ⟪(⟨w, hwdom⟩ : T†.domain).1, T† ⟨w, hwdom⟩⟫_ℝ :=
+    have hacc : 0 ≤ ⟪(⟨w, hwdom⟩ : T†.domain).val, T† ⟨w, hwdom⟩⟫_ℝ :=
       (isAccretive_iff T†).mp hTadj ⟨w, hwdom⟩
     rw [hwadj, inner_neg_right, real_inner_self_eq_norm_sq, neg_nonneg] at hacc
     exact norm_eq_zero.mp (by nlinarith [norm_nonneg w])
@@ -599,18 +602,18 @@ theorem IsMAccretive.adjoint {T : H →ₗ.[ℝ] H} (hT : IsMAccretive T) : IsMA
     dense_adjoint_domain (IsAccretive.isClosable hT.isAccretive hT.dense_domain)
   rw [isMAccretive_iff_adjoint_isAccretive hcl hd]
   refine ⟨hT.isAccretive_adjoint, ?_⟩
-  rw [hT.isClosed.adjoint_adjoint hT.dense_domain]
+  rw [_root_.LinearPMap.adjoint_adjoint hT.isClosed hT.dense_domain]
   exact hT.isAccretive
 
-/-- If `T - c I` (`T.subScalar c`) is m-accretive for some `c > 0`, then `0 ∈ T.resolventSet`
-(i.e. `T` is boundedly invertible on `H`). -/
+/-- If `T - c I` (`T.subScalar c`) is m-accretive for some `c > 0`, then
+`0 ∈ T.continuousResolventSet` (i.e. `T` is boundedly invertible on `H`). -/
 theorem zero_mem_resolventSet_of_subScalar_isMAccretive {T : H →ₗ.[ℝ] H} {c : ℝ} (hc : 0 < c)
-    (hTc : IsMAccretive (T.subScalar c)) : (0 : ℝ) ∈ T.resolventSet := by
+    (hTc : IsMAccretive (T.subScalar c)) : (0 : ℝ) ∈ T.continuousResolventSet := by
   have hres := hTc.neg_mem_resolventSet hc
   have hR := isResolventAt_resolvent hres
   have hdom : ∀ y : H, (T.subScalar c).resolvent (-c) y ∈ T.domain := fun y ↦ by
     simpa only [subScalar_domain] using hR.mem_domain y
-  refine IsResolventAt.mem_resolventSet (R := (T.subScalar c).resolvent (-c))
+  refine IsResolventAt.mem_continuousResolventSet (R := (T.subScalar c).resolvent (-c))
     ⟨hdom, fun y ↦ ?_, fun x ↦ ?_⟩
   · have hsm := hR.smul_sub_apply y
     have heval : T.subScalar c ⟨(T.subScalar c).resolvent (-c) y, hR.mem_domain y⟩ =
@@ -619,8 +622,8 @@ theorem zero_mem_resolventSet_of_subScalar_isMAccretive {T : H →ₗ.[ℝ] H} {
     rw [heval] at hsm
     rw [zero_smul, zero_sub]
     linear_combination (norm := module) hsm
-  · have hleft := hR.apply_smul_sub ⟨x.1, (subScalar_domain T c).symm ▸ x.2⟩
-    have heval : T.subScalar c ⟨x.1, (subScalar_domain T c).symm ▸ x.2⟩ =
+  · have hleft := hR.apply_smul_sub ⟨x.val, (subScalar_domain T c).symm ▸ x.property⟩
+    have heval : T.subScalar c ⟨x.val, (subScalar_domain T c).symm ▸ x.property⟩ =
         T x - c • (x : H) := subScalar_apply T c _
     rw [heval] at hleft
     rw [zero_smul, zero_sub]
@@ -643,7 +646,7 @@ theorem norm_resolvent_zero_le_of_subScalar_isMAccretive {T : H →ₗ.[ℝ] H} 
           (T ⟨(T.subScalar c).resolvent (-c) y, hdom y⟩ - c • (T.subScalar c).resolvent (-c) y) =
           -T ⟨(T.subScalar c).resolvent (-c) y, hdom y⟩ := by module
       rwa [hsub] at hsm
-    · have hleft := hR.apply_smul_sub ⟨x.1, (subScalar_domain T c).symm ▸ x.2⟩
+    · have hleft := hR.apply_smul_sub ⟨x.val, (subScalar_domain T c).symm ▸ x.property⟩
       rw [subScalar_apply] at hleft
       rw [zero_smul, zero_sub]
       have hsub : (-c) • (x : H) - (T x - c • (x : H)) = -T x := by module
@@ -657,7 +660,7 @@ theorem IsMAccretive.eq_of_le_of_isAccretive {S T : H →ₗ.[ℝ] H} (hS : IsMA
     (hT : T.IsAccretive) (hST : S ≤ T) : S = T := by
   refine eq_of_le_of_domain_eq hST (le_antisymm hST.1 fun x hxT ↦ ?_)
   obtain ⟨y, hy⟩ := hS.surjective_add_smul one_pos (T ⟨x, hxT⟩ + (1 : ℝ) • x)
-  have hyT : (y : H) ∈ T.domain := hST.1 y.2
+  have hyT : (y : H) ∈ T.domain := hST.1 y.property
   have hTy : T ⟨(y : H), hyT⟩ = S y := (hST.2 (x := y) (y := ⟨(y : H), hyT⟩) rfl).symm
   have hdiff : T (⟨x, hxT⟩ - ⟨(y : H), hyT⟩) + (1 : ℝ) • (x - (y : H)) = 0 := by
     have heq : T ⟨(y : H), hyT⟩ + (1 : ℝ) • (y : H) = T ⟨x, hxT⟩ + (1 : ℝ) • x := by
@@ -676,7 +679,7 @@ theorem IsMAccretive.eq_of_le_of_isAccretive {S T : H →ₗ.[ℝ] H} (hS : IsMA
     exact h0
   have hxy : x = (y : H) :=
     sub_eq_zero.mp (norm_eq_zero.mp (by nlinarith [norm_nonneg (x - (y : H))]))
-  exact hxy ▸ y.2
+  exact hxy ▸ y.property
 
 end HilbertTheory
 
@@ -735,7 +738,7 @@ theorem isAccretive_bot_r2 :
     (⊥ : EuclideanSpace ℝ (Fin 2) →ₗ.[ℝ] EuclideanSpace ℝ (Fin 2)).IsAccretive := by
   rw [isAccretive_iff]
   intro x
-  have hx : (x : EuclideanSpace ℝ (Fin 2)) = 0 := (Submodule.mem_bot ℝ).mp x.2
+  have hx : (x : EuclideanSpace ℝ (Fin 2)) = 0 := (Submodule.mem_bot ℝ).mp x.property
   simp [hx]
 
 /-- The zero operator restricted to `⊥` on `EuclideanSpace ℝ (Fin 2)` is not m-accretive. -/

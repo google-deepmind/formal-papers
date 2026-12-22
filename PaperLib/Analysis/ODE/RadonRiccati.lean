@@ -4,15 +4,11 @@ public import PaperLib.Analysis.ODE.MatrixRiccati
 public import Mathlib.Analysis.Normed.Algebra.Exponential
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 
-import PaperLib.Analysis.ODE.HamiltonianRiccati
-import PaperLib.Analysis.ODE.Wronskian
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Mul
-import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
-import TauCeti.Analysis.Matrix.Normed
 
 /-!
 # Order-Connected and Autonomous Radon Linearization for Matrix Riccati Equations
@@ -25,8 +21,8 @@ Building directly on the canonical rectangular matrix Riccati predicates `ODE.Is
    `ODE.isRadonLinearSolOn_iff_entries`.
 2. **Order-connected interval theory**: extension of uniqueness, forward unit-form correspondence,
    converse Radon reconstruction (requiring continuity only on the top-row blocks `M₁₁, M₁₂` via
-   clamped `TauCeti.linearPropagator` gluing), equivalence, and non-escape invertibility criteria
-   from compact `[a, b]` to arbitrary `J.OrdConnected` subsets of `ℝ`.
+   `ODE.exists_isRadonLinearSolOn_of_isMatrixRiccatiSolOn_init`), equivalence, and non-escape
+   invertibility criteria from compact `[a, b]` to arbitrary `J.OrdConnected` subsets of `ℝ`.
 3. **Autonomous matrix exponential specialization**: closed-form global and restricted solutions
    `NormedSpace.exp ((t - t₀) • Matrix.fromBlocks M₁₁ M₁₂ M₂₁ M₂₂) * Matrix.fromRows Q₀ P₀`,
    uniqueness identification on order-connected intervals, and autonomous Riccati lifts.
@@ -51,6 +47,12 @@ Building directly on the canonical rectangular matrix Riccati predicates `ODE.Is
   `ODE.radonTanTwoMatrix`, `ODE.radonTanTwoMatrix_def`,
   `ODE.radonTanTwoMatrix_isMatrixRiccatiSolOn_Ioo`,
   `ODE.not_exists_isMatrixRiccatiSolOn_radonTanTwo_Ico`.
+
+## References
+
+* Maria I. Delova, Olga S. Rozanova, *The Interplay of Regularizing Factors in the Model of
+  Upper Hybrid Oscillations of Cold Plasma*, arXiv:2111.07826 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -60,49 +62,9 @@ open scoped Matrix Matrix.Norms.Operator Topology
 
 namespace ODE
 
-/-! ### Private Matrix Calculus and Propagator Gluing Helpers -/
+/-! ### Private Matrix Exponential Entry Helper -/
 
 section Helpers
-
-private noncomputable def evalEntryCLM {p q : Type*} (i : p) (j : q) :
-    Matrix p q ℝ →L[ℝ] ℝ where
-  toFun A := A i j
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-  cont := (continuous_apply j).comp (continuous_apply i)
-
-private theorem matrix_eq_sum_single' {p q : Type*} [Fintype p] [Fintype q]
-    [DecidableEq p] [DecidableEq q] (M : Matrix p q ℝ) :
-    M = ∑ i, ∑ j, M i j • Matrix.single i j (1 : ℝ) := by
-  simpa only [Matrix.smul_single, smul_eq_mul, mul_one] using Matrix.matrix_eq_sum_single M
-
-private theorem hasDerivWithinAt_matrix_iff {p q : Type*} [Finite p] [Finite q]
-    {X : ℝ → Matrix p q ℝ} {X' : Matrix p q ℝ} {J : Set ℝ} {t : ℝ} :
-    HasDerivWithinAt X X' J t ↔ ∀ i j, HasDerivWithinAt (fun s ↦ X s i j) (X' i j) J t := by
-  classical
-  cases nonempty_fintype p
-  cases nonempty_fintype q
-  refine ⟨fun h i j ↦ (evalEntryCLM i j).hasFDerivAt.comp_hasDerivWithinAt t h, fun h ↦ ?_⟩
-  have hd : HasDerivWithinAt (fun s ↦ ∑ i, ∑ j, X s i j • Matrix.single i j (1 : ℝ))
-      (∑ i, ∑ j, X' i j • Matrix.single i j (1 : ℝ)) J t :=
-    HasDerivWithinAt.fun_sum fun i _ ↦ HasDerivWithinAt.fun_sum fun j _ ↦
-      (h i j).smul_const (Matrix.single i j (1 : ℝ))
-  rwa [show (fun s ↦ ∑ i, ∑ j, X s i j • Matrix.single i j (1 : ℝ)) = X from
-    funext fun s ↦ (matrix_eq_sum_single' (X s)).symm, ← matrix_eq_sum_single' X'] at hd
-
-private theorem hasDerivAt_matrix_iff {p q : Type*} [Finite p] [Finite q]
-    {X : ℝ → Matrix p q ℝ} {X' : Matrix p q ℝ} {t : ℝ} :
-    HasDerivAt X X' t ↔ ∀ i j, HasDerivAt (fun s ↦ X s i j) (X' i j) t := by
-  classical
-  cases nonempty_fintype p
-  cases nonempty_fintype q
-  refine ⟨fun h i j ↦ (evalEntryCLM i j).hasFDerivAt.comp_hasDerivAt t h, fun h ↦ ?_⟩
-  have hd : HasDerivAt (fun s ↦ ∑ i, ∑ j, X s i j • Matrix.single i j (1 : ℝ))
-      (∑ i, ∑ j, X' i j • Matrix.single i j (1 : ℝ)) t :=
-    HasDerivAt.fun_sum fun i _ ↦ HasDerivAt.fun_sum fun j _ ↦
-      (h i j).smul_const (Matrix.single i j (1 : ℝ))
-  rwa [show (fun s ↦ ∑ i, ∑ j, X s i j • Matrix.single i j (1 : ℝ)) = X from
-    funext fun s ↦ (matrix_eq_sum_single' (X s)).symm, ← matrix_eq_sum_single' X'] at hd
 
 section NormedBridge
 
@@ -115,24 +77,6 @@ private noncomputable def evalEntryCLMNormed {p q : Type*} (i : p) (j : q) :
   map_smul' _ _ := rfl
   cont := (continuous_apply j).comp (continuous_apply i)
 
-private theorem hasDerivAt_linearPropagator_entries {p : Type*} [Fintype p] [DecidableEq p]
-    {B : ℝ → Matrix p p ℝ} (hB : @Continuous ℝ (Matrix p p ℝ) _ inferInstance B)
-    (s t₀ : ℝ) (i j : p) :
-    HasDerivAt (fun τ ↦ TauCeti.linearPropagator B τ t₀ i j)
-      ((B s * TauCeti.linearPropagator B s t₀) i j) s :=
-  (evalEntryCLMNormed i j).hasFDerivAt.comp_hasDerivAt s
-    (TauCeti.hasDerivAt_linearPropagator_left (by exact hB) s t₀)
-
-private theorem isUnit_linearPropagator_rect {p : Type*} [Fintype p] [DecidableEq p]
-    {B : ℝ → Matrix p p ℝ} (hB : @Continuous ℝ (Matrix p p ℝ) _ inferInstance B)
-    (s t₀ : ℝ) : IsUnit (TauCeti.linearPropagator B s t₀) :=
-  TauCeti.isUnit_linearPropagator (by exact hB) s t₀
-
-private theorem linearPropagator_self_rect {p : Type*} [Fintype p] [DecidableEq p]
-    {B : ℝ → Matrix p p ℝ} (hB : @Continuous ℝ (Matrix p p ℝ) _ inferInstance B)
-    (t₀ : ℝ) : TauCeti.linearPropagator B t₀ t₀ = 1 :=
-  TauCeti.linearPropagator_self (by exact hB) t₀
-
 private theorem hasDerivAt_exp_smul_entries {p : Type*} [Fintype p] [DecidableEq p]
     (M : Matrix p p ℝ) (t₀ t : ℝ) (i j : p) :
     HasDerivAt (fun τ ↦ NormedSpace.exp ((τ - t₀) • M) i j)
@@ -143,157 +87,6 @@ private theorem hasDerivAt_exp_smul_entries {p : Type*} [Fintype p] [DecidableEq
   exact (evalEntryCLMNormed i j).hasFDerivAt.comp_hasDerivAt t hprop
 
 end NormedBridge
-
-private theorem hasDerivWithinAt_rect_mul {p q r : Type*} [Finite p] [Fintype q] [Finite r]
-    {A : ℝ → Matrix p q ℝ} {A' : Matrix p q ℝ} {B : ℝ → Matrix q r ℝ} {B' : Matrix q r ℝ}
-    {J : Set ℝ} {t : ℝ} (hA : HasDerivWithinAt A A' J t) (hB : HasDerivWithinAt B B' J t) :
-    HasDerivWithinAt (fun s ↦ A s * B s) (A' * B t + A t * B') J t := by
-  rw [hasDerivWithinAt_matrix_iff] at hA hB ⊢
-  intro i j
-  simpa only [Matrix.mul_apply, Matrix.add_apply, Finset.sum_add_distrib] using
-    HasDerivWithinAt.fun_sum fun k _ ↦ (hA i k).fun_mul (hB k j)
-
-private theorem hasDerivAt_rect_mul {p q r : Type*} [Finite p] [Fintype q] [Finite r]
-    {A : ℝ → Matrix p q ℝ} {A' : Matrix p q ℝ} {B : ℝ → Matrix q r ℝ} {B' : Matrix q r ℝ}
-    {t : ℝ} (hA : HasDerivAt A A' t) (hB : HasDerivAt B B' t) :
-    HasDerivAt (fun s ↦ A s * B s) (A' * B t + A t * B') t := by
-  rw [hasDerivAt_matrix_iff] at hA hB ⊢
-  intro i j
-  simpa only [Matrix.mul_apply, Matrix.add_apply, Finset.sum_add_distrib] using
-    HasDerivAt.fun_sum fun k _ ↦ (hA i k).fun_mul (hB k j)
-
-private theorem continuousOn_finset_sum' {ι E : Type*} [AddCommMonoid E] [TopologicalSpace E]
-    [ContinuousAdd E] (s : Finset ι) {f : ι → ℝ → E} {J : Set ℝ}
-    (hf : ∀ i ∈ s, ContinuousOn (f i) J) :
-    ContinuousOn (fun t ↦ ∑ i ∈ s, f i t) J := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa using continuousOn_const
-  | insert a s ha ih =>
-      simp_rw [Finset.sum_insert ha]
-      exact (hf a (Finset.mem_insert_self a s)).add
-        (ih fun i hi ↦ hf i (Finset.mem_insert_of_mem hi))
-
-private theorem continuousOn_of_entries {p q : Type*} [Finite p] [Finite q]
-    {A : ℝ → Matrix p q ℝ} {J : Set ℝ} (hA : ∀ i j, ContinuousOn (fun s ↦ A s i j) J) :
-    ContinuousOn A J := by
-  classical
-  cases nonempty_fintype p
-  cases nonempty_fintype q
-  rw [show A = fun s ↦ ∑ i, ∑ j, A s i j • Matrix.single i j (1 : ℝ) from
-    funext fun s ↦ matrix_eq_sum_single' (A s)]
-  exact continuousOn_finset_sum' _ fun i _ ↦ continuousOn_finset_sum' _ fun j _ ↦
-    (hA i j).smul continuousOn_const
-
-private theorem continuousOn_matrix_entry {p q : Type*}
-    {A : ℝ → Matrix p q ℝ} {J : Set ℝ} (hA : ContinuousOn A J) (i : p) (j : q) :
-    ContinuousOn (fun s ↦ A s i j) J :=
-  (evalEntryCLM i j).continuous.comp_continuousOn hA
-
-private theorem continuousOn_rect_mul {p q r : Type*} [Finite p] [Fintype q] [Finite r]
-    {A : ℝ → Matrix p q ℝ} {B : ℝ → Matrix q r ℝ} {J : Set ℝ}
-    (hA : ContinuousOn A J) (hB : ContinuousOn B J) :
-    ContinuousOn (fun s ↦ A s * B s) J :=
-  continuousOn_of_entries fun i j ↦ continuousOn_finset_sum' _ fun k _ ↦
-    (continuousOn_matrix_entry hA i k).mul (continuousOn_matrix_entry hB k j)
-
-private theorem isConst_on_Icc_of_hasDerivWithinAt_zero {p q : Type*} [Finite p] [Finite q]
-    {Z : ℝ → Matrix p q ℝ} {a b : ℝ} (hab : a ≤ b)
-    (hZ : ∀ s ∈ Icc a b, HasDerivWithinAt Z 0 (Icc a b) s) {t₀ t : ℝ}
-    (ht₀ : t₀ ∈ Icc a b) (ht : t ∈ Icc a b) : Z t = Z t₀ := by
-  rcases hab.eq_or_lt with rfl | hlt
-  · rw [show t = a from le_antisymm ht.2 ht.1, show t₀ = a from le_antisymm ht₀.2 ht₀.1]
-  · ext i j
-    have hz : ∀ s ∈ Icc a b, HasDerivWithinAt (fun τ ↦ Z τ i j) 0 (Icc a b) s :=
-      fun s hs ↦ hasDerivWithinAt_matrix_iff.1 (hZ s hs) i j
-    refine (convex_Icc a b).is_const_of_fderivWithin_eq_zero
-      (fun s hs ↦ (hz s hs).differentiableWithinAt) (fun s hs ↦ ?_) ht ht₀
-    rw [(hz s hs).hasFDerivWithinAt.fderivWithin (uniqueDiffOn_Icc hlt s hs)]
-    ext; simp
-
-private noncomputable def clampedPath {p q : Type*} {A : ℝ → Matrix p q ℝ} {a b : ℝ}
-    (hab : a ≤ b) (s : ℝ) : Matrix p q ℝ :=
-  A (Set.projIcc a b hab s : ℝ)
-
-private theorem continuous_clampedPath {p q : Type*}
-    {A : ℝ → Matrix p q ℝ} {a b : ℝ} (hab : a ≤ b) (hA : ContinuousOn A (Icc a b)) :
-    Continuous (clampedPath (A := A) hab) :=
-  hA.comp_continuous (continuous_subtype_val.comp continuous_projIcc) fun s ↦ (projIcc a b hab s).2
-
-private theorem clampedPath_eq {p q : Type*} {A : ℝ → Matrix p q ℝ} {a b : ℝ} (hab : a ≤ b)
-    {s : ℝ} (hs : s ∈ Icc a b) : clampedPath (A := A) hab s = A s := by
-  simp [clampedPath, Set.projIcc_of_mem hab hs]
-
-private theorem linearPropagator_clamped_eq_of_Icc {p q : Type*} [Fintype p] [Finite q]
-    [DecidableEq p] {B : ℝ → Matrix p p ℝ} {a b t₀ : ℝ} (hab : a ≤ b) (ht₀ : t₀ ∈ Icc a b)
-    (hB : ContinuousOn B (Icc a b)) {Y : ℝ → Matrix p q ℝ}
-    (hY : ∀ s ∈ Icc a b, HasDerivWithinAt Y (B s * Y s) (Icc a b) s) {t : ℝ} (ht : t ∈ Icc a b) :
-    Y t = TauCeti.linearPropagator (clampedPath (A := B) hab) t t₀ * Y t₀ := by
-  cases nonempty_fintype q
-  let Bext := clampedPath (A := B) hab
-  have hBc : Continuous Bext := continuous_clampedPath hab hB
-  let Φ := fun s ↦ TauCeti.linearPropagator Bext s t₀
-  have hΦ : ∀ s ∈ Icc a b, HasDerivWithinAt Φ (B s * Φ s) (Icc a b) s := fun s hs ↦ by
-    refine hasDerivWithinAt_matrix_iff.2 fun i j ↦ ?_
-    have h1 := (hasDerivAt_linearPropagator_entries hBc s t₀ i j).hasDerivWithinAt (s := Icc a b)
-    rwa [show Bext s = B s from clampedPath_eq hab hs] at h1
-  have hΦu : ∀ s, IsUnit (Φ s) := fun s ↦ isUnit_linearPropagator_rect hBc s t₀
-  have hΦinv : ∀ s ∈ Icc a b,
-      HasDerivWithinAt (fun τ ↦ (Φ τ)⁻¹) (-(Φ s)⁻¹ * B s) (Icc a b) s := fun s hs ↦ by
-    refine (Matrix.hasDerivWithinAt_inv (hΦ s hs) (hΦu s)).congr_deriv ?_
-    have hΦd : IsUnit (Φ s).det := (Matrix.isUnit_iff_isUnit_det _).1 (hΦu s)
-    calc -((Φ s)⁻¹) * (B s * Φ s) * (Φ s)⁻¹
-        = -((Φ s)⁻¹ * B s) * (Φ s * (Φ s)⁻¹) := by
-            simp only [neg_mul, Matrix.mul_assoc]
-      _ = -(Φ s)⁻¹ * B s := by
-            rw [Matrix.mul_nonsing_inv _ hΦd, Matrix.mul_one, neg_mul]
-  have hZ : ∀ s ∈ Icc a b, HasDerivWithinAt (fun τ ↦ (Φ τ)⁻¹ * Y τ) 0 (Icc a b) s :=
-    fun s hs ↦ by
-      refine (hasDerivWithinAt_rect_mul (hΦinv s hs) (hY s hs)).congr_deriv ?_
-      simp only [Matrix.neg_mul, Matrix.mul_assoc, neg_add_cancel]
-  have hconst := isConst_on_Icc_of_hasDerivWithinAt_zero hab hZ ht₀ ht
-  have hΦt₀ : Φ t₀ = 1 := linearPropagator_self_rect hBc t₀
-  rw [hΦt₀, inv_one, Matrix.one_mul] at hconst
-  have htd : IsUnit (Φ t).det := (Matrix.isUnit_iff_isUnit_det _).1 (hΦu t)
-  calc Y t = (Φ t * (Φ t)⁻¹) * Y t := by rw [Matrix.mul_nonsing_inv _ htd, Matrix.one_mul]
-    _ = Φ t * ((Φ t)⁻¹ * Y t) := Matrix.mul_assoc _ _ _
-    _ = Φ t * Y t₀ := by rw [hconst]
-
-private theorem exists_Icc_nhdsWithin_of_ordConnected {J : Set ℝ} (hJ : J.OrdConnected)
-    {t₀ t : ℝ} (ht₀ : t₀ ∈ J) (ht : t ∈ J) :
-    ∃ a b : ℝ, a ≤ b ∧ t₀ ∈ Icc a b ∧ Icc a b ⊆ J ∧ Icc a b ∈ 𝓝[J] t := by
-  by_cases hl : ∃ l ∈ J, l < t <;> by_cases hu : ∃ u ∈ J, t < u
-  · obtain ⟨l, hlJ, hlt⟩ := hl
-    obtain ⟨u, huJ, htu⟩ := hu
-    have hminJ : min l t₀ ∈ J := min_rec (fun _ ↦ hlJ) (fun _ ↦ ht₀)
-    have hmaxJ : max u t₀ ∈ J := max_rec (fun _ ↦ huJ) (fun _ ↦ ht₀)
-    refine ⟨min l t₀, max u t₀, (min_le_left l t₀).trans ((hlt.le.trans htu.le).trans
-      (le_max_left u t₀)), ⟨min_le_right _ _, le_max_right _ _⟩, hJ.out hminJ hmaxJ, ?_⟩
-    exact mem_nhdsWithin_of_mem_nhds <|
-      Filter.mem_of_superset (Ioo_mem_nhds hlt htu) fun x hx ↦
-        ⟨(min_le_left l t₀).trans hx.1.le, hx.2.le.trans (le_max_left u t₀)⟩
-  · obtain ⟨l, hlJ, hlt⟩ := hl
-    have ht_ge : ∀ x ∈ J, x ≤ t := fun x hx ↦ not_lt.1 fun htx ↦ hu ⟨x, hx, htx⟩
-    have hminJ : min l t₀ ∈ J := min_rec (fun _ ↦ hlJ) (fun _ ↦ ht₀)
-    refine ⟨min l t₀, t, (min_le_left l t₀).trans hlt.le,
-      ⟨min_le_right _ _, ht_ge t₀ ht₀⟩, hJ.out hminJ ht, ?_⟩
-    refine mem_nhdsWithin.2 ⟨Ioi l, isOpen_Ioi, hlt, fun x hx ↦ ?_⟩
-    exact ⟨(min_le_left l t₀).trans hx.1.le, ht_ge x hx.2⟩
-  · obtain ⟨u, huJ, htu⟩ := hu
-    have ht_le : ∀ x ∈ J, t ≤ x := fun x hx ↦ not_lt.1 fun hxt ↦ hl ⟨x, hx, hxt⟩
-    have hmaxJ : max u t₀ ∈ J := max_rec (fun _ ↦ huJ) (fun _ ↦ ht₀)
-    refine ⟨t, max u t₀, htu.le.trans (le_max_left u t₀),
-      ⟨ht_le t₀ ht₀, le_max_right _ _⟩, hJ.out ht hmaxJ, ?_⟩
-    refine mem_nhdsWithin.2 ⟨Iio u, isOpen_Iio, htu, fun x hx ↦ ?_⟩
-    exact ⟨ht_le x hx.2, hx.1.le.trans (le_max_left u t₀)⟩
-  · have hJt : J = {t} := Set.eq_singleton_iff_unique_mem.2 ⟨ht, fun x hx ↦
-      le_antisymm (not_lt.1 fun htx ↦ hu ⟨x, hx, htx⟩) (not_lt.1 fun hxt ↦ hl ⟨x, hx, hxt⟩)⟩
-    have hteq : t₀ = t := by simpa [hJt] using ht₀
-    subst hteq
-    refine ⟨t₀, t₀, le_rfl, left_mem_Icc.mpr le_rfl, fun x hx ↦ ?_, ?_⟩
-    · simp [le_antisymm hx.2 hx.1, ht₀]
-    · rw [hJt, Icc_self]
-      exact self_mem_nhdsWithin
 
 end Helpers
 
@@ -386,73 +179,11 @@ theorem exists_isRadonLinearSolOn_of_isMatrixRiccatiSolOn [DecidableEq n]
       P t₀ = W t₀ ∧
       (∀ t ∈ J, IsUnit (Q t)) ∧
       (∀ t ∈ J, P t = W t * Q t) := by
-  let A : ℝ → Matrix n n ℝ := fun s ↦ M₁₁ s + M₁₂ s * W s
-  have hAc : ContinuousOn A J := h11.add (continuousOn_rect_mul h12 hW.continuousOn)
-  let Qloc (a b : ℝ) (hab : a ≤ b) : ℝ → Matrix n n ℝ :=
-    fun s ↦ TauCeti.linearPropagator (clampedPath (A := A) hab) s t₀
-  let Q : ℝ → Matrix n n ℝ := fun t ↦ Qloc (min t₀ t) (max t₀ t) min_le_max t
-  let P : ℝ → Matrix m n ℝ := fun t ↦ W t * Q t
-  have hQ_agree : ∀ {a b : ℝ} (hab : a ≤ b), t₀ ∈ Icc a b → Icc a b ⊆ J →
-      ∀ s ∈ Icc a b, Q s = Qloc a b hab s := by
-    intro a b hab ht₀_ab hsub s hs
-    have hAc_ab : ContinuousOn A (Icc a b) := hAc.mono hsub
-    have hBc_ab : Continuous (clampedPath (A := A) hab) := continuous_clampedPath hab hAc_ab
-    let u := min t₀ s
-    let v := max t₀ s
-    have huv : u ≤ v := min_le_max
-    have hu_ab : u ∈ Icc a b := min_rec (fun _ ↦ ht₀_ab) (fun _ ↦ hs)
-    have hv_ab : v ∈ Icc a b := max_rec (fun _ ↦ ht₀_ab) (fun _ ↦ hs)
-    have huv_sub_ab : Icc u v ⊆ Icc a b :=
-      (ordConnected_Icc : (Icc a b).OrdConnected).out hu_ab hv_ab
-    have hAc_uv : ContinuousOn A (Icc u v) := hAc_ab.mono huv_sub_ab
-    have hQloc_uv : ∀ τ ∈ Icc u v,
-        HasDerivWithinAt (Qloc a b hab) (A τ * Qloc a b hab τ) (Icc u v) τ := fun τ hτ ↦ by
-      refine hasDerivWithinAt_matrix_iff.2 fun i j ↦ ?_
-      have hderiv := (hasDerivAt_linearPropagator_entries hBc_ab τ t₀ i j).hasDerivWithinAt
-        (s := Icc u v)
-      rwa [show clampedPath (A := A) hab τ = A τ from clampedPath_eq hab (huv_sub_ab hτ)] at hderiv
-    have h_eq := linearPropagator_clamped_eq_of_Icc huv ⟨min_le_left _ _, le_max_left _ _⟩
-      hAc_uv hQloc_uv ⟨min_le_right _ _, le_max_right _ _⟩
-    have h_init : Qloc a b hab t₀ = 1 := linearPropagator_self_rect hBc_ab t₀
-    simp only [Qloc, h_init, Matrix.mul_one] at h_eq
-    exact h_eq.symm
-  have hQ_deriv : ∀ t ∈ J, HasDerivWithinAt Q (M₁₁ t * Q t + M₁₂ t * P t) J t := fun t ht ↦ by
-    obtain ⟨a, b, hab, ht₀_ab, hsub, hnhds⟩ :=
-      exists_Icc_nhdsWithin_of_ordConnected hJ ht₀ ht
-    have hAc_ab : ContinuousOn A (Icc a b) := hAc.mono hsub
-    have hBc_ab : Continuous (clampedPath (A := A) hab) := continuous_clampedPath hab hAc_ab
-    have ht_ab : t ∈ Icc a b := mem_of_mem_nhdsWithin ht hnhds
-    have hloc_deriv :
-        HasDerivWithinAt (Qloc a b hab) (M₁₁ t * Q t + M₁₂ t * P t) J t := by
-      have h1 : HasDerivWithinAt (Qloc a b hab) (A t * Qloc a b hab t) J t := by
-        refine hasDerivWithinAt_matrix_iff.2 fun i j ↦ ?_
-        have hd := (hasDerivAt_linearPropagator_entries hBc_ab t t₀ i j).hasDerivWithinAt (s := J)
-        rwa [show clampedPath (A := A) hab t = A t from clampedPath_eq hab ht_ab] at hd
-      rw [← hQ_agree hab ht₀_ab hsub t ht_ab] at h1
-      refine h1.congr_deriv ?_
-      simp only [A, P, Matrix.add_mul, Matrix.mul_assoc]
-    exact hloc_deriv.congr_of_eventuallyEq
-      (Filter.eventually_of_mem hnhds fun s hs ↦ hQ_agree hab ht₀_ab hsub s hs)
-      (hQ_agree hab ht₀_ab hsub t ht_ab)
-  have hP_deriv : ∀ t ∈ J, HasDerivWithinAt P (M₂₁ t * Q t + M₂₂ t * P t) J t := fun t ht ↦ by
-    refine (hasDerivWithinAt_rect_mul (hW t ht) (hQ_deriv t ht)).congr_deriv ?_
-    simp only [P, sub_eq_add_neg, Matrix.add_mul, Matrix.mul_add, Matrix.neg_mul, Matrix.mul_assoc]
-    abel
-  have hQt₀ : Q t₀ = 1 := by
-    have hBc : Continuous (clampedPath (A := A) (le_rfl : t₀ ≤ t₀)) :=
-      continuous_clampedPath le_rfl (hAc.mono (fun x hx ↦ by
-        rw [show x = t₀ from le_antisymm hx.2 hx.1]; exact ht₀))
-    have h_eq := hQ_agree (le_rfl : t₀ ≤ t₀) (left_mem_Icc.mpr le_rfl)
-      (fun x hx ↦ by rw [show x = t₀ from le_antisymm hx.2 hx.1]; exact ht₀)
-      t₀ (left_mem_Icc.mpr le_rfl)
-    exact h_eq.trans (linearPropagator_self_rect hBc t₀)
-  refine ⟨Q, P, ⟨hQ_deriv, hP_deriv⟩, hQt₀, by simp only [P, hQt₀, Matrix.mul_one],
-    fun t ht ↦ ?_, fun _ _ ↦ rfl⟩
-  have hsub : Icc (min t₀ t) (max t₀ t) ⊆ J :=
-    hJ.out (min_rec (fun _ ↦ ht₀) (fun _ ↦ ht)) (max_rec (fun _ ↦ ht₀) (fun _ ↦ ht))
-  have hBc : Continuous (clampedPath (A := A) (min_le_max : min t₀ t ≤ max t₀ t)) :=
-    continuous_clampedPath min_le_max (hAc.mono hsub)
-  exact isUnit_linearPropagator_rect hBc t t₀
+  obtain ⟨Q, P, hQP, hQ₀, hP₀, hunit, hEq⟩ :=
+    exists_isRadonLinearSolOn_of_isMatrixRiccatiSolOn_init hJ ht₀ h11 h12 hW 1 isUnit_one
+  refine ⟨Q, P, hQP, hQ₀, by simpa only [Matrix.mul_one] using hP₀, hunit, fun t ht ↦ ?_⟩
+  have hQd : IsUnit (Q t).det := (Matrix.isUnit_iff_isUnit_det _).1 (hunit t ht)
+  rw [hEq t ht, Matrix.mul_assoc, Matrix.nonsing_inv_mul _ hQd, Matrix.mul_one]
 
 /-- **Radon's Lemma (order-connected equivalence)**: for continuous `M₁₁, M₁₂` on an
 order-connected set `J` and `t₀ ∈ J`, `W` solves `ODE.IsMatrixRiccatiSolOn` on `J` with
@@ -573,7 +304,7 @@ theorem isRadonLinearSol_exp_smul (M₁₁ : Matrix n n ℝ) (M₁₂ : Matrix n
     have hexp_deriv : HasDerivAt (fun τ ↦ NormedSpace.exp ((τ - t₀) • M))
         (M * NormedSpace.exp ((t - t₀) • M)) t :=
       hasDerivAt_matrix_iff.2 fun i j ↦ hasDerivAt_exp_smul_entries M t₀ t i j
-    refine (hasDerivAt_rect_mul hexp_deriv
+    refine (hasDerivAt_matrix_mul hexp_deriv
       (hasDerivAt_const t (Matrix.fromRows Q₀ P₀))).congr_deriv ?_
     rw [Matrix.mul_zero, add_zero, Matrix.mul_assoc]
   refine ⟨hasDerivAt_fromBlocks_mul_iff_isRadonLinearSol.1 hY, ?_, ?_⟩

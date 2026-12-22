@@ -7,14 +7,18 @@ module
 
 public import PaperLib.Topology.LocallyCompactGroupLie.GleasonYamabe.ProjectiveLimit
 public import TauCeti.Geometry.Lie.AutomaticSmoothness
-public import TauCeti.Geometry.Lie.Subgroup.Embedded
-public import TauCeti.Geometry.Manifold.Algebra.Quotient
 public import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 public import TauCeti.Geometry.Manifold.Gluing.Basic
 public import TauCeti.RepresentationTheory.Compact.RepresentativeDensity
 public import Mathlib.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Topology.Metrizable.Uniformity
+import TauCeti.Geometry.Lie.Subgroup.Atlas
+import TauCeti.Geometry.Lie.Subgroup.LieGroup
+import TauCeti.Geometry.Manifold.Algebra.LieGroup
+import TauCeti.Geometry.Manifold.Algebra.SMul
+import TauCeti.Geometry.Manifold.Instances.Quotient
+import TauCeti.Topology.Covering.Quotient
 
 /-!
 # Lie-Quotient Kernels, Compact Peter–Weyl Approximation, and Kakutani–Kodaira Reduction
@@ -61,169 +65,15 @@ noncomputable def chartedSpaceOfCLE {E F G : Type*} [NormedAddCommGroup E] [Norm
     simp [cs.mem_chart_source x]
   chart_mem_atlas x := ⟨cs.chartAt x, cs.chart_mem_atlas x, rfl⟩
 
-/-- Auxiliary type wrapper to transport a `ChartedSpace` model without typeclass diamonds. -/
-private structure ModelCopy (G : Type*) where
-  val : G
-
-private def modelCopyEquiv (G : Type*) : ModelCopy G ≃ G where
-  toFun := ModelCopy.val
-  invFun := ModelCopy.mk
-  left_inv _ := rfl
-  right_inv _ := rfl
-
-private instance {G : Type*} [Group G] : Group (ModelCopy G) :=
-  (modelCopyEquiv G).group
-
-private instance {G : Type*} [TopologicalSpace G] : TopologicalSpace (ModelCopy G) :=
-  TopologicalSpace.induced ModelCopy.val ‹_›
-
-private def modelCopyContinuousMulEquiv (G : Type*) [Group G] [TopologicalSpace G] :
-    ModelCopy G ≃ₜ* G where
-  toFun := ModelCopy.val
-  invFun := ModelCopy.mk
-  left_inv _ := rfl
-  right_inv _ := rfl
-  map_mul' _ _ := rfl
-  continuous_toFun := continuous_induced_dom
-  continuous_invFun := continuous_induced_rng.mpr continuous_id
-
 /-- Any Hausdorff smooth real Lie group modeled on a finite-dimensional real normed space `E`
 satisfies `IsFiniteDimRealLieGroup G`. -/
 theorem isFiniteDimRealLieGroup_of_lieGroup {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [FiniteDimensional ℝ E] [Group G] [TopologicalSpace G] [T2Space G]
     [cs : ChartedSpace E G] [hLie : LieGroup 𝓘(ℝ, E) ∞ G] :
     IsFiniteDimRealLieGroup G := by
-  let d := Module.finrank ℝ E
-  let F := EuclideanSpace ℝ (Fin d)
-  let e : E ≃L[ℝ] F :=
-    (LinearEquiv.ofFinrankEq E F (by simp [d, F])).toContinuousLinearEquiv
-  have _ : IsManifold 𝓘(ℝ, E) ∞ G := hLie.toIsManifold
-  let equiv : ModelCopy G ≃ₜ* G := modelCopyContinuousMulEquiv G
-  let csF : ChartedSpace F G := chartedSpaceOfCLE cs e
-  let _ : ChartedSpace F (ModelCopy G) :=
-    let _ : ChartedSpace F G := csF
-    equiv.toHomeomorph.pullbackChartedSpace
-  have hman_copy : IsManifold 𝓘(ℝ, F) ∞ (ModelCopy G) := by
-    refine isManifold_of_contDiffOn 𝓘(ℝ, F) ∞ (ModelCopy G) ?_
-    rintro _ _ ⟨_, ⟨φ, hφ, rfl⟩, rfl⟩ ⟨_, ⟨ψ, hψ, rfl⟩, rfl⟩
-    have hcomp := (contDiffGroupoid ∞ 𝓘(ℝ, E)).compatible hφ hψ
-    have hcd : ContDiffOn ℝ ∞ (φ.symm ≫ₕ ψ) (φ.symm ≫ₕ ψ).source := by
-      simpa [contDiffGroupoid, mem_groupoid_of_pregroupoid, contDiffPregroupoid] using hcomp.1
-    have hsrc :
-        (((equiv.toHomeomorph.transOpenPartialHomeomorph
-            (φ ≫ₕ e.toHomeomorph.toOpenPartialHomeomorph)).symm ≫ₕ
-          equiv.toHomeomorph.transOpenPartialHomeomorph
-            (ψ ≫ₕ e.toHomeomorph.toOpenPartialHomeomorph)).source) ⊆
-        e.symm ⁻¹' (φ.symm ≫ₕ ψ).source := by
-      intro y hy
-      simpa [OpenPartialHomeomorph.trans_source, OpenPartialHomeomorph.symm_source,
-        Homeomorph.transOpenPartialHomeomorph, equiv, modelCopyContinuousMulEquiv] using hy
-    have h1 : ContDiffOn ℝ ∞ (fun y : F ↦ e ((φ.symm ≫ₕ ψ) (e.symm y)))
-        (((equiv.toHomeomorph.transOpenPartialHomeomorph
-            (φ ≫ₕ e.toHomeomorph.toOpenPartialHomeomorph)).symm ≫ₕ
-          equiv.toHomeomorph.transOpenPartialHomeomorph
-            (ψ ≫ₕ e.toHomeomorph.toOpenPartialHomeomorph)).source) :=
-      e.contDiff.contDiffOn.comp (hcd.comp e.symm.contDiff.contDiffOn hsrc) (mapsTo_univ _ _)
-    rw [modelWithCornersSelf_coe, modelWithCornersSelf_coe_symm, range_id, inter_univ]
-    refine h1.congr fun y _ ↦ ?_
-    simp [OpenPartialHomeomorph.trans_apply, Homeomorph.transOpenPartialHomeomorph, equiv,
-      modelCopyContinuousMulEquiv]
-  have hchartF : ∀ g : G, csF.chartAt g = cs.chartAt g ≫ₕ e.toHomeomorph.toOpenPartialHomeomorph :=
-    fun _ ↦ rfl
-  have hto : ContMDiff 𝓘(ℝ, F) 𝓘(ℝ, E) ∞ (equiv : ModelCopy G → G) := by
-    rw [contMDiff_iff]
-    refine ⟨equiv.continuous, fun x y ↦ ?_⟩
-    have hcd : ContDiffOn ℝ ∞ ((cs.chartAt (equiv x)).symm ≫ₕ cs.chartAt y)
-        ((cs.chartAt (equiv x)).symm ≫ₕ cs.chartAt y).source := by
-      have h := (contDiffGroupoid ∞ 𝓘(ℝ, E)).compatible
-        (cs.chart_mem_atlas (equiv x)) (cs.chart_mem_atlas y)
-      simpa [contDiffGroupoid, mem_groupoid_of_pregroupoid, contDiffPregroupoid] using h.1
-    have hsub :
-        (extChartAt 𝓘(ℝ, F) x).target ∩
-          (extChartAt 𝓘(ℝ, F) x).symm ⁻¹' (equiv ⁻¹' (extChartAt 𝓘(ℝ, E) y).source) ⊆
-        e.symm ⁻¹' ((cs.chartAt (equiv x)).symm ≫ₕ cs.chartAt y).source := by
-      intro z hz
-      refine ⟨?_, ?_⟩
-      · have hz1 : z ∈ (csF.chartAt x.val).target := by
-          simpa [extChartAt, Homeomorph.pullbackChartedSpace,
-            Homeomorph.transOpenPartialHomeomorph, equiv, modelCopyContinuousMulEquiv] using hz.1
-        rw [hchartF] at hz1
-        have hz1' : e.symm z ∈ (cs.chartAt x.val).target := by
-          simpa [OpenPartialHomeomorph.trans_target] using hz1
-        exact hz1'
-      · have hz2 : (csF.chartAt (equiv x)).symm z ∈ (cs.chartAt y).source := by
-          have h := hz.2
-          simp only [Set.mem_preimage, extChartAt, OpenPartialHomeomorph.extend_coe_symm,
-            OpenPartialHomeomorph.extend_source, modelWithCornersSelf_coe_symm, Function.comp_apply,
-            id_eq] at h
-          exact h
-        rw [hchartF] at hz2
-        have hz2' : (cs.chartAt (equiv x)).symm (e.symm z) ∈ (cs.chartAt y).source := by
-          simpa [OpenPartialHomeomorph.trans_apply] using hz2
-        exact hz2'
-    have h2 : ContDiffOn ℝ ∞
-        (fun z : F ↦ ((cs.chartAt (equiv x)).symm ≫ₕ cs.chartAt y) (e.symm z))
-        ((extChartAt 𝓘(ℝ, F) x).target ∩
-          (extChartAt 𝓘(ℝ, F) x).symm ⁻¹' (equiv ⁻¹' (extChartAt 𝓘(ℝ, E) y).source)) :=
-      hcd.comp e.symm.contDiff.contDiffOn hsub
-    refine h2.congr fun z _ ↦ ?_
-    change cs.chartAt y ((csF.chartAt x.val).symm z) =
-      cs.chartAt y ((cs.chartAt (equiv x)).symm (e.symm z))
-    rw [hchartF]
-    rfl
-  have hinv_map : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, F) ∞ (equiv.symm : G → ModelCopy G) := by
-    rw [contMDiff_iff]
-    refine ⟨equiv.symm.continuous, fun x y ↦ ?_⟩
-    have hcd : ContDiffOn ℝ ∞ ((cs.chartAt x).symm ≫ₕ cs.chartAt (equiv y))
-        ((cs.chartAt x).symm ≫ₕ cs.chartAt (equiv y)).source := by
-      have h := (contDiffGroupoid ∞ 𝓘(ℝ, E)).compatible
-        (cs.chart_mem_atlas x) (cs.chart_mem_atlas (equiv y))
-      simpa [contDiffGroupoid, mem_groupoid_of_pregroupoid, contDiffPregroupoid] using h.1
-    have hsub :
-        (extChartAt 𝓘(ℝ, E) x).target ∩
-          (extChartAt 𝓘(ℝ, E) x).symm ⁻¹' (equiv.symm ⁻¹' (extChartAt 𝓘(ℝ, F) y).source) ⊆
-        ((cs.chartAt x).symm ≫ₕ cs.chartAt (equiv y)).source := by
-      intro z hz
-      refine ⟨by simpa [extChartAt] using hz.1, ?_⟩
-      have hz2 : (cs.chartAt x).symm z ∈ (csF.chartAt (equiv y)).source := by
-        have h := hz.2
-        simp only [Set.mem_preimage, extChartAt, OpenPartialHomeomorph.extend_coe_symm,
-          OpenPartialHomeomorph.extend_source, modelWithCornersSelf_coe_symm, Function.comp_apply,
-          id_eq] at h
-        exact h
-      rw [hchartF] at hz2
-      have hz2' : (cs.chartAt x).symm z ∈ (cs.chartAt (equiv y)).source := by
-        simpa [OpenPartialHomeomorph.trans_source] using hz2
-      exact hz2'
-    have h2 : ContDiffOn ℝ ∞
-        (fun z : E ↦ e (((cs.chartAt x).symm ≫ₕ cs.chartAt (equiv y)) z))
-        ((extChartAt 𝓘(ℝ, E) x).target ∩
-          (extChartAt 𝓘(ℝ, E) x).symm ⁻¹' (equiv.symm ⁻¹' (extChartAt 𝓘(ℝ, F) y).source)) :=
-      e.contDiff.contDiffOn.comp (hcd.mono hsub) (mapsTo_univ _ _)
-    refine h2.congr fun z _ ↦ ?_
-    change (csF.chartAt y.val) ((cs.chartAt x).symm z) =
-      e (cs.chartAt (equiv y) ((cs.chartAt x).symm z))
-    rw [hchartF]
-    rfl
-  have hmul_copy : ContMDiff (𝓘(ℝ, F).prod 𝓘(ℝ, F)) 𝓘(ℝ, F) ∞
-      (fun p : ModelCopy G × ModelCopy G ↦ p.1 * p.2) := by
-    have heq : (fun p : ModelCopy G × ModelCopy G ↦ p.1 * p.2) =
-        equiv.symm ∘ (fun q : G × G ↦ q.1 * q.2) ∘ Prod.map equiv equiv := by
-      ext ⟨a, b⟩
-      rfl
-    rw [heq]
-    exact hinv_map.comp ((contMDiff_mul 𝓘(ℝ, E) ∞).comp (hto.prodMap hto))
-  have hinv_copy : ContMDiff 𝓘(ℝ, F) 𝓘(ℝ, F) ∞ (fun g : ModelCopy G ↦ g⁻¹) := by
-    have heq : (fun g : ModelCopy G ↦ g⁻¹) = equiv.symm ∘ (fun g : G ↦ g⁻¹) ∘ equiv := by
-      ext g
-      rfl
-    rw [heq]
-    exact hinv_map.comp ((contMDiff_inv 𝓘(ℝ, E) ∞).comp hto)
-  have hLie_copy : LieGroup (𝓡 d) ∞ (ModelCopy G) :=
-    { hman_copy with contMDiff_mul := hmul_copy, contMDiff_inv := hinv_copy }
-  have hT2_copy : T2Space (ModelCopy G) := equiv.isEmbedding.t2Space
-  have hCopy : IsFiniteDimRealLieGroup (ModelCopy G) := ⟨hT2_copy, d, inferInstance, hLie_copy⟩
-  exact hCopy.of_continuousMulEquiv equiv.symm
+  obtain ⟨atlas, hLie'⟩ :=
+    TauCeti.exists_chartedSpace_euclideanSpace_lieGroup (𝕜 := ℝ) (n := ∞) (E := E) G
+  exact ⟨inferInstance, Module.finrank ℝ E, atlas, hLie'⟩
 
 /-- **Cartan's closed subgroup theorem for `IsFiniteDimRealLieGroup`**: every closed subgroup of a
 finite-dimensional smooth real Lie group is itself a finite-dimensional smooth real Lie group. -/
@@ -235,13 +85,16 @@ theorem IsFiniteDimRealLieGroup.isClosed_subgroup {G : Type*} [Group G] [Topolog
   let _ := cs
   have _ : LieGroup (𝓡 d) ∞ G := hLie
   have _ : T2Space K := inferInstance
-  obtain ⟨data⟩ :=
-    TauCeti.Lie.nonempty_embeddedLieSubgroupData_lieSubalgebraOfSubgroup_of_isClosed
-      (I := 𝓡 d) hK
+  obtain ⟨_, Φ, _, h1, hslice, hΦ, hΦsymm⟩ :=
+    TauCeti.Lie.exists_isSliceChart_of_isClosed_subgroup (I := 𝓡 d) hK
   let E' := (TauCeti.Lie.lieSubalgebraOfSubgroup (I := 𝓡 d) K).toSubmodule
   have _ : FiniteDimensional ℝ E' := inferInstance
-  let _ := data.chartedSpace
-  have _ := data.lieGroup
+  let _ : ContinuousMul G := continuousMul_of_contMDiffMul (𝓡 d) ∞
+  let _ : ChartedSpace E' K := Subgroup.chartedSpaceOfIsSliceChart K Φ hslice h1
+  have _ : IsManifold 𝓘(ℝ, E') ∞ K :=
+    Subgroup.isManifold_chartedSpaceOfIsSliceChart K Φ hslice h1 hΦ hΦsymm
+  have _ : LieGroup 𝓘(ℝ, E') ∞ K :=
+    Subgroup.lieGroup_chartedSpaceOfIsSliceChart K Φ hslice h1 hΦ hΦsymm
   exact isFiniteDimRealLieGroup_of_lieGroup (E := E')
 
 /-- The product of two finite-dimensional smooth real Lie groups is a finite-dimensional smooth
@@ -314,7 +167,7 @@ theorem isFiniteDimRealLieGroup_of_openSubgroup {G : Type*} [Group G] [Topologic
         rw [← mul_assoc] at h1
         exact eq_mul_inv_of_mul_eq h1
       rw [heq]
-      exact U.mul_mem u₂.2 (U.inv_mem u₁.2)
+      exact U.mul_mem u₂.property (U.inv_mem u₁.property)
     let w : U := ⟨g₂⁻¹ * g₁, hmem⟩
     refine ⟨fun u ↦ w * u, (contMDiff_mul_left (I := 𝓡 d) (n := ∞) (a := w)).contMDiffAt,
       Eventually.of_forall fun u ↦ ?_⟩
@@ -331,7 +184,7 @@ theorem isFiniteDimRealLieGroup_of_openSubgroup {G : Type*} [Group G] [Topologic
     intro g
     let Wset : Set U := {u : U | g⁻¹ * (u : G) * g ∈ U}
     have hW_open : IsOpen Wset :=
-      U.isOpen.preimage ((continuous_const.mul continuous_subtype_val).mul continuous_const)
+      U.isOpen.preimage ((continuous_const.mul continuous_subtypeVal).mul continuous_const)
     let V : OpenSubgroup U :=
       { carrier := Wset
         isOpen' := hW_open
@@ -353,14 +206,14 @@ theorem isFiniteDimRealLieGroup_of_openSubgroup {G : Type*} [Group G] [Topologic
     let _ : ChartedSpace (EuclideanSpace ℝ (Fin d)) V := csV
     have _ : LieGroup (𝓡 d) ∞ V := hLieV
     let cHom : V →* U :=
-      { toFun := fun v ↦ ⟨g⁻¹ * ((v : U) : G) * g, v.2⟩
+      { toFun := fun v ↦ ⟨g⁻¹ * ((v : U) : G) * g, v.property⟩
         map_one' := Subtype.ext (by simp)
         map_mul' := fun a b ↦ Subtype.ext (by
           change g⁻¹ * ((a : G) * (b : G)) * g = (g⁻¹ * (a : G) * g) * (g⁻¹ * (b : G) * g)
           group) }
     have hc_cont : Continuous cHom := by
       refine Continuous.subtype_mk ?_ _
-      exact ((continuous_const.mul (continuous_subtype_val.comp continuous_subtype_val)).mul
+      exact ((continuous_const.mul (continuous_subtypeVal.comp continuous_subtypeVal)).mul
         continuous_const)
     have hc_smooth : ContMDiff (𝓡 d) (𝓡 d) ∞ cHom :=
       TauCeti.Lie.contMDiff_of_continuous_monoidHom (I := 𝓡 d) (I' := 𝓡 d) cHom hc_cont
@@ -371,10 +224,10 @@ theorem isFiniteDimRealLieGroup_of_openSubgroup {G : Type*} [Group G] [Topologic
         hc_smooth.comp ψ.symm.contMDiff
       have h1_mem : (1 : U) ∈ (V : TopologicalSpace.Opens U) := V.one_mem
       have hsub_at : ContMDiffAt (𝓡 d) (𝓡 d) ∞
-          (fun x : (V : TopologicalSpace.Opens U) ↦ c x.1) ⟨1, h1_mem⟩ := by
+          (fun x : (V : TopologicalSpace.Opens U) ↦ c x.val) ⟨1, h1_mem⟩ := by
         refine (hcomp_opens ⟨1, h1_mem⟩).congr_of_eventuallyEq (Eventually.of_forall fun x ↦ ?_)
-        change c x.1 = cHom (ψ.symm x)
-        have hx : x.1 ∈ V := x.2
+        change c x.val = cHom (ψ.symm x)
+        have hx : x.val ∈ V := x.property
         simp only [c, hx, ↓reduceDIte]
         rw [Homeomorph.coe_pullbackDiffeomorph_symm]
         rfl
@@ -463,9 +316,19 @@ theorem IsFiniteDimRealLieGroup.quotient_discrete {G : Type*} [Group G] [Topolog
   have _ : IsTopologicalGroup G := hLie.isTopologicalGroup
   have _ : LocallyCompactSpace G := ChartedSpace.locallyCompactSpace (EuclideanSpace ℝ (Fin d)) G
   have _ : IsClosed (N : Set G) := N.isClosed_of_discreteTopology
-  have _ : T2Space (G ⧸ N) := inferInstance
-  exact ⟨inferInstance, d, inferInstance,
-    Subgroup.instLieGroupDiscreteQuotient (I := 𝓡 d) (n := ∞) N⟩
+  have hloc := N.isLocalHomeomorph_quotientMk
+  let csQ : ChartedSpace (EuclideanSpace ℝ (Fin d)) (G ⧸ N) :=
+    hloc.chartedSpace QuotientGroup.mk_surjective
+  let _ : ChartedSpace (EuclideanSpace ℝ (Fin d)) (G ⧸ N) := csQ
+  have _ : IsManifold (𝓡 d) ∞ (G ⧸ N) :=
+    hloc.isManifold_of_rightInverse QuotientGroup.mk_surjective.hasRightInverse.choose_spec
+      (MulAction.contMDiffTransitions_quotientMk (G := N.op) (M := G))
+  have hdiff : IsLocalDiffeomorph (𝓡 d) (𝓡 d) ∞ (QuotientGroup.mk (s := N)) :=
+    hloc.isLocalDiffeomorph_chartedSpaceOfRightInverse (I := 𝓡 d) (n := ∞)
+      QuotientGroup.mk_surjective.hasRightInverse.choose_spec
+      (MulAction.contMDiffTransitions_quotientMk (G := N.op) (M := G))
+  exact ⟨inferInstance, d, csQ,
+    hdiff.lieGroup (QuotientGroup.mk' N) QuotientGroup.mk_surjective⟩
 
 end LieGroupBridges
 
@@ -623,7 +486,7 @@ theorem Subgroup.IsLieQuotientKernel.inf {G : Type*} [Group G] [TopologicalSpace
               have h2 : x'' = x := hEmb.injective (congrArg Subtype.val hxx'')
               exact hx' (h1 ▸ h2 ▸ hx'')
           rw [← isClosed_compl_iff, heq]
-          exact hcl.preimage continuous_subtype_val
+          exact hcl.preimage continuous_subtypeVal
         exact (Equiv.ofBijective φ.rangeRestrict hbij).continuous_symm_iff.mpr hopen }
   exact ⟨hinf_comp, hNormal, hRangeLie.of_continuousMulEquiv e⟩
 
@@ -640,15 +503,15 @@ theorem admitsLieApproximation_of_forall_exists_isLieQuotientKernel {G : Type u}
     exact ⟨OrderDual.toDual ⟨N, hN⟩⟩
   have hDir : IsDirected J (· ≤ ·) := by
     refine ⟨fun a b ↦ ?_⟩
-    let Na := (OrderDual.ofDual a).1
-    let Nb := (OrderDual.ofDual b).1
-    have ha : Na.IsLieQuotientKernel := (OrderDual.ofDual a).2
-    have hb : Nb.IsLieQuotientKernel := (OrderDual.ofDual b).2
+    let Na := (OrderDual.ofDual a).val
+    let Nb := (OrderDual.ofDual b).val
+    have ha : Na.IsLieQuotientKernel := (OrderDual.ofDual a).property
+    have hb : Nb.IsLieQuotientKernel := (OrderDual.ofDual b).property
     refine ⟨OrderDual.toDual ⟨Na ⊓ Nb, Subgroup.IsLieQuotientKernel.inf ha hb⟩, ?_, ?_⟩
     · exact (inf_le_left : Na ⊓ Nb ≤ Na)
     · exact (inf_le_right : Na ⊓ Nb ≤ Nb)
-  let tower : J → Subgroup G := fun j ↦ (OrderDual.ofDual j).1
-  have hLie : ∀ j : J, (tower j).IsLieQuotientKernel := fun j ↦ (OrderDual.ofDual j).2
+  let tower : J → Subgroup G := fun j ↦ (OrderDual.ofDual j).val
+  have hLie : ∀ j : J, (tower j).IsLieQuotientKernel := fun j ↦ (OrderDual.ofDual j).property
   have hAnti : Antitone tower := fun _ _ hab ↦ hab
   have hInf : (⨅ j, tower j) = ⊥ := by
     refine eq_bot_iff.mpr fun g hg ↦ ?_
@@ -680,43 +543,45 @@ theorem peterWeyl_exists_isLieQuotientKernel_subset_nhds {G : Type*} [Group G]
     obtain ⟨n, π, hπ, hneq⟩ := TauCeti.exists_contRepresentation_apply_ne (𝕜 := ℝ) g 1 hne
     exact ⟨n, π, hπ, by simpa [map_one] using hneq⟩
   choose dim rep hrep_cont hrep_ne using hcov
-  let V : ↥(Wᶜ : Set G) → Set G := fun g ↦ {x : G | rep g.1 g.2 x ≠ 1}
+  let V : ↥(Wᶜ : Set G) → Set G := fun g ↦ {x : G | rep g.val g.property x ≠ 1}
   have hV_open : ∀ g : ↥(Wᶜ : Set G), IsOpen (V g) := fun g ↦
-    isClosed_singleton.isOpen_compl.preimage (hrep_cont g.1 g.2)
+    isClosed_singleton.isOpen_compl.preimage (hrep_cont g.val g.property)
   have hV_cover : Wᶜ ⊆ ⋃ g : ↥(Wᶜ : Set G), V g := fun x hx ↦
     Set.mem_iUnion.mpr ⟨⟨x, hx⟩, hrep_ne x hx⟩
   obtain ⟨s, hs⟩ := hcomp_W.elim_finite_subcover V hV_open hV_cover
-  have hker_sub : ∀ g : G, (∀ i ∈ s, rep i.1 i.2 g = 1) → g ∈ U := by
+  have hker_sub : ∀ g : G, (∀ i ∈ s, rep i.val i.property g = 1) → g ∈ U := by
     intro g hall
     apply hWU
     by_contra hgW
     obtain ⟨i, hi, hgi⟩ := Set.mem_iUnion₂.mp (hs hgW)
     exact hgi (hall i hi)
-  let R := ∀ i : s, (EuclideanSpace ℝ (Fin (dim i.1.1 i.1.2)) →L[ℝ]
-    EuclideanSpace ℝ (Fin (dim i.1.1 i.1.2)))
+  let R := ∀ i : s, (EuclideanSpace ℝ (Fin (dim i.val.val i.val.property)) →L[ℝ]
+    EuclideanSpace ℝ (Fin (dim i.val.val i.val.property)))
   let Φ : G →* Rˣ :=
     { toFun := fun g ↦
-        { val := fun i ↦ rep i.1.1 i.1.2 g
-          inv := fun i ↦ rep i.1.1 i.1.2 g⁻¹
+        { val := fun i ↦ rep i.val.val i.val.property g
+          inv := fun i ↦ rep i.val.val i.val.property g⁻¹
           val_inv := by
             funext i
-            change rep i.1.1 i.1.2 g * rep i.1.1 i.1.2 g⁻¹ = 1
-            rw [← map_mul (rep i.1.1 i.1.2), mul_inv_cancel, map_one (rep i.1.1 i.1.2)]
+            change rep i.val.val i.val.property g * rep i.val.val i.val.property g⁻¹ = 1
+            rw [← map_mul (rep i.val.val i.val.property), mul_inv_cancel, map_one
+                (rep i.val.val i.val.property)]
           inv_val := by
             funext i
-            change rep i.1.1 i.1.2 g⁻¹ * rep i.1.1 i.1.2 g = 1
-            rw [← map_mul (rep i.1.1 i.1.2), inv_mul_cancel, map_one (rep i.1.1 i.1.2)] }
+            change rep i.val.val i.val.property g⁻¹ * rep i.val.val i.val.property g = 1
+            rw [← map_mul (rep i.val.val i.val.property), inv_mul_cancel, map_one
+                (rep i.val.val i.val.property)] }
       map_one' := by
         apply Units.ext
         funext i
-        exact map_one (rep i.1.1 i.1.2)
+        exact map_one (rep i.val.val i.val.property)
       map_mul' := fun g h ↦ by
         apply Units.ext
         funext i
-        exact map_mul (rep i.1.1 i.1.2) g h }
+        exact map_mul (rep i.val.val i.val.property) g h }
   have hΦ_cont : Continuous Φ := by
     rw [Units.isOpenEmbedding_val.isEmbedding.continuous_iff]
-    exact continuous_pi fun i ↦ hrep_cont i.1.1 i.1.2
+    exact continuous_pi fun i ↦ hrep_cont i.val.val i.val.property
   have hker_U : (Φ.ker : Set G) ⊆ U := by
     intro g hg
     refine hker_sub g fun i hi ↦ ?_
@@ -881,14 +746,14 @@ private theorem exists_compact_symm_nhd_conj {G : Type*} [Group G] [TopologicalS
       exact ⟨A, B, hA_open, hcA, hB_open, h1B, fun a ha b hb ↦
         hAB (Set.mk_mem_prod (hAA₀ ha) (hBB₀ hb))⟩
     choose A B hA_open hcA hB_open h1B hAB using hpt
-    have hcov : C ⊆ ⋃ c : C, A c.1 c.2 := fun c hc ↦ Set.mem_iUnion.mpr ⟨⟨c, hc⟩, hcA c hc⟩
-    obtain ⟨s, hs⟩ := hC.elim_finite_subcover (fun c : C ↦ A c.1 c.2)
-      (fun c ↦ hA_open c.1 c.2) hcov
-    refine ⟨⋂ c ∈ s, B c.1 c.2, (Filter.biInter_mem s.finite_toSet).mpr
-      fun c _ ↦ (hB_open c.1 c.2).mem_nhds (h1B c.1 c.2), ?_⟩
+    have hcov : C ⊆ ⋃ c : C, A c.val c.property := fun c hc ↦ Set.mem_iUnion.mpr ⟨⟨c, hc⟩, hcA c hc⟩
+    obtain ⟨s, hs⟩ := hC.elim_finite_subcover (fun c : C ↦ A c.val c.property)
+      (fun c ↦ hA_open c.val c.property) hcov
+    refine ⟨⋂ c ∈ s, B c.val c.property, (Filter.biInter_mem s.finite_toSet).mpr
+      fun c _ ↦ (hB_open c.val c.property).mem_nhds (h1B c.val c.property), ?_⟩
     intro c hc x hx
     obtain ⟨d, hds, hcd⟩ := Set.mem_iUnion₂.mp (hs hc)
-    exact hAB d.1 d.2 c hcd x (Set.mem_iInter₂.mp hx d hds)
+    exact hAB d.val d.property c hcd x (Set.mem_iInter₂.mp hx d hds)
   obtain ⟨W₀, hW₀_nhds, hW₀_conj⟩ := hconj_nhds
   obtain ⟨K, hK_comp, hK_nhds⟩ := exists_compact_mem_nhds (1 : G)
   have htarget : K ∩ U₁ ∩ W₀ ∈ 𝓝 (1 : G) :=
@@ -950,25 +815,25 @@ theorem exists_compact_normal_metrizable_quotient {G : Type*} [Group G] [Topolog
   let p0 : P := ⟨Classical.choose hbase_ex, (Classical.choose_spec hbase_ex).1,
     (Classical.choose_spec hbase_ex).2.1, (Classical.choose_spec hbase_ex).2.2.1⟩
   let stepFn : ℕ → P → P := fun n prev ↦
-    let h := hstep n prev.1 prev.2.2.1
+    let h := hstep n prev.val prev.property.2.1
     ⟨Classical.choose h, (Classical.choose_spec h).1,
       (Classical.choose_spec h).2.1, (Classical.choose_spec h).2.2.1⟩
   let build : ℕ → P := Nat.rec p0 stepFn
-  let V : ℕ → Set G := fun n ↦ (build n).1
-  have hV_comp : ∀ n, IsCompact (V n) := fun n ↦ (build n).2.1
-  have hV_nhds : ∀ n, V n ∈ 𝓝 (1 : G) := fun n ↦ (build n).2.2.1
-  have hV_symm : ∀ n, (V n)⁻¹ = V n := fun n ↦ (build n).2.2.2
+  let V : ℕ → Set G := fun n ↦ (build n).val
+  have hV_comp : ∀ n, IsCompact (V n) := fun n ↦ (build n).property.1
+  have hV_nhds : ∀ n, V n ∈ 𝓝 (1 : G) := fun n ↦ (build n).property.2.1
+  have hV_symm : ∀ n, (V n)⁻¹ = V n := fun n ↦ (build n).property.2.2
   have hV0_sub : V 0 ⊆ U := by
     intro x hx
     have hx' : x ∈ Classical.choose hbase_ex := hx
     have hspec := Classical.choose_spec hbase_ex
     exact hspec.2.2.2.1 (by simpa using Set.mul_mem_mul hx' (mem_of_mem_nhds hspec.2.1))
   have hV_succ_sub : ∀ n, V (n + 1) ⊆ V n := fun n ↦
-    (Classical.choose_spec (hstep n (build n).1 (build n).2.2.1)).2.2.2.1
+    (Classical.choose_spec (hstep n (build n).val (build n).property.2.1)).2.2.2.1
   have hV_succ_mul : ∀ n, V (n + 1) * V (n + 1) ⊆ V n := fun n ↦
-    (Classical.choose_spec (hstep n (build n).1 (build n).2.2.1)).2.2.2.2.1
+    (Classical.choose_spec (hstep n (build n).val (build n).property.2.1)).2.2.2.2.1
   have hV_succ_conj : ∀ n, ∀ c ∈ C n, ∀ x ∈ V (n + 1), c * x * c⁻¹ ∈ V n := fun n ↦
-    (Classical.choose_spec (hstep n (build n).1 (build n).2.2.1)).2.2.2.2.2
+    (Classical.choose_spec (hstep n (build n).val (build n).property.2.1)).2.2.2.2.2
   have hV_anti : Antitone V := antitone_nat_of_succ_le hV_succ_sub
   let K : Subgroup G :=
     { carrier := ⋂ n : ℕ, V n
@@ -1110,17 +975,17 @@ theorem exists_isLieQuotientKernel_of_quotient {G : Type*} [Group G] [Topologica
       exact ⟨W, hW_open, hC_comp.of_isClosed_subset isClosed_closure
         (closure_minimal hWC hC_comp.isClosed), ⟨g, hgW, rfl⟩⟩
     choose W hW_open hW_comp hqW using hcov
-    have hM_cov : (M : Set (G ⧸ K)) ⊆ ⋃ q : M, π '' W q.1 q.2 :=
+    have hM_cov : (M : Set (G ⧸ K)) ⊆ ⋃ q : M, π '' W q.val q.property :=
       fun q hq ↦ Set.mem_iUnion.mpr ⟨⟨q, hq⟩, hqW q hq⟩
-    obtain ⟨s, hs⟩ := hM_comp_set.elim_finite_subcover (fun q : M ↦ π '' W q.1 q.2)
-      (fun q ↦ QuotientGroup.isOpenMap_coe _ (hW_open q.1 q.2)) hM_cov
-    have hN_sub : (N : Set G) ⊆ ⋃ q ∈ s, closure (W q.1 q.2) * (K : Set G) := by
+    obtain ⟨s, hs⟩ := hM_comp_set.elim_finite_subcover (fun q : M ↦ π '' W q.val q.property)
+      (fun q ↦ QuotientGroup.isOpenMap_coe _ (hW_open q.val q.property)) hM_cov
+    have hN_sub : (N : Set G) ⊆ ⋃ q ∈ s, closure (W q.val q.property) * (K : Set G) := by
       intro g hg
       obtain ⟨q, hqs, x, hxW, hxq⟩ := Set.mem_iUnion₂.mp (hs hg)
       have hxk : x⁻¹ * g ∈ K := QuotientGroup.eq.mp hxq
       refine Set.mem_iUnion₂.mpr ⟨q, hqs, x, subset_closure hxW, x⁻¹ * g, hxk, by simp⟩
-    have hbig : IsCompact (⋃ q ∈ s, closure (W q.1 q.2) * (K : Set G)) :=
-      s.isCompact_biUnion fun q _ ↦ (hW_comp q.1 q.2).mul hK_comp_set
+    have hbig : IsCompact (⋃ q ∈ s, closure (W q.val q.property) * (K : Set G)) :=
+      s.isCompact_biUnion fun q _ ↦ (hW_comp q.val q.property).mul hK_comp_set
     exact hbig.of_isClosed_subset hN_closed hN_sub
   have hN_comp : CompactSpace N := isCompact_iff_compactSpace.mp hN_comp_set
   have _ : M.Normal := hM.normal

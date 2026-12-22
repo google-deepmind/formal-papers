@@ -61,6 +61,11 @@ groups without large proper subgroups.
   `Finset.exists_dense_tupleAddConvolution_zmod7_witness`,
   `Finset.exists_dense_tupleAddConvolution_nontrivial_witness`: non-vacuity and sharpness
   witnesses.
+
+## References
+
+* Sam Chow, Zi Li Lim, Akshat Mudgal, *Generalised Fermat equations in dense variables over
+  finite fields and rings*, arXiv:2601.00135 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -190,11 +195,11 @@ theorem maxProperSubgroupCard_zmod_six :
     have hcard : Nat.card H = 3 := by
       let S : Finset (ZMod 6) := {0, 2, 4}
       have hbij : H ≃ S :=
-        { toFun := fun x ↦ ⟨x.1, by
-            have hx : x.1 = 0 ∨ x.1 = 2 ∨ x.1 = 4 := x.2
+        { toFun := fun x ↦ ⟨x.val, by
+            have hx : x.val = 0 ∨ x.val = 2 ∨ x.val = 4 := x.property
             rcases hx with hx | hx | hx <;> simp [S, hx]⟩
-          invFun := fun x ↦ ⟨x.1, by
-            have hx := x.2; simp only [S, mem_insert, mem_singleton] at hx; exact hx⟩
+          invFun := fun x ↦ ⟨x.val, by
+            have hx := x.property; simp only [S, mem_insert, mem_singleton] at hx; exact hx⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
       rw [Nat.card_congr hbij, Nat.card_eq_fintype_card, Fintype.card_coe]; decide
@@ -325,8 +330,9 @@ private lemma popularAdd_sum_min_sub_le_aux
       obtain ⟨b₀, hb₀⟩ := hB
       have hB_le_H : #B ≤ Nat.card H := by
         have hinj : Function.Injective
-            (fun b : B ↦ (⟨b.1 - b₀, hdiff_mem b.1 b.2 b₀ hb₀⟩ : H)) := fun b₁ b₂ h12 ↦ by
-          have hval : b₁.1 - b₀ = b₂.1 - b₀ := congrArg (fun z : H ↦ (z : G)) h12
+            (fun b : B ↦ (⟨b.val - b₀, hdiff_mem b.val b.property b₀ hb₀⟩ : H)) :=
+              fun b₁ b₂ h12 ↦ by
+          have hval : b₁.val - b₀ = b₂.val - b₀ := congrArg (fun z : H ↦ (z : G)) h12
           exact Subtype.ext (sub_left_inj.mp hval)
         have hle := Nat.card_le_card_of_injective _ hinj
         rwa [Nat.card_eq_fintype_card, Fintype.card_coe] at hle

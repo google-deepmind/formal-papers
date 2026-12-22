@@ -975,11 +975,11 @@ private lemma lintegral_quadrant_eq_tsum {σ α β : ℝ} (hα : 0 < α) (hβ : 
       have hg := (summable_geometric_of_lt_one (Real.exp_pos _).le hlt).mul_left
         (Real.exp (-(t + u)))
       refine hg.congr fun p ↦ ?_
-      rw [← Real.exp_nat_mul, ← Real.exp_add]; congr 1; push_cast; ring
+      rw [← Real.exp_natCast_mul, ← Real.exp_add]; congr 1; push_cast; ring
     have hs2 : Summable fun q : ℕ ↦ Real.exp (-(q : ℝ) * (α * t + β * u)) := by
       have hlt : Real.exp (-(α * t + β * u)) < 1 := Real.exp_lt_one_iff.mpr (by linarith)
       refine (summable_geometric_of_lt_one (Real.exp_pos _).le hlt).congr fun q ↦ ?_
-      rw [← Real.exp_nat_mul]; congr 1; ring
+      rw [← Real.exp_natCast_mul]; congr 1; ring
     have h1 : ENNReal.ofReal (phiMinus (t + u) / (t + u)) =
         ∑' p : ℕ, ENNReal.ofReal (Real.exp (-((p + 1 : ℕ) : ℝ) * (t + u))) := by
       rw [phiMinus_div_eq_tsum htu,

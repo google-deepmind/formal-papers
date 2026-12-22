@@ -62,6 +62,11 @@ characterizes 2-jet equivalence.
   `Dynamics.exists_hasMatchingTwoJetVia_shearParabola`,
   `Dynamics.not_exists_hasMatchingTwoJetVia_parabola_steepParabola`:
   positive and negative witnesses on $\mathbb{R} \times \mathbb{R}$.
+
+## References
+
+* Gil Bor, Mark Spivakovsky, Serge Tabachnikov, *Cusps of caustics by reflection in ellipses*,
+  arXiv:2406.11074 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

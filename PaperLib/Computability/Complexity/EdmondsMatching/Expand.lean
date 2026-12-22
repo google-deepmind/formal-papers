@@ -2,6 +2,10 @@ module
 
 public import PaperLib.Computability.Complexity.EdmondsMatching.Hierarchy
 import Mathlib.Data.List.GetD
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.Set
+import Mathlib.Tactic.Tauto
 
 /-!
 # Edmonds' Maximum Weight Matching Algorithm: Blossom Expansion (Case 1)
@@ -87,11 +91,11 @@ private theorem list_split_two {α : Type*} (l : List α) {m k : ℕ}
     (hmk : m < k) (hk : k < l.length) :
     ∃ lA lB lC, l = lA ++ l[m] :: lB ++ l[k] :: lC := by
   have h1 : l = l.take m ++ l[m] :: l.drop (m + 1) := by
-    rw [List.cons_getElem_drop_succ (h := hmk.trans hk), List.take_append_drop]
+    rw [List.getElem_cons_drop (h := hmk.trans hk), List.take_append_drop]
   have hkm : k - (m + 1) < (l.drop (m + 1)).length := by simp; omega
   have h2 : l.drop (m + 1) = (l.drop (m + 1)).take (k - (m + 1)) ++
       (l.drop (m + 1))[k - (m + 1)] :: (l.drop (m + 1)).drop (k - (m + 1) + 1) := by
-    rw [List.cons_getElem_drop_succ (h := hkm), List.take_append_drop]
+    rw [List.getElem_cons_drop (h := hkm), List.take_append_drop]
   have hget : (l.drop (m + 1))[k - (m + 1)] = l[k] := by
     simp only [List.getElem_drop]; congr 1; omega
   rw [hget] at h2

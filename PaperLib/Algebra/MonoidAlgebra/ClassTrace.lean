@@ -6,7 +6,9 @@ public import PaperLib.GroupTheory.Geometric.WreathProduct.Amenability
 public import PaperLib.GroupTheory.Geometric.WreathProduct.Base
 public import PaperLib.GroupTheory.Geometric.WreathProduct.Basic
 public import PaperLib.GroupTheory.Geometric.WreathProduct.ICC
-public import TauCeti.Algebra.MonoidAlgebra.Augmentation
+public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
+public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Nilpotent
+public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Quotient
 public import TauCeti.Algebra.MonoidAlgebra.Basic
 public import TauCeti.RepresentationTheory.CharacterTable.ClassSum.Basis
 
@@ -191,11 +193,11 @@ theorem classTraceLinearMap_mk_one (x : MonoidAlgebra R G) :
     classTraceLinearMap R G x (ConjClasses.mk 1) = x.coeff 1 := by
   induction x using MonoidAlgebra.induction_linear with
   | zero => simp
-  | add x y hx hy => rw [map_add, Finsupp.add_apply, hx, hy, coeff_add, Finsupp.add_apply]
+  | add x y hx hy => rw [map_add, add_apply, hx, hy, coeff_add, add_apply]
   | single g r =>
     classical
     rw [classTraceLinearMap_single, coeff_single, Finsupp.single_apply, Finsupp.single_apply]
-    simp
+    simp [eq_comm (a := (1 : G))]
 
 /-- Summing all coordinates of `classTraceLinearMap R G x` recovers the augmentation
 `TauCeti.MonoidAlgebra.augmentation R G x`. -/
@@ -227,11 +229,11 @@ variable (R : Type*) [Semiring R] {G : Type*} [Group G]
 /-- The **finite conjugacy-class sum** `∑_{g ∈ C} 1_R · g` in `MonoidAlgebra R G` attached to a
 finite conjugacy class `C : {C : ConjClasses G // C.carrier.Finite}` of an arbitrary group `G`. -/
 noncomputable def fcClassSum (C : {C : ConjClasses G // C.carrier.Finite}) : MonoidAlgebra R G :=
-  ∑ g ∈ C.2.toFinset, single g (1 : R)
+  ∑ g ∈ C.property.toFinset, single g (1 : R)
 
 /-- Explicit finite-sum definition of `MonoidAlgebra.fcClassSum`. -/
 theorem fcClassSum_def (C : {C : ConjClasses G // C.carrier.Finite}) :
-    fcClassSum R C = ∑ g ∈ C.2.toFinset, single g (1 : R) := by
+    fcClassSum R C = ∑ g ∈ C.property.toFinset, single g (1 : R) := by
   rfl
 
 variable {R}
@@ -241,21 +243,21 @@ otherwise. -/
 @[simp, grind =]
 theorem coeff_fcClassSum [DecidableEq (ConjClasses G)]
     (C : {C : ConjClasses G // C.carrier.Finite}) (g : G) :
-    (fcClassSum R C).coeff g = if ConjClasses.mk g = C.1 then 1 else 0 := by
+    (fcClassSum R C).coeff g = if ConjClasses.mk g = C.val then 1 else 0 := by
   classical
-  rw [fcClassSum_def, coeff_sum, Finsupp.finsetSum_apply]
+  rw [fcClassSum_def, coeff_sum, sum_apply]
   simp only [coeff_single, Finsupp.single_apply]
-  by_cases hg : ConjClasses.mk g = C.1
+  by_cases hg : ConjClasses.mk g = C.val
   · rw [ite_eq_left hg, Finset.sum_eq_single g]
     · simp
     · intro b _ hbg
-      exact ite_eq_right hbg
+      exact ite_eq_right hbg.symm
     · intro hnot
-      exact absurd (C.2.mem_toFinset.mpr (ConjClasses.mem_carrier_iff_mk_eq.mpr hg)) hnot
+      exact absurd (C.property.mem_toFinset.mpr (ConjClasses.mem_carrier_iff_mk_eq.mpr hg)) hnot
   · rw [ite_eq_right hg]
     refine Finset.sum_eq_zero fun b hb ↦ ite_eq_right fun hbg ↦ hg ?_
-    rw [← hbg, ← ConjClasses.mem_carrier_iff_mk_eq]
-    exact C.2.mem_toFinset.mp hb
+    rw [hbg, ← ConjClasses.mem_carrier_iff_mk_eq]
+    exact C.property.mem_toFinset.mp hb
 
 /-- The finite conjugacy-class sum of the identity class `ConjClasses.mk 1` is `1`. -/
 @[simp]
@@ -264,12 +266,12 @@ theorem fcClassSum_mk_one :
       ConjClasses.finite_carrier_mk_iff.mpr (one_mem (Group.fcCenter G))⟩ = 1 := by
   classical
   ext g
-  simp [one_def, Finsupp.single_apply, eq_comm]
+  simp [one_def, Finsupp.single_apply]
 
 /-- On a finite group `G`, `fcClassSum R C` agrees with `TauCeti.classSum R C.1`. -/
 theorem fcClassSum_eq_classSum [Fintype G] [DecidableEq G]
     (C : {C : ConjClasses G // C.carrier.Finite}) :
-    fcClassSum R C = TauCeti.classSum R C.1 := by
+    fcClassSum R C = TauCeti.classSum R C.val := by
   ext g
   rw [coeff_fcClassSum, TauCeti.classSum_coeff]
 
@@ -444,10 +446,12 @@ theorem mem_commutatorSubmodule_iff_classTraceLinearMap_eq_zero {x : MonoidAlgeb
 /-- Naturality of `cyclicQuotientClassTraceEquiv` along a group homomorphism `f : G →* H`. -/
 theorem cyclicQuotientClassTraceEquiv_map {H : Type*} [Group H] (f : G →* H)
     (q : TauCeti.cyclicQuotient R (MonoidAlgebra R G)) :
-    cyclicQuotientClassTraceEquiv R H (TauCeti.cyclicQuotientMap (mapDomainAlgHom R R f) q) =
+    cyclicQuotientClassTraceEquiv R H (TauCeti.cyclicQuotientMap R (mapDomainAlgHom R R f) q) =
       Finsupp.mapDomain (ConjClasses.map f) (cyclicQuotientClassTraceEquiv R G q) := by
   obtain ⟨x, rfl⟩ := TauCeti.cyclicQuotientMk_surjective R (MonoidAlgebra R G) q
-  rw [TauCeti.cyclicQuotientMap_mk, cyclicQuotientClassTraceEquiv_mk,
+  simp only [TauCeti.cyclicQuotientMk_def, Submodule.mkQ_apply]
+  rw [TauCeti.cyclicQuotientMap_mk]
+  simp only [← Submodule.mkQ_apply, ← TauCeti.cyclicQuotientMk_def,
     cyclicQuotientClassTraceEquiv_mk, mapDomainAlgHom_apply, classTraceLinearMap_mapDomain]
 
 end HattoriStallings
@@ -539,18 +543,18 @@ theorem fcClassSumCenter_mk_one :
 private noncomputable def centerFCClassFinset (z : Subalgebra.center R (MonoidAlgebra R G)) :
     Finset {C : ConjClasses G // C.carrier.Finite} := by
   classical
-  exact z.1.coeff.support.attach.image fun g ↦
-    ⟨ConjClasses.mk g.1,
+  exact z.val.coeff.support.attach.image fun g ↦
+    ⟨ConjClasses.mk g.val,
       ConjClasses.finite_carrier_mk_iff.mpr
-        (PaperLib.MonoidAlgebra.support_subset_fcCenter_of_mem_center z.2 g.2)⟩
+        (PaperLib.MonoidAlgebra.support_subset_fcCenter_of_mem_center z.property g.property)⟩
 
 private theorem mem_centerFCClassFinset_of_ne_zero (z : Subalgebra.center R (MonoidAlgebra R G))
     (C : {C : ConjClasses G // C.carrier.Finite})
-    (hC : TauCeti.centerToConjClasses z C.1 ≠ 0) :
+    (hC : TauCeti.centerToConjClasses z C.val ≠ 0) :
     C ∈ centerFCClassFinset z := by
   classical
-  obtain ⟨g, hg⟩ := ConjClasses.exists_rep C.1
-  have hgz : z.1.coeff g ≠ 0 := by
+  obtain ⟨g, hg⟩ := ConjClasses.exists_rep C.val
+  have hgz : z.val.coeff g ≠ 0 := by
     rwa [← hg, TauCeti.centerToConjClasses_mk] at hC
   refine Finset.mem_image.mpr ⟨⟨g, Finsupp.mem_support_iff.mpr hgz⟩, Finset.mem_attach _ _, ?_⟩
   exact Subtype.ext hg
@@ -563,21 +567,21 @@ noncomputable def centerToFinsuppFCClass :
     Subalgebra.center R (MonoidAlgebra R G) →ₗ[R]
       ({C : ConjClasses G // C.carrier.Finite} →₀ R) where
   toFun z := Finsupp.onFinset (centerFCClassFinset z)
-    (fun C ↦ TauCeti.centerToConjClasses z C.1)
+    (fun C ↦ TauCeti.centerToConjClasses z C.val)
     (mem_centerFCClassFinset_of_ne_zero z)
   map_add' z w := by
     ext C
-    obtain ⟨g, hg⟩ := ConjClasses.exists_rep C.1
+    obtain ⟨g, hg⟩ := ConjClasses.exists_rep C.val
     simp [← hg]
   map_smul' r z := by
     ext C
-    obtain ⟨g, hg⟩ := ConjClasses.exists_rep C.1
+    obtain ⟨g, hg⟩ := ConjClasses.exists_rep C.val
     simp [← hg]
 
 @[simp]
 theorem centerToFinsuppFCClass_apply (z : Subalgebra.center R (MonoidAlgebra R G))
     (C : {C : ConjClasses G // C.carrier.Finite}) :
-    centerToFinsuppFCClass R G z C = TauCeti.centerToConjClasses z C.1 := by
+    centerToFinsuppFCClass R G z C = TauCeti.centerToConjClasses z C.val := by
   rfl
 
 variable (R G) in
@@ -601,22 +605,22 @@ private theorem coeff_finsuppFCClassToCenter_of_mem_fcCenter
   induction f using Finsupp.induction_linear with
   | zero => simp
   | add f₁ f₂ hf₁ hf₂ =>
-    rw [map_add, Subalgebra.coe_add, coeff_add, Finsupp.add_apply, hf₁, hf₂, Finsupp.add_apply]
+    rw [map_add, Subalgebra.coe_add, coeff_add, add_apply, hf₁, hf₂, add_apply]
   | single C r =>
-    rw [finsuppFCClassToCenter_single, Subalgebra.coe_smul, coeff_smul, Finsupp.smul_apply,
+    rw [finsuppFCClassToCenter_single, Subalgebra.coe_smul, coeff_smul_apply,
       coe_fcClassSumCenter, coeff_fcClassSum, smul_eq_mul, Finsupp.single_apply]
     by_cases hC : C = ⟨ConjClasses.mk g, ConjClasses.finite_carrier_mk_iff.mpr hg⟩
     · subst hC
       simp
-    · have hne : ConjClasses.mk g ≠ C.1 := fun h ↦ hC (Subtype.ext h.symm)
-      simp [hC, hne]
+    · have hne : ConjClasses.mk g ≠ C.val := fun h ↦ hC (Subtype.ext h.symm)
+      simp [Ne.symm hC, hne]
 
 private theorem coeff_finsuppFCClassToCenter_of_notMem_fcCenter
     (f : {C : ConjClasses G // C.carrier.Finite} →₀ R) {g : G} (hg : g ∉ Group.fcCenter G) :
     (finsuppFCClassToCenter R G f : MonoidAlgebra R G).coeff g = 0 := by
   by_contra hne
   exact hg (PaperLib.MonoidAlgebra.support_subset_fcCenter_of_mem_center
-    (finsuppFCClassToCenter R G f).2 (Finsupp.mem_support_iff.mpr hne))
+    (finsuppFCClassToCenter R G f).property (Finsupp.mem_support_iff.mpr hne))
 
 variable (R G) in
 /-- **Passman's Center Decomposition Isomorphism**: over any commutative semiring `R` and arbitrary
@@ -631,8 +635,8 @@ noncomputable def centerEquivFinsuppFCClass :
     (finsuppFCClassToCenter R G)
     (Finsupp.lhom_ext' fun C ↦ LinearMap.ext fun r ↦ by
       ext D
-      obtain ⟨g, hg⟩ := ConjClasses.exists_rep D.1
-      have hfin : g ∈ Group.fcCenter G := ConjClasses.finite_carrier_mk_iff.mp (hg ▸ D.2)
+      obtain ⟨g, hg⟩ := ConjClasses.exists_rep D.val
+      have hfin : g ∈ Group.fcCenter G := ConjClasses.finite_carrier_mk_iff.mp (hg ▸ D.property)
       have hD : (⟨ConjClasses.mk g, ConjClasses.finite_carrier_mk_iff.mpr hfin⟩ :
           {C : ConjClasses G // C.carrier.Finite}) = D := Subtype.ext hg
       simp only [LinearMap.comp_apply, Finsupp.lsingle_apply, LinearMap.id_apply,
@@ -641,14 +645,14 @@ noncomputable def centerEquivFinsuppFCClass :
     (LinearMap.ext fun z ↦ Subtype.ext <| by
       ext g
       change (finsuppFCClassToCenter R G (centerToFinsuppFCClass R G z) :
-          MonoidAlgebra R G).coeff g = z.1.coeff g
+          MonoidAlgebra R G).coeff g = z.val.coeff g
       by_cases hg : g ∈ Group.fcCenter G
       · rw [coeff_finsuppFCClassToCenter_of_mem_fcCenter _ hg,
           centerToFinsuppFCClass_apply, TauCeti.centerToConjClasses_mk]
       · rw [coeff_finsuppFCClassToCenter_of_notMem_fcCenter _ hg]
         symm
         by_contra hne
-        exact hg (PaperLib.MonoidAlgebra.support_subset_fcCenter_of_mem_center z.2
+        exact hg (PaperLib.MonoidAlgebra.support_subset_fcCenter_of_mem_center z.property
           (Finsupp.mem_support_iff.mpr hne)))
 
 /-- Evaluating `centerEquivFinsuppFCClass R G z` at `C` reads `TauCeti.centerToConjClasses z C.1`.
@@ -656,14 +660,14 @@ noncomputable def centerEquivFinsuppFCClass :
 @[simp, grind =]
 theorem centerEquivFinsuppFCClass_apply (z : Subalgebra.center R (MonoidAlgebra R G))
     (C : {C : ConjClasses G // C.carrier.Finite}) :
-    centerEquivFinsuppFCClass R G z C = TauCeti.centerToConjClasses z C.1 := by
+    centerEquivFinsuppFCClass R G z C = TauCeti.centerToConjClasses z C.val := by
   rfl
 
 /-- Evaluating `centerEquivFinsuppFCClass R G z` at the finite conjugacy class of `g` returns
 `z.1.coeff g`. -/
 theorem centerEquivFinsuppFCClass_apply_mk (z : Subalgebra.center R (MonoidAlgebra R G))
     {g : G} (hg : (ConjClasses.mk g).carrier.Finite) :
-    centerEquivFinsuppFCClass R G z ⟨ConjClasses.mk g, hg⟩ = z.1.coeff g := by
+    centerEquivFinsuppFCClass R G z ⟨ConjClasses.mk g, hg⟩ = z.val.coeff g := by
   rw [centerEquivFinsuppFCClass_apply, TauCeti.centerToConjClasses_mk]
 
 /-- The inverse of `centerEquivFinsuppFCClass R G` maps `Finsupp.single C r` to
@@ -696,7 +700,7 @@ theorem fcClassSumBasis_apply (C : {C : ConjClasses G // C.carrier.Finite}) :
 @[simp, grind =]
 theorem fcClassSumBasis_repr_apply (z : Subalgebra.center R (MonoidAlgebra R G))
     (C : {C : ConjClasses G // C.carrier.Finite}) :
-    (fcClassSumBasis R G).repr z C = TauCeti.centerToConjClasses z C.1 := by
+    (fcClassSumBasis R G).repr z C = TauCeti.centerToConjClasses z C.val := by
   rfl
 
 end CenterFCBasis

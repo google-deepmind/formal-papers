@@ -5,7 +5,9 @@ public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import TauCeti.AlgebraicGeometry.Grassmannian.IdealLocus
 public import TauCeti.AlgebraicGeometry.Grassmannian.UniversalQuotient
-public import TauCeti.LinearAlgebra.Determinant.Projective
+public import TauCeti.LinearAlgebra.Determinant.Projective.Basic
+public import TauCeti.LinearAlgebra.Determinant.Projective.Operations
+public import TauCeti.LinearAlgebra.Determinant.Projective.TensorProduct
 
 import PaperLib.AlgebraicGeometry.Grassmannian.ProjectiveSpace.Duality
 import PaperLib.AlgebraicGeometry.Grassmannian.ProjectiveSpace.ExtremeRank
@@ -182,7 +184,7 @@ theorem schemeHilbIdealLocusHomEquiv_def {A : Type u} [CommRing A] [Algebra R A]
 @[reassoc (attr := simp)]
 theorem schemeHilbIdealLocusHomEquiv_apply_comp_hilbToGrassmannian {A : Type u} [CommRing A]
     [Algebra R A] (N : {N : G(k, A ⊗[R] S; A) // N.hilbIdealLocus = ⊥}) :
-    (schemeHilbIdealLocusHomEquiv R S k A N).1 ≫ hilbToGrassmannian R S k = toSchemeHom N.1 :=
+    (schemeHilbIdealLocusHomEquiv R S k A N).val ≫ hilbToGrassmannian R S k = toSchemeHom N.val :=
   schemeIdealLocusHomEquiv_apply_comp_subschemeι (R := R) (M := S) (k := k)
     (fun N ↦ N.hilbIdealLocus) hilbIdealLocus_map N
 
@@ -191,8 +193,9 @@ theorem schemeHilbIdealLocusHomEquiv_apply_comp_hilbToGrassmannian {A : Type u} 
 @[reassoc (attr := simp)]
 theorem schemeHilbIdealLocusHomEquiv_apply_comp_hilbToSpec {A : Type u} [CommRing A] [Algebra R A]
     (N : {N : G(k, A ⊗[R] S; A) // N.hilbIdealLocus = ⊥}) :
-    (schemeHilbIdealLocusHomEquiv R S k A N).1 ≫ hilbToSpec R S k =
-      Spec.map (CommRingCat.ofHom (algebraMap R A)) := (schemeHilbIdealLocusHomEquiv R S k A N).2
+    (schemeHilbIdealLocusHomEquiv R S k A N).val ≫ hilbToSpec R S k =
+      Spec.map (CommRingCat.ofHom (algebraMap R A)) :=
+          (schemeHilbIdealLocusHomEquiv R S k A N).property
 
 /-- The Grassmannian morphism of `(schemeHilbIdealLocusHomEquiv R S k A).symm h` is
 `h.1 ≫ hilbToGrassmannian R S k`. -/
@@ -200,16 +203,18 @@ theorem schemeHilbIdealLocusHomEquiv_apply_comp_hilbToSpec {A : Type u} [CommRin
 theorem toSchemeHom_schemeHilbIdealLocusHomEquiv_symm_apply {A : Type u} [CommRing A] [Algebra R A]
     (h : {h : Spec (.of A) ⟶ hilbScheme R S k //
       h ≫ hilbToSpec R S k = Spec.map (CommRingCat.ofHom (algebraMap R A))}) :
-    toSchemeHom ((schemeHilbIdealLocusHomEquiv R S k A).symm h).1 =
-      h.1 ≫ hilbToGrassmannian R S k :=
+    toSchemeHom ((schemeHilbIdealLocusHomEquiv R S k A).symm h).val =
+      h.val ≫ hilbToGrassmannian R S k :=
   toSchemeHom_schemeIdealLocusHomEquiv_symm_apply (R := R) (M := S) (k := k)
     (fun N ↦ N.hilbIdealLocus) hilbIdealLocus_map h
 
 /-- **Naturality of `schemeHilbIdealLocusHomEquiv` in `A`.** -/
 theorem schemeHilbIdealLocusHomEquiv_map {A B : Type u} [CommRing A] [Algebra R A] [CommRing B]
     [Algebra R B] (f : A →ₐ[R] B) (N : {N : G(k, A ⊗[R] S; A) // N.hilbIdealLocus = ⊥}) :
-    (schemeHilbIdealLocusHomEquiv R S k B ⟨map f N.1, hilbIdealLocus_map_eq_bot N.2 f⟩).1 =
-      Spec.map (CommRingCat.ofHom (f : A →+* B)) ≫ (schemeHilbIdealLocusHomEquiv R S k A N).1 := by
+    (schemeHilbIdealLocusHomEquiv R S k B ⟨map f N.val, hilbIdealLocus_map_eq_bot N.property
+        f⟩).val =
+      Spec.map (CommRingCat.ofHom (f : A →+* B)) ≫
+          (schemeHilbIdealLocusHomEquiv R S k A N).val := by
   apply (cancel_mono (hilbToGrassmannian R S k)).1
   rw [schemeHilbIdealLocusHomEquiv_apply_comp_hilbToGrassmannian, Category.assoc,
     schemeHilbIdealLocusHomEquiv_apply_comp_hilbToGrassmannian, toSchemeHom_map]
@@ -242,9 +247,9 @@ theorem hilbSchemeIdealEquiv_def {A : Type u} [CommRing A] [Algebra R A] :
 @[simp] theorem hilbSchemeIdealEquiv_symm_apply_coe {A : Type u} [CommRing A] [Algebra R A]
     (h : {h : Spec (.of A) ⟶ hilbScheme R S k //
       h ≫ hilbToSpec R S k = Spec.map (CommRingCat.ofHom (algebraMap R A))}) :
-    ((hilbSchemeIdealEquiv R S k A).symm h).1 =
-      ((schemeHilbIdealLocusHomEquiv R S k A).symm h).1.hilbIdeal
-        ((schemeHilbIdealLocusHomEquiv R S k A).symm h).2 := by
+    ((hilbSchemeIdealEquiv R S k A).symm h).val =
+      ((schemeHilbIdealLocusHomEquiv R S k A).symm h).val.hilbIdeal
+        ((schemeHilbIdealLocusHomEquiv R S k A).symm h).property := by
   rw [hilbSchemeIdealEquiv_def, Equiv.symm_trans_apply, Equiv.symm_symm,
     hilbIdealLocusEquiv_apply_coe]
 
@@ -254,23 +259,24 @@ theorem hilbSchemeIdealEquiv_symm_specMap_comp {A B : Type u} [CommRing A] [Alge
     (h : {h : Spec (.of A) ⟶ hilbScheme R S k //
       h ≫ hilbToSpec R S k = Spec.map (CommRingCat.ofHom (algebraMap R A))}) :
     ((hilbSchemeIdealEquiv R S k B).symm
-      ⟨Spec.map (CommRingCat.ofHom (algebraMap A B)) ≫ h.1, by
-        rw [Category.assoc, h.2, ← Spec.map_comp, ← CommRingCat.ofHom_comp,
-          ← IsScalarTower.algebraMap_eq]⟩).1 =
-      ((hilbSchemeIdealEquiv R S k A).symm h).1.map
+      ⟨Spec.map (CommRingCat.ofHom (algebraMap A B)) ≫ h.val, by
+        rw [Category.assoc, h.property, ← Spec.map_comp, ← CommRingCat.ofHom_comp,
+          ← IsScalarTower.algebraMap_eq]⟩).val =
+      ((hilbSchemeIdealEquiv R S k A).symm h).val.map
         (Algebra.TensorProduct.map (IsScalarTower.toAlgHom R A B) (AlgHom.id R S)) := by
   let N := (schemeHilbIdealLocusHomEquiv R S k A).symm h
   have hB : (schemeHilbIdealLocusHomEquiv R S k B).symm
-      ⟨Spec.map (CommRingCat.ofHom (algebraMap A B)) ≫ h.1, by
-        rw [Category.assoc, h.2, ← Spec.map_comp, ← CommRingCat.ofHom_comp,
+      ⟨Spec.map (CommRingCat.ofHom (algebraMap A B)) ≫ h.val, by
+        rw [Category.assoc, h.property, ← Spec.map_comp, ← CommRingCat.ofHom_comp,
           ← IsScalarTower.algebraMap_eq]⟩ =
-      ⟨map (IsScalarTower.toAlgHom R A B) N.1, hilbIdealLocus_map_eq_bot N.2 _⟩ := by
+      ⟨map (IsScalarTower.toAlgHom R A B) N.val, hilbIdealLocus_map_eq_bot N.property _⟩ := by
     apply (schemeHilbIdealLocusHomEquiv R S k B).injective
     rw [Equiv.apply_symm_apply]; ext1; rw [schemeHilbIdealLocusHomEquiv_map]
     simp only [N, Equiv.apply_symm_apply, IsScalarTower.coe_toAlgHom]
   rw [hilbSchemeIdealEquiv_symm_apply_coe, hilbSchemeIdealEquiv_symm_apply_coe,
-    map_hilbIdeal (B := B) N.2]
-  exact congrArg (fun M : {M : G(k, B ⊗[R] S; B) // M.hilbIdealLocus = ⊥} ↦ M.1.hilbIdeal M.2) hB
+    map_hilbIdeal (B := B) N.property]
+  exact congrArg (fun M : {M : G(k, B ⊗[R] S; B) // M.hilbIdealLocus =
+      ⊥} ↦ M.val.hilbIdeal M.property) hB
 
 end HilbScheme
 
@@ -434,7 +440,7 @@ noncomputable def toHilbFamily :
     Spec (.of ((A ⊗[R] S) ⧸ N.hilbIdeal hN)) ⟶ hilbFamily R S k :=
   pullback.lift (toUniversalQuotientOfHilb N hN)
     (Spec.map (CommRingCat.ofHom (algebraMap A ((A ⊗[R] S) ⧸ N.hilbIdeal hN))) ≫
-      (schemeHilbIdealLocusHomEquiv R S k A ⟨N, hN⟩).1) <| by
+      (schemeHilbIdealLocusHomEquiv R S k A ⟨N, hN⟩).val) <| by
     rw [(isPullback_toUniversalQuotientOfHilb N hN).w, Category.assoc,
       schemeHilbIdealLocusHomEquiv_apply_comp_hilbToGrassmannian]
 
@@ -453,13 +459,13 @@ noncomputable def toHilbFamily :
 @[reassoc (attr := simp)] theorem toHilbFamily_hilbFamilyHom :
     toHilbFamily N hN ≫ hilbFamilyHom R S k =
       Spec.map (CommRingCat.ofHom (algebraMap A ((A ⊗[R] S) ⧸ N.hilbIdeal hN))) ≫
-        (schemeHilbIdealLocusHomEquiv R S k A ⟨N, hN⟩).1 := pullback.lift_snd _ _ _
+        (schemeHilbIdealLocusHomEquiv R S k A ⟨N, hN⟩).val := pullback.lift_snd _ _ _
 
 /-- **Cartesian fiber of the universal Hilbert family over an ideal-locus point.** -/
 theorem isPullback_hilbFamilyHom :
     IsPullback (toHilbFamily N hN)
       (Spec.map (CommRingCat.ofHom (algebraMap A ((A ⊗[R] S) ⧸ N.hilbIdeal hN))))
-      (hilbFamilyHom R S k) (schemeHilbIdealLocusHomEquiv R S k A ⟨N, hN⟩).1 := by
+      (hilbFamilyHom R S k) (schemeHilbIdealLocusHomEquiv R S k A ⟨N, hN⟩).val := by
   have hι : toHilbFamily N hN ≫ hilbFamilyι R S k = toUniversalQuotientOfHilb N hN :=
     pullback.lift_fst _ _ _
   refine IsPullback.of_right ?_ (toHilbFamily_hilbFamilyHom N hN) (isPullback_hilbFamily R S k)
@@ -475,9 +481,9 @@ private theorem exists_isPullback_spec (C : CommRingCat.{u}) (g : Spec C ⟶ hil
         (hilbFamilyHom R S k) g := by
   let _ : Algebra R C := (Spec.preimage (g ≫ hilbToSpec R S k)).hom.toAlgebra
   let N := (schemeHilbIdealLocusHomEquiv R S k C).symm ⟨g, (Spec.map_preimage _).symm⟩
-  have hgN : (schemeHilbIdealLocusHomEquiv R S k C ⟨N.1, N.2⟩).1 = g := by
+  have hgN : (schemeHilbIdealLocusHomEquiv R S k C ⟨N.val, N.property⟩).val = g := by
     rw [Subtype.coe_eta, Equiv.apply_symm_apply]
-  exact ⟨_, N.1, N.2, _, hgN ▸ isPullback_hilbFamilyHom N.1 N.2⟩
+  exact ⟨_, N.val, N.property, _, hgN ▸ isPullback_hilbFamilyHom N.val N.property⟩
 
 private theorem hilbFamilyHom_of_forall (P : MorphismProperty Scheme.{u})
     [IsZariskiLocalAtTarget P]
@@ -607,8 +613,8 @@ noncomputable def augPoint (σ : S →ₐ[R] A) : G(1, A ⊗[R] S; A) :=
 /-- Underlying `A`-submodule of `augPoint σ` as `RingHom.ker (id_A · σ)`. -/
 @[simp] theorem toSubmodule_augPoint (σ : S →ₐ[R] A) :
     (augPoint σ).toSubmodule =
-      (RingHom.ker (Algebra.TensorProduct.productLeftAlgHom (Algebra.ofId A A) σ)).restrictScalars
-        A := by
+      (RingHom.ker (Algebra.TensorProduct.productLeftAlgHom (Algebra.ofId A A) σ :
+        A ⊗[R] S →+* A)).restrictScalars A := by
   rw [augPoint, toSubmodule_ofSurjective]; rfl
 
 /-- Membership characterization of `augPoint σ`: `z ∈ augPoint σ` iff `(id_A · σ)(z) = 0`. -/
@@ -625,13 +631,14 @@ theorem one_tmul_sub_tmul_one_mem_augPoint (σ : S →ₐ[R] A) (s : S) :
 `hilbIdealLocus` vanishes. -/
 @[simp] theorem hilbIdealLocus_augPoint (σ : S →ₐ[R] A) : (augPoint σ).hilbIdealLocus = ⊥ :=
   (hilbIdealLocus_eq_bot_iff _).2
-    ⟨RingHom.ker (Algebra.TensorProduct.productLeftAlgHom (Algebra.ofId A A) σ),
+    ⟨RingHom.ker (Algebra.TensorProduct.productLeftAlgHom (Algebra.ofId A A) σ : A ⊗[R] S →+* A),
       (toSubmodule_augPoint σ).symm⟩
 
 /-- Ideal of `A ⊗[R] S` underlying `augPoint σ`. -/
 @[simp] theorem hilbIdeal_augPoint (σ : S →ₐ[R] A) :
     (augPoint σ).hilbIdeal (hilbIdealLocus_augPoint σ) =
-      RingHom.ker (Algebra.TensorProduct.productLeftAlgHom (Algebra.ofId A A) σ) :=
+      RingHom.ker (Algebra.TensorProduct.productLeftAlgHom (Algebra.ofId A A) σ :
+        A ⊗[R] S →+* A) :=
   hilbIdeal_eq _ _ (toSubmodule_augPoint σ).symm
 
 /-- **Naturality of `augPoint` under base change.** -/
@@ -646,7 +653,8 @@ theorem one_tmul_sub_tmul_one_mem_augPoint (σ : S →ₐ[R] A) (s : S) :
     span_toSubmodule_map, span_toSubmodule_eq_hilbIdeal (augPoint σ) (hilbIdealLocus_augPoint σ),
     hilbIdeal_augPoint, hilbIdeal_augPoint]
   refine le_antisymm (Ideal.map_le_iff_le_comap.2 fun z hz ↦ ?_) fun w hw ↦ ?_
-  · rw [Ideal.mem_comap, RingHom.mem_ker]
+  · rw [RingHom.mem_ker, AlgHom.coe_toRingHom] at hz
+    rw [Ideal.mem_comap, RingHom.mem_ker, AlgHom.coe_toRingHom, AlgHom.coe_toRingHom]
     have hcomp (x : A ⊗[R] S) :
         Algebra.TensorProduct.productLeftAlgHom (Algebra.ofId B B) (f.comp σ)
           (Algebra.TensorProduct.map f (AlgHom.id R S) x) =
@@ -654,21 +662,25 @@ theorem one_tmul_sub_tmul_one_mem_augPoint (σ : S →ₐ[R] A) (s : S) :
       induction x using TensorProduct.inductionOn with
       | tmul a s => simp
       | add u v hu hv => rw [map_add, map_add, map_add, map_add, hu, hv]
-    rw [hcomp, RingHom.mem_ker.1 hz, map_zero]
-  · rw [RingHom.mem_ker] at hw
+    rw [hcomp, hz, map_zero]
+  · rw [RingHom.mem_ker, AlgHom.coe_toRingHom] at hw
     have hmem :
         w - Algebra.TensorProduct.productLeftAlgHom (Algebra.ofId B B) (f.comp σ) w ⊗ₜ[R] (1 : S) ∈
-          Ideal.map (Algebra.TensorProduct.map f (AlgHom.id R S))
-            (RingHom.ker (Algebra.TensorProduct.productLeftAlgHom (Algebra.ofId A A) σ)) := by
+          Ideal.map (Algebra.TensorProduct.map f (AlgHom.id R S) : A ⊗[R] S →+* B ⊗[R] S)
+            (RingHom.ker (Algebra.TensorProduct.productLeftAlgHom (Algebra.ofId A A) σ :
+              A ⊗[R] S →+* A)) := by
       clear hw
       induction w using TensorProduct.inductionOn with
       | tmul b s =>
         have hs : (1 : B) ⊗ₜ[R] s - f (σ s) ⊗ₜ[R] (1 : S) ∈
-            Ideal.map (Algebra.TensorProduct.map f (AlgHom.id R S))
-              (RingHom.ker (Algebra.TensorProduct.productLeftAlgHom (Algebra.ofId A A) σ)) := by
-          simpa using Ideal.mem_map_of_mem (Algebra.TensorProduct.map f (AlgHom.id R S))
+            Ideal.map (Algebra.TensorProduct.map f (AlgHom.id R S) : A ⊗[R] S →+* B ⊗[R] S)
+              (RingHom.ker (Algebra.TensorProduct.productLeftAlgHom (Algebra.ofId A A) σ :
+                A ⊗[R] S →+* A)) := by
+          simpa using Ideal.mem_map_of_mem
+            (Algebra.TensorProduct.map f (AlgHom.id R S) : A ⊗[R] S →+* B ⊗[R] S)
             (by simp : (1 : A) ⊗ₜ[R] s - σ s ⊗ₜ[R] (1 : S) ∈
-              RingHom.ker (Algebra.TensorProduct.productLeftAlgHom (Algebra.ofId A A) σ))
+              RingHom.ker (Algebra.TensorProduct.productLeftAlgHom (Algebra.ofId A A) σ :
+                A ⊗[R] S →+* A))
         simpa [mul_sub, Algebra.TensorProduct.tmul_mul_tmul] using
           Ideal.mul_mem_left _ (b ⊗ₜ[R] (1 : S)) hs
       | add x y hx hy =>
@@ -730,8 +742,8 @@ noncomputable def rankOneHilbPointEquiv :
     (S →ₐ[R] A) ≃ {N : G(1, A ⊗[R] S; A) // N.hilbIdealLocus = ⊥} where
   toFun σ := ⟨augPoint σ, hilbIdealLocus_augPoint σ⟩
   invFun N :=
-    ((quotHilbIdealOneAlgEquiv N.1 N.2).symm.toAlgHom.restrictScalars R).comp
-      ((Ideal.Quotient.mkₐ R (N.1.hilbIdeal N.2)).comp Algebra.TensorProduct.includeRight)
+    ((quotHilbIdealOneAlgEquiv N.val N.property).symm.toAlgHom.restrictScalars R).comp
+      ((Ideal.Quotient.mkₐ R (N.val.hilbIdeal N.property)).comp Algebra.TensorProduct.includeRight)
   left_inv σ := by
     ext s; apply (quotHilbIdealOneAlgEquiv (augPoint σ) (hilbIdealLocus_augPoint σ)).injective
     simp only [AlgHom.comp_apply, AlgHom.restrictScalars_apply, AlgEquiv.coe_toAlgHom,
@@ -743,16 +755,16 @@ noncomputable def rankOneHilbPointEquiv :
     exact one_tmul_sub_tmul_one_mem_augPoint σ s
   right_inv N := by
     ext1; apply Grassmannian.ext; ext z
-    let e := quotHilbIdealOneAlgEquiv N.1 N.2
+    let e := quotHilbIdealOneAlgEquiv N.val N.property
     let σN : S →ₐ[R] A := (e.symm.toAlgHom.restrictScalars R).comp
-      ((Ideal.Quotient.mkₐ R (N.1.hilbIdeal N.2)).comp Algebra.TensorProduct.includeRight)
+      ((Ideal.Quotient.mkₐ R (N.val.hilbIdeal N.property)).comp Algebra.TensorProduct.includeRight)
     have hcomp : e.toAlgHom.comp (Algebra.TensorProduct.productLeftAlgHom (Algebra.ofId A A) σN) =
-        Ideal.Quotient.mkₐ A (N.1.hilbIdeal N.2) := by
+        Ideal.Quotient.mkₐ A (N.val.hilbIdeal N.property) := by
       apply Algebra.TensorProduct.ext
       · ext
       · ext s; simp [σN, e]
     have hz : e (Algebra.TensorProduct.productLeftAlgHom (Algebra.ofId A A) σN z) =
-        Ideal.Quotient.mk (N.1.hilbIdeal N.2) z := congrFun (congrArg DFunLike.coe hcomp) z
+        Ideal.Quotient.mk (N.val.hilbIdeal N.property) z := congrFun (congrArg DFunLike.coe hcomp) z
     rw [mem_augPoint_iff, ← map_eq_zero_iff e e.injective, hz, Ideal.Quotient.eq_zero_iff_mem,
       mem_hilbIdeal]
 
@@ -762,19 +774,19 @@ theorem rankOneHilbPointEquiv_def (σ : S →ₐ[R] A) :
 
 /-- Underlying Grassmannian point of `rankOneHilbPointEquiv σ`. -/
 @[simp] theorem rankOneHilbPointEquiv_apply_coe (σ : S →ₐ[R] A) :
-    (rankOneHilbPointEquiv σ).1 = augPoint σ := (rfl)
+    (rankOneHilbPointEquiv σ).val = augPoint σ := (rfl)
 
 /-- Image of `rankOneHilbPointEquiv.symm N s` in the rank-`1` quotient algebra is `[1 ⊗ₜ[R] s]`. -/
 @[simp] theorem algebraMap_rankOneHilbPointEquiv_symm_apply
     (N : {N : G(1, A ⊗[R] S; A) // N.hilbIdealLocus = ⊥}) (s : S) :
-    algebraMap A ((A ⊗[R] S) ⧸ N.1.hilbIdeal N.2) (rankOneHilbPointEquiv.symm N s) =
-      Ideal.Quotient.mk (N.1.hilbIdeal N.2) ((1 : A) ⊗ₜ[R] s) :=
-  AlgEquiv.apply_symm_apply (quotHilbIdealOneAlgEquiv N.1 N.2) _
+    algebraMap A ((A ⊗[R] S) ⧸ N.val.hilbIdeal N.property) (rankOneHilbPointEquiv.symm N s) =
+      Ideal.Quotient.mk (N.val.hilbIdeal N.property) ((1 : A) ⊗ₜ[R] s) :=
+  AlgEquiv.apply_symm_apply (quotHilbIdealOneAlgEquiv N.val N.property) _
 
 /-- **Naturality of `rankOneHilbPointEquiv.symm` under base change.** -/
 @[simp] theorem rankOneHilbPointEquiv_symm_map (f : A →ₐ[R] B)
     (N : {N : G(1, A ⊗[R] S; A) // N.hilbIdealLocus = ⊥}) :
-    rankOneHilbPointEquiv.symm ⟨map f N.1, hilbIdealLocus_map_eq_bot N.2 f⟩ =
+    rankOneHilbPointEquiv.symm ⟨map f N.val, hilbIdealLocus_map_eq_bot N.property f⟩ =
       f.comp (rankOneHilbPointEquiv.symm N) := by
   apply rankOneHilbPointEquiv.injective; ext1
   rw [Equiv.apply_symm_apply, rankOneHilbPointEquiv_apply_coe, ← map_augPoint]
@@ -789,12 +801,12 @@ variable (R S : Type u) [CommRing R] [CommRing S] [Algebra R S]
 /-- The canonical morphism `Ψ : Spec S ⟶ hilbScheme R S 1` classifying
 `augPoint (AlgHom.id R S)`. -/
 noncomputable def specToHilbOne : Spec (.of S) ⟶ hilbScheme R S 1 :=
-  (schemeHilbIdealLocusHomEquiv R S 1 S ⟨augPoint (AlgHom.id R S), hilbIdealLocus_augPoint _⟩).1
+  (schemeHilbIdealLocusHomEquiv R S 1 S ⟨augPoint (AlgHom.id R S), hilbIdealLocus_augPoint _⟩).val
 
 /-- Definitional expansion of `Module.Grassmannian.specToHilbOne`. -/
 theorem specToHilbOne_def : specToHilbOne R S =
     (schemeHilbIdealLocusHomEquiv R S 1 S
-      ⟨augPoint (AlgHom.id R S), hilbIdealLocus_augPoint _⟩).1 := (rfl)
+      ⟨augPoint (AlgHom.id R S), hilbIdealLocus_augPoint _⟩).val := (rfl)
 
 /-- Postcomposing `specToHilbOne R S` with `hilbToGrassmannian R S 1` gives
 `toSchemeHom (augPoint (AlgHom.id R S))`. -/
@@ -810,7 +822,7 @@ theorem specToHilbOne_def : specToHilbOne R S =
 /-- Precomposing `specToHilbOne R S` with `Spec.map σ` classifies `augPoint σ`. -/
 theorem specMap_comp_specToHilbOne {A : Type u} [CommRing A] [Algebra R A] (σ : S →ₐ[R] A) :
     Spec.map (CommRingCat.ofHom (σ : S →+* A)) ≫ specToHilbOne R S =
-      (schemeHilbIdealLocusHomEquiv R S 1 A ⟨augPoint σ, hilbIdealLocus_augPoint σ⟩).1 := by
+      (schemeHilbIdealLocusHomEquiv R S 1 A ⟨augPoint σ, hilbIdealLocus_augPoint σ⟩).val := by
   apply (cancel_mono (hilbToGrassmannian R S 1)).1
   rw [Category.assoc, specToHilbOne_hilbToGrassmannian,
     schemeHilbIdealLocusHomEquiv_apply_comp_hilbToGrassmannian, ← toSchemeHom_map, map_augPoint,
@@ -835,7 +847,7 @@ private theorem specLiftOfHilbOne_comp {C : CommRingCat.{u}} (h : Spec C ⟶ hil
   let σ : @AlgHom R S C _ _ _ _ inst := @rankOneHilbPointEquiv R _ S _ _ C _ inst |>.symm N
   change Spec.map (CommRingCat.ofHom σ.toRingHom) ≫ specToHilbOne R S = h
   exact (@specMap_comp_specToHilbOne R S _ _ _ C _ inst σ).trans <|
-    (congrArg (fun M ↦ (@schemeHilbIdealLocusHomEquiv R S _ _ _ 1 C _ inst M).1)
+    (congrArg (fun M ↦ (@schemeHilbIdealLocusHomEquiv R S _ _ _ 1 C _ inst M).val)
       ((@rankOneHilbPointEquiv R _ S _ _ C _ inst).apply_symm_apply N)).trans <|
     congrArg Subtype.val ((@schemeHilbIdealLocusHomEquiv R S _ _ _ 1 C _ inst).apply_symm_apply _)
 
@@ -857,13 +869,15 @@ private theorem specToHilbOne_cancel_right {C : CommRingCat.{u}}
     Spec.map_injective
       (by rw [Spec.map_comp, ← specToHilbOne_hilbToSpec, ← Category.assoc, ← h, hR])
   let σ₁ : @AlgHom R S C _ _ _ _ inst :=
-    @AlgHom.mk R S C _ _ _ _ inst φ₁.hom fun r ↦ congr(($hφ₁).hom r)
+    { toRingHom := φ₁.hom
+      commutes' := fun r ↦ congr(($hφ₁).hom r) }
   let σ₂ : @AlgHom R S C _ _ _ _ inst :=
-    @AlgHom.mk R S C _ _ _ _ inst φ₂.hom fun r ↦ congr(($hφ₂).hom r)
+    { toRingHom := φ₂.hom
+      commutes' := fun r ↦ congr(($hφ₂).hom r) }
   have heq : (@schemeHilbIdealLocusHomEquiv R S _ _ _ 1 C _ inst
-      (@rankOneHilbPointEquiv R _ S _ _ C _ inst σ₁)).1 =
+      (@rankOneHilbPointEquiv R _ S _ _ C _ inst σ₁)).val =
       (@schemeHilbIdealLocusHomEquiv R S _ _ _ 1 C _ inst
-        (@rankOneHilbPointEquiv R _ S _ _ C _ inst σ₂)).1 :=
+        (@rankOneHilbPointEquiv R _ S _ _ C _ inst σ₂)).val :=
     (@specMap_comp_specToHilbOne R S _ _ _ C _ inst σ₁).symm.trans
       (h.trans (@specMap_comp_specToHilbOne R S _ _ _ C _ inst σ₂))
   have hσ : σ₁ = σ₂ := (@rankOneHilbPointEquiv R _ S _ _ C _ inst).injective

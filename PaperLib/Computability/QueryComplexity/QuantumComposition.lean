@@ -1,7 +1,11 @@
 module
 
 public import PaperLib.Computability.QueryComplexity.AdversaryDuality
-import CslibFrontier.Foundations.LinearAlgebra.Matrix.EuclideanOpNorm
+import Mathlib.Analysis.InnerProductSpace.LinearMap
+import Mathlib.Analysis.Real.Sqrt
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.Ring
 
 /-!
 # Exact Adversary Composition and Reichardt's Quantum Query Composition Theorem
@@ -63,8 +67,106 @@ namespace PaperLib
 
 namespace QuantumQuery
 
-open Finset Matrix Cslib Cslib.Quantum
+open Finset Matrix
 open scoped RealInnerProductSpace
+
+private theorem norm_le_one_iff_sum_sq_le_one {κ : Type*} [Fintype κ]
+    (u : EuclideanSpace ℝ κ) :
+    ‖u‖ ≤ 1 ↔ ∑ x, u.ofLp x ^ 2 ≤ 1 := by
+  rw [← sq_le_one_iff₀ (norm_nonneg _), EuclideanSpace.real_norm_sq_eq]
+
+private theorem opNorm_toEuclideanCLM_le_of_inner {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (A : Matrix κ κ ℝ) {C : ℝ} (hC : 0 ≤ C)
+    (h : ∀ u v : EuclideanSpace ℝ κ, ‖u‖ ≤ 1 → ‖v‖ ≤ 1 →
+      inner ℝ u (Matrix.toEuclideanCLM (𝕜 := ℝ) A v) ≤ C) :
+    ‖Matrix.toEuclideanCLM (𝕜 := ℝ) A‖ ≤ C := by
+  refine ContinuousLinearMap.opNorm_le_of_re_inner_le hC fun v u hv hu ↦ ?_
+  rw [RCLike.re_to_real, real_inner_comm]
+  exact h u v hu.le hv.le
+
+private theorem abs_inner_toEuclideanCLM_le_opNorm {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (A : Matrix κ κ ℝ) {u v : EuclideanSpace ℝ κ} (hu : ‖u‖ ≤ 1) (hv : ‖v‖ ≤ 1) :
+    |inner ℝ u (Matrix.toEuclideanCLM (𝕜 := ℝ) A v)| ≤
+      ‖Matrix.toEuclideanCLM (𝕜 := ℝ) A‖ :=
+  (abs_real_inner_le_norm _ _).trans <|
+    (mul_le_mul hu ((Matrix.toEuclideanCLM (𝕜 := ℝ) A).unit_le_opNorm _ hv)
+      (norm_nonneg _) zero_le_one).trans_eq (one_mul _)
+
+private theorem abs_entry_le_norm_toEuclideanCLM {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (A : Matrix κ κ ℝ) (x y : κ) :
+    |A x y| ≤ ‖Matrix.toEuclideanCLM (𝕜 := ℝ) A‖ := by
+  have h := abs_inner_toEuclideanCLM_le_opNorm A (u := EuclideanSpace.single x 1)
+    (v := EuclideanSpace.single y 1) (by simp [PiLp.norm_single]) (by simp [PiLp.norm_single])
+  simpa [Matrix.inner_toEuclideanCLM, dotProduct, Matrix.mulVec] using h
+
+private theorem isHermitian_diffMatrix {N : ℕ} (i : Fin N)
+    {Γ : Matrix (BitString N) (BitString N) ℝ} (hΓ : Γ.IsHermitian) :
+    (diffMatrix i Γ).IsHermitian := by
+  ext x y; simp only [conjTranspose_apply, diffMatrix, of_apply, star_trivial]
+  by_cases h : x i = y i
+  · simp [h]
+  · simp only [ne_eq, h, Ne.symm h, not_false_eq_true, ↓reduceIte]
+    simpa [conjTranspose_apply, star_trivial] using congrFun (congrFun hΓ.eq x) y
+
+private theorem specNorm_eq_opNorm {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {M : Matrix ι ι ℝ} (hM : M.IsHermitian) :
+    specNorm M = ‖Matrix.toEuclideanCLM (𝕜 := ℝ) M‖ := by
+  set T := Matrix.toEuclideanCLM (𝕜 := ℝ) M
+  have heig (i : ι) : T (hM.eigenvectorBasis i) = hM.eigenvalues i • hM.eigenvectorBasis i := by
+    ext x; simpa [T, Matrix.ofLp_toEuclideanCLM] using congrFun (hM.mulVec_eigenvectorBasis i) x
+  refine le_antisymm ?_ ?_
+  · simp only [specNorm, hM, ↓reduceDIte]
+    rcases isEmpty_or_nonempty ι with hE | hNE
+    · simp
+    refine ciSup_le fun i ↦ ?_
+    have hn : ‖hM.eigenvectorBasis i‖ = 1 := hM.eigenvectorBasis.orthonormal.1 i
+    calc |hM.eigenvalues i| = ‖T (hM.eigenvectorBasis i)‖ := by
+            rw [heig, norm_smul, Real.norm_eq_abs, hn, mul_one]
+      _ ≤ ‖T‖ := by simpa [hn] using T.le_opNorm (hM.eigenvectorBasis i)
+  · refine T.opNorm_le_bound (specNorm_nonneg M) fun x ↦ ?_
+    refine (sq_le_sq₀ (norm_nonneg _) (mul_nonneg (specNorm_nonneg M) (norm_nonneg _))).1 ?_
+    have hrepr : ∀ i : ι, (hM.eigenvectorBasis.repr (T x)).ofLp i =
+        hM.eigenvalues i * (hM.eigenvectorBasis.repr x).ofLp i := fun i ↦ by
+      conv_lhs => rw [← hM.eigenvectorBasis.sum_repr x]
+      simp [map_sum, map_smul, heig, smul_smul, mul_comm, Pi.single_apply]
+    rw [← hM.eigenvectorBasis.repr.norm_map (T x), ← hM.eigenvectorBasis.repr.norm_map x,
+      EuclideanSpace.real_norm_sq_eq, mul_pow, EuclideanSpace.real_norm_sq_eq, Finset.mul_sum]
+    refine Finset.sum_le_sum fun i _ ↦ ?_
+    rw [hrepr, mul_pow]
+    have hle : |hM.eigenvalues i| ≤ specNorm M := by
+      simp only [specNorm, hM, ↓reduceDIte]
+      exact le_ciSup (f := fun k : ι ↦ |hM.eigenvalues k|) (Set.finite_range _).bddAbove i
+    exact mul_le_mul_of_nonneg_right
+      (by simpa [sq_abs] using pow_le_pow_left₀ (abs_nonneg _) hle 2) (sq_nonneg _)
+
+private theorem le_generalAdversary_of_bound {N : ℕ} {α : Type*} {P : BitString N → Prop}
+    {f : BitString N → α} {Γ : Matrix (BitString N) (BitString N) ℝ}
+    (hΓ : IsAdversaryMatrix P f Γ) {M : ℝ} (hM : 0 < M)
+    (hdiff : ∀ i : Fin N, ‖Matrix.toEuclideanCLM (𝕜 := ℝ) (diffMatrix i Γ)‖ ≤ M) :
+    ‖Matrix.toEuclideanCLM (𝕜 := ℝ) Γ‖ ≤ M * generalAdversary P f := by
+  have hΓ'_herm : (M⁻¹ • Γ).IsHermitian := by
+    ext x y
+    change M⁻¹ * Γ y x = M⁻¹ * Γ x y
+    have hxy : Γ y x = Γ x y := by
+      simpa [conjTranspose_apply, star_trivial] using congrFun (congrFun hΓ.1.eq x) y
+    rw [hxy]
+  have hΓ'_adv : IsAdversaryMatrix P f (M⁻¹ • Γ) :=
+    ⟨hΓ'_herm, fun x y hxy ↦ hΓ.2 x y (right_ne_zero_of_mul hxy)⟩
+  have hΓ'_diff (i : Fin N) : specNorm (diffMatrix i (M⁻¹ • Γ)) ≤ 1 := by
+    have hdm : diffMatrix i (M⁻¹ • Γ) = M⁻¹ • diffMatrix i Γ := by
+      ext x y
+      change (if x i ≠ y i then M⁻¹ * Γ x y else 0) = M⁻¹ * (if x i ≠ y i then Γ x y else 0)
+      split_ifs <;> simp
+    rw [specNorm_eq_opNorm (isHermitian_diffMatrix i hΓ'_herm), hdm, map_smul, norm_smul,
+      Real.norm_of_nonneg (inv_nonneg.2 hM.le)]
+    exact (mul_le_mul_of_nonneg_left (hdiff i) (inv_nonneg.2 hM.le)).trans_eq
+      (inv_mul_cancel₀ hM.ne')
+  have hle := (generalAdversary_le_iff (generalAdversary_nonneg P f)).1 le_rfl
+    (M⁻¹ • Γ) hΓ'_adv hΓ'_diff
+  rw [specNorm_eq_opNorm hΓ'_herm, map_smul, norm_smul,
+    Real.norm_of_nonneg (inv_nonneg.2 hM.le)] at hle
+  have hmul := mul_le_mul_of_nonneg_left hle hM.le
+  rwa [← mul_assoc, mul_inv_cancel₀ hM.ne', one_mul] at hmul
 
 /-! ### Block composition of Boolean functions -/
 
@@ -132,12 +234,12 @@ private theorem opNorm_boolOffDiag_le {κ : Type*} [Fintype κ] [DecidableEq κ]
     (A : Matrix κ κ ℝ) (q : κ → Bool) :
     ‖Matrix.toEuclideanCLM (𝕜 := ℝ) (Matrix.of fun a b ↦ if q a ≠ q b then A a b else 0)‖ ≤
       ‖Matrix.toEuclideanCLM (𝕜 := ℝ) A‖ := by
-  refine Matrix.opNorm_toEuclideanCLM_le_of_inner _ (norm_nonneg _) fun u v hu hv ↦ ?_
+  refine opNorm_toEuclideanCLM_le_of_inner _ (norm_nonneg _) fun u v hu hv ↦ ?_
   let sgn (b : Bool) : ℝ := if b then 1 else -1
   let flip (w : EuclideanSpace ℝ κ) : EuclideanSpace ℝ κ :=
     WithLp.toLp 2 fun a ↦ sgn (q a) * w.ofLp a
   have hflip (w : EuclideanSpace ℝ κ) (hw : ‖w‖ ≤ 1) : ‖flip w‖ ≤ 1 := by
-    rw [EuclideanSpace.norm_le_one_iff_sum_sq_le_one] at hw ⊢
+    rw [norm_le_one_iff_sum_sq_le_one] at hw ⊢
     refine (le_of_eq ?_).trans hw
     refine sum_congr rfl fun a _ ↦ ?_
     cases q a <;> simp [flip, sgn]
@@ -149,9 +251,9 @@ private theorem opNorm_boolOffDiag_le {κ : Type*} [Fintype κ] [DecidableEq κ]
       ← sum_sub_distrib]
     refine sum_congr rfl fun a _ ↦ sum_congr rfl fun b _ ↦ ?_
     cases q a <;> cases q b <;> simp [sgn] <;> ring
-  have h1 := (le_abs_self _).trans (Matrix.abs_inner_toEuclideanCLM_le_opNorm A hu hv)
+  have h1 := (le_abs_self _).trans (abs_inner_toEuclideanCLM_le_opNorm A hu hv)
   have h2 := (neg_le_abs _).trans
-    (Matrix.abs_inner_toEuclideanCLM_le_opNorm A (hflip u hu) (hflip v hv))
+    (abs_inner_toEuclideanCLM_le_opNorm A (hflip u hu) (hflip v hv))
   linarith
 
 /-- **Submultiplicativity of `ADV±` under block composition** (Høyer–Lee–Špalek 2007; Reichardt
@@ -163,30 +265,32 @@ theorem generalAdversary_composeBool_le {n m : ℕ} (f : BooleanFunction n) (g :
   obtain ⟨kg, wg, hwg⟩ := exists_dualAdversary_eq_generalAdversary (fun _ ↦ True) g
   rw [← hwf, ← hwg]
   refine (generalAdversary_le_iff (mul_nonneg wf.weight_nonneg wg.weight_nonneg)).2
-    fun Γ _ hΓ ↦ ?_
-  rw [mul_assoc]
+    fun Γ hΓ hdiff ↦ ?_
+  rw [specNorm_eq_opNorm hΓ.1]
   refine wf.opNorm_le_weight_mul (blockSummary g) Γ
-    (fun x y hxy ↦ ⟨trivial, trivial, (hΓ x y hxy).2.2⟩)
-    (mul_nonneg wg.weight_nonneg (maxDiffNorm_nonneg Γ)) fun i ↦ ?_
+    (fun x y hxy ↦ ⟨trivial, trivial, (hΓ.2 x y hxy).2.2⟩)
+    wg.weight_nonneg fun i ↦ ?_
   let Γi : Matrix (BitString (n * m)) (BitString (n * m)) ℝ :=
     Matrix.of fun x y ↦ if g (blockSlice x i) ≠ g (blockSlice y i) then Γ x y else 0
-  change ‖Matrix.toEuclideanCLM (𝕜 := ℝ) Γi‖ ≤ wg.weight * maxDiffNorm Γ
-  refine wg.opNorm_le_weight_mul (fun x ↦ blockSlice x i) Γi
-    (fun x y hxy ↦ ⟨trivial, trivial, fun heq ↦ hxy (by simp [Γi, heq])⟩)
-    (maxDiffNorm_nonneg Γ) fun j ↦ ?_
-  let k := finProdFinEquiv (i, j)
-  have heq : (Matrix.of fun x y : BitString (n * m) ↦
-      if blockSlice x i j ≠ blockSlice y i j then Γi x y else 0) =
-      Matrix.of fun x y ↦ if g (blockSlice x i) ≠ g (blockSlice y i)
-        then (Γ.hadamard (diffMatrix k)) x y else 0 := by
-    ext x y
-    simp only [Γi, of_apply, blockSlice_apply, hadamard_apply, diffMatrix_apply, k]
-    by_cases hg : g (blockSlice x i) ≠ g (blockSlice y i) <;>
-      by_cases hx : x (finProdFinEquiv (i, j)) ≠ y (finProdFinEquiv (i, j)) <;>
-      simp [hg, hx]
-  rw [heq]
-  exact (opNorm_boolOffDiag_le (Γ.hadamard (diffMatrix k)) (fun x ↦ g (blockSlice x i))).trans
-    (norm_toEuclideanCLM_hadamard_le_maxDiffNorm Γ k)
+  have hΓi_le : ‖Matrix.toEuclideanCLM (𝕜 := ℝ) Γi‖ ≤ wg.weight * 1 := by
+    refine wg.opNorm_le_weight_mul (fun x ↦ blockSlice x i) Γi
+      (fun x y hxy ↦ ⟨trivial, trivial, fun heq ↦ hxy (by simp [Γi, heq])⟩)
+      zero_le_one fun j ↦ ?_
+    let k := finProdFinEquiv (i, j)
+    have heq : (Matrix.of fun x y : BitString (n * m) ↦
+        if blockSlice x i j ≠ blockSlice y i j then Γi x y else 0) =
+        Matrix.of fun x y ↦ if g (blockSlice x i) ≠ g (blockSlice y i)
+          then (diffMatrix k Γ) x y else 0 := by
+      ext x y
+      simp only [Γi, diffMatrix, of_apply, blockSlice_apply, k]
+      by_cases hg : g (blockSlice x i) ≠ g (blockSlice y i) <;>
+        by_cases hx : x (finProdFinEquiv (i, j)) ≠ y (finProdFinEquiv (i, j)) <;>
+        simp [hg, hx]
+    rw [heq]
+    exact (opNorm_boolOffDiag_le (diffMatrix k Γ) (fun x ↦ g (blockSlice x i))).trans
+      (by rw [← specNorm_eq_opNorm (isHermitian_diffMatrix k hΓ.1)]; exact hdiff k)
+  change ‖Matrix.toEuclideanCLM (𝕜 := ℝ) Γi‖ ≤ wg.weight
+  simpa only [mul_one] using hΓi_le
 
 /-- Attainment of the operator norm of a real continuous linear map on a proper Hilbert space. -/
 private theorem exists_unit_inner_eq_opNorm {E : Type*} [NormedAddCommGroup E]
@@ -255,7 +359,7 @@ private theorem exists_fiber_unit_vectors {m : ℕ} {g : BooleanFunction m}
     refine sum_congr rfl fun x _ ↦ sum_congr rfl fun y _ ↦ ?_
     by_cases h0 : Γ x y = 0
     · simp [h0]
-    · have hne := (hΓ x y h0).2.2
+    · have hne := (hΓ.2 x y h0).2.2
       cases hgx : g x <;> cases hgy : g y <;> simp_all
   set a0 := ‖part u false‖
   set a1 := ‖part u true‖
@@ -410,16 +514,21 @@ private theorem kronecker_bilinear_le {κ₁ κ₂ : Type*} [Fintype κ₁] [Dec
           ‖u‖ * ‖v‖ := by ring
 
 /-- Single-matrix composition inequality for the general adversary bound. -/
-private theorem ratio_mul_ratio_le_generalAdversary_composeBool {n m : ℕ}
+private theorem specNorm_mul_specNorm_le_generalAdversary_composeBool {n m : ℕ}
     (f : BooleanFunction n) (g : BooleanFunction m)
-    {Γf : Matrix (BitString n) (BitString n) ℝ} (hsymf : Γf.IsSymm)
+    {Γf : Matrix (BitString n) (BitString n) ℝ}
     (hΓf : IsAdversaryMatrix (fun _ ↦ True) f Γf)
-    {Γg : Matrix (BitString m) (BitString m) ℝ} (hsymg : Γg.IsSymm)
-    (hΓg : IsAdversaryMatrix (fun _ ↦ True) g Γg) :
-    (‖Matrix.toEuclideanCLM (𝕜 := ℝ) Γf‖ / maxDiffNorm Γf) *
-        (‖Matrix.toEuclideanCLM (𝕜 := ℝ) Γg‖ / maxDiffNorm Γg) ≤
+    (hdiff_f : ∀ i : Fin n, specNorm (diffMatrix i Γf) ≤ 1)
+    {Γg : Matrix (BitString m) (BitString m) ℝ}
+    (hΓg : IsAdversaryMatrix (fun _ ↦ True) g Γg)
+    (hdiff_g : ∀ j : Fin m, specNorm (diffMatrix j Γg) ≤ 1) :
+    specNorm Γf * specNorm Γg ≤
       generalAdversary (fun _ ↦ True) (composeBool f g) := by
   classical
+  have hsymf : Γf.IsSymm := Matrix.ext fun x y ↦ by
+    simpa [conjTranspose_apply, star_trivial] using congrFun (congrFun hΓf.1.eq x) y
+  have hsymg : Γg.IsSymm := Matrix.ext fun x y ↦ by
+    simpa [conjTranspose_apply, star_trivial] using congrFun (congrFun hΓg.1.eq x) y
   by_cases hfz : Γf = 0
   · simp [hfz, generalAdversary_nonneg]
   by_cases hgz : Γg = 0
@@ -429,17 +538,13 @@ private theorem ratio_mul_ratio_le_generalAdversary_composeBool {n m : ℕ}
     have : n = 0 := by omega
     subst this
     exact hfz (Matrix.ext fun x y ↦ Classical.byContradiction fun h ↦
-      (hΓf x y h).2.2 (congrArg f (Subsingleton.elim x y)))
+      (hΓf.2 x y h).2.2 (congrArg f (Subsingleton.elim x y)))
   set lamf := ‖Matrix.toEuclideanCLM (𝕜 := ℝ) Γf‖
   set lamg := ‖Matrix.toEuclideanCLM (𝕜 := ℝ) Γg‖
   have hlamf_pos : 0 < lamf := norm_pos_iff.2 fun h ↦ hfz <| Matrix.ext fun x y ↦ by
-    simpa [h] using Matrix.abs_entry_le_norm_toEuclideanCLM Γf x y
+    simpa [h] using abs_entry_le_norm_toEuclideanCLM Γf x y
   have hlamg_pos : 0 < lamg := norm_pos_iff.2 fun h ↦ hgz <| Matrix.ext fun x y ↦ by
-    simpa [h] using Matrix.abs_entry_le_norm_toEuclideanCLM Γg x y
-  have hmdf_pos : 0 < maxDiffNorm Γf := lt_of_le_of_ne (maxDiffNorm_nonneg Γf) fun h ↦
-    hfz (eq_zero_of_maxDiffNorm_eq_zero hΓf h.symm)
-  have hmdg_pos : 0 < maxDiffNorm Γg := lt_of_le_of_ne (maxDiffNorm_nonneg Γg) fun h ↦
-    hgz (eq_zero_of_maxDiffNorm_eq_zero hΓg h.symm)
+    simpa [h] using abs_entry_le_norm_toEuclideanCLM Γg x y
   -- Step 1: Build `Mg = lamg • 1 + Γg ≽ 0` and fiber unit vectors `μ false`, `μ true`.
   obtain ⟨μ, hμ_norm, hμ_supp, hμ_inner⟩ := exists_fiber_unit_vectors hsymg hΓg hlamg_pos
   let Mg : Matrix (BitString m) (BitString m) ℝ := lamg • (1 : Matrix _ _ ℝ) + Γg
@@ -466,7 +571,7 @@ private theorem ratio_mul_ratio_le_generalAdversary_composeBool {n m : ℕ}
     linarith
   have hMg_same {w₁ w₂ : BitString m} (h : g w₁ = g w₂) :
       Mg w₁ w₂ = if w₁ = w₂ then lamg else 0 := by
-    have h0 : Γg w₁ w₂ = 0 := Classical.byContradiction fun hne ↦ (hΓg w₁ w₂ hne).2.2 h
+    have h0 : Γg w₁ w₂ = 0 := Classical.byContradiction fun hne ↦ (hΓg.2 w₁ w₂ hne).2.2 h
     simp [Mg, h0, Matrix.one_apply]
   have hMg_μ (b₁ b₂ : Bool) :
       ∑ w₁, ∑ w₂, (μ b₁).ofLp w₁ * Mg w₁ w₂ * (μ b₂).ofLp w₂ = lamg := by
@@ -507,8 +612,10 @@ private theorem ratio_mul_ratio_le_generalAdversary_composeBool {n m : ℕ}
   have hΓ_sym : Γ.IsSymm := Matrix.ext fun x y ↦ by
     simp only [Γ, transpose_apply, of_apply, hsymf.apply (blockSummary g x) (blockSummary g y),
       fun i ↦ hMg_sym.apply (blockSlice x i) (blockSlice y i)]
-  have hΓ_adv : IsAdversaryMatrix (fun _ ↦ True) (composeBool f g) Γ := fun x y hxy ↦
-    ⟨trivial, trivial, (hΓf _ _ (left_ne_zero_of_mul hxy)).2.2⟩
+  have hΓ_herm : Γ.IsHermitian := Matrix.ext fun x y ↦ by
+    simpa [conjTranspose_apply, star_trivial] using hΓ_sym.apply x y
+  have hΓ_adv : IsAdversaryMatrix (fun _ ↦ True) (composeBool f g) Γ :=
+    ⟨hΓ_herm, fun x y hxy ↦ ⟨trivial, trivial, (hΓf.2 _ _ (left_ne_zero_of_mul hxy)).2.2⟩⟩
   -- Step 3: Prove `lamf * lamg ^ n ≤ ‖Γ‖` via lifted unit vectors.
   have hΓ_norm : lamf * lamg ^ n ≤ ‖Matrix.toEuclideanCLM (𝕜 := ℝ) Γ‖ := by
     obtain ⟨α, β, hα, hβ, hαβ⟩ := exists_unit_inner_eq_opNorm (Matrix.toEuclideanCLM (𝕜 := ℝ) Γf)
@@ -521,7 +628,7 @@ private theorem ratio_mul_ratio_le_generalAdversary_composeBool {n m : ℕ}
       exact prod_eq_zero (mem_univ i)
         (Classical.byContradiction fun h ↦ hi (hμ_supp (z i) (B i) h))
     have hlift_le (γ : EuclideanSpace ℝ (BitString n)) (hγ : ‖γ‖ ≤ 1) : ‖liftVec γ‖ ≤ 1 := by
-      rw [EuclideanSpace.norm_le_one_iff_sum_sq_le_one] at hγ ⊢
+      rw [norm_le_one_iff_sum_sq_le_one] at hγ ⊢
       refine (le_of_eq ((Fintype.sum_equiv (blockEquiv n m) (fun x ↦ (liftVec γ).ofLp x ^ 2)
         (fun B ↦ (γ.ofLp (fun i ↦ g (B i)) * ∏ i : Fin n, (μ (g (B i))).ofLp (B i)) ^ 2)
         fun x ↦ rfl).trans ?_)).trans hγ
@@ -603,50 +710,50 @@ private theorem ratio_mul_ratio_le_generalAdversary_composeBool {n m : ℕ}
       rw [hαβ']
     rw [← hlift_inner]
     exact (le_abs_self _).trans
-      (Matrix.abs_inner_toEuclideanCLM_le_opNorm Γ (hlift_le α hα) (hlift_le β hβ))
-  -- Step 4: Prove `maxDiffNorm Γ ≤ maxDiffNorm Γf * maxDiffNorm Γg * lamg ^ (n - 1)`.
+      (abs_inner_toEuclideanCLM_le_opNorm Γ (hlift_le α hα) (hlift_le β hβ))
+  -- Step 4: Prove `∀ idx, ‖diffMatrix idx Γ‖ ≤ lamg ^ (n - 1)`.
   let Q := psdFactor hMg_psd
-  have hΓ_md : maxDiffNorm Γ ≤ maxDiffNorm Γf * maxDiffNorm Γg * lamg ^ (n - 1) := by
-    refine (maxDiffNorm_le_iff (by positivity)).2 fun idx ↦ ?_
+  have hΓ_md : ∀ idx : Fin (n * m),
+      ‖Matrix.toEuclideanCLM (𝕜 := ℝ) (diffMatrix idx Γ)‖ ≤ lamg ^ (n - 1) := by
+    intro idx
     set i₀ := (finProdFinEquiv.symm idx).1
     set j₀ := (finProdFinEquiv.symm idx).2
     have hidx : finProdFinEquiv (i₀, j₀) = idx := finProdFinEquiv.apply_symm_apply idx
     let S : Finset (Fin n) := univ.erase i₀
     have hcardS : #S = n - 1 := by simp [S, card_erase_of_mem]
     have hentry (x y : BitString (n * m)) :
-        (Γ.hadamard (diffMatrix idx)) x y =
-          (Γf.hadamard (diffMatrix i₀)) (blockSummary g x) (blockSummary g y) *
-          (Γg.hadamard (diffMatrix j₀)) (blockSlice x i₀) (blockSlice y i₀) *
+        (diffMatrix idx Γ) x y =
+          (diffMatrix i₀ Γf) (blockSummary g x) (blockSummary g y) *
+          (diffMatrix j₀ Γg) (blockSlice x i₀) (blockSlice y i₀) *
           ∏ i ∈ S, Mg (blockSlice x i) (blockSlice y i) := by
-      simp only [hadamard_apply, diffMatrix_apply, Γ, of_apply, ← hidx]
+      simp only [diffMatrix, Γ, of_apply, ← hidx]
       rw [← mul_prod_erase univ (fun i ↦ Mg (blockSlice x i) (blockSlice y i)) (mem_univ i₀)]
       by_cases hdiff : x (finProdFinEquiv (i₀, j₀)) ≠ y (finProdFinEquiv (i₀, j₀))
       · have hslice_ne : blockSlice x i₀ ≠ blockSlice y i₀ := fun h ↦ hdiff (congrFun h j₀)
         have hMg0 : Mg (blockSlice x i₀) (blockSlice y i₀) =
             Γg (blockSlice x i₀) (blockSlice y i₀) := by simp [Mg, hslice_ne]
-        simp only [hdiff, ne_eq, not_false_eq_true, ↓reduceIte, mul_one, hMg0, blockSlice_apply,
-          S]
+        simp only [hdiff, ne_eq, not_false_eq_true, ↓reduceIte, hMg0, blockSlice_apply, S]
         by_cases hgi : g (blockSlice x i₀) ≠ g (blockSlice y i₀)
-        · simp only [blockSummary_apply, hgi, not_false_eq_true, ↓reduceIte, mul_one]; ring
+        · simp only [blockSummary_apply, hgi, not_false_eq_true, ↓reduceIte]; ring
         · push Not at hgi
           have hΓg0 : Γg (blockSlice x i₀) (blockSlice y i₀) = 0 :=
-            Classical.byContradiction fun hne ↦ (hΓg _ _ hne).2.2 hgi
+            Classical.byContradiction fun hne ↦ (hΓg.2 _ _ hne).2.2 hgi
           simp [hΓg0]
       · simp [hdiff, blockSlice_apply]
-    refine Matrix.opNorm_toEuclideanCLM_le_of_inner _ (by positivity) fun a b ha hb ↦ ?_
+    refine opNorm_toEuclideanCLM_le_of_inner _ (by positivity) fun a b ha hb ↦ ?_
     let K := {i : Fin n // i ∈ S} → BitString m
     let projVec (u : EuclideanSpace ℝ (BitString (n * m))) (k : K) :
         EuclideanSpace ℝ (BitString n × BitString m) :=
       WithLp.toLp 2 fun (z, w) ↦
         ∑ x with blockSummary g x = z ∧ blockSlice x i₀ = w,
-          u.ofLp x * ∏ i : {i : Fin n // i ∈ S}, Q (k i) (blockSlice x i.1)
+          u.ofLp x * ∏ i : {i : Fin n // i ∈ S}, Q (k i) (blockSlice x i.val)
     have hproj_gram (x y : BitString (n * m)) :
-        ∑ k : K, (∏ i : {i : Fin n // i ∈ S}, Q (k i) (blockSlice x i.1)) *
-            (∏ i : {i : Fin n // i ∈ S}, Q (k i) (blockSlice y i.1)) =
+        ∑ k : K, (∏ i : {i : Fin n // i ∈ S}, Q (k i) (blockSlice x i.val)) *
+            (∏ i : {i : Fin n // i ∈ S}, Q (k i) (blockSlice y i.val)) =
           ∏ i ∈ S, Mg (blockSlice x i) (blockSlice y i) := by
       simp only [← prod_mul_distrib]
       rw [(Fintype.prod_sum fun (i : {i : Fin n // i ∈ S}) d ↦
-        Q d (blockSlice x i.1) * Q d (blockSlice y i.1)).symm]
+        Q d (blockSlice x i.val) * Q d (blockSlice y i.val)).symm]
       simp only [Q, sum_psdFactor_mul]
       exact prod_coe_sort S fun i ↦ Mg (blockSlice x i) (blockSlice y i)
     have hproj_norm (u : EuclideanSpace ℝ (BitString (n * m))) (hu : ‖u‖ ≤ 1) :
@@ -655,13 +762,13 @@ private theorem ratio_mul_ratio_le_generalAdversary_composeBool {n m : ℕ}
       rw [sum_comm]
       have hcell (p : BitString n × BitString m) :
           ∑ k : K, (∑ x with blockSummary g x = p.1 ∧ blockSlice x i₀ = p.2,
-            u.ofLp x * ∏ i : {i : Fin n // i ∈ S}, Q (k i) (blockSlice x i.1)) ^ 2 =
+            u.ofLp x * ∏ i : {i : Fin n // i ∈ S}, Q (k i) (blockSlice x i.val)) ^ 2 =
           lamg ^ (n - 1) *
             ∑ x with blockSummary g x = p.1 ∧ blockSlice x i₀ = p.2, u.ofLp x ^ 2 := by
         set F := univ.filter fun x : BitString (n * m) ↦
           blockSummary g x = p.1 ∧ blockSlice x i₀ = p.2
         have hexp : ∑ k : K, (∑ x ∈ F,
-              u.ofLp x * ∏ i : {i : Fin n // i ∈ S}, Q (k i) (blockSlice x i.1)) ^ 2 =
+              u.ofLp x * ∏ i : {i : Fin n // i ∈ S}, Q (k i) (blockSlice x i.val)) ^ 2 =
             ∑ x ∈ F, ∑ y ∈ F,
               u.ofLp x * u.ofLp y * ∏ i ∈ S, Mg (blockSlice x i) (blockSlice y i) := by
           simp only [sq, sum_mul, mul_sum]
@@ -705,23 +812,22 @@ private theorem ratio_mul_ratio_le_generalAdversary_composeBool {n m : ℕ}
         simp
       simp only [hcell, ← mul_sum, hpart]
       exact (mul_le_mul_of_nonneg_left
-        ((EuclideanSpace.norm_le_one_iff_sum_sq_le_one u).1 hu) (by positivity)).trans_eq
+        ((norm_le_one_iff_sum_sq_le_one u).1 hu) (by positivity)).trans_eq
         (mul_one _)
     have hdecomp :
-        inner ℝ a (Matrix.toEuclideanCLM (𝕜 := ℝ) (Γ.hadamard (diffMatrix idx)) b) =
+        inner ℝ a (Matrix.toEuclideanCLM (𝕜 := ℝ) (diffMatrix idx Γ) b) =
           ∑ k : K, ∑ p : BitString n × BitString m, ∑ q : BitString n × BitString m,
             (projVec a k).ofLp p *
-              ((Γf.hadamard (diffMatrix i₀)) p.1 q.1 *
-                (Γg.hadamard (diffMatrix j₀)) p.2 q.2) *
+              ((diffMatrix i₀ Γf) p.1 q.1 * (diffMatrix j₀ Γg) p.2 q.2) *
               (projVec b k).ofLp q := by
       rw [Matrix.inner_toEuclideanCLM]
       simp only [dotProduct, mulVec, mul_sum, hentry, ← hproj_gram]
       simp only [projVec, sum_filter]
       trans ∑ k : K, ∑ x : BitString (n * m), ∑ y : BitString (n * m),
-          (a.ofLp x * ∏ i : {i // i ∈ S}, Q (k i) (blockSlice x i.1)) *
-          ((Γf.hadamard (diffMatrix i₀)) (blockSummary g x) (blockSummary g y) *
-            (Γg.hadamard (diffMatrix j₀)) (blockSlice x i₀) (blockSlice y i₀)) *
-          (b.ofLp y * ∏ i : {i // i ∈ S}, Q (k i) (blockSlice y i.1))
+          (a.ofLp x * ∏ i : {i // i ∈ S}, Q (k i) (blockSlice x i.val)) *
+          ((diffMatrix i₀ Γf) (blockSummary g x) (blockSummary g y) *
+            (diffMatrix j₀ Γg) (blockSlice x i₀) (blockSlice y i₀)) *
+          (b.ofLp y * ∏ i : {i // i ∈ S}, Q (k i) (blockSlice y i.val))
       · conv_rhs => rw [sum_comm]
         refine sum_congr rfl fun x _ ↦ ?_
         rw [sum_comm]
@@ -730,13 +836,13 @@ private theorem ratio_mul_ratio_le_generalAdversary_composeBool {n m : ℕ}
         exact sum_congr rfl fun k _ ↦ by ring
       · refine (sum_congr rfl fun k _ ↦ ?_).symm
         let fa (x : BitString (n * m)) :=
-          a.ofLp x * ∏ i : {i // i ∈ S}, Q (k i) (blockSlice x i.1)
+          a.ofLp x * ∏ i : {i // i ∈ S}, Q (k i) (blockSlice x i.val)
         let fb (y : BitString (n * m)) :=
-          b.ofLp y * ∏ i : {i // i ∈ S}, Q (k i) (blockSlice y i.1)
+          b.ofLp y * ∏ i : {i // i ∈ S}, Q (k i) (blockSlice y i.val)
         let π (x : BitString (n * m)) : BitString n × BitString m :=
           (blockSummary g x, blockSlice x i₀)
         let Mpq (p q : BitString n × BitString m) : ℝ :=
-          (Γf.hadamard (diffMatrix i₀)) p.1 q.1 * (Γg.hadamard (diffMatrix j₀)) p.2 q.2
+          (diffMatrix i₀ Γf) p.1 q.1 * (diffMatrix j₀ Γg) p.2 q.2
         have hstep1 : ∑ p, ∑ q,
             (∑ x, if π x = p then fa x else 0) * Mpq p q * (∑ y, if π y = q then fb y else 0) =
             ∑ p, ∑ x, if π x = p then ∑ y, fa x * Mpq p (π y) * fb y else 0 :=
@@ -763,49 +869,45 @@ private theorem ratio_mul_ratio_le_generalAdversary_composeBool {n m : ℕ}
             (blockSummary g x = r.1 ∧ blockSlice x i₀ = r.2) ↔ π x = r :=
           (Prod.ext_iff (x := π x) (y := r)).symm
         simp only [hiff, fa, fb, Mpq]
-    set M := maxDiffNorm Γf * maxDiffNorm Γg
     rw [hdecomp]
     calc ∑ k : K, ∑ p, ∑ q,
           (projVec a k).ofLp p *
-            ((Γf.hadamard (diffMatrix i₀)) p.1 q.1 *
-              (Γg.hadamard (diffMatrix j₀)) p.2 q.2) *
+            ((diffMatrix i₀ Γf) p.1 q.1 * (diffMatrix j₀ Γg) p.2 q.2) *
             (projVec b k).ofLp q
-        ≤ ∑ k : K, M * (‖projVec a k‖ * ‖projVec b k‖) := sum_le_sum fun k _ ↦
+        ≤ ∑ k : K, ‖projVec a k‖ * ‖projVec b k‖ := sum_le_sum fun k _ ↦
           (kronecker_bilinear_le _ _ (projVec a k) (projVec b k)).trans (by
-            have hf := norm_toEuclideanCLM_hadamard_le_maxDiffNorm Γf i₀
-            have hg := norm_toEuclideanCLM_hadamard_le_maxDiffNorm Γg j₀
-            have hprod : ‖Matrix.toEuclideanCLM (𝕜 := ℝ) (Γf.hadamard (diffMatrix i₀))‖ *
-                ‖Matrix.toEuclideanCLM (𝕜 := ℝ) (Γg.hadamard (diffMatrix j₀))‖ ≤ M :=
-              mul_le_mul hf hg (norm_nonneg _) (maxDiffNorm_nonneg Γf)
+            have hf : ‖Matrix.toEuclideanCLM (𝕜 := ℝ) (diffMatrix i₀ Γf)‖ ≤ 1 := by
+              rw [← specNorm_eq_opNorm (isHermitian_diffMatrix i₀ hΓf.1)]; exact hdiff_f i₀
+            have hg : ‖Matrix.toEuclideanCLM (𝕜 := ℝ) (diffMatrix j₀ Γg)‖ ≤ 1 := by
+              rw [← specNorm_eq_opNorm (isHermitian_diffMatrix j₀ hΓg.1)]; exact hdiff_g j₀
+            have hprod : ‖Matrix.toEuclideanCLM (𝕜 := ℝ) (diffMatrix i₀ Γf)‖ *
+                ‖Matrix.toEuclideanCLM (𝕜 := ℝ) (diffMatrix j₀ Γg)‖ ≤ 1 := by
+              simpa using mul_le_mul hf hg (norm_nonneg _) zero_le_one
             rw [mul_assoc (‖_‖ * ‖_‖)]
-            exact mul_le_mul_of_nonneg_right hprod (by positivity))
-      _ = M * ∑ k : K, ‖projVec a k‖ * ‖projVec b k‖ := (mul_sum _ _ _).symm
-      _ ≤ M * (√(∑ k : K, ‖projVec a k‖ ^ 2) * √(∑ k : K, ‖projVec b k‖ ^ 2)) :=
-          mul_le_mul_of_nonneg_left (Real.sum_mul_le_sqrt_mul_sqrt _ _ _) (by positivity)
-      _ ≤ M * (√(lamg ^ (n - 1)) * √(lamg ^ (n - 1))) :=
-          mul_le_mul_of_nonneg_left
-            (mul_le_mul (Real.sqrt_le_sqrt (hproj_norm a ha))
-              (Real.sqrt_le_sqrt (hproj_norm b hb))
-              (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)) (by positivity)
-      _ = M * lamg ^ (n - 1) := by rw [Real.mul_self_sqrt (by positivity)]
-  -- Step 5: Combine `‖Γ‖ ≥ lamf * lamg^n` and `maxDiffNorm Γ ≤ mdf * mdg * lamg^(n-1)`.
-  have hΓ_md_pos : 0 < maxDiffNorm Γ := lt_of_le_of_ne (maxDiffNorm_nonneg Γ) fun h ↦ by
-    have h0 := eq_zero_of_maxDiffNorm_eq_zero hΓ_adv h.symm
-    have hpos : 0 < lamf * lamg ^ n := by positivity
-    simp [h0] at hΓ_norm
-    linarith
+            exact (mul_le_mul_of_nonneg_right hprod (by positivity)).trans_eq (one_mul _))
+      _ ≤ √(∑ k : K, ‖projVec a k‖ ^ 2) * √(∑ k : K, ‖projVec b k‖ ^ 2) :=
+          Real.sum_mul_le_sqrt_mul_sqrt _ _ _
+      _ ≤ √(lamg ^ (n - 1)) * √(lamg ^ (n - 1)) :=
+          mul_le_mul (Real.sqrt_le_sqrt (hproj_norm a ha))
+            (Real.sqrt_le_sqrt (hproj_norm b hb))
+            (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)
+      _ = lamg ^ (n - 1) := Real.mul_self_sqrt (by positivity)
+  -- Step 5: Combine `‖Γ‖ ≥ lamf * lamg^n` and `‖diffMatrix idx Γ‖ ≤ lamg^(n-1)`.
   have hpow : lamg ^ n = lamg * lamg ^ (n - 1) := by
     cases n with
     | zero => omega
     | succ r => simp [pow_succ']
-  refine (le_trans ?_ (le_generalAdversary hΓ_sym hΓ_adv))
-  rw [div_mul_div_comm, div_le_div_iff₀ (mul_pos hmdf_pos hmdg_pos) hΓ_md_pos]
-  calc (lamf * lamg) * maxDiffNorm Γ
-      ≤ (lamf * lamg) * (maxDiffNorm Γf * maxDiffNorm Γg * lamg ^ (n - 1)) :=
-        mul_le_mul_of_nonneg_left hΓ_md (by positivity)
-    _ = (lamf * lamg ^ n) * (maxDiffNorm Γf * maxDiffNorm Γg) := by rw [hpow]; ring
-    _ ≤ ‖Matrix.toEuclideanCLM (𝕜 := ℝ) Γ‖ * (maxDiffNorm Γf * maxDiffNorm Γg) :=
-        mul_le_mul_of_nonneg_right hΓ_norm (by positivity)
+  have hpos_pow : 0 < lamg ^ (n - 1) := by positivity
+  have hle_adv := le_generalAdversary_of_bound hΓ_adv hpos_pow hΓ_md
+  rw [specNorm_eq_opNorm hΓf.1, specNorm_eq_opNorm hΓg.1]
+  have hmul : (lamf * lamg) * lamg ^ (n - 1) ≤
+      generalAdversary (fun _ ↦ True) (composeBool f g) * lamg ^ (n - 1) := by
+    calc (lamf * lamg) * lamg ^ (n - 1)
+        = lamf * lamg ^ n := by rw [hpow]; ring
+      _ ≤ ‖Matrix.toEuclideanCLM (𝕜 := ℝ) Γ‖ := hΓ_norm
+      _ ≤ lamg ^ (n - 1) * generalAdversary (fun _ ↦ True) (composeBool f g) := hle_adv
+      _ = generalAdversary (fun _ ↦ True) (composeBool f g) * lamg ^ (n - 1) := mul_comm _ _
+  exact le_of_mul_le_mul_right hmul hpos_pow
 
 /-- **Supermultiplicativity of `ADV±` under block composition** (Høyer–Lee–Špalek 2007,
 Theorem 10): `ADV±(f) · ADV±(g) ≤ ADV±(f • g)`. -/
@@ -820,24 +922,14 @@ theorem mul_generalAdversary_le_composeBool {n m : ℕ} (f : BooleanFunction n)
   have hg_pos : 0 < generalAdversary (fun _ ↦ True) g :=
     lt_of_le_of_ne (generalAdversary_nonneg _ _) (Ne.symm hg0)
   rw [← le_div_iff₀ hg_pos]
-  refine (generalAdversary_le_iff (div_nonneg hC hg_pos.le)).2 fun Γf hsymf hΓf ↦ ?_
-  by_cases hmf : maxDiffNorm Γf = 0
-  · have hz := eq_zero_of_maxDiffNorm_eq_zero hΓf hmf
-    rw [hz] at hmf ⊢; rw [hmf, map_zero, norm_zero, mul_zero]
-  have hmf_pos : 0 < maxDiffNorm Γf := lt_of_le_of_ne (maxDiffNorm_nonneg Γf) (Ne.symm hmf)
-  rw [← div_le_iff₀ hmf_pos]
-  set rf := ‖Matrix.toEuclideanCLM (𝕜 := ℝ) Γf‖ / maxDiffNorm Γf
-  by_cases hrf0 : rf = 0
+  refine (generalAdversary_le_iff (div_nonneg hC hg_pos.le)).2 fun Γf hΓf hdiff_f ↦ ?_
+  by_cases hrf0 : specNorm Γf = 0
   · rw [hrf0]; exact div_nonneg hC hg_pos.le
-  have hrf_pos : 0 < rf := lt_of_le_of_ne (by positivity) (Ne.symm hrf0)
+  have hrf_pos : 0 < specNorm Γf := lt_of_le_of_ne (specNorm_nonneg Γf) (Ne.symm hrf0)
   rw [le_div_iff₀ hg_pos, mul_comm, ← le_div_iff₀ hrf_pos]
-  refine (generalAdversary_le_iff (div_nonneg hC hrf_pos.le)).2 fun Γg hsymg hΓg ↦ ?_
-  by_cases hmg : maxDiffNorm Γg = 0
-  · have hz := eq_zero_of_maxDiffNorm_eq_zero hΓg hmg
-    rw [hz] at hmg ⊢; rw [hmg, map_zero, norm_zero, mul_zero]
-  have hmg_pos : 0 < maxDiffNorm Γg := lt_of_le_of_ne (maxDiffNorm_nonneg Γg) (Ne.symm hmg)
-  rw [← div_le_iff₀ hmg_pos, le_div_iff₀ hrf_pos, mul_comm]
-  exact ratio_mul_ratio_le_generalAdversary_composeBool f g hsymf hΓf hsymg hΓg
+  refine (generalAdversary_le_iff (div_nonneg hC hrf_pos.le)).2 fun Γg hΓg hdiff_g ↦ ?_
+  rw [le_div_iff₀ hrf_pos, mul_comm]
+  exact specNorm_mul_specNorm_le_generalAdversary_composeBool f g hΓf hdiff_f hΓg hdiff_g
 
 /-- **Exact composition theorem for the general adversary bound** (Høyer–Lee–Špalek 2007,
 Theorem 10; Reichardt 2009): for all total Boolean functions `f : BooleanFunction n` and

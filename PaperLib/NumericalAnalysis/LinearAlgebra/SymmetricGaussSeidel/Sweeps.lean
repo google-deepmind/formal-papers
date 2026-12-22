@@ -46,6 +46,11 @@ component-wise updates on top of `Matrix.backwardGaussSeidelMatrix`
   `Matrix.forwardGaussSeidelStep_eq_splittingStep`,
   `Matrix.backwardGaussSeidelStep_eq_splittingStep`,
   `Matrix.symmetricGaussSeidelStep_eq_splittingStep`.
+
+## References
+
+* Yingxi Miao, Changjian Xie, *Improved Energy Stable Symmetric Gauss-Seidel Projection Method
+  for Micromagnetics Simulations*, arXiv:2606.28113 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

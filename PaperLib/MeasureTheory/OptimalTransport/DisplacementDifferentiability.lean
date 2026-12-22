@@ -74,6 +74,12 @@ equation with velocity field `v : ℝ → E → E` on `(a, b)` such that `‖v t
 * `MeasureTheory.ae_tendsto_integral_sub_smul_of_isOptimalCoupling_of_isOpen`,
   `MeasureTheory.ae_tendsto_dist_pushforward_div_of_isOpen`,
   `MeasureTheory.ae_tendsto_eLpNorm_brenier_sub_div_of_isOpen`
+
+## References
+
+* Nicholas Karris, Evangelos A. Nikitopoulos, Ioannis G. Kevrekidis, Seungjoon Lee, Alexander
+  Cloninger, *Using Linearized Optimal Transport to Predict the Evolution of Stochastic Particle
+  Systems*, arXiv:2408.01857 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1204,8 +1210,9 @@ private lemma ae_restrict_of_isOpen_of_ae_Ioo {I : Set ℝ} (hI : IsOpen I) {P :
     (h : ∀ a b : ℝ, a < b → Icc a b ⊆ I → ∀ᵐ t ∂volume.restrict (Ioo a b), P t) :
     ∀ᵐ t ∂volume.restrict I, P t := by
   let S : Set (ℚ × ℚ) := {p | (p.1 : ℝ) < p.2 ∧ Icc (p.1 : ℝ) (p.2 : ℝ) ⊆ I}
-  have hcov : I = ⋃ p : S, Ioo (p.1.1 : ℝ) (p.1.2 : ℝ) := by
-    refine Subset.antisymm (fun t ht ↦ ?_) (iUnion_subset fun p ↦ Ioo_subset_Icc_self.trans p.2.2)
+  have hcov : I = ⋃ p : S, Ioo (p.val.1 : ℝ) (p.val.2 : ℝ) := by
+    refine Subset.antisymm (fun t ht ↦ ?_)
+        (iUnion_subset fun p ↦ Ioo_subset_Icc_self.trans p.property.2)
     obtain ⟨δ, hδ, hball⟩ := Metric.isOpen_iff.1 hI t ht
     obtain ⟨q₁, hq₁_lo, hq₁_hi⟩ := exists_rat_btwn (sub_lt_self t (half_pos hδ))
     obtain ⟨q₂, hq₂_lo, hq₂_hi⟩ := exists_rat_btwn (lt_add_of_pos_right t (half_pos hδ))
@@ -1216,7 +1223,7 @@ private lemma ae_restrict_of_isOpen_of_ae_Ioo {I : Set ℝ} (hI : IsOpen I) {P :
     exact mem_iUnion.2 ⟨⟨(q₁, q₂), hq₁_hi.trans hq₂_lo, hsub⟩, hq₁_hi, hq₂_lo⟩
   rw [hcov, ae_restrict_iUnion_iff]
   intro p
-  exact h p.1.1 p.1.2 p.2.1 p.2.2
+  exact h p.val.1 p.val.2 p.property.1 p.property.2
 
 /-- **Open-domain second-moment residual convergence along all optimal couplings.** Local version
 of `MeasureTheory.ae_tendsto_integral_sub_smul_of_isOptimalCoupling` on an arbitrary open set

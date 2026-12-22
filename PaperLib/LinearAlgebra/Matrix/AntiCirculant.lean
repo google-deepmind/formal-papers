@@ -39,6 +39,11 @@ eigenbasis, and determinant factorization of two-block constant-coupled matrices
 5. `Matrix.antiCirculant_fin3_det_witness`, `Matrix.antiCirculant_fin2_rat_inv_witness`,
    `Matrix.antiCirculant_fin3_rat_inv_witness`,
    `Matrix.antiCirculant_fin3_zmod7_spectral_inv_witness`, `Matrix.twoBlockConst_fin2_rat_witness`.
+
+## References
+
+* Elvira Lupoian, *Modular Units on $X_{1}( p)$ and Quotients of the Cuspidal Group*,
+  arXiv:2502.04084 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -185,7 +190,7 @@ private lemma neg_negPermBlockEquiv (m : ℕ) (z : Fin (m + 1) ⊕ Fin 2) :
       change -(⟨k + 2, by omega⟩ : Fin (m + 3)) = negPermBlockEquiv m (Sum.inl (-⟨k + 1, hi⟩))
       rw [hsucc]
       apply Fin.ext
-      change (-⟨k + 2, by omega⟩ : Fin (m + 3)).1 = (m - k - 1) + 2
+      change (-⟨k + 2, by omega⟩ : Fin (m + 3)).val = (m - k - 1) + 2
       rw [Fin.val_neg']
       change (m + 3 - (k + 2)) % (m + 3) = (m - k - 1) + 2
       rw [Nat.mod_eq_of_lt (by omega)]; omega
@@ -194,7 +199,7 @@ private lemma neg_negPermBlockEquiv (m : ℕ) (z : Fin (m + 1) ⊕ Fin 2) :
       change -(⟨1, by omega⟩ : Fin (m + 3)) =
         negPermBlockEquiv m (Sum.inr (Equiv.swap 0 1 ⟨0, by decide⟩))
       rw [hs]; apply Fin.ext
-      change (-⟨1, by omega⟩ : Fin (m + 3)).1 = m + 2
+      change (-⟨1, by omega⟩ : Fin (m + 3)).val = m + 2
       rw [Fin.val_neg']
       change (m + 3 - 1) % (m + 3) = m + 2
       rw [Nat.mod_eq_of_lt (by omega)]; omega
@@ -203,7 +208,7 @@ private lemma neg_negPermBlockEquiv (m : ℕ) (z : Fin (m + 1) ⊕ Fin 2) :
       change -(⟨m + 2, by omega⟩ : Fin (m + 3)) =
         negPermBlockEquiv m (Sum.inr (Equiv.swap 0 1 ⟨1, by decide⟩))
       rw [hs]; apply Fin.ext
-      change (-⟨m + 2, by omega⟩ : Fin (m + 3)).1 = 1
+      change (-⟨m + 2, by omega⟩ : Fin (m + 3)).val = 1
       rw [Fin.val_neg']
       change (m + 3 - (m + 2)) % (m + 3) = 1
       rw [Nat.mod_eq_of_lt (by omega)]; omega

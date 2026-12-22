@@ -53,6 +53,8 @@ $t$-intersecting families (`InformationTheory.IsWordTIntersecting`) on finite Ha
   `doi:10.1016/s0924-6509(08)x7030-8`.
 - J. H. Conway and N. J. A. Sloane, *Sphere Packings, Lattices and Groups*, 3rd ed.,
   Springer-Verlag, 1999, `ISBN 978-0-387-98585-5`, `doi:10.1007/978-1-4757-6568-7`.
+* Xuan Wang, Tuvi Etzion, Denis Krotov, Minjia Shi, *Maximum Size $t$-Intersecting Families and
+  Anticodes*, arXiv:2503.15116 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -205,7 +207,7 @@ private lemma card_filter_oneSet_eq_le {ι α : Type*} [Fintype ι] [DecidableEq
   let E : Finset α := (Finset.univ.erase 0).erase a
   let WR : Finset (R → α) := (Finset.univ : Finset (R → α)).filter fun f ↦
     (Finset.univ.filter fun r : R ↦ f r ≠ 0).card = k - #A ∧ ∀ r, f r ≠ 0 → f r ∈ E
-  let restMap : (ι → α) → (R → α) := fun x r ↦ x r.1
+  let restMap : (ι → α) → (R → α) := fun x r ↦ x r.val
   have hinj : Set.InjOn restMap ((G.filter fun x ↦ targetCoordSet a x = A) : Set (ι → α)) :=
     fun x hx y hy hxy ↦ by
       rw [mem_coe, mem_filter] at hx hy
@@ -224,10 +226,10 @@ private lemma card_filter_oneSet_eq_le {ι α : Type*} [Fintype ι] [DecidableEq
       exact (mem_filter.mp hxi).2 ▸ ha
     have hwt := hammingNorm_eq_card_add_compl hxA
     rw [(mem_weightShell _ _).mp (hGk hx.1)] at hwt
-    refine ⟨mem_univ _, ?_, fun r hr ↦ mem_erase.mpr ⟨fun hxa ↦ r.2 ?_, ?_⟩⟩
+    refine ⟨mem_univ _, ?_, fun r hr ↦ mem_erase.mpr ⟨fun hxa ↦ r.property ?_, ?_⟩⟩
     · dsimp only [restMap, R] at hwt ⊢
       omega
-    · have hr1 : r.1 ∈ targetCoordSet a x := mem_filter.mpr ⟨mem_univ _, hxa⟩
+    · have hr1 : r.val ∈ targetCoordSet a x := mem_filter.mpr ⟨mem_univ _, hxa⟩
       rw [hx.2] at hr1
       exact hr1
     · exact mem_erase.mpr ⟨hr, mem_univ _⟩
@@ -463,8 +465,8 @@ private lemma card_akFullBall {ι α : Type*} [Fintype ι] [Fintype α] [Zero α
   let F_top : Finset (X → α) := {fun _ ↦ a₁}
   let F_one : Finset (X → α) :=
     (X ×ˢ (Finset.univ.erase (0 : α)).erase a₁).image
-      fun p j ↦ if j.1 = p.1 then p.2 else a₁
-  have hinj_one : Set.InjOn (fun p : ι × α ↦ fun j : X ↦ if j.1 = p.1 then p.2 else a₁)
+      fun p j ↦ if j.val = p.1 then p.2 else a₁
+  have hinj_one : Set.InjOn (fun p : ι × α ↦ fun j : X ↦ if j.val = p.1 then p.2 else a₁)
       ((X ×ˢ (Finset.univ.erase (0 : α)).erase a₁ : Finset (ι × α)) : Set (ι × α)) := by
     rintro ⟨i₁, b₁⟩ hp₁ ⟨i₂, b₂⟩ hp₂ heq
     rw [mem_coe, mem_product, mem_erase, mem_erase] at hp₁ hp₂
@@ -490,7 +492,7 @@ private lemma card_akFullBall {ι α : Type*} [Fintype ι] [Fintype α] [Zero α
     exact hp.2.1 hval
   have hbij : #(akFullBall (α := α) X a₁ t) = #((F_top ∪ F_one) ×ˢ NZC) := by
     refine Finset.card_bij'
-      (fun x _ ↦ (fun i : X ↦ x i.1, fun i : {i : ι // i ∉ X} ↦ x i.1))
+      (fun x _ ↦ (fun i : X ↦ x i.val, fun i : {i : ι // i ∉ X} ↦ x i.val))
       (fun p _ i ↦ if hi : i ∈ X then p.1 ⟨i, hi⟩ else p.2 ⟨i, hi⟩) ?_ ?_ ?_ ?_
     · intro x hx
       rw [akFullBall, mem_filter, mem_weightShell] at hx
@@ -499,7 +501,7 @@ private lemma card_akFullBall {ι α : Type*} [Fintype ι] [Fintype α] [Zero α
           rw [eq_univ_of_card _ hx.1]; exact mem_univ i
         exact (mem_filter.mp hi).2
       rw [mem_product, mem_union, Fintype.mem_piFinset]
-      refine ⟨?_, fun i ↦ mem_erase.mpr ⟨hxfull i.1, mem_univ _⟩⟩
+      refine ⟨?_, fun i ↦ mem_erase.mpr ⟨hxfull i.val, mem_univ _⟩⟩
       have hXcard := card_filter_add_card_filter_not (s := X) (fun i ↦ x i = a₁)
       rw [hX] at hXcard
       rcases Nat.eq_zero_or_pos (X.filter fun i ↦ ¬ x i = a₁).card with h0 | _
@@ -525,10 +527,10 @@ private lemma card_akFullBall {ι α : Type*} [Fintype ι] [Fintype α] [Zero α
       rw [mem_product, mem_union, Fintype.mem_piFinset] at hp
       rw [akFullBall, mem_filter, mem_weightShell]
       let f : ι → α := fun i ↦ if hi : i ∈ X then p.1 ⟨i, hi⟩ else p.2 ⟨i, hi⟩
-      have hfX : ∀ i : X, f i.1 ≠ 0 ∧ (t + 1 ≤ (X.filter fun j ↦ f j = a₁).card) := by
+      have hfX : ∀ i : X, f i.val ≠ 0 ∧ (t + 1 ≤ (X.filter fun j ↦ f j = a₁).card) := by
         rcases hp.1 with hp_top | hp_one
         · have hp1 : p.1 = fun _ ↦ a₁ := mem_singleton.mp hp_top
-          intro i; refine ⟨by simp [f, i.2, hp1, ha₁], ?_⟩
+          intro i; refine ⟨by simp [f, i.property, hp1, ha₁], ?_⟩
           have hsub : (X.filter fun j ↦ f j = a₁) = X :=
             filter_true_of_mem fun j hj ↦ by simp [f, hj, hp1]
           rw [hsub, hX]; omega
@@ -547,8 +549,8 @@ private lemma card_akFullBall {ι α : Type*} [Fintype ι] [Fintype α] [Zero α
               simp only [f, dite_eq_left_of_eq_true (eq_true hjX), ← hval]
           intro i
           refine ⟨?_, by rw [hcount, card_erase_of_mem hpb.1, hX]; omega⟩
-          simp only [f, dite_eq_left_of_eq_true (eq_true i.2), ← hp_eq]
-          by_cases hi : i.1 = i₀
+          simp only [f, dite_eq_left_of_eq_true (eq_true i.property), ← hp_eq]
+          by_cases hi : i.val = i₀
           · simp [hi, hpb.2.2.1]
           · simp [hi, ha₁]
       have hf_nz : ∀ i : ι, f i ≠ 0 := fun i ↦ by
@@ -563,7 +565,7 @@ private lemma card_akFullBall {ι α : Type*} [Fintype ι] [Fintype α] [Zero α
       · obtain ⟨iX, hiX⟩ := card_pos.mp (by omega : 0 < #X)
         exact (hfX ⟨iX, hiX⟩).2
     · intro x _; ext i; by_cases hi : i ∈ X <;> simp [hi]
-    · intro p _; ext1 <;> funext i <;> simp [i.2]
+    · intro p _; ext1 <;> funext i <;> simp [i.property]
   have hNZC : #NZC = (q - 1) ^ (n - (t + 2)) := by
     rw [Fintype.card_piFinset, prod_const, card_univ, card_erase_of_mem (mem_univ _), card_univ,
       show Fintype.card {i : ι // i ∉ X} = n - (t + 2) from by

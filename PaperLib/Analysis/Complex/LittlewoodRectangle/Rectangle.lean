@@ -37,6 +37,11 @@ finite set of measure zero (and have `ρ.re - z.re = 0`).
 
 * `Complex.littlewood_rectangle`
 * `Complex.littlewood_rectangle_le`
+
+## References
+
+* Arindam Roy, Kevin You, *Non-zero values of a family of approximations of a class of
+  $L$-functions*, arXiv:2411.08364 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1070,30 +1075,33 @@ theorem littlewood_rectangle {f : ℂ → ℂ} {U : Set ℂ} {z w : ℂ}
         rw [show Complex.exp ((ct : ℂ) * I) = 1 from hexp_t, mul_one]
   choose θb_ρ θt_ρ θr_ρ hlift_b hlift_t hlift_r hbr_ρ htr_ρ using hex_lifts
   let m : ℂ → ℕ := fun ρ ↦ analyticOrderNatAt f ρ
-  let ψ_bot : ℝ → ℝ := fun x ↦ θ_bot x - ∑ ρ ∈ S.attach, (m ρ.1 : ℝ) * θb_ρ ρ.1 ρ.2 x
-  let ψ_top : ℝ → ℝ := fun x ↦ θ_top x - ∑ ρ ∈ S.attach, (m ρ.1 : ℝ) * θt_ρ ρ.1 ρ.2 x
-  let ψ_right : ℝ → ℝ := fun y ↦ θ_right y - ∑ ρ ∈ S.attach, (m ρ.1 : ℝ) * θr_ρ ρ.1 ρ.2 y
+  let ψ_bot : ℝ → ℝ :=
+    fun x ↦ θ_bot x - ∑ ρ ∈ S.attach, (m ρ.val : ℝ) * θb_ρ ρ.val ρ.property x
+  let ψ_top : ℝ → ℝ :=
+    fun x ↦ θ_top x - ∑ ρ ∈ S.attach, (m ρ.val : ℝ) * θt_ρ ρ.val ρ.property x
+  let ψ_right : ℝ → ℝ :=
+    fun y ↦ θ_right y - ∑ ρ ∈ S.attach, (m ρ.val : ℝ) * θr_ρ ρ.val ρ.property y
   have hQ_lift_bot : IsArgLift (fun x ↦ Q ((x : ℂ) + (z.im : ℂ) * I)) z.re w.re
-      (fun x ↦ ∑ ρ ∈ S.attach, (m ρ.1 : ℝ) * θb_ρ ρ.1 ρ.2 x) := by
+      (fun x ↦ ∑ ρ ∈ S.attach, (m ρ.val : ℝ) * θb_ρ ρ.val ρ.property x) := by
     have hprod_fn : (fun x : ℝ ↦ Q ((x : ℂ) + (z.im : ℂ) * I)) =
-        fun x : ℝ ↦ ∏ ρ ∈ S.attach, ((x : ℂ) + (z.im : ℂ) * I - ρ.1) ^ m ρ.1 :=
+        fun x : ℝ ↦ ∏ ρ ∈ S.attach, ((x : ℂ) + (z.im : ℂ) * I - ρ.val) ^ m ρ.val :=
       funext fun x ↦ by dsimp only [Q, m]; exact (Finset.prod_attach S _).symm
     rw [hprod_fn]
-    exact isArgLift_prod_pow S.attach _ _ _ z.re w.re fun ρ _ ↦ hlift_b ρ.1 ρ.2
+    exact isArgLift_prod_pow S.attach _ _ _ z.re w.re fun ρ _ ↦ hlift_b ρ.val ρ.property
   have hQ_lift_top : IsArgLift (fun x ↦ Q ((x : ℂ) + (w.im : ℂ) * I)) z.re w.re
-      (fun x ↦ ∑ ρ ∈ S.attach, (m ρ.1 : ℝ) * θt_ρ ρ.1 ρ.2 x) := by
+      (fun x ↦ ∑ ρ ∈ S.attach, (m ρ.val : ℝ) * θt_ρ ρ.val ρ.property x) := by
     have hprod_fn : (fun x : ℝ ↦ Q ((x : ℂ) + (w.im : ℂ) * I)) =
-        fun x : ℝ ↦ ∏ ρ ∈ S.attach, ((x : ℂ) + (w.im : ℂ) * I - ρ.1) ^ m ρ.1 :=
+        fun x : ℝ ↦ ∏ ρ ∈ S.attach, ((x : ℂ) + (w.im : ℂ) * I - ρ.val) ^ m ρ.val :=
       funext fun x ↦ by dsimp only [Q, m]; exact (Finset.prod_attach S _).symm
     rw [hprod_fn]
-    exact isArgLift_prod_pow S.attach _ _ _ z.re w.re fun ρ _ ↦ hlift_t ρ.1 ρ.2
+    exact isArgLift_prod_pow S.attach _ _ _ z.re w.re fun ρ _ ↦ hlift_t ρ.val ρ.property
   have hQ_lift_right : IsArgLift (fun y ↦ Q ((w.re : ℂ) + (y : ℂ) * I)) z.im w.im
-      (fun y ↦ ∑ ρ ∈ S.attach, (m ρ.1 : ℝ) * θr_ρ ρ.1 ρ.2 y) := by
+      (fun y ↦ ∑ ρ ∈ S.attach, (m ρ.val : ℝ) * θr_ρ ρ.val ρ.property y) := by
     have hprod_fn : (fun y : ℝ ↦ Q ((w.re : ℂ) + (y : ℂ) * I)) =
-        fun y : ℝ ↦ ∏ ρ ∈ S.attach, ((w.re : ℂ) + (y : ℂ) * I - ρ.1) ^ m ρ.1 :=
+        fun y : ℝ ↦ ∏ ρ ∈ S.attach, ((w.re : ℂ) + (y : ℂ) * I - ρ.val) ^ m ρ.val :=
       funext fun y ↦ by dsimp only [Q, m]; exact (Finset.prod_attach S _).symm
     rw [hprod_fn]
-    exact isArgLift_prod_pow S.attach _ _ _ z.im w.im fun ρ _ ↦ hlift_r ρ.1 ρ.2
+    exact isArgLift_prod_pow S.attach _ _ _ z.im w.im fun ρ _ ↦ hlift_r ρ.val ρ.property
   have hE_bot : IsArgLift (fun x ↦ Complex.exp (L ((x : ℂ) + (z.im : ℂ) * I)))
       z.re w.re ψ_bot := by
     refine (h_bot.div hQ_lift_bot).congr fun x hx ↦ ?_
@@ -1123,32 +1131,35 @@ theorem littlewood_rectangle {f : ℂ → ℂ} {U : Set ℂ} {z w : ℂ}
     rw [h_bot_right]
     congr 1
     refine Finset.sum_congr rfl fun ρ _ ↦ ?_
-    rw [hbr_ρ ρ.1 ρ.2]
+    rw [hbr_ρ ρ.val ρ.property]
   have hE_tr : ψ_top w.re = ψ_right w.im := by
     dsimp only [ψ_top, ψ_right]
     rw [h_top_right]
     congr 1
     refine Finset.sum_congr rfl fun ρ _ ↦ ?_
-    rw [htr_ρ ρ.1 ρ.2]
+    rw [htr_ρ ρ.val ρ.property]
   have hE_rect := littlewood_exp_branch hre him (g := fun s ↦ Complex.exp (L s))
     (hLd.mono hRV') (fun _ _ ↦ rfl) hE_bot hE_top hE_right hE_br hE_tr
   have hlin_rect : ∀ ρ ∈ S.attach,
-      (Rectangle z w).indicator (fun σ ↦ 2 * π * ((m σ : ℝ) * (σ.re - z.re))) ρ.1 =
+      (Rectangle z w).indicator (fun σ ↦ 2 * π * ((m σ : ℝ) * (σ.re - z.re))) ρ.val =
         (∫ y : ℝ in z.im..w.im,
-          (m ρ.1 : ℝ) * Real.log ‖(z.re : ℂ) + (y : ℂ) * I - ρ.1‖ -
-          (m ρ.1 : ℝ) * Real.log ‖(w.re : ℂ) + (y : ℂ) * I - ρ.1‖) +
+          (m ρ.val : ℝ) * Real.log ‖(z.re : ℂ) + (y : ℂ) * I - ρ.val‖ -
+          (m ρ.val : ℝ) * Real.log ‖(w.re : ℂ) + (y : ℂ) * I - ρ.val‖) +
         (∫ x : ℝ in z.re..w.re,
-          (m ρ.1 : ℝ) * θt_ρ ρ.1 ρ.2 x - (m ρ.1 : ℝ) * θb_ρ ρ.1 ρ.2 x) := fun ρ _ ↦ by
-    have hl := littlewood_linear_factor hre him (hρ_bot_nz ρ.1 ρ.2) (hρ_top_nz ρ.1 ρ.2)
-      (hρ_right_nz ρ.1 ρ.2) (hlift_b ρ.1 ρ.2) (hlift_t ρ.1 ρ.2) (hlift_r ρ.1 ρ.2)
-      (hbr_ρ ρ.1 ρ.2) (htr_ρ ρ.1 ρ.2)
-    have hmul := congrArg (fun t ↦ (m ρ.1 : ℝ) * t) hl
+          (m ρ.val : ℝ) * θt_ρ ρ.val ρ.property x -
+          (m ρ.val : ℝ) * θb_ρ ρ.val ρ.property x) := fun ρ _ ↦ by
+    have hl := littlewood_linear_factor hre him (hρ_bot_nz ρ.val ρ.property)
+      (hρ_top_nz ρ.val ρ.property) (hρ_right_nz ρ.val ρ.property)
+      (hlift_b ρ.val ρ.property) (hlift_t ρ.val ρ.property) (hlift_r ρ.val ρ.property)
+      (hbr_ρ ρ.val ρ.property) (htr_ρ ρ.val ρ.property)
+    have hmul := congrArg (fun t ↦ (m ρ.val : ℝ) * t) hl
     rw [mul_add, ← intervalIntegral.integral_const_mul, ← intervalIntegral.integral_const_mul]
       at hmul
     have hsimp_lhs :
-        (m ρ.1 : ℝ) * (Rectangle z w).indicator (fun σ ↦ 2 * π * (σ.re - z.re)) ρ.1 =
-          (Rectangle z w).indicator (fun σ ↦ 2 * π * ((m σ : ℝ) * (σ.re - z.re))) ρ.1 := by
-      by_cases hmem : ρ.1 ∈ Rectangle z w
+        (m ρ.val : ℝ) * (Rectangle z w).indicator (fun σ ↦ 2 * π * (σ.re - z.re)) ρ.val =
+          (Rectangle z w).indicator
+            (fun σ ↦ 2 * π * ((m σ : ℝ) * (σ.re - z.re))) ρ.val := by
+      by_cases hmem : ρ.val ∈ Rectangle z w
       · simp [indicator_of_mem hmem]; ring
       · simp [indicator_of_notMem hmem]
     rw [hsimp_lhs] at hmul
@@ -1159,10 +1170,10 @@ theorem littlewood_rectangle {f : ℂ → ℂ} {U : Set ℂ} {z w : ℂ}
   have hsum_eq :
       2 * π * (∑ ρ ∈ S, if ρ ∈ Rectangle z w then (m ρ : ℝ) * (ρ.re - z.re) else 0) =
       ∑ ρ ∈ S.attach,
-        (Rectangle z w).indicator (fun σ ↦ 2 * π * ((m σ : ℝ) * (σ.re - z.re))) ρ.1 := by
+        (Rectangle z w).indicator (fun σ ↦ 2 * π * ((m σ : ℝ) * (σ.re - z.re))) ρ.val := by
     rw [Finset.mul_sum, ← Finset.sum_attach S]
     refine Finset.sum_congr rfl fun ρ _ ↦ ?_
-    by_cases hmem : ρ.1 ∈ Rectangle z w
+    by_cases hmem : ρ.val ∈ Rectangle z w
     · simp [hmem]
     · simp [hmem]
   rw [show ∑ ρ ∈ S, (if ρ ∈ Rectangle z w then (analyticOrderNatAt f ρ : ℝ) * (ρ.re - z.re)
@@ -1191,47 +1202,52 @@ theorem littlewood_rectangle {f : ℂ → ℂ} {U : Set ℂ} {z w : ℂ}
   have hint_E_h : IntervalIntegrable (fun x : ℝ ↦ ψ_top x - ψ_bot x) volume z.re w.re :=
     ((hE_top.1.sub hE_bot.1).mono (by rw [uIcc_of_le hre])).intervalIntegrable
   have hint_ρ_v : ∀ ρ ∈ S.attach, IntervalIntegrable (fun y : ℝ ↦
-        (m ρ.1 : ℝ) * Real.log ‖(z.re : ℂ) + (y : ℂ) * I - ρ.1‖ -
-          (m ρ.1 : ℝ) * Real.log ‖(w.re : ℂ) + (y : ℂ) * I - ρ.1‖)
+        (m ρ.val : ℝ) * Real.log ‖(z.re : ℂ) + (y : ℂ) * I - ρ.val‖ -
+          (m ρ.val : ℝ) * Real.log ‖(w.re : ℂ) + (y : ℂ) * I - ρ.val‖)
       volume z.im w.im := fun ρ _ ↦ by
-    have h1 := (intervalIntegrable_log_norm_vert ρ.1.re ρ.1.im z.re z.im w.im).const_mul
-      (m ρ.1 : ℝ)
-    have h2 := (intervalIntegrable_log_norm_vert ρ.1.re ρ.1.im w.re z.im w.im).const_mul
-      (m ρ.1 : ℝ)
-    have heq : (fun y : ℝ ↦ (m ρ.1 : ℝ) * Real.log ‖(z.re : ℂ) + (y : ℂ) * I - ρ.1‖ -
-          (m ρ.1 : ℝ) * Real.log ‖(w.re : ℂ) + (y : ℂ) * I - ρ.1‖) =
+    have h1 := (intervalIntegrable_log_norm_vert ρ.val.re ρ.val.im z.re z.im w.im).const_mul
+      (m ρ.val : ℝ)
+    have h2 := (intervalIntegrable_log_norm_vert ρ.val.re ρ.val.im w.re z.im w.im).const_mul
+      (m ρ.val : ℝ)
+    have heq : (fun y : ℝ ↦ (m ρ.val : ℝ) * Real.log ‖(z.re : ℂ) + (y : ℂ) * I - ρ.val‖ -
+          (m ρ.val : ℝ) * Real.log ‖(w.re : ℂ) + (y : ℂ) * I - ρ.val‖) =
         fun y : ℝ ↦
-          (m ρ.1 : ℝ) * Real.log ‖(z.re : ℂ) + (y : ℂ) * I - ((ρ.1.re : ℂ) + (ρ.1.im : ℂ) * I)‖ -
-          (m ρ.1 : ℝ) * Real.log ‖(w.re : ℂ) + (y : ℂ) * I - ((ρ.1.re : ℂ) + (ρ.1.im : ℂ) * I)‖ :=
+          (m ρ.val : ℝ) * Real.log
+            ‖(z.re : ℂ) + (y : ℂ) * I - ((ρ.val.re : ℂ) + (ρ.val.im : ℂ) * I)‖ -
+          (m ρ.val : ℝ) * Real.log
+            ‖(w.re : ℂ) + (y : ℂ) * I - ((ρ.val.re : ℂ) + (ρ.val.im : ℂ) * I)‖ :=
       funext fun y ↦ by rw [Complex.re_add_im]
     rw [heq]
     exact h1.sub h2
   have hint_ρ_h : ∀ ρ ∈ S.attach, IntervalIntegrable (fun x : ℝ ↦
-        (m ρ.1 : ℝ) * θt_ρ ρ.1 ρ.2 x - (m ρ.1 : ℝ) * θb_ρ ρ.1 ρ.2 x)
+        (m ρ.val : ℝ) * θt_ρ ρ.val ρ.property x -
+          (m ρ.val : ℝ) * θb_ρ ρ.val ρ.property x)
       volume z.re w.re := fun ρ _ ↦
-    (((continuousOn_const.mul (hlift_t ρ.1 ρ.2).1).sub
-      (continuousOn_const.mul (hlift_b ρ.1 ρ.2).1)).mono
+    (((continuousOn_const.mul (hlift_t ρ.val ρ.property).1).sub
+      (continuousOn_const.mul (hlift_b ρ.val ρ.property).1)).mono
         (by rw [uIcc_of_le hre])).intervalIntegrable
   have hcomb : (∑ ρ ∈ S.attach, ∫ y : ℝ in z.im..w.im,
-        (m ρ.1 : ℝ) * Real.log ‖(z.re : ℂ) + (y : ℂ) * I - ρ.1‖ -
-        (m ρ.1 : ℝ) * Real.log ‖(w.re : ℂ) + (y : ℂ) * I - ρ.1‖) +
+        (m ρ.val : ℝ) * Real.log ‖(z.re : ℂ) + (y : ℂ) * I - ρ.val‖ -
+        (m ρ.val : ℝ) * Real.log ‖(w.re : ℂ) + (y : ℂ) * I - ρ.val‖) +
       (∑ ρ ∈ S.attach, ∫ x : ℝ in z.re..w.re,
-        (m ρ.1 : ℝ) * θt_ρ ρ.1 ρ.2 x - (m ρ.1 : ℝ) * θb_ρ ρ.1 ρ.2 x) =
+        (m ρ.val : ℝ) * θt_ρ ρ.val ρ.property x -
+        (m ρ.val : ℝ) * θb_ρ ρ.val ρ.property x) =
       ((∑ ρ ∈ S.attach, ∫ y : ℝ in z.im..w.im,
-        (m ρ.1 : ℝ) * Real.log ‖(z.re : ℂ) + (y : ℂ) * I - ρ.1‖ -
-        (m ρ.1 : ℝ) * Real.log ‖(w.re : ℂ) + (y : ℂ) * I - ρ.1‖) +
+        (m ρ.val : ℝ) * Real.log ‖(z.re : ℂ) + (y : ℂ) * I - ρ.val‖ -
+        (m ρ.val : ℝ) * Real.log ‖(w.re : ℂ) + (y : ℂ) * I - ρ.val‖) +
       (∫ y : ℝ in z.im..w.im,
         Real.log ‖Complex.exp (L ((z.re : ℂ) + (y : ℂ) * I))‖ -
           Real.log ‖Complex.exp (L ((w.re : ℂ) + (y : ℂ) * I))‖)) +
       ((∑ ρ ∈ S.attach, ∫ x : ℝ in z.re..w.re,
-        (m ρ.1 : ℝ) * θt_ρ ρ.1 ρ.2 x - (m ρ.1 : ℝ) * θb_ρ ρ.1 ρ.2 x) +
+        (m ρ.val : ℝ) * θt_ρ ρ.val ρ.property x -
+        (m ρ.val : ℝ) * θb_ρ ρ.val ρ.property x) +
         (∫ x : ℝ in z.re..w.re, ψ_top x - ψ_bot x)) := by
     linarith [hE_rect]
   rw [hcomb]
   have hv_all :
       (∑ ρ ∈ S.attach, ∫ y : ℝ in z.im..w.im,
-        (m ρ.1 : ℝ) * Real.log ‖(z.re : ℂ) + (y : ℂ) * I - ρ.1‖ -
-        (m ρ.1 : ℝ) * Real.log ‖(w.re : ℂ) + (y : ℂ) * I - ρ.1‖) +
+        (m ρ.val : ℝ) * Real.log ‖(z.re : ℂ) + (y : ℂ) * I - ρ.val‖ -
+        (m ρ.val : ℝ) * Real.log ‖(w.re : ℂ) + (y : ℂ) * I - ρ.val‖) +
       (∫ y : ℝ in z.im..w.im,
         Real.log ‖Complex.exp (L ((z.re : ℂ) + (y : ℂ) * I))‖ -
           Real.log ‖Complex.exp (L ((w.re : ℂ) + (y : ℂ) * I))‖) =
@@ -1251,7 +1267,7 @@ theorem littlewood_rectangle {f : ℂ → ℂ} {U : Set ℂ} {z w : ℂ}
     have hlog_eq : ∀ (x₀ : ℝ) (_ : f ((x₀ : ℂ) + (y : ℂ) * I) =
           Q ((x₀ : ℂ) + (y : ℂ) * I) * Complex.exp (L ((x₀ : ℂ) + (y : ℂ) * I))),
         Real.log ‖f ((x₀ : ℂ) + (y : ℂ) * I)‖ =
-          (∑ ρ ∈ S.attach, (m ρ.1 : ℝ) * Real.log ‖(x₀ : ℂ) + (y : ℂ) * I - ρ.1‖) +
+          (∑ ρ ∈ S.attach, (m ρ.val : ℝ) * Real.log ‖(x₀ : ℂ) + (y : ℂ) * I - ρ.val‖) +
             Real.log ‖Complex.exp (L ((x₀ : ℂ) + (y : ℂ) * I))‖ := by
       intro x₀ hxf
       rw [hxf, norm_mul]
@@ -1270,12 +1286,13 @@ theorem littlewood_rectangle {f : ℂ → ℂ} {U : Set ℂ} {z w : ℂ}
         rw [norm_pow]
         refine pow_ne_zero _ (norm_ne_zero_iff.mpr (sub_ne_zero.mpr fun heq ↦ hy_notZ ?_))
         exact Finset.mem_coe.mpr (Finset.mem_image.mpr
-          ⟨ρ.1, ρ.2, by simpa using (congrArg Complex.im heq).symm⟩)
+          ⟨ρ.val, ρ.property, by simpa using (congrArg Complex.im heq).symm⟩)
     rw [hlog_eq z.re hfl, hlog_eq w.re hfr, Finset.sum_sub_distrib]
     ring
   have hh_all :
       (∑ ρ ∈ S.attach, ∫ x : ℝ in z.re..w.re,
-        (m ρ.1 : ℝ) * θt_ρ ρ.1 ρ.2 x - (m ρ.1 : ℝ) * θb_ρ ρ.1 ρ.2 x) +
+        (m ρ.val : ℝ) * θt_ρ ρ.val ρ.property x -
+        (m ρ.val : ℝ) * θb_ρ ρ.val ρ.property x) +
       (∫ x : ℝ in z.re..w.re, ψ_top x - ψ_bot x) =
       ∫ x : ℝ in z.re..w.re, θ_top x - θ_bot x := by
     rw [← intervalIntegral_finset_sum _ hint_ρ_h, ← intervalIntegral.integral_add

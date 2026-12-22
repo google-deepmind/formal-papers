@@ -4,6 +4,7 @@ public import PaperLib.Analysis.Prestarlike.Basic
 public import PaperLib.Analysis.UnivalentFunctions.LogarithmicCoeff
 
 import PaperLib.Analysis.Complex.AnalyticBesov.Parseval
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Complex.HasPrimitives
 import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Analysis.Complex.Schwarz
@@ -92,6 +93,8 @@ theory on the open unit disc `Metric.ball (0 : ℂ) 1`:
   DOI: `10.1090/mmono/049`.
 - Derek K. Thomas, Nikola Tuneski, and Allu Vasudevarao, *Univalent Functions*, De Gruyter, 2018,
   DOI: `10.1515/9783110560961`.
+* Hesam Mahzoon, Rahim Kargar, *Further results for a subclass of univalent functions related
+  with differential equation*, arXiv:1901.02408 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -644,7 +647,7 @@ private lemma rootTransformDisc_hasSum_and_factor {k : ℕ} (hk : 1 ≤ k) {f : 
   have hFk_eq : ∀ z : ℂ, rootTransformDisc k f z = z * G (z ^ k) :=
     fun _ ↦ by rw [rootTransformDisc_def, dite_eq_left hex]
   have hG_pow : ∀ w ∈ ball (0 : ℂ) 1, G w ^ k = dslope f 0 w := fun w hw ↦ by
-    dsimp only [G]; rw [← Complex.exp_nat_mul, mul_div_cancel₀ _ hk_ne, hH_exp w hw]
+    dsimp only [G]; rw [← exp_natCast_mul, mul_div_cancel₀ _ hk_ne, hH_exp w hw]
   have hH_ev : (fun w ↦ (1 / 2 : ℂ) * H w) =ᶠ[𝓝 (0 : ℂ)]
       fun w ↦ (1 / 2 : ℂ) * Complex.log (dslope f 0 w) := by
     have h0_nhds : ball (0 : ℂ) 1 ∈ 𝓝 (0 : ℂ) := isOpen_ball.mem_nhds (mem_ball_self one_pos)

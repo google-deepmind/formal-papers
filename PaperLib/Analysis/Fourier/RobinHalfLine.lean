@@ -43,6 +43,12 @@ $-\alpha^2$, orthogonal to every continuous-spectrum mode.
   $\alpha < 0$, its exact $L^2(-\infty, 0]$ norm `Fourier.integral_robinBoundState_sq`,
   projection idempotence `Fourier.robinBoundCoeff_smul_robinBoundState`, and orthogonality to
   the continuous spectrum `Fourier.robinTransform_robinBoundState`.
+
+## References
+
+* Georgia R. Weatherley, Adrianne L. Jenner, Michael C. Dallaston, *Invading and receding
+  travelling waves of the Fisher-KPP equation with a mass-conserving, moving boundary*,
+  arXiv:2607.02779 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

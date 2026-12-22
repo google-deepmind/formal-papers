@@ -54,6 +54,11 @@ space $L^\infty(T)$ and its vector-valued norm:
   `VectorLattice.ConditionalRieszTriple.mul_mem_l1Space_of_mem_range_extCondExp`,
   `VectorLattice.ConditionalRieszTriple.extCondExp_mul_of_mem_range_extCondExp`,
   `VectorLattice.ConditionalRieszTriple.holder_lInfty_l1`
+
+## References
+
+* Youssef Azouzi, Marwa Masmoudi, *Some characterizations of ergodicity in Riesz spaces*,
+  arXiv:2312.12454 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -128,7 +133,7 @@ variable {E : Type*} [AddCommGroup E] [Lattice E] [IsOrderedAddMonoid E]
 @[expose]
 def ConditionalRieszTriple.lInftySpace (hT : ConditionalRieszTriple E e T) :
     Submodule ℝ (UniversalCompletion e hT.nonneg_unit) where
-  carrier := {f | ∃ u : ↥hT.l1Space, u ∈ LinearMap.range hT.extCondExp ∧ |f| ≤ u.1}
+  carrier := {f | ∃ u : ↥hT.l1Space, u ∈ LinearMap.range hT.extCondExp ∧ |f| ≤ u.val}
   zero_mem' := ⟨0, (LinearMap.range hT.extCondExp).zero_mem, by simp⟩
   add_mem' {f g} hf hg := by
     obtain ⟨u, huR, hfu⟩ := hf
@@ -138,21 +143,21 @@ def ConditionalRieszTriple.lInftySpace (hT : ConditionalRieszTriple E e T) :
   smul_mem' r {f} hf := by
     obtain ⟨u, huR, hfu⟩ := hf
     refine ⟨|r| • u, (LinearMap.range hT.extCondExp).smul_mem |r| huR, ?_⟩
-    change |r • f| ≤ (|r| • u).1
+    change |r • f| ≤ (|r| • u).val
     rw [abs_smul]
     exact smul_le_smul_of_nonneg_left hfu (abs_nonneg r)
 
 /-- Definitional unfolding of `ConditionalRieszTriple.lInftySpace`. -/
 lemma ConditionalRieszTriple.lInftySpace_def (hT : ConditionalRieszTriple E e T) :
     (hT.lInftySpace : Set (UniversalCompletion e hT.nonneg_unit)) =
-      {f | ∃ u : ↥hT.l1Space, u ∈ LinearMap.range hT.extCondExp ∧ |f| ≤ u.1} := rfl
+      {f | ∃ u : ↥hT.l1Space, u ∈ LinearMap.range hT.extCondExp ∧ |f| ≤ u.val} := rfl
 
 /-- Membership characterization of `hT.lInftySpace`. -/
 @[simp, grind =]
 lemma ConditionalRieszTriple.mem_lInftySpace_iff (hT : ConditionalRieszTriple E e T)
     {f : UniversalCompletion e hT.nonneg_unit} :
     f ∈ hT.lInftySpace ↔
-      ∃ u : ↥hT.l1Space, u ∈ LinearMap.range hT.extCondExp ∧ |f| ≤ u.1 :=
+      ∃ u : ↥hT.l1Space, u ∈ LinearMap.range hT.extCondExp ∧ |f| ≤ u.val :=
   Iff.rfl
 
 /-- `hT.lInftySpace` is an order ideal in `UniversalCompletion e hT.nonneg_unit`. -/
@@ -179,9 +184,9 @@ theorem ConditionalRieszTriple.lInftySpace_le_l1Space (hT : ConditionalRieszTrip
     hT.lInftySpace ≤ hT.l1Space := by
   intro f hf
   obtain ⟨u, _, hfu⟩ := (ConditionalRieszTriple.mem_lInftySpace_iff hT).mp hf
-  have hu0 : (0 : UniversalCompletion e hT.nonneg_unit) ≤ u.1 := (abs_nonneg f).trans hfu
+  have hu0 : (0 : UniversalCompletion e hT.nonneg_unit) ≤ u.val := (abs_nonneg f).trans hfu
   rw [ConditionalRieszTriple.mem_l1Space_iff]
-  refine ConditionalRieszTriple.mem_l1Cone_of_nonneg_of_le hT (abs_nonneg f) ?_ u.2
+  refine ConditionalRieszTriple.mem_l1Cone_of_nonneg_of_le hT (abs_nonneg f) ?_ u.property
   rwa [abs_of_nonneg hu0]
 
 /-- `(principalOrderIdeal 1).toSubmodule` is contained in `hT.lInftySpace`. -/
@@ -210,7 +215,7 @@ theorem ConditionalRieszTriple.univEmbed_mem_lInftySpace (hT : ConditionalRieszT
 /-- Every element in `LinearMap.range hT.extCondExp` belongs to `hT.lInftySpace`. -/
 theorem ConditionalRieszTriple.range_extCondExp_mem_lInftySpace (hT : ConditionalRieszTriple E e T)
     {u : ↥hT.l1Space} (hu : u ∈ LinearMap.range hT.extCondExp) :
-    u.1 ∈ hT.lInftySpace := by
+    u.val ∈ hT.lInftySpace := by
   refine (ConditionalRieszTriple.mem_lInftySpace_iff hT).mpr
     ⟨|u|, (ConditionalRieszTriple.conditionalRieszTriple_extCondExp hT).abs_mem_range hu, ?_⟩
   exact le_rfl
@@ -218,7 +223,7 @@ theorem ConditionalRieszTriple.range_extCondExp_mem_lInftySpace (hT : Conditiona
 /-- `hT.extCondExp` maps `L^1(T)` (in particular `L^\infty(T)`) into `L^\infty(T)`. -/
 theorem ConditionalRieszTriple.extCondExp_mem_lInftySpace (hT : ConditionalRieszTriple E e T)
     (f : ↥hT.l1Space) :
-    (hT.extCondExp f).1 ∈ hT.lInftySpace :=
+    (hT.extCondExp f).val ∈ hT.lInftySpace :=
   ConditionalRieszTriple.range_extCondExp_mem_lInftySpace hT ⟨f, rfl⟩
 
 /-- For any `0 ≤ u` in `LinearMap.range hT.extCondExp` and `0 < p`, `univRpow e u.1 p` lies in
@@ -226,7 +231,8 @@ theorem ConditionalRieszTriple.extCondExp_mem_lInftySpace (hT : ConditionalRiesz
 theorem ConditionalRieszTriple.range_extCondExp_univRpow_mem_l1Cone
     (hT : ConditionalRieszTriple E e T) {u : ↥hT.l1Space}
     (huR : u ∈ LinearMap.range hT.extCondExp) (hu0 : 0 ≤ u) {p : ℝ} (hp : 0 < p) :
-    univRpow e u.1 p ∈ hT.l1Cone ∧ hT.extCondExpPos (univRpow e u.1 p) = univRpow e u.1 p := by
+    univRpow e u.val p ∈ hT.l1Cone ∧
+        hT.extCondExpPos (univRpow e u.val p) = univRpow e u.val p := by
   let _ : IsWeakOrderUnit e := hT.isWeakOrderUnit
   let _ : IsArchimedeanLatticeGroup (UniversalCompletion e hT.nonneg_unit) :=
     IsDedekindComplete.isArchimedeanLatticeGroup inferInstance
@@ -269,32 +275,33 @@ theorem ConditionalRieszTriple.range_extCondExp_univRpow_mem_l1Cone
   have hun0 : ∀ n, 0 ≤ un n := fun n ↦ le_inf hu0 (smul_nonneg (Nat.cast_nonneg n) hT1.nonneg_unit)
   have hunR : ∀ n, un n ∈ LinearMap.range hT.extCondExp := fun n ↦
     hT1.inf_mem_range huR ((LinearMap.range hT.extCondExp).smul_mem _ hT1.unit_mem_range)
-  have hun_mono : Monotone fun n ↦ (un n).1 := fun _ _ hmn ↦
-    inf_le_inf_left u.1 (smul_le_smul_of_nonneg_right (Nat.cast_le.mpr hmn) h1)
-  have hun_lub : IsLUB (Set.range fun n ↦ (un n).1) u.1 := by
-    have hfun : (fun n : ℕ ↦ (un n).1) =
-        fun n : ℕ ↦ u.1 ⊓ ((n : ℝ) • (1 : UniversalCompletion e hT.nonneg_unit)) :=
+  have hun_mono : Monotone fun n ↦ (un n).val := fun _ _ hmn ↦
+    inf_le_inf_left u.val (smul_le_smul_of_nonneg_right (Nat.cast_le.mpr hmn) h1)
+  have hun_lub : IsLUB (Set.range fun n ↦ (un n).val) u.val := by
+    have hfun : (fun n : ℕ ↦ (un n).val) =
+        fun n : ℕ ↦ u.val ⊓ ((n : ℝ) • (1 : UniversalCompletion e hT.nonneg_unit)) :=
       funext fun _ ↦ rfl
     rw [hfun]
     exact isLUB_inf_nsmul_unit_li instIsWeakOrderUnitOneUniversalCompletion
-      (show (0 : UniversalCompletion e hT.nonneg_unit) ≤ u.1 from hu0)
+      (show (0 : UniversalCompletion e hT.nonneg_unit) ≤ u.val from hu0)
   have hun_rpow : ∀ n : ℕ,
-      univRpow e (un n).1 p ∈ hT.l1Cone ∧
-        hT.extCondExpPos (univRpow e (un n).1 p) = univRpow e (un n).1 p := by
+      univRpow e (un n).val p ∈ hT.l1Cone ∧
+        hT.extCondExpPos (univRpow e (un n).val p) = univRpow e (un n).val p := by
     intro n
-    have hun_I : (un n).1 ∈ principalOrderIdeal (1 : UniversalCompletion e hT.nonneg_unit) :=
+    have hun_I : (un n).val ∈ principalOrderIdeal (1 : UniversalCompletion e hT.nonneg_unit) :=
       (mem_principalOrderIdeal_iff_of_nonneg h1).mpr ⟨(n : ℝ), Nat.cast_nonneg n, by
-        rw [abs_of_nonneg (show (0 : UniversalCompletion e hT.nonneg_unit) ≤ (un n).1 from hun0 n)]
+        rw [abs_of_nonneg (show (0 : UniversalCompletion e hT.nonneg_unit) ≤
+            (un n).val from hun0 n)]
         exact inf_le_right⟩
     obtain ⟨xn, ⟨hxnI, hxn_eq⟩, _⟩ := principalOrderIdeal_one_eq_range e hun_I
     have hxn0 : 0 ≤ xn := inf_eq_left.mp (univEmbed_injective e (by
-      have hun0' : (0 : UniversalCompletion e hT.nonneg_unit) ≤ (un n).1 := hun0 n
+      have hun0' : (0 : UniversalCompletion e hT.nonneg_unit) ≤ (un n).val := hun0 n
       rw [(isLatticeHom_univEmbed e).map_inf, hxn_eq, map_zero, inf_eq_left.mpr hun0']))
     have hxn_emb : hT.l1Embed xn = un n := Subtype.ext (hxn_eq.trans rfl)
     have hxnR : xn ∈ LinearMap.range T := hT.mem_range_self.mpr (hT.l1Embed_injective (by
       rw [← ConditionalRieszTriple.extCondExp_l1Embed hT xn, hxn_emb,
         hT1.mem_range_self.mp (hunR n)]))
-    have hpow_emb : univRpow e (un n).1 p = univEmbed e (idealRpow e xn p) := by
+    have hpow_emb : univRpow e (un n).val p = univEmbed e (idealRpow e xn p) := by
       rw [← hxn_eq, univRpow_univEmbed hxn0 hxnI hp]
     have hpow0 := idealRpow_nonneg hT.nonneg_unit hxn0 hxnI hp
     have hpowR := hidealRpow_range hxn0 hxnR hxnI
@@ -302,15 +309,15 @@ theorem ConditionalRieszTriple.range_extCondExp_univRpow_mem_l1Cone
     · rw [hpow_emb]; exact ConditionalRieszTriple.univEmbed_mem_l1Cone hT hpow0
     · rw [hpow_emb, ConditionalRieszTriple.extCondExpPos_univEmbed hT hpow0,
         hT.mem_range_self.mp hpowR]
-  have hdir_p : DirectedOn (· ≤ ·) (Set.range fun n ↦ univRpow e (un n).1 p) := by
+  have hdir_p : DirectedOn (· ≤ ·) (Set.range fun n ↦ univRpow e (un n).val p) := by
     rintro _ ⟨m, rfl⟩ _ ⟨n, rfl⟩
-    refine ⟨univRpow e (un (max m n)).1 p, ⟨max m n, rfl⟩,
+    refine ⟨univRpow e (un (max m n)).val p, ⟨max m n, rfl⟩,
       univRpow_mono hT.nonneg_unit (hun0 m) (hun_mono (le_max_left m n)) hp,
       univRpow_mono hT.nonneg_unit (hun0 n) (hun_mono (le_max_right m n)) hp⟩
-  have hlub_p : IsLUB (Set.range fun n ↦ univRpow e (un n).1 p) (univRpow e u.1 p) :=
+  have hlub_p : IsLUB (Set.range fun n ↦ univRpow e (un n).val p) (univRpow e u.val p) :=
     univRpow_orderContinuous_below hT.nonneg_unit hp (fun n ↦ hun0 n) hun_lub
-  have hbdd_Tp : BddAbove (Set.range fun n ↦ hT.extCondExpPos (univRpow e (un n).1 p)) :=
-    ⟨univRpow e u.1 p, by
+  have hbdd_Tp : BddAbove (Set.range fun n ↦ hT.extCondExpPos (univRpow e (un n).val p)) :=
+    ⟨univRpow e u.val p, by
       rintro _ ⟨n, rfl⟩
       dsimp only
       rw [(hun_rpow n).2]
@@ -318,8 +325,8 @@ theorem ConditionalRieszTriple.range_extCondExp_univRpow_mem_l1Cone
   have hconv := ConditionalRieszTriple.extCondExpPos_orderContinuous_below hT
     hdir_p (fun n ↦ (hun_rpow n).1) hlub_p hbdd_Tp
   refine ⟨hconv.1, ?_⟩
-  have hlub_Tp : IsLUB (Set.range fun n ↦ univRpow e (un n).1 p)
-      (hT.extCondExpPos (univRpow e u.1 p)) := by
+  have hlub_Tp : IsLUB (Set.range fun n ↦ univRpow e (un n).val p)
+      (hT.extCondExpPos (univRpow e u.val p)) := by
     convert hconv.2 using 1
     ext z; simp [(hun_rpow _).2]
   exact hlub_Tp.unique hlub_p
@@ -353,29 +360,29 @@ variable {E : Type*} [AddCommGroup E] [Lattice E] [IsOrderedAddMonoid E]
 noncomputable def ConditionalRieszTriple.lInftyNorm (hT : ConditionalRieszTriple E e T)
     (f : UniversalCompletion e hT.nonneg_unit) : UniversalCompletion e hT.nonneg_unit :=
   latticeInf {w : UniversalCompletion e hT.nonneg_unit |
-    (∃ u : ↥hT.l1Space, u ∈ LinearMap.range hT.extCondExp ∧ u.1 = w) ∧ |f| ≤ w}
+    (∃ u : ↥hT.l1Space, u ∈ LinearMap.range hT.extCondExp ∧ u.val = w) ∧ |f| ≤ w}
 
 /-- Definitional unfolding of `ConditionalRieszTriple.lInftyNorm`. -/
 lemma ConditionalRieszTriple.lInftyNorm_def (hT : ConditionalRieszTriple E e T)
     (f : UniversalCompletion e hT.nonneg_unit) :
     hT.lInftyNorm f =
       latticeInf {w : UniversalCompletion e hT.nonneg_unit |
-        (∃ u : ↥hT.l1Space, u ∈ LinearMap.range hT.extCondExp ∧ u.1 = w) ∧ |f| ≤ w} := rfl
+        (∃ u : ↥hT.l1Space, u ∈ LinearMap.range hT.extCondExp ∧ u.val = w) ∧ |f| ≤ w} := rfl
 
 private lemma lInftyDom_nonempty_bdd (hT : ConditionalRieszTriple E e T)
     {f : UniversalCompletion e hT.nonneg_unit} (hf : f ∈ hT.lInftySpace) :
     let S := {w : UniversalCompletion e hT.nonneg_unit |
-      (∃ u : ↥hT.l1Space, u ∈ LinearMap.range hT.extCondExp ∧ u.1 = w) ∧ |f| ≤ w}
+      (∃ u : ↥hT.l1Space, u ∈ LinearMap.range hT.extCondExp ∧ u.val = w) ∧ |f| ≤ w}
     S.Nonempty ∧ BddBelow S := by
   obtain ⟨u, huR, hfu⟩ := (ConditionalRieszTriple.mem_lInftySpace_iff hT).mp hf
-  exact ⟨⟨u.1, ⟨u, huR, rfl⟩, hfu⟩, ⟨0, fun _ hw ↦ (abs_nonneg f).trans hw.2⟩⟩
+  exact ⟨⟨u.val, ⟨u, huR, rfl⟩, hfu⟩, ⟨0, fun _ hw ↦ (abs_nonneg f).trans hw.2⟩⟩
 
 /-- `hT.lInftyNorm f` is the greatest lower bound of
 `{w | (∃ u ∈ LinearMap.range hT.extCondExp, u.1 = w) ∧ |f| ≤ w}`. -/
 theorem ConditionalRieszTriple.isGLB_lInftyNorm (hT : ConditionalRieszTriple E e T)
     {f : UniversalCompletion e hT.nonneg_unit} (hf : f ∈ hT.lInftySpace) :
     IsGLB {w : UniversalCompletion e hT.nonneg_unit |
-      (∃ u : ↥hT.l1Space, u ∈ LinearMap.range hT.extCondExp ∧ u.1 = w) ∧ |f| ≤ w}
+      (∃ u : ↥hT.l1Space, u ∈ LinearMap.range hT.extCondExp ∧ u.val = w) ∧ |f| ≤ w}
       (hT.lInftyNorm f) :=
   isGLB_inf_of_bdd_li (lInftyDom_nonempty_bdd hT hf).1 (lInftyDom_nonempty_bdd hT hf).2
 
@@ -395,8 +402,8 @@ theorem ConditionalRieszTriple.abs_le_lInftyNorm (hT : ConditionalRieszTriple E 
 `|f| ≤ u.1`. -/
 theorem ConditionalRieszTriple.lInftyNorm_le_of_abs_le_mem_range (hT : ConditionalRieszTriple E e T)
     {f : UniversalCompletion e hT.nonneg_unit} {u : ↥hT.l1Space}
-    (huR : u ∈ LinearMap.range hT.extCondExp) (hfu : |f| ≤ u.1) :
-    hT.lInftyNorm f ≤ u.1 := by
+    (huR : u ∈ LinearMap.range hT.extCondExp) (hfu : |f| ≤ u.val) :
+    hT.lInftyNorm f ≤ u.val := by
   have hf : f ∈ hT.lInftySpace :=
     (ConditionalRieszTriple.mem_lInftySpace_iff hT).mpr ⟨u, huR, hfu⟩
   exact (ConditionalRieszTriple.isGLB_lInftyNorm hT hf).1 ⟨⟨u, huR, rfl⟩, hfu⟩
@@ -416,13 +423,13 @@ nonnegative `u ∈ LinearMap.range hT.extCondExp`. -/
 theorem ConditionalRieszTriple.lInftyNorm_mem_range_extCondExp
     (hT : ConditionalRieszTriple E e T) {f : UniversalCompletion e hT.nonneg_unit}
     (hf : f ∈ hT.lInftySpace) :
-    ∃ u : ↥hT.l1Space, 0 ≤ u ∧ u ∈ LinearMap.range hT.extCondExp ∧ u.1 = hT.lInftyNorm f := by
+    ∃ u : ↥hT.l1Space, 0 ≤ u ∧ u ∈ LinearMap.range hT.extCondExp ∧ u.val = hT.lInftyNorm f := by
   let hT1 := ConditionalRieszTriple.conditionalRieszTriple_extCondExp hT
   let _ : IsVectorSublattice (LinearMap.range hT.extCondExp) := hT1.isVectorSublattice_range
   let _ : IsDedekindComplete ↥(LinearMap.range hT.extCondExp) := hT1.isDedekindComplete_range
   obtain ⟨u₀, hu₀R, hfu₀⟩ := (ConditionalRieszTriple.mem_lInftySpace_iff hT).mp hf
   let SR : Set ↥(LinearMap.range hT.extCondExp) :=
-    {u : ↥(LinearMap.range hT.extCondExp) | |f| ≤ (u : ↥hT.l1Space).1}
+    {u : ↥(LinearMap.range hT.extCondExp) | |f| ≤ (u : ↥hT.l1Space).val}
   have hneR : SR.Nonempty := ⟨⟨u₀, hu₀R⟩, hfu₀⟩
   have hbddR : BddBelow SR := ⟨0, fun _ hu ↦ (abs_nonneg f).trans hu⟩
   have hglbR := isGLB_inf_of_bdd_li hneR hbddR
@@ -430,11 +437,11 @@ theorem ConditionalRieszTriple.lInftyNorm_mem_range_extCondExp
   have hglb_L1 : IsGLB (Subtype.val '' SR) (uR : ↥hT.l1Space) :=
     hT1.isRegularSublattice_range.isGLB hneR hglbR
   have hne_L1 : (Subtype.val '' SR).Nonempty := hneR.image Subtype.val
-  have hglb_Eu : IsGLB (Subtype.val '' (Subtype.val '' SR)) (uR : ↥hT.l1Space).1 :=
+  have hglb_Eu : IsGLB (Subtype.val '' (Subtype.val '' SR)) (uR : ↥hT.l1Space).val :=
     (ConditionalRieszTriple.isRegularSublattice_l1Space hT).isGLB hne_L1 hglb_L1
   have hset_eq : Subtype.val '' (Subtype.val '' SR) =
       {w : UniversalCompletion e hT.nonneg_unit |
-        (∃ u : ↥hT.l1Space, u ∈ LinearMap.range hT.extCondExp ∧ u.1 = w) ∧ |f| ≤ w} := by
+        (∃ u : ↥hT.l1Space, u ∈ LinearMap.range hT.extCondExp ∧ u.val = w) ∧ |f| ≤ w} := by
     ext w
     constructor
     · rintro ⟨_, ⟨⟨u, huR⟩, hfu, rfl⟩, rfl⟩
@@ -442,14 +449,14 @@ theorem ConditionalRieszTriple.lInftyNorm_mem_range_extCondExp
     · rintro ⟨⟨u, huR, rfl⟩, hfu⟩
       exact ⟨u, ⟨⟨u, huR⟩, hfu, rfl⟩, rfl⟩
   have hglb_dom : IsGLB {w : UniversalCompletion e hT.nonneg_unit |
-      (∃ u : ↥hT.l1Space, u ∈ LinearMap.range hT.extCondExp ∧ u.1 = w) ∧ |f| ≤ w}
-      (uR : ↥hT.l1Space).1 :=
+      (∃ u : ↥hT.l1Space, u ∈ LinearMap.range hT.extCondExp ∧ u.val = w) ∧ |f| ≤ w}
+      (uR : ↥hT.l1Space).val :=
     hset_eq ▸ hglb_Eu
-  have huR_eq : (uR : ↥hT.l1Space).1 = hT.lInftyNorm f :=
+  have huR_eq : (uR : ↥hT.l1Space).val = hT.lInftyNorm f :=
     hglb_dom.unique (ConditionalRieszTriple.isGLB_lInftyNorm hT hf)
   have huR0 : 0 ≤ (uR : ↥hT.l1Space) := Subtype.mk_le_mk.mpr
     (huR_eq ▸ ConditionalRieszTriple.lInftyNorm_nonneg hT hf)
-  exact ⟨uR.1, huR0, uR.2, huR_eq⟩
+  exact ⟨uR.val, huR0, uR.property, huR_eq⟩
 
 end LInftyNormTheory
 
@@ -460,18 +467,18 @@ variable {E : Type*} [AddCommGroup E] [Lattice E] [IsOrderedAddMonoid E]
 
 private lemma extCondExpPos_mul_of_mem_range_bounded (hT : ConditionalRieszTriple E e T)
     {u : ↥hT.l1Space} (huR : u ∈ LinearMap.range hT.extCondExp) (hu0 : 0 ≤ u)
-    (huI : u.1 ∈ principalOrderIdeal (1 : UniversalCompletion e hT.nonneg_unit))
+    (huI : u.val ∈ principalOrderIdeal (1 : UniversalCompletion e hT.nonneg_unit))
     {g : UniversalCompletion e hT.nonneg_unit} (hg : g ∈ hT.l1Cone) :
-    u.1 * g ∈ hT.l1Cone ∧ hT.extCondExpPos (u.1 * g) = u.1 * hT.extCondExpPos g := by
+    u.val * g ∈ hT.l1Cone ∧ hT.extCondExpPos (u.val * g) = u.val * hT.extCondExpPos g := by
   let _ : IsWeakOrderUnit e := hT.isWeakOrderUnit
   let _ : IsArchimedeanLatticeGroup (UniversalCompletion e hT.nonneg_unit) :=
     IsDedekindComplete.isArchimedeanLatticeGroup inferInstance
   have h1 : (0 : UniversalCompletion e hT.nonneg_unit) ≤ 1 :=
     instIsWeakOrderUnitOneUniversalCompletion.nonneg
-  have hu0' : (0 : UniversalCompletion e hT.nonneg_unit) ≤ u.1 := hu0
+  have hu0' : (0 : UniversalCompletion e hT.nonneg_unit) ≤ u.val := hu0
   obtain ⟨r, hr0, hr⟩ := (mem_principalOrderIdeal_iff_of_nonneg h1).mp huI
   rw [abs_of_nonneg hu0'] at hr
-  have hug_mem : u.1 * g ∈ hT.l1Cone :=
+  have hug_mem : u.val * g ∈ hT.l1Cone :=
     ConditionalRieszTriple.mem_l1Cone_of_nonneg_of_le hT (IsFAlgebra.mul_nonneg hu0' hg.1)
       ((mul_mono_right hr hg.1).trans_eq (by rw [smul_mul_assoc, one_mul]))
       ((ConditionalRieszTriple.extCondExpPos_smul hT hr0 hg).1)
@@ -498,21 +505,22 @@ private lemma extCondExpPos_mul_of_mem_range_bounded (hT : ConditionalRieszTripl
     hgn_cone hlub_g ⟨hT.extCondExpPos g, by
       rintro _ ⟨n, rfl⟩
       exact ConditionalRieszTriple.extCondExpPos_mono hT (hgn0 n) inf_le_left hg⟩).2
-  have hlub_ug : IsLUB (Set.range fun n ↦ u.1 * gn n) (u.1 * g) := isLUB_mul_left_univ hu0' hlub_g
-  have hdir_ug : DirectedOn (· ≤ ·) (Set.range fun n ↦ u.1 * gn n) := by
+  have hlub_ug : IsLUB (Set.range fun n ↦ u.val * gn n) (u.val * g) :=
+      isLUB_mul_left_univ hu0' hlub_g
+  have hdir_ug : DirectedOn (· ≤ ·) (Set.range fun n ↦ u.val * gn n) := by
     rintro _ ⟨m, rfl⟩ _ ⟨n, rfl⟩
-    exact ⟨u.1 * gn (max m n), ⟨max m n, rfl⟩,
+    exact ⟨u.val * gn (max m n), ⟨max m n, rfl⟩,
       mul_mono_left hu0' (hgn_mono (le_max_left m n)),
       mul_mono_left hu0' (hgn_mono (le_max_right m n))⟩
-  have hugn_cone : ∀ n, u.1 * gn n ∈ hT.l1Cone := fun n ↦
+  have hugn_cone : ∀ n, u.val * gn n ∈ hT.l1Cone := fun n ↦
     ConditionalRieszTriple.mem_l1Cone_of_nonneg_of_le hT (IsFAlgebra.mul_nonneg hu0' (hgn0 n))
       (mul_mono_left hu0' inf_le_left) hug_mem
   have hconv_ug := (ConditionalRieszTriple.extCondExpPos_orderContinuous_below hT hdir_ug
-    hugn_cone hlub_ug ⟨hT.extCondExpPos (u.1 * g), by
+    hugn_cone hlub_ug ⟨hT.extCondExpPos (u.val * g), by
       rintro _ ⟨n, rfl⟩
       exact ConditionalRieszTriple.extCondExpPos_mono hT (IsFAlgebra.mul_nonneg hu0' (hgn0 n))
         (mul_mono_left hu0' inf_le_left) hug_mem⟩).2
-  have htrunc_eq : ∀ n : ℕ, hT.extCondExpPos (u.1 * gn n) = u.1 * hT.extCondExpPos (gn n) := by
+  have htrunc_eq : ∀ n : ℕ, hT.extCondExpPos (u.val * gn n) = u.val * hT.extCondExpPos (gn n) := by
     intro n
     have hgnI : gn n ∈ principalOrderIdeal (1 : UniversalCompletion e hT.nonneg_unit) :=
       (isOrderIdeal_principalOrderIdeal _).mem_of_nonneg_of_le (hgn0 n) inf_le_right
@@ -529,7 +537,7 @@ private lemma extCondExpPos_mul_of_mem_range_bounded (hT : ConditionalRieszTripl
       calc T xn ≤ T (rx • e) :=
             LinearMap.IsStrictlyPositive.monotone hT.isStrictlyPositive hrx
         _ = rx • e := by rw [map_smul, hT.map_unit]
-    have hprod_eq : u.1 * gn n = univEmbed e (idealPosMul e z xn) := by
+    have hprod_eq : u.val * gn n = univEmbed e (idealPosMul e z xn) := by
       rw [← hzu, ← hxn_eq, univEmbed_idealPosMul e hz0 hxn0 hzI hxnI]
     rw [hprod_eq, ← hxn_eq,
       ConditionalRieszTriple.extCondExpPos_univEmbed hT
@@ -537,11 +545,11 @@ private lemma extCondExpPos_mul_of_mem_range_bounded (hT : ConditionalRieszTripl
       ConditionalRieszTriple.extCondExpPos_univEmbed hT hxn0,
       hT.averaging_posMul hzR hz0 hzI hxn0 hxnI,
       univEmbed_idealPosMul e hz0 (hT.isStrictlyPositive.map_nonneg hxn0) hzI hTxnI, hzu]
-  have hlub_rhs : IsLUB (Set.range fun n ↦ u.1 * hT.extCondExpPos (gn n))
-      (u.1 * hT.extCondExpPos g) :=
+  have hlub_rhs : IsLUB (Set.range fun n ↦ u.val * hT.extCondExpPos (gn n))
+      (u.val * hT.extCondExpPos g) :=
     isLUB_mul_left_univ hu0' hconv_g
-  have hlub_lhs : IsLUB (Set.range fun n ↦ u.1 * hT.extCondExpPos (gn n))
-      (hT.extCondExpPos (u.1 * g)) := by
+  have hlub_lhs : IsLUB (Set.range fun n ↦ u.val * hT.extCondExpPos (gn n))
+      (hT.extCondExpPos (u.val * g)) := by
     convert hconv_ug using 1; ext w; simp [htrunc_eq]
   exact hlub_lhs.unique hlub_rhs
 
@@ -552,42 +560,43 @@ theorem ConditionalRieszTriple.extCondExpPos_mul_of_mem_range_extCondExp
     (hT : ConditionalRieszTriple E e T) {u : ↥hT.l1Space}
     (huR : u ∈ LinearMap.range hT.extCondExp) (hu0 : 0 ≤ u)
     {g : UniversalCompletion e hT.nonneg_unit} (hg : g ∈ hT.l1Cone) :
-    u.1 * g ∈ hT.l1Cone ∧ hT.extCondExpPos (u.1 * g) = u.1 * hT.extCondExpPos g := by
+    u.val * g ∈ hT.l1Cone ∧ hT.extCondExpPos (u.val * g) = u.val * hT.extCondExpPos g := by
   let _ : IsArchimedeanLatticeGroup (UniversalCompletion e hT.nonneg_unit) :=
     IsDedekindComplete.isArchimedeanLatticeGroup inferInstance
   have h1 : (0 : UniversalCompletion e hT.nonneg_unit) ≤ 1 :=
     instIsWeakOrderUnitOneUniversalCompletion.nonneg
   let hT1 := ConditionalRieszTriple.conditionalRieszTriple_extCondExp hT
-  have hu0' : (0 : UniversalCompletion e hT.nonneg_unit) ≤ u.1 := hu0
+  have hu0' : (0 : UniversalCompletion e hT.nonneg_unit) ≤ u.val := hu0
   let um : ℕ → ↥hT.l1Space := fun m ↦ u ⊓ ((m : ℝ) • hT.l1Unit)
   have hum0 : ∀ m, 0 ≤ um m := fun m ↦ le_inf hu0 (smul_nonneg (Nat.cast_nonneg m) hT1.nonneg_unit)
   have humR : ∀ m, um m ∈ LinearMap.range hT.extCondExp := fun m ↦
     hT1.inf_mem_range huR ((LinearMap.range hT.extCondExp).smul_mem _ hT1.unit_mem_range)
   have humI : ∀ m,
-      (um m).1 ∈ principalOrderIdeal (1 : UniversalCompletion e hT.nonneg_unit) := fun m ↦
+      (um m).val ∈ principalOrderIdeal (1 : UniversalCompletion e hT.nonneg_unit) := fun m ↦
     (mem_principalOrderIdeal_iff_of_nonneg h1).mpr ⟨(m : ℝ), Nat.cast_nonneg m, by
-      rw [abs_of_nonneg (show (0 : UniversalCompletion e hT.nonneg_unit) ≤ (um m).1 from hum0 m)]
+      rw [abs_of_nonneg (show (0 : UniversalCompletion e hT.nonneg_unit) ≤ (um m).val from hum0 m)]
       exact inf_le_right⟩
-  have hum_mono : Monotone fun m ↦ (um m).1 := fun _ _ hmn ↦
-    inf_le_inf_left u.1 (smul_le_smul_of_nonneg_right (Nat.cast_le.mpr hmn) h1)
-  have hlub_u : IsLUB (Set.range fun m ↦ (um m).1) u.1 := by
-    have hfun : (fun m : ℕ ↦ (um m).1) =
-        fun m : ℕ ↦ u.1 ⊓ ((m : ℝ) • (1 : UniversalCompletion e hT.nonneg_unit)) :=
+  have hum_mono : Monotone fun m ↦ (um m).val := fun _ _ hmn ↦
+    inf_le_inf_left u.val (smul_le_smul_of_nonneg_right (Nat.cast_le.mpr hmn) h1)
+  have hlub_u : IsLUB (Set.range fun m ↦ (um m).val) u.val := by
+    have hfun : (fun m : ℕ ↦ (um m).val) =
+        fun m : ℕ ↦ u.val ⊓ ((m : ℝ) • (1 : UniversalCompletion e hT.nonneg_unit)) :=
       funext fun _ ↦ rfl
     rw [hfun]
     exact isLUB_inf_nsmul_unit_li instIsWeakOrderUnitOneUniversalCompletion hu0'
-  have hlub_ug : IsLUB (Set.range fun m ↦ (um m).1 * g) (u.1 * g) :=
+  have hlub_ug : IsLUB (Set.range fun m ↦ (um m).val * g) (u.val * g) :=
     isLUB_mul_right_univ hg.1 hlub_u
-  have hdir_ug : DirectedOn (· ≤ ·) (Set.range fun m ↦ (um m).1 * g) := by
+  have hdir_ug : DirectedOn (· ≤ ·) (Set.range fun m ↦ (um m).val * g) := by
     rintro _ ⟨m, rfl⟩ _ ⟨n, rfl⟩
-    exact ⟨(um (max m n)).1 * g, ⟨max m n, rfl⟩,
+    exact ⟨(um (max m n)).val * g, ⟨max m n, rfl⟩,
       mul_mono_right (hum_mono (le_max_left m n)) hg.1,
       mul_mono_right (hum_mono (le_max_right m n)) hg.1⟩
   have hstep : ∀ m : ℕ,
-      (um m).1 * g ∈ hT.l1Cone ∧ hT.extCondExpPos ((um m).1 * g) = (um m).1 * hT.extCondExpPos g :=
+      (um m).val * g ∈ hT.l1Cone ∧
+          hT.extCondExpPos ((um m).val * g) = (um m).val * hT.extCondExpPos g :=
     fun m ↦ extCondExpPos_mul_of_mem_range_bounded hT (humR m) (hum0 m) (humI m) hg
-  have hbdd_Tug : BddAbove (Set.range fun m ↦ hT.extCondExpPos ((um m).1 * g)) :=
-    ⟨u.1 * hT.extCondExpPos g, by
+  have hbdd_Tug : BddAbove (Set.range fun m ↦ hT.extCondExpPos ((um m).val * g)) :=
+    ⟨u.val * hT.extCondExpPos g, by
       rintro _ ⟨m, rfl⟩
       dsimp only
       rw [(hstep m).2]
@@ -595,11 +604,11 @@ theorem ConditionalRieszTriple.extCondExpPos_mul_of_mem_range_extCondExp
   have hconv := ConditionalRieszTriple.extCondExpPos_orderContinuous_below hT hdir_ug
     (fun m ↦ (hstep m).1) hlub_ug hbdd_Tug
   refine ⟨hconv.1, ?_⟩
-  have hlub_rhs : IsLUB (Set.range fun m ↦ (um m).1 * hT.extCondExpPos g)
-      (u.1 * hT.extCondExpPos g) :=
+  have hlub_rhs : IsLUB (Set.range fun m ↦ (um m).val * hT.extCondExpPos g)
+      (u.val * hT.extCondExpPos g) :=
     isLUB_mul_right_univ (ConditionalRieszTriple.extCondExpPos_nonneg hT hg) hlub_u
-  have hlub_lhs : IsLUB (Set.range fun m ↦ (um m).1 * hT.extCondExpPos g)
-      (hT.extCondExpPos (u.1 * g)) := by
+  have hlub_lhs : IsLUB (Set.range fun m ↦ (um m).val * hT.extCondExpPos g)
+      (hT.extCondExpPos (u.val * g)) := by
     convert hconv.2 using 1; ext w; simp [(hstep _).2]
   exact hlub_lhs.unique hlub_rhs
 
@@ -609,7 +618,7 @@ theorem ConditionalRieszTriple.mul_mem_l1Space_of_mem_range_extCondExp
     (hT : ConditionalRieszTriple E e T) {u : ↥hT.l1Space}
     (huR : u ∈ LinearMap.range hT.extCondExp) {g : UniversalCompletion e hT.nonneg_unit}
     (hg : g ∈ hT.l1Space) :
-    u.1 * g ∈ hT.l1Space := by
+    u.val * g ∈ hT.l1Space := by
   let hT1 := ConditionalRieszTriple.conditionalRieszTriple_extCondExp hT
   have habs_R : |u| ∈ LinearMap.range hT.extCondExp := hT1.abs_mem_range huR
   have hug_cone := (ConditionalRieszTriple.extCondExpPos_mul_of_mem_range_extCondExp hT
@@ -622,17 +631,17 @@ theorem ConditionalRieszTriple.mul_mem_l1Space_of_mem_range_extCondExp
 theorem ConditionalRieszTriple.extCondExp_mul_of_mem_range_extCondExp
     (hT : ConditionalRieszTriple E e T) {u : ↥hT.l1Space}
     (huR : u ∈ LinearMap.range hT.extCondExp) (g : ↥hT.l1Space) :
-    ∃ hug : u.1 * g.1 ∈ hT.l1Space,
-      (hT.extCondExp ⟨u.1 * g.1, hug⟩).1 = u.1 * (hT.extCondExp g).1 := by
-  have hug := ConditionalRieszTriple.mul_mem_l1Space_of_mem_range_extCondExp hT huR g.2
+    ∃ hug : u.val * g.val ∈ hT.l1Space,
+      (hT.extCondExp ⟨u.val * g.val, hug⟩).val = u.val * (hT.extCondExp g).val := by
+  have hug := ConditionalRieszTriple.mul_mem_l1Space_of_mem_range_extCondExp hT huR g.property
   refine ⟨hug, ?_⟩
   let hT1 := ConditionalRieszTriple.conditionalRieszTriple_extCondExp hT
   have hup_R : u⁺ ∈ LinearMap.range hT.extCondExp := hT1.posPart_mem_range huR
   have hum_R : u⁻ ∈ LinearMap.range hT.extCondExp := hT1.negPart_mem_range huR
-  have hgp_c : g.1⁺ ∈ hT.l1Cone := ConditionalRieszTriple.mem_l1Cone_of_nonneg_of_le hT
-    (posPart_nonneg g.1) (sup_le (le_abs_self g.1) (abs_nonneg g.1)) g.2
-  have hgm_c : g.1⁻ ∈ hT.l1Cone := ConditionalRieszTriple.mem_l1Cone_of_nonneg_of_le hT
-    (negPart_nonneg g.1) (sup_le (neg_le_abs g.1) (abs_nonneg g.1)) g.2
+  have hgp_c : g.val⁺ ∈ hT.l1Cone := ConditionalRieszTriple.mem_l1Cone_of_nonneg_of_le hT
+    (posPart_nonneg g.val) (sup_le (le_abs_self g.val) (abs_nonneg g.val)) g.property
+  have hgm_c : g.val⁻ ∈ hT.l1Cone := ConditionalRieszTriple.mem_l1Cone_of_nonneg_of_le hT
+    (negPart_nonneg g.val) (sup_le (neg_le_abs g.val) (abs_nonneg g.val)) g.property
   have hpp := ConditionalRieszTriple.extCondExpPos_mul_of_mem_range_extCondExp hT
     hup_R (posPart_nonneg u) hgp_c
   have hpm := ConditionalRieszTriple.extCondExpPos_mul_of_mem_range_extCondExp hT
@@ -641,40 +650,41 @@ theorem ConditionalRieszTriple.extCondExp_mul_of_mem_range_extCondExp
     hum_R (negPart_nonneg u) hgp_c
   have hmm := ConditionalRieszTriple.extCondExpPos_mul_of_mem_range_extCondExp hT
     hum_R (negPart_nonneg u) hgm_c
-  have hup0 : (0 : UniversalCompletion e hT.nonneg_unit) ≤ (u⁺).1 := posPart_nonneg u
-  have hum0 : (0 : UniversalCompletion e hT.nonneg_unit) ≤ (u⁻).1 := negPart_nonneg u
-  let a : ↥hT.l1Space := ⟨(u⁺).1 * g.1⁺, by
+  have hup0 : (0 : UniversalCompletion e hT.nonneg_unit) ≤ (u⁺).val := posPart_nonneg u
+  have hum0 : (0 : UniversalCompletion e hT.nonneg_unit) ≤ (u⁻).val := negPart_nonneg u
+  let a : ↥hT.l1Space := ⟨(u⁺).val * g.val⁺, by
     rw [ConditionalRieszTriple.mem_l1Space_iff,
-      abs_of_nonneg (IsFAlgebra.mul_nonneg hup0 (posPart_nonneg g.1))]; exact hpp.1⟩
-  let b : ↥hT.l1Space := ⟨(u⁻).1 * g.1⁻, by
+      abs_of_nonneg (IsFAlgebra.mul_nonneg hup0 (posPart_nonneg g.val))]; exact hpp.1⟩
+  let b : ↥hT.l1Space := ⟨(u⁻).val * g.val⁻, by
     rw [ConditionalRieszTriple.mem_l1Space_iff,
-      abs_of_nonneg (IsFAlgebra.mul_nonneg hum0 (negPart_nonneg g.1))]; exact hmm.1⟩
-  let c : ↥hT.l1Space := ⟨(u⁺).1 * g.1⁻, by
+      abs_of_nonneg (IsFAlgebra.mul_nonneg hum0 (negPart_nonneg g.val))]; exact hmm.1⟩
+  let c : ↥hT.l1Space := ⟨(u⁺).val * g.val⁻, by
     rw [ConditionalRieszTriple.mem_l1Space_iff,
-      abs_of_nonneg (IsFAlgebra.mul_nonneg hup0 (negPart_nonneg g.1))]; exact hpm.1⟩
-  let d : ↥hT.l1Space := ⟨(u⁻).1 * g.1⁺, by
+      abs_of_nonneg (IsFAlgebra.mul_nonneg hup0 (negPart_nonneg g.val))]; exact hpm.1⟩
+  let d : ↥hT.l1Space := ⟨(u⁻).val * g.val⁺, by
     rw [ConditionalRieszTriple.mem_l1Space_iff,
-      abs_of_nonneg (IsFAlgebra.mul_nonneg hum0 (posPart_nonneg g.1))]; exact hmp.1⟩
-  have hdecomp : (⟨u.1 * g.1, hug⟩ : ↥hT.l1Space) = (a + b) - (c + d) := by
+      abs_of_nonneg (IsFAlgebra.mul_nonneg hum0 (posPart_nonneg g.val))]; exact hmp.1⟩
+  have hdecomp : (⟨u.val * g.val, hug⟩ : ↥hT.l1Space) = (a + b) - (c + d) := by
     apply Subtype.ext
-    change u.1 * g.1 = (u.1⁺ * g.1⁺ + u.1⁻ * g.1⁻) - (u.1⁺ * g.1⁻ + u.1⁻ * g.1⁺)
-    conv_lhs => rw [← posPart_sub_negPart u.1, ← posPart_sub_negPart g.1]
+    change u.val * g.val = (u.val⁺ * g.val⁺ + u.val⁻ * g.val⁻) - (u.val⁺ * g.val⁻ + u.val⁻ * g.val⁺)
+    conv_lhs => rw [← posPart_sub_negPart u.val, ← posPart_sub_negPart g.val]
     ring
   rw [hdecomp, map_sub, map_add, map_add]
-  change (hT.extCondExp a).1 + (hT.extCondExp b).1 - ((hT.extCondExp c).1 + (hT.extCondExp d).1) =
-    u.1 * (hT.extCondExp g).1
+  change (hT.extCondExp a).val + (hT.extCondExp b).val - ((hT.extCondExp c).val +
+      (hT.extCondExp d).val) =
+    u.val * (hT.extCondExp g).val
   rw [ConditionalRieszTriple.extCondExp_of_nonneg hT
-      (show 0 ≤ a from IsFAlgebra.mul_nonneg hup0 (posPart_nonneg g.1)),
+      (show 0 ≤ a from IsFAlgebra.mul_nonneg hup0 (posPart_nonneg g.val)),
     ConditionalRieszTriple.extCondExp_of_nonneg hT
-      (show 0 ≤ b from IsFAlgebra.mul_nonneg hum0 (negPart_nonneg g.1)),
+      (show 0 ≤ b from IsFAlgebra.mul_nonneg hum0 (negPart_nonneg g.val)),
     ConditionalRieszTriple.extCondExp_of_nonneg hT
-      (show 0 ≤ c from IsFAlgebra.mul_nonneg hup0 (negPart_nonneg g.1)),
+      (show 0 ≤ c from IsFAlgebra.mul_nonneg hup0 (negPart_nonneg g.val)),
     ConditionalRieszTriple.extCondExp_of_nonneg hT
-      (show 0 ≤ d from IsFAlgebra.mul_nonneg hum0 (posPart_nonneg g.1))]
+      (show 0 ≤ d from IsFAlgebra.mul_nonneg hum0 (posPart_nonneg g.val))]
   dsimp only [a, b, c, d]
   rw [hpp.2, hmm.2, hpm.2, hmp.2]
-  have hu_split : u.1 = (u⁺).1 - (u⁻).1 := (posPart_sub_negPart u.1).symm
-  have hTg_eq : (hT.extCondExp g).1 = hT.extCondExpPos g.1⁺ - hT.extCondExpPos g.1⁻ := rfl
+  have hu_split : u.val = (u⁺).val - (u⁻).val := (posPart_sub_negPart u.val).symm
+  have hTg_eq : (hT.extCondExp g).val = hT.extCondExpPos g.val⁺ - hT.extCondExpPos g.val⁻ := rfl
   rw [hu_split, hTg_eq]
   ring
 
@@ -685,7 +695,7 @@ theorem ConditionalRieszTriple.holder_lInfty_l1 (hT : ConditionalRieszTriple E e
     {f g : UniversalCompletion e hT.nonneg_unit} (hf : f ∈ hT.lInftySpace)
     (hg : g ∈ hT.l1Space) :
     ∃ hfg : f * g ∈ hT.l1Space,
-      |(hT.extCondExp ⟨f * g, hfg⟩).1| ≤ hT.lInftyNorm f * hT.lpNorm 1 g := by
+      |(hT.extCondExp ⟨f * g, hfg⟩).val| ≤ hT.lInftyNorm f * hT.lpNorm 1 g := by
   set w := hT.lInftyNorm f
   have hw0 : 0 ≤ w := ConditionalRieszTriple.lInftyNorm_nonneg hT hf
   have hfw : |f| ≤ w := ConditionalRieszTriple.abs_le_lInftyNorm hT hf
@@ -710,7 +720,7 @@ theorem ConditionalRieszTriple.holder_lInfty_l1 (hT : ConditionalRieszTriple E e
     LinearMap.IsStrictlyPositive.monotone
       (ConditionalRieszTriple.conditionalRieszTriple_extCondExp hT).isStrictlyPositive
       h_abs_le
-  have h_tri : |(hT.extCondExp ⟨f * g, hfg⟩).1| ≤ (hT.extCondExp |⟨f * g, hfg⟩|).1 := by
+  have h_tri : |(hT.extCondExp ⟨f * g, hfg⟩).val| ≤ (hT.extCondExp |⟨f * g, hfg⟩|).val := by
     refine abs_le'.mpr ⟨
       LinearMap.IsStrictlyPositive.monotone
         (ConditionalRieszTriple.conditionalRieszTriple_extCondExp hT).isStrictlyPositive
@@ -720,7 +730,7 @@ theorem ConditionalRieszTriple.holder_lInfty_l1 (hT : ConditionalRieszTriple E e
         (ConditionalRieszTriple.conditionalRieszTriple_extCondExp hT).isStrictlyPositive
         (neg_le_abs (⟨f * g, hfg⟩ : ↥hT.l1Space))
     rwa [map_neg] at hneg
-  have h_rhs : (hT.extCondExp ⟨w * |g|, hwg_l1⟩).1 = w * hT.lpNorm 1 g := by
+  have h_rhs : (hT.extCondExp ⟨w * |g|, hwg_l1⟩).val = w * hT.lpNorm 1 g := by
     rw [ConditionalRieszTriple.extCondExp_of_nonneg hT
         (show 0 ≤ (⟨w * |g|, hwg_l1⟩ : ↥hT.l1Space) from IsFAlgebra.mul_nonneg hw0 (abs_nonneg g)),
       hwg.2, ConditionalRieszTriple.lpNorm_def, one_div_one,

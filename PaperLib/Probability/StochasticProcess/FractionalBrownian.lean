@@ -288,16 +288,16 @@ theorem isCovarianceKernel_fbmCov {H : ℝ} (hH0 : 0 < H) (hH1 : H ≤ 1) :
     intro I
     refine Matrix.PosSemidef.of_dotProduct_mulVec_nonneg
       (Matrix.IsHermitian.ext fun i j ↦ by
-        simpa only [Matrix.of_apply, star_trivial] using fbmCov_symm H j.1 i.1) fun c ↦ ?_
+        simpa only [Matrix.of_apply, star_trivial] using fbmCov_symm H j.val i.val) fun c ↦ ?_
     suffices h2w :
         0 ≤ (2 * w) * (star c ⬝ᵥ ((Matrix.of fun i j : I ↦ fbmCov H i j) *ᵥ c)) from
       nonneg_of_mul_nonneg_right h2w (by positivity)
     let f (i j : I) (y : ℝ) : ℝ :=
       c i * c j *
-        (((1 - Real.cos ((i.1 : ℝ) * y)) * (1 - Real.cos ((j.1 : ℝ) * y)) +
-          Real.sin ((i.1 : ℝ) * y) * Real.sin ((j.1 : ℝ) * y)) * y ^ (-(1 + 2 * H)))
+        (((1 - Real.cos ((i.val : ℝ) * y)) * (1 - Real.cos ((j.val : ℝ) * y)) +
+          Real.sin ((i.val : ℝ) * y) * Real.sin ((j.val : ℝ) * y)) * y ^ (-(1 + 2 * H)))
     have hf_int (i j : I) : IntegrableOn (f i j) (Ioi (0 : ℝ)) :=
-      (integrableOn_harmonic_cos_sin_term hH0 hH_lt i.1 j.1).const_mul (c i * c j)
+      (integrableOn_harmonic_cos_sin_term hH0 hH_lt i.val j.val).const_mul (c i * c j)
     have hsum_eq :
         (2 * w) * (star c ⬝ᵥ ((Matrix.of fun i j : I ↦ fbmCov H i j) *ᵥ c)) =
           ∫ y in Ioi (0 : ℝ), ∑ i : I, ∑ j : I, f i j y := by
@@ -308,15 +308,15 @@ theorem isCovarianceKernel_fbmCov {H : ℝ} (hH0 : 0 < H) (hH1 : H ≤ 1) :
       rw [integral_finsetSum _ fun j _ ↦ hf_int i j]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
       have hterm : ∫ y in Ioi (0 : ℝ), f i j y =
-          c i * c j * (2 * w * fbmCov H i.1 j.1) := by
-        simp only [f, integral_const_mul, ← harmonic_fbmCov_eq hH0 hH_lt i.1 j.1]
+          c i * c j * (2 * w * fbmCov H i.val j.val) := by
+        simp only [f, integral_const_mul, ← harmonic_fbmCov_eq hH0 hH_lt i.val j.val]
         rfl
       rw [hterm]; ring
     rw [hsum_eq]
     refine setIntegral_nonneg measurableSet_Ioi fun y hy ↦ ?_
     have hsq : ∑ i : I, ∑ j : I, f i j y =
-        ((∑ i : I, c i * (1 - Real.cos ((i.1 : ℝ) * y))) ^ 2 +
-          (∑ i : I, c i * Real.sin ((i.1 : ℝ) * y)) ^ 2) * y ^ (-(1 + 2 * H)) := by
+        ((∑ i : I, c i * (1 - Real.cos ((i.val : ℝ) * y))) ^ 2 +
+          (∑ i : I, c i * Real.sin ((i.val : ℝ) * y)) ^ 2) * y ^ (-(1 + 2 * H)) := by
       simp only [f, sq, Finset.sum_mul, Finset.mul_sum, ← Finset.sum_add_distrib]
       refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
     rw [hsq]
@@ -338,11 +338,11 @@ theorem not_isCovarianceKernel_fbmCov_two : ¬ IsCovarianceKernel (fbmCov 2) := 
   simp only [dotProduct, Matrix.mulVec, Matrix.of_apply, Pi.star_apply, star_trivial,
     hpair, Finset.sum_pair hne, v, ite_true,
     ite_eq_right_iff.mpr (fun h ↦ (hne.symm h).elim)] at hv
-  have h11 : fbmCov 2 i₁.1 i₁.1 = 1 := by simp only [i₁, fbmCov_apply]; norm_num
-  have h22 : fbmCov 2 i₂.1 i₂.1 = 16 := by simp only [i₂, fbmCov_apply]; norm_num
-  have h12 : fbmCov 2 i₁.1 i₂.1 = 8 := by
+  have h11 : fbmCov 2 i₁.val i₁.val = 1 := by simp only [i₁, fbmCov_apply]; norm_num
+  have h22 : fbmCov 2 i₂.val i₂.val = 16 := by simp only [i₂, fbmCov_apply]; norm_num
+  have h12 : fbmCov 2 i₁.val i₂.val = 8 := by
     simp only [i₁, i₂, fbmCov_apply, NNReal.coe_one, NNReal.coe_ofNat]; norm_num
-  have h21 : fbmCov 2 i₂.1 i₁.1 = 8 := by rw [fbmCov_symm]; exact h12
+  have h21 : fbmCov 2 i₂.val i₁.val = 8 := by rw [fbmCov_symm]; exact h12
   rw [h11, h22, h12, h21] at hv
   norm_num at hv
 

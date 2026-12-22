@@ -24,6 +24,12 @@ $g$ and arbitrary complex Hilbert space $H$, without finite-dimensionality assum
 ## Main declarations
 
 - `MeasureTheory.denseRange_pastHistoryPrimitive`
+
+## References
+
+* Jun Zhou, Jiamin He, *Well-posedness and Stability of Thermoelastic Suspension Bridges with
+  Cattaneo Heat Conduction: The Role of Viscoelastic Memory*, arXiv:2606.12786 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

@@ -32,6 +32,12 @@ complex inner product and Hilbert spaces.
   scalar-proportionality and linear-dependence/norm-domination characterizations of
   `IsStrongNumericalRadiusOrthogonal` against `InnerProductSpace.rankOne ℂ x y` for orthonormal
   `x, y`.
+
+## References
+
+* Shaoxing Sun, Jinchuan Hou, Xiaofei Qi, *Orthograph related to mutual (strong) numerical
+  radius orthogonality on operator algebra*, arXiv:2610.33422 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

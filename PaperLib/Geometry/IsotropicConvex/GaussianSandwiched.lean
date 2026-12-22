@@ -65,6 +65,11 @@ spaces, all proved under standard Lean axioms.
   `MeasureTheory.lovasz_vempala_logConcave_integration_radius_zero`,
   `MeasureTheory.lovasz_vempala_logConcave_integration_dim_one`.
 - `MeasureTheory.not_exists_logConcave_integration_without_gaussianEnvelope`.
+
+## References
+
+* Alexander Barvinok, *Computing the theta function*, arXiv:2208.05405 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

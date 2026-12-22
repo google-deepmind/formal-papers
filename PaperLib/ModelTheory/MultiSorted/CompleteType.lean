@@ -117,7 +117,7 @@ lemma MSDefinable.himp {A : ∀ s, Set (M s)} {α : S → Type z₁}
 lemma MSDefinable.mono {A B : ∀ s, Set (M s)} (hAB : A ≤ B) {α : S → Type z₁}
     {X : Set (∀ s, α s → M s)} (hX : L.MSDefinable A X) : L.MSDefinable B X := by
   obtain ⟨φ, rfl⟩ := hX
-  let ι := LHom.mapConstants L (fun s (a : ↥(A s)) ↦ (⟨a.1, hAB s a.2⟩ : ↥(B s)))
+  let ι := LHom.mapConstants L (fun s (a : ↥(A s)) ↦ (⟨a.val, hAB s a.property⟩ : ↥(B s)))
   exact ⟨ι.onBoundedFormula φ, Set.ext fun v ↦ (ι.realize_onBoundedFormula φ v BVar.elimNil).symm⟩
 
 variable (L) in
@@ -149,20 +149,23 @@ instance instTop : Top (L.MSDefinableSet A α) := ⟨⟨Set.univ, MSDefinable.un
 instance instBot : Bot (L.MSDefinableSet A α) := ⟨⟨∅, MSDefinable.empty⟩⟩
 
 /-- Union of `A`-definable sets. -/
-instance instSup : Max (L.MSDefinableSet A α) := ⟨fun D₁ D₂ ↦ ⟨D₁.1 ∪ D₂.1, D₁.2.union D₂.2⟩⟩
+instance instSup : Max (L.MSDefinableSet A α) :=
+    ⟨fun D₁ D₂ ↦ ⟨D₁.carrier ∪ D₂.carrier, D₁.isDefinable'.union D₂.isDefinable'⟩⟩
 
 /-- Intersection of `A`-definable sets. -/
-instance instInf : Min (L.MSDefinableSet A α) := ⟨fun D₁ D₂ ↦ ⟨D₁.1 ∩ D₂.1, D₁.2.inter D₂.2⟩⟩
+instance instInf : Min (L.MSDefinableSet A α) :=
+    ⟨fun D₁ D₂ ↦ ⟨D₁.carrier ∩ D₂.carrier, D₁.isDefinable'.inter D₂.isDefinable'⟩⟩
 
 /-- Complement of an `A`-definable set. -/
-instance instCompl : Compl (L.MSDefinableSet A α) := ⟨fun D ↦ ⟨D.1ᶜ, D.2.compl⟩⟩
+instance instCompl : Compl (L.MSDefinableSet A α) := ⟨fun D ↦ ⟨D.carrierᶜ, D.isDefinable'.compl⟩⟩
 
 /-- Set difference of `A`-definable sets. -/
-instance instSDiff : SDiff (L.MSDefinableSet A α) := ⟨fun D₁ D₂ ↦ ⟨D₁.1 \ D₂.1, D₁.2.sdiff D₂.2⟩⟩
+instance instSDiff : SDiff (L.MSDefinableSet A α) :=
+    ⟨fun D₁ D₂ ↦ ⟨D₁.carrier \ D₂.carrier, D₁.isDefinable'.sdiff D₂.isDefinable'⟩⟩
 
 /-- Heyting implication on `A`-definable sets. -/
 noncomputable instance instHImp : HImp (L.MSDefinableSet A α) :=
-  ⟨fun D₁ D₂ ↦ ⟨D₁.1 ⇨ D₂.1, D₁.2.himp D₂.2⟩⟩
+  ⟨fun D₁ D₂ ↦ ⟨D₁.carrier ⇨ D₂.carrier, D₁.isDefinable'.himp D₂.isDefinable'⟩⟩
 
 /-- `L.MSDefinableSet A α` forms a Boolean algebra under set-theoretic operations. -/
 noncomputable instance instBooleanAlgebra : BooleanAlgebra (L.MSDefinableSet A α) :=
@@ -231,7 +234,7 @@ lemma MSDefinable₁.singleton_of_mem {A : ∀ s, Set (M s)} {s : S} {a : M s} (
 lemma MSDefinable₁.mono {A B : ∀ s, Set (M s)} (hAB : A ≤ B) {s : S} {X : Set (M s)}
     (hX : L.MSDefinable₁ A s X) : L.MSDefinable₁ B s X := by
   obtain ⟨φ, rfl⟩ := hX
-  let ι := LHom.mapConstants L (fun r (a : ↥(A r)) ↦ (⟨a.1, hAB r a.2⟩ : ↥(B r)))
+  let ι := LHom.mapConstants L (fun r (a : ↥(A r)) ↦ (⟨a.val, hAB r a.property⟩ : ↥(B r)))
   exact ⟨ι.onBoundedFormula φ, Set.ext fun x ↦
     (ι.realize_onBoundedFormula φ (fun _ ↦ Empty.elim) (BVar.cons x BVar.elimNil)).symm⟩
 
@@ -267,11 +270,11 @@ theorem msDefinable₁_iff_exists_bvar_tuple {C : ∀ r, Set (M r)} {s : S} {X :
     obtain ⟨Δ, g, ψ₀, hψ₀⟩ := MSBoundedFormula.exists_bvar_relabelFree ψ
     let c : ∀ ⦃r⦄, BVar Δ r → M r := fun ⦃_⦄ u ↦ (g u).elim Subtype.val Empty.elim
     have hc : ∀ ⦃r⦄ (u : BVar Δ r), c u ∈ C r := fun ⦃_⦄ u ↦ by
-      dsimp [c]; cases g u with | inl a => exact a.2 | inr e => exact e.elim
+      dsimp [c]; cases g u with | inl a => exact a.property | inr e => exact e.elim
     refine ⟨Δ, c, hc, ψ₀, Set.ext fun x ↦ ?_⟩
     change φ.Realize _ _ ↔ ψ₀.Realize _ _
     refine (MSBoundedFormula.realize_constantsVarsEquiv (L := L)
-      (fun _ (a : ↥(C _)) ↦ a.1) φ (fun _ ↦ Empty.elim) (BVar.cons x BVar.elimNil)).symm.trans ?_
+      (fun _ (a : ↥(C _)) ↦ a.val) φ (fun _ ↦ Empty.elim) (BVar.cons x BVar.elimNil)).symm.trans ?_
     change MSBoundedFormula.Realize ψ _ _ ↔ _
     rw [hψ₀, MSBoundedFormula.realize_relabelFree]
   · subst hX
@@ -280,7 +283,7 @@ theorem msDefinable₁_iff_exists_bvar_tuple {C : ∀ r, Set (M r)} {s : S} {X :
     refine ⟨φ, Set.ext fun x ↦ ?_⟩
     change ψ₀.Realize _ _ ↔ φ.Realize _ _
     refine Iff.symm <| (MSBoundedFormula.realize_constantsVarsEquiv (L := L)
-      (fun _ (a : ↥(C _)) ↦ a.1) φ (fun _ ↦ Empty.elim) (BVar.cons x BVar.elimNil)).symm.trans ?_
+      (fun _ (a : ↥(C _)) ↦ a.val) φ (fun _ ↦ Empty.elim) (BVar.cons x BVar.elimNil)).symm.trans ?_
     rw [_root_.Equiv.apply_symm_apply, MSBoundedFormula.realize_relabelFree]
     rfl
 
@@ -294,7 +297,7 @@ theorem msDefinable_iff_finitely_msDefinable {A : ∀ s, Set (M s)} {α : S → 
   let ψ : L.MSFormula (fun r ↦ ↥(A r) ⊕ α r) := MSBoundedFormula.constantsVarsEquiv φ
   obtain ⟨Δ, g, ψ₀, hψ₀⟩ := MSBoundedFormula.exists_bvar_relabelFree ψ
   let toOpt : (Σ s, BVar Δ s) → Option (Σ s, M s) := fun ⟨s, u⟩ ↦
-    match g u with | Sum.inl a => some ⟨s, a.1⟩ | Sum.inr _ => none
+    match g u with | Sum.inl a => some ⟨s, a.val⟩ | Sum.inr _ => none
   let B : ∀ s, Set (M s) := fun s ↦ { m : M s | m ∈ A s ∧ some ⟨s, m⟩ ∈ Set.range toOpt }
   have hfin : Finite (Σ s, ↥(B s)) := by
     refine Finite.of_injective (fun ⟨s, ⟨m, hm⟩⟩ ↦ (⟨some ⟨s, m⟩, hm.2⟩ : ↥(Set.range toOpt)))
@@ -302,16 +305,16 @@ theorem msDefinable_iff_finitely_msDefinable {A : ∀ s, Set (M s)} {α : S → 
     cases Option.some.inj (Subtype.ext_iff.mp h); rfl
   let gB : ∀ ⦃r⦄, BVar Δ r → ↥(B r) ⊕ α r := fun ⦃r⦄ u ↦
     match hgu : g u with
-    | Sum.inl a => Sum.inl ⟨a.1, a.2, ⟨⟨r, u⟩, by dsimp [toOpt]; rw [hgu]⟩⟩
+    | Sum.inl a => Sum.inl ⟨a.val, a.property, ⟨⟨r, u⟩, by dsimp [toOpt]; rw [hgu]⟩⟩
     | Sum.inr b => Sum.inr b
   let φB : L[[fun s ↦ ↥(B s)]].MSFormula α :=
     MSBoundedFormula.constantsVarsEquiv.symm (ψ₀.relabelFree gB)
   refine ⟨B, fun _ _ hm ↦ hm.1, hfin, φB, Set.ext fun v ↦ ?_⟩
   change φ.Realize v ↔ φB.Realize v
   refine (MSBoundedFormula.realize_constantsVarsEquiv (L := L)
-    (fun _ (a : ↥(A _)) ↦ a.1) φ v BVar.elimNil).symm.trans (Iff.trans ?_
+    (fun _ (a : ↥(A _)) ↦ a.val) φ v BVar.elimNil).symm.trans (Iff.trans ?_
     (MSBoundedFormula.realize_constantsVarsEquiv (L := L)
-      (fun _ (b : ↥(B _)) ↦ b.1) φB v BVar.elimNil))
+      (fun _ (b : ↥(B _)) ↦ b.val) φB v BVar.elimNil))
   change MSBoundedFormula.Realize ψ (fun r ↦ Sum.elim Subtype.val (v r)) BVar.elimNil ↔ _
   rw [_root_.Equiv.apply_symm_apply, hψ₀,
     MSBoundedFormula.realize_relabelFree, MSBoundedFormula.realize_relabelFree]
@@ -438,19 +441,19 @@ theorem exists_not_msDefinable :
   have htr : (MSBoundedFormula.constantsVarsEquiv φ).Realize
       (fun r ↦ Sum.elim Subtype.val (vt r)) (BVar.elimNil (M := M₀)) :=
     (MSBoundedFormula.realize_constantsVarsEquiv (L := L₀) (M := M₀)
-      (fun r (a : ↥(A₀ r)) ↦ a.1) φ vt (BVar.elimNil (M := M₀))).mpr hvt
+      (fun r (a : ↥(A₀ r)) ↦ a.val) φ vt (BVar.elimNil (M := M₀))).mpr hvt
   have hgf := (g.realize_boundedFormula (MSBoundedFormula.constantsVarsEquiv φ)
     (fun r ↦ Sum.elim Subtype.val (vt r)) BVar.elimNil).mpr htr
   have heq : (fun r (x : ↥(A₀ r) ⊕ α₀ r) ↦ g r (Sum.elim Subtype.val (vt r) x)) =
       fun r ↦ Sum.elim Subtype.val (vf r) := by
     funext r x; cases x with
-    | inl a => exact False.elim a.2
+    | inl a => exact False.elim a.property
     | inr _ => rfl
   have hxs : (fun ⦃s⦄ (u : BVar [] s) ↦ g s (BVar.elimNil u)) = BVar.elimNil :=
     BVar.eq_elimNil _
   rw [heq, hxs] at hgf
   have hvf : φ.Realize vf := (MSBoundedFormula.realize_constantsVarsEquiv (L := L₀) (M := M₀)
-    (fun r (a : ↥(A₀ r)) ↦ a.1) φ vf (BVar.elimNil (M := M₀))).mp hgf
+    (fun r (a : ↥(A₀ r)) ↦ a.val) φ vf (BVar.elimNil (M := M₀))).mp hgf
   exact Bool.noConfusion (ULift.up.inj ((Set.ext_iff.mp hφ vf).mpr hvf))
 
 end FirstOrder.MSLanguage

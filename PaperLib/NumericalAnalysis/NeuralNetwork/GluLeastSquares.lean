@@ -57,6 +57,11 @@ the up-projection subproblem, and concrete $2 \times 2$ non-zero gradient witnes
   `NeuralNetwork.swishGluLoss_eq_euclidean_norm_sq_upDesign`,
   `NeuralNetwork.isMinOn_swishGluLoss_up_iff_leastSquares`.
 - **Concrete witnesses**: `NeuralNetwork.swishGluGrad_fin_two_witness`.
+
+## References
+
+* Hanyu Hu, Xiaoming Yuan, *SPAP: Structured Pruning via Alternating Optimization and Penalty
+  Methods*, arXiv:2505.03373 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

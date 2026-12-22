@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.NumericalAnalysis.FloatingPoint.ErrorConstant
 public import PaperLib.NumericalAnalysis.FloatingPoint.MatrixError
 public import PaperLib.NumericalAnalysis.LinearAlgebra.Conditioning
 
@@ -62,6 +63,9 @@ substitution (following Higham, *Accuracy and Stability of Numerical Algorithms*
   Philadelphia, PA, 2002, Chapters 2, 3, and 8. DOI `10.1137/1.9780898718027`.
 - Gene H. Golub and Charles F. Van Loan, *Matrix Computations*, 4th ed., Johns Hopkins University
   Press, Baltimore, MD, 2013. DOI `10.56021/9781421407944`.
+* Erin Carson, Ieva Daužickaitė, *A comparison of mixed precision iterative refinement
+  approaches for least-squares problems*, arXiv:2405.18363 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -117,8 +121,8 @@ open _root_.FloatingPoint
 section GammaConstants
 
 /-- Higham's scaled error constant $\tilde{\gamma}_n(c, u) = \frac{c n u}{1 - c n u}$. -/
-noncomputable def gammaTilde (c : ℝ) (n : ℕ) (u : ℝ) : ℝ :=
-  (c * (n : ℝ) * u) / (1 - c * (n : ℝ) * u)
+@[expose] noncomputable def gammaTilde (c : ℝ) (n : ℕ) (u : ℝ) : ℝ :=
+  gammaReal (c * (n : ℝ)) u
 
 theorem gammaTilde_def (c : ℝ) (n : ℕ) (u : ℝ) :
     gammaTilde c n u = (c * (n : ℝ) * u) / (1 - c * (n : ℝ) * u) := by rfl
@@ -133,19 +137,18 @@ theorem gammaTilde_def (c : ℝ) (n : ℕ) (u : ℝ) :
   simp [gammaTilde_def]
 
 /-- Higham's standard rounding-error constant $\gamma_n(u) = \frac{n u}{1 - n u}$. -/
-noncomputable def triGammaConst (n : ℕ) (u : ℝ) : ℝ := gammaTilde 1 n u
+@[expose] noncomputable def triGammaConst (n : ℕ) (u : ℝ) : ℝ := gammaConst n u
 
-theorem triGammaConst_def (n : ℕ) (u : ℝ) : triGammaConst n u = gammaTilde 1 n u := by rfl
+theorem triGammaConst_def (n : ℕ) (u : ℝ) : triGammaConst n u = gammaTilde 1 n u := by
+  rw [triGammaConst, gammaTilde, gammaConst_eq_gammaReal, one_mul]
 
-@[simp, grind =] theorem triGammaConst_zero_nat (u : ℝ) : triGammaConst 0 u = 0 := by
-  simp [triGammaConst_def]
+@[simp, grind =] theorem triGammaConst_zero_nat (u : ℝ) : triGammaConst 0 u = 0 := gammaConst_zero u
 
-@[simp, grind =] theorem triGammaConst_zero_right (n : ℕ) : triGammaConst n 0 = 0 := by
-  simp [triGammaConst_def]
+@[simp, grind =] theorem triGammaConst_zero_right (n : ℕ) : triGammaConst n 0 = 0 :=
+  gammaConst_zero_right n
 
 @[grind =] theorem triGammaConst_eq_div (n : ℕ) (u : ℝ) :
-    triGammaConst n u = ((n : ℝ) * u) / (1 - (n : ℝ) * u) := by
-  rw [triGammaConst_def, gammaTilde_def, one_mul]
+    triGammaConst n u = ((n : ℝ) * u) / (1 - (n : ℝ) * u) := gammaConst_def n u
 
 /-- Integer scaling identity `gammaTilde k n u = triGammaConst (k * n) u`. -/
 theorem gammaTilde_natCast (k n : ℕ) (u : ℝ) :
@@ -154,34 +157,28 @@ theorem gammaTilde_natCast (k n : ℕ) (u : ℝ) :
 
 /-- Whenever `c * n * u ≠ 1`, `1 + gammaTilde c n u = 1 / (1 - c * n * u)`. -/
 theorem one_add_gammaTilde {c u : ℝ} {n : ℕ} (hne : c * (n : ℝ) * u ≠ 1) :
-    1 + gammaTilde c n u = 1 / (1 - c * (n : ℝ) * u) := by
-  have hden : 1 - c * (n : ℝ) * u ≠ 0 := sub_ne_zero.mpr hne.symm
-  rw [gammaTilde_def]; field_simp; ring
+    1 + gammaTilde c n u = 1 / (1 - c * (n : ℝ) * u) := one_add_gammaReal hne
 
 /-- Whenever `n * u ≠ 1`, `1 + triGammaConst n u = 1 / (1 - n * u)`. -/
 theorem one_add_triGammaConst {n : ℕ} {u : ℝ} (hne : (n : ℝ) * u ≠ 1) :
-    1 + triGammaConst n u = 1 / (1 - (n : ℝ) * u) := by
-  rw [triGammaConst_def]
-  simpa only [one_mul] using one_add_gammaTilde (c := 1) (by simpa only [one_mul] using hne)
+    1 + triGammaConst n u = 1 / (1 - (n : ℝ) * u) := one_add_gammaConst hne
 
 /-- `gammaTilde c n u` is nonnegative whenever `0 ≤ c`, `0 ≤ u`, and `c * n * u < 1`. -/
 theorem gammaTilde_nonneg {c u : ℝ} {n : ℕ} (hc : 0 ≤ c) (hu : 0 ≤ u) (hlt : c * (n : ℝ) * u < 1) :
-    0 ≤ gammaTilde c n u := by
-  rw [gammaTilde_def]; exact div_nonneg (by positivity) (sub_pos.mpr hlt).le
+    0 ≤ gammaTilde c n u := gammaReal_nonneg (mul_nonneg hc (Nat.cast_nonneg n)) hu hlt
 
 /-- `gammaTilde c n u` is strictly positive when `0 < c`, `0 < n`, `0 < u`, and `c * n * u < 1`. -/
 theorem gammaTilde_pos {c u : ℝ} {n : ℕ} (hc : 0 < c) (hn : 0 < n) (hu : 0 < u)
-    (hlt : c * (n : ℝ) * u < 1) : 0 < gammaTilde c n u := by
-  have _hn' : (0 : ℝ) < n := Nat.cast_pos.mpr hn
-  rw [gammaTilde_def]; exact div_pos (by positivity) (sub_pos.mpr hlt)
+    (hlt : c * (n : ℝ) * u < 1) : 0 < gammaTilde c n u :=
+  gammaReal_pos (mul_pos hc (Nat.cast_pos.mpr hn)) hu hlt
 
 /-- `triGammaConst n u` is nonnegative whenever `0 ≤ u` and `n * u < 1`. -/
 theorem triGammaConst_nonneg {n : ℕ} {u : ℝ} (hu : 0 ≤ u) (hlt : (n : ℝ) * u < 1) :
-    0 ≤ triGammaConst n u := gammaTilde_nonneg zero_le_one hu (by simpa only [one_mul] using hlt)
+    0 ≤ triGammaConst n u := gammaConst_nonneg n hu hlt
 
 /-- `triGammaConst n u` is strictly positive whenever `0 < n`, `0 < u`, and `n * u < 1`. -/
 theorem triGammaConst_pos {n : ℕ} {u : ℝ} (hn : 0 < n) (hu : 0 < u) (hlt : (n : ℝ) * u < 1) :
-    0 < triGammaConst n u := gammaTilde_pos zero_lt_one hn hu (by simpa only [one_mul] using hlt)
+    0 < triGammaConst n u := gammaConst_pos hn hu hlt
 
 private lemma div_one_sub_mono {a b : ℝ} (hab : a ≤ b) (hb : b < 1) :
     a / (1 - a) ≤ b / (1 - b) := by rw [div_le_div_iff₀ (by linarith) (sub_pos.mpr hb)]; nlinarith
@@ -195,10 +192,9 @@ theorem gammaTilde_mono_left {c₁ c₂ u : ℝ} {n : ℕ} (hc : c₁ ≤ c₂) 
 
 /-- Monotonicity of `gammaTilde c n u` in `n` when `0 ≤ c`, `0 ≤ u`, and `c * n * u < 1`. -/
 theorem gammaTilde_mono_nat {c u : ℝ} {m n : ℕ} (hc : 0 ≤ c) (hmn : m ≤ n) (hu : 0 ≤ u)
-    (hlt : c * (n : ℝ) * u < 1) : gammaTilde c m u ≤ gammaTilde c n u := by
-  rw [gammaTilde_def, gammaTilde_def]
-  exact div_one_sub_mono
-    (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (Nat.cast_le.mpr hmn) hc) hu) hlt
+    (hlt : c * (n : ℝ) * u < 1) : gammaTilde c m u ≤ gammaTilde c n u :=
+  gammaReal_mono_left (mul_nonneg hc (Nat.cast_nonneg m))
+    (mul_le_mul_of_nonneg_left (Nat.cast_le.mpr hmn) hc) hu hlt
 
 /-- Monotonicity of `gammaTilde c n u` in `u` when `0 ≤ c` and `c * n * u₂ < 1`. -/
 theorem gammaTilde_mono_right {c u₁ u₂ : ℝ} {n : ℕ} (hc : 0 ≤ c) (hu : u₁ ≤ u₂)
@@ -209,25 +205,27 @@ theorem gammaTilde_mono_right {c u₁ u₂ : ℝ} {n : ℕ} (hc : 0 ≤ c) (hu :
 /-- Monotonicity of `triGammaConst n u` in `n` when `0 ≤ u` and `n * u < 1`. -/
 theorem triGammaConst_mono_nat {m n : ℕ} {u : ℝ} (hmn : m ≤ n) (hu : 0 ≤ u)
     (hlt : (n : ℝ) * u < 1) : triGammaConst m u ≤ triGammaConst n u :=
-  gammaTilde_mono_nat zero_le_one hmn hu (by simpa only [one_mul] using hlt)
+  gammaConst_mono_left hmn hu hlt
 
 /-- Monotonicity of `triGammaConst n u` in `u` when `n * u₂ < 1`. -/
 theorem triGammaConst_mono_right {n : ℕ} {u₁ u₂ : ℝ} (hu : u₁ ≤ u₂) (hlt : (n : ℝ) * u₂ < 1) :
-    triGammaConst n u₁ ≤ triGammaConst n u₂ :=
-  gammaTilde_mono_right zero_le_one hu (by simpa only [one_mul] using hlt)
+    triGammaConst n u₁ ≤ triGammaConst n u₂ := by
+  rw [triGammaConst_def, triGammaConst_def]
+  exact gammaTilde_mono_right zero_le_one hu (by simpa only [one_mul] using hlt)
 
 /-- Linear upper bound `gammaTilde c n u ≤ 2 * c * n * u` when `0 ≤ c`, `0 ≤ u`, and
 `c * n * u ≤ 1 / 2`. -/
 theorem gammaTilde_le_two_mul {c u : ℝ} {n : ℕ} (hc : 0 ≤ c) (hu : 0 ≤ u)
     (hle : c * (n : ℝ) * u ≤ 1 / 2) : gammaTilde c n u ≤ 2 * c * (n : ℝ) * u := by
-  have hnum : 0 ≤ c * (n : ℝ) * u := by positivity
-  rw [gammaTilde_def, div_le_iff₀ (by linarith)]; nlinarith
+  rw [gammaTilde]
+  simpa only [mul_assoc] using gammaReal_le_two_mul
+    (mul_nonneg hc (Nat.cast_nonneg n)) hu (by simpa only [mul_assoc] using hle)
 
 /-- Linear upper bound `triGammaConst n u ≤ 2 * n * u` whenever `0 ≤ u` and `n * u ≤ 1 / 2`. -/
 theorem triGammaConst_le_two_mul {n : ℕ} {u : ℝ} (hu : 0 ≤ u) (hle : (n : ℝ) * u ≤ 1 / 2) :
     triGammaConst n u ≤ 2 * (n : ℝ) * u := by
-  simpa only [triGammaConst_def, mul_one, one_mul] using
-    gammaTilde_le_two_mul (c := 1) zero_le_one hu (by simpa only [one_mul] using hle)
+  rw [triGammaConst]
+  simpa only [mul_assoc] using gammaConst_le_two_mul n hu hle
 
 private lemma nat_mul_lt_one_of_add_lt_one {j k : ℕ} {u : ℝ} (hlt : ((j + k : ℕ) : ℝ) * u < 1) :
     (j : ℝ) * u < 1 := by
@@ -281,40 +279,9 @@ by `s : Fin n → Bool`) deviates from `1` by at most `triGammaConst n u`. -/
 theorem abs_prod_signed_one_add_sub_one_le_triGammaConst {n : ℕ} (δ : Fin n → ℝ) (s : Fin n → Bool)
     {u : ℝ} (hu : 0 ≤ u) (hlt : (n : ℝ) * u < 1) (hδ : ∀ i, |δ i| ≤ u) :
     |∏ i : Fin n, (if s i then (1 + δ i) else (1 + δ i)⁻¹) - 1| ≤ triGammaConst n u := by
-  induction n with
-  | zero => simp
-  | succ k ih =>
-    have hk_lt : (k : ℝ) * u < 1 := nat_mul_lt_one_of_add_lt_one (k := 1) hlt
-    have h1u : 0 < 1 - u := one_sub_pos_of_nat_mul_lt_one (Nat.succ_pos k) hu hlt
-    rw [Fin.prod_univ_castSucc]
-    set P : ℝ := ∏ i : Fin k, if s i.castSucc then (1 + δ i.castSucc) else (1 + δ i.castSucc)⁻¹
-    have hP : |P - 1| ≤ triGammaConst k u :=
-      ih (fun i ↦ δ i.castSucc) (fun i ↦ s i.castSucc) hk_lt (fun i ↦ hδ i.castSucc)
-    have hg_nn : 0 ≤ triGammaConst k u := triGammaConst_nonneg hu hk_lt
-    set d : ℝ := δ (Fin.last k); have hd : |d| ≤ u := hδ (Fin.last k)
-    have hstep : (triGammaConst k u + u) / (1 - u) ≤ triGammaConst (k + 1) u := by
-      have hcomp := one_add_triGammaConst_div_one_sub_le hlt
-      have halg : (1 + triGammaConst k u) / (1 - u) - 1 = (triGammaConst k u + u) / (1 - u) := by
-        have hne : 1 - u ≠ 0 := h1u.ne'; field_simp; ring
-      linarith
-    cases hs : s (Fin.last k)
-    · simp only [Bool.false_eq_true, ↓reduceIte]
-      have h1d_ge : 1 - u ≤ 1 + d := by linarith [(neg_le_neg hd).trans (neg_abs_le d)]
-      have h1d_pos : 0 < 1 + d := h1u.trans_le h1d_ge
-      have hid : P * (1 + d)⁻¹ - 1 = (P - 1 - d) / (1 + d) := by
-        have hne : 1 + d ≠ 0 := h1d_pos.ne'; field_simp; ring
-      rw [hid, abs_div, abs_of_pos h1d_pos]
-      exact (div_le_div₀ (by positivity) ((abs_sub _ _).trans (add_le_add hP hd))
-        h1u h1d_ge).trans hstep
-    · simp only [↓reduceIte]
-      have h1d : |1 + d| ≤ 1 + u := (abs_add_le 1 d).trans (by simpa using add_le_add_right hd 1)
-      have h1 : |P * (1 + d) - 1| ≤ triGammaConst k u * (1 + u) + u := by
-        rw [show P * (1 + d) - 1 = (P - 1) * (1 + d) + d by ring]
-        exact (abs_add_le _ _).trans (by
-          rw [abs_mul]; exact add_le_add (mul_le_mul hP h1d (abs_nonneg _) hg_nn) hd)
-      have h2 : triGammaConst k u * (1 + u) + u ≤ (triGammaConst k u + u) / (1 - u) := by
-        rw [le_div_iff₀ h1u]; nlinarith [show 0 ≤ (triGammaConst k u + 1) * u ^ 2 by positivity]
-      exact h1.trans (h2.trans hstep)
+  simpa [triGammaConst] using
+    abs_prod_one_add_signed_sub_one_le_gammaConst Finset.univ δ s hu (by simpa using hlt)
+      (fun i _ ↦ hδ i)
 
 /-- Existential form of Higham's signed product/quotient perturbation lemma. -/
 theorem exists_theta_prod_signed_one_add {n : ℕ} (δ : Fin n → ℝ) (s : Fin n → Bool) {u : ℝ}
@@ -327,11 +294,7 @@ theorem exists_theta_prod_signed_one_add {n : ℕ} (δ : Fin n → ℝ) (s : Fin
 /-- Exponential-to-rational perturbation bound `(1 + u)^n - 1 ≤ triGammaConst n u` for `0 ≤ u` and
 `n * u < 1`. -/
 theorem one_add_pow_sub_one_le_triGammaConst {n : ℕ} {u : ℝ} (hu : 0 ≤ u) (hlt : (n : ℝ) * u < 1) :
-    (1 + u) ^ n - 1 ≤ triGammaConst n u := by
-  have h := abs_prod_signed_one_add_sub_one_le_triGammaConst
-    (fun _ : Fin n ↦ u) (fun _ ↦ true) hu hlt (fun _ ↦ (abs_of_nonneg hu).le)
-  simp only [↓reduceIte, Finset.prod_const, Finset.card_univ, Fintype.card_fin] at h
-  exact (le_abs_self _).trans h
+    (1 + u) ^ n - 1 ≤ triGammaConst n u := one_add_pow_sub_one_le_gammaConst n hu hlt
 
 end GammaConstants
 
@@ -1060,7 +1023,7 @@ theorem exists_backwardError_flForwardSub_transpose {n : ℕ} {R : Matrix (Fin n
   have hsum : (∑ i : Fin n, ∑ j : Fin n, (Rᵀ i j) ^ 2) = ∑ i : Fin n, ∑ j : Fin n, (R i j) ^ 2 := by
     rw [Finset.sum_comm]; rfl
   have hnorm_t : ‖Rᵀ‖ = ‖R‖ := by
-    simpa [Matrix.conjTranspose_eq_transpose_of_trivial] using Matrix.l2_opNorm_conjTranspose R
+    simp
   rw [hsum] at hfrob; rw [hnorm_t] at hop; exact ⟨ΔL, htri, hentry, hsol, hfrob, hop⟩
 
 /-- Concrete floating-point backward substitution solving `U x = b` for upper-triangular

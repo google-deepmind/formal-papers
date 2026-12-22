@@ -28,6 +28,12 @@ weakly and in distribution to `stableAttrMeasure α (±1) c`.
   `ProbabilityTheory.tendsto_probabilityMeasure_stable_of_left_tail_of_lt_one`,
   `ProbabilityTheory.tendstoInDistribution_stable_of_left_tail_of_lt_one`: uncentered generalized
   central limit theorems for $\alpha \in (0, 1)$.
+
+## References
+
+* Mindaugas Bloznelis, Joona Karjalainen, Lasse Leskelä, *Normal and stable approximation to
+  subgraph counts in superpositions of Bernoulli random graphs*, arXiv:2107.02683 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

@@ -39,6 +39,11 @@ simple graphs, proved under standard Lean axioms.
 ## Formalization notes
 
 None.
+
+## References
+
+* Leyou Xu, Bo Zhou, *Positive discrepancy of graphs far from Turán graphs*, arXiv:2610.02681
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -253,14 +258,14 @@ theorem Iso.setDiscrepancy_map [Fintype V] [Fintype W] {G : SimpleGraph V} {H : 
       H.induce ((U.map e.toEquiv.toEmbedding : Finset W) : Set W) :=
     { toEquiv :=
         { toFun := fun x ↦
-            ⟨e x.1, Finset.mem_coe.mpr (Finset.mem_map_of_mem e.toEquiv.toEmbedding x.2)⟩
-          invFun := fun y ↦ ⟨e.symm y.1, by
-            obtain ⟨u, hu, heu⟩ := Finset.mem_map.mp (Finset.mem_coe.mp y.2)
-            change e u = y.1 at heu
+            ⟨e x.val, Finset.mem_coe.mpr (Finset.mem_map_of_mem e.toEquiv.toEmbedding x.property)⟩
+          invFun := fun y ↦ ⟨e.symm y.val, by
+            obtain ⟨u, hu, heu⟩ := Finset.mem_map.mp (Finset.mem_coe.mp y.property)
+            change e u = y.val at heu
             rw [← heu, e.symm_apply_apply]
             exact hu⟩
-          left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1)
-          right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.1) }
+          left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val)
+          right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.val) }
       map_rel_iff' := e.map_rel_iff }
   rw [setDiscrepancy_def, setDiscrepancy_def, ← isoU.card_edgeFinset_eq, ← e.globalEdgeDensity_eq,
     Finset.card_map]

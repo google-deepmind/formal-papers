@@ -47,6 +47,9 @@ infinite unrestricted sumsets `B + B + t` (`t ∈ {0, 1}` above lower density `1
 - Ioannis Kousek and Tristán Radić, *Infinite unrestricted sumsets of the form B + B in sets with
   large density*, Bulletin of the London Mathematical Society **57** (2025), no. 1, 48–68,
   Theorems 1.2 and 1.3.
+* Shisheng Li, Yong Su, *Solutions to several problems on infinite sumset configurations*,
+  arXiv:2610.39637 (2026) (source licensed under CC BY 4.0).
+* Related companion mechanization (arXiv:2610.39637): https://github.com/daizisheng/kmrr25.
 -/
 
 public section

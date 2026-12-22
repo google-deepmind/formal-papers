@@ -55,6 +55,12 @@ decrease identities, and diagonal ridge-regression linear model fitting.
 - **Concrete `Fin 2` witnesses**: `Optimization.isTrBallKKT_interior_witness`,
   `Optimization.isTrBallKKT_boundary_witness`, `Optimization.not_isTrBallKKT_compl_witness`,
   `Optimization.not_exists_isTrBallKKT_witness`.
+
+## References
+
+* Morteza Kimiaei, Roya Khalili-Amirabadi, Mohsen Jalaeian-Farimani, *A particle swarm
+  optimization with a reduced-subspace trust-region safeguard for contact-rich controller
+  tuning*, arXiv:2610.20032 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

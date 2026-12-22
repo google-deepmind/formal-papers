@@ -51,6 +51,11 @@ heights `h i ≥ 1` (`i ∈ s`, `s.gcd h = 1`) with arbitrary prescribed positiv
 - `MeasureTheory.exists_finset_alpern_tower_of_kakutani`,
   `MeasureTheory.exists_finset_alpern_tower`:
   finite general Alpern multitower theorem on finite atomless countably separated spaces.
+
+## References
+
+* Valery V. Ryzhikov, *Slow convergences of ergodic averages*, arXiv:2211.06599 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -118,7 +123,7 @@ theorem exists_sum_mul_eq_of_finset_gcd_eq_one {ι : Type*}
       simp only [Finset.gcd_insert, Finset.gcd_empty, gcd_zero_right] at hgcd
       rw [normalize_eq] at hgcd
       exact ⟨0, fun n _ ↦ ⟨fun i ↦ if i = a then n else 0, by simp [hgcd]⟩⟩
-    · obtain ⟨i₀, hi₀⟩ := Finset.nonempty_iff_ne_empty.mpr ht_empty
+    · obtain ⟨i₀, hi₀⟩ := Finset.ne_empty_iff_nonempty.mp ht_empty
       set d : ℕ := t.gcd h
       have hd_pos : 1 ≤ d := Nat.pos_of_ne_zero fun h0 ↦ by
         have hmem := Finset.gcd_eq_zero_iff.mp h0 i₀ hi₀
@@ -581,18 +586,19 @@ theorem exists_convex_comb_finsetWordTiling_of_lowerBound (s : Finset ι) (hs : 
   choose J₀ hJ₀t hJ₀le using hcol
   let ιs := {i : ι // i ∈ s}
   let _ : Nonempty ιs := ⟨⟨hs.choose, hs.choose_spec⟩⟩
-  let v : ιs → (ιs → ℝ) := fun i₀ j ↦ (((J₀ i₀.1 i₀.2 j.1).card * h j.1 : ℕ) : ℝ)
-  let p : ιs → ℝ := fun j ↦ (l : ℝ) * b j.1
+  let v : ιs → (ιs → ℝ) := fun i₀ j ↦ (((J₀ i₀.val i₀.property j.val).card * h j.val : ℕ) : ℝ)
+  let p : ιs → ℝ := fun j ↦ (l : ℝ) * b j.val
   have hsum_v : ∀ i₀ : ιs, ∑ j : ιs, v i₀ j = ∑ j : ιs, p j := fun i₀ ↦ by
-    have hsum_s : ∀ F : ι → ℝ, (∑ j : ιs, F j.1) = ∑ j ∈ s, F j := fun F ↦
+    have hsum_s : ∀ F : ι → ℝ, (∑ j : ιs, F j.val) = ∑ j ∈ s, F j := fun F ↦
       Finset.sum_coe_sort s F
     have hp_eq : ∑ j : ιs, p j = (l : ℝ) := by
       rw [hsum_s (fun j ↦ (l : ℝ) * b j), ← Finset.mul_sum, hb_sum, mul_one]
     have hv_eq : ∑ j : ιs, v i₀ j = (l : ℝ) := by
-      rw [hsum_s (fun j ↦ (((J₀ i₀.1 i₀.2 j).card * h j : ℕ) : ℝ))]
-      have ht := hJ₀t i₀.1 i₀.2
-      have hcard_sum : ∑ j ∈ s, (J₀ i₀.1 i₀.2 j).card * h j = l := by
-        have hbiU : (s.biUnion fun j ↦ (J₀ i₀.1 i₀.2 j).biUnion fun a ↦ Finset.Ico a (a + h j)) =
+      rw [hsum_s (fun j ↦ (((J₀ i₀.val i₀.property j).card * h j : ℕ) : ℝ))]
+      have ht := hJ₀t i₀.val i₀.property
+      have hcard_sum : ∑ j ∈ s, (J₀ i₀.val i₀.property j).card * h j = l := by
+        have hbiU : (s.biUnion fun j ↦ (J₀ i₀.val i₀.property j).biUnion fun a ↦ Finset.Ico a
+            (a + h j)) =
             Finset.range l := by
           ext k
           simp only [Finset.mem_biUnion, Finset.mem_Ico, Finset.mem_range]
@@ -600,7 +606,7 @@ theorem exists_convex_comb_finsetWordTiling_of_lowerBound (s : Finset ι) (hs : 
           obtain ⟨⟨j, a⟩, ⟨hj, ha, hle, hlt⟩, _⟩ := ht.2.2.2 k hk
           exact ⟨j, hj, a, ha, hle, hlt⟩
         have hdisj_outer : (s : Set ι).PairwiseDisjoint
-            (fun j ↦ (J₀ i₀.1 i₀.2 j).biUnion fun a ↦ Finset.Ico a (a + h j)) := by
+            (fun j ↦ (J₀ i₀.val i₀.property j).biUnion fun a ↦ Finset.Ico a (a + h j)) := by
           intro j₁ hj₁ j₂ hj₂ hne
           change Disjoint _ _
           rw [Finset.disjoint_biUnion_left]
@@ -615,8 +621,8 @@ theorem exists_convex_comb_finsetWordTiling_of_lowerBound (s : Finset ι) (hs : 
             (huniq ⟨j₂, a₂⟩ ⟨hj₂, ha₂, hk₂⟩).symm
           exact hne (congrArg Sigma.fst hEq)
         have hcard_each : ∀ j ∈ s,
-            ((J₀ i₀.1 i₀.2 j).biUnion fun a ↦ Finset.Ico a (a + h j)).card =
-              (J₀ i₀.1 i₀.2 j).card * h j := fun j hj ↦ by
+            ((J₀ i₀.val i₀.property j).biUnion fun a ↦ Finset.Ico a (a + h j)).card =
+              (J₀ i₀.val i₀.property j).card * h j := fun j hj ↦ by
           rw [Finset.card_biUnion]
           · simp [Nat.card_Ico]
           · intro a₁ ha₁ a₂ ha₂ hne
@@ -629,23 +635,24 @@ theorem exists_convex_comb_finsetWordTiling_of_lowerBound (s : Finset ι) (hs : 
               (huniq ⟨j, a₂⟩ ⟨hj, ha₂, hk₂⟩).symm
             exact hne (by simpa using congrArg Sigma.snd hEq)
         calc
-          ∑ j ∈ s, (J₀ i₀.1 i₀.2 j).card * h j
-              = ∑ j ∈ s, ((J₀ i₀.1 i₀.2 j).biUnion fun a ↦ Finset.Ico a (a + h j)).card :=
+          ∑ j ∈ s, (J₀ i₀.val i₀.property j).card * h j
+              = ∑ j ∈ s, ((J₀ i₀.val i₀.property j).biUnion fun a ↦ Finset.Ico a (a + h j)).card :=
                   Finset.sum_congr rfl fun j hj ↦ (hcard_each j hj).symm
-          _ = (s.biUnion fun j ↦ (J₀ i₀.1 i₀.2 j).biUnion fun a ↦ Finset.Ico a (a + h j)).card :=
+          _ = (s.biUnion fun j ↦ (J₀ i₀.val i₀.property j).biUnion fun a ↦ Finset.Ico a (a +
+              h j)).card :=
                 (Finset.card_biUnion hdisj_outer).symm
           _ = (Finset.range l).card := by rw [hbiU]
           _ = l := Finset.card_range l
       exact_mod_cast hcard_sum
     exact hv_eq.trans hp_eq.symm
   have hoff_v : ∀ i₀ j : ιs, i₀ ≠ j → v i₀ j ≤ p j := fun i₀ j hne ↦
-    hJ₀le i₀.1 i₀.2 j.1 j.2 fun hEq ↦ hne (Subtype.ext hEq.symm)
+    hJ₀le i₀.val i₀.property j.val j.property fun hEq ↦ hne (Subtype.ext hEq.symm)
   obtain ⟨w, hw_nonneg, hw_sum, hw_comb⟩ := mem_convexHull_of_sum_eq_of_offDiag_le hsum_v hoff_v
   let e : Fin (Fintype.card ιs) ≃ ιs := (Fintype.equivFin ιs).symm
-  refine ⟨Fintype.card ιs, fun r ↦ w (e r), fun r ↦ J₀ (e r).1 (e r).2,
+  refine ⟨Fintype.card ιs, fun r ↦ w (e r), fun r ↦ J₀ (e r).val (e r).property,
     fun r ↦ hw_nonneg (e r), by simpa [e.sum_comp] using hw_sum,
-    fun r ↦ hJ₀t (e r).1 (e r).2, fun j hj ↦ ?_⟩
-  rw [Equiv.sum_comp e (fun i₀ : ιs ↦ w i₀ * (((J₀ i₀.1 i₀.2 j).card * h j : ℕ) : ℝ))]
+    fun r ↦ hJ₀t (e r).val (e r).property, fun j hj ↦ ?_⟩
+  rw [Equiv.sum_comp e (fun i₀ : ιs ↦ w i₀ * (((J₀ i₀.val i₀.property j).card * h j : ℕ) : ℝ))]
   exact hw_comb ⟨j, hj⟩
 
 /-- **Convex combination of finite word tilings realizing prescribed positive proportions**:
@@ -743,41 +750,42 @@ theorem exists_finset_alpern_tower_of_kakutani {Y ι : Type*} [MeasurableSpace Y
   have hsplit : ∀ u : U,
       ∃ (R : ℕ) (wt : Fin R → ℝ) (J : Fin R → ι → Finset ℕ) (A : Fin R → Set Y),
         (∀ r, 0 ≤ wt r) ∧ (∑ r, wt r = 1) ∧
-        (∀ r, Dynamics.IsFinsetWordTiling s h u.1 (J r)) ∧
-        (∀ i ∈ s, ∑ r, wt r * (((J r i).card * h i : ℕ) : ℝ) = (u.1 : ℝ) * b i) ∧
+        (∀ r, Dynamics.IsFinsetWordTiling s h u.val (J r)) ∧
+        (∀ i ∈ s, ∑ r, wt r * (((J r i).card * h i : ℕ) : ℝ) = (u.val : ℝ) * b i) ∧
         (∀ r, MeasurableSet (A r)) ∧ Pairwise (Disjoint on A) ∧
-        (⋃ r, A r) = returnTimeSlice T S u.1 ∧
-        ∀ r, ν (A r) = ENNReal.ofReal (wt r) * ν (returnTimeSlice T S u.1) := fun u ↦ by
-    obtain ⟨R, wt, J, hwt, hsum, hJt, hbal⟩ := htil u.1 (hslice_ge u.1 u.2)
+        (⋃ r, A r) = returnTimeSlice T S u.val ∧
+        ∀ r, ν (A r) = ENNReal.ofReal (wt r) * ν (returnTimeSlice T S u.val) := fun u ↦ by
+    obtain ⟨R, wt, J, hwt, hsum, hJt, hbal⟩ := htil u.val (hslice_ge u.val u.property)
     have hR_ne : (Finset.univ : Finset (Fin R)).Nonempty := by
       by_contra hemp
       rw [Finset.not_nonempty_iff_eq_empty] at hemp
       simp [hemp] at hsum
     have hsum_t : ∑ r ∈ (Finset.univ : Finset (Fin R)),
-        ENNReal.ofReal (wt r) * ν (returnTimeSlice T S u.1) = ν (returnTimeSlice T S u.1) := by
+        ENNReal.ofReal (wt r) * ν (returnTimeSlice T S u.val) = ν (returnTimeSlice T S u.val) := by
       rw [← Finset.sum_mul, ← ENNReal.ofReal_sum_of_nonneg fun r _ ↦ hwt r,
         hsum, ENNReal.ofReal_one, one_mul]
     obtain ⟨A, hAm, hAdisj, hAunion, hAmeas⟩ :=
       IsAtomless.exists_disjoint_biUnion_eq_of_sum_eq
-        (measurableSet_returnTimeSlice T.measurable hS.1 u.1) (measure_lt_top ν _) hR_ne hsum_t
+        (measurableSet_returnTimeSlice T.measurable hS.1 u.val) (measure_lt_top ν _) hR_ne hsum_t
     refine ⟨R, wt, J, A, hwt, hsum, hJt, hbal,
       fun r ↦ hAm r (Finset.mem_univ r),
       fun r₁ r₂ hne ↦ hAdisj (Finset.mem_univ r₁) (Finset.mem_univ r₂) hne,
       by simpa using hAunion, fun r ↦ hAmeas r (Finset.mem_univ r)⟩
   choose R wt J A hwt _ hJt hbal hAm hAdisj hAunion hAmeas using hsplit
-  have hA_sub : ∀ u r, A u r ⊆ returnTimeSlice T S u.1 := fun u r ↦ by
+  have hA_sub : ∀ u r, A u r ⊆ returnTimeSlice T S u.val := fun u r ↦ by
     rw [← hAunion u]; exact subset_iUnion (A u) r
   have hcell_disj : ∀ {u₁ u₂ : U} {r₁ : Fin (R u₁)} {r₂ : Fin (R u₂)} {j₁ j₂ : ℕ},
-      j₁ < u₁.1 → j₂ < u₂.1 → (u₁ ≠ u₂ ∨ j₁ ≠ j₂ ∨ (∃ h : u₁ = u₂, h ▸ r₁ ≠ r₂)) →
+      j₁ < u₁.val → j₂ < u₂.val → (u₁ ≠ u₂ ∨ j₁ ≠ j₂ ∨ (∃ h : u₁ = u₂, h ▸ r₁ ≠ r₂)) →
       Disjoint ((T : Y → Y)^[j₁] '' A u₁ r₁) ((T : Y → Y)^[j₂] '' A u₂ r₂) := by
     intro u₁ u₂ r₁ r₂ j₁ j₂ hj₁ hj₂ hne
     rcases hne with hu | hj | ⟨rfl, hr⟩
-    · have hp_ne : (⟨u₁.1, ⟨j₁, hj₁⟩⟩ : Σ l : ℕ, Fin l) ≠ ⟨u₂.1, ⟨j₂, hj₂⟩⟩ := fun hEq ↦
+    · have hp_ne : (⟨u₁.val, ⟨j₁, hj₁⟩⟩ : Σ l : ℕ, Fin l) ≠ ⟨u₂.val, ⟨j₂, hj₂⟩⟩ := fun hEq ↦
         hu (Subtype.ext (congrArg Sigma.fst hEq))
       exact (pairwise_disjoint_kakutaniTower T.injective S hp_ne).mono
         (Set.image_mono (hA_sub u₁ r₁)) (Set.image_mono (hA_sub u₂ r₂))
-    · have hp_ne : (⟨u₁.1, ⟨j₁, hj₁⟩⟩ : Σ l : ℕ, Fin l) ≠ ⟨u₂.1, ⟨j₂, hj₂⟩⟩ := fun hEq ↦ hj <| by
-        have hval := congrArg (fun p : Σ l : ℕ, Fin l ↦ p.2.1) hEq
+    · have hp_ne : (⟨u₁.val, ⟨j₁, hj₁⟩⟩ : Σ l : ℕ, Fin l) ≠ ⟨u₂.val, ⟨j₂, hj₂⟩⟩ :=
+        fun hEq ↦ hj <| by
+        have hval := congrArg (fun p : Σ l : ℕ, Fin l ↦ p.2.val) hEq
         simpa using hval
       exact (pairwise_disjoint_kakutaniTower T.injective S hp_ne).mono
         (Set.image_mono (hA_sub u₁ r₁)) (Set.image_mono (hA_sub u₂ r₂))
@@ -785,8 +793,8 @@ theorem exists_finset_alpern_tower_of_kakutani {Y ι : Type*} [MeasurableSpace Y
       · subst hjeq
         exact Set.disjoint_image_of_injective (T.injective.iterate j₁) (hAdisj u₁ hr)
       · have hp_ne :
-            (⟨u₁.1, ⟨j₁, hj₁⟩⟩ : Σ l : ℕ, Fin l) ≠ ⟨u₁.1, ⟨j₂, hj₂⟩⟩ := fun hEq ↦ hjeq <| by
-          have hval := congrArg (fun p : Σ l : ℕ, Fin l ↦ p.2.1) hEq
+            (⟨u₁.val, ⟨j₁, hj₁⟩⟩ : Σ l : ℕ, Fin l) ≠ ⟨u₁.val, ⟨j₂, hj₂⟩⟩ := fun hEq ↦ hjeq <| by
+          have hval := congrArg (fun p : Σ l : ℕ, Fin l ↦ p.2.val) hEq
           simpa using hval
         exact (pairwise_disjoint_kakutaniTower T.injective S hp_ne).mono
           (Set.image_mono (hA_sub u₁ r₁)) (Set.image_mono (hA_sub u₁ r₂))
@@ -809,9 +817,9 @@ theorem exists_finset_alpern_tower_of_kakutani {Y ι : Type*} [MeasurableSpace Y
       Set.disjoint_iUnion₂_left.mpr fun j₁ hj₁ ↦
       Set.disjoint_iUnion_right.mpr fun u₂ ↦ Set.disjoint_iUnion_right.mpr fun r₂ ↦
       Set.disjoint_iUnion₂_right.mpr fun j₂ hj₂ ↦ ?_
-    have hj₁_lt : j₁ + k₁ < u₁.1 := lt_of_lt_of_le (Nat.add_lt_add_left hk₁ j₁)
+    have hj₁_lt : j₁ + k₁ < u₁.val := lt_of_lt_of_le (Nat.add_lt_add_left hk₁ j₁)
       ((hJt u₁ r₁).2.2.1 i₁ hi₁ j₁ hj₁)
-    have hj₂_lt : j₂ + k₂ < u₂.1 := lt_of_lt_of_le (Nat.add_lt_add_left hk₂ j₂)
+    have hj₂_lt : j₂ + k₂ < u₂.val := lt_of_lt_of_le (Nat.add_lt_add_left hk₂ j₂)
       ((hJt u₂ r₂).2.2.1 i₂ hi₂ j₂ hj₂)
     by_cases hu : u₁ = u₂
     · subst hu
@@ -847,7 +855,7 @@ theorem exists_finset_alpern_tower_of_kakutani {Y ι : Type*} [MeasurableSpace Y
     rw [himg_B i (mval - j)]
     refine mem_iUnion.mpr ⟨u, mem_iUnion.mpr ⟨r, mem_iUnion₂.mpr ⟨j, hj, ?_⟩⟩⟩
     exact ⟨x, hxr, by rw [hmj_eq]⟩
-  let Tsum : ℝ≥0∞ := ∑' u : U, (u.1 : ℝ≥0∞) * ν (returnTimeSlice T S u.1)
+  let Tsum : ℝ≥0∞ := ∑' u : U, (u.val : ℝ≥0∞) * ν (returnTimeSlice T S u.val)
   have hB_tsum : ∀ i ∈ s, (h i : ℝ≥0∞) * ν (B i) = ENNReal.ofReal (b i) * Tsum := by
     intro i hi
     have hi_pos : 0 < h i := hh i hi
@@ -889,7 +897,7 @@ theorem exists_finset_alpern_tower_of_kakutani {Y ι : Type*} [MeasurableSpace Y
     refine tsum_congr fun u ↦ ?_
     have hinner : (h i : ℝ≥0∞) * ∑ r : Fin (R u), ((J u r i).card : ℝ≥0∞) * ν (A u r) =
         ENNReal.ofReal (∑ r : Fin (R u), wt u r * (((J u r i).card * h i : ℕ) : ℝ)) *
-          ν (returnTimeSlice T S u.1) := by
+          ν (returnTimeSlice T S u.val) := by
       have hterm_nn : ∀ r ∈ (Finset.univ : Finset (Fin (R u))),
           0 ≤ wt u r * (((J u r i).card * h i : ℕ) : ℝ) :=
         fun r _ ↦ mul_nonneg (hwt u r) (Nat.cast_nonneg _)
@@ -897,7 +905,7 @@ theorem exists_finset_alpern_tower_of_kakutani {Y ι : Type*} [MeasurableSpace Y
       refine Finset.sum_congr rfl fun r _ ↦ ?_
       rw [hAmeas u r, ENNReal.ofReal_mul (hwt u r), ENNReal.ofReal_natCast, Nat.cast_mul]
       ring
-    rw [hinner, hbal u i hi, ENNReal.ofReal_mul (Nat.cast_nonneg u.1), ENNReal.ofReal_natCast]
+    rw [hinner, hbal u i hi, ENNReal.ofReal_mul (Nat.cast_nonneg u.val), ENNReal.ofReal_natCast]
     ring
   have hTsum_eq : Tsum = ν Set.univ := by
     have hU_meas : MeasurableSet (⋃ i ∈ s, ⋃ k ∈ Finset.range (h i), (T : Y → Y)^[k] '' B i) :=

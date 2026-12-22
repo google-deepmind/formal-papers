@@ -61,6 +61,11 @@ and separating witnesses on `Topology.WithUpperSet ℕ` and its binary product.
   `TopologicalSpace.isPFWellFilteredSpace_withUpperSet_nat`,
   `TopologicalSpace.not_isPFWellFilteredSpace_prod_withUpperSet_nat`: positive witness on
   `Topology.WithUpperSet ℕ` and failure of finite products for PF-well-filtered spaces.
+
+## References
+
+* Ruoxi Chen, Qingguo Li, Longchun Wang, *$PF$-well-filtered spaces*, arXiv:2610.21578 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

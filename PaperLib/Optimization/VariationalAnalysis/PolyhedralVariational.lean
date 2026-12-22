@@ -7,9 +7,8 @@ module
 public import PaperLib.Optimization.VariationalAnalysis.DirectionalTangentCone
 public import TauCeti.Analysis.Convex.Polyhedron.Basic
 
+import TauCeti.Analysis.Convex.Polyhedron.MinkowskiWeyl
 import TauCeti.Geometry.Convex.Cone.ErrorBound
-import TauCeti.Geometry.Convex.Cone.MinkowskiWeyl
-import TauCeti.Geometry.Convex.Cone.Slice
 
 /-!
 # Polyhedral Sets, Polyhedral Tangent Calculus, LP Attainment, and Robinson Subregularity
@@ -26,11 +25,11 @@ machinery:
    `z ∈ D`, local tangent/Fréchet-normal transfer, Rockafellar–Wets polyhedral second-order
    tangent exactness `secondOrderTangentSet D z w = posTangentConeAt (posTangentConeAt D z) w`,
    and second-order normal-polar formulas.
-3. **Affine Minkowski–Weyl, polyhedral LP attainment, and Robinson subregularity**:
-   homogenized Minkowski–Weyl decomposition `V + K` (`convexHull` of a finite set plus a finitely
-   generated pointed cone), bounded-above linear attainment on convex polyhedra and affine preimages
-   of polyhedral sets, Hoffman-type polyhedral cone and cone-union preimage error bounds, and
-   Robinson's local metric subregularity for `A p + b ∈ D`.
+3. **Polyhedral LP attainment and Robinson subregularity**:
+   bounded-above linear attainment on convex polyhedra (via
+   `TauCeti.isConvexPolyhedron_iff_convexHull_add_hull`) and affine preimages of polyhedral sets,
+   Hoffman-type polyhedral cone and cone-union preimage error bounds, and Robinson's local metric
+   subregularity for `A p + b ∈ D`.
 4. **Nontrivial witnesses**: `coordAxesSet` is polyhedral, `parabolaEpiSet` fails polyhedral
    local cone exactness at `0`, and active polyhedral LP attainment and Robinson subregularity
    witnesses on `EuclideanSpace ℝ (Fin 2)`.
@@ -58,8 +57,7 @@ machinery:
   `VariationalAnalysis.secondOrderTangentSet_of_isConvexPolyhedron`,
   `VariationalAnalysis.secondOrderTangentSet_of_isPolyhedralSet`,
   `VariationalAnalysis.innerFrechetNormalCone_posTangentConeAt_of_isPolyhedralSet`.
-- `VariationalAnalysis.exists_convexHull_add_hull_eq_of_isConvexPolyhedron`,
-  `VariationalAnalysis.exists_isMaxOn_inner_of_isConvexPolyhedron_of_bddAbove`,
+- `VariationalAnalysis.exists_isMaxOn_inner_of_isConvexPolyhedron_of_bddAbove`,
   `VariationalAnalysis.exists_isMaxOn_inner_of_isPolyhedralSet_preimage_of_bddAbove`,
   `VariationalAnalysis.exists_polyhedral_cone_preimage_infDist_le`,
   `VariationalAnalysis.exists_polyhedral_cone_union_preimage_infDist_le`,
@@ -68,6 +66,12 @@ machinery:
   `VariationalAnalysis.not_isPolyhedralSet_parabolaEpiSet`,
   `VariationalAnalysis.exists_isMaxOn_inner_polyhedral_witness`,
   `VariationalAnalysis.exists_pos_infDist_preimage_le_coordAxesSet_witness`.
+
+## References
+
+* Matúš Benko, Helmut Gfrerer, Jane J. Ye, Jin Zhang, Jinchuan Zhou, *Second-Order Optimality
+  Conditions for General Nonconvex Optimization Problems and Variational Analysis of Disjunctive
+  Systems*, arXiv:2203.10015 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -114,11 +118,11 @@ theorem isPolyhedralSet_iff_exists_finite {D : Set E} :
   · rintro ⟨s, hs, hP, rfl⟩
     have := hs.to_subtype
     obtain ⟨n, ⟨e⟩⟩ := Finite.exists_equiv_fin s
-    refine ⟨n, fun i ↦ (e.symm i : Set E), fun i ↦ hP _ (e.symm i).2, ?_⟩
+    refine ⟨n, fun i ↦ (e.symm i : Set E), fun i ↦ hP _ (e.symm i).property, ?_⟩
     ext x
     simp only [Set.mem_sUnion, Set.mem_iUnion]
     exact ⟨fun ⟨P, hPs, hxP⟩ ↦ ⟨e ⟨P, hPs⟩, by simpa using hxP⟩,
-      fun ⟨i, hxi⟩ ↦ ⟨(e.symm i : Set E), (e.symm i).2, hxi⟩⟩
+      fun ⟨i, hxi⟩ ↦ ⟨(e.symm i : Set E), (e.symm i).property, hxi⟩⟩
 
 /-- Every convex polyhedron is a polyhedral set. -/
 theorem isPolyhedralSet_of_isConvexPolyhedron {P : Set E} (hP : TauCeti.IsConvexPolyhedron P) :
@@ -164,7 +168,7 @@ theorem isPolyhedralSet_biUnion {ι : Type*} {s : Set ι} (hs : s.Finite) {D : �
     (hD : ∀ i ∈ s, IsPolyhedralSet (D i)) : IsPolyhedralSet (⋃ i ∈ s, D i) := by
   have := hs.to_subtype
   rw [Set.biUnion_eq_iUnion]
-  exact isPolyhedralSet_iUnion fun i ↦ hD i.1 i.2
+  exact isPolyhedralSet_iUnion fun i ↦ hD i.val i.property
 
 /-- The intersection of two polyhedral sets is polyhedral. -/
 theorem IsPolyhedralSet.inter {D₁ D₂ : Set E} (h₁ : IsPolyhedralSet D₁)
@@ -498,55 +502,9 @@ end PolyhedralNormals
 
 end PolyhedralTangents
 
-/-! ### Part 3: Affine Minkowski–Weyl, LP Attainment, and Robinson Subregularity -/
+/-! ### Part 3: Polyhedral LP Attainment and Robinson Subregularity -/
 
 section PolyhedralDualityAndErrorBounds
-
-/-- **Affine Minkowski–Weyl decomposition**: every convex polyhedron `P` in a finite-dimensional
-real vector space decomposes as
-`convexHull ℝ (V : Set E) + (PointedCone.hull ℝ (R : Set E) : Set E)` for finite `V, R : Finset E`.
--/
-theorem exists_convexHull_add_hull_eq_of_isConvexPolyhedron {E : Type*} [AddCommGroup E]
-    [Module ℝ E] [TopologicalSpace E] [FiniteDimensional ℝ E]
-    {P : Set E} (hP : TauCeti.IsConvexPolyhedron P) :
-    ∃ (V R : Finset E),
-      P = convexHull ℝ (V : Set E) + (PointedCone.hull ℝ (R : Set E) : Set E) := by
-  classical
-  rw [TauCeti.isConvexPolyhedron_iff] at hP
-  obtain ⟨n, g, rfl⟩ := hP
-  have hg_eq (i : Fin n) (x : E) : (g i).toAffineMap.linear x + g i 0 = g i x := by
-    have h := (g i).toAffineMap.map_vadd 0 x
-    simpa [vadd_eq_add, add_zero] using h.symm
-  let φ (i : Fin n) : Module.Dual ℝ (E × ℝ) :=
-    { toFun := fun p ↦ -((g i).toAffineMap.linear p.1 + (g i 0) * p.2)
-      map_add' := fun p q ↦ by simp; ring
-      map_smul' := fun c p ↦ by simp [smul_eq_mul]; ring }
-  let ψ : Module.Dual ℝ (E × ℝ) := LinearMap.snd ℝ E ℝ
-  let S : Finset (Module.Dual ℝ (E × ℝ)) := insert ψ (Finset.univ.image φ)
-  let C : PointedCone ℝ (E × ℝ) := PointedCone.dual LinearMap.id (S : Set (Module.Dual ℝ (E × ℝ)))
-  have hC_dualFG : C.DualFG LinearMap.id := ⟨S, rfl⟩
-  obtain ⟨s, hs⟩ := hC_dualFG.fg
-  have hs_nonneg : ∀ z ∈ s, (0 : ℝ) ≤ z.2 := fun z hz ↦ by
-    have hzC : z ∈ C := hs ▸ PointedCone.subset_hull hz
-    have hψ : ψ ∈ (S : Set (Module.Dual ℝ (E × ℝ))) := Finset.mem_insert_self ψ _
-    simpa [ψ] using hzC hψ
-  have hslice := Finset.setOf_prod_one_mem_hull_eq_convexHull_add s hs_nonneg
-  have hP_eq : {x : E | ∀ i, g i x ≤ 0} =
-      {x : E | (x, (1 : ℝ)) ∈ PointedCone.hull ℝ (s : Set (E × ℝ))} := by
-    ext x
-    simp only [Set.mem_ofPred_eq, hs]
-    change (∀ i, g i x ≤ 0) ↔ ∀ f ∈ (S : Set (Module.Dual ℝ (E × ℝ))), 0 ≤ f (x, (1 : ℝ))
-    simp only [S, Finset.coe_insert, Set.mem_insert_iff, Finset.coe_image, Finset.coe_univ,
-      Set.image_univ, Set.mem_range, forall_eq_or_imp, forall_exists_index, forall_apply_eq_imp_iff]
-    constructor
-    · intro hx
-      refine ⟨by simp [ψ], fun i ↦ ?_⟩
-      change 0 ≤ -((g i).toAffineMap.linear x + (g i 0) * 1)
-      linarith [hg_eq i x, hx i]
-    · rintro ⟨_, hx⟩ i
-      have hi : 0 ≤ -((g i).toAffineMap.linear x + (g i 0) * 1) := hx i
-      linarith [hg_eq i x]
-  exact ⟨s.positiveSliceGenerators, s.zeroSliceGenerators, hP_eq.trans hslice⟩
 
 /-- Polyhedral LP attainment: in finite dimension, any linear functional bounded above on a nonempty
 convex polyhedron attains its maximum on that polyhedron. -/
@@ -556,7 +514,7 @@ theorem exists_isMaxOn_inner_of_isConvexPolyhedron_of_bddAbove {E : Type*}
     (hbdd : BddAbove ((fun p ↦ ⟪xStar, p⟫_ℝ) '' Q)) :
     ∃ pBar ∈ Q, IsMaxOn (fun p ↦ ⟪xStar, p⟫_ℝ) Q pBar := by
   classical
-  obtain ⟨V, R, rfl⟩ := exists_convexHull_add_hull_eq_of_isConvexPolyhedron hQ
+  obtain ⟨V, R, rfl⟩ := TauCeti.isConvexPolyhedron_iff_convexHull_add_hull.mp hQ
   obtain ⟨M, hM⟩ := hbdd
   have hV_ne : V.Nonempty := by
     by_contra hV_empty
@@ -569,7 +527,7 @@ theorem exists_isMaxOn_inner_of_isConvexPolyhedron_of_bddAbove {E : Type*}
     refine Submodule.span_induction (p := fun y _ ↦ ⟪xStar, y⟫_ℝ ≤ 0) (fun y hyR ↦ ?_)
       (by simp) (fun _ _ _ _ ha hb ↦ by rw [inner_add_right]; linarith) (fun c y _ hc ↦ by
         rw [← Nonneg.coe_smul, inner_smul_right]
-        exact mul_nonpos_of_nonneg_of_nonpos c.2 hc) hr
+        exact mul_nonpos_of_nonneg_of_nonpos c.val_nonneg hc) hr
     by_contra! hpos
     let t : ℝ := max 0 ((M - ⟪xStar, v₀⟫_ℝ + 1) / ⟪xStar, y⟫_ℝ)
     have ht_nonneg : 0 ≤ t := le_max_left _ _
@@ -620,7 +578,7 @@ theorem exists_isMaxOn_inner_of_isPolyhedralSet_preimage_of_bddAbove {E F : Type
     obtain ⟨q, hq⟩ := hne
     obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hq
     exact ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, ⟨q, hi⟩⟩⟩
-  have hmax_i : ∀ i : I, ∃ p ∈ A ⁻¹' P i.1, IsMaxOn (fun p ↦ ⟪xStar, p⟫_ℝ) (A ⁻¹' P i.1) p := by
+  have hmax_i : ∀ i : I, ∃ p ∈ A ⁻¹' P i.val, IsMaxOn (fun p ↦ ⟪xStar, p⟫_ℝ) (A ⁻¹' P i.val) p := by
     rintro ⟨i, hi⟩
     have hne_i : (A ⁻¹' P i).Nonempty := (Finset.mem_filter.mp hi).2
     have hbdd_i : BddAbove ((fun p ↦ ⟪xStar, p⟫_ℝ) '' (A ⁻¹' P i)) :=
@@ -631,7 +589,7 @@ theorem exists_isMaxOn_inner_of_isPolyhedralSet_preimage_of_bddAbove {E F : Type
   have hI_attach_ne : I.attach.Nonempty := Finset.attach_nonempty_iff.mpr hI_ne
   obtain ⟨iBar, _, hiBar_max⟩ :=
     Finset.exists_max_image I.attach (fun i ↦ ⟪xStar, p_i i⟫_ℝ) hI_attach_ne
-  refine ⟨p_i iBar, Set.mem_iUnion.mpr ⟨iBar.1, hp_i_mem iBar⟩, fun q hq ↦ ?_⟩
+  refine ⟨p_i iBar, Set.mem_iUnion.mpr ⟨iBar.val, hp_i_mem iBar⟩, fun q hq ↦ ?_⟩
   obtain ⟨j, hqj⟩ := Set.mem_iUnion.mp hq
   have hjI : j ∈ I := Finset.mem_filter.mpr ⟨Finset.mem_univ j, ⟨q, hqj⟩⟩
   exact (hp_i_max ⟨j, hjI⟩ hqj).trans (hiBar_max ⟨j, hjI⟩ (Finset.mem_attach I _))
@@ -801,19 +759,20 @@ theorem exists_pos_infDist_preimage_le_of_isPolyhedralSet {E F : Type*}
   let z : F := A pBar + b
   have hz_mem : z ∈ ⋃ i, P i := hz
   have hT_eq :
-      posTangentConeAt (⋃ i, P i) z = ⋃ i : {i : Fin n // z ∈ P i}, posTangentConeAt (P i.1) z := by
+      posTangentConeAt (⋃ i, P i) z =
+          ⋃ i : {i : Fin n // z ∈ P i}, posTangentConeAt (P i.val) z := by
     rw [posTangentConeAt_iUnion_finite]
     ext v
     simp only [Set.mem_iUnion]
-    refine ⟨fun ⟨i, hi⟩ ↦ ?_, fun ⟨i, hi⟩ ↦ ⟨i.1, hi⟩⟩
+    refine ⟨fun ⟨i, hi⟩ ↦ ?_, fun ⟨i, hi⟩ ↦ ⟨i.val, hi⟩⟩
     by_cases hzi : z ∈ P i
     · exact ⟨⟨i, hzi⟩, hi⟩
     · rw [posTangentConeAt_of_notMem_closure (by rwa [(hP i).isClosed.closure_eq])] at hi
       exact hi.elim
   obtain ⟨κ, hκ_pos, hκ_cone⟩ := exists_polyhedral_cone_union_preimage_infDist_le A
-    (fun i : {i : Fin n // z ∈ P i} ↦ posTangentConeAt (P i.1) z)
-    (fun i ↦ (posTangentConeAt_of_isConvexPolyhedron (hP i.1) i.2).1)
-    (fun i ↦ zero_mem_posTangentConeAt_of_mem i.2)
+    (fun i : {i : Fin n // z ∈ P i} ↦ posTangentConeAt (P i.val) z)
+    (fun i ↦ (posTangentConeAt_of_isConvexPolyhedron (hP i.val) i.property).1)
+    (fun i ↦ zero_mem_posTangentConeAt_of_mem i.property)
     (fun i _ hc _ hv ↦ smul_mem_posTangentConeAt hv hc)
   rw [← hT_eq] at hκ_cone
   obtain ⟨W, hW0, hW_open, hW_eq, _⟩ :=

@@ -37,6 +37,11 @@ polynomial integrals on `(0, ∞)` in terms of `Polynomial.pochhammerEval`.
   `Polynomial.integral_poly_mul_rpow_sub_one_exp_neg`,
   `Polynomial.inv_gamma_mul_integral_poly_mul_rpow_sub_one_exp_neg`: Gamma-integral bridge on
   `(0, ∞)` for `0 < α`.
+
+## References
+
+* Shalosh B. Ekhad, Doron Zeilberger, *Efficient Weighted Counting of Multiset Derangements*,
+  arXiv:2501.04189 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

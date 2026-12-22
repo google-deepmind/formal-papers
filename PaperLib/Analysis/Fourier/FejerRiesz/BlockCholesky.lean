@@ -14,25 +14,25 @@ This module develops three Hilbert-space operator factorization theorems over an
 field `𝕜` (`[RCLike 𝕜]`):
 
 1. **Singular `2 × 2` block-range inequality and rectangular Gram factorization**
-   (`\label{lem:fr-singular-block-factor}`): for bounded operators `A : H₁ →L[𝕜] H₁`,
-   `W : H₂ →L[𝕜] K`, and `V : H₁ →L[𝕜] K` between complete Hilbert spaces such that the `2 × 2`
+: for bounded operators `A: H₁ →L[𝕜] H₁`,
+   `W: H₂ →L[𝕜] K`, and `V: H₁ →L[𝕜] K` between complete Hilbert spaces such that the `2 × 2`
    block operator `blockOp A (V† ∘L W) (W† ∘L V) (W† ∘L W)` is positive on `WithLp 2 (H₁ × H₂)`,
-   letting `P_W := W.range.topologicalClosure.starProjection`, one has `V† ∘L P_W ∘L V ≤ A`, and
+   letting `P_W:= W.range.topologicalClosure.starProjection`, one has `V† ∘L P_W ∘L V ≤ A`, and
    for any complete Hilbert space `K₁` every factorization `A - V† ∘L P_W ∘L V = U† ∘L U` with
-   `U : H₁ →L[𝕜] K₁` yields the lower-triangular `2 × 2` block Gram factorization
+   `U: H₁ →L[𝕜] K₁` yields the lower-triangular `2 × 2` block Gram factorization
    `(blockOp U 0 (P_W ∘L V) W)† ∘L blockOp U 0 (P_W ∘L V) W`.
 2. **Finite `m × m` operator-block UL Cholesky factorization**
-   (`\label{thm:fr-operator-block-ul-cholesky}`): on `PiLp 2 (fun _ : Fin m ↦ H)`, a bounded
+: on `PiLp 2 (fun _: Fin m ↦ H)`, a bounded
    operator `M` satisfies `0 ≤ M` if and only if `M = U† ∘L U` for some lower operator-block
    triangular operator `U` (`IsLowerOpBlockTriangular U`) with positive diagonal blocks
-   `∀ i : Fin m, 0 ≤ U.piBlockEntry i i`.
+   `∀ i: Fin m, 0 ≤ U.piBlockEntry i i`.
 3. **Wold decomposition for isometries and pure isometries**
-   (`\label{thm:fr-wold-pure-isometry}`): for any isometry `V : M →L[𝕜] M`, every power `V ^ k` is
+: for any isometry `V: M →L[𝕜] M`, every power `V ^ k` is
    an isometry with closed range and orthogonal projection `(V ^ k) ∘L ((V†) ^ k)`, the wandering
    layers `woldLayerIsometry` are pairwise orthogonal and orthogonal to
-   `⨅ m : ℕ, range (V ^ m)`, and Bessel's inequality holds; when `V` is a pure isometry
+   `⨅ m: ℕ, range (V ^ m)`, and Bessel's inequality holds; when `V` is a pure isometry
    (`IsPureIsometry V`), `woldEquiv` gives a unitary equivalence onto
-   `lp (fun _ : ℕ ↦ ↥(wanderingSubspace V)) 2` intertwining `V` and `V†` with
+   `lp (fun _: ℕ ↦ ↥(wanderingSubspace V)) 2` intertwining `V` and `V†` with
    `InnerProductSpace.lpRightShift` and `InnerProductSpace.lpLeftShift`, while surjective operators
    on nontrivial spaces satisfy `wanderingSubspace V = ⊥` and `¬ IsPureIsometry V`.
 
@@ -73,6 +73,11 @@ field `𝕜` (`[RCLike 𝕜]`):
   `PaperLib.ContinuousLinearMap.not_isPureIsometry_of_surjective`,
   `PaperLib.ContinuousLinearMap.not_isPureIsometry_id`,
   `PaperLib.ContinuousLinearMap.isometry_id_and_not_isPureIsometry_complex`
+
+## References
+
+* Yurii Savchuk, Konrad Schmüdgen, *A noncommutative version of the Fejér-Riesz theorem*,
+  arXiv:0908.3805 (2009) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -719,7 +724,7 @@ theorem inner_pow_wandering_eq_zero_of_ne {V : M →L[𝕜] M} (hiso : Isometry 
 `OrthogonalFamily` in `M`. -/
 theorem orthogonalFamily_woldLayerIsometry {V : M →L[𝕜] M} (hiso : Isometry V) :
     OrthogonalFamily 𝕜 (fun _ : ℕ ↦ ↥(wanderingSubspace V)) (woldLayerIsometry hiso) :=
-  fun _ _ hjk w₁ w₂ ↦ inner_pow_wandering_eq_zero_of_ne hiso hjk w₁.2 w₂.2
+  fun _ _ hjk w₁ w₂ ↦ inner_pow_wandering_eq_zero_of_ne hiso hjk w₁.property w₂.property
 
 /-- Every Wold layer `(V ^ k) (wanderingSubspace V)` of an isometry `V : M →L[𝕜] M` is orthogonal
 to the residual intersection `⨅ m : ℕ, range (V ^ m)`. -/
@@ -964,8 +969,8 @@ theorem IsPureIsometry.tendsto_norm_adjoint_pow {V : M →L[𝕜] M} (hV : IsPur
     Tendsto (fun n : ℕ ↦ ‖((V†) ^ n) u‖) atTop (𝓝 0) := by
   simpa only [norm_pow_apply_eq hV.isometry, norm_zero] using (hV.tendsto_pow_adjoint_pow u).norm
 
-/-- **Wold Parseval norm identity (`\label{thm:fr-wold-pure-isometry}`).**
-For every pure isometry `V : M →L[𝕜] M` and every `u : M`,
+/-- **Wold Parseval norm identity.**
+For every pure isometry `V: M →L[𝕜] M` and every `u: M`,
 `∑' k, ‖wanderingProj V (((V†) ^ k) u)‖ ^ 2 = ‖u‖ ^ 2` via `HasSum`. -/
 theorem IsPureIsometry.hasSum_norm_wanderingProj_sq {V : M →L[𝕜] M} (hV : IsPureIsometry V)
     (u : M) :
@@ -994,8 +999,8 @@ theorem summable_pow_wanderingSubspace {V : M →L[𝕜] M} (hiso : Isometry V)
     Summable (fun k : ℕ ↦ (V ^ k) (w k : M)) :=
   (orthogonalFamily_woldLayerIsometry hiso).summable_of_lp w
 
-/-- **Wold orthogonal series expansion (`\label{thm:fr-wold-pure-isometry}`).**
-For every pure isometry `V : M →L[𝕜] M` and every `u : M`, the orthogonal series
+/-- **Wold orthogonal series expansion.**
+For every pure isometry `V: M →L[𝕜] M` and every `u: M`, the orthogonal series
 `∑' k, (V ^ k) (wanderingProj V (((V†) ^ k) u))` converges unconditionally (`HasSum`) to `u`. -/
 theorem IsPureIsometry.hasSum_pow_wanderingProj {V : M →L[𝕜] M} (hV : IsPureIsometry V)
     (u : M) :
@@ -1023,9 +1028,10 @@ theorem wanderingProj_adjoint_pow_pow_of_mem {V : M →L[𝕜] M} (hiso : Isomet
         ((V†) ^ d) ((V†) (((V†) ^ j) ((V ^ j) (w : M)))) := by
       rw [show j + d + 1 = d + (1 + j) by omega, pow_add, mul_apply_eq_comp, pow_add, pow_one,
         mul_apply_eq_comp]
-    rw [hpow, adjoint_pow_apply_pow hiso j, adjoint_apply_eq_zero_of_mem_wanderingSubspace w.2,
+    rw [hpow, adjoint_pow_apply_pow hiso j, adjoint_apply_eq_zero_of_mem_wanderingSubspace
+        w.property,
       map_zero, map_zero]
-  · simp [adjoint_pow_apply_pow hiso j, wanderingProj_eq_self_of_mem w.2]
+  · simp [adjoint_pow_apply_pow hiso j, wanderingProj_eq_self_of_mem w.property]
   · rw [ite_eq_right_iff.mpr fun h ↦ absurd h hgt.ne']
     obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_lt hgt
     have hpow : (V ^ (k + d + 1)) (w : M) = (V ^ k) (V ((V ^ d) (w : M))) := by
@@ -1033,9 +1039,9 @@ theorem wanderingProj_adjoint_pow_pow_of_mem {V : M →L[𝕜] M} (hiso : Isomet
         mul_apply_eq_comp]
     rw [hpow, adjoint_pow_apply_pow hiso k, wanderingProj_map_apply]
 
-/-- **Canonical Wold unitary equivalence (`\label{thm:fr-wold-pure-isometry}`).**
-A pure isometry `V : M →L[𝕜] M` induces a linear isometric equivalence
-`woldEquiv hV : M ≃ₗᵢ[𝕜] lp (fun _ : ℕ ↦ ↥(wanderingSubspace V)) 2` with coordinates
+/-- **Canonical Wold unitary equivalence.**
+A pure isometry `V: M →L[𝕜] M` induces a linear isometric equivalence
+`woldEquiv hV: M ≃ₗᵢ[𝕜] lp (fun _: ℕ ↦ ↥(wanderingSubspace V)) 2` with coordinates
 `u ↦ fun k ↦ wanderingProj V (((V†) ^ k) u)` and inverse `w ↦ ∑' k, (V ^ k) (w k)`. -/
 @[expose] def woldEquiv {V : M →L[𝕜] M} (hV : IsPureIsometry V) :
     M ≃ₗᵢ[𝕜] lp (fun _ : ℕ ↦ ↥(wanderingSubspace V)) 2 where
@@ -1114,9 +1120,9 @@ theorem hasSum_woldEquiv_symm {V : M →L[𝕜] M} (hV : IsPureIsometry V)
   have hVV : (V†) (V u) = u := by simpa using adjoint_pow_apply_pow hV.isometry 1 u
   rw [coe_woldEquiv_apply, coe_woldEquiv_apply, pow_succ, mul_apply_eq_comp, hVV]
 
-/-- **Wold right-shift intertwining (`\label{thm:fr-wold-pure-isometry}`).**
+/-- **Wold right-shift intertwining.**
 `woldEquiv hV` intertwines `V` with the unilateral right shift `InnerProductSpace.lpRightShift`
-on `lp (fun _ : ℕ ↦ ↥(wanderingSubspace V)) 2`. -/
+on `lp (fun _: ℕ ↦ ↥(wanderingSubspace V)) 2`. -/
 @[grind =]
 theorem woldEquiv_map_eq_lpRightShift {V : M →L[𝕜] M} (hV : IsPureIsometry V) (u : M) :
     woldEquiv hV (V u) =
@@ -1136,9 +1142,9 @@ theorem woldEquiv_adjoint_apply {V : M →L[𝕜] M} (hV : IsPureIsometry V) (u 
   apply Subtype.ext
   rw [coe_woldEquiv_apply, coe_woldEquiv_apply, pow_succ, mul_apply_eq_comp]
 
-/-- **Wold left-shift intertwining (`\label{thm:fr-wold-pure-isometry}`).**
+/-- **Wold left-shift intertwining.**
 `woldEquiv hV` intertwines `V†` with the unilateral left shift `InnerProductSpace.lpLeftShift`
-on `lp (fun _ : ℕ ↦ ↥(wanderingSubspace V)) 2`. -/
+on `lp (fun _: ℕ ↦ ↥(wanderingSubspace V)) 2`. -/
 @[grind =]
 theorem woldEquiv_adjoint_eq_lpLeftShift {V : M →L[𝕜] M} (hV : IsPureIsometry V) (u : M) :
     woldEquiv hV ((V†) u) =
@@ -1169,8 +1175,8 @@ theorem isPureIsometry_lpRightShift (𝕜 E : Type*) [RCLike 𝕜]
   rcases (Submodule.mem_iInf _).mp hf (n + 1) with ⟨c, rfl⟩
   exact InnerProductSpace.lpRightShift_pow_apply_of_lt c (Nat.lt_succ_self n)
 
-/-- **Positive witness (`\label{thm:fr-wold-pure-isometry}`).**
-The scalar unilateral shift `lp.unilateralShift` on `lp (fun _ : ℕ ↦ ℂ) 2` is a pure isometry. -/
+/-- **Positive witness.**
+The scalar unilateral shift `lp.unilateralShift` on `lp (fun _: ℕ ↦ ℂ) 2` is a pure isometry. -/
 theorem isPureIsometry_unilateralShift : IsPureIsometry lp.unilateralShift := by
   have heq : lp.unilateralShift = InnerProductSpace.lpRightShift ℂ ℂ := by
     ext f (_ | n) <;> simp
@@ -1219,7 +1225,7 @@ theorem not_isPureIsometry_id (𝕜 M : Type*) [RCLike 𝕜]
     ¬ IsPureIsometry (_root_.ContinuousLinearMap.id 𝕜 M) :=
   not_isPureIsometry_of_surjective Function.surjective_id
 
-/-- **Negative sharpness witness (`\label{thm:fr-wold-pure-isometry}`).**
+/-- **Negative sharpness witness.**
 On `ℂ`, `ContinuousLinearMap.id ℂ ℂ` is an isometry that is not a pure isometry, showing that the
 purity condition `⨅ k, range (V ^ k) = ⊥` cannot be omitted in the Wold decomposition. -/
 theorem isometry_id_and_not_isPureIsometry_complex :

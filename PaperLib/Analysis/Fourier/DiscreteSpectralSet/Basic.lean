@@ -125,20 +125,20 @@ $\ell^2(\Omega)$ (`lp (fun _ : Ω ↦ ℂ) 2`) for a finite subset $\Omega \subs
 def normalizedCharLp (Ω : Set G) (hΩ : Ω.Finite) (χ : AddChar G Circle) :
     lp (fun _ : Ω ↦ ℂ) 2 :=
   have : Fintype Ω := hΩ.fintype
-  ⟨fun x : Ω ↦ ((Ω.ncard : ℝ).sqrt : ℂ)⁻¹ * (χ x.1 : ℂ),
+  ⟨fun x : Ω ↦ ((Ω.ncard : ℝ).sqrt : ℂ)⁻¹ * (χ x.val : ℂ),
     memℓp_gen (E := fun _ : Ω ↦ ℂ)
       (hasSum_fintype fun x : Ω ↦
-        ‖((Ω.ncard : ℝ).sqrt : ℂ)⁻¹ * (χ x.1 : ℂ)‖ ^ (2 : ℝ≥0∞).toReal).summable⟩
+        ‖((Ω.ncard : ℝ).sqrt : ℂ)⁻¹ * (χ x.val : ℂ)‖ ^ (2 : ℝ≥0∞).toReal).summable⟩
 
 theorem normalizedCharLp_def (Ω : Set G) (hΩ : Ω.Finite) (χ : AddChar G Circle) :
     (normalizedCharLp Ω hΩ χ : ∀ _ : Ω, ℂ) =
-      fun x : Ω ↦ ((Ω.ncard : ℝ).sqrt : ℂ)⁻¹ * (χ x.1 : ℂ) := by
+      fun x : Ω ↦ ((Ω.ncard : ℝ).sqrt : ℂ)⁻¹ * (χ x.val : ℂ) := by
   rfl
 
 @[simp, grind =]
 theorem normalizedCharLp_apply (Ω : Set G) (hΩ : Ω.Finite) (χ : AddChar G Circle) (x : Ω) :
     (normalizedCharLp Ω hΩ χ : ∀ _ : Ω, ℂ) x =
-      ((Ω.ncard : ℝ).sqrt : ℂ)⁻¹ * (χ x.1 : ℂ) := by
+      ((Ω.ncard : ℝ).sqrt : ℂ)⁻¹ * (χ x.val : ℂ) := by
   rfl
 
 private lemma inv_sqrt_mul_conj (n : ℕ) :
@@ -163,11 +163,11 @@ theorem inner_normalizedCharLp (Ω : Set G) (hΩ : Ω.Finite) (χ₁ χ₂ : Add
   rw [RCLike.inner_apply, normalizedCharLp_apply, normalizedCharLp_apply, ← Complex.star_def,
     star_mul]
   calc
-    (((Ω.ncard : ℝ).sqrt : ℂ)⁻¹ * (χ₂ x.1 : ℂ)) *
-        (star (χ₁ x.1 : ℂ) * star (((Ω.ncard : ℝ).sqrt : ℂ)⁻¹))
+    (((Ω.ncard : ℝ).sqrt : ℂ)⁻¹ * (χ₂ x.val : ℂ)) *
+        (star (χ₁ x.val : ℂ) * star (((Ω.ncard : ℝ).sqrt : ℂ)⁻¹))
       = (star (((Ω.ncard : ℝ).sqrt : ℂ)⁻¹) * (((Ω.ncard : ℝ).sqrt : ℂ)⁻¹)) *
-          (star (χ₁ x.1 : ℂ) * (χ₂ x.1 : ℂ)) := by ring
-    _ = (Ω.ncard : ℂ)⁻¹ * (star (χ₁ x.1 : ℂ) * (χ₂ x.1 : ℂ)) := by rw [inv_sqrt_mul_conj]
+          (star (χ₁ x.val : ℂ) * (χ₂ x.val : ℂ)) := by ring
+    _ = (Ω.ncard : ℂ)⁻¹ * (star (χ₁ x.val : ℂ) * (χ₂ x.val : ℂ)) := by rw [inv_sqrt_mul_conj]
 
 /-- Every normalized unitary character has unit $\ell^2(\Omega)$ norm on any nonempty finite set
 $\Omega \subseteq G$. -/
@@ -197,13 +197,13 @@ $\ell^2(\Omega)$. -/
 def IsDiscreteSpectralPair (Ω : Set G) (Λ : Set (AddChar G Circle)) : Prop :=
   ∃ hΩ : Ω.Finite, Ω.Nonempty ∧ Λ.Finite ∧
     ∃ b : HilbertBasis Λ ℂ (lp (fun _ : Ω ↦ ℂ) 2),
-      ∀ χ : Λ, b χ = normalizedCharLp Ω hΩ χ.1
+      ∀ χ : Λ, b χ = normalizedCharLp Ω hΩ χ.val
 
 theorem isDiscreteSpectralPair_def (Ω : Set G) (Λ : Set (AddChar G Circle)) :
     IsDiscreteSpectralPair Ω Λ =
       (∃ hΩ : Ω.Finite, Ω.Nonempty ∧ Λ.Finite ∧
         ∃ b : HilbertBasis Λ ℂ (lp (fun _ : Ω ↦ ℂ) 2),
-          ∀ χ : Λ, b χ = normalizedCharLp Ω hΩ χ.1) := by
+          ∀ χ : Λ, b χ = normalizedCharLp Ω hΩ χ.val) := by
   rfl
 
 @[grind =]
@@ -211,7 +211,7 @@ theorem isDiscreteSpectralPair_iff {Ω : Set G} {Λ : Set (AddChar G Circle)} :
     IsDiscreteSpectralPair Ω Λ ↔
       ∃ hΩ : Ω.Finite, Ω.Nonempty ∧ Λ.Finite ∧
         ∃ b : HilbertBasis Λ ℂ (lp (fun _ : Ω ↦ ℂ) 2),
-          ∀ χ : Λ, b χ = normalizedCharLp Ω hΩ χ.1 :=
+          ∀ χ : Λ, b χ = normalizedCharLp Ω hΩ χ.val :=
   Iff.rfl
 
 /-- The spatial support $\Omega$ of a discrete spectral pair is finite. -/
@@ -314,7 +314,7 @@ theorem isDiscreteSpectralPair_iff_ncard_and_sum_eq_zero {Ω : Set G} (hΩ : Ω.
         simp_rw [b.repr_apply_apply] at hn
         rw [← hn, hrepr, hs, one_pow]
       have hconst : ∀ (x : Ω) (χ : Λ), ‖⟪b χ, lp.single 2 x (1 : ℂ)⟫_ℂ‖ ^ 2 = (Ω.ncard : ℝ)⁻¹ :=
-        fun x χ ↦ by rw [hb χ, norm_inner_normalizedCharLp_single_sq Ω hΩ hne χ.1 x]
+        fun x χ ↦ by rw [hb χ, norm_inner_normalizedCharLp_single_sq Ω hΩ hne χ.val x]
       have h1 := hparseval ⟨hne.some, hne.some_mem⟩
       simp_rw [hconst] at h1
       rw [Finset.sum_const, hcardΛ, nsmul_eq_mul] at h1
@@ -330,7 +330,7 @@ theorem isDiscreteSpectralPair_iff_ncard_and_sum_eq_zero {Ω : Set G} (hΩ : Ω.
       have ho := orthonormal_iff_ite.mp b.orthonormal ⟨χ₁, hχ₁⟩ ⟨χ₂, hχ₂⟩
       simp only [hsub, ↓reduceIte, hb ⟨χ₁, hχ₁⟩, hb ⟨χ₂, hχ₂⟩, inner_normalizedCharLp] at ho
       exact (mul_eq_zero.mp ho).resolve_left (inv_ne_zero (Nat.cast_ne_zero.mpr hpos.ne'))
-  · let v : Λ → lp (fun _ : Ω ↦ ℂ) 2 := fun χ ↦ normalizedCharLp Ω hΩ χ.1
+  · let v : Λ → lp (fun _ : Ω ↦ ℂ) 2 := fun χ ↦ normalizedCharLp Ω hΩ χ.val
     have horth : Orthonormal ℂ v := by
       rw [orthonormal_iff_ite]
       intro χ₁ χ₂
@@ -340,7 +340,8 @@ theorem isDiscreteSpectralPair_iff_ncard_and_sum_eq_zero {Ω : Set G} (hΩ : Ω.
         rw [inner_self_eq_norm_sq_to_K, norm_normalizedCharLp_eq_one hΩ hne]
         simp
       · simp only [h, ↓reduceIte, v]
-        rw [inner_normalizedCharLp, horth_sum χ₁.1 χ₁.2 χ₂.1 χ₂.2 (fun hv ↦ h (Subtype.ext hv)),
+        rw [inner_normalizedCharLp,
+          horth_sum χ₁.val χ₁.property χ₂.val χ₂.property (fun hv ↦ h (Subtype.ext hv)),
           mul_zero]
     have hbot : (Submodule.span ℂ (Set.range v))ᗮ = ⊥ := by
       rw [Submodule.eq_bot_iff]
@@ -377,7 +378,7 @@ theorem isDiscreteSpectralPair_iff_ncard_and_sum_eq_zero {Ω : Set G} (hΩ : Ω.
           dsimp only [w]
           rw [norm_sum_smul_sq_of_orthonormal horth]
           have hc : ∀ χ : Λ, ‖⟪v χ, u⟫_ℂ‖ ^ 2 = (Ω.ncard : ℝ)⁻¹ :=
-            fun χ ↦ norm_inner_normalizedCharLp_single_sq Ω hΩ hne χ.1 x
+            fun χ ↦ norm_inner_normalizedCharLp_single_sq Ω hΩ hne χ.val x
           simp_rw [hc]
           rw [Finset.sum_const, hcardΛ, hncard, nsmul_eq_mul,
             mul_inv_cancel₀ (Nat.cast_ne_zero.mpr hpos.ne')]
@@ -572,7 +573,7 @@ theorem restrictSubgroup_def (H : AddSubgroup G) (χ : AddChar G Circle) :
 
 @[simp, grind =]
 theorem restrictSubgroup_apply (H : AddSubgroup G) (χ : AddChar G Circle) (h : H) :
-    restrictSubgroup H χ h = χ h.1 := by
+    restrictSubgroup H χ h = χ h.val := by
   rfl
 
 /-- **Subgroup descent**: if $(\Omega, \Lambda)$ is a discrete spectral pair in $G$ and
@@ -616,9 +617,9 @@ theorem IsDiscreteSpectralPair.restrict {Ω : Set G} {Λ : Set (AddChar G Circle
           (χ₂ (({ toFun := Subtype.val, inj' := Subtype.val_injective } : H ↪ G) y) : ℂ) = 1 :=
       fun y _ ↦ by
         dsimp only [Function.Embedding.coeFn_mk]
-        have hy : χ₁ y.1 = χ₂ y.1 := congrArg (fun ψ : AddChar H Circle ↦ ψ y) heq
+        have hy : χ₁ y.val = χ₂ y.val := congrArg (fun ψ : AddChar H Circle ↦ ψ y) heq
         rw [hy]
-        exact star_circle_mul_self (χ₂ y.1)
+        exact star_circle_mul_self (χ₂ y.val)
     rw [Finset.sum_congr rfl h1, Finset.sum_const, nsmul_eq_mul, mul_one,
       ← Set.ncard_eq_toFinset_card _ hΩH, hncardH] at ho
     exact Nat.cast_ne_zero.mpr hpos.ne' ho
@@ -766,16 +767,16 @@ variable {G : Type*} [AddCommGroup G]
 theorem isComplement_vadd_right_iff (T Ω : Set G) (a : G) :
     _root_.AddSubgroup.IsComplement T (a +ᵥ Ω) ↔ _root_.AddSubgroup.IsComplement T Ω := by
   let eΩ : Ω ≃ (a +ᵥ Ω : Set G) :=
-    ⟨fun x ↦ ⟨a + x.1, x.1, x.2, rfl⟩,
-     fun y ↦ ⟨-a + y.1, by
-       obtain ⟨x, hx, hxy⟩ := y.2
-       change a + x = y.1 at hxy
+    ⟨fun x ↦ ⟨a + x.val, x.val, x.property, rfl⟩,
+     fun y ↦ ⟨-a + y.val, by
+       obtain ⟨x, hx, hxy⟩ := y.property
+       change a + x = y.val at hxy
        rwa [← hxy, neg_add_cancel_left]⟩,
-     fun x ↦ Subtype.ext (neg_add_cancel_left a x.1),
-     fun y ↦ Subtype.ext (add_neg_cancel_left a y.1)⟩
+     fun x ↦ Subtype.ext (neg_add_cancel_left a x.val),
+     fun y ↦ Subtype.ext (add_neg_cancel_left a y.val)⟩
   let eG : G ≃ G := Equiv.addLeft a
-  have hcomm : (fun p : T × (a +ᵥ Ω : Set G) ↦ p.1.1 + p.2.1) ∘ (Equiv.refl T).prodCongr eΩ =
-      eG ∘ (fun p : T × Ω ↦ p.1.1 + p.2.1) := by
+  have hcomm : (fun p : T × (a +ᵥ Ω : Set G) ↦ p.1.val + p.2.val) ∘ (Equiv.refl T).prodCongr eΩ =
+      eG ∘ (fun p : T × Ω ↦ p.1.val + p.2.val) := by
     ext ⟨t, x⟩; simp [eΩ, eG, add_left_comm]
   rw [_root_.AddSubgroup.IsComplement, _root_.AddSubgroup.IsComplement,
     ← ((Equiv.refl T).prodCongr eΩ).bijective_comp, hcomm, eG.comp_bijective]
@@ -787,8 +788,8 @@ theorem isComplement_image_addEquiv_iff {G' : Type*} [AddCommGroup G']
     _root_.AddSubgroup.IsComplement (e '' T) (e '' Ω) ↔ _root_.AddSubgroup.IsComplement T Ω := by
   let eT : T ≃ (e '' T : Set G') := Equiv.Set.image e T e.injective
   let eΩ : Ω ≃ (e '' Ω : Set G') := Equiv.Set.image e Ω e.injective
-  have hcomm : (fun p : (e '' T : Set G') × (e '' Ω : Set G') ↦ p.1.1 + p.2.1) ∘
-      eT.prodCongr eΩ = e.toEquiv ∘ (fun p : T × Ω ↦ p.1.1 + p.2.1) := by
+  have hcomm : (fun p : (e '' T : Set G') × (e '' Ω : Set G') ↦ p.1.val + p.2.val) ∘
+      eT.prodCongr eΩ = e.toEquiv ∘ (fun p : T × Ω ↦ p.1.val + p.2.val) := by
     ext ⟨t, x⟩; simp [eT, eΩ, map_add]
   rw [_root_.AddSubgroup.IsComplement, _root_.AddSubgroup.IsComplement,
     ← (eT.prodCongr eΩ).bijective_comp, hcomm, e.toEquiv.comp_bijective]

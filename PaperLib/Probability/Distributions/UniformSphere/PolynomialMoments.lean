@@ -73,6 +73,11 @@ asymptotics for `TauCeti.Probability.uniformSphereMeasure` and `(volume : Measur
   `ProbabilityTheory.integral_quadForm_sq_uniformSphereMeasure_one_fin_three`,
   `ProbabilityTheory.not_sqrt_div_two_pi_le_toSphere_div_roundSphereVolume_fin_two`: Gamma ratio
   limit, Gautschi surface-area bounds, asymptotic ratio limit, and `Fin 2` / `Fin 3` witnesses.
+
+## References
+
+* Ian Langmore, *Moment Expansions of the Energy Distance*, arXiv:2505.20647 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -120,7 +125,7 @@ theorem integral_toSphere_volume_eq {E : Type*} [NormedAddCommGroup E] [InnerPro
   rcases subsingleton_or_nontrivial E with hE | hE
   · have hzero₁ : (volume : Measure E).toSphere = 0 := Subsingleton.elim _ _
     have hzero₂ : TauCeti.Probability.uniformSphereMeasure E = 0 := Subsingleton.elim _ _
-    simp [hzero₁, hzero₂]
+    simp [hzero₁]
   · rw [TauCeti.Probability.uniformSphereMeasure_def, integral_smul_measure, smul_eq_mul,
       ENNReal.toReal_inv]
     have hpos : 0 < ((volume : Measure E).toSphere Set.univ).toReal :=
@@ -191,12 +196,12 @@ theorem integral_prod_pow_uniformSphereMeasure_of_odd {ι : Type*} [Fintype ι]
     have hi_val : (g θ).val i = -(θ.val i) := by
       change f θ.val i = -(θ.val i)
       rw [coordNegEquiv_apply, ite_eq_left_iff.mpr fun h ↦ absurd rfl h]
-    have hrest : (∏ j : {j // j ≠ i}, ((g θ).val j.1) ^ (k j.1)) =
-        ∏ j : {j // j ≠ i}, (θ.val j.1) ^ (k j.1) := by
+    have hrest : (∏ j : {j // j ≠ i}, ((g θ).val j.val) ^ (k j.val)) =
+        ∏ j : {j // j ≠ i}, (θ.val j.val) ^ (k j.val) := by
       refine Finset.prod_congr rfl fun j _ ↦ ?_
-      have hj_val : (g θ).val j.1 = θ.val j.1 := by
-        change f θ.val j.1 = θ.val j.1
-        rw [coordNegEquiv_apply, ite_eq_right_iff.mpr fun h ↦ absurd h j.2]
+      have hj_val : (g θ).val j.val = θ.val j.val := by
+        change f θ.val j.val = θ.val j.val
+        rw [coordNegEquiv_apply, ite_eq_right_iff.mpr fun h ↦ absurd h j.property]
       rw [hj_val]
     rw [hi_val, Odd.neg_pow hk, hrest, neg_mul]
   simp_rw [hneg, integral_neg] at hint

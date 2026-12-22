@@ -163,7 +163,7 @@ zero vectors when `β + δ ≥ 1`. -/
     (S : Fin n → X) : Measure (K → ℝ) :=
   if β + δ < 1 then
     let G := stabilityHistogramActiveBins h S
-    (Measure.pi fun k : ↑G ↦ stabilityHistogramCoord h ε δ S k.1).map
+    (Measure.pi fun k : ↑G ↦ stabilityHistogramCoord h ε δ S k.val).map
       (fun v k ↦ let _ := Classical.propDecidable; if hk : k ∈ G then v ⟨k, hk⟩ else 0)
   else
     ENNReal.ofReal (1 - β) • Measure.dirac (empiricalBinFreq h S) +
@@ -174,7 +174,7 @@ lemma stabilityHistogram_def (h : K → Set X) {n : ℕ} (β ε δ : ℝ) (S : F
     stabilityHistogram h β ε δ S =
       if β + δ < 1 then
         let G := stabilityHistogramActiveBins h S
-        (Measure.pi fun k : ↑G ↦ stabilityHistogramCoord h ε δ S k.1).map
+        (Measure.pi fun k : ↑G ↦ stabilityHistogramCoord h ε δ S k.val).map
           (fun v k ↦ let _ := Classical.propDecidable; if hk : k ∈ G then v ⟨k, hk⟩ else 0)
       else
         ENNReal.ofReal (1 - β) • Measure.dirac (empiricalBinFreq h S) +
@@ -226,7 +226,7 @@ lemma stabilityHistogram_zero_of_lt (h : K → Set X) {β ε δ : ℝ} (hsum : �
     rw [stabilityHistogramActiveBins_zero]
     exact Finset.isEmpty_coe_sort.mpr rfl
   have _ : ∀ k : ↑(stabilityHistogramActiveBins h S),
-      IsProbabilityMeasure (stabilityHistogramCoord h ε δ S k.1) := fun k ↦ isEmptyElim k
+      IsProbabilityMeasure (stabilityHistogramCoord h ε δ S k.val) := fun k ↦ isEmptyElim k
   rw [hfn, Measure.map_const, measure_univ, one_smul]
 
 end Definitions
@@ -608,43 +608,43 @@ private lemma stabilityHistogramCoord_eq_dirac_of_count_eq_one (h : K → Set X)
 private noncomputable def extendSubFinset {K : Type*} (G U : Finset K)
     (v : ↑G → ℝ) (k : ↑U) : ℝ :=
   let _ := Classical.propDecidable
-  if hk : k.1 ∈ G then v ⟨k.1, hk⟩ else 0
+  if hk : k.val ∈ G then v ⟨k.val, hk⟩ else 0
 
 private lemma measurable_extendSubFinset {K : Type*} (G U : Finset K) :
     Measurable (extendSubFinset G U) := by
   classical
   rw [measurable_pi_iff]
   intro k
-  by_cases hk : k.1 ∈ G
-  · simpa [extendSubFinset, hk] using measurable_pi_apply (⟨k.1, hk⟩ : ↑G)
+  by_cases hk : k.val ∈ G
+  · simpa [extendSubFinset, hk] using measurable_pi_apply (⟨k.val, hk⟩ : ↑G)
   · simp [extendSubFinset, hk, measurable_const]
 
 private lemma measure_pi_map_extendSubFinset {G U : Finset K} (hGU : G ⊆ U)
     (P : K → Measure ℝ) [∀ k, IsProbabilityMeasure (P k)]
     (hzero : ∀ k ∈ U, k ∉ G → P k = Measure.dirac 0) :
-    (Measure.pi fun k : ↑G ↦ P k.1).map (extendSubFinset G U) =
-      Measure.pi fun k : ↑U ↦ P k.1 := by
+    (Measure.pi fun k : ↑G ↦ P k.val).map (extendSubFinset G U) =
+      Measure.pi fun k : ↑U ↦ P k.val := by
   classical
   have hφm : Measurable (extendSubFinset G U) := measurable_extendSubFinset G U
-  have hprobG : IsProbabilityMeasure (Measure.pi fun k : ↑G ↦ P k.1) := inferInstance
+  have hprobG : IsProbabilityMeasure (Measure.pi fun k : ↑G ↦ P k.val) := inferInstance
   have hprobMap :
-      IsProbabilityMeasure ((Measure.pi fun k : ↑G ↦ P k.1).map (extendSubFinset G U)) :=
+      IsProbabilityMeasure ((Measure.pi fun k : ↑G ↦ P k.val).map (extendSubFinset G U)) :=
     (Measure.isProbabilityMeasure_map_iff hφm.aemeasurable).mpr inferInstance
   refine (Measure.pi_eq (fun s hs ↦ ?_)).symm
   rw [Measure.map_apply hφm (MeasurableSet.univ_pi hs)]
   have hpre : extendSubFinset G U ⁻¹' Set.univ.pi s =
-      if h0 : ∀ k : ↑U, k.1 ∉ G → (0 : ℝ) ∈ s k then
-        Set.univ.pi fun k : ↑G ↦ s ⟨k.1, hGU k.2⟩
+      if h0 : ∀ k : ↑U, k.val ∉ G → (0 : ℝ) ∈ s k then
+        Set.univ.pi fun k : ↑G ↦ s ⟨k.val, hGU k.property⟩
       else ∅ := by
     ext v
     simp only [Set.mem_preimage, Set.mem_univ_pi, extendSubFinset]
     split_ifs with h0
     · constructor
       · intro hv k
-        simpa [k.2] using hv ⟨k.1, hGU k.2⟩
+        simpa [k.property] using hv ⟨k.val, hGU k.property⟩
       · intro hv k
-        by_cases hk : k.1 ∈ G
-        · simpa [hk] using hv ⟨k.1, hk⟩
+        by_cases hk : k.val ∈ G
+        · simpa [hk] using hv ⟨k.val, hk⟩
         · simpa [hk] using h0 k hk
     · simp only [not_forall] at h0
       constructor
@@ -655,37 +655,38 @@ private lemma measure_pi_map_extendSubFinset {G U : Finset K} (hGU : G ⊆ U)
   rw [hpre]
   split_ifs with h0
   · rw [Measure.pi_pi]
-    have hsplit : (∏ k : ↑U, P k.1 (s k)) =
-        (∏ k ∈ U.attach with k.1 ∈ G, P k.1 (s k)) *
-          (∏ k ∈ U.attach with k.1 ∉ G, P k.1 (s k)) := by
-      simpa using (Finset.prod_filter_mul_prod_filter_not U.attach (fun k : ↑U ↦ k.1 ∈ G)
-        (fun k : ↑U ↦ P k.1 (s k))).symm
-    have hones : (∏ k ∈ U.attach with k.1 ∉ G, P k.1 (s k)) = 1 := by
+    have hsplit : (∏ k : ↑U, P k.val (s k)) =
+        (∏ k ∈ U.attach with k.val ∈ G, P k.val (s k)) *
+          (∏ k ∈ U.attach with k.val ∉ G, P k.val (s k)) := by
+      simpa using (Finset.prod_filter_mul_prod_filter_not U.attach (fun k : ↑U ↦ k.val ∈ G)
+        (fun k : ↑U ↦ P k.val (s k))).symm
+    have hones : (∏ k ∈ U.attach with k.val ∉ G, P k.val (s k)) = 1 := by
       refine Finset.prod_eq_one fun k hk ↦ ?_
       rw [Finset.mem_filter] at hk
-      rw [hzero k.1 k.2 hk.2, Measure.dirac_apply' _ (hs k),
+      rw [hzero k.val k.property hk.2, Measure.dirac_apply' _ (hs k),
         Set.indicator_of_mem (h0 k hk.2), Pi.one_apply]
-    have hG_eq : (∏ k ∈ U.attach with k.1 ∈ G, P k.1 (s k)) =
-        ∏ k : ↑G, P k.1 (s ⟨k.1, hGU k.2⟩) := by
-      refine Finset.prod_bij (fun k hk ↦ ⟨k.1, (Finset.mem_filter.mp hk).2⟩)
+    have hG_eq : (∏ k ∈ U.attach with k.val ∈ G, P k.val (s k)) =
+        ∏ k : ↑G, P k.val (s ⟨k.val, hGU k.property⟩) := by
+      refine Finset.prod_bij (fun k hk ↦ ⟨k.val, (Finset.mem_filter.mp hk).2⟩)
         (fun _ _ ↦ Finset.mem_univ _)
         (fun _ _ _ _ h ↦ Subtype.ext (congrArg (Subtype.val : ↑G → K) h))
-        (fun k _ ↦ ⟨⟨k.1, hGU k.2⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, k.2⟩, rfl⟩)
+        (fun k _ ↦ ⟨⟨k.val, hGU k.property⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+            k.property⟩, rfl⟩)
         (fun _ _ ↦ rfl)
     rw [hsplit, hones, mul_one, hG_eq]
   · rw [measure_empty]
     simp only [not_forall] at h0
     obtain ⟨k, hkG, hk0⟩ := h0
     refine (Finset.prod_eq_zero (Finset.mem_univ k) ?_).symm
-    rw [hzero k.1 k.2 hkG, Measure.dirac_apply' _ (hs k), Set.indicator_of_notMem hk0]
+    rw [hzero k.val k.property hkG, Measure.dirac_apply' _ (hs k), Set.indicator_of_notMem hk0]
 
 private lemma measure_pi_map_extend_eq_union {G U : Finset K} (hGU : G ⊆ U)
     (P : K → Measure ℝ) [∀ k, IsProbabilityMeasure (P k)]
     (hzero : ∀ k ∈ U, k ∉ G → P k = Measure.dirac 0) :
-    (Measure.pi fun k : ↑G ↦ P k.1).map
+    (Measure.pi fun k : ↑G ↦ P k.val).map
         (fun (v : ↑G → ℝ) (k : K) ↦
           let _ := Classical.propDecidable; if hk : k ∈ G then v ⟨k, hk⟩ else 0) =
-      (Measure.pi fun k : ↑U ↦ P k.1).map
+      (Measure.pi fun k : ↑U ↦ P k.val).map
         (fun (v : ↑U → ℝ) (k : K) ↦
           let _ := Classical.propDecidable; if hk : k ∈ U then v ⟨k, hk⟩ else 0) := by
   classical
@@ -743,7 +744,7 @@ private noncomputable def histFromBins {n : ℕ} (β ε δ : ℝ)
     else Measure.dirac 0
   if β + δ < 1 then
     let G : Finset K := Finset.univ.biUnion fun i : Fin n ↦ (b i).toFinset
-    (Measure.pi fun k : ↑G ↦ coord k.1).map
+    (Measure.pi fun k : ↑G ↦ coord k.val).map
       (fun v k ↦ let _ := Classical.propDecidable; if hk : k ∈ G then v ⟨k, hk⟩ else 0)
   else
     ENNReal.ofReal (1 - β) • Measure.dirac freq + ENNReal.ofReal β • Measure.dirac 0
@@ -792,7 +793,7 @@ private lemma stabilityHistogram_eq_histFromBins {h : K → Set X}
     congr 1
     ext1 k
     unfold stabilityHistogramCoord
-    rw [hcount k.1, congrFun hfreq k.1]
+    rw [hcount k.val, congrFun hfreq k.val]
   · simp_rw [hfreq]
 
 private lemma radius_bound_of_params {α β ε δ : ℝ} {n : ℕ}
@@ -818,7 +819,7 @@ private lemma radius_bound_of_params {α β ε δ : ℝ} {n : ℕ}
   have hexp_half_lt2 : Real.exp (ε / 2) < 2 := by
     have hsq : (Real.exp (ε / 2)) ^ 2 < 2 ^ 2 := by
       calc
-        (Real.exp (ε / 2)) ^ 2 = Real.exp (2 * (ε / 2)) := by rw [← Real.exp_nat_mul]; ring_nf
+        (Real.exp (ε / 2)) ^ 2 = Real.exp (2 * (ε / 2)) := by rw [← Real.exp_natCast_mul]; ring_nf
         _ = Real.exp ε := by ring_nf
         _ < Real.exp 1 := Real.exp_lt_exp.mpr hε1
         _ < 4 := hexp1_lt4
@@ -899,8 +900,8 @@ theorem isProbabilityMeasure_stabilityHistogram (h : K → Set X) {n : ℕ} {β 
   split_ifs with hsum
   · by_cases hn : 0 < n
     · have _ : ∀ k : ↑(stabilityHistogramActiveBins h S),
-          IsProbabilityMeasure (stabilityHistogramCoord h ε δ S k.1) :=
-        fun k ↦ isProbabilityMeasure_stabilityHistogramCoord h hn hε hδ0 hδ1 S k.1
+          IsProbabilityMeasure (stabilityHistogramCoord h ε δ S k.val) :=
+        fun k ↦ isProbabilityMeasure_stabilityHistogramCoord h hn hε hδ0 hδ1 S k.val
       exact (Measure.isProbabilityMeasure_map_iff
         (measurable_extendFinset _).aemeasurable).mpr inferInstance
     · obtain rfl : n = 0 := Nat.eq_zero_of_not_pos hn
@@ -911,7 +912,7 @@ theorem isProbabilityMeasure_stabilityHistogram (h : K → Set X) {n : ℕ} {β 
         rw [hempty]
         exact Finset.isEmpty_coe_sort.mpr rfl
       have _ : ∀ k : ↑(stabilityHistogramActiveBins h S),
-          IsProbabilityMeasure (stabilityHistogramCoord h ε δ S k.1) := fun k ↦ isEmptyElim k
+          IsProbabilityMeasure (stabilityHistogramCoord h ε δ S k.val) := fun k ↦ isEmptyElim k
       exact (Measure.isProbabilityMeasure_map_iff
         (measurable_extendFinset _).aemeasurable).mpr inferInstance
   · refine ⟨?_⟩
@@ -995,7 +996,7 @@ theorem isDifferentiallyPrivate_stabilityHistogram {h : K → Set X}
     have _ : ∀ k, IsProbabilityMeasure (stabilityHistogramCoord h ε δ S' k) :=
       isProbabilityMeasure_stabilityHistogramCoord h hn hε hδ0 hδ1 S'
     have hEqS : stabilityHistogram h β ε δ S =
-        (Measure.pi fun k : ↑U ↦ stabilityHistogramCoord h ε δ S k.1).map
+        (Measure.pi fun k : ↑U ↦ stabilityHistogramCoord h ε δ S k.val).map
           (fun v k ↦ let _ := Classical.propDecidable; if hk : k ∈ U then v ⟨k, hk⟩ else 0) := by
       unfold stabilityHistogram
       simp only [hsum, ↓reduceIte]
@@ -1004,7 +1005,7 @@ theorem isDifferentiallyPrivate_stabilityHistogram {h : K → Set X}
           stabilityHistogramCoord_eq_dirac_of_count_eq_zero h ε δ
             (empiricalBinCount_eq_zero_of_notMem hdisj hkG)
     have hEqS' : stabilityHistogram h β ε δ S' =
-        (Measure.pi fun k : ↑U ↦ stabilityHistogramCoord h ε δ S' k.1).map
+        (Measure.pi fun k : ↑U ↦ stabilityHistogramCoord h ε δ S' k.val).map
           (fun v k ↦ let _ := Classical.propDecidable; if hk : k ∈ U then v ⟨k, hk⟩ else 0) := by
       unfold stabilityHistogram
       simp only [hsum, ↓reduceIte]
@@ -1013,14 +1014,14 @@ theorem isDifferentiallyPrivate_stabilityHistogram {h : K → Set X}
           stabilityHistogramCoord_eq_dirac_of_count_eq_zero h ε δ
             (empiricalBinCount_eq_zero_of_notMem hdisj hkG')
     let αfn : ↑U → ℝ := fun k ↦
-      (if S i₀ ∈ h k.1 then ε / 2 else 0) + (if S' i₀ ∈ h k.1 then ε / 2 else 0)
+      (if S i₀ ∈ h k.val then ε / 2 else 0) + (if S' i₀ ∈ h k.val then ε / 2 else 0)
     let βfn : ↑U → ℝ := fun k ↦
-      (if S i₀ ∈ h k.1 then δ / 2 else 0) + (if S' i₀ ∈ h k.1 then δ / 2 else 0)
+      (if S i₀ ∈ h k.val then δ / 2 else 0) + (if S' i₀ ∈ h k.val then δ / 2 else 0)
     have hcoord : ∀ k : ↑U,
         IsApproxIndistinguishable (αfn k) (βfn k)
-          (stabilityHistogramCoord h ε δ S k.1) (stabilityHistogramCoord h ε δ S' k.1) := by
+          (stabilityHistogramCoord h ε δ S k.val) (stabilityHistogramCoord h ε δ S' k.val) := by
       intro k
-      by_cases hkdiff : S i₀ ∈ h k.1 ∨ S' i₀ ∈ h k.1
+      by_cases hkdiff : S i₀ ∈ h k.val ∨ S' i₀ ∈ h k.val
       · have hαk : ε / 2 ≤ αfn k := by
           dsimp only [αfn]
           rcases hkdiff with h1 | h2
@@ -1032,41 +1033,41 @@ theorem isDifferentiallyPrivate_stabilityHistogram {h : K → Set X}
           · simp only [h1, ↓reduceIte]; split_ifs <;> linarith [hδ0]
           · simp only [h2, ↓reduceIte]; split_ifs <;> linarith [hδ0]
         have hbase : IsApproxIndistinguishable (ε / 2) (δ / 2)
-            (stabilityHistogramCoord h ε δ S k.1)
-            (stabilityHistogramCoord h ε δ S' k.1) := by
-          by_cases hc0 : empiricalBinCount h S k.1 = 0
-          · have hc'1 : empiricalBinCount h S' k.1 ≤ 1 := by
-              have hdiff : |(empiricalBinCount h S k.1 : ℝ) -
-                  (empiricalBinCount h S' k.1 : ℝ)| ≤ 1 := by
-                have h := empiricalBinFreq_sub_abs_le_of_adjacent (h := h) hn hAdj k.1
+            (stabilityHistogramCoord h ε δ S k.val)
+            (stabilityHistogramCoord h ε δ S' k.val) := by
+          by_cases hc0 : empiricalBinCount h S k.val = 0
+          · have hc'1 : empiricalBinCount h S' k.val ≤ 1 := by
+              have hdiff : |(empiricalBinCount h S k.val : ℝ) -
+                  (empiricalBinCount h S' k.val : ℝ)| ≤ 1 := by
+                have h := empiricalBinFreq_sub_abs_le_of_adjacent (h := h) hn hAdj k.val
                 rw [empiricalBinFreq_def, empiricalBinFreq_def, ← sub_div, abs_div,
                   abs_of_pos (Nat.cast_pos.mpr hn : (0 : ℝ) < n)] at h
                 exact (div_le_div_iff_of_pos_right (Nat.cast_pos.mpr hn)).mp h
               rw [hc0, Nat.cast_zero, zero_sub, abs_neg, Nat.abs_cast] at hdiff
               exact_mod_cast hdiff
-            have hcoordS : stabilityHistogramCoord h ε δ S k.1 = Measure.dirac 0 :=
+            have hcoordS : stabilityHistogramCoord h ε δ S k.val = Measure.dirac 0 :=
               stabilityHistogramCoord_eq_dirac_of_count_eq_zero h ε δ hc0
-            have hcoordS' : stabilityHistogramCoord h ε δ S' k.1 = Measure.dirac 0 := by
+            have hcoordS' : stabilityHistogramCoord h ε δ S' k.val = Measure.dirac 0 := by
               rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hc'1 with h0' | h1'
               · exact stabilityHistogramCoord_eq_dirac_of_count_eq_zero h ε δ h0'
               · exact stabilityHistogramCoord_eq_dirac_of_count_eq_one h hn ε δ hε hδ0 hδ1 h1'
             rw [hcoordS, hcoordS']
             exact isApproxIndistinguishable_refl _ (half_pos hε).le (half_pos hδ0).le
-          · by_cases hc'0 : empiricalBinCount h S' k.1 = 0
-            · have hc1 : empiricalBinCount h S k.1 ≤ 1 := by
-                have hdiff : |(empiricalBinCount h S k.1 : ℝ) -
-                    (empiricalBinCount h S' k.1 : ℝ)| ≤ 1 := by
-                  have h := empiricalBinFreq_sub_abs_le_of_adjacent (h := h) hn hAdj k.1
+          · by_cases hc'0 : empiricalBinCount h S' k.val = 0
+            · have hc1 : empiricalBinCount h S k.val ≤ 1 := by
+                have hdiff : |(empiricalBinCount h S k.val : ℝ) -
+                    (empiricalBinCount h S' k.val : ℝ)| ≤ 1 := by
+                  have h := empiricalBinFreq_sub_abs_le_of_adjacent (h := h) hn hAdj k.val
                   rw [empiricalBinFreq_def, empiricalBinFreq_def, ← sub_div, abs_div,
                     abs_of_pos (Nat.cast_pos.mpr hn : (0 : ℝ) < n)] at h
                   exact (div_le_div_iff_of_pos_right (Nat.cast_pos.mpr hn)).mp h
                 rw [hc'0, Nat.cast_zero, sub_zero, Nat.abs_cast] at hdiff
                 exact_mod_cast hdiff
-              have hcoordS : stabilityHistogramCoord h ε δ S k.1 = Measure.dirac 0 := by
+              have hcoordS : stabilityHistogramCoord h ε δ S k.val = Measure.dirac 0 := by
                 rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hc1 with h0 | h1
                 · exact stabilityHistogramCoord_eq_dirac_of_count_eq_zero h ε δ h0
                 · exact stabilityHistogramCoord_eq_dirac_of_count_eq_one h hn ε δ hε hδ0 hδ1 h1
-              have hcoordS' : stabilityHistogramCoord h ε δ S' k.1 = Measure.dirac 0 :=
+              have hcoordS' : stabilityHistogramCoord h ε δ S' k.val = Measure.dirac 0 :=
                 stabilityHistogramCoord_eq_dirac_of_count_eq_zero h ε δ hc'0
               rw [hcoordS, hcoordS']
               exact isApproxIndistinguishable_refl _ (half_pos hε).le (half_pos hδ0).le
@@ -1076,14 +1077,14 @@ theorem isDifferentiallyPrivate_stabilityHistogram {h : K → Set X}
               have hlap := isApproxIndistinguishable_cond_laplace_of_params_div
                 (half_pos hε) hδ0 hδ1 (by positivity : (0 : ℝ) < 1 / (n : ℝ))
                 (by norm_num : (1 : ℝ) ≤ 2)
-                (empiricalBinFreq_sub_abs_le_of_adjacent (h := h) hn hAdj k.1)
+                (empiricalBinFreq_sub_abs_le_of_adjacent (h := h) hn hAdj k.val)
               have hscale : (1 / (n : ℝ)) / (ε / 2) = stabilityHistogramScale ε n := by
                 unfold stabilityHistogramScale
                 ring
               rwa [hscale, ← stabilityHistogramRadius_def] at hlap
         exact hbase.mono hαk hβk
       · rw [not_or] at hkdiff
-        have hcount_eq : empiricalBinCount h S k.1 = empiricalBinCount h S' k.1 := by
+        have hcount_eq : empiricalBinCount h S k.val = empiricalBinCount h S' k.val := by
           unfold empiricalBinCount
           dsimp only
           congr 1
@@ -1092,8 +1093,8 @@ theorem isDifferentiallyPrivate_stabilityHistogram {h : K → Set X}
           · subst hi
             simp [hkdiff.1, hkdiff.2]
           · simp [hi₀ i hi]
-        have hcoord_eq : stabilityHistogramCoord h ε δ S k.1 =
-            stabilityHistogramCoord h ε δ S' k.1 := by
+        have hcoord_eq : stabilityHistogramCoord h ε δ S k.val =
+            stabilityHistogramCoord h ε δ S' k.val := by
           unfold stabilityHistogramCoord
           rw [hcount_eq, empiricalBinFreq_def, empiricalBinFreq_def, hcount_eq]
         have hα0 : αfn k = 0 := by simp [αfn, hkdiff.1, hkdiff.2]
@@ -1103,18 +1104,18 @@ theorem isDifferentiallyPrivate_stabilityHistogram {h : K → Set X}
     have hpi := IsApproxIndistinguishable.pi_of_isProbabilityMeasure
       (fun k : ↑U ↦ inferInstance) (fun k : ↑U ↦ inferInstance) hcoord
     have hsum_single : ∀ (x : X) {c : ℝ}, 0 ≤ c →
-        (∑ k : ↑U, if x ∈ h k.1 then c else 0) ≤ c := by
+        (∑ k : ↑U, if x ∈ h k.val then c else 0) ≤ c := by
       intro x c hc
       rw [← Finset.sum_filter]
-      have hle1 : (Finset.univ.filter fun k : ↑U ↦ x ∈ h k.1).card ≤ 1 := by
+      have hle1 : (Finset.univ.filter fun k : ↑U ↦ x ∈ h k.val).card ≤ 1 := by
         rw [Finset.card_le_one]
         intro k₁ hk₁ k₂ hk₂
         rw [Finset.mem_filter] at hk₁ hk₂
         by_contra hne
         exact (hdisj (fun heq ↦ hne (Subtype.ext heq))).le_bot ⟨hk₁.2, hk₂.2⟩
       calc
-        ∑ _ ∈ Finset.univ.filter fun k : ↑U ↦ x ∈ h k.1, c
-            = ((Finset.univ.filter fun k : ↑U ↦ x ∈ h k.1).card : ℝ) * c := by
+        ∑ _ ∈ Finset.univ.filter fun k : ↑U ↦ x ∈ h k.val, c
+            = ((Finset.univ.filter fun k : ↑U ↦ x ∈ h k.val).card : ℝ) * c := by
               rw [Finset.sum_const, nsmul_eq_mul]
         _ ≤ 1 * c := mul_le_mul_of_nonneg_right (by exact_mod_cast hle1) hc
         _ = c := one_mul c
@@ -1184,29 +1185,29 @@ theorem stabilityHistogram_accuracy_ge (h : K → Set X) (hdisj : Pairwise (Disj
     let G := stabilityHistogramActiveBins h S
     let ext : (↑G → ℝ) → (K → ℝ) := fun v k ↦
       let _ := Classical.propDecidable; if hk : k ∈ G then v ⟨k, hk⟩ else 0
-    have hcoord_ae : ∀ k : ↑G, ∀ᵐ y ∂stabilityHistogramCoord h ε δ S k.1,
-        |y - empiricalBinFreq h S k.1| ≤ α := by
+    have hcoord_ae : ∀ k : ↑G, ∀ᵐ y ∂stabilityHistogramCoord h ε δ S k.val,
+        |y - empiricalBinFreq h S k.val| ≤ α := by
       intro k
       unfold stabilityHistogramCoord
-      have hkpos : 0 < empiricalBinCount h S k.1 :=
-        (mem_activeBins_iff_pos_count hdisj S k.1).mp k.2
+      have hkpos : 0 < empiricalBinCount h S k.val :=
+        (mem_activeBins_iff_pos_count hdisj S k.val).mp k.property
       simp only [hkpos, ↓reduceIte]
       have _ := isProbabilityMeasure_cond_laplace
         (stabilityHistogramScale_pos hn_pos hε0)
-        (stabilityHistogramRadius_pos hn_pos hε0 hδ0 hδ1.le) (empiricalBinFreq h S k.1)
+        (stabilityHistogramRadius_pos hn_pos hε0 hδ0 hδ1.le) (empiricalBinFreq h S k.val)
       rw [ae_map_iff (measurable_thresh _).aemeasurable]
-      · filter_upwards [ae_mem_Icc_cond_laplace (empiricalBinFreq h S k.1)
+      · filter_upwards [ae_mem_Icc_cond_laplace (empiricalBinFreq h S k.val)
           (stabilityHistogramScale ε n) (stabilityHistogramRadius ε δ n)] with y hy
-        have hdist : |y - empiricalBinFreq h S k.1| ≤ stabilityHistogramRadius ε δ n :=
+        have hdist : |y - empiricalBinFreq h S k.val| ≤ stabilityHistogramRadius ε δ n :=
           abs_le.mpr ⟨by linarith [hy.1], by linarith [hy.2]⟩
         have hrad_nn : 0 ≤ stabilityHistogramRadius ε δ n :=
           (stabilityHistogramRadius_pos hn_pos hε0 hδ0 hδ1.le).le
         have hthresh : stabilityHistogramThreshold ε δ n =
             1 / (n : ℝ) + stabilityHistogramRadius ε δ n := rfl
         split_ifs with hyth
-        · have hfreq_nn : 0 ≤ empiricalBinFreq h S k.1 := by
+        · have hfreq_nn : 0 ≤ empiricalBinFreq h S k.val := by
             unfold empiricalBinFreq; positivity
-          have hfreq_le : empiricalBinFreq h S k.1 ≤
+          have hfreq_le : empiricalBinFreq h S k.val ≤
               1 / (n : ℝ) + 2 * stabilityHistogramRadius ε δ n := by
             linarith [hy.1, hyth, hthresh]
           rw [zero_sub, abs_neg, abs_of_nonneg hfreq_nn]
@@ -1214,9 +1215,9 @@ theorem stabilityHistogram_accuracy_ge (h : K → Set X) (hdisj : Pairwise (Disj
         · exact hdist.trans (by linarith [show (0 : ℝ) ≤ 1 / (n : ℝ) by positivity])
       · exact measurableSet_le (continuous_abs.measurable.comp (measurable_id.sub_const _))
           measurable_const
-    let E' : Set (↑G → ℝ) := {v : ↑G → ℝ | ∀ k : ↑G, |v k - empiricalBinFreq h S k.1| ≤ α}
+    let E' : Set (↑G → ℝ) := {v : ↑G → ℝ | ∀ k : ↑G, |v k - empiricalBinFreq h S k.val| ≤ α}
     have hE'_meas : MeasurableSet E' := by
-      have heq : E' = ⋂ k : ↑G, {v : ↑G → ℝ | |v k - empiricalBinFreq h S k.1| ≤ α} := by
+      have heq : E' = ⋂ k : ↑G, {v : ↑G → ℝ | |v k - empiricalBinFreq h S k.val| ≤ α} := by
         ext v; simp [E']
       rw [heq]
       refine MeasurableSet.iInter fun k ↦ measurableSet_le
@@ -1229,28 +1230,28 @@ theorem stabilityHistogram_accuracy_ge (h : K → Set X) (hdisj : Pairwise (Disj
         have hfreq0 : empiricalBinFreq h S k = 0 := by
           rw [empiricalBinFreq_def, hc0, Nat.cast_zero, zero_div]
         simpa [ext, hk, hfreq0] using hα0.le
-    have hpi_ae : ∀ᵐ v ∂(Measure.pi fun k : ↑G ↦ stabilityHistogramCoord h ε δ S k.1),
+    have hpi_ae : ∀ᵐ v ∂(Measure.pi fun k : ↑G ↦ stabilityHistogramCoord h ε δ S k.val),
         v ∈ E' := by
-      change ∀ᵐ (v : ↑G → ℝ) ∂_, ∀ k : ↑G, |v k - empiricalBinFreq h S k.1| ≤ α
+      change ∀ᵐ (v : ↑G → ℝ) ∂_, ∀ k : ↑G, |v k - empiricalBinFreq h S k.val| ≤ α
       rw [Filter.eventually_all]
       intro k
-      have _ : ∀ j : ↑G, IsProbabilityMeasure (stabilityHistogramCoord h ε δ S j.1) :=
-        fun j ↦ isProbabilityMeasure_stabilityHistogramCoord h hn_pos hε0 hδ0 hδ1.le S j.1
+      have _ : ∀ j : ↑G, IsProbabilityMeasure (stabilityHistogramCoord h ε δ S j.val) :=
+        fun j ↦ isProbabilityMeasure_stabilityHistogramCoord h hn_pos hε0 hδ0 hδ1.le S j.val
       exact (Measure.tendsto_eval_ae_ae
-        (μ := fun j : ↑G ↦ stabilityHistogramCoord h ε δ S j.1) (i := k)).eventually
+        (μ := fun j : ↑G ↦ stabilityHistogramCoord h ε δ S j.val) (i := k)).eventually
           (hcoord_ae k)
     have hpi_one :
-        (Measure.pi fun k : ↑G ↦ stabilityHistogramCoord h ε δ S k.1) (ext ⁻¹' E) = 1 := by
-      have _ : ∀ j : ↑G, IsProbabilityMeasure (stabilityHistogramCoord h ε δ S j.1) :=
-        fun j ↦ isProbabilityMeasure_stabilityHistogramCoord h hn_pos hε0 hδ0 hδ1.le S j.1
-      have hE'_one : (Measure.pi fun k : ↑G ↦ stabilityHistogramCoord h ε δ S k.1) E' = 1 :=
+        (Measure.pi fun k : ↑G ↦ stabilityHistogramCoord h ε δ S k.val) (ext ⁻¹' E) = 1 := by
+      have _ : ∀ j : ↑G, IsProbabilityMeasure (stabilityHistogramCoord h ε δ S j.val) :=
+        fun j ↦ isProbabilityMeasure_stabilityHistogramCoord h hn_pos hε0 hδ0 hδ1.le S j.val
+      have hE'_one : (Measure.pi fun k : ↑G ↦ stabilityHistogramCoord h ε δ S k.val) E' = 1 :=
         (prob_compl_eq_zero_iff hE'_meas).mp (ae_iff.mp hpi_ae)
       exact le_antisymm prob_le_one (hE'_one ▸ measure_mono hE'_sub)
     have hstab_one : (stabilityHistogram h β ε δ S) E = 1 := by
-      have _ : ∀ j : ↑G, IsProbabilityMeasure (stabilityHistogramCoord h ε δ S j.1) :=
-        fun j ↦ isProbabilityMeasure_stabilityHistogramCoord h hn_pos hε0 hδ0 hδ1.le S j.1
+      have _ : ∀ j : ↑G, IsProbabilityMeasure (stabilityHistogramCoord h ε δ S j.val) :=
+        fun j ↦ isProbabilityMeasure_stabilityHistogramCoord h hn_pos hε0 hδ0 hδ1.le S j.val
       have _ : IsProbabilityMeasure ((Measure.pi fun k : ↑G ↦
-          stabilityHistogramCoord h ε δ S k.1).map ext) :=
+          stabilityHistogramCoord h ε δ S k.val).map ext) :=
         (Measure.isProbabilityMeasure_map_iff
           (measurable_extendFinset _).aemeasurable).mpr inferInstance
       unfold stabilityHistogram
@@ -1341,14 +1342,14 @@ theorem exists_stabilityHistogram_witness :
         simpa [hG] using hv
       refine measure_mono_null hpre_sub ?_
       have _ : ∀ k : ↑(stabilityHistogramActiveBins h S),
-          IsProbabilityMeasure (stabilityHistogramCoord h (1 / 2) (1 / 4) S k.1) :=
+          IsProbabilityMeasure (stabilityHistogramCoord h (1 / 2) (1 / 4) S k.val) :=
         fun k ↦ isProbabilityMeasure_stabilityHistogramCoord h hn_pos
-          (by norm_num) (by norm_num) (by norm_num) S k.1
+          (by norm_num) (by norm_num) (by norm_num) S k.val
       have hpre_eval : {v : ↑(stabilityHistogramActiveBins h S) → ℝ | v ⟨true, hG⟩ = 1} =
           (Function.eval (⟨true, hG⟩ : ↑(stabilityHistogramActiveBins h S)) :
             (↑(stabilityHistogramActiveBins h S) → ℝ) → ℝ) ⁻¹' {(1 : ℝ)} := rfl
       let μG := fun k : ↑(stabilityHistogramActiveBins h S) ↦
-        stabilityHistogramCoord h (1 / 2) (1 / 4) S k.1
+        stabilityHistogramCoord h (1 / 2) (1 / 4) S k.val
       rw [hpre_eval, ← Measure.map_apply
           (measurable_pi_apply (⟨true, hG⟩ : ↑(stabilityHistogramActiveBins h S)))
           (measurableSet_singleton (1 : ℝ)),

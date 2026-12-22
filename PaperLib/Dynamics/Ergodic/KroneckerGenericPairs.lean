@@ -38,6 +38,12 @@ graph extension and generic-point re-basing theorem on compact metrizable spaces
 
 - `MeasureTheory.exists_subseq_ae_isFolnerGeneric_kroneckerRelProd`
 - `MeasureTheory.exists_continuous_kronecker_extension`
+
+## References
+
+* Shisheng Li, Yong Su, *Solutions to several problems on infinite sumset configurations*,
+  arXiv:2610.39637 (2026) (source licensed under CC BY 4.0).
+* Related companion mechanization (arXiv:2610.39637): https://github.com/daizisheng/kmrr25.
 -/
 
 public section
@@ -183,7 +189,7 @@ private noncomputable def torusChar (n : ℕ →₀ ℤ) (z : CountableTorus) : 
   (AddCircle.toCircle (n.sum fun j k ↦ k • z j) : ℂ)
 
 private lemma continuous_torusChar (n : ℕ →₀ ℤ) : Continuous (torusChar n) := by
-  refine continuous_subtype_val.comp (AddCircle.continuous_toCircle.comp ?_)
+  refine continuous_subtypeVal.comp (AddCircle.continuous_toCircle.comp ?_)
   simp only [Finsupp.sum]
   exact continuous_finsetSum _ fun j _ ↦ (continuous_zsmul _).comp (continuous_apply j)
 
@@ -208,7 +214,7 @@ private lemma torusChar_neg_index (n : ℕ →₀ ℤ) (z : CountableTorus) :
 
 private noncomputable def kroneckerCharMap {Γ : Type*} [AddCommGroup Γ]
     (α : Γ →+ CountableTorus) (n : ℕ →₀ ℤ) : C(AbelianKroneckerGroup α, ℂ) :=
-  ⟨fun z ↦ torusChar n z.1, (continuous_torusChar n).comp continuous_subtype_val⟩
+  ⟨fun z ↦ torusChar n z.val, (continuous_torusChar n).comp continuous_subtypeVal⟩
 
 private noncomputable def trigStarSubalg {Γ : Type*} [AddCommGroup Γ]
     (α : Γ →+ CountableTorus) : StarSubalgebra ℂ C(AbelianKroneckerGroup α, ℂ) where
@@ -218,7 +224,7 @@ private noncomputable def trigStarSubalg {Γ : Type*} [AddCommGroup Γ]
     rw [Submodule.span_mul_span] at hmul
     refine Submodule.span_mono ?_ hmul
     rintro _ ⟨_, ⟨n, rfl⟩, _, ⟨n', rfl⟩, rfl⟩
-    exact ⟨n + n', by ext z; exact torusChar_add_index n n' z.1⟩
+    exact ⟨n + n', by ext z; exact torusChar_add_index n n' z.val⟩
   one_mem' := Submodule.subset_span ⟨0, by ext z; simp [kroneckerCharMap, torusChar]⟩
   add_mem' := Submodule.add_mem _
   zero_mem' := Submodule.zero_mem _
@@ -230,7 +236,7 @@ private noncomputable def trigStarSubalg {Γ : Type*} [AddCommGroup Γ]
     induction ha using Submodule.span_induction with
     | mem _ hx =>
       rcases hx with ⟨n, rfl⟩
-      exact Submodule.subset_span ⟨-n, by ext z; exact torusChar_neg_index n z.1⟩
+      exact Submodule.subset_span ⟨-n, by ext z; exact torusChar_neg_index n z.val⟩
     | zero => simp
     | add _ _ _ _ hx hy => rw [star_add]; exact Submodule.add_mem _ hx hy
     | smul c _ _ hx => rw [star_smul]; exact Submodule.smul_mem _ _ hx
@@ -251,8 +257,8 @@ private lemma exists_trigPoly_l2_approx {Γ : Type*} [AddCommGroup Γ] (α : Γ 
     have hsingle : ∀ v : CountableTorus,
         torusChar (Finsupp.single j 1) v = (AddCircle.toCircle (v j) : ℂ) := fun v ↦ by
       simp [torusChar]
-    change torusChar (Finsupp.single j 1) z.1 ≠ torusChar (Finsupp.single j 1) w.1
-    rw [hsingle z.1, hsingle w.1]
+    change torusChar (Finsupp.single j 1) z.val ≠ torusChar (Finsupp.single j 1) w.val
+    rw [hsingle z.val, hsingle w.val]
     intro heq
     exact hj (AddCircle.injective_toCircle one_ne_zero (Subtype.ext heq))
   have htop := ContinuousMap.starSubalgebra_topologicalClosure_eq_top_of_separatesPoints
@@ -277,7 +283,7 @@ private lemma exists_trigPoly_l2_approx {Γ : Type*} [AddCommGroup Γ] (α : Γ 
     have hpt : ∀ z, ‖G₀ z - Pfun z‖ ^ 2 ≤ η ^ 2 := fun z ↦ by
       have h1 : ‖G₀ z - Pfun z‖ ≤ dist G₀ (∑ a ∈ s, c a • a) := by
         have heq : Pfun z = (∑ a ∈ s, c a • a) z := by
-          simp [Pfun, ContinuousMap.coe_sum, Finset.sum_apply]
+          simp [Pfun]
         rw [heq, ← dist_eq_norm]
         exact ContinuousMap.dist_apply_le_dist z
       exact pow_le_pow_left₀ (norm_nonneg _) (h1.trans hdistP.le) 2
@@ -389,7 +395,7 @@ private lemma tendsto_weighted_kronecker_l2 {Γ Y : Type*} [AddCommGroup Γ]
   let H : AbelianKroneckerGroup α → ℂ := fun z ↦ G z - Q z
   have hHb : IsBddMeas H := hG.sub hQb
   have hχ_add : ∀ χ ∈ t, ∀ a b : AbelianKroneckerGroup α, χ (a + b) = χ a * χ b :=
-    fun χ hχ a b ↦ by rcases ht hχ with ⟨n, rfl⟩; exact torusChar_add n a.1 b.1
+    fun χ hχ a b ↦ by rcases ht hχ with ⟨n, rfl⟩; exact torusChar_add n a.val b.val
   have hχ_norm : ∀ χ ∈ t, ∀ a : AbelianKroneckerGroup α, ‖χ a‖ = 1 :=
     fun χ hχ a ↦ by rcases ht hχ with ⟨n, rfl⟩; exact Circle.norm_coe _
   have hQ_lim : Tendsto
@@ -775,14 +781,14 @@ private lemma isFolnerGeneric_of_dense_prod_local {Γ Y : Type*} [AddCommGroup �
     { carrier := {F | Tendsto (fun N ↦ folnerSumAvg (Ψ N) fun γ ↦ F (γ +ᵥ x))
         atTop (𝓝 (∫ p, F p ∂ν))}
       add_mem' := fun {F G} hF hG ↦ by
-        simp only [Set.mem_ofPred_eq, ContinuousMap.add_apply] at hF hG ⊢
+        simp only [Set.mem_ofPred_eq, add_apply] at hF hG ⊢
         rw [integral_add (hintF F) (hintF G)]
         exact (hF.add hG).congr fun _ ↦ (folnerSumAvg_add _ _ _).symm
       zero_mem' := by
-        simp only [Set.mem_ofPred_eq, ContinuousMap.zero_apply, integral_zero]
+        simp only [Set.mem_ofPred_eq, zero_apply, integral_zero]
         exact tendsto_const_nhds.congr fun _ ↦ by simp [folnerSumAvg_def]
       smul_mem' := fun c {F} hF ↦ by
-        simp only [Set.mem_ofPred_eq, ContinuousMap.smul_apply, smul_eq_mul] at hF ⊢
+        simp only [Set.mem_ofPred_eq, smul_apply, smul_eq_mul] at hF ⊢
         rw [integral_const_mul]
         exact (hF.const_mul c).congr fun _ ↦ by
           simp [folnerSumAvg_def, Finset.mul_sum, mul_left_comm] }

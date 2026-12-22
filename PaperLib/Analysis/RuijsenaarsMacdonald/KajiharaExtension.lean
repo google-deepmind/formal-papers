@@ -33,6 +33,12 @@ in $z$ for `id`, followed by continuity on the dense open generic parameter locu
   for `id`.
 * `RuijsenaarsMacdonald.exists_avoiding_shift`: existence of a complex shift avoiding finitely many
   translates of the zero set of a nonzero entire function.
+
+## References
+
+* Masatoshi Noumi, Ayako Sano, *An infinite family of higher-order difference operators that
+  commute with Ruijsenaars operators of type A*, arXiv:2012.03135 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -501,7 +507,7 @@ private lemma thetaPairSum_sub_eq_zero_of_jacobiOddTheta (τ : ℍ) (r : ℕ) (�
     simp_rw [hpair, Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum, hsum_μ]
     have hpow : Complex.exp (-2 * π * Complex.I * (τ + D) - 4 * π * Complex.I * z) ^ r =
         c₀ * Complex.exp (-2 * π * Complex.I * ((2 * r : ℕ) : ℂ) * z) := by
-      rw [← Complex.exp_nat_mul]
+      rw [← Complex.exp_natCast_mul]
       dsimp only [c₀]
       rw [← Complex.exp_add]
       congr 1; push_cast; ring
@@ -629,7 +635,7 @@ private lemma thetaPairSum_sub_eq_zero_of_sin (r : ℕ) (δ z₀ : ℂ)
                 Complex.exp ((b - z + ↑s * δ) * Complex.I)) * Complex.I / 2)) := by ring
         _ = _ := by rw [← h2z]
     simp_rw [hterm, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_range,
-      ← Complex.exp_nat_mul]
+      ← Complex.exp_natCast_mul]
     congr 1
     congr 1; ring
   have hsum_poly : ∀ {m : ℕ} (C : (Fin m → ℕ) → ℂ) (p q : Fin m → ℂ),

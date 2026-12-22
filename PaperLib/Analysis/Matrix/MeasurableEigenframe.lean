@@ -79,6 +79,11 @@ eigenframes on `EuclideanSpace ℝ (Fin n)`:
   `Matrix.PosSemidef.measurableEigenvalues_le_l2OpNorm`,
   `Matrix.PosSemidef.norm_toEuclideanLin_cfc_sqrt_sq_le`,
   `Matrix.rankOneVecMatrixField`, `Matrix.rankOneVecMatrixField_witness`.
+
+## References
+
+* David Cruz-Uribe, Michael Penrod, Scott Rodney, *Poincaré Inequalities and Neumann Problems
+  for the Variable Exponent Setting*, arXiv:2108.09514 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

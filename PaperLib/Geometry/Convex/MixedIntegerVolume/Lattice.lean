@@ -1,12 +1,14 @@
 module
 
 public import PaperLib.Geometry.Convex.DifferenceBody
+public import PaperLib.Geometry.Convex.InnerParallel.Basic
 public import Mathlib.Geometry.Euclidean.Volume.Measure
 
 /-!
-# Minkowski Erosion, Lattice Sandwich, and Mixed-Integer Hausdorff Measure
+# Lattice Sandwich and Mixed-Integer Hausdorff Measure
 
-Minkowski erosion (`PaperLib.Set.minkowskiErosion`), the standard integer lattice
+Using Minkowski erosion (`PaperLib.Set.minkowskiErosion`, re-exported from
+`PaperLib.Geometry.Convex.InnerParallel.Basic`), this module develops the standard integer lattice
 (`PaperLib.Convex.intLattice`) and centered unit cube (`PaperLib.Convex.unitCenterCube`) in
 `EuclideanSpace ℝ (Fin n)`, the lattice sandwich inequality comparing lattice point counts with
 eroded and thickened Lebesgue volumes, the mixed-integer lattice
@@ -16,14 +18,6 @@ Euclidean Hausdorff measure on `WithLp 2`, and invariance under unimodular integ
 
 ## Main declarations
 
-- **Minkowski erosion**: `PaperLib.Set.minkowskiErosion`, `PaperLib.Set.minkowskiErosion_def`,
-  `PaperLib.Set.mem_minkowskiErosion_iff`, `PaperLib.Set.minkowskiErosion_eq_iInter`,
-  `PaperLib.Set.isClosed_minkowskiErosion`, `PaperLib.Set.minkowskiErosion_mono_left`,
-  `PaperLib.Set.minkowskiErosion_anti_right`, `PaperLib.Set.empty_minkowskiErosion_of_nonempty`,
-  `PaperLib.Set.minkowskiErosion_empty`, `PaperLib.Set.univ_minkowskiErosion`,
-  `PaperLib.Set.minkowskiErosion_subset_of_zero_mem`, `PaperLib.Set.minkowskiErosion_add_subset`,
-  `PaperLib.Set.subset_add_minkowskiErosion`, `PaperLib.Set.vadd_minkowskiErosion`,
-  `PaperLib.Set.preimage_prodMk_minkowskiErosion_prod_singleton`.
 - **Integer lattice & centered unit cube**: `PaperLib.Convex.intEuclideanVec`,
   `PaperLib.Convex.intEuclideanVec_def`, `PaperLib.Convex.intEuclideanVec_apply`,
   `PaperLib.Convex.intEuclideanVec_zero`, `PaperLib.Convex.intEuclideanVec_add`,
@@ -81,117 +75,17 @@ Euclidean Hausdorff measure on `WithLp 2`, and invariance under unimodular integ
   `PaperLib.Convex.ncard_unitCenterCube_inter_intLattice`,
   `PaperLib.Convex.mixedIntMeasure_unitCenterCube_prod`,
   `PaperLib.Convex.mixedIntMeasure_real_unitCenterCube_prod`.
+
+## References
+
+* Hongyu Cheng, Amitabh Basu, *Linear Threshold for Oertel's Conjecture on the Mixed-Integer
+  Volume*, arXiv:2603.00286 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
 
 open MeasureTheory Set
 open scoped ENNReal Matrix Pointwise Topology
-
-/-! ### Minkowski erosion (`PaperLib.Set.minkowskiErosion`) -/
-
-namespace PaperLib.Set
-
-section Add
-
-variable {E : Type*} [Add E]
-
-/-- The Minkowski erosion `A ⊖ B = {z | ∀ b ∈ B, z + b ∈ A}` of a set `A` by a structuring set `B`
-in a type with addition. -/
-@[expose] def minkowskiErosion (A B : Set E) : Set E :=
-  {z | ∀ b ∈ B, z + b ∈ A}
-
-theorem minkowskiErosion_def (A B : Set E) :
-    minkowskiErosion A B = {z | ∀ b ∈ B, z + b ∈ A} := rfl
-
-@[grind =]
-theorem mem_minkowskiErosion_iff {A B : Set E} {z : E} :
-    z ∈ minkowskiErosion A B ↔ ∀ b ∈ B, z + b ∈ A := Iff.rfl
-
-/-- Minkowski erosion is the intersection over `b ∈ B` of the right-translation preimages
-`(fun z ↦ z + b) ⁻¹' A`. -/
-theorem minkowskiErosion_eq_iInter (A B : Set E) :
-    minkowskiErosion A B = ⋂ b ∈ B, (fun z ↦ z + b) ⁻¹' A := by
-  ext z; simp [mem_minkowskiErosion_iff]
-
-/-- Minkowski erosion is monotone in its left argument. -/
-theorem minkowskiErosion_mono_left {A₁ A₂ B : Set E} (h : A₁ ⊆ A₂) :
-    minkowskiErosion A₁ B ⊆ minkowskiErosion A₂ B := fun _ hz b hb ↦ h (hz b hb)
-
-/-- Minkowski erosion is antitone in its right argument. -/
-theorem minkowskiErosion_anti_right {A B₁ B₂ : Set E} (h : B₁ ⊆ B₂) :
-    minkowskiErosion A B₂ ⊆ minkowskiErosion A B₁ := fun _ hz b hb ↦ hz b (h hb)
-
-/-- Eroding the empty set by a nonempty set yields the empty set. -/
-@[simp]
-theorem empty_minkowskiErosion_of_nonempty {B : Set E} (hB : B.Nonempty) :
-    minkowskiErosion (∅ : Set E) B = ∅ := by
-  obtain ⟨b, hb⟩ := hB; ext z
-  simp only [mem_minkowskiErosion_iff, mem_empty_iff_false, iff_false, not_forall]
-  exact ⟨b, hb, id⟩
-
-/-- Eroding any set by the empty set yields `Set.univ`. -/
-@[simp]
-theorem minkowskiErosion_empty (A : Set E) : minkowskiErosion A ∅ = Set.univ := by
-  ext z; simp [mem_minkowskiErosion_iff]
-
-/-- Eroding `Set.univ` by any set yields `Set.univ`. -/
-@[simp]
-theorem univ_minkowskiErosion (B : Set E) :
-    minkowskiErosion (Set.univ : Set E) B = Set.univ := by
-  ext z; simp [mem_minkowskiErosion_iff]
-
-/-- Adding `B` to `minkowskiErosion A B` stays inside `A`. -/
-theorem minkowskiErosion_add_subset (A B : Set E) : minkowskiErosion A B + B ⊆ A := by
-  rintro _ ⟨z, hz, b, hb, rfl⟩; exact hz b hb
-
-/-- Every set `A` is contained in the erosion `minkowskiErosion (A + B) B`. -/
-theorem subset_add_minkowskiErosion (A B : Set E) : A ⊆ minkowskiErosion (A + B) B :=
-  fun a ha b hb ↦ ⟨a, ha, b, hb, rfl⟩
-
-end Add
-
-section TopologicalAdd
-
-/-- If addition is continuous and `A` is closed, then `minkowskiErosion A B` is closed for any set
-`B`. -/
-theorem isClosed_minkowskiErosion {E : Type*} [TopologicalSpace E] [Add E] [ContinuousAdd E]
-    {A : Set E} (hA : IsClosed A) (B : Set E) :
-    IsClosed (minkowskiErosion A B) := by
-  rw [minkowskiErosion_eq_iInter]
-  exact isClosed_biInter fun b _ ↦ hA.preimage (continuous_id.add continuous_const)
-
-end TopologicalAdd
-
-section AddZeroAndGroup
-
-/-- If `0 ∈ B`, then `minkowskiErosion A B ⊆ A`. -/
-theorem minkowskiErosion_subset_of_zero_mem {E : Type*} [AddZeroClass E] {A B : Set E}
-    (h0 : (0 : E) ∈ B) : minkowskiErosion A B ⊆ A := fun z hz ↦ by simpa using hz 0 h0
-
-/-- Left translation commutes with Minkowski erosion in an additive group. -/
-theorem vadd_minkowskiErosion {E : Type*} [AddGroup E] (c : E) (A B : Set E) :
-    minkowskiErosion (c +ᵥ A) B = c +ᵥ minkowskiErosion A B := by
-  ext z; simp only [mem_minkowskiErosion_iff, mem_vadd_set, vadd_eq_add]; constructor
-  · intro h; refine ⟨-c + z, fun b hb ↦ ?_, add_neg_cancel_left c z⟩
-    obtain ⟨a, ha, hab⟩ := h b hb; rwa [add_assoc, ← hab, neg_add_cancel_left]
-  · rintro ⟨w, hw, rfl⟩ b hb; exact ⟨w + b, hw b hb, (add_assoc c w b).symm⟩
-
-/-- For any set `E ⊆ E₁ × E₂`, structuring set `Q ⊆ E₁`, and base point `z : E₁`, the `z`-fiber of
-`minkowskiErosion E (Q ×ˢ {0})` is the intersection over `q ∈ Q` of the `(z + q)`-fibers of `E`. -/
-theorem preimage_prodMk_minkowskiErosion_prod_singleton {E₁ E₂ : Type*} [Add E₁]
-    [AddZeroClass E₂] (E : Set (E₁ × E₂)) (Q : Set E₁) (z : E₁) :
-    Prod.mk z ⁻¹' (minkowskiErosion E (Q ×ˢ {(0 : E₂)})) =
-      ⋂ q ∈ Q, Prod.mk (z + q) ⁻¹' E := by
-  ext x
-  simp only [mem_preimage, mem_minkowskiErosion_iff, mem_prod, mem_singleton_iff, Prod.forall,
-    and_imp, mem_iInter]
-  exact ⟨fun h q hq ↦ by simpa only [Prod.mk_add_mk, add_zero] using h q 0 hq rfl,
-    fun h q _ hq hb ↦ by subst hb; simpa only [Prod.mk_add_mk, add_zero] using h q hq⟩
-
-end AddZeroAndGroup
-
-end PaperLib.Set
 
 /-! ### Integer lattice, centered unit cube, and lattice sandwich (`PaperLib.Convex`) -/
 
@@ -520,21 +414,22 @@ theorem encard_inter_intLattice_le_volume_add {n : ℕ}
   have hencard : ((A ∩ intLattice n).encard : ℝ≥0∞) = ∑' _ : Z, (1 : ℝ≥0∞) := by
     rw [← hbij, intEuclideanVec_injective.encard_image, encard, ENNReal.tsum_one]
   have hdisj : Pairwise fun z₁ z₂ : Z ↦
-      Disjoint (intEuclideanVec z₁.1 +ᵥ interior (unitCenterCube n))
-        (intEuclideanVec z₂.1 +ᵥ interior (unitCenterCube n)) :=
+      Disjoint (intEuclideanVec z₁.val +ᵥ interior (unitCenterCube n))
+        (intEuclideanVec z₂.val +ᵥ interior (unitCenterCube n)) :=
     fun _ _ hne ↦ disjoint_vadd_interior_unitCenterCube (Subtype.coe_ne_coe.mpr hne)
-  have hmeas_z (z : Z) : MeasurableSet (intEuclideanVec z.1 +ᵥ interior (unitCenterCube n)) :=
-    (isOpen_interior.vadd (intEuclideanVec z.1)).measurableSet
-  have hsub : (⋃ z : Z, intEuclideanVec z.1 +ᵥ interior (unitCenterCube n)) ⊆
+  have hmeas_z (z : Z) : MeasurableSet (intEuclideanVec z.val +ᵥ interior (unitCenterCube n)) :=
+    (isOpen_interior.vadd (intEuclideanVec z.val)).measurableSet
+  have hsub : (⋃ z : Z, intEuclideanVec z.val +ᵥ interior (unitCenterCube n)) ⊆
       A + unitCenterCube n := by
-    rintro _ ⟨_, ⟨z, rfl⟩, q, hq, rfl⟩; exact ⟨intEuclideanVec z.1, z.2, q, interior_subset hq, rfl⟩
+    rintro _ ⟨_, ⟨z, rfl⟩, q, hq, rfl⟩
+    exact ⟨intEuclideanVec z.val, z.property, q, interior_subset hq, rfl⟩
   let oneFn : EuclideanSpace ℝ (Fin n) → ℝ≥0∞ := 1
   calc ((A ∩ intLattice n).encard : ℝ≥0∞)
-      = ∑' z : Z, volume (intEuclideanVec z.1 +ᵥ interior (unitCenterCube n)) := by
+      = ∑' z : Z, volume (intEuclideanVec z.val +ᵥ interior (unitCenterCube n)) := by
           simp only [measure_vadd, volume_interior_unitCenterCube, hencard]
-    _ = volume (⋃ z : Z, intEuclideanVec z.1 +ᵥ interior (unitCenterCube n)) :=
+    _ = volume (⋃ z : Z, intEuclideanVec z.val +ᵥ interior (unitCenterCube n)) :=
           (measure_iUnion hdisj hmeas_z).symm
-    _ = ∫⁻ x, (⋃ z : Z, intEuclideanVec z.1 +ᵥ interior (unitCenterCube n)).indicator oneFn x :=
+    _ = ∫⁻ x, (⋃ z : Z, intEuclideanVec z.val +ᵥ interior (unitCenterCube n)).indicator oneFn x :=
           (lintegral_indicator_one (MeasurableSet.iUnion hmeas_z)).symm
     _ ≤ ∫⁻ x, (A + unitCenterCube n).indicator oneFn x :=
           lintegral_mono fun x ↦ indicator_le_indicator_of_subset hsub (fun _ ↦ zero_le) x
@@ -797,13 +692,9 @@ matrix `U` (`|U.det| = 1`), with forward map `intMatrixLin U` and inverse `intMa
     (hU : |U.det| = 1) :
     EuclideanSpace ℝ (Fin n) ≃L[ℝ] EuclideanSpace ℝ (Fin n) :=
   have hu : IsUnit U.det := Int.isUnit_iff_abs_eq.mpr hU
-  ContinuousLinearEquiv.equivOfInverse (intMatrixLin U) (intMatrixLin U⁻¹)
-    (fun u ↦ by
-      have h := congr_arg (fun L ↦ L u) (intMatrixLin_mul U⁻¹ U)
-      simpa [U.nonsing_inv_mul hu] using h.symm)
-    (fun u ↦ by
-      have h := congr_arg (fun L ↦ L u) (intMatrixLin_mul U U⁻¹)
-      simpa [U.mul_nonsing_inv hu] using h.symm)
+  ContinuousLinearEquiv.ofContinuousLinearMap (intMatrixLin U) (intMatrixLin U⁻¹)
+    (by rw [← intMatrixLin_mul, U.mul_nonsing_inv hu, intMatrixLin_one])
+    (by rw [← intMatrixLin_mul, U.nonsing_inv_mul hu, intMatrixLin_one])
 
 theorem unimodularEquiv_def {n : ℕ} (U : Matrix (Fin n) (Fin n) ℤ) (hU : |U.det| = 1) :
     (unimodularEquiv U hU : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)) =

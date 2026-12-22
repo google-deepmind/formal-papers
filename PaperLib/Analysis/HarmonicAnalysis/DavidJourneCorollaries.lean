@@ -6,9 +6,9 @@ public import PaperLib.Analysis.HarmonicAnalysis.DavidJourne
 import PaperLib.Analysis.HarmonicAnalysis.CalderonZygmundCorollaries.Commutator
 import Mathlib.Analysis.LocallyConvex.Barrelled
 import Mathlib.Analysis.LocallyConvex.StrongTopology
-import TauCeti.Analysis.Distribution.TestFunction.Approximation
 import TauCeti.Analysis.Distribution.TestFunction.Frechet
 import TauCeti.MeasureTheory.Function.Lp.Operator.LocalBound
+import TauCeti.MeasureTheory.Integral.Average.Oscillation
 
 /-!
 # David–Journé $T(1)$ Corollaries: Necessity, Uniqueness, Transpose Transfer, and Sharp $A_2$
@@ -79,67 +79,17 @@ section Uniqueness
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   [MeasurableSpace V] [BorelSpace V]
 
-private lemma denseRange_ambientToLp_complex :
-    DenseRange (TestFunction.ambientToLp (p := 2) (volume : Measure V) :
-      𝓓((⊤ : Opens V), ℂ) →L[ℝ] Lp ℂ 2 (volume : Measure V)) := by
-  intro f; rw [Metric.mem_closure_iff]; intro ε hε
-  set δ : ℝ := ε / 4; have hδ : 0 < δ := by positivity
-  obtain ⟨h, hhc, hfh, hcont, _⟩ := (Lp.memLp f).exists_hasCompactSupport_eLpNorm_sub_le
-    (by norm_num : (2 : ℝ≥0∞) ≠ ⊤) (ENNReal.ofReal_pos.mpr hδ).ne'
-  set Cvol : ℝ := (volume (cthickening (1 : ℝ) (tsupport h))).toReal ^ (2⁻¹ : ℝ) + 1
-  set η : ℝ := δ / Cvol; have hη_pos : 0 < η := div_pos hδ (by positivity)
-  obtain ⟨Φ, hΦ_supp, hΦ_dist⟩ := hcont.exists_testFunction_dist_le (Ω := (⊤ : Opens V))
-    hhc.isCompact Subset.rfl one_pos (subset_univ _) hη_pos
-  have hΦh : eLpNorm (fun x : V ↦ (Φ x : ℂ) - h x) 2 volume ≤ ENNReal.ofReal δ := by
-    refine (eLpNorm_mono_ae_real (g := (cthickening (1 : ℝ) (tsupport h)).indicator (fun _ ↦ η))
-      (p := 2) (μ := volume) (Φ.continuous.sub hcont).aestronglyMeasurable (.of_forall fun x ↦ by
-        dsimp only [Pi.sub_apply]
-        by_cases hx : x ∈ cthickening (1 : ℝ) (tsupport h)
-        · rw [indicator_of_mem hx, ← dist_eq_norm]; exact hΦ_dist x
-        · rw [indicator_of_notMem hx,
-            image_eq_zero_of_notMem_tsupport (fun hm ↦ hx (hΦ_supp hm)),
-            image_eq_zero_of_notMem_tsupport (fun hm ↦ hx (self_subset_cthickening _ hm)),
-            sub_self, norm_zero])).trans ?_
-    rw [eLpNorm_indicator_const isClosed_cthickening.measurableSet.nullMeasurableSet
-        (by norm_num) (by norm_num), Real.eNorm_eq_ofReal hη_pos.le, ENNReal.toReal_ofNat,
-      ← ENNReal.ofReal_toReal (ENNReal.rpow_ne_top_of_nonneg (by positivity)
-        hhc.isCompact.cthickening.measure_lt_top.ne),
-      ← ENNReal.toReal_rpow, ← ENNReal.ofReal_mul hη_pos.le]
-    exact ENNReal.ofReal_le_ofReal <| (mul_le_mul_of_nonneg_left
-      (by simpa only [one_div] using le_add_of_nonneg_right zero_le_one) hη_pos.le).trans_eq
-      (div_mul_cancel₀ _ (by positivity))
-  refine ⟨TestFunction.ambientToLp (p := 2) (volume : Measure V) Φ, mem_range_self Φ, ?_⟩
-  rw [dist_comm, dist_eq_norm, Lp.norm_def]
-  have hle : eLpNorm (TestFunction.ambientToLp (p := 2) (volume : Measure V) Φ - f :
-      Lp ℂ 2 (volume : Measure V)) 2 volume ≤ ENNReal.ofReal (δ + δ) := by
-    rw [eLpNorm_congr_ae (g := (fun x : V ↦ (Φ x : ℂ) - h x) + (h - (f : V → ℂ))) (by
-      filter_upwards [Lp.coeFn_sub (TestFunction.ambientToLp (p := 2) (volume : Measure V) Φ) f,
-        TestFunction.coeFn_ambientToLp (p := 2) (ν := (volume : Measure V)) Φ] with x h1 h2
-      dsimp only [Pi.add_apply, Pi.sub_apply]; rw [h1, Pi.sub_apply, h2]; ring)]
-    exact (eLpNorm_add_le (by norm_num)).trans ((add_le_add hΦh
-      (by simpa only [eLpNorm_sub_comm] using hfh)).trans_eq
-      (by rw [← ENNReal.ofReal_add hδ.le hδ.le]))
-  have htoReal := ENNReal.toReal_le_of_le_ofReal (by positivity) hle
-  dsimp only [δ] at htoReal; linarith
-
 /-- **Under standard Lean axioms, injectivity of `lpToDistribution`**: an `L²` function whose
 distributional pairing
 against all real test functions vanishes is zero in `L²`. -/
 theorem lpToDistribution_injective : Function.Injective (lpToDistribution (V := V)) := by
   intro u v huv
-  have hzero : ∀ ψ : 𝓓((⊤ : Opens V), ℝ), lpToDistribution (u - v) ψ = 0 := fun ψ ↦ by
-    rw [map_sub, sub_apply, huv, sub_self]
-  have hae : ∀ᵐ x : V, (u - v : Lp ℂ 2 (volume : Measure V)) x = 0 :=
-    ae_eq_zero_of_integral_contDiff_smul_eq_zero
-      ((Lp.memLp (u - v)).locallyIntegrable (by norm_num)) fun g hg hgc ↦ by
-        let ψ : 𝓓((⊤ : Opens V), ℝ) := ⟨g, hg.of_le (by exact_mod_cast le_top), hgc, subset_univ _⟩
-        have heq : (fun x : V ↦ g x • (u - v : Lp ℂ 2 (volume : Measure V)) x) =
-            fun x : V ↦ (u - v : Lp ℂ 2 (volume : Measure V)) x * (ψ x : ℂ) :=
-          funext fun x ↦ by rw [Complex.real_smul, mul_comm]; rfl
-        rw [heq, ← lpToDistribution_apply, hzero ψ]
-  exact sub_eq_zero.mp <| Lp.ext <| by
-    filter_upwards [hae, Lp.coeFn_zero ℂ 2 (volume : Measure V)] with x hx h0
-    rw [hx, h0]; rfl
+  refine sub_eq_zero.mp <| Lp.eq_zero_of_forall_integral_testFunction_smul_eq_zero fun ψ ↦ ?_
+  have hzero : lpToDistribution (u - v) ψ = 0 := by rw [map_sub, sub_apply, huv, sub_self]
+  have heq : (fun x : V ↦ ψ x • (u - v : Lp ℂ 2 (volume : Measure V)) x) =
+      fun x : V ↦ (u - v : Lp ℂ 2 (volume : Measure V)) x * (ψ x : ℂ) :=
+    funext fun x ↦ by rw [Complex.real_smul, mul_comm]
+  rw [heq, ← lpToDistribution_apply, hzero]
 
 /-- **Under standard Lean axioms, uniqueness of the $L^2$ extension**: two bounded complex-linear
 operators on
@@ -154,14 +104,15 @@ theorem eq_of_distributional_pairing_eq
       T₁ (testFunctionToLpComplex φ) = T₂ (testFunctionToLpComplex φ) := fun φ ↦
     lpToDistribution_injective (ContinuousLinearMap.ext fun ψ ↦ h φ ψ)
   have hcomplex : ∀ Φ : 𝓓((⊤ : Opens V), ℂ),
-      T₁ (TestFunction.ambientToLp (p := 2) (volume : Measure V) Φ) =
-        T₂ (TestFunction.ambientToLp (p := 2) (volume : Measure V) Φ) := fun Φ ↦ by
+      T₁ (TestFunction.ambientToLp ℝ (p := 2) (volume : Measure V) Φ) =
+        T₂ (TestFunction.ambientToLp ℝ (p := 2) (volume : Measure V) Φ) := fun Φ ↦ by
     let φ₁ : 𝓓((⊤ : Opens V), ℝ) := TestFunction.postcompCLM (𝕜 := ℝ) Complex.reCLM Φ
     let φ₂ : 𝓓((⊤ : Opens V), ℝ) := TestFunction.postcompCLM (𝕜 := ℝ) Complex.imCLM Φ
-    have hsplit : TestFunction.ambientToLp (p := 2) (volume : Measure V) Φ =
+    have hsplit : TestFunction.ambientToLp ℝ (p := 2) (volume : Measure V) Φ =
         testFunctionToLpComplex φ₁ + Complex.I • testFunctionToLpComplex φ₂ := by
       apply Lp.ext
-      filter_upwards [TestFunction.coeFn_ambientToLp (p := 2) (ν := (volume : Measure V)) Φ,
+      filter_upwards [TestFunction.coeFn_ambientToLp (𝕜 := ℝ) (p := 2)
+          (ν := (volume : Measure V)) Φ,
         Lp.coeFn_add (testFunctionToLpComplex φ₁) (Complex.I • testFunctionToLpComplex φ₂),
         coeFn_testFunctionToLpComplex φ₁, Lp.coeFn_smul Complex.I (testFunctionToLpComplex φ₂),
         coeFn_testFunctionToLpComplex φ₂] with x h1 h2 h3 h4 h5
@@ -170,9 +121,18 @@ theorem eq_of_distributional_pairing_eq
         Complex.reCLM_apply, Complex.imCLM_apply]
       rw [mul_comm Complex.I, Complex.re_add_im]
     rw [hsplit, map_add, map_smul, map_add, map_smul, hreal φ₁, hreal φ₂]
+  have hdense : DenseRange (TestFunction.ambientToLp ℝ (p := 2) (volume : Measure V) :
+      𝓓((⊤ : Opens V), ℂ) →L[ℝ] Lp ℂ 2 (volume : Measure V)) := by
+    have hd := TestFunction.denseRange_ambientToLp_restrict (E := V) (Ω := (⊤ : Opens V))
+      (F := ℂ) (n := ⊤) (p := 2) (μ := (volume : Measure V)) (by norm_num)
+    have h1 : ∀ (ν : Measure V) [IsFiniteMeasureOnCompacts ν],
+        ν = (volume : Measure V).restrict ((⊤ : Opens V) : Set V) →
+        DenseRange (TestFunction.ambientToLp ℝ (p := 2) ν :
+          𝓓((⊤ : Opens V), ℂ) →L[ℝ] Lp ℂ 2 ν) := by
+      rintro _ _ rfl; exact hd
+    exact h1 volume Measure.restrict_univ.symm
   exact ContinuousLinearMap.ext fun f ↦
-    congrFun (denseRange_ambientToLp_complex.equalizer T₁.continuous T₂.continuous
-      (funext hcomplex)) f
+    congrFun (hdense.equalizer T₁.continuous T₂.continuous (funext hcomplex)) f
 
 end Uniqueness
 
@@ -213,7 +173,7 @@ private lemma continuous_distOpTranspose_aux
     simpa [UniformConvergenceCLM.nhds_zero_eq, MapsTo]
   intro s hs U hU
   let 𝓕 : s → 𝓓^{⊤}_{K}(V, ℝ) →L[ℝ] ℂ := fun ψ ↦
-    (T ψ.1).comp (TestFunction.ofSupportedInCLM ℝ K_sub)
+    (T ψ.val).comp (TestFunction.ofSupportedInCLM ℝ K_sub)
   have hbdd : ∀ g : 𝓓^{⊤}_{K}(V, ℝ),
       Bornology.IsVonNBounded ℝ (range fun i : s ↦ 𝓕 i g) := fun g ↦
     IsCompact.isVonNBounded ℝ <| by
@@ -691,24 +651,14 @@ private lemma gluedT1Func_memBMO
       have hQ2 : Q2 = univ :=
         eq_univ_of_forall fun y ↦ Subsingleton.elim y x₀ ▸ mem_ball_self (by positivity)
       rw [hQ, hQ2, Module.finrank_zero_of_subsingleton, pow_zero, one_mul]
-  have hχ_ae : (χ_loc : V → ℂ) =ᵐ[volume] Q2.indicator χ_loc :=
-    (coeFn_indBallLp x₀ (2 * r)).mono fun y hy ↦ by
-      by_cases hy2 : y ∈ Q2
-      · rw [indicator_of_mem hy2]
-      · rw [indicator_of_notMem hy2]; exact hy.trans (indicator_of_notMem hy2 _)
-  have hχ_top : eLpNorm (χ_loc : V → ℂ) ∞ volume ≤ 1 := by
-    rw [eLpNorm_congr_ae (coeFn_indBallLp x₀ (2 * r)),
-      eLpNorm_exponent_top (aestronglyMeasurable_const.indicator measurableSet_ball),
-      ← ENNReal.ofReal_one]
-    refine eLpNormEssSup_le_of_ae_bound (.of_forall fun y ↦ ?_)
-    by_cases hy2 : y ∈ Q2
-    · rw [indicator_of_mem hy2, norm_one]
-    · rw [indicator_of_notMem hy2, norm_zero]; exact zero_le_one
   have hloc_avg : ⨍⁻ x in Q, ‖T₂ χ_loc x‖ₑ ≤
       (2 ^ Module.finrank ℝ V : ℝ≥0∞) ^ (2⁻¹ : ℝ) * ‖T₂‖ₑ := by
     have h1 := T₂.setLIntegral_enorm_apply_le_of_ae_eq_indicator_of_measure_le
-      (f := χ_loc) (g := χ_loc) (s := Q2) (t := Q) (D := (2 ^ Module.finrank ℝ V : ℝ≥0∞))
-      measurableSet_ball hχ_ae hvol_Q2 measure_ball_lt_top.ne
+      (f := fun _ ↦ (1 : ℂ)) (g := χ_loc) (s := Q2) (t := Q)
+      (D := (2 ^ Module.finrank ℝ V : ℝ≥0∞)) (coeFn_indBallLp x₀ (2 * r)) hvol_Q2
+    have h1_top : eLpNorm (fun _ : V ↦ (1 : ℂ)) ∞ (volume.restrict Q2) ≤ 1 := by
+      rw [eLpNorm_exponent_top aestronglyMeasurable_const, ← ENNReal.ofReal_one]
+      exact eLpNormEssSup_le_of_ae_bound (.of_forall fun _ ↦ by simp)
     rw [ENNReal.toReal_ofNat] at h1; rw [setLAverage_eq]
     refine ENNReal.div_le_of_le_mul (h1.trans ?_)
     calc _ ≤ (2 ^ Module.finrank ℝ V : ℝ≥0∞) ^ (2⁻¹ : ℝ) * ‖T₂‖ₑ * 1 * volume Q := by gcongr

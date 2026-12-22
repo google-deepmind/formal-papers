@@ -44,6 +44,11 @@ as sums of two squares in `namespace Nat`:
 - `Nat.HasZeroDensityIn`, `Nat.HasFullDensityIn`, `Nat.hasFullDensityIn_iff_tendsto_one`,
   `Nat.exists_hasZeroDensityIn_of_countable`, `Nat.exists_hasFullDensityIn_of_countable`,
   `Nat.hasZeroDensityIn_of_dyadic`.
+
+## References
+
+* Jonathan P. Keating, Henrik Ueberschaer, *Multifractal eigenfunctions for a singular quantum
+  billiard*, arXiv:2103.13448 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

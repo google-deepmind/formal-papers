@@ -715,12 +715,12 @@ theorem IsMinL0L1Smooth.stochastic_clippedGD_convergence {T : ℕ} {α : Type*} 
         (gradient F x + e k x s + ξ k x s)) t ω)) (Measure.pi fun _ : Fin T ↦ ρ))
     (hg_int : ∀ t : Fin T, Integrable (fun ω ↦ ‖gradient F (stochasticTraj x₀
       (fun k x s ↦ clippedStep' (clippedGDStepsize L₀ L₁ ε σ) (clippedGDThreshold L₀ L₁ ε σ) x
-        (gradient F x + e k x s + ξ k x s)) t.1 ω)‖) (Measure.pi fun _ : Fin T ↦ ρ))
+        (gradient F x + e k x s + ξ k x s)) t.val ω)‖) (Measure.pi fun _ : Fin T ↦ ρ))
     (hT_bound : 131072 * (L₀ * (F x₀ - FStar) / ε ^ 2 + L₁ ^ 2 * (F x₀ - FStar) / L₀ +
       (F x₀ - FStar) * σ ^ 2 * max (L₀ / ε ^ 4) (L₁ ^ 4 / L₀ ^ 3)) ≤ (T : ℝ)) :
     (T : ℝ)⁻¹ * ∑ t : Fin T, ∫ ω, ‖gradient F (stochasticTraj x₀
         (fun k x s ↦ clippedStep' (clippedGDStepsize L₀ L₁ ε σ) (clippedGDThreshold L₀ L₁ ε σ) x
-          (gradient F x + e k x s + ξ k x s)) t.1 ω)‖ ∂(Measure.pi fun _ : Fin T ↦ ρ) ≤
+          (gradient F x + e k x s + ξ k x s)) t.val ω)‖ ∂(Measure.pi fun _ : Fin T ↦ ρ) ≤
       ε + 96 * b₀ := by
   obtain ⟨hεT, hη, _, _, _, _, _, _, _⟩ := clippedGDStepsize_bounds hL₀ hL₁ hε hσ
   set εTilde := min ε (L₀ / L₁); set η := clippedGDStepsize L₀ L₁ ε σ
@@ -732,8 +732,8 @@ theorem IsMinL0L1Smooth.stochastic_clippedGD_convergence {T : ℕ} {α : Type*} 
   have havg := stochasticTraj_average_bound hT x₀ step (F := F) (ψ := fun z ↦ ‖gradient F z‖)
     (R := 1 / 2 * εTilde + 96 * b₀) hlin0.1 hlow hF_int hg_int
     fun t x hInt ↦ by
-      linarith [(clippedStep_one_step_linearized hF hL₀ hL₁ hε hσ hb₀ x (he t.1 x)
-        (hξ_mem t.1 x) (hξ_zero t.1 x) (hξ_var t.1 x) hInt).2.2]
+      linarith [(clippedStep_one_step_linearized hF hL₀ hL₁ hε hσ hb₀ x (he t.val x)
+        (hξ_mem t.val x) (hξ_zero t.val x) (hξ_var t.val x) hInt).2.2]
   set Δ := F x₀ - FStar; have hΔ : 0 ≤ Δ := sub_nonneg.mpr (hlow x₀)
   have _hT_pos : (0 : ℝ) < T := Nat.cast_pos.mpr hT
   have hWΔ : W * Δ / (T : ℝ) ≤ 8 * Δ / ((T : ℝ) * η * εTilde) := by
@@ -797,12 +797,12 @@ theorem IsMinL0L1Smooth.exists_step_stochastic_clippedGD_convergence {T : ℕ} {
         (gradient F x + e k x s + ξ k x s)) t ω)) (Measure.pi fun _ : Fin T ↦ ρ))
     (hg_int : ∀ t : Fin T, Integrable (fun ω ↦ ‖gradient F (stochasticTraj x₀
       (fun k x s ↦ clippedStep' (clippedGDStepsize L₀ L₁ ε σ) (clippedGDThreshold L₀ L₁ ε σ) x
-        (gradient F x + e k x s + ξ k x s)) t.1 ω)‖) (Measure.pi fun _ : Fin T ↦ ρ))
+        (gradient F x + e k x s + ξ k x s)) t.val ω)‖) (Measure.pi fun _ : Fin T ↦ ρ))
     (hT_bound : 131072 * (L₀ * (F x₀ - FStar) / ε ^ 2 + L₁ ^ 2 * (F x₀ - FStar) / L₀ +
       (F x₀ - FStar) * σ ^ 2 * max (L₀ / ε ^ 4) (L₁ ^ 4 / L₀ ^ 3)) ≤ (T : ℝ)) :
     ∃ t : Fin T, ∫ ω, ‖gradient F (stochasticTraj x₀
         (fun k x s ↦ clippedStep' (clippedGDStepsize L₀ L₁ ε σ) (clippedGDThreshold L₀ L₁ ε σ) x
-          (gradient F x + e k x s + ξ k x s)) t.1 ω)‖ ∂(Measure.pi fun _ : Fin T ↦ ρ) ≤
+          (gradient F x + e k x s + ξ k x s)) t.val ω)‖ ∂(Measure.pi fun _ : Fin T ↦ ρ) ≤
       ε + 96 * b₀ := by
   have havg := hF.stochastic_clippedGD_convergence hT hL₀ hL₁ hε hσ hb₀ x₀ hlow he hξ_mem
     hξ_zero hξ_var hF_step0 hF_int hg_int hT_bound
@@ -828,14 +828,14 @@ theorem IsMinL0L1Smooth.stochastic_adaptiveClippedGD_convergence {T : ℕ} {α :
       (fun k x s ↦ adaptiveClippedGDStep L₀ L₁ ε σ x (gradient F x + e k x s + ξ k x s)) t ω))
       (Measure.pi fun _ : Fin T ↦ ρ))
     (hg_int : ∀ t : Fin T, Integrable (fun ω ↦ ‖gradient F (stochasticTraj x₀
-      (fun k x s ↦ adaptiveClippedGDStep L₀ L₁ ε σ x (gradient F x + e k x s + ξ k x s)) t.1 ω)‖)
+      (fun k x s ↦ adaptiveClippedGDStep L₀ L₁ ε σ x (gradient F x + e k x s + ξ k x s)) t.val ω)‖)
       (Measure.pi fun _ : Fin T ↦ ρ))
     (hT_bound : 131072 * (L₀ * (F x₀ - FStar) / ε ^ 2 +
       L₁ ^ 2 * (F x₀ - FStar) / L₀ +
       (F x₀ - FStar) * σ ^ 2 * max (L₀ / ε ^ 4) (L₁ ^ 4 / L₀ ^ 3)) ≤ (T : ℝ)) :
     (T : ℝ)⁻¹ * ∑ t : Fin T, ∫ ω, ‖gradient F (stochasticTraj x₀
         (fun k x s ↦ adaptiveClippedGDStep L₀ L₁ ε σ x
-          (gradient F x + e k x s + ξ k x s)) t.1 ω)‖ ∂(Measure.pi fun _ : Fin T ↦ ρ) ≤
+          (gradient F x + e k x s + ξ k x s)) t.val ω)‖ ∂(Measure.pi fun _ : Fin T ↦ ρ) ≤
       ε + 96 * b₀ := by
   rcases lt_or_eq_of_le (isMinL0L1Smooth_iff.mp hF).2.1 with hL₁ | hL₁₀
   · simpa [adaptiveClippedGDStep, hL₁] using
@@ -881,13 +881,13 @@ theorem IsMinL0L1Smooth.exists_step_stochastic_adaptiveClippedGD_convergence {T 
       (fun k x s ↦ adaptiveClippedGDStep L₀ L₁ ε σ x (gradient F x + e k x s + ξ k x s)) t ω))
       (Measure.pi fun _ : Fin T ↦ ρ))
     (hg_int : ∀ t : Fin T, Integrable (fun ω ↦ ‖gradient F (stochasticTraj x₀
-      (fun k x s ↦ adaptiveClippedGDStep L₀ L₁ ε σ x (gradient F x + e k x s + ξ k x s)) t.1 ω)‖)
+      (fun k x s ↦ adaptiveClippedGDStep L₀ L₁ ε σ x (gradient F x + e k x s + ξ k x s)) t.val ω)‖)
       (Measure.pi fun _ : Fin T ↦ ρ))
     (hT_bound : 131072 * (L₀ * (F x₀ - FStar) / ε ^ 2 + L₁ ^ 2 * (F x₀ - FStar) / L₀ +
       (F x₀ - FStar) * σ ^ 2 * max (L₀ / ε ^ 4) (L₁ ^ 4 / L₀ ^ 3)) ≤ (T : ℝ)) :
     ∃ t : Fin T, ∫ ω, ‖gradient F (stochasticTraj x₀
         (fun k x s ↦ adaptiveClippedGDStep L₀ L₁ ε σ x
-          (gradient F x + e k x s + ξ k x s)) t.1 ω)‖ ∂(Measure.pi fun _ : Fin T ↦ ρ) ≤
+          (gradient F x + e k x s + ξ k x s)) t.val ω)‖ ∂(Measure.pi fun _ : Fin T ↦ ρ) ≤
       ε + 96 * b₀ := by
   have havg :=
     hF.stochastic_adaptiveClippedGD_convergence hT hL₀ hε hσ hb₀ x₀ hlow he hξ_mem hξ_zero

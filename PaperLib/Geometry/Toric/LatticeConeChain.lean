@@ -6,7 +6,12 @@ public import Mathlib.Data.Int.Cast.Lemmas
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
-public import TauCeti.Algebra.Module.Primitive
+public import TauCeti.Algebra.Module.Primitive.Basic
+public import TauCeti.Algebra.Module.Primitive.Matrix
+public import TauCeti.Algebra.Module.Primitive.Rational
+public import TauCeti.Algebra.Module.Primitive.SingleRelation
+public import TauCeti.Algebra.Module.Primitive.Submodule
+public import TauCeti.Algebra.Module.Primitive.TensorProduct
 
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 import Mathlib.Data.Finsupp.SMul
@@ -53,7 +58,7 @@ complexes (`∂² = 0`), and the Dedekind cone `C(q; p₁, …, p_d)` with its d
   `TauCeti.Toric.dedekindDualParallelepipedEquiv`.
 -/
 
-@[expose] public section
+public section
 
 namespace TauCeti.Toric
 
@@ -63,46 +68,44 @@ open Matrix
 
 section PrimitiveLatticeVector
 
-/-- A lattice vector `v ∈ ℤ^n` is *primitive* when it is nonzero and its only natural common
-divisor across all coordinates is `1`. -/
-def IsPrimitiveLatticeVector {n : ℕ} (v : Fin n → ℤ) : Prop :=
-  v ≠ 0 ∧ ∀ d : ℕ, (∀ i, (d : ℤ) ∣ v i) → d = 1
+/-- A lattice vector `v ∈ ℤ^n` is *primitive* (alias for `TauCeti.IsPrimitive v`). -/
+abbrev IsPrimitiveLatticeVector {n : ℕ} (v : Fin n → ℤ) : Prop :=
+  TauCeti.IsPrimitive v
 
-@[simp, grind =]
+/-- Divisibility characterization of `IsPrimitiveLatticeVector` on `ℤ^n`: `v` is primitive iff
+`v ≠ 0` and its only natural common divisor across all coordinates is `1`. -/
 theorem isPrimitiveLatticeVector_iff {n : ℕ} {v : Fin n → ℤ} :
-    IsPrimitiveLatticeVector v ↔ v ≠ 0 ∧ ∀ d : ℕ, (∀ i, (d : ℤ) ∣ v i) → d = 1 := Iff.rfl
-
-/-- `IsPrimitiveLatticeVector` on `ℤ^n` is equivalent to `TauCeti.IsPrimitive`. -/
-theorem isPrimitiveLatticeVector_iff_isPrimitive {n : ℕ} {v : Fin n → ℤ} :
-    IsPrimitiveLatticeVector v ↔ TauCeti.IsPrimitive v := by
-  refine ⟨fun ⟨hv0, hdiv⟩ ↦ ?_, fun hv ↦ ⟨hv.ne_zero, fun d hd ↦ ?_⟩⟩
+    IsPrimitiveLatticeVector v ↔ v ≠ 0 ∧ ∀ d : ℕ, (∀ i, (d : ℤ) ∣ v i) → d = 1 := by
+  refine ⟨fun hv ↦ ⟨hv.ne_zero, fun d hd ↦ ?_⟩, fun ⟨hv0, hdiv⟩ ↦ ?_⟩
+  · choose w hw using hd
+    exact hv.eq_one_of_eq_nsmul (funext fun i ↦ by simpa [nsmul_eq_mul] using hw i)
   · obtain ⟨d, w, hd, hw, hvw⟩ := TauCeti.exists_eq_zsmul_isPrimitive hv0
     lift d to ℕ using hd.le
     have hd1 : d = 1 := hdiv d fun i ↦ ⟨w i, by simp [hvw]⟩
     subst hd1
     have hveq : v = w := by simpa using hvw
     exact hveq ▸ hw
-  · choose w hw using hd
-    exact hv.eq_one_of_eq_nsmul (funext fun i ↦ by simpa [nsmul_eq_mul] using hw i)
+
+/-- `IsPrimitiveLatticeVector` on `ℤ^n` is equivalent to `TauCeti.IsPrimitive`. -/
+theorem isPrimitiveLatticeVector_iff_isPrimitive {n : ℕ} {v : Fin n → ℤ} :
+    IsPrimitiveLatticeVector v ↔ TauCeti.IsPrimitive v := Iff.rfl
 
 theorem isPrimitive_stdBasis {n : ℕ} (i : Fin n) :
     IsPrimitiveLatticeVector (Pi.single i (1 : ℤ) : Fin n → ℤ) :=
-  isPrimitiveLatticeVector_iff_isPrimitive.2
-    (TauCeti.isPrimitive_def.2 ⟨LinearMap.proj i, by simp⟩)
+  TauCeti.isPrimitive_def.2 ⟨LinearMap.proj i, by simp⟩
 
 theorem not_isPrimitiveLatticeVector_zero (n : ℕ) :
-    ¬ IsPrimitiveLatticeVector (0 : Fin n → ℤ) := fun h ↦ h.1 rfl
+    ¬ IsPrimitiveLatticeVector (0 : Fin n → ℤ) :=
+  TauCeti.not_isPrimitive_zero
 
 theorem isPrimitive_neg {n : ℕ} {v : Fin n → ℤ} :
-    IsPrimitiveLatticeVector (-v) ↔ IsPrimitiveLatticeVector v := by
-  rw [isPrimitiveLatticeVector_iff_isPrimitive, isPrimitiveLatticeVector_iff_isPrimitive,
-    TauCeti.isPrimitive_neg]
+    IsPrimitiveLatticeVector (-v) ↔ IsPrimitiveLatticeVector v :=
+  TauCeti.isPrimitive_neg
 
 /-- Multiplying a primitive lattice vector in `ℤ^n` by a unimodular matrix preserves primitivity. -/
 theorem isPrimitive_mulVec_of_isUnit_det {n : ℕ} {A : Matrix (Fin n) (Fin n) ℤ}
     (hA : IsUnit A.det) {v : Fin n → ℤ} (hv : IsPrimitiveLatticeVector v) :
     IsPrimitiveLatticeVector (A.mulVec v) := by
-  rw [isPrimitiveLatticeVector_iff_isPrimitive] at hv ⊢
   let e : (Fin n → ℤ) ≃ₗ[ℤ] (Fin n → ℤ) :=
     LinearEquiv.ofLinearMap A.mulVecLin A⁻¹.mulVecLin
       (LinearMap.ext fun x ↦ by simp [Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv _ hA])
@@ -114,7 +117,8 @@ theorem exists_isPrimitiveLatticeVector_and_not :
     (∃ v : Fin 2 → ℤ, IsPrimitiveLatticeVector v) ∧
       (∃ v : Fin 2 → ℤ, ¬ IsPrimitiveLatticeVector v) := by
   refine ⟨⟨Pi.single 0 1, isPrimitive_stdBasis 0⟩, ⟨![2, 0], fun h ↦ ?_⟩⟩
-  have h2 : (2 : ℕ) = 1 := h.2 2 fun i ↦ by fin_cases i <;> norm_num
+  have h2 : (2 : ℕ) = 1 := (isPrimitiveLatticeVector_iff.1 h).2 2 fun i ↦ by
+    fin_cases i <;> norm_num
   omega
 
 end PrimitiveLatticeVector
@@ -130,14 +134,14 @@ structure LatticeCone (n m : ℕ) where
   /-- The ordered family of primitive lattice ray generators `v_j ∈ ℤ^n`. -/
   vec : Fin m → Fin n → ℤ
   /-- Every generator is a primitive lattice vector in `ℤ^n`. -/
-  primitive : ∀ j, IsPrimitiveLatticeVector (vec j)
+  primitive : ∀ j, TauCeti.IsPrimitive (vec j)
 
 namespace LatticeCone
 
 variable {n m : ℕ}
 
 /-- The `n × m` integer generator matrix `M_C` whose `j`-th column is `C.vec j`. -/
-def generatorMatrix (C : LatticeCone n m) : Matrix (Fin n) (Fin m) ℤ :=
+@[expose] def generatorMatrix (C : LatticeCone n m) : Matrix (Fin n) (Fin m) ℤ :=
   Matrix.of fun i j ↦ C.vec j i
 
 theorem generatorMatrix_def (C : LatticeCone n m) :
@@ -147,7 +151,7 @@ theorem generatorMatrix_def (C : LatticeCone n m) :
     C.generatorMatrix i j = C.vec j i := rfl
 
 /-- The rational generator matrix `M_C` over `ℚ`. -/
-def ratMatrix (C : LatticeCone n m) : Matrix (Fin n) (Fin m) ℚ :=
+@[expose] def ratMatrix (C : LatticeCone n m) : Matrix (Fin n) (Fin m) ℚ :=
   C.generatorMatrix.map (Int.cast : ℤ → ℚ)
 
 theorem ratMatrix_def (C : LatticeCone n m) :
@@ -157,7 +161,7 @@ theorem ratMatrix_def (C : LatticeCone n m) :
     C.ratMatrix i j = (C.vec j i : ℚ) := rfl
 
 /-- The determinant `det M_C ∈ ℤ` of an `n`-simplicial lattice cone in `ℤ^n`. -/
-def det (C : LatticeCone n n) : ℤ := C.generatorMatrix.det
+@[expose] def det (C : LatticeCone n n) : ℤ := C.generatorMatrix.det
 
 theorem det_def (C : LatticeCone n n) : C.det = C.generatorMatrix.det := rfl
 
@@ -165,13 +169,13 @@ theorem det_def (C : LatticeCone n n) : C.det = C.generatorMatrix.det := rfl
   simpa [ratMatrix, det] using (RingHom.map_det (Int.castRingHom ℚ) C.generatorMatrix).symm
 
 /-- An `n`-simplicial lattice cone in `ℤ^n` is *nondegenerate* when `det M_C ≠ 0`. -/
-def IsNondegenerate (C : LatticeCone n n) : Prop := C.det ≠ 0
+@[expose] def IsNondegenerate (C : LatticeCone n n) : Prop := C.det ≠ 0
 
 @[simp, grind =] theorem isNondegenerate_iff (C : LatticeCone n n) :
     C.IsNondegenerate ↔ C.det ≠ 0 := Iff.rfl
 
 /-- An `n`-simplicial lattice cone in `ℤ^n` is *nonsingular* (unimodular) when `|det M_C| = 1`. -/
-def IsNonsingular (C : LatticeCone n n) : Prop := |C.det| = 1
+@[expose] def IsNonsingular (C : LatticeCone n n) : Prop := |C.det| = 1
 
 @[simp, grind =] theorem isNonsingular_iff (C : LatticeCone n n) :
     C.IsNonsingular ↔ |C.det| = 1 := Iff.rfl
@@ -180,12 +184,12 @@ theorem IsNonsingular.isNondegenerate {C : LatticeCone n n} (hC : C.IsNonsingula
     C.IsNondegenerate := fun h0 ↦ by rw [isNonsingular_iff, h0, abs_zero] at hC; omega
 
 /-- The orientation sign `Int.sign (det M_C) ∈ {-1, 0, 1}` of an `n`-cone in `ℤ^n`. -/
-def orientationSign (C : LatticeCone n n) : ℤ := Int.sign C.det
+@[expose] def orientationSign (C : LatticeCone n n) : ℤ := Int.sign C.det
 
 theorem orientationSign_def (C : LatticeCone n n) : C.orientationSign = Int.sign C.det := rfl
 
 /-- Deleting the `k`-th ray of an `(m + 1)`-simplicial lattice cone via `Fin.succAbove k`. -/
-def deleteRay (C : LatticeCone n (m + 1)) (k : Fin (m + 1)) : LatticeCone n m where
+@[expose] def deleteRay (C : LatticeCone n (m + 1)) (k : Fin (m + 1)) : LatticeCone n m where
   vec i := C.vec (k.succAbove i)
   primitive i := C.primitive (k.succAbove i)
 
@@ -194,7 +198,7 @@ def deleteRay (C : LatticeCone n (m + 1)) (k : Fin (m + 1)) : LatticeCone n m wh
 
 /-- An ordered `m`-simplicial lattice cone `C` is *salient* (strictly convex) when no nontrivial
 nonnegative rational combination of its rays vanishes. -/
-def IsSalientCone (C : LatticeCone n m) : Prop :=
+@[expose] def IsSalientCone (C : LatticeCone n m) : Prop :=
   ∀ a : Fin m → ℚ, (∀ i, 0 ≤ a i) →
     (∑ i : Fin m, a i • (fun r ↦ (C.vec i r : ℚ))) = 0 → ∀ i, a i = 0
 
@@ -245,7 +249,7 @@ theorem IsNondegenerate.isSalientCone {C : LatticeCone n n} (hC : C.IsNondegener
   exact congrFun ha0 i
 
 /-- The standard positive-orthant cone `Cone(e₁, …, e_n)` in `ℤ^n`. -/
-def standard (n : ℕ) : LatticeCone n n where
+@[expose] def standard (n : ℕ) : LatticeCone n n where
   vec i := Pi.single i 1
   primitive i := isPrimitive_stdBasis i
 
@@ -278,7 +282,7 @@ theorem exists_isSalientCone_and_not :
 /-! ### 3. Sublattice, finite quotient, dual basis, characters, and fundamental parallelepiped -/
 
 /-- The ray sublattice `Λ_C = ∑_j ℤ v_j ⊆ ℤ^n` generated by the rays of `C`. -/
-def sublattice (C : LatticeCone n m) : AddSubgroup (Fin n → ℤ) :=
+@[expose] def sublattice (C : LatticeCone n m) : AddSubgroup (Fin n → ℤ) :=
   AddSubgroup.closure (Set.range C.vec)
 
 theorem sublattice_def (C : LatticeCone n m) :
@@ -310,7 +314,7 @@ theorem mem_sublattice_iff (C : LatticeCone n m) (v : Fin n → ℤ) :
 abbrev QuotientGroup (C : LatticeCone n m) : Type := (Fin n → ℤ) ⧸ C.sublattice
 
 /-- The `i`-th rational dual basis vector `v_i^* ∈ ℚ^n` (the `i`-th row of `M_C⁻¹`). -/
-noncomputable def dualBasisRat (C : LatticeCone n n) (i : Fin n) : Fin n → ℚ :=
+@[expose] noncomputable def dualBasisRat (C : LatticeCone n n) (i : Fin n) : Fin n → ℚ :=
   fun r ↦ C.ratMatrix⁻¹ i r
 
 theorem dualBasisRat_def (C : LatticeCone n n) (i : Fin n) :
@@ -336,7 +340,7 @@ theorem det_mul_dualBasisRat {C : LatticeCone n n} (hC : C.IsNondegenerate) (i r
   rw [hmap]; rfl
 
 /-- The `i`-th rational dual coordinate `⟨v_i^*, m⟩ = ∑_r v_{i,r}^* m_r ∈ ℚ` of `m ∈ ℤ^n`. -/
-noncomputable def dualCoordRat (C : LatticeCone n n) (m : Fin n → ℤ) (i : Fin n) : ℚ :=
+@[expose] noncomputable def dualCoordRat (C : LatticeCone n n) (m : Fin n → ℤ) (i : Fin n) : ℚ :=
   ∑ r : Fin n, C.dualBasisRat i r * (m r : ℚ)
 
 theorem dualCoordRat_def (C : LatticeCone n n) (m : Fin n → ℤ) (i : Fin n) :
@@ -382,7 +386,7 @@ theorem mem_sublattice_iff_forall_dualCoordRat_int {C : LatticeCone n n} (hC : C
   simp_rw [ha] at hsum; simpa [Matrix.mulVec, dotProduct, mul_comm] using hsum
 
 /-- The `i`-th cone character on `ℤ^n`, defined by `χ_i^C(m) = exp(2πi ⟨v_i^*, m⟩)`. -/
-noncomputable def coneCharVec (C : LatticeCone n n) (m : Fin n → ℤ) (i : Fin n) : ℂ :=
+@[expose] noncomputable def coneCharVec (C : LatticeCone n n) (m : Fin n → ℤ) (i : Fin n) : ℂ :=
   Complex.exp (2 * Real.pi * Complex.I * (C.dualCoordRat m i : ℂ))
 
 theorem coneCharVec_def (C : LatticeCone n n) (m : Fin n → ℤ) (i : Fin n) :
@@ -402,7 +406,7 @@ theorem coneCharVec_eq_one_of_mem_sublattice {C : LatticeCone n n} (hC : C.IsNon
   simpa [mul_comm, mul_assoc, mul_left_comm] using Complex.exp_int_mul_two_pi_mul_I z
 
 /-- The descended cone character `χ_i^C : Γ_C → ℂ` on `QuotientGroup C`. -/
-noncomputable def coneCharQuot {C : LatticeCone n n} (hC : C.IsNondegenerate)
+@[expose] noncomputable def coneCharQuot {C : LatticeCone n n} (hC : C.IsNondegenerate)
     (γ : C.QuotientGroup) (i : Fin n) : ℂ :=
   Quotient.liftOn' γ (fun m ↦ C.coneCharVec m i) fun m₁ m₂ h ↦ by
     have h1 := coneCharVec_eq_one_of_mem_sublattice hC (QuotientAddGroup.leftRel_apply.1 h) i
@@ -422,7 +426,7 @@ theorem coneCharQuot_add {C : LatticeCone n n} (hC : C.IsNondegenerate)
     | H m₂ => exact coneCharVec_add C m₁ m₂ i
 
 /-- The fundamental lattice parallelepiped `P_C ∩ ℤ^n = {m ∈ ℤ^n | ∀ i, 0 ≤ ⟨v_i^*, m⟩ < 1}`. -/
-def fundamentalParallelepiped (C : LatticeCone n n) : Set (Fin n → ℤ) :=
+@[expose] def fundamentalParallelepiped (C : LatticeCone n n) : Set (Fin n → ℤ) :=
   {m | ∀ i : Fin n, 0 ≤ C.dualCoordRat m i ∧ C.dualCoordRat m i < 1}
 
 @[simp, grind =] theorem mem_fundamentalParallelepiped_iff (C : LatticeCone n n) (m : Fin n → ℤ) :
@@ -433,7 +437,7 @@ theorem zero_mem_fundamentalParallelepiped (C : LatticeCone n n) :
     (0 : Fin n → ℤ) ∈ C.fundamentalParallelepiped := fun _ ↦ by simp
 
 /-- The canonical representative of `m ∈ ℤ^n` inside `P_C ∩ ℤ^n`. -/
-noncomputable def parallelepipedRep (C : LatticeCone n n) (m : Fin n → ℤ) : Fin n → ℤ :=
+@[expose] noncomputable def parallelepipedRep (C : LatticeCone n n) (m : Fin n → ℤ) : Fin n → ℤ :=
   m - C.generatorMatrix.mulVec (fun i ↦ ⌊C.dualCoordRat m i⌋)
 
 theorem parallelepipedRep_def (C : LatticeCone n n) (m : Fin n → ℤ) :
@@ -459,9 +463,10 @@ noncomputable def fundamentalParallelepipedFinset {C : LatticeCone n n} (hC : C.
   Set.Finite.mem_toFinset _
 
 /-- Explicit bijection between `P_C ∩ ℤ^n` and the finite quotient group `Γ_C = ℤ^n / Λ_C`. -/
-noncomputable def parallelepipedEquivQuotient {C : LatticeCone n n} (hC : C.IsNondegenerate) :
+@[expose] noncomputable def parallelepipedEquivQuotient
+    {C : LatticeCone n n} (hC : C.IsNondegenerate) :
     C.fundamentalParallelepipedFinset hC ≃ C.QuotientGroup where
-  toFun x := QuotientAddGroup.mk x.1
+  toFun x := QuotientAddGroup.mk x.val
   invFun γ :=
     ⟨Quotient.liftOn' γ C.parallelepipedRep fun m₁ m₂ h ↦ by
         obtain ⟨a, ha⟩ := (mem_sublattice_iff C _).1 (QuotientAddGroup.leftRel_apply.1 h)
@@ -479,9 +484,9 @@ noncomputable def parallelepipedEquivQuotient {C : LatticeCone n n} (hC : C.IsNo
           rw [parallelepipedRep_def, dualCoordRat_sub, dualCoordRat_mulVec hC]
           exact ⟨Int.fract_nonneg _, Int.fract_lt_one _⟩⟩
   left_inv x := by
-    ext1; change C.parallelepipedRep x.1 = x.1
-    have hfl : (fun i ↦ ⌊C.dualCoordRat x.1 i⌋) = 0 := funext fun i ↦
-      Int.floor_eq_zero_iff.2 ((mem_fundamentalParallelepipedFinset_iff hC _).1 x.2 i)
+    ext1; change C.parallelepipedRep x.val = x.val
+    have hfl : (fun i ↦ ⌊C.dualCoordRat x.val i⌋) = 0 := funext fun i ↦
+      Int.floor_eq_zero_iff.2 ((mem_fundamentalParallelepipedFinset_iff hC _).1 x.property i)
     rw [parallelepipedRep_def, hfl, Matrix.mulVec_zero, sub_zero]
   right_inv γ := by
     induction γ using QuotientAddGroup.induction_on with
@@ -495,7 +500,7 @@ noncomputable def parallelepipedEquivQuotient {C : LatticeCone n n} (hC : C.IsNo
 
 @[simp] theorem parallelepipedEquivQuotient_apply {C : LatticeCone n n} (hC : C.IsNondegenerate)
     (x : C.fundamentalParallelepipedFinset hC) :
-    C.parallelepipedEquivQuotient hC x = QuotientAddGroup.mk x.1 := rfl
+    C.parallelepipedEquivQuotient hC x = QuotientAddGroup.mk x.val := rfl
 
 @[simp] theorem parallelepipedEquivQuotient_symm_mk {C : LatticeCone n n} (hC : C.IsNondegenerate)
     (m : Fin n → ℤ) :
@@ -559,7 +564,7 @@ theorem sum_prod_coneCharQuot_pow {C : LatticeCone n n} (hC : C.IsNondegenerate)
     have hpow (j : Fin n) :
         Complex.exp (2 * Real.pi * Complex.I * (C.dualCoordRat m j : ℂ)) ^ (a j) =
           Complex.exp (2 * Real.pi * Complex.I * ((a j : ℂ) * (C.dualCoordRat m j : ℂ))) := by
-      rw [← Complex.exp_int_mul]; ring_nf
+      rw [← Complex.exp_intCast_mul]; ring_nf
     simp_rw [hpow, ← Complex.exp_sum]; congr 1; rw [← Finset.mul_sum]; congr 1
     simp_rw [dualCoordRat_def, Rat.cast_sum, Rat.cast_mul, Rat.cast_intCast, Finset.mul_sum]
     rw [Finset.sum_comm]
@@ -629,8 +634,10 @@ theorem isNonsingular_tfae {C : LatticeCone n n} (hC : C.IsNondegenerate) :
             (zero_mem_fundamentalParallelepiped C)⟩),
         fun hm ↦ hm ▸ zero_mem_fundamentalParallelepiped C⟩
     · ext1
-      have hx : x.1 = 0 := by simpa [h] using (mem_fundamentalParallelepipedFinset_iff hC _).1 x.2
-      have hy : y.1 = 0 := by simpa [h] using (mem_fundamentalParallelepipedFinset_iff hC _).1 y.2
+      have hx : x.val = 0 := by
+        simpa [h] using (mem_fundamentalParallelepipedFinset_iff hC _).1 x.property
+      have hy : y.val = 0 := by
+        simpa [h] using (mem_fundamentalParallelepipedFinset_iff hC _).1 y.property
       exact hx.trans hy.symm
   tfae_have 3 ↔ 6 := by
     rw [AddSubgroup.eq_top_iff']
@@ -647,13 +654,13 @@ theorem isNonsingular_tfae {C : LatticeCone n n} (hC : C.IsNondegenerate) :
 /-! ### 4. `GL_n(ℤ)` action -/
 
 /-- Left action of `g ∈ GL_n(ℤ)` on an ordered `m`-simplicial lattice cone `C` by `v_j ↦ g v_j`. -/
-def smulGL (g : Matrix.GeneralLinearGroup (Fin n) ℤ) (C : LatticeCone n m) :
+@[expose] def smulGL (g : Matrix.GeneralLinearGroup (Fin n) ℤ) (C : LatticeCone n m) :
     LatticeCone n m where
-  vec j := g.1.mulVec (C.vec j)
+  vec j := g.val.mulVec (C.vec j)
   primitive j := isPrimitive_mulVec_of_isUnit_det g.det.isUnit (C.primitive j)
 
 @[simp, grind =] theorem smulGL_vec (g : Matrix.GeneralLinearGroup (Fin n) ℤ) (C : LatticeCone n m)
-    (j : Fin m) : (C.smulGL g).vec j = g.1.mulVec (C.vec j) := rfl
+    (j : Fin m) : (C.smulGL g).vec j = g.val.mulVec (C.vec j) := rfl
 
 @[simp] theorem smulGL_one (C : LatticeCone n m) : C.smulGL 1 = C := by ext j r; simp
 
@@ -661,7 +668,7 @@ theorem smulGL_mul (g₁ g₂ : Matrix.GeneralLinearGroup (Fin n) ℤ) (C : Latt
     C.smulGL (g₁ * g₂) = (C.smulGL g₂).smulGL g₁ := by ext j r; simp [Matrix.mulVec_mulVec]
 
 theorem generatorMatrix_smulGL (g : Matrix.GeneralLinearGroup (Fin n) ℤ) (C : LatticeCone n m) :
-    (C.smulGL g).generatorMatrix = g.1 * C.generatorMatrix := by
+    (C.smulGL g).generatorMatrix = g.val * C.generatorMatrix := by
   ext i j; simp [Matrix.mul_apply, Matrix.mulVec, dotProduct]
 
 @[simp] theorem det_smulGL (g : Matrix.GeneralLinearGroup (Fin n) ℤ) (C : LatticeCone n n) :
@@ -683,14 +690,14 @@ theorem isSalientCone_smulGL (g : Matrix.GeneralLinearGroup (Fin n) ℤ) (C : La
   have himp (h : Matrix.GeneralLinearGroup (Fin n) ℤ) (D : LatticeCone n m)
       (hD : D.IsSalientCone) : (D.smulGL h).IsSalientCone := by
     intro a ha hsum; apply hD a ha
-    let hQ : Matrix (Fin n) (Fin n) ℚ := h.1.map (Int.castRingHom ℚ)
-    let hQinv : Matrix (Fin n) (Fin n) ℚ := (h⁻¹).1.map (Int.castRingHom ℚ)
+    let hQ : Matrix (Fin n) (Fin n) ℚ := h.val.map (Int.castRingHom ℚ)
+    let hQinv : Matrix (Fin n) (Fin n) ℚ := (h⁻¹).val.map (Int.castRingHom ℚ)
     have hmul : hQinv * hQ = 1 := by
-      have h1 : (h⁻¹).1 * h.1 = 1 := by exact_mod_cast Units.inv_mul h
+      have h1 : (h⁻¹).val * h.val = 1 := by exact_mod_cast Units.inv_mul h
       ext r c; simpa [hQ, hQinv, Matrix.mul_apply, Matrix.one_apply] using
         congrArg (Int.cast : ℤ → ℚ) (congrFun (congrFun h1 r) c)
     have hsum' : hQ.mulVec (∑ i : Fin m, a i • (fun r ↦ (D.vec i r : ℚ))) = 0 := funext fun r ↦ by
-      have hr : (∑ i : Fin m, a i * ∑ x : Fin n, (h.1 r x : ℚ) * (D.vec i x : ℚ)) = 0 := by
+      have hr : (∑ i : Fin m, a i * ∑ x : Fin n, (h.val r x : ℚ) * (D.vec i x : ℚ)) = 0 := by
         simpa [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, smulGL_vec, Matrix.mulVec,
           dotProduct] using congrFun hsum r
       simp only [Matrix.mulVec, dotProduct, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
@@ -840,7 +847,7 @@ theorem sum_dedekindDualRay_mul_dedekindRay (i j : Fin (d + 1)) :
 theorem isPrimitive_dedekindRay (hq : 1 ≤ q) (hp : ∀ i, IsCoprime (p i) (q : ℤ))
     (h0 : d = 0 → q = 1) (j : Fin (d + 1)) : IsPrimitiveLatticeVector (dedekindRay q p j) := by
   refine Fin.lastCases ?_ (fun i ↦ by rw [dedekindRay_castSucc]; exact isPrimitive_stdBasis _) j
-  rw [dedekindRay_last]
+  rw [dedekindRay_last, isPrimitiveLatticeVector_iff]
   refine ⟨fun hz ↦ by have := congrFun hz (Fin.last d); simp at this; omega, fun k hk ↦ ?_⟩
   have hkq : (k : ℤ) ∣ (q : ℤ) := by simpa using hk (Fin.last d)
   cases d with
@@ -852,20 +859,20 @@ theorem isPrimitive_dedekindRay (hq : 1 ≤ q) (hp : ∀ i, IsCoprime (p i) (q :
 theorem isPrimitive_dedekindDualRay (hq : 1 ≤ q) (hp : ∀ i, IsCoprime (p i) (q : ℤ))
     (j : Fin (d + 1)) : IsPrimitiveLatticeVector (dedekindDualRay q p j) := by
   refine Fin.lastCases (by rw [dedekindDualRay_last]; exact isPrimitive_stdBasis _) (fun i ↦ ?_) j
-  rw [dedekindDualRay_castSucc]
+  rw [dedekindDualRay_castSucc, isPrimitiveLatticeVector_iff]
   refine ⟨fun hz ↦ by have := congrFun hz i.castSucc; simp at this; omega, fun k hk ↦ ?_⟩
   have hkq : (k : ℤ) ∣ (q : ℤ) := by simpa using hk i.castSucc
   have hkp : (k : ℤ) ∣ p i := dvd_neg.1 (by simpa using hk (Fin.last d))
   rcases Int.isUnit_iff.1 ((hp i).isUnit_of_dvd' hkp hkq) with h1 | h1 <;> omega
 
 /-- The Dedekind cone `C(q; p₁, …, p_d)` in `ℤ^{d+1}`. -/
-def dedekindCone (hq : 1 ≤ q) (hp : ∀ i, IsCoprime (p i) (q : ℤ)) (h0 : d = 0 → q = 1) :
-    LatticeCone (d + 1) (d + 1) where
+@[expose] def dedekindCone (hq : 1 ≤ q) (hp : ∀ i, IsCoprime (p i) (q : ℤ))
+    (h0 : d = 0 → q = 1) : LatticeCone (d + 1) (d + 1) where
   vec := dedekindRay q p
   primitive := isPrimitive_dedekindRay q p hq hp h0
 
 /-- The dual Dedekind cone `Č(q; p₁, …, p_d)` in `ℤ^{d+1}`. -/
-def dedekindDualCone (hq : 1 ≤ q) (hp : ∀ i, IsCoprime (p i) (q : ℤ)) :
+@[expose] def dedekindDualCone (hq : 1 ≤ q) (hp : ∀ i, IsCoprime (p i) (q : ℤ)) :
     LatticeCone (d + 1) (d + 1) where
   vec := dedekindDualRay q p
   primitive := isPrimitive_dedekindDualRay q p hq hp
@@ -965,12 +972,12 @@ theorem exists_unimodular_extension_deleteRay_dedekindCone (hq : 1 ≤ q)
     LatticeCone.isNonsingular_standard (d + 1)⟩ (fun i ↦ ?_) k
   obtain ⟨a, b, hab⟩ := hp i
   let w : Fin (d + 1) → ℤ := Fin.snoc (Pi.single i (-b)) a
-  have hw_prim : IsPrimitiveLatticeVector w := by
-    refine isPrimitiveLatticeVector_iff_isPrimitive.2 (TauCeti.isPrimitive_def.2
-      ⟨-(q : ℤ) • LinearMap.proj i.castSucc + p i • LinearMap.proj (Fin.last d), ?_⟩)
-    simp only [LinearMap.add_apply, LinearMap.smul_apply, LinearMap.proj_apply, smul_eq_mul, w,
-      Fin.snoc_castSucc, Fin.snoc_last, Pi.single_eq_same]
-    linear_combination hab
+  have hw_prim : TauCeti.IsPrimitive w :=
+    TauCeti.isPrimitive_def.2
+      ⟨-(q : ℤ) • LinearMap.proj i.castSucc + p i • LinearMap.proj (Fin.last d), by
+        simp only [LinearMap.add_apply, LinearMap.smul_apply, LinearMap.proj_apply, smul_eq_mul, w,
+          Fin.snoc_castSucc, Fin.snoc_last, Pi.single_eq_same]
+        linear_combination hab⟩
   let D : LatticeCone (d + 1) (d + 1) :=
     { vec := Function.update C.vec i.castSucc w
       primitive := fun j ↦ by
@@ -1104,23 +1111,24 @@ theorem mem_fundamentalParallelepiped_dedekindDualCone_iff (hq : 1 ≤ q)
   exact and_congr (forall_congr' fun i ↦ by rw [hcast i, rat_div_mem_Ico_iff_int_Ico q hq]) Iff.rfl
 
 /-- Explicit bijection `Fin q ≃ fundamentalParallelepipedFinset (dedekindCone ...)`. -/
-noncomputable def dedekindParallelepipedEquiv (hq : 1 ≤ q) (hp : ∀ i, IsCoprime (p i) (q : ℤ))
-    (h0 : d = 0 → q = 1) :
+@[expose] noncomputable def dedekindParallelepipedEquiv (hq : 1 ≤ q)
+    (hp : ∀ i, IsCoprime (p i) (q : ℤ)) (h0 : d = 0 → q = 1) :
     Fin q ≃ (dedekindCone q p hq hp h0).fundamentalParallelepipedFinset
       (isNondegenerate_dedekindCone q p hq hp h0) where
   toFun k := ⟨dedekindParallelepipedPoint q p k,
     (LatticeCone.mem_fundamentalParallelepipedFinset_iff _ _).2 <|
       (mem_fundamentalParallelepiped_dedekindCone_iff q p hq hp h0 _).2
         ⟨⟨by simp, by simp [k.isLt]⟩, fun i ↦ by simp⟩⟩
-  invFun x := ⟨(x.1 (Fin.last d)).toNat, by
-    have hx := (mem_fundamentalParallelepiped_dedekindCone_iff q p hq hp h0 x.1).1
-      ((LatticeCone.mem_fundamentalParallelepipedFinset_iff _ _).1 x.2)
+  invFun x := ⟨(x.val (Fin.last d)).toNat, by
+    have hx := (mem_fundamentalParallelepiped_dedekindCone_iff q p hq hp h0 x.val).1
+      ((LatticeCone.mem_fundamentalParallelepipedFinset_iff _ _).1 x.property)
     omega⟩
   left_inv k := by ext; simp
   right_inv x := by
-    have hx := (mem_fundamentalParallelepiped_dedekindCone_iff q p hq hp h0 x.1).1
-      ((LatticeCone.mem_fundamentalParallelepipedFinset_iff _ _).1 x.2)
-    have htoNat : ((x.1 (Fin.last d)).toNat : ℤ) = x.1 (Fin.last d) := Int.toNat_of_nonneg hx.1.1
+    have hx := (mem_fundamentalParallelepiped_dedekindCone_iff q p hq hp h0 x.val).1
+      ((LatticeCone.mem_fundamentalParallelepipedFinset_iff _ _).1 x.property)
+    have htoNat : ((x.val (Fin.last d)).toNat : ℤ) = x.val (Fin.last d) :=
+      Int.toNat_of_nonneg hx.1.1
     ext r; refine Fin.lastCases (by simp [htoNat]) (fun i ↦ by simp [htoNat, hx.2 i]) r
 
 @[simp]
@@ -1131,7 +1139,7 @@ theorem dedekindParallelepipedEquiv_apply (hq : 1 ≤ q) (hp : ∀ i, IsCoprime 
 
 /-- Explicit bijection `(Fin d → Fin q) ≃ fundamentalParallelepipedFinset` for
 `dedekindDualCone`. -/
-noncomputable def dedekindDualParallelepipedEquiv (hq : 1 ≤ q)
+@[expose] noncomputable def dedekindDualParallelepipedEquiv (hq : 1 ≤ q)
     (hp : ∀ i, IsCoprime (p i) (q : ℤ)) :
     (Fin d → Fin q) ≃ (dedekindDualCone q p hq hp).fundamentalParallelepipedFinset
       (isNondegenerate_dedekindDualCone q p hq hp) where
@@ -1139,15 +1147,15 @@ noncomputable def dedekindDualParallelepipedEquiv (hq : 1 ≤ q)
     (LatticeCone.mem_fundamentalParallelepipedFinset_iff _ _).2 <|
       (mem_fundamentalParallelepiped_dedekindDualCone_iff q p hq hp _).2
         ⟨fun i ↦ ⟨by simp, by simp [(k i).isLt]⟩, by simp⟩⟩
-  invFun x i := ⟨(x.1 i.castSucc).toNat, by
-    have hx := ((mem_fundamentalParallelepiped_dedekindDualCone_iff q p hq hp x.1).1
-      ((LatticeCone.mem_fundamentalParallelepipedFinset_iff _ _).1 x.2)).1 i
+  invFun x i := ⟨(x.val i.castSucc).toNat, by
+    have hx := ((mem_fundamentalParallelepiped_dedekindDualCone_iff q p hq hp x.val).1
+      ((LatticeCone.mem_fundamentalParallelepipedFinset_iff _ _).1 x.property)).1 i
     omega⟩
   left_inv k := by ext i; simp
   right_inv x := by
-    have hx := (mem_fundamentalParallelepiped_dedekindDualCone_iff q p hq hp x.1).1
-      ((LatticeCone.mem_fundamentalParallelepipedFinset_iff _ _).1 x.2)
-    have htoNat (i : Fin d) : ((x.1 i.castSucc).toNat : ℤ) = x.1 i.castSucc :=
+    have hx := (mem_fundamentalParallelepiped_dedekindDualCone_iff q p hq hp x.val).1
+      ((LatticeCone.mem_fundamentalParallelepipedFinset_iff _ _).1 x.property)
+    have htoNat (i : Fin d) : ((x.val i.castSucc).toNat : ℤ) = x.val i.castSucc :=
       Int.toNat_of_nonneg (hx.1 i).1
     ext r; refine Fin.lastCases (by simp [htoNat, hx.2]) (fun i ↦ by simp [htoNat]) r
 

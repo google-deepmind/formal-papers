@@ -210,7 +210,7 @@ noncomputable def quotientKerEquivOfSurjective (f : C →ₗc[R] D) (hf : Functi
 `PaperLib.CoalgHom.quotientKerEquivOfSurjective`. -/
 theorem quotientKerEquivOfSurjective_def (f : C →ₗc[R] D) (hf : Function.Surjective f)
     [(LinearMap.ker (f : C →ₗ[R] D)).IsCoideal] :
-    (quotientKerEquivOfSurjective f hf : (C ⧸ LinearMap.ker (f : C →ₗ[R] D)) →ₗc[R] D) =
+    (quotientKerEquivOfSurjective f hf).toCoalgHom =
       PaperLib.Coalgebra.Quotient.liftCoalgHom (LinearMap.ker (f : C →ₗ[R] D)) f le_rfl := by
   ext q; rfl
 
@@ -247,8 +247,8 @@ variable {K : Type u} [Field K] {C : Type v} [AddCommGroup C] [Module K C] [Coal
 
 /-- Canonical `K`-linear equivalence `E.toSubmodule ≃ₗ[K] E` for `E : TauCeti.Subcoalgebra K C`. -/
 def toSubmoduleLinearEquiv (E : TauCeti.Subcoalgebra K C) : E.toSubmodule ≃ₗ[K] E where
-  toFun x := ⟨x.1, x.2⟩
-  invFun x := ⟨x.1, x.2⟩
+  toFun x := ⟨x.val, x.property⟩
+  invFun x := ⟨x.val, x.property⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   left_inv _ := rfl
@@ -433,7 +433,7 @@ theorem coe_rangeRestrict_apply (f : C →ₗc[K] D) (c : C) : (rangeRestrict f 
 
 /-- `PaperLib.CoalgHom.rangeRestrict` is surjective onto `rangeCoalg f`. -/
 theorem rangeRestrict_surjective (f : C →ₗc[K] D) : Function.Surjective (rangeRestrict f) := fun y ↦
-  let ⟨c, hc⟩ := mem_rangeCoalg.mp y.2; ⟨c, Subtype.ext hc⟩
+  let ⟨c, hc⟩ := mem_rangeCoalg.mp y.property; ⟨c, Subtype.ext hc⟩
 
 /-- Corestricting `f : C →ₗc[K] D` onto `rangeCoalg f` preserves its linear-map kernel. -/
 @[simp] theorem ker_rangeRestrict (f : C →ₗc[K] D) :
@@ -452,7 +452,7 @@ noncomputable def quotientKerEquivRange (f : C →ₗc[K] D) :
 
 /-- Definitional underlying coalgebra homomorphism of `PaperLib.CoalgHom.quotientKerEquivRange`. -/
 theorem quotientKerEquivRange_def (f : C →ₗc[K] D) :
-    (quotientKerEquivRange f : (C ⧸ LinearMap.ker (f : C →ₗ[K] D)) →ₗc[K] rangeCoalg f) =
+    (quotientKerEquivRange f).toCoalgHom =
       PaperLib.Coalgebra.Quotient.liftCoalgHom (LinearMap.ker (f : C →ₗ[K] D))
         (rangeRestrict f) (ker_rangeRestrict f).ge := by ext q; rfl
 
@@ -715,7 +715,7 @@ theorem not_isCoideal_span_y_cube :
   change (TensorProduct.lid ℚ ℚ).toLinearMap
     (TensorProduct.map (b.coord (1, 2)) (b.coord (2, 0)) (comul (yq ^ 3))) = 0 at hzero
   rw [hcy3, hy2x, hx2y, hx3, hy3_b, hy2, hy1, h1] at hzero
-  simp only [map_add, TensorProduct.map_tmul, LinearEquiv.coe_coe, TensorProduct.lid_tmul,
+  simp only [map_add, TensorProduct.map_tmul, LinearEquiv.coe_toLinearMap, TensorProduct.lid_tmul,
     Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply, Prod.mk.injEq,
     smul_eq_mul] at hzero
   norm_num at hzero
@@ -825,8 +825,8 @@ variable {R B B' : Type*} [CommRing R] [Ring B] [_root_.Bialgebra R B]
 theorem isCoideal_ker_of_surjective {f : B →ₐc[R] B'} (hf : Function.Surjective f) :
     ((RingHom.ker (f : B →+* B')).restrictScalars R).IsCoideal := by
   have hker : (RingHom.ker (f : B →+* B')).restrictScalars R =
-      LinearMap.ker ((f : B →ₗc[R] B') : B →ₗ[R] B') := by ext b; rfl
-  rw [hker]; exact PaperLib.CoalgHom.isCoideal_ker_of_surjective (f := (f : B →ₗc[R] B')) hf
+      LinearMap.ker (f.toCoalgHom : B →ₗ[R] B') := by ext b; rfl
+  rw [hker]; exact PaperLib.CoalgHom.isCoideal_ker_of_surjective (f := f.toCoalgHom) hf
 
 /-- First isomorphism theorem for surjective `R`-bialgebra homomorphisms: `f : B →ₐc[R] B'` induces
 a canonical `R`-bialgebra equivalence `(B ⧸ ker f) ≃ₐc[R] B'` (with the `IsCoideal` instance
@@ -871,8 +871,8 @@ variable {K : Type u} [Field K] {B : Type v} [Ring B] [_root_.Bialgebra K B]
 instance isCoideal_ker (f : B →ₐc[K] B') :
     ((RingHom.ker (f : B →+* B')).restrictScalars K).IsCoideal := by
   have hker : (RingHom.ker (f : B →+* B')).restrictScalars K =
-      LinearMap.ker ((f : B →ₗc[K] B') : B →ₗ[K] B') := by ext b; rfl
-  rw [hker]; exact PaperLib.CoalgHom.isCoideal_ker (f : B →ₗc[K] B')
+      LinearMap.ker (f.toCoalgHom : B →ₗ[K] B') := by ext b; rfl
+  rw [hker]; exact PaperLib.CoalgHom.isCoideal_ker f.toCoalgHom
 
 /-- Corestricting `f : B →ₐc[K] B'` onto `f.rangeBialg` preserves its ring-homomorphism kernel. -/
 theorem ker_rangeRestrict (f : B →ₐc[K] B') :
@@ -893,7 +893,7 @@ noncomputable def quotientKerEquivRange (f : B →ₐc[K] B') :
 
 /-- Definitional underlying bialgebra homomorphism of `PaperLib.BialgHom.quotientKerEquivRange`. -/
 theorem quotientKerEquivRange_def (f : B →ₐc[K] B') :
-    (quotientKerEquivRange f : (B ⧸ RingHom.ker (f : B →+* B')) →ₐc[K] f.rangeBialg) =
+    (quotientKerEquivRange f).toBialgHom =
       _root_.Bialgebra.Quotient.liftBialgHom (RingHom.ker (f : B →+* B')) f.rangeRestrict
         (ker_rangeRestrict f).ge := by ext q; rfl
 
@@ -1185,8 +1185,7 @@ noncomputable def quantumPlaneQuotientBialgEquiv :
 
 /-- Definitional underlying forward bialgebra homomorphism of `quantumPlaneQuotientBialgEquiv`. -/
 theorem quantumPlaneQuotientBialgEquiv_def :
-    (quantumPlaneQuotientBialgEquiv R :
-      (TauCeti.QuantumPlane (-1 : R) ⧸ quantumPlaneIdeal R) →ₐc[R] SweedlerFour R) =
+    (quantumPlaneQuotientBialgEquiv R).toBialgHom =
       _root_.Bialgebra.Quotient.liftBialgHom (quantumPlaneIdeal R) (fromQuantumPlane (R := R))
         ((quantumPlaneIdeal_def R).symm ▸
           PaperLib.Bialgebra.Quotient.twoSidedIdealSpan_le_ker (quantumPlaneCoideal R)

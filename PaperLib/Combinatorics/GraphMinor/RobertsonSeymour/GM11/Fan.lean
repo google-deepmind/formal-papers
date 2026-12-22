@@ -49,8 +49,8 @@ theorem IsLineWithEnds.union [T2Space S] {L₁ L₂ : Set S} {v p q : S} (h₁ :
   obtain ⟨f₁, hf₁0, hf₁1⟩ := h₁
   obtain ⟨f₂, hf₂0, hf₂1⟩ := h₂
   let c₁ : Path p v :=
-    ⟨⟨fun t => (f₁ (σ t)).1, by fun_prop⟩, by simpa using hf₁1, by simpa using hf₁0⟩
-  let c₂ : Path v q := ⟨⟨fun t => (f₂ t).1, by fun_prop⟩, hf₂0, hf₂1⟩
+    ⟨⟨fun t => (f₁ (σ t)).val, by fun_prop⟩, by simpa using hf₁1, by simpa using hf₁0⟩
+  let c₂ : Path v q := ⟨⟨fun t => (f₂ t).val, by fun_prop⟩, hf₂0, hf₂1⟩
   have hc₁ : Function.Injective c₁ := fun x y hxy => by
     have := f₁.injective (Subtype.ext hxy)
     simpa using this
@@ -59,7 +59,7 @@ theorem IsLineWithEnds.union [T2Space S] {L₁ L₂ : Set S} {v p q : S} (h₁ :
     ext x
     constructor
     · rintro ⟨t, rfl⟩
-      exact (f₁ (σ t)).2
+      exact (f₁ (σ t)).property
     · intro hx
       obtain ⟨t, ht⟩ := f₁.surjective ⟨x, hx⟩
       exact ⟨σ t, by simp [c₁, ht]⟩
@@ -67,7 +67,7 @@ theorem IsLineWithEnds.union [T2Space S] {L₁ L₂ : Set S} {v p q : S} (h₁ :
     ext x
     constructor
     · rintro ⟨t, rfl⟩
-      exact (f₂ t).2
+      exact (f₂ t).property
     · intro hx
       obtain ⟨t, ht⟩ := f₂.surjective ⟨x, hx⟩
       exact ⟨t, by simp [c₂, ht]⟩
@@ -111,7 +111,7 @@ theorem IsLineWithEnds.union [T2Space S] {L₁ L₂ : Set S} {v p q : S} (h₁ :
 theorem IsLineWithEnds.isPreconnected_sdiff {L : Set S} {v p : S} (h : IsLineWithEnds L v p) :
     IsPreconnected (L \ {v}) := by
   obtain ⟨f, hf0, hf1⟩ := h
-  have hEq : L \ {v} = (fun t => (f t).1) '' Ioc (0 : I) 1 := by
+  have hEq : L \ {v} = (fun t => (f t).val) '' Ioc (0 : I) 1 := by
     ext x
     constructor
     · rintro ⟨hx, hxv⟩
@@ -121,7 +121,7 @@ theorem IsLineWithEnds.isPreconnected_sdiff {L : Set S} {v p : S} (h : IsLineWit
         exact hxv (by rw [← hf0, ht]; rfl)
       exact ⟨t, ⟨unitInterval.pos_iff_ne_zero.mpr ht0, le_top⟩, by simp [ht]⟩
     · rintro ⟨t, ⟨h0, -⟩, rfl⟩
-      refine ⟨(f t).2, fun hv => ?_⟩
+      refine ⟨(f t).property, fun hv => ?_⟩
       have : f t = f 0 := Subtype.ext (hv.trans hf0.symm)
       exact h0.ne (f.injective this).symm
   rw [hEq]
@@ -134,10 +134,10 @@ theorem IsLineWithEnds.mem_closure_sdiff {L : Set S} {v p : S} (h : IsLineWithEn
   have h1 : (0 : I) ∈ closure (Ioc (0 : I) 1) := by
     rw [closure_Ioc (zero_ne_one)]
     simp
-  have hc : Continuous fun t => (f t).1 := by fun_prop
+  have hc : Continuous fun t => (f t).val := by fun_prop
   have h2 := map_mem_closure hc h1 (t := L \ {v}) (by
     rintro t ⟨h0, -⟩
-    refine ⟨(f t).2, fun hv => ?_⟩
+    refine ⟨(f t).property, fun hv => ?_⟩
     have : f t = f 0 := Subtype.ext (hv.trans hf0.symm)
     exact h0.ne (f.injective this).symm)
   rwa [hf0] at h2
@@ -151,7 +151,7 @@ theorem mem_closure_of_mem_componentsIn {F A : Set S} (hF : IsOArc F) {x y : S} 
   have hab : a ≠ b := by
     rintro rfl
     exact hxy (congrArg Subtype.val (ha.symm.trans hb))
-  let ι : Circle → S := fun w => (φ w).1
+  let ι : Circle → S := fun w => (φ w).val
   have hι : Continuous ι := by fun_prop
   have hιinj : Function.Injective ι := fun u w h => φ.injective (Subtype.ext h)
   have hιa : ι a = x := by simp [ι, ha]
@@ -160,7 +160,7 @@ theorem mem_closure_of_mem_componentsIn {F A : Set S} (hF : IsOArc F) {x y : S} 
   have hsub : ∀ c d : Circle, c ≠ d → (c = a ∧ d = b ∨ c = b ∧ d = a) →
       ι '' circleOpenArc c d ⊆ F \ {x, y} := by
     rintro c d hcd hor _ ⟨w, hw, rfl⟩
-    refine ⟨(φ w).2, ?_⟩
+    refine ⟨(φ w).property, ?_⟩
     have h₁ : w ∈ ({a, b}ᶜ : Set Circle) := by
       rw [compl_pair_eq_union_circleOpenArc hab]
       rcases hor with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
@@ -208,7 +208,7 @@ theorem mem_closure_of_mem_componentsIn {F A : Set S} (hF : IsOArc F) {x y : S} 
 /-- A closed disc contains its boundary. -/
 theorem discBd_subset (Δ : Set S) : discBd Δ ⊆ Δ := by
   rintro _ ⟨x, -, rfl⟩
-  exact x.2
+  exact x.property
 
 /-- Components are disjoint, or equal. -/
 private theorem disjoint_of_mem_componentsIn {T A B : Set S} (hA : A ∈ componentsIn T)
@@ -328,7 +328,7 @@ theorem split_sector {Q Jk Jl Jc B E : Set S}
     intro J p hJ hvp hJQ hcJ
     have hpJ : p ∈ J := by
       obtain ⟨f, -, hf⟩ := hJ
-      exact hf ▸ (f 1).2
+      exact hf ▸ (f 1).property
     have hsub : J \ {v} ⊆ discBd Q \ {v, pc} := by
       rintro x ⟨hx, hxv⟩
       refine ⟨hJQ hx, ?_⟩
@@ -346,8 +346,8 @@ theorem split_sector {Q Jk Jl Jc B E : Set S}
     · exact Or.inr ((mem_singleton_iff.mp hA) ▸ hsA)
   have hkQ : Jk ⊆ discBd Q := fun x hx => hbd ▸ Or.inl (Or.inl hx)
   have hlQ : Jl ⊆ discBd Q := fun x hx => hbd ▸ Or.inl (Or.inr hx)
-  have hvk : v ∈ Jk := by obtain ⟨f, hf, -⟩ := hk; exact hf ▸ (f 0).2
-  have hvl : v ∈ Jl := by obtain ⟨f, hf, -⟩ := hl; exact hf ▸ (f 0).2
+  have hvk : v ∈ Jk := by obtain ⟨f, hf, -⟩ := hk; exact hf ▸ (f 0).property
+  have hvl : v ∈ Jl := by obtain ⟨f, hf, -⟩ := hl; exact hf ▸ (f 0).property
   have hsamecase : ∀ A' ∈ componentsIn (discBd Q \ {v, pc}), Disjoint A' (Jk \ {v}) →
       Disjoint A' (Jl \ {v}) → False := by
     intro A' hA' h₁ h₂
@@ -555,8 +555,8 @@ theorem fanInv_insert (hD : IsClosedDisc D)
     have : CompactSpace (discBd D) := φ.compactSpace
     exact (isCompact_iff_compactSpace.mpr this).isClosed
   have hpc : p c ∈ J c ∩ discBd D := by rw [hbd]; simp
-  have hvc : v ∈ J c := by obtain ⟨f, hf, -⟩ := hline c; exact hf ▸ (f 0).2
-  have hvJ : ∀ i, v ∈ J i := fun i => by obtain ⟨f, hf, -⟩ := hline i; exact hf ▸ (f 0).2
+  have hvc : v ∈ J c := by obtain ⟨f, hf, -⟩ := hline c; exact hf ▸ (f 0).property
+  have hvJ : ∀ i, v ∈ J i := fun i => by obtain ⟨f, hf, -⟩ := hline i; exact hf ▸ (f 0).property
   have hcJ : ∀ i ∈ s, J c ∩ J i = {v} := fun i hi => hJJ c i fun h' => hc (h' ▸ hi)
   -- The line lies in one sector.
   have hpcD : p c ∈ D := hsub c hpc.1

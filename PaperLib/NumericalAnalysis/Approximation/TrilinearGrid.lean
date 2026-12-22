@@ -39,6 +39,11 @@ space `E : Type*`, together with its 3D trilinear specialization `trilinearGridI
   `norm_sub_trilinearGridInterp_le`.
 * Sharpness and non-vacuity witnesses (`NumericalAnalysis`): `trilinearGridInterp_sq_witness`,
   `trilinearGridInterp_sum_sq_sharp_witness`, `trilinearGridInterp_trig_cube_witness`.
+
+## References
+
+* Dixi Wang, Cheng Yu, *Learning operators for identifying weak solutions to the Navier-Stokes
+  equations*, arXiv:2306.10685 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -921,7 +926,7 @@ private lemma hasDerivAt_coordLine_second {d : ℕ} {E : Type*} [NormedAddCommGr
     exact hwd.hasDerivAt (Icc_mem_nhds hs.1 hs.2)
 
 private lemma telescope_fin_sub {E : Type*} [AddCommGroup E] (T : ℕ → E) :
-    ∀ d : ℕ, T 0 - T d = ∑ m : Fin d, (T m.1 - T (m.1 + 1))
+    ∀ d : ℕ, T 0 - T d = ∑ m : Fin d, (T m.val - T (m.val + 1))
   | 0 => by simp
   | k + 1 => by
     rw [Fin.sum_univ_castSucc]
@@ -955,16 +960,16 @@ theorem norm_sub_tensorGridInterp_le_of_contDiffOn {d : ℕ} {E : Type*} [Normed
     have hpt : hybridPoint a b N x α d = fun r ↦ Real.gridKnot a b N (α r) := by
       ext r; simp [hybridPoint, r.isLt]
     rw [hpt]
-  have htele : T 0 - T d = ∑ m : Fin d, (T m.1 - T (m.1 + 1)) := telescope_fin_sub T d
+  have htele : T 0 - T d = ∑ m : Fin d, (T m.val - T (m.val + 1)) := telescope_fin_sub T d
   have hstep : ∀ m : Fin d,
-      ‖T m.1 - T (m.1 + 1)‖ ≤ M₂ * ((b - a) / (N : ℝ)) ^ 2 / 8 := fun m ↦ by
+      ‖T m.val - T (m.val + 1)‖ ≤ M₂ * ((b - a) / (N : ℝ)) ^ 2 / 8 := fun m ↦ by
     let r₀ : Fin d := m
     let e : (Fin d → Fin (N + 1)) ≃ Fin (N + 1) × ({r : Fin d // r ≠ r₀} → Fin (N + 1)) :=
       Equiv.piSplitAt r₀ (fun _ ↦ Fin (N + 1))
     let w : ({r : Fin d // r ≠ r₀} → Fin (N + 1)) → ℝ := fun α' ↦
-      ∏ r : {r : Fin d // r ≠ r₀}, hatBasis1D a b N (α' r) (x r.1)
+      ∏ r : {r : Fin d // r ≠ r₀}, hatBasis1D a b N (α' r) (x r.val)
     let zOf : ({r : Fin d // r ≠ r₀} → Fin (N + 1)) → Fin d → ℝ := fun α' ↦
-      hybridPoint a b N x (e.symm (0, α')) m.1
+      hybridPoint a b N x (e.symm (0, α')) m.val
     have hsplit_prod : ∀ j α',
         (∏ r : Fin d, hatBasis1D a b N (e.symm (j, α') r) (x r)) =
           hatBasis1D a b N j (x r₀) * w α' := fun j α' ↦ by
@@ -974,27 +979,27 @@ theorem norm_sub_tensorGridInterp_le_of_contDiffOn {d : ℕ} {E : Type*} [Normed
       · refine Finset.prod_bij (fun r hr ↦ ⟨r, (Finset.mem_erase.mp hr).1⟩)
           (fun _ _ ↦ Finset.mem_univ _)
           (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-          (fun r _ ↦ ⟨r.1, Finset.mem_erase.mpr ⟨r.2, Finset.mem_univ _⟩, rfl⟩)
+          (fun r _ ↦ ⟨r.val, Finset.mem_erase.mpr ⟨r.property, Finset.mem_univ _⟩, rfl⟩)
           (fun r hr ↦ by
             have hne : r ≠ r₀ := (Finset.mem_erase.mp hr).1
             simp [e, Equiv.piSplitAt_symm_apply, hne])
-    have hz_m : ∀ j α', hybridPoint a b N x (e.symm (j, α')) m.1 = zOf α' := fun j α' ↦ by
+    have hz_m : ∀ j α', hybridPoint a b N x (e.symm (j, α')) m.val = zOf α' := fun j α' ↦ by
       ext q
       dsimp [zOf, hybridPoint]
-      by_cases hqm : (q : ℕ) < m.1
+      by_cases hqm : (q : ℕ) < m.val
       · have hqr : q ≠ r₀ := fun h ↦ by subst h; omega
         simp [hqm, e, Equiv.piSplitAt_symm_apply, hqr]
       · simp [hqm]
     have hz_m1 : ∀ j α',
-        hybridPoint a b N x (e.symm (j, α')) (m.1 + 1) =
+        hybridPoint a b N x (e.symm (j, α')) (m.val + 1) =
           Function.update (zOf α') r₀ (Real.gridKnot a b N j) := fun j α' ↦ by
       ext q
       by_cases hqr : q = r₀
       · rw [hqr, Function.update_self]
         dsimp [hybridPoint]
         simp [r₀, e, Equiv.piSplitAt_symm_apply]
-      · have hiff : (q : ℕ) < m.1 + 1 ↔ (q : ℕ) < m.1 := by
-          have : (q : ℕ) ≠ m.1 := fun h ↦ hqr (Fin.ext h)
+      · have hiff : (q : ℕ) < m.val + 1 ↔ (q : ℕ) < m.val := by
+          have : (q : ℕ) ≠ m.val := fun h ↦ hqr (Fin.ext h)
           omega
         rw [Function.update_of_ne hqr]
         dsimp [zOf, hybridPoint]
@@ -1003,14 +1008,14 @@ theorem norm_sub_tensorGridInterp_le_of_contDiffOn {d : ℕ} {E : Type*} [Normed
         · simp [e, Equiv.piSplitAt_symm_apply, hqr]
         · rfl
     have hz_box : ∀ α' q, q ≠ r₀ → zOf α' q ∈ Set.Icc a b := fun α' q _ ↦
-      hybridPoint_mem_box hab.le hN hx (e.symm (0, α')) m.1 q
-    have hTm : T m.1 = ∑ α', w α' • f (zOf α') := by
+      hybridPoint_mem_box hab.le hN hx (e.symm (0, α')) m.val q
+    have hTm : T m.val = ∑ α', w α' • f (zOf α') := by
       dsimp [T]
       rw [← Equiv.sum_comp e.symm, Fintype.sum_prod_type, Finset.sum_comm]
       refine Finset.sum_congr rfl fun α' _ ↦ ?_
       simp_rw [hsplit_prod, hz_m, mul_comm _ (w α'), mul_smul, ← Finset.smul_sum,
         ← Finset.sum_smul, sum_hatBasis1D_eq_one hab hN (hx r₀), one_smul]
-    have hTm1 : T (m.1 + 1) = ∑ α', w α' •
+    have hTm1 : T (m.val + 1) = ∑ α', w α' •
         (∑ j : Fin (N + 1), hatBasis1D a b N j (x r₀) •
           f (Function.update (zOf α') r₀ (Real.gridKnot a b N j))) := by
       dsimp [T]
@@ -1019,7 +1024,7 @@ theorem norm_sub_tensorGridInterp_le_of_contDiffOn {d : ℕ} {E : Type*} [Normed
       rw [Finset.smul_sum]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
       rw [hsplit_prod, hz_m1, mul_comm _ (w _), mul_smul]
-    have hsub_eq : T m.1 - T (m.1 + 1) = ∑ α', w α' •
+    have hsub_eq : T m.val - T (m.val + 1) = ∑ α', w α' •
         (f (Function.update (zOf α') r₀ (x r₀)) -
           ∑ j : Fin (N + 1), hatBasis1D a b N j (x r₀) •
             f (Function.update (zOf α') r₀ (Real.gridKnot a b N j))) := by
@@ -1032,13 +1037,13 @@ theorem norm_sub_tensorGridInterp_le_of_contDiffOn {d : ℕ} {E : Type*} [Normed
         · rw [Function.update_of_ne hqr]
       rw [hzr₀, smul_sub]
     have hw_nn : ∀ α', 0 ≤ w α' := fun α' ↦
-      Finset.prod_nonneg fun r _ ↦ hatBasis1D_nonneg a b N (α' r) (x r.1)
+      Finset.prod_nonneg fun r _ ↦ hatBasis1D_nonneg a b N (α' r) (x r.val)
     have hw_sum : ∑ α', w α' = 1 := by
       dsimp [w]
       rw [← Fintype.prod_sum (fun (r : {r : Fin d // r ≠ r₀}) (j : Fin (N + 1)) ↦
-        hatBasis1D a b N j (x r.1))]
+        hatBasis1D a b N j (x r.val))]
       exact Finset.prod_eq_one fun (r : {r : Fin d // r ≠ r₀}) _ ↦
-        sum_hatBasis1D_eq_one hab hN (hx r.1)
+        sum_hatBasis1D_eq_one hab hN (hx r.val)
     have herr_bd : ∀ α',
         ‖f (Function.update (zOf α') r₀ (x r₀)) -
           ∑ j : Fin (N + 1), hatBasis1D a b N j (x r₀) •
@@ -1060,8 +1065,8 @@ theorem norm_sub_tensorGridInterp_le_of_contDiffOn {d : ℕ} {E : Type*} [Normed
       _ = (∑ α', w α') * (M₂ * ((b - a) / (N : ℝ)) ^ 2 / 8) := (Finset.sum_mul _ _ _).symm
       _ = M₂ * ((b - a) / (N : ℝ)) ^ 2 / 8 := by rw [hw_sum, one_mul]
   rw [← hT0, ← hTd, htele]
-  calc ‖∑ m : Fin d, (T m.1 - T (m.1 + 1))‖
-      ≤ ∑ m : Fin d, ‖T m.1 - T (m.1 + 1)‖ := norm_sum_le _ _
+  calc ‖∑ m : Fin d, (T m.val - T (m.val + 1))‖
+      ≤ ∑ m : Fin d, ‖T m.val - T (m.val + 1)‖ := norm_sum_le _ _
     _ ≤ ∑ _m : Fin d, (M₂ * ((b - a) / (N : ℝ)) ^ 2 / 8) :=
         Finset.sum_le_sum fun m _ ↦ hstep m
     _ = (d : ℝ) * M₂ * ((b - a) / (N : ℝ)) ^ 2 / 8 := by
@@ -1241,15 +1246,15 @@ private lemma trilinearGridInterp_coord_sq_midpoint {N : ℕ} (hN : 0 < N) (r₀
       div_le_div_iff₀ (by positivity) hNpos]; linarith
   have hsplit : ∀ α : Fin 3 → Fin (N + 1),
       (∏ r : Fin 3, hatBasis1D 0 1 N (α r) (x₀ r)) * (Real.gridKnot 0 1 N (α r₀)) ^ 2 =
-        (∏ r : {r : Fin 3 // r ≠ r₀}, hatBasis1D 0 1 N (α r.1) (x₀ r.1)) *
+        (∏ r : {r : Fin 3 // r ≠ r₀}, hatBasis1D 0 1 N (α r.val) (x₀ r.val)) *
           (hatBasis1D 0 1 N (α r₀) (x₀ r₀) * (Real.gridKnot 0 1 N (α r₀)) ^ 2) := fun α ↦ by
     rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ r₀)]
     have hrest : (∏ r ∈ Finset.univ.erase r₀, hatBasis1D 0 1 N (α r) (x₀ r)) =
-        ∏ r : {r : Fin 3 // r ≠ r₀}, hatBasis1D 0 1 N (α r.1) (x₀ r.1) :=
+        ∏ r : {r : Fin 3 // r ≠ r₀}, hatBasis1D 0 1 N (α r.val) (x₀ r.val) :=
       Finset.prod_bij (fun r hr ↦ ⟨r, (Finset.mem_erase.mp hr).1⟩)
         (fun _ _ ↦ Finset.mem_univ _)
         (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-        (fun r _ ↦ ⟨r.1, Finset.mem_erase.mpr ⟨r.2, Finset.mem_univ _⟩, rfl⟩)
+        (fun r _ ↦ ⟨r.val, Finset.mem_erase.mpr ⟨r.property, Finset.mem_univ _⟩, rfl⟩)
         (fun _ _ ↦ rfl)
     rw [hrest]; ring
   let e := Equiv.piSplitAt r₀ (fun _ : Fin 3 ↦ Fin (N + 1))
@@ -1259,17 +1264,17 @@ private lemma trilinearGridInterp_coord_sq_midpoint {N : ℕ} (hN : 0 < N) (r₀
   have hinner : ∀ j : Fin (N + 1), ∀ α' : {r : Fin 3 // r ≠ r₀} → Fin (N + 1),
       (∏ r : Fin 3, hatBasis1D 0 1 N (e.symm (j, α') r) (x₀ r)) *
           (Real.gridKnot 0 1 N (e.symm (j, α') r₀)) ^ 2 =
-        (∏ r : {r : Fin 3 // r ≠ r₀}, hatBasis1D 0 1 N (α' r) (x₀ r.1)) *
+        (∏ r : {r : Fin 3 // r ≠ r₀}, hatBasis1D 0 1 N (α' r) (x₀ r.val)) *
           (hatBasis1D 0 1 N j (x₀ r₀) * (Real.gridKnot 0 1 N j) ^ 2) := fun j α' ↦ by
     rw [hsplit (e.symm (j, α'))]
     simp only [e, Equiv.piSplitAt_symm_apply]
-    congr 1; refine Finset.prod_congr rfl fun r _ ↦ ?_; simp [r.2]
+    congr 1; refine Finset.prod_congr rfl fun r _ ↦ ?_; simp [r.property]
   have hprod_sum : (∑ α' : {r : Fin 3 // r ≠ r₀} → Fin (N + 1),
-      ∏ r : {r : Fin 3 // r ≠ r₀}, hatBasis1D 0 1 N (α' r) (x₀ r.1)) = 1 := by
+      ∏ r : {r : Fin 3 // r ≠ r₀}, hatBasis1D 0 1 N (α' r) (x₀ r.val)) = 1 := by
     rw [← Fintype.prod_sum (fun (r : {r : Fin 3 // r ≠ r₀}) (j : Fin (N + 1)) ↦
-      hatBasis1D 0 1 N j (x₀ r.1))]
+      hatBasis1D 0 1 N j (x₀ r.val))]
     exact Finset.prod_eq_one fun (r : {r : Fin 3 // r ≠ r₀}) _ ↦
-      sum_hatBasis1D_eq_one h01 hN (hx₀_box r.1)
+      sum_hatBasis1D_eq_one h01 hN (hx₀_box r.val)
   have h1d : (∑ j : Fin (N + 1), hatBasis1D 0 1 N j (x₀ r₀) * (Real.gridKnot 0 1 N j) ^ 2) =
       1 / (2 * (N : ℝ) ^ 2) := by
     have hcell := sum_hatBasis1D_smul_eq_linearInterp_on_cell h01 hN hN h0_cell
@@ -1280,10 +1285,10 @@ private lemma trilinearGridInterp_coord_sq_midpoint {N : ℕ} (hN : 0 < N) (r₀
   simp_rw [hinner]
   have hfactor : ∀ j : Fin (N + 1),
       (∑ α' : {r : Fin 3 // r ≠ r₀} → Fin (N + 1),
-        (∏ r : {r : Fin 3 // r ≠ r₀}, hatBasis1D 0 1 N (α' r) (x₀ r.1)) *
+        (∏ r : {r : Fin 3 // r ≠ r₀}, hatBasis1D 0 1 N (α' r) (x₀ r.val)) *
           (hatBasis1D 0 1 N j (x₀ r₀) * (Real.gridKnot 0 1 N j) ^ 2)) =
       (∑ α' : {r : Fin 3 // r ≠ r₀} → Fin (N + 1),
-        ∏ r : {r : Fin 3 // r ≠ r₀}, hatBasis1D 0 1 N (α' r) (x₀ r.1)) *
+        ∏ r : {r : Fin 3 // r ≠ r₀}, hatBasis1D 0 1 N (α' r) (x₀ r.val)) *
           (hatBasis1D 0 1 N j (x₀ r₀) * (Real.gridKnot 0 1 N j) ^ 2) := fun j ↦
     (Finset.sum_mul _ _ _).symm
   simp_rw [hfactor, hprod_sum, one_mul, h1d]

@@ -702,22 +702,22 @@ well-founded under `List.kleeneBrouwerLT`. -/
 theorem wellFoundedOn_iff_wellFoundedOn_kleeneBrouwerLT [LinearOrder α] (T : Set (List α)) :
     (toList ⁻¹' T).WellFoundedOn (· < ·) ↔ T.WellFoundedOn kleeneBrouwerLT := by
   let S : Set (KleeneBrouwer α) := toList ⁻¹' T
-  have h_to : ∀ x : S, Acc (fun u v : S ↦ u.1 < v.1) x →
-      Acc (fun u v : T ↦ kleeneBrouwerLT u.1 v.1) ⟨x.1.toList, x.2⟩ := by
+  have h_to : ∀ x : S, Acc (fun u v : S ↦ u.val < v.val) x →
+      Acc (fun u v : T ↦ kleeneBrouwerLT u.val v.val) ⟨x.val.toList, x.property⟩ := by
     intro x hx
     induction hx with
     | intro x _ ih =>
-      exact Acc.intro (r := fun u v : T ↦ kleeneBrouwerLT u.1 v.1) ⟨x.1.toList, x.2⟩
-        (fun u hlt ↦ ih ⟨ofList u.1, u.2⟩ (lt_iff_kleeneBrouwerLT.mpr hlt))
-  have h_of : ∀ y : T, Acc (fun u v : T ↦ kleeneBrouwerLT u.1 v.1) y →
-      Acc (fun u v : S ↦ u.1 < v.1) ⟨ofList y.1, y.2⟩ := by
+      exact Acc.intro (r := fun u v : T ↦ kleeneBrouwerLT u.val v.val) ⟨x.val.toList, x.property⟩
+        (fun u hlt ↦ ih ⟨ofList u.val, u.property⟩ (lt_iff_kleeneBrouwerLT.mpr hlt))
+  have h_of : ∀ y : T, Acc (fun u v : T ↦ kleeneBrouwerLT u.val v.val) y →
+      Acc (fun u v : S ↦ u.val < v.val) ⟨ofList y.val, y.property⟩ := by
     intro y hy
     induction hy with
     | intro y _ ih =>
-      exact Acc.intro (r := fun u v : S ↦ u.1 < v.1) ⟨ofList y.1, y.2⟩
-        (fun u hlt ↦ ih ⟨u.1.toList, u.2⟩ (lt_iff_kleeneBrouwerLT.mp hlt))
-  exact ⟨fun ⟨h⟩ ↦ ⟨fun y ↦ h_to ⟨ofList y.1, y.2⟩ (h _)⟩,
-    fun ⟨h⟩ ↦ ⟨fun x ↦ h_of ⟨x.1.toList, x.2⟩ (h _)⟩⟩
+      exact Acc.intro (r := fun u v : S ↦ u.val < v.val) ⟨ofList y.val, y.property⟩
+        (fun u hlt ↦ ih ⟨u.val.toList, u.property⟩ (lt_iff_kleeneBrouwerLT.mp hlt))
+  exact ⟨fun ⟨h⟩ ↦ ⟨fun y ↦ h_to ⟨ofList y.val, y.property⟩ (h _)⟩,
+    fun ⟨h⟩ ↦ ⟨fun x ↦ h_of ⟨x.val.toList, x.property⟩ (h _)⟩⟩
 
 end KleeneBrouwer
 

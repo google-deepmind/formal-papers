@@ -3,15 +3,16 @@ module
 public import PaperLib.Analysis.Matrix.Perturbation
 public import PaperLib.Analysis.Matrix.SingularSubspacePerturbation
 public import PaperLib.Probability.EmpiricalProcess.ExpPowerOrlicz
+public import PaperLib.Probability.Moments.SecondMomentMatrix
 public import PaperLib.Statistics.Whitening.Basic
-public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+public import TauCeti.Analysis.Matrix.SampleSecondMoment
+public import TauCeti.Probability.Distributions.Gaussian.Transforms
 
 import PaperLib.Probability.GaussianTail.MillsRatio
 import PaperLib.Statistics.HighDimensional.SubgaussianMatrixRIP
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.MeasureTheory.Integral.Layercake
 import Mathlib.Probability.Independence.Integration
-import TauCeti.Probability.Distributions.Gaussian.Transforms
 
 /-!
 # Sub-Gaussian Tail Vectors, Non-Centered Second-Moment Concentration, and Matrix-Inverse Stability
@@ -29,7 +30,8 @@ infrastructure on `EuclideanSpace ℝ (Fin d)` and finite real matrices:
    integrability, and centered product Orlicz bound
    `eLuxemburgNorm (expPowerYoung 1) ≤ ENNReal.ofReal (6 * K_X * K_Y)`.
 3. **Non-centered empirical second-moment concentration**: definitions of `empCrossSecondMoment`,
-   `popCrossSecondMoment`, `empSecondMoment`, and `popSecondMoment`, Bernstein + $(1/4)$-net
+   `popCrossSecondMoment`, `empSecondMoment` (via `TauCeti.sampleSecondMoment`), and
+   `popSecondMoment` (via `ProbabilityTheory.secondMomentMatrix`), Bernstein + $(1/4)$-net
    spectral-norm concentration `subgaussian_crossMoment_tail` (constant `432`),
    `subgaussian_secondMoment_tail` (constant `864`), and whitened covariance concentration
    `subgaussian_secondMoment_whitened_tail` (Vershynin Exercise 4.7.3).
@@ -63,9 +65,14 @@ infrastructure on `EuclideanSpace ℝ (Fin d)` and finite real matrices:
   `Matrix.spectralNorm_inv_le_two_mul_of_sub_le`,
   `Matrix.spectralNorm_inv_mul_sub_inv_mul_le`.
 - `ProbabilityTheory.exists_nontrivial_isSubgaussianTailVec_and_not`.
+
+## References
+
+* Ethan Levien, *EM-based iterations for multiple instance learning on a query-value model*,
+  arXiv:2607.17404 (2026) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 noncomputable section
 
 open MeasureTheory Filter Real Set
@@ -81,6 +88,7 @@ section SubgaussianTailVec
 parameter $K > 0$ under $P$ (`IsSubgaussianTailVec X K P`) if every unit-sphere projection
 $\langle X, u \rangle$ obeys $P^{\mathrm{real}}(|\langle X, u \rangle| > t) \le 2 e^{-(t/K)^2}$
 for all $t \ge 0$ (without assuming zero mean). -/
+@[expose]
 def IsSubgaussianTailVec {Ω : Type*} [MeasurableSpace Ω] {d : ℕ}
     (X : Ω → EuclideanSpace ℝ (Fin d)) (K : ℝ) (P : Measure Ω) : Prop :=
   0 < K ∧ ∀ u : EuclideanSpace ℝ (Fin d), ‖u‖ = 1 → ∀ t : ℝ, 0 ≤ t →
@@ -634,6 +642,7 @@ end OrliczMomentBridges
 section SecondMomentConcentration
 
 /-- Empirical cross second-moment matrix `m⁻¹ • ∑ k, X_k Y_kᵀ`. -/
+@[expose]
 def empCrossSecondMoment {Ω : Type*} {m d₁ d₂ : ℕ}
     (X : Fin m → Ω → EuclideanSpace ℝ (Fin d₁))
     (Y : Fin m → Ω → EuclideanSpace ℝ (Fin d₂)) (ω : Ω) : Matrix (Fin d₁) (Fin d₂) ℝ :=
@@ -655,19 +664,22 @@ theorem empCrossSecondMoment_apply {Ω : Type*} {m d₁ d₂ : ℕ}
     empCrossSecondMoment X Y ω i j = (m : ℝ)⁻¹ * ∑ k : Fin m, (X k ω).ofLp i * (Y k ω).ofLp j := by
   simp [empCrossSecondMoment_def, Matrix.smul_apply, Matrix.sum_apply, Matrix.vecMulVec_apply]
 
-/-- Population cross second-moment matrix `m⁻¹ • ∑ k, 𝔼[X_k Y_kᵀ]`. -/
+/-- Population cross second-moment matrix `m⁻¹ • ∑ k, 𝔼[X_k Y_kᵀ]`, factored onto
+`ProbabilityTheory.crossSecondMomentMatrix`. -/
+@[expose]
 def popCrossSecondMoment {Ω : Type*} [MeasurableSpace Ω] {m d₁ d₂ : ℕ}
     (X : Fin m → Ω → EuclideanSpace ℝ (Fin d₁))
     (Y : Fin m → Ω → EuclideanSpace ℝ (Fin d₂)) (P : Measure Ω) : Matrix (Fin d₁) (Fin d₂) ℝ :=
-  (m : ℝ)⁻¹ • ∑ k : Fin m, Matrix.of fun i j ↦ ∫ ω, (X k ω).ofLp i * (Y k ω).ofLp j ∂P
+  (m : ℝ)⁻¹ • ∑ k : Fin m, crossSecondMomentMatrix P (X k) (Y k)
 
 /-- Definitional expansion of `ProbabilityTheory.popCrossSecondMoment`. -/
 lemma popCrossSecondMoment_def {Ω : Type*} [MeasurableSpace Ω] {m d₁ d₂ : ℕ}
     (X : Fin m → Ω → EuclideanSpace ℝ (Fin d₁))
     (Y : Fin m → Ω → EuclideanSpace ℝ (Fin d₂)) (P : Measure Ω) :
     popCrossSecondMoment X Y P =
-      (m : ℝ)⁻¹ • ∑ k : Fin m, Matrix.of fun i j ↦ ∫ ω, (X k ω).ofLp i * (Y k ω).ofLp j ∂P :=
-  rfl
+      (m : ℝ)⁻¹ • ∑ k : Fin m, Matrix.of fun i j ↦ ∫ ω, (X k ω).ofLp i * (Y k ω).ofLp j ∂P := by
+  ext i j
+  simp [popCrossSecondMoment, crossSecondMomentMatrix_apply, Matrix.sum_apply]
 
 /-- Entrywise evaluation of `ProbabilityTheory.popCrossSecondMoment`. -/
 @[simp, grind =]
@@ -678,47 +690,56 @@ theorem popCrossSecondMoment_apply {Ω : Type*} [MeasurableSpace Ω] {m d₁ d�
       (m : ℝ)⁻¹ * ∑ k : Fin m, ∫ ω, (X k ω).ofLp i * (Y k ω).ofLp j ∂P := by
   simp [popCrossSecondMoment_def, Matrix.smul_apply, Matrix.sum_apply]
 
-/-- Empirical second-moment matrix `m⁻¹ • ∑ k, X_k X_kᵀ`. -/
+/-- Empirical second-moment matrix `m⁻¹ • ∑ k, X_k X_kᵀ`, factored onto
+`TauCeti.sampleSecondMoment`. -/
+@[expose]
 def empSecondMoment {Ω : Type*} {m d : ℕ}
     (X : Fin m → Ω → EuclideanSpace ℝ (Fin d)) (ω : Ω) : Matrix (Fin d) (Fin d) ℝ :=
-  empCrossSecondMoment X X ω
+  TauCeti.sampleSecondMoment (fun k ↦ (X k ω).ofLp)
 
 /-- Definitional expansion of `ProbabilityTheory.empSecondMoment`. -/
 lemma empSecondMoment_def {Ω : Type*} {m d : ℕ}
     (X : Fin m → Ω → EuclideanSpace ℝ (Fin d)) (ω : Ω) :
-    empSecondMoment X ω = empCrossSecondMoment X X ω :=
-  rfl
+    empSecondMoment X ω = empCrossSecondMoment X X ω := by
+  ext i j
+  simp [empSecondMoment, empCrossSecondMoment, TauCeti.sampleSecondMoment_apply,
+    TauCeti.finiteMean_eq_inv_smul_sum, Matrix.sum_apply, Matrix.vecMulVec_apply]
 
 /-- Entrywise evaluation of `ProbabilityTheory.empSecondMoment`. -/
 @[simp, grind =]
 theorem empSecondMoment_apply {Ω : Type*} {m d : ℕ}
     (X : Fin m → Ω → EuclideanSpace ℝ (Fin d)) (ω : Ω) (i j : Fin d) :
-    empSecondMoment X ω i j = (m : ℝ)⁻¹ * ∑ k : Fin m, (X k ω).ofLp i * (X k ω).ofLp j :=
-  empCrossSecondMoment_apply X X ω i j
+    empSecondMoment X ω i j = (m : ℝ)⁻¹ * ∑ k : Fin m, (X k ω).ofLp i * (X k ω).ofLp j := by
+  rw [empSecondMoment_def]
+  exact empCrossSecondMoment_apply X X ω i j
 
-/-- Population second-moment matrix `m⁻¹ • ∑ k, 𝔼[X_k X_kᵀ]`. -/
+/-- Population second-moment matrix `m⁻¹ • ∑ k, 𝔼[X_k X_kᵀ]`, factored onto
+`ProbabilityTheory.secondMomentMatrix`. -/
+@[expose]
 def popSecondMoment {Ω : Type*} [MeasurableSpace Ω] {m d : ℕ}
     (X : Fin m → Ω → EuclideanSpace ℝ (Fin d)) (P : Measure Ω) : Matrix (Fin d) (Fin d) ℝ :=
-  popCrossSecondMoment X X P
+  (m : ℝ)⁻¹ • ∑ k : Fin m, secondMomentMatrix P (X k)
 
 /-- Definitional expansion of `ProbabilityTheory.popSecondMoment`. -/
 lemma popSecondMoment_def {Ω : Type*} [MeasurableSpace Ω] {m d : ℕ}
     (X : Fin m → Ω → EuclideanSpace ℝ (Fin d)) (P : Measure Ω) :
-    popSecondMoment X P = popCrossSecondMoment X X P :=
-  rfl
+    popSecondMoment X P = popCrossSecondMoment X X P := by
+  simp only [popSecondMoment, popCrossSecondMoment,
+    secondMomentMatrix_eq_crossSecondMomentMatrix_self]
 
 /-- Entrywise evaluation of `ProbabilityTheory.popSecondMoment`. -/
 @[simp, grind =]
 theorem popSecondMoment_apply {Ω : Type*} [MeasurableSpace Ω] {m d : ℕ}
     (X : Fin m → Ω → EuclideanSpace ℝ (Fin d)) (P : Measure Ω) (i j : Fin d) :
-    popSecondMoment X P i j = (m : ℝ)⁻¹ * ∑ k : Fin m, ∫ ω, (X k ω).ofLp i * (X k ω).ofLp j ∂P :=
-  popCrossSecondMoment_apply X X P i j
+    popSecondMoment X P i j = (m : ℝ)⁻¹ * ∑ k : Fin m, ∫ ω, (X k ω).ofLp i * (X k ω).ofLp j ∂P := by
+  rw [popSecondMoment_def]
+  exact popCrossSecondMoment_apply X X P i j
 
 private lemma log_nine_lt_three_cov : Real.log 9 < 3 := by
   rw [Real.log_lt_iff_lt_exp (by norm_num : (0 : ℝ) < 9)]
   have h3 : (2.71 : ℝ) ^ 3 < Real.exp 3 :=
     (pow_lt_pow_left₀ (by linarith [Real.exp_one_gt_d9] : (2.71 : ℝ) < Real.exp 1)
-      (by norm_num) (by norm_num)).trans_eq (by rw [← Real.exp_nat_mul]; norm_num)
+      (by norm_num) (by norm_num)).trans_eq (by rw [← exp_natCast_mul]; norm_num)
   linarith [show (9 : ℝ) < (2.71 : ℝ) ^ 3 by norm_num]
 
 private lemma measurable_inner_right_vec {Ω : Type*} [MeasurableSpace Ω] {d : ℕ}
@@ -951,7 +972,7 @@ theorem subgaussian_crossMoment_tail {Ω : Type*} [MeasurableSpace Ω] {m d₁ d
               rw [Finset.card_product, Nat.cast_mul, pow_add]
               exact mul_le_mul hN₁_card hN₂_card (Nat.cast_nonneg _) (by positivity)
         _ = (9 * Real.exp (-3)) ^ (d₁ + d₂) * (2 * Real.exp (-δ)) := by
-              rw [mul_pow, ← Real.exp_nat_mul]
+              rw [mul_pow, ← exp_natCast_mul]
               have h_exp : Real.exp (-x) = Real.exp (-3 * (d₁ + d₂ : ℝ)) * Real.exp (-δ) := by
                 rw [← Real.exp_add]; congr 1; dsimp only [x]; ring
               have h_cast : ((d₁ + d₂ : ℕ) : ℝ) * (-3) = -3 * (d₁ + d₂ : ℝ) := by push_cast; ring
@@ -1013,8 +1034,10 @@ theorem subgaussian_secondMoment_tail {Ω : Type*} [MeasurableSpace Ω] {m d : �
   have hsub : {ω | 864 * K ^ 2 * (Real.sqrt ((d + δ) / m) + (d + δ) / m) <
         Matrix.spectralNorm (empSecondMoment X ω - popSecondMoment X P)} ⊆
       {ω | 432 * K * K * (Real.sqrt ((d + d + δ) / m) + (d + d + δ) / m) <
-        Matrix.spectralNorm (empCrossSecondMoment X X ω - popCrossSecondMoment X X P)} :=
-    fun ω hω ↦ hle_thresh.trans_lt hω
+        Matrix.spectralNorm (empCrossSecondMoment X X ω - popCrossSecondMoment X X P)} := by
+    intro ω hω
+    rw [Set.mem_ofPred_eq, ← empSecondMoment_def, ← popSecondMoment_def]
+    exact hle_thresh.trans_lt hω
   exact (measureReal_mono hsub).trans_lt hcross
 
 private lemma vecMulVec_toEuclideanLin {d : ℕ} (S : Matrix (Fin d) (Fin d) ℝ)

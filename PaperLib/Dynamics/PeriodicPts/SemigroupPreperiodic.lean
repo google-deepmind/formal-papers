@@ -8,7 +8,7 @@ import Mathlib.Data.Set.Finite.Basic
 # Endomorphism Word Semigroups and Semigroup Preperiodicity
 
 This module formalizes composite word evaluation (`Dynamics.evalWord`) for families of self-maps
-$\phi : \alpha \to (V \to V)$, the generated endomorphism semigroup (`Dynamics.generatedSemigroup`)
+$\phi: \alpha \to (V \to V)$, the generated endomorphism semigroup (`Dynamics.generatedSemigroup`)
 and its word-length filtrations (`Dynamics.mapsOfLength`, `Dynamics.mapsOfLengthLe`), total
 semigroup orbits (`Dynamics.semigroupOrbit`), free endomorphism semigroups
 (`Dynamics.IsFreeSemigroup`), and semigroup preperiodic and map-preperiodic points
@@ -30,10 +30,10 @@ $\mathbb{N}$ and $\mathbb{Z}$.
   map-preperiodicity, equivalence under freeness, and single-map preperiodic inclusion.
 
 ## Source correspondence
-- Section `\label{sec:semigroup-preperiodic-ping-pong}`: `Dynamics.evalWord`,
+- Section: `Dynamics.evalWord`,
   `Dynamics.generatedSemigroup`, `Dynamics.semigroupOrbit`, `Dynamics.IsFreeSemigroup`,
   `Dynamics.IsPreperiodic`, `Dynamics.IsPreperiodicMap`
-- Definition `\label{def:word-semigroup-and-preperiodicity}`: `Dynamics.evalWord`,
+- Definition: `Dynamics.evalWord`,
   `Dynamics.evalWord_def`, `Dynamics.evalWord_nil`, `Dynamics.evalWord_nil_apply`,
   `Dynamics.evalWord_cons`, `Dynamics.evalWord_cons_apply`, `Dynamics.evalWord_singleton`,
   `Dynamics.evalWord_singleton_apply`, `Dynamics.generatedSemigroup`,
@@ -44,7 +44,7 @@ $\mathbb{N}$ and $\mathbb{Z}$.
   `Dynamics.IsFreeSemigroup`, `Dynamics.isFreeSemigroup_def`, `Dynamics.isFreeSemigroup_iff`,
   `Dynamics.IsPreperiodic`, `Dynamics.isPreperiodic_def`, `Dynamics.isPreperiodic_iff`,
   `Dynamics.IsPreperiodicMap`, `Dynamics.isPreperiodicMap_def`, `Dynamics.isPreperiodicMap_iff`
-- Theorem `\label{thm:word-semigroup-and-preperiodicity}`: `Dynamics.evalWord_append`,
+- Theorem: `Dynamics.evalWord_append`,
   `Dynamics.evalWord_append_apply`, `Dynamics.evalWord_replicate`,
   `Dynamics.evalWord_replicate_apply`, `Dynamics.evalWord_mem_generatedSemigroup`,
   `Dynamics.id_mem_generatedSemigroup`, `Dynamics.apply_mem_generatedSemigroup`,

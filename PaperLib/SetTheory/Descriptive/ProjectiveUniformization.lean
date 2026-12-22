@@ -40,6 +40,11 @@ relation-uniformization predicate `Descriptive.IsUniformization` and projective 
   `Descriptive.not_pointclassUniformization_isOpen_real_nat`,
   `Descriptive.not_pointclassUniformization_isClosed_real_bool`: unconditional positive base cases
   and negative sharpness counterexamples proved under standard Lean axioms.
+
+## References
+
+* Patrick Lutz, Benjamin Siskind, *Part 1 of Martin's Conjecture for order-preserving and
+  measure-preserving functions*, arXiv:2305.19646 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -251,7 +256,7 @@ theorem pointclassUniformization_isProjectiveSet_of_countable_right {X : Type u}
     obtain ⟨n, hn, hRn⟩ := hR
     let slice : ℕ → Set (X × Y) := fun k ↦
       (R ∩ (Prod.snd ⁻¹' {e k})) ∩
-        ⋂ j : Fin k, (fun p : X × Y ↦ (p.1, e j.1)) ⁻¹' Rᶜ
+        ⋂ j : Fin k, (fun p : X × Y ↦ (p.1, e j.val)) ⁻¹' Rᶜ
     let P_star : Set (X × Y) := ⋃ k : ℕ, slice k
     have hslice_proj : ∀ k : ℕ, IsProjectiveSigma (n + 1) (slice k) := fun k ↦ by
       have hR_succ : IsProjectiveSigma (n + 1) R := hRn.mono_succ
@@ -260,8 +265,8 @@ theorem pointclassUniformization_isProjectiveSet_of_countable_right {X : Type u}
       have hEq_succ : IsProjectiveSigma (n + 1) (Prod.snd ⁻¹' ({e k} : Set Y) : Set (X × Y)) :=
         hEq_closed.isProjectiveSigma_one.mono (Nat.le_add_left 1 n)
       have hprev : ∀ j : Fin k,
-          IsProjectiveSigma (n + 1) ((fun p : X × Y ↦ (p.1, e j.1)) ⁻¹' Rᶜ) := fun j ↦ by
-        have hcont : Continuous (fun p : X × Y ↦ (p.1, e j.1)) :=
+          IsProjectiveSigma (n + 1) ((fun p : X × Y ↦ (p.1, e j.val)) ⁻¹' Rᶜ) := fun j ↦ by
+        have hcont : Continuous (fun p : X × Y ↦ (p.1, e j.val)) :=
           continuous_fst.prodMk continuous_const
         exact (hRn.isProjectivePi_compl.preimage hcont).isProjectiveSigma_succ hn
       exact (hR_succ.inter hEq_succ).inter (IsProjectiveSigma.iInter hprev)
@@ -276,7 +281,7 @@ theorem pointclassUniformization_isProjectiveSet_of_countable_right {X : Type u}
       let m := Nat.find hex
       have hm : (x, e m) ∈ R := Nat.find_spec hex
       refine ⟨e m, mem_iUnion.mpr ⟨m, ⟨hm, rfl⟩, mem_iInter.mpr fun j ↦ ?_⟩⟩
-      exact Nat.find_min hex j.2
+      exact Nat.find_min hex j.isLt
     · intro x y₁ y₂ h₁ h₂
       obtain ⟨k₁, ⟨h₁R, h₁eq⟩, h₁min⟩ := mem_iUnion.mp h₁
       obtain ⟨k₂, ⟨h₂R, h₂eq⟩, h₂min⟩ := mem_iUnion.mp h₂

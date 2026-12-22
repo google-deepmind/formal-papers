@@ -21,6 +21,11 @@ $$\mathbb{E}\bigl[\|X_u\|_H^p\bigr]
 
 * `ProbabilityTheory.integral_norm_rpow_le_setIntegral_of_bounded`: $L^p$ ($p > 2$) Itô moment
   inequality for uniformly bounded cylindrical Hilbert–Schmidt Wiener integrals.
+
+## References
+
+* Georgy Chargaziya, Alexei Daletskii, *Stochastic differential equations in a scale of Hilbert
+  spaces 2. Global solutions*, arXiv:2107.11875 (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -323,7 +328,7 @@ private lemma setIntegral_Icc_eq_sum_dyadic_Ioc {f : ℝ → ℝ} {u : ℝ≥0}
     | zero => simp [s]
     | succ j ih =>
       rw [Finset.sum_range_succ, ← ih (Nat.le_of_succ_le hj)]
-      have hle1 : (0 : ℝ) ≤ (s j : ℝ) := (s j).2
+      have hle1 : (0 : ℝ) ≤ (s j : ℝ) := (s j).val_nonneg
       have hle2 : (s j : ℝ) ≤ (s (j + 1) : ℝ) :=
         NNReal.coe_le_coe.mpr (dyadic_pt_le u (m := m) (Nat.le_succ j))
       have hle3 : (s (j + 1) : ℝ) ≤ (u : ℝ) :=
@@ -366,10 +371,10 @@ private lemma integrable_setIntegral_Ioc_hs_le
   have hIoc := hω.mono_set (Ioc_subset_Icc_self.trans
     (Icc_subset_Icc_right (NNReal.coe_le_coe.mpr hs₂T)))
   have hunion : Ioc (0 : ℝ) (s₂ : ℝ) = Ioc (0 : ℝ) (s₁ : ℝ) ∪ Ioc (s₁ : ℝ) (s₂ : ℝ) :=
-    (Ioc_union_Ioc_eq_Ioc s₁.2 (NNReal.coe_le_coe.mpr hs₁₂)).symm
+    (Ioc_union_Ioc_eq_Ioc s₁.val_nonneg (NNReal.coe_le_coe.mpr hs₁₂)).symm
   rw [hunion, setIntegral_union (Ioc_disjoint_Ioc_of_le le_rfl) measurableSet_Ioc
     (hIoc.mono_set (Ioc_subset_Ioc_right (NNReal.coe_le_coe.mpr hs₁₂)))
-    (hIoc.mono_set (Ioc_subset_Ioc_left s₁.2))]
+    (hIoc.mono_set (Ioc_subset_Ioc_left s₁.val_nonneg))]
   ring
 
 private lemma dyadic_step_expectations_le
@@ -423,7 +428,7 @@ private lemma dyadic_step_expectations_le
     · rintro ⟨h1, h2⟩
       exact ⟨Real.lt_toNNReal_iff_coe_lt.mpr h1, Real.toNNReal_le_iff_le_coe.mpr h2⟩
   have hinter : Ioc (0 : ℝ) (s₂ : ℝ) ∩ Ioc (s₁ : ℝ) (s₂ : ℝ) = Ioc (s₁ : ℝ) (s₂ : ℝ) :=
-    inter_eq_self_of_subset_right (Ioc_subset_Ioc_left s₁.2)
+    inter_eq_self_of_subset_right (Ioc_subset_Ioc_left s₁.val_nonneg)
   constructor
   · let L : Ω → (H →L[ℝ] ℝ) := fun ω ↦ (2 * g' (‖X s₁ ω‖ ^ 2)) • innerSL ℝ (X s₁ ω)
     have hL_meas : StronglyMeasurable[ℱ s₁] L :=
@@ -535,7 +540,7 @@ private lemma dyadic_step_expectations_le
       have hX_Ioc : IntegrableOn (fun r : ℝ ↦ (Ψ r.toNNReal ω).hilbertSchmidtNorm ^ 2)
           (Ioc (s₁ : ℝ) (s₂ : ℝ)) :=
         hXω.mono_set (Ioc_subset_Icc_self.trans
-          (Icc_subset_Icc s₁.2 (NNReal.coe_le_coe.mpr hs₂T)))
+          (Icc_subset_Icc s₁.val_nonneg (NNReal.coe_le_coe.mpr hs₂T)))
       have hmeas_Ioc : MeasurableSet (Ioc (s₁ : ℝ) (s₂ : ℝ)) := measurableSet_Ioc
       have hdom_int : IntegrableOn (fun r : ℝ ↦ (Ioc (s₁ : ℝ) (s₂ : ℝ)).indicator
           (fun r : ℝ ↦ 2 * g'' (‖X s₁ ω‖ ^ 2) * (‖X s₁ ω‖ ^ 2 + ε) *
@@ -632,7 +637,7 @@ private lemma tendsto_dyadic_sup_inc_zero {u : ℝ≥0} {f : ℝ≥0 → H}
   obtain ⟨δ, hδ, hδ_unif⟩ := Metric.uniformContinuousOn_iff.mp hunif (η / 2) (by positivity)
   obtain ⟨M, hM⟩ := (Metric.tendsto_atTop.mp (tendsto_dyadic_step_zero u)) δ hδ
   refine ⟨M, fun m hm ↦ ?_⟩
-  have hstep_nn : (0 : ℝ) ≤ (u : ℝ) / (2 : ℝ) ^ m := div_nonneg u.2 (by positivity)
+  have hstep_nn : (0 : ℝ) ≤ (u : ℝ) / (2 : ℝ) ^ m := div_nonneg u.val_nonneg (by positivity)
   have hstep_lt : (u : ℝ) / (2 : ℝ) ^ m < δ := by
     have h := hM m hm
     rwa [Real.dist_eq, sub_zero, abs_of_nonneg hstep_nn] at h
@@ -688,7 +693,7 @@ private lemma tendsto_dyadic_riemann_weight {u : ℝ≥0} {φ : ℝ≥0 → ℝ}
   obtain ⟨δ, hδ, hδ_unif⟩ := Metric.uniformContinuousOn_iff.mp hunif η hη
   obtain ⟨M, hM⟩ := (Metric.tendsto_atTop.mp (tendsto_dyadic_step_zero u)) δ hδ
   refine ⟨M, fun m hm ↦ ?_⟩
-  have hstep_nn : (0 : ℝ) ≤ (u : ℝ) / (2 : ℝ) ^ m := div_nonneg u.2 (by positivity)
+  have hstep_nn : (0 : ℝ) ≤ (u : ℝ) / (2 : ℝ) ^ m := div_nonneg u.val_nonneg (by positivity)
   have hstep_lt : (u : ℝ) / (2 : ℝ) ^ m < δ := by
     have h := hM m hm
     rwa [Real.dist_eq, sub_zero, abs_of_nonneg hstep_nn] at h
@@ -708,7 +713,7 @@ private lemma tendsto_dyadic_riemann_weight {u : ℝ≥0} {φ : ℝ≥0 → ℝ}
           refine Finset.sum_le_sum fun k hk ↦ ?_
           have hk_lt : k < 2 ^ m := Finset.mem_range.mp hk
           have hsub : Ioc (s m k : ℝ) (s m (k + 1) : ℝ) ⊆ Icc (0 : ℝ) u :=
-            Ioc_subset_Icc_self.trans (Icc_subset_Icc (s m k).2
+            Ioc_subset_Icc_self.trans (Icc_subset_Icc (s m k).val_nonneg
               (NNReal.coe_le_coe.mpr (dyadic_pt_le_end u (Nat.succ_le_of_lt hk_lt))))
           have hw_k := hw.mono_set hsub
           have hφw_k := hφw.mono_set hsub
@@ -716,7 +721,7 @@ private lemma tendsto_dyadic_riemann_weight {u : ℝ≥0} {φ : ℝ≥0 → ℝ}
           refine abs_integral_le_integral_abs.trans
             (setIntegral_mono_on ((hw_k.const_mul _).sub hφw_k).abs (hw_k.const_mul η)
               measurableSet_Ioc fun r hr ↦ ?_)
-          have hr0 : 0 ≤ r := (s m k).2.trans hr.1.le
+          have hr0 : 0 ≤ r := (s m k).val_nonneg.trans hr.1.le
           have hru : r.toNNReal ≤ u := Real.toNNReal_le_iff_le_coe.mpr (hsub hr).2
           have hdist : dist (s m k) r.toNNReal < δ := by
             rw [NNReal.dist_eq, Real.coe_toNNReal r hr0,

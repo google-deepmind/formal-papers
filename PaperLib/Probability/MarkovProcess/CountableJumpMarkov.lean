@@ -31,6 +31,11 @@ shift decompositions, and the deterministic-time Markov property via residual co
   `ProbabilityTheory.MarkJumpProcess.markJumpClockMeasure_postTime_markov`,
   `ProbabilityTheory.MarkJumpProcess.markJumpClockMeasure_postTime_eval_eq`: deterministic-time
   continuous-time Markov factorization via residual competing clocks.
+
+## References
+
+* Felipe Penafiel, Kádmo Laxa, *Metastability and phase transition in a social network model
+  with multiple opinions*, arXiv:2607.19651 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -68,7 +73,7 @@ private theorem map_step_prod_shiftJumpClock {ι : Type v} :
     Prod.map (fun p ↦ p 0) id
   have hψ : Measurable ψ := (measurable_pi_apply 0).prodMap measurable_id
   have hpre : Measurable fun ω : JumpClockSpace ι ↦ fun j : Fin 1 ↦ ω j :=
-    Measurable.of_eval fun j : Fin 1 ↦ measurable_pi_apply j.1
+    Measurable.of_eval fun j : Fin 1 ↦ measurable_pi_apply j.val
   rw [show (fun ω : JumpClockSpace ι ↦ (ω 0, shiftJumpClock 1 ω)) =
       ψ ∘ (fun ω ↦ (fun j : Fin 1 ↦ ω j, shiftJumpClock 1 ω)) from rfl,
     ← Measure.map_map hψ (hpre.prodMk (measurable_shiftJumpClock 1)),
@@ -103,7 +108,7 @@ private theorem map_prefix_step_tail {ι : Type v} (m : ℕ) :
   have hψ : Measurable ψ := measurable_id.prodMap
     ((measurable_pi_apply 0).prodMk (measurable_shiftJumpClock 1))
   have hpre : Measurable fun ω : JumpClockSpace ι ↦ fun j : Fin m ↦ ω j :=
-    Measurable.of_eval fun j : Fin m ↦ measurable_pi_apply j.1
+    Measurable.of_eval fun j : Fin m ↦ measurable_pi_apply j.val
   have hcomp : (fun ω : JumpClockSpace ι ↦
       (fun j : Fin m ↦ ω j, (ω m, shiftJumpClock (m + 1) ω))) =
       ψ ∘ fun ω ↦ (fun j : Fin m ↦ ω j, shiftJumpClock m ω) := by
@@ -219,26 +224,27 @@ theorem markJumpClockMeasure_stepPred_geom (Inv : Set S) (P : S → ι → Prop)
 
 private noncomputable def blockMinClock (K : ℕ) [NeZero K] (k : ℕ)
     (ω : JumpClockSpace ι) : ℝ :=
-  (Finset.univ : Finset (Fin K × ι)).inf' Finset.univ_nonempty fun p ↦ ω (k * K + p.1.1) p.2
+  (Finset.univ : Finset (Fin K × ι)).inf' Finset.univ_nonempty fun p ↦ ω (k * K + p.1.val) p.2
 
 private theorem measurable_blockMinClock (K : ℕ) [NeZero K] (k : ℕ) :
     Measurable (blockMinClock (ι := ι) K k) := by
   classical
   have hmeas : ∀ s : Finset (Fin K × ι), ∀ hs : s.Nonempty,
-      Measurable fun ω : JumpClockSpace ι ↦ s.inf' hs fun p ↦ ω (k * K + p.1.1) p.2 := fun s ↦ by
+      Measurable fun ω : JumpClockSpace ι ↦ s.inf' hs fun p ↦ ω (k * K + p.1.val) p.2 := fun s ↦ by
     induction s using Finset.cons_induction with
     | empty => intro hs; exact absurd hs Finset.not_nonempty_empty
     | cons a s ha ih =>
       intro _; rcases s.eq_empty_or_nonempty with rfl | hsne
       · rw [show (fun ω : JumpClockSpace ι ↦ (Finset.cons a ∅ ha).inf' _
-            fun p ↦ ω (k * K + p.1.1) p.2) = fun ω ↦ ω (k * K + a.1.1) a.2 by
+            fun p ↦ ω (k * K + p.1.val) p.2) = fun ω ↦ ω (k * K + a.1.val) a.2 by
           ext ω; simp]
-        exact (measurable_pi_apply a.2).comp (measurable_pi_apply (k * K + a.1.1))
+        exact (measurable_pi_apply a.2).comp (measurable_pi_apply (k * K + a.1.val))
       · rw [show (fun ω : JumpClockSpace ι ↦ (Finset.cons a s ha).inf' _
-            fun p ↦ ω (k * K + p.1.1) p.2) =
-            fun ω ↦ min (ω (k * K + a.1.1) a.2) (s.inf' hsne fun p ↦ ω (k * K + p.1.1) p.2) by
-          ext ω; exact Finset.inf'_cons (f := fun p : Fin K × ι ↦ ω (k * K + p.1.1) p.2) hsne]
-        exact ((measurable_pi_apply a.2).comp (measurable_pi_apply (k * K + a.1.1))).min (ih hsne)
+            fun p ↦ ω (k * K + p.1.val) p.2) =
+            fun ω ↦ min (ω (k * K + a.1.val) a.2) (s.inf' hsne fun p ↦ ω (k * K + p.1.val) p.2) by
+          ext ω; exact Finset.inf'_cons (f := fun p : Fin K × ι ↦ ω (k * K + p.1.val) p.2) hsne]
+        exact ((measurable_pi_apply a.2).comp
+          (measurable_pi_apply (k * K + a.1.val))).min (ih hsne)
   exact hmeas Finset.univ Finset.univ_nonempty
 
 private theorem isPrefixMeasurableSet_blockMinClock_lt (K : ℕ) [NeZero K] :
@@ -278,7 +284,7 @@ private theorem markJumpClockMeasure_one_le_blockMinClock (K : ℕ) [NeZero K] :
     simp only [Set.mem_ofPred_eq, blockMinClock, Finset.le_inf'_iff, Finset.mem_univ,
       forall_true_left, Prod.forall, zero_mul, zero_add, Set.mem_pi, Finset.mem_coe,
       Finset.mem_range, Set.mem_Ici, B]
-    exact ⟨fun h n hn i ↦ h ⟨n, hn⟩ i, fun h j i ↦ h j.1 j.isLt i⟩
+    exact ⟨fun h n hn i ↦ h ⟨n, hn⟩ i, fun h j i ↦ h j.val j.isLt i⟩
   rw [hpi_eq, markJumpClockMeasure_def,
     Measure.infinitePi_pi (μ := fun _ : ℕ ↦ jumpClockStepMeasure ι) (s := Finset.range K)
       (t := fun _ ↦ B) fun _ _ ↦ hB_meas]
@@ -295,10 +301,10 @@ private theorem markJumpClockMeasure_one_le_blockMinClock (K : ℕ) [NeZero K] :
         simp
       exact hc.trans hsub
     simp_rw [hexp1, Finset.prod_const, Finset.card_univ,
-      ← ENNReal.ofReal_pow (Real.exp_nonneg _), ← Real.exp_nat_mul]
+      ← ENNReal.ofReal_pow (Real.exp_nonneg _), ← Real.exp_natCast_mul]
     simp
   rw [Finset.prod_const, Finset.card_range, hstep,
-    ← ENNReal.ofReal_pow (Real.exp_nonneg _), ← Real.exp_nat_mul]
+    ← ENNReal.ofReal_pow (Real.exp_nonneg _), ← Real.exp_natCast_mul]
   congr 2; push_cast; ring
 
 /-- Almost-sure non-explosivity from blockwise bounded winning rates: if `1 ≤ K` and `0 < Λ`
@@ -326,12 +332,12 @@ theorem ae_explosionTime_eq_top_of_block_rate_le {K : ℕ} (hK : 1 ≤ K) {Λ : 
       blockMinClock (ι := ι) K (j + 1) ω =
         blockMinClock (ι := ι) K j (shiftJumpClock K ω) := fun j ω ↦ by
     dsimp [blockMinClock]; simp_rw [shiftJumpClock_apply]; congr 1; ext q
-    rw [show (j + 1) * K + q.1.1 = j * K + q.1.1 + K by ring]
+    rw [show (j + 1) * K + q.1.val = j * K + q.1.val + K by ring]
   have hblock_shift_mul : ∀ k₀ j : ℕ, ∀ ω : JumpClockSpace ι,
       blockMinClock (ι := ι) K (k₀ + j) ω =
         blockMinClock (ι := ι) K j (shiftJumpClock (k₀ * K) ω) := fun k₀ j ω ↦ by
     dsimp [blockMinClock]; simp_rw [shiftJumpClock_apply]; congr 1; ext q
-    rw [show (k₀ + j) * K + q.1.1 = j * K + q.1.1 + k₀ * K by ring]
+    rw [show (k₀ + j) * K + q.1.val = j * K + q.1.val + k₀ * K by ring]
   have hfail_tail : ∀ k₀ n : ℕ,
       markJumpClockMeasure ι (⋂ j ∈ Finset.range n,
         {ω : JumpClockSpace ι | blockMinClock (ι := ι) K (k₀ + j) ω < 1}) =
@@ -402,7 +408,7 @@ theorem ae_explosionTime_eq_top_of_block_rate_le {K : ℕ} (hK : 1 ≤ K) {Λ : 
       have hm_lt : m - k * K < K := by omega
       have hmin_le : blockMinClock K k ω ≤ ω m (M.markAtStep u ω m) := by
         rw [blockMinClock]
-        convert Finset.inf'_le (fun q : Fin K × ι ↦ ω (k * K + q.1.1) q.2)
+        convert Finset.inf'_le (fun q : Fin K × ι ↦ ω (k * K + q.1.val) q.2)
           (Finset.mem_univ (⟨m - k * K, hm_lt⟩, M.markAtStep u ω m))
       have hωm_nn : 0 ≤ ω m (M.markAtStep u ω m) := (hpos _ _).le
       exact (div_le_div_of_nonneg_right hmin_le hΛ.le).trans
@@ -604,10 +610,10 @@ theorem markJumpClockMeasure_hittingTime_gt_of_prefix_hit (u : S) (θ L : Set S)
   classical
   let stateOfMarks : (Fin K → ι) → S := fun σ ↦ Fin.foldl K (fun s j ↦ M.step (σ j) s) u
   have hmarks_const : ∀ (σ : Fin K → ι) (ω : JumpClockSpace ι),
-      (∀ j : Fin K, M.markAtStep u ω j.1 = σ j) → M.stateAtStep u ω K = stateOfMarks σ := by
+      (∀ j : Fin K, M.markAtStep u ω j.val = σ j) → M.stateAtStep u ω K = stateOfMarks σ := by
     intro σ ω hσ
     have hgen : ∀ (k : ℕ) (hk : k ≤ K), M.stateAtStep u ω k =
-        Fin.foldl k (fun s (j : Fin k) ↦ M.step (σ ⟨j.1, j.2.trans_le hk⟩) s) u := fun k ↦ by
+        Fin.foldl k (fun s (j : Fin k) ↦ M.step (σ ⟨j.val, j.isLt.trans_le hk⟩) s) u := fun k ↦ by
       induction k with
       | zero => intro _; simp
       | succ k ih =>
@@ -616,23 +622,23 @@ theorem markJumpClockMeasure_hittingTime_gt_of_prefix_hit (u : S) (θ L : Set S)
         have hmk : M.stepMark (M.stateAtStep u ω k) (ω k) = σ ⟨k, hk⟩ := by
           simpa [markAtStep_apply] using hσ ⟨k, hk⟩
         have hmk' : M.stepMark (Fin.foldl k
-            (fun s (j : Fin k) ↦ M.step (σ ⟨j.1, j.2.trans_le (Nat.le_of_succ_le hk)⟩) s) u)
+            (fun s (j : Fin k) ↦ M.step (σ ⟨j.val, j.isLt.trans_le (Nat.le_of_succ_le hk)⟩) s) u)
             (ω k) = σ ⟨k, hk⟩ := by
           simpa [ih (Nat.le_of_succ_le hk)] using hmk
         simp [hmk']
     simpa [stateOfMarks] using hgen K le_rfl
   let Fσ : (Fin K → ι) → Set (JumpClockSpace ι) := fun σ ↦
-    F ∩ ⋂ j : Fin K, {ω | M.markAtStep u ω j.1 = σ j}
+    F ∩ ⋂ j : Fin K, {ω | M.markAtStep u ω j.val = σ j}
   have hF_union : F = ⋃ σ ∈ (Finset.univ : Finset (Fin K → ι)), Fσ σ := by
     ext ω
     simp only [Set.mem_iUnion, Finset.mem_univ, Set.mem_inter_iff, Set.mem_iInter,
       Set.mem_ofPred_eq, exists_true_left, Fσ]
-    exact ⟨fun h ↦ ⟨fun j ↦ M.markAtStep u ω j.1, h, fun _ ↦ rfl⟩, fun ⟨_, h, _⟩ ↦ h⟩
+    exact ⟨fun h ↦ ⟨fun j ↦ M.markAtStep u ω j.val, h, fun _ ↦ rfl⟩, fun ⟨_, h, _⟩ ↦ h⟩
   have hFσ_pre : ∀ σ, IsPrefixMeasurableSet K (Fσ σ) := fun σ ↦ by
     have hi : IsPrefixMeasurableSet K (⋂ j ∈ (Finset.univ : Finset (Fin K)),
-        {ω : JumpClockSpace ι | M.markAtStep u ω j.1 = σ j}) :=
+        {ω : JumpClockSpace ι | M.markAtStep u ω j.val = σ j}) :=
       isPrefixMeasurableSet_biInter _ fun j _ ↦
-        (M.isPrefixMeasurableSet_step_mark_pred u j.1 (fun _ i ↦ i = σ j)).mono_le j.isLt
+        (M.isPrefixMeasurableSet_step_mark_pred u j.val (fun _ i ↦ i = σ j)).mono_le j.isLt
     simpa [Fσ] using hF.inter hi
   have hdisj : ((Finset.univ : Finset (Fin K → ι)) : Set (Fin K → ι)).PairwiseDisjoint Fσ :=
     fun σ₁ _ σ₂ _ hne ↦ Set.disjoint_left.mpr fun ω h1 h2 ↦ hne (funext fun j ↦ by
@@ -651,7 +657,7 @@ theorem markJumpClockMeasure_hittingTime_gt_of_prefix_hit (u : S) (θ L : Set S)
     simp only [Set.mem_iUnion, Finset.mem_univ, Set.mem_inter_iff, Set.mem_preimage,
       Set.mem_ofPred_eq, exists_true_left, Gσ] at hω
     rcases hω with ⟨σ, ⟨hFω, hmark⟩, hshift⟩
-    have hmarks : ∀ j : Fin K, M.markAtStep u ω j.1 = σ j := fun j ↦ Set.mem_iInter.mp hmark j
+    have hmarks : ∀ j : Fin K, M.markAtStep u ω j.val = σ j := fun j ↦ Set.mem_iInter.mp hmark j
     have hstK := hmarks_const σ ω hmarks
     rw [Set.mem_ofPred_eq, M.hittingTime_eq_jumpTime_add_of_avoid (havoid ω hFω) hpos, hstK]
     exact lt_of_lt_of_le hshift le_add_self
@@ -1125,7 +1131,7 @@ theorem markJumpClockMeasure_postTime_markov (u : S) (θ : Set S) (v : S) {t₀ 
       let ψm : JumpClockSpace ι → (Fin m → ι → ℝ) × ((ι → ℝ) × JumpClockSpace ι) :=
         fun ω ↦ (fun j : Fin m ↦ ω j, (ω m, shiftJumpClock (m + 1) ω))
       have hψm_meas : Measurable ψm :=
-        (Measurable.of_eval fun j : Fin m ↦ measurable_pi_apply j.1).prodMk
+        (Measurable.of_eval fun j : Fin m ↦ measurable_pi_apply j.val).prodMk
           ((measurable_pi_apply m).prodMk (measurable_shiftJumpClock (m + 1)))
       have hae_C : ∀ C : Set (JumpClockSpace ι),
           Em m ∩ M.postTimeClock u t₀ ⁻¹' C =ᵐ[markJumpClockMeasure ι] ψm ⁻¹' HC C := fun C ↦ by

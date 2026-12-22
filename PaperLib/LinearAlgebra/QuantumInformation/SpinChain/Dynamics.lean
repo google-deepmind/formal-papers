@@ -40,6 +40,8 @@ superoperator propagator `superProp`.
 - S. Bravyi, M. B. Hastings, and F. Verstraete, *Lieb–Robinson bounds and the generation of
   correlations and topological quantum order*, Phys. Rev. Lett. **97** (2006), 050401.
   DOI: `10.1103/physrevlett.97.050401`.
+* Christopher L. Baldwin, *Sub-ballistic operator growth in spin chains with heavy-tailed random
+  fields*, arXiv:2409.17242 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -722,10 +724,10 @@ theorem dysonSeriesLeft_apply_mem_of_closed_invariant {E : Type*} [NormedAddComm
     TauCeti.dysonSeriesLeft L u x₀ ∈ M := by
   have : CompleteSpace M := hM.completeSpace_coe
   let LM : ℝ → M →L[ℝ] M := fun r ↦
-    { toFun := fun x ↦ ⟨L r x.1, hinv r x.1 x.2⟩
-      map_add' := fun x y ↦ Subtype.ext (map_add (L r) x.1 y.1)
-      map_smul' := fun c x ↦ Subtype.ext (map_smul (L r) c x.1)
-      cont := ((L r).continuous.comp continuous_subtype_val).subtype_mk _ }
+    { toFun := fun x ↦ ⟨L r x.val, hinv r x.val x.property⟩
+      map_add' := fun x y ↦ Subtype.ext (map_add (L r) x.val y.val)
+      map_smul' := fun c x ↦ Subtype.ext (map_smul (L r) c x.val)
+      cont := ((L r).continuous.comp continuous_subtypeVal).subtype_mk _ }
   have hLM : Continuous LM := by
     rw [continuous_iff_continuousAt]
     intro r₀
@@ -737,10 +739,10 @@ theorem dysonSeriesLeft_apply_mem_of_closed_invariant {E : Type*} [NormedAddComm
     filter_upwards [hL_tend ε hε] with r hr
     rw [dist_eq_norm] at hr ⊢
     refine (ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun y ↦ ?_).trans_lt hr
-    change ‖(L r y.1 - L r₀ y.1 : E)‖ ≤ ‖L r - L r₀‖ * ‖(y.1 : E)‖
+    change ‖(L r y.val - L r₀ y.val : E)‖ ≤ ‖L r - L r₀‖ * ‖(y.val : E)‖
     rw [← sub_apply]
     exact ContinuousLinearMap.le_opNorm _ _
-  let w : ℝ → E := fun v ↦ (TauCeti.dysonSeriesLeft LM v ⟨x₀, hx₀⟩).1
+  let w : ℝ → E := fun v ↦ (TauCeti.dysonSeriesLeft LM v ⟨x₀, hx₀⟩).val
   have hw : ∀ v, HasDerivAt w (L v (w v)) v := by
     intro v
     have h1 := TauCeti.hasDerivAt_dysonSeriesLeft_apply hLM ⟨x₀, hx₀⟩ v
@@ -748,7 +750,7 @@ theorem dysonSeriesLeft_apply_mem_of_closed_invariant {E : Type*} [NormedAddComm
   have heq : w u = TauCeti.dysonSeriesLeft L u x₀ := by
     simpa [w] using TauCeti.eq_dysonSeriesLeft_apply hL hw u
   rw [← heq]
-  exact (TauCeti.dysonSeriesLeft LM u ⟨x₀, hx₀⟩).2
+  exact (TauCeti.dysonSeriesLeft LM u ⟨x₀, hx₀⟩).property
 
 /-- If a closed real subspace $M \subseteq \mathrm{SpinChainOp}\,N\,d$ is invariant under
 $\mathcal{L}_H(r)$ for every $r \in \mathbb{R}$, then $M$ is invariant under $\mathcal{U}_H(t, s)$

@@ -67,6 +67,9 @@ peak-to-mean envelope power ratio (PMEPR) of every constituent sequence by the s
 * J. A. Davis and J. Jedwab, *Peak-to-mean power control in OFDM, Golay complementary sequences,
   and Reed–Muller codes*, IEEE Trans. Inform. Theory **45** (1999), no. 7, 2397–2417,
   doi:10.1109/18.796380.
+* Abhishek Roy, Sudhan Majhi, Subhabrata Paul, *Systematic Construction of Golay Complementary
+  Sets of Arbitrary Lengths and Alphabet Sizes*, arXiv:2405.01421 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -100,38 +103,38 @@ private lemma star_stdAddChar_apply {q : ℕ} [NeZero q] (k : ZMod q) :
   rw [hmul, ← AddChar.map_add_eq_mul, add_neg_cancel, AddChar.map_zero_eq_one]
 
 private lemma sum_fin_sub_eq_sum_ite {L : ℕ} (k : ℕ) (f : Fin L → Fin L → ℂ) :
-    (∑ i : Fin (L - k), f ⟨i.1, by omega⟩ ⟨i.1 + k, by omega⟩) =
-      ∑ u : Fin L, ∑ v : Fin L, if (v.1 : ℤ) - (u.1 : ℤ) = (k : ℤ) then f u v else 0 := by
-  have hinner_pos : ∀ u : Fin L, ∀ h : u.1 + k < L,
-      (∑ v : Fin L, if (v.1 : ℤ) - (u.1 : ℤ) = (k : ℤ) then f u v else 0) =
-        f u ⟨u.1 + k, h⟩ := by
+    (∑ i : Fin (L - k), f ⟨i.val, by omega⟩ ⟨i.val + k, by omega⟩) =
+      ∑ u : Fin L, ∑ v : Fin L, if (v.val : ℤ) - (u.val : ℤ) = (k : ℤ) then f u v else 0 := by
+  have hinner_pos : ∀ u : Fin L, ∀ h : u.val + k < L,
+      (∑ v : Fin L, if (v.val : ℤ) - (u.val : ℤ) = (k : ℤ) then f u v else 0) =
+        f u ⟨u.val + k, h⟩ := by
     intro u h
-    let v₀ : Fin L := ⟨u.1 + k, h⟩
+    let v₀ : Fin L := ⟨u.val + k, h⟩
     rw [Finset.sum_eq_single v₀]
     · simp [v₀]
     · intro v _ hne
-      have hv₀ : (v₀.1 : ℤ) = (u.1 : ℤ) + (k : ℤ) := by simp [v₀]
-      have hdiff : (v.1 : ℤ) - (u.1 : ℤ) ≠ (k : ℤ) := by
+      have hv₀ : (v₀.val : ℤ) = (u.val : ℤ) + (k : ℤ) := by simp [v₀]
+      have hdiff : (v.val : ℤ) - (u.val : ℤ) ≠ (k : ℤ) := by
         intro heq
         exact hne (Fin.ext (by omega))
       simp [hdiff]
     · intro hv₀
       exact absurd (Finset.mem_univ v₀) hv₀
-  have hinner_neg : ∀ u : Fin L, ¬ (u.1 + k < L) →
-      (∑ v : Fin L, if (v.1 : ℤ) - (u.1 : ℤ) = (k : ℤ) then f u v else 0) = 0 := by
+  have hinner_neg : ∀ u : Fin L, ¬ (u.val + k < L) →
+      (∑ v : Fin L, if (v.val : ℤ) - (u.val : ℤ) = (k : ℤ) then f u v else 0) = 0 := by
     intro u h
     refine Finset.sum_eq_zero fun v _ ↦ ?_
-    have hv : v.1 < L := v.2
-    have hdiff : (v.1 : ℤ) - (u.1 : ℤ) ≠ (k : ℤ) := by omega
+    have hv : v.val < L := v.isLt
+    have hdiff : (v.val : ℤ) - (u.val : ℤ) ≠ (k : ℤ) := by omega
     simp [hdiff]
   rw [← Finset.sum_filter_add_sum_filter_not (Finset.univ : Finset (Fin L))
-    (fun u : Fin L ↦ u.1 + k < L)]
+    (fun u : Fin L ↦ u.val + k < L)]
   have hzero :
-      (∑ u ∈ Finset.univ.filter (fun u : Fin L ↦ ¬ (u.1 + k < L)),
-        ∑ v : Fin L, if (v.1 : ℤ) - (u.1 : ℤ) = (k : ℤ) then f u v else 0) = 0 :=
+      (∑ u ∈ Finset.univ.filter (fun u : Fin L ↦ ¬ (u.val + k < L)),
+        ∑ v : Fin L, if (v.val : ℤ) - (u.val : ℤ) = (k : ℤ) then f u v else 0) = 0 :=
     Finset.sum_eq_zero fun u hu ↦ hinner_neg u (Finset.mem_filter.mp hu).2
   rw [hzero, add_zero]
-  refine Finset.sum_bij (fun i _ ↦ (⟨i.1, by omega⟩ : Fin L)) ?_ ?_ ?_ ?_
+  refine Finset.sum_bij (fun i _ ↦ (⟨i.val, by omega⟩ : Fin L)) ?_ ?_ ?_ ?_
   · intro i _
     refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
     dsimp only
@@ -140,12 +143,12 @@ private lemma sum_fin_sub_eq_sum_ite {L : ℕ} (k : ℕ) (f : Fin L → Fin L �
     exact Fin.ext (Fin.mk.inj h)
   · intro u hu
     rcases Finset.mem_filter.mp hu with ⟨_, hu_lt⟩
-    exact ⟨⟨u.1, by omega⟩, Finset.mem_univ _, Fin.ext rfl⟩
+    exact ⟨⟨u.val, by omega⟩, Finset.mem_univ _, Fin.ext rfl⟩
   · intro i _
-    have hik : (⟨i.1, by omega⟩ : Fin L).1 + k < L := by
+    have hik : (⟨i.val, by omega⟩ : Fin L).val + k < L := by
       dsimp only
       omega
-    exact (hinner_pos ⟨i.1, by omega⟩ hik).symm
+    exact (hinner_pos ⟨i.val, by omega⟩ hik).symm
 
 end PrivateHelpers
 
@@ -159,9 +162,9 @@ $\sum_{i=0}^{L - 1 - \tau} a_i \overline{b_{i+\tau}}$ for `0 ≤ τ < L`,
 $\sum_{i=0}^{L - 1 + \tau} a_{i-\tau} \overline{b_i}$ for `-L < τ < 0`, and `0` otherwise. -/
 def aperiodicCrossCorr {L : ℕ} (a b : Fin L → ℂ) (τ : ℤ) : ℂ :=
   if h₁ : 0 ≤ τ ∧ τ < (L : ℤ) then
-    ∑ i : Fin (L - τ.natAbs), a ⟨i.1, by omega⟩ * star (b ⟨i.1 + τ.natAbs, by omega⟩)
+    ∑ i : Fin (L - τ.natAbs), a ⟨i.val, by omega⟩ * star (b ⟨i.val + τ.natAbs, by omega⟩)
   else if h₂ : -(L : ℤ) < τ ∧ τ < 0 then
-    ∑ i : Fin (L - τ.natAbs), a ⟨i.1 + τ.natAbs, by omega⟩ * star (b ⟨i.1, by omega⟩)
+    ∑ i : Fin (L - τ.natAbs), a ⟨i.val + τ.natAbs, by omega⟩ * star (b ⟨i.val, by omega⟩)
   else
     0
 
@@ -169,9 +172,9 @@ def aperiodicCrossCorr {L : ℕ} (a b : Fin L → ℂ) (τ : ℤ) : ℂ :=
 theorem aperiodicCrossCorr_def {L : ℕ} (a b : Fin L → ℂ) :
     aperiodicCrossCorr a b = fun τ : ℤ ↦
       if h₁ : 0 ≤ τ ∧ τ < (L : ℤ) then
-        ∑ i : Fin (L - τ.natAbs), a ⟨i.1, by omega⟩ * star (b ⟨i.1 + τ.natAbs, by omega⟩)
+        ∑ i : Fin (L - τ.natAbs), a ⟨i.val, by omega⟩ * star (b ⟨i.val + τ.natAbs, by omega⟩)
       else if h₂ : -(L : ℤ) < τ ∧ τ < 0 then
-        ∑ i : Fin (L - τ.natAbs), a ⟨i.1 + τ.natAbs, by omega⟩ * star (b ⟨i.1, by omega⟩)
+        ∑ i : Fin (L - τ.natAbs), a ⟨i.val + τ.natAbs, by omega⟩ * star (b ⟨i.val, by omega⟩)
       else
         0 := by
   rfl
@@ -181,9 +184,9 @@ theorem aperiodicCrossCorr_def {L : ℕ} (a b : Fin L → ℂ) :
 theorem aperiodicCrossCorr_apply {L : ℕ} (a b : Fin L → ℂ) (τ : ℤ) :
     aperiodicCrossCorr a b τ =
       if h₁ : 0 ≤ τ ∧ τ < (L : ℤ) then
-        ∑ i : Fin (L - τ.natAbs), a ⟨i.1, by omega⟩ * star (b ⟨i.1 + τ.natAbs, by omega⟩)
+        ∑ i : Fin (L - τ.natAbs), a ⟨i.val, by omega⟩ * star (b ⟨i.val + τ.natAbs, by omega⟩)
       else if h₂ : -(L : ℤ) < τ ∧ τ < 0 then
-        ∑ i : Fin (L - τ.natAbs), a ⟨i.1 + τ.natAbs, by omega⟩ * star (b ⟨i.1, by omega⟩)
+        ∑ i : Fin (L - τ.natAbs), a ⟨i.val + τ.natAbs, by omega⟩ * star (b ⟨i.val, by omega⟩)
       else
         0 := by
   rfl
@@ -192,14 +195,14 @@ theorem aperiodicCrossCorr_apply {L : ℕ} (a b : Fin L → ℂ) (τ : ℤ) :
 theorem aperiodicCrossCorr_of_nonneg {L : ℕ} (a b : Fin L → ℂ) {τ : ℤ}
     (h0 : 0 ≤ τ) (hL : τ < L) :
     aperiodicCrossCorr a b τ =
-      ∑ i : Fin (L - τ.natAbs), a ⟨i.1, by omega⟩ * star (b ⟨i.1 + τ.natAbs, by omega⟩) := by
+      ∑ i : Fin (L - τ.natAbs), a ⟨i.val, by omega⟩ * star (b ⟨i.val + τ.natAbs, by omega⟩) := by
   simp only [aperiodicCrossCorr_apply, h0, hL, and_self, ↓reduceDIte]
 
 /-- Evaluation of `aperiodicCrossCorr a b τ` at negative shifts `-L < τ < 0`. -/
 theorem aperiodicCrossCorr_of_neg {L : ℕ} (a b : Fin L → ℂ) {τ : ℤ}
     (hL : -(L : ℤ) < τ) (h0 : τ < 0) :
     aperiodicCrossCorr a b τ =
-      ∑ i : Fin (L - τ.natAbs), a ⟨i.1 + τ.natAbs, by omega⟩ * star (b ⟨i.1, by omega⟩) := by
+      ∑ i : Fin (L - τ.natAbs), a ⟨i.val + τ.natAbs, by omega⟩ * star (b ⟨i.val, by omega⟩) := by
   have hnot : ¬ (0 ≤ τ ∧ τ < (L : ℤ)) := by omega
   simp only [aperiodicCrossCorr_apply, hnot, ↓reduceDIte, hL, h0, and_self]
 
@@ -229,7 +232,7 @@ theorem aperiodicCrossCorr_eq_zero_of_abs_le {L : ℕ} (a b : Fin L → ℂ) {τ
 `(u, v) : Fin L × Fin L` satisfying `(v : ℤ) - (u : ℤ) = τ`. -/
 theorem aperiodicCrossCorr_eq_sum_ite {L : ℕ} (a b : Fin L → ℂ) (τ : ℤ) :
     aperiodicCrossCorr a b τ =
-      ∑ u : Fin L, ∑ v : Fin L, if (v.1 : ℤ) - (u.1 : ℤ) = τ then a u * star (b v) else 0 := by
+      ∑ u : Fin L, ∑ v : Fin L, if (v.val : ℤ) - (u.val : ℤ) = τ then a u * star (b v) else 0 := by
   by_cases h₁ : 0 ≤ τ ∧ τ < (L : ℤ)
   · rw [aperiodicCrossCorr_of_nonneg a b h₁.1 h₁.2]
     have hτ : τ = (τ.natAbs : ℤ) := (Int.natAbs_of_nonneg h₁.1).symm
@@ -241,18 +244,18 @@ theorem aperiodicCrossCorr_eq_sum_ite {L : ℕ} (a b : Fin L → ℂ) (τ : ℤ)
       have hτ : -τ = (τ.natAbs : ℤ) := (Int.ofNat_natAbs_of_nonpos h₂.2.le).symm
       have hsum := sum_fin_sub_eq_sum_ite τ.natAbs (fun v u ↦ a u * star (b v))
       refine hsum.trans (Finset.sum_congr rfl fun v _ ↦ Finset.sum_congr rfl fun u _ ↦ ?_)
-      have hiff : ((u.1 : ℤ) - (v.1 : ℤ) = (τ.natAbs : ℤ)) ↔
-          ((v.1 : ℤ) - (u.1 : ℤ) = τ) := by omega
+      have hiff : ((u.val : ℤ) - (v.val : ℤ) = (τ.natAbs : ℤ)) ↔
+          ((v.val : ℤ) - (u.val : ℤ) = τ) := by omega
       simp only [hiff]
     · have hout : (L : ℤ) ≤ τ ∨ τ ≤ -(L : ℤ) := by omega
       rcases hout with hge | hle
       · rw [aperiodicCrossCorr_eq_zero_of_le a b hge]
         refine (Finset.sum_eq_zero fun u _ ↦ Finset.sum_eq_zero fun v _ ↦ ?_).symm
-        have hne : (v.1 : ℤ) - (u.1 : ℤ) ≠ τ := by omega
+        have hne : (v.val : ℤ) - (u.val : ℤ) ≠ τ := by omega
         simp [hne]
       · rw [aperiodicCrossCorr_eq_zero_of_le_neg a b hle]
         refine (Finset.sum_eq_zero fun u _ ↦ Finset.sum_eq_zero fun v _ ↦ ?_).symm
-        have hne : (v.1 : ℤ) - (u.1 : ℤ) ≠ τ := by omega
+        have hne : (v.val : ℤ) - (u.val : ℤ) ≠ τ := by omega
         simp [hne]
 
 /-- Conjugate reflection symmetry of aperiodic cross-correlation:
@@ -263,7 +266,7 @@ theorem aperiodicCrossCorr_neg {L : ℕ} (a b : Fin L → ℂ) (τ : ℤ) :
   refine Finset.sum_congr rfl fun v _ ↦ ?_
   rw [star_sum]
   refine Finset.sum_congr rfl fun u _ ↦ ?_
-  have hiff : ((v.1 : ℤ) - (u.1 : ℤ) = -τ) ↔ ((u.1 : ℤ) - (v.1 : ℤ) = τ) := by omega
+  have hiff : ((v.val : ℤ) - (u.val : ℤ) = -τ) ↔ ((u.val : ℤ) - (v.val : ℤ) = τ) := by omega
   split_ifs with h1 h2 h2
   · rw [star_mul', star_star, mul_comm]
   · exact absurd (hiff.mp h1) h2
@@ -298,12 +301,12 @@ theorem aperiodicAutoCorr_zero {L : ℕ} (a : Fin L → ℂ) :
     aperiodicAutoCorr a 0 = ∑ i : Fin L, ((‖a i‖ : ℝ) : ℂ) ^ 2 := by
   rw [aperiodicAutoCorr_apply, aperiodicCrossCorr_eq_sum_ite]
   refine Finset.sum_congr rfl fun u _ ↦ ?_
-  have hite : (∑ v : Fin L, if (v.1 : ℤ) - (u.1 : ℤ) = 0 then a u * star (a v) else 0) =
+  have hite : (∑ v : Fin L, if (v.val : ℤ) - (u.val : ℤ) = 0 then a u * star (a v) else 0) =
       a u * star (a u) := by
     rw [Finset.sum_eq_single u]
     · simp
     · intro v _ hvu
-      have hne : (v.1 : ℤ) - (u.1 : ℤ) ≠ 0 := by
+      have hne : (v.val : ℤ) - (u.val : ℤ) ≠ 0 := by
         intro h
         exact hvu (Fin.ext (by omega))
       simp [hne]
@@ -700,19 +703,19 @@ section OFDMEnvelope
 $S_{\mathbf{a}}(t) = \sum_{i=0}^{L-1} a_i \exp(2\pi i (f_0 + i\,\Delta f)\,t)$ at time `t : ℝ`
 with carrier frequency `f₀ : ℝ` and subcarrier spacing `df : ℝ`. -/
 noncomputable def ofdmEnvelope {L : ℕ} (f₀ df : ℝ) (a : Fin L → ℂ) (t : ℝ) : ℂ :=
-  ∑ i : Fin L, a i * Complex.exp (2 * Real.pi * Complex.I * (f₀ + (i.1 : ℝ) * df) * t)
+  ∑ i : Fin L, a i * Complex.exp (2 * Real.pi * Complex.I * (f₀ + (i.val : ℝ) * df) * t)
 
 /-- Function-level definitional equation for `ofdmEnvelope`. -/
 theorem ofdmEnvelope_def {L : ℕ} (f₀ df : ℝ) (a : Fin L → ℂ) :
     ofdmEnvelope f₀ df a = fun t : ℝ ↦
-      ∑ i : Fin L, a i * Complex.exp (2 * Real.pi * Complex.I * (f₀ + (i.1 : ℝ) * df) * t) := by
+      ∑ i : Fin L, a i * Complex.exp (2 * Real.pi * Complex.I * (f₀ + (i.val : ℝ) * df) * t) := by
   rfl
 
 /-- Pointwise evaluation formula for `ofdmEnvelope`. -/
 @[simp, grind =]
 theorem ofdmEnvelope_apply {L : ℕ} (f₀ df : ℝ) (a : Fin L → ℂ) (t : ℝ) :
     ofdmEnvelope f₀ df a t =
-      ∑ i : Fin L, a i * Complex.exp (2 * Real.pi * Complex.I * (f₀ + (i.1 : ℝ) * df) * t) := by
+      ∑ i : Fin L, a i * Complex.exp (2 * Real.pi * Complex.I * (f₀ + (i.val : ℝ) * df) * t) := by
   rfl
 
 /-- Trigonometric-polynomial expansion of the squared modulus `‖ofdmEnvelope f₀ df a t‖ ^ 2`
@@ -730,10 +733,10 @@ theorem norm_sq_ofdmEnvelope_eq {L : ℕ} (f₀ df : ℝ) (a : Fin L → ℂ) (t
     rfl
   rw [hnorm, ofdmEnvelope_apply, star_sum, Finset.sum_mul]
   let E : Fin L → ℂ := fun i ↦
-    Complex.exp (2 * Real.pi * Complex.I * (f₀ + (i.1 : ℝ) * df) * t)
+    Complex.exp (2 * Real.pi * Complex.I * (f₀ + (i.val : ℝ) * df) * t)
   have hexp_mul : ∀ u v : Fin L,
       E u * star (E v) =
-        Complex.exp (-2 * Real.pi * Complex.I * (((v.1 : ℤ) - (u.1 : ℤ) : ℤ) : ℂ) *
+        Complex.exp (-2 * Real.pi * Complex.I * (((v.val : ℤ) - (u.val : ℤ) : ℤ) : ℂ) *
           (df : ℂ) * (t : ℂ)) := by
     intro u v
     change Complex.exp _ * starRingEnd ℂ (Complex.exp _) = _
@@ -750,7 +753,7 @@ theorem norm_sq_ofdmEnvelope_eq {L : ℕ} (f₀ df : ℝ) (a : Fin L → ℂ) (t
     have h1 :
         (∑ u : Fin L, a u * E u * ∑ v : Fin L, star (a v * E v)) =
         ∑ u : Fin L, ∑ v : Fin L, (a u * star (a v)) *
-          Complex.exp (-2 * Real.pi * Complex.I * (((v.1 : ℤ) - (u.1 : ℤ) : ℤ) : ℂ) *
+          Complex.exp (-2 * Real.pi * Complex.I * (((v.val : ℤ) - (u.val : ℤ) : ℤ) : ℂ) *
             (df : ℂ) * (t : ℂ)) := by
       refine Finset.sum_congr rfl fun u _ ↦ ?_
       rw [Finset.mul_sum]
@@ -759,20 +762,20 @@ theorem norm_sq_ofdmEnvelope_eq {L : ℕ} (f₀ df : ℝ) (a : Fin L → ℂ) (t
       ring
     have h2 :
         (∑ u : Fin L, ∑ v : Fin L, (a u * star (a v)) *
-          Complex.exp (-2 * Real.pi * Complex.I * (((v.1 : ℤ) - (u.1 : ℤ) : ℤ) : ℂ) *
+          Complex.exp (-2 * Real.pi * Complex.I * (((v.val : ℤ) - (u.val : ℤ) : ℤ) : ℂ) *
             (df : ℂ) * (t : ℂ))) =
         ∑ τ ∈ Finset.Ioo (-(L : ℤ)) (L : ℤ),
           (∑ u : Fin L, ∑ v : Fin L,
-            if (v.1 : ℤ) - (u.1 : ℤ) = τ then a u * star (a v) else 0) *
+            if (v.val : ℤ) - (u.val : ℤ) = τ then a u * star (a v) else 0) *
             Complex.exp (-2 * Real.pi * Complex.I * (τ : ℂ) * (df : ℂ) * (t : ℂ)) := by
       simp_rw [Finset.sum_mul, ite_mul, zero_mul]
       rw [Finset.sum_comm (s := Finset.Ioo (-(L : ℤ)) (L : ℤ)) (t := Finset.univ)]
       refine Finset.sum_congr rfl fun u _ ↦ ?_
       rw [Finset.sum_comm (s := Finset.Ioo (-(L : ℤ)) (L : ℤ)) (t := Finset.univ)]
       refine Finset.sum_congr rfl fun v _ ↦ ?_
-      have hmem : (v.1 : ℤ) - (u.1 : ℤ) ∈ Finset.Ioo (-(L : ℤ)) (L : ℤ) :=
+      have hmem : (v.val : ℤ) - (u.val : ℤ) ∈ Finset.Ioo (-(L : ℤ)) (L : ℤ) :=
         Finset.mem_Ioo.mpr ⟨by omega, by omega⟩
-      rw [Finset.sum_eq_single ((v.1 : ℤ) - (u.1 : ℤ))
+      rw [Finset.sum_eq_single ((v.val : ℤ) - (u.val : ℤ))
         (fun τ _ hne ↦ ite_eq_right fun h ↦ absurd h hne.symm)
         (fun hnot ↦ absurd hmem hnot), ite_eq_left rfl]
     rw [h1, h2]

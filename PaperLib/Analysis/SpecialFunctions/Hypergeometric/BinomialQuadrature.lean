@@ -46,6 +46,12 @@ integrals for real binomial powers of the form `(1 - c * z ^ 2) ^ α` and `(A - 
   `Real.ordinaryHypergeometric_half_zero_three_halves`,
   `Real.ordinaryHypergeometric_half_neg_one_three_halves`,
   `Real.hasDerivAt_ordinaryHypergeometric_half_neg_one`.
+
+## References
+
+* Manjit Singh, Radhika, *Exact self similar solutions for nonlinear coupled heat elastic wave
+  systems with temperature dependent material properties*, arXiv:2607.02534 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

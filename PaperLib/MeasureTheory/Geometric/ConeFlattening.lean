@@ -38,6 +38,11 @@ spaces** `(X, d)` without any inner-product structure on `X` or Kirszbraun exten
   `MeasureTheory.exists_oneLipschitzMap_globalConeFlattening_of_forall_curve_null`.
 - `MeasureTheory.coneFlattening_witness_planar_segment`,
   `MeasureTheory.coneFlattening_witness_purelyUnrectifiable`.
+
+## References
+
+* David Bate, *Characterising rectifiable metric spaces using tangent spaces*, arXiv:2109.12371
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -54,24 +59,24 @@ section BoxCovering
 private lemma exists_orthonormalBasis_extension_fin {m k : ℕ} (hkm : k ≤ m)
     {v : Fin k → EuclideanSpace ℝ (Fin m)} (hv : Orthonormal ℝ v) :
     ∃ b : OrthonormalBasis (Fin m) ℝ (EuclideanSpace ℝ (Fin m)),
-      ∀ s : Fin k, b ⟨s.1, lt_of_lt_of_le s.2 hkm⟩ = v s := by
+      ∀ s : Fin k, b ⟨s.val, lt_of_lt_of_le s.isLt hkm⟩ = v s := by
   classical
   let w₀ : Fin m → EuclideanSpace ℝ (Fin m) :=
-    fun i ↦ if hi : i.1 < k then v ⟨i.1, hi⟩ else 0
-  let S₀ : Set (Fin m) := {i | i.1 < k}
+    fun i ↦ if hi : i.val < k then v ⟨i.val, hi⟩ else 0
+  let S₀ : Set (Fin m) := {i | i.val < k}
   have hw₀ : Orthonormal ℝ (S₀.domRestrict w₀) := by
     refine ⟨fun i ↦ ?_, fun i j hij ↦ ?_⟩
-    · have hi : i.1.1 < k := i.2
+    · have hi : i.val.val < k := i.property
       simp only [Set.domRestrict_apply, w₀, dite_eq_left hi]
-      exact hv.1 ⟨i.1.1, hi⟩
-    · have hi : i.1.1 < k := i.2
-      have hj : j.1.1 < k := j.2
+      exact hv.1 ⟨i.val.val, hi⟩
+    · have hi : i.val.val < k := i.property
+      have hj : j.val.val < k := j.property
       simp only [Set.domRestrict_apply, w₀, dite_eq_left hi, dite_eq_left hj]
       exact hv.2 fun hfin ↦ hij (Subtype.ext (Fin.ext (by simpa using congrArg Fin.val hfin)))
   obtain ⟨b, hb⟩ := hw₀.exists_orthonormalBasis_extension_of_card_eq (by simp)
   refine ⟨b, fun s ↦ ?_⟩
-  have h1 := hb ⟨s.1, lt_of_lt_of_le s.2 hkm⟩ s.2
-  simpa only [w₀, dite_eq_left s.2] using h1
+  have h1 := hb ⟨s.val, lt_of_lt_of_le s.isLt hkm⟩ s.isLt
+  simpa only [w₀, dite_eq_left s.isLt] using h1
 
 private lemma exists_fin_mem_subinterval {D y : ℝ} (hD : 0 ≤ D) {N : ℕ} (hN : 1 ≤ N)
     (hy : y ∈ Icc (-D) D) :
@@ -179,7 +184,7 @@ theorem hausdorffContent_image_le_of_orthonormal_inner_le {X : Type*}
           let x₀ := hne.some
           {z : EuclideanSpace ℝ (Fin m) |
             (∀ s : Fin k, |⟪z - h x₀, v s⟫_ℝ| ≤ β * D i) ∧
-            ∀ j : Fin (n - 1), ⟪z - h x₀, b ⟨k + j.1, by dsimp [k]; omega⟩⟫_ℝ ∈
+            ∀ j : Fin (n - 1), ⟪z - h x₀, b ⟨k + j.val, by dsimp [k]; omega⟩⟫_ℝ ∈
               Icc (-D i + (α j : ℝ) * (2 * D i / N))
                 (-D i + ((α j : ℝ) + 1) * (2 * D i / N))}
         else ∅
@@ -202,15 +207,15 @@ theorem hausdorffContent_image_le_of_orthonormal_inner_le {X : Type*}
           exact h1.trans
             (mul_le_mul_of_nonneg_left (by simpa [dist_comm] using hdist_le) hβ.le)
         have hcoord : ∀ j : Fin (n - 1),
-            ∃ αj : Fin N, ⟪h x - h x₀, b ⟨k + j.1, by dsimp [k]; omega⟩⟫_ℝ ∈
+            ∃ αj : Fin N, ⟪h x - h x₀, b ⟨k + j.val, by dsimp [k]; omega⟩⟫_ℝ ∈
               Icc (-D i + (αj : ℝ) * (2 * D i / N))
                 (-D i + ((αj : ℝ) + 1) * (2 * D i / N)) := by
           intro j
-          have hmem : ⟪h x - h x₀, b ⟨k + j.1, by dsimp [k]; omega⟩⟫_ℝ ∈
+          have hmem : ⟪h x - h x₀, b ⟨k + j.val, by dsimp [k]; omega⟩⟫_ℝ ∈
               Icc (-D i) (D i) := by
-            have h1 : |⟪h x - h x₀, b ⟨k + j.1, by dsimp [k]; omega⟩⟫_ℝ| ≤ D i :=
-              calc |⟪h x - h x₀, b ⟨k + j.1, by dsimp [k]; omega⟩⟫_ℝ|
-                  ≤ ‖h x - h x₀‖ * ‖b ⟨k + j.1, by dsimp [k]; omega⟩‖ :=
+            have h1 : |⟪h x - h x₀, b ⟨k + j.val, by dsimp [k]; omega⟩⟫_ℝ| ≤ D i :=
+              calc |⟪h x - h x₀, b ⟨k + j.val, by dsimp [k]; omega⟩⟫_ℝ|
+                  ≤ ‖h x - h x₀‖ * ‖b ⟨k + j.val, by dsimp [k]; omega⟩‖ :=
                     abs_real_inner_le_norm _ _
                 _ ≤ dist x x₀ * 1 := by
                     rw [b.orthonormal.1, mul_one, ← dist_eq_norm]
@@ -231,29 +236,29 @@ theorem hausdorffContent_image_le_of_orthonormal_inner_le {X : Type*}
           let x₀ := hne.some
           have hcoord_diff : ∀ q : Fin m, |⟪z₁ - z₂, b q⟫_ℝ| ≤ 2 * β * D i := by
             intro q
-            by_cases hqk : q.1 < k
-            · have hbq : b q = v ⟨q.1, hqk⟩ := by simpa using hb_eq ⟨q.1, hqk⟩
+            by_cases hqk : q.val < k
+            · have hbq : b q = v ⟨q.val, hqk⟩ := by simpa using hb_eq ⟨q.val, hqk⟩
               rw [hbq, show z₁ - z₂ = (z₁ - h x₀) - (z₂ - h x₀) by abel, inner_sub_left]
-              calc |⟪z₁ - h x₀, v ⟨q.1, hqk⟩⟫_ℝ -
-                    ⟪z₂ - h x₀, v ⟨q.1, hqk⟩⟫_ℝ|
-                  ≤ |⟪z₁ - h x₀, v ⟨q.1, hqk⟩⟫_ℝ| +
-                      |⟪z₂ - h x₀, v ⟨q.1, hqk⟩⟫_ℝ| := abs_sub _ _
+              calc |⟪z₁ - h x₀, v ⟨q.val, hqk⟩⟫_ℝ -
+                    ⟪z₂ - h x₀, v ⟨q.val, hqk⟩⟫_ℝ|
+                  ≤ |⟪z₁ - h x₀, v ⟨q.val, hqk⟩⟫_ℝ| +
+                      |⟪z₂ - h x₀, v ⟨q.val, hqk⟩⟫_ℝ| := abs_sub _ _
                 _ ≤ β * D i + β * D i :=
-                    add_le_add (hz₁.1 ⟨q.1, hqk⟩) (hz₂.1 ⟨q.1, hqk⟩)
+                    add_le_add (hz₁.1 ⟨q.val, hqk⟩) (hz₂.1 ⟨q.val, hqk⟩)
                 _ = 2 * β * D i := by ring
-            · let j : Fin (n - 1) := ⟨q.1 - k, by dsimp [k] at *; omega⟩
-              have hq_eq : q = ⟨k + j.1, by dsimp [k]; omega⟩ :=
+            · let j : Fin (n - 1) := ⟨q.val - k, by dsimp [k] at *; omega⟩
+              have hq_eq : q = ⟨k + j.val, by dsimp [k]; omega⟩ :=
                 Fin.ext (by dsimp [j]; omega)
               rw [hq_eq, show z₁ - z₂ = (z₁ - h x₀) - (z₂ - h x₀) by abel,
                 inner_sub_left]
               have h1 := hz₁.2 j
               have h2 := hz₂.2 j
-              have hab : |⟪z₁ - h x₀, b ⟨k + j.1, by dsimp [k]; omega⟩⟫_ℝ -
-                    ⟪z₂ - h x₀, b ⟨k + j.1, by dsimp [k]; omega⟩⟫_ℝ| ≤
+              have hab : |⟪z₁ - h x₀, b ⟨k + j.val, by dsimp [k]; omega⟩⟫_ℝ -
+                    ⟪z₂ - h x₀, b ⟨k + j.val, by dsimp [k]; omega⟩⟫_ℝ| ≤
                   2 * D i / N := by
                 rw [abs_le]; constructor <;> linarith [h1.1, h1.2, h2.1, h2.2]
-              calc |⟪z₁ - h x₀, b ⟨k + j.1, by dsimp [k]; omega⟩⟫_ℝ -
-                    ⟪z₂ - h x₀, b ⟨k + j.1, by dsimp [k]; omega⟩⟫_ℝ|
+              calc |⟪z₁ - h x₀, b ⟨k + j.val, by dsimp [k]; omega⟩⟫_ℝ -
+                    ⟪z₂ - h x₀, b ⟨k + j.val, by dsimp [k]; omega⟩⟫_ℝ|
                   ≤ 2 * D i / N := hab
                 _ = (1 / (N : ℝ)) * (2 * D i) := by ring
                 _ ≤ β * (2 * D i) :=
@@ -458,17 +463,17 @@ private lemma onePiece_norm_sq_le_of_asymmetric {m k : ℕ} (hkm : k ≤ m)
     rw [← onb.sum_sq_norm_inner_right b]
     refine Finset.sum_congr rfl fun q _ ↦ ?_
     rw [Real.norm_eq_abs, sq_abs, real_inner_comm]
-  let Ilt : Finset (Fin m) := Finset.univ.filter fun q ↦ q.1 < k
-  let Ige : Finset (Fin m) := Finset.univ.filter fun q ↦ ¬ q.1 < k
+  let Ilt : Finset (Fin m) := Finset.univ.filter fun q ↦ q.val < k
+  let Ige : Finset (Fin m) := Finset.univ.filter fun q ↦ ¬ q.val < k
   have hsplit : ∀ z : EuclideanSpace ℝ (Fin m),
       ∑ q : Fin m, ⟪z, onb q⟫_ℝ ^ 2 =
         (∑ q ∈ Ilt, ⟪z, onb q⟫_ℝ ^ 2) +
           (∑ q ∈ Ige, ⟪z, onb q⟫_ℝ ^ 2) := fun z ↦
-    (Finset.sum_filter_add_sum_filter_not Finset.univ (fun q : Fin m ↦ q.1 < k)
+    (Finset.sum_filter_add_sum_filter_not Finset.univ (fun q : Fin m ↦ q.val < k)
       (fun q ↦ ⟪z, onb q⟫_ℝ ^ 2)).symm
   have hIge_eq : ∑ q ∈ Ige, ⟪a, onb q⟫_ℝ ^ 2 = ∑ q ∈ Ige, ⟪b, onb q⟫_ℝ ^ 2 := by
     refine Finset.sum_congr rfl fun q hq ↦ ?_
-    have hq_ge : ¬ q.1 < k := (Finset.mem_filter.mp hq).2
+    have hq_ge : ¬ q.val < k := (Finset.mem_filter.mp hq).2
     have hinner : ⟪a, onb q⟫_ℝ = ⟪b, onb q⟫_ℝ := by
       rw [ha, inner_sub_left, sum_inner]
       have h0 : ∑ s : Fin k, ⟪d s • v s, onb q⟫_ℝ = 0 := Finset.sum_eq_zero fun s _ ↦ by
@@ -481,8 +486,8 @@ private lemma onePiece_norm_sq_le_of_asymmetric {m k : ℕ} (hkm : k ≤ m)
     have hterm : ∀ q ∈ Ilt, ⟪a, onb q⟫_ℝ ^ 2 ≤
         ⟪b, onb q⟫_ℝ ^ 2 + (2 * β + β ^ 2) * D ^ 2 := by
       intro q hq
-      have hq_lt : q.1 < k := (Finset.mem_filter.mp hq).2
-      let s : Fin k := ⟨q.1, hq_lt⟩
+      have hq_lt : q.val < k := (Finset.mem_filter.mp hq).2
+      let s : Fin k := ⟨q.val, hq_lt⟩
       have hq_eq : onb q = v s := by simpa [s] using honb s
       rw [hq_eq]
       have hinner_a : ⟪a, v s⟫_ℝ = ⟪b, v s⟫_ℝ - d s := by
@@ -509,9 +514,9 @@ private lemma onePiece_norm_sq_le_of_asymmetric {m k : ℕ} (hkm : k ≤ m)
       nlinarith
     have hIlt_card : Ilt.card ≤ k := by
       have hsub : Ilt ⊆ (Finset.univ : Finset (Fin k)).image
-          (fun s ↦ ⟨s.1, lt_of_lt_of_le s.2 hkm⟩) := fun q hq ↦ by
-        have hlt : q.1 < k := (Finset.mem_filter.mp hq).2
-        exact Finset.mem_image.mpr ⟨⟨q.1, hlt⟩, Finset.mem_univ _, Fin.ext rfl⟩
+          (fun s ↦ ⟨s.val, lt_of_lt_of_le s.isLt hkm⟩) := fun q hq ↦ by
+        have hlt : q.val < k := (Finset.mem_filter.mp hq).2
+        exact Finset.mem_image.mpr ⟨⟨q.val, hlt⟩, Finset.mem_univ _, Fin.ext rfl⟩
       exact (Finset.card_le_card hsub).trans (Finset.card_image_le.trans_eq (Fintype.card_fin k))
     calc ∑ q ∈ Ilt, ⟪a, onb q⟫_ℝ ^ 2
         ≤ ∑ q ∈ Ilt, (⟪b, onb q⟫_ℝ ^ 2 + (2 * β + β ^ 2) * D ^ 2) :=
@@ -1022,22 +1027,22 @@ theorem exists_oneLipschitzMap_globalConeFlattening_on_pieces {X ι : Type*}
       ∀ (l : ℕ) (y : Fin (l + 1) → F i),
         mixedChainGain (fun z : F i ↦ φ z) (v i s) β ρ y ≤ Δ := by
     intro i hi s
-    let φi : F i → EuclideanSpace ℝ (Fin m) := fun z ↦ φ z.1
+    let φi : F i → EuclideanSpace ℝ (Fin m) := fun z ↦ φ z.val
     have hφi_lip : LipschitzWith 1 φi := LipschitzWith.of_dist_le_mul fun a b ↦ by
       rw [NNReal.coe_one, one_mul]
-      exact (hφ_lip1.dist_le_mul a.1 b.1).trans_eq (by rw [NNReal.coe_one, one_mul]; rfl)
+      exact (hφ_lip1.dist_le_mul a.val b.val).trans_eq (by rw [NNReal.coe_one, one_mul]; rfl)
     have hdiam_le : Metric.diam (Set.range φi) ≤ Metric.diam (f₀ '' F i) := by
       rcases (F i).eq_empty_or_nonempty with hFi_empty | ⟨_, _⟩
-      · have : IsEmpty (F i) := ⟨fun x ↦ by simpa [hFi_empty] using x.2⟩
+      · have : IsEmpty (F i) := ⟨fun x ↦ by simpa [hFi_empty] using x.property⟩
         simp [Set.range_eq_empty, Metric.diam_empty, hFi_empty]
       · refine Metric.diam_le_of_forall_dist_le Metric.diam_nonneg ?_
         rintro _ ⟨a, rfl⟩ _ ⟨b, rfl⟩
         dsimp only [φi]
-        rw [dist_eq_norm, hφ_sub_K b.1 (hF_sub i hi b.2) a.1 (hF_sub i hi a.2),
+        rw [dist_eq_norm, hφ_sub_K b.val (hF_sub i hi b.property) a.val (hF_sub i hi a.property),
           norm_smul, Real.norm_of_nonneg (by linarith), ← dist_eq_norm]
-        have hdb : dist (f₀ a.1) (f₀ b.1) ≤ Metric.diam (f₀ '' F i) :=
+        have hdb : dist (f₀ a.val) (f₀ b.val) ≤ Metric.diam (f₀ '' F i) :=
           Metric.dist_le_diam_of_mem ((hF_comp i hi).image (map_continuous f₀)).isBounded
-            ⟨a.1, a.2, rfl⟩ ⟨b.1, b.2, rfl⟩
+            ⟨a.val, a.property, rfl⟩ ⟨b.val, b.property, rfl⟩
         exact (mul_le_of_le_one_left dist_nonneg (by linarith)).trans hdb
     refine exists_mixedChain_gain_le (hF_comp i hi) hφi_lip ((hv i hi).1 s) hβ0 hΔ_pos ?_
     intro γ hγ_spd
@@ -1052,8 +1057,8 @@ theorem exists_oneLipschitzMap_globalConeFlattening_on_pieces {X ι : Type*}
     refine havoid i hi s γ' fun a b hab ↦ ?_
     have h1 := hγ_spd a b hab
     have hsub : φi (γ.toFun b) - φi (γ.toFun a) =
-        (1 - δ) • (f₀ (γ.toFun b).1 - f₀ (γ.toFun a).1) :=
-      hφ_sub_K _ (hF_sub i hi (γ.toFun a).2) _ (hF_sub i hi (γ.toFun b).2)
+        (1 - δ) • (f₀ (γ.toFun b).val - f₀ (γ.toFun a).val) :=
+      hφ_sub_K _ (hF_sub i hi (γ.toFun a).property) _ (hF_sub i hi (γ.toFun b).property)
     rw [hsub, real_inner_smul_left] at h1
     have hab0 : 0 ≤ (b : ℝ) - (a : ℝ) := sub_nonneg.mpr hab
     nlinarith [mul_nonneg hβ0.le hab0, hδ0, hδ1]
@@ -1075,7 +1080,7 @@ theorem exists_oneLipschitzMap_globalConeFlattening_on_pieces {X ι : Type*}
   have hu_lip : ∀ i ∈ I, ∀ s : Fin k, ∀ y z : F i,
       mixedChainPotential φ (F i) (v i s) β (ρ i s) y -
         mixedChainPotential φ (F i) (v i s) β (ρ i s) z ≤
-          max 0 ⟪φ y.1 - φ z.1, v i s⟫_ℝ + β * dist z y := fun i hi s y z ↦
+          max 0 ⟪φ y.val - φ z.val, v i s⟫_ℝ + β * dist z y := fun i hi s y z ↦
     mixedChainPotential_sub_le_max_inner_add φ (F i) (v i s) β (ρ i s)
       (bddAbove_mixedChainPotentialSet_of_le (hρ_bound i hi s) z)
   have hU_nn : ∀ i ∈ I, ∀ s : Fin k, ∀ x : X, 0 ≤ U i s x := fun i hi s x ↦
@@ -1245,7 +1250,7 @@ theorem coneFlattening_witness_planar_segment {β : ℝ} (hβ : 0 < β) :
   have hbound : ∀ (k : ℕ) (y : Fin (k + 1) → planarUnitSegment),
       mixedChainGain (fun z : planarUnitSegment ↦ φ z) e₂ β 1 y ≤ 0 := fun k y ↦ by
     refine (mixedChainGain_le_chainGain (fun z : planarUnitSegment ↦ φ z) e₂ β 1 y).trans ?_
-    rw [chainGain_def, hinner0 _ _ (y 0).2 (y (Fin.last k)).2, zero_sub]
+    rw [chainGain_def, hinner0 _ _ (y 0).property (y (Fin.last k)).property, zero_sub]
     exact neg_nonpos.mpr (mul_nonneg hβ.le (chainLength_nonneg y))
   have hpot0 :
       ∀ x : planarUnitSegment, mixedChainPotential φ planarUnitSegment e₂ β 1 x = 0 :=
@@ -1281,7 +1286,7 @@ theorem coneFlattening_witness_purelyUnrectifiable {ε β : ℝ} (hε : 0 < ε) 
   let I : Finset Unit := {()}
   let F : Unit → Set (EuclideanSpace ℝ (Fin 2)) := fun _ ↦ S
   let v : Unit → Fin (2 - 1 + 1) → EuclideanSpace ℝ (Fin 2) := fun _ i ↦
-    EuclideanSpace.single ⟨i.1, i.2⟩ 1
+    EuclideanSpace.single ⟨i.val, i.isLt⟩ 1
   have hv : ∀ i ∈ I, Orthonormal ℝ (v i) := fun _ _ ↦ by
     refine ⟨fun i ↦ by simp [v, PiLp.norm_single], fun i j hij ↦ ?_⟩
     fin_cases i <;> fin_cases j <;> simp [v, PiLp.inner_apply, PiLp.single_apply] at hij ⊢

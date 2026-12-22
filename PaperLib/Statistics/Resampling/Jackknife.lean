@@ -3,6 +3,7 @@ module
 public import TauCeti.Probability.Distributions.Rademacher.Basic
 
 import Mathlib.Algebra.Order.Chebyshev
+import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.Probability.Concentration.EfronStein
 
 /-!
@@ -17,8 +18,7 @@ variance recovery, real/leave-one-out Efron–Stein bounds, and conservative jac
   `ProbabilityTheory.jackknifeBias`, `ProbabilityTheory.jackknifeBiasCorrected`,
   `ProbabilityTheory.jackknifePseudoValue`, `ProbabilityTheory.jackknifeVariance`,
   `ProbabilityTheory.plugInVariance`: delete-one jackknife operators and sample variances.
-- `ProbabilityTheory.variance_pi_le_sum_integral_variance_update`,
-  `ProbabilityTheory.integral_variance_update_eq_half_integral_sq_sub`,
+- `ProbabilityTheory.integral_variance_update_eq_half_integral_sq_sub`,
   `ProbabilityTheory.variance_pi_le_sum_integral_sq_sub_of_update_eq`: real and leave-one-out
   Efron–Stein bounds on `Measure.pi μ`.
 - `ProbabilityTheory.IsSymmetricStatistic`, `ProbabilityTheory.rademacherPairProd`,
@@ -457,8 +457,8 @@ private theorem integrable_two_mul_variance_update_and_eq {f : (∀ i, α i) →
     (hd.comp_measurePreserving hΦ_mp).integrable_sq
   have hae : (fun x ↦ ∫ z : α i × α i, (d (Φ (x, z))) ^ 2 ∂(μ i).prod (μ i)) =ᵐ[Measure.pi μ]
       fun x ↦ 2 * Var[fun y ↦ f (Function.update x i y); μ i] := by
-    filter_upwards [(hL.comp_measurePreserving
-      (measurePreserving_update_prod μ i)).ae_memLp_prod_right] with x hx
+    filter_upwards [MeasureTheory.MemLp.ae_memLp_prod_right
+      (hL.comp_measurePreserving (measurePreserving_update_prod μ i))] with x hx
     have hx' : MemLp (fun y ↦ f (Function.update x i y)) 2 (μ i) := hx
     rw [show (fun z : α i × α i ↦ (d (Φ (x, z))) ^ 2) =
         fun z ↦ ‖f (Function.update x i z.1) - f (Function.update x i z.2)‖ ^ 2 from funext fun _ ↦
@@ -483,25 +483,6 @@ theorem integral_variance_update_eq_half_integral_sq_sub {f : (∀ i, α i) → 
   have h := (integrable_two_mul_variance_update_and_eq μ hL i).2
   rw [integral_const_mul] at h; linarith
 
-/-- **Real-valued Efron–Stein inequality** on `Measure.pi μ` for measurable `f ∈ L²`. -/
-theorem variance_pi_le_sum_integral_variance_update {f : (∀ i, α i) → ℝ} (hf : Measurable f)
-    (hL : MemLp f 2 (Measure.pi μ)) : Var[f; Measure.pi μ] ≤
-      ∑ i : ι, ∫ x, Var[fun y ↦ f (Function.update x i y); μ i] ∂Measure.pi μ := by
-  have hes := TauCeti.Probability.efronStein μ hf hL
-  rw [← ofReal_variance hL] at hes
-  have hterm : ∀ i : ι, ∫⁻ x, evariance (fun y ↦ f (Function.update x i y)) (μ i) ∂Measure.pi μ =
-      ENNReal.ofReal (∫ x, Var[fun y ↦ f (Function.update x i y); μ i] ∂Measure.pi μ) := fun i ↦ by
-    have hae : (fun x ↦ evariance (fun y ↦ f (Function.update x i y)) (μ i)) =ᵐ[Measure.pi μ]
-        fun x ↦ ENNReal.ofReal (Var[fun y ↦ f (Function.update x i y); μ i]) :=
-      (hL.comp_measurePreserving (measurePreserving_update_prod μ i)).ae_memLp_prod_right.mono
-        fun _ hx ↦ (ofReal_variance hx).symm
-    rw [lintegral_congr_ae hae, ← ofReal_integral_eq_lintegral_ofReal
-      (integrable_variance_update μ hL i) (Eventually.of_forall fun _ ↦ variance_nonneg _ _)]
-  simp_rw [hterm] at hes
-  rw [← ENNReal.ofReal_sum_of_nonneg (fun _ _ ↦ integral_nonneg fun _ ↦ variance_nonneg _ _)] at hes
-  exact (ENNReal.ofReal_le_ofReal_iff
-    (sum_nonneg fun _ _ ↦ integral_nonneg fun _ ↦ variance_nonneg _ _)).mp hes
-
 /-- **Leave-one-out proxy Efron–Stein inequality**: if each `g i ∈ L²(Measure.pi μ)` is invariant
 under updating coordinate `i`, then `Var[f; Measure.pi μ] ≤ ∑ i, ∫ x, (f x - g i x) ^ 2`. -/
 theorem variance_pi_le_sum_integral_sq_sub_of_update_eq {f : (∀ i, α i) → ℝ} (hf : Measurable f)
@@ -509,7 +490,8 @@ theorem variance_pi_le_sum_integral_sq_sub_of_update_eq {f : (∀ i, α i) → �
     (hg : ∀ i, MemLp (g i) 2 (Measure.pi μ))
     (hupd : ∀ i x y, g i (Function.update x i y) = g i x) :
     Var[f; Measure.pi μ] ≤ ∑ i : ι, ∫ x, (f x - g i x) ^ 2 ∂Measure.pi μ := by
-  refine (variance_pi_le_sum_integral_variance_update μ hf hL).trans (sum_le_sum fun i _ ↦ ?_)
+  refine (TauCeti.Probability.variance_pi_le_sum_integral_variance μ hf hL).trans
+    (sum_le_sum fun i _ ↦ ?_)
   have hfg : Integrable (fun x ↦ (f x - g i x) ^ 2) (Measure.pi μ) := (hL.sub (hg i)).integrable_sq
   have hfg_prod : Integrable (fun p : (∀ j, α j) × α i ↦
       (f (Function.update p.1 i p.2) - g i (Function.update p.1 i p.2)) ^ 2)
@@ -517,8 +499,8 @@ theorem variance_pi_le_sum_integral_sq_sub_of_update_eq {f : (∀ i, α i) → �
     ((hL.sub (hg i)).comp_measurePreserving (measurePreserving_update_prod μ i)).integrable_sq
   have hae : ∀ᵐ x ∂Measure.pi μ, Var[fun y ↦ f (Function.update x i y); μ i] ≤
       ∫ y, (f (Function.update x i y) - g i (Function.update x i y)) ^ 2 ∂μ i := by
-    filter_upwards [(hL.comp_measurePreserving
-      (measurePreserving_update_prod μ i)).ae_memLp_prod_right] with x hx
+    filter_upwards [MeasureTheory.MemLp.ae_memLp_prod_right
+      (hL.comp_measurePreserving (measurePreserving_update_prod μ i))] with x hx
     have hx' : MemLp (fun y ↦ f (Function.update x i y)) 2 (μ i) := hx
     calc Var[fun y ↦ f (Function.update x i y); μ i]
         = Var[fun y ↦ f (Function.update x i y) - g i x; μ i] :=
@@ -746,7 +728,8 @@ theorem variance_le_succ_div_mul_integral_jackknifeVariance {T : (Fin n → α) 
         ∫ x, jackknifeVariance T x ∂Measure.pi (fun _ : Fin (n + 1) ↦ μ) := by
   have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
   have hpos : ((n + 1 : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero n)
-  refine (variance_pi_le_sum_integral_variance_update (fun _ : Fin n ↦ μ) hT_meas hT_Lp).trans_eq ?_
+  refine (TauCeti.Probability.variance_pi_le_sum_integral_variance
+    (fun _ : Fin n ↦ μ) hT_meas hT_Lp).trans_eq ?_
   rw [← integral_sum_sq_jackknifeReplicate_sub_eq hT_symm hT_Lp]
   simp_rw [jackknifeVariance_def]; rw [integral_const_mul]; field_simp
 
@@ -821,7 +804,7 @@ theorem variance_jackknifeMean_le_integral_jackknifeVariance {T : (Fin n → α)
         (g := fun q : (Fin n → α) × α ↦ (T q.1 - T (Function.update q.1 r q.2)) ^ 2) hT_prod.1
     rw [← integral_prod _ hcomp_prod, hmap_eq, integral_prod _ hT_prod]
     linarith [integral_variance_update_eq_half_integral_sq_sub (fun _ : Fin n ↦ μ) hT_Lp r]
-  refine ((variance_pi_le_sum_integral_variance_update (fun _ : Fin (n + 1) ↦ μ)
+  refine ((TauCeti.Probability.variance_pi_le_sum_integral_variance (fun _ : Fin (n + 1) ↦ μ)
     (measurable_jackknifeMean_of_measurable hT_meas) hM_Lp).trans
     (sum_le_sum fun i _ ↦ hbound_i i)).trans_eq ?_
   simp_rw [jackknifeVariance_def]

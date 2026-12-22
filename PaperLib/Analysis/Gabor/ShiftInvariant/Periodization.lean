@@ -21,6 +21,12 @@ and `L^p` coefficient lower bounds from biorthogonal integral recovery.
 - Dual multi-windows & biorthogonal recovery (`Gabor`): `dualMultiWindow`,
   `dualMultiWindow_def`, `dualMultiWindow_apply`, `memWienerShiftSpace_dualMultiWindow`,
   `integral_shiftSeries_mul_dualMultiWindow`, `lp_norm_le_of_biorthogonal_integral`.
+
+## References
+
+* Alexander Ulanovskii, Ilya Zlotnikov, *Periodic Non-uniqueness Sets for Shift-invariant Spaces
+  and Parity-Based Obstructions to the Frame Property for Gabor Systems*, arXiv:2606.31450
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -148,7 +154,7 @@ private lemma modAux_locally_summable {g : ℝ → ℂ} (hcont : Continuous g)
   let I : Finset ℤ := Finset.Icc (-M) M
   refine Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun n ↦ ?_)
     (summable_sum (s := I) fun m _ ↦ (Equiv.addLeft m).summable_iff.mpr hwsum)
-  have hle_pt : ∀ x : K, ‖(modAux g hcont ξ) (x.1 + (n : ℝ))‖ ≤ ∑ m ∈ I, w (m + n) := by
+  have hle_pt : ∀ x : K, ‖(modAux g hcont ξ) (x.val + (n : ℝ))‖ ≤ ∑ m ∈ I, w (m + n) := by
     rintro ⟨x, hx⟩
     have hrx : |x| ≤ R := by simpa [Real.dist_eq, sub_zero] using hR hx
     have hlt : ((-M : ℤ) : ℝ) < (⌊x⌋ : ℝ) + 1 := by
@@ -191,15 +197,15 @@ theorem periodizeModCircle_coe (g : ℝ → ℂ) (hcont : Continuous g)
       (modAux g hcont ξ).comp (ContinuousMap.addRight (n • (1 : ℝ))) :=
     (ContinuousMap.summable_of_locally_summable_norm
       (modAux_locally_summable hcont hg ξ)).congr fun n ↦ by simp
-  rw [← ContinuousMap.tsum_apply hsum]
+  rw [tsum_apply hsum]
   exact tsum_congr fun k ↦ by simp [modAux, ContinuousMap.coe_addRight]
 
 /-- The `m`-th Fourier coefficient of `periodizeModCircle g hcont ξ` equals `𝓕 g (ξ + m)`. -/
 theorem fourierCoeff_periodizeModCircle (g : ℝ → ℂ) (hcont : Continuous g)
     (hg : MemWienerShiftSpace g) (ξ : ℝ) (m : ℤ) :
-    fourierCoeff (periodizeModCircle g hcont ξ : UnitAddCircle → ℂ) m = 𝓕 g (ξ + m) := by
+    AddCircle.fourierCoeff (periodizeModCircle g hcont ξ : UnitAddCircle → ℂ) m = 𝓕 g (ξ + m) := by
   have hfc := Real.fourierCoeff_tsum_comp_add (modAux_locally_summable hcont hg ξ) m
-  change fourierCoeff (Function.Periodic.lift
+  change AddCircle.fourierCoeff (Function.Periodic.lift
     ((modAux g hcont ξ).periodic_tsum_comp_add_zsmul 1)) m = 𝓕 g (ξ + m)
   rw [hfc, Real.fourier_eq', Real.fourier_eq']
   refine integral_congr_ae (.of_forall fun x ↦ ?_)
@@ -328,13 +334,14 @@ theorem tsum_autocoCorr_mul_fourier {g₁ g₂ : ℝ → ℂ}
   let L₂ : Lp ℂ 2 (AddCircle.haarAddCircle (T := (1 : ℝ))) :=
     ContinuousMap.toLp 2 AddCircle.haarAddCircle ℂ P₂
   have hsq1 : Summable fun m : ℤ ↦ ‖𝓕 g₁ (ξ + m)‖ ^ 2 :=
-    (hasSum_sq_fourierCoeff L₁).summable.congr fun m ↦ by
-      rw [fourierCoeff_toLp, fourierCoeff_periodizeModCircle g₁ hcont₁ hg₁]
+    (AddCircle.hasSum_sq_fourierCoeff L₁).summable.congr fun m ↦ by
+      rw [AddCircle.fourierCoeff_toLp, fourierCoeff_periodizeModCircle g₁ hcont₁ hg₁]
   have hsum_fourier : HasSum (fun m : ℤ ↦ 𝓕 g₂ (ξ + m) * star (𝓕 g₁ (ξ + m))) ⟪L₁, L₂⟫_ℂ :=
-    (fourierBasis.hasSum_inner_mul_inner L₁ L₂).congr_fun fun m ↦ by
-      rw [← inner_conj_symm L₁ (fourierBasis m), ← HilbertBasis.repr_apply_apply,
-        ← HilbertBasis.repr_apply_apply, fourierBasis_repr, fourierBasis_repr,
-        fourierCoeff_toLp, fourierCoeff_toLp, fourierCoeff_periodizeModCircle g₁ hcont₁ hg₁,
+    (AddCircle.fourierBasis.hasSum_inner_mul_inner L₁ L₂).congr_fun fun m ↦ by
+      rw [← inner_conj_symm L₁ (AddCircle.fourierBasis m), ← HilbertBasis.repr_apply_apply,
+        ← HilbertBasis.repr_apply_apply, AddCircle.fourierBasis_repr, AddCircle.fourierBasis_repr,
+        AddCircle.fourierCoeff_toLp, AddCircle.fourierCoeff_toLp, fourierCoeff_periodizeModCircle
+            g₁ hcont₁ hg₁,
         fourierCoeff_periodizeModCircle g₂ hcont₂ hg₂, mul_comm]; rfl
   have hinner_eq : ⟪L₁, L₂⟫_ℂ =
       ∫ t in Set.Ico (0 : ℝ) 1, star (P₁ (t : UnitAddCircle)) * P₂ (t : UnitAddCircle) ∂volume := by

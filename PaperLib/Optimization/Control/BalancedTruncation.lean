@@ -16,7 +16,7 @@ import PaperLib.Analysis.ODE.RouthHurwitz
 import PaperLib.LinearAlgebra.Matrix.Kronecker
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # Balanced Truncation, Time-Limited Gramians, and Modified Lyapunov Equations
@@ -60,6 +60,11 @@ under standard Lean axioms.
   `Matrix.IsHurwitzStable.btReducedA_of_spectral_gap`.
 - **Sharpness witnesses**: `Matrix.exists_not_isHurwitzStable_btRepeatedHsv_fin_two`,
   `Matrix.exists_not_isHurwitzStable_tlbt_fin_two`.
+
+## References
+
+* Josie König, Melina A. Freitag, *Time-limited Balanced Truncation for Data Assimilation
+  Problems*, arXiv:2212.07719 (2022) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -1212,7 +1217,7 @@ theorem IsHurwitzStable.btReducedA_of_spectral_gap
       have hα_zero : α = 0 := by
         ext j; simp only [Pi.zero_apply]
         by_cases hj : (j : ℕ) < r
-        · let i_j : Fin r := ⟨j.1, hj⟩
+        · let i_j : Fin r := ⟨j.val, hj⟩
           have hSe_i := congr_fun hSe i_j
           have hS_def : S_c = diagonal (fun i : Fin r ↦ ((((δ i)⁻¹).sqrt : ℝ) : ℂ)) *
               (U_r.map (algebraMap ℝ ℂ))ᵀ * L_cᵀ := by
@@ -1303,12 +1308,12 @@ private lemma exp_neg_two_bounds : (1 / 9 : ℝ) < Real.exp (-2) ∧ Real.exp (-
     linarith [Real.add_one_lt_exp (by norm_num : (-1 / 6 : ℝ) ≠ 0)]
   have h1_pow : (5 / 6 : ℝ) ^ 12 < Real.exp (-2) := by
     have hp := pow_lt_pow_left₀ h1 (by norm_num) (by decide : 12 ≠ 0)
-    rwa [← Real.exp_nat_mul, show (12 : ℕ) * (-1 / 6 : ℝ) = -2 by norm_num] at hp
+    rwa [← Real.exp_natCast_mul, show (12 : ℕ) * (-1 / 6 : ℝ) = -2 by norm_num] at hp
   have h2 : (6 / 5 : ℝ) < Real.exp (1 / 5) := by
     linarith [Real.add_one_lt_exp (by norm_num : (1 / 5 : ℝ) ≠ 0)]
   have h2_pow : (6 : ℝ) < Real.exp 2 := by
     have hp := pow_lt_pow_left₀ h2 (by norm_num) (by decide : 10 ≠ 0)
-    rw [← Real.exp_nat_mul, show (10 : ℕ) * (1 / 5 : ℝ) = 2 by norm_num] at hp
+    rw [← Real.exp_natCast_mul, show (10 : ℕ) * (1 / 5 : ℝ) = 2 by norm_num] at hp
     linarith [show (6 : ℝ) < (6 / 5 : ℝ) ^ 10 by norm_num]
   exact ⟨lt_trans (by norm_num : (1 / 9 : ℝ) < (5 / 6 : ℝ) ^ 12) h1_pow,
     by rw [Real.exp_neg 2, one_div]; exact inv_strictAnti₀ (by norm_num) h2_pow⟩

@@ -56,7 +56,7 @@ omit [T2Space T] in
   have hx₁ : (⟨1 / 2, by norm_num, by norm_num⟩ : unitInterval) ≠ 1 := fun h ↦ by
     have := congrArg Subtype.val h
     norm_num at this
-  rcases hsub (f ⟨1 / 2, by norm_num, by norm_num⟩).2 with h | h
+  rcases hsub (f ⟨1 / 2, by norm_num, by norm_num⟩).property with h | h
   · exact hx₀ (f.injective (Subtype.ext (h.trans hf0.symm)))
   · exact hx₁ (f.injective (Subtype.ext ((mem_singleton_iff.mp h).trans hf1.symm)))
 

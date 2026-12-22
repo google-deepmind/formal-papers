@@ -60,6 +60,8 @@ with inverse `(A, g)⁻¹ = (g A, g⁻¹)`, domain `d(A, g) = (A, d(g))`, and ra
   Ch. 3.
 * J. Renault, *A Groupoid Approach to C*-Algebras*, Lecture Notes in Math. **793**, Springer,
   Berlin, 1980, Def. 1.1.
+* Wesley G. Lautenschlaeger, Thaísa Tamusiunas, *Partial groupoid representations and a relation
+  with the Birget-Rhodes expansion*, arXiv:2304.00191 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -272,7 +274,7 @@ noncomputable instance instFintype : Fintype (BirgetRhodesElem 𝒢) := by
   classical
   exact Fintype.ofEquiv
     {p : Finset G × G // p.1 ⊆ domFiber 𝒢 p.2 ∧ 𝒢.dom p.2 ∈ p.1 ∧ 𝒢.inv p.2 ∈ p.1}
-    { toFun := fun p ↦ ⟨p.1.1, p.1.2, p.2.1, p.2.2.1, p.2.2.2⟩
+    { toFun := fun p ↦ ⟨p.val.1, p.val.2, p.property.1, p.property.2.1, p.property.2.2⟩
       invFun := fun x ↦ ⟨(x.subset, x.mor), x.subset_domFiber, x.dom_mem, x.inv_mem⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }

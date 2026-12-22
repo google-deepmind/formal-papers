@@ -4,7 +4,9 @@ public import PaperLib.Analysis.EllipticPDE.BoundaryInterp
 public import PaperLib.Analysis.EllipticPDE.BoundaryLocal
 
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
-import TauCeti.Analysis.PDE.Regularity.Hessian.ContinuousCoefficient
+import TauCeti.Analysis.PDE.Regularity.Hessian.ContinuousCoefficient.Basic
+import TauCeti.Analysis.PDE.Regularity.Hessian.ContinuousCoefficient.Bootstrap
+import TauCeti.Analysis.PDE.Regularity.Hessian.ContinuousCoefficient.Regularity
 import TauCeti.Analysis.Sobolev.Wkp.Interpolation
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Lp.Norm

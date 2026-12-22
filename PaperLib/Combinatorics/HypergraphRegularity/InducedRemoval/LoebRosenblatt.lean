@@ -701,20 +701,20 @@ theorem exists_uniform_factor (hN : ∀ n, 0 < N n) (hN_fast : ∀ n, 8 ^ n ≤ 
     have hTPlus_meas : ∀ n, Measurable[m] (TPlus n) := fun n ↦ by
       refine measurable_of_Iic fun u ↦ ?_
       have hset : TPlus n ⁻¹' Set.Iic u =
-          ⋃ k : {k : Fin (2 ^ n + 1) // (qPlus n k.1 : ℝ) ≤ u},
-            {x | kPlus n x = k.1.1} := by
+          ⋃ k : {k : Fin (2 ^ n + 1) // (qPlus n k.val : ℝ) ≤ u},
+            {x | kPlus n x = k.val.val} := by
         ext x
         simp only [Set.mem_preimage, Set.mem_Iic, Set.mem_iUnion, Set.mem_ofPred_eq, TPlus]
         exact ⟨fun hle ↦ ⟨⟨⟨kPlus n x, hkPlus_lt n x⟩, hle⟩, rfl⟩,
           fun ⟨⟨_, hk⟩, hEq⟩ ↦ hEq ▸ hk⟩
       rw [hset]
-      exact MeasurableSet.iUnion fun k ↦ hkPlus_meas n k.1.1
+      exact MeasurableSet.iUnion fun k ↦ hkPlus_meas n k.val.val
     have hstep_eq : ∀ n : ℕ,
         (μ (A ∩ {x | Y x ≤ TPlus n x})).toReal = ∫ x in A, F_right x (TPlus n x) ∂μ := by
       intro n
       let slab : Fin (2 ^ n + 1) → Set (UltraTuple N U j) := fun k ↦
-        A ∩ {x | kPlus n x = k.1}
-      have hslab_m : ∀ k, MeasurableSet[m] (slab k) := fun k ↦ hA.inter (hkPlus_meas n k.1)
+        A ∩ {x | kPlus n x = k.val}
+      have hslab_m : ∀ k, MeasurableSet[m] (slab k) := fun k ↦ hA.inter (hkPlus_meas n k.val)
       have hslab_disj : Pairwise (Function.onFun Disjoint slab) := fun k₁ k₂ hne ↦
         Set.disjoint_left.mpr fun x h1 h2 ↦ hne (Fin.ext (h1.2.symm.trans h2.2))
       have hslab_union : ⋃ k : Fin (2 ^ n + 1), slab k = A := by
@@ -738,23 +738,23 @@ theorem exists_uniform_factor (hN : ∀ n, 0 < N n) (hN_fast : ∀ n, 8 ^ n ≤ 
           (fun _ ↦ hFr_n_int.integrableOn)]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
       have hset_eq : slab k ∩ {x | Y x ≤ TPlus n x} =
-          slab k ∩ {x | Y x ≤ (qPlus n k.1 : ℝ)} := by
+          slab k ∩ {x | Y x ≤ (qPlus n k.val : ℝ)} := by
         ext x; simp only [Set.mem_inter_iff, Set.mem_ofPred_eq, slab, TPlus]
         constructor <;> rintro ⟨⟨hxA, hxk⟩, hY⟩ <;>
           exact ⟨⟨hxA, hxk⟩, by simpa [hxk] using hY⟩
       rw [hset_eq]
-      calc (μ (slab k ∩ {x | Y x ≤ (qPlus n k.1 : ℝ)})).toReal
-          = ∫ x in slab k, indY (qPlus n k.1) x ∂μ := by
+      calc (μ (slab k ∩ {x | Y x ≤ (qPlus n k.val : ℝ)})).toReal
+          = ∫ x in slab k, indY (qPlus n k.val) x ∂μ := by
             dsimp only [indY]
             rw [setIntegral_indicator (measurableSet_le hY_meas measurable_const),
               setIntegral_const, smul_eq_mul, mul_one, Measure.real]
-        _ = ∫ x in slab k, (μ[indY (qPlus n k.1) | m]) x ∂μ :=
+        _ = ∫ x in slab k, (μ[indY (qPlus n k.val) | m]) x ∂μ :=
             (setIntegral_condExp hm (hindY_int _) (hslab_m k)).symm
-        _ = ∫ x in slab k, Gplus (qPlus n k.1) x ∂μ :=
+        _ = ∫ x in slab k, Gplus (qPlus n k.val) x ∂μ :=
             setIntegral_congr_ae (hm _ (hslab_m k)) ((hGp_ae _).symm.mono fun _ hx _ ↦ hx)
         _ = ∫ x in slab k, F_right x (TPlus n x) ∂μ := by
             refine setIntegral_congr_fun (hm _ (hslab_m k)) fun x hx ↦ ?_
-            have hxk : kPlus n x = k.1 := hx.2
+            have hxk : kPlus n x = k.val := hx.2
             dsimp only [TPlus]; rw [hxk, hFr_rat]
     have hA_inter : ⋂ n, (A ∩ {x | Y x ≤ TPlus n x}) = A ∩ {x | Y x ≤ T x} := by
       ext x
@@ -886,8 +886,8 @@ theorem exists_uniform_factor (hN : ∀ n, 0 < N n) (hN_fast : ∀ n, 8 ^ n ≤ 
       intro n
       refine measurable_of_Iic fun u ↦ ?_
       have hset : TMinus n ⁻¹' Set.Iic u =
-          ⋃ k : {k : Fin (2 ^ n + 1) // (qMinus n k.1 : ℝ) ≤ u},
-            {x | kMinus n x = k.1.1} := by
+          ⋃ k : {k : Fin (2 ^ n + 1) // (qMinus n k.val : ℝ) ≤ u},
+            {x | kMinus n x = k.val.val} := by
         ext x
         simp only [Set.mem_preimage, Set.mem_Iic, Set.mem_iUnion, Set.mem_ofPred_eq, TMinus]
         constructor
@@ -895,13 +895,13 @@ theorem exists_uniform_factor (hN : ∀ n, 0 < N n) (hN_fast : ∀ n, 8 ^ n ≤ 
           exact ⟨⟨⟨kMinus n x, Nat.lt_succ_of_le (hkMinus_le n x)⟩, hle⟩, rfl⟩
         · rintro ⟨⟨k, hk⟩, hEq⟩; rwa [hEq]
       rw [hset]
-      exact MeasurableSet.iUnion fun k ↦ hkMinus_meas n k.1.1
+      exact MeasurableSet.iUnion fun k ↦ hkMinus_meas n k.val.val
     have hstep_eq : ∀ n : ℕ, (μ (A ∩ {x | Y x ≤ TMinus n x})).toReal =
         ∫ x in A, F_right x (TMinus n x) ∂μ := by
       intro n
       let slab : Fin (2 ^ n + 1) → Set (UltraTuple N U j) :=
-        fun k ↦ A ∩ {x | kMinus n x = k.1}
-      have hslab_m : ∀ k, MeasurableSet[m] (slab k) := fun k ↦ hA.inter (hkMinus_meas n k.1)
+        fun k ↦ A ∩ {x | kMinus n x = k.val}
+      have hslab_m : ∀ k, MeasurableSet[m] (slab k) := fun k ↦ hA.inter (hkMinus_meas n k.val)
       have hslab_disj : Pairwise (Function.onFun Disjoint slab) := fun k₁ k₂ hne ↦
         Set.disjoint_left.mpr fun x h1 h2 ↦ hne (Fin.ext (h1.2.symm.trans h2.2))
       have hslab_union : ⋃ k : Fin (2 ^ n + 1), slab k = A := by
@@ -923,23 +923,23 @@ theorem exists_uniform_factor (hN : ∀ n, 0 < N n) (hN_fast : ∀ n, 8 ^ n ≤ 
           (fun _ ↦ hFr_n_int.integrableOn)]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
       have hset_eq : slab k ∩ {x | Y x ≤ TMinus n x} =
-          slab k ∩ {x | Y x ≤ (qMinus n k.1 : ℝ)} := by
+          slab k ∩ {x | Y x ≤ (qMinus n k.val : ℝ)} := by
         ext x; simp only [Set.mem_inter_iff, Set.mem_ofPred_eq, slab, TMinus]
         constructor <;> rintro ⟨⟨hxA, hxk⟩, hY⟩ <;>
           exact ⟨⟨hxA, hxk⟩, by simpa [hxk] using hY⟩
       rw [hset_eq]
-      calc (μ (slab k ∩ {x | Y x ≤ (qMinus n k.1 : ℝ)})).toReal
-          = ∫ x in slab k, indY (qMinus n k.1) x ∂μ := by
+      calc (μ (slab k ∩ {x | Y x ≤ (qMinus n k.val : ℝ)})).toReal
+          = ∫ x in slab k, indY (qMinus n k.val) x ∂μ := by
             dsimp only [indY]
             rw [setIntegral_indicator (measurableSet_le hY_meas measurable_const),
               setIntegral_const, smul_eq_mul, mul_one, Measure.real]
-        _ = ∫ x in slab k, (μ[indY (qMinus n k.1) | m]) x ∂μ :=
+        _ = ∫ x in slab k, (μ[indY (qMinus n k.val) | m]) x ∂μ :=
             (setIntegral_condExp hm (hindY_int _) (hslab_m k)).symm
-        _ = ∫ x in slab k, Gplus (qMinus n k.1) x ∂μ :=
+        _ = ∫ x in slab k, Gplus (qMinus n k.val) x ∂μ :=
             setIntegral_congr_ae (hm _ (hslab_m k)) ((hGp_ae _).symm.mono fun _ hx _ ↦ hx)
         _ = ∫ x in slab k, F_right x (TMinus n x) ∂μ := by
             refine setIntegral_congr_fun (hm _ (hslab_m k)) fun x hx ↦ ?_
-            have hxk : kMinus n x = k.1 := hx.2
+            have hxk : kMinus n x = k.val := hx.2
             dsimp only [TMinus]; rw [hxk, hFr_rat]
     have hA_union : ⋃ n, (A ∩ {x | Y x ≤ TMinus n x}) = A ∩ {x | Y x < T x} := by
       ext x

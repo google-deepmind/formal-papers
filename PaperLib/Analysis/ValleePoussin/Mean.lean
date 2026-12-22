@@ -41,7 +41,8 @@ structure IsValleePoussinWeight (lam : ℕ → ℝ) : Prop where
 theorem isValleePoussinWeight_iff {lam : ℕ → ℝ} :
     IsValleePoussinWeight lam ↔ Monotone lam ∧ lam 0 = 1 ∧
       (∀ k : ℕ, lam (k + 1) ≤ lam k + 1) ∧ Tendsto lam atTop atTop :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4⟩, fun ⟨h1, h2, h3, h4⟩ ↦ ⟨h1, h2, h3, h4⟩⟩
+  ⟨fun h ↦ ⟨h.monotone, h.zero_eq_one, h.succ_le, h.tendsto_atTop⟩, fun ⟨h1, h2, h3, h4⟩ ↦ ⟨h1, h2,
+    h3, h4⟩⟩
 
 section VpBlock
 variable {lam : ℕ → ℝ} {k j : ℕ}

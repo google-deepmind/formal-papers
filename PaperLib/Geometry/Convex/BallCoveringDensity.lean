@@ -46,6 +46,8 @@ ball-covering formula for compact Jordan-measurable subsets of $\mathbb{R}^d$.
 - K. Böröczky Jr., *About the error term for best approximation with respect to the Hausdorff
   related metrics*, Discrete & Computational Geometry 25(2) (2001), 293–309, Lemma 2.1.
 - K. Böröczky Jr., *Finite Packing and Covering*, Cambridge University Press, 2004, Chapter 6.
+* Raphaël Tinarrage, *Sharp approximate Carathéodory theorem and application to iterated
+  Delaunay refinement*, arXiv:2606.25854 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -126,8 +128,8 @@ theorem ballCoveringNumber_biUnion_le {d : ℕ} {ι : Type*} (s : Finset ι)
     ballCoveringNumber (⋃ i ∈ s, A i) r ≤ ∑ i ∈ s, ballCoveringNumber (A i) r := by
   classical
   have hex : ∀ i : s, ∃ C : Finset (EuclideanSpace ℝ (Fin d)),
-      C.card = ballCoveringNumber (A i.1) r ∧ A i.1 ⊆ ⋃ c ∈ C, Metric.closedBall c r :=
-    fun i ↦ exists_finset_card_eq_ballCoveringNumber (hb i.1 i.2) hr
+      C.card = ballCoveringNumber (A i.val) r ∧ A i.val ⊆ ⋃ c ∈ C, Metric.closedBall c r :=
+    fun i ↦ exists_finset_card_eq_ballCoveringNumber (hb i.val i.property) hr
   choose C hcard hcov using hex
   let U : Finset (EuclideanSpace ℝ (Fin d)) := s.attach.biUnion C
   have hUcov : (⋃ i ∈ s, A i) ⊆ ⋃ c ∈ U, Metric.closedBall c r := by
@@ -138,7 +140,7 @@ theorem ballCoveringNumber_biUnion_le {d : ℕ} {ι : Type*} (s : Finset ι)
   calc
     ballCoveringNumber (⋃ i ∈ s, A i) r ≤ U.card := ballCoveringNumber_le_card hUcov
     _ ≤ ∑ i ∈ s.attach, (C i).card := Finset.card_biUnion_le
-    _ = ∑ i ∈ s.attach, ballCoveringNumber (A i.1) r :=
+    _ = ∑ i ∈ s.attach, ballCoveringNumber (A i.val) r :=
       Finset.sum_congr rfl fun i _ ↦ hcard i
     _ = ∑ i ∈ s, ballCoveringNumber (A i) r :=
       Finset.sum_attach s fun i ↦ ballCoveringNumber (A i) r
@@ -881,11 +883,11 @@ private theorem exists_pos_ball_subset_of_isCompact {d : ℕ}
     ∃ η : ℝ, 0 < η ∧ ∀ x ∈ K, Metric.ball x η ⊆ U := by
   rcases K.eq_empty_or_nonempty with rfl | hKne
   · exact ⟨1, zero_lt_one, fun _ hx ↦ False.elim hx⟩
-  · have hex : ∀ x : K, ∃ r : ℝ, 0 < r ∧ Metric.ball x.1 r ⊆ U :=
-      fun x ↦ Metric.isOpen_iff.mp hU x.1 (hKU x.2)
+  · have hex : ∀ x : K, ∃ r : ℝ, 0 < r ∧ Metric.ball x.val r ⊆ U :=
+      fun x ↦ Metric.isOpen_iff.mp hU x.val (hKU x.property)
     choose r hr_pos hr_sub using hex
     obtain ⟨t, ht_cov⟩ := hK.elim_finite_subcover
-      (fun x : K ↦ Metric.ball x.1 (r x / 2))
+      (fun x : K ↦ Metric.ball x.val (r x / 2))
       (fun _ ↦ Metric.isOpen_ball)
       (fun y hy ↦ mem_iUnion.mpr ⟨⟨y, hy⟩, Metric.mem_ball_self (half_pos (hr_pos _))⟩)
     obtain ⟨y₀, hy₀⟩ := hKne
@@ -899,9 +901,9 @@ private theorem exists_pos_ball_subset_of_isCompact {d : ℕ}
     refine hr_sub x (Metric.mem_ball.mpr ?_)
     have hle : t.inf' ht_ne (fun x ↦ r x / 2) ≤ r x / 2 := Finset.inf'_le _ hxt'
     have hwy : dist w y < t.inf' ht_ne (fun x ↦ r x / 2) := Metric.mem_ball.mp hw
-    have hyx' : dist y x.1 < r x / 2 := Metric.mem_ball.mp hyx
+    have hyx' : dist y x.val < r x / 2 := Metric.mem_ball.mp hyx
     calc
-      dist w x.1 ≤ dist w y + dist y x.1 := dist_triangle w y x.1
+      dist w x.val ≤ dist w y + dist y x.val := dist_triangle w y x.val
       _ < r x / 2 + r x / 2 := by linarith
       _ = r x := add_halves (r x)
 

@@ -49,6 +49,12 @@ Shapley, *Games Econ. Behav.* 14, 1996; Chen and Roughgarden, *Theory Comput.* 5
 - `GameTheory.parallelLinkGame`, `GameTheory.exists_nontrivial_isApproxCostNashEquilibriumOn`,
   `GameTheory.exists_nontrivial_not_isApproxCostNashEquilibriumOn`: concrete two-player
   two-resource congestion game separating exact ($\rho = 1$) and $2$-approximate equilibria.
+
+## References
+
+* Ren Chunying, Wu Zijun, Xu Dachuan, Yang Xiaoguang, *$\frac{\rho}{1-\epsilon}$-approximate
+  pure Nash equilibria algorithms for weighted congestion games and their runtimes*,
+  arXiv:2208.11309 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

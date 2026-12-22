@@ -113,7 +113,7 @@ theorem surjective_euclideanCauchyDataL_one {t₀ t₁ : ℝ} (ht : t₀ < t₁)
     rw [ha_eq, hb_eq, hc_eq,
       ← TauCeti.heatInitialDataL_fst_eq_euclideanParabolicOperatorL hα1.le v, hv]
   · dsimp only
-    rw [← spatialTrace_timeShiftLIE_left t₀ ha hb hT (S₂.symm v), hS₂,
+    rw [← spatialTraceL_timeShiftLIE_left t₀ ha hb hT (S₂.symm v), hS₂,
       ← TauCeti.heatInitialDataL_snd hα1.le v, hv]
 
 /-- Affine-combination identity for `euclideanCauchyDataL`: for every `s ∈ ℝ`, `AffineMap.lineMap`
@@ -216,13 +216,13 @@ theorem surjective_euclideanCauchyDataL {t₀ t₁ : ℝ} (ht : t₀ < t₁) (h�
       ha_s_low ha_s_high ha_s_norm hb_s_norm hc_s_norm u
     rw [euclideanCauchyDataL_apply, Prod.norm_def]
     set m := max ‖euclideanParabolicOperatorL hα1.le a_s (s • b) (s • c) u‖
-      ‖u.spatialTrace ⟨t₀, left_mem_Icc.2 ht.le⟩‖
+      ‖spatialTraceL ⟨t₀, left_mem_Icc.2 ht.le⟩ u‖
     have hsum : ‖euclideanParabolicOperatorL hα1.le a_s (s • b) (s • c) u‖ +
-        ‖u.spatialTrace ⟨t₀, left_mem_Icc.2 ht.le⟩‖ ≤ 2 * m := by
+        ‖spatialTraceL ⟨t₀, left_mem_Icc.2 ht.le⟩ u‖ ≤ 2 * m := by
       linarith [le_max_left ‖euclideanParabolicOperatorL hα1.le a_s (s • b) (s • c) u‖
-          ‖u.spatialTrace ⟨t₀, left_mem_Icc.2 ht.le⟩‖,
+          ‖spatialTraceL ⟨t₀, left_mem_Icc.2 ht.le⟩ u‖,
         le_max_right ‖euclideanParabolicOperatorL hα1.le a_s (s • b) (s • c) u‖
-          ‖u.spatialTrace ⟨t₀, left_mem_Icc.2 ht.le⟩‖]
+          ‖spatialTraceL ⟨t₀, left_mem_Icc.2 ht.le⟩ u‖]
     exact hest.trans ((mul_le_mul_of_nonneg_left hsum hC₀_pos.le).trans_eq (by ring))
   exact (ContinuousLinearMap.surjective_iff_of_forall_norm_le_lineMap hline).mp
     (surjective_euclideanCauchyDataL_one ht hα hα1)
@@ -255,13 +255,13 @@ theorem isInvertible_euclideanCauchyDataL :
     (surjective_euclideanCauchyDataL ht hα hα1 a b c hlam ha_low) (C := 2 * C_par) fun u ↦ ?_
   rw [euclideanCauchyDataL_apply, Prod.norm_def]
   set m := max ‖euclideanParabolicOperatorL hα1.le a b c u‖
-    ‖u.spatialTrace ⟨t₀, left_mem_Icc.2 ht.le⟩‖
+    ‖spatialTraceL ⟨t₀, left_mem_Icc.2 ht.le⟩ u‖
   have hsum : ‖euclideanParabolicOperatorL hα1.le a b c u‖ +
-      ‖u.spatialTrace ⟨t₀, left_mem_Icc.2 ht.le⟩‖ ≤ 2 * m := by
+      ‖spatialTraceL ⟨t₀, left_mem_Icc.2 ht.le⟩ u‖ ≤ 2 * m := by
     linarith [le_max_left ‖euclideanParabolicOperatorL hα1.le a b c u‖
-        ‖u.spatialTrace ⟨t₀, left_mem_Icc.2 ht.le⟩‖,
+        ‖spatialTraceL ⟨t₀, left_mem_Icc.2 ht.le⟩ u‖,
       le_max_right ‖euclideanParabolicOperatorL hα1.le a b c u‖
-        ‖u.spatialTrace ⟨t₀, left_mem_Icc.2 ht.le⟩‖]
+        ‖spatialTraceL ⟨t₀, left_mem_Icc.2 ht.le⟩ u‖]
   exact (hC u).trans ((mul_le_mul_of_nonneg_left hsum hC_pos.le).trans_eq (by ring))
 
 /-- **Global Banach space isomorphism for the variable-coefficient forward Cauchy problem.** -/
@@ -270,14 +270,14 @@ def euclideanCauchyDataCLE :
       HolderSpace α (slab (E := EuclideanSpace ℝ ι) t₀ t₁) ℝ ×
         CkHolderSpace 2 α (EuclideanSpace ℝ ι) ℝ :=
   let hinv := isInvertible_euclideanCauchyDataL ht hα hα1 a b c hlam ha_low
-  ContinuousLinearEquiv.equivOfInverse' (euclideanCauchyDataL hα1.le a b c)
+  ContinuousLinearEquiv.ofContinuousLinearMap (euclideanCauchyDataL hα1.le a b c)
     (euclideanCauchyDataL hα1.le a b c).inverse hinv.self_comp_inverse hinv.inverse_comp_self
 
 /-- The underlying continuous linear map of `euclideanCauchyDataCLE` is `euclideanCauchyDataL`. -/
 theorem euclideanCauchyDataCLE_def :
     (euclideanCauchyDataCLE ht hα hα1 a b c hlam ha_low).toContinuousLinearMap =
       euclideanCauchyDataL hα1.le a b c := by
-  rw [euclideanCauchyDataCLE, ContinuousLinearEquiv.toContinuousLinearMap_equivOfInverse']
+  rw [euclideanCauchyDataCLE, ContinuousLinearEquiv.toContinuousLinearMap_ofContinuousLinearMap]
 
 /-- Applying `euclideanCauchyDataCLE` evaluates `euclideanCauchyDataL`. -/
 @[simp, grind =] theorem euclideanCauchyDataCLE_apply
@@ -304,14 +304,14 @@ theorem euclideanCauchyDataCLE_symm_toContinuousLinearMap :
 
 /-- Characterization of the inverse Cauchy solution operator: `(euclideanCauchyDataCLE ...).symm
 (f, g) = u` if and only if `u` solves `euclideanParabolicOperatorL hα1.le a b c u = f` with initial
-spatial trace `u.spatialTrace t₀ = g`. -/
+spatial trace `spatialTraceL t₀ u = g`. -/
 theorem euclideanCauchyDataCLE_symm_eq_iff
     (f : HolderSpace α (slab (E := EuclideanSpace ℝ ι) t₀ t₁) ℝ)
     (g : CkHolderSpace 2 α (EuclideanSpace ℝ ι) ℝ)
     (u : ParabolicC2HolderSpace α (EuclideanSpace ℝ ι) ℝ ht) :
     (euclideanCauchyDataCLE ht hα hα1 a b c hlam ha_low).symm (f, g) = u ↔
       euclideanParabolicOperatorL hα1.le a b c u = f ∧
-        u.spatialTrace ⟨t₀, left_mem_Icc.2 ht.le⟩ = g := by
+        spatialTraceL ⟨t₀, left_mem_Icc.2 ht.le⟩ u = g := by
   rw [(euclideanCauchyDataCLE ht hα hα1 a b c hlam ha_low).symm_apply_eq, eq_comm,
     euclideanCauchyDataCLE_apply, euclideanCauchyDataL_apply, Prod.mk.injEq]
 
@@ -321,7 +321,7 @@ theorem existsUnique_euclideanParabolicOperatorL_and_spatialTrace
     (g : CkHolderSpace 2 α (EuclideanSpace ℝ ι) ℝ) :
     ∃! u : ParabolicC2HolderSpace α (EuclideanSpace ℝ ι) ℝ ht,
       euclideanParabolicOperatorL hα1.le a b c u = f ∧
-        u.spatialTrace ⟨t₀, left_mem_Icc.2 ht.le⟩ = g :=
+        spatialTraceL ⟨t₀, left_mem_Icc.2 ht.le⟩ u = g :=
   ⟨(euclideanCauchyDataCLE ht hα hα1 a b c hlam ha_low).symm (f, g),
     (euclideanCauchyDataCLE_symm_eq_iff ht hα hα1 a b c hlam ha_low f g _).mp rfl,
     fun _ hu ↦ ((euclideanCauchyDataCLE_symm_eq_iff ht hα hα1 a b c hlam ha_low f g _).mpr
@@ -527,9 +527,9 @@ def linearTime (ht : t₀ < t₁) : ParabolicC2HolderSpace α E ℝ ht :=
   let valBCF : slab (E := E) t₀ t₁ →ᵇ ℝ :=
     BoundedContinuousFunction.ofNormedAddCommGroup
       (fun p : slab (E := E) t₀ t₁ ↦ (p : ParabolicSpaceTime E).time - t₀)
-      ((continuous_time.comp continuous_subtype_val).sub continuous_const) (t₁ - t₀)
+      ((continuous_time.comp continuous_subtypeVal).sub continuous_const) (t₁ - t₀)
       (fun p ↦ by
-        have hp := mem_slab.mp p.2
+        have hp := mem_slab.mp p.property
         rw [Real.norm_eq_abs, abs_of_nonneg (sub_nonneg.2 hp.1)]
         exact sub_le_sub_right hp.2 t₀)
   mk valBCF 0 0 (HolderSpace.const 1)
@@ -541,7 +541,7 @@ def linearTime (ht : t₀ < t₁) : ParabolicC2HolderSpace α E ℝ ht :=
     (fun x t ↦ by
       rw [HolderSpace.const_apply]
       refine ((hasDerivWithinAt_id (t : ℝ) (Icc t₀ t₁)).sub_const t₀).congr_of_mem
-        (fun s hs ↦ ?_) t.2
+        (fun s hs ↦ ?_) t.property
       simp [timeExtension_def, projIcc_of_mem ht.le hs, valBCF])
 
 /-- Definitional unfolding of `linearTime` as the function `p ↦ p.time - t₀` on the slab. -/
@@ -571,7 +571,7 @@ theorem linearTime_def (ht : t₀ < t₁) :
 
 /-- The initial spatial trace of `linearTime` at `t₀` vanishes identically. -/
 @[simp] theorem spatialTrace_linearTime_left (ht : t₀ < t₁) :
-    (linearTime (α := α) (E := E) ht).spatialTrace ⟨t₀, left_mem_Icc.2 ht.le⟩ = 0 := by
+    spatialTraceL ⟨t₀, left_mem_Icc.2 ht.le⟩ (linearTime (α := α) (E := E) ht) = 0 := by
   ext x; simp
 
 end LinearTimeWitness

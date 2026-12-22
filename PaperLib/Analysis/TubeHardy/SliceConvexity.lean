@@ -26,6 +26,11 @@ slice integrals for `Complex.TubeHardy p B` ($0 < p < \infty$):
 2. `Complex.TubeHardy.tubeSliceIntegral_mono_firstOctant` and
    `Complex.TubeHardy.tubeSliceIntegral_mono_octantCone`: boundedness on an octant cone implies
    coordinatewise monotonicity toward the boundary (`φ y₁ ≤ φ y₂` when `σᵢ y₂ᵢ ≤ σᵢ y₁ᵢ`).
+
+## References
+
+* Guantie Deng, Haichou Li, Tao Qian, *Hardy Space Decompositions of $L^p(\mathbb{R}^n)$ for
+  $0<p<1$ with Rational Approximation*, arXiv:1711.04918 (2017) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

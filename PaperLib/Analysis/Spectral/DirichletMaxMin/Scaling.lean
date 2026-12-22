@@ -50,6 +50,11 @@ Laplacians on open subsets `Ω ⊆ ℝ^d`:
   `PDE.dirichletCountingLe_scaleOpen`, `PDE.neumannCountingLe_scaleOpen`
 * Witnesses: `PDE.one_le_dirichletCountingLe_intervalDomain_zero_one`,
   `PDE.dirichletCounting_intervalDomain_zero_one`
+
+## References
+
+* Nikolay Filonov, Michael Levitin, Iosif Polterovich, David A. Sher, *P\'olya's conjecture for
+  Euclidean balls*, arXiv:2203.07696 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -175,12 +180,12 @@ theorem isCompactOperator_valueL_of_neumann_hilbertBasis {d : ℕ}
     {eigvec : ℕ → W1p volume Ω 2} (hval : ∀ k, W1p.value (eigvec k) = basis k)
     (heig : ∀ k (w : W1p volume Ω 2),
       neumannDirichletBilin Ω (eigvec k) w = ν k * neumannL2Bilin Ω (eigvec k) w) :
-    IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω) (p := 2)) := by
+    IsCompactOperator (W1p.value (mu := volume) (Omega := Ω) (p := 2)) := by
   let H := Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d))))
   let P : ℕ → H →L[ℝ] H := fun N ↦
     ∑ k ∈ Finset.range N, (innerSL ℝ (basis k)).smulRight (basis k)
   let R : ℕ → W1p volume Ω 2 →L[ℝ] H := fun N ↦
-    (P N).comp (W1p.valueL (mu := volume) (Omega := Ω) (p := 2))
+    (P N).comp (W1p.value (mu := volume) (Omega := Ω) (p := 2))
   have hR_compact (N : ℕ) : IsCompactOperator (R N) := by
     have hsub : LinearMap.range (R N : W1p volume Ω 2 →ₗ[ℝ] H) ≤
         Submodule.span ℝ (basis '' (Finset.range N : Set ℕ)) := by
@@ -195,23 +200,21 @@ theorem isCompactOperator_valueL_of_neumann_hilbertBasis {d : ℕ}
       Module.Finite.of_injective (Submodule.inclusion hsub) (Submodule.inclusion_injective hsub)
     exact LinearMap.HasFiniteRange.isCompactOperator (Module.Finite.iff_fg.mp hfin_range)
   have hnorm_le (N : ℕ) (hνN : 0 < ν N) :
-      ‖W1p.valueL (mu := volume) (Omega := Ω) (p := 2) - R N‖ ≤ (Real.sqrt (ν N))⁻¹ := by
+      ‖W1p.value (mu := volume) (Omega := Ω) (p := 2) - R N‖ ≤ (Real.sqrt (ν N))⁻¹ := by
     refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
     let sN : W1p volume Ω 2 := ∑ k ∈ Finset.range N, ⟪basis k, W1p.value v⟫_ℝ • eigvec k
     have hval_sN : W1p.value sN = ∑ k ∈ Finset.range N, ⟪basis k, W1p.value v⟫_ℝ • basis k := by
-      rw [← W1p.valueL_apply]; simp only [sN, map_sum, map_smul, W1p.valueL_apply, hval]
-    have hval_diff : (W1p.valueL (mu := volume) (Omega := Ω) (p := 2) - R N) v =
+      simp only [sN, map_sum, map_smul, hval]
+    have hval_diff : (W1p.value (mu := volume) (Omega := Ω) (p := 2) - R N) v =
         W1p.value (v - sN) := by
-      have hvL := W1p.valueL_apply (mu := volume) (Omega := Ω) (p := 2) v
       simp only [sub_apply, R, P, ContinuousLinearMap.comp_apply,
-        sum_apply, ContinuousLinearMap.smulRight_apply, innerSL_apply_apply, hvL]
-      rw [← W1p.valueL_apply (u := v - sN), map_sub, W1p.valueL_apply, W1p.valueL_apply, hval_sN]
+        sum_apply, ContinuousLinearMap.smulRight_apply, innerSL_apply_apply]
+      rw [map_sub, hval_sN]
     have hortho (i : ℕ) (hi : i < N) : ⟪basis i, W1p.value (v - sN)⟫_ℝ = 0 := by
-      have hvL := W1p.valueL_apply (mu := volume) (Omega := Ω) (p := 2) v
       rw [← hval_diff]
       simp only [sub_apply, R, P, ContinuousLinearMap.comp_apply,
         sum_apply, ContinuousLinearMap.smulRight_apply, innerSL_apply_apply,
-        inner_sub_right, inner_sum, real_inner_smul_right, hvL]
+        inner_sub_right, inner_sum, real_inner_smul_right]
       rw [Finset.sum_eq_single i
         (fun k _ hki ↦ by rw [basis.orthonormal.2 (Ne.symm hki), mul_zero])
         (fun h ↦ (h (Finset.mem_range.mpr hi)).elim),
@@ -237,7 +240,7 @@ theorem isCompactOperator_valueL_of_neumann_hilbertBasis {d : ℕ}
       ((le_div_iff₀' hνN).mpr (hlow.trans hgrad_le)).trans_eq
         (by rw [mul_pow, inv_pow, Real.sq_sqrt hνN.le, div_eq_inv_mul])
     rw [hval_diff]; exact le_of_sq_le_sq hsq (by positivity)
-  have htend_R : Tendsto R atTop (𝓝 (W1p.valueL (mu := volume) (Omega := Ω) (p := 2))) := by
+  have htend_R : Tendsto R atTop (𝓝 (W1p.value (mu := volume) (Omega := Ω) (p := 2))) := by
     rw [tendsto_iff_norm_sub_tendsto_zero]
     refine squeeze_zero_norm' ?_
       (tendsto_inv_atTop_zero.comp (Real.tendsto_sqrt_atTop.comp htend))
@@ -289,7 +292,7 @@ theorem neumannCountingLe_power_lower_bound_iff {d : ℕ} (hd : 1 ≤ d)
     {Ω : Opens (EuclideanSpace ℝ (Fin d))}
     (hne : (Ω : Set (EuclideanSpace ℝ (Fin d))).Nonempty)
     (hfin : volume (Ω : Set (EuclideanSpace ℝ (Fin d))) < ⊤)
-    (hK : IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω) (p := 2)))
+    (hK : IsCompactOperator (W1p.value (mu := volume) (Omega := Ω) (p := 2)))
     {c α : ℝ} (hc : 0 < c) (hα : 0 < α) :
     (∀ lam : ℝ, 0 ≤ lam → c * lam ^ α ≤ (neumannCountingLe Ω lam : ℝ)) ↔
       (∀ n : ℕ, 1 ≤ n → neumannEigenvalue Ω n ≤ ((n : ℝ) / c) ^ (1 / α)) := by
@@ -351,7 +354,7 @@ private theorem abstractMaxMin_eq_of_linearEquiv_smul {V₁ V₂ : Type*}
       let G : V₂ →ₗ[ℝ] (Fin (n - 1) → ℝ) := F.comp T.symm.toLinearMap
       have hmap : (LinearMap.ker F).map T.toLinearMap = LinearMap.ker G := by
         ext v; simp only [Submodule.mem_map, LinearMap.mem_ker, G, LinearMap.comp_apply,
-          LinearEquiv.coe_coe]
+          LinearEquiv.coe_toLinearMap]
         exact ⟨by rintro ⟨u, hu, rfl⟩; rw [T.symm_apply_apply]; exact hu,
           fun hv ↦ ⟨T.symm v, hv, T.apply_symm_apply v⟩⟩
       obtain ⟨u, huF, hu0⟩ := hnt.exists_ne 0
@@ -362,12 +365,13 @@ private theorem abstractMaxMin_eq_of_linearEquiv_smul {V₁ V₂ : Type*}
       let F : V₁ →ₗ[ℝ] (Fin (n - 1) → ℝ) := G.comp T.toLinearMap
       have hmap : (LinearMap.ker F).map T.toLinearMap = LinearMap.ker G := by
         ext v; simp only [Submodule.mem_map, LinearMap.mem_ker, F, LinearMap.comp_apply,
-          LinearEquiv.coe_coe]
+          LinearEquiv.coe_toLinearMap]
         exact ⟨by rintro ⟨u, hu, rfl⟩; exact hu,
           fun hv ↦ ⟨T.symm v, by rw [T.apply_symm_apply]; exact hv, T.apply_symm_apply v⟩⟩
       obtain ⟨v, hvG, hv0⟩ := hntG.exists_ne 0
       have hvF : T.symm v ∈ LinearMap.ker F := by
-        rw [LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_coe, T.apply_symm_apply]
+        rw [LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+            T.apply_symm_apply]
         exact LinearMap.mem_ker.mp hvG
       exact ⟨F, ⟨T.symm v, hvF, 0, (LinearMap.ker F).zero_mem,
         fun h ↦ hv0 (T.symm.injective (h.trans (map_zero T.symm).symm))⟩,
@@ -386,30 +390,31 @@ private theorem dirichletVariationalEigenvalue_eq_of_linearEquiv_smul {Ω₁ Ω�
 
 private def mapOpenPullW1p0 (e : Eucl d ≃ᵃⁱ[ℝ] Eucl d) (Ω : Opens (Eucl d)) :
     W1p0 volume (mapOpen e Ω) 2 →ₗ[ℝ] W1p0 volume Ω 2 where
-  toFun u := ⟨W1p.compAffineIsometryEquivL e (e.injective.preimage_image _).symm u.1,
-    W1p.compAffineIsometryEquivL_mem_w1p0Submodule e (e.injective.preimage_image _).symm u.2⟩
-  map_add' u₁ u₂ := Subtype.ext (map_add _ u₁.1 u₂.1)
-  map_smul' c u := Subtype.ext (map_smul _ c u.1)
+  toFun u := ⟨W1p.compAffineIsometryEquivL e (e.injective.preimage_image _).symm u.val,
+    W1p.compAffineIsometryEquivL_mem_w1p0Submodule e (e.injective.preimage_image _).symm u.property⟩
+  map_add' u₁ u₂ := Subtype.ext (map_add _ u₁.val u₂.val)
+  map_smul' c u := Subtype.ext (map_smul _ c u.val)
 
 private def mapOpenPushW1p0 (e : Eucl d ≃ᵃⁱ[ℝ] Eucl d) (Ω : Opens (Eucl d)) :
     W1p0 volume Ω 2 →ₗ[ℝ] W1p0 volume (mapOpen e Ω) 2 where
-  toFun v := ⟨W1p.compAffineIsometryEquivL e.symm (e.toEquiv.image_eq_preimage_symm _) v.1,
-    W1p.compAffineIsometryEquivL_mem_w1p0Submodule e.symm (e.toEquiv.image_eq_preimage_symm _) v.2⟩
-  map_add' v₁ v₂ := Subtype.ext (map_add _ v₁.1 v₂.1)
-  map_smul' c v := Subtype.ext (map_smul _ c v.1)
+  toFun v := ⟨W1p.compAffineIsometryEquivL e.symm (e.toEquiv.image_eq_preimage_symm _) v.val,
+    W1p.compAffineIsometryEquivL_mem_w1p0Submodule e.symm
+        (e.toEquiv.image_eq_preimage_symm _) v.property⟩
+  map_add' v₁ v₂ := Subtype.ext (map_add _ v₁.val v₂.val)
+  map_smul' c v := Subtype.ext (map_smul _ c v.val)
 
 private def mapOpenW1p0Equiv (e : Eucl d ≃ᵃⁱ[ℝ] Eucl d) (Ω : Opens (Eucl d)) :
     W1p0 volume (mapOpen e Ω) 2 ≃ₗ[ℝ] W1p0 volume Ω 2 :=
   LinearEquiv.ofLinearMap (mapOpenPullW1p0 e Ω) (mapOpenPushW1p0 e Ω)
     (LinearMap.ext fun v ↦ Subtype.ext (W1p.compAffineIsometryEquivL_symm_compAffineIsometryEquivL
-      e.symm (e.toEquiv.image_eq_preimage_symm _) (e.injective.preimage_image _).symm v.1))
+      e.symm (e.toEquiv.image_eq_preimage_symm _) (e.injective.preimage_image _).symm v.val))
     (LinearMap.ext fun u ↦ Subtype.ext (W1p.compAffineIsometryEquivL_symm_compAffineIsometryEquivL
-      e (e.injective.preimage_image _).symm (e.toEquiv.image_eq_preimage_symm _) u.1))
+      e (e.injective.preimage_image _).symm (e.toEquiv.image_eq_preimage_symm _) u.val))
 
 private theorem coe_mapOpenW1p0Equiv (e : Eucl d ≃ᵃⁱ[ℝ] Eucl d) (Ω : Opens (Eucl d))
     (u : W1p0 volume (mapOpen e Ω) 2) :
     ((mapOpenW1p0Equiv e Ω u : W1p0 volume Ω 2) : W1p volume Ω 2) =
-      W1p.compAffineIsometryEquivL e (e.injective.preimage_image _).symm u.1 := rfl
+      W1p.compAffineIsometryEquivL e (e.injective.preimage_image _).symm u.val := rfl
 
 private theorem w1p_mapOpen_norms_eq (e : Eucl d ≃ᵃⁱ[ℝ] Eucl d) {Ω Ω' : Opens (Eucl d)}
     (hpre : (Ω : Set (Eucl d)) = e ⁻¹' (Ω' : Set (Eucl d))) (u : W1p volume Ω' 2) :
@@ -468,7 +473,7 @@ theorem dirichletVariationalEigenvalue_mapOpen
     dirichletVariationalEigenvalue (mapOpen e Ω) n = dirichletVariationalEigenvalue Ω n := by
   refine (dirichletVariationalEigenvalue_eq_of_linearEquiv_smul (mapOpenW1p0Equiv e Ω) one_pos
     (fun u ↦ ?_) n).trans (one_mul _)
-  obtain ⟨hg, hv⟩ := w1p_mapOpen_norms_eq e (e.injective.preimage_image _).symm u.1
+  obtain ⟨hg, hv⟩ := w1p_mapOpen_norms_eq e (e.injective.preimage_image _).symm u.val
   rw [one_mul]
   exact dirichletRayleighQuotient_eq_of_norms
     ((congrArg (fun z ↦ ‖W1p.gradient z‖ ^ 2) (coe_mapOpenW1p0Equiv e Ω u)).trans hg)
@@ -534,7 +539,7 @@ private def scalePushLDir (a : ℝ) (ha : 0 < a) (Ω : Opens (Eucl d)) :
 
 private def scalePullW1p0 (a : ℝ) (ha : 0 < a) (Ω : Opens (Eucl d)) :
     W1p0 volume (scaleOpen a ha Ω) 2 →ₗ[ℝ] W1p0 volume Ω 2 where
-  toFun u := ⟨scalePullLDir a ha Ω u.1,
+  toFun u := ⟨scalePullLDir a ha Ω u.val,
     W1p.compL_mem_w1p0Submodule_of_leftInvOn (Ψ := fun y ↦ a⁻¹ • y) (U := Ω) (V := scaleOpen a ha Ω)
       (Φ := fun x ↦ a • x) (hp := ENNReal.ofNat_ne_top)
       (hΦ := (smulCLMDir a).differentiable.differentiableOn)
@@ -542,13 +547,13 @@ private def scalePullW1p0 (a : ℝ) (ha : 0 < a) (Ω : Opens (Eucl d)) :
       (hL := fun x _ ↦ norm_fderiv_smul_le_dir ha x) (hc := pow_pos ha d)
       (hdet := fun x _ ↦ abs_det_fderiv_smul_dir ha x) (smulCLMDir a⁻¹).continuous.continuousOn
       (by rintro _ ⟨x, hx, rfl⟩; simpa [inv_smul_smul₀ ha.ne'] using hx)
-      (fun x _ ↦ inv_smul_smul₀ ha.ne' x) u.2⟩
-  map_add' u₁ u₂ := Subtype.ext (map_add _ u₁.1 u₂.1)
-  map_smul' c u := Subtype.ext (map_smul _ c u.1)
+      (fun x _ ↦ inv_smul_smul₀ ha.ne' x) u.property⟩
+  map_add' u₁ u₂ := Subtype.ext (map_add _ u₁.val u₂.val)
+  map_smul' c u := Subtype.ext (map_smul _ c u.val)
 
 private def scalePushW1p0 (a : ℝ) (ha : 0 < a) (Ω : Opens (Eucl d)) :
     W1p0 volume Ω 2 →ₗ[ℝ] W1p0 volume (scaleOpen a ha Ω) 2 where
-  toFun v := ⟨scalePushLDir a ha Ω v.1,
+  toFun v := ⟨scalePushLDir a ha Ω v.val,
     W1p.compL_mem_w1p0Submodule_of_leftInvOn (Ψ := fun x ↦ a • x) (U := scaleOpen a ha Ω) (V := Ω)
       (Φ := fun y ↦ a⁻¹ • y) (hp := ENNReal.ofNat_ne_top)
       (hΦ := (smulCLMDir a⁻¹).differentiable.differentiableOn)
@@ -558,9 +563,9 @@ private def scalePushW1p0 (a : ℝ) (ha : 0 < a) (Ω : Opens (Eucl d)) :
       (hc := pow_pos (inv_pos.mpr ha) d)
       (hdet := fun y _ ↦ abs_det_fderiv_smul_dir (inv_pos.mpr ha) y)
       (smulCLMDir a).continuous.continuousOn (fun _ hx ↦ ⟨_, hx, rfl⟩)
-      (fun y _ ↦ smul_inv_smul₀ ha.ne' y) v.2⟩
-  map_add' v₁ v₂ := Subtype.ext (map_add _ v₁.1 v₂.1)
-  map_smul' c v := Subtype.ext (map_smul _ c v.1)
+      (fun y _ ↦ smul_inv_smul₀ ha.ne' y) v.property⟩
+  map_add' v₁ v₂ := Subtype.ext (map_add _ v₁.val v₂.val)
+  map_smul' c v := Subtype.ext (map_smul _ c v.val)
 
 private def scaleOpenW1p0Equiv (a : ℝ) (ha : 0 < a) (Ω : Opens (Eucl d)) :
     W1p0 volume (scaleOpen a ha Ω) 2 ≃ₗ[ℝ] W1p0 volume Ω 2 :=
@@ -577,7 +582,7 @@ private def scaleOpenW1p0Equiv (a : ℝ) (ha : 0 < a) (Ω : Opens (Eucl d)) :
       (hΨL := fun y _ ↦ norm_fderiv_smul_le_dir (inv_pos.mpr ha) y)
       (hc' := pow_pos (inv_pos.mpr ha) d)
       (hΨdet := fun y _ ↦ abs_det_fderiv_smul_dir (inv_pos.mpr ha) y)
-      (fun x _ ↦ inv_smul_smul₀ ha.ne' x) v.1))
+      (fun x _ ↦ inv_smul_smul₀ ha.ne' x) v.val))
     (LinearMap.ext fun u ↦ Subtype.ext (W1p.compL_compL_of_leftInvOn (U := scaleOpen a ha Ω)
       (V := Ω) (Φ := fun y ↦ a⁻¹ • y) (Ψ := fun x ↦ a • x) (hp := ENNReal.ofNat_ne_top)
       (hΦ := (smulCLMDir a⁻¹).differentiable.differentiableOn)
@@ -590,12 +595,12 @@ private def scaleOpenW1p0Equiv (a : ℝ) (ha : 0 < a) (Ω : Opens (Eucl d)) :
       (hΨinj := (smul_right_injective _ ha.ne').injOn) (hΨmaps := fun _ hx ↦ ⟨_, hx, rfl⟩)
       (hΨL := fun x _ ↦ norm_fderiv_smul_le_dir ha x) (hc' := pow_pos ha d)
       (hΨdet := fun x _ ↦ abs_det_fderiv_smul_dir ha x)
-      (fun y _ ↦ smul_inv_smul₀ ha.ne' y) u.1))
+      (fun y _ ↦ smul_inv_smul₀ ha.ne' y) u.val))
 
 private theorem coe_scaleOpenW1p0Equiv (a : ℝ) (ha : 0 < a) (Ω : Opens (Eucl d))
     (u : W1p0 volume (scaleOpen a ha Ω) 2) :
     ((scaleOpenW1p0Equiv a ha Ω u : W1p0 volume Ω 2) : W1p volume Ω 2) =
-      scalePullLDir a ha Ω u.1 := rfl
+      scalePullLDir a ha Ω u.val := rfl
 
 private theorem w1p_scaleOpen_norms_eq (a : ℝ) (ha : 0 < a) (Ω : Opens (Eucl d))
     (u : W1p volume (scaleOpen a ha Ω) 2) :
@@ -657,7 +662,7 @@ theorem dirichletVariationalEigenvalue_scaleOpen (a : ℝ) (ha : 0 < a)
   rw [div_eq_inv_mul]
   refine dirichletVariationalEigenvalue_eq_of_linearEquiv_smul (scaleOpenW1p0Equiv a ha Ω)
     (inv_pos.mpr (sq_pos_of_pos ha)) (fun u ↦ ?_) n
-  obtain ⟨hg, hv⟩ := w1p_scaleOpen_norms_eq a ha Ω u.1
+  obtain ⟨hg, hv⟩ := w1p_scaleOpen_norms_eq a ha Ω u.val
   exact dirichletRayleighQuotient_eq_inv_sq_mul_of_norms ha
     ((congrArg (fun z ↦ a ^ d * ‖W1p.gradient z‖ ^ 2) (coe_scaleOpenW1p0Equiv a ha Ω u)).trans hg)
     ((congrArg (fun z ↦ a ^ d * ‖W1p.value z‖ ^ 2) (coe_scaleOpenW1p0Equiv a ha Ω u)).trans hv)

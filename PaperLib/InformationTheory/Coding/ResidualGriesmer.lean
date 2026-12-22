@@ -45,6 +45,11 @@ and Griesmer parameter representations:
   `TauCeti.residualCode_griesmer_of_hammingNorm_eq`, `TauCeti.griesmerBound_add_mul_pow`,
   `TauCeti.pow_dvd_iff_griesmerDefectDigit_eq_zero`,
   `TauCeti.griesmerBound_two_eq_sub_two_add_three`.
+
+## References
+
+* Cunsheng Ding, Zhonghua Sun, Qianqian Yan, *The Support Designs of Several Families of Lifted
+  Linear Codes*, arXiv:2407.15104 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -157,8 +162,8 @@ C.IsFullLength` for every `c ∈ C`. -/
 theorem isFullLength_residualCode_iff {C : LinearCode F ι} {c : ι → F} (hc : c ∈ C) :
     (residualCode C c).IsFullLength ↔ C.IsFullLength := by
   simp only [isFullLength_iff, mem_residualCode]
-  refine ⟨fun h i ↦ ?_, fun h j ↦ ⟨fun k : ↥(zeroCoords c) ↦ (h j.1).choose k.1,
-    ⟨_, (h j.1).choose_spec.1, fun _ ↦ rfl⟩, (h j.1).choose_spec.2⟩⟩
+  refine ⟨fun h i ↦ ?_, fun h j ↦ ⟨fun k : ↥(zeroCoords c) ↦ (h j.val).choose k.val,
+    ⟨_, (h j.val).choose_spec.1, fun _ ↦ rfl⟩, (h j.val).choose_spec.2⟩⟩
   by_cases hci : c i = 0
   · obtain ⟨y, ⟨x, hx, hxy⟩, hyi⟩ := h ⟨i, mem_zeroCoords.mpr hci⟩
     exact ⟨x, hx, by simpa [← hxy ⟨i, mem_zeroCoords.mpr hci⟩] using hyi⟩
@@ -307,19 +312,22 @@ section GeneralResidualBound
 
 private lemma sum_ne_zero_sub_mul_eq_card_sub_one {F ι : Type*} [Field F] [Fintype F]
     [DecidableEq F] (x c : ι → F) (j : ↥(zeroCoords c)ᶜ) :
-    (∑ a : F, if x j.1 - a * c j.1 ≠ 0 then 1 else 0) = Fintype.card F - 1 := by
-  have hcj : c j.1 ≠ 0 := by simpa [mem_zeroCoords] using j.2
-  have hiff (a : F) : x j.1 - a * c j.1 = 0 ↔ a = x j.1 * (c j.1)⁻¹ :=
-    ⟨fun h ↦ by calc a = (a * c j.1) * (c j.1)⁻¹ := by rw [mul_assoc, mul_inv_cancel₀ hcj, mul_one]
-        _ = x j.1 * (c j.1)⁻¹ := by rw [sub_eq_zero.mp h],
+    (∑ a : F, if x j.val - a * c j.val ≠ 0 then 1 else 0) = Fintype.card F - 1 := by
+  have hcj : c j.val ≠ 0 := by simpa [mem_zeroCoords] using j.property
+  have hiff (a : F) : x j.val - a * c j.val = 0 ↔ a = x j.val * (c j.val)⁻¹ :=
+    ⟨fun h ↦ by
+        calc a = (a * c j.val) * (c j.val)⁻¹ := by rw [mul_assoc, mul_inv_cancel₀ hcj, mul_one]
+          _ = x j.val * (c j.val)⁻¹ := by rw [sub_eq_zero.mp h],
       fun h ↦ by rw [h, mul_assoc, inv_mul_cancel₀ hcj, mul_one, sub_self]⟩
   have hpart := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset F))
-    (fun a : F ↦ x j.1 - a * c j.1 = 0)
-  have hflt : (Finset.univ.filter fun a : F ↦ x j.1 - a * c j.1 = 0) = {x j.1 * (c j.1)⁻¹} := by
+    (fun a : F ↦ x j.val - a * c j.val = 0)
+  have hflt : (Finset.univ.filter fun a : F ↦ x j.val - a * c j.val = 0) =
+      {x j.val * (c j.val)⁻¹} := by
     ext a; simp [hiff]
   rw [Finset.card_univ, hflt, Finset.card_singleton] at hpart
-  have hnot : (∑ a : F, if x j.1 - a * c j.1 ≠ 0 then 1 else 0) =
-      (Finset.univ.filter fun a : F ↦ ¬(x j.1 - a * c j.1 = 0)).card := by rw [Finset.card_filter]
+  have hnot : (∑ a : F, if x j.val - a * c j.val ≠ 0 then 1 else 0) =
+      (Finset.univ.filter fun a : F ↦ ¬(x j.val - a * c j.val = 0)).card := by
+    rw [Finset.card_filter]
   rw [hnot]; omega
 
 private lemma card_compl_zeroCoords_eq_hammingNorm {F ι : Type*} [Zero F] [DecidableEq F]
@@ -335,9 +343,9 @@ private lemma card_mul_le_of_not_mem_span {C : LinearCode F ι} {d : ℕ} {c x :
     Fintype.card F * d ≤ (Fintype.card F - 1) * hammingNorm c +
         Fintype.card F * hammingNorm ((zeroCoords c).domRestrict x) := by
   have hdom (a : F) : (zeroCoords c).domRestrict (x - a • c) = (zeroCoords c).domRestrict x := by
-    funext j; simp [Set.domRestrict, mem_zeroCoords.mp j.2]
+    funext j; simp [Set.domRestrict, mem_zeroCoords.mp j.property]
   have hwt (a : F) : d ≤ hammingNorm ((zeroCoords c).domRestrict x) +
-      ∑ j : ↥(zeroCoords c)ᶜ, if x j.1 - a * c j.1 ≠ 0 then 1 else 0 := by
+      ∑ j : ↥(zeroCoords c)ᶜ, if x j.val - a * c j.val ≠ 0 then 1 else 0 := by
     have hne : x - a • c ≠ 0 := fun h0 ↦
       hnotspan (Submodule.mem_span_singleton.mpr ⟨a, (sub_eq_zero.mp h0).symm⟩)
     calc d ≤ hammingNorm (x - a • c) := hdist _ (C.sub_mem hx (C.smul_mem a hc)) hne
@@ -345,16 +353,16 @@ private lemma card_mul_le_of_not_mem_span {C : LinearCode F ι} {d : ℕ} {c x :
             hammingNorm ((zeroCoords c)ᶜ.domRestrict (x - a • c)) :=
           hammingNorm_eq_domRestrict_add_domRestrict_compl (zeroCoords c) (x - a • c)
       _ = hammingNorm ((zeroCoords c).domRestrict x) +
-            ∑ j : ↥(zeroCoords c)ᶜ, if x j.1 - a * c j.1 ≠ 0 then 1 else 0 := by
+            ∑ j : ↥(zeroCoords c)ᶜ, if x j.val - a * c j.val ≠ 0 then 1 else 0 := by
           rw [hdom a]; congr 1; rw [hammingNorm, Finset.card_filter]
           refine Finset.sum_congr rfl fun j _ ↦ ?_
-          by_cases hj : x j.1 - a * c j.1 = 0 <;> simp [Set.domRestrict, hj]
+          by_cases hj : x j.val - a * c j.val = 0 <;> simp [Set.domRestrict, hj]
   calc Fintype.card F * d = ∑ _a : F, d := by simp
     _ ≤ ∑ a : F, (hammingNorm ((zeroCoords c).domRestrict x) +
-          ∑ j : ↥(zeroCoords c)ᶜ, if x j.1 - a * c j.1 ≠ 0 then 1 else 0) :=
+          ∑ j : ↥(zeroCoords c)ᶜ, if x j.val - a * c j.val ≠ 0 then 1 else 0) :=
         Finset.sum_le_sum fun a _ ↦ hwt a
     _ = Fintype.card F * hammingNorm ((zeroCoords c).domRestrict x) +
-          ∑ j : ↥(zeroCoords c)ᶜ, ∑ a : F, if x j.1 - a * c j.1 ≠ 0 then 1 else 0 := by
+          ∑ j : ↥(zeroCoords c)ᶜ, ∑ a : F, if x j.val - a * c j.val ≠ 0 then 1 else 0 := by
         rw [Finset.sum_add_distrib, Finset.sum_comm]; simp
     _ = (Fintype.card F - 1) * hammingNorm c +
           Fintype.card F * hammingNorm ((zeroCoords c).domRestrict x) := by
@@ -373,7 +381,8 @@ theorem finrank_residualCode_add_one_of_lt {C : LinearCode F ι} {d : ℕ} {c : 
     apply le_antisymm
     · intro x ⟨hxC, hx0⟩; by_contra hnotspan
       have hdom : (zeroCoords c).domRestrict x = 0 := funext fun j ↦
-        (Submodule.mem_bot F).mp (Submodule.mem_pi.mp hx0 j.1 (by rw [compl_compl]; exact j.2))
+        (Submodule.mem_bot F).mp
+          (Submodule.mem_pi.mp hx0 j.val (by rw [compl_compl]; exact j.property))
       have hle := card_mul_le_of_not_mem_span hdist hc hxC hnotspan
       rw [hdom, hammingNorm_zero, mul_zero, add_zero] at hle; omega
     · rw [Submodule.span_singleton_le_iff_mem]
@@ -401,7 +410,7 @@ theorem card_mul_le_sub_one_mul_hammingNorm_add_of_mem_residualCode
   have hdom : (zeroCoords c).domRestrict x = y := funext hxy
   have hnotspan : x ∉ Submodule.span F {c} := by
     intro hspan; obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.mp hspan
-    apply hy0; rw [← hdom]; funext j; simp [Set.domRestrict, mem_zeroCoords.mp j.2]
+    apply hy0; rw [← hdom]; funext j; simp [Set.domRestrict, mem_zeroCoords.mp j.property]
   have h := card_mul_le_of_not_mem_span hdist hc hx hnotspan; rwa [hdom] at h
 
 /-- Arithmetic positivity guard: if `(q - 1) * w < q * d` and `2 ≤ q`, then
@@ -753,8 +762,9 @@ theorem isSelfOrthogonal_shortenAt {ι : Type*} [Fintype ι] [DecidableEq ι]
   have hsum : y₁ ⬝ᵥ y₂ = x₁ ⬝ᵥ x₂ := by
     rw [dotProduct, dotProduct, ← Finset.add_sum_erase Finset.univ (fun j ↦ x₁ j * x₂ j)
       (Finset.mem_univ i), hx₁i, zero_mul, zero_add]
-    exact Finset.sum_nbij (fun j : ↥({i}ᶜ : Set ι) ↦ j.1)
-      (fun j _ ↦ Finset.mem_erase.mpr ⟨Set.mem_compl_singleton_iff.mp j.2, Finset.mem_univ _⟩)
+    exact Finset.sum_nbij (fun j : ↥({i}ᶜ : Set ι) ↦ j.val)
+      (fun j _ ↦
+        Finset.mem_erase.mpr ⟨Set.mem_compl_singleton_iff.mp j.property, Finset.mem_univ _⟩)
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun k hk ↦ ⟨⟨k, Set.mem_compl_singleton_iff.mp (Finset.mem_erase.mp hk).1⟩,
         Finset.mem_univ _, rfl⟩)
@@ -771,7 +781,7 @@ private lemma exists_subcode_finrank_eq {ι : Type*} [Finite ι] (S : LinearCode
       (Fin.castLE hk) (Fin.castLE_injective hk)
   refine ⟨Submodule.span F (Set.range fun i : Fin k ↦ (b (Fin.castLE hk i) : ι → F)),
     Submodule.span_le.mpr ?_, ?_⟩
-  · rintro _ ⟨i, rfl⟩; exact (b (Fin.castLE hk i)).2
+  · rintro _ ⟨i, rfl⟩; exact (b (Fin.castLE hk i)).property
   · rw [finrank_span_eq_card hli, Fintype.card_fin]
 
 theorem HasLinearCodeParams.mono_dim {n k₁ k₂ d : ℕ} (hk : k₁ ≤ k₂)
@@ -807,7 +817,7 @@ private lemma transfer_subcode_shortenAt {n k d : ℕ} {C : LinearCode F (Fin n)
   have hz_ne : z ≠ 0 := fun h0 ↦ hx0 (funext fun j ↦ by rw [← hzx j, h0]; rfl)
   have hwt : hammingNorm x = hammingNorm z := by
     rw [hammingNorm, hammingNorm]
-    refine Finset.card_bij (fun j _ ↦ j.1)
+    refine Finset.card_bij (fun j _ ↦ j.val)
       (fun j hj ↦ by simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj ⊢; rwa [hzx j])
       (fun _ _ _ _ h ↦ Subtype.ext h) fun j hj ↦ ?_
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj

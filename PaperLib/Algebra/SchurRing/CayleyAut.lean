@@ -66,6 +66,11 @@ regular representations (GRRs):
   `SchurRing.isTrivial_ofSet_dihedralSixGRRSet`,
   `SchurRing.exists_isTrivial_ofSet_not_isGRR_of_not_symm`: Weisfeiler's GRR criterion and
   positive/sharpness witnesses.
+
+## References
+
+* Josef Lauri, Jonathan Ebejer, *Using Schur Rings to Produce GRRs for Dihedral Groups*,
+  arXiv:2401.02305 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -98,30 +103,30 @@ multiplying to `u⁻¹ * v`. -/
 def twoStepWalkEquiv (B₁ B₂ : Set Γ) (u v : Γ) :
     {w : Γ | (Digraph.cayley Γ B₁).Adj u w ∧ (Digraph.cayley Γ B₂).Adj w v} ≃
       {p : Γ × Γ | p.1 ∈ B₁ ∧ p.2 ∈ B₂ ∧ p.1 * p.2 = u⁻¹ * v} where
-  toFun w := ⟨(u⁻¹ * w.1, w.1⁻¹ * v), (Digraph.cayley_adj B₁ u w.1).mp w.2.1,
-    (Digraph.cayley_adj B₂ w.1 v).mp w.2.2, by simp only [mul_assoc, mul_inv_cancel_left]⟩
-  invFun p := ⟨u * p.1.1, by
-    change (Digraph.cayley Γ B₁).Adj u (u * p.1.1) ∧ (Digraph.cayley Γ B₂).Adj (u * p.1.1) v
+  toFun w := ⟨(u⁻¹ * w.val, w.val⁻¹ * v), (Digraph.cayley_adj B₁ u w.val).mp w.property.1,
+    (Digraph.cayley_adj B₂ w.val v).mp w.property.2, by simp only [mul_assoc, mul_inv_cancel_left]⟩
+  invFun p := ⟨u * p.val.1, by
+    change (Digraph.cayley Γ B₁).Adj u (u * p.val.1) ∧ (Digraph.cayley Γ B₂).Adj (u * p.val.1) v
     rw [Digraph.cayley_adj, Digraph.cayley_adj, inv_mul_cancel_left]
-    refine ⟨p.2.1, ?_⟩
-    have hprod : (u * p.1.1)⁻¹ * v = p.1.2 := by
-      calc (u * p.1.1)⁻¹ * v = p.1.1⁻¹ * (u⁻¹ * v) := by simp only [mul_inv_rev, mul_assoc]
-        _ = p.1.1⁻¹ * (p.1.1 * p.1.2) := congrArg (p.1.1⁻¹ * ·) p.2.2.2.symm
-        _ = p.1.2 := inv_mul_cancel_left p.1.1 p.1.2
-    exact hprod ▸ p.2.2.1⟩
-  left_inv w := Subtype.ext (mul_inv_cancel_left u w.1)
-  right_inv p := Subtype.ext <| Prod.ext (inv_mul_cancel_left u p.1.1) <| by
-    calc (u * p.1.1)⁻¹ * v = p.1.1⁻¹ * (u⁻¹ * v) := by simp only [mul_inv_rev, mul_assoc]
-      _ = p.1.1⁻¹ * (p.1.1 * p.1.2) := congrArg (p.1.1⁻¹ * ·) p.2.2.2.symm
-      _ = p.1.2 := inv_mul_cancel_left p.1.1 p.1.2
+    refine ⟨p.property.1, ?_⟩
+    have hprod : (u * p.val.1)⁻¹ * v = p.val.2 := by
+      calc (u * p.val.1)⁻¹ * v = p.val.1⁻¹ * (u⁻¹ * v) := by simp only [mul_inv_rev, mul_assoc]
+        _ = p.val.1⁻¹ * (p.val.1 * p.val.2) := congrArg (p.val.1⁻¹ * ·) p.property.2.2.symm
+        _ = p.val.2 := inv_mul_cancel_left p.val.1 p.val.2
+    exact hprod ▸ p.property.2.1⟩
+  left_inv w := Subtype.ext (mul_inv_cancel_left u w.val)
+  right_inv p := Subtype.ext <| Prod.ext (inv_mul_cancel_left u p.val.1) <| by
+    calc (u * p.val.1)⁻¹ * v = p.val.1⁻¹ * (u⁻¹ * v) := by simp only [mul_inv_rev, mul_assoc]
+      _ = p.val.1⁻¹ * (p.val.1 * p.val.2) := congrArg (p.val.1⁻¹ * ·) p.property.2.2.symm
+      _ = p.val.2 := inv_mul_cancel_left p.val.1 p.val.2
 
 @[simp] theorem twoStepWalkEquiv_apply_coe (B₁ B₂ : Set Γ) (u v : Γ)
     (w : {w : Γ | (Digraph.cayley Γ B₁).Adj u w ∧ (Digraph.cayley Γ B₂).Adj w v}) :
-    (twoStepWalkEquiv B₁ B₂ u v w : Γ × Γ) = (u⁻¹ * w.1, w.1⁻¹ * v) := rfl
+    (twoStepWalkEquiv B₁ B₂ u v w : Γ × Γ) = (u⁻¹ * w.val, w.val⁻¹ * v) := rfl
 
 @[simp] theorem twoStepWalkEquiv_symm_apply_coe (B₁ B₂ : Set Γ) (u v : Γ)
     (p : {p : Γ × Γ | p.1 ∈ B₁ ∧ p.2 ∈ B₂ ∧ p.1 * p.2 = u⁻¹ * v}) :
-    ((twoStepWalkEquiv B₁ B₂ u v).symm p : Γ) = u * p.1.1 := rfl
+    ((twoStepWalkEquiv B₁ B₂ u v).symm p : Γ) = u * p.val.1 := rfl
 
 /-- Over a finite group `Γ`, the number of intermediate vertices `w` forming a two-step directed
 walk from `u` to `v` through `Digraph.cayley Γ B₁` and `Digraph.cayley Γ B₂` equals the
@@ -181,7 +186,7 @@ and `SchurRing.cayleyDigraphAut C`. -/
 def cayleyDigraphAutMulEquiv (C : Set Γ) :
     ((Digraph.cayley Γ C).Iso (Digraph.cayley Γ C)) ≃* cayleyDigraphAut C where
   toFun e := ⟨e.toEquiv, fun _ _ ↦ e.map_rel_iff⟩
-  invFun σ := { toEquiv := σ.1, map_rel_iff' := σ.2 _ _ }
+  invFun σ := { toEquiv := σ.val, map_rel_iff' := σ.property _ _ }
   left_inv _ := RelIso.ext fun _ ↦ rfl
   right_inv _ := Subtype.ext (Equiv.ext fun _ ↦ rfl)
   map_mul' _ _ := Subtype.ext (Equiv.ext fun _ ↦ rfl)
@@ -235,7 +240,7 @@ and `SchurRing.cayleySimpleGraphAut C`. -/
 def cayleySimpleGraphAutMulEquiv (C : Set Γ) :
     (SimpleGraph.mulCayley C ≃g SimpleGraph.mulCayley C) ≃* cayleySimpleGraphAut C where
   toFun e := ⟨e.toEquiv, fun _ _ ↦ e.map_rel_iff⟩
-  invFun σ := { toEquiv := σ.1, map_rel_iff' := σ.2 _ _ }
+  invFun σ := { toEquiv := σ.val, map_rel_iff' := σ.property _ _ }
   left_inv _ := RelIso.ext fun _ ↦ rfl
   right_inv _ := Subtype.ext (Equiv.ext fun _ ↦ rfl)
   map_mul' _ _ := Subtype.ext (Equiv.ext fun _ ↦ rfl)
@@ -421,14 +426,13 @@ noncomputable def ofPerm (σ : Equiv.Perm Γ) : SchurRing Γ :=
     { carrier := {r : MonoidAlgebra ℤ Γ | ∀ u v : Γ, r.coeff ((σ u)⁻¹ * σ v) = r.coeff (u⁻¹ * v)}
       zero_mem' := fun _ _ ↦ rfl
       add_mem' := fun {x y} hx hy u v ↦ by
-        simp only [MonoidAlgebra.coeff_add, Finsupp.add_apply, hx u v, hy u v]
+        simp only [MonoidAlgebra.coeff_add, add_apply, hx u v, hy u v]
       neg_mem' := fun {x} hx u v ↦ by
-        simp only [MonoidAlgebra.coeff_neg, Finsupp.neg_apply, hx u v]
+        simp only [MonoidAlgebra.coeff_neg, neg_apply, hx u v]
       one_mem' := fun u v ↦ by
         classical
-        have heq : (1 = (σ u)⁻¹ * σ v) ↔ (1 = u⁻¹ * v) := by
-          rw [eq_comm, inv_mul_eq_one, σ.injective.eq_iff, eq_comm (a := (1 : Γ)), inv_mul_eq_one]
-        simp only [MonoidAlgebra.one_def, MonoidAlgebra.coeff_single, Finsupp.single_apply, heq]
+        simp only [MonoidAlgebra.one_def, MonoidAlgebra.coeff_single, Finsupp.single_apply,
+          inv_mul_eq_one, σ.injective.eq_iff]
       mul_mem' := fun {x y} hx hy u v ↦ by
         cases nonempty_fintype Γ
         rw [coeff_mul_eq_sum_steps, coeff_mul_eq_sum_steps, ← Equiv.sum_comp σ]
@@ -442,7 +446,8 @@ noncomputable def ofPerm (σ : Equiv.Perm Γ) : SchurRing Γ :=
 
 /-- Membership characterization for `SchurRing.ofPerm`. -/
 @[simp, grind =] theorem mem_ofPerm_iff {σ : Equiv.Perm Γ} {r : MonoidAlgebra ℤ Γ} :
-    r ∈ ofPerm σ ↔ ∀ u v : Γ, r.coeff ((σ u)⁻¹ * σ v) = r.coeff (u⁻¹ * v) := Iff.rfl
+    r ∈ ofPerm σ ↔ ∀ u v : Γ, r.coeff ((σ u)⁻¹ * σ v) = r.coeff (u⁻¹ * v) :=
+  mem_ofLevelSetClosed
 
 /-- A permutation `σ` is an automorphism of `Digraph.cayley Γ C` iff
 `simpleQuantity C ∈ ofPerm σ`. -/
@@ -563,7 +568,7 @@ theorem isGRR_mulCayley_of_isTrivial_ofSet {C : Set Γ} (hsym : C⁻¹ = C)
   intro φ hφ1
   have hmem : (cayleySimpleGraphAutMulEquiv C φ : Equiv.Perm Γ) ∈ leftMulSubgroup Γ :=
     cayleySimpleGraphAut_eq_leftMulSubgroup_of_isTrivial_ofSet hsym htriv ▸
-      (cayleySimpleGraphAutMulEquiv C φ).2
+      (cayleySimpleGraphAutMulEquiv C φ).property
   obtain ⟨a, ha⟩ := mem_leftMulSubgroup_iff.mp hmem
   have ha1 : a = 1 := by
     have h1 : leftMulPermHom Γ a 1 = φ 1 := Equiv.Perm.ext_iff.mp ha 1

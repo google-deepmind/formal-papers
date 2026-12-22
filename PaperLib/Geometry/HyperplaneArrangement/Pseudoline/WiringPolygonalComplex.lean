@@ -38,6 +38,8 @@ no repeated darts, and proves the exact face count formula
 - B. Grünbaum, *Arrangements and Spreads*, CBMS Reg. Conf. Ser. Math. 10, AMS, 1972.
 - J. E. Goodman and R. Pollack, *Semispaces of configurations, cell complexes of arrangements*,
   J. Combin. Theory Ser. A 37 (1984), 257–293.
+* Lamar Chidiac, Winfried Hochstättler, *Independent Hyperplanes in Oriented Paving Matroids*,
+  arXiv:2101.12290 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -504,16 +506,16 @@ private lemma finRotate_slopeIndex_of_gap {n : ℕ} (W : WiringDiagram n) {s₁ 
     by_contra! hne
     have hk_gap : k₁.val + 1 < k₂.val := by omega
     let km : Fin (slopeFinset W).card := ⟨k₁.val + 1, by omega⟩
-    let sm := (slopeFun W km).1
+    let sm := (slopeFun W km).val
     have hsm1 : sm < s₁ := by
       have hs := slopeFun_strictAnti W (by dsimp [km]; exact Nat.lt_succ_self k₁.val : k₁ < km)
-      have h1 : (slopeFun W k₁).1 = s₁ := congrArg Subtype.val (slopeFun_slopeIndex W hs₁)
+      have h1 : (slopeFun W k₁).val = s₁ := congrArg Subtype.val (slopeFun_slopeIndex W hs₁)
       dsimp only at hs; rwa [h1] at hs
     have hsm2 : s₂ < sm := by
       have hs := slopeFun_strictAnti W (Fin.lt_def.mpr hk_gap : km < k₂)
-      have h2 : (slopeFun W k₂).1 = s₂ := congrArg Subtype.val (slopeFun_slopeIndex W hs₂)
+      have h2 : (slopeFun W k₂).val = s₂ := congrArg Subtype.val (slopeFun_slopeIndex W hs₂)
       dsimp only at hs; rwa [h2] at hs
-    obtain ⟨i, hi⟩ := (slopeFun W km).2
+    obtain ⟨i, hi⟩ := (slopeFun W km).property
     exact hno i ⟨hi.symm ▸ hsm2, hi.symm ▸ hsm1⟩
   apply Fin.ext
   rw [Fin.coe_finRotate_eq_ite]
@@ -1125,13 +1127,13 @@ theorem sideCount_eq_card_face_mem {n : ℕ} (W : WiringDiagram n) (d : WiringDa
       (wiringPolygonalComplex W).outgoing c = e} ≃
       {f : WiringFace W // d ∈ wiringFaceDarts W f} :=
     { toFun := fun c ↦
-        ⟨c.1.1, by
-          have ho : (wiringFaceDarts W c.1.1)[c.1.2.val] = d :=
-            ((wiringPolygonalComplex W).outgoing_def c.1).symm.trans c.2
-          exact ho ▸ List.getElem_mem c.1.2.isLt⟩
+        ⟨c.val.1, by
+          have ho : (wiringFaceDarts W c.val.1)[c.val.2.val] = d :=
+            ((wiringPolygonalComplex W).outgoing_def c.val).symm.trans c.property
+          exact ho ▸ List.getElem_mem c.val.2.isLt⟩
       invFun := fun f ↦
-        ⟨⟨f.1, (hex f.1 f.2).choose⟩,
-          ((wiringPolygonalComplex W).outgoing_def _).trans (hex f.1 f.2).choose_spec⟩
+        ⟨⟨f.val, (hex f.val f.property).choose⟩,
+          ((wiringPolygonalComplex W).outgoing_def _).trans (hex f.val f.property).choose_spec⟩
       left_inv := fun ⟨⟨f, i⟩, hi⟩ ↦ by
         apply Subtype.ext
         have hi' : (wiringFaceDarts W f)[i.val] = d :=

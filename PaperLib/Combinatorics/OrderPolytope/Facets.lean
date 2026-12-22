@@ -190,7 +190,7 @@ private lemma exists_linearExtension_last {P : Type*} [PartialOrder P] [Fintype 
   classical
   obtain ⟨e', he'⟩ := Equiv.exists_isLinearExtension {q : P // q ≠ p}
   let f := (linearExtensionLastFiberEquiv (Fintype.card_pos_iff.mpr ⟨p⟩) hp).symm ⟨e', he'⟩
-  exact ⟨f.1.1, f.1.2, by rw [f.1.1.symm_apply_eq.mpr f.2.symm]⟩
+  exact ⟨f.val.val, f.val.property, by rw [f.val.val.symm_apply_eq.mpr f.property.symm]⟩
 
 private lemma exists_linearExtension_first {P : Type*} [PartialOrder P] [Fintype P]
     {p : P} (hp : IsMin p) :
@@ -198,13 +198,13 @@ private lemma exists_linearExtension_first {P : Type*} [PartialOrder P] [Fintype
   obtain ⟨e, he, hlast⟩ := exists_linearExtension_last (P := Pᵒᵈ) (p := OrderDual.toDual p)
     (isMax_toDual_iff.mpr hp)
   let e' := ((linearExtensionOrderDualEquiv P).symm ⟨e, he⟩)
-  refine ⟨e'.1, e'.2, ?_⟩
+  refine ⟨e'.val, e'.property, ?_⟩
   have hpos : 0 < Fintype.card P := Fintype.card_pos_iff.mpr ⟨p⟩
-  have h0 : e'.1 ⟨0, hpos⟩ = p := by
+  have h0 : e'.val ⟨0, hpos⟩ = p := by
     change OrderDual.ofDual (e (⟨0, hpos⟩ : Fin (Fintype.card P)).rev) = p
     rw [show (⟨0, hpos⟩ : Fin (Fintype.card P)).rev = e.symm (OrderDual.toDual p) from
       Fin.ext (by simp only [Fin.val_rev]; exact hlast.symm), Equiv.apply_symm_apply]; rfl
-  rw [e'.1.symm_apply_eq.mpr h0.symm]
+  rw [e'.val.symm_apply_eq.mpr h0.symm]
 
 private lemma exists_strictMono_covBy {P : Type*} [PartialOrder P] [Fintype P]
     {p q : P} (hpq : p ⋖ q) :
@@ -305,7 +305,7 @@ private def orderDefining (i : P ⊕ P ⊕ {pq : P × P // pq.1 < pq.2}) : (P �
   match i with
   | Sum.inl p => clmSubConst (-coordDual p) 0
   | Sum.inr (Sum.inl p) => clmSubConst (coordDual p) 1
-  | Sum.inr (Sum.inr pq) => clmSubConst (coordDual pq.1.1 - coordDual pq.1.2) 0
+  | Sum.inr (Sum.inr pq) => clmSubConst (coordDual pq.val.1 - coordDual pq.val.2) 0
 
 private lemma orderPolytope_eq_defining :
     orderPolytope P = {x : P → ℝ | ∀ i, orderDefining i x ≤ 0} := by
@@ -528,9 +528,10 @@ noncomputable def orderPolytopeFacetEquiv (P : Type*) [PartialOrder P] [Finite P
       {F : Set (P → ℝ) // Convex.IsFacet (orderPolytope P) F} :=
   Equiv.ofBijective
     (fun s ↦ match s with
-      | Sum.inl p => ⟨orderMinFacet P p.1, isFacet_orderMinFacet p.2⟩
-      | Sum.inr (Sum.inl p) => ⟨orderMaxFacet P p.1, isFacet_orderMaxFacet p.2⟩
-      | Sum.inr (Sum.inr pq) => ⟨orderCovFacet P pq.1.1 pq.1.2, isFacet_orderCovFacet pq.2⟩)
+      | Sum.inl p => ⟨orderMinFacet P p.val, isFacet_orderMinFacet p.property⟩
+      | Sum.inr (Sum.inl p) => ⟨orderMaxFacet P p.val, isFacet_orderMaxFacet p.property⟩
+      | Sum.inr (Sum.inr pq) => ⟨orderCovFacet P pq.val.1 pq.val.2, isFacet_orderCovFacet
+          pq.property⟩)
     ⟨by
       rintro (⟨p₁, hp₁⟩ | ⟨p₁, hp₁⟩ | ⟨⟨p₁, q₁⟩, h₁⟩)
         (⟨p₂, hp₂⟩ | ⟨p₂, hp₂⟩ | ⟨⟨p₂, q₂⟩, h₂⟩) h
@@ -612,7 +613,7 @@ private def chainDefining (i : P ⊕ {K : Finset P // IsChain (· ≤ ·) (K : S
     (P → ℝ) →ᴬ[ℝ] ℝ :=
   match i with
   | Sum.inl p => clmSubConst (-coordDual p) 0
-  | Sum.inr K => clmSubConst (∑ p ∈ K.1, coordDual p) 1
+  | Sum.inr K => clmSubConst (∑ p ∈ K.val, coordDual p) 1
 
 private lemma chainPolytope_eq_defining :
     chainPolytope P = {x : P → ℝ | ∀ i, chainDefining i x ≤ 0} := by
@@ -806,7 +807,8 @@ noncomputable def chainPolytopeFacetEquiv (P : Type*) [PartialOrder P] [Finite P
   Equiv.ofBijective
     (fun s ↦ match s with
       | Sum.inl p => ⟨chainZeroFacet P p, isFacet_chainZeroFacet p⟩
-      | Sum.inr K => ⟨chainMaxChainFacet P K.1, isFacet_chainMaxChainFacet K.2.1 K.2.2⟩)
+      | Sum.inr K => ⟨chainMaxChainFacet P K.val, isFacet_chainMaxChainFacet K.property.1
+          K.property.2⟩)
     ⟨by
       rintro (p₁ | ⟨K₁, hK₁, hK₁ne⟩) (p₂ | ⟨K₂, hK₂, hK₂ne⟩) h
       all_goals have hEq := congrArg Subtype.val h; dsimp only at hEq

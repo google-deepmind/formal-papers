@@ -52,6 +52,11 @@ first positive zero for `Hypergeometric.normHyperBessel σ` and `Hypergeometric.
   `Hypergeometric.strictAntiOn_normHyperBessel_firstZero`,
   `Hypergeometric.normHyperBessel_neg_one_half_eq_cos`,
   `Hypergeometric.hyperBesselFirstZero_neg_one_half`.
+
+## References
+
+* R B Paris, *Asymptotics of some integrals involving modified Bessel and hyper-Bessel
+  functions*, arXiv:2102.02663 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -698,10 +703,10 @@ private lemma eulerShiftOp_posRootPoly {N : ℕ} (hN : 1 ≤ N) {a : ℝ} (ha : 
       Fin.cases (Classical.choose_spec hs0).2 (fun k ↦ (Classical.choose_spec (hstep k)).2)
     have hs_mono : StrictMono s := Fin.strictMono_iff_lt_succ.mpr fun i ↦ by
       have hi1 : s i.castSucc < r i.castSucc := by
-        rcases Nat.eq_zero_or_pos i.1 with h0 | hpos
+        rcases Nat.eq_zero_or_pos i.val with h0 | hpos
         · rw [show i.castSucc = 0 from Fin.ext h0]; dsimp only [s]; rw [Fin.cons_zero]
           exact (Classical.choose_spec hs0).1.2
-        · let j : Fin n := ⟨i.1 - 1, by omega⟩
+        · let j : Fin n := ⟨i.val - 1, by omega⟩
           rw [show i.castSucc = j.succ from Fin.ext (by simp [j]; omega)]
           dsimp only [s]; rw [Fin.cons_succ]; exact (Classical.choose_spec (hstep j)).1.2
       exact hi1.trans (by
@@ -847,7 +852,7 @@ private lemma posRootPoly_antitone_and_bound {N : ℕ} (hN : 1 ≤ N) {P : ℝ[X
     refine sum_nonpos fun a _ ↦ mul_nonpos_of_nonneg_of_nonpos
       (prod_nonneg fun b _ ↦ ?_) (by simp [(inv_pos.mpr (hr_pos a)).le])
     have hxb : x ≤ r b := (interior_subset hx).2.trans
-      (hr_mono.monotone (show (⟨0, hN⟩ : Fin N) ≤ b from Nat.zero_le b.1))
+      (hr_mono.monotone (show (⟨0, hN⟩ : Fin N) ≤ b from Nat.zero_le b.val))
     simp only [eval_sub, eval_one, eval_mul, eval_C, eval_X]
     have : (r b)⁻¹ * x ≤ 1 := by rw [inv_mul_eq_div, div_le_one (hr_pos b)]; exact hxb
     linarith
@@ -859,7 +864,7 @@ private lemma posRootPoly_antitone_and_bound {N : ℕ} (hN : 1 ≤ N) {P : ℝ[X
     rw [mul_sum]
     refine sum_le_sum fun i _ ↦ ?_
     have hi := inv_anti₀ hr₀_pos
-      (hr_mono.monotone (show (⟨0, hN⟩ : Fin N) ≤ i from Nat.zero_le i.1))
+      (hr_mono.monotone (show (⟨0, hN⟩ : Fin N) ≤ i from Nat.zero_le i.val))
     rw [show (r i)⁻¹ ^ 3 = (r i)⁻¹ * (r i)⁻¹ ^ 2 by ring]
     exact mul_le_mul_of_nonneg_right hi (sq_nonneg _)
   rw [← hs3, ← hs2] at hs_le

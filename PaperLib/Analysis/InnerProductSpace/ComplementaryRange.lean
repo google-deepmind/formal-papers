@@ -39,6 +39,8 @@ and `W`, orthogonal complements, surjectivity criteria, and common dilation proj
 * M. Dritschel and J. Rovnyak, *Extension theorems for contraction operators on Krein spaces*,
   Oper. Theory Adv. Appl. 47 (1990), 221–305.
 * P. A. Fillmore and J. P. Williams, *On operator ranges*, Adv. Math. 7 (1971), 254–281.
+* Seppo Hassi, Henk de Snoo, *Complementation and Lebesgue type decompositions of linear
+  operators and relations*, arXiv:2308.09408 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -698,7 +700,7 @@ theorem mem_orthogonal_range_deBrangesColOp_iff_closure_comp {X Y : K →L[𝕜]
     have h1 := coe_closureRangeEquiv hComp ((closureRangeEquiv hComp).symm y)
     rw [LinearIsometryEquiv.apply_symm_apply] at h1
     simpa only [hsqrt, comp_apply, y, coe_ofMem] using h1.symm
-  exact ⟨k, ((closureRangeEquiv hComp).symm y).2,
+  exact ⟨k, ((closureRangeEquiv hComp).symm y).property,
     by rw [hk_eq]; exact eq_neg_of_add_eq_zero_left hadd, hk_eq.symm⟩
 
 /-- Surjectivity of `deBrangesColOp` characterizes orthogonal projections. -/
@@ -930,10 +932,10 @@ theorem mem_orthogonal_range_sqrtColOp_iff {X Y : K →L[𝕜] K}
   have hk' : k ∈ (LinearMap.range (Y ∘L X).toLinearMap).topologicalClosure := by
     rwa [← comp_comm_of_add_eq_one hXY]
   refine ⟨k, hk,
-    eq_of_mem_closure_range_of_cfcSqrt_eq hX p.fst.2
+    eq_of_mem_closure_range_of_cfcSqrt_eq hX p.fst.property
       (Submodule.neg_mem _ (cfcSqrt_mem_closure_range_of_mem_closure_comp hX hY hXY hk))
       (by simpa [map_neg] using hfst),
-    eq_of_mem_closure_range_of_cfcSqrt_eq hY p.snd.2
+    eq_of_mem_closure_range_of_cfcSqrt_eq hY p.snd.property
       (cfcSqrt_mem_closure_range_of_mem_closure_comp hY hX (add_comm X Y ▸ hXY) hk')
       (by have hs : CFC.sqrt Y (p.snd : K) = CFC.sqrt X (CFC.sqrt Y k) := by simpa using hsnd
           rw [hs, ← comp_apply, hcomm, comp_apply])⟩

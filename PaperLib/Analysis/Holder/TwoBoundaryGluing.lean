@@ -26,6 +26,12 @@ This module builds continuous linear splitting and gluing equivalences between
 
 * D. Gilbarg and N. S. Trudinger, *Elliptic Partial Differential Equations of Second Order*,
   Springer-Verlag, Berlin, 1983, Chapter 6.
+
+## References
+
+* Riccardo Molinarolo, *Existence of solutions for a singularly perturbed nonlinear
+  non-autonomous transmission problem*, arXiv:2211.12533 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -62,30 +68,31 @@ private lemma mem_frontier_sdiff_closure_iff {n : ℕ} {hn : 0 < n}
 
 private lemma lipschitzWith_inclusion {X : Type*} [PseudoMetricSpace X] {s t : Set X}
     (hst : s ⊆ t) : LipschitzWith 1 (Set.inclusion hst) :=
-  LipschitzWith.of_dist_le_mul fun a b ↦ by change dist a.1 b.1 ≤ 1 * dist a.1 b.1; rw [one_mul]
+  LipschitzWith.of_dist_le_mul fun a b ↦ by
+    change dist a.val b.val ≤ 1 * dist a.val b.val; rw [one_mul]
 
 private def twoBoundaryGlueFun {n : ℕ} {α : ℝ≥0} {Y : Type*} [NormedAddCommGroup Y]
     [NormedSpace ℝ Y] (Ωo Ωi : Set (EuclideanSpace ℝ (Fin n)))
     (p : TauCeti.HolderSpace α (frontier Ωo) Y × TauCeti.HolderSpace α (frontier Ωi) Y)
     (x : frontier (Ωo \ closure Ωi)) : Y := by
   classical
-  exact if hx : x.1 ∈ frontier Ωo then p.1 ⟨x.1, hx⟩ else
-    if hx' : x.1 ∈ frontier Ωi then p.2 ⟨x.1, hx'⟩ else 0
+  exact if hx : x.val ∈ frontier Ωo then p.1 ⟨x.val, hx⟩ else
+    if hx' : x.val ∈ frontier Ωi then p.2 ⟨x.val, hx'⟩ else 0
 
 private lemma twoBoundaryGlueFun_of_outer {n : ℕ} {α : ℝ≥0} {Y : Type*}
     [NormedAddCommGroup Y] [NormedSpace ℝ Y] {Ωo Ωi : Set (EuclideanSpace ℝ (Fin n))}
     (p : TauCeti.HolderSpace α (frontier Ωo) Y × TauCeti.HolderSpace α (frontier Ωi) Y)
-    {x : frontier (Ωo \ closure Ωi)} (hx : x.1 ∈ frontier Ωo) :
-    twoBoundaryGlueFun Ωo Ωi p x = p.1 ⟨x.1, hx⟩ := by
+    {x : frontier (Ωo \ closure Ωi)} (hx : x.val ∈ frontier Ωo) :
+    twoBoundaryGlueFun Ωo Ωi p x = p.1 ⟨x.val, hx⟩ := by
   classical dsimp only [twoBoundaryGlueFun]; simp [hx]
 
 private lemma twoBoundaryGlueFun_of_inner {n : ℕ} {α : ℝ≥0} {Y : Type*}
     [NormedAddCommGroup Y] [NormedSpace ℝ Y] {Ωo Ωi : Set (EuclideanSpace ℝ (Fin n))}
     (hn : 0 < n) (hΩo : TauCeti.PDE.IsC1Domain hn Ωo) (hcl : closure Ωi ⊆ Ωo)
     (p : TauCeti.HolderSpace α (frontier Ωo) Y × TauCeti.HolderSpace α (frontier Ωi) Y)
-    {x : frontier (Ωo \ closure Ωi)} (hx : x.1 ∈ frontier Ωi) :
-    twoBoundaryGlueFun Ωo Ωi p x = p.2 ⟨x.1, hx⟩ := by
-  have hno : x.1 ∉ frontier Ωo :=
+    {x : frontier (Ωo \ closure Ωi)} (hx : x.val ∈ frontier Ωi) :
+    twoBoundaryGlueFun Ωo Ωi p x = p.2 ⟨x.val, hx⟩ := by
+  have hno : x.val ∉ frontier Ωo :=
     fun ho ↦ (disjoint_frontier_of_closure_subset_open hΩo.isOpen hcl).le_bot ⟨ho, hx⟩
   classical dsimp only [twoBoundaryGlueFun]; simp [hno, hx]
 
@@ -96,11 +103,11 @@ private lemma norm_twoBoundaryGlueFun_le {n : ℕ} {α : ℝ≥0} {Y : Type*}
     (p : TauCeti.HolderSpace α (frontier Ωo) Y × TauCeti.HolderSpace α (frontier Ωi) Y)
     (x : frontier (Ωo \ closure Ωi)) :
     ‖twoBoundaryGlueFun Ωo Ωi p x‖ ≤ ‖p‖ := by
-  rcases (mem_frontier_sdiff_closure_iff hΩo hΩi hcl).mp x.2 with hxo | hxi
+  rcases (mem_frontier_sdiff_closure_iff hΩo hΩi hcl).mp x.property with hxo | hxi
   · rw [twoBoundaryGlueFun_of_outer p hxo]
-    exact (p.1.norm_apply_le ⟨x.1, hxo⟩).trans (le_max_left _ _)
+    exact (p.1.norm_apply_le ⟨x.val, hxo⟩).trans (le_max_left _ _)
   · rw [twoBoundaryGlueFun_of_inner hn hΩo hcl p hxi]
-    exact (p.2.norm_apply_le ⟨x.1, hxi⟩).trans (le_max_right _ _)
+    exact (p.2.norm_apply_le ⟨x.val, hxi⟩).trans (le_max_right _ _)
 
 private lemma continuous_twoBoundaryGlueFun {n : ℕ} {α : ℝ≥0} {Y : Type*}
     [NormedAddCommGroup Y] [NormedSpace ℝ Y] {Ωo Ωi : Set (EuclideanSpace ℝ (Fin n))}
@@ -113,22 +120,22 @@ private lemma continuous_twoBoundaryGlueFun {n : ℕ} {α : ℝ≥0} {Y : Type*}
   intro x
   rw [Metric.continuousAt_iff]
   intro ε hε
-  rcases (mem_frontier_sdiff_closure_iff hΩo hΩi hcl).mp x.2 with hxo | hxi
+  rcases (mem_frontier_sdiff_closure_iff hΩo hΩi hcl).mp x.property with hxo | hxi
   · obtain ⟨η, hη, hcont⟩ := Metric.continuousAt_iff.mp p.1.continuous.continuousAt ε hε
     refine ⟨min δ η, lt_min hδ hη, fun {y} hy ↦ ?_⟩
-    have hy_ni : y.1 ∉ frontier Ωi := fun hyi ↦
+    have hy_ni : y.val ∉ frontier Ωi := fun hyi ↦
       (not_le_of_gt (hy.trans_le (min_le_left _ _)))
-        (by rw [dist_comm]; exact hsep x.1 hxo y.1 hyi)
-    have hyo : y.1 ∈ frontier Ωo :=
-      ((mem_frontier_sdiff_closure_iff hΩo hΩi hcl).mp y.2).resolve_right hy_ni
+        (by rw [dist_comm]; exact hsep x.val hxo y.val hyi)
+    have hyo : y.val ∈ frontier Ωo :=
+      ((mem_frontier_sdiff_closure_iff hΩo hΩi hcl).mp y.property).resolve_right hy_ni
     rw [twoBoundaryGlueFun_of_outer p hyo, twoBoundaryGlueFun_of_outer p hxo]
     exact hcont (hy.trans_le (min_le_right _ _))
   · obtain ⟨η, hη, hcont⟩ := Metric.continuousAt_iff.mp p.2.continuous.continuousAt ε hε
     refine ⟨min δ η, lt_min hδ hη, fun {y} hy ↦ ?_⟩
-    have hy_no : y.1 ∉ frontier Ωo := fun hyo ↦
-      (not_le_of_gt (hy.trans_le (min_le_left _ _))) (hsep y.1 hyo x.1 hxi)
-    have hyi : y.1 ∈ frontier Ωi :=
-      ((mem_frontier_sdiff_closure_iff hΩo hΩi hcl).mp y.2).resolve_left hy_no
+    have hy_no : y.val ∉ frontier Ωo := fun hyo ↦
+      (not_le_of_gt (hy.trans_le (min_le_left _ _))) (hsep y.val hyo x.val hxi)
+    have hyi : y.val ∈ frontier Ωi :=
+      ((mem_frontier_sdiff_closure_iff hΩo hΩi hcl).mp y.property).resolve_left hy_no
     rw [twoBoundaryGlueFun_of_inner hn hΩo hcl p hyi,
       twoBoundaryGlueFun_of_inner hn hΩo hcl p hxi]
     exact hcont (hy.trans_le (min_le_right _ _))
@@ -150,12 +157,12 @@ private lemma holderWith_twoBoundaryGlueFun {n : ℕ} {α : ℝ≥0} {Y : Type*}
   change dist (twoBoundaryGlueFun Ωo Ωi p x) (twoBoundaryGlueFun Ωo Ωi p y) ≤
     M * ‖p‖ * dist x y ^ (α : ℝ)
   have hxy_opp : ∀ {a b : frontier (Ωo \ closure Ωi)},
-      a.1 ∈ frontier Ωo → b.1 ∈ frontier Ωi →
+      a.val ∈ frontier Ωo → b.val ∈ frontier Ωi →
       dist (twoBoundaryGlueFun Ωo Ωi p a) (twoBoundaryGlueFun Ωo Ωi p b) ≤
         M * ‖p‖ * dist a b ^ (α : ℝ) := by
     intro a b hao hbi
     have hpow : δ ^ (α : ℝ) ≤ dist a b ^ (α : ℝ) :=
-      Real.rpow_le_rpow hδ.le (hsep a.1 hao b.1 hbi) α.coe_nonneg
+      Real.rpow_le_rpow hδ.le (hsep a.val hao b.val hbi) α.coe_nonneg
     have hpow_pos : 0 < δ ^ (α : ℝ) := Real.rpow_pos_of_pos hδ (α : ℝ)
     calc
       dist (twoBoundaryGlueFun Ωo Ωi p a) (twoBoundaryGlueFun Ωo Ωi p b)
@@ -165,11 +172,11 @@ private lemma holderWith_twoBoundaryGlueFun {n : ℕ} {α : ℝ≥0} {Y : Type*}
           (norm_twoBoundaryGlueFun_le hn hΩo hΩi hcl p b)
       _ = (2 / δ ^ (α : ℝ)) * ‖p‖ * δ ^ (α : ℝ) := by field_simp [hpow_pos.ne']; ring
       _ ≤ M * ‖p‖ * dist a b ^ (α : ℝ) := by gcongr
-  rcases (mem_frontier_sdiff_closure_iff hΩo hΩi hcl).mp x.2 with hxo | hxi <;>
-    rcases (mem_frontier_sdiff_closure_iff hΩo hΩi hcl).mp y.2 with hyo | hyi
+  rcases (mem_frontier_sdiff_closure_iff hΩo hΩi hcl).mp x.property with hxo | hxi <;>
+    rcases (mem_frontier_sdiff_closure_iff hΩo hΩi hcl).mp y.property with hyo | hyi
   · rw [twoBoundaryGlueFun_of_outer p hxo, twoBoundaryGlueFun_of_outer p hyo]
-    have h1 := p.1.holderWith_nnnorm.dist_le ⟨x.1, hxo⟩ ⟨y.1, hyo⟩
-    change dist (p.1 ⟨x.1, hxo⟩) (p.1 ⟨y.1, hyo⟩) ≤ ‖p.1‖ * dist x y ^ (α : ℝ) at h1
+    have h1 := p.1.holderWith_nnnorm.dist_le ⟨x.val, hxo⟩ ⟨y.val, hyo⟩
+    change dist (p.1 ⟨x.val, hxo⟩) (p.1 ⟨y.val, hyo⟩) ≤ ‖p.1‖ * dist x y ^ (α : ℝ) at h1
     have hMp : ‖p.1‖ ≤ M * ‖p‖ :=
       (le_max_left ‖p.1‖ ‖p.2‖).trans (le_mul_of_one_le_left (norm_nonneg p) hM1)
     exact h1.trans (mul_le_mul_of_nonneg_right hMp (Real.rpow_nonneg dist_nonneg _))
@@ -177,8 +184,8 @@ private lemma holderWith_twoBoundaryGlueFun {n : ℕ} {α : ℝ≥0} {Y : Type*}
   · rw [dist_comm, dist_comm x y]; exact hxy_opp hyo hxi
   · rw [twoBoundaryGlueFun_of_inner hn hΩo hcl p hxi,
       twoBoundaryGlueFun_of_inner hn hΩo hcl p hyi]
-    have h1 := p.2.holderWith_nnnorm.dist_le ⟨x.1, hxi⟩ ⟨y.1, hyi⟩
-    change dist (p.2 ⟨x.1, hxi⟩) (p.2 ⟨y.1, hyi⟩) ≤ ‖p.2‖ * dist x y ^ (α : ℝ) at h1
+    have h1 := p.2.holderWith_nnnorm.dist_le ⟨x.val, hxi⟩ ⟨y.val, hyi⟩
+    change dist (p.2 ⟨x.val, hxi⟩) (p.2 ⟨y.val, hyi⟩) ≤ ‖p.2‖ * dist x y ^ (α : ℝ) at h1
     have hMp : ‖p.2‖ ≤ M * ‖p‖ :=
       (le_max_right ‖p.1‖ ‖p.2‖).trans (le_mul_of_one_le_left (norm_nonneg p) hM1)
     exact h1.trans (mul_le_mul_of_nonneg_right hMp (Real.rpow_nonneg dist_nonneg _))
@@ -247,13 +254,13 @@ private def holderGlueCLM {n : ℕ} {α : ℝ≥0} {Y : Type*} [NormedAddCommGro
       map_add' := fun p q ↦ by
         apply TauCeti.HolderSpace.ext; intro x
         rw [holderGlue_apply, TauCeti.HolderSpace.add_apply, holderGlue_apply, holderGlue_apply]
-        rcases (mem_frontier_sdiff_closure_iff hΩo hΩi hcl).mp x.2 with hxo | hxi
+        rcases (mem_frontier_sdiff_closure_iff hΩo hΩi hcl).mp x.property with hxo | hxi
         · simp [twoBoundaryGlueFun_of_outer _ hxo]
         · simp [twoBoundaryGlueFun_of_inner hn hΩo hcl _ hxi]
       map_smul' := fun c p ↦ by
         apply TauCeti.HolderSpace.ext; intro x
         rw [RingHom.id_apply, holderGlue_apply, TauCeti.HolderSpace.smul_apply, holderGlue_apply]
-        rcases (mem_frontier_sdiff_closure_iff hΩo hΩi hcl).mp x.2 with hxo | hxi
+        rcases (mem_frontier_sdiff_closure_iff hΩo hΩi hcl).mp x.property with hxo | hxi
         · simp [twoBoundaryGlueFun_of_outer _ hxo]
         · simp [twoBoundaryGlueFun_of_inner hn hΩo hcl _ hxi] }
     (1 + M) fun p ↦ by
@@ -281,25 +288,25 @@ def holderTwoBoundaryCLE {n : ℕ} {α : ℝ≥0} {Y : Type*} [NormedAddCommGrou
       TauCeti.HolderSpace α (frontier Ωi) Y :=
     TauCeti.HolderSpace.compLipschitzL _
       (lipschitzWith_inclusion (frontier_inner_subset hΩo hΩi hcl))
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (ro.prod ri) (holderGlueCLM hn hΩo hΩi hcl)
-    (fun f ↦ by
-      apply TauCeti.HolderSpace.ext; intro x
+    (ContinuousLinearMap.ext fun p ↦ Prod.ext
+      (TauCeti.HolderSpace.ext fun x ↦ by
+        change ro (holderGlue hn hΩo hΩi hcl p) x = p.1 x
+        rw [TauCeti.HolderSpace.compLipschitzL_apply, holderGlue_apply]
+        exact twoBoundaryGlueFun_of_outer p x.property)
+      (TauCeti.HolderSpace.ext fun x ↦ by
+        change ri (holderGlue hn hΩo hΩi hcl p) x = p.2 x
+        rw [TauCeti.HolderSpace.compLipschitzL_apply, holderGlue_apply]
+        exact twoBoundaryGlueFun_of_inner hn hΩo hcl p x.property))
+    (ContinuousLinearMap.ext fun f ↦ TauCeti.HolderSpace.ext fun x ↦ by
       change holderGlue hn hΩo hΩi hcl (ro f, ri f) x = f x
       rw [holderGlue_apply]
-      rcases (mem_frontier_sdiff_closure_iff hΩo hΩi hcl).mp x.2 with hxo | hxi
+      rcases (mem_frontier_sdiff_closure_iff hΩo hΩi hcl).mp x.property with hxo | hxi
       · rw [twoBoundaryGlueFun_of_outer _ hxo]
-        exact TauCeti.HolderSpace.compLipschitzL_apply _ f (⟨x.1, hxo⟩ : frontier Ωo)
+        exact TauCeti.HolderSpace.compLipschitzL_apply _ f (⟨x.val, hxo⟩ : frontier Ωo)
       · rw [twoBoundaryGlueFun_of_inner hn hΩo hcl _ hxi]
-        exact TauCeti.HolderSpace.compLipschitzL_apply _ f (⟨x.1, hxi⟩ : frontier Ωi))
-    (fun p ↦ by
-      ext x
-      · change ro (holderGlue hn hΩo hΩi hcl p) x = p.1 x
-        rw [TauCeti.HolderSpace.compLipschitzL_apply, holderGlue_apply]
-        exact twoBoundaryGlueFun_of_outer p x.2
-      · change ri (holderGlue hn hΩo hΩi hcl p) x = p.2 x
-        rw [TauCeti.HolderSpace.compLipschitzL_apply, holderGlue_apply]
-        exact twoBoundaryGlueFun_of_inner hn hΩo hcl p x.2)
+        exact TauCeti.HolderSpace.compLipschitzL_apply _ f (⟨x.val, hxi⟩ : frontier Ωi))
 
 @[simp]
 theorem holderTwoBoundaryCLE_apply_fst {n : ℕ} {α : ℝ≥0} {Y : Type*} [NormedAddCommGroup Y]
@@ -308,7 +315,7 @@ theorem holderTwoBoundaryCLE_apply_fst {n : ℕ} {α : ℝ≥0} {Y : Type*} [Nor
     (hcl : closure Ωi ⊆ Ωo) (f : TauCeti.HolderSpace α (frontier (Ωo \ closure Ωi)) Y)
     (x : frontier Ωo) :
     (holderTwoBoundaryCLE hn hΩo hΩi hcl f).1 x =
-      f ⟨x.1, frontier_outer_subset hΩo hΩi hcl x.2⟩ :=
+      f ⟨x.val, frontier_outer_subset hΩo hΩi hcl x.property⟩ :=
   TauCeti.HolderSpace.compLipschitzL_apply _ f x
 
 @[simp]
@@ -318,7 +325,7 @@ theorem holderTwoBoundaryCLE_apply_snd {n : ℕ} {α : ℝ≥0} {Y : Type*} [Nor
     (hcl : closure Ωi ⊆ Ωo) (f : TauCeti.HolderSpace α (frontier (Ωo \ closure Ωi)) Y)
     (x : frontier Ωi) :
     (holderTwoBoundaryCLE hn hΩo hΩi hcl f).2 x =
-      f ⟨x.1, frontier_inner_subset hΩo hΩi hcl x.2⟩ :=
+      f ⟨x.val, frontier_inner_subset hΩo hΩi hcl x.property⟩ :=
   TauCeti.HolderSpace.compLipschitzL_apply _ f x
 
 theorem holderTwoBoundaryCLE_symm_apply_of_outer {n : ℕ} {α : ℝ≥0} {Y : Type*}
@@ -326,8 +333,8 @@ theorem holderTwoBoundaryCLE_symm_apply_of_outer {n : ℕ} {α : ℝ≥0} {Y : T
     (hn : 0 < n) (hΩo : TauCeti.PDE.IsC1Domain hn Ωo) (hΩi : TauCeti.PDE.IsC1Domain hn Ωi)
     (hcl : closure Ωi ⊆ Ωo) (p : TauCeti.HolderSpace α (frontier Ωo) Y ×
       TauCeti.HolderSpace α (frontier Ωi) Y)
-    {x : frontier (Ωo \ closure Ωi)} (hx : x.1 ∈ frontier Ωo) :
-    (holderTwoBoundaryCLE hn hΩo hΩi hcl).symm p x = p.1 ⟨x.1, hx⟩ := by
+    {x : frontier (Ωo \ closure Ωi)} (hx : x.val ∈ frontier Ωo) :
+    (holderTwoBoundaryCLE hn hΩo hΩi hcl).symm p x = p.1 ⟨x.val, hx⟩ := by
   change holderGlue hn hΩo hΩi hcl p x = _
   rw [holderGlue_apply, twoBoundaryGlueFun_of_outer p hx]
 
@@ -336,8 +343,8 @@ theorem holderTwoBoundaryCLE_symm_apply_of_inner {n : ℕ} {α : ℝ≥0} {Y : T
     (hn : 0 < n) (hΩo : TauCeti.PDE.IsC1Domain hn Ωo) (hΩi : TauCeti.PDE.IsC1Domain hn Ωi)
     (hcl : closure Ωi ⊆ Ωo) (p : TauCeti.HolderSpace α (frontier Ωo) Y ×
       TauCeti.HolderSpace α (frontier Ωi) Y)
-    {x : frontier (Ωo \ closure Ωi)} (hx : x.1 ∈ frontier Ωi) :
-    (holderTwoBoundaryCLE hn hΩo hΩi hcl).symm p x = p.2 ⟨x.1, hx⟩ := by
+    {x : frontier (Ωo \ closure Ωi)} (hx : x.val ∈ frontier Ωi) :
+    (holderTwoBoundaryCLE hn hΩo hΩi hcl).symm p x = p.2 ⟨x.val, hx⟩ := by
   change holderGlue hn hΩo hΩi hcl p x = _
   rw [holderGlue_apply, twoBoundaryGlueFun_of_inner hn hΩo hcl p hx]
 
@@ -394,39 +401,43 @@ private def twoBoundarySplitFun {n : ℕ} {α : ℝ≥0} {Ωo Ωi : Set (Euclide
   let Eg := holderTwoBoundaryCLE (α := α) (Y := EuclideanSpace ℝ (Fin n)) hn hC1o hC1i hcl
   let g : EuclideanSpace ℝ (Fin n) → ℝ := fun y ↦
     by classical exact if hy : y ∈ frontier (Ωo \ closure Ωi) then u ⟨y, hy⟩ else 0
-  have hg : ∀ w : frontier (Ωo \ closure Ωi), g w.1 = u.valHolder w := fun w ↦ by
+  have hg : ∀ w : frontier (Ωo \ closure Ωi), g w.val = u.valHolder w := fun w ↦ by
     dsimp only [g]; rw [BoundaryC1Holder.valHolder_apply]
-    classical exact dite_eq_iff'.mpr ⟨fun _ ↦ rfl, fun hnw ↦ (hnw w.2).elim⟩
+    classical exact dite_eq_iff'.mpr ⟨fun _ ↦ rfl, fun hnw ↦ (hnw w.property).elim⟩
   let uo : BoundaryC1Holder α Ωo :=
     BoundaryC1Holder.mkOfDomain hΩo (E u.valHolder).1 (Eg u.tangGradHolder).1
       (fun x ↦ by
-        rw [holderTwoBoundaryCLE_apply_fst, ← c1OutwardNormal_sdiff_closure_outer hC1o hC1i hcl x.2]
+        rw [holderTwoBoundaryCLE_apply_fst,
+          ← c1OutwardNormal_sdiff_closure_outer hC1o hC1i hcl x.property]
         exact u.tangGradHolder_inner_normal hΩ _)
       (g := g)
       (fun x ↦ by rw [holderTwoBoundaryCLE_apply_fst]; exact (hg _).symm)
       (fun x ↦ by
         have hd := u.hasFDerivWithinAt_frontier hΩ hg
-          ⟨x.1, frontier_outer_subset hC1o hC1i hcl x.2⟩
+          ⟨x.val, frontier_outer_subset hC1o hC1i hcl x.property⟩
         rw [holderTwoBoundaryCLE_apply_fst]
         refine hd.mono_of_mem_nhdsWithin ?_
-        change frontier (Ωo \ closure Ωi) ∈ 𝓝[frontier Ωo] x.1
-        rw [← nhdsWithin_frontier_sdiff_eq_outer hC1o hC1i hcl x.2]; exact self_mem_nhdsWithin)
+        change frontier (Ωo \ closure Ωi) ∈ 𝓝[frontier Ωo] x.val
+        rw [← nhdsWithin_frontier_sdiff_eq_outer hC1o hC1i hcl x.property]
+        exact self_mem_nhdsWithin)
   let ui : BoundaryC1Holder α Ωi :=
     BoundaryC1Holder.mkOfDomain hΩi (E u.valHolder).2 (Eg u.tangGradHolder).2
       (fun x ↦ by
         rw [holderTwoBoundaryCLE_apply_snd]
-        have heq := u.tangGradHolder_inner_normal hΩ ⟨x.1, frontier_inner_subset hC1o hC1i hcl x.2⟩
-        rwa [c1OutwardNormal_sdiff_closure_inner hC1o hC1i hcl x.2, inner_neg_right, neg_eq_zero]
-          at heq)
+        have heq := u.tangGradHolder_inner_normal hΩ
+          ⟨x.val, frontier_inner_subset hC1o hC1i hcl x.property⟩
+        rwa [c1OutwardNormal_sdiff_closure_inner hC1o hC1i hcl x.property,
+          inner_neg_right, neg_eq_zero] at heq)
       (g := g)
       (fun x ↦ by rw [holderTwoBoundaryCLE_apply_snd]; exact (hg _).symm)
       (fun x ↦ by
         have hd := u.hasFDerivWithinAt_frontier hΩ hg
-          ⟨x.1, frontier_inner_subset hC1o hC1i hcl x.2⟩
+          ⟨x.val, frontier_inner_subset hC1o hC1i hcl x.property⟩
         rw [holderTwoBoundaryCLE_apply_snd]
         refine hd.mono_of_mem_nhdsWithin ?_
-        change frontier (Ωo \ closure Ωi) ∈ 𝓝[frontier Ωi] x.1
-        rw [← nhdsWithin_frontier_sdiff_eq_inner hC1o hC1i hcl x.2]; exact self_mem_nhdsWithin)
+        change frontier (Ωo \ closure Ωi) ∈ 𝓝[frontier Ωi] x.val
+        rw [← nhdsWithin_frontier_sdiff_eq_inner hC1o hC1i hcl x.property]
+        exact self_mem_nhdsWithin)
   (uo, ui)
 
 private lemma twoBoundarySplitFun_fst_apply {n : ℕ} {α : ℝ≥0}
@@ -435,8 +446,8 @@ private lemma twoBoundarySplitFun_fst_apply {n : ℕ} {α : ℝ≥0}
     (hΩi : TauCeti.PDE.IsBoundedCkHolderDomain 1 (α : ℝ) Ωi) (hcl : closure Ωi ⊆ Ωo)
     (u : BoundaryC1Holder α (Ωo \ closure Ωi)) (x : frontier Ωo) :
     (twoBoundarySplitFun hΩo hΩi hcl u).1 x =
-      u ⟨x.1, frontier_outer_subset (isC1Domain_of_isBoundedCkHolderDomain hΩo)
-        (isC1Domain_of_isBoundedCkHolderDomain hΩi) hcl x.2⟩ := by
+      u ⟨x.val, frontier_outer_subset (isC1Domain_of_isBoundedCkHolderDomain hΩo)
+        (isC1Domain_of_isBoundedCkHolderDomain hΩi) hcl x.property⟩ := by
   rw [← valHolder_apply, twoBoundarySplitFun, valHolder_mkOfDomain,
     holderTwoBoundaryCLE_apply_fst, valHolder_apply]
 
@@ -446,8 +457,8 @@ private lemma twoBoundarySplitFun_snd_apply {n : ℕ} {α : ℝ≥0}
     (hΩi : TauCeti.PDE.IsBoundedCkHolderDomain 1 (α : ℝ) Ωi) (hcl : closure Ωi ⊆ Ωo)
     (u : BoundaryC1Holder α (Ωo \ closure Ωi)) (x : frontier Ωi) :
     (twoBoundarySplitFun hΩo hΩi hcl u).2 x =
-      u ⟨x.1, frontier_inner_subset (isC1Domain_of_isBoundedCkHolderDomain hΩo)
-        (isC1Domain_of_isBoundedCkHolderDomain hΩi) hcl x.2⟩ := by
+      u ⟨x.val, frontier_inner_subset (isC1Domain_of_isBoundedCkHolderDomain hΩo)
+        (isC1Domain_of_isBoundedCkHolderDomain hΩi) hcl x.property⟩ := by
   rw [← valHolder_apply, twoBoundarySplitFun, valHolder_mkOfDomain,
     holderTwoBoundaryCLE_apply_snd, valHolder_apply]
 
@@ -469,42 +480,42 @@ private def twoBoundaryGlueBoundaryFun {n : ℕ} {α : ℝ≥0}
     by classical exact if hy : y ∈ frontier (Ωo \ closure Ωi) then valH ⟨y, hy⟩ else 0
   BoundaryC1Holder.mkOfDomain hΩ valH gradH
     (fun x ↦ by
-      rcases (mem_frontier_sdiff_closure_iff hC1o hC1i hcl).mp x.2 with hxo | hxi
+      rcases (mem_frontier_sdiff_closure_iff hC1o hC1i hcl).mp x.property with hxo | hxi
       · dsimp only [gradH]
         rw [holderTwoBoundaryCLE_symm_apply_of_outer hn hC1o hC1i hcl _ hxo,
           c1OutwardNormal_sdiff_closure_outer hC1o hC1i hcl hxo]
-        exact p.1.tangGradHolder_inner_normal hΩo ⟨x.1, hxo⟩
+        exact p.1.tangGradHolder_inner_normal hΩo ⟨x.val, hxo⟩
       · dsimp only [gradH]
         rw [holderTwoBoundaryCLE_symm_apply_of_inner hn hC1o hC1i hcl _ hxi,
           c1OutwardNormal_sdiff_closure_inner hC1o hC1i hcl hxi, inner_neg_right, neg_eq_zero]
-        exact p.2.tangGradHolder_inner_normal hΩi ⟨x.1, hxi⟩)
+        exact p.2.tangGradHolder_inner_normal hΩi ⟨x.val, hxi⟩)
     (g := g)
     (fun x ↦ by
       dsimp only [g]
-      classical exact (dite_eq_iff'.mpr ⟨fun _ ↦ rfl, fun hnx ↦ (hnx x.2).elim⟩).symm)
+      classical exact (dite_eq_iff'.mpr ⟨fun _ ↦ rfl, fun hnx ↦ (hnx x.property).elim⟩).symm)
     (fun x ↦ by
-      rcases (mem_frontier_sdiff_closure_iff hC1o hC1i hcl).mp x.2 with hxo | hxi
+      rcases (mem_frontier_sdiff_closure_iff hC1o hC1i hcl).mp x.property with hxo | hxi
       · have hdo := p.1.hasFDerivWithinAt_frontier hΩo (g := g) (fun z ↦ by
           dsimp only [g]
-          have hz' := frontier_outer_subset hC1o hC1i hcl z.2
+          have hz' := frontier_outer_subset hC1o hC1i hcl z.property
           split_ifs
-          exact holderTwoBoundaryCLE_symm_apply_of_outer hn hC1o hC1i hcl _ z.2)
-          ⟨x.1, hxo⟩
+          exact holderTwoBoundaryCLE_symm_apply_of_outer hn hC1o hC1i hcl _ z.property)
+          ⟨x.val, hxo⟩
         dsimp only [gradH]
         rw [holderTwoBoundaryCLE_symm_apply_of_outer hn hC1o hC1i hcl _ hxo]
         refine hdo.mono_of_mem_nhdsWithin ?_
-        change frontier Ωo ∈ 𝓝[frontier (Ωo \ closure Ωi)] x.1
+        change frontier Ωo ∈ 𝓝[frontier (Ωo \ closure Ωi)] x.val
         rw [nhdsWithin_frontier_sdiff_eq_outer hC1o hC1i hcl hxo]; exact self_mem_nhdsWithin
       · have hdi := p.2.hasFDerivWithinAt_frontier hΩi (g := g) (fun z ↦ by
           dsimp only [g]
-          have hz' := frontier_inner_subset hC1o hC1i hcl z.2
+          have hz' := frontier_inner_subset hC1o hC1i hcl z.property
           split_ifs
-          exact holderTwoBoundaryCLE_symm_apply_of_inner hn hC1o hC1i hcl _ z.2)
-          ⟨x.1, hxi⟩
+          exact holderTwoBoundaryCLE_symm_apply_of_inner hn hC1o hC1i hcl _ z.property)
+          ⟨x.val, hxi⟩
         dsimp only [gradH]
         rw [holderTwoBoundaryCLE_symm_apply_of_inner hn hC1o hC1i hcl _ hxi]
         refine hdi.mono_of_mem_nhdsWithin ?_
-        change frontier Ωi ∈ 𝓝[frontier (Ωo \ closure Ωi)] x.1
+        change frontier Ωi ∈ 𝓝[frontier (Ωo \ closure Ωi)] x.val
         rw [nhdsWithin_frontier_sdiff_eq_inner hC1o hC1i hcl hxi]; exact self_mem_nhdsWithin)
 
 private lemma twoBoundaryGlueBoundaryFun_of_outer {n : ℕ} {α : ℝ≥0}
@@ -512,8 +523,8 @@ private lemma twoBoundaryGlueBoundaryFun_of_outer {n : ℕ} {α : ℝ≥0}
     (hΩo : TauCeti.PDE.IsBoundedCkHolderDomain 1 (α : ℝ) Ωo)
     (hΩi : TauCeti.PDE.IsBoundedCkHolderDomain 1 (α : ℝ) Ωi) (hcl : closure Ωi ⊆ Ωo)
     (p : BoundaryC1Holder α Ωo × BoundaryC1Holder α Ωi)
-    {x : frontier (Ωo \ closure Ωi)} (hx : x.1 ∈ frontier Ωo) :
-    twoBoundaryGlueBoundaryFun hΩo hΩi hcl p x = p.1 ⟨x.1, hx⟩ := by
+    {x : frontier (Ωo \ closure Ωi)} (hx : x.val ∈ frontier Ωo) :
+    twoBoundaryGlueBoundaryFun hΩo hΩi hcl p x = p.1 ⟨x.val, hx⟩ := by
   rw [← valHolder_apply, twoBoundaryGlueBoundaryFun, valHolder_mkOfDomain,
     holderTwoBoundaryCLE_symm_apply_of_outer _ _ _ _ _ hx, valHolder_apply]
 
@@ -522,8 +533,8 @@ private lemma twoBoundaryGlueBoundaryFun_of_inner {n : ℕ} {α : ℝ≥0}
     (hΩo : TauCeti.PDE.IsBoundedCkHolderDomain 1 (α : ℝ) Ωo)
     (hΩi : TauCeti.PDE.IsBoundedCkHolderDomain 1 (α : ℝ) Ωi) (hcl : closure Ωi ⊆ Ωo)
     (p : BoundaryC1Holder α Ωo × BoundaryC1Holder α Ωi)
-    {x : frontier (Ωo \ closure Ωi)} (hx : x.1 ∈ frontier Ωi) :
-    twoBoundaryGlueBoundaryFun hΩo hΩi hcl p x = p.2 ⟨x.1, hx⟩ := by
+    {x : frontier (Ωo \ closure Ωi)} (hx : x.val ∈ frontier Ωi) :
+    twoBoundaryGlueBoundaryFun hΩo hΩi hcl p x = p.2 ⟨x.val, hx⟩ := by
   rw [← valHolder_apply, twoBoundaryGlueBoundaryFun, valHolder_mkOfDomain,
     holderTwoBoundaryCLE_symm_apply_of_inner _ _ _ _ _ hx, valHolder_apply]
 
@@ -591,14 +602,14 @@ private def twoBoundaryGlueBoundaryCLM {n : ℕ} {α : ℝ≥0}
     { toFun := twoBoundaryGlueBoundaryFun hΩo hΩi hcl
       map_add' := fun p q ↦ by
         apply BoundaryC1Holder.ext; intro x
-        rcases (mem_frontier_sdiff_closure_iff hC1o hC1i hcl).mp x.2 with hxo | hxi
+        rcases (mem_frontier_sdiff_closure_iff hC1o hC1i hcl).mp x.property with hxo | hxi
         · simp only [add_apply, twoBoundaryGlueBoundaryFun_of_outer hΩo hΩi hcl _ hxo,
             Prod.fst_add]
         · simp only [add_apply, twoBoundaryGlueBoundaryFun_of_inner hΩo hΩi hcl _ hxi,
             Prod.snd_add]
       map_smul' := fun c p ↦ by
         apply BoundaryC1Holder.ext; intro x
-        rcases (mem_frontier_sdiff_closure_iff hC1o hC1i hcl).mp x.2 with hxo | hxi
+        rcases (mem_frontier_sdiff_closure_iff hC1o hC1i hcl).mp x.property with hxo | hxi
         · simp only [RingHom.id_apply, smul_apply,
             twoBoundaryGlueBoundaryFun_of_outer hΩo hΩi hcl _ hxo, Prod.smul_fst]
         · simp only [RingHom.id_apply, smul_apply,
@@ -631,22 +642,24 @@ def twoBoundaryCLE {n : ℕ} {α : ℝ≥0} {Ωo Ωi : Set (EuclideanSpace ℝ (
       BoundaryC1Holder α Ωo × BoundaryC1Holder α Ωi :=
   let hC1o := isC1Domain_of_isBoundedCkHolderDomain hΩo
   let hC1i := isC1Domain_of_isBoundedCkHolderDomain hΩi
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (twoBoundarySplitCLM hΩo hΩi hcl) (twoBoundaryGlueBoundaryCLM hΩo hΩi hcl)
-    (fun u ↦ by
-      apply BoundaryC1Holder.ext; intro x
+    (ContinuousLinearMap.ext fun p ↦ Prod.ext
+      (BoundaryC1Holder.ext fun x ↦ by
+        change (twoBoundarySplitFun hΩo hΩi hcl
+          (twoBoundaryGlueBoundaryFun hΩo hΩi hcl p)).1 x = p.1 x
+        rw [twoBoundarySplitFun_fst_apply,
+          twoBoundaryGlueBoundaryFun_of_outer hΩo hΩi hcl p x.property])
+      (BoundaryC1Holder.ext fun x ↦ by
+        change (twoBoundarySplitFun hΩo hΩi hcl
+          (twoBoundaryGlueBoundaryFun hΩo hΩi hcl p)).2 x = p.2 x
+        rw [twoBoundarySplitFun_snd_apply,
+          twoBoundaryGlueBoundaryFun_of_inner hΩo hΩi hcl p x.property]))
+    (ContinuousLinearMap.ext fun u ↦ BoundaryC1Holder.ext fun x ↦ by
       change twoBoundaryGlueBoundaryFun hΩo hΩi hcl (twoBoundarySplitFun hΩo hΩi hcl u) x = u x
-      rcases (mem_frontier_sdiff_closure_iff hC1o hC1i hcl).mp x.2 with hxo | hxi
+      rcases (mem_frontier_sdiff_closure_iff hC1o hC1i hcl).mp x.property with hxo | hxi
       · rw [twoBoundaryGlueBoundaryFun_of_outer hΩo hΩi hcl _ hxo, twoBoundarySplitFun_fst_apply]
       · rw [twoBoundaryGlueBoundaryFun_of_inner hΩo hΩi hcl _ hxi, twoBoundarySplitFun_snd_apply])
-    (fun p ↦ by
-      ext x
-      · change (twoBoundarySplitFun hΩo hΩi hcl (twoBoundaryGlueBoundaryFun hΩo hΩi hcl p)).1 x =
-          p.1 x
-        rw [twoBoundarySplitFun_fst_apply, twoBoundaryGlueBoundaryFun_of_outer hΩo hΩi hcl p x.2]
-      · change (twoBoundarySplitFun hΩo hΩi hcl (twoBoundaryGlueBoundaryFun hΩo hΩi hcl p)).2 x =
-          p.2 x
-        rw [twoBoundarySplitFun_snd_apply, twoBoundaryGlueBoundaryFun_of_inner hΩo hΩi hcl p x.2])
 
 @[simp]
 theorem twoBoundaryCLE_apply_fst {n : ℕ} {α : ℝ≥0} {Ωo Ωi : Set (EuclideanSpace ℝ (Fin n))}
@@ -655,8 +668,8 @@ theorem twoBoundaryCLE_apply_fst {n : ℕ} {α : ℝ≥0} {Ωo Ωi : Set (Euclid
     (hcl : closure Ωi ⊆ Ωo) (u : BoundaryC1Holder α (Ωo \ closure Ωi))
     (x : frontier Ωo) :
     (twoBoundaryCLE hΩo hΩi hcl u).1 x =
-      u ⟨x.1, frontier_outer_subset (isC1Domain_of_isBoundedCkHolderDomain hΩo)
-        (isC1Domain_of_isBoundedCkHolderDomain hΩi) hcl x.2⟩ :=
+      u ⟨x.val, frontier_outer_subset (isC1Domain_of_isBoundedCkHolderDomain hΩo)
+        (isC1Domain_of_isBoundedCkHolderDomain hΩi) hcl x.property⟩ :=
   twoBoundarySplitFun_fst_apply hΩo hΩi hcl u x
 
 @[simp]
@@ -666,8 +679,8 @@ theorem twoBoundaryCLE_apply_snd {n : ℕ} {α : ℝ≥0} {Ωo Ωi : Set (Euclid
     (hcl : closure Ωi ⊆ Ωo) (u : BoundaryC1Holder α (Ωo \ closure Ωi))
     (x : frontier Ωi) :
     (twoBoundaryCLE hΩo hΩi hcl u).2 x =
-      u ⟨x.1, frontier_inner_subset (isC1Domain_of_isBoundedCkHolderDomain hΩo)
-        (isC1Domain_of_isBoundedCkHolderDomain hΩi) hcl x.2⟩ :=
+      u ⟨x.val, frontier_inner_subset (isC1Domain_of_isBoundedCkHolderDomain hΩo)
+        (isC1Domain_of_isBoundedCkHolderDomain hΩi) hcl x.property⟩ :=
   twoBoundarySplitFun_snd_apply hΩo hΩi hcl u x
 
 theorem twoBoundaryCLE_symm_apply_of_outer {n : ℕ} {α : ℝ≥0}
@@ -675,8 +688,8 @@ theorem twoBoundaryCLE_symm_apply_of_outer {n : ℕ} {α : ℝ≥0}
     (hΩo : TauCeti.PDE.IsBoundedCkHolderDomain 1 (α : ℝ) Ωo)
     (hΩi : TauCeti.PDE.IsBoundedCkHolderDomain 1 (α : ℝ) Ωi)
     (hcl : closure Ωi ⊆ Ωo) (p : BoundaryC1Holder α Ωo × BoundaryC1Holder α Ωi)
-    {x : frontier (Ωo \ closure Ωi)} (hx : x.1 ∈ frontier Ωo) :
-    (twoBoundaryCLE hΩo hΩi hcl).symm p x = p.1 ⟨x.1, hx⟩ :=
+    {x : frontier (Ωo \ closure Ωi)} (hx : x.val ∈ frontier Ωo) :
+    (twoBoundaryCLE hΩo hΩi hcl).symm p x = p.1 ⟨x.val, hx⟩ :=
   twoBoundaryGlueBoundaryFun_of_outer hΩo hΩi hcl p hx
 
 theorem twoBoundaryCLE_symm_apply_of_inner {n : ℕ} {α : ℝ≥0}
@@ -684,8 +697,8 @@ theorem twoBoundaryCLE_symm_apply_of_inner {n : ℕ} {α : ℝ≥0}
     (hΩo : TauCeti.PDE.IsBoundedCkHolderDomain 1 (α : ℝ) Ωo)
     (hΩi : TauCeti.PDE.IsBoundedCkHolderDomain 1 (α : ℝ) Ωi)
     (hcl : closure Ωi ⊆ Ωo) (p : BoundaryC1Holder α Ωo × BoundaryC1Holder α Ωi)
-    {x : frontier (Ωo \ closure Ωi)} (hx : x.1 ∈ frontier Ωi) :
-    (twoBoundaryCLE hΩo hΩi hcl).symm p x = p.2 ⟨x.1, hx⟩ :=
+    {x : frontier (Ωo \ closure Ωi)} (hx : x.val ∈ frontier Ωi) :
+    (twoBoundaryCLE hΩo hΩi hcl).symm p x = p.2 ⟨x.val, hx⟩ :=
   twoBoundaryGlueBoundaryFun_of_inner hΩo hΩi hcl p hx
 
 end BoundaryC1Holder
@@ -705,7 +718,7 @@ theorem exists_nontrivial_twoBoundary_and_rescaled_ball {n : ℕ} (hn : 2 ≤ n)
     ∃ (u : BoundaryC1Holder α (Ωo \ closure Ωi))
       (v : BoundaryC1HolderZero α ((1 / 2 : ℝ) • Ωi)),
       (∀ z : frontier (Ωo \ closure Ωi),
-        (z.1 ∈ frontier Ωo → u z = 1) ∧ (z.1 ∈ frontier Ωi → u z = -1)) ∧
+        (z.val ∈ frontier Ωo → u z = 1) ∧ (z.val ∈ frontier Ωi → u z = -1)) ∧
       v ≠ 0 := by
   intro Ωo Ωi
   have hΩo := TauCeti.PDE.isBoundedCkHolderDomain_ball hn le_rfl hα₀ hα₁ two_pos 0

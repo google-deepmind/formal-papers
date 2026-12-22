@@ -72,6 +72,12 @@ sub-Gaussian bucket entropy bounds.
   set-system consequences.
 - `Discrepancy.hadamard_discrepancy_ge_sqrt`, `Discrepancy.hajela_complex_sign_discrepancy_le`:
   real Hadamard Parseval lower bound and Hajela's $12\sqrt{n}$ complex-matrix real-sign theorem.
+
+## References
+
+* Tomasz Kobos, Marin Varivoda, *A Complex Analogue of Spencer's Six Standard Deviations Theorem
+  and the Complex Banach-Mazur Distance*, arXiv:2602.12868 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -343,7 +349,7 @@ private lemma exp_eleven_gt : (55000 : ℝ) < Real.exp 11 := by
   have he : (27 / 10 : ℝ) < Real.exp 1 := by linarith [Real.exp_one_gt_d9]
   have h11 : ((27 / 10 : ℝ) ^ 11) < (Real.exp 1) ^ 11 :=
     pow_lt_pow_left₀ he (by positivity) (by decide)
-  have hexp : (Real.exp 1) ^ 11 = Real.exp 11 := by rw [← Real.exp_nat_mul]; norm_num
+  have hexp : (Real.exp 1) ^ 11 = Real.exp 11 := by rw [← Real.exp_natCast_mul]; norm_num
   have hnum : (55000 : ℝ) < (27 / 10 : ℝ) ^ 11 := by norm_num
   linarith
 
@@ -420,10 +426,10 @@ private lemma spencer_bucket_tail_sum (M : ℕ) {lam r : ℝ} (hlam22 : 22 ≤ l
       linarith
     have hexp_mul : Real.exp y * r ^ c = r ^ (j + 1) := by
       have hrc : r ^ c = Real.exp (-(c : ℝ) * x) := by
-        rw [hr_eq, ← Real.exp_nat_mul]
+        rw [hr_eq, ← Real.exp_natCast_mul]
         congr 1; dsimp only [x]; ring
       have hrj : r ^ (j + 1) = Real.exp (-((j : ℝ) + 1) * x) := by
-        rw [hr_eq, ← Real.exp_nat_mul]
+        rw [hr_eq, ← Real.exp_natCast_mul]
         congr 1; dsimp only [x]; push_cast; ring
       rw [hrc, hrj, ← Real.exp_add]
       congr 1; dsimp only [y]; ring
@@ -524,7 +530,7 @@ theorem uniformEntropy_vecBucket_le [Fintype ι] [DecidableEq ι] [Nonempty ι] 
         _ = -((2 * (j : ℝ) - 1) ^ 2 : ℝ) * (lam ^ 2 / 2) := by field_simp [hm_pos.ne']
     have hr_pow : Real.exp (-u ^ 2 / (2 * (m : ℝ))) = r ^ c := by
       rw [hu_sq, show r ^ c = Real.exp ((c : ℝ) * (-lam ^ 2 / 2)) from
-        (Real.exp_nat_mul (-lam ^ 2 / 2) c).symm]
+        (Real.exp_natCast_mul c (-lam ^ 2 / 2)).symm]
       congr 1; ring
     constructor
     · have hsub : (Finset.univ.filter fun b : ι → Bool ↦ f b = (j : ℤ)) ⊆
@@ -734,12 +740,12 @@ theorem exists_partial_coloring_spencer {r n : ℕ} (hrn : r ≤ n) (hn : 1 ≤ 
   have hΔ_pos : 0 < Δ := by
     rw [hΔ_eq]
     exact mul_pos hlam_pos (Real.sqrt_pos.mpr (by simpa using hm_real_pos))
-  let v : Fin r → Fin m → ℝ := fun i t ↦ a i (e.symm t).1
+  let v : Fin r → Fin m → ℝ := fun i t ↦ a i (e.symm t).val
   have hv_sq : ∀ i : Fin r, ∑ t : Fin m, (v i t) ^ 2 ≤ (Fintype.card (Fin m) : ℝ) := by
     intro i
     calc ∑ t : Fin m, (v i t) ^ 2
         ≤ ∑ _t : Fin m, (1 : ℝ) := Finset.sum_le_sum fun t _ ↦ by
-            have habs : |v i t| ≤ 1 := ha i (e.symm t).1
+            have habs : |v i t| ≤ 1 := ha i (e.symm t).val
             nlinarith [abs_le.mp habs]
       _ = (Fintype.card (Fin m) : ℝ) := by simp
   let jointMap : (Fin m → Bool) → (Fin r → ℤ) := fun b i ↦ vecBucket Δ (v i) b
@@ -790,10 +796,10 @@ theorem exists_partial_coloring_spencer {r n : ℕ} (hrn : r ≤ n) (hn : 1 ≤ 
     fun j hj ↦ extendFromSet_of_notMem χ₀ 0 (by simpa using hj), ?_, ?_⟩
   · have hmass : ∑ j ∈ Y, |χ j| = (hammingDist b₁ b₀ : ℝ) := by
       calc ∑ j ∈ Y, |χ j|
-          = ∑ k : Y, |χ k.1| := (Finset.sum_coe_sort Y fun j ↦ |χ j|).symm
+          = ∑ k : Y, |χ k.val| := (Finset.sum_coe_sort Y fun j ↦ |χ j|).symm
         _ = ∑ k : Y, |χ₀ k| := Finset.sum_congr rfl fun k _ ↦ by
             dsimp only [χ]
-            rw [extendFromSet_of_mem χ₀ 0 (Finset.mem_coe.mpr k.2)]
+            rw [extendFromSet_of_mem χ₀ 0 (Finset.mem_coe.mpr k.property)]
             rfl
         _ = ∑ t : Fin m, |(signVecOfBool b₁ t - signVecOfBool b₀ t) / 2| :=
             Fintype.sum_equiv e (fun k ↦ |χ₀ k|)
@@ -813,13 +819,13 @@ theorem exists_partial_coloring_spencer {r n : ℕ} (hrn : r ≤ n) (hn : 1 ≤ 
     have hsum_eq : ∑ j ∈ Y, χ j * a i j =
         ∑ t : Fin m, v i t * ((signVecOfBool b₁ t - signVecOfBool b₀ t) / 2) := by
       calc ∑ j ∈ Y, χ j * a i j
-          = ∑ k : Y, χ k.1 * a i k.1 := (Finset.sum_coe_sort Y fun j ↦ χ j * a i j).symm
-        _ = ∑ k : Y, χ₀ k * a i k.1 := Finset.sum_congr rfl fun k _ ↦ by
+          = ∑ k : Y, χ k.val * a i k.val := (Finset.sum_coe_sort Y fun j ↦ χ j * a i j).symm
+        _ = ∑ k : Y, χ₀ k * a i k.val := Finset.sum_congr rfl fun k _ ↦ by
             dsimp only [χ]
-            rw [extendFromSet_of_mem χ₀ 0 (Finset.mem_coe.mpr k.2)]
+            rw [extendFromSet_of_mem χ₀ 0 (Finset.mem_coe.mpr k.property)]
             rfl
         _ = ∑ t : Fin m, v i t * ((signVecOfBool b₁ t - signVecOfBool b₀ t) / 2) :=
-            Fintype.sum_equiv e (fun k ↦ χ₀ k * a i k.1)
+            Fintype.sum_equiv e (fun k ↦ χ₀ k * a i k.val)
               (fun t ↦ v i t * ((signVecOfBool b₁ t - signVecOfBool b₀ t) / 2))
               fun k ↦ by simp [χ₀, v, mul_comm]
     rw [hsum_eq]
@@ -1150,46 +1156,46 @@ theorem spencer_six_standard_deviations_of_le {r n : ℕ} (hn : 1 ≤ n) (hrn : 
     | succ t ih => rw [pow_succ, Real.sqrt_mul (by positivity), ih, pow_succ]
   have hterm_le : ∀ j : Fin k,
       spencerDelta n (m j) ≤
-        √(n : ℝ) * ((√(3 / 100 : ℝ)) ^ j.1 * √(22 + (81 / 10 : ℝ) * (j.1 : ℝ))) := by
+        √(n : ℝ) * ((√(3 / 100 : ℝ)) ^ j.val * √(22 + (81 / 10 : ℝ) * (j.val : ℝ))) := by
     intro j
     have hj_lo : 1 ≤ m j := (hm_bounds j).1
     have hj_hi : m j ≤ n := by simpa using (hm_bounds j).2
     have hm_mem : (m j : ℝ) ∈ Set.Ioc 0 (n : ℝ) :=
       ⟨Nat.cast_pos.mpr hj_lo, by exact_mod_cast hj_hi⟩
-    have hpow_pos : 0 < (3 / 100 : ℝ) ^ j.1 * (n : ℝ) := by positivity
-    have hpow_le : (3 / 100 : ℝ) ^ j.1 * (n : ℝ) ≤ (n : ℝ) :=
+    have hpow_pos : 0 < (3 / 100 : ℝ) ^ j.val * (n : ℝ) := by positivity
+    have hpow_le : (3 / 100 : ℝ) ^ j.val * (n : ℝ) ≤ (n : ℝ) :=
       mul_le_of_le_one_left hn_pos.le (pow_le_one₀ (by norm_num) (by norm_num))
-    have hdecay : (m j : ℝ) ≤ (3 / 100 : ℝ) ^ j.1 * (n : ℝ) := hm_decay j.1 j.isLt
+    have hdecay : (m j : ℝ) ≤ (3 / 100 : ℝ) ^ j.val * (n : ℝ) := hm_decay j.val j.isLt
     have hle_real := hmono hm_mem ⟨hpow_pos, hpow_le⟩ hdecay
     rw [spencerDelta_eq_sqrt hj_lo hj_hi]
     refine hle_real.trans ?_
-    have hdiv_eq : (n : ℝ) / ((3 / 100 : ℝ) ^ j.1 * (n : ℝ)) = (100 / 3 : ℝ) ^ j.1 := by
-      rw [mul_comm ((3 / 100 : ℝ) ^ j.1), ← div_div, div_self hn_pos.ne', one_div, ← inv_pow]
+    have hdiv_eq : (n : ℝ) / ((3 / 100 : ℝ) ^ j.val * (n : ℝ)) = (100 / 3 : ℝ) ^ j.val := by
+      rw [mul_comm ((3 / 100 : ℝ) ^ j.val), ← div_div, div_self hn_pos.ne', one_div, ← inv_pow]
       norm_num
-    have hlog_eq : Real.log ((n : ℝ) / ((3 / 100 : ℝ) ^ j.1 * (n : ℝ))) =
-        (j.1 : ℝ) * Real.log (100 / 3) := by
+    have hlog_eq : Real.log ((n : ℝ) / ((3 / 100 : ℝ) ^ j.val * (n : ℝ))) =
+        (j.val : ℝ) * Real.log (100 / 3) := by
       rw [hdiv_eq, Real.log_pow]
-    have hlog_bound : (23 / 10 : ℝ) * ((j.1 : ℝ) * Real.log (100 / 3)) ≤
-        (81 / 10 : ℝ) * (j.1 : ℝ) := by
-      have h := mul_le_mul_of_nonneg_left log_hundred_div_three_bound (Nat.cast_nonneg j.1)
+    have hlog_bound : (23 / 10 : ℝ) * ((j.val : ℝ) * Real.log (100 / 3)) ≤
+        (81 / 10 : ℝ) * (j.val : ℝ) := by
+      have h := mul_le_mul_of_nonneg_left log_hundred_div_three_bound (Nat.cast_nonneg j.val)
       linarith
-    calc √(((3 / 100 : ℝ) ^ j.1 * (n : ℝ)) *
-          (22 + (23 / 10 : ℝ) * Real.log ((n : ℝ) / ((3 / 100 : ℝ) ^ j.1 * (n : ℝ)))))
-        = √(((3 / 100 : ℝ) ^ j.1 * (n : ℝ)) *
-            (22 + (23 / 10 : ℝ) * ((j.1 : ℝ) * Real.log (100 / 3)))) := by rw [hlog_eq]
-      _ ≤ √(((3 / 100 : ℝ) ^ j.1 * (n : ℝ)) * (22 + (81 / 10 : ℝ) * (j.1 : ℝ))) :=
+    calc √(((3 / 100 : ℝ) ^ j.val * (n : ℝ)) *
+          (22 + (23 / 10 : ℝ) * Real.log ((n : ℝ) / ((3 / 100 : ℝ) ^ j.val * (n : ℝ)))))
+        = √(((3 / 100 : ℝ) ^ j.val * (n : ℝ)) *
+            (22 + (23 / 10 : ℝ) * ((j.val : ℝ) * Real.log (100 / 3)))) := by rw [hlog_eq]
+      _ ≤ √(((3 / 100 : ℝ) ^ j.val * (n : ℝ)) * (22 + (81 / 10 : ℝ) * (j.val : ℝ))) :=
             Real.sqrt_le_sqrt (mul_le_mul_of_nonneg_left (by linarith) hpow_pos.le)
-      _ = √(n : ℝ) * ((√(3 / 100 : ℝ)) ^ j.1 * √(22 + (81 / 10 : ℝ) * (j.1 : ℝ))) := by
+      _ = √(n : ℝ) * ((√(3 / 100 : ℝ)) ^ j.val * √(22 + (81 / 10 : ℝ) * (j.val : ℝ))) := by
             rw [mul_assoc, Real.sqrt_mul (by positivity), Real.sqrt_mul hn_pos.le,
               hsqrt_pow_decay]
             ring
   have hsum_le : ∑ j : Fin k, spencerDelta n (m j) ≤ 6 * √(n : ℝ) := by
     calc ∑ j : Fin k, spencerDelta n (m j)
         ≤ ∑ j : Fin k,
-            √(n : ℝ) * ((√(3 / 100 : ℝ)) ^ j.1 * √(22 + (81 / 10 : ℝ) * (j.1 : ℝ))) :=
+            √(n : ℝ) * ((√(3 / 100 : ℝ)) ^ j.val * √(22 + (81 / 10 : ℝ) * (j.val : ℝ))) :=
             Finset.sum_le_sum fun j _ ↦ hterm_le j
       _ = √(n : ℝ) * ∑ j : Fin k,
-            (√(3 / 100 : ℝ)) ^ j.1 * √(22 + (81 / 10 : ℝ) * (j.1 : ℝ)) :=
+            (√(3 / 100 : ℝ)) ^ j.val * √(22 + (81 / 10 : ℝ) * (j.val : ℝ)) :=
             (Finset.mul_sum _ _ _).symm
       _ = √(n : ℝ) * ∑ t ∈ Finset.range k,
             (√(3 / 100 : ℝ)) ^ t * √(22 + (81 / 10 : ℝ) * (t : ℝ)) := by
@@ -1244,7 +1250,7 @@ theorem spencer_six_standard_deviations_finset {α : Type*} [Fintype α]
     rw [h𝒜0, Finset.coe_empty]
     exact ⟨fun _ ↦ 1, isSignVector_const_one α, fun _ hmem ↦ False.elim hmem⟩
   · have hne : 1 ≤ Fintype.card α := Nat.pos_of_ne_zero hα
-    let a : 𝒜 → α → ℝ := fun S j ↦ if j ∈ S.1 then 1 else 0
+    let a : 𝒜 → α → ℝ := fun S j ↦ if j ∈ S.val then 1 else 0
     have ha : ∀ S j, |a S j| ≤ 1 := fun S j ↦ by
       dsimp only [a]; split_ifs <;> norm_num
     obtain ⟨x, hx, hbound⟩ := spencer_six_standard_deviations_fintype hne
@@ -1363,25 +1369,25 @@ theorem hajela_complex_sign_discrepancy_le {n : ℕ} (a : Fin n → Fin n → �
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · exact ⟨Fin.elim0, fun j ↦ j.elim0, fun i ↦ i.elim0⟩
   · let b : Fin (2 * n) → Fin (2 * n) → ℝ := fun i j ↦
-      if hj : j.1 < n then
-        if hi : i.1 < n then (a ⟨i.1, hi⟩ ⟨j.1, hj⟩).re
-        else (a ⟨i.1 - n, by omega⟩ ⟨j.1, hj⟩).im
+      if hj : j.val < n then
+        if hi : i.val < n then (a ⟨i.val, hi⟩ ⟨j.val, hj⟩).re
+        else (a ⟨i.val - n, by omega⟩ ⟨j.val, hj⟩).im
       else 0
     have hb : ∀ i j, |b i j| ≤ 1 := fun i j ↦ by
       dsimp only [b]
       split_ifs with hj hi
-      · exact (Complex.abs_re_le_norm _).trans (ha ⟨i.1, hi⟩ ⟨j.1, hj⟩)
-      · exact (Complex.abs_im_le_norm _).trans (ha ⟨i.1 - n, by omega⟩ ⟨j.1, hj⟩)
+      · exact (Complex.abs_re_le_norm _).trans (ha ⟨i.val, hi⟩ ⟨j.val, hj⟩)
+      · exact (Complex.abs_im_le_norm _).trans (ha ⟨i.val - n, by omega⟩ ⟨j.val, hj⟩)
       · norm_num
     obtain ⟨y, hy, hbound⟩ :=
       spencer_six_standard_deviations (show 1 ≤ 2 * n by omega) b hb
-    let x : Fin n → ℝ := fun j ↦ y ⟨j.1, by omega⟩
-    have hx : IsSignVector x := fun j ↦ hy ⟨j.1, by omega⟩
+    let x : Fin n → ℝ := fun j ↦ y ⟨j.val, by omega⟩
+    have hx : IsSignVector x := fun j ↦ hy ⟨j.val, by omega⟩
     refine ⟨x, hx, fun i ↦ ?_⟩
     let z : ℂ := ∑ j : Fin n, (x j : ℂ) * star (a i j)
     have hsplit : ∀ f : Fin (2 * n) → ℝ,
-        (∀ j : Fin (2 * n), n ≤ j.1 → f j = 0) →
-        ∑ j : Fin (2 * n), f j = ∑ j : Fin n, f ⟨j.1, by omega⟩ := by
+        (∀ j : Fin (2 * n), n ≤ j.val → f j = 0) →
+        ∑ j : Fin (2 * n), f j = ∑ j : Fin n, f ⟨j.val, by omega⟩ := by
       intro f hf0
       let e : Fin n ↪ Fin (2 * n) := Fin.castLEEmb (by omega)
       rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.map e)), Finset.sum_map]
@@ -1389,26 +1395,26 @@ theorem hajela_complex_sign_discrepancy_le {n : ℕ} (a : Fin n → Fin n → �
       · intro j _ hj
         apply hf0 j
         by_contra! hlt
-        exact hj (Finset.mem_map.mpr ⟨⟨j.1, hlt⟩, Finset.mem_univ _, Fin.ext rfl⟩)
-    have hre_eq : z.re = ∑ j : Fin (2 * n), y j * b ⟨i.1, by omega⟩ j := by
+        exact hj (Finset.mem_map.mpr ⟨⟨j.val, hlt⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+    have hre_eq : z.re = ∑ j : Fin (2 * n), y j * b ⟨i.val, by omega⟩ j := by
       have h1 : z.re = ∑ j : Fin n, x j * (a i j).re := by
         simp [z, Complex.re_sum]
-      rw [h1, hsplit (fun j ↦ y j * b ⟨i.1, by omega⟩ j) fun j hj ↦ by
+      rw [h1, hsplit (fun j ↦ y j * b ⟨i.val, by omega⟩ j) fun j hj ↦ by
         simp [b, Nat.not_lt.mpr hj]]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
       simp [x, b, j.isLt, i.isLt]
-    have him_eq : -z.im = ∑ j : Fin (2 * n), y j * b ⟨i.1 + n, by omega⟩ j := by
+    have him_eq : -z.im = ∑ j : Fin (2 * n), y j * b ⟨i.val + n, by omega⟩ j := by
       have h1 : -z.im = ∑ j : Fin n, x j * (a i j).im := by
         simp [z, Complex.im_sum, Finset.sum_neg_distrib]
-      rw [h1, hsplit (fun j ↦ y j * b ⟨i.1 + n, by omega⟩ j) fun j hj ↦ by
+      rw [h1, hsplit (fun j ↦ y j * b ⟨i.val + n, by omega⟩ j) fun j hj ↦ by
         simp [b, Nat.not_lt.mpr hj]]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      have hnot : ¬ i.1 + n < n := by omega
+      have hnot : ¬ i.val + n < n := by omega
       simp [x, b, j.isLt, hnot]
-    have hre_le : |z.re| ≤ 6 * √((2 * n : ℕ) : ℝ) := hre_eq ▸ hbound ⟨i.1, by omega⟩
+    have hre_le : |z.re| ≤ 6 * √((2 * n : ℕ) : ℝ) := hre_eq ▸ hbound ⟨i.val, by omega⟩
     have him_le : |z.im| ≤ 6 * √((2 * n : ℕ) : ℝ) := by
       rw [← abs_neg, him_eq]
-      exact hbound ⟨i.1 + n, by omega⟩
+      exact hbound ⟨i.val + n, by omega⟩
     have hsq_le : ‖z‖ ^ 2 ≤ (12 * √(n : ℝ)) ^ 2 := by
       have hnorm_sq : ‖z‖ ^ 2 = z.re ^ 2 + z.im ^ 2 := by
         rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply]; ring

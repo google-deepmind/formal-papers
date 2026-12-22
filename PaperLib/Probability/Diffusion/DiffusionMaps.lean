@@ -29,6 +29,12 @@ positive eigendecompositions for positive definite and positive semidefinite ker
 truncated spectral projector identity `V * Vᵀ = V * diagonal (fun i ↦ (lam i)⁻¹) * Vᵀ * K`.
 
 All results are proved under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
+
+## References
+
+* Dimitrios G. Patsatzis, Alessandro Della Pia, Lucia Russo, Constantinos Siettos, *RANDSMAPs:
+  Random-Feature/multi-Scale Neural Decoders with Mass Preservation*, arXiv:2601.14794 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -566,14 +572,14 @@ theorem exists_isPosEigendecomp_rank_of_posSemidef {N : ℕ} {K : Matrix (Fin N)
     simpa using Matrix.rank_le_height K
   let eCard : Fin (Fintype.card (Fin N)) ≃ Fin N :=
     Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card (Fin N)))
-  let ι : Fin K.rank → Fin N := fun k ↦ eCard ⟨k.1, Nat.lt_of_lt_of_le k.2 hrank_le⟩
+  let ι : Fin K.rank → Fin N := fun k ↦ eCard ⟨k.val, Nat.lt_of_lt_of_le k.isLt hrank_le⟩
   have hinj : Function.Injective ι := by
     intro a b hab
     have h1 := eCard.injective hab
     exact Fin.ext (Fin.mk.inj h1)
   have hpos : ∀ k : Fin K.rank, 0 < (hK_herm.eigenvalues ∘ ι) k := by
     intro k
-    let j : Fin (Fintype.card (Fin N)) := ⟨k.1, Nat.lt_of_lt_of_le k.2 hrank_le⟩
+    let j : Fin (Fintype.card (Fin N)) := ⟨k.val, Nat.lt_of_lt_of_le k.isLt hrank_le⟩
     have heq : (hK_herm.eigenvalues ∘ ι) k = hK_herm.eigenvalues₀ j :=
       hK_herm.eigenvalues_apply_equivOfCardEq j
     rw [heq]
@@ -588,7 +594,7 @@ theorem exists_isPosEigendecomp_rank_of_posSemidef {N : ℕ} {K : Matrix (Fin N)
         linarith [hK.eigenvalues₀_nonneg i]
       have hle : K.rank ≤ (j : ℕ) :=
         (hK.rank_le_iff_eigenvalues₀_eq_zero (j : ℕ)).mpr hall_zero
-      exact Nat.not_lt_of_ge hle k.2
+      exact Nat.not_lt_of_ge hle k.isLt
     exact lt_of_le_of_ne hnonneg hne.symm
   refine ⟨V₀.submatrix id ι, hK_herm.eigenvalues ∘ ι, ?_, hpos, ?_⟩
   · ext a b

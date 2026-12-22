@@ -42,7 +42,7 @@ private lemma eval_chebyshevT_unit_circle (k : ℤ) {z : ℂ} (hz : ‖z‖ = 1)
     have h1 := Complex.norm_mul_exp_arg_mul_I z; rw [hz, Complex.ofReal_one, one_mul] at h1
     exact h1.symm
   rw [hz_exp, Complex.exp_ofReal_mul_I_re, Polynomial.Chebyshev.T_real_cos, Complex.ofReal_cos,
-    Complex.cos, ← Complex.exp_int_mul, ← Complex.exp_int_mul]
+    Complex.cos, ← Complex.exp_intCast_mul, ← Complex.exp_intCast_mul]
   congr 1; push_cast; congr 1 <;> ring_nf
 
 private lemma unit_circle_lift {x : ℝ} (hx : x ∈ Set.Icc (-1 : ℝ) 1) :
@@ -283,7 +283,7 @@ theorem nodalPoly_eval (z : ℕ → ℂ) (n : ℕ) (w : ℂ) :
 private noncomputable def buildDiskLeja (n : ℕ) : ℂ :=
   if n = 0 then 1
   else
-    let P : ℂ[X] := ∏ k : Fin n, (Polynomial.X - Polynomial.C (buildDiskLeja k.1))
+    let P : ℂ[X] := ∏ k : Fin n, (Polynomial.X - Polynomial.C (buildDiskLeja k.val))
     Classical.choose <| (isCompact_closedBall (0 : ℂ) 1).exists_isMaxOn
       ⟨0, Metric.mem_closedBall_self zero_le_one⟩ P.continuous.norm.continuousOn
 
@@ -292,7 +292,7 @@ theorem exists_isDiskLejaSeq : ∃ z : ℕ → ℂ, IsDiskLejaSeq z := by
   refine ⟨buildDiskLeja, by unfold buildDiskLeja; simp, fun n ↦ ?_⟩
   rcases eq_or_ne n 0 with rfl | hn
   · exact ⟨by unfold buildDiskLeja; simp, fun _ _ ↦ by simp⟩
-  · let P : ℂ[X] := ∏ k : Fin n, (Polynomial.X - Polynomial.C (buildDiskLeja k.1))
+  · let P : ℂ[X] := ∏ k : Fin n, (Polynomial.X - Polynomial.C (buildDiskLeja k.val))
     have hdef : buildDiskLeja n = Classical.choose
         ((isCompact_closedBall (0 : ℂ) 1).exists_isMaxOn
           ⟨0, Metric.mem_closedBall_self zero_le_one⟩ P.continuous.norm.continuousOn) := by
@@ -340,7 +340,7 @@ private lemma diskLeja_step_eq_neg {S : Finset ℕ} (hS : S.Nonempty) {c : ℕ �
   set ζ : ℂ := Complex.exp ((((-c j₀).arg / ((2 ^ j₀ : ℕ) : ℝ)) : ℝ) * Complex.I)
   have hζ_j₀ : ζ ^ 2 ^ j₀ = -c j₀ := by
     have hM0 : ((2 ^ j₀ : ℕ) : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.two_pow_pos j₀).ne'
-    rw [← Complex.exp_nat_mul,
+    rw [← Complex.exp_natCast_mul,
       show ((2 ^ j₀ : ℕ) : ℂ) * ((((-c j₀).arg / ((2 ^ j₀ : ℕ) : ℝ) : ℝ) : ℂ) * Complex.I) =
         ((-c j₀).arg : ℂ) * Complex.I by push_cast; field_simp [hM0],
       ← one_mul (Complex.exp _), ← Complex.ofReal_one,
@@ -616,7 +616,7 @@ theorem isDiskLejaSeq_block_half {z : ℕ → ℂ} (hz : IsDiskLejaSeq z) {r : �
       have := Nat.pow_le_pow_right (by decide : 1 ≤ 2) (by omega : 1 ≤ r + 1); omega⟩
     have hζ_half : ζ ^ 2 ^ r = -1 := by
       dsimp only [ζ]
-      rw [rootOfUnity_def, ← Complex.exp_nat_mul,
+      rw [rootOfUnity_def, ← Complex.exp_natCast_mul,
         show ((2 ^ r : ℕ) : ℂ) * (2 * Real.pi * Complex.I * ((1 : ℕ) : ℂ) /
           ((2 ^ (r + 1) : ℕ) : ℂ)) = (Real.pi : ℂ) * Complex.I by
           rw [show 2 ^ (r + 1) = 2 * 2 ^ r by rw [pow_succ']]

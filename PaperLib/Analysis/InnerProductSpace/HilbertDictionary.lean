@@ -59,6 +59,11 @@ realization, and benchmark finite-dimensional witnesses on $\mathbb{R}^2$.
 * Concrete benchmark witnesses (`InnerProductSpace`):
   `finTwoOrthoDict`, `isSymmetricUnitDictionary_finTwoOrthoDict`,
   `variationNorm_finTwoOrthoDict_half_half`, `pureGreedy_finTwoOrthoDict_terminates`.
+
+## References
+
+* Jason M. Klusowski, Jonathan W. Siegel, *Sharp Convergence Rates for Matching Pursuit*,
+  arXiv:2307.07679 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -777,7 +782,7 @@ private lemma finite_span_subset_of_finiteDimensional [FiniteDimensional ℝ H] 
   let b := Module.finBasis ℝ V
   have hsub : ∀ i, ∃ s : Finset H, (s : Set H) ⊆ D ∧ (b i : H) ∈ Submodule.span ℝ (s : Set H) := by
     intro i
-    obtain ⟨c, t, htD, -, hsum⟩ := Submodule.mem_span_iff_exists_finset_subset.mp (b i).2
+    obtain ⟨c, t, htD, -, hsum⟩ := Submodule.mem_span_iff_exists_finset_subset.mp (b i).property
     refine ⟨t, htD, hsum ▸ Submodule.sum_mem _ fun a ha ↦ ?_⟩
     exact Submodule.smul_mem _ (c a) (Submodule.subset_span ha)
   choose s hsD hsb using hsub
@@ -815,7 +820,7 @@ theorem exists_norm_sub_sq_le_pow_of_finiteDimensional [FiniteDimensional ℝ H]
     exact V.smul_mem t (hballV hu)
   obtain ⟨S, hSD, hVS⟩ := finite_span_subset_of_finiteDimensional D
   have hSne : S.Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
+    rw [← Finset.ne_empty_iff_nonempty]
     intro hS0
     have hf0 : f ∈ (⊥ : Submodule ℝ H) := by
       simpa [hS0] using hVS hfV
@@ -827,7 +832,7 @@ theorem exists_norm_sub_sq_le_pow_of_finiteDimensional [FiniteDimensional ℝ H]
       simp [g]
     rw [hg_eq]
     refine Continuous.finset_sup' hSne fun d _ ↦ ?_
-    exact (continuous_subtype_val.inner continuous_const).abs
+    exact (continuous_subtypeVal.inner continuous_const).abs
   have hsphere_ne : (sphere (0 : V) 1).Nonempty := by
     refine ⟨‖(⟨f, hfV⟩ : V)‖⁻¹ • ⟨f, hfV⟩, ?_⟩
     rw [mem_sphere_zero_iff_norm, norm_smul, norm_inv, norm_norm]
@@ -855,7 +860,7 @@ theorem exists_norm_sub_sq_le_pow_of_finiteDimensional [FiniteDimensional ℝ H]
       · intro a x _ hx
         rw [inner_smul_right, hx, mul_zero]
     have hv0_norm : ‖(v₀ : H)‖ ^ 2 = 0 := by
-      simpa [real_inner_self_eq_norm_sq] using hzeroV (v₀ : H) v₀.2
+      simpa [real_inner_self_eq_norm_sq] using hzeroV (v₀ : H) v₀.property
     have hv0_one : ‖(v₀ : H)‖ = 1 := by simpa using mem_sphere_zero_iff_norm.mp hv₀_sph
     nlinarith [hv0_norm, hv0_one]
   have hc_le_one : c ≤ 1 := by

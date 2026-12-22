@@ -59,6 +59,12 @@ real-valuedness along $(0, \infty)$:
   `Complex.conj_foxH_eq_self_of_conj_perm`, `Complex.im_foxH_eq_zero_of_conj_perm`,
   `Complex.ofReal_re_foxH_of_conj_perm`, `Complex.im_foxH_eq_zero_of_im_eq_zero`,
   `Complex.ofReal_re_foxH_of_im_eq_zero`
+
+## References
+
+* Ganbileg Bat-Ochir, Khongorzul Dorjgotov, Uuganbayar Zunderiya, *Solutions of time fractional
+  anomalous diffusion equations with coefficients depending on both time and space variables*,
+  arXiv:2405.07285 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -133,43 +139,43 @@ theorem foxHOmega_gauss_reduction {m l p q r : ℕ} (hl : l ≤ p)
   rw [foxHOmega_def, foxHOmega_def]
   simp only [Finset.sum_filter]
   rw [Fin.sum_univ_castSucc, Fin.sum_univ_castSucc, Fin.sum_univ_add, Fin.sum_univ_add]
-  have hp1 : (∑ i : Fin p, if (Fin.castSucc i).1 < l then α' (Fin.castSucc i) else 0) +
-      (if (Fin.last p).1 < l then α' (Fin.last p) else 0) =
-      ∑ i : Fin p, if i.1 < l then α i else 0 := by
+  have hp1 : (∑ i : Fin p, if (Fin.castSucc i).val < l then α' (Fin.castSucc i) else 0) +
+      (if (Fin.last p).val < l then α' (Fin.last p) else 0) =
+      ∑ i : Fin p, if i.val < l then α i else 0 := by
     simp [α', not_lt.mpr hl]
-  have hp2 : (∑ i : Fin p, if l ≤ (Fin.castSucc i).1 then α' (Fin.castSucc i) else 0) +
-      (if l ≤ (Fin.last p).1 then α' (Fin.last p) else 0) =
-      (∑ i : Fin p, if l ≤ i.1 then α i else 0) + (r : ℝ) := by
+  have hp2 : (∑ i : Fin p, if l ≤ (Fin.castSucc i).val then α' (Fin.castSucc i) else 0) +
+      (if l ≤ (Fin.last p).val then α' (Fin.last p) else 0) =
+      (∑ i : Fin p, if l ≤ i.val then α i else 0) + (r : ℝ) := by
     simp [α', hl]
-  have hq1 : (∑ j : Fin r, if (Fin.castAdd q j).1 < m + r then β' (Fin.castAdd q j) else 0) +
-      (∑ j : Fin q, if (Fin.natAdd r j).1 < m + r then β' (Fin.natAdd r j) else 0) =
-      (r : ℝ) + ∑ j : Fin q, if j.1 < m then β j else 0 := by
-    have hleft : (∑ j : Fin r, if (Fin.castAdd q j).1 < m + r then β' (Fin.castAdd q j)
+  have hq1 : (∑ j : Fin r, if (Fin.castAdd q j).val < m + r then β' (Fin.castAdd q j) else 0) +
+      (∑ j : Fin q, if (Fin.natAdd r j).val < m + r then β' (Fin.natAdd r j) else 0) =
+      (r : ℝ) + ∑ j : Fin q, if j.val < m then β j else 0 := by
+    have hleft : (∑ j : Fin r, if (Fin.castAdd q j).val < m + r then β' (Fin.castAdd q j)
         else 0) = (r : ℝ) := by
       have hcond : ∀ j ∈ (Finset.univ : Finset (Fin r)),
-          (if (Fin.castAdd q j).1 < m + r then β' (Fin.castAdd q j) else 0) = (1 : ℝ) :=
+          (if (Fin.castAdd q j).val < m + r then β' (Fin.castAdd q j) else 0) = (1 : ℝ) :=
         fun j _ ↦ by
-          have hj : j.1 < m + r := by omega
+          have hj : j.val < m + r := by omega
           simp [β', hj]
       rw [Finset.sum_congr rfl hcond]; simp
-    have hright : (∑ j : Fin q, if (Fin.natAdd r j).1 < m + r then β' (Fin.natAdd r j) else 0) =
-        ∑ j : Fin q, if j.1 < m then β j else 0 :=
+    have hright : (∑ j : Fin q, if (Fin.natAdd r j).val < m + r then β' (Fin.natAdd r j) else 0) =
+        ∑ j : Fin q, if j.val < m then β j else 0 :=
       Finset.sum_congr rfl fun j _ ↦ by
-        have hiff : r + j.1 < m + r ↔ j.1 < m := by omega
+        have hiff : r + j.val < m + r ↔ j.val < m := by omega
         simp [β', hiff]
     rw [hleft, hright]
-  have hq2 : (∑ j : Fin r, if m + r ≤ (Fin.castAdd q j).1 then β' (Fin.castAdd q j) else 0) +
-      (∑ j : Fin q, if m + r ≤ (Fin.natAdd r j).1 then β' (Fin.natAdd r j) else 0) =
-      ∑ j : Fin q, if m ≤ j.1 then β j else 0 := by
-    have hleft : (∑ j : Fin r, if m + r ≤ (Fin.castAdd q j).1 then β' (Fin.castAdd q j)
+  have hq2 : (∑ j : Fin r, if m + r ≤ (Fin.castAdd q j).val then β' (Fin.castAdd q j) else 0) +
+      (∑ j : Fin q, if m + r ≤ (Fin.natAdd r j).val then β' (Fin.natAdd r j) else 0) =
+      ∑ j : Fin q, if m ≤ j.val then β j else 0 := by
+    have hleft : (∑ j : Fin r, if m + r ≤ (Fin.castAdd q j).val then β' (Fin.castAdd q j)
         else 0) = 0 :=
       Finset.sum_eq_zero fun j _ ↦ by
-        have hj : ¬ m + r ≤ j.1 := by omega
+        have hj : ¬ m + r ≤ j.val := by omega
         simp [hj]
-    have hright : (∑ j : Fin q, if m + r ≤ (Fin.natAdd r j).1 then β' (Fin.natAdd r j) else 0) =
-        ∑ j : Fin q, if m ≤ j.1 then β j else 0 :=
+    have hright : (∑ j : Fin q, if m + r ≤ (Fin.natAdd r j).val then β' (Fin.natAdd r j) else 0) =
+        ∑ j : Fin q, if m ≤ j.val then β j else 0 :=
       Finset.sum_congr rfl fun j _ ↦ by
-        have hiff : m + r ≤ r + j.1 ↔ m ≤ j.1 := by omega
+        have hiff : m + r ≤ r + j.val ↔ m ≤ j.val := by omega
         simp [β', hiff]
     rw [hleft, hright, zero_add]
   rw [hp1, hp2, hq1, hq2]; ring
@@ -179,7 +185,7 @@ equals `Real.foxHStrip m l p q a α b β ∩ Set.Iio (1 / r)`. -/
 theorem foxHStrip_gauss_reduction {m l p q r : ℕ} (hl : l ≤ p) (hr : 1 ≤ r)
     (a : Fin p → ℂ) (α : Fin p → ℝ) (b : Fin q → ℂ) (β : Fin q → ℝ) :
     foxHStrip (m + r) l (p + 1) (r + q) (Fin.snoc a 1) (Fin.snoc α (r : ℝ))
-        (Fin.append (fun j : Fin r ↦ ((j.1 + 1 : ℕ) : ℂ) / (r : ℂ)) b)
+        (Fin.append (fun j : Fin r ↦ ((j.val + 1 : ℕ) : ℂ) / (r : ℂ)) b)
         (Fin.append (fun _ : Fin r ↦ (1 : ℝ)) β) =
       foxHStrip m l p q a α b β ∩ Set.Iio (1 / (r : ℝ)) := by
   have hr_pos : 0 < (r : ℝ) := by positivity
@@ -206,8 +212,8 @@ theorem foxHStrip_gauss_reduction {m l p q r : ℕ} (hl : l ≤ p) (hr : 1 ≤ r
     · intro k hk
       refine Fin.addCases (fun j _ ↦ ?_) (fun j hj ↦ ?_) k hk
       · simp only [Fin.append_left, one_mul, hre_div]
-        have h1_le : (1 : ℝ) / (r : ℝ) ≤ ((j.1 + 1 : ℕ) : ℝ) / (r : ℝ) :=
-          div_le_div_of_nonneg_right (by exact_mod_cast Nat.succ_pos j.1) hr_pos.le
+        have h1_le : (1 : ℝ) / (r : ℝ) ≤ ((j.val + 1 : ℕ) : ℝ) / (r : ℝ) :=
+          div_le_div_of_nonneg_right (by exact_mod_cast Nat.succ_pos j.val) hr_pos.le
         exact hγ_lt.trans_le h1_le
       · simp only [Fin.val_natAdd] at hj; simpa using h2 j (by omega)
 
@@ -247,13 +253,13 @@ theorem foxHTheta_swap_neg (m l p q : ℕ) (a : Fin p → ℂ) (α : Fin p → �
     foxHTheta l m q p (fun j ↦ 1 - b j) β (fun i ↦ 1 - a i) α (-s) =
       foxHTheta m l p q a α b β s := by
   rw [foxHTheta_def, foxHTheta_def]
-  have h1 := Finset.prod_congr (s₁ := Finset.univ.filter (fun i : Fin p ↦ i.1 < l)) rfl fun i _ ↦
+  have h1 := Finset.prod_congr (s₁ := Finset.univ.filter (fun i : Fin p ↦ i.val < l)) rfl fun i _ ↦
     congrArg Complex.Gamma (by ring : 1 - a i - (α i : ℂ) * -s = 1 - a i + (α i : ℂ) * s)
-  have h2 := Finset.prod_congr (s₁ := Finset.univ.filter (fun j : Fin q ↦ j.1 < m)) rfl fun j _ ↦
+  have h2 := Finset.prod_congr (s₁ := Finset.univ.filter (fun j : Fin q ↦ j.val < m)) rfl fun j _ ↦
     congrArg Complex.Gamma (by ring : 1 - (1 - b j) + (β j : ℂ) * -s = b j - (β j : ℂ) * s)
-  have h3 := Finset.prod_congr (s₁ := Finset.univ.filter (fun j : Fin q ↦ m ≤ j.1)) rfl fun j _ ↦
+  have h3 := Finset.prod_congr (s₁ := Finset.univ.filter (fun j : Fin q ↦ m ≤ j.val)) rfl fun j _ ↦
     congrArg Complex.Gamma (by ring : 1 - b j - (β j : ℂ) * -s = 1 - b j + (β j : ℂ) * s)
-  have h4 := Finset.prod_congr (s₁ := Finset.univ.filter (fun i : Fin p ↦ l ≤ i.1)) rfl fun i _ ↦
+  have h4 := Finset.prod_congr (s₁ := Finset.univ.filter (fun i : Fin p ↦ l ≤ i.val)) rfl fun i _ ↦
     congrArg Complex.Gamma (by ring : 1 - (1 - a i) + (α i : ℂ) * -s = a i - (α i : ℂ) * s)
   rw [h1, h2, h3, h4]; ring
 
@@ -487,66 +493,66 @@ theorem foxHTheta_gauss_reduction {m l p q r : ℕ} (hl : l ≤ p) (hr : 1 ≤ r
     (a : Fin p → ℂ) (α : Fin p → ℝ) (b : Fin q → ℂ) (β : Fin q → ℝ)
     {s : ℂ} (hs : ∀ k : ℕ, 1 - (r : ℂ) * s ≠ -(k : ℂ)) :
     foxHTheta (m + r) l (p + 1) (r + q) (Fin.snoc a 1) (Fin.snoc α (r : ℝ))
-        (Fin.append (fun j : Fin r ↦ ((j.1 + 1 : ℕ) : ℂ) / (r : ℂ)) b)
+        (Fin.append (fun j : Fin r ↦ ((j.val + 1 : ℕ) : ℂ) / (r : ℂ)) b)
         (Fin.append (fun _ : Fin r ↦ (1 : ℝ)) β) s =
       ((2 * Real.pi : ℝ) : ℂ) ^ (((r : ℂ) - 1) / 2) / ((Real.sqrt r : ℝ) : ℂ) *
         (((r : ℝ) ^ r : ℝ) : ℂ) ^ s * foxHTheta m l p q a α b β s := by
   let a' : Fin (p + 1) → ℂ := Fin.snoc a 1
   let α' : Fin (p + 1) → ℝ := Fin.snoc α (r : ℝ)
-  let b' : Fin (r + q) → ℂ := Fin.append (fun j : Fin r ↦ ((j.1 + 1 : ℕ) : ℂ) / (r : ℂ)) b
+  let b' : Fin (r + q) → ℂ := Fin.append (fun j : Fin r ↦ ((j.val + 1 : ℕ) : ℂ) / (r : ℂ)) b
   let β' : Fin (r + q) → ℝ := Fin.append (fun _ : Fin r ↦ (1 : ℝ)) β
   change foxHTheta (m + r) l (p + 1) (r + q) a' α' b' β' s = _
   rw [foxHTheta_def, foxHTheta_def]
   simp only [Finset.prod_filter]
   rw [Fin.prod_univ_add, Fin.prod_univ_castSucc, Fin.prod_univ_castSucc, Fin.prod_univ_add]
-  have hnum_q : (∏ j : Fin r, if (Fin.castAdd q j).1 < m + r then
+  have hnum_q : (∏ j : Fin r, if (Fin.castAdd q j).val < m + r then
         Complex.Gamma (b' (Fin.castAdd q j) - (β' (Fin.castAdd q j) : ℂ) * s) else 1) *
-      (∏ j : Fin q, if (Fin.natAdd r j).1 < m + r then
+      (∏ j : Fin q, if (Fin.natAdd r j).val < m + r then
         Complex.Gamma (b' (Fin.natAdd r j) - (β' (Fin.natAdd r j) : ℂ) * s) else 1) =
       (∏ j ∈ Finset.range r, Complex.Gamma (((j + 1 : ℕ) : ℂ) / (r : ℂ) - s)) *
-        ∏ j : Fin q, if j.1 < m then Complex.Gamma (b j - (β j : ℂ) * s) else 1 := by
-    have hleft : (∏ j : Fin r, if (Fin.castAdd q j).1 < m + r then
+        ∏ j : Fin q, if j.val < m then Complex.Gamma (b j - (β j : ℂ) * s) else 1 := by
+    have hleft : (∏ j : Fin r, if (Fin.castAdd q j).val < m + r then
         Complex.Gamma (b' (Fin.castAdd q j) - (β' (Fin.castAdd q j) : ℂ) * s) else 1) =
         ∏ j ∈ Finset.range r, Complex.Gamma (((j + 1 : ℕ) : ℂ) / (r : ℂ) - s) := by
-      have hcond (j : Fin r) : (Fin.castAdd q j).1 < m + r := by simp; omega
+      have hcond (j : Fin r) : (Fin.castAdd q j).val < m + r := by simp; omega
       simp only [b', β', hcond, ↓reduceIte, Fin.append_left, ofReal_one, one_mul]
       exact Fin.prod_univ_eq_prod_range
         (fun j ↦ Complex.Gamma (((j + 1 : ℕ) : ℂ) / (r : ℂ) - s)) r
-    have hright : (∏ j : Fin q, if (Fin.natAdd r j).1 < m + r then
+    have hright : (∏ j : Fin q, if (Fin.natAdd r j).val < m + r then
         Complex.Gamma (b' (Fin.natAdd r j) - (β' (Fin.natAdd r j) : ℂ) * s) else 1) =
-        ∏ j : Fin q, if j.1 < m then Complex.Gamma (b j - (β j : ℂ) * s) else 1 :=
+        ∏ j : Fin q, if j.val < m then Complex.Gamma (b j - (β j : ℂ) * s) else 1 :=
       Finset.prod_congr rfl fun j _ ↦ by
-        have hiff : r + j.1 < m + r ↔ j.1 < m := by omega
+        have hiff : r + j.val < m + r ↔ j.val < m := by omega
         simp [b', β', hiff]
     rw [hleft, hright]
-  have hnum_p : (∏ i : Fin p, if (Fin.castSucc i).1 < l then
+  have hnum_p : (∏ i : Fin p, if (Fin.castSucc i).val < l then
         Complex.Gamma (1 - a' (Fin.castSucc i) + (α' (Fin.castSucc i) : ℂ) * s) else 1) *
-      (if (Fin.last p).1 < l then
+      (if (Fin.last p).val < l then
         Complex.Gamma (1 - a' (Fin.last p) + (α' (Fin.last p) : ℂ) * s) else 1) =
-      ∏ i : Fin p, if i.1 < l then Complex.Gamma (1 - a i + (α i : ℂ) * s) else 1 := by
+      ∏ i : Fin p, if i.val < l then Complex.Gamma (1 - a i + (α i : ℂ) * s) else 1 := by
     simp [a', α', not_lt.mpr hl]
-  have hden_p : (∏ i : Fin p, if l ≤ (Fin.castSucc i).1 then
+  have hden_p : (∏ i : Fin p, if l ≤ (Fin.castSucc i).val then
         Complex.Gamma (a' (Fin.castSucc i) - (α' (Fin.castSucc i) : ℂ) * s) else 1) *
-      (if l ≤ (Fin.last p).1 then
+      (if l ≤ (Fin.last p).val then
         Complex.Gamma (a' (Fin.last p) - (α' (Fin.last p) : ℂ) * s) else 1) =
-      (∏ i : Fin p, if l ≤ i.1 then Complex.Gamma (a i - (α i : ℂ) * s) else 1) *
+      (∏ i : Fin p, if l ≤ i.val then Complex.Gamma (a i - (α i : ℂ) * s) else 1) *
         Complex.Gamma (1 - (r : ℂ) * s) := by
     simp [a', α', hl]
-  have hden_q : (∏ j : Fin r, if m + r ≤ (Fin.castAdd q j).1 then
+  have hden_q : (∏ j : Fin r, if m + r ≤ (Fin.castAdd q j).val then
         Complex.Gamma (1 - b' (Fin.castAdd q j) + (β' (Fin.castAdd q j) : ℂ) * s) else 1) *
-      (∏ j : Fin q, if m + r ≤ (Fin.natAdd r j).1 then
+      (∏ j : Fin q, if m + r ≤ (Fin.natAdd r j).val then
         Complex.Gamma (1 - b' (Fin.natAdd r j) + (β' (Fin.natAdd r j) : ℂ) * s) else 1) =
-      ∏ j : Fin q, if m ≤ j.1 then Complex.Gamma (1 - b j + (β j : ℂ) * s) else 1 := by
-    have hleft : (∏ j : Fin r, if m + r ≤ (Fin.castAdd q j).1 then
+      ∏ j : Fin q, if m ≤ j.val then Complex.Gamma (1 - b j + (β j : ℂ) * s) else 1 := by
+    have hleft : (∏ j : Fin r, if m + r ≤ (Fin.castAdd q j).val then
         Complex.Gamma (1 - b' (Fin.castAdd q j) + (β' (Fin.castAdd q j) : ℂ) * s) else 1) = 1 :=
       Finset.prod_eq_one fun j _ ↦ by
-        have hj : ¬ m + r ≤ j.1 := by omega
+        have hj : ¬ m + r ≤ j.val := by omega
         simp [hj]
-    have hright : (∏ j : Fin q, if m + r ≤ (Fin.natAdd r j).1 then
+    have hright : (∏ j : Fin q, if m + r ≤ (Fin.natAdd r j).val then
         Complex.Gamma (1 - b' (Fin.natAdd r j) + (β' (Fin.natAdd r j) : ℂ) * s) else 1) =
-        ∏ j : Fin q, if m ≤ j.1 then Complex.Gamma (1 - b j + (β j : ℂ) * s) else 1 :=
+        ∏ j : Fin q, if m ≤ j.val then Complex.Gamma (1 - b j + (β j : ℂ) * s) else 1 :=
       Finset.prod_congr rfl fun j _ ↦ by
-        have hiff : m + r ≤ r + j.1 ↔ m ≤ j.1 := by omega
+        have hiff : m + r ≤ r + j.val ↔ m ≤ j.val := by omega
         simp [b', β', hiff]
     rw [hleft, hright, one_mul]
   rw [hnum_q, hnum_p, hden_p, hden_q]
@@ -566,11 +572,11 @@ theorem foxH_gauss_reduction {m l p q r : ℕ} {a : Fin p → ℂ} {α : Fin p �
     (hω : 0 < Real.foxHOmega m l p q α β)
     (hl : l ≤ p) (hr : 1 ≤ r)
     (hne_lhs : (Real.foxHStrip (m + r) l (p + 1) (r + q) (Fin.snoc a 1) (Fin.snoc α (r : ℝ))
-      (Fin.append (fun j : Fin r ↦ ((j.1 + 1 : ℕ) : ℂ) / (r : ℂ)) b)
+      (Fin.append (fun j : Fin r ↦ ((j.val + 1 : ℕ) : ℂ) / (r : ℂ)) b)
       (Fin.append (fun _ : Fin r ↦ (1 : ℝ)) β)).Nonempty)
     {z : ℝ} (hz : 0 < z) :
     foxHAuto (m + r) l (p + 1) (r + q) (Fin.snoc a 1) (Fin.snoc α (r : ℝ))
-        (Fin.append (fun j : Fin r ↦ ((j.1 + 1 : ℕ) : ℂ) / (r : ℂ)) b)
+        (Fin.append (fun j : Fin r ↦ ((j.val + 1 : ℕ) : ℂ) / (r : ℂ)) b)
         (Fin.append (fun _ : Fin r ↦ (1 : ℝ)) β) (z : ℂ) =
       ((2 * Real.pi : ℝ) : ℂ) ^ (((r : ℂ) - 1) / 2) / ((Real.sqrt r : ℝ) : ℂ) *
         foxHAuto m l p q a α b β ((((r : ℝ) ^ r * z : ℝ) : ℂ)) := by
@@ -611,7 +617,7 @@ theorem foxH_gauss_reduction {m l p q r : ℕ} {a : Fin p → ℂ} {α : Fin p �
   have hpow : (((r : ℝ) ^ r : ℝ) : ℂ) ^ ((γ : ℂ) + (t : ℂ) * I) *
       (z : ℂ) ^ ((γ : ℂ) + (t : ℂ) * I) =
       ((((r : ℝ) ^ r * z : ℝ) : ℂ)) ^ ((γ : ℂ) + (t : ℂ) * I) := by
-    rw [ofReal_mul, mul_cpow_ofReal_nonneg hrpow_pos.le hz.le]
+    rw [ofReal_mul, ofReal_mul_cpow hrpow_pos.le]
   linear_combination
     (((2 * Real.pi : ℝ) : ℂ) ^ (((r : ℂ) - 1) / 2) / ((Real.sqrt r : ℝ) : ℂ)) *
       foxHTheta m l p q a α b β ((γ : ℂ) + (t : ℂ) * I) * hpow
@@ -624,7 +630,7 @@ theorem foxH_gauss_reduction_zero_left {m p q r : ℕ} {a : Fin p → ℂ} {α :
     (hω : 0 < Real.foxHOmega m 0 p q α β)
     (hr : 1 ≤ r) {z : ℝ} (hz : 0 < z) :
     foxHAuto (m + r) 0 (p + 1) (r + q) (Fin.snoc a 1) (Fin.snoc α (r : ℝ))
-        (Fin.append (fun j : Fin r ↦ ((j.1 + 1 : ℕ) : ℂ) / (r : ℂ)) b)
+        (Fin.append (fun j : Fin r ↦ ((j.val + 1 : ℕ) : ℂ) / (r : ℂ)) b)
         (Fin.append (fun _ : Fin r ↦ (1 : ℝ)) β) (z : ℂ) =
       ((2 * Real.pi : ℝ) : ℂ) ^ (((r : ℂ) - 1) / 2) / ((Real.sqrt r : ℝ) : ℂ) *
         foxHAuto m 0 p q a α b β ((((r : ℝ) ^ r * z : ℝ) : ℂ)) := by
@@ -654,15 +660,15 @@ theorem foxH_gauss_reduction_append_right {l p q r : ℕ} {a : Fin p → ℂ} {�
     (hω : 0 < Real.foxHOmega q l p q α β)
     (hl : l ≤ p) (hr : 1 ≤ r)
     (hne_lhs : (Real.foxHStrip (q + r) l (p + 1) (q + r) (Fin.snoc a 1) (Fin.snoc α (r : ℝ))
-      (Fin.append b (fun j : Fin r ↦ ((j.1 + 1 : ℕ) : ℂ) / (r : ℂ)))
+      (Fin.append b (fun j : Fin r ↦ ((j.val + 1 : ℕ) : ℂ) / (r : ℂ)))
       (Fin.append β (fun _ : Fin r ↦ (1 : ℝ)))).Nonempty)
     {z : ℝ} (hz : 0 < z) :
     foxHAuto (q + r) l (p + 1) (q + r) (Fin.snoc a 1) (Fin.snoc α (r : ℝ))
-        (Fin.append b (fun j : Fin r ↦ ((j.1 + 1 : ℕ) : ℂ) / (r : ℂ)))
+        (Fin.append b (fun j : Fin r ↦ ((j.val + 1 : ℕ) : ℂ) / (r : ℂ)))
         (Fin.append β (fun _ : Fin r ↦ (1 : ℝ))) (z : ℂ) =
       ((2 * Real.pi : ℝ) : ℂ) ^ (((r : ℂ) - 1) / 2) / ((Real.sqrt r : ℝ) : ℂ) *
         foxHAuto q l p q a α b β ((((r : ℝ) ^ r * z : ℝ) : ℂ)) := by
-  let u : Fin r → ℂ := fun j ↦ ((j.1 + 1 : ℕ) : ℂ) / (r : ℂ)
+  let u : Fin r → ℂ := fun j ↦ ((j.val + 1 : ℕ) : ℂ) / (r : ℂ)
   let ones : Fin r → ℝ := fun _ ↦ 1
   let b_cast := Fin.append b u ∘ Fin.cast (Nat.add_comm r q)
   let β_cast := Fin.append β ones ∘ Fin.cast (Nat.add_comm r q)
@@ -707,7 +713,7 @@ theorem foxH_gauss_reduction_append_right_zero_left {p q r : ℕ} {a : Fin p →
     (hω : 0 < Real.foxHOmega q 0 p q α β)
     (hr : 1 ≤ r) {z : ℝ} (hz : 0 < z) :
     foxHAuto (q + r) 0 (p + 1) (q + r) (Fin.snoc a 1) (Fin.snoc α (r : ℝ))
-        (Fin.append b (fun j : Fin r ↦ ((j.1 + 1 : ℕ) : ℂ) / (r : ℂ)))
+        (Fin.append b (fun j : Fin r ↦ ((j.val + 1 : ℕ) : ℂ) / (r : ℂ)))
         (Fin.append β (fun _ : Fin r ↦ (1 : ℝ))) (z : ℂ) =
       ((2 * Real.pi : ℝ) : ℂ) ^ (((r : ℂ) - 1) / 2) / ((Real.sqrt r : ℝ) : ℂ) *
         foxHAuto q 0 p q a α b β ((((r : ℝ) ^ r * z : ℝ) : ℂ)) := by
@@ -739,7 +745,7 @@ theorem foxH_snoc_one_eq {l p q : ℕ} {a : Fin p → ℂ} {α : Fin p → ℝ}
         (Fin.snoc b 1) (Fin.snoc β 1) (z : ℂ) =
       foxHAuto q l p q a α b β (z : ℂ) := by
   have hb_eq : Fin.snoc b 1 =
-      Fin.append b (fun j : Fin 1 ↦ ((j.1 + 1 : ℕ) : ℂ) / ((1 : ℕ) : ℂ)) := by
+      Fin.append b (fun j : Fin 1 ↦ ((j.val + 1 : ℕ) : ℂ) / ((1 : ℕ) : ℂ)) := by
     rw [← fin_append_one_eq_snoc]; congr 1; ext j; fin_cases j; simp
   have hβ_eq : Fin.snoc β 1 = Fin.append β (fun _ : Fin 1 ↦ (1 : ℝ)) :=
     (fin_append_one_eq_snoc β 1).symm
@@ -772,8 +778,8 @@ $H_{0,1}^{1,0}[z \mid - ; (0, 1)] = e^{-z}$. -/
 theorem foxH_zero_one_zero_eq_exp_neg {z : ℝ} (hz : 0 < z) :
     foxHAuto 1 0 0 1 Fin.elim0 Fin.elim0 (fun _ ↦ 0) (fun _ ↦ 1) (z : ℂ) =
       Complex.exp (-(z : ℂ)) := by
-  have hlt : Finset.univ.filter (fun j : Fin 1 ↦ j.1 < 1) = {0} := by ext j; fin_cases j; simp
-  have hge : Finset.univ.filter (fun j : Fin 1 ↦ 1 ≤ j.1) = ∅ := by ext j; fin_cases j; simp
+  have hlt : Finset.univ.filter (fun j : Fin 1 ↦ j.val < 1) = {0} := by ext j; fin_cases j; simp
+  have hge : Finset.univ.filter (fun j : Fin 1 ↦ 1 ≤ j.val) = ∅ := by ext j; fin_cases j; simp
   have hα : ∀ i : Fin 0, (0 : ℝ) < Fin.elim0 i := fun i ↦ i.elim0
   have hβ : ∀ _ : Fin 1, 0 < (1 : ℝ) := fun _ ↦ one_pos
   have hω : Real.foxHOmega 1 0 0 1 Fin.elim0 (fun _ ↦ 1) = 1 := by
@@ -826,8 +832,8 @@ $z > 0$, $H_{0,1}^{1,0}[z \mid - ; (b_0, 1)] = z^{b_0} e^{-z}$. -/
 theorem foxH_zero_one_eq_cpow_mul_exp_neg (b₀ : ℂ) {z : ℝ} (hz : 0 < z) :
     foxHAuto 1 0 0 1 Fin.elim0 Fin.elim0 (fun _ ↦ b₀) (fun _ ↦ 1) (z : ℂ) =
       (z : ℂ) ^ b₀ * Complex.exp (-(z : ℂ)) := by
-  have hlt : Finset.univ.filter (fun j : Fin 1 ↦ j.1 < 1) = {0} := by ext j; fin_cases j; simp
-  have hge : Finset.univ.filter (fun j : Fin 1 ↦ 1 ≤ j.1) = ∅ := by ext j; fin_cases j; simp
+  have hlt : Finset.univ.filter (fun j : Fin 1 ↦ j.val < 1) = {0} := by ext j; fin_cases j; simp
+  have hge : Finset.univ.filter (fun j : Fin 1 ↦ 1 ≤ j.val) = ∅ := by ext j; fin_cases j; simp
   have hα : ∀ i : Fin 0, (0 : ℝ) < Fin.elim0 i := fun i ↦ i.elim0
   have hβ : ∀ _ : Fin 1, 0 < (1 : ℝ) := fun _ ↦ one_pos
   have hω : 0 < Real.foxHOmega 1 0 0 1 Fin.elim0 (fun _ ↦ 1) := by
@@ -900,8 +906,8 @@ $(b_j, \beta_j)$, then $\overline{H_{p,q}^{m,l}[z]} = H_{p,q}^{m,l}[z]$ for all 
 theorem conj_foxH_eq_self_of_conj_perm {m l p q : ℕ} {a : Fin p → ℂ} {α : Fin p → ℝ}
     {b : Fin q → ℂ} {β : Fin q → ℝ}
     {σp : Equiv.Perm (Fin p)} {σq : Equiv.Perm (Fin q)}
-    (hσp : ∀ i : Fin p, (σp i).1 < l ↔ i.1 < l)
-    (hσq : ∀ j : Fin q, (σq j).1 < m ↔ j.1 < m)
+    (hσp : ∀ i : Fin p, (σp i).val < l ↔ i.val < l)
+    (hσq : ∀ j : Fin q, (σq j).val < m ↔ j.val < m)
     (ha : ∀ i : Fin p, a (σp i) = conj (a i) ∧ α (σp i) = α i)
     (hb : ∀ j : Fin q, b (σq j) = conj (b j) ∧ β (σq j) = β j)
     {z : ℝ} (hz : 0 < z) :
@@ -920,8 +926,8 @@ $\mathrm{Im}(H_{p,q}^{m,l}[z]) = 0$. -/
 theorem im_foxH_eq_zero_of_conj_perm {m l p q : ℕ} {a : Fin p → ℂ} {α : Fin p → ℝ}
     {b : Fin q → ℂ} {β : Fin q → ℝ}
     {σp : Equiv.Perm (Fin p)} {σq : Equiv.Perm (Fin q)}
-    (hσp : ∀ i : Fin p, (σp i).1 < l ↔ i.1 < l)
-    (hσq : ∀ j : Fin q, (σq j).1 < m ↔ j.1 < m)
+    (hσp : ∀ i : Fin p, (σp i).val < l ↔ i.val < l)
+    (hσq : ∀ j : Fin q, (σq j).val < m ↔ j.val < m)
     (ha : ∀ i : Fin p, a (σp i) = conj (a i) ∧ α (σp i) = α i)
     (hb : ∀ j : Fin q, b (σq j) = conj (b j) ∧ β (σq j) = β j)
     {z : ℝ} (hz : 0 < z) :
@@ -932,8 +938,8 @@ theorem im_foxH_eq_zero_of_conj_perm {m l p q : ℕ} {a : Fin p → ℂ} {α : F
 theorem ofReal_re_foxH_of_conj_perm {m l p q : ℕ} {a : Fin p → ℂ} {α : Fin p → ℝ}
     {b : Fin q → ℂ} {β : Fin q → ℝ}
     {σp : Equiv.Perm (Fin p)} {σq : Equiv.Perm (Fin q)}
-    (hσp : ∀ i : Fin p, (σp i).1 < l ↔ i.1 < l)
-    (hσq : ∀ j : Fin q, (σq j).1 < m ↔ j.1 < m)
+    (hσp : ∀ i : Fin p, (σp i).val < l ↔ i.val < l)
+    (hσq : ∀ j : Fin q, (σq j).val < m ↔ j.val < m)
     (ha : ∀ i : Fin p, a (σp i) = conj (a i) ∧ α (σp i) = α i)
     (hb : ∀ j : Fin q, b (σq j) = conj (b j) ∧ β (σq j) = β j)
     {z : ℝ} (hz : 0 < z) :

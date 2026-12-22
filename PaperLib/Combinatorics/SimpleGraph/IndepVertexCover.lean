@@ -31,6 +31,11 @@ under standard Lean axioms:
    trees.
 4. **Family independent covering number** (`SimpleGraph.familyIndepCoverNum`): minimum
    `P.2.indepCoveringNumber` across bipartite members of a graph family $\mathcal{F}$.
+
+## References
+
+* Cheng Chi, Long-Tu Yuan, *The Tur\'an number for the edge blow-up of trees: the missing case*,
+  arXiv:2206.05162 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

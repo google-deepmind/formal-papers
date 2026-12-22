@@ -69,6 +69,11 @@ Mathlib `SimpleGraph`, `SimpleGraph.EdgeLabeling`, and `SimpleGraph.lineGraph` c
   `SimpleGraph.conflictFreeChromaticIndex_toSimpleGraph_le`,
   `SimpleGraph.conflictFreeChromaticIndex_le_of_forall_connectedComponent`,
   `SimpleGraph.conflictFreeChromaticIndex_eq_iSup_connectedComponent`.
+
+## References
+
+* Yuxin Jin, Yuping Gao, *Conflict-free chromatic index of bipartite graphs*, arXiv:2604.24183
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -369,10 +374,10 @@ theorem mem_closedEdgeNeighborSet_toSimpleGraph_hom_iff {G : SimpleGraph V}
   · obtain ⟨v, hv_e, rfl⟩ := Sym2.mem_map.mp hw_e
     rcases e' with ⟨e', he'⟩
     obtain ⟨u, rfl⟩ := Sym2.mem_iff_exists.mp hw_e'
-    exact ⟨⟨s(v, ⟨u, c.mem_supp_of_adj_mem_supp v.2 he'⟩), he'⟩,
+    exact ⟨⟨s(v, ⟨u, c.mem_supp_of_adj_mem_supp v.property he'⟩), he'⟩,
       ⟨v, hv_e, Sym2.mem_mk_left _ _⟩, Subtype.ext rfl⟩
   · rw [← hmap]
-    exact ⟨v.1, Sym2.mem_map.mpr ⟨v, hv₁, rfl⟩, Sym2.mem_map.mpr ⟨v, hv₂, rfl⟩⟩
+    exact ⟨v.val, Sym2.mem_map.mpr ⟨v, hv₁, rfl⟩, Sym2.mem_map.mpr ⟨v, hv₂, rfl⟩⟩
 
 /-- A graph is `k`-conflict-free edge-colorable if and only if each of its connected components is
 `k`-conflict-free edge-colorable. -/

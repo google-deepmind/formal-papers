@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import CslibFrontier.Foundations.Combinatorics.SimpleGraph.DominatingSet
+public import PaperLib.Combinatorics.Domination.Basic
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
@@ -272,7 +272,7 @@ theorem nonempty_kPartitions_iff {k : ℕ} :
       let P : Finpartition (univ : Finset V) := (Finpartition.empty (Finset V)).copy huniv.symm
       exact ⟨P, mem_kPartitions_iff.mpr (by simp [P])⟩
     · have hne : (univ : Finset V) ≠ ⊥ := by
-        rw [bot_eq_empty, ← nonempty_iff_ne_empty, univ_nonempty_iff, ← Fintype.card_pos_iff]
+        rw [bot_eq_empty, ne_empty_iff_nonempty, univ_nonempty_iff, ← Fintype.card_pos_iff]
         omega
       let Q : Finpartition (univ : Finset V) := Finpartition.indiscrete hne
       have hQcard : Q.parts.card = 1 := by simp [Q]
@@ -506,7 +506,7 @@ theorem colorable_iff_exists_kPartition_conflictUtility_nonneg
         ((graphDist_eq_one_iff G).mpr hadj)
     let e := P.parts.equivFin
     have hcard : P.parts.card = k := mem_kPartitions_iff.mp hPk
-    have hex : ∀ v : V, ∃ C : P.parts, v ∈ C.1 := by
+    have hex : ∀ v : V, ∃ C : P.parts, v ∈ C.val := by
       intro v
       have hv : v ∈ P.parts.sup id := by rw [P.sup_parts]; exact mem_univ v
       rw [sup_eq_biUnion, mem_biUnion] at hv
@@ -518,11 +518,11 @@ theorem colorable_iff_exists_kPartition_conflictUtility_nonneg
     let Cu := Classical.choose (hex u)
     let Cv := Classical.choose (hex v)
     have hCeq : Cu = Cv := e.injective (Fin.cast_injective hcard heq)
-    have huC : u ∈ Cu.1 := Classical.choose_spec (hex u)
-    have hvC : v ∈ Cu.1 := by
+    have huC : u ∈ Cu.val := Classical.choose_spec (hex u)
+    have hvC : v ∈ Cu.val := by
       rw [hCeq]
       exact Classical.choose_spec (hex v)
-    exact hno_adj Cu.1 Cu.2 u huC v hvC hadj
+    exact hno_adj Cu.val Cu.property u huC v hvC hadj
 
 /-- Metric diameter of a nonempty cluster `C`: `max_{i, j ∈ C} d i j`. -/
 @[expose]
@@ -546,12 +546,12 @@ theorem clusterDiam_le_iff [LinearOrder R] (d : V → V → R) {C : Finset V} (h
 @[expose]
 def completeLinkageDiam [Fintype V] [DecidableEq V] [LinearOrder R] (d : V → V → R)
     (P : Finpartition (univ : Finset V)) (hP : P.parts.Nonempty) : R :=
-  P.parts.attach.sup' hP.attach fun C ↦ clusterDiam d C.1 (P.nonempty_of_mem_parts C.2)
+  P.parts.attach.sup' hP.attach fun C ↦ clusterDiam d C.val (P.nonempty_of_mem_parts C.property)
 
 theorem completeLinkageDiam_le_iff [Fintype V] [DecidableEq V] [LinearOrder R] (d : V → V → R)
     (P : Finpartition (univ : Finset V)) (hP : P.parts.Nonempty) {B : R} :
     completeLinkageDiam d P hP ≤ B ↔
-      ∀ C : P.parts, clusterDiam d C.1 (P.nonempty_of_mem_parts C.2) ≤ B := by
+      ∀ C : P.parts, clusterDiam d C.val (P.nonempty_of_mem_parts C.property) ≤ B := by
   unfold completeLinkageDiam
   rw [sup'_le_iff]
   exact ⟨fun h C ↦ h C (mem_attach _ C), fun h C _ ↦ h C⟩
@@ -580,8 +580,8 @@ theorem cliqueCoverable_iff_exists_kPartition_completeLinkageDiam_le_one
     by_cases huv : u = v
     · exact Or.inl huv
     · right
-      have hC0 : conflictPairs (graphDist (R := R) Gᶜ) C.1 = 0 :=
-        (sum_eq_zero_iff.mp hzero) C.1 C.2
+      have hC0 : conflictPairs (graphDist (R := R) Gᶜ) C.val = 0 :=
+        (sum_eq_zero_iff.mp hzero) C.val C.property
       have hne1 := (conflictPairs_eq_zero_iff _ _).mp hC0 u hu v hv huv
       by_contra hnotadj
       exact hne1 ((graphDist_eq_one_iff Gᶜ).mpr ⟨huv, hnotadj⟩)
@@ -626,25 +626,26 @@ variable [Fintype V] [DecidableEq V]
 @[expose]
 def kMedianCost [AddCommMonoid R] [LinearOrder R] (d : V → V → R)
     (P : Finpartition (univ : Finset V)) : R :=
-  ∑ C ∈ P.parts.attach, C.1.inf' (P.nonempty_of_mem_parts C.2) fun c ↦ ∑ i ∈ C.1, d i c
+  ∑ C ∈ P.parts.attach, C.val.inf' (P.nonempty_of_mem_parts C.property) fun c ↦ ∑ i ∈ C.val, d i c
 
 /-- Total exemplar-assignment similarity `∑_{i ∈ V} s(i, a(i))` for an exemplar set `E` and map
 `a : V → E`. -/
 @[expose]
 def exemplarSim [AddCommMonoid R] (s : V → V → R) {E : Finset V} (a : V → E) : R :=
-  ∑ i : V, s i (a i).1
+  ∑ i : V, s i (a i).val
 
 /-- Blockwise exemplar utility `∑_{C ∈ Π} max_{e ∈ C} ∑_{i ∈ C} s(i, e)`. -/
 @[expose]
 def exemplarUtility [AddCommMonoid R] [LinearOrder R] (s : V → V → R)
     (P : Finpartition (univ : Finset V)) : R :=
-  ∑ C ∈ P.parts.attach, C.1.sup' (P.nonempty_of_mem_parts C.2) fun e ↦ ∑ i ∈ C.1, s i e
+  ∑ C ∈ P.parts.attach, C.val.sup' (P.nonempty_of_mem_parts C.property) fun e ↦ ∑ i ∈ C.val, s i e
 
 /-- Explicit block-sum expression for `kMedianCost`. -/
 theorem kMedianCost_eq_sum_attach [AddCommMonoid R] [LinearOrder R] (d : V → V → R)
     (P : Finpartition (univ : Finset V)) :
     kMedianCost d P =
-      ∑ C ∈ P.parts.attach, C.1.inf' (P.nonempty_of_mem_parts C.2) fun c ↦ ∑ i ∈ C.1, d i c := rfl
+      ∑ C ∈ P.parts.attach, C.val.inf' (P.nonempty_of_mem_parts C.property) fun c ↦ ∑ i ∈ C.val,
+        d i c := rfl
 
 /-- Nonnegativity of `kMedianCost` for nonnegative pairwise distances. -/
 theorem kMedianCost_nonneg [AddCommMonoid R] [LinearOrder R] [IsOrderedAddMonoid R]
@@ -658,13 +659,14 @@ theorem kMedianCost_nonneg [AddCommMonoid R] [LinearOrder R] [IsOrderedAddMonoid
 omit [DecidableEq V] in
 /-- Explicit sum expression for `exemplarSim`. -/
 theorem exemplarSim_eq_sum [AddCommMonoid R] (s : V → V → R) {E : Finset V} (a : V → E) :
-    exemplarSim s a = ∑ i : V, s i (a i).1 := rfl
+    exemplarSim s a = ∑ i : V, s i (a i).val := rfl
 
 /-- Explicit block-sum expression for `exemplarUtility`. -/
 theorem exemplarUtility_eq_sum_attach [AddCommMonoid R] [LinearOrder R] (s : V → V → R)
     (P : Finpartition (univ : Finset V)) :
     exemplarUtility s P =
-      ∑ C ∈ P.parts.attach, C.1.sup' (P.nonempty_of_mem_parts C.2) fun e ↦ ∑ i ∈ C.1, s i e := rfl
+      ∑ C ∈ P.parts.attach, C.val.sup' (P.nonempty_of_mem_parts C.property) fun e ↦ ∑ i ∈ C.val,
+        s i e := rfl
 
 /-- Under negated distance `s(i, j) = - d(i, j)`, blockwise exemplar utility equals
 `- kMedianCost d P`. -/
@@ -675,29 +677,29 @@ theorem exemplarUtility_neg_eq_neg_kMedianCost
   unfold exemplarUtility kMedianCost
   rw [← sum_neg_distrib]
   refine sum_congr rfl fun C _ ↦ ?_
-  have hne := P.nonempty_of_mem_parts C.2
+  have hne := P.nonempty_of_mem_parts C.property
   apply le_antisymm
   · rw [sup'_le_iff]
     intro c hc
     simp only [sum_neg_distrib, neg_le_neg_iff]
-    exact inf'_le (fun m ↦ ∑ i ∈ C.1, d i m) hc
+    exact inf'_le (fun m ↦ ∑ i ∈ C.val, d i m) hc
   · rw [neg_le, le_inf'_iff]
     intro c hc
     rw [neg_le, ← sum_neg_distrib]
-    exact le_sup' (fun e ↦ ∑ i ∈ C.1, -d i e) hc
+    exact le_sup' (fun e ↦ ∑ i ∈ C.val, -d i e) hc
 
 private lemma sum_card_sub_one_parts {k : ℕ} {P : Finpartition (univ : Finset V)}
     (hPcard : P.parts.card = k) :
-    ∑ C ∈ P.parts.attach, (C.1.card - 1 : ℕ) = Fintype.card V - k := by
-  have h1 : ∑ C ∈ P.parts.attach, C.1.card = Fintype.card V := by
+    ∑ C ∈ P.parts.attach, (C.val.card - 1 : ℕ) = Fintype.card V - k := by
+  have h1 : ∑ C ∈ P.parts.attach, C.val.card = Fintype.card V := by
     rw [sum_attach P.parts (fun C : Finset V ↦ C.card)]
     exact sum_card_parts P
   have hcard1 : P.parts.attach.card = ∑ _C ∈ P.parts.attach, 1 := by simp
-  have h2 : ∑ C ∈ P.parts.attach, (C.1.card - 1 : ℕ) + P.parts.attach.card =
-      ∑ C ∈ P.parts.attach, C.1.card := by
+  have h2 : ∑ C ∈ P.parts.attach, (C.val.card - 1 : ℕ) + P.parts.attach.card =
+      ∑ C ∈ P.parts.attach, C.val.card := by
     rw [hcard1, ← sum_add_distrib]
     refine sum_congr rfl fun C _ ↦ ?_
-    have hpos := (P.nonempty_of_mem_parts C.2).card_pos
+    have hpos := (P.nonempty_of_mem_parts C.property).card_pos
     omega
   rw [card_attach, hPcard, h1] at h2
   omega
@@ -714,44 +716,45 @@ theorem exists_kPartition_kMedianCost_le_iff_exists_isDominatingSet (G : SimpleG
   constructor
   · rintro ⟨P, hPk, hcost⟩
     have hPcard : P.parts.card = k := mem_kPartitions_iff.mp hPk
-    have hcenter : ∀ C : P.parts, ∃ c ∈ C.1,
-        C.1.inf' (P.nonempty_of_mem_parts C.2) (fun m ↦ ∑ i ∈ C.1, graphDist (R := ℚ) G i m) =
-          ∑ i ∈ C.1, graphDist (R := ℚ) G i c :=
-      fun C ↦ exists_mem_eq_inf' (P.nonempty_of_mem_parts C.2) _
+    have hcenter : ∀ C : P.parts, ∃ c ∈ C.val,
+        C.val.inf' (P.nonempty_of_mem_parts C.property) (fun m ↦ ∑ i ∈ C.val, graphDist (R :=
+          ℚ) G i m) =
+          ∑ i ∈ C.val, graphDist (R := ℚ) G i c :=
+      fun C ↦ exists_mem_eq_inf' (P.nonempty_of_mem_parts C.property) _
     choose center hcenter_mem hcenter_eq using hcenter
     have hcenter_inj : Function.Injective center := by
       intro C₁ C₂ h
       by_contra hne
-      have hdisj := P.disjoint C₁.2 C₂.2 (Subtype.coe_ne_coe.mpr hne)
+      have hdisj := P.disjoint C₁.property C₂.property (Subtype.coe_ne_coe.mpr hne)
       exact Finset.disjoint_left.mp hdisj (hcenter_mem C₁) (h ▸ hcenter_mem C₂)
     let D : Finset V := P.parts.attach.image center
     have hDcard : D.card = k := by
       rw [card_image_of_injective _ hcenter_inj, card_attach, hPcard]
     have hsum_parts := sum_card_sub_one_parts hPcard
     have hlower : ∀ C : P.parts,
-        ((C.1.card - 1 : ℕ) : ℚ) ≤ ∑ i ∈ C.1, graphDist (R := ℚ) G i (center C) := by
+        ((C.val.card - 1 : ℕ) : ℚ) ≤ ∑ i ∈ C.val, graphDist (R := ℚ) G i (center C) := by
       intro C
       rw [← sum_erase_add _ _ (hcenter_mem C), graphDist_self, add_zero]
       calc
-        ((C.1.card - 1 : ℕ) : ℚ) = ∑ _i ∈ C.1.erase (center C), (1 : ℚ) := by
+        ((C.val.card - 1 : ℕ) : ℚ) = ∑ _i ∈ C.val.erase (center C), (1 : ℚ) := by
           simp [card_erase_of_mem (hcenter_mem C)]
-        _ ≤ ∑ i ∈ C.1.erase (center C), graphDist (R := ℚ) G i (center C) :=
+        _ ≤ ∑ i ∈ C.val.erase (center C), graphDist (R := ℚ) G i (center C) :=
           sum_le_sum fun i hi ↦ one_le_graphDist_of_ne G (mem_erase.mp hi).1
     have hall_eq : ∀ C : P.parts,
-        ∑ i ∈ C.1, graphDist (R := ℚ) G i (center C) = ((C.1.card - 1 : ℕ) : ℚ) := by
+        ∑ i ∈ C.val, graphDist (R := ℚ) G i (center C) = ((C.val.card - 1 : ℕ) : ℚ) := by
       intro C
-      have hsum_le : ∑ B ∈ P.parts.attach, ∑ i ∈ B.1, graphDist (R := ℚ) G i (center B) ≤
-          ∑ B ∈ P.parts.attach, ((B.1.card - 1 : ℕ) : ℚ) := by
+      have hsum_le : ∑ B ∈ P.parts.attach, ∑ i ∈ B.val, graphDist (R := ℚ) G i (center B) ≤
+          ∑ B ∈ P.parts.attach, ((B.val.card - 1 : ℕ) : ℚ) := by
         calc
-          ∑ B ∈ P.parts.attach, ∑ i ∈ B.1, graphDist (R := ℚ) G i (center B) =
+          ∑ B ∈ P.parts.attach, ∑ i ∈ B.val, graphDist (R := ℚ) G i (center B) =
               kMedianCost (graphDist (R := ℚ) G) P := by
             unfold kMedianCost
             exact sum_congr rfl fun B _ ↦ (hcenter_eq B).symm
           _ ≤ ((Fintype.card V - k : ℕ) : ℚ) := hcost
-          _ = ∑ B ∈ P.parts.attach, ((B.1.card - 1 : ℕ) : ℚ) := by
+          _ = ∑ B ∈ P.parts.attach, ((B.val.card - 1 : ℕ) : ℚ) := by
             exact_mod_cast hsum_parts.symm
-      have hsum_eq : ∑ B ∈ P.parts.attach, ((B.1.card - 1 : ℕ) : ℚ) =
-          ∑ B ∈ P.parts.attach, ∑ i ∈ B.1, graphDist (R := ℚ) G i (center B) :=
+      have hsum_eq : ∑ B ∈ P.parts.attach, ((B.val.card - 1 : ℕ) : ℚ) =
+          ∑ B ∈ P.parts.attach, ∑ i ∈ B.val, graphDist (R := ℚ) G i (center B) :=
         le_antisymm (sum_le_sum fun B _ ↦ hlower B) hsum_le
       exact ((sum_eq_sum_iff_of_le (fun B _ ↦ hlower B)).mp hsum_eq C (mem_attach _ C)).symm
     refine ⟨D, hDcard, SimpleGraph.isDominatingSet_iff.mpr fun v ↦ ?_⟩
@@ -833,14 +836,14 @@ theorem exists_kPartition_kMedianCost_le_iff_exists_isDominatingSet (G : SimpleG
     have hsum_parts := sum_card_sub_one_parts hPcard
     calc
       kMedianCost (graphDist (R := ℚ) G) P ≤
-          ∑ C ∈ P.parts.attach, ((C.1.card - 1 : ℕ) : ℚ) := by
+          ∑ C ∈ P.parts.attach, ((C.val.card - 1 : ℕ) : ℚ) := by
         unfold kMedianCost
         refine sum_le_sum fun C _ ↦ ?_
-        obtain ⟨d, hd, hCd⟩ := mem_image.mp C.2
-        have hdC : d ∈ C.1 := by rw [← hCd]; simp [clusterOf, hα_self d hd]
-        refine (inf'_le (fun c ↦ ∑ i ∈ C.1, graphDist (R := ℚ) G i c) hdC).trans ?_
+        obtain ⟨d, hd, hCd⟩ := mem_image.mp C.property
+        have hdC : d ∈ C.val := by rw [← hCd]; simp [clusterOf, hα_self d hd]
+        refine (inf'_le (fun c ↦ ∑ i ∈ C.val, graphDist (R := ℚ) G i c) hdC).trans ?_
         rw [← sum_erase_add _ _ hdC, graphDist_self, add_zero]
-        have h1 : ∀ i ∈ C.1.erase d, graphDist (R := ℚ) G i d = 1 := by
+        have h1 : ∀ i ∈ C.val.erase d, graphDist (R := ℚ) G i d = 1 := by
           intro i hi
           obtain ⟨hid, hiC⟩ := mem_erase.mp hi
           rw [← hCd] at hiC
@@ -858,34 +861,36 @@ theorem exists_exemplar_eq_exemplarUtility [AddCommMonoid R] [LinearOrder R] (s 
     {k : ℕ} {P : Finpartition (univ : Finset V)} (hPk : P ∈ kPartitions V k) :
     ∃ (E : Finset V), E.card = k ∧ ∃ a : V → E, exemplarSim s a = exemplarUtility s P := by
   have hPcard : P.parts.card = k := mem_kPartitions_iff.mp hPk
-  have hex : ∀ C : P.parts, ∃ e ∈ C.1,
-      C.1.sup' (P.nonempty_of_mem_parts C.2) (fun m ↦ ∑ i ∈ C.1, s i m) = ∑ i ∈ C.1, s i e :=
-    fun C ↦ exists_mem_eq_sup' (P.nonempty_of_mem_parts C.2) _
+  have hex : ∀ C : P.parts, ∃ e ∈ C.val,
+      C.val.sup' (P.nonempty_of_mem_parts C.property) (fun m ↦ ∑ i ∈ C.val, s i m) =
+        ∑ i ∈ C.val, s i e :=
+    fun C ↦ exists_mem_eq_sup' (P.nonempty_of_mem_parts C.property) _
   choose ex hex_mem hex_eq using hex
   have hex_inj : Function.Injective ex := by
     intro C₁ C₂ h
     by_contra hne
-    exact Finset.disjoint_left.mp (P.disjoint C₁.2 C₂.2 (Subtype.coe_ne_coe.mpr hne))
+    exact Finset.disjoint_left.mp (P.disjoint C₁.property C₂.property (Subtype.coe_ne_coe.mpr hne))
       (hex_mem C₁) (h ▸ hex_mem C₂)
   let E : Finset V := P.parts.attach.image ex
   have hEcard : E.card = k := by
     rw [card_image_of_injective _ hex_inj, card_attach, hPcard]
-  have hvpart : ∀ v : V, ∃ C : P.parts, v ∈ C.1 := by
+  have hvpart : ∀ v : V, ∃ C : P.parts, v ∈ C.val := by
     intro v
     have hv : v ∈ P.parts.sup id := by rw [P.sup_parts]; exact mem_univ v
     rw [sup_eq_biUnion, mem_biUnion] at hv
     rcases hv with ⟨C, hC, hvC⟩
     exact ⟨⟨C, hC⟩, hvC⟩
   let partOf : V → P.parts := fun v ↦ Classical.choose (hvpart v)
-  have hpartOf_eq : ∀ (C : P.parts) {v : V}, v ∈ C.1 → partOf v = C := by
+  have hpartOf_eq : ∀ (C : P.parts) {v : V}, v ∈ C.val → partOf v = C := by
     intro C v hv
     by_contra hne
-    exact Finset.disjoint_left.mp (P.disjoint (partOf v).2 C.2 (Subtype.coe_ne_coe.mpr hne))
+    exact Finset.disjoint_left.mp
+      (P.disjoint (partOf v).property C.property (Subtype.coe_ne_coe.mpr hne))
       (Classical.choose_spec (hvpart v)) hv
   let a : V → E := fun v ↦ ⟨ex (partOf v), mem_image_of_mem ex (mem_attach _ (partOf v))⟩
   refine ⟨E, hEcard, a, ?_⟩
   unfold exemplarSim exemplarUtility
-  rw [sum_parts P, ← sum_attach P.parts (fun C ↦ ∑ i ∈ C, s i (a i).1)]
+  rw [sum_parts P, ← sum_attach P.parts (fun C ↦ ∑ i ∈ C, s i (a i).val)]
   refine sum_congr rfl fun C _ ↦ ?_
   rw [hex_eq C]
   refine sum_congr rfl fun i hi ↦ ?_
@@ -905,11 +910,11 @@ theorem exists_kPartition_le_exemplarUtility_of_self_max
     refine sum_le_sum fun i _ ↦ ?_
     dsimp [a']
     split_ifs with hi
-    · exact hself i (a i).1
+    · exact hself i (a i).val
     · exact le_rfl
-  let clusterOf : V → Finset V := fun e ↦ univ.filter fun i ↦ (a' i).1 = e
+  let clusterOf : V → Finset V := fun e ↦ univ.filter fun i ↦ (a' i).val = e
   let parts : Finset (Finset V) := E.image clusterOf
-  have ha'_self : ∀ e ∈ E, (a' e).1 = e := fun e he ↦ by simp [a', he]
+  have ha'_self : ∀ e ∈ E, (a' e).val = e := fun e he ↦ by simp [a', he]
   have hinj : Set.InjOn clusterOf (E : Set V) := by
     intro e₁ he₁ e₂ he₂ hEq
     have h1 : e₁ ∈ clusterOf e₂ := by
@@ -928,7 +933,7 @@ theorem exists_kPartition_le_exemplarUtility_of_self_max
     ext i
     simp only [parts, sup_image, id_eq, Function.comp_def, sup_eq_biUnion, mem_biUnion,
       clusterOf, mem_filter, mem_univ, true_and, iff_true]
-    exact ⟨(a' i).1, (a' i).2, rfl⟩
+    exact ⟨(a' i).val, (a' i).property, rfl⟩
   have hbot : (⊥ : Finset V) ∉ parts := by
     simp only [parts, bot_eq_empty, mem_image]
     rintro ⟨e, he, hEmpty⟩
@@ -941,16 +946,16 @@ theorem exists_kPartition_le_exemplarUtility_of_self_max
     rw [card_image_of_injOn hinj, hE]
   refine ⟨P, mem_kPartitions_iff.mpr hPcard, hle_a'.trans ?_⟩
   unfold exemplarSim exemplarUtility
-  rw [sum_parts P, ← sum_attach P.parts (fun C ↦ ∑ i ∈ C, s i (a' i).1)]
+  rw [sum_parts P, ← sum_attach P.parts (fun C ↦ ∑ i ∈ C, s i (a' i).val)]
   refine sum_le_sum fun C _ ↦ ?_
-  obtain ⟨e, he, hCe⟩ := mem_image.mp C.2
-  have heC : e ∈ C.1 := by rw [← hCe]; simp [clusterOf, ha'_self e he]
-  have hsum_eq : ∑ i ∈ C.1, s i (a' i).1 = ∑ i ∈ C.1, s i e := by
+  obtain ⟨e, he, hCe⟩ := mem_image.mp C.property
+  have heC : e ∈ C.val := by rw [← hCe]; simp [clusterOf, ha'_self e he]
+  have hsum_eq : ∑ i ∈ C.val, s i (a' i).val = ∑ i ∈ C.val, s i e := by
     refine sum_congr rfl fun i hi ↦ ?_
     rw [← hCe] at hi
     rw [(mem_filter.mp hi).2]
   rw [hsum_eq]
-  exact le_sup' (fun m ↦ ∑ i ∈ C.1, s i m) heC
+  exact le_sup' (fun m ↦ ∑ i ∈ C.val, s i m) heC
 
 /-- The partition `Π(a)` of `V` induced by an AP-feasible assignment `a : V → V`. -/
 def apPartition (a : V → V) (ha : IsAPFeasible a) : Finpartition (univ : Finset V) where
@@ -986,36 +991,38 @@ theorem apObjective_le_exemplarUtility
   unfold exemplarUtility
   rw [sum_parts P, ← sum_attach P.parts (fun C ↦ ∑ i ∈ C, s i (a i))]
   refine sum_le_sum fun C _ ↦ ?_
-  obtain ⟨j, hj, hCj⟩ := mem_image.mp C.2
+  obtain ⟨j, hj, hCj⟩ := mem_image.mp C.property
   have hj_fix : a j = j := (mem_filter.mp hj).2
-  have hjC : j ∈ C.1 := by rw [← hCj]; simp [hj_fix]
-  have hsum_eq : ∑ i ∈ C.1, s i (a i) = ∑ i ∈ C.1, s i j := by
+  have hjC : j ∈ C.val := by rw [← hCj]; simp [hj_fix]
+  have hsum_eq : ∑ i ∈ C.val, s i (a i) = ∑ i ∈ C.val, s i j := by
     refine sum_congr rfl fun i hi ↦ ?_
     rw [← hCj] at hi
     rw [(mem_filter.mp hi).2]
   rw [hsum_eq]
-  exact le_sup' (fun e ↦ ∑ i ∈ C.1, s i e) hjC
+  exact le_sup' (fun e ↦ ∑ i ∈ C.val, s i e) hjC
 
 /-- Conversely, for every partition `P` of `V`, there exists an AP-feasible assignment `a : V → V`
 attaining `∑ i, s(i, a(i)) = exemplarUtility s P`. -/
 theorem exists_isAPFeasible_eq_exemplarUtility [AddCommMonoid R] [LinearOrder R] (s : V → V → R)
     (P : Finpartition (univ : Finset V)) :
     ∃ a : V → V, IsAPFeasible a ∧ ∑ i : V, s i (a i) = exemplarUtility s P := by
-  have hex : ∀ C : P.parts, ∃ e ∈ C.1,
-      C.1.sup' (P.nonempty_of_mem_parts C.2) (fun m ↦ ∑ i ∈ C.1, s i m) = ∑ i ∈ C.1, s i e :=
-    fun C ↦ exists_mem_eq_sup' (P.nonempty_of_mem_parts C.2) _
+  have hex : ∀ C : P.parts, ∃ e ∈ C.val,
+      C.val.sup' (P.nonempty_of_mem_parts C.property) (fun m ↦ ∑ i ∈ C.val, s i m) =
+        ∑ i ∈ C.val, s i e :=
+    fun C ↦ exists_mem_eq_sup' (P.nonempty_of_mem_parts C.property) _
   choose ex hex_mem hex_eq using hex
-  have hvpart : ∀ v : V, ∃ C : P.parts, v ∈ C.1 := by
+  have hvpart : ∀ v : V, ∃ C : P.parts, v ∈ C.val := by
     intro v
     have hv : v ∈ P.parts.sup id := by rw [P.sup_parts]; exact mem_univ v
     rw [sup_eq_biUnion, mem_biUnion] at hv
     rcases hv with ⟨C, hC, hvC⟩
     exact ⟨⟨C, hC⟩, hvC⟩
   let partOf : V → P.parts := fun v ↦ Classical.choose (hvpart v)
-  have hpartOf_eq : ∀ (C : P.parts) {v : V}, v ∈ C.1 → partOf v = C := by
+  have hpartOf_eq : ∀ (C : P.parts) {v : V}, v ∈ C.val → partOf v = C := by
     intro C v hv
     by_contra hne
-    exact Finset.disjoint_left.mp (P.disjoint (partOf v).2 C.2 (Subtype.coe_ne_coe.mpr hne))
+    exact Finset.disjoint_left.mp
+      (P.disjoint (partOf v).property C.property (Subtype.coe_ne_coe.mpr hne))
       (Classical.choose_spec (hvpart v)) hv
   let a : V → V := fun v ↦ ex (partOf v)
   refine ⟨a, fun i ↦ ?_, ?_⟩
@@ -1319,15 +1326,15 @@ variable [Fintype M] [DecidableEq M]
 def birchWeightedCost (cf : M → ClusteringFeature E) (P : Finpartition (univ : Finset M))
     (μ : P.parts → E) : ℝ :=
   ∑ C ∈ P.parts.attach,
-    (cfTotalSquaredSum cf C.1 - 2 * ⟪cfTotalLinearSum cf C.1, μ C⟫_ℝ +
-      (cfTotalCount cf C.1 : ℝ) * ‖μ C‖ ^ 2)
+    (cfTotalSquaredSum cf C.val - 2 * ⟪cfTotalLinearSum cf C.val, μ C⟫_ℝ +
+      (cfTotalCount cf C.val : ℝ) * ‖μ C‖ ^ 2)
 
 /-- Optimal-center BIRCH partition cost `∑_{C ∈ Π} (SS(C) - ‖LS(C)‖² / N(C))`. -/
 @[expose]
 noncomputable def birchPartitionCost (cf : M → ClusteringFeature E)
     (P : Finpartition (univ : Finset M)) : ℝ :=
   ∑ C ∈ P.parts.attach,
-    (cfTotalSquaredSum cf C.1 - ‖cfTotalLinearSum cf C.1‖ ^ 2 / (cfTotalCount cf C.1 : ℝ))
+    (cfTotalSquaredSum cf C.val - ‖cfTotalLinearSum cf C.val‖ ^ 2 / (cfTotalCount cf C.val : ℝ))
 
 /-- Huygens/centroid decomposition for BIRCH clustering features: when every microcluster has
 positive point count `0 < (cf r).count`, for any centers `μ : P.parts → E`,
@@ -1338,17 +1345,17 @@ theorem birchWeightedCost_eq_partitionCost_add (cf : M → ClusteringFeature E)
     birchWeightedCost cf P μ =
       birchPartitionCost cf P +
         ∑ C ∈ P.parts.attach,
-          (cfTotalCount cf C.1 : ℝ) * ‖μ C - cfOptimalCentroid cf C.1‖ ^ 2 := by
+          (cfTotalCount cf C.val : ℝ) * ‖μ C - cfOptimalCentroid cf C.val‖ ^ 2 := by
   unfold birchWeightedCost birchPartitionCost cfOptimalCentroid
   rw [← sum_add_distrib]
   refine sum_congr rfl fun C _ ↦ ?_
-  have hCne := P.nonempty_of_mem_parts C.2
-  have hNpos_nat : 0 < cfTotalCount cf C.1 :=
+  have hCne := P.nonempty_of_mem_parts C.property
+  have hNpos_nat : 0 < cfTotalCount cf C.val :=
     sum_pos (fun r _ ↦ hpos r) hCne
-  have hNpos : (0 : ℝ) < cfTotalCount cf C.1 := Nat.cast_pos.mpr hNpos_nat
-  have hNne : (cfTotalCount cf C.1 : ℝ) ≠ 0 := hNpos.ne'
-  set N : ℝ := (cfTotalCount cf C.1 : ℝ)
-  set LS : E := cfTotalLinearSum cf C.1
+  have hNpos : (0 : ℝ) < cfTotalCount cf C.val := Nat.cast_pos.mpr hNpos_nat
+  have hNne : (cfTotalCount cf C.val : ℝ) ≠ 0 := hNpos.ne'
+  set N : ℝ := (cfTotalCount cf C.val : ℝ)
+  set LS : E := cfTotalLinearSum cf C.val
   have hnorm : ‖μ C - N⁻¹ • LS‖ ^ 2 =
       ‖μ C‖ ^ 2 - 2 * (N⁻¹ * ⟪LS, μ C⟫_ℝ) + N⁻¹ ^ 2 * ‖LS‖ ^ 2 := by
     rw [norm_sub_sq_real, inner_smul_right, real_inner_comm (μ C) LS, norm_smul, Real.norm_eq_abs,
@@ -1370,7 +1377,7 @@ theorem birchPartitionCost_le_birchWeightedCost (cf : M → ClusteringFeature E)
 `birchPartitionCost`. -/
 theorem birchWeightedCost_optimalCentroids (cf : M → ClusteringFeature E)
     (hpos : ∀ r : M, 0 < (cf r).count) (P : Finpartition (univ : Finset M)) :
-    birchWeightedCost cf P (fun C ↦ cfOptimalCentroid cf C.1) = birchPartitionCost cf P := by
+    birchWeightedCost cf P (fun C ↦ cfOptimalCentroid cf C.val) = birchPartitionCost cf P := by
   rw [birchWeightedCost_eq_partitionCost_add cf hpos P]
   simp
 
@@ -1379,14 +1386,14 @@ Euclidean `k`-means within-cluster sum-of-squares objective. -/
 theorem birchPartitionCost_singleton_eq_kmeans (x : M → E)
     (P : Finpartition (univ : Finset M)) :
     birchPartitionCost (fun r ↦ ⟨1, x r, ‖x r‖ ^ 2⟩) P =
-      ∑ C ∈ P.parts.attach, ∑ r ∈ C.1, ‖x r - ((C.1.card : ℝ)⁻¹ • ∑ j ∈ C.1, x j)‖ ^ 2 := by
+      ∑ C ∈ P.parts.attach, ∑ r ∈ C.val, ‖x r - ((C.val.card : ℝ)⁻¹ • ∑ j ∈ C.val, x j)‖ ^ 2 := by
   have hpos : ∀ r : M, 0 < (⟨1, x r, ‖x r‖ ^ 2⟩ : ClusteringFeature E).count :=
     fun _ ↦ Nat.one_pos
   rw [← birchWeightedCost_optimalCentroids _ hpos P]
   unfold birchWeightedCost cfOptimalCentroid cfTotalCount cfTotalLinearSum cfTotalSquaredSum
   refine sum_congr rfl fun C _ ↦ ?_
   simp only [sum_const, smul_eq_mul, mul_one]
-  exact (sum_norm_sub_sq_eq_cf C.1 x ((C.1.card : ℝ)⁻¹ • ∑ j ∈ C.1, x j)).symm
+  exact (sum_norm_sub_sq_eq_cf C.val x ((C.val.card : ℝ)⁻¹ • ∑ j ∈ C.val, x j)).symm
 
 end FiniteBIRCH
 

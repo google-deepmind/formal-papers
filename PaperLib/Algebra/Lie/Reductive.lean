@@ -23,6 +23,11 @@ Reusable characteristic-zero Lie algebra structure theory on `Mathlib` and `TauC
 quotients, canonical reductive product projections, ideal-invariant module and derivation
 splittings, reductivity of ad-semisimple centralizers with commuting Jacobson–Morozov triples,
 coupled inner automorphism groups on Lie modules, and concrete non-vacuity witnesses.
+
+## References
+
+* Yang Chen, Yongqi Luo, Junzi Xu, *Module-Valued 2-Local Derivations on Reductive Lie
+  Algebras*, arXiv:2608.20681 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -40,7 +45,7 @@ variable {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L]
 Killing Lie algebra over a field is itself Killing. -/
 theorem LieIdeal.isKilling_killingCompl (I : LieIdeal K L) :
     LieAlgebra.IsKilling K (I.killingCompl) := by
-  refine TauCeti.isKilling_of_killingForm_nondegenerate K I.killingCompl ?_
+  refine (TauCeti.isKilling_iff_killingForm_nondegenerate K I.killingCompl).mpr ?_
   have hc := LieSubmodule.isCompl_toSubmodule.mpr (LieIdeal.isCompl_killingCompl I)
   have hker : LinearMap.ker ((killingForm K L).restrict I.killingCompl.toSubmodule) = ⊥ := by
     rw [LinearMap.BilinForm.ker_restrict_eq_of_codisjoint hc.symm.codisjoint
@@ -49,11 +54,11 @@ theorem LieIdeal.isKilling_killingCompl (I : LieIdeal K L) :
   refine (traceForm_isSymm K I.killingCompl I.killingCompl).isRefl
     |>.nondegenerate_iff_separatingLeft.mpr (LinearMap.separatingLeft_iff_ker_eq_bot.mpr <|
       eq_bot_iff.mpr fun a ha ↦ ?_)
-  have ha' : (⟨(a : L), a.2⟩ : I.killingCompl.toSubmodule) ∈
+  have ha' : (⟨(a : L), a.property⟩ : I.killingCompl.toSubmodule) ∈
       LinearMap.ker ((killingForm K L).restrict I.killingCompl.toSubmodule) :=
     LinearMap.mem_ker.mpr <| LinearMap.ext fun b ↦ by
-      have hb : (killingForm K I.killingCompl) a ⟨b.1, b.2⟩ = 0 := by
-        simpa [killingForm] using LinearMap.congr_fun ha ⟨b.1, b.2⟩
+      have hb : (killingForm K I.killingCompl) a ⟨b.val, b.property⟩ = 0 := by
+        simpa [killingForm] using LinearMap.congr_fun ha ⟨b.val, b.property⟩
       rwa [LieIdeal.killingForm_eq] at hb
   rw [hker, Submodule.mem_bot] at ha'
   exact (Submodule.mem_bot K).mpr (Subtype.ext (congrArg Subtype.val ha'))
@@ -110,20 +115,20 @@ private noncomputable def reductiveAddHom : derivedSeries K L 1 × center K L �
   map_add' _ _ := by simp [add_add_add_comm]
   map_smul' _ _ := by simp [smul_add]
   map_lie' {p q} := by
-    have hq2 (w : L) : ⁅w, (q.2 : L)⁆ = 0 := (mem_maxTrivSubmodule K L L q.2).mp q.2.2 w
+    have hq2 (w : L) : ⁅w, (q.2 : L)⁆ = 0 := (mem_maxTrivSubmodule K L L q.2).mp q.2.property w
     have hp2 (w : L) : ⁅(p.2 : L), w⁆ = 0 := by
-      rw [← lie_skew, (mem_maxTrivSubmodule K L L p.2).mp p.2.2 w, neg_zero]
+      rw [← lie_skew, (mem_maxTrivSubmodule K L L p.2).mp p.2.property w, neg_zero]
     simp [add_lie, lie_add, hq2, hp2]
 
 private theorem bijective_reductiveAddHom : Function.Bijective (reductiveAddHom K L) := by
   let e := Submodule.prodEquivOfIsCompl (derivedSeries K L 1).toSubmodule (center K L).toSubmodule
     (LieSubmodule.isCompl_toSubmodule.mpr (TauCeti.isCompl_center_derivedSeries K L)).symm
   refine ⟨fun p q hpq ↦ ?_, fun x ↦ ?_⟩
-  · have h := e.injective (a₁ := (⟨p.1.1, p.1.2⟩, ⟨p.2.1, p.2.2⟩))
-      (a₂ := (⟨q.1.1, q.1.2⟩, ⟨q.2.1, q.2.2⟩)) hpq
+  · have h := e.injective (a₁ := (⟨p.1.val, p.1.property⟩, ⟨p.2.val, p.2.property⟩))
+      (a₂ := (⟨q.1.val, q.1.property⟩, ⟨q.2.val, q.2.property⟩)) hpq
     exact Prod.ext (Subtype.ext (congrArg (fun r ↦ (r.1 : L)) h))
       (Subtype.ext (congrArg (fun r ↦ (r.2 : L)) h))
-  · obtain ⟨⟨d, z⟩, h⟩ := e.surjective x; exact ⟨(⟨d.1, d.2⟩, ⟨z.1, z.2⟩), h⟩
+  · obtain ⟨⟨d, z⟩, h⟩ := e.surjective x; exact ⟨(⟨d.val, d.property⟩, ⟨z.val, z.property⟩), h⟩
 
 /-- Canonical isomorphism `L ≃ₗ⁅K⁆ derivedSeries K L 1 × center K L` of a reductive
 Lie algebra in characteristic zero. -/
@@ -188,11 +193,11 @@ variable (K L)
 
 /-- The canonical central projection `LieAlgebra.reductiveProjCenter K L` is surjective. -/
 theorem reductiveProjCenter_surjective : Function.Surjective (reductiveProjCenter K L) :=
-  fun z ↦ ⟨(z : L), reductiveProjCenter_of_mem_center z.2⟩
+  fun z ↦ ⟨(z : L), reductiveProjCenter_of_mem_center z.property⟩
 
 /-- The canonical derived projection `LieAlgebra.reductiveProjDerived K L` is surjective. -/
 theorem reductiveProjDerived_surjective : Function.Surjective (reductiveProjDerived K L) :=
-  fun d ↦ ⟨(d : L), reductiveProjDerived_of_mem_derivedSeries d.2⟩
+  fun d ↦ ⟨(d : L), reductiveProjDerived_of_mem_derivedSeries d.property⟩
 
 end ReductiveProd
 end LieAlgebra
@@ -258,13 +263,13 @@ theorem LieModule.isCompl_derivedOper_idealInvariant :
           (Submodule.span_le.mpr fun _ ⟨x, hx, v, _, h⟩ ↦
             Submodule.subset_span ⟨⟨x, hx⟩, trivial, v, trivial, h⟩)
           (Submodule.span_le.mpr fun _ ⟨x, _, v, _, h⟩ ↦
-            Submodule.subset_span ⟨x.1, x.2, v, trivial, h⟩)
+            Submodule.subset_span ⟨x.val, x.property, v, trivial, h⟩)
     have hle : N_S ≤ P := by
       rw [hNS, LieSubmodule.lie_le_iff]; intro x _ v _
       obtain ⟨a, ha, b, hb, rfl⟩ := Submodule.mem_sup.mp (by
         rw [(LieSubmodule.isCompl_toSubmodule.mpr hP).codisjoint.eq_top]; exact Submodule.mem_top
         : v ∈ (I_S ⊓ N_S).toSubmodule ⊔ P.toSubmodule)
-      have hax : ⁅x, a⁆ = 0 := (mem_idealInvariantSubmodule_iff S).mp ha.1 x.1 x.2
+      have hax : ⁅x, a⁆ = 0 := (mem_idealInvariantSubmodule_iff S).mp ha.1 x.val x.property
       rw [lie_add, hax, zero_add]; exact P.lie_mem hb
     exact hP.disjoint.le_bot ⟨⟨hmI, hmN⟩, hle hmN⟩
   · obtain ⟨Q, hQ⟩ := TauCeti.exists_isCompl_of_isKilling N_S
@@ -282,7 +287,7 @@ theorem LieModule.idealInvariantSubmodule_derivedOper_eq_bot :
       (M := ↥(⁅derivedSeries K L 1, (⊤ : LieSubmodule K L M)⁆))
       (derivedSeries K L 1) = ⊥ :=
   eq_bot_iff.mpr fun u hu ↦ (LieSubmodule.mem_bot u).mpr (Subtype.ext ((LieSubmodule.mem_bot _).mp
-    ((isCompl_derivedOper_idealInvariant (K := K) (L := L) (M := M)).disjoint.le_bot ⟨u.2,
+    ((isCompl_derivedOper_idealInvariant (K := K) (L := L) (M := M)).disjoint.le_bot ⟨u.property,
       fun x hx ↦ congrArg Subtype.val ((mem_idealInvariantSubmodule_iff _).mp hu x hx)⟩)))
 
 /-- If `M^⁅L, L⁆ = ⊥` for a finite-dimensional module `M` over a reductive Lie algebra `L` in
@@ -305,7 +310,8 @@ theorem LieDerivation.existsUnique_inner_of_idealInvariant_eq_bot
     rw [hW, LieSubmodule.mem_bot] at hmem; exact sub_eq_zero.mp hmem
   refine ⟨u, LieDerivation.ext fun x ↦ ?_, fun v hv ↦ ?_⟩
   · conv_rhs => rw [← add_reductiveProjDerived_reductiveProjCenter K L x]
-    rw [map_add, hu_S _ (reductiveProjDerived K L x).2, hu_Z _ (reductiveProjCenter K L x).2,
+    rw [map_add, hu_S _ (reductiveProjDerived K L x).property,
+      hu_Z _ (reductiveProjCenter K L x).property,
       LieDerivation.inner_apply_apply, ← add_lie, add_reductiveProjDerived_reductiveProjCenter]
   · have hdiff : v - u ∈ idealInvariantSubmodule (R := K) (M := M) S := fun x hx ↦ by
       have hvx : ⁅x, v⁆ = D x := congrArg (fun f : LieDerivation K L M ↦ f x) hv
@@ -332,8 +338,8 @@ theorem LieDerivation.apply_eq_zero_of_mem_derivedSeries_of_idealInvariant
   induction hx' using Submodule.span_induction with
   | mem _ hb =>
     obtain ⟨y, hy, z, hz, rfl⟩ := hb
-    have h1 : ⁅y, D z⁆ = 0 := Subtype.ext ((D z).2 y hy)
-    have h2 : ⁅z, D y⁆ = 0 := Subtype.ext ((D y).2 z hz)
+    have h1 : ⁅y, D z⁆ = 0 := Subtype.ext ((D z).property y hy)
+    have h2 : ⁅z, D y⁆ = 0 := Subtype.ext ((D y).property z hz)
     rw [D.apply_lie_eq_sub y z, h1, h2, sub_self]
   | zero => exact map_zero D
   | add _ _ _ _ hu hv => rw [map_add, hu, hv, add_zero]
@@ -355,9 +361,9 @@ noncomputable def LieDerivation.idealInvariantEquivCenter :
         ⁅w, u⁆ = ⁅reductiveProjCenter K L w, u⁆ := Subtype.ext <| by
       change ⁅w, (u : M)⁆ = ⁅(reductiveProjCenter K L w : L), (u : M)⁆
       conv_lhs => rw [← add_reductiveProjDerived_reductiveProjCenter K L w]
-      rw [add_lie, u.2 _ (reductiveProjDerived K L w).2, zero_add]
+      rw [add_lie, u.property _ (reductiveProjDerived K L w).property, zero_add]
     have hcz : ⁅reductiveProjCenter K L x, reductiveProjCenter K L y⁆ = 0 :=
-      Subtype.ext ((mem_maxTrivSubmodule K L L _).mp (reductiveProjCenter K L y).2 _)
+      Subtype.ext ((mem_maxTrivSubmodule K L L _).mp (reductiveProjCenter K L y).property _)
     have hfleib := f.apply_lie_eq_sub (reductiveProjCenter K L x) (reductiveProjCenter K L y)
     rw [hcz, map_zero] at hfleib
     change f (reductiveProjCenter K L ⁅x, y⁆) =
@@ -369,9 +375,10 @@ noncomputable def LieDerivation.idealInvariantEquivCenter :
     change D (reductiveProjCenter K L x : L) = D x
     conv_rhs => rw [← add_reductiveProjDerived_reductiveProjCenter K L x]
     rw [map_add, LieDerivation.apply_eq_zero_of_mem_derivedSeries_of_idealInvariant D
-      (reductiveProjDerived K L x).2, zero_add]
+      (reductiveProjDerived K L x).property, zero_add]
   right_inv f := LieDerivation.ext fun z ↦ by
-    change f (reductiveProjCenter K L (z : L)) = f z; rw [reductiveProjCenter_of_mem_center z.2]
+    change f (reductiveProjCenter K L (z : L)) =
+      f z; rw [reductiveProjCenter_of_mem_center z.property]
 
 @[simp, grind =] theorem LieDerivation.idealInvariantEquivCenter_apply
     (D : LieDerivation K L (idealInvariantSubmodule (R := K) (M := M) (derivedSeries K L 1)))
@@ -415,8 +422,8 @@ private theorem bijective_reductiveDerivationMap :
     Submodule.prodEquivOfIsCompl N.toSubmodule I.toSubmodule (LieSubmodule.isCompl_toSubmodule.mpr
       (isCompl_derivedOper_idealInvariant (K := K) (L := L) (M := M)))
   have heM_lie (x : L) (m : M) :
-      eM.symm ⁅x, m⁆ = (⟨⁅x, ((eM.symm m).1 : M)⁆, N.lie_mem (eM.symm m).1.2⟩,
-        ⟨⁅x, ((eM.symm m).2 : M)⁆, I.lie_mem (eM.symm m).2.2⟩) :=
+      eM.symm ⁅x, m⁆ = (⟨⁅x, ((eM.symm m).1 : M)⁆, N.lie_mem (eM.symm m).1.property⟩,
+        ⟨⁅x, ((eM.symm m).2 : M)⁆, I.lie_mem (eM.symm m).2.property⟩) :=
     eM.injective <| by
       rw [eM.apply_symm_apply]
       change ⁅x, m⁆ = ⁅x, ((eM.symm m).1 : M)⁆ + ⁅x, ((eM.symm m).2 : M)⁆
@@ -427,15 +434,15 @@ private theorem bijective_reductiveDerivationMap :
     have hcomp (x : L) : ⁅x, (u : M)⁆ = 0 ∧ (f (reductiveProjCenter K L x) : M) = 0 := by
       have hval : ⁅x, (u : M)⁆ + (f (reductiveProjCenter K L x) : M) = 0 :=
         congrArg (fun D : LieDerivation K L M ↦ D x) h0
-      have heq := eM.injective (a₁ := (⟨⁅x, (u : M)⁆, N.lie_mem u.2⟩,
-          ⟨_, (f (reductiveProjCenter K L x)).2⟩)) (a₂ := 0) (by simpa [eM] using hval)
+      have heq := eM.injective (a₁ := (⟨⁅x, (u : M)⁆, N.lie_mem u.property⟩,
+          ⟨_, (f (reductiveProjCenter K L x)).property⟩)) (a₂ := 0) (by simpa [eM] using hval)
       exact ⟨congrArg (fun r ↦ (r.1 : M)) heq, congrArg (fun r ↦ (r.2 : M)) heq⟩
     have hu0 : u = 0 := by
       have huI : u ∈ idealInvariantSubmodule (R := K) (M := N) (derivedSeries K L 1) :=
         fun x _ ↦ Subtype.ext (hcomp x).1
       rwa [idealInvariantSubmodule_derivedOper_eq_bot, LieSubmodule.mem_bot] at huI
     have hf0 : f = 0 := LieDerivation.ext fun z ↦ by
-      simpa [reductiveProjCenter_of_mem_center z.2] using (hcomp (z : L)).2
+      simpa [reductiveProjCenter_of_mem_center z.property] using (hcomp (z : L)).2
     exact sub_eq_zero.mp (Prod.ext hu0 hf0)
   · let mkD (B : LieSubmodule K L M)
         (π : M →ₗ[K] B) (hπ : ∀ x m, π ⁅x, m⁆ = ⁅x, π m⁆) : LieDerivation K L B :=
@@ -580,7 +587,7 @@ private theorem traceForm_lie_ideal_eq_zero_of_isSolvable
     | add _ _ _ _ hx₁ hx₂ => rw [add_lie, hx₁, hx₂, add_zero]
     | smul _ _ _ hx₁ => rw [smul_lie, hx₁, smul_zero]
   let fU : Module.End K U.toSubmodule :=
-    ⟨⟨fun u ↦ ⟨⁅x, ⁅y, (u : W)⁆⁆, U.lie_mem (U.lie_mem u.2)⟩,
+    ⟨⟨fun u ↦ ⟨⁅x, ⁅y, (u : W)⁆⁆, U.lie_mem (U.lie_mem u.property)⟩,
         fun _ _ ↦ Subtype.ext (by simp)⟩, fun _ _ ↦ Subtype.ext (by simp)⟩
   have hf_trace : traceForm K C W x y =
       LinearMap.trace K U.toSubmodule fU + traceForm K C (W ⧸ U) x y := by
@@ -589,7 +596,7 @@ private theorem traceForm_lie_ideal_eq_zero_of_isSolvable
       U.toSubmodule.mkQ_surjective (LinearMap.exact_subtype_mkQ U.toSubmodule)
       (LinearMap.ext fun _ ↦ rfl) (LinearMap.ext fun _ ↦ rfl)
   have hfU0 : fU = 0 :=
-    LinearMap.ext fun u ↦ Subtype.ext (hU_zero ⁅y, (u : W)⁆ (U.lie_mem u.2))
+    LinearMap.ext fun u ↦ Subtype.ext (hU_zero ⁅y, (u : W)⁆ (U.lie_mem u.property))
   have hQlt : Module.finrank K (W ⧸ U) < n := by
     have hsum := Submodule.finrank_quotient_add_finrank U.toSubmodule
     have hpos : 0 < Module.finrank K U.toSubmodule := Nat.pos_of_ne_zero fun h0 ↦
@@ -607,11 +614,11 @@ theorem LieAlgebra.hasCentralRadical_centralizerSubalgebra {s : L}
   have hkerC := ker_restrict_killingForm_centralizer hs
   refine hasCentralRadical_of_radical_le K C fun r hr ↦
     (mem_maxTrivSubmodule K C C r).mpr fun c ↦ ?_
-  have hmemker : (⟨(⁅c, r⁆ : L), ⁅c, r⁆.2⟩ : C.toSubmodule) ∈
+  have hmemker : (⟨(⁅c, r⁆ : L), ⁅c, r⁆.property⟩ : C.toSubmodule) ∈
       LinearMap.ker ((killingForm K L).restrict C.toSubmodule) :=
     LinearMap.mem_ker.mpr <| LinearMap.ext fun y ↦
       traceForm_lie_ideal_eq_zero_of_isSolvable (radical K C) (Module.finrank K L) L rfl ⁅c, r⁆
-        (LieSubmodule.lie_mem_lie trivial hr) ⟨y.1, y.2⟩
+        (LieSubmodule.lie_mem_lie trivial hr) ⟨y.val, y.property⟩
   rw [hkerC, Submodule.mem_bot] at hmemker; exact Subtype.ext (congrArg Subtype.val hmemker)
 
 /-- **Commuting Jacobson–Morozov theorem**: over an algebraically closed field of characteristic
@@ -629,19 +636,19 @@ theorem LieAlgebra.exists_commuting_isSl2Triple_of_isSemisimple_ad_of_isNilpoten
     rw [← TauCeti.LieAlgebra.nilpotentPart_eq_zero_iff K]
     set n : L := TauCeti.LieAlgebra.nilpotentPart K (z : L)
     have hsn : ⁅s, n⁆ = 0 := by
-      have hsz : ⁅(z : L), s⁆ = 0 := by rw [← lie_skew, z.1.2, neg_zero]
+      have hsz : ⁅(z : L), s⁆ = 0 := by rw [← lie_skew, z.val.property, neg_zero]
       rw [← lie_skew, ((TauCeti.LieAlgebra.lie_eq_zero_iff_lie_jordanParts_eq_zero (K := K)
         (z : L) s).mp hsz).1, neg_zero]
     have hn_ker : (⟨n, hsn⟩ : C.toSubmodule) ∈
         LinearMap.ker ((killingForm K L).restrict C.toSubmodule) :=
       LinearMap.mem_ker.mpr <| LinearMap.ext fun y ↦ by
         have hzy : ⁅(z : L), (y : L)⁆ = 0 := by
-          have h := (mem_maxTrivSubmodule K C C z.1).mp z.2 ⟨y.1, y.2⟩
+          have h := (mem_maxTrivSubmodule K C C z.val).mp z.property ⟨y.val, y.property⟩
           rw [← lie_skew] at h; exact congrArg Subtype.val (neg_eq_zero.mp h)
         exact TauCeti.traceForm_eq_zero_of_isNilpotent_of_lie_eq_zero
           (TauCeti.LieAlgebra.isNilpotent_ad_nilpotentPart K (z : L))
           ((TauCeti.LieAlgebra.lie_eq_zero_iff_lie_jordanParts_eq_zero (K := K)
-            (z : L) y.1).mp hzy).1
+            (z : L) y.val).mp hzy).1
     rw [hkerC, Submodule.mem_bot] at hn_ker; exact congrArg Subtype.val hn_ker
   let eC : C := ⟨e, hse⟩
   let d : derivedSeries K C 1 := reductiveProjDerived K C eC
@@ -658,7 +665,7 @@ theorem LieAlgebra.exists_commuting_isSl2Triple_of_isSemisimple_ad_of_isNilpoten
         rw [pow_succ', pow_succ', mul_apply_eq_comp, mul_apply_eq_comp, ad_apply, ad_apply]
         change ⁅(d : C), (((ad K (derivedSeries K C 1) d) ^ m) w : C)⁆ = _
         rw [ih w, ← hdz, add_lie, ← lie_skew (z : C),
-          (mem_maxTrivSubmodule K C C z.1).mp z.2 _, neg_zero, add_zero]
+          (mem_maxTrivSubmodule K C C z.val).mp z.property _, neg_zero, add_zero]
     exact ⟨k, LinearMap.ext fun w ↦ Subtype.ext (by rw [hstep k w, hk]; rfl)⟩
   have hd_nil_L : _root_.IsNilpotent (ad K L (d : L)) := by
     let _ : LieRing (Module.End K L) := LieRing.ofAssociativeRing
@@ -668,7 +675,7 @@ theorem LieAlgebra.exists_commuting_isSl2Triple_of_isSemisimple_ad_of_isNilpoten
     have hed : ⁅(e : L), (d : L)⁆ = 0 := by
       have hdz' : (e : L) = (d : L) + (z : L) := (congrArg Subtype.val hdz).symm
       have hzd : ⁅(z : L), (d : L)⁆ = 0 := by
-        have h := (mem_maxTrivSubmodule K C C z.1).mp z.2 (d : C)
+        have h := (mem_maxTrivSubmodule K C C z.val).mp z.property (d : C)
         rw [← lie_skew] at h; exact congrArg Subtype.val (neg_eq_zero.mp h)
       rw [hdz', add_lie, lie_self, hzd, add_zero]
     ext w; simp [leibniz_lie e (d : L) w, hed]
@@ -684,7 +691,7 @@ theorem LieAlgebra.exists_commuting_isSl2Triple_of_isSemisimple_ad_of_isNilpoten
     have hdz' : (d : L) + (z : L) = e := congrArg Subtype.val hdz; rwa [hz0, add_zero] at hdz'
   obtain ⟨hD, fD, ht⟩ := TauCeti.exists_isSl2Triple_of_isNilpotent_ad hd_nil_D
     (fun h ↦ he0 (by rw [← hd_eq, h]; rfl))
-  exact ⟨(hD : L), (fD : L), hD.1.2, fD.1.2, by
+  exact ⟨(hD : L), (fD : L), hD.val.property, fD.val.property, by
     simpa [hd_eq] using ht.map (C.incl.comp (derivedSeries K C 1).incl) fun h0 ↦
       ht.h_ne_zero (Subtype.ext (Subtype.ext h0))⟩
 
@@ -761,29 +768,29 @@ variable {K L V}
 
 private theorem fst_mem_intLieAlgebra (u : InnerAutGroup K L V) :
     let _ : LieAlgebra ℚ L := TauCeti.ratLieAlgebra K L
-    u.1.1 ∈ TauCeti.intLieAlgebra K L := by
+    u.val.1 ∈ TauCeti.intLieAlgebra K L := by
   let _ : LieAlgebra ℚ L := TauCeti.ratLieAlgebra K L
   exact (show innerAutGroup K L V ≤ (TauCeti.intLieAlgebra K L).comap (MonoidHom.fst _ _) from by
     rw [innerAutGroup, Subgroup.closure_le]
-    rintro p ⟨x, hxL, -, rfl⟩; exact TauCeti.ofLinearEquiv_expAd_mem_intLieAlgebra x hxL) u.2
+    rintro p ⟨x, hxL, -, rfl⟩; exact TauCeti.ofLinearEquiv_expAd_mem_intLieAlgebra x hxL) u.property
 
 namespace InnerAutGroup
 
 /-- The Lie algebra automorphism `L ≃ₗ⁅K⁆ L` given by the first component of `u`. -/
 noncomputable def adAct (u : InnerAutGroup K L V) : L ≃ₗ⁅K⁆ L :=
   let _ : LieAlgebra ℚ L := TauCeti.ratLieAlgebra K L
-  TauCeti.intLieAlgebraLieEquiv ⟨u.1.1, fst_mem_intLieAlgebra u⟩
+  TauCeti.intLieAlgebraLieEquiv ⟨u.val.1, fst_mem_intLieAlgebra u⟩
 
 /-- The linear automorphism `V ≃ₗ[K] V` given by the second component of `u`. -/
-def modAct (u : InnerAutGroup K L V) : V ≃ₗ[K] V := u.1.2.toLinearEquiv
+def modAct (u : InnerAutGroup K L V) : V ≃ₗ[K] V := u.val.2.toLinearEquiv
 
 theorem adAct_apply (u : InnerAutGroup K L V) (x : L) :
-    adAct u x = u.1.1 • x := by
+    adAct u x = u.val.1 • x := by
   let _ : LieAlgebra ℚ L := TauCeti.ratLieAlgebra K L
-  exact TauCeti.intLieAlgebraLieEquiv_apply ⟨u.1.1, fst_mem_intLieAlgebra u⟩ x
+  exact TauCeti.intLieAlgebraLieEquiv_apply ⟨u.val.1, fst_mem_intLieAlgebra u⟩ x
 
 theorem modAct_apply (u : InnerAutGroup K L V) (v : V) :
-    modAct u v = u.1.2 • v := (rfl)
+    modAct u v = u.val.2 • v := (rfl)
 
 @[simp, grind =] theorem adAct_one : adAct (1 : InnerAutGroup K L V) = LieEquiv.refl :=
   LieEquiv.ext fun x ↦ by rw [adAct_apply]; rfl
@@ -793,10 +800,10 @@ theorem modAct_apply (u : InnerAutGroup K L V) (v : V) :
 
 @[simp, grind =] theorem adAct_mul (u₁ u₂ : InnerAutGroup K L V) (x : L) :
     adAct (u₁ * u₂) x = adAct u₁ (adAct u₂ x) := by
-  simp only [adAct_apply]; exact mul_smul u₁.1.1 u₂.1.1 x
+  simp only [adAct_apply]; exact mul_smul u₁.val.1 u₂.val.1 x
 
 @[simp, grind =] theorem modAct_mul (u₁ u₂ : InnerAutGroup K L V) (v : V) :
-    modAct (u₁ * u₂) v = modAct u₁ (modAct u₂ v) := mul_smul u₁.1.2 u₂.1.2 v
+    modAct (u₁ * u₂) v = modAct u₁ (modAct u₂ v) := mul_smul u₁.val.2 u₂.val.2 v
 
 @[simp, grind =] theorem adAct_inv (u : InnerAutGroup K L V) : adAct u⁻¹ = (adAct u).symm :=
   LieEquiv.ext fun x ↦ (adAct u).injective <| by
@@ -813,7 +820,7 @@ theorem modAct_lie (u : InnerAutGroup K L V) (x : L) (v : V) :
     modAct u ⁅x, v⁆ = ⁅adAct u x, modAct u v⁆ := by
   rw [adAct_apply, modAct_apply, modAct_apply]
   suffices ∀ p ∈ innerAutGroup K L V, ∀ (x : L) (v : V),
-      p.2 • ⁅x, v⁆ = ⁅p.1 • x, p.2 • v⁆ from this u.1 u.2 x v
+      p.2 • ⁅x, v⁆ = ⁅p.1 • x, p.2 • v⁆ from this u.val u.property x v
   intro p hp; rw [innerAutGroup] at hp
   induction hp using Subgroup.closure_induction with
   | mem _ h =>
@@ -856,7 +863,8 @@ theorem modAct_lie (u : InnerAutGroup K L V) (x : L) (v : V) :
 theorem ker_toEnd_adAct (u : InnerAutGroup K L V) (x : L) :
     LinearMap.ker (toEnd K L V (adAct u x)) =
       (LinearMap.ker (toEnd K L V x)).map (modAct u).toLinearMap := by
-  ext v; simp only [LinearMap.mem_ker, toEnd_apply_apply, Submodule.mem_map, LinearEquiv.coe_coe]
+  ext v; simp only [LinearMap.mem_ker, toEnd_apply_apply, Submodule.mem_map,
+    LinearEquiv.coe_toLinearMap]
   exact ⟨fun hv ↦ ⟨(modAct u).symm v, (modAct u).injective (by
       rw [map_zero, modAct_lie, (modAct u).apply_symm_apply, hv]), (modAct u).apply_symm_apply v⟩,
     fun ⟨w, hw, h⟩ ↦ by rw [← h, ← modAct_lie, hw, map_zero]⟩

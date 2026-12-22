@@ -33,9 +33,9 @@ combinatorial and counting API of the parallel `2`-paths digraph `multiTwoPath k
 4. **Exact Turán formula for `multiTwoPath 1` and concrete witnesses**:
    the balanced source-to-sink bipartite digraph `Digraph.bipartiteHalfDigraph`, exact evaluation
    `extremalNumber n (multiTwoPath 1) = if n = 2 then 2 else (n / 2) * ((n + 1) / 2)` for all
-   `n : ℕ`, and positive/negative witnesses on `Fin 2`, `Fin 4`, `Fin 5`, and `multiTwoPath`.
+   `n: ℕ`, and positive/negative witnesses on `Fin 2`, `Fin 4`, `Fin 5`, and `multiTwoPath`.
 
-### Boundary regimes (`\label{rem:digraph_extremal_boundary}`)
+### Boundary regimes
 When `H` has no arcs and `|U| ≤ n`, every digraph on `n` vertices contains a copy of `H`, so the
 set of loopless `H`-free digraphs on `Fin n` is empty and `extremalNumber n H = 0` by the empty
 `Finset.sup` / `csSup_empty` convention (matching `SimpleGraph.extremalNumber`). Both
@@ -242,7 +242,7 @@ section ExtremalNumber
 private lemma finset_sup_eq_sSup_image {α : Type*} (F : Finset α) (f : α → ℕ) :
     F.sup f = sSup (f '' (F : Set α)) := by
   rcases F.eq_empty_or_nonempty with rfl | hne
-  · simp [csSup_empty]
+  · simp [sSup_empty]
   · refine le_antisymm
       (Finset.sup_le fun x hx ↦
         le_csSup (F.finite_toSet.image f).bddAbove ⟨x, Finset.mem_coe.mpr hx, rfl⟩)
@@ -306,7 +306,7 @@ theorem extremalNumber_le_iff {U V : Type*} [Fintype V] (H : Digraph U) (m : ℕ
   rw [extremalNumber_of_fintypeCard_eq (V := V) rfl]
   rcases (arcCount '' {D : Digraph V | D.IsLoopless ∧ H.IsFree D}).eq_empty_or_nonempty with
     hemp | hne
-  · rw [hemp, csSup_empty]; exact bot_le
+  · rw [hemp, sSup_empty]; exact bot_le
   · exact csSup_le hne fun _ ⟨_, ⟨hl, hf⟩, hm⟩ ↦ hm ▸ h hl hf
 
 /-- `m < extremalNumber (Fintype.card V) H` holds if and only if there exists a loopless `H`-free
@@ -500,8 +500,8 @@ private lemma containsCopy_multiTwoPath_of_subset {D : Digraph V} (hD : D.IsLoop
     {k : ℕ} (hk : k ≤ #T) : (multiTwoPath k).ContainsCopy D := by
   obtain ⟨T', hT'T, hT'card⟩ := Finset.exists_subset_card_eq hk
   let e : Fin k ≃ T' := (Fintype.equivFinOfCardEq (by simp [hT'card])).symm
-  have hmem : ∀ i : Fin k, D.Adj u (e i).1 ∧ D.Adj (e i).1 v := fun i ↦ hT (hT'T (e i).2)
-  let f : Bool ⊕ Fin k → V | .inl false => u | .inl true => v | .inr i => (e i).1
+  have hmem : ∀ i : Fin k, D.Adj u (e i).val ∧ D.Adj (e i).val v := fun i ↦ hT (hT'T (e i).property)
+  let f : Bool ⊕ Fin k → V | .inl false => u | .inl true => v | .inr i => (e i).val
   have hinj : Injective f := by
     intro x y hxy; cases x with
     | inl b₁ => cases y with

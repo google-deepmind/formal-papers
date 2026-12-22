@@ -107,6 +107,11 @@ Mostowski's collapse, Ackermann's coding bijection `ℕ ≃ H_ ℵ₀`, countabl
   `ZFSet.hereditarilyLt_eq_vonNeumann_ord_iff_preBeth`,
   `Cardinal.IsInaccessible.hereditarilyLt_eq_vonNeumann_ord`, `ZFSet.hereditarilyLt_univ`,
   `ZFSet.exists_mem_hereditarilyLt_and_exists_not_mem`)
+
+## References
+
+* Tomasz Kania, Ziemowit Kostana, *Discrete subgroups of normed spaces are free*,
+  arXiv:2408.03226 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -255,9 +260,9 @@ theorem card_lt_of_mem_hereditarilyLt {κ : Cardinal.{u}} {x : ZFSet.{u}} (hx : 
 theorem prod_mem_hereditarilyLt {κ : Cardinal.{u}} (hκ : Cardinal.aleph0 ≤ κ)
     {x y : ZFSet.{u}} (hx : x ∈ H_ κ) (hy : y ∈ H_ κ) : ZFSet.prod x y ∈ H_ κ := by
   let s1 : ZFSet.{u} :=
-    ZFSet.range fun a : Shrink.{u} x ↦ ({((equivShrink x).symm a).1} : ZFSet.{u})
+    ZFSet.range fun a : Shrink.{u} x ↦ ({((equivShrink x).symm a).val} : ZFSet.{u})
   let s2 : ZFSet.{u} := ZFSet.range fun p : Shrink.{u} x × Shrink.{u} y ↦
-    ({((equivShrink x).symm p.1).1, ((equivShrink y).symm p.2).1} : ZFSet.{u})
+    ({((equivShrink x).symm p.1).val, ((equivShrink y).symm p.2).val} : ZFSet.{u})
   let S : ZFSet.{u} := ZFSet.prod x y ∪ s1 ∪ s2 ∪ x.transitiveClosure ∪ y.transitiveClosure
   have hS_trans : S.IsTransitive := by
     intro w hw u hu
@@ -275,13 +280,13 @@ theorem prod_mem_hereditarilyLt {κ : Cardinal.{u}} (hκ : Cardinal.aleph0 ≤ �
           · obtain ⟨a, rfl⟩ := mem_range.1 hw1
             rw [mem_singleton.1 hu]
             exact mem_union.2 (Or.inl (mem_union.2 (Or.inr
-              (mem_transitiveClosure_of_mem ((equivShrink x).symm a).2))))
+              (mem_transitiveClosure_of_mem ((equivShrink x).symm a).property))))
         · obtain ⟨p, rfl⟩ := mem_range.1 hw2
           rcases mem_pair.1 hu with rfl | rfl
           · exact mem_union.2 (Or.inl (mem_union.2 (Or.inr
-              (mem_transitiveClosure_of_mem ((equivShrink x).symm p.1).2))))
+              (mem_transitiveClosure_of_mem ((equivShrink x).symm p.1).property))))
           · exact mem_union.2 (Or.inr
-              (mem_transitiveClosure_of_mem ((equivShrink y).symm p.2).2))
+              (mem_transitiveClosure_of_mem ((equivShrink y).symm p.2).property))
       · exact mem_union.2 (Or.inl (mem_union.2 (Or.inr
           ((isTransitive_transitiveClosure x).mem_trans hu hwx))))
     · exact mem_union.2 (Or.inr ((isTransitive_transitiveClosure y).mem_trans hu hwy))
@@ -289,14 +294,14 @@ theorem prod_mem_hereditarilyLt {κ : Cardinal.{u}} (hκ : Cardinal.aleph0 ≤ �
     (transitiveClosure_subset_iff hS_trans).2 fun z hz ↦
       mem_union.2 (Or.inl (mem_union.2 (Or.inl (mem_union.2 (Or.inl (mem_union.2 (Or.inl hz)))))))
   have hprod_eq : ZFSet.prod x y = ZFSet.range (fun p : Shrink.{u} x × Shrink.{u} y ↦
-      ZFSet.pair ((equivShrink x).symm p.1).1 ((equivShrink y).symm p.2).1) := by
+      ZFSet.pair ((equivShrink x).symm p.1).val ((equivShrink y).symm p.2).val) := by
     ext z
     simp only [mem_prod, mem_range, Prod.exists]
     refine ⟨?_, ?_⟩
     · rintro ⟨a, ha, b, hb, rfl⟩
       exact ⟨equivShrink x ⟨a, ha⟩, equivShrink y ⟨b, hb⟩, by simp⟩
     · rintro ⟨a, b, rfl⟩
-      exact ⟨_, ((equivShrink x).symm a).2, _, ((equivShrink y).symm b).2, rfl⟩
+      exact ⟨_, ((equivShrink x).symm a).property, _, ((equivShrink y).symm b).property, rfl⟩
   have hxc : x.card < κ := card_lt_of_mem_hereditarilyLt hx
   have hyc : y.card < κ := card_lt_of_mem_hereditarilyLt hy
   have hmul : Cardinal.mk (Shrink.{u} x × Shrink.{u} y) < κ := by
@@ -332,18 +337,18 @@ theorem mem_hereditarilyLt_iff_hereditarily {κ : Cardinal.{u}} (hκ : κ.IsRegu
   refine ⟨hereditarily_card_lt_of_mem_hereditarilyLt, ?_⟩
   refine ZFSet.inductionOn x fun x ih hx ↦ ?_
   rw [mem_hereditarilyLt_iff, transitiveClosure_eq_self_union_iUnion]
-  have heq : (⋃ y : x, y.1.transitiveClosure) =
-      ⋃ s : Shrink.{u} x, ((equivShrink x).symm s).1.transitiveClosure := by
+  have heq : (⋃ y : x, y.val.transitiveClosure) =
+      ⋃ s : Shrink.{u} x, ((equivShrink x).symm s).val.transitiveClosure := by
     ext z
     simp only [mem_iUnion]
     exact ⟨fun ⟨y, hy⟩ ↦ ⟨equivShrink x y, by simpa using hy⟩,
       fun ⟨s, hs⟩ ↦ ⟨(equivShrink x).symm s, hs⟩⟩
   rw [heq]
-  have hsum_lt : (⋃ s : Shrink.{u} x, ((equivShrink x).symm s).1.transitiveClosure).card < κ := by
+  have hsum_lt : (⋃ s : Shrink.{u} x, ((equivShrink x).symm s).val.transitiveClosure).card < κ := by
     refine (Cardinal.lift_id _ ▸ lift_card_iUnion_le_sum_card.{u, u}).trans_lt ?_
     exact Cardinal.sum_lt_of_isRegular hκ hx.self fun s ↦
       mem_hereditarilyLt_iff.1
-        (ih _ ((equivShrink x).symm s).2 (hx.mem ((equivShrink x).symm s).2))
+        (ih _ ((equivShrink x).symm s).property (hx.mem ((equivShrink x).symm s).property))
   exact card_union_le.trans_lt (Cardinal.add_lt_of_lt hκ.aleph0_le hx.self hsum_lt)
 
 /-- When `κ` is a regular cardinal, `x ∈ H_ κ` if and only if `z.card < κ` holds for every
@@ -404,7 +409,7 @@ theorem not_mem_hereditarilyLt_alephOmegaCounterexample :
     have hcard : β.card < Cardinal.aleph Ordinal.omega0 :=
       Cardinal.lt_omega_iff_card_lt.1 hβ
     have hlim : Cardinal.aleph Ordinal.omega0 =
-        ⨆ i : Set.Iio (Ordinal.omega0 : Ordinal.{u}), Cardinal.aleph i.1 :=
+        ⨆ i : Set.Iio (Ordinal.omega0 : Ordinal.{u}), Cardinal.aleph i.val :=
       Cardinal.isNormal_aleph.apply_of_isSuccLimit Ordinal.isSuccLimit_omega0
     rw [hlim, lt_ciSup_iff' Cardinal.bddAbove_of_small] at hcard
     obtain ⟨⟨i, hi⟩, hβi⟩ := hcard
@@ -434,10 +439,10 @@ section RegularAndStrongLimit
 /-- When `κ` is a regular cardinal, `H_ κ` is closed under `H_ κ`-indexed unions. -/
 theorem _root_.Cardinal.IsRegular.iUnion_mem_hereditarilyLt {κ : Cardinal.{u}}
     (hκ : κ.IsRegular) {I : ZFSet.{u}} (hI : I ∈ H_ κ) (f : ZFSet.{u} → ZFSet.{u})
-    (hf : ∀ i ∈ I, f i ∈ H_ κ) : (⋃ i : I, f i.1) ∈ H_ κ := by
+    (hf : ∀ i ∈ I, f i ∈ H_ κ) : (⋃ i : I, f i.val) ∈ H_ κ := by
   rw [mem_hereditarilyLt_iff, transitiveClosure_iUnion]
-  have heq : (⋃ i : I, (f i.1).transitiveClosure) =
-      ⋃ s : Shrink.{u} I, (f ((equivShrink I).symm s).1).transitiveClosure := by
+  have heq : (⋃ i : I, (f i.val).transitiveClosure) =
+      ⋃ s : Shrink.{u} I, (f ((equivShrink I).symm s).val).transitiveClosure := by
     ext z
     simp only [mem_iUnion]
     exact ⟨fun ⟨i, hi⟩ ↦ ⟨equivShrink I i, by simpa using hi⟩,
@@ -445,13 +450,13 @@ theorem _root_.Cardinal.IsRegular.iUnion_mem_hereditarilyLt {κ : Cardinal.{u}}
   rw [heq]
   refine (Cardinal.lift_id _ ▸ lift_card_iUnion_le_sum_card.{u, u}).trans_lt ?_
   exact Cardinal.sum_lt_of_isRegular hκ (card_lt_of_mem_hereditarilyLt hI) fun s ↦
-    mem_hereditarilyLt_iff.1 (hf _ ((equivShrink I).symm s).2)
+    mem_hereditarilyLt_iff.1 (hf _ ((equivShrink I).symm s).property)
 
 /-- For any infinite cardinal `κ ≥ ℵ₀`, `H_ κ` is closed under `H_ κ`-indexed unions if and only
 if `κ` is regular. -/
 theorem iUnion_mem_hereditarilyLt_iff_isRegular {κ : Cardinal.{u}} (hκ : Cardinal.aleph0 ≤ κ) :
     (∀ ⦃I : ZFSet.{u}⦄, I ∈ H_ κ → ∀ f : ZFSet.{u} → ZFSet.{u},
-      (∀ i ∈ I, f i ∈ H_ κ) → (⋃ i : I, f i.1) ∈ H_ κ) ↔ κ.IsRegular := by
+      (∀ i ∈ I, f i ∈ H_ κ) → (⋃ i : I, f i.val) ∈ H_ κ) ↔ κ.IsRegular := by
   refine ⟨fun hun ↦ ⟨hκ, ?_⟩, fun hreg _ hI f hf ↦ hreg.iUnion_mem_hereditarilyLt hI f hf⟩
   by_contra! hcof
   classical
@@ -465,18 +470,18 @@ theorem iUnion_mem_hereditarilyLt_iff_isRegular {κ : Cardinal.{u}} (hκ : Cardi
   obtain ⟨e⟩ := Cardinal.eq.1 heq_card
   let f : ZFSet.{u} → ZFSet.{u} := fun i ↦
     if hi : i ∈ I then
-      ((e (equivShrink I ⟨i, hi⟩)).1.toOrd : Ordinal.{u}).toZFSet
+      ((e (equivShrink I ⟨i, hi⟩)).val.toOrd : Ordinal.{u}).toZFSet
     else ∅
   have hf : ∀ i ∈ I, f i ∈ H_ κ := by
     intro i hi
-    have hfi : f i = ((e (equivShrink I ⟨i, hi⟩)).1.toOrd : Ordinal.{u}).toZFSet := by
+    have hfi : f i = ((e (equivShrink I ⟨i, hi⟩)).val.toOrd : Ordinal.{u}).toZFSet := by
       simp [f, hi]
     rw [hfi]
-    have hlt : ((e (equivShrink I ⟨i, hi⟩)).1.toOrd : Ordinal.{u}) < κ.ord :=
-      (e (equivShrink I ⟨i, hi⟩)).1.toOrd.2
+    have hlt : ((e (equivShrink I ⟨i, hi⟩)).val.toOrd : Ordinal.{u}) < κ.ord :=
+      (e (equivShrink I ⟨i, hi⟩)).val.toOrd.property
     simp [Cardinal.lt_ord.1 hlt]
-  have hU : (⋃ i : I, f i.1) ∈ H_ κ := hun hI f hf
-  have hsub : κ.ord.toZFSet ⊆ ⋃ i : I, f i.1 := by
+  have hU : (⋃ i : I, f i.val) ∈ H_ κ := hun hI f hf
+  have hsub : κ.ord.toZFSet ⊆ ⋃ i : I, f i.val := by
     intro z hz
     obtain ⟨α, hα, rfl⟩ := Ordinal.mem_toZFSet_iff.1 hz
     have hα1 : α + 1 < κ.ord := (Cardinal.isSuccLimit_ord hκ).add_one_lt hα
@@ -487,8 +492,8 @@ theorem iUnion_mem_hereditarilyLt_iff_isRegular {κ : Cardinal.{u}} (hκ : Cardi
     have hlt : α < (y.toOrd : Ordinal.{u}) := (Order.lt_add_one_iff.2 le_rfl).trans_le hle
     let idx : I := (equivShrink I).symm (e.symm ⟨y, hy⟩)
     refine mem_iUnion.2 ⟨idx, ?_⟩
-    have hfidx : f idx.1 = (y.toOrd : Ordinal.{u}).toZFSet := by
-      simp [f, idx, idx.2]
+    have hfidx : f idx.val = (y.toOrd : Ordinal.{u}).toZFSet := by
+      simp [f, idx, idx.property]
     rw [hfidx]
     exact Ordinal.toZFSet_mem_toZFSet_iff.2 hlt
   have hlt := (card_mono hsub).trans_lt (card_lt_of_mem_hereditarilyLt hU)
@@ -529,11 +534,11 @@ section Cardinality
 /-- For every infinite cardinal `κ ≥ ℵ₀`, the cardinality of `H_ κ` equals
 `⨆ μ : Set.Iio κ, 2 ^ μ.1`. -/
 theorem card_hereditarilyLt {κ : Cardinal.{u}} (hκ : Cardinal.aleph0 ≤ κ) :
-    (H_ κ).card = ⨆ μ : Set.Iio κ, (2 : Cardinal.{u}) ^ μ.1 := by
+    (H_ κ).card = ⨆ μ : Set.Iio κ, (2 : Cardinal.{u}) ^ μ.val := by
   classical
-  set Λ : Cardinal.{u} := ⨆ μ : Set.Iio κ, (2 : Cardinal.{u}) ^ μ.1
+  set Λ : Cardinal.{u} := ⨆ μ : Set.Iio κ, (2 : Cardinal.{u}) ^ μ.val
   have hΛ_ge : ∀ μ < κ, (2 : Cardinal.{u}) ^ μ ≤ Λ := fun μ hμ ↦
-    le_ciSup (f := fun ν : Set.Iio κ ↦ (2 : Cardinal.{u}) ^ ν.1)
+    le_ciSup (f := fun ν : Set.Iio κ ↦ (2 : Cardinal.{u}) ^ ν.val)
       Cardinal.bddAbove_of_small ⟨μ, hμ⟩
   have hκΛ : κ ≤ Λ := by
     by_contra! hlt
@@ -555,12 +560,12 @@ theorem card_hereditarilyLt {κ : Cardinal.{u}} (hκ : Cardinal.aleph0 ≤ κ) :
     have hcard_code : ∀ y : Shrink.{u} (H_ κ),
         ∃ w : W,
           ∃ wf : WellFounded (fun a b : Dom w.1 ↦ (a, b) ∈ w.2.2),
-            ((equivShrink (H_ κ)).symm y).1 =
+            ((equivShrink (H_ κ)).symm y).val =
               @mostowskiCollapse.{u, u} (Dom w.1) (fun a b ↦ (a, b) ∈ w.2.2) wf
                 inferInstance w.2.1 := by
       intro y
-      let x : ZFSet.{u} := ((equivShrink (H_ κ)).symm y).1
-      have hx : x ∈ H_ κ := ((equivShrink (H_ κ)).symm y).2
+      let x : ZFSet.{u} := ((equivShrink (H_ κ)).symm y).val
+      have hx : x ∈ H_ κ := ((equivShrink (H_ κ)).symm y).property
       let T : ZFSet.{u} := ({x} : ZFSet.{u}).transitiveClosure
       have hxT : x ∈ T := by
         change x ∈ ({x} : ZFSet.{u}).transitiveClosure
@@ -595,7 +600,7 @@ theorem card_hereditarilyLt {κ : Cardinal.{u}} (hκ : Cardinal.aleph0 ≤ κ) :
       intro y₁ y₂ hgy
       obtain ⟨wf₁, hy₁⟩ := hg y₁
       obtain ⟨wf₂, hy₂⟩ := hg y₂
-      have hx_eq : ((equivShrink (H_ κ)).symm y₁).1 = ((equivShrink (H_ κ)).symm y₂).1 := by
+      have hx_eq : ((equivShrink (H_ κ)).symm y₁).val = ((equivShrink (H_ κ)).symm y₂).val := by
         rw [hy₁, hy₂]
         exact hcongr (g y₁) (g y₂) wf₁ wf₂ hgy
       exact (equivShrink (H_ κ)).symm.injective (Subtype.ext hx_eq)
@@ -604,8 +609,8 @@ theorem card_hereditarilyLt {κ : Cardinal.{u}} (hκ : Cardinal.aleph0 ≤ κ) :
     rw [Cardinal.mk_sigma]
     have hterm : ∀ i : κ.ord.ToType, Cardinal.mk (Dom i × Set (Dom i × Dom i)) ≤ Λ := by
       intro i
-      set o : Ordinal.{u} := i.toOrd.1
-      have ho : o < κ.ord := i.toOrd.2
+      set o : Ordinal.{u} := i.toOrd.val
+      have ho : o < κ.ord := i.toOrd.property
       have hμ : o.card < κ := Cardinal.lt_ord.1 ho
       have hcard_dom : Cardinal.mk (Dom i) = o.card := Cardinal.mk_toType o
       rw [Cardinal.mk_prod, Cardinal.mk_set, Cardinal.mk_prod]
@@ -637,13 +642,13 @@ theorem card_hereditarilyLt {κ : Cardinal.{u}} (hκ : Cardinal.aleph0 ≤ κ) :
       _ ≤ Λ * Λ := mul_le_mul' hdom le_rfl
       _ = Λ := Cardinal.mul_eq_self hΛ0
   · refine ciSup_le' fun μ ↦ ?_
-    have hsub : powerset μ.1.ord.toZFSet ⊆ H_ κ := by
+    have hsub : powerset μ.val.ord.toZFSet ⊆ H_ κ := by
       intro A hA
-      have htc : A.transitiveClosure ⊆ μ.1.ord.toZFSet :=
+      have htc : A.transitiveClosure ⊆ μ.val.ord.toZFSet :=
         (transitiveClosure_subset_iff (isOrdinal_toZFSet _).isTransitive).2 (mem_powerset.1 hA)
       refine mem_hereditarilyLt_iff.2 ((card_mono htc).trans_lt ?_)
       rw [Ordinal.card_toZFSet, Cardinal.card_ord]
-      exact μ.2
+      exact μ.property
     simpa using card_mono hsub
 
 /-- The set `H_ ℵ₀` of hereditarily finite sets coincides with stage `V_ ω` of the von Neumann
@@ -684,19 +689,19 @@ theorem ackermann_mem_hereditarilyLt_aleph0 (n : ℕ) :
 noncomputable def ackermannHereditarilyLtAleph0Equiv :
     ℕ ≃ H_ (Cardinal.aleph0 : Cardinal.{u}) where
   toFun n := ⟨ackermann.{u} n, ackermann_mem_hereditarilyLt_aleph0 n⟩
-  invFun x := ackermannEquiv.{u}.symm ⟨x.1, hereditarilyLt_aleph0.{u} ▸ x.2⟩
+  invFun x := ackermannEquiv.{u}.symm ⟨x.val, hereditarilyLt_aleph0.{u} ▸ x.property⟩
   left_inv n := ackermannEquiv_symm_ackermann n
   right_inv x := Subtype.ext
-    (ackermann_ackermannEquiv_symm ⟨x.1, hereditarilyLt_aleph0.{u} ▸ x.2⟩)
+    (ackermann_ackermannEquiv_symm ⟨x.val, hereditarilyLt_aleph0.{u} ▸ x.property⟩)
 
 /-- Definitional characterization of `ackermannHereditarilyLtAleph0Equiv`. -/
 theorem ackermannHereditarilyLtAleph0Equiv_def :
     ackermannHereditarilyLtAleph0Equiv.{u} =
       { toFun := fun n ↦ ⟨ackermann.{u} n, ackermann_mem_hereditarilyLt_aleph0 n⟩
-        invFun := fun x ↦ ackermannEquiv.{u}.symm ⟨x.1, hereditarilyLt_aleph0.{u} ▸ x.2⟩
+        invFun := fun x ↦ ackermannEquiv.{u}.symm ⟨x.val, hereditarilyLt_aleph0.{u} ▸ x.property⟩
         left_inv := fun n ↦ ackermannEquiv_symm_ackermann n
         right_inv := fun x ↦ Subtype.ext
-          (ackermann_ackermannEquiv_symm ⟨x.1, hereditarilyLt_aleph0.{u} ▸ x.2⟩) } := by
+          (ackermann_ackermannEquiv_symm ⟨x.val, hereditarilyLt_aleph0.{u} ▸ x.property⟩) } := by
   rfl
 
 /-- Evaluating `ackermannHereditarilyLtAleph0Equiv` at `n : ℕ` produces `ackermann n` as an element
@@ -731,7 +736,7 @@ theorem card_hereditarilyLt_succ {μ : Cardinal.{u}} (hμ : Cardinal.aleph0 ≤ 
     (H_ (Order.succ μ)).card = 2 ^ μ := by
   rw [card_hereditarilyLt (hμ.trans (Order.le_succ μ))]
   refine le_antisymm
-    (ciSup_le' fun ν ↦ Cardinal.power_le_power_left two_ne_zero (Order.lt_succ_iff.1 ν.2)) ?_
+    (ciSup_le' fun ν ↦ Cardinal.power_le_power_left two_ne_zero (Order.lt_succ_iff.1 ν.property)) ?_
   exact le_ciSup Cardinal.bddAbove_of_small (⟨μ, Order.lt_succ μ⟩ : Set.Iio (Order.succ μ))
 
 /-- The set `H_ ℵ₁` of hereditarily countable sets has cardinality `Cardinal.continuum` (`2 ^ ℵ₀`).
@@ -768,10 +773,10 @@ theorem boundedRankOn_of_countable_subset_hereditarilyLt_aleph_one
 theorem _root_.Cardinal.IsStrongLimit.card_hereditarilyLt {κ : Cardinal.{u}}
     (hκ : κ.IsStrongLimit) : (H_ κ).card = κ := by
   rw [ZFSet.card_hereditarilyLt hκ.aleph0_le]
-  refine le_antisymm (ciSup_le' fun μ ↦ (hκ.isStrongPrelimit μ.2).le) ?_
+  refine le_antisymm (ciSup_le' fun μ ↦ (hκ.isStrongPrelimit μ.property).le) ?_
   by_contra! hlt
   exact (Cardinal.cantor _).not_ge
-    (le_ciSup (f := fun μ : Set.Iio κ ↦ (2 : Cardinal.{u}) ^ μ.1)
+    (le_ciSup (f := fun μ : Set.Iio κ ↦ (2 : Cardinal.{u}) ^ μ.val)
       Cardinal.bddAbove_of_small ⟨_, hlt⟩)
 
 end Cardinality
@@ -878,7 +883,7 @@ theorem hereditarilyLt_eq_vonNeumann_ord_iff_preBeth {κ : Cardinal.{u}}
   rw [hereditarilyLt_eq_vonNeumann_ord_iff]
   refine ⟨fun h ↦ le_antisymm ?_ (Cardinal.le_preBeth_ord κ), fun heq α hα ↦ ?_⟩
   · rw [Cardinal.preBeth_limit (Cardinal.isSuccLimit_ord hκ).isSuccPrelimit]
-    exact ciSup_le' fun α ↦ (h α.1 α.2).le
+    exact ciSup_le' fun α ↦ (h α.val α.property).le
   · exact heq ▸ Cardinal.preBeth_strictMono hα
 
 /-- For every strongly inaccessible cardinal `κ`, `H_ κ = V_ κ.ord`. -/

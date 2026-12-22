@@ -59,6 +59,11 @@ standard Lean axioms, specializing them to the canonical path graph `SimpleGraph
   `SimpleGraph.sum_piAntidiag_pathProfileColoringCount_eq_pathChromaticCount`,
   `SimpleGraph.sum_piAntidiag_pos_pathProfileColoringCount_eq_precisePathChromaticCount`,
   `SimpleGraph.pathColoring_benchmark_four_three`.
+
+## References
+
+* Harry Hylock, Matthew C. Lettington, Karl Michael Schmidt, *On c-polynomial factorisations*,
+  arXiv:2609.38567 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -139,7 +144,7 @@ def pathGraphSuccSuccColoringEquiv (L : ℕ) (α : Type*) :
       ⟨c (Fin.last (L + 1)), fun hEq ↦
         c.valid (pathGraph_adj.2 (Or.inr (by simp))) hEq⟩⟩
   invFun p :=
-    Coloring.mk (Fin.lastCases p.2.1 (fun i ↦ p.1 i)) fun {u v} hadj ↦ by
+    Coloring.mk (Fin.lastCases p.2.val (fun i ↦ p.1 i)) fun {u v} hadj ↦ by
       rcases Fin.eq_castSucc_or_eq_last u with ⟨u', rfl⟩ | rfl <;>
         rcases Fin.eq_castSucc_or_eq_last v with ⟨v', rfl⟩ | rfl
       · simp only [Fin.lastCases_castSucc]
@@ -148,12 +153,12 @@ def pathGraphSuccSuccColoringEquiv (L : ℕ) (α : Type*) :
         have hu : u' = Fin.last L := by
           ext; rw [pathGraph_adj, Fin.val_castSucc, Fin.val_last] at hadj
           simp only [Fin.val_last]; have := u'.isLt; omega
-        subst hu; exact Ne.symm p.2.2
+        subst hu; exact Ne.symm p.2.property
       · simp only [Fin.lastCases_last, Fin.lastCases_castSucc]
         have hv : v' = Fin.last L := by
           ext; rw [pathGraph_adj, Fin.val_last, Fin.val_castSucc] at hadj
           simp only [Fin.val_last]; have := v'.isLt; omega
-        subst hv; exact p.2.2
+        subst hv; exact p.2.property
       · exfalso; exact (pathGraph (L + 2)).loopless.irrefl _ hadj
   left_inv c := by
     ext i
@@ -178,7 +183,7 @@ theorem pathGraphSuccSuccColoringEquiv_apply_snd_coe (L : ℕ) {α : Type*}
 theorem pathGraphSuccSuccColoringEquiv_symm_apply (L : ℕ) {α : Type*}
     (p : Σ c : (pathGraph (L + 1)).Coloring α, {a : α // a ≠ c (Fin.last L)})
     (i : Fin (L + 2)) :
-    (pathGraphSuccSuccColoringEquiv L α).symm p i = Fin.lastCases p.2.1 (fun j ↦ p.1 j) i := by
+    (pathGraphSuccSuccColoringEquiv L α).symm p i = Fin.lastCases p.2.val (fun j ↦ p.1 j) i := by
   rfl
 
 /-- Step recurrence `P(L + 1, m) = P(L, m) * (m - 1)` for `1 ≤ L`. -/
@@ -228,15 +233,15 @@ private noncomputable def coloringImageFiberEquiv {V : Type*} (G : SimpleGraph V
       ⟨Coloring.mk (fun v ↦ eS.symm ⟨c v, hc ▸ Finset.mem_image_of_mem c (Finset.mem_univ v)⟩)
         fun {u w} hadj hEq ↦ c.valid hadj (congrArg Subtype.val (eS.symm.injective hEq)),
         fun i ↦ by
-          have hi : (eS i).1 ∈ Finset.univ.image c := by rw [hc]; exact (eS i).2
+          have hi : (eS i).val ∈ Finset.univ.image c := by rw [hc]; exact (eS i).property
           obtain ⟨v, -, hv⟩ := Finset.mem_image.1 hi
           exact ⟨v, eS.injective (Subtype.ext (by simpa [Coloring.mk] using hv))⟩⟩
     invFun := fun ⟨c₀, hc₀⟩ ↦
-      ⟨Coloring.mk (fun v ↦ (eS (c₀ v)).1) fun {u w} hadj hEq ↦
+      ⟨Coloring.mk (fun v ↦ (eS (c₀ v)).val) fun {u w} hadj hEq ↦
         c₀.valid hadj (eS.injective (Subtype.ext hEq)), by
           ext y
           simp only [Coloring.mk, RelHom.coeFn_mk, Finset.mem_image, Finset.mem_univ, true_and]
-          refine ⟨by rintro ⟨v, rfl⟩; exact (eS (c₀ v)).2, fun hy ↦ ?_⟩
+          refine ⟨by rintro ⟨v, rfl⟩; exact (eS (c₀ v)).property, fun hy ↦ ?_⟩
           obtain ⟨v, hv⟩ := hc₀ (eS.symm ⟨y, hy⟩)
           exact ⟨v, by simp [hv]⟩⟩
     left_inv := fun ⟨c, hc⟩ ↦ Subtype.ext <| RelHom.ext fun v ↦
@@ -263,7 +268,7 @@ theorem card_coloring_eq_sum_choose_mul_surjectiveColoringCount {V : Type*} (G :
     exact Fintype.card_congr (coloringImageFiberEquiv G S rfl)
   rw [Finset.sum_congr rfl hfib, Finset.sum_powerset_apply_card, Finset.card_univ,
     Fintype.card_fin]
-  simp [smul_eq_mul]
+  simp
 
 /-- Subset-of-used-colors classification for path colorings:
 `P(L, m) = ∑ k ∈ range (m + 1), m.choose k * P#(L, k)`. -/
@@ -452,7 +457,7 @@ scoped[SimpleGraph] attribute [simp, grind =] perm_smul_coloring_apply
 `SimpleGraph.recolorOfEquiv`. -/
 scoped instance instMulActionPermSurjectiveColoring {V : Type*} (G : SimpleGraph V) (m : ℕ) :
     MulAction (Equiv.Perm (Fin m)) {c : G.Coloring (Fin m) // Function.Surjective c} where
-  smul σ c := ⟨G.recolorOfEquiv σ c.1, σ.surjective.comp c.2⟩
+  smul σ c := ⟨G.recolorOfEquiv σ c.val, σ.surjective.comp c.property⟩
   one_smul c := Subtype.ext (by ext v; rfl)
   mul_smul σ τ c := Subtype.ext (by ext v; rfl)
 
@@ -460,7 +465,7 @@ scoped instance instMulActionPermSurjectiveColoring {V : Type*} (G : SimpleGraph
 theorem coe_perm_smul_surjectiveColoring {V : Type*} {G : SimpleGraph V} {m : ℕ}
     (σ : Equiv.Perm (Fin m)) (c : {c : G.Coloring (Fin m) // Function.Surjective c}) :
     ((σ • c : {c : G.Coloring (Fin m) // Function.Surjective c}) : G.Coloring (Fin m)) =
-      G.recolorOfEquiv σ c.1 := by
+      G.recolorOfEquiv σ c.val := by
   rfl
 
 scoped[SimpleGraph] attribute [simp, grind =] coe_perm_smul_surjectiveColoring
@@ -468,7 +473,7 @@ scoped[SimpleGraph] attribute [simp, grind =] coe_perm_smul_surjectiveColoring
 /-- Vertex evaluation of a palette-permuted surjective proper `m`-coloring. -/
 theorem perm_smul_surjectiveColoring_apply {V : Type*} {G : SimpleGraph V} {m : ℕ}
     (σ : Equiv.Perm (Fin m)) (c : {c : G.Coloring (Fin m) // Function.Surjective c}) (v : V) :
-    (σ • c).1 v = σ (c.1 v) := by
+    (σ • c).val v = σ (c.val v) := by
   rfl
 
 /-- Freeness of the `Equiv.Perm (Fin m)` action on surjective proper `m`-colorings: if `σ • c = c`,
@@ -477,8 +482,8 @@ theorem eq_one_of_perm_smul_surjectiveColoring_eq {V : Type*} {G : SimpleGraph V
     {σ : Equiv.Perm (Fin m)} {c : {c : G.Coloring (Fin m) // Function.Surjective c}}
     (h : σ • c = c) : σ = 1 := by
   refine Equiv.ext fun j ↦ ?_
-  obtain ⟨v, hv⟩ := c.2 j
-  have hv' := congrArg (fun x : {c : G.Coloring (Fin m) // Function.Surjective c} ↦ x.1 v) h
+  obtain ⟨v, hv⟩ := c.property j
+  have hv' := congrArg (fun x : {c : G.Coloring (Fin m) // Function.Surjective c} ↦ x.val v) h
   simpa [hv] using hv'
 
 /-- Every surjective proper `m`-coloring has trivial `Equiv.Perm (Fin m)` stabilizer. -/

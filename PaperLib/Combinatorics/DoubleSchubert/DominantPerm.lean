@@ -36,6 +36,11 @@ Grassmannian permutations $w_{\mu; m}$, and elementary cycles $c_{p, k} = w_{(1^
   `coxeterLength_elemCyclePerm_mul_simpleReflection_lt_iff`, `colOneDiagram`,
   `rowLen_colOneDiagram`, `elemCyclePerm_eq_grassmannianPerm`:
   Grassmannian permutations and elementary cycles.
+
+## References
+
+* Matthew J. Samuel, *A Molev-Sagan type formula for double Schubert polynomials*,
+  arXiv:2401.11060 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -78,7 +83,7 @@ theorem not_isDominant_simpleReflection_succ (i : ℕ) :
   have h0 : lehmerCode (simpleReflection (i + 1)) i = lehmerCode 1 i := by
     simpa [show i ≠ i + 1 by omega, show i ≠ i + 2 by omega] using
       lehmerCode_mul_simpleReflection_of_lt (w := 1) (i := i + 1) (by simp) i
-  simp only [lehmerCode_one, Finsupp.coe_zero, Pi.zero_apply] at h0 h1; omega
+  simp only [lehmerCode_one, FunLike.coe_zero, Pi.zero_apply] at h0 h1; omega
 
 /-- Nontrivial negative witness for `IsDominant`: $s_1$ is not dominant. -/
 theorem not_isDominant_simpleReflection_one : ¬ IsDominant (simpleReflection 1) :=
@@ -139,7 +144,7 @@ theorem exists_dominant_step_of_ne_longestPerm {n : ℕ} {μ : SymmInf}
   classical
   let B := (Finset.range n).filter fun j ↦ lehmerCode μ j < n - j
   have hbad : B.Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]; intro hemp; apply hne; apply lehmerCode_injective; ext j
+    rw [← Finset.ne_empty_iff_nonempty]; intro hemp; apply hne; apply lehmerCode_injective; ext j
     by_cases hj : j < n
     · have hnot : j ∉ B := by simp [hemp]
       have hlt_bd := lehmerCode_lt_of_mem_symmSubgroup hμS (show j < n + 1 by omega)
@@ -284,37 +289,37 @@ decreasing_by exact domMeasure_mul_simpleReflection_lt hne
 
 theorem domApprox_of_isDominant {v : SymmInf} (hv : IsDominant v) : domApprox v = v := by
   rw [domApprox, domApproxPair.eq_def, dite_eq_right
-    (by rwa [Finset.nonempty_iff_ne_empty, not_not, ascentCodeIndices_eq_empty_iff])]
+    (by rwa [← Finset.ne_empty_iff_nonempty, not_not, ascentCodeIndices_eq_empty_iff])]
 
 /-- When $v$ is dominant, the canonical recursion word $W_v$ is empty. -/
 theorem domApproxWord_of_isDominant {v : SymmInf} (hv : IsDominant v) : domApproxWord v = [] := by
   rw [domApproxWord, domApproxPair.eq_def, dite_eq_right
-    (by rwa [Finset.nonempty_iff_ne_empty, not_not, ascentCodeIndices_eq_empty_iff])]
+    (by rwa [← Finset.ne_empty_iff_nonempty, not_not, ascentCodeIndices_eq_empty_iff])]
 
 /-- One-step recursion for `domApprox` when $v$ is not dominant. -/
 theorem domApprox_of_not_isDominant {v : SymmInf} (hv : ¬ IsDominant v) :
     domApprox v = domApprox
       (v * simpleReflection ((ascentCodeIndices v).max'
-        (Finset.nonempty_iff_ne_empty.mpr (mt ascentCodeIndices_eq_empty_iff.mp hv)))) := by
+        (Finset.ne_empty_iff_nonempty.mp (mt ascentCodeIndices_eq_empty_iff.mp hv)))) := by
   conv_lhs => rw [domApprox, domApproxPair.eq_def,
-    dite_eq_left (Finset.nonempty_iff_ne_empty.mpr (mt ascentCodeIndices_eq_empty_iff.mp hv))]
+    dite_eq_left (Finset.ne_empty_iff_nonempty.mp (mt ascentCodeIndices_eq_empty_iff.mp hv))]
   rfl
 
 /-- One-step recursion for `domApproxWord` when $v$ is not dominant. -/
 theorem domApproxWord_of_not_isDominant {v : SymmInf} (hv : ¬ IsDominant v) :
     domApproxWord v =
       (ascentCodeIndices v).max'
-        (Finset.nonempty_iff_ne_empty.mpr (mt ascentCodeIndices_eq_empty_iff.mp hv)) ::
+        (Finset.ne_empty_iff_nonempty.mp (mt ascentCodeIndices_eq_empty_iff.mp hv)) ::
       domApproxWord (v * simpleReflection ((ascentCodeIndices v).max'
-        (Finset.nonempty_iff_ne_empty.mpr (mt ascentCodeIndices_eq_empty_iff.mp hv)))) := by
+        (Finset.ne_empty_iff_nonempty.mp (mt ascentCodeIndices_eq_empty_iff.mp hv)))) := by
   conv_lhs => rw [domApproxWord, domApproxPair.eq_def,
-    dite_eq_left (Finset.nonempty_iff_ne_empty.mpr (mt ascentCodeIndices_eq_empty_iff.mp hv))]
+    dite_eq_left (Finset.ne_empty_iff_nonempty.mp (mt ascentCodeIndices_eq_empty_iff.mp hv))]
   rfl
 
 private theorem domApprox_ind (P : SymmInf → Prop) (hbase : ∀ v, IsDominant v → P v)
     (hstep : ∀ v (hv : ¬ IsDominant v),
       P (v * simpleReflection ((ascentCodeIndices v).max'
-        (Finset.nonempty_iff_ne_empty.mpr (mt ascentCodeIndices_eq_empty_iff.mp hv)))) → P v)
+        (Finset.ne_empty_iff_nonempty.mp (mt ascentCodeIndices_eq_empty_iff.mp hv)))) → P v)
     (v : SymmInf) : P v := by
   obtain ⟨m, hm⟩ : ∃ m, domMeasure v = m := ⟨_, rfl⟩
   induction m using Nat.strong_induction_on generalizing v with
@@ -348,7 +353,7 @@ theorem coxeterLength_domApprox (v : SymmInf) :
   domApprox_ind (fun u ↦ coxeterLength (domApprox u) = coxeterLength u + (domApproxWord u).length)
     (fun _ hv ↦ by rw [domApprox_of_isDominant hv, domApproxWord_of_isDominant hv]; simp)
     (fun u hv ih ↦ by
-      have hne := Finset.nonempty_iff_ne_empty.mpr (mt ascentCodeIndices_eq_empty_iff.mp hv)
+      have hne := Finset.ne_empty_iff_nonempty.mp (mt ascentCodeIndices_eq_empty_iff.mp hv)
       have hlt := mem_ascentCodeIndices_iff.mp (Finset.max'_mem _ hne)
       have hlen := (coxeterLength_mul_simpleReflection_eq_add_one_iff_lehmerCode_le u _).mpr hlt.le
       rw [domApprox_of_not_isDominant hv, domApproxWord_of_not_isDominant hv, List.length_cons]
@@ -430,7 +435,7 @@ private theorem mem_domApproxWord_lt_of_lehmerCode_zero {p : ℕ} :
   domApprox_ind (fun u ↦ (∀ i > p, lehmerCode u i = 0) → ∀ j ∈ domApproxWord u, j < p)
     (fun u hdom _ j hj ↦ by rw [domApproxWord_of_isDominant hdom] at hj; simp at hj)
     (fun u hndom ih hc j hj ↦ by
-      have hne := Finset.nonempty_iff_ne_empty.mpr (mt ascentCodeIndices_eq_empty_iff.mp hndom)
+      have hne := Finset.ne_empty_iff_nonempty.mp (mt ascentCodeIndices_eq_empty_iff.mp hndom)
       set k := (ascentCodeIndices u).max' hne
       have hk_lt : lehmerCode u k < lehmerCode u (k + 1) :=
         mem_ascentCodeIndices_iff.mp (Finset.max'_mem _ hne)
@@ -529,7 +534,7 @@ theorem isGrassmannian_grassmannianPerm (μ : YoungDiagram) (m : ℕ) :
 
 /-- The Grassmannian permutation $w_{\mu; m}$ is strictly increasing on $\{m, m + 1, \dots\}$. -/
 theorem grassmannianPerm_strictMono_ge (μ : YoungDiagram) (m : ℕ) :
-    StrictMono (fun i : {i : ℕ // m ≤ i} ↦ (grassmannianPerm μ m : Equiv.Perm ℕ) i.1) :=
+    StrictMono (fun i : {i : ℕ // m ≤ i} ↦ (grassmannianPerm μ m : Equiv.Perm ℕ) i.val) :=
   fun ⟨a, ha⟩ ⟨b, _⟩ hab ↦ (lehmerCode_eq_zero_iff_forall_lt.mp
     (by simp [lehmerCode_grassmannianPerm, Nat.not_lt.mpr ha])) b hab
 
@@ -689,7 +694,7 @@ theorem colOneDiagram_def (p : ℕ) :
   rw [colOneDiagram]; split_ifs with hi
   · have hlen : i < (List.replicate p 1).length := by simpa using hi
     simpa using YoungDiagram.rowLen_ofRowLens ⟨i, hlen⟩
-  · apply YoungDiagram.rowLen_eq_zero_of_colLen_le
+  · apply YoungDiagram.rowLen_eq_zero_iff.mpr
     rw [← YoungDiagram.length_rowLens,
       YoungDiagram.rowLens_length_ofRowLens fun x hx ↦ by
         rw [(List.mem_replicate.mp hx).2]; exact Nat.one_pos]

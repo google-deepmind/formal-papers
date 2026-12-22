@@ -73,6 +73,11 @@ All results are proved under standard Lean axioms.
 - `Dynamics.lintegral_affineLatticeMeasure_eq_volume`,
   `Dynamics.integral_affineSiegelTransform_eq`: Marklof–Strömbergsson first moment formula for
   $d \ge 2$ and $N \ne 0$.
+
+## References
+
+* Mahbub Alam, Anish Ghosh, Shucheng Yu, *Quantitative Diophantine approximation with congruence
+  conditions*, arXiv:2011.06360 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -87,32 +92,32 @@ namespace Dynamics
 section AffineCongruence
 
 private def affineCongruenceIntSubgroup (d : ℕ) (v : Fin d → ℤ) (N : ℕ) : Subgroup SL(d, ℤ) where
-  carrier := {γ : SL(d, ℤ) | ∀ i : Fin d, ((γ.1.mulVec v i : ℤ) : ZMod N) = (v i : ZMod N)}
+  carrier := {γ : SL(d, ℤ) | ∀ i : Fin d, ((γ.val.mulVec v i : ℤ) : ZMod N) = (v i : ZMod N)}
   one_mem' i := by simp
   mul_mem' {γ₁ γ₂} h₁ h₂ i := by
-    change (((γ₁.1 * γ₂.1).mulVec v i : ℤ) : ZMod N) = (v i : ZMod N)
+    change (((γ₁.val * γ₂.val).mulVec v i : ℤ) : ZMod N) = (v i : ZMod N)
     rw [← Matrix.mulVec_mulVec]
     calc
-      ((γ₁.1.mulVec (γ₂.1.mulVec v) i : ℤ) : ZMod N)
-          = ∑ j : Fin d, ((γ₁.1 i j : ℤ) : ZMod N) * ((γ₂.1.mulVec v j : ℤ) : ZMod N) := by
+      ((γ₁.val.mulVec (γ₂.val.mulVec v) i : ℤ) : ZMod N)
+          = ∑ j : Fin d, ((γ₁.val i j : ℤ) : ZMod N) * ((γ₂.val.mulVec v j : ℤ) : ZMod N) := by
             simp [Matrix.mulVec, dotProduct]
-      _ = ∑ j : Fin d, ((γ₁.1 i j : ℤ) : ZMod N) * (v j : ZMod N) :=
+      _ = ∑ j : Fin d, ((γ₁.val i j : ℤ) : ZMod N) * (v j : ZMod N) :=
             Finset.sum_congr rfl fun j _ ↦ by rw [h₂ j]
-      _ = ((γ₁.1.mulVec v i : ℤ) : ZMod N) := by simp [Matrix.mulVec, dotProduct]
+      _ = ((γ₁.val.mulVec v i : ℤ) : ZMod N) := by simp [Matrix.mulVec, dotProduct]
       _ = (v i : ZMod N) := h₁ i
   inv_mem' {γ} h i := by
-    have hmul : (γ⁻¹.1 * γ.1).mulVec v i = v i := by
-      have h1 : γ⁻¹.1 * γ.1 = 1 := congrArg Subtype.val (inv_mul_cancel γ)
+    have hmul : (γ⁻¹.val * γ.val).mulVec v i = v i := by
+      have h1 : γ⁻¹.val * γ.val = 1 := congrArg Subtype.val (inv_mul_cancel γ)
       rw [h1, Matrix.one_mulVec]
-    have hcast : ((γ⁻¹.1.mulVec (γ.1.mulVec v) i : ℤ) : ZMod N) = (v i : ZMod N) := by
+    have hcast : ((γ⁻¹.val.mulVec (γ.val.mulVec v) i : ℤ) : ZMod N) = (v i : ZMod N) := by
       rw [Matrix.mulVec_mulVec, hmul]
     calc
-      ((γ⁻¹.1.mulVec v i : ℤ) : ZMod N)
-          = ∑ j : Fin d, ((γ⁻¹.1 i j : ℤ) : ZMod N) * (v j : ZMod N) := by
+      ((γ⁻¹.val.mulVec v i : ℤ) : ZMod N)
+          = ∑ j : Fin d, ((γ⁻¹.val i j : ℤ) : ZMod N) * (v j : ZMod N) := by
             simp [Matrix.mulVec, dotProduct]
-      _ = ∑ j : Fin d, ((γ⁻¹.1 i j : ℤ) : ZMod N) * ((γ.1.mulVec v j : ℤ) : ZMod N) :=
+      _ = ∑ j : Fin d, ((γ⁻¹.val i j : ℤ) : ZMod N) * ((γ.val.mulVec v j : ℤ) : ZMod N) :=
             Finset.sum_congr rfl fun j _ ↦ by rw [h j]
-      _ = ((γ⁻¹.1.mulVec (γ.1.mulVec v) i : ℤ) : ZMod N) := by
+      _ = ((γ⁻¹.val.mulVec (γ.val.mulVec v) i : ℤ) : ZMod N) := by
             simp [Matrix.mulVec, dotProduct]
       _ = (v i : ZMod N) := hcast
 
@@ -126,7 +131,7 @@ def affineCongruenceSubgroup (d : ℕ) (v : Fin d → ℤ) (N : ℕ) : Subgroup 
 theorem mem_affineCongruenceSubgroup_iff {d : ℕ} {v : Fin d → ℤ} {N : ℕ} {g : SL(d, ℝ)} :
     g ∈ affineCongruenceSubgroup d v N ↔
       ∃ γ : SL(d, ℤ),
-        (∀ i : Fin d, ((γ.1.mulVec v i : ℤ) : ZMod N) = (v i : ZMod N)) ∧
+        (∀ i : Fin d, ((γ.val.mulVec v i : ℤ) : ZMod N) = (v i : ZMod N)) ∧
         Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ) γ = g :=
   Iff.rfl
 
@@ -134,7 +139,7 @@ theorem mem_affineCongruenceSubgroup_iff {d : ℕ} {v : Fin d → ℤ} {N : ℕ}
 theorem coe_affineCongruenceSubgroup (d : ℕ) (v : Fin d → ℤ) (N : ℕ) :
     (affineCongruenceSubgroup d v N : Set SL(d, ℝ)) =
       {g : SL(d, ℝ) | ∃ γ : SL(d, ℤ),
-        (∀ i : Fin d, ((γ.1.mulVec v i : ℤ) : ZMod N) = (v i : ZMod N)) ∧
+        (∀ i : Fin d, ((γ.val.mulVec v i : ℤ) : ZMod N) = (v i : ZMod N)) ∧
         Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ) γ = g} := by
   ext g; exact mem_affineCongruenceSubgroup_iff
 
@@ -156,8 +161,8 @@ theorem principalCongruenceSubgroupZMod_le_affineCongruence (d : ℕ) (v : Fin d
   refine ⟨γ, fun i ↦ ?_, rfl⟩
   have hentry := Matrix.SpecialLinearGroup.mem_principalCongruenceSubgroupZMod_iff.mp hγ
   calc
-    ((γ.1.mulVec v i : ℤ) : ZMod N)
-        = ∑ j : Fin d, ((γ.1 i j : ℤ) : ZMod N) * (v j : ZMod N) := by
+    ((γ.val.mulVec v i : ℤ) : ZMod N)
+        = ∑ j : Fin d, ((γ.val i j : ℤ) : ZMod N) * (v j : ZMod N) := by
           simp [Matrix.mulVec, dotProduct]
     _ = ∑ j : Fin d, (((1 : Matrix (Fin d) (Fin d) ℤ) i j : ℤ) : ZMod N) * (v j : ZMod N) :=
           Finset.sum_congr rfl fun j _ ↦ by rw [hentry i j]
@@ -318,14 +323,14 @@ private lemma existsUnique_mul_affineFundamentalDomain {d : ℕ} (hd : 1 ≤ d)
     exact hδ
   refine ⟨γ₀, hγ₀, fun γ₁ hγ₁ ↦ ?_⟩
   obtain ⟨q₁, hq₁⟩ := Set.mem_iUnion.mp hγ₁
-  let γ₁' : Γ₀ := ⟨(γ₁ : SL(d, ℝ)), hle γ₁.2⟩
+  let γ₁' : Γ₀ := ⟨(γ₁ : SL(d, ℝ)), hle γ₁.property⟩
   let δ₁ : Γ₀ := γ₁' * (q₁.out : Γ₀)⁻¹
   have hq₁' : g * (δ₁ : SL(d, ℝ)) ∈ slIntFundamentalDomain hd := by
     change g * (γ₁ : SL(d, ℝ)) * (((q₁.out : Γ₀)⁻¹ : Γ₀) : SL(d, ℝ)) ∈
       slIntFundamentalDomain hd at hq₁
     rwa [mul_assoc] at hq₁
   have hδ₁_eq : δ₁ = δ := hδ_uniq δ₁ hq₁'
-  have hγ₁'_sub : γ₁' ∈ Γ.subgroupOf Γ₀ := Subgroup.mem_subgroupOf.mpr γ₁.2
+  have hγ₁'_sub : γ₁' ∈ Γ.subgroupOf Γ₀ := Subgroup.mem_subgroupOf.mpr γ₁.property
   have hq₁_eq : q₁ = q := by
     have h1 : (q₁.out : Γ₀) * γ₁'⁻¹ = δ⁻¹ := by
       have := congrArg Inv.inv hδ₁_eq
@@ -672,28 +677,28 @@ private noncomputable def affineShift {d : ℕ} (v : Fin d → ℤ) (N : ℕ) : 
   fun i ↦ (v i : ℝ) / (N : ℝ)
 
 private lemma sl_inv_mulVec_cancel {d : ℕ} (g : SL(d, ℝ)) (u : Fin d → ℝ) :
-    g⁻¹.1.mulVec (g.1.mulVec u) = u := by
+    g⁻¹.val.mulVec (g.val.mulVec u) = u := by
   rw [Matrix.mulVec_mulVec]
-  have h1 : g⁻¹.1 * g.1 = 1 := congrArg Subtype.val (inv_mul_cancel g)
+  have h1 : g⁻¹.val * g.val = 1 := congrArg Subtype.val (inv_mul_cancel g)
   rw [h1, Matrix.one_mulVec]
 
 private lemma slInt_inv_mulVec_cancel {d : ℕ} (γ : SL(d, ℤ)) (z : Fin d → ℤ) :
-    γ⁻¹.1.mulVec (γ.1.mulVec z) = z := by
+    γ⁻¹.val.mulVec (γ.val.mulVec z) = z := by
   rw [Matrix.mulVec_mulVec]
-  have h1 : γ⁻¹.1 * γ.1 = 1 := congrArg Subtype.val (inv_mul_cancel γ)
+  have h1 : γ⁻¹.val * γ.val = 1 := congrArg Subtype.val (inv_mul_cancel γ)
   rw [h1, Matrix.one_mulVec]
 
 private lemma slInt_mulVec_inv_cancel {d : ℕ} (γ : SL(d, ℤ)) (z : Fin d → ℤ) :
-    γ.1.mulVec (γ⁻¹.1.mulVec z) = z := by
+    γ.val.mulVec (γ⁻¹.val.mulVec z) = z := by
   rw [Matrix.mulVec_mulVec]
-  have h1 : γ.1 * γ⁻¹.1 = 1 := congrArg Subtype.val (mul_inv_cancel γ)
+  have h1 : γ.val * γ⁻¹.val = 1 := congrArg Subtype.val (mul_inv_cancel γ)
   rw [h1, Matrix.one_mulVec]
 
 private noncomputable def affineLatticeMeasureRaw (d : ℕ) (v : Fin d → ℤ) (N : ℕ)
     (g : SL(d, ℝ)) : Measure (Fin d → ℝ) :=
   Measure.sum fun z : Fin d → ℤ ↦
     if (fun i ↦ (z i : ℝ) + affineShift v N i) = 0 then 0
-    else Measure.dirac (g.1.mulVec fun i ↦ (z i : ℝ) + affineShift v N i)
+    else Measure.dirac (g.val.mulVec fun i ↦ (z i : ℝ) + affineShift v N i)
 
 private lemma affineLatticeMeasureRaw_apply (d : ℕ) (v : Fin d → ℤ) (N : ℕ)
     (g : SL(d, ℝ)) (A : Set (Fin d → ℝ)) :
@@ -705,61 +710,61 @@ private lemma affineLatticeMeasureRaw_apply (d : ℕ) (v : Fin d → ℤ) (N : �
   by_cases hu : u = 0
   · simp [hu, Matrix.mulVec_zero]
   · simp only [hu, ↓reduceIte, Measure.dirac_apply]
-    have hgu_ne : g.1.mulVec u ≠ 0 := by
+    have hgu_ne : g.val.mulVec u ≠ 0 := by
       intro h0
       apply hu
-      have h1 := congrArg (g⁻¹.1.mulVec ·) h0
+      have h1 := congrArg (g⁻¹.val.mulVec ·) h0
       rw [sl_inv_mulVec_cancel, Matrix.mulVec_zero] at h1
       exact h1
-    by_cases hmem : g.1.mulVec u ∈ A
-    · have hmem' : g.1.mulVec u ∈ A \ {0} := ⟨hmem, hgu_ne⟩
+    by_cases hmem : g.val.mulVec u ∈ A
+    · have hmem' : g.val.mulVec u ∈ A \ {0} := ⟨hmem, hgu_ne⟩
       simp [Set.indicator_of_mem hmem, Set.indicator_of_mem hmem']
-    · have hmem' : g.1.mulVec u ∉ A \ {0} := fun h ↦ hmem h.1
+    · have hmem' : g.val.mulVec u ∉ A \ {0} := fun h ↦ hmem h.1
       simp [Set.indicator_of_notMem hmem, Set.indicator_of_notMem hmem']
 
 private lemma exists_equiv_mul_affineCongruence {d : ℕ} {v : Fin d → ℤ} {N : ℕ}
     {γ : SL(d, ℝ)} (hγ : γ ∈ affineCongruenceSubgroup d v N) :
     ∃ e : (Fin d → ℤ) ≃ (Fin d → ℤ),
       ∀ z : Fin d → ℤ,
-        γ.1.mulVec (fun i ↦ (z i : ℝ) + affineShift v N i) =
+        γ.val.mulVec (fun i ↦ (z i : ℝ) + affineShift v N i) =
           (fun i ↦ ((e z i : ℤ) : ℝ) + affineShift v N i) := by
   obtain ⟨γ₀, hcong, rfl⟩ := mem_affineCongruenceSubgroup_iff.mp hγ
   have hmul_cast : ∀ w : Fin d → ℤ,
-      (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ) γ₀).1.mulVec (fun i ↦ (w i : ℝ)) =
-        fun i ↦ ((γ₀.1.mulVec w i : ℤ) : ℝ) := fun w ↦ by
+      (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ) γ₀).val.mulVec (fun i ↦ (w i : ℝ)) =
+        fun i ↦ ((γ₀.val.mulVec w i : ℤ) : ℝ) := fun w ↦ by
     ext i
     simp [Matrix.mulVec, dotProduct]
   by_cases hN : N = 0
   · subst hN
     let e : (Fin d → ℤ) ≃ (Fin d → ℤ) :=
-      { toFun := fun z ↦ γ₀.1.mulVec z
-        invFun := fun z ↦ γ₀⁻¹.1.mulVec z
+      { toFun := fun z ↦ γ₀.val.mulVec z
+        invFun := fun z ↦ γ₀⁻¹.val.mulVec z
         left_inv := fun z ↦ slInt_inv_mulVec_cancel γ₀ z
         right_inv := fun z ↦ slInt_mulVec_inv_cancel γ₀ z }
     refine ⟨e, fun z ↦ ?_⟩
     have hshift : affineShift v 0 = 0 := by ext i; simp [affineShift]
     simpa [hshift, e] using hmul_cast z
-  · have hdvd : ∀ i : Fin d, (N : ℤ) ∣ (γ₀.1.mulVec v i - v i) := fun i ↦
-      (ZMod.intCast_eq_intCast_iff_dvd_sub (v i) (γ₀.1.mulVec v i) N).mp (hcong i).symm
+  · have hdvd : ∀ i : Fin d, (N : ℤ) ∣ (γ₀.val.mulVec v i - v i) := fun i ↦
+      (ZMod.intCast_eq_intCast_iff_dvd_sub (v i) (γ₀.val.mulVec v i) N).mp (hcong i).symm
     choose k hk using hdvd
     let e : (Fin d → ℤ) ≃ (Fin d → ℤ) :=
-      { toFun := fun z ↦ γ₀.1.mulVec z + k
-        invFun := fun z ↦ γ₀⁻¹.1.mulVec (z - k)
+      { toFun := fun z ↦ γ₀.val.mulVec z + k
+        invFun := fun z ↦ γ₀⁻¹.val.mulVec (z - k)
         left_inv := fun z ↦ by
-          change γ₀⁻¹.1.mulVec (γ₀.1.mulVec z + k - k) = z
+          change γ₀⁻¹.val.mulVec (γ₀.val.mulVec z + k - k) = z
           rw [add_sub_cancel_right, slInt_inv_mulVec_cancel]
         right_inv := fun z ↦ by
-          change γ₀.1.mulVec (γ₀⁻¹.1.mulVec (z - k)) + k = z
+          change γ₀.val.mulVec (γ₀⁻¹.val.mulVec (z - k)) + k = z
           rw [slInt_mulVec_inv_cancel, sub_add_cancel] }
     refine ⟨e, fun z ↦ ?_⟩
     have hN_ne : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hN
     ext i
-    have hv_eq : ((γ₀.1.mulVec v i : ℤ) : ℝ) = (v i : ℝ) + (N : ℝ) * (k i : ℝ) := by
-      have : γ₀.1.mulVec v i = v i + (N : ℤ) * k i := by linarith [hk i]
+    have hv_eq : ((γ₀.val.mulVec v i : ℤ) : ℝ) = (v i : ℝ) + (N : ℝ) * (k i : ℝ) := by
+      have : γ₀.val.mulVec v i = v i + (N : ℤ) * k i := by linarith [hk i]
       exact_mod_cast this
-    have hlin : (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ) γ₀).1.mulVec
+    have hlin : (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ) γ₀).val.mulVec
         (fun j ↦ (z j : ℝ) + affineShift v N j) i =
-        ((γ₀.1.mulVec z i : ℤ) : ℝ) + ((γ₀.1.mulVec v i : ℤ) : ℝ) / (N : ℝ) := by
+        ((γ₀.val.mulVec z i : ℤ) : ℝ) + ((γ₀.val.mulVec v i : ℤ) : ℝ) / (N : ℝ) := by
       have h1 : (fun j ↦ (z j : ℝ) + affineShift v N j) =
           (fun j ↦ (z j : ℝ)) + (N : ℝ)⁻¹ • (fun j ↦ (v j : ℝ)) := by
         ext j; simp [affineShift, div_eq_inv_mul]
@@ -779,11 +784,11 @@ private lemma affineLatticeMeasureRaw_mul_right {d : ℕ} {v : Fin d → ℤ} {N
     shiftedLatticeCount_def, shiftedLatticeCount_def]
   rw [← e.tsum_eq (f := fun z : Fin d → ℤ ↦
     (A \ {0}).indicator (1 : (Fin d → ℝ) → ℝ≥0∞)
-      (g.1.mulVec fun i ↦ (z i : ℝ) + affineShift v N i))]
+      (g.val.mulVec fun i ↦ (z i : ℝ) + affineShift v N i))]
   refine tsum_congr fun z ↦ ?_
-  have hmul : (g * γ).1.mulVec (fun i ↦ (z i : ℝ) + affineShift v N i) =
-      g.1.mulVec (fun i ↦ ((e z i : ℤ) : ℝ) + affineShift v N i) := by
-    change (g.1 * γ.1).mulVec _ = _
+  have hmul : (g * γ).val.mulVec (fun i ↦ (z i : ℝ) + affineShift v N i) =
+      g.val.mulVec (fun i ↦ ((e z i : ℤ) : ℝ) + affineShift v N i) := by
+    change (g.val * γ.val).mulVec _ = _
     rw [← Matrix.mulVec_mulVec, he z]
   rw [hmul]
 
@@ -845,33 +850,33 @@ private lemma measurable_affineLatticeMeasure (d : ℕ) (v : Fin d → ℤ) (N :
 theorem affineLatticeMeasure_smul (d : ℕ) (v : Fin d → ℤ) (N : ℕ)
     (h : SL(d, ℝ)) (x : SL(d, ℝ) ⧸ affineCongruenceSubgroup d v N) :
     affineLatticeMeasure d v N (h • x) =
-      Measure.map (fun w : Fin d → ℝ ↦ h.1.mulVec w) (affineLatticeMeasure d v N x) := by
+      Measure.map (fun w : Fin d → ℝ ↦ h.val.mulVec w) (affineLatticeMeasure d v N x) := by
   induction x using QuotientGroup.induction_on with
   | H g =>
-    have hcont : Continuous (fun w : Fin d → ℝ ↦ h.1.mulVec w) := continuous_pi fun i ↦ by
+    have hcont : Continuous (fun w : Fin d → ℝ ↦ h.val.mulVec w) := continuous_pi fun i ↦ by
       simp only [Matrix.mulVec, dotProduct]
       exact continuous_finsetSum Finset.univ fun j _ ↦ continuous_const.mul (continuous_apply j)
     ext A hA
     rw [Measure.map_apply hcont.measurable hA]
     change affineLatticeMeasure d v N (QuotientGroup.mk (h * g)) A =
-      affineLatticeMeasure d v N (QuotientGroup.mk g) ((fun w ↦ h.1.mulVec w) ⁻¹' A)
+      affineLatticeMeasure d v N (QuotientGroup.mk g) ((fun w ↦ h.val.mulVec w) ⁻¹' A)
     rw [affineLatticeMeasure_mk_apply, affineLatticeMeasure_mk_apply,
       shiftedLatticeCount_def, shiftedLatticeCount_def]
     refine tsum_congr fun z ↦ ?_
     set u : Fin d → ℝ := fun i ↦ (z i : ℝ) + (v i : ℝ) / (N : ℝ)
-    have hmul : (h * g).1.mulVec u = h.1.mulVec (g.1.mulVec u) := by
-      change (h.1 * g.1).mulVec u = _; rw [Matrix.mulVec_mulVec]
-    change (A \ {0}).indicator (1 : (Fin d → ℝ) → ℝ≥0∞) ((h * g).1.mulVec u) = _
+    have hmul : (h * g).val.mulVec u = h.val.mulVec (g.val.mulVec u) := by
+      change (h.val * g.val).mulVec u = _; rw [Matrix.mulVec_mulVec]
+    change (A \ {0}).indicator (1 : (Fin d → ℝ) → ℝ≥0∞) ((h * g).val.mulVec u) = _
     rw [hmul]
-    have hzero_iff : h.1.mulVec (g.1.mulVec u) = 0 ↔ g.1.mulVec u = 0 :=
-      ⟨fun h0 ↦ by have h1 := congrArg (h⁻¹.1.mulVec ·) h0; rwa [sl_inv_mulVec_cancel,
+    have hzero_iff : h.val.mulVec (g.val.mulVec u) = 0 ↔ g.val.mulVec u = 0 :=
+      ⟨fun h0 ↦ by have h1 := congrArg (h⁻¹.val.mulVec ·) h0; rwa [sl_inv_mulVec_cancel,
         Matrix.mulVec_zero] at h1, fun h0 ↦ by rw [h0, Matrix.mulVec_zero]⟩
-    by_cases hmem : h.1.mulVec (g.1.mulVec u) ∈ A \ {0}
-    · have hmem' : g.1.mulVec u ∈ (fun w ↦ h.1.mulVec w) ⁻¹' A \ {0} :=
+    by_cases hmem : h.val.mulVec (g.val.mulVec u) ∈ A \ {0}
+    · have hmem' : g.val.mulVec u ∈ (fun w ↦ h.val.mulVec w) ⁻¹' A \ {0} :=
         ⟨hmem.1, fun h0 ↦ hmem.2 (hzero_iff.mpr h0)⟩
       rw [Set.indicator_of_mem hmem, Set.indicator_of_mem hmem']
       rfl
-    · have hmem' : g.1.mulVec u ∉ (fun w ↦ h.1.mulVec w) ⁻¹' A \ {0} := fun h1 ↦
+    · have hmem' : g.val.mulVec u ∉ (fun w ↦ h.val.mulVec w) ⁻¹' A \ {0} := fun h1 ↦
         hmem ⟨h1.1, fun h0 ↦ h1.2 (hzero_iff.mp h0)⟩
       rw [Set.indicator_of_notMem hmem, Set.indicator_of_notMem hmem']
 
@@ -897,7 +902,7 @@ theorem affineSiegelTransform_mk {d : ℕ} {v : Fin d → ℤ} {N : ℕ}
     affineSiegelTransform (v := v) (N := N) f (QuotientGroup.mk g) =
       ∑' z : Fin d → ℤ,
         if (fun i ↦ (z i : ℝ) + (v i : ℝ) / (N : ℝ)) = 0 then 0
-        else f (g.1.mulVec fun i ↦ (z i : ℝ) + (v i : ℝ) / (N : ℝ)) := by
+        else f (g.val.mulVec fun i ↦ (z i : ℝ) + (v i : ℝ) / (N : ℝ)) := by
   obtain ⟨C, hC⟩ := hf_bdd
   obtain ⟨R, hR⟩ := hf_supp.subset_ball (0 : Fin d → ℝ)
   let R' : ℝ := max R 1
@@ -906,7 +911,7 @@ theorem affineSiegelTransform_mk {d : ℕ} {v : Fin d → ℤ} {N : ℕ}
     hR.trans (Metric.ball_subset_ball (le_max_left R 1))
   let μs : (Fin d → ℤ) → Measure (Fin d → ℝ) := fun z ↦
     if (fun i ↦ (z i : ℝ) + (v i : ℝ) / (N : ℝ)) = 0 then 0
-    else Measure.dirac (g.1.mulVec fun i ↦ (z i : ℝ) + (v i : ℝ) / (N : ℝ))
+    else Measure.dirac (g.val.mulVec fun i ↦ (z i : ℝ) + (v i : ℝ) / (N : ℝ))
   have hmeas_sum : affineLatticeMeasure d v N (QuotientGroup.mk g) = Measure.sum μs := rfl
   have hint : Integrable f (Measure.sum μs) := by
     refine ⟨hf_meas.aestronglyMeasurable, ?_⟩
@@ -985,25 +990,25 @@ private lemma shiftedLatticeCount_mul_slInt {d : ℕ} (v : Fin d → ℤ) (N : �
     (g : SL(d, ℝ)) (γ₀ : SL(d, ℤ)) (A : Set (Fin d → ℝ)) :
     shiftedLatticeCount (fun i ↦ (v i : ℝ) / (N : ℝ)) A
         (g * Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ) γ₀) =
-      shiftedLatticeCount (affineShift (γ₀.1.mulVec v) N) A g := by
+      shiftedLatticeCount (affineShift (γ₀.val.mulVec v) N) A g := by
   let e : (Fin d → ℤ) ≃ (Fin d → ℤ) :=
-    { toFun := fun z ↦ γ₀.1.mulVec z
-      invFun := fun z ↦ γ₀⁻¹.1.mulVec z
+    { toFun := fun z ↦ γ₀.val.mulVec z
+      invFun := fun z ↦ γ₀⁻¹.val.mulVec z
       left_inv := fun z ↦ slInt_inv_mulVec_cancel γ₀ z
       right_inv := fun z ↦ slInt_mulVec_inv_cancel γ₀ z }
   have hmul_cast : ∀ w : Fin d → ℤ,
-      (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ) γ₀).1.mulVec (fun i ↦ (w i : ℝ)) =
-        fun i ↦ ((γ₀.1.mulVec w i : ℤ) : ℝ) := fun w ↦ by
+      (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ) γ₀).val.mulVec (fun i ↦ (w i : ℝ)) =
+        fun i ↦ ((γ₀.val.mulVec w i : ℤ) : ℝ) := fun w ↦ by
     ext i; simp [Matrix.mulVec, dotProduct]
   rw [shiftedLatticeCount_def, shiftedLatticeCount_def,
     ← e.tsum_eq (f := fun z : Fin d → ℤ ↦
       A.indicator (1 : (Fin d → ℝ) → ℝ≥0∞)
-        (g.1.mulVec fun i ↦ (z i : ℝ) + affineShift (γ₀.1.mulVec v) N i))]
+        (g.val.mulVec fun i ↦ (z i : ℝ) + affineShift (γ₀.val.mulVec v) N i))]
   refine tsum_congr fun z ↦ ?_
-  have hvec : (g * Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ) γ₀).1.mulVec
+  have hvec : (g * Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ) γ₀).val.mulVec
       (fun i ↦ (z i : ℝ) + (v i : ℝ) / (N : ℝ)) =
-      g.1.mulVec (fun i ↦ ((e z i : ℤ) : ℝ) + affineShift (γ₀.1.mulVec v) N i) := by
-    change (g.1 * (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ) γ₀).1).mulVec _ = _
+      g.val.mulVec (fun i ↦ ((e z i : ℤ) : ℝ) + affineShift (γ₀.val.mulVec v) N i) := by
+    change (g.val * (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ) γ₀).val).mulVec _ = _
     rw [← Matrix.mulVec_mulVec]
     congr 1
     have h1 : (fun j ↦ (z j : ℝ) + (v j : ℝ) / (N : ℝ)) =
@@ -1039,19 +1044,19 @@ theorem lintegral_affineLatticeMeasure_ball_pow_lt_top {d p : ℕ} (hp : 1 ≤ p
   rw [tsum_fintype]
   refine ENNReal.sum_lt_top.mpr fun q _ ↦ ?_
   set gq : SL(d, ℝ) := ((q.out : Γ₀) : SL(d, ℝ))
-  have hmem : gq ∈ specialLinearIntSubgroup d := (q.out : Γ₀).2
+  have hmem : gq ∈ specialLinearIntSubgroup d := (q.out : Γ₀).property
   rw [specialLinearIntSubgroup_def] at hmem
   obtain ⟨γ₀, hγ₀⟩ := hmem
   have hbound : ∀ g : SL(d, ℝ),
       (affineLatticeMeasure d v N (QuotientGroup.mk (g * gq)) (Metric.ball 0 R)) ^ p ≤
       ENNReal.ofReal ((R ^ d) ^ p) * ENNReal.ofReal ((siegelEnvelope g) ^ p) := fun g ↦ by
     rw [affineLatticeMeasure_mk_apply, ← hγ₀, shiftedLatticeCount_mul_slInt]
-    have h1 := (shiftedLatticeCount_mono_set (affineShift (γ₀.1.mulVec v) N)
+    have h1 := (shiftedLatticeCount_mono_set (affineShift (γ₀.val.mulVec v) N)
         (Set.sdiff_subset (t := {0})) g).trans
-      (shiftedLatticeCount_ball_le_siegelEnvelope g (affineShift (γ₀.1.mulVec v) N) hR)
-    have hpow : (shiftedLatticeCount (affineShift (γ₀.1.mulVec v) N)
+      (shiftedLatticeCount_ball_le_siegelEnvelope g (affineShift (γ₀.val.mulVec v) N) hR)
+    have hpow : (shiftedLatticeCount (affineShift (γ₀.val.mulVec v) N)
         (Metric.ball 0 R \ {0}) g) ^ p ≤
-        (ENNReal.ofReal (R ^ d * siegelEnvelope g)) ^ p := pow_le_pow_left' h1 p
+        (ENNReal.ofReal (R ^ d * siegelEnvelope g)) ^ p := pow_le_pow_left h1 p
     refine hpow.trans_eq ?_
     rw [← ENNReal.ofReal_pow (mul_nonneg (pow_nonneg (by linarith) _) (siegelEnvelope_pos g).le),
       mul_pow, ENNReal.ofReal_mul (pow_nonneg (pow_nonneg (by linarith) _) _)]
@@ -1119,10 +1124,10 @@ theorem tendsto_lintegral_affineLatticeMeasure_ball_pow_div {d p : ℕ}
         atTop (𝓝 (affineHaarSL d (slIntFundamentalDomain hd)).toReal) := by
     intro q
     set gq : SL(d, ℝ) := ((q.out : Γ₀) : SL(d, ℝ))
-    have hmem : gq ∈ specialLinearIntSubgroup d := (q.out : Γ₀).2
+    have hmem : gq ∈ specialLinearIntSubgroup d := (q.out : Γ₀).property
     rw [specialLinearIntSubgroup_def] at hmem
     obtain ⟨γ₀, hγ₀⟩ := hmem
-    let uq : Fin d → ℝ := affineShift (γ₀.1.mulVec v) N
+    let uq : Fin d → ℝ := affineShift (γ₀.val.mulVec v) N
     let F : ℝ → SL(d, ℝ) → ℝ := fun R g ↦
       ((shiftedLatticeCount uq (Metric.ball (0 : Fin d → ℝ) R \ {0}) g).toReal /
         (volume (Metric.ball (0 : Fin d → ℝ) R)).toReal) ^ p
@@ -1311,8 +1316,8 @@ private lemma bind_affineQuotientMeasure_affineLatticeMeasure {d : ℕ} (hd : 2 
     simpa only [pow_one] using
       lintegral_affineLatticeMeasure_ball_pow_lt_top (p := 1) le_rfl (by omega) v hN
         (show 1 ≤ R' by dsimp [R']; linarith [le_max_right R 1])
-  have hinv : ∀ g : SL(d, ℝ), Measure.map (fun x : Fin d → ℝ ↦ g.1.mulVec x) ν = ν := fun g ↦ by
-    have hcont : Continuous (fun w : Fin d → ℝ ↦ g.1.mulVec w) := continuous_pi fun i ↦ by
+  have hinv : ∀ g : SL(d, ℝ), Measure.map (fun x : Fin d → ℝ ↦ g.val.mulVec x) ν = ν := fun g ↦ by
+    have hcont : Continuous (fun w : Fin d → ℝ ↦ g.val.mulVec w) := continuous_pi fun i ↦ by
       simp only [Matrix.mulVec, dotProduct]
       exact continuous_finsetSum Finset.univ fun j _ ↦ continuous_const.mul (continuous_apply j)
     ext A hA
@@ -1320,7 +1325,7 @@ private lemma bind_affineQuotientMeasure_affineLatticeMeasure {d : ℕ} (hd : 2 
       Measure.bind_apply (hcont.measurable hA) hK.aemeasurable,
       Measure.bind_apply hA hK.aemeasurable]
     have hstep : ∀ x : SL(d, ℝ) ⧸ affineCongruenceSubgroup d v N,
-        K x ((fun w ↦ g.1.mulVec w) ⁻¹' A) = K (g • x) A := fun x ↦ by
+        K x ((fun w ↦ g.val.mulVec w) ⁻¹' A) = K (g • x) A := fun x ↦ by
       dsimp only [K]
       rw [affineLatticeMeasure_smul, Measure.map_apply hcont.measurable hA]
     simp_rw [hstep]

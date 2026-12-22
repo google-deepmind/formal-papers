@@ -525,9 +525,9 @@ def subpermEmbedding (π : PatternPerm) (S : Finset (Fin π.size)) (hS : S.Nonem
 patterns `σ` with embeddings `f : PatternEmbedding σ π`. -/
 def subpermEquiv (π : PatternPerm) :
     {S : Finset (Fin π.size) // S.Nonempty} ≃ Σ σ : PatternPerm, PatternEmbedding σ π where
-  toFun S := ⟨π.subperm S.1 S.2, π.subpermEmbedding S.1 S.2⟩
+  toFun S := ⟨π.subperm S.val S.property, π.subpermEmbedding S.val S.property⟩
   invFun p := ⟨p.2.img, p.2.img_nonempty⟩
-  left_inv S := Subtype.ext (img_subpermEmbedding π S.1 S.2)
+  left_inv S := Subtype.ext (img_subpermEmbedding π S.val S.property)
   right_inv := fun ⟨σ, f⟩ ↦ by
     have aux : ∀ (τ : PatternPerm) (g : PatternEmbedding τ π),
         τ = σ → g.img = f.img → (⟨τ, g⟩ : Σ ρ, PatternEmbedding ρ π) = ⟨σ, f⟩ := by
@@ -537,7 +537,7 @@ def subpermEquiv (π : PatternPerm) :
 
 @[simp, grind =] theorem subpermEquiv_apply (π : PatternPerm)
     (S : {S : Finset (Fin π.size) // S.Nonempty}) :
-    π.subpermEquiv S = ⟨π.subperm S.1 S.2, π.subpermEmbedding S.1 S.2⟩ := rfl
+    π.subpermEquiv S = ⟨π.subperm S.val S.property, π.subpermEmbedding S.val S.property⟩ := rfl
 
 @[simp, grind =] theorem subpermEquiv_symm_apply (π : PatternPerm)
     (p : Σ σ : PatternPerm, PatternEmbedding σ π) :
@@ -560,16 +560,17 @@ theorem pattern_eq_of_img_eq {σ₁ σ₂ π : PatternPerm} (f₁ : PatternEmbed
 def embeddings (σ π : PatternPerm) : Finset (PatternEmbedding σ π) :=
   let P : {S // S ∈ Finset.powersetCard σ.size (Finset.univ : Finset (Fin π.size))} → Prop :=
     fun S ↦ ∀ i j : Fin σ.size,
-      π.perm (enumFinset S.1 (i.cast (Finset.mem_powersetCard.mp S.2).2.symm)) <
-        π.perm (enumFinset S.1 (j.cast (Finset.mem_powersetCard.mp S.2).2.symm)) ↔
+      π.perm (enumFinset S.val (i.cast (Finset.mem_powersetCard.mp S.property).2.symm)) <
+        π.perm (enumFinset S.val (j.cast (Finset.mem_powersetCard.mp S.property).2.symm)) ↔
       σ.perm i < σ.perm j
   ((Finset.powersetCard σ.size (Finset.univ : Finset (Fin π.size))).attach.filter P).attach.map
     ⟨fun S ↦
       { toOrderEmbedding :=
-          (Fin.castOrderIso (Finset.mem_powersetCard.mp S.1.2).2.symm).toOrderEmbedding.trans
-            (enumFinset S.1.1)
+          (Fin.castOrderIso
+            (Finset.mem_powersetCard.mp S.val.property).2.symm).toOrderEmbedding.trans
+            (enumFinset S.val.val)
         orderIso_values := by
-          have hP : P S.1 := (Finset.mem_filter.mp S.2).2
+          have hP : P S.val := (Finset.mem_filter.mp S.property).2
           exact hP },
       fun S₁ S₂ h ↦ Subtype.ext <| Subtype.ext <| by
         have himg : ∀ (T : Finset (Fin π.size)) (hT : T.card = σ.size),
@@ -585,8 +586,8 @@ def embeddings (σ π : PatternPerm) : Finset (PatternEmbedding σ π) :=
               (map_univ_enumFinset T).symm ▸ hx
             rcases Finset.mem_map.mp hx' with ⟨k, _, rfl⟩
             exact ⟨k.cast hT, Finset.mem_univ _, by simp⟩
-        rw [← himg S₁.1.1 (Finset.mem_powersetCard.mp S₁.1.2).2,
-            ← himg S₂.1.1 (Finset.mem_powersetCard.mp S₂.1.2).2]
+        rw [← himg S₁.val.val (Finset.mem_powersetCard.mp S₁.val.property).2,
+            ← himg S₂.val.val (Finset.mem_powersetCard.mp S₂.val.property).2]
         exact congrArg PatternEmbedding.img h⟩
 
 /-- Every pattern embedding of `σ` into `π` belongs to `embeddings σ π`. -/
@@ -739,13 +740,13 @@ instance instDecidableLT : DecidableLT PatternPerm := fun σ π ↦
 /-- The finite principal lower set `{σ | σ ≤ π}` of all subpermutations of `π`. -/
 def lowerSetFinset (π : PatternPerm) : Finset PatternPerm :=
   ((Finset.univ : Finset (Fin π.size)).powerset.erase ∅).attach.image
-    fun S ↦ π.subperm S.1 (Finset.nonempty_iff_ne_empty.mpr (Finset.mem_erase.mp S.2).1)
+    fun S ↦ π.subperm S.val (Finset.ne_empty_iff_nonempty.mp (Finset.mem_erase.mp S.property).1)
 
 @[simp, grind =] theorem mem_lowerSetFinset {σ π : PatternPerm} :
     σ ∈ lowerSetFinset π ↔ σ ≤ π := by
   simp only [lowerSetFinset, Finset.mem_image, Finset.mem_attach, true_and, Subtype.exists,
     Finset.mem_erase, Finset.mem_powerset, Finset.subset_univ, and_true, le_iff_exists_subperm]
-  exact ⟨fun ⟨S, hne, h⟩ ↦ ⟨S, Finset.nonempty_iff_ne_empty.mpr hne, h⟩,
+  exact ⟨fun ⟨S, hne, h⟩ ↦ ⟨S, Finset.ne_empty_iff_nonempty.mp hne, h⟩,
     fun ⟨S, hS, h⟩ ↦ ⟨S, hS.ne_empty, h⟩⟩
 
 /-- Computable `LocallyFiniteOrder` instance on `PatternPerm`. -/

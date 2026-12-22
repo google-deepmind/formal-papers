@@ -60,6 +60,8 @@ and `PiterbargPeakUpper`.
   Theorem D.2, and Theorem D.3, pp. 87–88, ISBN 0-8218-0423-5.
 * V. I. Piterbarg, *Twenty Lectures About Gaussian Processes*, Atlantic Financial Press, 2015,
   Lecture 10, Theorem 10.1, ISBN 978-1-907213-30-4.
+* Krzysztof Bisewski, Grigori Jasnovidov, *On the speed of convergence of Piterbarg constants*,
+  arXiv:2209.13972 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -420,18 +422,18 @@ private lemma piterbarg_peak_lower_bound {Ω : Type*} [MeasurableSpace Ω] {P : 
     calc B_hi * ((K : ℝ) * Δ) ^ β ≤ B_hi * (η / B_hi) :=
           mul_le_mul_of_nonneg_left hpow hB_hi_pos.le
       _ = η := mul_div_cancel₀ _ hB_hi_pos.ne'
-  let aJ : Fin (K + K) → ℝ := fun j ↦ (-(K : ℝ) + (j.1 : ℝ)) * Δ
-  let bJ : Fin (K + K) → ℝ := fun j ↦ (-(K : ℝ) + (j.1 : ℝ) + 1) * Δ
+  let aJ : Fin (K + K) → ℝ := fun j ↦ (-(K : ℝ) + (j.val : ℝ)) * Δ
+  let bJ : Fin (K + K) → ℝ := fun j ↦ (-(K : ℝ) + (j.val : ℝ) + 1) * Δ
   let I : Fin (K + K) → Set ℝ := fun j ↦ Set.Icc (aJ j) (bJ j)
   have haJ_lt : ∀ j : Fin (K + K), aJ j < bJ j := fun j ↦ by
     dsimp [aJ, bJ]; linarith only [hΔ_pos]
   have hI_sub_δ' : ∀ j : Fin (K + K), I j ⊆ Set.Icc (-δ') δ' := fun j τ hτ ↦ by
-    have hj_hi : (j.1 : ℝ) + 1 ≤ (2 * K : ℕ) := by
-      exact_mod_cast (show j.1 + 1 ≤ 2 * K by have := j.isLt; omega)
-    have hj_hi' : -(K : ℝ) + (j.1 : ℝ) + 1 ≤ (K : ℝ) := by
+    have hj_hi : (j.val : ℝ) + 1 ≤ (2 * K : ℕ) := by
+      exact_mod_cast (show j.val + 1 ≤ 2 * K by have := j.isLt; omega)
+    have hj_hi' : -(K : ℝ) + (j.val : ℝ) + 1 ≤ (K : ℝ) := by
       push_cast at hj_hi; linarith only [hj_hi]
-    have hj_lo : -(K : ℝ) ≤ -(K : ℝ) + (j.1 : ℝ) :=
-      by linarith only [Nat.cast_nonneg (α := ℝ) j.1]
+    have hj_lo : -(K : ℝ) ≤ -(K : ℝ) + (j.val : ℝ) :=
+      by linarith only [Nat.cast_nonneg (α := ℝ) j.val]
     have ha_ge : -δ' ≤ aJ j := by
       calc -δ' ≤ -((K : ℝ) * Δ) := by linarith only [hKΔ_le_δ']
         _ = (-(K : ℝ)) * Δ := by ring
@@ -481,32 +483,32 @@ private lemma piterbarg_peak_lower_bound {Ω : Type*} [MeasurableSpace Ω] {P : 
         sSup ((Xtilde · ω) '' Set.Icc (-δ') δ') :=
       sSup_image_Icc_affine_shift (X · ω) t₀ lam δ' hlam_pos
     exact (hj.trans hle_δ').trans (hshift ▸ hle_ab)
-  let idx : Fin (K + K) → ℕ := fun j ↦ if j.1 < K then K - j.1 else j.1 - K + 1
+  let idx : Fin (K + K) → ℕ := fun j ↦ if j.val < K then K - j.val else j.val - K + 1
   have hidx_bounds : ∀ j : Fin (K + K), 1 ≤ idx j ∧ idx j ≤ K ∧
       ∀ τ ∈ I j, |τ| ≤ (idx j : ℝ) * Δ := fun j ↦ by
     dsimp [idx]
     split_ifs with hjK
     · refine ⟨by omega, by omega, fun τ hτ ↦ ?_⟩
-      have ha_eq : aJ j = -(((K - j.1 : ℕ) : ℝ) * Δ) := by
+      have ha_eq : aJ j = -(((K - j.val : ℕ) : ℝ) * Δ) := by
         dsimp [aJ]; rw [Nat.cast_sub hjK.le]; ring
       have hb_le0 : bJ j ≤ 0 := by
         dsimp [bJ]
-        have hj1 : (j.1 : ℝ) + 1 ≤ (K : ℝ) := by exact_mod_cast hjK
+        have hj1 : (j.val : ℝ) + 1 ≤ (K : ℝ) := by exact_mod_cast hjK
         exact mul_nonpos_of_nonpos_of_nonneg (by linarith only [hj1]) hΔ_pos.le
-      have hnn : 0 ≤ ((K - j.1 : ℕ) : ℝ) * Δ := mul_nonneg (Nat.cast_nonneg _) hΔ_pos.le
+      have hnn : 0 ≤ ((K - j.val : ℕ) : ℝ) * Δ := mul_nonneg (Nat.cast_nonneg _) hΔ_pos.le
       rw [abs_le]
       exact ⟨by linarith only [ha_eq, hτ.1], by linarith only [hb_le0, hτ.2, hnn]⟩
-    · have hj_ge : K ≤ j.1 := not_lt.mp hjK
-      have hj_le : j.1 - K + 1 ≤ K := by omega
+    · have hj_ge : K ≤ j.val := not_lt.mp hjK
+      have hj_le : j.val - K + 1 ≤ K := by omega
       refine ⟨by omega, hj_le, fun τ hτ ↦ ?_⟩
       have ha_nn : 0 ≤ aJ j := by
         dsimp [aJ]
-        have hj1 : (K : ℝ) ≤ (j.1 : ℝ) := by exact_mod_cast hj_ge
+        have hj1 : (K : ℝ) ≤ (j.val : ℝ) := by exact_mod_cast hj_ge
         exact mul_nonneg (by linarith only [hj1]) hΔ_pos.le
-      have hb_eq : bJ j = ((j.1 - K + 1 : ℕ) : ℝ) * Δ := by
+      have hb_eq : bJ j = ((j.val - K + 1 : ℕ) : ℝ) * Δ := by
         dsimp [bJ]
         rw [Nat.cast_add, Nat.cast_sub hj_ge, Nat.cast_one]; ring
-      have hnn : 0 ≤ ((j.1 - K + 1 : ℕ) : ℝ) * Δ := mul_nonneg (Nat.cast_nonneg _) hΔ_pos.le
+      have hnn : 0 ≤ ((j.val - K + 1 : ℕ) : ℝ) * Δ := mul_nonneg (Nat.cast_nonneg _) hΔ_pos.le
       rw [abs_le]
       exact ⟨by linarith only [ha_nn, hτ.1, hnn], by linarith only [hb_eq, hτ.2]⟩
   let σ_lo : Fin (K + K) → ℝ := fun j ↦ 1 - B_hi * ((idx j : ℝ) * Δ) ^ β
@@ -628,19 +630,19 @@ private lemma piterbarg_peak_lower_bound {Ω : Type*} [MeasurableSpace Ω] {P : 
       rw [Fin.sum_univ_add]
       have hleft :
           ∑ j : Fin K, h_step * Real.exp (-B' * ((idx (Fin.castAdd K j) : ℝ) * h_step) ^ β) =
-            ∑ k : Fin K, h_step * Real.exp (-B' * (((k.1 : ℝ) + 1) * h_step) ^ β) := by
+            ∑ k : Fin K, h_step * Real.exp (-B' * (((k.val : ℝ) + 1) * h_step) ^ β) := by
         refine Finset.sum_bij (fun k _ ↦ k.rev) (fun _ _ ↦ Finset.mem_univ _)
           (fun _ _ _ _ h ↦ Fin.rev_injective h)
           (fun b _ ↦ ⟨b.rev, Finset.mem_univ _, Fin.rev_rev b⟩) (fun k _ ↦ ?_)
-        have hidx_eq : idx (Fin.castAdd K k) = k.rev.1 + 1 := by
+        have hidx_eq : idx (Fin.castAdd K k) = k.rev.val + 1 := by
           simp only [idx, Fin.val_castAdd, Fin.val_rev]
           split_ifs with h <;> omega
         rw [hidx_eq, Nat.cast_add, Nat.cast_one]
       have hright :
           ∑ j : Fin K, h_step * Real.exp (-B' * ((idx (Fin.natAdd K j) : ℝ) * h_step) ^ β) =
-            ∑ k : Fin K, h_step * Real.exp (-B' * (((k.1 : ℝ) + 1) * h_step) ^ β) := by
+            ∑ k : Fin K, h_step * Real.exp (-B' * (((k.val : ℝ) + 1) * h_step) ^ β) := by
         refine Finset.sum_congr rfl fun k _ ↦ ?_
-        have hidx_eq : idx (Fin.natAdd K k) = k.1 + 1 := by
+        have hidx_eq : idx (Fin.natAdd K k) = k.val + 1 := by
           simp only [idx, Fin.val_natAdd]
           split_ifs with h <;> omega
         rw [hidx_eq, Nat.cast_add, Nat.cast_one]
@@ -692,12 +694,12 @@ private lemma piterbarg_peak_lower_bound {Ω : Type*} [MeasurableSpace Ω] {P : 
     exact hY_ge.trans (le_csSup (isCompact_Icc.image_of_continuousOn
       (hωY.mono (hI_sub2 j))).bddAbove ⟨τ, hτ, rfl⟩)
   let pairs := Finset.univ.filter (fun p : Fin (K + K) × Fin (K + K) ↦ p.1 < p.2)
-  let adj := pairs.filter (fun p : Fin (K + K) × Fin (K + K) ↦ p.2.1 = p.1.1 + 1)
-  let sep := pairs.filter (fun p : Fin (K + K) × Fin (K + K) ↦ p.1.1 + 2 ≤ p.2.1)
+  let adj := pairs.filter (fun p : Fin (K + K) × Fin (K + K) ↦ p.2.val = p.1.val + 1)
+  let sep := pairs.filter (fun p : Fin (K + K) × Fin (K + K) ↦ p.1.val + 2 ≤ p.2.val)
   have hpairs_sub : pairs ⊆ adj ∪ sep := fun p hp ↦ by
-    have hlt : p.1.1 < p.2.1 := (Finset.mem_filter.mp hp).2
+    have hlt : p.1.val < p.2.val := (Finset.mem_filter.mp hp).2
     rw [Finset.mem_union]
-    by_cases heq : p.2.1 = p.1.1 + 1
+    by_cases heq : p.2.val = p.1.val + 1
     · exact Or.inl (Finset.mem_filter.mpr ⟨hp, heq⟩)
     · exact Or.inr (Finset.mem_filter.mpr ⟨hp, by omega⟩)
   have hpairs_split :
@@ -716,18 +718,18 @@ private lemma piterbarg_peak_lower_bound {Ω : Type*} [MeasurableSpace Ω] {P : 
         2 * M * adj_coeff * u ^ (2 / α - 2 / β) * gaussianQ u := by
     have hterm_adj : ∀ p ∈ adj, P.real (E p.1 ∩ E p.2) ≤ adj_coeff * S * gaussianQ u := by
       intro p hp
-      have hp_eq : p.2.1 = p.1.1 + 1 := (Finset.mem_filter.mp hp).2
+      have hp_eq : p.2.val = p.1.val + 1 := (Finset.mem_filter.mp hp).2
       have hI₁_eq : I p.1 = Set.Icc (aJ p.1) (aJ p.1 + Δ) := by
         dsimp [I, aJ, bJ]; congr 1; ring
       have hI₂_eq : I p.2 = Set.Icc (aJ p.1 + Δ) (aJ p.1 + 2 * Δ) := by
-        have hp2 : (p.2.1 : ℝ) = (p.1.1 : ℝ) + 1 := by exact_mod_cast hp_eq
+        have hp2 : (p.2.val : ℝ) = (p.1.val : ℝ) + 1 := by exact_mod_cast hp_eq
         dsimp [I, aJ, bJ]; congr 1 <;> [rw [hp2]; rw [hp2]] <;> ring
       have hI₁₂_sub : Set.Icc (aJ p.1) (aJ p.1 + 2 * Δ) ⊆ Set.Icc (-(2 * δ')) (2 * δ') := by
         intro τ hτ
         have ha1 : -(2 * δ') ≤ aJ p.1 := (hI_sub2 p.1 ⟨le_rfl, (haJ_lt p.1).le⟩).1
         have hb2 : aJ p.1 + 2 * Δ ≤ 2 * δ' := by
           have : aJ p.1 + 2 * Δ = bJ p.2 := by
-            have hp2 : (p.2.1 : ℝ) = (p.1.1 : ℝ) + 1 := by exact_mod_cast hp_eq
+            have hp2 : (p.2.val : ℝ) = (p.1.val : ℝ) + 1 := by exact_mod_cast hp_eq
             dsimp [aJ, bJ]; rw [hp2]; ring
           rw [this]
           exact (hI_sub2 p.2 ⟨(haJ_lt p.2).le, le_rfl⟩).2
@@ -781,33 +783,33 @@ private lemma piterbarg_peak_lower_bound {Ω : Type*} [MeasurableSpace Ω] {P : 
       ∑ p ∈ sep, P.real (E p.1 ∩ E p.2) ≤
         2 * M * sep_coeff * u ^ (2 / α - 2 / β) * gaussianQ u := by
     let φ_sep : Fin (K + K) × Fin (K + K) → Fin (K + K) × ℕ :=
-      fun p ↦ (p.1, p.2.1 - p.1.1 - 2)
+      fun p ↦ (p.1, p.2.val - p.1.val - 2)
     have hφ_inj : Set.InjOn φ_sep sep := by
       intro p hp q hq heq
       have hp_le := (Finset.mem_filter.mp hp).2
       have hq_le := (Finset.mem_filter.mp hq).2
       have h1 : p.1 = q.1 := (Prod.ext_iff.mp heq).1
-      have h2 : p.2.1 - p.1.1 - 2 = q.2.1 - q.1.1 - 2 := (Prod.ext_iff.mp heq).2
+      have h2 : p.2.val - p.1.val - 2 = q.2.val - q.1.val - 2 := (Prod.ext_iff.mp heq).2
       ext
       · exact congrArg Fin.val h1
-      · have h1v : p.1.1 = q.1.1 := congrArg Fin.val h1
+      · have h1v : p.1.val = q.1.val := congrArg Fin.val h1
         omega
     have hφ_sub : sep.image φ_sep ⊆ Finset.univ ×ˢ Finset.range (K + K) := by
       rintro q hq
       obtain ⟨p, hp, rfl⟩ := Finset.mem_image.mp hq
       rw [Finset.mem_product, Finset.mem_range]
       dsimp only [φ_sep]
-      have hp2 : p.2.1 < K + K := p.2.isLt
+      have hp2 : p.2.val < K + K := p.2.isLt
       exact ⟨Finset.mem_univ _, by omega⟩
     let term_sep : ℕ → ℝ := fun m ↦
       C_sep * (S + 1) ^ 2 * Real.exp (-(1 / 8 : ℝ) * (((m : ℝ) + 1) * S) ^ α) * gaussianQ u
-    have hterm_sep : ∀ p ∈ sep, P.real (E p.1 ∩ E p.2) ≤ term_sep (p.2.1 - p.1.1 - 2) := by
+    have hterm_sep : ∀ p ∈ sep, P.real (E p.1 ∩ E p.2) ≤ term_sep (p.2.val - p.1.val - 2) := by
       intro p hp
       have hp_le := (Finset.mem_filter.mp hp).2
-      let k_sep : ℕ := p.2.1 - p.1.1
+      let k_sep : ℕ := p.2.val - p.1.val
       have hk_ge2 : 2 ≤ k_sep := by dsimp [k_sep]; omega
-      have hk1_eq : (k_sep : ℝ) - 1 = ((p.2.1 - p.1.1 - 2 : ℕ) : ℝ) + 1 := by
-        have : k_sep = (p.2.1 - p.1.1 - 2) + 2 := by omega
+      have hk1_eq : (k_sep : ℝ) - 1 = ((p.2.val - p.1.val - 2 : ℕ) : ℝ) + 1 := by
+        have : k_sep = (p.2.val - p.1.val - 2) + 2 := by omega
         rw [this, Nat.cast_add]; ring
       have hAE : E p.1 ∩ E p.2 ≤ᵐ[P]
           {ω | u ≤ sSup ((Ytilde · ω) '' I p.1) ∧ u ≤ sSup ((Ytilde · ω) '' I p.2)} := by
@@ -820,7 +822,7 @@ private lemma piterbarg_peak_lower_bound {Ω : Type*} [MeasurableSpace Ω] {P : 
       have hsep_dist : ∀ s ∈ I p.1, ∀ t ∈ I p.2,
           ((k_sep : ℝ) - 1) * S * u ^ (-(2 / α)) ≤ |t - s| := fun s hs t ht ↦ by
         have hdiff_ge : ((k_sep : ℝ) - 1) * Δ ≤ t - s := by
-          have hk_cast : (k_sep : ℝ) = (p.2.1 : ℝ) - (p.1.1 : ℝ) := by
+          have hk_cast : (k_sep : ℝ) = (p.2.val : ℝ) - (p.1.val : ℝ) := by
             dsimp [k_sep]; rw [Nat.cast_sub (by omega)]
           have h1 : s ≤ bJ p.1 := hs.2
           have h2 : aJ p.2 ≤ t := ht.1
@@ -843,7 +845,7 @@ private lemma piterbarg_peak_lower_bound {Ω : Type*} [MeasurableSpace Ω] {P : 
       rw [show (1 / 2 : ℝ) / 4 = 1 / 8 by norm_num] at hle_Y
       rwa [hk1_eq] at hle_Y
     have hsum_img :
-        ∑ p ∈ sep, term_sep (p.2.1 - p.1.1 - 2) =
+        ∑ p ∈ sep, term_sep (p.2.val - p.1.val - 2) =
           ∑ q ∈ sep.image φ_sep, term_sep q.2 := by
       rw [Finset.sum_image (fun p hp q hq heq ↦ hφ_inj hp hq heq)]
     have htsum_bound :
@@ -869,7 +871,7 @@ private lemma piterbarg_peak_lower_bound {Ω : Type*} [MeasurableSpace Ω] {P : 
       simp only [Finset.sum_product, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
         nsmul_eq_mul, Nat.cast_add]
     calc ∑ p ∈ sep, P.real (E p.1 ∩ E p.2)
-        ≤ ∑ p ∈ sep, term_sep (p.2.1 - p.1.1 - 2) := Finset.sum_le_sum hterm_sep
+        ≤ ∑ p ∈ sep, term_sep (p.2.val - p.1.val - 2) := Finset.sum_le_sum hterm_sep
       _ = ∑ q ∈ sep.image φ_sep, term_sep q.2 := hsum_img
       _ ≤ ∑ q ∈ (Finset.univ : Finset (Fin (K + K))) ×ˢ Finset.range (K + K), term_sep q.2 :=
           Finset.sum_le_sum_of_subset_of_nonneg hφ_sub fun _ _ _ ↦ by

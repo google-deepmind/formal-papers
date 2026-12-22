@@ -66,6 +66,11 @@ vector families, and concrete positive and negative witnesses in `(ZMod 6)^4`.
   `InformationTheory.exists_isMatchingVectorFamily_not_isRestrictedMVF_mod_six`: concrete
   divisor-minimal positive witness, finite-field code witness, and negative witnesses for
   `m = 6`, `n = 4`, `K = 3`.
+
+## References
+
+* Sidhant Saraogi, *Improved Subexponential Upper Bounds for $3$-Restricted Matching Vector
+  Families*, arXiv:2608.27859 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -337,7 +342,7 @@ theorem maxRestrictedMVFSize_le_of_forall {m n r B : ℕ}
   rw [maxRestrictedMVFSize_def]
   by_cases hne : ({K : ℕ | ∃ u v : Fin K → Fin n → ZMod m, IsRestrictedMVF r u v}).Nonempty
   · exact csSup_le hne (fun K ⟨u, v, huv⟩ ↦ hB K u v huv)
-  · rw [Set.not_nonempty_iff_eq_empty.mp hne, csSup_empty]
+  · rw [Set.not_nonempty_iff_eq_empty.mp hne, sSup_empty]
     exact Nat.zero_le B
 
 /-- Trivial exponential upper bound `maxRestrictedMVFSize m n r ≤ m ^ n` for `m ≥ 1`. -/
@@ -723,7 +728,7 @@ theorem ThreeQueryMVCode.isLocallyDecodableCode.{v, u} {m n K N : ℕ} [NeZero m
               change y (M.coordEquiv.symm 0) = x i
               rw [hy, M.encode_apply]
               have hfin1 : ∀ j : Fin K, j = i := fun j ↦
-                Fin.ext (by have := j.2; have := i.2; omega)
+                Fin.ext (by have := j.isLt; have := i.isLt; omega)
               rw [Finset.sum_eq_single i]
               · simp [ZMod.val_zero, pow_zero]
               · intro j _ hji; exact False.elim (hji (hfin1 j))

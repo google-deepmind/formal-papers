@@ -45,6 +45,11 @@ separation witnesses over `Language.ring`.
   `Variety.ModelCat.internalEqRelCongruence`, `Variety.ModelCat.isBarrExact`.
 - `ringVariety`, `twoTorsionFreeRingQuasivariety`, `not_isBarrExact_twoTorsionFreeRingQuasivariety`,
   `exists_nontrivial_variety_isBarrExact`, `exists_nontrivial_quasivariety_regular_not_isBarrExact`.
+
+## References
+
+* Sándor Jenei, *Densification in classes of involutive commutative residuated lattices*,
+  arXiv:2312.05845 (2023) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -422,7 +427,7 @@ private def limitCone {J : Type w} [Category.{w'} J] (F : J ⥤ AlgStructCat.{u,
       π :=
         { app j := ofHom ((Language.Hom.proj L (fun j ↦ (F.obj j : Type w)) j).comp
             (sectionsSub F).subtype.toHom)
-          naturality _ _ f := hom_ext fun x ↦ (x.2 f).symm } }
+          naturality _ _ f := hom_ext fun x ↦ (x.property f).symm } }
   isLimit :=
     { lift c := ofHom
         ⟨fun a ↦ ⟨fun j ↦ (c.π.app j).hom a, fun _ _ f ↦ congr_hom (c.w f) a⟩,
@@ -571,7 +576,7 @@ private def limitCone {J : Type w} [Category.{w'} J] (F : J ⥤ ModelCat.{u, v, 
       π :=
         { app j := ofHom ((Language.Hom.proj L (fun j ↦ (F.obj j : Type w)) j).comp
             (sectionsSub F).subtype.toHom)
-          naturality _ _ f := hom_ext fun x ↦ (x.2 f).symm } }
+          naturality _ _ f := hom_ext fun x ↦ (x.property f).symm } }
   isLimit :=
     { lift c := ofHom
         ⟨fun a ↦ ⟨fun j ↦ (c.π.app j).hom a, fun _ _ f ↦ congr_hom (c.w f) a⟩,
@@ -607,18 +612,18 @@ def explicitPullbackSnd : explicitPullbackObj f g ⟶ B :=
   ofHom ((Language.Hom.snd L A B).comp (explicitPullbackSub f g).subtype.toHom)
 /-- Evaluating `explicitPullbackFst f g` yields the first coordinate. -/
 @[simp, grind =] theorem explicitPullbackFst_apply (p : explicitPullbackObj f g) :
-    (explicitPullbackFst f g).hom p = p.1.1 := rfl
+    (explicitPullbackFst f g).hom p = p.val.1 := rfl
 /-- Evaluating `explicitPullbackSnd f g` yields the second coordinate. -/
 @[simp, grind =] theorem explicitPullbackSnd_apply (p : explicitPullbackObj f g) :
-    (explicitPullbackSnd f g).hom p = p.1.2 := rfl
+    (explicitPullbackSnd f g).hom p = p.val.2 := rfl
 /-- Explicit pullback cone on `explicitPullbackObj f g`. -/
 def explicitPullbackCone : PullbackCone f g :=
-  PullbackCone.mk (explicitPullbackFst f g) (explicitPullbackSnd f g) (hom_ext fun p ↦ p.2)
+  PullbackCone.mk (explicitPullbackFst f g) (explicitPullbackSnd f g) (hom_ext fun p ↦ p.property)
 /-- Limit proof for `explicitPullbackCone f g`. -/
 def explicitPullbackIsLimit : IsLimit (explicitPullbackCone f g) :=
   PullbackCone.IsLimit.mk (W := explicitPullbackObj f g)
     (fst := explicitPullbackFst f g) (snd := explicitPullbackSnd f g)
-    (hom_ext fun (p : explicitPullbackObj f g) ↦ p.2)
+    (hom_ext fun (p : explicitPullbackObj f g) ↦ p.property)
     (fun s ↦ ofHom
       ⟨fun a ↦ ⟨(s.fst.hom a, s.snd.hom a), congr_hom s.condition a⟩,
         fun op x ↦ Subtype.ext (Prod.ext (s.fst.hom.map_fun op x) (s.snd.hom.map_fun op x)),
@@ -710,12 +715,12 @@ theorem le_qCong (Q : L.Quasivariety) (c : L.Congruence M) : c ≤ qCong Q c :=
 theorem qCong_models (Q : L.Quasivariety) (c : L.Congruence M) :
     Q.Models (qCong Q c).Quotient := by
   let S := {d : L.Congruence M | c ≤ d ∧ Q.Models d.Quotient}
-  let φ : M →[L] ∀ d : S, d.1.Quotient := Language.Hom.pi fun d ↦ d.1.quotMk
+  let φ : M →[L] ∀ d : S, d.val.Quotient := Language.Hom.pi fun d ↦ d.val.quotMk
   have hker : qCong Q c = Congruence.ker φ := by
     ext x y
     simp only [qCong_def, Congruence.sInf_rel, Congruence.ker_rel, funext_iff, φ,
       Language.Hom.pi_apply, Congruence.quotMk_eq_iff, Subtype.forall]; rfl
-  exact (Models.pi fun d : S ↦ d.2.2).of_injective ((qCong Q c).lift φ hker.le)
+  exact (Models.pi fun d : S ↦ d.property.2).of_injective ((qCong Q c).lift φ hker.le)
     ((Congruence.injective_lift_iff hker.le).mpr hker)
 /-- Minimality of `qCong Q c`: for `d` with `Q`-quotient, `qCong Q c ≤ d ↔ c ≤ d`. -/
 @[simp, grind =] theorem qCong_le_iff {Q : L.Quasivariety} {c d : L.Congruence M}
@@ -1089,11 +1094,11 @@ def coprodColimitCocone {J : Type (max u w)} (A : J → ModelCat.{u, v, max u w}
         (Congruence.hom_ext (Term.hom_ext fun ⟨j, x⟩ ↦ ModelCat.congr_hom (hm j) x)) q)
 
 /-- `ModelCat.{u, v, max u w} Q` has all `(max u w)`-indexed coproducts. -/
-instance ModelCat.hasCoproducts : HasCoproducts.{max u w} (ModelCat.{u, v, max u w} Q) := fun _ ↦
-  ⟨fun F ↦ by
-    have : HasColimit (Discrete.functor fun j ↦ F.obj ⟨j⟩) := ⟨⟨coprodColimitCocone Q _⟩⟩
-    exact hasColimit_of_iso (F := Discrete.functor fun j ↦ F.obj ⟨j⟩) (G := F)
-      (Discrete.natIso fun ⟨j⟩ ↦ Iso.refl (F.obj ⟨j⟩))⟩
+instance ModelCat.hasCoproducts : HasCoproducts.{max u w} (ModelCat.{u, v, max u w} Q) :=
+  { hasColimitsOfShape_discrete := fun _ ↦ ⟨fun F ↦ by
+      have : HasColimit (Discrete.functor fun j ↦ F.obj ⟨j⟩) := ⟨⟨coprodColimitCocone Q _⟩⟩
+      exact hasColimit_of_iso (F := Discrete.functor fun j ↦ F.obj ⟨j⟩) (G := F)
+        (Discrete.natIso fun ⟨j⟩ ↦ Iso.refl (F.obj ⟨j⟩))⟩ }
 /-- `ModelCat.{u, v, max u w} Q` has coproducts of shape `J` for any `J : Type w`. -/
 instance ModelCat.hasCoproductsOfShape (J : Type w) :
     HasCoproductsOfShape J (ModelCat.{u, v, max u w} Q) :=
@@ -1152,7 +1157,7 @@ theorem isRegularEpi_iff_surjective {Q : L.Quasivariety} {A B : ModelCat.{u, v, 
     have hfs : f ≫ s = e := Cofork.IsColimit.π_desc re.isColimit
     have hsec : s ≫ ι = 𝟙 B :=
       (cancel_epi f).mp (by rw [← Category.assoc, hfs, hfac, Category.comp_id])
-    intro b; obtain ⟨a, ha⟩ := (s.hom b).2; exact ⟨a, ha.trans (congr_hom hsec b)⟩
+    intro b; obtain ⟨a, ha⟩ := (s.hom b).property; exact ⟨a, ha.trans (congr_hom hsec b)⟩
   · let r₁ := explicitPullbackFst f f; let r₂ := explicitPullbackSnd f f
     let e : (Congruence.ker f.hom).Quotient ≃[L] B :=
       Congruence.quotientKerEquivOfSurjective f.hom hf
@@ -1164,7 +1169,7 @@ theorem isRegularEpi_iff_surjective {Q : L.Quasivariety} {A B : ModelCat.{u, v, 
       change (Congruence.ker f.hom).lift s.π.hom (hker s) (e.symm (f.hom x)) = s.π.hom x
       rw [Congruence.quotientKerEquivOfSurjective_symm_apply]; rfl
     exact ⟨⟨{
-      W := explicitPullbackObj f f, left := r₁, right := r₂, w := hom_ext fun p ↦ p.2
+      W := explicitPullbackObj f f, left := r₁, right := r₂, w := hom_ext fun p ↦ p.property
       isColimit := Cofork.IsColimit.mk _ desc hfac fun s m hm ↦ hom_ext fun b ↦ by
         obtain ⟨a, rfl⟩ := hf b; exact (congr_hom hm a).trans (congr_hom (hfac s) a).symm }⟩⟩
 
@@ -1201,7 +1206,7 @@ def internalEqRelCongruence {V : L.Variety} {R X : ModelCat.{u, v, w} V}
             ⟨σ.hom z, (congr_hom hσ₁ z).trans hz₂, (congr_hom hσ₂ z).trans hz₁⟩
           trans := fun ⟨z, hz₁, hz₂⟩ ⟨u, hu₁, hu₂⟩ ↦ by
             obtain ⟨τ, hτ₁, hτ₂⟩ := hr.trans (explicitPullbackFst r₂ r₁) (explicitPullbackSnd r₂ r₁)
-              (hom_ext fun p ↦ p.2)
+              (hom_ext fun p ↦ p.property)
             let p : Quasivariety.ModelCat.explicitPullbackObj r₂ r₁ := ⟨(z, u), hz₂.trans hu₁.symm⟩
             exact ⟨τ.hom p, (congr_hom hτ₁ p).trans hz₁, (congr_hom hτ₂ p).trans hu₂⟩ } }
   fun_equiv' {_} f {_ _} h := by
@@ -1230,7 +1235,7 @@ theorem isBarrExact [L.IsAlgebraic] (V : L.Variety) : IsBarrExact (ModelCat.{u, 
     let u : W ⟶ R := ofHom ((Language.Hom.fst L R R).comp S.subtype.toHom)
     let v : W ⟶ R := ofHom ((Language.Hom.snd L R R).comp S.subtype.toHom)
     have huv : u = v := hr.hom_ext
-      (hom_ext fun p ↦ congrArg Prod.fst p.2) (hom_ext fun p ↦ congrArg Prod.snd p.2)
+      (hom_ext fun p ↦ congrArg Prod.fst p.property) (hom_ext fun p ↦ congrArg Prod.snd p.property)
     exact congr_hom huv ⟨(z₁, z₂), Prod.ext h₁ h₂⟩
   let c := internalEqRelCongruence hr
   let Y : ModelCat.{u, v, w} V := of V c.Quotient ((models_variety X).quotient c)
@@ -1375,11 +1380,13 @@ theorem not_isBarrExact_twoTorsionFreeRingQuasivariety :
     ⟨fun _ _ _ h₁ h₂ ↦ hom_ext fun a ↦ Subtype.ext (Prod.ext (congr_hom h₁ a) (congr_hom h₂ a)),
       ⟨ofHom ⟨fun x ↦ ⟨(x, x), rfl⟩, fun _ _ ↦ rfl, fun {_} r _ _ ↦ isEmptyElim r⟩,
         hom_ext fun _ ↦ rfl, hom_ext fun _ ↦ rfl⟩,
-      ⟨ofHom ⟨fun p ↦ ⟨(p.1.2, p.1.1), p.2.symm⟩, fun _ _ ↦ rfl, fun {_} r _ _ ↦ isEmptyElim r⟩,
+      ⟨ofHom ⟨fun p ↦ ⟨(p.val.2, p.val.1), p.property.symm⟩, fun _ _ ↦ rfl, fun {_} r _ _ ↦
+          isEmptyElim r⟩,
         hom_ext fun _ ↦ rfl, hom_ext fun _ ↦ rfl⟩,
       fun _ a b hab ↦ ⟨ofHom
-        ⟨fun t ↦ ⟨((a.hom t).1.1, (b.hom t).1.2),
-            (a.hom t).2.trans ((congrArg parityHom (congr_hom hab t)).trans (b.hom t).2)⟩,
+        ⟨fun t ↦ ⟨((a.hom t).val.1, (b.hom t).val.2),
+            (a.hom t).property.trans ((congrArg parityHom (congr_hom hab t)).trans
+                (b.hom t).property)⟩,
           fun op x ↦ Subtype.ext (Prod.ext ((a ≫ r₁).hom.map_fun op x) ((b ≫ r₂).hom.map_fun op x)),
           fun {_} r _ _ ↦ isEmptyElim r⟩, hom_ext fun _ ↦ rfl, hom_ext fun _ ↦ rfl⟩⟩
   obtain ⟨Y, f, hkp⟩ := hExact.exists_isKernelPair hRel
@@ -1422,10 +1429,10 @@ theorem not_isBarrExact_twoTorsionFreeRingQuasivariety :
   let m : XX ⟶ R := hkp.lift p₁ p₂ hp
   have hm₁ := congr_hom (hkp.lift_fst p₁ p₂ hp) (ULift.up 1, ULift.up 0)
   have hm₂ := congr_hom (hkp.lift_snd p₁ p₂ hp) (ULift.up 1, ULift.up 0)
-  have hmem : parityHom (m.hom (ULift.up 1, ULift.up 0)).1.1 =
-      parityHom (m.hom (ULift.up 1, ULift.up 0)).1.2 := (m.hom (ULift.up 1, ULift.up 0)).2
-  change (m.hom (ULift.up 1, ULift.up 0)).1.1 = ULift.up 1 at hm₁
-  change (m.hom (ULift.up 1, ULift.up 0)).1.2 = ULift.up 0 at hm₂
+  have hmem : parityHom (m.hom (ULift.up 1, ULift.up 0)).val.1 =
+      parityHom (m.hom (ULift.up 1, ULift.up 0)).val.2 := (m.hom (ULift.up 1, ULift.up 0)).property
+  change (m.hom (ULift.up 1, ULift.up 0)).val.1 = ULift.up 1 at hm₁
+  change (m.hom (ULift.up 1, ULift.up 0)).val.2 = ULift.up 0 at hm₂
   rw [hm₁, hm₂] at hmem
   exact (by decide : ((1 : ℤ) : ZMod 2) ≠ ((0 : ℤ) : ZMod 2)) hmem
 

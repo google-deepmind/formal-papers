@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.RingTheory.HochschildCohomology.Defs
+public import PaperLib.RingTheory.Homological.HochschildCohomology.BimoduleCohomology
 public import TauCeti.Algebra.Homology.DG.Algebra.Cohomology
 public import TauCeti.RingTheory.HochschildCohomology.Coboundary
 
@@ -12,9 +13,10 @@ import Mathlib.Tactic.Ring
 
 This file equips `RingTheory.HochschildComplex R Λ` with the Koszul-signed Hochschild
 differential `RingTheory.hochschildDifferential R Λ`, proves that it defines a differential graded
-`R`-algebra (`RingTheory.isDGAlgebra_hochschildComplex`), and constructs the graded Hochschild
+`R`-algebra (`RingTheory.isDGAlgebra_hochschildComplex`), constructs the graded Hochschild
 cohomology algebra `RingTheory.HochschildCohomology R Λ` along with its degreewise API
-`RingTheory.HochschildCohomologyDeg R Λ n`.
+`RingTheory.HochschildCohomologyDeg R Λ n`, and bridges both to the canonical bimodule cohomology
+`PaperLib.HochschildCohomology.BimoduleCohomology R Λ Λ n`.
 
 ## Sign convention
 
@@ -26,12 +28,15 @@ The degree-`n` differential `hochschildCoboundaryDeg R Λ n` is `(-1) ^ (n + 1)`
 
 * `RingTheory.hochschildCoboundaryDeg`, `RingTheory.hochschildDifferential`: the Hochschild
   differential in degree `n` and on the full complex.
-* `RingTheory.hochschildCoboundariesDeg`: submodule of degree-`n` coboundaries.
+* `RingTheory.hochschildCoboundariesDeg`: submodule of degree-`n` coboundaries, factored onto
+  `PaperLib.HochschildCohomology.BimoduleCoboundaries R Λ Λ n`.
 * `RingTheory.HochschildCohomology`, `RingTheory.hochschildCohomologyGrading`,
   `RingTheory.HochschildCohomologyDeg`: the graded cohomology algebra and its degree-`n` modules.
-* `RingTheory.HochschildCohomology.mkDeg`, `RingTheory.HochschildCohomology.gradingEquivDeg`:
-  homogeneous cohomology classes and identification of the degree-`n` graded piece with
-  `HochschildCohomologyDeg`.
+* `RingTheory.HochschildCohomology.mkDeg`, `RingTheory.HochschildCohomology.gradingEquivDeg`,
+  `RingTheory.HochschildCohomology.degEquivBimoduleCohomology`,
+  `RingTheory.HochschildCohomology.gradingEquivBimoduleCohomology`:
+  homogeneous cohomology classes and identifications with `HochschildCohomologyDeg` and
+  `PaperLib.HochschildCohomology.BimoduleCohomology`.
 
 ## Main results
 
@@ -45,6 +50,11 @@ The degree-`n` differential `hochschildCoboundaryDeg R Λ n` is `(-1) ^ (n + 1)`
   `RingTheory.HochschildCohomology.mkDeg_one`, `RingTheory.HochschildCohomology.mkDeg_cupProduct`,
   `RingTheory.HochschildCohomology.exists_mkDeg_of_mem_grading`,
   `RingTheory.HochschildCohomology.eq_zero_of_mem_grading_negSucc`: homogeneous class API.
+
+## References
+
+* Kai Wang, Guodong Zhou, *A Symmetric Counterexample to the Snashall--Solberg Conjecture*,
+  arXiv:2608.17706 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -138,7 +148,8 @@ theorem hochschildCoboundaryDeg_apply {n : ℕ} (f : HochschildCochain R Λ n)
         (∑ j : Fin n, (-1 : ℤ) ^ (n - (j : ℕ)) • f (Fin.contractNth j.castSucc (· * ·) a)) +
         f (Fin.init a) * a (Fin.last n) := by
   rw [hochschildCoboundaryDeg, LinearMap.smul_apply, LinearMap.comp_apply, LinearMap.comp_apply,
-    LinearEquiv.coe_coe, LinearEquiv.coe_coe, HochschildCochain.linearEquivMultilinear_apply,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap,
+        HochschildCochain.linearEquivMultilinear_apply,
     HochschildCochain.linearEquivMultilinear_symm_apply, HochschildCochain.zsmul_apply,
     HochschildCochain.ofMultilinearMap_apply,
     TauCeti.hochschildBimoduleCoboundary_apply_eq_add_sum_add]
@@ -158,7 +169,7 @@ theorem hochschildCoboundaryDeg_hochschildCoboundaryDeg {n : ℕ}
     hochschildCoboundaryDeg R Λ (n + 1) (hochschildCoboundaryDeg R Λ n f) = 0 := by
   apply HochschildCochain.ext_apply; intro a
   simp only [hochschildCoboundaryDeg, LinearMap.smul_apply, LinearMap.comp_apply,
-    LinearEquiv.coe_coe, HochschildCochain.linearEquivMultilinear_apply,
+    LinearEquiv.coe_toLinearMap, HochschildCochain.linearEquivMultilinear_apply,
     HochschildCochain.linearEquivMultilinear_symm_apply, HochschildCochain.zsmul_apply,
     HochschildCochain.ofMultilinearMap_apply, HochschildCochain.zero_apply]
   have hsmul :
@@ -178,6 +189,31 @@ theorem hochschildCoboundaryDeg_comp (n : ℕ) :
     hochschildCoboundaryDeg R Λ (n + 1) ∘ₗ hochschildCoboundaryDeg R Λ n = 0 :=
   LinearMap.ext hochschildCoboundaryDeg_hochschildCoboundaryDeg
 
+private theorem toMultilinearMap_hochschildCoboundaryDeg {n : ℕ}
+    (f : HochschildCochain R Λ n) :
+    (hochschildCoboundaryDeg R Λ n f).toMultilinearMap =
+      (-1 : ℤ) ^ (n + 1) •
+        TauCeti.hochschildBimoduleCoboundary R Λ Λ n f.toMultilinearMap := by
+  ext a
+  simp [hochschildCoboundaryDeg]
+
+private theorem hochschildCoboundaryDeg_eq_zero_iff_bimodule {n : ℕ}
+    (f : HochschildCochain R Λ n) :
+    hochschildCoboundaryDeg R Λ n f = 0 ↔
+      TauCeti.hochschildBimoduleCoboundary R Λ Λ n f.toMultilinearMap = 0 := by
+  constructor
+  · intro h
+    have h0 := congrArg (((-1 : ℤ) ^ (n + 1)) • ·)
+      (congrArg HochschildCochain.toMultilinearMap h)
+    have hzero : (0 : HochschildCochain R Λ (n + 1)).toMultilinearMap = 0 := rfl
+    rw [toMultilinearMap_hochschildCoboundaryDeg, hzero, smul_zero, smul_smul, ← pow_add,
+      ← two_mul, pow_mul, neg_one_sq, one_pow, one_smul] at h0
+    exact h0
+  · intro h
+    apply HochschildCochain.toMultilinearMap_injective
+    have hzero : (0 : HochschildCochain R Λ (n + 1)).toMultilinearMap = 0 := rfl
+    rw [toMultilinearMap_hochschildCoboundaryDeg, h, smul_zero, hzero]
+
 /-- Coboundary of a degree-zero cochain `x`. -/
 theorem hochschildCoboundaryDeg_constOfIsEmpty (x : Λ) (a : Fin 1 → Λ) :
     hochschildCoboundaryDeg R Λ 0 (HochschildCochain.constOfIsEmpty R Λ x) a =
@@ -189,13 +225,13 @@ theorem hochschildCoboundaryDeg_constOfIsEmpty (x : Λ) (a : Fin 1 → Λ) :
 theorem hochschildCoboundaryDeg_constOfIsEmpty_eq_zero_iff (x : Λ) :
     hochschildCoboundaryDeg R Λ 0 (HochschildCochain.constOfIsEmpty R Λ x) = 0 ↔
       x ∈ Subalgebra.center R Λ := by
-  rw [Subalgebra.mem_center_iff]
-  refine ⟨fun h y ↦ ?_, fun h ↦ ?_⟩
-  · have hy := DFunLike.congr_fun h fun _ ↦ y
-    rw [hochschildCoboundaryDeg_constOfIsEmpty, HochschildCochain.zero_apply, sub_eq_zero] at hy
-    exact hy.symm
-  · apply HochschildCochain.ext_apply; intro a
-    rw [hochschildCoboundaryDeg_constOfIsEmpty, h (a 0), sub_self, HochschildCochain.zero_apply]
+  rw [hochschildCoboundaryDeg_eq_zero_iff_bimodule]
+  have hconst : (HochschildCochain.constOfIsEmpty R Λ x).toMultilinearMap =
+      MultilinearMap.constOfIsEmpty (RingHom.id R) (fun _ : Fin 0 ↦ Λ) x := by
+    ext a; simp
+  rw [hconst, TauCeti.hochschildBimoduleCoboundary_constOfIsEmpty_eq_zero_iff,
+    Subalgebra.mem_center_iff]
+  simp only [smul_eq_mul, op_smul_eq_mul, eq_comm]
 
 /-- Coboundary of a degree-one cochain `φ : Λ →ₗ[R] Λ`. -/
 theorem hochschildCoboundaryDeg_ofSubsingleton (φ : Λ →ₗ[R] Λ) (a : Fin 2 → Λ) :
@@ -209,14 +245,12 @@ theorem hochschildCoboundaryDeg_ofSubsingleton (φ : Λ →ₗ[R] Λ) (a : Fin 2
 theorem hochschildCoboundaryDeg_ofSubsingleton_eq_zero_iff (φ : Λ →ₗ[R] Λ) :
     hochschildCoboundaryDeg R Λ 1 (HochschildCochain.ofSubsingleton R Λ φ) = 0 ↔
       ∀ x y : Λ, φ (x * y) = x * φ y + φ x * y := by
-  refine ⟨fun h x y ↦ ?_, fun h ↦ ?_⟩
-  · have hxy := DFunLike.congr_fun h ![x, y]
-    rw [hochschildCoboundaryDeg_ofSubsingleton, HochschildCochain.zero_apply] at hxy
-    simp only [Matrix.cons_val_zero, Matrix.cons_val_one] at hxy
-    rw [sub_add_eq_add_sub, sub_eq_zero] at hxy
-    exact hxy.symm
-  · apply HochschildCochain.ext_apply; intro a
-    rw [hochschildCoboundaryDeg_ofSubsingleton, h, HochschildCochain.zero_apply]; abel
+  rw [hochschildCoboundaryDeg_eq_zero_iff_bimodule]
+  have hsub : (HochschildCochain.ofSubsingleton R Λ φ).toMultilinearMap =
+      MultilinearMap.ofSubsingleton (RingHom.id R) Λ Λ (0 : Fin 1) φ := by
+    ext a; simp
+  rw [hsub, TauCeti.hochschildBimoduleCoboundary_ofSubsingleton_eq_zero_iff]
+  simp only [smul_eq_mul, op_smul_eq_mul]
 
 /-- The degreewise Hochschild coboundary satisfies the graded Leibniz rule with respect to the cup
 product. -/
@@ -396,27 +430,63 @@ section Cohomology
 
 variable (R Λ : Type*) [CommRing R] [Ring Λ] [Algebra R Λ]
 
-/-- The degree-`n` Hochschild coboundaries: `⊥` in degree `0`, and `LinearMap.range δ^{n-1}` in
-degree `n ≥ 1`. -/
-def hochschildCoboundariesDeg : (n : ℕ) → Submodule R (HochschildCochain R Λ n)
-  | 0 => ⊥
-  | n + 1 => LinearMap.range (hochschildCoboundaryDeg R Λ n)
+variable {R Λ}
+
+/-- A cochain `f` is a `hochschildCoboundaryDeg` cocycle iff `f.toMultilinearMap` lies in
+`PaperLib.HochschildCohomology.BimoduleCocycles R Λ Λ n`. -/
+theorem mem_ker_hochschildCoboundaryDeg_iff {n : ℕ} {f : HochschildCochain R Λ n} :
+    f ∈ LinearMap.ker (hochschildCoboundaryDeg R Λ n) ↔
+      f.toMultilinearMap ∈ PaperLib.HochschildCohomology.BimoduleCocycles R Λ Λ n := by
+  rw [LinearMap.mem_ker, hochschildCoboundaryDeg_eq_zero_iff_bimodule,
+    PaperLib.HochschildCohomology.mem_bimoduleCocycles_iff]
+
+variable (R Λ)
+
+/-- The degree-`n` Hochschild coboundaries, factored onto the canonical bimodule coboundaries
+`PaperLib.HochschildCohomology.BimoduleCoboundaries R Λ Λ n`. -/
+def hochschildCoboundariesDeg (n : ℕ) : Submodule R (HochschildCochain R Λ n) :=
+  (PaperLib.HochschildCohomology.BimoduleCoboundaries R Λ Λ n).comap
+    (HochschildCochain.linearEquivMultilinear R Λ n).toLinearMap
 
 variable {R Λ}
 
-@[simp] theorem hochschildCoboundariesDeg_zero : hochschildCoboundariesDeg R Λ 0 = ⊥ := (rfl)
+/-- A cochain lies in `hochschildCoboundariesDeg` iff its multilinear map lies in
+`PaperLib.HochschildCohomology.BimoduleCoboundaries`. -/
+theorem mem_hochschildCoboundariesDeg_iff {n : ℕ} {f : HochschildCochain R Λ n} :
+    f ∈ hochschildCoboundariesDeg R Λ n ↔
+      f.toMultilinearMap ∈ PaperLib.HochschildCohomology.BimoduleCoboundaries R Λ Λ n := by
+  rw [hochschildCoboundariesDeg, Submodule.mem_comap, LinearEquiv.coe_toLinearMap,
+    HochschildCochain.linearEquivMultilinear_apply]
+
+@[simp] theorem hochschildCoboundariesDeg_zero : hochschildCoboundariesDeg R Λ 0 = ⊥ := by
+  simp [hochschildCoboundariesDeg]
 
 /-- A degree-`(n + 1)` cochain is a coboundary iff it lies in the range of `δ^n`. -/
 theorem mem_hochschildCoboundariesDeg_succ {n : ℕ} {f : HochschildCochain R Λ (n + 1)} :
     f ∈ hochschildCoboundariesDeg R Λ (n + 1) ↔
-      ∃ g : HochschildCochain R Λ n, hochschildCoboundaryDeg R Λ n g = f := LinearMap.mem_range
+      ∃ g : HochschildCochain R Λ n, hochschildCoboundaryDeg R Λ n g = f := by
+  rw [mem_hochschildCoboundariesDeg_iff,
+    PaperLib.HochschildCohomology.mem_bimoduleCoboundaries_succ_iff]
+  constructor
+  · rintro ⟨ψ, hψ⟩
+    refine ⟨(-1 : ℤ) ^ (n + 1) • HochschildCochain.ofMultilinearMap ψ, ?_⟩
+    apply HochschildCochain.toMultilinearMap_injective
+    have hz : ((-1 : ℤ) ^ (n + 1) • HochschildCochain.ofMultilinearMap ψ).toMultilinearMap =
+        (-1 : ℤ) ^ (n + 1) • ψ := by
+      ext a; simp
+    rw [toMultilinearMap_hochschildCoboundaryDeg, hz, map_zsmul, smul_smul, ← pow_add,
+      ← two_mul, pow_mul, neg_one_sq, one_pow, one_smul, hψ]
+  · rintro ⟨g, rfl⟩
+    refine ⟨(-1 : ℤ) ^ (n + 1) • g.toMultilinearMap, ?_⟩
+    rw [toMultilinearMap_hochschildCoboundaryDeg, map_zsmul]
 
-/-- Every degree-`n` coboundary is a degree-`n` cocycle. -/
+/-- Every degree-`n` coboundary is a degree-`n` cocycle, factored onto
+`PaperLib.HochschildCohomology.bimoduleCoboundaries_le_cocycles`. -/
 theorem hochschildCoboundariesDeg_le_ker (n : ℕ) :
-    hochschildCoboundariesDeg R Λ n ≤ LinearMap.ker (hochschildCoboundaryDeg R Λ n) := by
-  cases n with
-  | zero => simp
-  | succ n => exact LinearMap.range_le_ker_iff.2 (hochschildCoboundaryDeg_comp n)
+    hochschildCoboundariesDeg R Λ n ≤ LinearMap.ker (hochschildCoboundaryDeg R Λ n) :=
+  fun _ hf ↦ mem_ker_hochschildCoboundaryDeg_iff.2
+    (PaperLib.HochschildCohomology.bimoduleCoboundaries_le_cocycles R Λ Λ n
+      (mem_hochschildCoboundariesDeg_iff.1 hf))
 
 variable (R Λ)
 
@@ -569,7 +639,8 @@ theorem exists_mkDeg_of_mem_grading (n : ℕ) {x : HochschildCohomology R Λ}
   obtain ⟨f, hfz⟩ := (mem_hochschildGrading_ofNat n).mp hz
   have hf : hochschildCoboundaryDeg R Λ n f = 0 := by
     apply HochschildComplex.of_injective (n + 1)
-    rw [← hochschildDifferential_of, hfz, (isDGAlgebra_hochschildComplex R Λ).mem_cycles.mp z.2,
+    rw [← hochschildDifferential_of, hfz,
+        (isDGAlgebra_hochschildComplex R Λ).mem_cycles.mp z.property,
       map_zero]
   refine ⟨f, hf, ?_⟩
   simp only [mkDeg]; congr 1; exact Subtype.ext hfz
@@ -587,12 +658,12 @@ variable (R Λ)
 private noncomputable def degToGradingHom (n : ℕ) :
     HochschildCohomologyDeg R Λ n →ₗ[R] hochschildCohomologyGrading R Λ (n : ℤ) :=
   Submodule.liftQ _
-    { toFun := fun f ↦ ⟨mkDeg n f.1 f.2, mkDeg_mem_grading n f.1 f.2⟩
-      map_add' := fun f g ↦ Subtype.ext (mkDeg_add n f.2 g.2)
-      map_smul' := fun r f ↦ Subtype.ext (mkDeg_smul n r f.2) }
+    { toFun := fun f ↦ ⟨mkDeg n f.val f.property, mkDeg_mem_grading n f.val f.property⟩
+      map_add' := fun f g ↦ Subtype.ext (mkDeg_add n f.property g.property)
+      map_smul' := fun r f ↦ Subtype.ext (mkDeg_smul n r f.property) }
     fun f hf ↦ by
       rw [LinearMap.mem_ker, Subtype.ext_iff, Submodule.coe_zero]
-      exact (mkDeg_eq_zero_iff n f.1 f.2).mpr hf
+      exact (mkDeg_eq_zero_iff n f.val f.property).mpr hf
 
 private theorem bijective_degToGradingHom (n : ℕ) :
     Function.Bijective (degToGradingHom R Λ n) := by
@@ -602,7 +673,7 @@ private theorem bijective_degToGradingHom (n : ℕ) :
       simp only [LinearMap.mem_ker, degToGradingHom, Submodule.liftQ_apply, LinearMap.coe_mk,
         AddHom.coe_mk, Subtype.ext_iff, ZeroMemClass.coe_zero] at hq
       rw [Submodule.mem_bot, Submodule.Quotient.mk_eq_zero]
-      exact (mkDeg_eq_zero_iff n f.1 f.2).mp hq
+      exact (mkDeg_eq_zero_iff n f.val f.property).mp hq
   · obtain ⟨f, hf, hfx⟩ := exists_mkDeg_of_mem_grading n hx
     exact ⟨Submodule.Quotient.mk ⟨f, hf⟩, Subtype.ext hfx⟩
 
@@ -626,6 +697,114 @@ variable {R Λ}
   change (gradingEquivDeg R Λ n)
     ((gradingEquivDeg R Λ n).symm (Submodule.Quotient.mk ⟨f, hf⟩)) = _
   exact (gradingEquivDeg R Λ n).apply_symm_apply _
+
+variable (R Λ)
+
+/-- Canonical `R`-linear equivalence between degree-`n` cocycles of `hochschildCoboundaryDeg`
+and `PaperLib.HochschildCohomology.BimoduleCocycles R Λ Λ n`. -/
+def cocyclesEquivBimoduleCocycles (n : ℕ) :
+    LinearMap.ker (hochschildCoboundaryDeg R Λ n) ≃ₗ[R]
+      PaperLib.HochschildCohomology.BimoduleCocycles R Λ Λ n :=
+  (HochschildCochain.linearEquivMultilinear R Λ n).ofSubmodules
+    (LinearMap.ker (hochschildCoboundaryDeg R Λ n))
+    (PaperLib.HochschildCohomology.BimoduleCocycles R Λ Λ n) (by
+      rw [Submodule.map_equiv_eq_comap_symm]
+      ext φ
+      simp only [Submodule.mem_comap, LinearEquiv.coe_toLinearMap,
+        HochschildCochain.linearEquivMultilinear_symm_apply, LinearMap.mem_ker,
+        hochschildCoboundaryDeg_eq_zero_iff_bimodule,
+        HochschildCochain.toMultilinearMap_ofMultilinearMap,
+        PaperLib.HochschildCohomology.mem_bimoduleCocycles_iff])
+
+@[simp] theorem coe_cocyclesEquivBimoduleCocycles {n : ℕ}
+    (f : LinearMap.ker (hochschildCoboundaryDeg R Λ n)) :
+    ((cocyclesEquivBimoduleCocycles R Λ n f :
+      PaperLib.HochschildCohomology.BimoduleCocycles R Λ Λ n) :
+        (Fin n → Λ) →ₘₗ[R] Λ) = f.val.toMultilinearMap := by
+  simp [cocyclesEquivBimoduleCocycles]
+
+@[simp] theorem coe_cocyclesEquivBimoduleCocycles_symm {n : ℕ}
+    (φ : PaperLib.HochschildCohomology.BimoduleCocycles R Λ Λ n) :
+    (((cocyclesEquivBimoduleCocycles R Λ n).symm φ :
+      LinearMap.ker (hochschildCoboundaryDeg R Λ n)) : HochschildCochain R Λ n) =
+      HochschildCochain.ofMultilinearMap φ.val := by
+  simp [cocyclesEquivBimoduleCocycles]
+
+/-- Canonical `R`-linear equivalence between `HochschildCohomologyDeg R Λ n` and
+`PaperLib.HochschildCohomology.BimoduleCohomology R Λ Λ n`. -/
+noncomputable def degEquivBimoduleCohomology (n : ℕ) :
+    HochschildCohomologyDeg R Λ n ≃ₗ[R]
+      PaperLib.HochschildCohomology.BimoduleCohomology R Λ Λ n :=
+  LinearEquiv.ofLinearMap
+    (Submodule.liftQ _
+      ((PaperLib.HochschildCohomology.BimoduleCohomology.mk R Λ Λ n).comp
+        (cocyclesEquivBimoduleCocycles R Λ n).toLinearMap)
+      fun f hf ↦ by
+        rw [LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+          PaperLib.HochschildCohomology.BimoduleCohomology.mk_eq_zero_iff,
+          coe_cocyclesEquivBimoduleCocycles]
+        exact mem_hochschildCoboundariesDeg_iff.1 hf)
+    (PaperLib.HochschildCohomology.BimoduleCohomology.desc n
+      ((Submodule.mkQ _).comp
+        (cocyclesEquivBimoduleCocycles R Λ n).symm.toLinearMap)
+      fun φ hφ ↦ by
+        rw [LinearMap.comp_apply, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero,
+          Submodule.mem_comap, Submodule.coe_subtype, LinearEquiv.coe_toLinearMap,
+          mem_hochschildCoboundariesDeg_iff, coe_cocyclesEquivBimoduleCocycles_symm,
+          HochschildCochain.toMultilinearMap_ofMultilinearMap]
+        exact hφ)
+    (PaperLib.HochschildCohomology.BimoduleCohomology.linearMap_ext (LinearMap.ext fun φ ↦ by
+      simp [PaperLib.HochschildCohomology.BimoduleCohomology.desc_mk]))
+    (LinearMap.ext fun q ↦ by
+      induction q using Submodule.Quotient.induction_on with
+      | H f =>
+        simp [PaperLib.HochschildCohomology.BimoduleCohomology.desc_mk])
+
+variable {R Λ}
+
+/-- `degEquivBimoduleCohomology` sends the quotient class of a cocycle `f` to its class in
+`PaperLib.HochschildCohomology.BimoduleCohomology`. -/
+@[simp] theorem degEquivBimoduleCohomology_mk (n : ℕ) (f : HochschildCochain R Λ n)
+    (hf : hochschildCoboundaryDeg R Λ n f = 0) :
+    degEquivBimoduleCohomology R Λ n (Submodule.Quotient.mk ⟨f, hf⟩) =
+      PaperLib.HochschildCohomology.BimoduleCohomology.mk R Λ Λ n
+        (cocyclesEquivBimoduleCocycles R Λ n ⟨f, hf⟩) := by
+  simp [degEquivBimoduleCohomology]
+
+/-- `(degEquivBimoduleCohomology).symm` sends a canonical class in `BimoduleCohomology` to its
+quotient class in `HochschildCohomologyDeg`. -/
+@[simp] theorem degEquivBimoduleCohomology_symm_mk (n : ℕ)
+    (φ : PaperLib.HochschildCohomology.BimoduleCocycles R Λ Λ n) :
+    (degEquivBimoduleCohomology R Λ n).symm
+        (PaperLib.HochschildCohomology.BimoduleCohomology.mk R Λ Λ n φ) =
+      Submodule.Quotient.mk ((cocyclesEquivBimoduleCocycles R Λ n).symm φ) := by
+  refine (degEquivBimoduleCohomology R Λ n).symm_apply_eq.2 ?_
+  have h := degEquivBimoduleCohomology_mk n
+    ((cocyclesEquivBimoduleCocycles R Λ n).symm φ).val
+    ((cocyclesEquivBimoduleCocycles R Λ n).symm φ).property
+  rw [Subtype.coe_eta, LinearEquiv.apply_symm_apply] at h
+  exact h.symm
+
+variable (R Λ)
+
+/-- Canonical `R`-linear equivalence between the degree-`n` graded piece of
+`HochschildCohomology R Λ` and `PaperLib.HochschildCohomology.BimoduleCohomology R Λ Λ n`. -/
+noncomputable def gradingEquivBimoduleCohomology (n : ℕ) :
+    hochschildCohomologyGrading R Λ (n : ℤ) ≃ₗ[R]
+      PaperLib.HochschildCohomology.BimoduleCohomology R Λ Λ n :=
+  (gradingEquivDeg R Λ n).trans (degEquivBimoduleCohomology R Λ n)
+
+variable {R Λ}
+
+/-- `gradingEquivBimoduleCohomology` sends `mkDeg n f hf` to the canonical class in
+`PaperLib.HochschildCohomology.BimoduleCohomology`. -/
+@[simp] theorem gradingEquivBimoduleCohomology_mkDeg (n : ℕ) (f : HochschildCochain R Λ n)
+    (hf : hochschildCoboundaryDeg R Λ n f = 0) :
+    gradingEquivBimoduleCohomology R Λ n ⟨mkDeg n f hf, mkDeg_mem_grading n f hf⟩ =
+      PaperLib.HochschildCohomology.BimoduleCohomology.mk R Λ Λ n
+        (cocyclesEquivBimoduleCocycles R Λ n ⟨f, hf⟩) := by
+  rw [gradingEquivBimoduleCohomology, LinearEquiv.trans_apply, gradingEquivDeg_mkDeg,
+    degEquivBimoduleCohomology_mk]
 
 end HochschildCohomology
 

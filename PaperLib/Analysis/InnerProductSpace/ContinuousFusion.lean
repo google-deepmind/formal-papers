@@ -47,6 +47,11 @@ fusion embeddings for continuous frames and continuous fusion frames over `RCLik
   `stronglyMeasurableSubspace_spanSingletonClosed`,
   `isContinuousFusionBesselWithBound_spanSingletonClosed_iff`,
   `isContinuousFusionFrameWithBounds_spanSingletonClosed_iff`.
+
+## References
+
+* Fakhr-dine Nhari, Mohamed Rossafi, *Continuous relay fusion frame in Hilbert spaces*,
+  arXiv:2212.14708 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

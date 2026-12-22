@@ -1,7 +1,7 @@
 module
 
-public import PaperLib.Analysis.SpecialFunctions.HyperbolicCotangent
 public import Mathlib.Analysis.Complex.ExponentialBounds
+public import Mathlib.Analysis.Complex.Trigonometric
 public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
@@ -12,6 +12,12 @@ This module establishes elementary algebraic, conjugation, and real-part identit
 slit plane `Complex.slitPlane = ℂ \ (-∞, 0]`, together with nonvanishing, ratio, and uniform norm
 bounds for hyperbolic functions (`Complex.sinh`, `Complex.cosh`, `Complex.tanh`, and
 `Complex.coth`) in shifted right half-planes `{z | δ ≤ z.re}` for `δ > 0` and `{z | 1 ≤ z.re}`.
+
+## References
+
+* Deeksha Tomer, Bankim Chandra Mandal, *Dirichlet-Neumann and Neumann-Neumann Waveform
+  Relaxation Methods for PDEs with Time Delay*, arXiv:2408.11171 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 namespace Complex
@@ -302,7 +308,7 @@ private lemma norm_div_le_two_div_one_sub_exp {num den : ℂ} {δ r : ℝ}
 `0 < δ ≤ z.re`. -/
 theorem norm_coth_le_of_re_ge {δ : ℝ} {z : ℂ} (hδ : 0 < δ) (hz : δ ≤ z.re) :
     ‖Complex.coth z‖ ≤ 2 / (1 - Real.exp (-2 * δ)) := by
-  rw [coth_def]
+  rw [coth_eq_cosh_div_sinh]
   exact norm_div_le_two_div_one_sub_exp hδ
     (norm_cosh_le_exp_of_re_nonneg (le_of_lt (lt_of_lt_of_le hδ hz)))
     (half_one_sub_exp_neg_two_mul_le_norm_sinh hz)

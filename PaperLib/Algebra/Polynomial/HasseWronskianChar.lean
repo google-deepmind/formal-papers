@@ -26,8 +26,6 @@ All theorems are proved under standard Lean axioms.
 
 * `Polynomial.hasseWronskian_linearComb`: transforming a polynomial family by an `m × m` scalar
   matrix `A` scales the Hasse Wronskian by `C A.det`.
-* `Polynomial.hasseWronskian_X_pow`: the Hasse Wronskian of the standard monomial basis
-  `1, X, …, X ^ (m - 1)` equals `1` over any commutative ring.
 * `Polynomial.natDegree_hasseWronskian_le_sub`,
   `Polynomial.natDegree_hasseWronskian_le_of_degreeLT`: degree upper bounds for the Hasse
   Wronskian, complementing `Polynomial.natDegree_hasseWronskian_le` from `TauCeti`.
@@ -55,6 +53,8 @@ All theorems are proved under standard Lean axioms.
   Math. Z. **45** (1939), 62–74.
 * T. Muir, *A Treatise on the Theory of Determinants*, revised and enlarged by W. H. Metzler,
   Longmans, Green and Co., 1933.
+* Yeyuan Chen, Zihan Zhang, *Explicit Folded Reed-Solomon and Multiplicity Codes Achieve Relaxed
+  Generalized Singleton Bounds*, arXiv:2408.15925 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -70,26 +70,8 @@ variable {R : Type*} [CommRing R] {m : ℕ}
 /-- Forming scalar linear combinations of a family of polynomials via an `m × m` matrix `A`
 multiplies the Hasse Wronskian by `C A.det`. -/
 theorem hasseWronskian_linearComb (A : Matrix (Fin m) (Fin m) R) (f : Fin m → R[X]) :
-    hasseWronskian (fun j ↦ ∑ r, A r j • f r) = C A.det * hasseWronskian f := by
-  rw [hasseWronskian_def, hasseWronskian_def, mul_comm, RingHom.map_det C A, ← det_mul]
-  refine congrArg det ?_
-  ext1 k j
-  rw [of_apply, Matrix.mul_apply, map_sum]
-  refine sum_congr rfl fun r _ ↦ ?_
-  rw [of_apply, RingHom.mapMatrix_apply, map_apply, map_smul, smul_eq_C_mul, mul_comm]
-
-/-- The Hasse Wronskian of the standard monomial basis `1, X, …, X ^ (m - 1)` is `1` over any
-commutative ring. -/
-theorem hasseWronskian_X_pow :
-    hasseWronskian (fun j : Fin m ↦ (X : R[X]) ^ (j : ℕ)) = 1 := by
-  rw [hasseWronskian_def, det_of_isUpperTriangular]
-  · refine prod_eq_one fun k _ ↦ ?_
-    simp only [of_apply, ← monomial_one_right_eq_X_pow, hasseDeriv_monomial, Nat.sub_self,
-      Nat.choose_self, Nat.cast_one, mul_one, monomial_zero_left, C_1]
-  · intro k l hlk
-    have hlt : (l : ℕ) < (k : ℕ) := hlk
-    simp only [of_apply, ← monomial_one_right_eq_X_pow, hasseDeriv_monomial,
-      Nat.choose_eq_zero_of_lt hlt, Nat.cast_zero, zero_mul, monomial_zero_right]
+    hasseWronskian (fun j ↦ ∑ r, A r j • f r) = C A.det * hasseWronskian f :=
+  hasseWronskian_sum_smul A f
 
 /-- Sharp degree upper bound for the Hasse Wronskian over any commutative ring:
 `(hasseWronskian f).natDegree ≤ (∑ j, (f j).natDegree) - ∑ k : Fin m, (k : ℕ)`. -/
@@ -131,7 +113,8 @@ theorem natDegree_hasseWronskian_le_of_degreeLT {k : ℕ} (f : Fin m → Polynom
       refine sum_le_sum fun j _ ↦ ?_
       rcases eq_or_ne (f j : R[X]) 0 with h0 | h0
       · simp [h0]
-      · exact Nat.le_sub_one_of_lt ((natDegree_lt_iff_degree_lt h0).mpr (mem_degreeLT.mp (f j).2))
+      · exact Nat.le_sub_one_of_lt ((natDegree_lt_iff_degree_lt h0).mpr (mem_degreeLT.mp
+          (f j).property))
     _ = m * (k - 1) := by simp
 
 /-- If every Hasse derivative of order `< m` of `f j` (for `j ∈ s`) is divisible by `q j`, then
@@ -278,7 +261,7 @@ private lemma lt_ringChar_of_degreeLT {K : Type*} [Field K] {k m : ℕ}
     rcases eq_or_ne (g l : K[X]) 0 with hgl | hgl
     · rw [hgl, natDegree_zero]
       exact Nat.pos_of_ne_zero hp0
-    · exact ((natDegree_lt_iff_degree_lt hgl).mpr (mem_degreeLT.mp (g l).2)).trans_le hk'
+    · exact ((natDegree_lt_iff_degree_lt hgl).mpr (mem_degreeLT.mp (g l).property)).trans_le hk'
 
 /-- Over a field `K` with `ringChar K = 0 ∨ k ≤ ringChar K`, any linearly independent family in
 `Polynomial.degreeLT K k` has nonzero Hasse Wronskian. -/
@@ -324,7 +307,7 @@ theorem hasseWronskian_zmod3_example :
   have hW : hasseWronskian (![1, X, X ^ 2] : Fin 3 → (ZMod 3)[X]) ≠ 0 := by
     rw [← hval]
     change hasseWronskian (fun j : Fin 3 ↦ (X : (ZMod 3)[X]) ^ (j : ℕ)) ≠ 0
-    rw [hasseWronskian_X_pow]
+    rw [hasseWronskian_X_pow (ZMod 3) 3]
     exact one_ne_zero
   refine ⟨hW, ?_⟩
   rw [← hval]

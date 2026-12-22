@@ -51,6 +51,12 @@ Convex-hull exactness and cycle-obstruction theory for the pairwise McCormick re
   `Optimization.fourCycleGraph_adj_iff`, `Optimization.fourCycleGraph_eq_cycleGraph`,
   `Optimization.convexHull_bilinearMultigraph_fourCycleGraph_ssubset_mccormickGraphSet`,
   `Optimization.convexHull_bilinearMultigraph_fourCycleGraph_ne_mccormickGraphSet`.
+
+## References
+
+* Gabor Riccardi, Ambrogio Maria Bernardelli, Stefano Gualandi, *Theoretical Perspectives on
+  Jabr-Type Convex Relaxations for AC Optimal Power Flow*, arXiv:2604.00664 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -73,7 +79,7 @@ private lemma exists_unit_weight_of_mem_Icc {l u x : ℝ} (hx : x ∈ Set.Icc l 
 
 private def induceEdgeMap {V : Type*} {G : SimpleGraph V} {S : Set V}
     (e : (G.induce S).edgeSet) : G.edgeSet :=
-  ⟨Sym2.map Subtype.val e.1, by
+  ⟨Sym2.map Subtype.val e.val, by
     rcases e with ⟨e₀, he₀⟩
     induction e₀ using Sym2.ind with
     | _ a b => exact G.mem_edgeSet.mpr ((G.induce S).mem_edgeSet.mp he₀)⟩
@@ -84,17 +90,17 @@ private lemma induceEdgeMap_injective {V : Type*} {G : SimpleGraph V} {S : Set V
 
 private lemma edgeBilinearEval_induceEdgeMap {V : Type*} {G : SimpleGraph V} {S : Set V}
     (x : V → ℝ) (e : (G.induce S).edgeSet) :
-    edgeBilinearEval x (induceEdgeMap e).1 = edgeBilinearEval (x ∘ Subtype.val) e.1 := by
+    edgeBilinearEval x (induceEdgeMap e).val = edgeBilinearEval (x ∘ Subtype.val) e.val := by
   rcases e with ⟨e₀, he₀⟩
   induction e₀ using Sym2.ind with
   | _ a b =>
-    have hmap : (induceEdgeMap (G := G) (S := S) ⟨s(a, b), he₀⟩).1 = s(a.1, b.1) := rfl
+    have hmap : (induceEdgeMap (G := G) (S := S) ⟨s(a, b), he₀⟩).val = s(a.val, b.val) := rfl
     rw [hmap, edgeBilinearEval_mk, edgeBilinearEval_mk]
     rfl
 
 private def boolPiSplitEquiv {V : Type*} [DecidableEq V] (k : V) :
     (V → Bool) ≃ (↑{v : V | v ≠ k} → Bool) × Bool where
-  toFun w := (fun a ↦ w a.1, w k)
+  toFun w := (fun a ↦ w a.val, w k)
   invFun p v := if hv : v = k then p.2 else p.1 ⟨v, hv⟩
   left_inv w := by
     funext v; by_cases hv : v = k
@@ -102,15 +108,15 @@ private def boolPiSplitEquiv {V : Type*} [DecidableEq V] (k : V) :
     · simp [hv]
   right_inv p := by
     ext a
-    · have ha : a.1 ≠ k := a.2
+    · have ha : a.val ≠ k := a.property
       simp [ha]
     · simp
 
 private lemma boolPiSplitEquiv_symm_sub {V : Type*} [DecidableEq V] {k : V}
     (w' : ↑{v : V | v ≠ k} → Bool) (b : Bool) :
-    (fun a : ↑{v : V | v ≠ k} ↦ (boolPiSplitEquiv k).symm (w', b) a.1) = w' := by
+    (fun a : ↑{v : V | v ≠ k} ↦ (boolPiSplitEquiv k).symm (w', b) a.val) = w' := by
   funext a
-  have ha : a.1 ≠ k := a.2
+  have ha : a.val ≠ k := a.property
   simp [boolPiSplitEquiv, ha]
 
 private lemma boolPiSplitEquiv_symm_self {V : Type*} [DecidableEq V] (k : V)
@@ -138,7 +144,7 @@ private lemma induce_mccormick_restrict {V : Type*} {G : SimpleGraph V} {l u : V
       mccormickGraphSet (G.induce S) (l ∘ Subtype.val) (u ∘ Subtype.val) := by
   rw [mem_mccormickGraphSet_iff] at hxy ⊢
   rcases hxy with ⟨hx, hy⟩
-  exact ⟨⟨fun a ↦ hx.1 a.1, fun a ↦ hx.2 a.1⟩, fun a b hab ↦ hy a.1 b.1 hab⟩
+  exact ⟨⟨fun a ↦ hx.1 a.val, fun a ↦ hx.2 a.val⟩, fun a b hab ↦ hy a.val b.val hab⟩
 
 private lemma peel_isolated_weights {V : Type*} [Finite V]
     {G : SimpleGraph V} {l u x : V → ℝ} {y : G.edgeSet → ℝ} (k : V)
@@ -154,7 +160,7 @@ private lemma peel_isolated_weights {V : Type*} [Finite V]
   let κ : Bool → ℝ := fun b ↦ if b then t else 1 - t
   have hκ_nn : ∀ b, 0 ≤ κ b := fun b ↦ by cases b <;> simp [κ] <;> linarith
   have hκ_sum : κ true + κ false = 1 := by simp [κ]
-  refine ⟨fun w ↦ μ (fun a ↦ w a.1) * κ (w k),
+  refine ⟨fun w ↦ μ (fun a ↦ w a.val) * κ (w k),
     fun w ↦ mul_nonneg (hμ_nn _) (hκ_nn _), ?_, fun i ↦ ?_, fun e ↦ ?_⟩
   · rw [sum_boolPiSplit k, ← hμ_sum]
     refine Finset.sum_congr rfl fun w' _ ↦ ?_
@@ -165,10 +171,10 @@ private lemma peel_isolated_weights {V : Type*} [Finite V]
     · subst hik
       rw [sum_boolPiSplit i]
       have hstep : ∀ w' : ↑{v : V | v ≠ i} → Bool,
-          (μ fun a ↦ (boolPiSplitEquiv i).symm (w', true) a.1) *
+          (μ fun a ↦ (boolPiSplitEquiv i).symm (w', true) a.val) *
             κ ((boolPiSplitEquiv i).symm (w', true) i) *
             (if (boolPiSplitEquiv i).symm (w', true) i then u i else l i) +
-          (μ fun a ↦ (boolPiSplitEquiv i).symm (w', false) a.1) *
+          (μ fun a ↦ (boolPiSplitEquiv i).symm (w', false) a.val) *
             κ ((boolPiSplitEquiv i).symm (w', false) i) *
             (if (boolPiSplitEquiv i).symm (w', false) i then u i else l i) =
           μ w' * x i := fun w' ↦ by
@@ -197,8 +203,8 @@ private lemma peel_isolated_weights {V : Type*} [Finite V]
       have he_eq : (⟨s(i, j), he₀⟩ : G.edgeSet) = induceEdgeMap e' := rfl
       rw [he_eq, hμ_y e', sum_boolPiSplit k]
       refine Finset.sum_congr rfl fun w' _ ↦ ?_
-      have hmap : (induceEdgeMap e').1 = s(i, j) := rfl
-      have he'1 : e'.1 = s(⟨i, hik⟩, ⟨j, hjk⟩) := rfl
+      have hmap : (induceEdgeMap e').val = s(i, j) := rfl
+      have he'1 : e'.val = s(⟨i, hik⟩, ⟨j, hjk⟩) := rfl
       rw [hmap, he'1]
       simp only [edgeBilinearEval_mk, boolPiSplitEquiv_symm_sub, boolPiSplitEquiv_symm_self,
         boolPiSplitEquiv_symm_ne hik, boolPiSplitEquiv_symm_ne hjk, Function.comp_apply]
@@ -210,11 +216,11 @@ private lemma peel_leaf_weights_with_kernel {V : Type*} [Fintype V] [DecidableEq
     (hadj : G.Adj h k) (huniq : ∀ v, G.Adj k v → v = h)
     {μ : (↑{v : V | v ≠ k} → Bool) → ℝ} (hμ_nn : ∀ w', 0 ≤ μ w') (hμ_sum : ∑ w', μ w' = 1)
     (hμ_x : ∀ a : ↑{v : V | v ≠ k},
-      x a.1 = ∑ w', μ w' * (if w' a then u a.1 else l a.1))
+      x a.val = ∑ w', μ w' * (if w' a then u a.val else l a.val))
     (hμ_y : ∀ e' : (G.induce {v : V | v ≠ k}).edgeSet,
       y (induceEdgeMap e') =
         ∑ w', μ w' *
-          edgeBilinearEval (fun a : ↑{v : V | v ≠ k} ↦ if w' a then u a.1 else l a.1) e'.1)
+          edgeBilinearEval (fun a : ↑{v : V | v ≠ k} ↦ if w' a then u a.val else l a.val) e'.val)
     (κ : Bool → Bool → ℝ) (hκ_nn : ∀ bh bk, 0 ≤ κ bh bk) (hκ_sum : ∀ bh, κ bh true + κ bh false = 1)
     (hxk : x k = ∑ w', μ w' * (κ (w' ⟨h, hadj.ne⟩) true * u k + κ (w' ⟨h, hadj.ne⟩) false * l k))
     (hyhk : y ⟨s(h, k), G.mem_edgeSet.mpr hadj⟩ =
@@ -223,7 +229,7 @@ private lemma peel_leaf_weights_with_kernel {V : Type*} [Fintype V] [DecidableEq
     HasMultigraphVertexWeights G l u x y := by
   have hhk : h ≠ k := hadj.ne
   rw [hasMultigraphVertexWeights_iff]
-  refine ⟨fun w ↦ μ (fun a ↦ w a.1) * κ (w h) (w k),
+  refine ⟨fun w ↦ μ (fun a ↦ w a.val) * κ (w h) (w k),
     fun w ↦ mul_nonneg (hμ_nn _) (hκ_nn _ _), ?_, fun i ↦ ?_, fun e ↦ ?_⟩
   · rw [sum_boolPiSplit k, ← hμ_sum]
     refine Finset.sum_congr rfl fun w' _ ↦ ?_
@@ -276,8 +282,8 @@ private lemma peel_leaf_weights_with_kernel {V : Type*} [Fintype V] [DecidableEq
           have he_eq : (⟨s(i, j), he₀⟩ : G.edgeSet) = induceEdgeMap e' := rfl
           rw [he_eq, hμ_y e', sum_boolPiSplit k]
           refine Finset.sum_congr rfl fun w' _ ↦ ?_
-          have hmap : (induceEdgeMap e').1 = s(i, j) := rfl
-          have he'1 : e'.1 = s(⟨i, hik⟩, ⟨j, hjk⟩) := rfl
+          have hmap : (induceEdgeMap e').val = s(i, j) := rfl
+          have he'1 : e'.val = s(⟨i, hik⟩, ⟨j, hjk⟩) := rfl
           rw [hmap, he'1]
           simp only [edgeBilinearEval_mk, boolPiSplitEquiv_symm_sub, boolPiSplitEquiv_symm_self,
             boolPiSplitEquiv_symm_ne hhk, boolPiSplitEquiv_symm_ne hik,
@@ -291,11 +297,11 @@ private lemma peel_leaf_weights_eq {V : Type*} [Fintype V] [DecidableEq V]
     (hadj : G.Adj h k) (huniq : ∀ v, G.Adj k v → v = h) (heq_h : l h = u h)
     {μ : (↑{v : V | v ≠ k} → Bool) → ℝ} (hμ_nn : ∀ w', 0 ≤ μ w') (hμ_sum : ∑ w', μ w' = 1)
     (hμ_x : ∀ a : ↑{v : V | v ≠ k},
-      x a.1 = ∑ w', μ w' * (if w' a then u a.1 else l a.1))
+      x a.val = ∑ w', μ w' * (if w' a then u a.val else l a.val))
     (hμ_y : ∀ e' : (G.induce {v : V | v ≠ k}).edgeSet,
       y (induceEdgeMap e') =
         ∑ w', μ w' *
-          edgeBilinearEval (fun a : ↑{v : V | v ≠ k} ↦ if w' a then u a.1 else l a.1) e'.1)
+          edgeBilinearEval (fun a : ↑{v : V | v ≠ k} ↦ if w' a then u a.val else l a.val) e'.val)
     {α : Bool × Bool → ℝ} (hα_nn : ∀ c, 0 ≤ α c) (hα_sum : ∑ c, α c = 1)
     (hα_xk : x k = ∑ c, α c * (if c.2 then u k else l k))
     (hα_y : y ⟨s(h, k), G.mem_edgeSet.mpr hadj⟩ =
@@ -482,7 +488,7 @@ theorem IsAcyclic.convexHull_bilinearMultigraph_eq_mccormickGraphSet
     · have : IsEmpty W := Fintype.card_eq_zero_iff.mp hn
       rw [hasMultigraphVertexWeights_iff]
       refine ⟨fun _ ↦ 1, fun _ ↦ zero_le_one, by simp, fun i ↦ isEmptyElim i, fun e ↦ ?_⟩
-      exact False.elim (Sym2.ind (fun a _ ↦ isEmptyElim a) e.1)
+      exact False.elim (Sym2.ind (fun a _ ↦ isEmptyElim a) e.val)
     · have : Nonempty W := Fintype.card_pos_iff.mp (hn ▸ hn_pos)
       obtain ⟨k, hdeg⟩ := hH.exists_degree_le_one
       have hcard_lt : Fintype.card ↑{v : W | v ≠ k} < n := by
@@ -490,13 +496,13 @@ theorem IsAcyclic.convexHull_bilinearMultigraph_eq_mccormickGraphSet
         refine Fintype.card_lt_of_injective_not_surjective
           (Subtype.val : ↑{v : W | v ≠ k} → W) Subtype.val_injective fun hsurj ↦ ?_
         obtain ⟨a, ha⟩ := hsurj k
-        exact a.2 ha
+        exact a.property ha
       have hIH : HasMultigraphVertexWeights (H.induce {v : W | v ≠ k})
           (lo ∘ Subtype.val) (hi ∘ Subtype.val) (x ∘ Subtype.val)
           (fun e ↦ y (induceEdgeMap e)) :=
         ih (Fintype.card ↑{v : W | v ≠ k}) hcard_lt (H.induce {v : W | v ≠ k})
           (hH.induce {v : W | v ≠ k}) rfl (lo ∘ Subtype.val) (hi ∘ Subtype.val)
-          (fun a ↦ hlo a.1) (x ∘ Subtype.val) (fun e ↦ y (induceEdgeMap e))
+          (fun a ↦ hlo a.val) (x ∘ Subtype.val) (fun e ↦ y (induceEdgeMap e))
           (induce_mccormick_restrict hxy {v : W | v ≠ k})
       rw [mem_mccormickGraphSet_iff] at hxy
       have hdeg_cases : H.degree k = 0 ∨ H.degree k = 1 := by omega
@@ -538,13 +544,13 @@ theorem convexHull_bilinearMultigraph_induce_eq_mccormickGraphSet
       mccormickGraphSet (G.induce S) (l ∘ Subtype.val) (u ∘ Subtype.val) := by
   classical
   refine Set.Subset.antisymm
-    (convexHull_bilinearMultigraph_subset_mccormickGraphSet fun a ↦ hlu a.1) ?_
+    (convexHull_bilinearMultigraph_subset_mccormickGraphSet fun a ↦ hlu a.val) ?_
   rintro ⟨x', y'⟩ hxy'
   rw [mem_mccormickGraphSet_iff] at hxy'
   let x : V → ℝ := fun i ↦ if hi : i ∈ S then x' ⟨i, hi⟩ else l i
   let y : G.edgeSet → ℝ := fun e ↦
     if h : ∃ e' : (G.induce S).edgeSet, induceEdgeMap e' = e then y' h.choose
-    else edgeBilinearEval x e.1
+    else edgeBilinearEval x e.val
   have hx_mem : x ∈ Set.Icc l u :=
     ⟨fun i ↦ by
       dsimp only [x]
@@ -577,10 +583,10 @@ theorem convexHull_bilinearMultigraph_induce_eq_mccormickGraphSet
         rintro ⟨⟨e₀, he₀⟩, heq⟩
         induction e₀ using Sym2.ind with
         | _ a b =>
-          have hsym : s(a.1, b.1) = s(i, j) := congrArg Subtype.val heq
+          have hsym : s(a.val, b.val) = s(i, j) := congrArg Subtype.val heq
           rcases Sym2.eq_iff.mp hsym with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-          · exact hijS ⟨a.2, b.2⟩
-          · exact hijS ⟨b.2, a.2⟩
+          · exact hijS ⟨a.property, b.property⟩
+          · exact hijS ⟨b.property, a.property⟩
       have hy_mul : y ⟨s(i, j), G.mem_edgeSet.mpr hij⟩ = x i * x j := by
         simp only [y, hno, ↓reduceDIte, edgeBilinearEval_mk]
       rw [hy_mul]
@@ -602,7 +608,7 @@ theorem convexHull_bilinearMultigraph_induce_eq_mccormickGraphSet
     rw [mem_bilinearMultigraph_iff] at hzw ⊢
     rcases hzw with ⟨hz, hw⟩
     dsimp only at hw
-    refine ⟨⟨fun a ↦ hz.1 a.1, fun a ↦ hz.2 a.1⟩, fun e' ↦ ?_⟩
+    refine ⟨⟨fun a ↦ hz.1 a.val, fun a ↦ hz.2 a.val⟩, fun e' ↦ ?_⟩
     simp only [res, LinearMap.coe_mk, AddHom.coe_mk]
     rw [hw (induceEdgeMap e'), edgeBilinearEval_induceEdgeMap]
   have hmem_img : (x', y') ∈ res '' convexHull ℝ (bilinearMultigraph G l u) :=
@@ -699,7 +705,7 @@ theorem convexHull_bilinearMultigraph_fourCycleGraph_ssubset_mccormickGraphSet
     Sym2.lift ⟨fun i j ↦ (l i * u j + u i * l j) / 2, fun i j ↦ by ring⟩
   let yHi : Sym2 (Fin 4) → ℝ :=
     Sym2.lift ⟨fun i j ↦ (l i * l j + u i * u j) / 2, fun i j ↦ by ring⟩
-  let y₀ : fourCycleGraph.edgeSet → ℝ := fun e ↦ if e.1 = s(3, 0) then yLo e.1 else yHi e.1
+  let y₀ : fourCycleGraph.edgeSet → ℝ := fun e ↦ if e.val = s(3, 0) then yLo e.val else yHi e.val
   have hmc : (x₀, y₀) ∈ mccormickGraphSet fourCycleGraph l u := by
     rw [mem_mccormickGraphSet_iff_isMcCormickPair hlu]
     refine ⟨⟨fun i ↦ by dsimp [x₀]; linarith [hlu i],
@@ -777,10 +783,10 @@ theorem convexHull_bilinearMultigraph_fourCycleGraph_ssubset_mccormickGraphSet
         (mul_nonneg h3.1 (by linarith)))
     linarith
   have hle : L (x₀, y₀) ≤ 0 := convexHull_min hH_sub hH_conv hmc
-  have he01 : e01.1 ≠ s(3, 0) := by decide
-  have he12 : e12.1 ≠ s(3, 0) := by decide
-  have he23 : e23.1 ≠ s(3, 0) := by decide
-  have he30 : e30.1 = s(3, 0) := rfl
+  have he01 : e01.val ≠ s(3, 0) := by decide
+  have he12 : e12.val ≠ s(3, 0) := by decide
+  have he23 : e23.val ≠ s(3, 0) := by decide
+  have he30 : e30.val = s(3, 0) := rfl
   have hz_hi : ∀ i j, z x₀ i j ((l i * l j + u i * u j) / 2) = 1 / 2 := fun i j ↦ by
     have hdi := (hd i).ne'; have hdj := (hd j).ne'
     dsimp [z, x₀]; field_simp [hdi, hdj]; ring

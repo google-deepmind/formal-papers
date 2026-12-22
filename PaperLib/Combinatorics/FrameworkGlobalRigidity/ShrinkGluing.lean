@@ -110,28 +110,28 @@ theorem isMConnected_deleteEdges_of_shrink_gluing [Fintype V] [DecidableEq V]
         rw [card_neighborFinset_eq_degree]
         change 1 < ((G.addEdge p q).induce (B : Set V)).degree ⟨u, huB⟩; omega
       obtain ⟨w₁, hw₁, w₂, hw₂, hne12⟩ := Finset.one_lt_card.mp hgt
-      have h1 : Gp.Adj u w₁.1 := ((Gp.induce (B : Set V)).mem_neighborFinset _ _).mp hw₁
-      have h2 : Gp.Adj u w₂.1 := ((Gp.induce (B : Set V)).mem_neighborFinset _ _).mp hw₂
-      by_cases heq1 : s(u, w₁.1) = s(p, q)
-      · have hne2 : s(u, w₂.1) ≠ s(p, q) := by
+      have h1 : Gp.Adj u w₁.val := ((Gp.induce (B : Set V)).mem_neighborFinset _ _).mp hw₁
+      have h2 : Gp.Adj u w₂.val := ((Gp.induce (B : Set V)).mem_neighborFinset _ _).mp hw₂
+      by_cases heq1 : s(u, w₁.val) = s(p, q)
+      · have hne2 : s(u, w₂.val) ≠ s(p, q) := by
           intro heq2; rw [← heq1] at heq2; simp only [Sym2.eq_iff] at heq2
           rcases heq2 with ⟨_, h⟩ | ⟨h1', _⟩
           · exact hne12 (Subtype.ext h.symm)
           · exact h1.ne h1'
-        refine ⟨w₂.1, ?_⟩
+        refine ⟨w₂.val, ?_⟩
         rw [deleteEdges_adj, Set.mem_singleton_iff]
-        exact ⟨((G.addEdge_adj p q u w₂.1).mp h2).resolve_right (fun ⟨_, h⟩ ↦ hne2 h), hne2⟩
-      · refine ⟨w₁.1, ?_⟩
+        exact ⟨((G.addEdge_adj p q u w₂.val).mp h2).resolve_right (fun ⟨_, h⟩ ↦ hne2 h), hne2⟩
+      · refine ⟨w₁.val, ?_⟩
         rw [deleteEdges_adj, Set.mem_singleton_iff]
-        exact ⟨((G.addEdge_adj p q u w₁.1).mp h1).resolve_right (fun ⟨_, h⟩ ↦ heq1 h), heq1⟩
+        exact ⟨((G.addEdge_adj p q u w₁.val).mp h1).resolve_right (fun ⟨_, h⟩ ↦ heq1 h), heq1⟩
     · have huS : u ∈ S := mem_shrinkSet.mpr (Or.inl huB)
       obtain ⟨w, hw⟩ := hH2.2 ⟨u, huS⟩
-      have huw : G.Adj u w.1 :=
+      have huw : G.Adj u w.val :=
         (shrinkGraph_adj_of_mem_compl hpB hqB hzB (Finset.mem_compl.mpr huB)).mp hw
-      have hne_pq : s(u, w.1) ≠ s(p, q) := fun heq ↦ by
+      have hne_pq : s(u, w.val) ≠ s(p, q) := fun heq ↦ by
         simp only [Sym2.eq_iff] at heq
         rcases heq with ⟨rfl, _⟩ | ⟨rfl, _⟩ <;> exact huB (by assumption)
-      exact ⟨w.1, deleteEdges_adj.mpr ⟨huw, hne_pq⟩⟩
+      exact ⟨w.val, deleteEdges_adj.mpr ⟨huw, hne_pq⟩⟩
   rw [isMConnected_iff_rk_add_ge hV4 hno]
   -- Rank lifting helpers between G3, H₁ = Gp[B], and H₂ = G3[S]
   let M := G3.rigidityMatroid 2
@@ -193,7 +193,8 @@ theorem isMConnected_deleteEdges_of_shrink_gluing [Fintype V] [DecidableEq V]
       · rintro ⟨heHW, hnotX⟩
         have hfe : f e ∈ (G₀.edgeFinsetOn W : Set (Sym2 V)) := by
           induction e using Sym2.inductionOn with
-          | _ a b => exact Finset.mem_coe.mpr (edgeFinsetOn_mk_mem.mpr ⟨heHW, a.2, b.2⟩)
+          | _ a b =>
+            exact Finset.mem_coe.mpr (edgeFinsetOn_mk_mem.mpr ⟨heHW, a.property, b.property⟩)
         rw [← hU] at hfe; exact hfe.resolve_left hnotX
       · intro heY; exact ⟨hYsub heY, fun heX ↦ Set.disjoint_left.mp hdisj heX heY⟩
     have hcardW : Fintype.card ↥(W : Set V) = W.card :=
@@ -367,7 +368,8 @@ theorem isMConnected_deleteEdges_of_shrink_gluing [Fintype V] [DecidableEq V]
       obtain ⟨u, huB, hupq⟩ : ∃ u ∈ B, u ∉ ({p, q} : Finset V) :=
         ⟨z, hzB, by simp [hpz.symm, hqz.symm]⟩
       obtain ⟨w, huw⟩ := hH1.2 ⟨u, huB⟩
-      refine ⟨s(u, w.1), Finset.mem_coe.mpr (edgeFinsetOn_mk_mem.mpr ⟨huw, huB, w.2⟩), ?_⟩
+      refine ⟨s(u, w.val),
+        Finset.mem_coe.mpr (edgeFinsetOn_mk_mem.mpr ⟨huw, huB, w.property⟩), ?_⟩
       intro heq; rw [Set.mem_singleton_iff, Sym2.eq_iff] at heq
       rcases heq with ⟨rfl, _⟩ | ⟨rfl, _⟩ <;> exact hupq (by simp)
     have hge := hM_induce hGp_le_G3 hH1 EB_no {s(p, q)} Set.sdiff_subset
@@ -1175,14 +1177,14 @@ theorem not_isMAdm_of_isMinMConnExcept_delete [DecidableEq V] {G : SimpleGraph V
   have hor_eq : G'.oneReduce a x y = K.oneReduce a x y := by
     ext u v
     simp only [oneReduce_adj, G', K, deleteEdges_adj, Set.mem_singleton_iff]
-    have hu_ab : s(u.1, v.1) ≠ s(a, b) := fun h ↦ by
+    have hu_ab : s(u.val, v.val) ≠ s(a, b) := fun h ↦ by
       simp only [Sym2.eq_iff] at h; rcases h with ⟨h, _⟩ | ⟨_, h⟩
-      · exact u.2 h
-      · exact v.2 h
-    have hu_az : s(u.1, v.1) ≠ s(a, z) := fun h ↦ by
+      · exact u.property h
+      · exact v.property h
+    have hu_az : s(u.val, v.val) ≠ s(a, z) := fun h ↦ by
       simp only [Sym2.eq_iff] at h; rcases h with ⟨h, _⟩ | ⟨_, h⟩
-      · exact u.2 h
-      · exact v.2 h
+      · exact u.property h
+      · exact v.property h
     simp [hu_ab, hu_az]
   have hG'_M : G'.IsMConnected :=
     isMConnected_of_oneReduce hdegG' haxG' hayG' hxy (hor_eq.symm ▸ hK1)
@@ -1224,7 +1226,7 @@ theorem isThreeAdmM_of_delete_isMinMConnExcept [DecidableEq V] {G : SimpleGraph 
           · exact hab
           · exact hab.symm
       · intro h
-        by_cases heq : s(u.1, v.1) = s(a, b)
+        by_cases heq : s(u.val, v.val) = s(a, b)
         · exact Or.inr ⟨h.ne, heq⟩
         · exact Or.inl ⟨h, heq⟩
     have hwaG : G.Adj w a := by
@@ -1256,7 +1258,7 @@ theorem isThreeAdmM_of_delete_isMinMConnExcept [DecidableEq V] {G : SimpleGraph 
             · exact hazG
             · exact hazG.symm
         · intro h
-          by_cases heq : s(u.1, v.1) = s(a, z)
+          by_cases heq : s(u.val, v.val) = s(a, z)
           · exact Or.inr ⟨h.ne, heq⟩
           · exact Or.inl ⟨h, heq⟩
       have hwaG' : G'.Adj w a := deleteEdges_adj.mpr ⟨hwaG, fun h ↦ by
@@ -1292,14 +1294,14 @@ theorem isThreeAdmM_of_delete_isMinMConnExcept [DecidableEq V] {G : SimpleGraph 
       rw [hK1_eq]
       intro u v huv
       exact (oneReduce_adj G w a z u v).mpr (Or.inl huv)
-    exact ⟨a, z, ⟨hdegG, hwaG, hwzG, haz_ne, hnot_az, hK1M.of_le hle⟩, hK1_3.of_le hle⟩
+    exact ⟨a, z, ⟨hdegG, hwaG, hwzG, haz_ne, hnot_az, hK1M.of_le hle⟩, hK1_3.mono hle⟩
   · -- ¬ G.Adj x y, so K.oneReduce w x y ≤ G.oneReduce w x y directly!
     have hle : K.oneReduce w x y ≤ G.oneReduce w x y := by
       intro u v huv
       rcases (oneReduce_adj K w x y u v).mp huv with hK | hadd
       · exact (oneReduce_adj G w x y u v).mpr (Or.inl (G.deleteEdges_le _ hK))
       · exact (oneReduce_adj G w x y u v).mpr (Or.inr hadd)
-    exact ⟨x, y, ⟨hdegG, hwxG, hwyG, hxy, hxyG, hK1M.of_le hle⟩, hK1_3.of_le hle⟩
+    exact ⟨x, y, ⟨hdegG, hwxG, hwyG, hxy, hxyG, hK1M.of_le hle⟩, hK1_3.mono hle⟩
 
 end MAdmissibility
 

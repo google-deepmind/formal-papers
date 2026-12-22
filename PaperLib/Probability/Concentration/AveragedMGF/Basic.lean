@@ -67,6 +67,12 @@ built on `Matrix.weightedNorm` (`PaperLib.Analysis.Matrix.WeightedNorm`):
   `ProbabilityTheory.weightedSphericalAMGF_eq_of_weightedNorm_eq`,
   `ProbabilityTheory.weightedSphericalAMGF_le_of_weightedNorm_le`,
   `ProbabilityTheory.deriv_sphericalAMGFKernel_mul_add_two_mul_deriv2_eq`.
+
+## References
+
+* Zishun Liu, Liqian Ma, Hongzhe Yu, Yongxin Chen, *Concentration of Stochastic System
+  Trajectories with Time-varying Contraction Conditions*, arXiv:2604.01403 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -504,7 +510,7 @@ lemma sphereMomentCoeff_nonneg (d k : ℕ) : 0 ≤ sphereMomentCoeff d k := by
 private lemma abs_coord_le_one_of_mem_sphere {d : ℕ} (hd : 0 < d)
     (l : Metric.sphere (0 : EuclideanSpace ℝ (Fin d)) 1) :
     |(l : EuclideanSpace ℝ (Fin d)) ⟨0, hd⟩| ≤ 1 := by
-  have h1 : ‖(l : EuclideanSpace ℝ (Fin d))‖ = 1 := mem_sphere_zero_iff_norm.mp l.2
+  have h1 : ‖(l : EuclideanSpace ℝ (Fin d))‖ = 1 := mem_sphere_zero_iff_norm.mp l.property
   simpa only [Real.norm_eq_abs, h1] using
     PiLp.norm_apply_le (l : EuclideanSpace ℝ (Fin d)) ⟨0, hd⟩
 
@@ -724,7 +730,7 @@ theorem weightedSphericalAMGF_eq_sphericalAMGFKernel_weightedNorm {ι : Type*} [
     have : IsEmpty ι := Fintype.card_eq_zero_iff.mp h0
     have hsub : Subsingleton (EuclideanSpace ℝ ι) := inferInstance
     have hzero : uniformSphereMeasure (EuclideanSpace ℝ ι) = 0 := Subsingleton.elim _ _
-    simp [weightedSphericalAMGF_def, sphericalAMGF_def, hzero, sphericalAMGFKernel_def]
+    simp [weightedSphericalAMGF_def, sphericalAMGF_def, sphericalAMGFKernel_def]
 
 /-- `weightedSphericalAMGF` expressed via `sphericalAMGFKernel` in terms of
 `⟪x, M.toEuclideanLin x⟫_ℝ` for positive semidefinite `M`. -/
@@ -1218,12 +1224,13 @@ theorem deriv_sphericalAMGFKernel_mul_add_two_mul_deriv2_eq {d : ℕ} (hd : 0 < 
   let F₂ : ℝ → Metric.sphere (0 : E) 1 → ℝ :=
     fun s l ↦ (lam * ⟪(l : E), u⟫_ℝ) ^ 2 * Real.exp (lam * ⟪(l : E), x + s • u⟫_ℝ)
   have h_inner_u (l : Metric.sphere (0 : E) 1) : |⟪(l : E), u⟫_ℝ| ≤ ‖u‖ := by
-    simpa [mem_sphere_zero_iff_norm.mp l.2] using abs_real_inner_le_norm (l : E) u
+    simpa [mem_sphere_zero_iff_norm.mp l.property] using abs_real_inner_le_norm (l : E) u
   have h_inner_xsu {s : ℝ} (hs : s ∈ Metric.ball (0 : ℝ) 1) (l : Metric.sphere (0 : E) 1) :
       |lam * ⟪(l : E), x + s • u⟫_ℝ| ≤ |lam| * (‖x‖ + ‖u‖) := by
     have hs1 : |s| ≤ 1 := (mem_ball_zero_iff.mp hs).le.trans (by simp)
     have h1 : |⟪(l : E), x + s • u⟫_ℝ| ≤ ‖x + s • u‖ := by
-      simpa [mem_sphere_zero_iff_norm.mp l.2] using abs_real_inner_le_norm (l : E) (x + s • u)
+      simpa [mem_sphere_zero_iff_norm.mp l.property] using abs_real_inner_le_norm (l : E) (x +
+          s • u)
     have h2 : ‖x + s • u‖ ≤ ‖x‖ + ‖u‖ := by
       calc ‖x + s • u‖ ≤ ‖x‖ + ‖s • u‖ := norm_add_le x (s • u)
         _ = ‖x‖ + |s| * ‖u‖ := by rw [norm_smul, Real.norm_eq_abs]
@@ -1252,7 +1259,8 @@ theorem deriv_sphericalAMGFKernel_mul_add_two_mul_deriv2_eq {d : ℕ} (hd : 0 < 
       (Filter.Eventually.of_forall fun l ↦ ?_)
     rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), Real.exp_le_exp]
     have h1 : |⟪(l : E), x + s • u⟫_ℝ| ≤ ‖x + s • u‖ := by
-      simpa [mem_sphere_zero_iff_norm.mp l.2] using abs_real_inner_le_norm (l : E) (x + s • u)
+      simpa [mem_sphere_zero_iff_norm.mp l.property] using abs_real_inner_le_norm (l : E) (x +
+          s • u)
     calc lam * ⟪(l : E), x + s • u⟫_ℝ ≤ |lam * ⟪(l : E), x + s • u⟫_ℝ| := le_abs_self _
       _ = |lam| * |⟪(l : E), x + s • u⟫_ℝ| := abs_mul _ _
       _ ≤ |lam| * ‖x + s • u‖ := mul_le_mul_of_nonneg_left h1 (abs_nonneg lam)
@@ -1261,7 +1269,8 @@ theorem deriv_sphericalAMGFKernel_mul_add_two_mul_deriv2_eq {d : ℕ} (hd : 0 < 
       (Filter.Eventually.of_forall fun l ↦ ?_)
     rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_of_pos (Real.exp_pos _)]
     have h1 : |⟪(l : E), x + s • u⟫_ℝ| ≤ ‖x + s • u‖ := by
-      simpa [mem_sphere_zero_iff_norm.mp l.2] using abs_real_inner_le_norm (l : E) (x + s • u)
+      simpa [mem_sphere_zero_iff_norm.mp l.property] using abs_real_inner_le_norm (l : E) (x +
+          s • u)
     have hexp : Real.exp (lam * ⟪(l : E), x + s • u⟫_ℝ) ≤ Real.exp (|lam| * ‖x + s • u‖) := by
       rw [Real.exp_le_exp]
       refine (le_abs_self _).trans ?_

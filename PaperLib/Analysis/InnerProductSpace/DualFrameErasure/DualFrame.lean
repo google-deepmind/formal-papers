@@ -74,6 +74,11 @@ synthesis-nullspace parametrization of all dual frames, and overlap/operator tra
   `PaperLib.FiniteFrame.isFrame_redundantFrameFinTwo`,
   `PaperLib.FiniteFrame.injective_obliqueDualRedundantFrameFinTwo`,
   `PaperLib.FiniteFrame.isDual_mercedesBenzParsevalFrameFinTwo_self`.
+
+## References
+
+* Shankhadeep Mondal, Ram Narayan Mohapatra, *On the paper Optimal dual frames of probabilistic
+  erasures*, arXiv:2507.11452 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

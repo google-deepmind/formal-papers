@@ -57,6 +57,11 @@ counterpart $y'(t) + \lambda\,y(t) = c$, building on
   `PaperLib.MeasureTheory.not_eq_caputoCauchySol_one_of_init_dropped`,
   `PaperLib.MeasureTheory.caputoDeriv_one_caputoCauchySol_add_smul_ne`: positive and sharpness
   witnesses.
+
+## References
+
+* O. T. Muhiddinova, *Inverse problem for a subdiffusion equation with the Caputo derivative*,
+  arXiv:2204.00355 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

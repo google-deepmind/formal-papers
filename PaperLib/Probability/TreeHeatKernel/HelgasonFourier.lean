@@ -22,11 +22,11 @@ reduction on $\ell^1(V)$.
 * `SimpleGraph.imaginarySphericalFun_eq_integral_busemann`: Harish-Chandra boundary integral
   representation of `ProbabilityTheory.imaginarySphericalFun`.
 * `SimpleGraph.sphericalFun_eq_integral_busemann`: Harish-Chandra boundary integral representation
-  of `ProbabilityTheory.sphericalFun` (`\label{eq:integralrepspherical}`).
+  of `ProbabilityTheory.sphericalFun`.
 * `SimpleGraph.integral_busemann_basepoint_change`: Poisson Radon–Nikodym basepoint change on
   `SimpleGraph.TreeBoundary`.
 * `SimpleGraph.groundSphericalFun_eq_integral_busemann_pair`: symmetric boundary integral
-  representation of `sphericalFun q 0 (T.dist x y)` (`\label{eq:integralrepspherical0}`).
+  representation of `sphericalFun q 0 (T.dist x y)`.
 * `SimpleGraph.treeRadialConv_eq_tsum_sphere`: sphere-sum decomposition of `treeRadialConv`.
 * `SimpleGraph.helgasonTransform_eq_sphericalTransform_of_radial`: reduction of
   `helgasonTransform` to `sphericalTransform` on radial $\ell^1$ functions.
@@ -109,7 +109,7 @@ section Transforms
 
 variable {V : Type*} (T : SimpleGraph V)
 
-/-- **Helgason–Fourier transform** $\widehat{f}(z, \omega)$ on a tree (`\label{eq:HFtransform}`). -/
+/-- **Helgason–Fourier transform** $\widehat{f}(z, \omega)$ on a tree. -/
 noncomputable def helgasonTransform (q : ℕ) (o : V) (f : V → ℂ) (z : ℂ) (ω : T.TreeBoundary) : ℂ :=
   ∑' x : V, f x * (q : ℂ) ^ ((1 / 2 + Complex.I * z) * (T.treeBusemann o ω x : ℂ))
 
@@ -144,7 +144,7 @@ theorem sphericalTransform_def (q : ℕ) (o : V) (f : V → ℂ) (lam : ℝ) :
   rw [sphericalTransform_def, tsum_eq_single x]; · simp
   · intro y hy; simp [hy]
 
-/-- **Radial convolution** $(f \ast g)(x) = \sum_y f(y) g(d(x, y))$ (`\label{convradial}`). -/
+/-- **Radial convolution** $(f \ast g)(x) = \sum_y f(y) g(d(x, y))$. -/
 noncomputable def treeRadialConv (f : V → ℝ) (g : ℕ → ℝ) (x : V) : ℝ :=
   ∑' y : V, f y * g (T.dist x y)
 
@@ -268,7 +268,7 @@ theorem imaginarySphericalFun_eq_integral_busemann {q : ℕ} (hq : 2 ≤ q) (hTr
     · congr 1; refine Finset.sum_congr rfl fun j _ ↦ ?_; congr 1; push_cast; ring
 
 /-- **Harish-Chandra boundary integral representation of `sphericalFun`**
-(`\label{eq:integralrepspherical}`). -/
+. -/
 theorem sphericalFun_eq_integral_busemann {q : ℕ} (hq : 2 ≤ q) (hTree : T.IsTree)
     (hReg : T.IsRegularOfDegree (q + 1)) (o x : V) (lam : ℝ) :
     (sphericalFun q lam (T.dist o x) : ℂ) =
@@ -388,7 +388,7 @@ theorem integral_busemann_basepoint_change {E : Type*} [NormedAddCommGroup E] [N
     ← Real.rpow_add hq0]; congr 1; congr 1; ring
 
 /-- **Symmetric boundary integral representation of `sphericalFun q 0`**
-(`\label{eq:integralrepspherical0}`). -/
+. -/
 theorem groundSphericalFun_eq_integral_busemann_pair {q : ℕ} (hq : 2 ≤ q) (hTree : T.IsTree)
     (hReg : T.IsRegularOfDegree (q + 1)) (o x y : V) :
     sphericalFun q 0 (T.dist x y) = ∫ ω, (q : ℝ) ^ ((1 / 2 : ℝ) * (T.treeBusemann o ω x : ℝ)) *
@@ -440,7 +440,7 @@ private lemma sum_levelFinset_treeBusemann_eq {E : Type*} [NormedAddCommGroup E]
       ENNReal.toReal_inv, ENNReal.toReal_natCast, mul_inv_cancel₀]
     exact_mod_cast (show 0 < (q + 1) * q ^ (n - 1) by positivity).ne'
 
-/-- Sphere-sum representation of `SimpleGraph.treeRadialConv` (`\label{convradial}`). -/
+/-- Sphere-sum representation of `SimpleGraph.treeRadialConv`. -/
 theorem treeRadialConv_eq_tsum_sphere (hTree : T.IsTree) {f : V → ℝ} {g : ℕ → ℝ} (x : V)
     (hsum : Summable fun y : V ↦ |f y * g (T.dist x y)|) :
     T.treeRadialConv f g x = ∑' n : ℕ, g n * ∑ y ∈ hTree.levelFinset x n, f y := by

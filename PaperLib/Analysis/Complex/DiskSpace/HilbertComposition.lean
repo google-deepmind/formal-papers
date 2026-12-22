@@ -59,6 +59,11 @@ $\{w \in \mathbb{D} : t/(2 - t) < |w|\}$.
   `Complex.DiskWeightedBergmanSpace.norm_rpow_hilbertWeightedCompCLM_le_of_nonneg`:
   exact change-of-variables norm formula over $D_t$ and radial majorant bound over the annulus for
   $\alpha \ge 0$.
+
+## References
+
+* Guanlong Bao, Liu Tian, Hasi Wulan, *The norm of the Hilbert matrix operator on Bergman
+  spaces*, arXiv:2601.13672 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

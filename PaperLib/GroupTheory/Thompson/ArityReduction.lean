@@ -18,6 +18,11 @@ ordered discrete alphabets:
    `caretEmbed_thompsonFn`, `numCarets_caretEmbed_le`,
    `not_inAffineSet_replaceWord_caretEmbed_allRightTree`,
    `numCarets_le_numCarets_caretEmbed_allRightTree`).
+
+## References
+
+* Xiaobing Sheng, *Quasi-isometric embeddings from the generalised Thompson's group $T_n$ to
+  $T$*, arXiv:1803.00866 (2018) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -105,8 +110,8 @@ private lemma mkTreePair_eq_one_of_leaf {D R : ArityTree ι} (hD : D = .leaf) (h
     (σ : Fin D.numLeaves ≃ Fin R.numLeaves) : mkTreePair D R σ = 1 := by
   subst hD; subst hR
   have hσ : σ = Equiv.refl _ := Equiv.ext fun i ↦ Fin.ext <| by
-    have := lt_of_lt_of_eq i.2 (numLeaves_leaf (ι := ι))
-    have := lt_of_lt_of_eq (σ i).2 (numLeaves_leaf (ι := ι))
+    have := lt_of_lt_of_eq i.isLt (numLeaves_leaf (ι := ι))
+    have := lt_of_lt_of_eq (σ i).isLt (numLeaves_leaf (ι := ι))
     simp only [Equiv.refl_apply]; omega
   rw [hσ, mkTreePair_refl]
 end AffineDefs
@@ -154,9 +159,9 @@ private lemma splitLeafEquiv_symm_heq (D₀ R₀ : ArityTree ι)
     exact (treePairHomeomorph_eq_iff_same_domain.mp hdom).2
   · have h1 := subsingleton_tree_numLeaves_eq_one hnt
     exact equiv_fin_heq ((h1 _).trans (h1 _).symm) ((h1 _).trans (h1 _).symm) fun i ↦ by
-      have := lt_of_lt_of_eq ((splitLeafEquiv D₀ R₀ σ₀ i₀).symm i).2 (h1 _)
+      have := lt_of_lt_of_eq ((splitLeafEquiv D₀ R₀ σ₀ i₀).symm i).isLt (h1 _)
       have := lt_of_lt_of_eq (splitLeafEquiv R₀ D₀ σ₀.symm (σ₀ i₀)
-        (i.cast ((h1 _).trans (h1 _).symm))).2 (h1 _); omega
+        (i.cast ((h1 _).trans (h1 _).symm))).isLt (h1 _); omega
 
 /-- Symmetry of reducedness: if `(D, R, σ)` is reduced, then `(R, D, σ.symm)` is reduced. -/
 theorem IsReducedTreePair.symm {D R : ArityTree ι}
@@ -199,7 +204,7 @@ private lemma exists_splitLeaf_of_forall_append_mem_leaves {t : ArityTree ι} {u
       let c₀ := Function.update c b t'; have hcb : c₀ b = t' := Function.update_self b t' c
       let j₀ : Fin (c₀ b).numLeaves := j'.cast (congrArg ArityTree.numLeaves hcb.symm)
       have hcast : ∀ {s₁ s₂ : ArityTree ι} (h : s₁ = s₂) (k₁ : Fin s₁.numLeaves)
-          (k₂ : Fin s₂.numLeaves), k₁.1 = k₂.1 → s₁.graftAtLeaf k₁ corolla =
+          (k₂ : Fin s₂.numLeaves), k₁.val = k₂.val → s₁.graftAtLeaf k₁ corolla =
             s₂.graftAtLeaf k₂ corolla ∧ s₁.leafAddr k₁ = s₂.leafAddr k₂ := by
         rintro s₁ _ rfl k₁ k₂ hk; cases Fin.ext hk; exact ⟨rfl, rfl⟩
       obtain ⟨hgraft, hlea⟩ := hcast hcb j₀ j' rfl
@@ -288,10 +293,10 @@ theorem isReducedTreePair_iff_not_isInternalPath_inAffineSet [Nontrivial ι]
     let he : ∀ a : ι, e (.inr a) = .inr a := fun a ↦ by simp [e, hinr_eq a]
     let φ := equivSubOfSumInr e he
     let σ₀ : Fin D₀.numLeaves ≃ Fin R₀.numLeaves :=
-      { toFun := fun k ↦ if hk : k = i₀ then j₀ else (φ ⟨k, hk⟩).1
-        invFun := fun l ↦ if hl : l = j₀ then i₀ else (φ.symm ⟨l, hl⟩).1
-        left_inv := fun k ↦ by by_cases hk : k = i₀ <;> simp [hk, (φ _).2]
-        right_inv := fun l ↦ by by_cases hl : l = j₀ <;> simp [hl, (φ.symm _).2] }
+      { toFun := fun k ↦ if hk : k = i₀ then j₀ else (φ ⟨k, hk⟩).val
+        invFun := fun l ↦ if hl : l = j₀ then i₀ else (φ.symm ⟨l, hl⟩).val
+        left_inv := fun k ↦ by by_cases hk : k = i₀ <;> simp [hk, (φ _).property]
+        right_inv := fun l ↦ by by_cases hl : l = j₀ <;> simp [hl, (φ.symm _).property] }
     have hσ₀ : σ₀ i₀ = j₀ := by simp [σ₀]
     have hhom : treePairHomeomorph (D₀.splitLeaf i₀) (R₀.splitLeaf (σ₀ i₀))
         (splitLeafEquiv D₀ R₀ σ₀ i₀) =
@@ -307,7 +312,7 @@ theorem isReducedTreePair_iff_not_isInternalPath_inAffineSet [Nontrivial ι]
           exact (sum_inl_of_inr_eq e he ⟨k, hk⟩).choose_spec
         rw [treePairHomeomorph_prependWord, D₀.leafAddr_splitLeafSumEquiv_symm_inl i₀ ⟨k, hk⟩,
           treePairHomeomorph_prependWord, h1, R₀.leafAddr_splitLeafSumEquiv_symm_inl j₀,
-          show σ₀ k = (φ ⟨k, hk⟩).1 by simp [σ₀, hk]]
+          show σ₀ k = (φ ⟨k, hk⟩).val by simp [σ₀, hk]]
       · rw [treePairHomeomorph_prependWord, D₀.leafAddr_splitLeafSumEquiv_symm_inr i₀ a,
           PiNat.prependWord_append, treePairHomeomorph_prependWord, ← PiNat.prependWord_append,
           hσ₀, hR₀_addr, hinr_addr a]
@@ -674,46 +679,49 @@ grafted leaves `Fin β.numLeaves`. -/
 def graftAtLeafSumEquiv (t : ArityTree ι) (i : Fin t.numLeaves) (β : ArityTree ι) :
     Fin (t.graftAtLeaf i β).numLeaves ≃ {k : Fin t.numLeaves // k ≠ i} ⊕ Fin β.numLeaves where
   toFun p :=
-    if h₁ : p.1 < i.1 then .inl ⟨⟨p.1, lt_trans h₁ i.2⟩, fun heq ↦ h₁.ne (congrArg Fin.val heq)⟩
-    else if h₂ : p.1 < i.1 + β.numLeaves then .inr ⟨p.1 - i.1, by omega⟩
-    else .inl ⟨⟨p.1 - (β.numLeaves - 1), by
-        have hp2 := p.2.trans_eq (t.numLeaves_graftAtLeaf i β)
+    if h₁ : p.val < i.val then
+      .inl ⟨⟨p.val, lt_trans h₁ i.isLt⟩, fun heq ↦ h₁.ne (congrArg Fin.val heq)⟩
+    else if h₂ : p.val < i.val + β.numLeaves then .inr ⟨p.val - i.val, by omega⟩
+    else .inl ⟨⟨p.val - (β.numLeaves - 1), by
+        have hp2 := p.isLt.trans_eq (t.numLeaves_graftAtLeaf i β)
         have := t.numLeaves_pos; have := β.numLeaves_pos; omega⟩, fun heq ↦ by
       have hval := congrArg Fin.val heq; dsimp at hval
       have := t.numLeaves_pos; have := β.numLeaves_pos; omega⟩
   invFun
-    | .inl ⟨k, _⟩ => ⟨if k.1 < i.1 then k.1 else k.1 + (β.numLeaves - 1), by
-        rw [t.numLeaves_graftAtLeaf]; have := k.2; have := t.numLeaves_pos
+    | .inl ⟨k, _⟩ => ⟨if k.val < i.val then k.val else k.val + (β.numLeaves - 1), by
+        rw [t.numLeaves_graftAtLeaf]; have := k.isLt; have := t.numLeaves_pos
         have := β.numLeaves_pos; split_ifs <;> omega⟩
-    | .inr b => ⟨i.1 + b.1, by rw [t.numLeaves_graftAtLeaf]; have := i.2; have := b.2; omega⟩
+    | .inr b => ⟨i.val + b.val, by
+        rw [t.numLeaves_graftAtLeaf]; have := i.isLt; have := b.isLt; omega⟩
   left_inv p := Fin.ext <| by
     have := t.numLeaves_pos; have := β.numLeaves_pos
-    by_cases h₁ : p.1 < i.1
+    by_cases h₁ : p.val < i.val
     · simp [h₁]
-    · by_cases h₂ : p.1 < i.1 + β.numLeaves
+    · by_cases h₂ : p.val < i.val + β.numLeaves
       · simp [h₁, h₂]; omega
-      · simp [h₁, h₂, show ¬ p.1 - (β.numLeaves - 1) < i.1 by omega]; omega
+      · simp [h₁, h₂, show ¬ p.val - (β.numLeaves - 1) < i.val by omega]; omega
   right_inv
     | .inl ⟨k, hk⟩ => by
-      have hkne : k.1 ≠ i.1 := Fin.val_ne_iff.mpr hk
+      have hkne : k.val ≠ i.val := Fin.val_ne_iff.mpr hk
       have := t.numLeaves_pos; have := β.numLeaves_pos
-      by_cases h₁ : k.1 < i.1
+      by_cases h₁ : k.val < i.val
       · simp [h₁]
-      · simp [h₁, show ¬ k.1 + (β.numLeaves - 1) < i.1 by omega,
-          show ¬ k.1 + (β.numLeaves - 1) < i.1 + β.numLeaves by omega]
+      · simp [h₁, show ¬ k.val + (β.numLeaves - 1) < i.val by omega,
+          show ¬ k.val + (β.numLeaves - 1) < i.val + β.numLeaves by omega]
     | .inr b => by
-      have h₁ : ¬ i.1 + b.1 < i.1 := by omega
-      have h₂ : i.1 + b.1 < i.1 + β.numLeaves := by have := b.2; omega
+      have h₁ : ¬ i.val + b.val < i.val := by omega
+      have h₂ : i.val + b.val < i.val + β.numLeaves := by have := b.isLt; omega
       simp [h₁, h₂]
 
 /-- Definitional expansion of `ArityTree.graftAtLeafSumEquiv`. -/
 theorem graftAtLeafSumEquiv_def (t : ArityTree ι) (i : Fin t.numLeaves) (β : ArityTree ι)
     (p : Fin (t.graftAtLeaf i β).numLeaves) :
     graftAtLeafSumEquiv t i β p =
-      if h₁ : p.1 < i.1 then .inl ⟨⟨p.1, lt_trans h₁ i.2⟩, fun heq ↦ h₁.ne (congrArg Fin.val heq)⟩
-      else if h₂ : p.1 < i.1 + β.numLeaves then .inr ⟨p.1 - i.1, by omega⟩
-      else .inl ⟨⟨p.1 - (β.numLeaves - 1), by
-          have hp2 := p.2.trans_eq (t.numLeaves_graftAtLeaf i β)
+      if h₁ : p.val < i.val then
+        .inl ⟨⟨p.val, lt_trans h₁ i.isLt⟩, fun heq ↦ h₁.ne (congrArg Fin.val heq)⟩
+      else if h₂ : p.val < i.val + β.numLeaves then .inr ⟨p.val - i.val, by omega⟩
+      else .inl ⟨⟨p.val - (β.numLeaves - 1), by
+          have hp2 := p.isLt.trans_eq (t.numLeaves_graftAtLeaf i β)
           have := t.numLeaves_pos; have := β.numLeaves_pos; omega⟩, fun heq ↦ by
         have hval := congrArg Fin.val heq; dsimp at hval
         have := t.numLeaves_pos; have := β.numLeaves_pos; omega⟩ := by rfl
@@ -721,24 +729,25 @@ theorem graftAtLeafSumEquiv_def (t : ArityTree ι) (i : Fin t.numLeaves) (β : A
 @[simp] private lemma graftAtLeafSumEquiv_symm_inl_val (t : ArityTree ι) (i : Fin t.numLeaves)
     (β : ArityTree ι) (k : {k : Fin t.numLeaves // k ≠ i}) :
     ((graftAtLeafSumEquiv t i β).symm (.inl k) : ℕ) =
-      if k.1.1 < i.1 then k.1.1 else k.1.1 + (β.numLeaves - 1) := by rfl
+      if k.val.val < i.val then k.val.val else k.val.val + (β.numLeaves - 1) := by rfl
 
 /-- Evaluating `(t.graftAtLeaf i β).leafAddr` on an unsplit leaf `.inl k` recovers
 `t.leafAddr k.1`. -/
 theorem leafAddr_graftAtLeafSumEquiv_symm_inl (t : ArityTree ι) (i : Fin t.numLeaves)
     (β : ArityTree ι) (k : {k : Fin t.numLeaves // k ≠ i}) :
     (t.graftAtLeaf i β).leafAddr ((graftAtLeafSumEquiv t i β).symm (.inl k)) =
-      t.leafAddr k.1 := by
-  have htake : (t.leaves.take i.1).length = i.1 :=
-    List.length_take_of_le (by rw [t.length_leaves]; exact i.2.le)
+      t.leafAddr k.val := by
+  have htake : (t.leaves.take i.val).length = i.val :=
+    List.length_take_of_le (by rw [t.length_leaves]; exact i.isLt.le)
   have hb := β.numLeaves_pos; rw [leafAddr_def]; simp only [leaves_graftAtLeaf, List.append_assoc]
-  by_cases hlt : k.1.1 < i.1
-  · have hidx : ((graftAtLeafSumEquiv t i β).symm (.inl k) : ℕ) = k.1.1 := by
+  by_cases hlt : k.val.val < i.val
+  · have hidx : ((graftAtLeafSumEquiv t i β).symm (.inl k) : ℕ) = k.val.val := by
       rw [graftAtLeafSumEquiv_symm_inl_val, ite_eq_left_iff.mpr fun h ↦ absurd hlt h]
     rw [List.getElem_append_left (by rw [hidx, htake]; exact hlt)]
     simp only [hidx, List.getElem_take, leafAddr_def]
-  · have hne : k.1.1 ≠ i.1 := Fin.val_ne_iff.mpr k.2
-    have hidx : ((graftAtLeafSumEquiv t i β).symm (.inl k) : ℕ) = k.1.1 + (β.numLeaves - 1) := by
+  · have hne : k.val.val ≠ i.val := Fin.val_ne_iff.mpr k.property
+    have hidx :
+        ((graftAtLeafSumEquiv t i β).symm (.inl k) : ℕ) = k.val.val + (β.numLeaves - 1) := by
       rw [graftAtLeafSumEquiv_symm_inl_val, ite_eq_right_iff.mpr fun h ↦ absurd h hlt]
     rw [List.getElem_append_right (by rw [hidx, htake]; omega),
       List.getElem_append_right (by rw [hidx, htake, List.length_map, length_leaves]; omega),
@@ -751,9 +760,9 @@ theorem leafAddr_graftAtLeafSumEquiv_symm_inr (t : ArityTree ι) (i : Fin t.numL
     (β : ArityTree ι) (b : Fin β.numLeaves) :
     (t.graftAtLeaf i β).leafAddr ((graftAtLeafSumEquiv t i β).symm (.inr b)) =
       t.leafAddr i ++ β.leafAddr b := by
-  have htake : (t.leaves.take i.1).length = i.1 :=
-    List.length_take_of_le (by rw [t.length_leaves]; exact i.2.le)
-  have hidx : ((graftAtLeafSumEquiv t i β).symm (.inr b) : ℕ) = i.1 + b.1 := rfl
+  have htake : (t.leaves.take i.val).length = i.val :=
+    List.length_take_of_le (by rw [t.length_leaves]; exact i.isLt.le)
+  have hidx : ((graftAtLeafSumEquiv t i β).symm (.inr b) : ℕ) = i.val + b.val := rfl
   rw [leafAddr_def]; simp only [leaves_graftAtLeaf, List.append_assoc]
   rw [List.getElem_append_right (by rw [hidx, htake]; omega),
     List.getElem_append_left (by rw [hidx, htake, List.length_map, length_leaves]; omega)]
@@ -799,7 +808,7 @@ private lemma treePairHomeomorph_graftAtLeaf [TopologicalSpace ι] [DiscreteTopo
   rw [← (D.graftAtLeafSumEquiv i β).symm_apply_apply p]
   rcases D.graftAtLeafSumEquiv i β p with k | b
   · have hinl : graftAtLeafEquiv D R σ i β ((D.graftAtLeafSumEquiv i β).symm (.inl k)) =
-        (R.graftAtLeafSumEquiv (σ i) β).symm (.inl ⟨σ k.1, σ.injective.ne k.2⟩) := by
+        (R.graftAtLeafSumEquiv (σ i) β).symm (.inl ⟨σ k.val, σ.injective.ne k.property⟩) := by
       simp [graftAtLeafEquiv]
     rw [treePairHomeomorph_prependWord, hinl, leafAddr_graftAtLeafSumEquiv_symm_inl,
       leafAddr_graftAtLeafSumEquiv_symm_inl, treePairHomeomorph_prependWord]
@@ -832,7 +841,7 @@ private lemma treePairHomeomorph_graftAtLeaf [TopologicalSpace ι] [DiscreteTopo
         ThompsonGroupV.cyclicBreakCountEquiv τ = 0 := fun hm hn τ ↦ by
       subst hm; subst hn; simp only [ThompsonGroupV.cyclicBreakCountEquiv_def]
       exact Finset.card_eq_zero.mpr (Finset.filter_eq_empty_iff.mpr fun p _ _ ↦ by
-        have := (τ ⟨(p.1 + 1) % 1, Nat.mod_lt _ Nat.one_pos⟩).2; have := (τ p).2; omega)
+        have := (τ ⟨(p.val + 1) % 1, Nat.mod_lt _ Nat.one_pos⟩).isLt; have := (τ p).isLt; omega)
     rw [hz (h1 _) (h1 _) _, hz (h1 _) (h1 _) _]
 
 /-- Simultaneous grafting of `β` preserves and reflects `ThompsonGroupV.IsCyclicEquiv`. -/
@@ -857,7 +866,7 @@ private lemma treePairHomeomorph_graftAtLeaf [TopologicalSpace ι] [DiscreteTopo
     have ho : ∀ {m n : ℕ} (hm : m = 1) (hn : n = 1) (τ : Fin m ≃ Fin n),
         ThompsonGroupV.IsOrderEquiv τ := fun hm hn τ ↦ by
       rw [ThompsonGroupV.isOrderEquiv_iff]; intro p
-      have := lt_of_lt_of_eq (τ p).2 hn; have := lt_of_lt_of_eq p.2 hm; omega
+      have := lt_of_lt_of_eq (τ p).isLt hn; have := lt_of_lt_of_eq p.isLt hm; omega
     exact iff_of_true (ho (h1 _) (h1 _) _) (ho (h1 _) (h1 _) _)
 end GraftInvariance
 
@@ -1088,13 +1097,13 @@ theorem caretEmbed_mem_thompsonFn_of_mem (β : ArityTree ι₂)
 noncomputable def caretEmbed_thompsonTn (β : ArityTree ι₂)
     (hβ : β.numLeaves = Fintype.card ι₁) : thompsonTn ι₁ →* thompsonTn ι₂ :=
   ((caretEmbed β hβ).comp (thompsonTn ι₁).subtype).codRestrict (thompsonTn ι₂)
-    fun g ↦ caretEmbed_mem_thompsonTn_of_mem β hβ g.2
+    fun g ↦ caretEmbed_mem_thompsonTn_of_mem β hβ g.property
 
 /-- Definitional expansion of `ThompsonGroupVn.caretEmbed_thompsonTn`. -/
 theorem caretEmbed_thompsonTn_def (β : ArityTree ι₂)
     (hβ : β.numLeaves = Fintype.card ι₁) (g : thompsonTn ι₁) :
     caretEmbed_thompsonTn β hβ g =
-      ⟨caretEmbed β hβ g.1, caretEmbed_mem_thompsonTn_of_mem β hβ g.2⟩ := by rfl
+      ⟨caretEmbed β hβ g.val, caretEmbed_mem_thompsonTn_of_mem β hβ g.property⟩ := by rfl
 
 /-- Underlying group element of `caretEmbed_thompsonTn β hβ g`. -/
 @[simp] theorem coe_caretEmbed_thompsonTn (β : ArityTree ι₂)
@@ -1111,13 +1120,13 @@ theorem caretEmbed_thompsonTn_injective (β : ArityTree ι₂)
 noncomputable def caretEmbed_thompsonFn (β : ArityTree ι₂)
     (hβ : β.numLeaves = Fintype.card ι₁) : thompsonFn ι₁ →* thompsonFn ι₂ :=
   ((caretEmbed β hβ).comp (thompsonFn ι₁).subtype).codRestrict (thompsonFn ι₂)
-    fun g ↦ caretEmbed_mem_thompsonFn_of_mem β hβ g.2
+    fun g ↦ caretEmbed_mem_thompsonFn_of_mem β hβ g.property
 
 /-- Definitional expansion of `ThompsonGroupVn.caretEmbed_thompsonFn`. -/
 theorem caretEmbed_thompsonFn_def (β : ArityTree ι₂)
     (hβ : β.numLeaves = Fintype.card ι₁) (g : thompsonFn ι₁) :
     caretEmbed_thompsonFn β hβ g =
-      ⟨caretEmbed β hβ g.1, caretEmbed_mem_thompsonFn_of_mem β hβ g.2⟩ := by rfl
+      ⟨caretEmbed β hβ g.val, caretEmbed_mem_thompsonFn_of_mem β hβ g.property⟩ := by rfl
 
 /-- Underlying group element of `caretEmbed_thompsonFn β hβ g`. -/
 @[simp] theorem coe_caretEmbed_thompsonFn (β : ArityTree ι₂)
@@ -1178,14 +1187,14 @@ private lemma mem_leaves_allRightTree_iff (l : ℕ) {u : List ι₂} :
 private lemma branchOrderEquiv_maxBranch (ι : Type*) [LinearOrder ι] [Fintype ι] [Nonempty ι] :
     (branchOrderEquiv ι (maxBranch ι) : ℕ) = Fintype.card ι - 1 := by
   let r := branchOrderEquiv ι (maxBranch ι); by_contra hr
-  have hr_lt : r.1 < Fintype.card ι - 1 := by have := r.2; omega
+  have hr_lt : r.val < Fintype.card ι - 1 := by have := r.isLt; omega
   have hlen : (orderedAlphabet ι).length = Fintype.card ι := length_orderedAlphabet ι
   have hlast : Fintype.card ι - 1 < (orderedAlphabet ι).length := by
     rw [hlen]; exact Nat.sub_lt Fintype.card_pos Nat.one_pos
-  have hlt : (orderedAlphabet ι)[r.1]'(by rw [hlen]; exact r.2) <
+  have hlt : (orderedAlphabet ι)[r.val]'(by rw [hlen]; exact r.isLt) <
       (orderedAlphabet ι)[Fintype.card ι - 1]'hlast :=
-    List.pairwise_iff_getElem.mp (pairwise_orderedAlphabet ι) r.1 (Fintype.card ι - 1)
-      (by rw [hlen]; exact r.2) hlast hr_lt
+    List.pairwise_iff_getElem.mp (pairwise_orderedAlphabet ι) r.val (Fintype.card ι - 1)
+      (by rw [hlen]; exact r.isLt) hlast hr_lt
   rw [← branchOrderEquiv_symm_apply, Equiv.symm_apply_apply] at hlt
   exact not_lt_of_ge (le_maxBranch _) hlt
 

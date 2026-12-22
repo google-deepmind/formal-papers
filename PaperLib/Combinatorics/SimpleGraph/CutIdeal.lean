@@ -35,8 +35,7 @@ disconnected graphs and edgeless graphs fail to admit quadratic Gröbner bases.
   constant-minus-variable obstructions showing that `G.cutIdeal K` has no quadratic Gröbner
   basis whenever `G` is disconnected (on nonempty `V`) or edgeless (`G.edgeSet = ∅`).
 * `SimpleGraph.hasQuadraticGroebnerBasis_toricIdeal_of_equiv`,
-  `SimpleGraph.toricIdeal_comp_injective_hom`,
-  `SimpleGraph.hasQuadraticGroebnerBasis_toricIdeal_sum_self`: toric quadratic-Gröbner-basis
+  `SimpleGraph.hasBoundedDegreeGroebnerBasis_toricIdeal_sum_self`: toric Gröbner-basis
   transfer lemmas.
 * `SimpleGraph.RootedPartition`, `SimpleGraph.rootedCutExponent`,
   `SimpleGraph.rootedHeightOneCutIdeal`, `SimpleGraph.rootedPartitionEquivVertexBipartition`,
@@ -55,6 +54,8 @@ disconnected graphs and edgeless graphs fail to admit quadratic Gröbner bases.
   (2008), 689–709, Section 1.
 * U. Nagel and S. Petrović, *Properties of cut ideals associated to ring graphs*, J. Commut.
   Algebra 1 (2009), no. 3, 547–565, Section 2.
+* Hidefumi Ohsugi, *Quadratic Gröbner bases for cut ideals of cycles and ring graphs*,
+  arXiv:2609.11512 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -130,10 +131,10 @@ variable {V : Type u} (G : SimpleGraph V)
 /-- The cut exponent vector `G.cutExponent S : G.edgeSet →₀ ℕ` recording which edges of `G` have
 endpoints in opposite parts of `S : V → Bool`. -/
 noncomputable def cutExponent [Fintype G.edgeSet] (S : V → Bool) : G.edgeSet →₀ ℕ :=
-  Finsupp.equivFunOnFinite.symm fun e ↦ edgeCutIndicator e.1 S
+  Finsupp.equivFunOnFinite.symm fun e ↦ edgeCutIndicator e.val S
 
 @[simp] theorem cutExponent_apply [Fintype G.edgeSet] (S : V → Bool) (e : G.edgeSet) :
-    G.cutExponent S e = edgeCutIndicator e.1 S := by simp [cutExponent]
+    G.cutExponent S e = edgeCutIndicator e.val S := by simp [cutExponent]
 
 @[simp] theorem cutExponent_not [Fintype G.edgeSet] (S : V → Bool) :
     G.cutExponent (fun v ↦ !S v) = G.cutExponent S := by ext e; simp
@@ -165,7 +166,8 @@ noncomputable def cutMap (K : Type*) [CommRing K] [Fintype G.edgeSet] :
 /-- The cut ideal `G.cutIdeal K` of a simple graph `G`, defined as the kernel of `G.cutMap K`. -/
 noncomputable def cutIdeal (K : Type*) [CommRing K] [Fintype G.edgeSet] :
     Ideal (MvPolynomial (VertexBipartition V) K) :=
-  RingHom.ker (G.cutMap K)
+  RingHom.ker (G.cutMap K :
+    MvPolynomial (VertexBipartition V) K →+* MvPolynomial (G.edgeSet ⊕ G.edgeSet) K)
 
 private noncomputable def cutPairVector [Fintype G.edgeSet] (p : VertexBipartition V) :
     (G.edgeSet →₀ ℕ) × (G.edgeSet →₀ ℕ) :=
@@ -177,12 +179,12 @@ private lemma cutPairVector_fst_add_snd [Fintype G.edgeSet] (p : VertexBipartiti
     (cutPairVector G p).1 e + (cutPairVector G p).2 e = 1 := by
   induction p using Quotient.ind with
   | _ S =>
-    have hle : edgeCutIndicator e.1 S ≤ 1 := edgeCutIndicator_le_one e.1 S
+    have hle : edgeCutIndicator e.val S ≤ 1 := edgeCutIndicator_le_one e.val S
     have h1 : (cutPairVector G (Quotient.mk (vertexBipartitionSetoid V) S)).1 e =
-        edgeCutIndicator e.1 S := by
+        edgeCutIndicator e.val S := by
       simp [cutPairVector]
     have h2 : (cutPairVector G (Quotient.mk (vertexBipartitionSetoid V) S)).2 e =
-        1 - edgeCutIndicator e.1 S := by
+        1 - edgeCutIndicator e.val S := by
       simp [cutPairVector]
     omega
 
@@ -252,11 +254,11 @@ theorem cutIdeal_eq_toricIdeal (K : Type*) [CommRing K] [Fintype G.edgeSet]
     intro w e; induction w using Finsupp.induction_linear with
     | zero => simp
     | add x y ihx ihy =>
-      simp only [map_add, Prod.fst_add, Prod.snd_add, Finsupp.add_apply]
+      simp only [map_add, Prod.fst_add, Prod.snd_add, add_apply]
       rw [Finsupp.sum_add_index' (fun _ ↦ rfl) (fun _ _ _ ↦ rfl)]; omega
     | single p c =>
       simp only [Finsupp.linearCombination_single, Prod.smul_fst, Prod.smul_snd,
-        Finsupp.smul_apply, smul_eq_mul, Finsupp.sum_single_index]
+        smul_apply, smul_eq_mul, Finsupp.sum_single_index]
       have h1 := cutPairVector_fst_add_snd G p e
       nlinarith
   have hunit : ∀ w : VertexBipartition V →₀ ℕ,
@@ -264,7 +266,7 @@ theorem cutIdeal_eq_toricIdeal (K : Type*) [CommRing K] [Fintype G.edgeSet]
     intro w; induction w using Finsupp.induction_linear with
     | zero => simp
     | add x y ihx ihy =>
-      simp only [map_add, Prod.snd_add, Finsupp.add_apply]
+      simp only [map_add, Prod.snd_add, add_apply]
       rw [Finsupp.sum_add_index' (fun _ ↦ rfl) (fun _ _ _ ↦ rfl), ihx, ihy]
     | single p c => simp [cfg1, Finsupp.linearCombination_single]
   obtain ⟨e₀, he₀⟩ := hedge
@@ -352,10 +354,10 @@ theorem linear_binomial_mem_cutIdeal_of_not_connected (K : Type*) [CommRing K] [
   intro h0
   have hc := congrArg (fun p : MvPolynomial (VertexBipartition V) K ↦
     p.coeff (Finsupp.single p₁ 1)) h0
-  have hne' : Finsupp.single p₂ (1 : ℕ) ≠ Finsupp.single p₁ 1 :=
-    fun h ↦ hne (Finsupp.single_left_injective one_ne_zero h).symm
-  rw [X, X, coeff_sub, coeff_monomial, coeff_monomial] at hc
-  simp only [↓reduceIte, hne', sub_zero, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at hc
+  have hne' : Finsupp.single p₁ (1 : ℕ) ≠ Finsupp.single p₂ 1 :=
+    fun h ↦ hne (Finsupp.single_left_injective one_ne_zero h)
+  rw [X, X, AddMonoidAlgebra.coeff_sub, sub_apply, coeff_monomial, coeff_monomial] at hc
+  simp only [↓reduceIte, hne', sub_zero, AddMonoidAlgebra.coeff_zero, zero_apply] at hc
   exact one_ne_zero hc
 
 private lemma coeff_eq_zero_of_mem_ideal_homogeneous_two
@@ -392,9 +394,9 @@ theorem not_hasQuadraticGroebnerBasis_cutIdeal_of_not_connected
   rw [hGB.ideal_eq_span] at hmem
   have hdeg : (Finsupp.single p₁ 1).degree < 2 := by simp
   have hc := coeff_eq_zero_of_mem_ideal_homogeneous_two hhom hmem hdeg
-  have hne' : Finsupp.single p₂ (1 : ℕ) ≠ Finsupp.single p₁ 1 :=
-    fun h ↦ hne (Finsupp.single_left_injective one_ne_zero h).symm
-  rw [X, X, coeff_sub, coeff_monomial, coeff_monomial] at hc
+  have hne' : Finsupp.single p₁ (1 : ℕ) ≠ Finsupp.single p₂ 1 :=
+    fun h ↦ hne (Finsupp.single_left_injective one_ne_zero h)
+  rw [X, X, AddMonoidAlgebra.coeff_sub, sub_apply, coeff_monomial, coeff_monomial] at hc
   simp only [↓reduceIte, hne', sub_zero] at hc
   exact one_ne_zero hc
 
@@ -409,7 +411,7 @@ theorem not_hasQuadraticGroebnerBasis_cutIdeal_of_edgeSet_eq_empty
   rintro ⟨m, GB, hGB, hhom⟩
   let p₀ : VertexBipartition V := Quotient.mk (vertexBipartitionSetoid V) (fun _ ↦ false)
   have hemp' : IsEmpty G.edgeSet :=
-    ⟨fun e ↦ Set.notMem_empty e.1 (hemp ▸ e.2)⟩
+    ⟨fun e ↦ Set.notMem_empty e.val (hemp ▸ e.property)⟩
   have hsub : cutPairVector G p₀ = 0 := by ext e <;> exact hemp'.elim e
   have hmem : (X p₀ - 1 : MvPolynomial (VertexBipartition V) K) ∈ G.cutIdeal K := by
     rw [G.cutIdeal_eq_toricIdeal_pair_aux K, X]
@@ -421,8 +423,8 @@ theorem not_hasQuadraticGroebnerBasis_cutIdeal_of_edgeSet_eq_empty
   have h0deg : (0 : VertexBipartition V →₀ ℕ).degree < 2 := by simp
   have hc := coeff_eq_zero_of_mem_ideal_homogeneous_two hhom hmem h0deg
   have hsingle0 : (Finsupp.single p₀ (1 : ℕ)) ≠ 0 := Finsupp.single_ne_zero.mpr one_ne_zero
-  rw [coeff_sub, X, coeff_monomial, coeff_one] at hc
-  simp only [hsingle0, ↓reduceIte, zero_sub, neg_eq_zero] at hc
+  rw [AddMonoidAlgebra.coeff_sub, sub_apply, X, coeff_monomial, coeff_one] at hc
+  simp only [hsingle0.symm, ↓reduceIte, zero_sub, neg_eq_zero] at hc
   exact one_ne_zero hc
 
 end Definitions
@@ -552,11 +554,12 @@ theorem hasQuadraticGroebnerBasis_toricIdeal_of_equiv
     have hsub : Ideal.span {p : MvPolynomial ι₁ K | ∃ u v,
         Finsupp.linearCombination ℕ a₁ u = Finsupp.linearCombination ℕ a₁ v ∧
           p = monomial u 1 - monomial v 1} ≤
-        Ideal.comap (rename (R := K) e₁) (Ideal.span {p : MvPolynomial ι₂ K | ∃ u v,
+        Ideal.comap (rename (R := K) e₁).toRingHom (Ideal.span {p : MvPolynomial ι₂ K | ∃ u v,
           Finsupp.linearCombination ℕ a₂ u = Finsupp.linearCombination ℕ a₂ v ∧
             p = monomial u 1 - monomial v 1}) := by
       rw [Ideal.span_le]; rintro _ ⟨u, v, huv, rfl⟩
-      simp only [SetLike.mem_coe, Ideal.mem_comap, map_sub, rename_monomial]
+      simp only [SetLike.mem_coe, Ideal.mem_comap, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+        map_sub, rename_monomial]
       exact Ideal.subset_span ⟨u.mapDomain e₁, v.mapDomain e₁, by rw [hlin u, hlin v, huv], rfl⟩
     exact hsub hp
   refine ⟨m₂, G₁.image (rename (R := K) e₁), ?_, ?_⟩
@@ -575,11 +578,13 @@ theorem hasQuadraticGroebnerBasis_toricIdeal_of_equiv
         have hsub : Ideal.span {p : MvPolynomial ι₂ K | ∃ u' v',
             Finsupp.linearCombination ℕ a₂ u' = Finsupp.linearCombination ℕ a₂ v' ∧
               p = monomial u' 1 - monomial v' 1} ≤
-            Ideal.comap (rename (R := K) e₁.symm) (Ideal.span {p : MvPolynomial ι₁ K | ∃ u v,
-              Finsupp.linearCombination ℕ a₁ u = Finsupp.linearCombination ℕ a₁ v ∧
-                p = monomial u 1 - monomial v 1}) := by
+            Ideal.comap (rename (R := K) e₁.symm).toRingHom
+              (Ideal.span {p : MvPolynomial ι₁ K | ∃ u v,
+                Finsupp.linearCombination ℕ a₁ u = Finsupp.linearCombination ℕ a₁ v ∧
+                  p = monomial u 1 - monomial v 1}) := by
           rw [Ideal.span_le]; rintro _ ⟨u', v', huv', rfl⟩
-          simp only [SetLike.mem_coe, Ideal.mem_comap, map_sub, rename_monomial]
+          simp only [SetLike.mem_coe, Ideal.mem_comap, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+            map_sub, rename_monomial]
           refine Ideal.subset_span
             ⟨u'.mapDomain e₁.symm, v'.mapDomain e₁.symm, e₂.injective ?_, rfl⟩
           have hu_map : (u'.mapDomain e₁.symm).mapDomain e₁ = u' := by
@@ -616,23 +621,6 @@ theorem hasQuadraticGroebnerBasis_toricIdeal_of_equiv
   · intro p hp; rw [Finset.mem_image] at hp; obtain ⟨g, hgG, rfl⟩ := hp; intro hp0
     have hg0 : g ≠ 0 := fun h ↦ hp0 (by rw [h, map_zero])
     exact (hhom₁ g hgG hg0).rename_isHomogeneous
-
-/-- Composing a configuration `a : ι → M₁` with an injective additive monoid homomorphism
-`φ : M₁ →+ M₂` leaves `TauCeti.toricIdeal K a` unchanged. -/
-theorem toricIdeal_comp_injective_hom
-    {K ι M₁ M₂ : Type*} [CommRing K] [AddCommMonoid M₁] [AddCommMonoid M₂]
-    (a : ι → M₁) {φ : M₁ →+ M₂} (hφ : Function.Injective φ) :
-    TauCeti.toricIdeal K (φ ∘ a) = TauCeti.toricIdeal K a := by
-  rw [toricIdeal_eq_span, toricIdeal_eq_span]; congr 1; ext p; simp only [Set.mem_ofPred_eq]
-  have hlin : ∀ w : ι →₀ ℕ,
-      φ (Finsupp.linearCombination ℕ a w) = Finsupp.linearCombination ℕ (φ ∘ a) w := by
-    intro w; induction w using Finsupp.induction_linear with
-    | zero => simp
-    | add x y ihx ihy => simp [map_add, ihx, ihy]
-    | single i c => simp [Finsupp.linearCombination_single]
-  constructor
-  · rintro ⟨u, v, huv, rfl⟩; exact ⟨u, v, hφ (by rw [hlin u, hlin v, huv]), rfl⟩
-  · rintro ⟨u, v, huv, rfl⟩; exact ⟨u, v, by rw [← hlin u, ← hlin v, huv], rfl⟩
 
 /-- Duplicating every variable `i : ι` of a configuration `a : ι → M` into
 `Sum.elim a a : ι ⊕ ι → M` preserves the existence of a Gröbner basis in degree at most `d`
@@ -694,13 +682,14 @@ theorem hasBoundedDegreeGroebnerBasis_toricIdeal_sum_self
         have hsub : Ideal.span {p : MvPolynomial ι K | ∃ u v,
             Finsupp.linearCombination ℕ a u = Finsupp.linearCombination ℕ a v ∧
               p = monomial u 1 - monomial v 1} ≤
-            Ideal.comap (rename (R := K) Sum.inl)
+            Ideal.comap (rename (R := K) (Sum.inl : ι → ι ⊕ ι)).toRingHom
               (Ideal.span {p : MvPolynomial (ι ⊕ ι) K | ∃ u v,
                 Finsupp.linearCombination ℕ (Sum.elim a a) u =
                   Finsupp.linearCombination ℕ (Sum.elim a a) v ∧
                   p = monomial u 1 - monomial v 1}) := by
           rw [Ideal.span_le]; rintro _ ⟨u, v, huv, rfl⟩
-          simp only [SetLike.mem_coe, Ideal.mem_comap, map_sub, rename_monomial]
+          simp only [SetLike.mem_coe, Ideal.mem_comap, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+            map_sub, rename_monomial]
           exact Ideal.subset_span
             ⟨u.mapDomain Sum.inl, v.mapDomain Sum.inl, by rw [hlin u, hlin v, huv], rfl⟩
         exact hsub hgI
@@ -721,7 +710,7 @@ theorem hasBoundedDegreeGroebnerBasis_toricIdeal_sum_self
           intro h0
           have hc := congrArg
             (fun p : MvPolynomial (ι ⊕ ι) K ↦ p.coeff (Finsupp.single (Sum.inr i) 1)) h0
-          simp [g, X, coeff_monomial, hne.symm] at hc
+          simp [g, X, coeff_monomial, hne] at hc
         have hg_deg : mDup.degree g = Finsupp.single (Sum.inr i) 1 := by
           apply mDup.toSyn.injective
           refine le_antisymm (mDup.degree_le_iff.2 fun z hz ↦ ?_) (mDup.le_degree ?_)
@@ -729,7 +718,7 @@ theorem hasBoundedDegreeGroebnerBasis_toricIdeal_sum_self
             rcases Finset.mem_union.mp (support_sub _ _ _ hz) with hzr | hzl
             · rw [Finset.mem_singleton.mp (support_monomial_subset hzr)]
             · rw [Finset.mem_singleton.mp (support_monomial_subset hzl)]; exact hlt.le
-          · rw [MvPolynomial.mem_support_iff]; simp [g, X, coeff_monomial, hne.symm]
+          · rw [MvPolynomial.mem_support_iff]; simp [g, X, coeff_monomial, hne]
         refine ⟨g, hgG, hg0, ?_⟩
         rw [hg_deg]; intro z; simp only [Finsupp.single_apply]
         split_ifs with hzi
@@ -789,11 +778,13 @@ theorem hasBoundedDegreeGroebnerBasis_toricIdeal_sum_self
             | single z c => rcases z with i | i <;>
                 simp [Finsupp.mapDomain_single, Finsupp.linearCombination_single]
           have hsub : TauCeti.toricIdeal K (Sum.elim a a) ≤
-              Ideal.comap (aeval (fun z : ι ⊕ ι ↦ (X (Sum.elim id id z) : MvPolynomial ι K)))
+              Ideal.comap
+                (aeval (R := K)
+                  (fun z : ι ⊕ ι ↦ (X (Sum.elim id id z) : MvPolynomial ι K))).toRingHom
                 (TauCeti.toricIdeal K a) := by
             rw [toricIdeal_eq_span, Ideal.span_le]; rintro _ ⟨u', v', huv', rfl⟩
-            simp only [SetLike.mem_coe, Ideal.mem_comap, map_sub, aeval_monomial,
-              Algebra.algebraMap_eq_smul_one, one_smul]
+            simp only [SetLike.mem_coe, Ideal.mem_comap, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+              map_sub, aeval_monomial, Algebra.algebraMap_eq_smul_one, one_smul]
             have haev : ∀ w : (ι ⊕ ι) →₀ ℕ,
                 (w.prod fun z k ↦ (X (Sum.elim id id z) : MvPolynomial ι K) ^ k) =
                   monomial (w.mapDomain (Sum.elim id id)) (1 : K) := fun w ↦ by
@@ -847,7 +838,7 @@ noncomputable instance {V : Type*} [Fintype V] (v₀ : V) : Fintype (RootedParti
 and unordered vertex bipartitions `VertexBipartition V`. -/
 noncomputable def rootedPartitionEquivVertexBipartition {V : Type u} (v₀ : V) :
     RootedPartition V v₀ ≃ VertexBipartition V where
-  toFun S := Quotient.mk (vertexBipartitionSetoid V) S.1
+  toFun S := Quotient.mk (vertexBipartitionSetoid V) S.val
   invFun p := Quotient.liftOn p
     (fun S : V → Bool ↦ (⟨if S v₀ = false then S else fun v ↦ !S v, by
       by_cases h : S v₀ = false
@@ -864,8 +855,8 @@ noncomputable def rootedPartitionEquivVertexBipartition {V : Type u} (v₀ : V) 
           simp [ht])
   left_inv S := by
     apply Subtype.ext; funext w
-    have hS : S.1 v₀ = false := S.2
-    change (if S.1 v₀ = false then S.1 else fun v ↦ !S.1 v) w = S.1 w
+    have hS : S.val v₀ = false := S.property
+    change (if S.val v₀ = false then S.val else fun v ↦ !S.val v) w = S.val w
     simp [hS]
   right_inv p := by
     induction p using Quotient.ind with
@@ -881,7 +872,7 @@ noncomputable def rootedPartitionEquivVertexBipartition {V : Type u} (v₀ : V) 
 @[simp] theorem rootedPartitionEquivVertexBipartition_apply {V : Type u} (v₀ : V)
     (S : RootedPartition V v₀) :
     rootedPartitionEquivVertexBipartition v₀ S =
-      Quotient.mk (vertexBipartitionSetoid V) S.1 :=
+      Quotient.mk (vertexBipartitionSetoid V) S.val :=
   rfl
 
 variable {V : Type u} (G : SimpleGraph V)
@@ -889,11 +880,11 @@ variable {V : Type u} (G : SimpleGraph V)
 /-- Cut exponent vector of a rooted vertex partition `S : RootedPartition V v₀`. -/
 noncomputable def rootedCutExponent [Fintype G.edgeSet] (v₀ : V) (S : RootedPartition V v₀) :
     G.edgeSet →₀ ℕ :=
-  G.cutExponent S.1
+  G.cutExponent S.val
 
 /-- Definitional expansion of `SimpleGraph.rootedCutExponent`. -/
 theorem rootedCutExponent_def [Fintype G.edgeSet] (v₀ : V) (S : RootedPartition V v₀) :
-    G.rootedCutExponent v₀ S = G.cutExponent S.1 := rfl
+    G.rootedCutExponent v₀ S = G.cutExponent S.val := rfl
 
 /-- The height-1 toric ideal associated to `G.rootedCutExponent v₀`. -/
 noncomputable def rootedHeightOneCutIdeal (K : Type*) [CommRing K] [Fintype G.edgeSet] (v₀ : V) :
@@ -912,7 +903,7 @@ under renaming variables via `rootedPartitionEquivVertexBipartition v₀`. -/
 theorem cutIdeal_eq_map_rename_rootedHeightOneCutIdeal
     (K : Type*) [CommRing K] [Fintype G.edgeSet] (hedge : G.edgeSet.Nonempty) (v₀ : V) :
     G.cutIdeal K =
-      Ideal.map (MvPolynomial.rename (rootedPartitionEquivVertexBipartition v₀))
+      Ideal.map (MvPolynomial.rename (R := K) (rootedPartitionEquivVertexBipartition v₀))
         (G.rootedHeightOneCutIdeal K v₀) := by
   classical
   let e := rootedPartitionEquivVertexBipartition v₀
@@ -942,14 +933,14 @@ theorem cutIdeal_eq_map_rename_rootedHeightOneCutIdeal
     refine ⟨monomial (u.mapDomain e.symm) (1 : K) - monomial (v.mapDomain e.symm) 1,
       ⟨u.mapDomain e.symm, v.mapDomain e.symm, ?_, rfl⟩, ?_⟩
     · rw [← hlin, ← hlin, hu_map, hv_map, huv]
-    · simp only [map_sub, rename_monomial]
+    · simp only [RingHom.coe_coe, map_sub, rename_monomial]
       change monomial ((u.mapDomain e.symm).mapDomain e) (1 : K) -
           monomial ((v.mapDomain e.symm).mapDomain e) 1 =
         monomial u 1 - monomial v 1
       rw [hu_map, hv_map]
   · rintro ⟨_, ⟨u, v, huv, rfl⟩, rfl⟩
     refine ⟨u.mapDomain e, v.mapDomain e, by rw [hlin u, hlin v, huv], ?_⟩
-    simp only [map_sub, rename_monomial]
+    simp only [RingHom.coe_coe, map_sub, rename_monomial]
     rfl
 
 /-- When `G` has at least one edge, `G.cutIdeal K` admits a quadratic Gröbner basis if and only if
@@ -1003,10 +994,10 @@ theorem hasQuadraticGroebnerBasis_rootedHeightOneCutIdeal_iff
 
 private def edgeSetEquiv {V' : Type*} {G' : SimpleGraph V'} (iso : G ≃g G') :
     G.edgeSet ≃ G'.edgeSet where
-  toFun e := ⟨Sym2.map iso e.1, by
+  toFun e := ⟨Sym2.map iso e.val, by
     obtain ⟨e_val, he⟩ := e
     induction e_val using Sym2.ind with | _ x y => exact iso.map_rel_iff.mpr he⟩
-  invFun e := ⟨Sym2.map iso.symm e.1, by
+  invFun e := ⟨Sym2.map iso.symm e.val, by
     obtain ⟨e_val, he⟩ := e
     induction e_val using Sym2.ind with | _ x y => exact iso.symm.map_rel_iff.mpr he⟩
   left_inv e := Subtype.ext (by
@@ -1084,8 +1075,8 @@ theorem hasQuadraticGroebnerBasis_rootedHeightOneCutIdeal_iso
       MonomialOrder.HasQuadraticGroebnerBasis K (G'.rootedHeightOneCutIdeal K (iso v₀)) := by
   classical
   let ePart : RootedPartition V v₀ ≃ RootedPartition V' (iso v₀) :=
-    { toFun := fun S ↦ ⟨S.1 ∘ iso.symm, by simp [S.2]⟩
-      invFun := fun S' ↦ ⟨S'.1 ∘ iso, by simpa using S'.2⟩
+    { toFun := fun S ↦ ⟨S.val ∘ iso.symm, by simp [S.property]⟩
+      invFun := fun S' ↦ ⟨S'.val ∘ iso, by simpa using S'.property⟩
       left_inv := fun S ↦ Subtype.ext (funext fun x ↦ by simp)
       right_inv := fun S' ↦ Subtype.ext (funext fun x' ↦ by simp) }
   let eMon : ((G.edgeSet →₀ ℕ) × (Unit →₀ ℕ)) ≃+ ((G'.edgeSet →₀ ℕ) × (Unit →₀ ℕ)) :=
@@ -1096,7 +1087,7 @@ theorem hasQuadraticGroebnerBasis_rootedHeightOneCutIdeal_iso
     intro S; refine Prod.ext (Finsupp.ext fun e' ↦ ?_) rfl
     obtain ⟨e_val, he'⟩ := e'; induction e_val using Sym2.ind with
     | _ x' y' =>
-      change (if S.1 (iso.symm x') = S.1 (iso.symm y') then 0 else 1) =
+      change (if S.val (iso.symm x') = S.val (iso.symm y') then 0 else 1) =
         (Finsupp.domCongr (G.edgeSetEquiv iso) (G.rootedCutExponent v₀ S)) ⟨s(x', y'), he'⟩
       rw [Finsupp.domCongr_apply, Finsupp.equivMapDomain_apply,
         rootedCutExponent, cutExponent_apply]

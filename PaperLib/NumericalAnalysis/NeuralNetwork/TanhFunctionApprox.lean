@@ -50,6 +50,8 @@ and negative sharpness witnesses. All results are proved unconditionally under s
   Mathematics with Applications **61** (2011), no. 4, 809–821, doi:10.1016/j.camwa.2010.12.029.
 - R. A. DeVore and G. G. Lorentz, *Constructive Approximation*, Springer, 1993,
   doi:10.1007/978-3-662-02888-9.
+* Yuval Zelig, Shai Dekel, *Numerical Methods For PDEs Over Manifolds Using Spectral Physics
+  Informed Neural Networks*, arXiv:2302.05322 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -100,7 +102,7 @@ private lemma exists_tanh_ann_approx_of_bernsteinEllipse_two
     (hg : ∀ t (ht : t ∈ Set.Icc (0 : ℝ) 1),
       g t = f ⟨2 * t - 1, ⟨by linarith [ht.1], by linarith [ht.2]⟩⟩)
     (hF_diff : DifferentiableOn ℂ F (Complex.bernsteinEllipse 2))
-    (hF_ext : ∀ x : Set.Icc (-1 : ℝ) 1, F (x.1 : ℂ) = (f x : ℂ))
+    (hF_ext : ∀ x : Set.Icc (-1 : ℝ) 1, F (x.val : ℂ) = (f x : ℂ))
     (hF_bound : ∀ w ∈ Complex.bernsteinEllipse 2, ‖F w‖ ≤ M)
     (hM_rate : 2 * M * (2 : ℝ) ^ (-(n : ℤ)) ≤ δ / 2) :
     ∃ Φ : ANN, ∃ hin : Φ.inDim = 1, ∃ hout : Φ.outDim = 1, Φ.length = 2 ∧
@@ -149,7 +151,7 @@ private lemma exists_tanh_ann_approx_of_bernsteinEllipse_two
     have hcheb_t : |f ⟨2 * t - 1, hx_mem⟩ - P.eval (2 * t - 1)| ≤ δ / 2 := by
       have hpt := ContinuousMap.norm_coe_le_norm
         (f - P.toContinuousMapOn (Set.Icc (-1 : ℝ) 1)) ⟨2 * t - 1, hx_mem⟩
-      rw [ContinuousMap.sub_apply, Polynomial.toContinuousMapOn_apply,
+      rw [sub_apply, Polynomial.toContinuousMapOn_apply,
         Polynomial.toContinuousMap_apply, Real.norm_eq_abs] at hpt
       exact hpt.trans hcheb_half
     rw [hg t ht, hreal]
@@ -199,11 +201,11 @@ theorem exists_tanh_ann_approx_exp_neg {a δ : ℝ} (ha : 0 ≤ a) (hδ : 0 < δ
       ∀ t ∈ Set.Icc (0 : ℝ) 1,
         |Φ.realizeAt Real.tanh hin hout (fun _ ↦ t) 0 - Real.exp (-a * t)| < δ := by
   let f : C(Set.Icc (-1 : ℝ) 1, ℝ) :=
-    ⟨fun x ↦ Real.exp (-a * (x.1 + 1) / 2), by fun_prop⟩
+    ⟨fun x ↦ Real.exp (-a * (x.val + 1) / 2), by fun_prop⟩
   let F : ℂ → ℂ := fun w ↦ Complex.exp (-(a : ℂ) * (w + 1) / 2)
   have hF_diff : DifferentiableOn ℂ F (Complex.bernsteinEllipse 2) :=
     (by fun_prop : Differentiable ℂ F).differentiableOn
-  have hF_ext : ∀ x : Set.Icc (-1 : ℝ) 1, F (x.1 : ℂ) = (f x : ℂ) := by
+  have hF_ext : ∀ x : Set.Icc (-1 : ℝ) 1, F (x.val : ℂ) = (f x : ℂ) := by
     intro x
     simp only [F, f, ContinuousMap.coe_mk]
     push_cast
@@ -259,11 +261,11 @@ theorem exists_tanh_ann_approx_sin {ω δ : ℝ} (hω : 0 ≤ ω) (hδ : 0 < δ)
       ∀ x ∈ Set.Icc (0 : ℝ) 1,
         |Φ.realizeAt Real.tanh hin hout (fun _ ↦ x) 0 - Real.sin (ω * x)| < δ := by
   let f : C(Set.Icc (-1 : ℝ) 1, ℝ) :=
-    ⟨fun u ↦ Real.sin (ω * (u.1 + 1) / 2), by fun_prop⟩
+    ⟨fun u ↦ Real.sin (ω * (u.val + 1) / 2), by fun_prop⟩
   let F : ℂ → ℂ := fun w ↦ Complex.sin ((ω : ℂ) * (w + 1) / 2)
   have hF_diff : DifferentiableOn ℂ F (Complex.bernsteinEllipse 2) :=
     (by fun_prop : Differentiable ℂ F).differentiableOn
-  have hF_ext : ∀ u : Set.Icc (-1 : ℝ) 1, F (u.1 : ℂ) = (f u : ℂ) := by
+  have hF_ext : ∀ u : Set.Icc (-1 : ℝ) 1, F (u.val : ℂ) = (f u : ℂ) := by
     intro u
     simp only [F, f, ContinuousMap.coe_mk]
     push_cast

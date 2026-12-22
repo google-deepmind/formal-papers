@@ -61,6 +61,11 @@ Hoffman's equality characterization, and Haemers's ratio bound on `SimpleGraph`:
   `SimpleGraph.shannonCapacity_top_fin_three`,
   `SimpleGraph.isOrthonormalRep_top_fin_two_and_not_bot`,
   `SimpleGraph.hoffman_equality_top_fin_two`, `SimpleGraph.haemers_bound_top_fin_two`.
+
+## References
+
+* Xinyu Hu, Jiang Zhou, Changjiang Bu, *Spectral bounds for the independence number of graphs
+  and even uniform hypergraphs*, arXiv:2603.07501 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

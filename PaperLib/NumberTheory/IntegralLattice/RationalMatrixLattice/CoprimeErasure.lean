@@ -55,6 +55,8 @@ factorizations for bilinear integer combinations.
   DOI: `10.1007/978-3-662-02945-9`.
 * H. Davenport, *Multiplicative Number Theory*, Springer, 1980.
   DOI: `10.1007/978-1-4757-5927-3`.
+* Seungwon Jung, *Stop using Landau gauge for Tight-binding Models*, arXiv:2410.11909 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

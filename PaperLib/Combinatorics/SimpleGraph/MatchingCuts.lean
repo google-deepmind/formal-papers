@@ -39,6 +39,11 @@ canonical Mathlib/TauCeti simple graphs and multigraphs.
   `SimpleGraph.Iso.isBrace_iff`, `SimpleGraph.Iso.isBrick_iff`.
 * **Witnesses**: `SimpleGraph.isBrace_cycleGraph_four`,
   `SimpleGraph.exists_isSeparatingCut_not_isMatchingTightCut`.
+
+## References
+
+* Koustav De, *A Tight Lower Bound on Cubic Vertices and Upper Bounds on Thin and Non-thin edges
+  in Planar Braces*, arXiv:2510.25188 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -280,8 +285,8 @@ private lemma shoreContraction_edgeSet_subset (G : SimpleGraph V) (X : Set V) :
   exact he.1
 
 private lemma edge_mem_edgeBoundary_of_mem_contraction {G : SimpleGraph V} {X : Set V}
-    {e : E(G.shoreContraction X)} {v : V} (hvX : v ∈ X) (hve : v ∈ e.1) :
-    e.1 ∈ G.edgeBoundary X := by
+    {e : E(G.shoreContraction X)} {v : V} (hvX : v ∈ X) (hve : v ∈ e.val) :
+    e.val ∈ G.edgeBoundary X := by
   rcases e with ⟨ed, hed⟩
   rw [edgeSet_shoreContraction] at hed
   obtain ⟨heG, w, hwX, hwe⟩ := hed
@@ -323,25 +328,25 @@ private lemma perfectMatching_of_shoreContraction_pair (G : SimpleGraph V) (X : 
   let E₂ : Set (Sym2 V) := Subtype.val '' M₂
   have hE₁_edge : E₁ ⊆ G.edgeSet := by
     rintro _ ⟨e, _, rfl⟩
-    exact shoreContraction_edgeSet_subset G X e.2
+    exact shoreContraction_edgeSet_subset G X e.property
   have hE₂_edge : E₂ ⊆ G.edgeSet := by
     rintro _ ⟨e, _, rfl⟩
-    exact shoreContraction_edgeSet_subset G Xᶜ e.2
+    exact shoreContraction_edgeSet_subset G Xᶜ e.property
   have hf_unique₁ : ∀ e ∈ E₁, e ∈ G.edgeBoundary X → e = f := by
     rintro _ ⟨e, heM₁, rfl⟩ heB
-    have hinc_e : (G.shoreContraction X).Inc e.1 none :=
-      (shoreContraction_inc_none_iff G X e.1).mpr heB
+    have hinc_e : (G.shoreContraction X).Inc e.val none :=
+      (shoreContraction_inc_none_iff G X e.val).mpr heB
     obtain ⟨f', hf'M₁, rfl⟩ := hf₁
-    have hinc_f : (G.shoreContraction X).Inc f'.1 none :=
-      (shoreContraction_inc_none_iff G X f'.1).mpr hf
+    have hinc_f : (G.shoreContraction X).Inc f'.val none :=
+      (shoreContraction_inc_none_iff G X f'.val).mpr hf
     exact congrArg Subtype.val (hM₁'.1.eq_of_inc heM₁ hf'M₁ hinc_e hinc_f)
   have hf_unique₂ : ∀ e ∈ E₂, e ∈ G.edgeBoundary X → e = f := by
     rintro _ ⟨e, heM₂, rfl⟩ heB
-    have hinc_e : (G.shoreContraction Xᶜ).Inc e.1 none :=
-      (shoreContraction_inc_none_iff G Xᶜ e.1).mpr (by rwa [edgeBoundary_compl])
+    have hinc_e : (G.shoreContraction Xᶜ).Inc e.val none :=
+      (shoreContraction_inc_none_iff G Xᶜ e.val).mpr (by rwa [edgeBoundary_compl])
     obtain ⟨f', hf'M₂, rfl⟩ := hf₂
-    have hinc_f : (G.shoreContraction Xᶜ).Inc f'.1 none :=
-      (shoreContraction_inc_none_iff G Xᶜ f'.1).mpr (by rwa [edgeBoundary_compl])
+    have hinc_f : (G.shoreContraction Xᶜ).Inc f'.val none :=
+      (shoreContraction_inc_none_iff G Xᶜ f'.val).mpr (by rwa [edgeBoundary_compl])
     exact congrArg Subtype.val (hM₂'.1.eq_of_inc heM₂ hf'M₂ hinc_e hinc_f)
   have hE₁_disj : E₁.Pairwise fun e₁ e₂ ↦ Disjoint (e₁ : Set V) (e₂ : Set V) := by
     rintro _ ⟨e₁, he₁, rfl⟩ _ ⟨e₂, he₂, rfl⟩ hne
@@ -350,59 +355,59 @@ private lemma perfectMatching_of_shoreContraction_pair (G : SimpleGraph V) (X : 
     by_cases hvX : v ∈ X
     · have h1B := edge_mem_edgeBoundary_of_mem_contraction hvX hv₁
       have h2B := edge_mem_edgeBoundary_of_mem_contraction hvX hv₂
-      exact hne ((hf_unique₁ e₁.1 ⟨e₁, he₁, rfl⟩ h1B).trans
-        (hf_unique₁ e₂.1 ⟨e₂, he₂, rfl⟩ h2B).symm)
-    · have h1E := shoreContraction_edgeSet_subset G X e₁.2
-      have h2E := shoreContraction_edgeSet_subset G X e₂.2
-      have hinc₁ := (shoreContraction_inc_some_iff G X e₁.1 v).mpr ⟨hvX, h1E, hv₁⟩
-      have hinc₂ := (shoreContraction_inc_some_iff G X e₂.1 v).mpr ⟨hvX, h2E, hv₂⟩
+      exact hne ((hf_unique₁ e₁.val ⟨e₁, he₁, rfl⟩ h1B).trans
+        (hf_unique₁ e₂.val ⟨e₂, he₂, rfl⟩ h2B).symm)
+    · have h1E := shoreContraction_edgeSet_subset G X e₁.property
+      have h2E := shoreContraction_edgeSet_subset G X e₂.property
+      have hinc₁ := (shoreContraction_inc_some_iff G X e₁.val v).mpr ⟨hvX, h1E, hv₁⟩
+      have hinc₂ := (shoreContraction_inc_some_iff G X e₂.val v).mpr ⟨hvX, h2E, hv₂⟩
       exact hne (congrArg Subtype.val (hM₁'.1.eq_of_inc he₁ he₂ hinc₁ hinc₂))
   have hE₂_disj : E₂.Pairwise fun e₁ e₂ ↦ Disjoint (e₁ : Set V) (e₂ : Set V) := by
     rintro _ ⟨e₁, he₁, rfl⟩ _ ⟨e₂, he₂, rfl⟩ hne
     rw [Set.disjoint_left]
     intro v hv₁ hv₂
     by_cases hvXc : v ∈ Xᶜ
-    · have h1B : e₁.1 ∈ G.edgeBoundary X := by
+    · have h1B : e₁.val ∈ G.edgeBoundary X := by
         rw [← edgeBoundary_compl]
         exact edge_mem_edgeBoundary_of_mem_contraction hvXc hv₁
-      have h2B : e₂.1 ∈ G.edgeBoundary X := by
+      have h2B : e₂.val ∈ G.edgeBoundary X := by
         rw [← edgeBoundary_compl]
         exact edge_mem_edgeBoundary_of_mem_contraction hvXc hv₂
-      exact hne ((hf_unique₂ e₁.1 ⟨e₁, he₁, rfl⟩ h1B).trans
-        (hf_unique₂ e₂.1 ⟨e₂, he₂, rfl⟩ h2B).symm)
-    · have h1E := shoreContraction_edgeSet_subset G Xᶜ e₁.2
-      have h2E := shoreContraction_edgeSet_subset G Xᶜ e₂.2
-      have hinc₁ := (shoreContraction_inc_some_iff G Xᶜ e₁.1 v).mpr ⟨hvXc, h1E, hv₁⟩
-      have hinc₂ := (shoreContraction_inc_some_iff G Xᶜ e₂.1 v).mpr ⟨hvXc, h2E, hv₂⟩
+      exact hne ((hf_unique₂ e₁.val ⟨e₁, he₁, rfl⟩ h1B).trans
+        (hf_unique₂ e₂.val ⟨e₂, he₂, rfl⟩ h2B).symm)
+    · have h1E := shoreContraction_edgeSet_subset G Xᶜ e₁.property
+      have h2E := shoreContraction_edgeSet_subset G Xᶜ e₂.property
+      have hinc₁ := (shoreContraction_inc_some_iff G Xᶜ e₁.val v).mpr ⟨hvXc, h1E, hv₁⟩
+      have hinc₂ := (shoreContraction_inc_some_iff G Xᶜ e₂.val v).mpr ⟨hvXc, h2E, hv₂⟩
       exact hne (congrArg Subtype.val (hM₂'.1.eq_of_inc he₁ he₂ hinc₁ hinc₂))
   have hcross_disj : ∀ e₁ ∈ E₁, ∀ e₂ ∈ E₂, e₁ ≠ e₂ → Disjoint (e₁ : Set V) (e₂ : Set V) := by
     rintro _ ⟨e₁', he₁', rfl⟩ _ ⟨e₂', he₂', rfl⟩ hne
     rw [Set.disjoint_left]
     intro v hv₁ hv₂
     by_cases hvX : v ∈ X
-    · have h1B : e₁'.1 ∈ G.edgeBoundary X := edge_mem_edgeBoundary_of_mem_contraction hvX hv₁
-      have heq1 : e₁'.1 = f := hf_unique₁ e₁'.1 ⟨e₁', he₁', rfl⟩ h1B
+    · have h1B : e₁'.val ∈ G.edgeBoundary X := edge_mem_edgeBoundary_of_mem_contraction hvX hv₁
+      have heq1 : e₁'.val = f := hf_unique₁ e₁'.val ⟨e₁', he₁', rfl⟩ h1B
       obtain ⟨f', hf'M₂, hfeq⟩ := hf₂
-      have hv_f : v ∈ f'.1 := hfeq.symm ▸ heq1 ▸ hv₁
-      have hfE := shoreContraction_edgeSet_subset G Xᶜ f'.2
-      have h2E := shoreContraction_edgeSet_subset G Xᶜ e₂'.2
-      have hinc_f := (shoreContraction_inc_some_iff G Xᶜ f'.1 v).mpr
+      have hv_f : v ∈ f'.val := hfeq.symm ▸ heq1 ▸ hv₁
+      have hfE := shoreContraction_edgeSet_subset G Xᶜ f'.property
+      have h2E := shoreContraction_edgeSet_subset G Xᶜ e₂'.property
+      have hinc_f := (shoreContraction_inc_some_iff G Xᶜ f'.val v).mpr
         ⟨not_not.mpr hvX, hfE, hv_f⟩
-      have hinc_2 := (shoreContraction_inc_some_iff G Xᶜ e₂'.1 v).mpr
+      have hinc_2 := (shoreContraction_inc_some_iff G Xᶜ e₂'.val v).mpr
         ⟨not_not.mpr hvX, h2E, hv₂⟩
       have hsub := congrArg Subtype.val (hM₂'.1.eq_of_inc hf'M₂ he₂' hinc_f hinc_2)
       exact hne (heq1.trans (hfeq ▸ hsub))
     · have hvXc : v ∈ Xᶜ := hvX
-      have h2B : e₂'.1 ∈ G.edgeBoundary X := by
+      have h2B : e₂'.val ∈ G.edgeBoundary X := by
         rw [← edgeBoundary_compl]
         exact edge_mem_edgeBoundary_of_mem_contraction hvXc hv₂
-      have heq2 : e₂'.1 = f := hf_unique₂ e₂'.1 ⟨e₂', he₂', rfl⟩ h2B
+      have heq2 : e₂'.val = f := hf_unique₂ e₂'.val ⟨e₂', he₂', rfl⟩ h2B
       obtain ⟨f', hf'M₁, hfeq⟩ := hf₁
-      have hv_f : v ∈ f'.1 := hfeq.symm ▸ heq2 ▸ hv₂
-      have hfE := shoreContraction_edgeSet_subset G X f'.2
-      have h1E := shoreContraction_edgeSet_subset G X e₁'.2
-      have hinc_1 := (shoreContraction_inc_some_iff G X e₁'.1 v).mpr ⟨hvX, h1E, hv₁⟩
-      have hinc_f := (shoreContraction_inc_some_iff G X f'.1 v).mpr ⟨hvX, hfE, hv_f⟩
+      have hv_f : v ∈ f'.val := hfeq.symm ▸ heq2 ▸ hv₂
+      have hfE := shoreContraction_edgeSet_subset G X f'.property
+      have h1E := shoreContraction_edgeSet_subset G X e₁'.property
+      have hinc_1 := (shoreContraction_inc_some_iff G X e₁'.val v).mpr ⟨hvX, h1E, hv₁⟩
+      have hinc_f := (shoreContraction_inc_some_iff G X f'.val v).mpr ⟨hvX, hfE, hv_f⟩
       have hsub := congrArg Subtype.val (hM₁'.1.eq_of_inc he₁' hf'M₁ hinc_1 hinc_f)
       exact hne (hsub.trans (hfeq.trans heq2.symm))
   have hPM : G.IsPerfectMatchingSet (E₁ ∪ E₂) := by
@@ -419,14 +424,14 @@ private lemma perfectMatching_of_shoreContraction_pair (G : SimpleGraph V) (X : 
           rw [vertexSet_shoreContraction]
           exact ⟨v, shoreContractionVertex_of_notMem (not_not.mpr hv)⟩
         obtain ⟨e, heM₂, hinc⟩ := hM₂'.2 ⟨some v, hmem⟩
-        have hve := ((shoreContraction_inc_some_iff G Xᶜ e.1 v).mp hinc).2.2
-        exact ⟨e.1, Or.inr ⟨e, heM₂, rfl⟩, hve⟩
+        have hve := ((shoreContraction_inc_some_iff G Xᶜ e.val v).mp hinc).2.2
+        exact ⟨e.val, Or.inr ⟨e, heM₂, rfl⟩, hve⟩
       · have hmem : some v ∈ V(G.shoreContraction X) := by
           rw [vertexSet_shoreContraction]
           exact ⟨v, shoreContractionVertex_of_notMem hv⟩
         obtain ⟨e, heM₁, hinc⟩ := hM₁'.2 ⟨some v, hmem⟩
-        have hve := ((shoreContraction_inc_some_iff G X e.1 v).mp hinc).2.2
-        exact ⟨e.1, Or.inl ⟨e, heM₁, rfl⟩, hve⟩
+        have hve := ((shoreContraction_inc_some_iff G X e.val v).mp hinc).2.2
+        exact ⟨e.val, Or.inl ⟨e, heM₁, rfl⟩, hve⟩
   obtain ⟨M, hM, hMeq⟩ := isPerfectMatchingSet_iff_exists_subgraph.mp hPM
   refine ⟨M, hM, hMeq, ?_⟩
   ext e
@@ -459,26 +464,26 @@ private lemma shoreContraction_isMatchingCovered_of_sep (hG : G.IsMatchingCovere
     obtain ⟨M, hM, heM, hcard⟩ := hsep e heG
     have hPM := (Subgraph.isPerfectMatching_iff_isPerfectMatchingSet.mp hM).2
     rw [isPerfectMatchingSet_iff] at hPM
-    let M₁ : Set E(G.shoreContraction X) := {f | f.1 ∈ M.edgeSet}
+    let M₁ : Set E(G.shoreContraction X) := {f | f.val ∈ M.edgeSet}
     refine ⟨M₁, ?_, heM⟩
     rw [Graph.isPerfectMatching_def, Graph.isMatching_def]
     refine ⟨⟨?_, ?_⟩, ?_⟩
     · intro f _ x hloop
-      exact (shoreContraction_loopless G X).not_isLoopAt f.1 x hloop
+      exact (shoreContraction_loopless G X).not_isLoopAt f.val x hloop
     · intro f₁ hf₁ f₂ hf₂ hne x ⟨hx₁, hx₂⟩
       rcases x with _ | v
-      · have h1B := (shoreContraction_inc_none_iff G X f₁.1).mp hx₁
-        have h2B := (shoreContraction_inc_none_iff G X f₂.1).mp hx₂
+      · have h1B := (shoreContraction_inc_none_iff G X f₁.val).mp hx₁
+        have h2B := (shoreContraction_inc_none_iff G X f₂.val).mp hx₂
         obtain ⟨a, ha⟩ := Set.ncard_eq_one.mp hcard
-        have hf1_eq : f₁.1 = a := by
-          have : f₁.1 ∈ M.edgeSet ∩ G.edgeBoundary X := ⟨hf₁, h1B⟩
+        have hf1_eq : f₁.val = a := by
+          have : f₁.val ∈ M.edgeSet ∩ G.edgeBoundary X := ⟨hf₁, h1B⟩
           rwa [ha, Set.mem_singleton_iff] at this
-        have hf2_eq : f₂.1 = a := by
-          have : f₂.1 ∈ M.edgeSet ∩ G.edgeBoundary X := ⟨hf₂, h2B⟩
+        have hf2_eq : f₂.val = a := by
+          have : f₂.val ∈ M.edgeSet ∩ G.edgeBoundary X := ⟨hf₂, h2B⟩
           rwa [ha, Set.mem_singleton_iff] at this
         exact hne (Subtype.ext (hf1_eq.trans hf2_eq.symm))
-      · have hv₁ := (shoreContraction_inc_some_iff G X f₁.1 v).mp hx₁
-        have hv₂ := (shoreContraction_inc_some_iff G X f₂.1 v).mp hx₂
+      · have hv₁ := (shoreContraction_inc_some_iff G X f₁.val v).mp hx₁
+        have hv₂ := (shoreContraction_inc_some_iff G X f₂.val v).mp hx₂
         exact hne (Subtype.ext (hPM.1.eq_of_mem_of_mem hf₁ hf₂ hv₁.2.2 hv₂.2.2))
     · rintro ⟨x, hx⟩
       rw [vertexSet_shoreContraction_of_nonempty G hX] at hx
@@ -522,12 +527,12 @@ theorem isSeparatingCut_iff_forall_exists_isPerfectMatching (hG : G.IsMatchingCo
           rw [vertexSet_shoreContraction_of_nonempty G hX]
           exact Or.inl rfl
         obtain ⟨f, hfM₁, hf_none⟩ := (Graph.isPerfectMatching_def.mp hM₁).2 ⟨none, hnone⟩
-        have hfB : f.1 ∈ G.edgeBoundary X := (shoreContraction_inc_none_iff G X f.1).mp hf_none
-        have hfE₂ : f.1 ∈ E(G.shoreContraction Xᶜ) :=
+        have hfB : f.val ∈ G.edgeBoundary X := (shoreContraction_inc_none_iff G X f.val).mp hf_none
+        have hfE₂ : f.val ∈ E(G.shoreContraction Xᶜ) :=
           (mem_edgeSet_shoreContraction_of_mem_edgeBoundary hfB).2
-        obtain ⟨M₂, hM₂, hfM₂⟩ := hC₂.exists_isPerfectMatching ⟨f.1, hfE₂⟩
+        obtain ⟨M₂, hM₂, hfM₂⟩ := hC₂.exists_isPerfectMatching ⟨f.val, hfE₂⟩
         obtain ⟨M, hM, hMeq, hMinter⟩ := perfectMatching_of_shoreContraction_pair G X hM₁ hM₂ hfB
-          ⟨f, hfM₁, rfl⟩ ⟨⟨f.1, hfE₂⟩, hfM₂, rfl⟩
+          ⟨f, hfM₁, rfl⟩ ⟨⟨f.val, hfE₂⟩, hfM₂, rfl⟩
         exact ⟨M, hM, hMeq ▸ Or.inl ⟨⟨e, heE₁⟩, heM₁, rfl⟩, by rw [hMinter, Set.ncard_singleton]⟩
       · have heE₂ : e ∈ E(G.shoreContraction Xᶜ) := by
           rw [edgeSet_shoreContraction]
@@ -542,14 +547,14 @@ theorem isSeparatingCut_iff_forall_exists_isPerfectMatching (hG : G.IsMatchingCo
           rw [vertexSet_shoreContraction_of_nonempty G hXc]
           exact Or.inl rfl
         obtain ⟨f, hfM₂, hf_none⟩ := (Graph.isPerfectMatching_def.mp hM₂).2 ⟨none, hnone⟩
-        have hfB : f.1 ∈ G.edgeBoundary X := by
+        have hfB : f.val ∈ G.edgeBoundary X := by
           rw [← edgeBoundary_compl]
-          exact (shoreContraction_inc_none_iff G Xᶜ f.1).mp hf_none
-        have hfE₁ : f.1 ∈ E(G.shoreContraction X) :=
+          exact (shoreContraction_inc_none_iff G Xᶜ f.val).mp hf_none
+        have hfE₁ : f.val ∈ E(G.shoreContraction X) :=
           (mem_edgeSet_shoreContraction_of_mem_edgeBoundary hfB).1
-        obtain ⟨M₁, hM₁, hfM₁⟩ := hC₁.exists_isPerfectMatching ⟨f.1, hfE₁⟩
+        obtain ⟨M₁, hM₁, hfM₁⟩ := hC₁.exists_isPerfectMatching ⟨f.val, hfE₁⟩
         obtain ⟨M, hM, hMeq, hMinter⟩ := perfectMatching_of_shoreContraction_pair G X hM₁ hM₂ hfB
-          ⟨⟨f.1, hfE₁⟩, hfM₁, rfl⟩ ⟨f, hfM₂, rfl⟩
+          ⟨⟨f.val, hfE₁⟩, hfM₁, rfl⟩ ⟨f, hfM₂, rfl⟩
         exact ⟨M, hM, hMeq ▸ Or.inr ⟨⟨e, heE₂⟩, heM₂, rfl⟩, by rw [hMinter, Set.ncard_singleton]⟩
   · intro hforall
     obtain ⟨e₀, he₀⟩ := hG.edgeSet_nonempty

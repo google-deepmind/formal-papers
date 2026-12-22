@@ -46,12 +46,12 @@ Lévy-area non-uniqueness on $\mathbb{R}^2$.
 
 ## Source correspondence
 
-- `\label{sec:rough_path_spaces_and_completeness}`:
+-
   `RoughPath.HolderRoughPath`, `RoughPath.GeometricHolderRoughPath`,
   `RoughPath.ConstrainedHolderRoughPath`, `RoughPath.ConstrainedGeometricRoughPath`,
   `RoughPath.homogeneousGauge`, `RoughPath.HolderRoughPath.ext_of_one_lt_two_mul`,
   `RoughPath.levyAreaGeometricRoughPath`.
-- `\label{def:two_param_holder_and_rough_path_spaces}`:
+-
   `RoughPath.holderRoughPathSet`, `RoughPath.holderRoughPathSet_def`,
   `RoughPath.mem_holderRoughPathSet_iff`, `RoughPath.HolderRoughPath`,
   `RoughPath.geometricHolderRoughPathSet`, `RoughPath.geometricHolderRoughPathSet_def`,
@@ -63,7 +63,7 @@ Lévy-area non-uniqueness on $\mathbb{R}^2$.
   `RoughPath.constrainedGeometricRoughPathSet_def`,
   `RoughPath.mem_constrainedGeometricRoughPathSet_iff`, `RoughPath.ConstrainedGeometricRoughPath`,
   `RoughPath.homogeneousGauge`, `RoughPath.homogeneousGauge_def`.
-- `\label{thm:rough_path_completeness_and_gauge}`:
+-
   `RoughPath.isClosed_holderRoughPathSet`, `RoughPath.isClosed_geometricHolderRoughPathSet`,
   `RoughPath.IsClosed.isClosed_constrainedHolderRoughPathSet`,
   `RoughPath.IsClosed.isClosed_constrainedGeometricRoughPathSet`,
@@ -75,7 +75,7 @@ Lévy-area non-uniqueness on $\mathbb{R}^2$.
   `RoughPath.exists_add_not_isChenMultiplicative_on_Icc`, `RoughPath.homogeneousGauge_nonneg`,
   `RoughPath.homogeneousGauge_zero`, `RoughPath.homogeneousGauge_eq_zero_iff`,
   `RoughPath.homogeneousGauge_neg`, `RoughPath.tendsto_iff_tendsto_homogeneousGauge_sub`.
-- `\label{thm:young_rigidity_vs_critical_levy_area}`:
+-
   `RoughPath.HolderRoughPath.ext_of_one_lt_two_mul`,
   `RoughPath.HolderRoughPath.ext_of_one_half_lt`, `RoughPath.pureAreaGeometricRoughPath`,
   `RoughPath.fst_pureAreaGeometricRoughPath`, `RoughPath.snd_pureAreaGeometricRoughPath_apply`,
@@ -393,7 +393,8 @@ variable {V : Type v} {W : Type w} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
 private lemma dist_le_one_on_Icc (s t : Set.Icc (0 : ℝ) 1) : dist s t ≤ 1 := by
   rw [Subtype.dist_eq, Real.dist_eq, abs_le]
-  exact ⟨by linarith [s.2.1, s.2.2, t.2.1, t.2.2], by linarith [s.2.1, s.2.2, t.2.1, t.2.2]⟩
+  exact ⟨by linarith [s.property.1, s.property.2, t.property.1, t.property.2], by linarith
+      [s.property.1, s.property.2, t.property.1, t.property.2]⟩
 
 private lemma dist_le_rpow_on_Icc {α : ℝ≥0} (hα : α ≤ 1) (s t : Set.Icc (0 : ℝ) 1) :
     dist s t ≤ dist s t ^ (α : ℝ) := by
@@ -459,7 +460,7 @@ private lemma fst_rayRoughPathOnIcc_apply (B : V →L[ℝ] V →L[ℝ] W) {α : 
     (f : Set.Icc (0 : ℝ) 1 → ℝ) {L : ℝ≥0}
     (hf : ∀ s t : Set.Icc (0 : ℝ) 1, |f t - f s| ≤ (L : ℝ) * dist s t) (w : V)
     (s t : Set.Icc (0 : ℝ) 1) :
-    (rayRoughPathOnIcc B hα f hf w).1.1 (s, t) = (f t - f s) • w := by
+    (rayRoughPathOnIcc B hα f hf w).val.1 (s, t) = (f t - f s) • w := by
   simp only [rayRoughPathOnIcc, TwoParamHolderSpace.ofHolderWith_apply]
 
 /-- Nonlinearity of the Chen rough path locus on $[0, 1]$: whenever $\alpha \le 1$ (in particular
@@ -469,7 +470,7 @@ $\mathbf{X}, \mathbf{Y} \in \mathscr{C}^\alpha([0, 1], B)$ whose pointwise sum d
 theorem exists_holderRoughPath_add_not_mem {B : V →L[ℝ] V →L[ℝ] W} {α : ℝ≥0} (hα : α ≤ 1)
     {u v : V} (hBuv : B u v ≠ 0) :
     ∃ X Y : HolderRoughPath B α (Set.Icc (0 : ℝ) 1),
-      X.1 + Y.1 ∉ holderRoughPathSet B α (Set.Icc (0 : ℝ) 1) := by
+      X.val + Y.val ∉ holderRoughPathSet B α (Set.Icc (0 : ℝ) 1) := by
   let X := rayRoughPathOnIcc B hα (fun t ↦ (t : ℝ)) (L := 1)
     (fun s t ↦ by simp [Subtype.dist_eq, Real.dist_eq, abs_sub_comm]) u
   let Y := rayRoughPathOnIcc B hα (fun t ↦ (t : ℝ) ^ 2) (L := 2)
@@ -477,8 +478,8 @@ theorem exists_holderRoughPath_add_not_mem {B : V →L[ℝ] V →L[ℝ] W} {α :
       have hfac : (t : ℝ) ^ 2 - (s : ℝ) ^ 2 = ((t : ℝ) + (s : ℝ)) * ((t : ℝ) - (s : ℝ)) := by
         ring
       have hsum : |(t : ℝ) + (s : ℝ)| ≤ (2 : ℝ) := by
-        rw [abs_of_nonneg (by linarith [s.2.1, t.2.1])]
-        linarith [s.2.2, t.2.2]
+        rw [abs_of_nonneg (by linarith [s.property.1, t.property.1])]
+        linarith [s.property.2, t.property.2]
       rw [hfac, abs_mul, Subtype.dist_eq, Real.dist_eq, abs_sub_comm, NNReal.coe_ofNat]
       exact mul_le_mul_of_nonneg_right hsum (abs_nonneg _)) v
   refine ⟨X, Y, fun hmem ↦ hBuv ?_⟩
@@ -548,7 +549,8 @@ $[0, 1]$. -/
 theorem exists_add_not_isChenMultiplicative_on_Icc {B : V →L[ℝ] V →L[ℝ] W} {α : ℝ≥0}
     (hα : α ≤ 1) {u v : V} (hBuv : B u v ≠ 0) :
     ∃ X Y : HolderRoughPath B α (Set.Icc (0 : ℝ) 1),
-      ¬ IsChenMultiplicative B.toLinearMap₁₂ (fun st ↦ ((X.1 + Y.1).1 st, (X.1 + Y.1).2 st)) :=
+      ¬ IsChenMultiplicative B.toLinearMap₁₂ (fun st ↦ ((X.val + Y.val).1 st, (X.val +
+          Y.val).2 st)) :=
   exists_holderRoughPath_add_not_mem hα hBuv
 
 end Nonlinearity
@@ -641,14 +643,14 @@ variable {V : Type u} {W : Type v} [NormedAddCommGroup V] [NormedSpace ℝ V]
 rough paths sharing the same first-level increment coincide. -/
 theorem HolderRoughPath.ext_of_one_lt_two_mul {a b : ℝ} {B : V →L[ℝ] V →L[ℝ] W} {α : ℝ≥0}
     (hα : (1 : ℝ) < 2 * (α : ℝ)) {X Y : HolderRoughPath B α (Set.Icc a b)}
-    (hfst : X.1.1 = Y.1.1) : X = Y := by
+    (hfst : X.val.1 = Y.val.1) : X = Y := by
   classical
   apply Subtype.ext
   apply Prod.ext hfst
   ext ⟨s, t⟩
   let Ξ : ℝ × ℝ → W := fun uv ↦
     if h : uv.1 ∈ Set.Icc a b ∧ uv.2 ∈ Set.Icc a b then
-      X.1.2 (⟨uv.1, h.1⟩, ⟨uv.2, h.2⟩) - Y.1.2 (⟨uv.1, h.1⟩, ⟨uv.2, h.2⟩)
+      X.val.2 (⟨uv.1, h.1⟩, ⟨uv.2, h.2⟩) - Y.val.2 (⟨uv.1, h.1⟩, ⟨uv.2, h.2⟩)
     else 0
   have hadd : ∀ ⦃p q r : ℝ⦄, p ∈ Set.Icc a b → q ∈ Set.Icc a b → r ∈ Set.Icc a b →
       p ≤ q → q ≤ r → Ξ (p, r) = Ξ (p, q) + Ξ (q, r) := by
@@ -683,8 +685,8 @@ theorem HolderRoughPath.ext_of_one_lt_two_mul {a b : ℝ} {B : V →L[ℝ] V →
   have hord : ∀ p' r' : Set.Icc a b, (p' : ℝ) ≤ (r' : ℝ) →
       X.val.2 (p', r') = Y.val.2 (p', r') := by
     intro p' r' hpr
-    have hz := hzero p'.2 r'.2 hpr
-    simp only [Ξ, p'.2, r'.2, and_self, ↓reduceDIte] at hz
+    have hz := hzero p'.property r'.property hpr
+    simp only [Ξ, p'.property, r'.property, and_self, ↓reduceDIte] at hz
     exact sub_eq_zero.mp hz
   rcases le_total (s : ℝ) (t : ℝ) with hst | hts
   · exact hord s t hst
@@ -703,7 +705,7 @@ theorem HolderRoughPath.ext_of_one_lt_two_mul {a b : ℝ} {B : V →L[ℝ] V →
 /-- Young-regime lift uniqueness phrased directly as $1 / 2 < \alpha$. -/
 theorem HolderRoughPath.ext_of_one_half_lt {a b : ℝ} {B : V →L[ℝ] V →L[ℝ] W} {α : ℝ≥0}
     (hα : (1 / 2 : ℝ) < (α : ℝ)) {X Y : HolderRoughPath B α (Set.Icc a b)}
-    (hfst : X.1.1 = Y.1.1) : X = Y :=
+    (hfst : X.val.1 = Y.val.1) : X = Y :=
   HolderRoughPath.ext_of_one_lt_two_mul (by linarith) hfst
 
 /-- Pure second-level geometric rough path family at the critical exponent $\alpha = 1 / 2$ on
@@ -733,12 +735,12 @@ noncomputable def pureAreaGeometricRoughPath (B : V →L[ℝ] V →L[ℝ] W) (σ
 @[simp, grind =]
 theorem fst_pureAreaGeometricRoughPath (B : V →L[ℝ] V →L[ℝ] W) (σ : W →L[ℝ] W)
     {a : W} (ha : IsAntisymmetricStepTwo σ.toLinearMap a) (c : ℝ) :
-    (pureAreaGeometricRoughPath B σ ha c).1.1 = 0 := rfl
+    (pureAreaGeometricRoughPath B σ ha c).val.1 = 0 := rfl
 
 @[simp, grind =]
 theorem snd_pureAreaGeometricRoughPath_apply (B : V →L[ℝ] V →L[ℝ] W) (σ : W →L[ℝ] W)
     {a : W} (ha : IsAntisymmetricStepTwo σ.toLinearMap a) (c : ℝ) (s t : Set.Icc (0 : ℝ) 1) :
-    (pureAreaGeometricRoughPath B σ ha c).1.2 (s, t) = (c * ((t : ℝ) - (s : ℝ))) • a := by
+    (pureAreaGeometricRoughPath B σ ha c).val.2 (s, t) = (c * ((t : ℝ) - (s : ℝ))) • a := by
   simp only [pureAreaGeometricRoughPath, TwoParamHolderSpace.ofHolderWith_apply]
 
 /-- Whenever the $\sigma$-antisymmetric area generator $a \in W$ is nonzero, the critical
@@ -751,7 +753,7 @@ theorem pureAreaGeometricRoughPath_injective (B : V →L[ℝ] V →L[ℝ] W) (σ
   let t₀ : Set.Icc (0 : ℝ) 1 := ⟨0, by norm_num⟩
   let t₁ : Set.Icc (0 : ℝ) 1 := ⟨1, by norm_num⟩
   have heval := congrArg (fun Z : GeometricHolderRoughPath B σ (1 / 2) (Set.Icc (0 : ℝ) 1) ↦
-    Z.1.2 (t₀, t₁)) h
+    Z.val.2 (t₀, t₁)) h
   simp only [snd_pureAreaGeometricRoughPath_apply, t₀, t₁, sub_zero, mul_one] at heval
   have hsub : (c₁ - c₂) • a = 0 := by rw [sub_smul, heval, sub_self]
   exact sub_eq_zero.mp ((smul_eq_zero.mp hsub).resolve_right hne)
@@ -833,13 +835,13 @@ theorem levyAreaGeometricRoughPath_def (c : ℝ) :
         isAntisymmetricStepTwo_finTwoSkewMatrix c := rfl
 
 @[simp, grind =]
-theorem fst_levyAreaGeometricRoughPath (c : ℝ) : (levyAreaGeometricRoughPath c).1.1 = 0 :=
+theorem fst_levyAreaGeometricRoughPath (c : ℝ) : (levyAreaGeometricRoughPath c).val.1 = 0 :=
   fst_pureAreaGeometricRoughPath outerProdCLM transposeCLM
     isAntisymmetricStepTwo_finTwoSkewMatrix c
 
 @[simp, grind =]
 theorem snd_levyAreaGeometricRoughPath_apply (c : ℝ) (s t : Set.Icc (0 : ℝ) 1) :
-    (levyAreaGeometricRoughPath c).1.2 (s, t) =
+    (levyAreaGeometricRoughPath c).val.2 (s, t) =
       (c * ((t : ℝ) - (s : ℝ))) • finTwoSkewMatrix ℝ :=
   snd_pureAreaGeometricRoughPath_apply outerProdCLM transposeCLM
     isAntisymmetricStepTwo_finTwoSkewMatrix c s t
@@ -868,7 +870,7 @@ theorem exists_mem_geometricHolderRoughPathSet_ne_zero :
           (Matrix (Fin 2) (Fin 2) ℝ),
       X ≠ 0 ∧ X ∈ geometricHolderRoughPathSet outerProdCLM transposeCLM (1 / 2)
         (Set.Icc (0 : ℝ) 1) := by
-  refine ⟨(levyAreaGeometricRoughPath 1).1, ?_, (levyAreaGeometricRoughPath 1).2⟩
+  refine ⟨(levyAreaGeometricRoughPath 1).val, ?_, (levyAreaGeometricRoughPath 1).property⟩
   intro h0
   let t₀ : Set.Icc (0 : ℝ) 1 := ⟨0, by norm_num⟩
   let t₁ : Set.Icc (0 : ℝ) 1 := ⟨1, by norm_num⟩
@@ -905,7 +907,7 @@ theorem exists_not_mem_holderRoughPathSet :
     simp at h01
   obtain ⟨X, Y, hnot⟩ :=
     exists_holderRoughPath_add_not_mem (B := outerProdCLM) (α := 1 / 2) (by norm_num) hB
-  exact ⟨X.1 + Y.1, hnot⟩
+  exact ⟨X.val + Y.val, hnot⟩
 
 /-- Negative nontrivial witness for `RoughPath.geometricHolderRoughPathSet` on $[0, 1]$ with
 values in $\mathbb{R}^2 \times M_2(\mathbb{R})$. -/

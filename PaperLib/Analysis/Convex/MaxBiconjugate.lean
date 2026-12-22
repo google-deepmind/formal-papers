@@ -7,8 +7,7 @@ module
 public import PaperLib.Optimization.Convex.FenchelRockafellar
 public import PaperLib.Analysis.Variational.InfimalConvolution
 
-import PaperLib.Analysis.Convex.FenchelRockafellar
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.FenchelMoreau
 
 /-!
@@ -28,10 +27,10 @@ at arbitrary bidual or paired dual elements.
 ## Main declarations
 
 * `TauCeti.IsProper.sup_coe`, `TauCeti.IsProper.sup_iSup_coe`, `Convex.convex_epigraph_sup`,
-  `Convex.convex_epigraph_coe`, `Convex.convex_epigraph_sup_coe`,
-  `Convex.convex_epigraph_sup_iSup_coe`, `Convex.lowerSemicontinuous_sup_coe`,
-  `Convex.lowerSemicontinuous_sup_iSup_coe`: preservation of properness, epigraph convexity, and
-  lower semicontinuity under binary and finite pointwise maxima with continuous convex functions.
+  `Convex.convex_epigraph_sup_coe`, `Convex.convex_epigraph_sup_iSup_coe`,
+  `Convex.lowerSemicontinuous_sup_coe`, `Convex.lowerSemicontinuous_sup_iSup_coe`: preservation of
+  properness, epigraph convexity, and lower semicontinuity under binary and finite pointwise maxima
+  with continuous convex functions.
 * `Convex.fenchelConjugate_erealIndicator_epigraph_of_pos`,
   `Convex.fenchelConjugate_erealIndicator_epigraph_of_neg`,
   `Convex.fenchelConjugate_erealIndicator_epigraph_of_eq_zero`,
@@ -58,6 +57,11 @@ at arbitrary bidual or paired dual elements.
   `Convex.convex_epigraph_jumpAtZeroRay`, `Convex.not_lowerSemicontinuous_jumpAtZeroRay`,
   `Convex.fenchelBiconjugate_sup_jumpAtZeroRay_gt`,
   `Convex.not_isProper_sup_erealIndicator_disjoint_rays`: sharpness counterexamples on `ℝ`.
+
+## References
+
+* Stephen Simons, *Faces of quasidensity*, arXiv:2407.00479 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -285,18 +289,12 @@ theorem convex_epigraph_sup {E : Type*} [AddCommMonoid E] [SMul ℝ E] {f₁ f�
     ext p; simp [Pi.sup_apply, sup_le_iff]
   exact heq ▸ hf₁.inter hf₂
 
-/-- Coercing a globally convex real function `g : E → ℝ` to `EReal` gives a convex real epigraph. -/
-private theorem convex_epigraph_coe {E : Type*} [AddCommMonoid E] [Module ℝ E] {g : E → ℝ}
-    (hg : ConvexOn ℝ univ g) :
-    Convex ℝ {p : E × ℝ | (g p.1 : EReal) ≤ p.2} := by
-  simpa using convexOn_iff_convex_epigraph_ite.1 hg
-
 /-- Pointwise maximum of `f₀ : E → EReal` with convex real epigraph and a convex real function
 `g : E → ℝ` has convex real epigraph. -/
 theorem convex_epigraph_sup_coe {E : Type*} [AddCommMonoid E] [Module ℝ E] {f₀ : E → EReal}
     {g : E → ℝ} (hf₀ : Convex ℝ {p : E × ℝ | f₀ p.1 ≤ p.2}) (hg : ConvexOn ℝ univ g) :
     Convex ℝ {p : E × ℝ | (f₀ ⊔ fun x ↦ (g x : EReal)) p.1 ≤ p.2} :=
-  convex_epigraph_sup hf₀ (convex_epigraph_coe hg)
+  convex_epigraph_sup hf₀ hg.convex_epigraph_coe
 
 /-- Pointwise maximum of `f₀ : E → EReal` with convex real epigraph and a finite family of convex
 real functions `f : ι → E → ℝ` has convex real epigraph. -/
@@ -557,6 +555,89 @@ private lemma fenchelConjugate_sup_coe_eq_epigraph_sum {f₀ : X → EReal}
 
 variable [IsTopologicalAddGroup X] [ContinuousSMul ℝ X] [LocallyConvexSpace ℝ X]
 
+private lemma exists_fenchelConjugate_add_eq_add {E : Type*} [AddCommGroup E] [Module ℝ E]
+    [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul ℝ E]
+    {F₁ F₂ : E → EReal} (hF₁_conv : Convex ℝ {p : E × ℝ | F₁ p.1 ≤ p.2})
+    (hF₂_conv : Convex ℝ {p : E × ℝ | F₂ p.1 ≤ p.2})
+    (hF₁_bot : ∀ p, F₁ p ≠ ⊥) (hF₂_bot : ∀ p, F₂ p ≠ ⊥)
+    {p₀ : E} (hF₁_p₀ : F₁ p₀ ≠ ⊤) {c : ℝ} (hF₂_nhds : ∀ᶠ p in 𝓝 p₀, F₂ p ≤ (c : EReal))
+    {ℓ : StrongDual ℝ E} (hne_top : fenchelConjugate strongDualPairing (F₁ + F₂) ℓ ≠ ⊤) :
+    ∃ η : StrongDual ℝ E,
+      fenchelConjugate strongDualPairing (F₁ + F₂) ℓ =
+        fenchelConjugate strongDualPairing F₁ η +
+          fenchelConjugate strongDualPairing F₂ (ℓ - η) := by
+  let f₁ : E → EReal := fun p ↦ F₁ p - (ℓ p : EReal)
+  let A : E →L[ℝ] E := ContinuousLinearMap.id ℝ E
+  have hsub_le {z : EReal} {r t : ℝ} :
+      z - (r : EReal) ≤ (t : EReal) ↔ z ≤ ((t + r : ℝ) : EReal) := by
+    cases z with
+    | bot | top => simp
+    | coe s => norm_cast; constructor <;> intro h <;> linarith
+  have hf₁_conv : Convex ℝ {q : E × ℝ | f₁ q.1 ≤ q.2} := by
+    rintro ⟨p₁, t₁⟩ h₁ ⟨p₂, t₂⟩ h₂ a b ha hb hab
+    simp only [mem_ofPred_eq, f₁, hsub_le] at h₁ h₂ ⊢
+    have hcomb := hF₁_conv (x := (p₁, t₁ + ℓ p₁)) h₁ (y := (p₂, t₂ + ℓ p₂)) h₂ ha hb hab
+    simpa only [mem_ofPred_eq, Prod.smul_mk, Prod.mk_add_mk, smul_eq_mul, map_add, map_smul,
+      show a * (t₁ + ℓ p₁) + b * (t₂ + ℓ p₂) =
+        a * t₁ + b * t₂ + (a * ℓ p₁ + b * ℓ p₂) by ring] using hcomb
+  have hqual : HasFenchelQualification f₁ F₂ A := by
+    rw [hasFenchelQualification_iff]
+    refine ⟨fun p ↦ ?_, hF₂_bot, p₀, {p | F₂ p ≤ (c : EReal)}, c, hF₂_nhds, ?_, fun _ hy ↦ hy⟩
+    · dsimp only [f₁]; rw [sub_coe_eq_add_neg_coe]
+      exact EReal.add_ne_bot_iff.2 ⟨hF₁_bot p, EReal.coe_ne_bot _⟩
+    · dsimp only [f₁]; rw [sub_coe_eq_add_neg_coe]
+      exact EReal.add_ne_top hF₁_p₀ (EReal.coe_ne_top _)
+  have hprimal_eq :
+      fenchelPrimalVal f₁ F₂ A = -fenchelConjugate strongDualPairing (F₁ + F₂) ℓ := by
+    rw [fenchelPrimalVal_def, fenchelConjugate_apply]
+    have hpt (p : E) :
+        f₁ p + F₂ (A p) = -((strongDualPairing p ℓ : EReal) - (F₁ + F₂) p) := by
+      dsimp only [f₁, A, ContinuousLinearMap.id_apply]; rw [Pi.add_apply, strongDualPairing_apply]
+      have hb₁ := hF₁_bot p; have hb₂ := hF₂_bot p
+      cases h₁ : F₁ p with
+      | bot => exact absurd h₁ hb₁
+      | top => rw [EReal.top_sub_coe, EReal.top_add_of_ne_bot hb₂]; simp
+      | coe s₁ =>
+        cases h₂ : F₂ p with
+        | bot => exact absurd h₂ hb₂
+        | top => simp [← EReal.coe_sub]
+        | coe s₂ => norm_cast; ring
+    have hiInf_eq : (⨅ p : E, f₁ p + F₂ (A p)) =
+        ⨅ p : E, -((strongDualPairing p ℓ : EReal) - (F₁ + F₂) p) :=
+      iInf_congr fun p ↦ hpt p
+    rw [hiInf_eq]
+    refine le_antisymm ?_
+      (le_iInf fun p ↦ EReal.neg_le_neg_iff.2
+        (le_iSup (fun q ↦ (strongDualPairing q ℓ : EReal) - (F₁ + F₂) q) p))
+    rw [← EReal.neg_le_neg_iff, neg_neg]
+    refine iSup_le fun p ↦ ?_
+    rw [← EReal.neg_le_neg_iff, neg_neg]
+    exact iInf_le (fun q ↦ -((strongDualPairing q ℓ : EReal) - (F₁ + F₂) q)) p
+  have hprimal_ne_bot : fenchelPrimalVal f₁ F₂ A ≠ ⊥ := by
+    rw [hprimal_eq]; intro h
+    exact hne_top (by simpa using congrArg Neg.neg h)
+  obtain ⟨yStar, -, hEq⟩ := exists_fenchelDual_attainment hf₁_conv hF₂_conv hqual hprimal_ne_bot
+  rw [hprimal_eq] at hEq
+  have hEq' := congrArg Neg.neg hEq
+  rw [neg_neg, neg_neg] at hEq'
+  have hconj₁ : fenchelConjugate strongDualPairing f₁ (-yStar ∘SL A) =
+      fenchelConjugate strongDualPairing F₁ (ℓ - yStar) := by
+    rw [fenchelConjugate_apply, fenchelConjugate_apply]
+    refine iSup_congr fun p ↦ ?_
+    dsimp only [f₁, A]
+    rw [strongDualPairing_apply, strongDualPairing_apply]
+    have hb₁ := hF₁_bot p
+    cases h₁ : F₁ p with
+    | bot => exact absurd h₁ hb₁
+    | top => simp
+    | coe s₁ =>
+      change ((-yStar p : ℝ) : EReal) - ((s₁ : EReal) - (ℓ p : EReal)) =
+        ((ℓ p - yStar p : ℝ) : EReal) - (s₁ : EReal)
+      norm_cast; ring
+  refine ⟨ℓ - yStar, ?_⟩
+  rw [sub_sub_cancel, ← hconj₁]
+  exact hEq'
+
 private lemma biconjugate_eval_sup_coe_le_zero {f₀ : X → EReal} {g : X → ℝ}
     (hf₀_prop : IsProper f₀) (hf₀_conv : Convex ℝ {p : X × ℝ | f₀ p.1 ≤ p.2})
     (hf₀_lsc : LowerSemicontinuous f₀) (hg_conv : ConvexOn ℝ univ g) (hg_cont : Continuous g)
@@ -576,6 +657,7 @@ private lemma biconjugate_eval_sup_coe_le_zero {f₀ : X → EReal} {g : X → �
     let ℓTil : StrongDual ℝ (X × ℝ) :=
       ℓ.comp (ContinuousLinearMap.fst ℝ X ℝ) - ContinuousLinearMap.snd ℝ X ℝ
     have hbridge := fenchelConjugate_sup_coe_eq_epigraph_sum hf₀_prop.ne_bot g ℓ
+    rw [← strongDualPairing_def] at hbridge
     obtain ⟨x₀, r₀, hr₀⟩ := hf₀_prop.exists_eq_coe
     let t₀ := max r₀ (g x₀) + 1
     have hF₁_p₀ : F₁ (x₀, t₀) ≠ ⊤ := by
@@ -583,11 +665,6 @@ private lemma biconjugate_eval_sup_coe_le_zero {f₀ : X → EReal} {g : X → �
         simp only [mem_ofPred_eq, hr₀, EReal.coe_le_coe_iff]
         exact (le_max_left r₀ (g x₀)).trans (le_add_of_nonneg_right zero_le_one)
       dsimp only [F₁]; rw [erealIndicator_of_mem hm]; exact EReal.coe_ne_top 0
-    have hF₂_p₀ : F₂ (x₀, t₀) ≠ ⊤ := by
-      have hm : (x₀, t₀) ∈ {p : X × ℝ | (g p.1 : EReal) ≤ p.2} := by
-        simp only [mem_ofPred_eq, EReal.coe_le_coe_iff]
-        exact (le_max_right r₀ (g x₀)).trans (le_add_of_nonneg_right zero_le_one)
-      dsimp only [F₂]; rw [erealIndicator_of_mem hm]; exact EReal.coe_ne_top 0
     have hF₂_nhds : ∀ᶠ p : X × ℝ in 𝓝 (x₀, t₀), F₂ p ≤ ((0 : ℝ) : EReal) := by
       have hcont_sub : Continuous (fun p : X × ℝ ↦ g p.1 - p.2) :=
         (hg_cont.comp continuous_fst).sub continuous_snd
@@ -597,22 +674,22 @@ private lemma biconjugate_eval_sup_coe_le_zero {f₀ : X → EReal} {g : X → �
       have hm : p ∈ {p : X × ℝ | (g p.1 : EReal) ≤ p.2} := by
         simp only [mem_ofPred_eq, EReal.coe_le_coe_iff]; exact (sub_neg.1 hp).le
       dsimp only [F₂]; rw [erealIndicator_of_mem hm, EReal.coe_zero]
-    obtain ⟨η, hsum_eq, -⟩ := exists_isExactInfimalConvAt_fenchelConjugate_add
+    obtain ⟨η, hsum_eq⟩ := exists_fenchelConjugate_add_eq_add
       (convex_epigraph_erealIndicator_iff.2 hf₀_conv)
-      (convex_epigraph_erealIndicator_iff.2 (convex_epigraph_coe hg_conv))
+      (convex_epigraph_erealIndicator_iff.2 hg_conv.convex_epigraph_coe)
       (erealIndicator_ne_bot _) (erealIndicator_ne_bot _)
-      ⟨(x₀, t₀), hF₁_p₀, hF₂_p₀, 0, hF₂_nhds⟩ (hbridge ▸ hne_top)
+      hF₁_p₀ hF₂_nhds (hbridge ▸ hne_top)
     have hdom₁ := apply_comp_inl_le_fenchelConjugate_erealIndicator_epigraph
       hf₀_prop hf₀_conv hf₀_lsc hΦ₀ η
     have hdom₂ := apply_comp_inl_le_fenchelConjugate_erealIndicator_epigraph
-      (isProper_coe g) (convex_epigraph_coe hg_conv)
+      (isProper_coe g) hg_conv.convex_epigraph_coe
       (continuous_coe_real_ereal.comp hg_cont).lowerSemicontinuous hΦg (ℓTil - η)
     have hinl : η.comp (ContinuousLinearMap.inl ℝ X ℝ) +
         (ℓTil - η).comp (ContinuousLinearMap.inl ℝ X ℝ) = ℓ := by ext x; simp [ℓTil]
     have hLHS : (Φ ℓ : EReal) = (Φ (η.comp (ContinuousLinearMap.inl ℝ X ℝ)) : EReal) +
         (Φ ((ℓTil - η).comp (ContinuousLinearMap.inl ℝ X ℝ)) : EReal) := by
       rw [← hinl, map_add, EReal.coe_add]
-    rw [hLHS, hbridge, hsum_eq, ← strongDualPairing_def]
+    rw [hLHS, hbridge, hsum_eq]
     exact add_le_add hdom₁ hdom₂
 
 /-- **Fitzpatrick–Simons biconjugate of a binary pointwise maximum** (`Module.Dual.eval` form):
@@ -826,7 +903,7 @@ private lemma exists_forall_le_eval_of_ne_top {ι : Type*} [Finite ι] {f₀ : X
             (fenchelConjugate strongDualPairing (fun w ↦ (f i w : EReal))) Φ + (ε : EReal) := by
   have h0_bot := biconjugate_eval_ne_bot hf₀_prop hf₀_conv hf₀_lsc Φ
   have hi_bot (i : ι) := biconjugate_eval_ne_bot (isProper_coe (f i))
-    (convex_epigraph_coe (hf_conv i))
+    (hf_conv i).convex_epigraph_coe
     (continuous_coe_real_ereal.comp (hf_cont i)).lowerSemicontinuous Φ
   set r₀ := (fenchelConjugate (Module.Dual.eval ℝ (StrongDual ℝ X))
     (fenchelConjugate strongDualPairing f₀) Φ).toReal
@@ -907,17 +984,18 @@ theorem exists_forall_le_fenchelBiconjugate_eval_add_pos_of_finite {ι : Type*} 
   rcases eq_or_ne (fenchelConjugate (Module.Dual.eval ℝ (StrongDual ℝ X))
       (fenchelConjugate strongDualPairing f₀) Φ) ⊤ with h0_top | h0_ne
   · obtain ⟨x, -, hS⟩ := exists_forall_le_eval_of_ne_top (f₀ := fun _ ↦ (0 : EReal))
-      (f := fun j : S ↦ f j.1) (isProper_coe fun _ ↦ 0) (convex_epigraph_coe (convexOn_const 0
-        convex_univ)) continuous_const.lowerSemicontinuous (fun j ↦ hf_conv j.1)
-      (fun j ↦ hf_cont j.1)
-      (by rw [biconjugate_eval_zero_eq_zero]; exact EReal.coe_ne_top 0) (fun j ↦ j.2) hε
+      (f := fun j : S ↦ f j.val) (isProper_coe fun _ ↦ 0)
+      (convexOn_const 0 convex_univ).convex_epigraph_coe continuous_const.lowerSemicontinuous
+      (fun j ↦ hf_conv j.val) (fun j ↦ hf_cont j.val)
+      (by rw [biconjugate_eval_zero_eq_zero]; exact EReal.coe_ne_top 0) (fun j ↦ j.property) hε
     refine ⟨x, by rw [h0_top, EReal.top_add_coe]; exact le_top, fun i ↦ ?_⟩
     rcases eq_or_ne (fenchelConjugate (Module.Dual.eval ℝ (StrongDual ℝ X))
         (fenchelConjugate strongDualPairing (fun w ↦ (f i w : EReal))) Φ) ⊤ with hi_top | hi_ne
     · rw [hi_top, EReal.top_add_coe]; exact le_top
     · exact hS ⟨i, hi_ne⟩
-  · obtain ⟨x, hx₀, hS⟩ := exists_forall_le_eval_of_ne_top (f := fun j : S ↦ f j.1)
-      hf₀_prop hf₀_conv hf₀_lsc (fun j ↦ hf_conv j.1) (fun j ↦ hf_cont j.1) h0_ne (fun j ↦ j.2) hε
+  · obtain ⟨x, hx₀, hS⟩ := exists_forall_le_eval_of_ne_top (f := fun j : S ↦ f j.val)
+      hf₀_prop hf₀_conv hf₀_lsc (fun j ↦ hf_conv j.val)
+        (fun j ↦ hf_cont j.val) h0_ne (fun j ↦ j.property) hε
     refine ⟨x, hx₀, fun i ↦ ?_⟩
     rcases eq_or_ne (fenchelConjugate (Module.Dual.eval ℝ (StrongDual ℝ X))
         (fenchelConjugate strongDualPairing (fun w ↦ (f i w : EReal))) Φ) ⊤ with hi_top | hi_ne

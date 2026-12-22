@@ -33,6 +33,12 @@ Jack's Lemma, and the classical Alexander–Marx inclusion $\mathcal{C} \subsete
   `PaperLib.Complex.nunokawa_lemma`, `PaperLib.Complex.exists_nunokawa_witness_poly`,
   `PaperLib.Complex.not_nunokawa_of_zero_at_boundary`.
 - `PaperLib.Complex.IsConvexAnalytic.isStarlikeOfOrder_zero`.
+
+## References
+
+* Molla Basir Ahamed, Partha Pratim Roy, *The third Hankel determinant for inverse coefficients
+  of starlike functions of order 1/2*, arXiv:2307.02746 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -432,7 +438,7 @@ theorem exists_re_neg_near_zero_of_analytic {h : ℂ → ℂ} {R : ℝ} (hR : 0 
   have hu_norm : ‖u‖ = 1 := Complex.norm_exp_ofReal_mul_I _
   have hum : u ^ (n + 1) = Complex.exp ((Complex.arg c : ℂ) * I) := by
     dsimp only [u]
-    rw [← Complex.exp_nat_mul]
+    rw [← exp_natCast_mul]
     congr 1
     push_cast
     have hn0 : ((n : ℂ) + 1) ≠ 0 := by exact_mod_cast Nat.succ_ne_zero n
@@ -645,7 +651,7 @@ theorem nunokawa_lemma_ball {p : ℂ → ℂ} {R : ℝ} (hR : 0 < R)
     rw [hk_id]
     push_cast
     field_simp [ofReal_ne_zero.mpr ha_ne, I_ne_zero]
-    rw [mul_assoc, I_sq]; ring
+    rw [I_sq]; ring
   refine ⟨k, hk_eq, fun ha_pos ↦ ?_, fun ha_neg ↦ ?_⟩
   · have hpos_sum : 0 ≤ (a + a⁻¹) / 2 := by positivity
     simpa [k] using mul_le_mul_of_nonneg_right hm1 hpos_sum

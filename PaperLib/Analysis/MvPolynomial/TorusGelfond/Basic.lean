@@ -1,5 +1,7 @@
 module
 
+
+public import TauCeti.Analysis.MvPolynomial.L1Norm
 public import Mathlib.Analysis.Fourier.AddCircleMulti
 
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
@@ -96,86 +98,9 @@ theorem supNorm_add_le (P Q : MvPolynomial σ R) : (P + Q).supNorm ≤ P.supNorm
   (supNorm_le_iff (add_nonneg P.supNorm_nonneg Q.supNorm_nonneg)).mpr fun α ↦
     (norm_add_le _ _).trans (add_le_add (P.le_supNorm α) (Q.le_supNorm α))
 
-/-- Coefficient $\ell^1$ length $\ell_1(P) = \sum_{\alpha \in \mathrm{supp}(P)} \lVert c_\alpha(P)
-\rVert$ on `MvPolynomial σ R`. -/
-def l1Norm (P : MvPolynomial σ R) : ℝ := ∑ α ∈ P.support, ‖P.coeff α‖
-
-/-- Defining formula for `MvPolynomial.l1Norm`. -/
-theorem l1Norm_def (P : MvPolynomial σ R) : P.l1Norm = ∑ α ∈ P.support, ‖P.coeff α‖ := rfl
-
-/-- The coefficient $\ell^1$ length of the zero polynomial is `0`. -/
-@[simp, grind =] theorem l1Norm_zero : (0 : MvPolynomial σ R).l1Norm = 0 := by simp [l1Norm]
-
-/-- The coefficient $\ell^1$ length of a monomial `monomial α a` equals `‖a‖`. -/
-@[simp, grind =] theorem l1Norm_monomial (α : σ →₀ ℕ) (a : R) : (monomial α a).l1Norm = ‖a‖ := by
-  classical by_cases ha : a = 0 <;> simp [l1Norm, support_monomial, ha]
-
-/-- The coefficient $\ell^1$ length of a constant polynomial `C a` equals `‖a‖`. -/
-@[simp, grind =] theorem l1Norm_C (a : R) : (C a : MvPolynomial σ R).l1Norm = ‖a‖ := by
-  rw [← monomial_zero', l1Norm_monomial]
-
-/-- The coefficient $\ell^1$ length of an indeterminate `X i` is `1` when `[NormOneClass R]`. -/
-@[simp, grind =] theorem l1Norm_X [NormOneClass R] (i : σ) :
-    (X i : MvPolynomial σ R).l1Norm = 1 := by rw [X, l1Norm_monomial, norm_one]
-
-/-- The coefficient $\ell^1$ length of `1` is `1` when `[NormOneClass R]`. -/
-@[simp, grind =] theorem l1Norm_one [NormOneClass R] : (1 : MvPolynomial σ R).l1Norm = 1 := by
-  rw [← C_1, l1Norm_C, norm_one]
-
-/-- The $\ell^1$ length of a polynomial is nonnegative. -/
-theorem l1Norm_nonneg (P : MvPolynomial σ R) : 0 ≤ P.l1Norm :=
-  Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
-
 /-- Comparison $\lVert P \rVert_\infty \le \ell_1(P)$. -/
-theorem supNorm_le_l1Norm (P : MvPolynomial σ R) : P.supNorm ≤ P.l1Norm := by
-  rw [supNorm_le_iff P.l1Norm_nonneg]; intro α
-  by_cases hα : α ∈ P.support
-  · exact Finset.single_le_sum (fun _ _ ↦ norm_nonneg _) hα
-  · rw [notMem_support_iff.mp hα, norm_zero]; exact P.l1Norm_nonneg
-
-/-- Triangle inequality for `MvPolynomial.l1Norm`. -/
-theorem l1Norm_add_le (P Q : MvPolynomial σ R) : (P + Q).l1Norm ≤ P.l1Norm + Q.l1Norm := by
-  classical
-  refine (Finset.sum_le_sum_of_subset_of_nonneg support_add fun _ _ _ ↦ norm_nonneg _).trans ?_
-  refine (Finset.sum_le_sum fun α _ ↦ norm_add_le (P.coeff α) (Q.coeff α)).trans ?_
-  rw [Finset.sum_add_distrib,
-    ← Finset.sum_subset Finset.subset_union_left fun α _ hα ↦ by
-      rw [notMem_support_iff.mp hα, norm_zero],
-    ← Finset.sum_subset Finset.subset_union_right fun α _ hα ↦ by
-      rw [notMem_support_iff.mp hα, norm_zero]]
-  rfl
-
-/-- Finite-sum triangle inequality for `MvPolynomial.l1Norm`. -/
-theorem l1Norm_sum_le {ι : Type*} (s : Finset ι) (f : ι → MvPolynomial σ R) :
-    (∑ k ∈ s, f k).l1Norm ≤ ∑ k ∈ s, (f k).l1Norm := by
-  classical
-  induction s using Finset.cons_induction with
-  | empty => simp
-  | cons a s _ ih =>
-    rw [Finset.sum_cons, Finset.sum_cons]; exact (l1Norm_add_le _ _).trans (add_le_add le_rfl ih)
-
-/-- Submultiplicativity $\ell_1(P Q) \le \ell_1(P) \ell_1(Q)$ of the $\ell^1$ length. -/
-theorem l1Norm_mul_le (P Q : MvPolynomial σ R) : (P * Q).l1Norm ≤ P.l1Norm * Q.l1Norm := by
-  have hmul : P * Q =
-      ∑ α ∈ P.support, ∑ β ∈ Q.support, monomial (α + β) (P.coeff α * Q.coeff β) := by
-    conv_lhs => rw [P.as_sum, Q.as_sum, Finset.sum_mul]
-    exact Finset.sum_congr rfl fun α _ ↦ by
-      rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun _ _ ↦ monomial_mul_monomial
-  rw [hmul, l1Norm_def P, l1Norm_def Q, Finset.sum_mul]
-  refine (l1Norm_sum_le P.support _).trans (Finset.sum_le_sum fun α _ ↦ ?_)
-  rw [Finset.mul_sum]
-  exact (l1Norm_sum_le Q.support _).trans (Finset.sum_le_sum fun β _ ↦
-    (l1Norm_monomial _ _).le.trans (norm_mul_le _ _))
-
-/-- Submultiplicativity of `MvPolynomial.l1Norm` over finite products when `[NormOneClass R]`. -/
-theorem l1Norm_prod_le [NormOneClass R] {ι : Type*} (s : Finset ι) (P : ι → MvPolynomial σ R) :
-    (∏ k ∈ s, P k).l1Norm ≤ ∏ k ∈ s, (P k).l1Norm := by
-  classical
-  induction s using Finset.cons_induction with
-  | empty => simp
-  | cons a s _ ih =>
-    rw [Finset.prod_cons, Finset.prod_cons]
-    exact (l1Norm_mul_le _ _).trans (mul_le_mul_of_nonneg_left ih (P a).l1Norm_nonneg)
+theorem supNorm_le_l1Norm (P : MvPolynomial σ R) : P.supNorm ≤ P.l1Norm :=
+  (supNorm_le_iff P.l1Norm_nonneg).mpr P.norm_coeff_le_l1Norm
 
 /-- Coefficient $\ell^2$ norm $\ell_2(P) = (\sum_{\alpha \in \mathrm{supp}(P)} \lVert c_\alpha(P)
 \rVert^2)^{1/2}$ on `MvPolynomial σ R`. -/
@@ -221,7 +146,7 @@ theorem supNorm_le_l2Norm (P : MvPolynomial σ R) : P.supNorm ≤ P.l2Norm := by
 
 /-- Comparison $\ell_2(P) \le \ell_1(P)$ between the $\ell^2$ and $\ell^1$ coefficient norms. -/
 theorem l2Norm_le_l1Norm (P : MvPolynomial σ R) : P.l2Norm ≤ P.l1Norm := by
-  rw [← Real.sqrt_sq P.l1Norm_nonneg, l2Norm]
+  rw [← Real.sqrt_sq P.l1Norm_nonneg, l2Norm, l1Norm_def]
   exact Real.sqrt_le_sqrt (Finset.sum_sq_le_sq_sum_of_nonneg fun _ _ ↦ norm_nonneg _)
 
 end CoeffSeminorm
@@ -233,11 +158,6 @@ variable {σ R : Type*} [NormedCommRing R]
 @[simp, grind =] theorem supNorm_eq_zero_iff (P : MvPolynomial σ R) : P.supNorm = 0 ↔ P = 0 := by
   refine ⟨fun h ↦ ?_, fun h ↦ by simp [h]⟩
   ext α; exact norm_eq_zero.mp (le_antisymm ((P.le_supNorm α).trans_eq h) (norm_nonneg _))
-
-/-- Over a normed commutative ring, `P.l1Norm = 0` if and only if `P = 0`. -/
-@[simp, grind =] theorem l1Norm_eq_zero_iff (P : MvPolynomial σ R) : P.l1Norm = 0 ↔ P = 0 :=
-  ⟨fun h ↦ P.supNorm_eq_zero_iff.mp (le_antisymm (P.supNorm_le_l1Norm.trans_eq h) P.supNorm_nonneg),
-    fun h ↦ by simp [h]⟩
 
 /-- Over a normed commutative ring, `P.l2Norm = 0` if and only if `P = 0`. -/
 @[simp, grind =] theorem l2Norm_eq_zero_iff (P : MvPolynomial σ R) : P.l2Norm = 0 ↔ P = 0 :=
@@ -264,8 +184,9 @@ private lemma card_support_le_prod_of_degreeOf_le {P : MvPolynomial σ R} {L : �
 /-- Multi-index box bound for the $\ell^1$ length: if $\deg_{X_i}(P) \le L_i$ for every $i$, then
 $\ell_1(P) \le \bigl(\prod_{i \in \sigma} (L_i + 1)\bigr) \lVert P \rVert_\infty$. -/
 theorem l1Norm_le_prod_mul_supNorm {P : MvPolynomial σ R} {L : σ → ℕ}
-    (hL : ∀ i, P.degreeOf i ≤ L i) : P.l1Norm ≤ (∏ i, ((L i : ℝ) + 1)) * P.supNorm :=
-  ((Finset.sum_le_sum fun α _ ↦ P.le_supNorm α).trans_eq (by simp [nsmul_eq_mul])).trans
+    (hL : ∀ i, P.degreeOf i ≤ L i) : P.l1Norm ≤ (∏ i, ((L i : ℝ) + 1)) * P.supNorm := by
+  rw [l1Norm_def]
+  exact ((Finset.sum_le_sum fun α _ ↦ P.le_supNorm α).trans_eq (by simp [nsmul_eq_mul])).trans
     (mul_le_mul_of_nonneg_right (card_support_le_prod_of_degreeOf_le hL) P.supNorm_nonneg)
 
 /-- Multi-index box bound for the $\ell^2$ norm: if $\deg_{X_i}(P) \le L_i$ for every $i$, then
@@ -290,29 +211,32 @@ section TorusEval
 \mathbb{C}[X_i : i \in \sigma] \to C(\mathbb{T}^\sigma, \mathbb{C})$ evaluating each variable $X_i$
 on the fundamental additive torus character $\theta \mapsto e^{2\pi i \theta_i}$. -/
 def toUnitAddTorus (σ : Type*) : MvPolynomial σ ℂ →ₐ[ℂ] C(UnitAddTorus σ, ℂ) :=
-  aeval fun i ↦ ⟨fun θ ↦ fourier 1 (θ i), by fun_prop⟩
+  aeval fun i ↦ ⟨fun θ ↦ AddCircle.fourier 1 (θ i), by fun_prop⟩
 
 /-- Defining formula for `MvPolynomial.toUnitAddTorus`. -/
 theorem toUnitAddTorus_def (σ : Type*) :
-    toUnitAddTorus σ = aeval fun i ↦ ⟨fun θ ↦ fourier 1 (θ i), by fun_prop⟩ := rfl
+    toUnitAddTorus σ = aeval fun i ↦ ⟨fun θ ↦ AddCircle.fourier 1 (θ i), by fun_prop⟩ := rfl
 
-/-- `toUnitAddTorus σ` sends an indeterminate `X i` to the character `θ ↦ fourier 1 (θ i)`. -/
+/-- `toUnitAddTorus σ` sends an indeterminate `X i` to the character
+`θ ↦ AddCircle.fourier 1 (θ i)`. -/
 @[simp, grind =] theorem toUnitAddTorus_X {σ : Type*} (i : σ) :
-    toUnitAddTorus σ (X i) = ⟨fun θ ↦ fourier 1 (θ i), by fun_prop⟩ := by simp [toUnitAddTorus]
+    toUnitAddTorus σ (X i) = ⟨fun θ ↦ AddCircle.fourier 1 (θ i), by fun_prop⟩ := by
+  simp [toUnitAddTorus]
 
 /-- Constant evaluation of `MvPolynomial.toUnitAddTorus`. -/
 theorem toUnitAddTorus_C {σ : Type*} (c : ℂ) :
     toUnitAddTorus σ (C c) = ContinuousMap.const (UnitAddTorus σ) c := by
   ext θ; simp [toUnitAddTorus]
 
-/-- Pointwise evaluation of `toUnitAddTorus σ P` at `θ` is `eval (fun i ↦ fourier 1 (θ i)) P`. -/
+/-- Pointwise evaluation of `toUnitAddTorus σ P` at `θ` is
+`eval (fun i ↦ AddCircle.fourier 1 (θ i)) P`. -/
 @[simp, grind =] theorem toUnitAddTorus_apply {σ : Type*} (P : MvPolynomial σ ℂ)
     (θ : UnitAddTorus σ) :
-    toUnitAddTorus σ P θ = eval (fun i ↦ fourier 1 (θ i)) P := by
+    toUnitAddTorus σ P θ = eval (fun i ↦ AddCircle.fourier 1 (θ i)) P := by
   induction P using MvPolynomial.induction_on with
   | C a => simp
-  | add P Q hP hQ => rw [map_add, ContinuousMap.add_apply, map_add, hP, hQ]
-  | mul_X P i hP => rw [map_mul, ContinuousMap.mul_apply, map_mul, hP]; simp
+  | add P Q hP hQ => rw [map_add, add_apply, map_add, hP, hQ]
+  | mul_X P i hP => rw [map_mul, mul_apply, map_mul, hP]; simp
 
 /-- Compatibility of `toUnitAddTorus` with variable renaming. -/
 theorem toUnitAddTorus_rename {σ τ : Type*} (f : σ → τ) (P : MvPolynomial σ ℂ)
@@ -325,9 +249,11 @@ the multivariate Fourier character `mFourier (fun i ↦ (α i : ℤ))`. -/
 theorem toUnitAddTorus_monomial {σ : Type*} [Fintype σ] (α : σ →₀ ℕ) (c : ℂ) :
     toUnitAddTorus σ (monomial α c) = c • mFourier (fun i ↦ (α i : ℤ)) := by
   ext θ; rw [toUnitAddTorus_apply, eval_monomial]
-  simp only [ContinuousMap.coe_smul, Pi.smul_apply, smul_eq_mul, mFourier, ContinuousMap.coe_mk]
+  simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, mFourier, ContinuousMap.coe_mk]
   rw [Finsupp.prod_of_support_subset α (Finset.subset_univ _) _ (fun _ _ ↦ pow_zero _)]
-  congr 1; exact Finset.prod_congr rfl fun _ _ ↦ by simp [fourier_apply, AddCircle.toCircle_nsmul]
+  congr 1
+  exact Finset.prod_congr rfl fun _ _ ↦ by
+    simp [AddCircle.fourier_apply, AddCircle.toCircle_nsmul]
 
 private lemma mFourierCoeff_mFourier {σ : Type*} [Fintype σ] (m n : σ → ℤ) :
     mFourierCoeff (mFourier m) n = if m = n then (1 : ℂ) else 0 := by
@@ -353,17 +279,17 @@ theorem mFourierCoeff_toUnitAddTorus {σ : Type*} [Fintype σ]
   | monomial β c =>
     rw [toUnitAddTorus_monomial, show mFourierCoeff (⇑(c • mFourier fun i ↦ (β i : ℤ)))
       (fun i ↦ (α i : ℤ)) = c * mFourierCoeff (mFourier fun i ↦ (β i : ℤ)) (fun i ↦ (α i : ℤ)) by
-      simp only [TauCeti.UnitAddTorus.mFourierCoeff_eq_integral_volume, ContinuousMap.coe_smul,
+      simp only [TauCeti.UnitAddTorus.mFourierCoeff_eq_integral_volume, FunLike.coe_smul,
         Pi.smul_apply, smul_eq_mul, ← mul_left_comm c, integral_const_mul],
       mFourierCoeff_mFourier, coeff_monomial]
-    simp [show (fun i ↦ (β i : ℤ)) = (fun i ↦ (α i : ℤ)) ↔ β = α from
-      ⟨fun h ↦ Finsupp.ext fun i ↦ Int.ofNat.inj (congr_fun h i), fun h ↦ by rw [h]⟩]
+    simp [show (fun i ↦ (β i : ℤ)) = (fun i ↦ (α i : ℤ)) ↔ α = β from
+      ⟨fun h ↦ (Finsupp.ext fun i ↦ Int.ofNat.inj (congr_fun h i)).symm, fun h ↦ by rw [h]⟩]
   | add P Q hP hQ =>
     rw [map_add]
     change mFourierCoeff (⇑(toUnitAddTorus σ P + toUnitAddTorus σ Q)) (fun i ↦ (α i : ℤ)) =
       P.coeff α + Q.coeff α
     rw [← hP, ← hQ]
-    simp only [TauCeti.UnitAddTorus.mFourierCoeff_eq_integral_volume, ContinuousMap.add_apply,
+    simp only [TauCeti.UnitAddTorus.mFourierCoeff_eq_integral_volume, add_apply,
       smul_add]
     exact integral_add
       (((mFourier _).continuous.smul
@@ -401,7 +327,7 @@ theorem integral_toUnitAddTorus_mul_star {σ : Type*} [Fintype σ] (P Q : MvPoly
   have hlhs : (fun θ : UnitAddTorus σ ↦ toUnitAddTorus σ P θ * star (toUnitAddTorus σ Q θ)) =
       fun θ ↦ ∑ α ∈ P.support, ∑ β ∈ Q.support, term α β θ := by
     ext θ; conv_lhs => rw [P.as_sum, Q.as_sum]
-    simp_rw [map_sum, toUnitAddTorus_monomial, ContinuousMap.sum_apply, ContinuousMap.coe_smul,
+    simp_rw [map_sum, toUnitAddTorus_monomial, sum_apply, FunLike.coe_smul,
       Pi.smul_apply, smul_eq_mul, star_sum, star_mul', Finset.sum_mul, Finset.mul_sum, term]
   have hint_term (α β) : Integrable (term α β) volume :=
     (by dsimp [term]; fun_prop : Continuous (term α β)).integrable_of_hasCompactSupport
@@ -470,10 +396,11 @@ theorem l2Norm_le_norm_toUnitAddTorus {σ : Type*} [Finite σ] (P : MvPolynomial
 /-- Pointwise triangle bound on the torus: `‖toUnitAddTorus σ P θ‖ ≤ P.l1Norm`. -/
 theorem norm_toUnitAddTorus_apply_le_l1Norm {σ : Type*} (P : MvPolynomial σ ℂ)
     (θ : UnitAddTorus σ) : ‖toUnitAddTorus σ P θ‖ ≤ P.l1Norm := by
-  rw [toUnitAddTorus_apply, eval_eq]
+  rw [toUnitAddTorus_apply, eval_eq, l1Norm_def]
   refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun α _ ↦ ?_)
   rw [norm_mul, norm_prod,
-    Finset.prod_eq_one fun _ _ ↦ by rw [norm_pow, fourier_one, Circle.norm_coe, one_pow], mul_one]
+    Finset.prod_eq_one fun _ _ ↦ by
+      rw [norm_pow, AddCircle.fourier_one, Circle.norm_coe, one_pow], mul_one]
 
 /-- The uniform torus norm `‖toUnitAddTorus σ P‖` is bounded above by `P.l1Norm`. -/
 theorem norm_toUnitAddTorus_le_l1Norm {σ : Type*} (P : MvPolynomial σ ℂ) :

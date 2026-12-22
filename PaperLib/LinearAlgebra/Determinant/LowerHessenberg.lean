@@ -77,6 +77,12 @@ formulas for power-series inversion and higher derivatives of quotients:
   `Matrix.det_unitLowerToeplitzHessenberg_one_sub_X_eq`,
   `Matrix.unitLowerToeplitzHessenberg_fib_int_witness`,
   `Matrix.coeff_inv_constantCoeff_ne_one_witness`, `Matrix.quotientDerivMatrix_real_witness`
+
+## References
+
+* Yan-Fang Li, Dongkyu Lim, Feng Qi, *Closed-form formulas, determinantal expressions, recursive
+  relations, power series, and special values of several functions used in Clark--Ismail's two
+  conjectures*, arXiv:2310.12697 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

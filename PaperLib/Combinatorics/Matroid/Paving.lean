@@ -34,6 +34,11 @@ respect to a base together with Oxley's connectedness criterion and nested conne
   `Matroid.connected_minor_of_connected_induced`, `Matroid.exists_nested_connected_chain`:
   the fundamental bipartite graph of `(M, B)`, Oxley's fundamental-graph connectedness criterion,
   induced connected minors, and strictly nested connected minor chains.
+
+## References
+
+* Neil J. Y. Fan, Yao Li, *On the Ehrhart Polynomial of Schubert Matroids*, arXiv:2110.11549
+  (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -584,10 +589,10 @@ private lemma IsBase.circuitRel_of_fundamentalGraph_adj (hB : M.IsBase B)
 /-- Reachability in `(M.fundamentalGraph B).induce M.E` implies `M.CircuitRel` in any finitary
 matroid `M` with base `B`. -/
 private lemma IsBase.circuitRel_of_reachable [Finitary M] (hB : M.IsBase B) {u v : M.E}
-    (hreach : ((M.fundamentalGraph B).induce M.E).Reachable u v) : M.CircuitRel u.1 v.1 := by
+    (hreach : ((M.fundamentalGraph B).induce M.E).Reachable u v) : M.CircuitRel u.val v.val := by
   obtain ⟨w⟩ := hreach
   induction w with
-  | @nil u' => exact circuitRel_refl u'.2
+  | @nil u' => exact circuitRel_refl u'.property
   | cons hadj _ ih => exact (hB.circuitRel_of_fundamentalGraph_adj hadj).trans ih
 
 /-- Oxley's fundamental-graph connectedness criterion: in a finite nonempty matroid `M` with base
@@ -654,7 +659,7 @@ theorem connected_iff_fundamentalGraph_connected [M.Finite] [M.Nonempty] (hB : M
     have he₀X : e₀ ∈ X := ⟨he₀, he₀, SimpleGraph.Reachable.refl _⟩
     have hXeq : X = M.E :=
       hXsep.eq_empty_or_eq_ground.resolve_left (Set.Nonempty.ne_empty ⟨e₀, he₀X⟩)
-    have hvX : v.1 ∈ X := by rw [hXeq]; exact v.2
+    have hvX : v.val ∈ X := by rw [hXeq]; exact v.property
     exact hvX.2.2
   · refine connected_of_forall_circuitRel fun x hx y hy ↦ ?_
     exact hB.circuitRel_of_reachable (hgraph ⟨x, hx⟩ ⟨y, hy⟩)
@@ -753,8 +758,8 @@ theorem connected_minor_of_connected_induced [M.Finite] (hB : M.IsBase B)
     exact ⟨v, hNE ▸ hv⟩⟩
   have hgraph_iso : ((N.fundamentalGraph (B ∩ S)).induce N.E) ≃g
       ((M.fundamentalGraph B).induce S) :=
-    { toFun := fun x ↦ ⟨x.1, hNE ▸ x.2⟩
-      invFun := fun y ↦ ⟨y.1, hNE.symm ▸ y.2⟩
+    { toFun := fun x ↦ ⟨x.val, hNE ▸ x.property⟩
+      invFun := fun y ↦ ⟨y.val, hNE.symm ▸ y.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_rel_iff' := by
@@ -809,8 +814,8 @@ private lemma exists_mem_ne_connected_induce_sdiff {G : SimpleGraph α} {S : Set
     omega
   obtain ⟨T, hTG, hTtree⟩ := hconn.exists_isTree_le
   obtain ⟨u, w, huw, hdu, hdw⟩ := hTtree.exists_ne_and_degree_eq_one
-  have hchoice : ∃ v : S, v.1 ≠ e ∧ T.degree v = 1 := by
-    by_cases hue : u.1 = e
+  have hchoice : ∃ v : S, v.val ≠ e ∧ T.degree v = 1 := by
+    by_cases hue : u.val = e
     · refine ⟨w, fun hwe ↦ huw (Subtype.ext (hue.trans hwe.symm)), hdw⟩
     · exact ⟨u, hue, hdu⟩
   obtain ⟨v, hve, hdv⟩ := hchoice
@@ -818,13 +823,13 @@ private lemma exists_mem_ne_connected_induce_sdiff {G : SimpleGraph α} {S : Set
     hTtree.connected.induce_compl_singleton_of_degree_eq_one hdv
   have hG_conn : ((G.induce S).induce ({v}ᶜ : Set S)).Connected :=
     hT_conn.mono fun _ _ h ↦ hTG h
-  let φ : ((G.induce S).induce ({v}ᶜ : Set S)) ≃g G.induce (S \ {v.1}) :=
-    { toFun := fun x ↦ ⟨x.1.1, ⟨x.1.2, fun hxv ↦ x.2 (Subtype.ext hxv)⟩⟩
-      invFun := fun y ↦ ⟨⟨y.1, y.2.1⟩, fun h ↦ y.2.2 (congr_arg Subtype.val h)⟩
+  let φ : ((G.induce S).induce ({v}ᶜ : Set S)) ≃g G.induce (S \ {v.val}) :=
+    { toFun := fun x ↦ ⟨x.val.val, ⟨x.val.property, fun hxv ↦ x.property (Subtype.ext hxv)⟩⟩
+      invFun := fun y ↦ ⟨⟨y.val, y.property.1⟩, fun h ↦ y.property.2 (congr_arg Subtype.val h)⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_rel_iff' := Iff.rfl }
-  exact ⟨v.1, v.2, hve, φ.connected_iff.mp hG_conn⟩
+  exact ⟨v.val, v.property, hve, φ.connected_iff.mp hG_conn⟩
 
 /-- Auxiliary descending construction of a strictly nested connected vertex chain in a finite
 connected induced graph `G.induce S`. -/
@@ -834,8 +839,8 @@ private lemma exists_nested_connected_sets {G : SimpleGraph α} :
       ∃ f : Fin (m + 1) → Set α,
         e ∈ f 0 ∧
         f ⟨m, Nat.lt_succ_self m⟩ = S ∧
-        (∀ h : Fin (m + 1), (f h).ncard = h.1 + 2) ∧
-        (∀ (h : Fin (m + 1)) (hh : h.1 + 1 < m + 1), f h ⊂ f ⟨h.1 + 1, hh⟩) ∧
+        (∀ h : Fin (m + 1), (f h).ncard = h.val + 2) ∧
+        (∀ (h : Fin (m + 1)) (hh : h.val + 1 < m + 1), f h ⊂ f ⟨h.val + 1, hh⟩) ∧
         (∀ h : Fin (m + 1), (G.induce (f h)).Connected)
   | 0, S, e, _, hconn, heS, hcard => by
     refine ⟨fun _ ↦ S, heS, rfl, fun h ↦ by
@@ -853,37 +858,37 @@ private lemma exists_nested_connected_sets {G : SimpleGraph α} :
     obtain ⟨g, hg0, hglast, hgcard, hgss, hgconn⟩ :=
       exists_nested_connected_sets m (S \ {v}) e hS'fin hconn' ⟨heS, Ne.symm hve⟩ hS'card
     let f : Fin (m + 2) → Set α := fun i ↦
-      if hi : i.1 < m + 1 then g ⟨i.1, hi⟩ else S
+      if hi : i.val < m + 1 then g ⟨i.val, hi⟩ else S
     refine ⟨f, ?_, ?_, ?_, ?_, ?_⟩
     · simp only [f, Fin.val_zero, Nat.zero_lt_succ, ↓reduceDIte]
       exact hg0
     · simp only [f, lt_self_iff_false, ↓reduceDIte]
     · intro h
-      by_cases hi : h.1 < m + 1
+      by_cases hi : h.val < m + 1
       · simp only [f, hi, ↓reduceDIte]
-        exact hgcard ⟨h.1, hi⟩
+        exact hgcard ⟨h.val, hi⟩
       · simp only [f, hi, ↓reduceDIte]
-        have heq : h.1 = m + 1 := by omega
+        have heq : h.val = m + 1 := by omega
         rw [hcard, heq]
     · intro h hh
-      by_cases hi : h.1 + 1 < m + 1
-      · have hi0 : h.1 < m + 1 := by omega
+      by_cases hi : h.val + 1 < m + 1
+      · have hi0 : h.val < m + 1 := by omega
         simp only [f, hi0, hi, ↓reduceDIte]
-        exact hgss ⟨h.1, hi0⟩ hi
-      · have hi0 : h.1 < m + 1 := by omega
-        have heq : h.1 = m := by omega
+        exact hgss ⟨h.val, hi0⟩ hi
+      · have hi0 : h.val < m + 1 := by omega
+        have heq : h.val = m := by omega
         simp only [f, hi0, hi, ↓reduceDIte]
-        have hgeq : g ⟨h.1, hi0⟩ = S \ {v} := by
+        have hgeq : g ⟨h.val, hi0⟩ = S \ {v} := by
           convert hglast using 2
           exact Fin.ext heq
         rw [hgeq]
         exact ssubset_iff_subset_ne.mpr ⟨sdiff_subset, fun hEq ↦
           (hEq.symm ▸ hvS : v ∈ S \ {v}).2 rfl⟩
     · intro h
-      by_cases hi : h.1 < m + 1
-      · have hfh : f h = g ⟨h.1, hi⟩ := dite_eq_left hi
+      by_cases hi : h.val < m + 1
+      · have hfh : f h = g ⟨h.val, hi⟩ := dite_eq_left hi
         rw [hfh]
-        exact hgconn ⟨h.1, hi⟩
+        exact hgconn ⟨h.val, hi⟩
       · have hfh : f h = S := dite_eq_right hi
         rw [hfh]
         exact hconn
@@ -900,8 +905,8 @@ theorem exists_nested_connected_chain [M.Finite] [M.Connected] (hB : M.IsBase B)
       e ∈ S ⟨0, by omega⟩ ∧
       S ⟨q - 1, by omega⟩ = M.E ∧
       (∀ h : Fin q, S h ⊆ M.E) ∧
-      (∀ h : Fin q, (S h).ncard = h.1 + 2) ∧
-      (∀ (h : Fin q) (hh : h.1 + 1 < q), S h ⊂ S ⟨h.1 + 1, hh⟩) ∧
+      (∀ h : Fin q, (S h).ncard = h.val + 2) ∧
+      (∀ (h : Fin q) (hh : h.val + 1 < q), S h ⊂ S ⟨h.val + 1, hh⟩) ∧
       (∀ h : Fin q, ((M.fundamentalGraph B).induce (S h)).Connected) ∧
       (∀ h : Fin q,
         let N := (M ／ (B \ S h)) ↾ S h
@@ -916,25 +921,25 @@ theorem exists_nested_connected_chain [M.Finite] [M.Connected] (hB : M.IsBase B)
   obtain ⟨f, hf0, hflast, hfcard, hfss, hfconn⟩ :=
     exists_nested_connected_sets (G := M.fundamentalGraph B) m M.E e
       M.ground_finite hGconn he hEcard
-  let castFin : Fin q → Fin (m + 1) := fun h ↦ ⟨h.1, by omega⟩
+  let castFin : Fin q → Fin (m + 1) := fun h ↦ ⟨h.val, by omega⟩
   let S : Fin q → Set α := fun h ↦ f (castFin h)
-  have hS_sub_aux : ∀ (k : ℕ) (hk : k < m + 1) (i : Fin (m + 1)), i.1 ≤ k →
+  have hS_sub_aux : ∀ (k : ℕ) (hk : k < m + 1) (i : Fin (m + 1)), i.val ≤ k →
       f i ⊆ f ⟨k, hk⟩ := by
     intro k
     induction k with
     | zero =>
       intro hk i hik
-      have hi : i = ⟨0, hk⟩ := Fin.ext (by change i.1 = 0; omega)
+      have hi : i = ⟨0, hk⟩ := Fin.ext (by change i.val = 0; omega)
       rw [hi]
     | succ k ih =>
       intro hk i hik
-      by_cases hik' : i.1 ≤ k
+      by_cases hik' : i.val ≤ k
       · exact (ih (by omega) i hik').trans (hfss ⟨k, by omega⟩ hk).subset
-      · have hi : i = ⟨k + 1, hk⟩ := Fin.ext (by change i.1 = k + 1; omega)
+      · have hi : i = ⟨k + 1, hk⟩ := Fin.ext (by change i.val = k + 1; omega)
         rw [hi]
   have hS_sub : ∀ h : Fin q, S h ⊆ M.E := fun h ↦ by
     rw [← hflast]
-    exact hS_sub_aux m (Nat.lt_succ_self m) (castFin h) (by change h.1 ≤ m; omega)
+    exact hS_sub_aux m (Nat.lt_succ_self m) (castFin h) (by change h.val ≤ m; omega)
   refine ⟨S, ?_, ?_, hS_sub, fun h ↦ hfcard (castFin h), fun h hh ↦ ?_,
     fun h ↦ hfconn (castFin h), fun h ↦ ?_⟩
   · exact hf0
@@ -943,13 +948,13 @@ theorem exists_nested_connected_chain [M.Finite] [M.Connected] (hB : M.IsBase B)
       Fin.ext (by change q - 1 = m; omega)
     rw [hqm]
     exact hflast
-  · exact hfss (castFin h) (by change h.1 + 1 < m + 1; omega)
+  · exact hfss (castFin h) (by change h.val + 1 < m + 1; omega)
   · intro N
     obtain ⟨hNE, hNbase, hNconn, _⟩ :=
       connected_minor_of_connected_induced hB (hS_sub h) (hfconn (castFin h))
     have hN_fin : N.Finite := ⟨by rw [hNE]; exact M.set_finite (S h) (hS_sub h)⟩
     have hScard_ge : 2 ≤ (S h).ncard := by
-      have h1 : (S h).ncard = h.1 + 2 := hfcard (castFin h)
+      have h1 : (S h).ncard = h.val + 2 := hfcard (castFin h)
       omega
     have hrank_pos : 1 ≤ N.rank := by
       by_contra hr0

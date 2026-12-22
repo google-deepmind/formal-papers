@@ -33,6 +33,11 @@ factorizations with `blockTailUnitary` gluing identities, and vector-tail Gaussi
   `ProbabilityTheory.map_prod_snd_tail_householder_haar`,
   `ProbabilityTheory.map_prod_snd_tail_householder_haar_right`: stage-`r` conditional
   Householder--Haar expansion in `U(n - r)` with `blockTailUnitary` gluing into `U(n)`.
+
+## References
+
+* Yue M. Lu, *Householder Dice: A Matrix-Free Algorithm for Simulating Dynamics on Gaussian and
+  Random Orthogonal Ensembles*, arXiv:2101.07464 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -74,7 +79,7 @@ theorem householderUnitUnitary_zero {m : ℕ} :
 
 private lemma coe_unitaryGroup_inv {α : Type*} [Fintype α] [DecidableEq α]
     (U : Matrix.unitaryGroup α 𝕜) :
-    ((U⁻¹ : Matrix.unitaryGroup α 𝕜) : Matrix α α 𝕜) = U.1ᴴ := rfl
+    ((U⁻¹ : Matrix.unitaryGroup α 𝕜) : Matrix α α 𝕜) = U.valᴴ := rfl
 
 /-- Over `ℝ`, `householderUnitUnitary v` is self-inverse. -/
 @[simp]
@@ -101,14 +106,14 @@ theorem measurable_householderUnitUnitary [MeasurableSpace 𝕜] [BorelSpace �
 theorem stabilizerBlock_mem {m : ℕ} (U : Matrix.unitaryGroup (Fin (m + 1)) 𝕜)
     {g : Fin (m + 1) → 𝕜} (hg : g ≠ 0) :
     (Matrix.of fun i j : Fin m ↦
-        (householderUnit (U.1 *ᵥ g) * U.1 * (householderUnit g)ᴴ) i.succ j.succ) ∈
+        (householderUnit (U.val *ᵥ g) * U.val * (householderUnit g)ᴴ) i.succ j.succ) ∈
       Matrix.unitaryGroup (Fin m) 𝕜 := by
   obtain ⟨R, hW, _⟩ := exists_cornerBlockSucc_eq_householderUnit_mul U hg
   have hR : (Matrix.of fun i j : Fin m ↦
-      (householderUnit (U.1 *ᵥ g) * U.1 * (householderUnit g)ᴴ) i.succ j.succ) = R.1 := by
+      (householderUnit (U.val *ᵥ g) * U.val * (householderUnit g)ᴴ) i.succ j.succ) = R.val := by
     ext i j
     rw [Matrix.of_apply, hW, Matrix.cornerBlockSucc_succ_succ]
-  exact hR ▸ R.2
+  exact hR ▸ R.property
 
 /-- Explicit measurable stabilizer block `R(U, g) ∈ U(m)` satisfying
 `U * (householderUnitUnitary g)⁻¹ =
@@ -118,7 +123,7 @@ def stabilizerBlock {m : ℕ} (U : Matrix.unitaryGroup (Fin (m + 1)) 𝕜) (g : 
     Matrix.unitaryGroup (Fin m) 𝕜 :=
   if hg : g = 0 then 1
   else ⟨Matrix.of fun i j ↦
-      (householderUnit (U.1 *ᵥ g) * U.1 * (householderUnit g)ᴴ) i.succ j.succ,
+      (householderUnit (U.val *ᵥ g) * U.val * (householderUnit g)ᴴ) i.succ j.succ,
     stabilizerBlock_mem U hg⟩
 
 /-- Definitional expansion of `ProbabilityTheory.stabilizerBlock`. -/
@@ -127,7 +132,7 @@ theorem stabilizerBlock_def {m : ℕ} (U : Matrix.unitaryGroup (Fin (m + 1)) �
     stabilizerBlock U g =
       if hg : g = 0 then 1
       else ⟨Matrix.of fun i j ↦
-          (householderUnit (U.1 *ᵥ g) * U.1 * (householderUnit g)ᴴ) i.succ j.succ,
+          (householderUnit (U.val *ᵥ g) * U.val * (householderUnit g)ᴴ) i.succ j.succ,
         stabilizerBlock_mem U hg⟩ := (rfl)
 
 /-- `stabilizerBlock U 0 = 1`. -/
@@ -142,19 +147,19 @@ theorem stabilizerBlock_zero {m : ℕ} (U : Matrix.unitaryGroup (Fin (m + 1)) �
 theorem stabilizerBlock_mul_eq {m : ℕ} (U : Matrix.unitaryGroup (Fin (m + 1)) 𝕜)
     {g : Fin (m + 1) → 𝕜} (hg : g ≠ 0) :
     U * (householderUnitUnitary g)⁻¹ =
-      (householderUnitUnitary (U.1 *ᵥ g))⁻¹ * cornerBlockOneUnitary m (stabilizerBlock U g) := by
+      (householderUnitUnitary (U.val *ᵥ g))⁻¹ * cornerBlockOneUnitary m (stabilizerBlock U g) := by
   obtain ⟨R, hW, hmul⟩ := exists_cornerBlockSucc_eq_householderUnit_mul U hg
   have hReq : stabilizerBlock U g = R := by
     apply Subtype.ext
     rw [stabilizerBlock_def, dite_eq_right hg]
     ext i j
     change (Matrix.of fun a b : Fin m ↦
-      (householderUnit (U.1 *ᵥ g) * U.1 * (householderUnit g)ᴴ) a.succ b.succ) i j = R.1 i j
+      (householderUnit (U.val *ᵥ g) * U.val * (householderUnit g)ᴴ) a.succ b.succ) i j = R.val i j
     rw [Matrix.of_apply, hW, Matrix.cornerBlockSucc_succ_succ]
   rw [hReq]
   apply Subtype.ext
-  change U.1 * (householderUnit g)ᴴ =
-    (householderUnit (U.1 *ᵥ g))ᴴ * (cornerBlockOneUnitary m R).1
+  change U.val * (householderUnit g)ᴴ =
+    (householderUnit (U.val *ᵥ g))ᴴ * (cornerBlockOneUnitary m R).val
   rw [coe_cornerBlockOneUnitary]
   exact hmul
 
@@ -162,11 +167,11 @@ theorem stabilizerBlock_mul_eq {m : ℕ} (U : Matrix.unitaryGroup (Fin (m + 1)) 
 theorem measurable_stabilizerBlock [MeasurableSpace 𝕜] [BorelSpace 𝕜] {m : ℕ}
     (U : Matrix.unitaryGroup (Fin (m + 1)) 𝕜) :
     Measurable (stabilizerBlock U) := by
-  have hmulVec : Measurable fun g : Fin (m + 1) → 𝕜 ↦ U.1 *ᵥ g := by
+  have hmulVec : Measurable fun g : Fin (m + 1) → 𝕜 ↦ U.val *ᵥ g := by
     refine measurable_pi_iff.mpr fun i ↦ ?_
     simp only [Matrix.mulVec, dotProduct]
     exact Finset.measurable_sum Finset.univ fun j _ ↦ measurable_const.mul (measurable_pi_apply j)
-  have hHU : Measurable fun g : Fin (m + 1) → 𝕜 ↦ householderUnit (U.1 *ᵥ g) :=
+  have hHU : Measurable fun g : Fin (m + 1) → 𝕜 ↦ householderUnit (U.val *ᵥ g) :=
     measurable_householderUnit.comp hmulVec
   have hHc : Measurable fun g : Fin (m + 1) → 𝕜 ↦ (householderUnit g)ᴴ := by
     refine measurable_pi_iff.mpr fun i ↦ measurable_pi_iff.mpr fun j ↦ ?_
@@ -174,7 +179,7 @@ theorem measurable_stabilizerBlock [MeasurableSpace 𝕜] [BorelSpace 𝕜] {m :
     exact continuous_star.measurable.comp
       ((measurable_matrix_entry j i).comp measurable_householderUnit)
   let W : (Fin (m + 1) → 𝕜) → Matrix (Fin (m + 1)) (Fin (m + 1)) 𝕜 :=
-    fun g ↦ householderUnit (U.1 *ᵥ g) * U.1 * (householderUnit g)ᴴ
+    fun g ↦ householderUnit (U.val *ᵥ g) * U.val * (householderUnit g)ᴴ
   have hW : Measurable W := by
     refine measurable_pi_iff.mpr fun i ↦ measurable_pi_iff.mpr fun j ↦ ?_
     simp only [W, Matrix.mul_apply]
@@ -191,13 +196,13 @@ theorem measurable_stabilizerBlock [MeasurableSpace 𝕜] [BorelSpace 𝕜] {m :
       else Matrix.of fun i j : Fin m ↦ (W g) i.succ j.succ
   have hgSub : Measurable gSub :=
     Measurable.ite (measurableSet_singleton 0) measurable_const hsub
-  have hval : (fun g : Fin (m + 1) → 𝕜 ↦ (stabilizerBlock U g).1) = gSub := by
+  have hval : (fun g : Fin (m + 1) → 𝕜 ↦ (stabilizerBlock U g).val) = gSub := by
     funext g
     rw [stabilizerBlock_def]
     by_cases hg : g = 0
     · simp [hg, gSub]
     · simp [hg, gSub, W]
-  have hmeas_coe : Measurable (fun g : Fin (m + 1) → 𝕜 ↦ (stabilizerBlock U g).1) :=
+  have hmeas_coe : Measurable (fun g : Fin (m + 1) → 𝕜 ↦ (stabilizerBlock U g).val) :=
     hval ▸ hgSub
   exact Measurable.subtype_mk hmeas_coe
 
@@ -212,17 +217,17 @@ section UnitaryReindex
 def unitaryGroupReindex {α β 𝕜 : Type*} [Fintype α] [DecidableEq α] [Fintype β]
     [DecidableEq β] [CommRing 𝕜] [StarRing 𝕜] [TopologicalSpace 𝕜] (e : α ≃ β) :
     Matrix.unitaryGroup α 𝕜 ≃ₜ* Matrix.unitaryGroup β 𝕜 where
-  toFun A := ⟨Matrix.reindex e e A.1, Matrix.submatrix_equiv_mem_unitary.2 A.2⟩
-  invFun B := ⟨Matrix.reindex e.symm e.symm B.1, Matrix.submatrix_equiv_mem_unitary.2 B.2⟩
+  toFun A := ⟨Matrix.reindex e e A.val, Matrix.submatrix_equiv_mem_unitary.2 A.property⟩
+  invFun B := ⟨Matrix.reindex e.symm e.symm B.val, Matrix.submatrix_equiv_mem_unitary.2 B.property⟩
   left_inv A := Subtype.ext (by ext i j; simp)
   right_inv B := Subtype.ext (by ext i j; simp)
   map_mul' A B := Subtype.ext (by simp [Matrix.reindex_apply, Matrix.submatrix_mul_equiv])
   continuous_toFun := continuous_induced_rng.mpr <|
     continuous_pi fun i ↦ continuous_pi fun j ↦
-      (continuous_apply (e.symm j)).comp ((continuous_apply (e.symm i)).comp continuous_subtype_val)
+      (continuous_apply (e.symm j)).comp ((continuous_apply (e.symm i)).comp continuous_subtypeVal)
   continuous_invFun := continuous_induced_rng.mpr <|
     continuous_pi fun i ↦ continuous_pi fun j ↦
-      (continuous_apply (e j)).comp ((continuous_apply (e i)).comp continuous_subtype_val)
+      (continuous_apply (e j)).comp ((continuous_apply (e i)).comp continuous_subtypeVal)
 
 /-- Matrix coercion of `unitaryGroupReindex e A` is `Matrix.reindex e e A.1`. -/
 @[simp]
@@ -230,7 +235,7 @@ theorem coe_unitaryGroupReindex {α β 𝕜 : Type*} [Fintype α] [DecidableEq �
     [DecidableEq β] [CommRing 𝕜] [StarRing 𝕜] [TopologicalSpace 𝕜] (e : α ≃ β)
     (A : Matrix.unitaryGroup α 𝕜) :
     ((unitaryGroupReindex (𝕜 := 𝕜) e A : Matrix.unitaryGroup β 𝕜) : Matrix β β 𝕜) =
-      Matrix.reindex e e A.1 := (rfl)
+      Matrix.reindex e e A.val := (rfl)
 
 /-- Matrix coercion of `(unitaryGroupReindex e).symm B` is
 `Matrix.reindex e.symm e.symm B.1`. -/
@@ -238,7 +243,7 @@ theorem coe_unitaryGroupReindex_symm {α β 𝕜 : Type*} [Fintype α] [Decidabl
     [DecidableEq β] [CommRing 𝕜] [StarRing 𝕜] [TopologicalSpace 𝕜] (e : α ≃ β)
     (B : Matrix.unitaryGroup β 𝕜) :
     (((unitaryGroupReindex (𝕜 := 𝕜) e).symm B : Matrix.unitaryGroup α 𝕜) : Matrix α α 𝕜) =
-      Matrix.reindex e.symm e.symm B.1 := (rfl)
+      Matrix.reindex e.symm e.symm B.val := (rfl)
 
 /-- Inverse of `unitaryGroupReindex e` is `unitaryGroupReindex e.symm`. -/
 @[simp]
@@ -276,20 +281,20 @@ private lemma measurable_unitaryGroup_mul_left {n : ℕ}
     (U : Matrix.unitaryGroup (Fin n) 𝕜) :
     Measurable fun V : Matrix.unitaryGroup (Fin n) 𝕜 ↦ U * V := by
   refine Measurable.subtype_mk (measurable_pi_iff.mpr fun i ↦ measurable_pi_iff.mpr fun j ↦ ?_)
-  change Measurable fun V : Matrix.unitaryGroup (Fin n) 𝕜 ↦ (U.1 * V.1) i j
+  change Measurable fun V : Matrix.unitaryGroup (Fin n) 𝕜 ↦ (U.val * V.val) i j
   simp only [Matrix.mul_apply]
   exact Finset.measurable_sum Finset.univ fun k _ ↦
-    measurable_const.mul ((measurable_matrix_entry k j).comp measurable_subtype_coe)
+    measurable_const.mul ((measurable_matrix_entry k j).comp measurable_subtypeVal)
 
 private lemma measurable_unitaryGroup_prodMul {α : Type*} [MeasurableSpace α] {n : ℕ}
     {f g : α → Matrix.unitaryGroup (Fin n) 𝕜} (hf : Measurable f) (hg : Measurable g) :
     Measurable fun a ↦ f a * g a := by
   refine Measurable.subtype_mk (measurable_pi_iff.mpr fun i ↦ measurable_pi_iff.mpr fun j ↦ ?_)
-  change Measurable fun a ↦ ((f a).1 * (g a).1) i j
+  change Measurable fun a ↦ ((f a).val * (g a).val) i j
   simp only [Matrix.mul_apply]
   exact Finset.measurable_sum Finset.univ fun k _ ↦
-    ((measurable_matrix_entry i k).comp (measurable_subtype_coe.comp hf)).mul
-      ((measurable_matrix_entry k j).comp (measurable_subtype_coe.comp hg))
+    ((measurable_matrix_entry i k).comp (measurable_subtypeVal.comp hf)).mul
+      ((measurable_matrix_entry k j).comp (measurable_subtypeVal.comp hg))
 
 /-- **Single-step Stewart--Mezzadri Haar factorization** (deterministic right unitary `V`): for
 any `U(m + 1)`-invariant probability measure `μg` on `Fin (m + 1) → 𝕜` assigning measure zero to
@@ -298,7 +303,7 @@ any `U(m + 1)`-invariant probability measure `μg` on `Fin (m + 1) → 𝕜` ass
 theorem map_householderUnitUnitary_inv_mul_cornerBlockOneUnitary_mul_eq_haarProb {m : ℕ}
     {μg : Measure (Fin (m + 1) → 𝕜)} [IsProbabilityMeasure μg]
     (hμg_zero : μg {0} = 0)
-    (hμg_inv : ∀ U : Matrix.unitaryGroup (Fin (m + 1)) 𝕜, μg.map U.1.mulVec = μg)
+    (hμg_inv : ∀ U : Matrix.unitaryGroup (Fin (m + 1)) 𝕜, μg.map U.val.mulVec = μg)
     (V : Matrix.unitaryGroup (Fin (m + 1)) 𝕜) :
     (μg.prod (TauCeti.haarProb (Matrix.unitaryGroup (Fin m) 𝕜))).map
         (fun p : (Fin (m + 1) → 𝕜) × Matrix.unitaryGroup (Fin m) 𝕜 ↦
@@ -323,8 +328,8 @@ theorem map_householderUnitUnitary_inv_mul_cornerBlockOneUnitary_mul_eq_haarProb
       fun p ↦ (p.1, stabilizerBlock U p.1 * p.2)
     let T₂ : (Fin (m + 1) → 𝕜) × Matrix.unitaryGroup (Fin m) 𝕜 →
         (Fin (m + 1) → 𝕜) × Matrix.unitaryGroup (Fin m) 𝕜 :=
-      Prod.map U.1.mulVec id
-    have hU_mulVec : Measurable U.1.mulVec := by
+      Prod.map U.val.mulVec id
+    have hU_mulVec : Measurable U.val.mulVec := by
       refine measurable_pi_iff.mpr fun i ↦ ?_
       simp only [Matrix.mulVec, dotProduct]
       exact Finset.measurable_sum Finset.univ fun j _ ↦ measurable_const.mul (measurable_pi_apply j)
@@ -346,13 +351,13 @@ theorem map_householderUnitUnitary_inv_mul_cornerBlockOneUnitary_mul_eq_haarProb
       calc U * ((householderUnitUnitary p.1)⁻¹ * cornerBlockOneUnitary m p.2 * V)
           = (U * (householderUnitUnitary p.1)⁻¹) * cornerBlockOneUnitary m p.2 * V := by
               simp only [mul_assoc]
-        _ = ((householderUnitUnitary (U.1 *ᵥ p.1))⁻¹ *
+        _ = ((householderUnitUnitary (U.val *ᵥ p.1))⁻¹ *
               cornerBlockOneUnitary m (stabilizerBlock U p.1)) *
               cornerBlockOneUnitary m p.2 * V := by
               rw [stabilizerBlock_mul_eq U hne]
-        _ = (householderUnitUnitary (U.1 *ᵥ p.1))⁻¹ *
+        _ = (householderUnitUnitary (U.val *ᵥ p.1))⁻¹ *
               cornerBlockOneUnitary m (stabilizerBlock U p.1 * p.2) * V := by
-              rw [mul_assoc ((householderUnitUnitary (U.1 *ᵥ p.1))⁻¹),
+              rw [mul_assoc ((householderUnitUnitary (U.val *ᵥ p.1))⁻¹),
                 ← (cornerBlockOneUnitary m).map_mul]
     have hT₁_map : (μg.prod ηm).map T₁ = μg.prod ηm := by
       refine Measure.ext fun S hS ↦ ?_
@@ -376,7 +381,7 @@ also equals `haarProb (unitaryGroup (Fin (m + 1)) 𝕜)`. -/
 theorem map_mul_cornerBlockOneUnitary_mul_householderUnitUnitary_eq_haarProb {m : ℕ}
     {μg : Measure (Fin (m + 1) → 𝕜)} [IsProbabilityMeasure μg]
     (hμg_zero : μg {0} = 0)
-    (hμg_inv : ∀ U : Matrix.unitaryGroup (Fin (m + 1)) 𝕜, μg.map U.1.mulVec = μg)
+    (hμg_inv : ∀ U : Matrix.unitaryGroup (Fin (m + 1)) 𝕜, μg.map U.val.mulVec = μg)
     (V : Matrix.unitaryGroup (Fin (m + 1)) 𝕜) :
     (μg.prod (TauCeti.haarProb (Matrix.unitaryGroup (Fin m) 𝕜))).map
         (fun p : (Fin (m + 1) → 𝕜) × Matrix.unitaryGroup (Fin m) 𝕜 ↦
@@ -417,7 +422,7 @@ theorem map_prod_snd_householderUnitUnitary_inv_mul_cornerBlockOneUnitary_mul
     {α : Type*} [MeasurableSpace α] {ν : Measure α} {m : ℕ}
     {μg : Measure (Fin (m + 1) → 𝕜)} [IsProbabilityMeasure μg]
     (hμg_zero : μg {0} = 0)
-    (hμg_inv : ∀ U : Matrix.unitaryGroup (Fin (m + 1)) 𝕜, μg.map U.1.mulVec = μg)
+    (hμg_inv : ∀ U : Matrix.unitaryGroup (Fin (m + 1)) 𝕜, μg.map U.val.mulVec = μg)
     {V : α → Matrix.unitaryGroup (Fin (m + 1)) 𝕜} (hV : Measurable V) :
     (ν.prod (μg.prod (TauCeti.haarProb (Matrix.unitaryGroup (Fin m) 𝕜)))).map
         (fun x : α × ((Fin (m + 1) → 𝕜) × Matrix.unitaryGroup (Fin m) 𝕜) ↦
@@ -454,7 +459,7 @@ theorem map_prod_snd_mul_cornerBlockOneUnitary_mul_householderUnitUnitary
     {α : Type*} [MeasurableSpace α] {ν : Measure α} {m : ℕ}
     {μg : Measure (Fin (m + 1) → 𝕜)} [IsProbabilityMeasure μg]
     (hμg_zero : μg {0} = 0)
-    (hμg_inv : ∀ U : Matrix.unitaryGroup (Fin (m + 1)) 𝕜, μg.map U.1.mulVec = μg)
+    (hμg_inv : ∀ U : Matrix.unitaryGroup (Fin (m + 1)) 𝕜, μg.map U.val.mulVec = μg)
     {V : α → Matrix.unitaryGroup (Fin (m + 1)) 𝕜} (hV : Measurable V) :
     (ν.prod (μg.prod (TauCeti.haarProb (Matrix.unitaryGroup (Fin m) 𝕜)))).map
         (fun x : α × ((Fin (m + 1) → 𝕜) × Matrix.unitaryGroup (Fin m) 𝕜) ↦
@@ -489,7 +494,7 @@ theorem map_random_householderUnitUnitary_inv_mul_cornerBlockOneUnitary_eq_haarP
     {m : ℕ} {ν : Measure (Matrix.unitaryGroup (Fin (m + 1)) 𝕜)} [IsProbabilityMeasure ν]
     {μg : Measure (Fin (m + 1) → 𝕜)} [IsProbabilityMeasure μg]
     (hμg_zero : μg {0} = 0)
-    (hμg_inv : ∀ U : Matrix.unitaryGroup (Fin (m + 1)) 𝕜, μg.map U.1.mulVec = μg) :
+    (hμg_inv : ∀ U : Matrix.unitaryGroup (Fin (m + 1)) 𝕜, μg.map U.val.mulVec = μg) :
     (ν.prod (μg.prod (TauCeti.haarProb (Matrix.unitaryGroup (Fin m) 𝕜)))).map
         (fun x : Matrix.unitaryGroup (Fin (m + 1)) 𝕜 ×
             ((Fin (m + 1) → 𝕜) × Matrix.unitaryGroup (Fin m) 𝕜) ↦
@@ -523,15 +528,15 @@ section TailAndStageExpansion
 
 /-- Orthogonal invariance of `stdRealVecMeasure m` packaged for `Matrix.unitaryGroup`. -/
 theorem map_mulVec_stdRealVecMeasure_unitary {m : ℕ} (U : Matrix.unitaryGroup (Fin m) ℝ) :
-    (stdRealVecMeasure m).map U.1.mulVec = stdRealVecMeasure m := by
+    (stdRealVecMeasure m).map U.val.mulVec = stdRealVecMeasure m := by
   apply map_mulVec_stdRealVecMeasure
-  simpa [Matrix.star_eq_conjTranspose] using Matrix.mem_unitaryGroup_iff'.1 U.2
+  simpa [Matrix.star_eq_conjTranspose] using Matrix.mem_unitaryGroup_iff'.1 U.property
 
 /-- Unitary invariance of `stdComplexVecMeasure m` packaged for `Matrix.unitaryGroup`. -/
 theorem map_mulVec_stdComplexVecMeasure_unitary {m : ℕ} (U : Matrix.unitaryGroup (Fin m) ℂ) :
-    (stdComplexVecMeasure m).map U.1.mulVec = stdComplexVecMeasure m := by
+    (stdComplexVecMeasure m).map U.val.mulVec = stdComplexVecMeasure m := by
   apply map_mulVec_stdComplexVecMeasure
-  simpa [Matrix.star_eq_conjTranspose] using Matrix.mem_unitaryGroup_iff'.1 U.2
+  simpa [Matrix.star_eq_conjTranspose] using Matrix.mem_unitaryGroup_iff'.1 U.property
 
 /-- Over `ℝ`, pushing `(stdRealVecMeasure (m + 1)).prod (haarProb (O(m)))` forward under
 `(g, Q_m) ↦ H(g) * blk₁(Q_m) * V` yields `haarProb (O(m + 1))`. -/
@@ -568,43 +573,43 @@ theorem map_vecTail_pi {𝕜 : Type*} [MeasurableSpace 𝕜] (μ₀ : Measure �
   refine Measure.pi_eq fun s hs ↦ ?_
   rw [Measure.map_apply (measurable_vecTail r) (MeasurableSet.univ_pi hs)]
   let t : Fin n → Set 𝕜 := fun j ↦
-    if hj : r ≤ (j : ℕ) then s ⟨j.1 - r, by have := j.isLt; omega⟩ else Set.univ
+    if hj : r ≤ (j : ℕ) then s ⟨j.val - r, by have := j.isLt; omega⟩ else Set.univ
   have hpre : vecTail (𝕜 := 𝕜) (n := n) r ⁻¹' (Set.univ.pi s) = Set.univ.pi t := by
     ext v
     simp only [Set.mem_preimage, Set.mem_pi, Set.mem_univ, forall_true_left, vecTail_apply, t]
     constructor
     · intro hv j
       split_ifs with hj
-      · have heq : (⟨r + (j.1 - r), by omega⟩ : Fin n) = j := Fin.ext (by dsimp; omega)
-        simpa only [heq] using hv ⟨j.1 - r, by have := j.isLt; omega⟩
+      · have heq : (⟨r + (j.val - r), by omega⟩ : Fin n) = j := Fin.ext (by dsimp; omega)
+        simpa only [heq] using hv ⟨j.val - r, by have := j.isLt; omega⟩
       · trivial
     · intro hv i
-      have h := hv ⟨r + i.1, by have := i.isLt; omega⟩
-      have hj : r ≤ (⟨r + i.1, by have := i.isLt; omega⟩ : Fin n).1 := Nat.le_add_right r i.1
+      have h := hv ⟨r + i.val, by have := i.isLt; omega⟩
+      have hj : r ≤ (⟨r + i.val, by have := i.isLt; omega⟩ : Fin n).val := Nat.le_add_right r i.val
       rw [dite_eq_left hj] at h
       simpa using h
   rw [hpre, Measure.pi_pi]
   have hsplit : (∏ j : Fin n, μ₀ (t j)) =
-      (∏ j ∈ Finset.univ.filter (fun j : Fin n ↦ r ≤ j.1), μ₀ (t j)) *
-        (∏ j ∈ Finset.univ.filter (fun j : Fin n ↦ ¬ r ≤ j.1), μ₀ (t j)) :=
-    (Finset.prod_filter_mul_prod_filter_not Finset.univ (fun j : Fin n ↦ r ≤ j.1)
+      (∏ j ∈ Finset.univ.filter (fun j : Fin n ↦ r ≤ j.val), μ₀ (t j)) *
+        (∏ j ∈ Finset.univ.filter (fun j : Fin n ↦ ¬ r ≤ j.val), μ₀ (t j)) :=
+    (Finset.prod_filter_mul_prod_filter_not Finset.univ (fun j : Fin n ↦ r ≤ j.val)
       (fun j ↦ μ₀ (t j))).symm
-  have hnot : (∏ j ∈ Finset.univ.filter (fun j : Fin n ↦ ¬ r ≤ j.1), μ₀ (t j)) = 1 := by
+  have hnot : (∏ j ∈ Finset.univ.filter (fun j : Fin n ↦ ¬ r ≤ j.val), μ₀ (t j)) = 1 := by
     refine Finset.prod_eq_one fun j hj ↦ ?_
-    have hlt : ¬ r ≤ j.1 := (Finset.mem_filter.mp hj).2
+    have hlt : ¬ r ≤ j.val := (Finset.mem_filter.mp hj).2
     simp [t, hlt]
   rw [hsplit, hnot, mul_one]
   symm
   refine Finset.prod_bij
-    (fun i _ ↦ (⟨r + i.1, by have := i.isLt; omega⟩ : Fin n))
-    (fun i _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, Nat.le_add_right r i.1⟩)
+    (fun i _ ↦ (⟨r + i.val, by have := i.isLt; omega⟩ : Fin n))
+    (fun i _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, Nat.le_add_right r i.val⟩)
     (fun a₁ _ a₂ _ h ↦ Fin.ext (by
       have := congrArg Fin.val h; dsimp at this; omega))
     (fun j hj ↦ by
-      have hr : r ≤ j.1 := (Finset.mem_filter.mp hj).2
-      refine ⟨⟨j.1 - r, by have := j.isLt; omega⟩, Finset.mem_univ _, Fin.ext (by simp; omega)⟩)
+      have hr : r ≤ j.val := (Finset.mem_filter.mp hj).2
+      refine ⟨⟨j.val - r, by have := j.isLt; omega⟩, Finset.mem_univ _, Fin.ext (by simp; omega)⟩)
     (fun i _ ↦ by
-      have hj : r ≤ (⟨r + i.1, by have := i.isLt; omega⟩ : Fin n).1 := Nat.le_add_right r i.1
+      have hj : r ≤ (⟨r + i.val, by have := i.isLt; omega⟩ : Fin n).val := Nat.le_add_right r i.val
       simp [t, hj])
 
 /-- Tail slicing pushes `stdRealVecMeasure n` forward to `stdRealVecMeasure (n - r)`. -/
@@ -666,7 +671,7 @@ theorem tailBlockOneUnitary_def {n r : ℕ} (hr : r < n)
 /-- Embedding `tailHouseholderUnitary k.isLt (vecTail k.1 v)` into `U(n)` via `blockTailUnitary`
 yields `genHouseholderUnitary k v`. -/
 theorem blockTailUnitary_tailHouseholderUnitary {n : ℕ} (k : Fin n) (v : Fin n → 𝕜) :
-    blockTailUnitary n k.1 (tailHouseholderUnitary k.isLt (vecTail k.1 v)) =
+    blockTailUnitary n k.val (tailHouseholderUnitary k.isLt (vecTail k.val v)) =
       genHouseholderUnitary k v := by
   apply Subtype.ext
   rw [coe_blockTailUnitary, tailHouseholderUnitary_def, coe_unitaryGroupReindex_symm,
@@ -682,57 +687,57 @@ theorem blockTailUnitary_tailBlockOneUnitary {n r : ℕ} (hr : r < n)
   rw [coe_blockTailUnitary, coe_blockTailUnitary, tailBlockOneUnitary_def,
     coe_unitaryGroupReindex_symm, coe_cornerBlockOneUnitary, coe_unitaryGroupReindex]
   ext i j
-  by_cases hir : r ≤ i.1 <;> by_cases hjr : r ≤ j.1
+  by_cases hir : r ≤ i.val <;> by_cases hjr : r ≤ j.val
   · rw [blockTailMatrix_apply_of_le r _ hir hjr, Matrix.reindex_apply, Matrix.submatrix_apply]
     simp only [Equiv.symm_symm, finCongr_apply]
-    by_cases hi0 : i.1 = r <;> by_cases hj0 : j.1 = r
-    · have hi' : Fin.cast (by omega : n - r = n - r - 1 + 1) ⟨i.1 - r, by omega⟩ = 0 :=
+    by_cases hi0 : i.val = r <;> by_cases hj0 : j.val = r
+    · have hi' : Fin.cast (by omega : n - r = n - r - 1 + 1) ⟨i.val - r, by omega⟩ = 0 :=
         Fin.ext (by simp [hi0])
-      have hj' : Fin.cast (by omega : n - r = n - r - 1 + 1) ⟨j.1 - r, by omega⟩ = 0 :=
+      have hj' : Fin.cast (by omega : n - r = n - r - 1 + 1) ⟨j.val - r, by omega⟩ = 0 :=
         Fin.ext (by simp [hj0])
       rw [hi', hj', Matrix.cornerBlockSucc_zero_zero,
-        blockTailMatrix_apply_of_lt_left (r + 1) _ (by omega : i.1 < r + 1),
+        blockTailMatrix_apply_of_lt_left (r + 1) _ (by omega : i.val < r + 1),
         ite_eq_left (Fin.ext (hi0.trans hj0.symm))]
-    · have hi' : Fin.cast (by omega : n - r = n - r - 1 + 1) ⟨i.1 - r, by omega⟩ = 0 :=
+    · have hi' : Fin.cast (by omega : n - r = n - r - 1 + 1) ⟨i.val - r, by omega⟩ = 0 :=
         Fin.ext (by simp [hi0])
-      let jj : Fin (n - r - 1) := ⟨j.1 - r - 1, by omega⟩
-      have hj' : Fin.cast (by omega : n - r = n - r - 1 + 1) ⟨j.1 - r, by omega⟩ = jj.succ :=
+      let jj : Fin (n - r - 1) := ⟨j.val - r - 1, by omega⟩
+      have hj' : Fin.cast (by omega : n - r = n - r - 1 + 1) ⟨j.val - r, by omega⟩ = jj.succ :=
         Fin.ext (by simp [jj]; omega)
       rw [hi', hj', Matrix.cornerBlockSucc_zero_succ,
-        blockTailMatrix_apply_of_lt_left (r + 1) _ (by omega : i.1 < r + 1),
+        blockTailMatrix_apply_of_lt_left (r + 1) _ (by omega : i.val < r + 1),
         ite_eq_right fun hij ↦ hj0 ((congrArg Fin.val hij).symm.trans hi0)]
-    · let ii : Fin (n - r - 1) := ⟨i.1 - r - 1, by omega⟩
-      have hi' : Fin.cast (by omega : n - r = n - r - 1 + 1) ⟨i.1 - r, by omega⟩ = ii.succ :=
+    · let ii : Fin (n - r - 1) := ⟨i.val - r - 1, by omega⟩
+      have hi' : Fin.cast (by omega : n - r = n - r - 1 + 1) ⟨i.val - r, by omega⟩ = ii.succ :=
         Fin.ext (by simp [ii]; omega)
-      have hj' : Fin.cast (by omega : n - r = n - r - 1 + 1) ⟨j.1 - r, by omega⟩ = 0 :=
+      have hj' : Fin.cast (by omega : n - r = n - r - 1 + 1) ⟨j.val - r, by omega⟩ = 0 :=
         Fin.ext (by simp [hj0])
       rw [hi', hj', Matrix.cornerBlockSucc_succ_zero, blockTailMatrix_apply_of_lt_right (r + 1) _
-        (by omega : r + 1 ≤ i.1) (by omega : j.1 < r + 1)]
-    · let ii : Fin (n - r - 1) := ⟨i.1 - r - 1, by omega⟩
-      let jj : Fin (n - r - 1) := ⟨j.1 - r - 1, by omega⟩
-      have hi' : Fin.cast (by omega : n - r = n - r - 1 + 1) ⟨i.1 - r, by omega⟩ = ii.succ :=
+        (by omega : r + 1 ≤ i.val) (by omega : j.val < r + 1)]
+    · let ii : Fin (n - r - 1) := ⟨i.val - r - 1, by omega⟩
+      let jj : Fin (n - r - 1) := ⟨j.val - r - 1, by omega⟩
+      have hi' : Fin.cast (by omega : n - r = n - r - 1 + 1) ⟨i.val - r, by omega⟩ = ii.succ :=
         Fin.ext (by simp [ii]; omega)
-      have hj' : Fin.cast (by omega : n - r = n - r - 1 + 1) ⟨j.1 - r, by omega⟩ = jj.succ :=
+      have hj' : Fin.cast (by omega : n - r = n - r - 1 + 1) ⟨j.val - r, by omega⟩ = jj.succ :=
         Fin.ext (by simp [jj]; omega)
       rw [hi', hj', Matrix.cornerBlockSucc_succ_succ, Matrix.reindex_apply, Matrix.submatrix_apply,
         blockTailMatrix_apply_of_le (r + 1) _ (by omega) (by omega)]
       have hii : (finCongr (by omega : n - (r + 1) = n - r - 1)).symm ii =
-          ⟨i.1 - (r + 1), by omega⟩ :=
+          ⟨i.val - (r + 1), by omega⟩ :=
         (Equiv.symm_apply_eq _).2 (Fin.ext (by simp only [finCongr_apply, Fin.val_cast, ii]; omega))
       have hjj : (finCongr (by omega : n - (r + 1) = n - r - 1)).symm jj =
-          ⟨j.1 - (r + 1), by omega⟩ :=
+          ⟨j.val - (r + 1), by omega⟩ :=
         (Equiv.symm_apply_eq _).2 (Fin.ext (by simp only [finCongr_apply, Fin.val_cast, jj]; omega))
       rw [hii, hjj]
-  · have hjr1 : j.1 < r + 1 := Nat.lt_succ_of_lt (Nat.not_le.mp hjr)
+  · have hjr1 : j.val < r + 1 := Nat.lt_succ_of_lt (Nat.not_le.mp hjr)
     rw [blockTailMatrix_apply_of_lt_right r _ hir (Nat.not_le.mp hjr)]
-    by_cases hi0 : i.1 = r
-    · rw [blockTailMatrix_apply_of_lt_left (r + 1) _ (by omega : i.1 < r + 1),
-        ite_eq_right (fun h ↦ by have : j.1 < r := Nat.not_le.mp hjr; omega)]
-    · rw [blockTailMatrix_apply_of_lt_right (r + 1) _ (by omega : r + 1 ≤ i.1) hjr1]
-  · have hir1 : i.1 < r + 1 := Nat.lt_succ_of_lt (Nat.not_le.mp hir)
+    by_cases hi0 : i.val = r
+    · rw [blockTailMatrix_apply_of_lt_left (r + 1) _ (by omega : i.val < r + 1),
+        ite_eq_right (fun h ↦ by have : j.val < r := Nat.not_le.mp hjr; omega)]
+    · rw [blockTailMatrix_apply_of_lt_right (r + 1) _ (by omega : r + 1 ≤ i.val) hjr1]
+  · have hir1 : i.val < r + 1 := Nat.lt_succ_of_lt (Nat.not_le.mp hir)
     rw [blockTailMatrix_apply_of_lt_left r _ (Nat.not_le.mp hir),
       blockTailMatrix_apply_of_lt_left (r + 1) _ hir1]
-  · have hir1 : i.1 < r + 1 := Nat.lt_succ_of_lt (Nat.not_le.mp hir)
+  · have hir1 : i.val < r + 1 := Nat.lt_succ_of_lt (Nat.not_le.mp hir)
     rw [blockTailMatrix_apply_of_lt_left r _ (Nat.not_le.mp hir),
       blockTailMatrix_apply_of_lt_left (r + 1) _ hir1]
 
@@ -752,7 +757,7 @@ theorem map_prod_snd_tail_householder_haar {α : Type*} [MeasurableSpace α] {ν
     {n r : ℕ} (hr : r < n) {p : α → Fin n → 𝕜} (hp : Measurable p)
     {μ_tail : Measure (Fin (n - r) → 𝕜)} [IsProbabilityMeasure μ_tail]
     (hμ_zero : μ_tail {0} = 0)
-    (hμ_inv : ∀ U : Matrix.unitaryGroup (Fin (n - r)) 𝕜, μ_tail.map U.1.mulVec = μ_tail) :
+    (hμ_inv : ∀ U : Matrix.unitaryGroup (Fin (n - r)) 𝕜, μ_tail.map U.val.mulVec = μ_tail) :
     (ν.prod (μ_tail.prod (TauCeti.haarProb (Matrix.unitaryGroup (Fin (n - (r + 1))) 𝕜)))).map
         (fun x : α × ((Fin (n - r) → 𝕜) × Matrix.unitaryGroup (Fin (n - (r + 1))) 𝕜) ↦
           (x.1, (tailHouseholderUnitary hr x.2.1)⁻¹ * tailBlockOneUnitary hr x.2.2 *
@@ -779,21 +784,21 @@ theorem map_prod_snd_tail_householder_haar {α : Type*} [MeasurableSpace α] {ν
       exact ⟨fun h i ↦ by simpa using h (e i), fun h i ↦ h (e.symm i)⟩
     rw [hpre, hμ_zero]
   have hμg_inv :
-      ∀ U : Matrix.unitaryGroup (Fin ((n - r - 1) + 1)) 𝕜, μg.map U.1.mulVec = μg := by
+      ∀ U : Matrix.unitaryGroup (Fin ((n - r - 1) + 1)) 𝕜, μg.map U.val.mulVec = μg := by
     intro U
-    have hUmeas : Measurable U.1.mulVec := by
+    have hUmeas : Measurable U.val.mulVec := by
       refine measurable_pi_iff.mpr fun i ↦ ?_
       simp only [Matrix.mulVec, dotProduct]
       exact Finset.measurable_sum Finset.univ fun j _ ↦ measurable_const.mul (measurable_pi_apply j)
     let U' : Matrix.unitaryGroup (Fin (n - r)) 𝕜 := re.symm U
-    have hcomm : U.1.mulVec ∘ mapVec = mapVec ∘ U'.1.mulVec := by
+    have hcomm : U.val.mulVec ∘ mapVec = mapVec ∘ U'.val.mulVec := by
       ext g i
       simp only [Function.comp_apply, Matrix.mulVec, dotProduct, mapVec, U', re,
         coe_unitaryGroupReindex_symm, Matrix.reindex_apply, Matrix.submatrix_apply,
         Equiv.symm_symm, Equiv.apply_symm_apply]
       symm
       exact Fintype.sum_equiv e _ _ fun j ↦ by simp
-    have hU'meas : Measurable U'.1.mulVec := by
+    have hU'meas : Measurable U'.val.mulVec := by
       refine measurable_pi_iff.mpr fun i ↦ ?_
       simp only [Matrix.mulVec, dotProduct]
       exact Finset.measurable_sum Finset.univ fun j _ ↦ measurable_const.mul (measurable_pi_apply j)
@@ -858,7 +863,7 @@ theorem map_prod_snd_tail_householder_haar_right {α : Type*} [MeasurableSpace �
     {ν : Measure α} {n r : ℕ} (hr : r < n) {p : α → Fin n → 𝕜} (hp : Measurable p)
     {μ_tail : Measure (Fin (n - r) → 𝕜)} [IsProbabilityMeasure μ_tail]
     (hμ_zero : μ_tail {0} = 0)
-    (hμ_inv : ∀ U : Matrix.unitaryGroup (Fin (n - r)) 𝕜, μ_tail.map U.1.mulVec = μ_tail) :
+    (hμ_inv : ∀ U : Matrix.unitaryGroup (Fin (n - r)) 𝕜, μ_tail.map U.val.mulVec = μ_tail) :
     (ν.prod (μ_tail.prod (TauCeti.haarProb (Matrix.unitaryGroup (Fin (n - (r + 1))) 𝕜)))).map
         (fun x : α × ((Fin (n - r) → 𝕜) × Matrix.unitaryGroup (Fin (n - (r + 1))) 𝕜) ↦
           (x.1, (tailHouseholderUnitary hr (vecTail r (p x.1)))⁻¹ * tailBlockOneUnitary hr x.2.2 *
@@ -881,7 +886,7 @@ theorem map_prod_snd_tail_householder_haar_right {α : Type*} [MeasurableSpace �
         (Measurable.subtype_mk <|
           let e : Fin (n - r) ≃ Fin ((n - r - 1) + 1) := finCongr (by omega)
           let eSub : Fin (n - (r + 1)) ≃ Fin (n - r - 1) := finCongr (by omega)
-          (measurable_subtype_coe.comp <|
+          (measurable_subtypeVal.comp <|
             (unitaryGroupReindex e).symm.continuous.measurable.comp <|
               (measurable_cornerBlockOneUnitary _).comp <|
                 (unitaryGroupReindex eSub).continuous.measurable.comp

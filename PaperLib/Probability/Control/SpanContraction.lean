@@ -57,6 +57,11 @@ equation (ACOE) under uniform one-step Doeblin minorization:
   `ProbabilityTheory.exists_bool_minorized_span_contraction`,
   `ProbabilityTheory.exists_bool_nonminorized_swap_noncontractive`,
   `ProbabilityTheory.exists_bool_nonminorized_id_noncontractive`.
+
+## References
+
+* Erhan Bayraktar, Ali D. Kara, *Infinite Horizon Average Cost Optimality Criteria for
+  Mean-Field Control*, arXiv:2309.11744 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -950,7 +955,7 @@ private lemma spanSeminorm_bool (u : Bool → ℝ) :
     · rintro (rfl | rfl)
       · exact ⟨false, rfl⟩
       · exact ⟨true, rfl⟩
-  rw [hr, csSup_pair, csInf_pair]
+  rw [hr, sSup_pair, sInf_pair]
   rcases le_total (u false) (u true) with h | h
   · rw [sup_eq_right.mpr h, inf_eq_left.mpr h, abs_of_nonneg (sub_nonneg.mpr h)]
   · rw [sup_eq_left.mpr h, inf_eq_right.mpr h, abs_of_nonpos (sub_nonpos.mpr h), neg_sub]
@@ -1045,12 +1050,12 @@ theorem exists_bool_minorized_span_contraction :
     let g : Bool → ℝ := fun z ↦ if z then 1 else 0
     have hTf : ∀ z, stateActionBellmanOp (fun _ ↦ Set.univ) boolMinorizedCost
         boolMinorizedKernel f z = if z then 2 else 1 := fun z ↦ by
-      rw [stateActionBellmanOp_apply, boolMinorized_image, csInf_pair]
+      rw [stateActionBellmanOp_apply, boolMinorized_image, sInf_pair]
       cases z <;> simp [f, boolMinorizedCost]
       norm_num
     have hTg : ∀ z, stateActionBellmanOp (fun _ ↦ Set.univ) boolMinorizedCost
         boolMinorizedKernel g z = if z then 5 / 2 else 1 := fun z ↦ by
-      rw [stateActionBellmanOp_apply, boolMinorized_image, csInf_pair]
+      rw [stateActionBellmanOp_apply, boolMinorized_image, sInf_pair]
       cases z <;> simp [g, boolMinorizedCost, integral_boolMinorizedKernel] <;> norm_num
     refine ⟨f, g, ?_, ?_⟩
     · rw [spanSeminorm_bool]
@@ -1063,7 +1068,7 @@ theorem exists_bool_minorized_span_contraction :
   dsimp only
   have hTh : ∀ z : Bool, stateActionBellmanOp (fun _ ↦ Set.univ) boolMinorizedCost
       boolMinorizedKernel (fun z' ↦ if z' then 2 else 0) z = if z then 3 else 1 := fun z ↦ by
-    rw [stateActionBellmanOp_apply, boolMinorized_image, csInf_pair]
+    rw [stateActionBellmanOp_apply, boolMinorized_image, sInf_pair]
     cases z <;> simp [boolMinorizedCost, integral_boolMinorizedKernel]
     norm_num
   refine ⟨rfl, by simpa using hTh false, fun z ↦ ?_⟩

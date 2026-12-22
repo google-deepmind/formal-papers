@@ -40,6 +40,12 @@ over any commutative $\mathbb{Q}$-algebra $R$. All results are proved using stan
   `Padic.tsum_cauchyFirst_div_factorial`, `Padic.exists_cauchyFirst_witness_padicComplex_three`:
   sharp $p$-adic boundedness at radius $r_p = p^{-1 / (p - 1)}$, ultrametric generating identity
   on $0 < \|t\|_p < r_p$, and a concrete non-vacuity witness in $\mathbb{C}_3$.
+
+## References
+
+* Taekyun Kim, Dae San Kim, Hye Kyung Kim, *Some identities on degenerate hyperbolic functions
+  arising from $p$-adic integrals on $\mathbb{Z}_p$*, arXiv:2303.02295 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

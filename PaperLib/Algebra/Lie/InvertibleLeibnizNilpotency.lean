@@ -66,6 +66,8 @@ to a diagonalizable invertible left Leibniz derivation $S$:
   Comm. Algebra 41 (2013), no. 7, 2427–2440.
 - N. Jacobson, *A note on automorphisms and derivations of Lie algebras*,
   Proc. Amer. Math. Soc. 6 (1955), 281–283.
+* Zeyu Hao, Liangyun Chen, *Local derivations is a Lie algebra*, arXiv:2609.09198 (2026) (source
+  licensed under CC0 1.0).
 -/
 
 public section
@@ -172,7 +174,7 @@ private theorem isFLeibnizDer_conj_of_map_mul {S A B : Type*} [CommRing S]
   rw [NonAssocRing.isFLeibnizDer_iff] at hD ⊢
   intro x
   apply e.injective
-  simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.symm_symm, LinearEquiv.apply_symm_apply, map_sum,
     bracketArrangement_eval_map e hmul]
   rw [hD (e ∘ x)]
@@ -186,18 +188,18 @@ private theorem isUnit_conj {S A B : Type*} [CommRing S] [AddCommGroup A] [AddCo
     [Module S A] [Module S B] (e : A ≃ₗ[S] B) {D : Module.End S B} (hD : IsUnit D) :
     IsUnit (e.symm.conj D) := by
   obtain ⟨u, rfl⟩ := hD
-  refine isUnit_iff_exists.mpr ⟨e.symm.conj (u⁻¹ : (Module.End S B)ˣ).1, ?_, ?_⟩
+  refine isUnit_iff_exists.mpr ⟨e.symm.conj (u⁻¹ : (Module.End S B)ˣ).val, ?_, ?_⟩
   · ext x
     simp only [mul_apply_eq_comp, LinearEquiv.conj_apply, LinearMap.comp_apply,
-      LinearEquiv.coe_coe, LinearEquiv.symm_symm, LinearEquiv.apply_symm_apply,
+      LinearEquiv.coe_toLinearMap, LinearEquiv.symm_symm, LinearEquiv.apply_symm_apply,
       one_apply_eq_self]
-    change e.symm (((u : Module.End S B) * (u⁻¹ : (Module.End S B)ˣ).1) (e x)) = x
+    change e.symm (((u : Module.End S B) * (u⁻¹ : (Module.End S B)ˣ).val) (e x)) = x
     rw [Units.mul_inv, one_apply_eq_self, LinearEquiv.symm_apply_apply]
   · ext x
     simp only [mul_apply_eq_comp, LinearEquiv.conj_apply, LinearMap.comp_apply,
-      LinearEquiv.coe_coe, LinearEquiv.symm_symm, LinearEquiv.apply_symm_apply,
+      LinearEquiv.coe_toLinearMap, LinearEquiv.symm_symm, LinearEquiv.apply_symm_apply,
       one_apply_eq_self]
-    change e.symm (((u⁻¹ : (Module.End S B)ˣ).1 * (u : Module.End S B)) (e x)) = x
+    change e.symm (((u⁻¹ : (Module.End S B)ˣ).val * (u : Module.End S B)) (e x)) = x
     rw [Units.inv_mul, one_apply_eq_self, LinearEquiv.symm_apply_apply]
 
 private theorem isNilpotent_of_baseChange_field {K S L : Type*} [Field K] [Field S] [Algebra K S]
@@ -485,7 +487,7 @@ private theorem minpoly_coeff_zero_ne_zero_of_isUnit {K V : Type*} [Field K] [Ad
     have hP : Polynomial.aeval S (minpoly K S) = 0 := minpoly.aeval K S
     rw [hQ, map_mul, Polynomial.aeval_X] at hP
     obtain ⟨u, rfl⟩ := hSu
-    have hmul := congrArg (fun T ↦ (u⁻¹ : (Module.End K V)ˣ).1 * T) hP
+    have hmul := congrArg (fun T ↦ (u⁻¹ : (Module.End K V)ˣ).val * T) hP
     simpa only [← mul_assoc, Units.inv_mul, one_mul, mul_zero] using hmul
   have hdvd : minpoly K S ∣ Q := minpoly.dvd K S haeval
   have hle : (minpoly K S).natDegree ≤ Q.natDegree := Polynomial.natDegree_le_of_dvd hdvd hQne
@@ -914,12 +916,12 @@ private def adRestrictionDer {K V : Type*} [Field K] [AddCommGroup V] [Module K 
     (S : Module.End K V) (𝔞 : LieSubalgebra K (Module.End K V))
     (hinv : ∀ a ∈ 𝔞, ⁅S, a⁆ ∈ 𝔞) :
     LieDerivation K 𝔞 𝔞 where
-  toFun a := ⟨⁅S, a.1⁆, hinv a.1 a.2⟩
-  map_add' a b := Subtype.ext (lie_add S a.1 b.1)
-  map_smul' c a := Subtype.ext (lie_smul c S a.1)
+  toFun a := ⟨⁅S, a.val⁆, hinv a.val a.property⟩
+  map_add' a b := Subtype.ext (lie_add S a.val b.val)
+  map_smul' c a := Subtype.ext (lie_smul c S a.val)
   leibniz' a b := Subtype.ext (by
-    change ⁅S, ⁅a.1, b.1⁆⁆ = ⁅a.1, ⁅S, b.1⁆⁆ - ⁅b.1, ⁅S, a.1⁆⁆
-    rw [leibniz_lie, ← lie_skew b.1 ⁅S, a.1⁆, sub_neg_eq_add, add_comm])
+    change ⁅S, ⁅a.val, b.val⁆⁆ = ⁅a.val, ⁅S, b.val⁆⁆ - ⁅b.val, ⁅S, a.val⁆⁆
+    rw [leibniz_lie, ← lie_skew b.val ⁅S, a.val⁆, sub_neg_eq_add, add_comm])
 
 private def quotientLieDerivation {K 𝔤 : Type*} [Field K] [LieRing 𝔤] [LieAlgebra K 𝔤]
     (D : LieDerivation K 𝔤 𝔤) (I : LieIdeal K 𝔤) (hI : ∀ x ∈ I, D x ∈ I) :
@@ -1076,7 +1078,7 @@ private theorem not_isSolvable_ad_lcs_of_not_isSolvable {K L : Type*} [Field K] 
       have h0 : (LieAlgebra.radical K L).mkQ (x : L) = 0 := hx
       rw [LieIdeal.mkQ_apply, Submodule.Quotient.mk_eq_zero] at h0
       exact h0
-    have hbot : (x : L) ∈ (⊥ : Submodule K L) := hs.disjoint.le_bot ⟨hrad, x.2⟩
+    have hbot : (x : L) ∈ (⊥ : Submodule K L) := hs.disjoint.le_bot ⟨hrad, x.property⟩
     exact Subtype.ext ((Submodule.mem_bot K).mp hbot)
   have hπ_surj : Function.Surjective π := by
     intro y
@@ -1114,13 +1116,13 @@ private theorem not_isSolvable_ad_lcs_of_not_isSolvable {K L : Type*} [Field K] 
         exact Submodule.mem_top
       rw [LieAlgebra.derivedSeries_def, LieAlgebra.derivedSeriesOfIdeal_succ,
         LieAlgebra.derivedSeriesOfIdeal_zero, LieSubmodule.lieIdeal_oper_eq_linear_span'] at hx1
-      have him : (⟨x, hx⟩ : s).1 ∈ (LieModule.lowerCentralSeries K L L (k + 1)).toSubmodule := by
+      have him : (⟨x, hx⟩ : s).val ∈ (LieModule.lowerCentralSeries K L L (k + 1)).toSubmodule := by
         refine Submodule.span_induction (R := K) (M := s)
           (p := fun u _ ↦ (u : L) ∈ (LieModule.lowerCentralSeries K L L (k + 1)).toSubmodule)
           ?_ ?_ ?_ ?_ hx1
         · rintro _ ⟨a, -, b, -, rfl⟩
           rw [LieModule.lowerCentralSeries_succ]
-          exact LieSubmodule.lie_mem_lie (LieSubmodule.mem_top (a : L)) (ih b.2)
+          exact LieSubmodule.lie_mem_lie (LieSubmodule.mem_top (a : L)) (ih b.property)
         · exact Submodule.zero_mem _
         · intro u₁ u₂ _ _ hu₁ hu₂; exact Submodule.add_mem _ hu₁ hu₂
         · intro c u _ hu; exact Submodule.smul_mem _ c hu
@@ -1128,10 +1130,10 @@ private theorem not_isSolvable_ad_lcs_of_not_isSolvable {K L : Type*} [Field K] 
   let 𝔞 := (LieIdeal.toLieSubalgebra K L (LieModule.lowerCentralSeries K L L d)).map
     (LieAlgebra.ad K L)
   let ι : s →ₗ⁅K⁆ 𝔞 :=
-    { toFun := fun x ↦ ⟨LieAlgebra.ad K L (x : L), ⟨x.1, hs_le d x.2, rfl⟩⟩
-      map_add' := fun x y ↦ Subtype.ext (map_add (LieAlgebra.ad K L) x.1 y.1)
-      map_smul' := fun c x ↦ Subtype.ext (map_smul (LieAlgebra.ad K L) c x.1)
-      map_lie' := fun {x y} ↦ Subtype.ext (LieHom.map_lie (LieAlgebra.ad K L) x.1 y.1) }
+    { toFun := fun x ↦ ⟨LieAlgebra.ad K L (x : L), ⟨x.val, hs_le d x.property, rfl⟩⟩
+      map_add' := fun x y ↦ Subtype.ext (map_add (LieAlgebra.ad K L) x.val y.val)
+      map_smul' := fun c x ↦ Subtype.ext (map_smul (LieAlgebra.ad K L) c x.val)
+      map_lie' := fun {x y} ↦ Subtype.ext (LieHom.map_lie (LieAlgebra.ad K L) x.val y.val) }
   have hι_inj : Function.Injective ι := by
     rw [← LieHom.ker_eq_bot, eq_bot_iff]
     intro x hx
@@ -1143,7 +1145,7 @@ private theorem not_isSolvable_ad_lcs_of_not_isSolvable {K L : Type*} [Field K] 
       have h : ⁅(x : L), y⁆ = 0 := LinearMap.congr_fun had0 y
       rw [← lie_skew, h, neg_zero]
     have hrad : (x : L) ∈ LieAlgebra.radical K L := LieAlgebra.center_le_radical K L hcent
-    have hbot : (x : L) ∈ (⊥ : Submodule K L) := hs.disjoint.le_bot ⟨hrad, x.2⟩
+    have hbot : (x : L) ∈ (⊥ : Submodule K L) := hs.disjoint.le_bot ⟨hrad, x.property⟩
     exact Subtype.ext ((Submodule.mem_bot K).mp hbot)
   intro hsolv
   have : LieAlgebra.IsSolvable 𝔞 := hsolv
@@ -1278,7 +1280,7 @@ private theorem isSolvable_of_exists_isUnit_leftLeibnizDer_algClosed
   obtain ⟨xbar, hxbar0, hxbar_not_nil⟩ := hex
   obtain ⟨v, hv_mkQ, hv_ker⟩ :=
     exists_lift_ker_of_iSup_eigenspace_eq_top δ R hR_inv hδ_span hxbar0
-  obtain ⟨x, _, hx_eq⟩ := v.2
+  obtain ⟨x, _, hx_eq⟩ := v.property
   have hcomm : Commute S' (LieAlgebra.ad K L x) := by
     have h0 : ⁅S', (v : Module.End K L)⁆ = 0 := congrArg Subtype.val hv_ker
     rw [← hx_eq, Ring.lie_def, sub_eq_zero] at h0
@@ -1371,7 +1373,7 @@ private theorem isNilpotent_of_isSolvable_of_exists_isUnit_leftLeibnizDer_algClo
         obtain ⟨vbar, hvbar0⟩ := exists_ne (0 : LieModule.weightSpace (L ⧸ N) χ)
         have hvbar_val0 : (vbar : L ⧸ N) ≠ 0 := fun h0 ↦ hvbar0 (Subtype.ext h0)
         have hvbar_lie : ∀ x : L, ⁅x, (vbar : L ⧸ N)⁆ = χ x • (vbar : L ⧸ N) := by
-          intro x; have hmem := vbar.2; rw [LieModule.mem_weightSpace] at hmem; exact hmem x
+          intro x; have hmem := vbar.property; rw [LieModule.mem_weightSpace] at hmem; exact hmem x
         have hχ0 : χ = 0 := by
           rw [← LinearMap.ker_eq_top, eq_top_iff]
           have hspan' : ⨆ μ : K, S'.eigenspace μ = ⊤ := hSspan

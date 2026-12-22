@@ -40,6 +40,11 @@ endows `Finset α` with a metric space structure taking values in `[0, 1]`.
   `Finset.jaccardDist_zero_one_pair`, `Finset.jaccardDist_singleton_zero_one`,
   `Finset.jaccardSpace_nontrivial`: monotonicity along nested chains, positive gap separation, and
   concrete nontrivial witnesses on `Finset ℕ`.
+
+## References
+
+* Paul Tarau, *A Gaze into the Internal Logic of Graph Neural Networks, with Logic*,
+  arXiv:2208.03093 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -131,7 +136,7 @@ theorem jaccardSimilarity_le_one (A B : Finset α) : jaccardSimilarity A B ≤ 1
   rw [jaccardSimilarity_def]
   split_ifs with h
   · exact le_rfl
-  · have hne : (A ∪ B).Nonempty := nonempty_iff_ne_empty.mpr h
+  · have hne : (A ∪ B).Nonempty := ne_empty_iff_nonempty.mp h
     have hpos : (0 : ℝ) < (A ∪ B).card := Nat.cast_pos.mpr hne.card_pos
     have hle : ((A ∩ B).card : ℝ) ≤ (A ∪ B).card := by
       exact_mod_cast card_le_card inter_subset_union
@@ -162,7 +167,7 @@ theorem jaccardSimilarity_self (A : Finset α) : jaccardSimilarity A A = 1 := by
   · rfl
   · simp only [inter_self, union_self]
     have hpos : ((A.card : ℝ)) ≠ 0 := by
-      have hne : A.Nonempty := nonempty_iff_ne_empty.mpr (by simpa using h)
+      have hne : A.Nonempty := ne_empty_iff_nonempty.mp (by simpa using h)
       exact Nat.cast_ne_zero.mpr hne.card_pos.ne'
     exact div_self hpos
 
@@ -179,7 +184,7 @@ theorem jaccardDist_eq_zero_iff {A B : Finset α} : jaccardDist A B = 0 ↔ A = 
   · have hA : A = ∅ := subset_empty.mp (hem ▸ subset_union_left)
     have hB : B = ∅ := subset_empty.mp (hem ▸ subset_union_right)
     exact hA.trans hB.symm
-  · have hne : (A ∪ B).Nonempty := nonempty_iff_ne_empty.mpr hem
+  · have hne : (A ∪ B).Nonempty := ne_empty_iff_nonempty.mp hem
     rw [jaccardDist_eq_symmDiff_div hne] at h
     have hpos : ((A ∪ B).card : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hne.card_pos.ne'
     have hcard0 : (symmDiff A B).card = 0 := by
@@ -524,7 +529,7 @@ theorem jaccardDist_mono_of_subset {A B C : Finset α} (hAB : A ⊆ B) (hBC : B 
 /-- Separation lower bound: distinct sets `A ≠ B` have `jaccardDist A B ≥ 1 / (A ∪ B).card`. -/
 theorem one_div_card_union_le_jaccardDist_of_ne {A B : Finset α} (hne : A ≠ B) :
     (1 : ℝ) / ((A ∪ B).card : ℝ) ≤ jaccardDist A B := by
-  have hsymm : (symmDiff A B).Nonempty := nonempty_iff_ne_empty.mpr (by
+  have hsymm : (symmDiff A B).Nonempty := ne_empty_iff_nonempty.mp (by
     intro h0
     exact hne (symmDiff_eq_bot.mp h0))
   have hunion : (A ∪ B).Nonempty := by
@@ -561,7 +566,7 @@ theorem jaccardSpace_nontrivial [Nontrivial α] : Nontrivial (JaccardSpace α) :
   classical
   refine ⟨⟨toJaccardSpace α ∅, toJaccardSpace α {Classical.arbitrary α}, fun h ↦ ?_⟩⟩
   have heq := (toJaccardSpace_inj α).mp h
-  exact (singleton_ne_empty (Classical.arbitrary α)).symm heq
+  exact (singleton_nonempty (Classical.arbitrary α)).ne_empty.symm heq
 
 end MonotonicityAndWitnesses
 

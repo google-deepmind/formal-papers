@@ -38,6 +38,11 @@ and examples on `(ℂ, 0)` for unitary vertex operator algebras on `TauCeti.Form
 - `TauCeti.FormalVertexAxioms.zeroDerivationComplexInvolution`, `Complex.hermitianForm`,
   `Complex.hermitianForm_apply`, `TauCeti.FormalVertexAxioms.isUnitary_zero_derivation_complex`,
   `TauCeti.FormalVertexAxioms.not_isUnitary_neg_zero_derivation_complex`.
+
+## References
+
+* Masahiko Miyamoto, *Rationality of holomorphic vertex operator algebras*, arXiv:2303.12268
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -182,7 +187,7 @@ theorem isUnitary_iff {A : FormalVertexAxioms ℂ V} {ω : V} {weight : ℤ → 
         B (∑ᶠ j : ℕ, (((-1 : ℂ) ^ k) / (j.factorial : ℂ)) •
             ((A.field (((A.virasoroMode ω 1) ^ j) a))[[2 * k - n - j - 2]]) u) v =
           B u (((A.field (φ a))[[n]]) v)) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3⟩, fun ⟨h1, h2, h3⟩ ↦ ⟨h1, h2, h3⟩⟩
+  ⟨fun h ↦ ⟨h.hermitian, h.posDef, h.invariant⟩, fun ⟨h1, h2, h3⟩ ↦ ⟨h1, h2, h3⟩⟩
 
 namespace IsUnitary
 

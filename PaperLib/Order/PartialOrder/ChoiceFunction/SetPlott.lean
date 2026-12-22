@@ -86,6 +86,8 @@ co-violator operators). All results are proved under standard Lean axioms.
   Sciences **49** (2005), 245–272, doi:10.1016/j.mathsocsci.2004.09.001.
 - B. A. Davey and H. A. Priestley, *Introduction to Lattices and Order*, 2nd ed., Cambridge
   University Press, 2002.
+* V. I. Danilov, *On the existence of stable contract systems*, arXiv:2505.12721 (2025) (source
+  licensed under CC0 1.0).
 -/
 
 public section

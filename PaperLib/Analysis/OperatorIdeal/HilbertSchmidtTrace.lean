@@ -84,8 +84,7 @@ over `[RCLike 𝕜]` under standard Lean axioms:
   `PaperLib.ContinuousLinearMap.operatorTrace_eq_nuclearENorm_real_of_isPositive`,
   `PaperLib.ContinuousLinearMap.norm_operatorTrace_comp_le_of_isPositive`,
   `PaperLib.ContinuousLinearMap.re_operatorTrace_comp_nonneg_of_isPositive`.
-- `PaperLib.ContinuousLinearMap.adjoint_linearIsometryEquiv`,
-  `PaperLib.ContinuousLinearMap.hilbertSchmidtNorm_conj_linearIsometryEquiv`,
+- `PaperLib.ContinuousLinearMap.hilbertSchmidtNorm_conj_linearIsometryEquiv`,
   `PaperLib.ContinuousLinearMap.isHilbertSchmidt_conj_linearIsometryEquiv_iff`,
   `PaperLib.ContinuousLinearMap.mem_traceClass_conj_linearIsometryEquiv_iff`,
   `PaperLib.ContinuousLinearMap.mem_nuclearOperators_conj_linearIsometryEquiv_iff`,
@@ -111,6 +110,8 @@ over `[RCLike 𝕜]` under standard Lean axioms:
   doi:10.1007/s00365-012-9153-3.
 - A. Connes, *Trace formula in noncommutative geometry and the zeros of the Riemann zeta function*,
   Selecta Math. (N.S.) **5** (1999), 29–106, doi:10.1007/s000290050042.
+* Jennifer Zvonek, Andrew Horning, Alex Townsend, *ContHutch++: Stochastic trace estimation for
+  implicit integral operators*, arXiv:2311.07035 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -156,7 +157,7 @@ def hilbertBasisStar {ι : Type*} (b : HilbertBasis ι 𝕜 (Lp 𝕜 2 μ)) :
       rw [Submodule.mem_orthogonal] at hf
       have hsf : star f = 0 := by
         refine b.repr.injective (lp.ext (funext fun i ↦ ?_))
-        rw [b.repr_apply_apply, map_zero, lp.coeFn_zero, Pi.zero_apply]
+        rw [b.repr_apply_apply, map_zero, FunLike.coe_zero, Pi.zero_apply]
         have h0 : ⟪star (b i), f⟫_𝕜 = 0 := hf _ (Submodule.subset_span ⟨i, rfl⟩)
         have h1 : ⟪star f, b i⟫_𝕜 = ⟪star (b i), f⟫_𝕜 := by
           simpa using (inner_star_star_L2 (b i) (star f)).symm
@@ -352,7 +353,7 @@ theorem hilbertSchmidtEnergy_hilbertSchmidtIntegralCLM_eq {ι₂ : Type*}
     (hilbertSchmidtIntegralCLM K).hilbertSchmidtEnergy b₂ = ‖K‖ₑ ^ 2 := by
   obtain ⟨_, b₁, -⟩ := exists_hilbertBasis 𝕜 (Lp 𝕜 2 μ)
   rw [ContinuousLinearMap.hilbertSchmidtEnergy_eq_tsum_tsum _ b₂ b₁,
-    ← (b₁.prod (hilbertBasisStar b₂)).tsum_enorm_sq_inner K, tsum_prod', _root_.tsum_comm]
+    ← (b₁.prod (hilbertBasisStar b₂)).tsum_eNorm_inner_sq K, tsum_prod', _root_.tsum_comm]
   refine tsum_congr fun j ↦ tsum_congr fun i ↦ ?_
   rw [inner_prod_star_eq_inner_hilbertSchmidtIntegralCLM]
 
@@ -985,16 +986,6 @@ variable {𝕜 H₁ H₂ : Type*} [RCLike 𝕜]
   [NormedAddCommGroup H₁] [InnerProductSpace 𝕜 H₁] [CompleteSpace H₁]
   [NormedAddCommGroup H₂] [InnerProductSpace 𝕜 H₂] [CompleteSpace H₂]
 
-/-- The Hilbert-space adjoint of a linear isometric equivalence `U : H₁ ≃ₗᵢ[𝕜] H₂` is its inverse
-`U.symm`. -/
-theorem adjoint_linearIsometryEquiv (U : H₁ ≃ₗᵢ[𝕜] H₂) :
-    _root_.ContinuousLinearMap.adjoint U.toLinearIsometry.toContinuousLinearMap =
-      U.symm.toLinearIsometry.toContinuousLinearMap := by
-  refine ((_root_.ContinuousLinearMap.eq_adjoint_iff _ _).2 fun x y ↦ ?_).symm
-  change ⟪U.symm x, y⟫_𝕜 = ⟪x, U y⟫_𝕜
-  simpa only [LinearIsometryEquiv.apply_symm_apply] using
-    (U.inner_map_map (U.symm x) y).symm
-
 /-- Conjugation by a linear isometric equivalence preserves the Hilbert–Schmidt norm. -/
 theorem hilbertSchmidtNorm_conj_linearIsometryEquiv (U : H₁ ≃ₗᵢ[𝕜] H₂) (T : H₁ →L[𝕜] H₁) :
     (U.toLinearIsometry.toContinuousLinearMap ∘L T ∘L
@@ -1003,7 +994,16 @@ theorem hilbertSchmidtNorm_conj_linearIsometryEquiv (U : H₁ ≃ₗᵢ[𝕜] H�
   refine hilbertSchmidtNorm_isometry_comp_coisometry
     U.toLinearIsometry.toContinuousLinearMap (fun x ↦ U.norm_map x) T
     U.symm.toLinearIsometry.toContinuousLinearMap fun x ↦ ?_
-  rw [adjoint_linearIsometryEquiv]
+  have hadj : _root_.ContinuousLinearMap.adjoint U.symm.toLinearIsometry.toContinuousLinearMap =
+      U.toLinearIsometry.toContinuousLinearMap := by
+    have h1 : U.symm.toLinearIsometry.toContinuousLinearMap = (U.symm : H₂ →L[𝕜] H₁) := by
+      ext; rfl
+    have h2 : ((U.symm.symm : H₁ ≃ₗᵢ[𝕜] H₂) : H₁ →L[𝕜] H₂) =
+        U.toLinearIsometry.toContinuousLinearMap := by
+      ext; rfl
+    rw [h1, ← h2]
+    exact LinearIsometryEquiv.adjoint_eq_symm U.symm
+  rw [hadj]
   exact U.norm_map x
 
 /-- Conjugation by a linear isometric equivalence preserves the Hilbert–Schmidt property. -/

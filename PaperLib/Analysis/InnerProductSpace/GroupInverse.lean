@@ -57,6 +57,11 @@ on `EuclideanSpace 𝕜 (Fin 2)`.
 * Sharpness witnesses on `EuclideanSpace 𝕜 (Fin 2)`:
   `ContinuousLinearMap.exists_oblique_splitOperator_groupInverse_ne_moorePenrose_finTwo`,
   `ContinuousLinearMap.exists_nilpotent_not_isSplitOperator_finTwo`.
+
+## References
+
+* Guillermina Fongi, María Celeste Gonzalez, *Proper splittings of Hilbert space operators*,
+  arXiv:2403.10247 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -237,9 +242,9 @@ theorem IsSplitOperator.isClosed_range {T : H →L[𝕜] H} (hT : T.IsSplitOpera
       have hTu_mem : T (u : H) ∈ T.range ⊓ T.ker := by
         refine ⟨LinearMap.mem_range_self _ (u : H), ?_⟩
         rw [eq_neg_of_add_eq_zero_left huv]
-        exact K.neg_mem v.2
+        exact K.neg_mem v.property
       rw [hT.inf_eq_bot, Submodule.mem_bot] at hTu_mem
-      have hu_bot : (u : H) ∈ K ⊓ Kᗮ := ⟨by simpa [K, LinearMap.mem_ker] using hTu_mem, u.2⟩
+      have hu_bot : (u : H) ∈ K ⊓ Kᗮ := ⟨by simpa [K, LinearMap.mem_ker] using hTu_mem, u.property⟩
       rw [K.inf_orthogonal_eq_bot, Submodule.mem_bot] at hu_bot
       exact Prod.ext (Subtype.ext hu_bot) (Subtype.ext (by simpa [hTu_mem] using huv))
     · intro x
@@ -357,11 +362,11 @@ noncomputable def IsSplitOperator.rangeEquiv {T : H →L[𝕜] H} (hT : T.IsSpli
     · rw [injective_iff_map_eq_zero]
       intro x hx
       have hx0 : T (x : H) = 0 := by simpa [hf_coe] using congrArg Subtype.val hx
-      have hmem : (x : H) ∈ T.range ⊓ T.ker := ⟨x.2, by simpa [LinearMap.mem_ker] using hx0⟩
+      have hmem : (x : H) ∈ T.range ⊓ T.ker := ⟨x.property, by simpa [LinearMap.mem_ker] using hx0⟩
       rw [hT.inf_eq_bot, Submodule.mem_bot] at hmem
       exact Subtype.ext hmem
     · intro y
-      rcases y.2 with ⟨z, hz⟩
+      rcases y.property with ⟨z, hz⟩
       refine ⟨⟨T.rangeKerProj hT z, T.rangeKerProj_apply_mem_range hT z⟩, Subtype.ext ?_⟩
       rw [hf_coe]
       exact (DFunLike.congr_fun (T.comp_rangeKerProj hT) z).trans hz

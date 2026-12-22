@@ -38,6 +38,11 @@ partitions of length $n$.
   `Combinatorics.strictBipartiteSeries`, `Combinatorics.mul_weakBipartiteSeries`,
   `Combinatorics.mul_strictBipartiteSeries`, `Combinatorics.exists_strictBipartiteTuple`,
   `Combinatorics.exists_weakBipartite_not_strict`.
+
+## References
+
+* Peter Lindqvist, *Two formulas for plane paritions*, arXiv:2105.08385 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -461,17 +466,17 @@ theorem bipartiteWeight_def {n : ℕ} (p : Fin n → ℕ × ℕ) :
 private lemma finite_bipartiteWeight_fiber {n : ℕ} (P : (Fin n → ℕ × ℕ) → Prop) (m : ℕ) :
     Finite {p : Fin n → ℕ × ℕ // P p ∧ bipartiteWeight p = m} := by
   have hb : ∀ (x : {p : Fin n → ℕ × ℕ // P p ∧ bipartiteWeight p = m}) (i : Fin n),
-      (x.1 i).1 + (x.1 i).2 ≤ m := fun x i ↦
-    (Finset.single_le_sum (f := fun j : Fin n ↦ (x.1 j).1 + (x.1 j).2)
-      (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i)).trans_eq x.2.2
+      (x.val i).1 + (x.val i).2 ≤ m := fun x i ↦
+    (Finset.single_le_sum (f := fun j : Fin n ↦ (x.val j).1 + (x.val j).2)
+      (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i)).trans_eq x.property.2
   exact Finite.of_injective
     (fun (x : {p : Fin n → ℕ × ℕ // P p ∧ bipartiteWeight p = m}) (i : Fin n) ↦
-      ((⟨(x.1 i).1, Nat.lt_succ_of_le ((Nat.le_add_right _ _).trans (hb x i))⟩,
-        ⟨(x.1 i).2, Nat.lt_succ_of_le ((Nat.le_add_left _ _).trans (hb x i))⟩) :
+      ((⟨(x.val i).1, Nat.lt_succ_of_le ((Nat.le_add_right _ _).trans (hb x i))⟩,
+        ⟨(x.val i).2, Nat.lt_succ_of_le ((Nat.le_add_left _ _).trans (hb x i))⟩) :
           Fin (m + 1) × Fin (m + 1))) fun _ _ hxy ↦
     Subtype.ext (funext fun i ↦ Prod.ext
-      (congrArg (fun q : Fin (m + 1) × Fin (m + 1) ↦ q.1.1) (congrFun hxy i))
-      (congrArg (fun q : Fin (m + 1) × Fin (m + 1) ↦ q.2.1) (congrFun hxy i)))
+      (congrArg (fun q : Fin (m + 1) × Fin (m + 1) ↦ q.1.val) (congrFun hxy i))
+      (congrArg (fun q : Fin (m + 1) × Fin (m + 1) ↦ q.2.val) (congrFun hxy i)))
 
 /-- Every weight fiber of weak bipartite $n$-tuples is finite. -/
 instance instFiniteWeakBipartiteWeight (n m : ℕ) :
@@ -713,21 +718,21 @@ def weakBipartiteStandardEquiv (n : ℕ) :
     {p : Fin n → ℕ × ℕ // IsWeakBipartiteTuple n p} ≃
       Equiv.Perm (Fin n) × {u : Fin n → ℕ // Antitone u} × {w : Fin n → ℕ // Antitone w} where
   toFun p :=
-    let σ := Tuple.sortDesc (Prod.snd ∘ p.1)
+    let σ := Tuple.sortDesc (Prod.snd ∘ p.val)
     (σ,
-      ⟨fun i ↦ (p.1 i).1 - (1 + ((σ⁻¹).descentSet.filter fun r ↦ i ≤ r).card),
-        by exact (weak_u_prop p.2).2⟩,
-      ⟨fun j ↦ (p.1 (σ j)).2 - (σ.descentSet.filter fun r ↦ j ≤ r).card,
-        by exact (weak_w_prop p.1).2⟩)
+      ⟨fun i ↦ (p.val i).1 - (1 + ((σ⁻¹).descentSet.filter fun r ↦ i ≤ r).card),
+        by exact (weak_u_prop p.property).2⟩,
+      ⟨fun j ↦ (p.val (σ j)).2 - (σ.descentSet.filter fun r ↦ j ≤ r).card,
+        by exact (weak_w_prop p.val).2⟩)
   invFun x :=
-    ⟨fun i ↦ (x.2.1.1 i + 1 + ((x.1⁻¹).descentSet.filter fun r ↦ i ≤ r).card,
-        x.2.2.1 (x.1⁻¹ i) + (x.1.descentSet.filter fun r ↦ x.1⁻¹ i ≤ r).card),
-      by exact isWeakBipartiteTuple_reconstruct x.1 x.2.1.2 x.2.2.2⟩
+    ⟨fun i ↦ (x.2.1.val i + 1 + ((x.1⁻¹).descentSet.filter fun r ↦ i ≤ r).card,
+        x.2.2.val (x.1⁻¹ i) + (x.1.descentSet.filter fun r ↦ x.1⁻¹ i ≤ r).card),
+      by exact isWeakBipartiteTuple_reconstruct x.1 x.2.1.property x.2.2.property⟩
   left_inv p := by
     refine Subtype.ext (funext fun i ↦ Prod.ext ?_ ?_)
-    · dsimp only; have := (weak_u_prop p.2).1 i; omega
-    · dsimp only; let σ := Tuple.sortDesc (Prod.snd ∘ p.1)
-      have hw := (weak_w_prop p.1).1 (σ⁻¹ i); have hc : σ (σ⁻¹ i) = i := by simp
+    · dsimp only; have := (weak_u_prop p.property).1 i; omega
+    · dsimp only; let σ := Tuple.sortDesc (Prod.snd ∘ p.val)
+      have hw := (weak_w_prop p.val).1 (σ⁻¹ i); have hc : σ (σ⁻¹ i) = i := by simp
       dsimp only [σ] at hw hc; rw [hc] at hw ⊢; omega
   right_inv x := by
     rcases x with ⟨σ, ⟨u, hu⟩, ⟨w, hw⟩⟩
@@ -740,26 +745,26 @@ def weakBipartiteStandardEquiv (n : ℕ) :
 
 @[simp, grind =] theorem weakBipartiteStandardEquiv_apply_fst (n : ℕ)
     (p : {p : Fin n → ℕ × ℕ // IsWeakBipartiteTuple n p}) :
-    (weakBipartiteStandardEquiv n p).1 = Tuple.sortDesc (Prod.snd ∘ p.1) := rfl
+    (weakBipartiteStandardEquiv n p).1 = Tuple.sortDesc (Prod.snd ∘ p.val) := rfl
 
 @[simp, grind =] theorem weakBipartiteStandardEquiv_symm_apply_fst (n : ℕ)
     (x : Equiv.Perm (Fin n) × {u : Fin n → ℕ // Antitone u} × {w : Fin n → ℕ // Antitone w})
     (i : Fin n) :
-    (((weakBipartiteStandardEquiv n).symm x).1 i).1 =
-      x.2.1.1 i + 1 + ((x.1⁻¹).descentSet.filter fun r ↦ i ≤ r).card := rfl
+    (((weakBipartiteStandardEquiv n).symm x).val i).1 =
+      x.2.1.val i + 1 + ((x.1⁻¹).descentSet.filter fun r ↦ i ≤ r).card := rfl
 
 @[simp, grind =] theorem weakBipartiteStandardEquiv_symm_apply_snd (n : ℕ)
     (x : Equiv.Perm (Fin n) × {u : Fin n → ℕ // Antitone u} × {w : Fin n → ℕ // Antitone w})
     (i : Fin n) :
-    (((weakBipartiteStandardEquiv n).symm x).1 i).2 =
-      x.2.2.1 (x.1⁻¹ i) + (x.1.descentSet.filter fun r ↦ x.1⁻¹ i ≤ r).card := rfl
+    (((weakBipartiteStandardEquiv n).symm x).val i).2 =
+      x.2.2.val (x.1⁻¹ i) + (x.1.descentSet.filter fun r ↦ x.1⁻¹ i ≤ r).card := rfl
 
 /-- Weight decomposition under `weakBipartiteStandardEquiv.symm`. -/
 theorem bipartiteWeight_weakBipartiteStandardEquiv_symm (n : ℕ)
     (x : Equiv.Perm (Fin n) × {u : Fin n → ℕ // Antitone u} × {w : Fin n → ℕ // Antitone w}) :
-    bipartiteWeight ((weakBipartiteStandardEquiv n).symm x).1 =
+    bipartiteWeight ((weakBipartiteStandardEquiv n).symm x).val =
       n + x.1.majorIndex + (x.1⁻¹).majorIndex +
-        (∑ i : Fin n, x.2.1.1 i) + (∑ j : Fin n, x.2.2.1 j) := by
+        (∑ i : Fin n, x.2.1.val i) + (∑ j : Fin n, x.2.2.val j) := by
   rcases x with ⟨σ, ⟨u, hu⟩, ⟨w, hw⟩⟩
   have h := sum_reconstruct_weight (σ⁻¹) (σ⁻¹).descentSet σ.descentSet u w
   rw [← Equiv.Perm.majorIndex_def, ← Equiv.Perm.majorIndex_def] at h
@@ -771,11 +776,11 @@ theorem bipartiteWeight_weakBipartiteStandardEquiv_symm (n : ℕ)
 /-- Exact Garsia–Gessel weight identity for weak bipartite $n$-tuples. -/
 theorem bipartiteWeight_eq_of_weakBipartiteStandardEquiv (n : ℕ)
     (p : {p : Fin n → ℕ × ℕ // IsWeakBipartiteTuple n p}) :
-    bipartiteWeight p.1 =
+    bipartiteWeight p.val =
       n + (weakBipartiteStandardEquiv n p).1.majorIndex +
         ((weakBipartiteStandardEquiv n p).1⁻¹).majorIndex +
-        (∑ i : Fin n, (weakBipartiteStandardEquiv n p).2.1.1 i) +
-        (∑ j : Fin n, (weakBipartiteStandardEquiv n p).2.2.1 j) := by
+        (∑ i : Fin n, (weakBipartiteStandardEquiv n p).2.1.val i) +
+        (∑ j : Fin n, (weakBipartiteStandardEquiv n p).2.2.val j) := by
   have h := bipartiteWeight_weakBipartiteStandardEquiv_symm n (weakBipartiteStandardEquiv n p)
   rwa [Equiv.symm_apply_apply] at h
 
@@ -893,21 +898,21 @@ def strictBipartiteStandardEquiv (n : ℕ) :
     {p : Fin n → ℕ × ℕ // IsStrictBipartiteTuple n p} ≃
       Equiv.Perm (Fin n) × {u : Fin n → ℕ // Antitone u} × {w : Fin n → ℕ // Antitone w} where
   toFun p :=
-    let τ := Tuple.sort (Prod.snd ∘ p.1) * Fin.revPerm; let σ := τ⁻¹
+    let τ := Tuple.sort (Prod.snd ∘ p.val) * Fin.revPerm; let σ := τ⁻¹
     (σ,
-      ⟨fun i ↦ (p.1 i).1 - (1 + (σ.descentSet.filter fun r ↦ i ≤ r).card),
-        by exact (strict_u_prop p.2).2⟩,
-      ⟨fun j ↦ (p.1 (τ j)).2 - (τ.ascentSet.filter fun r ↦ j ≤ r).card,
-        by exact (strict_w_prop p.1).2⟩)
+      ⟨fun i ↦ (p.val i).1 - (1 + (σ.descentSet.filter fun r ↦ i ≤ r).card),
+        by exact (strict_u_prop p.property).2⟩,
+      ⟨fun j ↦ (p.val (τ j)).2 - (τ.ascentSet.filter fun r ↦ j ≤ r).card,
+        by exact (strict_w_prop p.val).2⟩)
   invFun x :=
-    ⟨fun i ↦ (x.2.1.1 i + 1 + (x.1.descentSet.filter fun r ↦ i ≤ r).card,
-        x.2.2.1 (x.1 i) + ((x.1⁻¹).ascentSet.filter fun r ↦ x.1 i ≤ r).card),
-      by exact isStrictBipartiteTuple_reconstruct x.1 x.2.1.2 x.2.2.2⟩
+    ⟨fun i ↦ (x.2.1.val i + 1 + (x.1.descentSet.filter fun r ↦ i ≤ r).card,
+        x.2.2.val (x.1 i) + ((x.1⁻¹).ascentSet.filter fun r ↦ x.1 i ≤ r).card),
+      by exact isStrictBipartiteTuple_reconstruct x.1 x.2.1.property x.2.2.property⟩
   left_inv p := by
     refine Subtype.ext (funext fun i ↦ Prod.ext ?_ ?_)
-    · dsimp only; have := (strict_u_prop p.2).1 i; omega
-    · dsimp only; let τ := Tuple.sort (Prod.snd ∘ p.1) * Fin.revPerm
-      have hw := (strict_w_prop p.1).1 (τ⁻¹ i); have hc : τ (τ⁻¹ i) = i := by simp
+    · dsimp only; have := (strict_u_prop p.property).1 i; omega
+    · dsimp only; let τ := Tuple.sort (Prod.snd ∘ p.val) * Fin.revPerm
+      have hw := (strict_w_prop p.val).1 (τ⁻¹ i); have hc : τ (τ⁻¹ i) = i := by simp
       dsimp only [τ] at hw hc; rw [inv_inv, hc]; rw [hc] at hw; omega
   right_inv x := by
     rcases x with ⟨σ, ⟨u, hu⟩, ⟨w, hw⟩⟩
@@ -920,26 +925,26 @@ def strictBipartiteStandardEquiv (n : ℕ) :
 
 @[simp, grind =] theorem strictBipartiteStandardEquiv_apply_fst (n : ℕ)
     (p : {p : Fin n → ℕ × ℕ // IsStrictBipartiteTuple n p}) :
-    (strictBipartiteStandardEquiv n p).1 = (Tuple.sort (Prod.snd ∘ p.1) * Fin.revPerm)⁻¹ := rfl
+    (strictBipartiteStandardEquiv n p).1 = (Tuple.sort (Prod.snd ∘ p.val) * Fin.revPerm)⁻¹ := rfl
 
 @[simp, grind =] theorem strictBipartiteStandardEquiv_symm_apply_fst (n : ℕ)
     (x : Equiv.Perm (Fin n) × {u : Fin n → ℕ // Antitone u} × {w : Fin n → ℕ // Antitone w})
     (i : Fin n) :
-    (((strictBipartiteStandardEquiv n).symm x).1 i).1 =
-      x.2.1.1 i + 1 + (x.1.descentSet.filter fun r ↦ i ≤ r).card := rfl
+    (((strictBipartiteStandardEquiv n).symm x).val i).1 =
+      x.2.1.val i + 1 + (x.1.descentSet.filter fun r ↦ i ≤ r).card := rfl
 
 @[simp, grind =] theorem strictBipartiteStandardEquiv_symm_apply_snd (n : ℕ)
     (x : Equiv.Perm (Fin n) × {u : Fin n → ℕ // Antitone u} × {w : Fin n → ℕ // Antitone w})
     (i : Fin n) :
-    (((strictBipartiteStandardEquiv n).symm x).1 i).2 =
-      x.2.2.1 (x.1 i) + ((x.1⁻¹).ascentSet.filter fun r ↦ x.1 i ≤ r).card := rfl
+    (((strictBipartiteStandardEquiv n).symm x).val i).2 =
+      x.2.2.val (x.1 i) + ((x.1⁻¹).ascentSet.filter fun r ↦ x.1 i ≤ r).card := rfl
 
 /-- Weight decomposition under `strictBipartiteStandardEquiv.symm`. -/
 theorem bipartiteWeight_strictBipartiteStandardEquiv_symm (n : ℕ)
     (x : Equiv.Perm (Fin n) × {u : Fin n → ℕ // Antitone u} × {w : Fin n → ℕ // Antitone w}) :
-    bipartiteWeight ((strictBipartiteStandardEquiv n).symm x).1 =
+    bipartiteWeight ((strictBipartiteStandardEquiv n).symm x).val =
       n + x.1.majorIndex + (x.1⁻¹).ascentIndexSum +
-        (∑ i : Fin n, x.2.1.1 i) + (∑ j : Fin n, x.2.2.1 j) := by
+        (∑ i : Fin n, x.2.1.val i) + (∑ j : Fin n, x.2.2.val j) := by
   rcases x with ⟨σ, ⟨u, hu⟩, ⟨w, hw⟩⟩
   have h := sum_reconstruct_weight σ σ.descentSet (σ⁻¹).ascentSet u w
   rw [← Equiv.Perm.majorIndex_def, ← Equiv.Perm.ascentIndexSum_def] at h
@@ -948,11 +953,11 @@ theorem bipartiteWeight_strictBipartiteStandardEquiv_symm (n : ℕ)
 /-- Exact Garsia–Gessel weight identity for strict bipartite $n$-tuples. -/
 theorem bipartiteWeight_eq_of_strictBipartiteStandardEquiv (n : ℕ)
     (p : {p : Fin n → ℕ × ℕ // IsStrictBipartiteTuple n p}) :
-    bipartiteWeight p.1 =
+    bipartiteWeight p.val =
       n + (strictBipartiteStandardEquiv n p).1.majorIndex +
         ((strictBipartiteStandardEquiv n p).1⁻¹).ascentIndexSum +
-        (∑ i : Fin n, (strictBipartiteStandardEquiv n p).2.1.1 i) +
-        (∑ j : Fin n, (strictBipartiteStandardEquiv n p).2.2.1 j) := by
+        (∑ i : Fin n, (strictBipartiteStandardEquiv n p).2.1.val i) +
+        (∑ j : Fin n, (strictBipartiteStandardEquiv n p).2.2.val j) := by
   have h := bipartiteWeight_strictBipartiteStandardEquiv_symm n (strictBipartiteStandardEquiv n p)
   rwa [Equiv.symm_apply_apply] at h
 
@@ -963,7 +968,7 @@ section AntitoneSeriesAndNumerator
 /-- Consecutive-difference bijection between antitone $n$-tuples $u : \mathrm{Fin}\ n \to
 \mathbb{N}$ and unconstrained $n$-tuples $d : \mathrm{Fin}\ n \to \mathbb{N}$. -/
 def antitoneTupleDiffEquiv (n : ℕ) : {u : Fin n → ℕ // Antitone u} ≃ (Fin n → ℕ) where
-  toFun u k := if hk : (k : ℕ) + 1 < n then u.1 k - u.1 ⟨(k : ℕ) + 1, hk⟩ else u.1 k
+  toFun u k := if hk : (k : ℕ) + 1 < n then u.val k - u.val ⟨(k : ℕ) + 1, hk⟩ else u.val k
   invFun d :=
     ⟨fun i ↦ ∑ k ∈ Finset.univ.filter (fun k : Fin n ↦ i ≤ k), d k,
       fun _ _ hij ↦ Finset.sum_le_sum_of_subset fun _ hk ↦
@@ -989,7 +994,7 @@ def antitoneTupleDiffEquiv (n : ℕ) : {u : Fin n → ℕ // Antitone u} ≃ (Fi
         dsimp only at ih ⊢
         rw [hfilt, Finset.sum_insert (by simp [not_le.mpr j.castSucc_lt_succ]), ih,
           dite_eq_left hlt, show (⟨(j.castSucc : ℕ) + 1, hlt⟩ : Fin (m + 1)) = j.succ by ext; simp]
-        exact Nat.sub_add_cancel (u.2 j.castSucc_le_succ)
+        exact Nat.sub_add_cancel (u.property j.castSucc_le_succ)
   right_inv d := funext fun k ↦ by
     dsimp only
     by_cases hk : (k : ℕ) + 1 < n
@@ -1008,13 +1013,13 @@ def antitoneTupleDiffEquiv (n : ℕ) : {u : Fin n → ℕ // Antitone u} ≃ (Fi
       rw [hfilt, Finset.sum_singleton]
 
 @[simp, grind =] theorem antitoneTupleDiffEquiv_symm_apply (n : ℕ) (d : Fin n → ℕ) (i : Fin n) :
-    ((antitoneTupleDiffEquiv n).symm d).1 i =
+    ((antitoneTupleDiffEquiv n).symm d).val i =
       ∑ k ∈ Finset.univ.filter (fun k : Fin n ↦ i ≤ k), d k := rfl
 
 /-- Sum-weight identity under `antitoneTupleDiffEquiv.symm`:
 $\sum_{i : \mathrm{Fin}\ n} u_i = \sum_{k : \mathrm{Fin}\ n} (k + 1) d_k$. -/
 theorem sum_antitoneTupleDiffEquiv_symm (n : ℕ) (d : Fin n → ℕ) :
-    (∑ i : Fin n, ((antitoneTupleDiffEquiv n).symm d).1 i) =
+    (∑ i : Fin n, ((antitoneTupleDiffEquiv n).symm d).val i) =
       ∑ k : Fin n, ((k : ℕ) + 1) * d k := by
   calc
     (∑ i : Fin n, ∑ k ∈ Finset.univ.filter (fun k : Fin n ↦ i ≤ k), d k)
@@ -1030,26 +1035,29 @@ private def weightedTupleSum {n : ℕ} (d : Fin n → ℕ) : ℕ := ∑ k : Fin 
 
 private instance instFiniteWeightedTupleSum (n m : ℕ) :
     Finite {d : Fin n → ℕ // weightedTupleSum d = m} := by
-  have hb : ∀ (x : {d : Fin n → ℕ // weightedTupleSum d = m}) (k : Fin n), x.1 k ≤ m := fun x k ↦
+  have hb : ∀ (x : {d : Fin n → ℕ // weightedTupleSum d = m}) (k : Fin n), x.val k ≤ m := fun x k ↦
     (Nat.le_mul_of_pos_left _ (Nat.succ_pos _)).trans
-      ((Finset.single_le_sum (f := fun j : Fin n ↦ ((j : ℕ) + 1) * x.1 j)
-        (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ k)).trans_eq x.2)
+      ((Finset.single_le_sum (f := fun j : Fin n ↦ ((j : ℕ) + 1) * x.val j)
+        (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ k)).trans_eq x.property)
   exact Finite.of_injective
     (fun (x : {d : Fin n → ℕ // weightedTupleSum d = m}) (k : Fin n) ↦
-      (⟨x.1 k, Nat.lt_succ_of_le (hb x k)⟩ : Fin (m + 1)))
+      (⟨x.val k, Nat.lt_succ_of_le (hb x k)⟩ : Fin (m + 1)))
     fun _ _ hxy ↦ Subtype.ext (funext fun k ↦ congrArg Fin.val (congrFun hxy k))
 
 private def antitoneSumEquivWeighted (n m : ℕ) :
     {u : Fin n → ℕ // Antitone u ∧ (∑ i : Fin n, u i) = m} ≃
       {d : Fin n → ℕ // weightedTupleSum d = m} where
-  toFun u := ⟨antitoneTupleDiffEquiv n ⟨u.1, u.2.1⟩, by
-    rw [weightedTupleSum, ← sum_antitoneTupleDiffEquiv_symm, Equiv.symm_apply_apply]; exact u.2.2⟩
-  invFun d := ⟨((antitoneTupleDiffEquiv n).symm d.1).1,
-    ((antitoneTupleDiffEquiv n).symm d.1).2, (sum_antitoneTupleDiffEquiv_symm n d.1).trans d.2⟩
+  toFun u := ⟨antitoneTupleDiffEquiv n ⟨u.val, u.property.1⟩, by
+    rw [weightedTupleSum, ← sum_antitoneTupleDiffEquiv_symm, Equiv.symm_apply_apply]; exact
+        u.property.2⟩
+  invFun d := ⟨((antitoneTupleDiffEquiv n).symm d.val).val,
+    ((antitoneTupleDiffEquiv n).symm d.val).property,
+        (sum_antitoneTupleDiffEquiv_symm n d.val).trans d.property⟩
   left_inv u := Subtype.ext <| funext fun i ↦
-    congrFun (congrArg Subtype.val ((antitoneTupleDiffEquiv n).symm_apply_apply ⟨u.1, u.2.1⟩)) i
+    congrFun (congrArg Subtype.val
+        ((antitoneTupleDiffEquiv n).symm_apply_apply ⟨u.val, u.property.1⟩)) i
   right_inv d := Subtype.ext <| funext fun k ↦
-    congrFun ((antitoneTupleDiffEquiv n).apply_symm_apply d.1) k
+    congrFun ((antitoneTupleDiffEquiv n).apply_symm_apply d.val) k
 
 /-- Every sum fiber of antitone $n$-tuples is finite. -/
 instance instFiniteAntitoneTupleSum (n m : ℕ) :
@@ -1087,22 +1095,23 @@ private lemma card_weightedTupleSum_zero (m : ℕ) :
   · subst hm
     exact @Nat.card_unique _ ⟨⟨Fin.elim0, rfl⟩⟩
       ⟨fun _ _ ↦ Subtype.ext (funext fun k ↦ k.elim0)⟩
-  · exact Nat.card_eq_zero.mpr (Or.inl ⟨fun x ↦ hm (by simpa [weightedTupleSum] using x.2.symm)⟩)
+  · exact Nat.card_eq_zero.mpr (Or.inl ⟨fun x ↦ hm
+      (by simpa [weightedTupleSum] using x.property.symm)⟩)
 
 private lemma card_weightedTupleSum_succ_lt {n m : ℕ} (hm : m < n + 1) :
     Nat.card {d : Fin (n + 1) → ℕ // weightedTupleSum d = m} =
       Nat.card {d' : Fin n → ℕ // weightedTupleSum d' = m} := by
   rw [← Nat.card_congr (weightedSnocEquiv n m)]
   refine Nat.card_congr
-    { toFun := fun x ↦ ⟨x.1.2, by
-        have hx := x.2
-        have hc0 : x.1.1 = 0 := by
+    { toFun := fun x ↦ ⟨x.val.2, by
+        have hx := x.property
+        have hc0 : x.val.1 = 0 := by
           by_contra hne
           have := Nat.le_mul_of_pos_right (n + 1) (Nat.pos_iff_ne_zero.mpr hne); omega
         rw [hc0, mul_zero, add_zero] at hx; exact hx⟩
-      invFun := fun d' ↦ ⟨(0, d'.1), by dsimp only; rw [mul_zero, add_zero, d'.2]⟩
+      invFun := fun d' ↦ ⟨(0, d'.val), by dsimp only; rw [mul_zero, add_zero, d'.property]⟩
       left_inv := fun x ↦ Subtype.ext <| Prod.ext (by
-        dsimp only; symm; by_contra hne; have hx := x.2
+        dsimp only; symm; by_contra hne; have hx := x.property
         have := Nat.le_mul_of_pos_right (n + 1) (Nat.pos_iff_ne_zero.mpr hne); omega) rfl
       right_inv := fun _ ↦ rfl }
 
@@ -1119,9 +1128,9 @@ private lemma card_weightedTupleSum_succ_ge {n m : ℕ} (hm : n + 1 ≤ m) :
         | 0 => Sum.inl ⟨d', by dsimp only at hx; omega⟩
         | c + 1 => Sum.inr ⟨(c, d'), by dsimp only at hx ⊢; rw [Nat.mul_add, mul_one] at hx; omega⟩
       invFun := fun s ↦ match s with
-        | Sum.inl d' => ⟨(0, d'.1), by dsimp only; rw [mul_zero, add_zero, d'.2]⟩
-        | Sum.inr x => ⟨(x.1.1 + 1, x.1.2), by
-            have hx := x.2; dsimp only at hx ⊢; rw [Nat.mul_add, mul_one]; omega⟩
+        | Sum.inl d' => ⟨(0, d'.val), by dsimp only; rw [mul_zero, add_zero, d'.property]⟩
+        | Sum.inr x => ⟨(x.val.1 + 1, x.val.2), by
+            have hx := x.property; dsimp only at hx ⊢; rw [Nat.mul_add, mul_one]; omega⟩
       left_inv := fun ⟨⟨c, _⟩, _⟩ ↦ by cases c <;> rfl
       right_inv := fun s ↦ by rcases s with _ | ⟨⟨_, _⟩, _⟩ <;> rfl }
 
@@ -1188,18 +1197,20 @@ theorem strictBipartiteSeries_def (R : Type*) [CommRing R] (n : ℕ) :
 
 private abbrev AntitonePairSum (n r : ℕ) :=
   {uw : {u : Fin n → ℕ // Antitone u} × {w : Fin n → ℕ // Antitone w} //
-    (∑ i : Fin n, uw.1.1 i) + (∑ j : Fin n, uw.2.1 j) = r}
+    (∑ i : Fin n, uw.1.val i) + (∑ j : Fin n, uw.2.val j) = r}
 
 private def antitonePairSumEquivSigma (n r : ℕ) :
     AntitonePairSum n r ≃
       Σ kl : Finset.antidiagonal r,
-        {u : Fin n → ℕ // Antitone u ∧ (∑ i : Fin n, u i) = kl.1.1} ×
-          {w : Fin n → ℕ // Antitone w ∧ (∑ j : Fin n, w j) = kl.1.2} where
+        {u : Fin n → ℕ // Antitone u ∧ (∑ i : Fin n, u i) = kl.val.1} ×
+          {w : Fin n → ℕ // Antitone w ∧ (∑ j : Fin n, w j) = kl.val.2} where
   toFun x :=
-    ⟨⟨(∑ i : Fin n, x.1.1.1 i, ∑ j : Fin n, x.1.2.1 j), Finset.mem_antidiagonal.mpr x.2⟩,
-      ⟨x.1.1.1, x.1.1.2, rfl⟩, ⟨x.1.2.1, x.1.2.2, rfl⟩⟩
-  invFun y := ⟨(⟨y.2.1.1, y.2.1.2.1⟩, ⟨y.2.2.1, y.2.2.2.1⟩), by
-    dsimp only; rw [y.2.1.2.2, y.2.2.2.2]; exact Finset.mem_antidiagonal.mp y.1.2⟩
+    ⟨⟨(∑ i : Fin n, x.val.1.val i, ∑ j : Fin n, x.val.2.val j), Finset.mem_antidiagonal.mpr
+        x.property⟩,
+      ⟨x.val.1.val, x.val.1.property, rfl⟩, ⟨x.val.2.val, x.val.2.property, rfl⟩⟩
+  invFun y := ⟨(⟨y.2.1.val, y.2.1.property.1⟩, ⟨y.2.2.val, y.2.2.property.1⟩), by
+    dsimp only; rw [y.2.1.property.2, y.2.2.property.2]; exact Finset.mem_antidiagonal.mp
+        y.1.property⟩
   left_inv := fun ⟨⟨⟨_, _⟩, ⟨_, _⟩⟩, _⟩ ↦ rfl
   right_inv := fun ⟨⟨⟨_, _⟩, _⟩, ⟨_, _, hk⟩, ⟨_, _, hl⟩⟩ ↦ by
     dsimp only at hk hl; subst hk hl; rfl
@@ -1220,8 +1231,8 @@ private lemma mul_standardTripleSeries (R : Type*) [CommRing R] {n : ℕ}
     (e : {p : Fin n → ℕ × ℕ // P p} ≃
       Equiv.Perm (Fin n) × {u : Fin n → ℕ // Antitone u} × {w : Fin n → ℕ // Antitone w})
     (hw : ∀ p : {p : Fin n → ℕ × ℕ // P p},
-      bipartiteWeight p.1 =
-        n + f (e p).1 + (∑ i : Fin n, (e p).2.1.1 i) + (∑ j : Fin n, (e p).2.2.1 j)) :
+      bipartiteWeight p.val =
+        n + f (e p).1 + (∑ i : Fin n, (e p).2.1.val i) + (∑ j : Fin n, (e p).2.2.val j)) :
     ((∏ j ∈ Finset.Icc 1 n, (1 - (PowerSeries.X : R⟦X⟧) ^ j)) ^ 2) *
         (PowerSeries.mk fun m ↦ (Nat.card {p : Fin n → ℕ × ℕ // P p ∧ bipartiteWeight p = m} : R)) =
       (((∑ σ : Equiv.Perm (Fin n), (Polynomial.X : ℤ[X]) ^ f σ).map
@@ -1248,33 +1259,33 @@ private lemma mul_standardTripleSeries (R : Type*) [CommRing R] {n : ℕ}
   rw [hnum, Finset.sum_mul]; ext m; rw [PowerSeries.coeff_mk, map_sum]
   let Fiber (σ : Equiv.Perm (Fin n)) : Type :=
     {uw : {u : Fin n → ℕ // Antitone u} × {w : Fin n → ℕ // Antitone w} //
-      n + f σ + (∑ i : Fin n, uw.1.1 i) + (∑ j : Fin n, uw.2.1 j) = m}
+      n + f σ + (∑ i : Fin n, uw.1.val i) + (∑ j : Fin n, uw.2.val j) = m}
   have hfib_equiv : ∀ (σ : Equiv.Perm (Fin n)) (hle : n + f σ ≤ m),
       Fiber σ ≃ AntitonePairSum n (m - (n + f σ)) := fun _ _ ↦
-    { toFun := fun x ↦ ⟨x.1, by have := x.2; omega⟩
-      invFun := fun y ↦ ⟨y.1, by have := y.2; omega⟩
+    { toFun := fun x ↦ ⟨x.val, by have := x.property; omega⟩
+      invFun := fun y ↦ ⟨y.val, by have := y.property; omega⟩
       left_inv := fun _ ↦ Subtype.ext rfl
       right_inv := fun _ ↦ Subtype.ext rfl }
   have hfib_empty : ∀ σ : Equiv.Perm (Fin n), ¬ (n + f σ ≤ m) → IsEmpty (Fiber σ) :=
-    fun _ hle ↦ ⟨fun x ↦ hle (by have := x.2; omega)⟩
+    fun _ hle ↦ ⟨fun x ↦ hle (by have := x.property; omega)⟩
   have hfib_fin : ∀ σ : Equiv.Perm (Fin n), Finite (Fiber σ) := fun σ ↦
     if hle : n + f σ ≤ m then Finite.of_equiv _ (hfib_equiv σ hle).symm
     else @Finite.of_fintype _ (@Fintype.ofIsEmpty _ (hfib_empty σ hle))
   have he1 : {p : Fin n → ℕ × ℕ // P p ∧ bipartiteWeight p = m} ≃
       {x : Equiv.Perm (Fin n) × {u : Fin n → ℕ // Antitone u} × {w : Fin n → ℕ // Antitone w} //
-        n + f x.1 + (∑ i : Fin n, x.2.1.1 i) + (∑ j : Fin n, x.2.2.1 j) = m} :=
-    { toFun := fun p ↦ ⟨e ⟨p.1, p.2.1⟩, (hw ⟨p.1, p.2.1⟩).symm.trans p.2.2⟩
-      invFun := fun x ↦ ⟨(e.symm x.1).1, (e.symm x.1).2, by
-        have h1 := hw (e.symm x.1); rw [e.apply_symm_apply] at h1; exact h1.trans x.2⟩
+        n + f x.1 + (∑ i : Fin n, x.2.1.val i) + (∑ j : Fin n, x.2.2.val j) = m} :=
+    { toFun := fun p ↦ ⟨e ⟨p.val, p.property.1⟩, (hw ⟨p.val, p.property.1⟩).symm.trans p.property.2⟩
+      invFun := fun x ↦ ⟨(e.symm x.val).val, (e.symm x.val).property, by
+        have h1 := hw (e.symm x.val); rw [e.apply_symm_apply] at h1; exact h1.trans x.property⟩
       left_inv := fun p ↦ Subtype.ext (by
-        dsimp only; exact congrArg Subtype.val (e.symm_apply_apply ⟨p.1, p.2.1⟩))
-      right_inv := fun x ↦ Subtype.ext (e.apply_symm_apply x.1) }
+        dsimp only; exact congrArg Subtype.val (e.symm_apply_apply ⟨p.val, p.property.1⟩))
+      right_inv := fun x ↦ Subtype.ext (e.apply_symm_apply x.val) }
   have he2 :
       {x : Equiv.Perm (Fin n) × {u : Fin n → ℕ // Antitone u} × {w : Fin n → ℕ // Antitone w} //
-        n + f x.1 + (∑ i : Fin n, x.2.1.1 i) + (∑ j : Fin n, x.2.2.1 j) = m} ≃
+        n + f x.1 + (∑ i : Fin n, x.2.1.val i) + (∑ j : Fin n, x.2.2.val j) = m} ≃
       Σ σ : Equiv.Perm (Fin n), Fiber σ :=
-    { toFun := fun x ↦ ⟨x.1.1, x.1.2, x.2⟩
-      invFun := fun y ↦ ⟨(y.1, y.2.1), y.2.2⟩
+    { toFun := fun x ↦ ⟨x.val.1, x.val.2, x.property⟩
+      invFun := fun y ↦ ⟨(y.1, y.2.val), y.2.property⟩
       left_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl
       right_inv := fun ⟨_, _, _⟩ ↦ rfl }
   rw [Nat.card_congr (he1.trans he2), @Nat.card_sigma _ _ _ hfib_fin, Nat.cast_sum]

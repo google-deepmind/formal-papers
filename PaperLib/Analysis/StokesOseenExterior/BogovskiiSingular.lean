@@ -5,7 +5,11 @@ public import PaperLib.Analysis.StokesOseenExterior.BogovskiiHormander
 import Mathlib.Analysis.Fourier.Convolution
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Fourier.Decay
-import TauCeti.Analysis.Fourier.L2Multiplier
+import TauCeti.Analysis.Fourier.L2Multiplier.Basic
+import TauCeti.Analysis.Fourier.L2Multiplier.DilationLimit
+import TauCeti.Analysis.Fourier.L2Multiplier.L1
+import TauCeti.Analysis.Fourier.L2Multiplier.Operator
+import TauCeti.Analysis.Fourier.L2Multiplier.SquareIntegrableSymbol
 import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.Analysis.Normed.Lp.SmoothApprox
 import TauCeti.MeasureTheory.Integral.CalderonZygmund.InnerProductSpace
@@ -316,13 +320,8 @@ private lemma fourierMultiplier_ae_eq_integral_derivKernel {ψ : ℝ → ℝ} (h
         hf.mono fun y hy hyt ↦ hy (fun hys ↦ hyt (hsub_st hys))
       have hvol_t : volume t < ⊤ := ht_cpt.measure_lt_top
       have hL1_f : IntegrableOn (f : Euclid3 → ℂ) t volume := by
-        rw [IntegrableOn, ← memLp_one_iff_integrable, memLp_iff]
-        refine (eLpNorm_le_eLpNorm_mul_rpow_measure_univ one_le_two
-          (Lp.aestronglyMeasurable f).restrict).trans_lt ?_
-        refine ENNReal.mul_lt_top
-          ((eLpNorm_mono_measure _ Measure.restrict_le_self).trans_lt (Lp.memLp f)) ?_
-        rw [Measure.restrict_apply_univ]
-        exact ENNReal.rpow_lt_top_of_nonneg (by norm_num) hvol_t.ne
+        have : IsFiniteMeasure (volume.restrict t) := ⟨by rwa [Measure.restrict_apply_univ]⟩
+        exact ((Lp.memLp f).restrict t).integrable one_le_two
       have hK_int_f : Integrable (fun y ↦ bogovskiiDerivKernel ψ j k v (x - y) * f y) volume := by
         have hdom : Integrable (t.indicator (fun y ↦ M_K * ‖f y‖)) volume :=
           (integrable_indicator_iff ht_cpt.measurableSet).mpr (hL1_f.norm.const_mul M_K)

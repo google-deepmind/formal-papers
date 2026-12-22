@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.Laurent
 public import Mathlib.Analysis.Normed.Lp.lpSpace
+public import TauCeti.Algebra.Polynomial.Laurent.Basic
 
 import Mathlib.Algebra.Polynomial.Div
 import TauCeti.Algebra.Polynomial.Laurent.Coeff
@@ -14,17 +15,18 @@ polynomial symbols in `R[T;T⁻¹]` and formal bilateral Laurent series over `�
 
 1. **Mask symbols and unit evaluations (`PaperLib.LaurentPolynomial`)**: construction of Laurent
    polynomial symbols `PaperLib.LaurentPolynomial.ofMask` from finitely supported integer masks
-   `a : ℤ → R`, unit evaluation ring homomorphisms `PaperLib.LaurentPolynomial.evalUnit`, even- and
+   `a : ℤ → R`, unit evaluation formulas using `TauCeti.laurentEval`, even- and
    odd-index coefficient sums `PaperLib.LaurentPolynomial.evenCoeffSum` and
    `PaperLib.LaurentPolynomial.oddCoeffSum`, and the parity characterization of
-   `evenCoeffSum = 1 ∧ oddCoeffSum = 1` via `evalUnit 1 = 2 ∧ evalUnit (-1) = 0` whenever `2` is a
+   `evenCoeffSum = 1 ∧ oddCoeffSum = 1` via
+   `TauCeti.laurentEval 1 = 2 ∧ TauCeti.laurentEval (-1) = 0` whenever `2` is a
    unit (in particular over `ℝ`).
 2. **Exact `(1 + T 1)`-factorization and support contraction (`PaperLib.LaurentPolynomial`)**:
    injectivity of multiplication by `1 + T 1` over arbitrary rings (without domain hypotheses),
    characterization of divisibility `p = (1 + T 1) * q` over arbitrary commutative rings by
-   `evalUnit (-1) p = 0`, canonical quotient `PaperLib.LaurentPolynomial.divOneAddT`, unit-sum
-   halving `evalUnit 1 ((1 + T 1) * q) = 2 * evalUnit 1 q`, and support contraction from
-   `[L, U + 1]` to `[L, U]`.
+   `TauCeti.laurentEval (-1) p = 0`, canonical quotient `PaperLib.LaurentPolynomial.divOneAddT`,
+   unit-sum halving `TauCeti.laurentEval 1 ((1 + T 1) * q) = 2 * TauCeti.laurentEval 1 q`, and
+   support contraction from `[L, U + 1]` to `[L, U]`.
 3. **Formal bilateral Laurent series (`PaperLib.Subdivision.BilateralSeries`)**: bi-infinite formal
    series $\sum_{i \in \mathbb{Z}} c_i z^i$ equipped with their left `R[T;T⁻¹]`-module structure
    under discrete Cauchy convolution, canonical embeddings `ofSeq`, `ofLaurentPoly`, and `ofLp`
@@ -41,21 +43,20 @@ polynomial symbols in `R[T;T⁻¹]` and formal bilateral Laurent series over `�
 * `PaperLib.LaurentPolynomial.ofMask`, `PaperLib.LaurentPolynomial.coeff_ofMask`,
   `PaperLib.LaurentPolynomial.support_ofMask_subset`, `PaperLib.LaurentPolynomial.ofMask_zero`,
   `PaperLib.LaurentPolynomial.ofMask_add`, `PaperLib.LaurentPolynomial.ofMask_smul`
-* `PaperLib.LaurentPolynomial.evalUnit`, `PaperLib.LaurentPolynomial.evalUnit_C`,
-  `PaperLib.LaurentPolynomial.evalUnit_T`, `PaperLib.LaurentPolynomial.evalUnit_C_mul_T`,
-  `PaperLib.LaurentPolynomial.evalUnit_one_apply`,
-  `PaperLib.LaurentPolynomial.evalUnit_neg_one_apply`
+* `PaperLib.LaurentPolynomial.laurentEval_eq_sum`,
+  `PaperLib.LaurentPolynomial.laurentEval_one_ofMask_eq_sum`,
+  `PaperLib.LaurentPolynomial.laurentEval_neg_one_apply`
 * `PaperLib.LaurentPolynomial.evenCoeffSum`, `PaperLib.LaurentPolynomial.oddCoeffSum`,
-  `PaperLib.LaurentPolynomial.evalUnit_one_eq_evenCoeffSum_add_oddCoeffSum`,
-  `PaperLib.LaurentPolynomial.evalUnit_neg_one_eq_evenCoeffSum_sub_oddCoeffSum`,
+  `PaperLib.LaurentPolynomial.laurentEval_one_eq_evenCoeffSum_add_oddCoeffSum`,
+  `PaperLib.LaurentPolynomial.laurentEval_neg_one_eq_evenCoeffSum_sub_oddCoeffSum`,
   `PaperLib.LaurentPolynomial.evenCoeffSum_eq_one_and_oddCoeffSum_eq_one_iff`,
   `PaperLib.LaurentPolynomial.evenCoeffSum_eq_one_and_oddCoeffSum_eq_one_real_iff`
 * `PaperLib.LaurentPolynomial.mul_one_add_T_coeff`,
   `PaperLib.LaurentPolynomial.one_add_T_mul_right_injective`,
   `PaperLib.LaurentPolynomial.exists_eq_one_add_T_mul_iff`,
-  `PaperLib.LaurentPolynomial.existsUnique_eq_one_add_T_mul_of_evalUnit_neg_one_eq_zero`,
+  `PaperLib.LaurentPolynomial.existsUnique_eq_one_add_T_mul_of_laurentEval_neg_one_eq_zero`,
   `PaperLib.LaurentPolynomial.divOneAddT`,
-  `PaperLib.LaurentPolynomial.evalUnit_one_of_eq_one_add_T_mul`,
+  `PaperLib.LaurentPolynomial.laurentEval_one_of_eq_one_add_T_mul`,
   `PaperLib.LaurentPolynomial.coeff_eq_zero_outside_Icc_of_one_add_T_mul`
 * `PaperLib.Subdivision.BilateralSeries`, `PaperLib.Subdivision.BilateralSeries.ofSeq`,
   `PaperLib.Subdivision.BilateralSeries.ofLaurentPoly`, `PaperLib.Subdivision.BilateralSeries.ofLp`,
@@ -73,7 +74,7 @@ polynomial symbols in `R[T;T⁻¹]` and formal bilateral Laurent series over `�
 * `PaperLib.LaurentPolynomial.one_sub_T_two_eq_one_add_T_mul_one_sub_T`,
   `PaperLib.LaurentPolynomial.not_exists_one_add_T_two_eq_one_add_T_mul`,
   `PaperLib.LaurentPolynomial.binomialSymbol_parity_and_factorization`,
-  `PaperLib.LaurentPolynomial.exists_evalUnit_zmod_two_sharpness`
+  `PaperLib.LaurentPolynomial.exists_laurentEval_zmod_two_sharpness`
 
 ## References
 
@@ -91,6 +92,8 @@ polynomial symbols in `R[T;T⁻¹]` and formal bilateral Laurent series over `�
 * I. J. Schoenberg, *Cardinal Spline Interpolation*, SIAM, 1973, DOI: `10.1137/1.9781611970555`.
 * R. A. DeVore and G. G. Lorentz, *Constructive Approximation*, Springer, 1993,
   DOI: `10.1007/978-3-662-02888-9`.
+* Sergio López-Ureña, *Activation functions enabling the addition of neurons and layers without
+  altering outcomes*, arXiv:2410.12625 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -201,48 +204,17 @@ section EvalUnitCommSemiring
 
 variable {R : Type*} [CommSemiring R]
 
-/-- Unital ring homomorphism `R[T;T⁻¹] →+* R` evaluating a Laurent polynomial at a unit `u : Rˣ`,
-sending `C r * T n ↦ r * (u ^ n : Rˣ)`. -/
-noncomputable def evalUnit (u : Rˣ) : R[T;T⁻¹] →+* R :=
-  eval₂ (RingHom.id R) u
-
-/-- `evalUnit u` agrees with `LaurentPolynomial.eval₂ (RingHom.id R) u`. -/
-theorem evalUnit_eq_eval₂ (u : Rˣ) : evalUnit u = eval₂ (RingHom.id R) u := by rfl
-
-/-- Explicit `Finsupp.sum` formula for `PaperLib.LaurentPolynomial.evalUnit`. -/
-theorem evalUnit_def (u : Rˣ) (p : R[T;T⁻¹]) :
-    evalUnit u p = p.coeff.sum fun n r ↦ r * (u ^ n : Rˣ) := by
-  change eval₂ (algebraMap R R) u p = _
-  rw [eval₂_eq_smeval, smeval_eq_sum]
+/-- Explicit `Finsupp.sum` formula for `TauCeti.laurentEval`. -/
+theorem laurentEval_eq_sum (u : Rˣ) (p : R[T;T⁻¹]) :
+    TauCeti.laurentEval u p = p.coeff.sum fun n r ↦ r * (u ^ n : Rˣ) := by
+  rw [TauCeti.laurentEval_eq_eval₂, eval₂_eq_smeval, smeval_eq_sum]
   rfl
 
-/-- `evalUnit u` fixes constant Laurent polynomials `C r`. -/
-@[simp, grind =]
-theorem evalUnit_C (u : Rˣ) (r : R) : evalUnit u (C r) = r := by
-  simp [evalUnit]
-
-/-- `evalUnit u` maps `T n` to `(u ^ n : Rˣ)`. -/
-@[simp, grind =]
-theorem evalUnit_T (u : Rˣ) (n : ℤ) : evalUnit u (T n) = (u ^ n : Rˣ) := by
-  simp [evalUnit]
-
-/-- `evalUnit u` maps a monomial `C r * T n` to `r * (u ^ n : Rˣ)`. -/
-@[simp, grind =]
-theorem evalUnit_C_mul_T (u : Rˣ) (r : R) (n : ℤ) :
-    evalUnit u (C r * T n) = r * (u ^ n : Rˣ) := by
-  rw [map_mul, evalUnit_C, evalUnit_T]
-
-/-- Evaluating a Laurent polynomial at `1 : Rˣ` sums all of its coefficients. -/
-@[grind =]
-theorem evalUnit_one_apply (p : R[T;T⁻¹]) :
-    evalUnit 1 p = p.coeff.sum fun _ r ↦ r := by
-  simp [evalUnit_def]
-
 /-- Evaluating `ofMask a ha` at `1 : Rˣ` over any `Finset` containing `Function.support a`. -/
-theorem evalUnit_one_ofMask_eq_sum {a : ℤ → R} (ha : (Function.support a).Finite) {s : Finset ℤ}
+theorem laurentEval_one_ofMask_eq_sum {a : ℤ → R} (ha : (Function.support a).Finite) {s : Finset ℤ}
     (hs : ∀ i, a i ≠ 0 → i ∈ s) :
-    evalUnit 1 (ofMask a ha) = ∑ i ∈ s, a i := by
-  rw [evalUnit_one_apply, Finsupp.sum]
+    TauCeti.laurentEval (1 : Rˣ) (ofMask a ha) = ∑ i ∈ s, a i := by
+  rw [_root_.LaurentPolynomial.laurentEval_one_eq_sum, Finsupp.sum]
   refine (Finset.sum_subset (support_ofMask_subset ha hs) ?_).trans ?_
   · intro i _ hi
     simpa using hi
@@ -265,9 +237,9 @@ private lemma neg_one_unit_zpow_val (n : ℤ) :
 
 /-- Evaluating a Laurent polynomial at `-1 : Rˣ` computes its alternating coefficient sum. -/
 @[grind =]
-theorem evalUnit_neg_one_apply (p : R[T;T⁻¹]) :
-    evalUnit (-1) p = p.coeff.sum fun n r ↦ if Even n then r else -r := by
-  rw [evalUnit_def, Finsupp.sum, Finsupp.sum]
+theorem laurentEval_neg_one_apply (p : R[T;T⁻¹]) :
+    TauCeti.laurentEval (-1 : Rˣ) p = p.coeff.sum fun n r ↦ if Even n then r else -r := by
+  rw [laurentEval_eq_sum, Finsupp.sum, Finsupp.sum]
   refine Finset.sum_congr rfl fun n _ ↦ ?_
   rw [neg_one_unit_zpow_val]
   split_ifs <;> simp
@@ -396,10 +368,11 @@ theorem oddCoeffSum_eq_tsum {R : Type*} [Semiring R] [TopologicalSpace R] (p : R
   exact hj (hs j hne)
 
 /-- Evaluating at `1` decomposes into the sum of even- and odd-index coefficient sums. -/
-theorem evalUnit_one_eq_evenCoeffSum_add_oddCoeffSum {R : Type*} [CommSemiring R]
+theorem laurentEval_one_eq_evenCoeffSum_add_oddCoeffSum {R : Type*} [CommSemiring R]
     (p : R[T;T⁻¹]) :
-    evalUnit 1 p = evenCoeffSum p + oddCoeffSum p := by
-  rw [evalUnit_one_apply, Finsupp.sum, evenCoeffSum_def, oddCoeffSum_def]
+    TauCeti.laurentEval (1 : Rˣ) p = evenCoeffSum p + oddCoeffSum p := by
+  rw [_root_.LaurentPolynomial.laurentEval_one_eq_sum, Finsupp.sum, evenCoeffSum_def,
+    oddCoeffSum_def]
   have hodd : ({i ∈ p.coeff.support | Odd i} : Finset ℤ) =
       {i ∈ p.coeff.support | ¬Even i} := by
     ext i
@@ -407,10 +380,10 @@ theorem evalUnit_one_eq_evenCoeffSum_add_oddCoeffSum {R : Type*} [CommSemiring R
   rw [hodd, Finset.sum_filter_add_sum_filter_not]
 
 /-- Evaluating at `-1` decomposes into the difference of even- and odd-index coefficient sums. -/
-theorem evalUnit_neg_one_eq_evenCoeffSum_sub_oddCoeffSum {R : Type*} [CommRing R]
+theorem laurentEval_neg_one_eq_evenCoeffSum_sub_oddCoeffSum {R : Type*} [CommRing R]
     (p : R[T;T⁻¹]) :
-    evalUnit (-1) p = evenCoeffSum p - oddCoeffSum p := by
-  rw [evalUnit_neg_one_apply, Finsupp.sum, evenCoeffSum_def, oddCoeffSum_def, sub_eq_add_neg]
+    TauCeti.laurentEval (-1 : Rˣ) p = evenCoeffSum p - oddCoeffSum p := by
+  rw [laurentEval_neg_one_apply, Finsupp.sum, evenCoeffSum_def, oddCoeffSum_def, sub_eq_add_neg]
   have hodd : ({i ∈ p.coeff.support | Odd i} : Finset ℤ) =
       {i ∈ p.coeff.support | ¬Even i} := by
     ext i
@@ -423,12 +396,13 @@ theorem evalUnit_neg_one_eq_evenCoeffSum_sub_oddCoeffSum {R : Type*} [CommRing R
   · exact Finset.sum_congr rfl fun i hi ↦ by rw [ite_eq_right (Finset.mem_filter.mp hi).2]
 
 /-- Whenever `2` is a unit in `R`, both even- and odd-index coefficient sums equal `1` if and only
-if `evalUnit 1 p = 2` and `evalUnit (-1) p = 0`. -/
+if `TauCeti.laurentEval (1 : Rˣ) p = 2` and `TauCeti.laurentEval (-1 : Rˣ) p = 0`. -/
 theorem evenCoeffSum_eq_one_and_oddCoeffSum_eq_one_iff {R : Type*} [CommRing R]
     (h2 : IsUnit (2 : R)) (p : R[T;T⁻¹]) :
-    evenCoeffSum p = 1 ∧ oddCoeffSum p = 1 ↔ evalUnit 1 p = 2 ∧ evalUnit (-1) p = 0 := by
-  rw [evalUnit_one_eq_evenCoeffSum_add_oddCoeffSum,
-    evalUnit_neg_one_eq_evenCoeffSum_sub_oddCoeffSum]
+    evenCoeffSum p = 1 ∧ oddCoeffSum p = 1 ↔
+      TauCeti.laurentEval (1 : Rˣ) p = 2 ∧ TauCeti.laurentEval (-1 : Rˣ) p = 0 := by
+  rw [laurentEval_one_eq_evenCoeffSum_add_oddCoeffSum,
+    laurentEval_neg_one_eq_evenCoeffSum_sub_oddCoeffSum]
   constructor
   · rintro ⟨he, ho⟩
     rw [he, ho, sub_self]
@@ -442,9 +416,10 @@ theorem evenCoeffSum_eq_one_and_oddCoeffSum_eq_one_iff {R : Type*} [CommRing R]
     exact ⟨he, heq.symm.trans he⟩
 
 /-- Over `ℝ`, both even- and odd-index coefficient sums of `p : ℝ[T;T⁻¹]` equal `1` if and only if
-`evalUnit 1 p = 2` and `evalUnit (-1) p = 0`. -/
+`TauCeti.laurentEval (1 : ℝˣ) p = 2` and `TauCeti.laurentEval (-1 : ℝˣ) p = 0`. -/
 theorem evenCoeffSum_eq_one_and_oddCoeffSum_eq_one_real_iff (p : ℝ[T;T⁻¹]) :
-    evenCoeffSum p = 1 ∧ oddCoeffSum p = 1 ↔ evalUnit 1 p = 2 ∧ evalUnit (-1) p = 0 :=
+    evenCoeffSum p = 1 ∧ oddCoeffSum p = 1 ↔
+      TauCeti.laurentEval (1 : ℝˣ) p = 2 ∧ TauCeti.laurentEval (-1 : ℝˣ) p = 0 :=
   evenCoeffSum_eq_one_and_oddCoeffSum_eq_one_iff (isUnit_iff_ne_zero.mpr two_ne_zero) p
 
 end ParitySums
@@ -456,7 +431,7 @@ section DivOneAddT
 /-- Coefficient formula for left multiplication by `1 + T 1` over any semiring. -/
 theorem mul_one_add_T_coeff {R : Type*} [Semiring R] (q : R[T;T⁻¹]) (i : ℤ) :
     ((1 + T 1) * q).coeff i = q.coeff i + q.coeff (i - 1) := by
-  rw [add_mul, one_mul, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_T_mul]
+  rw [add_mul, one_mul, AddMonoidAlgebra.coeff_add, add_apply, T_mul, coeff_mul_T]
 
 /-- Multiplication by `1 + T 1` on `R[T;T⁻¹]` is injective over any ring `R` (without requiring
 `[IsDomain R]`). -/
@@ -478,23 +453,23 @@ theorem one_add_T_mul_right_injective {R : Type*} [Ring R] :
     omega
   have hc := congrArg (fun r : R[T;T⁻¹] ↦ r.coeff (M + 1)) h0
   rw [mul_one_add_T_coeff, add_sub_cancel_right, hM1, zero_add,
-    AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at hc
+    AddMonoidAlgebra.coeff_zero, zero_apply] at hc
   exact hM hc
 
 /-- Over any commutative ring `R`, a Laurent polynomial `p : R[T;T⁻¹]` factors as `(1 + T 1) * q`
-if and only if `evalUnit (-1) p = 0`. -/
+if and only if `TauCeti.laurentEval (-1 : Rˣ) p = 0`. -/
 theorem exists_eq_one_add_T_mul_iff {R : Type*} [CommRing R] (p : R[T;T⁻¹]) :
-    (∃ q : R[T;T⁻¹], p = (1 + T 1) * q) ↔ evalUnit (-1) p = 0 := by
+    (∃ q : R[T;T⁻¹], p = (1 + T 1) * q) ↔ TauCeti.laurentEval (-1 : Rˣ) p = 0 := by
   constructor
   · rintro ⟨q, rfl⟩
-    rw [map_mul, map_add, map_one, evalUnit_T, zpow_one, Units.val_neg, Units.val_one,
+    rw [map_mul, map_add, map_one, TauCeti.laurentEval_T, zpow_one, Units.val_neg, Units.val_one,
       add_neg_cancel, zero_mul]
   · intro hp
     obtain ⟨n, f, hf⟩ := p.exists_T_pow
     have hroot : f.IsRoot (-1) := by
       rw [Polynomial.IsRoot.def, ← Polynomial.eval₂_id,
-        show (-1 : R) = ((-1 : Rˣ) : R) by simp, ← eval₂_toLaurent, ← evalUnit_eq_eval₂, hf,
-        map_mul, hp, zero_mul]
+        show (-1 : R) = ((-1 : Rˣ) : R) by simp, ← eval₂_toLaurent, ← Algebra.algebraMap_self,
+        ← TauCeti.laurentEval_eq_eval₂, hf, map_mul, hp, zero_mul]
     obtain ⟨g, hg⟩ := Polynomial.dvd_iff_isRoot.mpr hroot
     refine ⟨g.toLaurent * T (-n), ?_⟩
     have h1 : (Polynomial.X - Polynomial.C (-1 : R)).toLaurent = (1 + T 1 : R[T;T⁻¹]) := by
@@ -507,52 +482,56 @@ theorem exists_eq_one_add_T_mul_iff {R : Type*} [CommRing R] (p : R[T;T⁻¹]) :
       _ = (1 + T 1) * g.toLaurent * T (-n) := by rw [h2]
       _ = (1 + T 1) * (g.toLaurent * T (-n)) := mul_assoc _ _ _
 
-/-- Existence and uniqueness of the `(1 + T 1)`-quotient when `evalUnit (-1) p = 0`. -/
-theorem existsUnique_eq_one_add_T_mul_of_evalUnit_neg_one_eq_zero {R : Type*} [CommRing R]
-    {p : R[T;T⁻¹]} (hp : evalUnit (-1) p = 0) :
+/-- Existence and uniqueness of the `(1 + T 1)`-quotient when
+`TauCeti.laurentEval (-1 : Rˣ) p = 0`. -/
+theorem existsUnique_eq_one_add_T_mul_of_laurentEval_neg_one_eq_zero {R : Type*} [CommRing R]
+    {p : R[T;T⁻¹]} (hp : TauCeti.laurentEval (-1 : Rˣ) p = 0) :
     ∃! q : R[T;T⁻¹], p = (1 + T 1) * q := by
   obtain ⟨q, hq⟩ := (exists_eq_one_add_T_mul_iff p).mpr hp
   exact ⟨q, hq, fun q' hq' ↦ one_add_T_mul_right_injective (hq'.symm.trans hq)⟩
 
 /-- Canonical `(1 + T 1)`-quotient `q : R[T;T⁻¹]` satisfying `p = (1 + T 1) * q` when
-`evalUnit (-1) p = 0`. -/
+`TauCeti.laurentEval (-1 : Rˣ) p = 0`. -/
 noncomputable def divOneAddT {R : Type*} [CommRing R] (p : R[T;T⁻¹])
-    (hp : evalUnit (-1) p = 0) : R[T;T⁻¹] :=
+    (hp : TauCeti.laurentEval (-1 : Rˣ) p = 0) : R[T;T⁻¹] :=
   ((exists_eq_one_add_T_mul_iff p).mpr hp).choose
 
 /-- Defining identity `(1 + T 1) * divOneAddT p hp = p`. -/
 @[simp, grind =]
 theorem one_add_T_mul_divOneAddT {R : Type*} [CommRing R] (p : R[T;T⁻¹])
-    (hp : evalUnit (-1) p = 0) :
+    (hp : TauCeti.laurentEval (-1 : Rˣ) p = 0) :
     (1 + T 1) * divOneAddT p hp = p :=
   ((exists_eq_one_add_T_mul_iff p).mpr hp).choose_spec.symm
 
 /-- Uniqueness characterization of `PaperLib.LaurentPolynomial.divOneAddT`. -/
 theorem eq_divOneAddT_iff {R : Type*} [CommRing R] {p q : R[T;T⁻¹]}
-    (hp : evalUnit (-1) p = 0) :
+    (hp : TauCeti.laurentEval (-1 : Rˣ) p = 0) :
     q = divOneAddT p hp ↔ p = (1 + T 1) * q :=
   ⟨fun h ↦ h ▸ (one_add_T_mul_divOneAddT p hp).symm,
     fun h ↦ one_add_T_mul_right_injective
       (h.symm.trans (one_add_T_mul_divOneAddT p hp).symm)⟩
 
-/-- Evaluating `(1 + T 1) * q` at `1` multiplies `evalUnit 1 q` by `2`. -/
-theorem evalUnit_one_one_add_T_mul {R : Type*} [CommSemiring R] (q : R[T;T⁻¹]) :
-    evalUnit 1 ((1 + T 1) * q) = 2 * evalUnit 1 q := by
-  rw [map_mul, map_add, map_one, evalUnit_T, one_zpow, Units.val_one, one_add_one_eq_two]
+/-- Evaluating `(1 + T 1) * q` at `1` multiplies `TauCeti.laurentEval (1 : Rˣ) q` by `2`. -/
+theorem laurentEval_one_one_add_T_mul {R : Type*} [CommSemiring R] (q : R[T;T⁻¹]) :
+    TauCeti.laurentEval (1 : Rˣ) ((1 + T 1) * q) = 2 * TauCeti.laurentEval (1 : Rˣ) q := by
+  rw [map_mul, map_add, map_one, TauCeti.laurentEval_T, one_zpow, Units.val_one,
+    one_add_one_eq_two]
 
-/-- If `2` is a unit in `R`, `p = (1 + T 1) * q`, and `evalUnit 1 p = 2`, then
-`evalUnit 1 q = 1`. -/
-theorem evalUnit_one_of_eq_one_add_T_mul_of_isUnit_two {R : Type*} [CommSemiring R]
-    (h2 : IsUnit (2 : R)) {p q : R[T;T⁻¹]} (hpq : p = (1 + T 1) * q) (hp1 : evalUnit 1 p = 2) :
-    evalUnit 1 q = 1 := by
-  rw [hpq, evalUnit_one_one_add_T_mul] at hp1
+/-- If `2` is a unit in `R`, `p = (1 + T 1) * q`, and `TauCeti.laurentEval (1 : Rˣ) p = 2`, then
+`TauCeti.laurentEval (1 : Rˣ) q = 1`. -/
+theorem laurentEval_one_of_eq_one_add_T_mul_of_isUnit_two {R : Type*} [CommSemiring R]
+    (h2 : IsUnit (2 : R)) {p q : R[T;T⁻¹]} (hpq : p = (1 + T 1) * q)
+    (hp1 : TauCeti.laurentEval (1 : Rˣ) p = 2) :
+    TauCeti.laurentEval (1 : Rˣ) q = 1 := by
+  rw [hpq, laurentEval_one_one_add_T_mul] at hp1
   exact h2.mul_left_cancel (hp1.trans (mul_one (2 : R)).symm)
 
-/-- Over `ℝ`, if `p = (1 + T 1) * q` and `evalUnit 1 p = 2`, then `evalUnit 1 q = 1`. -/
-theorem evalUnit_one_of_eq_one_add_T_mul {p q : ℝ[T;T⁻¹]} (hpq : p = (1 + T 1) * q)
-    (hp1 : evalUnit 1 p = 2) :
-    evalUnit 1 q = 1 :=
-  evalUnit_one_of_eq_one_add_T_mul_of_isUnit_two (isUnit_iff_ne_zero.mpr two_ne_zero) hpq hp1
+/-- Over `ℝ`, if `p = (1 + T 1) * q` and `TauCeti.laurentEval (1 : ℝˣ) p = 2`, then
+`TauCeti.laurentEval (1 : ℝˣ) q = 1`. -/
+theorem laurentEval_one_of_eq_one_add_T_mul {p q : ℝ[T;T⁻¹]} (hpq : p = (1 + T 1) * q)
+    (hp1 : TauCeti.laurentEval (1 : ℝˣ) p = 2) :
+    TauCeti.laurentEval (1 : ℝˣ) q = 1 :=
+  laurentEval_one_of_eq_one_add_T_mul_of_isUnit_two (isUnit_iff_ne_zero.mpr two_ne_zero) hpq hp1
 
 /-- Support contraction under division by `1 + T 1`: if `p = (1 + T 1) * q` has support contained
 in `[L, U + 1]`, then `q` has support contained in `[L, U]`. -/
@@ -617,7 +596,7 @@ theorem one_add_T_pow_succ_eq_mul {R : Type*} [Semiring R] (d : ℕ) :
 theorem not_exists_one_add_T_two_eq_one_add_T_mul :
     ¬∃ q : ℝ[T;T⁻¹], (1 + T 2 : ℝ[T;T⁻¹]) = (1 + T 1) * q := by
   rw [exists_eq_one_add_T_mul_iff]
-  rw [map_add, map_one, evalUnit_T]
+  rw [map_add, map_one, TauCeti.laurentEval_T]
   have hsq : ((-1 : ℝˣ) ^ (2 : ℤ) : ℝˣ) = 1 := by ext; norm_num
   rw [hsq, Units.val_one]
   norm_num
@@ -628,29 +607,31 @@ theorem not_exists_one_add_T_two_eq_one_add_T_mul :
 theorem binomialSymbol_parity_and_factorization (d : ℕ) :
     let p : ℝ[T;T⁻¹] := C ((2 : ℝ)⁻¹ ^ d) * (1 + T 1) ^ (d + 1)
     let q : ℝ[T;T⁻¹] := C ((2 : ℝ)⁻¹ ^ d) * (1 + T 1) ^ d
-    p = (1 + T 1) * q ∧ evalUnit 1 p = 2 ∧ evalUnit (-1) p = 0 ∧
-      evenCoeffSum p = 1 ∧ oddCoeffSum p = 1 ∧ evalUnit 1 q = 1 := by
+    p = (1 + T 1) * q ∧ TauCeti.laurentEval (1 : ℝˣ) p = 2 ∧
+      TauCeti.laurentEval (-1 : ℝˣ) p = 0 ∧
+      evenCoeffSum p = 1 ∧ oddCoeffSum p = 1 ∧ TauCeti.laurentEval (1 : ℝˣ) q = 1 := by
   intro p q
   have hpq : p = (1 + T 1) * q := by
     dsimp [p, q]
     rw [one_add_T_pow_succ_eq_mul]
     ring
-  have hq1 : evalUnit 1 q = 1 := by
+  have hq1 : TauCeti.laurentEval (1 : ℝˣ) q = 1 := by
     dsimp [q]
-    rw [map_mul, evalUnit_C, map_pow, map_add, map_one, evalUnit_T, one_zpow, Units.val_one,
-      one_add_one_eq_two, inv_pow, inv_mul_cancel₀ (pow_ne_zero d two_ne_zero)]
-  have hp1 : evalUnit 1 p = 2 := by
-    rw [hpq, evalUnit_one_one_add_T_mul, hq1, mul_one]
-  have hpm1 : evalUnit (-1) p = 0 := (exists_eq_one_add_T_mul_iff p).mp ⟨q, hpq⟩
+    rw [map_mul, AlgHom.apply_laurentPolynomial_C_self, map_pow, map_add, map_one,
+      TauCeti.laurentEval_T, one_zpow, Units.val_one, one_add_one_eq_two, inv_pow,
+      inv_mul_cancel₀ (pow_ne_zero d two_ne_zero)]
+  have hp1 : TauCeti.laurentEval (1 : ℝˣ) p = 2 := by
+    rw [hpq, laurentEval_one_one_add_T_mul, hq1, mul_one]
+  have hpm1 : TauCeti.laurentEval (-1 : ℝˣ) p = 0 := (exists_eq_one_add_T_mul_iff p).mp ⟨q, hpq⟩
   have hpar := (evenCoeffSum_eq_one_and_oddCoeffSum_eq_one_real_iff p).mpr ⟨hp1, hpm1⟩
   exact ⟨hpq, hp1, hpm1, hpar.1, hpar.2, hq1⟩
 
 /-- Sharpness of `IsUnit (2 : R)` in `evenCoeffSum_eq_one_and_oddCoeffSum_eq_one_iff`: in
-`ZMod 2`, `p = 0` satisfies `evalUnit 1 p = 2` and `evalUnit (-1) p = 0` while
-`evenCoeffSum p ≠ 1`. -/
-theorem exists_evalUnit_zmod_two_sharpness :
-    evalUnit 1 (0 : (ZMod 2)[T;T⁻¹]) = 2 ∧
-      evalUnit (-1) (0 : (ZMod 2)[T;T⁻¹]) = 0 ∧
+`ZMod 2`, `p = 0` satisfies `TauCeti.laurentEval (1 : (ZMod 2)ˣ) p = 2` and
+`TauCeti.laurentEval (-1 : (ZMod 2)ˣ) p = 0` while `evenCoeffSum p ≠ 1`. -/
+theorem exists_laurentEval_zmod_two_sharpness :
+    TauCeti.laurentEval (1 : (ZMod 2)ˣ) (0 : (ZMod 2)[T;T⁻¹]) = 2 ∧
+      TauCeti.laurentEval (-1 : (ZMod 2)ˣ) (0 : (ZMod 2)[T;T⁻¹]) = 0 ∧
       evenCoeffSum (0 : (ZMod 2)[T;T⁻¹]) ≠ 1 := by
   refine ⟨?_, map_zero _, ?_⟩
   · rw [map_zero]
@@ -894,7 +875,7 @@ noncomputable def ofLaurentPoly : R[T;T⁻¹] →ₗ[R[T;T⁻¹]] BilateralSerie
       ext i
       rw [C_mul_T_smul_coeff]
       change ((C a * T k) * q).coeff i = _
-      rw [mul_assoc, coeff_C_mul, coeff_T_mul]
+      rw [mul_assoc, coeff_C_mul, T_mul, coeff_mul_T]
 
 /-- Definitional unfolding of `PaperLib.Subdivision.BilateralSeries.ofLaurentPoly`. -/
 theorem ofLaurentPoly_def (p : R[T;T⁻¹]) : ofLaurentPoly p = ⟨p.coeff⟩ := by rfl

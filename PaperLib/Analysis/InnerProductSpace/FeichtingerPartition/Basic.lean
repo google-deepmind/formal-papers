@@ -52,6 +52,8 @@ Hilbert frames) and hypothesis-sharpness counterexamples on `ℓ²(ℕ, 𝕜)`.
   DOI 10.1007/978-1-4757-3828-5.
 - T. Hytönen, J. van Neerven, M. Veraar, L. Weis, *Analysis in Banach Spaces*, Springer, 2016,
   DOI 10.1007/978-3-319-48520-1.
+* K. Mahesh Krishna, *Localized Bounded Below Approximate Schauder Frames are Finite Unions of
+  Approximate Riesz Sequences*, arXiv:2301.03365 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -139,8 +141,8 @@ theorem isFiniteUnionOfRieszSequences_iff_nonempty_parts [Nonempty ι] {v : ι �
   obtain ⟨j₀, hj₀⟩ := Set.mem_iUnion.mp hi₀
   have hS_ne : S.Nonempty := ⟨j₀, Finset.mem_filter.mpr ⟨Finset.mem_univ j₀, ⟨i₀, hj₀⟩⟩⟩
   let e : Fin S.card ≃ S := (Fintype.equivFinOfCardEq (Fintype.card_coe S)).symm
-  refine ⟨S.card, fun k ↦ Q (e k).1, hS_ne.card_pos, fun k₁ k₂ hne ↦ ?_, ?_,
-    fun k ↦ (Finset.mem_filter.mp (e k).2).2, fun k ↦ hparts (e k).1⟩
+  refine ⟨S.card, fun k ↦ Q (e k).val, hS_ne.card_pos, fun k₁ k₂ hne ↦ ?_, ?_,
+    fun k ↦ (Finset.mem_filter.mp (e k).property).2, fun k ↦ hparts (e k).val⟩
   · exact hdisj fun hval ↦ hne (e.injective (Subtype.ext hval))
   · ext i
     simp only [Set.mem_iUnion, Set.mem_univ, iff_true]
@@ -158,10 +160,10 @@ private lemma isFiniteUnionOfRieszSequences_comp_equiv_mp {α β : Type*} {w : �
   · rw [← Set.preimage_iUnion, huniv, Set.preimage_univ]
   · obtain ⟨A, B, hr⟩ := hparts j
     let e_j : (τ ⁻¹' Q j : Set α) ≃ Q j :=
-      { toFun := fun i ↦ ⟨τ i.1, i.2⟩
-        invFun := fun i ↦ ⟨τ.symm i.1, by simp⟩
-        left_inv := fun i ↦ Subtype.ext (τ.symm_apply_apply i.1)
-        right_inv := fun i ↦ Subtype.ext (τ.apply_symm_apply i.1) }
+      { toFun := fun i ↦ ⟨τ i.val, i.property⟩
+        invFun := fun i ↦ ⟨τ.symm i.val, by simp⟩
+        left_inv := fun i ↦ Subtype.ext (τ.symm_apply_apply i.val)
+        right_inv := fun i ↦ Subtype.ext (τ.apply_symm_apply i.val) }
     exact ⟨A, B, (isRieszSequence_comp_equiv_iff e_j).mpr hr⟩
 
 /-- Equivalence of `IsFiniteUnionOfRieszSequences` under index reparametrization `σ : ι' ≃ ι`. -/
@@ -228,7 +230,7 @@ theorem IsHilbertFrame.isFiniteUnionOfRieszSequences_of_finite [Finite ι]
   · refine ⟨1, fun _ ↦ ∅, zero_lt_one, Subsingleton.pairwise, ?_, fun _ ↦ ⟨A, B, ?_⟩⟩
     · ext i; exact (hEmpty.false i).elim
     · refine isRieszSequence_iff_finset.mpr ⟨hf'.1, hf'.2.1, fun s c ↦ ?_⟩
-      have hs : s = ∅ := Finset.eq_empty_of_forall_notMem fun x _ ↦ hEmpty.false x.1
+      have hs : s = ∅ := Finset.eq_empty_of_forall_notMem fun x _ ↦ hEmpty.false x.val
       simp [hs]
   · obtain ⟨N, ⟨e₀⟩⟩ := Finite.exists_equiv_fin ι
     let e : Fin N ≃ ι := e₀.symm
@@ -245,7 +247,8 @@ theorem IsHilbertFrame.isFiniteUnionOfRieszSequences_of_finite [Finite ι]
           IsBesselFamily.norm_sq_le hf.isBesselFamily (e j), fun s c ↦ ?_⟩⟩
       let pt : ({e j} : Set ι) := ⟨e j, rfl⟩
       have hsub : ∀ x y : ({e j} : Set ι), x = y := fun x y ↦
-        Subtype.ext ((Set.mem_singleton_iff.mp x.2).trans (Set.mem_singleton_iff.mp y.2).symm)
+        Subtype.ext ((Set.mem_singleton_iff.mp x.property).trans
+            (Set.mem_singleton_iff.mp y.property).symm)
       by_cases hpt : pt ∈ s
       · have hs : s = {pt} := Finset.eq_singleton_iff_unique_mem.mpr ⟨hpt, fun x _ ↦ hsub x pt⟩
         have hnorm : ‖c pt • v (e j)‖ ^ 2 = ‖v (e j)‖ ^ 2 * ‖c pt‖ ^ 2 := by

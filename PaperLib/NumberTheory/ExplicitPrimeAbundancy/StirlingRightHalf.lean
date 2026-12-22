@@ -1,12 +1,12 @@
 module
 
-public import Mathlib.NumberTheory.LSeries.HardyZ
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Basic
 
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Sector
 
 /-!
 # Right-Half-Plane Stirling and Digamma Bounds
@@ -25,13 +25,6 @@ the third Bernoulli polynomial $B_3(\{t\}) = \{t\}^3 - \frac{3}{2}\{t\}^2 + \fra
     \le \frac{1}{25 \|s\|^2}$.
 - `Nat.ExplicitPrimeAbundancy.re_digamma_le_log_norm_of_half_le_re`: for $\mathrm{Re}\, s \ge
   \frac{1}{2}$ and $\|s\| \ge 1$, $\mathrm{Re}\, \psi(s) \le \log \|s\|$.
-- `Nat.ExplicitPrimeAbundancy.riemannSiegelTheta`: the Riemann–Siegel phase function
-  $\theta(t) = \mathrm{Im}\log\Gamma(\frac{1}{4} + \frac{it}{2}) - \frac{t}{2}\log\pi$.
-- `Nat.ExplicitPrimeAbundancy.exp_riemannSiegelTheta_mul_I`:
-  $e^{i\theta(t)} = \Gamma_{\mathbb{R}}(\frac{1}{2} + it) /
-  \|\Gamma_{\mathbb{R}}(\frac{1}{2} + it)\|$.
-- `Nat.ExplicitPrimeAbundancy.abs_riemannSiegelTheta_sub_asymp_le`: explicit $O(t^{-2})$ error
-  bound for $\theta(t)$ when $t \ge 10$.
 -/
 
 @[expose] public section
@@ -557,30 +550,22 @@ theorem norm_logGamma_sub_asymp_le_of_re_pos {s : ℂ} (hs : 0 < s.re) :
       filter_upwards [Filter.eventually_ge_atTop (1 : ℝ)] with M hM
       have hre : 0 < (s + M).re := add_ofReal_re_pos hs (by linarith)
       have hsM0 : s + M ≠ 0 := add_ofReal_ne_zero hs (by linarith)
-      have harg : |(s + M).arg| ≤ Real.pi - Real.pi / 2 := by
-        have := abs_arg_le_half_pi_of_re_pos hre; linarith
-      have hst := TauCeti.norm_logGamma_sub_stirling_le
-        (by positivity : (0 : ℝ) < Real.pi / 2) (by linarith [Real.pi_pos]) harg hsM0
-      rw [Real.cos_pi_div_two] at hst
+      have hst := TauCeti.norm_stirlingRemainder_lt_of_re_nonneg hre.le hsM0
       have hre_le : M + s.re ≤ ‖s + M‖ := by
         have := Complex.re_le_norm (s + M)
         simp only [add_re, ofReal_re] at this
         linarith
       have hpos : 0 < M + s.re := by linarith
-      have hRsplit : R (s + M) = (TauCeti.logGamma (s + M) - ((s + M - 1 / 2) *
-          Complex.log (s + M) - (s + M) + (Real.log (2 * Real.pi) / 2 : ℝ))) -
-          (12 * (s + M))⁻¹ := by
-        dsimp [R]; ring
+      have hRsplit : R (s + M) = TauCeti.stirlingRemainder (s + M) - (12 * (s + M))⁻¹ := by
+        dsimp [R]; rw [TauCeti.stirlingRemainder_def]; ring
       rw [hRsplit]
-      calc ‖(TauCeti.logGamma (s + M) - ((s + M - 1 / 2) * Complex.log (s + M) -
-              (s + M) + (Real.log (2 * Real.pi) / 2 : ℝ))) - (12 * (s + M))⁻¹‖
-          ≤ ‖TauCeti.logGamma (s + M) - ((s + M - 1 / 2) * Complex.log (s + M) -
-              (s + M) + (Real.log (2 * Real.pi) / 2 : ℝ))‖ + ‖(12 * (s + M))⁻¹‖ := norm_sub_le _ _
-        _ ≤ 2 / ((1 - 0) ^ 3 * ‖s + M‖) + (12 * ‖s + M‖)⁻¹ := by
+      calc ‖TauCeti.stirlingRemainder (s + M) - (12 * (s + M))⁻¹‖
+          ≤ ‖TauCeti.stirlingRemainder (s + M)‖ + ‖(12 * (s + M))⁻¹‖ := norm_sub_le _ _
+        _ ≤ 1 / (6 * ‖s + M‖) + (12 * ‖s + M‖)⁻¹ := by
             gcongr; rw [norm_inv, norm_mul, Complex.norm_ofNat]
-        _ = (2 + 1 / 12) / ‖s + M‖ := by ring
+        _ = (1 / 4 : ℝ) / ‖s + M‖ := by ring
         _ ≤ 3 / (M + s.re) := by
-            have h3 : (2 + 1 / 12 : ℝ) / ‖s + M‖ ≤ 3 / ‖s + M‖ := by gcongr; norm_num
+            have h3 : (1 / 4 : ℝ) / ‖s + M‖ ≤ 3 / ‖s + M‖ := by gcongr; norm_num
             exact h3.trans (by gcongr)
     refine squeeze_zero' (Eventually.of_forall fun _ ↦ norm_nonneg _) hle ?_
     simpa using (tendsto_const_nhds (x := (3 : ℝ))).div_atTop
@@ -706,209 +691,5 @@ theorem re_digamma_le_log_norm_of_half_le_re {s : ℂ} (hre : 1 / 2 ≤ s.re) (h
     rw [div_le_div_iff₀ (by positivity) (by positivity)]
     nlinarith
   linarith
-
-/-- The Riemann–Siegel phase function
-$\theta(t) = \mathrm{Im}\log\Gamma(\frac{1}{4} + \frac{it}{2}) - \frac{t}{2}\log\pi$. -/
-noncomputable def riemannSiegelTheta (t : ℝ) : ℝ :=
-  (TauCeti.logGamma (1 / 4 + (t / 2 : ℝ) * I)).im - (t / 2) * Real.log Real.pi
-
-/-- The Riemann–Siegel phase gives the exact unit phase of $\Gamma_{\mathbb{R}}(\frac{1}{2} + it)$:
-$e^{i\theta(t)} = \Gamma_{\mathbb{R}}(\frac{1}{2} + it) /
-\|\Gamma_{\mathbb{R}}(\frac{1}{2} + it)\|$. -/
-theorem exp_riemannSiegelTheta_mul_I (t : ℝ) :
-    Complex.exp ((riemannSiegelTheta t : ℂ) * I) =
-      Complex.Gammaℝ (1 / 2 + t * I) / (‖Complex.Gammaℝ (1 / 2 + t * I)‖ : ℝ) := by
-  set z : ℂ := 1 / 4 + (t / 2 : ℝ) * I
-  have hz_re : 0 < z.re := by simp [z]
-  have hz_slit : z ∈ slitPlane := mem_slitPlane_of_re_pos hz_re
-  have hz_eq : ((1 : ℂ) / 2 + t * I) / 2 = z := by
-    simp only [z, ofReal_div, ofReal_ofNat]
-    ring
-  have hGR : Complex.Gammaℝ (1 / 2 + t * I) =
-      Complex.exp (TauCeti.logGamma z - z * (Real.log Real.pi : ℂ)) := by
-    rw [Complex.Gammaℝ_def, hz_eq, Complex.exp_sub, TauCeti.exp_logGamma hz_slit,
-      Complex.cpow_def_of_ne_zero (Complex.ofReal_ne_zero.mpr Real.pi_pos.ne'),
-      ← Complex.ofReal_log Real.pi_pos.le, eq_div_iff (Complex.exp_ne_zero _),
-      mul_right_comm, ← Complex.exp_add]
-    have hexp0 : (Real.log Real.pi : ℂ) * (-(1 / 2 + t * I) / 2) + z * (Real.log Real.pi : ℂ) =
-        0 := by
-      rw [← hz_eq]
-      ring
-    rw [hexp0, Complex.exp_zero, one_mul]
-  have hnorm : (‖Complex.Gammaℝ (1 / 2 + t * I)‖ : ℂ) =
-      Complex.exp (((TauCeti.logGamma z - z * (Real.log Real.pi : ℂ)).re : ℝ) : ℂ) := by
-    rw [hGR, Complex.norm_exp, Complex.ofReal_exp]
-  rw [hnorm, hGR, ← Complex.exp_sub]
-  congr 1
-  apply Complex.ext
-  · simp [riemannSiegelTheta, z]
-  · simp [riemannSiegelTheta, z]
-
-/-- Explicit $O(t^{-2})$ asymptotic formula for the Riemann–Siegel phase $\theta(t)$ for $t \ge 10$:
-$|\theta(t) - (\frac{t}{2}\log(\frac{t}{2\pi e}) - \frac{\pi}{8} + \frac{1}{48 t})|
-\le \frac{1}{5 t^2}$. -/
-theorem abs_riemannSiegelTheta_sub_asymp_le {t : ℝ} (ht : 10 ≤ t) :
-    |riemannSiegelTheta t -
-      ((t / 2) * Real.log (t / (2 * Real.pi * Real.exp 1)) - Real.pi / 8 + 1 / (48 * t))| ≤
-      1 / (5 * t ^ 2) := by
-  set z : ℂ := 1 / 4 + (t / 2 : ℝ) * I
-  have hz_re : z.re = 1 / 4 := by simp [z]
-  have hz_im : z.im = t / 2 := by simp [z]
-  have hz_pos : 0 < z.re := by linarith
-  have ht_pos : 0 < t := by linarith
-  have hnorm_sq : ‖z‖ ^ 2 = t ^ 2 / 4 + 1 / 16 := by
-    rw [Complex.sq_norm, Complex.normSq_apply, hz_re, hz_im]; ring
-  have hnorm_ge : t / 2 ≤ ‖z‖ := by
-    nlinarith [norm_nonneg z, hnorm_sq]
-  have hnorm_pos : 0 < ‖z‖ := by linarith
-  have hz0 : z ≠ 0 := norm_pos_iff.mp hnorm_pos
-  have hst := norm_logGamma_sub_asymp_le_of_re_pos hz_pos
-  have him_st : |(TauCeti.logGamma z).im -
-      ((t / 2) * Real.log ‖z‖ - (1 / 4) * z.arg - t / 2 - (t / 2) / (12 * ‖z‖ ^ 2))| ≤
-      1 / (25 * ‖z‖ ^ 2) := by
-    have h1 := (Complex.abs_im_le_norm _).trans hst
-    refine le_trans (le_of_eq ?_) h1
-    congr 1
-    have hinv_im : ((12 * z)⁻¹).im = -(t / 2) / (12 * ‖z‖ ^ 2) := by
-      rw [inv_im, Complex.sq_norm]
-      simp only [mul_im, re_ofNat, im_ofNat, zero_mul, add_zero, map_mul, normSq_ofNat, hz_im]
-      ring
-    simp only [sub_im, add_im, mul_im, Complex.log_re, Complex.log_im, ofReal_im,
-      div_ofNat_im, one_im, zero_div, hz_re, hz_im, sub_re, div_ofNat_re, one_re, hinv_im]
-    ring
-  have hst_t : 1 / (25 * ‖z‖ ^ 2) ≤ 4 / (25 * t ^ 2) := by
-    rw [div_le_div_iff₀ (by positivity) (by positivity)]
-    nlinarith [hnorm_sq]
-  -- (1) `(t/2) * (log ‖z‖ - log(t/2))` vs `1 / (16 * t)`:
-  have hlog_approx : |(t / 2) * (Real.log ‖z‖ - Real.log (t / 2)) - 1 / (16 * t)| ≤
-      1 / (64 * t ^ 3) := by
-    have hratio : ‖z‖ ^ 2 / (t / 2) ^ 2 = 1 + 1 / (4 * t ^ 2) := by
-      rw [hnorm_sq]; field_simp; ring
-    have hlog_eq : Real.log ‖z‖ - Real.log (t / 2) =
-        (1 / 2) * Real.log (1 + 1 / (4 * t ^ 2)) := by
-      have h1 : Real.log (‖z‖ ^ 2 / (t / 2) ^ 2) = 2 * (Real.log ‖z‖ - Real.log (t / 2)) := by
-        rw [Real.log_div (by positivity) (by positivity), Real.log_pow, Real.log_pow]
-        push_cast; ring
-      rw [hratio] at h1
-      linarith
-    rw [hlog_eq]
-    set u : ℝ := 1 / (4 * t ^ 2)
-    have hu_pos : 0 < u := by positivity
-    have hlog_up : Real.log (1 + u) ≤ u := by
-      linarith [Real.log_le_sub_one_of_pos (by linarith : 0 < 1 + u)]
-    have hlog_lo : u - u ^ 2 ≤ Real.log (1 + u) := by
-      have h1 := Real.log_le_sub_one_of_pos (by positivity : 0 < (1 + u)⁻¹)
-      rw [Real.log_inv] at h1
-      have h2 : u - u ^ 2 ≤ 1 - (1 + u)⁻¹ := by
-        rw [show 1 - (1 + u)⁻¹ = u / (1 + u) by field_simp; ring]
-        rw [le_div_iff₀ (by linarith)]
-        nlinarith
-      linarith
-    have hu_eq : (t / 2) * ((1 / 2) * u) = 1 / (16 * t) := by dsimp [u]; field_simp; ring
-    have hu2_eq : (t / 2) * ((1 / 2) * u ^ 2) = 1 / (64 * t ^ 3) := by dsimp [u]; field_simp; ring
-    rw [abs_le]
-    constructor <;> nlinarith
-  -- (2) `-(1/4) * z.arg` vs `-π/8 + 1/(8*t)`:
-  have harg_approx : |-(1 / 4 : ℝ) * z.arg - (-Real.pi / 8 + 1 / (8 * t))| ≤
-      1 / (96 * t ^ 3) := by
-    have harg_eq : z.arg = Real.pi / 2 - Real.arctan (1 / (2 * t)) := by
-      have hre_div : z.im / z.re = 2 * t := by rw [hz_re, hz_im]; field_simp; ring
-      have harg_lt := abs_lt.mp (Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl hz_pos))
-      have htan : Real.tan z.arg = z.im / z.re := by
-        rw [Real.tan_eq_sin_div_cos, Complex.sin_arg, Complex.cos_arg hz0]
-        field_simp [hnorm_pos.ne', hz_pos.ne']
-      have harg1 : z.arg = Real.arctan (z.im / z.re) := by
-        rw [← htan, Real.arctan_tan harg_lt.1 harg_lt.2]
-      rw [harg1, hre_div, show (1 / (2 * t) : ℝ) = (2 * t)⁻¹ from one_div _,
-        Real.arctan_inv_of_pos (by positivity)]
-      ring
-    rw [harg_eq]
-    set v : ℝ := 1 / (2 * t)
-    have hv_pos : 0 < v := by positivity
-    have harctan_le : Real.arctan v ≤ v := by
-      have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt
-        (a := (0 : ℝ)) (b := v) (f := Real.arctan) (f' := fun x ↦ (1 + x ^ 2)⁻¹)
-        (fun x _ ↦ by simpa [one_div] using Real.hasDerivAt_arctan x)
-        (ContinuousOn.intervalIntegrable (ContinuousOn.inv₀ (by fun_prop) fun x _ ↦ by positivity))
-      rw [Real.arctan_zero, sub_zero] at hftc
-      rw [← hftc]
-      calc ∫ x in (0 : ℝ)..v, (1 + x ^ 2)⁻¹
-          ≤ ∫ _ in (0 : ℝ)..v, (1 : ℝ) := by
-            refine intervalIntegral.integral_mono_on hv_pos.le
-              (ContinuousOn.intervalIntegrable
-                (ContinuousOn.inv₀ (by fun_prop) fun x _ ↦ by positivity))
-              intervalIntegrable_const fun x _ ↦ ?_
-            exact inv_le_one_of_one_le₀ (by nlinarith [sq_nonneg x])
-        _ = v := by simp
-    have harctan_ge : v - v ^ 3 / 3 ≤ Real.arctan v := by
-      have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt
-        (a := (0 : ℝ)) (b := v) (f := Real.arctan) (f' := fun x ↦ (1 + x ^ 2)⁻¹)
-        (fun x _ ↦ by simpa [one_div] using Real.hasDerivAt_arctan x)
-        (ContinuousOn.intervalIntegrable (ContinuousOn.inv₀ (by fun_prop) fun x _ ↦ by positivity))
-      rw [Real.arctan_zero, sub_zero] at hftc
-      have hftc2 := intervalIntegral.integral_eq_sub_of_hasDerivAt
-        (a := (0 : ℝ)) (b := v)
-        (f := fun x : ℝ ↦ x - x ^ 3 / 3) (f' := fun x ↦ 1 - x ^ 2)
-        (fun x _ ↦ by
-          have := (hasDerivAt_id x).sub ((hasDerivAt_pow 3 x).div_const 3)
-          refine this.congr_deriv ?_; ring)
-        (ContinuousOn.intervalIntegrable (by fun_prop))
-      simp only [zero_pow (by norm_num : 3 ≠ 0), zero_div, sub_zero] at hftc2
-      rw [← hftc, ← hftc2]
-      refine intervalIntegral.integral_mono_on hv_pos.le
-        (ContinuousOn.intervalIntegrable (by fun_prop))
-        (ContinuousOn.intervalIntegrable
-          (ContinuousOn.inv₀ (by fun_prop) fun x _ ↦ by positivity)) fun x _ ↦ ?_
-      have hmul : (1 - x ^ 2) * (1 + x ^ 2) ≤ 1 := by nlinarith [sq_nonneg (x ^ 2)]
-      exact ((le_div_iff₀ (by positivity : 0 < 1 + x ^ 2)).mpr (by linarith)).trans_eq (one_div _)
-    have hv_eq : (1 / 4 : ℝ) * v = 1 / (8 * t) := by dsimp [v]; field_simp; ring
-    have hv3_eq : (1 / 4 : ℝ) * (v ^ 3 / 3) = 1 / (96 * t ^ 3) := by dsimp [v]; field_simp; ring
-    rw [abs_le]
-    constructor <;> nlinarith
-  -- (3) `-(t/2)/(12*‖z‖^2)` vs `-1/(6*t)`:
-  have h12_approx : |-(t / 2) / (12 * ‖z‖ ^ 2) - (-(1 / (6 * t)))| ≤ 1 / (24 * t ^ 3) := by
-    have hdiff : -(t / 2) / (12 * ‖z‖ ^ 2) - (-(1 / (6 * t))) =
-        1 / (24 * t * (t ^ 2 + 1 / 4)) := by
-      rw [hnorm_sq]; field_simp; ring
-    rw [hdiff, abs_of_pos (by positivity)]
-    rw [div_le_div_iff₀ (by positivity) (by positivity)]
-    nlinarith
-  -- Combine all four pieces:
-  have hlog_main : (t / 2) * Real.log (t / 2) - t / 2 - (t / 2) * Real.log Real.pi =
-      (t / 2) * Real.log (t / (2 * Real.pi * Real.exp 1)) := by
-    have h1 : Real.log (t / (2 * Real.pi * Real.exp 1)) =
-        Real.log t - Real.log 2 - Real.log Real.pi - 1 := by
-      rw [Real.log_div ht_pos.ne' (by positivity),
-        Real.log_mul (by positivity) (Real.exp_pos 1).ne',
-        Real.log_mul two_ne_zero Real.pi_pos.ne', Real.log_exp]
-      ring
-    rw [h1, Real.log_div ht_pos.ne' two_ne_zero]
-    ring
-  have htheta_eq : riemannSiegelTheta t = (TauCeti.logGamma z).im - (t / 2) * Real.log Real.pi :=
-    rfl
-  have hsplit : riemannSiegelTheta t -
-        ((t / 2) * Real.log (t / (2 * Real.pi * Real.exp 1)) - Real.pi / 8 + 1 / (48 * t)) =
-      ((TauCeti.logGamma z).im -
-        ((t / 2) * Real.log ‖z‖ - (1 / 4) * z.arg - t / 2 - (t / 2) / (12 * ‖z‖ ^ 2))) +
-      ((t / 2) * (Real.log ‖z‖ - Real.log (t / 2)) - 1 / (16 * t)) +
-      (-(1 / 4 : ℝ) * z.arg - (-Real.pi / 8 + 1 / (8 * t))) +
-      (-(t / 2) / (12 * ‖z‖ ^ 2) - (-(1 / (6 * t)))) := by
-    rw [htheta_eq, ← hlog_main]
-    field_simp [ht_pos.ne']
-    ring
-  rw [hsplit]
-  have hsum_t3 : 1 / (64 * t ^ 3) + 1 / (96 * t ^ 3) + 1 / (24 * t ^ 3) ≤ 1 / (25 * t ^ 2) := by
-    rw [show (1 / (64 * t ^ 3) : ℝ) + 1 / (96 * t ^ 3) + 1 / (24 * t ^ 3) =
-      13 / (192 * t ^ 3) by field_simp; ring]
-    rw [div_le_div_iff₀ (by positivity) (by positivity)]
-    nlinarith [sq_pos_of_pos ht_pos]
-  have h5 : 4 / (25 * t ^ 2) + 1 / (25 * t ^ 2) = 1 / (5 * t ^ 2) := by
-    field_simp
-    ring
-  have htri : ∀ a b c d : ℝ, |a + b + c + d| ≤ |a| + |b| + |c| + |d| := by
-    intro a b c d
-    linarith [abs_add_le (a + b + c) d, abs_add_le (a + b) c, abs_add_le a b]
-  refine (htri _ _ _ _).trans ?_
-  linarith [him_st, hst_t, hlog_approx, harg_approx, h12_approx, hsum_t3, h5]
 
 end Nat.ExplicitPrimeAbundancy

@@ -155,7 +155,7 @@ class IsGrothendieckUniverse (U : ZFSet.{u}) : Prop where
   powerset_mem : ∀ ⦃x : ZFSet.{u}⦄, x ∈ U → powerset x ∈ U
   /-- A Grothendieck universe is closed under `U`-indexed unions `⋃ i : I, f i.1`. -/
   iUnion_mem : ∀ ⦃I : ZFSet.{u}⦄, I ∈ U → ∀ f : ZFSet.{u} → ZFSet.{u},
-    (∀ i ∈ I, f i ∈ U) → (⋃ i : I, f i.1) ∈ U
+    (∀ i ∈ I, f i ∈ U) → (⋃ i : I, f i.val) ∈ U
 
 /-- Axiomatic characterization of `ZFSet.IsGrothendieckUniverse` by transitivity and closure under
 unordered pairs, powersets, and set-indexed unions. -/
@@ -166,7 +166,7 @@ theorem isGrothendieckUniverse_iff_axioms {U : ZFSet.{u}} :
         (∀ ⦃x y : ZFSet.{u}⦄, x ∈ U → y ∈ U → ({x, y} : ZFSet.{u}) ∈ U) ∧
         (∀ ⦃x : ZFSet.{u}⦄, x ∈ U → powerset x ∈ U) ∧
         (∀ ⦃I : ZFSet.{u}⦄, I ∈ U → ∀ f : ZFSet.{u} → ZFSet.{u},
-          (∀ i ∈ I, f i ∈ U) → (⋃ i : I, f i.1) ∈ U) :=
+          (∀ i ∈ I, f i ∈ U) → (⋃ i : I, f i.val) ∈ U) :=
   ⟨fun h ↦ ⟨h.isTransitive, h.pair_mem, h.powerset_mem, h.iUnion_mem⟩,
     fun ⟨h₁, h₂, h₃, h₄⟩ ↦ ⟨h₁, h₂, h₃, h₄⟩⟩
 
@@ -199,7 +199,7 @@ theorem singleton_mem {x : ZFSet.{u}} (hx : x ∈ U) : ({x} : ZFSet.{u}) ∈ U :
 
 /-- A Grothendieck universe is closed under arbitrary set unions `⋃₀ x`. -/
 theorem sUnion_mem {x : ZFSet.{u}} (hx : x ∈ U) : ⋃₀ x ∈ U := by
-  have h_eq : ⋃₀ x = ⋃ i : x, i.1 := by
+  have h_eq : ⋃₀ x = ⋃ i : x, i.val := by
     ext z
     simp [Subtype.exists]
   rw [h_eq]
@@ -244,7 +244,7 @@ theorem iUnion_subtype_mem {I : ZFSet.{u}} (hI : I ∈ U) (f : I → ZFSet.{u})
     (hf : ∀ i : I, f i ∈ U) : (⋃ i : I, f i) ∈ U := by
   classical
   let g : ZFSet.{u} → ZFSet.{u} := fun z ↦ if hz : z ∈ I then f ⟨z, hz⟩ else ∅
-  have h_eq : (⋃ i : I, f i) = ⋃ i : I, g i.1 := by
+  have h_eq : (⋃ i : I, f i) = ⋃ i : I, g i.val := by
     ext z
     simp [g]
   rw [h_eq]
@@ -256,11 +256,11 @@ theorem iUnion_subtype_mem {I : ZFSet.{u}} (hI : I ∈ U) (f : I → ZFSet.{u})
 maps every element of `x` into `U`, then `ZFSet.image f x ∈ U`. -/
 theorem image_mem {f : ZFSet.{u} → ZFSet.{u}} [Definable₁ f] {x : ZFSet.{u}}
     (hx : x ∈ U) (hf : ∀ y ∈ x, f y ∈ U) : image f x ∈ U := by
-  have h_eq : image f x = ⋃ y : x, ({f y.1} : ZFSet.{u}) := by
+  have h_eq : image f x = ⋃ y : x, ({f y.val} : ZFSet.{u}) := by
     ext z
     simp [Subtype.exists, eq_comm]
   rw [h_eq]
-  exact iUnion_subtype_mem hx (fun y ↦ {f y.1}) fun y ↦ singleton_mem (hf y.1 y.2)
+  exact iUnion_subtype_mem hx (fun y ↦ {f y.val}) fun y ↦ singleton_mem (hf y.val y.property)
 
 /-- Function-graph closure inside a Grothendieck universe: if `x ∈ U` and a definable function `f`
 maps every element of `x` into `U`, then `ZFSet.map f x ∈ U`. -/
@@ -281,7 +281,7 @@ theorem vonNeumann_mem_of_lt_rank {α : Ordinal.{u}} (hα : α < U.rank) : V_ α
     exact powerset_mem (ih ((Order.lt_add_one_iff.2 le_rfl).trans hα))
   | limit α hα_lim ih =>
     obtain ⟨s, hsU, hs_rank⟩ := isTransitive.exists_mem_rank_eq hα
-    have h_eq : V_ α = ⋃ y : s, V_ (y.1.rank + 1) := by
+    have h_eq : V_ α = ⋃ y : s, V_ (y.val.rank + 1) := by
       ext z
       rw [mem_vonNeumann, mem_iUnion]
       constructor
@@ -291,7 +291,7 @@ theorem vonNeumann_mem_of_lt_rank {α : Ordinal.{u}} (hα : α < U.rank) : V_ α
         exact ⟨⟨y, hys⟩, mem_vonNeumann.2 (Order.lt_add_one_iff.2 hzy)⟩
       · rintro ⟨y, hz⟩
         exact (mem_vonNeumann.1 hz).trans
-          (hα_lim.add_one_lt (hs_rank ▸ rank_lt_of_mem y.2))
+          (hα_lim.add_one_lt (hs_rank ▸ rank_lt_of_mem y.property))
     rw [h_eq]
     refine iUnion_mem hsU (fun y ↦ V_ (y.rank + 1)) fun y hys ↦ ?_
     have hyα : y.rank + 1 < α := hα_lim.add_one_lt (hs_rank ▸ rank_lt_of_mem hys)
@@ -378,50 +378,50 @@ theorem isGrothendieckUniverse_vonNeumann_iff {o : Ordinal.{u}} :
           rw [hs_mk]
           exact hle.trans_eq (card_vonNeumann α).symm
         obtain ⟨e⟩ := (Cardinal.le_def _ _).1 hcard
-        let idx : s → ZFSet.{u} := fun y ↦ ((equivShrink.{u} (V_ α)).symm (e y)).1
+        let idx : s → ZFSet.{u} := fun y ↦ ((equivShrink.{u} (V_ α)).symm (e y)).val
         have hidx_inj : Function.Injective idx := fun y₁ y₂ h ↦
           e.injective ((equivShrink.{u} (V_ α)).symm.injective (Subtype.ext h))
         classical
         let f : ZFSet.{u} → ZFSet.{u} := fun z ↦
           if hz : ∃ y : s, idx y = z then
-            V_ ((Ordinal.ToType.mk.symm hz.choose.1).1 + 1)
+            V_ ((Ordinal.ToType.mk.symm hz.choose.val).val + 1)
           else ∅
         have hf_mem : ∀ z : ZFSet.{u}, f z ∈ V_ o := by
           intro z
           dsimp only [f]
           split_ifs with hz
           · exact vonNeumann_mem_of_lt
-              (hlim.add_one_lt (Ordinal.ToType.mk.symm hz.choose.1).2)
+              (hlim.add_one_lt (Ordinal.ToType.mk.symm hz.choose.val).property)
           · rw [← vonNeumann_zero]
             exact vonNeumann_mem_of_lt (pos_iff_ne_zero.2 ho0)
-        have hW_mem : (⋃ i : V_ α, f i.1) ∈ V_ o :=
+        have hW_mem : (⋃ i : V_ α, f i.val) ∈ V_ o :=
           IsGrothendieckUniverse.iUnion_mem hI_mem f fun z _ ↦ hf_mem z
-        have hW_lt : (⋃ i : V_ α, f i.1).rank < o := mem_vonNeumann.1 hW_mem
-        have ho_le : o ≤ (⋃ i : V_ α, f i.1).rank := by
+        have hW_lt : (⋃ i : V_ α, f i.val).rank < o := mem_vonNeumann.1 hW_mem
+        have ho_le : o ≤ (⋃ i : V_ α, f i.val).rank := by
           refine le_of_forall_lt fun γ hγ ↦ ?_
           obtain ⟨y, hys, hy_ge⟩ := hs_cof (Ordinal.ToType.mk ⟨γ, hγ⟩)
           let i : V_ α := (equivShrink.{u} (V_ α)).symm (e ⟨y, hys⟩)
-          have hi_eq : idx ⟨y, hys⟩ = i.1 := rfl
-          have hfi : f i.1 = V_ ((Ordinal.ToType.mk.symm y).1 + 1) := by
+          have hi_eq : idx ⟨y, hys⟩ = i.val := rfl
+          have hfi : f i.val = V_ ((Ordinal.ToType.mk.symm y).val + 1) := by
             dsimp only [f]
-            have hex : ∃ w : s, idx w = i.1 := ⟨⟨y, hys⟩, hi_eq⟩
+            have hex : ∃ w : s, idx w = i.val := ⟨⟨y, hys⟩, hi_eq⟩
             rw [dite_eq_left_of_eq_true (eq_true hex)]
             have hw : hex.choose = ⟨y, hys⟩ := hidx_inj hex.choose_spec
             rw [hw]
-          have hγ_le : γ ≤ (Ordinal.ToType.mk.symm y).1 := by
+          have hγ_le : γ ≤ (Ordinal.ToType.mk.symm y).val := by
             have hmono := Ordinal.ToType.mk.symm.monotone hy_ge
             rwa [OrderIso.symm_apply_apply] at hmono
-          have hsub : V_ ((Ordinal.ToType.mk.symm y).1 + 1) ⊆ ⋃ j : V_ α, f j.1 := by
+          have hsub : V_ ((Ordinal.ToType.mk.symm y).val + 1) ⊆ ⋃ j : V_ α, f j.val := by
             rw [← hfi]
-            exact subset_iUnion (fun j : V_ α ↦ f j.1) i
-          have hrank_le : (Ordinal.ToType.mk.symm y).1 + 1 ≤ (⋃ j : V_ α, f j.1).rank := by
+            exact subset_iUnion (fun j : V_ α ↦ f j.val) i
+          have hrank_le : (Ordinal.ToType.mk.symm y).val + 1 ≤ (⋃ j : V_ α, f j.val).rank := by
             simpa [rank_vonNeumann] using rank_mono hsub
           exact (Order.lt_add_one_iff.2 hγ_le).trans_le hrank_le
         exact hW_lt.not_ge ho_le
       rw [Cardinal.preBeth_limit hlim.isSuccPrelimit,
         ciSup_le_iff' Cardinal.bddAbove_of_small]
       intro a
-      exact (hall a.1 a.2).le
+      exact (hall a.val a.property).le
   · rintro (rfl | ⟨hlim, hbeth⟩)
     · rw [vonNeumann_zero]
       infer_instance
@@ -435,9 +435,9 @@ theorem isGrothendieckUniverse_vonNeumann_iff {o : Ordinal.{u}} :
         exact hlim.succ_lt (mem_vonNeumann.1 hx)
       · intro I hI f hf
         rw [mem_vonNeumann, rank_iUnion,
-          ← (equivShrink.{u} I).symm.iSup_comp (g := fun i : I ↦ (f i.1).rank)]
+          ← (equivShrink.{u} I).symm.iSup_comp (g := fun i : I ↦ (f i.val).rank)]
         refine Ordinal.iSup_lt_of_lt_cof ?_ fun s ↦
-          mem_vonNeumann.1 (hf _ ((equivShrink.{u} I).symm s).2)
+          mem_vonNeumann.1 (hf _ ((equivShrink.{u} I).symm s).property)
         have hI_card : I.card ≤ Cardinal.preBeth I.rank :=
           (card_mono (subset_vonNeumann_self I)).trans_eq (card_vonNeumann I.rank)
         have hlt_beth : Cardinal.preBeth I.rank < Cardinal.preBeth o :=
@@ -567,23 +567,29 @@ inaccessible cardinals, given by `U ↦ U.card` and `κ ↦ V_ κ.ord`. -/
 noncomputable def grothendieckUniverseInaccessibleEquiv :
     {U : ZFSet.{u} // IsGrothendieckUniverse U ∧ ZFSet.omega.{u} ∈ U} ≃
       {κ : Cardinal.{u} // Cardinal.IsInaccessible κ} where
-  toFun U := ⟨U.1.card, @IsGrothendieckUniverse.isInaccessible_card_of_omega_mem U.1 U.2.1 U.2.2⟩
-  invFun κ := ⟨V_ κ.1.ord, κ.2.isGrothendieckUniverse_vonNeumann_ord,
-    κ.2.omega_mem_vonNeumann_ord⟩
+  toFun U := ⟨U.val.card, @IsGrothendieckUniverse.isInaccessible_card_of_omega_mem U.val
+      U.property.1 U.property.2⟩
+  invFun κ := ⟨V_ κ.val.ord, κ.property.isGrothendieckUniverse_vonNeumann_ord,
+    κ.property.omega_mem_vonNeumann_ord⟩
   left_inv U := Subtype.ext
-    (@IsGrothendieckUniverse.eq_vonNeumann_ord_card_of_omega_mem U.1 U.2.1 U.2.2).symm
-  right_inv κ := Subtype.ext ((card_vonNeumann κ.1.ord).trans κ.2.preBeth_ord)
+    (@IsGrothendieckUniverse.eq_vonNeumann_ord_card_of_omega_mem U.val U.property.1
+        U.property.2).symm
+  right_inv κ := Subtype.ext ((card_vonNeumann κ.val.ord).trans κ.property.preBeth_ord)
 
 /-- Definitional characterization of `ZFSet.grothendieckUniverseInaccessibleEquiv`. -/
 theorem grothendieckUniverseInaccessibleEquiv_def :
     grothendieckUniverseInaccessibleEquiv.{u} =
       { toFun := fun U ↦
-          ⟨U.1.card, @IsGrothendieckUniverse.isInaccessible_card_of_omega_mem U.1 U.2.1 U.2.2⟩
+          ⟨U.val.card, @IsGrothendieckUniverse.isInaccessible_card_of_omega_mem U.val U.property.1
+              U.property.2⟩
         invFun := fun κ ↦
-          ⟨V_ κ.1.ord, κ.2.isGrothendieckUniverse_vonNeumann_ord, κ.2.omega_mem_vonNeumann_ord⟩
+          ⟨V_ κ.val.ord, κ.property.isGrothendieckUniverse_vonNeumann_ord,
+              κ.property.omega_mem_vonNeumann_ord⟩
         left_inv := fun U ↦ Subtype.ext
-          (@IsGrothendieckUniverse.eq_vonNeumann_ord_card_of_omega_mem U.1 U.2.1 U.2.2).symm
-        right_inv := fun κ ↦ Subtype.ext ((card_vonNeumann κ.1.ord).trans κ.2.preBeth_ord) } := by
+          (@IsGrothendieckUniverse.eq_vonNeumann_ord_card_of_omega_mem U.val U.property.1
+              U.property.2).symm
+        right_inv := fun κ ↦ Subtype.ext
+            ((card_vonNeumann κ.val.ord).trans κ.property.preBeth_ord) } := by
   rfl
 
 /-- Evaluating `grothendieckUniverseInaccessibleEquiv` at `U` yields `U.1.card` in the subtype of
@@ -591,7 +597,8 @@ strongly inaccessible cardinals. -/
 theorem grothendieckUniverseInaccessibleEquiv_apply
     (U : {U : ZFSet.{u} // IsGrothendieckUniverse U ∧ ZFSet.omega.{u} ∈ U}) :
     grothendieckUniverseInaccessibleEquiv U =
-      ⟨U.1.card, @IsGrothendieckUniverse.isInaccessible_card_of_omega_mem U.1 U.2.1 U.2.2⟩ := by
+      ⟨U.val.card, @IsGrothendieckUniverse.isInaccessible_card_of_omega_mem U.val U.property.1
+          U.property.2⟩ := by
   rfl
 
 /-- Evaluating `grothendieckUniverseInaccessibleEquiv.symm` at `κ` yields `V_ κ.1.ord` in the
@@ -599,21 +606,22 @@ subtype of Grothendieck universes containing `ZFSet.omega`. -/
 theorem grothendieckUniverseInaccessibleEquiv_symm_apply
     (κ : {κ : Cardinal.{u} // Cardinal.IsInaccessible κ}) :
     grothendieckUniverseInaccessibleEquiv.symm κ =
-      ⟨V_ κ.1.ord, κ.2.isGrothendieckUniverse_vonNeumann_ord, κ.2.omega_mem_vonNeumann_ord⟩ := by
+      ⟨V_ κ.val.ord, κ.property.isGrothendieckUniverse_vonNeumann_ord,
+          κ.property.omega_mem_vonNeumann_ord⟩ := by
   rfl
 
 /-- Forward evaluation of `grothendieckUniverseInaccessibleEquiv` coerced to `Cardinal`. -/
 @[simp, grind =]
 theorem grothendieckUniverseInaccessibleEquiv_apply_coe
     (U : {U : ZFSet.{u} // IsGrothendieckUniverse U ∧ ZFSet.omega.{u} ∈ U}) :
-    (grothendieckUniverseInaccessibleEquiv U : Cardinal.{u}) = U.1.card := by
+    (grothendieckUniverseInaccessibleEquiv U : Cardinal.{u}) = U.val.card := by
   rfl
 
 /-- Inverse evaluation of `grothendieckUniverseInaccessibleEquiv` coerced to `ZFSet`. -/
 @[simp, grind =]
 theorem grothendieckUniverseInaccessibleEquiv_symm_apply_coe
     (κ : {κ : Cardinal.{u} // Cardinal.IsInaccessible κ}) :
-    (grothendieckUniverseInaccessibleEquiv.symm κ : ZFSet.{u}) = V_ κ.1.ord := by
+    (grothendieckUniverseInaccessibleEquiv.symm κ : ZFSet.{u}) = V_ κ.val.ord := by
   rfl
 
 /-- Stage `V_ ω` is nonempty since `∅ ∈ V_ ω`. -/
@@ -769,8 +777,9 @@ theorem mostowskiCollapseSet_zfset_mem_eq_vonNeumann_univ :
     have hsmall : Small.{u} z := by
       refine Cardinal.small_of_lift_mk_le_lift (c := c) ?_
       rw [Cardinal.lift_id'.{u, u + 2}, cardinalMk_coe_sort, hc, Cardinal.lift_lift]
-    have hall : ∀ w : z, ∃ x : ZFSet.{u}, ulift.{u} x = w.1 := fun w ↦
-      ih w.1 w.2 ((isTransitive_vonNeumann (Ordinal.univ.{u, u + 1})).mem_trans w.2 hz)
+    have hall : ∀ w : z, ∃ x : ZFSet.{u}, ulift.{u} x = w.val := fun w ↦
+      ih w.val w.property ((isTransitive_vonNeumann (Ordinal.univ.{u, u +
+          1})).mem_trans w.property hz)
     choose g hg using hall
     refine ⟨ZFSet.range g, ?_⟩
     ext w
@@ -779,7 +788,7 @@ theorem mostowskiCollapseSet_zfset_mem_eq_vonNeumann_univ :
     · rintro ⟨a, ha, rfl⟩
       obtain ⟨y, rfl⟩ := mem_range.1 ha
       rw [hg y]
-      exact y.2
+      exact y.property
     · intro hw
       exact ⟨g (⟨w, hw⟩ : z), mem_range_self (⟨w, hw⟩ : z), hg (⟨w, hw⟩ : z)⟩
 
@@ -853,20 +862,21 @@ noncomputable def uliftRelIso :
     ((· ∈ ·) : ZFSet.{u} → ZFSet.{u} → Prop) ≃r
       Subrel (· ∈ ·) (· ∈ V_ (Ordinal.univ.{u, u + 1})) where
   toFun x := ⟨ulift.{u} x, ulift_mem_vonNeumann_univ x⟩
-  invFun y := (mem_vonNeumann_univ_iff_exists_ulift.mp y.2).choose
+  invFun y := (mem_vonNeumann_univ_iff_exists_ulift.mp y.property).choose
   left_inv x := ulift_injective
     (mem_vonNeumann_univ_iff_exists_ulift.mp (ulift_mem_vonNeumann_univ x)).choose_spec
-  right_inv y := Subtype.ext (mem_vonNeumann_univ_iff_exists_ulift.mp y.2).choose_spec
+  right_inv y := Subtype.ext (mem_vonNeumann_univ_iff_exists_ulift.mp y.property).choose_spec
   map_rel_iff' := ulift_mem_ulift_iff
 
 /-- Definitional characterization of `ZFSet.uliftRelIso`. -/
 theorem uliftRelIso_def :
     uliftRelIso.{u} =
       { toFun := fun x ↦ ⟨ulift.{u} x, ulift_mem_vonNeumann_univ x⟩
-        invFun := fun y ↦ (mem_vonNeumann_univ_iff_exists_ulift.mp y.2).choose
+        invFun := fun y ↦ (mem_vonNeumann_univ_iff_exists_ulift.mp y.property).choose
         left_inv := fun x ↦ ulift_injective
           (mem_vonNeumann_univ_iff_exists_ulift.mp (ulift_mem_vonNeumann_univ x)).choose_spec
-        right_inv := fun y ↦ Subtype.ext (mem_vonNeumann_univ_iff_exists_ulift.mp y.2).choose_spec
+        right_inv := fun y ↦ Subtype.ext
+            (mem_vonNeumann_univ_iff_exists_ulift.mp y.property).choose_spec
         map_rel_iff' := ulift_mem_ulift_iff } := by
   rfl
 
@@ -884,7 +894,7 @@ theorem uliftRelIso_apply_coe (x : ZFSet.{u}) :
 /-- Applying `ZFSet.ulift` to `uliftRelIso.symm y` recovers `y.1`. -/
 @[simp, grind =]
 theorem ulift_uliftRelIso_symm (y : V_ (Ordinal.univ.{u, u + 1})) :
-    ulift.{u} (uliftRelIso.{u}.symm y) = y.1 := by
+    ulift.{u} (uliftRelIso.{u}.symm y) = y.val := by
   rw [← uliftRelIso_apply_coe, RelIso.apply_symm_apply]
 
 /-- Inverse evaluation of `ZFSet.uliftRelIso` on a lifted ZFC set. -/

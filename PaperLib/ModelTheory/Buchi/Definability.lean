@@ -40,6 +40,11 @@ for base-$p$ Büchi arithmetic, and concrete positive/negative witnesses.
   `realize_digitEqFormula_two_five_four_one`, `not_realize_digitEqFormula_two_five_four_zero`,
   `realize_dfaExistsForallFormula_vpDFA_three_six_three`, `isPRecognizable_powers_set`,
   `definable_buchi_powers`, `not_isPRecognizable_pow_graph`, `not_definable_buchi_pow_graph`.
+
+## References
+
+* Konstantin Kovalyov, *Axiomatization of Büchi arithmetic*, arXiv:2411.03043 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1118,7 +1123,7 @@ section BuchiBruyere
 private lemma realize_subst_natCast_elim {p k : ℕ} (S : Set ℕ)
     (φ : Language.buchi.Formula (S ⊕ Fin k)) (v : Fin k → ℕ) :
     let tf : S ⊕ Fin k → Language.buchi.Term (Fin k) :=
-      Sum.elim (fun a ↦ (a.1 : Language.buchi.Term (Fin k))) Term.var
+      Sum.elim (fun a ↦ (a.val : Language.buchi.Term (Fin k))) Term.var
     @Formula.Realize Language.buchi ℕ (buchiStructureNat p) (Fin k) (φ.subst tf) v ↔
       @Formula.Realize Language.buchi ℕ (buchiStructureNat p) (S ⊕ Fin k) φ
         (Sum.elim Subtype.val v) := by
@@ -1137,7 +1142,7 @@ theorem definable_buchi_iff_definable_empty (S : Set ℕ) (p : ℕ) {k : ℕ} (A
   refine ⟨fun hS ↦ ?_, fun hE ↦ Set.Definable.mono hE (Set.empty_subset S)⟩
   rw [Set.definable_iff_exists_formula_sum] at hS; obtain ⟨φ, rfl⟩ := hS
   rw [Set.empty_definable_iff]
-  exact ⟨φ.subst (Sum.elim (fun a ↦ (a.1 : Language.buchi.Term (Fin k))) Term.var),
+  exact ⟨φ.subst (Sum.elim (fun a ↦ (a.val : Language.buchi.Term (Fin k))) Term.var),
     by ext v; exact (realize_subst_natCast_elim S φ v).symm⟩
 
 /-- **Büchi–Bruyère theorem** ($\emptyset$-definable form, `2 ≤ p`): a subset of `Fin k → ℕ` is

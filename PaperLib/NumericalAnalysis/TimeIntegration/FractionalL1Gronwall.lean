@@ -42,6 +42,12 @@ difference operator `l1CaputoDiff` and complementary kernels `l1CompKernelP` and
   `NumericalAnalysis.not_l1_gronwall_kernel_G_without_psi_nonneg`,
   `NumericalAnalysis.not_l1_gronwall_kernel_G_zero_base`: concrete non-vacuity and sharpness
   witnesses.
+
+## References
+
+* Dakang Cen, Caixia Ou, Seakweng Vong, Zhibo Wang, *Some new numerical schemes for delay
+  sub-diffusion equations via the idea of symmetry*, arXiv:2609.33406 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -199,8 +205,7 @@ private lemma integral_sub_rpow_mul_mittagLeffler_self {β μ T : ℝ} (hβ0 : 0
     have hbeta_int : IntervalIntegrable
         (fun u : ℝ ↦ u ^ (β * ((n : ℝ) + 1) - 1) * (1 - u) ^ (-β)) volume 0 1 := by
       simpa only [show (1 - β) - 1 = -β by ring] using
-        TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow hbn1 h1β ⟨le_rfl, zero_le_one⟩
-          ⟨zero_le_one, le_rfl⟩
+        TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow hbn1 h1β
     have hcov : ∀ u ∈ Set.Ioc (0 : ℝ) 1,
         term n (T * u) = (μ ^ (n + 1) * T ^ (β * n - 1) / Real.Gamma (β * ((n : ℝ) + 1))) *
           (u ^ (β * ((n : ℝ) + 1) - 1) * (1 - u) ^ (-β)) := fun u hu ↦ by

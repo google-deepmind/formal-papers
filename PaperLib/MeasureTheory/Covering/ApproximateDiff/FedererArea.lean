@@ -40,6 +40,12 @@ redefinition theorem for maps failing Lusin's condition (N):
 * `MeasureTheory.integrableOn_abs_det_approxDeriv_smul_iff`
 * `MeasureTheory.integral_comp_abs_det_approxDeriv_smul_eq_integral_encard_toReal_smul`
 * `MeasureTheory.exists_null_redefine_satisfiesLusinN`
+
+## References
+
+* Paweł Goldstein, Zofia Grochulska, Piotr Hajłasz, *Constructing diffeomorphisms and
+  homeomorphisms with prescribed derivative*, arXiv:2312.13078 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -841,8 +847,8 @@ theorem integral_comp_abs_det_approxDeriv_smul_eq_integral_encard_toReal_smul {n
         simp [hfy, h0]
       let P_y : Set ℕ := {p : ℕ | y ∈ B p}
       have hPy_fin : P_y.Finite := by
-        choose g_x hg_xA hg_xΦ using fun p : P_y ↦ p.2
-        have hg_inj : Injective (fun p : P_y ↦ (⟨g_x p, hg_xΦ p, hA_sub p.1 (hg_xA p)⟩ :
+        choose g_x hg_xA hg_xΦ using fun p : P_y ↦ p.property
+        have hg_inj : Injective (fun p : P_y ↦ (⟨g_x p, hg_xΦ p, hA_sub p.val (hg_xA p)⟩ :
             ↥(Φ ⁻¹' {y} ∩ U))) := fun p q hpq ↦ by
           have hgx_eq : g_x p = g_x q := congrArg Subtype.val hpq
           apply Subtype.ext

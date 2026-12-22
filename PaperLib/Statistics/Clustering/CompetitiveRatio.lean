@@ -45,6 +45,8 @@ Markov recovery.
 - F. Nielsen and R. Nock, *Generalizing Skew Jensen Divergences and Bregman Divergences With
   Comparative Convexity*, IEEE Signal Processing Letters **24** (2017), no. 8, 1123–1127,
   doi:10.1109/lsp.2017.2712195.
+* Fabian Lenzen, Lena Weis, *Tropical $k$-means clustering for phylogenetic trees*,
+  arXiv:2602.24095 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -803,7 +805,7 @@ theorem expected_lloydRun_kmeansPPCentersPMF_le (S : Finset V) (hS : S.Nonempty)
     pmfFinsetExpectation (kmeansPPCentersPMF S hS d (k - 1))
         (Fintype.piFinset fun _ : Fin ((k - 1) + 1) ↦ S)
         (fun c₀ ↦ lloydClusterLoss S d φ (lloydRun d S φ (((k - 1) + 1) ^ S.card)
-          (fun s : {s // s ∈ S} ↦ genVoronoiAssign d c₀ s.1))) ≤
+          (fun s : {s // s ∈ S} ↦ genVoronoiAssign d c₀ s.val))) ≤
       2 * (1 + σ) * (2 + Real.log k) * multiCenterLoss S d opt :=
   (pmfFinsetExpectation_mono fun c₀ _ ↦ lloydClusterLoss_lloydRun_init_le S d φ hφ c₀).trans
     (pmfFinsetExpectation_kmeansPPCentersPMF_le S hS hd opt)
@@ -872,8 +874,8 @@ theorem exists_nontrivial_lloydRun_strict_and_tie :
         clusterWCSS_centroid_le C (id : ℝ → ℝ) g'⟩
   have hcent : ∀ T : Finset ℝ, T.Nonempty → φ T = (T.card : ℝ)⁻¹ * ∑ x ∈ T, x := fun T hT ↦ by
     simpa [φ] using T.centroid_vsub_eq_smul_sum_vsub ℝ (p := id) hT (0 : ℝ)
-  let a₀ : {s // s ∈ S} → Fin 2 := fun s ↦ if s.1 = 2 then 0 else 1
-  let aTie : {s // s ∈ S} → Fin 2 := fun s ↦ if s.1 = 0 then 0 else 1
+  let a₀ : {s // s ∈ S} → Fin 2 := fun s ↦ if s.val = 2 then 0 else 1
+  let aTie : {s // s ∈ S} → Fin 2 := fun s ↦ if s.val = 0 then 0 else 1
   have hmem : ∀ x ∈ S, x = 0 ∨ x = 1 ∨ x = 2 ∨ x = 3 := fun x hx ↦ by
     simpa [S, or_assoc] using hx
   -- Step 1: Compute clusters and centroids for the non-stationary assignment `a₀`.

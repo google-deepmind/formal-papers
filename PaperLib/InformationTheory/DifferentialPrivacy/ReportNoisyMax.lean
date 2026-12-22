@@ -49,6 +49,11 @@ This module develops two foundational measure-theoretic results for pure differe
 - `InformationTheory.not_isApproxIndistinguishable_reportNoisyMaxMeasure_of_gap`,
   `InformationTheory.not_isApproxIndistinguishable_reportNoisyMaxMeasure_half`: sharpness
   counterexamples for non-monotonic Report-Noisy-Max.
+
+## References
+
+* Vladimir Dvorkin, Audun Botterud, *Differentially Private Algorithms for Synthetic Power
+  System Datasets*, arXiv:2303.11079 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

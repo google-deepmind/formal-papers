@@ -78,6 +78,12 @@ Mathlib `SimpleGraph` carriers:
 ## Formalization notes
 
 None.
+
+## References
+
+* René Brandenberg, Paul Stursberg, *Extremal solutions for Network Flow with Differential
+  Constraints -- A Generalization of Spanning Trees*, arXiv:2308.07396 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -108,16 +114,16 @@ theorem isSimpleCycleSubgraph_iff (G : SimpleGraph V) (C : G.Subgraph) :
 
 private noncomputable def subgraphCoeMapIso {C : G.Subgraph} (f : G →g H)
     (hf : Function.Injective f) : C.coe ≃g (C.map f).coe where
-  toFun v := ⟨f v.1, Set.mem_image_of_mem f v.2⟩
-  invFun w := ⟨(Set.mem_image f C.verts w.1).mp w.2 |>.choose,
-    ((Set.mem_image f C.verts w.1).mp w.2).choose_spec.1⟩
-  left_inv v := Subtype.ext (hf (((Set.mem_image f C.verts (f v.1)).mp
-    (Set.mem_image_of_mem f v.2)).choose_spec.2))
-  right_inv w := Subtype.ext (((Set.mem_image f C.verts w.1).mp w.2).choose_spec.2)
+  toFun v := ⟨f v.val, Set.mem_image_of_mem f v.property⟩
+  invFun w := ⟨(Set.mem_image f C.verts w.val).mp w.property |>.choose,
+    ((Set.mem_image f C.verts w.val).mp w.property).choose_spec.1⟩
+  left_inv v := Subtype.ext (hf (((Set.mem_image f C.verts (f v.val)).mp
+    (Set.mem_image_of_mem f v.property)).choose_spec.2))
+  right_inv w := Subtype.ext (((Set.mem_image f C.verts w.val).mp w.property).choose_spec.2)
   map_rel_iff' {a b} := by
-    change (C.map f).Adj (f a.1) (f b.1) ↔ C.Adj a.1 b.1
+    change (C.map f).Adj (f a.val) (f b.val) ↔ C.Adj a.val b.val
     rw [Subgraph.map_adj]
-    refine ⟨?_, fun h ↦ ⟨a.1, b.1, h, rfl, rfl⟩⟩
+    refine ⟨?_, fun h ↦ ⟨a.val, b.val, h, rfl, rfl⟩⟩
     rintro ⟨x, y, hxy, hx, hy⟩
     rw [← hf hx, ← hf hy]
     exact hxy
@@ -190,10 +196,10 @@ theorem IsSimpleCycleSubgraph.ncard_neighborSet_eq_two {C : G.Subgraph}
   obtain ⟨n, hn, ⟨e⟩⟩ := hC
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 3 := ⟨n - 3, by omega⟩
   have e₁ : C.coe.neighborSet ⟨v, hv⟩ ≃ (cycleGraph (m + 3)).neighborSet (e ⟨v, hv⟩) :=
-    { toFun w := ⟨e w.1, e.map_adj_iff.mpr w.2⟩
-      invFun w := ⟨e.symm w.1, e.map_adj_iff.mp (by rw [e.apply_symm_apply]; exact w.2)⟩
-      left_inv w := Subtype.ext (e.symm_apply_apply w.1)
-      right_inv w := Subtype.ext (e.apply_symm_apply w.1) }
+    { toFun w := ⟨e w.val, e.map_adj_iff.mpr w.property⟩
+      invFun w := ⟨e.symm w.val, e.map_adj_iff.mp (by rw [e.apply_symm_apply]; exact w.property)⟩
+      left_inv w := Subtype.ext (e.symm_apply_apply w.val)
+      right_inv w := Subtype.ext (e.apply_symm_apply w.val) }
   have h1 : Nat.card (C.coe.neighborSet ⟨v, hv⟩) =
       Nat.card ((cycleGraph (m + 3)).neighborSet (e ⟨v, hv⟩)) :=
     Nat.card_congr e₁
@@ -235,8 +241,8 @@ private noncomputable def toSubgraphIsoCycleGraph {u : V} (c : G.Walk u u) (hc :
     ⟨c.getVert i.val, c.mem_verts_toSubgraph.mpr (c.getVert_mem_support i.val)⟩
   have hfinj : Function.Injective f := fun i j hij ↦ by
     have hval : c.getVert i.val = c.getVert j.val := congrArg Subtype.val hij
-    exact Fin.ext (hc.getVert_injOn' (by simp only [Set.mem_ofPred_eq]; omega)
-      (by simp only [Set.mem_ofPred_eq]; omega) hval)
+    exact Fin.ext (hc.getVert_injOn' (Set.mem_Iio.mpr i.isLt)
+      (Set.mem_Iio.mpr j.isLt) hval)
   have hfsurj : Function.Surjective f := by
     rintro ⟨v, hv⟩
     rw [c.mem_verts_toSubgraph, Walk.mem_support_iff_exists_getVert] at hv
@@ -379,7 +385,7 @@ theorem IsSimpleCycleSubgraph.exists_isCycle {C : G.Subgraph}
     simp only [Subgraph.map_verts, Subgraph.verts_top, Set.mem_image, Set.mem_univ, true_and]
     refine ⟨fun ha ↦ ⟨e ⟨a, ha⟩, by simp [f]⟩, ?_⟩
     rintro ⟨i, rfl⟩
-    exact (e.symm i).2
+    exact (e.symm i).property
   · ext a b
     simp only [Subgraph.map_adj, Subgraph.top_adj, Relation.Map]
     refine ⟨fun hab ↦ ?_, ?_⟩
@@ -538,17 +544,17 @@ private lemma cycle_subgraph_eq_of_isCycle_induce {S : Set V} {n : ℕ} (hn : 3 
   have hnb : ∀ a ∈ C.verts, ∀ b ∈ S, G.Adj a b → C.Adj a b := by
     intro a ha b hb hab
     let g : C.coe.neighborSet ⟨a, ha⟩ → (G.induce S).neighborSet ⟨a, hCS ha⟩ :=
-      fun w ↦ ⟨⟨w.1.1, hCS w.1.2⟩, C.adj_sub w.2⟩
+      fun w ↦ ⟨⟨w.val.val, hCS w.val.property⟩, C.adj_sub w.property⟩
     have hginj : Function.Injective g := fun w₁ w₂ heq ↦
       Subtype.ext (Subtype.ext
-        (congrArg (fun z : (G.induce S).neighborSet ⟨a, hCS ha⟩ ↦ z.1.1) heq))
+        (congrArg (fun z : (G.induce S).neighborSet ⟨a, hCS ha⟩ ↦ z.val.val) heq))
     have hC2 : (C.coe.neighborSet ⟨a, ha⟩).ncard = 2 := by
       rw [← Nat.card_coe_set_eq, Nat.card_congr (C.coeNeighborSetEquiv ⟨a, ha⟩),
         Nat.card_coe_set_eq]
       exact hC.ncard_neighborSet_eq_two ha
     have hSfin : ((G.induce S).neighborSet ⟨a, hCS ha⟩).Finite := by
       let ψ : (G.induce S).neighborSet ⟨a, hCS ha⟩ → (cycleGraph n).neighborSet (φ ⟨a, hCS ha⟩) :=
-        fun z ↦ ⟨φ z.1, φ.map_adj_iff.mpr z.2⟩
+        fun z ↦ ⟨φ z.val, φ.map_adj_iff.mpr z.property⟩
       have hψinj : Function.Injective ψ :=
         fun z₁ z₂ h ↦ Subtype.ext (φ.injective (congrArg Subtype.val h))
       have : Finite ((G.induce S).neighborSet ⟨a, hCS ha⟩) := Finite.of_injective ψ hψinj
@@ -557,10 +563,11 @@ private lemma cycle_subgraph_eq_of_isCycle_induce {S : Set V} {n : ℕ} (hn : 3 
       obtain ⟨m, rfl⟩ : ∃ m, n = m + 3 := ⟨n - 3, by omega⟩
       let ψ : (G.induce S).neighborSet ⟨a, hCS ha⟩ ≃
           (cycleGraph (m + 3)).neighborSet (φ ⟨a, hCS ha⟩) :=
-        { toFun z := ⟨φ z.1, φ.map_adj_iff.mpr z.2⟩
-          invFun w := ⟨φ.symm w.1, φ.map_adj_iff.mp (by rw [φ.apply_symm_apply]; exact w.2)⟩
-          left_inv z := Subtype.ext (φ.symm_apply_apply z.1)
-          right_inv w := Subtype.ext (φ.apply_symm_apply w.1) }
+        { toFun z := ⟨φ z.val, φ.map_adj_iff.mpr z.property⟩
+          invFun w := ⟨φ.symm w.val, φ.map_adj_iff.mp
+              (by rw [φ.apply_symm_apply]; exact w.property)⟩
+          left_inv z := Subtype.ext (φ.symm_apply_apply z.val)
+          right_inv w := Subtype.ext (φ.apply_symm_apply w.val) }
       rw [← Nat.card_coe_set_eq, Nat.card_congr ψ, Nat.card_eq_fintype_card,
         card_neighborSet_eq_degree, cycleGraph_degree_three_le]
     have hsub : Set.range g ⊆ Set.univ := Set.subset_univ _
@@ -575,7 +582,7 @@ private lemma cycle_subgraph_eq_of_isCycle_induce {S : Set V} {n : ℕ} (hn : 3 
       rw [hrange_univ]; exact Set.mem_univ _
     obtain ⟨⟨⟨w, hwC⟩, hwa⟩, hweq⟩ := hmem
     have hwb : w = b :=
-      congrArg (fun z : (G.induce S).neighborSet ⟨a, hCS ha⟩ ↦ z.1.1) hweq
+      congrArg (fun z : (G.induce S).neighborSet ⟨a, hCS ha⟩ ↦ z.val.val) hweq
     exact hwb ▸ hwa
   have hSconn : (G.induce S).Connected := by
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
@@ -587,14 +594,14 @@ private lemma cycle_subgraph_eq_of_isCycle_induce {S : Set V} {n : ℕ} (hn : 3 
     intro w hw
     obtain ⟨a₀, ha₀⟩ := hC.nonempty_verts
     obtain ⟨p⟩ := hSconn.preconnected ⟨a₀, hCS ha₀⟩ ⟨w, hw⟩
-    suffices ∀ {x y : S} (q : (G.induce S).Walk x y), x.1 ∈ C.verts → y.1 ∈ C.verts from
+    suffices ∀ {x y : S} (q : (G.induce S).Walk x y), x.val ∈ C.verts → y.val ∈ C.verts from
       this p ha₀
     intro x y q
     induction q with
     | nil => exact id
     | @cons x z y hxz _ ih =>
       intro hxC
-      exact ih (C.edge_vert (hnb x.1 hxC z.1 z.2 hxz).symm)
+      exact ih (C.edge_vert (hnb x.val hxC z.val z.property hxz).symm)
   have hverts : C.verts = S := Set.Subset.antisymm hCS hSC
   refine ⟨hverts, fun a b ↦ ⟨fun hab ↦ ⟨hverts ▸ C.edge_vert hab, hverts ▸ C.edge_vert hab.symm,
     C.adj_sub hab⟩, fun ⟨ha, hb, hab⟩ ↦ hnb a (hverts ▸ ha) b hb hab⟩⟩
@@ -610,9 +617,9 @@ theorem IsTwoConnectedCactus.hasUniqueEdgeCycles (hG : G.IsTwoConnectedCactus) :
     exact hC₁.three_le_encard.trans (Set.encard_le_encard Set.subset_union_left)
   have hconn : (G.induce S).Connected := by
     let φ₁ : C₁.coe →g G.induce S :=
-      { toFun a := ⟨a.1, Or.inl a.2⟩, map_rel' h := C₁.adj_sub h }
+      { toFun a := ⟨a.val, Or.inl a.property⟩, map_rel' h := C₁.adj_sub h }
     let φ₂ : C₂.coe →g G.induce S :=
-      { toFun a := ⟨a.1, Or.inr a.2⟩, map_rel' h := C₂.adj_sub h }
+      { toFun a := ⟨a.val, Or.inr a.property⟩, map_rel' h := C₂.adj_sub h }
     have hne : Nonempty S := ⟨⟨u, Or.inl (C₁.edge_vert huv₁)⟩⟩
     refine ⟨fun a b ↦ ?_⟩
     have to_u : ∀ x : S, (G.induce S).Reachable x ⟨u, Or.inl (C₁.edge_vert huv₁)⟩ := by
@@ -624,8 +631,8 @@ theorem IsTwoConnectedCactus.hasUniqueEdgeCycles (hG : G.IsTwoConnectedCactus) :
     intro x
     apply not_isCutVertex_of_preconnected_induce_compl
     have huv : u ≠ v := (C₁.adj_sub huv₁).ne
-    obtain ⟨z, hz₁, hz₂, hzx⟩ : ∃ z, z ∈ C₁.verts ∧ z ∈ C₂.verts ∧ z ≠ x.1 := by
-      by_cases hxu : x.1 = u
+    obtain ⟨z, hz₁, hz₂, hzx⟩ : ∃ z, z ∈ C₁.verts ∧ z ∈ C₂.verts ∧ z ≠ x.val := by
+      by_cases hxu : x.val = u
       · exact ⟨v, C₁.edge_vert huv₁.symm, C₂.edge_vert huv₂.symm,
           fun h ↦ huv (hxu.symm.trans h.symm)⟩
       · exact ⟨u, C₁.edge_vert huv₁, C₂.edge_vert huv₂, Ne.symm hxu⟩
@@ -633,41 +640,41 @@ theorem IsTwoConnectedCactus.hasUniqueEdgeCycles (hG : G.IsTwoConnectedCactus) :
     intro a b
     have to_z : ∀ y : ↑({x}ᶜ : Set S), ((G.induce S).induce ({x}ᶜ : Set S)).Reachable y z' := by
       intro y
-      have hyx : y.1.1 ≠ x.1 := fun h ↦ y.2 (Subtype.ext h)
+      have hyx : y.val.val ≠ x.val := fun h ↦ y.property (Subtype.ext h)
       have walk_avoid : ∀ {K : G.Subgraph}, G.IsSimpleCycleSubgraph K →
-          K.verts ⊆ S → ∀ (hyK : y.1.1 ∈ K.verts) (hzK : z ∈ K.verts),
+          K.verts ⊆ S → ∀ (hyK : y.val.val ∈ K.verts) (hzK : z ∈ K.verts),
           ((G.induce S).induce ({x}ᶜ : Set S)).Reachable y z' := by
         intro K hK hKS hyK hzK
-        obtain ⟨p, hp⟩ : ∃ p : K.coe.Walk ⟨y.1.1, hyK⟩ ⟨z, hzK⟩,
-            ∀ w ∈ p.support, (w : V) ≠ x.1 := by
-          by_cases hxK : x.1 ∈ K.verts
-          · obtain ⟨p, hp⟩ := (hK.connected.preconnected ⟨y.1.1, hyK⟩ ⟨z, hzK⟩)
-              |>.exists_walk_notMem_support_of_not_isCutVertex (hK.not_isCutVertex ⟨x.1, hxK⟩)
+        obtain ⟨p, hp⟩ : ∃ p : K.coe.Walk ⟨y.val.val, hyK⟩ ⟨z, hzK⟩,
+            ∀ w ∈ p.support, (w : V) ≠ x.val := by
+          by_cases hxK : x.val ∈ K.verts
+          · obtain ⟨p, hp⟩ := (hK.connected.preconnected ⟨y.val.val, hyK⟩ ⟨z, hzK⟩)
+              |>.exists_walk_notMem_support_of_not_isCutVertex (hK.not_isCutVertex ⟨x.val, hxK⟩)
               (fun h ↦ hyx (congrArg (Subtype.val : K.verts → V) h))
               (fun h ↦ hzx (congrArg (Subtype.val : K.verts → V) h))
             exact ⟨p, fun w hw hwx ↦
-              hp (by obtain rfl : w = ⟨x.1, hxK⟩ := Subtype.ext hwx; exact hw)⟩
-          · obtain ⟨p⟩ := hK.connected.preconnected ⟨y.1.1, hyK⟩ ⟨z, hzK⟩
-            exact ⟨p, fun w _ hwx ↦ hxK (hwx ▸ w.2)⟩
+              hp (by obtain rfl : w = ⟨x.val, hxK⟩ := Subtype.ext hwx; exact hw)⟩
+          · obtain ⟨p⟩ := hK.connected.preconnected ⟨y.val.val, hyK⟩ ⟨z, hzK⟩
+            exact ⟨p, fun w _ hwx ↦ hxK (hwx ▸ w.property)⟩
         have hlift : ∀ {a₀ b₀ : K.verts} (q : K.coe.Walk a₀ b₀)
-            (ha₀ : (a₀ : V) ≠ x.1) (hb₀ : (b₀ : V) ≠ x.1),
-            (∀ w ∈ q.support, (w : V) ≠ x.1) →
+            (ha₀ : (a₀ : V) ≠ x.val) (hb₀ : (b₀ : V) ≠ x.val),
+            (∀ w ∈ q.support, (w : V) ≠ x.val) →
             ((G.induce S).induce ({x}ᶜ : Set S)).Walk
-              ⟨⟨a₀.1, hKS a₀.2⟩, fun h ↦ ha₀ (congrArg Subtype.val h)⟩
-              ⟨⟨b₀.1, hKS b₀.2⟩, fun h ↦ hb₀ (congrArg Subtype.val h)⟩ := by
+              ⟨⟨a₀.val, hKS a₀.property⟩, fun h ↦ ha₀ (congrArg Subtype.val h)⟩
+              ⟨⟨b₀.val, hKS b₀.property⟩, fun h ↦ hb₀ (congrArg Subtype.val h)⟩ := by
           intro a₀ b₀ q ha₀ hb₀ hq
           induction q with
           | nil => exact Walk.nil
           | @cons a₀ c₀ b₀ hac₀ q' ih =>
-            have hc₀ : (c₀ : V) ≠ x.1 :=
+            have hc₀ : (c₀ : V) ≠ x.val :=
               hq c₀ (List.mem_cons_of_mem _ (Walk.start_mem_support _))
             have hadj : ((G.induce S).induce ({x}ᶜ : Set S)).Adj
-                ⟨⟨a₀.1, hKS a₀.2⟩, fun h ↦ ha₀ (congrArg Subtype.val h)⟩
-                ⟨⟨c₀.1, hKS c₀.2⟩, fun h ↦ hc₀ (congrArg Subtype.val h)⟩ :=
+                ⟨⟨a₀.val, hKS a₀.property⟩, fun h ↦ ha₀ (congrArg Subtype.val h)⟩
+                ⟨⟨c₀.val, hKS c₀.property⟩, fun h ↦ hc₀ (congrArg Subtype.val h)⟩ :=
               K.adj_sub hac₀
             exact Walk.cons hadj (ih hc₀ hb₀ fun w hw ↦ hq w (List.mem_cons_of_mem _ hw))
         exact ⟨hlift p hyx hzx hp⟩
-      rcases y.1.2 with hy₁ | hy₂
+      rcases y.val.property with hy₁ | hy₂
       · exact walk_avoid hC₁ Set.subset_union_left hy₁ hz₁
       · exact walk_avoid hC₂ Set.subset_union_right hy₂ hz₂
     exact (to_z a).trans (to_z b).symm
@@ -1249,12 +1256,12 @@ private def cycleGraphComplIsoPathGraph (m : ℕ) (v : Fin (m + 3)) :
     rw [add_sub_cancel_left]
     simp
   refine ⟨⟨toFun, invFun, hleft, hright⟩, fun {a b} ↦ ?_⟩
-  change (pathGraph (m + 2)).Adj (toFun a) (toFun b) ↔ (cycleGraph (m + 3)).Adj a.1 b.1
+  change (pathGraph (m + 2)).Adj (toFun a) (toFun b) ↔ (cycleGraph (m + 3)).Adj a.val b.val
   rw [cycleGraph_adj, pathGraph_adj]
-  have ha_pos : 0 < (a.1 - v).val := by
-    by_contra h0; exact a.2 (sub_eq_zero.mp (Fin.ext (by simp only [Fin.val_zero]; omega)))
-  have hb_pos : 0 < (b.1 - v).val := by
-    by_contra h0; exact b.2 (sub_eq_zero.mp (Fin.ext (by simp only [Fin.val_zero]; omega)))
+  have ha_pos : 0 < (a.val - v).val := by
+    by_contra h0; exact a.property (sub_eq_zero.mp (Fin.ext (by simp only [Fin.val_zero]; omega)))
+  have hb_pos : 0 < (b.val - v).val := by
+    by_contra h0; exact b.property (sub_eq_zero.mp (Fin.ext (by simp only [Fin.val_zero]; omega)))
   have hsub_iff : ∀ x y : Fin (m + 3), 0 < (x - v).val → 0 < (y - v).val →
       (x - y = 1 ↔ (y - v).val - 1 + 1 = (x - v).val - 1) := by
     intro x y hx hy
@@ -1267,7 +1274,7 @@ private def cycleGraphComplIsoPathGraph (m : ℕ) (v : Fin (m + 3)) :
     · rw [Nat.mod_eq_of_lt hlt]; omega
     · have heq : (y - v).val + 1 = m + 3 := by have := (y - v).isLt; omega
       rw [heq, Nat.mod_self]; omega
-  rw [hsub_iff a.1 b.1 ha_pos hb_pos, hsub_iff b.1 a.1 hb_pos ha_pos, or_comm]
+  rw [hsub_iff a.val b.val ha_pos hb_pos, hsub_iff b.val a.val hb_pos ha_pos, or_comm]
 
 private lemma isAcyclic_induce_compl_cycleGraph (n : ℕ) (hn : 3 ≤ n) (v : Fin n) :
     ((cycleGraph n).induce {y : Fin n | y ≠ v}).IsAcyclic := by
@@ -1285,7 +1292,7 @@ theorem IsCactus.isTwoConnectedCactus [Finite V] (hG : G.IsCactus) :
   have h3B : (3 : ℕ∞) ≤ B.encard := by
     rw [← ENat.card_coe_set_eq]
     refine hS.add_one_le_card.trans (ENat.card_le_card_of_injective
-      (f := fun x : S ↦ (⟨x.1, hSB x.2⟩ : B)) ?_)
+      (f := fun x : S ↦ (⟨x.val, hSB x.property⟩ : B)) ?_)
     intro x y hxy
     exact Subtype.ext (congrArg (Subtype.val : B → V) hxy)
   have hB_cyc : G.IsCycleBlock B := by
@@ -1304,16 +1311,17 @@ theorem IsCactus.isTwoConnectedCactus [Finite V] (hG : G.IsCactus) :
     by_contra hxS
     let y₀ := e ⟨x, hxB⟩
     let emb : G.induce S ↪g (cycleGraph n).induce {y : Fin n | y ≠ y₀} :=
-      { toFun z := ⟨e ⟨z.1, hSB z.2⟩, fun heq ↦ hxS (by
-          have hzx : (⟨z.1, hSB z.2⟩ : B) = ⟨x, hxB⟩ := e.injective heq
-          have hval : z.1 = x := congrArg (Subtype.val : B → V) hzx
-          exact hval ▸ z.2)⟩
+      { toFun z := ⟨e ⟨z.val, hSB z.property⟩, fun heq ↦ hxS (by
+          have hzx : (⟨z.val, hSB z.property⟩ : B) = ⟨x, hxB⟩ := e.injective heq
+          have hval : z.val = x := congrArg (Subtype.val : B → V) hzx
+          exact hval ▸ z.property)⟩
         inj' z₁ z₂ heq := Subtype.ext (by
-          have h1 : (⟨z₁.1, hSB z₁.2⟩ : B) = ⟨z₂.1, hSB z₂.2⟩ :=
+          have h1 : (⟨z₁.val, hSB z₁.property⟩ : B) = ⟨z₂.val, hSB z₂.property⟩ :=
             e.injective (congrArg (Subtype.val : {y : Fin n | y ≠ y₀} → Fin n) heq)
           exact congrArg (Subtype.val : B → V) h1)
         map_rel_iff' {z₁ z₂} := by
-          change (cycleGraph n).Adj (e ⟨z₁.1, hSB z₁.2⟩) (e ⟨z₂.1, hSB z₂.2⟩) ↔ G.Adj z₁.1 z₂.1
+          change (cycleGraph n).Adj (e ⟨z₁.val, hSB z₁.property⟩)
+              (e ⟨z₂.val, hSB z₂.property⟩) ↔ G.Adj z₁.val z₂.val
           exact e.map_adj_iff }
     have hS_acyc : (G.induce S).IsAcyclic :=
       (isAcyclic_induce_compl_cycleGraph n hn y₀).embedding emb

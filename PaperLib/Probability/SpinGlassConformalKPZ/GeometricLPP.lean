@@ -26,6 +26,11 @@ the deterministic path-length threshold (Seppäläinen, *Markov Process. Related
   `IsIIDGeometricLPPWeights.tendsto_neg_log_prob_ge_shape_add`.
 - Product-space specialization & sub-threshold vanishing:
   `exists_intendedDomain_geometricLPP_ldp`, `geometricLPPRate_eq_zero_of_add_lt`.
+
+## References
+
+* Kai-Chun Chen, I-Hsiang Wang, *On the Information Velocity over a Tandem of Erasure Channels*,
+  arXiv:2604.13588 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -484,17 +489,17 @@ theorem geometricLPPRate_eq_zero_of_add_lt {ε γ δ : ℝ}
             (1 : ℝ) ≤ finGridGeometricWeights g
               (cornerUpRightPath M k i).1 (cornerUpRightPath M k i).2 := fun i ↦ by
           rw [cornerUpRightPath_def]
-          by_cases hi : i.1 < M - 1
+          by_cases hi : i.val < M - 1
           · simp only [hi, ↓reduceIte]
-            have hm' : i.1 + 1 - 1 < M := by omega
+            have hm' : i.val + 1 - 1 < M := by omega
             have hn' : 1 - 1 < k := by omega
             rw [finGridGeometricWeights_of_lt g hm' hn']
-            linarith [Nat.cast_nonneg (α := ℝ) (g (⟨i.1 + 1 - 1, hm'⟩, ⟨1 - 1, hn'⟩))]
+            linarith [Nat.cast_nonneg (α := ℝ) (g (⟨i.val + 1 - 1, hm'⟩, ⟨1 - 1, hn'⟩))]
           · simp only [hi, ↓reduceIte]
             have hm' : M - 1 < M := by omega
-            have hn' : i.1 - (M - 1) + 1 - 1 < k := by omega
+            have hn' : i.val - (M - 1) + 1 - 1 < k := by omega
             rw [finGridGeometricWeights_of_lt g hm' hn']
-            linarith [Nat.cast_nonneg (α := ℝ) (g (⟨M - 1, hm'⟩, ⟨i.1 - (M - 1) + 1 - 1, hn'⟩))]
+            linarith [Nat.cast_nonneg (α := ℝ) (g (⟨M - 1, hm'⟩, ⟨i.val - (M - 1) + 1 - 1, hn'⟩))]
         calc ((M + k - 1 : ℕ) : ℝ) = ∑ _i : Fin (M + k - 1), (1 : ℝ) := by simp
           _ ≤ ∑ i : Fin (M + k - 1), finGridGeometricWeights g
                 (cornerUpRightPath M k i).1 (cornerUpRightPath M k i).2 :=

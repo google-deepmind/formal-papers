@@ -28,6 +28,11 @@ University Press, 1995, §§1.4, 2.2–2.3, 3.1–3.3.
   `LabeledGraph.vertexFollowerSet`, `LabeledGraph.vertexPredecessorSet`,
   `LabeledGraph.IsFollowerSeparated`, `LabeledGraph.IsPredecessorSeparated`,
   `SymbolicDynamics.FullShift.twoSidedWordFollowerSet`, `SymbolicDynamics.FullShift.evenShiftGraph`.
+
+## References
+
+* Klaus Thomsen, *On the future cover of a sofic shift*, arXiv:2512.01368 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -126,7 +131,7 @@ theorem single_def (G : LabeledGraph V E A) (e : E) :
 /-- Concatenation of compatible walks of lengths `m` and `n`. -/
 def append {m n : ℕ} (w₁ : G.Walk m) (w₂ : G.Walk n)
     (h : ∀ (hm : 0 < m) (hn : 0 < n), w₁.tgt hm = w₂.src hn) : G.Walk (m + n) where
-  edges i := if hi : i.1 < m then w₁.edges ⟨i.1, hi⟩ else w₂.edges ⟨i.1 - m, by omega⟩
+  edges i := if hi : i.val < m then w₁.edges ⟨i.val, hi⟩ else w₂.edges ⟨i.val - m, by omega⟩
   adj i hi := by
     by_cases h1 : i + 1 < m
     · simp only [show i < m by omega, h1, ↓reduceDIte]; exact w₁.adj i h1
@@ -138,7 +143,8 @@ def append {m n : ℕ} (w₁ : G.Walk m) (w₂ : G.Walk n)
         simpa [show i + 1 - m = i - m + 1 by omega] using w₂.adj (i - m) (by omega)
 theorem append_def {m n : ℕ} (w₁ : G.Walk m) (w₂ : G.Walk n)
     (h : ∀ (hm : 0 < m) (hn : 0 < n), w₁.tgt hm = w₂.src hn) : (w₁.append w₂ h).edges =
-      fun i ↦ if hi : i.1 < m then w₁.edges ⟨i.1, hi⟩ else w₂.edges ⟨i.1 - m, by omega⟩ := by rfl
+      fun i ↦ if hi : i.val < m then w₁.edges ⟨i.val, hi⟩ else w₂.edges ⟨i.val - m, by omega⟩ :=
+          by rfl
 @[simp, grind =] theorem label_append {m n : ℕ} (w₁ : G.Walk m) (w₂ : G.Walk n)
     (h : ∀ (hm : 0 < m) (hn : 0 < n), w₁.tgt hm = w₂.src hn) :
     (w₁.append w₂ h).label = w₁.label ++ w₂.label := by
@@ -149,18 +155,19 @@ theorem append_def {m n : ℕ} (w₁ : G.Walk m) (w₂ : G.Walk n)
     simp [append_def, not_lt.mpr him]
 /-- Prefix subwalk of length `k ≤ n`. -/
 def take {n : ℕ} (k : ℕ) (hk : k ≤ n) (w : G.Walk n) : G.Walk k :=
-  ⟨fun i ↦ w.edges ⟨i.1, Nat.lt_of_lt_of_le i.2 hk⟩, fun i hi ↦ w.adj i (Nat.lt_of_lt_of_le hi hk)⟩
+  ⟨fun i ↦ w.edges ⟨i.val, Nat.lt_of_lt_of_le i.isLt hk⟩, fun i hi ↦ w.adj i
+      (Nat.lt_of_lt_of_le hi hk)⟩
 theorem take_def {n : ℕ} (k : ℕ) (hk : k ≤ n) (w : G.Walk n) :
-    (w.take k hk).edges = fun i ↦ w.edges ⟨i.1, Nat.lt_of_lt_of_le i.2 hk⟩ := by rfl
+    (w.take k hk).edges = fun i ↦ w.edges ⟨i.val, Nat.lt_of_lt_of_le i.isLt hk⟩ := by rfl
 @[simp, grind =] theorem label_take {n : ℕ} (k : ℕ) (hk : k ≤ n) (w : G.Walk n) :
     (w.take k hk).label = w.label.take k :=
   List.ext_getElem (by simp [hk]) fun _ _ _ ↦ by simp [take_def]
 /-- Suffix subwalk obtained by dropping the first `k ≤ n` edges. -/
 def drop {n : ℕ} (k : ℕ) (hk : k ≤ n) (w : G.Walk n) : G.Walk (n - k) :=
-  ⟨fun i ↦ w.edges ⟨k + i.1, by omega⟩,
+  ⟨fun i ↦ w.edges ⟨k + i.val, by omega⟩,
     fun i _ ↦ by simpa [Nat.add_assoc] using w.adj (k + i) (by omega)⟩
 theorem drop_def {n : ℕ} (k : ℕ) (hk : k ≤ n) (w : G.Walk n) :
-    (w.drop k hk).edges = fun i ↦ w.edges ⟨k + i.1, by omega⟩ := by rfl
+    (w.drop k hk).edges = fun i ↦ w.edges ⟨k + i.val, by omega⟩ := by rfl
 @[simp, grind =] theorem label_drop {n : ℕ} (k : ℕ) (hk : k ≤ n) (w : G.Walk n) :
     (w.drop k hk).label = w.label.drop k :=
   List.ext_getElem (by simp) fun _ _ _ ↦ by simp [drop_def]
@@ -446,55 +453,55 @@ theorem oneSidedShift_isOfFiniteType (G : LabeledGraph V E A) [Finite E] [Inhabi
 /-- Finite walk extracted from `z ∈ G.edgeShift` starting at coordinate `a : ℤ`. -/
 def Walk.ofEdgeShift {G : LabeledGraph V E A} {z : ℤ → E} (hz : z ∈ G.edgeShift)
     (a : ℤ) (n : ℕ) : G.Walk n :=
-  ⟨fun i ↦ z (a + (i.1 : ℤ)),
+  ⟨fun i ↦ z (a + (i.val : ℤ)),
     fun i _ ↦ by simpa [Int.add_assoc] using mem_edgeShift_iff.mp hz (a + (i : ℤ))⟩
 theorem Walk.ofEdgeShift_def {G : LabeledGraph V E A} {z : ℤ → E} (hz : z ∈ G.edgeShift)
-    (a : ℤ) (n : ℕ) : (Walk.ofEdgeShift hz a n).edges = fun i ↦ z (a + (i.1 : ℤ)) := by rfl
+    (a : ℤ) (n : ℕ) : (Walk.ofEdgeShift hz a n).edges = fun i ↦ z (a + (i.val : ℤ)) := by rfl
 @[simp, grind =] theorem Walk.edges_ofEdgeShift {G : LabeledGraph V E A} {z : ℤ → E}
     (hz : z ∈ G.edgeShift) (a : ℤ) (n : ℕ) (i : Fin n) :
-    (Walk.ofEdgeShift hz a n).edges i = z (a + (i.1 : ℤ)) := by rfl
+    (Walk.ofEdgeShift hz a n).edges i = z (a + (i.val : ℤ)) := by rfl
 /-- Finite prefix walk extracted from `γ ∈ G.oneSidedShift`. -/
 def Walk.ofOneSidedShift {G : LabeledGraph V E A} {γ : ℕ → E} (hγ : γ ∈ G.oneSidedShift)
-    (n : ℕ) : G.Walk n := ⟨fun i ↦ γ i.1, fun i _ ↦ mem_oneSidedShift_iff.mp hγ i⟩
+    (n : ℕ) : G.Walk n := ⟨fun i ↦ γ i.val, fun i _ ↦ mem_oneSidedShift_iff.mp hγ i⟩
 theorem Walk.ofOneSidedShift_def {G : LabeledGraph V E A} {γ : ℕ → E} (hγ : γ ∈ G.oneSidedShift)
-    (n : ℕ) : (Walk.ofOneSidedShift hγ n).edges = fun i ↦ γ i.1 := by rfl
+    (n : ℕ) : (Walk.ofOneSidedShift hγ n).edges = fun i ↦ γ i.val := by rfl
 @[simp, grind =] theorem Walk.edges_ofOneSidedShift {G : LabeledGraph V E A} {γ : ℕ → E}
     (hγ : γ ∈ G.oneSidedShift) (n : ℕ) (i : Fin n) :
-    (Walk.ofOneSidedShift hγ n).edges i = γ i.1 := by rfl
+    (Walk.ofOneSidedShift hγ n).edges i = γ i.val := by rfl
 section PresentedShift
 variable [Finite E] [TopologicalSpace A] [T2Space A]
 /-- The **two-sided subshift presented by `G`** via the `1`-block label code on `G.edgeShift`. -/
 def presentedShift (G : LabeledGraph V E A) : Subshift A ℤ :=
-  G.edgeShift.imageOfMorphism (fun x ↦ oneBlockCode G.label x.1)
-    ((continuous_oneBlockCode_of_discrete G.label).comp continuous_subtype_val)
-    (isShiftEquivariant_iff.mpr fun k x ↦ oneBlockCode_shift G.label k x.1)
+  G.edgeShift.imageOfMorphism (fun x ↦ oneBlockCode G.label x.val)
+    ((continuous_oneBlockCode_of_discrete G.label).comp continuous_subtypeVal)
+    (isShiftEquivariant_iff.mpr fun k x ↦ oneBlockCode_shift G.label k x.val)
 theorem presentedShift_def (G : LabeledGraph V E A) : G.presentedShift =
-    G.edgeShift.imageOfMorphism (fun x ↦ oneBlockCode G.label x.1)
-      ((continuous_oneBlockCode_of_discrete G.label).comp continuous_subtype_val)
-      (isShiftEquivariant_iff.mpr fun k x ↦ oneBlockCode_shift G.label k x.1) := by rfl
+    G.edgeShift.imageOfMorphism (fun x ↦ oneBlockCode G.label x.val)
+      ((continuous_oneBlockCode_of_discrete G.label).comp continuous_subtypeVal)
+      (isShiftEquivariant_iff.mpr fun k x ↦ oneBlockCode_shift G.label k x.val) := by rfl
 @[simp, norm_cast] theorem coe_presentedShift (G : LabeledGraph V E A) :
     ((G.presentedShift : Subshift A ℤ) : Set (ℤ → A)) =
       oneBlockCode G.label '' (G.edgeShift : Set (ℤ → E)) := by
   rw [presentedShift_def, Subshift.coe_imageOfMorphism]
-  exact Set.ext fun _ ↦ ⟨fun ⟨x, hx⟩ ↦ ⟨x.1, x.2, hx⟩, fun ⟨x, hx, hy⟩ ↦ ⟨⟨x, hx⟩, hy⟩⟩
+  exact Set.ext fun _ ↦ ⟨fun ⟨x, hx⟩ ↦ ⟨x.val, x.property, hx⟩, fun ⟨x, hx, hy⟩ ↦ ⟨⟨x, hx⟩, hy⟩⟩
 @[simp, grind =] theorem mem_presentedShift_iff {G : LabeledGraph V E A} {y : ℤ → A} :
     y ∈ G.presentedShift ↔ ∃ x ∈ G.edgeShift, oneBlockCode G.label x = y := by
   rw [← SetLike.mem_coe, coe_presentedShift, mem_image]; simp only [SetLike.mem_coe]
 /-- The `1`-block **label factor map** `G.edgeShift → G.presentedShift`. -/
 def labelMap (G : LabeledGraph V E A) (x : G.edgeShift) : G.presentedShift :=
-  ⟨oneBlockCode G.label x.1, mem_presentedShift_iff.mpr ⟨x.1, x.2, rfl⟩⟩
+  ⟨oneBlockCode G.label x.val, mem_presentedShift_iff.mpr ⟨x.val, x.property, rfl⟩⟩
 theorem labelMap_def (G : LabeledGraph V E A) (x : G.edgeShift) :
-    (G.labelMap x : ℤ → A) = oneBlockCode G.label x.1 := by rfl
+    (G.labelMap x : ℤ → A) = oneBlockCode G.label x.val := by rfl
 @[simp, grind =] theorem coe_labelMap (G : LabeledGraph V E A) (x : G.edgeShift) :
-    ((G.labelMap x : G.presentedShift) : ℤ → A) = oneBlockCode G.label x.1 := by rfl
+    ((G.labelMap x : G.presentedShift) : ℤ → A) = oneBlockCode G.label x.val := by rfl
 @[simp] theorem coe_labelMap_apply (G : LabeledGraph V E A) (x : G.edgeShift) (n : ℤ) :
-    ((G.labelMap x : G.presentedShift) : ℤ → A) n = G.label (x.1 n) := by rfl
+    ((G.labelMap x : G.presentedShift) : ℤ → A) n = G.label (x.val n) := by rfl
 /-- `G.labelMap` is a factor map from `G.edgeShift` onto `G.presentedShift`. -/
 theorem isFactorMap_labelMap (G : LabeledGraph V E A) :
     G.edgeShift.IsFactorMap G.presentedShift G.labelMap :=
-  ⟨⟨((continuous_oneBlockCode_of_discrete G.label).comp continuous_subtype_val).subtype_mk _,
-      fun k x ↦ Subtype.ext (oneBlockCode_shift G.label k x.1)⟩,
-    fun y ↦ let ⟨x, hx, hy⟩ := mem_presentedShift_iff.mp y.2; ⟨⟨x, hx⟩, Subtype.ext hy⟩⟩
+  ⟨⟨((continuous_oneBlockCode_of_discrete G.label).comp continuous_subtypeVal).subtype_mk _,
+      fun k x ↦ Subtype.ext (oneBlockCode_shift G.label k x.val)⟩,
+    fun y ↦ let ⟨x, hx, hy⟩ := mem_presentedShift_iff.mp y.property; ⟨⟨x, hx⟩, Subtype.ext hy⟩⟩
 /-- Every two-sided subshift presented by a finite labeled graph is sofic (even when `E = ∅`). -/
 theorem presentedShift_isSofic (G : LabeledGraph V E A) : G.presentedShift.IsSofic := by
   by_cases hE : Nonempty E
@@ -559,7 +566,7 @@ theorem glueRightRay_mem_edgeShift {G : LabeledGraph V E A} {z : ℤ → E} (hz 
 /-- On an essential graph, every positive-length walk extends to `G.edgeShift`. -/
 theorem IsEssential.exists_mem_edgeShift_extending_walk {G : LabeledGraph V E A}
     (hG : G.IsEssential) {n : ℕ} (w : G.Walk n) (hn : 0 < n) :
-    ∃ z ∈ G.edgeShift, ∀ i : Fin n, z (i.1 : ℤ) = w.edges i := by
+    ∃ z ∈ G.edgeShift, ∀ i : Fin n, z (i.val : ℤ) = w.edges i := by
   obtain ⟨γ, hγ, hγ0⟩ := hG.hasNoSinks.exists_mem_oneSidedShift_src_eq (w.tgt hn)
   let γ' : ℕ → E := fun k ↦ if hk : k < n then w.edges ⟨k, hk⟩ else γ (k - n)
   have hγ' : γ' ∈ G.oneSidedShift := mem_oneSidedShift_iff.mpr fun k ↦ by
@@ -571,7 +578,7 @@ theorem IsEssential.exists_mem_edgeShift_extending_walk {G : LabeledGraph V E A}
       · simp only [hk0, hk1, ↓reduceDIte]
         simpa [show k + 1 - n = k - n + 1 by omega] using mem_oneSidedShift_iff.mp hγ (k - n)
   obtain ⟨z, hz, hzγ'⟩ := hG.hasNoSources.exists_mem_edgeShift_of_mem_oneSidedShift hγ'
-  exact ⟨z, hz, fun i ↦ (hzγ' i.1).trans (by simp [γ', i.2])⟩
+  exact ⟨z, hz, fun i ↦ (hzγ' i.val).trans (by simp [γ', i.isLt])⟩
 end Shifts
 end LabeledGraph
 section InducedShiftMaps
@@ -580,48 +587,52 @@ variable {V₁ : Type u₁} {E₁ : Type v₁} {V₂ : Type u₂} {E₂ : Type v
   {G : LabeledGraph V₁ E₁ A} {H : LabeledGraph V₂ E₂ A}
 /-- Induced morphism `G.edgeShift → H.edgeShift` associated to a homomorphism `φ`. -/
 def LabeledGraphHom.edgeShiftMap (φ : LabeledGraphHom G H) (x : G.edgeShift) : H.edgeShift :=
-  ⟨oneBlockCode φ.edgeMap x.1,
-    LabeledGraph.mem_edgeShift_iff.mpr fun n ↦ by simp [LabeledGraph.mem_edgeShift_iff.mp x.2 n]⟩
+  ⟨oneBlockCode φ.edgeMap x.val,
+    LabeledGraph.mem_edgeShift_iff.mpr fun n ↦ by simp [LabeledGraph.mem_edgeShift_iff.mp
+        x.property n]⟩
 theorem LabeledGraphHom.edgeShiftMap_def (φ : LabeledGraphHom G H) (x : G.edgeShift) :
-    (φ.edgeShiftMap x).1 = oneBlockCode φ.edgeMap x.1 := by rfl
+    (φ.edgeShiftMap x).val = oneBlockCode φ.edgeMap x.val := by rfl
 @[simp, grind =] theorem LabeledGraphHom.coe_edgeShiftMap (φ : LabeledGraphHom G H)
     (x : G.edgeShift) : ((φ.edgeShiftMap x : H.edgeShift) : ℤ → E₂) =
-      oneBlockCode φ.edgeMap x.1 := by rfl
+      oneBlockCode φ.edgeMap x.val := by rfl
 @[simp] theorem LabeledGraphHom.coe_edgeShiftMap_apply (φ : LabeledGraphHom G H)
     (x : G.edgeShift) (n : ℤ) : ((φ.edgeShiftMap x : H.edgeShift) : ℤ → E₂) n =
-      φ.edgeMap (x.1 n) := by rfl
+      φ.edgeMap (x.val n) := by rfl
 /-- `φ.edgeShiftMap` is a morphism of subshifts. -/
 theorem LabeledGraphHom.isMorphism_edgeShiftMap (φ : LabeledGraphHom G H) :
     G.edgeShift.IsMorphism H.edgeShift φ.edgeShiftMap :=
-  ⟨((continuous_oneBlockCode_of_discrete φ.edgeMap).comp continuous_subtype_val).subtype_mk _,
-    fun k x ↦ Subtype.ext (oneBlockCode_shift φ.edgeMap k x.1)⟩
+  ⟨((continuous_oneBlockCode_of_discrete φ.edgeMap).comp continuous_subtypeVal).subtype_mk _,
+    fun k x ↦ Subtype.ext (oneBlockCode_shift φ.edgeMap k x.val)⟩
 /-- `φ.edgeShiftMap` intertwines `1`-block edge labelings. -/
 theorem LabeledGraphHom.oneBlockCode_label_edgeShiftMap (φ : LabeledGraphHom G H)
-    (x : G.edgeShift) : oneBlockCode H.label (φ.edgeShiftMap x).1 = oneBlockCode G.label x.1 := by
+    (x : G.edgeShift) : oneBlockCode H.label (φ.edgeShiftMap x).val =
+        oneBlockCode G.label x.val := by
   ext n; simp
 /-- Every homomorphism `G → H` induces `G.presentedShift ≤ H.presentedShift`. -/
 theorem LabeledGraphHom.presentedShift_le (φ : LabeledGraphHom G H) [Finite E₁] [Finite E₂]
     [TopologicalSpace A] [T2Space A] : G.presentedShift ≤ H.presentedShift := fun _ hy ↦ by
   obtain ⟨x, hx, rfl⟩ := LabeledGraph.mem_presentedShift_iff.mp hy
   exact LabeledGraph.mem_presentedShift_iff.mpr
-    ⟨(φ.edgeShiftMap ⟨x, hx⟩).1, (φ.edgeShiftMap ⟨x, hx⟩).2, φ.oneBlockCode_label_edgeShiftMap _⟩
+    ⟨(φ.edgeShiftMap ⟨x, hx⟩).val,
+        (φ.edgeShiftMap ⟨x, hx⟩).property, φ.oneBlockCode_label_edgeShiftMap _⟩
 /-- Topological conjugacy `G.edgeShift ≃ H.edgeShift` induced by a graph isomorphism `e`. -/
 def LabeledGraphEquiv.edgeShiftEquiv (e : LabeledGraphEquiv G H) :
     SubshiftEquiv G.edgeShift H.edgeShift :=
   SubshiftEquiv.ofEquiv
     ⟨e.toHom.edgeShiftMap, e.symm.toHom.edgeShiftMap,
-      fun x ↦ Subtype.ext <| funext fun n ↦ e.edgeEquiv.symm_apply_apply (x.1 n),
-      fun y ↦ Subtype.ext <| funext fun n ↦ e.edgeEquiv.apply_symm_apply (y.1 n)⟩
+      fun x ↦ Subtype.ext <| funext fun n ↦ e.edgeEquiv.symm_apply_apply (x.val n),
+      fun y ↦ Subtype.ext <| funext fun n ↦ e.edgeEquiv.apply_symm_apply (y.val n)⟩
     e.toHom.isMorphism_edgeShiftMap.1 e.symm.toHom.isMorphism_edgeShiftMap.1
     e.toHom.isMorphism_edgeShiftMap.2
 theorem LabeledGraphEquiv.edgeShiftEquiv_def (e : LabeledGraphEquiv G H) (x : G.edgeShift) :
     e.edgeShiftEquiv x = e.toHom.edgeShiftMap x := by rfl
 @[simp, grind =] theorem LabeledGraphEquiv.coe_edgeShiftEquiv (e : LabeledGraphEquiv G H)
     (x : G.edgeShift) : ((e.edgeShiftEquiv x : H.edgeShift) : ℤ → E₂) =
-      oneBlockCode e.edgeEquiv x.1 := by rfl
+      oneBlockCode e.edgeEquiv x.val := by rfl
 /-- `e.edgeShiftEquiv` intertwines `1`-block edge labelings. -/
 theorem LabeledGraphEquiv.oneBlockCode_label_edgeShiftEquiv (e : LabeledGraphEquiv G H)
-    (x : G.edgeShift) : oneBlockCode H.label (e.edgeShiftEquiv x).1 = oneBlockCode G.label x.1 :=
+    (x : G.edgeShift) : oneBlockCode H.label (e.edgeShiftEquiv x).val =
+        oneBlockCode G.label x.val :=
   e.toHom.oneBlockCode_label_edgeShiftMap x
 /-- Isomorphic finite labeled graphs present the exact same two-sided sofic shift. -/
 theorem LabeledGraphEquiv.presentedShift_eq (e : LabeledGraphEquiv G H) [Finite E₁] [Finite E₂]
@@ -644,17 +655,20 @@ theorem isHereditarySet_def (G : LabeledGraph V E A) (U : Set V) :
 /-- Induced subgraph of `G` on `U : Set V`, retaining edges with both endpoints in `U`. -/
 def hereditarySubgraph (G : LabeledGraph V E A) (U : Set V) :
     LabeledGraph U {e : E // G.src e ∈ U ∧ G.tgt e ∈ U} A :=
-  ⟨fun e ↦ ⟨G.src e.1, e.2.1⟩, fun e ↦ ⟨G.tgt e.1, e.2.2⟩, fun e ↦ G.label e.1⟩
+  ⟨fun e ↦ ⟨G.src e.val, e.property.1⟩, fun e ↦ ⟨G.tgt e.val, e.property.2⟩, fun e ↦ G.label e.val⟩
 theorem hereditarySubgraph_def (G : LabeledGraph V E A) (U : Set V) : G.hereditarySubgraph U =
-    ⟨fun e ↦ ⟨G.src e.1, e.2.1⟩, fun e ↦ ⟨G.tgt e.1, e.2.2⟩, fun e ↦ G.label e.1⟩ := by rfl
+    ⟨fun e ↦ ⟨G.src e.val, e.property.1⟩, fun e ↦ ⟨G.tgt e.val, e.property.2⟩, fun e ↦ G.label
+        e.val⟩ := by rfl
 @[simp, grind =] theorem coe_hereditarySubgraph_src (G : LabeledGraph V E A) (U : Set V)
-    (e : {e : E // G.src e ∈ U ∧ G.tgt e ∈ U}) : ((G.hereditarySubgraph U).src e).1 = G.src e.1 :=
+    (e : {e : E // G.src e ∈ U ∧
+        G.tgt e ∈ U}) : ((G.hereditarySubgraph U).src e).val = G.src e.val :=
   by rfl
 @[simp, grind =] theorem coe_hereditarySubgraph_tgt (G : LabeledGraph V E A) (U : Set V)
-    (e : {e : E // G.src e ∈ U ∧ G.tgt e ∈ U}) : ((G.hereditarySubgraph U).tgt e).1 = G.tgt e.1 :=
+    (e : {e : E // G.src e ∈ U ∧
+        G.tgt e ∈ U}) : ((G.hereditarySubgraph U).tgt e).val = G.tgt e.val :=
   by rfl
 @[simp, grind =] theorem hereditarySubgraph_label (G : LabeledGraph V E A) (U : Set V)
-    (e : {e : E // G.src e ∈ U ∧ G.tgt e ∈ U}) : (G.hereditarySubgraph U).label e = G.label e.1 :=
+    (e : {e : E // G.src e ∈ U ∧ G.tgt e ∈ U}) : (G.hereditarySubgraph U).label e = G.label e.val :=
   by rfl
 /-- Canonical inclusion homomorphism from `G.hereditarySubgraph U` into `G`. -/
 def hereditarySubgraphInclusion (G : LabeledGraph V E A) (U : Set V) :
@@ -666,7 +680,7 @@ theorem hereditarySubgraphInclusion_def (G : LabeledGraph V E A) (U : Set V) :
 /-- Any induced subgraph of a right-resolving graph is right-resolving. -/
 theorem IsRightResolving.hereditarySubgraph {G : LabeledGraph V E A} (hG : G.IsRightResolving)
     (U : Set V) : (G.hereditarySubgraph U).IsRightResolving :=
-  fun e₁ e₂ hs hl ↦ Subtype.ext <| hG e₁.1 e₂.1 (congrArg Subtype.val hs) hl
+  fun e₁ e₂ hs hl ↦ Subtype.ext <| hG e₁.val e₂.val (congrArg Subtype.val hs) hl
 /-- A hereditary induced subgraph of a sink-free graph has no sinks. -/
 theorem IsHereditarySet.hereditarySubgraph_hasNoSinks {G : LabeledGraph V E A} {U : Set V}
     (hU : G.IsHereditarySet U) (hG : G.HasNoSinks) : (G.hereditarySubgraph U).HasNoSinks :=
@@ -677,20 +691,20 @@ variable [TopologicalSpace E] [DiscreteTopology E]
 def trim (G : LabeledGraph V E A) :
     LabeledGraph {v : V // ∃ x ∈ G.edgeShift, G.src (x 0) = v}
       {e : E // ∃ x ∈ G.edgeShift, x 0 = e} A where
-  src e := ⟨G.src e.1, let ⟨x, hx, hx0⟩ := e.2; ⟨x, hx, hx0 ▸ rfl⟩⟩
-  tgt e := ⟨G.tgt e.1, let ⟨x, hx, hx0⟩ := e.2;
+  src e := ⟨G.src e.val, let ⟨x, hx, hx0⟩ := e.property; ⟨x, hx, hx0 ▸ rfl⟩⟩
+  tgt e := ⟨G.tgt e.val, let ⟨x, hx, hx0⟩ := e.property;
     ⟨shift 1 x, G.edgeShift.mapsTo 1 hx,
       by simpa [shift_apply] using (hx0 ▸ mem_edgeShift_iff.mp hx 0).symm⟩⟩
-  label e := G.label e.1
-theorem trim_def (G : LabeledGraph V E A) : G.trim.label = (fun e ↦ G.label e.1) ∧
-    (∀ e, (G.trim.src e).1 = G.src e.1) ∧ (∀ e, (G.trim.tgt e).1 = G.tgt e.1) := by
+  label e := G.label e.val
+theorem trim_def (G : LabeledGraph V E A) : G.trim.label = (fun e ↦ G.label e.val) ∧
+    (∀ e, (G.trim.src e).val = G.src e.val) ∧ (∀ e, (G.trim.tgt e).val = G.tgt e.val) := by
   exact ⟨rfl, fun _ ↦ rfl, fun _ ↦ rfl⟩
 @[simp, grind =] theorem coe_trim_src (G : LabeledGraph V E A)
-    (e : {e : E // ∃ x ∈ G.edgeShift, x 0 = e}) : (G.trim.src e).1 = G.src e.1 := by rfl
+    (e : {e : E // ∃ x ∈ G.edgeShift, x 0 = e}) : (G.trim.src e).val = G.src e.val := by rfl
 @[simp, grind =] theorem coe_trim_tgt (G : LabeledGraph V E A)
-    (e : {e : E // ∃ x ∈ G.edgeShift, x 0 = e}) : (G.trim.tgt e).1 = G.tgt e.1 := by rfl
+    (e : {e : E // ∃ x ∈ G.edgeShift, x 0 = e}) : (G.trim.tgt e).val = G.tgt e.val := by rfl
 @[simp, grind =] theorem trim_label (G : LabeledGraph V E A)
-    (e : {e : E // ∃ x ∈ G.edgeShift, x 0 = e}) : G.trim.label e = G.label e.1 := by rfl
+    (e : {e : E // ∃ x ∈ G.edgeShift, x 0 = e}) : G.trim.label e = G.label e.val := by rfl
 /-- Canonical inclusion homomorphism from `G.trim` into `G`. -/
 def trimInclusion (G : LabeledGraph V E A) : LabeledGraphHom G.trim G :=
   ⟨Subtype.val, Subtype.val, fun _ ↦ by rfl, fun _ ↦ by rfl, fun _ ↦ by rfl⟩
@@ -707,35 +721,35 @@ theorem trim_isEssential (G : LabeledGraph V E A) : G.trim.IsEssential := by
 /-- Trimming preserves `IsRightResolving`. -/
 theorem IsRightResolving.trim {G : LabeledGraph V E A} (hG : G.IsRightResolving) :
     G.trim.IsRightResolving :=
-  fun e₁ e₂ hs hl ↦ Subtype.ext <| hG e₁.1 e₂.1 (congrArg Subtype.val hs) hl
+  fun e₁ e₂ hs hl ↦ Subtype.ext <| hG e₁.val e₂.val (congrArg Subtype.val hs) hl
 /-- Topological conjugacy `G.trim.edgeShift ≃ G.edgeShift` induced by edge inclusion. -/
 def trimEdgeEquiv (G : LabeledGraph V E A) : SubshiftEquiv G.trim.edgeShift G.edgeShift :=
   SubshiftEquiv.ofEquiv
     ⟨G.trimInclusion.edgeShiftMap,
-      fun y ↦ ⟨fun n ↦ ⟨y.1 n, shift n y.1, G.edgeShift.mapsTo n y.2, by simp⟩,
-        mem_edgeShift_iff.mpr fun n ↦ Subtype.ext (mem_edgeShift_iff.mp y.2 n)⟩,
+      fun y ↦ ⟨fun n ↦ ⟨y.val n, shift n y.val, G.edgeShift.mapsTo n y.property, by simp⟩,
+        mem_edgeShift_iff.mpr fun n ↦ Subtype.ext (mem_edgeShift_iff.mp y.property n)⟩,
       fun _ ↦ Subtype.ext <| funext fun _ ↦ Subtype.ext rfl, fun _ ↦ Subtype.ext rfl⟩
     G.trimInclusion.isMorphism_edgeShiftMap.1
     ((continuous_pi fun n ↦
-      ((continuous_apply n).comp continuous_subtype_val).subtype_mk _).subtype_mk _)
+      ((continuous_apply n).comp continuous_subtypeVal).subtype_mk _).subtype_mk _)
     G.trimInclusion.isMorphism_edgeShiftMap.2
 theorem trimEdgeEquiv_def (G : LabeledGraph V E A) (x : G.trim.edgeShift) :
     G.trimEdgeEquiv x = G.trimInclusion.edgeShiftMap x := by rfl
 @[simp, grind =] theorem coe_trimEdgeEquiv_apply (G : LabeledGraph V E A) (x : G.trim.edgeShift)
-    (n : ℤ) : ((G.trimEdgeEquiv x : G.edgeShift) : ℤ → E) n = (x.1 n).1 := by rfl
+    (n : ℤ) : ((G.trimEdgeEquiv x : G.edgeShift) : ℤ → E) n = (x.val n).val := by rfl
 @[simp, grind =] theorem coe_trimEdgeEquiv_symm_apply (G : LabeledGraph V E A) (y : G.edgeShift)
-    (n : ℤ) : ((G.trimEdgeEquiv.symm y).1 n).1 = y.1 n := by rfl
+    (n : ℤ) : ((G.trimEdgeEquiv.symm y).val n).val = y.val n := by rfl
 /-- `G.trimEdgeEquiv` intertwines `1`-block edge labelings. -/
 theorem oneBlockCode_label_trimEdgeEquiv (G : LabeledGraph V E A) (x : G.trim.edgeShift) :
-    oneBlockCode G.label (G.trimEdgeEquiv x).1 = oneBlockCode G.trim.label x.1 :=
+    oneBlockCode G.label (G.trimEdgeEquiv x).val = oneBlockCode G.trim.label x.val :=
   G.trimInclusion.oneBlockCode_label_edgeShiftMap x
 /-- Trimming preserves the presented two-sided sofic shift. -/
 @[simp] theorem trim_presentedShift (G : LabeledGraph V E A) [Finite E] [TopologicalSpace A]
     [T2Space A] : G.trim.presentedShift = G.presentedShift := by
   ext y; rw [mem_presentedShift_iff, mem_presentedShift_iff]
-  refine ⟨fun ⟨x, hx, hy⟩ ↦ ⟨(G.trimEdgeEquiv ⟨x, hx⟩).1, (G.trimEdgeEquiv ⟨x, hx⟩).2,
+  refine ⟨fun ⟨x, hx, hy⟩ ↦ ⟨(G.trimEdgeEquiv ⟨x, hx⟩).val, (G.trimEdgeEquiv ⟨x, hx⟩).property,
       (G.oneBlockCode_label_trimEdgeEquiv ⟨x, hx⟩).trans hy⟩,
-    fun ⟨z, hz, hy⟩ ↦ ⟨(G.trimEdgeEquiv.symm ⟨z, hz⟩).1, (G.trimEdgeEquiv.symm ⟨z, hz⟩).2,
+    fun ⟨z, hz, hy⟩ ↦ ⟨(G.trimEdgeEquiv.symm ⟨z, hz⟩).val, (G.trimEdgeEquiv.symm ⟨z, hz⟩).property,
       funext fun n ↦ by
         rw [oneBlockCode_apply, trim_label, coe_trimEdgeEquiv_symm_apply]; exact congrFun hy n⟩⟩
 end Trim
@@ -748,42 +762,43 @@ section WeissPresentation
 /-- Edge-labeled graph associated to `M : Matrix Q Q ℕ` and state labeling `lbl : Q → A`. -/
 def markovGraph {Q : Type u} {A : Type w} (M : Matrix Q Q ℕ) (lbl : Q → A) :
     LabeledGraph Q {p : Q × Q // M p.1 p.2 = 1} A :=
-  ⟨fun p ↦ p.1.1, fun p ↦ p.1.2, fun p ↦ lbl p.1.1⟩
+  ⟨fun p ↦ p.val.1, fun p ↦ p.val.2, fun p ↦ lbl p.val.1⟩
 theorem markovGraph_def {Q : Type u} {A : Type w} (M : Matrix Q Q ℕ) (lbl : Q → A) :
-    markovGraph M lbl = ⟨fun p ↦ p.1.1, fun p ↦ p.1.2, fun p ↦ lbl p.1.1⟩ := by rfl
+    markovGraph M lbl = ⟨fun p ↦ p.val.1, fun p ↦ p.val.2, fun p ↦ lbl p.val.1⟩ := by rfl
 @[simp] theorem markovGraph_src {Q : Type u} {A : Type w} (M : Matrix Q Q ℕ) (lbl : Q → A)
-    (p : {p : Q × Q // M p.1 p.2 = 1}) : (markovGraph M lbl).src p = p.1.1 := by rfl
+    (p : {p : Q × Q // M p.1 p.2 = 1}) : (markovGraph M lbl).src p = p.val.1 := by rfl
 @[simp] theorem markovGraph_tgt {Q : Type u} {A : Type w} (M : Matrix Q Q ℕ) (lbl : Q → A)
-    (p : {p : Q × Q // M p.1 p.2 = 1}) : (markovGraph M lbl).tgt p = p.1.2 := by rfl
+    (p : {p : Q × Q // M p.1 p.2 = 1}) : (markovGraph M lbl).tgt p = p.val.2 := by rfl
 @[simp] theorem markovGraph_label {Q : Type u} {A : Type w} (M : Matrix Q Q ℕ) (lbl : Q → A)
-    (p : {p : Q × Q // M p.1 p.2 = 1}) : (markovGraph M lbl).label p = lbl p.1.1 := by rfl
+    (p : {p : Q × Q // M p.1 p.2 = 1}) : (markovGraph M lbl).label p = lbl p.val.1 := by rfl
 /-- Topological conjugacy between `twoSidedMarkovShift M` and `(markovGraph M lbl).edgeShift`. -/
 def markovGraphEdgeEquiv {Q : Type u} {A : Type w} [TopologicalSpace Q] [DiscreteTopology Q]
     (M : Matrix Q Q ℕ) (lbl : Q → A) :
     SubshiftEquiv (twoSidedMarkovShift M) (markovGraph M lbl).edgeShift :=
   SubshiftEquiv.ofEquiv
-    ⟨fun ω ↦ ⟨fun n ↦ ⟨(ω.1 n, ω.1 (n + 1)), mem_twoSidedMarkovShift_iff.mp ω.2 n⟩,
+    ⟨fun ω ↦ ⟨fun n ↦ ⟨(ω.val n, ω.val (n + 1)), mem_twoSidedMarkovShift_iff.mp ω.property n⟩,
         LabeledGraph.mem_edgeShift_iff.mpr fun _ ↦ rfl⟩,
-      fun ξ ↦ ⟨fun n ↦ (ξ.1 n).1.1, mem_twoSidedMarkovShift_iff.mpr fun n ↦ by
-        have hstep : (ξ.1 n).1.2 = (ξ.1 (n + 1)).1.1 := LabeledGraph.mem_edgeShift_iff.mp ξ.2 n
-        rw [← hstep]; exact (ξ.1 n).2⟩,
+      fun ξ ↦ ⟨fun n ↦ (ξ.val n).val.1, mem_twoSidedMarkovShift_iff.mpr fun n ↦ by
+        have hstep : (ξ.val n).val.2 = (ξ.val (n + 1)).val.1 :=
+            LabeledGraph.mem_edgeShift_iff.mp ξ.property n
+        rw [← hstep]; exact (ξ.val n).property⟩,
       fun _ ↦ Subtype.ext rfl,
       fun ξ ↦ Subtype.ext <| funext fun n ↦ Subtype.ext <|
-        Prod.ext rfl (LabeledGraph.mem_edgeShift_iff.mp ξ.2 n).symm⟩
-    ((continuous_pi fun n ↦ (((continuous_apply n).comp continuous_subtype_val).prodMk
-      ((continuous_apply (n + 1)).comp continuous_subtype_val)).subtype_mk _).subtype_mk _)
-    ((continuous_pi fun n ↦ continuous_fst.comp (continuous_subtype_val.comp
-      ((continuous_apply n).comp continuous_subtype_val))).subtype_mk _)
+        Prod.ext rfl (LabeledGraph.mem_edgeShift_iff.mp ξ.property n).symm⟩
+    ((continuous_pi fun n ↦ (((continuous_apply n).comp continuous_subtypeVal).prodMk
+      ((continuous_apply (n + 1)).comp continuous_subtypeVal)).subtype_mk _).subtype_mk _)
+    ((continuous_pi fun n ↦ continuous_fst.comp (continuous_subtypeVal.comp
+      ((continuous_apply n).comp continuous_subtypeVal))).subtype_mk _)
     (fun k ω ↦ Subtype.ext <| funext fun n ↦ Subtype.ext <|
-      Prod.ext rfl (congrArg ω.1 (Int.add_assoc k n 1).symm))
+      Prod.ext rfl (congrArg ω.val (Int.add_assoc k n 1).symm))
 theorem markovGraphEdgeEquiv_def {Q : Type u} {A : Type w} [TopologicalSpace Q]
     [DiscreteTopology Q] (M : Matrix Q Q ℕ) (lbl : Q → A) (ω : twoSidedMarkovShift M) (n : ℤ) :
-    ((markovGraphEdgeEquiv M lbl ω).1 n).1 = (ω.1 n, ω.1 (n + 1)) := by rfl
+    ((markovGraphEdgeEquiv M lbl ω).val n).val = (ω.val n, ω.val (n + 1)) := by rfl
 @[simp, grind =] theorem oneBlockCode_label_markovGraphEdgeEquiv {Q : Type u} {A : Type w}
     [TopologicalSpace Q] [DiscreteTopology Q] (M : Matrix Q Q ℕ) (lbl : Q → A)
     (ω : twoSidedMarkovShift M) :
-    oneBlockCode (markovGraph M lbl).label (markovGraphEdgeEquiv M lbl ω).1 =
-      oneBlockCode lbl ω.1 := by rfl
+    oneBlockCode (markovGraph M lbl).label (markovGraphEdgeEquiv M lbl ω).val =
+      oneBlockCode lbl ω.val := by rfl
 /-- **Two-Sided Weiss--Lind--Marcus Presentation Theorem**: every factor map `π : X → Y` out of a
 two-sided SFT `X` over a finite discrete alphabet `B` into a subshift `Y` over a discrete alphabet
 `A` factors through `ψ : SubshiftEquiv X G.edgeShift` for an essential finite labeled graph `G`. -/
@@ -794,15 +809,16 @@ theorem exists_labeledGraph_presentation_of_sft_factor {B : Type u} {A : Type w}
     ∃ (V E : Type u) (_ : Finite V) (_ : Finite E) (_ : TopologicalSpace E) (_ : DiscreteTopology E)
       (G : LabeledGraph V E A) (ψ : SubshiftEquiv X G.edgeShift),
       G.IsEssential ∧ G.presentedShift = Y ∧
-        ∀ x : X, oneBlockCode G.label (ψ x).1 = (π x).1 := by
+        ∀ x : X, oneBlockCode G.label (ψ x).val = (π x).val := by
   by_cases hXne : (X : Set (ℤ → B)).Nonempty
-  · obtain ⟨x₀, hx₀⟩ := hXne; have _ : Nonempty A := ⟨(π ⟨x₀, hx₀⟩).1 0⟩
+  · obtain ⟨x₀, hx₀⟩ := hXne; have _ : Nonempty A := ⟨(π ⟨x₀, hx₀⟩).val 0⟩
     obtain ⟨U, f, hf⟩ := (X.isMorphism_iff_exists_slidingBlockCode Y π).mp hπ.1
     obtain ⟨W, F, hFW, hXF⟩ := hX.exists_hasWindow
     let K : ℕ := max (U.sup Int.natAbs) (W.sup Int.natAbs) + 1
     let N : ℕ := 2 * K; have hN : 0 < N := by omega
-    have hU_lt : ∀ u : U, 0 ≤ (K : ℤ) + u.1 ∧ ((K : ℤ) + u.1).toNat < N := fun u ↦ by
-      have := (Finset.le_sup (f := Int.natAbs) u.2).trans (le_max_left _ (W.sup Int.natAbs)); omega
+    have hU_lt : ∀ u : U, 0 ≤ (K : ℤ) + u.val ∧ ((K : ℤ) + u.val).toNat < N := fun u ↦ by
+      have := (Finset.le_sup (f :=
+          Int.natAbs) u.property).trans (le_max_left _ (W.sup Int.natAbs)); omega
     have hW_sub : ∀ p ∈ F, ∀ h ∈ p.support, -(K : ℤ) ≤ h ∧ h ≤ (K : ℤ) := fun p hp h hh ↦ by
       have := (Finset.le_sup (f := Int.natAbs) (hFW p hp hh)).trans
         (le_max_right (U.sup Int.natAbs) _); omega
@@ -842,38 +858,38 @@ theorem exists_labeledGraph_presentation_of_sft_factor {B : Type u} {A : Type w}
       ⟨(X.twoSidedHigherBlockHomeomorph hN).trans
           (Homeomorph.setCongr (congrArg SetLike.coe hhb_eq)),
         fun k x ↦ Subtype.ext <| funext fun n ↦ funext fun i ↦
-          congrArg (fun z : X.twoSidedHigherBlock hN ↦ z.1 n i)
+          congrArg (fun z : X.twoSidedHigherBlock hN ↦ z.val n i)
             (X.twoSidedHigherBlockHomeomorph_restrictShift hN k x)⟩
-    let lbl : (Fin N → B) → A := fun q ↦ f fun u : U ↦ q ⟨((K : ℤ) + u.1).toNat, (hU_lt u).2⟩
+    let lbl : (Fin N → B) → A := fun q ↦ f fun u : U ↦ q ⟨((K : ℤ) + u.val).toNat, (hU_lt u).2⟩
     let G₀ := markovGraph M lbl; let G := G₀.trim
     let ψ : SubshiftEquiv X G.edgeShift :=
       hbEquiv.trans ((markovGraphEdgeEquiv M lbl).trans G₀.trimEdgeEquiv.symm)
-    have hcode : ∀ x : X, oneBlockCode G.label (ψ x).1 = (π x).1 := fun x ↦ by
-      have h1 : oneBlockCode G.label (ψ x).1 =
-          oneBlockCode G₀.label (markovGraphEdgeEquiv M lbl (hbEquiv x)).1 := by
+    have hcode : ∀ x : X, oneBlockCode G.label (ψ x).val = (π x).val := fun x ↦ by
+      have h1 : oneBlockCode G.label (ψ x).val =
+          oneBlockCode G₀.label (markovGraphEdgeEquiv M lbl (hbEquiv x)).val := by
         have htr := G₀.oneBlockCode_label_trimEdgeEquiv
           (G₀.trimEdgeEquiv.symm (markovGraphEdgeEquiv M lbl (hbEquiv x)))
         rw [G₀.trimEdgeEquiv.apply_symm_apply] at htr; exact htr.symm
       rw [h1, oneBlockCode_label_markovGraphEdgeEquiv, hf x]
       ext n; simp only [oneBlockCode_apply, slidingBlockCode_apply, lbl]; congr 1; ext u
-      have hval : (hbEquiv x).1 n ⟨((K : ℤ) + u.1).toNat, (hU_lt u).2⟩ =
-          x.1 (-(K : ℤ) + (n + (((K : ℤ) + u.1).toNat : ℤ))) := by
-        change ((X.twoSidedHigherBlockHomeomorph hN (X.restrictShift (-(K : ℤ)) x)).1 n _) = _
+      have hval : (hbEquiv x).val n ⟨((K : ℤ) + u.val).toNat, (hU_lt u).2⟩ =
+          x.val (-(K : ℤ) + (n + (((K : ℤ) + u.val).toNat : ℤ))) := by
+        change ((X.twoSidedHigherBlockHomeomorph hN (X.restrictShift (-(K : ℤ)) x)).val n _) = _
         rw [Subshift.coe_twoSidedHigherBlockHomeomorph_apply, twoSidedHigherBlockMap_apply,
           Subshift.coe_restrictShift, shift_apply]
-      rw [hval, Int.toNat_of_nonneg (hU_lt u).1]; exact congrArg x.1 (by omega)
+      rw [hval, Int.toNat_of_nonneg (hU_lt u).1]; exact congrArg x.val (by omega)
     refine ⟨_, _, inferInstance, inferInstance, inferInstance, inferInstance, G, ψ,
       G₀.trim_isEssential, ?_, hcode⟩
     ext y; rw [LabeledGraph.mem_presentedShift_iff]
     refine ⟨fun ⟨ξ, hξ, hy⟩ ↦ ?_, fun hy ↦ let ⟨x, hx⟩ := hπ.2 ⟨y, hy⟩;
-      ⟨(ψ x).1, (ψ x).2, (hcode x).trans (congrArg Subtype.val hx)⟩⟩
+      ⟨(ψ x).val, (ψ x).property, (hcode x).trans (congrArg Subtype.val hx)⟩⟩
     let x := ψ.symm ⟨ξ, hξ⟩
-    have hψx : (ψ x).1 = ξ := congrArg Subtype.val (ψ.apply_symm_apply ⟨ξ, hξ⟩)
-    rw [← hy, ← hψx, hcode x]; exact (π x).2
+    have hψx : (ψ x).val = ξ := congrArg Subtype.val (ψ.apply_symm_apply ⟨ξ, hξ⟩)
+    rw [← hy, ← hψx, hcode x]; exact (π x).property
   · rw [not_nonempty_iff_eq_empty] at hXne
-    have _ : IsEmpty X := ⟨fun x ↦ by rw [← mem_empty_iff_false, ← hXne]; exact x.2⟩
+    have _ : IsEmpty X := ⟨fun x ↦ by rw [← mem_empty_iff_false, ← hXne]; exact x.property⟩
     let G : LabeledGraph PEmpty.{u + 1} PEmpty.{u + 1} A := ⟨PEmpty.elim, PEmpty.elim, PEmpty.elim⟩
-    have _ : IsEmpty G.edgeShift := ⟨fun ξ ↦ PEmpty.elim (ξ.1 0)⟩
+    have _ : IsEmpty G.edgeShift := ⟨fun ξ ↦ PEmpty.elim (ξ.val 0)⟩
     refine ⟨PEmpty.{u + 1}, PEmpty.{u + 1}, inferInstance, inferInstance, inferInstance,
       inferInstance, G, SubshiftEquiv.ofEquiv (Equiv.equivOfIsEmpty X G.edgeShift)
         (continuous_iff_continuousAt.mpr isEmptyElim) (continuous_iff_continuousAt.mpr isEmptyElim)
@@ -899,16 +915,17 @@ section LanguageAndIrreducibility
 section BiLanguage
 variable {A : Type*}
 private theorem eq_getElem_of_ofFn_eq {y : ℤ → A} {w : List A}
-    (h : List.ofFn (fun i : Fin w.length ↦ y (i.1 : ℤ)) = w) (k : ℕ) (hk : k < w.length) :
+    (h : List.ofFn (fun i : Fin w.length ↦ y (i.val : ℤ)) = w) (k : ℕ) (hk : k < w.length) :
     y (k : ℤ) = w[k] := by simpa [hk] using congrArg (fun l : List A ↦ l[k]?) h
 /-- The **two-sided language** of finite words occurring at `[0, |w|)` in `Y : Set (ℤ → A)`. -/
 def biLanguage (Y : Set (ℤ → A)) : Set (List A) :=
-  {w : List A | ∃ y ∈ Y, List.ofFn (fun i : Fin w.length ↦ y (i.1 : ℤ)) = w}
+  {w : List A | ∃ y ∈ Y, List.ofFn (fun i : Fin w.length ↦ y (i.val : ℤ)) = w}
 theorem biLanguage_def (Y : Set (ℤ → A)) :
-    biLanguage Y = {w : List A | ∃ y ∈ Y, List.ofFn (fun i : Fin w.length ↦ y (i.1 : ℤ)) = w} := by
+    biLanguage Y = {w : List A | ∃ y ∈ Y, List.ofFn (fun i : Fin w.length ↦ y (i.val : ℤ)) =
+        w} := by
   rfl
 @[simp, grind =] theorem mem_biLanguage_iff {Y : Set (ℤ → A)} {w : List A} :
-    w ∈ biLanguage Y ↔ ∃ y ∈ Y, List.ofFn (fun i : Fin w.length ↦ y (i.1 : ℤ)) = w := by rfl
+    w ∈ biLanguage Y ↔ ∃ y ∈ Y, List.ofFn (fun i : Fin w.length ↦ y (i.val : ℤ)) = w := by rfl
 @[simp] theorem biLanguage_empty : biLanguage (∅ : Set (ℤ → A)) = ∅ := by ext w; simp
 /-- The empty word lies in `biLanguage Y` iff `Y` is nonempty. -/
 theorem nil_mem_biLanguage_iff {Y : Set (ℤ → A)} : [] ∈ biLanguage Y ↔ Y.Nonempty := by
@@ -920,7 +937,7 @@ theorem biLanguage_mono {Y₁ Y₂ : Set (ℤ → A)} (h : Y₁ ⊆ Y₂) : biLa
 theorem mem_biLanguage_iff_exists_int_shift {Y : Set (ℤ → A)}
     (hinv : ∀ k : ℤ, MapsTo (shift k) Y Y) {w : List A} :
     w ∈ biLanguage Y ↔
-      ∃ y ∈ Y, ∃ k : ℤ, List.ofFn (fun i : Fin w.length ↦ y (k + (i.1 : ℤ))) = w :=
+      ∃ y ∈ Y, ∃ k : ℤ, List.ofFn (fun i : Fin w.length ↦ y (k + (i.val : ℤ))) = w :=
   ⟨fun ⟨y, hy, hw⟩ ↦ ⟨y, hy, 0, by simpa using hw⟩,
     fun ⟨y, hy, k, hw⟩ ↦ ⟨shift k y, hinv k hy, hw⟩⟩
 /-- On an essential finite labeled graph, nonempty words in `biLanguage G.presentedShift` are
@@ -948,7 +965,7 @@ theorem Subshift.le_iff_biLanguage_subset {Y₁ Y₂ : Subshift A ℤ} :
   rw [← SetLike.mem_coe, ← hcl.closure_eq, mem_closure_iff]
   intro W hW hyW; obtain ⟨I, u, hu, hpi⟩ := isOpen_pi_iff.mp hW y hyW
   let L : ℕ := I.sup Int.natAbs
-  let w : List A := List.ofFn fun j : Fin (2 * L + 1) ↦ y (-(L : ℤ) + (j.1 : ℤ))
+  let w : List A := List.ofFn fun j : Fin (2 * L + 1) ↦ y (-(L : ℤ) + (j.val : ℤ))
   obtain ⟨z₀, hz₀, hzw⟩ := h (show w ∈ biLanguage (Y₁ : Set (ℤ → A)) from
     ⟨shift (-(L : ℤ)) y, Y₁.mapsTo _ hy, by simp [w]⟩)
   refine ⟨shift (L : ℤ) z₀, hpi fun i hi ↦ ?_, Y₂.mapsTo (L : ℤ) hz₀⟩
@@ -975,12 +992,12 @@ theorem Subshift.isIrreducible_def (Y : Subshift A ℤ) : Y.IsIrreducible =
       ∀ v ∈ biLanguage (Y : Set (ℤ → A)), ∃ w, u ++ w ++ v ∈ biLanguage (Y : Set (ℤ → A)) := by
   rfl
 private theorem coe_iterate_restrictShift_int (Y : Subshift A ℤ) (k : ℕ) (x : Y) (m : ℤ) :
-    (((Y.restrictShift 1)^[k] x : Y) : ℤ → A) m = x.1 ((k : ℤ) + m) := by
+    (((Y.restrictShift 1)^[k] x : Y) : ℤ → A) m = x.val ((k : ℤ) + m) := by
   induction k generalizing m with
   | zero => simp
   | succ k ih =>
     rw [Function.iterate_succ_apply', Subshift.coe_restrictShift, shift_apply, ih]
-    exact congrArg x.1 (by omega)
+    exact congrArg x.val (by omega)
 /-- Over a discrete alphabet `A`, `Y : Subshift A ℤ` is irreducible iff `Y` is nonempty and
 `Y.restrictShift 1` is topologically transitive. -/
 theorem Subshift.isIrreducible_iff_isTopologicallyTransitive [DiscreteTopology A]
@@ -991,14 +1008,15 @@ theorem Subshift.isIrreducible_iff_isTopologicallyTransitive [DiscreteTopology A
   refine ⟨fun ⟨hne, hbridge⟩ ↦ ⟨hne.to_subtype, fun U V hU ⟨x, hxU⟩ hV ⟨y, hyV⟩ ↦ ?_⟩,
     fun ⟨hne, htr⟩ ↦ ⟨Set.nonempty_coe_sort.mp hne, fun u hu v hv ↦ ?_⟩⟩
   · obtain ⟨W₁, hW₁, rfl⟩ := isOpen_induced_iff.mp hU
-    obtain ⟨I₁, s₁, hs₁, hpi₁⟩ := isOpen_pi_iff.mp hW₁ x.1 hxU
+    obtain ⟨I₁, s₁, hs₁, hpi₁⟩ := isOpen_pi_iff.mp hW₁ x.val hxU
     obtain ⟨W₂, hW₂, rfl⟩ := isOpen_induced_iff.mp hV
-    obtain ⟨I₂, s₂, hs₂, hpi₂⟩ := isOpen_pi_iff.mp hW₂ y.1 hyV
+    obtain ⟨I₂, s₂, hs₂, hpi₂⟩ := isOpen_pi_iff.mp hW₂ y.val hyV
     let L : ℕ := max (I₁.sup Int.natAbs) (I₂.sup Int.natAbs)
-    let u : List A := List.ofFn fun j : Fin (2 * L + 1) ↦ x.1 (-(L : ℤ) + (j.1 : ℤ))
-    let v : List A := List.ofFn fun j : Fin (2 * L + 1) ↦ y.1 (-(L : ℤ) + (j.1 : ℤ))
-    obtain ⟨w, z₀, hz₀, hzw⟩ := hbridge u ⟨shift (-(L : ℤ)) x.1, Y.mapsTo _ x.2, by simp [u]⟩
-      v ⟨shift (-(L : ℤ)) y.1, Y.mapsTo _ y.2, by simp [v]⟩
+    let u : List A := List.ofFn fun j : Fin (2 * L + 1) ↦ x.val (-(L : ℤ) + (j.val : ℤ))
+    let v : List A := List.ofFn fun j : Fin (2 * L + 1) ↦ y.val (-(L : ℤ) + (j.val : ℤ))
+    obtain ⟨w, z₀, hz₀, hzw⟩ :=
+        hbridge u ⟨shift (-(L : ℤ)) x.val, Y.mapsTo _ x.property, by simp [u]⟩
+      v ⟨shift (-(L : ℤ)) y.val, Y.mapsTo _ y.property, by simp [v]⟩
     let k : ℕ := 2 * L + 1 + w.length
     refine ⟨k, by omega, ⟨shift (L : ℤ) z₀, Y.mapsTo (L : ℤ) hz₀⟩,
       hpi₁ fun m hm ↦ ?_, hpi₂ fun m hm ↦ ?_⟩
@@ -1025,26 +1043,26 @@ theorem Subshift.isIrreducible_iff_isTopologicallyTransitive [DiscreteTopology A
       rw [coe_iterate_restrictShift_int]; change z₀ ((L : ℤ) + ((k : ℤ) + m)) ∈ s₂ m
       rw [← hidxz, h1, hjz, show -(L : ℤ) + ((L : ℤ) + m) = m by omega]; exact (hs₂ m hm).2
   · obtain ⟨x₀, hx₀, hxu⟩ := hu; obtain ⟨y₀, hy₀, hyv⟩ := hv
-    let U : Set Y := ⋂ i : Fin u.length, (fun x : Y ↦ x.1 (i.1 : ℤ)) ⁻¹' {u[i.1]}
+    let U : Set Y := ⋂ i : Fin u.length, (fun x : Y ↦ x.val (i.val : ℤ)) ⁻¹' {u[i.val]}
     let V : Set Y :=
-      ⋂ j : Fin v.length, (fun y : Y ↦ y.1 ((u.length : ℤ) + (j.1 : ℤ))) ⁻¹' {v[j.1]}
+      ⋂ j : Fin v.length, (fun y : Y ↦ y.val ((u.length : ℤ) + (j.val : ℤ))) ⁻¹' {v[j.val]}
     obtain ⟨k, _, z, hzU, hzV⟩ := htr U V
       (isOpen_iInter_of_finite fun _ ↦
-        (isOpen_discrete _).preimage ((continuous_apply _).comp continuous_subtype_val))
-      ⟨⟨x₀, hx₀⟩, mem_iInter.mpr fun i ↦ eq_getElem_of_ofFn_eq hxu i.1 i.2⟩
+        (isOpen_discrete _).preimage ((continuous_apply _).comp continuous_subtypeVal))
+      ⟨⟨x₀, hx₀⟩, mem_iInter.mpr fun i ↦ eq_getElem_of_ofFn_eq hxu i.val i.isLt⟩
       (isOpen_iInter_of_finite fun _ ↦
-        (isOpen_discrete _).preimage ((continuous_apply _).comp continuous_subtype_val))
+        (isOpen_discrete _).preimage ((continuous_apply _).comp continuous_subtypeVal))
       ⟨⟨shift (-(u.length : ℤ)) y₀, Y.mapsTo _ hy₀⟩, mem_iInter.mpr fun j ↦ by
-        simpa [shift_apply, show -(u.length : ℤ) + ((u.length : ℤ) + (j.1 : ℤ)) = (j.1 : ℤ)
-          by omega] using eq_getElem_of_ofFn_eq hyv j.1 j.2⟩
-    let w : List A := List.ofFn fun m : Fin k ↦ z.1 ((u.length : ℤ) + (m.1 : ℤ))
-    refine ⟨w, z.1, z.2, List.ext_getElem (by simp) fun idx _ h₂ ↦ ?_⟩
+        simpa [shift_apply, show -(u.length : ℤ) + ((u.length : ℤ) + (j.val : ℤ)) = (j.val : ℤ)
+          by omega] using eq_getElem_of_ofFn_eq hyv j.val j.isLt⟩
+    let w : List A := List.ofFn fun m : Fin k ↦ z.val ((u.length : ℤ) + (m.val : ℤ))
+    refine ⟨w, z.val, z.property, List.ext_getElem (by simp) fun idx _ h₂ ↦ ?_⟩
     simp only [List.getElem_ofFn]; by_cases hiu : idx < u.length
     · rw [List.getElem_append_left (by simp [w]; omega), List.getElem_append_left hiu]
       exact mem_iInter.mp hzU ⟨idx, hiu⟩
     · by_cases hiw : idx < u.length + k
       · rw [List.getElem_append_left (by simp [w, hiw]), List.getElem_append_right (not_lt.mp hiu)]
-        simp only [w, List.getElem_ofFn]; exact congrArg z.1 (by omega)
+        simp only [w, List.getElem_ofFn]; exact congrArg z.val (by omega)
       · rw [List.getElem_append_right (by simp [w]; omega)]
         have hj : (((Y.restrictShift 1)^[k] z : Y) : ℤ → A)
             ((u.length : ℤ) + ((idx - (u.length + k) : ℕ) : ℤ)) =
@@ -1137,7 +1155,7 @@ theorem prependWord_mem_vertexFollowerSet_src {G : LabeledGraph V E A} (e : E) {
 /-- Decomposition of `seqLeftQuotient a (G.vertexFollowerSet u)` over `a`-labeled outgoing edges. -/
 theorem seqLeftQuotient_vertexFollowerSet_eq_iUnion (G : LabeledGraph V E A) (u : V) (a : A) :
     seqLeftQuotient a (G.vertexFollowerSet u) =
-      ⋃ e : {e : E // G.src e = u ∧ G.label e = a}, G.vertexFollowerSet (G.tgt e.1) := by
+      ⋃ e : {e : E // G.src e = u ∧ G.label e = a}, G.vertexFollowerSet (G.tgt e.val) := by
   ext x; simp only [mem_seqLeftQuotient_iff, mem_iUnion]
   refine ⟨fun ⟨γ, hγ, hsrc, hlbl⟩ ↦ ?_, fun ⟨⟨e, hsrc, hlbl⟩, hx⟩ ↦
     hsrc ▸ hlbl ▸ G.prependWord_mem_vertexFollowerSet_src e hx⟩
@@ -1211,14 +1229,14 @@ theorem isPredecessorSeparated_def (G : LabeledGraph V E A) :
 those in `G`. -/
 @[simp, grind =] theorem IsHereditarySet.vertexFollowerSet_hereditarySubgraph
     {G : LabeledGraph V E A} {U : Set V} (hU : G.IsHereditarySet U) (u : U) :
-    (G.hereditarySubgraph U).vertexFollowerSet u = G.vertexFollowerSet u.1 := by
+    (G.hereditarySubgraph U).vertexFollowerSet u = G.vertexFollowerSet u.val := by
   ext y; rw [mem_vertexFollowerSet_iff, mem_vertexFollowerSet_iff]
-  refine ⟨fun ⟨γ, hγ, hsrc, hy⟩ ↦ ⟨fun n ↦ (γ n).1,
+  refine ⟨fun ⟨γ, hγ, hsrc, hy⟩ ↦ ⟨fun n ↦ (γ n).val,
       mem_oneSidedShift_iff.mpr fun n ↦ congrArg Subtype.val (mem_oneSidedShift_iff.mp hγ n),
       congrArg Subtype.val hsrc, hy⟩, fun ⟨γ, hγ, hsrc, hy⟩ ↦ ?_⟩
   have hmem : ∀ n : ℕ, G.src (γ n) ∈ U ∧ G.tgt (γ n) ∈ U := fun n ↦ by
     induction n with
-    | zero => exact ⟨hsrc.symm ▸ u.2, hU (γ 0) (hsrc.symm ▸ u.2)⟩
+    | zero => exact ⟨hsrc.symm ▸ u.property, hU (γ 0) (hsrc.symm ▸ u.property)⟩
     | succ k ih =>
       have hs : G.src (γ (k + 1)) ∈ U := (mem_oneSidedShift_iff.mp hγ k) ▸ ih.2
       exact ⟨hs, hU (γ (k + 1)) hs⟩
@@ -1247,7 +1265,7 @@ theorem LabeledGraphHom.vertexFollowerSet_subset (φ : LabeledGraphHom G H) (v :
 /-- Homomorphisms push vertex predecessor sets forward (`p_G(v) ⊆ p_H(φ.vertMap v)`). -/
 theorem LabeledGraphHom.vertexPredecessorSet_subset (φ : LabeledGraphHom G H) (v : V₁) :
     G.vertexPredecessorSet v ⊆ H.vertexPredecessorSet (φ.vertMap v) :=
-  fun _ ⟨z, hz, ht, hy⟩ ↦ ⟨(φ.edgeShiftMap ⟨z, hz⟩).1, (φ.edgeShiftMap ⟨z, hz⟩).2,
+  fun _ ⟨z, hz, ht, hy⟩ ↦ ⟨(φ.edgeShiftMap ⟨z, hz⟩).val, (φ.edgeShiftMap ⟨z, hz⟩).property,
     by simp [ht], (funext fun _ ↦ by simp).trans hy⟩
 @[simp] theorem LabeledGraphEquiv.vertexFollowerSet_vertEquiv (e : LabeledGraphEquiv G H)
     (v : V₁) : H.vertexFollowerSet (e.vertEquiv v) = G.vertexFollowerSet v :=
@@ -1279,22 +1297,22 @@ variable {A : Type*}
 /-- Right-infinite **two-sided word follower set** `F_Y(w) ⊆ ℕ → A` of sequences occurring
 immediately after `w` in some `y ∈ Y`. -/
 def twoSidedWordFollowerSet (Y : Set (ℤ → A)) (w : List A) : Set (ℕ → A) :=
-  {z : ℕ → A | ∃ y ∈ Y, (∀ i : Fin w.length, y (i.1 : ℤ) = w[i.1]) ∧
+  {z : ℕ → A | ∃ y ∈ Y, (∀ i : Fin w.length, y (i.val : ℤ) = w[i.val]) ∧
     ∀ n : ℕ, y ((w.length : ℤ) + (n : ℤ)) = z n}
 theorem twoSidedWordFollowerSet_def (Y : Set (ℤ → A)) (w : List A) :
     twoSidedWordFollowerSet Y w = {z : ℕ → A | ∃ y ∈ Y,
-      (∀ i : Fin w.length, y (i.1 : ℤ) = w[i.1]) ∧
+      (∀ i : Fin w.length, y (i.val : ℤ) = w[i.val]) ∧
         ∀ n : ℕ, y ((w.length : ℤ) + (n : ℤ)) = z n} := by rfl
 @[simp, grind =] theorem mem_twoSidedWordFollowerSet_iff {Y : Set (ℤ → A)} {w : List A}
     {z : ℕ → A} : z ∈ twoSidedWordFollowerSet Y w ↔ ∃ y ∈ Y,
-      (∀ i : Fin w.length, y (i.1 : ℤ) = w[i.1]) ∧
+      (∀ i : Fin w.length, y (i.val : ℤ) = w[i.val]) ∧
         ∀ n : ℕ, y ((w.length : ℤ) + (n : ℤ)) = z n := by rfl
 /-- For shift-invariant `Y`, `twoSidedWordFollowerSet Y w` places `w` on `[-|w|, -1]` and `z` on
 `[0, ∞)`. -/
 theorem mem_twoSidedWordFollowerSet_iff_neg_shift {Y : Set (ℤ → A)}
     (hinv : ∀ k : ℤ, MapsTo (shift k) Y Y) {w : List A} {z : ℕ → A} :
     z ∈ twoSidedWordFollowerSet Y w ↔
-      ∃ y ∈ Y, (∀ i : Fin w.length, y (-(w.length : ℤ) + (i.1 : ℤ)) = w[i.1]) ∧
+      ∃ y ∈ Y, (∀ i : Fin w.length, y (-(w.length : ℤ) + (i.val : ℤ)) = w[i.val]) ∧
         ∀ n : ℕ, y (n : ℤ) = z n :=
   ⟨fun ⟨y, hy, hw, hz⟩ ↦ ⟨shift (w.length : ℤ) y, hinv _ hy,
       fun i ↦ by simpa [shift_apply] using hw i, fun n ↦ by simpa [shift_apply] using hz n⟩,
@@ -1306,7 +1324,7 @@ theorem twoSidedWordFollowerSet_nonempty_iff {Y : Set (ℤ → A)} {w : List A} 
   ⟨fun ⟨_, y, hy, hw, _⟩ ↦ ⟨y, hy, List.ext_getElem (by simp) fun i _ hi ↦ by
       simpa using hw ⟨i, hi⟩⟩,
     fun ⟨y, hy, hw⟩ ↦ ⟨fun n ↦ y ((w.length : ℤ) + (n : ℤ)), y, hy,
-      fun i ↦ eq_getElem_of_ofFn_eq hw i.1 i.2, fun _ ↦ rfl⟩⟩
+      fun i ↦ eq_getElem_of_ofFn_eq hw i.val i.isLt, fun _ ↦ rfl⟩⟩
 /-- Appending `a` to `w` applies `seqLeftQuotient a` to `twoSidedWordFollowerSet Y w`. -/
 @[simp, grind =] theorem twoSidedWordFollowerSet_append_singleton (Y : Set (ℤ → A))
     (w : List A) (a : A) :
@@ -1314,7 +1332,7 @@ theorem twoSidedWordFollowerSet_nonempty_iff {Y : Set (ℤ → A)} {w : List A} 
   ext z; simp only [mem_twoSidedWordFollowerSet_iff, mem_seqLeftQuotient_iff]
   refine ⟨fun ⟨y, hy, hw, hz⟩ ↦ ⟨y, hy, fun i ↦ ?_, fun m ↦ ?_⟩,
     fun ⟨y, hy, hw, hz⟩ ↦ ⟨y, hy, fun i ↦ ?_, fun n ↦ ?_⟩⟩
-  · have hi := hw ⟨i.1, by simp⟩; rwa [List.getElem_append_left i.2] at hi
+  · have hi := hw ⟨i.val, by simp⟩; rwa [List.getElem_append_left i.isLt] at hi
   · cases m with
     | zero =>
       rw [prependSingleton_zero, Nat.cast_zero, add_zero]; simpa using hw ⟨w.length, by simp⟩
@@ -1322,8 +1340,8 @@ theorem twoSidedWordFollowerSet_nonempty_iff {Y : Set (ℤ → A)} {w : List A} 
       rw [prependSingleton_succ]; have hzn := hz n
       rw [List.length_append, List.length_singleton] at hzn
       exact (congrArg y (by omega)).trans hzn
-  · rcases lt_or_eq_of_le (Nat.le_of_lt_succ (by simpa using i.2)) with hlt | heq
-    · rw [List.getElem_append_left hlt]; exact hw ⟨i.1, hlt⟩
+  · rcases lt_or_eq_of_le (Nat.le_of_lt_succ (by simpa using i.isLt)) with hlt | heq
+    · rw [List.getElem_append_left hlt]; exact hw ⟨i.val, hlt⟩
     · simp only [heq, List.getElem_append_right le_rfl, Nat.sub_self, List.getElem_singleton]
       have h0 := hz 0; rwa [Nat.cast_zero, add_zero, prependSingleton_zero] at h0
   · have hn := hz (n + 1); rw [prependSingleton_succ] at hn

@@ -29,6 +29,11 @@ for `t = 1` and `t = 2` as well as failure of `2`-spread strong stability.
 - `MvPolynomial.card_minimalMonomialFinset_tSpreadBorel_fin_four`,
   `MvPolynomial.card_minimalMonomialFinset_tSpreadBorel_two_fin_four`,
   `MvPolynomial.not_isTSpreadStronglyStable_span_X_one_mul_X_three`: concrete `Fin 4` witnesses.
+
+## References
+
+* Guangjun Zhu, Yakun Zhao, Yijun Cui, *Freiman $t$-spread principal Borel ideals*,
+  arXiv:2107.05435 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

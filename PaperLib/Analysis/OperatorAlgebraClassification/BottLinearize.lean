@@ -36,26 +36,26 @@ section PolyAndBlock
 noncomputable def polyLoop {B : Type*} [CStarAlgebra B] (d : ℕ) (a : Fin (d + 1) → B) :
     UnitalLoop B :=
   UnitalLoop.mk
-    ⟨fun t ↦ ∑ j : Fin (d + 1), circlePhase (t : ℝ) ^ j.1 • a j,
+    ⟨fun t ↦ ∑ j : Fin (d + 1), circlePhase (t : ℝ) ^ j.val • a j,
       continuous_finsetSum _ fun j _ ↦
-        ((continuous_circlePhase.comp continuous_subtype_val).pow j.1).smul continuous_const⟩
+        ((continuous_circlePhase.comp continuous_subtypeVal).pow j.val).smul continuous_const⟩
     (by
-      change (∑ j : Fin (d + 1), circlePhase (0 : ℝ) ^ j.1 • a j) =
-        ∑ j : Fin (d + 1), circlePhase (1 : ℝ) ^ j.1 • a j
+      change (∑ j : Fin (d + 1), circlePhase (0 : ℝ) ^ j.val • a j) =
+        ∑ j : Fin (d + 1), circlePhase (1 : ℝ) ^ j.val • a j
       simp)
 
 /-- Pointwise evaluation of the polynomial loop `polyLoop d a`. -/
 @[simp] theorem polyLoop_apply {B : Type*} [CStarAlgebra B] (d : ℕ) (a : Fin (d + 1) → B)
     (t : unitInterval) :
     (polyLoop d a).toContinuousMap t =
-      ∑ j : Fin (d + 1), circlePhase (t : ℝ) ^ j.1 • a j := rfl
+      ∑ j : Fin (d + 1), circlePhase (t : ℝ) ^ j.val • a j := rfl
 
 /-- Standard linear loop $t \mapsto (1 - x) + e^{2\pi i t} x$ in `UnitalLoop B`. -/
 noncomputable def linearLoop {B : Type*} [CStarAlgebra B] (x : B) : UnitalLoop B :=
   UnitalLoop.mk
     ⟨fun t ↦ (1 - x) + circlePhase (t : ℝ) • x,
       continuous_const.add
-        ((continuous_circlePhase.comp continuous_subtype_val).smul continuous_const)⟩
+        ((continuous_circlePhase.comp continuous_subtypeVal).smul continuous_const)⟩
     (by
       change (1 - x) + circlePhase (0 : ℝ) • x = (1 - x) + circlePhase (1 : ℝ) • x
       simp)
@@ -287,9 +287,9 @@ theorem higman_step {n d : ℕ} (hd : 1 ≤ d)
     simp only [polyLoop_apply, Q, c, Fin.sum_univ_castSucc, Fin.val_castSucc, Fin.val_last]
   let b : Fin (d + 1) → CStarMatrix (Fin (n + n)) (Fin (n + n)) R := fun j ↦
     block (a (Fin.castSucc j))
-      (if j.1 = d then c else 0)
-      (if j.1 = 1 then -1 else 0)
-      (if j.1 = 0 then 1 else 0)
+      (if j.val = d then c else 0)
+      (if j.val = 1 then -1 else 0)
+      (if j.val = 0 then 1 else 0)
   have hb_eval : ∀ t : unitInterval, (polyLoop d b).toContinuousMap t =
       block (Q.toContinuousMap t) (circlePhase (t : ℝ) ^ d • c)
         (-(circlePhase (t : ℝ) • (1 : CStarMatrix (Fin n) (Fin n) R))) 1 := fun t ↦ by
@@ -323,31 +323,31 @@ theorem higman_step {n d : ℕ} (hd : 1 ≤ d)
         Matrix.fromBlocks (α • X) (α • Y) (α • Z) (α • W) (e.symm p) (e.symm q)
       cases e.symm p <;> cases e.symm q <;> rfl
     have heq : (polyLoop d b).toContinuousMap t =
-        block (∑ k : Fin (d + 1), circlePhase (t : ℝ) ^ k.1 • a (Fin.castSucc k))
-          (∑ k : Fin (d + 1), circlePhase (t : ℝ) ^ k.1 • (if k.1 = d then c else 0))
-          (∑ k : Fin (d + 1), circlePhase (t : ℝ) ^ k.1 • (if k.1 = 1 then -1 else 0))
-          (∑ k : Fin (d + 1), circlePhase (t : ℝ) ^ k.1 • (if k.1 = 0 then 1 else 0)) := by
+        block (∑ k : Fin (d + 1), circlePhase (t : ℝ) ^ k.val • a (Fin.castSucc k))
+          (∑ k : Fin (d + 1), circlePhase (t : ℝ) ^ k.val • (if k.val = d then c else 0))
+          (∑ k : Fin (d + 1), circlePhase (t : ℝ) ^ k.val • (if k.val = 1 then -1 else 0))
+          (∑ k : Fin (d + 1), circlePhase (t : ℝ) ^ k.val • (if k.val = 0 then 1 else 0)) := by
       rw [polyLoop_apply]
       simp_rw [b, hsmul_block]
       exact hsum_block Finset.univ _ _ _ _
-    have hY : ∑ k : Fin (d + 1), circlePhase (t : ℝ) ^ k.1 • (if k.1 = d then c else 0) =
+    have hY : ∑ k : Fin (d + 1), circlePhase (t : ℝ) ^ k.val • (if k.val = d then c else 0) =
         circlePhase (t : ℝ) ^ d • c := by
       rw [Finset.sum_eq_single (Fin.last d)]
       · simp
-      · intro k _ hk; simp [show k.1 ≠ d from fun h ↦ hk (Fin.ext h)]
+      · intro k _ hk; simp [show k.val ≠ d from fun h ↦ hk (Fin.ext h)]
       · intro h; exact absurd (Finset.mem_univ _) h
-    have hZ : ∑ k : Fin (d + 1), circlePhase (t : ℝ) ^ k.1 •
-        (if k.1 = 1 then (-1 : CStarMatrix (Fin n) (Fin n) R) else 0) =
+    have hZ : ∑ k : Fin (d + 1), circlePhase (t : ℝ) ^ k.val •
+        (if k.val = 1 then (-1 : CStarMatrix (Fin n) (Fin n) R) else 0) =
         -(circlePhase (t : ℝ) • (1 : CStarMatrix (Fin n) (Fin n) R)) := by
       rw [Finset.sum_eq_single (⟨1, by omega⟩ : Fin (d + 1))]
       · simp
-      · intro k _ hk; simp [show k.1 ≠ 1 from fun h ↦ hk (Fin.ext h)]
+      · intro k _ hk; simp [show k.val ≠ 1 from fun h ↦ hk (Fin.ext h)]
       · intro h; exact absurd (Finset.mem_univ _) h
-    have hW : ∑ k : Fin (d + 1), circlePhase (t : ℝ) ^ k.1 •
-        (if k.1 = 0 then (1 : CStarMatrix (Fin n) (Fin n) R) else 0) = 1 := by
+    have hW : ∑ k : Fin (d + 1), circlePhase (t : ℝ) ^ k.val •
+        (if k.val = 0 then (1 : CStarMatrix (Fin n) (Fin n) R) else 0) = 1 := by
       rw [Finset.sum_eq_single (0 : Fin (d + 1))]
       · simp
-      · intro k _ hk; simp [show k.1 ≠ 0 from fun h ↦ hk (Fin.ext h)]
+      · intro k _ hk; simp [show k.val ≠ 0 from fun h ↦ hk (Fin.ext h)]
       · intro h; exact absurd (Finset.mem_univ _) h
     rw [heq, hY, hZ, hW]
     rfl
@@ -434,13 +434,13 @@ theorem higman_step {n d : ℕ} (hd : 1 ≤ d)
     UnitalLoop.mk ⟨fun t ↦ L s t * D t * U s t, by
       have hL : Continuous (L s) := hblock_cont continuous_const
         ((continuous_const (y := ((s : ℝ) : ℂ))).smul
-          (((continuous_circlePhase.comp continuous_subtype_val).pow d).smul continuous_const))
+          (((continuous_circlePhase.comp continuous_subtypeVal).pow d).smul continuous_const))
         continuous_const continuous_const
       have hD : Continuous D := hblock_cont (polyLoop (d + 1) a).toContinuousMap.continuous
         continuous_const continuous_const continuous_const
       have hU : Continuous (U s) := hblock_cont continuous_const continuous_const
         ((continuous_const (y := ((s : ℝ) : ℂ))).smul
-          ((continuous_circlePhase.comp continuous_subtype_val).smul continuous_const)).neg
+          ((continuous_circlePhase.comp continuous_subtypeVal).smul continuous_const)).neg
         continuous_const
       exact (hL.mul hD).mul hU⟩
       (by
@@ -557,8 +557,8 @@ theorem higman_step {n d : ℕ} (hd : 1 ≤ d)
           (circlePhase (t : ℝ) ^ d • c)) 0 0‖ ≤ M_c := by
         refine (h_off _).trans ?_
         rw [norm_smul, norm_smul, norm_pow, norm_circlePhase, one_pow, one_mul,
-          Complex.norm_real, Real.norm_of_nonneg r.2.1]
-        nlinarith [r.2.2, norm_nonneg c]
+          Complex.norm_real, Real.norm_of_nonneg r.property.1]
+        nlinarith [r.property.2, norm_nonneg c]
       linarith
     have hU_le : ∀ r, ‖U r t‖ ≤ 2 := fun r ↦ by
       have heq : U r t =
@@ -572,9 +572,9 @@ theorem higman_step {n d : ℕ} (hd : 1 ≤ d)
           (circlePhase (t : ℝ) • 1))) 0‖ ≤ 1 := by
         refine (h_offL _).trans ?_
         rw [norm_neg, norm_smul, norm_smul, norm_circlePhase, one_mul,
-          Complex.norm_real, Real.norm_of_nonneg r.2.1]
+          Complex.norm_real, Real.norm_of_nonneg r.property.1]
         have h1le : ‖(1 : CStarMatrix (Fin n) (Fin n) R)‖ ≤ 1 := norm_one_le_one_cstar
-        nlinarith [r.2.2, norm_nonneg (1 : CStarMatrix (Fin n) (Fin n) R)]
+        nlinarith [r.property.2, norm_nonneg (1 : CStarMatrix (Fin n) (Fin n) R)]
       linarith
     have h1 := (norm_add_le _ _).trans (add_le_add
       ((norm_mul_le _ _).trans (mul_le_mul hL_diff
@@ -724,37 +724,37 @@ theorem higman_step {n d : ℕ} (hd : 1 ≤ d)
     rw [coe_padOne_apply]
     change Matrix.fromBlocks (CStarMatrix.ofMatrix.symm (X * qX)) 0 0
       (1 : Matrix (Fin n) (Fin n) (UnitalLoop R)) (e.symm i) (e.symm j) = _
-    by_cases hi : i.1 < n <;> by_cases hj : j.1 < n
-    · have hei : e.symm i = Sum.inl ⟨i.1, hi⟩ := by
+    by_cases hi : i.val < n <;> by_cases hj : j.val < n
+    · have hei : e.symm i = Sum.inl ⟨i.val, hi⟩ := by
         apply e.injective; simp [e, finSumFinEquiv_apply_left]
-      have hej : e.symm j = Sum.inl ⟨j.1, hj⟩ := by
+      have hej : e.symm j = Sum.inl ⟨j.val, hj⟩ := by
         apply e.injective; simp [e, finSumFinEquiv_apply_left]
       simp only [hei, hej, Matrix.fromBlocks_apply₁₁, hi, hj]
       exact congrFun (congrFun (congrArg CStarMatrix.ofMatrix.symm
-        (coe_polarUnitaryOfUnit_eq_invSqrt hX_unit).symm) ⟨i.1, hi⟩) ⟨j.1, hj⟩
-    · have hei : e.symm i = Sum.inl ⟨i.1, hi⟩ := by
+        (coe_polarUnitaryOfUnit_eq_invSqrt hX_unit).symm) ⟨i.val, hi⟩) ⟨j.val, hj⟩
+    · have hei : e.symm i = Sum.inl ⟨i.val, hi⟩ := by
         apply e.injective; simp [e, finSumFinEquiv_apply_left]
-      have hej : e.symm j = Sum.inr ⟨j.1 - n, by omega⟩ := by
+      have hej : e.symm j = Sum.inr ⟨j.val - n, by omega⟩ := by
         apply e.injective
         simp only [Equiv.apply_symm_apply, e, finSumFinEquiv_apply_right, Fin.ext_iff,
           Fin.val_natAdd]
         omega
       simp [hei, hej, hi, hj]
-    · have hei : e.symm i = Sum.inr ⟨i.1 - n, by omega⟩ := by
+    · have hei : e.symm i = Sum.inr ⟨i.val - n, by omega⟩ := by
         apply e.injective
         simp only [Equiv.apply_symm_apply, e, finSumFinEquiv_apply_right, Fin.ext_iff,
           Fin.val_natAdd]
         omega
-      have hej : e.symm j = Sum.inl ⟨j.1, hj⟩ := by
+      have hej : e.symm j = Sum.inl ⟨j.val, hj⟩ := by
         apply e.injective; simp [e, finSumFinEquiv_apply_left]
       have hne : i ≠ j := fun h ↦ hi (h.symm ▸ hj)
       simp [hei, hej, hi, hne]
-    · have hei : e.symm i = Sum.inr ⟨i.1 - n, by omega⟩ := by
+    · have hei : e.symm i = Sum.inr ⟨i.val - n, by omega⟩ := by
         apply e.injective
         simp only [Equiv.apply_symm_apply, e, finSumFinEquiv_apply_right, Fin.ext_iff,
           Fin.val_natAdd]
         omega
-      have hej : e.symm j = Sum.inr ⟨j.1 - n, by omega⟩ := by
+      have hej : e.symm j = Sum.inr ⟨j.val - n, by omega⟩ := by
         apply e.injective
         simp only [Equiv.apply_symm_apply, e, finSumFinEquiv_apply_right, Fin.ext_iff,
           Fin.val_natAdd]
@@ -762,7 +762,7 @@ theorem higman_step {n d : ℕ} (hd : 1 ≤ d)
       simp only [hei, hej, Matrix.fromBlocks_apply₂₂, hi, hj, Matrix.one_apply]
       by_cases hij : i = j
       · subst hij; simp
-      · have hne : (⟨i.1 - n, by omega⟩ : Fin n) ≠ ⟨j.1 - n, by omega⟩ := by
+      · have hne : (⟨i.val - n, by omega⟩ : Fin n) ≠ ⟨j.val - n, by omega⟩ := by
           intro h; apply hij; apply Fin.ext; have := congrArg Fin.val h; dsimp at this; omega
         simp [hij, hne]
   have hH1_eq : polarUnitaryOfUnit (hHmat_unit 1) =
@@ -771,7 +771,7 @@ theorem higman_step {n d : ℕ} (hd : 1 ≤ d)
   have hpath := k1OfUnitary_eq_of_unitPath
     (fun s ↦ (polarUnitaryOfUnit (hHmat_unit s) :
       CStarMatrix (Fin (n + n)) (Fin (n + n)) (UnitalLoop R)))
-    (continuous_subtype_val.comp (continuous_polarUnitaryOfUnit hHmat_cont hHmat_unit))
+    (continuous_subtypeVal.comp (continuous_polarUnitaryOfUnit hHmat_cont hHmat_unit))
     (fun _ ↦ Unitary.isUnit_coe)
     (congrArg Subtype.val hH0_eq) (congrArg Subtype.val hH1_eq)
   rwa [k1OfUnitary_padOne] at hpath
@@ -817,7 +817,7 @@ section ReductionToStandardLinear
 /-- Scalar circle-phase loop $t \mapsto e^{2\pi i t} \cdot 1$ in `UnitalLoop R`. -/
 noncomputable def circlePhaseLoop (R : Type*) [CStarAlgebra R] : UnitalLoop R :=
   UnitalLoop.mk ⟨fun t ↦ circlePhase (t : ℝ) • (1 : R),
-    (continuous_circlePhase.comp continuous_subtype_val).smul continuous_const⟩
+    (continuous_circlePhase.comp continuous_subtypeVal).smul continuous_const⟩
     (by change circlePhase (0 : ℝ) • (1 : R) = circlePhase (1 : ℝ) • (1 : R); simp)
 
 /-- Scalar circle-phase unitary $t \mapsto e^{2\pi i t} \cdot 1$ in
@@ -910,7 +910,7 @@ theorem exists_standardLinearLoop_of_unitary {R : Type*} [CStarAlgebra R] [Parti
     UnitalLoop.mk
       ⟨fun t ↦ ∑ k ∈ Finset.Icc (-(N : ℤ)) (N : ℤ), circlePhase (t : ℝ) ^ k • c k,
         continuous_finsetSum _ fun k _ ↦
-          ((continuous_circlePhase.comp continuous_subtype_val).zpow₀ k fun t ↦
+          ((continuous_circlePhase.comp continuous_subtypeVal).zpow₀ k fun t ↦
             Or.inl fun h0 ↦ by
               dsimp only [Function.comp_apply] at h0
               have := norm_circlePhase (t : ℝ); rw [h0, norm_zero] at this; norm_num at this
@@ -932,7 +932,7 @@ theorem exists_standardLinearLoop_of_unitary {R : Type*} [CStarAlgebra R] [Parti
     rw [hiso]; exact hnorm_fL
   obtain ⟨hg_unit, hu_eq_g⟩ := k1OfUnitary_eq_polar_of_norm_sub_lt_one u hnorm_ug
   let a : Fin (2 * N + 1) → CStarMatrix (Fin n) (Fin n) R :=
-    fun j ↦ c ((j.1 : ℤ) - (N : ℤ))
+    fun j ↦ c ((j.val : ℤ) - (N : ℤ))
   let P : UnitalLoop (CStarMatrix (Fin n) (Fin n) R) := polyLoop (2 * N) a
   have hP_eq : (UnitalLoop.matrixEquiv n R).symm P =
       ((circlePhaseUnitary n R ^ N :
@@ -946,11 +946,11 @@ theorem exists_standardLinearLoop_of_unitary {R : Type*} [CStarAlgebra R] [Parti
       (UnitalLoop.matrixEquiv n R _).toContinuousMap t *
         (UnitalLoop.matrixEquiv n R gMat).toContinuousMap t
     rw [matrixEquiv_circlePhaseUnitary_pow N t, StarAlgEquiv.apply_symm_apply]
-    change ∑ j : Fin (2 * N + 1), circlePhase (t : ℝ) ^ j.1 • c ((j.1 : ℤ) - (N : ℤ)) =
+    change ∑ j : Fin (2 * N + 1), circlePhase (t : ℝ) ^ j.val • c ((j.val : ℤ) - (N : ℤ)) =
       (circlePhase (t : ℝ) ^ N • (1 : CStarMatrix (Fin n) (Fin n) R)) *
         ∑ k ∈ Finset.Icc (-(N : ℤ)) (N : ℤ), circlePhase (t : ℝ) ^ k • c k
     rw [smul_mul_assoc, one_mul, Finset.smul_sum]
-    refine Finset.sum_bij (fun j _ ↦ (j.1 : ℤ) - (N : ℤ)) ?_ ?_ ?_ ?_
+    refine Finset.sum_bij (fun j _ ↦ (j.val : ℤ) - (N : ℤ)) ?_ ?_ ?_ ?_
     · intro j _; simp only [Finset.mem_Icc]; omega
     · intro j₁ _ j₂ _ h; apply Fin.ext; omega
     · intro k hk

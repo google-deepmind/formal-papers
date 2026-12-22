@@ -56,6 +56,11 @@ compact convex subsets, and bridges the extended modulus to the real-valued modu
   `NormedSpace.chordMidpoint_mem_and_norm_sub_le_diam_and_segment_subset`,
   `NormedSpace.exists_affineImage_subset_closedBall_and_segment_subset`: compact diameter attainment
   and chord-midpoint diameter-segment normalization into the closed unit ball.
+
+## References
+
+* Rubén Medina, Andrés Quilis, *Non-uniformly continuous nearest point maps*, arXiv:2402.04747
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -184,8 +184,8 @@ private noncomputable def extendNullhomotopicFun {m : ℕ} {Y : Type u} [Topolog
     [MulAction (Multiplicative (ZMod 2)) Y]
     (F : ContinuousMap (I × AntipodalSphere (m + 1)) Y)
     (y : AntipodalSphere (m + 2)) : Y :=
-  let s := realSignToZMod2 (y.1 0)
-  s • F (sphereUnjoinParam (y.1 0), s • normalizedTail y)
+  let s := realSignToZMod2 (y.val 0)
+  s • F (sphereUnjoinParam (y.val 0), s • normalizedTail y)
 
 private lemma mul_self_eq_one_zmod2 (g : Multiplicative (ZMod 2)) : g * g = 1 := by
   revert g; decide
@@ -194,7 +194,7 @@ private lemma extendNullhomotopicFun_of_abs_le {m : ℕ} {Y : Type u} [Topologic
     [MulAction (Multiplicative (ZMod 2)) Y]
     {f : EquivariantMap (Multiplicative (ZMod 2)) (AntipodalSphere (m + 1)) Y}
     {F : ContinuousMap (I × AntipodalSphere (m + 1)) Y}
-    (hF0 : ∀ x, F (0, x) = f x) {y : AntipodalSphere (m + 2)} (hy : |y.1 0| ≤ 1 / 3) :
+    (hF0 : ∀ x, F (0, x) = f x) {y : AntipodalSphere (m + 2)} (hy : |y.val 0| ≤ 1 / 3) :
     extendNullhomotopicFun F y = f (normalizedTail y) := by
   simp only [extendNullhomotopicFun, sphereUnjoinParam_eq_zero_of_abs_le hy, hF0,
     f.map_smul, ← mul_smul, mul_self_eq_one_zmod2, one_smul]
@@ -202,20 +202,20 @@ private lemma extendNullhomotopicFun_of_abs_le {m : ℕ} {Y : Type u} [Topologic
 private lemma extendNullhomotopicFun_of_le_abs {m : ℕ} {Y : Type u} [TopologicalSpace Y]
     [MulAction (Multiplicative (ZMod 2)) Y] {y₀ : Y}
     {F : ContinuousMap (I × AntipodalSphere (m + 1)) Y}
-    (hF1 : ∀ x, F (1, x) = y₀) {y : AntipodalSphere (m + 2)} (hy : 2 / 3 ≤ |y.1 0|) :
-    extendNullhomotopicFun F y = realSignToZMod2 (y.1 0) • y₀ := by
+    (hF1 : ∀ x, F (1, x) = y₀) {y : AntipodalSphere (m + 2)} (hy : 2 / 3 ≤ |y.val 0|) :
+    extendNullhomotopicFun F y = realSignToZMod2 (y.val 0) • y₀ := by
   simp only [extendNullhomotopicFun, sphereUnjoinParam_eq_one_of_le_abs hy, hF1]
 
 private lemma continuousAt_extendNullhomotopicFun_of_pos {m : ℕ} {Y : Type u}
     [TopologicalSpace Y] [MulAction (Multiplicative (ZMod 2)) Y]
     (F : ContinuousMap (I × AntipodalSphere (m + 1)) Y)
-    {y₀' : AntipodalSphere (m + 2)} (h0 : 0 < y₀'.1 0) (h1 : y₀'.1 0 < 1) :
+    {y₀' : AntipodalSphere (m + 2)} (h0 : 0 < y₀'.val 0) (h1 : y₀'.val 0 < 1) :
     ContinuousAt (extendNullhomotopicFun F) y₀' := by
-  have hopen : IsOpen {y : AntipodalSphere (m + 2) | 0 < y.1 0 ∧ y.1 0 < 1} :=
+  have hopen : IsOpen {y : AntipodalSphere (m + 2) | 0 < y.val 0 ∧ y.val 0 < 1} :=
     (isOpen_lt continuous_const (continuous_head (m + 1))).inter
       (isOpen_lt (continuous_head (m + 1)) continuous_const)
   have hc1 : ContinuousAt (fun y : AntipodalSphere (m + 2) ↦
-      F (sphereUnjoinParam (y.1 0), normalizedTail y)) y₀' :=
+      F (sphereUnjoinParam (y.val 0), normalizedTail y)) y₀' :=
     F.continuous.continuousAt.comp (((continuous_sphereUnjoinParam.comp
       (continuous_head (m + 1))).continuousAt).prodMk
       (continuousAt_normalizedTail (by rw [abs_of_pos h0]; exact h1)))
@@ -234,26 +234,26 @@ private lemma extendNullhomotopicFun_smul {m : ℕ} {Y : Type u} [TopologicalSpa
   · simp
   · rw [eq_ofAdd_one_of_ne_one hg]
     let γ := Multiplicative.ofAdd (1 : ZMod 2)
-    have hy0 : (γ • y).1 0 = -y.1 0 := by
+    have hy0 : (γ • y).val 0 = -y.val 0 := by
       simp only [γ, val_smul_apply, zmod2Sign_gen, neg_mul, one_mul]
-    by_cases hmid : |y.1 0| ≤ 1 / 3
-    · have hmid' : |(γ • y).1 0| ≤ 1 / 3 := by rw [hy0, abs_neg]; exact hmid
+    by_cases hmid : |y.val 0| ≤ 1 / 3
+    · have hmid' : |(γ • y).val 0| ≤ 1 / 3 := by rw [hy0, abs_neg]; exact hmid
       rw [extendNullhomotopicFun_of_abs_le hF0 hmid',
         extendNullhomotopicFun_of_abs_le hF0 hmid,
         normalizedTail_smul_of_abs_lt_one γ (by linarith), f.map_smul]
-    · have hy_ne : y.1 0 ≠ 0 := fun hz ↦ hmid (by simp [hz])
-      by_cases hcap : 2 / 3 ≤ |y.1 0|
-      · have hcap' : 2 / 3 ≤ |(γ • y).1 0| := by rw [hy0, abs_neg]; exact hcap
+    · have hy_ne : y.val 0 ≠ 0 := fun hz ↦ hmid (by simp [hz])
+      by_cases hcap : 2 / 3 ≤ |y.val 0|
+      · have hcap' : 2 / 3 ≤ |(γ • y).val 0| := by rw [hy0, abs_neg]; exact hcap
         rw [extendNullhomotopicFun_of_le_abs hF1 hcap',
           extendNullhomotopicFun_of_le_abs hF1 hcap, hy0, realSignToZMod2_neg hy_ne, mul_smul]
-      · have hlt1 : |y.1 0| < 1 := by
+      · have hlt1 : |y.val 0| < 1 := by
           rcases lt_or_eq_of_le (abs_apply_le_one y 0) with h | h
           · exact h
           · exfalso; exact hcap (by linarith)
         rw [extendNullhomotopicFun, extendNullhomotopicFun, hy0, sphereUnjoinParam_neg,
           realSignToZMod2_neg hy_ne, normalizedTail_smul_of_abs_lt_one γ hlt1, mul_smul]
-        have hcomm : (γ * realSignToZMod2 (y.1 0)) • (γ • normalizedTail y) =
-            realSignToZMod2 (y.1 0) • normalizedTail y := by
+        have hcomm : (γ * realSignToZMod2 (y.val 0)) • (γ • normalizedTail y) =
+            realSignToZMod2 (y.val 0) • normalizedTail y := by
           rw [← mul_smul, mul_right_comm, mul_self_eq_one_zmod2, one_mul]
         rw [hcomm]
 
@@ -266,43 +266,43 @@ private lemma continuous_extendNullhomotopicFun {m : ℕ} {Y : Type u} [Topologi
     Continuous (extendNullhomotopicFun F) := by
   rw [continuous_iff_continuousAt]
   intro y₀'
-  by_cases h1 : |y₀'.1 0| < 1 / 3
+  by_cases h1 : |y₀'.val 0| < 1 / 3
   · -- Regime 1: equatorial collar `|y₀| < 1 / 3`, where the map reduces to `f ∘ normalizedTail`.
-    have hopen : IsOpen {y : AntipodalSphere (m + 2) | |y.1 0| < 1 / 3} :=
+    have hopen : IsOpen {y : AntipodalSphere (m + 2) | |y.val 0| < 1 / 3} :=
       isOpen_lt (continuous_abs.comp (continuous_head (m + 1))) continuous_const
     exact (f.continuous.continuousAt.comp (continuousAt_normalizedTail
       (by linarith))).congr_of_eventuallyEq (by
         filter_upwards [hopen.mem_nhds h1] with y hy
         exact extendNullhomotopicFun_of_abs_le hF0 hy.le)
-  · by_cases h2 : 2 / 3 < |y₀'.1 0|
+  · by_cases h2 : 2 / 3 < |y₀'.val 0|
     · -- Regime 2: polar caps `2 / 3 < |y₀|`, where the map is locally constant (`y₀` or `-1 • y₀`).
-      by_cases hpos : 0 ≤ y₀'.1 0
-      · have hopen : IsOpen {y : AntipodalSphere (m + 2) | 2 / 3 < y.1 0} :=
+      by_cases hpos : 0 ≤ y₀'.val 0
+      · have hopen : IsOpen {y : AntipodalSphere (m + 2) | 2 / 3 < y.val 0} :=
           isOpen_lt continuous_const (continuous_head (m + 1))
-        have hmem : 2 / 3 < y₀'.1 0 := by rwa [abs_of_nonneg hpos] at h2
+        have hmem : 2 / 3 < y₀'.val 0 := by rwa [abs_of_nonneg hpos] at h2
         exact continuousAt_const.congr_of_eventuallyEq (by
-          filter_upwards [hopen.mem_nhds hmem] with y (hy : 2 / 3 < y.1 0)
+          filter_upwards [hopen.mem_nhds hmem] with y (hy : 2 / 3 < y.val 0)
           rw [extendNullhomotopicFun_of_le_abs hF1
             (by rw [abs_of_pos (by linarith)]; exact hy.le),
             realSignToZMod2_of_nonneg (by linarith), one_smul])
       · let γ := Multiplicative.ofAdd (1 : ZMod 2)
-        have hopen : IsOpen {y : AntipodalSphere (m + 2) | y.1 0 < -(2 / 3)} :=
+        have hopen : IsOpen {y : AntipodalSphere (m + 2) | y.val 0 < -(2 / 3)} :=
           isOpen_lt (continuous_head (m + 1)) continuous_const
-        have hmem : y₀'.1 0 < -(2 / 3) := by rw [abs_of_neg (not_le.mp hpos)] at h2; linarith
+        have hmem : y₀'.val 0 < -(2 / 3) := by rw [abs_of_neg (not_le.mp hpos)] at h2; linarith
         exact (continuousAt_const (y := γ • y₀)).congr_of_eventuallyEq (by
-          filter_upwards [hopen.mem_nhds hmem] with y (hy : y.1 0 < -(2 / 3))
+          filter_upwards [hopen.mem_nhds hmem] with y (hy : y.val 0 < -(2 / 3))
           rw [extendNullhomotopicFun_of_le_abs hF1
             (by rw [abs_of_neg (by linarith)]; linarith),
             realSignToZMod2_of_neg (by linarith)])
     · -- Regimes 3–4: upper band `0 < y₀ < 1` directly, lower band `-1 < y₀ < 0` by equivariance.
-      by_cases hpos : 0 ≤ y₀'.1 0
+      by_cases hpos : 0 ≤ y₀'.val 0
       · rw [abs_of_nonneg hpos] at h1 h2
         exact continuousAt_extendNullhomotopicFun_of_pos F (by linarith) (by linarith)
       · let γ := Multiplicative.ofAdd (1 : ZMod 2)
-        have hneg0 : 0 < (γ • y₀').1 0 := by
+        have hneg0 : 0 < (γ • y₀').val 0 := by
           simp only [γ, val_smul_apply, zmod2Sign_gen, neg_mul, one_mul]
           linarith [not_le.mp hpos]
-        have hneg1 : (γ • y₀').1 0 < 1 := by
+        have hneg1 : (γ • y₀').val 0 < 1 := by
           rw [abs_of_neg (not_le.mp hpos)] at h2
           simp only [γ, val_smul_apply, zmod2Sign_gen, neg_mul, one_mul]
           linarith
@@ -341,8 +341,8 @@ theorem extendNullhomotopicEquivariantMap_def {m : ℕ} {Y : Type u} [Topologica
     (F : ContinuousMap.Homotopy f.toContinuousMap
       (ContinuousMap.const (AntipodalSphere (m + 1)) y₀)) :
     ⇑(extendNullhomotopicEquivariantMap f F) = fun y : AntipodalSphere (m + 2) ↦
-      realSignToZMod2 (y.1 0) •
-        F (sphereUnjoinParam (y.1 0), realSignToZMod2 (y.1 0) • normalizedTail y) := by
+      realSignToZMod2 (y.val 0) •
+        F (sphereUnjoinParam (y.val 0), realSignToZMod2 (y.val 0) • normalizedTail y) := by
   rfl
 
 /-- Pointwise evaluation formula for
@@ -357,8 +357,8 @@ theorem extendNullhomotopicEquivariantMap_apply {m : ℕ} {Y : Type u} [Topologi
       (ContinuousMap.const (AntipodalSphere (m + 1)) y₀))
     (y : AntipodalSphere (m + 2)) :
     extendNullhomotopicEquivariantMap f F y =
-      realSignToZMod2 (y.1 0) •
-        F (sphereUnjoinParam (y.1 0), realSignToZMod2 (y.1 0) • normalizedTail y) := by
+      realSignToZMod2 (y.val 0) •
+        F (sphereUnjoinParam (y.val 0), realSignToZMod2 (y.val 0) • normalizedTail y) := by
   rfl
 
 /-- On the equatorial collar `|y.1 0| ≤ 1 / 3`, `extendNullhomotopicEquivariantMap f F` reduces
@@ -370,7 +370,7 @@ theorem extendNullhomotopicEquivariantMap_of_abs_le {m : ℕ} {Y : Type u} [Topo
     {y₀ : Y}
     (F : ContinuousMap.Homotopy f.toContinuousMap
       (ContinuousMap.const (AntipodalSphere (m + 1)) y₀))
-    {y : AntipodalSphere (m + 2)} (hy : |y.1 0| ≤ 1 / 3) :
+    {y : AntipodalSphere (m + 2)} (hy : |y.val 0| ≤ 1 / 3) :
     extendNullhomotopicEquivariantMap f F y = f (normalizedTail y) :=
   extendNullhomotopicFun_of_abs_le F.map_zero_left hy
 
@@ -399,8 +399,8 @@ theorem extendNullhomotopicEquivariantMap_of_le_abs {m : ℕ} {Y : Type u} [Topo
     {y₀ : Y}
     (F : ContinuousMap.Homotopy f.toContinuousMap
       (ContinuousMap.const (AntipodalSphere (m + 1)) y₀))
-    {y : AntipodalSphere (m + 2)} (hy : 2 / 3 ≤ |y.1 0|) :
-    extendNullhomotopicEquivariantMap f F y = realSignToZMod2 (y.1 0) • y₀ :=
+    {y : AntipodalSphere (m + 2)} (hy : 2 / 3 ≤ |y.val 0|) :
+    extendNullhomotopicEquivariantMap f F y = realSignToZMod2 (y.val 0) • y₀ :=
   extendNullhomotopicFun_of_le_abs F.map_one_left hy
 
 /-- At the north pole, `extendNullhomotopicEquivariantMap f F` evaluates to the contraction target

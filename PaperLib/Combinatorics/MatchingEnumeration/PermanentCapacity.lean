@@ -7,7 +7,8 @@ public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 
 import Mathlib.Algebra.MvPolynomial.Funext
 import Mathlib.Analysis.Complex.AbsMax
-import Mathlib.Analysis.Complex.Polynomial.GaussLucas
+import Mathlib.Analysis.Complex.Polynomial.Basic
+import TauCeti.LinearAlgebra.Matrix.Permanent.Basic
 
 /-!
 # Gurvits Capacity, Egorychev–Falikman, and Fractional Brégman Bounds
@@ -178,18 +179,36 @@ theorem derivative_eq_zero_or_eval_ne_zero_of_im_pos {f : Polynomial ℂ}
   by_cases hdeg : 0 < f.degree
   · right; intro z hz hdz
     have hf0 : f ≠ 0 := by rintro rfl; simp at hdeg
-    have him : z.im ≤ 0 := by
-      rw [Polynomial.eq_centerMass_of_eval_derivative_eq_zero hdeg hdz, Finset.centerMass,
-        Complex.real_smul, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, zero_mul,
-        add_zero, Complex.im_sum]
-      refine mul_nonpos_of_nonneg_of_nonpos
-        (inv_nonneg.mpr (Polynomial.sum_derivRootWeight_pos hdeg z).le) (sum_nonpos fun w hw ↦ ?_)
-      simp only [id, Complex.real_smul, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im,
-        zero_mul, add_zero]
-      refine mul_nonpos_of_nonneg_of_nonpos (Polynomial.derivRootWeight_nonneg f z w) ?_
-      by_contra! hwpos
-      exact hf w hwpos ((Polynomial.mem_roots hf0).mp (Multiset.mem_toFinset.mp hw))
-    linarith
+    have hlog := (IsAlgClosed.splits f).eval_derivative_div_eval_of_ne_zero (hf z hz)
+    rw [hdz, zero_div] at hlog
+    have hne : f.roots ≠ 0 := by
+      intro h0
+      have hcard := Polynomial.splits_iff_card_roots.mp (IsAlgClosed.splits f)
+      have hnat : 0 < f.natDegree := Polynomial.natDegree_pos_iff_degree_pos.mpr hdeg
+      rw [h0, Multiset.card_zero] at hcard; omega
+    have him_sum : ∀ s : Multiset ℂ, (∀ w ∈ s, 0 < (z - w).im) → s ≠ 0 →
+        (s.map fun w ↦ 1 / (z - w)).sum.im < 0 := by
+      intro s hs hsne
+      induction s using Multiset.induction_on with
+      | empty => exact absurd rfl hsne
+      | cons a s ih =>
+        rw [Multiset.map_cons, Multiset.sum_cons, Complex.add_im]
+        have ha_im : 0 < (z - a).im := hs a (Multiset.mem_cons_self a s)
+        have ha_ne : z - a ≠ 0 := fun h ↦ by simp [h] at ha_im
+        have ha_neg : (1 / (z - a)).im < 0 := by
+          rw [one_div, Complex.inv_im]
+          exact div_neg_of_neg_of_pos (neg_lt_zero.mpr ha_im) (Complex.normSq_pos.mpr ha_ne)
+        rcases eq_or_ne s 0 with rfl | hs'
+        · simpa using ha_neg
+        · exact add_neg ha_neg (ih (fun w hw ↦ hs w (Multiset.mem_cons_of_mem hw)) hs')
+    have hpos : ∀ w ∈ f.roots, 0 < (z - w).im := fun w hw ↦ by
+      have hw_im : w.im ≤ 0 := by
+        by_contra! hwpos
+        exact hf w hwpos ((Polynomial.mem_roots hf0).mp hw)
+      rw [Complex.sub_im]; linarith
+    have hlt := him_sum f.roots hpos hne
+    rw [← hlog, Complex.zero_im] at hlt
+    exact lt_irrefl 0 hlt
   · left; rw [Polynomial.eq_C_of_degree_le_zero (not_lt.mp hdeg), Polynomial.derivative_C]
 
 end Polynomial
@@ -358,17 +377,17 @@ private lemma coeff_evalLastZero {m : ℕ} (p : MvPolynomial (Fin (m + 1)) ℝ) 
       have hmon : C a * ∏ j : Fin m, X j ^ t j.castSucc = monomial u a := by
         rw [monomial_eq, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _)]; rfl
       rw [hmon, coeff_monomial, coeff_monomial]
-      change (if u = s then a else 0) = if t = target then a else 0
-      have hiff : u = s ↔ t = target := ⟨fun h ↦ by
+      change (if s = u then a else 0) = if target = t then a else 0
+      have hiff : s = u ↔ target = t := ⟨fun h ↦ by
         ext i; cases i using Fin.lastCases with
         | last => simp [target, ht0]
         | cast j => simpa [u, target] using DFunLike.congr_fun h j, fun h ↦ by
         ext j; simpa [u, target] using DFunLike.congr_fun h j.castSucc⟩
       exact if_congr hiff rfl rfl
     · rw [zero_pow ht0, mul_zero, mul_zero, ← lcoeff_apply, map_zero, coeff_monomial]
-      change 0 = if t = target then a else 0
+      change 0 = if target = t then a else 0
       split_ifs with h
-      · have := DFunLike.congr_fun h (Fin.last m); simp [target, ht0] at this
+      · exact False.elim (ht0 (by simpa [target] using (DFunLike.congr_fun h (Fin.last m)).symm))
       · rfl
 
 private lemma coeff_pderivLastEvalZero {m : ℕ} (p : MvPolynomial (Fin (m + 1)) ℝ)
@@ -607,7 +626,7 @@ private lemma evalLastZero_revLast_ne_zero {m : ℕ} {p : MvPolynomial (Fin (m +
       simp at this; omega
     | cast j =>
       simpa [t₀, Function.update_of_ne (Fin.castSucc_ne_last j)] using
-        DFunLike.congr_fun heq j.castSucc
+        (DFunLike.congr_fun heq j.castSucc).symm
   · exact fun hnot ↦ False.elim (hnot hs₀)
 
 /-- Taking the partial derivative with respect to the last variable preserves real-stability. -/
@@ -769,7 +788,7 @@ lemma polyCapacity_def {m : ℕ} (p : MvPolynomial (Fin m) ℝ) :
     p.polyCapacity = sInf ((fun x : Fin m → ℝ ↦ eval x p / ∏ i, x i) '' {x | ∀ i, 0 < x i}) :=
   rfl
 
-lemma eval_nonneg_of_coeff_nonneg {m : ℕ} {p : MvPolynomial (Fin m) ℝ}
+private lemma eval_nonneg_of_coeff_nonneg {m : ℕ} {p : MvPolynomial (Fin m) ℝ}
     (hp : ∀ s, 0 ≤ p.coeff s) {x : Fin m → ℝ} (hx : ∀ i, 0 ≤ x i) : 0 ≤ eval x p := by
   rw [p.as_sum, map_sum]
   exact sum_nonneg fun s _ ↦ by
@@ -840,10 +859,10 @@ private lemma multiset_prod_one_add_le_pow {Λ : Multiset ℝ} {d : ℕ} (hd : 0
   have hL : (L : Multiset ℝ) = Λ := Multiset.coe_toList Λ
   have hlen : L.length = d := by rw [← Multiset.coe_card, hL, hcard]
   have hd_pos : (0 : ℝ) < d := Nat.cast_pos.mpr hd
-  let f : Fin L.length → ℝ := fun i ↦ 1 + L[i.1] * t
+  let f : Fin L.length → ℝ := fun i ↦ 1 + L[i.val] * t
   have hf_nn : ∀ i : Fin L.length, 0 ≤ f i := fun i ↦ by
-    have hmem : L[i.1] ∈ Λ := by rw [← Multiset.mem_toList]; exact List.getElem_mem _
-    have hpos : 0 < L[i.1] := hΛ _ hmem
+    have hmem : L[i.val] ∈ Λ := by rw [← Multiset.mem_toList]; exact List.getElem_mem _
+    have hpos : 0 < L[i.val] := hΛ _ hmem
     dsimp [f]; positivity
   have hgm := pow_le_pow_left₀ (prod_nonneg fun i _ ↦ Real.rpow_nonneg (hf_nn i) _)
     (Real.geom_mean_le_arith_mean_weighted univ (fun _ : Fin L.length ↦ 1 / (d : ℝ)) f
@@ -855,7 +874,7 @@ private lemma multiset_prod_one_add_le_pow {Λ : Multiset ℝ} {d : ℕ} (hd : 0
   have hprod_eq : (∏ i : Fin L.length, f i) = (Λ.map fun l ↦ 1 + l * t).prod := by
     rw [← hL, Multiset.map_coe, Multiset.prod_coe, ← List.prod_ofFn]
     congr 1; exact List.ext_getElem (by simp) fun i _ _ ↦ by simp [f]
-  have hLsum : (∑ i : Fin L.length, L[i.1]) = Λ.sum := by
+  have hLsum : (∑ i : Fin L.length, L[i.val]) = Λ.sum := by
     rw [← Multiset.sum_toList, ← List.sum_ofFn]
     congr 1; exact List.ext_getElem (by simp [L]) fun i _ _ ↦ by simp [L]
   have hsum_eq : (∑ i : Fin L.length, 1 / (d : ℝ) * f i) = 1 + Λ.sum * t / (d : ℝ) := by
@@ -1086,13 +1105,6 @@ namespace Matrix
 
 section GurvitsPermanent
 
-private lemma permanent_submatrix_equiv {ι κ : Type*} [Fintype ι] [DecidableEq ι]
-    [Fintype κ] [DecidableEq κ] (A : Matrix ι ι ℝ) (e : κ ≃ ι) :
-    (A.submatrix e e).permanent = A.permanent := by
-  rw [permanent, permanent]
-  exact Fintype.sum_equiv (Equiv.permCongr e) _ _ fun σ ↦
-    Fintype.prod_equiv e _ _ fun k ↦ by simp
-
 private lemma coeff_ones_prod_linear {m : ℕ} (A : Matrix (Fin m) (Fin m) ℝ) :
     (∏ i : Fin m, ∑ j : Fin m, MvPolynomial.C (A i j) * MvPolynomial.X j).coeff
       (Finsupp.equivFunOnFinite.symm fun _ ↦ 1) = A.permanent := by
@@ -1121,18 +1133,19 @@ private lemma coeff_ones_prod_linear {m : ℕ} (A : Matrix (Fin m) (Fin m) ℝ) 
     · intro h
       have hsurj : Function.Surjective f := fun j ↦ by
         have hj : (∑ i : Fin m, (Finsupp.single (f i) (1 : ℕ)) j) = 1 := by
-          have := congrArg (Finsupp.applyAddHom j) h
+          have := congrArg (FunLike.evalAddMonoidHom (Fin m →₀ ℕ) j) h
           rw [map_sum] at this; simpa [ones] using this
         obtain ⟨i, _, hi⟩ := Finset.exists_ne_zero_of_sum_ne_zero
           (by omega : ∑ i : Fin m, (Finsupp.single (f i) (1 : ℕ)) j ≠ 0)
         simp only [Finsupp.single_apply] at hi
         split_ifs at hi with hfi
-        · exact ⟨i, hfi⟩
+        · exact ⟨i, hfi.symm⟩
         · exact False.elim (hi rfl)
       exact ⟨Finite.injective_iff_surjective.mpr hsurj, hsurj⟩
     · intro hbij
       ext j
-      change (Finsupp.applyAddHom j) (∑ i : Fin m, Finsupp.single (f i) 1) = ones j
+      change (FunLike.evalAddMonoidHom (Fin m →₀ ℕ) j)
+        (∑ i : Fin m, Finsupp.single (f i) 1) = ones j
       rw [map_sum]
       obtain ⟨i₀, hi₀⟩ := hbij.2 j
       rw [sum_eq_single i₀]
@@ -1150,12 +1163,12 @@ private lemma coeff_ones_prod_linear {m : ℕ} (A : Matrix (Fin m) (Fin m) ℝ) 
       (∏ i : Fin m, MvPolynomial.C (A i (f i)) * MvPolynomial.X (f i)).coeff ones =
       if Function.Bijective f then ∏ i : Fin m, A i (f i) else 0 := fun f ↦ by
     rw [hprod f, MvPolynomial.coeff_monomial]
-    change (if (∑ i : Fin m, Finsupp.single (f i) 1) = ones then ∏ i : Fin m, A i (f i) else 0) =
+    change (if ones = ∑ i : Fin m, Finsupp.single (f i) 1 then ∏ i : Fin m, A i (f i) else 0) =
       if Function.Bijective f then ∏ i : Fin m, A i (f i) else 0
-    exact if_congr (hsum_eq f) rfl rfl
+    exact if_congr (eq_comm.trans (hsum_eq f)) rfl rfl
   calc ∑ f : Fin m → Fin m,
         (∏ x ∈ (univ : Finset (Fin m)).attach,
-          MvPolynomial.C (A x.1 (f x.1)) * MvPolynomial.X (f x.1)).coeff ones
+          MvPolynomial.C (A x.val (f x.val)) * MvPolynomial.X (f x.val)).coeff ones
       = ∑ f : Fin m → Fin m,
           (∏ i : Fin m, MvPolynomial.C (A i (f i)) * MvPolynomial.X (f i)).coeff ones :=
         sum_congr rfl fun f _ ↦ by
@@ -1183,7 +1196,7 @@ theorem permanent_ge_factorial_div_pow_mul_capacity {ι : Type*} [Fintype ι] [D
   let e : Fin m ≃ ι := (Fintype.equivFin ι).symm
   let B : Matrix (Fin m) (Fin m) ℝ := A.submatrix e e
   have hB : ∀ i j, 0 ≤ B i j := fun i j ↦ hA (e i) (e j)
-  rw [← capacity_submatrix_equiv A e e, ← permanent_submatrix_equiv A e]
+  rw [← capacity_submatrix_equiv A e e, ← permanent_submatrix_equiv A e e]
   let p : MvPolynomial (Fin m) ℝ :=
     ∏ i : Fin m, ∑ j : Fin m, MvPolynomial.C (B i j) * MvPolynomial.X j
   have hp_rs : p.IsRealStable := MvPolynomial.isRealStable_prod univ _ fun i _ ↦

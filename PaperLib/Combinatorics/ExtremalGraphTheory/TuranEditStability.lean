@@ -75,6 +75,11 @@ Turán graphs:
   `SimpleGraph.card_symmDiff_edgeFinset_top_turanGraph_gt`,
   `SimpleGraph.card_symmDiff_edgeFinset_bot_turanGraph_gt`,
   `SimpleGraph.card_symmDiff_edgeFinset_turanGraph_pred_gt`.
+
+## References
+
+* Chunmeng Liu, Changjiang Bu, *A tensor's spectral bound on the clique number*,
+  arXiv:2412.19481 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -310,7 +315,7 @@ theorem isBipartite_of_iso_turanGraph_two {V : Type*} {T : SimpleGraph V} {n : �
     (hT : Nonempty (T ≃g turanGraph n 2)) : T.IsBipartite := by
   obtain ⟨f⟩ := hT
   have hcol : (turanGraph n 2).Colorable 2 :=
-    ⟨Coloring.mk (fun v ↦ ⟨v.1 % 2, Nat.mod_lt _ (by norm_num)⟩)
+    ⟨Coloring.mk (fun v ↦ ⟨v.val % 2, Nat.mod_lt _ (by norm_num)⟩)
       fun huv hmod ↦ huv (congrArg Fin.val hmod)⟩
   exact hcol.of_hom f.toHom
 
@@ -367,24 +372,24 @@ private lemma sum_sq_sub_mean_eq {r : ℕ} (hr : 1 ≤ r) (n : ℕ) (a : Fin r �
   ring
 
 private lemma sum_balanced_sizes_eq {r : ℕ} (hr : 1 ≤ r) (n : ℕ) :
-    ∑ i : Fin r, (n / r + if i.1 < n % r then 1 else 0) = n := by
+    ∑ i : Fin r, (n / r + if i.val < n % r then 1 else 0) = n := by
   rw [sum_add_distrib, sum_const, card_univ, Fintype.card_fin, smul_eq_mul, mul_comm]
   have hlt : n % r < r := Nat.mod_lt n hr
-  have hcnt : (∑ i : Fin r, if i.1 < n % r then (1 : ℕ) else 0) =
-      (univ.filter (fun i : Fin r ↦ i.1 < n % r)).card := by
+  have hcnt : (∑ i : Fin r, if i.val < n % r then (1 : ℕ) else 0) =
+      (univ.filter (fun i : Fin r ↦ i.val < n % r)).card := by
     rw [← card_filter]
-  have hcard_eq : (univ.filter (fun i : Fin r ↦ i.1 < n % r)).card = n % r := by
+  have hcard_eq : (univ.filter (fun i : Fin r ↦ i.val < n % r)).card = n % r := by
     trans (univ : Finset (Fin (n % r))).card
-    · refine card_bij (fun i hi ↦ ⟨i.1, (mem_filter.mp hi).2⟩) (fun _ _ ↦ mem_univ _) ?_ ?_
+    · refine card_bij (fun i hi ↦ ⟨i.val, (mem_filter.mp hi).2⟩) (fun _ _ ↦ mem_univ _) ?_ ?_
       · intro a₁ _ a₂ _ h; exact Fin.ext (Fin.mk.inj h)
       · intro j _
-        exact ⟨⟨j.1, j.2.trans hlt⟩, mem_filter.mpr ⟨mem_univ _, j.2⟩, Fin.ext rfl⟩
+        exact ⟨⟨j.val, j.isLt.trans hlt⟩, mem_filter.mpr ⟨mem_univ _, j.isLt⟩, Fin.ext rfl⟩
     · rw [card_univ, Fintype.card_fin]
   rw [hcnt, hcard_eq, mul_comm]
   exact Nat.div_add_mod n r
 
 private lemma abs_balanced_sub_mean_le {r : ℕ} (hr : 1 ≤ r) (n : ℕ) (i : Fin r) :
-    |((n / r + if i.1 < n % r then 1 else 0 : ℕ) : ℝ) - (n : ℝ) / (r : ℝ)| ≤ 1 := by
+    |((n / r + if i.val < n % r then 1 else 0 : ℕ) : ℝ) - (n : ℝ) / (r : ℝ)| ≤ 1 := by
   have hr_pos : (0 : ℝ) < (r : ℝ) := Nat.cast_pos.mpr hr
   have hn_eq : (n : ℝ) / (r : ℝ) = ((n / r : ℕ) : ℝ) + ((n % r : ℕ) : ℝ) / (r : ℝ) := by
     have hdiv : (n : ℝ) = (r : ℝ) * ((n / r : ℕ) : ℝ) + ((n % r : ℕ) : ℝ) := by
@@ -395,7 +400,7 @@ private lemma abs_balanced_sub_mean_le {r : ℕ} (hr : 1 ≤ r) (n : ℕ) (i : F
   have hmod_lt : ((n % r : ℕ) : ℝ) / (r : ℝ) < 1 := by
     rw [div_lt_one hr_pos]
     exact_mod_cast Nat.mod_lt n hr
-  by_cases hi : i.1 < n % r
+  by_cases hi : i.val < n % r
   · simp only [hi, ↓reduceIte, Nat.cast_add, Nat.cast_one, hn_eq]
     rw [abs_le]
     constructor <;> linarith
@@ -449,14 +454,14 @@ private lemma exists_balanced_coloring_card_ne_le
   · let Ri : Finset V := (univ.filter (fun x : R ↦ (eR x).1 = i)).image Subtype.val
     have hRi_sub : Ri ⊆ R := fun v hv ↦ by
       rcases mem_image.mp hv with ⟨x, _, rfl⟩
-      exact x.2
+      exact x.property
     have hpart_eq : univ.filter (fun v ↦ c' v = i) = S i ∪ Ri := by
       ext v
       simp only [mem_filter, mem_univ, true_and, mem_union, Ri, mem_image]
       by_cases hv : v ∈ Sall
       · have hnotRi : ¬ ∃ x : R, (eR x).1 = i ∧ (x : V) = v := by
           rintro ⟨x, _, rfl⟩
-          exact (mem_sdiff.mp x.2).2 hv
+          exact (mem_sdiff.mp x.property).2 hv
         have hc'v : c' v = c v := by simp [c', hv]
         rw [hc'v]
         constructor
@@ -487,10 +492,10 @@ private lemma exists_balanced_coloring_card_ne_le
         ← Fintype.card_fin (b i - m i)]
       refine Fintype.card_congr ?_
       exact
-        { toFun := fun ⟨x, hx⟩ ↦ ⟨(eR x).2.1, by
+        { toFun := fun ⟨x, hx⟩ ↦ ⟨(eR x).2.val, by
             have hmem := (mem_filter.mp hx).2
             rw [← hmem]
-            exact (eR x).2.2⟩
+            exact (eR x).2.isLt⟩
           invFun := fun k ↦ ⟨eR.symm ⟨i, k⟩, mem_filter.mpr ⟨mem_univ _, by simp⟩⟩
           left_inv := fun ⟨x, hx⟩ ↦ by
             have hmem : (eR x).1 = i := (mem_filter.mp hx).2
@@ -502,7 +507,7 @@ private lemma exists_balanced_coloring_card_ne_le
           right_inv := fun k ↦ by
             ext
             have h : eR (eR.symm ⟨i, k⟩) = ⟨i, k⟩ := eR.apply_symm_apply ⟨i, k⟩
-            exact congrArg (fun p : Σ j : Fin r, Fin (b j - m j) ↦ p.2.1) h }
+            exact congrArg (fun p : Σ j : Fin r, Fin (b j - m j) ↦ p.2.val) h }
     rw [hpart_eq, card_union_of_disjoint hdisj_SR, hS_card i, hRi_card,
       Nat.add_sub_cancel' (min_le_right _ _)]
   · have hsub_R : univ.filter (fun v ↦ c v ≠ c' v) ⊆ R := fun v hv ↦ by
@@ -537,40 +542,40 @@ private lemma iso_turanGraph_of_card_colorClass_eq_balanced
     {V : Type*} [Fintype V] {r : ℕ} (hr : 1 ≤ r)
     (c' : V → Fin r) (T : SimpleGraph V) (hT : ∀ u v, T.Adj u v ↔ c' u ≠ c' v)
     (hb : ∀ i : Fin r, (univ.filter (fun v ↦ c' v = i)).card =
-      Fintype.card V / r + if i.1 < Fintype.card V % r then 1 else 0) :
+      Fintype.card V / r + if i.val < Fintype.card V % r then 1 else 0) :
     Nonempty (T ≃g turanGraph (Fintype.card V) r) := by
   classical
   set n := Fintype.card V
-  let b (i : Fin r) : ℕ := n / r + if i.1 < n % r then 1 else 0
+  let b (i : Fin r) : ℕ := n / r + if i.val < n % r then 1 else 0
   let P (i : Fin r) : Finset V := univ.filter (fun v ↦ c' v = i)
   have heP_i : ∀ i : Fin r, {v : V // c' v = i} ≃ Fin (b i) := fun i ↦
     (Equiv.subtypeEquivRight fun v ↦ by simp [P]).trans
       ((P i).equivFin.trans (finCongr (hb i)))
   let eP : V ≃ Σ i : Fin r, Fin (b i) :=
     (Equiv.sigmaFiberEquiv c').symm.trans (Equiv.sigmaCongrRight heP_i)
-  have hlt_n (p : Σ i : Fin r, Fin (b i)) : p.2.1 * r + p.1.1 < n := by
+  have hlt_n (p : Σ i : Fin r, Fin (b i)) : p.2.val * r + p.1.val < n := by
     have hk := p.2.isLt
     dsimp only [b] at hk
     have hdiv : (n / r) * r + n % r = n := by rw [mul_comm]; exact Nat.div_add_mod n r
-    by_cases hi : p.1.1 < n % r
+    by_cases hi : p.1.val < n % r
     · simp only [hi, ↓reduceIte] at hk
-      have hmul : p.2.1 * r ≤ (n / r) * r := Nat.mul_le_mul_right r (Nat.lt_succ_iff.mp hk)
+      have hmul : p.2.val * r ≤ (n / r) * r := Nat.mul_le_mul_right r (Nat.lt_succ_iff.mp hk)
       omega
     · simp only [hi, ↓reduceIte, add_zero] at hk
-      have hmul : (p.2.1 + 1) * r ≤ (n / r) * r := Nat.mul_le_mul_right r hk
-      have hadd : p.2.1 * r + r = (p.2.1 + 1) * r := by ring
-      have hir : p.1.1 < r := p.1.isLt
+      have hmul : (p.2.val + 1) * r ≤ (n / r) * r := Nat.mul_le_mul_right r hk
+      have hadd : p.2.val * r + r = (p.2.val + 1) * r := by ring
+      have hir : p.1.val < r := p.1.isLt
       omega
-  let toFin : (Σ i : Fin r, Fin (b i)) → Fin n := fun p ↦ ⟨p.2.1 * r + p.1.1, hlt_n p⟩
+  let toFin : (Σ i : Fin r, Fin (b i)) → Fin n := fun p ↦ ⟨p.2.val * r + p.1.val, hlt_n p⟩
   have htoFin_inj : Function.Injective toFin := by
     intro ⟨i₁, k₁⟩ ⟨i₂, k₂⟩ heq
-    have hval : k₁.1 * r + i₁.1 = k₂.1 * r + i₂.1 := congrArg Fin.val heq
-    have hmod : (k₁.1 * r + i₁.1) % r = (k₂.1 * r + i₂.1) % r := congrArg (· % r) hval
+    have hval : k₁.val * r + i₁.val = k₂.val * r + i₂.val := congrArg Fin.val heq
+    have hmod : (k₁.val * r + i₁.val) % r = (k₂.val * r + i₂.val) % r := congrArg (· % r) hval
     rw [Nat.mul_add_mod_self_right, Nat.mod_eq_of_lt i₁.isLt,
       Nat.mul_add_mod_self_right, Nat.mod_eq_of_lt i₂.isLt] at hmod
     have hi : i₁ = i₂ := Fin.ext hmod
     subst hi
-    have hk_mul : k₁.1 * r = k₂.1 * r := by omega
+    have hk_mul : k₁.val * r = k₂.val * r := by omega
     have hk : k₁ = k₂ := Fin.ext (Nat.eq_of_mul_eq_mul_right hr hk_mul)
     rw [hk]
   have hcard_eq : Fintype.card (Σ i : Fin r, Fin (b i)) = Fintype.card (Fin n) := by
@@ -583,8 +588,8 @@ private lemma iso_turanGraph_of_card_colorClass_eq_balanced
   let φ : V ≃ Fin n := eP.trans eBal
   refine ⟨⟨φ, ?_⟩⟩
   intro u v
-  have hmod (w : V) : (φ w).1 % r = (c' w).1 := by
-    change ((heP_i (c' w) ⟨w, rfl⟩).1 * r + (c' w).1) % r = (c' w).1
+  have hmod (w : V) : (φ w).val % r = (c' w).val := by
+    change ((heP_i (c' w) ⟨w, rfl⟩).val * r + (c' w).val) % r = (c' w).val
     rw [Nat.mul_add_mod_self_right, Nat.mod_eq_of_lt (c' w).isLt]
   rw [turanGraph_adj, hT, hmod u, hmod v, ne_eq, ne_eq, Fin.ext_iff]
 
@@ -659,7 +664,7 @@ theorem exists_iso_turanGraph_card_symmDiff_le_of_colorable
     rw [Real.sqrt_sq (sum_nonneg fun _ _ ↦ abs_nonneg _),
       Real.sqrt_mul (by positivity), Real.sqrt_sq (Nat.cast_nonneg n)] at hrt
     exact hrt
-  let b (i : Fin r) : ℕ := n / r + if i.1 < n % r then 1 else 0
+  let b (i : Fin r) : ℕ := n / r + if i.val < n % r then 1 else 0
   obtain ⟨c', hc'_card, hc'_ne⟩ :=
     exists_balanced_coloring_card_ne_le c b (sum_balanced_sizes_eq hr n)
   let T : SimpleGraph V :=
@@ -723,7 +728,7 @@ private lemma labelledCopyCount_top_fin_eq {V : Type*} [Fintype V] [DecidableEq 
     G.labelledCopyCount (⊤ : SimpleGraph (Fin k)) = k.factorial * #(G.cliqueFinset k) := by
   classical
   let eEquiv : {f : (⊤ : SimpleGraph (Fin k)) →g G // Function.Injective f} ≃
-      Σ t : G.cliqueFinset k, (Fin k ≃ t.1) :=
+      Σ t : G.cliqueFinset k, (Fin k ≃ t.val) :=
     { toFun := fun ⟨f, hf⟩ ↦
         have hcl : univ.image f ∈ G.cliqueFinset k := by
           rw [SimpleGraph.mem_cliqueFinset_iff]
@@ -737,25 +742,25 @@ private lemma labelledCopyCount_top_fin_eq {V : Type*} [Fintype V] [DecidableEq 
             ⟨fun _ _ h ↦ hf (congrArg Subtype.val h),
              fun ⟨v, hv⟩ ↦ by rcases mem_image.mp hv with ⟨i, _, rfl⟩; exact ⟨i, rfl⟩⟩⟩
       invFun := fun ⟨⟨t, ht⟩, e⟩ ↦
-        ⟨⟨fun i ↦ (e i).1, fun {a b} hab ↦
-            (SimpleGraph.mem_cliqueFinset_iff.mp ht).1 (e a).2 (e b).2
+        ⟨⟨fun i ↦ (e i).val, fun {a b} hab ↦
+            (SimpleGraph.mem_cliqueFinset_iff.mp ht).isClique (e a).property (e b).property
               fun h ↦ hab (e.injective (Subtype.ext h))⟩,
           Subtype.val_injective.comp e.injective⟩
       left_inv := fun ⟨_, _⟩ ↦ Subtype.ext (by ext i; rfl)
       right_inv := fun ⟨⟨t, ht⟩, e⟩ ↦ by
-        have himg : univ.image (fun i : Fin k ↦ (e i).1) = t := by
+        have himg : univ.image (fun i : Fin k ↦ (e i).val) = t := by
           ext v; simp only [mem_image, mem_univ, true_and]
-          exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).2, fun hv ↦ ⟨e.symm ⟨v, hv⟩, by simp⟩⟩
+          exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).property, fun hv ↦ ⟨e.symm ⟨v, hv⟩, by simp⟩⟩
         have hsig : ∀ (s : Finset V) (hs : s ∈ G.cliqueFinset k) (_ : s = t) (e' : Fin k ≃ s),
             (∀ i, (e' i : V) = (e i : V)) →
-              (⟨⟨s, hs⟩, e'⟩ : Σ u : G.cliqueFinset k, Fin k ≃ u.1) = ⟨⟨t, ht⟩, e⟩ := by
+              (⟨⟨s, hs⟩, e'⟩ : Σ u : G.cliqueFinset k, Fin k ≃ u.val) = ⟨⟨t, ht⟩, e⟩ := by
           rintro _ _ rfl e' h; congr 1; ext i; exact h i
         exact hsig _ _ himg _ fun _ ↦ rfl }
   rw [← SimpleGraph.card_injective_hom_eq_labelledCopyCount, Nat.card_congr eEquiv,
     Nat.card_eq_fintype_card, Fintype.card_sigma]
-  have hfiber : ∀ t : G.cliqueFinset k, Fintype.card (Fin k ≃ t.1) = k.factorial := fun t ↦ by
-    have ht : Fintype.card t.1 = k := by
-      rw [Fintype.card_coe, (SimpleGraph.mem_cliqueFinset_iff.mp t.2).card_eq]
+  have hfiber : ∀ t : G.cliqueFinset k, Fintype.card (Fin k ≃ t.val) = k.factorial := fun t ↦ by
+    have ht : Fintype.card t.val = k := by
+      rw [Fintype.card_coe, (SimpleGraph.mem_cliqueFinset_iff.mp t.property).card_eq]
     rw [Fintype.card_congr (Equiv.equivCongr (Equiv.refl (Fin k)) (Fintype.equivFinOfCardEq ht)),
       Fintype.card_perm, Fintype.card_fin]
   simp_rw [hfiber]; rw [sum_const, card_univ, Fintype.card_coe, smul_eq_mul, mul_comm]
@@ -778,7 +783,7 @@ private lemma not_embeds_completeMultipartite_cliqueHypergraph
   refine hfree ⟨⟨⟨φ, fun {p₁ p₂} hp ↦ ?_⟩, hφ_inj⟩⟩
   rw [completeEquipartiteGraph_adj] at hp
   let g : Fin r → Fin m := fun i ↦ if i = p₁.1 then p₁.2 else if i = p₂.1 then p₂.2 else ⟨0, hm⟩
-  exact (mem_cliqueFinset_iff.mp (hf_edges g)).1
+  exact (mem_cliqueFinset_iff.mp (hf_edges g)).isClique
     (mem_image.mpr ⟨p₁.1, mem_univ _, by simp [φ, g]⟩)
     (mem_image.mpr ⟨p₂.1, mem_univ _, by simp [φ, g, hp.symm]⟩)
     (hφ_inj.ne (fun h ↦ hp (congrArg Prod.fst h)))
@@ -1330,7 +1335,7 @@ theorem card_symmDiff_edgeFinset_turanGraph_pred_gt {W : Type*} {F : SimpleGraph
       have hlt : ((r - 1 : ℕ) : ℕ∞) < ((r + 1 : ℕ) : ℕ∞) := Nat.cast_lt.mpr (by omega)
       exact absurd hle (not_le_of_gt hlt)
     have hG_col : (turanGraph n (r - 1)).Colorable (r - 1) := by
-      refine ⟨Coloring.mk (fun v ↦ ⟨v.1 % (r - 1), Nat.mod_lt _ hr1_pos⟩) ?_⟩
+      refine ⟨Coloring.mk (fun v ↦ ⟨v.val % (r - 1), Nat.mod_lt _ hr1_pos⟩) ?_⟩
       intro u v huv heq
       exact huv (congrArg Fin.val heq)
     exact free_of_colorable hF_nocol hG_col

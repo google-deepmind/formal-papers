@@ -136,21 +136,22 @@ private lemma zpowers_rootsOfUnity_four_of_sq_eq_neg_one {i : R} (hi : i ^ 2 = -
       (by change i ^ 4 = 1; linear_combination (i ^ 2 - 1) * hi)⟩
     ∀ x : rootsOfUnity 4 R, x ∈ Subgroup.zpowers g := by
   intro g x
-  have hu4 : (x.1 : R) ^ 4 = 1 := (mem_rootsOfUnity' 4 x.1).mp x.2
-  have hfac : ((x.1 : R) - 1) * (((x.1 : R) + 1) * (((x.1 : R) - i) * ((x.1 : R) + i))) = 0 := by
-    linear_combination hu4 - ((x.1 : R) ^ 2 - 1) * hi
+  have hu4 : (x.val : R) ^ 4 = 1 := (mem_rootsOfUnity' 4 x.val).mp x.property
+  have hfac : ((x.val : R) - 1) * (((x.val : R) + 1) * (((x.val : R) - i) * ((x.val : R) + i))) =
+    0 := by
+    linear_combination hu4 - ((x.val : R) ^ 2 - 1) * hi
   rcases mul_eq_zero.mp hfac with h1 | r1
   · exact ⟨0, Subtype.ext (Units.ext (by simpa using (sub_eq_zero.mp h1).symm))⟩
   rcases mul_eq_zero.mp r1 with h2' | r2
   · refine ⟨2, Subtype.ext (Units.ext ?_)⟩
-    exact (show (g ^ (2 : ℤ) : rootsOfUnity 4 R).1.1 = i ^ 2 from rfl).trans
+    exact (show (g ^ (2 : ℤ) : rootsOfUnity 4 R).val.val = i ^ 2 from rfl).trans
       (hi.trans (eq_neg_of_add_eq_zero_left h2').symm)
   rcases mul_eq_zero.mp r2 with h3 | h4
   · exact ⟨1, Subtype.ext
       (Units.ext (by simpa [g] using (sub_eq_zero.mp h3).symm))⟩
   · refine ⟨3, Subtype.ext (Units.ext ?_)⟩
     have hi3 : i ^ 3 = -i := by linear_combination i * hi
-    exact (show (g ^ (3 : ℤ) : rootsOfUnity 4 R).1.1 = i ^ 3 from rfl).trans
+    exact (show (g ^ (3 : ℤ) : rootsOfUnity 4 R).val.val = i ^ 3 from rfl).trans
       (hi3.trans (eq_neg_of_add_eq_zero_left h4).symm)
 
 /-- Over an integral domain with $2 \ne 0$ and $i^2 = -1$, $\mu_4(R)$ is cyclic of order $4$,
@@ -165,7 +166,7 @@ noncomputable def rootsOfUnityFourZModFourEquiv {i : R} (h2 : (2 : R) ≠ 0)
       (by change i ^ 4 = 1; linear_combination (i ^ 2 - 1) * hi)), fun m hm4 hm1 hm_eq ↦ ?_⟩
     have hval : i ^ m = 1 := by
       simpa [g, Subgroup.coe_pow, Units.val_pow_eq_pow_val] using
-        congrArg (fun z : rootsOfUnity 4 R ↦ (z.1 : R)) hm_eq
+        congrArg (fun z : rootsOfUnity 4 R ↦ (z.val : R)) hm_eq
     interval_cases m
     · rw [pow_one] at hval; exact h2 (by rw [hval] at hi; linear_combination hi)
     · exact h2 (by linear_combination hi - hval)
@@ -179,15 +180,15 @@ private noncomputable def rootsOfUnityFourZModTwoEquiv (h2 : (2 : R) ≠ 0)
     (hni : ¬ IsSquare (-1 : R)) : rootsOfUnity 4 R ≃* Multiplicative (ZMod 2) := by
   let g : rootsOfUnity 4 R := ⟨-1, (mem_rootsOfUnity' 4 (-1 : Rˣ)).mpr (by norm_num)⟩
   have hgen : ∀ x : rootsOfUnity 4 R, x ∈ Subgroup.zpowers g := fun x ↦ by
-    have hu4 : (x.1 : R) ^ 4 = 1 := (mem_rootsOfUnity' 4 x.1).mp x.2
-    have hfac : ((x.1 : R) ^ 2 - 1) * ((x.1 : R) ^ 2 + 1) = 0 := by linear_combination hu4
-    have hu2 : (x.1 : R) ^ 2 = 1 := sub_eq_zero.mp <| (mul_eq_zero.mp hfac).resolve_right
-      fun h ↦ hni ⟨x.1, (eq_neg_of_add_eq_zero_left h).symm.trans (sq _)⟩
+    have hu4 : (x.val : R) ^ 4 = 1 := (mem_rootsOfUnity' 4 x.val).mp x.property
+    have hfac : ((x.val : R) ^ 2 - 1) * ((x.val : R) ^ 2 + 1) = 0 := by linear_combination hu4
+    have hu2 : (x.val : R) ^ 2 = 1 := sub_eq_zero.mp <| (mul_eq_zero.mp hfac).resolve_right
+      fun h ↦ hni ⟨x.val, (eq_neg_of_add_eq_zero_left h).symm.trans (sq _)⟩
     rcases sq_eq_one_iff.mp hu2 with hx1 | hxm1
     · exact ⟨0, Subtype.ext (Units.ext (by simpa using hx1.symm))⟩
     · exact ⟨1, Subtype.ext (Units.ext (by simpa [g] using hxm1.symm))⟩
   have hg1 : g ≠ 1 := fun h ↦ h2 (by
-    have hv := congrArg (fun z : rootsOfUnity 4 R ↦ (z.1 : R)) h
+    have hv := congrArg (fun z : rootsOfUnity 4 R ↦ (z.val : R)) h
     simp only [g, Units.val_neg, Units.val_one, OneMemClass.coe_one] at hv
     linear_combination -hv)
   have hg2 : g ^ 2 = 1 := Subtype.ext (Units.ext (by simp [g, sq]))
@@ -203,9 +204,9 @@ private lemma zpowers_rootsOfUnity_six_of_sq_add_self_add_one {ζ : R} (hζ : ζ
         _ = 1 := by rw [hζ3, one_pow])⟩
     ∀ x : rootsOfUnity 6 R, x ∈ Subgroup.zpowers g := by
   intro g x
-  have hu6 : (x.1 : R) ^ 6 = 1 := (mem_rootsOfUnity' 6 x.1).mp x.2
-  have hfac : ((x.1 : R) ^ 2 - 1) *
-      (((x.1 : R) ^ 2 + (x.1 : R) + 1) * ((x.1 : R) ^ 2 - (x.1 : R) + 1)) = 0 := by
+  have hu6 : (x.val : R) ^ 6 = 1 := (mem_rootsOfUnity' 6 x.val).mp x.property
+  have hfac : ((x.val : R) ^ 2 - 1) *
+      (((x.val : R) ^ 2 + (x.val : R) + 1) * ((x.val : R) ^ 2 - (x.val : R) + 1)) = 0 := by
     linear_combination hu6
   rcases mul_eq_zero.mp hfac with hpm | hrest
   · rcases sq_eq_one_iff.mp (sub_eq_zero.mp hpm) with hx1 | hxm1
@@ -224,7 +225,7 @@ private lemma zpowers_rootsOfUnity_six_of_sq_add_self_add_one {ζ : R} (hζ : ζ
       simp only [g, zpow_ofNat, Subgroup.coe_pow, Units.val_pow_eq_pow_val, Units.val_neg,
         coe_cubeRootUnityUnit]
       exact (by ring : (-ζ) ^ 2 = ζ ^ 2).trans hxζ2.symm
-  · have hplus' : (-(x.1 : R)) ^ 2 + (-(x.1 : R)) + 1 = 0 := by linear_combination hminus
+  · have hplus' : (-(x.val : R)) ^ 2 + (-(x.val : R)) + 1 = 0 := by linear_combination hminus
     rcases quad_roots_of_sq_add_self_add_one hζ hplus' with hxζ | hxζ2
     · exact ⟨1, Subtype.ext
         (Units.ext (by simpa [g] using (neg_eq_iff_eq_neg.mp hxζ).symm))⟩
@@ -251,7 +252,7 @@ private noncomputable def rootsOfUnitySixZModSixEquiv {ζ : R} (h2 : (2 : R) ≠
         _ = 1 := by rw [hζ3, one_pow])), fun m hm6 hm1 hm_eq ↦ ?_⟩
     have hval : (-ζ) ^ m = 1 := by
       simpa [g, Subgroup.coe_pow, Units.val_pow_eq_pow_val] using
-        congrArg (fun z : rootsOfUnity 6 R ↦ (z.1 : R)) hm_eq
+        congrArg (fun z : rootsOfUnity 6 R ↦ (z.val : R)) hm_eq
     interval_cases m
     · have hζm1 : ζ = -1 := by linear_combination -hval
       exact one_ne_zero (α := R) (by rw [hζm1] at hζ; linear_combination hζ)
@@ -271,18 +272,18 @@ private noncomputable def rootsOfUnitySixZModTwoEquiv (h2 : (2 : R) ≠ 0)
     (hno : ∀ x : R, x ^ 2 + x + 1 ≠ 0) : rootsOfUnity 6 R ≃* Multiplicative (ZMod 2) := by
   let g : rootsOfUnity 6 R := ⟨-1, (mem_rootsOfUnity' 6 (-1 : Rˣ)).mpr (by norm_num)⟩
   have hgen : ∀ x : rootsOfUnity 6 R, x ∈ Subgroup.zpowers g := fun x ↦ by
-    have hu6 : (x.1 : R) ^ 6 = 1 := (mem_rootsOfUnity' 6 x.1).mp x.2
-    have hfac : ((x.1 : R) ^ 2 - 1) *
-        (((x.1 : R) ^ 2 + (x.1 : R) + 1) * ((x.1 : R) ^ 2 - (x.1 : R) + 1)) = 0 := by
+    have hu6 : (x.val : R) ^ 6 = 1 := (mem_rootsOfUnity' 6 x.val).mp x.property
+    have hfac : ((x.val : R) ^ 2 - 1) *
+        (((x.val : R) ^ 2 + (x.val : R) + 1) * ((x.val : R) ^ 2 - (x.val : R) + 1)) = 0 := by
       linear_combination hu6
-    have hu2 : (x.1 : R) ^ 2 = 1 := sub_eq_zero.mp <| (mul_eq_zero.mp hfac).resolve_right
+    have hu2 : (x.val : R) ^ 2 = 1 := sub_eq_zero.mp <| (mul_eq_zero.mp hfac).resolve_right
       fun h ↦ (mul_eq_zero.mp h).elim (hno _)
-        (fun hm ↦ hno (-(x.1 : R)) (by linear_combination hm))
+        (fun hm ↦ hno (-(x.val : R)) (by linear_combination hm))
     rcases sq_eq_one_iff.mp hu2 with hx1 | hxm1
     · exact ⟨0, Subtype.ext (Units.ext (by simpa using hx1.symm))⟩
     · exact ⟨1, Subtype.ext (Units.ext (by simpa [g] using hxm1.symm))⟩
   have hg1 : g ≠ 1 := fun h ↦ h2 (by
-    have hv := congrArg (fun z : rootsOfUnity 6 R ↦ (z.1 : R)) h
+    have hv := congrArg (fun z : rootsOfUnity 6 R ↦ (z.val : R)) h
     simp only [g, Units.val_neg, Units.val_one, OneMemClass.coe_one] at hv
     linear_combination -hv)
   have hg2 : g ^ 2 = 1 := Subtype.ext (Units.ext (by simp [g, sq]))
@@ -313,8 +314,8 @@ theorem mem_autGroup_shortCurve_zero_right_iff (h2 : (2 : R) ≠ 0) (h3 : (3 : R
     have hu_inv : (↑C.u⁻¹ : R) ^ 4 = 1 := mul_right_cancel₀ hA (ha4.trans (one_mul A).symm)
     have hmul : (C.u : R) ^ 4 * (↑C.u⁻¹ : R) ^ 4 = 1 := by rw [← mul_pow, Units.mul_inv, one_pow]
     exact ⟨C.r_eq_zero_of_isShortNF (shortCurve A 0) h2reg h3reg,
-      C.s_eq_zero_of_isShortNF (shortCurve A 0) h2reg,
-      C.t_eq_zero_of_isShortNF (shortCurve A 0) h2reg,
+      C.s_eq_zero_of_isCharNeTwoNF (shortCurve A 0) h2reg,
+      C.t_eq_zero_of_isCharNeTwoNF (shortCurve A 0) h2reg,
       by linear_combination hmul - (C.u : R) ^ 4 * hu_inv⟩
   · rintro ⟨hr, hs, ht, hu4⟩
     have hmul : (C.u : R) ^ 4 * (↑C.u⁻¹ : R) ^ 4 = 1 := by rw [← mul_pow, Units.mul_inv, one_pow]
@@ -326,13 +327,13 @@ theorem mem_autGroup_shortCurve_zero_right_iff (h2 : (2 : R) ≠ 0) (h3 : (3 : R
 $W_{A,0} : y^2 = x^3 + A x$ ($A \ne 0$) with the subgroup $\mu_4(R)$ of fourth roots of unity. -/
 def autGroupShortCurveZeroRightMulEquiv (h2 : (2 : R) ≠ 0) (h3 : (3 : R) ≠ 0)
     {A : R} (hA : A ≠ 0) : (shortCurve A 0).autGroup ≃* rootsOfUnity 4 R where
-  toFun C := ⟨C.1.u, (mem_rootsOfUnity' 4 C.1.u).mpr
-    ((mem_autGroup_shortCurve_zero_right_iff h2 h3 hA C.1).mp C.2).2.2.2⟩
-  invFun ζ := ⟨VariableChange.scaleHom ζ.1,
+  toFun C := ⟨C.val.u, (mem_rootsOfUnity' 4 C.val.u).mpr
+    ((mem_autGroup_shortCurve_zero_right_iff h2 h3 hA C.val).mp C.property).2.2.2⟩
+  invFun ζ := ⟨VariableChange.scaleHom ζ.val,
     (mem_autGroup_shortCurve_zero_right_iff h2 h3 hA _).mpr
-      ⟨rfl, rfl, rfl, (mem_rootsOfUnity' 4 ζ.1).mp ζ.2⟩⟩
+      ⟨rfl, rfl, rfl, (mem_rootsOfUnity' 4 ζ.val).mp ζ.property⟩⟩
   left_inv C := by
-    obtain ⟨hr, hs, ht, _⟩ := (mem_autGroup_shortCurve_zero_right_iff h2 h3 hA C.1).mp C.2
+    obtain ⟨hr, hs, ht, _⟩ := (mem_autGroup_shortCurve_zero_right_iff h2 h3 hA C.val).mp C.property
     exact Subtype.ext (VariableChange.ext rfl hr.symm hs.symm ht.symm)
   right_inv _ := Subtype.ext rfl
   map_mul' _ _ := Subtype.ext rfl
@@ -341,7 +342,7 @@ def autGroupShortCurveZeroRightMulEquiv (h2 : (2 : R) ≠ 0) (h3 : (3 : R) ≠ 0
 @[simp]
 theorem autGroupShortCurveZeroRightMulEquiv_apply (h2 : (2 : R) ≠ 0) (h3 : (3 : R) ≠ 0)
     {A : R} (hA : A ≠ 0) (C : (shortCurve A 0).autGroup) :
-    (autGroupShortCurveZeroRightMulEquiv h2 h3 hA C : Rˣ) = C.1.u := (rfl)
+    (autGroupShortCurveZeroRightMulEquiv h2 h3 hA C : Rˣ) = C.val.u := (rfl)
 
 /-- The inverse map of `autGroupShortCurveZeroRightMulEquiv` sends $\zeta \in \mu_4(R)$ to the
 pure scaling $S(\zeta)$. -/
@@ -410,8 +411,8 @@ theorem mem_autGroup_shortCurve_zero_left_iff (h2 : (2 : R) ≠ 0) (h3 : (3 : R)
     have hu_inv : (↑C.u⁻¹ : R) ^ 6 = 1 := mul_right_cancel₀ hB (ha6.trans (one_mul B).symm)
     have hmul : (C.u : R) ^ 6 * (↑C.u⁻¹ : R) ^ 6 = 1 := by rw [← mul_pow, Units.mul_inv, one_pow]
     exact ⟨C.r_eq_zero_of_isShortNF (shortCurve 0 B) h2reg h3reg,
-      C.s_eq_zero_of_isShortNF (shortCurve 0 B) h2reg,
-      C.t_eq_zero_of_isShortNF (shortCurve 0 B) h2reg,
+      C.s_eq_zero_of_isCharNeTwoNF (shortCurve 0 B) h2reg,
+      C.t_eq_zero_of_isCharNeTwoNF (shortCurve 0 B) h2reg,
       by linear_combination hmul - (C.u : R) ^ 6 * hu_inv⟩
   · rintro ⟨hr, hs, ht, hu6⟩
     have hmul : (C.u : R) ^ 6 * (↑C.u⁻¹ : R) ^ 6 = 1 := by rw [← mul_pow, Units.mul_inv, one_pow]
@@ -423,13 +424,13 @@ theorem mem_autGroup_shortCurve_zero_left_iff (h2 : (2 : R) ≠ 0) (h3 : (3 : R)
 $W_{0,B} : y^2 = x^3 + B$ ($B \ne 0$) with the subgroup $\mu_6(R)$ of sixth roots of unity. -/
 def autGroupShortCurveZeroLeftMulEquiv (h2 : (2 : R) ≠ 0) (h3 : (3 : R) ≠ 0)
     {B : R} (hB : B ≠ 0) : (shortCurve 0 B).autGroup ≃* rootsOfUnity 6 R where
-  toFun C := ⟨C.1.u, (mem_rootsOfUnity' 6 C.1.u).mpr
-    ((mem_autGroup_shortCurve_zero_left_iff h2 h3 hB C.1).mp C.2).2.2.2⟩
-  invFun ζ := ⟨VariableChange.scaleHom ζ.1,
+  toFun C := ⟨C.val.u, (mem_rootsOfUnity' 6 C.val.u).mpr
+    ((mem_autGroup_shortCurve_zero_left_iff h2 h3 hB C.val).mp C.property).2.2.2⟩
+  invFun ζ := ⟨VariableChange.scaleHom ζ.val,
     (mem_autGroup_shortCurve_zero_left_iff h2 h3 hB _).mpr
-      ⟨rfl, rfl, rfl, (mem_rootsOfUnity' 6 ζ.1).mp ζ.2⟩⟩
+      ⟨rfl, rfl, rfl, (mem_rootsOfUnity' 6 ζ.val).mp ζ.property⟩⟩
   left_inv C := by
-    obtain ⟨hr, hs, ht, _⟩ := (mem_autGroup_shortCurve_zero_left_iff h2 h3 hB C.1).mp C.2
+    obtain ⟨hr, hs, ht, _⟩ := (mem_autGroup_shortCurve_zero_left_iff h2 h3 hB C.val).mp C.property
     exact Subtype.ext (VariableChange.ext rfl hr.symm hs.symm ht.symm)
   right_inv _ := Subtype.ext rfl
   map_mul' _ _ := Subtype.ext rfl
@@ -438,7 +439,7 @@ def autGroupShortCurveZeroLeftMulEquiv (h2 : (2 : R) ≠ 0) (h3 : (3 : R) ≠ 0)
 @[simp]
 theorem autGroupShortCurveZeroLeftMulEquiv_apply (h2 : (2 : R) ≠ 0) (h3 : (3 : R) ≠ 0)
     {B : R} (hB : B ≠ 0) (C : (shortCurve 0 B).autGroup) :
-    (autGroupShortCurveZeroLeftMulEquiv h2 h3 hB C : Rˣ) = C.1.u := (rfl)
+    (autGroupShortCurveZeroLeftMulEquiv h2 h3 hB C : Rˣ) = C.val.u := (rfl)
 
 /-- The inverse map of `autGroupShortCurveZeroLeftMulEquiv` sends $\zeta \in \mu_6(R)$ to the
 pure scaling $S(\zeta)$. -/

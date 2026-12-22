@@ -7,9 +7,10 @@ import Mathlib.LinearAlgebra.Matrix.Adjugate
 import Mathlib.LinearAlgebra.Matrix.Charpoly.LinearMap
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
-import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.RingTheory.Polynomial.Eisenstein.Criterion
 import Mathlib.RingTheory.Polynomial.GaussLemma
+import TauCeti.NumberTheory.Padics.Complex.Basic
+import TauCeti.NumberTheory.Padics.Complex.MaximalIdeal
 
 /-!
 # Residue Reduction, Cramer Pivoting, and Eisenstein Differential Irreducibility
@@ -18,10 +19,12 @@ This module completes the differential irreducibility proof for Dwork's overconv
 connection `D + G` on `(OverconvergentField p)^n`:
 
 1. **Residue field and valuation reduction**:
-   Constructs `Dwork.PadicResField p`, the polynomial reduction homomorphism `Dwork.redPoly` on
-   the Tate unit ball `Dwork.tateUnitBall p r_b`, and its multiplicative extension
+   Constructs the polynomial reduction homomorphism `Dwork.redPoly` on the Tate unit ball
+   `Dwork.tateUnitBall p r_b` with values in
+   `Polynomial (IsLocalRing.ResidueField (PadicComplexInt p))`, and its multiplicative extension
    `Dwork.redFrac` from the valuation subring `Dwork.tateFracValSubring p r_b` of
-   `FractionRing (TateDisk p r_b)` to `FractionRing (Polynomial (PadicResField p))`.
+   `FractionRing (TateDisk p r_b)` to
+   `FractionRing (Polynomial (IsLocalRing.ResidueField (PadicComplexInt p)))`.
 2. **Eisenstein irreducibility and companion matrix**:
    Proves `Dwork.irreducible_X_pow_sub_C_X` (`Y^n - X` irreducible over `Frac(k[X])` for `n ≥ 2`)
    and `Dwork.not_exists_proper_invariant_companion` (`G_0 + ū E_{0, n-1}` has no proper nontrivial
@@ -44,63 +47,6 @@ open scoped BigOperators Matrix Polynomial
 
 section ResidueReduction
 
-/-- Valuation subring `𝒪_ℂ = { c : ℂ_[p] | ‖c‖ ≤ 1 }`. -/
-def padicIntSubring (p : ℕ) [Fact p.Prime] : Subring ℂ_[p] where
-  carrier := { c : ℂ_[p] | ‖c‖ ≤ 1 }
-  mul_mem' ha hb := by
-    change ‖_ * _‖ ≤ 1; rw [norm_mul]
-    exact (mul_le_mul_of_nonneg_left hb (norm_nonneg _)).trans (by simpa using ha)
-  one_mem' := by change ‖(1 : ℂ_[p])‖ ≤ 1; rw [norm_one]
-  add_mem' ha hb := by
-    change ‖_ + _‖ ≤ 1
-    exact (IsUltrametricDist.norm_add_le_max _ _).trans (max_le ha hb)
-  zero_mem' := by change ‖(0 : ℂ_[p])‖ ≤ 1; simp
-  neg_mem' ha := by change ‖-_‖ ≤ 1; rwa [norm_neg]
-
-@[simp]
-lemma mem_padicIntSubring {p : ℕ} [Fact p.Prime] {c : ℂ_[p]} :
-    c ∈ padicIntSubring p ↔ ‖c‖ ≤ 1 := Iff.rfl
-
-/-- Maximal ideal `𝔪_ℂ = { c ∈ 𝒪_ℂ | ‖c‖ < 1 }`. -/
-def padicMaxIdeal (p : ℕ) [Fact p.Prime] : Ideal (padicIntSubring p) where
-  carrier := { c : padicIntSubring p | ‖c.1‖ < 1 }
-  add_mem' ha hb := by
-    change ‖(_ + _ : ℂ_[p])‖ < 1
-    exact (IsUltrametricDist.norm_add_le_max _ _).trans_lt (max_lt ha hb)
-  zero_mem' := by change ‖(0 : ℂ_[p])‖ < 1; simp
-  smul_mem' r x hx := by
-    change ‖r.1 * x.1‖ < 1
-    rw [norm_mul]
-    exact (mul_le_mul_of_nonneg_right r.2 (norm_nonneg _)).trans_lt (by simpa using hx)
-
-@[simp]
-lemma mem_padicMaxIdeal {p : ℕ} [Fact p.Prime] {c : padicIntSubring p} :
-    c ∈ padicMaxIdeal p ↔ ‖c.1‖ < 1 := Iff.rfl
-
-instance instIsMaximalPadicMaxIdeal (p : ℕ) [Fact p.Prime] : (padicMaxIdeal p).IsMaximal := by
-  rw [Ideal.isMaximal_iff]
-  refine ⟨fun h1 => lt_irrefl (1 : ℝ) (by simp [padicMaxIdeal] at h1), fun J x _ hx hmem => ?_⟩
-  have hnorm1 : ‖x.1‖ = 1 := le_antisymm x.2 (not_lt.mp hx)
-  have hx0 : x.1 ≠ 0 := fun h0 => by rw [h0, norm_zero] at hnorm1; norm_num at hnorm1
-  let y : padicIntSubring p := ⟨x.1⁻¹, by rw [mem_padicIntSubring, norm_inv, hnorm1, inv_one]⟩
-  have hyx : y * x = 1 := Subtype.ext (inv_mul_cancel₀ hx0)
-  rw [← hyx]; exact J.mul_mem_left y hmem
-
-/-- Residue field `k = 𝒪_ℂ / 𝔪_ℂ` of `ℂ_[p]`. -/
-abbrev PadicResField (p : ℕ) [Fact p.Prime] : Type :=
-  padicIntSubring p ⧸ padicMaxIdeal p
-
-instance instFieldPadicResField (p : ℕ) [Fact p.Prime] : Field (PadicResField p) :=
-  Ideal.Quotient.field (padicMaxIdeal p)
-
-/-- Canonical projection `𝒪_ℂ →+* PadicResField p`. -/
-def resMk (p : ℕ) [Fact p.Prime] : padicIntSubring p →+* PadicResField p :=
-  Ideal.Quotient.mk (padicMaxIdeal p)
-
-lemma resMk_eq_zero_iff {p : ℕ} [Fact p.Prime] (x : padicIntSubring p) :
-    resMk p x = 0 ↔ ‖x.1‖ < 1 :=
-  Ideal.Quotient.eq_zero_iff_mem
-
 /-- Unit ball subring `{ f : TateDisk p r | ‖f‖ ≤ 1 }`. -/
 def tateUnitBall (p : ℕ) [Fact p.Prime] (r : PosReal) : Subring (TateDisk p r) where
   carrier := { f : TateDisk p r | ‖f‖ ≤ 1 }
@@ -117,51 +63,59 @@ def tateUnitBall (p : ℕ) [Fact p.Prime] (r : PosReal) : Subring (TateDisk p r)
 lemma mem_tateUnitBall {p : ℕ} [Fact p.Prime] {r : PosReal} {f : TateDisk p r} :
     f ∈ tateUnitBall p r ↔ ‖f‖ ≤ 1 := Iff.rfl
 
-/-- Reduction ring homomorphism `{ f : TateDisk p r_b | ‖f‖ ≤ 1 } →+* Polynomial (PadicResField p)`
+/-- Reduction ring homomorphism
+`{ f : TateDisk p r_b | ‖f‖ ≤ 1 } →+* Polynomial (IsLocalRing.ResidueField (PadicComplexInt p))`
 sending `α • T ↦ X` when `‖α‖ * r_b = 1`. -/
-def redPoly {p : ℕ} [Fact p.Prime] {r_b : PosReal} (α : ℂ_[p]) (hα : ‖α‖ * r_b.1 = 1) :
-    tateUnitBall p r_b →+* Polynomial (PadicResField p) :=
-  have hαinv : ‖α⁻¹‖ = r_b.1 := by
+def redPoly {p : ℕ} [Fact p.Prime] {r_b : PosReal} (α : ℂ_[p]) (hα : ‖α‖ * r_b.val = 1) :
+    tateUnitBall p r_b →+* Polynomial (IsLocalRing.ResidueField (PadicComplexInt p)) :=
+  have hαinv : ‖α⁻¹‖ = r_b.val := by
     rw [norm_inv]; exact inv_eq_of_mul_eq_one_right hα
-  have hcoeff_le : ∀ (f : tateUnitBall p r_b) (k : ℕ), ‖f.1.coeff k * α⁻¹ ^ k‖ ≤ 1 := fun f k => by
-    rw [norm_mul, norm_pow, hαinv]; exact (TateDisk.term_le_norm f.1 k).trans f.2
-  let coeffFn : tateUnitBall p r_b → ℕ → PadicResField p :=
-    fun f k => resMk p ⟨f.1.coeff k * α⁻¹ ^ k, hcoeff_le f k⟩
+  have hcoeff_le : ∀ (f : tateUnitBall p r_b) (k : ℕ),
+      f.val.coeff k * α⁻¹ ^ k ∈ PadicComplexInt p := fun f k => by
+    rw [PadicComplexInt.mem_iff_norm_le_one, norm_mul, norm_pow, hαinv]
+    exact (TateDisk.term_le_norm f.val k).trans f.property
+  let coeffFn : tateUnitBall p r_b → ℕ → IsLocalRing.ResidueField (PadicComplexInt p) :=
+    fun f k => IsLocalRing.residue (PadicComplexInt p) ⟨f.val.coeff k * α⁻¹ ^ k, hcoeff_le f k⟩
   have hsupp : ∀ f : tateUnitBall p r_b, (Function.support (coeffFn f)).Finite := fun f => by
-    have hsub : Function.support (coeffFn f) ⊆ { k : ℕ | 1 ≤ ‖f.1.coeff k‖ * r_b.1 ^ k } := by
+    have hsub : Function.support (coeffFn f) ⊆ { k : ℕ | 1 ≤ ‖f.val.coeff k‖ * r_b.val ^ k } := by
       intro k hk
       rw [Function.mem_support] at hk
-      have hge : ¬ ‖f.1.coeff k * α⁻¹ ^ k‖ < 1 := fun hlt => hk ((resMk_eq_zero_iff _).mpr hlt)
+      have hge : ¬ ‖f.val.coeff k * α⁻¹ ^ k‖ < 1 := fun hlt =>
+        hk ((IsLocalRing.residue_eq_zero_iff _).mpr
+          (TauCeti.PadicComplexInt.mem_maximalIdeal_iff_norm_lt_one.mpr hlt))
       rw [norm_mul, norm_pow, hαinv] at hge
       exact not_lt.mp hge
-    exact (WeightedC0.finite_ge_of_tendsto_zero f.1.toWeighted zero_lt_one).subset hsub
+    exact (WeightedC0.finite_ge_of_tendsto_zero f.val.toWeighted zero_lt_one).subset hsub
   { toFun := fun f =>
       AddMonoidAlgebra.ofCoeff (Finsupp.ofSupportFinite (coeffFn f) (hsupp f))
     map_one' := by
       ext k
-      change coeffFn 1 k = (1 : Polynomial (PadicResField p)).coeff k
+      change coeffFn 1 k =
+        (1 : Polynomial (IsLocalRing.ResidueField (PadicComplexInt p))).coeff k
       simp only [coeffFn, Polynomial.coeff_one, OneMemClass.coe_one, TateDisk.coeff_one]
       split_ifs with h
-      · subst h; simp only [pow_zero, mul_one]; exact map_one (resMk p)
-      · simp only [zero_mul]; exact map_zero (resMk p)
+      · subst h; simp only [pow_zero, mul_one]
+        exact map_one (IsLocalRing.residue (PadicComplexInt p))
+      · simp only [zero_mul]
+        exact map_zero (IsLocalRing.residue (PadicComplexInt p))
     map_mul' := fun f g => by
       ext n
       rw [Polynomial.coeff_mul]
       change coeffFn (f * g) n = ∑ kl ∈ Finset.antidiagonal n, coeffFn f kl.1 * coeffFn g kl.2
       simp only [coeffFn, ← map_mul, ← map_sum]
       congr 1; apply Subtype.ext
-      change (f.1 * g.1).coeff n * α⁻¹ ^ n =
-        (padicIntSubring p).subtype (∑ kl ∈ Finset.antidiagonal n, _)
+      change (f.val * g.val).coeff n * α⁻¹ ^ n =
+        (PadicComplexInt p).subtype (∑ kl ∈ Finset.antidiagonal n, _)
       rw [map_sum, TateDisk.coeff_mul, Finset.sum_mul]
       refine Finset.sum_congr rfl fun kl hkl => ?_
-      change f.1.coeff kl.1 * g.1.coeff kl.2 * α⁻¹ ^ n =
-        f.1.coeff kl.1 * α⁻¹ ^ kl.1 * (g.1.coeff kl.2 * α⁻¹ ^ kl.2)
+      change f.val.coeff kl.1 * g.val.coeff kl.2 * α⁻¹ ^ n =
+        f.val.coeff kl.1 * α⁻¹ ^ kl.1 * (g.val.coeff kl.2 * α⁻¹ ^ kl.2)
       rw [← Finset.mem_antidiagonal.mp hkl, pow_add]; ring
     map_zero' := by
       ext k
       change coeffFn 0 k = 0
       simp only [coeffFn, ZeroMemClass.coe_zero, TateDisk.coeff_zero, zero_mul]
-      exact map_zero (resMk p)
+      exact map_zero (IsLocalRing.residue (PadicComplexInt p))
     map_add' := fun f g => by
       ext k
       rw [Polynomial.coeff_add]
@@ -171,33 +125,36 @@ def redPoly {p : ℕ} [Fact p.Prime] {r_b : PosReal} (α : ℂ_[p]) (hα : ‖α
       simp [add_mul] }
 
 @[simp]
-lemma coeff_redPoly {p : ℕ} [Fact p.Prime] {r_b : PosReal} (α : ℂ_[p]) (hα : ‖α‖ * r_b.1 = 1)
+lemma coeff_redPoly {p : ℕ} [Fact p.Prime] {r_b : PosReal} (α : ℂ_[p]) (hα : ‖α‖ * r_b.val = 1)
     (f : tateUnitBall p r_b) (k : ℕ) :
-    (redPoly α hα f).coeff k = resMk p ⟨f.1.coeff k * α⁻¹ ^ k, by
-      have hαinv : ‖α⁻¹‖ = r_b.1 := by rw [norm_inv]; exact inv_eq_of_mul_eq_one_right hα
-      rw [mem_padicIntSubring, norm_mul, norm_pow, hαinv]
-      exact (TateDisk.term_le_norm f.1 k).trans f.2⟩ := rfl
+    (redPoly α hα f).coeff k =
+      IsLocalRing.residue (PadicComplexInt p) ⟨f.val.coeff k * α⁻¹ ^ k, by
+        have hαinv : ‖α⁻¹‖ = r_b.val := by rw [norm_inv]; exact inv_eq_of_mul_eq_one_right hα
+        rw [PadicComplexInt.mem_iff_norm_le_one, norm_mul, norm_pow, hαinv]
+        exact (TateDisk.term_le_norm f.val k).trans f.property⟩ := rfl
 
 lemma redPoly_eq_zero_iff {p : ℕ} [Fact p.Prime] {r_b : PosReal} {α : ℂ_[p]}
-    (hα : ‖α‖ * r_b.1 = 1) (f : tateUnitBall p r_b) :
-    redPoly α hα f = 0 ↔ ‖f.1‖ < 1 := by
-  have hαinv : ‖α⁻¹‖ = r_b.1 := by rw [norm_inv]; exact inv_eq_of_mul_eq_one_right hα
+    (hα : ‖α‖ * r_b.val = 1) (f : tateUnitBall p r_b) :
+    redPoly α hα f = 0 ↔ ‖f.val‖ < 1 := by
+  have hαinv : ‖α⁻¹‖ = r_b.val := by rw [norm_inv]; exact inv_eq_of_mul_eq_one_right hα
   constructor
   · intro h0
-    by_cases hf0 : f.1 = 0
+    by_cases hf0 : f.val = 0
     · rw [hf0, norm_zero]; exact zero_lt_one
     · obtain ⟨k, hk⟩ := TateDisk.exists_eq_norm hf0
       have hck : (redPoly α hα f).coeff k = 0 := by rw [h0, Polynomial.coeff_zero]
-      rw [coeff_redPoly, resMk_eq_zero_iff] at hck
+      rw [coeff_redPoly, IsLocalRing.residue_eq_zero_iff,
+        TauCeti.PadicComplexInt.mem_maximalIdeal_iff_norm_lt_one] at hck
       rw [norm_mul, norm_pow, hαinv, hk] at hck
       exact hck
   · intro hlt
     ext k
-    rw [coeff_redPoly, Polynomial.coeff_zero, resMk_eq_zero_iff, norm_mul, norm_pow, hαinv]
-    exact (TateDisk.term_le_norm f.1 k).trans_lt hlt
+    rw [coeff_redPoly, Polynomial.coeff_zero, IsLocalRing.residue_eq_zero_iff,
+      TauCeti.PadicComplexInt.mem_maximalIdeal_iff_norm_lt_one, norm_mul, norm_pow, hαinv]
+    exact (TateDisk.term_le_norm f.val k).trans_lt hlt
 
 lemma redPoly_alpha_T {p : ℕ} [Fact p.Prime] {r_b : PosReal} {α : ℂ_[p]}
-    (hα : ‖α‖ * r_b.1 = 1) :
+    (hα : ‖α‖ * r_b.val = 1) :
     redPoly α hα ⟨α • TateDisk.T, by rw [mem_tateUnitBall, norm_smul, TateDisk.norm_T, hα]⟩ =
       Polynomial.X := by
   have hα0 : α ≠ 0 := fun h0 => by rw [h0, norm_zero, zero_mul] at hα; norm_num at hα
@@ -206,14 +163,17 @@ lemma redPoly_alpha_T {p : ℕ} [Fact p.Prime] {r_b : PosReal} {α : ℂ_[p]}
   simp only [TateDisk.coeff_smul, TateDisk.coeff_T]
   by_cases h : k = 1
   · subst h
-    have h1 : (⟨α * 1 * α⁻¹ ^ 1, by simp [hα0]⟩ : padicIntSubring p) = 1 :=
+    have h1 : (⟨α * 1 * α⁻¹ ^ 1, by
+        rw [PadicComplexInt.mem_iff_norm_le_one]; simp [hα0]⟩ : PadicComplexInt p) = 1 :=
       Subtype.ext (by simp [mul_inv_cancel₀ hα0])
     simp only [↓reduceIte, h1, map_one]
-  · have h0 : (⟨α * 0 * α⁻¹ ^ k, by simp⟩ : padicIntSubring p) = 0 := Subtype.ext (by simp)
-    simp only [h, Ne.symm h, ↓reduceIte, h0, map_zero]
+  · have h0 : (⟨α * 0 * α⁻¹ ^ k, by
+        rw [PadicComplexInt.mem_iff_norm_le_one]; simp⟩ : PadicComplexInt p) = 0 :=
+      Subtype.ext (by simp)
+    simp only [h, ↓reduceIte, h0, map_zero]
 
 lemma exists_scalar_norm_eq_one {p : ℕ} [Fact p.Prime] {r_b : PosReal}
-    {α : ℂ_[p]} (hα : ‖α‖ * r_b.1 = 1) {b : TateDisk p r_b} (hb : b ≠ 0) :
+    {α : ℂ_[p]} (hα : ‖α‖ * r_b.val = 1) {b : TateDisk p r_b} (hb : b ≠ 0) :
     ∃ c : ℂ_[p], c ≠ 0 ∧ ‖c • b‖ = 1 := by
   have hα0 : α ≠ 0 := fun h0 => by rw [h0, norm_zero, zero_mul] at hα; norm_num at hα
   obtain ⟨k, hk⟩ := TateDisk.exists_eq_norm hb
@@ -223,8 +183,8 @@ lemma exists_scalar_norm_eq_one {p : ℕ} [Fact p.Prime] {r_b : PosReal}
   have hc0 : c ≠ 0 := mul_ne_zero (inv_ne_zero hbk) (pow_ne_zero k hα0)
   have hc_norm : ‖c‖ * ‖b‖ = 1 := by
     rw [← hk, norm_mul, norm_inv, norm_pow]
-    have hmul : (‖b.coeff k‖⁻¹ * ‖α‖ ^ k) * (‖b.coeff k‖ * r_b.1 ^ k) =
-        (‖b.coeff k‖⁻¹ * ‖b.coeff k‖) * (‖α‖ * r_b.1) ^ k := by rw [mul_pow]; ring
+    have hmul : (‖b.coeff k‖⁻¹ * ‖α‖ ^ k) * (‖b.coeff k‖ * r_b.val ^ k) =
+        (‖b.coeff k‖⁻¹ * ‖b.coeff k‖) * (‖α‖ * r_b.val) ^ k := by rw [mul_pow]; ring
     rw [hmul, inv_mul_cancel₀ (norm_ne_zero_iff.mpr hbk), hα, one_pow, mul_one]
   exact ⟨c, hc0, by rw [norm_smul, hc_norm]⟩
 
@@ -281,7 +241,7 @@ lemma mem_tateFracValSubring_div_iff {p : ℕ} [Fact p.Prime] {r : PosReal}
   exact le_of_mul_le_mul_right hle' (norm_pos_iff.mpr hb')
 
 private lemma redFrac_wellDef {p : ℕ} [Fact p.Prime] {r_b : PosReal} {α : ℂ_[p]}
-    (hα : ‖α‖ * r_b.1 = 1) {a₁ b₁ a₂ b₂ : TateDisk p r_b} {c₁ c₂ : ℂ_[p]}
+    (hα : ‖α‖ * r_b.val = 1) {a₁ b₁ a₂ b₂ : TateDisk p r_b} {c₁ c₂ : ℂ_[p]}
     (hb₁ : b₁ ≠ 0) (hb₂ : b₂ ≠ 0)
     (heq : algebraMap (TateDisk p r_b) (FractionRing (TateDisk p r_b)) a₁ /
         algebraMap (TateDisk p r_b) (FractionRing (TateDisk p r_b)) b₁ =
@@ -289,13 +249,17 @@ private lemma redFrac_wellDef {p : ℕ} [Fact p.Prime] {r_b : PosReal} {α : ℂ
         algebraMap (TateDisk p r_b) (FractionRing (TateDisk p r_b)) b₂)
     (ha₁ : ‖c₁ • a₁‖ ≤ 1) (hb₁n : ‖c₁ • b₁‖ = 1)
     (ha₂ : ‖c₂ • a₂‖ ≤ 1) (hb₂n : ‖c₂ • b₂‖ = 1) :
-    algebraMap (Polynomial (PadicResField p)) (FractionRing (Polynomial (PadicResField p)))
+    algebraMap (Polynomial (IsLocalRing.ResidueField (PadicComplexInt p)))
+        (FractionRing (Polynomial (IsLocalRing.ResidueField (PadicComplexInt p))))
         (redPoly α hα ⟨c₁ • a₁, ha₁⟩) /
-      algebraMap (Polynomial (PadicResField p)) (FractionRing (Polynomial (PadicResField p)))
+      algebraMap (Polynomial (IsLocalRing.ResidueField (PadicComplexInt p)))
+        (FractionRing (Polynomial (IsLocalRing.ResidueField (PadicComplexInt p))))
         (redPoly α hα ⟨c₁ • b₁, hb₁n.le⟩) =
-    algebraMap (Polynomial (PadicResField p)) (FractionRing (Polynomial (PadicResField p)))
+    algebraMap (Polynomial (IsLocalRing.ResidueField (PadicComplexInt p)))
+        (FractionRing (Polynomial (IsLocalRing.ResidueField (PadicComplexInt p))))
         (redPoly α hα ⟨c₂ • a₂, ha₂⟩) /
-      algebraMap (Polynomial (PadicResField p)) (FractionRing (Polynomial (PadicResField p)))
+      algebraMap (Polynomial (IsLocalRing.ResidueField (PadicComplexInt p)))
+        (FractionRing (Polynomial (IsLocalRing.ResidueField (PadicComplexInt p))))
         (redPoly α hα ⟨c₂ • b₂, hb₂n.le⟩) := by
   have hb₁F : algebraMap (TateDisk p r_b) (FractionRing (TateDisk p r_b)) b₁ ≠ 0 :=
     (map_ne_zero_iff _ (IsFractionRing.injective _ _)).mpr hb₁
@@ -311,65 +275,71 @@ private lemma redFrac_wellDef {p : ℕ} [Fact p.Prime] {r_b : PosReal} {α : ℂ
     rw [smul_mul_smul_comm, smul_mul_smul_comm, hcross, mul_comm c₁ c₂]
   have hpoly := congr_arg (redPoly α hα) hunit_eq
   rw [map_mul, map_mul] at hpoly
-  have hd₁ : algebraMap (Polynomial (PadicResField p))
-      (FractionRing (Polynomial (PadicResField p)))
+  have hd₁ : algebraMap (Polynomial (IsLocalRing.ResidueField (PadicComplexInt p)))
+      (FractionRing (Polynomial (IsLocalRing.ResidueField (PadicComplexInt p))))
       (redPoly α hα ⟨c₁ • b₁, hb₁n.le⟩) ≠ 0 := by
     refine (map_ne_zero_iff _ (IsFractionRing.injective _ _)).mpr ?_
     rw [ne_eq, redPoly_eq_zero_iff]; linarith
-  have hd₂ : algebraMap (Polynomial (PadicResField p))
-      (FractionRing (Polynomial (PadicResField p)))
+  have hd₂ : algebraMap (Polynomial (IsLocalRing.ResidueField (PadicComplexInt p)))
+      (FractionRing (Polynomial (IsLocalRing.ResidueField (PadicComplexInt p))))
       (redPoly α hα ⟨c₂ • b₂, hb₂n.le⟩) ≠ 0 := by
     refine (map_ne_zero_iff _ (IsFractionRing.injective _ _)).mpr ?_
     rw [ne_eq, redPoly_eq_zero_iff]; linarith
   rw [div_eq_div_iff hd₁ hd₂,
-    ← (algebraMap (Polynomial (PadicResField p))
-      (FractionRing (Polynomial (PadicResField p)))).map_mul,
-    ← (algebraMap (Polynomial (PadicResField p))
-      (FractionRing (Polynomial (PadicResField p)))).map_mul, hpoly]
+    ← (algebraMap (Polynomial (IsLocalRing.ResidueField (PadicComplexInt p)))
+      (FractionRing (Polynomial (IsLocalRing.ResidueField (PadicComplexInt p))))).map_mul,
+    ← (algebraMap (Polynomial (IsLocalRing.ResidueField (PadicComplexInt p)))
+      (FractionRing (Polynomial (IsLocalRing.ResidueField (PadicComplexInt p))))).map_mul, hpoly]
 
 /-- Underlying function of `redFrac` on `tateFracValSubring p r_b`. -/
-def redFracFun {p : ℕ} [Fact p.Prime] {r_b : PosReal} (α : ℂ_[p]) (hα : ‖α‖ * r_b.1 = 1)
-    (x : tateFracValSubring p r_b) : FractionRing (Polynomial (PadicResField p)) :=
-  let a : TateDisk p r_b := x.2.choose
-  let b : TateDisk p r_b := x.2.choose_spec.choose
-  have hb : b ≠ 0 := x.2.choose_spec.choose_spec.1
-  have hle : ‖a‖ ≤ ‖b‖ := x.2.choose_spec.choose_spec.2.2
+def redFracFun {p : ℕ} [Fact p.Prime] {r_b : PosReal} (α : ℂ_[p]) (hα : ‖α‖ * r_b.val = 1)
+    (x : tateFracValSubring p r_b) :
+    FractionRing (Polynomial (IsLocalRing.ResidueField (PadicComplexInt p))) :=
+  let a : TateDisk p r_b := x.property.choose
+  let b : TateDisk p r_b := x.property.choose_spec.choose
+  have hb : b ≠ 0 := x.property.choose_spec.choose_spec.1
+  have hle : ‖a‖ ≤ ‖b‖ := x.property.choose_spec.choose_spec.2.2
   have hsc : ∃ c : ℂ_[p], c ≠ 0 ∧ ‖c • b‖ = 1 := exists_scalar_norm_eq_one hα hb
   let c : ℂ_[p] := hsc.choose
   have hcb : ‖c • b‖ = 1 := hsc.choose_spec.2
   have hca : ‖c • a‖ ≤ 1 := by
     rw [norm_smul]
     exact (mul_le_mul_of_nonneg_left hle (norm_nonneg c)).trans (by rw [← norm_smul, hcb])
-  algebraMap (Polynomial (PadicResField p)) (FractionRing (Polynomial (PadicResField p)))
+  algebraMap (Polynomial (IsLocalRing.ResidueField (PadicComplexInt p)))
+      (FractionRing (Polynomial (IsLocalRing.ResidueField (PadicComplexInt p))))
       (redPoly α hα ⟨c • a, hca⟩) /
-    algebraMap (Polynomial (PadicResField p)) (FractionRing (Polynomial (PadicResField p)))
+    algebraMap (Polynomial (IsLocalRing.ResidueField (PadicComplexInt p)))
+      (FractionRing (Polynomial (IsLocalRing.ResidueField (PadicComplexInt p))))
       (redPoly α hα ⟨c • b, hcb.le⟩)
 
 private lemma redFracFun_eq {p : ℕ} [Fact p.Prime] {r_b : PosReal} {α : ℂ_[p]}
-    (hα : ‖α‖ * r_b.1 = 1) (x : tateFracValSubring p r_b)
+    (hα : ‖α‖ * r_b.val = 1) (x : tateFracValSubring p r_b)
     {a b : TateDisk p r_b} (hb : b ≠ 0)
-    (hx : x.1 = algebraMap (TateDisk p r_b) _ a / algebraMap (TateDisk p r_b) _ b)
+    (hx : x.val = algebraMap (TateDisk p r_b) _ a / algebraMap (TateDisk p r_b) _ b)
     {c : ℂ_[p]} (hca : ‖c • a‖ ≤ 1) (hcb : ‖c • b‖ = 1) :
     redFracFun α hα x =
-      algebraMap (Polynomial (PadicResField p)) (FractionRing (Polynomial (PadicResField p)))
+      algebraMap (Polynomial (IsLocalRing.ResidueField (PadicComplexInt p)))
+        (FractionRing (Polynomial (IsLocalRing.ResidueField (PadicComplexInt p))))
         (redPoly α hα ⟨c • a, hca⟩) /
-      algebraMap (Polynomial (PadicResField p)) (FractionRing (Polynomial (PadicResField p)))
+      algebraMap (Polynomial (IsLocalRing.ResidueField (PadicComplexInt p)))
+        (FractionRing (Polynomial (IsLocalRing.ResidueField (PadicComplexInt p))))
         (redPoly α hα ⟨c • b, hcb.le⟩) := by
   unfold redFracFun
   dsimp only
-  have hsc := exists_scalar_norm_eq_one hα x.2.choose_spec.choose_spec.1
-  have hcb₀ : ‖hsc.choose • x.2.choose_spec.choose‖ = 1 := hsc.choose_spec.2
-  have hca₀ : ‖hsc.choose • x.2.choose‖ ≤ 1 := by
+  have hsc := exists_scalar_norm_eq_one hα x.property.choose_spec.choose_spec.1
+  have hcb₀ : ‖hsc.choose • x.property.choose_spec.choose‖ = 1 := hsc.choose_spec.2
+  have hca₀ : ‖hsc.choose • x.property.choose‖ ≤ 1 := by
     rw [norm_smul]
-    exact (mul_le_mul_of_nonneg_left x.2.choose_spec.choose_spec.2.2 (norm_nonneg _)).trans
+    exact (mul_le_mul_of_nonneg_left x.property.choose_spec.choose_spec.2.2 (norm_nonneg _)).trans
       (by rw [← norm_smul, hcb₀])
-  exact redFrac_wellDef hα x.2.choose_spec.choose_spec.1 hb
-    (x.2.choose_spec.choose_spec.2.1.symm.trans hx) hca₀ hcb₀ hca hcb
+  exact redFrac_wellDef hα x.property.choose_spec.choose_spec.1 hb
+    (x.property.choose_spec.choose_spec.2.1.symm.trans hx) hca₀ hcb₀ hca hcb
 
 /-- Reduction ring homomorphism from the valuation subring `tateFracValSubring p r_b` to
-`FractionRing (Polynomial (PadicResField p))`. -/
-def redFrac {p : ℕ} [Fact p.Prime] {r_b : PosReal} (α : ℂ_[p]) (hα : ‖α‖ * r_b.1 = 1) :
-    tateFracValSubring p r_b →+* FractionRing (Polynomial (PadicResField p)) where
+`FractionRing (Polynomial (IsLocalRing.ResidueField (PadicComplexInt p)))`. -/
+def redFrac {p : ℕ} [Fact p.Prime] {r_b : PosReal} (α : ℂ_[p]) (hα : ‖α‖ * r_b.val = 1) :
+    tateFracValSubring p r_b →+*
+      FractionRing (Polynomial (IsLocalRing.ResidueField (PadicComplexInt p))) where
   toFun := redFracFun α hα
   map_one' := by
     rw [redFracFun_eq hα 1 (a := 1) (b := 1) one_ne_zero (by simp) (c := 1) (by simp) (by simp)]
@@ -382,8 +352,8 @@ def redFrac {p : ℕ} [Fact p.Prime] {r_b : PosReal} (α : ℂ_[p]) (hα : ‖α
       Subtype.ext (smul_zero _)
     rw [h0, map_zero, map_zero, zero_div]
   map_mul' := fun x y => by
-    obtain ⟨a₁, b₁, hb₁, hx₁, hle₁⟩ := x.2
-    obtain ⟨a₂, b₂, hb₂, hx₂, hle₂⟩ := y.2
+    obtain ⟨a₁, b₁, hb₁, hx₁, hle₁⟩ := x.property
+    obtain ⟨a₂, b₂, hb₂, hx₂, hle₂⟩ := y.property
     obtain ⟨c₁, _, hcb₁⟩ := exists_scalar_norm_eq_one hα hb₁
     obtain ⟨c₂, _, hcb₂⟩ := exists_scalar_norm_eq_one hα hb₂
     have hca₁ : ‖c₁ • a₁‖ ≤ 1 := by
@@ -399,15 +369,15 @@ def redFrac {p : ℕ} [Fact p.Prime] {r_b : PosReal} (α : ℂ_[p]) (hα : ‖α
       exact (mul_le_mul_of_nonneg_left hca₂ (norm_nonneg _)).trans (by simpa using hca₁)
     rw [redFracFun_eq hα x hb₁ hx₁ hca₁ hcb₁, redFracFun_eq hα y hb₂ hx₂ hca₂ hcb₂,
       redFracFun_eq hα (x * y) (mul_ne_zero hb₁ hb₂)
-        (by change x.1 * y.1 = _; rw [hx₁, hx₂, map_mul, map_mul]; ring) hca12 hcb12]
+        (by change x.val * y.val = _; rw [hx₁, hx₂, map_mul, map_mul]; ring) hca12 hcb12]
     have ha_eq : (⟨(c₁ * c₂) • (a₁ * a₂), hca12⟩ : tateUnitBall p r_b) =
         ⟨c₁ • a₁, hca₁⟩ * ⟨c₂ • a₂, hca₂⟩ := Subtype.ext (smul_mul_smul_comm _ _ _ _).symm
     have hb_eq : (⟨(c₁ * c₂) • (b₁ * b₂), hcb12.le⟩ : tateUnitBall p r_b) =
         ⟨c₁ • b₁, hcb₁.le⟩ * ⟨c₂ • b₂, hcb₂.le⟩ := Subtype.ext (smul_mul_smul_comm _ _ _ _).symm
     rw [ha_eq, hb_eq, map_mul, map_mul, map_mul, map_mul]; ring
   map_add' := fun x y => by
-    obtain ⟨a₁, b₁, hb₁, hx₁, hle₁⟩ := x.2
-    obtain ⟨a₂, b₂, hb₂, hx₂, hle₂⟩ := y.2
+    obtain ⟨a₁, b₁, hb₁, hx₁, hle₁⟩ := x.property
+    obtain ⟨a₂, b₂, hb₂, hx₂, hle₂⟩ := y.property
     obtain ⟨c₁, _, hcb₁⟩ := exists_scalar_norm_eq_one hα hb₁
     obtain ⟨c₂, _, hcb₂⟩ := exists_scalar_norm_eq_one hα hb₂
     have hca₁ : ‖c₁ • a₁‖ ≤ 1 := by
@@ -429,7 +399,7 @@ def redFrac {p : ℕ} [Fact p.Prime] {r_b : PosReal} (α : ℂ_[p]) (hα : ‖α
       (map_ne_zero_iff _ (IsFractionRing.injective _ _)).mpr hb₂
     rw [redFracFun_eq hα x hb₁ hx₁ hca₁ hcb₁, redFracFun_eq hα y hb₂ hx₂ hca₂ hcb₂,
       redFracFun_eq hα (x + y) (mul_ne_zero hb₁ hb₂)
-        (by change x.1 + y.1 = _; rw [hx₁, hx₂, map_add, map_mul, map_mul, map_mul]; field_simp)
+        (by change x.val + y.val = _; rw [hx₁, hx₂, map_add, map_mul, map_mul, map_mul]; field_simp)
         hca12 hcb12]
     have ha_eq : (⟨(c₁ * c₂) • (a₁ * b₂ + a₂ * b₁), hca12⟩ : tateUnitBall p r_b) =
         ⟨c₁ • a₁, hca₁⟩ * ⟨c₂ • b₂, hcb₂.le⟩ + ⟨c₂ • a₂, hca₂⟩ * ⟨c₁ • b₁, hcb₁.le⟩ :=
@@ -438,13 +408,13 @@ def redFrac {p : ℕ} [Fact p.Prime] {r_b : PosReal} (α : ℂ_[p]) (hα : ‖α
         rw [smul_add, ← smul_mul_smul_comm, mul_comm c₁ c₂, ← smul_mul_smul_comm])
     have hb_eq : (⟨(c₁ * c₂) • (b₁ * b₂), hcb12.le⟩ : tateUnitBall p r_b) =
         ⟨c₁ • b₁, hcb₁.le⟩ * ⟨c₂ • b₂, hcb₂.le⟩ := Subtype.ext (smul_mul_smul_comm _ _ _ _).symm
-    have hd₁ : algebraMap (Polynomial (PadicResField p))
-        (FractionRing (Polynomial (PadicResField p)))
+    have hd₁ : algebraMap (Polynomial (IsLocalRing.ResidueField (PadicComplexInt p)))
+        (FractionRing (Polynomial (IsLocalRing.ResidueField (PadicComplexInt p))))
         (redPoly α hα ⟨c₁ • b₁, hcb₁.le⟩) ≠ 0 :=
       (map_ne_zero_iff _ (IsFractionRing.injective _ _)).mpr
         (by rw [ne_eq, redPoly_eq_zero_iff]; linarith)
-    have hd₂ : algebraMap (Polynomial (PadicResField p))
-        (FractionRing (Polynomial (PadicResField p)))
+    have hd₂ : algebraMap (Polynomial (IsLocalRing.ResidueField (PadicComplexInt p)))
+        (FractionRing (Polynomial (IsLocalRing.ResidueField (PadicComplexInt p))))
         (redPoly α hα ⟨c₂ • b₂, hcb₂.le⟩) ≠ 0 :=
       (map_ne_zero_iff _ (IsFractionRing.injective _ _)).mpr
         (by rw [ne_eq, redPoly_eq_zero_iff]; linarith)
@@ -452,35 +422,38 @@ def redFrac {p : ℕ} [Fact p.Prime] {r_b : PosReal} (α : ℂ_[p]) (hα : ‖α
     field_simp
 
 lemma redFrac_apply {p : ℕ} [Fact p.Prime] {r_b : PosReal} {α : ℂ_[p]}
-    (hα : ‖α‖ * r_b.1 = 1) (x : tateFracValSubring p r_b)
+    (hα : ‖α‖ * r_b.val = 1) (x : tateFracValSubring p r_b)
     {a b : TateDisk p r_b} (hb : b ≠ 0)
-    (hx : x.1 = algebraMap (TateDisk p r_b) _ a / algebraMap (TateDisk p r_b) _ b)
+    (hx : x.val = algebraMap (TateDisk p r_b) _ a / algebraMap (TateDisk p r_b) _ b)
     {c : ℂ_[p]} (hca : ‖c • a‖ ≤ 1) (hcb : ‖c • b‖ = 1) :
     redFrac α hα x =
-      algebraMap (Polynomial (PadicResField p)) (FractionRing (Polynomial (PadicResField p)))
+      algebraMap (Polynomial (IsLocalRing.ResidueField (PadicComplexInt p)))
+        (FractionRing (Polynomial (IsLocalRing.ResidueField (PadicComplexInt p))))
         (redPoly α hα ⟨c • a, hca⟩) /
-      algebraMap (Polynomial (PadicResField p)) (FractionRing (Polynomial (PadicResField p)))
+      algebraMap (Polynomial (IsLocalRing.ResidueField (PadicComplexInt p)))
+        (FractionRing (Polynomial (IsLocalRing.ResidueField (PadicComplexInt p))))
         (redPoly α hα ⟨c • b, hcb.le⟩) :=
   redFracFun_eq hα x hb hx hca hcb
 
 lemma redFrac_of_tateUnitBall {p : ℕ} [Fact p.Prime] {r_b : PosReal} {α : ℂ_[p]}
-    (hα : ‖α‖ * r_b.1 = 1) (f : tateUnitBall p r_b) :
-    redFrac α hα ⟨algebraMap (TateDisk p r_b) _ f.1, ⟨f.1, 1, one_ne_zero, by simp, by
-      rw [norm_one]; exact f.2⟩⟩ =
-      algebraMap (Polynomial (PadicResField p)) (FractionRing (Polynomial (PadicResField p)))
+    (hα : ‖α‖ * r_b.val = 1) (f : tateUnitBall p r_b) :
+    redFrac α hα ⟨algebraMap (TateDisk p r_b) _ f.val, ⟨f.val, 1, one_ne_zero, by simp, by
+      rw [norm_one]; exact f.property⟩⟩ =
+      algebraMap (Polynomial (IsLocalRing.ResidueField (PadicComplexInt p)))
+        (FractionRing (Polynomial (IsLocalRing.ResidueField (PadicComplexInt p))))
         (redPoly α hα f) := by
-  have h1f : ‖(1 : ℂ_[p]) • f.1‖ ≤ 1 := by rw [one_smul]; exact f.2
+  have h1f : ‖(1 : ℂ_[p]) • f.val‖ ≤ 1 := by rw [one_smul]; exact f.property
   have h11 : ‖(1 : ℂ_[p]) • (1 : TateDisk p r_b)‖ = 1 := by simp
   rw [redFrac_apply hα _ one_ne_zero (by simp) h1f h11]
-  have hf : (⟨(1 : ℂ_[p]) • f.1, h1f⟩ : tateUnitBall p r_b) = f := Subtype.ext (one_smul _ _)
+  have hf : (⟨(1 : ℂ_[p]) • f.val, h1f⟩ : tateUnitBall p r_b) = f := Subtype.ext (one_smul _ _)
   have h1 : (⟨(1 : ℂ_[p]) • (1 : TateDisk p r_b), h11.le⟩ : tateUnitBall p r_b) = 1 :=
     Subtype.ext (one_smul _ _)
   rw [hf, h1, map_one, map_one, div_one]
 
 lemma redFrac_eq_zero_of_norm_lt {p : ℕ} [Fact p.Prime] {r_b : PosReal} {α : ℂ_[p]}
-    (hα : ‖α‖ * r_b.1 = 1) (x : tateFracValSubring p r_b)
+    (hα : ‖α‖ * r_b.val = 1) (x : tateFracValSubring p r_b)
     {a b : TateDisk p r_b} (hb : b ≠ 0)
-    (hx : x.1 = algebraMap (TateDisk p r_b) _ a / algebraMap (TateDisk p r_b) _ b)
+    (hx : x.val = algebraMap (TateDisk p r_b) _ a / algebraMap (TateDisk p r_b) _ b)
     (hlt : ‖a‖ < ‖b‖) : redFrac α hα x = 0 := by
   obtain ⟨c, hc0, hcb⟩ := exists_scalar_norm_eq_one hα hb
   have hca_lt : ‖c • a‖ < 1 := by
@@ -503,21 +476,21 @@ lemma tateDiskDeriv_apply (p : ℕ) [Fact p.Prime] (r : PosReal) (f : TateDisk p
 
 lemma fractionRingDeriv_tateFracValSubring_mem {p : ℕ} [Fact p.Prime] {r_b : PosReal}
     (x : tateFracValSubring p r_b) :
-    fractionRingDeriv (tateDiskDeriv p r_b) x.1 ∈ tateFracValSubring p r_b := by
-  obtain ⟨a, b, hb, hx, hle⟩ := x.2
+    fractionRingDeriv (tateDiskDeriv p r_b) x.val ∈ tateFracValSubring p r_b := by
+  obtain ⟨a, b, hb, hx, hle⟩ := x.property
   have hbF : algebraMap (TateDisk p r_b) (FractionRing (TateDisk p r_b)) b ≠ 0 :=
     (map_ne_zero_iff _ (IsFractionRing.injective _ _)).mpr hb
-  have hD : fractionRingDeriv (tateDiskDeriv p r_b) x.1 =
+  have hD : fractionRingDeriv (tateDiskDeriv p r_b) x.val =
       algebraMap (TateDisk p r_b) _ (TateDisk.D a * b - a * TateDisk.D b) /
         algebraMap (TateDisk p r_b) _ (b ^ 2) := by
-    have hmul : x.1 * algebraMap (TateDisk p r_b) _ b = algebraMap (TateDisk p r_b) _ a := by
+    have hmul : x.val * algebraMap (TateDisk p r_b) _ b = algebraMap (TateDisk p r_b) _ a := by
       rw [hx, div_mul_cancel₀ _ hbF]
     have hDm := congr_arg (fractionRingDeriv (tateDiskDeriv p r_b)) hmul
     rw [Derivation.leibniz, fractionRingDeriv_algebraMap, fractionRingDeriv_algebraMap,
       smul_eq_mul, smul_eq_mul] at hDm
     have hDm' := congr_arg (· * algebraMap (TateDisk p r_b) _ b) hDm
     simp only [add_mul] at hDm'
-    have hsub : x.1 * algebraMap (TateDisk p r_b) _ (tateDiskDeriv p r_b b) *
+    have hsub : x.val * algebraMap (TateDisk p r_b) _ (tateDiskDeriv p r_b b) *
         algebraMap (TateDisk p r_b) _ b =
         algebraMap (TateDisk p r_b) _ a *
           algebraMap (TateDisk p r_b) _ (tateDiskDeriv p r_b b) := by
@@ -535,9 +508,9 @@ lemma fractionRingDeriv_tateFracValSubring_mem {p : ℕ} [Fact p.Prime] {r_b : P
     exact mul_le_mul hle (TateDisk.norm_D_le b) (norm_nonneg _) (norm_nonneg _)
 
 lemma redFrac_smul_deriv_eq_zero {p : ℕ} [Fact p.Prime] {r_b : PosReal} {α c₀ : ℂ_[p]}
-    (hα : ‖α‖ * r_b.1 = 1) (hc₀ : 1 < ‖c₀‖) (x : tateFracValSubring p r_b) :
+    (hα : ‖α‖ * r_b.val = 1) (hc₀ : 1 < ‖c₀‖) (x : tateFracValSubring p r_b) :
     ∃ hx : (algebraMap ℂ_[p] (FractionRing (TateDisk p r_b)) c₀⁻¹) *
-        fractionRingDeriv (tateDiskDeriv p r_b) x.1 ∈ tateFracValSubring p r_b,
+        fractionRingDeriv (tateDiskDeriv p r_b) x.val ∈ tateFracValSubring p r_b,
       redFrac α hα ⟨_, hx⟩ = 0 := by
   obtain ⟨a, b, hb, hD, hle⟩ := fractionRingDeriv_tateFracValSubring_mem x
   have hlt : ‖c₀⁻¹ • a‖ < ‖b‖ := by
@@ -549,13 +522,13 @@ lemma redFrac_smul_deriv_eq_zero {p : ℕ} [Fact p.Prime] {r_b : PosReal} {α c�
       _ < 1 * ‖b‖ := mul_lt_mul_of_pos_right hinv hbpos
       _ = ‖b‖ := one_mul _
   have heq : algebraMap ℂ_[p] (FractionRing (TateDisk p r_b)) c₀⁻¹ *
-      fractionRingDeriv (tateDiskDeriv p r_b) x.1 =
+      fractionRingDeriv (tateDiskDeriv p r_b) x.val =
       algebraMap (TateDisk p r_b) _ (c₀⁻¹ • a) / algebraMap (TateDisk p r_b) _ b := by
     rw [hD, Algebra.smul_def, map_mul,
       ← IsScalarTower.algebraMap_apply ℂ_[p] (TateDisk p r_b) (FractionRing (TateDisk p r_b)),
       mul_div_assoc]
   have hmem : algebraMap ℂ_[p] (FractionRing (TateDisk p r_b)) c₀⁻¹ *
-      fractionRingDeriv (tateDiskDeriv p r_b) x.1 ∈ tateFracValSubring p r_b :=
+      fractionRingDeriv (tateDiskDeriv p r_b) x.val ∈ tateFracValSubring p r_b :=
     ⟨c₀⁻¹ • a, b, hb, heq, hlt.le⟩
   exact ⟨hmem, redFrac_eq_zero_of_norm_lt hα ⟨_, hmem⟩ hb heq hlt⟩
 
@@ -616,66 +589,66 @@ def companionMat (k : Type*) [Field k] (n : ℕ) :
     Matrix (Fin n) (Fin n) (FractionRing (Polynomial k)) :=
   let u := algebraMap (Polynomial k) (FractionRing (Polynomial k)) Polynomial.X
   fun i j => jordanShiftMatrix (FractionRing (Polynomial k)) n i j +
-    if i.1 = 0 ∧ j.1 = n - 1 then u else 0
+    if i.val = 0 ∧ j.val = n - 1 then u else 0
 
 @[simp]
 lemma companionMat_apply (k : Type*) [Field k] (n : ℕ) (i j : Fin n) :
     companionMat k n i j = jordanShiftMatrix (FractionRing (Polynomial k)) n i j +
-      if i.1 = 0 ∧ j.1 = n - 1 then
+      if i.val = 0 ∧ j.val = n - 1 then
         algebraMap (Polynomial k) (FractionRing (Polynomial k)) Polynomial.X
       else 0 := rfl
 
 private lemma companionMat_pow_mulVec_single {k : Type*} [Field k] {n : ℕ} (hn : 2 ≤ n) :
     ∀ (m : ℕ) (_ : m ≤ n) (j : Fin n),
       (companionMat k n ^ m) *ᵥ Pi.single j (1 : FractionRing (Polynomial k)) =
-        if h : j.1 + m < n then Pi.single ⟨j.1 + m, h⟩ 1
+        if h : j.val + m < n then Pi.single ⟨j.val + m, h⟩ 1
         else (algebraMap (Polynomial k) (FractionRing (Polynomial k)) Polynomial.X) •
-          Pi.single ⟨j.1 + m - n, by have := j.2; omega⟩ 1 := by
+          Pi.single ⟨j.val + m - n, by have := j.isLt; omega⟩ 1 := by
   let K := FractionRing (Polynomial k)
   let u : K := algebraMap (Polynomial k) K Polynomial.X
   have hstep : ∀ j : Fin n,
       companionMat k n *ᵥ Pi.single j (1 : K) =
-        if h : j.1 + 1 < n then Pi.single ⟨j.1 + 1, h⟩ 1
+        if h : j.val + 1 < n then Pi.single ⟨j.val + 1, h⟩ 1
         else u • Pi.single ⟨0, by omega⟩ 1 := by
     intro j; ext i
     simp only [Matrix.mulVec, dotProduct, Pi.single_apply, mul_ite, mul_one, mul_zero,
       Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, companionMat_apply, jordanShiftMatrix_apply]
-    by_cases h : j.1 + 1 < n
-    · simp only [h, ↓reduceDIte, show ¬ (i.1 = 0 ∧ j.1 = n - 1) by omega, ↓reduceIte, add_zero,
+    by_cases h : j.val + 1 < n
+    · simp only [h, ↓reduceDIte, show ¬ (i.val = 0 ∧ j.val = n - 1) by omega, ↓reduceIte, add_zero,
         Pi.single_apply]
-      by_cases hij : i = ⟨j.1 + 1, h⟩
+      by_cases hij : i = ⟨j.val + 1, h⟩
       · subst hij; simp
-      · have hne : i.1 ≠ j.1 + 1 := fun heq => hij (Fin.ext heq)
+      · have hne : i.val ≠ j.val + 1 := fun heq => hij (Fin.ext heq)
         simp [hij, hne]
-    · have hjlast : j.1 = n - 1 := by have := j.2; omega
+    · have hjlast : j.val = n - 1 := by have := j.isLt; omega
       simp only [h, ↓reduceDIte]
-      simp only [hjlast, and_true, show i.1 ≠ n - 1 + 1 by have := i.2; omega, ↓reduceIte,
+      simp only [hjlast, and_true, show i.val ≠ n - 1 + 1 by have := i.isLt; omega, ↓reduceIte,
         zero_add, Pi.smul_apply, Pi.single_apply, smul_eq_mul]
       by_cases hi0 : i = ⟨0, by omega⟩
       · subst hi0; simp [u, K]
-      · have hne : i.1 ≠ 0 := fun heq => hi0 (Fin.ext heq)
+      · have hne : i.val ≠ 0 := fun heq => hi0 (Fin.ext heq)
         simp [hi0, hne]
   intro m
   induction m with
   | zero =>
     intro _ j
-    simp only [pow_zero, Matrix.one_mulVec, Nat.add_zero, j.2, ↓reduceDIte]
+    simp only [pow_zero, Matrix.one_mulVec, Nat.add_zero, j.isLt, ↓reduceDIte]
   | succ m ih =>
     intro hm j
     rw [pow_succ', ← Matrix.mulVec_mulVec, ih (by omega) j]
-    by_cases h1 : j.1 + m < n
+    by_cases h1 : j.val + m < n
     · simp only [h1, ↓reduceDIte, hstep]
-      by_cases h2 : j.1 + (m + 1) < n
-      · have h2' : (⟨j.1 + m, h1⟩ : Fin n).1 + 1 < n := by dsimp; omega
+      by_cases h2 : j.val + (m + 1) < n
+      · have h2' : (⟨j.val + m, h1⟩ : Fin n).val + 1 < n := by dsimp; omega
         simp only [h2, h2', ↓reduceDIte]
         congr 1
-      · have h2' : ¬ (⟨j.1 + m, h1⟩ : Fin n).1 + 1 < n := by dsimp; omega
+      · have h2' : ¬ (⟨j.val + m, h1⟩ : Fin n).val + 1 < n := by dsimp; omega
         simp only [h2, h2', ↓reduceDIte]
         congr 2; exact Fin.ext (by dsimp; omega)
     · simp only [h1, ↓reduceDIte, Matrix.mulVec_smul, hstep]
-      have h2 : ¬ j.1 + (m + 1) < n := by omega
-      have h3 : (⟨j.1 + m - n, by have := j.2; omega⟩ : Fin n).1 + 1 < n := by
-        dsimp; have := j.2; omega
+      have h2 : ¬ j.val + (m + 1) < n := by omega
+      have h3 : (⟨j.val + m - n, by have := j.isLt; omega⟩ : Fin n).val + 1 < n := by
+        dsimp; have := j.isLt; omega
       simp only [h2, h3, ↓reduceDIte]
       congr 2; exact Fin.ext (by dsimp; omega)
 
@@ -689,10 +662,10 @@ private lemma companionMat_pow_n {k : Type*} [Field k] {n : ℕ} (hn : 2 ≤ n) 
       (companionMat k n ^ n) i j := by
     simp [Matrix.mulVec, dotProduct, Pi.single_apply]
   rw [hmul] at h
-  have hnot : ¬ j.1 + n < n := by omega
+  have hnot : ¬ j.val + n < n := by omega
   simp only [hnot, ↓reduceDIte, Pi.smul_apply, Pi.single_apply, smul_eq_mul, Matrix.smul_apply,
     Matrix.one_apply] at h ⊢
-  have hj : (⟨j.1 + n - n, by have := j.2; omega⟩ : Fin n) = j := Fin.ext (by dsimp; omega)
+  have hj : (⟨j.val + n - n, by have := j.isLt; omega⟩ : Fin n) = j := Fin.ext (by dsimp; omega)
   rw [hj] at h
   rw [h]
 
@@ -705,18 +678,18 @@ theorem not_exists_proper_invariant_companion {k : Type*} [Field k] {n d : ℕ}
   let K := FractionRing (Polynomial k)
   let u : K := algebraMap (Polynomial k) K Polynomial.X
   let T : Module.End K W :=
-    { toFun := fun v => ⟨companionMat k n *ᵥ v.1, hinv v.1 v.2⟩
+    { toFun := fun v => ⟨companionMat k n *ᵥ v.val, hinv v.val v.property⟩
       map_add' := fun x y =>
-        Subtype.ext (by simpa using Matrix.mulVec_add (companionMat k n) x.1 y.1)
+        Subtype.ext (by simpa using Matrix.mulVec_add (companionMat k n) x.val y.val)
       map_smul' := fun c x =>
-        Subtype.ext (by simpa using Matrix.mulVec_smul (companionMat k n) c x.1) }
-  have hT_pow : ∀ m (v : W), ((T ^ m) v).1 = (companionMat k n ^ m) *ᵥ v.1 := fun m => by
+        Subtype.ext (by simpa using Matrix.mulVec_smul (companionMat k n) c x.val) }
+  have hT_pow : ∀ m (v : W), ((T ^ m) v).val = (companionMat k n ^ m) *ᵥ v.val := fun m => by
     induction m with
     | zero => intro v; simp
     | succ m ih =>
       intro v
       rw [pow_succ']
-      change companionMat k n *ᵥ ((T ^ m) v).1 = _
+      change companionMat k n *ᵥ ((T ^ m) v).val = _
       rw [ih v, Matrix.mulVec_mulVec, ← pow_succ']
   have hTn : T ^ n = u • (1 : Module.End K W) := by
     ext v i
@@ -918,15 +891,16 @@ private lemma exists_valSubring_pivot_basis {p n d : ℕ} [Fact p.Prime] {r_b : 
 
 /-- Cramer reduction: any proper nontrivial `(c₀⁻¹ D + H)`-invariant subspace over
 `FractionRing (TateDisk p r_b)` reduces via a maximal-norm `d × d` minor to a proper
-`companionMat`-invariant subspace over `FractionRing (Polynomial (PadicResField p))`,
+`companionMat`-invariant subspace over
+`FractionRing (Polynomial (IsLocalRing.ResidueField (PadicComplexInt p)))`,
 yielding a contradiction. -/
 private theorem not_exists_invariant_subspace_tateFrac {p n d : ℕ} [Fact p.Prime]
     (hn : 2 ≤ n) (hd1 : 1 ≤ d) (hdn : d < n)
-    {r_b : PosReal} {c₀ α : ℂ_[p]} (hc₀ : 1 < ‖c₀‖) (hα : ‖α‖ * r_b.1 = 1)
+    {r_b : PosReal} {c₀ α : ℂ_[p]} (hc₀ : 1 < ‖c₀‖) (hα : ‖α‖ * r_b.val = 1)
     (H : Matrix (Fin n) (Fin n) (TateDisk p r_b))
     (hApprox : ∀ i j,
       ‖H i j - (jordanShiftMatrix ℂ_[p] n i j • (1 : TateDisk p r_b) +
-        if i.1 = 0 ∧ j.1 = n - 1 then α • TateDisk.T else 0)‖ < 1)
+        if i.val = 0 ∧ j.val = n - 1 then α • TateDisk.T else 0)‖ < 1)
     (W : Submodule (FractionRing (TateDisk p r_b)) (Fin n → FractionRing (TateDisk p r_b)))
     (hdim : Module.finrank (FractionRing (TateDisk p r_b)) W = d)
     (hinv : ∀ v ∈ W,
@@ -936,13 +910,14 @@ private theorem not_exists_invariant_subspace_tateFrac {p n d : ℕ} [Fact p.Pri
     False := by
   let Fb := FractionRing (TateDisk p r_b)
   let ιb := algebraMap (TateDisk p r_b) Fb
-  let Kres := FractionRing (Polynomial (PadicResField p))
+  let k := IsLocalRing.ResidueField (PadicComplexInt p)
+  let Kres := FractionRing (Polynomial k)
   obtain ⟨I, Wmat, hWmat_cols, hWmat_sub, hWmat_rep, hWmat_mem⟩ :=
     exists_valSubring_pivot_basis W hdim
   have hH_unit : ∀ i j, H i j ∈ tateUnitBall p r_b := fun i j => by
     let M0 : TateDisk p r_b :=
       jordanShiftMatrix ℂ_[p] n i j • (1 : TateDisk p r_b) +
-        if i.1 = 0 ∧ j.1 = n - 1 then α • TateDisk.T else 0
+        if i.val = 0 ∧ j.val = n - 1 then α • TateDisk.T else 0
     have hM0_le : ‖M0‖ ≤ 1 := by
       refine (TateDisk.norm_add_le_max _ _).trans (max_le ?_ ?_)
       · rw [norm_smul, norm_one, mul_one, jordanShiftMatrix_apply]
@@ -955,10 +930,10 @@ private theorem not_exists_invariant_subspace_tateFrac {p n d : ℕ} [Fact p.Pri
   have hH_mem : ∀ i j, ιb (H i j) ∈ tateFracValSubring p r_b := fun i j =>
     ⟨H i j, 1, one_ne_zero, by rw [map_one, div_one], by rw [norm_one]; exact hH_unit i j⟩
   have hH_red : ∀ i j,
-      redFrac α hα ⟨ιb (H i j), hH_mem i j⟩ = companionMat (PadicResField p) n i j := fun i j => by
+      redFrac α hα ⟨ιb (H i j), hH_mem i j⟩ = companionMat k n i j := fun i j => by
     let M0 : TateDisk p r_b :=
       jordanShiftMatrix ℂ_[p] n i j • (1 : TateDisk p r_b) +
-        if i.1 = 0 ∧ j.1 = n - 1 then α • TateDisk.T else 0
+        if i.val = 0 ∧ j.val = n - 1 then α • TateDisk.T else 0
     have hM0_le : ‖M0‖ ≤ 1 := by
       refine (TateDisk.norm_add_le_max _ _).trans (max_le ?_ ?_)
       · rw [norm_smul, norm_one, mul_one, jordanShiftMatrix_apply]
@@ -975,13 +950,13 @@ private theorem not_exists_invariant_subspace_tateFrac {p n d : ℕ} [Fact p.Pri
     let t1 : tateUnitBall p r_b := ⟨jordanShiftMatrix ℂ_[p] n i j • (1 : TateDisk p r_b), by
       rw [mem_tateUnitBall, norm_smul, norm_one, mul_one, jordanShiftMatrix_apply]
       split_ifs <;> simp⟩
-    let t2 : tateUnitBall p r_b := ⟨if i.1 = 0 ∧ j.1 = n - 1 then α • TateDisk.T else 0, by
+    let t2 : tateUnitBall p r_b := ⟨if i.val = 0 ∧ j.val = n - 1 then α • TateDisk.T else 0, by
       rw [mem_tateUnitBall]; split_ifs
       · rw [norm_smul, TateDisk.norm_T, hα]
       · simp⟩
     have hM0_split : (⟨M0, hM0_le⟩ : tateUnitBall p r_b) = t1 + t2 := Subtype.ext rfl
     rw [hM0_split, map_add, map_add]
-    have ht1 : algebraMap (Polynomial (PadicResField p)) Kres (redPoly α hα t1) =
+    have ht1 : algebraMap (Polynomial k) Kres (redPoly α hα t1) =
         jordanShiftMatrix Kres n i j := by
       simp only [t1, jordanShiftMatrix_apply]
       split_ifs
@@ -991,9 +966,9 @@ private theorem not_exists_invariant_subspace_tateFrac {p n d : ℕ} [Fact p.Pri
       · have h0 : (⟨(0 : ℂ_[p]) • (1 : TateDisk p r_b), by simp⟩ : tateUnitBall p r_b) = 0 :=
           Subtype.ext (zero_smul _ _)
         rw [h0, map_zero, map_zero]
-    have ht2 : algebraMap (Polynomial (PadicResField p)) Kres (redPoly α hα t2) =
-        if i.1 = 0 ∧ j.1 = n - 1 then
-          algebraMap (Polynomial (PadicResField p)) Kres Polynomial.X
+    have ht2 : algebraMap (Polynomial k) Kres (redPoly α hα t2) =
+        if i.val = 0 ∧ j.val = n - 1 then
+          algebraMap (Polynomial k) Kres Polynomial.X
         else 0 := by
       simp only [t2]
       split_ifs
@@ -1028,9 +1003,9 @@ private theorem not_exists_invariant_subspace_tateFrac {p n d : ℕ} [Fact p.Pri
     simpa using h
   have hWres_dim : Module.finrank Kres Wres = d := by
     rw [finrank_span_eq_card hWbar_li, Fintype.card_fin]
-  have hWres_inv : ∀ v ∈ Wres, companionMat (PadicResField p) n *ᵥ v ∈ Wres := by
+  have hWres_inv : ∀ v ∈ Wres, companionMat k n *ᵥ v ∈ Wres := by
     intro v hv
-    refine Submodule.span_induction (p := fun v _ => companionMat (PadicResField p) n *ᵥ v ∈ Wres)
+    refine Submodule.span_induction (p := fun v _ => companionMat k n *ᵥ v ∈ Wres)
       ?_ ?_ ?_ ?_ hv
     · rintro _ ⟨c, rfl⟩
       let w : Fin n → Fb := fun i => Wmat i c
@@ -1046,7 +1021,7 @@ private theorem not_exists_invariant_subspace_tateFrac {p n d : ℕ} [Fact p.Pri
         (tateFracValSubring p r_b).add_mem
           (redFrac_smul_deriv_eq_zero hα hc₀ ⟨w i, hWmat_mem i c⟩).1 (hsum_mem_fn i)
       have hy_red : ∀ i : Fin n,
-          redFrac α hα ⟨y i, hy_mem i⟩ = (companionMat (PadicResField p) n *ᵥ
+          redFrac α hα ⟨y i, hy_mem i⟩ = (companionMat k n *ᵥ
             (fun j => Wbar j c)) i := fun i => by
         obtain ⟨hd_mem, hd_zero⟩ := redFrac_smul_deriv_eq_zero hα hc₀ ⟨w i, hWmat_mem i c⟩
         have hsplit : (⟨y i, hy_mem i⟩ : tateFracValSubring p r_b) =
@@ -1059,21 +1034,21 @@ private theorem not_exists_invariant_subspace_tateFrac {p n d : ℕ} [Fact p.Pri
           rw [map_sum]; rfl)
         rw [hsum_sub, map_sum]
         simp only [map_mul, hH_red, Matrix.mulVec, dotProduct, Wbar]
-      have hcol : companionMat (PadicResField p) n *ᵥ (fun j => Wbar j c) =
-          ∑ k : Fin d, redFrac α hα ⟨y (I k), hy_mem (I k)⟩ • (fun i => Wbar i k) := by
+      have hcol : companionMat k n *ᵥ (fun j => Wbar j c) =
+          ∑ r : Fin d, redFrac α hα ⟨y (I r), hy_mem (I r)⟩ • (fun i => Wbar i r) := by
         ext i
         rw [← hy_red i]
         have hrep_i : (⟨y i, hy_mem i⟩ : tateFracValSubring p r_b) =
-            ∑ k : Fin d, (⟨Wmat i k, hWmat_mem i k⟩ : tateFracValSubring p r_b) *
-              ⟨y (I k), hy_mem (I k)⟩ := Subtype.ext (by
-          change y i = (tateFracValSubring p r_b).subtype (∑ k : Fin d, _)
+            ∑ r : Fin d, (⟨Wmat i r, hWmat_mem i r⟩ : tateFracValSubring p r_b) *
+              ⟨y (I r), hy_mem (I r)⟩ := Subtype.ext (by
+          change y i = (tateFracValSubring p r_b).subtype (∑ r : Fin d, _)
           rw [map_sum]
           simpa [Matrix.mulVec, dotProduct] using congr_fun hy_rep i)
         rw [hrep_i, map_sum]
         simp only [map_mul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Wbar]
-        exact Finset.sum_congr rfl fun k _ => mul_comm _ _
+        exact Finset.sum_congr rfl fun r _ => mul_comm _ _
       rw [hcol]
-      exact Wres.sum_mem fun k _ => Wres.smul_mem _ (Submodule.subset_span ⟨k, rfl⟩)
+      exact Wres.sum_mem fun r _ => Wres.smul_mem _ (Submodule.subset_span ⟨r, rfl⟩)
     · simp [Matrix.mulVec_zero]
     · intro x y _ _ hx hy; rw [Matrix.mulVec_add]; exact Wres.add_mem hx hy
     · intro a x _ hx; rw [Matrix.mulVec_smul]; exact Wres.smul_mem a hx
@@ -1089,7 +1064,7 @@ private lemma shear_tateFrac_invariant {p n d : ℕ} [Fact p.Prime]
         (Gb.map (algebraMap (TateDisk p r_b) (FractionRing (TateDisk p r_b))) *ᵥ v) i) ∈ Wraw) :
     let Fb := FractionRing (TateDisk p r_b)
     let H : Matrix (Fin n) (Fin n) (TateDisk p r_b) :=
-      fun i j => (c₀ ^ ((i.1 : ℤ) - (j.1 : ℤ) - 1)) • Gb i j
+      fun i j => (c₀ ^ ((i.val : ℤ) - (j.val : ℤ) - 1)) • Gb i j
     ∃ Wb : Submodule Fb (Fin n → Fb),
       Module.finrank Fb Wb = d ∧
       ∀ w ∈ Wb, (fun i => algebraMap ℂ_[p] Fb c₀⁻¹ *
@@ -1099,8 +1074,8 @@ private lemma shear_tateFrac_invariant {p n d : ℕ} [Fact p.Prime]
   let ιb := algebraMap (TateDisk p r_b) Fb
   have hc₀0 : c₀ ≠ 0 := fun h0 => by rw [h0, norm_zero] at hc₀; linarith
   let S : (Fin n → Fb) ≃ₗ[Fb] (Fin n → Fb) :=
-    { toFun := fun w i => algebraMap ℂ_[p] Fb (c₀ ^ (-(i.1 : ℤ))) * w i
-      invFun := fun v i => algebraMap ℂ_[p] Fb (c₀ ^ (i.1 : ℤ)) * v i
+    { toFun := fun w i => algebraMap ℂ_[p] Fb (c₀ ^ (-(i.val : ℤ))) * w i
+      invFun := fun v i => algebraMap ℂ_[p] Fb (c₀ ^ (i.val : ℤ)) * v i
       map_add' := fun _ _ => funext fun _ => mul_add _ _ _
       map_smul' := fun c x => funext fun i => by
         simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply]; ring
@@ -1120,7 +1095,7 @@ private lemma shear_tateFrac_invariant {p n d : ℕ} [Fact p.Prime]
       _ = Module.finrank Fb Wraw := by rw [hmap]
       _ = d := hWraw_dim
   let H : Matrix (Fin n) (Fin n) (TateDisk p r_b) :=
-    fun i j => (c₀ ^ ((i.1 : ℤ) - (j.1 : ℤ) - 1)) • Gb i j
+    fun i j => (c₀ ^ ((i.val : ℤ) - (j.val : ℤ) - 1)) • Gb i j
   refine ⟨Wb, hWb_dim, fun w hw => ?_⟩
   have h1 : (fun i => fractionRingDeriv (tateDiskDeriv p r_b) ((S w) i) +
       (Gb.map ιb *ᵥ (S w)) i) ∈ Wraw := hWraw_inv (S w) hw
@@ -1133,16 +1108,16 @@ private lemma shear_tateFrac_invariant {p n d : ℕ} [Fact p.Prime]
         (fun i => fractionRingDeriv (tateDiskDeriv p r_b) ((S w) i) +
           (Gb.map ιb *ᵥ (S w)) i) := by
     ext i
-    change algebraMap ℂ_[p] Fb (c₀ ^ (-(i.1 : ℤ))) *
+    change algebraMap ℂ_[p] Fb (c₀ ^ (-(i.val : ℤ))) *
         (algebraMap ℂ_[p] Fb c₀⁻¹ * fractionRingDeriv (tateDiskDeriv p r_b) (w i) +
           (H.map ιb *ᵥ w) i) =
       algebraMap ℂ_[p] Fb c₀⁻¹ *
         (fractionRingDeriv (tateDiskDeriv p r_b)
-          (algebraMap ℂ_[p] Fb (c₀ ^ (-(i.1 : ℤ))) * w i) +
-        (Gb.map ιb *ᵥ (fun j => algebraMap ℂ_[p] Fb (c₀ ^ (-(j.1 : ℤ))) * w j)) i)
+          (algebraMap ℂ_[p] Fb (c₀ ^ (-(i.val : ℤ))) * w i) +
+        (Gb.map ιb *ᵥ (fun j => algebraMap ℂ_[p] Fb (c₀ ^ (-(j.val : ℤ))) * w j)) i)
     have hDc : fractionRingDeriv (tateDiskDeriv p r_b)
-        (algebraMap ℂ_[p] Fb (c₀ ^ (-(i.1 : ℤ))) * w i) =
-        algebraMap ℂ_[p] Fb (c₀ ^ (-(i.1 : ℤ))) *
+        (algebraMap ℂ_[p] Fb (c₀ ^ (-(i.val : ℤ))) * w i) =
+        algebraMap ℂ_[p] Fb (c₀ ^ (-(i.val : ℤ))) *
           fractionRingDeriv (tateDiskDeriv p r_b) (w i) := by
       rw [Derivation.leibniz, Derivation.map_algebraMap, smul_eq_mul, smul_eq_mul,
         mul_zero, add_zero]
@@ -1151,31 +1126,31 @@ private lemma shear_tateFrac_invariant {p n d : ℕ} [Fact p.Prime]
     · ring
     · simp only [Matrix.mulVec, dotProduct, Matrix.map_apply, Finset.mul_sum, H]
       refine Finset.sum_congr rfl fun j _ => ?_
-      change algebraMap ℂ_[p] Fb (c₀ ^ (-(i.1 : ℤ))) *
-          (ιb ((c₀ ^ ((i.1 : ℤ) - (j.1 : ℤ) - 1)) • Gb i j) * w j) = _
+      change algebraMap ℂ_[p] Fb (c₀ ^ (-(i.val : ℤ))) *
+          (ιb ((c₀ ^ ((i.val : ℤ) - (j.val : ℤ) - 1)) • Gb i j) * w j) = _
       rw [Algebra.smul_def, map_mul,
         ← IsScalarTower.algebraMap_apply ℂ_[p] (TateDisk p r_b) Fb]
-      have hexp : c₀ ^ (-(i.1 : ℤ)) * c₀ ^ ((i.1 : ℤ) - (j.1 : ℤ) - 1) =
-          c₀⁻¹ * c₀ ^ (-(j.1 : ℤ)) := by
+      have hexp : c₀ ^ (-(i.val : ℤ)) * c₀ ^ ((i.val : ℤ) - (j.val : ℤ) - 1) =
+          c₀⁻¹ * c₀ ^ (-(j.val : ℤ)) := by
         rw [← zpow_neg_one, ← zpow_add₀ hc₀0, ← zpow_add₀ hc₀0]
         congr 1; omega
       have hmap_exp := congr_arg (algebraMap ℂ_[p] Fb) hexp
       rw [map_mul, map_mul] at hmap_exp
-      calc algebraMap ℂ_[p] Fb (c₀ ^ (-(i.1 : ℤ))) *
-            (algebraMap ℂ_[p] Fb (c₀ ^ ((i.1 : ℤ) - (j.1 : ℤ) - 1)) *
+      calc algebraMap ℂ_[p] Fb (c₀ ^ (-(i.val : ℤ))) *
+            (algebraMap ℂ_[p] Fb (c₀ ^ ((i.val : ℤ) - (j.val : ℤ) - 1)) *
               ιb (Gb i j) * w j)
-          = (algebraMap ℂ_[p] Fb (c₀ ^ (-(i.1 : ℤ))) *
-              algebraMap ℂ_[p] Fb (c₀ ^ ((i.1 : ℤ) - (j.1 : ℤ) - 1))) *
+          = (algebraMap ℂ_[p] Fb (c₀ ^ (-(i.val : ℤ))) *
+              algebraMap ℂ_[p] Fb (c₀ ^ ((i.val : ℤ) - (j.val : ℤ) - 1))) *
               (ιb (Gb i j) * w j) := by ring
-        _ = (algebraMap ℂ_[p] Fb c₀⁻¹ * algebraMap ℂ_[p] Fb (c₀ ^ (-(j.1 : ℤ)))) *
+        _ = (algebraMap ℂ_[p] Fb c₀⁻¹ * algebraMap ℂ_[p] Fb (c₀ ^ (-(j.val : ℤ)))) *
               (ιb (Gb i j) * w j) := by rw [hmap_exp]
         _ = algebraMap ℂ_[p] Fb c₀⁻¹ *
-              (ιb (Gb i j) * (algebraMap ℂ_[p] Fb (c₀ ^ (-(j.1 : ℤ))) * w j)) := by ring
+              (ιb (Gb i j) * (algebraMap ℂ_[p] Fb (c₀ ^ (-(j.val : ℤ))) * w j)) := by ring
   change S _ ∈ Wraw
   rw [heq]; exact h2
 
 private lemma restrict_tateFrac_invariant {p n d : ℕ} [Fact p.Prime]
-    {r₁ r_b : PosReal} (hr_bc : r_b.1 ≤ r₁.1)
+    {r₁ r_b : PosReal} (hr_bc : r_b.val ≤ r₁.val)
     (G : Matrix (Fin n) (Fin n) (TateDisk p r₁))
     (I : Fin d → Fin n) (Mr₁ : Matrix (Fin n) (Fin d) (FractionRing (TateDisk p r₁)))
     (hMr₁_sub : Mr₁.submatrix I id = 1)
@@ -1315,8 +1290,8 @@ diagonal shear `S = diag(c₀^{-i})` at radius `r_b ≤ r_c ^ p`, the differenti
 **irreducible**. -/
 theorem isDiffIrreducible_of_dwork_data
     {p : ℕ} [Fact p.Prime] {n : ℕ} (hn : 2 ≤ n)
-    {r_c r_b : PosReal} (hr_c : 1 < r_c.1) (hr_b : 1 < r_b.1)
-    (hr_bc : r_b.1 ≤ (PosReal.pow r_c p).1)
+    {r_c r_b : PosReal} (hr_c : 1 < r_c.val) (hr_b : 1 < r_b.val)
+    (hr_bc : r_b.val ≤ (PosReal.pow r_c p).val)
     (G : Matrix (Fin n) (Fin n) (TateDisk p (PosReal.pow r_c p)))
     (A_p : Matrix (Fin n) (Fin n) (TateDisk p r_c))
     (hG0 : ∀ i j, (G i j).evalZero = jordanShiftMatrix ℂ_[p] n i j)
@@ -1325,16 +1300,16 @@ theorem isDiffIrreducible_of_dwork_data
       (p : ℂ_[p]) • ∑ k, TateDisk.frob p (Fact.out : p.Prime).pos (G i k) * A_p k j =
       ∑ k, A_p i k * TateDisk.restrict (PosReal.le_pow hr_c.le (Fact.out : p.Prime).one_le)
         (G k j))
-    (c₀ α : ℂ_[p]) (hc₀ : 1 < ‖c₀‖) (hα : ‖α‖ * r_b.1 = 1)
+    (c₀ α : ℂ_[p]) (hc₀ : 1 < ‖c₀‖) (hα : ‖α‖ * r_b.val = 1)
     (hApprox : ∀ i j,
-      ‖(c₀ ^ ((i.1 : ℤ) - (j.1 : ℤ) - 1)) • TateDisk.restrict hr_bc (G i j) -
+      ‖(c₀ ^ ((i.val : ℤ) - (j.val : ℤ) - 1)) • TateDisk.restrict hr_bc (G i j) -
         (jordanShiftMatrix ℂ_[p] n i j • (1 : TateDisk p r_b) +
-          if i.1 = 0 ∧ j.1 = n - 1 then α • TateDisk.T else 0)‖ < 1) :
+          if i.val = 0 ∧ j.val = n - 1 then α • TateDisk.T else 0)‖ < 1) :
     IsDiffIrreducible (DiffMod.ofMatrix (overconvergentFieldDeriv p)
       (-(G.map (ofTateDiskField (p := p)
         (PosReal.one_lt_pow hr_c (Fact.out : p.Prime).pos))))) := by
   have hp : p.Prime := Fact.out
-  let hr₁ : 1 < (PosReal.pow r_c p).1 := PosReal.one_lt_pow hr_c hp.pos
+  let hr₁ : 1 < (PosReal.pow r_c p).val := PosReal.one_lt_pow hr_c hp.pos
   let _ := hr_b
   refine ⟨⟨fun _ => 0, fun _ => 1, fun h => zero_ne_one (congr_fun h ⟨0, by omega⟩)⟩, fun N => ?_⟩
   set d := Module.finrank (OverconvergentField p) N.toSubmodule
@@ -1369,15 +1344,15 @@ theorem isDiffIrreducible_of_dwork_data
       obtain ⟨Wb, hWb_dim, hWb_inv⟩ :=
         shear_tateFrac_invariant hc₀ (G.map (TateDisk.restrict hr_bc)) Wraw hWraw_dim hWraw_inv
       exact not_exists_invariant_subspace_tateFrac hn hd1 hd_lt hc₀ hα
-        (fun i j => (c₀ ^ ((i.1 : ℤ) - (j.1 : ℤ) - 1)) • TateDisk.restrict hr_bc (G i j))
+        (fun i j => (c₀ ^ ((i.val : ℤ) - (j.val : ℤ) - 1)) • TateDisk.restrict hr_bc (G i j))
         hApprox Wb hWb_dim hWb_inv
 
 /-- Semisimplicity corollary of `isDiffIrreducible_of_dwork_data`: every irreducible differential
 module is semisimple. -/
 theorem isDiffSemisimple_of_dwork_data
     {p : ℕ} [Fact p.Prime] {n : ℕ} (hn : 2 ≤ n)
-    {r_c r_b : PosReal} (hr_c : 1 < r_c.1) (hr_b : 1 < r_b.1)
-    (hr_bc : r_b.1 ≤ (PosReal.pow r_c p).1)
+    {r_c r_b : PosReal} (hr_c : 1 < r_c.val) (hr_b : 1 < r_b.val)
+    (hr_bc : r_b.val ≤ (PosReal.pow r_c p).val)
     (G : Matrix (Fin n) (Fin n) (TateDisk p (PosReal.pow r_c p)))
     (A_p : Matrix (Fin n) (Fin n) (TateDisk p r_c))
     (hG0 : ∀ i j, (G i j).evalZero = jordanShiftMatrix ℂ_[p] n i j)
@@ -1386,11 +1361,11 @@ theorem isDiffSemisimple_of_dwork_data
       (p : ℂ_[p]) • ∑ k, TateDisk.frob p (Fact.out : p.Prime).pos (G i k) * A_p k j =
       ∑ k, A_p i k * TateDisk.restrict (PosReal.le_pow hr_c.le (Fact.out : p.Prime).one_le)
         (G k j))
-    (c₀ α : ℂ_[p]) (hc₀ : 1 < ‖c₀‖) (hα : ‖α‖ * r_b.1 = 1)
+    (c₀ α : ℂ_[p]) (hc₀ : 1 < ‖c₀‖) (hα : ‖α‖ * r_b.val = 1)
     (hApprox : ∀ i j,
-      ‖(c₀ ^ ((i.1 : ℤ) - (j.1 : ℤ) - 1)) • TateDisk.restrict hr_bc (G i j) -
+      ‖(c₀ ^ ((i.val : ℤ) - (j.val : ℤ) - 1)) • TateDisk.restrict hr_bc (G i j) -
         (jordanShiftMatrix ℂ_[p] n i j • (1 : TateDisk p r_b) +
-          if i.1 = 0 ∧ j.1 = n - 1 then α • TateDisk.T else 0)‖ < 1) :
+          if i.val = 0 ∧ j.val = n - 1 then α • TateDisk.T else 0)‖ < 1) :
     IsDiffSemisimple (DiffMod.ofMatrix (overconvergentFieldDeriv p)
       (-(G.map (ofTateDiskField (p := p)
         (PosReal.one_lt_pow hr_c (Fact.out : p.Prime).pos))))) := by

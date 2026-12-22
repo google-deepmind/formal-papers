@@ -58,6 +58,12 @@ coefficient functionals, explicit Gamma/Beta monomial norms, and Schwarz conjuga
   `Complex.DiskWeightedBergmanSpace.norm_monomial_rpow`,
   `Complex.DiskWeightedBergmanSpace.conjInvolution`:
   monomials, Gamma/Beta monomial norms, and Schwarz conjugation involution.
+
+## References
+
+* Jean-Pierre Gazeau, Mariano A. del Olmo, Hamed Pejhan, *Holomorphic Discrete Series of
+  SU(1,1): Orthogonality Relations, Character Formulas, and Multiplicities in Tensor Product
+  Decompositions*, arXiv:2504.03901 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

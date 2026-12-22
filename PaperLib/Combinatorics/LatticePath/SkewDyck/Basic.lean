@@ -34,6 +34,11 @@ Dyck paths, and skew Dyck paths (Deutsch–Munarini–Rinaldi 2010; Kemp 1990).
   `[downLeft, up]` pairs.
 - `semilength`, `heightAt`, `maxHeight`, `IsPeak`, `peakCountAt`,
   `Combinatorics.decoratedDyckPathEquivSkewDyckPath`: canonical equivalence and metric transport.
+
+## References
+
+* Helmut Prodinger, *Deepest nodes in marked ordered trees*, arXiv:2202.05455 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

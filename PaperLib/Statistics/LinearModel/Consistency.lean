@@ -52,6 +52,12 @@ rank-deficient linear reparameterizations.
   surjective linear reparameterization $X = Z R$.
 - `ProbabilityTheory.pooledOls_bernoulli_consistency_witness`: concrete `[Nontrivial]` infinite
   product Bernoulli cluster witness with diagonal positive-definite population Gram matrix.
+
+## References
+
+* Cyrille Yetuyetu Kesiku, Begonya Garcia-Zapirain, *How Quantum Circuits Actually Learn: A
+  Causal Identification of Genuine Quantum Contributions*, arXiv:2603.16321 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -35,6 +35,8 @@ Lean axioms.
   finite-intersection permanence of asymptotic natural density `1`.
 * `PaperLib.Filter.isStatisticallyConvergentTo_iff_tendsto_prefixCardIcc`,
   `PaperLib.Filter.isStatisticallyConvergentTo_iff_compl_zero`,
+  `PaperLib.Filter.isStatisticallyConvergentTo_iff_compl_lt_zero`,
+  `PaperLib.Filter.isStatisticallyConvergentTo_iff_tendsto_card_filter_Icc_lt`,
   `PaperLib.Filter.isStatisticallyCauchy_iff_pos`,
   `PaperLib.Filter.isStatisticallyConvergentTo_const`,
   `PaperLib.Filter.Tendsto.isStatisticallyConvergentTo`,
@@ -70,6 +72,8 @@ Lean axioms.
 * H. I. Miller, *A measure theoretical subsequence characterization of statistical convergence*,
   Trans. Amer. Math. Soc. **347** (1995), no. 5, 1811–1819,
   `doi:10.1090/s0002-9947-1995-1260176-6`.
+* Rasoul Abazari, *Statistical convergence in g-metric spaces*, arXiv:2103.05527 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -193,6 +197,36 @@ theorem isStatisticallyConvergentTo_iff_compl_zero {x : ℕ → X} {a : X} :
     have hcompl2 : ({k : ℕ | ε ≤ dist (x k) a} : Set ℕ)ᶜ = {k : ℕ | dist (x k) a < ε} := by
       ext k; simp [not_le]
     simpa only [hcompl2, sub_zero] using hc
+
+/-- Strict-threshold zero-density characterization of statistical convergence: `x` statistically
+converges to `a` if and only if `{k : ℕ | ε < dist (x k) a}` has asymptotic natural density `0`
+for every `ε > 0`. -/
+theorem isStatisticallyConvergentTo_iff_compl_lt_zero {x : ℕ → X} {a : X} :
+    IsStatisticallyConvergentTo x a ↔
+      ∀ ε > 0, HasAsymptoticDensity {k : ℕ | ε < dist (x k) a} 0 := by
+  rw [isStatisticallyConvergentTo_iff_compl_zero]
+  refine ⟨fun h ε hε ↦ HasAsymptoticDensity.mono_zero (fun k hk ↦ ?_) (h ε hε),
+    fun h ε hε ↦ HasAsymptoticDensity.mono_zero (fun k hk ↦ ?_) (h (ε / 2) (half_pos hε))⟩
+  · rw [Set.mem_ofPred_eq] at hk ⊢
+    exact le_of_lt hk
+  · rw [Set.mem_ofPred_eq] at hk ⊢
+    linarith
+
+/-- One-based finite-interval characterization of statistical convergence: `x` statistically
+converges to `a` if and only if
+`((Finset.Icc 1 n).filter (fun k ↦ ε < dist (x k) a)).card / n → 0` as `n → ∞` for every
+`ε > 0`. -/
+theorem isStatisticallyConvergentTo_iff_tendsto_card_filter_Icc_lt {x : ℕ → X} {a : X} :
+    IsStatisticallyConvergentTo x a ↔
+      ∀ ε > 0, Tendsto (fun n : ℕ ↦
+        (((Finset.Icc 1 n).filter (fun k ↦ ε < dist (x k) a)).card : ℝ) / (n : ℝ))
+        atTop (𝓝 0) := by
+  rw [isStatisticallyConvergentTo_iff_compl_lt_zero]
+  refine forall₂_congr fun ε _ ↦ ?_
+  rw [hasAsymptoticDensity_iff_tendsto_prefixCardIcc]
+  refine tendsto_congr fun n ↦ ?_
+  congr 2
+  exact Dynamics.prefixCardIcc_eq_card_filter {k : ℕ | ε < dist (x k) a} n
 
 /-- Positive-index characterization of `PaperLib.Filter.IsStatisticallyCauchy`: an anchor index `N`
 with `1 ≤ N` can always be chosen. -/

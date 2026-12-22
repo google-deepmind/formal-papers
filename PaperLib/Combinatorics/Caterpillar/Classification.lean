@@ -19,6 +19,11 @@ profile `p : Fin r → ℕ` such that `G` is isomorphic to `SimpleGraph.caterpil
 - `SimpleGraph.isCaterpillar_iff_exists_iso_caterpillarGraph`:
   iff characterization of finite caterpillars as graphs isomorphic to `caterpillarGraph p`
   (`1 ≤ r`).
+
+## References
+
+* Arsen Hambardzumyan, Levon Muradyan, *On interval edge-colorings of planar graphs*,
+  arXiv:2303.11466 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -114,33 +119,34 @@ private lemma exists_iso_caterpillarGraph_of_three_le_card [Finite V] {G : Simpl
     obtain ⟨v, hv⟩ := htree.connected.exists_isNonLeaf h3
     have hv_mem : v ∈ G.leafSetᶜ := hv.not_isLeaf
     exact (Set.ncard_pos (Set.toFinite _)).mpr ⟨v, hv_mem⟩
-  let p : Fin r → ℕ := fun i ↦ (G.leafNeighbors (f.symm i).1).ncard
-  let eFiber : ∀ i : Fin r, (G.leafNeighbors (f.symm i).1 : Set V) ≃ Fin (p i) := fun i ↦
+  let p : Fin r → ℕ := fun i ↦ (G.leafNeighbors (f.symm i).val).ncard
+  let eFiber : ∀ i : Fin r, (G.leafNeighbors (f.symm i).val : Set V) ≃ Fin (p i) := fun i ↦
     Finite.equivFinOfCardEq (Nat.card_coe_set_eq _)
   let φ : Fin r ⊕ (Σ i : Fin r, Fin (p i)) → V
-    | .inl i => (f.symm i).1
-    | .inr ⟨i, k⟩ => ((eFiber i).symm k).1
+    | .inl i => (f.symm i).val
+    | .inr ⟨i, k⟩ => ((eFiber i).symm k).val
   have hφ_inj : Injective φ := by
     rintro (i | ⟨i, k⟩) (j | ⟨j, l⟩) h
     · dsimp [φ] at h
       exact congrArg Sum.inl (f.symm.injective (Subtype.ext h))
     · exfalso
       dsimp [φ] at h
-      have hnl : ¬ G.IsLeaf (f.symm i).1 := (f.symm i).2
-      have hl : G.IsLeaf ((eFiber j).symm l).1 := ((eFiber j).symm l).2.2
+      have hnl : ¬ G.IsLeaf (f.symm i).val := (f.symm i).property
+      have hl : G.IsLeaf ((eFiber j).symm l).val := ((eFiber j).symm l).property.2
       exact hnl (h ▸ hl)
     · exfalso
       dsimp [φ] at h
-      have hl : G.IsLeaf ((eFiber i).symm k).1 := ((eFiber i).symm k).2.2
-      have hnl : ¬ G.IsLeaf (f.symm j).1 := (f.symm j).2
+      have hl : G.IsLeaf ((eFiber i).symm k).val := ((eFiber i).symm k).property.2
+      have hnl : ¬ G.IsLeaf (f.symm j).val := (f.symm j).property
       exact hnl (h.symm ▸ hl)
     · dsimp [φ] at h
-      have hl₁ : G.IsLeaf ((eFiber i).symm k).1 := ((eFiber i).symm k).2.2
-      have hadj₁ : G.Adj ((eFiber i).symm k).1 (f.symm i).1 := ((eFiber i).symm k).2.1.symm
-      have hadj₂ : G.Adj ((eFiber i).symm k).1 (f.symm j).1 := by
+      have hl₁ : G.IsLeaf ((eFiber i).symm k).val := ((eFiber i).symm k).property.2
+      have hadj₁ : G.Adj ((eFiber i).symm k).val (f.symm i).val :=
+          ((eFiber i).symm k).property.1.symm
+      have hadj₂ : G.Adj ((eFiber i).symm k).val (f.symm j).val := by
         rw [h]
-        exact ((eFiber j).symm l).2.1.symm
-      have hspine_eq : (f.symm i).1 = (f.symm j).1 := hl₁.eq_of_adj hadj₁ hadj₂
+        exact ((eFiber j).symm l).property.1.symm
+      have hspine_eq : (f.symm i).val = (f.symm j).val := hl₁.eq_of_adj hadj₁ hadj₂
       have hij : i = j := f.symm.injective (Subtype.ext hspine_eq)
       subst hij
       have hk : k = l := (eFiber i).symm.injective (Subtype.ext h)
@@ -151,16 +157,16 @@ private lemma exists_iso_caterpillarGraph_of_three_le_card [Finite V] {G : Simpl
     · obtain ⟨u, hvu, _⟩ := id hv
       have hu_nl : G.IsNonLeaf u := htree.connected.isNonLeaf_of_adj_isLeaf h3 hvu.symm hv
       let i : Fin r := f ⟨u, hu_nl.not_isLeaf⟩
-      have hu_eq : (f.symm i).1 = u := by
-        change (f.symm (f ⟨u, hu_nl.not_isLeaf⟩)).1 = u
+      have hu_eq : (f.symm i).val = u := by
+        change (f.symm (f ⟨u, hu_nl.not_isLeaf⟩)).val = u
         simp
-      have hv_mem : v ∈ G.leafNeighbors (f.symm i).1 := ⟨hu_eq ▸ hvu.symm, hv⟩
+      have hv_mem : v ∈ G.leafNeighbors (f.symm i).val := ⟨hu_eq ▸ hvu.symm, hv⟩
       let k : Fin (p i) := eFiber i ⟨v, hv_mem⟩
       refine ⟨.inr ⟨i, k⟩, ?_⟩
-      change ((eFiber i).symm (eFiber i ⟨v, hv_mem⟩)).1 = v
+      change ((eFiber i).symm (eFiber i ⟨v, hv_mem⟩)).val = v
       simp
     · refine ⟨.inl (f ⟨v, hv⟩), ?_⟩
-      change (f.symm (f ⟨v, hv⟩)).1 = v
+      change (f.symm (f ⟨v, hv⟩)).val = v
       simp
   let eEquiv : Fin r ⊕ (Σ i : Fin r, Fin (p i)) ≃ V :=
     Equiv.ofBijective φ ⟨hφ_inj, hφ_surj⟩
@@ -170,26 +176,26 @@ private lemma exists_iso_caterpillarGraph_of_three_le_card [Finite V] {G : Simpl
     change (caterpillarGraph p).Adj a b ↔ G.Adj (φ a) (φ b)
     rcases a with i | ⟨i, k⟩ <;> rcases b with j | ⟨j, l⟩
     · rw [caterpillarGraph_adj_inl_inl]
-      change (pathGraph r).Adj i j ↔ G.Adj (f.symm i).1 (f.symm j).1
+      change (pathGraph r).Adj i j ↔ G.Adj (f.symm i).val (f.symm j).val
       exact f.symm.map_adj_iff.symm
     · rw [caterpillarGraph_adj_inl_inr]
-      change i = j ↔ G.Adj (f.symm i).1 ((eFiber j).symm l).1
-      refine ⟨fun hij ↦ hij ▸ ((eFiber j).symm l).2.1, fun hadj ↦ ?_⟩
-      have hl : G.IsLeaf ((eFiber j).symm l).1 := ((eFiber j).symm l).2.2
-      have hspine_eq : (f.symm i).1 = (f.symm j).1 :=
-        hl.eq_of_adj hadj.symm ((eFiber j).symm l).2.1.symm
+      change i = j ↔ G.Adj (f.symm i).val ((eFiber j).symm l).val
+      refine ⟨fun hij ↦ hij ▸ ((eFiber j).symm l).property.1, fun hadj ↦ ?_⟩
+      have hl : G.IsLeaf ((eFiber j).symm l).val := ((eFiber j).symm l).property.2
+      have hspine_eq : (f.symm i).val = (f.symm j).val :=
+        hl.eq_of_adj hadj.symm ((eFiber j).symm l).property.1.symm
       exact f.symm.injective (Subtype.ext hspine_eq)
     · rw [caterpillarGraph_adj_inr_inl]
-      change i = j ↔ G.Adj ((eFiber i).symm k).1 (f.symm j).1
-      refine ⟨fun hij ↦ hij ▸ ((eFiber i).symm k).2.1.symm, fun hadj ↦ ?_⟩
-      have hk : G.IsLeaf ((eFiber i).symm k).1 := ((eFiber i).symm k).2.2
-      have hspine_eq : (f.symm i).1 = (f.symm j).1 :=
-        hk.eq_of_adj ((eFiber i).symm k).2.1.symm hadj
+      change i = j ↔ G.Adj ((eFiber i).symm k).val (f.symm j).val
+      refine ⟨fun hij ↦ hij ▸ ((eFiber i).symm k).property.1.symm, fun hadj ↦ ?_⟩
+      have hk : G.IsLeaf ((eFiber i).symm k).val := ((eFiber i).symm k).property.2
+      have hspine_eq : (f.symm i).val = (f.symm j).val :=
+        hk.eq_of_adj ((eFiber i).symm k).property.1.symm hadj
       exact f.symm.injective (Subtype.ext hspine_eq)
     · rw [caterpillarGraph_adj_inr_inr]
       simp only [false_iff]
       exact htree.connected.not_adj_of_isLeaf_of_isLeaf h3
-        ((eFiber i).symm k).2.2 ((eFiber j).symm l).2.2
+        ((eFiber i).symm k).property.2 ((eFiber j).symm l).property.2
   let iso : caterpillarGraph p ≃g G := ⟨eEquiv, fun {a b} ↦ (he_adj a b).symm⟩
   exact ⟨r, p, hr, ⟨iso.symm⟩⟩
 

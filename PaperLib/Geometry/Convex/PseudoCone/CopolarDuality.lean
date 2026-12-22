@@ -53,6 +53,11 @@ inner product spaces:
 - **Examples**: `Convex.isCrucialPair_truncatedQuadrantFinTwo_diag`,
   `Convex.absPseudoSupportFun_copolar_shiftedQuadrantFinTwo_posDiag`,
   `Convex.not_isCrucialPair_shiftedQuadrantFinTwo_zero`.
+
+## References
+
+* Rolf Schneider, *The Gauss image problem for pseudo-cones*, arXiv:2412.06005 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -71,13 +76,13 @@ private lemma smul_mem_interior_cone_cd {E : Type*} [NormedAddCommGroup E] [Norm
     ((Homeomorph.smulOfNeZero c hc.ne').isOpenMap _ isOpen_interior) ⟨x, hx, rfl⟩
 
 private lemma inner_sphere_le_norm_cd {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    (u : Metric.sphere (0 : E) 1) (y : E) : ⟪u.1, y⟫ ≤ ‖y‖ := by
-  have h1 := (le_abs_self _).trans (abs_real_inner_le_norm u.1 y)
+    (u : Metric.sphere (0 : E) 1) (y : E) : ⟪u.val, y⟫ ≤ ‖y‖ := by
+  have h1 := (le_abs_self _).trans (abs_real_inner_le_norm u.val y)
   rwa [norm_eq_of_mem_sphere u, one_mul] at h1
 
 private lemma neg_norm_le_inner_sphere_cd {E : Type*} [NormedAddCommGroup E]
-    [InnerProductSpace ℝ E] (u : Metric.sphere (0 : E) 1) (y : E) : -‖y‖ ≤ ⟪u.1, y⟫ := by
-  have h1 := (neg_le_abs _).trans (abs_real_inner_le_norm u.1 y)
+    [InnerProductSpace ℝ E] (u : Metric.sphere (0 : E) 1) (y : E) : -‖y‖ ≤ ⟪u.val, y⟫ := by
+  have h1 := (neg_le_abs _).trans (abs_real_inner_le_norm u.val y)
   rw [norm_eq_of_mem_sphere u, one_mul] at h1; linarith
 
 private lemma exists_mem_inter_closedBall_dist_le {E : Type*} [NormedAddCommGroup E]
@@ -297,7 +302,7 @@ supporting halfspaces over `omegaDualCone C`. -/
 theorem eq_inter_omegaDualCone_pseudoSupportHalfspace {C : ProperCone ℝ E}
     (hsal : ((C : PointedCone ℝ E) : ConvexCone ℝ E).Salient) {K : Set E}
     (hK : IsCPseudoCone C K) :
-    K = (C : Set E) ∩ ⋂ u ∈ omegaDualCone C, pseudoSupportHalfspace K u.1 := by
+    K = (C : Set E) ∩ ⋂ u ∈ omegaDualCone C, pseudoSupportHalfspace K u.val := by
   refine subset_antisymm ?_ ?_
   · exact subset_coneTrunc hK.subset fun _ hu ↦ interior_subset hu
   · intro z hz
@@ -361,7 +366,7 @@ theorem eq_inter_omegaDualCone_pseudoSupportHalfspace {C : ProperCone ℝ E}
         inv_mul_cancel₀ hvn.ne']⟩
     have hw_om : w ∈ omegaDualCone C :=
       smul_mem_interior_cone_cd (inv_pos.mpr hvn) hv_int
-    have hzw_le : ⟪z, w.1⟫ ≤ pseudoSupportFun K w.1 := by
+    have hzw_le : ⟪z, w.val⟫ ≤ pseudoSupportFun K w.val := by
       have hmem := Set.mem_iInter.mp hz_half w
       exact Set.mem_iInter.mp hmem hw_om
     have hzv_le : ⟪z, v⟫ ≤ pseudoSupportFun K v := by
@@ -404,32 +409,33 @@ theorem isCDetermined_omegaDualCone {C : ProperCone ℝ E}
 `pseudoRadialFun (copolar K) u.1 = (absPseudoSupportFun K u.1)⁻¹`. -/
 theorem pseudoRadialFun_copolar_eq_inv_absPseudoSupportFun {C : ProperCone ℝ E} {K : Set E}
     (hK : IsCPseudoCone C K) {u : Metric.sphere (0 : E) 1} (hu : u ∈ omegaDualCone C) :
-    pseudoRadialFun (copolar K) u.1 = (absPseudoSupportFun K u.1)⁻¹ := by
-  have hpos : 0 < absPseudoSupportFun K u.1 := absPseudoSupportFun_pos hK hu
-  have huP : u.1 ∈ polarCone C := interior_subset hu
-  have hset : {r : ℝ | 0 < r ∧ r • u.1 ∈ copolar K} = Set.Ici (absPseudoSupportFun K u.1)⁻¹ := by
+    pseudoRadialFun (copolar K) u.val = (absPseudoSupportFun K u.val)⁻¹ := by
+  have hpos : 0 < absPseudoSupportFun K u.val := absPseudoSupportFun_pos hK hu
+  have huP : u.val ∈ polarCone C := interior_subset hu
+  have hset : {r : ℝ | 0 < r ∧ r • u.val ∈ copolar K} =
+      Set.Ici (absPseudoSupportFun K u.val)⁻¹ := by
     ext r
     simp only [mem_ofPred_eq, mem_copolar, Set.mem_Ici]
     constructor
     · rintro ⟨hr, hr_cop⟩
-      have h1 : r * pseudoSupportFun K u.1 ≤ -1 := by
-        have hle : pseudoSupportFun K u.1 ≤ (-1) / r :=
+      have h1 : r * pseudoSupportFun K u.val ≤ -1 := by
+        have hle : pseudoSupportFun K u.val ≤ (-1) / r :=
           (pseudoSupportFun_le_iff hK.nonempty hK.subset huP).mpr fun y hy ↦ by
             have hy_in := hr_cop y hy
             rw [real_inner_smul_left] at hy_in
             exact (le_div_iff₀' hr).mpr hy_in
         rwa [le_div_iff₀' hr] at hle
-      have h2 : 1 ≤ r * absPseudoSupportFun K u.1 := by
+      have h2 : 1 ≤ r * absPseudoSupportFun K u.val := by
         rw [absPseudoSupportFun_def]; linarith
       exact (inv_le_iff_one_le_mul₀ hpos).mpr h2
     · intro hr
       have hr_pos : 0 < r := (inv_pos.mpr hpos).trans_le hr
       refine ⟨hr_pos, fun y hy ↦ ?_⟩
       rw [real_inner_smul_left]
-      have h1 : ⟪u.1, y⟫ ≤ -absPseudoSupportFun K u.1 := by
+      have h1 : ⟪u.val, y⟫ ≤ -absPseudoSupportFun K u.val := by
         rw [absPseudoSupportFun_def, neg_neg]
         exact inner_le_pseudoSupportFun hK.subset huP hy
-      have h2 : 1 ≤ r * absPseudoSupportFun K u.1 := (inv_le_iff_one_le_mul₀ hpos).mp hr
+      have h2 : 1 ≤ r * absPseudoSupportFun K u.val := (inv_le_iff_one_le_mul₀ hpos).mp hr
       nlinarith
   rw [pseudoRadialFun_def, hset, csInf_Ici]
 
@@ -438,7 +444,7 @@ theorem pseudoRadialFun_copolar_eq_inv_absPseudoSupportFun {C : ProperCone ℝ E
 theorem pseudoRadialFun_eq_inv_absPseudoSupportFun_copolar {C : ProperCone ℝ E}
     (hsal : ((C : PointedCone ℝ E) : ConvexCone ℝ E).Salient) {K : Set E}
     (hK : IsCPseudoCone C K) {v : Metric.sphere (0 : E) 1} (hv : v ∈ omegaCone C) :
-    pseudoRadialFun K v.1 = (absPseudoSupportFun (copolar K) v.1)⁻¹ := by
+    pseudoRadialFun K v.val = (absPseudoSupportFun (copolar K) v.val)⁻¹ := by
   have hKcop : IsCPseudoCone (polarCone C) (copolar K) := isCPseudoCone_copolar hsal hK
   have hv_dual : v ∈ omegaDualCone (polarCone C) := by
     rw [mem_omegaDualCone, polarCone_polarCone]; exact hv
@@ -450,7 +456,7 @@ theorem pseudoRadialFun_eq_inv_absPseudoSupportFun_copolar {C : ProperCone ℝ E
 theorem absPseudoSupportFun_copolar_eq_inv_pseudoRadialFun {C : ProperCone ℝ E}
     (hsal : ((C : PointedCone ℝ E) : ConvexCone ℝ E).Salient) {K : Set E}
     (hK : IsCPseudoCone C K) {v : Metric.sphere (0 : E) 1} (hv : v ∈ omegaCone C) :
-    absPseudoSupportFun (copolar K) v.1 = (pseudoRadialFun K v.1)⁻¹ := by
+    absPseudoSupportFun (copolar K) v.val = (pseudoRadialFun K v.val)⁻¹ := by
   have h := pseudoRadialFun_eq_inv_absPseudoSupportFun_copolar hsal hK hv
   rw [h, inv_inv]
 
@@ -551,24 +557,24 @@ theorem isPseudoOuterNormal_pseudoRadialMap_iff_copolar [FiniteDimensional ℝ E
     {C : ProperCone ℝ E} (hsal : ((C : PointedCone ℝ E) : ConvexCone ℝ E).Salient)
     {K : Set E} (hK : IsCPseudoCone C K) {v : Metric.sphere (0 : E) 1} (hv : v ∈ omegaCone C)
     {u : Metric.sphere (0 : E) 1} (hu : u ∈ omegaDualCone C) :
-    IsPseudoOuterNormal K (pseudoRadialMap K v) u.1 ↔
-      IsPseudoOuterNormal (copolar K) (pseudoRadialMap (copolar K) u) v.1 := by
+    IsPseudoOuterNormal K (pseudoRadialMap K v) u.val ↔
+      IsPseudoOuterNormal (copolar K) (pseudoRadialMap (copolar K) u) v.val := by
   have hKcop : IsCPseudoCone (polarCone C) (copolar K) := isCPseudoCone_copolar hsal hK
   have hu_dom : u ∈ omegaCone (polarCone C) := hu
-  have h1 : IsPseudoOuterNormal K (pseudoRadialMap K v) u.1 ↔
-      (pseudoRadialFun K v.1)⁻¹ * absPseudoSupportFun K u.1 = |⟪v.1, u.1⟫| := by
+  have h1 : IsPseudoOuterNormal K (pseudoRadialMap K v) u.val ↔
+      (pseudoRadialFun K v.val)⁻¹ * absPseudoSupportFun K u.val = |⟪v.val, u.val⟫| := by
     rw [pseudoRadialMap_def]
     exact (inv_pseudoRadialFun_mul_absPseudoSupportFun_eq_iff hK hv
       (subset_closure hu)).symm
-  have h2 : IsPseudoOuterNormal (copolar K) (pseudoRadialMap (copolar K) u) v.1 ↔
-      (pseudoRadialFun (copolar K) u.1)⁻¹ * absPseudoSupportFun (copolar K) v.1 =
-        |⟪u.1, v.1⟫| := by
+  have h2 : IsPseudoOuterNormal (copolar K) (pseudoRadialMap (copolar K) u) v.val ↔
+      (pseudoRadialFun (copolar K) u.val)⁻¹ * absPseudoSupportFun (copolar K) v.val =
+        |⟪u.val, v.val⟫| := by
     rw [pseudoRadialMap_def]
     exact (inv_pseudoRadialFun_mul_absPseudoSupportFun_eq_iff hKcop hu_dom
       (subset_closure (by simpa [mem_omegaDualCone, polarCone_polarCone] using hv))).symm
   rw [h1, h2, pseudoRadialFun_copolar_eq_inv_absPseudoSupportFun hK hu,
     absPseudoSupportFun_copolar_eq_inv_pseudoRadialFun hsal hK hv, inv_inv,
-    mul_comm, real_inner_comm u.1 v.1]
+    mul_comm, real_inner_comm u.val v.val]
 
 end CrucialPairs
 
@@ -698,8 +704,8 @@ theorem tendstoUniformlyOn_absPseudoSupportFun_of_tendstoPseudoCone {C : ProperC
     (hKseq : ∀ j, IsCPseudoCone C (Kseq j)) (hK₀ : IsCPseudoCone C K₀)
     (hlim : TendstoPseudoCone C v Kseq K₀) {ω : Set (Metric.sphere (0 : E) 1)}
     (hω_cpt : IsCompact ω) (hω_sub : ω ⊆ omegaDualCone C) :
-    TendstoUniformlyOn (fun j u ↦ absPseudoSupportFun (Kseq j) u.1)
-      (fun u ↦ absPseudoSupportFun K₀ u.1) atTop ω := by
+    TendstoUniformlyOn (fun j u ↦ absPseudoSupportFun (Kseq j) u.val)
+      (fun u ↦ absPseudoSupportFun K₀ u.val) atTop ω := by
   rcases ω.eq_empty_or_nonempty with rfl | _
   · simp [Metric.tendstoUniformlyOn_iff]
   obtain ⟨t₀, ht₀, hcap_seq, hcap₀, hhd⟩ := hlim
@@ -709,11 +715,11 @@ theorem tendstoUniformlyOn_absPseudoSupportFun_of_tendstoPseudoCone {C : ProperC
   set t₁ : ℝ := max (t₀ + 1) ((R₀ / a + 1) * ‖v‖)
   have ht₀_lt_t₁ : t₀ < t₁ := lt_of_lt_of_le (by linarith) (le_max_left _ _)
   have hsupport_cap : ∀ {K : Set E}, IsCPseudoCone C K → (K ∩ coneCap C v t₀).Nonempty →
-      ∀ u ∈ ω, ∃ y ∈ K ∩ coneCap C v t₁, ⟪u.1, y⟫ = pseudoSupportFun K u.1 := by
+      ∀ u ∈ ω, ∃ y ∈ K ∩ coneCap C v t₁, ⟪u.val, y⟫ = pseudoSupportFun K u.val := by
     intro K hK ⟨q, hqK, hqCap⟩ u hu
     obtain ⟨y, hyK, hy_eq⟩ := exists_mem_inner_eq_pseudoSupportFun hK (hω_sub hu)
-    have hlow : -R₀ ≤ pseudoSupportFun K u.1 :=
-      (by linarith [neg_norm_le_inner_sphere_cd u q, hR₀_bound q hqCap] : -R₀ ≤ ⟪u.1, q⟫).trans
+    have hlow : -R₀ ≤ pseudoSupportFun K u.val :=
+      (by linarith [neg_norm_le_inner_sphere_cd u q, hR₀_bound q hqCap] : -R₀ ≤ ⟪u.val, q⟫).trans
         (inner_le_pseudoSupportFun hK.subset (interior_subset (hω_sub hu)) hqK)
     have hy_norm : ‖y‖ ≤ R₀ / a := by
       have h1 := ha_bound y (hK.subset hyK) u hu
@@ -725,7 +731,7 @@ theorem tendstoUniformlyOn_absPseudoSupportFun_of_tendstoPseudoCone {C : ProperC
       nlinarith [norm_nonneg v]
     exact ⟨y, ⟨hyK, hK.subset hyK, hy_v⟩, hy_eq⟩
   have hsup_diff : ∀ j, ∀ u ∈ ω,
-      |absPseudoSupportFun (Kseq j) u.1 - absPseudoSupportFun K₀ u.1| ≤
+      |absPseudoSupportFun (Kseq j) u.val - absPseudoSupportFun K₀ u.val| ≤
         hausdorffDist (Kseq j ∩ coneCap C v t₁) (K₀ ∩ coneCap C v t₁) := by
     intro j u hu
     set A : Set E := Kseq j ∩ coneCap C v t₁
@@ -767,25 +773,25 @@ theorem tendstoUniformlyOn_pseudoRadialFun_of_tendstoPseudoCone {C : ProperCone 
     (hKseq : ∀ j, IsCPseudoCone C (Kseq j)) (hK₀ : IsCPseudoCone C K₀)
     (hlim : TendstoPseudoCone C v Kseq K₀) {η : Set (Metric.sphere (0 : E) 1)}
     (hη_cpt : IsCompact η) (hη_sub : η ⊆ omegaCone C) :
-    TendstoUniformlyOn (fun j w ↦ pseudoRadialFun (Kseq j) w.1)
-      (fun w ↦ pseudoRadialFun K₀ w.1) atTop η := by
+    TendstoUniformlyOn (fun j w ↦ pseudoRadialFun (Kseq j) w.val)
+      (fun w ↦ pseudoRadialFun K₀ w.val) atTop η := by
   rcases η.eq_empty_or_nonempty with rfl | hη_ne
   · simp [Metric.tendstoUniformlyOn_iff]
   obtain ⟨t₀, ht₀, hcap_seq, hcap₀, hhd⟩ := hlim
-  have hcont₀ : ContinuousOn (fun w : Metric.sphere (0 : E) 1 ↦ pseudoRadialFun K₀ w.1) η :=
+  have hcont₀ : ContinuousOn (fun w : Metric.sphere (0 : E) 1 ↦ pseudoRadialFun K₀ w.val) η :=
     (continuousOn_pseudoRadialFun_omegaCone hK₀).mono hη_sub
   obtain ⟨w_max, hw_max, hmax₀⟩ := hη_cpt.exists_isMaxOn hη_ne hcont₀
   obtain ⟨w_min, hw_min, hmin₀⟩ := hη_cpt.exists_isMinOn hη_ne hcont₀
-  set M₀ : ℝ := pseudoRadialFun K₀ w_max.1
-  set m₀ : ℝ := pseudoRadialFun K₀ w_min.1
+  set M₀ : ℝ := pseudoRadialFun K₀ w_max.val
+  set m₀ : ℝ := pseudoRadialFun K₀ w_min.val
   have hm₀_pos : 0 < m₀ :=
     (exists_smul_eq_pseudoRadialFun hK₀.isPseudoCone
       (omegaCone_subset_omegaConeSet hK₀ (hη_sub hw_min))).1
   have hM₀_pos : 0 < M₀ := hm₀_pos.trans_le (hmin₀ hw_max)
-  have hmem_int : ∀ w ∈ η, w.1 ∈ interior (C : Set E) := fun w hw ↦ hη_sub hw
-  have hball_exists : ∃ r > 0, ∀ w ∈ η, Metric.closedBall w.1 r ⊆ (C : Set E) := by
+  have hmem_int : ∀ w ∈ η, w.val ∈ interior (C : Set E) := fun w hw ↦ hη_sub hw
+  have hball_exists : ∃ r > 0, ∀ w ∈ η, Metric.closedBall w.val r ⊆ (C : Set E) := by
     have hev : ∀ w : Metric.sphere (0 : E) 1,
-        ∃ r > 0, w ∈ η → Metric.closedBall w.1 r ⊆ (C : Set E) := fun w ↦ by
+        ∃ r > 0, w ∈ η → Metric.closedBall w.val r ⊆ (C : Set E) := fun w ↦ by
       by_cases hw : w ∈ η
       · obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.mp (isOpen_interior.mem_nhds (hmem_int w hw))
         exact ⟨r / 2, half_pos hr, fun _ ↦ (Metric.closedBall_subset_ball (half_lt_self hr)).trans
@@ -807,8 +813,8 @@ theorem tendstoUniformlyOn_pseudoRadialFun_of_tendstoPseudoCone {C : ProperCone 
     obtain ⟨w', hw'F, hw_ball⟩ := Set.mem_iUnion₂.mp (hF_cov hw)
     have hr_le : r ≤ rFun w' / 2 :=
       Finset.inf'_le (fun u ↦ rFun u / 2) (hF_fin.mem_toFinset.mpr hw'F)
-    have hzw' : dist z w'.1 ≤ rFun w' := by
-      calc dist z w'.1 ≤ dist z w.1 + dist w.1 w'.1 := dist_triangle _ _ _
+    have hzw' : dist z w'.val ≤ rFun w' := by
+      calc dist z w'.val ≤ dist z w.val + dist w.val w'.val := dist_triangle _ _ _
         _ ≤ r + rFun w' / 2 := add_le_add (Metric.mem_closedBall.mp hz)
             (Subtype.dist_eq w w' ▸ (Metric.mem_ball.mp hw_ball).le)
         _ ≤ rFun w' / 2 + rFun w' / 2 := by linarith
@@ -816,11 +822,11 @@ theorem tendstoUniformlyOn_pseudoRadialFun_of_tendstoPseudoCone {C : ProperCone 
     exact hrFun_ball w' (hF_sub hw'F) hzw'
   obtain ⟨r₀, hr₀_pos, hr₀_ball⟩ := hball_exists
   have hvec_cone : ∀ (w : Metric.sphere (0 : E) 1) (t : ℝ) (z : E),
-      w ∈ η → 0 < t → ‖z‖ ≤ t * r₀ → t • w.1 + z ∈ (C : Set E) := by
+      w ∈ η → 0 < t → ‖z‖ ≤ t * r₀ → t • w.val + z ∈ (C : Set E) := by
     intro w t z hw ht hz
-    have hdiv : t⁻¹ • (t • w.1 + z) = w.1 + t⁻¹ • z := by
+    have hdiv : t⁻¹ • (t • w.val + z) = w.val + t⁻¹ • z := by
       rw [smul_add, smul_smul, inv_mul_cancel₀ ht.ne', one_smul]
-    have hmem_ball : w.1 + t⁻¹ • z ∈ Metric.closedBall w.1 r₀ := by
+    have hmem_ball : w.val + t⁻¹ • z ∈ Metric.closedBall w.val r₀ := by
       rw [Metric.mem_closedBall, dist_eq_norm, add_sub_cancel_left, norm_smul,
         Real.norm_of_nonneg (inv_nonneg.mpr ht.le)]
       exact (mul_le_mul_of_nonneg_left hz (inv_nonneg.mpr ht.le)).trans_eq
@@ -830,12 +836,12 @@ theorem tendstoUniformlyOn_pseudoRadialFun_of_tendstoPseudoCone {C : ProperCone 
     rwa [← hdiv, smul_smul, mul_inv_cancel₀ ht.ne', one_smul] at hC_smul
   set t₁ : ℝ := max (t₀ + 1) (3 * M₀ * ‖v‖ + 1)
   have ht₀_lt_t₁ : t₀ < t₁ := lt_of_lt_of_le (by linarith) (le_max_left _ _)
-  have hle_t₁ : ∀ w ∈ η, ∀ s : ℝ, 0 ≤ s → s ≤ 3 * M₀ → ⟪s • w.1, v⟫ ≤ t₁ := fun w _ s hs0 hsM ↦ by
+  have hle_t₁ : ∀ w ∈ η, ∀ s : ℝ, 0 ≤ s → s ≤ 3 * M₀ → ⟪s • w.val, v⟫ ≤ t₁ := fun w _ s hs0 hsM ↦ by
     rw [real_inner_smul_left]
-    have hcs : ⟪w.1, v⟫ ≤ ‖w.1‖ * ‖v‖ := (le_abs_self _).trans (abs_real_inner_le_norm w.1 v)
+    have hcs : ⟪w.val, v⟫ ≤ ‖w.val‖ * ‖v‖ := (le_abs_self _).trans (abs_real_inner_le_norm w.val v)
     rw [norm_eq_of_mem_sphere w, one_mul] at hcs
-    have h1 : s * ⟪w.1, v⟫ ≤ 3 * M₀ * ‖v‖ := by
-      by_cases hneg : ⟪w.1, v⟫ ≤ 0
+    have h1 : s * ⟪w.val, v⟫ ≤ 3 * M₀ * ‖v‖ := by
+      by_cases hneg : ⟪w.val, v⟫ ≤ 0
       · exact (mul_nonpos_of_nonneg_of_nonpos hs0 hneg).trans (by positivity)
       · push Not at hneg
         exact mul_le_mul hsM hcs hneg.le (by positivity)
@@ -850,42 +856,43 @@ theorem tendstoUniformlyOn_pseudoRadialFun_of_tendstoPseudoCone {C : ProperCone 
       (hbdd.subset Set.inter_subset_right) (hbdd.subset Set.inter_subset_right)
   set δ₁ : ℝ := m₀ * r₀
   have hδ₁ : 0 < δ₁ := mul_pos hm₀_pos hr₀_pos
-  have hupper_unif : ∀ᶠ j in atTop, ∀ w ∈ η, pseudoRadialFun (Kseq j) w.1 ≤ 3 * M₀ := by
+  have hupper_unif : ∀ᶠ j in atTop, ∀ w ∈ η, pseudoRadialFun (Kseq j) w.val ≤ 3 * M₀ := by
     filter_upwards [(Metric.tendsto_nhds.mp (hhd t₁ ht₀_lt_t₁.le)) δ₁ hδ₁] with j hj w hw
     have hj_lt : hausdorffDist (Kseq j ∩ coneCap C v t₁) (K₀ ∩ coneCap C v t₁) < δ₁ := by
       simpa [Real.dist_eq, abs_of_nonneg hausdorffDist_nonneg] using hj
     have hw_dom₀ := interior_cone_subset_radialConeDomain hK₀ (hη_sub hw)
-    have h2r_mem : (2 * pseudoRadialFun K₀ w.1) • w.1 ∈ K₀ ∩ coneCap C v t₁ := by
-      have hpos₀ : 0 < pseudoRadialFun K₀ w.1 :=
+    have h2r_mem : (2 * pseudoRadialFun K₀ w.val) • w.val ∈ K₀ ∩ coneCap C v t₁ := by
+      have hpos₀ : 0 < pseudoRadialFun K₀ w.val :=
         (exists_smul_eq_pseudoRadialFun hK₀.isPseudoCone hw_dom₀).1
-      have hK₀_mem : (2 * pseudoRadialFun K₀ w.1) • w.1 ∈ K₀ :=
+      have hK₀_mem : (2 * pseudoRadialFun K₀ w.val) • w.val ∈ K₀ :=
         (smul_mem_iff_pseudoRadialFun_le hK₀.isPseudoCone hw_dom₀ (by positivity)).mpr
           (by linarith)
       refine ⟨hK₀_mem, hK₀.subset hK₀_mem, hle_t₁ w hw _ (by positivity) ?_⟩
-      have hleM : pseudoRadialFun K₀ w.1 ≤ M₀ := hmax₀ hw
+      have hleM : pseudoRadialFun K₀ w.val ≤ M₀ := hmax₀ hw
       linarith
     obtain ⟨x, hx_cap, hdist_x⟩ := exists_dist_lt_of_hausdorffDist_lt' h2r_mem hj_lt (hfin j)
-    have hdiff_mem : (3 * pseudoRadialFun K₀ w.1) • w.1 - x ∈ (C : Set E) := by
-      have hdiff_eq : (3 * pseudoRadialFun K₀ w.1) • w.1 - x =
-          pseudoRadialFun K₀ w.1 • w.1 + ((2 * pseudoRadialFun K₀ w.1) • w.1 - x) := by
+    have hdiff_mem : (3 * pseudoRadialFun K₀ w.val) • w.val - x ∈ (C : Set E) := by
+      have hdiff_eq : (3 * pseudoRadialFun K₀ w.val) • w.val - x =
+          pseudoRadialFun K₀ w.val • w.val + ((2 * pseudoRadialFun K₀ w.val) • w.val - x) := by
         module
       rw [hdiff_eq]
-      have hnorm_le : ‖(2 * pseudoRadialFun K₀ w.1) • w.1 - x‖ ≤ pseudoRadialFun K₀ w.1 * r₀ := by
+      have hnorm_le :
+          ‖(2 * pseudoRadialFun K₀ w.val) • w.val - x‖ ≤ pseudoRadialFun K₀ w.val * r₀ := by
         rw [← dist_eq_norm, dist_comm]
-        have h1 : m₀ ≤ pseudoRadialFun K₀ w.1 := hmin₀ hw
+        have h1 : m₀ ≤ pseudoRadialFun K₀ w.val := hmin₀ hw
         exact hdist_x.le.trans (mul_le_mul_of_nonneg_right h1 hr₀_pos.le)
-      exact hvec_cone w (pseudoRadialFun K₀ w.1) _ hw
+      exact hvec_cone w (pseudoRadialFun K₀ w.val) _ hw
         (exists_smul_eq_pseudoRadialFun hK₀.isPseudoCone hw_dom₀).1 hnorm_le
-    have h3r_mem : (3 * pseudoRadialFun K₀ w.1) • w.1 ∈ Kseq j := by
-      have hsum : (3 * pseudoRadialFun K₀ w.1) • w.1 =
-          x + ((3 * pseudoRadialFun K₀ w.1) • w.1 - x) := by abel
+    have h3r_mem : (3 * pseudoRadialFun K₀ w.val) • w.val ∈ Kseq j := by
+      have hsum : (3 * pseudoRadialFun K₀ w.val) • w.val =
+          x + ((3 * pseudoRadialFun K₀ w.val) • w.val - x) := by abel
       rw [hsum]
       exact (hKseq j).add_mem_of_mem_cone hx_cap.1 hdiff_mem
     have hrad_le := (smul_mem_iff_pseudoRadialFun_le (hKseq j).isPseudoCone
       (interior_cone_subset_radialConeDomain (hKseq j) (hη_sub hw))
       (mul_pos (by norm_num) (exists_smul_eq_pseudoRadialFun hK₀.isPseudoCone hw_dom₀).1)).mp
       h3r_mem
-    have hleM : pseudoRadialFun K₀ w.1 ≤ M₀ := hmax₀ hw
+    have hleM : pseudoRadialFun K₀ w.val ≤ M₀ := hmax₀ hw
     linarith
   rw [Metric.tendstoUniformlyOn_iff]
   intro ε hε
@@ -903,7 +910,7 @@ theorem tendstoUniformlyOn_pseudoRadialFun_of_tendstoPseudoCone {C : ProperCone 
   have hδ_pos : 0 < δ := lt_min (by positivity) (by positivity)
   have hδ_m₀ : δ ≤ θ * m₀ * r₀ / 2 := min_le_left _ _
   have hδ_b₁ : δ ≤ θ * b₁ * r₀ / 2 := min_le_right _ _
-  have hlow_seq : ∀ᶠ j in atTop, ∀ w ∈ η, b₁ ≤ pseudoRadialFun (Kseq j) w.1 := by
+  have hlow_seq : ∀ᶠ j in atTop, ∀ w ∈ η, b₁ ≤ pseudoRadialFun (Kseq j) w.val := by
     filter_upwards [hupper_unif,
       (Metric.tendsto_nhds.mp (hhd t₁ ht₀_lt_t₁.le)) (m₀ * r₀ / 2) (by positivity)] with
       j hj_up hj w hw
@@ -912,27 +919,27 @@ theorem tendstoUniformlyOn_pseudoRadialFun_of_tendstoPseudoCone {C : ProperCone 
     have hj_lt : hausdorffDist (Kseq j ∩ coneCap C v t₁) (K₀ ∩ coneCap C v t₁) < m₀ * r₀ / 2 := by
       simpa [Real.dist_eq, abs_of_nonneg hausdorffDist_nonneg] using hj
     have hw_domj := interior_cone_subset_radialConeDomain (hKseq j) (hη_sub hw)
-    have hrj_pos : 0 < pseudoRadialFun (Kseq j) w.1 :=
+    have hrj_pos : 0 < pseudoRadialFun (Kseq j) w.val :=
       (exists_smul_eq_pseudoRadialFun (hKseq j).isPseudoCone hw_domj).1
-    have hrj_mem : pseudoRadialFun (Kseq j) w.1 • w.1 ∈ Kseq j ∩ coneCap C v t₁ := by
+    have hrj_mem : pseudoRadialFun (Kseq j) w.val • w.val ∈ Kseq j ∩ coneCap C v t₁ := by
       have hm := (exists_smul_eq_pseudoRadialFun (hKseq j).isPseudoCone hw_domj).2.1
       refine ⟨hm, (hKseq j).subset hm, hle_t₁ w hw _ hrj_pos.le (hj_up w hw)⟩
     obtain ⟨y, hy_cap, hdist⟩ := exists_dist_lt_of_hausdorffDist_lt hrj_mem hj_lt (hfin j)
-    have hdiff_mem : ((pseudoRadialFun (Kseq j) w.1 + m₀ / 2) • w.1) - y ∈ (C : Set E) := by
-      have heq : (pseudoRadialFun (Kseq j) w.1 + m₀ / 2) • w.1 - y =
-          (m₀ / 2) • w.1 + (pseudoRadialFun (Kseq j) w.1 • w.1 - y) := by module
+    have hdiff_mem : ((pseudoRadialFun (Kseq j) w.val + m₀ / 2) • w.val) - y ∈ (C : Set E) := by
+      have heq : (pseudoRadialFun (Kseq j) w.val + m₀ / 2) • w.val - y =
+          (m₀ / 2) • w.val + (pseudoRadialFun (Kseq j) w.val • w.val - y) := by module
       rw [heq]
       rw [dist_eq_norm] at hdist
       exact hvec_cone w (m₀ / 2) _ hw (half_pos hm₀_pos) (by linarith [hdist])
-    have hmem₀ : (pseudoRadialFun (Kseq j) w.1 + m₀ / 2) • w.1 ∈ K₀ := by
-      have heq : (pseudoRadialFun (Kseq j) w.1 + m₀ / 2) • w.1 =
-          y + ((pseudoRadialFun (Kseq j) w.1 + m₀ / 2) • w.1 - y) := by abel
+    have hmem₀ : (pseudoRadialFun (Kseq j) w.val + m₀ / 2) • w.val ∈ K₀ := by
+      have heq : (pseudoRadialFun (Kseq j) w.val + m₀ / 2) • w.val =
+          y + ((pseudoRadialFun (Kseq j) w.val + m₀ / 2) • w.val - y) := by abel
       rw [heq]
       exact hK₀.add_mem_of_mem_cone hy_cap.1 hdiff_mem
     have hrad₀ := (smul_mem_iff_pseudoRadialFun_le hK₀.isPseudoCone
       (interior_cone_subset_radialConeDomain hK₀ (hη_sub hw))
       (by linarith)).mp hmem₀
-    have hm₀_le : m₀ ≤ pseudoRadialFun K₀ w.1 := hmin₀ hw
+    have hm₀_le : m₀ ≤ pseudoRadialFun K₀ w.val := hmin₀ hw
     dsimp [b₁] at hlt
     linarith
   filter_upwards [hupper_unif, hlow_seq,
@@ -941,68 +948,69 @@ theorem tendstoUniformlyOn_pseudoRadialFun_of_tendstoPseudoCone {C : ProperCone 
     simpa [Real.dist_eq, abs_of_nonneg hausdorffDist_nonneg] using hj
   have hw_dom₀ := interior_cone_subset_radialConeDomain hK₀ (hη_sub hw)
   have hw_domj := interior_cone_subset_radialConeDomain (hKseq j) (hη_sub hw)
-  have hr₀_val_pos : 0 < pseudoRadialFun K₀ w.1 :=
+  have hr₀_val_pos : 0 < pseudoRadialFun K₀ w.val :=
     (exists_smul_eq_pseudoRadialFun hK₀.isPseudoCone hw_dom₀).1
-  have hrj_pos : 0 < pseudoRadialFun (Kseq j) w.1 :=
+  have hrj_pos : 0 < pseudoRadialFun (Kseq j) w.val :=
     (exists_smul_eq_pseudoRadialFun (hKseq j).isPseudoCone hw_domj).1
-  have h1 : pseudoRadialFun (Kseq j) w.1 ≤ (1 + θ) * pseudoRadialFun K₀ w.1 := by
-    have hr_mem₀ : pseudoRadialFun K₀ w.1 • w.1 ∈ K₀ ∩ coneCap C v t₁ := by
+  have h1 : pseudoRadialFun (Kseq j) w.val ≤ (1 + θ) * pseudoRadialFun K₀ w.val := by
+    have hr_mem₀ : pseudoRadialFun K₀ w.val • w.val ∈ K₀ ∩ coneCap C v t₁ := by
       have hm := (exists_smul_eq_pseudoRadialFun hK₀.isPseudoCone hw_dom₀).2.1
-      have hleM : pseudoRadialFun K₀ w.1 ≤ 3 * M₀ := by
-        have hmx : pseudoRadialFun K₀ w.1 ≤ M₀ := hmax₀ hw
+      have hleM : pseudoRadialFun K₀ w.val ≤ 3 * M₀ := by
+        have hmx : pseudoRadialFun K₀ w.val ≤ M₀ := hmax₀ hw
         linarith
       refine ⟨hm, hK₀.subset hm, hle_t₁ w hw _ hr₀_val_pos.le hleM⟩
     obtain ⟨x, hx_cap, hdist⟩ := exists_dist_lt_of_hausdorffDist_lt' hr_mem₀ hj_lt (hfin j)
-    have hdiff_mem : ((1 + θ) * pseudoRadialFun K₀ w.1) • w.1 - x ∈ (C : Set E) := by
-      have heq : ((1 + θ) * pseudoRadialFun K₀ w.1) • w.1 - x =
-          (θ * pseudoRadialFun K₀ w.1) • w.1 + (pseudoRadialFun K₀ w.1 • w.1 - x) := by module
+    have hdiff_mem : ((1 + θ) * pseudoRadialFun K₀ w.val) • w.val - x ∈ (C : Set E) := by
+      have heq : ((1 + θ) * pseudoRadialFun K₀ w.val) • w.val - x =
+          (θ * pseudoRadialFun K₀ w.val) • w.val +
+            (pseudoRadialFun K₀ w.val • w.val - x) := by module
       rw [heq]
       rw [dist_comm, dist_eq_norm] at hdist
-      have hnorm : ‖pseudoRadialFun K₀ w.1 • w.1 - x‖ ≤ θ * pseudoRadialFun K₀ w.1 * r₀ := by
-        have hm : m₀ ≤ pseudoRadialFun K₀ w.1 := hmin₀ hw
+      have hnorm : ‖pseudoRadialFun K₀ w.val • w.val - x‖ ≤ θ * pseudoRadialFun K₀ w.val * r₀ := by
+        have hm : m₀ ≤ pseudoRadialFun K₀ w.val := hmin₀ hw
         have hstep1 : θ * m₀ * r₀ / 2 ≤ θ * m₀ * r₀ := half_le_self (by positivity)
-        have hstep2 : θ * m₀ * r₀ ≤ θ * pseudoRadialFun K₀ w.1 * r₀ :=
+        have hstep2 : θ * m₀ * r₀ ≤ θ * pseudoRadialFun K₀ w.val * r₀ :=
           mul_le_mul_of_nonneg_right
             (mul_le_mul_of_nonneg_left hm hθ_pos.le) hr₀_pos.le
         exact hdist.le.trans (hδ_m₀.trans (hstep1.trans hstep2))
-      exact hvec_cone w (θ * pseudoRadialFun K₀ w.1) _ hw (mul_pos hθ_pos hr₀_val_pos) hnorm
-    have hmem_j : ((1 + θ) * pseudoRadialFun K₀ w.1) • w.1 ∈ Kseq j := by
-      have heq : ((1 + θ) * pseudoRadialFun K₀ w.1) • w.1 =
-          x + (((1 + θ) * pseudoRadialFun K₀ w.1) • w.1 - x) := by abel
+      exact hvec_cone w (θ * pseudoRadialFun K₀ w.val) _ hw (mul_pos hθ_pos hr₀_val_pos) hnorm
+    have hmem_j : ((1 + θ) * pseudoRadialFun K₀ w.val) • w.val ∈ Kseq j := by
+      have heq : ((1 + θ) * pseudoRadialFun K₀ w.val) • w.val =
+          x + (((1 + θ) * pseudoRadialFun K₀ w.val) • w.val - x) := by abel
       rw [heq]
       exact (hKseq j).add_mem_of_mem_cone hx_cap.1 hdiff_mem
     exact (smul_mem_iff_pseudoRadialFun_le (hKseq j).isPseudoCone hw_domj
       (mul_pos (by linarith) hr₀_val_pos)).mp hmem_j
-  have h2 : pseudoRadialFun K₀ w.1 ≤ (1 + θ) * pseudoRadialFun (Kseq j) w.1 := by
-    have hr_memj : pseudoRadialFun (Kseq j) w.1 • w.1 ∈ Kseq j ∩ coneCap C v t₁ := by
+  have h2 : pseudoRadialFun K₀ w.val ≤ (1 + θ) * pseudoRadialFun (Kseq j) w.val := by
+    have hr_memj : pseudoRadialFun (Kseq j) w.val • w.val ∈ Kseq j ∩ coneCap C v t₁ := by
       have hm := (exists_smul_eq_pseudoRadialFun (hKseq j).isPseudoCone hw_domj).2.1
       refine ⟨hm, (hKseq j).subset hm, hle_t₁ w hw _ hrj_pos.le (hj_up w hw)⟩
     obtain ⟨y, hy_cap, hdist⟩ := exists_dist_lt_of_hausdorffDist_lt hr_memj hj_lt (hfin j)
-    have hdiff_mem : ((1 + θ) * pseudoRadialFun (Kseq j) w.1) • w.1 - y ∈ (C : Set E) := by
-      have heq : ((1 + θ) * pseudoRadialFun (Kseq j) w.1) • w.1 - y =
-          (θ * pseudoRadialFun (Kseq j) w.1) • w.1 +
-            (pseudoRadialFun (Kseq j) w.1 • w.1 - y) := by module
+    have hdiff_mem : ((1 + θ) * pseudoRadialFun (Kseq j) w.val) • w.val - y ∈ (C : Set E) := by
+      have heq : ((1 + θ) * pseudoRadialFun (Kseq j) w.val) • w.val - y =
+          (θ * pseudoRadialFun (Kseq j) w.val) • w.val +
+            (pseudoRadialFun (Kseq j) w.val • w.val - y) := by module
       rw [heq]
       rw [dist_eq_norm] at hdist
-      have hnorm : ‖pseudoRadialFun (Kseq j) w.1 • w.1 - y‖ ≤
-          θ * pseudoRadialFun (Kseq j) w.1 * r₀ := by
-        have hb : b₁ ≤ pseudoRadialFun (Kseq j) w.1 := hj_low w hw
+      have hnorm : ‖pseudoRadialFun (Kseq j) w.val • w.val - y‖ ≤
+          θ * pseudoRadialFun (Kseq j) w.val * r₀ := by
+        have hb : b₁ ≤ pseudoRadialFun (Kseq j) w.val := hj_low w hw
         have hstep1 : θ * b₁ * r₀ / 2 ≤ θ * b₁ * r₀ := half_le_self (by positivity)
-        have hstep2 : θ * b₁ * r₀ ≤ θ * pseudoRadialFun (Kseq j) w.1 * r₀ :=
+        have hstep2 : θ * b₁ * r₀ ≤ θ * pseudoRadialFun (Kseq j) w.val * r₀ :=
           mul_le_mul_of_nonneg_right
             (mul_le_mul_of_nonneg_left hb hθ_pos.le) hr₀_pos.le
         exact hdist.le.trans (hδ_b₁.trans (hstep1.trans hstep2))
-      exact hvec_cone w (θ * pseudoRadialFun (Kseq j) w.1) _ hw (mul_pos hθ_pos hrj_pos) hnorm
-    have hmem₀ : ((1 + θ) * pseudoRadialFun (Kseq j) w.1) • w.1 ∈ K₀ := by
-      have heq : ((1 + θ) * pseudoRadialFun (Kseq j) w.1) • w.1 =
-          y + (((1 + θ) * pseudoRadialFun (Kseq j) w.1) • w.1 - y) := by abel
+      exact hvec_cone w (θ * pseudoRadialFun (Kseq j) w.val) _ hw (mul_pos hθ_pos hrj_pos) hnorm
+    have hmem₀ : ((1 + θ) * pseudoRadialFun (Kseq j) w.val) • w.val ∈ K₀ := by
+      have heq : ((1 + θ) * pseudoRadialFun (Kseq j) w.val) • w.val =
+          y + (((1 + θ) * pseudoRadialFun (Kseq j) w.val) • w.val - y) := by abel
       rw [heq]
       exact hK₀.add_mem_of_mem_cone hy_cap.1 hdiff_mem
     exact (smul_mem_iff_pseudoRadialFun_le hK₀.isPseudoCone hw_dom₀
       (mul_pos (by linarith) hrj_pos)).mp hmem₀
   rw [Real.dist_eq, abs_lt]
-  have hr₀_leM : pseudoRadialFun K₀ w.1 ≤ M₀ := hmax₀ hw
-  have hrj_le3M : pseudoRadialFun (Kseq j) w.1 ≤ 3 * M₀ := hj_up w hw
+  have hr₀_leM : pseudoRadialFun K₀ w.val ≤ M₀ := hmax₀ hw
+  have hrj_le3M : pseudoRadialFun (Kseq j) w.val ≤ 3 * M₀ := hj_up w hw
   constructor <;> nlinarith
 
 private lemma tendstoPseudoCone_copolar_mp {C : ProperCone ℝ E}
@@ -1049,14 +1057,14 @@ private lemma tendstoPseudoCone_copolar_mp {C : ProperCone ℝ E}
     smul_mem_interior_cone_cd (inv_pos.mpr hu₀_norm) hu₀_int
   have hsup_tend := tendstoUniformlyOn_absPseudoSupportFun_of_tendstoPseudoCone hv hKseq hK₀ hlim
     isCompact_singleton (Set.singleton_subset_iff.mpr hu₀_om)
-  have hsup_lim : Tendsto (fun j ↦ absPseudoSupportFun (Kseq j) u₀.1) atTop
-      (𝓝 (absPseudoSupportFun K₀ u₀.1)) :=
+  have hsup_lim : Tendsto (fun j ↦ absPseudoSupportFun (Kseq j) u₀.val) atTop
+      (𝓝 (absPseudoSupportFun K₀ u₀.val)) :=
     hsup_tend.tendsto_at rfl
-  have hpos₀ : 0 < absPseudoSupportFun K₀ u₀.1 := absPseudoSupportFun_pos hK₀ hu₀_om
-  have hsup_pos : ∀ j, 0 < absPseudoSupportFun (Kseq j) u₀.1 := fun j ↦
+  have hpos₀ : 0 < absPseudoSupportFun K₀ u₀.val := absPseudoSupportFun_pos hK₀ hu₀_om
+  have hsup_pos : ∀ j, 0 < absPseudoSupportFun (Kseq j) u₀.val := fun j ↦
     absPseudoSupportFun_pos (hKseq j) hu₀_om
   have hdist_le_sup : ∀ j, pseudoConeDist (copolar (Kseq j)) ≤
-      (absPseudoSupportFun (Kseq j) u₀.1)⁻¹ := fun j ↦ by
+      (absPseudoSupportFun (Kseq j) u₀.val)⁻¹ := fun j ↦ by
     have hmem_rad := (exists_smul_eq_pseudoRadialFun (hKcop_seq j).isPseudoCone
       (interior_cone_subset_radialConeDomain (hKcop_seq j) hu₀_om)).2.1
     rw [pseudoRadialFun_copolar_eq_inv_absPseudoSupportFun (hKseq j) hu₀_om] at hmem_rad
@@ -1064,9 +1072,9 @@ private lemma tendstoPseudoCone_copolar_mp {C : ProperCone ℝ E}
     rwa [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr (hsup_pos j).le),
       norm_eq_of_mem_sphere u₀, mul_one] at hle
   obtain ⟨N, hN⟩ := eventually_atTop.mp
-    ((Metric.tendsto_nhds.mp hsup_lim) (absPseudoSupportFun K₀ u₀.1 / 2) (half_pos hpos₀))
+    ((Metric.tendsto_nhds.mp hsup_lim) (absPseudoSupportFun K₀ u₀.val / 2) (half_pos hpos₀))
   have hbdd_seq : ∃ B₀ : ℝ, ∀ j, pseudoConeDist (copolar (Kseq j)) ≤ B₀ := by
-    let B_tail : ℝ := (absPseudoSupportFun K₀ u₀.1 / 2)⁻¹
+    let B_tail : ℝ := (absPseudoSupportFun K₀ u₀.val / 2)⁻¹
     let B_head : ℝ := (Finset.range (N + 1)).sup'
       (Finset.nonempty_range_iff.mpr (Nat.succ_ne_zero N))
       fun j ↦ pseudoConeDist (copolar (Kseq j))
@@ -1077,9 +1085,9 @@ private lemma tendstoPseudoCone_copolar_mp {C : ProperCone ℝ E}
     · push Not at hj
       have hdist := hN j hj
       rw [Real.dist_eq, abs_lt] at hdist
-      have hlow_j : absPseudoSupportFun K₀ u₀.1 / 2 < absPseudoSupportFun (Kseq j) u₀.1 := by
+      have hlow_j : absPseudoSupportFun K₀ u₀.val / 2 < absPseudoSupportFun (Kseq j) u₀.val := by
         linarith
-      have hinv_le : (absPseudoSupportFun (Kseq j) u₀.1)⁻¹ ≤ B_tail :=
+      have hinv_le : (absPseudoSupportFun (Kseq j) u₀.val)⁻¹ ≤ B_tail :=
         inv_anti₀ (half_pos hpos₀) hlow_j.le
       exact (hdist_le_sup j).trans (hinv_le.trans (le_max_left _ _))
   obtain ⟨B₀, hhigh_dist⟩ := hbdd_seq
@@ -1106,20 +1114,20 @@ private lemma tendstoPseudoCone_copolar_mp {C : ProperCone ℝ E}
       (inv_pos.mpr hR₀_pos) (fun k ↦ hlow_dist (ns k)) (fun k ↦ hhigh_dist (ns k))
   have hL_eq : L = copolar K₀ := by
     have hrad_eq : ∀ u ∈ omegaDualCone C,
-        pseudoRadialFun L u.1 = pseudoRadialFun (copolar K₀) u.1 := by
+        pseudoRadialFun L u.val = pseudoRadialFun (copolar K₀) u.val := by
       intro u hu
-      have h1 : Tendsto (fun k ↦ pseudoRadialFun (copolar (Kseq (ns (φ k)))) u.1) atTop
-          (𝓝 (pseudoRadialFun L u.1)) :=
+      have h1 : Tendsto (fun k ↦ pseudoRadialFun (copolar (Kseq (ns (φ k)))) u.val) atTop
+          (𝓝 (pseudoRadialFun L u.val)) :=
         (tendstoUniformlyOn_pseudoRadialFun_of_tendstoPseudoCone hw
           (fun k ↦ hKcop_seq (ns (φ k))) hL hL_lim isCompact_singleton
           (Set.singleton_subset_iff.mpr hu)).tendsto_at rfl
-      have hsup_sub : Tendsto (fun k ↦ absPseudoSupportFun (Kseq (ns (φ k))) u.1) atTop
-          (𝓝 (absPseudoSupportFun K₀ u.1)) :=
+      have hsup_sub : Tendsto (fun k ↦ absPseudoSupportFun (Kseq (ns (φ k))) u.val) atTop
+          (𝓝 (absPseudoSupportFun K₀ u.val)) :=
         ((tendstoUniformlyOn_absPseudoSupportFun_of_tendstoPseudoCone hv hK_sub hK₀ hlim_sub
           isCompact_singleton (Set.singleton_subset_iff.mpr hu)).tendsto_at rfl).comp
           hφ_mono.tendsto_atTop
-      have h2 : Tendsto (fun k ↦ pseudoRadialFun (copolar (Kseq (ns (φ k)))) u.1) atTop
-          (𝓝 (pseudoRadialFun (copolar K₀) u.1)) := by
+      have h2 : Tendsto (fun k ↦ pseudoRadialFun (copolar (Kseq (ns (φ k)))) u.val) atTop
+          (𝓝 (pseudoRadialFun (copolar K₀) u.val)) := by
         rw [pseudoRadialFun_copolar_eq_inv_absPseudoSupportFun hK₀ hu]
         simpa only [Function.comp_apply,
           pseudoRadialFun_copolar_eq_inv_absPseudoSupportFun (hKseq _) hu] using
@@ -1136,13 +1144,13 @@ private lemma tendstoPseudoCone_copolar_mp {C : ProperCone ℝ E}
       ext z
       simp only [Set.mem_inter_iff, Set.mem_iInter, Set.mem_ofPred_eq]
       refine and_congr_right fun _ ↦ forall₂_congr fun u hu ↦ ?_
-      have heq_sup : pseudoSupportFun (copolar L) u.1 = pseudoSupportFun K₀ u.1 := by
-        have h1 : absPseudoSupportFun (copolar L) u.1 = (pseudoRadialFun L u.1)⁻¹ :=
+      have heq_sup : pseudoSupportFun (copolar L) u.val = pseudoSupportFun K₀ u.val := by
+        have h1 : absPseudoSupportFun (copolar L) u.val = (pseudoRadialFun L u.val)⁻¹ :=
           absPseudoSupportFun_copolar_eq_inv_pseudoRadialFun hsal_pol hL hu
-        have h2 : absPseudoSupportFun K₀ u.1 = (pseudoRadialFun (copolar K₀) u.1)⁻¹ := by
+        have h2 : absPseudoSupportFun K₀ u.val = (pseudoRadialFun (copolar K₀) u.val)⁻¹ := by
           rw [pseudoRadialFun_copolar_eq_inv_absPseudoSupportFun hK₀ hu, inv_inv]
-        rw [← neg_neg (pseudoSupportFun (copolar L) u.1), ← neg_neg (pseudoSupportFun K₀ u.1)]
-        change -absPseudoSupportFun (copolar L) u.1 = -absPseudoSupportFun K₀ u.1
+        rw [← neg_neg (pseudoSupportFun (copolar L) u.val), ← neg_neg (pseudoSupportFun K₀ u.val)]
+        change -absPseudoSupportFun (copolar L) u.val = -absPseudoSupportFun K₀ u.val
         rw [h1, h2, hrad_eq u hu]
       rw [heq_sup]
     calc L = copolar (copolar L) := (copolar_copolar hsal_pol hL).symm
@@ -1241,14 +1249,14 @@ theorem tendsto_revSphericalImageMap_of_tendstoPseudoCone {C : ProperCone ℝ E}
     have hmem := revSphericalImageMap_mem (hKseq j) hu.1
     have hmemK : revSphericalImageMap (Kseq j) u ∈ Kseq j :=
       (hKseq j).isClosed.frontier_subset hmem.1
-    have h_eq : ⟪revSphericalImageMap (Kseq j) u, u.1⟫ =
-        pseudoSupportFun (Kseq j) u.1 := by
+    have h_eq : ⟪revSphericalImageMap (Kseq j) u, u.val⟫ =
+        pseudoSupportFun (Kseq j) u.val := by
       obtain ⟨w, hw, heq⟩ := hmem.2
       rw [Set.mem_singleton_iff] at hw
       rwa [hw] at heq
     obtain ⟨q, hqK, hqCap⟩ := hcap_seq j
     have hq_le := inner_le_pseudoSupportFun (hKseq j).subset (interior_subset hu.1) hqK
-    have hq_low : -R₀ ≤ ⟪u.1, q⟫ := by
+    have hq_low : -R₀ ≤ ⟪u.val, q⟫ := by
       linarith [neg_norm_le_inner_sphere_cd u q, hR₀_bound q hqCap]
     have ha_y := ha_bound (revSphericalImageMap (Kseq j) u) ((hKseq j).subset hmemK) u rfl
     rw [Metric.mem_closedBall, dist_zero_right]
@@ -1301,20 +1309,20 @@ theorem tendsto_revSphericalImageMap_of_tendstoPseudoCone {C : ProperCone ℝ E}
         _ ≤ ε / 2 + ε / 2 := add_le_add hk1.le hxz.le
         _ = ε := add_halves ε
     exact hmem_cap.1
-  have hy_inner : ⟪y, u.1⟫ = pseudoSupportFun K₀ u.1 := by
-    have hlim_lhs : Tendsto (fun k ↦ ⟪yk k, u.1⟫) atTop (𝓝 ⟪y, u.1⟫) :=
+  have hy_inner : ⟪y, u.val⟫ = pseudoSupportFun K₀ u.val := by
+    have hlim_lhs : Tendsto (fun k ↦ ⟪yk k, u.val⟫) atTop (𝓝 ⟪y, u.val⟫) :=
       (continuous_id.inner continuous_const).continuousAt.tendsto.comp hφ_tend
     have hsup_tend :=
       tendstoUniformlyOn_absPseudoSupportFun_of_tendstoPseudoCone hv hKseq hK₀ hlim
         isCompact_singleton (Set.singleton_subset_iff.mpr hu.1)
-    have hsup_lim : Tendsto (fun j ↦ pseudoSupportFun (Kseq j) u.1) atTop
-        (𝓝 (pseudoSupportFun K₀ u.1)) := by
-      have h1 : Tendsto (fun j ↦ absPseudoSupportFun (Kseq j) u.1) atTop
-          (𝓝 (absPseudoSupportFun K₀ u.1)) :=
+    have hsup_lim : Tendsto (fun j ↦ pseudoSupportFun (Kseq j) u.val) atTop
+        (𝓝 (pseudoSupportFun K₀ u.val)) := by
+      have h1 : Tendsto (fun j ↦ absPseudoSupportFun (Kseq j) u.val) atTop
+          (𝓝 (absPseudoSupportFun K₀ u.val)) :=
         hsup_tend.tendsto_at rfl
       simpa [absPseudoSupportFun_def] using h1.neg
-    have hlim_rhs : Tendsto (fun k ↦ ⟪yk k, u.1⟫) atTop (𝓝 (pseudoSupportFun K₀ u.1)) := by
-      have h_eq : ∀ k, ⟪yk k, u.1⟫ = pseudoSupportFun (Kseq (ns (φ k))) u.1 := fun k ↦ by
+    have hlim_rhs : Tendsto (fun k ↦ ⟪yk k, u.val⟫) atTop (𝓝 (pseudoSupportFun K₀ u.val)) := by
+      have h_eq : ∀ k, ⟪yk k, u.val⟫ = pseudoSupportFun (Kseq (ns (φ k))) u.val := fun k ↦ by
         obtain ⟨w, hw, heq⟩ := (revSphericalImageMap_mem (hKseq (ns (φ k))) hu.1).2
         rw [Set.mem_singleton_iff] at hw
         rwa [hw] at heq
@@ -1323,7 +1331,7 @@ theorem tendsto_revSphericalImageMap_of_tendstoPseudoCone {C : ProperCone ℝ E}
   have hy_fr : y ∈ frontier K₀ := by
     refine ⟨subset_closure hy_K₀, fun hy_int ↦ ?_⟩
     obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.mp (isOpen_interior.mem_nhds hy_int)
-    have hpert : y + (r / 2) • u.1 ∈ K₀ := interior_subset <| hball <| by
+    have hpert : y + (r / 2) • u.val ∈ K₀ := interior_subset <| hball <| by
       rw [Metric.mem_ball, dist_eq_norm, add_sub_cancel_left, norm_smul,
         Real.norm_of_nonneg (half_pos hr).le, norm_eq_of_mem_sphere u, mul_one]
       exact half_lt_self hr
@@ -1404,17 +1412,17 @@ theorem absPseudoSupportFun_copolar_shiftedQuadrantFinTwo_posDiag :
         simp only [Real.norm_eq_abs, sq_abs]
         change Real.sqrt (((Real.sqrt 2)⁻¹) ^ 2 + ((Real.sqrt 2)⁻¹) ^ 2) = 1
         rw [hsq]; norm_num⟩
-    absPseudoSupportFun (copolar shiftedQuadrantFinTwo) v.1 = (Real.sqrt 2)⁻¹ := by
+    absPseudoSupportFun (copolar shiftedQuadrantFinTwo) v.val = (Real.sqrt 2)⁻¹ := by
   intro v
   have hv_om : v ∈ omegaCone nonnegQuadrantFinTwo := by
     rw [mem_omegaCone, mem_interior]
-    refine ⟨Metric.ball v.1 (1 / (2 * Real.sqrt 2)), fun x hx ↦ ?_, Metric.isOpen_ball,
+    refine ⟨Metric.ball v.val (1 / (2 * Real.sqrt 2)), fun x hx ↦ ?_, Metric.isOpen_ball,
       Metric.mem_ball_self (by positivity)⟩
-    have hc : ∀ i : Fin 2, |x i - v.1 i| < 1 / (2 * Real.sqrt 2) := fun i ↦ lt_of_le_of_lt
-      (by simpa [Real.norm_eq_abs] using PiLp.norm_apply_le (x - v.1) i)
+    have hc : ∀ i : Fin 2, |x i - v.val i| < 1 / (2 * Real.sqrt 2) := fun i ↦ lt_of_le_of_lt
+      (by simpa [Real.norm_eq_abs] using PiLp.norm_apply_le (x - v.val) i)
       (by simpa [Metric.mem_ball, dist_eq_norm] using hx)
-    have h0 : v.1 0 = (Real.sqrt 2)⁻¹ := rfl
-    have h1 : v.1 1 = (Real.sqrt 2)⁻¹ := rfl
+    have h0 : v.val 0 = (Real.sqrt 2)⁻¹ := rfl
+    have h1 : v.val 1 = (Real.sqrt 2)⁻¹ := rfl
     have hsq : 0 < (Real.sqrt 2)⁻¹ := inv_pos.mpr (Real.sqrt_pos.mpr zero_lt_two)
     rw [SetLike.mem_coe, mem_nonnegQuadrantFinTwo]
     have hinv : 1 / (2 * Real.sqrt 2) = (Real.sqrt 2)⁻¹ / 2 := by ring
@@ -1422,13 +1430,13 @@ theorem absPseudoSupportFun_copolar_shiftedQuadrantFinTwo_posDiag :
       by linarith [(abs_lt.mp (hc 1)).1, h1, hinv]⟩
   rw [absPseudoSupportFun_copolar_eq_inv_pseudoRadialFun salient_nonnegQuadrantFinTwo
     isCPseudoCone_shiftedQuadrantFinTwo hv_om]
-  have hrad : pseudoRadialFun shiftedQuadrantFinTwo v.1 = Real.sqrt 2 := by
-    have hset : {r : ℝ | 0 < r ∧ r • v.1 ∈ shiftedQuadrantFinTwo} = Set.Ici (Real.sqrt 2) := by
+  have hrad : pseudoRadialFun shiftedQuadrantFinTwo v.val = Real.sqrt 2 := by
+    have hset : {r : ℝ | 0 < r ∧ r • v.val ∈ shiftedQuadrantFinTwo} = Set.Ici (Real.sqrt 2) := by
       ext r
       simp only [mem_ofPred_eq, mem_shiftedQuadrantFinTwo, PiLp.smul_apply, smul_eq_mul,
         Set.mem_Ici]
-      have h0 : v.1 0 = (Real.sqrt 2)⁻¹ := rfl
-      have h1 : v.1 1 = (Real.sqrt 2)⁻¹ := rfl
+      have h0 : v.val 0 = (Real.sqrt 2)⁻¹ := rfl
+      have h1 : v.val 1 = (Real.sqrt 2)⁻¹ := rfl
       rw [h0, h1]
       have hsq : 0 < Real.sqrt 2 := Real.sqrt_pos.mpr zero_lt_two
       constructor

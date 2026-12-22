@@ -90,8 +90,13 @@ theorem HypersurfaceDecouplingBound.toReal_le {ι : Type*} {d : ℕ} {𝓣 : Fin
       C * (∑ c ∈ 𝓣, (eLpNorm (f c : EuclideanSpace ℝ (Fin d) → ℂ)
         (ENNReal.ofReal p) volume).toReal ^ q) ^ (1 / q) := by
   have hfin : ∀ c ∈ 𝓣,
-      eLpNorm (f c : EuclideanSpace ℝ (Fin d) → ℂ) (ENNReal.ofReal p) volume ≠ ⊤ :=
-    fun c _ ↦ ((f c).memLp (ENNReal.ofReal p) volume).eLpNorm_ne_top
+      eLpNorm (f c : EuclideanSpace ℝ (Fin d) → ℂ) (ENNReal.ofReal p) volume ≠ ⊤ := by
+    intro c _
+    by_cases hp : 0 < p
+    · exact ((f c).memLp (ENNReal.ofReal p) (ENNReal.ofReal_pos.mpr hp).ne' volume).eLpNorm_ne_top
+    · rw [ENNReal.ofReal_of_nonpos (le_of_not_gt hp),
+        eLpNorm_exponent_zero (f c).continuous.aestronglyMeasurable]
+      exact ENNReal.zero_ne_top
   have hrhs : ENNReal.ofReal C *
       (∑ c ∈ 𝓣, eLpNorm (f c : EuclideanSpace ℝ (Fin d) → ℂ) (ENNReal.ofReal p) volume ^ q) ^
         (1 / q) =
@@ -178,7 +183,8 @@ theorem eLpNorm_sum_lp_le_of_l2_bound {ι : Type*} {d : ℕ} (𝓣 : Finset ι)
     HypersurfaceDecouplingBound 𝓣 f p p (C * (𝓣.card : ℝ) ^ ((1 : ℝ) / 2 - 1 / p)) := by
   have hfin : ∀ c ∈ 𝓣,
       eLpNorm (f c : EuclideanSpace ℝ (Fin d) → ℂ) (ENNReal.ofReal p) volume ≠ ⊤ :=
-    fun c _ ↦ ((f c).memLp (ENNReal.ofReal p) volume).eLpNorm_ne_top
+    fun c _ ↦ ((f c).memLp (ENNReal.ofReal p)
+      (ENNReal.ofReal_pos.mpr (by positivity)).ne' volume).eLpNorm_ne_top
   rw [hypersurfaceDecouplingBound_iff] at hl2 ⊢
   rw [ENNReal.ofReal_mul hC, mul_assoc]
   exact hl2.trans (by gcongr; exact ennreal_l2_sum_le_card_rpow_mul_lp_sum 𝓣 hfin hp)
@@ -258,9 +264,9 @@ theorem eLpNorm_sum_single_tile_lp_le {ι : Type*} {d : ℕ} (𝓣 : Finset ι) 
 in dimension $2$. -/
 theorem exists_hypersurfaceDecouplingBound_fin2 :
     ∃ f : {f : EuclideanSpace ℝ (Fin 2) → 𝓢(EuclideanSpace ℝ (Fin 3), ℂ) // f 0 ≠ 0},
-      HypersurfaceDecouplingBound {0} f.1 2 2 1 := by
+      HypersurfaceDecouplingBound {0} f.val 2 2 1 := by
   obtain ⟨f, _⟩ := exists_isHypersurfaceDecouplingSupported_fin2
-  exact ⟨f, eLpNorm_sum_single_tile_l2_le {0} (Finset.mem_singleton_self 0) f.1
+  exact ⟨f, eLpNorm_sum_single_tile_l2_le {0} (Finset.mem_singleton_self 0) f.val
     (fun c hc hne ↦ absurd (Finset.mem_singleton.mp hc) hne) le_rfl⟩
 
 /-- Sub-unit constant sharpness: for every $p > 0$, $q > 0$, and $C < 1$, any nonzero Schwartz
@@ -281,7 +287,7 @@ theorem not_hypersurfaceDecouplingBound_single_tile_of_lt_one {ι : Type*} {d : 
           eLpNorm (f c₀ : EuclideanSpace ℝ (Fin d) → ℂ) (ENNReal.ofReal p) volume)])
           ENNReal.toReal_nonneg
       exact ((ENNReal.toReal_eq_zero_iff _).mp hzero).resolve_right
-        (((f c₀).memLp (ENNReal.ofReal p) volume).eLpNorm_ne_top)
+        (((f c₀).memLp (ENNReal.ofReal p) (ENNReal.ofReal_pos.mpr hp).ne' volume).eLpNorm_ne_top)
     · rw [hypersurfaceDecouplingBound_iff, Finset.sum_singleton,
         ENNReal.ofReal_of_nonpos (le_of_not_ge hC0), zero_mul] at hb
       exact nonpos_iff_eq_zero.mp hb

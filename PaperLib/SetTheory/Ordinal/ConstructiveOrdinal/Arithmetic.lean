@@ -67,7 +67,7 @@ theorem mk_initSeg_lt_iff (α : ConstructivePreOrdinal.{u}) (a b : α) :
     mk (initSeg α a) < mk (initSeg α b) ↔ α.lt a b := by
   constructor
   · intro h; obtain ⟨u, ⟨e⟩⟩ := lt_mk_iff.mp h
-    exact (initSeg_relIso_eq (e.trans (initSegInitSeg α b u))) ▸ u.2
+    exact (initSeg_relIso_eq (e.trans (initSegInitSeg α b u))) ▸ u.property
   · intro hab; exact ⟨⟨a, hab⟩, ⟨(initSegInitSeg α b ⟨a, hab⟩).symm⟩⟩
 
 /-! ### Small Suprema and Binary Joins -/
@@ -99,17 +99,17 @@ def supPre {I : Type u} (F : I → ConstructivePreOrdinal.{u}) : ConstructivePre
     rcases x with ⟨⟨i, a⟩⟩; rcases y with ⟨⟨j, b⟩⟩; apply Quotient.sound
     refine preOrdinal.{u}.ext fun w => ⟨fun hw => ?_, fun hw => ?_⟩
     · obtain ⟨a', ha'⟩ := exists_eq_mk_initSeg_of_lt hw
-      have h1 : mk (initSeg (F i) a'.1) = w :=
+      have h1 : mk (initSeg (F i) a'.val) = w :=
         (sound (initSegInitSeg (F i) a a')).symm.trans ha'.symm
-      have hlt : mk (initSeg (F i) a'.1) < mk (initSeg (F i) a) := by
+      have hlt : mk (initSeg (F i) a'.val) < mk (initSeg (F i) a) := by
         rw [← sound (initSegInitSeg (F i) a a')]; exact mk_initSeg_lt (initSeg (F i) a) a'
-      exact h1 ▸ (h (Quotient.mk (supPreSetoid F) ⟨i, a'.1⟩)).mp hlt
+      exact h1 ▸ (h (Quotient.mk (supPreSetoid F) ⟨i, a'.val⟩)).mp hlt
     · obtain ⟨b', hb'⟩ := exists_eq_mk_initSeg_of_lt hw
-      have h1 : mk (initSeg (F j) b'.1) = w :=
+      have h1 : mk (initSeg (F j) b'.val) = w :=
         (sound (initSegInitSeg (F j) b b')).symm.trans hb'.symm
-      have hlt : mk (initSeg (F j) b'.1) < mk (initSeg (F j) b) := by
+      have hlt : mk (initSeg (F j) b'.val) < mk (initSeg (F j) b) := by
         rw [← sound (initSegInitSeg (F j) b b')]; exact mk_initSeg_lt (initSeg (F j) b) b'
-      exact h1 ▸ (h (Quotient.mk (supPreSetoid F) ⟨j, b'.1⟩)).mpr hlt
+      exact h1 ▸ (h (Quotient.mk (supPreSetoid F) ⟨j, b'.val⟩)).mpr hlt
   wf := by
     let toOrd : Quotient (supPreSetoid F) → ConstructiveOrd.{u} :=
       Quotient.lift (fun p : Σ i : I, F i => mk (initSeg (F p.1) p.2)) fun _ _ h => h
@@ -154,7 +154,7 @@ theorem supPre_cases {I : Type u} {F : I → ConstructivePreOrdinal.{u}} {motive
 for some `y` in `initSeg (F i) x`. -/
 theorem supPreInitSeg_exists {I : Type u} (F : I → ConstructivePreOrdinal.{u})
     (i : I) (x : F i) (z : initSeg (supPre F) (supPreMk F i x)) :
-    ∃ y : initSeg (F i) x, z.1 = supPreMk F i y.1 := by
+    ∃ y : initSeg (F i) x, z.val = supPreMk F i y.val := by
   rcases z with ⟨q, hq⟩
   induction q using supPre_cases with
   | _ j w =>
@@ -166,11 +166,11 @@ theorem supPreInitSeg_exists {I : Type u} (F : I → ConstructivePreOrdinal.{u})
 noncomputable def supPreInitSegIso {I : Type u} (F : I → ConstructivePreOrdinal.{u})
     (i : I) (x : F i) : (initSeg (supPre F) (supPreMk F i x)).lt ≃r (initSeg (F i) x).lt where
   toFun z := Classical.choose (supPreInitSeg_exists F i x z)
-  invFun y := ⟨supPreMk F i y.1, by
+  invFun y := ⟨supPreMk F i y.val, by
     rw [supPre_lt_iff, ← sound (initSegInitSeg (F i) x y)]; exact mk_initSeg_lt (initSeg (F i) x) y⟩
   left_inv z := Subtype.ext (Classical.choose_spec (supPreInitSeg_exists F i x z)).symm
   right_inv y := by
-    have h := Classical.choose_spec (supPreInitSeg_exists F i x ⟨supPreMk F i y.1, by
+    have h := Classical.choose_spec (supPreInitSeg_exists F i x ⟨supPreMk F i y.val, by
       rw [supPre_lt_iff, ← sound (initSegInitSeg (F i) x y)]
       exact mk_initSeg_lt (initSeg (F i) x) y⟩)
     dsimp only at h; rw [supPreMk_eq_iff] at h
@@ -180,30 +180,30 @@ noncomputable def supPreInitSegIso {I : Type u} (F : I → ConstructivePreOrdina
     have h₂ := Classical.choose_spec (supPreInitSeg_exists F i x z₂)
     set y₁ := Classical.choose (supPreInitSeg_exists F i x z₁)
     set y₂ := Classical.choose (supPreInitSeg_exists F i x z₂)
-    change (initSeg (F i) x).lt y₁ y₂ ↔ (supPre F).lt z₁.1 z₂.1
+    change (initSeg (F i) x).lt y₁ y₂ ↔ (supPre F).lt z₁.val z₂.val
     rw [h₁, h₂, supPre_lt_iff, mk_initSeg_lt_iff, initSeg_lt_iff]
 
 /-- Unfolding identity for `ConstructiveOrdinal.supPreInitSegIso`. -/
 theorem supPreInitSegIso_def {I : Type u} (F : I → ConstructivePreOrdinal.{u})
     (i : I) (x : F i) (y : initSeg (F i) x) :
-    ((supPreInitSegIso F i x).symm y).1 = supPreMk F i y.1 := rfl
+    ((supPreInitSegIso F i x).symm y).val = supPreMk F i y.val := rfl
 
 /-- Inverse application of `ConstructiveOrdinal.supPreInitSegIso`. -/
 @[simp] theorem supPreInitSegIso_symm_apply {I : Type u} (F : I → ConstructivePreOrdinal.{u})
     (i : I) (x : F i) (y : initSeg (F i) x) :
-    ((supPreInitSegIso F i x).symm y).1 = supPreMk F i y.1 := rfl
+    ((supPreInitSegIso F i x).symm y).val = supPreMk F i y.val := rfl
 
 /-- Projecting `supPreInitSegIso F i x z` back via `supPreMk` recovers `z.1`. -/
 @[simp] theorem supPreMk_supPreInitSegIso {I : Type u} (F : I → ConstructivePreOrdinal.{u})
     (i : I) (x : F i) (z : initSeg (supPre F) (supPreMk F i x)) :
-    supPreMk F i (supPreInitSegIso F i x z).1 = z.1 :=
+    supPreMk F i (supPreInitSegIso F i x z).val = z.val :=
   congrArg Subtype.val ((supPreInitSegIso F i x).symm_apply_apply z)
 
 /-- Evaluating `supPreInitSegIso F i x` on a `supPreMk` representative recovers `y`. -/
 @[simp] theorem supPreInitSegIso_mk {I : Type u} (F : I → ConstructivePreOrdinal.{u})
     (i : I) (x : F i) (y : initSeg (F i) x)
-    (hy : (supPre F).lt (supPreMk F i y.1) (supPreMk F i x)) :
-    supPreInitSegIso F i x ⟨supPreMk F i y.1, hy⟩ = y :=
+    (hy : (supPre F).lt (supPreMk F i y.val) (supPreMk F i x)) :
+    supPreInitSegIso F i x ⟨supPreMk F i y.val, hy⟩ = y :=
   (supPreInitSegIso F i x).apply_symm_apply y
 
 private theorem supPre_congr {I : Type u} {F G : I → ConstructivePreOrdinal.{u}}
@@ -252,7 +252,7 @@ private theorem le_sup_mk {I : Type u} (F : I → ConstructivePreOrdinal.{u}) (i
   rw [le_mk_iff]
   refine ⟨⟨supPreMk F i, fun hxy => (supPre_lt_iff F i _ i _).mpr
     ((mk_initSeg_lt_iff (F i) _ _).mpr hxy), fun {x b} hb => ?_⟩⟩
-  obtain ⟨y, hy⟩ := supPreInitSeg_exists F i x ⟨b, hb⟩; exact ⟨y.1, y.2, hy.symm⟩
+  obtain ⟨y, hy⟩ := supPreInitSeg_exists F i x ⟨b, hb⟩; exact ⟨y.val, y.property, hy.symm⟩
 
 /-- Every term of a family lies below its supremum. -/
 theorem le_sup {I : Type u} (F : I → ConstructiveOrd.{u}) (i : I) : F i ≤ sup F := by
@@ -273,15 +273,16 @@ private theorem sup_mk_le {I : Type u} (F : I → ConstructivePreOrdinal.{u})
       Subsingleton.elim _ _
     refine β.ext fun b => ⟨fun hb => ?_, fun hb => ?_⟩
     · obtain ⟨x', hx', hfx'⟩ := (f i).exists_lt hb
-      have hpt : f i x' = f j (e ⟨x', hx'⟩).1 := DFunLike.congr_fun hsim ⟨x', hx'⟩
-      rw [← hfx']; change β.lt ((f i) x') ((f j) y); rw [hpt]; exact (f j).map_lt (e ⟨x', hx'⟩).2
+      have hpt : f i x' = f j (e ⟨x', hx'⟩).val := DFunLike.congr_fun hsim ⟨x', hx'⟩
+      rw [← hfx']; change β.lt ((f i) x') ((f j) y); rw [hpt]; exact (f j).map_lt (e ⟨x',
+        hx'⟩).property
     · obtain ⟨y', hy', hfy'⟩ := (f j).exists_lt hb
-      have hpt1 : f i (e.symm ⟨y', hy'⟩).1 = f j (e (e.symm ⟨y', hy'⟩)).1 :=
+      have hpt1 : f i (e.symm ⟨y', hy'⟩).val = f j (e (e.symm ⟨y', hy'⟩)).val :=
         DFunLike.congr_fun hsim (e.symm ⟨y', hy'⟩)
-      have hpt2 : (e (e.symm ⟨y', hy'⟩)).1 = y' :=
+      have hpt2 : (e (e.symm ⟨y', hy'⟩)).val = y' :=
         congrArg Subtype.val (e.apply_symm_apply ⟨y', hy'⟩)
       rw [← hfy']; change β.lt ((f j) y') ((f i) x); rw [← hpt2, ← hpt1]
-      exact (f i).map_lt (e.symm ⟨y', hy'⟩).2
+      exact (f i).map_lt (e.symm ⟨y', hy'⟩).property
   let g : supPre F → β := Quotient.lift (fun p : Σ i : I, F i => f p.1 p.2) hwd
   refine le_mk_iff.mpr ⟨⟨g, ?_, ?_⟩⟩
   · intro q₁ q₂
@@ -290,11 +291,11 @@ private theorem sup_mk_le {I : Type u} (F : I → ConstructivePreOrdinal.{u})
       induction q₂ using supPre_cases with
       | _ j y =>
         intro hlt; rw [supPre_lt_iff] at hlt; obtain ⟨y', ⟨e⟩⟩ := lt_mk_iff.mp hlt
-        have heq : supPreMk F i x = supPreMk F j y'.1 :=
+        have heq : supPreMk F i x = supPreMk F j y'.val :=
           Quotient.sound (sound (e.trans (initSegInitSeg (F j) y y')))
-        have hg1 : g (supPreMk F i x) = f j y'.1 := congrArg g heq
+        have hg1 : g (supPreMk F i x) = f j y'.val := congrArg g heq
         have hg2 : g (supPreMk F j y) = f j y := rfl
-        rw [hg1, hg2]; exact (f j).map_lt y'.2
+        rw [hg1, hg2]; exact (f j).map_lt y'.property
   · intro q b
     induction q using supPre_cases with
     | _ i x =>
@@ -559,7 +560,7 @@ theorem addPreCongr_def {α₁ : ConstructivePreOrdinal.{u}} {α₂ : Constructi
 def addPreInitSegInlIso (α : ConstructivePreOrdinal.{u}) (β : ConstructivePreOrdinal.{v})
     (a : α) : (initSeg (addPre α β) (Sum.inl a)).lt ≃r (initSeg α a).lt where
   toFun x := match x with | ⟨Sum.inl a', h⟩ => ⟨a', h⟩ | ⟨Sum.inr _, h⟩ => False.elim h
-  invFun y := ⟨Sum.inl y.1, y.2⟩
+  invFun y := ⟨Sum.inl y.val, y.property⟩
   left_inv := by
     rintro ⟨a' | b, h⟩
     · rfl
@@ -585,13 +586,14 @@ theorem addPreInitSegInlIso_def (α : ConstructivePreOrdinal.{u})
 /-- Inverse application of `addPreInitSegInlIso`. -/
 @[simp] theorem addPreInitSegInlIso_symm_apply (α : ConstructivePreOrdinal.{u})
     (β : ConstructivePreOrdinal.{v}) (a : α) (y : initSeg α a) :
-    (addPreInitSegInlIso α β a).symm y = ⟨Sum.inl y.1, y.2⟩ := rfl
+    (addPreInitSegInlIso α β a).symm y = ⟨Sum.inl y.val, y.property⟩ := rfl
 
 /-- Initial segment of `addPre α β` at `Sum.inr b` is isomorphic to `addPre α (initSeg β b)`. -/
 def addPreInitSegInrIso (α : ConstructivePreOrdinal.{u}) (β : ConstructivePreOrdinal.{v})
     (b : β) : (initSeg (addPre α β) (Sum.inr b)).lt ≃r (addPre α (initSeg β b)).lt where
   toFun x := match x with | ⟨Sum.inl a, _⟩ => Sum.inl a | ⟨Sum.inr b', h⟩ => Sum.inr ⟨b', h⟩
-  invFun y := match y with | Sum.inl a => ⟨Sum.inl a, trivial⟩ | Sum.inr b' => ⟨Sum.inr b'.1, b'.2⟩
+  invFun y := match y with | Sum.inl a => ⟨Sum.inl a, trivial⟩ | Sum.inr b' => ⟨Sum.inr b'.val,
+    b'.property⟩
   left_inv := by rintro ⟨a | b', h⟩ <;> rfl
   right_inv := by rintro (a | ⟨b', h⟩) <;> rfl
   map_rel_iff' := by rintro ⟨a₁ | b₁, h₁⟩ ⟨a₂ | b₂, h₂⟩ <;> rfl
@@ -619,7 +621,7 @@ theorem addPreInitSegInrIso_def (α : ConstructivePreOrdinal.{u})
 /-- Inverse application of `addPreInitSegInrIso` on `Sum.inr`. -/
 @[simp] theorem addPreInitSegInrIso_symm_apply_inr (α : ConstructivePreOrdinal.{u})
     (β : ConstructivePreOrdinal.{v}) (b : β) (b' : initSeg β b) :
-    (addPreInitSegInrIso α β b).symm (Sum.inr b') = ⟨Sum.inr b'.1, b'.2⟩ := rfl
+    (addPreInitSegInrIso α β b).symm (Sum.inr b') = ⟨Sum.inr b'.val, b'.property⟩ := rfl
 
 /-- Addition of constructive ordinals in universe `u`. -/
 def add : ConstructiveOrd.{u} → ConstructiveOrd.{u} → ConstructiveOrd.{u} :=
@@ -715,8 +717,8 @@ theorem add_one_ne_zero (x : ConstructiveOrd.{u}) : x + 1 ≠ 0 := by
   rw [one_eq_mk, mk_add_mk, le_mk_iff, lt_mk_iff]
   constructor
   · rintro ⟨f⟩
-    have ex_inl : ∀ z : initSeg B (f (Sum.inr PUnit.unit)), ∃ a : A, f (Sum.inl a) = z.1 := by
-      intro z; obtain ⟨a | ⟨⟩, hlt, hfa⟩ := f.exists_lt z.2
+    have ex_inl : ∀ z : initSeg B (f (Sum.inr PUnit.unit)), ∃ a : A, f (Sum.inl a) = z.val := by
+      intro z; obtain ⟨a | ⟨⟩, hlt, hfa⟩ := f.exists_lt z.property
       · exact ⟨a, hfa⟩
       · exact False.elim hlt
     refine ⟨f (Sum.inr PUnit.unit), ⟨{
@@ -727,14 +729,14 @@ theorem add_one_ne_zero (x : ConstructiveOrd.{u}) : x + 1 ≠ 0 := by
       right_inv := fun z => Subtype.ext (Classical.choose_spec (ex_inl z))
       map_rel_iff' := ⟨fun hlt => f.reflect_lt hlt, fun hlt => f.map_lt hlt⟩ }⟩⟩
   · rintro ⟨b, ⟨e⟩⟩
-    refine ⟨⟨fun u => match u with | Sum.inl a => (e a).1 | Sum.inr _ => b, ?_, ?_⟩⟩
+    refine ⟨⟨fun u => match u with | Sum.inl a => (e a).val | Sum.inr _ => b, ?_, ?_⟩⟩
     · rintro (a₁ | ⟨⟩) (a₂ | ⟨⟩) hlt
       · exact e.map_rel_iff.mpr hlt
-      · exact (e a₁).2
+      · exact (e a₁).property
       · exact False.elim hlt
       · exact False.elim hlt
     · rintro (a | ⟨⟩) z hz
-      · obtain ⟨a', ha'⟩ := e.surjective ⟨z, B.trans hz (e a).2⟩
+      · obtain ⟨a', ha'⟩ := e.surjective ⟨z, B.trans hz (e a).property⟩
         exact ⟨Sum.inl a', e.map_rel_iff.mp (by rw [ha']; exact hz), congrArg Subtype.val ha'⟩
       · obtain ⟨a', ha'⟩ := e.surjective ⟨z, hz⟩
         exact ⟨Sum.inl a', trivial, congrArg Subtype.val ha'⟩
@@ -746,9 +748,9 @@ theorem le_of_lt_add_one {x y : ConstructiveOrd.{u}} (h : x < y + 1) : x ≤ y :
   rcases w with b | u
   · exact le_of_lt ⟨b, ⟨e.trans (addPreInitSegInlIso B onePre b)⟩⟩
   · have hseg0 : mk (initSeg onePre.{u} u) = 0 := sound {
-      toFun := fun x => False.elim x.2, invFun := PEmpty.elim
-      left_inv := fun x => False.elim x.2, right_inv := fun x => x.elim
-      map_rel_iff' := fun {x} => False.elim x.2 }
+      toFun := fun x => False.elim x.property, invFun := PEmpty.elim
+      left_inv := fun x => False.elim x.property, right_inv := fun x => x.elim
+      map_rel_iff' := fun {x} => False.elim x.property }
     have h0 : mk A = mk B + 0 :=
       (sound (e.trans (addPreInitSegInrIso B onePre u))).trans (by rw [← mk_add_mk, hseg0])
     rw [add_zero] at h0
@@ -824,7 +826,7 @@ theorem add_sup {I : Type u} (α : ConstructiveOrd.{u}) (F : I → ConstructiveO
           exact add_lt_add_right ((supPre_lt_iff B i b₁ j b₂).mp hlt) (mk A)
   · rintro (a | q) z hz
     · obtain ⟨a', ha'⟩ := supPreInitSeg_exists G (ULift.up true) a ⟨z, hz⟩
-      exact ⟨Sum.inl a'.1, a'.2, ha'.symm⟩
+      exact ⟨Sum.inl a'.val, a'.property, ha'.symm⟩
     · induction q using supPre_cases with
       | _ i b =>
         change (supPre G).lt z
@@ -832,8 +834,8 @@ theorem add_sup {I : Type u} (α : ConstructiveOrd.{u}) (F : I → ConstructiveO
         obtain ⟨w, hw⟩ := supPreInitSeg_exists G (ULift.up false)
           (supPreMk (fun k => addPre A (B k)) i (Sum.inr b)) ⟨z, hz⟩
         obtain ⟨u, hu⟩ := supPreInitSeg_exists (fun k => addPre A (B k)) i (Sum.inr b) w
-        have hzeq : z = supPreMk G (ULift.up false) w.1 := hw
-        have hweq : w.1 = supPreMk (fun k => addPre A (B k)) i u.1 := hu
+        have hzeq : z = supPreMk G (ULift.up false) w.val := hw
+        have hweq : w.val = supPreMk (fun k => addPre A (B k)) i u.val := hu
         rcases u with ⟨a | b', hub⟩
         · refine ⟨Sum.inl a, trivial, ?_⟩; rw [hzeq, hweq]
           change supPreMk G (ULift.up true) a =
@@ -862,9 +864,9 @@ theorem eq_sup_initSeg_add_one (B : ConstructivePreOrdinal.{u}) :
   have hsup : sup (fun b : B => mk (initSeg B b) + 1) = mk (supPre F) := by
     rw [← sup_mk]; exact sup_congr fun b => by rw [one_eq_mk, mk_add_mk]
   have hseg0 : mk (initSeg onePre.{u} PUnit.unit) = 0 := sound {
-    toFun := fun x => False.elim x.2, invFun := PEmpty.elim
-    left_inv := fun x => False.elim x.2, right_inv := fun x => x.elim
-    map_rel_iff' := fun {x} => False.elim x.2 }
+    toFun := fun x => False.elim x.property, invFun := PEmpty.elim
+    left_inv := fun x => False.elim x.property, right_inv := fun x => x.elim
+    map_rel_iff' := fun {x} => False.elim x.property }
   rw [hsup, le_mk_iff]
   refine ⟨⟨fun b => supPreMk F b (Sum.inr PUnit.unit), ?_, ?_⟩⟩
   · intro b₁ b₂ hb; rw [supPre_lt_iff]
@@ -875,7 +877,7 @@ theorem eq_sup_initSeg_add_one (B : ConstructivePreOrdinal.{u}) :
     simp only [← mk_add_mk, hseg0, add_zero, mk_initSeg_lt_iff]; exact hb
   · intro b z hz
     obtain ⟨u, hu⟩ := supPreInitSeg_exists F b (Sum.inr PUnit.unit) ⟨z, hz⟩
-    have hzeq : z = supPreMk F b u.1 := hu
+    have hzeq : z = supPreMk F b u.val := hu
     rcases u with ⟨⟨b', hb'⟩ | ⟨⟩, hub⟩
     · refine ⟨b', hb', ?_⟩; rw [hzeq]
       change supPreMk F b' (Sum.inr PUnit.unit) = supPreMk F b (Sum.inl ⟨b', hb'⟩)
@@ -921,16 +923,17 @@ theorem simulation_add_left_spec {A : ConstructivePreOrdinal.{u}}
         rw [hinl a, hfb] at hlt; exact hlt))
     | Sum.inr c => ⟨c, rfl⟩
   let h : Simulation B C := {
-    toFun := fun b => (hinr_aux b).1
+    toFun := fun b => (hinr_aux b).val
     map_lt := fun {b₁ b₂} hb => by
       have hlt : (addPre A C).lt (f (Sum.inr b₁)) (f (Sum.inr b₂)) := f.map_lt hb
-      rw [(hinr_aux b₁).2, (hinr_aux b₂).2] at hlt; exact hlt
+      rw [(hinr_aux b₁).property, (hinr_aux b₂).property] at hlt; exact hlt
     exists_lt := fun {b c} hc => by
-      have hlt : (addPre A C).lt (Sum.inr c) (f (Sum.inr b)) := by rw [(hinr_aux b).2]; exact hc
+      have hlt : (addPre A C).lt (Sum.inr c) (f (Sum.inr b)) := by
+        rw [(hinr_aux b).property]; exact hc
       obtain ⟨x, hx, hfx⟩ := f.exists_lt hlt; rcases x with a' | b'
       · change f (Sum.inl a') = Sum.inr c at hfx; rw [hinl a'] at hfx; cases hfx
-      · exact ⟨b', hx, Sum.inr.inj ((hinr_aux b').2.symm.trans hfx)⟩ }
-  exact ⟨h, hinl, fun b => (hinr_aux b).2⟩
+      · exact ⟨b', hx, Sum.inr.inj ((hinr_aux b').property.symm.trans hfx)⟩ }
+  exact ⟨h, hinl, fun b => (hinr_aux b).property⟩
 
 /-- Left cancellation for weak inequality: `a + b ≤ a + c ↔ b ≤ c`. -/
 @[simp] theorem add_le_add_left_iff {a b c : ConstructiveOrd.{u}} : a + b ≤ a + c ↔ b ≤ c := by
@@ -1046,8 +1049,8 @@ theorem mulPre_initSeg_exists (α : ConstructivePreOrdinal.{u})
     (x : initSeg (mulPre α β) (a, b)) :
     ∃ y : addPre (mulPre α (initSeg β b)) (initSeg α a),
       (match y with
-        | Sum.inl (a', b') => (⟨(a', b'.1), Or.inl b'.2⟩ : initSeg (mulPre α β) (a, b))
-        | Sum.inr a' => ⟨(a'.1, b), Or.inr ⟨rfl, a'.2⟩⟩) = x := by
+        | Sum.inl (a', b') => (⟨(a', b'.val), Or.inl b'.property⟩ : initSeg (mulPre α β) (a, b))
+        | Sum.inr a' => ⟨(a'.val, b), Or.inr ⟨rfl, a'.property⟩⟩) = x := by
   rcases x with ⟨⟨a', b'⟩, hb | ⟨heq, ha⟩⟩
   · exact ⟨Sum.inl (a', ⟨b', hb⟩), rfl⟩
   · dsimp only at heq ha; subst heq; exact ⟨Sum.inr ⟨a', ha⟩, rfl⟩
@@ -1056,11 +1059,11 @@ private theorem mulPre_inv_inj {α : ConstructivePreOrdinal.{u}}
     {β : ConstructivePreOrdinal.{v}} {a : α} {b : β}
     {y₁ y₂ : addPre (mulPre α (initSeg β b)) (initSeg α a)}
     (h : (match y₁ with
-        | Sum.inl (a', b') => (⟨(a', b'.1), Or.inl b'.2⟩ : initSeg (mulPre α β) (a, b))
-        | Sum.inr a' => ⟨(a'.1, b), Or.inr ⟨rfl, a'.2⟩⟩) =
+        | Sum.inl (a', b') => (⟨(a', b'.val), Or.inl b'.property⟩ : initSeg (mulPre α β) (a, b))
+        | Sum.inr a' => ⟨(a'.val, b), Or.inr ⟨rfl, a'.property⟩⟩) =
       (match y₂ with
-        | Sum.inl (a', b') => ⟨(a', b'.1), Or.inl b'.2⟩
-        | Sum.inr a' => ⟨(a'.1, b), Or.inr ⟨rfl, a'.2⟩⟩)) : y₁ = y₂ := by
+        | Sum.inl (a', b') => ⟨(a', b'.val), Or.inl b'.property⟩
+        | Sum.inr a' => ⟨(a'.val, b), Or.inr ⟨rfl, a'.property⟩⟩)) : y₁ = y₂ := by
   rcases y₁ with ⟨a₁, ⟨b₁, hb₁⟩⟩ | ⟨a₁, ha₁⟩ <;>
     rcases y₂ with ⟨a₂, ⟨b₂, hb₂⟩⟩ | ⟨a₂, ha₂⟩ <;>
     dsimp only at h <;> cases Subtype.ext_iff.mp h
@@ -1075,11 +1078,11 @@ private theorem mulPre_inv_rel {α : ConstructivePreOrdinal.{u}}
     (addPre (mulPre α (initSeg β b)) (initSeg α a)).lt y₁ y₂ ↔
       (initSeg (mulPre α β) (a, b)).lt
         (match y₁ with
-          | Sum.inl (a', b') => ⟨(a', b'.1), Or.inl b'.2⟩
-          | Sum.inr a' => ⟨(a'.1, b), Or.inr ⟨rfl, a'.2⟩⟩)
+          | Sum.inl (a', b') => ⟨(a', b'.val), Or.inl b'.property⟩
+          | Sum.inr a' => ⟨(a'.val, b), Or.inr ⟨rfl, a'.property⟩⟩)
         (match y₂ with
-          | Sum.inl (a', b') => ⟨(a', b'.1), Or.inl b'.2⟩
-          | Sum.inr a' => ⟨(a'.1, b), Or.inr ⟨rfl, a'.2⟩⟩) := by
+          | Sum.inl (a', b') => ⟨(a', b'.val), Or.inl b'.property⟩
+          | Sum.inr a' => ⟨(a'.val, b), Or.inr ⟨rfl, a'.property⟩⟩) := by
   rcases y₁ with ⟨a₁, ⟨b₁, hb₁⟩⟩ | ⟨a₁, ha₁⟩ <;>
     rcases y₂ with ⟨a₂, ⟨b₂, hb₂⟩⟩ | ⟨a₂, ha₂⟩ <;> dsimp only
   · exact or_congr_right (and_congr_left' Subtype.ext_iff)
@@ -1097,8 +1100,8 @@ noncomputable def mulPreInitSegIso (α : ConstructivePreOrdinal.{u})
       (addPre (mulPre α (initSeg β b)) (initSeg α a)).lt where
   toFun x := Classical.choose (mulPre_initSeg_exists α β a b x)
   invFun y := match y with
-    | Sum.inl (a', b') => ⟨(a', b'.1), Or.inl b'.2⟩
-    | Sum.inr a' => ⟨(a'.1, b), Or.inr ⟨rfl, a'.2⟩⟩
+    | Sum.inl (a', b') => ⟨(a', b'.val), Or.inl b'.property⟩
+    | Sum.inr a' => ⟨(a'.val, b), Or.inr ⟨rfl, a'.property⟩⟩
   left_inv x := Classical.choose_spec (mulPre_initSeg_exists α β a b x)
   right_inv y := by exact mulPre_inv_inj (Classical.choose_spec (mulPre_initSeg_exists α β a b _))
   map_rel_iff' {x₁ x₂} := by
@@ -1111,17 +1114,17 @@ noncomputable def mulPreInitSegIso (α : ConstructivePreOrdinal.{u})
 /-- Unfolding identity for `ConstructiveOrdinal.mulPreInitSegIso`. -/
 theorem mulPreInitSegIso_def (α : ConstructivePreOrdinal.{u}) (β : ConstructivePreOrdinal.{v})
     (a : α) (b : β) (a' : α) (b' : initSeg β b) :
-    ((mulPreInitSegIso α β a b).symm (Sum.inl (a', b'))).1 = (a', b'.1) := rfl
+    ((mulPreInitSegIso α β a b).symm (Sum.inl (a', b'))).val = (a', b'.val) := rfl
 
 /-- Inverse application of `mulPreInitSegIso` on `Sum.inl`. -/
 @[simp] theorem mulPreInitSegIso_symm_inl (α : ConstructivePreOrdinal.{u})
     (β : ConstructivePreOrdinal.{v}) (a : α) (b : β) (a' : α) (b' : initSeg β b) :
-    ((mulPreInitSegIso α β a b).symm (Sum.inl (a', b'))).1 = (a', b'.1) := rfl
+    ((mulPreInitSegIso α β a b).symm (Sum.inl (a', b'))).val = (a', b'.val) := rfl
 
 /-- Inverse application of `mulPreInitSegIso` on `Sum.inr`. -/
 @[simp] theorem mulPreInitSegIso_symm_inr (α : ConstructivePreOrdinal.{u})
     (β : ConstructivePreOrdinal.{v}) (a : α) (b : β) (a' : initSeg α a) :
-    ((mulPreInitSegIso α β a b).symm (Sum.inr a')).1 = (a'.1, b) := rfl
+    ((mulPreInitSegIso α β a b).symm (Sum.inr a')).val = (a'.val, b) := rfl
 
 /-- Forward application of `mulPreInitSegIso` on a `Sum.inl` witness. -/
 @[simp] theorem mulPreInitSegIso_inl (α : ConstructivePreOrdinal.{u})
@@ -1247,12 +1250,12 @@ theorem mul_sup {I : Type u} (α : ConstructiveOrd.{u}) (F : I → ConstructiveO
         change (supPre H).lt (supPreMk H i (a₁, b₁)) (supPreMk H j (a₂, b₂))
         rcases hlt with hb | ⟨heq, ha⟩
         · rw [supPre_lt_iff] at hb; obtain ⟨b', ⟨e⟩⟩ := lt_mk_iff.mp hb
-          have hmk : supPreMk B i b₁ = supPreMk B j b'.1 :=
+          have hmk : supPreMk B i b₁ = supPreMk B j b'.val :=
             Quotient.sound (sound (e.trans (initSegInitSeg (B j) b₂ b')))
-          have hpsi : ψ (a₁, supPreMk B i b₁) = supPreMk H j (a₁, b'.1) :=
+          have hpsi : ψ (a₁, supPreMk B i b₁) = supPreMk H j (a₁, b'.val) :=
             congrArg (fun q => ψ (a₁, q)) hmk
-          change supPreMk H i (a₁, b₁) = supPreMk H j (a₁, b'.1) at hpsi
-          rw [hpsi, supPre_lt_iff, mk_initSeg_lt_iff]; exact Or.inl b'.2
+          change supPreMk H i (a₁, b₁) = supPreMk H j (a₁, b'.val) at hpsi
+          rw [hpsi, supPre_lt_iff, mk_initSeg_lt_iff]; exact Or.inl b'.property
         · have hpsi : ψ (a₁, supPreMk B i b₁) = supPreMk H j (a₁, b₂) :=
             congrArg (fun q => ψ (a₁, q)) heq
           change supPreMk H i (a₁, b₁) = supPreMk H j (a₁, b₂) at hpsi
@@ -1288,10 +1291,10 @@ def posSubtypePre (α : ConstructivePreOrdinal.{u}) (h : HasTrichotomousLeast α
   trans hxy hyz := α.trans hxy hyz
   ext {x y} hxy := by
     obtain ⟨x₀, hx₀, htri⟩ := h
-    obtain ⟨x₁, hx₁, hx₁x⟩ := (mem_posSubtype_iff α x.1).mp x.2
-    obtain ⟨y₁, hy₁, hy₁y⟩ := (mem_posSubtype_iff α y.1).mp y.2
-    have hx₀x : α.lt x₀ x.1 := (IsLeast.eq hx₀ hx₁) ▸ hx₁x
-    have hx₀y : α.lt x₀ y.1 := (IsLeast.eq hx₀ hy₁) ▸ hy₁y
+    obtain ⟨x₁, hx₁, hx₁x⟩ := (mem_posSubtype_iff α x.val).mp x.property
+    obtain ⟨y₁, hy₁, hy₁y⟩ := (mem_posSubtype_iff α y.val).mp y.property
+    have hx₀x : α.lt x₀ x.val := (IsLeast.eq hx₀ hx₁) ▸ hx₁x
+    have hx₀y : α.lt x₀ y.val := (IsLeast.eq hx₀ hy₁) ▸ hy₁y
     refine Subtype.ext (α.ext fun z => ?_)
     rcases htri z with rfl | hz
     · exact ⟨fun _ => hx₀y, fun _ => hx₀x⟩
@@ -1306,14 +1309,14 @@ theorem posSubtypePre_def (α : ConstructivePreOrdinal.{u}) (h : HasTrichotomous
 /-- Strict ordering in `posSubtypePre α h` reduces to `α.lt` on underlying elements. -/
 theorem posSubtypePre_lt_iff (α : ConstructivePreOrdinal.{u})
     (h : HasTrichotomousLeast α) (x y : posSubtypePre α h) :
-    (posSubtypePre α h).lt x y ↔ α.lt x.1 y.1 := Iff.rfl
+    (posSubtypePre α h).lt x y ↔ α.lt x.val y.val := Iff.rfl
 
 /-- Witness realizing each element of `α` inside `addPre onePre.{u} (posSubtypePre α h)`
 using the trichotomous least decomposition. -/
 theorem relIsoOneAdd_exists (α : ConstructivePreOrdinal.{u})
     (h : HasTrichotomousLeast α) (x : α) :
     ∃ y : addPre onePre.{u} (posSubtypePre α h),
-      (match y with | Sum.inl _ => Classical.choose h | Sum.inr z => z.1) = x := by
+      (match y with | Sum.inl _ => Classical.choose h | Sum.inr z => z.val) = x := by
   rcases (Classical.choose_spec h).2 x with rfl | hlt
   · exact ⟨Sum.inl PUnit.unit, rfl⟩
   · exact ⟨Sum.inr ⟨x, (mem_posSubtype_iff α x).mpr
@@ -1321,26 +1324,26 @@ theorem relIsoOneAdd_exists (α : ConstructivePreOrdinal.{u})
 
 private theorem relIsoOneAdd_inj {α : ConstructivePreOrdinal.{u}}
     {h : HasTrichotomousLeast α} {y₁ y₂ : addPre onePre.{u} (posSubtypePre α h)}
-    (heq : (match y₁ with | Sum.inl _ => Classical.choose h | Sum.inr z => z.1) =
-      (match y₂ with | Sum.inl _ => Classical.choose h | Sum.inr z => z.1)) : y₁ = y₂ := by
+    (heq : (match y₁ with | Sum.inl _ => Classical.choose h | Sum.inr z => z.val) =
+      (match y₂ with | Sum.inl _ => Classical.choose h | Sum.inr z => z.val)) : y₁ = y₂ := by
   rcases y₁ with ⟨⟩ | x₁ <;> rcases y₂ with ⟨⟩ | x₂ <;> dsimp only at heq
   · rfl
-  · obtain ⟨x', hx', hx'lt⟩ := (mem_posSubtype_iff α x₂.1).mp x₂.2
+  · obtain ⟨x', hx', hx'lt⟩ := (mem_posSubtype_iff α x₂.val).mp x₂.property
     exact False.elim (α.ne_of_lt ((IsLeast.eq (Classical.choose_spec h).1 hx') ▸ hx'lt) heq)
-  · obtain ⟨x', hx', hx'lt⟩ := (mem_posSubtype_iff α x₁.1).mp x₁.2
+  · obtain ⟨x', hx', hx'lt⟩ := (mem_posSubtype_iff α x₁.val).mp x₁.property
     exact False.elim (α.ne_of_lt ((IsLeast.eq (Classical.choose_spec h).1 hx') ▸ hx'lt) heq.symm)
   · exact congrArg Sum.inr (Subtype.ext heq)
 
 private theorem relIsoOneAdd_rel {α : ConstructivePreOrdinal.{u}}
     {h : HasTrichotomousLeast α} (y₁ y₂ : addPre onePre.{u} (posSubtypePre α h)) :
     (addPre onePre.{u} (posSubtypePre α h)).lt y₁ y₂ ↔
-      α.lt (match y₁ with | Sum.inl _ => Classical.choose h | Sum.inr z => z.1)
-        (match y₂ with | Sum.inl _ => Classical.choose h | Sum.inr z => z.1) := by
+      α.lt (match y₁ with | Sum.inl _ => Classical.choose h | Sum.inr z => z.val)
+        (match y₂ with | Sum.inl _ => Classical.choose h | Sum.inr z => z.val) := by
   rcases y₁ with ⟨⟩ | x₁ <;> rcases y₂ with ⟨⟩ | x₂ <;> dsimp only
   · exact (iff_false_intro (irrefl α (Classical.choose h))).symm
-  · obtain ⟨x', hx', hx'lt⟩ := (mem_posSubtype_iff α x₂.1).mp x₂.2
+  · obtain ⟨x', hx', hx'lt⟩ := (mem_posSubtype_iff α x₂.val).mp x₂.property
     exact (iff_true_intro ((IsLeast.eq (Classical.choose_spec h).1 hx') ▸ hx'lt)).symm
-  · exact (iff_false_intro ((Classical.choose_spec h).1 x₁.1)).symm
+  · exact (iff_false_intro ((Classical.choose_spec h).1 x₁.val)).symm
   · exact Iff.rfl
 
 /-- Canonical relation isomorphism `α.lt ≃r (addPre onePre.{u} (posSubtypePre α h)).lt` for a
@@ -1351,7 +1354,7 @@ noncomputable def relIsoOneAddPosSubtype (α : ConstructivePreOrdinal.{u})
   toFun x := Classical.choose (relIsoOneAdd_exists α h x)
   invFun y := match y with
     | Sum.inl _ => Classical.choose h
-    | Sum.inr x => x.1
+    | Sum.inr x => x.val
   left_inv x := Classical.choose_spec (relIsoOneAdd_exists α h x)
   right_inv y := by exact relIsoOneAdd_inj (Classical.choose_spec (relIsoOneAdd_exists α h _))
   map_rel_iff' {a₁ a₂} := by
@@ -1364,12 +1367,12 @@ noncomputable def relIsoOneAddPosSubtype (α : ConstructivePreOrdinal.{u})
 /-- Unfolding identity for `ConstructiveOrdinal.relIsoOneAddPosSubtype`. -/
 theorem relIsoOneAddPosSubtype_def (α : ConstructivePreOrdinal.{u})
     (h : HasTrichotomousLeast α) (x : posSubtypePre α h) :
-    (relIsoOneAddPosSubtype α h).symm (Sum.inr x) = x.1 := rfl
+    (relIsoOneAddPosSubtype α h).symm (Sum.inr x) = x.val := rfl
 
 /-- Inverse application of `relIsoOneAddPosSubtype` on `Sum.inr`. -/
 @[simp] theorem relIsoOneAddPosSubtype_symm_inr (α : ConstructivePreOrdinal.{u})
     (h : HasTrichotomousLeast α) (x : posSubtypePre α h) :
-    (relIsoOneAddPosSubtype α h).symm (Sum.inr x) = x.1 := rfl
+    (relIsoOneAddPosSubtype α h).symm (Sum.inr x) = x.val := rfl
 
 /-- The image of `Sum.inl PUnit.unit` under `(relIsoOneAddPosSubtype α h).symm` is a least
 element of `α`. -/
@@ -1440,7 +1443,7 @@ theorem two_add_one_eq_three : two.{u} + 1 = three.{u} := by
 
 private def finOrdInitSegIso (n : ℕ) (j : Fin n) :
     (initSeg (finOrdPre.{u} n) (ULift.up j)).lt ≃r (finOrdPre.{u} j.val).lt where
-  toFun x := ULift.up ⟨x.1.down.val, x.2⟩
+  toFun x := ULift.up ⟨x.val.down.val, x.property⟩
   invFun y := ⟨ULift.up ⟨y.down.val, Nat.lt_trans y.down.isLt j.isLt⟩, y.down.isLt⟩
   left_inv := fun _ => rfl
   right_inv := fun _ => rfl
@@ -1467,11 +1470,11 @@ theorem omegaOrd_eq_sup_finOrd : omegaOrd.{u} = sup₀ finOrd.{u} := by
   · rintro ⟨k⟩ z hz
     obtain ⟨u, hu⟩ := supPreInitSeg_exists F (ULift.up (k + 1))
       (finOrdMk (k + 1) ⟨k, Nat.lt_succ_self k⟩) ⟨z, hz⟩
-    refine ⟨ULift.up u.1.down.val, u.2, ?_⟩
-    have hzeq : z = supPreMk F (ULift.up (k + 1)) u.1 := hu
-    change supPreMk F (ULift.up (u.1.down.val + 1))
-      (finOrdMk (u.1.down.val + 1) ⟨u.1.down.val, Nat.lt_succ_self u.1.down.val⟩) = z
-    rw [hzeq, supPreMk_eq_iff, hinit u.1.down.val]
-    exact (sound (finOrdInitSegIso.{u} (k + 1) u.1.down)).symm
+    refine ⟨ULift.up u.val.down.val, u.property, ?_⟩
+    have hzeq : z = supPreMk F (ULift.up (k + 1)) u.val := hu
+    change supPreMk F (ULift.up (u.val.down.val + 1))
+      (finOrdMk (u.val.down.val + 1) ⟨u.val.down.val, Nat.lt_succ_self u.val.down.val⟩) = z
+    rw [hzeq, supPreMk_eq_iff, hinit u.val.down.val]
+    exact (sound (finOrdInitSegIso.{u} (k + 1) u.val.down)).symm
 
 end ConstructiveOrdinal

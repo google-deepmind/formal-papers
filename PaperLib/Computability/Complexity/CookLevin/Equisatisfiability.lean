@@ -70,10 +70,10 @@ private lemma microRelWitnessBlank_comp_appendWires (base : Fin P.numBaseVars �
       | none => decide (decodeOptFinBits P.M.C (base ∘ v) = none)
       | some _ => true := by
   have h0 : (fun i : Fin (microBSym P.M) ↦
-      (base ∘ appendWires u v) ⟨i.1, lt_of_lt_of_le i.2 (Nat.le_add_right _ _)⟩) = base ∘ u :=
+      (base ∘ appendWires u v) ⟨i.val, lt_of_lt_of_le i.isLt (Nat.le_add_right _ _)⟩) = base ∘ u :=
     funext fun i ↦ comp_appendWires_left base u v i
   have h1 : (fun i : Fin (microBSym P.M) ↦
-      (base ∘ appendWires u v) ⟨microBSym P.M + i.1, Nat.add_lt_add_left i.2 _⟩) = base ∘ v :=
+      (base ∘ appendWires u v) ⟨microBSym P.M + i.val, Nat.add_lt_add_left i.isLt _⟩) = base ∘ v :=
     funext fun i ↦ comp_appendWires_right base u v i
   rw [microRelWitnessBlank_def, h0, h1]; simp only
   cases decodeOptFinBits P.M.C (base ∘ u) <;> rfl
@@ -88,10 +88,10 @@ private lemma microRelAccept_comp_appendWires (base : Fin P.numBaseVars → Bool
       | none, some _, some sym => P.isAcceptSym sym
       | _, _, _ => false := by
   have h0 : (fun i : Fin (microBCtrl P.M) ↦
-      (base ∘ appendWires u v) ⟨i.1, lt_of_lt_of_le i.2 (Nat.le_add_right _ _)⟩) = base ∘ u :=
+      (base ∘ appendWires u v) ⟨i.val, lt_of_lt_of_le i.isLt (Nat.le_add_right _ _)⟩) = base ∘ u :=
     funext fun i ↦ comp_appendWires_left base u v i
   have h1 : (fun i : Fin (microBSym P.M) ↦
-      (base ∘ appendWires u v) ⟨microBCtrl P.M + i.1, Nat.add_lt_add_left i.2 _⟩) = base ∘ v :=
+      (base ∘ appendWires u v) ⟨microBCtrl P.M + i.val, Nat.add_lt_add_left i.isLt _⟩) = base ∘ v :=
     funext fun i ↦ comp_appendWires_right base u v i
   rw [microRelAccept_def, h0, h1]; simp only
   rcases decodeCtrlBits P.M.nPC P.M.nσ (base ∘ u) with ⟨_ | _, _ | _⟩ <;>
@@ -109,18 +109,18 @@ private lemma microRelCtrl_comp_wiresCtrlStep (base : Fin P.numBaseVars → Bool
         decide (c1.1 = nxt.1 ∧ v1 = nxt.2)
       | _, _ => false := by
   have h0 : (fun i : Fin (microBCtrl P.M) ↦
-      (base ∘ P.wiresCtrlStep t ht) ⟨i.1, by have := i.2; omega⟩) =
+      (base ∘ P.wiresCtrlStep t ht) ⟨i.val, by have := i.isLt; omega⟩) =
       base ∘ P.wiresCtrl t (Nat.le_of_lt ht) := by
-    funext i; simp only [Function.comp_apply, wiresCtrlStep_def]; rw [dite_eq_left i.2]
+    funext i; simp only [Function.comp_apply, wiresCtrlStep_def]; rw [dite_eq_left i.isLt]
   have h1 : (fun i : Fin (microBSym P.M) ↦
-      (base ∘ P.wiresCtrlStep t ht) ⟨microBCtrl P.M + i.1, by have := i.2; omega⟩) =
+      (base ∘ P.wiresCtrlStep t ht) ⟨microBCtrl P.M + i.val, by have := i.isLt; omega⟩) =
       base ∘ P.wiresHead t (Nat.le_of_lt ht) := by
     funext i; simp only [Function.comp_apply, wiresCtrlStep_def]
     rw [dite_eq_right (by omega), dite_eq_left (by omega)]
     exact congrArg (base ∘ P.wiresHead t _) (Fin.ext (by simp))
   have h2 : (fun i : Fin (microBCtrl P.M) ↦
       (base ∘ P.wiresCtrlStep t ht)
-        ⟨microBCtrl P.M + microBSym P.M + i.1, by have := i.2; omega⟩) =
+        ⟨microBCtrl P.M + microBSym P.M + i.val, by have := i.isLt; omega⟩) =
       base ∘ P.wiresCtrl (t + 1) ht := by
     funext i; simp only [Function.comp_apply, wiresCtrlStep_def]
     rw [dite_eq_right (by omega), dite_eq_right (by omega)]
@@ -143,18 +143,18 @@ private lemma microRelHead_comp_wiresHeadCheck (base : Fin P.numBaseVars → Boo
         | _ => true
       | _, _ => false := by
   have h0 : (fun i : Fin (microBCtrl P.M) ↦
-      (base ∘ P.wiresHeadCheck t ht k) ⟨i.1, by have := i.2; omega⟩) =
+      (base ∘ P.wiresHeadCheck t ht k) ⟨i.val, by have := i.isLt; omega⟩) =
       base ∘ P.wiresCtrl t ht := by
-    funext i; simp only [Function.comp_apply, wiresHeadCheck_def]; rw [dite_eq_left i.2]
+    funext i; simp only [Function.comp_apply, wiresHeadCheck_def]; rw [dite_eq_left i.isLt]
   have h1 : (fun i : Fin (microBSym P.M) ↦
-      (base ∘ P.wiresHeadCheck t ht k) ⟨microBCtrl P.M + i.1, by have := i.2; omega⟩) =
+      (base ∘ P.wiresHeadCheck t ht k) ⟨microBCtrl P.M + i.val, by have := i.isLt; omega⟩) =
       base ∘ P.wiresHead t ht := by
     funext i; simp only [Function.comp_apply, wiresHeadCheck_def]
     rw [dite_eq_right (by omega), dite_eq_left (by omega)]
     exact congrArg (base ∘ P.wiresHead t ht) (Fin.ext (by simp))
   have h2 : (fun i : Fin (microBSym P.M) ↦
       (base ∘ P.wiresHeadCheck t ht k)
-        ⟨microBCtrl P.M + microBSym P.M + i.1, by have := i.2; omega⟩) =
+        ⟨microBCtrl P.M + microBSym P.M + i.val, by have := i.isLt; omega⟩) =
       base ∘ P.wiresCell t ht k 0 P.S_pos := by
     funext i; simp only [Function.comp_apply, wiresHeadCheck_def]
     rw [dite_eq_right (by omega), dite_eq_right (by omega)]
@@ -190,25 +190,25 @@ private lemma microRelCell_comp_wiresCellStep (base : Fin P.numBaseVars → Bool
         | _ => decide (next = cur)
       | _, _ => false := by
   have h0 : (fun i : Fin (microBCtrl P.M) ↦
-      (base ∘ P.wiresCellStep t ht k j hj) ⟨i.1, by have := i.2; omega⟩) =
+      (base ∘ P.wiresCellStep t ht k j hj) ⟨i.val, by have := i.isLt; omega⟩) =
       base ∘ P.wiresCtrl t (Nat.le_of_lt ht) := by
-    funext i; simp only [Function.comp_apply, wiresCellStep_def]; rw [dite_eq_left i.2]
+    funext i; simp only [Function.comp_apply, wiresCellStep_def]; rw [dite_eq_left i.isLt]
   have h1 : (fun i : Fin (microBSym P.M) ↦
-      (base ∘ P.wiresCellStep t ht k j hj) ⟨microBCtrl P.M + i.1, by have := i.2; omega⟩) =
+      (base ∘ P.wiresCellStep t ht k j hj) ⟨microBCtrl P.M + i.val, by have := i.isLt; omega⟩) =
       base ∘ P.wiresCell t (Nat.le_of_lt ht) k (j - 1) (by omega) := by
     funext i; simp only [Function.comp_apply, wiresCellStep_def]
     rw [dite_eq_right (by omega), dite_eq_left (by omega)]
     exact congrArg (base ∘ P.wiresCell t _ k (j - 1) _) (Fin.ext (by simp))
   have h2 : (fun i : Fin (microBSym P.M) ↦
       (base ∘ P.wiresCellStep t ht k j hj)
-        ⟨microBCtrl P.M + microBSym P.M + i.1, by have := i.2; omega⟩) =
+        ⟨microBCtrl P.M + microBSym P.M + i.val, by have := i.isLt; omega⟩) =
       base ∘ P.wiresCell t (Nat.le_of_lt ht) k j hj := by
     funext i; simp only [Function.comp_apply, wiresCellStep_def]
     rw [dite_eq_right (by omega), dite_eq_right (by omega), dite_eq_left (by omega)]
     exact congrArg (base ∘ P.wiresCell t _ k j hj) (Fin.ext (by dsimp only; omega))
   have h3 : (fun i : Fin (microBSym P.M) ↦
       (base ∘ P.wiresCellStep t ht k j hj)
-        ⟨microBCtrl P.M + 2 * microBSym P.M + i.1, by have := i.2; omega⟩) =
+        ⟨microBCtrl P.M + 2 * microBSym P.M + i.val, by have := i.isLt; omega⟩) =
       base ∘ P.wiresCell t (Nat.le_of_lt ht) k (if j + 1 < P.S then j + 1 else j)
         (by split_ifs <;> omega) := by
     funext i; simp only [Function.comp_apply, wiresCellStep_def]
@@ -217,7 +217,7 @@ private lemma microRelCell_comp_wiresCellStep (base : Fin P.numBaseVars → Bool
     exact congrArg (base ∘ P.wiresCell t _ k _ _) (Fin.ext (by dsimp only; omega))
   have h4 : (fun i : Fin (microBSym P.M) ↦
       (base ∘ P.wiresCellStep t ht k j hj)
-        ⟨microBCtrl P.M + 3 * microBSym P.M + i.1, by have := i.2; omega⟩) =
+        ⟨microBCtrl P.M + 3 * microBSym P.M + i.val, by have := i.isLt; omega⟩) =
       base ∘ P.wiresCell (t + 1) ht k j hj := by
     funext i; simp only [Function.comp_apply, wiresCellStep_def]
     rw [dite_eq_right (by omega), dite_eq_right (by omega), dite_eq_right (by omega),
@@ -429,7 +429,7 @@ private lemma tableau_sound_of_base (base : Fin P.numBaseVars → Bool)
     hg_mem ⟨microBCtrl P.M, microRelInitCtrl P.M, P.wiresCtrl 0 (Nat.zero_le _)⟩
       (by simp [tableauGadgets_def])
   have h_initCell : ∀ (k : Fin P.M.nK) (j : Fin P.S),
-      (P.initCellGadget k j.1 j.2).2.1 (base ∘ (P.initCellGadget k j.1 j.2).2.2) = true :=
+      (P.initCellGadget k j.val j.isLt).2.1 (base ∘ (P.initCellGadget k j.val j.isLt).2.2) = true :=
     fun k j ↦ hg_mem _ (by
       simp only [tableauGadgets_def, List.mem_append, List.mem_flatMap, List.mem_finRange,
         true_and, List.mem_map]
@@ -440,7 +440,7 @@ private lemma tableau_sound_of_base (base : Fin P.numBaseVars → Bool)
       have hrm : (⟨r, by omega⟩ : Fin (P.Q - 1)) ∈ List.finRange (P.Q - 1) := List.mem_finRange _
       simp only [tableauGadgets_def, List.mem_append, List.mem_pmap]
       exact Or.inl (Or.inl (Or.inr ⟨⟨r, by omega⟩, hrm, rfl⟩)))
-  have h_step : ∀ (t : Fin P.T) (g : GSpec P.numBaseVars), g ∈ P.stepGadgets t.1 t.2 →
+  have h_step : ∀ (t : Fin P.T) (g : GSpec P.numBaseVars), g ∈ P.stepGadgets t.val t.isLt →
       g.2.1 (base ∘ g.2.2) = true := fun t g hg ↦
     hg_mem _ (by
       simp only [tableauGadgets_def, List.mem_append, List.mem_flatMap, List.mem_finRange, true_and]
@@ -586,7 +586,7 @@ private def canonicalBaseNat
 private def canonicalBase
     (cfgAt : ℕ → MicroCfg (Fin P.M.nK) (Fin P.M.nPC) (Fin P.M.nσ) (Fin P.M.C))
     (u : Fin P.numBaseVars) : Bool :=
-  P.canonicalBaseNat cfgAt u.1
+  P.canonicalBaseNat cfgAt u.val
 
 private lemma rowStride_pos : 0 < P.rowStride := by
   have := bitWidth_pos (P.M.C + 1)
@@ -599,14 +599,14 @@ private lemma canonicalBase_wiresCtrl
     P.canonicalBase cfgAt ∘ P.wiresCtrl t ht =
       encodeCtrlBits P.M.nPC P.M.nσ (cfgAt t).1 (cfgAt t).2.1 := by
   funext i
-  have hi_rs : i.1 < P.rowStride := by have := i.2; rw [rowStride_def]; omega
-  change P.canonicalBaseNat cfgAt (t * P.rowStride + i.1) = _
+  have hi_rs : i.val < P.rowStride := by have := i.isLt; rw [rowStride_def]; omega
+  change P.canonicalBaseNat cfgAt (t * P.rowStride + i.val) = _
   dsimp only [canonicalBaseNat]
-  have hdiv : (t * P.rowStride + i.1) / P.rowStride = t := by
+  have hdiv : (t * P.rowStride + i.val) / P.rowStride = t := by
     rw [Nat.mul_comm, Nat.mul_add_div P.rowStride_pos, Nat.div_eq_of_lt hi_rs, Nat.add_zero]
-  have hmod : (t * P.rowStride + i.1) % P.rowStride = i.1 := by
+  have hmod : (t * P.rowStride + i.val) % P.rowStride = i.val := by
     rw [Nat.mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt hi_rs]
-  simp only [hdiv, hmod, i.2, ↓reduceDIte]
+  simp only [hdiv, hmod, i.isLt, ↓reduceDIte]
 
 private lemma canonicalBase_wiresHead
     (cfgAt : ℕ → MicroCfg (Fin P.M.nK) (Fin P.M.nPC) (Fin P.M.nσ) (Fin P.M.C))
@@ -614,16 +614,17 @@ private lemma canonicalBase_wiresHead
     P.canonicalBase cfgAt ∘ P.wiresHead t ht =
       encodeOptFinBits P.M.C (microReadHead P.M.prog (cfgAt t).1 (cfgAt t).2.2) := by
   funext i
-  have hi_rs : microBCtrl P.M + i.1 < P.rowStride := by have := i.2; rw [rowStride_def]; omega
-  change P.canonicalBaseNat cfgAt (t * P.rowStride + microBCtrl P.M + i.1) = _
+  have hi_rs : microBCtrl P.M + i.val < P.rowStride := by have := i.isLt; rw [rowStride_def]; omega
+  change P.canonicalBaseNat cfgAt (t * P.rowStride + microBCtrl P.M + i.val) = _
   dsimp only [canonicalBaseNat]
-  have hdiv : (t * P.rowStride + microBCtrl P.M + i.1) / P.rowStride = t := by
+  have hdiv : (t * P.rowStride + microBCtrl P.M + i.val) / P.rowStride = t := by
     rw [Nat.add_assoc, Nat.mul_comm, Nat.mul_add_div P.rowStride_pos, Nat.div_eq_of_lt hi_rs,
       Nat.add_zero]
-  have hmod : (t * P.rowStride + microBCtrl P.M + i.1) % P.rowStride = microBCtrl P.M + i.1 := by
+  have hmod : (t * P.rowStride + microBCtrl P.M + i.val) % P.rowStride =
+      microBCtrl P.M + i.val := by
     rw [Nat.add_assoc, Nat.mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt hi_rs]
-  simp only [hdiv, hmod, show ¬ (microBCtrl P.M + i.1 < microBCtrl P.M) by omega,
-    Nat.add_lt_add_left i.2 (microBCtrl P.M), ↓reduceDIte]
+  simp only [hdiv, hmod, show ¬ (microBCtrl P.M + i.val < microBCtrl P.M) by omega,
+    Nat.add_lt_add_left i.isLt (microBCtrl P.M), ↓reduceDIte]
   exact congrArg (encodeOptFinBits P.M.C _) (Fin.ext (by simp))
 
 private lemma canonicalBase_wiresCell
@@ -632,46 +633,49 @@ private lemma canonicalBase_wiresCell
     P.canonicalBase cfgAt ∘ P.wiresCell t ht k j hj =
       encodeOptFinBits P.M.C (((cfgAt t).2.2 k)[j]?) := by
   funext i
-  have hkj : k.1 * P.S + j < P.M.nK * P.S := by
-    calc k.1 * P.S + j < k.1 * P.S + P.S := Nat.add_lt_add_left hj _
-      _ = (k.1 + 1) * P.S := by rw [Nat.succ_mul]
-      _ ≤ P.M.nK * P.S := Nat.mul_le_mul_right _ k.2
-  have hkjb : (k.1 * P.S + j) * microBSym P.M + i.1 < P.M.nK * P.S * microBSym P.M := by
-    calc (k.1 * P.S + j) * microBSym P.M + i.1
-        < (k.1 * P.S + j) * microBSym P.M + microBSym P.M := Nat.add_lt_add_left i.2 _
-      _ = (k.1 * P.S + j + 1) * microBSym P.M := by rw [Nat.succ_mul]
+  have hkj : k.val * P.S + j < P.M.nK * P.S := by
+    calc k.val * P.S + j < k.val * P.S + P.S := Nat.add_lt_add_left hj _
+      _ = (k.val + 1) * P.S := by rw [Nat.succ_mul]
+      _ ≤ P.M.nK * P.S := Nat.mul_le_mul_right _ k.isLt
+  have hkjb : (k.val * P.S + j) * microBSym P.M + i.val < P.M.nK * P.S * microBSym P.M := by
+    calc (k.val * P.S + j) * microBSym P.M + i.val
+        < (k.val * P.S + j) * microBSym P.M + microBSym P.M := Nat.add_lt_add_left i.isLt _
+      _ = (k.val * P.S + j + 1) * microBSym P.M := by rw [Nat.succ_mul]
       _ ≤ P.M.nK * P.S * microBSym P.M := Nat.mul_le_mul_right _ hkj
-  let off := microBCtrl P.M + microBSym P.M + ((k.1 * P.S + j) * microBSym P.M + i.1)
+  let off := microBCtrl P.M + microBSym P.M + ((k.val * P.S + j) * microBSym P.M + i.val)
   have hoff_rs : off < P.rowStride := by dsimp only [off]; rw [rowStride_def]; omega
   change P.canonicalBaseNat cfgAt
-    (t * P.rowStride + microBCtrl P.M + microBSym P.M + (k.1 * P.S + j) * microBSym P.M + i.1) = _
+    (t * P.rowStride + microBCtrl P.M + microBSym P.M + (k.val * P.S + j) * microBSym P.M +
+        i.val) = _
   have hval : t * P.rowStride + microBCtrl P.M + microBSym P.M +
-      (k.1 * P.S + j) * microBSym P.M + i.1 = t * P.rowStride + off := by dsimp only [off]; omega
+      (k.val * P.S + j) * microBSym P.M + i.val = t * P.rowStride + off := by
+          dsimp only [off]; omega
   rw [hval]
   dsimp only [canonicalBaseNat]
   have hdiv : (t * P.rowStride + off) / P.rowStride = t := by
     rw [Nat.mul_comm, Nat.mul_add_div P.rowStride_pos, Nat.div_eq_of_lt hoff_rs, Nat.add_zero]
   have hmod : (t * P.rowStride + off) % P.rowStride = off := by
     rw [Nat.mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt hoff_rs]
-  have hrem : off - (microBCtrl P.M + microBSym P.M) = (k.1 * P.S + j) * microBSym P.M + i.1 := by
+  have hrem : off - (microBCtrl P.M + microBSym P.M) =
+      (k.val * P.S + j) * microBSym P.M + i.val := by
     dsimp only [off]; omega
   have hbSym_pos : 0 < microBSym P.M := bitWidth_pos _
-  have hdiv1 : ((k.1 * P.S + j) * microBSym P.M + i.1) / microBSym P.M = k.1 * P.S + j := by
-    rw [Nat.mul_comm _ (microBSym P.M), Nat.mul_add_div hbSym_pos, Nat.div_eq_of_lt i.2,
+  have hdiv1 : ((k.val * P.S + j) * microBSym P.M + i.val) / microBSym P.M = k.val * P.S + j := by
+    rw [Nat.mul_comm _ (microBSym P.M), Nat.mul_add_div hbSym_pos, Nat.div_eq_of_lt i.isLt,
       Nat.add_zero]
-  have hmod1 : ((k.1 * P.S + j) * microBSym P.M + i.1) % microBSym P.M = i.1 := by
-    rw [Nat.mul_comm _ (microBSym P.M), Nat.mul_add_mod, Nat.mod_eq_of_lt i.2]
-  have hdiv2 : (k.1 * P.S + j) / P.S = k.1 := by
-    rw [Nat.mul_comm k.1 P.S, Nat.mul_add_div P.S_pos, Nat.div_eq_of_lt hj, Nat.add_zero]
-  have hmod2 : (k.1 * P.S + j) % P.S = j := by
-    rw [Nat.mul_comm k.1 P.S, Nat.mul_add_mod, Nat.mod_eq_of_lt hj]
-  have hk_eq : (⟨k.1, k.2⟩ : Fin P.M.nK) = k := Fin.ext rfl
+  have hmod1 : ((k.val * P.S + j) * microBSym P.M + i.val) % microBSym P.M = i.val := by
+    rw [Nat.mul_comm _ (microBSym P.M), Nat.mul_add_mod, Nat.mod_eq_of_lt i.isLt]
+  have hdiv2 : (k.val * P.S + j) / P.S = k.val := by
+    rw [Nat.mul_comm k.val P.S, Nat.mul_add_div P.S_pos, Nat.div_eq_of_lt hj, Nat.add_zero]
+  have hmod2 : (k.val * P.S + j) % P.S = j := by
+    rw [Nat.mul_comm k.val P.S, Nat.mul_add_mod, Nat.mod_eq_of_lt hj]
+  have hk_eq : (⟨k.val, k.isLt⟩ : Fin P.M.nK) = k := Fin.ext rfl
   simp only [hdiv, hmod, show ¬ (off < microBCtrl P.M) by dsimp only [off]; omega,
     show ¬ (off < microBCtrl P.M + microBSym P.M) by dsimp only [off]; omega, ↓reduceDIte,
-    hrem, hdiv1, hmod1, hdiv2, hmod2, k.2, hk_eq]
+    hrem, hdiv1, hmod1, hdiv2, hmod2, k.isLt, hk_eq]
 
 private lemma tableau_complete_step (w : List Bool) (hw_len : w.length ≤ P.Q)
-    (t : Fin P.T) (g : GSpec P.numBaseVars) (hg : g ∈ P.stepGadgets t.1 t.2) :
+    (t : Fin P.T) (g : GSpec P.numBaseVars) (hg : g ∈ P.stepGadgets t.val t.isLt) :
     let initCfg : MicroCfg (Fin P.M.nK) (Fin P.M.nPC) (Fin P.M.nσ) (Fin P.M.C) :=
       (some P.M.pcMain, P.M.vInit,
         fun k ↦ if k = P.M.eK tm.k₀ then P.inSyms ++ w.map P.inR else [])
@@ -685,14 +689,14 @@ private lemma tableau_complete_step (w : List Bool) (hw_len : w.length ≤ P.Q)
     rw [P.microRelCtrl_comp_wiresCtrlStep, P.canonicalBase_wiresCtrl, P.canonicalBase_wiresHead,
       P.canonicalBase_wiresCtrl, decodeCtrlBits_encodeCtrlBits, decodeOptFinBits_encodeOptFinBits,
       decodeCtrlBits_encodeCtrlBits]
-    have hstep : cfgAt (t.1 + 1) = microStep P.M.prog (cfgAt t.1) :=
-      Function.iterate_succ_apply' _ t.1 initCfg
+    have hstep : cfgAt (t.val + 1) = microStep P.M.prog (cfgAt t.val) :=
+      Function.iterate_succ_apply' _ t.val initCfg
     rw [hstep, microStep_def]; simp
   · dsimp only
     rw [P.microRelHead_comp_wiresHeadCheck, P.canonicalBase_wiresCtrl, P.canonicalBase_wiresHead,
       P.canonicalBase_wiresCell, decodeCtrlBits_encodeCtrlBits, decodeOptFinBits_encodeOptFinBits,
       decodeOptFinBits_encodeOptFinBits, microReadHead_def]
-    rcases hpc : (cfgAt t.1).1 with _ | pc
+    rcases hpc : (cfgAt t.val).1 with _ | pc
     · rfl
     · dsimp only
       rcases P.M.prog pc with ⟨k', _, _⟩ | ⟨k', _, _⟩ | ⟨k', _, _⟩ | ⟨_, _⟩ | ⟨_, _, _⟩ | ⟨_⟩ | _
@@ -709,28 +713,28 @@ private lemma tableau_complete_step (w : List Bool) (hw_len : w.length ≤ P.Q)
       decodeCtrlBits_encodeCtrlBits, decodeOptFinBits_encodeOptFinBits,
       decodeOptFinBits_encodeOptFinBits, decodeOptFinBits_encodeOptFinBits,
       decodeOptFinBits_encodeOptFinBits]
-    have hlen_t : ((cfgAt t.1).2.2 k).length < P.S := by
+    have hlen_t : ((cfgAt t.val).2.2 k).length < P.S := by
       dsimp only [cfgAt]
-      have h1 := length_iterate_microStep_le P.M.prog initCfg t.1 k
+      have h1 := length_iterate_microStep_le P.M.prog initCfg t.val k
       have h0 : (initCfg.2.2 k).length ≤ P.inSyms.length + P.Q := by
         dsimp only [initCfg]; split_ifs <;> simp; omega
-      have := P.hS; have := t.2; omega
-    have hstep : (cfgAt (t.1 + 1)).2.2 k =
-        microStepStk P.M.prog k (cfgAt t.1).1 (cfgAt t.1).2.1 ((cfgAt t.1).2.2 k) := by
+      have := P.hS; have := t.isLt; omega
+    have hstep : (cfgAt (t.val + 1)).2.2 k =
+        microStepStk P.M.prog k (cfgAt t.val).1 (cfgAt t.val).2.1 ((cfgAt t.val).2.2 k) := by
       dsimp only [cfgAt]
       rw [Function.iterate_succ_apply', microStep_def]
-    rw [hstep, getElem?_microStepStk P.M.prog k (cfgAt t.1).1 (cfgAt t.1).2.1
-      ((cfgAt t.1).2.2 k) hlen_t j.1 j.2]
-    rcases hpc : (cfgAt t.1).1 with _ | pc
+    rw [hstep, getElem?_microStepStk P.M.prog k (cfgAt t.val).1 (cfgAt t.val).2.1
+      ((cfgAt t.val).2.2 k) hlen_t j.val j.isLt]
+    rcases hpc : (cfgAt t.val).1 with _ | pc
     · simp
     · dsimp only
       rcases P.M.prog pc with ⟨k', _, _⟩ | ⟨_, _, _⟩ | ⟨k', _, _⟩ | ⟨_, _⟩ | ⟨_, _, _⟩ | ⟨_⟩ | _
-      · by_cases hk' : k' = k <;> by_cases hj0 : j.1 = 0 <;> simp [hk', hj0]
+      · by_cases hk' : k' = k <;> by_cases hj0 : j.val = 0 <;> simp [hk', hj0]
       · simp
       · by_cases hk' : k' = k
-        · by_cases hjS : j.1 + 1 = P.S
+        · by_cases hjS : j.val + 1 = P.S
           · simp [hk', hjS]
-          · have hjlt : j.1 + 1 < P.S := by omega
+          · have hjlt : j.val + 1 < P.S := by omega
             simp [hk', hjS, hjlt]
         · simp [hk']
       · simp
@@ -769,25 +773,25 @@ theorem tableauInstance_isSatisfiable_iff :
     by_cases hk : k = P.M.eK tm.k₀
     · rw [ite_eq_left hk]
       have hstk0 : (cfgAt 0).2.2 k = P.inSyms ++ w.map P.inR := by simp [cfgAt, initCfg, hk]
-      by_cases hj_in : j.1 < P.inSyms.length
+      by_cases hj_in : j.val < P.inSyms.length
       · rw [dite_eq_left hj_in]; dsimp only; rw [microRelFixSym_def]
-        rw [P.canonicalBase_wiresCell cfgAt 0 (Nat.zero_le _) k j.1 j.2,
+        rw [P.canonicalBase_wiresCell cfgAt 0 (Nat.zero_le _) k j.val j.isLt,
           decodeOptFinBits_encodeOptFinBits, hstk0,
           List.getElem?_append_left hj_in, List.getElem?_eq_getElem hj_in]
         simp
       · rw [dite_eq_right hj_in]
-        by_cases hj_w : j.1 < P.inSyms.length + P.Q
+        by_cases hj_w : j.val < P.inSyms.length + P.Q
         · rw [ite_eq_left hj_w]; dsimp only; rw [microRelWitnessCell_def]
-          rw [P.canonicalBase_wiresCell cfgAt 0 (Nat.zero_le _) k j.1 j.2,
+          rw [P.canonicalBase_wiresCell cfgAt 0 (Nat.zero_le _) k j.val j.isLt,
             decodeOptFinBits_encodeOptFinBits, hstk0,
             List.getElem?_append_right (by omega), List.getElem?_map]
-          rcases w[j.1 - P.inSyms.length]? with _ | (_ | _) <;> simp
+          rcases w[j.val - P.inSyms.length]? with _ | (_ | _) <;> simp
         · rw [ite_eq_right hj_w]; dsimp only; rw [microRelFixSym_def]
-          rw [P.canonicalBase_wiresCell cfgAt 0 (Nat.zero_le _) k j.1 j.2,
+          rw [P.canonicalBase_wiresCell cfgAt 0 (Nat.zero_le _) k j.val j.isLt,
             decodeOptFinBits_encodeOptFinBits, hstk0, List.getElem?_eq_none (by simp; omega)]
           simp
     · rw [ite_eq_right hk]; dsimp only; rw [microRelFixSym_def]
-      rw [P.canonicalBase_wiresCell cfgAt 0 (Nat.zero_le _) k j.1 j.2,
+      rw [P.canonicalBase_wiresCell cfgAt 0 (Nat.zero_le _) k j.val j.isLt,
         decodeOptFinBits_encodeOptFinBits]
       simp [cfgAt, initCfg, hk]
   · rw [witnessBlankGadget_def]; dsimp only
@@ -797,9 +801,9 @@ theorem tableauInstance_isSatisfiable_iff :
     have hstk0 : (cfgAt 0).2.2 (P.M.eK tm.k₀) = P.inSyms ++ w.map P.inR := by
       simp [cfgAt, initCfg]
     rw [hstk0]
-    rcases hprev : (P.inSyms ++ w.map P.inR)[P.inSyms.length + r.1]? with _ | _
+    rcases hprev : (P.inSyms ++ w.map P.inR)[P.inSyms.length + r.val]? with _ | _
     · have hlen_le := List.getElem?_eq_none_iff.mp hprev
-      have hnext : (P.inSyms ++ w.map P.inR)[P.inSyms.length + (r.1 + 1)]? = none :=
+      have hnext : (P.inSyms ++ w.map P.inR)[P.inSyms.length + (r.val + 1)]? = none :=
         List.getElem?_eq_none (by omega)
       rw [hnext]; rfl
     · rfl

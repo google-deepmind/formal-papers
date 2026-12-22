@@ -259,7 +259,7 @@ private lemma four_mul_turnDist_le_norm_argProj_sub (z ζ : ℂ) :
   linarith [show 2 / Real.pi * (Real.pi * turnDist z ζ) = 2 * turnDist z ζ by
     field_simp [Real.pi_ne_zero]]
 
-/-- **Minimal spanning arc hyperbolic comparison** (`\label{lem:minimal-spanning-arc-hyperbolic}`):
+/-- **Minimal spanning arc hyperbolic comparison**:
 `Real.log (minSpanningArcLen z ζ / min (1 - ‖z‖) (1 - ‖ζ‖)) ≤
   4 * (1 + TauCeti.hyperbolicDist z ζ)`. -/
 theorem log_minSpanningArcLen_div_min_le_hyperbolicDist {z ζ : ℂ}
@@ -787,7 +787,7 @@ private lemma volume_shift_mod_one_le (β : ℝ) {len : ℝ} (hlen1 : len ≤ 1)
     exact ENNReal.ofReal_le_ofReal (by linarith)
 
 /-- **Dyadic predecessor tail-measure bound (normalized turn)**
-(`\label{lem:dyadic-predecessor-measure}`). -/
+. -/
 theorem volume_enclosingDyadicLen_eq_le (a : ℝ) {len : ℝ} (hlen0 : 0 < len) (hlen1 : len ≤ 1)
     {N k : ℕ} (hN_hi : len < 2 * (2 : ℝ)⁻¹ ^ N) (hkN : k ≤ N) :
     volume {α ∈ Icc (0 : ℝ) 1 | enclosingDyadicLen α a len = (2 : ℝ) ^ ((k : ℤ) - N)} ≤
@@ -997,7 +997,7 @@ lemma integrableOn_and_integral_dyadicHyperbolicDist_le {z ζ : ℂ}
   nlinarith [hlog_le, hspan, TauCeti.hyperbolicDist_nonneg z ζ]
 
 /-- **Averaged dyadic hyperbolic distance bound**
-(`\label{thm:averaged-dyadic-hyperbolic-dist}`). -/
+. -/
 theorem integral_dyadicHyperbolicDist_le {z ζ : ℂ} (hz : z ∈ ball (0 : ℂ) 1)
     (hζ : ζ ∈ ball (0 : ℂ) 1) :
     IntervalIntegrable (fun α ↦ dyadicHyperbolicDist α z ζ) volume 0 1 ∧

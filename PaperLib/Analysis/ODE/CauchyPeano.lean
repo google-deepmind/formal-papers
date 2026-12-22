@@ -26,6 +26,11 @@ state bounds.
 * `ODE.exists_forall_ge_hasDerivWithinAt_Ici_of_bounds`:
   global forward existence on $[t_0, \infty)$ for positive autonomous scalar ODEs under a priori
   compact bounds on every finite horizon.
+
+## References
+
+* Yuhki Hosoya, *On the Fragility of the Basis on the Hamilton-Jacobi-Bellman Equation in
+  Economic Dynamics*, arXiv:2203.10595 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -319,24 +324,24 @@ theorem exists_hasDerivWithinAt_Icc_of_continuousOn {F : ℝ → ℝ → ℝ} {t
     rw [mul_div_cancel₀ _ (by positivity)]
   let α := Icc t₀ (t₀ + T)
   have hlip_n : ∀ n : ℕ, LipschitzWith (Real.toNNReal M)
-      (fun t : α ↦ eulerStep Ftilde t₀ x₀ (h n) (n + 1) t.1) := by
+      (fun t : α ↦ eulerStep Ftilde t₀ x₀ (h n) (n + 1) t.val) := by
     intro n
     refine LipschitzWith.of_dist_le_mul fun s t ↦ ?_
     rw [Real.coe_toNNReal M hM0, Real.dist_eq]
-    rcases le_total s.1 t.1 with hst | hts
-    · have hdist : dist s t = t.1 - s.1 := by
+    rcases le_total s.val t.val with hst | hts
+    · have hdist : dist s t = t.val - s.val := by
         rw [Subtype.dist_eq, Real.dist_eq, abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr hst)]
       rw [hdist, abs_sub_comm]
-      exact eulerStep_lipschitz (hh_pos n).le hM0 hFtilde_bound (n + 1) s.1 t.1 s.2.1 hst
-        ((hh_top n).symm ▸ t.2.2)
-    · have hdist : dist s t = s.1 - t.1 := by
+      exact eulerStep_lipschitz (hh_pos n).le hM0 hFtilde_bound (n + 1) s.val t.val s.property.1 hst
+        ((hh_top n).symm ▸ t.property.2)
+    · have hdist : dist s t = s.val - t.val := by
         rw [Subtype.dist_eq, Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr hts)]
       rw [hdist]
-      exact eulerStep_lipschitz (hh_pos n).le hM0 hFtilde_bound (n + 1) t.1 s.1 t.2.1 hts
-        ((hh_top n).symm ▸ s.2.2)
+      exact eulerStep_lipschitz (hh_pos n).le hM0 hFtilde_bound (n + 1) t.val s.val t.property.1 hts
+        ((hh_top n).symm ▸ s.property.2)
   let φ : ℕ → α →ᵇ ℝ := fun n ↦
     BoundedContinuousFunction.mkOfCompact
-      ⟨fun t : α ↦ eulerStep Ftilde t₀ x₀ (h n) (n + 1) t.1, (hlip_n n).continuous⟩
+      ⟨fun t : α ↦ eulerStep Ftilde t₀ x₀ (h n) (n + 1) t.val, (hlip_n n).continuous⟩
   have hφ_t₀ : ∀ n : ℕ, φ n ⟨t₀, left_mem_Icc.mpr (by linarith)⟩ = x₀ := by
     intro n
     change eulerStep Ftilde t₀ x₀ (h n) (n + 1) t₀ = x₀
@@ -344,15 +349,15 @@ theorem exists_hasDerivWithinAt_Icc_of_continuousOn {F : ℝ → ℝ → ℝ} {t
     rfl
   have hφ_mem : ∀ n : ℕ, ∀ t : α, φ n t ∈ Icc (x₀ - r) (x₀ + r) := by
     intro n t
-    have hdist : |φ n t - φ n ⟨t₀, left_mem_Icc.mpr (by linarith)⟩| ≤ M * (t.1 - t₀) := by
+    have hdist : |φ n t - φ n ⟨t₀, left_mem_Icc.mpr (by linarith)⟩| ≤ M * (t.val - t₀) := by
       have h1 := (hlip_n n).dist_le_mul t ⟨t₀, left_mem_Icc.mpr (by linarith)⟩
-      have hdt : dist t ⟨t₀, left_mem_Icc.mpr (by linarith)⟩ = t.1 - t₀ := by
-        rw [Subtype.dist_eq, Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr t.2.1)]
+      have hdt : dist t ⟨t₀, left_mem_Icc.mpr (by linarith)⟩ = t.val - t₀ := by
+        rw [Subtype.dist_eq, Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr t.property.1)]
       rw [Real.coe_toNNReal M hM0, hdt] at h1
       exact h1
     rw [hφ_t₀ n, abs_sub_le_iff] at hdist
-    have hMT' : M * (t.1 - t₀) ≤ r :=
-      (mul_le_mul_of_nonneg_left (sub_le_iff_le_add'.mpr t.2.2) hM0).trans hMT
+    have hMT' : M * (t.val - t₀) ≤ r :=
+      (mul_le_mul_of_nonneg_left (sub_le_iff_le_add'.mpr t.property.2) hM0).trans hMT
     exact ⟨by linarith [hdist.2], by linarith [hdist.1]⟩
   have heqcont : Equicontinuous ((↑) : Set.range φ → α → ℝ) := by
     intro s
@@ -381,10 +386,10 @@ theorem exists_hasDerivWithinAt_Icc_of_continuousOn {F : ℝ → ℝ → ℝ} {t
       (fun m ↦ BoundedContinuousFunction.dist_coe_le_dist t) ?_)
     exact tendsto_iff_dist_tendsto_zero.mp hns_tend
   let y : ℝ → ℝ := fun t ↦ y_bdd ⟨clampIcc t₀ (t₀ + T) t, clampIcc_mem (by linarith) t⟩
-  have hy_eq : ∀ t : α, y t.1 = y_bdd t := by
+  have hy_eq : ∀ t : α, y t.val = y_bdd t := by
     intro t
-    have hcl : (⟨clampIcc t₀ (t₀ + T) t.1, clampIcc_mem (by linarith) t.1⟩ : α) = t :=
-      Subtype.ext (clampIcc_eq_self t.2)
+    have hcl : (⟨clampIcc t₀ (t₀ + T) t.val, clampIcc_mem (by linarith) t.val⟩ : α) = t :=
+      Subtype.ext (clampIcc_eq_self t.property)
     simp [y, hcl]
   have hy_t₀ : y t₀ = x₀ := by
     have ht₀_mem : t₀ ∈ α := left_mem_Icc.mpr (by linarith)
@@ -707,20 +712,21 @@ theorem exists_forall_ge_hasDerivWithinAt_Ici_of_bounds {f lo hi : ℝ → ℝ} 
       hY'_pos, hY'_deriv⟩⟩
   let tower : (N : ℕ) → {Y : ℝ → ℝ // P N Y} :=
     Nat.rec ⟨fun _ ↦ x₀, hP0⟩ fun N prev ↦
-      ⟨Classical.choose (hPsucc N prev.1 prev.2),
-        (Classical.choose_spec (hPsucc N prev.1 prev.2)).2⟩
-  have htower_agree : ∀ (M N : ℕ), M ≤ N → ∀ t ≤ t₀ + (M : ℝ), (tower N).1 t = (tower M).1 t := by
+      ⟨Classical.choose (hPsucc N prev.val prev.property),
+        (Classical.choose_spec (hPsucc N prev.val prev.property)).2⟩
+  have htower_agree : ∀ (M N : ℕ), M ≤ N →
+    ∀ t ≤ t₀ + (M : ℝ), (tower N).val t = (tower M).val t := by
     intro M N hMN
     induction hMN with
     | refl => intro _ _; rfl
     | @step K hMK ih =>
       intro t ht
-      have hspec := (Classical.choose_spec (hPsucc K (tower K).1 (tower K).2)).1
+      have hspec := (Classical.choose_spec (hPsucc K (tower K).val (tower K).property)).1
       have hleK : t ≤ t₀ + (K : ℝ) := ht.trans (by gcongr; exact_mod_cast hMK)
       exact (hspec t hleK).trans (ih t ht)
   let idxOf : ℝ → ℕ := fun t ↦ ⌊max 0 (t - t₀)⌋₊ + 1
-  let y : ℝ → ℝ := fun t ↦ (tower (idxOf t)).1 t
-  have hy_agree : ∀ (N : ℕ) {t : ℝ}, t₀ ≤ t → t < t₀ + (N : ℝ) → y t = (tower N).1 t := by
+  let y : ℝ → ℝ := fun t ↦ (tower (idxOf t)).val t
+  have hy_agree : ∀ (N : ℕ) {t : ℝ}, t₀ ≤ t → t < t₀ + (N : ℝ) → y t = (tower N).val t := by
     intro N t ht0 htN
     have hle : idxOf t ≤ N := by
       dsimp [idxOf]
@@ -735,7 +741,7 @@ theorem exists_forall_ge_hasDerivWithinAt_Ici_of_bounds {f lo hi : ℝ → ℝ} 
   refine ⟨y, ?_, ?_⟩
   · have h0 : t₀ < t₀ + ((1 : ℕ) : ℝ) := by norm_num
     rw [hy_agree 1 le_rfl h0]
-    exact (tower 1).2.1
+    exact (tower 1).property.1
   · intro t ht
     let N : ℕ := idxOf t
     have htN : t < t₀ + (N : ℝ) := by
@@ -743,11 +749,11 @@ theorem exists_forall_ge_hasDerivWithinAt_Ici_of_bounds {f lo hi : ℝ → ℝ} 
       rw [max_eq_right (sub_nonneg.mpr ht)]
       push_cast
       linarith [Nat.lt_floor_add_one (t - t₀)]
-    have hy_eq_N : y t = (tower N).1 t := hy_agree N ht htN
+    have hy_eq_N : y t = (tower N).val t := hy_agree N ht htN
     refine ⟨?_, ?_⟩
     · rw [hy_eq_N]
-      exact (tower N).2.2.1 t ⟨ht, htN.le⟩
-    · have hdN := (tower N).2.2.2 t ⟨ht, htN.le⟩
+      exact (tower N).property.2.1 t ⟨ht, htN.le⟩
+    · have hdN := (tower N).property.2.2 t ⟨ht, htN.le⟩
       have hnhds : Iio (t₀ + (N : ℝ)) ∈ 𝓝 t := Iio_mem_nhds htN
       have hd_sub : HasDerivWithinAt y (f (y t)) (Ici t₀ ∩ Iio (t₀ + (N : ℝ))) t := by
         rw [hy_eq_N]

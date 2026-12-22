@@ -55,6 +55,11 @@ spaces and non-degenerate Knightian separation witnesses, building on
   `ProbabilityTheory.credalPengUpperExpectation_natDiracCredal_indicator_zero`,
   `ProbabilityTheory.exists_isPengSublinearExpectation_unbounded_strict_gap_nat`: non-degenerate
   witnesses and exact Knightian separation evaluations on `Bool` and `ℕ`.
+
+## References
+
+* Yi Wu, Xuejun Wang, *The von Bahr-Esseen type inequality under sub-linear expectations and
+  applications*, arXiv:2312.08781 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

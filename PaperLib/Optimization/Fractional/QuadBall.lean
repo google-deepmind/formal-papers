@@ -52,6 +52,12 @@ beamforming optimization:
   `PaperLib.Optimization.FractionalProgramming.exists_kkt_quadBall`,
   `PaperLib.Optimization.FractionalProgramming.exists_isMaxOn_quadBall_of_isPositive`,
   `PaperLib.Optimization.FractionalProgramming.exists_isMaxOn_quadBall`.
+
+## References
+
+* Mohammad Movahednasab, Mohammad Reza Pakravan, Behrooz Makki, Tommy Svensson, *On Energy
+  Allocation and Data Scheduling in Backscatter Networks with Multi-antenna Readers*,
+  arXiv:2103.01502 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

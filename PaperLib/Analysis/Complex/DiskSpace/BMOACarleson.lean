@@ -19,7 +19,7 @@ import Mathlib.Topology.MetricSpace.Thickening
 import TauCeti.Analysis.Complex.Conformal.Area
 import TauCeti.Analysis.Complex.Poisson.Integral
 import TauCeti.Analysis.Fourier.Hardy.RadialMean
-import TauCeti.MeasureTheory.Function.L1Space.Dual
+import TauCeti.MeasureTheory.Function.Lp.Dual
 import TauCeti.MeasureTheory.Integral.Circle.Haar
 
 /-!
@@ -31,18 +31,18 @@ the analytic Szegő projection from $L^\infty(\mathbb{T})$, $(L^1(\mathbb{T}))^*
 the logarithmic Littlewood–Paley pairing identity, and Carleson measures on the open unit disk:
 
 - `Complex.DiskBMOASpace.dilate`, `Complex.DiskBMOASpace.norm_dilate_le`: radial dilation
-  contraction on `DiskBMOASpace` via Littlewood subordination (`\label{prop:bmoa-dilate}`).
+  contraction on `DiskBMOASpace` via Littlewood subordination.
 - `Complex.mobiusCircle`, `Complex.map_mobiusCircle_withDensity_poissonKernel`: boundary
   Möbius pushforward of Poisson harmonic measure to Haar measure.
 - `Complex.szegoProj`, `Complex.szegoProjBMOA`, `Complex.norm_szegoProjBMOA_le`:
   analytic Szegő projection $L^\infty(\mathbb{T}) \to \mathrm{BMOA}(\mathbb{D})$
-  (`\label{thm:szego-proj-bmoa}`).
+.
 - `Complex.exists_memLp_infty_of_Lp_one_dual`: isometric $L^\infty(\mathbb{T})$ representation
-  of `(Lp ℂ 1 AddCircle.haarAddCircle) →L[ℂ] ℂ` (`\label{prop:lp-one-dual-circle}`).
+  of `(Lp ℂ 1 AddCircle.haarAddCircle) →L[ℂ] ℂ`.
 - `Complex.littlewood_paley_pairing_eq`, `Complex.bmoaCarlesonMeasure`,
   `Complex.bmoaCarlesonSector`, `Complex.bmoaCarlesonMeasure_poissonEnergy_le`,
   `Complex.bmoaCarlesonMeasure_sector_le`: Littlewood–Paley pairing identity and Carleson
-  Poisson-energy / sector bounds (`\label{thm:bmoa-carleson-measure}`).
+  Poisson-energy / sector bounds.
 
 The Carleson embedding and universal Fefferman $H^1$–$\mathrm{BMOA}$ pairing inequality live in
 `PaperLib.Analysis.Complex.DiskSpace.BMOAFefferman`.
@@ -85,9 +85,9 @@ theorem tendsto_radSeq : Tendsto radSeq atTop (𝓝 (1 : ℝ)) := by
 
 /-- For `r ∈ [0, 1)` and `θ ∈ AddCircle 1`, `r * fourier 1 θ` lies in the open unit disk. -/
 theorem mul_fourier_mem_ball {r : ℝ} (hr : r ∈ Set.Ico (0 : ℝ) 1) (θ : AddCircle (1 : ℝ)) :
-    (r : ℂ) * fourier (1 : ℤ) θ ∈ ball (0 : ℂ) 1 := by
+    (r : ℂ) * AddCircle.fourier (1 : ℤ) θ ∈ ball (0 : ℂ) 1 := by
   rw [mem_ball_zero_iff, norm_mul, Complex.norm_real, Real.norm_of_nonneg hr.1,
-    fourier_apply, one_zsmul, Circle.norm_coe, mul_one]; exact hr.2
+    AddCircle.fourier_apply, one_zsmul, Circle.norm_coe, mul_one]; exact hr.2
 
 /-- Dilation `z ↦ f (ρ * z)` is differentiable on `ball 0 ρ⁻¹` for `ρ > 0`. -/
 theorem differentiableOn_dilate_inv {f : ℂ → ℂ} (hf : DifferentiableOn ℂ f (ball (0 : ℂ) 1))
@@ -125,7 +125,7 @@ private lemma harmonicOnNhd_comp_analytic {u : ℂ → ℝ} {φ : ℂ → ℂ} {
 
 private lemma radialL2MeanSq_comp_subordination {h ψ : ℂ → ℂ}
     (hh : DifferentiableOn ℂ h (ball (0 : ℂ) 1))
-    (hbdd : BddAbove (range fun r : Set.Ico (0 : ℝ) 1 ↦ radialL2MeanSq h r.1))
+    (hbdd : BddAbove (range fun r : Set.Ico (0 : ℝ) 1 ↦ radialL2MeanSq h r.val))
     (hψ : DifferentiableOn ℂ ψ (ball (0 : ℂ) 1))
     (hψ_map : MapsTo ψ (ball (0 : ℂ) 1) (ball (0 : ℂ) 1)) (hψ0 : ψ 0 = 0)
     {r : ℝ} (hr : r ∈ Set.Ico (0 : ℝ) 1) :
@@ -159,13 +159,14 @@ private lemma radialL2MeanSq_comp_subordination {h ψ : ℂ → ℂ}
           (Real.circleAverage_congr_sphere fun ζ hζ ↦ by
             rw [abs_one, mem_sphere_zero_iff_norm] at hζ; simp [poissonKernel_def, hζ])
       rw [hu0_eq, ← AddCircle.integral_haarAddCircle_comp_toCircle (T := 1)]
-      exact integral_congr_ae (Eventually.of_forall fun θ ↦ by simp [g, hs, fourier_apply])
+      exact integral_congr_ae
+          (Eventually.of_forall fun θ ↦ by simp [g, hs, AddCircle.fourier_apply])
     have hrad_le : radialL2MeanSq (fun z ↦ h ((s : ℂ) * ψ z)) r ≤
         Real.circleAverage (u ∘ ψ) 0 r := by
       rw [radialL2MeanSq_def, ← AddCircle.integral_haarAddCircle_comp_toCircle (T := 1)]
       refine integral_mono_of_nonneg (Eventually.of_forall fun _ ↦ sq_nonneg _)
         ((huψ_harm.continuousOn.comp_continuous
-          ((continuous_const.mul (continuous_subtype_val.comp AddCircle.continuous_toCircle)).add
+          ((continuous_const.mul (continuous_subtypeVal.comp AddCircle.continuous_toCircle)).add
             continuous_const) fun θ ↦ by
             change (r : ℂ) * (AddCircle.toCircle θ : ℂ) + 0 ∈ closedBall (0 : ℂ) |r|
             rw [add_zero, mem_closedBall_zero_iff, norm_mul, Complex.norm_real,
@@ -173,8 +174,9 @@ private lemma radialL2MeanSq_comp_subordination {h ψ : ℂ → ℂ}
               abs_of_nonneg hr.1]).integrable_of_hasCompactSupport
           (HasCompactSupport.of_compactSpace _))
         (Eventually.of_forall fun θ ↦ ?_)
-      simpa [g, hs, fourier_apply] using hg_le_u (ψ ((r : ℂ) * (AddCircle.toCircle θ : ℂ)))
-        (hψ_map (by simpa [fourier_apply] using mul_fourier_mem_ball hr θ))
+      simpa [g, hs, AddCircle.fourier_apply] using hg_le_u (ψ ((r : ℂ) *
+          (AddCircle.toCircle θ : ℂ)))
+        (hψ_map (by simpa [AddCircle.fourier_apply] using mul_fourier_mem_ball hr θ))
     have havg_u : Real.circleAverage (u ∘ ψ) 0 r = radialL2MeanSq h s := by
       simpa [hψ0, hu0] using huψ_harm.circleAverage_eq
     exact (hrad_le.trans_eq havg_u).trans
@@ -192,31 +194,31 @@ private lemma radialL2MeanSq_comp_subordination {h ψ : ℂ → ℂ}
     · exact ⟨0, zero_lt_one, by rw [Set.not_nonempty_iff_eq_empty.mp hne]; exact empty_subset _⟩
   obtain ⟨M, hM⟩ := (isCompact_closedBall (0 : ℂ) ρ).exists_bound_of_continuousOn
     (hh.continuousOn.mono (closedBall_subset_ball hρ1))
-  have hθ_mem : ∀ θ : AddCircle (1 : ℝ), ψ ((r : ℂ) * fourier (1 : ℤ) θ) ∈ K := fun θ ↦
-    ⟨(r : ℂ) * fourier (1 : ℤ) θ, by
+  have hθ_mem : ∀ θ : AddCircle (1 : ℝ), ψ ((r : ℂ) * AddCircle.fourier (1 : ℤ) θ) ∈ K := fun θ ↦
+    ⟨(r : ℂ) * AddCircle.fourier (1 : ℤ) θ, by
       rw [mem_closedBall_zero_iff, norm_mul, Complex.norm_real, Real.norm_of_nonneg hr.1,
-        fourier_apply, one_zsmul, Circle.norm_coe, mul_one], rfl⟩
+        AddCircle.fourier_apply, one_zsmul, Circle.norm_coe, mul_one], rfl⟩
   refine le_of_tendsto (tendsto_integral_of_dominated_convergence (bound := fun _ ↦ M ^ 2)
     (fun n ↦ ?_) (integrable_const _) (fun n ↦ Eventually.of_forall fun θ ↦ ?_)
     (Eventually.of_forall fun θ ↦ ?_))
     (Eventually.of_forall fun n ↦ hstep (radSeq n) (radSeq_pos n) (radSeq_lt_one n))
   · exact ((hh.continuousOn.comp_continuous (continuous_const.mul
-      (hψ.continuousOn.comp_continuous (continuous_const.mul (fourier (1 : ℤ)).continuous)
+      (hψ.continuousOn.comp_continuous (continuous_const.mul (AddCircle.fourier (1 : ℤ)).continuous)
         (mul_fourier_mem_ball hr))) fun θ ↦ by
-        change (radSeq n : ℂ) * ψ ((r : ℂ) * fourier (1 : ℤ) θ) ∈ ball (0 : ℂ) 1
+        change (radSeq n : ℂ) * ψ ((r : ℂ) * AddCircle.fourier (1 : ℤ) θ) ∈ ball (0 : ℂ) 1
         rw [mem_ball_zero_iff, norm_mul, Complex.norm_real, Real.norm_of_nonneg (radSeq_pos n).le]
         nlinarith [mem_closedBall_zero_iff.mp (hKρ (hθ_mem θ)), radSeq_lt_one n,
-          norm_nonneg (ψ ((r : ℂ) * fourier (1 : ℤ) θ))]).norm.pow 2).aestronglyMeasurable
+          norm_nonneg (ψ ((r : ℂ) * AddCircle.fourier (1 : ℤ) θ))]).norm.pow 2).aestronglyMeasurable
   · rw [Real.norm_of_nonneg (sq_nonneg _)]
     exact pow_le_pow_left₀ (norm_nonneg _) (hM _ (by
       rw [mem_closedBall_zero_iff, norm_mul, Complex.norm_real,
         Real.norm_of_nonneg (radSeq_pos n).le]
       nlinarith [mem_closedBall_zero_iff.mp (hKρ (hθ_mem θ)), radSeq_lt_one n,
-        norm_nonneg (ψ ((r : ℂ) * fourier (1 : ℤ) θ))])) 2
+        norm_nonneg (ψ ((r : ℂ) * AddCircle.fourier (1 : ℤ) θ))])) 2
   · exact ((hh.continuousOn.continuousAt
       (isOpen_ball.mem_nhds (hK_sub (hθ_mem θ)))).tendsto.comp (by
         simpa using ((Complex.continuous_ofReal.tendsto 1).comp tendsto_radSeq).mul_const
-          (ψ ((r : ℂ) * fourier (1 : ℤ) θ)))).norm.pow 2
+          (ψ ((r : ℂ) * AddCircle.fourier (1 : ℤ) θ)))).norm.pow 2
 
 private lemma radialL2MeanSq_dilate_mobius_le (f : DiskBMOASpace) {r : ℝ}
     (hr0 : 0 ≤ r) (hr1 : r ≤ 1) {a : ℂ} (ha : a ∈ ball (0 : ℂ) 1)
@@ -299,7 +301,7 @@ def mobiusCircle (a : ℂ) (θ : AddCircle (1 : ℝ)) : AddCircle (1 : ℝ) :=
 theorem measurable_mobiusCircle {a : ℂ} (ha : ‖a‖ < 1) : Measurable (mobiusCircle a) :=
   AddCircle.measurable_mk'.comp ((Complex.measurable_arg.comp
     ((continuousOn_mobiusInvolution_closedBall ha).comp_continuous
-      (continuous_subtype_val.comp AddCircle.continuous_toCircle) fun θ ↦ by
+      (continuous_subtypeVal.comp AddCircle.continuous_toCircle) fun θ ↦ by
         change (AddCircle.toCircle θ : ℂ) ∈ closedBall (0 : ℂ) 1
         simp [Circle.norm_coe]).measurable).div_const _)
 
@@ -317,8 +319,9 @@ theorem toCircle_mobiusCircle {a : ℂ} (ha : ‖a‖ < 1) (θ : AddCircle (1 : 
 
 /-- Fundamental Fourier mode composed with `mobiusCircle a`. -/
 theorem fourier_one_mobiusCircle {a : ℂ} (ha : ‖a‖ < 1) (θ : AddCircle (1 : ℝ)) :
-    fourier (1 : ℤ) (mobiusCircle a θ) = mobiusInvolution a (fourier (1 : ℤ) θ) := by
-  simpa [fourier_apply, one_zsmul] using toCircle_mobiusCircle ha θ
+    AddCircle.fourier (1 : ℤ) (mobiusCircle a θ) =
+        mobiusInvolution a (AddCircle.fourier (1 : ℤ) θ) := by
+  simpa [AddCircle.fourier_apply, one_zsmul] using toCircle_mobiusCircle ha θ
 
 /-- `mobiusCircle a` is an involution on `AddCircle (1 : ℝ)` when `‖a‖ < 1`. -/
 theorem mobiusCircle_involutive {a : ℂ} (ha : ‖a‖ < 1) (θ : AddCircle (1 : ℝ)) :
@@ -330,22 +333,23 @@ theorem mobiusCircle_involutive {a : ℂ} (ha : ‖a‖ < 1) (θ : AddCircle (1 
 private lemma integral_poissonKernel_mul_fourier_mobiusCircle {a : ℂ} (ha : a ∈ ball (0 : ℂ) 1)
     (n : ℤ) :
     ∫ θ : AddCircle (1 : ℝ),
-        poissonKernel 0 a (AddCircle.toCircle θ : ℂ) • fourier n (mobiusCircle a θ)
+        poissonKernel 0 a (AddCircle.toCircle θ : ℂ) • AddCircle.fourier n (mobiusCircle a θ)
         ∂AddCircle.haarAddCircle =
-      ∫ θ : AddCircle (1 : ℝ), fourier n θ ∂AddCircle.haarAddCircle := by
+      ∫ θ : AddCircle (1 : ℝ), AddCircle.fourier n θ ∂AddCircle.haarAddCircle := by
   have ha1 : ‖a‖ < 1 := mem_ball_zero_iff.mp ha
-  have hRHS : ∫ θ : AddCircle (1 : ℝ), fourier n θ ∂AddCircle.haarAddCircle =
+  have hRHS : ∫ θ : AddCircle (1 : ℝ), AddCircle.fourier n θ ∂AddCircle.haarAddCircle =
       if n = 0 then 1 else 0 := by
     by_cases hn : n = 0
-    · subst hn; simp [fourier_apply]
-    · have h0 : fourierCoeff (fun θ : AddCircle (1 : ℝ) ↦ fourier n θ) 0 =
-          ∫ θ : AddCircle (1 : ℝ), fourier n θ ∂AddCircle.haarAddCircle := by
-        simp [fourierCoeff, fourier_apply]
-      rw [← h0, fourierCoeff_fourier]; simp [hn, Ne.symm hn]
+    · subst hn; simp [AddCircle.fourier_apply]
+    · have h0 : AddCircle.fourierCoeff (fun θ : AddCircle (1 : ℝ) ↦ AddCircle.fourier n θ) 0 =
+          ∫ θ : AddCircle (1 : ℝ), AddCircle.fourier n θ ∂AddCircle.haarAddCircle := by
+        simp [AddCircle.fourierCoeff, AddCircle.fourier_apply]
+      rw [← h0, AddCircle.fourierCoeff_fourier]; simp [hn, Ne.symm hn]
   rw [hRHS]
   have hnat : ∀ k : ℕ,
       ∫ θ : AddCircle (1 : ℝ),
-          poissonKernel 0 a (AddCircle.toCircle θ : ℂ) • fourier (k : ℤ) (mobiusCircle a θ)
+          poissonKernel 0 a (AddCircle.toCircle θ : ℂ) • AddCircle.fourier (k : ℤ)
+              (mobiusCircle a θ)
           ∂AddCircle.haarAddCircle = if k = 0 then 1 else 0 := fun k ↦ by
     obtain ⟨R₀, hR₀, hden⟩ : ∃ R₀ : ℝ, 1 < R₀ ∧ ∀ z ∈ ball (0 : ℂ) R₀, 1 - star a * z ≠ 0 := by
       by_cases ha0 : a = 0
@@ -366,13 +370,14 @@ private lemma integral_poissonKernel_mul_fourier_mobiusCircle {a : ℂ} (ha : a 
     have hP := holomorphic_eq_circleAverage_poissonKernel_smul hR₀ hdiff ha
     rw [mobiusInvolution_self, ← AddCircle.integral_haarAddCircle_comp_toCircle (T := 1)] at hP
     rw [show (∫ θ : AddCircle (1 : ℝ),
-          poissonKernel 0 a (AddCircle.toCircle θ : ℂ) • fourier (k : ℤ) (mobiusCircle a θ)
+          poissonKernel 0 a (AddCircle.toCircle θ : ℂ) • AddCircle.fourier (k : ℤ)
+              (mobiusCircle a θ)
           ∂AddCircle.haarAddCircle) =
         ∫ θ : AddCircle (1 : ℝ), poissonKernel 0 a (AddCircle.toCircle θ : ℂ) •
           mobiusInvolution a (AddCircle.toCircle θ : ℂ) ^ k ∂AddCircle.haarAddCircle from
       integral_congr_ae (Eventually.of_forall fun θ ↦ by
         dsimp only; congr 1
-        rw [fourier_apply, natCast_zsmul, AddCircle.toCircle_nsmul, Circle.coe_pow,
+        rw [AddCircle.fourier_apply, natCast_zsmul, AddCircle.toCircle_nsmul, Circle.coe_pow,
           toCircle_mobiusCircle ha1]),
       show (∫ θ : AddCircle (1 : ℝ), poissonKernel 0 a (AddCircle.toCircle θ : ℂ) •
           mobiusInvolution a (AddCircle.toCircle θ : ℂ) ^ k ∂AddCircle.haarAddCircle) =
@@ -383,14 +388,15 @@ private lemma integral_poissonKernel_mul_fourier_mobiusCircle {a : ℂ} (ha : a 
   | negSucc k =>
     simp only [show (Int.negSucc k : ℤ) ≠ 0 by omega, ↓reduceIte]
     rw [show ∫ θ : AddCircle (1 : ℝ), poissonKernel 0 a (AddCircle.toCircle θ : ℂ) •
-          fourier (Int.negSucc k) (mobiusCircle a θ) ∂AddCircle.haarAddCircle =
+          AddCircle.fourier (Int.negSucc k) (mobiusCircle a θ) ∂AddCircle.haarAddCircle =
         conj (∫ θ : AddCircle (1 : ℝ), poissonKernel 0 a (AddCircle.toCircle θ : ℂ) •
-          fourier ((k + 1 : ℕ) : ℤ) (mobiusCircle a θ) ∂AddCircle.haarAddCircle) by
+          AddCircle.fourier ((k + 1 : ℕ) : ℤ) (mobiusCircle a θ) ∂AddCircle.haarAddCircle) by
       rw [← integral_conj]
       exact integral_congr_ae (Eventually.of_forall fun θ ↦ by
         dsimp only
-        rw [Complex.real_smul, Complex.real_smul, map_mul, Complex.conj_ofReal, fourier_apply,
-          fourier_apply, show Int.negSucc k = -((k + 1 : ℕ) : ℤ) from rfl, neg_zsmul,
+        rw [Complex.real_smul, Complex.real_smul, map_mul, Complex.conj_ofReal,
+          AddCircle.fourier_apply, AddCircle.fourier_apply,
+          show Int.negSucc k = -((k + 1 : ℕ) : ℤ) from rfl, neg_zsmul,
           AddCircle.toCircle_neg, Circle.coe_inv_eq_conj]), hnat (k + 1)]
     simp
 
@@ -408,7 +414,7 @@ theorem map_mobiusCircle_withDensity_poissonKernel {a : ℂ} (ha : a ∈ ball (0
   have hw_cont : Continuous w :=
     (TauCeti.continuousOn_poissonKernel (Set.disjoint_right.mp
       (by simpa [abs_one] using sphere_disjoint_ball) ha)).comp_continuous
-      (continuous_subtype_val.comp AddCircle.continuous_toCircle) fun θ ↦ by
+      (continuous_subtypeVal.comp AddCircle.continuous_toCircle) fun θ ↦ by
         rw [mem_sphere_zero_iff_norm]; exact Circle.norm_coe _
   let μ : Measure (AddCircle (1 : ℝ)) :=
     (AddCircle.haarAddCircle.withDensity (fun θ ↦ ENNReal.ofReal (w θ))).map (mobiusCircle a)
@@ -432,17 +438,18 @@ theorem map_mobiusCircle_withDensity_poissonKernel {a : ℂ} (ha : a ∈ ball (0
           (by simp [Measure.real, mul_comm]))
   have hΦ_eq : mkCLM μ = mkCLM AddCircle.haarAddCircle := by
     refine ContinuousLinearMap.ext_on (Submodule.dense_iff_topologicalClosure_eq_top.mpr
-      (span_fourier_closure_eq_top (T := (1 : ℝ)))) ?_
+      (AddCircle.span_fourier_closure_eq_top (T := (1 : ℝ)))) ?_
     rintro _ ⟨n, rfl⟩
-    change ∫ θ, fourier n θ ∂μ = ∫ θ, fourier n θ ∂AddCircle.haarAddCircle
+    change ∫ θ, AddCircle.fourier n θ ∂μ = ∫ θ, AddCircle.fourier n θ ∂AddCircle.haarAddCircle
     rw [integral_map (measurable_mobiusCircle ha1).aemeasurable
-      (fourier n).continuous.aestronglyMeasurable,
+      (AddCircle.fourier n).continuous.aestronglyMeasurable,
       integral_withDensity_eq_integral_toReal_smul hw_cont.measurable.ennreal_ofReal
         (Eventually.of_forall fun _ ↦ ENNReal.ofReal_lt_top),
       show (∫ θ : AddCircle (1 : ℝ),
-            (ENNReal.ofReal (w θ)).toReal • fourier n (mobiusCircle a θ) ∂AddCircle.haarAddCircle) =
+            (ENNReal.ofReal (w θ)).toReal • AddCircle.fourier n
+                (mobiusCircle a θ) ∂AddCircle.haarAddCircle) =
           ∫ θ : AddCircle (1 : ℝ),
-            poissonKernel 0 a (AddCircle.toCircle θ : ℂ) • fourier n (mobiusCircle a θ)
+            poissonKernel 0 a (AddCircle.toCircle θ : ℂ) • AddCircle.fourier n (mobiusCircle a θ)
             ∂AddCircle.haarAddCircle from
         integral_congr_ae (Eventually.of_forall fun θ ↦ by
           dsimp only [w]; rw [ENNReal.toReal_ofReal (hw_nn θ)])]
@@ -469,7 +476,7 @@ private lemma eLpNorm_infty_comp_mobiusCircle_le {ψ : AddCircle (1 : ℝ) → �
   have hw_meas : Measurable w :=
     ((TauCeti.continuousOn_poissonKernel (Set.disjoint_right.mp
       (by simpa [abs_one] using sphere_disjoint_ball) ha)).comp_continuous
-      (continuous_subtype_val.comp AddCircle.continuous_toCircle) fun θ ↦ by
+      (continuous_subtypeVal.comp AddCircle.continuous_toCircle) fun θ ↦ by
         rw [mem_sphere_zero_iff_norm]; exact Circle.norm_coe _).measurable.ennreal_ofReal
   have hqmp : QuasiMeasurePreserving (mobiusCircle a)
       AddCircle.haarAddCircle AddCircle.haarAddCircle := by
@@ -501,14 +508,14 @@ def szegoProj (ψ : AddCircle (1 : ℝ) → ℂ) (z : ℂ) : ℂ := by
   classical exact
     if z ∈ ball (0 : ℂ) 1 then
       (∫ θ : AddCircle (1 : ℝ),
-        ψ θ * (1 - z * star (fourier (1 : ℤ) θ))⁻¹ ∂AddCircle.haarAddCircle)
+        ψ θ * (1 - z * star (AddCircle.fourier (1 : ℤ) θ))⁻¹ ∂AddCircle.haarAddCircle)
     else 0
 
 /-- Pointwise evaluation formula for `szegoProj ψ` inside `ball 0 1`. -/
 theorem szegoProj_apply_of_mem (ψ : AddCircle (1 : ℝ) → ℂ) {z : ℂ} (hz : z ∈ ball (0 : ℂ) 1) :
     szegoProj ψ z =
       ∫ θ : AddCircle (1 : ℝ),
-        ψ θ * (1 - z * star (fourier (1 : ℤ) θ))⁻¹ ∂AddCircle.haarAddCircle := by
+        ψ θ * (1 - z * star (AddCircle.fourier (1 : ℤ) θ))⁻¹ ∂AddCircle.haarAddCircle := by
   classical simp [szegoProj, hz]
 
 @[simp, grind =] theorem szegoProj_apply_of_notMem (ψ : AddCircle (1 : ℝ) → ℂ) {z : ℂ}
@@ -529,53 +536,59 @@ theorem szegoProj_eq_diskFunction_orthogonalProjection {ψ : AddCircle (1 : ℝ)
         (TauCeti.hardySubmodule.orthogonalProjectionOnto (hψ.toLp ψ)) z := by
   rw [szegoProj_apply_of_mem ψ hz, TauCeti.HardySpace.diskFunction_def]
   have hcoeff : ∀ n : ℕ,
-      fourierCoeff ((TauCeti.hardySubmodule.orthogonalProjectionOnto (hψ.toLp ψ) :
+      AddCircle.fourierCoeff ((TauCeti.hardySubmodule.orthogonalProjectionOnto (hψ.toLp ψ) :
         Lp ℂ 2 (AddCircle.haarAddCircle (T := 1)))) n =
-      ∫ θ : AddCircle (1 : ℝ), ψ θ * (star (fourier (1 : ℤ) θ)) ^ n ∂AddCircle.haarAddCircle :=
+      ∫ θ : AddCircle (1 : ℝ), ψ θ * (star (AddCircle.fourier
+          (1 : ℤ) θ)) ^ n ∂AddCircle.haarAddCircle :=
     fun n ↦ by
-      rw [← TauCeti.hardyBasis_repr, TauCeti.hardyBasis_repr_orthogonalProjectionOnto, fourierCoeff]
+      rw [← TauCeti.hardyBasis_repr, TauCeti.hardyBasis_repr_orthogonalProjectionOnto,
+        AddCircle.fourierCoeff]
       exact integral_congr_ae (hψ.coeFn_toLp.mono fun θ hθ ↦ by
         dsimp only
-        rw [hθ, smul_eq_mul, fourier_apply, fourier_apply, one_zsmul, neg_zsmul, natCast_zsmul,
-          AddCircle.toCircle_neg, AddCircle.toCircle_nsmul, Circle.coe_inv_eq_conj, Circle.coe_pow,
-          map_pow, mul_comm]; rfl)
+        rw [hθ, smul_eq_mul, AddCircle.fourier_apply, AddCircle.fourier_apply, one_zsmul, neg_zsmul,
+          natCast_zsmul, AddCircle.toCircle_neg, AddCircle.toCircle_nsmul, Circle.coe_inv_eq_conj,
+          Circle.coe_pow, map_pow, mul_comm]; rfl)
   simp_rw [hcoeff]
   have hz1 : ‖z‖ < 1 := mem_ball_zero_iff.mp hz
   have hgeom : ∀ θ : AddCircle (1 : ℝ),
-      HasSum (fun n : ℕ ↦ (z * star (fourier (1 : ℤ) θ)) ^ n)
-        (1 - z * star (fourier (1 : ℤ) θ))⁻¹ := fun θ ↦
+      HasSum (fun n : ℕ ↦ (z * star (AddCircle.fourier (1 : ℤ) θ)) ^ n)
+        (1 - z * star (AddCircle.fourier (1 : ℤ) θ))⁻¹ := fun θ ↦
     hasSum_geometric_of_norm_lt_one (by
-      rw [norm_mul, norm_star, fourier_apply, one_zsmul, Circle.norm_coe, mul_one]; exact hz1)
+      rw [norm_mul, norm_star, AddCircle.fourier_apply, one_zsmul, Circle.norm_coe, mul_one]
+      exact hz1)
   have hF_int : ∀ n : ℕ, Integrable
-      (fun θ : AddCircle (1 : ℝ) ↦ ψ θ * (star (fourier (1 : ℤ) θ)) ^ n * z ^ n)
+      (fun θ : AddCircle (1 : ℝ) ↦ ψ θ * (star (AddCircle.fourier (1 : ℤ) θ)) ^ n * z ^ n)
       AddCircle.haarAddCircle := fun n ↦
     ((hψ.integrable one_le_two).norm.mul_const (‖z‖ ^ n)).mono'
       ((hψ.aestronglyMeasurable.mul
-        ((continuous_star.comp (fourier (1 : ℤ)).continuous).pow n).aestronglyMeasurable).mul
+        ((continuous_star.comp
+          (AddCircle.fourier (1 : ℤ)).continuous).pow n).aestronglyMeasurable).mul
         aestronglyMeasurable_const)
       (Eventually.of_forall fun θ ↦ by
-        rw [norm_mul, norm_mul, norm_pow, norm_pow, norm_star, fourier_apply, one_zsmul,
+        rw [norm_mul, norm_mul, norm_pow, norm_pow, norm_star, AddCircle.fourier_apply, one_zsmul,
           Circle.norm_coe, one_pow, mul_one])
   have hsum_int : Summable (fun n : ℕ ↦
-      ∫ θ : AddCircle (1 : ℝ), ‖ψ θ * (star (fourier (1 : ℤ) θ)) ^ n * z ^ n‖
+      ∫ θ : AddCircle (1 : ℝ), ‖ψ θ * (star (AddCircle.fourier (1 : ℤ) θ)) ^ n * z ^ n‖
         ∂AddCircle.haarAddCircle) := by
-    have hnorm : ∀ n : ℕ, ∫ θ : AddCircle (1 : ℝ), ‖ψ θ * (star (fourier (1 : ℤ) θ)) ^ n * z ^ n‖
-        ∂AddCircle.haarAddCircle = (∫ θ, ‖ψ θ‖ ∂AddCircle.haarAddCircle) * ‖z‖ ^ n := fun n ↦ by
+    have hnorm : ∀ n : ℕ, ∫ θ : AddCircle (1 : ℝ),
+        ‖ψ θ * (star (AddCircle.fourier (1 : ℤ) θ)) ^ n * z ^ n‖ ∂AddCircle.haarAddCircle =
+        (∫ θ, ‖ψ θ‖ ∂AddCircle.haarAddCircle) * ‖z‖ ^ n := fun n ↦ by
       rw [← integral_mul_const]
       exact integral_congr_ae (Eventually.of_forall fun θ ↦ by
         dsimp only
-        rw [norm_mul, norm_mul, norm_pow, norm_pow, norm_star, fourier_apply, one_zsmul,
+        rw [norm_mul, norm_mul, norm_pow, norm_pow, norm_star, AddCircle.fourier_apply, one_zsmul,
           Circle.norm_coe, one_pow, mul_one])
     simp_rw [hnorm]; exact (summable_geometric_of_lt_one (norm_nonneg z) hz1).mul_left _
   calc ∫ θ : AddCircle (1 : ℝ),
-          ψ θ * (1 - z * star (fourier (1 : ℤ) θ))⁻¹ ∂AddCircle.haarAddCircle
+          ψ θ * (1 - z * star (AddCircle.fourier (1 : ℤ) θ))⁻¹ ∂AddCircle.haarAddCircle
       = ∫ θ : AddCircle (1 : ℝ),
-          ∑' n : ℕ, ψ θ * (star (fourier (1 : ℤ) θ)) ^ n * z ^ n ∂AddCircle.haarAddCircle :=
+          ∑' n : ℕ, ψ θ * (star (AddCircle.fourier (1 : ℤ) θ)) ^ n * z ^ n
+            ∂AddCircle.haarAddCircle :=
         integral_congr_ae (Eventually.of_forall fun θ ↦ by
           dsimp only; rw [← ((hgeom θ).mul_left (ψ θ)).tsum_eq]
           exact tsum_congr fun n ↦ by rw [mul_pow]; ring)
     _ = ∑' n : ℕ, (∫ θ : AddCircle (1 : ℝ),
-          ψ θ * (star (fourier (1 : ℤ) θ)) ^ n ∂AddCircle.haarAddCircle) * z ^ n := by
+          ψ θ * (star (AddCircle.fourier (1 : ℤ) θ)) ^ n ∂AddCircle.haarAddCircle) * z ^ n := by
         rw [← (hasSum_integral_of_summable_integral_norm hF_int hsum_int).tsum_eq]
         exact tsum_congr fun n ↦ integral_mul_const _ _
 
@@ -659,16 +672,18 @@ theorem szegoProj_mobius_sub_eq {ψ : AddCircle (1 : ℝ) → ℂ}
   have hψc : MemLp (ψ ∘ mobiusCircle a) ∞ AddCircle.haarAddCircle :=
     (eLpNorm_infty_comp_mobiusCircle_le hψ ha).1
   have hker_cont : ∀ {w : ℂ}, w ∈ ball (0 : ℂ) 1 →
-      Continuous (fun θ : AddCircle (1 : ℝ) ↦ (1 - w * star (fourier (1 : ℤ) θ))⁻¹) := fun {w} hw ↦
+      Continuous (fun θ : AddCircle (1 : ℝ) ↦ (1 - w * star (AddCircle.fourier (1 : ℤ) θ))⁻¹) :=
+          fun {w} hw ↦
     (continuous_const.sub (continuous_const.mul
-      (continuous_star.comp (fourier (1 : ℤ)).continuous))).inv₀ fun θ h0 ↦ by
-        change 1 - w * star (fourier (1 : ℤ) θ) = 0 at h0
-        have h1 : ‖w * star (fourier (1 : ℤ) θ)‖ = 1 := by rw [(sub_eq_zero.mp h0).symm, norm_one]
-        rw [norm_mul, norm_star, fourier_apply, one_zsmul, Circle.norm_coe, mul_one] at h1
+      (continuous_star.comp (AddCircle.fourier (1 : ℤ)).continuous))).inv₀ fun θ h0 ↦ by
+        change 1 - w * star (AddCircle.fourier (1 : ℤ) θ) = 0 at h0
+        have h1 : ‖w * star (AddCircle.fourier (1 : ℤ) θ)‖ = 1 := by
+            rw [(sub_eq_zero.mp h0).symm, norm_one]
+        rw [norm_mul, norm_star, AddCircle.fourier_apply, one_zsmul, Circle.norm_coe, mul_one] at h1
         linarith [mem_ball_zero_iff.mp hw]
   have hint_ker : ∀ {g : AddCircle (1 : ℝ) → ℂ}, Integrable g AddCircle.haarAddCircle →
       ∀ {w : ℂ}, w ∈ ball (0 : ℂ) 1 →
-      Integrable (fun θ : AddCircle (1 : ℝ) ↦ g θ * (1 - w * star (fourier (1 : ℤ) θ))⁻¹)
+      Integrable (fun θ : AddCircle (1 : ℝ) ↦ g θ * (1 - w * star (AddCircle.fourier (1 : ℤ) θ))⁻¹)
         AddCircle.haarAddCircle := fun {g} hg {w} hw ↦ by
     obtain ⟨B, hB⟩ := isCompact_univ.exists_bound_of_continuousOn (hker_cont hw).continuousOn
     exact (hg.norm.mul_const B).mono'
@@ -685,10 +700,10 @@ theorem szegoProj_mobius_sub_eq {ψ : AddCircle (1 : ℝ) → ℂ}
   have hw_cont : Continuous w :=
     (TauCeti.continuousOn_poissonKernel (Set.disjoint_right.mp
       (by simpa [abs_one] using sphere_disjoint_ball) ha)).comp_continuous
-      (continuous_subtype_val.comp AddCircle.continuous_toCircle) fun θ ↦ by
+      (continuous_subtypeVal.comp AddCircle.continuous_toCircle) fun θ ↦ by
         rw [mem_sphere_zero_iff_norm]; exact Circle.norm_coe _
   let F : AddCircle (1 : ℝ) → ℂ := fun θ ↦
-    ψ (mobiusCircle a θ) * ((1 - z * star (fourier (1 : ℤ) θ))⁻¹ - 1)
+    ψ (mobiusCircle a θ) * ((1 - z * star (AddCircle.fourier (1 : ℤ) θ))⁻¹ - 1)
   have hF_meas : AEStronglyMeasurable F AddCircle.haarAddCircle :=
     hψc.aestronglyMeasurable.mul ((hker_cont hz).sub continuous_const).aestronglyMeasurable
   have hmap := map_mobiusCircle_withDensity_poissonKernel ha
@@ -703,18 +718,19 @@ theorem szegoProj_mobius_sub_eq {ψ : AddCircle (1 : ℝ) → ℂ}
     exact integral_congr_ae (Eventually.of_forall fun θ ↦ by
       dsimp only; rw [ENNReal.toReal_ofReal (hw_nn θ)])
   calc ∫ θ : AddCircle (1 : ℝ),
-        (ψ θ * (1 - mobiusInvolution a z * star (fourier (1 : ℤ) θ))⁻¹ -
-          ψ θ * (1 - a * star (fourier (1 : ℤ) θ))⁻¹) ∂AddCircle.haarAddCircle
+        (ψ θ * (1 - mobiusInvolution a z * star (AddCircle.fourier (1 : ℤ) θ))⁻¹ -
+          ψ θ * (1 - a * star (AddCircle.fourier (1 : ℤ) θ))⁻¹) ∂AddCircle.haarAddCircle
       = ∫ θ : AddCircle (1 : ℝ), w θ • F (mobiusCircle a θ) ∂AddCircle.haarAddCircle :=
         integral_congr_ae (Eventually.of_forall fun θ ↦ by
-          have hζ : ‖fourier (1 : ℤ) θ‖ = 1 := by rw [fourier_apply, one_zsmul, Circle.norm_coe]
+          have hζ : ‖AddCircle.fourier (1 : ℤ) θ‖ = 1 := by
+              rw [AddCircle.fourier_apply, one_zsmul, Circle.norm_coe]
           dsimp only [F, w]
           rw [mobiusCircle_involutive ha1, fourier_one_mobiusCircle ha1, Complex.real_smul,
             ← mul_sub, cauchyKernel_mobius_identity ha1 hz1 hζ]
-          simp only [fourier_apply, one_zsmul]; ring)
+          simp only [AddCircle.fourier_apply, one_zsmul]; ring)
     _ = ∫ θ : AddCircle (1 : ℝ), F θ ∂AddCircle.haarAddCircle := hchange.symm
     _ = ∫ θ : AddCircle (1 : ℝ),
-          ((ψ ∘ mobiusCircle a) θ * (1 - z * star (fourier (1 : ℤ) θ))⁻¹ -
+          ((ψ ∘ mobiusCircle a) θ * (1 - z * star (AddCircle.fourier (1 : ℤ) θ))⁻¹ -
             (ψ ∘ mobiusCircle a) θ) ∂AddCircle.haarAddCircle :=
         integral_congr_ae (Eventually.of_forall fun θ ↦ by simp [F, mul_sub])
 
@@ -730,7 +746,7 @@ private lemma radialL2MeanSq_szegoProj_mobius_sub_le {ψ : AddCircle (1 : ℝ) �
     xc.differentiableOn_diskFunction.congr
       fun z hz ↦ szegoProj_eq_diskFunction_orthogonalProjection hψc2 hz
   have hbdd_c : BddAbove (range fun ρ : Set.Ico (0 : ℝ) 1 ↦
-      radialL2MeanSq (szegoProj (ψ ∘ mobiusCircle a)) ρ.1) := by
+      radialL2MeanSq (szegoProj (ψ ∘ mobiusCircle a)) ρ.val) := by
     obtain ⟨M, hM⟩ := bddAbove_radialL2MeanSq_diskFunction xc
     refine ⟨M, ?_⟩; rintro _ ⟨⟨ρ, hρ⟩, rfl⟩
     change radialL2MeanSq (szegoProj (ψ ∘ mobiusCircle a)) ρ ≤ M
@@ -741,7 +757,7 @@ private lemma radialL2MeanSq_szegoProj_mobius_sub_le {ψ : AddCircle (1 : ℝ) �
     exact hM ⟨⟨ρ, hρ⟩, rfl⟩
   have hbdd_sub : BddAbove (range fun ρ : Set.Ico (0 : ℝ) 1 ↦
       radialL2MeanSq (fun z ↦ szegoProj (ψ ∘ mobiusCircle a) z -
-        szegoProj (ψ ∘ mobiusCircle a) 0) ρ.1) := by
+        szegoProj (ψ ∘ mobiusCircle a) 0) ρ.val) := by
     obtain ⟨M, hM⟩ := hbdd_c
     refine ⟨2 * M + 2 * ‖szegoProj (ψ ∘ mobiusCircle a) 0‖ ^ 2, ?_⟩
     rintro _ ⟨⟨ρ, hρ⟩, rfl⟩
@@ -827,8 +843,10 @@ theorem exists_memLp_infty_of_Lp_one_dual
       (eLpNorm ψ ∞ AddCircle.haarAddCircle).toReal ≤ ‖Λ‖ ∧
       ∀ f : Lp ℂ 1 (AddCircle.haarAddCircle (T := 1)),
         Λ f = ∫ θ : AddCircle (1 : ℝ), ψ θ * f θ ∂AddCircle.haarAddCircle := by
-  let g := (MeasureTheory.Lp.dualOneEquiv ℂ (AddCircle.haarAddCircle (T := 1))).symm Λ
-  refine ⟨g, Lp.memLp g, ?_, fun f ↦ (MeasureTheory.Lp.integral_dualOneEquiv_symm_mul Λ f).symm⟩
+  let g := (MeasureTheory.Lp.dualEquiv ℂ (AddCircle.haarAddCircle (T := 1)) ∞ 1
+    ENNReal.one_ne_top).symm Λ
+  refine ⟨g, Lp.memLp g, ?_, fun f ↦
+    (MeasureTheory.Lp.integral_dualEquiv_symm_mul (p := ∞) (q := 1) ENNReal.one_ne_top Λ f).symm⟩
   rw [← Lp.norm_def, LinearIsometryEquiv.norm_map]
 
 end SzegoAndDual
@@ -843,7 +861,8 @@ section LittlewoodPaleyCarleson
 theorem littlewood_paley_pairing_eq {f g : ℂ → ℂ} {R : ℝ} (hR : 1 < R)
     (hf : DifferentiableOn ℂ f (ball (0 : ℂ) R)) (hg : DifferentiableOn ℂ g (ball (0 : ℂ) R)) :
     (∫ θ : AddCircle (1 : ℝ),
-        star (f (fourier (1 : ℤ) θ)) * g (fourier (1 : ℤ) θ) ∂AddCircle.haarAddCircle) =
+        star (f (AddCircle.fourier (1 : ℤ) θ)) * g (AddCircle.fourier
+            (1 : ℤ) θ) ∂AddCircle.haarAddCircle) =
       star (f 0) * g 0 +
         ((2 / π : ℝ) : ℂ) *
           ∫ z in ball (0 : ℂ) 1, star (deriv f z) * deriv g z * (Real.log (1 / ‖z‖) : ℂ) := by
@@ -884,9 +903,10 @@ theorem littlewood_paley_pairing_eq {f g : ℂ → ℂ} {R : ℝ} (hR : 1 < R)
     rw [hlap z (ball_subset_ball hR.le hz), Complex.real_smul]; ring
   have havg : Real.circleAverage u 0 1 =
       ∫ θ : AddCircle (1 : ℝ),
-        star (f (fourier (1 : ℤ) θ)) * g (fourier (1 : ℤ) θ) ∂AddCircle.haarAddCircle := by
+        star (f (AddCircle.fourier (1 : ℤ) θ)) * g (AddCircle.fourier
+            (1 : ℤ) θ) ∂AddCircle.haarAddCircle := by
     rw [← AddCircle.integral_haarAddCircle_comp_toCircle (T := 1)]
-    exact integral_congr_ae (Eventually.of_forall fun θ ↦ by simp [u, fourier_apply])
+    exact integral_congr_ae (Eventually.of_forall fun θ ↦ by simp [u, AddCircle.fourier_apply])
   rw [hlhs, havg, Complex.real_smul] at hgreen
   have hpi : ((2 * π : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.two_pi_pos.ne'
   refine eq_add_of_sub_eq' ?_
@@ -925,7 +945,8 @@ private lemma bmoaCarleson_poissonEnergy_holo {g : ℂ → ℂ} {R C : ℝ} (hR 
     (hg : DifferentiableOn ℂ g (ball (0 : ℂ) R))
     (hmean : ∀ a ∈ ball (0 : ℂ) 1,
       (∫ θ : AddCircle (1 : ℝ),
-        ‖g (mobiusInvolution a (fourier (1 : ℤ) θ)) - g a‖ ^ 2 ∂AddCircle.haarAddCircle) ≤ C ^ 2)
+        ‖g (mobiusInvolution a (AddCircle.fourier (1 : ℤ) θ)) -
+            g a‖ ^ 2 ∂AddCircle.haarAddCircle) ≤ C ^ 2)
     {z₀ : ℂ} (hz₀ : z₀ ∈ ball (0 : ℂ) 1) :
     (∫⁻ w in ball (0 : ℂ) 1,
         ENNReal.ofReal (‖deriv g w‖ ^ 2 * (1 - ‖w‖ ^ 2) *
@@ -970,11 +991,13 @@ private lemma bmoaCarleson_poissonEnergy_holo {g : ℂ → ℂ} {R C : ℝ} (hR 
     simp only [smul_eq_mul]; ring
   have hlp := congrArg Complex.re (littlewood_paley_pairing_eq hR' hh_diff hh_diff)
   have hlhs_re : (∫ θ : AddCircle (1 : ℝ),
-      star (h (fourier (1 : ℤ) θ)) * h (fourier (1 : ℤ) θ) ∂AddCircle.haarAddCircle).re =
-      ∫ θ : AddCircle (1 : ℝ), ‖h (fourier (1 : ℤ) θ)‖ ^ 2 ∂AddCircle.haarAddCircle := by
+      star (h (AddCircle.fourier (1 : ℤ) θ)) * h (AddCircle.fourier
+          (1 : ℤ) θ) ∂AddCircle.haarAddCircle).re =
+      ∫ θ : AddCircle (1 : ℝ), ‖h (AddCircle.fourier (1 : ℤ) θ)‖ ^ 2 ∂AddCircle.haarAddCircle := by
     have h1 : ∫ θ : AddCircle (1 : ℝ),
-        star (h (fourier (1 : ℤ) θ)) * h (fourier (1 : ℤ) θ) ∂AddCircle.haarAddCircle =
-        ∫ θ : AddCircle (1 : ℝ), ((‖h (fourier (1 : ℤ) θ)‖ ^ 2 : ℝ) : ℂ)
+        star (h (AddCircle.fourier (1 : ℤ) θ)) * h (AddCircle.fourier
+            (1 : ℤ) θ) ∂AddCircle.haarAddCircle =
+        ∫ θ : AddCircle (1 : ℝ), ((‖h (AddCircle.fourier (1 : ℤ) θ)‖ ^ 2 : ℝ) : ℂ)
           ∂AddCircle.haarAddCircle :=
       integral_congr_ae (Eventually.of_forall fun θ ↦ by
         dsimp only
@@ -1005,9 +1028,10 @@ private lemma bmoaCarleson_poissonEnergy_holo {g : ℂ → ℂ} {R C : ℝ} (hR 
         rw [Real.log_pow, one_div, Real.log_inv]; push_cast; ring
       exact mul_le_mul_of_nonneg_left (by linarith) (sq_nonneg _)
     have h2log : (∫ u in ball (0 : ℂ) 1, ‖deriv h u‖ ^ 2 * (2 * Real.log (1 / ‖u‖))) =
-        π * ∫ θ : AddCircle (1 : ℝ), ‖h (fourier (1 : ℤ) θ)‖ ^ 2 ∂AddCircle.haarAddCircle := by
+        π * ∫ θ : AddCircle (1 : ℝ), ‖h (AddCircle.fourier
+            (1 : ℤ) θ)‖ ^ 2 ∂AddCircle.haarAddCircle := by
       have hmul : π * (∫ θ : AddCircle (1 : ℝ),
-          ‖h (fourier (1 : ℤ) θ)‖ ^ 2 ∂AddCircle.haarAddCircle) =
+          ‖h (AddCircle.fourier (1 : ℤ) θ)‖ ^ 2 ∂AddCircle.haarAddCircle) =
           π * ((1 / π) * ∫ u in ball (0 : ℂ) 1, ‖deriv h u‖ ^ 2 * (2 * Real.log (1 / ‖u‖))) :=
         congrArg (π * ·) hlp
       rwa [← mul_assoc, mul_one_div_cancel Real.pi_ne_zero, one_mul, eq_comm] at hmul
@@ -1075,20 +1099,22 @@ theorem bmoaCarlesonMeasure_poissonEnergy_dilate_le (f : DiskBMOASpace) {ρ : �
     (fun n ↦ ?_) (integrable_const M) (fun n ↦ Eventually.of_forall fun θ ↦ ?_)
     (Eventually.of_forall fun θ ↦ ?_)) (Eventually.of_forall fun n ↦
     radialL2MeanSq_dilate_mobius_le f hρ0.le hρ1.le ha (radSeq_mem_Ico n))
-  · exact (hcont.comp_continuous (continuous_const.mul (fourier (1 : ℤ)).continuous) fun θ ↦
+  · exact (hcont.comp_continuous (continuous_const.mul (AddCircle.fourier
+      (1 : ℤ)).continuous) fun θ ↦
       ball_subset_closedBall (mul_fourier_mem_ball (radSeq_mem_Ico n) θ)).aestronglyMeasurable
   · exact hM _ (ball_subset_closedBall (mul_fourier_mem_ball (radSeq_mem_Ico n) θ))
-  · have hlim_z : Tendsto (fun n ↦ (radSeq n : ℂ) * fourier (1 : ℤ) θ) atTop
-        (𝓝 (fourier (1 : ℤ) θ)) := by
+  · have hlim_z : Tendsto (fun n ↦ (radSeq n : ℂ) * AddCircle.fourier (1 : ℤ) θ) atTop
+        (𝓝 (AddCircle.fourier (1 : ℤ) θ)) := by
       simpa using ((Complex.continuous_ofReal.tendsto 1).comp tendsto_radSeq).mul_const
-        (fourier (1 : ℤ) θ)
-    have hpt : Tendsto (fun n ↦ (radSeq n : ℂ) * fourier (1 : ℤ) θ) atTop
-        (nhdsWithin (fourier (1 : ℤ) θ) (closedBall (0 : ℂ) 1)) :=
+        (AddCircle.fourier (1 : ℤ) θ)
+    have hpt : Tendsto (fun n ↦ (radSeq n : ℂ) * AddCircle.fourier (1 : ℤ) θ) atTop
+        (nhdsWithin (AddCircle.fourier (1 : ℤ) θ) (closedBall (0 : ℂ) 1)) :=
       tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ hlim_z
         (Eventually.of_forall fun n ↦
           ball_subset_closedBall (mul_fourier_mem_ball (radSeq_mem_Ico n) θ))
     exact (hcont.continuousWithinAt (by
-      rw [mem_closedBall_zero_iff, fourier_apply, one_zsmul, Circle.norm_coe])).tendsto.comp hpt
+      rw [mem_closedBall_zero_iff, AddCircle.fourier_apply, one_zsmul,
+          Circle.norm_coe])).tendsto.comp hpt
 
 /-- **BMOA Möbius-invariant Poisson–Carleson energy bound**: for every `f : DiskBMOASpace` and
 `z₀ ∈ ball 0 1`,

@@ -1151,13 +1151,11 @@ theorem isTotallyNonneg_refinedEulerianMatrix_real_iff_int (d : ℕ) :
     have hdet : (0 : ℝ) ≤ (((refinedEulerianMatrix ℤ d).submatrix rows cols).map
         (Int.castRingHom ℝ)).det := hR hrows hcols
     rw [← RingHom.mapMatrix_apply, ← RingHom.map_det, Int.coe_castRingHom] at hdet
-    dsimp only at hdet
     exact_mod_cast hdet
   · intro hZ k rows cols hrows hcols
     change (0 : ℝ) ≤ (((refinedEulerianMatrix ℤ d).submatrix rows cols).map
       (Int.castRingHom ℝ)).det
     rw [← RingHom.mapMatrix_apply, ← RingHom.map_det, Int.coe_castRingHom]
-    dsimp only
     exact_mod_cast hZ hrows hcols
 
 /-! ### 4. The Mu–Welker barycentric subdivision total nonnegativity conjecture -/

@@ -5,13 +5,14 @@ Authors: The PaperLib contributors
 -/
 module
 
+public import PaperLib.Geometry.PseudoRiemannian.Conformal.ConformalChange
 public import PaperLib.Geometry.PseudoRiemannian.Curvature
-public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ExteriorDerivative
-public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Existence
 
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.AddOneForm
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Existence
 import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Musical
 
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
@@ -28,24 +29,22 @@ import TauCeti.Geometry.Manifold.VectorField.Regularity
 
 This module develops conformal and Weyl geometry for smooth symmetric nondegenerate metrics
 `g : ContMDiffNondegenerateMetric (I := I) (M := M)` of arbitrary signature without
-`[RiemannianBundle]`. It treats conformal rescalings `f g` by nowhere-vanishing smooth functions,
-the conformal twist `(v, w) ↦ α(w) v + α(v) w - g(v, w) α♯` for arbitrary smooth 1-forms `α`,
-the transformation law of Levi-Civita connections under conformal change, the induced covariant
-derivative of 1-forms under scalar rescaling and conformal twists, the exact skew-symmetric part
-of the Ricci tensor of a conformally twisted connection in terms of `dα`, and concrete Minkowski
-3-space witnesses under standard Lean axioms.
+`[RiemannianBundle]`. Built on `PaperLib.Geometry.PseudoRiemannian.Conformal.ConformalChange`
+(which defines arbitrary-sign `rescale` and `conformalTransitionTensor`), it provides the
+`conformalTwistForm` and `rescaleConnectionTensor` abbreviations and lemmas, the transformation law
+of Levi-Civita connections under conformal change, the induced covariant derivative of 1-forms under
+scalar rescaling and conformal twists, the exact skew-symmetric part of the Ricci tensor of a
+conformally twisted connection in terms of `dα`, and concrete Minkowski 3-space witnesses under
+standard Lean axioms.
 
 ## Main declarations
 
-- `TauCeti.Manifold.ContMDiffNondegenerateMetric.rescale`, `rescale_def`, `rescale_apply`,
-  `rescale_one`, `rescale_symm`, `rescale_symm_left`, `rescale_rescale`, `rescale_comm`,
-  `rescale_flat`, `rescale_sharp`, `rescale_inj`: conformal rescaling of nondegenerate metrics by
-  nowhere-zero smooth functions.
 - `TauCeti.Manifold.ContMDiffNondegenerateMetric.conformalTwistForm`, `conformalTwistForm_def`,
   `conformalTwistForm_apply`, `conformalTwistForm_comm`, `apply_conformalTwistForm`,
   `conformalTwistForm_zero`, `conformalTwistForm_add`, `conformalTwistForm_smul`,
   `conformalTwistForm_rescale`, `contMDiff_conformalTwistForm_apply`,
-  `contMDiff_conformalTwistForm`: symmetric conformal twist `(1,2)`-tensor of a 1-form.
+  `contMDiff_conformalTwistForm`: symmetric conformal twist `(1,2)`-tensor (abbreviating
+  `conformalTransitionTensor`).
 - `TauCeti.Manifold.ContMDiffNondegenerateMetric.rescaleConnectionTensor`,
   `rescaleConnectionTensor_def`, `rescaleConnectionTensor_apply`,
   `rescaleConnectionTensor_comm`, `apply_rescaleConnectionTensor`,
@@ -54,8 +53,8 @@ of the Ricci tensor of a conformally twisted connection in terms of `dα`, and c
 - `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsLeviCivitaConnection.rescale`,
   `IsLeviCivitaConnection.rescale_exp`, `leviCivitaConnection_rescale_apply`,
   `leviCivitaConnection_rescale_exp_apply`: Levi-Civita connection under conformal rescaling.
-- `PseudoRiemannian.contMDiffCovariantDerivative_addOneForm`,
-  `contMDiffCovariantDerivative_addOneForm_conformalTwistForm`: smoothness of `cov.addOneForm`.
+- `PseudoRiemannian.contMDiffCovariantDerivative_addOneForm_conformalTwistForm`: smoothness of
+  `cov.addOneForm` by a conformal twist form.
 - `PseudoRiemannian.hom_trivial_smul_apply`, `hom_addOneForm_trivial_apply`,
   `hom_addOneForm_conformalTwistForm_apply`: Leibniz rule and transformation of 1-forms under
   endomorphism shifts and conformal twists.
@@ -68,6 +67,11 @@ of the Ricci tensor of a conformally twisted connection in terms of `dα`, and c
 - `PseudoRiemannian.isMetricCompatible_minkowskiMetric3_flat`,
   `isLeviCivitaConnection_minkowskiMetric3_flat`,
   `minkowskiMetric3_ricciTensor_skew_witness`: non-degenerate Minkowski 3-space witnesses.
+
+## References
+
+* Sjors Heefer, *Berwald m-Kropina spaces of arbitrary signature: Metrizability and
+  Ricci-flatness*, arXiv:2407.00094 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -91,108 +95,9 @@ private lemma mvfderiv_exp_const_mul {E : Type*} [NormedAddCommGroup E] [NormedS
   rw [hm, hd.hasFDerivAt.fderiv, ContinuousLinearMap.toSpanSingleton_apply, smul_eq_mul]
   ring
 
-/-! ### 1. Conformal Rescaling, Twist Tensor, and Levi-Civita Connection -/
+/-! ### 1. Conformal Twist Tensor and Levi-Civita Connection -/
 
 namespace TauCeti.Manifold.ContMDiffNondegenerateMetric
-
-section Rescale
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-
-/-- The conformally rescaled nondegenerate metric `(x, v, w) ↦ f x * g x v w` for a smooth
-nowhere-vanishing conformal factor `f : M → ℝ`. -/
-def rescale (g : ContMDiffNondegenerateMetric (I := I) (M := M)) (f : M → ℝ)
-    (hf : ContMDiff I 𝓘(ℝ) ∞ f) (hf₀ : ∀ x, f x ≠ 0) :
-    ContMDiffNondegenerateMetric (I := I) (M := M) where
-  toContMDiffSection := ⟨fun x ↦ f x • g x, hf.smul_section g.contMDiff⟩
-  symm x := ⟨fun v w ↦ by simp [g.apply_comm x v w]⟩
-  nondegenerate x :=
-    ⟨fun v hv ↦ (g.nondegenerate x).1 v fun w ↦
-      (mul_eq_zero.mp (by simpa using hv w)).resolve_left (hf₀ x),
-     fun v hv ↦ (g.nondegenerate x).2 v fun w ↦
-      (mul_eq_zero.mp (by simpa using hv w)).resolve_left (hf₀ x)⟩
-
-/-- Pointwise unfolding identity for `rescale` as a continuous bilinear form on `T_x M`. -/
-theorem rescale_def (g : ContMDiffNondegenerateMetric (I := I) (M := M)) (f : M → ℝ)
-    (hf : ContMDiff I 𝓘(ℝ) ∞ f) (hf₀ : ∀ x, f x ≠ 0) (x : M) :
-    (g.rescale f hf hf₀) x = f x • g x := by rfl
-
-@[simp, grind =]
-theorem rescale_apply (g : ContMDiffNondegenerateMetric (I := I) (M := M)) (f : M → ℝ)
-    (hf : ContMDiff I 𝓘(ℝ) ∞ f) (hf₀ : ∀ x, f x ≠ 0) (x : M) (v w : TangentSpace I x) :
-    (g.rescale f hf hf₀) x v w = f x * g x v w := by rfl
-
-@[simp]
-theorem rescale_one (g : ContMDiffNondegenerateMetric (I := I) (M := M)) :
-    g.rescale (fun _ ↦ 1) contMDiff_const (fun _ ↦ one_ne_zero) = g := by
-  ext x v w; simp
-
-@[simp]
-theorem rescale_symm (g : ContMDiffNondegenerateMetric (I := I) (M := M)) (f : M → ℝ)
-    (hf : ContMDiff I 𝓘(ℝ) ∞ f) (hf₀ : ∀ x, f x ≠ 0) :
-    (g.rescale f hf hf₀).rescale (fun y ↦ (f y)⁻¹) (hf.inv₀ hf₀)
-      (fun y ↦ inv_ne_zero (hf₀ y)) = g := by
-  ext x v w; simp [inv_mul_cancel_left₀ (hf₀ x)]
-
-@[simp]
-theorem rescale_symm_left (g : ContMDiffNondegenerateMetric (I := I) (M := M)) (f : M → ℝ)
-    (hf : ContMDiff I 𝓘(ℝ) ∞ f) (hf₀ : ∀ x, f x ≠ 0) :
-    (g.rescale (fun y ↦ (f y)⁻¹) (hf.inv₀ hf₀) (fun y ↦ inv_ne_zero (hf₀ y))).rescale f hf hf₀ =
-      g := by
-  ext x v w; simp [mul_inv_cancel_left₀ (hf₀ x)]
-
-/-- Iterated conformal rescaling multiplies the conformal factors. -/
-theorem rescale_rescale (g : ContMDiffNondegenerateMetric (I := I) (M := M))
-    (f : M → ℝ) (hf : ContMDiff I 𝓘(ℝ) ∞ f) (hf₀ : ∀ x, f x ≠ 0)
-    (h : M → ℝ) (hh : ContMDiff I 𝓘(ℝ) ∞ h) (hh₀ : ∀ x, h x ≠ 0) :
-    (g.rescale f hf hf₀).rescale h hh hh₀ =
-      g.rescale (fun y ↦ h y * f y) (hh.mul hf) (fun y ↦ mul_ne_zero (hh₀ y) (hf₀ y)) := by
-  ext x v w; simp [mul_assoc]
-
-/-- Conformal rescalings by two smooth nowhere-vanishing factors commute. -/
-theorem rescale_comm (g : ContMDiffNondegenerateMetric (I := I) (M := M))
-    (f : M → ℝ) (hf : ContMDiff I 𝓘(ℝ) ∞ f) (hf₀ : ∀ x, f x ≠ 0)
-    (h : M → ℝ) (hh : ContMDiff I 𝓘(ℝ) ∞ h) (hh₀ : ∀ x, h x ≠ 0) :
-    (g.rescale f hf hf₀).rescale h hh hh₀ = (g.rescale h hh hh₀).rescale f hf hf₀ := by
-  ext x v w; simp; ring
-
-/-- On a nontrivial model space, the conformal factor of a rescaled metric is uniquely
-determined. -/
-theorem rescale_inj [Nontrivial E] (g : ContMDiffNondegenerateMetric (I := I) (M := M))
-    {f h : M → ℝ} {hf : ContMDiff I 𝓘(ℝ) ∞ f} {hf₀ : ∀ x, f x ≠ 0}
-    {hh : ContMDiff I 𝓘(ℝ) ∞ h} {hh₀ : ∀ x, h x ≠ 0} :
-    g.rescale f hf hf₀ = g.rescale h hh hh₀ ↔ f = h := by
-  refine ⟨fun heq ↦ funext fun x ↦ ?_, fun heq ↦ by subst heq; rfl⟩
-  obtain ⟨v₀, hv₀⟩ := exists_ne (0 : E)
-  let v : TangentSpace I x := (tangentSpaceCastModel I x).symm v₀
-  have hv : v ≠ 0 := (tangentSpaceCastModel I x).symm.map_ne_zero_iff.mpr hv₀
-  have hne : ∃ w : TangentSpace I x, g x v w ≠ 0 := by
-    by_contra hall; push Not at hall; exact hv ((g.nondegenerate x).1 v hall)
-  obtain ⟨w, hw⟩ := hne
-  have hvw := congrArg (fun g' : ContMDiffNondegenerateMetric (I := I) (M := M) ↦ g' x v w) heq
-  exact mul_right_cancel₀ hw (by simpa only [rescale_apply] using hvw)
-
-section Musical
-
-variable [FiniteDimensional ℝ E]
-
-@[simp]
-theorem rescale_flat (g : ContMDiffNondegenerateMetric (I := I) (M := M)) (f : M → ℝ)
-    (hf : ContMDiff I 𝓘(ℝ) ∞ f) (hf₀ : ∀ x, f x ≠ 0) (x : M) (v : TangentSpace I x) :
-    (g.rescale f hf hf₀).flat x v = f x • g.flat x v := by ext w; simp
-
-@[simp]
-theorem rescale_sharp (g : ContMDiffNondegenerateMetric (I := I) (M := M)) (f : M → ℝ)
-    (hf : ContMDiff I 𝓘(ℝ) ∞ f) (hf₀ : ∀ x, f x ≠ 0)
-    (x : M) (α : Module.Dual ℝ (TangentSpace I x)) :
-    (g.rescale f hf hf₀).sharp x α = (f x)⁻¹ • g.sharp x α := by
-  rw [eq_comm, eq_sharp_iff]; intro w; simp [← mul_assoc, inv_mul_cancel₀ (hf₀ x)]
-
-end Musical
-
-end Rescale
 
 section ConformalTwist
 
@@ -200,84 +105,59 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
 
-/-- The **conformal twist `(1,2)`-tensor** of a nondegenerate metric `g` and a 1-form `α`:
-`conformalTwistForm g α x v w = α x w • v + α x v • w - g x v w • g.sharp x (α x)`. -/
-def conformalTwistForm (g : ContMDiffNondegenerateMetric (I := I) (M := M))
+/-- The **conformal twist `(1,2)`-tensor** of a nondegenerate metric `g` and a 1-form `α`,
+defined as `g.conformalTransitionTensor α x`. -/
+@[expose] def conformalTwistForm (g : ContMDiffNondegenerateMetric (I := I) (M := M))
     (α : (x : M) → TangentSpace I x →L[ℝ] ℝ) (x : M) :
     TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] TangentSpace I x :=
-  let L : TangentSpace I x →ₗ[ℝ] TangentSpace I x →L[ℝ] TangentSpace I x :=
-    { toFun := fun v ↦
-        (α x).smulRight v + α x v • ContinuousLinearMap.id ℝ (TangentSpace I x) -
-          (g x v).smulRight (g.sharp x (α x))
-      map_add' := fun u v ↦ by
-        ext w
-        simp only [sub_apply, add_apply, ContinuousLinearMap.smulRight_apply, smul_apply,
-          ContinuousLinearMap.id_apply, map_add]
-        module
-      map_smul' := fun c v ↦ by
-        ext w
-        simp only [RingHom.id_apply, sub_apply, add_apply, ContinuousLinearMap.smulRight_apply,
-          smul_apply, ContinuousLinearMap.id_apply, map_smul, smul_eq_mul]
-        module }
-  ⟨L, LinearMap.continuous_of_finiteDimensional L⟩
+  g.conformalTransitionTensor α x
 
 /-- Unfolding identity for `conformalTwistForm`. -/
 theorem conformalTwistForm_def (g : ContMDiffNondegenerateMetric (I := I) (M := M))
     (α : (x : M) → TangentSpace I x →L[ℝ] ℝ) (x : M) (v : TangentSpace I x) :
     g.conformalTwistForm α x v =
       (α x).smulRight v + α x v • ContinuousLinearMap.id ℝ (TangentSpace I x) -
-        (g x v).smulRight (g.sharp x (α x)) := by rfl
+        (g x v).smulRight (g.sharp x (α x)) := by
+  ext w; dsimp only [conformalTwistForm]; simp [conformalTransitionTensor_apply]
 
 @[simp, grind =]
 theorem conformalTwistForm_apply (g : ContMDiffNondegenerateMetric (I := I) (M := M))
     (α : (x : M) → TangentSpace I x →L[ℝ] ℝ) (x : M) (v w : TangentSpace I x) :
     g.conformalTwistForm α x v w =
-      α x w • v + α x v • w - g x v w • g.sharp x (α x) := by rfl
+      α x w • v + α x v • w - g x v w • g.sharp x (α x) :=
+  g.conformalTransitionTensor_apply α x v w
 
 /-- The conformal twist form is symmetric in its two tangent arguments. -/
 theorem conformalTwistForm_comm (g : ContMDiffNondegenerateMetric (I := I) (M := M))
     (α : (x : M) → TangentSpace I x →L[ℝ] ℝ) (x : M) (v w : TangentSpace I x) :
-    g.conformalTwistForm α x v w = g.conformalTwistForm α x w v := by
-  rw [conformalTwistForm_apply, conformalTwistForm_apply, g.apply_comm x v w,
-    add_comm (α x w • v)]
+    g.conformalTwistForm α x v w = g.conformalTwistForm α x w v :=
+  g.conformalTransitionTensor_comm α x v w
 
 /-- Pairing the conformal twist form against a third tangent vector `z`. -/
 theorem apply_conformalTwistForm (g : ContMDiffNondegenerateMetric (I := I) (M := M))
     (α : (x : M) → TangentSpace I x →L[ℝ] ℝ) (x : M) (v w z : TangentSpace I x) :
     g x (g.conformalTwistForm α x v w) z =
       α x w * g x v z + α x v * g x w z - α x z * g x v w := by
-  simp only [conformalTwistForm_apply, map_sub, map_add, map_smul,
-    sub_apply, add_apply, smul_apply, smul_eq_mul, g.apply_sharp_apply]
-  change α x w * g x v z + α x v * g x w z - g x v w * α x z = _
-  ring
+  dsimp only [conformalTwistForm]
+  rw [g.apply_conformalTransitionTensor α x v w z]; ring
 
 @[simp]
 theorem conformalTwistForm_zero (g : ContMDiffNondegenerateMetric (I := I) (M := M)) (x : M) :
-    g.conformalTwistForm (fun _ ↦ 0) x = 0 := by ext v w; simp
+    g.conformalTwistForm (fun _ ↦ 0) x = 0 :=
+  g.conformalTransitionTensor_zero x
 
 /-- Additivity of the conformal twist form in the 1-form `α`. -/
 theorem conformalTwistForm_add (g : ContMDiffNondegenerateMetric (I := I) (M := M))
     (α₁ α₂ : (x : M) → TangentSpace I x →L[ℝ] ℝ) (x : M) :
     g.conformalTwistForm (α₁ + α₂) x =
-      g.conformalTwistForm α₁ x + g.conformalTwistForm α₂ x := by
-  ext v w
-  have hsharp : g.sharp x ((α₁ x + α₂ x : TangentSpace I x →L[ℝ] ℝ)) =
-      g.sharp x (α₁ x) + g.sharp x (α₂ x) :=
-    map_add (g.sharp x) (α₁ x).toLinearMap (α₂ x).toLinearMap
-  simp only [conformalTwistForm_apply, Pi.add_apply, add_apply, add_smul]
-  rw [hsharp, smul_add]; abel
+      g.conformalTwistForm α₁ x + g.conformalTwistForm α₂ x :=
+  g.conformalTransitionTensor_add α₁ α₂ x
 
 /-- Scalar homogeneity of the conformal twist form in the 1-form `α`. -/
 theorem conformalTwistForm_smul (g : ContMDiffNondegenerateMetric (I := I) (M := M))
     (s : M → ℝ) (α : (x : M) → TangentSpace I x →L[ℝ] ℝ) (x : M) :
-    g.conformalTwistForm (s • α) x = s x • g.conformalTwistForm α x := by
-  ext v w
-  have hsharp : g.sharp x ((s x • α x : TangentSpace I x →L[ℝ] ℝ)) = s x • g.sharp x (α x) :=
-    map_smul (g.sharp x) (s x) (α x).toLinearMap
-  have hsa : (s • α) x = s x • α x := rfl
-  rw [conformalTwistForm_apply, hsa, hsharp]
-  simp only [smul_apply, conformalTwistForm_apply, smul_eq_mul, smul_sub, smul_add, smul_smul]
-  ring_nf
+    g.conformalTwistForm (s • α) x = s x • g.conformalTwistForm α x :=
+  g.conformalTransitionTensor_smul s α x
 
 /-- **Conformal invariance of `conformalTwistForm`**: rescaling `g` by a nowhere-vanishing smooth
 function `f` leaves `conformalTwistForm` unchanged. -/
@@ -285,10 +165,8 @@ function `f` leaves `conformalTwistForm` unchanged. -/
 theorem conformalTwistForm_rescale (g : ContMDiffNondegenerateMetric (I := I) (M := M))
     (f : M → ℝ) (hf : ContMDiff I 𝓘(ℝ) ∞ f) (hf₀ : ∀ x, f x ≠ 0)
     (α : (x : M) → TangentSpace I x →L[ℝ] ℝ) (x : M) :
-    (g.rescale f hf hf₀).conformalTwistForm α x = g.conformalTwistForm α x := by
-  ext v w
-  simp only [conformalTwistForm_apply, rescale_apply, rescale_sharp, smul_smul]
-  rw [mul_right_comm (f x), mul_inv_cancel₀ (hf₀ x), one_mul]
+    (g.rescale f hf hf₀).conformalTwistForm α x = g.conformalTwistForm α x :=
+  g.conformalTransitionTensor_rescale f hf hf₀ α x
 
 /-- Evaluating `g.conformalTwistForm α` on `C^n` vector fields yields a `C^n` vector field
 whenever `α` is a `C^n` 1-form (`n ≤ ∞`). -/
@@ -298,20 +176,8 @@ theorem contMDiff_conformalTwistForm_apply {n : ℕ∞ω} (hn : n ≤ ∞)
     (hα : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) n
       (fun y ↦ TotalSpace.mk' (E →L[ℝ] ℝ) (E := fun z ↦ TangentSpace I z →L[ℝ] ℝ) y (α y)))
     {Y Z : Π x : M, TangentSpace I x} (hY : CMDiff n (T% Y)) (hZ : CMDiff n (T% Z)) :
-    CMDiff n (T% (fun y ↦ g.conformalTwistForm α y (Y y) (Z y))) := by
-  have hαY : ContMDiff I 𝓘(ℝ) n (fun y ↦ α y (Y y)) := fun x ↦ by
-    have h := (contMDiffAt_totalSpace_iff.mp ((hα.clm_bundle_apply hY) x)).2
-    simpa [Trivial.fiberBundle_trivializationAt', Trivial.trivialization_apply] using h
-  have hαZ : ContMDiff I 𝓘(ℝ) n (fun y ↦ α y (Z y)) := fun x ↦ by
-    have h := (contMDiffAt_totalSpace_iff.mp ((hα.clm_bundle_apply hZ) x)).2
-    simpa [Trivial.fiberBundle_trivializationAt', Trivial.trivialization_apply] using h
-  have hgYZ : ContMDiff I 𝓘(ℝ) n (fun y ↦ g y (Y y) (Z y)) := fun x ↦ by
-    have h := (contMDiffAt_totalSpace_iff.mp
-      (((g.contMDiff.of_le hn).clm_bundle_apply₂ hY hZ) x)).2
-    simpa [Trivial.fiberBundle_trivializationAt', Trivial.trivialization_apply] using h
-  have hsharp : CMDiff n (T% (fun y ↦ g.sharp y (α y))) := g.contMDiff_sharp hn hα
-  exact (((hαZ.smul_section hY).add_section (hαY.smul_section hZ)).sub_section
-    (hgYZ.smul_section hsharp)).congr fun y ↦ by simp [conformalTwistForm_apply]
+    CMDiff n (T% (fun y ↦ g.conformalTwistForm α y (Y y) (Z y))) :=
+  g.contMDiff_conformalTransitionTensor_apply_of_le hn hα hY hZ
 
 /-- For a smooth 1-form `α` on a Hausdorff smooth manifold, `y ↦ g.conformalTwistForm α y` is a
 smooth section of `Hom(TM, Hom(TM, TM))`. -/
@@ -323,10 +189,8 @@ theorem contMDiff_conformalTwistForm [T2Space M]
     ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] E)) ∞
       (fun y ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] E)
         (E := fun z ↦ TangentSpace I z →L[ℝ] TangentSpace I z →L[ℝ] TangentSpace I z)
-        y (g.conformalTwistForm α y)) := by
-  refine (TauCeti.Manifold.contMDiff_hom_iff _).2 fun Y hY ↦ ?_
-  refine (TauCeti.Manifold.contMDiff_hom_iff _).2 fun Z hZ ↦ ?_
-  exact g.contMDiff_conformalTwistForm_apply le_rfl hα hY hZ
+        y (g.conformalTwistForm α y)) :=
+  g.contMDiff_conformalTransitionTensor hα
 
 end ConformalTwist
 
@@ -337,11 +201,11 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
 
 /-- The **conformal connection tensor** of a smooth nondegenerate metric `g` and scalar function
-`f : M → ℝ`, given by `(2 f x)⁻¹ • g.conformalTwistForm (mvfderiv I f) x`. -/
-def rescaleConnectionTensor (g : ContMDiffNondegenerateMetric (I := I) (M := M))
+`f : M → ℝ`, given by `(2 f x)⁻¹ • g.conformalTransitionTensor (mvfderiv I f) x`. -/
+@[expose] def rescaleConnectionTensor (g : ContMDiffNondegenerateMetric (I := I) (M := M))
     (f : M → ℝ) (x : M) :
     TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] TangentSpace I x :=
-  (2 * f x)⁻¹ • g.conformalTwistForm (mvfderiv I f) x
+  (2 * f x)⁻¹ • g.conformalTransitionTensor (mvfderiv I f) x
 
 /-- Unfolding identity for `rescaleConnectionTensor`. -/
 theorem rescaleConnectionTensor_def (g : ContMDiffNondegenerateMetric (I := I) (M := M))
@@ -402,7 +266,7 @@ theorem contMDiff_rescaleConnectionTensor_apply
       (fun y ↦ TotalSpace.mk' (E →L[ℝ] ℝ)
         (E := fun z ↦ TangentSpace I z →L[ℝ] ℝ) y (mvfderiv I f y)) :=
     hf.contMDiff_totalSpaceMk_mvfderiv (n := ∞)
-  have htw := g.contMDiff_conformalTwistForm_apply le_rfl hdf hY hZ
+  have htw := g.contMDiff_conformalTransitionTensor_apply_of_le le_rfl hdf hY hZ
   have hsc : ContMDiff I 𝓘(ℝ) ∞ (fun y ↦ (2 * f y)⁻¹) :=
     (contMDiff_const.mul hf).inv₀ fun y ↦ mul_ne_zero two_ne_zero (hf₀ y)
   exact (hsc.smul_section htw).congr fun _ ↦ rfl
@@ -424,7 +288,7 @@ theorem IsLeviCivitaConnection.rescale
       (g.rescaleConnectionTensor_comm f)
   refine ⟨isMetricCompatible_iff.mpr fun x X Y Z hX hY hZ ↦ ?_, ht⟩
   have hfx : MDiffAt f x := hf.mdifferentiableAt (by simp)
-  have hgYZ : MDiffAt (fun y ↦ g y (Y y) (Z y)) x := g.mdifferentiableAt_apply hY hZ
+  have hgYZ : MDiffAt (fun y ↦ g y (Y y) (Z y)) x := g.mdifferentiableAt_apply (by simp) hY hZ
   have hA1 := g.apply_rescaleConnectionTensor f x (Y x) (X x) (Z x)
   have hA2 : g x (Y x) (g.rescaleConnectionTensor f x (Z x) (X x)) =
       (2 * f x)⁻¹ * (mvfderiv I f x (X x) * g x (Z x) (Y x) +
@@ -494,43 +358,22 @@ open TauCeti.Manifold
 
 section AddOneFormRegularity
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
-  [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
-  [∀ x, TopologicalSpace (V x)] [∀ x, IsTopologicalAddGroup (V x)]
-  [∀ x, ContinuousSMul ℝ (V x)] [FiberBundle F V] [VectorBundle ℝ F V]
-
-/-- Adding a `C^k` endomorphism-valued 1-form to a `C^k` covariant derivative produces a `C^k`
-covariant derivative. -/
-theorem contMDiffCovariantDerivative_addOneForm {k : ℕ∞ω}
-    (cov : CovariantDerivative I F V) [ContMDiffCovariantDerivative cov k]
-    {A : (x : M) → V x →L[ℝ] TangentSpace I x →L[ℝ] V x}
-    (hA : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] E →L[ℝ] F)) k
-      (fun x ↦ TotalSpace.mk' (F →L[ℝ] E →L[ℝ] F)
-        (E := fun y ↦ V y →L[ℝ] TangentSpace I y →L[ℝ] V y) x (A x))) :
-    ContMDiffCovariantDerivative (cov.addOneForm A) k where
-  contMDiff := {
-    contMDiff := fun hσ ↦
-      ((ContMDiffCovariantDerivative.contMDiff (cov := cov) (k := k)).contMDiff hσ).add_section
-        (hA.contMDiffOn.clm_bundle_apply (hσ.of_le le_self_add)) }
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
 
 /-- Adding a constant multiple `c • g.conformalTwistForm α` of a smooth conformal twist form to a
 smooth covariant derivative produces a smooth covariant derivative. -/
-theorem contMDiffCovariantDerivative_addOneForm_conformalTwistForm
-    [FiniteDimensional ℝ E] [T2Space M] [IsManifold I ∞ M]
+theorem contMDiffCovariantDerivative_addOneForm_conformalTwistForm [T2Space M]
     (g : ContMDiffNondegenerateMetric (I := I) (M := M))
     (cov : CovariantDerivative I E (TangentSpace I : M → Type _))
-    [ContMDiffCovariantDerivative cov ∞]
+    [hcov : ContMDiffCovariantDerivative cov ∞]
     {α : (x : M) → TangentSpace I x →L[ℝ] ℝ}
     (hα : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞
       (fun y ↦ TotalSpace.mk' (E →L[ℝ] ℝ) (E := fun z ↦ TangentSpace I z →L[ℝ] ℝ) y (α y)))
     (c : ℝ) :
     ContMDiffCovariantDerivative (cov.addOneForm (c • g.conformalTwistForm α)) ∞ :=
-  contMDiffCovariantDerivative_addOneForm cov
-    ((contMDiff_const (c := c)).smul_section (g.contMDiff_conformalTwistForm hα))
+  hcov.addOneForm ((contMDiff_const (c := c)).smul_section (g.contMDiff_conformalTwistForm hα))
 
 end AddOneFormRegularity
 

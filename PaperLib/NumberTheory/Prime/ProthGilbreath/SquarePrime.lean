@@ -70,6 +70,8 @@ Every declaration in this module is proved under standard Lean axioms (`propext`
   `doi:10.1093/oso/9780199219858.001.0001`.
 - K. Ireland and M. Rosen, *A Classical Introduction to Modern Number Theory*, 2nd ed.,
   Springer, 1990, `doi:10.1007/978-1-4757-2103-4`.
+* Raghavendra N Bhat, Cristian Cobeli, Alexandru Zaharescu, *On Quasi-Periodicity in
+  Proth-Gilbreath Triangles*, arXiv:2307.11776 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -103,7 +105,7 @@ theorem isSquarePrime_unique {k₁ k₂ p₁ p₂ : ℕ} (hk₁ : 0 < k₁)
     rw [Nat.factorization_mul (pow_ne_zero 2 hk₁.ne') hp₁.ne_zero,
       Nat.factorization_mul (pow_ne_zero 2 hk₂) hp₂.ne_zero,
       Nat.factorization_pow, Nat.factorization_pow] at hfac
-    simp only [Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul,
+    simp only [add_apply, smul_apply, smul_eq_mul,
       hp₁.factorization_self] at hfac
     have hzero : p₂.factorization p₁ = 0 :=
       Nat.factorization_eq_zero_of_not_dvd fun hdvd ↦
@@ -610,40 +612,41 @@ theorem exists_strictMono_squarePrime_absDiffLeftEdge_odd_eq_one :
       decide
   let seqP : (k : ℕ) → { u : ℕ → ℕ // P k u } :=
     Nat.rec ⟨_, h0⟩ fun k ih ↦
-      ⟨Classical.choose (hstep k ih.1 ih.2), (Classical.choose_spec (hstep k ih.1 ih.2)).1⟩
-  have hagree_succ : ∀ k r, r < 2 * (k + 1) → (seqP (k + 1)).1 r = (seqP k).1 r := fun k r hr ↦
-    (Classical.choose_spec (hstep k (seqP k).1 (seqP k).2)).2 r hr
-  have hagree_add : ∀ k d r, r < 2 * (k + 1) → (seqP (k + d)).1 r = (seqP k).1 r := by
+      ⟨Classical.choose (hstep k ih.val ih.property), (Classical.choose_spec
+          (hstep k ih.val ih.property)).1⟩
+  have hagree_succ : ∀ k r, r < 2 * (k + 1) → (seqP (k + 1)).val r = (seqP k).val r := fun k r hr ↦
+    (Classical.choose_spec (hstep k (seqP k).val (seqP k).property)).2 r hr
+  have hagree_add : ∀ k d r, r < 2 * (k + 1) → (seqP (k + d)).val r = (seqP k).val r := by
     intro k d
     induction d with
     | zero => intro _ _; rfl
     | succ d ih =>
       intro r hr
       rw [show k + (d + 1) = (k + d) + 1 by omega, hagree_succ (k + d) r (by omega), ih r hr]
-  have hagree : ∀ k₁ k₂ r, k₁ ≤ k₂ → r < 2 * (k₁ + 1) → (seqP k₂).1 r = (seqP k₁).1 r := by
+  have hagree : ∀ k₁ k₂ r, k₁ ≤ k₂ → r < 2 * (k₁ + 1) → (seqP k₂).val r = (seqP k₁).val r := by
     intro k₁ k₂ r hk hr
     obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hk
     exact hagree_add k₁ d r hr
-  let A : ℕ → ℕ := fun n ↦ (seqP (n / 2)).1 n
-  have hA_eq : ∀ k n, n < 2 * (k + 1) → A n = (seqP k).1 n := by
+  let A : ℕ → ℕ := fun n ↦ (seqP (n / 2)).val n
+  have hA_eq : ∀ k n, n < 2 * (k + 1) → A n = (seqP k).val n := by
     intro k n hn
     dsimp only [A]
     exact (hagree (n / 2) k n (by omega) (by omega)).symm
   refine ⟨A, ?_, ?_, ?_⟩
   · intro i j hij
     rw [hA_eq j i (by omega), hA_eq j j (by omega)]
-    exact (seqP j).2.2.1 i j hij (by omega)
+    exact (seqP j).property.2.1 i j hij (by omega)
   · intro n
-    exact (seqP (n / 2)).2.1 n (by omega)
+    exact (seqP (n / 2)).property.1 n (by omega)
   · intro k
     have hleft : PaperLib.Nat.absDiffLeftEdge A (2 * k + 1) =
-        PaperLib.Nat.absDiffLeftEdge (seqP k).1 (2 * k + 1) := by
+        PaperLib.Nat.absDiffLeftEdge (seqP k).val (2 * k + 1) := by
       rw [PaperLib.Nat.absDiffLeftEdge_def, PaperLib.Nat.absDiffLeftEdge_def]
       exact PaperLib.Nat.absDiffEntry_eq_of_eqOn fun r _ hr₂ ↦ hA_eq k r (by omega)
-    have hsucc : PaperLib.Nat.absDiffLeftEdge (seqP k).1 (2 * k + 1) =
-        eastEdge (seqP k).1 (2 * (k + 1)) (2 * k + 1) := by
+    have hsucc : PaperLib.Nat.absDiffLeftEdge (seqP k).val (2 * k + 1) =
+        eastEdge (seqP k).val (2 * (k + 1)) (2 * k + 1) := by
       rw [show 2 * (k + 1) = 2 * k + 1 + 1 by omega, eastEdge_succ_self]
     rw [hleft, hsucc]
-    simpa [Nat.sub_self] using (seqP k).2.2.2 k le_rfl
+    simpa [Nat.sub_self] using (seqP k).property.2.2 k le_rfl
 
 end PaperLib.ProthGilbreath

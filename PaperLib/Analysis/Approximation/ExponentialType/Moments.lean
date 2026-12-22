@@ -46,6 +46,11 @@ exponential type on subsets `I ⊆ ℝ`:
   `PositiveLinearMap.expTypeMomentCoeff_two_mul_self`,
   `PositiveLinearMap.expTypeMomentCoeff_two_mul_add_one`, and quadratic-profile degree bounds.
 * `PositiveLinearMap.isExpTypeSeq_bernsteinExpTypeOp` and Bernstein moment corollaries.
+
+## References
+
+* Ulrich Abel, *Simultaneous approximation by operators of exponential type*, arXiv:2309.09099
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -86,7 +91,8 @@ structure IsExpTypeSeq (I : Set ℝ) (φ : ℝ → ℝ)
           HasDerivWithinAt ((S n).evalOn f)
             (((n : ℝ) / φ x) *
               (S n).evalOn (ContinuousMap.polyGrowthCenterShift (closure I) x * f) x) I x) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4⟩, fun ⟨h1, h2, h3, h4⟩ ↦ ⟨h1, h2, h3, h4⟩⟩
+  ⟨fun h ↦ ⟨h.map_one, h.contDiffOn_profile, h.profile_ne_zero, h.hasDerivWithinAt_evalOn⟩, fun
+      ⟨h1, h2, h3, h4⟩ ↦ ⟨h1, h2, h3, h4⟩⟩
 
 /-- Construct `PositiveLinearMap.IsExpTypeSeq` from whole-line `HasDerivAt` identities on `I`. -/
 theorem IsExpTypeSeq.of_hasDerivAt {I : Set ℝ} {φ : ℝ → ℝ}
@@ -112,7 +118,8 @@ theorem isExpTypeSeq_iff_of_isOpen {I : Set ℝ} (hI : IsOpen I) {φ : ℝ → �
           HasDerivAt ((S n).evalOn f)
             (((n : ℝ) / φ x) *
               (S n).evalOn (ContinuousMap.polyGrowthCenterShift (closure I) x * f) x) x) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, fun _ hn f _ hx ↦ (h.4 hn f hx).hasDerivAt (hI.mem_nhds hx)⟩,
+  ⟨fun h ↦ ⟨h.map_one, h.contDiffOn_profile, h.profile_ne_zero, fun _ hn f _ hx ↦
+      (h.hasDerivWithinAt_evalOn hn f hx).hasDerivAt (hI.mem_nhds hx)⟩,
    fun ⟨h1, h2, h3, h4⟩ ↦ IsExpTypeSeq.of_hasDerivAt h1 h2 h3 h4⟩
 
 section MomentsTheory
@@ -670,7 +677,7 @@ theorem eq_expTypeMomentCoeff_of_forall_sum_eq (hS : IsExpTypeSeq I φ S) (hu : 
   intro j hj
   have hcoeff := congr_arg (Polynomial.lcoeff ℝ j) hP0
   simp only [P, A, map_sum, map_zero, Polynomial.lcoeff_apply, Polynomial.coeff_monomial,
-    Finsupp.single_apply, Finset.sum_ite_eq', hj, ↓reduceIte] at hcoeff
+    Finsupp.single_apply, Finset.sum_ite_eq, hj, ↓reduceIte] at hcoeff
   exact sub_eq_zero.mp hcoeff
 
 private lemma iteratedDerivWithin_finset_sum_contDiffOn {ι : Type*} (k : ℕ) (A : Finset ι)

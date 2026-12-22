@@ -30,6 +30,8 @@ complement of a prime, non-dominated `(P_5, kite)`-free graph (Brause–Geißer 
   Birkhäuser (2021), 311–317, doi:10.1007/978-3-030-83823-2_49.
 - J. L. Fouquet, *A strengthening of Ben Rebea's lemma*, J. Combin. Theory Ser. B **59** (1993),
   35–40, doi:10.1006/jctb.1993.1051.
+* Shenwei Huang, Yiao Ju, T. Karthick, *Coloring ($P_5$, kite)-free graphs*, arXiv:2204.08631
+  (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 

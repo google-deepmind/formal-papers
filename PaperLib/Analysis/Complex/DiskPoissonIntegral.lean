@@ -56,11 +56,15 @@ under standard Lean axioms.
   ISBN 978-0-07-054234-1.
 * L. C. Evans, *Partial Differential Equations*, 2nd ed., American Mathematical Society, 2010,
   Chapter 2, ISBN 978-0-8218-4974-3.
+* Holger Boche, Volker Pohl, H. Vincent Poor, *Arithmetic Complexity of Solutions of the
+  Dirichlet Problem*, arXiv:2601.06954 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
 
-open MeasureTheory InnerProductSpace Metric _root_.AddCircle
+open MeasureTheory InnerProductSpace Metric
+open _root_.AddCircle hiding realCosCoeff realSinCoeff realFourierPartialSum
+  realCosCoeff_add realSinCoeff_add realCosCoeff_smul realSinCoeff_smul
 open scoped ENNReal NNReal Real
 
 namespace PaperLib
@@ -148,7 +152,7 @@ theorem hasSum_diskPoissonKernel {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1) (α : �
       ((r ^ (n + 1) : ℝ) : ℂ) * _root_.Complex.exp ((((n +
         1 : ℕ) * α : ℝ) : ℂ) * _root_.Complex.I) := by
     dsimp [w]
-    rw [mul_pow, ← _root_.Complex.exp_nat_mul]
+    rw [mul_pow, ← Complex.exp_natCast_mul]
     push_cast; ring_nf
   simp only [_root_.Complex.reCLM_apply, hpow]
   rw [← mul_assoc, show (2 : ℂ) * ((r ^ (n + 1) : ℝ) : ℂ) = ((2 * r ^ (n + 1) : ℝ) : ℂ) by

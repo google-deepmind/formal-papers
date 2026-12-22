@@ -39,6 +39,8 @@ transition density. All results are proved under standard Lean axioms (`propext`
 * W. Jiang and Y. Lin, *Representation of exact solution for the time-fractional telegraph equation
   in the reproducing kernel space*, Commun. Nonlinear Sci. Numer. Simul. (2010),
   `doi:10.1016/j.cnsns.2010.12.019`.
+* Manfred Marvin Marchione, Enzo Orsingher, *On a planar random motion with asymptotically
+  correlated components*, arXiv:2408.01825 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 

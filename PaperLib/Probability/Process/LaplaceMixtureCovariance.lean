@@ -64,6 +64,12 @@ kernel structure, and asymptotic Cesàro cross-covariance inequalities:
   `ProbabilityTheory.laplaceMixtureResp_smul_dirac`,
   `ProbabilityTheory.not_tendsto_laplaceMixtureCov_dirac_zero`: single-mode saturation and
   zero-gap counterexample.
+
+## References
+
+* Ramakrishna Tipireddy, Panos Stinis, Alexandre M. Tartakovsky, *Time-dependent stochastic
+  basis adaptation for uncertainty quantification*, arXiv:2103.03316 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -469,15 +475,15 @@ theorem isCovarianceKernel_exp_neg_mul_abs_sub {a : ℝ} (ha : 0 ≤ a) :
       · simp [dotProduct]
       · set m : ℝ := I.inf' hI id
         set M : ℝ := I.sup' hI id
-        set u : I → ℝ := fun i ↦ i.1 - m
-        have hu0 : ∀ i : I, 0 ≤ u i := fun i ↦ sub_nonneg.mpr (I.inf'_le id i.2)
-        have huM : ∀ i : I, u i ≤ M - m := fun i ↦ sub_le_sub_right (I.le_sup' id i.2) m
-        let A : Matrix I I ℝ := Matrix.of fun i j : I ↦ Real.exp (-a * |i.1 - j.1|)
+        set u : I → ℝ := fun i ↦ i.val - m
+        have hu0 : ∀ i : I, 0 ≤ u i := fun i ↦ sub_nonneg.mpr (I.inf'_le id i.property)
+        have huM : ∀ i : I, u i ≤ M - m := fun i ↦ sub_le_sub_right (I.le_sup' id i.property) m
+        let A : Matrix I I ℝ := Matrix.of fun i j : I ↦ Real.exp (-a * |i.val - j.val|)
         have hquad : dotProduct (star x) (A.mulVec x) =
             ∑ i : I, ∑ j : I, x i * x j * Real.exp (-a * |u i - u j|) := by
           simp only [dotProduct, Matrix.mulVec, A, Matrix.of_apply, star_trivial, Finset.mul_sum]
           refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-          have hsub : i.1 - j.1 = u i - u j := by simp [u]
+          have hsub : i.val - j.val = u i - u j := by simp [u]
           rw [hsub]
           ring
         change 0 ≤ dotProduct (star x) (A.mulVec x)
@@ -581,21 +587,21 @@ theorem isCovarianceKernel_laplaceMixtureCov {μ : Measure ℝ} [IsFiniteMeasure
     · ext i j
       simp [Matrix.conjTranspose_apply, abs_sub_comm]
     · intro x
-      let Aμ : Matrix I I ℝ := Matrix.of fun i j : I ↦ ∫ a, Real.exp (-a * |i.1 - j.1|) ∂μ
-      let Aa : ℝ → Matrix I I ℝ := fun a ↦ Matrix.of fun i j : I ↦ Real.exp (-a * |i.1 - j.1|)
+      let Aμ : Matrix I I ℝ := Matrix.of fun i j : I ↦ ∫ a, Real.exp (-a * |i.val - j.val|) ∂μ
+      let Aa : ℝ → Matrix I I ℝ := fun a ↦ Matrix.of fun i j : I ↦ Real.exp (-a * |i.val - j.val|)
       have hquad : dotProduct (star x) (Aμ.mulVec x) =
           ∫ a, dotProduct (star x) ((Aa a).mulVec x) ∂μ := by
         simp only [dotProduct, Matrix.mulVec, Aμ, Aa, Matrix.of_apply, star_trivial,
           Finset.mul_sum]
         have hpull : ∀ i j : I,
-            x i * ((∫ a, Real.exp (-a * |i.1 - j.1|) ∂μ) * x j) =
-              ∫ a, x i * (Real.exp (-a * |i.1 - j.1|) * x j) ∂μ := fun i j ↦ by
+            x i * ((∫ a, Real.exp (-a * |i.val - j.val|) ∂μ) * x j) =
+              ∫ a, x i * (Real.exp (-a * |i.val - j.val|) * x j) ∂μ := fun i j ↦ by
           rw [← integral_mul_const, ← integral_const_mul]
         simp_rw [hpull]
         have hint : ∀ i j : I,
-            Integrable (fun a ↦ x i * (Real.exp (-a * |i.1 - j.1|) * x j)) μ := fun i j ↦
+            Integrable (fun a ↦ x i * (Real.exp (-a * |i.val - j.val|) * x j)) μ := fun i j ↦
           ((integrable_exp_neg_mul_of_ae_nonneg ha (abs_nonneg _)).mul_const (x j)).const_mul (x i)
-        trans ∑ i : I, ∫ a, ∑ j : I, x i * (Real.exp (-a * |i.1 - j.1|) * x j) ∂μ
+        trans ∑ i : I, ∫ a, ∑ j : I, x i * (Real.exp (-a * |i.val - j.val|) * x j) ∂μ
         · refine Finset.sum_congr rfl fun i _ ↦ ?_
           exact (integral_finsetSum Finset.univ fun j _ ↦ hint i j).symm
         · exact (integral_finsetSum Finset.univ fun i _ ↦
@@ -649,7 +655,7 @@ theorem nonneg_secondMoment_add_ttiInf_sub_two_mul_crossLim {Ω : Type*} [Measur
     rw [div_lt_iff₀ hN_pos]
     have hmul := (div_lt_iff₀ hδ).mp hltN
     linarith
-  let t : Fin N → ℝ := fun k ↦ S + (k.1 : ℝ) * L
+  let t : Fin N → ℝ := fun k ↦ S + (k.val : ℝ) * L
   have ht_ge_S : ∀ k : Fin N, S ≤ t k := fun k ↦
     le_add_of_nonneg_right (mul_nonneg (Nat.cast_nonneg _) hL_pos.le)
   have ht_nn : ∀ k : Fin N, 0 ≤ t k := fun k ↦ hS_nn.trans (ht_ge_S k)
@@ -718,13 +724,13 @@ theorem nonneg_secondMoment_add_ttiInf_sub_two_mul_crossLim {Ω : Type*} [Measur
         integral_congr_ae (Eventually.of_forall fun ω ↦ mul_comm _ _)
       rw [hcomm]
       have hdiff_ge : L ≤ t k₂ - t k₁ := by
-        have hnat : (1 : ℝ) ≤ (k₂.1 : ℝ) - (k₁.1 : ℝ) := by
-          have hk : k₁.1 + 1 ≤ k₂.1 := hlt_k
-          have hcast : (k₁.1 : ℝ) + 1 ≤ (k₂.1 : ℝ) := by exact_mod_cast hk
+        have hnat : (1 : ℝ) ≤ (k₂.val : ℝ) - (k₁.val : ℝ) := by
+          have hk : k₁.val + 1 ≤ k₂.val := hlt_k
+          have hcast : (k₁.val : ℝ) + 1 ≤ (k₂.val : ℝ) := by exact_mod_cast hk
           linarith
         calc
           L = 1 * L := (one_mul L).symm
-          _ ≤ ((k₂.1 : ℝ) - (k₁.1 : ℝ)) * L := mul_le_mul_of_nonneg_right hnat hL_pos.le
+          _ ≤ ((k₂.val : ℝ) - (k₁.val : ℝ)) * L := mul_le_mul_of_nonneg_right hnat hL_pos.le
           _ = t k₂ - t k₁ := by dsimp [t]; ring
       have hb1 := (abs_sub_le_iff.mp
         (hcov (t k₁) (t k₂) (ht_nn k₁) (by linarith [hL_pos]))).1
@@ -733,13 +739,13 @@ theorem nonneg_secondMoment_add_ttiInf_sub_two_mul_crossLim {Ω : Type*} [Measur
       linarith
     · exact (hne rfl).elim
     · have hdiff_ge : L ≤ t k₁ - t k₂ := by
-        have hnat : (1 : ℝ) ≤ (k₁.1 : ℝ) - (k₂.1 : ℝ) := by
-          have hk : k₂.1 + 1 ≤ k₁.1 := hgt_k
-          have hcast : (k₂.1 : ℝ) + 1 ≤ (k₁.1 : ℝ) := by exact_mod_cast hk
+        have hnat : (1 : ℝ) ≤ (k₁.val : ℝ) - (k₂.val : ℝ) := by
+          have hk : k₂.val + 1 ≤ k₁.val := hgt_k
+          have hcast : (k₂.val : ℝ) + 1 ≤ (k₁.val : ℝ) := by exact_mod_cast hk
           linarith
         calc
           L = 1 * L := (one_mul L).symm
-          _ ≤ ((k₁.1 : ℝ) - (k₂.1 : ℝ)) * L := mul_le_mul_of_nonneg_right hnat hL_pos.le
+          _ ≤ ((k₁.val : ℝ) - (k₂.val : ℝ)) * L := mul_le_mul_of_nonneg_right hnat hL_pos.le
           _ = t k₁ - t k₂ := by dsimp [t]; ring
       have hb1 := (abs_sub_le_iff.mp
         (hcov (t k₂) (t k₁) (ht_nn k₂) (by linarith [hL_pos]))).1

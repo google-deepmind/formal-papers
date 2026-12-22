@@ -42,6 +42,11 @@ semiprime Goldie rings via `TauCeti.IsInjectiveEnvelope` and `TauCeti.exists_isI
   `Module.IsNonsingular.exists_submodule_op_le_and_equiv_of_isInjectiveEnvelope`,
   `Module.IsNonsingular.exists_isInjectiveEnvelope_op_and_weaklyInjective`: weak injectivity of
   nonsingular left and right modules over two-sided semiprime Goldie rings.
+
+## References
+
+* Simion Breaz, Yiqiang Zhou, *When is every non central-unit a sum of two nilpotents?*,
+  arXiv:2101.05449 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -67,7 +72,7 @@ theorem IsSemiprimeRing.satisfiesLeftOre_nonZeroDivisors
   intro a s
   obtain ⟨c, hc_mem, hc0⟩ := (hsp.isEssential_iff_exists_mem_nonZeroDivisors hG).mp
     ((isEssential_span_singleton_of_torsionOf_eq_bot hG.hasFiniteGoldieDim
-      (torsionOf_eq_bot_of_mem_nonZeroDivisors s.2)).comap (LinearMap.mulRight R a))
+      (torsionOf_eq_bot_of_mem_nonZeroDivisors s.property)).comap (LinearMap.mulRight R a))
   rcases Submodule.mem_span_singleton.mp hc_mem with ⟨a', ha'⟩
   exact ⟨a', ⟨c, hc0⟩, by simpa [smul_eq_mul] using ha'.symm⟩
 
@@ -305,7 +310,7 @@ theorem isSemiprimeRing_and_isLeftGoldieRing_of_isLeftOreLocalization {Q : Type*
       choose sv uv huv hsv using fun k (hk : k < n) ↦
         hh.exists_mul_mem_of_mem_span_image (U k) (hvV k hk)
       obtain ⟨u₀_u, hu₀_u⟩ := hh.isUnit s₀
-      choose u_sv hu_sv using fun i : Fin n ↦ hh.isUnit (sv i.1 i.2)
+      choose u_sv hu_sv using fun i : Fin n ↦ hh.isUnit (sv i.val i.isLt)
       let den : Fin (n + 1) → Q := Fin.snoc (fun i : Fin n ↦ ↑(u_sv i)⁻¹) ↑u₀_u⁻¹
       obtain ⟨s, c, hc⟩ := hh.exists_common_left_denom den
       have hc_last : h (c (Fin.last n)) * h s₀ = h s := by
@@ -313,17 +318,18 @@ theorem isSemiprimeRing_and_isLeftGoldieRing_of_isLeftOreLocalization {Q : Type*
         rw [← h1, ← hu₀_u, mul_assoc, Units.inv_mul, mul_one]
       have hcu₀ : h (c (Fin.last n) • u₀) = h s * q := by
         rw [smul_eq_mul, map_mul, ← hsu₀, ← mul_assoc, hc_last]
-      have hcsum : h (∑ i : Fin n, c i.castSucc • uv i.1 i.2) = h s * q := by
+      have hcsum : h (∑ i : Fin n, c i.castSucc • uv i.val i.isLt) = h s * q := by
         rw [hqv, Finset.mul_sum, map_sum, ← Fin.sum_univ_eq_sum_range]
         refine Finset.sum_congr rfl fun i _ ↦ ?_
         have hi := hc i.castSucc; simp only [den, Fin.snoc_castSucc] at hi
-        have hci : h (c i.castSucc) * h (sv i.1 i.2) = h s := by
+        have hci : h (c i.castSucc) * h (sv i.val i.isLt) = h s := by
           rw [← hi, ← hu_sv i, mul_assoc, Units.inv_mul, mul_one]
-        rw [smul_eq_mul, map_mul, ← hsv i.1 i.2, ← mul_assoc, hci]
+        rw [smul_eq_mul, map_mul, ← hsv i.val i.isLt, ← mul_assoc, hci]
       have heq_R := hh.injective (hcu₀.trans hcsum.symm)
       have hmem_inf : c (Fin.last n) • u₀ ∈ U n ⊓ (⨆ k < n, U k) :=
         ⟨(U n).smul_mem _ hu₀, heq_R ▸ Submodule.sum_mem _ fun i _ ↦
-          (le_iSup₂ (f := fun k (_ : k < n) ↦ U k) i.1 i.2) ((U i.1).smul_mem _ (huv i.1 i.2))⟩
+          (le_iSup₂ (f :=
+              fun k (_ : k < n) ↦ U k) i.val i.isLt) ((U i.val).smul_mem _ (huv i.val i.isLt))⟩
       have h0 : c (Fin.last n) • u₀ = 0 := (Submodule.mem_bot R).mp (hU_disj n ▸ hmem_inf)
       exact (Submodule.mem_bot Q).mpr
         ((hh.isUnit s).mul_right_eq_zero.mp (by rw [← hcu₀, h0, map_zero]))
@@ -331,14 +337,14 @@ theorem isSemiprimeRing_and_isLeftGoldieRing_of_isLeftOreLocalization {Q : Type*
     let emb : {I : Submodule R R // IsLeftAnnihilatorIdeal R I} ↪o Submodule Q Q :=
       OrderEmbedding.ofMapLEIff
         (fun I ↦
-          { carrier := {q : Q | ∀ x ∈ Ring.rightAnnihilator (I.1 : Set R), q * h x = 0}
+          { carrier := {q : Q | ∀ x ∈ Ring.rightAnnihilator (I.val : Set R), q * h x = 0}
             add_mem' := fun ha hb x hx ↦ by rw [add_mul, ha x hx, hb x hx, add_zero]
             zero_mem' := fun _ _ ↦ zero_mul _
             smul_mem' := fun c q hq x hx ↦ by rw [smul_eq_mul, mul_assoc, hq x hx, mul_zero] })
         fun I₁ I₂ ↦ ⟨fun hle r hr ↦ by
-          rw [← isLeftAnnihilatorIdeal_iff_eq_leftAnnihilator_rightAnnihilator.mp I₂.2]
+          rw [← isLeftAnnihilatorIdeal_iff_eq_leftAnnihilator_rightAnnihilator.mp I₂.property]
           rw [Ring.mem_leftAnnihilator]; intro x hx
-          have hhr : ∀ y ∈ Ring.rightAnnihilator (I₁.1 : Set R), h r * h y = 0 := fun y hy ↦ by
+          have hhr : ∀ y ∈ Ring.rightAnnihilator (I₁.val : Set R), h r * h y = 0 := fun y hy ↦ by
             rw [← map_mul, Ring.mem_rightAnnihilator.mp hy r hr, map_zero]
           exact hh.injective (by rw [map_mul, hle hhr x hx, map_zero]),
           fun hle q hq x hx ↦ hq x (Ring.rightAnnihilator_anti hle hx)⟩
@@ -466,7 +472,7 @@ theorem isPrimeRing_and_isLeftGoldieRing_of_isLeftOreLocalization {Q : Type*} [R
   obtain ⟨s, x, hxJ, hs1⟩ :=
     hh.exists_mul_mem_of_mem_span_image (Ring.rightMulSpan a) (hW_top ▸ Submodule.mem_top)
   rw [mul_one] at hs1
-  exact (mem_nonZeroDivisors_iff.mp s.2).1 b (by rw [hh.injective hs1]; exact hJb x hxJ)
+  exact (mem_nonZeroDivisors_iff.mp s.property).1 b (by rw [hh.injective hs1]; exact hJb x hxJ)
 
 /-- **Goldie's Second Theorem.** A ring $R$ is a prime left Goldie ring if and only if $R$ admits a
 left Ore localization $h : R \to Q$ at $R^0$ such that $Q$ is a simple Artinian ring. -/
@@ -506,7 +512,7 @@ regular element $s \in R^0$ on a nonsingular Baer $R$-module $E$ is bijective. -
 theorem Module.IsNonsingular.bijective_smul_of_baer (hdim : Module.HasFiniteGoldieDim R R)
     (hns : Module.IsNonsingular R E) (hbaer : Module.Baer R E) (s : R⁰) :
     Function.Bijective (fun x : E ↦ (s : R) • x) := by
-  have hs_ann := torsionOf_eq_bot_of_mem_nonZeroDivisors s.2
+  have hs_ann := torsionOf_eq_bot_of_mem_nonZeroDivisors s.property
   have hker : LinearMap.ker (LinearMap.mulRight R (s : R)) = ⊥ := by
     rw [← hs_ann]; ext x; simp [Ideal.mem_torsionOf_iff]
   refine ⟨fun x₁ x₂ h ↦ ?_, fun y ↦ ?_⟩
@@ -658,7 +664,7 @@ private lemma exists_linearEquiv_simple_mem_of_oreLocalization {Q : Type*} [Ring
   have hPR_ne : PR ≠ ⊥ := by
     have _ : Nontrivial P := IsSimpleModule.nontrivial Q P
     obtain ⟨p, hp⟩ := exists_ne (0 : P); intro h0
-    exact hp (Subtype.ext ((Submodule.mem_bot R).mp (h0 ▸ p.2)))
+    exact hp (Subtype.ext ((Submodule.mem_bot R).mp (h0 ▸ p.property)))
   obtain ⟨m₀, ⟨hm₀M, hm₀P⟩, hm₀0⟩ :=
     (Submodule.ne_bot_iff _).mp (fun h0 ↦ hPR_ne ((TauCeti.isEssential_iff.mp hM') PR h0))
   let m : P := ⟨m₀, hm₀P⟩
@@ -737,7 +743,7 @@ private lemma exists_aut_map_le_of_oreLocalization {Q : Type*} [Ring Q] [IsSemis
     have := hS_simple i
     IsSimpleModule.congr (eP i).symm
   let eqFin := s.equivFin.symm
-  let g : Fin s.card → V := fun j ↦ ⟨(eqFin j).1, Submodule.subset_span (eqFin j).2⟩
+  let g : Fin s.card → V := fun j ↦ ⟨(eqFin j).val, Submodule.subset_span (eqFin j).property⟩
   choose φ hφ using fun i : Fin n ↦
     exists_linearEquiv_simple_mem_of_oreLocalization hlore hrore hsmul hM' (P i)
       (fun j : Fin s.card ↦ eP i (eV (g j) i))
@@ -764,12 +770,14 @@ private lemma exists_aut_map_le_of_oreLocalization {Q : Type*} [Ring Q] [IsSemis
       map_smul' := fun r x ↦ by simp only [RingHom.id_apply, ← hsmul r]; exact fQ.map_smul _ x
       left_inv := fun x ↦ by
         simp only [fQ, gQ, LinearMap.add_apply, LinearMap.comp_apply, LinearMap.sub_apply,
-          LinearMap.id_apply, Submodule.coe_subtype, LinearEquiv.coe_coe, map_add, hpv, hp_sub,
+          LinearMap.id_apply, Submodule.coe_subtype, LinearEquiv.coe_toLinearMap, map_add, hpv,
+              hp_sub,
           map_zero, LinearEquiv.symm_apply_apply]
         abel
       right_inv := fun x ↦ by
         simp only [fQ, gQ, LinearMap.add_apply, LinearMap.comp_apply, LinearMap.sub_apply,
-          LinearMap.id_apply, Submodule.coe_subtype, LinearEquiv.coe_coe, map_add, hpv, hp_sub,
+          LinearMap.id_apply, Submodule.coe_subtype, LinearEquiv.coe_toLinearMap, map_add, hpv,
+              hp_sub,
           map_zero, LinearEquiv.apply_symm_apply]
         abel }
   refine ⟨α, ?_⟩; rw [← hsF, Submodule.map_span, Submodule.span_le]

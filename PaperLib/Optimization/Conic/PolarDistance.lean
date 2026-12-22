@@ -38,9 +38,14 @@ preorders, and perspective conic lifting of bounded closed convex sets:
 - `ProperCone.liftedCone`, `ProperCone.mem_liftedCone_iff`, `ProperCone.mem_liftedCone_kappa_smul`,
   `ProperCone.mem_liftedCone_iff_exists_smul`, `ProperCone.mem_polar_liftedCone_iff`,
   `ProperCone.neg_mem_polar_liftedCone_of_mem`, `ProperCone.norm_toLp_le_sqrt_two_mul_of_norm_le`.
+
+## References
+
+* Julien Grand-Clément, Christian Kroer, *Solving optimization problems with Blackwell
+  approachability*, arXiv:2202.12277 (2022) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace ProperCone
 
@@ -58,7 +63,7 @@ theorem infDist_eq_norm_sub_proj (K : ProperCone ℝ E) (u : E) :
   · rw [K.norm_sub_proj_eq_iInf u]
     refine (Metric.le_infDist K.nonempty).mpr fun w hw ↦ ?_
     rw [dist_eq_norm]
-    exact ciInf_le (f := fun v : ↥(K : Set E) ↦ ‖u - v.1‖)
+    exact ciInf_le (f := fun v : ↥(K : Set E) ↦ ‖u - v.val‖)
       ⟨0, Set.forall_mem_range.mpr fun _ ↦ norm_nonneg _⟩ ⟨w, hw⟩
 
 /-- The metric distance from `u` to a proper cone `K` equals the norm of its polar projection
@@ -182,31 +187,26 @@ variable {E : Type*} [AddCommGroup E] [TopologicalSpace E] [Module ℝ E]
 /-- Addition preserves the cone-induced preorder `ProperCone.ConeLe`. -/
 theorem ConeLe.add {K : ProperCone ℝ E} {x₁ y₁ x₂ y₂ : E}
     (h₁ : PaperLib.ProperCone.ConeLe K x₁ y₁) (h₂ : PaperLib.ProperCone.ConeLe K x₂ y₂) :
-    PaperLib.ProperCone.ConeLe K (x₁ + x₂) (y₁ + y₂) := by
-  rw [PaperLib.ProperCone.coneLe_iff,
-    show (y₁ + y₂) - (x₁ + x₂) = (y₁ - x₁) + (y₂ - x₂) by abel]
-  exact K.add_mem h₁ h₂
+    PaperLib.ProperCone.ConeLe K (x₁ + x₂) (y₁ + y₂) :=
+  PointedCone.coneLe_add h₁ h₂
 
 /-- Nonnegative scalar multiplication preserves the cone-induced preorder `ProperCone.ConeLe`. -/
 theorem ConeLe.smul {K : ProperCone ℝ E} {c : ℝ} (hc : 0 ≤ c) {x y : E}
     (h : PaperLib.ProperCone.ConeLe K x y) :
-    PaperLib.ProperCone.ConeLe K (c • x) (c • y) := by
-  rw [PaperLib.ProperCone.coneLe_iff, ← smul_sub]
-  exact K.smul_mem h hc
+    PaperLib.ProperCone.ConeLe K (c • x) (c • y) :=
+  PointedCone.coneLe_smul hc h
 
 /-- Dropping a cone element added on the left weakens a `ProperCone.ConeLe` inequality. -/
 theorem ConeLe.of_add_mem_left {K : ProperCone ℝ E} {x x' y : E}
     (hx' : x' ∈ K) (h : PaperLib.ProperCone.ConeLe K (x' + x) y) :
-    PaperLib.ProperCone.ConeLe K x y := by
-  rw [PaperLib.ProperCone.coneLe_iff, show y - x = (y - (x' + x)) + x' by abel]
-  exact K.add_mem h hx'
+    PaperLib.ProperCone.ConeLe K x y :=
+  PointedCone.coneLe_of_add_mem_left hx' h
 
 /-- Dropping a cone element added on the right weakens a `ProperCone.ConeLe` inequality. -/
 theorem ConeLe.of_add_mem_right {K : ProperCone ℝ E} {x x' y : E}
     (hx' : x' ∈ K) (h : PaperLib.ProperCone.ConeLe K (x + x') y) :
-    PaperLib.ProperCone.ConeLe K x y := by
-  rw [PaperLib.ProperCone.coneLe_iff, show y - x = (y - (x + x')) + x' by abel]
-  exact K.add_mem h hx'
+    PaperLib.ProperCone.ConeLe K x y :=
+  PointedCone.coneLe_of_add_mem_right hx' h
 
 end ConeOrderLaws
 
@@ -237,7 +237,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- The perspective conic lifting of a bounded closed convex set `X ⊆ E` at height `κ > 0`
 inside `WithLp 2 (ℝ × E)`: `{(0, 0)} ∪ {z | 0 < z.fst ∧ (κ / z.fst) • z.snd ∈ X}`. -/
-def liftedCone (κ : ℝ) (hκ : 0 < κ) {X : Set E} (hX_conv : Convex ℝ X)
+@[expose] def liftedCone (κ : ℝ) (hκ : 0 < κ) {X : Set E} (hX_conv : Convex ℝ X)
     (hX_closed : IsClosed X) (hX_bdd : Bornology.IsBounded X) :
     ProperCone ℝ (WithLp 2 (ℝ × E)) where
   carrier := {z | (z.fst = 0 ∧ z.snd = 0) ∨ (0 < z.fst ∧ (κ / z.fst) • z.snd ∈ X)}
@@ -265,7 +265,7 @@ def liftedCone (κ : ℝ) (hκ : 0 < κ) {X : Set E} (hX_conv : Convex ℝ X)
   zero_mem' := Or.inl ⟨rfl, rfl⟩
   smul_mem' c {a} ha := by
     simp only [Set.mem_ofPred_eq] at ha ⊢
-    rcases eq_or_lt_of_le c.2 with hc0 | hc_pos
+    rcases eq_or_lt_of_le c.val_nonneg with hc0 | hc_pos
     · have hc_val : (c : ℝ) = 0 := hc0.symm
       change ((c : ℝ) * a.fst = 0 ∧ (c : ℝ) • a.snd = 0) ∨ _
       exact Or.inl ⟨by simp [hc_val], by simp [hc_val]⟩

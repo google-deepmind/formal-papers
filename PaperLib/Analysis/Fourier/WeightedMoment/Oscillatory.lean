@@ -57,6 +57,11 @@ lower bound on $\mathbb{S}^1$:
   `MeasureTheory.exists_const_integral_exp_neg_sq_mul_sin_sq_div_cube_ge`.
 * `MeasureTheory.toSphere_abs_inner_ge_half_finTwo_ge`,
   `MeasureTheory.exists_pos_le_toSphere_abs_inner_ge_half_finTwo`.
+
+## References
+
+* Ryo Ikehata, *L^{2}-blowup estimates of the plate equation*, arXiv:2112.07142 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -873,7 +878,7 @@ theorem toSphere_abs_inner_ge_half_finTwo_ge (u : EuclideanSpace ℝ (Fin 2)) (h
   have hS0_meas : MeasurableSet S0 :=
     measurableSet_le measurable_const
       (((PiLp.continuous_apply 2 (fun _ : Fin 2 ↦ ℝ) 0).comp
-        continuous_subtype_val).abs.measurable)
+        continuous_subtypeVal).abs.measurable)
   have hpre : g ⁻¹' S0 = S := by
     ext ω
     simp only [S, S0, mem_preimage, mem_ofPred_eq, g, Subtype.map]

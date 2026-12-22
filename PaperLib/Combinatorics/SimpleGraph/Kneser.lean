@@ -50,6 +50,11 @@ Reusable Layer-3 graph theory on canonical Mathlib `SimpleGraph` carriers:
   `SimpleGraph.copyCount_mul_card_aut_eq_card_emb`,
   `SimpleGraph.inducedSubgraphCopyCount`, `SimpleGraph.inducedSubgraphCopyCount_mul_card_aut`,
   `SimpleGraph.inducedSubgraphCopyCount_self`, `SimpleGraph.inducedSubgraphCopyCount_top`.
+
+## References
+
+* Johan Kok, *The Derivative Degree Sequences of Finite Simple Connected Graphs are Parking
+  Functions*, arXiv:1409.4163 (2014) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -149,7 +154,7 @@ theorem cliqueNum_sum_eq_max [Finite V] [Finite W] (G : SimpleGraph V) (H : Simp
   rw [← hs.card_eq, ← Finset.card_toLeft_add_card_toRight]
   by_cases hLe : s.toLeft = ∅
   · rw [hLe, Finset.card_empty, zero_add]; exact hR.card_le_cliqueNum.trans (le_max_right _ _)
-  · obtain ⟨u, hu⟩ := Finset.nonempty_iff_ne_empty.mpr hLe
+  · obtain ⟨u, hu⟩ := Finset.ne_empty_iff_nonempty.mp hLe
     have hRe : s.toRight = ∅ := Finset.eq_empty_of_forall_notMem fun w hw ↦
       not_adj_sum_inl_inr u w
         (hs.isClique (Finset.mem_toLeft.mp hu) (Finset.mem_toRight.mp hw) (by simp))
@@ -322,34 +327,34 @@ variable {V W U : Type*}
 adjacent iff they are disjoint (`s ≠ t` ensures looplessness at `r = 0`). Requires no
 `[DecidableEq V]`. -/
 def kneserGraph (V : Type*) (r : ℕ) : SimpleGraph {s : Finset V // s.card = r} where
-  Adj s t := s ≠ t ∧ Disjoint s.1 t.1
+  Adj s t := s ≠ t ∧ Disjoint s.val t.val
   symm.symm _ _ h := ⟨h.1.symm, h.2.symm⟩
   loopless := ⟨fun _ h ↦ h.1 rfl⟩
 
 /-- Definitional unfolding of `SimpleGraph.kneserGraph` adjacency. -/
 theorem kneserGraph_def (V : Type*) (r : ℕ) :
-    (kneserGraph V r).Adj = fun s t ↦ s ≠ t ∧ Disjoint s.1 t.1 := rfl
+    (kneserGraph V r).Adj = fun s t ↦ s ≠ t ∧ Disjoint s.val t.val := rfl
 
 @[simp, grind =] theorem kneserGraph_adj (r : ℕ) (s t : {s : Finset V // s.card = r}) :
-    (kneserGraph V r).Adj s t ↔ s ≠ t ∧ Disjoint s.1 t.1 := Iff.rfl
+    (kneserGraph V r).Adj s t ↔ s ≠ t ∧ Disjoint s.val t.val := Iff.rfl
 
 /-- For `1 ≤ r`, adjacency in `kneserGraph V r` is simply disjointness of underlying subsets. -/
 theorem kneserGraph_adj_iff_disjoint {r : ℕ} (hr : 1 ≤ r) (s t : {s : Finset V // s.card = r}) :
-    (kneserGraph V r).Adj s t ↔ Disjoint s.1 t.1 := by
+    (kneserGraph V r).Adj s t ↔ Disjoint s.val t.val := by
   refine ⟨fun h ↦ h.2, fun h ↦ ⟨fun heq ↦ ?_, h⟩⟩
   subst heq
-  have hcard := s.2; rw [Disjoint.eq_bot_of_self h] at hcard; simp at hcard; omega
+  have hcard := s.property; rw [Disjoint.eq_bot_of_self h] at hcard; simp at hcard; omega
 
 /-- Decidable adjacency for `SimpleGraph.kneserGraph` when `[DecidableEq V]`. -/
 instance instDecidableRelKneserGraphAdj [DecidableEq V] (r : ℕ) :
     DecidableRel (kneserGraph V r).Adj :=
-  fun s t ↦ inferInstanceAs (Decidable (s ≠ t ∧ Disjoint s.1 t.1))
+  fun s t ↦ inferInstanceAs (Decidable (s ≠ t ∧ Disjoint s.val t.val))
 
 /-- The Kneser graph `KG(V, 0)` is edgeless (`{∅}` is a subsingleton). -/
 @[simp, grind =] theorem kneserGraph_zero (V : Type*) : kneserGraph V 0 = ⊥ := by
   ext s t; simp only [kneserGraph_adj, bot_adj, iff_false, not_and]
-  exact fun hne ↦ absurd (Subtype.ext ((Finset.card_eq_zero.mp s.2).trans
-    (Finset.card_eq_zero.mp t.2).symm)) hne
+  exact fun hne ↦ absurd (Subtype.ext ((Finset.card_eq_zero.mp s.property).trans
+    (Finset.card_eq_zero.mp t.property).symm)) hne
 
 /-- Whenever `Fintype.card V < 2 * r`, `kneserGraph V r = ⊥`. -/
 theorem kneserGraph_eq_bot_of_card_lt_two_mul [Fintype V] {r : ℕ} (h : Fintype.card V < 2 * r) :
@@ -357,23 +362,23 @@ theorem kneserGraph_eq_bot_of_card_lt_two_mul [Fintype V] {r : ℕ} (h : Fintype
   classical
   ext s t; simp only [kneserGraph_adj, bot_adj, iff_false, not_and]
   intro _ hdisj
-  have hu : (s.1 ∪ t.1).card = 2 * r := by
-    rw [Finset.card_union_of_disjoint hdisj, s.2, t.2, two_mul]
-  have hle : (s.1 ∪ t.1).card ≤ Fintype.card V := (s.1 ∪ t.1).card_le_univ
+  have hu : (s.val ∪ t.val).card = 2 * r := by
+    rw [Finset.card_union_of_disjoint hdisj, s.property, t.property, two_mul]
+  have hle : (s.val ∪ t.val).card ≤ Fintype.card V := (s.val ∪ t.val).card_le_univ
   omega
 
 /-- Canonical graph isomorphism `kneserGraph V 1 ≃g (⊤ : SimpleGraph V)`. -/
 noncomputable def kneserGraphOneIsoTop (V : Type*) : kneserGraph V 1 ≃g (⊤ : SimpleGraph V) where
-  toFun s := (Finset.card_eq_one.mp s.2).choose
+  toFun s := (Finset.card_eq_one.mp s.property).choose
   invFun v := ⟨{v}, Finset.card_singleton v⟩
-  left_inv s := Subtype.ext (Finset.card_eq_one.mp s.2).choose_spec.symm
+  left_inv s := Subtype.ext (Finset.card_eq_one.mp s.property).choose_spec.symm
   right_inv v := Finset.singleton_injective
     (Finset.card_eq_one.mp (Finset.card_singleton v)).choose_spec.symm
   map_rel_iff' {s t} := by
-    have hs := (Finset.card_eq_one.mp s.2).choose_spec
-    have ht := (Finset.card_eq_one.mp t.2).choose_spec
-    change (Finset.card_eq_one.mp s.2).choose ≠ (Finset.card_eq_one.mp t.2).choose ↔
-      s ≠ t ∧ Disjoint s.1 t.1
+    have hs := (Finset.card_eq_one.mp s.property).choose_spec
+    have ht := (Finset.card_eq_one.mp t.property).choose_spec
+    change (Finset.card_eq_one.mp s.property).choose ≠ (Finset.card_eq_one.mp t.property).choose ↔
+      s ≠ t ∧ Disjoint s.val t.val
     refine ⟨fun hne ↦ ⟨fun heq ↦ hne (by subst heq; rfl),
       by rw [hs, ht]; exact Finset.disjoint_singleton.mpr hne⟩, fun ⟨_, hdisj⟩ heq ↦ ?_⟩
     rw [hs, ht, heq] at hdisj; exact Finset.disjoint_singleton.mp hdisj rfl
@@ -387,15 +392,15 @@ noncomputable def kneserGraphOneIsoTop (V : Type*) : kneserGraph V 1 ≃g (⊤ :
 
 /-- Functorial induced embedding `kneserGraph V r ↪g kneserGraph W r` from `f : V ↪ W`. -/
 def kneserGraphMap (f : V ↪ W) (r : ℕ) : kneserGraph V r ↪g kneserGraph W r where
-  toFun s := ⟨s.1.map f, by simp [s.2]⟩
+  toFun s := ⟨s.val.map f, by simp [s.property]⟩
   inj' _ _ h := Subtype.ext (Finset.map_injective f (congrArg Subtype.val h))
   map_rel_iff' {s t} := by
-    change (⟨s.1.map f, _⟩ : {u : Finset W // u.card = r}) ≠ ⟨t.1.map f, _⟩ ∧
-        Disjoint (s.1.map f) (t.1.map f) ↔ s ≠ t ∧ Disjoint s.1 t.1
+    change (⟨s.val.map f, _⟩ : {u : Finset W // u.card = r}) ≠ ⟨t.val.map f, _⟩ ∧
+        Disjoint (s.val.map f) (t.val.map f) ↔ s ≠ t ∧ Disjoint s.val t.val
     simp [Subtype.ext_iff, Finset.map_inj]
 
 @[simp, grind =] theorem kneserGraphMap_apply_val (f : V ↪ W) (r : ℕ)
-    (s : {s : Finset V // s.card = r}) : (kneserGraphMap f r s).1 = s.1.map f := rfl
+    (s : {s : Finset V // s.card = r}) : (kneserGraphMap f r s).val = s.val.map f := rfl
 
 theorem kneserGraphMap_id (V : Type*) (r : ℕ) :
     kneserGraphMap (Function.Embedding.refl V) r = Embedding.refl := by ext s; simp
@@ -406,18 +411,18 @@ theorem kneserGraphMap_comp (g : W ↪ U) (f : V ↪ W) (r : ℕ) :
 
 /-- Functorial graph isomorphism `kneserGraph V r ≃g kneserGraph W r` from `e : V ≃ W`. -/
 def kneserGraphIso (e : V ≃ W) (r : ℕ) : kneserGraph V r ≃g kneserGraph W r where
-  toFun s := ⟨s.1.map e.toEmbedding, by simp [s.2]⟩
-  invFun t := ⟨t.1.map e.symm.toEmbedding, by simp [t.2]⟩
+  toFun s := ⟨s.val.map e.toEmbedding, by simp [s.property]⟩
+  invFun t := ⟨t.val.map e.symm.toEmbedding, by simp [t.property]⟩
   left_inv _ := by ext x; simp
   right_inv _ := by ext y; simp
   map_rel_iff' := (kneserGraphMap e.toEmbedding r).map_rel_iff'
 
 @[simp, grind =] theorem kneserGraphIso_apply_val (e : V ≃ W) (r : ℕ)
-    (s : {s : Finset V // s.card = r}) : (kneserGraphIso e r s).1 = s.1.map e.toEmbedding := rfl
+    (s : {s : Finset V // s.card = r}) : (kneserGraphIso e r s).val = s.val.map e.toEmbedding := rfl
 
 @[simp, grind =] theorem kneserGraphIso_symm_apply_val (e : V ≃ W) (r : ℕ)
     (t : {t : Finset W // t.card = r}) :
-    ((kneserGraphIso e r).symm t).1 = t.1.map e.symm.toEmbedding := rfl
+    ((kneserGraphIso e r).symm t).val = t.val.map e.symm.toEmbedding := rfl
 
 theorem kneserGraphIso_refl (V : Type*) (r : ℕ) :
     kneserGraphIso (Equiv.refl V) r = Iso.refl := by ext s; simp
@@ -433,29 +438,29 @@ theorem kneserGraphIso_trans (e₁ : V ≃ W) (e₂ : W ≃ U) (r : ℕ) :
 adjacent iff `(s.1 ∩ t.1).card + 1 = r` (automatically loopless even at `r = 0`). -/
 def johnsonGraph (V : Type*) [DecidableEq V] (r : ℕ) :
     SimpleGraph {s : Finset V // s.card = r} where
-  Adj s t := (s.1 ∩ t.1).card + 1 = r
+  Adj s t := (s.val ∩ t.val).card + 1 = r
   symm.symm _ _ h := by rwa [Finset.inter_comm]
-  loopless := ⟨fun s h ↦ by rw [Finset.inter_self, s.2] at h; omega⟩
+  loopless := ⟨fun s h ↦ by rw [Finset.inter_self, s.property] at h; omega⟩
 
 /-- Definitional unfolding of `SimpleGraph.johnsonGraph` adjacency. -/
 theorem johnsonGraph_def (V : Type*) [DecidableEq V] (r : ℕ) :
-    (johnsonGraph V r).Adj = fun s t ↦ (s.1 ∩ t.1).card + 1 = r := rfl
+    (johnsonGraph V r).Adj = fun s t ↦ (s.val ∩ t.val).card + 1 = r := rfl
 
 @[simp, grind =] theorem johnsonGraph_adj [DecidableEq V] (r : ℕ)
     (s t : {s : Finset V // s.card = r}) :
-    (johnsonGraph V r).Adj s t ↔ (s.1 ∩ t.1).card + 1 = r := Iff.rfl
+    (johnsonGraph V r).Adj s t ↔ (s.val ∩ t.val).card + 1 = r := Iff.rfl
 
 /-- Decidable adjacency for `SimpleGraph.johnsonGraph`. -/
 instance instDecidableRelJohnsonGraphAdj [DecidableEq V] (r : ℕ) :
     DecidableRel (johnsonGraph V r).Adj :=
-  fun s t ↦ inferInstanceAs (Decidable ((s.1 ∩ t.1).card + 1 = r))
+  fun s t ↦ inferInstanceAs (Decidable ((s.val ∩ t.val).card + 1 = r))
 
 /-- Two `r`-subsets are adjacent in `johnsonGraph V r` iff `(s.1 ∪ t.1).card = r + 1`. -/
 theorem johnsonGraph_adj_iff_card_union [DecidableEq V] (r : ℕ)
     (s t : {s : Finset V // s.card = r}) :
-    (johnsonGraph V r).Adj s t ↔ (s.1 ∪ t.1).card = r + 1 := by
-  have h := Finset.card_union_add_card_inter s.1 t.1
-  rw [s.2, t.2] at h; rw [johnsonGraph_adj]; omega
+    (johnsonGraph V r).Adj s t ↔ (s.val ∪ t.val).card = r + 1 := by
+  have h := Finset.card_union_add_card_inter s.val t.val
+  rw [s.property, t.property] at h; rw [johnsonGraph_adj]; omega
 
 /-- The Johnson graph `J(V, 0)` is edgeless. -/
 @[simp, grind =] theorem johnsonGraph_zero (V : Type*) [DecidableEq V] :
@@ -481,16 +486,17 @@ noncomputable def johnsonGraphOneIsoTop (V : Type*) [DecidableEq V] :
   rw [compl_adj, kneserGraph_adj_iff_disjoint (by omega), johnsonGraph_adj]
   constructor
   · rintro ⟨hne, hndisj⟩
-    have hpos : 0 < (s.1 ∩ t.1).card := by
+    have hpos : 0 < (s.val ∩ t.val).card := by
       rw [Finset.card_pos, ← Finset.not_disjoint_iff_nonempty_inter]; exact hndisj
-    have hlt : (s.1 ∩ t.1).card < 2 := by
-      have hss : s.1 ∩ t.1 ⊂ s.1 := Finset.ssubset_iff_subset_ne.mpr
+    have hlt : (s.val ∩ t.val).card < 2 := by
+      have hss : s.val ∩ t.val ⊂ s.val := Finset.ssubset_iff_subset_ne.mpr
         ⟨Finset.inter_subset_left, fun heq ↦ hne <| Subtype.ext <|
-          Finset.eq_of_subset_of_card_le (heq ▸ Finset.inter_subset_right) (by rw [s.2, t.2])⟩
-      simpa [s.2] using Finset.card_lt_card hss
+          Finset.eq_of_subset_of_card_le (heq ▸ Finset.inter_subset_right)
+              (by rw [s.property, t.property])⟩
+      simpa [s.property] using Finset.card_lt_card hss
     omega
   · intro h
-    refine ⟨fun heq ↦ by subst heq; rw [Finset.inter_self, s.2] at h; omega, ?_⟩
+    refine ⟨fun heq ↦ by subst heq; rw [Finset.inter_self, s.property] at h; omega, ?_⟩
     rw [Finset.disjoint_iff_inter_eq_empty, ← Finset.card_eq_zero]; omega
 
 /-- Complement of `J(V, 2)`: `(johnsonGraph V 2)ᶜ = kneserGraph V 2`. -/
@@ -500,14 +506,14 @@ noncomputable def johnsonGraphOneIsoTop (V : Type*) [DecidableEq V] :
 /-- Functorial induced embedding `johnsonGraph V r ↪g johnsonGraph W r` from `f : V ↪ W`. -/
 def johnsonGraphMap [DecidableEq V] [DecidableEq W] (f : V ↪ W) (r : ℕ) :
     johnsonGraph V r ↪g johnsonGraph W r where
-  toFun s := ⟨s.1.map f, by simp [s.2]⟩
+  toFun s := ⟨s.val.map f, by simp [s.property]⟩
   inj' _ _ h := Subtype.ext (Finset.map_injective f (congrArg Subtype.val h))
   map_rel_iff' {s t} := by
-    change (s.1.map f ∩ t.1.map f).card + 1 = r ↔ (s.1 ∩ t.1).card + 1 = r
+    change (s.val.map f ∩ t.val.map f).card + 1 = r ↔ (s.val ∩ t.val).card + 1 = r
     rw [← Finset.map_inter, Finset.card_map]
 
 @[simp, grind =] theorem johnsonGraphMap_apply_val [DecidableEq V] [DecidableEq W] (f : V ↪ W)
-    (r : ℕ) (s : {s : Finset V // s.card = r}) : (johnsonGraphMap f r s).1 = s.1.map f := rfl
+    (r : ℕ) (s : {s : Finset V // s.card = r}) : (johnsonGraphMap f r s).val = s.val.map f := rfl
 
 theorem johnsonGraphMap_id [DecidableEq V] (r : ℕ) :
     johnsonGraphMap (Function.Embedding.refl V) r = Embedding.refl := by ext s; simp
@@ -520,19 +526,19 @@ theorem johnsonGraphMap_comp [DecidableEq V] [DecidableEq W] [DecidableEq U]
 /-- Functorial graph isomorphism `johnsonGraph V r ≃g johnsonGraph W r` from `e : V ≃ W`. -/
 def johnsonGraphIso [DecidableEq V] [DecidableEq W] (e : V ≃ W) (r : ℕ) :
     johnsonGraph V r ≃g johnsonGraph W r where
-  toFun s := ⟨s.1.map e.toEmbedding, by simp [s.2]⟩
-  invFun t := ⟨t.1.map e.symm.toEmbedding, by simp [t.2]⟩
+  toFun s := ⟨s.val.map e.toEmbedding, by simp [s.property]⟩
+  invFun t := ⟨t.val.map e.symm.toEmbedding, by simp [t.property]⟩
   left_inv _ := by ext x; simp
   right_inv _ := by ext y; simp
   map_rel_iff' := (johnsonGraphMap e.toEmbedding r).map_rel_iff'
 
 @[simp, grind =] theorem johnsonGraphIso_apply_val [DecidableEq V] [DecidableEq W] (e : V ≃ W)
     (r : ℕ) (s : {s : Finset V // s.card = r}) :
-    (johnsonGraphIso e r s).1 = s.1.map e.toEmbedding := rfl
+    (johnsonGraphIso e r s).val = s.val.map e.toEmbedding := rfl
 
 @[simp, grind =] theorem johnsonGraphIso_symm_apply_val [DecidableEq V] [DecidableEq W]
     (e : V ≃ W) (r : ℕ) (t : {t : Finset W // t.card = r}) :
-    ((johnsonGraphIso e r).symm t).1 = t.1.map e.symm.toEmbedding := rfl
+    ((johnsonGraphIso e r).symm t).val = t.val.map e.symm.toEmbedding := rfl
 
 theorem johnsonGraphIso_refl [DecidableEq V] (r : ℕ) :
     johnsonGraphIso (Equiv.refl V) r = Iso.refl := by ext s; simp
@@ -558,15 +564,15 @@ theorem card_finset_card_eq [Fintype V] (r : ℕ) :
     Fintype.card {s : Finset V // s.card = r} = (Fintype.card V).choose r := by
   classical
   have he : {s : Finset V // s.card = r} ≃ (Finset.univ : Finset V).powersetCard r :=
-    { toFun := fun s ↦ ⟨s.1, Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, s.2⟩⟩
-      invFun := fun s ↦ ⟨s.1, (Finset.mem_powersetCard.mp s.2).2⟩
+    { toFun := fun s ↦ ⟨s.val, Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, s.property⟩⟩
+      invFun := fun s ↦ ⟨s.val, (Finset.mem_powersetCard.mp s.property).2⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
   rw [Fintype.card_congr he, Fintype.card_coe, Finset.card_powersetCard, Finset.card_univ]
 
 @[instance_reducible]
 private def uniqueFinsetCardZero (V : Type*) : Unique {s : Finset V // s.card = 0} where
   default := ⟨∅, Finset.card_empty⟩
-  uniq s := Subtype.ext (Finset.card_eq_zero.mp s.2)
+  uniq s := Subtype.ext (Finset.card_eq_zero.mp s.property)
 
 /-- For any type `V` (including empty or infinite types), `(kneserGraph V 0).indepNum = 1`. -/
 theorem indepNum_kneserGraph_zero (V : Type*) : (kneserGraph V 0).indepNum = 1 := by
@@ -595,27 +601,27 @@ theorem indepNum_kneserGraph [Fintype V] {r : ℕ} (hr : 1 ≤ r) (h2r : 2 * r �
     let 𝒜 : Finset (Finset V) := I.map ⟨Subtype.val, Subtype.val_injective⟩
     have hcard : #𝒜 = (kneserGraph V r).indepNum := by rw [Finset.card_map, hI.card_eq]
     have hsz : (𝒜 : Set (Finset V)).Sized r := fun _ ha ↦ by
-      obtain ⟨s, _, rfl⟩ := Finset.mem_map.mp ha; exact s.2
+      obtain ⟨s, _, rfl⟩ := Finset.mem_map.mp ha; exact s.property
     have hint : (𝒜 : Set (Finset V)).Intersecting := fun _ ha _ hb hdisj ↦ by
       obtain ⟨s, hs, rfl⟩ := Finset.mem_map.mp ha; obtain ⟨t, ht, rfl⟩ := Finset.mem_map.mp hb
       by_cases hst : s = t
       · subst hst
-        have hdj : Disjoint s.1 s.1 := hdisj
-        have hsr := s.2; rw [Disjoint.eq_bot_of_self hdj] at hsr; simp at hsr; omega
+        have hdj : Disjoint s.val s.val := hdisj
+        have hsr := s.property; rw [Disjoint.eq_bot_of_self hdj] at hsr; simp at hsr; omega
       · exact hI.isIndepSet hs ht hst ⟨hst, hdisj⟩
     rw [← hcard]
     exact PaperLib.Finset.card_le_choose_pred_of_sized_intersecting hr h2r hsz hint
   · obtain ⟨𝒜, hsz, hint, hcard⟩ :=
       PaperLib.Finset.exists_sized_intersecting_card_eq_choose_pred (X := V) hr h2r
     let emb : {a // a ∈ 𝒜} ↪ {s : Finset V // s.card = r} :=
-      ⟨fun a ↦ ⟨a.1, hsz a.2⟩, fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)⟩
+      ⟨fun a ↦ ⟨a.val, hsz a.property⟩, fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)⟩
     let I : Finset {s : Finset V // s.card = r} := 𝒜.attach.map emb
     have hcardI : #I = (Fintype.card V - 1).choose (r - 1) := by
       rw [Finset.card_map, Finset.card_attach, hcard]
     have hind : (kneserGraph V r).IsIndepSet (I : Set {s : Finset V // s.card = r}) := by
       intro s hs t ht _ hadj
       obtain ⟨a, _, rfl⟩ := Finset.mem_map.mp hs; obtain ⟨b, _, rfl⟩ := Finset.mem_map.mp ht
-      exact hint a.2 b.2 hadj.2
+      exact hint a.property b.property hadj.2
     simpa [hcardI] using hind.card_le_indepNum
 
 /-- Exact clique number of the Kneser graph: for any finite type `V` and `1 ≤ r`,
@@ -629,7 +635,7 @@ theorem cliqueNum_kneserGraph [Fintype V] {r : ℕ} (hr : 1 ≤ r) :
       fun _ hs _ ht hst ↦ (hC.isClique hs ht hst).2
     have hcard : #(C.biUnion Subtype.val) = #C * r := by
       rw [Finset.card_biUnion hpw]
-      calc ∑ s ∈ C, #s.1 = ∑ _s ∈ C, r := Finset.sum_congr rfl fun s _ ↦ s.2
+      calc ∑ s ∈ C, #s.val = ∑ _s ∈ C, r := Finset.sum_congr rfl fun s _ ↦ s.property
         _ = #C * r := by simp
     have hle : #C * r ≤ Fintype.card V := hcard ▸ (C.biUnion Subtype.val).card_le_univ
     rw [← hC.card_eq]; exact (Nat.le_div_iff_mul_le (by omega)).mpr hle
@@ -644,7 +650,7 @@ theorem cliqueNum_kneserGraph [Fintype V] {r : ℕ} (hr : 1 ≤ r) :
       ⟨fun j ↦ e ⟨i.val * r + j.val, hbound i j⟩, fun _ _ h ↦ by
         have hval := congrArg Fin.val (e.injective h); ext; dsimp only at hval; omega⟩
     let block (i : Fin q) : {s : Finset V // s.card = r} := ⟨Finset.univ.map (emb i), by simp⟩
-    have hdisj {i₁ i₂ : Fin q} (hne : i₁ ≠ i₂) : Disjoint (block i₁).1 (block i₂).1 := by
+    have hdisj {i₁ i₂ : Fin q} (hne : i₁ ≠ i₂) : Disjoint (block i₁).val (block i₂).val := by
       refine Finset.disjoint_left.mpr fun v hv₁ hv₂ ↦ ?_
       obtain ⟨j₁, _, rfl⟩ := Finset.mem_map.mp hv₁; obtain ⟨j₂, _, hv⟩ := Finset.mem_map.mp hv₂
       have hval := congrArg Fin.val (e.injective hv); dsimp only [emb, Embedding.coeFn_mk] at hval
@@ -654,7 +660,7 @@ theorem cliqueNum_kneserGraph [Fintype V] {r : ℕ} (hr : 1 ≤ r) :
     have hinj : Injective block := fun i₁ i₂ h ↦ by
       by_contra hne
       have hd := hdisj hne; rw [h] at hd
-      have hc := (block i₂).2; rw [Disjoint.eq_bot_of_self hd] at hc; simp at hc; omega
+      have hc := (block i₂).property; rw [Disjoint.eq_bot_of_self hd] at hc; simp at hc; omega
     let C : Finset {s : Finset V // s.card = r} := Finset.univ.map ⟨block, hinj⟩
     have hcl : (kneserGraph V r).IsClique (C : Set {s : Finset V // s.card = r}) := by
       intro s hs t ht hst
@@ -747,27 +753,28 @@ private lemma range_eq_of_toSubgraph_eq {G : SimpleGraph V} {H : SimpleGraph W}
 private noncomputable def copyFiberEquivAut {G : SimpleGraph V} {H : SimpleGraph W}
     (c₀ : Copy H G) : {c : Copy H G // c.toSubgraph = c₀.toSubgraph} ≃ (H ≃g H) where
   toFun c :=
-    let hverts := range_eq_of_toSubgraph_eq c.2
-    let e := equivOfSameRange c₀.injective c.1.injective hverts
-    have hce (w : W) : c₀ (e w) = c.1 w := equivOfSameRange_spec c₀.injective c.1.injective hverts w
+    let hverts := range_eq_of_toSubgraph_eq c.property
+    let e := equivOfSameRange c₀.injective c.val.injective hverts
+    have hce (w : W) : c₀ (e w) = c.val w :=
+        equivOfSameRange_spec c₀.injective c.val.injective hverts w
     { toEquiv := e
       map_rel_iff' := fun {a b} ↦ by
-        have hadj_eq : ∀ u v, c.1.toSubgraph.Adj u v ↔ c₀.toSubgraph.Adj u v := fun u v ↦ by
-          rw [c.2]
+        have hadj_eq : ∀ u v, c.val.toSubgraph.Adj u v ↔ c₀.toSubgraph.Adj u v := fun u v ↦ by
+          rw [c.property]
         constructor
         · intro hab
           have h1 : c₀.toSubgraph.Adj (c₀ (e a)) (c₀ (e b)) := ⟨e a, e b, hab, rfl, rfl⟩
           rw [hce a, hce b] at h1
           obtain ⟨x, y, hxy, hx, hy⟩ := (hadj_eq _ _).mpr h1
-          exact c.1.injective hx ▸ c.1.injective hy ▸ hxy
+          exact c.val.injective hx ▸ c.val.injective hy ▸ hxy
         · intro hab
-          have h1 : c₀.toSubgraph.Adj (c.1 a) (c.1 b) := (hadj_eq _ _).mp ⟨a, b, hab, rfl, rfl⟩
+          have h1 : c₀.toSubgraph.Adj (c.val a) (c.val b) := (hadj_eq _ _).mp ⟨a, b, hab, rfl, rfl⟩
           rw [← hce a, ← hce b] at h1
           obtain ⟨x, y, hxy, hx, hy⟩ := h1
           exact c₀.injective hx ▸ c₀.injective hy ▸ hxy }
   invFun e := ⟨c₀.comp e.toCopy, copy_toSubgraph_comp_iso c₀ e⟩
   left_inv c := Subtype.ext <| Copy.ext fun w ↦
-    equivOfSameRange_spec c₀.injective c.1.injective (range_eq_of_toSubgraph_eq c.2) w
+    equivOfSameRange_spec c₀.injective c.val.injective (range_eq_of_toSubgraph_eq c.property) w
   right_inv e := RelIso.ext fun w ↦ c₀.injective <| equivOfSameRange_spec c₀.injective
     (c₀.comp e.toCopy).injective (range_eq_of_toSubgraph_eq (copy_toSubgraph_comp_iso c₀ e)) w
 
@@ -792,8 +799,8 @@ theorem copyCount_mul_card_aut_eq_card_copy [Fintype V] [Finite W]
     rw [copyCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
   rw [← hcc]
   refine card_mul_of_fiber_equiv π fun S ↦ ?_
-  obtain ⟨c₀, hc₀⟩ : S.1 ∈ Set.range (Copy.toSubgraph (G := G) (H := H)) := by
-    rw [Copy.range_toSubgraph]; exact S.2
+  obtain ⟨c₀, hc₀⟩ : S.val ∈ Set.range (Copy.toSubgraph (G := G) (H := H)) := by
+    rw [Copy.range_toSubgraph]; exact S.property
   exact Nat.card_congr <| (Equiv.subtypeEquivRight fun _ ↦ by
     rw [Subtype.ext_iff]; exact ⟨fun h ↦ h.trans hc₀.symm, fun h ↦ h.trans hc₀⟩).trans
     (copyFiberEquivAut c₀)
@@ -812,7 +819,7 @@ theorem copyCount_mul_card_aut_eq_card_emb [Fintype V] [Finite W]
   rw [copyCount_mul_card_aut_eq_card_copy]
   exact Nat.card_congr
     { toFun := fun c ↦ ⟨c.toEmbedding, fun _ _ h ↦ c.toHom.map_rel h⟩
-      invFun := fun f ↦ ⟨⟨f.1, fun {_ _} h ↦ f.2 _ _ h⟩, f.1.injective⟩
+      invFun := fun f ↦ ⟨⟨f.val, fun {_ _} h ↦ f.property _ _ h⟩, f.val.injective⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
 
 /-- The **unlabeled induced-subgraph copy count** of `H` in `G`: the number of vertex subsets
@@ -913,13 +920,14 @@ private noncomputable def embFiberEquivAut {G : SimpleGraph V} {H : SimpleGraph 
     (f₀ : H ↪g G) :
     {f : H ↪g G // Set.range (f : W → V) = Set.range (f₀ : W → V)} ≃ (H ≃g H) where
   toFun f :=
-    let e := equivOfSameRange f₀.injective f.1.injective f.2
-    have hfe (w : W) : f₀ (e w) = f.1 w := equivOfSameRange_spec f₀.injective f.1.injective f.2 w
+    let e := equivOfSameRange f₀.injective f.val.injective f.property
+    have hfe (w : W) : f₀ (e w) = f.val w :=
+        equivOfSameRange_spec f₀.injective f.val.injective f.property w
     { toEquiv := e
-      map_rel_iff' := fun {a b} ↦ by rw [← f₀.map_adj_iff, hfe a, hfe b, f.1.map_adj_iff] }
+      map_rel_iff' := fun {a b} ↦ by rw [← f₀.map_adj_iff, hfe a, hfe b, f.val.map_adj_iff] }
   invFun e := ⟨f₀.comp e.toEmbedding, range_comp_iso_eq f₀ e⟩
   left_inv f := Subtype.ext <| RelEmbedding.ext fun w ↦
-    equivOfSameRange_spec f₀.injective f.1.injective f.2 w
+    equivOfSameRange_spec f₀.injective f.val.injective f.property w
   right_inv e := RelIso.ext fun w ↦ f₀.injective <| equivOfSameRange_spec f₀.injective
     (f₀.comp e.toEmbedding).injective (range_comp_iso_eq f₀ e) w
 
@@ -935,10 +943,10 @@ theorem inducedSubgraphCopyCount_mul_card_aut [Finite V] [Finite W]
     fun f ↦ ⟨Set.range f, ⟨f.isoInduceRange⟩⟩
   rw [inducedSubgraphCopyCount_def]
   refine card_mul_of_fiber_equiv π fun S ↦ ?_
-  obtain ⟨e₀⟩ := S.2
-  let f₀ : H ↪g G := (Embedding.induce S.1).comp e₀.toEmbedding
-  have hf₀ : Set.range (f₀ : W → V) = S.1 := by
-    ext v; exact ⟨fun ⟨w, hw⟩ ↦ hw ▸ (e₀ w).2, fun hv ↦ ⟨e₀.symm ⟨v, hv⟩, by simp [f₀]⟩⟩
+  obtain ⟨e₀⟩ := S.property
+  let f₀ : H ↪g G := (Embedding.induce S.val).comp e₀.toEmbedding
+  have hf₀ : Set.range (f₀ : W → V) = S.val := by
+    ext v; exact ⟨fun ⟨w, hw⟩ ↦ hw ▸ (e₀ w).property, fun hv ↦ ⟨e₀.symm ⟨v, hv⟩, by simp [f₀]⟩⟩
   exact Nat.card_congr <| (Equiv.subtypeEquivRight fun _ ↦ by
     rw [Subtype.ext_iff]; exact ⟨fun h ↦ h.trans hf₀.symm, fun h ↦ h.trans hf₀⟩).trans
     (embFiberEquivAut f₀)
@@ -1020,7 +1028,7 @@ private lemma card_aut_pathGraph_three : Nat.card (pathGraph 3 ≃g pathGraph 3)
       {σ : Equiv.Perm (Fin 3) //
         ∀ a b : Fin 3, (pathGraph 3).Adj (σ a) (σ b) ↔ (pathGraph 3).Adj a b} :=
     { toFun := fun e ↦ ⟨e.toEquiv, fun a b ↦ e.map_rel_iff'⟩
-      invFun := fun σ ↦ ⟨σ.1, fun {a b} ↦ σ.2 a b⟩
+      invFun := fun σ ↦ ⟨σ.val, fun {a b} ↦ σ.property a b⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
   rw [Nat.card_congr he, Nat.card_eq_fintype_card]; decide
 

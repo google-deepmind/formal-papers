@@ -3,7 +3,9 @@ module
 public import PaperLib.Analysis.Matrix.NumericalRange
 public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
+public import Mathlib.LinearAlgebra.Complex.Module
 
+import PaperLib.Analysis.Matrix.SpectralSet
 import Mathlib.Analysis.CStarAlgebra.Spectrum
 import TauCeti.Analysis.Matrix.EuclideanLin
 
@@ -11,7 +13,8 @@ import TauCeti.Analysis.Matrix.EuclideanLin
 # Hermitian Cartesian Decomposition, Sectorial Matrices, and Arlinskii-Popov Angles
 
 For a complex square matrix $X \in M_{n \times n}(\mathbb{C})$, this module develops the Hermitian
-Cartesian decomposition $X = \mathrm{Re}(X) + i\,\mathrm{Im}(X)$, strict imaginary dissipativity and
+Cartesian decomposition $X = \mathrm{Re}(X) + i\,\mathrm{Im}(X)$ (defined via Mathlib's
+`ComplexStarModule` `realPart` `ℜ` and `imaginaryPart` `ℑ`), strict imaginary dissipativity and
 accretive-dissipative matrices, closed-cone right sectoriality $W(X) \subseteq \mathcal{S}_\alpha$
 and rotational sectoriality for $\alpha \in [0, \pi / 2)$, the $2 \times 2$ block positivity
 characterization and secant/tangent norm bounds for sectorial matrices, and the Arlinskii-Popov
@@ -20,7 +23,8 @@ $\rho(\mathrm{Im}(X)^{-1}\mathrm{Re}(X))$.
 
 ## Main declarations
 
-- `Matrix.cartesianRe`, `Matrix.cartesianIm`, `Matrix.IsStrictlyDissipativeIm`,
+- `Matrix.cartesianRe`, `Matrix.cartesianRe_eq_realPart`, `Matrix.cartesianIm`,
+  `Matrix.cartesianIm_eq_imaginaryPart`, `Matrix.IsStrictlyDissipativeIm`,
   `Matrix.IsAccretiveDissipative`: Hermitian real/imaginary parts, uniqueness, quadratic-form and
   numerical-radius projections, and accretive/dissipative positivity equivalences.
 - `Complex.rightClosedSector`, `Matrix.IsSectorialIn`, `Matrix.IsRotSectorial`: closed right cones,
@@ -42,60 +46,18 @@ $\rho(\mathrm{Im}(X)^{-1}\mathrm{Re}(X))$.
   `Matrix.IsStrictlyDissipativeIm.isRotSectorial_dissipativeSectorialAngle`: matrix spectral radius
   and Arlinskii-Popov accretive and dissipative sectorial angles and their unrotated minimality.
 
-## Source correspondence
+## References
 
-Corresponds to `\label{sec:an-matrix-sectorial}`:
-
-- `\label{def:an-matrix-cartesian-decomp}`: `Matrix.cartesianRe`, `Matrix.cartesianIm`,
-  `Matrix.IsStrictlyDissipativeIm`, `Matrix.IsAccretiveDissipative`.
-- `\label{prop:an-matrix-cartesian-basic}`: `Matrix.cartesianRe_add`, `Matrix.cartesianIm_add`,
-  `Matrix.cartesianRe_neg`, `Matrix.cartesianIm_neg`, `Matrix.cartesianRe_neg_I_smul`,
-  `Matrix.cartesianIm_neg_I_smul`, `Matrix.isHermitian_cartesianRe`,
-  `Matrix.isHermitian_cartesianIm`, `Matrix.cartesianRe_add_I_smul_cartesianIm`,
-  `Matrix.eq_cartesianRe_and_eq_cartesianIm_of_isHermitian`,
-  `Matrix.inner_toEuclideanLin_cartesianRe`, `Matrix.inner_toEuclideanLin_cartesianIm`,
-  `Matrix.re_diag_cartesianRe`, `Matrix.re_smul_diag_cartesianRe_le_norm`,
-  `Matrix.numericalRadius_cartesianRe_le`, `Matrix.numericalRadius_cartesianIm_le`,
-  `Matrix.posSemidef_cartesianRe_iff_isAccretive`,
-  `Matrix.posDef_cartesianRe_iff_isStrictlyAccretive`,
-  `Matrix.isStrictlyDissipativeIm_iff_isStrictlyAccretive_neg_I_smul`.
-- `\label{def:an-matrix-sectorial}`: `Complex.rightClosedSector`, `Matrix.IsSectorialIn`,
-  `Matrix.IsRotSectorial`.
-- `\label{prop:an-matrix-sectorial-basic}`: `Complex.rightClosedSector_mono`,
-  `Matrix.IsSectorialIn.mono`, `Matrix.IsSectorialIn.posDef_cartesianRe`,
-  `Matrix.IsSectorialIn.isRotSectorial`, `Matrix.IsRotSectorial.mono`,
-  `Matrix.isRotSectorial_smul_of_norm_eq_one`, `Matrix.isSectorialIn_conjTranspose_mul_mul_unitary`,
-  `Matrix.isRotSectorial_conjTranspose_mul_mul_unitary`.
-- `\label{thm:an-matrix-accretive-dissipative-pi-div-four}`:
-  `Matrix.IsAccretiveDissipative.isSectorialIn_exp_neg_pi_div_four`,
-  `Matrix.IsAccretiveDissipative.isRotSectorial_pi_div_four`,
-  `Matrix.isAccretiveDissipative_iff_forall_mem_numericalRange_exp_neg_pi_div_four`,
-  `Matrix.exists_isAccretiveDissipative_fin_two`,
-  `Matrix.isSectorialIn_one_fin_two_and_not_isAccretiveDissipative`.
-- `\label{lem:an-matrix-opnorm-fromblocks}`: `Matrix.l2_opNorm_le_of_posSemidef_fromBlocks`.
-- `\label{thm:an-matrix-sectorial-block-sec}`: `Matrix.IsSectorialIn.posSemidef_fromBlocks_sec`,
-  `Matrix.IsSectorialIn.l2_opNorm_le_sec_mul_cartesianRe`,
-  `Matrix.IsSectorialIn.numericalRadius_cartesianIm_le_tan_mul_cartesianRe`.
-- `\label{def:an-matrix-sectorial-angles}`: `Matrix.matSpectralRadius`,
-  `Matrix.accretiveSectorialAngle`, `Matrix.dissipativeSectorialAngle`.
-- `\label{prop:an-matrix-mat-spectral-radius}`: `Matrix.spectralRadius_lt_top`,
-  `Matrix.matSpectralRadius_nonneg`, `Matrix.ofReal_matSpectralRadius`,
-  `Matrix.norm_le_matSpectralRadius_of_mem_spectrum`,
-  `Matrix.norm_le_matSpectralRadius_of_mulVec_eq_smul`,
-  `Matrix.isHermitian_matSpectralRadius_eq_l2_opNorm`, `Matrix.accretiveSectorialAngle_mem_Ico`,
-  `Matrix.dissipativeSectorialAngle_mem_Ico`, `Matrix.tan_accretiveSectorialAngle`,
-  `Matrix.tan_dissipativeSectorialAngle`, `Matrix.cos_inv_accretiveSectorialAngle`,
-  `Matrix.cos_inv_dissipativeSectorialAngle`, `Matrix.accretiveSectorialAngle_neg_I_smul`.
-- `\label{thm:an-matrix-arlinskii-popov}`:
-  `Matrix.PosDef.matSpectralRadius_cartesianRe_inv_mul_cartesianIm`,
-  `Matrix.PosDef.isSectorialIn_accretiveSectorialAngle`,
-  `Matrix.IsSectorialIn.accretiveSectorialAngle_le`,
-  `Matrix.PosDef.isLeast_accretiveSectorialAngle`,
-  `Matrix.PosDef.isRotSectorial_accretiveSectorialAngle`,
-  `Matrix.IsStrictlyDissipativeIm.isSectorialIn_neg_I_smul`,
-  `Matrix.IsStrictlyDissipativeIm.dissipativeSectorialAngle_le_of_isSectorialIn_neg_I_smul`,
-  `Matrix.IsStrictlyDissipativeIm.isLeast_dissipativeSectorialAngle`,
-  `Matrix.IsStrictlyDissipativeIm.isRotSectorial_dissipativeSectorialAngle`.
+- F. F. Bonsall and J. Duncan, *Numerical Ranges of Operators on Normed Spaces and of Elements of
+  Normed Algebras*, Cambridge Univ. Press, 1971, DOI: `10.1017/cbo9781107359895`.
+- R. Bhatia, *Matrix Analysis*, Graduate Texts in Mathematics 169, Springer, 1997,
+  DOI: `10.1007/978-1-4612-0653-8`.
+- Yu. M. Arlinskii and A. B. Popov, *On sectorial matrices*, Linear Algebra Appl. 370 (2003),
+  133–146, DOI: `10.1016/s0024-3795(03)00388-4`.
+- M. Crouzeix, *Numerical range and functional calculus in Hilbert space*, J. Funct. Anal. 244
+  (2007), 668–690, DOI: `10.1016/j.jfa.2006.10.013`.
+* Mohammad Alakhrass, *Numerical Radius of Products of Special Matrices*, arXiv:2207.08721
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -104,6 +66,7 @@ noncomputable section
 
 open Set
 open scoped Matrix.Norms.L2Operator InnerProductSpace ComplexOrder ENNReal NNReal
+open scoped ComplexStarModule
 
 namespace Matrix
 
@@ -113,73 +76,88 @@ section CartesianAlgebraic
 
 variable {n : Type*}
 
-/-- The Hermitian real part `(1 / 2 : ℂ) • (X + Xᴴ)` of a complex square matrix `X`. -/
-def cartesianRe (X : Matrix n n ℂ) : Matrix n n ℂ := (1 / 2 : ℂ) • (X + Xᴴ)
+/-- The Hermitian real part `(ℜ X : Matrix n n ℂ) = (1 / 2 : ℂ) • (X + Xᴴ)` of a complex square
+matrix `X`, defined via Mathlib's `realPart` (`ComplexStarModule`). -/
+@[expose] def cartesianRe (X : Matrix n n ℂ) : Matrix n n ℂ := (ℜ X : Matrix n n ℂ)
 
-/-- Definitional expansion of `Matrix.cartesianRe`. -/
-theorem cartesianRe_def (X : Matrix n n ℂ) : X.cartesianRe = (1 / 2 : ℂ) • (X + Xᴴ) := by rfl
+/-- `Matrix.cartesianRe` is definitionally Mathlib's `realPart` (`ℜ`). -/
+theorem cartesianRe_eq_realPart (X : Matrix n n ℂ) :
+    X.cartesianRe = (ℜ X : Matrix n n ℂ) := rfl
 
-/-- The Hermitian imaginary part `(-Complex.I / 2) • (X - Xᴴ)` of a complex square matrix `X`. -/
-def cartesianIm (X : Matrix n n ℂ) : Matrix n n ℂ := (-Complex.I / 2) • (X - Xᴴ)
+/-- Explicit formula for `Matrix.cartesianRe` in terms of `X` and `Xᴴ`. -/
+theorem cartesianRe_def (X : Matrix n n ℂ) : X.cartesianRe = (1 / 2 : ℂ) • (X + Xᴴ) :=
+  hermitianPart_def X
 
-/-- Definitional expansion of `Matrix.cartesianIm`. -/
-theorem cartesianIm_def (X : Matrix n n ℂ) : X.cartesianIm = (-Complex.I / 2) • (X - Xᴴ) := by rfl
+/-- The Hermitian imaginary part `(ℑ X : Matrix n n ℂ) = (-Complex.I / 2) • (X - Xᴴ)` of a complex
+square matrix `X`, defined via Mathlib's `imaginaryPart` (`ComplexStarModule`). -/
+@[expose] def cartesianIm (X : Matrix n n ℂ) : Matrix n n ℂ := (ℑ X : Matrix n n ℂ)
+
+/-- `Matrix.cartesianIm` is definitionally Mathlib's `imaginaryPart` (`ℑ`). -/
+theorem cartesianIm_eq_imaginaryPart (X : Matrix n n ℂ) :
+    X.cartesianIm = (ℑ X : Matrix n n ℂ) := rfl
+
+/-- Explicit formula for `Matrix.cartesianIm` in terms of `X` and `Xᴴ`. -/
+theorem cartesianIm_def (X : Matrix n n ℂ) : X.cartesianIm = (-Complex.I / 2) • (X - Xᴴ) :=
+  skewHermitianPart_def X
 
 @[simp, grind =] theorem cartesianRe_apply (X : Matrix n n ℂ) (i j : n) :
-    X.cartesianRe i j = (1 / 2 : ℂ) * (X i j + star (X j i)) := by simp [cartesianRe]
+    X.cartesianRe i j = (1 / 2 : ℂ) * (X i j + star (X j i)) :=
+  hermitianPart_apply X i j
 
 @[simp, grind =] theorem cartesianIm_apply (X : Matrix n n ℂ) (i j : n) :
-    X.cartesianIm i j = (-Complex.I / 2) * (X i j - star (X j i)) := by simp [cartesianIm]
+    X.cartesianIm i j = (-Complex.I / 2) * (X i j - star (X j i)) :=
+  skewHermitianPart_apply X i j
 
-@[simp] theorem cartesianRe_zero : (0 : Matrix n n ℂ).cartesianRe = 0 := by ext; simp
+@[simp] theorem cartesianRe_zero : (0 : Matrix n n ℂ).cartesianRe = 0 := hermitianPart_zero
 
-@[simp] theorem cartesianIm_zero : (0 : Matrix n n ℂ).cartesianIm = 0 := by ext; simp
+@[simp] theorem cartesianIm_zero : (0 : Matrix n n ℂ).cartesianIm = 0 := skewHermitianPart_zero
 
 /-- `Matrix.cartesianRe` is additive in `X` and `Y`. -/
 theorem cartesianRe_add (X Y : Matrix n n ℂ) :
-    (X + Y).cartesianRe = X.cartesianRe + Y.cartesianRe := by
-  rw [cartesianRe_def, cartesianRe_def, cartesianRe_def, conjTranspose_add, add_add_add_comm,
-    smul_add]
+    (X + Y).cartesianRe = X.cartesianRe + Y.cartesianRe :=
+  hermitianPart_add X Y
 
 /-- `Matrix.cartesianIm` is additive in `X` and `Y`. -/
 theorem cartesianIm_add (X Y : Matrix n n ℂ) :
-    (X + Y).cartesianIm = X.cartesianIm + Y.cartesianIm := by
-  rw [cartesianIm_def, cartesianIm_def, cartesianIm_def, conjTranspose_add, add_sub_add_comm,
-    smul_add]
+    (X + Y).cartesianIm = X.cartesianIm + Y.cartesianIm :=
+  skewHermitianPart_add X Y
 
 /-- `Matrix.cartesianRe` commutes with negation. -/
 theorem cartesianRe_neg (X : Matrix n n ℂ) : (-X).cartesianRe = -X.cartesianRe := by
-  rw [cartesianRe_def, cartesianRe_def, conjTranspose_neg, ← neg_add, smul_neg]
+  simp [cartesianRe]
 
 /-- `Matrix.cartesianIm` commutes with negation. -/
 theorem cartesianIm_neg (X : Matrix n n ℂ) : (-X).cartesianIm = -X.cartesianIm := by
-  ext; apply Complex.ext <;> simp <;> ring
+  simp [cartesianIm]
 
 /-- Multiplying `X` by `-Complex.I` sends the Hermitian real part to `X.cartesianIm`. -/
 theorem cartesianRe_neg_I_smul (X : Matrix n n ℂ) :
-    (-Complex.I • X).cartesianRe = X.cartesianIm := by ext; apply Complex.ext <;> simp <;> ring
+    (-Complex.I • X).cartesianRe = X.cartesianIm := by
+  simp [cartesianRe, cartesianIm, neg_smul, realPart_I_smul]
 
 /-- Multiplying `X` by `-Complex.I` sends the Hermitian imaginary part to `-X.cartesianRe`. -/
 theorem cartesianIm_neg_I_smul (X : Matrix n n ℂ) :
-    (-Complex.I • X).cartesianIm = -X.cartesianRe := by ext; apply Complex.ext <;> simp <;> ring
+    (-Complex.I • X).cartesianIm = -X.cartesianRe := by
+  simp [cartesianRe, cartesianIm, neg_smul, imaginaryPart_I_smul]
 
-@[simp] theorem cartesianRe_conjTranspose (X : Matrix n n ℂ) : Xᴴ.cartesianRe = X.cartesianRe := by
-  rw [cartesianRe_def, cartesianRe_def, conjTranspose_conjTranspose, add_comm]
+@[simp] theorem cartesianRe_conjTranspose (X : Matrix n n ℂ) : Xᴴ.cartesianRe = X.cartesianRe :=
+  hermitianPart_conjTranspose X
 
-@[simp] theorem cartesianIm_conjTranspose (X : Matrix n n ℂ) : Xᴴ.cartesianIm = -X.cartesianIm := by
-  ext; apply Complex.ext <;> simp <;> ring
+@[simp] theorem cartesianIm_conjTranspose (X : Matrix n n ℂ) : Xᴴ.cartesianIm = -X.cartesianIm :=
+  skewHermitianPart_conjTranspose X
 
 /-- For every complex square matrix `X`, `X.cartesianRe` is Hermitian. -/
-theorem isHermitian_cartesianRe (X : Matrix n n ℂ) : X.cartesianRe.IsHermitian := by
-  ext; apply Complex.ext <;> simp <;> ring
+theorem isHermitian_cartesianRe (X : Matrix n n ℂ) : X.cartesianRe.IsHermitian :=
+  isHermitian_hermitianPart X
 
 /-- For every complex square matrix `X`, `X.cartesianIm` is Hermitian. -/
-theorem isHermitian_cartesianIm (X : Matrix n n ℂ) : X.cartesianIm.IsHermitian := by
-  ext; apply Complex.ext <;> simp <;> ring
+theorem isHermitian_cartesianIm (X : Matrix n n ℂ) : X.cartesianIm.IsHermitian :=
+  isHermitian_skewHermitianPart X
 
 /-- Cartesian reconstruction identity: `X.cartesianRe + Complex.I • X.cartesianIm = X`. -/
 theorem cartesianRe_add_I_smul_cartesianIm (X : Matrix n n ℂ) :
-    X.cartesianRe + Complex.I • X.cartesianIm = X := by ext; apply Complex.ext <;> simp <;> ring
+    X.cartesianRe + Complex.I • X.cartesianIm = X :=
+  realPart_add_I_smul_imaginaryPart X
 
 /-- Uniqueness of the Hermitian Cartesian decomposition: if `H` and `K` are Hermitian and
 `H + Complex.I • K = X`, then `H = X.cartesianRe` and `K = X.cartesianIm`. -/
@@ -187,11 +165,11 @@ theorem eq_cartesianRe_and_eq_cartesianIm_of_isHermitian {X H K : Matrix n n ℂ
     (hH : H.IsHermitian) (hK : K.IsHermitian) (h : H + Complex.I • K = X) :
     H = X.cartesianRe ∧ K = X.cartesianIm := by
   subst h
-  have hconj : (H + Complex.I • K)ᴴ = H - Complex.I • K := by
-    rw [conjTranspose_add, conjTranspose_smul, hH.eq, hK.eq, Complex.star_def, Complex.conj_I,
-      neg_smul, ← sub_eq_add_neg]
-  refine ⟨by rw [cartesianRe_def, hconj]; ext; apply Complex.ext <;> simp <;> ring,
-    by rw [cartesianIm_def, hconj]; ext; apply Complex.ext <;> simp <;> ring⟩
+  have hH' := isHermitian_iff_isSelfAdjoint.mp hH
+  have hK' := isHermitian_iff_isSelfAdjoint.mp hK
+  constructor
+  · simp [cartesianRe, realPart_I_smul, hH'.coe_realPart, imaginaryPart_eq_zero_iff.mpr hK']
+  · simp [cartesianIm, imaginaryPart_I_smul, hK'.coe_realPart, imaginaryPart_eq_zero_iff.mpr hH']
 
 /-- On the diagonal, the real part of `X.cartesianRe j j` equals `(X j j).re`. -/
 theorem re_diag_cartesianRe (X : Matrix n n ℂ) (j : n) :
@@ -232,15 +210,11 @@ section CartesianOne
 
 variable {n : Type*} [DecidableEq n]
 
-@[simp] theorem cartesianRe_one : (1 : Matrix n n ℂ).cartesianRe = 1 := by
-  ext i j; obtain rfl | hij := eq_or_ne i j
-  · simp; norm_num
-  · simp [Matrix.one_apply_ne hij, Matrix.one_apply_ne (Ne.symm hij)]
+@[simp] theorem cartesianRe_one : (1 : Matrix n n ℂ).cartesianRe = 1 :=
+  isHermitian_one.hermitianPart_eq
 
-@[simp] theorem cartesianIm_one : (1 : Matrix n n ℂ).cartesianIm = 0 := by
-  ext i j; obtain rfl | hij := eq_or_ne i j
-  · simp
-  · simp [Matrix.one_apply_ne hij, Matrix.one_apply_ne (Ne.symm hij)]
+@[simp] theorem cartesianIm_one : (1 : Matrix n n ℂ).cartesianIm = 0 :=
+  isHermitian_one.skewHermitianPart_eq_zero
 
 end CartesianOne
 
@@ -258,26 +232,15 @@ section CartesianEuclidean
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
-private lemma inner_conjTranspose_self_complex (A : Matrix n n ℂ) (x : EuclideanSpace ℂ n) :
-    ⟪x, Aᴴ.toEuclideanLin x⟫_ℂ = star ⟪x, A.toEuclideanLin x⟫_ℂ := by
-  rw [toEuclideanLin_conjTranspose_eq_adjoint, LinearMap.adjoint_inner_right, RCLike.star_def,
-    inner_conj_symm]
-
 /-- Quadratic-form real-part projection: `⟪x, X.cartesianRe x⟫_ℂ = ((⟪x, X x⟫_ℂ).re : ℂ)`. -/
 theorem inner_toEuclideanLin_cartesianRe (X : Matrix n n ℂ) (x : EuclideanSpace ℂ n) :
-    ⟪x, X.cartesianRe.toEuclideanLin x⟫_ℂ = ((⟪x, X.toEuclideanLin x⟫_ℂ).re : ℂ) := by
-  have hadj := inner_conjTranspose_self_complex X x; set z : ℂ := ⟪x, X.toEuclideanLin x⟫_ℂ
-  rw [cartesianRe_def, map_smul, map_add, LinearMap.smul_apply, LinearMap.add_apply,
-    inner_smul_right, inner_add_right, hadj, Complex.star_def]
-  apply Complex.ext <;> simp <;> ring
+    ⟪x, X.cartesianRe.toEuclideanLin x⟫_ℂ = ((⟪x, X.toEuclideanLin x⟫_ℂ).re : ℂ) :=
+  inner_hermitianPart_eq_re X x
 
 /-- Quadratic-form imaginary-part projection: `⟪x, X.cartesianIm x⟫_ℂ = ((⟪x, X x⟫_ℂ).im : ℂ)`. -/
 theorem inner_toEuclideanLin_cartesianIm (X : Matrix n n ℂ) (x : EuclideanSpace ℂ n) :
-    ⟪x, X.cartesianIm.toEuclideanLin x⟫_ℂ = ((⟪x, X.toEuclideanLin x⟫_ℂ).im : ℂ) := by
-  have hadj := inner_conjTranspose_self_complex X x; set z : ℂ := ⟪x, X.toEuclideanLin x⟫_ℂ
-  rw [cartesianIm_def, map_smul, map_sub, LinearMap.smul_apply, LinearMap.sub_apply,
-    inner_smul_right, inner_sub_right, hadj, Complex.star_def]
-  apply Complex.ext <;> simp <;> ring
+    ⟪x, X.cartesianIm.toEuclideanLin x⟫_ℂ = ((⟪x, X.toEuclideanLin x⟫_ℂ).im : ℂ) :=
+  inner_skewHermitianPart_eq_im X x
 
 /-- The numerical radius of `X.cartesianRe` is bounded by the numerical radius of `X`. -/
 theorem numericalRadius_cartesianRe_le (X : Matrix n n ℂ) :
@@ -300,18 +263,20 @@ theorem numericalRadius_cartesianIm_le (X : Matrix n n ℂ) :
 /-- `X.cartesianRe` is positive semidefinite if and only if `X` is accretive. -/
 theorem posSemidef_cartesianRe_iff_isAccretive {X : Matrix n n ℂ} :
     X.cartesianRe.PosSemidef ↔ X.IsAccretive := by
-  have hsmul : X.cartesianRe = (1 / 2 : ℝ) • (X + Xᴴ) := by rw [cartesianRe_def]; ext; simp; ring
+  have hsmul : X.cartesianRe = (2 : ℝ)⁻¹ • (X + Xᴴ) := by
+    rw [cartesianRe, realPart_apply_coe, star_eq_conjTranspose]
   rw [hsmul, isAccretive_iff_posSemidef_add_conjTranspose]
   exact ⟨fun h ↦ by simpa [smul_smul] using h.smul (zero_le_two : (0 : ℝ) ≤ 2),
-    fun h ↦ h.smul (by positivity : (0 : ℝ) ≤ 1 / 2)⟩
+    fun h ↦ h.smul (by positivity : (0 : ℝ) ≤ (2 : ℝ)⁻¹)⟩
 
 /-- `X.cartesianRe` is positive definite if and only if `X` is strictly accretive. -/
 theorem posDef_cartesianRe_iff_isStrictlyAccretive {X : Matrix n n ℂ} :
     X.cartesianRe.PosDef ↔ X.IsStrictlyAccretive := by
-  have hsmul : X.cartesianRe = (1 / 2 : ℝ) • (X + Xᴴ) := by rw [cartesianRe_def]; ext; simp; ring
+  have hsmul : X.cartesianRe = (2 : ℝ)⁻¹ • (X + Xᴴ) := by
+    rw [cartesianRe, realPart_apply_coe, star_eq_conjTranspose]
   rw [hsmul, isStrictlyAccretive_iff_posDef_add_conjTranspose]
   exact ⟨fun h ↦ by simpa [smul_smul] using h.smul (zero_lt_two : (0 : ℝ) < 2),
-    fun h ↦ h.smul (by positivity : (0 : ℝ) < 1 / 2)⟩
+    fun h ↦ h.smul (by positivity : (0 : ℝ) < (2 : ℝ)⁻¹)⟩
 
 /-- `X` is strictly dissipative in its imaginary part iff `-Complex.I • X` is strictly accretive. -/
 theorem isStrictlyDissipativeIm_iff_isStrictlyAccretive_neg_I_smul {X : Matrix n n ℂ} :
@@ -842,9 +807,9 @@ theorem matSpectralRadius_def (M : Matrix n n ℂ) :
 /-- For every finite-dimensional complex matrix `M`, `spectralRadius ℂ M < ⊤`. -/
 theorem spectralRadius_lt_top (M : Matrix n n ℂ) : spectralRadius ℂ M < ⊤ := by
   classical
-  have hbound : spectralRadius ℂ M ≤ ((‖M‖₊ * ‖(1 : Matrix n n ℂ)‖₊ : ℝ≥0) : ℝ≥0∞) := by
+  have hbound : spectralRadius ℂ M ≤ (‖M‖₊ : ℝ≥0∞) := by
     rw [spectralRadius_eq_of_unital]
-    exact iSup₂_le fun k hk ↦ by exact_mod_cast spectrum.norm_le_norm_mul_of_mem hk
+    exact iSup₂_le fun k hk ↦ by exact_mod_cast spectrum.norm_le_norm_of_mem hk
   exact hbound.trans_lt ENNReal.coe_lt_top
 
 /-- The real-valued matrix spectral radius `M.matSpectralRadius` is nonnegative. -/

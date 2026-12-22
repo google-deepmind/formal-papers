@@ -67,6 +67,11 @@ This module develops two structural decompositions for finite-chain valued order
   `OrderHom.prodNatFiberLub_not_approx`, `OrderHom.prodNatPrefixLub_isLUB`,
   `OrderHom.galoisCascade_prodNatPrefixLub_lt_preorderRightKan`,
   `OrderHom.galoisCascade_prodNatPrefixLub_eq_last`.
+
+## References
+
+* David C. Norris, *Dose-Escalation Trial Protocols that Extend Naturally to Admit Titration*,
+  arXiv:2507.01370 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -111,24 +116,24 @@ private lemma le_castSucc_iff_lt_succ {x : Fin (D + 1)} {d : Fin D} :
 private lemma mem_lowerClosure_fiber_iff (A : Set P) (F : A → Fin (D + 1)) (p : P)
     (d : Fin D) :
     p ∈ (lowerClosure (_root_.Subtype.val '' (F ⁻¹' {d.castSucc})) : Set P) ↔
-      ∃ a : A, F a = d.castSucc ∧ p ≤ a.1 := by
+      ∃ a : A, F a = d.castSucc ∧ p ≤ a.val := by
   simp only [SetLike.mem_coe, mem_lowerClosure, Set.mem_image, Set.mem_preimage,
     Set.mem_singleton_iff]
   constructor
   · rintro ⟨x, ⟨a, haF, rfl⟩, hpx⟩
     exact ⟨a, haF, hpx⟩
   · rintro ⟨a, haF, hpa⟩
-    exact ⟨a.1, ⟨a, haF, rfl⟩, hpa⟩
+    exact ⟨a.val, ⟨a, haF, rfl⟩, hpa⟩
 
 /-- A `Fin (D + 1)`-valued preorder right Kan extension satisfies `preorderRightKan A F p ≤
 d.castSucc` (`d : Fin D`) if and only if some `a : A` above `p` has `F a ≤ d.castSucc`. -/
 theorem preorderRightKan_le_castSucc_iff_exists (A : Set P) (F : A → Fin (D + 1)) (p : P)
     (d : Fin D) :
-    preorderRightKan A F p ≤ d.castSucc ↔ ∃ a : A, p ≤ a.1 ∧ F a ≤ d.castSucc := by
+    preorderRightKan A F p ≤ d.castSucc ↔ ∃ a : A, p ≤ a.val ∧ F a ≤ d.castSucc := by
   rw [preorderRightKan_apply, le_castSucc_iff_lt_succ, iInf_lt_iff]
   constructor
   · rintro ⟨a, ha⟩
-    exact ⟨a.1, a.2, le_castSucc_iff_lt_succ.mpr ha⟩
+    exact ⟨a.val, a.property, le_castSucc_iff_lt_succ.mpr ha⟩
   · rintro ⟨a, hpa, hFa⟩
     exact ⟨⟨a, hpa⟩, le_castSucc_iff_lt_succ.mp hFa⟩
 
@@ -200,7 +205,7 @@ theorem preorderRightKan_eq_castSucc_iff_maximals {A : Set P} (hA : A.Finite)
           p ∉ (lowerClosure {x | Maximal (· ∈ _root_.Subtype.val '' (F ⁻¹' {j.castSucc})) x} :
             Set P) := by
   have hfin : ∀ k : Fin D, (_root_.Subtype.val '' (F ⁻¹' {k.castSucc})).Finite :=
-    fun k ↦ hA.subset fun _ ⟨a, _, ha⟩ ↦ ha ▸ a.2
+    fun k ↦ hA.subset fun _ ⟨a, _, ha⟩ ↦ ha ▸ a.property
   rw [preorderRightKan_eq_castSucc_iff,
     ← LowerSet.coe_lowerClosure_eq_maximals_of_finite (hfin d)]
   refine and_congr_right fun _ ↦ forall₂_congr fun j _ ↦ ?_
@@ -215,7 +220,7 @@ theorem preorderRightKan_eq_last_iff_maximals {A : Set P} (hA : A.Finite)
         p ∉ (lowerClosure {x | Maximal (· ∈ _root_.Subtype.val '' (F ⁻¹' {j.castSucc})) x} :
           Set P) := by
   have hfin : ∀ k : Fin D, (_root_.Subtype.val '' (F ⁻¹' {k.castSucc})).Finite :=
-    fun k ↦ hA.subset fun _ ⟨a, _, ha⟩ ↦ ha ▸ a.2
+    fun k ↦ hA.subset fun _ ⟨a, _, ha⟩ ↦ ha ▸ a.property
   rw [preorderRightKan_eq_last_iff]
   refine forall_congr' fun j ↦ ?_
   rw [← LowerSet.coe_lowerClosure_eq_maximals_of_finite (hfin j)]
@@ -230,19 +235,20 @@ variable {P : Type*} [Preorder P] {D : ℕ}
 sending `p : P` to the least `d : Fin D` with `p ≤ g d` (embedded as `d.castSucc`), or
 `Fin.last D` if no such `d` exists. -/
 noncomputable def galoisCascade (g : Fin D →o P) : P →o Fin (D + 1) where
-  toFun p := ⨅ d : {d : Fin D // p ≤ g d}, d.1.castSucc
+  toFun p := ⨅ d : {d : Fin D // p ≤ g d}, d.val.castSucc
   monotone' _ _ h :=
-    le_iInf fun d ↦ iInf_le (fun j : {j : Fin D // _ ≤ g j} ↦ j.1.castSucc) ⟨d.1, h.trans d.2⟩
+    le_iInf fun d ↦ iInf_le (fun j : {j : Fin D // _ ≤
+        g j} ↦ j.val.castSucc) ⟨d.val, h.trans d.property⟩
 
 /-- Definitional unfolding of `OrderHom.galoisCascade`. -/
 theorem galoisCascade_def (g : Fin D →o P) :
-    ⇑(galoisCascade g) = fun p ↦ ⨅ d : {d : Fin D // p ≤ g d}, d.1.castSucc :=
+    ⇑(galoisCascade g) = fun p ↦ ⨅ d : {d : Fin D // p ≤ g d}, d.val.castSucc :=
   rfl
 
 /-- Evaluation of `OrderHom.galoisCascade` at `p : P`. -/
 @[grind =]
 theorem galoisCascade_apply (g : Fin D →o P) (p : P) :
-    galoisCascade g p = ⨅ d : {d : Fin D // p ≤ g d}, d.1.castSucc :=
+    galoisCascade g p = ⨅ d : {d : Fin D // p ≤ g d}, d.val.castSucc :=
   rfl
 
 /-- `OrderHom.galoisCascade g p ≤ d.castSucc` (`d : Fin D`) if and only if `p ≤ g d`. -/
@@ -252,8 +258,8 @@ theorem galoisCascade_le_castSucc_iff (g : Fin D →o P) (p : P) (d : Fin D) :
   rw [galoisCascade_apply, le_castSucc_iff_lt_succ, iInf_lt_iff]
   constructor
   · rintro ⟨j, hj⟩
-    have hj_le : j.1 ≤ d := le_castSucc_iff_lt_succ.mpr hj
-    exact j.2.trans (g.monotone hj_le)
+    have hj_le : j.val ≤ d := le_castSucc_iff_lt_succ.mpr hj
+    exact j.property.trans (g.monotone hj_le)
   · intro hp
     exact ⟨⟨d, hp⟩, le_castSucc_iff_lt_succ.mp le_rfl⟩
 
@@ -273,8 +279,8 @@ theorem galoisCascade_eq_castSucc_iff (g : Fin D →o P) (p : P) (d : Fin D) :
     rw [galoisCascade_apply]
     refine le_iInf fun j ↦ ?_
     by_contra hj
-    have hlt : j.1 < d := Fin.castSucc_lt_castSucc_iff.mp (lt_of_not_ge hj)
-    exact hprev j.1 hlt j.2
+    have hlt : j.val < d := Fin.castSucc_lt_castSucc_iff.mp (lt_of_not_ge hj)
+    exact hprev j.val hlt j.property
 
 /-- `OrderHom.galoisCascade g p = Fin.last D` if and only if `p ≤ g d` fails for all
 `d : Fin D`. -/
@@ -289,7 +295,7 @@ theorem galoisCascade_eq_last_iff (g : Fin D →o P) (p : P) :
   · intro hnone
     rw [galoisCascade_apply]
     refine le_antisymm (Fin.le_last _) (le_iInf fun d ↦ ?_)
-    exact absurd d.2 (hnone d.1)
+    exact absurd d.property (hnone d.val)
 
 /-- Right-adjoint lifting of `g : Fin D →o P` to `Fin (D + 1) →o WithTop P`, sending
 `d.castSucc ↦ ↑(g d)` and `Fin.last D ↦ ⊤`. -/
@@ -384,13 +390,13 @@ theorem withTopGaloisCascade_eq_galoisCascade_comp (g : Fin D →o P) :
     refine le_antisymm ?_ ?_
     · rw [withTopGaloisCascade_coe, galoisCascade_apply (WithTop.coeOrderHom.toOrderHom.comp g)]
       refine le_iInf fun d ↦ ?_
-      have hp : p ≤ g d.1 := WithTop.coe_le_coe.mp d.2
-      exact (galoisCascade_le_castSucc_iff g p d.1).mpr hp
+      have hp : p ≤ g d.val := WithTop.coe_le_coe.mp d.property
+      exact (galoisCascade_le_castSucc_iff g p d.val).mpr hp
     · rw [withTopGaloisCascade_coe, galoisCascade_apply g p]
       refine le_iInf fun d ↦ ?_
-      have hp : (p : WithTop P) ≤ (WithTop.coeOrderHom.toOrderHom.comp g) d.1 :=
-        WithTop.coe_le_coe.mpr d.2
-      exact (galoisCascade_le_castSucc_iff (WithTop.coeOrderHom.toOrderHom.comp g) p d.1).mpr hp
+      have hp : (p : WithTop P) ≤ (WithTop.coeOrderHom.toOrderHom.comp g) d.val :=
+        WithTop.coe_le_coe.mpr d.property
+      exact (galoisCascade_le_castSucc_iff (WithTop.coeOrderHom.toOrderHom.comp g) p d.val).mpr hp
 
 /-- Lower Galois connection directly in terms of `OrderHom.galoisCascade` on `WithTop P`. -/
 theorem galoisConnection_galoisCascade_comp (g : Fin D →o P) :
@@ -417,15 +423,15 @@ variable {P : Type*} [Preorder P] {D : ℕ}
 /-- A lower Galois cascade `OrderHom.galoisCascade g` bounds `F : A → Fin (D + 1)` from below on
 `A` if and only if `g d` is an upper bound of `{a : A | F a ≤ d.castSucc}` for every `d : Fin D`. -/
 theorem forall_galoisCascade_le_iff (A : Set P) (F : A → Fin (D + 1)) (g : Fin D →o P) :
-    (∀ a : A, galoisCascade g a.1 ≤ F a) ↔
-      ∀ (a : A) (d : Fin D), F a ≤ d.castSucc → a.1 ≤ g d := by
+    (∀ a : A, galoisCascade g a.val ≤ F a) ↔
+      ∀ (a : A) (d : Fin D), F a ≤ d.castSucc → a.val ≤ g d := by
   constructor
   · intro h a d hFa
-    exact (galoisCascade_le_castSucc_iff g a.1 d).mp ((h a).trans hFa)
+    exact (galoisCascade_le_castSucc_iff g a.val d).mp ((h a).trans hFa)
   · intro h a
     rcases Fin.eq_castSucc_or_eq_last (F a) with ⟨d, hFa⟩ | hFa
     · rw [hFa]
-      exact (galoisCascade_le_castSucc_iff g a.1 d).mpr (h a d hFa.le)
+      exact (galoisCascade_le_castSucc_iff g a.val d).mpr (h a d hFa.le)
     · rw [hFa]
       exact Fin.le_last _
 
@@ -449,13 +455,13 @@ theorem galoisCascade_le_preorderRightKan_of_isLUB (A : Set P) (F : A → Fin (D
   refine hom_le_preorderRightKan_iff A F (galoisCascade g) |>.mpr ?_ p
   rw [forall_galoisCascade_le_iff]
   intro a d hFa
-  exact (hg d).1 ⟨a.2, hFa⟩
+  exact (hg d).1 ⟨a.property, hFa⟩
 
 /-- Minimality of the level-set least-upper-bound threshold family `g`: any monotone
 `g' : Fin D →o P` satisfying `∀ a : A, galoisCascade g' a.1 ≤ F a` dominates `g` pointwise. -/
 theorem le_of_isLUB_of_galoisCascade_le (A : Set P) (F : A → Fin (D + 1)) (g : Fin D → P)
     (hg : ∀ d : Fin D, IsLUB {x : P | ∃ hx : x ∈ A, F ⟨x, hx⟩ ≤ d.castSucc} (g d))
-    {g' : Fin D →o P} (hg' : ∀ a : A, galoisCascade g' a.1 ≤ F a) (d : Fin D) :
+    {g' : Fin D →o P} (hg' : ∀ a : A, galoisCascade g' a.val ≤ F a) (d : Fin D) :
     g d ≤ g' d := by
   refine (hg d).2 fun x ⟨hx, hFx⟩ ↦ ?_
   exact ((forall_galoisCascade_le_iff A F g').mp hg') ⟨x, hx⟩ d hFx
@@ -469,12 +475,13 @@ theorem cautious_approximation_of_isLUB (A : Set P) (F : A → Fin (D + 1)) (g :
     (hg : ∀ d : Fin D, IsLUB {x : P | ∃ hx : x ∈ A, F ⟨x, hx⟩ ≤ d.castSucc} (g d)) :
     ∃ hmono : Monotone g,
       (∀ p : P, galoisCascade ⟨g, hmono⟩ p ≤ preorderRightKan A F p) ∧
-        (∀ a : A, galoisCascade ⟨g, hmono⟩ a.1 ≤ F a) ∧
-          (∀ g' : Fin D →o P, (∀ a : A, galoisCascade g' a.1 ≤ F a) → ∀ d : Fin D, g d ≤ g' d) := by
+        (∀ a : A, galoisCascade ⟨g, hmono⟩ a.val ≤ F a) ∧
+          (∀ g' : Fin D →o P, (∀ a : A, galoisCascade g' a.val ≤ F a) →
+              ∀ d : Fin D, g d ≤ g' d) := by
   have hmono : Monotone g := monotone_of_forall_isLUB_le_castSucc A F hg
   have hkan : ∀ p : P, galoisCascade ⟨g, hmono⟩ p ≤ preorderRightKan A F p :=
     galoisCascade_le_preorderRightKan_of_isLUB A F ⟨g, hmono⟩ hg
-  refine ⟨hmono, hkan, fun a ↦ (hkan a.1).trans (preorderRightKan_le_on A F a), fun g' hg' d ↦ ?_⟩
+  refine ⟨hmono, hkan, fun a ↦ (hkan a.val).trans (preorderRightKan_le_on A F a), fun g' hg' d ↦ ?_⟩
   exact le_of_isLUB_of_galoisCascade_le A F g hg hg' d
 
 end CautiousApproximation
@@ -488,7 +495,7 @@ def prodNatCascadeSupport : Set (ℕ × ℕ) :=
 /-- Monotone staircase map `prodNatCascadeSupport →o Fin 4` sending `(2, 0) ↦ 0`, `(0, 2) ↦ 1`,
 and `(1, 1) ↦ 2`. -/
 def prodNatStaircase : prodNatCascadeSupport →o Fin 4 where
-  toFun a := if a.1 = (2, 0) then 0 else if a.1 = (0, 2) then 1 else 2
+  toFun a := if a.val = (2, 0) then 0 else if a.val = (0, 2) then 1 else 2
   monotone' a b hab := by
     rcases a with ⟨a, ha⟩
     rcases b with ⟨b, hb⟩
@@ -498,7 +505,7 @@ def prodNatStaircase : prodNatCascadeSupport →o Fin 4 where
 
 @[simp]
 theorem prodNatStaircase_apply (a : prodNatCascadeSupport) :
-    prodNatStaircase a = if a.1 = (2, 0) then 0 else if a.1 = (0, 2) then 1 else 2 :=
+    prodNatStaircase a = if a.val = (2, 0) then 0 else if a.val = (0, 2) then 1 else 2 :=
   rfl
 
 /-- Exact fiber-wise least upper bound map `Fin 3 → ℕ × ℕ` for `OrderHom.prodNatStaircase`. -/
@@ -576,7 +583,7 @@ theorem not_monotone_prodNatFiberLub : ¬ Monotone prodNatFiberLub := by
 `∀ a d, prodNatStaircase a ≤ d.castSucc → a.1 ≤ g d`. -/
 theorem prodNatFiberLub_not_approx :
     ∃ (a : prodNatCascadeSupport) (d : Fin 3),
-      prodNatStaircase a ≤ d.castSucc ∧ ¬ a.1 ≤ prodNatFiberLub d := by
+      prodNatStaircase a ≤ d.castSucc ∧ ¬ a.val ≤ prodNatFiberLub d := by
   refine ⟨⟨(2, 0), by simp [prodNatCascadeSupport]⟩, 1, ?_, ?_⟩
   · exact Fin.zero_le _
   · decide
@@ -674,13 +681,13 @@ sending `(0, 0) ↦ 2` and `(1, 0) ↦ 0` into `Fin 4`, `OrderHom.rectify` stric
 value at `(0, 0)` from `2` to `0`. -/
 theorem rectify_antitone_pair_lt :
     let A : Set (ℕ × ℕ) := {(0, 0), (1, 0)}
-    let F : A → Fin 4 := fun a ↦ if a.1 = (0, 0) then 2 else 0
+    let F : A → Fin 4 := fun a ↦ if a.val = (0, 0) then 2 else 0
     rectify A F ⟨(0, 0), by simp [A]⟩ < F ⟨(0, 0), by simp [A]⟩ := by
   intro A F
   have hrect : rectify A F ⟨(0, 0), by simp [A]⟩ = 0 := by
     refine le_antisymm ?_ (Fin.zero_le _)
     rw [rectify_apply]
-    exact iInf_le (fun a : {a : A // (0, 0) ≤ a.1} ↦ F a.1)
+    exact iInf_le (fun a : {a : A // (0, 0) ≤ a.val} ↦ F a.val)
       ⟨⟨(1, 0), by simp [A]⟩, by simp⟩
   have hF : F ⟨(0, 0), by simp [A]⟩ = 2 := by simp [F]
   rw [hrect, hF]

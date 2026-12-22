@@ -44,6 +44,11 @@ Builds on `PaperLib.Analysis.Complex.WolffDenjoy.ConformalChart` and
   `Complex.integrable_log_one_add_abs_iff_lintegral`,
   `Complex.uhp_extremalRate_iff_integrable_log`,
   `Complex.uhp_hasExtremalHyperbolicRateOn_iff_integrable_log`.
+
+## References
+
+* Rahim Kargar, *Characterizations of extremal hyperbolic rates via Herglotz measures and
+  Koenigs linearization*, arXiv:2608.18781 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -145,7 +150,7 @@ theorem existsUnique_nevanlinna_of_pick_infinite {F : ℂ → ℂ}
     ∃! p : ℝ × {b : ℝ // 0 ≤ b} × Measure ℝ,
       Integrable (fun t : ℝ ↦ (1 + t ^ 2)⁻¹) p.2.2 ∧
       ∀ w ∈ {w : ℂ | 0 < w.im},
-        F w = (p.1 : ℂ) + (p.2.1.1 : ℂ) * w +
+        F w = (p.1 : ℂ) + (p.2.1.val : ℂ) * w +
           ∫ t : ℝ, (((t : ℂ) - w)⁻¹ - (t : ℂ) / (1 + (t : ℂ) ^ 2)) ∂p.2.2 := by
   obtain ⟨a, b, ρ, hb, hρ, _, _, hrep⟩ := ProbabilityTheory.exists_nevanlinna_of_pick hF him
   let _ := hρ
@@ -668,7 +673,7 @@ private lemma le_tsum_one_add_sq_div_dist_sq {x y : ℕ → ℝ} {Λ C₀ : ℝ}
     have hy02_le : y 0 ^ 2 ≤ |t| := (le_max_right _ _).trans ht
     have ht_ge2 : 2 ≤ |t| := by
       have hsq := pow_le_pow_left₀ (by norm_num : (0 : ℝ) ≤ 1 + 1) (Real.add_one_le_exp (1 : ℝ)) 2
-      rw [← Real.exp_nat_mul] at hsq
+      rw [← Real.exp_natCast_mul] at hsq
       norm_num at hsq ⊢
       linarith
     have hsqrt_le : √|t| ≤ |t| / y 0 := by

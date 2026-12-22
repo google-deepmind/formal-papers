@@ -3,8 +3,6 @@ module
 public import PaperLib.RepresentationTheory.Reductive.SmoothAdmissible.Basic
 public import Mathlib.RepresentationTheory.Coinvariants
 
-import TauCeti.RepresentationTheory.Invariants
-
 /-!
 # Compact-Open Averaging, Exactness of Invariants, and Subquotient Admissibility
 
@@ -41,6 +39,27 @@ namespace Representation
 
 /-! ### Compact-open averaging projector -/
 
+section AverageMapAux
+
+variable {k : Type*} [CommRing k]
+
+private theorem averageMap_apply_aux {Q W : Type*} [Group Q] [Fintype Q]
+    [Invertible (Fintype.card Q : k)] [AddCommGroup W] [Module k W]
+    (τ : Representation k Q W) (w : W) :
+    τ.averageMap w = ⅟(Fintype.card Q : k) • ∑ g : Q, τ g w := by
+  simp [averageMap, GroupAlgebra.average, map_sum, LinearMap.sum_apply]
+
+private theorem averageMap_apply_ρ_aux {Q W : Type*} [Group Q] [Fintype Q]
+    [Invertible (Fintype.card Q : k)] [AddCommGroup W] [Module k W]
+    (τ : Representation k Q W) (g : Q) (w : W) :
+    τ.averageMap (τ g w) = τ.averageMap w := by
+  rw [averageMap_apply_aux, averageMap_apply_aux]
+  congr 1
+  simp_rw [← mul_apply_eq_comp, ← map_mul]
+  exact Fintype.sum_bijective (· * g) (Group.mulRight_bijective g) _ _ fun _ ↦ rfl
+
+end AverageMapAux
+
 section SmoothAverageAux
 
 variable {k G V : Type*} [Field k] [CharZero k] [Group G] [TopologicalSpace G]
@@ -61,9 +80,9 @@ private theorem averageMap_comp_of_surjective {Q₁ Q₂ W : Type*} [Group Q₁]
   have hstep : ∀ g : Q₂, averageMap (τ.comp φ) (τ g w) = averageMap (τ.comp φ) w := by
     intro g
     obtain ⟨x, rfl⟩ := hφ g
-    exact LinearMap.congr_fun (averageMap_comp_ρ (τ.comp φ) x) w
+    exact averageMap_apply_ρ_aux (τ.comp φ) x w
   have h2 : averageMap (τ.comp φ) (τ.averageMap w) = averageMap (τ.comp φ) w := by
-    rw [τ.averageMap_apply, map_smul, map_sum]
+    rw [averageMap_apply_aux τ, map_smul, map_sum]
     simp only [hstep, Finset.sum_const, Finset.card_univ, ← Nat.cast_smul_eq_nsmul k,
       smul_smul, invOf_mul_self, one_smul]
   exact h2.symm.trans h1
@@ -95,7 +114,7 @@ private theorem quotAvgAux_eq_of_le (ρ : Representation k G V) (K : OpenSubgrou
     induction q using QuotientGroup.induction_on with | H x => ?_
     exact ⟨x, rfl⟩
   have hinc : invariants (ρK.comp N.subtype) ≤ invariants (ρK.comp M.subtype) :=
-    fun _ hw m ↦ hw ⟨m.1, hMN m.2⟩
+    fun _ hw m ↦ hw ⟨m.val, hMN m.property⟩
   let ι : IntertwiningMap ((quotientToInvariants ρK N).comp φ) (quotientToInvariants ρK M) :=
     { toLinearMap := Submodule.inclusion hinc
       isIntertwining' q := by
@@ -104,7 +123,9 @@ private theorem quotAvgAux_eq_of_le (ρ : Representation k G V) (K : OpenSubgrou
         intro w
         apply Subtype.ext
         rfl }
-  have hcomm := IntertwiningMap.map_averageMap ι ⟨v, hvN⟩
+  have hcomm : ι (averageMap ((quotientToInvariants ρK N).comp φ) ⟨v, hvN⟩) =
+      (quotientToInvariants ρK M).averageMap (ι ⟨v, hvN⟩) := by
+    simp only [averageMap_apply_aux, map_smul, map_sum, IntertwiningMap.isIntertwining]
   have hsurj := averageMap_comp_of_surjective (quotientToInvariants ρK N) φ hφ ⟨v, hvN⟩
   rw [hsurj] at hcomm
   exact (congrArg Subtype.val hcomm).symm
@@ -122,7 +143,7 @@ private theorem quotAvgAux_indep (ρ : Representation k G V) (K : OpenSubgroup G
   have : M.FiniteIndex := inferInstance
   let _ : Fintype (K.toSubgroup ⧸ M) := Fintype.ofFinite (K.toSubgroup ⧸ M)
   have hvM : v ∈ invariants ((ρ.comp K.toSubgroup.subtype).comp M.subtype) :=
-    fun m ↦ hv₁ ⟨m.1, m.2.1⟩
+    fun m ↦ hv₁ ⟨m.val, m.property.1⟩
   exact (quotAvgAux_eq_of_le ρ K inf_le_left hvM hv₁).symm.trans
     (quotAvgAux_eq_of_le ρ K inf_le_right hvM hv₂)
 
@@ -137,13 +158,12 @@ private theorem exists_open_normal_fixing (ρ : Representation k G V) (hρ : ρ.
     (K : OpenSubgroup G) (hK : IsCompact (K : Set G)) (v : V) :
     ∃ N : Subgroup K.toSubgroup, N.Normal ∧ IsOpen (N : Set K.toSubgroup) ∧
       v ∈ invariants ((ρ.comp K.toSubgroup.subtype).comp N.subtype) := by
-  obtain ⟨U, hU⟩ := isSmooth_iff.mp hρ v
-  let H : Subgroup K.toSubgroup := U.toSubgroup.subgroupOf K.toSubgroup
+  let H : Subgroup K.toSubgroup := (ρ.stabilizer v).subgroupOf K.toSubgroup
   have hHopen : IsOpen (H : Set K.toSubgroup) :=
-    K.toSubgroup.subgroupOf_isOpen U.toSubgroup U.isOpen
+    K.toSubgroup.subgroupOf_isOpen (ρ.stabilizer v) ((isSmooth_iff ρ).mp hρ v)
   refine ⟨H.normalCore, inferInstance,
     isOpen_normalCore_of_isOpen_subgroup hK H hHopen, fun n ↦ ?_⟩
-  exact hU n.1.1 (H.normalCore_le n.2)
+  exact H.normalCore_le n.property
 
 end SmoothAverageOpenNormal
 
@@ -192,9 +212,9 @@ noncomputable def smoothAverage (ρ : Representation k G V) (hρ : ρ.IsSmooth)
     have : M.FiniteIndex := inferInstance
     let _ : Fintype (K.toSubgroup ⧸ M) := Fintype.ofFinite _
     have hm₁ : v₁ ∈ invariants ((ρ.comp K.toSubgroup.subtype).comp M.subtype) :=
-      fun m ↦ hv₁ ⟨m.1, m.2.1⟩
+      fun m ↦ hv₁ ⟨m.val, m.property.1⟩
     have hm₂ : v₂ ∈ invariants ((ρ.comp K.toSubgroup.subtype).comp M.subtype) :=
-      fun m ↦ hv₂ ⟨m.1, m.2.2⟩
+      fun m ↦ hv₂ ⟨m.val, m.property.2⟩
     rw [smoothAverageFun_eq_quotAvgAux ρ hρ K hK M (Submodule.add_mem _ hm₁ hm₂),
       smoothAverageFun_eq_quotAvgAux ρ hρ K hK M hm₁,
       smoothAverageFun_eq_quotAvgAux ρ hρ K hK M hm₂]
@@ -233,7 +253,7 @@ theorem smoothAverage_eq_of_fintype_quotient (ρ : Representation k G V) (hρ : 
     invertibleOfNonzero (Nat.cast_ne_zero.mpr Fintype.card_ne_zero)
   have havg := congrArg
     (invariants ((ρ.comp K.toSubgroup.subtype).comp N.subtype)).subtype
-    ((quotientToInvariants (ρ.comp K.toSubgroup.subtype) N).averageMap_apply ⟨v, hv⟩)
+    (averageMap_apply_aux (quotientToInvariants (ρ.comp K.toSubgroup.subtype) N) ⟨v, hv⟩)
   simpa only [quotAvgAux, Submodule.coe_subtype, map_smul, map_sum, invOf_eq_inv] using havg
 
 /-- For any open normal subgroup `N` of `K.toSubgroup` fixing `v`, `smoothAverage` equals the
@@ -263,7 +283,7 @@ theorem smoothAverage_mem_invariants (ρ : Representation k G V) (hρ : ρ.IsSmo
   let _ : Invertible (Fintype.card (K.toSubgroup ⧸ N) : k) :=
     invertibleOfNonzero (Nat.cast_ne_zero.mpr Fintype.card_ne_zero)
   intro x
-  change ρ x.1 (smoothAverageFun ρ hρ K hK v) = smoothAverageFun ρ hρ K hK v
+  change ρ x.val (smoothAverageFun ρ hρ K hK v) = smoothAverageFun ρ hρ K hK v
   rw [smoothAverageFun_eq_quotAvgAux ρ hρ K hK N hv]
   exact congrArg Subtype.val
     ((quotientToInvariants (ρ.comp K.toSubgroup.subtype) N).averageMap_invariant ⟨v, hv⟩
@@ -288,12 +308,12 @@ theorem smoothAverage_ρ_apply (ρ : Representation k G V) (hρ : ρ.IsSmooth)
   let xK : K.toSubgroup := ⟨x, hx⟩
   have hxinv : ρ x v ∈ invariants ((ρ.comp K.toSubgroup.subtype).comp N.subtype) := by
     intro n
-    have hconj : xK⁻¹ * n.1 * xK ∈ N := hNnorm.conj_mem' n.1 n.2 xK
+    have hconj : xK⁻¹ * n.val * xK ∈ N := hNnorm.conj_mem' n.val n.property xK
     calc
-      ρ n.1.1 (ρ x v) = ρ (n.1.1 * x) v := by rw [map_mul, mul_apply_eq_comp]
-      _ = ρ (x * (x⁻¹ * n.1.1 * x)) v := by group
-      _ = ρ x (ρ (xK⁻¹ * n.1 * xK).1 v) := by rw [map_mul, mul_apply_eq_comp]; rfl
-      _ = ρ x v := congrArg (ρ x) (hv ⟨xK⁻¹ * n.1 * xK, hconj⟩)
+      ρ n.val.val (ρ x v) = ρ (n.val.val * x) v := by rw [map_mul, mul_apply_eq_comp]
+      _ = ρ (x * (x⁻¹ * n.val.val * x)) v := by group
+      _ = ρ x (ρ (xK⁻¹ * n.val * xK).val v) := by rw [map_mul, mul_apply_eq_comp]; rfl
+      _ = ρ x v := congrArg (ρ x) (hv ⟨xK⁻¹ * n.val * xK, hconj⟩)
   rw [smoothAverage_eq_of_fintype_quotient ρ hρ K hK N hxinv,
     smoothAverage_eq_of_fintype_quotient ρ hρ K hK N hv]
   congr 1
@@ -305,7 +325,7 @@ theorem smoothAverage_ρ_apply (ρ : Representation k G V) (hρ : ρ.IsSmooth)
         invariants ((ρ.comp K.toSubgroup.subtype).comp N.subtype)) : V) := by
     intro q
     induction q using QuotientGroup.induction_on with | H y => ?_
-    change ρ y.1 (ρ x v) = ρ (y * xK).1 v
+    change ρ y.val (ρ x v) = ρ (y * xK).val v
     rw [Subgroup.coe_mul, map_mul, mul_apply_eq_comp]
   rw [Finset.sum_congr rfl fun q _ ↦ hshift q]
   exact Fintype.sum_bijective (· * (xK : K.toSubgroup ⧸ N))
@@ -320,7 +340,7 @@ theorem smoothAverage_eq_self_of_mem (ρ : Representation k G V) (hρ : ρ.IsSmo
   let N : Subgroup K.toSubgroup := ⊤
   let _ : Fintype (K.toSubgroup ⧸ N) := Fintype.ofFinite _
   have hvN : v ∈ invariants ((ρ.comp K.toSubgroup.subtype).comp N.subtype) :=
-    fun n ↦ hv n.1
+    fun n ↦ hv n.val
   rw [smoothAverage_eq_of_fintype_quotient ρ hρ K hK N hvN]
   have hfix : ∀ q : K.toSubgroup ⧸ N,
       ((quotientToInvariants (ρ.comp K.toSubgroup.subtype) N q ⟨v, hvN⟩ :
@@ -430,7 +450,7 @@ theorem ker_smoothAverage (ρ : Representation k G V) (hρ : ρ.IsSmooth)
   rw [Coinvariants.ker, Submodule.span_le]
   rintro _ ⟨⟨x, w⟩, rfl⟩
   rw [SetLike.mem_coe, LinearMap.mem_ker, map_sub]
-  exact sub_eq_zero.mpr (smoothAverage_ρ_apply ρ hρ K hK x.2 w)
+  exact sub_eq_zero.mpr (smoothAverage_ρ_apply ρ hρ K hK x.property w)
 
 /-- Any `k`-linear map between smooth representations that intertwines the `K`-actions commutes
 with `smoothAverage`. -/
@@ -446,15 +466,15 @@ theorem _root_.LinearMap.map_smoothAverage_of_comm {W : Type*} [AddCommGroup W] 
   let _ : Fintype (K.toSubgroup ⧸ N) := Fintype.ofFinite _
   have hfv : f v ∈ invariants ((σ.comp K.toSubgroup.subtype).comp N.subtype) := by
     intro n
-    change σ n.1.1 (f v) = f v
-    rw [← hf n.1.1 n.1.2 v]
+    change σ n.val.val (f v) = f v
+    rw [← hf n.val.val n.val.property v]
     exact congrArg f (hv n)
   rw [smoothAverage_eq_of_fintype_quotient ρ hρ K hK N hv,
     smoothAverage_eq_of_fintype_quotient σ hσ K hK N hfv, map_smul, map_sum]
   congr 1
   refine Finset.sum_congr rfl fun q _ ↦ ?_
   induction q using QuotientGroup.induction_on with | H x => ?_
-  exact hf x.1 x.2 v
+  exact hf x.val x.property v
 
 /-- Every `G`-equivariant linear map between smooth representations commutes with
 `smoothAverage`. -/
@@ -475,16 +495,17 @@ theorem invariants_surjective_of_surjective {W : Type*} [AddCommGroup W] [Module
     (g : IntertwiningMap ρ σ) (hρ : ρ.IsSmooth) (hg : Function.Surjective g)
     (K : OpenSubgroup G) (hK : IsCompact (K : Set G)) :
     Function.Surjective (g.res K.toSubgroup.subtype).invariantsMap := by
-  have hσ : σ.IsSmooth := hρ.of_surjective g hg
+  have : ρ.IsSmooth := hρ
+  have hσ : σ.IsSmooth := IsSmooth.of_surjective g hg
   intro w
-  obtain ⟨v₀, hv₀⟩ := hg w.1
+  obtain ⟨v₀, hv₀⟩ := hg w.val
   refine ⟨⟨smoothAverage ρ hρ K hK v₀, smoothAverage_mem_invariants ρ hρ K hK v₀⟩, Subtype.ext ?_⟩
   rw [IntertwiningMap.coe_invariantsMap_apply, IntertwiningMap.coe_res]
   calc
     g (smoothAverage ρ hρ K hK v₀) = smoothAverage σ hσ K hK (g v₀) :=
       g.map_smoothAverage hρ hσ K hK v₀
-    _ = smoothAverage σ hσ K hK w.1 := by rw [hv₀]
-    _ = w.1 := smoothAverage_eq_self_of_mem σ hσ K hK w.2
+    _ = smoothAverage σ hσ K hK w.val := by rw [hv₀]
+    _ = w.val := smoothAverage_eq_self_of_mem σ hσ K hK w.property
 
 /-- Restricting an exact pair of `G`-equivariant maps out of a smooth representation to
 `K`-invariants of a compact open subgroup `K` preserves exactness. -/
@@ -500,7 +521,7 @@ theorem invariants_exact_of_exact {U₁ U₂ : Type*} [AddCommGroup U₁] [Modul
   rw [Subtype.ext_iff, IntertwiningMap.coe_invariantsMap_apply, IntertwiningMap.coe_res,
     ZeroMemClass.coe_zero]
   refine ⟨fun h ↦ ?_, ?_⟩
-  · obtain ⟨u₀, hu₀⟩ := (hfg v.1).mp h
+  · obtain ⟨u₀, hu₀⟩ := (hfg v.val).mp h
     refine ⟨⟨smoothAverage ρ₁ hρ₁ K hK u₀, smoothAverage_mem_invariants ρ₁ hρ₁ K hK u₀⟩,
       Subtype.ext ?_⟩
     rw [IntertwiningMap.coe_invariantsMap_apply, IntertwiningMap.coe_res, Subtype.coe_mk]
@@ -511,21 +532,21 @@ theorem invariants_exact_of_exact {U₁ U₂ : Type*} [AddCommGroup U₁] [Modul
     rw [smoothAverage_eq_of_fintype_quotient ρ₁ hρ₁ K hK N huN, map_smul, map_sum]
     have hterm : ∀ q : K.toSubgroup ⧸ N,
         f ((quotientToInvariants (ρ₁.comp K.toSubgroup.subtype) N q ⟨u₀, huN⟩ :
-          invariants ((ρ₁.comp K.toSubgroup.subtype).comp N.subtype)) : U₁) = v.1 := by
+          invariants ((ρ₁.comp K.toSubgroup.subtype).comp N.subtype)) : U₁) = v.val := by
       intro q
       induction q using QuotientGroup.induction_on with | H x => ?_
-      change f (ρ₁ x.1 u₀) = v.1
+      change f (ρ₁ x.val u₀) = v.val
       rw [IntertwiningMap.isIntertwining _ _ f, hu₀]
-      exact v.2 x
+      exact v.property x
     have hne : (Fintype.card (K.toSubgroup ⧸ N) : k) ≠ 0 :=
       Nat.cast_ne_zero.mpr Fintype.card_ne_zero
     simp only [hterm, Finset.sum_const, Finset.card_univ, ← Nat.cast_smul_eq_nsmul k,
       smul_smul, inv_mul_cancel₀ hne, one_smul]
   · rintro ⟨u, hu⟩
-    have hu' : f u.1 = v.1 := by
+    have hu' : f u.val = v.val := by
       simpa only [Subtype.ext_iff, IntertwiningMap.coe_invariantsMap_apply,
         IntertwiningMap.coe_res] using hu
-    exact (hfg v.1).mpr ⟨u.1, hu'⟩
+    exact (hfg v.val).mpr ⟨u.val, hu'⟩
 
 /-- In a short exact sequence `0 → V₁ → V₂ → V₃ → 0` of `G`-equivariant linear maps with smooth
 middle term `V₂` over a field of characteristic zero, `V₂` is admissible if and only if both `V₁`
@@ -537,8 +558,9 @@ theorem isAdmissible_iff_of_shortExact
     (hρ₂ : ρ₂.IsSmooth) (f : IntertwiningMap ρ₁ ρ₂) (g : IntertwiningMap ρ₂ ρ₃)
     (hf : Function.Injective f) (hg : Function.Surjective g) (hfg : Function.Exact f g) :
     ρ₂.IsAdmissible ↔ ρ₁.IsAdmissible ∧ ρ₃.IsAdmissible := by
-  have hρ₁ : ρ₁.IsSmooth := hρ₂.of_injective f hf
-  have hρ₃ : ρ₃.IsSmooth := hρ₂.of_surjective g hg
+  have : ρ₂.IsSmooth := hρ₂
+  have hρ₁ : ρ₁.IsSmooth := IsSmooth.of_injective f hf
+  have hρ₃ : ρ₃.IsSmooth := IsSmooth.of_surjective g hg
   refine ⟨fun hadm₂ ↦
     ⟨isAdmissible_iff.mpr ⟨hρ₁, fun K hK ↦ ?_⟩, isAdmissible_iff.mpr ⟨hρ₃, fun K hK ↦ ?_⟩⟩, ?_⟩
   · have : Module.Finite k (invariants (ρ₂.comp K.toSubgroup.subtype)) :=

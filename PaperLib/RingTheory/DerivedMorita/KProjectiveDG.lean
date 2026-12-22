@@ -33,6 +33,11 @@ containing `A` contains all of `K_p(A)`.
   resolution of any right DG module inside any localizing subcategory containing `A`.
 * `TauCeti.DGKProjective.isKProjectiveDG_le_of_localizing`: `K_p(A)` is contained in every
   `Type u`-coproduct-closed isomorphism-closed triangulated subcategory containing `A`.
+
+## References
+
+* Yanbo Li, Zeren Zheng, *Derivations and Hochschild cohomology of zigzag algebras*,
+  arXiv:2303.00349 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -99,7 +104,7 @@ theorem isAcyclicDG_of_forall_deg (M : CurvedDGRightModuleCat.{u, u, u} hA.isCur
   have hpiece : ∀ p : ℤ, ∃ y : M, M.differential y = (DirectSum.decompose M.grading x p : M) := by
     intro p
     have hpx : (DirectSum.decompose M.grading x p : M) ∈ M.grading p :=
-      (DirectSum.decompose M.grading x p).2
+      (DirectSum.decompose M.grading x p).property
     have hdp : M.differential (DirectSum.decompose M.grading x p : M) = 0 :=
       hM.mem_cycles.mp (hM.isHomogeneous_cycles p hx')
     obtain ⟨y, _, hy⟩ := h p _ hpx hdp
@@ -180,7 +185,7 @@ instance instIsClosedUnderIsomorphismsIsAcyclicDG :
       rw [CurvedDGRightModuleCat.differential_closedHom,
         show N₀.differential y = 0 from hy, map_zero]
     obtain ⟨u, hu⟩ := hM (CurvedDGRightModuleCat.closedHom g y) hgy
-    refine ⟨CurvedDGRightModuleCat.closedHom f u - k.1 y, ?_⟩
+    refine ⟨CurvedDGRightModuleCat.closedHom f u - k.val y, ?_⟩
     have hky := hk y
     rw [CurvedDGRightModuleCat.closedHom_comp, LinearMap.comp_apply,
       CurvedDGRightModuleCat.closedHom_id, LinearMap.id_apply,
@@ -343,7 +348,7 @@ noncomputable def closedHomFromFree
         rw [op_smul_eq_mul, op_mul, mul_smul, op_unop] }
     (fun p (a : A) ha ↦ by
       have hz_deg : ((z : M.toDG.isDGRightModule.cycles) : M) ∈ M.grading 0 :=
-        M.toDG.isDGRightModule.mem_cyclesDeg.mp z.2
+        M.toDG.isDGRightModule.mem_cyclesDeg.mp z.property
       have hmem := SetLike.GradedSMul.smul_mem
         (((InternalGrading.ofDecomposition 𝒜).mem_opposite_piece_iff p (op a)).mpr
           (by simpa only [InternalGrading.ofDecomposition_piece, unop_op] using ha)) hz_deg
@@ -351,9 +356,9 @@ noncomputable def closedHomFromFree
       simpa only [vadd_eq_add, add_zero] using hmem)
     (fun (a : A) ↦ by
       have hz_deg : ((z : M.toDG.isDGRightModule.cycles) : M) ∈ M.grading 0 :=
-        M.toDG.isDGRightModule.mem_cyclesDeg.mp z.2
+        M.toDG.isDGRightModule.mem_cyclesDeg.mp z.property
       have hz_cyc : M.differential ((z : M.toDG.isDGRightModule.cycles) : M) = 0 :=
-        M.toDG.isDGRightModule.mem_cycles.mp z.1.2
+        M.toDG.isDGRightModule.mem_cycles.mp z.val.property
       have h := M.toDG.isDGRightModule.leibniz hz_deg a
       rw [hz_cyc, smul_zero, zero_add, Int.negOnePow_zero, one_smul] at h
       exact h)
@@ -405,19 +410,19 @@ theorem closedHomFromFree_nullHomotopic_iff
     rw [closedHom_closedHomFromFree, CurvedDGRightModuleCat.closedHom_zero,
       LinearMap.zero_apply, sub_zero] at h1
     change op (1 : A) • ((z : M.toDG.isDGRightModule.cycles) : M) =
-      M.differential (k.1 1) + k.1 (d 1) at h1
+      M.differential (k.val 1) + k.val (d 1) at h1
     rw [op_one, one_smul, hA.map_one_eq_zero, map_zero, add_zero] at h1
-    exact M.toDG.isDGRightModule.mem_boundaries.mpr ⟨k.1 1, h1.symm⟩
+    exact M.toDG.isDGRightModule.mem_boundaries.mpr ⟨k.val 1, h1.symm⟩
   · intro hz
     obtain ⟨w, hw⟩ := M.toDG.isDGRightModule.mem_boundaries.mp hz
     let w' : M := (DirectSum.decompose M.grading w (-1) : M)
-    have hw'_mem : w' ∈ M.grading (-1) := (DirectSum.decompose M.grading w (-1)).2
+    have hw'_mem : w' ∈ M.grading (-1) := (DirectSum.decompose M.grading w (-1)).property
     have hdw' : M.differential w' = ((z : M.toDG.isDGRightModule.cycles) : M) := by
       have hdec := M.toDG.isDGRightModule.map_decompose (-1) w
       have h0 : (-1 : ℤ) + 1 = 0 := by omega
       rw [h0, hw] at hdec
       have hz0 : ((z : M.toDG.isDGRightModule.cycles) : M) ∈ M.grading 0 :=
-        M.toDG.isDGRightModule.mem_cyclesDeg.mp z.2
+        M.toDG.isDGRightModule.mem_cyclesDeg.mp z.property
       rw [DirectSum.decompose_of_mem_same M.grading hz0] at hdec
       exact hdec
     let k_lin : freeObj hA →ₗ[Aᵐᵒᵖ] M :=
@@ -493,11 +498,11 @@ noncomputable def freeHomLinearEquivCohomologyZero
         rw [smul_comm] }
   let π : M.toDG.isDGRightModule.cyclesDeg 0 →ₗ[R] M.toDG.isDGRightModule.cohomologyGrading 0 :=
     { toFun := fun z ↦
-        ⟨Submodule.Quotient.mk z.1,
+        ⟨Submodule.Quotient.mk z.val,
           M.toDG.isDGRightModule.mem_cohomologyGrading.mpr
-            ⟨z.1, M.toDG.isDGRightModule.mem_cyclesDeg.mp z.2, rfl⟩⟩
+            ⟨z.val, M.toDG.isDGRightModule.mem_cyclesDeg.mp z.property, rfl⟩⟩
       map_add' := fun _ _ ↦ Subtype.ext (Submodule.Quotient.mk_add _)
-      map_smul' := fun r x ↦ Subtype.ext (Submodule.Quotient.mk_smul _ r x.1) }
+      map_smul' := fun r x ↦ Subtype.ext (Submodule.Quotient.mk_smul _ r x.val) }
   have hπ_surj : Function.Surjective π := by
     rintro ⟨c, hc⟩
     obtain ⟨z, hz, rfl⟩ := M.toDG.isDGRightModule.mem_cohomologyGrading.mp hc
@@ -509,8 +514,8 @@ noncomputable def freeHomLinearEquivCohomologyZero
   have hker : LinearMap.ker φ = LinearMap.ker π := by
     ext z; rw [LinearMap.mem_ker, LinearMap.mem_ker]
     change (dgClosedToHomotopy R).map (closedHomFromFree hA M z) = 0 ↔
-      (⟨Submodule.Quotient.mk z.1, M.toDG.isDGRightModule.mem_cohomologyGrading.mpr
-          ⟨z.1, M.toDG.isDGRightModule.mem_cyclesDeg.mp z.2, rfl⟩⟩ :
+      (⟨Submodule.Quotient.mk z.val, M.toDG.isDGRightModule.mem_cohomologyGrading.mpr
+          ⟨z.val, M.toDG.isDGRightModule.mem_cyclesDeg.mp z.property, rfl⟩⟩ :
         M.toDG.isDGRightModule.cohomologyGrading 0) = 0
     rw [Subtype.ext_iff, Submodule.coe_zero, M.toDG.isDGRightModule.quotientMk_eq_zero_iff]
     exact closedHomFromFree_nullHomotopic_iff hA M z
@@ -525,7 +530,7 @@ theorem freeHomLinearEquivCohomologyZero_apply_map
       ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) M) :
     ((freeHomLinearEquivCohomologyZero hA M ((dgClosedToHomotopy R).map f) :
         M.toDG.isDGRightModule.cohomologyGrading 0) : M.toDG.isDGRightModule.Cohomology) =
-      Submodule.Quotient.mk (evalOneCycle hA M f).1 := by
+      Submodule.Quotient.mk (evalOneCycle hA M f).val := by
   conv_lhs => rw [closedHom_eq_closedHomFromFree_evalOneCycle hA M f]
   exact congrArg Subtype.val
     (linearEquivOfSurjectiveEqKer_apply _ _ _ _ _ (evalOneCycle hA M f))
@@ -537,16 +542,16 @@ theorem freeHomLinearEquivCohomologyZero_symm_mk
     (M : CurvedDGRightModuleCat.{u, u, u} hA.isCurvedDGAlgebra_zero)
     (z : M.toDG.isDGRightModule.cyclesDeg 0) :
     (freeHomLinearEquivCohomologyZero hA M).symm
-      ⟨Submodule.Quotient.mk z.1,
+      ⟨Submodule.Quotient.mk z.val,
         M.toDG.isDGRightModule.mem_cohomologyGrading.mpr
-          ⟨z.1, M.toDG.isDGRightModule.mem_cyclesDeg.mp z.2, rfl⟩⟩ =
+          ⟨z.val, M.toDG.isDGRightModule.mem_cyclesDeg.mp z.property, rfl⟩⟩ =
       (dgClosedToHomotopy R).map (closedHomFromFree hA M z) := by
   apply (freeHomLinearEquivCohomologyZero hA M).injective
   rw [LinearEquiv.apply_symm_apply]
   apply Subtype.ext
   rw [freeHomLinearEquivCohomologyZero_apply_map]
-  change Submodule.Quotient.mk z.1 =
-    Submodule.Quotient.mk (evalOneCycle hA M (closedHomFromFree hA M z)).1
+  change Submodule.Quotient.mk z.val =
+    Submodule.Quotient.mk (evalOneCycle hA M (closedHomFromFree hA M z)).val
   congr 1
   apply Subtype.ext
   change ((z : M.toDG.isDGRightModule.cycles) : M) =
@@ -563,10 +568,10 @@ theorem isKProjectiveDG_freeHomotopyObj : IsKProjectiveDG hA (freeHomotopyObj hA
   have hN0 : ∀ x : N₀.carrier, N₀.differential x = 0 → ∃ y : N₀.carrier, N₀.differential y = x := hN
   have : Subsingleton (N₀.toDG.isDGRightModule.cohomologyGrading 0) := by
     refine subsingleton_iff_forall_eq 0 |>.mpr fun c ↦ Subtype.ext ?_
-    obtain ⟨z, _, hz⟩ := N₀.toDG.isDGRightModule.mem_cohomologyGrading.mp c.2
+    obtain ⟨z, _, hz⟩ := N₀.toDG.isDGRightModule.mem_cohomologyGrading.mp c.property
     rw [← hz, Submodule.coe_zero, N₀.toDG.isDGRightModule.quotientMk_eq_zero_iff,
       N₀.toDG.isDGRightModule.mem_boundaries]
-    exact hN0 z.1 (N₀.toDG.isDGRightModule.mem_cycles.mp z.2)
+    exact hN0 z.val (N₀.toDG.isDGRightModule.mem_cycles.mp z.property)
   exact (freeHomLinearEquivCohomologyZero hA N₀).toEquiv.subsingleton
 
 /-- The free rank-one right DG module `A` viewed as an object of `K_p(A)`. -/
@@ -585,19 +590,17 @@ theorem isPretilting_freeKProjectiveObj
   let e : (freeHomotopyObj hA ⟶ (freeHomotopyObj hA)⟦n⟧) ≃ₗ[R]
       ((freeObj hA).shift n).toDG.isDGRightModule.cohomologyGrading 0 :=
     freeHomLinearEquivCohomologyZero hA ((freeObj hA).shift n)
-  apply e.injective
-  rw [map_zero]
-  apply Subtype.ext
-  obtain ⟨z, hz, hz_eq⟩ :=
-    ((freeObj hA).shift n).toDG.isDGRightModule.mem_cohomologyGrading.mp (e (f.hom ≫ e_shift.hom)).2
+  apply e.injective; rw [map_zero]; apply Subtype.ext
+  obtain ⟨z, hz, hz_eq⟩ := ((freeObj hA).shift n).toDG.isDGRightModule.mem_cohomologyGrading.mp
+    (e (f.hom ≫ e_shift.hom)).property
   rw [← hz_eq, Submodule.coe_zero, IsDGRightModule.quotientMk_eq_zero_iff,
     IsDGRightModule.mem_boundaries]
-  let zA : A := z.1
+  let zA : A := z.val
   have hz_deg : zA ∈ 𝒜 n := by
     simpa only [CurvedDGRightModuleCat.shift_grading, zero_add] using hz
   have hz_cyc : d zA = 0 := by
     have hdz : ((freeObj hA).shift n).differential zA = 0 :=
-      ((freeObj hA).shift n).toDG.isDGRightModule.mem_cycles.mp z.2
+      ((freeObj hA).shift n).toDG.isDGRightModule.mem_cycles.mp z.property
     rw [CurvedDGRightModuleCat.shift_differential_apply] at hdz
     have h1 := congrArg (fun u ↦ n.negOnePow • u) hdz
     simpa only [smul_smul, Int.units_mul_self, one_smul, smul_zero] using h1
@@ -635,9 +638,9 @@ theorem freeHomotopyObj_coproduct_bijective {J : Type u} [DecidableEq J]
           ((dgClosedToHomotopy R).map (closedHomFromFree hA (M i) z)))) :
           D.toDG.isDGRightModule.cohomologyGrading 0) : D.toDG.isDGRightModule.Cohomology) =
         D.toDG.isDGRightModule.boundaries.mkQ
-          ⟨DirectSum.of (fun k ↦ (M k).carrier) i z.1.1, by
+          ⟨DirectSum.of (fun k ↦ (M k).carrier) i z.val.val, by
             rw [IsDGRightModule.mem_cycles, CurvedDGRightModuleCat.directSum_differential_of,
-              (M i).toDG.isDGRightModule.mem_cycles.mp z.1.2, map_zero]⟩ := by
+              (M i).toDG.isDGRightModule.mem_cycles.mp z.val.property, map_zero]⟩ := by
     intro i z
     have hΦ : Φ (DirectSum.lof R J _ i
         ((dgClosedToHomotopy R).map (closedHomFromFree hA (M i) z))) =
@@ -650,11 +653,11 @@ theorem freeHomotopyObj_coproduct_bijective {J : Type u} [DecidableEq J]
     apply Subtype.ext
     change CurvedDGRightModuleCat.closedHom
         (closedHomFromFree hA (M i) z ≫ CurvedDGRightModuleCat.closedDirectSumι M i) 1 =
-      DirectSum.of (fun k ↦ (M k).carrier) i z.1.1
+      DirectSum.of (fun k ↦ (M k).carrier) i z.val.val
     rw [CurvedDGRightModuleCat.closedHom_comp, LinearMap.comp_apply,
       closedHom_closedHomFromFree, CurvedDGRightModuleCat.closedHom_closedDirectSumι,
       DirectSum.lof_eq_of]
-    change DirectSum.of (fun k ↦ (M k).carrier) i (op (1 : A) • z.1.1) = _
+    change DirectSum.of (fun k ↦ (M k).carrier) i (op (1 : A) • z.val.val) = _
     rw [op_one, one_smul]
   constructor
   · -- Injectivity via `eSum`.
@@ -674,9 +677,9 @@ theorem freeHomotopyObj_coproduct_bijective {J : Type u} [DecidableEq J]
         D.toDG.isDGRightModule.Cohomology) =
         D.toDG.isDGRightModule.boundaries.mkQ
           (∑ i ∈ x.support,
-            (⟨DirectSum.of (fun k ↦ (M k).carrier) i (z i).1.1, by
+            (⟨DirectSum.of (fun k ↦ (M k).carrier) i (z i).val.val, by
               rw [IsDGRightModule.mem_cycles, CurvedDGRightModuleCat.directSum_differential_of,
-                (M i).toDG.isDGRightModule.mem_cycles.mp (z i).1.2, map_zero]⟩ :
+                (M i).toDG.isDGRightModule.mem_cycles.mp (z i).val.property, map_zero]⟩ :
               D.toDG.isDGRightModule.cycles)) := by
       conv_lhs => rw [← DirectSum.sum_support_of x]
       rw [map_sum, map_sum, Submodule.coe_sum, map_sum]
@@ -685,17 +688,17 @@ theorem freeHomotopyObj_coproduct_bijective {J : Type u} [DecidableEq J]
       exact hcomp_eval i (z i)
     rw [hsum] at hzero
     have hbdry : (∑ i ∈ x.support,
-        (⟨DirectSum.of (fun k ↦ (M k).carrier) i (z i).1.1, by
+        (⟨DirectSum.of (fun k ↦ (M k).carrier) i (z i).val.val, by
           rw [IsDGRightModule.mem_cycles, CurvedDGRightModuleCat.directSum_differential_of,
-            (M i).toDG.isDGRightModule.mem_cycles.mp (z i).1.2, map_zero]⟩ :
+            (M i).toDG.isDGRightModule.mem_cycles.mp (z i).val.property, map_zero]⟩ :
           D.toDG.isDGRightModule.cycles)) ∈ D.toDG.isDGRightModule.boundaries :=
       (Submodule.Quotient.mk_eq_zero _).mp hzero
     obtain ⟨w, hw⟩ := D.toDG.isDGRightModule.mem_boundaries.mp hbdry
     let w' : ⨁ k : J, (M k).carrier := w
     by_cases hj : j ∈ x.support
-    · have hwj : (M j).differential (w' j) = (z j).1.1 := by
+    · have hwj : (M j).differential (w' j) = (z j).val.val := by
         have hcoe : D.differential w =
-            ∑ i ∈ x.support, DirectSum.of (fun k ↦ (M k).carrier) i (z i).1.1 := by
+            ∑ i ∈ x.support, DirectSum.of (fun k ↦ (M k).carrier) i (z i).val.val := by
           rw [hw, Submodule.coe_sum]
         have := congrArg (fun u : ⨁ k, (M k).carrier ↦ u j) hcoe
         rw [CurvedDGRightModuleCat.directSum_differential_apply, DFinsupp.finsetSum_apply] at this
@@ -711,15 +714,15 @@ theorem freeHomotopyObj_coproduct_bijective {J : Type u} [DecidableEq J]
     intro f
     obtain ⟨f₀, rfl⟩ := (dgClosedToHomotopy R).map_surjective f
     let z := evalOneCycle hA D f₀
-    let zval : ⨁ k : J, (M k).carrier := z.1.1
+    let zval : ⨁ k : J, (M k).carrier := z.val.val
     have hz_cyc : ∀ j, (M j).differential (zval j) = 0 := fun j ↦ by
-      have h0 : D.differential zval = 0 := D.toDG.isDGRightModule.mem_cycles.mp z.1.2
+      have h0 : D.differential zval = 0 := D.toDG.isDGRightModule.mem_cycles.mp z.val.property
       have := congrArg (fun u : ⨁ k, (M k).carrier ↦ u j) h0
       rw [CurvedDGRightModuleCat.directSum_differential_apply, DFinsupp.zero_apply] at this
       exact this
     have hz_deg : ∀ j, zval j ∈ (M j).grading 0 := fun j ↦
       (CurvedDGRightModuleCat.mem_directSum_grading_iff M 0 zval).mp
-        (D.toDG.isDGRightModule.mem_cyclesDeg.mp z.2) j
+        (D.toDG.isDGRightModule.mem_cyclesDeg.mp z.property) j
     let zj : ∀ j, (M j).toDG.isDGRightModule.cyclesDeg 0 := fun j ↦
       ⟨⟨zval j, (M j).toDG.isDGRightModule.mem_cycles.mpr (hz_cyc j)⟩,
         (M j).toDG.isDGRightModule.mem_cyclesDeg.mpr (hz_deg j)⟩
@@ -735,12 +738,12 @@ theorem freeHomotopyObj_coproduct_bijective {J : Type u} [DecidableEq J]
             ((dgClosedToHomotopy R).map (closedHomFromFree hA (M j) (zj j))))) :
             D.toDG.isDGRightModule.cohomologyGrading 0) : D.toDG.isDGRightModule.Cohomology) =
           D.toDG.isDGRightModule.boundaries.mkQ
-            ⟨DirectSum.of (fun k ↦ (M k).carrier) j (zj j).1.1, by
+            ⟨DirectSum.of (fun k ↦ (M k).carrier) j (zj j).val.val, by
               rw [IsDGRightModule.mem_cycles, CurvedDGRightModuleCat.directSum_differential_of,
-                (M j).toDG.isDGRightModule.mem_cycles.mp (zj j).1.2, map_zero]⟩ :=
+                (M j).toDG.isDGRightModule.mem_cycles.mp (zj j).val.property, map_zero]⟩ :=
       fun j _ ↦ hcomp_eval j (zj j)
     rw [Finset.sum_congr rfl hterm, ← map_sum]
-    change D.toDG.isDGRightModule.boundaries.mkQ _ = D.toDG.isDGRightModule.boundaries.mkQ z.1
+    change D.toDG.isDGRightModule.boundaries.mkQ _ = D.toDG.isDGRightModule.boundaries.mkQ z.val
     congr 1
     apply Subtype.ext
     rw [Submodule.coe_sum]
@@ -790,7 +793,7 @@ private noncomputable def cellStageZero
   obj := CurvedDGRightModuleCat.directSum
     (fun j : ZeroIndex hA M ↦ (freeObj hA).shift (-j.1))
   mor := CurvedDGRightModuleCat.closedDirectSumDesc
-    (fun j : ZeroIndex hA M ↦ closedHomFromShiftFree hA M j.1 j.2.1 j.2.2.1 j.2.2.2)
+    (fun j : ZeroIndex hA M ↦ closedHomFromShiftFree hA M j.1 j.2.val j.2.property.1 j.2.property.2)
   mem :=
     P.prop_of_isColimit (CurvedDGRightModuleCat.homotopyDirectSumCofanIsColimit
       (fun j : ZeroIndex hA M ↦ (freeObj hA).shift (-j.1))) fun ⟨j⟩ ↦
@@ -818,7 +821,7 @@ private noncomputable def stepAttach
       ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) Q :=
   CurvedDGRightModuleCat.closedDirectSumDesc
     (fun j : StepIndex hA M Q g ↦
-      closedHomFromShiftFree hA Q j.1 j.2.1.1 j.2.2.1 j.2.2.2.1)
+      closedHomFromShiftFree hA Q j.1 j.2.val.1 j.2.property.1 j.2.property.2.1)
 
 /-- The closed extension `cone (stepAttach) ⟶ M` extending `g` strictly on `Q`. -/
 private noncomputable def stepExtend
@@ -831,11 +834,11 @@ private noncomputable def stepExtend
   classical
   let h_j : ∀ j : StepIndex hA M Q g, (freeObj hA).shift (-j.1) →ₗ[Aᵐᵒᵖ] M :=
     fun j ↦
-      { toFun := fun (a : A) ↦ op a • j.2.1.2
+      { toFun := fun (a : A) ↦ op a • j.2.val.2
         map_add' := fun (a b : A) ↦ by rw [MulOpposite.op_add, add_smul]
         map_smul' := fun (c : Aᵐᵒᵖ) (a : A) ↦ by
           simp only [RingHom.id_apply]
-          change op (op c.unop • a) • j.2.1.2 = c • (op a • j.2.1.2)
+          change op (op c.unop • a) • j.2.val.2 = c • (op a • j.2.val.2)
           rw [op_smul_eq_mul, op_mul, mul_smul, op_unop] }
   let H : CurvedDGRightModuleCat.directSum
       (fun j : StepIndex hA M Q g ↦ (freeObj hA).shift (-j.1)) →ₗ[Aᵐᵒᵖ] M :=
@@ -857,8 +860,9 @@ private noncomputable def stepExtend
       simpa only [CurvedDGRightModuleCat.shift_grading, sub_eq_add_neg] using hs j
     have hmem := SetLike.GradedSMul.smul_mem
       (((InternalGrading.ofDecomposition 𝒜).mem_opposite_piece_iff _ (op a)).mpr
-        (by simpa only [InternalGrading.ofDecomposition_piece, unop_op] using ha)) j.2.2.2.2.1
-    change op a • j.2.1.2 ∈ M.grading p
+        (by simpa only [InternalGrading.ofDecomposition_piece, unop_op] using ha))
+      j.2.property.2.2.1
+    change op a • j.2.val.2 ∈ M.grading p
     simpa only [vadd_eq_add, sub_add_sub_cancel, add_sub_cancel_right] using hmem
   · rintro ⟨(s : ⨁ j : StepIndex hA M Q g, (freeObj hA).shift (-j.1)), q⟩
     rw [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.comp_apply,
@@ -882,17 +886,18 @@ private noncomputable def stepExtend
     let a : A := s j
     have hstep : CurvedDGRightModuleCat.closedHom (stepAttach hA M Q g)
         (DirectSum.of (fun i : StepIndex hA M Q g ↦ ((freeObj hA).shift (-i.1)).carrier) j (s j)) =
-        op a • j.2.1.1 := by
+        op a • j.2.val.1 := by
       unfold stepAttach
       rw [closedHom_closedDirectSumDesc_of hA, closedHom_closedHomFromShiftFree]
-    rw [CurvedDGRightModuleCat.directSum_differential_of, hstep, map_smul, j.2.2.2.2.2]
+    rw [CurvedDGRightModuleCat.directSum_differential_of, hstep, map_smul, j.2.property.2.2.2]
     rw [← DirectSum.lof_eq_of Aᵐᵒᵖ, ← DirectSum.lof_eq_of Aᵐᵒᵖ,
       DirectSum.toModule_lof, DirectSum.toModule_lof]
     let da : A := ((freeObj hA).shift (-j.1)).differential (s j)
-    change M.differential (op a • j.2.1.2) = -(op da • j.2.1.2) + op a • M.differential j.2.1.2
+    change M.differential (op a • j.2.val.2) =
+      -(op da • j.2.val.2) + op a • M.differential j.2.val.2
     have hda : da = (-j.1).negOnePow • d a :=
       CurvedDGRightModuleCat.shift_differential_apply (freeObj hA) (-j.1) a
-    rw [M.toDG.isDGRightModule.leibniz j.2.2.2.2.1 a, hda]
+    rw [M.toDG.isDGRightModule.leibniz j.2.property.2.2.1 a, hda]
     have hsign : (j.1 - 1).negOnePow = -((-j.1).negOnePow) := by
       rw [Int.negOnePow_sub, Int.negOnePow_one, Int.negOnePow_neg, mul_neg, mul_one]
     rw [hsign]
@@ -991,9 +996,9 @@ private theorem cellTowerIncl_kills_cycle
     intro d₀
     let xd : Q := (DirectSum.decompose Q.grading x d₀ : Q)
     let yd : M := (DirectSum.decompose M.grading y (d₀ - 1) : M)
-    have hxd_deg : xd ∈ Q.grading d₀ := (DirectSum.decompose Q.grading x d₀).2
+    have hxd_deg : xd ∈ Q.grading d₀ := (DirectSum.decompose Q.grading x d₀).property
     have hxd_cyc : Q.differential xd = 0 := hQ.map_decompose_eq_zero hx d₀
-    have hyd_deg : yd ∈ M.grading (d₀ - 1) := (DirectSum.decompose M.grading y (d₀ - 1)).2
+    have hyd_deg : yd ∈ M.grading (d₀ - 1) := (DirectSum.decompose M.grading y (d₀ - 1)).property
     have hgxd : CurvedDGRightModuleCat.closedHom g xd = M.differential yd := by
       have h1 : (DirectSum.decompose M.grading (CurvedDGRightModuleCat.closedHom g x) d₀ : M) =
           CurvedDGRightModuleCat.closedHom g xd := by
@@ -1005,10 +1010,12 @@ private theorem cellTowerIncl_kills_cycle
         by_cases hd : d₀ ∈ (DirectSum.decompose Q.grading x).support
         · rw [Finset.sum_eq_single d₀]
           · exact DirectSum.decompose_of_mem_same M.grading
-              (CurvedDGRightModuleCat.closedHom_mem g (DirectSum.decompose Q.grading x d₀).2)
+              (CurvedDGRightModuleCat.closedHom_mem g (DirectSum.decompose Q.grading x d₀).property)
           · intro p _ hpd
             exact DirectSum.decompose_of_mem_ne M.grading
-              (CurvedDGRightModuleCat.closedHom_mem g (DirectSum.decompose Q.grading x p).2) hpd
+              (CurvedDGRightModuleCat.closedHom_mem g
+                (DirectSum.decompose Q.grading x p).property)
+              hpd
           · intro hnot; exact absurd hd hnot
         · have hxd0 : xd = 0 := by
             have h0 : DirectSum.decompose Q.grading x d₀ = 0 := DFinsupp.notMem_support_iff.mp hd
@@ -1016,7 +1023,7 @@ private theorem cellTowerIncl_kills_cycle
           rw [hxd0, map_zero]
           refine Finset.sum_eq_zero fun p hp ↦ ?_
           exact DirectSum.decompose_of_mem_ne M.grading
-            (CurvedDGRightModuleCat.closedHom_mem g (DirectSum.decompose Q.grading x p).2)
+            (CurvedDGRightModuleCat.closedHom_mem g (DirectSum.decompose Q.grading x p).property)
             (fun h ↦ hd (h ▸ hp))
       have h2 := hM.map_decompose (d₀ - 1) y
       rw [sub_add_cancel, ← hxy] at h2
@@ -1100,7 +1107,7 @@ theorem exists_quasiIso_cellResolution
       ∑ d₀ ∈ (DirectSum.decompose M.grading y).support,
         DirectSum.of (fun j : ZeroIndex hA M ↦ ((freeObj hA).shift (-j.1)).carrier)
           ⟨d₀, ⟨(DirectSum.decompose M.grading y d₀ : M),
-            (DirectSum.decompose M.grading y d₀).2,
+            (DirectSum.decompose M.grading y d₀).property,
             hM.map_decompose_eq_zero hy d₀⟩⟩ (1 : A)
     have hx₀_cyc : (cellTower hA M P hFree 0).obj.differential x₀ = 0 := by
       change (CurvedDGRightModuleCat.directSum _).differential x₀ = 0

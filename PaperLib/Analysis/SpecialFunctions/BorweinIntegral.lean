@@ -1,6 +1,6 @@
 module
 
-public import PaperLib.Analysis.SpecialFunctions.Sinc
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
 public import Mathlib.Analysis.Complex.Exponential
 public import TauCeti.Analysis.Contour.Residue.SimplePole
 public import TauCeti.Analysis.Contour.WorkedExamples.HalfDisc.SineIntegral
@@ -51,6 +51,11 @@ This module develops reusable theory for Borwein sinc-product integrals on `Math
 * `Real.integrable_prod_sinc`, `Real.borweinIntegralValue`,
   `Real.tendsto_integral_prod_sinc_atTop`, `Real.integral_prod_sinc`: Lebesgue integrability and
   closed-form evaluation of general Borwein sinc-product integrals.
+
+## References
+
+* Daniel Cao Labora, Gonzalo Cao Labora, *An approach to Borwein integrals from the point of
+  view of residue theory*, arXiv:2407.15856 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -300,7 +305,7 @@ theorem sum_borweinParity_mul_pow_eq_ite_odd (n : ℕ) (S : Finset (Fin n)) (p :
       if ∀ j ∉ S, Odd (p j) then (2 : ℝ) ^ (n - S.card) else 0 := by
   let T : Finset (Fin n) := Finset.univ.filter (· ∉ S)
   let e : (Fin n → Bool) ≃ ((j : S) → Bool) × ((j : T) → Bool) :=
-    { toFun := fun σ ↦ (fun j ↦ σ j.1, fun j ↦ σ j.1)
+    { toFun := fun σ ↦ (fun j ↦ σ j.val, fun j ↦ σ j.val)
       invFun := fun pST j ↦
         if hj : j ∈ S then pST.1 ⟨j, hj⟩
         else pST.2 ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_univ j, hj⟩⟩
@@ -322,7 +327,7 @@ theorem sum_borweinParity_mul_pow_eq_ite_odd (n : ℕ) (S : Finset (Fin n)) (p :
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image, U, e]
     constructor
     · intro hσ
-      refine ⟨fun j ↦ σ j.1, ?_⟩
+      refine ⟨fun j ↦ σ j.val, ?_⟩
       ext ⟨j, hj⟩
       · exact (hσ j hj).symm
       · rfl
@@ -344,7 +349,7 @@ theorem sum_borweinParity_mul_pow_eq_ite_odd (n : ℕ) (S : Finset (Fin n)) (p :
   rw [Finset.sum_image (fun σ₁ _ σ₂ _ h ↦ hinj h)]
   have hprod_split : ∀ σT : (j : T) → Bool,
       (∏ j : Fin n, signWeight (e.symm (fun _ ↦ true, σT) j) ^ (p j + 1)) =
-        ∏ j : T, signWeight (σT j) ^ (p j.1 + 1) := by
+        ∏ j : T, signWeight (σT j) ^ (p j.val + 1) := by
     intro σT
     have hdisj : Disjoint S T :=
       Finset.disjoint_left.mpr fun j hjS hjT ↦ (Finset.mem_filter.mp hjT).2 hjS
@@ -356,18 +361,18 @@ theorem sum_borweinParity_mul_pow_eq_ite_odd (n : ℕ) (S : Finset (Fin n)) (p :
       Finset.prod_eq_one fun j hj ↦ by simp [e, hj]
     rw [hS1, one_mul, ← Finset.prod_coe_sort T]
     refine Finset.prod_congr rfl fun j _ ↦ ?_
-    have hjS : j.1 ∉ S := (Finset.mem_filter.mp j.2).2
+    have hjS : j.val ∉ S := (Finset.mem_filter.mp j.property).2
     simp [e, hjS]
   simp_rw [hprod_split]
-  rw [← Fintype.prod_sum (fun j : T ↦ fun b : Bool ↦ signWeight b ^ (p j.1 + 1))]
+  rw [← Fintype.prod_sum (fun j : T ↦ fun b : Bool ↦ signWeight b ^ (p j.val + 1))]
   simp_rw [sum_signWeight_pow_succ]
   have hTcard : Fintype.card T = n - S.card := by
     rw [Fintype.card_coe, show T = Finset.univ \ S by ext j; simp [T],
       Finset.card_sdiff, Finset.inter_univ, Finset.card_univ, Fintype.card_fin]
   split_ifs with h
-  · have hprod2 : (∏ j : T, if Odd (p j.1) then (2 : ℝ) else 0) = ∏ _ : T, (2 : ℝ) :=
+  · have hprod2 : (∏ j : T, if Odd (p j.val) then (2 : ℝ) else 0) = ∏ _ : T, (2 : ℝ) :=
       Finset.prod_congr rfl fun j _ ↦ by
-        simp [h j.1 (Finset.mem_filter.mp j.2).2]
+        simp [h j.val (Finset.mem_filter.mp j.property).2]
     rw [hprod2, Finset.prod_const, Finset.card_univ, hTcard]
   · obtain ⟨j₀, hj₀⟩ := not_forall.mp h
     obtain ⟨hj₀S, hj₀not⟩ := not_imp.mp hj₀

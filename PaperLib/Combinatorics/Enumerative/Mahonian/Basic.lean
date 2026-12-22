@@ -72,6 +72,8 @@ insertion bijection, and develops the theory of the classical Mahonian numbers
   `doi:10.1080/00029890.1975.11993769`.
 * R. P. Stanley, *Enumerative Combinatorics*, Vol. 1, Cambridge University Press, 1997,
   `doi:10.1017/cbo9780511805967`.
+* Hasan Arslan, *A combinatorial interpretation of Mahonian numbers of type B*, arXiv:2404.05099
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

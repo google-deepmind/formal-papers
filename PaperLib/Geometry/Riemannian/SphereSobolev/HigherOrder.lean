@@ -12,7 +12,10 @@ public import Mathlib.Analysis.Normed.Lp.lpSpace
 
 import PaperLib.Geometry.Riemannian.SphereSobolev.Volume
 import Mathlib.Topology.MetricSpace.PiNat
-import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Basic
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary.Chart
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Weak
 
 /-!
 # Higher-Order Spherical Sobolev Spaces $H^s(S^n)$ and Spectral GJMS Forms
@@ -33,6 +36,11 @@ point-vanishing positivity theorem, see
 `PaperLib.Geometry.Riemannian.SphereSobolev.HigherOrderEmbedding`.
 
 All declarations live in `namespace ConformalGeometry` and rely strictly on standard Lean axioms.
+
+## References
+
+* Ali Hyder, Quôc Anh Ngô, *On the Hang-Yang conjecture for GJMS equations on $\mathbb S^n$*,
+  arXiv:2307.05401 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -327,7 +335,7 @@ private def ofLp2Seq (s n : ℕ) (c : lp (fun _ : SphereHarmonicIdx n ↦ ℝ) 2
   refine ⟨b.repr.symm cUnw, (lp2_summable_sq c).congr fun idx ↦ ?_⟩
   have hcoeff : sphereHarmonicCoeff n (b.repr.symm cUnw) idx =
       (Real.sqrt (sphereSobolevWeight s n idx.1))⁻¹ * c idx := by
-    change b.repr (b.repr.symm cUnw) idx = _; rw [b.repr.apply_symm_apply]
+    change b.repr (b.repr.symm cUnw) idx = _; rw [b.repr.apply_symm_apply]; rfl
   rw [hcoeff, mul_pow, inv_pow, Real.sq_sqrt (sphereSobolevWeight_pos s n idx.1).le,
     ← mul_assoc, mul_inv_cancel₀ (sphereSobolevWeight_pos s n idx.1).ne', one_mul]
 
@@ -347,14 +355,14 @@ private def equivLp2Linear (s n : ℕ) :
     ext1; refine ext_sphereHarmonicCoeff fun idx ↦ ?_
     have hrep : sphereHarmonicCoeff n (ofLp2Seq s n (toLp2Seq s n u)).toLp idx =
         (Real.sqrt (sphereSobolevWeight s n idx.1))⁻¹ * (toLp2Seq s n u) idx := by
-      dsimp [ofLp2Seq, sphereHarmonicCoeff]; rw [LinearIsometryEquiv.apply_symm_apply]
+      dsimp [ofLp2Seq, sphereHarmonicCoeff]; rw [LinearIsometryEquiv.apply_symm_apply]; rfl
     rw [hrep]
     exact inv_mul_cancel_left₀ (Real.sqrt_pos.mpr (sphereSobolevWeight_pos s n idx.1)).ne' _
   right_inv c := by
     ext idx
     have hrep : sphereHarmonicCoeff n (ofLp2Seq s n c).toLp idx =
         (Real.sqrt (sphereSobolevWeight s n idx.1))⁻¹ * c idx := by
-      dsimp [ofLp2Seq, sphereHarmonicCoeff]; rw [LinearIsometryEquiv.apply_symm_apply]
+      dsimp [ofLp2Seq, sphereHarmonicCoeff]; rw [LinearIsometryEquiv.apply_symm_apply]; rfl
     change Real.sqrt _ * sphereHarmonicCoeff n (ofLp2Seq s n c).toLp idx = c idx
     rw [hrep, mul_inv_cancel_left₀ (Real.sqrt_pos.mpr (sphereSobolevWeight_pos s n idx.1)).ne']
 
@@ -489,16 +497,16 @@ private lemma sphereHarmonicCoeff_eq_zero_of_mem_of_ne {n d : ℕ}
 /-- Embedding of a pure-degree spherical harmonic `Y ∈ H_d(Sⁿ)` into `SphereSobolevH s n`. -/
 def ofHarmonic (s n d : ℕ)
     (Y : MvPolynomial.sphericalHarmonicSubmodule (Fin (n + 1)) d) : SphereSobolevH s n where
-  toLp := ContinuousMap.toLp 2 (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).toSphere ℝ Y.1
+  toLp := ContinuousMap.toLp 2 (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).toSphere ℝ Y.val
   summable_weight := by
     let f := ContinuousMap.toLp 2
-      (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).toSphere ℝ Y.1
+      (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).toSphere ℝ Y.val
     refine ((summable_sq_sphereHarmonicCoeff n f).mul_left (sphereSobolevWeight s n d)).congr
       fun idx ↦ ?_
     by_cases h : idx.1 = d
     · rw [h]
     · have hc : sphereHarmonicCoeff n f idx = 0 :=
-        sphereHarmonicCoeff_eq_zero_of_mem_of_ne ⟨Y.1, Y.2, rfl⟩ h
+        sphereHarmonicCoeff_eq_zero_of_mem_of_ne ⟨Y.val, Y.property, rfl⟩ h
       change sphereSobolevWeight s n d * (sphereHarmonicCoeff n f idx) ^ 2 =
         sphereSobolevWeight s n idx.1 * (sphereHarmonicCoeff n f idx) ^ 2
       rw [hc]; ring
@@ -506,7 +514,8 @@ def ofHarmonic (s n d : ℕ)
 @[simp] theorem toLp_ofHarmonic (s n d : ℕ)
     (Y : MvPolynomial.sphericalHarmonicSubmodule (Fin (n + 1)) d) :
     (ofHarmonic s n d Y).toLp =
-      ContinuousMap.toLp 2 (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).toSphere ℝ Y.1 := by
+      ContinuousMap.toLp 2 (volume : Measure (EuclideanSpace ℝ (Fin (n +
+          1)))).toSphere ℝ Y.val := by
   rfl
 
 theorem norm_sq_ofHarmonic (s n d : ℕ)
@@ -517,7 +526,7 @@ theorem norm_sq_ofHarmonic (s n d : ℕ)
   by_cases h : idx.1 = d
   · rw [h]
   · have hc : sphereHarmonicCoeff n (ofHarmonic s n d Y).toLp idx = 0 :=
-      sphereHarmonicCoeff_eq_zero_of_mem_of_ne ⟨Y.1, Y.2, rfl⟩ h
+      sphereHarmonicCoeff_eq_zero_of_mem_of_ne ⟨Y.val, Y.property, rfl⟩ h
     rw [hc]; ring
 
 private lemma const_mem_sphericalHarmonicSubmodule_zero (n : ℕ) (c : ℝ) :
@@ -902,7 +911,7 @@ theorem gjmsSpectralEnergy_ofHarmonic (m n d : ℕ)
   by_cases h : idx.1 = d
   · rw [h]
   · have hc : sphereHarmonicCoeff n (ofHarmonic m n d Y).toLp idx = 0 :=
-      sphereHarmonicCoeff_eq_zero_of_mem_of_ne ⟨Y.1, Y.2, rfl⟩ h
+      sphereHarmonicCoeff_eq_zero_of_mem_of_ne ⟨Y.val, Y.property, rfl⟩ h
     rw [hc]; ring
 
 /-- Spectral GJMS energy of a constant function `c` on `Sⁿ`:
@@ -999,7 +1008,7 @@ theorem exists_weak_subseq_of_bounded {s n : ℕ} {M : ℝ} (u : ℕ → SphereS
   obtain ⟨y_lim, φ, hφ, hy_tend⟩ := SeqCompactSpace.tendsto_subseq y
   have hx_tend (idx : SphereHarmonicIdx n) :
       Tendsto (fun k ↦ x (φ k) idx) atTop (𝓝 (y_lim idx : ℝ)) :=
-    continuous_subtype_val.continuousAt.tendsto.comp (tendsto_pi_nhds.mp hy_tend idx)
+    continuous_subtypeVal.continuousAt.tendsto.comp (tendsto_pi_nhds.mp hy_tend idx)
   have hfin_bound (F : Finset (SphereHarmonicIdx n)) :
       ∑ idx ∈ F, ‖(y_lim idx : ℝ)‖ ^ (2 : ℝ≥0∞).toReal ≤ M ^ 2 := by
     refine le_of_tendsto (tendsto_finset_sum_real F _ _ fun idx _ ↦

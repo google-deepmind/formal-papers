@@ -61,6 +61,11 @@ delay $\tau$.
   `ODE.not_isLocallyACOnIci_indicator`, `ODE.isLinearDelaySolOn_exp_neg`,
   `ODE.isLinearDelaySolOn_sin_half_pi`, `ODE.not_isLinearDelaySolOn_one`,
   `ODE.isOscillatory_sin`, `ODE.not_isOscillatory_one`.
+
+## References
+
+* John Ioannis Stavroulakis, Elena Braverman, *Stability and oscillation of linear delay
+  differential equations*, arXiv:2012.10726 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

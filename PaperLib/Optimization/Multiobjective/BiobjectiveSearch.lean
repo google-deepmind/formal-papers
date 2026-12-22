@@ -25,6 +25,11 @@ bounds (`dichotomicSearch_correctness_of_convexHull`, `dichotomicSearch_correctn
   `Multiobjective.dichotomicSearch_correctness`, `Multiobjective.exists_dichotomicRun`,
   `Multiobjective.exists_dichotomicRun_from_init`,
   `Multiobjective.dichotomicSearch_fourPoint_midpoint_witness`.
+
+## References
+
+* Fabian Chlumsky-Harttmann, Marie Schmidt, Anita Schöbel, *Approaches for Biobjective Integer
+  Linear Robust Optimization*, arXiv:2311.01883 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -250,13 +255,13 @@ private lemma edgeSlope_lt_around_corner {Y : Set (Fin 2 → ℝ)} {r : ℕ} (hr
     (h0l : yl 0 < e k 0) (h0r : e k 0 < yr 0) : edgeSlope (e k) yr < edgeSlope yl (e k) := by
   have h0b := (fst_bounds_of_mem_lowerBoundarySet (by omega) he_mono hyl).1
   have hrb := (fst_bounds_of_mem_lowerBoundarySet (by omega) he_mono hyr).2
-  have hk0 : 0 < k.1 := by
+  have hk0 : 0 < k.val := by
     by_contra hk; push Not at hk; rw [show k = ⟨0, by omega⟩ from Fin.ext (by dsimp; omega)] at h0l
     linarith
-  have hkr : k.1 + 1 < r := by
+  have hkr : k.val + 1 < r := by
     by_contra hk; push Not at hk
     rw [show k = ⟨r - 1, by omega⟩ from Fin.ext (by dsimp; omega)] at h0r; linarith
-  let j : ℕ := k.1 - 1; have hj2 : j + 2 < r := by omega
+  let j : ℕ := k.val - 1; have hj2 : j + 2 < r := by omega
   rw [show k = ⟨j + 1, by omega⟩ from Fin.ext (by dsimp [j]; omega)] at h0l h0r ⊢
   have hsL : edgeSlope (e ⟨j, by omega⟩) (e ⟨j + 1, by omega⟩) ≤
       edgeSlope yl (e ⟨j + 1, by omega⟩) := by
@@ -305,7 +310,7 @@ theorem dichotomicCornerFilter_eq_esn {Y : Set (Fin 2 → ℝ)} {r : ℕ} {e : F
         rcases hy_lb with hy_rng | hy_seg
         · exact hy_not_esn (he_range ▸ hy_rng)
         · rw [Set.mem_iUnion] at hy_seg; obtain ⟨j, hy_open⟩ := hy_seg
-          have hj : j.1 + 1 < r := by omega
+          have hj : j.val + 1 < r := by omega
           obtain ⟨h0l, h0r⟩ := fst_bounds_of_mem_openSegment he_mono hj hy_open
           have hyl_s := (edgeSlope_eq_of_mem_lowerBoundarySet_segment hr2 he_mono hj
             (mem_lowerBoundarySet_self e _) (hYStar_sub hy_mem) h0l le_rfl h0r.le).2.2
@@ -314,8 +319,8 @@ theorem dichotomicCornerFilter_eq_esn {Y : Set (Fin 2 → ℝ)} {r : ℕ} {e : F
           have hslope_eq := hyl_s.trans hyr_s.symm
           rw [edgeSlope_apply, edgeSlope_apply,
             div_eq_div_iff (sub_pos.mpr h0l).ne' (sub_pos.mpr h0r).ne'] at hslope_eq
-          exact hy_filt ⟨e ⟨j.1, by omega⟩, hESN_sub (he_sub ⟨_, rfl⟩),
-            e ⟨j.1 + 1, hj⟩, hESN_sub (he_sub ⟨_, rfl⟩), h0l, h0r, by linarith⟩
+          exact hy_filt ⟨e ⟨j.val, by omega⟩, hESN_sub (he_sub ⟨_, rfl⟩),
+            e ⟨j.val + 1, hj⟩, hESN_sub (he_sub ⟨_, rfl⟩), h0l, h0r, by linarith⟩
       · intro hy_esn; obtain ⟨k, rfl⟩ := he_range.symm ▸ hy_esn
         refine ⟨hESN_sub hy_esn, fun ⟨yl, hyl_Y, yr, hyr_Y, h0l, h0r, hle⟩ ↦ ?_⟩
         have hs_lt := edgeSlope_lt_around_corner hr2 he_sub he_mono
@@ -528,25 +533,26 @@ private lemma not_exists_mem_openSegment_of_step {Y : Set (Fin 2 → ℝ)} {r : 
 private lemma card_le_of_subset_lowerBoundarySet {r : ℕ} (hr : 2 ≤ r) {e : Fin r → Fin 2 → ℝ}
     (S_fin : Finset (Fin 2 → ℝ)) (hsub : (S_fin : Set (Fin 2 → ℝ)) ⊆ lowerBoundarySet e)
     (huniq : ∀ j : Fin (r - 1), ∀ {u v}, u ∈ S_fin → v ∈ S_fin →
-      u ∈ openSegment ℝ (e ⟨j.1, by omega⟩) (e ⟨j.1 + 1, by omega⟩) →
-      v ∈ openSegment ℝ (e ⟨j.1, by omega⟩) (e ⟨j.1 + 1, by omega⟩) → u = v) :
+      u ∈ openSegment ℝ (e ⟨j.val, by omega⟩) (e ⟨j.val + 1, by omega⟩) →
+      v ∈ openSegment ℝ (e ⟨j.val, by omega⟩) (e ⟨j.val + 1, by omega⟩) → u = v) :
     S_fin.card ≤ 2 * r - 1 := by
   classical
-  have hmem : ∀ y : S_fin, y.1 ∈ Set.range e ∨ ∃ j : Fin (r - 1),
-      y.1 ∈ openSegment ℝ (e ⟨j.1, by omega⟩) (e ⟨j.1 + 1, by omega⟩) := fun y ↦ by
-    have hy := hsub y.2
+  have hmem : ∀ y : S_fin, y.val ∈ Set.range e ∨ ∃ j : Fin (r - 1),
+      y.val ∈ openSegment ℝ (e ⟨j.val, by omega⟩) (e ⟨j.val + 1, by omega⟩) := fun y ↦ by
+    have hy := hsub y.property
     rwa [lowerBoundarySet_eq_range_union_openSegment hr e, Set.mem_union, Set.mem_iUnion] at hy
   let f : S_fin → Fin r ⊕ Fin (r - 1) := fun y ↦
-    if hrng : y.1 ∈ Set.range e then Sum.inl (Classical.choose hrng)
+    if hrng : y.val ∈ Set.range e then Sum.inl (Classical.choose hrng)
     else Sum.inr (Classical.choose ((hmem y).resolve_left hrng))
   have hf_inj : Function.Injective f := fun a b hab ↦ by
-    dsimp [f] at hab; by_cases ha : a.1 ∈ Set.range e <;> by_cases hb : b.1 ∈ Set.range e
+    dsimp [f] at hab; by_cases ha : a.val ∈ Set.range e <;> by_cases hb : b.val ∈ Set.range e
     · simp only [ha, hb, ↓reduceDIte, Sum.inl.injEq] at hab
       exact Subtype.ext (by rw [← Classical.choose_spec ha, ← Classical.choose_spec hb, hab])
     · simp [ha, hb] at hab
     · simp [ha, hb] at hab
     · simp only [ha, hb, ↓reduceDIte, Sum.inr.injEq] at hab
-      exact Subtype.ext (huniq _ a.2 b.2 (hab ▸ Classical.choose_spec ((hmem a).resolve_left ha))
+      exact Subtype.ext (huniq _ a.property b.property (hab ▸ Classical.choose_spec
+          ((hmem a).resolve_left ha))
         (Classical.choose_spec ((hmem b).resolve_left hb)))
   have hle := Fintype.card_le_of_injective f hf_inj
   rw [Fintype.card_coe, Fintype.card_sum, Fintype.card_fin, Fintype.card_fin] at hle; omega
@@ -571,8 +577,8 @@ private lemma dichotomic_invariants_of_steps {U : Type*} {S : Set U} {J : U → 
         ∀ y ∈ Yseq t, ¬ (p.1 0 < y 0 ∧ y 0 < p.2 0)) ∧
       (∀ k : Fin r, e k ∉ Yseq t → ∃ p ∈ Lseq t, p.1 0 < e k 0 ∧ e k 0 < p.2 0) ∧
       (∀ j : Fin (r - 1), ∀ {u v}, u ∈ Yseq t → v ∈ Yseq t →
-        u ∈ openSegment ℝ (e ⟨j.1, by omega⟩) (e ⟨j.1 + 1, by omega⟩) →
-        v ∈ openSegment ℝ (e ⟨j.1, by omega⟩) (e ⟨j.1 + 1, by omega⟩) → u = v) ∧
+        u ∈ openSegment ℝ (e ⟨j.val, by omega⟩) (e ⟨j.val + 1, by omega⟩) →
+        v ∈ openSegment ℝ (e ⟨j.val, by omega⟩) (e ⟨j.val + 1, by omega⟩) → u = v) ∧
       (Lseq t).Nodup := by
   have he_sub := he_range.subset; intro t; induction t with
   | zero =>
@@ -609,8 +615,8 @@ private lemma dichotomic_invariants_of_steps {U : Type*} {S : Set U} {J : U → 
       have hkR : k ≠ ⟨r - 1, by omega⟩ := fun h ↦ hk (by
         rw [← Finset.mem_coe, hY0, h, ← heR_eq]; exact Set.mem_insert_of_mem _ rfl)
       exact ⟨(J xL, J xR), List.mem_singleton_self _,
-        he0_eq ▸ he_mono (lt_of_le_of_ne (Fin.mk_le_mk.mpr (Nat.zero_le k.1)) hk0.symm),
-        heR_eq ▸ he_mono (lt_of_le_of_ne (Fin.mk_le_mk.mpr (Nat.le_pred_of_lt k.2)) hkR)⟩
+        he0_eq ▸ he_mono (lt_of_le_of_ne (Fin.mk_le_mk.mpr (Nat.zero_le k.val)) hk0.symm),
+        heR_eq ▸ he_mono (lt_of_le_of_ne (Fin.mk_le_mk.mpr (Nat.le_pred_of_lt k.isLt)) hkR)⟩
     · intro j u v hu _ hu_seg _
       rw [← Finset.mem_coe, hY0, Set.mem_insert_iff, Set.mem_singleton_iff] at hu
       exfalso; rcases hu with rfl | rfl

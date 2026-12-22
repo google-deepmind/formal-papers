@@ -50,6 +50,11 @@ simple, non-confusing, smooth, and proper subclasses on finite and general simpl
   `SimpleGraph.IsGeodetic.isSmooth_properTravelGroupoidOn_of_diam_eq_two`,
   `SimpleGraph.isGeodetic_cycleGraph_five`,
   `SimpleGraph.isSmooth_properTravelGroupoidOn_cycleGraph_five`.
+
+## References
+
+* Diogo Kendy Matsumoto, *Travel groupoids on complete multipartite graphs*, arXiv:2412.05510
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -535,7 +540,7 @@ theorem isSmooth_smoothTravelGroupoidOn (T : G.SpanningTree) :
   have hx_wv : x ∈ (treePath T w v).support := ((hM_iff hvw.symm).mp hxw).1
   have hsupp_wv : x ∈ (treePath T z w).support ∨ x ∈ (treePath T z v).support := by
     let W : T.toSimpleGraph.Walk w v := (treePath T z w).reverse.append (treePath T z v)
-    rw [← eq_treePath_of_isPath T W.toPath.2] at hx_wv
+    rw [← eq_treePath_of_isPath T W.toPath.property] at hx_wv
     have hpW : x ∈ W.support := W.support_toPath_subset_support hx_wv
     rwa [Walk.mem_support_append_iff, Walk.support_reverse, List.mem_reverse] at hpW
   have hbranch : ∀ {s : V}, z ∈ (treePath T u s).support →
@@ -592,30 +597,30 @@ private lemma exists_adj_and_apply_apply_ne_of_connected_of_not_isTree {W : Type
   obtain ⟨u₀, c, hc⟩ := not_isAcyclic_iff_exists_isCycle.mp fun ha ↦ hnt ⟨hconn, ha⟩
   let m := c.length; have hm3 : 3 ≤ m := hc.three_le_length
   have htail_len : c.tail.length + 1 = m := c.length_tail_add_one hc.not_nil
-  let z : Fin m → W := fun i ↦ c.tail.getVert i.1
+  let z : Fin m → W := fun i ↦ c.tail.getVert i.val
   have hz_inj : Function.Injective z := fun i j hij ↦ by
-    have hi : i.1 ≤ c.tail.length := by have : i.1 < m := i.isLt; omega
-    have hj : j.1 ≤ c.tail.length := by have : j.1 < m := j.isLt; omega
+    have hi : i.val ≤ c.tail.length := by have : i.val < m := i.isLt; omega
+    have hj : j.val ≤ c.tail.length := by have : j.val < m := j.isLt; omega
     exact Fin.ext (hc.isPath_tail.getVert_injOn hi hj hij)
-  let next : Fin m → Fin m := fun i ↦ ⟨(i.1 + 1) % m, Nat.mod_lt _ (by omega)⟩
+  let next : Fin m → Fin m := fun i ↦ ⟨(i.val + 1) % m, Nat.mod_lt _ (by omega)⟩
   have hnext_ne : ∀ i : Fin m, next (next i) ≠ i := fun i hEq ↦ by
-    have hval : ((i.1 + 1) % m + 1) % m = i.1 := congrArg Fin.val hEq
-    have hi : i.1 < m := i.isLt
-    by_cases h1 : i.1 + 1 < m
+    have hval : ((i.val + 1) % m + 1) % m = i.val := congrArg Fin.val hEq
+    have hi : i.val < m := i.isLt
+    by_cases h1 : i.val + 1 < m
     · rw [Nat.mod_eq_of_lt h1] at hval
-      by_cases h2 : i.1 + 2 < m
+      by_cases h2 : i.val + 2 < m
       · rw [Nat.mod_eq_of_lt h2] at hval; omega
-      · rw [show i.1 + 1 + 1 = m by omega, Nat.mod_self] at hval; omega
-    · rw [show i.1 + 1 = m by omega, Nat.mod_self, zero_add,
+      · rw [show i.val + 1 + 1 = m by omega, Nat.mod_self] at hval; omega
+    · rw [show i.val + 1 = m by omega, Nat.mod_self, zero_add,
         Nat.mod_eq_of_lt (by omega : 1 < m)] at hval; omega
   have hz_adj : ∀ i : Fin m, H.Adj (z i) (z (next i)) := fun i ↦ by
-    have hi : i.1 < m := i.isLt
-    by_cases h1 : i.1 + 1 < m
-    · dsimp only [z]; rw [show (next i).1 = i.1 + 1 from Nat.mod_eq_of_lt h1]
+    have hi : i.val < m := i.isLt
+    by_cases h1 : i.val + 1 < m
+    · dsimp only [z]; rw [show (next i).val = i.val + 1 from Nat.mod_eq_of_lt h1]
       exact c.tail.adj_getVert_succ (by omega)
-    · have hmod : (next i).1 = 0 := by
-        change (i.1 + 1) % m = 0; rw [show i.1 + 1 = m by omega, Nat.mod_self]
-      dsimp only [z]; rw [show i.1 = c.tail.length by omega, Walk.getVert_length, hmod,
+    · have hmod : (next i).val = 0 := by
+        change (i.val + 1) % m = 0; rw [show i.val + 1 = m by omega, Nat.mod_self]
+      dsimp only [z]; rw [show i.val = c.tail.length by omega, Walk.getVert_length, hmod,
         Walk.getVert_zero]; exact c.adj_snd hc.not_nil
   let K : Finset W := Finset.univ.image z
   have hK_ne : K.Nonempty := ⟨z ⟨0, by omega⟩, Finset.mem_image_of_mem z (Finset.mem_univ _)⟩
@@ -664,11 +669,11 @@ private lemma not_isTree_connectedComponent_of_not_connected {V : Type*} [Finite
     by_contra! hall; refine hnc (G.connected_iff_exists_forall_reachable.mpr ⟨u₀, fun v ↦ ?_⟩)
     exact ConnectedComponent.exact (hall v : G.connectedComponentMk v = C₀).symm
   obtain ⟨v₀, hv₀⟩ := hex_out
-  have hne_v₀ : ∀ x : C₀, x.1 ≠ v₀ := fun x hEq ↦ hv₀ (by rw [← hEq]; exact x.2)
-  have hmem_step : ∀ x : C₀, T x.1 v₀ ∈ C₀ := fun x ↦
-    (C₀.mem_supp_congr_adj (T.adj_apply (hne_v₀ x))).mp x.2
-  exact not_isTree_of_adj_of_apply_apply_ne (fun x ↦ ⟨T x.1 v₀, hmem_step x⟩)
-    (fun x ↦ (C₀.toSimpleGraph_adj x.2 (hmem_step x)).mpr (T.adj_apply (hne_v₀ x)))
+  have hne_v₀ : ∀ x : C₀, x.val ≠ v₀ := fun x hEq ↦ hv₀ (by rw [← hEq]; exact x.property)
+  have hmem_step : ∀ x : C₀, T x.val v₀ ∈ C₀ := fun x ↦
+    (C₀.mem_supp_congr_adj (T.adj_apply (hne_v₀ x))).mp x.property
+  exact not_isTree_of_adj_of_apply_apply_ne (fun x ↦ ⟨T x.val v₀, hmem_step x⟩)
+    (fun x ↦ (C₀.toSimpleGraph_adj x.property (hmem_step x)).mpr (T.adj_apply (hne_v₀ x)))
     (fun x hEq ↦ hne_v₀ x (T.eq_of_op_op_right (Subtype.ext_iff.mp hEq)))
 
 /-- **Nebeský's existence theorem**: a finite simple graph `G` admits a travel groupoid if and only
@@ -679,7 +684,7 @@ theorem nonempty_travelGroupoidOn_iff {V : Type*} [Finite V] (G : SimpleGraph V)
   refine ⟨fun ⟨T⟩ ↦ (em G.Connected).imp id fun hconn ↦
     ⟨hconn, not_isTree_connectedComponent_of_not_connected T hconn⟩, ?_⟩
   rintro (hconn | ⟨_, hall⟩)
-  · exact ⟨hconn.nonempty_smoothTravelGroupoidOn.some.1⟩
+  · exact ⟨hconn.nonempty_smoothTravelGroupoidOn.some.val⟩
   · classical
     have hexC : ∀ C : G.ConnectedComponent,
         ∃ (TC : C.toSimpleGraph.TravelGroupoidOn) (fC : C → C),
@@ -696,16 +701,16 @@ theorem nonempty_travelGroupoidOn_iff {V : Type*} [Finite V] (G : SimpleGraph V)
       fun _ ↦ ConnectedComponent.connectedComponentMk_mem
     let op : V → V → V := fun u v ↦
       if hv : v ∈ G.connectedComponentMk u then
-        (TC (G.connectedComponentMk u) ⟨u, hself u⟩ ⟨v, hv⟩).1
-      else (fC (G.connectedComponentMk u) ⟨u, hself u⟩).1
+        (TC (G.connectedComponentMk u) ⟨u, hself u⟩ ⟨v, hv⟩).val
+      else (fC (G.connectedComponentMk u) ⟨u, hself u⟩).val
     have hop_comp : ∀ u v : V, G.connectedComponentMk (op u v) = G.connectedComponentMk u := by
       intro u v; by_cases hv : v ∈ G.connectedComponentMk u <;> simp only [op, hv, ↓reduceDIte]
-      exacts [(TC _ ⟨u, hself u⟩ ⟨v, hv⟩).2, (fC _ ⟨u, hself u⟩).2]
-    have hop_same : ∀ (C : G.ConnectedComponent) (x y : C), op x.1 y.1 = (TC C x y).1 := by
+      exacts [(TC _ ⟨u, hself u⟩ ⟨v, hv⟩).property, (fC _ ⟨u, hself u⟩).property]
+    have hop_same : ∀ (C : G.ConnectedComponent) (x y : C), op x.val y.val = (TC C x y).val := by
       intro C ⟨u, hu⟩ ⟨v, hv⟩; have hCu : G.connectedComponentMk u = C := hu
       subst hCu; simp [op, hv]
     have hop_diff : ∀ (C : G.ConnectedComponent) (x : C) {v : V},
-        v ∉ C → op x.1 v = (fC C x).1 := by
+        v ∉ C → op x.val v = (fC C x).val := by
       intro C ⟨u, hu⟩ v hv; have hCu : G.connectedComponentMk u = C := hu
       subst hCu; simp [op, hv]
     refine ⟨{
@@ -713,19 +718,19 @@ theorem nonempty_travelGroupoidOn_iff {V : Type*} [Finite V] (G : SimpleGraph V)
       op_op_self := fun u v ↦ by
         let C := G.connectedComponentMk u; let x : C := ⟨u, hself u⟩
         by_cases hv : v ∈ C
-        · change op (op x.1 (⟨v, hv⟩ : C).1) x.1 = x.1
+        · change op (op x.val (⟨v, hv⟩ : C).val) x.val = x.val
           rw [hop_same C x ⟨v, hv⟩, hop_same C (TC C x ⟨v, hv⟩) x]
           exact congrArg Subtype.val ((TC C).op_op_self x ⟨v, hv⟩)
-        · change op (op x.1 v) x.1 = x.1; rw [hop_diff C x hv, hop_same C (fC C x) x]
+        · change op (op x.val v) x.val = x.val; rw [hop_diff C x hv, hop_same C (fC C x) x]
           have hadj : C.toSimpleGraph.Adj (fC C x) x := (hfC_adj C x).symm
           exact congrArg Subtype.val (((TC C).adj_iff hadj.ne).mp hadj)
       eq_of_op_op_right := fun {u v} h ↦ by
         let C := G.connectedComponentMk u; let x : C := ⟨u, hself u⟩
         by_cases hv : v ∈ C
-        · change op (op x.1 (⟨v, hv⟩ : C).1) (⟨v, hv⟩ : C).1 = x.1 at h
+        · change op (op x.val (⟨v, hv⟩ : C).val) (⟨v, hv⟩ : C).val = x.val at h
           rw [hop_same C x ⟨v, hv⟩, hop_same C (TC C x ⟨v, hv⟩) ⟨v, hv⟩] at h
           exact congrArg Subtype.val ((TC C).eq_of_op_op_right (Subtype.ext h))
-        · change op (op x.1 v) v = x.1 at h
+        · change op (op x.val v) v = x.val at h
           rw [hop_diff C x hv, hop_diff C (fC C x) hv] at h
           exact (hfC_ne C x (Subtype.ext h)).elim
       adj_iff := fun {u v} huv ↦ by
@@ -733,8 +738,9 @@ theorem nonempty_travelGroupoidOn_iff {V : Type*} [Finite V] (G : SimpleGraph V)
         by_cases hv : v ∈ C
         · let y : C := ⟨v, hv⟩
           have hxy : x ≠ y := fun hEq ↦ huv (congrArg Subtype.val hEq)
-          change G.Adj x.1 y.1 ↔ op x.1 y.1 = y.1
-          rw [hop_same C x y, ← C.toSimpleGraph_adj x.2 y.2, (TC C).adj_iff hxy, Subtype.ext_iff]
+          change G.Adj x.val y.val ↔ op x.val y.val = y.val
+          rw [hop_same C x y, ← C.toSimpleGraph_adj x.property y.property,
+              (TC C).adj_iff hxy, Subtype.ext_iff]
         · refine ⟨fun hadj ↦ False.elim (hv ?_), fun heq ↦ False.elim (hv ?_)⟩
           · exact ConnectedComponent.connectedComponentMk_eq_of_adj hadj.symm
           · change G.connectedComponentMk v = C; rw [← heq]; exact hop_comp u v }⟩

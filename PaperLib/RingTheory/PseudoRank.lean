@@ -34,6 +34,11 @@ concrete separation and sharpness witnesses.
   `Ring.not_isRankFunction_realProdFstPseudoRank`, `Ring.constOne_real_sharpness`,
   `Ring.intNonSubadditiveMap`, `Ring.intNonSubadditiveMap_sharpness`: canonical rank, non-rank
   pseudo-rank, and hypothesis-sharpness witnesses.
+
+## References
+
+* Amrita Dey, *On the topology of convergence in measure, defined on the ring
+  $\mathcal{M}(X,\mathscr{A},μ)$*, arXiv:2505.19780 (2025) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

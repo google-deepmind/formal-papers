@@ -526,7 +526,8 @@ theorem isField_constantSubring (hD : D.IsSimpleDifferentialRing) :
     exact ⟨0, 1, fun h01 ↦ zero_ne_one (congrArg Subtype.val h01)⟩
   mul_comm := mul_comm
   mul_inv_cancel {a} ha := by
-    obtain ⟨u, hcu, hu⟩ := hD.exists_mul_eq_one_of_apply_eq_zero a.2 fun h0 ↦ ha (Subtype.ext h0)
+    obtain ⟨u, hcu, hu⟩ :=
+        hD.exists_mul_eq_one_of_apply_eq_zero a.property fun h0 ↦ ha (Subtype.ext h0)
     exact ⟨⟨u, hu⟩, Subtype.ext hcu⟩
 
 /-- In a simple differential ring $(A, D)$, every idempotent element $e \in A$ ($e^2 = e$) equals
@@ -737,7 +738,7 @@ theorem exists_mem_constantSubring_of_mem_constantSubfield {D : Derivation R A A
   obtain ⟨⟨a, b⟩, hab⟩ := IsLocalization.surj (nonZeroDivisors A) q
   have hb_mem : (b : A) ∈ J := ⟨a, by rw [mul_comm, hab]⟩
   have hJ_ne_bot : J ≠ ⊥ := fun hbot ↦
-    nonZeroDivisors.ne_zero b.2 (Ideal.mem_bot.mp (hbot ▸ hb_mem))
+    nonZeroDivisors.ne_zero b.property (Ideal.mem_bot.mp (hbot ▸ hb_mem))
   obtain ⟨c, hc⟩ : (1 : A) ∈ J := (hD.eq_top_of_ne_bot hJ_diff hJ_ne_bot) ▸ Submodule.mem_top
   rw [map_one, one_mul] at hc
   refine ⟨c, mem_constantSubring_iff.mpr (IsFractionRing.injective A K ?_), hc.symm⟩
@@ -764,7 +765,7 @@ noncomputable def constantSubringEquivConstantSubfield (K : Type*) [Field K] [Al
           mem_constantSubring_iff.mp hc, map_zero])
     ⟨fun _ _ h ↦ Subtype.ext (IsFractionRing.injective A K (congrArg Subtype.val h)),
       fun q ↦ by
-        obtain ⟨c, hc, hcq⟩ := hD.exists_mem_constantSubring_of_mem_constantSubfield q.2
+        obtain ⟨c, hc, hcq⟩ := hD.exists_mem_constantSubring_of_mem_constantSubfield q.property
         exact ⟨⟨c, hc⟩, Subtype.ext hcq⟩⟩
 
 /-- Definitional unfolding of
@@ -780,7 +781,7 @@ theorem constantSubringEquivConstantSubfield_def (K : Type*) [Field K] [Algebra 
               mem_constantSubring_iff.mp hc, map_zero])
         ⟨fun _ _ h ↦ Subtype.ext (IsFractionRing.injective A K (congrArg Subtype.val h)),
           fun q ↦ by
-            obtain ⟨c, hc, hcq⟩ := hD.exists_mem_constantSubring_of_mem_constantSubfield q.2
+            obtain ⟨c, hc, hcq⟩ := hD.exists_mem_constantSubring_of_mem_constantSubfield q.property
             exact ⟨⟨c, hc⟩, Subtype.ext hcq⟩⟩ := rfl
 
 @[simp, grind =]

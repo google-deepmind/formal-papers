@@ -200,7 +200,7 @@ private lemma sInf_pos_nat_le_iff {P : ℕ → Prop} (hmono : ∀ ⦃k m : ℕ�
   | top => simp
   | coe n =>
     rcases Nat.eq_zero_or_pos n with rfl | hn
-    · refine ⟨fun h0 ↦ absurd (le_zero_iff.mp h0 ▸ hge1) (not_le_of_gt zero_lt_one), ?_⟩
+    · refine ⟨fun h0 ↦ absurd (nonpos_iff_eq_zero.mp h0 ▸ hge1) (not_le_of_gt zero_lt_one), ?_⟩
       rintro (htop | ⟨_, _, hm0, _⟩)
       · exact absurd htop (ENat.natCast_ne_top 0)
       · exact absurd (Nat.cast_le.mp hm0) (by omega)

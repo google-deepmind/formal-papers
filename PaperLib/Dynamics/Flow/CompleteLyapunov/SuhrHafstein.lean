@@ -82,6 +82,8 @@ positive rescalings:
 * C. Argáez, P. Giesl, and S. Hafstein, *Computational Approach for Complete Lyapunov Functions*,
   in *Dynamical Systems in Theoretical Perspective*, Springer Proc. Math. Stat. **248**,
   Springer, Cham, 2018. DOI: `10.1007/978-3-319-96598-7_1`.
+* Peter Giesl, Sigurdur Hafstein, Stefan Suhr, *Existence of complete Lyapunov functions with
+  prescribed orbital derivative*, arXiv:2107.00634 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -452,30 +454,30 @@ theorem exists_smooth_completeLyapunovOn (n : ℕ)
   let β : ℕ → EuclideanSpace ℝ (Fin n) → ℝ := fun k ↦
     match idx k with
     | none => fun _ ↦ 0
-    | some (Sum.inl p) => β₁ p.1
-    | some (Sum.inr z) => β₂ z.1
+    | some (Sum.inl p) => β₁ p.val
+    | some (Sum.inr z) => β₂ z.val
   have hβ_lyap : ∀ k, IsLyapunovOn (⊤ : ℕ∞) U X (β k) := fun k ↦ by
     dsimp only [β]
     cases idx k with
     | none => exact isLyapunovOn_zero (⊤ : ℕ∞) U X
     | some s => cases s with
-      | inl p => exact hβ₁_lyap p.1
-      | inr z => exact hβ₂_lyap z.1
+      | inl p => exact hβ₁_lyap p.val
+      | inr z => exact hβ₂_lyap z.val
   have hβ_R : ∀ k, ∀ x ∈ R, (β k x = 0 ∨ β k x = 1) ∧ gradient (β k) x = 0 := fun k ↦ by
     dsimp only [β]
     cases idx k with
     | none => exact fun x _ ↦ ⟨Or.inl rfl, gradient_const x (0 : ℝ)⟩
     | some s => cases s with
-      | inl p => exact hβ₁_R p.1
-      | inr z => exact hβ₂_R z.1
+      | inl p => exact hβ₁_R p.val
+      | inr z => exact hβ₂_R z.val
   have hβ_eq : ∀ k, ∀ x ∈ R, ∀ y ∈ R, ChainTransitiveRelOn U X x y → β k x = β k y :=
     fun k ↦ by
       dsimp only [β]
       cases idx k with
       | none => exact fun _ _ _ _ _ ↦ rfl
       | some s => cases s with
-        | inl p => exact hβ₁_eq p.1
-        | inr z => exact hβ₂_eq z.1
+        | inl p => exact hβ₁_eq p.val
+        | inr z => exact hβ₂_eq z.val
   -- Step 3: Form the Cantor-weighted `C^∞` series `τ = ∑' k, w k * β k`.
   obtain ⟨w, hw_pos, hw_step, _, hτ_cd, _, hτ_fd_summ, hτ_fd_eq⟩ :=
     exists_cantorWeighted_smooth_tsum hU β fun k ↦ (hβ_lyap k).contDiffOn

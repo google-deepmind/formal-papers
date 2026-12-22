@@ -6,11 +6,10 @@ public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.QuadraticForm.Dual
 public import Mathlib.LinearAlgebra.QuadraticForm.Prod
 public import Mathlib.LinearAlgebra.QuadraticForm.Radical
+public import TauCeti.LinearAlgebra.QuadraticForm.CharTwo
 public import TauCeti.LinearAlgebra.QuadraticForm.Transfer.Basic
 
 import PaperLib.FieldTheory.Finite.SubfieldLattice
-import PaperLib.FieldTheory.QuadraticForm.FiniteWitt.UInvariant
-import PaperLib.LinearAlgebra.QuadraticForm.DicksonInvariant
 import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Algebra.CharP.Two
 import Mathlib.Algebra.Polynomial.SpecificDegree
@@ -21,6 +20,8 @@ import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.RingTheory.AdjoinRoot
 import Mathlib.RingTheory.Norm.Defs
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
+import TauCeti.LinearAlgebra.QuadraticForm.Basic
+import TauCeti.LinearAlgebra.QuadraticForm.FiniteField
 import TauCeti.LinearAlgebra.QuadraticForm.Prod
 import TauCeti.LinearAlgebra.QuadraticForm.Radical
 
@@ -63,7 +64,6 @@ This module develops three foundational results for quadratic forms in arbitrary
 
 - `QuadraticMap.ker_polarBilin_scharlauTransfer_of_ne_zero`,
   `QuadraticMap.ker_polarBilin_traceTransfer`
-- `QuadraticMap.nondegenerate_polarBilin_iff_of_even_finrank`
 - `QuadraticMap.nondegenerate_traceTransfer_iff_finite`,
   `QuadraticMap.nondegenerate_traceTransfer_iff_fintype`
 - `QuadraticMap.exists_hyperbolicPartner`, `QuadraticMap.hyperbolicPlaneIsometryEquiv`,
@@ -71,6 +71,11 @@ This module develops three foundational results for quadratic forms in arbitrary
 - `QuadraticMap.existsUnique_finiteQuadricSign`, `QuadraticMap.finiteQuadricSign`,
   `QuadraticMap.IsometryEquiv.finiteQuadricSign_eq`, `QuadraticMap.finiteQuadricSign_dualProd`,
   `QuadraticMap.finiteQuadricSign_prod`, `QuadraticMap.finiteQuadricSign_smul`
+
+## References
+
+* James A. Davis, Sophie Huczynska, Laura Johnson, John Polhill, *Denniston partial difference
+  sets exist in the odd prime case*, arXiv:2311.00512 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -138,45 +143,12 @@ theorem even_finrank_sub_finrank_ker_polarBilin [CharP K 2] [FiniteDimensional K
     exact LinearMap.IsSymm.nondegenerate_restrict_of_isCompl_ker
       (LinearMap.BilinForm.isSymm_iff.mp (isSymm_polarBilin Q)) hC.symm
   have hC_even : Even (Module.finrank K C) :=
-    QuadraticForm.even_finrank_of_polarBilin_nondegenerate hC_polar
+    QuadraticMap.even_finrank_of_nondegenerate_polarBilin hC_polar
   have hsum : Module.finrank K Q.polarBilin.ker + Module.finrank K C = Module.finrank K V :=
     Submodule.finrank_add_eq_of_isCompl hC
   have hdiff : Module.finrank K C = Module.finrank K V - Module.finrank K Q.polarBilin.ker := by
     omega
   rwa [← hdiff]
-
-/-- Over any field `K`, on a finite-dimensional space of even dimension, `Q.polarBilin` is
-nondegenerate if and only if `Q` is nondegenerate. -/
-theorem nondegenerate_polarBilin_iff_of_even_finrank [FiniteDimensional K V]
-    (Q : QuadraticForm K V) (hV : Even (Module.finrank K V)) :
-    Q.polarBilin.Nondegenerate ↔ Q.Nondegenerate := by
-  refine ⟨fun hP ↦ ?_, fun hQ ↦ ?_⟩
-  · exact nondegenerate_of_ker_polarBilin_eq_bot (LinearMap.BilinForm.Nondegenerate.ker_eq_bot hP)
-  · by_cases h2 : (2 : K) = 0
-    · have : CharP K 2 := charP_two_of_two_eq_zero h2
-      have hsub := even_finrank_sub_finrank_ker_polarBilin Q
-      have hle_rank : Module.rank K Q.polarBilin.ker ≤ 1 := hQ.rank_rad_polar_le
-      have hle_fin : Module.finrank K Q.polarBilin.ker ≤ 1 := by
-        have hfin_eq : (Module.finrank K Q.polarBilin.ker : Cardinal) =
-            Module.rank K Q.polarBilin.ker :=
-          Module.finrank_eq_rank K Q.polarBilin.ker
-        exact Nat.cast_le.mp (hfin_eq.symm ▸ hle_rank)
-      have hleV : Module.finrank K Q.polarBilin.ker ≤ Module.finrank K V :=
-        Submodule.finrank_le Q.polarBilin.ker
-      have heven_ker : Even (Module.finrank K Q.polarBilin.ker) := by
-        rcases hV with ⟨a, ha⟩
-        rcases hsub with ⟨b, hb⟩
-        refine ⟨a - b, ?_⟩
-        omega
-      have hfin0 : Module.finrank K Q.polarBilin.ker = 0 := by
-        rcases heven_ker with ⟨r, hr⟩
-        omega
-      have hker : Q.polarBilin.ker = ⊥ := Submodule.finrank_eq_zero.mp hfin0
-      rw [LinearMap.IsRefl.nondegenerate_iff_separatingLeft (isSymm_polarBilin Q).isRefl,
-        LinearMap.separatingLeft_iff_ker_eq_bot]
-      exact hker
-    · let : Invertible (2 : K) := invertibleOfNonzero h2
-      exact nondegenerate_polar_iff.mpr hQ
 
 end EvenFinrankPolar
 
@@ -229,8 +201,8 @@ theorem nondegenerate_traceTransfer_iff_finite {K L V : Type*}
         Module.finrank_eq_rank K _
       exact Nat.cast_le.mp (hfin_eq.symm ▸ hle_rank)
     let eKer : (Q.polarBilin.ker.restrictScalars K) ≃ₗ[K] Q.polarBilin.ker :=
-      { toFun := fun x ↦ ⟨x.1, x.2⟩
-        invFun := fun x ↦ ⟨x.1, x.2⟩
+      { toFun := fun x ↦ ⟨x.val, x.property⟩
+        invFun := fun x ↦ ⟨x.val, x.property⟩
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl
         left_inv := fun _ ↦ rfl
@@ -255,7 +227,7 @@ theorem nondegenerate_traceTransfer_iff_finite {K L V : Type*}
         rw [LinearMap.IsRefl.nondegenerate_iff_separatingLeft (isSymm_polarBilin Q).isRefl,
           LinearMap.separatingLeft_iff_ker_eq_bot]
         exact hkerL
-      exact QuadraticForm.even_finrank_of_polarBilin_nondegenerate hpolarL
+      exact QuadraticMap.even_finrank_of_nondegenerate_polarBilin hpolarL
   · rintro ⟨hQ, hcond⟩
     rcases hcond with hodd | heven
     · have h2 : (2 : K) ≠ 0 := odd_natCard_iff_two_ne_zero.mp hodd
@@ -263,7 +235,7 @@ theorem nondegenerate_traceTransfer_iff_finite {K L V : Type*}
       rw [traceTransfer_eq_scharlauTransfer]
       exact (nondegenerate_scharlauTransfer_iff_of_ne_zero Q _ trace_ne_zero_of_finite).mpr hQ
     · have hpolarL : Q.polarBilin.Nondegenerate :=
-        (nondegenerate_polarBilin_iff_of_even_finrank Q heven).mpr hQ
+        (QuadraticMap.nondegenerate_polar_iff_of_even_finrank (Q := Q) heven).mpr hQ
       have hkerL : Q.polarBilin.ker = ⊥ :=
         LinearMap.BilinForm.Nondegenerate.ker_eq_bot hpolarL
       apply nondegenerate_of_ker_polarBilin_eq_bot
@@ -804,7 +776,7 @@ private lemma natCard_fiber_base_one {K V : Type*} [Field K] [Finite K]
   have : FiniteDimensional K V := Module.finite_of_finrank_pos (by omega)
   have hker : Q.polarBilin.ker = ⊥ :=
     LinearMap.BilinForm.Nondegenerate.ker_eq_bot
-      ((nondegenerate_polarBilin_iff_of_even_finrank Q ⟨1, by omega⟩).mpr hQ)
+      ((QuadraticMap.nondegenerate_polar_iff_of_even_finrank (Q := Q) ⟨1, by omega⟩).mpr hQ)
   have hq1 : 1 ≤ Nat.card K := Finite.card_pos
   by_cases hiso : ∃ x : V, x ≠ 0 ∧ Q x = 0
   · obtain ⟨x, hx0, hx⟩ := hiso
@@ -861,9 +833,10 @@ private lemma exists_finiteQuadricSign_aux {K : Type*} [Field K] [Finite K] :
       have : FiniteDimensional K V' := Module.finite_of_finrank_pos (by omega)
       have hker : Q'.polarBilin.ker = ⊥ :=
         LinearMap.BilinForm.Nondegenerate.ker_eq_bot
-          ((nondegenerate_polarBilin_iff_of_even_finrank Q' ⟨m' + 1, by omega⟩).mpr hQ')
-      obtain ⟨x, hx0, hx⟩ :=
-        QuadraticForm.exists_ne_zero_eq_zero_of_finite_of_finrank_ge_three Q' (by omega)
+          ((QuadraticMap.nondegenerate_polar_iff_of_even_finrank (Q := Q') ⟨m' + 1, by omega⟩).mpr
+            hQ')
+      obtain ⟨x, hx, hx0⟩ : ∃ x : V', Q' x = 0 ∧ x ≠ 0 := by
+        simpa [QuadraticMap.Anisotropic] using QuadraticForm.not_anisotropic_of_finite Q' (by omega)
       obtain ⟨H, hH_fin, ⟨eH⟩, hH_compl, hW_ker⟩ :=
         exists_hyperbolicPlane_splitting hker hx0 hx
       set W := LinearMap.BilinForm.orthogonal Q'.polarBilin H
@@ -1069,7 +1042,7 @@ theorem IsometryEquiv.finiteQuadricSign_eq {K V W : Type*} [Field K] [Finite K]
     rw [← e.toLinearEquiv.finrank_eq, hV]
   have hker₁ : Q₁.polarBilin.ker = ⊥ :=
     LinearMap.BilinForm.Nondegenerate.ker_eq_bot
-      ((nondegenerate_polarBilin_iff_of_even_finrank Q₁ ⟨m, by omega⟩).mpr hQ₁)
+      ((QuadraticMap.nondegenerate_polar_iff_of_even_finrank (Q := Q₁) ⟨m, by omega⟩).mpr hQ₁)
   have hker₂ : Q₂.polarBilin.ker = ⊥ := by
     rw [LinearMap.ker_eq_bot']
     intro w hw
@@ -1163,9 +1136,9 @@ theorem nondegenerate_prod_of_even_finrank {K V₁ V₂ : Type*} [Field K]
   apply nondegenerate_of_ker_polarBilin_eq_bot
   rw [ker_polarBilin_prod,
     LinearMap.BilinForm.Nondegenerate.ker_eq_bot
-      ((nondegenerate_polarBilin_iff_of_even_finrank Q₁ hV₁).mpr hQ₁),
+      ((QuadraticMap.nondegenerate_polar_iff_of_even_finrank (Q := Q₁) hV₁).mpr hQ₁),
     LinearMap.BilinForm.Nondegenerate.ker_eq_bot
-      ((nondegenerate_polarBilin_iff_of_even_finrank Q₂ hV₂).mpr hQ₂),
+      ((QuadraticMap.nondegenerate_polar_iff_of_even_finrank (Q := Q₂) hV₂).mpr hQ₂),
     Submodule.prod_bot]
 
 /-- **Multiplicativity of the finite quadric sign**: for nondegenerate quadratic forms `Q₁`, `Q₂`

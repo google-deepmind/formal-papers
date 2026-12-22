@@ -34,6 +34,11 @@ Glasner 2003).
 - `MeasureTheory.exists_compact_zeroDim_extension`,
   `MeasureTheory.exists_compact_zeroDim_homeomorph_extension`,
   `MeasureTheory.exists_nontrivial_zeroDim_homeomorph_extension`
+
+## References
+
+* Fangzhou Cai, *Local weighted topological pressure*, arXiv:2307.08021 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -888,10 +893,10 @@ private noncomputable def centerEnum {X : Type u} [MetricSpace X] (C : FineBallC
 
 private lemma exists_centerIdx {X : Type u} [MetricSpace X] (C : FineBallCover X)
     (m : ℕ) (x : X) : ∃ r : ℕ, ∃ hr : r < Fintype.card ↥(C.centers m),
-      x ∈ Metric.closedBall (centerEnum C m ⟨r, hr⟩).1 (1 / ((m + 1 : ℕ) : ℝ)) := by
+      x ∈ Metric.closedBall (centerEnum C m ⟨r, hr⟩).val (1 / ((m + 1 : ℕ) : ℝ)) := by
   obtain ⟨c, hc, hxc⟩ := C.cover m x
   let r := (centerEnum C m).symm ⟨c, hc⟩
-  exact ⟨r.1, r.2, by simpa [r] using hxc⟩
+  exact ⟨r.val, r.isLt, by simpa [r] using hxc⟩
 
 private noncomputable def borelBallSelector {X : Type u} [MetricSpace X]
     (C : FineBallCover X) (m : ℕ) (x : X) : ↥(C.centers m) := by
@@ -901,7 +906,7 @@ private noncomputable def borelBallSelector {X : Type u} [MetricSpace X]
 
 private lemma mem_closedBall_borelBallSelector {X : Type u} [MetricSpace X]
     (C : FineBallCover X) (m : ℕ) (x : X) :
-    x ∈ Metric.closedBall (borelBallSelector C m x).1 (1 / ((m + 1 : ℕ) : ℝ)) := by
+    x ∈ Metric.closedBall (borelBallSelector C m x).val (1 / ((m + 1 : ℕ) : ℝ)) := by
   classical
   exact (Nat.find_spec (exists_centerIdx C m x)).2
 
@@ -914,21 +919,21 @@ private lemma measurable_borelBallSelector {X : Type u} [MetricSpace X]
   refine measurable_to_countable' fun c₀ ↦ ?_
   let r₀ := (centerEnum C m).symm c₀
   have hpre : borelBallSelector C m ⁻¹' {c₀} =
-      Metric.closedBall (centerEnum C m r₀).1 (1 / ((m + 1 : ℕ) : ℝ)) \
+      Metric.closedBall (centerEnum C m r₀).val (1 / ((m + 1 : ℕ) : ℝ)) \
         ⋃ j ∈ Finset.univ.filter (· < r₀),
-          Metric.closedBall (centerEnum C m j).1 (1 / ((m + 1 : ℕ) : ℝ)) := by
+          Metric.closedBall (centerEnum C m j).val (1 / ((m + 1 : ℕ) : ℝ)) := by
     ext x
     simp only [borelBallSelector, Set.mem_preimage, Set.mem_singleton_iff, Set.mem_sdiff,
       Set.mem_iUnion, Finset.mem_filter, Finset.mem_univ, true_and, not_exists]
     have heq_iff : centerEnum C m
         ⟨Nat.find (exists_centerIdx C m x), (Nat.find_spec (exists_centerIdx C m x)).1⟩ = c₀ ↔
-        Nat.find (exists_centerIdx C m x) = r₀.1 := by
+        Nat.find (exists_centerIdx C m x) = r₀.val := by
       constructor
       · intro h; subst h; simp [r₀]
       · intro h; rw [← (centerEnum C m).apply_symm_apply c₀]; congr 1; ext; exact h
     rw [heq_iff, Nat.find_eq_iff]
-    exact ⟨fun ⟨⟨_, hx⟩, hmin⟩ ↦ ⟨hx, fun j hj hxj ↦ hmin j.1 hj ⟨j.2, hxj⟩⟩,
-      fun ⟨hx, hmin⟩ ↦ ⟨⟨r₀.2, hx⟩, fun j hj ⟨hjk, hxj⟩ ↦ hmin ⟨j, hjk⟩ hj hxj⟩⟩
+    exact ⟨fun ⟨⟨_, hx⟩, hmin⟩ ↦ ⟨hx, fun j hj hxj ↦ hmin j.val hj ⟨j.isLt, hxj⟩⟩,
+      fun ⟨hx, hmin⟩ ↦ ⟨⟨r₀.isLt, hx⟩, fun j hj ⟨hjk, hxj⟩ ↦ hmin ⟨j, hjk⟩ hj hxj⟩⟩
   rw [hpre]
   exact Metric.isClosed_closedBall.measurableSet.diff
     (Finset.measurableSet_biUnion _ fun _ _ ↦ Metric.isClosed_closedBall.measurableSet)
@@ -979,13 +984,13 @@ private lemma exists_zeroDim_orbit_coding {ι : Type} [Encodable ι] (i₀ : ι)
   let _ : MetricSpace Ω := msΩ
   let G : Set (Ω × X) := ⋂ (i : ι) (m : ℕ), ⋃ c : ↥(C.centers m),
     {q : Ω × X | q.1 (i, m) = c} ∩
-      {q : Ω × X | orb i q.2 ∈ Metric.closedBall c.1 (1 / ((m + 1 : ℕ) : ℝ))}
+      {q : Ω × X | orb i q.2 ∈ Metric.closedBall c.val (1 / ((m + 1 : ℕ) : ℝ))}
   have hG_closed : IsClosed G :=
     isClosed_iInter fun i ↦ isClosed_iInter fun m ↦ isClosed_iUnion_of_finite fun c ↦
       (isClosed_eq ((continuous_apply (i, m)).comp continuous_fst) continuous_const).inter
         (Metric.isClosed_closedBall.preimage ((hcont i).comp continuous_snd))
   let S : Set Ω := {ω : Ω | ∃ x : X, ∀ (i : ι) (m : ℕ),
-    orb i x ∈ Metric.closedBall (ω (i, m)).1 (1 / ((m + 1 : ℕ) : ℝ))}
+    orb i x ∈ Metric.closedBall (ω (i, m)).val (1 / ((m + 1 : ℕ) : ℝ))}
   have hS_eq_img : S = Prod.fst '' G := by
     ext ω
     simp only [S, G, Set.mem_ofPred_eq, Set.mem_image, Prod.exists, exists_and_right,
@@ -1001,12 +1006,12 @@ private lemma exists_zeroDim_orbit_coding {ι : Type} [Encodable ι] (i₀ : ι)
   let measXHat : MeasurableSpace XHat := borel XHat
   let _ : MeasurableSpace XHat := measXHat
   have hborel : BorelSpace XHat := ⟨rfl⟩
-  let π : XHat → X := fun ω ↦ ω.2.choose
+  let π : XHat → X := fun ω ↦ ω.property.choose
   have hπ_spec : ∀ ω : XHat, ∀ (i : ι) (m : ℕ),
-      orb i (π ω) ∈ Metric.closedBall (ω.1 (i, m)).1 (1 / ((m + 1 : ℕ) : ℝ)) :=
-    fun ω ↦ ω.2.choose_spec
+      orb i (π ω) ∈ Metric.closedBall (ω.val (i, m)).val (1 / ((m + 1 : ℕ) : ℝ)) :=
+    fun ω ↦ ω.property.choose_spec
   have hπ_unique : ∀ (ω : XHat) (x : X),
-      (∀ (i : ι) (m : ℕ), orb i x ∈ Metric.closedBall (ω.1 (i, m)).1 (1 / ((m + 1 : ℕ) : ℝ))) →
+      (∀ (i : ι) (m : ℕ), orb i x ∈ Metric.closedBall (ω.val (i, m)).val (1 / ((m + 1 : ℕ) : ℝ))) →
       π ω = x := fun ω x hx ↦
     eq_of_forall_mem_closedBall (fun m ↦ h0 (π ω) ▸ hπ_spec ω i₀ m)
       (fun m ↦ h0 x ▸ hx i₀ m)
@@ -1017,31 +1022,32 @@ private lemma exists_zeroDim_orbit_coding {ι : Type} [Encodable ι] (i₀ : ι)
     have hm1 : (2 : ℝ) / ε < ((m + 1 : ℕ) : ℝ) := hm.trans_le (by exact_mod_cast Nat.le_succ m)
     have hlt : 2 / ((m + 1 : ℕ) : ℝ) < ε :=
       (div_lt_iff₀ (by positivity)).mpr ((div_lt_iff₀ hε).mp hm1 |>.trans_eq (mul_comm _ _))
-    have hopen : IsOpen ((fun ω' : XHat ↦ ω'.1 (i₀, m)) ⁻¹' {ω.1 (i₀, m)}) :=
-      (isOpen_discrete {ω.1 (i₀, m)}).preimage
-        ((continuous_apply (i₀, m)).comp continuous_subtype_val)
+    have hopen : IsOpen ((fun ω' : XHat ↦ ω'.val (i₀, m)) ⁻¹' {ω.val (i₀, m)}) :=
+      (isOpen_discrete {ω.val (i₀, m)}).preimage
+        ((continuous_apply (i₀, m)).comp continuous_subtypeVal)
     obtain ⟨δ, hδ, hball⟩ := Metric.isOpen_iff.mp hopen ω rfl
     refine ⟨δ, hδ, fun ω' hω' ↦ ?_⟩
-    have heq : ω'.1 (i₀, m) = ω.1 (i₀, m) := hball hω'
-    have h1 : π ω' ∈ Metric.closedBall (ω.1 (i₀, m)).1 (1 / ((m + 1 : ℕ) : ℝ)) := by
+    have heq : ω'.val (i₀, m) = ω.val (i₀, m) := hball hω'
+    have h1 : π ω' ∈ Metric.closedBall (ω.val (i₀, m)).val (1 / ((m + 1 : ℕ) : ℝ)) := by
       rw [← h0 (π ω'), ← heq]; exact hπ_spec ω' i₀ m
-    have h2 : π ω ∈ Metric.closedBall (ω.1 (i₀, m)).1 (1 / ((m + 1 : ℕ) : ℝ)) := by
+    have h2 : π ω ∈ Metric.closedBall (ω.val (i₀, m)).val (1 / ((m + 1 : ℕ) : ℝ)) := by
       rw [← h0 (π ω)]; exact hπ_spec ω i₀ m
-    calc dist (π ω') (π ω) ≤ dist (π ω') (ω.1 (i₀, m)).1 + dist (ω.1 (i₀, m)).1 (π ω) :=
+    calc dist (π ω') (π ω) ≤ dist (π ω') (ω.val (i₀, m)).val + dist (ω.val (i₀, m)).val (π ω) :=
           dist_triangle _ _ _
-      _ = dist (π ω') (ω.1 (i₀, m)).1 + dist (π ω) (ω.1 (i₀, m)).1 := by rw [dist_comm _ (π ω)]
+      _ = dist (π ω') (ω.val (i₀, m)).val + dist (π ω) (ω.val (i₀, m)).val := by
+          rw [dist_comm _ (π ω)]
       _ ≤ 1 / ((m + 1 : ℕ) : ℝ) + 1 / ((m + 1 : ℕ) : ℝ) :=
           add_le_add (Metric.mem_closedBall.mp h1) (Metric.mem_closedBall.mp h2)
       _ = 2 / ((m + 1 : ℕ) : ℝ) := by ring
       _ < ε := hlt
   let lift : ∀ (sh : ι → ι) (g : X → X),
       (∀ i x, orb i (g x) = orb (sh i) x) → XHat → XHat :=
-    fun sh g h ω ↦ ⟨fun p ↦ ω.1 (sh p.1, p.2), ⟨g (π ω), fun i m ↦ by
+    fun sh g h ω ↦ ⟨fun p ↦ ω.val (sh p.1, p.2), ⟨g (π ω), fun i m ↦ by
       rw [h i (π ω)]; exact hπ_spec ω (sh i) m⟩⟩
   have hlift : ∀ sh g h, Continuous (lift sh g h) ∧ Function.Semiconj π (lift sh g h) g :=
     fun sh g h ↦ ⟨Continuous.subtype_mk
       ((continuous_pi fun (p : ι × ℕ) ↦ continuous_apply (sh p.1, p.2)).comp
-        continuous_subtype_val) _,
+        continuous_subtypeVal) _,
       fun ω ↦ hπ_unique (lift sh g h ω) (g (π ω)) fun i m ↦ by
         rw [h i (π ω)]; exact hπ_spec ω (sh i) m⟩
   have hlift_comp : ∀ sh₁ g₁ h₁ sh₂ g₂ h₂, (∀ i, sh₁ (sh₂ i) = i) →
@@ -1148,12 +1154,12 @@ theorem exists_nontrivial_zeroDim_homeomorph_extension :
       trivial trivial)
   refine ⟨hnot_td, ?_⟩
   let flip : Set.Icc (0 : ℝ) 1 ≃ₜ Set.Icc (0 : ℝ) 1 :=
-    { toFun := fun x ↦ ⟨1 - x.1, ⟨sub_nonneg.mpr x.2.2, sub_le_self 1 x.2.1⟩⟩
-      invFun := fun x ↦ ⟨1 - x.1, ⟨sub_nonneg.mpr x.2.2, sub_le_self 1 x.2.1⟩⟩
+    { toFun := fun x ↦ ⟨1 - x.val, ⟨sub_nonneg.mpr x.property.2, sub_le_self 1 x.property.1⟩⟩
+      invFun := fun x ↦ ⟨1 - x.val, ⟨sub_nonneg.mpr x.property.2, sub_le_self 1 x.property.1⟩⟩
       left_inv := fun x ↦ by ext; ring
       right_inv := fun x ↦ by ext; ring
-      continuous_toFun := Continuous.subtype_mk (continuous_const.sub continuous_subtype_val) _
-      continuous_invFun := Continuous.subtype_mk (continuous_const.sub continuous_subtype_val) _ }
+      continuous_toFun := Continuous.subtype_mk (continuous_const.sub continuous_subtypeVal) _
+      continuous_invFun := Continuous.subtype_mk (continuous_const.sub continuous_subtypeVal) _ }
   obtain ⟨XHat, ms, hcpt, _, htd, meas, hbor, eHat, π, σ, hπc, hπs, hsemi, hσm, hσs⟩ :=
     exists_compact_zeroDim_homeomorph_extension flip
   let _ := ms

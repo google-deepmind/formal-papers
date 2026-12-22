@@ -53,6 +53,11 @@ finite and arbitrary simple graphs under standard Lean axioms:
 * `SimpleGraph.nontrivial_of_one_le_minDegree`, `SimpleGraph.minDegree_add_one_le_circumference`,
   `SimpleGraph.minDegree_add_one_le_extCircumference`,
   `SimpleGraph.minDegree_add_one_le_extCircumference_of_one_le`: Dirac's `δ + 1` cycle bound.
+
+## References
+
+* Zhora Nikoghosyan, *A Note on Large Cycles in Graphs Around Conjectures of Bondy and Jung*,
+  arXiv:2211.16446 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -361,7 +366,7 @@ theorem extCircumference_eq_zero_iff {V : Type u} [Finite V] (G : SimpleGraph V)
       simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
       rintro ⟨C, _⟩
       exact hempty.false C.verts_nonempty.some
-    rw [extCircumference_def, he, csSup_empty, Nat.bot_eq_zero]
+    rw [extCircumference_def, he, sSup_empty, Nat.bot_eq_zero]
 
 /-- A finite graph has extended circumference at most `1` if and only if it is edgeless. -/
 theorem extCircumference_le_one_iff {V : Type u} [Finite V] (G : SimpleGraph V) :
@@ -535,7 +540,7 @@ theorem longestPathOrder_eq_zero_iff {V : Type u} [Finite V] (G : SimpleGraph V)
       simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
       rintro ⟨u, _⟩
       exact hempty.false u
-    rw [longestPathOrder_def, he, csSup_empty, Nat.bot_eq_zero]
+    rw [longestPathOrder_def, he, sSup_empty, Nat.bot_eq_zero]
 
 /-- A finite graph has longest path order at most `1` if and only if it is edgeless. -/
 theorem longestPathOrder_le_one_iff {V : Type u} [Finite V] (G : SimpleGraph V) :
@@ -721,15 +726,15 @@ theorem ExtCycle.isDCycle_two_iff [Finite V] (C : G.ExtCycle) :
   · intro h H
     have hsub : Subsingleton H.supp := by
       refine ⟨fun a b ↦ Subtype.ext ?_⟩
-      have hab : (G.induce C.vertsᶜ).Reachable a.1 b.1 :=
-        ConnectedComponent.exact (a.2.trans b.2.symm)
+      have hab : (G.induce C.vertsᶜ).Reachable a.val b.val :=
+        ConnectedComponent.exact (a.property.trans b.property.symm)
       obtain ⟨p⟩ := hab
       have hwalk : ∀ {x y : ↑C.vertsᶜ}, (G.induce C.vertsᶜ).Walk x y → x = y := by
         intro x y w
         cases w with
         | nil => rfl
         | @cons _ z _ hadj _ =>
-          exact False.elim (h x.2 z.2 (fun heq ↦ hadj.ne (Subtype.ext heq)) hadj)
+          exact False.elim (h x.property z.property (fun heq ↦ hadj.ne (Subtype.ext heq)) hadj)
       exact hwalk p
     exact Finite.card_le_one_iff_subsingleton.mpr hsub
 
@@ -761,7 +766,7 @@ theorem ExtCycle.isPDCycle_iff_longestPathOrder_delete_le [Finite V]
   constructor
   · intro h m ⟨u, v, p, hp, hm⟩
     by_contra! hlt
-    let p' : G.Walk u.1 v.1 := p.map (Embedding.induce (G := G) C.vertsᶜ).toHom
+    let p' : G.Walk u.val v.val := p.map (Embedding.induce (G := G) C.vertsᶜ).toHom
     have hp' : p'.IsPath := hp.map (Embedding.induce (G := G) C.vertsᶜ).injective
     have hlen' : lam ≤ p'.support.length := by
       have hsup : p'.support.length = p.support.length := by
@@ -772,7 +777,7 @@ theorem ExtCycle.isPDCycle_iff_longestPathOrder_delete_le [Finite V]
     have hx' : x ∈ (p.map (Embedding.induce (G := G) C.vertsᶜ).toHom).support := hx
     rw [Walk.support_map, List.mem_map] at hx'
     obtain ⟨y, _, rfl⟩ := hx'
-    exact y.2 hxC
+    exact y.property hxC
   · intro h u v p hp hlen
     by_contra! hnot
     have hmem : ∀ x ∈ p.support, x ∈ C.vertsᶜ := hnot
@@ -821,7 +826,7 @@ theorem ExtCycle.isCDCycle_iff_extCircumference_delete_le [Finite V]
     have hx' : x ∈ (D.map f hf).verts := hxD'
     rw [D.verts_map] at hx'
     obtain ⟨y, _, rfl⟩ := hx'
-    exact y.2 hxC
+    exact y.property hxC
   · intro h D hD
     by_contra hdisj
     rw [Set.not_nonempty_iff_eq_empty] at hdisj

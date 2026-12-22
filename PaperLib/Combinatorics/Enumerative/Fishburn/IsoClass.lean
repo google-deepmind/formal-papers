@@ -57,6 +57,8 @@ interval orders of fixed reduced size (`PaperLib.Order.SelfDualIntervalOrder`).
   doi:10.1017/cbo9780511805967.
 - W. T. Trotter, *Combinatorics and Partially Ordered Sets*, Johns Hopkins University Press,
   Baltimore, MD, 2001, doi:10.56021/9780801844256.
+* Sherry H. F. Yan, Yuexiao Xu, *Self-dual interval orders and row-Fishburn matrices*,
+  arXiv:1111.4723 (2011) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -344,7 +346,7 @@ abbrev FinIntervalOrder (n : ℕ) : Type :=
 
 /-- The order-isomorphism setoid on `FinIntervalOrder n`. -/
 instance finIntervalOrderSetoid (n : ℕ) : Setoid (FinIntervalOrder n) where
-  r P Q := Nonempty (P.1.Elem ≃o Q.1.Elem)
+  r P Q := Nonempty (P.val.Elem ≃o Q.val.Elem)
   iseqv :=
     ⟨fun _ ↦ ⟨OrderIso.refl _⟩,
      fun ⟨e⟩ ↦ ⟨e.symm⟩,
@@ -368,22 +370,22 @@ def IntervalOrderClass.mk {n : ℕ} (P : FinIntervalOrder n) : IntervalOrderClas
 
 @[simp]
 theorem IntervalOrderClass.mk_eq_mk_iff {n : ℕ} (P Q : FinIntervalOrder n) :
-    IntervalOrderClass.mk P = IntervalOrderClass.mk Q ↔ Nonempty (P.1.Elem ≃o Q.1.Elem) :=
+    IntervalOrderClass.mk P = IntervalOrderClass.mk Q ↔ Nonempty (P.val.Elem ≃o Q.val.Elem) :=
   Quotient.eq (r := finIntervalOrderSetoid n)
 
 /-- Order-duality involution on `IntervalOrderClass n`. -/
 @[expose]
 def IntervalOrderClass.dual {n : ℕ} (C : IntervalOrderClass n) : IntervalOrderClass n :=
   Quotient.liftOn C
-    (fun P ↦ IntervalOrderClass.mk ⟨P.1.dual, (P.1.isIntervalOrder_dual_iff).mpr P.2⟩)
+    (fun P ↦ IntervalOrderClass.mk ⟨P.val.dual, (P.val.isIntervalOrder_dual_iff).mpr P.property⟩)
     fun P Q ⟨e⟩ ↦ by
       rw [IntervalOrderClass.mk_eq_mk_iff]
-      exact ⟨(P.1.elemDualOrderIso.trans e.dual).trans Q.1.elemDualOrderIso.symm⟩
+      exact ⟨(P.val.elemDualOrderIso.trans e.dual).trans Q.val.elemDualOrderIso.symm⟩
 
 @[simp]
 theorem IntervalOrderClass.dual_mk {n : ℕ} (P : FinIntervalOrder n) :
     (IntervalOrderClass.mk P).dual =
-      IntervalOrderClass.mk ⟨P.1.dual, (P.1.isIntervalOrder_dual_iff).mpr P.2⟩ := by
+      IntervalOrderClass.mk ⟨P.val.dual, (P.val.isIntervalOrder_dual_iff).mpr P.property⟩ := by
   rfl
 
 @[simp]
@@ -397,12 +399,12 @@ theorem IntervalOrderClass.dual_dual {n : ℕ} (C : IntervalOrderClass n) : C.du
 /-- Self-duality predicate on `IntervalOrderClass n`. -/
 @[expose]
 def IntervalOrderClass.IsSelfDual {n : ℕ} (C : IntervalOrderClass n) : Prop :=
-  Quotient.liftOn C (fun P ↦ IsSelfDualPoset P.1.Elem) fun _ _ ⟨e⟩ ↦
+  Quotient.liftOn C (fun P ↦ IsSelfDualPoset P.val.Elem) fun _ _ ⟨e⟩ ↦
     propext (isSelfDualPoset_iff_of_orderIso e)
 
 @[simp]
 theorem IntervalOrderClass.isSelfDual_mk {n : ℕ} (P : FinIntervalOrder n) :
-    (IntervalOrderClass.mk P).IsSelfDual ↔ IsSelfDualPoset P.1.Elem := by
+    (IntervalOrderClass.mk P).IsSelfDual ↔ IsSelfDualPoset P.val.Elem := by
   rfl
 
 theorem IntervalOrderClass.isSelfDual_iff_dual_eq {n : ℕ} (C : IntervalOrderClass n) :
@@ -413,30 +415,30 @@ theorem IntervalOrderClass.isSelfDual_iff_dual_eq {n : ℕ} (C : IntervalOrderCl
       IntervalOrderClass.mk P
     rw [IntervalOrderClass.isSelfDual_mk, IntervalOrderClass.dual_mk,
       IntervalOrderClass.mk_eq_mk_iff, isSelfDualPoset_iff]
-    exact ⟨fun ⟨e⟩ ↦ ⟨P.1.elemDualOrderIso.trans e.symm⟩,
-      fun ⟨e⟩ ↦ ⟨e.symm.trans P.1.elemDualOrderIso⟩⟩
+    exact ⟨fun ⟨e⟩ ↦ ⟨P.val.elemDualOrderIso.trans e.symm⟩,
+      fun ⟨e⟩ ↦ ⟨e.symm.trans P.val.elemDualOrderIso⟩⟩
 
 /-- Magnitude of an interval order isomorphism class. -/
 @[expose]
 noncomputable def IntervalOrderClass.magnitude {n : ℕ} (C : IntervalOrderClass n) : ℕ :=
-  Quotient.liftOn C (fun P ↦ PaperLib.Order.magnitude P.1.Elem) fun _ _ ⟨e⟩ ↦
+  Quotient.liftOn C (fun P ↦ PaperLib.Order.magnitude P.val.Elem) fun _ _ ⟨e⟩ ↦
     magnitude_eq_of_orderIso e
 
 @[simp]
 theorem IntervalOrderClass.magnitude_mk {n : ℕ} (P : FinIntervalOrder n) :
-    (IntervalOrderClass.mk P).magnitude = PaperLib.Order.magnitude P.1.Elem := by
+    (IntervalOrderClass.mk P).magnitude = PaperLib.Order.magnitude P.val.Elem := by
   rfl
 
 /-- Reduced size of an interval order isomorphism class. -/
 @[expose]
 noncomputable def IntervalOrderClass.reducedSize {n : ℕ} (C : IntervalOrderClass n) : ℕ :=
-  Quotient.liftOn C (fun P ↦ PaperLib.Order.reducedSize P.2.isTwoPlusTwoFree) fun P _ ⟨e⟩ ↦
-    (reducedSize_eq_of_orderIso e P.2.isTwoPlusTwoFree).symm
+  Quotient.liftOn C (fun P ↦ PaperLib.Order.reducedSize P.property.isTwoPlusTwoFree) fun P _ ⟨e⟩ ↦
+    (reducedSize_eq_of_orderIso e P.property.isTwoPlusTwoFree).symm
 
 @[simp]
 theorem IntervalOrderClass.reducedSize_mk {n : ℕ} (P : FinIntervalOrder n) :
     (IntervalOrderClass.mk P).reducedSize =
-      PaperLib.Order.reducedSize P.2.isTwoPlusTwoFree := by
+      PaperLib.Order.reducedSize P.property.isTwoPlusTwoFree := by
   rfl
 
 /-- Isomorphism classes of self-dual interval orders of reduced size `n`: realized as classes of
@@ -445,7 +447,7 @@ structure SelfDualIntervalOrder (n : ℕ) where
   /-- Size of the finite interval order (bounded by `2 * n`). -/
   size : Fin (2 * n + 1)
   /-- Order-isomorphism class of size `size.1`. -/
-  isoClass : IntervalOrderClass size.1
+  isoClass : IntervalOrderClass size.val
   /-- The isomorphism class is self-dual. -/
   isSelfDual : isoClass.IsSelfDual
   /-- The reduced size equals `n`. -/
@@ -465,10 +467,10 @@ theorem SelfDualIntervalOrder.ext {n : ℕ} {A B : SelfDualIntervalOrder n}
 @[expose]
 def selfDualIntervalOrderEquivSigma (n : ℕ) :
     SelfDualIntervalOrder n ≃
-      { C : Σ k : Fin (2 * n + 1), IntervalOrderClass k.1 //
+      { C : Σ k : Fin (2 * n + 1), IntervalOrderClass k.val //
         C.2.IsSelfDual ∧ C.2.reducedSize = n } where
   toFun A := ⟨⟨A.size, A.isoClass⟩, A.isSelfDual, A.reducedSize_eq⟩
-  invFun C := ⟨C.1.1, C.1.2, C.2.1, C.2.2⟩
+  invFun C := ⟨C.val.1, C.val.2, C.property.1, C.property.2⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -480,9 +482,10 @@ theorem selfDualIntervalOrderEquivSigma_apply (n : ℕ) (A : SelfDualIntervalOrd
 
 @[simp]
 theorem selfDualIntervalOrderEquivSigma_symm_apply (n : ℕ)
-    (C : { C : Σ k : Fin (2 * n + 1), IntervalOrderClass k.1 //
+    (C : { C : Σ k : Fin (2 * n + 1), IntervalOrderClass k.val //
       C.2.IsSelfDual ∧ C.2.reducedSize = n }) :
-    (selfDualIntervalOrderEquivSigma n).symm C = ⟨C.1.1, C.1.2, C.2.1, C.2.2⟩ := by
+    (selfDualIntervalOrderEquivSigma n).symm C =
+        ⟨C.val.1, C.val.2, C.property.1, C.property.2⟩ := by
   rfl
 
 noncomputable instance instFintypeSelfDualIntervalOrder (n : ℕ) :
@@ -494,24 +497,24 @@ noncomputable instance instFintypeSelfDualIntervalOrder (n : ℕ) :
 has reduced size `n`. -/
 @[expose]
 noncomputable def SelfDualIntervalOrder.ofFinIntervalOrder {k n : ℕ} (P : FinIntervalOrder k)
-    (hsd : IsSelfDualPoset P.1.Elem)
-    (hred : PaperLib.Order.reducedSize P.2.isTwoPlusTwoFree = n) :
+    (hsd : IsSelfDualPoset P.val.Elem)
+    (hred : PaperLib.Order.reducedSize P.property.isTwoPlusTwoFree = n) :
     SelfDualIntervalOrder n :=
   have hk : k < 2 * n + 1 := by
-    have hle := hsd.card_le_two_mul_reducedSize P.2.isTwoPlusTwoFree
+    have hle := hsd.card_le_two_mul_reducedSize P.property.isTwoPlusTwoFree
     rw [FinPoset.card_elem, hred] at hle
     omega
   ⟨⟨k, hk⟩, IntervalOrderClass.mk P, hsd, hred⟩
 
 @[simp]
 theorem SelfDualIntervalOrder.ofFinIntervalOrder_eq_iff {k₁ k₂ n : ℕ}
-    (P₁ : FinIntervalOrder k₁) (hsd₁ : IsSelfDualPoset P₁.1.Elem)
-    (hred₁ : PaperLib.Order.reducedSize P₁.2.isTwoPlusTwoFree = n)
-    (P₂ : FinIntervalOrder k₂) (hsd₂ : IsSelfDualPoset P₂.1.Elem)
-    (hred₂ : PaperLib.Order.reducedSize P₂.2.isTwoPlusTwoFree = n) :
+    (P₁ : FinIntervalOrder k₁) (hsd₁ : IsSelfDualPoset P₁.val.Elem)
+    (hred₁ : PaperLib.Order.reducedSize P₁.property.isTwoPlusTwoFree = n)
+    (P₂ : FinIntervalOrder k₂) (hsd₂ : IsSelfDualPoset P₂.val.Elem)
+    (hred₂ : PaperLib.Order.reducedSize P₂.property.isTwoPlusTwoFree = n) :
     SelfDualIntervalOrder.ofFinIntervalOrder P₁ hsd₁ hred₁ =
         SelfDualIntervalOrder.ofFinIntervalOrder P₂ hsd₂ hred₂ ↔
-      Nonempty (P₁.1.Elem ≃o P₂.1.Elem) := by
+      Nonempty (P₁.val.Elem ≃o P₂.val.Elem) := by
   constructor
   · intro h
     have h1 : k₁ = k₂ := by

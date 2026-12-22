@@ -59,6 +59,11 @@ graphs:
   `SimpleGraph.exists_cut_indep_join_three`, `SimpleGraph.exists_cut_indep_join_five`
 - `SimpleGraph.maxCutSize_deleteVert`, `SimpleGraph.maxCutSize_deleteEdge_endpoints`,
   `SimpleGraph.maxCutSize_cutVertex_gluing`
+
+## References
+
+* Ashley Armbruster, Jieqi Di, Nicholas Hanson, Nathan Shank, *On proportional network
+  connectivity*, arXiv:2106.16242 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -311,18 +316,18 @@ private lemma cutEdgeCount_sdiff_eq_card_filter_induce {V : Type*} [DecidableEq 
   · intro e he
     simp only [Finset.mem_filter, mem_edgeFinset] at he
     induction e using Sym2.ind with | _ u v =>
-    have hadj : G.Adj u.1 v.1 := he.1
-    by_cases huX : u.1 ∈ X
-    · have hvX : v.1 ∉ X := fun hvX ↦ he.2.1 fun w hw ↦ by
+    have hadj : G.Adj u.val v.val := he.1
+    by_cases huX : u.val ∈ X
+    · have hvX : v.val ∉ X := fun hvX ↦ he.2.1 fun w hw ↦ by
         rcases Sym2.mem_iff.mp hw with rfl | rfl <;> assumption
-      refine ⟨(u.1, v.1), Finset.mem_filter.mpr ⟨Finset.mem_product.mpr
-        ⟨huX, Finset.mem_sdiff.mpr ⟨v.2, hvX⟩⟩, hadj⟩, rfl⟩
-    · have hvX : v.1 ∈ X := by
+      refine ⟨(u.val, v.val), Finset.mem_filter.mpr ⟨Finset.mem_product.mpr
+        ⟨huX, Finset.mem_sdiff.mpr ⟨v.property, hvX⟩⟩, hadj⟩, rfl⟩
+    · have hvX : v.val ∈ X := by
         by_contra hvX
         exact he.2.2 fun w hw ↦ by
           rcases Sym2.mem_iff.mp hw with rfl | rfl <;> assumption
-      refine ⟨(v.1, u.1), Finset.mem_filter.mpr ⟨Finset.mem_product.mpr
-        ⟨hvX, Finset.mem_sdiff.mpr ⟨u.2, huX⟩⟩, hadj.symm⟩, Sym2.eq_swap⟩
+      refine ⟨(v.val, u.val), Finset.mem_filter.mpr ⟨Finset.mem_product.mpr
+        ⟨hvX, Finset.mem_sdiff.mpr ⟨u.property, huX⟩⟩, hadj.symm⟩, Sym2.eq_swap⟩
 
 private lemma sum_powersetCard_cutEdgeCount {V : Type*} [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] (L : Finset V) (q : ℕ) (hq : 1 ≤ q) :
@@ -352,33 +357,33 @@ private lemma sum_powersetCard_cutEdgeCount {V : Type*} [DecidableEq V]
     intro e he
     rw [mem_edgeFinset] at he
     induction e using Sym2.ind with | _ u v =>
-    have huv : u.1 ≠ v.1 := G.ne_of_adj he
+    have huv : u.val ≠ v.val := G.ne_of_adj he
     have hunion : (L.powersetCard q).filter
         (fun X ↦ ¬ (∀ w : ↥(L : Set V), w ∈ s(u, v) → (w : V) ∈ X) ∧
           ¬ (∀ w : ↥(L : Set V), w ∈ s(u, v) → (w : V) ∉ X)) =
-        (L.powersetCard q).filter (fun X ↦ u.1 ∈ X ∧ v.1 ∉ X) ∪
-          (L.powersetCard q).filter (fun X ↦ v.1 ∈ X ∧ u.1 ∉ X) := by
+        (L.powersetCard q).filter (fun X ↦ u.val ∈ X ∧ v.val ∉ X) ∪
+          (L.powersetCard q).filter (fun X ↦ v.val ∈ X ∧ u.val ∉ X) := by
       ext X
       simp only [Finset.mem_union, Finset.mem_filter, Sym2.mem_iff]
       constructor
       · rintro ⟨hX, h1, h2⟩
-        by_cases hu : u.1 ∈ X
+        by_cases hu : u.val ∈ X
         · exact Or.inl ⟨hX, hu, fun hv ↦ h1 fun w hw ↦ hw.elim (fun h ↦ h ▸ hu) (fun h ↦ h ▸ hv)⟩
-        · have hv : v.1 ∈ X := by
+        · have hv : v.val ∈ X := by
             by_contra hv
             exact h2 fun w hw ↦ hw.elim (fun h ↦ h ▸ hu) (fun h ↦ h ▸ hv)
           exact Or.inr ⟨hX, hv, hu⟩
       · rintro (⟨hX, hu, hv⟩ | ⟨hX, hv, hu⟩)
         · exact ⟨hX, fun h ↦ hv (h v (Or.inr rfl)), fun h ↦ h u (Or.inl rfl) hu⟩
         · exact ⟨hX, fun h ↦ hu (h u (Or.inl rfl)), fun h ↦ h v (Or.inr rfl) hv⟩
-    have hdisj : Disjoint ((L.powersetCard q).filter fun X ↦ u.1 ∈ X ∧ v.1 ∉ X)
-        ((L.powersetCard q).filter fun X ↦ v.1 ∈ X ∧ u.1 ∉ X) := by
+    have hdisj : Disjoint ((L.powersetCard q).filter fun X ↦ u.val ∈ X ∧ v.val ∉ X)
+        ((L.powersetCard q).filter fun X ↦ v.val ∈ X ∧ u.val ∉ X) := by
       rw [Finset.disjoint_left]
       intro X h1 h2
       exact (Finset.mem_filter.mp h1).2.2 (Finset.mem_filter.mp h2).2.1
     rw [hunion, Finset.card_union_of_disjoint hdisj,
-      card_filter_powersetCard_mem_notMem L u.2 v.2 huv q hq,
-      card_filter_powersetCard_mem_notMem L v.2 u.2 huv.symm q hq, two_mul]
+      card_filter_powersetCard_mem_notMem L u.property v.property huv q hq,
+      card_filter_powersetCard_mem_notMem L v.property u.property huv.symm q hq, two_mul]
   rw [Finset.sum_congr rfl hterm, Finset.sum_const, smul_eq_mul, mul_comm]
 
 private lemma choose_two_mul_succ (k : ℕ) :
@@ -1099,7 +1104,7 @@ private lemma exists_isMaxCut_compl {V : Type*} [Fintype V] [DecidableEq V]
       · exact Or.inl ⟨hw, h⟩
       · exact Or.inr ⟨hw, h⟩
   · constructor <;> intro hmem <;> obtain ⟨z, _, hz⟩ := Finset.mem_map.mp hmem <;>
-      exact z.2 (by dsimp [emb] at hz; rw [hz]; exact hw)
+      exact z.property (by dsimp [emb] at hz; rw [hz]; exact hw)
   · rw [← ((G.induce ((K : Set V)ᶜ)).isMaxCut_iff_cutEdgeCount_eq_maxCutSize.mp hXY').2]
     exact (cutEdgeCount_map_subtype G ((K : Set V)ᶜ) X' Y').symm
 

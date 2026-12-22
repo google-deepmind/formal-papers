@@ -48,6 +48,11 @@ and small-universe transport `smallModel` with its canonical isometry `smallMode
   `smallModelIsometry_def`, `isNondegenerate_smallModel_iff`, `IsNondegenerate.smallModel`,
   `isMetabolic_smallModel_iff`, `isAnisotropic_smallModel_iff`, `natCard_smallModel`,
   `gaussSum_smallModel`, `gaussSign_smallModel`: canonical trivial module and small-universe model.
+
+## References
+
+* Shaul Zemel, *Integral Bases and Invariant Vectors for Weil Representations*, arXiv:2106.03247
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -95,7 +100,7 @@ theorem isAnisotropic_of_subsingleton (A : FiniteQuadraticModule.{u}) [Subsingle
 /-- Restricting an anisotropic finite quadratic module to any subgroup preserves anisotropy. -/
 theorem IsAnisotropic.restrict {A : FiniteQuadraticModule.{u}} (hA : A.IsAnisotropic)
     (S : AddSubgroup A) : (A.restrict S).IsAnisotropic :=
-  fun x hx ↦ Subtype.ext (hA x.1 ((A.restrict_quadratic S x).symm.trans hx))
+  fun x hx ↦ Subtype.ext (hA x.val ((A.restrict_quadratic S x).symm.trans hx))
 
 /-- Quadratic isometries preserve and reflect anisotropy. -/
 theorem Isometry.isAnisotropic_iff {A : FiniteQuadraticModule.{u}} {B : FiniteQuadraticModule.{v}}
@@ -130,9 +135,9 @@ theorem isAnisotropic_iff_forall_primaryComponent (A : FiniteQuadraticModule.{u}
 theorem isAnisotropic_iff_forall_primeFactors (A : FiniteQuadraticModule.{u}) :
     A.IsAnisotropic ↔
       ∀ p : (Nat.card A).primeFactors,
-        (A.restrict (AddCommGroup.primaryComponent A p.1)).IsAnisotropic := by
+        (A.restrict (AddCommGroup.primaryComponent A p.val)).IsAnisotropic := by
   rw [isAnisotropic_iff_forall_primaryComponent]
-  refine ⟨fun h p ↦ h p.1 (Nat.prime_of_mem_primeFactors p.2), fun h p hp ↦ ?_⟩
+  refine ⟨fun h p ↦ h p.val (Nat.prime_of_mem_primeFactors p.property), fun h p hp ↦ ?_⟩
   by_cases hdvd : p ∣ Nat.card A
   · exact h ⟨p, Nat.mem_primeFactors.mpr ⟨hp, hdvd, Nat.card_pos.ne'⟩⟩
   · have : Subsingleton (A.restrict (AddCommGroup.primaryComponent A p)) :=
@@ -148,28 +153,28 @@ theorem isAnisotropic_orthogonalQuotient_iff_maximal {A : FiniteQuadraticModule.
   refine ⟨fun haniso ↦ ⟨hH, fun K hK hHK x hxK ↦ ?_⟩, fun hmax q hq ↦ ?_⟩
   · have hxperp : x ∈ A.toFiniteBilinearModule.orthogonalComplement H :=
       A.toFiniteBilinearModule.orthogonalComplement_anti hHK
-        (IsIsotropic.le_orthogonalComplement A hK hxK)
+        (hK.le_orthogonalComplement hxK)
     let x' : A.toFiniteBilinearModule.orthogonalComplement H := ⟨x, hxperp⟩
     exact (A.orthogonalQuotientMk_eq_zero_iff H hH x').mp <|
       haniso _ ((A.orthogonalQuotient_quadratic_mk H hH x').trans (A.isIsotropic_def.mp hK x hxK))
   · induction q using orthogonalQuotient_induction_on with
     | mk x =>
-      have hqx : A.quadratic x.1 = 0 := (A.orthogonalQuotient_quadratic_mk H hH x).symm.trans hq
-      have hK : A.IsIsotropic (H ⊔ AddSubgroup.zmultiples x.1) := by
+      have hqx : A.quadratic x.val = 0 := (A.orthogonalQuotient_quadratic_mk H hH x).symm.trans hq
+      have hK : A.IsIsotropic (H ⊔ AddSubgroup.zmultiples x.val) := by
         rw [A.isIsotropic_def]
         intro z hz
         obtain ⟨h, hh, w, hw, rfl⟩ := AddSubgroup.mem_sup.mp hz
         have hqw : A.quadratic w = 0 :=
-          A.isIsotropic_def.mp ((A.isIsotropic_zmultiples_iff x.1).mpr
-            ((A.isIsotropicElem_def x.1).mpr hqx)) w hw
+          A.isIsotropic_def.mp ((A.isIsotropic_zmultiples_iff x.val).mpr
+            ((A.isIsotropicElem_def x.val).mpr hqx)) w hw
         have hpair : A.toFiniteBilinearModule.pairing h w = 0 := by
           rw [A.toFiniteBilinearModule.pairing_comm]
           exact (A.toFiniteBilinearModule.mem_orthogonalComplement_iff H w).mp
-            ((AddSubgroup.zmultiples_le.mpr x.2) hw) h hh
+            ((AddSubgroup.zmultiples_le.mpr x.property) hw) h hh
         rw [QuadraticMap.map_add A.quadratic, A.isIsotropic_def.mp hH h hh, hqw,
           A.polar_eq_pairing, hpair, add_zero, add_zero]
       exact (A.orthogonalQuotientMk_eq_zero_iff H hH x).mpr <|
-        hmax.2 hK le_sup_left (AddSubgroup.mem_sup_right (AddSubgroup.mem_zmultiples x.1))
+        hmax.2 hK le_sup_left (AddSubgroup.mem_sup_right (AddSubgroup.mem_zmultiples x.val))
 
 /-- Every finite quadratic module admits a maximal quadratic-isotropic subgroup. -/
 theorem exists_maximal_isIsotropic (A : FiniteQuadraticModule.{u}) :
@@ -218,7 +223,7 @@ theorem isAnisotropic_anisotropicCore (A : FiniteQuadraticModule.{u}) :
 /-- The anisotropic core of a nondegenerate finite quadratic module is nondegenerate. -/
 theorem IsNondegenerate.isNondegenerate_anisotropicCore {A : FiniteQuadraticModule.{u}}
     (hA : A.IsNondegenerate) : A.anisotropicCore.IsNondegenerate :=
-  IsNondegenerate.isNondegenerate_orthogonalQuotient A hA A.isIsotropic_maximalIsotropicSubgroup
+  hA.isNondegenerate_orthogonalQuotient A.isIsotropic_maximalIsotropicSubgroup
 
 /-- The anisotropic core of a nondegenerate finite quadratic module has the same Gauss sign. -/
 @[simp]

@@ -25,6 +25,11 @@ All definitions and theorems are established under standard Lean axioms.
 - `NormedSpace.nonempty_linearIsometry_strongDual_lp_infty`: for every separable seminormed
   $\mathbb{K}$-space $V$, there exists a linear isometric embedding
   `StrongDual 𝕜 V →ₗᵢ[𝕜] lp (fun _ : ℕ ↦ 𝕜) ∞`.
+
+## References
+
+* Tomasz Kania, Grzegorz Lewicki, *$(λ^+)$-injective Banach spaces*, arXiv:2603.09710 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -115,11 +120,11 @@ theorem nonempty_linearIsometry_strongDual_lp_infty (𝕜 : Type u) [RCLike 𝕜
     ⟨⟨0, Metric.mem_closedBall_self zero_le_one⟩⟩
   obtain ⟨u, hu⟩ := TopologicalSpace.exists_dense_seq (Metric.closedBall (0 : V) 1)
   refine ⟨strongDualToLpInfty 𝕜 (fun n ↦ (u n : V))
-    (fun n ↦ mem_closedBall_zero_iff.1 (u n).2) ?_⟩
+    (fun n ↦ mem_closedBall_zero_iff.1 (u n).property) ?_⟩
   intro x hx
   have himg : x ∈ Subtype.val '' closure (Set.range u) := ⟨⟨x, hx⟩, hu _, rfl⟩
   have hsub : Subtype.val '' closure (Set.range u) ⊆ closure (Subtype.val '' Set.range u) :=
-    image_closure_subset_closure_image continuous_subtype_val
+    image_closure_subset_closure_image continuous_subtypeVal
   rw [← Set.range_comp] at hsub
   exact hsub himg
 

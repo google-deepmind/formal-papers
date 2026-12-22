@@ -67,6 +67,12 @@ relaxation chains from paving matroids to uniform matroids:
   `Matroid.IsPaving.exists_relaxSet_chain_eq_unifOn`,
   `Matroid.stressedHyperplane_disconnected_relaxSet_connected_witness`,
   `Matroid.stressedHyperplane_size_three_not_isCircuit_witness`.
+
+## References
+
+* Danai Deligeorgaki, Daniel McGinnis, Andrés R. Vindas-Meléndez, *Ehrhart Bounds for Panhandle
+  and Paving Matroids through Enumeration of Chain Forests*, arXiv:2311.01640 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -726,7 +732,7 @@ private lemma disjoint_unifOn_compl {α : Type*} (H : Set α) (a b : ℕ) :
   exact disjoint_compl_right
 
 private lemma disjointSum_unifOn_one_one_props {s : ℕ} (hs1 : 1 ≤ s) (hs4 : s < 4) :
-    let H : Set (Fin 4) := {i : Fin 4 | i.1 < s}
+    let H : Set (Fin 4) := {i : Fin 4 | i.val < s}
     let M₀ : Matroid (Fin 4) :=
       (unifOn H 1).disjointSum (unifOn Hᶜ 1) (disjoint_unifOn_compl H 1 1)
     M₀.E = univ ∧ M₀.rank = 2 ∧ H.ncard = s ∧ M₀.IsStressedHyperplane H := by
@@ -737,7 +743,7 @@ private lemma disjointSum_unifOn_one_one_props {s : ℕ} (hs1 : 1 ≤ s) (hs4 : 
     have heq : H = Set.range (Fin.castLE hs4.le) := by
       ext i
       simp only [H, mem_ofPred_eq, mem_range]
-      exact ⟨fun hi ↦ ⟨⟨i.1, hi⟩, rfl⟩, fun ⟨j, hj⟩ ↦ hj ▸ j.isLt⟩
+      exact ⟨fun hi ↦ ⟨⟨i.val, hi⟩, rfl⟩, fun ⟨j, hj⟩ ↦ hj ▸ j.isLt⟩
     rw [heq, ncard_range_of_injective (Fin.castLE_injective hs4.le), Nat.card_fin]
   have hHccard : Hᶜ.ncard = 4 - s := by
     have hsum : H.ncard + Hᶜ.ncard = (univ : Set (Fin 4)).ncard := by
@@ -761,8 +767,8 @@ private lemma disjointSum_unifOn_one_one_props {s : ℕ} (hs1 : 1 ≤ s) (hs4 : 
     let x₀ : Fin 4 := ⟨0, by omega⟩
     let xs : Fin 4 := ⟨s, hs4⟩
     let B₀ : Set (Fin 4) := {x₀, xs}
-    have hx₀_val : x₀.1 = 0 := rfl
-    have hxs_val : xs.1 = s := rfl
+    have hx₀_val : x₀.val = 0 := rfl
+    have hxs_val : xs.val = s := rfl
     have hB₀H : B₀ ∩ H = {x₀} := by
       ext i; simp only [B₀, H, mem_inter_iff, mem_insert_iff, mem_singleton_iff, mem_ofPred_eq]
       refine ⟨fun ⟨h1, h2⟩ ↦ h1.resolve_right (fun hEq ↦ ?_),
@@ -846,7 +852,7 @@ private lemma disjointSum_unifOn_one_one_props {s : ℕ} (hs1 : 1 ≤ s) (hs4 : 
 of size `2 = M₀.rank`; `M₀` itself is disconnected, whereas `M₀.relaxSet H` is connected and
 paving. -/
 theorem stressedHyperplane_disconnected_relaxSet_connected_witness :
-    let H : Set (Fin 4) := {i : Fin 4 | i.1 < 2}
+    let H : Set (Fin 4) := {i : Fin 4 | i.val < 2}
     let M₀ : Matroid (Fin 4) :=
       (unifOn H 1).disjointSum (unifOn Hᶜ 1)
         (by rw [unifOn_ground, unifOn_ground]; exact disjoint_compl_right)
@@ -887,7 +893,7 @@ theorem stressedHyperplane_disconnected_relaxSet_connected_witness :
 cardinality `3 > N₀.rank`, so `H` is not a circuit of `N₀` (hence not a circuit-hyperplane), yet
 `H` is a stressed hyperplane whose relaxation equals `unif 2 4`. -/
 theorem stressedHyperplane_size_three_not_isCircuit_witness :
-    let H : Set (Fin 4) := {i : Fin 4 | i.1 < 3}
+    let H : Set (Fin 4) := {i : Fin 4 | i.val < 3}
     let N₀ : Matroid (Fin 4) :=
       (unifOn H 1).disjointSum (unifOn Hᶜ 1)
         (by rw [unifOn_ground, unifOn_ground]; exact disjoint_compl_right)

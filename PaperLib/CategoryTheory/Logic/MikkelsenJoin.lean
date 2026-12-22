@@ -33,6 +33,12 @@ making every power object `P_X.obj` an internal sup-lattice:
   `CategoryTheory.PowerObject.bigvee_isInternalMonotone`,
   `CategoryTheory.PowerObject.isInternalAdjunction_bigvee_downsegment`,
   `CategoryTheory.PowerObject.isInternalSupLattice`
+
+## References
+
+* Michael J. Lambert, *A Topos-Theoretic Semantics of Intuitionistic Modal Logic with an
+  Application to the Logic of Branching Spacetime*, arXiv:2410.13078 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

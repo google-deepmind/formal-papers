@@ -6,6 +6,7 @@ public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.RingTheory.Noetherian.Defs
 public import TauCeti.Computability.AutomaticSequence
 
+import PaperLib.Computability.RegularSequence.Closure
 import Mathlib.Algebra.EuclideanDomain.Int
 import Mathlib.Data.Nat.Digits.Lemmas
 
@@ -13,7 +14,9 @@ import Mathlib.Data.Nat.Digits.Lemmas
 # Linear Representations, Kronecker Multiplication, and Subword-Sum Counting
 
 This module develops the matrix-linear-representation theory of `k`-regular sequences over
-Noetherian rings on top of `PaperLib.Computability.RegularSequence.Basic`.
+Noetherian rings on top of `PaperLib.Computability.IsKRegular`
+(`PaperLib.Computability.RegularSequence.Basic` and
+`PaperLib.Computability.RegularSequence.BasicExt`).
 
 We establish:
 - **Linear representations (`Computability.RegularLinearRep`)**: matrix representations
@@ -21,39 +24,50 @@ We establish:
   matrix evaluation `evalMat` and sequence evaluation `eval` on base-`k` digits
   (`Nat.digits k n`).
 - **Equivalence with `k`-regularity**
-  (`Computability.isRegularSequence_iff_exists_regularLinearRep`):
+  (`PaperLib.Computability.isKRegular_iff_exists_regularLinearRep`,
+  `Computability.isRegularSequence_iff_exists_regularLinearRep`):
   for `2 ≤ k` and a Noetherian ring `R` (`[Ring R] [IsNoetherianRing R]`), a sequence
-  `a : ℕ → R` is `k`-regular if and only if it is computed by a `k`-regular linear representation
-  (and indeed by one satisfying the trailing-zero fixed-vector condition
+  `a : ℕ → R` is `(R, k)`-regular if and only if it is computed by a `k`-regular linear
+  representation (and indeed by one satisfying the trailing-zero fixed-vector condition
   `rep.mat 0 *ᵥ rep.rightVec = rep.rightVec`).
 - **Kronecker product and pointwise multiplication**: over a commutative semiring `R`, the
   Kronecker product `RegularLinearRep.kronecker` computes the pointwise product of two linear
-  representations. Consequently, for any `[NeZero k]` and Noetherian commutative ring `R`,
-  `k`-regular sequences over `R` are closed under pointwise multiplication and form a subring
-  `Computability.regularSubring k R` of `ℕ → R`.
+  representations; the `Computability.IsRegularSequence` multiplicative closure lemmas and
+  `Computability.regularSubring` delegate directly to the canonical
+  `PaperLib.Computability.IsKRegular` multiplicative API in `Basic.lean`.
 - **Automatic subword-sum counting (`Computability.orderedSumCount`)**: for any `k`-automatic
   sequence `x : ℕ → A` (`[NeZero k]`) and any word `w : List A`, the sequence counting strictly
   increasing subword occurrences `(e₀ < ... < e_{ℓ-1})` of `w` in `x` whose indices sum to `n` is
-  `k`-regular over `ℤ` (`Computability.isRegularSequence_orderedSumCount`).
+  `(ℤ, k)`-regular (`PaperLib.Computability.isKRegular_orderedSumCount`,
+  `Computability.isRegularSequence_orderedSumCount`).
 
 ## Main declarations
 
 - `Computability.RegularLinearRep`, `Computability.RegularLinearRep.evalMat`,
   `Computability.RegularLinearRep.eval`, `Computability.RegularLinearRep.const`.
-- `Computability.RegularLinearRep.isRegularSequence`,
+- `Computability.RegularLinearRep.isKRegular`,
+  `PaperLib.Computability.IsKRegular.exists_regularLinearRep`,
+  `PaperLib.Computability.isKRegular_iff_exists_regularLinearRep`,
+  `Computability.RegularLinearRep.isRegularSequence`,
   `Computability.IsRegularSequence.exists_regularLinearRep`,
   `Computability.isRegularSequence_iff_exists_regularLinearRep`.
 - `Computability.RegularLinearRep.kronecker`, `Computability.RegularLinearRep.evalMat_kronecker`,
   `Computability.RegularLinearRep.eval_kronecker`, `Computability.IsRegularSequence.mul`,
   `Computability.IsRegularSequence.pow`, `Computability.IsRegularSequence.finset_prod`,
-  `Computability.regularSubring`.
+  `Computability.regularSubring`, `Computability.regularSubring_eq_isKRegularSubring`.
 - `Computability.orderedSumCount`, `Computability.orderedSumCount_nil`,
+  `PaperLib.Computability.isKRegular_orderedSumCount`,
   `Computability.isRegularSequence_orderedSumCount`.
 - `Computability.exists_regularLinearRep_natCast_dim_two`,
   `Computability.isRegularSequence_sq_intSeq`,
   `Computability.not_isAutomatic_sq_intSeq`,
   `Computability.isRegularSequence_orderedSumCount_parity`,
   `Computability.orderedSumCount_parity_one`.
+
+## References
+
+* Antoine Renard, Michel Rigo, Markus A. Whiteland, *q-Parikh matrices and q-deformed binomial
+  coefficients of words*, arXiv:2402.05657 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -130,21 +144,21 @@ theorem eval_zero [NeZero k] : rep.eval 0 = rep.leftVec ⬝ᵥ rep.rightVec := b
   simp [eval_def]
 
 private lemma finOfNat_val_eq_self {k : ℕ} [NeZero k] (r : Fin k) :
-    Fin.ofNat k r.1 = r :=
-  Fin.ext (Nat.mod_eq_of_lt r.2)
+    Fin.ofNat k r.val = r :=
+  Fin.ext (Nat.mod_eq_of_lt r.isLt)
 
 private lemma evalMat_digits_mul_add_of_ne_zero [NeZero k] (hk : 2 ≤ k) (n : ℕ) (r : Fin k)
-    (hnr : n ≠ 0 ∨ r.1 ≠ 0) :
-    rep.evalMat ((Nat.digits k (k * n + r.1)).map (Fin.ofNat k)) =
+    (hnr : n ≠ 0 ∨ r.val ≠ 0) :
+    rep.evalMat ((Nat.digits k (k * n + r.val)).map (Fin.ofNat k)) =
       rep.mat r * rep.evalMat ((Nat.digits k n).map (Fin.ofNat k)) := by
-  rw [add_comm, Nat.digits_add k (by omega) r.1 n r.2 hnr.symm, List.map_cons,
+  rw [add_comm, Nat.digits_add k (by omega) r.val n r.isLt hnr.symm, List.map_cons,
     finOfNat_val_eq_self, evalMat_cons]
 
 /-- For `2 ≤ k`, whenever `n ≠ 0 ∨ r.1 ≠ 0`, `rep.eval (k * n + r.1)` factors through `rep.mat r`.
 -/
 theorem eval_mul_add_of_ne_zero [NeZero k] (hk : 2 ≤ k) {n : ℕ} {r : Fin k}
-    (hnr : n ≠ 0 ∨ r.1 ≠ 0) :
-    rep.eval (k * n + r.1) =
+    (hnr : n ≠ 0 ∨ r.val ≠ 0) :
+    rep.eval (k * n + r.val) =
       rep.leftVec ⬝ᵥ
         (rep.mat r * rep.evalMat ((Nat.digits k n).map (Fin.ofNat k))) *ᵥ rep.rightVec := by
   rw [eval_def, evalMat_digits_mul_add_of_ne_zero rep hk n r hnr]
@@ -154,11 +168,11 @@ theorem eval_mul_add_of_ne_zero [NeZero k] (hk : 2 ≤ k) {n : ℕ} {r : Fin k}
 without exception at `(n, r) = (0, 0)`. -/
 theorem eval_mul_add_of_fixed [NeZero k] (hk : 2 ≤ k)
     (hfixed : rep.mat 0 *ᵥ rep.rightVec = rep.rightVec) (n : ℕ) (r : Fin k) :
-    rep.eval (k * n + r.1) =
+    rep.eval (k * n + r.val) =
       rep.leftVec ⬝ᵥ
         (rep.mat r * rep.evalMat ((Nat.digits k n).map (Fin.ofNat k))) *ᵥ rep.rightVec := by
   rcases eq_or_ne n 0 with rfl | hn
-  · rcases eq_or_ne r.1 0 with hr0 | hr0
+  · rcases eq_or_ne r.val 0 with hr0 | hr0
     · have hr : r = 0 := Fin.ext hr0
       subst hr
       simp [hfixed]
@@ -221,13 +235,13 @@ end Const
 section NoetherianEquiv
 
 /-- Every sequence computed by a `k`-regular linear representation (`[NeZero k]`) over a Noetherian
-ring `R` is `k`-regular over `R`. -/
-theorem isRegularSequence {k d : ℕ} [NeZero k] {R : Type*} [Ring R] [IsNoetherianRing R]
-    (rep : RegularLinearRep k R d) : IsRegularSequence k R rep.eval := by
+ring `R` is `(R, k)`-regular. -/
+theorem isKRegular {k d : ℕ} [NeZero k] {R : Type*} [Ring R] [IsNoetherianRing R]
+    (rep : RegularLinearRep k R d) : PaperLib.Computability.IsKRegular R k rep.eval := by
   obtain rfl | hk : k = 1 ∨ 2 ≤ k := by
     have := NeZero.ne k
     omega
-  · exact isRegularSequence_one rep.eval
+  · exact PaperLib.Computability.isKRegular_of_le_one le_rfl rep.eval
   let δ₀ : ℕ → R := fun n ↦ if n = 0 then 1 else 0
   let φ : Fin d → ℕ → R := fun i n ↦
     (rep.evalMat ((Nat.digits k n).map (Fin.ofNat k)) *ᵥ rep.rightVec) i
@@ -244,7 +258,7 @@ theorem isRegularSequence {k d : ℕ} [NeZero k] {R : Type*} [Ring R] [IsNoether
       simp only [eval_def, dotProduct, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, φ]
     rw [hsum]
     exact N.sum_mem fun i _ ↦ N.smul_mem _ (hφ i)
-  refine isRegularSequence_iff_exists_fg_invariant.mpr ⟨N, hN, hevalN, ?_⟩
+  refine PaperLib.Computability.isKRegular_iff_exists_submodule_fg.mpr ⟨N, hN, hevalN, ?_⟩
   intro b hb r hr
   have hcomap : N ≤ N.comap (LinearMap.funLeft R R (fun n ↦ k * n + r)) := by
     refine Submodule.span_le.mpr ?_
@@ -281,7 +295,7 @@ theorem isRegularSequence {k d : ℕ} [NeZero k] {R : Type*} [Ring R] [IsNoether
           · have hmat : φ i (k * n + 0) = (rep.mat 0 *ᵥ
                 (rep.evalMat ((Nat.digits k n).map (Fin.ofNat k)) *ᵥ rep.rightVec)) i := by
               dsimp only [φ]
-              change (rep.evalMat ((Nat.digits k (k * n + (0 : Fin k).1)).map (Fin.ofNat k)) *ᵥ
+              change (rep.evalMat ((Nat.digits k (k * n + (0 : Fin k).val)).map (Fin.ofNat k)) *ᵥ
                 rep.rightVec) i = _
               rw [evalMat_digits_mul_add_of_ne_zero rep hk n 0 (Or.inl hn0),
                 ← Matrix.mulVec_mulVec]
@@ -295,7 +309,7 @@ theorem isRegularSequence {k d : ℕ} [NeZero k] {R : Type*} [Ring R] [IsNoether
           have hmat : φ i (k * n + r) = (rep.mat rf *ᵥ
               (rep.evalMat ((Nat.digits k n).map (Fin.ofNat k)) *ᵥ rep.rightVec)) i := by
             dsimp only [φ]
-            change (rep.evalMat ((Nat.digits k (k * n + rf.1)).map (Fin.ofNat k)) *ᵥ
+            change (rep.evalMat ((Nat.digits k (k * n + rf.val)).map (Fin.ofNat k)) *ᵥ
               rep.rightVec) i = _
             rw [evalMat_digits_mul_add_of_ne_zero rep hk n rf (Or.inr hr0),
               ← Matrix.mulVec_mulVec]
@@ -305,43 +319,55 @@ theorem isRegularSequence {k d : ℕ} [NeZero k] {R : Type*} [Ring R] [IsNoether
         exact N.sum_mem fun j _ ↦ N.smul_mem _ (hφ j)
   exact hcomap hb
 
+/-- Every sequence computed by a `k`-regular linear representation (`[NeZero k]`) over a Noetherian
+ring `R` is `k`-regular over `R`. -/
+theorem isRegularSequence {k d : ℕ} [NeZero k] {R : Type*} [Ring R] [IsNoetherianRing R]
+    (rep : RegularLinearRep k R d) : IsRegularSequence k R rep.eval :=
+  rep.isKRegular
+
 end NoetherianEquiv
 
 end RegularLinearRep
 
-section LinearRepEquiv
+end Computability
+
+section CanonicalLinearRepEquiv
+
+open Computability (RegularLinearRep)
+
+namespace PaperLib.Computability
 
 variable {k : ℕ} [NeZero k] {R : Type*} [Ring R] [IsNoetherianRing R] {a : ℕ → R}
 
-/-- Over a Noetherian ring `R` and in base `2 ≤ k`, every `k`-regular sequence `a : ℕ → R` is
+/-- Over a Noetherian ring `R` and in base `2 ≤ k`, every `(R, k)`-regular sequence `a : ℕ → R` is
 computed by a `k`-regular linear representation with
 `rep.mat 0 *ᵥ rep.rightVec = rep.rightVec`. -/
-theorem IsRegularSequence.exists_regularLinearRep (hk : 2 ≤ k) (ha : IsRegularSequence k R a) :
+theorem IsKRegular.exists_regularLinearRep (hk : 2 ≤ k) (ha : IsKRegular R k a) :
     ∃ (d : ℕ) (rep : RegularLinearRep k R d),
       rep.eval = a ∧ rep.mat 0 *ᵥ rep.rightVec = rep.rightVec := by
   classical
-  obtain ⟨N, hN, haN, hclosed⟩ := isRegularSequence_iff_exists_fg_invariant.mp ha
+  obtain ⟨N, hN, haN, hclosed⟩ := isKRegular_iff_exists_submodule_fg.mp ha
   obtain ⟨s, hs⟩ := hN
   let d : ℕ := Fintype.card (s : Set (ℕ → R))
   let e : (s : Set (ℕ → R)) ≃ Fin d := Fintype.equivFin s
-  let g : Fin d → ℕ → R := fun i ↦ (e.symm i).1
+  let g : Fin d → ℕ → R := fun i ↦ (e.symm i).val
   have hspan : Submodule.span R (Set.range g) = N := by
     have hrange : Set.range g = (s : Set (ℕ → R)) := by
       ext b
       constructor
       · rintro ⟨i, rfl⟩
-        exact (e.symm i).2
+        exact (e.symm i).property
       · intro hb
         exact ⟨e ⟨b, hb⟩, by simp [g]⟩
     rw [hrange, hs]
   have ha_span : a ∈ Submodule.span R (Set.range g) := hspan ▸ haN
   obtain ⟨u, hu⟩ := Submodule.mem_span_range_iff_exists_fun R |>.mp ha_span
   have hdecim : ∀ (r : Fin k) (i : Fin d),
-      ∃ row : Fin d → R, ∑ j : Fin d, row j • g j = fun n ↦ g i (k * n + r.1) := by
+      ∃ row : Fin d → R, ∑ j : Fin d, row j • g j = fun n ↦ g i (k * n + r.val) := by
     intro r i
-    have hmem : (fun n ↦ g i (k * n + r.1)) ∈ Submodule.span R (Set.range g) := by
+    have hmem : (fun n ↦ g i (k * n + r.val)) ∈ Submodule.span R (Set.range g) := by
       rw [hspan]
-      refine hclosed (g i) ?_ r.1 r.2
+      refine hclosed (g i) ?_ r.val r.isLt
       rw [← hspan]
       exact Submodule.subset_span (Set.mem_range_self i)
     exact Submodule.mem_span_range_iff_exists_fun R |>.mp hmem
@@ -360,9 +386,9 @@ theorem IsRegularSequence.exists_regularLinearRep (hk : 2 ≤ k) (ha : IsRegular
         simp [rep]
       · have hlt : n / k < n := Nat.div_lt_self (Nat.pos_of_ne_zero hn) (by omega)
         let r : Fin k := ⟨n % k, Nat.mod_lt n (by omega)⟩
-        have hdig : Nat.digits k n = r.1 :: Nat.digits k (n / k) :=
+        have hdig : Nat.digits k n = r.val :: Nat.digits k (n / k) :=
           Nat.digits_def' (by omega) (Nat.pos_of_ne_zero hn)
-        have hr_ofNat : Fin.ofNat k r.1 = r := Fin.ext (Nat.mod_eq_of_lt r.2)
+        have hr_ofNat : Fin.ofNat k r.val = r := Fin.ext (Nat.mod_eq_of_lt r.isLt)
         rw [hdig, List.map_cons, hr_ofNat, RegularLinearRep.evalMat_cons, ← Matrix.mulVec_mulVec,
           ih (n / k) hlt]
         ext i
@@ -371,7 +397,7 @@ theorem IsRegularSequence.exists_regularLinearRep (hk : 2 ≤ k) (ha : IsRegular
         simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul] at hrow
         calc ∑ j : Fin d, rep.mat r i j * g j (n / k)
             = ∑ j : Fin d, M r i j * g j (n / k) := rfl
-          _ = g i (k * (n / k) + r.1) := hrow
+          _ = g i (k * (n / k) + r.val) := hrow
           _ = g i n := congrArg (g i) (Nat.div_add_mod n k)
   have heval : rep.eval = a := by
     ext n
@@ -388,16 +414,42 @@ theorem IsRegularSequence.exists_regularLinearRep (hk : 2 ≤ k) (ha : IsRegular
     exact hrow
   exact ⟨d, rep, heval, hfixed⟩
 
-/-- Over a Noetherian ring `R` and in base `2 ≤ k`, a sequence `a : ℕ → R` is `k`-regular if and
-only if it is computed by a `k`-regular linear representation. -/
-theorem isRegularSequence_iff_exists_regularLinearRep (hk : 2 ≤ k) :
-    IsRegularSequence k R a ↔ ∃ (d : ℕ) (rep : RegularLinearRep k R d), rep.eval = a := by
+/-- Over a Noetherian ring `R` and in base `2 ≤ k`, a sequence `a : ℕ → R` is `(R, k)`-regular if
+and only if it is computed by a `k`-regular linear representation. -/
+theorem isKRegular_iff_exists_regularLinearRep (hk : 2 ≤ k) :
+    IsKRegular R k a ↔ ∃ (d : ℕ) (rep : RegularLinearRep k R d), rep.eval = a := by
   constructor
   · intro ha
     obtain ⟨d, rep, heval, -⟩ := ha.exists_regularLinearRep hk
     exact ⟨d, rep, heval⟩
   · rintro ⟨d, rep, rfl⟩
-    exact rep.isRegularSequence
+    exact rep.isKRegular
+
+end PaperLib.Computability
+
+end CanonicalLinearRepEquiv
+
+namespace Computability
+
+open TauCeti
+
+section LinearRepEquiv
+
+variable {k : ℕ} [NeZero k] {R : Type*} [Ring R] [IsNoetherianRing R] {a : ℕ → R}
+
+/-- Over a Noetherian ring `R` and in base `2 ≤ k`, every `k`-regular sequence `a : ℕ → R` is
+computed by a `k`-regular linear representation with
+`rep.mat 0 *ᵥ rep.rightVec = rep.rightVec`. -/
+theorem IsRegularSequence.exists_regularLinearRep (hk : 2 ≤ k) (ha : IsRegularSequence k R a) :
+    ∃ (d : ℕ) (rep : RegularLinearRep k R d),
+      rep.eval = a ∧ rep.mat 0 *ᵥ rep.rightVec = rep.rightVec :=
+  PaperLib.Computability.IsKRegular.exists_regularLinearRep hk ha
+
+/-- Over a Noetherian ring `R` and in base `2 ≤ k`, a sequence `a : ℕ → R` is `k`-regular if and
+only if it is computed by a `k`-regular linear representation. -/
+theorem isRegularSequence_iff_exists_regularLinearRep (hk : 2 ≤ k) :
+    IsRegularSequence k R a ↔ ∃ (d : ℕ) (rep : RegularLinearRep k R d), rep.eval = a :=
+  PaperLib.Computability.isKRegular_iff_exists_regularLinearRep hk
 
 end LinearRepEquiv
 
@@ -533,18 +585,9 @@ section MultiplicativeClosure
 theorem IsRegularSequence.mul {k : ℕ} [NeZero k] {R : Type*} [CommRing R] [IsNoetherianRing R]
     {a b : ℕ → R} (ha : IsRegularSequence k R a) (hb : IsRegularSequence k R b) :
     IsRegularSequence k R (a * b) := by
-  obtain rfl | hk : k = 1 ∨ 2 ≤ k := by
-    have := NeZero.ne k
-    omega
-  · exact isRegularSequence_one (a * b)
-  obtain ⟨d₁, rep₁, h₁, -⟩ := ha.exists_regularLinearRep hk
-  obtain ⟨d₂, rep₂, h₂, -⟩ := hb.exists_regularLinearRep hk
-  have heq : (rep₁.kronecker rep₂).eval = a * b := by
-    ext n
-    rw [RegularLinearRep.eval_kronecker, h₁, h₂]
-    rfl
-  rw [← heq]
-  exact (rep₁.kronecker rep₂).isRegularSequence
+  have _ := NeZero.ne k
+  have _ := ‹IsNoetherianRing R›
+  exact PaperLib.Computability.IsKRegular.mul ha hb
 
 /-- The subring of `k`-regular sequences valued in a Noetherian commutative ring `R`. -/
 def regularSubring (k : ℕ) [NeZero k] (R : Type*) [CommRing R] [IsNoetherianRing R] :
@@ -555,6 +598,13 @@ def regularSubring (k : ℕ) [NeZero k] (R : Type*) [CommRing R] [IsNoetherianRi
   add_mem' ha hb := ha.add hb
   mul_mem' ha hb := ha.mul hb
   neg_mem' ha := ha.neg
+
+/-- `Computability.regularSubring k R` agrees with
+`PaperLib.Computability.isKRegularSubring R k`. -/
+theorem regularSubring_eq_isKRegularSubring (k : ℕ) [NeZero k] (R : Type*) [CommRing R]
+    [IsNoetherianRing R] :
+    regularSubring k R = PaperLib.Computability.isKRegularSubring R k :=
+  Subring.ext fun _ ↦ Iff.rfl
 
 /-- Definitional unfolding of `regularSubring`. -/
 theorem regularSubring_def (k : ℕ) [NeZero k] (R : Type*) [CommRing R] [IsNoetherianRing R] :
@@ -632,8 +682,8 @@ private def validTuplePred {k m : ℕ} {A : Type*} {x : ℕ → A}
     (u : Fin (m + 1) → A) (f : Fin (m + 1) → kernel k x) (σ : Fin m → Bool)
     (c : Fin (m + 1)) (n : ℕ) (t : Fin (m + 1) → Fin (n + 1)) : Prop :=
   (∀ i : Fin m, if σ i then t i.castSucc < t i.succ else t i.castSucc ≤ t i.succ) ∧
-    (∀ j : Fin (m + 1), (f j).1 (t j) = u j) ∧
-    (∑ j : Fin (m + 1), (t j : ℕ)) + c.1 = n
+    (∀ j : Fin (m + 1), (f j).val (t j) = u j) ∧
+    (∑ j : Fin (m + 1), (t j : ℕ)) + c.val = n
 
 private noncomputable def stateCount {k m : ℕ} {A : Type*} {x : ℕ → A}
     (u : Fin (m + 1) → A) (f : Fin (m + 1) → kernel k x) (σ : Fin m → Bool)
@@ -644,7 +694,8 @@ private noncomputable def stateCount {k m : ℕ} {A : Type*} {x : ℕ → A}
 private def nextF {k m : ℕ} {A : Type*} {x : ℕ → A} (f : Fin (m + 1) → kernel k x)
     (r : Fin (m + 1) → Fin k) : Fin (m + 1) → kernel k x :=
   fun j ↦
-    ⟨fun n ↦ (f j).1 (k * n + (r j).1), kernel_subset (f j).2 (apply_mul_add_mem_kernel (r j).2)⟩
+    ⟨fun n ↦ (f j).val (k * n +
+        (r j).val), kernel_subset (f j).property (apply_mul_add_mem_kernel (r j).isLt)⟩
 
 private def nextSigma {k m : ℕ} (σ : Fin m → Bool) (r : Fin (m + 1) → Fin k) : Fin m → Bool :=
   fun i ↦
@@ -652,13 +703,13 @@ private def nextSigma {k m : ℕ} (σ : Fin m → Bool) (r : Fin (m + 1) → Fin
     else decide ((r i.succ : ℕ) < (r i.castSucc : ℕ))
 
 private lemma nextCarry_lt {k m : ℕ} (hk : 0 < k) (c : Fin (m + 1)) (r : Fin (m + 1) → Fin k) :
-    ((∑ j : Fin (m + 1), (r j).1) + c.1) / k < m + 1 := by
+    ((∑ j : Fin (m + 1), (r j).val) + c.val) / k < m + 1 := by
   rw [Nat.div_lt_iff_lt_mul hk]
-  have hsum : ∑ j : Fin (m + 1), (r j).1 ≤ (m + 1) * (k - 1) := by
-    calc ∑ j : Fin (m + 1), (r j).1
-        ≤ ∑ _j : Fin (m + 1), (k - 1) := Finset.sum_le_sum fun j _ ↦ Nat.le_pred_of_lt (r j).2
+  have hsum : ∑ j : Fin (m + 1), (r j).val ≤ (m + 1) * (k - 1) := by
+    calc ∑ j : Fin (m + 1), (r j).val
+        ≤ ∑ _j : Fin (m + 1), (k - 1) := Finset.sum_le_sum fun j _ ↦ Nat.le_pred_of_lt (r j).isLt
       _ = (m + 1) * (k - 1) := by simp
-  have hc : c.1 ≤ m := Nat.le_pred_of_lt c.2
+  have hc : c.val ≤ m := Nat.le_pred_of_lt c.isLt
   have hmul : (m + 1) * (k - 1) + m < (m + 1) * k := by
     zify [hk]
     ring_nf
@@ -667,7 +718,7 @@ private lemma nextCarry_lt {k m : ℕ} (hk : 0 < k) (c : Fin (m + 1)) (r : Fin (
 
 private def nextCarry {k m : ℕ} (hk : 0 < k) (c : Fin (m + 1)) (r : Fin (m + 1) → Fin k) :
     Fin (m + 1) :=
-  ⟨((∑ j : Fin (m + 1), (r j).1) + c.1) / k, nextCarry_lt hk c r⟩
+  ⟨((∑ j : Fin (m + 1), (r j).val) + c.val) / k, nextCarry_lt hk c r⟩
 
 private lemma mul_add_ineq_iff {k a b r₁ r₂ : ℕ} (hr₁ : r₁ < k) (hr₂ : r₂ < k)
     (bStrict : Bool) :
@@ -688,34 +739,34 @@ private lemma mul_add_ineq_iff {k a b r₁ r₂ : ℕ} (hr₁ : r₁ < k) (hr₂
 private lemma stateCount_mul_add {k m : ℕ} {A : Type*} {x : ℕ → A}
     (hk : 0 < k) (u : Fin (m + 1) → A) (f : Fin (m + 1) → kernel k x)
     (σ : Fin m → Bool) (c : Fin (m + 1)) (n : ℕ) (d : Fin k) :
-    stateCount u f σ c (k * n + d.1) =
+    stateCount u f σ c (k * n + d.val) =
       ∑ r ∈ (Finset.univ : Finset (Fin (m + 1) → Fin k)).filter
-        (fun r ↦ ((∑ j : Fin (m + 1), (r j).1) + c.1) % k = d.1),
+        (fun r ↦ ((∑ j : Fin (m + 1), (r j).val) + c.val) % k = d.val),
         stateCount u (nextF f r) (nextSigma σ r) (nextCarry hk c r) n := by
   classical
-  let e : { t : Fin (m + 1) → Fin (k * n + d.1 + 1) //
-      validTuplePred u f σ c (k * n + d.1) t } ≃
-      Σ r : { r : Fin (m + 1) → Fin k // ((∑ j : Fin (m + 1), (r j).1) + c.1) % k = d.1 },
+  let e : { t : Fin (m + 1) → Fin (k * n + d.val + 1) //
+      validTuplePred u f σ c (k * n + d.val) t } ≃
+      Σ r : { r : Fin (m + 1) → Fin k // ((∑ j : Fin (m + 1), (r j).val) + c.val) % k = d.val },
         { q : Fin (m + 1) → Fin (n + 1) //
-          validTuplePred u (nextF f r.1) (nextSigma σ r.1) (nextCarry hk c r.1) n q } :=
+          validTuplePred u (nextF f r.val) (nextSigma σ r.val) (nextCarry hk c r.val) n q } :=
     { toFun := fun ⟨t, hAdj, hMatch, hSum⟩ ↦
         let r : Fin (m + 1) → Fin k := fun j ↦ ⟨(t j : ℕ) % k, Nat.mod_lt _ hk⟩
         have hsplit : ∑ j : Fin (m + 1), (t j : ℕ) =
-            k * (∑ j : Fin (m + 1), (t j : ℕ) / k) + ∑ j : Fin (m + 1), (r j).1 := by
+            k * (∑ j : Fin (m + 1), (t j : ℕ) / k) + ∑ j : Fin (m + 1), (r j).val := by
           calc ∑ j, (t j : ℕ)
-              = ∑ j, (k * ((t j : ℕ) / k) + (r j).1) :=
+              = ∑ j, (k * ((t j : ℕ) / k) + (r j).val) :=
                 Finset.sum_congr rfl fun j _ ↦ (Nat.div_add_mod (t j : ℕ) k).symm
-            _ = k * (∑ j, (t j : ℕ) / k) + ∑ j, (r j).1 := by
+            _ = k * (∑ j, (t j : ℕ) / k) + ∑ j, (r j).val := by
                 rw [Finset.sum_add_distrib, ← Finset.mul_sum]
         have hmain : k * (∑ j : Fin (m + 1), (t j : ℕ) / k) +
-            ((∑ j : Fin (m + 1), (r j).1) + c.1) = k * n + d.1 := by omega
-        have hr_mod : ((∑ j : Fin (m + 1), (r j).1) + c.1) % k = d.1 := by
-          simpa [Nat.mul_add_mod, Nat.mod_eq_of_lt d.2] using congrArg (· % k) hmain
-        have hq_sum : (∑ j : Fin (m + 1), (t j : ℕ) / k) + (nextCarry hk c r).1 = n := by
-          have hdiv : (∑ j, (r j).1) + c.1 = k * (nextCarry hk c r).1 + d.1 := by
-            conv_lhs => rw [← Nat.div_add_mod ((∑ j, (r j).1) + c.1) k, hr_mod]
+            ((∑ j : Fin (m + 1), (r j).val) + c.val) = k * n + d.val := by omega
+        have hr_mod : ((∑ j : Fin (m + 1), (r j).val) + c.val) % k = d.val := by
+          simpa [Nat.mul_add_mod, Nat.mod_eq_of_lt d.isLt] using congrArg (· % k) hmain
+        have hq_sum : (∑ j : Fin (m + 1), (t j : ℕ) / k) + (nextCarry hk c r).val = n := by
+          have hdiv : (∑ j, (r j).val) + c.val = k * (nextCarry hk c r).val + d.val := by
+            conv_lhs => rw [← Nat.div_add_mod ((∑ j, (r j).val) + c.val) k, hr_mod]
             rfl
-          have hmul : k * ((∑ j, (t j : ℕ) / k) + (nextCarry hk c r).1) = k * n := by
+          have hmul : k * ((∑ j, (t j : ℕ) / k) + (nextCarry hk c r).val) = k * n := by
             rw [Nat.mul_add]; omega
           exact Nat.eq_of_mul_eq_mul_left hk hmul
         have hq_lt : ∀ j : Fin (m + 1), (t j : ℕ) / k < n + 1 := fun j ↦ by
@@ -727,40 +778,41 @@ private lemma stateCount_mul_add {k m : ℕ} {A : Type*} {x : ℕ → A}
         have hq_adj : ∀ i : Fin m, if nextSigma σ r i then
             q i.castSucc < q i.succ else q i.castSucc ≤ q i.succ := fun i ↦ by
           have hi := hAdj i
-          have h1 : k * (q i.castSucc : ℕ) + (r i.castSucc).1 = (t i.castSucc : ℕ) :=
+          have h1 : k * (q i.castSucc : ℕ) + (r i.castSucc).val = (t i.castSucc : ℕ) :=
             Nat.div_add_mod _ k
-          have h2 : k * (q i.succ : ℕ) + (r i.succ).1 = (t i.succ : ℕ) := Nat.div_add_mod _ k
+          have h2 : k * (q i.succ : ℕ) + (r i.succ).val = (t i.succ : ℕ) := Nat.div_add_mod _ k
           have hiff := mul_add_ineq_iff (a := (q i.castSucc : ℕ)) (b := (q i.succ : ℕ))
-            (r i.castSucc).2 (r i.succ).2 (σ i)
+            (r i.castSucc).isLt (r i.succ).isLt (σ i)
           dsimp only [nextSigma]
           by_cases hσ : σ i = true
           · simp only [hσ, ↓reduceIte, Fin.lt_def] at hi hiff ⊢
             rw [h1, h2] at hiff; exact hiff.mp hi
           · simp only [hσ, Bool.false_eq_true, ↓reduceIte, Fin.le_def] at hi hiff ⊢
             rw [h1, h2] at hiff; exact hiff.mp hi
-        have hq_match : ∀ j : Fin (m + 1), (nextF f r j).1 (q j) = u j := fun j ↦ by
+        have hq_match : ∀ j : Fin (m + 1), (nextF f r j).val (q j) = u j := fun j ↦ by
           dsimp only [nextF]; rw [Nat.div_add_mod (t j : ℕ) k]; exact hMatch j
         ⟨⟨r, hr_mod⟩, ⟨q, hq_adj, hq_match, hq_sum⟩⟩
       invFun := fun ⟨⟨r, hr_mod⟩, ⟨q, hAdj, hMatch, hSum⟩⟩ ↦
-        have hdiv : (∑ j : Fin (m + 1), (r j).1) + c.1 = k * (nextCarry hk c r).1 + d.1 := by
-          conv_lhs => rw [← Nat.div_add_mod ((∑ j, (r j).1) + c.1) k, hr_mod]
+        have hdiv : (∑ j : Fin (m + 1), (r j).val) + c.val =
+            k * (nextCarry hk c r).val + d.val := by
+          conv_lhs => rw [← Nat.div_add_mod ((∑ j, (r j).val) + c.val) k, hr_mod]
           rfl
-        have ht_sum : (∑ j : Fin (m + 1), (k * (q j : ℕ) + (r j).1)) + c.1 = k * n + d.1 := by
+        have ht_sum : (∑ j : Fin (m + 1), (k * (q j : ℕ) + (r j).val)) + c.val = k * n + d.val := by
           rw [Finset.sum_add_distrib, ← Finset.mul_sum, add_assoc, hdiv,
-            show k * (∑ j, (q j : ℕ)) + (k * (nextCarry hk c r).1 + d.1) =
-              k * ((∑ j, (q j : ℕ)) + (nextCarry hk c r).1) + d.1 by ring, hSum]
-        have ht_lt : ∀ j : Fin (m + 1), k * (q j : ℕ) + (r j).1 < k * n + d.1 + 1 := fun j ↦ by
-          have hj_le : k * (q j : ℕ) + (r j).1 ≤ ∑ i, (k * (q i : ℕ) + (r i).1) :=
-            Finset.single_le_sum (f := fun i ↦ k * (q i : ℕ) + (r i).1)
+            show k * (∑ j, (q j : ℕ)) + (k * (nextCarry hk c r).val + d.val) =
+              k * ((∑ j, (q j : ℕ)) + (nextCarry hk c r).val) + d.val by ring, hSum]
+        have ht_lt : ∀ j : Fin (m + 1), k * (q j : ℕ) + (r j).val < k * n + d.val + 1 := fun j ↦ by
+          have hj_le : k * (q j : ℕ) + (r j).val ≤ ∑ i, (k * (q i : ℕ) + (r i).val) :=
+            Finset.single_le_sum (f := fun i ↦ k * (q i : ℕ) + (r i).val)
               (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ j)
           omega
-        let t : Fin (m + 1) → Fin (k * n + d.1 + 1) :=
-          fun j ↦ ⟨k * (q j : ℕ) + (r j).1, ht_lt j⟩
+        let t : Fin (m + 1) → Fin (k * n + d.val + 1) :=
+          fun j ↦ ⟨k * (q j : ℕ) + (r j).val, ht_lt j⟩
         have ht_adj : ∀ i : Fin m, if σ i then
             t i.castSucc < t i.succ else t i.castSucc ≤ t i.succ := fun i ↦ by
           have hi := hAdj i
           have hiff := mul_add_ineq_iff (a := (q i.castSucc : ℕ)) (b := (q i.succ : ℕ))
-            (r i.castSucc).2 (r i.succ).2 (σ i)
+            (r i.castSucc).isLt (r i.succ).isLt (σ i)
           dsimp only [nextSigma] at hi
           by_cases hσ : σ i = true
           · simp only [hσ, ↓reduceIte, Fin.lt_def] at hi hiff ⊢; exact hiff.mpr hi
@@ -770,16 +822,16 @@ private lemma stateCount_mul_add {k m : ℕ} {A : Type*} {x : ℕ → A}
       left_inv := fun ⟨t, _⟩ ↦ by ext j; exact Nat.div_add_mod (t j : ℕ) k
       right_inv := fun ⟨⟨r, hr⟩, ⟨q, _⟩⟩ ↦ by
         ext j
-        · exact (Nat.mul_add_mod_self_left _ _ _).trans (Nat.mod_eq_of_lt (r j).2)
-        · change (k * (q j : ℕ) + (r j).1) / k = (q j : ℕ)
-          rw [Nat.mul_add_div hk, Nat.div_eq_of_lt (r j).2, add_zero] }
+        · exact (Nat.mul_add_mod_self_left _ _ _).trans (Nat.mod_eq_of_lt (r j).isLt)
+        · change (k * (q j : ℕ) + (r j).val) / k = (q j : ℕ)
+          rw [Nat.mul_add_div hk, Nat.div_eq_of_lt (r j).isLt, add_zero] }
   rw [stateCount, Fintype.card_congr e, Fintype.card_sigma]
-  let p : (Fin (m + 1) → Fin k) → Prop := fun r ↦ ((∑ j, (r j).1) + c.1) % k = d.1
+  let p : (Fin (m + 1) → Fin k) → Prop := fun r ↦ ((∑ j, (r j).val) + c.val) % k = d.val
   calc ∑ r : { r : Fin (m + 1) → Fin k // p r },
         Fintype.card { q : Fin (m + 1) → Fin (n + 1) //
-          validTuplePred u (nextF f r.1) (nextSigma σ r.1) (nextCarry hk c r.1) n q }
+          validTuplePred u (nextF f r.val) (nextSigma σ r.val) (nextCarry hk c r.val) n q }
       = ∑ r : { r : Fin (m + 1) → Fin k // p r },
-          stateCount u (nextF f r.1) (nextSigma σ r.1) (nextCarry hk c r.1) n :=
+          stateCount u (nextF f r.val) (nextSigma σ r.val) (nextCarry hk c r.val) n :=
         Finset.sum_congr rfl fun r _ ↦ Fintype.card_congr (Equiv.refl _)
     _ = ∑ r ∈ (Finset.univ : Finset (Fin (m + 1) → Fin k)).filter p,
           stateCount u (nextF f r) (nextSigma σ r) (nextCarry hk c r) n :=
@@ -812,20 +864,18 @@ private lemma stateCount_eq_orderedSumCount {k : ℕ} {A : Type*} [DecidableEq A
       right_inv := fun ⟨emb, _⟩ ↦ by ext; rfl }
   exact Fintype.card_congr e
 
-/-- For any `k`-automatic sequence `x : ℕ → A` (`[NeZero k]`) and any word `w : List A`, the
-sequence `n ↦ (orderedSumCount x w n : ℤ)` counting strictly increasing subword occurrences of `w`
-in `x` whose indices sum to `n` is `k`-regular over `ℤ`. -/
-theorem isRegularSequence_orderedSumCount {k : ℕ} [NeZero k]
+private theorem isKRegular_orderedSumCount_aux {k : ℕ} [NeZero k]
     {A : Type*} [DecidableEq A] {x : ℕ → A} (hx : IsAutomatic k x) (w : List A) :
-    IsRegularSequence k ℤ fun n ↦ (orderedSumCount x w n : ℤ) := by
+    PaperLib.Computability.IsKRegular ℤ k fun n ↦ (orderedSumCount x w n : ℤ) := by
   classical
   obtain rfl | hk : k = 1 ∨ 2 ≤ k := by
     have := NeZero.ne k
     omega
-  · exact isRegularSequence_one _
+  · exact PaperLib.Computability.isKRegular_of_le_one le_rfl _
   cases w with
   | nil =>
-    refine isRegularSequence_of_finite_ne (0 : ℤ) ((Set.finite_singleton 0).subset ?_)
+    refine PaperLib.Computability.isKRegular_of_finite_ne (0 : ℤ)
+      ((Set.finite_singleton 0).subset ?_)
     intro n hn
     by_contra hne
     simp only [Set.mem_singleton_iff] at hne
@@ -847,7 +897,7 @@ theorem isRegularSequence_orderedSumCount {k : ℕ} [NeZero k]
         exact congrArg Nat.cast (stateCount_eq_orderedSumCount x a₀ w' n).symm
       rw [hseq]
       exact Submodule.subset_span (Set.mem_range_self q₀)
-    refine isRegularSequence_iff_exists_fg_invariant.mpr ⟨N, hN, hmem, ?_⟩
+    refine PaperLib.Computability.isKRegular_iff_exists_submodule_fg.mpr ⟨N, hN, hmem, ?_⟩
     intro b hb d hd
     have hcomap : N ≤ N.comap (LinearMap.funLeft ℤ ℤ (fun n ↦ k * n + d)) := by
       refine Submodule.span_le.mpr ?_
@@ -855,7 +905,7 @@ theorem isRegularSequence_orderedSumCount {k : ℕ} [NeZero k]
       change (fun n ↦ seqOf (f, σ, c) (k * n + d)) ∈ N
       let df : Fin k := ⟨d, hd⟩
       let S : Finset (Fin (m + 1) → Fin k) :=
-        Finset.univ.filter fun r ↦ ((∑ j : Fin (m + 1), (r j).1) + c.1) % k = df.1
+        Finset.univ.filter fun r ↦ ((∑ j : Fin (m + 1), (r j).val) + c.val) % k = df.val
       have hdecomp : (fun n ↦ seqOf (f, σ, c) (k * n + d)) =
           ∑ r ∈ S, seqOf (nextF f r, nextSigma σ r, nextCarry hk_pos c r) := by
         ext n
@@ -866,7 +916,40 @@ theorem isRegularSequence_orderedSumCount {k : ℕ} [NeZero k]
       exact N.sum_mem fun r _ ↦ Submodule.subset_span (Set.mem_range_self _)
     exact hcomap hb
 
+/-- For any `k`-automatic sequence `x : ℕ → A` (`[NeZero k]`) and any word `w : List A`, the
+sequence `n ↦ (orderedSumCount x w n : ℤ)` counting strictly increasing subword occurrences of `w`
+in `x` whose indices sum to `n` is `k`-regular over `ℤ`. -/
+theorem isRegularSequence_orderedSumCount {k : ℕ} [NeZero k]
+    {A : Type*} [DecidableEq A] {x : ℕ → A} (hx : IsAutomatic k x) (w : List A) :
+    IsRegularSequence k ℤ fun n ↦ (orderedSumCount x w n : ℤ) :=
+  isKRegular_orderedSumCount_aux hx w
+
 end SubwordSumCounting
+
+end Computability
+
+section CanonicalSubwordSumCounting
+
+open Computability (orderedSumCount isRegularSequence_orderedSumCount)
+open TauCeti
+
+namespace PaperLib.Computability
+
+/-- For any `k`-automatic sequence `x : ℕ → A` (`[NeZero k]`) and any word `w : List A`, the
+sequence `n ↦ (orderedSumCount x w n : ℤ)` counting strictly increasing subword occurrences of `w`
+in `x` whose indices sum to `n` is `(ℤ, k)`-regular. -/
+theorem isKRegular_orderedSumCount {k : ℕ} [NeZero k]
+    {A : Type*} [DecidableEq A] {x : ℕ → A} (hx : IsAutomatic k x) (w : List A) :
+    IsKRegular ℤ k fun n ↦ (orderedSumCount x w n : ℤ) :=
+  isRegularSequence_orderedSumCount hx w
+
+end PaperLib.Computability
+
+end CanonicalSubwordSumCounting
+
+namespace Computability
+
+open TauCeti
 
 /-! ### Witness theorems under standard Lean axioms -/
 
@@ -882,7 +965,7 @@ theorem exists_regularLinearRep_natCast_dim_two {k : ℕ} [NeZero k] (hk : 2 ≤
   let rep : RegularLinearRep k R 2 :=
     { leftVec := fun i ↦ if i = 0 then 1 else 0
       mat := fun r ↦ Matrix.of fun i j : Fin 2 ↦
-        if i = 0 then (if j = 0 then (k : R) else (r.1 : R))
+        if i = 0 then (if j = 0 then (k : R) else (r.val : R))
         else if j = 1 then 1 else 0
       rightVec := fun i ↦ if i = 1 then 1 else 0 }
   have hfixed : rep.mat 0 *ᵥ rep.rightVec = rep.rightVec := by
@@ -899,18 +982,18 @@ theorem exists_regularLinearRep_natCast_dim_two {k : ℕ} [NeZero k] (hk : 2 ≤
         fin_cases i <;> simp [rep]
       · have hlt : n / k < n := Nat.div_lt_self (Nat.pos_of_ne_zero hn) (by omega)
         let r : Fin k := ⟨n % k, Nat.mod_lt n (by omega)⟩
-        have hdig : Nat.digits k n = r.1 :: Nat.digits k (n / k) :=
+        have hdig : Nat.digits k n = r.val :: Nat.digits k (n / k) :=
           Nat.digits_def' (by omega) (Nat.pos_of_ne_zero hn)
-        have hr_ofNat : Fin.ofNat k r.1 = r := Fin.ext (Nat.mod_eq_of_lt r.2)
+        have hr_ofNat : Fin.ofNat k r.val = r := Fin.ext (Nat.mod_eq_of_lt r.isLt)
         rw [hdig, List.map_cons, hr_ofNat, RegularLinearRep.evalMat_cons, ← Matrix.mulVec_mulVec,
           ih (n / k) hlt]
         ext i
         fin_cases i
         · simp only [rep, Matrix.mulVec_apply_eq_sum, Fin.sum_univ_two, Matrix.of_apply,
             ↓reduceIte, Fin.isValue, Fin.reduceEq, mul_one]
-          have hdivmod : k * (n / k) + r.1 = n := Nat.div_add_mod n k
-          calc (k : R) * ((n / k : ℕ) : R) + (r.1 : R)
-              = ((k * (n / k) + r.1 : ℕ) : R) := by push_cast; rfl
+          have hdivmod : k * (n / k) + r.val = n := Nat.div_add_mod n k
+          calc (k : R) * ((n / k : ℕ) : R) + (r.val : R)
+              = ((k * (n / k) + r.val : ℕ) : R) := by push_cast; rfl
             _ = (n : R) := by rw [hdivmod]
         · simp [rep, Matrix.mulVec_apply_eq_sum, Fin.sum_univ_two]
   refine ⟨rep, fun n ↦ ?_, hfixed⟩

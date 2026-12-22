@@ -53,17 +53,17 @@ and model predictive control, extending `Dynamics.IsDiscreteISSOn`,
 Following J. B. Rawlings, D. Q. Mayne, and M. Diehl (*Model Predictive Control: Theory,
 Computation, and Design*, 2nd ed., 2017, Proposition 2.16) and D. Limon et al. (*Nonlinear Model
 Predictive Control*, LNCIS 384, Springer, 2009, 1--26):
-- `\label{subsec:ctrl-iss-power-bounds}`, `\label{prop:ctrl-iss-rmd-upper-bound}`:
+-:
   `PaperLib.Dynamics.pow_upper_bound_of_local_and_bddAbove`,
   `PaperLib.Dynamics.exists_pow_upper_bound_of_local_and_bddAbove`.
-- `\label{subsec:ctrl-iss-criteria}`, `\label{prop:ctrl-iss-zero-disturbance}`,
-  `\label{cor:ctrl-iss-pow-criterion}`:
+-
+:
   `PaperLib.Dynamics.IsDiscreteISSLyapunovOn.isRobustPositiveInvariantSet`,
   `PaperLib.Dynamics.IsDiscreteISSOn.tendsto_norm_zero_of_zero_disturbance`,
   `PaperLib.Dynamics.IsDiscreteISSOn.tendsto_zero_of_zero_disturbance`,
   `PaperLib.Dynamics.isDiscreteISSLyapunovOn_of_pow_bounds`,
   `PaperLib.Dynamics.isDiscreteISSOn_of_pow_bounds`.
-- `\label{subsec:ctrl-iss-witnesses}`, `\label{prop:ctrl-iss-witnesses}`:
+-:
   `PaperLib.Dynamics.planarNonlinearISSStep`,
   `PaperLib.Dynamics.not_isLinearMap_planarNonlinearISSStep_zero`,
   `PaperLib.Dynamics.isRobustPositiveInvariantSet_planarNonlinearISSStep`,
@@ -72,6 +72,11 @@ Predictive Control*, LNCIS 384, Springer, 2009, 1--26):
   `PaperLib.Dynamics.exists_nonlinear_isDiscreteISSLyapunovOn_fin_two`,
   `PaperLib.Dynamics.not_isDiscreteISSOn_fst`,
   `PaperLib.Dynamics.exists_isRobustPositiveInvariantSet_not_isDiscreteISSOn`.
+
+## References
+
+* Antoine P. Leeman, Johannes Köhler, Melanie N. Zeilinger, *Guaranteed Robust Nonlinear MPC via
+  Disturbance Feedback*, arXiv:2509.18760 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

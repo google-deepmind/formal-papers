@@ -1,6 +1,5 @@
 module
 
-public import PaperLib.GroupTheory.Geometric.WreathProduct.Amenability
 public import PaperLib.GroupTheory.Geometric.WreathProduct.Base
 public import PaperLib.GroupTheory.Geometric.WreathProduct.Basic
 public import PaperLib.GroupTheory.Geometric.WreathProduct.ICC
@@ -199,7 +198,7 @@ theorem coeff_centerFcCenterAlgHom_of_notMem
     coeff_mapDomain, Subgroup.coe_subtype]
   refine Finsupp.mapDomain_of_notMem_range _ g ?_
   rintro ⟨h, rfl⟩
-  exact hg h.2
+  exact hg h.property
 
 /-- The canonical `R`-algebra homomorphism `centerFcCenterAlgHom R A G` is injective. -/
 theorem centerFcCenterAlgHom_injective :
@@ -207,7 +206,7 @@ theorem centerFcCenterAlgHom_injective :
   intro f₁ f₂ h
   ext ⟨g, hg⟩ : 2
   apply Subtype.ext
-  have hc := congrArg (fun x : MonoidAlgebra A G ↦ x.coeff (⟨g, hg⟩ : Group.fcCenter G).1) h
+  have hc := congrArg (fun x : MonoidAlgebra A G ↦ x.coeff (⟨g, hg⟩ : Group.fcCenter G).val) h
   rw [coeff_centerFcCenterAlgHom_coe, coeff_centerFcCenterAlgHom_coe] at hc
   exact hc
 
@@ -259,20 +258,21 @@ private noncomputable def liftToCenterFcCenter {f : MonoidAlgebra A G}
     (hf : f ∈ Subalgebra.center R (MonoidAlgebra A G)) :
     MonoidAlgebra (Subalgebra.center R A) (Group.fcCenter G) :=
   ∑ g ∈ f.coeff.support.attach,
-    single ⟨g.1, support_subset_fcCenter_of_mem_center hf g.2⟩
-      ⟨f.coeff g.1, coeff_mem_center_of_mem_center hf g.1⟩
+    single ⟨g.val, support_subset_fcCenter_of_mem_center hf g.property⟩
+      ⟨f.coeff g.val, coeff_mem_center_of_mem_center hf g.val⟩
 
 private theorem coeff_liftToCenterFcCenter {f : MonoidAlgebra A G}
     (hf : f ∈ Subalgebra.center R (MonoidAlgebra A G)) (h : Group.fcCenter G) :
     (liftToCenterFcCenter hf).coeff h =
       ⟨f.coeff (h : G), coeff_mem_center_of_mem_center hf h⟩ := by
   classical
-  rw [liftToCenterFcCenter, coeff_sum, Finset.sum_apply']
+  rw [liftToCenterFcCenter, coeff_sum, sum_apply]
   by_cases hmem : (h : G) ∈ f.coeff.support
-  · rw [Finset.sum_eq_single ⟨h.1, hmem⟩]
+  · rw [Finset.sum_eq_single ⟨h.val, hmem⟩]
     · simp [coeff_single]
     · intro x _ hxh
-      have hne : (⟨x.1, support_subset_fcCenter_of_mem_center hf x.2⟩ : Group.fcCenter G) ≠ h :=
+      have hne : (⟨x.val, support_subset_fcCenter_of_mem_center hf x.property⟩ : Group.fcCenter G)
+          ≠ h :=
         fun heq ↦ hxh (Subtype.ext (congrArg (Subtype.val : Group.fcCenter G → G) heq))
       simp [coeff_single, hne]
     · intro hnot
@@ -282,8 +282,9 @@ private theorem coeff_liftToCenterFcCenter {f : MonoidAlgebra A G}
       ext
       exact hzero.symm
     · intro x _
-      have hne : (⟨x.1, support_subset_fcCenter_of_mem_center hf x.2⟩ : Group.fcCenter G) ≠ h :=
-        fun heq ↦ hmem (congrArg (Subtype.val : Group.fcCenter G → G) heq ▸ x.2)
+      have hne : (⟨x.val, support_subset_fcCenter_of_mem_center hf x.property⟩ : Group.fcCenter G)
+          ≠ h :=
+        fun heq ↦ hmem (congrArg (Subtype.val : Group.fcCenter G → G) heq ▸ x.property)
       simp [coeff_single, hne]
 
 /-- **Structural decomposition of the group-algebra center**:
@@ -304,7 +305,7 @@ theorem center_eq_map_conjFixedFcCenterSubalgebra :
   · ext g
     by_cases hg : g ∈ Group.fcCenter G
     · change (centerFcCenterAlgHom R A G (liftToCenterFcCenter hf)).coeff
-        (⟨g, hg⟩ : Group.fcCenter G).1 = f.coeff g
+        (⟨g, hg⟩ : Group.fcCenter G).val = f.coeff g
       rw [coeff_centerFcCenterAlgHom_coe, coeff_liftToCenterFcCenter]
     · rw [coeff_centerFcCenterAlgHom_of_notMem _ hg]
       by_contra hne
@@ -314,17 +315,17 @@ theorem center_eq_map_conjFixedFcCenterSubalgebra :
     rw [mem_center_iff]
     refine ⟨fun g ↦ ?_, fun x g ↦ ?_⟩
     · by_cases hg : g ∈ Group.fcCenter G
-      · change (centerFcCenterAlgHom R A G u).coeff (⟨g, hg⟩ : Group.fcCenter G).1 ∈ _
+      · change (centerFcCenterAlgHom R A G u).coeff (⟨g, hg⟩ : Group.fcCenter G).val ∈ _
         rw [coeff_centerFcCenterAlgHom_coe]
-        exact (u.coeff ⟨g, hg⟩).2
+        exact (u.coeff ⟨g, hg⟩).property
       · rw [coeff_centerFcCenterAlgHom_of_notMem _ hg]
         exact Subalgebra.zero_mem _
     · by_cases hg : g ∈ Group.fcCenter G
       · have hxg : x * g * x⁻¹ ∈ Group.fcCenter G :=
           (Group.fcCenter_normal G).conj_mem g hg x
         have hconj : (⟨x * g * x⁻¹, hxg⟩ : Group.fcCenter G) = MulAut.conjNormal x ⟨g, hg⟩ := rfl
-        change (centerFcCenterAlgHom R A G u).coeff (⟨x * g * x⁻¹, hxg⟩ : Group.fcCenter G).1 =
-          (centerFcCenterAlgHom R A G u).coeff (⟨g, hg⟩ : Group.fcCenter G).1
+        change (centerFcCenterAlgHom R A G u).coeff (⟨x * g * x⁻¹, hxg⟩ : Group.fcCenter G).val =
+          (centerFcCenterAlgHom R A G u).coeff (⟨g, hg⟩ : Group.fcCenter G).val
         rw [coeff_centerFcCenterAlgHom_coe, coeff_centerFcCenterAlgHom_coe, hconj, hu x ⟨g, hg⟩]
       · have hxg : x * g * x⁻¹ ∉ Group.fcCenter G := by
           intro hmem
@@ -372,7 +373,7 @@ theorem coeff_conjClassSum_of_mem {g₀ g : G} (hg₀ : g₀ ∈ Group.fcCenter 
   classical
   have hmem : g ∈ (Group.mem_fcCenter_iff.1 hg₀).toFinset :=
     (Group.mem_fcCenter_iff.1 hg₀).mem_toFinset.2 hg
-  rw [conjClassSum_def, coeff_sum, Finset.sum_apply', Finset.sum_eq_single g]
+  rw [conjClassSum_def, coeff_sum, sum_apply, Finset.sum_eq_single g]
   · simp [coeff_single]
   · intro c _ hcg
     simp [coeff_single, Finsupp.single_eq_of_ne' hcg]
@@ -388,7 +389,7 @@ theorem coeff_conjClassSum_of_notMem {g₀ g : G} (hg₀ : g₀ ∈ Group.fcCent
   classical
   have hnot : g ∉ (Group.mem_fcCenter_iff.1 hg₀).toFinset :=
     (Group.mem_fcCenter_iff.1 hg₀).mem_toFinset.not.2 hg
-  rw [conjClassSum_def, coeff_sum, Finset.sum_apply']
+  rw [conjClassSum_def, coeff_sum, sum_apply]
   refine Finset.sum_eq_zero fun c hc ↦ ?_
   have hcg : c ≠ g := fun h ↦ hnot (h ▸ hc)
   simp [coeff_single, Finsupp.single_eq_of_ne' hcg]
@@ -424,7 +425,7 @@ theorem conjClassSum_mem_center {g₀ : G} (hg₀ : g₀ ∈ Group.fcCenter G)
   refine ⟨fun g ↦ ?_, fun x g ↦ ?_⟩
   · by_cases hg : g ∈ conjugatesOf g₀
     · rw [coeff_conjClassSum_of_mem hg₀ z hg]
-      exact z.2
+      exact z.property
     · rw [coeff_conjClassSum_of_notMem hg₀ z hg]
       exact Subalgebra.zero_mem _
   · have hiff : x * g * x⁻¹ ∈ conjugatesOf g₀ ↔ g ∈ conjugatesOf g₀ := by
@@ -466,12 +467,8 @@ theorem of_monoidAlgebra {R A G : Type*} [CommSemiring R] [Semiring A] [Algebra 
         · exact hz
         · exact Subalgebra.zero_mem _
       · classical
-        have h1 : (1 : G) = x * g * x⁻¹ ↔ (1 : G) = g := by
-          refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-          · calc (1 : G) = x⁻¹ * 1 * x := by group
-              _ = x⁻¹ * (x * g * x⁻¹) * x := by rw [← h]
-              _ = g := by group
-          · rw [← h]; group
+        have h1 : x * g * x⁻¹ = (1 : G) ↔ g = 1 := by
+          rw [mul_inv_eq_one, mul_eq_left]
         simp only [MonoidAlgebra.coeff_single, Finsupp.single_apply, h1]
     obtain ⟨r, hr⟩ := Algebra.mem_bot.1 (Algebra.IsCentral.out hmem)
     refine Algebra.mem_bot.2 ⟨r, ?_⟩

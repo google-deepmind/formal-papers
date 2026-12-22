@@ -37,6 +37,11 @@ quotient algebras, and the First Isomorphism Theorem.
 - `QuotientRL` & First Isomorphism Theorem: `QuotientRL.instCommResiduatedLattice`,
   `QuotientRL.instBoundedOrder`, `QuotientRL.instIsIntegralResiduated`, `QuotientRL.mkRLHom`,
   `QuotientRL.liftRLHom`, `RLHom.range`, `RLHom.quotientKerIsoRange`.
+
+## References
+
+* Jiang Yang, Pengfei He, Juntao Wang, *On profiniteness and Hausdorffness of topological
+  residuated lattices*, arXiv:2302.11333 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -563,7 +568,7 @@ variable {L : Type*} [CommResiduatedLattice L]
 /-- Every multiplicative `1`-filter on a commutative residuated lattice is normal. -/
 def toNormalRLFilter (F : RLFilter L) : NormalRLFilter L :=
   have hcomm : IsComm L := fun x y ↦ mul_comm x y
-  ⟨F.1, hcomm.isNormalRLFilter_of_isMultiplicativeOneFilter F.2⟩
+  ⟨F.val, hcomm.isNormalRLFilter_of_isMultiplicativeOneFilter F.property⟩
 
 lemma toNormalRLFilter_def (F : RLFilter L) : (F.toNormalRLFilter : Set L) = (F : Set L) := rfl
 

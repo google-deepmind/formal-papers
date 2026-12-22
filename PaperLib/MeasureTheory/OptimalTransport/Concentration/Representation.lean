@@ -253,18 +253,18 @@ private lemma exists_almostLipschitz_step {X Y : Type*}
   classical
   have hex_nat : ∀ x : X, ∃ k : ℕ, ∃ hk : k < m, f ⟨k, hk⟩ x = mval x := fun x ↦
     let ⟨j, _, hj⟩ := Finset.exists_mem_eq_inf' ⟨⟨0, hm⟩, Finset.mem_univ _⟩ (fun j ↦ f j x)
-    ⟨j.1, j.2, hj.symm⟩
+    ⟨j.val, j.isLt, hj.symm⟩
   let idx : X → Fin m := fun x ↦ ⟨Nat.find (hex_nat x), (Nat.find_spec (hex_nat x)).1⟩
   have hidx_eq : ∀ x, f (idx x) x = mval x := fun x ↦ (Nat.find_spec (hex_nat x)).2
   have hidx_meas : Measurable idx := measurable_to_countable' fun j : Fin m ↦ by
     rw [show idx ⁻¹' {j} = {x : X | f j x = mval x} ∩
-        ⋂ k ∈ {k : Fin m | k.1 < j.1}, {x : X | f k x ≠ mval x} by
+        ⋂ k ∈ {k : Fin m | k.val < j.val}, {x : X | f k x ≠ mval x} by
       ext x; simp only [mem_preimage, mem_singleton_iff, mem_inter_iff, mem_ofPred_eq, mem_iInter]
       refine ⟨fun h ↦ ⟨h ▸ hidx_eq x, fun k hk hfk ↦ ?_⟩, fun ⟨hfj, hlt⟩ ↦ Fin.ext ?_⟩
-      · have hle : Nat.find (hex_nat x) ≤ k.1 := Nat.find_min' (hex_nat x) ⟨k.2, hfk⟩
-        have hj : Nat.find (hex_nat x) = j.1 := congrArg Fin.val h; omega
+      · have hle : Nat.find (hex_nat x) ≤ k.val := Nat.find_min' (hex_nat x) ⟨k.isLt, hfk⟩
+        have hj : Nat.find (hex_nat x) = j.val := congrArg Fin.val h; omega
       · by_contra hne
-        exact hlt (idx x) (lt_of_le_of_ne (Nat.find_min' (hex_nat x) ⟨j.2, hfj⟩) hne)
+        exact hlt (idx x) (lt_of_le_of_ne (Nat.find_min' (hex_nat x) ⟨j.isLt, hfj⟩) hne)
           (hidx_eq x)]
     exact (measurableSet_eq_fun (hf_lip j).continuous.measurable hmval_meas).inter
       (MeasurableSet.biInter (to_countable _) fun k _ ↦
@@ -416,7 +416,7 @@ theorem exists_almostLipschitz_of_tendsto_obsEDist
     let s : Finset Y := insert y₀ ht_fin.toFinset
     have hs_pos : 0 < s.card := Finset.card_pos.mpr ⟨y₀, Finset.mem_insert_self y₀ _⟩
     let e := s.equivFin; let j₀ : Fin s.card := e ⟨y₀, Finset.mem_insert_self y₀ _⟩
-    let y : Fin s.card → Y := fun j ↦ (e.symm (Equiv.swap ⟨0, hs_pos⟩ j₀ j)).1
+    let y : Fin s.card → Y := fun j ↦ (e.symm (Equiv.swap ⟨0, hs_pos⟩ j₀ j)).val
     refine ⟨s.card, hs_pos, y, L, by simp [y, j₀], hL_comp.measurableSet, fun z hz ↦ ?_, by
       rw [← measure_add_measure_compl hL_comp.measurableSet] at hL_lt
       exact (ENNReal.add_lt_add_iff_left (measure_ne_top ν L)).mp hL_lt |>.le⟩

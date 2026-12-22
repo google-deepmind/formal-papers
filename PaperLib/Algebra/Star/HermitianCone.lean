@@ -74,6 +74,8 @@ real subspaces of real $*$-algebras.
 * J. W. Helton, I. Klep, and S. McCullough, *Free Convex Algebraic Geometry* (2013), Semidefinite
   Optimization and Convex Algebraic Geometry, MOS-SIAM Series on Optimization 13, 341--405,
   doi:10.1137/1.9781611972290.ch8.
+* Piotr Mizerka, Piotr W. Nowak, *On order units in the augmentation ideal*, arXiv:2301.07590
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

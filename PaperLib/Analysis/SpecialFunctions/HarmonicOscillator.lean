@@ -6,7 +6,9 @@ public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Basic
 
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Orthonormal
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Oscillator
-import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Schwartz
+import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Schwartz.Basic
+import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Schwartz.Complex
+import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Schwartz.Seminorm
 
 /-!
 # Scaled 1D Quantum Harmonic Oscillator Eigenfunctions

@@ -48,6 +48,11 @@ finite-state DFAs with an iterated-exponential state bound and existential witne
   `FirstOrder.Buchi.isPRecognizable_realize`,
   `FirstOrder.Buchi.exists_le_pow_iterate_of_realize_ex`: effective term and formula DFAs,
   iterated-exponential state bounds, and bounded existential witnesses.
+
+## References
+
+* Konstantin Kovalyov, *Axiomatization of Büchi arithmetic*, arXiv:2411.03043 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

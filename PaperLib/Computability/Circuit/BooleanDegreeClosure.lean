@@ -1,18 +1,14 @@
 module
 
-public import CslibFrontier.Foundations.BooleanAnalysis.LowDegree
-public import CslibFrontier.Foundations.BooleanAnalysis.MultilinearExtension
-public import CslibFrontier.Foundations.Data.BitString.Weight
 public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.Algebra.Field.ZMod
+public import Mathlib.Algebra.MvPolynomial.Degrees
 public import Mathlib.Algebra.MvPolynomial.Monad
 public import Mathlib.Data.Nat.Prime.Defs
+public import Mathlib.Data.Real.Basic
+public import Mathlib.RingTheory.MvPolynomial.Basic
 
-import CslibFrontier.Foundations.BooleanAnalysis.LowDegree.Choose
-import CslibFrontier.Foundations.BooleanAnalysis.LowDegree.Dimension
-import CslibFrontier.Foundations.Data.MvPolynomial.Degrees
 import Mathlib.Algebra.MvPolynomial.Basic
-import Mathlib.Algebra.MvPolynomial.Degrees
 import Mathlib.Algebra.MvPolynomial.Equiv
 import Mathlib.Algebra.MvPolynomial.Rename
 import Mathlib.Combinatorics.SetFamily.HarrisKleitman
@@ -32,7 +28,7 @@ Develops multilinear polynomial evaluation, Hamming-ball uniqueness, Reed–Mull
 and the Nie–Wang finite-degree Zariski closure bound on `{0, 1}^n`:
 
 1. **Multilinear representation and Hamming-ball uniqueness**: evaluation of multivariate
-   polynomials on `Cslib.BitString n`, canonical multilinearization without degree increase,
+   polynomials on `BitString n`, canonical multilinearization without degree increase,
    non-vanishing of low-degree polynomials on Hamming balls, and the `2^(n - d)` minimum-distance
    bound.
 2. **Finite-degree Zariski closure and the Nie–Wang theorem**: for any field `F`, degree bound `D`,
@@ -54,7 +50,7 @@ and the Nie–Wang finite-degree Zariski closure bound on `{0, 1}^n`:
 ## Main results
 
 * `PaperLib.BooleanCube.totalDegree_le_iff_evalBitString_mem_lowDegree`: exact degree
-  characterization of multilinear polynomials via `Cslib.BitString.lowDegree`.
+  characterization of multilinear polynomials via `lowDegree`.
 * `PaperLib.BooleanCube.not_vanish_on_hammingBall`: a nonzero function in `lowDegree K ι d` cannot
   vanish on any Hamming ball of radius `d`.
 * `PaperLib.BooleanCube.two_pow_le_card_ne_zero_mul`: Schwartz–Zippel / Reed–Muller minimum-distance
@@ -75,12 +71,163 @@ and the Nie–Wang finite-degree Zariski closure bound on `{0, 1}^n`:
 
 public section
 
-open Finset MvPolynomial Cslib Cslib.BitString
+open Finset MvPolynomial
 open scoped BigOperators
 
 namespace PaperLib
 
 namespace BooleanCube
+
+/-! ### Self-contained Boolean cube monomials and low-degree submodules -/
+
+section CubeBasics
+
+/-- An `n`-bit string `Fin n → Bool`. -/
+abbrev BitString (n : ℕ) : Type := Fin n → Bool
+
+/-- Embed a Boolean bit into a semiring `R` via `false ↦ 0`, `true ↦ 1`. -/
+@[expose]
+def bitVal (R : Type*) [Semiring R] : Bool → R
+  | false => 0
+  | true => 1
+
+/-- Embed a Boolean vector `x : ι → Bool` into `ι → R` via `bitVal`. -/
+@[expose]
+def bitPoint {ι R : Type*} [Semiring R] (x : ι → Bool) : ι → R :=
+  fun i ↦ bitVal R (x i)
+
+/-- Hamming weight of a Boolean vector `x : ι → Bool`. -/
+@[expose]
+def weight {ι : Type*} [Fintype ι] (x : ι → Bool) : ℕ :=
+  #(univ.filter fun i ↦ x i = true)
+
+/-- Boolean cube monomial indicator `∏_{i ∈ S} x_i` valued in `R`. -/
+@[expose]
+def cubeMonomial (R : Type*) [CommSemiring R] {ι : Type*} (S : Finset ι) (x : ι → Bool) : R :=
+  if ∀ i ∈ S, x i = true then 1 else 0
+
+private theorem cubeMonomial_apply (R : Type*) [CommSemiring R] {ι : Type*} (S : Finset ι)
+    (x : ι → Bool) : cubeMonomial R S x = if ∀ i ∈ S, x i = true then 1 else 0 := rfl
+
+private theorem cubeMonomial_empty (R : Type*) [CommSemiring R] {ι : Type*} (x : ι → Bool) :
+    cubeMonomial R (∅ : Finset ι) x = 1 := by
+  simp [cubeMonomial]
+
+private theorem cubeMonomial_mul (R : Type*) [CommSemiring R] {ι : Type*} [DecidableEq ι]
+    (S T : Finset ι) :
+    cubeMonomial R S * cubeMonomial R T = cubeMonomial R (S ∪ T) := by
+  funext x
+  simp only [Pi.mul_apply, cubeMonomial]
+  by_cases hS : ∀ i ∈ S, x i = true <;> by_cases hT : ∀ i ∈ T, x i = true
+  · have hST : ∀ i ∈ S ∪ T, x i = true := fun i hi ↦ (mem_union.mp hi).elim (hS i) (hT i)
+    rw [ite_eq_left hS, ite_eq_left hT, ite_eq_left hST, mul_one]
+  · have hST : ¬ ∀ i ∈ S ∪ T, x i = true := fun h ↦ hT fun i hi ↦ h i (mem_union_right S hi)
+    rw [ite_eq_left hS, ite_eq_right hT, ite_eq_right hST, mul_zero]
+  · have hST : ¬ ∀ i ∈ S ∪ T, x i = true := fun h ↦ hS fun i hi ↦ h i (mem_union_left T hi)
+    rw [ite_eq_right hS, ite_eq_left hT, ite_eq_right hST, zero_mul]
+  · have hST : ¬ ∀ i ∈ S ∪ T, x i = true := fun h ↦ hS fun i hi ↦ h i (mem_union_left T hi)
+    rw [ite_eq_right hS, ite_eq_right hT, ite_eq_right hST, zero_mul]
+
+/-- Submodule of Boolean cube functions `(ι → Bool) → R` spanned by monomials of degree `≤ D`. -/
+def lowDegree (R : Type*) [CommSemiring R] (ι : Type*) (D : ℕ) :
+    Submodule R ((ι → Bool) → R) :=
+  Submodule.span R (cubeMonomial R '' {S : Finset ι | #S ≤ D})
+
+private theorem monomial_mem_lowDegree {R : Type*} [CommSemiring R] {ι : Type*} {D : ℕ}
+    {S : Finset ι} (hS : #S ≤ D) : cubeMonomial R S ∈ lowDegree R ι D :=
+  Submodule.subset_span ⟨S, hS, rfl⟩
+
+private theorem lowDegree_mono {R : Type*} [CommSemiring R] {ι : Type*} {D₁ D₂ : ℕ}
+    (hD : D₁ ≤ D₂) : lowDegree R ι D₁ ≤ lowDegree R ι D₂ :=
+  Submodule.span_mono fun _ ⟨S, hS, hf⟩ ↦ ⟨S, hS.trans hD, hf⟩
+
+private theorem totalDegree_X_le {ι R : Type*} [CommSemiring R] (i : ι) :
+    (X i : MvPolynomial ι R).totalDegree ≤ 1 := by
+  rcases subsingleton_or_nontrivial R with _ | _
+  · simp [Subsingleton.elim (X i : MvPolynomial ι R) 0]
+  · exact (totalDegree_X i).le
+
+private theorem lowDegree_eq_map_restrictTotalDegree {ι R : Type*} [CommRing R] (D : ℕ) :
+    lowDegree R ι D =
+      (MvPolynomial.restrictTotalDegree ι R D).map
+        (MvPolynomial.aeval (fun i (y : ι → Bool) ↦ bitVal R (y i))).toLinearMap := by
+  classical
+  apply le_antisymm
+  · rw [lowDegree, Submodule.span_le]
+    rintro _ ⟨S, hS, rfl⟩
+    refine ⟨∏ i ∈ S, X i, (MvPolynomial.mem_restrictTotalDegree _ _ _).mpr ?_, ?_⟩
+    · refine (totalDegree_finsetProd S _).trans ?_
+      calc ∑ i ∈ S, (X i : MvPolynomial ι R).totalDegree
+          ≤ ∑ _i ∈ S, 1 := sum_le_sum fun i _ ↦ totalDegree_X_le i
+        _ = #S := by simp
+        _ ≤ D := hS
+    · ext x
+      simp only [AlgHom.toLinearMap_apply, map_prod, aeval_X, Finset.prod_apply, cubeMonomial]
+      by_cases h : ∀ i ∈ S, x i = true
+      · rw [ite_eq_left h]; exact prod_eq_one fun i hi ↦ by simp [h i hi, bitVal]
+      · rw [ite_eq_right h]
+        push Not at h
+        obtain ⟨i, hiS, hxi⟩ := h
+        have hxf : x i = false := Bool.eq_false_iff.mpr hxi
+        exact prod_eq_zero hiS (by simp [hxf, bitVal])
+  · rintro _ ⟨P, hP, rfl⟩
+    have hPD : P.totalDegree ≤ D := (MvPolynomial.mem_restrictTotalDegree _ _ _).mp hP
+    rw [P.as_sum]
+    simp only [AlgHom.toLinearMap_apply, map_sum]
+    refine Submodule.sum_mem _ fun d hd ↦ ?_
+    have hcard : #d.support ≤ D := by
+      calc #d.support = ∑ _i ∈ d.support, 1 := by simp
+        _ ≤ ∑ i ∈ d.support, d i :=
+            sum_le_sum fun i hi ↦ Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hi)
+        _ ≤ P.totalDegree := Finset.le_sup (f := fun s : ι →₀ ℕ ↦ s.sum fun _ e ↦ e) hd
+        _ ≤ D := hPD
+    have hterm : MvPolynomial.aeval (fun i (y : ι → Bool) ↦ bitVal R (y i))
+        (MvPolynomial.monomial d (P.coeff d)) = P.coeff d • cubeMonomial R d.support := by
+      ext x
+      rw [show MvPolynomial.monomial d (P.coeff d) = C (P.coeff d) * MvPolynomial.monomial d 1 by
+        rw [C_mul_monomial, mul_one]]
+      simp only [map_mul, aeval_C, Pi.mul_apply, Algebra.algebraMap_eq_smul_one, Pi.smul_apply,
+        Pi.one_apply, smul_eq_mul, mul_one, aeval_monomial, map_one, one_mul, Finsupp.prod,
+        Finset.prod_apply, Pi.pow_apply, cubeMonomial]
+      congr 1
+      by_cases h : ∀ i ∈ d.support, x i = true
+      · rw [ite_eq_left h]; exact prod_eq_one fun i hi ↦ by simp [h i hi, bitVal]
+      · rw [ite_eq_right h]
+        push Not at h
+        obtain ⟨i, hid, hxi⟩ := h
+        have hxf : x i = false := Bool.eq_false_iff.mpr hxi
+        have hdi : d i ≠ 0 := Finsupp.mem_support_iff.mp hid
+        exact prod_eq_zero hid (by simp [hxf, bitVal, zero_pow hdi])
+    rw [hterm]
+    exact Submodule.smul_mem _ _ (monomial_mem_lowDegree hcard)
+
+private theorem linearIndependent_monomial {K : Type*} [Field K] {ι : Type*} :
+    LinearIndependent K (cubeMonomial K (ι := ι)) := by
+  classical
+  rw [linearIndependent_iff']
+  intro s c hsum
+  have hzero : ∀ m : ℕ, ∀ S ∈ s, #S = m → c S = 0 := by
+    intro m
+    induction m using Nat.strong_induction_on with
+    | ind m ih =>
+      intro S hSs hSm
+      let xS : ι → Bool := fun i ↦ decide (i ∈ S)
+      have hx0 : (∑ T ∈ s, c T • cubeMonomial K T) xS = 0 := by rw [hsum]; rfl
+      simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, cubeMonomial_apply, xS,
+        decide_eq_true_eq] at hx0
+      rw [sum_eq_single S] at hx0
+      · simpa using hx0
+      · intro T hTs hne
+        by_cases hTS : T ⊆ S
+        · have hlt : #T < m := hSm ▸ card_lt_card (Finset.ssubset_iff_subset_ne.mpr ⟨hTS, hne⟩)
+          rw [ih #T hlt T hTs rfl, zero_mul]
+        · have hnot : ¬ ∀ i ∈ T, i ∈ S := fun h ↦ hTS h
+          simp [hnot]
+      · intro habs; exact absurd hSs habs
+  intro S hSs
+  exact hzero #S S hSs rfl
+
+end CubeBasics
 
 /-! ### Evaluation and multilinearization on the Boolean cube -/
 
@@ -151,7 +298,8 @@ theorem evalBitString_prod {α : Type*} (s : Finset α) (f : α → MvPolynomial
 
 theorem evalBitString_rename {κ : Type*} (f : ι → κ) (P : MvPolynomial ι R) (x : κ → Bool) :
     evalBitString (MvPolynomial.rename f P) x = evalBitString P (x ∘ f) := by
-  simp [evalBitString, MvPolynomial.eval_rename, bitPoint, Function.comp_def]
+  simp only [evalBitString, MvPolynomial.eval_rename, bitPoint, Function.comp_def]
+  rfl
 
 theorem evalBitString_map {S : Type*} [CommRing S] (φ : R →+* S) (P : MvPolynomial ι R)
     (x : ι → Bool) :
@@ -166,11 +314,11 @@ theorem evalBitString_map {S : Type*} [CommRing S] (φ : R →+* S) (P : MvPolyn
 
 theorem evalBitString_bind₁ {κ : Type*} (g : ι → MvPolynomial κ R) (P : MvPolynomial ι R)
     (x : κ → Bool) :
-    evalBitString (MvPolynomial.bind₁ g P) x =
+    evalBitString (MvPolynomial.aeval g P) x =
       MvPolynomial.eval (fun i ↦ evalBitString (g i) x) P := by
-  change eval (bitPoint x) (bind₁ g P) = eval (fun i ↦ eval (bitPoint x) (g i)) P
+  change eval (bitPoint x) (aeval g P) = eval (fun i ↦ eval (bitPoint x) (g i)) P
   simp only [← coe_aeval_eq_eval]
-  exact MvPolynomial.aeval_bind₁ (bitPoint x) g P
+  exact MvPolynomial.comp_aeval_apply g (aeval (bitPoint x)) P
 
 /-- Evaluating a polynomial of total degree at most `D` on `{0, 1}^ι` yields a function in
 `Cslib.BitString.lowDegree R ι D`. -/
@@ -195,9 +343,9 @@ noncomputable def cubeMonomialPoly (S : Finset ι) : MvPolynomial ι R :=
 @[simp]
 theorem evalBitString_cubeMonomialPoly (S : Finset ι) (x : ι → Bool) :
     evalBitString (cubeMonomialPoly S : MvPolynomial ι R) x =
-      Cslib.BitString.monomial R S x := by
+      cubeMonomial R S x := by
   classical
-  rw [cubeMonomialPoly, evalBitString_prod, Cslib.BitString.monomial_apply]
+  rw [cubeMonomialPoly, evalBitString_prod, cubeMonomial_apply]
   split_ifs with h
   · exact prod_eq_one fun i hi ↦ by simp [h i hi, bitVal]
   · push Not at h
@@ -270,7 +418,7 @@ theorem evalBitString_multilinearize (P : MvPolynomial ι R) (x : ι → Bool) :
   rw [show MvPolynomial.monomial d (P.coeff d) = C (P.coeff d) * MvPolynomial.monomial d 1 by
     rw [C_mul_monomial, mul_one]]
   simp only [evalBitString_mul, evalBitString_C, evalBitString_cubeMonomialPoly,
-    Cslib.BitString.monomial_apply]
+    cubeMonomial_apply]
   congr 1
   rw [evalBitString, eval_monomial, one_mul, Finsupp.prod]
   split_ifs with h
@@ -367,7 +515,7 @@ theorem multilinear_eq_zero_of_evalBitString_eq_zero {K : Type*} [Field K]
       have hx := heval xS
       rw [hexp, evalBitString_sum] at hx
       simp only [evalBitString_mul, evalBitString_C, evalBitString_cubeMonomialPoly,
-        Cslib.BitString.monomial_apply, xS, decide_eq_true_eq] at hx
+        cubeMonomial_apply, xS, decide_eq_true_eq] at hx
       rw [sum_eq_single S] at hx
       · simpa using hx
       · intro T hT hne
@@ -423,19 +571,23 @@ theorem comp_xor_mem_lowDegree {d : ℕ} {f : (ι → Bool) → K}
   classical
   rcases exists_multilinear_poly_of_mem_lowDegree hf with ⟨Q, _, hQd, hQeq⟩
   let g : ι → MvPolynomial ι K := fun i ↦ if c i then 1 - X i else X i
-  let Q' : MvPolynomial ι K := MvPolynomial.bind₁ g Q
+  let Q' : MvPolynomial ι K := MvPolynomial.aeval g Q
   have hg_deg : ∀ i : ι, (g i).totalDegree ≤ 1 := by
     intro i
     simp only [g]
     split_ifs
     · rw [sub_eq_add_neg]
       refine (totalDegree_add _ _).trans (max_le (by simp) ?_)
-      rw [totalDegree_neg]; exact totalDegree_X_le i
+      have hneg : (-X i : MvPolynomial ι K).totalDegree ≤ (X i : MvPolynomial ι K).totalDegree := by
+        rw [neg_eq_neg_one_mul, ← C_1, ← map_neg]
+        exact (totalDegree_mul _ _).trans (by rw [totalDegree_C, zero_add])
+      exact hneg.trans (totalDegree_X_le i)
     · exact totalDegree_X_le i
   have hQ'_eq : Q' = ∑ s ∈ Q.support, C (Q.coeff s) * ∏ i ∈ s.support, g i ^ s i := by
-    change bind₁ g Q = _
+    change aeval g Q = _
     conv_lhs => rw [Q.as_sum, map_sum]
-    exact sum_congr rfl fun s _ ↦ bind₁_monomial g s (Q.coeff s)
+    refine sum_congr rfl fun s _ ↦ ?_
+    rw [aeval_monomial, algebraMap_eq, Finsupp.prod]
   have hQ'_deg' : Q'.totalDegree ≤ d := by
     rw [hQ'_eq]
     refine ((totalDegree_finsetSum _ _).trans (Finset.sup_le fun s hs ↦ ?_)).trans hQd
@@ -466,7 +618,7 @@ theorem eq_zero_of_mem_lowDegree_of_vanish_weight_le {d : ℕ} {f : (ι → Bool
     f = 0 := by
   classical
   have hspan : lowDegree K ι d =
-      Submodule.span K ((Cslib.BitString.monomial K) ''
+      Submodule.span K ((cubeMonomial K) ''
         (↑(univ.filter (fun S : Finset ι ↦ #S ≤ d)) : Set (Finset ι))) := by
     rw [lowDegree]; congr 1; ext g; simp
   rw [hspan, Submodule.mem_span_image_finset_iff_exists_fun] at hf
@@ -481,10 +633,10 @@ theorem eq_zero_of_mem_lowDegree_of_vanish_weight_le {d : ℕ} {f : (ι → Bool
       let xS : ι → Bool := fun i ↦ decide (i ∈ S)
       have hwx : weight xS = #S := by simp [weight, xS]
       have hx0 : (∑ T : univ.filter (fun T : Finset ι ↦ #T ≤ d),
-          c T • Cslib.BitString.monomial K (T : Finset ι)) xS = 0 :=
+          c T • cubeMonomial K (T : Finset ι)) xS = 0 :=
         hvan xS (hwx ▸ hSd)
       simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
-        Cslib.BitString.monomial_apply, xS, decide_eq_true_eq] at hx0
+        cubeMonomial_apply, xS, decide_eq_true_eq] at hx0
       rw [sum_eq_single ⟨S, hS⟩] at hx0
       · simpa using hx0
       · rintro ⟨T, hT⟩ _ hne
@@ -497,7 +649,7 @@ theorem eq_zero_of_mem_lowDegree_of_vanish_weight_le {d : ℕ} {f : (ι → Bool
       · intro hmem; exact absurd (mem_univ _) hmem
   ext x
   simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply]
-  exact sum_eq_zero fun T _ ↦ by rw [hc0 #T.1 T.1 T.2 rfl, zero_mul]
+  exact sum_eq_zero fun T _ ↦ by rw [hc0 #T.val T.val T.property rfl, zero_mul]
 
 /-- **Non-vanishing on Hamming balls** (Kopparty–Srinivasan, Lemma 3.3): a nonzero function in
 `lowDegree K ι d` cannot vanish at every point of a Hamming ball of radius `d` around any center
@@ -551,15 +703,15 @@ theorem two_pow_le_card_ne_zero_mul :
       simpa using Nat.mul_le_mul hcard hd1
   | n + 1, 0, f, _, hf, hne => by
       have hspan : lowDegree K (Fin (n + 1)) 0 =
-          Submodule.span K {Cslib.BitString.monomial K (∅ : Finset (Fin (n + 1)))} := by
+          Submodule.span K {cubeMonomial K (∅ : Finset (Fin (n + 1)))} := by
         rw [lowDegree]; congr 1; ext g; simp
       rw [hspan, Submodule.mem_span_singleton] at hf
       rcases hf with ⟨c, rfl⟩
       have hc : c ≠ 0 := fun hc0 ↦ hne (by simp [hc0])
       have hall : univ.filter (fun x : BitString (n + 1) ↦
-          (c • Cslib.BitString.monomial K (∅ : Finset (Fin (n + 1)))) x ≠ 0) = univ := by
+          (c • cubeMonomial K (∅ : Finset (Fin (n + 1)))) x ≠ 0) = univ := by
         ext x
-        simp [Cslib.BitString.monomial_empty, hc]
+        simp [cubeMonomial_empty, hc]
       rw [hall, card_univ, Fintype.card_pi, prod_const, Fintype.card_bool]
       simp [Fintype.card_fin]
   | n + 1, d + 1, f, _, hf, hne => by
@@ -570,7 +722,7 @@ theorem two_pow_le_card_ne_zero_mul :
       have hdecomp : ∃ g0 ∈ lowDegree K (Fin n) (d + 1), ∃ g1 ∈ lowDegree K (Fin n) d,
           g0 = f0 ∧ g1 = f1 := by
         have hspan : lowDegree K (Fin (n + 1)) (d + 1) =
-            Submodule.span K ((Cslib.BitString.monomial K) ''
+            Submodule.span K ((cubeMonomial K) ''
               (↑(univ.filter (fun S : Finset (Fin (n + 1)) ↦ #S ≤ d + 1)) :
                 Set (Finset (Fin (n + 1))))) := by
           rw [lowDegree]; congr 1; ext g; simp
@@ -579,24 +731,24 @@ theorem two_pow_le_card_ne_zero_mul :
         let tailSet : Finset (Fin (n + 1)) → Finset (Fin n) :=
           fun S ↦ univ.filter (fun j : Fin n ↦ j.succ ∈ S)
         have hmon_false : ∀ S : Finset (Fin (n + 1)), ∀ x : BitString n,
-            Cslib.BitString.monomial K S (Fin.cons false x) =
-              if (0 : Fin (n + 1)) ∈ S then 0 else Cslib.BitString.monomial K (tailSet S) x := by
+            cubeMonomial K S (Fin.cons false x) =
+              if (0 : Fin (n + 1)) ∈ S then 0 else cubeMonomial K (tailSet S) x := by
           intro S x
           by_cases h0S : (0 : Fin (n + 1)) ∈ S
           · have hn : ¬(∀ i ∈ S, (Fin.cons false x : BitString (n + 1)) i = true) :=
               fun h ↦ Bool.false_ne_true (h 0 h0S)
-            simp [h0S, Cslib.BitString.monomial_apply, hn]
-          · simp only [h0S, ↓reduceIte, Cslib.BitString.monomial_apply]
+            simp [h0S, cubeMonomial_apply, hn]
+          · simp only [h0S, ↓reduceIte, cubeMonomial_apply]
             congr 1
             exact propext ⟨fun h j hj ↦ by
                 have := h j.succ (by simpa [tailSet] using hj); simpa using this,
               fun h i hi ↦ Fin.cases (fun hi0 ↦ absurd hi0 h0S)
                 (fun j hj ↦ by simpa using h j (by simp [tailSet, hj])) i hi⟩
         have hmon_true : ∀ S : Finset (Fin (n + 1)), ∀ x : BitString n,
-            Cslib.BitString.monomial K S (Fin.cons true x) =
-              Cslib.BitString.monomial K (tailSet S) x := by
+            cubeMonomial K S (Fin.cons true x) =
+              cubeMonomial K (tailSet S) x := by
           intro S x
-          rw [Cslib.BitString.monomial_apply, Cslib.BitString.monomial_apply]
+          rw [cubeMonomial_apply, cubeMonomial_apply]
           congr 1
           exact propext ⟨fun h j hj ↦ by
               have := h j.succ (by simpa [tailSet] using hj); simpa using this,
@@ -605,7 +757,7 @@ theorem two_pow_le_card_ne_zero_mul :
         refine ⟨f0, ?_, f1, ?_, rfl, rfl⟩
         · have hf0_eq : f0 = ∑ T : univ.filter (fun S : Finset (Fin (n + 1)) ↦ #S ≤ d + 1),
               if (0 : Fin (n + 1)) ∈ (T : Finset (Fin (n + 1))) then 0
-              else c T • Cslib.BitString.monomial K (tailSet T) := by
+              else c T • cubeMonomial K (tailSet T) := by
             ext x
             simp only [f0, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, hmon_false]
             refine sum_congr rfl fun T _ ↦ ?_
@@ -625,7 +777,7 @@ theorem two_pow_le_card_ne_zero_mul :
             exact hcard.trans (mem_filter.mp hS).2
         · have hf1_eq : f1 = ∑ T : univ.filter (fun S : Finset (Fin (n + 1)) ↦ #S ≤ d + 1),
               if (0 : Fin (n + 1)) ∈ (T : Finset (Fin (n + 1))) then
-                c T • Cslib.BitString.monomial K (tailSet T)
+                c T • cubeMonomial K (tailSet T)
               else 0 := by
             ext x
             simp only [f1, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, hmon_true, hmon_false,
@@ -827,7 +979,7 @@ private lemma finsetBitMask_injective {n : ℕ} :
   intro S T hST
   by_contra hne
   have hsd_ne : (symmDiff S T).Nonempty := by
-    rw [nonempty_iff_ne_empty]
+    rw [← Finset.ne_empty_iff_nonempty]
     intro hemp
     exact hne (symmDiff_eq_bot.mp hemp)
   let m : Fin n := (symmDiff S T).max' hsd_ne
@@ -956,14 +1108,14 @@ theorem card_degreeClosure_mul_le (K : Type*) [Field K] {n : ℕ} (D : ℕ)
     #(degreeClosure K D E) * (∑ j ∈ range (D + 1), n.choose j) ≤ 2 ^ n * #E := by
   classical
   -- Step 1: Establish the multilinear monomial basis and graded-lex leading monomials.
-  have hli : LinearIndependent K (Cslib.BitString.monomial K (ι := Fin n)) :=
+  have hli : LinearIndependent K (cubeMonomial K (ι := Fin n)) :=
     linearIndependent_monomial
   have hcard_eq : Fintype.card (Finset (Fin n)) =
       Module.finrank K (BitString n → K) := by
     simp [BitString, Fintype.card_finset, Fintype.card_pi]
   let B : Module.Basis (Finset (Fin n)) K (BitString n → K) :=
     basisOfLinearIndependentOfCardEqFinrank hli hcard_eq
-  have hB_apply : ∀ S : Finset (Fin n), B S = Cslib.BitString.monomial K S := fun S ↦ by
+  have hB_apply : ∀ S : Finset (Fin n), B S = cubeMonomial K S := fun S ↦ by
     simp [B]
   let supp : (BitString n → K) → Finset (Finset (Fin n)) := fun f ↦ (B.repr f).support
   have hsupp_nonempty : ∀ {f : BitString n → K}, f ≠ 0 → (supp f).Nonempty := fun {f} hf ↦
@@ -996,18 +1148,18 @@ theorem card_degreeClosure_mul_le (K : Type*) [Field K] {n : ℕ} (D : ℕ)
     exact not_lt.mpr hle (glexKey_lt_iff.mpr (Or.inl (lt_of_le_of_lt hcard hgt)))
   have hmul_lm : ∀ {f : BitString n → K} (hf : f ≠ 0) {R : Finset (Fin n)},
       Disjoint R (lm f hf) →
-      ∃ hg : Cslib.BitString.monomial K R * f ≠ 0,
-        lm (Cslib.BitString.monomial K R * f) hg = R ∪ lm f hf := by
+      ∃ hg : cubeMonomial K R * f ≠ 0,
+        lm (cubeMonomial K R * f) hg = R ∪ lm f hf := by
     intro f hf R hdisj
-    have hexp : Cslib.BitString.monomial K R * f =
+    have hexp : cubeMonomial K R * f =
         ∑ S ∈ supp f, (B.repr f S) • B (R ∪ S) := by
       conv_lhs => rw [← B.linearCombination_repr f]
       rw [Finsupp.linearCombination_apply, Finsupp.sum, mul_sum]
       refine sum_congr rfl fun S _ ↦ ?_
-      rw [mul_smul_comm, hB_apply, hB_apply, Cslib.BitString.monomial_mul]
-    have hcoeff_top : B.repr (Cslib.BitString.monomial K R * f) (R ∪ lm f hf) =
+      rw [mul_smul_comm, hB_apply, hB_apply, cubeMonomial_mul]
+    have hcoeff_top : B.repr (cubeMonomial K R * f) (R ∪ lm f hf) =
         B.repr f (lm f hf) := by
-      have h1 : B.repr (Cslib.BitString.monomial K R * f) =
+      have h1 : B.repr (cubeMonomial K R * f) =
           ∑ S ∈ supp f, (B.repr f S) • Finsupp.single (R ∪ S) (1 : K) := by
         rw [hexp, map_sum]
         exact sum_congr rfl fun S _ ↦ by rw [map_smul, Module.Basis.repr_self]
@@ -1023,20 +1175,20 @@ theorem card_degreeClosure_mul_le (K : Type*) [Field K] {n : ℕ} (D : ℕ)
           (glexKey_union_lt (hlm_lt_of_ne hf hS hne) hdisj).ne (congrArg glexKey hunion)
         simp [hneU]
       · intro hnot; exact absurd (hlm_mem hf) hnot
-    have htop_ne : B.repr (Cslib.BitString.monomial K R * f) (R ∪ lm f hf) ≠ 0 := by
+    have htop_ne : B.repr (cubeMonomial K R * f) (R ∪ lm f hf) ≠ 0 := by
       rw [hcoeff_top]
       exact Finsupp.mem_support_iff.mp (hlm_mem hf)
-    have hg : Cslib.BitString.monomial K R * f ≠ 0 := fun h0 ↦
+    have hg : cubeMonomial K R * f ≠ 0 := fun h0 ↦
       htop_ne (by simp [h0])
     refine ⟨hg, ?_⟩
     apply glexKey_injective
     apply le_antisymm
-    · have hmem_g : lm (Cslib.BitString.monomial K R * f) hg ∈
-          supp (Cslib.BitString.monomial K R * f) := hlm_mem hg
-      have hne_c : B.repr (Cslib.BitString.monomial K R * f)
-          (lm (Cslib.BitString.monomial K R * f) hg) ≠ 0 :=
+    · have hmem_g : lm (cubeMonomial K R * f) hg ∈
+          supp (cubeMonomial K R * f) := hlm_mem hg
+      have hne_c : B.repr (cubeMonomial K R * f)
+          (lm (cubeMonomial K R * f) hg) ≠ 0 :=
         Finsupp.mem_support_iff.mp hmem_g
-      have h1 : B.repr (Cslib.BitString.monomial K R * f) =
+      have h1 : B.repr (cubeMonomial K R * f) =
           ∑ S ∈ supp f, (B.repr f S) • Finsupp.single (R ∪ S) (1 : K) := by
         rw [hexp, map_sum]
         exact sum_congr rfl fun S _ ↦ by rw [map_smul, Module.Basis.repr_self]
@@ -1047,7 +1199,7 @@ theorem card_degreeClosure_mul_le (K : Type*) [Field K] {n : ℕ} (D : ℕ)
         | insert a s ha _ => simp [sum_insert ha]
       rw [h1, hsum_at] at hne_c
       obtain ⟨S, hS, hSne⟩ := exists_ne_zero_of_sum_ne_zero hne_c
-      have heqU : R ∪ S = lm (Cslib.BitString.monomial K R * f) hg := by
+      have heqU : R ∪ S = lm (cubeMonomial K R * f) hg := by
         by_contra hneU
         simp [hneU] at hSne
       rw [← heqU]
@@ -1066,12 +1218,12 @@ theorem card_degreeClosure_mul_le (K : Type*) [Field K] {n : ℕ} (D : ℕ)
   have hcard_lmSet : ∀ M : Submodule K (BitString n → K), #(lmSet M) = Module.finrank K M := by
     intro M
     let pick : lmSet M → M := fun S ↦
-      have h := (mem_filter.mp S.2).2
+      have h := (mem_filter.mp S.property).2
       ⟨h.choose, h.choose_spec.1⟩
     have hpick_ne : ∀ S : lmSet M, (pick S : BitString n → K) ≠ 0 := fun S ↦
-      (mem_filter.mp S.2).2.choose_spec.2.1
-    have hpick_lm : ∀ S : lmSet M, lm (pick S) (hpick_ne S) = S.1 := fun S ↦
-      (mem_filter.mp S.2).2.choose_spec.2.2
+      (mem_filter.mp S.property).2.choose_spec.2.1
+    have hpick_lm : ∀ S : lmSet M, lm (pick S) (hpick_ne S) = S.val := fun S ↦
+      (mem_filter.mp S.property).2.choose_spec.2.2
     have hpick_li : LinearIndependent K pick := by
       rw [Fintype.linearIndependent_iff]
       intro c hc
@@ -1081,42 +1233,42 @@ theorem card_degreeClosure_mul_le (K : Type*) [Field K] {n : ℕ} (D : ℕ)
       have hact_ne : active.Nonempty := by
         rcases hnot with ⟨S, hS⟩
         exact ⟨S, mem_filter.mpr ⟨mem_univ S, hS⟩⟩
-      have himg_ne : (active.image (fun S : lmSet M ↦ glexKey S.1)).Nonempty := hact_ne.image _
+      have himg_ne : (active.image (fun S : lmSet M ↦ glexKey S.val)).Nonempty := hact_ne.image _
       obtain ⟨Smax, hSmax_act, hSmax_key⟩ :=
         mem_image.mp (max'_mem _ himg_ne)
       have hval : (∑ S : lmSet M, c S • (pick S : BitString n → K)) = 0 := by
         have := congrArg Subtype.val hc
         simpa using this
-      have hrepr0 : B.repr (∑ S ∈ active, c S • (pick S : BitString n → K)) Smax.1 = 0 := by
+      have hrepr0 : B.repr (∑ S ∈ active, c S • (pick S : BitString n → K)) Smax.val = 0 := by
         have hsum_eq : ∑ S ∈ active, c S • (pick S : BitString n → K) =
             ∑ S : lmSet M, c S • (pick S : BitString n → K) := by
           refine sum_subset (subset_univ _) fun S _ hSnot ↦ ?_
           have hc0 : c S = 0 := by simpa [active] using hSnot
           simp [hc0]
-        rw [hsum_eq, hval, map_zero, Finsupp.zero_apply]
-      have hrepr_sum : B.repr (∑ S ∈ active, c S • (pick S : BitString n → K)) Smax.1 =
-          ∑ S ∈ active, (B.repr (c S • (pick S : BitString n → K))) Smax.1 := by
+        rw [hsum_eq, hval, map_zero, zero_apply]
+      have hrepr_sum : B.repr (∑ S ∈ active, c S • (pick S : BitString n → K)) Smax.val =
+          ∑ S ∈ active, (B.repr (c S • (pick S : BitString n → K))) Smax.val := by
         rw [map_sum]
         induction active using Finset.induction_on with
         | empty => simp
         | insert a s ha _ => simp [sum_insert ha]
       rw [hrepr_sum, sum_eq_single Smax] at hrepr0
-      · simp only [map_smul, Finsupp.smul_apply, smul_eq_mul] at hrepr0
+      · simp only [map_smul, smul_apply, smul_eq_mul] at hrepr0
         rcases mul_eq_zero.mp hrepr0 with hc0 | hrep0
         · exact (mem_filter.mp hSmax_act).2 hc0
         · have hmem := hlm_mem (hpick_ne Smax)
           rw [hpick_lm Smax] at hmem
           exact (Finsupp.mem_support_iff.mp hmem) hrep0
       · intro S hS hne
-        simp only [map_smul, Finsupp.smul_apply, smul_eq_mul]
-        suffices B.repr (pick S) Smax.1 = 0 by rw [this, mul_zero]
+        simp only [map_smul, smul_apply, smul_eq_mul]
+        suffices B.repr (pick S) Smax.val = 0 by rw [this, mul_zero]
         by_contra hnz
-        have hle1 : glexKey Smax.1 ≤ glexKey S.1 := by
+        have hle1 : glexKey Smax.val ≤ glexKey S.val := by
           have := hlm_max (hpick_ne S) (Finsupp.mem_support_iff.mpr hnz)
           rwa [hpick_lm S] at this
-        have hle2 : glexKey S.1 ≤ glexKey Smax.1 := by
+        have hle2 : glexKey S.val ≤ glexKey Smax.val := by
           rw [hSmax_key]
-          exact le_max' _ _ (mem_image_of_mem (fun T : lmSet M ↦ glexKey T.1) hS)
+          exact le_max' _ _ (mem_image_of_mem (fun T : lmSet M ↦ glexKey T.val) hS)
         exact hne (Subtype.ext (glexKey_injective (le_antisymm hle2 hle1)))
       · intro hnot; exact absurd hSmax_act hnot
     have hpick_span : ⊤ ≤ Submodule.span K (Set.range pick) := by
@@ -1145,7 +1297,7 @@ theorem card_degreeClosure_mul_le (K : Type*) [Field K] {n : ℕ} (D : ℕ)
             exact Finsupp.mem_support_iff.mp hm
           let α : K := B.repr g S0 / B.repr (p0 : BitString n → K) S0
           let g' : BitString n → K := g - α • (p0 : BitString n → K)
-          have hg'M : g' ∈ M := M.sub_mem hgM (M.smul_mem α p0.2)
+          have hg'M : g' ∈ M := M.sub_mem hgM (M.smul_mem α p0.property)
           have hg'_in : (⟨g', hg'M⟩ : M) ∈ Submodule.span K (Set.range pick) := by
             refine ih (glexKey S0) (hgk hg0) g' hg'M fun hg'0 ↦ ?_
             have hmem' : lm g' hg'0 ∈ supp g' := hlm_mem hg'0
@@ -1176,7 +1328,7 @@ theorem card_degreeClosure_mul_le (K : Type*) [Field K] {n : ℕ} (D : ℕ)
     intro A
     rw [hcard_lmSet (vanSub A)]
     let res : (BitString n → K) →ₗ[K] (A → K) :=
-      { toFun := fun f x ↦ f x.1
+      { toFun := fun f x ↦ f x.val
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl }
     have hker : LinearMap.ker res = vanSub A := by
@@ -1226,7 +1378,7 @@ theorem card_degreeClosure_mul_le (K : Type*) [Field K] {n : ℕ} (D : ℕ)
     have hdisj : Disjoint (T \ S) (lm f hf0) := by
       rw [hflm]; exact disjoint_sdiff_self_left
     rcases hmul_lm hf0 hdisj with ⟨hg0, hglm⟩
-    refine ⟨Cslib.BitString.monomial K (T \ S) * f, fun x hx ↦ ?_, hg0, ?_⟩
+    refine ⟨cubeMonomial K (T \ S) * f, fun x hx ↦ ?_, hg0, ?_⟩
     · simp [hfC x hx]
     · rw [hglm, hflm, sdiff_union_of_subset hST]
   have hC_le_W : #Cset ≤ #W := by

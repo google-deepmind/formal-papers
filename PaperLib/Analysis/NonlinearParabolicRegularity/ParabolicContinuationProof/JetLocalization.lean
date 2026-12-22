@@ -1,18 +1,17 @@
 module
 
-public import
-  PaperLib.Analysis.NonlinearParabolicRegularity.ParabolicContinuationProof.HalfSpaceDirichlet
-public import PaperLib.Analysis.NonlinearParabolicRegularity.ParabolicGluing
 public import PaperLib.Analysis.NonlinearParabolicRegularity.SmoothDomain
 public import Mathlib.Analysis.Matrix.Normed
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import TauCeti.Analysis.PDE.Parabolic.Holder.Interpolation.Basic
+public import TauCeti.Analysis.PDE.Parabolic.Holder.Translation
+public import TauCeti.Analysis.PDE.Parabolic.Holder.Two
 
-import PaperLib.Analysis.NonlinearParabolicRegularity.ParabolicLocalization
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import TauCeti.Analysis.Calculus.FDeriv.ClosedCover
-import TauCeti.Analysis.PDE.Parabolic.Holder.Bilinear
-import TauCeti.Analysis.PDE.Parabolic.Holder.Smooth
+import TauCeti.Analysis.Matrix.QuadraticBounds
+import TauCeti.LinearAlgebra.Matrix.ToQuadraticForm
 
 /-!
 # Jet Localization, Hadamard Difference Quotients, and Spatial `ParabolicC2` Operations
@@ -27,17 +26,18 @@ bootstrap of `C^{2, 1/2}` parabolic solutions:
 2. **Hadamard segment integral and `HolderSpace` bounds** (`holderSpace_intervalIntegral_slab`,
    `hadamard_diffQuot_holderSpace`): bounds `HolderSpace α` norms of interval integrals and
    Hadamard difference quotients `Δ_h (H ∘ Y)` uniformly in `h`.
-3. **`ParabolicC2HolderSpace` spatial operations** (`translateSpatialL`, `diffQuotSpatial`,
+3. **`ParabolicC2HolderSpace` spatial operations** (`diffQuotSpatial`,
    `norm_diffQuotSpatial_sub_le`, `norm_diffQuotSpatial_holder_bounds`,
-   `constTimeSmoothParabolicC2`): spatial translation, uniform `HolderSpace` bounds on spatial
-   difference quotients, and time-independent `C³` compactly supported `ParabolicC2` lifts.
+   `constTimeSmoothParabolicC2`): uniform `HolderSpace` bounds on spatial difference quotients
+   (built over `TauCeti.ParabolicC2HolderSpace.translateLIE`), and time-independent `C³` compactly
+   supported `ParabolicC2` lifts.
 
 ## Main declarations
 
 * `TauCeti.PDE.BootJetSpace`
 * `TauCeti.PDE.exists_global_smooth_jet_extension`, `TauCeti.PDE.exists_parabolic_thickening`
 * `TauCeti.PDE.holderSpace_intervalIntegral_slab`, `TauCeti.PDE.hadamard_diffQuot_holderSpace`
-* `TauCeti.PDE.translateSpatialL`, `TauCeti.PDE.diffQuotSpatial`
+* `TauCeti.PDE.diffQuotSpatial`
 * `TauCeti.PDE.norm_diffQuotSpatial_sub_le`, `TauCeti.PDE.norm_diffQuotSpatial_holder_bounds`
 * `TauCeti.PDE.constTimeSmoothParabolicC2`
 -/
@@ -109,19 +109,19 @@ theorem exists_global_smooth_jet_extension {n : ℕ}
   have hs_mem_sub : ∀ j ∈ s, j ∈ K_tube := fun j hj ↦ hs_sub (hs_fin.mem_toFinset.mp hj)
   let f_j : s → BootJetSpace n → ℝ := fun j ↦
     (exists_contDiff_tsupport_subset (n := (⊤ : ℕ∞))
-      (hΩ.mem_nhds (hK_sub (hs_mem_sub j.1 j.2)))).choose
+      (hΩ.mem_nhds (hK_sub (hs_mem_sub j.val j.property)))).choose
   have hf_ts : ∀ j : s, tsupport (f_j j) ⊆ Ω_jet := fun j ↦
     (exists_contDiff_tsupport_subset (n := (⊤ : ℕ∞))
-      (hΩ.mem_nhds (hK_sub (hs_mem_sub j.1 j.2)))).choose_spec.1
+      (hΩ.mem_nhds (hK_sub (hs_mem_sub j.val j.property)))).choose_spec.1
   have hf_cs : ∀ j : s, HasCompactSupport (f_j j) := fun j ↦
     (exists_contDiff_tsupport_subset (n := (⊤ : ℕ∞))
-      (hΩ.mem_nhds (hK_sub (hs_mem_sub j.1 j.2)))).choose_spec.2.1
+      (hΩ.mem_nhds (hK_sub (hs_mem_sub j.val j.property)))).choose_spec.2.1
   have hf_cd : ∀ j : s, ContDiff ℝ ∞ (f_j j) := fun j ↦
     (exists_contDiff_tsupport_subset (n := (⊤ : ℕ∞))
-      (hΩ.mem_nhds (hK_sub (hs_mem_sub j.1 j.2)))).choose_spec.2.2.1
+      (hΩ.mem_nhds (hK_sub (hs_mem_sub j.val j.property)))).choose_spec.2.2.1
   have hf_nn : ∀ j : s, ∀ q, 0 ≤ f_j j q := fun j q ↦
     ((exists_contDiff_tsupport_subset (n := (⊤ : ℕ∞))
-      (hΩ.mem_nhds (hK_sub (hs_mem_sub j.1 j.2)))).choose_spec.2.2.2.1 ⟨q, rfl⟩).1
+      (hΩ.mem_nhds (hK_sub (hs_mem_sub j.val j.property)))).choose_spec.2.2.2.1 ⟨q, rfl⟩).1
   let S : BootJetSpace n → ℝ := fun q ↦ ∑ j : s, f_j j q
   have hS_cd : ContDiff ℝ ∞ S := ContDiff.sum fun j _ ↦ hf_cd j
   have hS_gt : ∀ q ∈ K_tube, 1 / 2 < S q := fun q hq ↦ by
@@ -249,28 +249,30 @@ theorem exists_parabolic_thickening {n : ℕ}
     Metric.continuousAt_iff.mp hA_cont.continuousAt ε_A hεA_pos
   choose δ_pt hδ_pt_pos hδ_pt using hA_diff_pt
   obtain ⟨s, hs_cov⟩ := hK_comp.elim_finite_subcover
-    (fun q₀ : K_tube ↦ ball q₀.1 (δ_pt q₀.1 / 2))
+    (fun q₀ : K_tube ↦ ball q₀.val (δ_pt q₀.val / 2))
     (fun _ ↦ isOpen_ball)
     fun q hq ↦ mem_iUnion.mpr ⟨⟨q, hq⟩, mem_ball_self (half_pos (hδ_pt_pos q))⟩
   by_cases hs_ne : s.Nonempty
-  · let δ_min : ℝ := s.inf' hs_ne (fun q₀ ↦ δ_pt q₀.1 / 2)
-    have hδ_pos : 0 < δ_min := (Finset.lt_inf'_iff hs_ne).mpr fun q₀ _ ↦ half_pos (hδ_pt_pos q₀.1)
+  · let δ_min : ℝ := s.inf' hs_ne (fun q₀ ↦ δ_pt q₀.val / 2)
+    have hδ_pos : 0 < δ_min := (Finset.lt_inf'_iff hs_ne).mpr fun q₀ _ ↦ half_pos (hδ_pt_pos q₀.val)
     refine ⟨δ_min, hδ_pos, fun q₀ hq₀ q hdist ξ ↦ ?_⟩
     obtain ⟨q₁, hq₁_s, hq₀_ball⟩ := mem_iUnion₂.mp (hs_cov hq₀)
-    have hq₀_lt : dist q₀ q₁.1 < δ_pt q₁.1 :=
-      (mem_ball.mp hq₀_ball).trans (half_lt_self (hδ_pt_pos q₁.1))
-    have hq_lt : dist q q₁.1 < δ_pt q₁.1 := by
-      have hmin_le : δ_min ≤ δ_pt q₁.1 / 2 := Finset.inf'_le _ hq₁_s
-      calc dist q q₁.1 ≤ dist q q₀ + dist q₀ q₁.1 := dist_triangle _ _ _
-        _ ≤ δ_min + dist q₀ q₁.1 := add_le_add hdist le_rfl
-        _ < δ_pt q₁.1 / 2 + δ_pt q₁.1 / 2 := add_lt_add_of_le_of_lt hmin_le (mem_ball.mp hq₀_ball)
-        _ = δ_pt q₁.1 := add_halves _
-    have h1 : dist (A_of q) (A_of q₁.1) < ε_A := hδ_pt q₁.1 q hq_lt
-    have h2 : dist (A_of q₀) (A_of q₁.1) < ε_A := hδ_pt q₁.1 q₀ hq₀_lt
+    have hq₀_lt : dist q₀ q₁.val < δ_pt q₁.val :=
+      (mem_ball.mp hq₀_ball).trans (half_lt_self (hδ_pt_pos q₁.val))
+    have hq_lt : dist q q₁.val < δ_pt q₁.val := by
+      have hmin_le : δ_min ≤ δ_pt q₁.val / 2 := Finset.inf'_le _ hq₁_s
+      calc dist q q₁.val ≤ dist q q₀ + dist q₀ q₁.val := dist_triangle _ _ _
+        _ ≤ δ_min + dist q₀ q₁.val := add_le_add hdist le_rfl
+        _ < δ_pt q₁.val / 2 + δ_pt q₁.val / 2 :=
+            add_lt_add_of_le_of_lt hmin_le (mem_ball.mp hq₀_ball)
+        _ = δ_pt q₁.val := add_halves _
+    have h1 : dist (A_of q) (A_of q₁.val) < ε_A := hδ_pt q₁.val q hq_lt
+    have h2 : dist (A_of q₀) (A_of q₁.val) < ε_A := hδ_pt q₁.val q₀ hq₀_lt
     have hnorm_diff : dist (A_of q) (A_of q₀) ≤ 2 * ε_A := by
-      calc dist (A_of q) (A_of q₀) ≤ dist (A_of q) (A_of q₁.1) + dist (A_of q₁.1) (A_of q₀) :=
+      calc dist (A_of q) (A_of q₀) ≤ dist (A_of q) (A_of q₁.val) + dist (A_of q₁.val) (A_of q₀) :=
             dist_triangle _ _ _
-        _ = dist (A_of q) (A_of q₁.1) + dist (A_of q₀) (A_of q₁.1) := by rw [dist_comm (A_of q₁.1)]
+        _ = dist (A_of q) (A_of q₁.val) + dist (A_of q₀) (A_of q₁.val) := by
+            rw [dist_comm (A_of q₁.val)]
         _ ≤ ε_A + ε_A := add_le_add h1.le h2.le
         _ = 2 * ε_A := by ring
     have hsum_diff : ∑ i : Fin n, ∑ j : Fin n, |A_of q i j - A_of q₀ i j| ≤
@@ -289,36 +291,26 @@ theorem exists_parabolic_thickening {n : ℕ}
             mul_le_mul_of_nonneg_right (by linarith) (by positivity)
         _ = min (lam₁ / 2) Lam₁ := by dsimp only [ε_A]; field_simp
     have hquad_diff : |(A_of q - A_of q₀).toQuadraticForm' ξ| ≤ min (lam₁ / 2) Lam₁ * ‖ξ‖ ^ 2 := by
-      have h1 : |(A_of q - A_of q₀).toQuadraticForm' ξ| ≤
+      have hpos : (A_of q - A_of q₀).toQuadraticForm' ξ ≤
+          (∑ i : Fin n, ∑ j : Fin n, |(A_of q - A_of q₀) i j|) * ‖ξ‖ ^ 2 :=
+        Matrix.toQuadraticForm'_le_sum_abs_mul_sq _ ξ
+      have hneg : -((A_of q - A_of q₀).toQuadraticForm' ξ) ≤
           (∑ i : Fin n, ∑ j : Fin n, |(A_of q - A_of q₀) i j|) * ‖ξ‖ ^ 2 := by
-        rw [toQuadraticForm'_eq_doubleSum]
-        calc |∑ i, ∑ j, (A_of q - A_of q₀) i j * ξ i * ξ j|
-            ≤ ∑ i, ∑ j, |(A_of q - A_of q₀) i j * ξ i * ξ j| :=
-              (Finset.abs_sum_le_sum_abs _ _).trans
-                (Finset.sum_le_sum fun _ _ ↦ Finset.abs_sum_le_sum_abs _ _)
-          _ ≤ ∑ i, ∑ j, |(A_of q - A_of q₀) i j| * ‖ξ‖ ^ 2 := by
-              refine Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun j _ ↦ ?_
-              have hξi : |ξ i| ≤ ‖ξ‖ := by simpa [Real.norm_eq_abs] using PiLp.norm_apply_le ξ i
-              have hξj : |ξ j| ≤ ‖ξ‖ := by simpa [Real.norm_eq_abs] using PiLp.norm_apply_le ξ j
-              rw [abs_mul, abs_mul, sq, ← mul_assoc]
-              exact mul_le_mul (mul_le_mul_of_nonneg_left hξi (abs_nonneg _)) hξj (abs_nonneg _)
-                (mul_nonneg (abs_nonneg _) (norm_nonneg ξ))
-          _ = (∑ i, ∑ j, |(A_of q - A_of q₀) i j|) * ‖ξ‖ ^ 2 := by
-              simp only [← Finset.sum_mul]
-      exact h1.trans (mul_le_mul_of_nonneg_right hsum_diff (sq_nonneg _))
+        have h := Matrix.toQuadraticForm'_le_sum_abs_mul_sq (-(A_of q - A_of q₀)) ξ
+        rw [Matrix.toQuadraticForm'_neg, _root_.neg_apply] at h
+        simpa only [Matrix.neg_apply, abs_neg] using h
+      exact (abs_le.mpr ⟨by linarith, hpos⟩).trans
+        (mul_le_mul_of_nonneg_right hsum_diff (sq_nonneg _))
     obtain ⟨_, _, _, hq₀_quad⟩ := isUniformlyParabolicMatrix_iff.mp (hK_par q₀ hq₀)
     have hsplit : (A_of q).toQuadraticForm' ξ =
         (A_of q₀).toQuadraticForm' ξ +
           (A_of q - A_of q₀).toQuadraticForm' ξ := by
-      rw [Matrix.toQuadraticForm'_apply, Matrix.toQuadraticForm'_apply,
-        Matrix.toQuadraticForm'_apply]
-      simp only [Matrix.sub_apply, dotProduct, Matrix.mulVec, Finset.mul_sum]
-      rw [← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl fun j _ ↦ by ring
+      have h : (A_of q₀ + (A_of q - A_of q₀)).toQuadraticForm' ξ =
+          (A_of q₀).toQuadraticForm' ξ + (A_of q - A_of q₀).toQuadraticForm' ξ := by
+        rw [Matrix.toQuadraticForm'_add, _root_.add_apply]
+      rwa [add_sub_cancel] at h
     have hq₀_bounds := hq₀_quad ξ
-    rw [← toQuadraticForm'_eq_doubleSum] at hq₀_bounds
+    simp only [mul_assoc, ← Matrix.toQuadraticForm'_apply_eq_sum_sum] at hq₀_bounds
     have hq₀_lo : lam₁ * ‖ξ‖ ^ 2 ≤ (A_of q₀).toQuadraticForm' ξ := hq₀_bounds.1
     have hq₀_hi : (A_of q₀).toQuadraticForm' ξ ≤ Lam₁ * ‖ξ‖ ^ 2 := hq₀_bounds.2
     have habs := abs_le.mp hquad_diff
@@ -340,6 +332,66 @@ end JetCutoff
 
 section HadamardHolder
 
+private lemma mkSlabHolderWith {n : ℕ} {E : Type} [NormedAddCommGroup E] {α : ℝ≥0} {a b : ℝ}
+    {g : EuclideanSpace ℝ (Fin n) → ℝ → E} {H : ℝ} (hH : 0 ≤ H)
+    (hhold : ∀ y₁, ∀ t₁ ∈ Icc a b, ∀ y₂, ∀ t₂ ∈ Icc a b,
+      ‖g y₁ t₁ - g y₂ t₂‖ ≤ H * parabolicDist (y₁, t₁) (y₂, t₂) ^ (α : ℝ)) :
+    HolderWith H.toNNReal α
+      (fun p : slab (E := EuclideanSpace ℝ (Fin n)) a b ↦ g p.val.space p.val.time) := by
+  intro p q
+  rw [edist_dist, edist_dist, dist_eq_norm, ← ENNReal.ofReal_coe_nnreal, Real.coe_toNNReal H hH,
+    ENNReal.ofReal_rpow_of_nonneg dist_nonneg (NNReal.coe_nonneg α), ← ENNReal.ofReal_mul hH]
+  apply ENNReal.ofReal_le_ofReal
+  rw [Subtype.dist_eq, ParabolicSpaceTime.dist_eq, dist_eq_norm]
+  simpa only [parabolicDist_def] using
+    hhold p.val.space p.val.time (mem_slab.mp p.property)
+      q.val.space q.val.time (mem_slab.mp q.property)
+
+private def mkSlabBCFOn {n : ℕ} {E : Type} [NormedAddCommGroup E] {α : ℝ≥0} {a b : ℝ} (hα : 0 < α)
+    {g : EuclideanSpace ℝ (Fin n) → ℝ → E} {M H : ℝ} (hH : 0 ≤ H)
+    (hbd : ∀ y, ∀ t ∈ Icc a b, ‖g y t‖ ≤ M)
+    (hhold : ∀ y₁, ∀ t₁ ∈ Icc a b, ∀ y₂, ∀ t₂ ∈ Icc a b,
+      ‖g y₁ t₁ - g y₂ t₂‖ ≤ H * parabolicDist (y₁, t₁) (y₂, t₂) ^ (α : ℝ)) :
+    slab (E := EuclideanSpace ℝ (Fin n)) a b →ᵇ E :=
+  BoundedContinuousFunction.ofNormedAddCommGroup
+    (fun p ↦ g p.val.space p.val.time) ((mkSlabHolderWith hH hhold).continuous hα) M
+    (fun p ↦ hbd p.val.space p.val.time (mem_slab.mp p.property))
+
+private def mkSlabHolderOn {n : ℕ} {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] {α : ℝ≥0}
+    {a b : ℝ} (hα : 0 < α) {g : EuclideanSpace ℝ (Fin n) → ℝ → E} {M H : ℝ} (hH : 0 ≤ H)
+    (hbd : ∀ y, ∀ t ∈ Icc a b, ‖g y t‖ ≤ M)
+    (hhold : ∀ y₁, ∀ t₁ ∈ Icc a b, ∀ y₂, ∀ t₂ ∈ Icc a b,
+      ‖g y₁ t₁ - g y₂ t₂‖ ≤ H * parabolicDist (y₁, t₁) (y₂, t₂) ^ (α : ℝ)) :
+    HolderSpace α (slab (E := EuclideanSpace ℝ (Fin n)) a b) E :=
+  HolderSpace.ofBoundedContinuousFunction (mkSlabBCFOn hα hH hbd hhold)
+    (by simpa only [mkSlabBCFOn, BoundedContinuousFunction.coe_ofNormedAddCommGroup] using
+      (mkSlabHolderWith hH hhold).memHolder)
+
+private lemma mkSlabHolderOn_apply {n : ℕ} {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {α : ℝ≥0} {a b : ℝ} (hα : 0 < α) {g : EuclideanSpace ℝ (Fin n) → ℝ → E} {M H : ℝ}
+    (hH : 0 ≤ H) (hbd : ∀ y, ∀ t ∈ Icc a b, ‖g y t‖ ≤ M)
+    (hhold : ∀ y₁, ∀ t₁ ∈ Icc a b, ∀ y₂, ∀ t₂ ∈ Icc a b,
+      ‖g y₁ t₁ - g y₂ t₂‖ ≤ H * parabolicDist (y₁, t₁) (y₂, t₂) ^ (α : ℝ))
+    (p : slab (E := EuclideanSpace ℝ (Fin n)) a b) :
+    mkSlabHolderOn hα hH hbd hhold p = g p.val.space p.val.time := by
+  rw [mkSlabHolderOn, HolderSpace.ofBoundedContinuousFunction_apply]; rfl
+
+private lemma norm_mkSlabHolderOn_le {n : ℕ} {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {α : ℝ≥0} {a b : ℝ} (hα : 0 < α) {g : EuclideanSpace ℝ (Fin n) → ℝ → E} {M H : ℝ}
+    (hM : 0 ≤ M) (hH : 0 ≤ H) (hbd : ∀ y, ∀ t ∈ Icc a b, ‖g y t‖ ≤ M)
+    (hhold : ∀ y₁, ∀ t₁ ∈ Icc a b, ∀ y₂, ∀ t₂ ∈ Icc a b,
+      ‖g y₁ t₁ - g y₂ t₂‖ ≤ H * parabolicDist (y₁, t₁) (y₂, t₂) ^ (α : ℝ)) :
+    ‖mkSlabHolderOn hα hH hbd hhold‖ ≤ M + H := by
+  rw [HolderSpace.norm_def, mkSlabHolderOn,
+    HolderSpace.toBoundedContinuousFunction_ofBoundedContinuousFunction]
+  have hsup : ‖mkSlabBCFOn hα hH hbd hhold‖ ≤ M :=
+    (BoundedContinuousFunction.norm_le hM).2 fun p ↦
+      hbd p.val.space p.val.time (mem_slab.mp p.property)
+  have hsemi : (nnHolderNorm α (mkSlabBCFOn hα hH hbd hhold : _ → _) : ℝ) ≤ H :=
+    (NNReal.coe_le_coe.mpr (mkSlabHolderWith hH hhold).nnholderNorm_le).trans
+      (by rw [Real.coe_toNNReal H hH])
+  linarith
+
 /-- Interval integral `p ↦ ∫ θ in 0..1, g θ p` of a uniformly bounded and uniformly `α`-Hölder
 family `g : ℝ → slab 0 τ → ℝ` belongs to `HolderSpace α (slab 0 τ) ℝ` with norm at most `M + H`. -/
 theorem holderSpace_intervalIntegral_slab {n : ℕ} {α : ℝ≥0} (hα : 0 < α) {τ : ℝ}
@@ -351,7 +403,7 @@ theorem holderSpace_intervalIntegral_slab {n : ℕ} {α : ℝ≥0} (hα : 0 < α
         |g θ y₁ t₁ - g θ y₂ t₂| ≤ H * parabolicDist (y₁, t₁) (y₂, t₂) ^ (α : ℝ)) :
     ∃ G : HolderSpace α (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ,
       (∀ p : slab (E := EuclideanSpace ℝ (Fin n)) 0 τ,
-        G p = ∫ θ in (0 : ℝ)..1, g θ p.1.space p.1.time) ∧
+        G p = ∫ θ in (0 : ℝ)..1, g θ p.val.space p.val.time) ∧
       ‖G‖ ≤ M + H := by
   let f : EuclideanSpace ℝ (Fin n) → ℝ → ℝ := fun y t ↦ ∫ θ in (0 : ℝ)..1, g θ y t
   have hf_bd : ∀ y, ∀ t ∈ Icc (0 : ℝ) τ, ‖f y t‖ ≤ M := fun y t ht ↦ by
@@ -405,7 +457,7 @@ theorem hadamard_diffQuot_holderSpace {n : ℕ} {E : Type} [NormedAddCommGroup E
       ‖ΔY x₁ t₁ - ΔY x₂ t₂‖ ≤ H_d * parabolicDist (x₁, t₁) (x₂, t₂) ^ (α : ℝ)) :
     ∃ G : HolderSpace α (slab (E := EuclideanSpace ℝ (Fin n)) 0 τ) ℝ,
       (∀ p : slab (E := EuclideanSpace ℝ (Fin n)) 0 τ,
-        G p = h⁻¹ * (H (Y₁ p.1.space p.1.time) - H (Y₀ p.1.space p.1.time))) ∧
+        G p = h⁻¹ * (H (Y₁ p.val.space p.val.time) - H (Y₀ p.val.space p.val.time))) ∧
       ‖G‖ ≤ M₁ * M_d + (M₁ * H_d + M₂ * H_Y * M_d) := by
   let seg : ℝ → EuclideanSpace ℝ (Fin n) → ℝ → E :=
     fun θ x t ↦ Y₀ x t + θ • (Y₁ x t - Y₀ x t)
@@ -538,36 +590,41 @@ theorem hadamard_diffQuot_holderSpace {n : ℕ} {E : Type} [NormedAddCommGroup E
     (by positivity) hg_cont hg_bd hg_hold
   refine ⟨G, fun p ↦ ?_, hG_norm⟩
   rw [hG_eq p]
-  have hp_mem := mem_slab.mp p.2
-  have hpath : ∀ θ ∈ uIcc (0 : ℝ) 1, HasDerivAt (fun s : ℝ ↦ H (seg s p.1.space p.1.time))
-      (fderiv ℝ H (seg θ p.1.space p.1.time) (Y₁ p.1.space p.1.time - Y₀ p.1.space p.1.time)) θ :=
+  have hp_mem := mem_slab.mp p.property
+  have hpath : ∀ θ ∈ uIcc (0 : ℝ) 1, HasDerivAt (fun s : ℝ ↦ H (seg s p.val.space p.val.time))
+      (fderiv ℝ H (seg θ p.val.space p.val.time)
+        (Y₁ p.val.space p.val.time - Y₀ p.val.space p.val.time)) θ :=
     fun θ hθ ↦ by
       have hθ' : θ ∈ Icc (0 : ℝ) 1 := by simpa [uIcc_of_le zero_le_one] using hθ
-      have hH_fd : HasFDerivAt H (fderiv ℝ H (seg θ p.1.space p.1.time))
-          (seg θ p.1.space p.1.time) :=
-        ((hH_cd _ (hseg_mem θ hθ' p.1.space p.1.time hp_mem)).differentiableAt
+      have hH_fd : HasFDerivAt H (fderiv ℝ H (seg θ p.val.space p.val.time))
+          (seg θ p.val.space p.val.time) :=
+        ((hH_cd _ (hseg_mem θ hθ' p.val.space p.val.time hp_mem)).differentiableAt
           (by decide)).hasFDerivAt
-      have hline : HasDerivAt (fun s : ℝ ↦ seg s p.1.space p.1.time)
-          (Y₁ p.1.space p.1.time - Y₀ p.1.space p.1.time) θ := by
+      have hline : HasDerivAt (fun s : ℝ ↦ seg s p.val.space p.val.time)
+          (Y₁ p.val.space p.val.time - Y₀ p.val.space p.val.time) θ := by
         simpa [seg] using ((hasDerivAt_id θ).smul_const
-          (Y₁ p.1.space p.1.time - Y₀ p.1.space p.1.time)).const_add (Y₀ p.1.space p.1.time)
+          (Y₁ p.val.space p.val.time - Y₀ p.val.space p.val.time)).const_add
+            (Y₀ p.val.space p.val.time)
       exact hH_fd.comp_hasDerivAt θ hline
   have hint_path : IntervalIntegrable
-      (fun θ ↦ fderiv ℝ H (seg θ p.1.space p.1.time)
-        (Y₁ p.1.space p.1.time - Y₀ p.1.space p.1.time))
+      (fun θ ↦ fderiv ℝ H (seg θ p.val.space p.val.time)
+        (Y₁ p.val.space p.val.time - Y₀ p.val.space p.val.time))
       MeasureTheory.volume 0 1 := by
-    have heq : (fun θ ↦ fderiv ℝ H (seg θ p.1.space p.1.time)
-        (Y₁ p.1.space p.1.time - Y₀ p.1.space p.1.time)) = fun θ ↦ h * g θ p.1.space p.1.time := by
-      ext θ; dsimp only [g]; rw [hY_rel p.1.space p.1.time hp_mem, map_smul, smul_eq_mul]
+    have heq : (fun θ ↦ fderiv ℝ H (seg θ p.val.space p.val.time)
+        (Y₁ p.val.space p.val.time - Y₀ p.val.space p.val.time)) =
+        fun θ ↦ h * g θ p.val.space p.val.time := by
+      ext θ; dsimp only [g]; rw [hY_rel p.val.space p.val.time hp_mem, map_smul, smul_eq_mul]
     rw [heq]
-    exact ((hg_cont p.1.space p.1.time hp_mem).intervalIntegrable_of_Icc zero_le_one).const_mul h
+    exact ((hg_cont p.val.space p.val.time hp_mem).intervalIntegrable_of_Icc
+      zero_le_one).const_mul h
   have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt hpath hint_path
-  have h01 : seg 0 p.1.space p.1.time = Y₀ p.1.space p.1.time ∧
-      seg 1 p.1.space p.1.time = Y₁ p.1.space p.1.time := by simp [seg]
+  have h01 : seg 0 p.val.space p.val.time = Y₀ p.val.space p.val.time ∧
+      seg 1 p.val.space p.val.time = Y₁ p.val.space p.val.time := by simp [seg]
   rw [h01.1, h01.2] at hftc
-  have heq : (fun θ ↦ fderiv ℝ H (seg θ p.1.space p.1.time)
-      (Y₁ p.1.space p.1.time - Y₀ p.1.space p.1.time)) = fun θ ↦ h * g θ p.1.space p.1.time := by
-    ext θ; dsimp only [g]; rw [hY_rel p.1.space p.1.time hp_mem, map_smul, smul_eq_mul]
+  have heq : (fun θ ↦ fderiv ℝ H (seg θ p.val.space p.val.time)
+      (Y₁ p.val.space p.val.time - Y₀ p.val.space p.val.time)) =
+      fun θ ↦ h * g θ p.val.space p.val.time := by
+    ext θ; dsimp only [g]; rw [hY_rel p.val.space p.val.time hp_mem, map_smul, smul_eq_mul]
   rw [heq, intervalIntegral.integral_const_mul] at hftc
   rw [← hftc]
   field_simp [hh]
@@ -592,150 +649,19 @@ private local instance :
     NormedSpace ℝ (EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ) :=
   inferInstance
 
-/-- Spatial translation `(x, t) ↦ (x + v, t)` on `slab a b`, an isometry. -/
-private def translateSlab {a b : ℝ} (v : EuclideanSpace ℝ (Fin n))
-    (p : slab (E := EuclideanSpace ℝ (Fin n)) a b) :
-    slab (E := EuclideanSpace ℝ (Fin n)) a b :=
-  slabMk (p.1.space + v) (slabTime p)
-
-private lemma isometry_translateSlab {a b : ℝ} (v : EuclideanSpace ℝ (Fin n)) :
-    Isometry (translateSlab (a := a) (b := b) v) := by
-  intro p q
-  rw [edist_dist, edist_dist]
-  congr 1
-  rw [Subtype.dist_eq, Subtype.dist_eq, ParabolicSpaceTime.dist_eq, ParabolicSpaceTime.dist_eq]
-  simp only [translateSlab, space_slabMk, time_slabMk]
-  congr 1
-  · rw [dist_eq_norm, dist_eq_norm,
-      show (p.1.space + v) - (q.1.space + v) = p.1.space - q.1.space by abel]
-  · simp only [coe_slabTime]
-
-private lemma translateSlab_continuous {a b : ℝ} (v : EuclideanSpace ℝ (Fin n)) :
-    Continuous (translateSlab (a := a) (b := b) v) :=
-  (isometry_translateSlab v).continuous
-
-private def translateSpatialAux {α : ℝ≥0} {a b : ℝ} {hab : a < b}
-    (v : EuclideanSpace ℝ (Fin n))
-    (u : ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ hab) :
-    ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ hab :=
-  ParabolicC2HolderSpace.mk
-    ((valueL u).compContinuous ⟨_, translateSlab_continuous v⟩)
-    ((spatialFDerivL u).compContinuous ⟨_, translateSlab_continuous v⟩)
-    (HolderSpace.compLipschitzL _ (isometry_translateSlab v).lipschitzWith
-      (spatialSecondFDerivL u))
-    (HolderSpace.compLipschitzL _ (isometry_translateSlab v).lipschitzWith
-      (timeDerivL u))
-    (fun t x ↦ by
-      have h := (u.hasSpatialFDerivAt t (x + v)).comp x
-        ((hasFDerivAt_id x).add_const v)
-      simpa [Function.comp_def, translateSlab, add_comm] using h)
-    (fun t x ↦ by
-      have h := (u.hasSpatialSecondFDerivAt t (x + v)).comp x
-        ((hasFDerivAt_id x).add_const v)
-      simpa [Function.comp_def, translateSlab] using h)
-    (fun x t ↦ by
-      have h := u.hasTimeDerivWithinAt (x + v) t
-      simpa [timeExtension_def, translateSlab] using h)
-
-private lemma norm_translateSpatialAux_le {α : ℝ≥0} {a b : ℝ} {hab : a < b}
-    (v : EuclideanSpace ℝ (Fin n))
-    (u : ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ hab) :
-    ‖translateSpatialAux v u‖ ≤ ‖u‖ := by
-  rw [norm_eq, norm_eq u, translateSpatialAux,
-    valueL_mk, spatialFDerivL_mk, spatialSecondFDerivL_mk, timeDerivL_mk]
-  have h0 : ‖(valueL u).compContinuous ⟨_, translateSlab_continuous v⟩‖ ≤ ‖valueL u‖ :=
-    BoundedContinuousFunction.norm_compContinuous_le _ _
-  have h1 : ‖(spatialFDerivL u).compContinuous ⟨_, translateSlab_continuous v⟩‖ ≤
-      ‖spatialFDerivL u‖ :=
-    BoundedContinuousFunction.norm_compContinuous_le _ _
-  have h2 := (HolderSpace.compLipschitzL (α := α) (Y := EuclideanSpace ℝ (Fin n) →L[ℝ]
-    EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ) (translateSlab v)
-    (isometry_translateSlab v).lipschitzWith).le_of_opNorm_le
-    (HolderSpace.norm_compLipschitzL_le_one (isometry_translateSlab v).lipschitzWith)
-    (spatialSecondFDerivL u)
-  have h3 := (HolderSpace.compLipschitzL (α := α) (Y := ℝ) (translateSlab v)
-    (isometry_translateSlab v).lipschitzWith).le_of_opNorm_le
-    (HolderSpace.norm_compLipschitzL_le_one (isometry_translateSlab v).lipschitzWith)
-    (timeDerivL u)
-  linarith
-
-/-- Spatial translation operator `u ↦ (x, t) ↦ u (x + v, t)` on `ParabolicC2HolderSpace`, as a
-linear isometry of norm `≤ 1`. -/
-def translateSpatialL {α : ℝ≥0} {a b : ℝ} {hab : a < b}
-    (v : EuclideanSpace ℝ (Fin n)) :
-    ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ hab →L[ℝ]
-      ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ hab :=
-  LinearMap.mkContinuous
-    { toFun := translateSpatialAux v
-      map_add' := fun f g ↦ by
-        ext p
-        rw [ParabolicC2HolderSpace.add_apply, translateSpatialAux, translateSpatialAux,
-          translateSpatialAux, valueL_mk, valueL_mk, valueL_mk]
-        simp [translateSlab]
-      map_smul' := fun c f ↦ by
-        ext p
-        rw [RingHom.id_apply, ParabolicC2HolderSpace.smul_apply, translateSpatialAux,
-          translateSpatialAux, valueL_mk, valueL_mk]
-        simp [translateSlab] }
-    1 fun u ↦ by
-      rw [LinearMap.coe_mk, AddHom.coe_mk, one_mul]
-      exact norm_translateSpatialAux_le v u
-
-/-- Pointwise evaluation of `translateSpatialL v u`. -/
-@[simp] lemma translateSpatialL_apply {α : ℝ≥0} {a b : ℝ} {hab : a < b}
-    (v : EuclideanSpace ℝ (Fin n))
-    (u : ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ hab)
-    (p : slab (E := EuclideanSpace ℝ (Fin n)) a b) :
-    translateSpatialL v u p = u (slabMk (p.1.space + v) (slabTime p)) := by
-  change (translateSpatialAux v u) p = _
-  rw [translateSpatialAux, ← valueL_apply, valueL_mk]
-  rfl
-
-/-- Spatial first-derivative evaluation of `translateSpatialL v u`. -/
-@[simp] lemma spatialFDerivL_translateSpatialL {α : ℝ≥0} {a b : ℝ} {hab : a < b}
-    (v : EuclideanSpace ℝ (Fin n))
-    (u : ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ hab)
-    (p : slab (E := EuclideanSpace ℝ (Fin n)) a b) :
-    spatialFDerivL (translateSpatialL v u) p =
-      spatialFDerivL u (slabMk (p.1.space + v) (slabTime p)) := by
-  change spatialFDerivL (translateSpatialAux v u) p = _
-  rw [translateSpatialAux, spatialFDerivL_mk]
-  rfl
-
-/-- Spatial second-derivative evaluation of `translateSpatialL v u`. -/
-@[simp] lemma spatialSecondFDerivL_translateSpatialL {α : ℝ≥0} {a b : ℝ} {hab : a < b}
-    (v : EuclideanSpace ℝ (Fin n))
-    (u : ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ hab)
-    (p : slab (E := EuclideanSpace ℝ (Fin n)) a b) :
-    spatialSecondFDerivL (translateSpatialL v u) p =
-      spatialSecondFDerivL u (slabMk (p.1.space + v) (slabTime p)) := by
-  change spatialSecondFDerivL (translateSpatialAux v u) p = _
-  rw [translateSpatialAux, spatialSecondFDerivL_mk, HolderSpace.compLipschitzL_apply]
-  rfl
-
-/-- Time-derivative evaluation of `translateSpatialL v u`. -/
-@[simp] lemma timeDerivL_translateSpatialL {α : ℝ≥0} {a b : ℝ} {hab : a < b}
-    (v : EuclideanSpace ℝ (Fin n))
-    (u : ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ hab)
-    (p : slab (E := EuclideanSpace ℝ (Fin n)) a b) :
-    timeDerivL (translateSpatialL v u) p =
-      timeDerivL u (slabMk (p.1.space + v) (slabTime p)) := by
-  change timeDerivL (translateSpatialAux v u) p = _
-  rw [translateSpatialAux, timeDerivL_mk, HolderSpace.compLipschitzL_apply]
-  rfl
-
 /-- Spatial difference quotient `h⁻¹ • (u(x + h e_s, t) - u(x, t))` in `ParabolicC2HolderSpace`. -/
 def diffQuotSpatial {α : ℝ≥0} {a b : ℝ} {hab : a < b} (s : Fin n) (h : ℝ)
     (u : ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ hab) :
     ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ hab :=
-  h⁻¹ • (translateSpatialL (h • EuclideanSpace.single s 1) u - u)
+  h⁻¹ • (translateLIE α ℝ hab (h • EuclideanSpace.single s 1) u - u)
 
 /-- Pointwise evaluation of `diffQuotSpatial s h u`. -/
 @[simp] lemma diffQuotSpatial_apply {α : ℝ≥0} {a b : ℝ} {hab : a < b} (s : Fin n) (h : ℝ)
     (u : ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ hab)
     (p : slab (E := EuclideanSpace ℝ (Fin n)) a b) :
     diffQuotSpatial s h u p =
-      h⁻¹ * (u (slabMk (p.1.space + h • EuclideanSpace.single s 1) (slabTime p)) - u p) := by
+      h⁻¹ * (u (slabMk (p.val.space + h • EuclideanSpace.single s 1) (slabTime p)) - u p) := by
+  obtain ⟨x, t, rfl⟩ : ∃ x t, slabMk x t = p := ⟨_, _, slabMk_space_slabTime p⟩
   simp [diffQuotSpatial, smul_eq_mul]
 
 /-- Spatial first-derivative evaluation of `diffQuotSpatial s h u`. -/
@@ -743,8 +669,10 @@ def diffQuotSpatial {α : ℝ≥0} {a b : ℝ} {hab : a < b} (s : Fin n) (h : �
     (u : ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ hab)
     (p : slab (E := EuclideanSpace ℝ (Fin n)) a b) (v : EuclideanSpace ℝ (Fin n)) :
     spatialFDerivL (diffQuotSpatial s h u) p v =
-      h⁻¹ * (spatialFDerivL u (slabMk (p.1.space + h • EuclideanSpace.single s 1) (slabTime p)) v -
+      h⁻¹ * (spatialFDerivL u
+        (slabMk (p.val.space + h • EuclideanSpace.single s 1) (slabTime p)) v -
         spatialFDerivL u p v) := by
+  obtain ⟨x, t, rfl⟩ : ∃ x t, slabMk x t = p := ⟨_, _, slabMk_space_slabTime p⟩
   simp [diffQuotSpatial, smul_eq_mul]
 
 /-- Spatial second-derivative evaluation of `diffQuotSpatial s h u`. -/
@@ -754,8 +682,9 @@ def diffQuotSpatial {α : ℝ≥0} {a b : ℝ} {hab : a < b} (s : Fin n) (h : �
     (p : slab (E := EuclideanSpace ℝ (Fin n)) a b) (v w : EuclideanSpace ℝ (Fin n)) :
     spatialSecondFDerivL (diffQuotSpatial s h u) p v w =
       h⁻¹ * (spatialSecondFDerivL u
-        (slabMk (p.1.space + h • EuclideanSpace.single s 1) (slabTime p)) v w -
+        (slabMk (p.val.space + h • EuclideanSpace.single s 1) (slabTime p)) v w -
         spatialSecondFDerivL u p v w) := by
+  obtain ⟨x, t, rfl⟩ : ∃ x t, slabMk x t = p := ⟨_, _, slabMk_space_slabTime p⟩
   simp [diffQuotSpatial, HolderSpace.sub_apply, HolderSpace.smul_apply, smul_eq_mul]
 
 /-- Time-derivative evaluation of `diffQuotSpatial s h u`. -/
@@ -763,8 +692,9 @@ def diffQuotSpatial {α : ℝ≥0} {a b : ℝ} {hab : a < b} (s : Fin n) (h : �
     (u : ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ hab)
     (p : slab (E := EuclideanSpace ℝ (Fin n)) a b) :
     timeDerivL (diffQuotSpatial s h u) p =
-      h⁻¹ * (timeDerivL u (slabMk (p.1.space + h • EuclideanSpace.single s 1) (slabTime p)) -
+      h⁻¹ * (timeDerivL u (slabMk (p.val.space + h • EuclideanSpace.single s 1) (slabTime p)) -
         timeDerivL u p) := by
+  obtain ⟨x, t, rfl⟩ : ∃ x t, slabMk x t = p := ⟨_, _, slabMk_space_slabTime p⟩
   simp [diffQuotSpatial, HolderSpace.sub_apply, HolderSpace.smul_apply, smul_eq_mul]
 
 /-- Uniform `C⁰` approximation of the directional derivative `∂_{e_s} u` by `diffQuotSpatial s h u`:
@@ -775,15 +705,15 @@ lemma norm_diffQuotSpatial_sub_le {α : ℝ≥0} {a b : ℝ} {hab : a < b} (s : 
     |diffQuotSpatial s h u p - spatialFDerivL u p (EuclideanSpace.single s 1)| ≤
       ‖(spatialSecondFDerivL u).toBoundedContinuousFunction‖ * |h| := by
   let e_s : EuclideanSpace ℝ (Fin n) := EuclideanSpace.single s 1
-  let f : ℝ → ℝ := fun θ ↦ u (slabMk (p.1.space + (θ * h) • e_s) (slabTime p)) -
+  let f : ℝ → ℝ := fun θ ↦ u (slabMk (p.val.space + (θ * h) • e_s) (slabTime p)) -
     θ * h * spatialFDerivL u p e_s
   have hf_d : ∀ θ : ℝ, HasDerivAt f
-      (h * (spatialFDerivL u (slabMk (p.1.space + (θ * h) • e_s) (slabTime p)) e_s -
+      (h * (spatialFDerivL u (slabMk (p.val.space + (θ * h) • e_s) (slabTime p)) e_s -
         spatialFDerivL u p e_s)) θ := fun θ ↦ by
-    have hline : HasDerivAt (fun τ : ℝ ↦ p.1.space + (τ * h) • e_s) (h • e_s) θ := by
+    have hline : HasDerivAt (fun τ : ℝ ↦ p.val.space + (τ * h) • e_s) (h • e_s) θ := by
       have h1 : HasDerivAt (fun τ : ℝ ↦ τ * h) h θ := by simpa using (hasDerivAt_id θ).mul_const h
-      simpa using (h1.smul_const e_s).const_add p.1.space
-    have hu_d := (u.hasSpatialFDerivAt (slabTime p) (p.1.space + (θ * h) • e_s)).comp_hasDerivAt θ
+      simpa using (h1.smul_const e_s).const_add p.val.space
+    have hu_d := (u.hasSpatialFDerivAt (slabTime p) (p.val.space + (θ * h) • e_s)).comp_hasDerivAt θ
       hline
     have hlin : HasDerivAt (fun τ : ℝ ↦ τ * h * spatialFDerivL u p e_s)
         (h * spatialFDerivL u p e_s) θ := by
@@ -791,19 +721,19 @@ lemma norm_diffQuotSpatial_sub_le {α : ℝ≥0} {a b : ℝ} {hab : a < b} (s : 
       exact h1.mul_const _
     have hsub := hu_d.sub hlin
     have hderiv_eq :
-        (spatialFDerivL u (slabMk (p.1.space + (θ * h) • e_s) (slabTime p))) (h • e_s) -
+        (spatialFDerivL u (slabMk (p.val.space + (θ * h) • e_s) (slabTime p))) (h • e_s) -
           h * (spatialFDerivL u p) e_s =
-        h * ((spatialFDerivL u (slabMk (p.1.space + (θ * h) • e_s) (slabTime p))) e_s -
+        h * ((spatialFDerivL u (slabMk (p.val.space + (θ * h) • e_s) (slabTime p))) e_s -
           (spatialFDerivL u p) e_s) := by
       rw [map_smul, smul_eq_mul]; ring
     exact hsub.congr_deriv hderiv_eq
   have hbd : ∀ θ ∈ Icc (0 : ℝ) 1,
-      ‖h * (spatialFDerivL u (slabMk (p.1.space + (θ * h) • e_s) (slabTime p)) e_s -
+      ‖h * (spatialFDerivL u (slabMk (p.val.space + (θ * h) • e_s) (slabTime p)) e_s -
         spatialFDerivL u p e_s)‖ ≤
         |h| * (‖(spatialSecondFDerivL u).toBoundedContinuousFunction‖ * |h|) := fun θ hθ ↦ by
     rw [norm_mul, Real.norm_eq_abs, Real.norm_eq_abs]
     refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg h)
-    have h_mvt : ‖spatialFDerivL u (slabMk (p.1.space + (θ * h) • e_s) (slabTime p)) -
+    have h_mvt : ‖spatialFDerivL u (slabMk (p.val.space + (θ * h) • e_s) (slabTime p)) -
         spatialFDerivL u p‖ ≤
         ‖(spatialSecondFDerivL u).toBoundedContinuousFunction‖ * ‖(θ * h) • e_s‖ := by
       have h1 := Convex.norm_image_sub_le_of_norm_hasFDerivWithin_le
@@ -814,13 +744,13 @@ lemma norm_diffQuotSpatial_sub_le {α : ℝ≥0} {a b : ℝ} {hab : a < b} (s : 
         (fun y _ ↦ by
           rw [← HolderSpace.toBoundedContinuousFunction_apply]
           exact (spatialSecondFDerivL u).toBoundedContinuousFunction.norm_coe_le_norm _)
-        convex_univ (mem_univ p.1.space) (mem_univ (p.1.space + (θ * h) • e_s))
+        convex_univ (mem_univ p.val.space) (mem_univ (p.val.space + (θ * h) • e_s))
       simpa [slabMk_space_slabTime, add_sub_cancel_left] using h1
-    calc |spatialFDerivL u (slabMk (p.1.space + (θ * h) • e_s) (slabTime p)) e_s -
+    calc |spatialFDerivL u (slabMk (p.val.space + (θ * h) • e_s) (slabTime p)) e_s -
           spatialFDerivL u p e_s|
-        = ‖(spatialFDerivL u (slabMk (p.1.space + (θ * h) • e_s) (slabTime p)) -
+        = ‖(spatialFDerivL u (slabMk (p.val.space + (θ * h) • e_s) (slabTime p)) -
             spatialFDerivL u p) e_s‖ := by simp [Real.norm_eq_abs]
-      _ ≤ ‖spatialFDerivL u (slabMk (p.1.space + (θ * h) • e_s) (slabTime p)) -
+      _ ≤ ‖spatialFDerivL u (slabMk (p.val.space + (θ * h) • e_s) (slabTime p)) -
             spatialFDerivL u p‖ * ‖e_s‖ := ContinuousLinearMap.le_opNorm _ _
       _ ≤ (‖(spatialSecondFDerivL u).toBoundedContinuousFunction‖ * ‖(θ * h) • e_s‖) * 1 := by
           gcongr; simp [e_s]
@@ -834,15 +764,16 @@ lemma norm_diffQuotSpatial_sub_le {α : ℝ≥0} {a b : ℝ} {hab : a < b} (s : 
     (fun θ _ ↦ (hf_d θ).hasDerivWithinAt) (fun θ hθ ↦ hbd θ hθ) (convex_Icc 0 1)
     (left_mem_Icc.mpr zero_le_one) (right_mem_Icc.mpr zero_le_one)
   have hf0 : f 0 = u p := by simp [f, slabMk_space_slabTime]
-  have hf1 : f 1 = u (slabMk (p.1.space + h • e_s) (slabTime p)) -
+  have hf1 : f 1 = u (slabMk (p.val.space + h • e_s) (slabTime p)) -
       h * spatialFDerivL u p e_s := by simp [f]
   rw [hf0, hf1, sub_zero, Real.norm_eq_abs] at hmvt
-  have hmvt' : |(valueL u) (slabMk (p.1.space + h • e_s) (slabTime p)) -
+  have hmvt' : |(valueL u) (slabMk (p.val.space + h • e_s) (slabTime p)) -
       h * ((spatialFDerivL u) p) e_s - (valueL u) p| ≤
       |h| * (‖(spatialSecondFDerivL u).toBoundedContinuousFunction‖ * |h|) := by
     simpa [Real.norm_eq_abs] using hmvt
   have heq : diffQuotSpatial s h u p - spatialFDerivL u p e_s =
-      h⁻¹ * (u (slabMk (p.1.space + h • e_s) (slabTime p)) - h * spatialFDerivL u p e_s - u p) := by
+      h⁻¹ * (u (slabMk (p.val.space + h • e_s) (slabTime p)) -
+        h * spatialFDerivL u p e_s - u p) := by
     rw [diffQuotSpatial_apply]; field_simp [hh]; ring
   rw [heq, abs_mul, abs_inv]
   have hdiv := mul_le_mul_of_nonneg_left hmvt' (inv_nonneg.mpr (abs_nonneg h))
@@ -856,30 +787,30 @@ private lemma norm_diffQuotSpatial_le {α : ℝ≥0}
   let e_s : EuclideanSpace ℝ (Fin n) := EuclideanSpace.single s 1
   have he_norm : ‖e_s‖ = 1 := by simp [e_s]
   have hmvt := Convex.norm_image_sub_le_of_norm_hasDerivWithin_le
-    (f := fun θ : ℝ ↦ u (slabMk (p.1.space + (θ * h) • e_s) (slabTime p)))
-    (f' := fun θ : ℝ ↦ h * spatialFDerivL u (slabMk (p.1.space + (θ * h) • e_s) (slabTime p)) e_s)
+    (f := fun θ : ℝ ↦ u (slabMk (p.val.space + (θ * h) • e_s) (slabTime p)))
+    (f' := fun θ : ℝ ↦ h * spatialFDerivL u (slabMk (p.val.space + (θ * h) • e_s) (slabTime p)) e_s)
     (s := Icc 0 1) (C := |h| * ‖spatialFDerivL u‖)
     (fun θ _ ↦ by
-      have hline : HasDerivAt (fun τ : ℝ ↦ p.1.space + (τ * h) • e_s) (h • e_s) θ := by
+      have hline : HasDerivAt (fun τ : ℝ ↦ p.val.space + (τ * h) • e_s) (h • e_s) θ := by
         have h1 : HasDerivAt (fun τ : ℝ ↦ τ * h) h θ :=
           by simpa using (hasDerivAt_id θ).mul_const h
-        simpa using (h1.smul_const e_s).const_add p.1.space
-      have hd := (u.hasSpatialFDerivAt (slabTime p) (p.1.space + (θ * h) • e_s)).comp_hasDerivAt
+        simpa using (h1.smul_const e_s).const_add p.val.space
+      have hd := (u.hasSpatialFDerivAt (slabTime p) (p.val.space + (θ * h) • e_s)).comp_hasDerivAt
         θ hline
-      have hde : spatialFDerivL u (slabMk (p.1.space + (θ * h) • e_s) (slabTime p)) (h • e_s) =
-          h * spatialFDerivL u (slabMk (p.1.space + (θ * h) • e_s) (slabTime p)) e_s := by
+      have hde : spatialFDerivL u (slabMk (p.val.space + (θ * h) • e_s) (slabTime p)) (h • e_s) =
+          h * spatialFDerivL u (slabMk (p.val.space + (θ * h) • e_s) (slabTime p)) e_s := by
         rw [map_smul, smul_eq_mul]
       exact (hd.congr_deriv hde).hasDerivWithinAt)
     (fun θ _ ↦ by
       rw [Real.norm_eq_abs, abs_mul]
       refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg h)
-      have h1 : |spatialFDerivL u (slabMk (p.1.space + (θ * h) • e_s) (slabTime p)) e_s| ≤
-          ‖spatialFDerivL u (slabMk (p.1.space + (θ * h) • e_s) (slabTime p))‖ * ‖e_s‖ := by
+      have h1 : |spatialFDerivL u (slabMk (p.val.space + (θ * h) • e_s) (slabTime p)) e_s| ≤
+          ‖spatialFDerivL u (slabMk (p.val.space + (θ * h) • e_s) (slabTime p))‖ * ‖e_s‖ := by
         rw [← Real.norm_eq_abs]; exact ContinuousLinearMap.le_opNorm _ _
-      have h2 : ‖spatialFDerivL u (slabMk (p.1.space + (θ * h) • e_s) (slabTime p))‖ ≤
+      have h2 : ‖spatialFDerivL u (slabMk (p.val.space + (θ * h) • e_s) (slabTime p))‖ ≤
           ‖spatialFDerivL u‖ := (spatialFDerivL u).norm_coe_le_norm _
-      calc |spatialFDerivL u (slabMk (p.1.space + (θ * h) • e_s) (slabTime p)) e_s|
-          ≤ ‖spatialFDerivL u (slabMk (p.1.space + (θ * h) • e_s) (slabTime p))‖ * ‖e_s‖ := h1
+      calc |spatialFDerivL u (slabMk (p.val.space + (θ * h) • e_s) (slabTime p)) e_s|
+          ≤ ‖spatialFDerivL u (slabMk (p.val.space + (θ * h) • e_s) (slabTime p))‖ * ‖e_s‖ := h1
         _ ≤ ‖spatialFDerivL u‖ * 1 := mul_le_mul h2 he_norm.le (norm_nonneg _) (norm_nonneg _)
         _ = ‖spatialFDerivL u‖ := mul_one _)
     (convex_Icc 0 1) (left_mem_Icc.mpr zero_le_one) (right_mem_Icc.mpr zero_le_one)
@@ -898,65 +829,66 @@ private lemma holder_diffQuotSpatial_le {α : ℝ≥0} (hα1 : α ≤ 1)
   let e_s : EuclideanSpace ℝ (Fin n) := EuclideanSpace.single s 1
   have he_norm : ‖e_s‖ = 1 := by simp [e_s]
   have hshift_dist : ∀ θ : ℝ,
-      dist (slabMk (p.1.space + (θ * h) • e_s) (slabTime p))
-           (slabMk (q.1.space + (θ * h) • e_s) (slabTime q)) = dist p q := fun θ ↦ by
+      dist (slabMk (p.val.space + (θ * h) • e_s) (slabTime p))
+           (slabMk (q.val.space + (θ * h) • e_s) (slabTime q)) = dist p q := fun θ ↦ by
     rw [Subtype.dist_eq, Subtype.dist_eq, ParabolicSpaceTime.dist_eq, ParabolicSpaceTime.dist_eq,
       space_slabMk, space_slabMk, time_slabMk, time_slabMk, dist_eq_norm, dist_eq_norm]
     congr 2
-    · rw [show (p.1.space + (θ * h) • e_s) - (q.1.space + (θ * h) • e_s) =
-          p.1.space - q.1.space by abel]
+    · rw [show (p.val.space + (θ * h) • e_s) - (q.val.space + (θ * h) • e_s) =
+          p.val.space - q.val.space by abel]
     · simp only [coe_slabTime]
   let g : ℝ → ℝ := fun θ ↦
-    u (slabMk (p.1.space + (θ * h) • e_s) (slabTime p)) -
-    u (slabMk (q.1.space + (θ * h) • e_s) (slabTime q))
+    u (slabMk (p.val.space + (θ * h) • e_s) (slabTime p)) -
+    u (slabMk (q.val.space + (θ * h) • e_s) (slabTime q))
   let g' : ℝ → ℝ := fun θ ↦ h * (
-    spatialFDerivL u (slabMk (p.1.space + (θ * h) • e_s) (slabTime p)) e_s -
-    spatialFDerivL u (slabMk (q.1.space + (θ * h) • e_s) (slabTime q)) e_s)
+    spatialFDerivL u (slabMk (p.val.space + (θ * h) • e_s) (slabTime p)) e_s -
+    spatialFDerivL u (slabMk (q.val.space + (θ * h) • e_s) (slabTime q)) e_s)
   have hg_d : ∀ θ, HasDerivAt g (g' θ) θ := fun θ ↦ by
-    have hp_l : HasDerivAt (fun τ : ℝ ↦ p.1.space + (τ * h) • e_s) (h • e_s) θ := by
+    have hp_l : HasDerivAt (fun τ : ℝ ↦ p.val.space + (τ * h) • e_s) (h • e_s) θ := by
       have h1 : HasDerivAt (fun τ : ℝ ↦ τ * h) h θ := by simpa using (hasDerivAt_id θ).mul_const h
-      simpa using (h1.smul_const e_s).const_add p.1.space
-    have hq_l : HasDerivAt (fun τ : ℝ ↦ q.1.space + (τ * h) • e_s) (h • e_s) θ := by
+      simpa using (h1.smul_const e_s).const_add p.val.space
+    have hq_l : HasDerivAt (fun τ : ℝ ↦ q.val.space + (τ * h) • e_s) (h • e_s) θ := by
       have h1 : HasDerivAt (fun τ : ℝ ↦ τ * h) h θ := by simpa using (hasDerivAt_id θ).mul_const h
-      simpa using (h1.smul_const e_s).const_add q.1.space
-    have h1 := (u.hasSpatialFDerivAt (slabTime p) (p.1.space + (θ * h) • e_s)).comp_hasDerivAt
+      simpa using (h1.smul_const e_s).const_add q.val.space
+    have h1 := (u.hasSpatialFDerivAt (slabTime p) (p.val.space + (θ * h) • e_s)).comp_hasDerivAt
       θ hp_l
-    have h2 := (u.hasSpatialFDerivAt (slabTime q) (q.1.space + (θ * h) • e_s)).comp_hasDerivAt
+    have h2 := (u.hasSpatialFDerivAt (slabTime q) (q.val.space + (θ * h) • e_s)).comp_hasDerivAt
       θ hq_l
     have hsub := h1.sub h2
-    have heq' : spatialFDerivL u (slabMk (p.1.space + (θ * h) • e_s) (slabTime p)) (h • e_s) -
-        spatialFDerivL u (slabMk (q.1.space + (θ * h) • e_s) (slabTime q)) (h • e_s) = g' θ := by
+    have heq' : spatialFDerivL u (slabMk (p.val.space + (θ * h) • e_s) (slabTime p)) (h • e_s) -
+        spatialFDerivL u (slabMk (q.val.space + (θ * h) • e_s) (slabTime q)) (h • e_s) = g' θ := by
       dsimp only [g']; rw [map_smul, map_smul, smul_eq_mul, smul_eq_mul]; ring
     exact hsub.congr_deriv heq'
   have hg_bd : ∀ θ ∈ Icc (0 : ℝ) 1,
       ‖g' θ‖ ≤ |h| * (‖spatialFDerivHolderL hα1 u‖ * dist p q ^ (α : ℝ)) := fun θ _ ↦ by
     rw [Real.norm_eq_abs]; dsimp only [g']; rw [abs_mul]
     refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg h)
-    calc |spatialFDerivL u (slabMk (p.1.space + (θ * h) • e_s) (slabTime p)) e_s -
-          spatialFDerivL u (slabMk (q.1.space + (θ * h) • e_s) (slabTime q)) e_s|
-        = ‖(spatialFDerivHolderL hα1 u (slabMk (p.1.space + (θ * h) • e_s) (slabTime p)) -
+    calc |spatialFDerivL u (slabMk (p.val.space + (θ * h) • e_s) (slabTime p)) e_s -
+          spatialFDerivL u (slabMk (q.val.space + (θ * h) • e_s) (slabTime q)) e_s|
+        = ‖(spatialFDerivHolderL hα1 u (slabMk (p.val.space + (θ * h) • e_s) (slabTime p)) -
             spatialFDerivHolderL hα1 u
-              (slabMk (q.1.space + (θ * h) • e_s) (slabTime q))) e_s‖ := by
+              (slabMk (q.val.space + (θ * h) • e_s) (slabTime q))) e_s‖ := by
           simp [Real.norm_eq_abs, spatialFDerivHolderL_apply]
-      _ ≤ ‖spatialFDerivHolderL hα1 u (slabMk (p.1.space + (θ * h) • e_s) (slabTime p)) -
-            spatialFDerivHolderL hα1 u (slabMk (q.1.space + (θ * h) • e_s) (slabTime q))‖ *
+      _ ≤ ‖spatialFDerivHolderL hα1 u (slabMk (p.val.space + (θ * h) • e_s) (slabTime p)) -
+            spatialFDerivHolderL hα1 u (slabMk (q.val.space + (θ * h) • e_s) (slabTime q))‖ *
             ‖e_s‖ := ContinuousLinearMap.le_opNorm _ _
       _ ≤ (‖spatialFDerivHolderL hα1 u‖ * dist p q ^ (α : ℝ)) * 1 := by
           refine mul_le_mul ?_ he_norm.le (norm_nonneg _) (by positivity)
           rw [← hshift_dist θ]
-          exact holderSpace_norm_sub_le (spatialFDerivHolderL hα1 u) _ _
+          simpa [dist_eq_norm, coe_nnNorm] using
+            (spatialFDerivHolderL hα1 u).holderWith_nnnorm.dist_le _ _
       _ = ‖spatialFDerivHolderL hα1 u‖ * dist p q ^ (α : ℝ) := mul_one _
   have hmvt := Convex.norm_image_sub_le_of_norm_hasDerivWithin_le
     (fun θ _ ↦ (hg_d θ).hasDerivWithinAt) hg_bd (convex_Icc 0 1)
     (left_mem_Icc.mpr zero_le_one) (right_mem_Icc.mpr zero_le_one)
-  have hg01 : g 1 - g 0 = (u (slabMk (p.1.space + h • e_s) (slabTime p)) - u p) -
-      (u (slabMk (q.1.space + h • e_s) (slabTime q)) - u q) := by
+  have hg01 : g 1 - g 0 = (u (slabMk (p.val.space + h • e_s) (slabTime p)) - u p) -
+      (u (slabMk (q.val.space + h • e_s) (slabTime q)) - u q) := by
     dsimp only [g]; simp [slabMk_space_slabTime]; ring
   rw [hg01, sub_zero, Real.norm_eq_abs] at hmvt
   simp only [Real.norm_eq_abs, abs_one, mul_one] at hmvt
   have heq : diffQuotSpatial s h u p - diffQuotSpatial s h u q = h⁻¹ *
-      ((u (slabMk (p.1.space + h • e_s) (slabTime p)) - u p) -
-       (u (slabMk (q.1.space + h • e_s) (slabTime q)) - u q)) := by
+      ((u (slabMk (p.val.space + h • e_s) (slabTime p)) - u p) -
+       (u (slabMk (q.val.space + h • e_s) (slabTime q)) - u q)) := by
     rw [diffQuotSpatial_apply, diffQuotSpatial_apply]; ring
   rw [heq, abs_mul, abs_inv]
   have hdiv := mul_le_mul_of_nonneg_left hmvt (inv_nonneg.mpr (abs_nonneg h))
@@ -973,33 +905,33 @@ private lemma norm_spatialFDeriv_diffQuotSpatial_le {α : ℝ≥0}
   refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun v ↦ ?_
   rw [Real.norm_eq_abs, spatialFDerivL_diffQuotSpatial]
   have hmvt := Convex.norm_image_sub_le_of_norm_hasDerivWithin_le
-    (f := fun θ : ℝ ↦ spatialFDerivL u (slabMk (p.1.space + (θ * h) • e_s) (slabTime p)) v)
+    (f := fun θ : ℝ ↦ spatialFDerivL u (slabMk (p.val.space + (θ * h) • e_s) (slabTime p)) v)
     (f' := fun θ : ℝ ↦ h * spatialSecondFDerivL u
-      (slabMk (p.1.space + (θ * h) • e_s) (slabTime p)) e_s v)
+      (slabMk (p.val.space + (θ * h) • e_s) (slabTime p)) e_s v)
     (s := Icc 0 1)
     (C := |h| * (‖(spatialSecondFDerivL u).toBoundedContinuousFunction‖ * ‖v‖))
     (fun θ _ ↦ by
-      have hline : HasDerivAt (fun τ : ℝ ↦ p.1.space + (τ * h) • e_s) (h • e_s) θ := by
+      have hline : HasDerivAt (fun τ : ℝ ↦ p.val.space + (τ * h) • e_s) (h • e_s) θ := by
         have h1 : HasDerivAt (fun τ : ℝ ↦ τ * h) h θ :=
           by simpa using (hasDerivAt_id θ).mul_const h
-        simpa using (h1.smul_const e_s).const_add p.1.space
+        simpa using (h1.smul_const e_s).const_add p.val.space
       have h_clm := (ContinuousLinearMap.apply ℝ ℝ v).hasFDerivAt.comp
-        (p.1.space + (θ * h) • e_s)
-        (u.hasSpatialSecondFDerivAt (slabTime p) (p.1.space + (θ * h) • e_s))
+        (p.val.space + (θ * h) • e_s)
+        (u.hasSpatialSecondFDerivAt (slabTime p) (p.val.space + (θ * h) • e_s))
       have hd := h_clm.comp_hasDerivAt θ hline
       have hde : ((ContinuousLinearMap.apply ℝ ℝ v).comp
-          (spatialSecondFDerivL u (slabMk (p.1.space + (θ * h) • e_s) (slabTime p)))) (h • e_s) =
-          h * spatialSecondFDerivL u (slabMk (p.1.space + (θ * h) • e_s) (slabTime p)) e_s v := by
+          (spatialSecondFDerivL u (slabMk (p.val.space + (θ * h) • e_s) (slabTime p)))) (h • e_s) =
+          h * spatialSecondFDerivL u (slabMk (p.val.space + (θ * h) • e_s) (slabTime p)) e_s v := by
         simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.apply_apply, map_smul,
           smul_eq_mul]
       exact (hd.congr_deriv hde).hasDerivWithinAt)
     (fun θ _ ↦ by
       rw [Real.norm_eq_abs, abs_mul]
       refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg h)
-      calc |spatialSecondFDerivL u (slabMk (p.1.space + (θ * h) • e_s) (slabTime p)) e_s v|
-          = ‖spatialSecondFDerivL u (slabMk (p.1.space + (θ * h) • e_s) (slabTime p)) e_s v‖ :=
+      calc |spatialSecondFDerivL u (slabMk (p.val.space + (θ * h) • e_s) (slabTime p)) e_s v|
+          = ‖spatialSecondFDerivL u (slabMk (p.val.space + (θ * h) • e_s) (slabTime p)) e_s v‖ :=
             (Real.norm_eq_abs _).symm
-        _ ≤ ‖spatialSecondFDerivL u (slabMk (p.1.space + (θ * h) • e_s) (slabTime p))‖ *
+        _ ≤ ‖spatialSecondFDerivL u (slabMk (p.val.space + (θ * h) • e_s) (slabTime p))‖ *
               ‖e_s‖ * ‖v‖ := ContinuousLinearMap.le_opNorm₂ _ _ _
         _ ≤ ‖(spatialSecondFDerivL u).toBoundedContinuousFunction‖ * 1 * ‖v‖ := by
             gcongr
@@ -1024,43 +956,43 @@ private lemma holder_spatialFDeriv_diffQuotSpatial_le {α : ℝ≥0}
   let e_s : EuclideanSpace ℝ (Fin n) := EuclideanSpace.single s 1
   have he_norm : ‖e_s‖ = 1 := by simp [e_s]
   have hshift_dist : ∀ θ : ℝ,
-      dist (slabMk (p.1.space + (θ * h) • e_s) (slabTime p))
-           (slabMk (q.1.space + (θ * h) • e_s) (slabTime q)) = dist p q := fun θ ↦ by
+      dist (slabMk (p.val.space + (θ * h) • e_s) (slabTime p))
+           (slabMk (q.val.space + (θ * h) • e_s) (slabTime q)) = dist p q := fun θ ↦ by
     rw [Subtype.dist_eq, Subtype.dist_eq, ParabolicSpaceTime.dist_eq, ParabolicSpaceTime.dist_eq,
       space_slabMk, space_slabMk, time_slabMk, time_slabMk, dist_eq_norm, dist_eq_norm]
     congr 2
-    · rw [show (p.1.space + (θ * h) • e_s) - (q.1.space + (θ * h) • e_s) =
-          p.1.space - q.1.space by abel]
+    · rw [show (p.val.space + (θ * h) • e_s) - (q.val.space + (θ * h) • e_s) =
+          p.val.space - q.val.space by abel]
     · simp only [coe_slabTime]
   refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
   rw [Real.norm_eq_abs, FunLike.coe_sub, Pi.sub_apply, spatialFDerivL_diffQuotSpatial,
     spatialFDerivL_diffQuotSpatial]
   let g : ℝ → ℝ := fun θ ↦
-    spatialFDerivL u (slabMk (p.1.space + (θ * h) • e_s) (slabTime p)) v -
-    spatialFDerivL u (slabMk (q.1.space + (θ * h) • e_s) (slabTime q)) v
+    spatialFDerivL u (slabMk (p.val.space + (θ * h) • e_s) (slabTime p)) v -
+    spatialFDerivL u (slabMk (q.val.space + (θ * h) • e_s) (slabTime q)) v
   let g' : ℝ → ℝ := fun θ ↦ h * (
-    spatialSecondFDerivL u (slabMk (p.1.space + (θ * h) • e_s) (slabTime p)) e_s v -
-    spatialSecondFDerivL u (slabMk (q.1.space + (θ * h) • e_s) (slabTime q)) e_s v)
+    spatialSecondFDerivL u (slabMk (p.val.space + (θ * h) • e_s) (slabTime p)) e_s v -
+    spatialSecondFDerivL u (slabMk (q.val.space + (θ * h) • e_s) (slabTime q)) e_s v)
   have hg_d : ∀ θ, HasDerivAt g (g' θ) θ := fun θ ↦ by
-    have hp_l : HasDerivAt (fun τ : ℝ ↦ p.1.space + (τ * h) • e_s) (h • e_s) θ := by
+    have hp_l : HasDerivAt (fun τ : ℝ ↦ p.val.space + (τ * h) • e_s) (h • e_s) θ := by
       have h1 : HasDerivAt (fun τ : ℝ ↦ τ * h) h θ := by simpa using (hasDerivAt_id θ).mul_const h
-      simpa using (h1.smul_const e_s).const_add p.1.space
-    have hq_l : HasDerivAt (fun τ : ℝ ↦ q.1.space + (τ * h) • e_s) (h • e_s) θ := by
+      simpa using (h1.smul_const e_s).const_add p.val.space
+    have hq_l : HasDerivAt (fun τ : ℝ ↦ q.val.space + (τ * h) • e_s) (h • e_s) θ := by
       have h1 : HasDerivAt (fun τ : ℝ ↦ τ * h) h θ := by simpa using (hasDerivAt_id θ).mul_const h
-      simpa using (h1.smul_const e_s).const_add q.1.space
+      simpa using (h1.smul_const e_s).const_add q.val.space
     have h1 := ((ContinuousLinearMap.apply ℝ ℝ v).hasFDerivAt.comp
-      (p.1.space + (θ * h) • e_s)
-      (u.hasSpatialSecondFDerivAt (slabTime p) (p.1.space + (θ * h) • e_s))).comp_hasDerivAt
+      (p.val.space + (θ * h) • e_s)
+      (u.hasSpatialSecondFDerivAt (slabTime p) (p.val.space + (θ * h) • e_s))).comp_hasDerivAt
       θ hp_l
     have h2 := ((ContinuousLinearMap.apply ℝ ℝ v).hasFDerivAt.comp
-      (q.1.space + (θ * h) • e_s)
-      (u.hasSpatialSecondFDerivAt (slabTime q) (q.1.space + (θ * h) • e_s))).comp_hasDerivAt
+      (q.val.space + (θ * h) • e_s)
+      (u.hasSpatialSecondFDerivAt (slabTime q) (q.val.space + (θ * h) • e_s))).comp_hasDerivAt
       θ hq_l
     have hsub := h1.sub h2
     have heq' : ((ContinuousLinearMap.apply ℝ ℝ v).comp
-          (spatialSecondFDerivL u (slabMk (p.1.space + (θ * h) • e_s) (slabTime p)))) (h • e_s) -
+          (spatialSecondFDerivL u (slabMk (p.val.space + (θ * h) • e_s) (slabTime p)))) (h • e_s) -
         ((ContinuousLinearMap.apply ℝ ℝ v).comp
-          (spatialSecondFDerivL u (slabMk (q.1.space + (θ * h) • e_s) (slabTime q)))) (h • e_s) =
+          (spatialSecondFDerivL u (slabMk (q.val.space + (θ * h) • e_s) (slabTime q)))) (h • e_s) =
         g' θ := by
       dsimp only [g']
       simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.apply_apply, map_smul,
@@ -1071,33 +1003,34 @@ private lemma holder_spatialFDeriv_diffQuotSpatial_le {α : ℝ≥0}
       ‖g' θ‖ ≤ |h| * (‖spatialSecondFDerivL u‖ * dist p q ^ (α : ℝ) * ‖v‖) := fun θ _ ↦ by
     rw [Real.norm_eq_abs]; dsimp only [g']; rw [abs_mul]
     refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg h)
-    calc |spatialSecondFDerivL u (slabMk (p.1.space + (θ * h) • e_s) (slabTime p)) e_s v -
-          spatialSecondFDerivL u (slabMk (q.1.space + (θ * h) • e_s) (slabTime q)) e_s v|
-        = ‖(spatialSecondFDerivL u (slabMk (p.1.space + (θ * h) • e_s) (slabTime p)) -
-            spatialSecondFDerivL u (slabMk (q.1.space + (θ * h) • e_s) (slabTime q))) e_s v‖ := by
+    calc |spatialSecondFDerivL u (slabMk (p.val.space + (θ * h) • e_s) (slabTime p)) e_s v -
+          spatialSecondFDerivL u (slabMk (q.val.space + (θ * h) • e_s) (slabTime q)) e_s v|
+        = ‖(spatialSecondFDerivL u (slabMk (p.val.space + (θ * h) • e_s) (slabTime p)) -
+            spatialSecondFDerivL u (slabMk (q.val.space + (θ * h) • e_s) (slabTime q))) e_s v‖ := by
           simp [Real.norm_eq_abs]
-      _ ≤ ‖spatialSecondFDerivL u (slabMk (p.1.space + (θ * h) • e_s) (slabTime p)) -
-            spatialSecondFDerivL u (slabMk (q.1.space + (θ * h) • e_s) (slabTime q))‖ *
+      _ ≤ ‖spatialSecondFDerivL u (slabMk (p.val.space + (θ * h) • e_s) (slabTime p)) -
+            spatialSecondFDerivL u (slabMk (q.val.space + (θ * h) • e_s) (slabTime q))‖ *
             ‖e_s‖ * ‖v‖ := ContinuousLinearMap.le_opNorm₂ _ _ _
       _ ≤ (‖spatialSecondFDerivL u‖ * dist p q ^ (α : ℝ)) * 1 * ‖v‖ := by
           gcongr
           · rw [← hshift_dist θ]
-            exact holderSpace_norm_sub_le (spatialSecondFDerivL u) _ _
+            simpa [dist_eq_norm, coe_nnNorm] using
+              (spatialSecondFDerivL u).holderWith_nnnorm.dist_le _ _
           · exact he_norm.le
       _ = ‖spatialSecondFDerivL u‖ * dist p q ^ (α : ℝ) * ‖v‖ := by ring
   have hmvt := Convex.norm_image_sub_le_of_norm_hasDerivWithin_le
     (fun θ _ ↦ (hg_d θ).hasDerivWithinAt) hg_bd (convex_Icc 0 1)
     (left_mem_Icc.mpr zero_le_one) (right_mem_Icc.mpr zero_le_one)
   have hg01 : g 1 - g 0 =
-      (spatialFDerivL u (slabMk (p.1.space + h • e_s) (slabTime p)) v - spatialFDerivL u p v) -
-      (spatialFDerivL u (slabMk (q.1.space + h • e_s) (slabTime q)) v -
+      (spatialFDerivL u (slabMk (p.val.space + h • e_s) (slabTime p)) v - spatialFDerivL u p v) -
+      (spatialFDerivL u (slabMk (q.val.space + h • e_s) (slabTime q)) v -
         spatialFDerivL u q v) := by
     dsimp only [g]; simp [slabMk_space_slabTime]; ring
   rw [hg01, sub_zero, Real.norm_eq_abs] at hmvt
   simp only [Real.norm_eq_abs, abs_one, mul_one] at hmvt
-  have heq : h⁻¹ * (spatialFDerivL u (slabMk (p.1.space + h • e_s) (slabTime p)) v -
+  have heq : h⁻¹ * (spatialFDerivL u (slabMk (p.val.space + h • e_s) (slabTime p)) v -
         spatialFDerivL u p v) -
-      h⁻¹ * (spatialFDerivL u (slabMk (q.1.space + h • e_s) (slabTime q)) v -
+      h⁻¹ * (spatialFDerivL u (slabMk (q.val.space + h • e_s) (slabTime q)) v -
         spatialFDerivL u q v) = h⁻¹ * (g 1 - g 0) := by
     rw [hg01]; ring
   rw [heq, hg01, abs_mul, abs_inv]
@@ -1134,9 +1067,9 @@ def constTimeSmoothParabolicC2 {α : ℝ≥0} (hα : 0 < α) (hα1 : α ≤ 1)
     {a b : ℝ} (hab : a < b) {χ : EuclideanSpace ℝ (Fin n) → ℝ}
     (hχ_cd : ContDiff ℝ 3 χ) (hχ_cs : HasCompactSupport χ) :
     { w : ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ hab //
-      (∀ p, w p = χ p.1.space) ∧
-      (∀ p, spatialFDerivL w p = fderiv ℝ χ p.1.space) ∧
-      (∀ p, spatialSecondFDerivL w p = fderiv ℝ (fderiv ℝ χ) p.1.space) ∧
+      (∀ p, w p = χ p.val.space) ∧
+      (∀ p, spatialFDerivL w p = fderiv ℝ χ p.val.space) ∧
+      (∀ p, spatialSecondFDerivL w p = fderiv ℝ (fderiv ℝ χ) p.val.space) ∧
       timeDerivL w = 0 } := by
   have h1_cd : ContDiff ℝ 2 (fderiv ℝ χ) := hχ_cd.fderiv_right (m := 2) (by decide)
   have h1_cs : HasCompactSupport (fderiv ℝ χ) := hχ_cs.fderiv ℝ
@@ -1161,12 +1094,12 @@ def constTimeSmoothParabolicC2 {α : ℝ≥0} (hα : 0 < α) (hα1 : α ≤ 1)
   have h2 : ∀ x, ‖fderiv ℝ (fderiv ℝ χ) x‖ ≤ M₂ := (Classical.choose_spec hb2).2
   have h3 : ∀ x, ‖fderiv ℝ (fderiv ℝ (fderiv ℝ χ)) x‖ ≤ M₃ := (Classical.choose_spec hb3).2
   let u_bcf : slab (E := EuclideanSpace ℝ (Fin n)) a b →ᵇ ℝ :=
-    BoundedContinuousFunction.ofNormedAddCommGroup (fun p ↦ χ p.1.space)
+    BoundedContinuousFunction.ofNormedAddCommGroup (fun p ↦ χ p.val.space)
       (hχ_cd.continuous.comp lipschitzWith_slabSpace.continuous) M₀ fun p ↦ by
-        rw [Real.norm_eq_abs]; exact h0 p.1.space
+        rw [Real.norm_eq_abs]; exact h0 p.val.space
   let ux_bcf : slab (E := EuclideanSpace ℝ (Fin n)) a b →ᵇ (EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ) :=
-    BoundedContinuousFunction.ofNormedAddCommGroup (fun p ↦ fderiv ℝ χ p.1.space)
-      (h1_cd.continuous.comp lipschitzWith_slabSpace.continuous) M₁ fun p ↦ h1 p.1.space
+    BoundedContinuousFunction.ofNormedAddCommGroup (fun p ↦ fderiv ℝ χ p.val.space)
+      (h1_cd.continuous.comp lipschitzWith_slabSpace.continuous) M₁ fun p ↦ h1 p.val.space
   let H₂ : ℝ := max (2 * M₂) M₃
   have hH₂ : 0 ≤ H₂ := le_trans (by positivity) (le_max_left _ _)
   let uxx_hs : HolderSpace α (slab (E := EuclideanSpace ℝ (Fin n)) a b)

@@ -75,6 +75,8 @@ characterization, proved unconditionally under standard Lean axioms (`propext`, 
   `doi:10.1017/cbo9781139020411`, ISBN `978-0-521-54823-6`.
 * M. G. Krein and D. Milman, *On extreme points of regular convex sets*, Studia Mathematica **9**
   (1940), 133–138, `doi:10.4064/sm-9-1-133-138`.
+* Francesco Conti, Patrizio Frosini, Nicola Quercioli, *An Algebraic Representation Theorem for
+  Linear GENEOs in Machine Learning*, arXiv:2601.03910 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -351,7 +353,7 @@ theorem sum_rectStochasticProdWeight_smul_rectPermMatrix [Fintype Y] [CommSemiri
     mul_ite, mul_one, mul_zero]
   rw [← Finset.sum_filter]
   let e : {h : Y → X // h y₀ = x₀} ≃ ({y : Y // y ≠ y₀} → X) :=
-    { toFun := fun h y ↦ h.1 y.1
+    { toFun := fun h y ↦ h.val y.val
       invFun := fun g ↦ ⟨fun y ↦ if hy : y = y₀ then x₀ else g ⟨y, hy⟩, by simp⟩
       left_inv := fun ⟨h, hh⟩ ↦ by
         ext y
@@ -363,14 +365,14 @@ theorem sum_rectStochasticProdWeight_smul_rectPermMatrix [Fintype Y] [CommSemiri
         simp [hy] }
   have hfilter :
       ∑ h ∈ Finset.univ.filter (fun h : Y → X ↦ h y₀ = x₀), rectStochasticProdWeight A h =
-        ∑ h : {h : Y → X // h y₀ = x₀}, rectStochasticProdWeight A h.1 := by
+        ∑ h : {h : Y → X // h y₀ = x₀}, rectStochasticProdWeight A h.val := by
     rw [← Finset.sum_subtype (Finset.univ.filter (fun h : Y → X ↦ h y₀ = x₀))
       (p := fun h : Y → X ↦ h y₀ = x₀) (fun h ↦ by simp)]
   rw [hfilter]
-  rw [Fintype.sum_equiv e _ (fun g ↦ A y₀ x₀ * ∏ y : {y : Y // y ≠ y₀}, A y.1 (g y))]
-  · rw [← Finset.mul_sum, ← Fintype.prod_sum (fun (y : {y : Y // y ≠ y₀}) (x : X) ↦ A y.1 x)]
-    have hprod : (∏ y : {y : Y // y ≠ y₀}, ∑ x : X, A y.1 x) = 1 :=
-      Finset.prod_eq_one fun y _ ↦ hA.rowSum y.1
+  rw [Fintype.sum_equiv e _ (fun g ↦ A y₀ x₀ * ∏ y : {y : Y // y ≠ y₀}, A y.val (g y))]
+  · rw [← Finset.mul_sum, ← Fintype.prod_sum (fun (y : {y : Y // y ≠ y₀}) (x : X) ↦ A y.val x)]
+    have hprod : (∏ y : {y : Y // y ≠ y₀}, ∑ x : X, A y.val x) = 1 :=
+      Finset.prod_eq_one fun y _ ↦ hA.rowSum y.val
     rw [hprod, mul_one]
   · intro ⟨h, hh⟩
     simp only [rectStochasticProdWeight_apply, e, Equiv.coe_fn_mk]

@@ -5,6 +5,7 @@ public import Mathlib.Data.Nat.Choose.Multinomial
 public import Mathlib.RingTheory.Polynomial.Dickson
 public import Mathlib.RingTheory.PowerSeries.Inverse
 
+import Mathlib.Algebra.Ring.GeomSum
 import TauCeti.RingTheory.Polynomial.Dickson
 
 /-!
@@ -29,6 +30,11 @@ and specializes `k = 2` to Mathlib's `Polynomial.dickson 2 a n` and `Polynomial.
 * `MvPolynomial.eval_pair_dicksonTwo_eq_dickson_two`,
   `MvPolynomial.eval_pair_one_neg_one_dicksonTwo_eq_chebyshev_S`: univariate specializations at
   `k = 2` to Dickson polynomials of the second kind and Chebyshev `S` polynomials.
+
+## References
+
+* S. R. Mane, *Solutions for $k$-generalized Fibonacci numbers using Fuss-Catalan numbers*,
+  arXiv:2410.07922 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -42,27 +48,27 @@ open Finset
 @[expose]
 def weightedTuples (k w : ℕ) : Finset (Fin k → ℕ) :=
   (Fintype.piFinset fun _ : Fin k ↦ Finset.range (w + 1)).filter
-    fun a ↦ ∑ r : Fin k, (r.1 + 1) * a r = w
+    fun a ↦ ∑ r : Fin k, (r.val + 1) * a r = w
 
 /-- Definitional unfolding of `MvPolynomial.weightedTuples`. -/
 theorem weightedTuples_def (k w : ℕ) :
     weightedTuples k w =
       (Fintype.piFinset fun _ : Fin k ↦ Finset.range (w + 1)).filter
-        fun a ↦ ∑ r : Fin k, (r.1 + 1) * a r = w :=
+        fun a ↦ ∑ r : Fin k, (r.val + 1) * a r = w :=
   rfl
 
 @[simp]
 theorem mem_weightedTuples {k w : ℕ} {a : Fin k → ℕ} :
-    a ∈ weightedTuples k w ↔ ∑ r : Fin k, (r.1 + 1) * a r = w := by
+    a ∈ weightedTuples k w ↔ ∑ r : Fin k, (r.val + 1) * a r = w := by
   simp only [weightedTuples, Finset.mem_filter, Fintype.mem_piFinset, Finset.mem_range,
     and_iff_right_iff_imp]
   intro h r
-  have hle : a r ≤ ∑ i : Fin k, (i.1 + 1) * a i := by
+  have hle : a r ≤ ∑ i : Fin k, (i.val + 1) * a i := by
     calc
       a r = 1 * a r := (one_mul _).symm
-      _ ≤ (r.1 + 1) * a r := Nat.mul_le_mul_right _ (Nat.succ_pos _)
-      _ ≤ ∑ i : Fin k, (i.1 + 1) * a i :=
-        Finset.single_le_sum (f := fun i : Fin k ↦ (i.1 + 1) * a i)
+      _ ≤ (r.val + 1) * a r := Nat.mul_le_mul_right _ (Nat.succ_pos _)
+      _ ≤ ∑ i : Fin k, (i.val + 1) * a i :=
+        Finset.single_le_sum (f := fun i : Fin k ↦ (i.val + 1) * a i)
           (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ r)
   omega
 
@@ -87,17 +93,17 @@ theorem weightedTuples_one {k : ℕ} (hk : 1 ≤ k) :
   refine ⟨fun h ↦ ?_, fun h ↦ by subst h; simp [Pi.single_apply]⟩
   have hzero : ∀ i : Fin k, i ≠ ⟨0, hk⟩ → a i = 0 := by
     intro i hi
-    have hi1 : 1 ≤ i.1 := Nat.pos_of_ne_zero fun h0 ↦ hi (Fin.ext h0)
-    have hle : (i.1 + 1) * a i ≤ 1 :=
-      (Finset.single_le_sum (f := fun j : Fin k ↦ (j.1 + 1) * a j)
+    have hi1 : 1 ≤ i.val := Nat.pos_of_ne_zero fun h0 ↦ hi (Fin.ext h0)
+    have hle : (i.val + 1) * a i ≤ 1 :=
+      (Finset.single_le_sum (f := fun j : Fin k ↦ (j.val + 1) * a j)
         (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i)).trans_eq h
     by_contra hai
     have hai1 : 1 ≤ a i := Nat.pos_of_ne_zero hai
-    have hge : 2 ≤ (i.1 + 1) * a i := by
+    have hge : 2 ≤ (i.val + 1) * a i := by
       calc
-        2 ≤ i.1 + 1 := Nat.succ_le_succ hi1
-        _ = (i.1 + 1) * 1 := (mul_one _).symm
-        _ ≤ (i.1 + 1) * a i := Nat.mul_le_mul_left _ hai1
+        2 ≤ i.val + 1 := Nat.succ_le_succ hi1
+        _ = (i.val + 1) * 1 := (mul_one _).symm
+        _ ≤ (i.val + 1) * a i := Nat.mul_le_mul_left _ hai1
     omega
   rw [Finset.sum_eq_single ⟨0, hk⟩ (fun i _ hi ↦ by simp [hzero i hi]) (by simp)] at h
   simp only [zero_add, one_mul] at h
@@ -147,34 +153,34 @@ theorem map_dicksonTwo (k n : ℕ) {R S : Type*} [CommSemiring R] [CommSemiring 
   simp [dicksonTwo_def, map_sum, map_mul, map_prod, map_pow]
 
 private lemma coeff_sum_pow {R : Type*} [CommRing R] {k : ℕ} (β : Fin k → R) (m n : ℕ) :
-    PowerSeries.coeff n ((∑ r : Fin k, PowerSeries.C (β r) * PowerSeries.X ^ (r.1 + 1)) ^ m) =
+    PowerSeries.coeff n ((∑ r : Fin k, PowerSeries.C (β r) * PowerSeries.X ^ (r.val + 1)) ^ m) =
       ∑ a ∈ Finset.piAntidiag Finset.univ m,
-        if ∑ r : Fin k, (r.1 + 1) * a r = n then
+        if ∑ r : Fin k, (r.val + 1) * a r = n then
           (Nat.multinomial Finset.univ a : R) * ∏ r : Fin k, β r ^ a r
         else 0 := by
   rw [Finset.sum_pow_eq_sum_piAntidiag, map_sum]
   refine Finset.sum_congr rfl fun a _ ↦ ?_
   have hprod :
-      ∏ r : Fin k, (PowerSeries.C (β r) * PowerSeries.X ^ (r.1 + 1)) ^ a r =
+      ∏ r : Fin k, (PowerSeries.C (β r) * PowerSeries.X ^ (r.val + 1)) ^ a r =
         PowerSeries.C (∏ r : Fin k, β r ^ a r) *
-          PowerSeries.X ^ (∑ r : Fin k, (r.1 + 1) * a r) := by
+          PowerSeries.X ^ (∑ r : Fin k, (r.val + 1) * a r) := by
     simp only [mul_pow, Finset.prod_mul_distrib, ← map_pow, ← map_prod, ← pow_mul,
       Finset.prod_pow_eq_pow_sum]
   rw [hprod, ← mul_assoc, ← map_natCast PowerSeries.C, ← map_mul]
   rw [PowerSeries.coeff_C_mul_X_pow]
-  by_cases h : ∑ r : Fin k, (r.1 + 1) * a r = n
+  by_cases h : ∑ r : Fin k, (r.val + 1) * a r = n
   · simp [h]
-  · have hne : n ≠ ∑ r : Fin k, (r.1 + 1) * a r := fun h' ↦ h h'.symm
+  · have hne : n ≠ ∑ r : Fin k, (r.val + 1) * a r := fun h' ↦ h h'.symm
     simp [h, hne]
 
 private lemma coeff_sum_pow_eq_zero_of_lt {R : Type*} [CommRing R] {k : ℕ} (β : Fin k → R)
     {j m : ℕ} (hjm : j < m) :
-    PowerSeries.coeff j ((∑ r : Fin k, PowerSeries.C (β r) * PowerSeries.X ^ (r.1 + 1)) ^ m) =
+    PowerSeries.coeff j ((∑ r : Fin k, PowerSeries.C (β r) * PowerSeries.X ^ (r.val + 1)) ^ m) =
       0 := by
   rw [coeff_sum_pow]
   refine Finset.sum_eq_zero fun a ha ↦ ?_
   rw [Finset.mem_piAntidiag] at ha
-  have hle : m ≤ ∑ r : Fin k, (r.1 + 1) * a r := by
+  have hle : m ≤ ∑ r : Fin k, (r.val + 1) * a r := by
     rw [← ha.1]
     exact Finset.sum_le_sum fun r _ ↦ Nat.le_mul_of_pos_left _ (Nat.succ_pos _)
   exact ite_eq_right_iff.mpr fun h ↦ by omega
@@ -182,7 +188,7 @@ private lemma coeff_sum_pow_eq_zero_of_lt {R : Type*} [CommRing R] {k : ℕ} (β
 private lemma sum_range_coeff_sum_pow {R : Type*} [CommRing R] {k : ℕ} (β : Fin k → R) (n : ℕ) :
     ∑ m ∈ Finset.range (n + 1),
         PowerSeries.coeff n
-          ((∑ r : Fin k, PowerSeries.C (β r) * PowerSeries.X ^ (r.1 + 1)) ^ m) =
+          ((∑ r : Fin k, PowerSeries.C (β r) * PowerSeries.X ^ (r.val + 1)) ^ m) =
       eval β (dicksonTwo k n R) := by
   simp_rw [coeff_sum_pow]
   rw [eval_dicksonTwo]
@@ -190,16 +196,16 @@ private lemma sum_range_coeff_sum_pow {R : Type*} [CommRing R] {k : ℕ} (β : F
   have h1 :
       ∑ m ∈ Finset.range (n + 1),
           ∑ a ∈ Finset.piAntidiag Finset.univ m,
-            (if ∑ r : Fin k, (r.1 + 1) * a r = n then f a else 0) =
+            (if ∑ r : Fin k, (r.val + 1) * a r = n then f a else 0) =
         ∑ m ∈ Finset.range (n + 1),
           ∑ a ∈ (Finset.piAntidiag Finset.univ m).filter
-            (fun a ↦ ∑ r : Fin k, (r.1 + 1) * a r = n), f a := by
+            (fun a ↦ ∑ r : Fin k, (r.val + 1) * a r = n), f a := by
     refine Finset.sum_congr rfl fun m _ ↦ ?_
     rw [← Finset.sum_filter]
   rw [h1]
   have hbij := Finset.sum_sigma' (Finset.range (n + 1))
     (fun m ↦ (Finset.piAntidiag Finset.univ m).filter
-      fun a ↦ ∑ r : Fin k, (r.1 + 1) * a r = n)
+      fun a ↦ ∑ r : Fin k, (r.val + 1) * a r = n)
     (fun _ a ↦ f a)
   rw [hbij]
   refine Finset.sum_bij (fun p _ ↦ p.2) ?_ ?_ ?_ ?_
@@ -224,9 +230,9 @@ private lemma sum_range_coeff_sum_pow {R : Type*} [CommRing R] {k : ℕ} (β : F
 /-- **Generating series identity for `MvPolynomial.dicksonTwo`**: over any commutative ring `R`,
 `(1 - ∑ r, C (β r) * X ^ (r + 1)) * mk (fun n ↦ eval β (dicksonTwo k n R)) = 1`. -/
 theorem one_sub_sum_mul_mk_eval_dicksonTwo {R : Type*} [CommRing R] {k : ℕ} (β : Fin k → R) :
-    (1 - ∑ r : Fin k, PowerSeries.C (β r) * PowerSeries.X ^ (r.1 + 1)) *
+    (1 - ∑ r : Fin k, PowerSeries.C (β r) * PowerSeries.X ^ (r.val + 1)) *
       PowerSeries.mk (fun n ↦ eval β (dicksonTwo k n R)) = 1 := by
-  let S : PowerSeries R := ∑ r : Fin k, PowerSeries.C (β r) * PowerSeries.X ^ (r.1 + 1)
+  let S : PowerSeries R := ∑ r : Fin k, PowerSeries.C (β r) * PowerSeries.X ^ (r.val + 1)
   let G : PowerSeries R := PowerSeries.mk fun n ↦ eval β (dicksonTwo k n R)
   change (1 - S) * G = 1
   ext n
@@ -257,8 +263,8 @@ theorem one_sub_sum_mul_mk_eval_dicksonTwo {R : Type*} [CommRing R] {k : ℕ} (�
 unit power-series inverse of `1 - ∑ r, C (β r) * X ^ (r + 1)`. -/
 theorem mk_eval_dicksonTwo_eq_invOfUnit {R : Type*} [CommRing R] {k : ℕ} (β : Fin k → R) :
     PowerSeries.mk (fun n ↦ eval β (dicksonTwo k n R)) =
-      (1 - ∑ r : Fin k, PowerSeries.C (β r) * PowerSeries.X ^ (r.1 + 1)).invOfUnit 1 := by
-  let S : PowerSeries R := ∑ r : Fin k, PowerSeries.C (β r) * PowerSeries.X ^ (r.1 + 1)
+      (1 - ∑ r : Fin k, PowerSeries.C (β r) * PowerSeries.X ^ (r.val + 1)).invOfUnit 1 := by
+  let S : PowerSeries R := ∑ r : Fin k, PowerSeries.C (β r) * PowerSeries.X ^ (r.val + 1)
   let G : PowerSeries R := PowerSeries.mk fun n ↦ eval β (dicksonTwo k n R)
   have hconst : PowerSeries.constantCoeff (1 - S) = ((1 : Rˣ) : R) := by
     simp [S, map_sub, map_sum]
@@ -274,10 +280,10 @@ theorem mk_eval_dicksonTwo_eq_invOfUnit {R : Type*} [CommRing R] {k : ℕ} (β :
 inverse `(1 - ∑ r, C (β r) * X ^ (r + 1))⁻¹`. -/
 theorem mk_eval_dicksonTwo_eq_inv {K : Type*} [Field K] {k : ℕ} (β : Fin k → K) :
     PowerSeries.mk (fun n ↦ eval β (dicksonTwo k n K)) =
-      (1 - ∑ r : Fin k, PowerSeries.C (β r) * PowerSeries.X ^ (r.1 + 1))⁻¹ := by
+      (1 - ∑ r : Fin k, PowerSeries.C (β r) * PowerSeries.X ^ (r.val + 1))⁻¹ := by
   have hconst :
       PowerSeries.constantCoeff
-          (1 - ∑ r : Fin k, PowerSeries.C (β r) * PowerSeries.X ^ (r.1 + 1)) =
+          (1 - ∑ r : Fin k, PowerSeries.C (β r) * PowerSeries.X ^ (r.val + 1)) =
         ((1 : Kˣ) : K) := by
     simp [map_sub, map_sum]
   rw [mk_eval_dicksonTwo_eq_invOfUnit, PowerSeries.invOfUnit_eq' _ 1 hconst]
@@ -287,7 +293,7 @@ univariate Dickson polynomial of the second kind `(Polynomial.dickson 2 a n).eva
 theorem eval_pair_dicksonTwo_eq_dickson_two {R : Type*} [CommRing R] (t a : R) (n : ℕ) :
     eval ![t, -a] (dicksonTwo 2 n R) = (Polynomial.dickson 2 a n).eval t := by
   let P : PowerSeries R := 1 - PowerSeries.C t * PowerSeries.X + PowerSeries.C a * PowerSeries.X ^ 2
-  have hP : 1 - ∑ r : Fin 2, PowerSeries.C (![t, -a] r) * PowerSeries.X ^ (r.1 + 1) = P := by
+  have hP : 1 - ∑ r : Fin 2, PowerSeries.C (![t, -a] r) * PowerSeries.X ^ (r.val + 1) = P := by
     simp [P, Fin.sum_univ_two, pow_one, map_neg]
     ring
   have h1 : P * PowerSeries.mk (fun m ↦ eval ![t, -a] (dicksonTwo 2 m R)) = 1 := by

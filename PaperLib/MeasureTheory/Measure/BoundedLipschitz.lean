@@ -53,6 +53,12 @@ Cambridge University Press, 2021).
   `MeasureTheory.BoundedLipschitzMap.cutoffBall`,
   `MeasureTheory.BoundedLipschitzMap.uniformContinuous_zeroAtInfty`,
   `MeasureTheory.BoundedLipschitzMap.exists_norm_sub_lt_of_uniformContinuous`.
+
+## References
+
+* Sander C. Hille, Rainey Lyons, Adrian Muntean, *Invariance properties of the solution operator
+  for measure-valued semilinear transport equations*, arXiv:2501.18026 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

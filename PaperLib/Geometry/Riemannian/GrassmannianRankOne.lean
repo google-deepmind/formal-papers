@@ -9,6 +9,7 @@ public import PaperLib.Geometry.Riemannian.Grassmannian
 public import PaperLib.Geometry.Riemannian.ProjectiveRoundMetric
 public import PaperLib.Topology.Grassmannian.Connectedness
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Basic
+public import TauCeti.Topology.CWComplex.Classical.RealProjective.Grassmannian
 
 import PaperLib.Geometry.Riemannian.WarpedSphereDiameter
 import PaperLib.Topology.Grassmannian.ChordalMetric
@@ -36,11 +37,12 @@ for distinct lines).
 ## Main declarations
 
 * `Grassmannian.realProjectiveWithMetricEquiv`,
-  `TauCeti.finiteGrassmannian.starProjectionMap_realProjectiveHomeomorph_mk`,
-  `TauCeti.finiteGrassmannian.contMDiff_realProjectiveHomeomorph`,
-  `TauCeti.finiteGrassmannian.inner_mfderiv_realProjectiveHomeomorph_mk`:
+  `TauCeti.finiteGrassmannian.starProjectionMap_homeomorphFiniteGrassmannian_mk`,
+  `TauCeti.finiteGrassmannian.contMDiff_homeomorphFiniteGrassmannian`,
+  `TauCeti.finiteGrassmannian.inner_mfderiv_homeomorphFiniteGrassmannian_mk`:
   homeomorphism between metric-carrying copies, rank-one orthogonal projector formula,
-  analyticity (`C^ω`) of `realProjectiveHomeomorph n`, and tangent inner-product preservation.
+  analyticity (`C^ω`) of `RealProjectiveSpace.homeomorphFiniteGrassmannian n`, and tangent
+  inner-product preservation.
 * `Grassmannian.realProjectiveRiemannianIsometry`,
   `Grassmannian.coe_realProjectiveRiemannianIsometry`,
   `Grassmannian.realProjectiveRiemannianIsometry_projWithMetric_eq_ofUnitVec`,
@@ -58,6 +60,11 @@ for distinct lines).
   `Grassmannian.exists_chordalDist_lt_dist_grassmannian_one_two`:
   exact sine law `chordalDist = sin(dist)`, non-strict and strict chordal-vs-geodesic comparisons,
   and a concrete `Gr(1, 2)` witness.
+
+## References
+
+* Jeremy Coulson, Alberto Padoan, Cyrus Mostajeran, *Geometrically robust least squares through
+  manifold optimization*, arXiv:2511.03644 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -73,22 +80,13 @@ namespace Grassmannian
 
 open TauCeti TauCeti.finiteGrassmannian
 
-/-- `TauCeti.WithMetric (grassmannianMetric r N)` is preconnected. -/
-instance instPreconnectedSpaceWithMetricGrassmannian (r N : ℕ) :
-    PreconnectedSpace (TauCeti.WithMetric (grassmannianMetric r N)) := by
-  rw [preconnectedSpace_iff_univ, ← Set.image_univ_of_surjective
-    (TauCeti.WithMetric.homeomorph (grassmannianMetric r N)).symm.surjective]
-  exact isPreconnected_univ.image _
-    (TauCeti.WithMetric.homeomorph (grassmannianMetric r N)).symm.continuous.continuousOn
-
 /-- For `r ≤ N`, `TauCeti.WithMetric (grassmannianMetric r N)` is connected. -/
 theorem connectedSpace_withMetric_grassmannian_of_le {r N : ℕ} (h : r ≤ N) :
     ConnectedSpace (TauCeti.WithMetric (grassmannianMetric r N)) :=
   let _ : ConnectedSpace (finiteGrassmannian ℝ r N) := connectedSpace_real_iff.mpr h
-  (TauCeti.WithMetric.homeomorph (grassmannianMetric r N)).symm.surjective.connectedSpace
-    (TauCeti.WithMetric.homeomorph (grassmannianMetric r N)).symm.continuous
+  inferInstance
 
-/-! ### 1. Smoothness and Differential Isometry of `realProjectiveHomeomorph` -/
+/-! ### 1. Smoothness and Differential Isometry of `homeomorphFiniteGrassmannian` -/
 
 /-- Canonical homeomorphism between `RealProjectiveSpace n` carrying `roundMetric n` and
 `finiteGrassmannian ℝ 1 (n + 1)` carrying `grassmannianMetric 1 (n + 1)`. -/
@@ -96,34 +94,35 @@ def realProjectiveWithMetricEquiv (n : ℕ) :
     TauCeti.WithMetric (TauCeti.RealProjectiveSpace.roundMetric n) ≃ₜ
       TauCeti.WithMetric (grassmannianMetric 1 (n + 1)) :=
   (TauCeti.WithMetric.homeomorph (TauCeti.RealProjectiveSpace.roundMetric n)).trans
-    ((realProjectiveHomeomorph n).trans
+    ((RealProjectiveSpace.homeomorphFiniteGrassmannian n).trans
       (TauCeti.WithMetric.homeomorph (grassmannianMetric 1 (n + 1))).symm)
 
 /-- Unfolding identity for `realProjectiveWithMetricEquiv`. -/
 theorem realProjectiveWithMetricEquiv_def (n : ℕ) :
     realProjectiveWithMetricEquiv n =
       (TauCeti.WithMetric.homeomorph (TauCeti.RealProjectiveSpace.roundMetric n)).trans
-        ((realProjectiveHomeomorph n).trans
+        ((RealProjectiveSpace.homeomorphFiniteGrassmannian n).trans
           (TauCeti.WithMetric.homeomorph (grassmannianMetric 1 (n + 1))).symm) := by
   rfl
 
-/-- Forward evaluation of `realProjectiveWithMetricEquiv n` via `realProjectiveHomeomorph n`. -/
+/-- Forward evaluation of `realProjectiveWithMetricEquiv n` via
+`RealProjectiveSpace.homeomorphFiniteGrassmannian n`. -/
 @[simp, grind =]
 theorem realProjectiveWithMetricEquiv_apply (n : ℕ)
     (p : TauCeti.WithMetric (TauCeti.RealProjectiveSpace.roundMetric n)) :
     realProjectiveWithMetricEquiv n p =
       TauCeti.WithMetric.toWithMetric (grassmannianMetric 1 (n + 1))
-        (realProjectiveHomeomorph n p.ofWithMetric) := by
+        (RealProjectiveSpace.homeomorphFiniteGrassmannian n p.ofWithMetric) := by
   simp [realProjectiveWithMetricEquiv]
 
-/-- Inverse evaluation of `realProjectiveWithMetricEquiv n` via `(realProjectiveHomeomorph n).symm`.
--/
+/-- Inverse evaluation of `realProjectiveWithMetricEquiv n` via
+`(RealProjectiveSpace.homeomorphFiniteGrassmannian n).symm`. -/
 @[simp, grind =]
 theorem realProjectiveWithMetricEquiv_symm_apply (n : ℕ)
     (q : TauCeti.WithMetric (grassmannianMetric 1 (n + 1))) :
     (realProjectiveWithMetricEquiv n).symm q =
       TauCeti.WithMetric.toWithMetric (TauCeti.RealProjectiveSpace.roundMetric n)
-        ((realProjectiveHomeomorph n).symm q.ofWithMetric) := by
+        ((RealProjectiveSpace.homeomorphFiniteGrassmannian n).symm q.ofWithMetric) := by
   simp [realProjectiveWithMetricEquiv]
 
 end Grassmannian
@@ -132,28 +131,31 @@ namespace TauCeti.finiteGrassmannian
 
 open Grassmannian
 
-private theorem realProjectiveHomeomorph_mk_eq_ofUnitVec {n : ℕ}
+private theorem homeomorphFiniteGrassmannian_mk_eq_ofUnitVec {n : ℕ}
     (u : Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) :
-    realProjectiveHomeomorph n (RealProjectiveSpace.mk n u) =
-      ofUnitVec (u : EuclideanSpace ℝ (Fin (n + 1))) (mem_sphere_zero_iff_norm.mp u.2) := by
-  rw [realProjectiveHomeomorph_mk, ofUnitVec_def]
+    RealProjectiveSpace.homeomorphFiniteGrassmannian n (RealProjectiveSpace.mk n u) =
+      ofUnitVec (u : EuclideanSpace ℝ (Fin (n + 1))) (mem_sphere_zero_iff_norm.mp u.property) := by
+  rw [RealProjectiveSpace.homeomorphFiniteGrassmannian_mk_eq_frameSpan, ofUnitVec_def]
   congr 1
   refine Subtype.ext <| funext fun i ↦ ?_
   rw [finiteOrthonormalFrame.coe_toFullRankFrame, finiteOrthonormalFrame.coe_toFullRankFrame,
     finiteOrthonormalFrame.coe_sphereHomeomorph_symm_apply]
 
-/-- Rank-one orthogonal projector formula on `realProjectiveHomeomorph n (mk n u)`:
-projecting `w` onto the line spanned by `u ∈ Sⁿ` yields `⟪u, w⟫ • u`. -/
-theorem starProjectionMap_realProjectiveHomeomorph_mk {n : ℕ}
+/-- Rank-one orthogonal projector formula on
+`RealProjectiveSpace.homeomorphFiniteGrassmannian n (mk n u)`: projecting `w` onto the line
+spanned by `u ∈ Sⁿ` yields `⟪u, w⟫ • u`. -/
+theorem starProjectionMap_homeomorphFiniteGrassmannian_mk {n : ℕ}
     (u : Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1)
     (w : EuclideanSpace ℝ (Fin (n + 1))) :
-    starProjectionMap (realProjectiveHomeomorph n (RealProjectiveSpace.mk n u)) w =
+    starProjectionMap
+        (RealProjectiveSpace.homeomorphFiniteGrassmannian n (RealProjectiveSpace.mk n u)) w =
       ⟪(u : EuclideanSpace ℝ (Fin (n + 1))), w⟫ • (u : EuclideanSpace ℝ (Fin (n + 1))) := by
   have hu : Orthonormal ℝ (fun _ : Fin 1 ↦ (u : EuclideanSpace ℝ (Fin (n + 1)))) :=
-    orthonormal_subsingleton_iff.2 fun _ ↦ mem_sphere_zero_iff_norm.mp u.2
+    orthonormal_subsingleton_iff.2 fun _ ↦ mem_sphere_zero_iff_norm.mp u.property
   have hspan : Submodule.span ℝ (Set.range fun _ : Fin 1 ↦ (u : EuclideanSpace ℝ (Fin (n + 1)))) =
-      (realProjectiveHomeomorph n (RealProjectiveSpace.mk n u)).toEuclidean := by
-    rw [realProjectiveHomeomorph_mk_eq_ofUnitVec, toEuclidean_ofUnitVec]
+      (RealProjectiveSpace.homeomorphFiniteGrassmannian n
+        (RealProjectiveSpace.mk n u)).toEuclidean := by
+    rw [homeomorphFiniteGrassmannian_mk_eq_ofUnitVec, toEuclidean_ofUnitVec]
     simp [Set.range_const]
   rw [starProjectionMap_def, hu.starProjection_apply_eq_sum hspan, Fin.sum_univ_one]
 
@@ -164,14 +166,14 @@ private theorem exists_coord_ne_zero_of_mem_sphere {n : ℕ}
   have hu0 : (u : EuclideanSpace ℝ (Fin (n + 1))) = 0 := by
     ext j
     exact hall j
-  have hnorm : ‖(u : EuclideanSpace ℝ (Fin (n + 1)))‖ = 1 := mem_sphere_zero_iff_norm.mp u.2
+  have hnorm : ‖(u : EuclideanSpace ℝ (Fin (n + 1)))‖ = 1 := mem_sphere_zero_iff_norm.mp u.property
   rw [hu0, norm_zero] at hnorm
   exact zero_ne_one hnorm
 
-private theorem contMDiffAt_realProjectiveHomeomorph_comp_mk (n : ℕ)
+private theorem contMDiffAt_homeomorphFiniteGrassmannian_comp_mk (n : ℕ)
     (u₀ : Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) :
     ContMDiffAt (𝓡 n) 𝓘(ℝ, Fin 1 → Fin (n + 1 - 1) → ℝ) ω
-      (realProjectiveHomeomorph n ∘ RealProjectiveSpace.mk n) u₀ := by
+      (RealProjectiveSpace.homeomorphFiniteGrassmannian n ∘ RealProjectiveSpace.mk n) u₀ := by
   let E := EuclideanSpace ℝ (Fin (n + 1))
   let S := Metric.sphere (0 : E) 1
   have hle : 1 ≤ n + 1 := Nat.le_add_left 1 n
@@ -181,17 +183,17 @@ private theorem contMDiffAt_realProjectiveHomeomorph_comp_mk (n : ℕ)
   have hσ0 : finCongr (Nat.add_sub_of_le hle) (σ (Fin.castAdd (n + 1 - 1) 0)) = j₀ := by
     simp [σ, m₀]
   let frm : S → finiteFullRankFrame ℝ 1 (n + 1) :=
-    fun u ↦ ((finiteOrthonormalFrame.sphereHomeomorph (n + 1)).symm u).toFullRankFrame
+    fun u ↦ ((finiteOrthonormalFrame.sphereHomeomorph ℝ (n + 1)).symm u).toFullRankFrame
   have hfrm_apply : ∀ (u : S) (i : Fin 1) (j : Fin (n + 1)),
-      (frm u).1 i j = (u : E).ofLp j := fun u i j ↦ by
-    simp [frm, finiteOrthonormalFrame.coe_toFullRankFrame]
+      (frm u).val i j = (u : E).ofLp j := fun u i j ↦ by
+    simp [frm]
   let U : Set S := {u : S | (u : E).ofLp j₀ ≠ 0}
   have hU_open : IsOpen U :=
-    isOpen_ne_fun ((EuclideanSpace.proj j₀).continuous.comp continuous_subtype_val) continuous_const
+    isOpen_ne_fun ((EuclideanSpace.proj j₀).continuous.comp continuous_subtypeVal) continuous_const
   have hu₀_mem : u₀ ∈ U := hj₀
   have hunit_of_ne : ∀ (u : S), (u : E).ofLp j₀ ≠ 0 →
       IsUnit (Matrix.of fun i j : Fin 1 ↦
-        (frm u).1 i (finCongr (Nat.add_sub_of_le hle) (σ (Fin.castAdd (n + 1 - 1) j)))) := by
+        (frm u).val i (finCongr (Nat.add_sub_of_le hle) (σ (Fin.castAdd (n + 1 - 1) j)))) := by
     intro u hu
     rw [Matrix.isUnit_iff_isUnit_det, Matrix.det_fin_one, Matrix.of_apply, hfrm_apply, hσ0,
       isUnit_iff_ne_zero]
@@ -215,7 +217,7 @@ private theorem contMDiffAt_realProjectiveHomeomorph_comp_mk (n : ℕ)
       𝓘(ℝ, Fin 1 → Fin (n + 1 - 1) → ℝ) ω (graphChartAt (𝕜 := ℝ) hle σ).symm :=
     contMDiff_graphChartAt_symm hle σ ω
   have hev : ((graphChartAt (𝕜 := ℝ) hle σ).symm ∘ coord) =ᶠ[𝓝 u₀]
-      (realProjectiveHomeomorph n ∘ RealProjectiveSpace.mk n) := by
+      (RealProjectiveSpace.homeomorphFiniteGrassmannian n ∘ RealProjectiveSpace.mk n) := by
     filter_upwards [hU_open.mem_nhds hu₀_mem] with u (hu : (u : E).ofLp j₀ ≠ 0)
     have hunit := hunit_of_ne u hu
     have hchart : graphChartAt (𝕜 := ℝ) hle σ (frameSpan (frm u)) = coord u := by
@@ -225,41 +227,44 @@ private theorem contMDiffAt_realProjectiveHomeomorph_comp_mk (n : ℕ)
       subst hi
       rw [Matrix.mul_apply, Fin.sum_univ_one]
       have hinv1 : (Matrix.of fun a j : Fin 1 ↦
-          (frm u).1 a (finCongr (Nat.add_sub_of_le hle) (σ (Fin.castAdd (n + 1 - 1) j))))⁻¹ 0 0 =
+          (frm u).val a (finCongr (Nat.add_sub_of_le hle) (σ (Fin.castAdd (n + 1 - 1) j))))⁻¹ 0 0 =
           ((u : E).ofLp j₀)⁻¹ := by
         rw [Matrix.inv_def, Matrix.det_fin_one, Matrix.adjugate_fin_one, Matrix.smul_apply,
           Matrix.one_apply_eq, Matrix.of_apply, hfrm_apply, hσ0, Ring.inverse_eq_inv',
           smul_eq_mul, mul_one]
       rw [hinv1, Matrix.of_apply, hfrm_apply]
-    simp only [Function.comp_apply, realProjectiveHomeomorph_mk, ← hchart]
+    simp only [Function.comp_apply,
+      RealProjectiveSpace.homeomorphFiniteGrassmannian_mk_eq_frameSpan, ← hchart]
     exact (graphChartAt (𝕜 := ℝ) hle σ).left_inv (hmem_src u hu)
   exact (hsymm_smooth.contMDiffAt.comp u₀ hcoord_smooth).congr_of_eventuallyEq hev.symm
 
-/-- `realProjectiveHomeomorph n` is analytic (`C^ω`) from `RealProjectiveSpace n` to
-`finiteGrassmannian ℝ 1 (n + 1)`. -/
-theorem contMDiff_realProjectiveHomeomorph (n : ℕ) :
-    ContMDiff (𝓡 n) 𝓘(ℝ, Fin 1 → Fin (n + 1 - 1) → ℝ) ω (realProjectiveHomeomorph n) := by
+/-- `RealProjectiveSpace.homeomorphFiniteGrassmannian n` is analytic (`C^ω`) from
+`RealProjectiveSpace n` to `finiteGrassmannian ℝ 1 (n + 1)`. -/
+theorem contMDiff_homeomorphFiniteGrassmannian (n : ℕ) :
+    ContMDiff (𝓡 n) 𝓘(ℝ, Fin 1 → Fin (n + 1 - 1) → ℝ) ω
+      (RealProjectiveSpace.homeomorphFiniteGrassmannian n) := by
   intro p
   obtain ⟨u₀, rfl⟩ := RealProjectiveSpace.mk_surjective n p
   exact ((RealProjectiveSpace.isLocalDiffeomorph_mk n u₀).contMDiffAt_comp_iff le_rfl).mp
-    (contMDiffAt_realProjectiveHomeomorph_comp_mk n u₀)
+    (contMDiffAt_homeomorphFiniteGrassmannian_comp_mk n u₀)
 
-private theorem projectorEuclidean_realProjectiveHomeomorph_mk {n : ℕ}
+private theorem projectorEuclidean_homeomorphFiniteGrassmannian_mk {n : ℕ}
     (u : Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1)
     (p : Fin (n + 1) × Fin (n + 1)) :
-    (projectorEuclidean (realProjectiveHomeomorph n (RealProjectiveSpace.mk n u))).ofLp p =
+    (projectorEuclidean
+        (RealProjectiveSpace.homeomorphFiniteGrassmannian n (RealProjectiveSpace.mk n u))).ofLp p =
       (u : EuclideanSpace ℝ (Fin (n + 1))).ofLp p.1 *
         (u : EuclideanSpace ℝ (Fin (n + 1))).ofLp p.2 := by
-  rw [projectorEuclidean_apply, starProjectionMap_realProjectiveHomeomorph_mk]
+  rw [projectorEuclidean_apply, starProjectionMap_homeomorphFiniteGrassmannian_mk]
   have h1 : ⟪(u : EuclideanSpace ℝ (Fin (n + 1))),
       EuclideanSpace.basisFun (Fin (n + 1)) ℝ p.2⟫ =
       (u : EuclideanSpace ℝ (Fin (n + 1))).ofLp p.2 := by
     rw [real_inner_comm]
-    simp [EuclideanSpace.basisFun_apply, EuclideanSpace.inner_single_left]
+    simp [EuclideanSpace.basisFun_apply]
   have h2 : ⟪EuclideanSpace.basisFun (Fin (n + 1)) ℝ p.1,
       (u : EuclideanSpace ℝ (Fin (n + 1)))⟫ =
       (u : EuclideanSpace ℝ (Fin (n + 1))).ofLp p.1 := by
-    simp [EuclideanSpace.basisFun_apply, EuclideanSpace.inner_single_left]
+    simp [EuclideanSpace.basisFun_apply]
   rw [inner_smul_right, h1, h2, mul_comm]
 
 private def coordCLM {N : ℕ} (i : Fin N) : EuclideanSpace ℝ (Fin N) →L[ℝ] ℝ :=
@@ -284,7 +289,8 @@ private theorem mvfderiv_projectorEuclidean_comp_mk_apply {n : ℕ}
     (u : Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1)
     (v : TangentSpace (𝓡 n) u) (p : Fin (n + 1) × Fin (n + 1)) :
     (mvfderiv (𝓡 n)
-      (projectorEuclidean ∘ realProjectiveHomeomorph n ∘ RealProjectiveSpace.mk n) u v).ofLp p =
+      (projectorEuclidean ∘ RealProjectiveSpace.homeomorphFiniteGrassmannian n ∘
+        RealProjectiveSpace.mk n) u v).ofLp p =
       (u : EuclideanSpace ℝ (Fin (n + 1))).ofLp p.2 *
         (mvfderiv (𝓡 n)
           ((↑) : Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1 →
@@ -298,15 +304,16 @@ private theorem mvfderiv_projectorEuclidean_comp_mk_apply {n : ℕ}
   have hmk : MDifferentiableAt (𝓡 n) (𝓡 n) (RealProjectiveSpace.mk n) u :=
     (RealProjectiveSpace.isLocalDiffeomorph_mk n u).mdifferentiableAt (by simp)
   have hrp : MDifferentiableAt (𝓡 n) 𝓘(ℝ, Fin 1 → Fin (n + 1 - 1) → ℝ)
-      (realProjectiveHomeomorph n) (RealProjectiveSpace.mk n u) :=
-    (contMDiff_realProjectiveHomeomorph n _).mdifferentiableAt (by simp)
+      (RealProjectiveSpace.homeomorphFiniteGrassmannian n) (RealProjectiveSpace.mk n u) :=
+    (contMDiff_homeomorphFiniteGrassmannian n _).mdifferentiableAt (by simp)
   have hP : MDifferentiableAt 𝓘(ℝ, Fin 1 → Fin (n + 1 - 1) → ℝ)
       𝓘(ℝ, EuclideanSpace ℝ (Fin (n + 1) × Fin (n + 1)))
       (projectorEuclidean (r := 1) (N := n + 1))
-      (realProjectiveHomeomorph n (RealProjectiveSpace.mk n u)) :=
+      (RealProjectiveSpace.homeomorphFiniteGrassmannian n (RealProjectiveSpace.mk n u)) :=
     (contMDiff_projectorEuclidean _).mdifferentiableAt (by simp)
   have hg_diff : MDifferentiableAt (𝓡 n) 𝓘(ℝ, EuclideanSpace ℝ (Fin (n + 1) × Fin (n + 1)))
-      (projectorEuclidean ∘ realProjectiveHomeomorph n ∘ RealProjectiveSpace.mk n) u :=
+      (projectorEuclidean ∘ RealProjectiveSpace.homeomorphFiniteGrassmannian n ∘
+        RealProjectiveSpace.mk n) u :=
     hP.comp u (hrp.comp u hmk)
   have hcoe : MDifferentiableAt (𝓡 n) 𝓘(ℝ, E) ((↑) : S → E) u :=
     (contMDiff_coe_sphere (m := 1)).mdifferentiableAt one_ne_zero
@@ -315,10 +322,11 @@ private theorem mvfderiv_projectorEuclidean_comp_mk_apply {n : ℕ}
       (coordCLM p.1 (u : E) • coordCLM p.2 + coordCLM p.2 (u : E) • coordCLM p.1) (u : E) :=
     (coordCLM p.1).hasFDerivAt.mul (coordCLM p.2).hasFDerivAt
   have hcomp_p : entryCLM p ∘
-      (projectorEuclidean ∘ realProjectiveHomeomorph n ∘ RealProjectiveSpace.mk n) =
+      (projectorEuclidean ∘ RealProjectiveSpace.homeomorphFiniteGrassmannian n ∘
+        RealProjectiveSpace.mk n) =
       φ ∘ ((↑) : S → E) := by
     ext w
-    exact projectorEuclidean_realProjectiveHomeomorph_mk w p
+    exact projectorEuclidean_homeomorphFiniteGrassmannian_mk w p
   have hlhs := (entryCLM p).mvfderiv_comp_apply hg_diff v
   rw [entryCLM_apply] at hlhs
   rw [← hlhs, hcomp_p, TauCeti.mvfderiv_comp_apply_of_differentiableAt hφ.differentiableAt hcoe v,
@@ -328,15 +336,18 @@ private theorem mvfderiv_projectorEuclidean_comp_mk_apply {n : ℕ}
   ring
 
 /-- Differential inner-product identity: the pullback of `grassmannianMetric 1 (n + 1)` along
-`realProjectiveHomeomorph n ∘ RealProjectiveSpace.mk n` equals the round inner product on `Sⁿ`. -/
-theorem inner_mfderiv_realProjectiveHomeomorph_mk {n : ℕ}
+`RealProjectiveSpace.homeomorphFiniteGrassmannian n ∘ RealProjectiveSpace.mk n` equals the round
+inner product on `Sⁿ`. -/
+theorem inner_mfderiv_homeomorphFiniteGrassmannian_mk {n : ℕ}
     (u : Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1)
     (v w : TangentSpace (𝓡 n) u) :
     (grassmannianMetric 1 (n + 1)).inner
-        (realProjectiveHomeomorph n (RealProjectiveSpace.mk n u))
-        (mfderiv (𝓡 n) 𝓘(ℝ, Fin 1 → Fin (n + 1 - 1) → ℝ) (realProjectiveHomeomorph n)
+        (RealProjectiveSpace.homeomorphFiniteGrassmannian n (RealProjectiveSpace.mk n u))
+        (mfderiv (𝓡 n) 𝓘(ℝ, Fin 1 → Fin (n + 1 - 1) → ℝ)
+          (RealProjectiveSpace.homeomorphFiniteGrassmannian n)
           (RealProjectiveSpace.mk n u) (mfderiv (𝓡 n) (𝓡 n) (RealProjectiveSpace.mk n) u v))
-        (mfderiv (𝓡 n) 𝓘(ℝ, Fin 1 → Fin (n + 1 - 1) → ℝ) (realProjectiveHomeomorph n)
+        (mfderiv (𝓡 n) 𝓘(ℝ, Fin 1 → Fin (n + 1 - 1) → ℝ)
+          (RealProjectiveSpace.homeomorphFiniteGrassmannian n)
           (RealProjectiveSpace.mk n u) (mfderiv (𝓡 n) (𝓡 n) (RealProjectiveSpace.mk n) u w)) =
       inner ℝ v w := by
   let E := EuclideanSpace ℝ (Fin (n + 1))
@@ -344,21 +355,24 @@ theorem inner_mfderiv_realProjectiveHomeomorph_mk {n : ℕ}
   have hmk : MDifferentiableAt (𝓡 n) (𝓡 n) (RealProjectiveSpace.mk n) u :=
     ((RealProjectiveSpace.isLocalDiffeomorph_mk n u).mdifferentiableAt (by simp))
   have hrp : MDifferentiableAt (𝓡 n) 𝓘(ℝ, Fin 1 → Fin (n + 1 - 1) → ℝ)
-      (realProjectiveHomeomorph n) (RealProjectiveSpace.mk n u) :=
-    (contMDiff_realProjectiveHomeomorph n (RealProjectiveSpace.mk n u)).mdifferentiableAt (by simp)
+      (RealProjectiveSpace.homeomorphFiniteGrassmannian n) (RealProjectiveSpace.mk n u) :=
+    (contMDiff_homeomorphFiniteGrassmannian n
+      (RealProjectiveSpace.mk n u)).mdifferentiableAt (by simp)
   have hP : MDifferentiableAt 𝓘(ℝ, Fin 1 → Fin (n + 1 - 1) → ℝ)
       𝓘(ℝ, EuclideanSpace ℝ (Fin (n + 1) × Fin (n + 1)))
       (projectorEuclidean (r := 1) (N := n + 1))
-      (realProjectiveHomeomorph n (RealProjectiveSpace.mk n u)) :=
+      (RealProjectiveSpace.homeomorphFiniteGrassmannian n (RealProjectiveSpace.mk n u)) :=
     (contMDiff_projectorEuclidean _).mdifferentiableAt (by simp)
   have hchain (z : TangentSpace (𝓡 n) u) :
       mvfderiv 𝓘(ℝ, Fin 1 → Fin (n + 1 - 1) → ℝ) (projectorEuclidean (r := 1) (N := n + 1))
-          (realProjectiveHomeomorph n (RealProjectiveSpace.mk n u))
-          (mfderiv (𝓡 n) 𝓘(ℝ, Fin 1 → Fin (n + 1 - 1) → ℝ) (realProjectiveHomeomorph n)
+          (RealProjectiveSpace.homeomorphFiniteGrassmannian n (RealProjectiveSpace.mk n u))
+          (mfderiv (𝓡 n) 𝓘(ℝ, Fin 1 → Fin (n + 1 - 1) → ℝ)
+            (RealProjectiveSpace.homeomorphFiniteGrassmannian n)
             (RealProjectiveSpace.mk n u)
             (mfderiv (𝓡 n) (𝓡 n) (RealProjectiveSpace.mk n) u z)) =
         mvfderiv (𝓡 n)
-          (projectorEuclidean ∘ realProjectiveHomeomorph n ∘ RealProjectiveSpace.mk n) u z := by
+          (projectorEuclidean ∘ RealProjectiveSpace.homeomorphFiniteGrassmannian n ∘
+            RealProjectiveSpace.mk n) u z := by
     have h1 := mfderiv_comp_apply u hrp hmk z
     have h2 := mvfderiv_comp_apply u hP (hrp.comp u hmk) z
     exact (congrArg _ h1.symm).trans h2.symm
@@ -385,7 +399,7 @@ theorem inner_mfderiv_realProjectiveHomeomorph_mk {n : ℕ}
     exact hcongr.trans h0
   have hu_sq : ∑ i : Fin (n + 1), (u : E).ofLp i * (u : E).ofLp i = 1 := by
     have hnorm : ‖(u : E)‖ ^ 2 = 1 := by
-      rw [mem_sphere_zero_iff_norm.mp u.2, one_pow]
+      rw [mem_sphere_zero_iff_norm.mp u.property, one_pow]
     rw [EuclideanSpace.norm_sq_eq] at hnorm
     have hcongr : (∑ i : Fin (n + 1), (u : E).ofLp i * (u : E).ofLp i) =
         ∑ i : Fin (n + 1), ‖(u : E).ofLp i‖ ^ 2 := by
@@ -400,19 +414,21 @@ theorem inner_mfderiv_realProjectiveHomeomorph_mk {n : ℕ}
   have hfrob :
       inner ℝ
         (mvfderiv (𝓡 n)
-          (projectorEuclidean ∘ realProjectiveHomeomorph n ∘ RealProjectiveSpace.mk n) u v)
+          (projectorEuclidean ∘ RealProjectiveSpace.homeomorphFiniteGrassmannian n ∘
+            RealProjectiveSpace.mk n) u v)
         (mvfderiv (𝓡 n)
-          (projectorEuclidean ∘ realProjectiveHomeomorph n ∘ RealProjectiveSpace.mk n) u w) =
+          (projectorEuclidean ∘ RealProjectiveSpace.homeomorphFiniteGrassmannian n ∘
+            RealProjectiveSpace.mk n) u w) =
       2 * inner ℝ v w := by
     rw [PiLp.inner_apply, Fintype.sum_prod_type]
     have hterm (i j : Fin (n + 1)) :
         inner ℝ
           ((mvfderiv (𝓡 n)
-            (projectorEuclidean ∘ realProjectiveHomeomorph n ∘ RealProjectiveSpace.mk n)
-            u v).ofLp (i, j))
+            (projectorEuclidean ∘ RealProjectiveSpace.homeomorphFiniteGrassmannian n ∘
+              RealProjectiveSpace.mk n) u v).ofLp (i, j))
           ((mvfderiv (𝓡 n)
-            (projectorEuclidean ∘ realProjectiveHomeomorph n ∘ RealProjectiveSpace.mk n)
-            u w).ofLp (i, j)) =
+            (projectorEuclidean ∘ RealProjectiveSpace.homeomorphFiniteGrassmannian n ∘
+              RealProjectiveSpace.mk n) u w).ofLp (i, j)) =
           ((u : E).ofLp j * (u : E).ofLp j) * (dv.ofLp i * dw.ofLp i) +
             ((u : E).ofLp j * dv.ofLp j) * ((u : E).ofLp i * dw.ofLp i) +
             ((u : E).ofLp i * dv.ofLp i) * ((u : E).ofLp j * dw.ofLp j) +
@@ -450,11 +466,11 @@ private theorem contMDiff_realProjectiveWithMetricEquiv (n : ℕ) :
     ContMDiff (𝓡 n) 𝓘(ℝ, Fin 1 → Fin (n + 1 - 1) → ℝ) ω (realProjectiveWithMetricEquiv n) := by
   have heq : ⇑(realProjectiveWithMetricEquiv n) =
       TauCeti.WithMetric.toWithMetric (grassmannianMetric 1 (n + 1)) ∘
-        realProjectiveHomeomorph n ∘ TauCeti.WithMetric.ofWithMetric :=
+        RealProjectiveSpace.homeomorphFiniteGrassmannian n ∘ TauCeti.WithMetric.ofWithMetric :=
     funext (realProjectiveWithMetricEquiv_apply n)
   rw [heq]
   exact TauCeti.WithMetric.contMDiff_toWithMetric.comp
-    ((contMDiff_realProjectiveHomeomorph n).comp TauCeti.WithMetric.contMDiff_ofWithMetric)
+    ((contMDiff_homeomorphFiniteGrassmannian n).comp TauCeti.WithMetric.contMDiff_ofWithMetric)
 
 private theorem inner_mfderiv_realProjectiveWithMetricEquiv (n : ℕ)
     (p : TauCeti.WithMetric (TauCeti.RealProjectiveSpace.roundMetric n))
@@ -478,12 +494,12 @@ private theorem inner_mfderiv_realProjectiveWithMetricEquiv (n : ℕ)
   have hmk_diff : MDifferentiableAt (𝓡 n) (𝓡 n) (RealProjectiveSpace.mk n) u :=
     (RealProjectiveSpace.isLocalDiffeomorph_mk n u).mdifferentiableAt (by simp)
   have hrp_diff : MDifferentiableAt (𝓡 n) 𝓘(ℝ, Fin 1 → Fin (n + 1 - 1) → ℝ)
-      (realProjectiveHomeomorph n) (RealProjectiveSpace.mk n u) :=
-    (contMDiff_realProjectiveHomeomorph n _).mdifferentiableAt (by simp)
+      (RealProjectiveSpace.homeomorphFiniteGrassmannian n) (RealProjectiveSpace.mk n u) :=
+    (contMDiff_homeomorphFiniteGrassmannian n _).mdifferentiableAt (by simp)
   have hcomp_eq :
       TauCeti.WithMetric.ofWithMetric ∘
         realProjectiveWithMetricEquiv n ∘ RealProjectiveSpace.projWithMetric n =
-      realProjectiveHomeomorph n ∘ RealProjectiveSpace.mk n := by
+      RealProjectiveSpace.homeomorphFiniteGrassmannian n ∘ RealProjectiveSpace.mk n := by
     ext x
     simp [RealProjectiveSpace.ofWithMetric_projWithMetric]
   have hvec (z : TangentSpace (𝓡 n) u) :
@@ -493,7 +509,8 @@ private theorem inner_mfderiv_realProjectiveWithMetricEquiv (n : ℕ)
         (mfderiv (𝓡 n) 𝓘(ℝ, Fin 1 → Fin (n + 1 - 1) → ℝ) (realProjectiveWithMetricEquiv n)
           (RealProjectiveSpace.projWithMetric n u)
           (mfderiv (𝓡 n) (𝓡 n) (RealProjectiveSpace.projWithMetric n) u z)) =
-      mfderiv (𝓡 n) 𝓘(ℝ, Fin 1 → Fin (n + 1 - 1) → ℝ) (realProjectiveHomeomorph n)
+      mfderiv (𝓡 n) 𝓘(ℝ, Fin 1 → Fin (n + 1 - 1) → ℝ)
+        (RealProjectiveSpace.homeomorphFiniteGrassmannian n)
         (RealProjectiveSpace.mk n u)
         (mfderiv (𝓡 n) (𝓡 n) (RealProjectiveSpace.mk n) u z) := by
     have hof_diff : MDifferentiableAt 𝓘(ℝ, Fin 1 → Fin (n + 1 - 1) → ℝ)
@@ -517,10 +534,10 @@ private theorem inner_mfderiv_realProjectiveWithMetricEquiv (n : ℕ)
     exact mfderiv_comp_apply u hrp_diff hmk_diff z
   have hbase :
       (realProjectiveWithMetricEquiv n (RealProjectiveSpace.projWithMetric n u)).ofWithMetric =
-        realProjectiveHomeomorph n (RealProjectiveSpace.mk n u) :=
+        RealProjectiveSpace.homeomorphFiniteGrassmannian n (RealProjectiveSpace.mk n u) :=
     congrFun hcomp_eq u
   rw [TauCeti.WithMetric.inner_def, hvec v₀, hvec w₀, hbase]
-  exact inner_mfderiv_realProjectiveHomeomorph_mk u v₀ w₀
+  exact inner_mfderiv_homeomorphFiniteGrassmannian_mk u v₀ w₀
 
 private theorem isLocalDiffeomorph_realProjectiveWithMetricEquiv (n : ℕ) :
     IsLocalDiffeomorph (𝓡 n) 𝓘(ℝ, Fin 1 → Fin (n + 1 - 1) → ℝ) ∞
@@ -576,9 +593,11 @@ theorem realProjectiveRiemannianIsometry_projWithMetric_eq_ofUnitVec (n : ℕ)
     (u : Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) :
     realProjectiveRiemannianIsometry n (RealProjectiveSpace.projWithMetric n u) =
       TauCeti.WithMetric.toWithMetric (grassmannianMetric 1 (n + 1))
-        (ofUnitVec (u : EuclideanSpace ℝ (Fin (n + 1))) (mem_sphere_zero_iff_norm.mp u.2)) := by
+        (ofUnitVec (u : EuclideanSpace ℝ (Fin (n +
+            1))) (mem_sphere_zero_iff_norm.mp u.property)) := by
   rw [coe_realProjectiveRiemannianIsometry, realProjectiveWithMetricEquiv_apply,
-    RealProjectiveSpace.ofWithMetric_projWithMetric, realProjectiveHomeomorph_mk_eq_ofUnitVec]
+    RealProjectiveSpace.ofWithMetric_projWithMetric,
+    homeomorphFiniteGrassmannian_mk_eq_ofUnitVec]
 
 /-- Evaluating `(realProjectiveRiemannianIsometry n).symm` on `ofUnitVec u hu` recovers
 `projWithMetric n ⟨u, ...⟩`. -/
@@ -665,8 +684,8 @@ theorem dist_ofUnitVec {n : ℕ} (hn : 1 ≤ n)
 private theorem exists_ofUnitVec_eq {N : ℕ} (V : finiteGrassmannian ℝ 1 N) :
     ∃ (u : EuclideanSpace ℝ (Fin N)) (hu : ‖u‖ = 1), ofUnitVec u hu = V := by
   obtain ⟨f, rfl⟩ := frameSpan_toFullRankFrame_surjective V
-  let u : EuclideanSpace ℝ (Fin N) := WithLp.toLp 2 (f.1 0)
-  have hu : ‖u‖ = 1 := f.2.1 0
+  let u : EuclideanSpace ℝ (Fin N) := WithLp.toLp 2 (f.val 0)
+  have hu : ‖u‖ = 1 := f.property.1 0
   refine ⟨u, hu, ?_⟩
   rw [ofUnitVec_def]
   congr 1
@@ -818,7 +837,7 @@ theorem exists_chordalDist_lt_dist_grassmannian_one_two :
       (TauCeti.WithMetric.toWithMetric (grassmannianMetric 1 2) W) = Real.pi / 2 := by
     rw [dist_ofUnitVec le_rfl hu hv]
     have hinner : ⟪u, v⟫ = 0 := by
-      simp [u, v, EuclideanSpace.inner_single_left]
+      simp [u, v]
     rw [hinner, abs_zero, Real.arccos_zero]
   refine ⟨V, W, hVW, hchord, hdist, ?_, chordalDist_lt_dist_grassmannian_one le_rfl hVW⟩
   rw [hdist]

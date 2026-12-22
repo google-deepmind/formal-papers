@@ -43,6 +43,11 @@ Lean axioms:
   `ProbabilityTheory.holomorphic_martingale_growth_of_pos_one`,
   `ProbabilityTheory.holomorphic_martingale_growth_of_pos_of_dyadic_ge`: Biggins–Sénizergues
   locally uniform polynomial growth ($\alpha > 0$) theorems.
+
+## References
+
+* Emmanuel Kammerer, *Depth profile of depth-weighted trees with bounded weights*,
+  arXiv:2607.05366 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -312,8 +317,9 @@ theorem exists_dyadicDiskOsc_local_control {Ω : Type*} {mΩ : MeasurableSpace �
     obtain ⟨hint_q, hle_q⟩ := hLq_osc k hk
     have hnn := dyadicDiskOsc_nonneg M z₀ r k
     have hlp_osc : MemLp (dyadicDiskOsc M z₀ r k) (ENNReal.ofReal q) P := by
-      rw [memLp_iff, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top (ENNReal.ofReal_pos.mpr hq0).ne'
-        ENNReal.ofReal_ne_top (hMeas_osc k hk).aestronglyMeasurable, ENNReal.toReal_ofReal hq0.le]
+      rw [memLp_iff_eLpNorm_of_pos (ENNReal.ofReal_pos.mpr hq0),
+        eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top (ENNReal.ofReal_pos.mpr hq0).ne'
+          ENNReal.ofReal_ne_top (hMeas_osc k hk).aestronglyMeasurable, ENNReal.toReal_ofReal hq0.le]
       have hfin := hint_q.2; rw [hasFiniteIntegral_iff_eNorm] at hfin
       refine hfin.trans_eq' (lintegral_congr fun ω ↦ ?_)
       rw [Real.eNorm_of_nonneg (Real.rpow_nonneg (hnn ω) q),
@@ -553,8 +559,8 @@ theorem holomorphic_martingale_growth_of_pos {Ω : Type*} {mΩ : MeasurableSpace
       n₀, le_rfl, 0, le_rfl, by simp⟩
   choose r α₀ ε₀ C₂ k₀ h_ctrl using fun x : K ↦
     exists_dyadicDiskOsc_local_control h𝒪 hHol hMeas hLp hMart hq hα hδ hδ_pos hDyadic
-      (hK_sub x.2)
-  obtain ⟨F, hF_cover⟩ := hK.elim_finite_subcover (fun x : K ↦ Metric.ball x.1 (r x))
+      (hK_sub x.property)
+  obtain ⟨F, hF_cover⟩ := hK.elim_finite_subcover (fun x : K ↦ Metric.ball x.val (r x))
     (fun _ ↦ Metric.isOpen_ball)
     (fun z hz ↦ mem_iUnion.mpr ⟨⟨z, hz⟩, Metric.mem_ball_self (h_ctrl ⟨z, hz⟩).1⟩)
   have hF_ne : F.Nonempty := by
@@ -568,7 +574,7 @@ theorem holomorphic_martingale_growth_of_pos {Ω : Type*} {mΩ : MeasurableSpace
   set ε : ℝ := F.inf' hF_ne ε_disk
   have hε_pos : 0 < ε := (Finset.lt_inf'_iff _).mpr fun x _ ↦
     lt_min (half_pos (h_ctrl x).2.2.2.2.1) (half_pos (hα₀_pos x))
-  have h_ae_disk : ∀ x ∈ F, ∀ᵐ ω ∂P, ∃ C ≥ 0, ∀ n ≥ n₀, ∀ z ∈ Metric.closedBall x.1 (r x),
+  have h_ae_disk : ∀ x ∈ F, ∀ᵐ ω ∂P, ∃ C ≥ 0, ∀ n ≥ n₀, ∀ z ∈ Metric.closedBall x.val (r x),
       (n : ℝ) ^ (ε - α z) * ‖M n ω z - M n₀ ω z‖ ≤ C := fun x hxF ↦ by
     obtain ⟨hr_x, hsub2_x, _, hα₀_le_x, hε₀_x, hk₀_n₀_x, _, _, _, _, hBC_x⟩ := h_ctrl x
     filter_upwards [hBC_x] with ω ⟨k₁, hk₁_k₀, hk₁⟩
@@ -578,21 +584,21 @@ theorem holomorphic_martingale_growth_of_pos {Ω : Type*} {mΩ : MeasurableSpace
       dsimp [β, ε_disk] at *; linarith [min_le_right (ε₀ x / 2) (α₀ x / 2)]
     have hexp_le : α₀ x - ε₀ x ≤ β := by
       dsimp [β, ε_disk] at *; linarith [min_le_left (ε₀ x / 2) (α₀ x / 2)]
-    set D : Set ℂ := Metric.closedBall x.1 (r x)
+    set D : Set ℂ := Metric.closedBall x.val (r x)
     have hD_sub : D ⊆ 𝒪 := (Metric.closedBall_subset_closedBall (by linarith)).trans hsub2_x
     have h_bdd_m : ∀ m ≥ n₀, ∃ B ≥ 0, ∀ z ∈ D, (m : ℝ) ^ (ε - α z) * ‖M m ω z - M n₀ ω z‖ ≤ B :=
       fun m hm ↦ by
         have hm_pos : (0 : ℝ) < m := by exact_mod_cast (hn₀.trans hm)
-        obtain ⟨_, _, hmax⟩ := (isCompact_closedBall x.1 (r x)).exists_isMaxOn
+        obtain ⟨_, _, hmax⟩ := (isCompact_closedBall x.val (r x)).exists_isMaxOn
           (Metric.nonempty_closedBall.mpr hr_x.le)
           (((continuousOn_const.rpow (continuousOn_const.sub (hα.mono hD_sub))
             fun _ _ ↦ Or.inl hm_pos.ne')).mul
             (((hHol m hm ω).continuousOn.sub (hHol n₀ le_rfl ω).continuousOn).mono hD_sub).norm)
         exact ⟨_, mul_nonneg (by positivity) (norm_nonneg _), fun z hz ↦ hmax hz⟩
     choose B_m hBm_nn hBm_le using fun m : Finset.Ico n₀ (2 ^ k₁) ↦
-      h_bdd_m m.1 (Finset.mem_Ico.mp m.2).1
+      h_bdd_m m.val (Finset.mem_Ico.mp m.property).1
     have h2k₁_n₀ : n₀ ≤ 2 ^ k₁ := hk₀_n₀_x.trans (Nat.pow_le_pow_right (by norm_num) hk₁_k₀)
-    obtain ⟨z_off, _, hoff⟩ := (isCompact_closedBall x.1 (r x)).exists_isMaxOn
+    obtain ⟨z_off, _, hoff⟩ := (isCompact_closedBall x.val (r x)).exists_isMaxOn
       (Metric.nonempty_closedBall.mpr hr_x.le)
       (((hHol (2 ^ k₁) h2k₁_n₀ ω).continuousOn.sub (hHol n₀ le_rfl ω).continuousOn).mono
         hD_sub).norm
@@ -612,9 +618,9 @@ theorem holomorphic_martingale_growth_of_pos {Ω : Type*} {mΩ : MeasurableSpace
     · have hn_pos : 1 ≤ n := hn₀.trans hn; have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast hn_pos
       have htel := telescope_dyadic_le hn_ge hn_pos
         (fun j hj ↦ ((hHol j (h2k₁_n₀.trans hj) ω).continuousOn).mono hD_sub) hz
-      have hsum_osc : ∑ k ∈ Finset.Icc k₁ (Nat.log 2 n), dyadicDiskOsc M x.1 (r x) k ω ≤
+      have hsum_osc : ∑ k ∈ Finset.Icc k₁ (Nat.log 2 n), dyadicDiskOsc M x.val (r x) k ω ≤
           G_β * (n : ℝ) ^ β := by
-        calc ∑ k ∈ Finset.Icc k₁ (Nat.log 2 n), dyadicDiskOsc M x.1 (r x) k ω
+        calc ∑ k ∈ Finset.Icc k₁ (Nat.log 2 n), dyadicDiskOsc M x.val (r x) k ω
             ≤ ∑ k ∈ Finset.Icc k₁ (Nat.log 2 n), ((2 ^ k : ℕ) : ℝ) ^ (α₀ x - ε₀ x) :=
               Finset.sum_le_sum fun k hk ↦ hk₁ k (Finset.mem_Icc.mp hk).1
           _ ≤ ∑ k ∈ Finset.Icc k₁ (Nat.log 2 n), ((2 ^ k : ℕ) : ℝ) ^ β :=
@@ -646,7 +652,7 @@ theorem holomorphic_martingale_growth_of_pos {Ω : Type*} {mΩ : MeasurableSpace
   have h_ae_K : ∀ᵐ ω ∂P, ∃ C ≥ 0, ∀ n ≥ n₀, ∀ z ∈ K,
       (n : ℝ) ^ (ε - α z) * ‖M n ω z - M n₀ ω z‖ ≤ C := by
     filter_upwards [(Filter.eventually_all_finset F).mpr h_ae_disk] with ω hω
-    choose C_x hCx_nn hCx using fun x : F ↦ hω x.1 x.2
+    choose C_x hCx_nn hCx using fun x : F ↦ hω x.val x.property
     refine ⟨∑ x : F, C_x x, Finset.sum_nonneg fun x _ ↦ hCx_nn x, fun n hn z hz ↦ ?_⟩
     obtain ⟨x, hxF, hzx⟩ := mem_iUnion₂.mp (hF_cover hz)
     let xf : F := ⟨x, hxF⟩
@@ -657,25 +663,25 @@ theorem holomorphic_martingale_growth_of_pos {Ω : Type*} {mΩ : MeasurableSpace
     obtain ⟨x₀, hx₀⟩ := hF_ne
     exact (h_ctrl x₀).2.2.2.2.2.1.trans
       (Nat.pow_le_pow_right (by norm_num) (Finset.le_sup' k₀ hx₀))
-  have h_L1_disk : ∀ x : F, ∃ C ≥ 0, ∀ n ≥ N, ∀ z ∈ Metric.closedBall x.1.1 (r x.1),
+  have h_L1_disk : ∀ x : F, ∃ C ≥ 0, ∀ n ≥ N, ∀ z ∈ Metric.closedBall x.val.val (r x.val),
       (n : ℝ) ^ (ε - α z) * (∫ ω, ‖M n ω z - M N ω z‖ ∂P) ≤ C := fun x ↦ by
-    obtain ⟨hr_x, hsub2_x, _, hα₀_le_x, hε₀_x, _, hC₂_x, _, hInt_x, hL1_x, _⟩ := h_ctrl x.1
-    have hε_le : ε ≤ ε_disk x.1 := Finset.inf'_le ε_disk x.2
-    set β : ℝ := α₀ x.1 - ε
+    obtain ⟨hr_x, hsub2_x, _, hα₀_le_x, hε₀_x, _, hC₂_x, _, hInt_x, hL1_x, _⟩ := h_ctrl x.val
+    have hε_le : ε ≤ ε_disk x.val := Finset.inf'_le ε_disk x.property
+    set β : ℝ := α₀ x.val - ε
     have hβ_pos : 0 < β := by
-      dsimp [β, ε_disk] at *; linarith [min_le_right (ε₀ x.1 / 2) (α₀ x.1 / 2)]
-    have hexp_le : α₀ x.1 - 2 * ε₀ x.1 ≤ β := by
-      dsimp [β, ε_disk] at *; linarith [min_le_left (ε₀ x.1 / 2) (α₀ x.1 / 2)]
+      dsimp [β, ε_disk] at *; linarith [min_le_right (ε₀ x.val / 2) (α₀ x.val / 2)]
+    have hexp_le : α₀ x.val - 2 * ε₀ x.val ≤ β := by
+      dsimp [β, ε_disk] at *; linarith [min_le_left (ε₀ x.val / 2) (α₀ x.val / 2)]
     set G_β : ℝ := (2 : ℝ) ^ β / ((2 : ℝ) ^ β - 1)
     have hG_nn : 0 ≤ G_β := div_nonneg (by positivity)
       (sub_pos.mpr (Real.one_lt_rpow one_lt_two hβ_pos)).le
-    refine ⟨C₂ x.1 * G_β, mul_nonneg hC₂_x.le hG_nn, fun n hn z hz ↦ ?_⟩
+    refine ⟨C₂ x.val * G_β, mul_nonneg hC₂_x.le hG_nn, fun n hn z hz ↦ ?_⟩
     have hn_pos : 1 ≤ n := hn₀.trans (hN_ge.trans hn)
     have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast hn_pos
-    have hk₀_K₀ : k₀ x.1 ≤ K₀ := Finset.le_sup' k₀ x.2
-    have hD_sub : Metric.closedBall x.1.1 (r x.1) ⊆ 𝒪 :=
+    have hk₀_K₀ : k₀ x.val ≤ K₀ := Finset.le_sup' k₀ x.property
+    have hD_sub : Metric.closedBall x.val.val (r x.val) ⊆ 𝒪 :=
       (Metric.closedBall_subset_closedBall (by linarith)).trans hsub2_x
-    have hint_le : ∫ ω, ‖M n ω z - M N ω z‖ ∂P ≤ (C₂ x.1 * G_β) * (n : ℝ) ^ β := by
+    have hint_le : ∫ ω, ‖M n ω z - M N ω z‖ ∂P ≤ (C₂ x.val * G_β) * (n : ℝ) ^ β := by
       have hmono := integral_mono
         ((((hLp z (hD_sub hz) n (hN_ge.trans hn)).sub (hLp z (hD_sub hz) N hN_ge)).integrable
           (by rw [ENNReal.one_le_ofReal]; exact hq.le)).norm)
@@ -686,30 +692,30 @@ theorem holomorphic_martingale_growth_of_pos {Ω : Type*} {mΩ : MeasurableSpace
       rw [integral_finsetSum _ fun k hk ↦
         hInt_x k (hk₀_K₀.trans (Finset.mem_Icc.mp hk).1)] at hmono
       refine hmono.trans ?_
-      calc ∑ k ∈ Finset.Icc K₀ (Nat.log 2 n), ∫ ω, dyadicDiskOsc M x.1.1 (r x.1) k ω ∂P
+      calc ∑ k ∈ Finset.Icc K₀ (Nat.log 2 n), ∫ ω, dyadicDiskOsc M x.val.val (r x.val) k ω ∂P
           ≤ ∑ k ∈ Finset.Icc K₀ (Nat.log 2 n),
-              C₂ x.1 * ((2 ^ k : ℕ) : ℝ) ^ (α₀ x.1 - 2 * ε₀ x.1) :=
+              C₂ x.val * ((2 ^ k : ℕ) : ℝ) ^ (α₀ x.val - 2 * ε₀ x.val) :=
             Finset.sum_le_sum fun k hk ↦ hL1_x k (hk₀_K₀.trans (Finset.mem_Icc.mp hk).1)
-        _ ≤ ∑ k ∈ Finset.Icc K₀ (Nat.log 2 n), C₂ x.1 * ((2 ^ k : ℕ) : ℝ) ^ β :=
+        _ ≤ ∑ k ∈ Finset.Icc K₀ (Nat.log 2 n), C₂ x.val * ((2 ^ k : ℕ) : ℝ) ^ β :=
             Finset.sum_le_sum fun _ _ ↦ mul_le_mul_of_nonneg_left
               (Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast Nat.one_le_two_pow) hexp_le)
               hC₂_x.le
-        _ = C₂ x.1 * ∑ k ∈ Finset.Icc K₀ (Nat.log 2 n), ((2 ^ k : ℕ) : ℝ) ^ β :=
+        _ = C₂ x.val * ∑ k ∈ Finset.Icc K₀ (Nat.log 2 n), ((2 ^ k : ℕ) : ℝ) ^ β :=
             (Finset.mul_sum _ _ _).symm
-        _ ≤ C₂ x.1 * (G_β * ((2 ^ Nat.log 2 n : ℕ) : ℝ) ^ β) :=
+        _ ≤ C₂ x.val * (G_β * ((2 ^ Nat.log 2 n : ℕ) : ℝ) ^ β) :=
             mul_le_mul_of_nonneg_left (geom_sum_Icc_rpow_le hβ_pos) hC₂_x.le
-        _ ≤ (C₂ x.1 * G_β) * (n : ℝ) ^ β := by
+        _ ≤ (C₂ x.val * G_β) * (n : ℝ) ^ β := by
             rw [mul_assoc]; gcongr
             exact_mod_cast Nat.pow_log_le_self 2 (by omega)
-    have hα_ge : α₀ x.1 ≤ α z := hα₀_le_x z hz
+    have hα_ge : α₀ x.val ≤ α z := hα₀_le_x z hz
     have hfac2 : (n : ℝ) ^ (ε - α z) * (n : ℝ) ^ β ≤ 1 := by
       rw [← Real.rpow_add (by positivity : (0 : ℝ) < n)]
       exact Real.rpow_le_one_of_one_le_of_nonpos hn1 (by dsimp [β]; linarith)
     calc (n : ℝ) ^ (ε - α z) * (∫ ω, ‖M n ω z - M N ω z‖ ∂P)
-        ≤ (n : ℝ) ^ (ε - α z) * ((C₂ x.1 * G_β) * (n : ℝ) ^ β) :=
+        ≤ (n : ℝ) ^ (ε - α z) * ((C₂ x.val * G_β) * (n : ℝ) ^ β) :=
           mul_le_mul_of_nonneg_left hint_le (Real.rpow_nonneg (Nat.cast_nonneg n) _)
-      _ = (C₂ x.1 * G_β) * ((n : ℝ) ^ (ε - α z) * (n : ℝ) ^ β) := by ring
-      _ ≤ C₂ x.1 * G_β := mul_le_of_le_one_right (mul_nonneg hC₂_x.le hG_nn) hfac2
+      _ = (C₂ x.val * G_β) * ((n : ℝ) ^ (ε - α z) * (n : ℝ) ^ β) := by ring
+      _ ≤ C₂ x.val * G_β := mul_le_of_le_one_right (mul_nonneg hC₂_x.le hG_nn) hfac2
   choose C_L hCL_nn hCL using h_L1_disk
   refine ⟨ε, hε_pos, h_ae_K, N, hN_ge, ∑ x : F, C_L x, Finset.sum_nonneg fun x _ ↦ hCL_nn x,
     fun n hn z hz ↦ ?_⟩

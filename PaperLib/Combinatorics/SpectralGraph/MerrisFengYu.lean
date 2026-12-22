@@ -35,6 +35,11 @@ if `G` is regular or semi-regular bipartite.
   `SimpleGraph.signlessLapSpectralRadius_pathGraph_three`,
   `SimpleGraph.pathGraph_three_signlessLapSpectralRadius_eq_sup'_merris`,
   `SimpleGraph.starPlusEdgeGraph_four_signlessLapSpectralRadius_lt_sup'_merris`.
+
+## References
+
+* Zhe Wei, Zhenzhen Lou, Changxiang He, *Signless Laplacian spectral conditions: Forbidden
+  $4$-cycle and star embeddings*, arXiv:2601.17726 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -158,19 +163,20 @@ theorem IsSemiRegularBipartiteWith.signlessLapSpectralRadius_eq {G : SimpleGraph
           have huB : u ∈ B := (hadj v u ((G.mem_neighborFinset v u).mp hu)).elim And.right
             fun ⟨hvB, _⟩ ↦ absurd hvB (Set.disjoint_left.mp hdisj hvA)
           simp [w, Set.disjoint_right.mp hdisj huB]
-        rw [Finset.sum_congr rfl hnbr, Finset.sum_const, card_neighborFinset_eq_degree,
-          hdegA v hvA, nsmul_eq_mul]
+        rw [Finset.sum_congr rfl fun u hu ↦ by rw [hnbr u hu], Finset.sum_const,
+          card_neighborFinset_eq_degree, hdegA v hvA, nsmul_eq_mul]
         simp only [w, hvA, ↓reduceIte]; ring
       · have hvB : v ∈ B := (hmem v).resolve_left hvA
         have hnbr : ∀ u ∈ G.neighborFinset v, w u = (d₁ : ℝ) := fun u hu ↦ by
           have huA : u ∈ A := (hadj v u ((G.mem_neighborFinset v u).mp hu)).elim
             (fun ⟨hvA', _⟩ ↦ absurd hvA' hvA) And.right
           simp [w, huA]
-        rw [Finset.sum_congr rfl hnbr, Finset.sum_const, card_neighborFinset_eq_degree,
-          hdegB v hvB, nsmul_eq_mul]
+        rw [Finset.sum_congr rfl fun u hu ↦ by rw [hnbr u hu], Finset.sum_const,
+          card_neighborFinset_eq_degree, hdegB v hvB, nsmul_eq_mul]
         simp only [w, hvA, ↓reduceIte]; ring
     rw [G.signlessLapSpectralRadius_def]
-    exact Matrix.realSpectralRadius_eq_of_mulVec_eq_smul G.signlessLapMatrix_nonneg hw_pos hQw
+    exact Matrix.realSpectralRadius_eq_of_mulVec_eq_smul
+      G.signlessLapMatrix_apply_nonneg hw_pos hQw
 
 end MerrisVertexBound
 
@@ -241,7 +247,8 @@ theorem Connected.signlessLapSpectralRadius_eq_sup'_merris_iff [Nontrivial V] {G
       have hxu_eq : x u = (G.degree u : ℝ) * m :=
         ((div_eq_iff hdu_pos.ne').mp hu').trans (mul_comm _ _)
       have hrow := congrFun hx_eig u
-      rw [signlessLapMatrix_mulVec_apply, Pi.smul_apply, smul_eq_mul] at hrow
+      rw [signlessLapMatrix_mulVec_apply, Finset.sum_add_distrib, Finset.sum_const,
+        card_neighborFinset_eq_degree, nsmul_eq_mul, Pi.smul_apply, smul_eq_mul] at hrow
       have hsum_le := Finset.sum_le_sum (s := G.neighborFinset u) fun v _ ↦ hx_le v
       have hmul_eq :
           G.merrisVertexBound u * x u =

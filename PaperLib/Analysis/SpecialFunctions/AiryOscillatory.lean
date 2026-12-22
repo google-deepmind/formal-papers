@@ -36,6 +36,11 @@ positive-argument Macdonald ratio asymptotics on $(0, \infty)$ for `Real.airyAi`
   $\mathrm{Ai}'(x) / (-\sqrt{x}\,\mathrm{Ai}(x)) \to 1$ as $x \to +\infty$.
 * `Real.one_le_besselK_two_thirds_div_one_third`, `Real.neBot_atTop_inf_cos_ge`,
   `Real.airyAi_nonvanishing_nonneg_vs_oscillatory`: monotonicity and sharpness witnesses.
+
+## References
+
+* Artem Alexandrov, *Duck hunting with quantum mechanics*, arXiv:2608.00579 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

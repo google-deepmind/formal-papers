@@ -56,9 +56,14 @@ approximation lemma for finite-volume open sets in $\mathbb{R}^\kappa$:
   `ProbabilityTheory.not_isShellQuasiIndepOnAverage_bernoulli_empty`,
   `ProbabilityTheory.exists_isShellQuasiIndepOnAverage`,
   `ProbabilityTheory.exists_not_isShellQuasiIndepOnAverage`.
+
+## References
+
+* Seongmin Kim, *Inhomogeneous Khintchine-Groshev theorem without monotonicity*,
+  arXiv:2411.07932 (2025) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter Finset Function MeasureTheory Set
 open scoped ENNReal Topology
@@ -72,7 +77,7 @@ section ShellDefs
 variable {Ω ι : Type*}
 
 /-- Finite union of the first `Q` shells `shells 1, ..., shells Q` (empty when `Q = 0`). -/
-def shellIndexBall [DecidableEq ι] (shells : ℕ → Finset ι) (Q : ℕ) : Finset ι :=
+@[expose] def shellIndexBall [DecidableEq ι] (shells : ℕ → Finset ι) (Q : ℕ) : Finset ι :=
   (Finset.Icc 1 Q).biUnion shells
 
 lemma shellIndexBall_def [DecidableEq ι] (shells : ℕ → Finset ι) (Q : ℕ) :
@@ -93,7 +98,7 @@ theorem shellIndexBall_mono [DecidableEq ι] (shells : ℕ → Finset ι) :
 
 /-- Shell-indexed $\limsup$ set: points lying in `B i` for some `i ∈ shells q` at arbitrarily
 large positive shell levels `q ≥ 1`. -/
-def shellLimsup (shells : ℕ → Finset ι) (B : ι → Set Ω) : Set Ω :=
+@[expose] def shellLimsup (shells : ℕ → Finset ι) (B : ι → Set Ω) : Set Ω :=
   ⋂ Q : ℕ, ⋃ q ≥ Q + 1, ⋃ i ∈ shells q, B i
 
 lemma shellLimsup_def (shells : ℕ → Finset ι) (B : ι → Set Ω) :
@@ -133,7 +138,7 @@ variable {Ω ι : Type*} [MeasurableSpace Ω]
 
 /-- First-moment shell sum `∑ i ∈ shellIndexBall shells Q, μ.real (B i)` on a finite measure space
 (`[IsFiniteMeasure μ]` guards against the totalized default `μ.real ⊤ = 0`). -/
-@[nolint unusedArguments]
+@[expose, nolint unusedArguments]
 noncomputable def shellMeasureSum [DecidableEq ι] (μ : Measure Ω) [IsFiniteMeasure μ]
     (shells : ℕ → Finset ι) (B : ι → Set Ω) (Q : ℕ) : ℝ :=
   ∑ i ∈ shellIndexBall shells Q, μ.real (B i)
@@ -163,7 +168,7 @@ theorem shellMeasureSum_mono [DecidableEq ι] (μ : Measure Ω) [IsFiniteMeasure
 /-- Second-moment shell pair-correlation sum
 `∑ i ∈ shellIndexBall shells Q, ∑ j ∈ shellIndexBall shells Q, μ.real (B i ∩ B j)` on a finite
 measure space (`[IsFiniteMeasure μ]` guards against `μ.real ⊤ = 0`). -/
-@[nolint unusedArguments]
+@[expose, nolint unusedArguments]
 noncomputable def shellPairMeasureSum [DecidableEq ι] (μ : Measure Ω) [IsFiniteMeasure μ]
     (shells : ℕ → Finset ι) (B : ι → Set Ω) (Q : ℕ) : ℝ :=
   ∑ i ∈ shellIndexBall shells Q, ∑ j ∈ shellIndexBall shells Q, μ.real (B i ∩ B j)
@@ -194,8 +199,8 @@ theorem shellMeasureSum_le_shellPairMeasureSum [DecidableEq ι] (μ : Measure Ω
 
 /-- Shell correlation ratio `(shellMeasureSum μ shells B Q) ^ 2 / shellPairMeasureSum μ shells B Q`
 on a finite measure space. -/
-noncomputable def shellCorrelationRatio [DecidableEq ι] (μ : Measure Ω) [IsFiniteMeasure μ]
-    (shells : ℕ → Finset ι) (B : ι → Set Ω) (Q : ℕ) : ℝ :=
+@[expose] noncomputable def shellCorrelationRatio [DecidableEq ι] (μ : Measure Ω)
+    [IsFiniteMeasure μ] (shells : ℕ → Finset ι) (B : ι → Set Ω) (Q : ℕ) : ℝ :=
   (shellMeasureSum μ shells B Q) ^ 2 / shellPairMeasureSum μ shells B Q
 
 lemma shellCorrelationRatio_def [DecidableEq ι] (μ : Measure Ω) [IsFiniteMeasure μ]
@@ -254,7 +259,7 @@ theorem isCoboundedUnder_le_shellCorrelationRatio [DecidableEq ι] (μ : Measure
 /-- A shell-indexed family of events `(shells, B)` on a finite measure space `(Ω, μ)` is
 *quasi-independent on average (QIA)* if the upper limit of `shellCorrelationRatio μ shells B` is
 strictly positive. -/
-def IsShellQuasiIndepOnAverage [DecidableEq ι] (μ : Measure Ω) [IsFiniteMeasure μ]
+@[expose] def IsShellQuasiIndepOnAverage [DecidableEq ι] (μ : Measure Ω) [IsFiniteMeasure μ]
     (shells : ℕ → Finset ι) (B : ι → Set Ω) : Prop :=
   0 < Filter.limsup (shellCorrelationRatio μ shells B) atTop
 
@@ -850,36 +855,38 @@ theorem exists_finset_disjoint_openBalls_subset_of_isOpen {U : Set (κ → ℝ)}
         (measure_union_le _ _)
     rw [volume_dyadicHyperplanes_eq_zero, add_zero] at hU_le
     exact hU_le.trans (measure_mono hcover)
-  have htsum_eq : ∑' p : M, volume (dyadicOpenCube p.1.1 p.1.2) = volume U := by
-    have hbiUnion : (⋃ p ∈ M, dyadicOpenCube p.1 p.2) = ⋃ p : M, dyadicOpenCube p.1.1 p.1.2 := by
+  have htsum_eq : ∑' p : M, volume (dyadicOpenCube p.val.1 p.val.2) = volume U := by
+    have hbiUnion : (⋃ p ∈ M, dyadicOpenCube p.1 p.2) =
+      ⋃ p : M, dyadicOpenCube p.val.1 p.val.2 := by
       ext x; simp
     rw [← hvol_eq, hbiUnion, measure_iUnion]
-    · intro p q hpq; exact hM_disj p.2 q.2 (Subtype.coe_ne_coe.mpr hpq)
+    · intro p q hpq; exact hM_disj p.property q.property (Subtype.coe_ne_coe.mpr hpq)
     · intro _; exact Metric.isOpen_ball.measurableSet
-  have hreal_sum : Summable (fun p : M ↦ volume.real (dyadicOpenCube p.1.1 p.1.2)) :=
+  have hreal_sum : Summable (fun p : M ↦ volume.real (dyadicOpenCube p.val.1 p.val.2)) :=
     ENNReal.summable_toReal (htsum_eq ▸ hU_fin)
-  have hreal_tsum : ∑' p : M, volume.real (dyadicOpenCube p.1.1 p.1.2) = volume.real U := by
+  have hreal_tsum : ∑' p : M, volume.real (dyadicOpenCube p.val.1 p.val.2) = volume.real U := by
     rw [measureReal_def, ← htsum_eq,
-      ENNReal.tsum_toReal_eq fun p ↦ ne_top_of_le_ne_top hU_fin (measure_mono p.2.1)]; rfl
-  have hlt_tsum : θ * volume.real U < ∑' p : M, volume.real (dyadicOpenCube p.1.1 p.1.2) := by
+      ENNReal.tsum_toReal_eq fun p ↦ ne_top_of_le_ne_top hU_fin (measure_mono p.property.1)]; rfl
+  have hlt_tsum : θ * volume.real U < ∑' p : M, volume.real (dyadicOpenCube p.val.1 p.val.2) := by
     rw [hreal_tsum]; nlinarith
   obtain ⟨s, hs⟩ := (hreal_sum.hasSum.eventually (Ioi_mem_nhds hlt_tsum)).exists
-  let g : M → (κ → ℝ) × ℝ := fun p ↦ (dyadicCenter p.1.1 p.1.2, dyadicRadius p.1.1)
+  let g : M → (κ → ℝ) × ℝ := fun p ↦ (dyadicCenter p.val.1 p.val.2, dyadicRadius p.val.1)
   have hg_inj : Function.Injective g := fun p q hgpq ↦ by
-    have hcent : dyadicCenter p.1.1 p.1.2 = dyadicCenter q.1.1 q.1.2 := congrArg Prod.fst hgpq
-    have hrad : dyadicRadius p.1.1 = dyadicRadius q.1.1 := congrArg Prod.snd hgpq
-    have hball_eq : dyadicOpenCube p.1.1 p.1.2 = dyadicOpenCube q.1.1 q.1.2 := by
+    have hcent : dyadicCenter p.val.1 p.val.2 = dyadicCenter q.val.1 q.val.2 :=
+      congrArg Prod.fst hgpq
+    have hrad : dyadicRadius p.val.1 = dyadicRadius q.val.1 := congrArg Prod.snd hgpq
+    have hball_eq : dyadicOpenCube p.val.1 p.val.2 = dyadicOpenCube q.val.1 q.val.2 := by
       simp only [dyadicOpenCube, hcent, hrad]
     by_contra hpq
-    have hdisj := hM_disj p.2 q.2 (Subtype.coe_ne_coe.mpr hpq)
+    have hdisj := hM_disj p.property q.property (Subtype.coe_ne_coe.mpr hpq)
     rw [Function.onFun, hball_eq, disjoint_self] at hdisj
-    exact (Metric.nonempty_ball.mpr (dyadicRadius_pos q.1.1)).ne_empty hdisj
+    exact (Metric.nonempty_ball.mpr (dyadicRadius_pos q.val.1)).ne_empty hdisj
   refine ⟨s.image g, fun w hw ↦ ?_, fun w hw ↦ ?_, fun w₁ hw₁ w₂ hw₂ hne ↦ ?_, ?_⟩
-  · obtain ⟨p, _, rfl⟩ := Finset.mem_image.mp hw; exact dyadicRadius_pos p.1.1
-  · obtain ⟨p, _, rfl⟩ := Finset.mem_image.mp hw; exact p.2.1
+  · obtain ⟨p, _, rfl⟩ := Finset.mem_image.mp hw; exact dyadicRadius_pos p.val.1
+  · obtain ⟨p, _, rfl⟩ := Finset.mem_image.mp hw; exact p.property.1
   · rw [Finset.mem_coe, Finset.mem_image] at hw₁ hw₂
     obtain ⟨p₁, _, rfl⟩ := hw₁; obtain ⟨p₂, _, rfl⟩ := hw₂
-    exact hM_disj p₁.2 p₂.2 (Subtype.coe_ne_coe.mpr fun h ↦ hne (congrArg g h))
+    exact hM_disj p₁.property p₂.property (Subtype.coe_ne_coe.mpr fun h ↦ hne (congrArg g h))
   · rw [Finset.sum_image (fun _ _ _ _ h ↦ hg_inj h)]; exact le_of_lt hs
 
 end DyadicInnerApprox

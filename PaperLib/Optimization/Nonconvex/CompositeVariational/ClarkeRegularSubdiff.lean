@@ -76,6 +76,12 @@ All results are stated over canonical `Mathlib` and `VariationalAnalysis` carrie
   `VariationalAnalysis.not_isEpsStationary_of_not_mem_effectiveDomain`,
   `VariationalAnalysis.not_mem_innerLimitingSubdiff_of_gt_lipschitz`: non-vacuity and sharpness
   witnesses for $\varepsilon$-stationarity and Lipschitz subgradient bounds.
+
+## References
+
+* Christian Kanzow, Jannis Krüger, *Convergence of the Safeguarded Augmented Lagrangian Method
+  under the Polyak-Lojasiewicz constraint qualification for Constrained Composite Optimization*,
+  arXiv:2606.25567 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

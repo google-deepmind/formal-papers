@@ -328,21 +328,21 @@ theorem MvPolynomial.exists_aeval_eq_zero_ne_zero_iff
       ∃ x : σ → K, (∀ p ∈ E, eval x p = 0) ∧ (∀ q ∈ I, eval x q ≠ 0) := by
   refine ⟨fun ⟨y, hyE, hyI⟩ ↦ ?_, fun ⟨x, hxE, hxI⟩ ↦ ?_⟩
   · let rab : ↥I → MvPolynomial (σ ⊕ ↥I) K :=
-      fun q ↦ rename Sum.inl q.1 * X (Sum.inr q) - 1
+      fun q ↦ rename Sum.inl q.val * X (Sum.inr q) - 1
     let gens : Set (MvPolynomial (σ ⊕ ↥I) K) :=
       (rename Sum.inl '' (E : Set (MvPolynomial σ K))) ∪ Set.range rab
     let J : Ideal (MvPolynomial (σ ⊕ ↥I) K) := Ideal.span gens
-    let y' : σ ⊕ ↥I → L := Sum.elim y (fun q ↦ (aeval y q.1)⁻¹)
+    let y' : σ ⊕ ↥I → L := Sum.elim y (fun q ↦ (aeval y q.val)⁻¹)
     have hker : J ≤ RingHom.ker (aeval y').toRingHom := by
       rw [Ideal.span_le]
       rintro _ (⟨p, hpE, rfl⟩ | ⟨q, rfl⟩)
       · change aeval y' (rename Sum.inl p) = 0
         rw [aeval_rename, Sum.elim_comp_inl, hyE p hpE]
-      · change aeval y' (rename Sum.inl q.1 * X (Sum.inr q) - 1) = 0
+      · change aeval y' (rename Sum.inl q.val * X (Sum.inr q) - 1) = 0
         simp only [map_sub, map_mul, map_one, aeval_rename, Sum.elim_comp_inl, aeval_X, y',
           Sum.elim_inr]
-        rw [mul_inv_cancel₀ (hyI q.1 q.2), sub_self]
-    have hne : (zeroLocus K J).Nonempty := Set.nonempty_iff_ne_empty.mpr fun hemp ↦ by
+        rw [mul_inv_cancel₀ (hyI q.val q.property), sub_self]
+    have hne : (zeroLocus K J).Nonempty := Set.ne_empty_iff_nonempty.mp fun hemp ↦ by
       have hrad : (1 : MvPolynomial (σ ⊕ ↥I) K) ∈ J.radical := by
         rw [← vanishingIdeal_zeroLocus_eq_radical (K := K) J, hemp, vanishingIdeal_empty]
         exact Submodule.mem_top
@@ -409,7 +409,7 @@ theorem isModelComplete_algClosed : Theory.algClosed.IsModelComplete := by
   have _ : IsAlgClosed M := isAlgClosed_of_model_algClosed M
   let _ : _root_.Field N := fieldOfModelAlgClosed N
   let _ : CompatibleRing N := compatibleRingOfModelAlgClosed N
-  let g : (M : Type) →+* (N : Type) := (ringEmbeddingEquiv M N f).1
+  let g : (M : Type) →+* (N : Type) := (ringEmbeddingEquiv M N f).val
   let _ : Algebra M N := g.toAlgebra
   exact reflect_exs_of_algebra hθ a hN
 
@@ -418,7 +418,7 @@ private lemma isPartialElementaryMap_of_algebra
     [_root_.Field N] [CompatibleRing N] [IsAlgClosed N]
     [_root_.Field K₀] [Algebra K₀ M] [Algebra K₀ N]
     {S : Language.ring.Substructure M} (f : S ↪[Language.ring] N)
-    (hS : ∀ x : S, ∃ z : K₀, algebraMap K₀ M z = x.1 ∧ algebraMap K₀ N z = f x) :
+    (hS : ∀ x : S, ∃ z : K₀, algebraMap K₀ M z = x.val ∧ algebraMap K₀ N z = f x) :
     Language.ring.IsPartialElementaryMap (f : ↥(S : Set M) → N) := by
   let E₁ : IntermediateField K₀ M := algebraicClosure K₀ M
   let E₂ : IntermediateField K₀ N := algebraicClosure K₀ N
@@ -458,13 +458,13 @@ theorem isSubstructureComplete_algClosed : Theory.algClosed.IsSubstructureComple
   let g₁ := ringEmbeddingEquiv S M S.subtype
   let g₂ := ringEmbeddingEquiv S N f
   let K₀ := FractionRing S
-  let h₁ : K₀ →+* M := IsFractionRing.lift g₁.2
-  let h₂ : K₀ →+* N := IsFractionRing.lift g₂.2
+  let h₁ : K₀ →+* M := IsFractionRing.lift g₁.property
+  let h₂ : K₀ →+* N := IsFractionRing.lift g₂.property
   let _ : Algebra K₀ M := h₁.toAlgebra
   let _ : Algebra K₀ N := h₂.toAlgebra
   refine isPartialElementaryMap_of_algebra f fun x ↦ ⟨algebraMap S K₀ x, ?_, ?_⟩
-  · exact IsFractionRing.lift_algebraMap g₁.2 x
-  · exact IsFractionRing.lift_algebraMap g₂.2 x
+  · exact IsFractionRing.lift_algebraMap g₁.property x
+  · exact IsFractionRing.lift_algebraMap g₂.property x
 
 /-- **Quantifier Elimination for `Theory.algClosed`**: the characteristic-free theory of
 algebraically closed fields admits quantifier elimination in `Language.ring`. -/
@@ -811,7 +811,7 @@ theorem not_aleph0_categorical_ACF {p : ℕ} (hp : p.Prime ∨ p = 0) :
     ¬ (ℵ₀ : Cardinal.{0}).Categorical (Theory.ACF p) := by
   rcases hp with hp | rfl
   · have _ : Fact p.Prime := ⟨hp⟩
-    exact not_aleph0_categorical_of_primeField p (ZMod p) (Cardinal.lt_aleph0_of_finite _).le
+    exact not_aleph0_categorical_of_primeField p (ZMod p) (mk_lt_aleph0 _).le
   · refine not_aleph0_categorical_of_primeField 0 ℚ ?_
     refine (Cardinal.mk_le_of_surjective (f := fun x : ℤ × ℕ ↦ (x.1 : ℚ) / (x.2 : ℚ))
       fun q ↦ ⟨(q.num, q.den), Rat.num_div_den q⟩).trans ?_

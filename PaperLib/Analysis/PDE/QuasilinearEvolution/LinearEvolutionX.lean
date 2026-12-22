@@ -29,6 +29,12 @@ All declarations are proved under standard Lean axioms.
 * `PaperLib.QuasilinearEvolution.katoLinearEvoX`: strong-limit nonautonomous `X`-evolution family on
   `0 ≤ s ≤ t ≤ T` (extended by `1` outside), with uniform convergence, cocycle identity,
   exponential growth bound, joint continuity, and uniform `L¹` operator convergence on `(0, t]`.
+
+## References
+
+* Nilay Duruk Mutlubas, Igor Leite Freire, *Existence and uniqueness of periodic pseudospherical
+  surfaces emanating from Cauchy problems*, arXiv:2309.06291 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section

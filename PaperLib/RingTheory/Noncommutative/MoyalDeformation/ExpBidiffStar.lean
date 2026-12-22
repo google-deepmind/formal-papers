@@ -35,6 +35,12 @@ Wick orderings, and arbitrary `r`-ordered deformation quantizations at `(-i(r-1)
   Leibniz compatibility of `Dx` and `Dy` with `expBidiffCoeffs Dx Dy α β`.
 * `FormalStarSeries.starPoissonBracket_expBidiffCoeffs_mvPolynomial`,
   `FormalStarSeries.expBidiffCEquiv_mvPolynomial_nonComm_ne_mul`: polynomial separation witnesses.
+
+## References
+
+* S. Hasibul Hassan Chowdhury, Talal Ahmed Chowdhury, *On a charged spinless point particle
+  minimally coupled to a constant magnetic field in a noncommutative plane*, arXiv:2211.07192
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1271,7 +1277,7 @@ noncomputable def expBidiffCEquiv (Dx Dy : Derivation R P P)
       expBidiffTransition_zero Dx Dy (α + γ) (β + γ) (-γ + γ) (neg_add_cancel γ) f]
   map_mul' := expBidiffTransition_mul Dx Dy hcomm α β γ
   map_add' := (expBidiffTransition Dx Dy α β (α + γ) (β + γ) γ).map_add
-  commutes' := expBidiffTransition_algebraMap Dx Dy α β (α + γ) (β + γ) γ
+  map_smul' := (expBidiffTransition Dx Dy α β (α + γ) (β + γ) γ).map_smul
 
 @[simp, grind =]
 theorem expBidiffCEquiv_apply (Dx Dy : Derivation R P P)

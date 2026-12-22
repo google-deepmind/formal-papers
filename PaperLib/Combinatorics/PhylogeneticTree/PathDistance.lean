@@ -44,6 +44,11 @@ $d_\nu(T_1, T_2)$ on `PhylogeneticTree n`.
   `PhylogeneticTree.pathDiffDist_one`, `PhylogeneticTree.exists_pathDiffDist_two_eq_sqrt_two`:
   leaf depth, path distance, and the Euclidean path-difference distance on phylogenetic trees of
   order `n`.
+
+## References
+
+* Gabriel Cardona, Arnau Mir, Francesc Rossello, *The expected value under the Yule model of the
+  squared path-difference distance*, arXiv:1203.2503 (2012) (source licensed under CC-PDDC).
 -/
 
 public section

@@ -47,6 +47,8 @@ inner product and Hilbert spaces, proved under standard Lean axioms.
   Dordrecht, 1982. ISBN: `978-90-277-1376-6`.
 * V. Müller, *Spectral Theory of Linear Operators and Spectral Systems in Banach Algebras*,
   2nd ed., Birkhäuser, Basel, 2007. ISBN: `978-3-7643-8264-3`.
+* Sameer Chavan, Md. Ramiz Reza, Shanola S. Sequeira, *Sum of self-commutators of commuting
+  operators*, arXiv:2609.19287 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

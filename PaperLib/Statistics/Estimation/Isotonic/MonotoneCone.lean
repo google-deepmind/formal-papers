@@ -62,6 +62,8 @@ max--min and min--max formulas, monotonicity, and deterministic Zhang pointwise 
   Wiley, Chichester, 1988, ISBN 978-0-471-91787-8.
 * C.-H. Zhang, *Risk bounds in isotonic regression*, Ann. Statist. **30** (2002), no. 2,
   528–555, doi:10.1214/aos/1021379864.
+* Shamindra Shrotriya, Matey Neykov, *Adversarial Sign-Corrupted Isotonic Regression*,
+  arXiv:2207.07075 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -93,12 +95,12 @@ theorem convex_monotoneCone (n : ℕ) : Convex ℝ (monotoneCone n) := by
 /-- The monotone cone is closed in the product topology on `Fin n → ℝ`. -/
 theorem isClosed_monotoneCone (n : ℕ) : IsClosed (monotoneCone n) := by
   have heq : monotoneCone n =
-      ⋂ (p : {p : Fin n × Fin n // p.1 ≤ p.2}), {x : Fin n → ℝ | x p.1.1 ≤ x p.1.2} := by
+      ⋂ (p : {p : Fin n × Fin n // p.1 ≤ p.2}), {x : Fin n → ℝ | x p.val.1 ≤ x p.val.2} := by
     ext x
     simp only [mem_monotoneCone_iff, Set.mem_iInter, Set.mem_ofPred_eq, Subtype.forall, Prod.forall]
     exact Iff.rfl
   rw [heq]
-  exact isClosed_iInter fun p ↦ isClosed_le (continuous_apply p.1.1) (continuous_apply p.1.2)
+  exact isClosed_iInter fun p ↦ isClosed_le (continuous_apply p.val.1) (continuous_apply p.val.2)
 
 /-- The monotone cone is nonempty (it contains `0`). -/
 theorem nonempty_monotoneCone (n : ℕ) : (monotoneCone n).Nonempty := ⟨0, fun _ _ _ ↦ le_rfl⟩

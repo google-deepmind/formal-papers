@@ -98,7 +98,7 @@ def dartLength : ∀ {a b : Γ.V}, Word 𝔸 a b → ℕ
 /-- The ordered list of darts traversed by an alternating `𝔸`-word. -/
 def darts : ∀ {a b : Γ.V}, Word 𝔸 a b → List Γ.E
   | _, _, .single _ => []
-  | _, _, .cons _ e w => e.1 :: w.darts
+  | _, _, .cons _ e w => e.val :: w.darts
 
 /-- A single-vertex alternating word traverses the empty dart list. -/
 @[simp, grind =] theorem darts_single {a : Γ.V} (g : 𝔸.vertexGroup a) :
@@ -106,7 +106,7 @@ def darts : ∀ {a b : Γ.V}, Word 𝔸 a b → List Γ.E
 
 /-- Prepending a vertex element and dart prepends `e.1` to the dart list. -/
 @[simp, grind =] theorem darts_cons {a b c : Γ.V} (g : 𝔸.vertexGroup a) (e : a ⟶ b)
-    (w : Word 𝔸 b c) : (Word.cons g e w).darts = e.1 :: w.darts := (rfl)
+    (w : Word 𝔸 b c) : (Word.cons g e w).darts = e.val :: w.darts := (rfl)
 
 /-- The length of the dart list `w.darts` equals `w.dartLength`. -/
 @[simp] theorem darts_length_eq_dartLength {a b : Γ.V} (w : Word 𝔸 a b) :
@@ -151,7 +151,7 @@ def IsReduced : ∀ {a b : Γ.V}, Word 𝔸 a b → Prop
   | _, _, .single _ => True
   | _, _, .cons _ _ (.single _) => True
   | _, _, .cons _ e₁ (.cons g₂ e₂ w) =>
-      (e₂.1 = Γ.rev e₁.1 → g₂ ∉ (𝔸.ωHom e₁).range) ∧ IsReduced (.cons g₂ e₂ w)
+      (e₂.val = Γ.rev e₁.val → g₂ ∉ (𝔸.ωHom e₁).range) ∧ IsReduced (.cons g₂ e₂ w)
 
 /-- Every single-vertex alternating word is reduced. -/
 @[simp] theorem isReduced_single {a : Γ.V} (g : 𝔸.vertexGroup a) :
@@ -166,7 +166,7 @@ and the tail `Word.cons g₂ e₂ w` is reduced. -/
 @[simp, grind =] theorem isReduced_cons_cons {a b c d : Γ.V} (g₁ : 𝔸.vertexGroup a) (e₁ : a ⟶ b)
     (g₂ : 𝔸.vertexGroup b) (e₂ : b ⟶ c) (w : Word 𝔸 c d) :
     (Word.cons g₁ e₁ (.cons g₂ e₂ w)).IsReduced ↔
-      (e₂.1 = Γ.rev e₁.1 → g₂ ∉ (𝔸.ωHom e₁).range) ∧ (Word.cons g₂ e₂ w).IsReduced := Iff.rfl
+      (e₂.val = Γ.rev e₁.val → g₂ ∉ (𝔸.ωHom e₁).range) ∧ (Word.cons g₂ e₂ w).IsReduced := Iff.rfl
 
 private def mulRight : ∀ {a b : Γ.V}, Word 𝔸 a b → 𝔸.vertexGroup b → Word 𝔸 a b
   | _, _, .single g, h => .single (g * h)
@@ -227,7 +227,7 @@ private theorem toPath_mulLeft_homotopic {a b : Γ.V} (h : 𝔸.vertexGroup a) (
       w.toPath
 
 private theorem pinch_homotopic {a b : Γ.V} (g₁ : 𝔸.vertexGroup a) (e₁ : a ⟶ b)
-    (c : 𝔸.edgeGroup (Γ.toGeomEdge e₁.1)) :
+    (c : 𝔸.edgeGroup (Γ.toGeomEdge e₁.val)) :
     Path.Homotopic
       (((Path.ofVertex g₁).comp (Path.ofDart e₁)).comp
         ((Path.ofVertex (𝔸.ωHom e₁ c)).comp (Path.ofDart (Quiver.reverse e₁))))
@@ -258,9 +258,9 @@ theorem exists_isReduced_homotopic_of_word {a b : Γ.V} (w : Word 𝔸 a b) :
       cases u with
       | single g₂ => exact ⟨.cons g₁ e₁ (.single g₂), True.intro, by simp, hcons_hom⟩
       | @cons _ c _ g₂ e₂ u₂ =>
-        by_cases hpinch : e₂.1 = Γ.rev e₁.1 ∧ g₂ ∈ (𝔸.ωHom e₁).range
+        by_cases hpinch : e₂.val = Γ.rev e₁.val ∧ g₂ ∈ (𝔸.ωHom e₁).range
         · rcases hpinch with ⟨hrev, c₀, rfl⟩
-          have hc : a = c := by rw [← e₂.2.2, hrev, Γ.tgt_rev, e₁.2.1]
+          have hc : a = c := by rw [← e₂.property.2, hrev, Γ.tgt_rev, e₁.property.1]
           subst hc
           obtain rfl : e₂ = Quiver.reverse e₁ := Subtype.ext (hrev.trans (Γ.reverse_val e₁).symm)
           let wp : Word 𝔸 a b := mulLeft (g₁ * 𝔸.αHom e₁ c₀) u₂
@@ -302,7 +302,7 @@ private theorem toNormalWord_word_cons_aux {𝔸 : GraphOfGroups.{u, v, w, x} Γ
       | .single g =>
         hS.toNormalWord (Word.single g).toPath = (g, ⟨.nil, RawTail.isNormal_nil hS⟩)
       | .cons g₁ e₁ w₁ =>
-        ∃ c₁ : 𝔸.edgeGroup (Γ.toGeomEdge e₁.1), ∃ s₁ : 𝔸.vertexGroup _,
+        ∃ c₁ : 𝔸.edgeGroup (Γ.toGeomEdge e₁.val), ∃ s₁ : 𝔸.vertexGroup _,
           ∃ t₁ : RawTail 𝔸 b _, ∃ hn₁,
             t₁.darts = w₁.darts ∧ hS.toNormalWord (Word.cons g₁ e₁ w₁).toPath =
               (g₁ * 𝔸.αHom e₁ c₁, ⟨.cons e₁ s₁ t₁, hn₁⟩)
@@ -315,11 +315,11 @@ private theorem toNormalWord_word_cons_aux {𝔸 : GraphOfGroups.{u, v, w, x} Γ
   | a₀, _, .cons g₁ e₁ (.cons (b := c₁) g₂ e₂ w₂), hw => by
     obtain ⟨hno_pinch, hw₁⟩ := (Word.isReduced_cons_cons g₁ e₁ g₂ e₂ w₂).mp hw
     obtain ⟨c₂, s₂, t₂, hn₂, hd₂, heq₂⟩ := toNormalWord_word_cons_aux hS (.cons g₂ e₂ w₂) hw₁
-    have hnot_cond : ¬(e₂.1 = Γ.rev e₁.1 ∧ hS.cosetRep e₁ (g₂ * 𝔸.αHom e₂ c₂) = 1) := by
+    have hnot_cond : ¬(e₂.val = Γ.rev e₁.val ∧ hS.cosetRep e₁ (g₂ * 𝔸.αHom e₂ c₂) = 1) := by
       rintro ⟨hrev, hrep1⟩
       have hmem_prod : g₂ * 𝔸.αHom e₂ c₂ ∈ (𝔸.ωHom e₁).range :=
         (hS.cosetRep_eq_one_iff e₁ _).mp hrep1
-      have hc₁ : a₀ = c₁ := by rw [← e₂.2.2, hrev, Γ.tgt_rev, e₁.2.1]
+      have hc₁ : a₀ = c₁ := by rw [← e₂.property.2, hrev, Γ.tgt_rev, e₁.property.1]
       subst hc₁
       obtain rfl : e₂ = Quiver.reverse e₁ := Subtype.ext (hrev.trans (Γ.reverse_val e₁).symm)
       have hmem_α : 𝔸.αHom (Quiver.reverse e₁) c₂ ∈ (𝔸.ωHom e₁).range := by

@@ -90,6 +90,9 @@ standard Lean axioms:
   doi:10.1007/978-0-8176-4948-7.
 - A. Beck, *First-Order Methods in Optimization*, MOS-SIAM Series on Optimization, SIAM, 2017,
   doi:10.1137/1.9781611974997.
+* Nan Meng, Yun-Bin Zhao, Michal Kocvara, *Partial Gradient Optimal Thresholding Algorithms for
+  a Class of Sparse Optimization Problems*, arXiv:2107.04319 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -142,7 +145,7 @@ private lemma vecL2NormSq_sdiff_le_of_isTopMagnitudeSupport [DecidableEq n] {q s
     by_cases hemp : Λ \ Ω = ∅
     · rw [hemp, Finset.sum_empty]; exact Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
     · obtain ⟨j₀, hj₀, hmax⟩ := Finset.exists_max_image (Λ \ Ω) (fun j ↦ z j ^ 2)
-        (Finset.nonempty_iff_ne_empty.mpr hemp)
+        (Finset.ne_empty_iff_nonempty.mp hemp)
       have hj₀S : j₀ ∉ S := hΩ_eq ▸ (Finset.mem_sdiff.mp hj₀).2
       refine ((Finset.sum_le_card_nsmul _ _ _ hmax).trans
         (nsmul_le_nsmul_left (sq_nonneg (z j₀)) hcard_sdiff)).trans ?_
@@ -984,7 +987,7 @@ theorem IsTopMagnitudeSupport.vecL2Norm_vecRestrict_le [DecidableEq n] {k : ℕ}
     by_cases hemp : T \ S = ∅
     · rw [hemp, Finset.sum_empty]; exact Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
     · obtain ⟨j₀, hj₀, hmax⟩ := Finset.exists_max_image (T \ S) (fun j ↦ v j ^ 2)
-        (Finset.nonempty_iff_ne_empty.mpr hemp)
+        (Finset.ne_empty_iff_nonempty.mp hemp)
       refine ((Finset.sum_le_card_nsmul _ _ _ hmax).trans
         (nsmul_le_nsmul_left (sq_nonneg (v j₀)) hcard_sdiff)).trans ?_
       refine Finset.card_nsmul_le_sum (S \ T) (fun i ↦ v i ^ 2) (v j₀ ^ 2) fun i hi ↦ ?_

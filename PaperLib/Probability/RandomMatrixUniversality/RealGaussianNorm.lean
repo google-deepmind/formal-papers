@@ -50,6 +50,11 @@ variance profiles:
 * `ProbabilityTheory.exists_pos_measure_l2_opNorm_gt_one_by_one`,
   `ProbabilityTheory.integral_l2_opNorm_sq_realGaussianProfileMatrix_ge`,
   `ProbabilityTheory.measure_l2_opNorm_le_lt_one_realGaussianProfileMatrix`.
+
+## References
+
+* Maxime Clenet, François Massol, Jamal Najim, *Impact of a block structure on the
+  Lotka-Volterra model*, arXiv:2311.09470 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -340,7 +345,7 @@ theorem map_eq_map_realGaussianProfileMatrix
     {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
     {N : ℕ} {a : Fin N → Fin N → ℝ} (hsym : ∀ i j, a i j = a j i) (hnn : ∀ i j, 0 ≤ a i j)
     {H : Ω → Matrix (Fin N) (Fin N) ℝ} (hH_symm : ∀ ω, (H ω).IsSymm)
-    (hind : iIndepFun (fun p : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦ fun ω ↦ H ω p.1.1 p.1.2) P)
+    (hind : iIndepFun (fun p : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦ fun ω ↦ H ω p.val.1 p.val.2) P)
     (hlaw : ∀ i j : Fin N, i ≤ j →
       HasLaw (fun ω ↦ H ω i j) (gaussianReal 0 (a i j).toNNReal) P) :
     P.map H = (gaussianMatrixMeasure N).map (realGaussianProfileMatrix a) := by
@@ -349,13 +354,14 @@ theorem map_eq_map_realGaussianProfileMatrix
     Matrix.of fun i j ↦ if h : i ≤ j then x ⟨(i, j), h⟩ else x ⟨(j, i), le_of_not_ge h⟩
   have hmeasSym : Measurable symOf := Matrix.measurable_iff.mpr fun i j ↦ by
     dsimp only [symOf, Matrix.of_apply]; split_ifs <;> fun_prop
-  let X₁ : Ω → (U → ℝ) := fun ω p ↦ H ω p.1.1 p.1.2
-  let X₂ : (Fin N × Fin N → ℝ) → (U → ℝ) := fun g p ↦ realGaussianProfileMatrix a g p.1.1 p.1.2
-  have hX₁_ae (p : U) : AEMeasurable (fun ω ↦ X₁ ω p) P := (hlaw p.1.1 p.1.2 p.2).aemeasurable
+  let X₁ : Ω → (U → ℝ) := fun ω p ↦ H ω p.val.1 p.val.2
+  let X₂ : (Fin N × Fin N → ℝ) → (U → ℝ) := fun g p ↦ realGaussianProfileMatrix a g p.val.1 p.val.2
+  have hX₁_ae (p : U) : AEMeasurable (fun ω ↦ X₁ ω p) P :=
+      (hlaw p.val.1 p.val.2 p.property).aemeasurable
   have hX₂_meas (p : U) : Measurable (fun g ↦ X₂ g p) :=
     Matrix.measurable_apply.comp (measurable_realGaussianProfileMatrix a)
   have hind₂ : iIndepFun (fun p : U ↦ fun g ↦ X₂ g p) (gaussianMatrixMeasure N) := by
-    let ψ : U → ℝ → ℝ := fun p x ↦ Real.sqrt (a p.1.1 p.1.2) * x
+    let ψ : U → ℝ → ℝ := fun p x ↦ Real.sqrt (a p.val.1 p.val.2) * x
     refine (((iIndepFun_eval_gaussianMatrixMeasure N).precomp
       (g := Subtype.val (p := fun ij : Fin N × Fin N ↦ ij.1 ≤ ij.2))
       Subtype.val_injective).comp ψ (fun _ ↦ by fun_prop)).congr fun p ↦
@@ -369,8 +375,8 @@ theorem map_eq_map_realGaussianProfileMatrix
     rw [(iIndepFun_iff_map_fun_eq_pi_map hX₁_ae).mp hind,
       (iIndepFun_iff_map_fun_eq_pi_map (fun p ↦ (hX₂_meas p).aemeasurable)).mp hind₂]
     congr 1; funext p
-    rw [(hlaw p.1.1 p.1.2 p.2).map_eq,
-      (hasLaw_realGaussianProfileMatrix_entry hsym hnn p.1.1 p.1.2).map_eq]
+    rw [(hlaw p.val.1 p.val.2 p.property).map_eq,
+      (hasLaw_realGaussianProfileMatrix_entry hsym hnn p.val.1 p.val.2).map_eq]
   have hc₁ : H = symOf ∘ X₁ := by
     funext ω; ext i j; dsimp only [Function.comp_def, symOf, X₁, Matrix.of_apply]
     split_ifs with h
@@ -612,17 +618,18 @@ private lemma map_padTopLeft_realGaussianProfileMatrix {N : ℕ} {a : Fin N → 
   let U := {uv : Fin (2 * N) × Fin (2 * N) // uv.1 ≤ uv.2}
   refine map_eq_map_realGaussianProfileMatrix (padVar_symm hsym) (padVar_nonneg hnn)
     (fun g ↦ padTopLeft_isSymm (isSymm_realGaussianProfileMatrix a g)) ?_ fun u v _ ↦ ?_
-  · let ι₁ := {p : U // p.1.1.val < N ∧ p.1.2.val < N}
-    let emb : ι₁ → Fin N × Fin N := fun q ↦ (⟨q.1.1.1.val, q.2.1⟩, ⟨q.1.1.2.val, q.2.2⟩)
+  · let ι₁ := {p : U // p.val.1.val < N ∧ p.val.2.val < N}
+    let emb : ι₁ → Fin N × Fin N :=
+        fun q ↦ (⟨q.val.val.1.val, q.property.1⟩, ⟨q.val.val.2.val, q.property.2⟩)
     have hemb : Function.Injective emb := by
       rintro ⟨⟨⟨u₁, v₁⟩, _⟩, hu₁, hv₁⟩ ⟨⟨⟨u₂, v₂⟩, _⟩, hu₂, hv₂⟩ h
       simp only [emb, Prod.mk.injEq, Fin.mk.injEq] at h
       exact Subtype.ext (Subtype.ext (Prod.ext (Fin.ext h.1) (Fin.ext h.2)))
     have hind_inner : iIndepFun
-        (fun q : ι₁ ↦ fun g ↦ padTopLeft (realGaussianProfileMatrix a g) q.1.1.1 q.1.1.2)
+        (fun q : ι₁ ↦ fun g ↦ padTopLeft (realGaussianProfileMatrix a g) q.val.val.1 q.val.val.2)
         (gaussianMatrixMeasure N) := by
       let ψ : ι₁ → ℝ → ℝ := fun q x ↦
-        Real.sqrt (a ⟨q.1.1.1.val, q.2.1⟩ ⟨q.1.1.2.val, q.2.2⟩) * x
+        Real.sqrt (a ⟨q.val.val.1.val, q.property.1⟩ ⟨q.val.val.2.val, q.property.2⟩) * x
       refine (((iIndepFun_eval_gaussianMatrixMeasure N).precomp hemb).comp ψ
         (fun _ ↦ by fun_prop)).congr fun q ↦ Filter.Eventually.of_forall fun g ↦ ?_
       rcases q with ⟨⟨⟨u, v⟩, huv⟩, hu, hv⟩
@@ -634,46 +641,49 @@ private lemma map_padTopLeft_realGaussianProfileMatrix {N : ℕ} {a : Fin N → 
     rw [iIndepFun_iff_measure_inter_preimage_eq_mul] at hind_inner ⊢
     intro S sets hsets
     classical
-    let S₁ : Finset ι₁ := Finset.univ.filter fun q : ι₁ ↦ q.1 ∈ S
-    have h_out : ∀ p ∈ S, ¬ (p.1.1.val < N ∧ p.1.2.val < N) →
-        (fun g ↦ padTopLeft (realGaussianProfileMatrix a g) p.1.1 p.1.2) ⁻¹' sets p =
+    let S₁ : Finset ι₁ := Finset.univ.filter fun q : ι₁ ↦ q.val ∈ S
+    have h_out : ∀ p ∈ S, ¬ (p.val.1.val < N ∧ p.val.2.val < N) →
+        (fun g ↦ padTopLeft (realGaussianProfileMatrix a g) p.val.1 p.val.2) ⁻¹' sets p =
           if (0 : ℝ) ∈ sets p then univ else ∅ := fun p _ hnot ↦ by
       have hz (g : Fin N × Fin N → ℝ) :
-          padTopLeft (realGaussianProfileMatrix a g) p.1.1 p.1.2 = 0 := by
+          padTopLeft (realGaussianProfileMatrix a g) p.val.1 p.val.2 = 0 := by
         dsimp only [padTopLeft, Matrix.of_apply]; split_ifs with hu hv
         · exact absurd ⟨hu, hv⟩ hnot
         all_goals rfl
       ext g; simp [hz g]
-    by_cases h0 : ∀ p ∈ S, ¬ (p.1.1.val < N ∧ p.1.2.val < N) → (0 : ℝ) ∈ sets p
+    by_cases h0 : ∀ p ∈ S, ¬ (p.val.1.val < N ∧ p.val.2.val < N) → (0 : ℝ) ∈ sets p
     · have hinter :
-          (⋂ p ∈ S, (fun g ↦ padTopLeft (realGaussianProfileMatrix a g) p.1.1 p.1.2) ⁻¹' sets p) =
+          (⋂ p ∈ S, (fun g ↦ padTopLeft
+              (realGaussianProfileMatrix a g) p.val.1 p.val.2) ⁻¹' sets p) =
           ⋂ q ∈ S₁,
-            (fun g ↦ padTopLeft (realGaussianProfileMatrix a g) q.1.1.1 q.1.1.2) ⁻¹' sets q.1 := by
+            (fun g ↦ padTopLeft (realGaussianProfileMatrix a g) q.val.val.1 q.val.val.2) ⁻¹' sets
+                q.val := by
         ext g; simp only [mem_iInter, S₁, Finset.mem_filter, Finset.mem_univ, true_and]
-        refine ⟨fun h q hq ↦ h q.1 hq, fun h p hp ↦ ?_⟩
-        by_cases hlt : p.1.1.val < N ∧ p.1.2.val < N
+        refine ⟨fun h q hq ↦ h q.val hq, fun h p hp ↦ ?_⟩
+        by_cases hlt : p.val.1.val < N ∧ p.val.2.val < N
         · exact h ⟨p, hlt⟩ hp
         · rw [h_out p hp hlt]; simp [h0 p hp hlt]
-      rw [hinter, hind_inner S₁ (fun q hq ↦ hsets q.1 (Finset.mem_filter.mp hq).2),
-        ← Finset.prod_filter_mul_prod_filter_not S (fun p ↦ p.1.1.val < N ∧ p.1.2.val < N)]
-      have h1 : ∏ p ∈ S.filter (fun p ↦ ¬ (p.1.1.val < N ∧ p.1.2.val < N)),
+      rw [hinter, hind_inner S₁ (fun q hq ↦ hsets q.val (Finset.mem_filter.mp hq).2),
+        ← Finset.prod_filter_mul_prod_filter_not S (fun p ↦ p.val.1.val < N ∧ p.val.2.val < N)]
+      have h1 : ∏ p ∈ S.filter (fun p ↦ ¬ (p.val.1.val < N ∧ p.val.2.val < N)),
           gaussianMatrixMeasure N
-            ((fun g ↦ padTopLeft (realGaussianProfileMatrix a g) p.1.1 p.1.2) ⁻¹' sets p) = 1 :=
+            ((fun g ↦ padTopLeft (realGaussianProfileMatrix a g) p.val.1 p.val.2) ⁻¹' sets p) = 1 :=
         Finset.prod_eq_one fun p hp ↦ by
           rw [Finset.mem_filter] at hp; rw [h_out p hp.1 hp.2]; simp [h0 p hp.1 hp.2]
       rw [h1, mul_one]
-      refine Finset.prod_bij (fun q _ ↦ q.1)
-        (fun q hq ↦ Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hq).2, q.2⟩)
+      refine Finset.prod_bij (fun q _ ↦ q.val)
+        (fun q hq ↦ Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hq).2, q.property⟩)
         (fun _ _ _ _ h ↦ Subtype.ext h) (fun p hp ↦ ?_) (fun _ _ ↦ rfl)
       rw [Finset.mem_filter] at hp
       exact ⟨⟨p, hp.2⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hp.1⟩, rfl⟩
     · obtain ⟨p₀, h0⟩ := Classical.not_forall.mp h0
       obtain ⟨hp₀, h0⟩ := Classical.not_forall.mp h0
       obtain ⟨hnot₀, hzero_not⟩ := not_imp.mp h0
-      have hemp : (fun g ↦ padTopLeft (realGaussianProfileMatrix a g) p₀.1.1 p₀.1.2) ⁻¹' sets p₀ =
+      have hemp : (fun g ↦ padTopLeft
+          (realGaussianProfileMatrix a g) p₀.val.1 p₀.val.2) ⁻¹' sets p₀ =
           ∅ := by rw [h_out p₀ hp₀ hnot₀]; simp [hzero_not]
       have hinter : (⋂ i ∈ S,
-          (fun ω ↦ padTopLeft (realGaussianProfileMatrix a ω) i.1.1 i.1.2) ⁻¹' sets i) = ∅ :=
+          (fun ω ↦ padTopLeft (realGaussianProfileMatrix a ω) i.val.1 i.val.2) ⁻¹' sets i) = ∅ :=
         Set.eq_empty_of_subset_empty ((Set.biInter_subset_of_mem hp₀).trans hemp.subset)
       rw [hinter, measure_empty]
       exact (Finset.prod_eq_zero hp₀ (by rw [hemp, measure_empty])).symm
@@ -704,10 +714,10 @@ private lemma isAsymptoticWignerMatrix_realGaussianProfile {M : ℕ}
     exact Complex.continuous_ofReal.measurable.comp
       (Matrix.measurable_apply.comp (measurable_realGaussianProfileMatrix w))
   have hind : iIndepFun (fun p : {uv : Fin M × Fin M // uv.1 ≤ uv.2} ↦ fun g ↦
-      ((realGaussianProfileMatrix w g).map Complex.ofReal) p.1.1 p.1.2)
+      ((realGaussianProfileMatrix w g).map Complex.ofReal) p.val.1 p.val.2)
       (gaussianMatrixMeasure M) := by
     let ψ : {uv : Fin M × Fin M // uv.1 ≤ uv.2} → ℝ → ℂ := fun p x ↦
-      ((Real.sqrt (w p.1.1 p.1.2) * x : ℝ) : ℂ)
+      ((Real.sqrt (w p.val.1 p.val.2) * x : ℝ) : ℂ)
     refine (((iIndepFun_eval_gaussianMatrixMeasure M).precomp
       (g := Subtype.val (p := fun uv : Fin M × Fin M ↦ uv.1 ≤ uv.2))
       Subtype.val_injective).comp ψ (fun _ ↦ by fun_prop)).congr fun p ↦
@@ -1094,7 +1104,7 @@ theorem measure_l2_opNorm_gt_le_inv_pow_of_hasLaw_realSymmGaussian
     (H : (N : ℕ) → Ω N → Matrix (Fin N) (Fin N) ℝ)
     (hH_symm : ∀ N ω, (H N ω).IsSymm)
     (hind : ∀ N, iIndepFun
-      (fun p : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦ fun ω ↦ H N ω p.1.1 p.1.2) (P N))
+      (fun p : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦ fun ω ↦ H N ω p.val.1 p.val.2) (P N))
     (hlaw : ∀ N (i j : Fin N), i ≤ j →
       HasLaw (fun ω ↦ H N ω i j) (gaussianReal 0 (a N i j).toNNReal) (P N))
     (D : ℕ) :
@@ -1130,7 +1140,7 @@ theorem ae_eventually_l2_opNorm_le_of_hasLaw_realSymmGaussian
     (H : (N : ℕ) → Ω → Matrix (Fin N) (Fin N) ℝ)
     (hH_symm : ∀ N ω, (H N ω).IsSymm)
     (hind : ∀ N, iIndepFun
-      (fun p : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦ fun ω ↦ H N ω p.1.1 p.1.2) P)
+      (fun p : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦ fun ω ↦ H N ω p.val.1 p.val.2) P)
     (hlaw : ∀ N (i j : Fin N), i ≤ j →
       HasLaw (fun ω ↦ H N ω i j) (gaussianReal 0 (a N i j).toNNReal) P) :
     ∀ᵐ ω ∂P, ∀ᶠ N : ℕ in atTop, ‖H N ω‖ ≤ 2 * Real.sqrt ρ + δ := by

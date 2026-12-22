@@ -607,15 +607,15 @@ theorem exists_crootSisask_almostPeriod_of_card_add_le
   let B : Finset G := 2 • S
   have hB_ne : B.Nonempty := ⟨0, zero_mem_nsmul h0S⟩
   let indB (z : G) : ℝ := if z ∈ B then 1 else 0
-  let μ (y : G) : ℝ := 𝔼 s : { s : G // s ∈ S }, indB (y + s.1)
+  let μ (y : G) : ℝ := 𝔼 s : { s : G // s ∈ S }, indB (y + s.val)
   let emp (a : Fin d → { s : G // s ∈ S }) (y : G) : ℝ :=
-    (1 / (d : ℝ)) * ∑ i : Fin d, indB (y + (a i).1)
+    (1 / (d : ℝ)) * ∑ i : Fin d, indB (y + (a i).val)
   obtain ⟨Ω, hΩ_card', hΩ_lp⟩ :=
     crootSisask_good_tuples hB_ne (Subtype.val : { s : G // s ∈ S } → G) hp1 hm rfl
   have hΩ_card : ((#S : ℝ) ^ d) / 2 ≤ (#Ω : ℝ) := by
     simpa [Fintype.card_coe] using hΩ_card'
   -- Pigeonhole `(a, t) ↦ (a i + t)` over `W = (S + T)^d`
-  let φ : (Fin d → { s : G // s ∈ S }) × G → (Fin d → G) := fun q i ↦ (q.1 i).1 + q.2
+  let φ : (Fin d → { s : G // s ∈ S }) × G → (Fin d → G) := fun q i ↦ (q.1 i).val + q.2
   let W : Finset (Fin d → G) := Fintype.piFinset (fun _ : Fin d ↦ S + T)
   have hW_ne : W.Nonempty := ⟨fun _ ↦ 0, Fintype.mem_piFinset.mpr fun _ ↦ by
     simpa using add_mem_add h0S h0T⟩
@@ -623,7 +623,7 @@ theorem exists_crootSisask_almostPeriod_of_card_add_le
     exact_mod_cast (show #W = (#(S + T)) ^ d by simp [W, Fintype.card_piFinset])
   have hfib_sum : ∑ w ∈ W, #((Ω ×ˢ T).filter (fun q ↦ φ q = w)) = #Ω * #T := by
     rw [← card_product, ← card_eq_sum_card_fiberwise fun q hq ↦
-      Fintype.mem_piFinset.mpr fun i ↦ add_mem_add (q.1 i).2 (mem_product.mp hq).2]
+      Fintype.mem_piFinset.mpr fun i ↦ add_mem_add (q.1 i).property (mem_product.mp hq).2]
   have havg_w : ∃ w ∈ W, (#Ω : ℝ) * (#T : ℝ) ≤
       (#W : ℝ) * (#((Ω ×ˢ T).filter (fun q ↦ φ q = w)) : ℝ) := by
     by_contra hall; push Not at hall
@@ -641,8 +641,8 @@ theorem exists_crootSisask_almostPeriod_of_card_add_le
       intro q₁ hq₁ q₂ hq₂ hsnd
       rw [mem_coe, mem_filter] at hq₁ hq₂
       refine Prod.ext (funext fun i ↦ Subtype.ext ?_) hsnd
-      have h1 : (q₁.1 i).1 + q₁.2 = w i := congrFun hq₁.2 i
-      have h2 : (q₂.1 i).1 + q₁.2 = w i := by simpa [hsnd] using congrFun hq₂.2 i
+      have h1 : (q₁.1 i).val + q₁.2 = w i := congrFun hq₁.2 i
+      have h2 : (q₂.1 i).val + q₁.2 = w i := by simpa [hsnd] using congrFun hq₂.2 i
       exact add_right_cancel (h1.trans h2.symm)
     refine (card_image_of_injOn hinj).symm.trans_le (card_le_card fun t ht ↦ ?_)
     obtain ⟨⟨a, t'⟩, hm', rfl⟩ := mem_image.mp ht
@@ -687,12 +687,12 @@ theorem exists_crootSisask_almostPeriod_of_card_add_le
     have hshift_emp : ∀ y : G, emp a (y + (t₀ + t)) = emp a₀ y := fun y ↦ by
       dsimp [emp]; congr 1
       refine sum_congr rfl fun i _ ↦ ?_
-      have h1 : (a i).1 + t = w i := congrFun ha_eq i
-      have h2 : (a₀ i).1 + t₀ = w i := congrFun ha₀_eq i
-      have hcoord : (t₀ + t) + (a i).1 = (a₀ i).1 := by
-        calc (t₀ + t) + (a i).1 = ((a i).1 + t) + t₀ := by abel
-          _ = ((a₀ i).1 + t₀) + t₀ := by rw [h1, h2]
-          _ = (a₀ i).1 := by rw [add_assoc, add_self_eq_zero_of_two_nsmul hG, add_zero]
+      have h1 : (a i).val + t = w i := congrFun ha_eq i
+      have h2 : (a₀ i).val + t₀ = w i := congrFun ha₀_eq i
+      have hcoord : (t₀ + t) + (a i).val = (a₀ i).val := by
+        calc (t₀ + t) + (a i).val = ((a i).val + t) + t₀ := by abel
+          _ = ((a₀ i).val + t₀) + t₀ := by rw [h1, h2]
+          _ = (a₀ i).val := by rw [add_assoc, add_self_eq_zero_of_two_nsmul hG, add_zero]
       rw [add_assoc, hcoord]
     simp_rw [show ∀ y : G, μ (y + (t₀ + t)) - μ y =
         (μ (y + (t₀ + t)) - emp a (y + (t₀ + t))) + (emp a₀ y - μ y) from fun y ↦ by
@@ -748,9 +748,9 @@ theorem exists_crootSisask_almostPeriod_of_card_add_le
         _ = (1 / 2 : ℝ) * (#S : ℝ) := by ring
     have hsum_on_S : ∑ y ∈ S, μ y = (#S : ℝ) := by
       have h1 : ∀ y ∈ S, μ y = 1 := fun y hy ↦ by
-        have hmem : ∀ s : { s : G // s ∈ S }, indB (y + s.1) = 1 := fun s ↦ by
+        have hmem : ∀ s : { s : G // s ∈ S }, indB (y + s.val) = 1 := fun s ↦ by
           dsimp [indB, B]; rw [ite_eq_left_iff]
-          exact fun hnot ↦ (hnot (by rw [two_nsmul]; exact add_mem_add hy s.2)).elim
+          exact fun hnot ↦ (hnot (by rw [two_nsmul]; exact add_mem_add hy s.property)).elim
         dsimp [μ]
         exact (expect_congr rfl fun s _ ↦ hmem s).trans (expect_const univ_nonempty 1)
       rw [sum_congr rfl h1, sum_const, nsmul_eq_mul, mul_one]
@@ -758,25 +758,25 @@ theorem exists_crootSisask_almostPeriod_of_card_add_le
       rw [sum_sub_distrib, hsum_on_S] at hdiff_le; linarith
     obtain ⟨y, hyS, hμ_pos⟩ : ∃ y ∈ S, 0 < μ (y + x) := by
       by_contra h; push Not at h; linarith [sum_nonpos h]
-    obtain ⟨s, hs_pos⟩ : ∃ s : { s : G // s ∈ S }, 0 < indB (y + x + s.1) := by
+    obtain ⟨s, hs_pos⟩ : ∃ s : { s : G // s ∈ S }, 0 < indB (y + x + s.val) := by
       by_contra h; push Not at h
       have hle : μ (y + x) ≤ 0 := by
-        change (𝔼 s : { s : G // s ∈ S }, indB (y + x + s.1)) ≤ 0
+        change (𝔼 s : { s : G // s ∈ S }, indB (y + x + s.val)) ≤ 0
         rw [Fintype.expect_eq_sum_div_card]
         exact div_nonpos_of_nonpos_of_nonneg (sum_nonpos fun s _ ↦ h s) (Nat.cast_nonneg _)
       linarith
-    have hmemB : y + x + s.1 ∈ 2 • S := by
+    have hmemB : y + x + s.val ∈ 2 • S := by
       by_contra hnot
       dsimp [indB, B] at hs_pos
       simp only [hnot, ↓reduceIte] at hs_pos
       linarith
-    have hx_eq : x = (y + x + s.1) + (y + s.1) := by
-      calc x = x + (y + y) + (s.1 + s.1) := by
-            rw [add_self_eq_zero_of_two_nsmul hG y, add_self_eq_zero_of_two_nsmul hG s.1,
+    have hx_eq : x = (y + x + s.val) + (y + s.val) := by
+      calc x = x + (y + y) + (s.val + s.val) := by
+            rw [add_self_eq_zero_of_two_nsmul hG y, add_self_eq_zero_of_two_nsmul hG s.val,
               add_zero, add_zero]
-        _ = (y + x + s.1) + (y + s.1) := by abel
+        _ = (y + x + s.val) + (y + s.val) := by abel
     rw [hx_eq, show 4 • S = 2 • S + 2 • S from by rw [← add_nsmul]]
-    exact add_mem_add hmemB (by rw [two_nsmul]; exact add_mem_add hyS s.2)
+    exact add_mem_add hmemB (by rw [two_nsmul]; exact add_mem_add hyS s.property)
   exact ⟨X, h0X, hmX_sub, by rwa [hX_card]⟩
 
 end CrootSisask

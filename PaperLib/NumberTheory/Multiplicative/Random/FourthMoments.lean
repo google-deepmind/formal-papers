@@ -28,6 +28,11 @@ Rademacher random multiplicative functions via the $k$-fold Piltz divisor functi
   exponent $52/3$.
 - `RandomMultiplicative.IsRandomMultiplicative.integral_norm_partialSum_sub_pow_four_le`:
   unified short-interval fourth-moment bound across both models.
+
+## References
+
+* William Verreault, *Almost sure upper bound for sums of random multiplicative functions and
+  critical chaos*, arXiv:2608.21354 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -457,7 +462,7 @@ private lemma rademacher_quad_gcd_decomp {n₁ n₂ n₃ n₄ : ℕ}
     ext p
     rw [Nat.factorization_mul (mul_ne_zero hh12_0 hg13_0) hg14_0,
       Nat.factorization_mul hh12_0 hg13_0, Nat.factorization_mul hg₀_pos.ne' hgq12_0]
-    simp only [Finsupp.coe_add, Pi.add_apply]
+    simp only [FunLike.coe_add, Pi.add_apply]
     rw [hfac_gcd_div hn10 hn20 hdvd1 hdvd2 p, hfac_gcd_div hn10 hn30 hdvd1 hdvd3 p,
       hfac_gcd_div hn10 hn40 hdvd1 hdvd4 p, hfac_g₀ p]
     have := hsq_le h1 p; have := hsq_le h2 p; have := hsq_le h3 p; have := hsq_le h4 p
@@ -466,7 +471,7 @@ private lemma rademacher_quad_gcd_decomp {n₁ n₂ n₃ n₄ : ℕ}
     ext p
     rw [Nat.factorization_mul (mul_ne_zero hh12_0 hg23_0) hg24_0,
       Nat.factorization_mul hh12_0 hg23_0, Nat.factorization_mul hg₀_pos.ne' hgq12_0]
-    simp only [Finsupp.coe_add, Pi.add_apply]
+    simp only [FunLike.coe_add, Pi.add_apply]
     rw [hfac_gcd_div hn10 hn20 hdvd1 hdvd2 p, hfac_gcd_div hn20 hn30 hdvd2 hdvd3 p,
       hfac_gcd_div hn20 hn40 hdvd2 hdvd4 p, hfac_g₀ p]
     have := hsq_le h1 p; have := hsq_le h2 p; have := hsq_le h3 p; have := hsq_le h4 p
@@ -475,7 +480,7 @@ private lemma rademacher_quad_gcd_decomp {n₁ n₂ n₃ n₄ : ℕ}
     ext p
     rw [Nat.factorization_mul (mul_ne_zero hh34_0 hg13_0) hg23_0,
       Nat.factorization_mul hh34_0 hg13_0, Nat.factorization_mul hg₀_pos.ne' hgq34_0]
-    simp only [Finsupp.coe_add, Pi.add_apply]
+    simp only [FunLike.coe_add, Pi.add_apply]
     rw [hfac_gcd_div hn30 hn40 hdvd3 hdvd4 p, hfac_gcd_div hn10 hn30 hdvd1 hdvd3 p,
       hfac_gcd_div hn20 hn30 hdvd2 hdvd3 p, hfac_g₀ p]
     have := hsq_le h1 p; have := hsq_le h2 p; have := hsq_le h3 p; have := hsq_le h4 p
@@ -484,7 +489,7 @@ private lemma rademacher_quad_gcd_decomp {n₁ n₂ n₃ n₄ : ℕ}
     ext p
     rw [Nat.factorization_mul (mul_ne_zero hh34_0 hg14_0) hg24_0,
       Nat.factorization_mul hh34_0 hg14_0, Nat.factorization_mul hg₀_pos.ne' hgq34_0]
-    simp only [Finsupp.coe_add, Pi.add_apply]
+    simp only [FunLike.coe_add, Pi.add_apply]
     rw [hfac_gcd_div hn30 hn40 hdvd3 hdvd4 p, hfac_gcd_div hn10 hn40 hdvd1 hdvd4 p,
       hfac_gcd_div hn20 hn40 hdvd2 hdvd4 p, hfac_g₀ p]
     have := hsq_le h1 p; have := hsq_le h2 p; have := hsq_le h3 p; have := hsq_le h4 p

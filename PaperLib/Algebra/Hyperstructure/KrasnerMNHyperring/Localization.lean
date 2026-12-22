@@ -52,6 +52,11 @@ $(m, n)$-hyperrings (`CommKrasnerMNHyperring`):
   `LocalizationMN.saturation_isNAryMultiplicative`, `LocalizationMN.subset_saturation`,
   `LocalizationMN.exists_nary_mul_mem_of_mem_saturation`,
   `LocalizationMN.disjoint_saturation_of_disjoint`: invertibility and saturation in `A`.
+
+## References
+
+* Mahdi Anbarloei, *On weakly S-primary hyyperideals*, arXiv:2408.01758 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -311,17 +316,17 @@ namespace LocalizationMN
 `(a₁, s₁) ~ (a₂, s₂)` iff `∃ u ∈ S, mulTwo u (mulTwo a₁ s₂) = mulTwo u (mulTwo a₂ s₁)`. -/
 def rel {A : Type*} {m n : ℕ} [CommKrasnerMNHyperring A m n] (S : Set A)
     (p q : A × S) : Prop :=
-  ∃ u ∈ S, mulTwo u (mulTwo p.1 q.2.1) = mulTwo u (mulTwo q.1 p.2.1)
+  ∃ u ∈ S, mulTwo u (mulTwo p.1 q.2.val) = mulTwo u (mulTwo q.1 p.2.val)
 
 /-- Definitional unfolding of `LocalizationMN.rel`. -/
 lemma rel_def {A : Type*} {m n : ℕ} [CommKrasnerMNHyperring A m n] (S : Set A)
     (p q : A × S) :
-    rel S p q = (∃ u ∈ S, mulTwo u (mulTwo p.1 q.2.1) = mulTwo u (mulTwo q.1 p.2.1)) := rfl
+    rel S p q = (∃ u ∈ S, mulTwo u (mulTwo p.1 q.2.val) = mulTwo u (mulTwo q.1 p.2.val)) := rfl
 
 /-- Equivalence characterization of `LocalizationMN.rel`. -/
 @[simp, grind =] theorem rel_iff {A : Type*} {m n : ℕ} [CommKrasnerMNHyperring A m n]
     (S : Set A) (p q : A × S) :
-    rel S p q ↔ ∃ u ∈ S, mulTwo u (mulTwo p.1 q.2.1) = mulTwo u (mulTwo q.1 p.2.1) := Iff.rfl
+    rel S p q ↔ ∃ u ∈ S, mulTwo u (mulTwo p.1 q.2.val) = mulTwo u (mulTwo q.1 p.2.val) := Iff.rfl
 
 /-- Fraction `Setoid` on `A × S` for an `n`-ary multiplicative set `S` containing `1`. -/
 def setoid {A : Type*} {m n : ℕ} [CommKrasnerMNHyperring A m n] {S : Set A}
@@ -332,8 +337,8 @@ def setoid {A : Type*} {m n : ℕ} [CommKrasnerMNHyperring A m n] {S : Set A}
       symm := fun ⟨u, hu, huv⟩ ↦ ⟨u, hu, huv.symm⟩
       trans := by
         rintro p q r ⟨u, hu, huv⟩ ⟨v, hv, hvw⟩
-        refine ⟨mulTwo (mulTwo u v) q.2.1,
-          mulTwo_mem_of_one_mem hS h1 (mulTwo_mem_of_one_mem hS h1 hu hv) q.2.2, ?_⟩
+        refine ⟨mulTwo (mulTwo u v) q.2.val,
+          mulTwo_mem_of_one_mem hS h1 (mulTwo_mem_of_one_mem hS h1 hu hv) q.2.property, ?_⟩
         let _ : CommMonoid A :=
           { mul := mulTwo
             mul_assoc := mulTwo_assoc
@@ -341,15 +346,15 @@ def setoid {A : Type*} {m n : ℕ} [CommKrasnerMNHyperring A m n] {S : Set A}
             one_mul := one_mulTwo
             mul_one := mulTwo_one
             mul_comm := mulTwo_comm }
-        change ((u * v) * q.2.1) * (p.1 * r.2.1) = ((u * v) * q.2.1) * (r.1 * p.2.1)
-        change u * (p.1 * q.2.1) = u * (q.1 * p.2.1) at huv
-        change v * (q.1 * r.2.1) = v * (r.1 * q.2.1) at hvw
-        calc ((u * v) * q.2.1) * (p.1 * r.2.1)
-            = (v * r.2.1) * (u * (p.1 * q.2.1)) := by ac_rfl
-          _ = (v * r.2.1) * (u * (q.1 * p.2.1)) := by rw [huv]
-          _ = (u * p.2.1) * (v * (q.1 * r.2.1)) := by ac_rfl
-          _ = (u * p.2.1) * (v * (r.1 * q.2.1)) := by rw [hvw]
-          _ = ((u * v) * q.2.1) * (r.1 * p.2.1) := by ac_rfl }
+        change ((u * v) * q.2.val) * (p.1 * r.2.val) = ((u * v) * q.2.val) * (r.1 * p.2.val)
+        change u * (p.1 * q.2.val) = u * (q.1 * p.2.val) at huv
+        change v * (q.1 * r.2.val) = v * (r.1 * q.2.val) at hvw
+        calc ((u * v) * q.2.val) * (p.1 * r.2.val)
+            = (v * r.2.val) * (u * (p.1 * q.2.val)) := by ac_rfl
+          _ = (v * r.2.val) * (u * (q.1 * p.2.val)) := by rw [huv]
+          _ = (u * p.2.val) * (v * (q.1 * r.2.val)) := by ac_rfl
+          _ = (u * p.2.val) * (v * (r.1 * q.2.val)) := by rw [hvw]
+          _ = ((u * v) * q.2.val) * (r.1 * p.2.val) := by ac_rfl }
 
 end LocalizationMN
 
@@ -372,7 +377,7 @@ def mk (a : A) (s : S) : LocalizationMN hS h1 :=
 /-- Equivalence of two fractions in `LocalizationMN hS h1`. -/
 @[simp, grind =] theorem mk_eq_mk_iff {a₁ a₂ : A} {s₁ s₂ : S} :
     mk hS h1 a₁ s₁ = mk hS h1 a₂ s₂ ↔
-      ∃ u ∈ S, mulTwo u (mulTwo a₁ s₂.1) = mulTwo u (mulTwo a₂ s₁.1) :=
+      ∃ u ∈ S, mulTwo u (mulTwo a₁ s₂.val) = mulTwo u (mulTwo a₂ s₁.val) :=
   Quotient.eq (r := setoid hS h1)
 
 /-- Induction principle on `LocalizationMN hS h1`. -/
@@ -407,7 +412,7 @@ instance instOne : One (LocalizationMN hS h1) where
 theorem one_eq_mk : (1 : LocalizationMN hS h1) = mk hS h1 1 ⟨1, h1⟩ := rfl
 
 /-- Equal numerator and denominator in `S` equal `1`. -/
-@[simp] theorem mk_self_eq_one (s : S) : mk hS h1 s.1 s = 1 := by
+@[simp] theorem mk_self_eq_one (s : S) : mk hS h1 s.val s = 1 := by
   rw [one_eq_mk, mk_eq_mk_iff]
   exact ⟨1, h1, by simp⟩
 
@@ -450,18 +455,18 @@ theorem exists_common_denom (k : ℕ) (v : Fin k → LocalizationMN hS h1) :
     ind hS h1 (fun a s ↦ ⟨(a, s), rfl⟩) (v i)
   choose p hp using hrep
   let _ : CommMonoid A := mulTwoCommMonoid A
-  let dVal : A := Finset.univ.prod fun j ↦ (p j).2.1
-  have hd : dVal ∈ S := finset_prod_mulTwo_mem hS h1 Finset.univ (fun j _ ↦ (p j).2.2)
+  let dVal : A := Finset.univ.prod fun j ↦ (p j).2.val
+  have hd : dVal ∈ S := finset_prod_mulTwo_mem hS h1 Finset.univ (fun j _ ↦ (p j).2.property)
   let d : S := ⟨dVal, hd⟩
   let a : Fin k → A := fun i ↦
-    mulTwo (p i).1 (∏ j ∈ Finset.univ.erase i, (p j).2.1)
+    mulTwo (p i).1 (∏ j ∈ Finset.univ.erase i, (p j).2.val)
   refine ⟨a, d, fun i ↦ ?_⟩
   rw [hp i, mk_eq_mk_iff]
   refine ⟨1, h1, ?_⟩
-  have hfac : (p i).2.1 * ∏ j ∈ Finset.univ.erase i, (p j).2.1 = dVal :=
-    Finset.mul_prod_erase Finset.univ (fun j ↦ (p j).2.1) (Finset.mem_univ i)
+  have hfac : (p i).2.val * ∏ j ∈ Finset.univ.erase i, (p j).2.val = dVal :=
+    Finset.mul_prod_erase Finset.univ (fun j ↦ (p j).2.val) (Finset.mem_univ i)
   change 1 * ((p i).1 * dVal) =
-    1 * (((p i).1 * ∏ j ∈ Finset.univ.erase i, (p j).2.1) * (p i).2.1)
+    1 * (((p i).1 * ∏ j ∈ Finset.univ.erase i, (p j).2.val) * (p i).2.val)
   rw [← hfac]
   ac_rfl
 
@@ -476,34 +481,34 @@ private lemma hadd_eq_common_denom_aux (a a' : Fin m → A) (d d' : S)
     ∃ z' ∈ NAryHyperAdd.hadd a', mk hS h1 z d = mk hS h1 z' d' := by
   classical
   have hrep : ∀ i : Fin m, ∃ u ∈ S,
-      mulTwo u (mulTwo (a i) d'.1) = mulTwo u (mulTwo (a' i) d.1) :=
+      mulTwo u (mulTwo (a i) d'.val) = mulTwo u (mulTwo (a' i) d.val) :=
     fun i ↦ (mk_eq_mk_iff hS h1).mp (heq i)
   choose u huS huv using hrep
   let _ : CommMonoid A := mulTwoCommMonoid A
   let U : A := ∏ i : Fin m, u i
   have hUS : U ∈ S := finset_prod_mulTwo_mem hS h1 Finset.univ fun i _ ↦ huS i
-  have hUa : ∀ i : Fin m, mulTwo (mulTwo U d'.1) (a i) = mulTwo (mulTwo U d.1) (a' i) := by
+  have hUa : ∀ i : Fin m, mulTwo (mulTwo U d'.val) (a i) = mulTwo (mulTwo U d.val) (a' i) := by
     intro i
     let R : A := ∏ j ∈ Finset.univ.erase i, u j
     have hUfac : u i * R = U := Finset.mul_prod_erase Finset.univ u (Finset.mem_univ i)
-    change (U * d'.1) * a i = (U * d.1) * a' i
+    change (U * d'.val) * a i = (U * d.val) * a' i
     have hi := huv i
-    change u i * (a i * d'.1) = u i * (a' i * d.1) at hi
-    calc (U * d'.1) * a i = R * (u i * (a i * d'.1)) := by rw [← hUfac]; ac_rfl
-      _ = R * (u i * (a' i * d.1)) := by rw [hi]
-      _ = (U * d.1) * a' i := by rw [← hUfac]; ac_rfl
-  have hz' : mulTwo (mulTwo U d'.1) z ∈
-      (mulTwo (mulTwo U d.1) ·) '' NAryHyperAdd.hadd a' := by
-    rw [mulTwo_hadd, show (fun j ↦ mulTwo (mulTwo U d.1) (a' j)) =
-      fun j ↦ mulTwo (mulTwo U d'.1) (a j) from (funext hUa).symm, ← mulTwo_hadd]
+    change u i * (a i * d'.val) = u i * (a' i * d.val) at hi
+    calc (U * d'.val) * a i = R * (u i * (a i * d'.val)) := by rw [← hUfac]; ac_rfl
+      _ = R * (u i * (a' i * d.val)) := by rw [hi]
+      _ = (U * d.val) * a' i := by rw [← hUfac]; ac_rfl
+  have hz' : mulTwo (mulTwo U d'.val) z ∈
+      (mulTwo (mulTwo U d.val) ·) '' NAryHyperAdd.hadd a' := by
+    rw [mulTwo_hadd, show (fun j ↦ mulTwo (mulTwo U d.val) (a' j)) =
+      fun j ↦ mulTwo (mulTwo U d'.val) (a j) from (funext hUa).symm, ← mulTwo_hadd]
     exact ⟨z, hz, rfl⟩
   rcases hz' with ⟨z', hz'mem, hzz'⟩
   refine ⟨z', hz'mem, (mk_eq_mk_iff hS h1).mpr ⟨U, hUS, ?_⟩⟩
-  change U * (z * d'.1) = U * (z' * d.1)
-  change (U * d.1) * z' = (U * d'.1) * z at hzz'
-  calc U * (z * d'.1) = (U * d'.1) * z := by ac_rfl
-    _ = (U * d.1) * z' := hzz'.symm
-    _ = U * (z' * d.1) := by ac_rfl
+  change U * (z * d'.val) = U * (z' * d.val)
+  change (U * d.val) * z' = (U * d'.val) * z at hzz'
+  calc U * (z * d'.val) = (U * d'.val) * z := by ac_rfl
+    _ = (U * d.val) * z' := hzz'.symm
+    _ = U * (z' * d.val) := by ac_rfl
 
 /-- Membership in `NAryHyperAdd.hadd v` when `v` is placed over a common denominator `d`. -/
 theorem mem_hadd_mk_common_denom (a : Fin m → A) (d : S) (w : LocalizationMN hS h1) :
@@ -525,18 +530,18 @@ theorem hadd_mk_common_denom (a : Fin m → A) (d : S) :
 /-- `n`-ary multiplication on `LocalizationMN hS h1`. -/
 noncomputable def hmul (v : Fin n → LocalizationMN hS h1) : LocalizationMN hS h1 :=
   mk hS h1 (CommKrasnerMNHyperring.hmul fun i ↦ (Quotient.out (v i)).1)
-    ⟨CommKrasnerMNHyperring.hmul fun i ↦ (Quotient.out (v i)).2.1,
-      hS.2 _ fun i ↦ (Quotient.out (v i)).2.2⟩
+    ⟨CommKrasnerMNHyperring.hmul fun i ↦ (Quotient.out (v i)).2.val,
+      hS.2 _ fun i ↦ (Quotient.out (v i)).2.property⟩
 
 /-- Evaluation of `LocalizationMN.hmul` on fractions `mk hS h1 (a i) (s i)`. -/
 @[simp] theorem hmul_mk (a : Fin n → A) (s : Fin n → S) :
     hmul hS h1 (fun i ↦ mk hS h1 (a i) (s i)) =
       mk hS h1 (CommKrasnerMNHyperring.hmul a)
-        ⟨CommKrasnerMNHyperring.hmul fun i ↦ (s i).1, hS.2 _ fun i ↦ (s i).2⟩ := by
+        ⟨CommKrasnerMNHyperring.hmul fun i ↦ (s i).val, hS.2 _ fun i ↦ (s i).property⟩ := by
   classical
   let p : Fin n → A × S := fun i ↦ Quotient.out (mk hS h1 (a i) (s i))
   have hp : ∀ i : Fin n, ∃ u ∈ S,
-      mulTwo u (mulTwo (p i).1 (s i).1) = mulTwo u (mulTwo (a i) (p i).2.1) := fun i ↦ by
+      mulTwo u (mulTwo (p i).1 (s i).val) = mulTwo u (mulTwo (a i) (p i).2.val) := fun i ↦ by
     refine (mk_eq_mk_iff hS h1).mp ?_
     exact Quotient.out_eq (mk hS h1 (a i) (s i))
   choose u huS huv using hp
@@ -545,10 +550,10 @@ noncomputable def hmul (v : Fin n → LocalizationMN hS h1) : LocalizationMN hS 
   refine ⟨CommKrasnerMNHyperring.hmul u, hUn, ?_⟩
   change mulTwo (CommKrasnerMNHyperring.hmul u)
       (mulTwo (CommKrasnerMNHyperring.hmul fun i ↦ (p i).1)
-        (CommKrasnerMNHyperring.hmul fun i ↦ (s i).1)) =
+        (CommKrasnerMNHyperring.hmul fun i ↦ (s i).val)) =
     mulTwo (CommKrasnerMNHyperring.hmul u)
       (mulTwo (CommKrasnerMNHyperring.hmul a)
-        (CommKrasnerMNHyperring.hmul fun i ↦ (p i).2.1))
+        (CommKrasnerMNHyperring.hmul fun i ↦ (p i).2.val))
   rw [← hmul_mulTwo, ← hmul_mulTwo, ← hmul_mulTwo, ← hmul_mulTwo]
   exact congrArg CommKrasnerMNHyperring.hmul (funext fun i ↦ huv i)
 
@@ -564,7 +569,8 @@ lemma mulTwo_def (x y : LocalizationMN hS h1) :
 @[simp] theorem mulTwo_mk (a b : A) (s t : S) :
     mulTwo hS h1 (mk hS h1 a s) (mk hS h1 b t) =
       mk hS h1 (CommKrasnerMNHyperring.mulTwo a b)
-        ⟨CommKrasnerMNHyperring.mulTwo s.1 t.1, mulTwo_mem_of_one_mem hS h1 s.2 t.2⟩ := by
+        ⟨CommKrasnerMNHyperring.mulTwo s.val t.val, mulTwo_mem_of_one_mem hS h1 s.property
+            t.property⟩ := by
   have hfun : NAry.twoSlot n (mk hS h1 a s) (mk hS h1 b t) 1 =
       fun i ↦ mk hS h1 (NAry.twoSlot n a b 1 i) (NAry.twoSlot n s t ⟨1, h1⟩ i) := by
     ext i
@@ -573,8 +579,8 @@ lemma mulTwo_def (x y : LocalizationMN hS h1) :
   rw [mulTwo_def, hfun, hmul_mk, ← CommKrasnerMNHyperring.mulTwo_def]
   congr 1
   apply Subtype.ext
-  change CommKrasnerMNHyperring.hmul (fun i ↦ (NAry.twoSlot n s t ⟨1, h1⟩ i).1) =
-    CommKrasnerMNHyperring.mulTwo s.1 t.1
+  change CommKrasnerMNHyperring.hmul (fun i ↦ (NAry.twoSlot n s t ⟨1, h1⟩ i).val) =
+    CommKrasnerMNHyperring.mulTwo s.val t.val
   rw [CommKrasnerMNHyperring.mulTwo_def]
   refine congrArg CommKrasnerMNHyperring.hmul (funext fun i ↦ ?_)
   rw [NAry.twoSlot_apply, NAry.twoSlot_apply]
@@ -643,11 +649,11 @@ private lemma hadd_rev_loc {x : LocalizationMN hS h1} {v : Fin m → Localizatio
   rcases hx with ⟨z, hz, hxz⟩
   rw [hx0, mk_eq_mk_iff] at hxz
   rcases hxz with ⟨u, huS, huz⟩
-  change CommKrasnerMNHyperring.mulTwo u (CommKrasnerMNHyperring.mulTwo x₀ d.1) =
-    CommKrasnerMNHyperring.mulTwo u (CommKrasnerMNHyperring.mulTwo z d.1) at huz
-  let c₀ : A := CommKrasnerMNHyperring.mulTwo u d.1
-  have hc₀ : c₀ ∈ S := mulTwo_mem_of_one_mem hS h1 huS d.2
-  let cd : S := ⟨CommKrasnerMNHyperring.mulTwo c₀ d.1, mulTwo_mem_of_one_mem hS h1 hc₀ d.2⟩
+  change CommKrasnerMNHyperring.mulTwo u (CommKrasnerMNHyperring.mulTwo x₀ d.val) =
+    CommKrasnerMNHyperring.mulTwo u (CommKrasnerMNHyperring.mulTwo z d.val) at huz
+  let c₀ : A := CommKrasnerMNHyperring.mulTwo u d.val
+  have hc₀ : c₀ ∈ S := mulTwo_mem_of_one_mem hS h1 huS d.property
+  let cd : S := ⟨CommKrasnerMNHyperring.mulTwo c₀ d.val, mulTwo_mem_of_one_mem hS h1 hc₀ d.property⟩
   have huvz : CommKrasnerMNHyperring.mulTwo c₀ x₀ ∈
       NAryHyperAdd.hadd (fun j ↦ CommKrasnerMNHyperring.mulTwo c₀ (a j)) := by
     rw [← mulTwo_hadd]
@@ -659,11 +665,11 @@ private lemma hadd_rev_loc {x : LocalizationMN hS h1} {v : Fin m → Localizatio
         one_mul := CommKrasnerMNHyperring.one_mulTwo
         mul_one := CommKrasnerMNHyperring.mulTwo_one
         mul_comm := CommKrasnerMNHyperring.mulTwo_comm }
-    change (u * d.1) * z = (u * d.1) * x₀
-    change u * (x₀ * d.1) = u * (z * d.1) at huz
-    calc (u * d.1) * z = u * (z * d.1) := by ac_rfl
-      _ = u * (x₀ * d.1) := huz.symm
-      _ = (u * d.1) * x₀ := by ac_rfl
+    change (u * d.val) * z = (u * d.val) * x₀
+    change u * (x₀ * d.val) = u * (z * d.val) at huz
+    calc (u * d.val) * z = u * (z * d.val) := by ac_rfl
+      _ = u * (x₀ * d.val) := huz.symm
+      _ = (u * d.val) * x₀ := by ac_rfl
   have hrev := CanonicalNAryHypergroup.hadd_rev huvz i
   have mk_scale : ∀ y : A, mk hS h1 y d = mk hS h1 (CommKrasnerMNHyperring.mulTwo c₀ y) cd := by
     intro y
@@ -676,7 +682,7 @@ private lemma hadd_rev_loc {x : LocalizationMN hS h1} {v : Fin m → Localizatio
         one_mul := CommKrasnerMNHyperring.one_mulTwo
         mul_one := CommKrasnerMNHyperring.mulTwo_one
         mul_comm := CommKrasnerMNHyperring.mulTwo_comm }
-    change 1 * (y * (c₀ * d.1)) = 1 * ((c₀ * y) * d.1)
+    change 1 * (y * (c₀ * d.val)) = 1 * ((c₀ * y) * d.val)
     ac_rfl
   have huv_eq : v i = mk hS h1 (CommKrasnerMNHyperring.mulTwo c₀ (a i)) cd := by
     rw [hv]
@@ -703,20 +709,20 @@ private lemma hmul_assoc_loc (i j : Fin n) (hij : i < j)
   have hslice : ∀ idx : Fin n,
       NAry.opAssocSlice idx (hmul hS h1) v =
         mk hS h1 (NAry.opAssocSlice idx CommKrasnerMNHyperring.hmul a)
-          ⟨NAry.opAssocSlice idx CommKrasnerMNHyperring.hmul (fun t ↦ (s t).1), by
+          ⟨NAry.opAssocSlice idx CommKrasnerMNHyperring.hmul (fun t ↦ (s t).val), by
             rw [NAry.opAssocSlice_def]
             exact hS.2 _ fun k ↦ by
               split_ifs
-              · exact (s _).2
-              · exact hS.2 _ fun r ↦ (s _).2
-              · exact (s _).2⟩ := by
+              · exact (s _).property
+              · exact hS.2 _ fun r ↦ (s _).property
+              · exact (s _).property⟩ := by
     intro idx
     rw [NAry.opAssocSlice_def, hv]
     have hinner : hmul hS h1 (fun r : Fin n ↦ mk hS h1 (a ⟨idx.val + r.val, by omega⟩)
           (s ⟨idx.val + r.val, by omega⟩)) =
         mk hS h1 (CommKrasnerMNHyperring.hmul fun r : Fin n ↦ a ⟨idx.val + r.val, by omega⟩)
-          ⟨CommKrasnerMNHyperring.hmul fun r : Fin n ↦ (s ⟨idx.val + r.val, by omega⟩).1,
-            hS.2 _ fun r ↦ (s _).2⟩ :=
+          ⟨CommKrasnerMNHyperring.hmul fun r : Fin n ↦ (s ⟨idx.val + r.val, by omega⟩).val,
+            hS.2 _ fun r ↦ (s _).property⟩ :=
       hmul_mk hS h1 _ _
     rw [hinner]
     let a' : Fin n → A := fun k ↦
@@ -727,15 +733,15 @@ private lemma hmul_assoc_loc (i j : Fin n) (hij : i < j)
     let s' : Fin n → S := fun k ↦
       if k.val < idx.val then s ⟨k.val, by omega⟩
       else if k.val = idx.val then
-        ⟨CommKrasnerMNHyperring.hmul fun r : Fin n ↦ (s ⟨idx.val + r.val, by omega⟩).1,
-          hS.2 _ fun r ↦ (s _).2⟩
+        ⟨CommKrasnerMNHyperring.hmul fun r : Fin n ↦ (s ⟨idx.val + r.val, by omega⟩).val,
+          hS.2 _ fun r ↦ (s _).property⟩
       else s ⟨k.val + n - 1, by omega⟩
     have houter : (fun k : Fin n ↦
         if k.val < idx.val then mk hS h1 (a ⟨k.val, by omega⟩) (s ⟨k.val, by omega⟩)
         else if k.val = idx.val then
           mk hS h1 (CommKrasnerMNHyperring.hmul fun r : Fin n ↦ a ⟨idx.val + r.val, by omega⟩)
-            ⟨CommKrasnerMNHyperring.hmul fun r : Fin n ↦ (s ⟨idx.val + r.val, by omega⟩).1,
-              hS.2 _ fun r ↦ (s _).2⟩
+            ⟨CommKrasnerMNHyperring.hmul fun r : Fin n ↦ (s ⟨idx.val + r.val, by omega⟩).val,
+              hS.2 _ fun r ↦ (s _).property⟩
         else mk hS h1 (a ⟨k.val + n - 1, by omega⟩) (s ⟨k.val + n - 1, by omega⟩)) =
         fun k : Fin n ↦ mk hS h1 (a' k) (s' k) := by
       ext k; dsimp only [a', s']; split_ifs <;> rfl
@@ -750,7 +756,7 @@ private lemma hmul_assoc_loc (i j : Fin n) (hij : i < j)
   congr 1
   · exact CommKrasnerMNHyperring.hmul_assoc i j hij a
   · apply Subtype.ext
-    exact CommKrasnerMNHyperring.hmul_assoc i j hij (fun t ↦ (s t).1)
+    exact CommKrasnerMNHyperring.hmul_assoc i j hij (fun t ↦ (s t).val)
 
 private lemma hmul_hadd_loc (i : Fin n) (a : Fin n → LocalizationMN hS h1)
     (x : Fin m → LocalizationMN hS h1) :
@@ -762,11 +768,11 @@ private lemma hmul_hadd_loc (i : Fin n) (a : Fin n → LocalizationMN hS h1)
   obtain ⟨x₀, d, hx⟩ := exists_common_denom hS h1 m x
   have hxfun : x = fun k ↦ mk hS h1 (x₀ k) d := funext hx
   let sProd : S :=
-    ⟨CommKrasnerMNHyperring.hmul (Function.update (fun r ↦ (s r).1) i d.1),
+    ⟨CommKrasnerMNHyperring.hmul (Function.update (fun r ↦ (s r).val) i d.val),
       hS.2 _ fun r ↦ by
         rcases eq_or_ne r i with rfl | hr
-        · simp [d.2]
-        · simp [hr, (s r).2]⟩
+        · simp [d.property]
+        · simp [hr, (s r).property]⟩
   have hupd_eq : ∀ u₀ : A,
       hmul hS h1 (Function.update a i (mk hS h1 u₀ d)) =
         mk hS h1 (CommKrasnerMNHyperring.hmul (Function.update a₀ i u₀)) sProd := by
@@ -909,7 +915,7 @@ noncomputable instance instCommKrasnerMNHyperring [IsLocalizableZeroUnique S] :
     congr 1
     · exact CommKrasnerMNHyperring.hmul_comm σ a
     · apply Subtype.ext
-      exact CommKrasnerMNHyperring.hmul_comm σ (fun i ↦ (s i).1)
+      exact CommKrasnerMNHyperring.hmul_comm σ (fun i ↦ (s i).val)
   hmul_one x := by
     refine ind hS h1 (fun a s ↦ ?_) x
     have hone : NAry.oneSlot n (mk hS h1 a s) (1 : LocalizationMN hS h1) =
@@ -920,8 +926,8 @@ noncomputable instance instCommKrasnerMNHyperring [IsLocalizableZeroUnique S] :
     rw [hone, hmul_mk, CommKrasnerMNHyperring.hmul_one]
     congr 1
     apply Subtype.ext
-    change CommKrasnerMNHyperring.hmul (fun i ↦ (NAry.oneSlot n s ⟨1, h1⟩ i).1) = s.1
-    rw [← CommKrasnerMNHyperring.hmul_one s.1]
+    change CommKrasnerMNHyperring.hmul (fun i ↦ (NAry.oneSlot n s ⟨1, h1⟩ i).val) = s.val
+    rw [← CommKrasnerMNHyperring.hmul_one s.val]
     refine congrArg CommKrasnerMNHyperring.hmul (funext fun i ↦ ?_)
     rw [NAry.oneSlot_apply, NAry.oneSlot_apply]
     split_ifs <;> rfl
@@ -995,20 +1001,20 @@ theorem mem_map_mkHom_iff [IsLocalizableZeroUnique S] (I : MNHyperideal A)
           intro v hv w hw
           choose a ha s hvs using hv
           let _ : CommMonoid A := mulTwoCommMonoid A
-          let dVal : A := ∏ j : Fin m, (s j).1
-          have hd : dVal ∈ S := finset_prod_mulTwo_mem hS h1 Finset.univ fun j _ ↦ (s j).2
+          let dVal : A := ∏ j : Fin m, (s j).val
+          have hd : dVal ∈ S := finset_prod_mulTwo_mem hS h1 Finset.univ fun j _ ↦ (s j).property
           let d : S := ⟨dVal, hd⟩
           let a' : Fin m → A := fun i ↦
-            CommKrasnerMNHyperring.mulTwo (a i) (∏ j ∈ Finset.univ.erase i, (s j).1)
+            CommKrasnerMNHyperring.mulTwo (a i) (∏ j ∈ Finset.univ.erase i, (s j).val)
           have ha' : ∀ i, a' i ∈ I := fun i ↦
             I.mulTwo_mem_right _ (ha i)
           have hv_common : v = fun i ↦ mk hS h1 (a' i) d := funext fun i ↦ by
             rw [hvs i, mk_eq_mk_iff]
             refine ⟨1, h1, ?_⟩
-            have hfac : (s i).1 * ∏ j ∈ Finset.univ.erase i, (s j).1 = dVal :=
-              Finset.mul_prod_erase Finset.univ (fun j ↦ (s j).1) (Finset.mem_univ i)
+            have hfac : (s i).val * ∏ j ∈ Finset.univ.erase i, (s j).val = dVal :=
+              Finset.mul_prod_erase Finset.univ (fun j ↦ (s j).val) (Finset.mem_univ i)
             change 1 * (a i * dVal) =
-              1 * ((a i * ∏ j ∈ Finset.univ.erase i, (s j).1) * (s i).1)
+              1 * ((a i * ∏ j ∈ Finset.univ.erase i, (s j).val) * (s i).val)
             rw [← hfac]; ac_rfl
           rw [hv_common, mem_hadd_mk_common_denom] at hw
           rcases hw with ⟨u, hu, rfl⟩
@@ -1026,48 +1032,51 @@ theorem mem_map_mkHom_iff [IsLocalizableZeroUnique S] (I : MNHyperideal A)
           have hvi_eq : mk hS h1 (b i) (t i) = mk hS h1 a s := by
             rw [← hvi, hv']
           obtain ⟨u, huS, hui⟩ := (mk_eq_mk_iff hS h1).mp hvi_eq
-          have hub_mem : CommKrasnerMNHyperring.mulTwo (CommKrasnerMNHyperring.mulTwo u s.1)
+          have hub_mem : CommKrasnerMNHyperring.mulTwo (CommKrasnerMNHyperring.mulTwo u s.val)
               (b i) ∈ I := by
-            have hbi : CommKrasnerMNHyperring.mulTwo (CommKrasnerMNHyperring.mulTwo u s.1) (b i) =
-                CommKrasnerMNHyperring.mulTwo (CommKrasnerMNHyperring.mulTwo u (t i).1) a := by
-              change CommKrasnerMNHyperring.mulTwo u (CommKrasnerMNHyperring.mulTwo (b i) s.1) =
-                CommKrasnerMNHyperring.mulTwo u (CommKrasnerMNHyperring.mulTwo a (t i).1) at hui
-              calc CommKrasnerMNHyperring.mulTwo (CommKrasnerMNHyperring.mulTwo u s.1) (b i)
-                  = CommKrasnerMNHyperring.mulTwo u (CommKrasnerMNHyperring.mulTwo (b i) s.1) := by
+            have hbi : CommKrasnerMNHyperring.mulTwo (CommKrasnerMNHyperring.mulTwo u s.val) (b i) =
+                CommKrasnerMNHyperring.mulTwo (CommKrasnerMNHyperring.mulTwo u (t i).val) a := by
+              change CommKrasnerMNHyperring.mulTwo u (CommKrasnerMNHyperring.mulTwo (b i) s.val) =
+                CommKrasnerMNHyperring.mulTwo u (CommKrasnerMNHyperring.mulTwo a (t i).val) at hui
+              calc CommKrasnerMNHyperring.mulTwo (CommKrasnerMNHyperring.mulTwo u s.val) (b i)
+                  = CommKrasnerMNHyperring.mulTwo u (CommKrasnerMNHyperring.mulTwo
+                      (b i) s.val) := by
                     rw [CommKrasnerMNHyperring.mulTwo_assoc,
-                      CommKrasnerMNHyperring.mulTwo_comm s.1 (b i)]
-                _ = CommKrasnerMNHyperring.mulTwo u (CommKrasnerMNHyperring.mulTwo a (t i).1) := hui
-                _ = CommKrasnerMNHyperring.mulTwo (CommKrasnerMNHyperring.mulTwo u (t i).1) a := by
-                    rw [CommKrasnerMNHyperring.mulTwo_comm a (t i).1,
+                      CommKrasnerMNHyperring.mulTwo_comm s.val (b i)]
+                _ = CommKrasnerMNHyperring.mulTwo u (CommKrasnerMNHyperring.mulTwo a
+                    (t i).val) := hui
+                _ = CommKrasnerMNHyperring.mulTwo (CommKrasnerMNHyperring.mulTwo u
+                    (t i).val) a := by
+                    rw [CommKrasnerMNHyperring.mulTwo_comm a (t i).val,
                       ← CommKrasnerMNHyperring.mulTwo_assoc]
             rw [hbi]
             exact I.mulTwo_mem _ ha
-          have hus : CommKrasnerMNHyperring.mulTwo u s.1 ∈ S :=
-            mulTwo_mem_of_one_mem hS h1 huS s.2
-          have hprod_eq : CommKrasnerMNHyperring.mulTwo (CommKrasnerMNHyperring.mulTwo u s.1)
+          have hus : CommKrasnerMNHyperring.mulTwo u s.val ∈ S :=
+            mulTwo_mem_of_one_mem hS h1 huS s.property
+          have hprod_eq : CommKrasnerMNHyperring.mulTwo (CommKrasnerMNHyperring.mulTwo u s.val)
               (CommKrasnerMNHyperring.hmul b) =
               CommKrasnerMNHyperring.hmul (Function.update b i
-                (CommKrasnerMNHyperring.mulTwo (CommKrasnerMNHyperring.mulTwo u s.1) (b i))) := by
+                (CommKrasnerMNHyperring.mulTwo (CommKrasnerMNHyperring.mulTwo u s.val) (b i))) := by
             conv_lhs => rw [← Function.update_eq_self i b]
             rw [CommKrasnerMNHyperring.hmul_update b i (b i),
               CommKrasnerMNHyperring.hmul_update b i
-                (CommKrasnerMNHyperring.mulTwo (CommKrasnerMNHyperring.mulTwo u s.1) (b i))]
+                (CommKrasnerMNHyperring.mulTwo (CommKrasnerMNHyperring.mulTwo u s.val) (b i))]
             simp only [CommKrasnerMNHyperring.mulTwo_assoc]
-          have hprod : CommKrasnerMNHyperring.mulTwo (CommKrasnerMNHyperring.mulTwo u s.1)
+          have hprod : CommKrasnerMNHyperring.mulTwo (CommKrasnerMNHyperring.mulTwo u s.val)
               (CommKrasnerMNHyperring.hmul b) ∈ I := by
             rw [hprod_eq]
             exact I.hmul_mem i _ (by simp [hub_mem])
-          refine ⟨_, hprod, ⟨CommKrasnerMNHyperring.mulTwo (CommKrasnerMNHyperring.mulTwo u s.1)
-              (CommKrasnerMNHyperring.hmul fun j ↦ (t j).1),
-            mulTwo_mem_of_one_mem hS h1 hus (hS.2 _ fun j ↦ (t j).2)⟩, ?_⟩
+          refine ⟨_, hprod, ⟨CommKrasnerMNHyperring.mulTwo (CommKrasnerMNHyperring.mulTwo u s.val)
+              (CommKrasnerMNHyperring.hmul fun j ↦ (t j).val),
+            mulTwo_mem_of_one_mem hS h1 hus (hS.2 _ fun j ↦ (t j).property)⟩, ?_⟩
           change LocalizationMN.hmul hS h1 v = _
           rw [hv', hmul_mk, mk_eq_mk_iff]
           refine ⟨1, h1, ?_⟩
           let _ : CommMonoid A := mulTwoCommMonoid A
           change 1 * (CommKrasnerMNHyperring.hmul b *
-              ((u * s.1) * CommKrasnerMNHyperring.hmul fun j ↦ (t j).1)) =
-            1 * (((u * s.1) * CommKrasnerMNHyperring.hmul b) *
-              CommKrasnerMNHyperring.hmul fun j ↦ (t j).1)
+              ((u * s.val) * CommKrasnerMNHyperring.hmul fun j ↦ (t j).val)) =
+            1 * (((u * s.val) * CommKrasnerMNHyperring.hmul b) *
+              CommKrasnerMNHyperring.hmul fun j ↦ (t j).val)
           ac_rfl }
     have hle : MNHyperideal.map (mkHom hS h1) I ≤ J := by
       rw [MNHyperideal.map_def, MNHyperideal.span_le]
@@ -1080,7 +1089,7 @@ theorem mem_map_mkHom_iff [IsLocalizableZeroUnique S] (I : MNHyperideal A)
       rw [mkHom_apply, mulTwo_eq_locMulTwo, mulTwo_mk, CommKrasnerMNHyperring.one_mulTwo]
       congr 1
       apply Subtype.ext
-      exact (CommKrasnerMNHyperring.mulTwo_one s.1).symm
+      exact (CommKrasnerMNHyperring.mulTwo_one s.val).symm
     rw [hmul]
     exact (MNHyperideal.map (mkHom hS h1) I).mulTwo_mem _
       (MNHyperideal.mem_map_of_mem (mkHom hS h1) ha)
@@ -1093,11 +1102,11 @@ theorem mem_comap_map_mkHom_iff [IsLocalizableZeroUnique S] (I : MNHyperideal A)
   constructor
   · rintro ⟨a, ha, s, hxs⟩
     obtain ⟨u, huS, hux⟩ := (mk_eq_mk_iff hS h1).mp hxs
-    refine ⟨CommKrasnerMNHyperring.mulTwo u s.1, mulTwo_mem_of_one_mem hS h1 huS s.2, ?_⟩
-    change CommKrasnerMNHyperring.mulTwo u (CommKrasnerMNHyperring.mulTwo x s.1) =
+    refine ⟨CommKrasnerMNHyperring.mulTwo u s.val, mulTwo_mem_of_one_mem hS h1 huS s.property, ?_⟩
+    change CommKrasnerMNHyperring.mulTwo u (CommKrasnerMNHyperring.mulTwo x s.val) =
       CommKrasnerMNHyperring.mulTwo u (CommKrasnerMNHyperring.mulTwo a 1) at hux
     rw [CommKrasnerMNHyperring.mulTwo_one] at hux
-    rw [CommKrasnerMNHyperring.mulTwo_assoc, CommKrasnerMNHyperring.mulTwo_comm s.1 x, hux]
+    rw [CommKrasnerMNHyperring.mulTwo_assoc, CommKrasnerMNHyperring.mulTwo_comm s.val x, hux]
     exact I.mulTwo_mem u ha
   · rintro ⟨t, htS, htx⟩
     refine ⟨CommKrasnerMNHyperring.mulTwo t x, htx, ⟨t, htS⟩, ?_⟩
@@ -1110,12 +1119,12 @@ theorem mem_comap_map_mkHom_iff [IsLocalizableZeroUnique S] (I : MNHyperideal A)
 
 private lemma mpow_mk [IsLocalizableZeroUnique S] (a : A) (s : S) (k : ℕ) :
     mpow (mk hS h1 a s) k =
-      mk hS h1 (mpow a k) ⟨mpow s.1 k, mpow_mem_of_one_mem hS h1 s.2 k⟩ := by
+      mk hS h1 (mpow a k) ⟨mpow s.val k, mpow_mem_of_one_mem hS h1 s.property k⟩ := by
   induction k with
   | zero => rfl
   | succ k ih =>
       rw [mpow_succ, ih, mulTwo_eq_locMulTwo, mulTwo_mk, ← mpow_succ]
-      exact congrArg (mk hS h1 (mpow a (k + 1))) (Subtype.ext (mpow_succ s.1 k).symm)
+      exact congrArg (mk hS h1 (mpow a (k + 1))) (Subtype.ext (mpow_succ s.val k).symm)
 
 /-- Radical commutes with extension along `mkHom`:
 `(map mkHom I).rad = map mkHom I.rad`. -/
@@ -1129,40 +1138,40 @@ theorem rad_map_mkHom [IsLocalizableZeroUnique S] (I : MNHyperideal A) :
     rw [mpow_mk, mem_map_mkHom_iff] at hpow
     rcases hpow with ⟨b, hbI, t, hbt⟩
     obtain ⟨u, huS, hub⟩ := (mk_eq_mk_iff hS h1).mp hbt
-    let v : A := CommKrasnerMNHyperring.mulTwo u t.1
-    have hvS : v ∈ S := mulTwo_mem_of_one_mem hS h1 huS t.2
+    let v : A := CommKrasnerMNHyperring.mulTwo u t.val
+    have hvS : v ∈ S := mulTwo_mem_of_one_mem hS h1 huS t.property
     have hpow_v : mpow (CommKrasnerMNHyperring.mulTwo v a) k ∈ I := by
       rw [← mulTwo_mpow]
       obtain ⟨k', rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : k ≠ 0)
       rw [mpow_succ v k', CommKrasnerMNHyperring.mulTwo_assoc]
       refine I.mulTwo_mem (mpow v k') ?_
       change CommKrasnerMNHyperring.mulTwo u
-          (CommKrasnerMNHyperring.mulTwo (mpow a (k' + 1)) t.1) =
+          (CommKrasnerMNHyperring.mulTwo (mpow a (k' + 1)) t.val) =
         CommKrasnerMNHyperring.mulTwo u
-          (CommKrasnerMNHyperring.mulTwo b (mpow s.1 (k' + 1))) at hub
+          (CommKrasnerMNHyperring.mulTwo b (mpow s.val (k' + 1))) at hub
       have hcomm : CommKrasnerMNHyperring.mulTwo v (mpow a (k' + 1)) =
           CommKrasnerMNHyperring.mulTwo u
-            (CommKrasnerMNHyperring.mulTwo (mpow a (k' + 1)) t.1) := by
+            (CommKrasnerMNHyperring.mulTwo (mpow a (k' + 1)) t.val) := by
         dsimp only [v]
         rw [CommKrasnerMNHyperring.mulTwo_assoc,
-          CommKrasnerMNHyperring.mulTwo_comm t.1 (mpow a (k' + 1))]
+          CommKrasnerMNHyperring.mulTwo_comm t.val (mpow a (k' + 1))]
       rw [hcomm, hub]
       exact I.mulTwo_mem u (I.mulTwo_mem_right _ hbI)
     refine ⟨CommKrasnerMNHyperring.mulTwo v a,
       MNHyperideal.mem_rad_iff.mpr ⟨k, hk, hpow_v⟩,
-      ⟨CommKrasnerMNHyperring.mulTwo v s.1, mulTwo_mem_of_one_mem hS h1 hvS s.2⟩, ?_⟩
+      ⟨CommKrasnerMNHyperring.mulTwo v s.val, mulTwo_mem_of_one_mem hS h1 hvS s.property⟩, ?_⟩
     rw [mk_eq_mk_iff]
     refine ⟨1, h1, ?_⟩
     let _ : CommMonoid A := mulTwoCommMonoid A
     dsimp only [v]
-    change 1 * (a * ((u * t.1) * s.1)) = 1 * (((u * t.1) * a) * s.1)
+    change 1 * (a * ((u * t.val) * s.val)) = 1 * (((u * t.val) * a) * s.val)
     ac_rfl
   · rintro ⟨b, hb, t, hbt⟩
     obtain ⟨k, hk, hbk⟩ := MNHyperideal.mem_rad_iff.mp hb
     refine ⟨k, hk, ?_⟩
     have hpow_mk : mpow (mk hS h1 a s) k = mpow (mk hS h1 b t) k := by rw [hbt]
     rw [hpow_mk, mpow_mk, mem_map_mkHom_iff]
-    exact ⟨mpow b k, hbk, ⟨mpow t.1 k, mpow_mem_of_one_mem hS h1 t.2 k⟩, rfl⟩
+    exact ⟨mpow b k, hbk, ⟨mpow t.val k, mpow_mem_of_one_mem hS h1 t.property k⟩, rfl⟩
 
 end HomAndIdeals
 
@@ -1207,12 +1216,12 @@ theorem mem_saturation_iff (x : A) :
     change CommKrasnerMNHyperring.mulTwo u
         (CommKrasnerMNHyperring.mulTwo (CommKrasnerMNHyperring.mulTwo x y) 1) =
       CommKrasnerMNHyperring.mulTwo u
-        (CommKrasnerMNHyperring.mulTwo 1 (CommKrasnerMNHyperring.mulTwo 1 s.1)) at huy
+        (CommKrasnerMNHyperring.mulTwo 1 (CommKrasnerMNHyperring.mulTwo 1 s.val)) at huy
     rw [CommKrasnerMNHyperring.mulTwo_one, CommKrasnerMNHyperring.one_mulTwo,
       CommKrasnerMNHyperring.one_mulTwo] at huy
     refine ⟨y, u, huS, ?_⟩
     rw [huy]
-    exact mulTwo_mem_of_one_mem hS h1 huS s.2
+    exact mulTwo_mem_of_one_mem hS h1 huS s.property
   · rintro ⟨y, t, htS, htxy⟩
     refine ⟨mk hS h1 (CommKrasnerMNHyperring.mulTwo t y)
         ⟨CommKrasnerMNHyperring.mulTwo t (CommKrasnerMNHyperring.mulTwo x y), htxy⟩, ?_⟩

@@ -83,6 +83,11 @@ provide boundary and strict infinite-dimensional witnesses for `A = 0`, `A = 1`,
   `PaperLib.ContinuousLinearMap.not_surjective_inclusionCLM_invSuccDiagLp`,
   `PaperLib.ContinuousLinearMap.exists_norm_val_lt_norm_invSuccDiagLp`: degenerate, isometric, and
   strict non-closed infinite-dimensional operator-range witnesses.
+
+## References
+
+* Emmanuel Fricain, Jaydeb Sarkar, *The Cowen-Douglas class and de Branges-Rovnyak spaces*,
+  arXiv:2504.04068 (2025) (source licensed under CC BY 4.0).
 -/
 
 noncomputable section
@@ -364,27 +369,27 @@ public theorem inner_def (A : E →L[𝕜] F) (y₁ y₂ : OperatorRange A) :
 /-- Canonical linear isometric equivalence `↥((A.ker)ᗮ) ≃ₗᵢ[𝕜] OperatorRange A` sending `u` to
 `⟨A u.1, ⟨u.1, rfl⟩⟩` with inverse `preimageOrth A`. -/
 public def quotEquiv (A : E →L[𝕜] F) : ↥((A.ker)ᗮ) ≃ₗᵢ[𝕜] OperatorRange A where
-  toFun u := ofApply A u.1
-  map_add' u v := ofApply_add A u.1 v.1
-  map_smul' c u := ofApply_smul A c u.1
+  toFun u := ofApply A u.val
+  map_add' u v := ofApply_add A u.val v.val
+  map_smul' c u := ofApply_smul A c u.val
   invFun := preimageOrth A
   left_inv u := by
     rw [preimageOrth_ofApply]
     exact Submodule.orthogonalProjectionOnto_mem_subspace_eq_self u
   right_inv y := ofApply_coe_preimageOrth A y
   norm_map' u := by
-    change ‖preimageOrth A (ofApply A u.1)‖ = ‖u‖
+    change ‖preimageOrth A (ofApply A u.val)‖ = ‖u‖
     rw [preimageOrth_ofApply, Submodule.orthogonalProjectionOnto_mem_subspace_eq_self]
 
 public theorem quotEquiv_def (A : E →L[𝕜] F) (u : ↥((A.ker)ᗮ)) :
-    quotEquiv A u = ⟨A u.1, ⟨u.1, rfl⟩⟩ := by rfl
+    quotEquiv A u = ⟨A u.val, ⟨u.val, rfl⟩⟩ := by rfl
 
 @[simp, grind =] public theorem quotEquiv_apply (A : E →L[𝕜] F) (u : ↥((A.ker)ᗮ)) :
-    quotEquiv A u = ofApply A u.1 := by rfl
+    quotEquiv A u = ofApply A u.val := by rfl
 
 /-- Ambient value of `quotEquiv A u` equals `A u.1`. -/
 @[grind =] public theorem val_quotEquiv (A : E →L[𝕜] F) (u : ↥((A.ker)ᗮ)) :
-    (quotEquiv A u).val = A u.1 := by rfl
+    (quotEquiv A u).val = A u.val := by rfl
 
 @[simp, grind =] public theorem quotEquiv_symm_apply (A : E →L[𝕜] F) (y : OperatorRange A) :
     (quotEquiv A).symm y = preimageOrth A y := by rfl
@@ -489,12 +494,12 @@ public theorem adjoint_inclusionCLM_eq_ofApply (A : E →L[𝕜] F) (y : F) :
     ((inclusionCLM A)†) y = ofApply A ((A†) y) := by
   refine ext_inner_right 𝕜 fun z ↦ ?_
   let u := preimageOrth A z
-  have hz : z = ofApply A u.1 := (ofApply_coe_preimageOrth A z).symm
+  have hz : z = ofApply A u.val := (ofApply_coe_preimageOrth A z).symm
   calc ⟪((inclusionCLM A)†) y, z⟫_𝕜
-      = ⟪y, A u.1⟫_𝕜 := by rw [adjoint_inner_left, inclusionCLM_apply, ← apply_preimageOrth A z]
-    _ = ⟪(A†) y, u.1⟫_𝕜 := (adjoint_inner_left A u.1 y).symm
-    _ = ⟪ofApply A ((A†) y), ofApply A u.1⟫_𝕜 :=
-        (inner_ofApply_of_mem_orthogonal (adjoint_apply_mem_orthogonal_ker A y) u.2).symm
+      = ⟪y, A u.val⟫_𝕜 := by rw [adjoint_inner_left, inclusionCLM_apply, ← apply_preimageOrth A z]
+    _ = ⟪(A†) y, u.val⟫_𝕜 := (adjoint_inner_left A u.val y).symm
+    _ = ⟪ofApply A ((A†) y), ofApply A u.val⟫_𝕜 :=
+        (inner_ofApply_of_mem_orthogonal (adjoint_apply_mem_orthogonal_ker A y) u.property).symm
     _ = ⟪ofApply A ((A†) y), z⟫_𝕜 := by rw [← hz]
 
 /-- Ambient value of the adjoint of `inclusionCLM A`:
@@ -856,7 +861,7 @@ public theorem ker_invSuccDiagLp : (invSuccDiagLp (𝕜 := ℂ)).ker = ⊥ := by
   ext n
   have hn : invSuccDiagLp u n = 0 := by
     rw [LinearMap.mem_ker, coe_coe] at hu
-    rw [hu, lp.coeFn_zero, Pi.zero_apply]
+    rw [hu, FunLike.coe_zero, Pi.zero_apply]
   rw [invSuccDiagLp_apply, mul_eq_zero] at hn
   have hne : ((n + 1 : ℂ)⁻¹) ≠ 0 := inv_ne_zero (by exact_mod_cast Nat.succ_ne_zero n)
   exact hn.resolve_left hne

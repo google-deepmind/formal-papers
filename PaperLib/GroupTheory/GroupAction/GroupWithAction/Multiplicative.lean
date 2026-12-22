@@ -82,6 +82,8 @@ ${}^g h = h$).
   doi:10.1007/978-1-4613-0041-0, ISBN 9781461265511.
 * S. Mac Lane (1998), *Categories for the Working Mathematician*, 2nd ed., Grad. Texts in Math.
   **5**, Springer-Verlag, New York, doi:10.1007/978-1-4757-4721-8, ISBN 978-0-387-98403-2.
+* Gamze Aytekin Arici, Tunçar Şahan, *Coverings and liftings of generalized crossed modules*,
+  arXiv:2204.05661 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -542,11 +544,11 @@ instance IsSelfActInvariant.toIsSubobject (H : Subgroup G) [IsSelfActInvariant H
 structure. -/
 instance IsSubobject.instMulGroupWithAction (H : Subgroup G) [IsSubobject H] :
     MulGroupWithAction H where
-  selfAct h₁ h₂ := ⟨selfAct h₁.1 h₂.1, IsSubobject.selfAct_mem h₁.2 h₂.2⟩
-  one_selfAct h := Subtype.ext (one_selfAct h.1)
-  mul_selfAct h₁ h₂ h₃ := Subtype.ext (mul_selfAct h₁.1 h₂.1 h₃.1)
-  selfAct_mul h h₁ h₂ := Subtype.ext (selfAct_mul h.1 h₁.1 h₂.1)
-  selfAct_one h := Subtype.ext (selfAct_one h.1)
+  selfAct h₁ h₂ := ⟨selfAct h₁.val h₂.val, IsSubobject.selfAct_mem h₁.property h₂.property⟩
+  one_selfAct h := Subtype.ext (one_selfAct h.val)
+  mul_selfAct h₁ h₂ h₃ := Subtype.ext (mul_selfAct h₁.val h₂.val h₃.val)
+  selfAct_mul h h₁ h₂ := Subtype.ext (selfAct_mul h.val h₁.val h₂.val)
+  selfAct_one h := Subtype.ext (selfAct_one h.val)
 
 /-- Coercion of `selfAct` on a subobject agrees with `selfAct` in the ambient group. -/
 @[simp, grind =]
@@ -562,7 +564,7 @@ def IsSubobject.subtypeHom (H : Subgroup G) [IsSubobject H] : MulGroupWithAction
 /-- Evaluation of the subobject inclusion morphism. -/
 @[simp, grind =]
 theorem IsSubobject.subtypeHom_apply (H : Subgroup G) [IsSubobject H] (h : H) :
-    subtypeHom H h = h.1 := rfl
+    subtypeHom H h = h.val := rfl
 
 /-- Every characteristic subgroup of `G` is invariant under every self-action of `G`. -/
 instance isSelfActInvariant_of_characteristic (K : Subgroup G) [hK : K.Characteristic] :

@@ -75,6 +75,11 @@ discrepancy bound:
 
 * J. Rauch, *Hyperbolic Partial Differential Equations and Geometric Optics* (AMS, 2012), §6.3
   (semilinear wave Cauchy problem on anisotropic spacetime Sobolev spaces).
+
+## References
+
+* Xi Chen, Shuai Lu, Ruochong Zhang, *Stable inversion of potential in nonlinear wave equations
+  with cubic nonlinearity*, arXiv:2501.00748 (2025) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -660,7 +665,7 @@ theorem restrictSpatial_liftCompactBallSource {ρ T : ℝ} (hT : 0 < T) {s : ℕ
       ∀ᵐ x ∂(volume : Measure E3).restrict (spatialBallOpens ρ : Set E3),
         x ∉ K → Wkp.value s (f.evalTime t) x = 0) :
     SpacetimeSobolev.restrictSpatial (le_top : spatialBallOpens ρ ≤ ⊤)
-      (liftCompactBallSource hT hK hK_sub f hsupp).1 = f :=
+      (liftCompactBallSource hT hK hK_sub f hsupp).val = f :=
   SpacetimeSobolev.restrictSpatial_extendByZeroSpatial hT (le_top : spatialBallOpens ρ ≤ ⊤)
     hK hK_sub f hsupp
 
@@ -1074,10 +1079,10 @@ theorem exists_nonzero_admissible_cubicWaveSolution {ρ T : ℝ} (hρ : 0 < ρ) 
   have hae_cube : (Wkp.value s wCube : E3 → ℝ) =ᵐ[volume] fun x ↦ (bump x) ^ 3 := by
     rw [Wkp.value_ofTestFunctionₗ]
     exact testFunctionLp_top_ae φCube
-  have hsol : IsCubicWaveSolution (0 : Spacetime3 → ℝ) (fun _ ↦ 1) hs F.1 u := by
+  have hsol : IsCubicWaveSolution (0 : Spacetime3 → ℝ) (fun _ ↦ 1) hs F.val u := by
     refine ⟨hu0, hdu0, fun t ht ↦ ?_⟩
     have ht_icc : t ∈ Set.Icc 0 (max 0 T) := by rw [hmax]; exact ⟨ht.1.le, ht.2.le⟩
-    have hF_eval : Wkp.value s (F.1.evalTime t) =
+    have hF_eval : Wkp.value s (F.val.evalTime t) =
         g1 t • Wkp.value s wφ - g3 t • Wkp.value s wLap + g9 t • Wkp.value s wCube := by
       change Wkp.value s ((F1 - F2 + F3).evalTime t) = _
       rw [SpacetimeSobolev.add_evalTime, SpacetimeSobolev.sub_evalTime,
@@ -1086,7 +1091,7 @@ theorem exists_nonzero_admissible_cubicWaveSolution {ρ T : ℝ} (hρ : 0 < ρ) 
         SpacetimeSobolev.ofTimeProfile_evalTime_of_mem g9 hg9 wCube ht_icc]
       simp only [← Wkp.valueL_apply, map_add, map_sub, map_smul]
     have hbox_ae := boxSlice_ofTimeProfile_testFunction_ae hs g3 hg3 φ ht_icc
-    have hF_ae : (Wkp.value s (F.1.evalTime t) : E3 → ℝ) =ᵐ[volume]
+    have hF_ae : (Wkp.value s (F.val.evalTime t) : E3 → ℝ) =ᵐ[volume]
         fun x ↦ (6 * t) * bump x - t ^ 3 * Δ (φ : E3 → ℝ) x + t ^ 9 * (bump x) ^ 3 := by
       rw [hF_eval]
       have hadd := Lp.coeFn_add (g1 t • Wkp.value s wφ - g3 t • Wkp.value s wLap)

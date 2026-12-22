@@ -127,6 +127,8 @@ for the first Schreier family $\mathcal{S}_1$ (`schreierOne`).
   DOI: `10.1007/978-3-642-66557-8`.
 - F. Albiac and N. J. Kalton, *Topics in Banach Space Theory*, Graduate Texts in Mathematics,
   Springer, 2016. DOI: `10.1007/978-3-319-31557-7`.
+* Natalia Maślany, *Isometries of combinatorial Tsirelson spaces*, arXiv:2209.00113 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -366,14 +368,14 @@ private theorem exists_strictMono_mem_of_infinite {A : Set ℕ+} (hA : A.Infinit
     exact hA (hIic.subset hsub)
   classical
   let step : {a : ℕ+ // a ∈ A} → {a : ℕ+ // a ∈ A} := fun x ↦
-    ⟨Classical.choose (hgt x.1), (Classical.choose_spec (hgt x.1)).1⟩
-  have hstep_lt : ∀ x : {a : ℕ+ // a ∈ A}, x.1 < (step x).1 := fun x ↦
-    (Classical.choose_spec (hgt x.1)).2
+    ⟨Classical.choose (hgt x.val), (Classical.choose_spec (hgt x.val)).1⟩
+  have hstep_lt : ∀ x : {a : ℕ+ // a ∈ A}, x.val < (step x).val := fun x ↦
+    (Classical.choose_spec (hgt x.val)).2
   let x₀ : {a : ℕ+ // a ∈ A} :=
     ⟨Classical.choose hA.nonempty, Classical.choose_spec hA.nonempty⟩
   let seq : ℕ → {a : ℕ+ // a ∈ A} := Nat.rec x₀ (fun _ y ↦ step y)
-  refine ⟨fun k ↦ (seq k).1, strictMono_nat_of_lt_succ fun k ↦ hstep_lt (seq k),
-    fun k ↦ (seq k).2⟩
+  refine ⟨fun k ↦ (seq k).val, strictMono_nat_of_lt_succ fun k ↦ hstep_lt (seq k),
+    fun k ↦ (seq k).property⟩
 
 /-- A hereditary family `ℱ` is compact in Cantor space if and only if there is no strictly
 increasing sequence `f : ℕ → ℕ+` all of whose finite initial segments lie in `ℱ`. -/
@@ -741,9 +743,9 @@ theorem isSpreading_schreierSucc {ℱ : Set (Finset ℕ+)} (hsp : IsSpreading �
             rw [image_orderEmbOfFin_eq hcard.symm]
             exact hb
           rcases Finset.mem_image.mp hb' with ⟨i, _, rfl⟩
-          refine ⟨(eF i : ℕ+), (eF i).2, ?_⟩
+          refine ⟨(eF i : ℕ+), (eF i).property, ?_⟩
           dsimp only [φ]
-          rw [dite_eq_left (eF i).2]
+          rw [dite_eq_left (eF i).property]
           simp
       have hSsub : ∀ i, S i ⊆ F := fun i a ha ↦ by
         rw [hU]
@@ -911,7 +913,7 @@ theorem not_mem_schreierSucc_insert_of_maximal_blocks {ℱ : Set (Finset ℕ+)}
   set A := insert j (Finset.univ.biUnion M)
   intro hA
   rcases hA with hemp | ⟨d, S, hd, hSne, hSmem, hSlow, hSlt, hU⟩
-  · exact Finset.insert_ne_empty j _ hemp
+  · exact (Finset.insert_nonempty j _).ne_empty hemp
   · have hj_lt_M : ∀ (r : Fin n), ∀ a ∈ M r, j < a := by
       intro r a ha
       by_cases hr : r.val = 0

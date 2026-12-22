@@ -152,7 +152,7 @@ theorem local_lubell_yamamoto_meshalkin_inequality_mul_eq_iff
     by_cases hne : 𝒜 = ∅
     · exact Or.inl hne
     · right
-      obtain ⟨s₀, hs₀⟩ := nonempty_iff_ne_empty.mpr hne
+      obtain ⟨s₀, hs₀⟩ := ne_empty_iff_nonempty.mp hne
       let rel : Finset α → Finset α → Prop := (· ⊆ ·)
       let instDec : DecidableRel rel := fun _ _ ↦ Classical.dec _
       have hbelow : ∀ s ∈ 𝒜, #(@bipartiteBelow _ _ rel (∂ 𝒜) s _) = r := fun s hs ↦ by
@@ -369,7 +369,8 @@ theorem sum_card_slice_div_choose_eq_one_iff {𝕜 α : Type*}
       have hfall_r_or := (local_lubell_yamamoto_meshalkin_inequality_div_eq_iff hr_pos hr_le
         (sized_falling r 𝒜)).mp hdiv_r
       have hfall_r_ne : falling r 𝒜 ≠ ∅ :=
-        nonempty_iff_ne_empty.mp ⟨s_max, mem_falling.mpr ⟨⟨s_max, hs_max, Subset.rfl⟩, hs_max_card⟩⟩
+        ne_empty_iff_nonempty.mpr
+          ⟨s_max, mem_falling.mpr ⟨⟨s_max, hs_max, Subset.rfl⟩, hs_max_card⟩⟩
       have hslice_r : 𝒜 # r = powersetCard r univ := by
         have hun := slice_union_shadow_falling_succ r 𝒜
         rwa [hfall_succ_empty, shadow_empty, union_empty,

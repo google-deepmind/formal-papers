@@ -57,6 +57,11 @@ convex-domain Neumann Gaussian estimate at the exact exponential rate `c = 1 / 4
 * `[Nontrivial]` witnesses:
   `WeylChamber.weylEtaHeatKernel_weylSignDet_eq_zero_and_triv_pos_witness`,
   `WeylChamber.weylEtaHeatKernel_weylSignDet_pos_witness`.
+
+## References
+
+* Krzysztof Stempak, *Genuinely sharp estimates for heat kernels on some planar cones being Weyl
+  chambers*, arXiv:2401.03957 (2024) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -76,18 +81,18 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 `η : weylGroup R →* ℤˣ`, defined by the reflection-principle sum
 `∑' g : weylGroup R, ((η g : ℤ) : ℝ) * TauCeti.heatKernel t (g.1 x - y)`. -/
 def weylEtaHeatKernel (R : Set E) (η : weylGroup R →* ℤˣ) (t : ℝ) (x y : E) : ℝ :=
-  ∑' g : weylGroup R, ((η g : ℤ) : ℝ) * TauCeti.heatKernel t (g.1 x - y)
+  ∑' g : weylGroup R, ((η g : ℤ) : ℝ) * TauCeti.heatKernel t (g.val x - y)
 
 theorem weylEtaHeatKernel_def (R : Set E) (η : weylGroup R →* ℤˣ) (t : ℝ) (x y : E) :
     weylEtaHeatKernel R η t x y =
-      ∑' g : weylGroup R, ((η g : ℤ) : ℝ) * TauCeti.heatKernel t (g.1 x - y) := rfl
+      ∑' g : weylGroup R, ((η g : ℤ) : ℝ) * TauCeti.heatKernel t (g.val x - y) := rfl
 
 /-- When `weylGroup R` carries a `Fintype` instance, `weylEtaHeatKernel` reduces to the finite sum
 over `Finset.univ`. -/
 theorem weylEtaHeatKernel_eq_sum_fintype (R : Set E) [Fintype ↥(weylGroup R)]
     (η : weylGroup R →* ℤˣ) (t : ℝ) (x y : E) :
     weylEtaHeatKernel R η t x y =
-      ∑ g : weylGroup R, ((η g : ℤ) : ℝ) * TauCeti.heatKernel t (g.1 x - y) := by
+      ∑ g : weylGroup R, ((η g : ℤ) : ℝ) * TauCeti.heatKernel t (g.val x - y) := by
   rw [weylEtaHeatKernel_def, tsum_fintype]
 
 /-- For the empty root set `∅`, `weylGroup ∅` is trivial and `weylEtaHeatKernel ∅ η t x y` equals
@@ -98,15 +103,15 @@ theorem weylEtaHeatKernel_empty (η : weylGroup (∅ : Set E) →* ℤˣ) (t : �
   rw [weylEtaHeatKernel_def, tsum_eq_single (1 : weylGroup (∅ : Set E))]
   · simp
   · intro g hg; refine absurd (Subtype.ext ?_) hg
-    have hgmem : g.1 ∈ Subgroup.closure (weylReflection '' (∅ : Set E)) := by
-      rw [← weylGroup_def]; exact g.2
+    have hgmem : g.val ∈ Subgroup.closure (weylReflection '' (∅ : Set E)) := by
+      rw [← weylGroup_def]; exact g.property
     simpa using hgmem
 
 /-- When `R` is a finite Euclidean root system, the reflection-principle summands in
 `weylEtaHeatKernel R η t x y` are summable because `weylGroup R` is finite. -/
 theorem summable_weylEtaHeatKernel_term {R : Set E} (hR : IsFiniteEuclideanRootSystem R)
     (η : weylGroup R →* ℤˣ) (t : ℝ) (x y : E) :
-    Summable (fun g : weylGroup R ↦ ((η g : ℤ) : ℝ) * TauCeti.heatKernel t (g.1 x - y)) := by
+    Summable (fun g : weylGroup R ↦ ((η g : ℤ) : ℝ) * TauCeti.heatKernel t (g.val x - y)) := by
   have : Finite ↥(weylGroup R) := hR.finite_weylGroup; exact Summable.of_finite
 end EtaHeatKernel
 
@@ -122,34 +127,35 @@ theorem weylEtaHeatKernel_symm {R : Set E} (η : weylGroup R →* ℤˣ) (t : �
   rw [weylEtaHeatKernel_def, weylEtaHeatKernel_def, ← (Equiv.inv (weylGroup R)).tsum_eq]
   refine tsum_congr fun g ↦ ?_
   have hη : η g⁻¹ = η g := by rw [map_inv, Int.units_inv_eq_self]
-  have hnorm : ‖(g⁻¹).1 x - y‖ = ‖g.1 y - x‖ := by
-    calc ‖(g⁻¹).1 x - y‖ = ‖g.1 ((g⁻¹).1 x - y)‖ := (g.1.norm_map _).symm
-      _ = ‖x - g.1 y‖ := by
-          rw [map_sub]; change ‖g.1 (g.1.symm x) - g.1 y‖ = ‖x - g.1 y‖; rw [g.1.apply_symm_apply]
-      _ = ‖g.1 y - x‖ := norm_sub_rev x (g.1 y)
+  have hnorm : ‖(g⁻¹).val x - y‖ = ‖g.val y - x‖ := by
+    calc ‖(g⁻¹).val x - y‖ = ‖g.val ((g⁻¹).val x - y)‖ := (g.val.norm_map _).symm
+      _ = ‖x - g.val y‖ := by
+          rw [map_sub]; change ‖g.val (g.val.symm x) - g.val y‖ =
+              ‖x - g.val y‖; rw [g.val.apply_symm_apply]
+      _ = ‖g.val y - x‖ := norm_sub_rev x (g.val y)
   rw [Equiv.inv_apply, hη, TauCeti.heatKernel_apply, TauCeti.heatKernel_apply, hnorm]
 
 /-- Left `η`-equivariance of `weylEtaHeatKernel`: acting by `h : weylGroup R` on `x` multiplies the
 kernel by `η h`. -/
 theorem weylEtaHeatKernel_apply_left {R : Set E} (η : weylGroup R →* ℤˣ) (t : ℝ)
     (h : weylGroup R) (x y : E) :
-    weylEtaHeatKernel R η t (h.1 x) y = ((η h : ℤ) : ℝ) * weylEtaHeatKernel R η t x y := by
+    weylEtaHeatKernel R η t (h.val x) y = ((η h : ℤ) : ℝ) * weylEtaHeatKernel R η t x y := by
   rw [weylEtaHeatKernel_def, weylEtaHeatKernel_def, ← (Equiv.mulRight h⁻¹).tsum_eq, ← tsum_mul_left]
   refine tsum_congr fun k ↦ ?_
   have hη : ((η (k * h⁻¹) : ℤ) : ℝ) = ((η h : ℤ) : ℝ) * ((η k : ℤ) : ℝ) := by
     rw [map_mul, map_inv, Int.units_inv_eq_self, Units.val_mul, Int.cast_mul, mul_comm]
-  have hact : (k * h⁻¹).1 (h.1 x) = k.1 x := by
-    change k.1 (h.1.symm (h.1 x)) = k.1 x; rw [h.1.symm_apply_apply]
-  change ((η (k * h⁻¹) : ℤ) : ℝ) * TauCeti.heatKernel t ((k * h⁻¹).1 (h.1 x) - y) =
-    ((η h : ℤ) : ℝ) * (((η k : ℤ) : ℝ) * TauCeti.heatKernel t (k.1 x - y))
+  have hact : (k * h⁻¹).val (h.val x) = k.val x := by
+    change k.val (h.val.symm (h.val x)) = k.val x; rw [h.val.symm_apply_apply]
+  change ((η (k * h⁻¹) : ℤ) : ℝ) * TauCeti.heatKernel t ((k * h⁻¹).val (h.val x) - y) =
+    ((η h : ℤ) : ℝ) * (((η k : ℤ) : ℝ) * TauCeti.heatKernel t (k.val x - y))
   rw [hη, hact, mul_assoc]
 
 /-- Right `η`-equivariance of `weylEtaHeatKernel`: acting by `h : weylGroup R` on `y` multiplies
 the kernel by `η h`. -/
 theorem weylEtaHeatKernel_apply_right {R : Set E} (η : weylGroup R →* ℤˣ) (t : ℝ)
     (h : weylGroup R) (x y : E) :
-    weylEtaHeatKernel R η t x (h.1 y) = ((η h : ℤ) : ℝ) * weylEtaHeatKernel R η t x y := by
-  rw [weylEtaHeatKernel_symm η t x (h.1 y), weylEtaHeatKernel_apply_left η t h y x,
+    weylEtaHeatKernel R η t x (h.val y) = ((η h : ℤ) : ℝ) * weylEtaHeatKernel R η t x y := by
+  rw [weylEtaHeatKernel_symm η t x (h.val y), weylEtaHeatKernel_apply_left η t h y x,
     weylEtaHeatKernel_symm η t y x]
 
 /-- Parabolic scaling of `weylEtaHeatKernel`: for `lam > 0` and `t > 0`,
@@ -162,9 +168,9 @@ theorem weylEtaHeatKernel_smul {R : Set E} (η : weylGroup R →* ℤˣ) {lam t 
   rw [weylEtaHeatKernel_def, weylEtaHeatKernel_def, ← tsum_mul_left]
   refine tsum_congr fun g ↦ ?_
   have _ := ht
-  have hvec : g.1 (lam • x) - lam • y = lam • (g.1 x - y) := by rw [map_smul, smul_sub]
+  have hvec : g.val (lam • x) - lam • y = lam • (g.val x - y) := by rw [map_smul, smul_sub]
   have hscale := TauCeti.heatKernel_mul_eq_mul_heatKernel_smul (s := t) (sq_nonneg lam)
-    (lam • (g.1 x - y))
+    (lam • (g.val x - y))
   have hsqrt : (Real.sqrt (lam ^ 2))⁻¹ = lam⁻¹ := by rw [Real.sqrt_sq hlam.le]
   have hpow : (lam⁻¹) ^ Module.finrank ℝ E = lam ^ (-(Module.finrank ℝ E : ℝ)) := by
     rw [inv_pow, ← Real.rpow_natCast, Real.rpow_neg hlam.le]
@@ -177,7 +183,7 @@ theorem weylEtaHeatKernel_eq_zero_of_mem_weylWall {R : Set E} {η : weylGroup R 
     (t : ℝ) {x : E} (hx : x ∈ weylWall α) (y : E) :
     weylEtaHeatKernel R η t x y = 0 := by
   let sα : weylGroup R := ⟨weylReflection α, weylReflection_mem_weylGroup hα⟩
-  have hfix : sα.1 x = x := weylReflection_eq_self_iff.mpr (mem_weylWall_iff.mp hx)
+  have hfix : sα.val x = x := weylReflection_eq_self_iff.mpr (mem_weylWall_iff.mp hx)
   have heq := weylEtaHeatKernel_apply_left η t sα x y
   rw [hfix, hη] at heq; norm_num at heq; linarith
 
@@ -202,10 +208,10 @@ theorem contDiff_weylEtaHeatKernel_left {R : Set E} (hR : IsFiniteEuclideanRootS
     ContDiff ℝ ∞ (fun x ↦ weylEtaHeatKernel R η t x y) := by
   have : Finite ↥(weylGroup R) := hR.finite_weylGroup; cases nonempty_fintype ↥(weylGroup R)
   have hfun : (fun x ↦ weylEtaHeatKernel R η t x y) =
-      fun x ↦ ∑ g : weylGroup R, ((η g : ℤ) : ℝ) * TauCeti.heatKernel t (g.1 x - y) :=
+      fun x ↦ ∑ g : weylGroup R, ((η g : ℤ) : ℝ) * TauCeti.heatKernel t (g.val x - y) :=
     funext fun x ↦ weylEtaHeatKernel_eq_sum_fintype R η t x y
   rw [hfun]; exact ContDiff.sum fun g _ ↦ contDiff_const.mul <|
-    (TauCeti.contDiff_heatKernel t).comp (g.1.contDiff.sub contDiff_const)
+    (TauCeti.contDiff_heatKernel t).comp (g.val.contDiff.sub contDiff_const)
 
 /-- For a finite Euclidean root system `R`, `y ↦ weylEtaHeatKernel R η t x y` is smooth (`C^∞`). -/
 theorem contDiff_weylEtaHeatKernel_right {R : Set E} (hR : IsFiniteEuclideanRootSystem R)
@@ -223,20 +229,20 @@ theorem contDiffOn_weylEtaHeatKernel {R : Set E} (hR : IsFiniteEuclideanRootSyst
   have : Finite ↥(weylGroup R) := hR.finite_weylGroup; cases nonempty_fintype ↥(weylGroup R)
   have hfun : (fun p : ℝ × E × E ↦ weylEtaHeatKernel R η p.1 p.2.1 p.2.2) =
       fun p : ℝ × E × E ↦ ∑ g : weylGroup R,
-        ((η g : ℤ) : ℝ) * TauCeti.heatKernel p.1 (g.1 p.2.1 - p.2.2) :=
+        ((η g : ℤ) : ℝ) * TauCeti.heatKernel p.1 (g.val p.2.1 - p.2.2) :=
     funext fun p ↦ weylEtaHeatKernel_eq_sum_fintype R η p.1 p.2.1 p.2.2
   rw [hfun]; refine ContDiffOn.sum fun g _ ↦ contDiffOn_const.mul ?_
-  have hterm : (fun p : ℝ × E × E ↦ TauCeti.heatKernel p.1 (g.1 p.2.1 - p.2.2)) =
+  have hterm : (fun p : ℝ × E × E ↦ TauCeti.heatKernel p.1 (g.val p.2.1 - p.2.2)) =
       fun p : ℝ × E × E ↦ (4 * Real.pi * p.1) ^ (-(Module.finrank ℝ E : ℝ) / 2) *
-        Real.exp (-‖g.1 p.2.1 - p.2.2‖ ^ 2 / (4 * p.1)) :=
-    funext fun p ↦ TauCeti.heatKernel_apply p.1 (g.1 p.2.1 - p.2.2)
+        Real.exp (-‖g.val p.2.1 - p.2.2‖ ^ 2 / (4 * p.1)) :=
+    funext fun p ↦ TauCeti.heatKernel_apply p.1 (g.val p.2.1 - p.2.2)
   rw [hterm]
   have hpow : ContDiffOn ℝ ∞
       (fun p : ℝ × E × E ↦ (4 * Real.pi * p.1) ^ (-(Module.finrank ℝ E : ℝ) / 2)) {p | 0 < p.1} :=
     (contDiff_const.mul contDiff_fst).contDiffOn.rpow_const_of_ne fun _ (hp : 0 < _) ↦ by positivity
-  have hdiff : ContDiff ℝ ∞ (fun p : ℝ × E × E ↦ g.1 p.2.1 - p.2.2) :=
-    (g.1.contDiff.comp (contDiff_fst.comp contDiff_snd)).sub (contDiff_snd.comp contDiff_snd)
-  have hnum : ContDiffOn ℝ ∞ (fun p : ℝ × E × E ↦ -‖g.1 p.2.1 - p.2.2‖ ^ 2) {p | 0 < p.1} :=
+  have hdiff : ContDiff ℝ ∞ (fun p : ℝ × E × E ↦ g.val p.2.1 - p.2.2) :=
+    (g.val.contDiff.comp (contDiff_fst.comp contDiff_snd)).sub (contDiff_snd.comp contDiff_snd)
+  have hnum : ContDiffOn ℝ ∞ (fun p : ℝ × E × E ↦ -‖g.val p.2.1 - p.2.2‖ ^ 2) {p | 0 < p.1} :=
     ((contDiff_norm_sq ℝ).comp hdiff).neg.contDiffOn
   have hden : ContDiffOn ℝ ∞ (fun p : ℝ × E × E ↦ 4 * p.1) {p | 0 < p.1} :=
     (contDiff_const.mul contDiff_fst).contDiffOn
@@ -253,7 +259,7 @@ theorem fderiv_weylEtaHeatKernel_apply_eq_zero_of_mem_weylWall {R : Set E}
   let f : E → ℝ := fun z ↦ weylEtaHeatKernel R η t z y
   let sα : weylGroup R := ⟨weylReflection α, weylReflection_mem_weylGroup hα⟩
   have hcomp : f ∘ weylReflection α = f := funext fun z ↦ by
-    change weylEtaHeatKernel R η t (sα.1 z) y = f z
+    change weylEtaHeatKernel R η t (sα.val z) y = f z
     rw [weylEtaHeatKernel_apply_left η t sα z y, hη]; simp [f]
   have hfix : weylReflection α x = x := weylReflection_eq_self_iff.mpr (mem_weylWall_iff.mp hx)
   have hf : DifferentiableAt ℝ f x :=
@@ -340,31 +346,31 @@ theorem hasDerivAt_weylEtaHeatKernel {R : Set E} (hR : IsFiniteEuclideanRootSyst
   have : Finite ↥(weylGroup R) := hR.finite_weylGroup
   cases nonempty_fintype ↥(weylGroup R)
   have htime : (fun s ↦ weylEtaHeatKernel R η s x y) =
-      fun s ↦ ∑ g : weylGroup R, ((η g : ℤ) : ℝ) * TauCeti.heatKernel s (g.1 x - y) :=
+      fun s ↦ ∑ g : weylGroup R, ((η g : ℤ) : ℝ) * TauCeti.heatKernel s (g.val x - y) :=
     funext fun s ↦ weylEtaHeatKernel_eq_sum_fintype R η s x y
   have hspace : (fun z ↦ weylEtaHeatKernel R η t z y) =
-      fun z ↦ ∑ g : weylGroup R, ((η g : ℤ) : ℝ) * TauCeti.heatKernel t (g.1 z - y) :=
+      fun z ↦ ∑ g : weylGroup R, ((η g : ℤ) : ℝ) * TauCeti.heatKernel t (g.val z - y) :=
     funext fun z ↦ weylEtaHeatKernel_eq_sum_fintype R η t z y
   rw [htime, hspace]
   have hd : HasDerivAt
-      (fun s ↦ ∑ g : weylGroup R, ((η g : ℤ) : ℝ) * TauCeti.heatKernel s (g.1 x - y))
+      (fun s ↦ ∑ g : weylGroup R, ((η g : ℤ) : ℝ) * TauCeti.heatKernel s (g.val x - y))
       (∑ g : weylGroup R,
-        ((η g : ℤ) : ℝ) * Δ (TauCeti.heatKernel t : E → ℝ) (g.1 x - y)) t :=
+        ((η g : ℤ) : ℝ) * Δ (TauCeti.heatKernel t : E → ℝ) (g.val x - y)) t :=
     HasDerivAt.fun_sum fun (g : weylGroup R) _ ↦
-      (TauCeti.hasDerivAt_heatKernel ht (g.1 x - y)).const_mul _
+      (TauCeti.hasDerivAt_heatKernel ht (g.val x - y)).const_mul _
   refine hd.congr_deriv ?_; symm
   have hlap := laplacian_finset_sum (Finset.univ : Finset (weylGroup R))
-    (fun (g : weylGroup R) (z : E) ↦ ((η g : ℤ) : ℝ) * TauCeti.heatKernel t (g.1 z - y))
+    (fun (g : weylGroup R) (z : E) ↦ ((η g : ℤ) : ℝ) * TauCeti.heatKernel t (g.val z - y))
     (fun (g : weylGroup R) _ ↦ contDiff_const.mul <|
-      (TauCeti.contDiff_heatKernel t).comp (g.1.contDiff.sub contDiff_const)) x
+      (TauCeti.contDiff_heatKernel t).comp (g.val.contDiff.sub contDiff_const)) x
   rw [hlap]; refine Finset.sum_congr rfl fun g _ ↦ ?_
-  have hsmul : (fun z ↦ ((η g : ℤ) : ℝ) * TauCeti.heatKernel t (g.1 z - y)) =
-      ((η g : ℤ) : ℝ) • fun z ↦ TauCeti.heatKernel t (g.1 z - y) := rfl
-  have hcg : ContDiffAt ℝ 2 (fun z ↦ TauCeti.heatKernel t (g.1 z - y)) x :=
-    ((TauCeti.contDiff_heatKernel t).comp (g.1.contDiff.sub contDiff_const)).contDiffAt
+  have hsmul : (fun z ↦ ((η g : ℤ) : ℝ) * TauCeti.heatKernel t (g.val z - y)) =
+      ((η g : ℤ) : ℝ) • fun z ↦ TauCeti.heatKernel t (g.val z - y) := rfl
+  have hcg : ContDiffAt ℝ 2 (fun z ↦ TauCeti.heatKernel t (g.val z - y)) x :=
+    ((TauCeti.contDiff_heatKernel t).comp (g.val.contDiff.sub contDiff_const)).contDiffAt
   rw [hsmul, InnerProductSpace.laplacian_smul _ hcg, smul_eq_mul]; congr 1
-  have hshift : (fun z ↦ TauCeti.heatKernel t (g.1 z - y)) =
-      (fun w ↦ TauCeti.heatKernel t (w + -y)) ∘ g.1 := funext fun _ ↦ by simp [sub_eq_add_neg]
+  have hshift : (fun z ↦ TauCeti.heatKernel t (g.val z - y)) =
+      (fun w ↦ TauCeti.heatKernel t (w + -y)) ∘ g.val := funext fun _ ↦ by simp [sub_eq_add_neg]
   rw [hshift, TauCeti.laplacian_comp_linearIsometryEquiv_right, Function.comp_apply,
     TauCeti.laplacian_comp_add_right]; simp [sub_eq_add_neg]
 
@@ -402,8 +408,8 @@ theorem heatKernel_le_weylEtaHeatKernel_triv {R : Set E} (hR : IsFiniteEuclidean
   cases nonempty_fintype ↥(weylGroup R)
   rw [weylEtaHeatKernel_eq_sum_fintype]
   have hle := Finset.single_le_sum
-    (f := fun g : weylGroup R ↦ ((weylSignTriv R g : ℤ) : ℝ) * TauCeti.heatKernel t (g.1 x - y))
-    (fun g _ ↦ by rw [weylSignTriv_apply]; simpa using (TauCeti.heatKernel_pos ht (g.1 x - y)).le)
+    (f := fun g : weylGroup R ↦ ((weylSignTriv R g : ℤ) : ℝ) * TauCeti.heatKernel t (g.val x - y))
+    (fun g _ ↦ by rw [weylSignTriv_apply]; simpa using (TauCeti.heatKernel_pos ht (g.val x - y)).le)
     (Finset.mem_univ (1 : weylGroup R))
   simpa using hle
 
@@ -419,14 +425,14 @@ theorem weylEtaHeatKernel_triv_le_card_mul_heatKernel {R : Set E}
   have : Finite ↥(weylGroup R) := hR.finite_weylGroup
   cases nonempty_fintype ↥(weylGroup R)
   rw [weylEtaHeatKernel_eq_sum_fintype, Nat.card_eq_fintype_card]
-  calc ∑ g : weylGroup R, ((weylSignTriv R g : ℤ) : ℝ) * TauCeti.heatKernel t (g.1 x - y)
+  calc ∑ g : weylGroup R, ((weylSignTriv R g : ℤ) : ℝ) * TauCeti.heatKernel t (g.val x - y)
       ≤ ∑ _g : weylGroup R, TauCeti.heatKernel t (x - y) := by
         refine Finset.sum_le_sum fun g _ ↦ ?_
         rw [weylSignTriv_apply]
         simp only [Units.val_one, Int.cast_one, one_mul]
-        have hdist := norm_sub_le_norm_apply_sub_of_mem_closure_weylChamber hR hx₀ hx hy g.2
-        have hsq : ‖x - y‖ ^ 2 ≤ ‖g.1 x - y‖ ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hdist 2
-        have hexp : -‖g.1 x - y‖ ^ 2 / (4 * t) ≤ -‖x - y‖ ^ 2 / (4 * t) := by
+        have hdist := norm_sub_le_norm_apply_sub_of_mem_closure_weylChamber hR hx₀ hx hy g.property
+        have hsq : ‖x - y‖ ^ 2 ≤ ‖g.val x - y‖ ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hdist 2
+        have hexp : -‖g.val x - y‖ ^ 2 / (4 * t) ≤ -‖x - y‖ ^ 2 / (4 * t) := by
           rw [neg_div, neg_div, neg_le_neg_iff]
           exact div_le_div_of_nonneg_right hsq (by positivity)
         rw [TauCeti.heatKernel_apply, TauCeti.heatKernel_apply]
@@ -761,19 +767,20 @@ theorem weylEtaHeatKernel_weylSignDet_pos_witness :
         rcases ih₁ with rfl | rfl <;> rcases ih₂ with rfl | rfl <;> simp [weylReflection_self]
       | inv _ _ ih => rcases ih with rfl | rfl <;> simp [weylReflection_inv]
     intro g
-    have hmem : g.1 ∈ Subgroup.closure (weylReflection '' R₀) := by rw [← weylGroup_def]; exact g.2
-    exact (hcl g.1 hmem).imp Subtype.ext Subtype.ext
+    have hmem : g.val ∈ Subgroup.closure (weylReflection '' R₀) := by
+        rw [← weylGroup_def]; exact g.property
+    exact (hcl g.val hmem).imp Subtype.ext Subtype.ext
   have huniv : (Finset.univ : Finset (weylGroup R₀)) = {1, s₀} := by
     ext g; simp only [Finset.mem_univ, Finset.mem_insert, Finset.mem_singleton, true_iff]
     exact hgroup g
   rw [weylEtaHeatKernel_eq_sum_fintype, huniv, Finset.sum_pair hs₀_ne.symm]
   have hs₀_det : weylSignDet R₀ s₀ = -1 := weylSignDet_weylReflection hR₀ (Or.inl rfl)
-  have hs₀_apply : s₀.1 e₀ = -e₀ := weylReflection_apply_self
+  have hs₀_apply : s₀.val e₀ = -e₀ := weylReflection_apply_self
   have he₀_norm : ‖e₀‖ = 1 := by simp [e₀]
   have hsub_norm : ‖-e₀ - e₀‖ ^ 2 = 4 := by
     have htwo : -e₀ - e₀ = -((2 : ℝ) • e₀) := by rw [two_smul]; abel
     rw [htwo, norm_neg, norm_smul, he₀_norm]; norm_num
-  have h1_sub : (1 : weylGroup R₀).1 e₀ - e₀ = 0 := sub_self e₀
+  have h1_sub : (1 : weylGroup R₀).val e₀ - e₀ = 0 := sub_self e₀
   rw [map_one, hs₀_det, hs₀_apply, h1_sub]
   simp only [Units.val_one, Int.cast_one, one_mul, Units.val_neg, Int.cast_neg, neg_one_mul,
     TauCeti.heatKernel_apply, norm_zero, hsub_norm]

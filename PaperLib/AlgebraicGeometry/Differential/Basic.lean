@@ -58,6 +58,11 @@ morphism of schemes `f : X ⟶ S`:
   `AlgebraicGeometry.Scheme.Hom.nontrivial_sections_differentials_spec_polynomial_int`, and
   `AlgebraicGeometry.Scheme.Hom.subsingleton_sections_differentials_id_spec_int`: non-vacuity and
   non-tautology witnesses.
+
+## References
+
+* Sukmoon Huh, Min-Gyo Jeong, *Logarithmic vector bundles on the blown-up surface*,
+  arXiv:2302.08778 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -765,9 +770,9 @@ end Stalk
 section Properties
 
 private lemma iSup_preimage_affineOpens_eq_top {X S : Scheme.{u}} (f : X ⟶ S) :
-    (⨆ V : S.affineOpens, f ⁻¹ᵁ V.1) = ⊤ := by
+    (⨆ V : S.affineOpens, f ⁻¹ᵁ V.val) = ⊤ := by
   refine eq_top_iff.mpr fun x _ ↦ ?_
-  have hfx : f x ∈ (⨆ V : S.affineOpens, V.1) := by
+  have hfx : f x ∈ (⨆ V : S.affineOpens, V.val) := by
     rw [iSup_affineOpens_eq_top]
     trivial
   obtain ⟨V, hV⟩ := Opens.mem_iSup.mp hfx
@@ -778,13 +783,13 @@ quasi-coherent. -/
 instance isQuasicoherent_differentials {X S : Scheme.{u}} (f : X ⟶ S) :
     f.differentials.IsQuasicoherent := by
   rw [f.differentials.isQuasicoherent_iff_of_iSup_eq_top
-    (fun V : S.affineOpens ↦ f ⁻¹ᵁ V.1) (iSup_preimage_affineOpens_eq_top f)]
+    (fun V : S.affineOpens ↦ f ⁻¹ᵁ V.val) (iSup_preimage_affineOpens_eq_top f)]
   intro V
-  let U : X.Opens := f ⁻¹ᵁ V.1
-  let _ : U.toScheme.Over (Spec Γ(S, V.1)) := ⟨f.resLE V.1 U le_rfl ≫ V.2.isoSpec.hom⟩
+  let U : X.Opens := f ⁻¹ᵁ V.val
+  let _ : U.toScheme.Over (Spec Γ(S, V.val)) := ⟨f.resLE V.val U le_rfl ≫ V.property.isoSpec.hom⟩
   exact (SheafOfModules.isQuasicoherent U.toScheme.ringCatSheaf).prop_of_iso
-    (differentialsRestrictIsoRelativeDifferentials f V.2 U le_rfl).symm
-    (inferInstanceAs (U.toScheme.relativeDifferentials Γ(S, V.1)).IsQuasicoherent)
+    (differentialsRestrictIsoRelativeDifferentials f V.property U le_rfl).symm
+    (inferInstanceAs (U.toScheme.relativeDifferentials Γ(S, V.val)).IsQuasicoherent)
 
 /-- If `f : X ⟶ S` is locally of finite type, then over any affine open `U` of `X` mapping into
 an affine open `V` of `S`, `Γ(f.differentials, U)` is a finitely generated `Γ(X, U)`-module. -/
@@ -802,39 +807,42 @@ theorem finite_differentials_sections {X S : Scheme.{u}} (f : X ⟶ S) [LocallyO
 /-- If `f : X ⟶ S` is locally of finite type, then `Ω_{X/S}` is of finite type. -/
 instance isFiniteType_differentials {X S : Scheme.{u}} (f : X ⟶ S) [LocallyOfFiniteType f] :
     f.differentials.IsFiniteType := by
-  let ι := { p : S.affineOpens × X.affineOpens // p.2.1 ≤ f ⁻¹ᵁ p.1.1 }
-  have hcov : (⨆ i : ι, i.1.2.1) = ⊤ := by
+  let ι := { p : S.affineOpens × X.affineOpens // p.2.val ≤ f ⁻¹ᵁ p.1.val }
+  have hcov : (⨆ i : ι, i.val.2.val) = ⊤ := by
     refine eq_top_iff.mpr fun x _ ↦ ?_
-    have hfx : f x ∈ (⨆ V : S.affineOpens, V.1) := by
+    have hfx : f x ∈ (⨆ V : S.affineOpens, V.val) := by
       rw [iSup_affineOpens_eq_top]
       trivial
     obtain ⟨V, hV⟩ := Opens.mem_iSup.mp hfx
     obtain ⟨U, hU, hxU, hUV⟩ :=
-      exists_isAffineOpen_mem_and_subset (x := x) (U := f ⁻¹ᵁ V.1) hV
+      exists_isAffineOpen_mem_and_subset (x := x) (U := f ⁻¹ᵁ V.val) hV
     exact Opens.mem_iSup.mpr ⟨⟨(V, ⟨U, hU⟩), hUV⟩, hxU⟩
   refine TauCeti.AlgebraicGeometry.isFiniteType_of_isFiniteType_restrict f.differentials
-    (fun i : ι ↦ i.1.2.1) hcov fun i ↦ ?_
-  let V := i.1.1
-  let U := i.1.2
-  have _ : IsOpenImmersion V.2.fromSpec := V.2.isOpenImmersion_fromSpec
-  have _ : IsOpenImmersion U.2.fromSpec := U.2.isOpenImmersion_fromSpec
-  have hsq : U.2.fromSpec ≫ f = Spec.map (f.appLE V.1 U.1 i.2) ≫ V.2.fromSpec :=
-    (IsAffineOpen.SpecMap_appLE_fromSpec f V.2 U.2 i.2).symm
-  let _ : Algebra Γ(S, V.1) Γ(X, U.1) := (f.appLE V.1 U.1 i.2).hom.toAlgebra
-  have _ : Algebra.FiniteType Γ(S, V.1) Γ(X, U.1) :=
-    RingHom.finiteType_algebraMap.mp (f.finiteType_appLE V.2 U.2 i.2)
-  have _ : Module.Finite Γ(X, U.1) (CommRingCat.KaehlerDifferential (f.appLE V.1 U.1 i.2)) :=
-    inferInstanceAs (Module.Finite Γ(X, U.1) Ω[Γ(X, U.1)⁄Γ(S, V.1)])
-  have _ : (tilde (CommRingCat.KaehlerDifferential (f.appLE V.1 U.1 i.2))).IsFiniteType :=
+    (fun i : ι ↦ i.val.2.val) hcov fun i ↦ ?_
+  let V := i.val.1
+  let U := i.val.2
+  have _ : IsOpenImmersion V.property.fromSpec := V.property.isOpenImmersion_fromSpec
+  have _ : IsOpenImmersion U.property.fromSpec := U.property.isOpenImmersion_fromSpec
+  have hsq : U.property.fromSpec ≫ f =
+      Spec.map (f.appLE V.val U.val i.property) ≫ V.property.fromSpec :=
+    (IsAffineOpen.SpecMap_appLE_fromSpec f V.property U.property i.property).symm
+  let _ : Algebra Γ(S, V.val) Γ(X, U.val) := (f.appLE V.val U.val i.property).hom.toAlgebra
+  have _ : Algebra.FiniteType Γ(S, V.val) Γ(X, U.val) :=
+    RingHom.finiteType_algebraMap.mp (f.finiteType_appLE V.property U.property i.property)
+  have _ : Module.Finite Γ(X, U.val) (CommRingCat.KaehlerDifferential
+      (f.appLE V.val U.val i.property)) :=
+    inferInstanceAs (Module.Finite Γ(X, U.val) Ω[Γ(X, U.val)⁄Γ(S, V.val)])
+  have _ : (tilde (CommRingCat.KaehlerDifferential
+      (f.appLE V.val U.val i.property))).IsFiniteType :=
     inferInstance
-  have _ : (f.differentials.restrict U.2.fromSpec).IsFiniteType :=
-    SheafOfModules.IsFiniteType.of_iso (R := (Spec Γ(X, U.1)).ringCatSheaf)
-      ((differentialsRestrictIso hsq ≪≫ differentialsSpecIso (f.appLE V.1 U.1 i.2)).symm)
-  exact SheafOfModules.IsFiniteType.of_iso (R := U.1.toScheme.ringCatSheaf)
-    (M := (f.differentials.restrict U.2.fromSpec).restrict U.2.isoSpec.hom)
-    (((Scheme.Modules.restrictFunctorComp U.2.isoSpec.hom U.2.fromSpec).app
+  have _ : (f.differentials.restrict U.property.fromSpec).IsFiniteType :=
+    SheafOfModules.IsFiniteType.of_iso (R := (Spec Γ(X, U.val)).ringCatSheaf)
+      ((differentialsRestrictIso hsq ≪≫ differentialsSpecIso (f.appLE V.val U.val i.property)).symm)
+  exact SheafOfModules.IsFiniteType.of_iso (R := U.val.toScheme.ringCatSheaf)
+    (M := (f.differentials.restrict U.property.fromSpec).restrict U.property.isoSpec.hom)
+    (((Scheme.Modules.restrictFunctorComp U.property.isoSpec.hom U.property.fromSpec).app
         f.differentials).symm ≪≫
-      (Scheme.Modules.restrictFunctorCongr U.2.isoSpec_hom_fromSpec).app f.differentials)
+      (Scheme.Modules.restrictFunctorCongr U.property.isoSpec_hom_fromSpec).app f.differentials)
 
 /-- If `f : X ⟶ S` is locally of finite presentation, then `Ω_{X/S}` is a finitely presented
 `𝒪_X`-module. -/
@@ -842,33 +850,33 @@ instance isFinitePresentation_differentials {X S : Scheme.{u}} (f : X ⟶ S)
     [LocallyOfFinitePresentation f] :
     f.differentials.IsFinitePresentation := by
   refine Scheme.Modules.isFinitePresentation_of_isFinitePresentation_restrict f.differentials
-    (fun V : S.affineOpens ↦ f ⁻¹ᵁ V.1) (iSup_preimage_affineOpens_eq_top f) fun V ↦ ?_
-  let U : X.Opens := f ⁻¹ᵁ V.1
-  let g : U.toScheme ⟶ Spec Γ(S, V.1) := f.resLE V.1 U le_rfl ≫ V.2.isoSpec.hom
-  let _ : U.toScheme.Over (Spec Γ(S, V.1)) := ⟨g⟩
-  have _ : LocallyOfFinitePresentation (U.toScheme ↘ Spec Γ(S, V.1)) :=
+    (fun V : S.affineOpens ↦ f ⁻¹ᵁ V.val) (iSup_preimage_affineOpens_eq_top f) fun V ↦ ?_
+  let U : X.Opens := f ⁻¹ᵁ V.val
+  let g : U.toScheme ⟶ Spec Γ(S, V.val) := f.resLE V.val U le_rfl ≫ V.property.isoSpec.hom
+  let _ : U.toScheme.Over (Spec Γ(S, V.val)) := ⟨g⟩
+  have _ : LocallyOfFinitePresentation (U.toScheme ↘ Spec Γ(S, V.val)) :=
     inferInstanceAs (LocallyOfFinitePresentation g)
   exact (SheafOfModules.isFinitePresentation U.toScheme.ringCatSheaf).prop_of_iso
-    (differentialsRestrictIsoRelativeDifferentials f V.2 U le_rfl).symm
-    (inferInstanceAs (U.toScheme.relativeDifferentials Γ(S, V.1)).IsFinitePresentation)
+    (differentialsRestrictIsoRelativeDifferentials f V.property U le_rfl).symm
+    (inferInstanceAs (U.toScheme.relativeDifferentials Γ(S, V.val)).IsFinitePresentation)
 
 /-- If `f : X ⟶ S` is smooth, then `Ω_{X/S}` is finite locally free. -/
 theorem isFiniteLocallyFree_differentials {X S : Scheme.{u}} (f : X ⟶ S) [Smooth f] :
     Scheme.Modules.isFiniteLocallyFree X f.differentials := by
   let 𝒰 : X.OpenCover := X.openCoverOfIsOpenCover
-    (fun V : S.affineOpens ↦ f ⁻¹ᵁ V.1) (iSup_preimage_affineOpens_eq_top f)
+    (fun V : S.affineOpens ↦ f ⁻¹ᵁ V.val) (iSup_preimage_affineOpens_eq_top f)
   refine (Scheme.Modules.isFiniteLocallyFree_iff_forall_pullback 𝒰
     f.differentials).mpr fun V ↦ ?_
-  let U : X.Opens := f ⁻¹ᵁ V.1
-  let g : U.toScheme ⟶ Spec Γ(S, V.1) := f.resLE V.1 U le_rfl ≫ V.2.isoSpec.hom
-  let _ : U.toScheme.Over (Spec Γ(S, V.1)) := ⟨g⟩
-  have _ : Smooth (U.toScheme ↘ Spec Γ(S, V.1)) := inferInstanceAs (Smooth g)
+  let U : X.Opens := f ⁻¹ᵁ V.val
+  let g : U.toScheme ⟶ Spec Γ(S, V.val) := f.resLE V.val U le_rfl ≫ V.property.isoSpec.hom
+  let _ : U.toScheme.Over (Spec Γ(S, V.val)) := ⟨g⟩
+  have _ : Smooth (U.toScheme ↘ Spec Γ(S, V.val)) := inferInstanceAs (Smooth g)
   let e : (Scheme.Modules.pullback U.ι).obj f.differentials ≅
-      U.toScheme.relativeDifferentials Γ(S, V.1) :=
+      U.toScheme.relativeDifferentials Γ(S, V.val) :=
     ((Scheme.Modules.restrictFunctorIsoPullback U.ι).app f.differentials).symm ≪≫
-      differentialsRestrictIsoRelativeDifferentials f V.2 U le_rfl
+      differentialsRestrictIsoRelativeDifferentials f V.property U le_rfl
   exact (Scheme.Modules.isFiniteLocallyFree U.toScheme).prop_of_iso e.symm
-    (TauCeti.AlgebraicGeometry.isFiniteLocallyFree_relativeDifferentials Γ(S, V.1) U.toScheme)
+    (TauCeti.AlgebraicGeometry.isFiniteLocallyFree_relativeDifferentials Γ(S, V.val) U.toScheme)
 
 /-- If `f : X ⟶ S` is smooth, then `Ω_{X/S}` is locally free. -/
 instance isLocallyFree_differentials {X S : Scheme.{u}} (f : X ⟶ S) [Smooth f] :
@@ -929,7 +937,7 @@ private lemma exists_differentialsSpecIsoFree (n : ℕ) {R A : CommRingCat.{u}} 
   let b := Module.Free.chooseBasis A Ω[A⁄R]
   have hcard : Cardinal.mk (Module.Free.ChooseBasisIndex A Ω[A⁄R]) = n :=
     b.mk_eq_rank''.trans (Algebra.IsStandardSmoothOfRelativeDimension.rank_kaehlerDifferential n)
-  refine ⟨_, Cardinal.lt_aleph0_iff_finite.mp (hcard ▸ Cardinal.natCast_lt_aleph0), ?_, ?_⟩
+  refine ⟨_, Cardinal.mk_lt_aleph0_iff.mp (hcard ▸ Cardinal.natCast_lt_aleph0), ?_, ?_⟩
   · rw [Nat.card, hcard, Cardinal.toNat_natCast]
   · rw [FiniteLocallyFreeSheaf.free_obj]
     exact ⟨Scheme.Hom.differentialsSpecIso φ ≪≫

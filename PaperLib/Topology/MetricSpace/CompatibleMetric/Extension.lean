@@ -34,6 +34,11 @@ spaces:
   equivalence relation.
 - `PaperLib.TopologicalSpace.CompatibleMetric.metrizableSpace_quotient_of_isClosed`: metrizability
   of the quotient of a compact metrizable space by a closed equivalence relation.
+
+## References
+
+* Jacob Canel, *A Metric Extension Theorem*, arXiv:2610.00344 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -173,7 +178,7 @@ theorem secondCountableTopology_quotient_of_isClosed {X : Type*} [TopologicalSpa
   have hℬQ_open : ∀ V ∈ ℬQ, IsOpen V := by
     rintro V ⟨W, ⟨F, rfl⟩, rfl⟩
     have hWo : IsOpen (⋃ U ∈ F, (U : Set X)) :=
-      isOpen_biUnion fun (U : ℬ) _ ↦ hℬ_basis.isOpen U.2
+      isOpen_biUnion fun (U : ℬ) _ ↦ hℬ_basis.isOpen U.property
     exact (hclosed _ hWo.isClosed_compl).isOpen_compl
   have hℬQ_basis : IsTopologicalBasis ℬQ := by
     refine isTopologicalBasis_of_isOpen_of_nhds hℬQ_open fun a O ha hO ↦ ?_
@@ -192,8 +197,8 @@ theorem secondCountableTopology_quotient_of_isClosed {X : Type*} [TopologicalSpa
       exact hz ▸ ha
     let ℬO := {U : ℬ // (U : Set X) ⊆ Quotient.mk s ⁻¹' O}
     obtain ⟨t, ht_cov⟩ :=
-      hfib_closed.isCompact.elim_finite_subcover (fun U : ℬO ↦ (U.1 : Set X))
-        (fun U ↦ hℬ_basis.isOpen U.1.2) fun z hz ↦ by
+      hfib_closed.isCompact.elim_finite_subcover (fun U : ℬO ↦ (U.val : Set X))
+        (fun U ↦ hℬ_basis.isOpen U.val.property) fun z hz ↦ by
           obtain ⟨U, hUℬ, hzU, hUO⟩ := hℬ_basis.isOpen_iff.mp hpre_open z (hfib_sub hz)
           exact mem_iUnion.mpr ⟨⟨⟨U, hUℬ⟩, hUO⟩, hzU⟩
     let F : Finset ℬ := t.map ⟨Subtype.val, Subtype.val_injective⟩
@@ -209,7 +214,7 @@ theorem secondCountableTopology_quotient_of_isClosed {X : Type*} [TopologicalSpa
       have hzW : z ∈ W := by
         obtain ⟨U, hUt, hzU⟩ := mem_iUnion₂.mp (ht_cov (by simp : z ∈ Quotient.mk s ⁻¹' {⟦z⟧}))
         exact mem_iUnion₂.mpr
-          ⟨U.1, Finset.mem_map.mpr ⟨U, hUt, rfl⟩, hzU⟩
+          ⟨U.val, Finset.mem_map.mpr ⟨U, hUt, rfl⟩, hzU⟩
       exact hzWc hzW
     · intro c hc
       by_contra hcO

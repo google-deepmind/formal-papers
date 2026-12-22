@@ -3,7 +3,6 @@ module
 public import PaperLib.Algebra.ContinuedFractions.QuadraticPeriodic
 public import PaperLib.NumberTheory.SmoothNumbers.Basic
 
-import CslibFrontier.Tactic.LinarithCast
 import Mathlib.Algebra.Polynomial.Reverse
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.NumberTheory.Pell
@@ -380,9 +379,9 @@ private lemma exists_primesLE_prod_one_sub_inv_lt {δ : ℝ} (hδ : 0 < δ) :
     rw [← Finset.prod_inv_distrib]
     refine Finset.prod_le_prod₀
       (fun p hp ↦ sub_nonneg.mpr (inv_le_one_of_one_le₀
-        (by cast_linarith only [(Nat.prime_of_mem_primesLE hp).one_le])))
+        (by exact_mod_cast (Nat.prime_of_mem_primesLE hp).one_le)))
       (fun p hp ↦ ?_)
-    have hp_pos : (0 : ℝ) < p := by cast_linarith only [(Nat.prime_of_mem_primesLE hp).pos]
+    have hp_pos : (0 : ℝ) < p := by exact_mod_cast (Nat.prime_of_mem_primesLE hp).pos
     rw [← one_div (1 + (p : ℝ)⁻¹), le_div_iff₀ (by positivity)]
     nlinarith only [sq_nonneg (p : ℝ)⁻¹]
   have hinv_lt : (∏ p ∈ Nat.primesLE z, (1 + (p : ℝ)⁻¹))⁻¹ < δ := by
@@ -416,7 +415,10 @@ private lemma exists_smooth_multiplier_totient_le {δ : ℝ} (hδ : 0 < δ) :
       exact hk_pos
     have hm_lt_pow : m < 2 ^ a := by
       have hm_lt_inv : (m : ℝ) < 1 / δ := by
-        rw [lt_div_iff₀ hδ]; cast_nlinarith only [hcase_lt, hem, he_pos, hδ]
+        rw [lt_div_iff₀ hδ]
+        have hem_r : (e : ℝ) * (m : ℝ) = (k : ℝ) := by exact_mod_cast hem
+        have he_r : (0 : ℝ) < (e : ℝ) := by exact_mod_cast he_pos
+        nlinarith only [hcase_lt, hem_r, he_r, hδ]
       exact_mod_cast hm_lt_inv.trans ha
     have hsub : Nat.primesLE z ⊆ e.primeFactors := by
       intro p hp
@@ -444,11 +446,11 @@ private lemma exists_smooth_multiplier_totient_le {δ : ℝ} (hδ : 0 < δ) :
     have hrest_le : ∏ p ∈ e.primeFactors \ Nat.primesLE z, (1 - (p : ℝ)⁻¹) ≤ 1 :=
       Finset.prod_le_one₀
         (fun p hp ↦ sub_nonneg.mpr (inv_le_one_of_one_le₀ (by
-          cast_linarith only [(Nat.prime_of_mem_primeFactors (Finset.sdiff_subset hp)).one_le])))
+          exact_mod_cast (Nat.prime_of_mem_primeFactors (Finset.sdiff_subset hp)).one_le)))
         (fun p _ ↦ sub_le_self _ (inv_nonneg.mpr (Nat.cast_nonneg p)))
     have hprod_nonneg : 0 ≤ ∏ p ∈ Nat.primesLE z, (1 - (p : ℝ)⁻¹) :=
       Finset.prod_nonneg fun p hp ↦ sub_nonneg.mpr (inv_le_one_of_one_le₀
-        (by cast_linarith only [(Nat.prime_of_mem_primesLE hp).one_le]))
+        (by exact_mod_cast (Nat.prime_of_mem_primesLE hp).one_le))
     have he_real_le : (e : ℝ) ≤ (k : ℝ) := Nat.cast_le.mpr he_le_k
     calc
       (e : ℝ) *
@@ -531,10 +533,14 @@ private lemma pell_y_real_lower_bound {d : ℤ} (hd : 0 < d) (u : Pell.Solution�
     let uℝ : ℝ := (u.x : ℝ) + (u.y : ℝ) * √(d : ℝ)
     uℝ ^ k / (4 * √(d : ℝ)) ≤ ((u ^ k).y : ℝ) := by
   intro uℝ
-  have hd_pos : (0 : ℝ) < d := by cast_linarith only [hd]
+  have hd_pos : (0 : ℝ) < d := by exact_mod_cast hd
   have hsqrt_pos : 0 < √(d : ℝ) := Real.sqrt_pos.mpr hd_pos
-  have hsqrt_ge : 1 ≤ √(d : ℝ) := Real.le_sqrt_of_sq_le (by cast_linarith only [hd])
-  have huℝ_gt : 2 < uℝ := by cast_nlinarith only [hx, hy, hsqrt_ge]
+  have hsqrt_ge : 1 ≤ √(d : ℝ) :=
+    Real.le_sqrt_of_sq_le (by exact_mod_cast (by omega : (1 : ℤ) ^ 2 ≤ d))
+  have huℝ_gt : 2 < uℝ := by
+    have hx_r : (1 : ℝ) < u.x := by exact_mod_cast hx
+    have hy_r : (1 : ℝ) ≤ u.y := by exact_mod_cast (by omega : (1 : ℤ) ≤ u.y)
+    nlinarith only [hx_r, hy_r, hsqrt_ge]
   have huℝ_pos : 0 < uℝ := by linarith only [huℝ_gt]
   let φℝ : ℤ√d →+* ℝ :=
     Zsqrtd.lift ⟨√(d : ℝ), Real.mul_self_sqrt hd_pos.le⟩
@@ -677,8 +683,9 @@ private lemma pell_reduced_rat_approx {P Q₀ D : ℤ} (hQ₀ : Q₀ ≠ 0) (hD 
     exact Nat.le_mul_of_pos_left _ hQ₀g_pos
   have hq_pos : 1 ≤ q := le_trans (Int.natAbs_pos.mpr hyk_pos.ne') hyk_le_q
   have hq_le_q' : q ≤ q' := Nat.div_le_self q' g
-  have hD_pos : (0 : ℝ) < D := by cast_linarith only [hD]
-  have hsqrt_ge : 1 ≤ √(D : ℝ) := Real.le_sqrt_of_sq_le (by cast_linarith only [hD])
+  have hD_pos : (0 : ℝ) < D := by exact_mod_cast hD
+  have hsqrt_ge : 1 ≤ √(D : ℝ) :=
+    Real.le_sqrt_of_sq_le (by exact_mod_cast (by omega : (1 : ℤ) ^ 2 ≤ D))
   have hg_ne : (g : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hg_pos.ne'
   have hyk_ne : (yk : ℝ) ≠ 0 := Int.cast_ne_zero.mpr hyk_pos.ne'
   have hQ₀_ne : (Q₀ : ℝ) ≠ 0 := Int.cast_ne_zero.mpr hQ₀
@@ -732,14 +739,18 @@ private lemma pell_reduced_rat_approx {P Q₀ D : ℤ} (hQ₀ : Q₀ ≠ 0) (hD 
       _ = (xk : ℝ) ^ 2 - (D : ℝ) * (yk : ℝ) ^ 2 := by rw [Real.sq_sqrt hD_pos.le]; ring
       _ = 1 := hp
   have hsum_pos : 0 < (xk : ℝ) + (yk : ℝ) * √(D : ℝ) := by
-    cast_nlinarith only [hxk_pos, hyk_pos, hsqrt_ge]
+    have hxk_r : (0 : ℝ) < xk := by exact_mod_cast hxk_pos
+    have hyk_r : (0 : ℝ) < yk := by exact_mod_cast hyk_pos
+    nlinarith only [hxk_r, hyk_r, hsqrt_ge]
   have hconj_eq :
       |(xk : ℝ) - (yk : ℝ) * √(D : ℝ)| = 1 / ((xk : ℝ) + (yk : ℝ) * √(D : ℝ)) := by
     rw [eq_one_div_of_mul_eq_one_left hprod_conj, abs_of_pos (one_div_pos.mpr hsum_pos)]
   have hyk_le_sum : (yk : ℝ) ≤ (xk : ℝ) + (yk : ℝ) * √(D : ℝ) := by
-    cast_nlinarith only [hxk_pos, hyk_pos, hsqrt_ge]
-  have hq_real_pos : (0 : ℝ) < q := by cast_linarith only [hq_pos]
-  have hyk_r_pos : (0 : ℝ) < yk := by cast_linarith only [hyk_pos]
+    have hxk_r : (0 : ℝ) < xk := by exact_mod_cast hxk_pos
+    have hyk_r : (0 : ℝ) < yk := by exact_mod_cast hyk_pos
+    nlinarith only [hxk_r, hyk_r, hsqrt_ge]
+  have hq_real_pos : (0 : ℝ) < q := by exact_mod_cast (by omega : 0 < q)
+  have hyk_r_pos : (0 : ℝ) < yk := by exact_mod_cast hyk_pos
   have hq_le_q'_real : (q : ℝ) ≤ (q' : ℝ) := Nat.cast_le.mpr hq_le_q'
   have hinv_yk : 1 / (yk : ℝ) ≤ (Q₀.natAbs : ℝ) / (q : ℝ) := by
     rw [div_le_div_iff₀ hyk_r_pos hq_real_pos, one_mul]
@@ -779,11 +790,15 @@ private lemma pell_approx_smooth_primes {Q₀ D : ℤ} (hQ₀ : Q₀ ≠ 0) (hD 
   have hk_pos : 1 ≤ k := Nat.mul_pos hM_pos ht_pos
   let u : ℤ√D := (u₀ : ℤ√D)
   have hu_star : u * star u = 1 := Unitary.mem_iff_self_mul_star.mp u₀.property
-  have hD_pos : (0 : ℝ) < D := by cast_linarith only [hD]
+  have hD_pos : (0 : ℝ) < D := by exact_mod_cast hD
   have hsqrt_pos : 0 < √(D : ℝ) := Real.sqrt_pos.mpr hD_pos
-  have hsqrt_ge : 1 ≤ √(D : ℝ) := Real.le_sqrt_of_sq_le (by cast_linarith only [hD])
+  have hsqrt_ge : 1 ≤ √(D : ℝ) :=
+    Real.le_sqrt_of_sq_le (by exact_mod_cast (by omega : (1 : ℤ) ^ 2 ≤ D))
   let uℝ : ℝ := (u₀.x : ℝ) + (u₀.y : ℝ) * √(D : ℝ)
-  have huℝ_gt : 2 < uℝ := by cast_nlinarith only [hu₀_x, hu₀_y, hsqrt_ge]
+  have huℝ_gt : 2 < uℝ := by
+    have hx_r : (1 : ℝ) < u₀.x := by exact_mod_cast hu₀_x
+    have hy_r : (1 : ℝ) ≤ u₀.y := by exact_mod_cast (by omega : (1 : ℤ) ≤ u₀.y)
+    nlinarith only [hx_r, hy_r, hsqrt_ge]
   have huℝ_pos : 0 < uℝ := by linarith only [huℝ_gt]
   have huℝ_gt1 : 1 < uℝ := by linarith only [huℝ_gt]
   let yk : ℤ := (u₀ ^ k).y
@@ -820,7 +835,9 @@ private lemma pell_approx_smooth_primes {Q₀ D : ℤ} (hQ₀ : Q₀ ≠ 0) (hD 
       _ ≤ (q : ℝ) ^ ε := Real.rpow_le_rpow hbase_pos hyk_real_lb hε.le
   let B₀ : ℕ := max Q₀.natAbs u₀.y.natAbs
   have hB₀_le_q : (B₀ : ℝ) ≤ (q : ℝ) ^ ε := by
-    have hN₂_le : (N₂ : ℝ) ≤ ε * (k : ℝ) := by cast_nlinarith only [hk₁, hk_ge_k₁, hε]
+    have hN₂_le : (N₂ : ℝ) ≤ ε * (k : ℝ) := by
+      have hk_r : (k₁ : ℝ) ≤ (k : ℝ) := Nat.cast_le.mpr hk_ge_k₁
+      nlinarith only [hk₁, hk_r, hε]
     have hB₀_le : (B₀ : ℝ) * (4 * √(D : ℝ)) ^ ε ≤ uℝ ^ ((k : ℝ) * ε) := by
       calc (B₀ : ℝ) * (4 * √(D : ℝ)) ^ ε ≤ uℝ ^ N₂ := hN₂.le
         _ = uℝ ^ (N₂ : ℝ) := (Real.rpow_natCast uℝ N₂).symm
@@ -857,9 +874,10 @@ private lemma pell_approx_smooth_primes {Q₀ D : ℤ} (hQ₀ : Q₀ ≠ 0) (hD 
           _ = uℝ ^ (2 * e.totient) := (pow_mul uℝ 2 e.totient).symm
           _ = uℝ ^ ((2 * e.totient : ℕ) : ℝ) := (Real.rpow_natCast uℝ _).symm
           _ ≤ uℝ ^ (2 * δ * (k : ℝ)) :=
-                Real.rpow_le_rpow_of_exponent_le huℝ_gt1.le (by cast_linarith only [htot_le])
+                Real.rpow_le_rpow_of_exponent_le huℝ_gt1.le (by push_cast; linarith only [htot_le])
       have hN₁_le : (N₁ : ℝ) ≤ (ε - 2 * δ) * (k : ℝ) := by
-        cast_nlinarith only [hk₀, hk_ge_k₀, hδ_le]
+        have hk_r : (k₀ : ℝ) ≤ (k : ℝ) := Nat.cast_le.mpr hk_ge_k₀
+        nlinarith only [hk₀, hk_r, hδ_le]
       have hpow_cmp :
           uℝ ^ (2 * δ * (k : ℝ)) * (4 * √(D : ℝ)) ^ ε ≤ uℝ ^ ((k : ℝ) * ε) := by
         have h4_le : (4 * √(D : ℝ)) ^ ε ≤ uℝ ^ ((ε - 2 * δ) * (k : ℝ)) :=
@@ -962,15 +980,19 @@ private lemma pell_approx_large_Q_candidate {P Q₀ D : ℤ} (hQ₀ : Q₀ ≠ 0
       rw [← int_cast_natAbs_of_nonneg (zero_lt_one.trans huM_x).le]
       exact_mod_cast hQ_nat
     have hc_le' : c * (2 * (uM.x : ℝ) * (Q₀.natAbs : ℝ)) ≤ 1 :=
-      (le_div_iff₀ (by cast_nlinarith only [huM_x, hQ₀_nat])).mp hc_le
+      (le_div_iff₀ (by
+        have h1 : (0 : ℝ) < uM.x := by exact_mod_cast (by omega : (0 : ℤ) < uM.x)
+        have h2 : (0 : ℝ) < Q₀.natAbs := by exact_mod_cast (by omega : 0 < Q₀.natAbs)
+        positivity)).mp hc_le
     calc c * (Q : ℝ) ≤ c * (2 * (uM.x : ℝ) * (Q₀.natAbs : ℝ) * (q : ℝ)) := by gcongr
       _ = (c * (2 * (uM.x : ℝ) * (Q₀.natAbs : ℝ))) * (q : ℝ) := by ring
       _ ≤ 1 * (q : ℝ) := by gcongr
       _ = (q : ℝ) := one_mul _
   have herr :
       |((P : ℝ) + √(D : ℝ)) / (Q₀ : ℝ) - (a : ℝ) / (q : ℝ)| ≤ C / ((q : ℝ) * (Q : ℝ)) := by
-    have hq_real_pos : (0 : ℝ) < q := by cast_linarith only [hq_pos]
-    have hQ_real_pos : (0 : ℝ) < Q := by cast_linarith only [hQ_pos]
+    have hq_real_pos : (0 : ℝ) < q := by
+      exact_mod_cast (Nat.lt_of_lt_of_le Nat.zero_lt_one hq_pos)
+    have hQ_real_pos : (0 : ℝ) < Q := by exact_mod_cast (by omega : 0 < Q)
     calc
       |((P : ℝ) + √(D : ℝ)) / (Q₀ : ℝ) - (a : ℝ) / (q : ℝ)|
           ≤ (Q₀.natAbs : ℝ) / ((q : ℝ) * (q : ℝ)) := herr_q2
@@ -998,10 +1020,14 @@ theorem IsQuadraticIrrational.exists_smooth_rat_approx {α : ℝ} (hα : IsQuadr
   classical
   obtain ⟨P, Q₀, D, hQ₀, hD, hD_nsq, -, hα_eq⟩ := hα.exists_sqrt_form
   obtain ⟨u₀, hu₀_x, hu₀_y⟩ := Pell.Solution₁.exists_pos_of_not_isSquare hD hD_nsq
-  have hD_pos : (0 : ℝ) < D := by cast_linarith only [hD]
-  have hsqrt_ge : 1 ≤ √(D : ℝ) := Real.le_sqrt_of_sq_le (by cast_linarith only [hD])
+  have hD_pos : (0 : ℝ) < D := by exact_mod_cast hD
+  have hsqrt_ge : 1 ≤ √(D : ℝ) :=
+    Real.le_sqrt_of_sq_le (by exact_mod_cast (by omega : (1 : ℤ) ^ 2 ≤ D))
   let uℝ : ℝ := (u₀.x : ℝ) + (u₀.y : ℝ) * √(D : ℝ)
-  have huℝ_gt : 2 < uℝ := by cast_nlinarith only [hu₀_x, hu₀_y, hsqrt_ge]
+  have huℝ_gt : 2 < uℝ := by
+    have hx_r : (1 : ℝ) < u₀.x := by exact_mod_cast hu₀_x
+    have hy_r : (1 : ℝ) ≤ u₀.y := by exact_mod_cast (by omega : (1 : ℤ) ≤ u₀.y)
+    nlinarith only [hx_r, hy_r, hsqrt_ge]
   have huℝ_gt1 : 1 < uℝ := by linarith only [huℝ_gt]
   let δ : ℝ := min (ε / 10) (1 / 4)
   have hδ_pos : 0 < δ := lt_min (by positivity) (by positivity)
@@ -1025,9 +1051,12 @@ theorem IsQuadraticIrrational.exists_smooth_rat_approx {α : ℝ} (hα : IsQuadr
   have hQ₀_nat : 1 ≤ Q₀.natAbs := Int.natAbs_pos.mpr hQ₀
   have hut₀_y_pos : 0 < (uM ^ t₀).y := pell_y_pos_of_pos uM huM_x huM_y ht₀_pos
   have hQ₁_pos : 1 ≤ Q₁ := Nat.mul_pos hQ₀_nat (Int.natAbs_pos.mpr hut₀_y_pos.ne')
-  have hQ₁_real : (0 : ℝ) < Q₁ := by cast_linarith only [hQ₁_pos]
+  have hQ₁_real : (0 : ℝ) < Q₁ := by exact_mod_cast (by omega : 0 < Q₁)
   let c_large : ℝ := 1 / (2 * (uM.x : ℝ) * (Q₀.natAbs : ℝ))
-  have hc_large_pos : 0 < c_large := div_pos one_pos (by cast_nlinarith only [huM_x, hQ₀_nat])
+  have hc_large_pos : 0 < c_large := div_pos one_pos (by
+    have h1 : (0 : ℝ) < uM.x := by exact_mod_cast (by omega : (0 : ℤ) < uM.x)
+    have h2 : (0 : ℝ) < Q₀.natAbs := by exact_mod_cast (by omega : 0 < Q₀.natAbs)
+    positivity)
   let c : ℝ := min c_large (1 / (Q₁ : ℝ))
   have hc_pos : 0 < c := lt_min hc_large_pos (by positivity)
   let C : ℝ := max ((Q₀.natAbs : ℝ) / c) (Q₁ : ℝ)
@@ -1036,14 +1065,14 @@ theorem IsQuadraticIrrational.exists_smooth_rat_approx {α : ℝ} (hα : IsQuadr
   by_cases hQ_small : Q < Q₁
   · refine ⟨⌊α⌋, 1, le_refl 1, hQ, Nat.coprime_one_right _, ?_, ?_, ?_, ?_⟩
     · calc c * (Q : ℝ) ≤ (1 / (Q₁ : ℝ)) * (Q₁ : ℝ) :=
-            mul_le_mul (min_le_right _ _) (by cast_linarith only [hQ_small])
+            mul_le_mul (min_le_right _ _) (by exact_mod_cast hQ_small.le)
               (Nat.cast_nonneg Q) (by positivity)
         _ = ((1 : ℕ) : ℝ) := by rw [one_div_mul_cancel hQ₁_real.ne', Nat.cast_one]
     · have hfract : |α - (⌊α⌋ : ℝ) / ((1 : ℕ) : ℝ)| = Int.fract α := by
         rw [Nat.cast_one, div_one, ← Int.fract, abs_of_nonneg (Int.fract_nonneg α)]
       have h1 : (1 : ℝ) ≤ C / (((1 : ℕ) : ℝ) * (Q : ℝ)) := by
-        rw [Nat.cast_one, one_mul, le_div_iff₀ (by cast_linarith only [hQ]), one_mul]
-        cast_linarith only [hQ_small, le_max_right ((Q₀.natAbs : ℝ) / c) (Q₁ : ℝ)]
+        rw [Nat.cast_one, one_mul, le_div_iff₀ (by exact_mod_cast (by omega : 0 < Q)), one_mul]
+        exact (Nat.cast_le.mpr hQ_small.le).trans (le_max_right ((Q₀.natAbs : ℝ) / c) (Q₁ : ℝ))
       exact (hfract ▸ Int.fract_lt_one α).le.trans h1
     · intro p hp hpdvd
       exact absurd hpdvd hp.not_dvd_one

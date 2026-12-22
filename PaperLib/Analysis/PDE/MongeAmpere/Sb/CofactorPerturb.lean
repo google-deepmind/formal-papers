@@ -8,6 +8,8 @@ public import PaperLib.Analysis.PDE.MongeAmpere.Sb.SchurBootstrap
 
 import Mathlib.Analysis.Normed.Operator.Banach
 import Mathlib.Topology.MetricSpace.Contracting
+import TauCeti.Analysis.Normed.Ring.ProdSubProd
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 
 /-!
 # Determinant Double-Telescoping, Cofactor Operator, and Monge–Ampère Openness
@@ -69,98 +71,76 @@ theorem prod_sub_prod_finset {n : ℕ} (s : Finset (Fin n)) (x y : Fin n → ℝ
     (∏ i ∈ s, y i) - (∏ i ∈ s, x i) =
       ∑ k ∈ s, (y k - x k) * ∏ i ∈ s.erase k, (if i < k then y i else x i) := by
   classical
-  let Q : ℕ → ℝ := fun j ↦ ∏ i ∈ s, if i.1 < j then y i else x i
+  let Q : ℕ → ℝ := fun j ↦ ∏ i ∈ s, if i.val < j then y i else x i
   have hQn : Q n = ∏ i ∈ s, y i :=
     Finset.prod_congr rfl fun i _ ↦ by simp [i.isLt]
   have hQ0 : Q 0 = ∏ i ∈ s, x i :=
     Finset.prod_congr rfl fun i _ ↦ by simp
   rw [← hQn, ← hQ0, ← Finset.sum_range_sub Q n, ← Fin.sum_univ_eq_sum_range]
   have hterm : ∀ k : Fin n,
-      Q (k.1 + 1) - Q k.1 =
+      Q (k.val + 1) - Q k.val =
         if k ∈ s then (y k - x k) * ∏ i ∈ s.erase k, (if i < k then y i else x i) else 0 := by
     intro k
     by_cases hk : k ∈ s
     · simp only [hk, ↓reduceIte]
-      have h1 : Q (k.1 + 1) =
+      have h1 : Q (k.val + 1) =
           y k * ∏ i ∈ s.erase k, (if i < k then y i else x i) := by
         dsimp only [Q]
         rw [← Finset.mul_prod_erase s _ hk]
-        have hkk : k.1 < k.1 + 1 := Nat.lt_succ_self k.1
+        have hkk : k.val < k.val + 1 := Nat.lt_succ_self k.val
         simp only [hkk, ↓reduceIte]
         congr 1
         refine Finset.prod_congr rfl fun i hi ↦ ?_
         have hne : i ≠ k := Finset.ne_of_mem_erase hi
-        have hiff : i.1 < k.1 + 1 ↔ i < k := by
+        have hiff : i.val < k.val + 1 ↔ i < k := by
           constructor
           · intro hlt
             exact Fin.lt_def.2 (lt_of_le_of_ne (Nat.lt_succ_iff.1 hlt)
               fun heq ↦ hne (Fin.ext heq))
           · intro hlt
-            exact (Fin.lt_def.1 hlt).trans (Nat.lt_succ_self k.1)
+            exact (Fin.lt_def.1 hlt).trans (Nat.lt_succ_self k.val)
         by_cases h : i < k
         · simp only [h, hiff.2 h, ↓reduceIte]
         · simp only [h, mt hiff.1 h, ↓reduceIte]
-      have h2 : Q k.1 =
+      have h2 : Q k.val =
           x k * ∏ i ∈ s.erase k, (if i < k then y i else x i) := by
         dsimp only [Q]
         rw [← Finset.mul_prod_erase s _ hk]
-        simp only [Nat.lt_irrefl k.1, ↓reduceIte]
+        simp only [Nat.lt_irrefl k.val, ↓reduceIte]
         rfl
       rw [h1, h2, ← sub_mul]
     · simp only [hk, ↓reduceIte]
-      have heq : Q (k.1 + 1) = Q k.1 := by
+      have heq : Q (k.val + 1) = Q k.val := by
         refine Finset.prod_congr rfl fun i hi ↦ ?_
-        have hne : i.1 ≠ k.1 := fun h ↦ hk (Fin.ext h ▸ hi)
-        by_cases hlt : i.1 < k.1
-        · simp only [hlt, hlt.trans (Nat.lt_succ_self k.1), ↓reduceIte]
-        · have hnot : ¬ i.1 < k.1 + 1 := fun h ↦
+        have hne : i.val ≠ k.val := fun h ↦ hk (Fin.ext h ▸ hi)
+        by_cases hlt : i.val < k.val
+        · simp only [hlt, hlt.trans (Nat.lt_succ_self k.val), ↓reduceIte]
+        · have hnot : ¬ i.val < k.val + 1 := fun h ↦
             hne (le_antisymm (Nat.lt_succ_iff.1 h) (le_of_not_gt hlt))
           simp only [hnot, hlt, ↓reduceIte]
       rw [heq, sub_self]
-  calc ∑ k : Fin n, (Q (k.1 + 1) - Q k.1)
+  calc ∑ k : Fin n, (Q (k.val + 1) - Q k.val)
       = ∑ k : Fin n, if k ∈ s then
           (y k - x k) * ∏ i ∈ s.erase k, (if i < k then y i else x i) else 0 :=
         Finset.sum_congr rfl fun k _ ↦ hterm k
     _ = ∑ k ∈ s, (y k - x k) * ∏ i ∈ s.erase k, (if i < k then y i else x i) := by
         rw [← Finset.sum_filter, Finset.filter_mem_eq_inter, Finset.univ_inter]
 
-private lemma prod_le_prod_nonneg {ι : Type*} (s : Finset ι) {f g : ι → ℝ}
-    (hf : ∀ i ∈ s, 0 ≤ f i) (hfg : ∀ i ∈ s, f i ≤ g i) :
-    ∏ i ∈ s, f i ≤ ∏ i ∈ s, g i := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a t ha ih =>
-    rw [Finset.prod_insert ha, Finset.prod_insert ha]
-    exact mul_le_mul (hfg a (Finset.mem_insert_self a t))
-      (ih (fun i hi ↦ hf i (Finset.mem_insert_of_mem hi))
-        (fun i hi ↦ hfg i (Finset.mem_insert_of_mem hi)))
-      (Finset.prod_nonneg fun i hi ↦ hf i (Finset.mem_insert_of_mem hi))
-      ((hf a (Finset.mem_insert_self a t)).trans (hfg a (Finset.mem_insert_self a t)))
-
 /-- Explicit determinant magnitude bound in terms of entrywise `L∞` bound `M`. -/
 theorem det_abs_le_of_entry_bound {n : ℕ} {A : Matrix (Fin n) (Fin n) ℝ} {M : ℝ}
     (hM : 0 ≤ M) (hA : ∀ i j, |A i j| ≤ M) :
     |A.det| ≤ (Nat.factorial n : ℝ) * M ^ n := by
   have _ := hM
-  rw [Matrix.det_apply]
-  have hsign : ∀ σ : Equiv.Perm (Fin n), |((Equiv.Perm.sign σ : ℤ) : ℝ)| = 1 := fun σ ↦ by
-    rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with h | h <;> simp [h]
-  calc |∑ σ : Equiv.Perm (Fin n), Equiv.Perm.sign σ • ∏ i : Fin n, A (σ i) i|
-      ≤ ∑ σ : Equiv.Perm (Fin n), |Equiv.Perm.sign σ • ∏ i : Fin n, A (σ i) i| :=
-        Finset.abs_sum_le_sum_abs _ _
-    _ ≤ ∑ _σ : Equiv.Perm (Fin n), M ^ n := by
-        refine Finset.sum_le_sum fun σ _ ↦ ?_
-        have hsm : Equiv.Perm.sign σ • ∏ i : Fin n, A (σ i) i =
-            ((Equiv.Perm.sign σ : ℤ) : ℝ) * ∏ i : Fin n, A (σ i) i := by
-          rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with h | h <;> simp [h]
-        rw [hsm, abs_mul, hsign σ, one_mul, Finset.abs_prod]
-        calc ∏ i : Fin n, |A (σ i) i|
-            ≤ ∏ _i : Fin n, M :=
-              prod_le_prod_nonneg Finset.univ (fun _ _ ↦ abs_nonneg _) fun i _ ↦ hA (σ i) i
-          _ = M ^ n := by simp
-    _ = (Nat.factorial n : ℝ) * M ^ n := by
-        simp [Finset.sum_const, Fintype.card_perm, Fintype.card_fin]
+  rw [← Real.norm_eq_abs, Matrix.det_apply]
+  have hterm (σ : Equiv.Perm (Fin n)) :
+      ‖Equiv.Perm.sign σ • ∏ i : Fin n, A (σ i) i‖ ≤ M ^ n := by
+    rw [norm_units_zsmul, Real.norm_eq_abs, Finset.abs_prod]
+    calc ∏ i : Fin n, |A (σ i) i|
+        ≤ ∏ _i : Fin n, M :=
+          Finset.prod_le_prod₀ (fun _ _ ↦ abs_nonneg _) fun i _ ↦ hA (σ i) i
+      _ = M ^ n := by simp
+  refine (norm_sum_le _ _).trans ((Finset.sum_le_sum fun σ _ ↦ hterm σ).trans_eq ?_)
+  simp [Finset.sum_const, Fintype.card_perm, Fintype.card_fin]
 
 /-- Entrywise Lipschitz bound for `Matrix.det`: if `|A i j|, |B i j| ≤ M` and `|A i j - B i j| ≤ δ`,
 then `|A.det - B.det| ≤ n! * n * M ^ (n - 1) * δ`. -/
@@ -169,54 +149,32 @@ theorem det_sub_det_abs_le {n : ℕ} {A B : Matrix (Fin n) (Fin n) ℝ} {M δ : 
     (hA : ∀ i j, |A i j| ≤ M) (hB : ∀ i j, |B i j| ≤ M)
     (hdiff : ∀ i j, |A i j - B i j| ≤ δ) :
     |A.det - B.det| ≤ (Nat.factorial n : ℝ) * (n : ℝ) * M ^ (n - 1) * δ := by
-  classical
-  have _ := hM
-  have hsign : ∀ σ : Equiv.Perm (Fin n), |((Equiv.Perm.sign σ : ℤ) : ℝ)| = 1 := fun σ ↦ by
-    rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with h | h <;> simp [h]
-  have hdet_eq : ∀ C : Matrix (Fin n) (Fin n) ℝ,
-      C.det = ∑ σ : Equiv.Perm (Fin n),
-        ((Equiv.Perm.sign σ : ℤ) : ℝ) * ∏ i : Fin n, C (σ i) i := fun C ↦ by
-    rw [Matrix.det_apply]
-    refine Finset.sum_congr rfl fun σ _ ↦ ?_
-    rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with h | h <;> simp [h]
-  rw [hdet_eq A, hdet_eq B, ← Finset.sum_sub_distrib]
-  calc |∑ σ : Equiv.Perm (Fin n),
-          (((Equiv.Perm.sign σ : ℤ) : ℝ) * ∏ i : Fin n, A (σ i) i -
-           ((Equiv.Perm.sign σ : ℤ) : ℝ) * ∏ i : Fin n, B (σ i) i)|
-      ≤ ∑ σ : Equiv.Perm (Fin n),
-          |((Equiv.Perm.sign σ : ℤ) : ℝ) *
-            ((∏ i : Fin n, A (σ i) i) - (∏ i : Fin n, B (σ i) i))| := by
-        refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun σ _ ↦ ?_)
-        rw [← mul_sub]
-    _ ≤ ∑ _σ : Equiv.Perm (Fin n), (n : ℝ) * M ^ (n - 1) * δ := by
-        refine Finset.sum_le_sum fun σ _ ↦ ?_
-        rw [abs_mul, hsign σ, one_mul, prod_sub_prod_finset Finset.univ
-          (fun i ↦ B (σ i) i) (fun i ↦ A (σ i) i)]
-        calc |∑ k : Fin n, (A (σ k) k - B (σ k) k) *
-                ∏ i ∈ Finset.univ.erase k, (if i < k then A (σ i) i else B (σ i) i)|
-            ≤ ∑ k : Fin n, |(A (σ k) k - B (σ k) k) *
-                ∏ i ∈ Finset.univ.erase k, (if i < k then A (σ i) i else B (σ i) i)| :=
-              Finset.abs_sum_le_sum_abs _ _
-          _ ≤ ∑ _k : Fin n, δ * M ^ (n - 1) := by
-              refine Finset.sum_le_sum fun k _ ↦ ?_
-              rw [abs_mul, Finset.abs_prod]
-              have hprod : ∏ i ∈ Finset.univ.erase k,
-                  |if i < k then A (σ i) i else B (σ i) i| ≤ M ^ (n - 1) := by
-                calc ∏ i ∈ Finset.univ.erase k, |if i < k then A (σ i) i else B (σ i) i|
-                    ≤ ∏ _i ∈ Finset.univ.erase k, M := by
-                      refine prod_le_prod_nonneg _ (fun _ _ ↦ abs_nonneg _) fun i _ ↦ ?_
-                      split_ifs
-                      · exact hA (σ i) i
-                      · exact hB (σ i) i
-                  _ = M ^ (Finset.univ.erase k).card := by simp
-                  _ = M ^ (n - 1) := by
-                      rw [Finset.card_erase_of_mem (Finset.mem_univ k), Finset.card_univ,
-                        Fintype.card_fin]
-              exact mul_le_mul (hdiff (σ k) k) hprod (Finset.prod_nonneg fun _ _ ↦ abs_nonneg _) hδ
-          _ = (n : ℝ) * M ^ (n - 1) * δ := by
-              simp [Finset.sum_const, Fintype.card_fin]; ring
-    _ = (Nat.factorial n : ℝ) * (n : ℝ) * M ^ (n - 1) * δ := by
-        simp [Finset.sum_const, Fintype.card_perm, Fintype.card_fin]; ring
+  have _ := hδ
+  have hterm (σ : Equiv.Perm (Fin n)) :
+      ‖Equiv.Perm.sign σ • ∏ i, A (σ i) i - Equiv.Perm.sign σ • ∏ i, B (σ i) i‖ ≤
+        M ^ (n - 1) * (n * δ) := by
+    rw [← smul_sub, norm_units_zsmul]
+    refine (TauCeti.norm_prod_sub_prod_le_pow_mul_sum_norm_sub Finset.univ
+      (fun i _ ↦ by simpa [Real.norm_eq_abs] using hA (σ i) i)
+      (fun i _ ↦ by simpa [Real.norm_eq_abs] using hB (σ i) i)).trans ?_
+    simp only [Finset.card_univ, Fintype.card_fin]
+    refine mul_le_mul_of_nonneg_left ?_ (pow_nonneg hM _)
+    simpa [Real.norm_eq_abs, Finset.sum_const, nsmul_eq_mul] using
+      Finset.sum_le_sum fun j (_ : j ∈ Finset.univ) ↦ hdiff (σ j) j
+  rw [← Real.norm_eq_abs, Matrix.det_apply, Matrix.det_apply, ← Finset.sum_sub_distrib]
+  refine (norm_sum_le _ _).trans ((Finset.sum_le_sum fun σ _ ↦ hterm σ).trans_eq ?_)
+  rw [Finset.sum_const, Finset.card_univ, Fintype.card_perm, Fintype.card_fin, nsmul_eq_mul]
+  ring
+
+private lemma abs_updateRow_single_le {n : ℕ} {C : Matrix (Fin n) (Fin n) ℝ} {M : ℝ}
+    (hC : ∀ r c, |C r c| ≤ M) (i j r c : Fin n) :
+    |(C.updateRow j (Pi.single i (1 : ℝ))) r c| ≤ max M 1 := by
+  by_cases hr : r = j
+  · subst hr; simp only [Matrix.updateRow_self]
+    by_cases hc : c = i
+    · subst hc; simp
+    · simp [Pi.single_eq_of_ne hc, le_trans zero_le_one (le_max_right M 1)]
+  · rw [Matrix.updateRow_ne hr]; exact (hC r c).trans (le_max_left M 1)
 
 /-- Entrywise bound for `Matrix.adjugate`: `|A.adjugate i j| ≤ n! * (max M 1) ^ n`. -/
 theorem adjugate_entry_abs_le {n : ℕ} {A : Matrix (Fin n) (Fin n) ℝ} {M : ℝ}
@@ -224,15 +182,8 @@ theorem adjugate_entry_abs_le {n : ℕ} {A : Matrix (Fin n) (Fin n) ℝ} {M : �
     |A.adjugate i j| ≤ (Nat.factorial n : ℝ) * (max M 1) ^ n := by
   classical
   rw [Matrix.adjugate_apply]
-  refine det_abs_le_of_entry_bound (le_trans zero_le_one (le_max_right M 1)) fun r c ↦ ?_
-  by_cases hr : r = j
-  · subst hr
-    simp only [Matrix.updateRow_self]
-    by_cases hc : c = i
-    · subst hc; simp
-    · simp [Pi.single_eq_of_ne hc, le_trans zero_le_one (le_max_right M 1)]
-  · rw [Matrix.updateRow_ne hr]
-    exact (hA r c).trans (le_max_left M 1)
+  exact det_abs_le_of_entry_bound (le_trans zero_le_one (le_max_right M 1))
+    (abs_updateRow_single_le hA i j)
 
 /-- Entrywise Lipschitz bound for `Matrix.adjugate`:
 `|A.adjugate i j - B.adjugate i j| ≤ n! * n * (max M 1) ^ (n - 1) * δ`. -/
@@ -243,39 +194,11 @@ theorem adjugate_sub_adjugate_abs_le {n : ℕ} {A B : Matrix (Fin n) (Fin n) ℝ
       (Nat.factorial n : ℝ) * (n : ℝ) * (max M 1) ^ (n - 1) * δ := by
   classical
   rw [Matrix.adjugate_apply, Matrix.adjugate_apply]
-  refine det_sub_det_abs_le (le_trans zero_le_one (le_max_right M 1)) hδ ?_ ?_ ?_
-  · intro r c
-    by_cases hr : r = j
-    · subst hr; simp only [Matrix.updateRow_self]
-      by_cases hc : c = i
-      · subst hc; simp
-      · simp [Pi.single_eq_of_ne hc, le_trans zero_le_one (le_max_right M 1)]
-    · rw [Matrix.updateRow_ne hr]; exact (hA r c).trans (le_max_left M 1)
-  · intro r c
-    by_cases hr : r = j
-    · subst hr; simp only [Matrix.updateRow_self]
-      by_cases hc : c = i
-      · subst hc; simp
-      · simp [Pi.single_eq_of_ne hc, le_trans zero_le_one (le_max_right M 1)]
-    · rw [Matrix.updateRow_ne hr]; exact (hB r c).trans (le_max_left M 1)
-  · intro r c
-    by_cases hr : r = j
-    · subst hr; simp [hδ]
-    · rw [Matrix.updateRow_ne hr, Matrix.updateRow_ne hr]; exact hdiff r c
-
-private lemma det_updateCol_eq_sum_single {n : ℕ} (A : Matrix (Fin n) (Fin n) ℝ)
-    (k : Fin n) (v : Fin n → ℝ) (s : Finset (Fin n)) :
-    (A.updateCol k (∑ r ∈ s, v r • Pi.single r (1 : ℝ))).det =
-      ∑ r ∈ s, v r * (A.updateCol k (Pi.single r (1 : ℝ))).det := by
-  classical
-  induction s using Finset.induction_on with
-  | empty =>
-    rw [Finset.sum_empty, Finset.sum_empty]
-    have h0 : (0 : Fin n → ℝ) = (0 : ℝ) • (0 : Fin n → ℝ) := by simp
-    rw [h0, Matrix.det_updateCol_smul, zero_mul]
-  | insert a t ha ih =>
-    rw [Finset.sum_insert ha, Finset.sum_insert ha, Matrix.det_updateCol_add,
-      Matrix.det_updateCol_smul, ih]
+  refine det_sub_det_abs_le (le_trans zero_le_one (le_max_right M 1)) hδ
+    (abs_updateRow_single_le hA i j) (abs_updateRow_single_le hB i j) fun r c ↦ ?_
+  by_cases hr : r = j
+  · subst hr; simp [hδ]
+  · rw [Matrix.updateRow_ne hr, Matrix.updateRow_ne hr]; exact hdiff r c
 
 /-- First-order determinant variation identity: the linear term in the permutation expansion of
 `det(A + X)` equals `∑ k, ∑ r, A.adjugate k r * X r k`. -/
@@ -309,23 +232,8 @@ theorem det_linear_term_eq_trace_adjugate {n : ℕ} (A X : Matrix (Fin n) (Fin n
         refine Finset.prod_congr rfl fun i hi ↦ ?_
         rw [Matrix.updateCol_ne (Finset.ne_of_mem_erase hi)]
     _ = ∑ k : Fin n, ∑ r : Fin n, A.adjugate k r * X r k := by
-        refine Finset.sum_congr rfl fun k _ ↦ ?_
-        have hvec : (fun r ↦ X r k) = ∑ r : Fin n, X r k • Pi.single r (1 : ℝ) := by
-          ext i
-          simp [Finset.sum_apply, Pi.single_apply]
-        rw [hvec, det_updateCol_eq_sum_single]
-        refine Finset.sum_congr rfl fun r _ ↦ ?_
-        have htr : (A.updateCol k (Pi.single r (1 : ℝ))).transpose =
-            A.transpose.updateRow k (Pi.single r (1 : ℝ)) := by
-          ext p q
-          by_cases hp : p = k
-          · subst hp; simp
-          · simp [Matrix.updateCol_ne hp, Matrix.updateRow_ne hp]
-        have hdet : (A.updateCol k (Pi.single r (1 : ℝ))).det = A.adjugate k r := by
-          rw [← Matrix.det_transpose, htr, ← Matrix.adjugate_apply,
-            ← Matrix.adjugate_transpose]
-          rfl
-        rw [hdet, mul_comm]
+        rw [Matrix.sum_det_updateCol_eq_trace_adjugate_mul]
+        simp [Matrix.trace, Matrix.mul_apply]
 
 /-- Symmetric form of `det_linear_term_eq_trace_adjugate`. -/
 theorem det_linear_term_eq_symm {n : ℕ} {A : Matrix (Fin n) (Fin n) ℝ} (hA : A.IsSymm)
@@ -519,36 +427,10 @@ theorem cofactor_entry_diff_le {m : ℕ}
     (fun r c ↦ hessianExtMatrix_entry_sub_le hΩ_open u v hx r c) i j
   simpa only [Nat.add_sub_cancel] using h
 
-private lemma continuous_finset_sum_cl {ι X : Type*} [TopologicalSpace X]
-    (s : Finset ι) (f : ι → X → ℝ) (hf : ∀ i ∈ s, Continuous (f i)) :
-    Continuous (fun z : X ↦ ∑ i ∈ s, f i z) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa using continuous_const
-  | insert a t ha ih =>
-    have heq : (fun z : X ↦ ∑ i ∈ insert a t, f i z) = fun z ↦ f a z + ∑ i ∈ t, f i z := by
-      ext z; exact Finset.sum_insert ha
-    rw [heq]
-    exact (hf a (Finset.mem_insert_self a t)).add
-      (ih fun i hi ↦ hf i (Finset.mem_insert_of_mem hi))
-
-private lemma continuous_finset_prod_cl {ι X : Type*} [TopologicalSpace X]
-    (s : Finset ι) (f : ι → X → ℝ) (hf : ∀ i ∈ s, Continuous (f i)) :
-    Continuous (fun z : X ↦ ∏ i ∈ s, f i z) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa using continuous_const
-  | insert a t ha ih =>
-    have heq : (fun z : X ↦ ∏ i ∈ insert a t, f i z) = fun z ↦ f a z * ∏ i ∈ t, f i z := by
-      ext z; exact Finset.prod_insert ha
-    rw [heq]
-    exact (hf a (Finset.mem_insert_self a t)).mul
-      (ih fun i hi ↦ hf i (Finset.mem_insert_of_mem hi))
-
 private lemma continuous_hessianExtMatrix_entry {m : ℕ}
     {Ω : Set (Euc m)} (hΩ_open : IsOpen Ω) {α : ℝ≥0}
     (u : DomainCkHolderSpace 2 α ⟨Ω, hΩ_open⟩ ℝ) (r c : Fin (m + 1)) :
-    Continuous (fun z : closure Ω ↦ hessianExtMatrix u z.1 r c) := by
+    Continuous (fun z : closure Ω ↦ hessianExtMatrix u z.val r c) := by
   have hev : Continuous (fun z : closure Ω ↦
       u.iteratedFDerivHolder z
         ![EuclideanSpace.single r 1, EuclideanSpace.single c 1]) :=
@@ -556,40 +438,36 @@ private lemma continuous_hessianExtMatrix_entry {m : ℕ}
       ![EuclideanSpace.single r 1, EuclideanSpace.single c 1]).continuous.comp
       u.iteratedFDerivHolder.continuous
   refine hev.congr fun z ↦ ?_
-  rw [hessianExtMatrix_apply_mem u z.2 r c, ← u.toBoundedContinuousFunction_iteratedFDerivHolder,
+  rw [hessianExtMatrix_apply_mem u z.property r c, ←
+      u.toBoundedContinuousFunction_iteratedFDerivHolder,
     HolderSpace.toBoundedContinuousFunction_apply]
   cases z; rfl
 
 private lemma continuous_cofactor_entry {m : ℕ}
     {Ω : Set (Euc m)} (hΩ_open : IsOpen Ω) {α : ℝ≥0}
     (u : DomainCkHolderSpace 2 α ⟨Ω, hΩ_open⟩ ℝ) (i j : Fin (m + 1)) :
-    Continuous (fun z : closure Ω ↦ (hessianExtMatrix u z.1).adjugate i j) := by
-  have hfun : (fun z : closure Ω ↦ (hessianExtMatrix u z.1).adjugate i j) =
+    Continuous (fun z : closure Ω ↦ (hessianExtMatrix u z.val).adjugate i j) := by
+  have hfun : (fun z : closure Ω ↦ (hessianExtMatrix u z.val).adjugate i j) =
       fun z ↦ ∑ σ : Equiv.Perm (Fin (m + 1)),
         ((Equiv.Perm.sign σ : ℤ) : ℝ) *
           ∏ c : Fin (m + 1),
             if σ c = j then (Pi.single i (1 : ℝ) : Fin (m + 1) → ℝ) c
-            else hessianExtMatrix u z.1 (σ c) c := by
+            else hessianExtMatrix u z.val (σ c) c := by
     ext z
     rw [Matrix.adjugate_apply, Matrix.det_apply]
     refine Finset.sum_congr rfl fun σ _ ↦ ?_
     have hsm : Equiv.Perm.sign σ • ∏ c : Fin (m + 1),
-          ((hessianExtMatrix u z.1).updateRow j (Pi.single i 1)) (σ c) c =
+          ((hessianExtMatrix u z.val).updateRow j (Pi.single i 1)) (σ c) c =
         ((Equiv.Perm.sign σ : ℤ) : ℝ) * ∏ c : Fin (m + 1),
-          ((hessianExtMatrix u z.1).updateRow j (Pi.single i 1)) (σ c) c := by
+          ((hessianExtMatrix u z.val).updateRow j (Pi.single i 1)) (σ c) c := by
       rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with h | h <;> simp [h]
     rw [hsm]
     congr 1
     refine Finset.prod_congr rfl fun c _ ↦ ?_
     by_cases h : σ c = j <;> simp [h]
   rw [hfun]
-  refine continuous_finset_sum_cl Finset.univ
-    (fun σ (z : closure Ω) ↦ ((Equiv.Perm.sign σ : ℤ) : ℝ) * ∏ c : Fin (m + 1),
-      if σ c = j then (Pi.single i (1 : ℝ) : Fin (m + 1) → ℝ) c
-      else hessianExtMatrix u z.1 (σ c) c) fun σ _ ↦ ?_
-  refine continuous_const.mul (continuous_finset_prod_cl Finset.univ
-    (fun c (z : closure Ω) ↦ if σ c = j then (Pi.single i (1 : ℝ) : Fin (m + 1) → ℝ) c
-      else hessianExtMatrix u z.1 (σ c) c) fun c _ ↦ ?_)
+  refine continuous_finsetSum Finset.univ fun σ _ ↦
+    continuous_const.mul (continuous_finsetProd Finset.univ fun c _ ↦ ?_)
   by_cases h : σ c = j
   · simp only [h, ↓reduceIte]; exact continuous_const
   · simp only [h, ↓reduceIte]; exact continuous_hessianExtMatrix_entry hΩ_open u (σ c) c
@@ -597,20 +475,16 @@ private lemma continuous_cofactor_entry {m : ℕ}
 private lemma continuous_cofactor_quad {m : ℕ}
     {Ω : Set (Euc m)} (hΩ_open : IsOpen Ω) {α : ℝ≥0}
     (u : DomainCkHolderSpace 2 α ⟨Ω, hΩ_open⟩ ℝ) (ξ : Euc m) :
-    Continuous (fun z : closure Ω ↦ (hessianExtMatrix u z.1).adjugate.toQuadraticForm' ξ) := by
-  have heq : (fun z : closure Ω ↦ (hessianExtMatrix u z.1).adjugate.toQuadraticForm' ξ) =
+    Continuous (fun z : closure Ω ↦ (hessianExtMatrix u z.val).adjugate.toQuadraticForm' ξ) := by
+  have heq : (fun z : closure Ω ↦ (hessianExtMatrix u z.val).adjugate.toQuadraticForm' ξ) =
       fun z : closure Ω ↦ ∑ i ∈ (Finset.univ : Finset (Fin (m + 1))), WithLp.ofLp ξ i *
         ∑ j ∈ (Finset.univ : Finset (Fin (m + 1))),
-          (hessianExtMatrix u z.1).adjugate i j * WithLp.ofLp ξ j := by
+          (hessianExtMatrix u z.val).adjugate i j * WithLp.ofLp ξ j := by
     ext z; simp [Matrix.toQuadraticForm'_apply, dotProduct, Matrix.mulVec]
   rw [heq]
-  exact continuous_finset_sum_cl (X := closure Ω) Finset.univ
-    (fun i (z : closure Ω) ↦ WithLp.ofLp ξ i *
-      ∑ j ∈ (Finset.univ : Finset (Fin (m + 1))),
-        (hessianExtMatrix u z.1).adjugate i j * WithLp.ofLp ξ j)
-    fun i _ ↦ continuous_const.mul (continuous_finset_sum_cl (X := closure Ω) Finset.univ
-      (fun j (z : closure Ω) ↦ (hessianExtMatrix u z.1).adjugate i j * WithLp.ofLp ξ j)
-      fun j _ ↦ (continuous_cofactor_entry hΩ_open u i j).mul continuous_const)
+  exact continuous_finsetSum Finset.univ fun i _ ↦
+    continuous_const.mul (continuous_finsetSum Finset.univ fun j _ ↦
+      (continuous_cofactor_entry hΩ_open u i j).mul continuous_const)
 
 private lemma cofactorCoeffs_props {m : ℕ}
     {Ω : Set (Euc m)} (hΩ_open : IsOpen Ω) {α : ℝ≥0}
@@ -626,34 +500,34 @@ private lemma cofactorCoeffs_props {m : ℕ}
     (∀ i j : Fin (m + 1),
       HolderOnWith (cofactorCoeffM m ‖u‖₊) α
         (fun x ↦ (hessianExtMatrix u x).adjugate i j) (closure Ω)) := by
-  have hdense : Dense {z : closure Ω | z.1 ∈ Ω} := dense_open_in_closure Ω
+  have hdense : Dense {z : closure Ω | z.val ∈ Ω} := dense_open_in_closure Ω
   refine ⟨fun x hx ξ ↦ ?_, fun x hx ξ ↦ ?_, fun x hx i j ↦ ?_, fun i j ↦ ?_⟩
-  · let q : closure Ω → ℝ := fun z ↦ (hessianExtMatrix u z.1).adjugate.toQuadraticForm' ξ
+  · let q : closure Ω → ℝ := fun z ↦ (hessianExtMatrix u z.val).adjugate.toQuadraticForm' ξ
     have hcl : IsClosed {z : closure Ω | lam_U * ‖ξ‖ ^ 2 ≤ q z} :=
       isClosed_le continuous_const (continuous_cofactor_quad hΩ_open u ξ)
-    have hsub : {z : closure Ω | z.1 ∈ Ω} ⊆ {z : closure Ω | lam_U * ‖ξ‖ ^ 2 ≤ q z} :=
+    have hsub : {z : closure Ω | z.val ∈ Ω} ⊆ {z : closure Ω | lam_U * ‖ξ‖ ^ 2 ≤ q z} :=
       fun z hz ↦ by
-        change lam_U * ‖ξ‖ ^ 2 ≤ (hessianExtMatrix u z.1).adjugate.toQuadraticForm' ξ
+        change lam_U * ‖ξ‖ ^ 2 ≤ (hessianExtMatrix u z.val).adjugate.toQuadraticForm' ξ
         rw [hessianExtMatrix_eq_mongeAmpereHessian u hz, ← mongeAmpereCofactor_def]
         exact ((uniformlyEllipticOn_iff.1 hell).2.2 hz).1 ξ
-    have hmem : (⟨x, hx⟩ : closure Ω) ∈ closure {z : closure Ω | z.1 ∈ Ω} := by
+    have hmem : (⟨x, hx⟩ : closure Ω) ∈ closure {z : closure Ω | z.val ∈ Ω} := by
       rw [hdense.closure_eq]; exact mem_univ _
     exact (closure_minimal hsub hcl hmem : lam_U * ‖ξ‖ ^ 2 ≤ q ⟨x, hx⟩)
-  · let q : closure Ω → ℝ := fun z ↦ (hessianExtMatrix u z.1).adjugate.toQuadraticForm' ξ
+  · let q : closure Ω → ℝ := fun z ↦ (hessianExtMatrix u z.val).adjugate.toQuadraticForm' ξ
     have hcl : IsClosed {z : closure Ω | q z ≤ Lam_U * ‖ξ‖ ^ 2} :=
       isClosed_le (continuous_cofactor_quad hΩ_open u ξ) continuous_const
-    have hsub : {z : closure Ω | z.1 ∈ Ω} ⊆ {z : closure Ω | q z ≤ Lam_U * ‖ξ‖ ^ 2} :=
+    have hsub : {z : closure Ω | z.val ∈ Ω} ⊆ {z : closure Ω | q z ≤ Lam_U * ‖ξ‖ ^ 2} :=
       fun z hz ↦ by
-        change (hessianExtMatrix u z.1).adjugate.toQuadraticForm' ξ ≤ Lam_U * ‖ξ‖ ^ 2
+        change (hessianExtMatrix u z.val).adjugate.toQuadraticForm' ξ ≤ Lam_U * ‖ξ‖ ^ 2
         rw [hessianExtMatrix_eq_mongeAmpereHessian u hz, ← mongeAmpereCofactor_def,
           Matrix.toQuadraticForm'_apply]
         have h1 := ((uniformlyEllipticOn_iff.1 hell).2.2 hz).2 ξ ξ
-        calc WithLp.ofLp ξ ⬝ᵥ (mongeAmpereCofactor u.toAmbientFun z.1 *ᵥ WithLp.ofLp ξ)
-            ≤ |WithLp.ofLp ξ ⬝ᵥ (mongeAmpereCofactor u.toAmbientFun z.1 *ᵥ WithLp.ofLp ξ)| :=
+        calc WithLp.ofLp ξ ⬝ᵥ (mongeAmpereCofactor u.toAmbientFun z.val *ᵥ WithLp.ofLp ξ)
+            ≤ |WithLp.ofLp ξ ⬝ᵥ (mongeAmpereCofactor u.toAmbientFun z.val *ᵥ WithLp.ofLp ξ)| :=
               le_abs_self _
           _ ≤ Lam_U * ‖ξ‖ * ‖ξ‖ := h1
           _ = Lam_U * ‖ξ‖ ^ 2 := by ring
-    have hmem : (⟨x, hx⟩ : closure Ω) ∈ closure {z : closure Ω | z.1 ∈ Ω} := by
+    have hmem : (⟨x, hx⟩ : closure Ω) ∈ closure {z : closure Ω | z.val ∈ Ω} := by
       rw [hdense.closure_eq]; exact mem_univ _
     exact (closure_minimal hsub hcl hmem : q ⟨x, hx⟩ ≤ Lam_U * ‖ξ‖ ^ 2)
   · have h1 := adjugate_entry_abs_le (M := ‖u‖)
@@ -849,19 +723,6 @@ private lemma eq_of_toAmbientFun_add {m k : ℕ} {α : ℝ≥0}
       DomainCkHolderSpace.toFun_eq_coe, DomainCkHolderSpace.toFun_eq_coe,
       DomainCkHolderSpace.toFun_eq_coe, DomainCkHolderSpace.coe_add, Pi.add_apply]
 
-private lemma eq_of_toAmbientFun_sub {m k : ℕ} {α : ℝ≥0}
-    {Ω : Set (Euc m)} (hΩ_open : IsOpen Ω)
-    (u v : DomainCkHolderSpace k α ⟨Ω, hΩ_open⟩ ℝ) {x : Euc m} (hx : x ∈ Ω) :
-    (u - v).toAmbientFun =ᶠ[𝓝 x] fun y ↦ u.toAmbientFun y - v.toAmbientFun y :=
-  Filter.eventually_of_mem (hΩ_open.mem_nhds hx) fun y hy ↦ by
-    have hcl : y ∈ closure Ω := subset_closure hy
-    change (u - v).toAmbientFun y = u.toAmbientFun y - v.toAmbientFun y
-    rw [(u - v).toAmbientFun_of_mem hcl, u.toAmbientFun_of_mem hcl, v.toAmbientFun_of_mem hcl,
-      DomainCkHolderSpace.toFun_eq_coe, DomainCkHolderSpace.toFun_eq_coe,
-      DomainCkHolderSpace.toFun_eq_coe, sub_eq_add_neg, ← neg_one_smul ℝ v,
-      DomainCkHolderSpace.coe_add, DomainCkHolderSpace.coe_smul]
-    simp [sub_eq_add_neg]
-
 private lemma mongeAmpereHessian_add_domainCk {m k : ℕ} (hk : 2 ≤ k) {α : ℝ≥0}
     {Ω : Set (Euc m)} (hΩ_open : IsOpen Ω)
     (u v : DomainCkHolderSpace k α ⟨Ω, hΩ_open⟩ ℝ) {x : Euc m} (hx : x ∈ Ω) :
@@ -1034,14 +895,14 @@ theorem exists_mongeAmpere_perturb_c4alpha {m : ℕ}
     ContinuousLinearEquiv.ofBijective_apply_symm_apply L _ _ y
   -- Step 3: Build the nonlinear remainder `rem : Z₀ → DomainCkHolderSpace 2 α`.
   let remRaw : Z₀ → Euc m → ℝ := fun v x ↦
-    mongeAmpereDet (u₀ + v.1).toAmbientFun x - mongeAmpereDet u₀.toAmbientFun x -
+    mongeAmpereDet (u₀ + v.val).toAmbientFun x - mongeAmpereDet u₀.toAmbientFun x -
       ∑ i : Fin (m + 1), ∑ j : Fin (m + 1),
-        mongeAmpereCofactor u₀.toAmbientFun x i j * mongeAmpereHessian v.1.toAmbientFun x i j
+        mongeAmpereCofactor u₀.toAmbientFun x i j * mongeAmpereHessian v.val.toAmbientFun x i j
   have hrem_exists : ∀ v : Z₀, ∃ f : DomainCkHolderSpace 2 α ⟨Ω, hΩ.isOpen⟩ ℝ,
       ∀ x (hx : x ∈ Ω), f ⟨x, subset_closure hx⟩ = remRaw v x := fun v ↦ by
-    have hHuv : ∀ i j, LocalCkHolder 2 α ‖u₀ + v.1‖₊ ‖u₀ + v.1‖₊
-        (fun x ↦ mongeAmpereHessian (u₀ + v.1).toAmbientFun x i j) Ω :=
-      fun i j ↦ localCkHolder_mongeAmpereHessian_entry hΩ.isOpen (u₀ + v.1) i j
+    have hHuv : ∀ i j, LocalCkHolder 2 α ‖u₀ + v.val‖₊ ‖u₀ + v.val‖₊
+        (fun x ↦ mongeAmpereHessian (u₀ + v.val).toAmbientFun x i j) Ω :=
+      fun i j ↦ localCkHolder_mongeAmpereHessian_entry hΩ.isOpen (u₀ + v.val) i j
     have hdet1 := (LocalCkHolder.matrixDet hΩ.isOpen hΩ.convex hΩ.isBounded hα1.le hHuv).congr
       hΩ.isOpen fun x _ ↦ (det_mongeAmpereHessian _ x).symm
     have hHu0 : ∀ i j, LocalCkHolder 2 α ‖u₀‖₊ ‖u₀‖₊
@@ -1053,7 +914,7 @@ theorem exists_mongeAmpere_perturb_c4alpha {m : ℕ}
       fun i _ ↦ LocalCkHolder.sum (s := (Finset.univ : Finset (Fin (m + 1)))) hΩ.isOpen fun j _ ↦
         (localCkHolder_mongeAmpereCofactor_entry hΩ.isOpen hΩ.convex hΩ.isBounded hα1.le
           (k := 2) u₀ i j).mul hΩ.isOpen hΩ.convex hΩ.isBounded hα1.le
-          (localCkHolder_mongeAmpereHessian_entry hΩ.isOpen v.1 i j)
+          (localCkHolder_mongeAmpereHessian_entry hΩ.isOpen v.val i j)
     have hloc := (hdet1.sub hΩ.isOpen hdet0).sub hΩ.isOpen hs_loc
     obtain ⟨f, hf_eq, _⟩ := exists_domainCkHolder_of_localCkHolder hΩ.isOpen hΩ.convex hα hloc
     exact ⟨f, hf_eq⟩
@@ -1061,24 +922,24 @@ theorem exists_mongeAmpere_perturb_c4alpha {m : ℕ}
   have hrem_mem : ∀ v : Z₀, ∀ x (hx : x ∈ Ω),
       rem v ⟨x, subset_closure hx⟩ = remRaw v x := fun v x hx ↦ (hrem_exists v).choose_spec x hx
   have hrem_zero : rem 0 = 0 := by
-    have hdense : Dense {z : closure Ω | z.1 ∈ Ω} := dense_open_in_closure Ω
+    have hdense : Dense {z : closure Ω | z.val ∈ Ω} := dense_open_in_closure Ω
     have hcont : Continuous (fun z : closure Ω ↦ rem 0 z) :=
       (continuousOn_iff_continuous_domRestrict.1 (rem 0).continuousOn_closure).congr fun z ↦ by
-        change (rem 0).toAmbientFun z.1 = rem 0 z
-        rw [(rem 0).toAmbientFun_of_mem z.2, DomainCkHolderSpace.toFun_eq_coe]
+        change (rem 0).toAmbientFun z.val = rem 0 z
+        rw [(rem 0).toAmbientFun_of_mem z.property, DomainCkHolderSpace.toFun_eq_coe]
     have hcl : IsClosed {z : closure Ω | rem 0 z = 0} := isClosed_eq hcont continuous_const
-    have hsub : {z : closure Ω | z.1 ∈ Ω} ⊆ {z : closure Ω | rem 0 z = 0} := fun z hz ↦ by
+    have hsub : {z : closure Ω | z.val ∈ Ω} ⊆ {z : closure Ω | rem 0 z = 0} := fun z hz ↦ by
       change rem 0 z = 0
       cases z with
       | mk x hx =>
         rw [hrem_mem 0 x hz]
         dsimp only [remRaw]
-        have hadd : (u₀ + (0 : Z₀).1) = u₀ := add_zero u₀
-        have hzero_hess : ∀ i j, mongeAmpereHessian (0 : Z₀).1.toAmbientFun x i j = 0 := by
+        have hadd : (u₀ + (0 : Z₀).val) = u₀ := add_zero u₀
+        have hzero_hess : ∀ i j, mongeAmpereHessian (0 : Z₀).val.toAmbientFun x i j = 0 := by
           intro i j
-          have hz_ev : (0 : Z₀).1.toAmbientFun =ᶠ[𝓝 x] (fun _ ↦ (0 : ℝ)) :=
+          have hz_ev : (0 : Z₀).val.toAmbientFun =ᶠ[𝓝 x] (fun _ ↦ (0 : ℝ)) :=
             Filter.eventually_of_mem (hΩ.isOpen.mem_nhds hz) fun y hy ↦ by
-              rw [(0 : Z₀).1.toAmbientFun_of_mem (subset_closure hy),
+              rw [(0 : Z₀).val.toAmbientFun_of_mem (subset_closure hy),
                 DomainCkHolderSpace.toFun_eq_coe]
               simp only [ZeroMemClass.coe_zero, DomainCkHolderSpace.coe_zero, Pi.zero_apply]
           rw [mongeAmpereHessian_apply, hz_ev.fderiv.fderiv_eq]; simp
@@ -1087,7 +948,8 @@ theorem exists_mongeAmpere_perturb_c4alpha {m : ℕ}
           rw [hzero_hess i j, mul_zero]
     refine DomainCkHolderSpace.ext fun z ↦ ?_
     rw [DomainCkHolderSpace.coe_zero, Pi.zero_apply]
-    have hmem : z ∈ closure {z : closure Ω | z.1 ∈ Ω} := by rw [hdense.closure_eq]; exact mem_univ z
+    have hmem : z ∈ closure {z : closure Ω | z.val ∈ Ω} := by
+        rw [hdense.closure_eq]; exact mem_univ z
     exact closure_minimal hsub hcl hmem
   -- Step 4: Lipschitz estimate `‖rem w - rem v‖ ≤ C_R * r * ‖w - v‖` on `closedBall 0 r` (`r ≤ 1`).
   let B_H : ℝ≥0 := max (‖u₀‖₊ + 1) 1
@@ -1101,28 +963,28 @@ theorem exists_mongeAmpere_perturb_c4alpha {m : ℕ}
       ∀ v w : Z₀, v ∈ closedBall (0 : Z₀) r → w ∈ closedBall (0 : Z₀) r →
         ‖rem w - rem v‖ ≤ C_R * r * ‖w - v‖ := by
     intro r hr0 hr1 v w hv hw
-    have hv_norm : ‖v.1‖ ≤ r := by simpa [mem_closedBall, dist_zero_right] using hv
-    have hw_norm : ‖w.1‖ ≤ r := by simpa [mem_closedBall, dist_zero_right] using hw
-    have hv_nn : ‖v.1‖₊ ≤ r.toNNReal := by
+    have hv_norm : ‖v.val‖ ≤ r := by simpa [mem_closedBall, dist_zero_right] using hv
+    have hw_norm : ‖w.val‖ ≤ r := by simpa [mem_closedBall, dist_zero_right] using hw
+    have hv_nn : ‖v.val‖₊ ≤ r.toNNReal := by
       rw [← NNReal.coe_le_coe, coe_nnNorm, Real.coe_toNNReal r hr0]; exact hv_norm
-    have hw_nn : ‖w.1‖₊ ≤ r.toNNReal := by
+    have hw_nn : ‖w.val‖₊ ≤ r.toNNReal := by
       rw [← NNReal.coe_le_coe, coe_nnNorm, Real.coe_toNNReal r hr0]; exact hw_norm
     have hrem_diff_eq : ∀ x ∈ Ω,
         (rem w - rem v).toAmbientFun x =
           ∑ σ : Equiv.Perm (Fin (m + 1)), ((Equiv.Perm.sign σ : ℤ) : ℝ) *
             ∑ k : Fin (m + 1), ∑ j ∈ Finset.univ.erase k,
-              (mongeAmpereHessian (w.1 - v.1).toAmbientFun x (σ k) k) *
-              (if j < k then mongeAmpereHessian w.1.toAmbientFun x (σ j) j
-               else mongeAmpereHessian v.1.toAmbientFun x (σ j) j) *
+              (mongeAmpereHessian (w.val - v.val).toAmbientFun x (σ k) k) *
+              (if j < k then mongeAmpereHessian w.val.toAmbientFun x (σ j) j
+               else mongeAmpereHessian v.val.toAmbientFun x (σ j) j) *
               ∏ i : Fin (m + 1),
                 (if i = k ∨ i = j then (1 : ℝ) else
                   if i < j then
                     (if i < k then
                       mongeAmpereHessian u₀.toAmbientFun x (σ i) i +
-                        mongeAmpereHessian w.1.toAmbientFun x (σ i) i
+                        mongeAmpereHessian w.val.toAmbientFun x (σ i) i
                      else
                       mongeAmpereHessian u₀.toAmbientFun x (σ i) i +
-                        mongeAmpereHessian v.1.toAmbientFun x (σ i) i)
+                        mongeAmpereHessian v.val.toAmbientFun x (σ i) i)
                    else mongeAmpereHessian u₀.toAmbientFun x (σ i) i) := by
       intro x hx
       have hsub_val : (rem w - rem v) ⟨x, subset_closure hx⟩ =
@@ -1136,50 +998,52 @@ theorem exists_mongeAmpere_perturb_c4alpha {m : ℕ}
       have hsym : (mongeAmpereHessian u₀.toAmbientFun x).IsSymm :=
         mongeAmpereHessian_isSymm
           ((u₀.contDiffOn.of_le (by norm_num)).contDiffAt (hΩ.isOpen.mem_nhds hx))
-      have hHw : mongeAmpereDet (u₀ + w.1).toAmbientFun x =
-          (mongeAmpereHessian u₀.toAmbientFun x + mongeAmpereHessian w.1.toAmbientFun x).det := by
+      have hHw : mongeAmpereDet (u₀ + w.val).toAmbientFun x =
+          (mongeAmpereHessian u₀.toAmbientFun x + mongeAmpereHessian w.val.toAmbientFun x).det := by
         rw [← det_mongeAmpereHessian,
-          mongeAmpereHessian_add_domainCk (by omega) hΩ.isOpen u₀ w.1 hx]
-      have hHv : mongeAmpereDet (u₀ + v.1).toAmbientFun x =
-          (mongeAmpereHessian u₀.toAmbientFun x + mongeAmpereHessian v.1.toAmbientFun x).det := by
+          mongeAmpereHessian_add_domainCk (by omega) hΩ.isOpen u₀ w.val hx]
+      have hHv : mongeAmpereDet (u₀ + v.val).toAmbientFun x =
+          (mongeAmpereHessian u₀.toAmbientFun x + mongeAmpereHessian v.val.toAmbientFun x).det := by
         rw [← det_mongeAmpereHessian,
-          mongeAmpereHessian_add_domainCk (by omega) hΩ.isOpen u₀ v.1 hx]
+          mongeAmpereHessian_add_domainCk (by omega) hΩ.isOpen u₀ v.val hx]
       have hlin_sub :
           (∑ i : Fin (m + 1), ∑ j : Fin (m + 1),
-            mongeAmpereCofactor u₀.toAmbientFun x i j * mongeAmpereHessian w.1.toAmbientFun x i j) -
+            mongeAmpereCofactor u₀.toAmbientFun x i j * mongeAmpereHessian w.val.toAmbientFun x i
+                j) -
           (∑ i : Fin (m + 1), ∑ j : Fin (m + 1),
-            mongeAmpereCofactor u₀.toAmbientFun x i j * mongeAmpereHessian v.1.toAmbientFun x i j) =
+            mongeAmpereCofactor u₀.toAmbientFun x i j * mongeAmpereHessian v.val.toAmbientFun x i
+                j) =
           ∑ i : Fin (m + 1), ∑ j : Fin (m + 1),
             (mongeAmpereHessian u₀.toAmbientFun x).adjugate i j *
-              (mongeAmpereHessian w.1.toAmbientFun x i j -
-                mongeAmpereHessian v.1.toAmbientFun x i j) := by
+              (mongeAmpereHessian w.val.toAmbientFun x i j -
+                mongeAmpereHessian v.val.toAmbientFun x i j) := by
         rw [← Finset.sum_sub_distrib]
         refine Finset.sum_congr rfl fun i _ ↦ ?_
         rw [← Finset.sum_sub_distrib]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
         rw [mongeAmpereCofactor_def, ← mul_sub]
       have hstep :
-          mongeAmpereDet (u₀ + w.1).toAmbientFun x - mongeAmpereDet u₀.toAmbientFun x -
+          mongeAmpereDet (u₀ + w.val).toAmbientFun x - mongeAmpereDet u₀.toAmbientFun x -
             ∑ i, ∑ j, mongeAmpereCofactor u₀.toAmbientFun x i j *
-              mongeAmpereHessian w.1.toAmbientFun x i j -
-          (mongeAmpereDet (u₀ + v.1).toAmbientFun x - mongeAmpereDet u₀.toAmbientFun x -
+              mongeAmpereHessian w.val.toAmbientFun x i j -
+          (mongeAmpereDet (u₀ + v.val).toAmbientFun x - mongeAmpereDet u₀.toAmbientFun x -
             ∑ i, ∑ j, mongeAmpereCofactor u₀.toAmbientFun x i j *
-              mongeAmpereHessian v.1.toAmbientFun x i j) =
-          (mongeAmpereHessian u₀.toAmbientFun x + mongeAmpereHessian w.1.toAmbientFun x).det -
-            (mongeAmpereHessian u₀.toAmbientFun x + mongeAmpereHessian v.1.toAmbientFun x).det -
+              mongeAmpereHessian v.val.toAmbientFun x i j) =
+          (mongeAmpereHessian u₀.toAmbientFun x + mongeAmpereHessian w.val.toAmbientFun x).det -
+            (mongeAmpereHessian u₀.toAmbientFun x + mongeAmpereHessian v.val.toAmbientFun x).det -
             ∑ i, ∑ j, (mongeAmpereHessian u₀.toAmbientFun x).adjugate i j *
-              (mongeAmpereHessian w.1.toAmbientFun x i j -
-                mongeAmpereHessian v.1.toAmbientFun x i j) := by
+              (mongeAmpereHessian w.val.toAmbientFun x i j -
+                mongeAmpereHessian v.val.toAmbientFun x i j) := by
         rw [hHw, hHv, ← hlin_sub]; ring
       rw [hstep, det_add_sub_add_sub_linear hsym
-        (mongeAmpereHessian v.1.toAmbientFun x) (mongeAmpereHessian w.1.toAmbientFun x)]
+        (mongeAmpereHessian v.val.toAmbientFun x) (mongeAmpereHessian w.val.toAmbientFun x)]
       refine Finset.sum_congr rfl fun σ _ ↦ ?_
       congr 1
       refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun j hj ↦ ?_
-      have hsub_ent : mongeAmpereHessian (w.1 - v.1).toAmbientFun x (σ k) k =
-          mongeAmpereHessian w.1.toAmbientFun x (σ k) k -
-            mongeAmpereHessian v.1.toAmbientFun x (σ k) k := by
-        rw [mongeAmpereHessian_sub_domainCk (by omega) hΩ.isOpen w.1 v.1 hx, Matrix.sub_apply]
+      have hsub_ent : mongeAmpereHessian (w.val - v.val).toAmbientFun x (σ k) k =
+          mongeAmpereHessian w.val.toAmbientFun x (σ k) k -
+            mongeAmpereHessian v.val.toAmbientFun x (σ k) k := by
+        rw [mongeAmpereHessian_sub_domainCk (by omega) hΩ.isOpen w.val v.val hx, Matrix.sub_apply]
       rw [hsub_ent]
       congr 1
       rw [← Finset.prod_filter_mul_prod_filter_not Finset.univ (fun i ↦ i = k ∨ i = j)]
@@ -1188,10 +1052,10 @@ theorem exists_mongeAmpere_perturb_c4alpha {m : ℕ}
             if i < j then
               (if i < k then
                 mongeAmpereHessian u₀.toAmbientFun x (σ i) i +
-                  mongeAmpereHessian w.1.toAmbientFun x (σ i) i
+                  mongeAmpereHessian w.val.toAmbientFun x (σ i) i
                else
                 mongeAmpereHessian u₀.toAmbientFun x (σ i) i +
-                  mongeAmpereHessian v.1.toAmbientFun x (σ i) i)
+                  mongeAmpereHessian v.val.toAmbientFun x (σ i) i)
             else mongeAmpereHessian u₀.toAmbientFun x (σ i) i) = 1 :=
         Finset.prod_eq_one fun i hi ↦ by
           have hmem := (Finset.mem_filter.1 hi).2
@@ -1207,47 +1071,47 @@ theorem exists_mongeAmpere_perturb_c4alpha {m : ℕ}
       have hne : ¬(i = k ∨ i = j) := not_or.2 ⟨hnk, hnj⟩
       simp only [hne, ↓reduceIte]
     let s_nn : ℝ≥0 := ‖w - v‖₊
-    have hs_eq : ‖w.1 - v.1‖₊ = s_nn := rfl
+    have hs_eq : ‖w.val - v.val‖₊ = s_nn := rfl
     have hterm_loc : ∀ (σ : Equiv.Perm (Fin (m + 1))) (k : Fin (m + 1))
         (j : Fin (m + 1)), j ∈ Finset.univ.erase k →
         LocalCkHolder 2 α ((s_nn * r.toNNReal) * q_term.1) ((s_nn * r.toNNReal) * q_term.2)
           (fun x ↦
-            mongeAmpereHessian (w.1 - v.1).toAmbientFun x (σ k) k *
-              (if j < k then mongeAmpereHessian w.1.toAmbientFun x (σ j) j
-               else mongeAmpereHessian v.1.toAmbientFun x (σ j) j) *
+            mongeAmpereHessian (w.val - v.val).toAmbientFun x (σ k) k *
+              (if j < k then mongeAmpereHessian w.val.toAmbientFun x (σ j) j
+               else mongeAmpereHessian v.val.toAmbientFun x (σ j) j) *
               ∏ i : Fin (m + 1),
                 (if i = k ∨ i = j then (1 : ℝ) else
                   if i < j then
                     (if i < k then
                       mongeAmpereHessian u₀.toAmbientFun x (σ i) i +
-                        mongeAmpereHessian w.1.toAmbientFun x (σ i) i
+                        mongeAmpereHessian w.val.toAmbientFun x (σ i) i
                      else
                       mongeAmpereHessian u₀.toAmbientFun x (σ i) i +
-                        mongeAmpereHessian v.1.toAmbientFun x (σ i) i)
+                        mongeAmpereHessian v.val.toAmbientFun x (σ i) i)
                    else mongeAmpereHessian u₀.toAmbientFun x (σ i) i)) Ω := by
       intro σ k j _
       have hf_loc : LocalCkHolder 2 α s_nn s_nn
-          (fun x ↦ mongeAmpereHessian (w.1 - v.1).toAmbientFun x (σ k) k) Ω :=
-        hs_eq ▸ localCkHolder_mongeAmpereHessian_entry hΩ.isOpen (w.1 - v.1) (σ k) k
+          (fun x ↦ mongeAmpereHessian (w.val - v.val).toAmbientFun x (σ k) k) Ω :=
+        hs_eq ▸ localCkHolder_mongeAmpereHessian_entry hΩ.isOpen (w.val - v.val) (σ k) k
       have hg_loc : LocalCkHolder 2 α r.toNNReal r.toNNReal
-          (fun x ↦ if j < k then mongeAmpereHessian w.1.toAmbientFun x (σ j) j
-            else mongeAmpereHessian v.1.toAmbientFun x (σ j) j) Ω := by
+          (fun x ↦ if j < k then mongeAmpereHessian w.val.toAmbientFun x (σ j) j
+            else mongeAmpereHessian v.val.toAmbientFun x (σ j) j) Ω := by
         by_cases hjk : j < k
         · simpa only [hjk, ↓reduceIte] using
-            (localCkHolder_mongeAmpereHessian_entry hΩ.isOpen w.1 (σ j) j).mono
+            (localCkHolder_mongeAmpereHessian_entry hΩ.isOpen w.val (σ j) j).mono
               Subset.rfl hw_nn hw_nn
         · simpa only [hjk, ↓reduceIte] using
-            (localCkHolder_mongeAmpereHessian_entry hΩ.isOpen v.1 (σ j) j).mono
+            (localCkHolder_mongeAmpereHessian_entry hΩ.isOpen v.val (σ j) j).mono
               Subset.rfl hv_nn hv_nn
       have hfactor : ∀ i : Fin (m + 1), LocalCkHolder 2 α B_H B_H
           (fun x ↦ if i = k ∨ i = j then (1 : ℝ) else
             if i < j then
               (if i < k then
                 mongeAmpereHessian u₀.toAmbientFun x (σ i) i +
-                  mongeAmpereHessian w.1.toAmbientFun x (σ i) i
+                  mongeAmpereHessian w.val.toAmbientFun x (σ i) i
                else
                 mongeAmpereHessian u₀.toAmbientFun x (σ i) i +
-                  mongeAmpereHessian v.1.toAmbientFun x (σ i) i)
+                  mongeAmpereHessian v.val.toAmbientFun x (σ i) i)
             else mongeAmpereHessian u₀.toAmbientFun x (σ i) i) Ω := fun i ↦ by
         by_cases hij : i = k ∨ i = j
         · simp only [hij, ↓reduceIte]
@@ -1258,17 +1122,17 @@ theorem exists_mongeAmpere_perturb_c4alpha {m : ℕ}
           · simp only [hlt, ↓reduceIte]
             by_cases hlk : i < k
             · simp only [hlk, ↓reduceIte]
-              have hw1 : ‖w.1‖₊ ≤ 1 := by
+              have hw1 : ‖w.val‖₊ ≤ 1 := by
                 rw [← NNReal.coe_le_coe, coe_nnNorm, NNReal.coe_one]; exact hw_norm.trans hr1
               exact ((localCkHolder_mongeAmpereHessian_entry hΩ.isOpen u₀ (σ i) i).add hΩ.isOpen
-                (localCkHolder_mongeAmpereHessian_entry hΩ.isOpen w.1 (σ i) i)).mono Subset.rfl
+                (localCkHolder_mongeAmpereHessian_entry hΩ.isOpen w.val (σ i) i)).mono Subset.rfl
                 ((add_le_add le_rfl hw1).trans (le_max_left _ _))
                 ((add_le_add le_rfl hw1).trans (le_max_left _ _))
             · simp only [hlk, ↓reduceIte]
-              have hv1 : ‖v.1‖₊ ≤ 1 := by
+              have hv1 : ‖v.val‖₊ ≤ 1 := by
                 rw [← NNReal.coe_le_coe, coe_nnNorm, NNReal.coe_one]; exact hv_norm.trans hr1
               exact ((localCkHolder_mongeAmpereHessian_entry hΩ.isOpen u₀ (σ i) i).add hΩ.isOpen
-                (localCkHolder_mongeAmpereHessian_entry hΩ.isOpen v.1 (σ i) i)).mono Subset.rfl
+                (localCkHolder_mongeAmpereHessian_entry hΩ.isOpen v.val (σ i) i)).mono Subset.rfl
                 ((add_le_add le_rfl hv1).trans (le_max_left _ _))
                 ((add_le_add le_rfl hv1).trans (le_max_left _ _))
           · simp only [hlt, ↓reduceIte]
@@ -1287,35 +1151,35 @@ theorem exists_mongeAmpere_perturb_c4alpha {m : ℕ}
             (((m + 1 : ℕ) : ℝ≥0) * (m : ℝ≥0) * ((s_nn * r.toNNReal) * q_term.2))
             (fun x ↦ ((Equiv.Perm.sign σ : ℤ) : ℝ) *
               ∑ k : Fin (m + 1), ∑ j ∈ Finset.univ.erase k,
-                mongeAmpereHessian (w.1 - v.1).toAmbientFun x (σ k) k *
-                  (if j < k then mongeAmpereHessian w.1.toAmbientFun x (σ j) j
-                   else mongeAmpereHessian v.1.toAmbientFun x (σ j) j) *
+                mongeAmpereHessian (w.val - v.val).toAmbientFun x (σ k) k *
+                  (if j < k then mongeAmpereHessian w.val.toAmbientFun x (σ j) j
+                   else mongeAmpereHessian v.val.toAmbientFun x (σ j) j) *
                   ∏ i : Fin (m + 1),
                     (if i = k ∨ i = j then (1 : ℝ) else
                       if i < j then
                         (if i < k then
                           mongeAmpereHessian u₀.toAmbientFun x (σ i) i +
-                            mongeAmpereHessian w.1.toAmbientFun x (σ i) i
+                            mongeAmpereHessian w.val.toAmbientFun x (σ i) i
                          else
                           mongeAmpereHessian u₀.toAmbientFun x (σ i) i +
-                            mongeAmpereHessian v.1.toAmbientFun x (σ i) i)
+                            mongeAmpereHessian v.val.toAmbientFun x (σ i) i)
                        else mongeAmpereHessian u₀.toAmbientFun x (σ i) i)) Ω := fun σ ↦ by
         have hk_sum : LocalCkHolder 2 α
             (∑ k : Fin (m + 1), ∑ _j ∈ Finset.univ.erase k, ((s_nn * r.toNNReal) * q_term.1))
             (∑ k : Fin (m + 1), ∑ _j ∈ Finset.univ.erase k, ((s_nn * r.toNNReal) * q_term.2))
             (fun x ↦ ∑ k : Fin (m + 1), ∑ j ∈ Finset.univ.erase k,
-              mongeAmpereHessian (w.1 - v.1).toAmbientFun x (σ k) k *
-                (if j < k then mongeAmpereHessian w.1.toAmbientFun x (σ j) j
-                 else mongeAmpereHessian v.1.toAmbientFun x (σ j) j) *
+              mongeAmpereHessian (w.val - v.val).toAmbientFun x (σ k) k *
+                (if j < k then mongeAmpereHessian w.val.toAmbientFun x (σ j) j
+                 else mongeAmpereHessian v.val.toAmbientFun x (σ j) j) *
                 ∏ i : Fin (m + 1),
                   (if i = k ∨ i = j then (1 : ℝ) else
                     if i < j then
                       (if i < k then
                         mongeAmpereHessian u₀.toAmbientFun x (σ i) i +
-                          mongeAmpereHessian w.1.toAmbientFun x (σ i) i
+                          mongeAmpereHessian w.val.toAmbientFun x (σ i) i
                        else
                         mongeAmpereHessian u₀.toAmbientFun x (σ i) i +
-                          mongeAmpereHessian v.1.toAmbientFun x (σ i) i)
+                          mongeAmpereHessian v.val.toAmbientFun x (σ i) i)
                      else mongeAmpereHessian u₀.toAmbientFun x (σ i) i)) Ω :=
           LocalCkHolder.sum Finset.univ hΩ.isOpen fun k _ ↦
             LocalCkHolder.sum (Finset.univ.erase k) hΩ.isOpen fun j hj ↦ hterm_loc σ k j hj
@@ -1397,68 +1261,70 @@ theorem exists_mongeAmpere_perturb_c4alpha {m : ℕ}
   have hcontr : ContractingWith (1 / 2 : ℝ≥0)
       (hmaps.restrict T (closedBall (0 : Z₀) r) (closedBall (0 : Z₀) r)) := by
     refine ⟨by norm_num, LipschitzWith.of_dist_le_mul fun x y ↦ ?_⟩
-    change dist (T x.1) (T y.1) ≤ ((1 / 2 : ℝ≥0) : ℝ) * dist x.1 y.1
+    change dist (T x.val) (T y.val) ≤ ((1 / 2 : ℝ≥0) : ℝ) * dist x.val y.val
     rw [dist_eq_norm, dist_eq_norm]
-    have hTdiff : T x.1 - T y.1 = Linv (rem x.1 - rem y.1) := by
+    have hTdiff : T x.val - T y.val = Linv (rem x.val - rem y.val) := by
       dsimp only [T]
       rw [← map_sub, sub_sub_sub_cancel_right]
     rw [hTdiff]
-    have hlip := hrem_lip hr_pos.le hr_le1 y.1 x.1 y.2 x.2
-    have hnorm_sym : ‖rem x.1 - rem y.1‖ ≤ C_R * r * ‖x.1 - y.1‖ := hlip
+    have hlip := hrem_lip hr_pos.le hr_le1 y.val x.val y.property x.property
+    have hnorm_sym : ‖rem x.val - rem y.val‖ ≤ C_R * r * ‖x.val - y.val‖ := hlip
     have hhalf : ((1 / 2 : ℝ≥0) : ℝ) = 1 / 2 := by norm_num
     rw [hhalf]
-    calc ‖Linv (rem x.1 - rem y.1)‖
-        ≤ ‖Linv‖ * ‖rem x.1 - rem y.1‖ := Linv.le_opNorm _
-      _ ≤ ‖Linv‖ * (C_R * r * ‖x.1 - y.1‖) := mul_le_mul_of_nonneg_left hnorm_sym (norm_nonneg _)
-      _ = (‖Linv‖ * C_R * r) * ‖x.1 - y.1‖ := by ring
-      _ ≤ (1 / 2) * ‖x.1 - y.1‖ := mul_le_mul_of_nonneg_right hr_contr (norm_nonneg _)
+    calc ‖Linv (rem x.val - rem y.val)‖
+        ≤ ‖Linv‖ * ‖rem x.val - rem y.val‖ := Linv.le_opNorm _
+      _ ≤ ‖Linv‖ * (C_R * r * ‖x.val - y.val‖) :=
+          mul_le_mul_of_nonneg_left hnorm_sym (norm_nonneg _)
+      _ = (‖Linv‖ * C_R * r) * ‖x.val - y.val‖ := by ring
+      _ ≤ (1 / 2) * ‖x.val - y.val‖ := mul_le_mul_of_nonneg_right hr_contr (norm_nonneg _)
   obtain ⟨v, hv_ball, hv_fix, -, -⟩ := hcontr.exists_fixedPoint'
     (isClosed_closedBall.isComplete) hmaps (mem_closedBall_self hr_pos.le) (edist_ne_top _ _)
-  have hv_norm : ‖v.1‖ ≤ r := by simpa [mem_closedBall, dist_zero_right] using hv_ball
+  have hv_norm : ‖v.val‖ ≤ r := by simpa [mem_closedBall, dist_zero_right] using hv_ball
   have hLv : L v = rem v - (g - g₀) := by
     have hfix : Linv (rem v - (g - g₀)) = v := hv_fix
     calc L v = L (Linv (rem v - (g - g₀))) := by rw [hfix]
       _ = rem v - (g - g₀) := hL_Linv _
-  refine ⟨u₀ + v.1, ?_, fun x hx ↦ ?_, fun x hx ↦ ?_⟩
+  refine ⟨u₀ + v.val, ?_, fun x hx ↦ ?_, fun x hx ↦ ?_⟩
   · -- Convexity via `convexOn_of_fderiv_fderiv_nonneg` since `‖v.1‖ ≤ r ≤ lam_H / 2`.
     refine convexOn_of_fderiv_fderiv_nonneg hΩ.isOpen hΩ.convex
-      ((u₀ + v.1).contDiffOn.of_le (by norm_num)) fun x hx ξ ↦ ?_
-    have hhess_sum := mongeAmpereHessian_add_domainCk (by omega) hΩ.isOpen u₀ v.1 hx
-    have hq_u : fderiv ℝ (fderiv ℝ (u₀ + v.1).toAmbientFun) x ξ ξ =
-        (mongeAmpereHessian (u₀ + v.1).toAmbientFun x).toQuadraticForm' ξ := by
+      ((u₀ + v.val).contDiffOn.of_le (by norm_num)) fun x hx ξ ↦ ?_
+    have hhess_sum := mongeAmpereHessian_add_domainCk (by omega) hΩ.isOpen u₀ v.val hx
+    have hq_u : fderiv ℝ (fderiv ℝ (u₀ + v.val).toAmbientFun) x ξ ξ =
+        (mongeAmpereHessian (u₀ + v.val).toAmbientFun x).toQuadraticForm' ξ := by
       rw [Matrix.toQuadraticForm'_apply, dotProduct_mongeAmpereHessian_mulVec]
-    have hq_v : fderiv ℝ (fderiv ℝ v.1.toAmbientFun) x ξ ξ =
-        (mongeAmpereHessian v.1.toAmbientFun x).toQuadraticForm' ξ := by
+    have hq_v : fderiv ℝ (fderiv ℝ v.val.toAmbientFun) x ξ ξ =
+        (mongeAmpereHessian v.val.toAmbientFun x).toQuadraticForm' ξ := by
       rw [Matrix.toQuadraticForm'_apply, dotProduct_mongeAmpereHessian_mulVec]
-    have hsplit : fderiv ℝ (fderiv ℝ (u₀ + v.1).toAmbientFun) x ξ ξ =
+    have hsplit : fderiv ℝ (fderiv ℝ (u₀ + v.val).toAmbientFun) x ξ ξ =
         (mongeAmpereHessian u₀.toAmbientFun x).toQuadraticForm' ξ +
-          fderiv ℝ (fderiv ℝ v.1.toAmbientFun) x ξ ξ := by
+          fderiv ℝ (fderiv ℝ v.val.toAmbientFun) x ξ ξ := by
       rw [hq_u, hhess_sum, hq_v]
       simp only [Matrix.toQuadraticForm'_apply, Matrix.add_mulVec, dotProduct_add]
     have hlow0 : lam_H * ‖ξ‖ ^ 2 ≤ (mongeAmpereHessian u₀.toAmbientFun x).toQuadraticForm' ξ :=
       ((uniformlyEllipticOn_iff.1 hell_H).2.2 hx).1 ξ
-    have hv_abs : |fderiv ℝ (fderiv ℝ v.1.toAmbientFun) x ξ ξ| ≤ r * ‖ξ‖ ^ 2 := by
-      have h2 : fderiv ℝ (fderiv ℝ v.1.toAmbientFun) x ξ ξ =
-          iteratedFDeriv ℝ 2 v.1.toAmbientFun x ![ξ, ξ] := by
+    have hv_abs : |fderiv ℝ (fderiv ℝ v.val.toAmbientFun) x ξ ξ| ≤ r * ‖ξ‖ ^ 2 := by
+      have h2 : fderiv ℝ (fderiv ℝ v.val.toAmbientFun) x ξ ξ =
+          iteratedFDeriv ℝ 2 v.val.toAmbientFun x ![ξ, ξ] := by
         simp [iteratedFDeriv_two_apply]
       rw [h2, ← Real.norm_eq_abs]
-      calc ‖iteratedFDeriv ℝ 2 v.1.toAmbientFun x ![ξ, ξ]‖
-          ≤ ‖iteratedFDeriv ℝ 2 v.1.toAmbientFun x‖ * ∏ i : Fin 2, ‖(![ξ, ξ] : Fin 2 → Euc m) i‖ :=
-            (iteratedFDeriv ℝ 2 v.1.toAmbientFun x).le_opNorm _
-        _ = ‖iteratedFDeriv ℝ 2 v.1.toAmbientFun x‖ * ‖ξ‖ ^ 2 := by
+      calc ‖iteratedFDeriv ℝ 2 v.val.toAmbientFun x ![ξ, ξ]‖
+          ≤ ‖iteratedFDeriv ℝ 2 v.val.toAmbientFun x‖ * ∏ i : Fin 2, ‖(![ξ, ξ] : Fin 2 →
+              Euc m) i‖ :=
+            (iteratedFDeriv ℝ 2 v.val.toAmbientFun x).le_opNorm _
+        _ = ‖iteratedFDeriv ℝ 2 v.val.toAmbientFun x‖ * ‖ξ‖ ^ 2 := by
             simp [Fin.prod_univ_two, sq]
-        _ ≤ ‖v.1‖ * ‖ξ‖ ^ 2 := mul_le_mul_of_nonneg_right
-            (v.1.norm_iteratedFDeriv_apply_le (i := 2) (by omega) hx) (sq_nonneg _)
+        _ ≤ ‖v.val‖ * ‖ξ‖ ^ 2 := mul_le_mul_of_nonneg_right
+            (v.val.norm_iteratedFDeriv_apply_le (i := 2) (by omega) hx) (sq_nonneg _)
         _ ≤ r * ‖ξ‖ ^ 2 := mul_le_mul_of_nonneg_right hv_norm (sq_nonneg _)
-    have hneg_v : -(r * ‖ξ‖ ^ 2) ≤ fderiv ℝ (fderiv ℝ v.1.toAmbientFun) x ξ ξ :=
+    have hneg_v : -(r * ‖ξ‖ ^ 2) ≤ fderiv ℝ (fderiv ℝ v.val.toAmbientFun) x ξ ξ :=
       (neg_le_neg (le_trans (neg_le_abs _) hv_abs)).trans (by simp [neg_neg])
     rw [hsplit]
     have hdiff_nn : 0 ≤ (lam_H - r) * ‖ξ‖ ^ 2 :=
       mul_nonneg (by linarith) (sq_nonneg _)
     linarith
   · -- Boundary condition: `v ∈ zeroBoundarySubmodule`.
-    have hv0 : v.1 ⟨x, frontier_subset_closure hx⟩ = 0 :=
-      (DomainCkHolderSpace.mem_zeroBoundarySubmodule_iff.1 v.2) x hx
+    have hv0 : v.val ⟨x, frontier_subset_closure hx⟩ = 0 :=
+      (DomainCkHolderSpace.mem_zeroBoundarySubmodule_iff.1 v.property) x hx
     simp only [DomainCkHolderSpace.coe_add, Pi.add_apply, hv0, add_zero]
   · -- PDE verification: `L v = rem v - (g - g₀)` gives `mongeAmpereDet (u₀ + v.1) x = g x`.
     have hpt := congrArg (fun f : DomainCkHolderSpace 2 α ⟨Ω, hΩ.isOpen⟩ ℝ ↦
@@ -1466,9 +1332,10 @@ theorem exists_mongeAmpere_perturb_c4alpha {m : ℕ}
     have hL_pt : L v ⟨x, subset_closure hx⟩ =
         -∑ i : Fin (m + 1), ∑ j : Fin (m + 1),
           mongeAmpereCofactor u₀.toAmbientFun x i j *
-            mongeAmpereHessian v.1.toAmbientFun x i j := by
+            mongeAmpereHessian v.val.toAmbientFun x i j := by
       dsimp only [L]
-      rw [principalNonDivZeroCLM4_apply, principalNonDivCLM4_apply_mem hΩ hα hα1.le E ha_reg v.1 hx]
+      rw [principalNonDivZeroCLM4_apply, principalNonDivCLM4_apply_mem hΩ hα hα1.le E ha_reg v.val
+          hx]
       congr 1
       refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
       rw [cofactorCoeffs_a_eq_cofactor hΩ.isOpen u₂₀ hlam_U hell_U' hx, hu20_cof x hx,

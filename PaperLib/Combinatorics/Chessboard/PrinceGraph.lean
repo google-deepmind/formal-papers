@@ -34,6 +34,11 @@ to connectedness and Hamiltonicity. Proved under standard Lean axioms.
   `parity_eq_of_walk_princeGraph_even`, `parity_eq_of_reachable_princeGraph_even`,
   `not_connected_princeGraph_of_even`, `not_isHamiltonian_princeGraph_of_even`,
   `isHamiltonian_princeGraph_rectBoard_iff_of_even`.
+
+## References
+
+* Lorenzo Mella, *A solution to the 7-prince's tour problem*, arXiv:2307.16868 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -180,7 +185,7 @@ lemma princeAdj_comm {k : ℕ} {u v : ℤ × ℤ} : princeAdj k u v ↔ princeAd
 
 /-- The $(a, b)$-leaper simple graph on a board $B \subseteq \mathbb{Z} \times \mathbb{Z}$. -/
 def leaperGraph (a b : ℕ) (B : Set (ℤ × ℤ)) : SimpleGraph B where
-  Adj u v := leaperAdj a b u.1 v.1
+  Adj u v := leaperAdj a b u.val v.val
   symm := ⟨fun _ _ h ↦ leaperAdj_symm h⟩
   loopless := ⟨fun _ h ↦ leaperAdj_irrefl a b _ h⟩
 
@@ -189,41 +194,41 @@ def knightGraph (B : Set (ℤ × ℤ)) : SimpleGraph B := leaperGraph 1 2 B
 
 /-- The generalized $k$-knight simple graph on $B \subseteq \mathbb{Z} \times \mathbb{Z}$. -/
 def genKnightGraph (k : ℕ) (B : Set (ℤ × ℤ)) : SimpleGraph B where
-  Adj u v := genKnightAdj k u.1 v.1
+  Adj u v := genKnightAdj k u.val v.val
   symm := ⟨fun _ _ h ↦ genKnightAdj_symm h⟩
   loopless := ⟨fun _ h ↦ genKnightAdj_irrefl k _ h⟩
 
 /-- The $k$-prince simple graph on $B \subseteq \mathbb{Z} \times \mathbb{Z}$. -/
 def princeGraph (k : ℕ) (B : Set (ℤ × ℤ)) : SimpleGraph B where
-  Adj u v := princeAdj k u.1 v.1
+  Adj u v := princeAdj k u.val v.val
   symm := ⟨fun _ _ h ↦ princeAdj_symm h⟩
   loopless := ⟨fun _ h ↦ princeAdj_irrefl k _ h⟩
 
 lemma leaperGraph_def (a b : ℕ) (B : Set (ℤ × ℤ)) : leaperGraph a b B =
-    { Adj := fun u v ↦ leaperAdj a b u.1 v.1, symm := ⟨fun _ _ h ↦ leaperAdj_symm h⟩,
+    { Adj := fun u v ↦ leaperAdj a b u.val v.val, symm := ⟨fun _ _ h ↦ leaperAdj_symm h⟩,
       loopless := ⟨fun _ h ↦ leaperAdj_irrefl a b _ h⟩ } := by rfl
 
 lemma knightGraph_def (B : Set (ℤ × ℤ)) : knightGraph B = leaperGraph 1 2 B := by rfl
 
 lemma genKnightGraph_def (k : ℕ) (B : Set (ℤ × ℤ)) : genKnightGraph k B =
-    { Adj := fun u v ↦ genKnightAdj k u.1 v.1, symm := ⟨fun _ _ h ↦ genKnightAdj_symm h⟩,
+    { Adj := fun u v ↦ genKnightAdj k u.val v.val, symm := ⟨fun _ _ h ↦ genKnightAdj_symm h⟩,
       loopless := ⟨fun _ h ↦ genKnightAdj_irrefl k _ h⟩ } := by rfl
 
 lemma princeGraph_def (k : ℕ) (B : Set (ℤ × ℤ)) : princeGraph k B =
-    { Adj := fun u v ↦ princeAdj k u.1 v.1, symm := ⟨fun _ _ h ↦ princeAdj_symm h⟩,
+    { Adj := fun u v ↦ princeAdj k u.val v.val, symm := ⟨fun _ _ h ↦ princeAdj_symm h⟩,
       loopless := ⟨fun _ h ↦ princeAdj_irrefl k _ h⟩ } := by rfl
 
 @[simp, grind =] lemma leaperGraph_adj {a b : ℕ} {B : Set (ℤ × ℤ)} {u v : B} :
-    (leaperGraph a b B).Adj u v ↔ leaperAdj a b u.1 v.1 := by rfl
+    (leaperGraph a b B).Adj u v ↔ leaperAdj a b u.val v.val := by rfl
 
 @[simp, grind =] lemma knightGraph_adj {B : Set (ℤ × ℤ)} {u v : B} :
-    (knightGraph B).Adj u v ↔ knightAdj u.1 v.1 := by rfl
+    (knightGraph B).Adj u v ↔ knightAdj u.val v.val := by rfl
 
 @[simp, grind =] lemma genKnightGraph_adj {k : ℕ} {B : Set (ℤ × ℤ)} {u v : B} :
-    (genKnightGraph k B).Adj u v ↔ genKnightAdj k u.1 v.1 := by rfl
+    (genKnightGraph k B).Adj u v ↔ genKnightAdj k u.val v.val := by rfl
 
 @[simp, grind =] lemma princeGraph_adj {k : ℕ} {B : Set (ℤ × ℤ)} {u v : B} :
-    (princeGraph k B).Adj u v ↔ princeAdj k u.1 v.1 := by rfl
+    (princeGraph k B).Adj u v ↔ princeAdj k u.val v.val := by rfl
 
 /-- Decidability of adjacency in `Combinatorics.Chessboard.leaperGraph`. -/
 instance instDecidableRelLeaperGraphAdj (a b : ℕ) (B : Set (ℤ × ℤ)) :
@@ -298,9 +303,9 @@ theorem princeGraph_one_eq_rookGraph_inf_kingGraph (B : Set (ℤ × ℤ)) :
     princeAdj_one_iff, rookAdj_def, kingAdj_def]
   constructor
   · rintro (⟨h1, h2⟩ | ⟨h1, h2⟩)
-    · have hne : u.1 ≠ v.1 := fun h ↦ by simp [h] at h1
+    · have hne : u.val ≠ v.val := fun h ↦ by simp [h] at h1
       exact ⟨⟨hne, Or.inr h2⟩, hne, by rw [h1], by simp [h2]⟩
-    · have hne : u.1 ≠ v.1 := fun h ↦ by simp [h] at h2
+    · have hne : u.val ≠ v.val := fun h ↦ by simp [h] at h2
       exact ⟨⟨hne, Or.inl h1⟩, hne, by simp [h1], by rw [h2]⟩
   · rintro ⟨⟨hne, h1 | h2⟩, ⟨_, ha1, ha2⟩⟩
     · right; refine ⟨h1, ?_⟩
@@ -316,13 +321,13 @@ def princeGraphOneIsoRectGrid (m n : ℕ) :
   map_rel_iff' {u v} := by
     rw [Combinatorics.Grid.rectGridGraph_adj, Combinatorics.Grid.rectGridDist_def,
       princeGraph_adj, princeAdj_iff_of_pos Nat.one_pos]
-    have hu := mem_rectBoard_iff.mp u.2; have hv := mem_rectBoard_iff.mp v.2
+    have hu := mem_rectBoard_iff.mp u.property; have hv := mem_rectBoard_iff.mp v.property
     simp only [rectBoardEquivFin_apply]
     constructor <;> intro h <;> zify at * <;>
-      · rw [Int.toNat_of_nonneg (show 0 ≤ u.1.1 - 1 by omega),
-          Int.toNat_of_nonneg (show 0 ≤ v.1.1 - 1 by omega),
-          Int.toNat_of_nonneg (show 0 ≤ u.1.2 - 1 by omega),
-          Int.toNat_of_nonneg (show 0 ≤ v.1.2 - 1 by omega)] at *
+      · rw [Int.toNat_of_nonneg (show 0 ≤ u.val.1 - 1 by omega),
+          Int.toNat_of_nonneg (show 0 ≤ v.val.1 - 1 by omega),
+          Int.toNat_of_nonneg (show 0 ≤ u.val.2 - 1 by omega),
+          Int.toNat_of_nonneg (show 0 ≤ v.val.2 - 1 by omega)] at *
         simpa [sub_sub_sub_cancel_right] using h
 
 lemma princeGraphOneIsoRectGrid_def (m n : ℕ) :
@@ -335,25 +340,25 @@ lemma princeGraphOneIsoRectGrid_def (m n : ℕ) :
     ((princeGraphOneIsoRectGrid m n).symm w : ℤ × ℤ) = ((w.1 : ℤ) + 1, (w.2 : ℤ) + 1) := by rfl
 
 private def boardTranslateEquiv (B : Set (ℤ × ℤ)) (u v : ℤ) : B ≃ ↑((u, v) +ᵥ B) where
-  toFun w := ⟨(u, v) +ᵥ w.1, Set.vadd_mem_vadd_set w.2⟩
-  invFun z := ⟨(z.1.1 - u, z.1.2 - v), by
-    obtain ⟨w, hw, hzw⟩ := Set.mem_vadd_set.mp z.2
+  toFun w := ⟨(u, v) +ᵥ w.val, Set.vadd_mem_vadd_set w.property⟩
+  invFun z := ⟨(z.val.1 - u, z.val.2 - v), by
+    obtain ⟨w, hw, hzw⟩ := Set.mem_vadd_set.mp z.property
     have h1 := congr_arg Prod.fst hzw; have h2 := congr_arg Prod.snd hzw
     dsimp [vadd_eq_add] at h1 h2; convert hw using 1; ext <;> omega⟩
   left_inv w := by ext <;> dsimp [vadd_eq_add] <;> omega
   right_inv z := by ext <;> dsimp [vadd_eq_add] <;> omega
 
 private def boardSwapEquiv (B : Set (ℤ × ℤ)) : B ≃ ↑(Prod.swap '' B) where
-  toFun w := ⟨Prod.swap w.1, Set.mem_image_of_mem Prod.swap w.2⟩
-  invFun z := ⟨Prod.swap z.1, by obtain ⟨w, hw, hzw⟩ := z.2; rwa [← hzw, Prod.swap_swap]⟩
-  left_inv w := Subtype.ext (Prod.swap_swap w.1)
-  right_inv z := Subtype.ext (Prod.swap_swap z.1)
+  toFun w := ⟨Prod.swap w.val, Set.mem_image_of_mem Prod.swap w.property⟩
+  invFun z := ⟨Prod.swap z.val, by obtain ⟨w, hw, hzw⟩ := z.property; rwa [← hzw, Prod.swap_swap]⟩
+  left_inv w := Subtype.ext (Prod.swap_swap w.val)
+  right_inv z := Subtype.ext (Prod.swap_swap z.val)
 
 private def boardNegEquiv (B : Set (ℤ × ℤ)) : B ≃ ↑(-B) where
-  toFun w := ⟨-w.1, Set.neg_mem_neg.mpr w.2⟩
-  invFun z := ⟨-z.1, Set.mem_neg.mp z.2⟩
-  left_inv w := Subtype.ext (neg_neg w.1)
-  right_inv z := Subtype.ext (neg_neg z.1)
+  toFun w := ⟨-w.val, Set.neg_mem_neg.mpr w.property⟩
+  invFun z := ⟨-z.val, Set.mem_neg.mp z.property⟩
+  left_inv w := Subtype.ext (neg_neg w.val)
+  right_inv z := Subtype.ext (neg_neg z.val)
 
 /-- Translation by $(u, v)$ induces `princeGraph k B ≃g princeGraph k ((u, v) +ᵥ B)`. -/
 def princeGraphTranslateIso (k : ℕ) (B : Set (ℤ × ℤ)) (u v : ℤ) :
@@ -367,11 +372,12 @@ def princeGraphTranslateIso (k : ℕ) (B : Set (ℤ × ℤ)) (u v : ℤ) :
       fun ⟨hne, h⟩ ↦ ⟨fun _ ↦ hne (by omega), h⟩⟩
 
 @[simp, grind =] lemma princeGraphTranslateIso_apply (k : ℕ) (B : Set (ℤ × ℤ)) (u v : ℤ)
-    (w : B) : (princeGraphTranslateIso k B u v w : ℤ × ℤ) = (u + w.1.1, v + w.1.2) := by rfl
+    (w : B) :
+    (princeGraphTranslateIso k B u v w : ℤ × ℤ) = (u + w.val.1, v + w.val.2) := by rfl
 
 @[simp, grind =] lemma princeGraphTranslateIso_symm_apply (k : ℕ) (B : Set (ℤ × ℤ)) (u v : ℤ)
     (z : ↑((u, v) +ᵥ B)) :
-    ((princeGraphTranslateIso k B u v).symm z : ℤ × ℤ) = (z.1.1 - u, z.1.2 - v) := by rfl
+    ((princeGraphTranslateIso k B u v).symm z : ℤ × ℤ) = (z.val.1 - u, z.val.2 - v) := by rfl
 
 /-- Coordinate swap induces `princeGraph k B ≃g princeGraph k (Prod.swap '' B)`. -/
 def princeGraphSwapIso (k : ℕ) (B : Set (ℤ × ℤ)) :
@@ -383,10 +389,11 @@ def princeGraphSwapIso (k : ℕ) (B : Set (ℤ × ℤ)) :
       add_comm]; tauto
 
 @[simp, grind =] lemma princeGraphSwapIso_apply (k : ℕ) (B : Set (ℤ × ℤ)) (w : B) :
-    (princeGraphSwapIso k B w : ℤ × ℤ) = Prod.swap w.1 := by rfl
+    (princeGraphSwapIso k B w : ℤ × ℤ) = Prod.swap w.val := by rfl
 
 @[simp, grind =] lemma princeGraphSwapIso_symm_apply (k : ℕ) (B : Set (ℤ × ℤ))
-    (z : ↑(Prod.swap '' B)) : ((princeGraphSwapIso k B).symm z : ℤ × ℤ) = Prod.swap z.1 := by rfl
+    (z : ↑(Prod.swap '' B)) :
+    ((princeGraphSwapIso k B).symm z : ℤ × ℤ) = Prod.swap z.val := by rfl
 
 /-- Central inversion induces `princeGraph k B ≃g princeGraph k (-B)`. -/
 def princeGraphNegIso (k : ℕ) (B : Set (ℤ × ℤ)) : princeGraph k B ≃g princeGraph k (-B) where
@@ -397,10 +404,10 @@ def princeGraphNegIso (k : ℕ) (B : Set (ℤ × ℤ)) : princeGraph k B ≃g pr
       abs_sub_comm, ne_eq, Prod.ext_iff, neg_inj]
 
 @[simp, grind =] lemma princeGraphNegIso_apply (k : ℕ) (B : Set (ℤ × ℤ)) (w : B) :
-    (princeGraphNegIso k B w : ℤ × ℤ) = -w.1 := by rfl
+    (princeGraphNegIso k B w : ℤ × ℤ) = -w.val := by rfl
 
 @[simp, grind =] lemma princeGraphNegIso_symm_apply (k : ℕ) (B : Set (ℤ × ℤ)) (z : ↑(-B)) :
-    ((princeGraphNegIso k B).symm z : ℤ × ℤ) = -z.1 := by rfl
+    ((princeGraphNegIso k B).symm z : ℤ × ℤ) = -z.val := by rfl
 
 /-- Translation by $(u, v)$ induces `leaperGraph a b B ≃g leaperGraph a b ((u, v) +ᵥ B)`. -/
 def leaperGraphTranslateIso (a b : ℕ) (B : Set (ℤ × ℤ)) (u v : ℤ) :
@@ -414,11 +421,12 @@ def leaperGraphTranslateIso (a b : ℕ) (B : Set (ℤ × ℤ)) (u v : ℤ) :
       fun ⟨hne, h⟩ ↦ ⟨fun _ ↦ hne (by omega), h⟩⟩
 
 @[simp, grind =] lemma leaperGraphTranslateIso_apply (a b : ℕ) (B : Set (ℤ × ℤ)) (u v : ℤ)
-    (w : B) : (leaperGraphTranslateIso a b B u v w : ℤ × ℤ) = (u + w.1.1, v + w.1.2) := by rfl
+    (w : B) :
+    (leaperGraphTranslateIso a b B u v w : ℤ × ℤ) = (u + w.val.1, v + w.val.2) := by rfl
 
 @[simp, grind =] lemma leaperGraphTranslateIso_symm_apply (a b : ℕ) (B : Set (ℤ × ℤ)) (u v : ℤ)
     (z : ↑((u, v) +ᵥ B)) :
-    ((leaperGraphTranslateIso a b B u v).symm z : ℤ × ℤ) = (z.1.1 - u, z.1.2 - v) := by rfl
+    ((leaperGraphTranslateIso a b B u v).symm z : ℤ × ℤ) = (z.val.1 - u, z.val.2 - v) := by rfl
 
 /-- Coordinate swap induces `leaperGraph a b B ≃g leaperGraph a b (Prod.swap '' B)`. -/
 def leaperGraphSwapIso (a b : ℕ) (B : Set (ℤ × ℤ)) :
@@ -430,11 +438,11 @@ def leaperGraphSwapIso (a b : ℕ) (B : Set (ℤ × ℤ)) :
     tauto
 
 @[simp, grind =] lemma leaperGraphSwapIso_apply (a b : ℕ) (B : Set (ℤ × ℤ)) (w : B) :
-    (leaperGraphSwapIso a b B w : ℤ × ℤ) = Prod.swap w.1 := by rfl
+    (leaperGraphSwapIso a b B w : ℤ × ℤ) = Prod.swap w.val := by rfl
 
 @[simp, grind =] lemma leaperGraphSwapIso_symm_apply (a b : ℕ) (B : Set (ℤ × ℤ))
     (z : ↑(Prod.swap '' B)) :
-    ((leaperGraphSwapIso a b B).symm z : ℤ × ℤ) = Prod.swap z.1 := by rfl
+    ((leaperGraphSwapIso a b B).symm z : ℤ × ℤ) = Prod.swap z.val := by rfl
 
 /-- Central inversion induces `leaperGraph a b B ≃g leaperGraph a b (-B)`. -/
 def leaperGraphNegIso (a b : ℕ) (B : Set (ℤ × ℤ)) :
@@ -446,10 +454,10 @@ def leaperGraphNegIso (a b : ℕ) (B : Set (ℤ × ℤ)) :
       abs_sub_comm, ne_eq, Prod.ext_iff, neg_inj]
 
 @[simp, grind =] lemma leaperGraphNegIso_apply (a b : ℕ) (B : Set (ℤ × ℤ)) (w : B) :
-    (leaperGraphNegIso a b B w : ℤ × ℤ) = -w.1 := by rfl
+    (leaperGraphNegIso a b B w : ℤ × ℤ) = -w.val := by rfl
 
 @[simp, grind =] lemma leaperGraphNegIso_symm_apply (a b : ℕ) (B : Set (ℤ × ℤ)) (z : ↑(-B)) :
-    ((leaperGraphNegIso a b B).symm z : ℤ × ℤ) = -z.1 := by rfl
+    ((leaperGraphNegIso a b B).symm z : ℤ × ℤ) = -z.val := by rfl
 
 end InclusionsAndBridges
 
@@ -494,15 +502,15 @@ lemma boardParity_ne_of_princeAdj_odd {k : ℕ} (hk : Odd k) {u v : ℤ × ℤ} 
 /-- Canonical proper $2$-coloring of `princeGraph k B` for odd $k$ via checkerboard parity. -/
 def princeGraphColoring {k : ℕ} (hk : Odd k) (B : Set (ℤ × ℤ)) :
     (princeGraph k B).Coloring (Fin 2) :=
-  SimpleGraph.Coloring.mk (fun u ↦ boardParity u.1)
+  SimpleGraph.Coloring.mk (fun u ↦ boardParity u.val)
     fun h ↦ boardParity_ne_of_princeAdj_odd hk (princeGraph_adj.mp h)
 
 lemma princeGraphColoring_def {k : ℕ} (hk : Odd k) (B : Set (ℤ × ℤ)) :
-    princeGraphColoring hk B = SimpleGraph.Coloring.mk (fun u ↦ boardParity u.1)
+    princeGraphColoring hk B = SimpleGraph.Coloring.mk (fun u ↦ boardParity u.val)
       (fun h ↦ boardParity_ne_of_princeAdj_odd hk (princeGraph_adj.mp h)) := by rfl
 
 @[simp, grind =] lemma princeGraphColoring_apply {k : ℕ} (hk : Odd k) {B : Set (ℤ × ℤ)} (u : B) :
-    princeGraphColoring hk B u = boardParity u.1 := by rfl
+    princeGraphColoring hk B u = boardParity u.val := by rfl
 
 /-- For every odd $k \in \mathbb{N}$ and board $B$, `princeGraph k B` is bipartite. -/
 theorem isBipartite_princeGraph_of_odd {k : ℕ} (hk : Odd k) (B : Set (ℤ × ℤ)) :
@@ -511,13 +519,13 @@ theorem isBipartite_princeGraph_of_odd {k : ℕ} (hk : Odd k) (B : Set (ℤ × �
 /-- Explicit checkerboard bipartition of `princeGraph k B` for odd $k \in \mathbb{N}$. -/
 theorem isBipartiteWith_princeGraph_of_odd {k : ℕ} (hk : Odd k) (B : Set (ℤ × ℤ)) :
     (princeGraph k B).IsBipartiteWith
-      {u : B | boardParity u.1 = 0} {u : B | boardParity u.1 = 1} where
+      {u : B | boardParity u.val = 0} {u : B | boardParity u.val = 1} where
   disjoint := Set.disjoint_left.mpr fun _ h0 h1 ↦ by
     have : (0 : Fin 2) = 1 := h0.symm.trans h1; omega
   mem_of_adj u v hadj := by
     have hne := boardParity_ne_of_princeAdj_odd hk (princeGraph_adj.mp hadj)
-    rcases (by omega : boardParity u.1 = 0 ∨ boardParity u.1 = 1) with hu | hu <;>
-      rcases (by omega : boardParity v.1 = 0 ∨ boardParity v.1 = 1) with hv | hv <;> simp_all
+    rcases (by omega : boardParity u.val = 0 ∨ boardParity u.val = 1) with hu | hu <;>
+      rcases (by omega : boardParity v.val = 0 ∨ boardParity v.val = 1) with hv | hv <;> simp_all
 
 /-- Whenever $a + b$ is odd, `leaperGraph a b B` is bipartite. -/
 theorem isBipartite_leaperGraph_of_odd {a b : ℕ} (hab : Odd (a + b)) (B : Set (ℤ × ℤ)) :
@@ -539,21 +547,21 @@ theorem parity_eq_of_princeAdj_even {k : ℕ} (hk : Even k) {u v : ℤ × ℤ} (
     (u.1 + u.2) % 2 = (v.1 + v.2) % 2 := by
   have hm := coord_sum_mod_two_of_princeAdj h; obtain ⟨m, rfl⟩ := hk; omega
 
-/-- Every walk in `princeGraph k B` with $k$ even preserves `(u.1.1 + u.1.2) % 2`. -/
+/-- Every walk in `princeGraph k B` with $k$ even preserves `(u.val.1 + u.val.2) % 2`. -/
 theorem parity_eq_of_walk_princeGraph_even {k : ℕ} (hk : Even k) {B : Set (ℤ × ℤ)} {u v : B}
-    (w : (princeGraph k B).Walk u v) : (u.1.1 + u.1.2) % 2 = (v.1.1 + v.1.2) % 2 := by
+    (w : (princeGraph k B).Walk u v) : (u.val.1 + u.val.2) % 2 = (v.val.1 + v.val.2) % 2 := by
   induction w with
   | nil => rfl
   | cons hadj _ ih => exact (parity_eq_of_princeAdj_even hk (princeGraph_adj.mp hadj)).trans ih
 
-/-- Reachability in `princeGraph k B` for even $k$ preserves `(u.1.1 + u.1.2) % 2`. -/
+/-- Reachability in `princeGraph k B` for even $k$ preserves `(u.val.1 + u.val.2) % 2`. -/
 theorem parity_eq_of_reachable_princeGraph_even {k : ℕ} (hk : Even k) {B : Set (ℤ × ℤ)} {u v : B}
-    (h : (princeGraph k B).Reachable u v) : (u.1.1 + u.1.2) % 2 = (v.1.1 + v.1.2) % 2 := by
+    (h : (princeGraph k B).Reachable u v) : (u.val.1 + u.val.2) % 2 = (v.val.1 + v.val.2) % 2 := by
   obtain ⟨w⟩ := h; exact parity_eq_of_walk_princeGraph_even hk w
 
 /-- When $k$ is even and $B$ has cells of both parities, `princeGraph k B` is disconnected. -/
 theorem not_connected_princeGraph_of_even {k : ℕ} (hk : Even k) {B : Set (ℤ × ℤ)}
-    (h : ∃ u v : B, (u.1.1 + u.1.2) % 2 ≠ (v.1.1 + v.1.2) % 2) :
+    (h : ∃ u v : B, (u.val.1 + u.val.2) % 2 ≠ (v.val.1 + v.val.2) % 2) :
     ¬ (princeGraph k B).Connected := by
   rintro hconn; obtain ⟨u, v, huv⟩ := h
   exact huv (parity_eq_of_reachable_princeGraph_even hk (hconn.preconnected u v))
@@ -561,7 +569,7 @@ theorem not_connected_princeGraph_of_even {k : ℕ} (hk : Even k) {B : Set (ℤ 
 /-- When $k$ is even and $B$ is finite with cells of both parities, `princeGraph k B` is not
 Hamiltonian. -/
 theorem not_isHamiltonian_princeGraph_of_even {k : ℕ} (hk : Even k) {B : Set (ℤ × ℤ)}
-    [Fintype B] (h : ∃ u v : B, (u.1.1 + u.1.2) % 2 ≠ (v.1.1 + v.1.2) % 2) :
+    [Fintype B] (h : ∃ u v : B, (u.val.1 + u.val.2) % 2 ≠ (v.val.1 + v.val.2) % 2) :
     ¬ (princeGraph k B).IsHamiltonian :=
   fun hham ↦ not_connected_princeGraph_of_even hk h hham.connected
 
@@ -572,9 +580,11 @@ theorem isHamiltonian_princeGraph_rectBoard_iff_of_even {k : ℕ} (hk : Even k) 
   · by_contra hne
     rcases (by omega : m = 0 ∨ n = 0 ∨ (1 ≤ m ∧ 1 ≤ n ∧ (2 ≤ m ∨ 2 ≤ n))) with
       rfl | rfl | ⟨hm, hn, hm2 | hn2⟩
-    · have : IsEmpty (rectBoard 0 n) := ⟨fun u ↦ by have := mem_rectBoard_iff.mp u.2; omega⟩
+    · have : IsEmpty (rectBoard 0 n) :=
+        ⟨fun u ↦ by have := mem_rectBoard_iff.mp u.property; omega⟩
       exact SimpleGraph.not_isHamiltonian_of_isEmpty hham
-    · have : IsEmpty (rectBoard m 0) := ⟨fun u ↦ by have := mem_rectBoard_iff.mp u.2; omega⟩
+    · have : IsEmpty (rectBoard m 0) :=
+        ⟨fun u ↦ by have := mem_rectBoard_iff.mp u.property; omega⟩
       exact SimpleGraph.not_isHamiltonian_of_isEmpty hham
     · exact not_isHamiltonian_princeGraph_of_even hk ⟨⟨(1, 1), by rw [mem_rectBoard_iff]; omega⟩,
         ⟨(2, 1), by rw [mem_rectBoard_iff]; omega⟩, by dsimp; omega⟩ hham
@@ -619,7 +629,7 @@ theorem knightGraph_lt_princeGraph_three_squareBoard_four :
 theorem not_isHamiltonian_princeGraph_squareBoard_two_of_even {k : ℕ} (hk : Even k) :
     ¬ (princeGraph k (squareBoard 2)).Connected ∧
       ¬ (princeGraph k (squareBoard 2)).IsHamiltonian := by
-  have hpar : ∃ u v : squareBoard 2, (u.1.1 + u.1.2) % 2 ≠ (v.1.1 + v.1.2) % 2 :=
+  have hpar : ∃ u v : squareBoard 2, (u.val.1 + u.val.2) % 2 ≠ (v.val.1 + v.val.2) % 2 :=
     ⟨⟨(1, 1), by rw [mem_squareBoard_iff]; omega⟩,
       ⟨(1, 2), by rw [mem_squareBoard_iff]; omega⟩, by decide⟩
   exact ⟨not_connected_princeGraph_of_even hk hpar, not_isHamiltonian_princeGraph_of_even hk hpar⟩

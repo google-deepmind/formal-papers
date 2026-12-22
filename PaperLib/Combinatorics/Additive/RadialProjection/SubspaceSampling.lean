@@ -62,6 +62,11 @@ controlling fiber collisions and preserving set cardinalities under linear quoti
 - `PaperLib.Submodule.sum_mkQPairCount_finrank_one_zmod_two_fin_three`,
   `PaperLib.Submodule.exists_finrank_one_and_ncard_mkQ_image_ge_zmod_two_fin_three`: concrete
   evaluation and non-vacuity witnesses on `Fin 3 → ZMod 2`.
+
+## References
+
+* Paige Bright, Ben Lund, Thang Pham, *On a radial projection conjecture and pinned directions
+  in finite spaces*, arXiv:2311.05127 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -474,7 +474,7 @@ theorem tsum_quintuple_product {x q : 𝕜} (hq : ‖q‖ < 1) (hx : x ≠ 0) :
           rw [hF_term, inv_mul_cancel_left₀ (zpow_ne_zero _ hx)]
       dsimp only [F]; simp_rw [show k * 3 + 2 = 3 * k + 2 by omega, hF_term (3 * k + 2)]
       rw [tsum_mul_left, tsum_cauchy_coeff_mod_three_two k hc_sum (fun _ ↦ rfl), mul_zero]
-    rw [TauCeti.tsum_int_eq_sum_fin_tsum hF_sum 3, Fin.sum_univ_three] at hprod_eq
+    rw [hF_sum.tsum_int_eq_sum_fin_tsum 3, Fin.sum_univ_three] at hprod_eq
     simp only [Fin.val_zero, Nat.cast_zero, add_zero, Fin.val_one, Nat.cast_one, Fin.val_two,
       Nat.cast_ofNat] at hprod_eq
     rw [tsum_congr hF0, tsum_congr hF1, tsum_congr hF2, tsum_zero, add_zero, tsum_mul_left,

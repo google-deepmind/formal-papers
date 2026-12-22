@@ -16,7 +16,9 @@ import PaperLib.Geometry.ComplexGeometricAnalysis.KolodziejLaplacian
 import PaperLib.Geometry.ComplexGeometricAnalysis.KolodziejSpace
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.MeasureTheory.Integral.Bochner.Basic
-import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Pow
+import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Pow.Basic
+import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Pow.Esymm
+import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Pow.Trace
 
 /-!
 # Closedness of Yau's Continuity Method for Complex Monge–Ampère
@@ -281,10 +283,10 @@ theorem isClosed_continuitySet
   set C₁ : ℝ := max c₀ C_met
   have hc₀_le_C₁ : c₀ ≤ C₁ := le_max_left c₀ C_met
   have hσ_nonneg (x : M) (w : TangentSpace 𝓘(ℝ, E) x) :
-      0 ≤ σ.1 x ![w, SmoothAlmostComplexStructure.ofComplexManifold E M x w] := by
+      0 ≤ σ.val x ![w, SmoothAlmostComplexStructure.ofComplexManifold E M x w] := by
     by_cases hw : w = 0
     · subst hw
-      have h0 := (σ.1 x).map_coord_zero (0 : Fin 2)
+      have h0 := (σ.val x).map_coord_zero (0 : Fin 2)
         (m := ![0, SmoothAlmostComplexStructure.ofComplexManifold E M x 0]) rfl
       rw [h0]
     · have hpos := (SmoothTwoForm.tames_iff.mp hσ.tames) x w hw
@@ -332,10 +334,12 @@ theorem isClosed_continuitySet
       (∀ x, hσ.maRatio (σ.perturbedForm φ) hn x = Real.exp (t * F x + c)) →
       |c| ≤ M_F ∧
       (∀ x : M, ∀ w : TangentSpace 𝓘(ℝ, E) x,
-        c₀ * σ.1 x ![w, SmoothAlmostComplexStructure.ofComplexManifold E M x w] ≤
-          (σ.perturbedForm φ).1 x ![w, SmoothAlmostComplexStructure.ofComplexManifold E M x w] ∧
-        (σ.perturbedForm φ).1 x ![w, SmoothAlmostComplexStructure.ofComplexManifold E M x w] ≤
-          C₁ * σ.1 x ![w, SmoothAlmostComplexStructure.ofComplexManifold E M x w]) ∧
+        c₀ * σ.val x ![w, SmoothAlmostComplexStructure.ofComplexManifold E M x w] ≤
+          (σ.perturbedForm φ).val x
+            ![w, SmoothAlmostComplexStructure.ofComplexManifold E M x w] ∧
+        (σ.perturbedForm φ).val x
+            ![w, SmoothAlmostComplexStructure.ofComplexManifold E M x w] ≤
+          C₁ * σ.val x ![w, SmoothAlmostComplexStructure.ofComplexManifold E M x w]) ∧
       ‖ManifoldC2Alpha.ofSmooth A hα_lt1.le φ‖ ≤ R_glob := by
     intro t φ c ht hφ hmean hma
     have hc : |c| ≤ M_F := hσ.abs_const_le_of_maRatio_exp hn hn0 ht.1 ht.2 hMF_nn hF_bd hφ hma
@@ -345,10 +349,12 @@ theorem isClosed_continuitySet
       (by intro x; rw [← SmoothTwoForm.perturbedForm_def]; exact hma x)
       hφ_osc hc
     have hmet_C₁ (x : M) (w : TangentSpace 𝓘(ℝ, E) x) :
-        c₀ * σ.1 x ![w, SmoothAlmostComplexStructure.ofComplexManifold E M x w] ≤
-          (σ.perturbedForm φ).1 x ![w, SmoothAlmostComplexStructure.ofComplexManifold E M x w] ∧
-        (σ.perturbedForm φ).1 x ![w, SmoothAlmostComplexStructure.ofComplexManifold E M x w] ≤
-          C₁ * σ.1 x ![w, SmoothAlmostComplexStructure.ofComplexManifold E M x w] := by
+        c₀ * σ.val x ![w, SmoothAlmostComplexStructure.ofComplexManifold E M x w] ≤
+          (σ.perturbedForm φ).val x
+            ![w, SmoothAlmostComplexStructure.ofComplexManifold E M x w] ∧
+        (σ.perturbedForm φ).val x
+            ![w, SmoothAlmostComplexStructure.ofComplexManifold E M x w] ≤
+          C₁ * σ.val x ![w, SmoothAlmostComplexStructure.ofComplexManifold E M x w] := by
       have hx := hmet_raw x w
       rw [← SmoothTwoForm.perturbedForm_def] at hx
       exact ⟨hx.1, hx.2.trans (mul_le_mul_of_nonneg_right (le_max_right c₀ C_met) (hσ_nonneg x w))⟩
@@ -362,10 +368,10 @@ theorem isClosed_continuitySet
       exact hma x
     have hchart_met : ∀ z ∈ ball (extChartAt 𝓘(ℂ, E) (A.center i) (A.center i))
         (4 * R_pt (A.center i)), ∀ w : E,
-        c₀ * RoughForm.inChartAt σ.1 (A.center i) z ![w, Complex.I • w] ≤
-          RoughForm.inChartAt (σ.perturbedForm φ).1 (A.center i) z ![w, Complex.I • w] ∧
-        RoughForm.inChartAt (σ.perturbedForm φ).1 (A.center i) z ![w, Complex.I • w] ≤
-          C₁ * RoughForm.inChartAt σ.1 (A.center i) z ![w, Complex.I • w] := fun z hz w ↦
+        c₀ * RoughForm.inChartAt σ.val (A.center i) z ![w, Complex.I • w] ≤
+          RoughForm.inChartAt (σ.perturbedForm φ).val (A.center i) z ![w, Complex.I • w] ∧
+        RoughForm.inChartAt (σ.perturbedForm φ).val (A.center i) z ![w, Complex.I • w] ≤
+          C₁ * RoughForm.inChartAt σ.val (A.center i) z ![w, Complex.I • w] := fun z hz w ↦
       inChartAt_metric_bounds_of_global hmet_C₁ (A.center i)
         (hR_pt_tgt (A.center i) (ball_subset_closedBall hz)) w
     have hG_bd := hF_ch_bd i t c ht.1 ht.2
@@ -411,17 +417,18 @@ theorem isClosed_continuitySet
     integral_eq_zero_of_tendstoUniformly (fun k ↦ (φ_seq (idx k)).contMDiff.continuous)
       hunif (fun k ↦ hφ_mean (idx k))
   have hform_lim (x₀ : M) (u : Fin 2 → TangentSpace 𝓘(ℝ, E) x₀) :
-      Tendsto (fun k ↦ (σ.1 x₀ + leviTwoForm E (φ_seq (idx k)) x₀) u) atTop
-        (𝓝 ((σ.1 x₀ + leviTwoForm E (v : M → ℝ) x₀) u)) :=
+      Tendsto (fun k ↦ (σ.val x₀ + leviTwoForm E (φ_seq (idx k)) x₀) u) atTop
+        (𝓝 ((σ.val x₀ + leviTwoForm E (v : M → ℝ) x₀) u)) :=
     tendsto_const_nhds.add (tendsto_leviTwoForm_apply x₀ (hD2_lim x₀) u)
   have hform_eq (k : ℕ) (x₀ : M) :
-      σ.1 x₀ + leviTwoForm E (φ_seq (idx k)) x₀ = (σ.perturbedForm (φ_seq (idx k))).1 x₀ := by
+      σ.val x₀ + leviTwoForm E (φ_seq (idx k)) x₀ =
+        (σ.perturbedForm (φ_seq (idx k))).val x₀ := by
     rw [leviTwoForm_eq_realIDelDelBar, SmoothTwoForm.perturbedForm_def]; rfl
   have hv_pos (x₀ : M) (w : TangentSpace 𝓘(ℝ, E) x₀) (hw : w ≠ 0) :
-      0 < (σ.1 x₀ + leviTwoForm E (v : M → ℝ) x₀)
+      0 < (σ.val x₀ + leviTwoForm E (v : M → ℝ) x₀)
         ![w, SmoothAlmostComplexStructure.ofComplexManifold E M x₀ w] := by
-    have hge : c₀ * σ.1 x₀ ![w, SmoothAlmostComplexStructure.ofComplexManifold E M x₀ w] ≤
-        (σ.1 x₀ + leviTwoForm E (v : M → ℝ) x₀)
+    have hge : c₀ * σ.val x₀ ![w, SmoothAlmostComplexStructure.ofComplexManifold E M x₀ w] ≤
+        (σ.val x₀ + leviTwoForm E (v : M → ℝ) x₀)
           ![w, SmoothAlmostComplexStructure.ofComplexManifold E M x₀ w] := by
       refine ge_of_tendsto (hform_lim x₀ _) (Eventually.of_forall fun k ↦ ?_)
       rw [hform_eq k x₀]
@@ -432,34 +439,36 @@ theorem isClosed_continuitySet
     exact lt_of_lt_of_le (mul_pos hc₀_pos hσ_pos) hge
   let G_lim : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯ := t • F + ContMDiffMap.const c
   have hG_lim_apply (x : M) : G_lim x = t * F x + c := rfl
-  have hv_MA_n (x₀ : M) : (σ.1 x₀ + leviTwoForm E (v : M → ℝ) x₀).wedgePow n =
-      Real.exp (t * F x₀ + c) • (σ.1 x₀).wedgePow n := by
+  have hv_MA_n (x₀ : M) : (σ.val x₀ + leviTwoForm E (v : M → ℝ) x₀).wedgePow n =
+      Real.exp (t * F x₀ + c) • (σ.val x₀).wedgePow n := by
     ext w
     have hlhs := tendsto_wedgePow_apply (hform_lim x₀) n w
     have hrhs_val (k : ℕ) :
-        ((σ.1 x₀ + leviTwoForm E (φ_seq (idx k)) x₀).wedgePow n) w =
-          Real.exp (t_seq (idx k) * F x₀ + c_seq (idx k)) * ((σ.1 x₀).wedgePow n) w := by
+        ((σ.val x₀ + leviTwoForm E (φ_seq (idx k)) x₀).wedgePow n) w =
+          Real.exp (t_seq (idx k) * F x₀ + c_seq (idx k)) * ((σ.val x₀).wedgePow n) w := by
       rw [hform_eq k x₀]
       have hwp := (hσ.wedgePow_apply_eq_iff_maRatio_eq (σ.perturbedForm (φ_seq (idx k))) hn
         (fun y ↦ t_seq (idx k) * F y + c_seq (idx k))).mpr (hφ_ma (idx k)) x₀
       exact congrArg (fun A : TangentSpace 𝓘(ℝ, E) x₀ [⋀^Fin (2 * n)]→L[ℝ] ℝ ↦ A w) hwp
-    have hrhs : Tendsto (fun k ↦ ((σ.1 x₀ + leviTwoForm E (φ_seq (idx k)) x₀).wedgePow n) w) atTop
-        (𝓝 (Real.exp (t * F x₀ + c) * ((σ.1 x₀).wedgePow n) w)) := by
+    have hrhs : Tendsto
+        (fun k ↦ ((σ.val x₀ + leviTwoForm E (φ_seq (idx k)) x₀).wedgePow n) w) atTop
+        (𝓝 (Real.exp (t * F x₀ + c) * ((σ.val x₀).wedgePow n) w)) := by
       simp_rw [hrhs_val]
       exact (Real.continuous_exp.continuousAt.tendsto.comp
         ((ht_sub.mul_const (F x₀)).add hc_sub)).mul_const _
     exact tendsto_nhds_unique hlhs hrhs
-  have hv_MA (x₀ : M) : (σ.1 x₀ + leviTwoForm E (v : M → ℝ) x₀).wedgePow (Module.finrank ℂ E) =
-      Real.exp (G_lim x₀) • (σ.1 x₀).wedgePow (Module.finrank ℂ E) := by
+  have hv_MA (x₀ : M) :
+      (σ.val x₀ + leviTwoForm E (v : M → ℝ) x₀).wedgePow (Module.finrank ℂ E) =
+      Real.exp (G_lim x₀) • (σ.val x₀).wedgePow (Module.finrank ℂ E) := by
     rw [hn, hG_lim_apply]; exact hv_MA_n x₀
   have hv_sm : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, ℝ) ∞ (v : M → ℝ) :=
     hσ.contMDiff_infty_of_mongeAmpere_c2alpha hα_pos hα_lt1 G_lim
       (fun x₀ ↦ ManifoldC2Alpha.isCkAlphaLoc_extChartAt A hα_lt1.le v x₀) hv_pos hv_MA
   let φ_lim : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯ := ⟨(v : M → ℝ), hv_sm⟩
   have hpert_lim (x₀ : M) :
-      (σ.perturbedForm φ_lim).1 x₀ = σ.1 x₀ + leviTwoForm E (v : M → ℝ) x₀ := by
+      (σ.perturbedForm φ_lim).val x₀ = σ.val x₀ + leviTwoForm E (v : M → ℝ) x₀ := by
     rw [SmoothTwoForm.perturbedForm_def]
-    change σ.1 x₀ + (realIDelDelBar E φ_lim).1 x₀ = _
+    change σ.val x₀ + (realIDelDelBar E φ_lim).val x₀ = _
     rw [← leviTwoForm_eq_realIDelDelBar φ_lim x₀]; rfl
   have hφ_lim_pot : φ_lim ∈ σ.kahlerPotentials := by
     rw [SmoothTwoForm.mem_kahlerPotentials_iff, SmoothTwoForm.tames_iff]

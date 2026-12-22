@@ -151,7 +151,7 @@ theorem iSup_coradicalFiltration_eq_top : ⨆ n : ℕ, coradicalFiltration K C n
           have hy' :=
             TauCeti.Subcoalgebra.mem_map_of_mem (PaperLib.Subcoalgebra.subtypeCoalgHom D) hy
           rw [PaperLib.Subcoalgebra.subtypeCoalgHom_apply] at hy'
-          exact mem_convAnnihilator.mp hf y.1 (ih hy')
+          exact mem_convAnnihilator.mp hf y.val (ih hy')
       have hgD : D.dualRestrictAlgHom g ∈
           convAnnihilator (R := K) ((coradical K D).toSubmodule : Set D) :=
         mem_convAnnihilator.mpr fun y hy ↦ by
@@ -159,7 +159,7 @@ theorem iSup_coradicalFiltration_eq_top : ⨆ n : ℕ, coradicalFiltration K C n
           have hy' :=
             TauCeti.Subcoalgebra.mem_map_of_mem (PaperLib.Subcoalgebra.subtypeCoalgHom D) hy
           rw [PaperLib.Subcoalgebra.subtypeCoalgHom_apply, coradical_inf_eq] at hy'
-          exact mem_convAnnihilator.mp hg y.1 hy'.2
+          exact mem_convAnnihilator.mp hg y.val hy'.2
       have h0 := hd (D.dualRestrictAlgHom f) hfD (D.dualRestrictAlgHom g) hgD
       rw [← map_mul, TauCeti.Subcoalgebra.dualRestrictAlgHom_apply] at h0
       rwa [PaperLib.Subcoalgebra.subtypeCoalgHom_apply]
@@ -249,12 +249,12 @@ theorem isAlmostConnected_iff_finite_simpleSubcoalgebra :
     have _ : WellFoundedGT (Submodule K (coradical K C).toSubmodule) :=
       IsNoetherian.wellFoundedGT
     let f : SimpleSubcoalgebra K C → Submodule K (coradical K C).toSubmodule :=
-      fun S ↦ S.1.toSubmodule.comap (coradical K C).toSubmodule.subtype
+      fun S ↦ S.val.toSubmodule.comap (coradical K C).toSubmodule.subtype
     have hindep : iSupIndep f := by
       let he := (coradical K C).toSubmodule.mapIic
       rw [← iSupIndep_map_orderIso_iff he]
       have hcomp : he ∘ f = fun S : SimpleSubcoalgebra K C ↦
-          ⟨S.1.toSubmodule, S.le_coradical⟩ := by
+          ⟨S.val.toSubmodule, S.le_coradical⟩ := by
         funext S
         apply Subtype.ext
         ext x
@@ -264,16 +264,17 @@ theorem isAlmostConnected_iff_finite_simpleSubcoalgebra :
       rw [hcomp]
       exact iSupIndep.of_coe_Iic_comp iSupIndep_simpleSubcoalgebra
     have hne : ∀ S : SimpleSubcoalgebra K C, f S ≠ ⊥ := fun S hbot ↦ by
-      obtain ⟨x, hx0⟩ := exists_ne (0 : S.1)
-      have hx : (⟨x.1, S.le_coradical x.2⟩ : (coradical K C).toSubmodule) ∈ f S := x.2
+      obtain ⟨x, hx0⟩ := exists_ne (0 : S.val)
+      have hx : (⟨x.val, S.le_coradical x.property⟩ : (coradical K C).toSubmodule) ∈ f S :=
+          x.property
       rw [hbot, Submodule.mem_bot] at hx
       exact hx0 (Subtype.ext (congrArg (Subtype.val : (coradical K C).toSubmodule → C) hx))
     exact WellFoundedGT.finite_of_iSupIndep hindep hne
   · intro hfin
-    have hfin' : ∀ S : SimpleSubcoalgebra K C, Module.Finite K S.1.toSubmodule := fun S ↦
-      Module.Finite.equiv (PaperLib.Subcoalgebra.toSubmoduleLinearEquiv S.1).symm
-    have : Module.Finite K (⨆ S : SimpleSubcoalgebra K C, S.1).toSubmodule :=
-      TauCeti.Subcoalgebra.iSup_finite (fun S : SimpleSubcoalgebra K C ↦ S.1) hfin'
+    have hfin' : ∀ S : SimpleSubcoalgebra K C, Module.Finite K S.val.toSubmodule := fun S ↦
+      Module.Finite.equiv (PaperLib.Subcoalgebra.toSubmoduleLinearEquiv S.val).symm
+    have : Module.Finite K (⨆ S : SimpleSubcoalgebra K C, S.val).toSubmodule :=
+      TauCeti.Subcoalgebra.iSup_finite (fun S : SimpleSubcoalgebra K C ↦ S.val) hfin'
     rw [← coradical_eq_iSup_simpleSubcoalgebra] at this
     exact Module.Finite.equiv (PaperLib.Subcoalgebra.toSubmoduleLinearEquiv (coradical K C))
 
@@ -361,24 +362,25 @@ theorem IsColocal.isAlmostConnected (h : IsColocal K C) : IsAlmostConnected K C 
     have hq_ne0 : q ≠ 0 := fun h0 ↦ by
       have hS₁ := congrFun (congrArg (quotientJacobsonDualAlgEquivPi K C) h0) S₁
       rw [map_zero] at hS₁
-      have h1 : (quotientJacobsonDualAlgEquivPi K C q S₁ : TauCeti.ConvolutionDual K S₁.1) = 1 := by
+      have h1 : (quotientJacobsonDualAlgEquivPi K C q S₁ : TauCeti.ConvolutionDual K S₁.val) =
+          1 := by
         apply WithConv.ext; ext x
         simpa [q, LinearMap.ofConv_one_eq_counit] using he S₁ x
       rw [h1] at hS₁
-      exact one_ne_zero (α := TauCeti.ConvolutionDual K S₁.1) hS₁
+      exact one_ne_zero (α := TauCeti.ConvolutionDual K S₁.val) hS₁
     have h4 : Nontrivial (TauCeti.ConvolutionDual K C ⧸
           Ring.jacobson (TauCeti.ConvolutionDual K C)) ∧
         ∀ q' : TauCeti.ConvolutionDual K C ⧸ Ring.jacobson (TauCeti.ConvolutionDual K C),
           q' ≠ 0 → IsUnit q' :=
       ((IsLocalRing.noncomm_tfae (TauCeti.ConvolutionDual K C)).out 1 4).mp h
     have hq_unit : IsUnit q := h4.2 q hq_ne0
-    have h2 : (quotientJacobsonDualAlgEquivPi K C q S₂ : TauCeti.ConvolutionDual K S₂.1) = 0 := by
+    have h2 : (quotientJacobsonDualAlgEquivPi K C q S₂ : TauCeti.ConvolutionDual K S₂.val) = 0 := by
       apply WithConv.ext; ext x
       simpa [q, Ne.symm hne] using he S₂ x
-    have hu2 : IsUnit (0 : TauCeti.ConvolutionDual K S₂.1) := by
+    have hu2 : IsUnit (0 : TauCeti.ConvolutionDual K S₂.val) := by
       rw [← h2]
       exact (hq_unit.map (quotientJacobsonDualAlgEquivPi K C).toRingHom).map
-        (Pi.evalRingHom (fun S : SimpleSubcoalgebra K C ↦ TauCeti.ConvolutionDual K S.1) S₂)
+        (Pi.evalRingHom (fun S : SimpleSubcoalgebra K C ↦ TauCeti.ConvolutionDual K S.val) S₂)
     exact not_isUnit_zero hu2⟩
   infer_instance
 
@@ -427,8 +429,7 @@ theorem isColocal_self : IsColocal K K := by
       right_inv := fun r ↦ by simp
       map_mul' := fun f g ↦ by simp [LinearMap.convMul_apply, CommSemiring.comul_apply]
       map_add' := fun _ _ ↦ rfl
-      commutes' := fun r ↦ by
-        simp [LinearMap.convAlgebraMap_apply, CommSemiring.counit_apply] }
+      map_smul' := fun _ _ ↦ rfl }
   exact e.symm.toRingEquiv.isLocalRing
 
 /-- The base field `K` viewed as a `K`-coalgebra has finite coradical filtration (at step `0`). -/
@@ -470,8 +471,8 @@ private noncomputable def finsuppAtom {ι : Type*} (i : ι) : SimpleSubcoalgebra
 private lemma finsuppAtom_injective {ι : Type*} : Function.Injective (finsuppAtom (ι := ι)) := by
   intro i j hij
   have hmem : Finsupp.single i (1 : ℚ) ∈ Submodule.span ℚ {Finsupp.single j (1 : ℚ)} := by
-    have : (finsuppAtom i).1 = (finsuppAtom j).1 := congrArg Subtype.val hij
-    have hi : Finsupp.single i (1 : ℚ) ∈ (finsuppAtom i).1 := Submodule.subset_span rfl
+    have : (finsuppAtom i).val = (finsuppAtom j).val := congrArg Subtype.val hij
+    have hi : Finsupp.single i (1 : ℚ) ∈ (finsuppAtom i).val := Submodule.subset_span rfl
     rw [this] at hi; exact hi
   rw [Submodule.mem_span_singleton] at hmem; obtain ⟨r, hr⟩ := hmem
   by_contra hne
@@ -497,8 +498,10 @@ theorem isAlmostConnected_and_not_isColocal_finsupp_fin_two_rat :
       (PaperLib.Subcoalgebra.toSubmoduleLinearEquiv (coradical ℚ (Fin 2 →₀ ℚ)))
   · have _ : IsLocalRing (TauCeti.ConvolutionDual ℚ (Fin 2 →₀ ℚ)) :=
       (isColocal_iff_isLocalRing_convDual ℚ (Fin 2 →₀ ℚ)).mp hcoloc
-    let e₀ : TauCeti.ConvolutionDual ℚ (Fin 2 →₀ ℚ) := WithConv.toConv (Finsupp.lapply (0 : Fin 2))
-    let e₁ : TauCeti.ConvolutionDual ℚ (Fin 2 →₀ ℚ) := WithConv.toConv (Finsupp.lapply (1 : Fin 2))
+    let e₀ : TauCeti.ConvolutionDual ℚ (Fin 2 →₀ ℚ) :=
+      WithConv.toConv (FunLike.evalLinearMap ℚ (Fin 2 →₀ ℚ) (0 : Fin 2))
+    let e₁ : TauCeti.ConvolutionDual ℚ (Fin 2 →₀ ℚ) :=
+      WithConv.toConv (FunLike.evalLinearMap ℚ (Fin 2 →₀ ℚ) (1 : Fin 2))
     have hsplit : e₀ + e₁ = 1 := by
       apply WithConv.ext; ext x
       fin_cases x <;> simp [e₀, e₁, LinearMap.ofConv_one_eq_counit]
@@ -515,10 +518,10 @@ theorem isAlmostConnected_and_not_isColocal_finsupp_fin_two_rat :
       simpa [e₁] using LinearMap.congr_fun (congrArg WithConv.ofConv h)
         (Finsupp.single (1 : Fin 2) (1 : ℚ)))
     have hnotu0 : ¬ IsUnit e₀ := fun hu ↦ hne1 (by
-      have := congrArg (hu.unit⁻¹.1 * ·) hmul01
+      have := congrArg (hu.unit⁻¹.val * ·) hmul01
       simpa [← mul_assoc] using this)
     have hnotu1 : ¬ IsUnit e₁ := fun hu ↦ hne0 (by
-      have := congrArg (hu.unit⁻¹.1 * ·) hmul10
+      have := congrArg (hu.unit⁻¹.val * ·) hmul10
       simpa [← mul_assoc] using this)
     exact (IsLocalRing.isUnit_or_isUnit_of_add_one hsplit).elim hnotu0 hnotu1
 

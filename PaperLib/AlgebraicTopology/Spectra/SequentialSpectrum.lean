@@ -1002,7 +1002,7 @@ section SeparationWitnesses
 private theorem contractibleSpace_unitInterval : ContractibleSpace I :=
   (contractible_iff_id_nullhomotopic I).2 ⟨0, ⟨{
     toFun q := ⟨(unitInterval.symm q.1 : ℝ) * (q.2 : ℝ),
-      unitInterval.mul_mem (unitInterval.symm q.1).2 q.2.2⟩
+      unitInterval.mul_mem (unitInterval.symm q.1).property q.2.property⟩
     continuous_toFun := by fun_prop
     map_zero_left _ := Subtype.ext (by simp)
     map_one_left _ := Subtype.ext (by simp) }⟩⟩
@@ -1010,7 +1010,7 @@ private theorem contractibleSpace_unitInterval : ContractibleSpace I :=
 private theorem contractibleSpace_loop_unitInterval : ContractibleSpace (Path (0 : I) 0) := by
   have : ContractibleSpace (Ω^ (Fin 1) I (0 : I)) := GenLoop.contractibleSpace_of_homotopyRel
     { toFun q := ⟨(unitInterval.symm q.1 : ℝ) * (q.2 : ℝ),
-        unitInterval.mul_mem (unitInterval.symm q.1).2 q.2.2⟩
+        unitInterval.mul_mem (unitInterval.symm q.1).property q.2.property⟩
       continuous_toFun := by fun_prop
       map_zero_left _ := Subtype.ext (by simp)
       map_one_left _ := Subtype.ext (by simp)

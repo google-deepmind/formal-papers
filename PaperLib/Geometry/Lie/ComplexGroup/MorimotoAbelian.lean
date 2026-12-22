@@ -23,6 +23,11 @@ finite-dimensional complex analytic Lie groups under standard Lean axioms (`prop
 Every connected abelian finite-dimensional complex analytic Lie group `A` modeled on `E` is
 biholomorphically isomorphic (`LieGroup.ComplexLieEquiv`) to
 `(morimotoSubgroup E A × (Fin k → ℂˣ)) × Multiplicative (Fin m → ℂ)` for some `k m : ℕ`.
+
+## References
+
+* Oleg Aristov, *The structure of the linearizer of a connected complex Lie group*,
+  arXiv:2203.04145 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -545,9 +550,9 @@ private lemma exists_isZLattice_basis_of_discrete [FiniteDimensional ℂ E]
   let _ : ProperSpace V_ℝ := FiniteDimensional.proper ℝ V_ℝ
   have hdisc : DiscreteTopology L :=
     DiscreteTopology.of_continuous_injective
-      (f := fun x : L ↦ (⟨x.1.1, x.2⟩ : Γa))
-      (continuous_subtype_val.comp continuous_subtype_val |>.subtype_mk _)
-      fun x y hxy ↦ Subtype.ext (Subtype.ext (congrArg (fun z : Γa ↦ z.1) hxy))
+      (f := fun x : L ↦ (⟨x.val.val, x.property⟩ : Γa))
+      (continuous_subtypeVal.comp continuous_subtypeVal |>.subtype_mk _)
+      fun x y hxy ↦ Subtype.ext (Subtype.ext (congrArg (fun z : Γa ↦ z.val) hxy))
   have hspan : Submodule.span ℝ (L : Set V_ℝ) = ⊤ := by
     rw [eq_top_iff]
     rintro ⟨v, hv⟩ _
@@ -619,7 +624,7 @@ private lemma exists_dual_splitting_of_basis {V_ℝ : Submodule ℝ E} {L : Subm
     · exact Or.inl hn
     · right
       ext y
-      have hy : (n • x.1) y = 0 := congrArg (fun f : Λ₀ ↦ f.1 y) hnx
+      have hy : (n • x.val) y = 0 := congrArg (fun f : Λ₀ ↦ f.val y) hnx
       simp only [LinearMap.smul_apply, smul_eq_mul] at hy
       exact (mul_eq_zero.mp hy).resolve_left hn
   have hΛ₀_free : Module.Free ℤ Λ₀ := by
@@ -673,7 +678,7 @@ private lemma exists_dual_splitting_of_basis {V_ℝ : Submodule ℝ E} {L : Subm
     exact Finset.sum_congr rfl fun i _ ↦ mul_comm _ _
   let χ : Fin k → Module.Dual ℤ L := fun i ↦ (b₀ i : Module.Dual ℤ L)
   let γ : Fin k → L := fun j ↦ evalEquiv.symm (bDual.dualBasis (Sum.inl j))
-  refine ⟨k, χ, γ, fun i ↦ (b₀ i).2, fun i j ↦ ?_, fun ψ hψ ↦ ?_⟩
+  refine ⟨k, χ, γ, fun i ↦ (b₀ i).property, fun i j ↦ ?_, fun ψ hψ ↦ ?_⟩
   · have h1 : χ i = bDual (Sum.inl i) := by simp [bDual, eDualSplit, χ]
     rw [← hevalEquiv (γ j) (χ i), show evalEquiv (γ j) = bDual.dualBasis (Sum.inl j) from
       evalEquiv.apply_symm_apply _, h1, Module.Basis.dualBasis_apply_self]
@@ -711,27 +716,29 @@ private def extendComplexFunctional {Γa : AddSubgroup E}
       rw [← map_sub]; exact hfW (y₁ - y₂) hyW)
     rw [hx_eq, hy_eq]
   { toFun := fun z ↦
-      let h := mem_complexSpan_iff_realSpan_add_I.mp z.2
+      let h := mem_complexSpan_iff_realSpan_add_I.mp z.property
       (fR ⟨h.choose, h.choose_spec.choose_spec.1⟩ : ℂ) +
         Complex.I * (fR ⟨h.choose_spec.choose, h.choose_spec.choose_spec.2.1⟩ : ℂ)
     map_add' := fun z₁ z₂ ↦ by
-      rcases mem_complexSpan_iff_realSpan_add_I.mp z₁.2 with ⟨x₁, y₁, hx₁, hy₁, hz₁⟩
-      rcases mem_complexSpan_iff_realSpan_add_I.mp z₂.2 with ⟨x₂, y₂, hx₂, hy₂, hz₂⟩
-      have h12 : (z₁ + z₂ : Submodule.span ℂ (Γa : Set E)).1 =
+      rcases mem_complexSpan_iff_realSpan_add_I.mp z₁.property with ⟨x₁, y₁, hx₁, hy₁, hz₁⟩
+      rcases mem_complexSpan_iff_realSpan_add_I.mp z₂.property with ⟨x₂, y₂, hx₂, hy₂, hz₂⟩
+      have h12 : (z₁ + z₂ : Submodule.span ℂ (Γa : Set E)).val =
           (x₁ + x₂) + Complex.I • (y₁ + y₂) := by
-        change z₁.1 + z₂.1 = _; rw [hz₁, hz₂, smul_add]; abel
-      have e1 := hwd (mem_complexSpan_iff_realSpan_add_I.mp z₁.2).choose_spec.choose_spec.1
-        (mem_complexSpan_iff_realSpan_add_I.mp z₁.2).choose_spec.choose_spec.2.1 hx₁ hy₁
-        ((mem_complexSpan_iff_realSpan_add_I.mp z₁.2).choose_spec.choose_spec.2.2.symm.trans hz₁)
-      have e2 := hwd (mem_complexSpan_iff_realSpan_add_I.mp z₂.2).choose_spec.choose_spec.1
-        (mem_complexSpan_iff_realSpan_add_I.mp z₂.2).choose_spec.choose_spec.2.1 hx₂ hy₂
-        ((mem_complexSpan_iff_realSpan_add_I.mp z₂.2).choose_spec.choose_spec.2.2.symm.trans hz₂)
+        change z₁.val + z₂.val = _; rw [hz₁, hz₂, smul_add]; abel
+      have e1 := hwd (mem_complexSpan_iff_realSpan_add_I.mp z₁.property).choose_spec.choose_spec.1
+        (mem_complexSpan_iff_realSpan_add_I.mp z₁.property).choose_spec.choose_spec.2.1 hx₁ hy₁
+        ((mem_complexSpan_iff_realSpan_add_I.mp z₁.property).choose_spec.choose_spec.2.2.symm.trans
+          hz₁)
+      have e2 := hwd (mem_complexSpan_iff_realSpan_add_I.mp z₂.property).choose_spec.choose_spec.1
+        (mem_complexSpan_iff_realSpan_add_I.mp z₂.property).choose_spec.choose_spec.2.1 hx₂ hy₂
+        ((mem_complexSpan_iff_realSpan_add_I.mp z₂.property).choose_spec.choose_spec.2.2.symm.trans
+          hz₂)
+      have h12p := mem_complexSpan_iff_realSpan_add_I.mp (z₁ + z₂).property
       have e12 := hwd
-        (mem_complexSpan_iff_realSpan_add_I.mp (z₁ + z₂).2).choose_spec.choose_spec.1
-        (mem_complexSpan_iff_realSpan_add_I.mp (z₁ + z₂).2).choose_spec.choose_spec.2.1
+        h12p.choose_spec.choose_spec.1
+        h12p.choose_spec.choose_spec.2.1
         (V_ℝ.add_mem hx₁ hx₂) (V_ℝ.add_mem hy₁ hy₂)
-        ((mem_complexSpan_iff_realSpan_add_I.mp (z₁ + z₂).2).choose_spec.choose_spec.2.2.symm.trans
-          h12)
+        (h12p.choose_spec.choose_spec.2.2.symm.trans h12)
       dsimp only
       rw [e1, e2, e12]
       have ha : fR ⟨x₁ + x₂, V_ℝ.add_mem hx₁ hx₂⟩ = fR ⟨x₁, hx₁⟩ + fR ⟨x₂, hx₂⟩ :=
@@ -740,14 +747,14 @@ private def extendComplexFunctional {Γa : AddSubgroup E}
         map_add fR ⟨y₁, hy₁⟩ ⟨y₂, hy₂⟩
       rw [ha, hb]; push_cast; ring
     map_smul' := fun c z ↦ by
-      rcases mem_complexSpan_iff_realSpan_add_I.mp z.2 with ⟨x, y, hx, hy, hz⟩
+      rcases mem_complexSpan_iff_realSpan_add_I.mp z.property with ⟨x, y, hx, hy, hz⟩
       have hx' : c.re • x - c.im • y ∈ V_ℝ :=
         V_ℝ.sub_mem (V_ℝ.smul_mem c.re hx) (V_ℝ.smul_mem c.im hy)
       have hy' : c.im • x + c.re • y ∈ V_ℝ :=
         V_ℝ.add_mem (V_ℝ.smul_mem c.im hx) (V_ℝ.smul_mem c.re hy)
-      have hcz : (c • z : Submodule.span ℂ (Γa : Set E)).1 =
+      have hcz : (c • z : Submodule.span ℂ (Γa : Set E)).val =
           (c.re • x - c.im • y) + Complex.I • (c.im • x + c.re • y) := by
-        change c • z.1 = _
+        change c • z.val = _
         rw [hz, smul_add, complex_smul_decomp c x, smul_smul,
           complex_smul_decomp (c * Complex.I) y, sub_eq_add_neg, ← neg_smul, smul_add]
         simp only [Complex.mul_I_re, Complex.mul_I_im]
@@ -758,14 +765,12 @@ private def extendComplexFunctional {Γa : AddSubgroup E}
           change ((c.re : ℂ) • (Complex.I • y)) = Complex.I • ((c.re : ℂ) • y)
           rw [smul_smul, smul_smul, mul_comm]
         rw [h1, h2]; abel
-      have ez := hwd (mem_complexSpan_iff_realSpan_add_I.mp z.2).choose_spec.choose_spec.1
-        (mem_complexSpan_iff_realSpan_add_I.mp z.2).choose_spec.choose_spec.2.1 hx hy
-        ((mem_complexSpan_iff_realSpan_add_I.mp z.2).choose_spec.choose_spec.2.2.symm.trans hz)
-      have ecz := hwd
-        (mem_complexSpan_iff_realSpan_add_I.mp (c • z).2).choose_spec.choose_spec.1
-        (mem_complexSpan_iff_realSpan_add_I.mp (c • z).2).choose_spec.choose_spec.2.1 hx' hy'
-        ((mem_complexSpan_iff_realSpan_add_I.mp (c • z).2).choose_spec.choose_spec.2.2.symm.trans
-          hcz)
+      have hzp := mem_complexSpan_iff_realSpan_add_I.mp z.property
+      have hczp := mem_complexSpan_iff_realSpan_add_I.mp (c • z).property
+      have ez := hwd hzp.choose_spec.choose_spec.1 hzp.choose_spec.choose_spec.2.1 hx hy
+        (hzp.choose_spec.choose_spec.2.2.symm.trans hz)
+      have ecz := hwd hczp.choose_spec.choose_spec.1 hczp.choose_spec.choose_spec.2.1 hx' hy'
+        (hczp.choose_spec.choose_spec.2.2.symm.trans hcz)
       dsimp only [RingHom.id_apply, smul_eq_mul]
       rw [ez, ecz]
       have ha : fR ⟨c.re • x - c.im • y, hx'⟩ = c.re * fR ⟨x, hx⟩ - c.im * fR ⟨y, hy⟩ := by
@@ -791,15 +796,15 @@ private lemma extendComplexFunctional_real {Γa : AddSubgroup E}
   let b : E := h.choose_spec.choose
   have haV : a ∈ V_ℝ := h.choose_spec.choose_spec.1
   have hbV : b ∈ V_ℝ := h.choose_spec.choose_spec.2.1
-  have hab : x.1 = a + Complex.I • b := h.choose_spec.choose_spec.2.2
-  have hsub : a - x.1 = -(Complex.I • b) := by rw [hab]; abel
-  have hxW : a - x.1 ∈ maxComplexSubmodule V_ℝ := ⟨V_ℝ.sub_mem haV x.2, by
-    have : Complex.I • (a - x.1) = b := by
+  have hab : x.val = a + Complex.I • b := h.choose_spec.choose_spec.2.2
+  have hsub : a - x.val = -(Complex.I • b) := by rw [hab]; abel
+  have hxW : a - x.val ∈ maxComplexSubmodule V_ℝ := ⟨V_ℝ.sub_mem haV x.property, by
+    have : Complex.I • (a - x.val) = b := by
       rw [hsub, smul_neg, smul_smul, Complex.I_mul_I, neg_one_smul, neg_neg]
     rw [this]; exact hbV⟩
   have hyW : b ∈ maxComplexSubmodule V_ℝ := ⟨hbV, by
-    have : Complex.I • b = -(a - x.1) := by rw [hsub, neg_neg]
-    rw [this]; exact V_ℝ.neg_mem (V_ℝ.sub_mem haV x.2)⟩
+    have : Complex.I • b = -(a - x.val) := by rw [hsub, neg_neg]
+    rw [this]; exact V_ℝ.neg_mem (V_ℝ.sub_mem haV x.property)⟩
   have hx_eq : fR ⟨a, haV⟩ = fR x := sub_eq_zero.mp (by rw [← map_sub]; exact hfW _ hxW)
   have hy_eq : fR ⟨b, hbV⟩ = 0 := hfW _ hyW
   change (fR ⟨a, haV⟩ : ℂ) + Complex.I * (fR ⟨b, hbV⟩ : ℂ) = (fR x : ℂ)
@@ -819,7 +824,7 @@ private structure MorimotoLinearSplit (E' : Type*) [NormedAddCommGroup E'] [Norm
     (eE v).1.1 ∈ Γ₀ ∧ (∀ j : Fin k, ∃ n : ℤ, (eE v).1.2 j = (n : ℂ)) ∧ (eE v).2 = 0
   span_ℂ_Γ₀ : Submodule.span ℂ (Γ₀ : Set V₀) = ⊤
   no_real_char : ∀ (ψ : Γ₀ →ₗ[ℤ] ℤ) (ψR : Submodule.span ℝ (Γ₀ : Set V₀) →ₗ[ℝ] ℝ),
-    (∀ g : Γ₀, ψR ⟨g.1, Submodule.subset_span g.2⟩ = (ψ g : ℝ)) →
+    (∀ g : Γ₀, ψR ⟨g.val, Submodule.subset_span g.property⟩ = (ψ g : ℝ)) →
     (∀ w : V₀, ∀ hw : w ∈ Submodule.span ℝ (Γ₀ : Set V₀),
       Complex.I • w ∈ Submodule.span ℝ (Γ₀ : Set V₀) → ψR ⟨w, hw⟩ = 0) →
     ψ = 0
@@ -853,36 +858,39 @@ private lemma exists_morimotoLinearSplit [FiniteDimensional ℂ E]
   have hχC_real (i : Fin k) (x : V_ℝ) (hxC : (x : E) ∈ V_ℂ) :
       χC i ⟨x, hxC⟩ = (extR (χ i) x : ℂ) :=
     extendComplexFunctional_real (extR (χ i)) (hχW i) x hxC
-  have hγ_mem_Vℂ (j : Fin k) : ((γ j : V_ℝ) : E) ∈ V_ℂ := Submodule.subset_span (γ j).2
+  have hγ_mem_Vℂ (j : Fin k) : ((γ j : V_ℝ) : E) ∈ V_ℂ := Submodule.subset_span (γ j).property
   have hχC_γ (i j : Fin k) : χC i ⟨(γ j : V_ℝ), hγ_mem_Vℂ j⟩ = if i = j then 1 else 0 := by
     rw [hχC_real i (γ j : V_ℝ) (hγ_mem_Vℂ j), hextR_mem, hχ_γ i j]
     split_ifs <;> simp
   let V₀ : Submodule ℂ E := (⨅ i : Fin k, LinearMap.ker (χC i)).map V_ℂ.subtype
-  have hV₀_le : V₀ ≤ V_ℂ := by rintro v ⟨z, _, rfl⟩; exact z.2
+  have hV₀_le : V₀ ≤ V_ℂ := by rintro v ⟨z, _, rfl⟩; exact z.property
   have hmem_V₀ (v : E) : v ∈ V₀ ↔ ∃ hv : v ∈ V_ℂ, ∀ i : Fin k, χC i ⟨v, hv⟩ = 0 := by
     simp only [V₀, Submodule.mem_map, Submodule.mem_iInf, LinearMap.mem_ker, Submodule.coe_subtype]
-    exact ⟨fun ⟨z, hz, hzv⟩ ↦ ⟨hzv ▸ z.2, fun i ↦ by
-        have hz_eq : (⟨v, hzv ▸ z.2⟩ : V_ℂ) = z := Subtype.ext hzv.symm
+    exact ⟨fun ⟨z, hz, hzv⟩ ↦ ⟨hzv ▸ z.property, fun i ↦ by
+        have hz_eq : (⟨v, hzv ▸ z.property⟩ : V_ℂ) = z := Subtype.ext hzv.symm
         rw [hz_eq]; exact hz i⟩,
       fun ⟨hv, h0⟩ ↦ ⟨⟨v, hv⟩, h0, rfl⟩⟩
   let Γ₀ : AddSubgroup V₀ := Γa.comap V₀.subtype.toAddMonoidHom
   have hdisc_Γ₀ : DiscreteTopology Γ₀ :=
     DiscreteTopology.of_continuous_injective
-      (f := fun x : Γ₀ ↦ (⟨x.1.1, x.2⟩ : Γa))
-      (continuous_subtype_val.comp continuous_subtype_val |>.subtype_mk _)
-      fun x y hxy ↦ Subtype.ext (Subtype.ext (congrArg (fun z : Γa ↦ z.1) hxy))
+      (f := fun x : Γ₀ ↦ (⟨x.val.val, x.property⟩ : Γa))
+      (continuous_subtypeVal.comp continuous_subtypeVal |>.subtype_mk _)
+      fun x y hxy ↦ Subtype.ext (Subtype.ext (congrArg (fun z : Γa ↦ z.val) hxy))
   obtain ⟨U, hcomplU⟩ := Submodule.exists_isCompl V_ℂ
   let m := Module.finrank ℂ U
   let eU : U ≃L[ℂ] (Fin m → ℂ) := (Module.finBasis ℂ U).equivFun.toContinuousLinearEquiv
   let eVU : E ≃ₗ[ℂ] V_ℂ × U := (Submodule.prodEquivOfIsCompl V_ℂ U hcomplU).symm
-  have heVU_left (z : V_ℂ) : eVU z.1 = (z, 0) :=
-    eVU.symm.injective (by rw [LinearEquiv.symm_apply_apply]; change z.1 = z.1 + 0; rw [add_zero])
+  have heVU_left (z : V_ℂ) : eVU z.val = (z, 0) :=
+    eVU.symm.injective (by
+      rw [LinearEquiv.symm_apply_apply]; change z.val = z.val + 0; rw [add_zero])
   let projV₀ : V_ℂ →ₗ[ℂ] V₀ :=
-    { toFun := fun z ↦ ⟨z.1 - ∑ j : Fin k, χC j z • ((γ j : V_ℝ) : E),
-        (hmem_V₀ _).mpr ⟨V_ℂ.sub_mem z.2 (V_ℂ.sum_mem fun j _ ↦ V_ℂ.smul_mem _ (hγ_mem_Vℂ j)),
+    { toFun := fun z ↦ ⟨z.val - ∑ j : Fin k, χC j z • ((γ j : V_ℝ) : E),
+        (hmem_V₀ _).mpr
+          ⟨V_ℂ.sub_mem z.property (V_ℂ.sum_mem fun j _ ↦ V_ℂ.smul_mem _ (hγ_mem_Vℂ j)),
           fun i ↦ by
-            have hsub : (⟨z.1 - ∑ j : Fin k, χC j z • ((γ j : V_ℝ) : E),
-                V_ℂ.sub_mem z.2 (V_ℂ.sum_mem fun j _ ↦ V_ℂ.smul_mem _ (hγ_mem_Vℂ j))⟩ : V_ℂ) =
+            have hsub : (⟨z.val - ∑ j : Fin k, χC j z • ((γ j : V_ℝ) : E),
+                V_ℂ.sub_mem z.property
+                  (V_ℂ.sum_mem fun j _ ↦ V_ℂ.smul_mem _ (hγ_mem_Vℂ j))⟩ : V_ℂ) =
                 z - ∑ j : Fin k, χC j z • (⟨(γ j : V_ℝ), hγ_mem_Vℂ j⟩ : V_ℂ) :=
               Subtype.ext (by simp)
             rw [hsub, map_sub, map_sum]
@@ -907,7 +915,8 @@ private lemma exists_morimotoLinearSplit [FiniteDimensional ℂ E]
           simp only [map_add, Prod.fst_add, Prod.snd_add, Prod.mk_add_mk]; rfl
         map_smul' := fun c v ↦ by
           simp only [map_smul, Prod.smul_fst, Prod.smul_snd, RingHom.id_apply, Prod.smul_mk]; rfl }
-      { toFun := fun q ↦ q.1.1.1 + (∑ j : Fin k, q.1.2 j • ((γ j : V_ℝ) : E)) + (eU.symm q.2).1
+      { toFun := fun q ↦
+          q.1.1.val + (∑ j : Fin k, q.1.2 j • ((γ j : V_ℝ) : E)) + (eU.symm q.2).val
         map_add' := fun q₁ q₂ ↦ by
           simp only [Prod.fst_add, Prod.snd_add, Submodule.coe_add, Pi.add_apply, add_smul,
             Finset.sum_add_distrib, map_add]; abel
@@ -916,14 +925,14 @@ private lemma exists_morimotoLinearSplit [FiniteDimensional ℂ E]
             mul_smul, ← Finset.smul_sum, map_smul, smul_add, RingHom.id_apply] }
       (LinearMap.ext fun q ↦ by
         rcases q with ⟨⟨v₀, c⟩, w⟩
-        have hv₀ : v₀.1 ∈ V_ℂ := hV₀_le v₀.2
-        have hv₀_ker : ∀ i, χC i ⟨v₀.1, hv₀⟩ = 0 := ((hmem_V₀ v₀.1).mp v₀.2).2
-        let z : V_ℂ := ⟨v₀.1 + ∑ j : Fin k, c j • ((γ j : V_ℝ) : E),
+        have hv₀ : v₀.val ∈ V_ℂ := hV₀_le v₀.property
+        have hv₀_ker : ∀ i, χC i ⟨v₀.val, hv₀⟩ = 0 := ((hmem_V₀ v₀.val).mp v₀.property).2
+        let z : V_ℂ := ⟨v₀.val + ∑ j : Fin k, c j • ((γ j : V_ℝ) : E),
           V_ℂ.add_mem hv₀ (V_ℂ.sum_mem fun j _ ↦ V_ℂ.smul_mem _ (hγ_mem_Vℂ j))⟩
-        have hevu : eVU (z.1 + (eU.symm w).1) = (z, eU.symm w) :=
+        have hevu : eVU (z.val + (eU.symm w).val) = (z, eU.symm w) :=
           eVU.symm.injective (by rw [LinearEquiv.symm_apply_apply]; rfl)
         have hχz (i : Fin k) : χC i z = c i := by
-          have hz_eq : z = ⟨v₀.1, hv₀⟩ +
+          have hz_eq : z = ⟨v₀.val, hv₀⟩ +
               ∑ j : Fin k, c j • (⟨(γ j : V_ℝ), hγ_mem_Vℂ j⟩ : V_ℂ) := Subtype.ext (by simp [z])
           rw [hz_eq, map_add, hv₀_ker i, zero_add, map_sum]
           have hterm (j : Fin k) :
@@ -933,16 +942,16 @@ private lemma exists_morimotoLinearSplit [FiniteDimensional ℂ E]
           simp_rw [hterm]
           simp
         dsimp only [LinearMap.comp_apply, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.id_apply]
-        change ((projV₀ (eVU (z.1 + (eU.symm w).1)).1,
-            fun j ↦ χC j (eVU (z.1 + (eU.symm w).1)).1),
-          eU (eVU (z.1 + (eU.symm w).1)).2) = ((v₀, c), w)
+        change ((projV₀ (eVU (z.val + (eU.symm w).val)).1,
+            fun j ↦ χC j (eVU (z.val + (eU.symm w).val)).1),
+          eU (eVU (z.val + (eU.symm w).val)).2) = ((v₀, c), w)
         rw [hevu]
         refine Prod.ext (Prod.ext (Subtype.ext (by simp [projV₀, z, hχz])) (funext hχz))
           (eU.apply_symm_apply w))
       (LinearMap.ext fun v ↦ by
         dsimp only [LinearMap.comp_apply, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.id_apply,
           projV₀]
-        have hv : (eVU v).1.1 + (eVU v).2.1 = v := eVU.symm_apply_apply v
+        have hv : (eVU v).1.val + (eVU v).2.val = v := eVU.symm_apply_apply v
         rw [sub_add_cancel, eU.symm_apply_apply, hv])
   let eE : E ≃L[ℂ] (V₀ × (Fin k → ℂ)) × (Fin m → ℂ) := eLinear.toContinuousLinearEquiv
   have hmem_Γa : ∀ v : E, v ∈ Γa ↔
@@ -954,72 +963,74 @@ private lemma exists_morimotoLinearSplit [FiniteDimensional ℂ E]
       let xL : L := ⟨⟨v, hv_Vℝ⟩, hv⟩
       have hevu : eVU v = (⟨v, hv_Vℂ⟩, 0) := heVU_left ⟨v, hv_Vℂ⟩
       have hχv (j : Fin k) : χC j ⟨v, hv_Vℂ⟩ = (χ j xL : ℂ) := by
-        rw [hχC_real j xL.1 hv_Vℂ, hextR_mem (χ j) xL, Complex.ofReal_intCast]
+        rw [hχC_real j xL.val hv_Vℂ, hextR_mem (χ j) xL, Complex.ofReal_intCast]
       change projV₀ (eVU v).1 ∈ Γ₀ ∧ (∀ j, ∃ n : ℤ, χC j (eVU v).1 = (n : ℂ)) ∧ eU (eVU v).2 = 0
       rw [hevu]
       refine ⟨?_, fun j ↦ ⟨χ j xL, hχv j⟩, map_zero eU⟩
       change v - ∑ j : Fin k, χC j ⟨v, hv_Vℂ⟩ • ((γ j : V_ℝ) : E) ∈ Γa
       refine Γa.sub_mem hv (Γa.sum_mem fun j _ ↦ ?_)
       rw [hχv j, Int.cast_smul_eq_zsmul]
-      exact Γa.zsmul_mem (γ j).2 _
+      exact Γa.zsmul_mem (γ j).property _
     · rintro ⟨hv₀, hc, hw⟩
       have hv_eq : v = eE.symm ((eE v).1, 0) := by
         conv_lhs => rw [← eE.symm_apply_apply v]
         congr 1; exact Prod.ext rfl hw
       rw [hv_eq]
-      change (eE v).1.1.1 + (∑ j : Fin k, (eE v).1.2 j • ((γ j : V_ℝ) : E)) + (eU.symm 0).1 ∈ Γa
+      change (eE v).1.1.val + (∑ j : Fin k, (eE v).1.2 j • ((γ j : V_ℝ) : E)) +
+        (eU.symm 0).val ∈ Γa
       rw [map_zero, Submodule.coe_zero, add_zero]
       refine Γa.add_mem hv₀ (Γa.sum_mem fun j _ ↦ ?_)
       obtain ⟨n, hn⟩ := hc j
       rw [hn, Int.cast_smul_eq_zsmul]
-      exact Γa.zsmul_mem (γ j).2 n
+      exact Γa.zsmul_mem (γ j).property n
   have hspan_Γ₀ : Submodule.span ℂ (Γ₀ : Set V₀) = ⊤ := by
     rw [eq_top_iff]; intro v₀ _
-    have hv₀_mem : v₀.1 ∈ V_ℂ := hV₀_le v₀.2
-    have hv₀_eq : projV₀ ⟨v₀.1, hv₀_mem⟩ = v₀ :=
-      Subtype.ext (by simp [projV₀, ((hmem_V₀ v₀.1).mp v₀.2).2])
+    have hv₀_mem : v₀.val ∈ V_ℂ := hV₀_le v₀.property
+    have hv₀_eq : projV₀ ⟨v₀.val, hv₀_mem⟩ = v₀ :=
+      Subtype.ext (by simp [projV₀, ((hmem_V₀ v₀.val).mp v₀.property).2])
     rw [← hv₀_eq]
-    have hVℂ_span : (⟨v₀.1, hv₀_mem⟩ : V_ℂ) ∈ Submodule.span ℂ {z : V_ℂ | (z : E) ∈ Γa} := by
+    have hVℂ_span : (⟨v₀.val, hv₀_mem⟩ : V_ℂ) ∈ Submodule.span ℂ {z : V_ℂ | (z : E) ∈ Γa} := by
       have hsub : (Γa : Set E) ⊆ V_ℂ.subtype '' {z : V_ℂ | (z : E) ∈ Γa} := fun g hg ↦
         ⟨⟨g, Submodule.subset_span hg⟩, hg, rfl⟩
-      have h1 : v₀.1 ∈ Submodule.span ℂ (V_ℂ.subtype '' {z : V_ℂ | (z : E) ∈ Γa}) :=
+      have h1 : v₀.val ∈ Submodule.span ℂ (V_ℂ.subtype '' {z : V_ℂ | (z : E) ∈ Γa}) :=
         Submodule.span_mono hsub hv₀_mem
       rw [← Submodule.map_span] at h1
       rcases Submodule.mem_map.mp h1 with ⟨u, hu, huv⟩
-      exact (Subtype.ext huv : u = ⟨v₀.1, hv₀_mem⟩) ▸ hu
+      exact (Subtype.ext huv : u = ⟨v₀.val, hv₀_mem⟩) ▸ hu
     have himg : projV₀ '' {z : V_ℂ | (z : E) ∈ Γa} ⊆ (Γ₀ : Set V₀) := by
       rintro _ ⟨z, hz, rfl⟩
-      simpa [eE, eLinear, heVU_left z] using ((hmem_Γa z.1).mp hz).1
+      simpa [eE, eLinear, heVU_left z] using ((hmem_Γa z.val).mp hz).1
     have hmap := Submodule.mem_map_of_mem (f := projV₀) hVℂ_span
     rw [Submodule.map_span] at hmap
     exact Submodule.span_mono himg hmap
   have hno_char : ∀ (ψ : Γ₀ →ₗ[ℤ] ℤ) (ψR : Submodule.span ℝ (Γ₀ : Set V₀) →ₗ[ℝ] ℝ),
-      (∀ g : Γ₀, ψR ⟨g.1, Submodule.subset_span g.2⟩ = (ψ g : ℝ)) →
+      (∀ g : Γ₀, ψR ⟨g.val, Submodule.subset_span g.property⟩ = (ψ g : ℝ)) →
       (∀ w : V₀, ∀ hw : w ∈ Submodule.span ℝ (Γ₀ : Set V₀),
         Complex.I • w ∈ Submodule.span ℝ (Γ₀ : Set V₀) → ψR ⟨w, hw⟩ = 0) →
       ψ = 0 := by
     intro ψ ψR hψR hψW₀
     let V₀_ℝ : Submodule ℝ V₀ := Submodule.span ℝ (Γ₀ : Set V₀)
     let pL : L →ₗ[ℤ] Γ₀ :=
-      { toFun := fun x ↦ ⟨(eE (x : E)).1.1, ((hmem_Γa x.1.1).mp x.2).1⟩
+      { toFun := fun x ↦ ⟨(eE (x : E)).1.1, ((hmem_Γa x.val.val).mp x.property).1⟩
         map_add' := fun x₁ x₂ ↦ Subtype.ext (by
-          change (eE (x₁.1.1 + x₂.1.1)).1.1 = (eE x₁.1.1).1.1 + (eE x₂.1.1).1.1
+          change (eE (x₁.val.val + x₂.val.val)).1.1 =
+            (eE x₁.val.val).1.1 + (eE x₂.val.val).1.1
           rw [map_add]; rfl)
         map_smul' := fun n x ↦ Subtype.ext (by
-          change (eE (n • x.1.1)).1.1 = n • (eE x.1.1).1.1
+          change (eE (n • x.val.val)).1.1 = n • (eE x.val.val).1.1
           rw [map_zsmul]; rfl) }
     let ψhat : Module.Dual ℤ L := ψ.comp pL
     have hpL_val (x : L) :
         ((pL x : V₀) : E) = (x : E) - ∑ j : Fin k, (χ j x) • ((γ j : V_ℝ) : E) := by
-      have hx_Vℂ : (x : E) ∈ V_ℂ := Submodule.subset_span x.2
-      have hχx (j : Fin k) : χC j ⟨x.1.1, hx_Vℂ⟩ = (χ j x : ℂ) := by
-        rw [hχC_real j x.1 hx_Vℂ, hextR_mem (χ j) x, Complex.ofReal_intCast]
+      have hx_Vℂ : (x : E) ∈ V_ℂ := Submodule.subset_span x.property
+      have hχx (j : Fin k) : χC j ⟨x.val.val, hx_Vℂ⟩ = (χ j x : ℂ) := by
+        rw [hχC_real j x.val hx_Vℂ, hextR_mem (χ j) x, Complex.ofReal_intCast]
       change (projV₀ (eVU (x : E)).1 : E) = _
-      rw [heVU_left ⟨x.1.1, hx_Vℂ⟩]; simp [projV₀, hχx, Int.cast_smul_eq_zsmul]
+      rw [heVU_left ⟨x.val.val, hx_Vℂ⟩]; simp [projV₀, hχx, Int.cast_smul_eq_zsmul]
     let projR : V_ℝ →ₗ[ℝ] V₀_ℝ :=
-      bR.constr ℝ fun i ↦ ⟨(pL (bL i) : V₀), Submodule.subset_span (pL (bL i)).2⟩
+      bR.constr ℝ fun i ↦ ⟨(pL (bL i) : V₀), Submodule.subset_span (pL (bL i)).property⟩
     have hprojR_val (u : V_ℝ) :
-        ((projR u).1 : E) = u.1 - ∑ j : Fin k, (extR (χ j) u) • ((γ j : V_ℝ) : E) := by
+        ((projR u).val : E) = u.val - ∑ j : Fin k, (extR (χ j) u) • ((γ j : V_ℝ) : E) := by
       have hu : u = ∑ i : Fin r, (bR.repr u i) • bR i := (bR.sum_repr u).symm
       conv_lhs => rw [hu]
       simp only [map_sum, map_smul, projR, Module.Basis.constr_basis, Submodule.coe_sum,
@@ -1033,7 +1044,7 @@ private lemma exists_morimotoLinearSplit [FiniteDimensional ℂ E]
         rw [hextR_mem (χ j) (bL i), ← Int.cast_smul_eq_zsmul ℝ]
       simp_rw [hsum, smul_sub, Finset.sum_sub_distrib, Finset.smul_sum, smul_smul]
       rw [Finset.sum_comm]
-      have h1 : ∑ i : Fin r, bR.repr u i • (bR i : E) = u.1 := by
+      have h1 : ∑ i : Fin r, bR.repr u i • (bR i : E) = u.val := by
         have h' := congrArg Subtype.val hu.symm
         rw [Submodule.coe_sum] at h'
         exact h'
@@ -1052,18 +1063,18 @@ private lemma exists_morimotoLinearSplit [FiniteDimensional ℂ E]
       have hw_kill (j : Fin k) : extR (χ j) ⟨w, hw.1⟩ = 0 := hχW j w hw
       have hiw_kill (j : Fin k) : extR (χ j) ⟨Complex.I • w, hw.2⟩ = 0 :=
         hχW j (Complex.I • w) (W.smul_mem Complex.I hw)
-      have hw₀_val : (w₀.1 : E) = w := by simpa [w₀, hw_kill] using hprojR_val ⟨w, hw.1⟩
-      have hiw₀_val : (iw₀.1 : E) = Complex.I • w := by
+      have hw₀_val : (w₀.val : E) = w := by simpa [w₀, hw_kill] using hprojR_val ⟨w, hw.1⟩
+      have hiw₀_val : (iw₀.val : E) = Complex.I • w := by
         simpa [iw₀, hiw_kill] using hprojR_val ⟨Complex.I • w, hw.2⟩
-      have hiw₀_eq : Complex.I • w₀.1 = iw₀.1 := Subtype.ext (by simp [hw₀_val, hiw₀_val])
+      have hiw₀_eq : Complex.I • w₀.val = iw₀.val := Subtype.ext (by simp [hw₀_val, hiw₀_val])
       rw [LinearMap.congr_fun hlin_eq ⟨w, hw.1⟩, LinearMap.comp_apply]
-      exact hψW₀ w₀.1 w₀.2 (hiw₀_eq ▸ iw₀.2)
+      exact hψW₀ w₀.val w₀.property (hiw₀_eq ▸ iw₀.property)
     obtain ⟨c, hc⟩ := hΛ₀_span ψhat hψhat_mem
     ext g
-    let x : L := ⟨⟨(g.1 : E), Submodule.subset_span g.2⟩, g.2⟩
+    let x : L := ⟨⟨(g.val : E), Submodule.subset_span g.property⟩, g.property⟩
     have hχx (j : Fin k) : χ j x = 0 := by
-      have h1' := hχC_real j x.1 (hV₀_le g.1.2)
-      rw [((hmem_V₀ g.1.1).mp g.1.2).2 j, hextR_mem] at h1'
+      have h1' := hχC_real j x.val (hV₀_le g.val.property)
+      rw [((hmem_V₀ g.val.val).mp g.val.property).2 j, hextR_mem] at h1'
       exact_mod_cast h1'.symm
     have hpx : pL x = g := Subtype.ext (Subtype.ext (by rw [hpL_val x]; simp [x, hχx]))
     have h1 : ψ g = ψhat x := by simp [ψhat, hpx]
@@ -1129,8 +1140,8 @@ private lemma isComplexLieSubgroup_Γ₀_toSubgroup [IsMulCommutative A]
       (abelianExpHom (E := E) (A := A)).ker)) : IsComplexLieSubgroup S.V₀ S.Γ₀.toSubgroup := by
   let _ := S.discrete_Γ₀
   have _ : DiscreteTopology S.Γ₀.toSubgroup := DiscreteTopology.of_continuous_injective
-    (f := fun x : S.Γ₀.toSubgroup ↦ (⟨Multiplicative.toAdd x.1, x.2⟩ : S.Γ₀))
-    (continuous_toAdd.comp continuous_subtype_val |>.subtype_mk _)
+    (f := fun x : S.Γ₀.toSubgroup ↦ (⟨Multiplicative.toAdd x.val, x.property⟩ : S.Γ₀))
+    (continuous_toAdd.comp continuous_subtypeVal |>.subtype_mk _)
     fun _ _ h ↦ Subtype.ext (Multiplicative.toAdd.injective (congrArg Subtype.val h))
   have hpre : (S.Γ₀.toSubgroup : Set (Multiplicative S.V₀)) =
       (fun x : Multiplicative S.V₀ ↦ Multiplicative.ofAdd (S.eE.symm ((Multiplicative.toAdd x, 0),
@@ -1383,9 +1394,10 @@ private lemma ker_proj_le_morimotoSubgroup [IsMulCommutative A]
     ((AlgebraicGeometry.mem_globalHolomorphicFunctions_iff.mp hf).comp
       (hN.mdifferentiable_quotientMk.comp
         ((mdifferentiable_abelianExpCompCLM (toroidalCLM S)).comp mdifferentiable_ofAdd)))
-  have hg_per : ∀ z : S.V₀, ∀ γ : S.Γ₀, g (z + γ.1) = g z := fun z γ ↦ by
+  have hg_per : ∀ z : S.V₀, ∀ γ : S.Γ₀, g (z + γ.val) = g z := fun z γ ↦ by
     dsimp only [g]
-    rw [ofAdd_add, map_mul, abelianExpCompCLM_toroidal_eq_one S (x := Multiplicative.ofAdd γ.1) γ.2,
+    rw [ofAdd_add, map_mul,
+      abelianExpCompCLM_toroidal_eq_one S (x := Multiplicative.ofAdd γ.val) γ.property,
       mul_one]
   let _ := S.discrete_Γ₀
   have hg_const := eq_const_of_holomorphic_periodic S.Γ₀ S.span_ℂ_Γ₀ S.no_real_char hg_diff hg_per
@@ -1422,8 +1434,8 @@ theorem morimoto_abelian_decomposition_unconditional {E A : Type*}
   let _ : DiscreteTopology Γ := discreteTopology_ker_abelianExpHom
   let Γa : AddSubgroup E := AddSubgroup.toSubgroup.symm Γ
   have _ : DiscreteTopology Γa := DiscreteTopology.of_continuous_injective
-    (f := fun x : Γa ↦ (⟨Multiplicative.ofAdd x.1, x.2⟩ : Γ))
-    (continuous_ofAdd.comp continuous_subtype_val |>.subtype_mk _)
+    (f := fun x : Γa ↦ (⟨Multiplicative.ofAdd x.val, x.property⟩ : Γ))
+    (continuous_ofAdd.comp continuous_subtypeVal |>.subtype_mk _)
     fun _ _ h ↦ Subtype.ext (Multiplicative.ofAdd.injective (congrArg Subtype.val h))
   obtain ⟨S⟩ := exists_morimotoLinearSplit Γa
   let hΓ₀ := isComplexLieSubgroup_Γ₀_toSubgroup (E := E) (A := A) S
@@ -1447,13 +1459,13 @@ theorem morimoto_abelian_decomposition_unconditional {E A : Type*}
     { toFun := fun q ↦ ⟨e₁.symm ((q, 1), 1), by
         change ((e₁ (e₁.symm ((q, 1), 1))).1.2, (e₁ (e₁.symm ((q, 1), 1))).2) = (1, 1)
         rw [e₁.apply_symm_apply]⟩
-      invFun := fun a ↦ (e₁ a.1).1.1
+      invFun := fun a ↦ (e₁ a.val).1.1
       left_inv := fun q ↦ by change (e₁ (e₁.symm ((q, 1), 1))).1.1 = q; rw [e₁.apply_symm_apply]
       right_inv := fun a ↦ Subtype.ext (by
-        have hπa : ((e₁ a.1).1.2, (e₁ a.1).2) = (1, 1) := a.2
-        have he1a : (((e₁ a.1).1.1, 1), 1) = e₁ a.1 :=
+        have hπa : ((e₁ a.val).1.2, (e₁ a.val).2) = (1, 1) := a.property
+        have he1a : (((e₁ a.val).1.1, 1), 1) = e₁ a.val :=
           Prod.ext (Prod.ext rfl (congrArg Prod.fst hπa).symm) (congrArg Prod.snd hπa).symm
-        change e₁.symm (((e₁ a.1).1.1, 1), 1) = a.1; rw [he1a, e₁.symm_apply_apply])
+        change e₁.symm (((e₁ a.val).1.1, 1), 1) = a.val; rw [he1a, e₁.symm_apply_apply])
       map_mul' := fun q₁ q₂ ↦ Subtype.ext (by
         change e₁.symm ((q₁ * q₂, 1), 1) = e₁.symm ((q₁, 1), 1) * e₁.symm ((q₂, 1), 1)
         rw [← map_mul e₁.symm]; congr 1; simp)

@@ -44,6 +44,11 @@ $q$-Pochhammer quotients on the open unit disk, proved completely under standard
   $r = \bigl(\frac{2w - y - 1}{2} y\bigr) \bmod w$.
 * `QSeries.andrewsBressoud_dissection_pow_witness` and
   `QSeries.andrewsBressoud_vanishing_coeff_witness_three`: concrete non-vacuity witnesses.
+
+## References
+
+* Dipika Sarkar, S. N. Fathima, *On Ramanujan's $q$-Continued Fractions of Order Thirty-Four and
+  Sixty-Eight*, arXiv:2605.28841 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -431,7 +436,7 @@ theorem hasSum_eq_zero_of_eq_zero_on_punctured_ball {c : ℕ → ℂ} {f : ℂ �
 private lemma rootOfUnity_pow_eq_one {w : ℕ} (hw : 1 ≤ w) :
     Complex.exp (2 * Real.pi * Complex.I / (w : ℂ)) ^ w = 1 := by
   have hwC : (w : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-  rw [← Complex.exp_nat_mul, mul_div_cancel₀ _ hwC, Complex.exp_two_pi_mul_I]
+  rw [← Complex.exp_natCast_mul, mul_div_cancel₀ _ hwC, Complex.exp_two_pi_mul_I]
 
 private lemma norm_rootOfUnity (w : ℕ) :
     ‖Complex.exp (2 * Real.pi * Complex.I / (w : ℂ))‖ = 1 := by
@@ -477,7 +482,7 @@ private lemma rootOfUnity_orthogonality {w : ℕ} (hw : 1 ≤ w) {r : ℕ} (hr :
     have hξ1 : ξ ≠ 1 := by
       intro hξ
       dsimp only [ξ, ζ] at hξ
-      rw [← Complex.exp_int_mul, Complex.exp_eq_one_iff] at hξ
+      rw [← Complex.exp_intCast_mul, Complex.exp_eq_one_iff] at hξ
       rcases hξ with ⟨m, hm⟩
       have hwC : (w : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
       have h2piI : (2 * Real.pi * Complex.I : ℂ) ≠ 0 :=

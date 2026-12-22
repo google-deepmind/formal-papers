@@ -17,6 +17,7 @@ import Mathlib.Order.Interval.Finset.Fin
 import Mathlib.Order.Prod.Lex.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Continuous
 import TauCeti.Analysis.Matrix.LDL
+import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.LinearAlgebra.Complex.Determinant
 import TauCeti.LinearAlgebra.Matrix.Triangular
 import TauCeti.MeasureTheory.Constructions.Pi
@@ -53,6 +54,11 @@ complex Wishart matrices on `selfAdjoint.submodule ℝ (Matrix (Fin k) (Fin k) �
 * `ProbabilityTheory.complexWishartMinEigenvalue`,
   `ProbabilityTheory.le_complexWishartMinEigenvalue_iff`: smallest real eigenvalue of a complex
   Hermitian matrix and its Rayleigh-quotient characterization.
+
+## References
+
+* Anna Yesypenko, *Quasi-Optimal Randomized Recovery of $\mathcal{H}^2$ Matrices*,
+  arXiv:2610.04574 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -100,7 +106,7 @@ end HermitianSubspaceInstances
 /-- Every element of `selfAdjoint.submodule ℝ (Matrix (Fin k) (Fin k) ℂ)` is Hermitian. -/
 theorem isHermitian_coe_herm {k : ℕ}
     (W : selfAdjoint.submodule ℝ (Matrix (Fin k) (Fin k) ℂ)) :
-    (W : Matrix (Fin k) (Fin k) ℂ).IsHermitian := W.2
+    (W : Matrix (Fin k) (Fin k) ℂ).IsHermitian := W.property
 
 private lemma measurable_cmat_entry {m n : Type*} (i : m) (j : n) :
     Measurable fun G : Matrix m n ℂ ↦ G i j :=
@@ -183,7 +189,7 @@ def hermitianLowerCoordinates (k : ℕ) :
       (Fin k → ℝ) × (strictLowerTriangle k → ℂ) :=
   LinearEquiv.toContinuousLinearEquiv
     { toFun := fun W ↦ (fun i ↦ ((W : Matrix (Fin k) (Fin k) ℂ) i i).re,
-        fun ij ↦ (W : Matrix (Fin k) (Fin k) ℂ) ij.1.1 ij.1.2)
+        fun ij ↦ (W : Matrix (Fin k) (Fin k) ℂ) ij.val.1 ij.val.2)
       invFun := fun p ↦ Subtype.mk (Matrix.of fun i j ↦
           if h : j < i then p.2 ⟨(i, j), h⟩
           else if h' : i < j then star (p.2 ⟨(j, i), h'⟩)
@@ -237,7 +243,7 @@ theorem hermitianLowerCoordinates_apply_fst {k : ℕ}
 @[simp]
 theorem hermitianLowerCoordinates_apply_snd {k : ℕ}
     (W : selfAdjoint.submodule ℝ (Matrix (Fin k) (Fin k) ℂ)) (ij : strictLowerTriangle k) :
-    (hermitianLowerCoordinates k W).2 ij = (W : Matrix (Fin k) (Fin k) ℂ) ij.1.1 ij.1.2 := (rfl)
+    (hermitianLowerCoordinates k W).2 ij = (W : Matrix (Fin k) (Fin k) ℂ) ij.val.1 ij.val.2 := (rfl)
 
 theorem coe_hermitianLowerCoordinates_symm_apply {k : ℕ}
     (p : (Fin k → ℝ) × (strictLowerTriangle k → ℂ)) (i j : Fin k) :
@@ -459,7 +465,7 @@ private lemma measurable_cholStage (k n : ℕ) :
 
 private lemma cholStage_eq_of_lt {k : ℕ} {p : (Fin k → ℝ) × (strictLowerTriangle k → ℂ)}
     (hp : p ∈ posDiagComplexLowerRegion k) :
-    ∀ (n : ℕ) (i j : Fin k), j.1 < n →
+    ∀ (n : ℕ) (i j : Fin k), j.val < n →
       cholStage (complexLowerTriangleMatrix k p * (complexLowerTriangleMatrix k p)ᴴ) n i j =
         complexLowerTriangleMatrix k p i j := by
   set L := complexLowerTriangleMatrix k p
@@ -545,19 +551,19 @@ def complexCholeskyInv (k : ℕ)
     (W : selfAdjoint.submodule ℝ (Matrix (Fin k) (Fin k) ℂ)) :
     (Fin k → ℝ) × (strictLowerTriangle k → ℂ) :=
   let L := cholStage (W : Matrix (Fin k) (Fin k) ℂ) k
-  (fun j ↦ (L j j).re, fun ij ↦ L ij.1.1 ij.1.2)
+  (fun j ↦ (L j j).re, fun ij ↦ L ij.val.1 ij.val.2)
 
 @[fun_prop]
 theorem measurable_complexCholeskyInv (k : ℕ) :
     Measurable (complexCholeskyInv k) := by
   have hval : Measurable
       (Subtype.val : selfAdjoint.submodule ℝ (Matrix (Fin k) (Fin k) ℂ) →
-        Matrix (Fin k) (Fin k) ℂ) := continuous_subtype_val.measurable
+        Matrix (Fin k) (Fin k) ℂ) := continuous_subtypeVal.measurable
   have hst := (measurable_cholStage k k).comp hval
   exact Measurable.prodMk
     (measurable_pi_iff.mpr fun j ↦ Complex.continuous_re.measurable.comp
       ((measurable_cmat_entry j j).comp hst))
-    (measurable_pi_iff.mpr fun ij ↦ (measurable_cmat_entry ij.1.1 ij.1.2).comp hst)
+    (measurable_pi_iff.mpr fun ij ↦ (measurable_cmat_entry ij.val.1 ij.val.2).comp hst)
 
 theorem complexCholeskyInv_gram {k : ℕ}
     {p : (Fin k → ℝ) × (strictLowerTriangle k → ℂ)}
@@ -583,7 +589,7 @@ theorem image_complexCholeskyGram_posDiag (k : ℕ) :
   refine ⟨fun ⟨p, hp, hWp⟩ ↦ hWp ▸ posDef_complexCholeskyGram hp, fun hW ↦ ?_⟩
   obtain ⟨B, hB_up, hB_pos, hBB⟩ := hW.exists_isUpperTriangular_conjTranspose_mul_self_eq
   let p : (Fin k → ℝ) × (strictLowerTriangle k → ℂ) :=
-    (fun j ↦ (B j j).re, fun ij ↦ star (B ij.1.2 ij.1.1))
+    (fun j ↦ (B j j).re, fun ij ↦ star (B ij.val.2 ij.val.1))
   have hp : p ∈ posDiagComplexLowerRegion k := fun j ↦ (Complex.pos_iff.mp (hB_pos j)).1
   have hL : complexLowerTriangleMatrix k p = Bᴴ := by
     ext i j; simp only [complexLowerTriangleMatrix, Matrix.of_apply, Matrix.conjTranspose_apply, p]
@@ -598,7 +604,7 @@ theorem image_complexCholeskyGram_posDiag (k : ℕ) :
 
 private def cholKey {k : ℕ} : cholRealIdx k → Fin k ×ₗ Fin k ×ₗ Fin 2
   | Sum.inl j => toLex (j, toLex (j, 0))
-  | Sum.inr (ij, b) => toLex (ij.1.2, toLex (ij.1.1, b))
+  | Sum.inr (ij, b) => toLex (ij.val.2, toLex (ij.val.1, b))
 
 private lemma cholKey_injective (k : ℕ) : Function.Injective (cholKey (k := k)) := by
   rintro (j₁ | ⟨⟨⟨i₁, j₁⟩, h₁⟩, b₁⟩) (j₂ | ⟨⟨⟨i₂, j₂⟩, h₂⟩, b₂⟩) heq <;>
@@ -621,7 +627,7 @@ private def fderivComplexCholeskyCoords (k : ℕ)
     { toFun := fun h ↦
         let M := complexLowerTriangleMatrix k p * (complexLowerTriangleMatrix k h)ᴴ +
           complexLowerTriangleMatrix k h * (complexLowerTriangleMatrix k p)ᴴ
-        (fun i ↦ (M i i).re, fun ij ↦ M ij.1.1 ij.1.2)
+        (fun i ↦ (M i i).re, fun ij ↦ M ij.val.1 ij.val.2)
       map_add' := fun h₁ h₂ ↦ by
         have hH : complexLowerTriangleMatrix k (h₁ + h₂) =
             complexLowerTriangleMatrix k h₁ + complexLowerTriangleMatrix k h₂ := by
@@ -688,7 +694,7 @@ private lemma hasFDerivAt_complexCholeskyCoords {k : ℕ}
     · simp [hTapp, Matrix.mul_apply, Finset.sum_add_distrib]
   choose Mfn hMfderiv hMapp using hentry
   exact ((hasFDerivAt_pi.mpr fun i ↦ Complex.reCLM.hasFDerivAt.comp p (hMfderiv i i)).prodMk
-    (hasFDerivAt_pi.mpr fun ij : strictLowerTriangle k ↦ hMfderiv ij.1.1 ij.1.2)).congr_fderiv
+    (hasFDerivAt_pi.mpr fun ij : strictLowerTriangle k ↦ hMfderiv ij.val.1 ij.val.2)).congr_fderiv
     (ContinuousLinearMap.ext fun h ↦
       Prod.ext (funext fun i ↦ by simp [fderivComplexCholeskyCoords, hMapp])
         (funext fun ij ↦ by simp [fderivComplexCholeskyCoords, hMapp]))
@@ -703,12 +709,13 @@ private lemma fderivComplexCholeskyCoords_apply_snd {k : ℕ}
     (p h : (Fin k → ℝ) × (strictLowerTriangle k → ℂ)) (ij : strictLowerTriangle k) :
     (fderivComplexCholeskyCoords k p h).2 ij =
       (complexLowerTriangleMatrix k p * (complexLowerTriangleMatrix k h)ᴴ +
-        complexLowerTriangleMatrix k h * (complexLowerTriangleMatrix k p)ᴴ) ij.1.1 ij.1.2 := (rfl)
+        complexLowerTriangleMatrix k h * (complexLowerTriangleMatrix k p)ᴴ) ij.val.1 ij.val.2 :=
+            (rfl)
 
 private lemma det_fderivComplexCholeskyCoords {k : ℕ}
     (p : (Fin k → ℝ) × (strictLowerTriangle k → ℂ)) :
     (fderivComplexCholeskyCoords k p).det =
-      2 ^ k * ∏ j : Fin k, (p.1 j) ^ (2 * (k - 1 - j.1) + 1) := by
+      2 ^ k * ∏ j : Fin k, (p.1 j) ^ (2 * (k - 1 - j.val) + 1) := by
   let e := (cholRealEquiv k).toLinearEquiv
   let T : Module.End ℝ (cholRealIdx k → ℝ) :=
     e.toLinearMap.comp ((fderivComplexCholeskyCoords k p).toLinearMap.comp e.symm.toLinearMap)
@@ -741,14 +748,14 @@ private lemma det_fderivComplexCholeskyCoords {k : ℕ}
           ite_eq_right hne]
   have hL_single_inr (kl : strictLowerTriangle k) (b₀ : Fin 2) (a c : Fin k) :
       complexLowerTriangleMatrix k (e.symm (Pi.single (Sum.inr (kl, b₀)) 1)) a c =
-        if a = kl.1.1 ∧ c = kl.1.2 then (if b₀ = 0 then (1 : ℂ) else Complex.I) else 0 := by
+        if a = kl.val.1 ∧ c = kl.val.2 then (if b₀ = 0 then (1 : ℂ) else Complex.I) else 0 := by
     by_cases hlt : c < a
     · rw [complexLowerTriangleMatrix_of_lt _ hlt, he_symm_snd]
       by_cases hkl : (⟨(a, c), hlt⟩ : strictLowerTriangle k) = kl
       · subst hkl; fin_cases b₀ <;> exact Complex.ext (by simp) (by simp)
-      · have hne : ¬(a = kl.1.1 ∧ c = kl.1.2) := fun h ↦ hkl (Subtype.ext (Prod.ext h.1 h.2))
+      · have hne : ¬(a = kl.val.1 ∧ c = kl.val.2) := fun h ↦ hkl (Subtype.ext (Prod.ext h.1 h.2))
         rw [ite_eq_right hne]; exact Complex.ext (by simp [hkl]) (by simp [hkl])
-    · have hne : ¬(a = kl.1.1 ∧ c = kl.1.2) := fun h ↦ hlt (h.1 ▸ h.2 ▸ kl.2)
+    · have hne : ¬(a = kl.val.1 ∧ c = kl.val.2) := fun h ↦ hlt (h.1 ▸ h.2 ▸ kl.property)
       rw [ite_eq_right hne]
       by_cases heq : a = c
       · subst heq; rw [complexLowerTriangleMatrix_diag, he_symm_fst]; simp
@@ -773,9 +780,9 @@ private lemma det_fderivComplexCholeskyCoords {k : ℕ}
             hL_single_inl j₀, ← Finset.sum_add_distrib]
           exact Finset.sum_eq_zero fun _ _ ↦ by simp [hij.ne]
         rw [h0, Complex.zero_re]
-      · have hj : ij.1.2 < j₀ := hlt_key.elim id fun h ↦ by
+      · have hj : ij.val.2 < j₀ := hlt_key.elim id fun h ↦ by
           exfalso; have := h.2.elim id (fun h' ↦ absurd h'.2 (Fin.not_lt_zero _))
-          exact not_lt_of_gt ij.2 (h.1 ▸ this)
+          exact not_lt_of_gt ij.property (h.1 ▸ this)
         rw [hT_inr]
         have h0 : (fderivComplexCholeskyCoords k p (e.symm (Pi.single (Sum.inl j₀) 1))).2 ij =
             0 := by
@@ -784,13 +791,13 @@ private lemma det_fderivComplexCholeskyCoords {k : ℕ}
             hL_single_inl j₀, ← Finset.sum_add_distrib]
           refine Finset.sum_eq_zero fun m _ ↦ ?_
           simp only [hj.ne, false_and, ite_false, star_zero, mul_zero, zero_add]
-          by_cases hm : ij.1.1 = j₀ ∧ m = j₀
+          by_cases hm : ij.val.1 = j₀ ∧ m = j₀
           · rw [hm.2, complexLowerTriangleMatrix_of_gt p hj, star_zero, mul_zero]
           · simp [hm]
         rw [h0]; fin_cases b <;> rfl
     · rcases r with i | ⟨ij, b⟩ <;> simp only [cholKey, Prod.Lex.toLex_lt_toLex] at hlt_key
-      · have hik : i < kl.1.1 := hlt_key.elim (fun h ↦ h.trans kl.2)
-          (fun h ↦ h.2.elim id fun h' ↦ absurd (h.1.symm.trans h'.1) kl.2.ne)
+      · have hik : i < kl.val.1 := hlt_key.elim (fun h ↦ h.trans kl.property)
+          (fun h ↦ h.2.elim id fun h' ↦ absurd (h.1.symm.trans h'.1) kl.property.ne)
         rw [hT_inl, fderivComplexCholeskyCoords_apply_fst]
         have h0 : (complexLowerTriangleMatrix k p *
               (complexLowerTriangleMatrix k (e.symm (Pi.single (Sum.inr (kl, b₀)) 1)))ᴴ +
@@ -802,7 +809,7 @@ private lemma det_fderivComplexCholeskyCoords {k : ℕ}
         rw [h0, Complex.zero_re]
       · rw [hT_inr]
         rcases hlt_key with hcol | ⟨hcol_eq, hrow | ⟨hrow_eq, hb_lt⟩⟩
-        · have hj1 : ij.1.2 ≠ kl.1.1 := (hcol.trans kl.2).ne
+        · have hj1 : ij.val.2 ≠ kl.val.1 := (hcol.trans kl.property).ne
           have h0 : (fderivComplexCholeskyCoords k p
               (e.symm (Pi.single (Sum.inr (kl, b₀)) 1))).2 ij = 0 := by
             rw [fderivComplexCholeskyCoords_apply_snd]
@@ -810,12 +817,12 @@ private lemma det_fderivComplexCholeskyCoords {k : ℕ}
               hL_single_inr kl b₀, ← Finset.sum_add_distrib]
             refine Finset.sum_eq_zero fun m _ ↦ ?_
             simp only [hj1, false_and, ite_false, star_zero, mul_zero, zero_add]
-            by_cases hm : ij.1.1 = kl.1.1 ∧ m = kl.1.2
+            by_cases hm : ij.val.1 = kl.val.1 ∧ m = kl.val.2
             · rw [hm.2, complexLowerTriangleMatrix_of_gt p hcol, star_zero, mul_zero]
             · simp [hm]
           rw [h0]; fin_cases b <;> rfl
-        · have hj1 : ij.1.2 ≠ kl.1.1 := (ij.2.trans hrow).ne
-          have hi1 : ij.1.1 ≠ kl.1.1 := hrow.ne
+        · have hj1 : ij.val.2 ≠ kl.val.1 := (ij.property.trans hrow).ne
+          have hi1 : ij.val.1 ≠ kl.val.1 := hrow.ne
           have h0 : (fderivComplexCholeskyCoords k p
               (e.symm (Pi.single (Sum.inr (kl, b₀)) 1))).2 ij = 0 := by
             rw [fderivComplexCholeskyCoords_apply_snd]
@@ -827,13 +834,13 @@ private lemma det_fderivComplexCholeskyCoords {k : ℕ}
           subst hij_eq
           have hb01 : b = 0 ∧ b₀ = 1 := by fin_cases b <;> fin_cases b₀ <;> simp_all
           rcases hb01 with ⟨rfl, rfl⟩
-          have hj1 : ij.1.2 ≠ ij.1.1 := ij.2.ne
+          have hj1 : ij.val.2 ≠ ij.val.1 := ij.property.ne
           have hsum : (fderivComplexCholeskyCoords k p
-              (e.symm (Pi.single (Sum.inr (ij, 1)) 1))).2 ij = Complex.I * (p.1 ij.1.2 : ℂ) := by
+              (e.symm (Pi.single (Sum.inr (ij, 1)) 1))).2 ij = Complex.I * (p.1 ij.val.2 : ℂ) := by
             rw [fderivComplexCholeskyCoords_apply_snd]
             simp only [Matrix.add_apply, Matrix.mul_apply, Matrix.conjTranspose_apply,
               hL_single_inr ij 1, ← Finset.sum_add_distrib]
-            rw [Fintype.sum_eq_single ij.1.2 fun m hm ↦ by simp [hj1, hm]]
+            rw [Fintype.sum_eq_single ij.val.2 fun m hm ↦ by simp [hj1, hm]]
             simp [hj1]
           rw [hsum]; simp
   have hdiag_inl (j : Fin k) : M (Sum.inl j) (Sum.inl j) = 2 * p.1 j := by
@@ -848,23 +855,23 @@ private lemma det_fderivComplexCholeskyCoords {k : ℕ}
       simp [complexLowerTriangleMatrix_diag]; ring
     rw [hval, Complex.ofReal_re]
   have hdiag_inr (ij : strictLowerTriangle k) (b : Fin 2) :
-      M (Sum.inr (ij, b)) (Sum.inr (ij, b)) = p.1 ij.1.2 := by
+      M (Sum.inr (ij, b)) (Sum.inr (ij, b)) = p.1 ij.val.2 := by
     rw [hM_apply, hT_inr]
-    have hj1 : ij.1.2 ≠ ij.1.1 := ij.2.ne
+    have hj1 : ij.val.2 ≠ ij.val.1 := ij.property.ne
     have hsum : (fderivComplexCholeskyCoords k p
         (e.symm (Pi.single (Sum.inr (ij, b)) 1))).2 ij =
-        (if b = 0 then (1 : ℂ) else Complex.I) * (p.1 ij.1.2 : ℂ) := by
+        (if b = 0 then (1 : ℂ) else Complex.I) * (p.1 ij.val.2 : ℂ) := by
       rw [fderivComplexCholeskyCoords_apply_snd]
       simp only [Matrix.add_apply, Matrix.mul_apply, Matrix.conjTranspose_apply,
         hL_single_inr ij b, ← Finset.sum_add_distrib]
-      rw [Fintype.sum_eq_single ij.1.2 fun m hm ↦ by simp [hj1, hm]]
+      rw [Fintype.sum_eq_single ij.val.2 fun m hm ↦ by simp [hj1, hm]]
       simp [hj1]
     rw [hsum]; fin_cases b <;> simp
   rw [htri.det_eq_prod_diag (OrderDual.toDual.injective.comp (cholKey_injective k)),
     Fintype.prod_sum_type]
   simp_rw [hdiag_inl, Fintype.prod_prod_type, hdiag_inr, Fin.prod_univ_two, ← sq]
-  have hlow : (∏ ij : strictLowerTriangle k, (p.1 ij.1.2) ^ 2) =
-      ∏ j : Fin k, (p.1 j) ^ (2 * (k - 1 - j.1)) := by
+  have hlow : (∏ ij : strictLowerTriangle k, (p.1 ij.val.2) ^ 2) =
+      ∏ j : Fin k, (p.1 j) ^ (2 * (k - 1 - j.val)) := by
     rw [← Finset.prod_subtype (Finset.univ.filter fun ij : Fin k × Fin k ↦ ij.2 < ij.1)
       (by simp) (fun ij : Fin k × Fin k ↦ (p.1 ij.2) ^ 2),
       Finset.prod_filter, Fintype.prod_prod_type_right]
@@ -880,15 +887,17 @@ private lemma det_fderivComplexCholeskyCoords {k : ℕ}
 /-! ### 2. Standard nonsingular complex Wishart law via Bartlett Cholesky -/
 
 /-- Real-valued standard nonsingular complex Wishart density of degree `ν : ℕ`. -/
+@[expose]
 def nonsingularComplexWishartPDFReal {k : ℕ} (ν : ℕ)
     (W : selfAdjoint.submodule ℝ (Matrix (Fin k) (Fin k) ℂ)) : ℝ :=
   {W' : selfAdjoint.submodule ℝ (Matrix (Fin k) (Fin k) ℂ) |
     k ≤ ν ∧ (W' : Matrix (Fin k) (Fin k) ℂ).PosDef}.indicator
     (fun W' ↦ ((W' : Matrix (Fin k) (Fin k) ℂ).det.re) ^ (ν - k) *
         Real.exp (-((W' : Matrix (Fin k) (Fin k) ℂ).trace).re) /
-      (Real.pi ^ (k * (k - 1) / 2) * ∏ j : Fin k, ((ν - 1 - j.1).factorial : ℝ))) W
+      (Real.pi ^ (k * (k - 1) / 2) * ∏ j : Fin k, ((ν - 1 - j.val).factorial : ℝ))) W
 
 /-- Extended nonnegative standard nonsingular complex Wishart density. -/
+@[expose]
 def nonsingularComplexWishartPDF {k : ℕ} (ν : ℕ)
     (W : selfAdjoint.submodule ℝ (Matrix (Fin k) (Fin k) ℂ)) : ℝ≥0∞ :=
   ENNReal.ofReal (nonsingularComplexWishartPDFReal ν W)
@@ -908,7 +917,7 @@ theorem nonsingularComplexWishartPDFReal_of_posDef {k ν : ℕ} (hk : k ≤ ν)
     nonsingularComplexWishartPDFReal ν W =
       ((W : Matrix (Fin k) (Fin k) ℂ).det.re) ^ (ν - k) *
           Real.exp (-((W : Matrix (Fin k) (Fin k) ℂ).trace).re) /
-        (Real.pi ^ (k * (k - 1) / 2) * ∏ j : Fin k, ((ν - 1 - j.1).factorial : ℝ)) := by
+        (Real.pi ^ (k * (k - 1) / 2) * ∏ j : Fin k, ((ν - 1 - j.val).factorial : ℝ)) := by
   rw [nonsingularComplexWishartPDFReal]
   exact Set.indicator_of_mem (And.intro hk hW) _
 
@@ -918,7 +927,7 @@ theorem nonsingularComplexWishartPDF_of_posDef {k ν : ℕ} (hk : k ≤ ν)
     nonsingularComplexWishartPDF ν W =
       ENNReal.ofReal (((W : Matrix (Fin k) (Fin k) ℂ).det.re) ^ (ν - k) *
           Real.exp (-((W : Matrix (Fin k) (Fin k) ℂ).trace).re) /
-        (Real.pi ^ (k * (k - 1) / 2) * ∏ j : Fin k, ((ν - 1 - j.1).factorial : ℝ))) := by
+        (Real.pi ^ (k * (k - 1) / 2) * ∏ j : Fin k, ((ν - 1 - j.val).factorial : ℝ))) := by
   rw [nonsingularComplexWishartPDF, nonsingularComplexWishartPDFReal_of_posDef hk hW]
 
 theorem nonsingularComplexWishartPDF_of_not_posDef {k ν : ℕ}
@@ -939,7 +948,7 @@ theorem measurable_nonsingularComplexWishartPDFReal (k ν : ℕ) :
             (W : Matrix (Fin k) (Fin k) ℂ).PosDef}.indicator fun W ↦
           ((W : Matrix (Fin k) (Fin k) ℂ).det.re) ^ (ν - k) *
               Real.exp (-((W : Matrix (Fin k) (Fin k) ℂ).trace).re) /
-            (Real.pi ^ (k * (k - 1) / 2) * ∏ j : Fin k, ((ν - 1 - j.1).factorial : ℝ)) := by
+            (Real.pi ^ (k * (k - 1) / 2) * ∏ j : Fin k, ((ν - 1 - j.val).factorial : ℝ)) := by
       funext W
       by_cases hW : (W : Matrix (Fin k) (Fin k) ℂ).PosDef
       · rw [nonsingularComplexWishartPDFReal_of_posDef hk hW, Set.indicator_of_mem hW]
@@ -950,11 +959,11 @@ theorem measurable_nonsingularComplexWishartPDFReal (k ν : ℕ) :
     rw [heq]
     have hval : Measurable
         (Subtype.val : selfAdjoint.submodule ℝ (Matrix (Fin k) (Fin k) ℂ) →
-          Matrix (Fin k) (Fin k) ℂ) := continuous_subtype_val.measurable
+          Matrix (Fin k) (Fin k) ℂ) := continuous_subtypeVal.measurable
     have hdet : Measurable fun W : selfAdjoint.submodule ℝ (Matrix (Fin k) (Fin k) ℂ) ↦
         ((W : Matrix (Fin k) (Fin k) ℂ).det).re :=
       Complex.continuous_re.measurable.comp
-        ((Continuous.matrix_det continuous_subtype_val).measurable)
+        ((Continuous.matrix_det continuous_subtypeVal).measurable)
     have htr : Measurable fun W : selfAdjoint.submodule ℝ (Matrix (Fin k) (Fin k) ℂ) ↦
         ((W : Matrix (Fin k) (Fin k) ℂ).trace).re :=
       Complex.continuous_re.measurable.comp <|
@@ -980,12 +989,12 @@ theorem complexBartlettDiagMeasure_def (a : ℕ) :
 /-- Product law of independent complex Bartlett coordinates. -/
 def complexBartlettMeasure (k ν : ℕ) :
     Measure ((Fin k → ℝ) × (strictLowerTriangle k → ℂ)) :=
-  (Measure.pi fun j : Fin k ↦ complexBartlettDiagMeasure (ν - j.1)).prod
+  (Measure.pi fun j : Fin k ↦ complexBartlettDiagMeasure (ν - j.val)).prod
     (Measure.pi fun _ : strictLowerTriangle k ↦ stdComplexGaussianMeasure)
 
 theorem complexBartlettMeasure_def (k ν : ℕ) :
     complexBartlettMeasure k ν =
-      (Measure.pi fun j : Fin k ↦ complexBartlettDiagMeasure (ν - j.1)).prod
+      (Measure.pi fun j : Fin k ↦ complexBartlettDiagMeasure (ν - j.val)).prod
         (Measure.pi fun _ : strictLowerTriangle k ↦ stdComplexGaussianMeasure) := (rfl)
 
 theorem isProbabilityMeasure_complexBartlettDiagMeasure {a : ℕ} (ha : 0 < a) :
@@ -998,27 +1007,27 @@ theorem isProbabilityMeasure_complexBartlettDiagMeasure {a : ℕ} (ha : 0 < a) :
 
 theorem isProbabilityMeasure_complexBartlettMeasure {k ν : ℕ} (hk : k ≤ ν) :
     IsProbabilityMeasure (complexBartlettMeasure k ν) := by
-  let _ : ∀ j : Fin k, IsProbabilityMeasure (complexBartlettDiagMeasure (ν - j.1)) :=
+  let _ : ∀ j : Fin k, IsProbabilityMeasure (complexBartlettDiagMeasure (ν - j.val)) :=
     fun j ↦ isProbabilityMeasure_complexBartlettDiagMeasure
       (Nat.sub_pos_of_lt (lt_of_lt_of_le j.isLt hk))
   rw [complexBartlettMeasure_def]; infer_instance
 
 theorem ae_posDiag_complexBartlettMeasure {k ν : ℕ} (hk : k ≤ ν) :
     ∀ᵐ p ∂(complexBartlettMeasure k ν), p ∈ posDiagComplexLowerRegion k := by
-  let _ : ∀ j : Fin k, IsProbabilityMeasure (complexBartlettDiagMeasure (ν - j.1)) :=
+  let _ : ∀ j : Fin k, IsProbabilityMeasure (complexBartlettDiagMeasure (ν - j.val)) :=
     fun j ↦ isProbabilityMeasure_complexBartlettDiagMeasure
       (Nat.sub_pos_of_lt (lt_of_lt_of_le j.isLt hk))
   have h1 : ∀ j : Fin k, ∀ᵐ p ∂(complexBartlettMeasure k ν), 0 < p.1 j := fun j ↦ by
-    have hpos : ∀ᵐ x ∂(complexBartlettDiagMeasure (ν - j.1)), 0 < x := by
+    have hpos : ∀ᵐ x ∂(complexBartlettDiagMeasure (ν - j.val)), 0 < x := by
       have hm : MeasurableSet {x : ℝ | ¬ 0 < x} := by
         simpa only [not_lt, ← Iic_def] using (measurableSet_Iic : MeasurableSet (Iic (0 : ℝ)))
       rw [ae_iff, complexBartlettDiagMeasure,
         Measure.map_apply Real.continuous_sqrt.measurable hm]
       have hsub : Real.sqrt ⁻¹' {x : ℝ | ¬ 0 < x} ⊆ {y : ℝ | ¬ 0 < y} :=
         fun _ hy hy0 ↦ hy (Real.sqrt_pos.mpr hy0)
-      exact measure_mono_null hsub (ae_iff.mp (ae_pos_gammaMeasure ((ν - j.1 : ℕ) : ℝ) 1))
+      exact measure_mono_null hsub (ae_iff.mp (ae_pos_gammaMeasure ((ν - j.val : ℕ) : ℝ) 1))
     exact ((MeasureTheory.measurePreserving_eval
-        (fun j : Fin k ↦ complexBartlettDiagMeasure (ν - j.1)) j).comp
+        (fun j : Fin k ↦ complexBartlettDiagMeasure (ν - j.val)) j).comp
         MeasureTheory.measurePreserving_fst).quasiMeasurePreserving.ae hpos
   simpa [posDiagComplexLowerRegion, eventually_all] using h1
 
@@ -1026,7 +1035,7 @@ private lemma card_strictLowerTriangle (k : ℕ) :
     Fintype.card (strictLowerTriangle k) = k * (k - 1) / 2 := by
   rw [Fintype.card_of_subtype (Finset.univ.filter fun ij : Fin k × Fin k ↦ ij.2 < ij.1) (by simp),
     Finset.card_eq_sum_ones, Finset.sum_filter, Fintype.sum_prod_type]
-  have hrow : (∑ i : Fin k, ∑ j : Fin k, if j < i then 1 else 0) = ∑ i : Fin k, i.1 :=
+  have hrow : (∑ i : Fin k, ∑ j : Fin k, if j < i then 1 else 0) = ∑ i : Fin k, i.val :=
     Finset.sum_congr rfl fun i _ ↦ by
       rw [← Finset.sum_filter, Finset.sum_const, smul_eq_mul, mul_one,
         show (Finset.univ.filter fun j : Fin k ↦ j < i) = Finset.Iio i by ext j; simp,
@@ -1058,8 +1067,8 @@ theorem map_complexCholeskyGram_bartlett_eq_wishart {k ν : ℕ} (hk : k ≤ ν)
     (complexBartlettMeasure k ν).map (complexCholeskyGram k) =
       nonsingularComplexWishartMeasure (k := k) ν := by
   let dPDF (j : Fin k) (t : ℝ) : ℝ :=
-    (Ioi (0 : ℝ)).indicator (fun t ↦ 2 / ((ν - 1 - j.1).factorial : ℝ) *
-      t ^ (2 * (ν - 1 - j.1) + 1) * Real.exp (-t ^ 2)) t
+    (Ioi (0 : ℝ)).indicator (fun t ↦ 2 / ((ν - 1 - j.val).factorial : ℝ) *
+      t ^ (2 * (ν - 1 - j.val) + 1) * Real.exp (-t ^ 2)) t
   have hd_meas (j : Fin k) : Measurable (dPDF j) :=
     Measurable.indicator (by fun_prop) measurableSet_Ioi
   have hd_nn (j : Fin k) (t : ℝ) : 0 ≤ dPDF j t := by
@@ -1067,17 +1076,17 @@ theorem map_complexCholeskyGram_bartlett_eq_wishart {k ν : ℕ} (hk : k ≤ ν)
     · have ht0 : 0 < t := ht
       simp only [dPDF, Set.indicator_of_mem ht]; positivity
     · simp [dPDF, Set.indicator_of_notMem ht]
-  have hd_eq (j : Fin k) : complexBartlettDiagMeasure (ν - j.1) =
+  have hd_eq (j : Fin k) : complexBartlettDiagMeasure (ν - j.val) =
       volume.withDensity (fun t ↦ ENNReal.ofReal (dPDF j t)) := by
-    have hsub : (ν - j.1 : ℕ) = (ν - 1 - j.1) + 1 := by have := j.isLt; omega
+    have hsub : (ν - j.val : ℕ) = (ν - 1 - j.val) + 1 := by have := j.isLt; omega
     rw [complexBartlettDiagMeasure, map_sqrt_gammaMeasure,
       ← withDensity_indicator measurableSet_Ioi]
     refine withDensity_congr_ae (ae_of_all _ fun t ↦ ?_)
     by_cases ht : t ∈ Ioi (0 : ℝ)
     · simp only [dPDF, Set.indicator_of_mem ht]; congr 1
       rw [Real.one_rpow, mul_one, one_mul, hsub, Nat.cast_add, Nat.cast_one,
-        Real.Gamma_nat_eq_factorial, show 2 * (((ν - 1 - j.1 : ℕ) : ℝ) + 1) - 1 =
-          ((2 * (ν - 1 - j.1) + 1 : ℕ) : ℝ) by push_cast; ring, Real.rpow_natCast]
+        Real.Gamma_nat_eq_factorial, show 2 * (((ν - 1 - j.val : ℕ) : ℝ) + 1) - 1 =
+          ((2 * (ν - 1 - j.val) + 1 : ℕ) : ℝ) by push_cast; ring, Real.rpow_natCast]
     · simp [dPDF, Set.indicator_of_notMem ht]
   let zPDF (z : ℂ) : ℝ := Real.pi⁻¹ * Real.exp (-Complex.normSq z)
   have hz_meas : Measurable zPDF := by fun_prop
@@ -1091,7 +1100,7 @@ theorem map_complexCholeskyGram_bartlett_eq_wishart {k ν : ℕ} (hk : k ≤ ν)
   let fd (d : Fin k → ℝ) : ℝ≥0∞ := ∏ j : Fin k, ENNReal.ofReal (dPDF j (d j))
   let fz (z : strictLowerTriangle k → ℂ) : ℝ≥0∞ :=
     ∏ ij : strictLowerTriangle k, ENNReal.ofReal (zPDF (z ij))
-  have hpi_d : Measure.pi (fun j : Fin k ↦ complexBartlettDiagMeasure (ν - j.1)) =
+  have hpi_d : Measure.pi (fun j : Fin k ↦ complexBartlettDiagMeasure (ν - j.val)) =
       volume.withDensity fd := by
     rw [funext hd_eq, volume_pi, pi_withDensity _ fun j ↦ (hd_meas j).ennreal_ofReal]
   have hpi_z : Measure.pi (fun _ : strictLowerTriangle k ↦ stdComplexGaussianMeasure) =
@@ -1106,7 +1115,7 @@ theorem map_complexCholeskyGram_bartlett_eq_wishart {k ν : ℕ} (hk : k ≤ ν)
     hz_meas.ennreal_ofReal.comp (measurable_pi_apply ij)
   let bPDF (p : (Fin k → ℝ) × (strictLowerTriangle k → ℂ)) : ℝ≥0∞ := fd p.1 * fz p.2
   have hprod_wd : complexBartlettMeasure k ν = volume.withDensity bPDF := by
-    let _ : ∀ j : Fin k, IsProbabilityMeasure (complexBartlettDiagMeasure (ν - j.1)) :=
+    let _ : ∀ j : Fin k, IsProbabilityMeasure (complexBartlettDiagMeasure (ν - j.val)) :=
       fun j ↦ isProbabilityMeasure_complexBartlettDiagMeasure
         (Nat.sub_pos_of_lt (lt_of_lt_of_le j.isLt hk))
     let _ : IsProbabilityMeasure (volume.withDensity fd) := hpi_d ▸ inferInstance
@@ -1222,7 +1231,7 @@ theorem map_complexCholeskyGram_bartlett_eq_wishart {k ν : ℕ} (hk : k ≤ ν)
     exact mul_pos (by positivity) (Finset.prod_pos fun j _ ↦ pow_pos (hp j) _)
   rw [abs_of_pos hdet_pos, det_fderivComplexCholeskyCoords]
   simp only [complexCholeskyCoords, Function.comp_apply, ContinuousLinearEquiv.symm_apply_apply]
-  have hprod_nn : 0 ≤ (2 : ℝ) ^ k * ∏ j : Fin k, (p.1 j) ^ (2 * (k - 1 - j.1) + 1) :=
+  have hprod_nn : 0 ≤ (2 : ℝ) ^ k * ∏ j : Fin k, (p.1 j) ^ (2 * (k - 1 - j.val) + 1) :=
     mul_nonneg (by positivity) (Finset.prod_nonneg fun j _ ↦ pow_nonneg (hp j).le _)
   rw [nonsingularComplexWishartPDF_of_posDef hk (posDef_complexCholeskyGram hp),
     ← ENNReal.ofReal_mul hprod_nn, show bPDF p = ENNReal.ofReal
@@ -1263,26 +1272,26 @@ theorem map_complexCholeskyGram_bartlett_eq_wishart {k ν : ℕ} (hk : k ≤ ν)
         · simp [hj]
     simp_rw [hrow, Finset.sum_add_distrib]; congr 1
     have hsub_sum : (∑ ij : strictLowerTriangle k,
-        if h : ij.1.2 < ij.1.1 then Complex.normSq (p.2 ⟨ij.1, h⟩) else 0) =
+        if h : ij.val.2 < ij.val.1 then Complex.normSq (p.2 ⟨ij.val, h⟩) else 0) =
         ∑ ij ∈ Finset.univ.filter (fun ij : Fin k × Fin k ↦ ij.2 < ij.1),
           (if h : ij.2 < ij.1 then Complex.normSq (p.2 ⟨ij, h⟩) else 0) :=
       (Finset.sum_subtype (Finset.univ.filter fun ij : Fin k × Fin k ↦ ij.2 < ij.1)
         (fun _ ↦ Finset.mem_filter_univ _)
         (fun ij : Fin k × Fin k ↦ if h : ij.2 < ij.1 then Complex.normSq (p.2 ⟨ij, h⟩) else 0)).symm
     have hrhs_sub : (∑ ij : strictLowerTriangle k,
-        if h : ij.1.2 < ij.1.1 then Complex.normSq (p.2 ⟨ij.1, h⟩) else 0) =
+        if h : ij.val.2 < ij.val.1 then Complex.normSq (p.2 ⟨ij.val, h⟩) else 0) =
         ∑ ij : strictLowerTriangle k, Complex.normSq (p.2 ij) :=
       Finset.sum_congr rfl fun ⟨⟨_, _⟩, hij⟩ _ ↦ dite_eq_left hij
     rw [← hrhs_sub, hsub_sum, Finset.sum_filter, Fintype.sum_prod_type]
     exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by
       by_cases hj : j < i <;> simp [hj]
   have hd_prod : ∏ j : Fin k, dPDF j (p.1 j) =
-      2 ^ k * (∏ j : Fin k, (p.1 j) ^ (2 * (ν - 1 - j.1) + 1)) *
+      2 ^ k * (∏ j : Fin k, (p.1 j) ^ (2 * (ν - 1 - j.val) + 1)) *
         Real.exp (-∑ j : Fin k, (p.1 j) ^ 2) /
-        ∏ j : Fin k, ((ν - 1 - j.1).factorial : ℝ) := by
+        ∏ j : Fin k, ((ν - 1 - j.val).factorial : ℝ) := by
     have hmem : ∀ j : Fin k, dPDF j (p.1 j) =
-        (2 * (p.1 j) ^ (2 * (ν - 1 - j.1) + 1) * Real.exp (-(p.1 j) ^ 2)) /
-          ((ν - 1 - j.1).factorial : ℝ) := fun j ↦ by
+        (2 * (p.1 j) ^ (2 * (ν - 1 - j.val) + 1) * Real.exp (-(p.1 j) ^ 2)) /
+          ((ν - 1 - j.val).factorial : ℝ) := fun j ↦ by
       have hj0 : p.1 j ∈ Ioi (0 : ℝ) := hp j
       simp only [dPDF, Set.indicator_of_mem hj0]; ring
     simp_rw [hmem, Finset.prod_div_distrib, Finset.prod_mul_distrib, ← Real.exp_sum,
@@ -1293,15 +1302,15 @@ theorem map_complexCholeskyGram_bartlett_eq_wishart {k ν : ℕ} (hk : k ≤ ν)
     simp only [zPDF, Finset.prod_mul_distrib, ← Real.exp_sum, Finset.sum_neg_distrib,
       Finset.prod_const, Finset.card_univ, card_strictLowerTriangle, inv_pow, div_eq_mul_inv,
       mul_comm]
-  have hexp_pow : (∏ j : Fin k, (p.1 j) ^ (2 * (k - 1 - j.1) + 1)) *
+  have hexp_pow : (∏ j : Fin k, (p.1 j) ^ (2 * (k - 1 - j.val) + 1)) *
       (∏ j : Fin k, (p.1 j) ^ 2) ^ (ν - k) =
-      ∏ j : Fin k, (p.1 j) ^ (2 * (ν - 1 - j.1) + 1) := by
+      ∏ j : Fin k, (p.1 j) ^ (2 * (ν - 1 - j.val) + 1) := by
     rw [← Finset.prod_pow, ← Finset.prod_mul_distrib]
     refine Finset.prod_congr rfl fun j _ ↦ ?_
     rw [← pow_mul, ← pow_add]; congr 1; have := j.isLt; omega
   rw [hd_prod, hz_prod, hdetW, htrW, neg_add, Real.exp_add]
   have hpi_ne : Real.pi ^ (k * (k - 1) / 2) ≠ 0 := pow_ne_zero _ Real.pi_ne_zero
-  have hfac_ne : (∏ j : Fin k, ((ν - 1 - j.1).factorial : ℝ)) ≠ 0 :=
+  have hfac_ne : (∏ j : Fin k, ((ν - 1 - j.val).factorial : ℝ)) ≠ 0 :=
     Finset.prod_ne_zero_iff.mpr fun j _ ↦ Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
   field_simp [hpi_ne, hfac_ne]
   rw [← hexp_pow]
@@ -1351,7 +1360,7 @@ theorem complexWishartMinEigenvalue_succ {m : ℕ}
   cases k with
   | zero => exact continuous_const
   | succ m => exact (continuous_apply _).comp (Matrix.continuous_eigenvalues₀.comp
-      (continuous_subtype_val.subtype_mk fun W ↦ isHermitian_coe_herm W))
+      (continuous_subtypeVal.subtype_mk fun W ↦ isHermitian_coe_herm W))
 
 @[fun_prop] theorem measurable_complexWishartMinEigenvalue (k : ℕ) :
     Measurable (complexWishartMinEigenvalue (k := k)) :=

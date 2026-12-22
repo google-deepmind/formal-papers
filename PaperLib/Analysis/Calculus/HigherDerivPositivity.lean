@@ -13,10 +13,10 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 /-!
-# Higher-Derivative Positivity, 1D Parametric Interval Leibniz Theory, and Taylor Negativity
+# Higher-Derivative Positivity and 1D Parametric Interval Leibniz Theory
 
 One-dimensional higher-derivative analytic infrastructure built on
-`TauCeti.Analysis.Calculus.ParametricIntegral`:
+`TauCeti.Analysis.Calculus.ParametricIntegral`, proved under standard Lean axioms:
 
 1. **1D iterated Leibniz differentiation under parametric interval integrals**: bridges `TauCeti`
    parametric integral differentiation (`contDiffOn_integral_of_continuous_jets`,
@@ -28,12 +28,6 @@ One-dimensional higher-derivative analytic infrastructure built on
    (resp. `f''`) is strictly concave on `[a, b]`, `f'` vanishes at a unique `τ ∈ (a, b)` with
    `f' b < 0`, `f` is `StrictMonoOn` on `[a, τ]` and `StrictAntiOn` on `[τ, b]`, `τ` is the strict
    global maximizer on `[a, b]`, and `0 < f t` on `(a, b)`.
-3. **Degree-7 shifted Taylor polynomial negativity helpers**: `shiftedTaylorPoly7`, 8-term normal
-   form, all-order `iteratedDeriv`, left-endpoint cascade negativity on `[a, ∞)` and
-   `[t₀ - r, t₀ + r]`, and coefficient-modulus bounds.
-4. **Non-vacuity witnesses and sharpness counterexamples**: exponential-power integral derivative,
-   cubic and quartic positivity witnesses (`2 * t - t ^ 2 - t ^ 3`, `t - t ^ 4`), a negative
-   shifted Taylor witness, and sharpness counterexamples for dropped sign hypotheses.
 
 ## Main declarations
 
@@ -58,18 +52,19 @@ One-dimensional higher-derivative analytic infrastructure built on
   `strictMonoOn_Icc_of_iteratedDeriv_four_neg`, `strictAntiOn_Icc_of_iteratedDeriv_four_neg`,
   `isMaxOn_Icc_of_iteratedDeriv_four_neg`, `deriv_right_neg_of_iteratedDeriv_four_neg`,
   `pos_on_Ioo_of_iteratedDeriv_four_neg`, `unimodal_of_contDiff_four_neg`.
-* `shiftedTaylorPoly7`, `shiftedTaylorPoly7_def`, `shiftedTaylorPoly7_eq`,
-  `contDiff_shiftedTaylorPoly7`, `iteratedDeriv_shiftedTaylorPoly7`,
-  `shiftedTaylorPoly7_add_neg_on_Ici`, `shiftedTaylorPoly7_add_neg_on_Icc`,
-  `shiftedTaylorPoly7_neg_on_Icc`, `shiftedTaylorPoly7_add_neg_on_Icc_of_abs_le`.
-* `iteratedDeriv_intervalIntegral_exp_witness`, `pos_on_Ioo_three_witness`,
-  `pos_on_Ioo_four_witness`, `shiftedTaylorPoly7_neg_witness`,
-  `not_pos_on_Ioo_without_deriv_pos_witness`,
-  `not_pos_on_Ioo_without_iteratedDeriv_three_neg_witness`,
-  `not_pos_on_Ioo_without_iteratedDeriv_two_nonneg_witness`.
+
+## References
+
+* J. Dieudonné, *Foundations of Modern Analysis*, Academic Press / Elsevier, 1969,
+  DOI `10.1016/s0079-8169(08)x6009-x`, ISBN `9780122155505`.
+* R. A. DeVore and G. G. Lorentz, *Constructive Approximation*, Springer, 1993,
+  DOI `10.1007/978-3-662-02888-9`.
+* I. J. Schoenberg, *The Elementary Cases of Landau's Problem of Inequalities Between
+  Derivatives*, The American Mathematical Monthly 80 (1973), 121–158,
+  DOI `10.1080/00029890.1973.11993247`.
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -104,7 +99,7 @@ private lemma contDiffOn_and_iteratedDeriv_uIcc_of_le
   let μ : Measure [[a, b]] := Measure.comap Subtype.val volume
   have hfin : IsFiniteMeasure μ := isFiniteMeasure_comap_uIcc a b
   let f : [[a, b]] → ℝ → E := fun y t ↦ F t y
-  have hf_smooth : ∀ y : [[a, b]], ContDiffOn ℝ ∞ (f y) s := fun y ↦ hF y y.2
+  have hf_smooth : ∀ y : [[a, b]], ContDiffOn ℝ ∞ (f y) s := fun y ↦ hF y y.property
   have hf_jets : ∀ k : ℕ, ContinuousOn
       (fun p : [[a, b]] × ℝ ↦ iteratedFDeriv ℝ k (f p.1) p.2) (univ ×ˢ s) := fun k ↦ by
     have heq : (fun p : [[a, b]] × ℝ ↦ iteratedFDeriv ℝ k (f p.1) p.2) =
@@ -134,8 +129,9 @@ private lemma swap_uIcc_jets {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ
       (fun p : [[a, b]] × ℝ ↦ iteratedDeriv k (fun t ↦ F t p.1) p.2) (univ ×ˢ s)) :
     ∀ k : ℕ, ContinuousOn
       (fun p : [[b, a]] × ℝ ↦ iteratedDeriv k (fun t ↦ F t p.1) p.2) (univ ×ˢ s) := fun k ↦
-  (hjets k).comp (((continuous_subtype_val.subtype_mk fun y : [[b, a]] ↦
-    Set.uIcc_comm b a ▸ y.2).prodMap continuous_id).continuousOn) fun _ hp ↦ ⟨mem_univ _, hp.2⟩
+  (hjets k).comp (((continuous_subtypeVal.subtype_mk fun y : [[b, a]] ↦
+    Set.uIcc_comm b a ▸ y.property).prodMap continuous_id).continuousOn) fun _ hp ↦ ⟨mem_univ _,
+      hp.2⟩
 
 /-- **Smoothness of a parametric interval integral from slice smoothness and jointly continuous
 jets.** -/
@@ -276,12 +272,12 @@ private lemma continuous_jets_mul_rpow {a b : ℝ} {w G : ℝ → ℝ}
     Continuous (fun p : [[a, b]] × ℝ ↦ iteratedDeriv k (fun t ↦ w p.1 * G p.1 ^ t) p.2) := by
   have heq : (fun p : [[a, b]] × ℝ ↦ iteratedDeriv k (fun t ↦ w p.1 * G p.1 ^ t) p.2) =
       fun p ↦ w p.1 * (G p.1 ^ p.2 * Real.log (G p.1) ^ k) := funext fun p ↦ by
-    rw [iteratedDeriv_const_mul_field, iteratedDeriv_const_rpow (hpos p.1.1 p.1.2)]
+    rw [iteratedDeriv_const_mul_field, iteratedDeriv_const_rpow (hpos p.1.val p.1.property)]
   have hGc : Continuous (fun p : [[a, b]] × ℝ ↦ G (p.1 : ℝ)) :=
-    hG.comp_continuous (continuous_subtype_val.comp continuous_fst) fun p ↦ p.1.2
-  have hGne : ∀ p : [[a, b]] × ℝ, G (p.1 : ℝ) ≠ 0 := fun p ↦ (hpos p.1.1 p.1.2).ne'
+    hG.comp_continuous (continuous_subtypeVal.comp continuous_fst) fun p ↦ p.1.property
+  have hGne : ∀ p : [[a, b]] × ℝ, G (p.1 : ℝ) ≠ 0 := fun p ↦ (hpos p.1.val p.1.property).ne'
   rw [heq]
-  exact (hw.comp_continuous (continuous_subtype_val.comp continuous_fst) fun p ↦ p.1.2).mul
+  exact (hw.comp_continuous (continuous_subtypeVal.comp continuous_fst) fun p ↦ p.1.property).mul
     ((hGc.rpow continuous_snd fun p ↦ Or.inl (hGne p)).mul ((hGc.log hGne).pow k))
 
 /-- Smoothness of `t ↦ ∫ x in a..b, w x * G x ^ t` for continuous `w` and `0 < G` on `[[a, b]]`. -/
@@ -729,163 +725,7 @@ theorem unimodal_of_contDiff_four_neg {f : ℝ → ℝ} {a b : ℝ} (hab : a < b
 
 end HigherDerivPositivityCriteria
 
-/-! ### 3. Degree-7 Shifted Taylor Polynomial Negativity Helpers -/
-
-section ShiftedTaylorPoly7
-
-/-- Degree-7 shifted Taylor polynomial centered at `t₀` with coefficients `c : Fin 8 → ℝ`. -/
-def shiftedTaylorPoly7 (c : Fin 8 → ℝ) (t₀ t : ℝ) : ℝ :=
-  ∑ j : Fin 8, c j * (t - t₀) ^ (j : ℕ) / ((j : ℕ).factorial : ℝ)
-
-theorem shiftedTaylorPoly7_def (c : Fin 8 → ℝ) (t₀ t : ℝ) :
-    shiftedTaylorPoly7 c t₀ t =
-      ∑ j : Fin 8, c j * (t - t₀) ^ (j : ℕ) / ((j : ℕ).factorial : ℝ) := rfl
-
-/-- Explicit 8-term expanded normal form of `shiftedTaylorPoly7`. -/
-@[simp, grind =]
-theorem shiftedTaylorPoly7_eq (c : Fin 8 → ℝ) (t₀ t : ℝ) :
-    shiftedTaylorPoly7 c t₀ t =
-      c 0 + c 1 * (t - t₀) + c 2 * (t - t₀) ^ 2 / 2 + c 3 * (t - t₀) ^ 3 / 6 +
-        c 4 * (t - t₀) ^ 4 / 24 + c 5 * (t - t₀) ^ 5 / 120 +
-        c 6 * (t - t₀) ^ 6 / 720 + c 7 * (t - t₀) ^ 7 / 5040 := by
-  rw [shiftedTaylorPoly7_def, Fin.sum_univ_eight]; norm_num [Nat.factorial]
-
-/-- `shiftedTaylorPoly7 c t₀` is `C^∞` on `ℝ`. -/
-theorem contDiff_shiftedTaylorPoly7 (c : Fin 8 → ℝ) (t₀ : ℝ) :
-    ContDiff ℝ ∞ (shiftedTaylorPoly7 c t₀) :=
-  (show shiftedTaylorPoly7 c t₀ =
-      fun t ↦ ∑ j : Fin 8, c j * (t - t₀) ^ (j : ℕ) / ((j : ℕ).factorial : ℝ) from
-      funext (shiftedTaylorPoly7_def c t₀)) ▸
-    ContDiff.sum fun j _ ↦
-      ((contDiff_const.mul ((contDiff_id.sub contDiff_const).pow (j : ℕ))).div_const _)
-
-private lemma iteratedDeriv_sub_pow_div_factorial (t₀ t : ℝ) (k m : ℕ) :
-    iteratedDeriv k (fun s : ℝ ↦ (s - t₀) ^ m / (m.factorial : ℝ)) t =
-      if k ≤ m then (t - t₀) ^ (m - k) / ((m - k).factorial : ℝ) else 0 := by
-  rw [iteratedDeriv_div_const,
-    show (fun s : ℝ ↦ (s - t₀) ^ m) = fun s ↦ (fun u : ℝ ↦ u ^ m) (s - t₀) from rfl,
-    congrFun (iteratedDeriv_comp_sub_const k (fun u : ℝ ↦ u ^ m) t₀) t, iteratedDeriv_pow]
-  split_ifs with hkm
-  · have hm' : ((m - k).factorial : ℝ) * (m.descFactorial k : ℝ) = (m.factorial : ℝ) := by
-      exact_mod_cast Nat.factorial_mul_descFactorial hkm
-    have hfac1 : (m.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero m)
-    have hfac2 : ((m - k).factorial : ℝ) ≠ 0 :=
-      Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero (m - k))
-    have hdesc : (m.descFactorial k : ℝ) / (m.factorial : ℝ) = 1 / ((m - k).factorial : ℝ) := by
-      rw [eq_div_iff hfac2, div_mul_eq_mul_div, mul_comm (m.descFactorial k : ℝ), hm',
-        div_self hfac1]
-    rw [div_eq_mul_inv, mul_comm (m.descFactorial k : ℝ) _, mul_assoc, ← div_eq_mul_inv, hdesc]
-    ring
-  · rw [Nat.descFactorial_eq_zero_iff_lt.mpr (Nat.lt_of_not_ge hkm), Nat.cast_zero, zero_mul,
-      zero_div]
-
-/-- Exact `k`-th iterated derivative of `shiftedTaylorPoly7 c t₀` at `t`. -/
-theorem iteratedDeriv_shiftedTaylorPoly7 (c : Fin 8 → ℝ) (t₀ t : ℝ) (k : ℕ) :
-    iteratedDeriv k (shiftedTaylorPoly7 c t₀) t =
-      ∑ j : Fin 8, if k ≤ (j : ℕ) then
-        c j * (t - t₀) ^ ((j : ℕ) - k) / (((j : ℕ) - k).factorial : ℝ) else 0 := by
-  have heq : shiftedTaylorPoly7 c t₀ =
-      fun s ↦ ∑ j : Fin 8, c j * ((s - t₀) ^ (j : ℕ) / ((j : ℕ).factorial : ℝ)) := by
-    ext s; rw [shiftedTaylorPoly7_def]; exact Finset.sum_congr rfl fun j _ ↦ by ring
-  rw [heq, iteratedDeriv_fun_sum (fun j _ ↦ by fun_prop)]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [iteratedDeriv_const_mul_field, iteratedDeriv_sub_pow_div_factorial]
-  split_ifs with hkj <;> [ring; simp]
-
-private lemma quadratic_neg_of_disc_neg {a₅ a₆ a₇ u : ℝ} (ha7 : a₇ < 0)
-    (hdisc : a₆ ^ 2 - 2 * a₅ * a₇ < 0) : a₅ + a₆ * u + a₇ / 2 * u ^ 2 < 0 := by
-  have hsq : 0 ≤ (a₇ * u + a₆) ^ 2 := sq_nonneg _
-  have hprod : 0 < (-2 * a₇) * -(a₅ + a₆ * u + a₇ / 2 * u ^ 2) := by
-    calc (-2 * a₇) * -(a₅ + a₆ * u + a₇ / 2 * u ^ 2)
-        = (a₇ * u + a₆) ^ 2 - (a₆ ^ 2 - 2 * a₅ * a₇) := by ring
-      _ > 0 := by linarith
-  linarith [pos_of_mul_pos_right hprod (by linarith)]
-
-private lemma neg_on_Ici_of_neg_of_deriv_neg {g : ℝ → ℝ} {a : ℝ} (hg : ContDiff ℝ 1 g)
-    (hga : g a < 0) (hd : ∀ t ∈ Ici a, deriv g t < 0) : ∀ t ∈ Ici a, g t < 0 := fun t ht ↦ by
-  rcases eq_or_lt_of_le (mem_Ici.mp ht) with rfl | hat
-  · exact hga
-  · exact ((strictAntiOn_of_deriv_neg (convex_Ici a) hg.continuous.continuousOn
-      fun x hx ↦ hd x (interior_subset hx)) (mem_Ici.mpr le_rfl) ht hat).trans hga
-
-/-- **Left-endpoint derivative-cascade negativity criterion for `shiftedTaylorPoly7` on
-`[a, ∞)`**. -/
-theorem shiftedTaylorPoly7_add_neg_on_Ici {c : Fin 8 → ℝ} {t₀ ε a : ℝ}
-    (ha₀ : shiftedTaylorPoly7 c t₀ a + ε < 0)
-    (ha₁ : iteratedDeriv 1 (shiftedTaylorPoly7 c t₀) a < 0)
-    (ha₂ : iteratedDeriv 2 (shiftedTaylorPoly7 c t₀) a < 0)
-    (ha₃ : iteratedDeriv 3 (shiftedTaylorPoly7 c t₀) a < 0)
-    (ha₄ : iteratedDeriv 4 (shiftedTaylorPoly7 c t₀) a < 0)
-    (hc₇ : c 7 < 0) (hdisc : c 6 ^ 2 - 2 * c 5 * c 7 < 0) :
-    ∀ t ∈ Ici a, shiftedTaylorPoly7 c t₀ t + ε < 0 := by
-  have hsmooth := contDiff_shiftedTaylorPoly7 c t₀
-  have h5 : ∀ t, iteratedDeriv 5 (shiftedTaylorPoly7 c t₀) t < 0 := fun t ↦ by
-    have hq : iteratedDeriv 5 (shiftedTaylorPoly7 c t₀) t =
-        c 5 + c 6 * (t - t₀) + c 7 / 2 * (t - t₀) ^ 2 := by
-      rw [iteratedDeriv_shiftedTaylorPoly7, Fin.sum_univ_eight]; norm_num [Nat.factorial]; ring
-    exact hq ▸ quadratic_neg_of_disc_neg hc₇ hdisc
-  have hstep : ∀ k : ℕ, (∀ t ∈ Ici a, iteratedDeriv (k + 1) (shiftedTaylorPoly7 c t₀) t < 0) →
-      iteratedDeriv k (shiftedTaylorPoly7 c t₀) a < 0 →
-      ∀ t ∈ Ici a, iteratedDeriv k (shiftedTaylorPoly7 c t₀) t < 0 := fun k hk1 hka ↦
-    neg_on_Ici_of_neg_of_deriv_neg (contDiff_nat_succ_iff_contDiff_one_iteratedDeriv.mp
-      (hsmooth.of_le (by simp : ((k + 1 : ℕ) : WithTop ℕ∞) ≤ ∞))).2 hka fun t ht ↦ by
-      rw [← iteratedDeriv_succ]; exact hk1 t ht
-  have h1 := hstep 1 (hstep 2 (hstep 3 (hstep 4 (fun t _ ↦ h5 t) ha₄) ha₃) ha₂) ha₁
-  refine neg_on_Ici_of_neg_of_deriv_neg ((hsmooth.of_le (by simp)).add contDiff_const) ha₀
-    fun t ht ↦ ?_
-  rw [deriv_add_const, ← iteratedDeriv_one]; exact h1 t ht
-
-/-- **Symmetric interval specialization of `shiftedTaylorPoly7_add_neg_on_Ici`** to
-`[t₀ - r, t₀ + r]`. -/
-theorem shiftedTaylorPoly7_add_neg_on_Icc {c : Fin 8 → ℝ} {t₀ ε r : ℝ}
-    (ha₀ : shiftedTaylorPoly7 c t₀ (t₀ - r) + ε < 0)
-    (ha₁ : iteratedDeriv 1 (shiftedTaylorPoly7 c t₀) (t₀ - r) < 0)
-    (ha₂ : iteratedDeriv 2 (shiftedTaylorPoly7 c t₀) (t₀ - r) < 0)
-    (ha₃ : iteratedDeriv 3 (shiftedTaylorPoly7 c t₀) (t₀ - r) < 0)
-    (ha₄ : iteratedDeriv 4 (shiftedTaylorPoly7 c t₀) (t₀ - r) < 0)
-    (hc₇ : c 7 < 0) (hdisc : c 6 ^ 2 - 2 * c 5 * c 7 < 0) :
-    ∀ t ∈ Icc (t₀ - r) (t₀ + r), shiftedTaylorPoly7 c t₀ t + ε < 0 := fun _ ht ↦
-  shiftedTaylorPoly7_add_neg_on_Ici ha₀ ha₁ ha₂ ha₃ ha₄ hc₇ hdisc _ ht.1
-
-/-- Zero-offset (`ε = 0`) version of `shiftedTaylorPoly7_add_neg_on_Icc`. -/
-theorem shiftedTaylorPoly7_neg_on_Icc {c : Fin 8 → ℝ} {t₀ r : ℝ}
-    (ha₀ : shiftedTaylorPoly7 c t₀ (t₀ - r) < 0)
-    (ha₁ : iteratedDeriv 1 (shiftedTaylorPoly7 c t₀) (t₀ - r) < 0)
-    (ha₂ : iteratedDeriv 2 (shiftedTaylorPoly7 c t₀) (t₀ - r) < 0)
-    (ha₃ : iteratedDeriv 3 (shiftedTaylorPoly7 c t₀) (t₀ - r) < 0)
-    (ha₄ : iteratedDeriv 4 (shiftedTaylorPoly7 c t₀) (t₀ - r) < 0)
-    (hc₇ : c 7 < 0) (hdisc : c 6 ^ 2 - 2 * c 5 * c 7 < 0) :
-    ∀ t ∈ Icc (t₀ - r) (t₀ + r), shiftedTaylorPoly7 c t₀ t < 0 := fun t ht ↦ by
-  simpa using shiftedTaylorPoly7_add_neg_on_Icc (ε := 0) (by simpa using ha₀)
-    ha₁ ha₂ ha₃ ha₄ hc₇ hdisc t ht
-
-/-- **Coefficient-modulus dominance negativity criterion for `shiftedTaylorPoly7`** on
-`[t₀ - r, t₀ + r]`. -/
-theorem shiftedTaylorPoly7_add_neg_on_Icc_of_abs_le {c : Fin 8 → ℝ} {t₀ ε r : ℝ}
-    (hdom : c 0 + ε + ∑ j : Fin 7,
-      |c j.succ| * r ^ ((j : ℕ) + 1) / (((j : ℕ) + 1).factorial : ℝ) < 0) :
-    ∀ t ∈ Icc (t₀ - r) (t₀ + r), shiftedTaylorPoly7 c t₀ t + ε < 0 := by
-  intro t ht
-  have habs : |t - t₀| ≤ r := abs_sub_le_iff.mpr ⟨by linarith [ht.2], by linarith [ht.1]⟩
-  rw [shiftedTaylorPoly7_def, Fin.sum_univ_succ]
-  simp only [Fin.val_zero, pow_zero, mul_one, Nat.factorial_zero, Nat.cast_one, div_one]
-  have htail :
-      (∑ j : Fin 7, c j.succ * (t - t₀) ^ (j.succ : ℕ) / ((j.succ : ℕ).factorial : ℝ)) ≤
-        ∑ j : Fin 7, |c j.succ| * r ^ ((j : ℕ) + 1) / (((j : ℕ) + 1).factorial : ℝ) :=
-    Finset.sum_le_sum fun j _ ↦ by
-      have hpow : |(t - t₀) ^ ((j : ℕ) + 1)| ≤ r ^ ((j : ℕ) + 1) := by
-        rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) habs _
-      have hfac : (0 : ℝ) ≤ (((j : ℕ) + 1).factorial : ℝ) := by positivity
-      calc c j.succ * (t - t₀) ^ (j.succ : ℕ) / ((j.succ : ℕ).factorial : ℝ)
-          ≤ |c j.succ * (t - t₀) ^ (j.succ : ℕ) / ((j.succ : ℕ).factorial : ℝ)| := le_abs_self _
-        _ = |c j.succ| * |(t - t₀) ^ ((j : ℕ) + 1)| / (((j : ℕ) + 1).factorial : ℝ) := by
-            simp [abs_div, abs_mul, abs_of_nonneg hfac]
-        _ ≤ |c j.succ| * r ^ ((j : ℕ) + 1) / (((j : ℕ) + 1).factorial : ℝ) := by gcongr
-  linarith
-
-end ShiftedTaylorPoly7
-
-/-! ### 4. Non-Vacuity Witnesses and Sharpness Counterexamples -/
+/-! ### 3. Non-Vacuity Witnesses and Sharpness Counterexamples -/
 
 section Witnesses
 
@@ -919,7 +759,7 @@ private lemma iteratedDeriv_four_poly4_eq (a₁ a₂ a₃ a₄ t : ℝ) :
 
 /-- Non-vacuity witness for `iteratedDeriv_intervalIntegral_rpow`: differentiating
 `t ↦ ∫ x in (0 : ℝ)..1, (Real.exp x) ^ t` at `t = 0` yields `1 / 2`. -/
-theorem iteratedDeriv_intervalIntegral_exp_witness :
+private theorem iteratedDeriv_intervalIntegral_exp_witness :
     iteratedDeriv 1 (fun t : ℝ ↦ ∫ x in (0 : ℝ)..1, (Real.exp x) ^ t) 0 = 1 / 2 := by
   have hlog : ∀ x : ℝ, (Real.exp x) ^ (0 : ℝ) * Real.log (Real.exp x) ^ 1 = x := fun x ↦ by
     simp [Real.rpow_zero, Real.log_exp]
@@ -934,7 +774,7 @@ theorem iteratedDeriv_intervalIntegral_exp_witness :
 
 /-- Non-vacuity witness for third-derivative positivity and unimodality: `2 * t - t ^ 2 - t ^ 3` on
 `[0, 1]` satisfies `unimodal_of_contDiff_three_neg`. -/
-theorem pos_on_Ioo_three_witness :
+private theorem pos_on_Ioo_three_witness :
     (∀ t ∈ Ioo (0 : ℝ) 1, 0 < 2 * t - t ^ 2 - t ^ 3) ∧
       deriv (fun t : ℝ ↦ 2 * t - t ^ 2 - t ^ 3) 1 < 0 ∧
       ∃! τ : ℝ, τ ∈ Ioo (0 : ℝ) 1 ∧ deriv (fun t : ℝ ↦ 2 * t - t ^ 2 - t ^ 3) τ = 0 := by
@@ -947,7 +787,7 @@ theorem pos_on_Ioo_three_witness :
 
 /-- Non-vacuity witness for fourth-derivative positivity and unimodality with borderline equality
 `iteratedDeriv 2 f 0 = 0`: `t - t ^ 4` on `[0, 1]` satisfies `unimodal_of_contDiff_four_neg`. -/
-theorem pos_on_Ioo_four_witness :
+private theorem pos_on_Ioo_four_witness :
     (∀ t ∈ Ioo (0 : ℝ) 1, 0 < t - t ^ 4) ∧ deriv (fun t : ℝ ↦ t - t ^ 4) 1 < 0 ∧
       ∃! τ : ℝ, τ ∈ Ioo (0 : ℝ) 1 ∧ deriv (fun t : ℝ ↦ t - t ^ 4) τ = 0 := by
   let f : ℝ → ℝ := fun t ↦ 1 * t + 0 * t ^ 2 + 0 * t ^ 3 + (-1) * t ^ 4
@@ -958,25 +798,9 @@ theorem pos_on_Ioo_four_witness :
     (fun t _ ↦ by rw [iteratedDeriv_four_poly4_eq]; norm_num)
   rw [hfeq] at hu; exact ⟨hu.1, hu.2.2.1, hu.2.2.2.1⟩
 
-/-- Non-vacuity witness for `shiftedTaylorPoly7_neg_on_Icc`: a concrete coefficient tuple `c` whose
-shifted Taylor polynomial around `t₀ = 0` is strictly negative throughout `[-1 / 2, 1 / 2]`. -/
-theorem shiftedTaylorPoly7_neg_witness :
-    let c : Fin 8 → ℝ := ![-1000, -1000, -1000, -1000, -1000, -1000, 0, -1]
-    ∀ t ∈ Icc (-1 / 2 : ℝ) (1 / 2), shiftedTaylorPoly7 c 0 t < 0 := by
-  intro c t ht
-  have ha₀ : shiftedTaylorPoly7 c 0 (0 - 1 / 2) < 0 := by
-    simp only [shiftedTaylorPoly7_eq, c]; norm_num
-  have hderiv : ∀ k : ℕ, k ≤ 4 → iteratedDeriv k (shiftedTaylorPoly7 c 0) (0 - 1 / 2) < 0 :=
-    fun k hk ↦ by
-      rw [iteratedDeriv_shiftedTaylorPoly7, Fin.sum_univ_eight]
-      interval_cases k <;> norm_num [c, Nat.factorial]
-  exact shiftedTaylorPoly7_neg_on_Icc ha₀ (hderiv 1 (by omega)) (hderiv 2 (by omega))
-    (hderiv 3 (by omega)) (hderiv 4 (by omega)) (by norm_num [c]) (by norm_num [c]) t
-    ⟨by linarith [ht.1], by linarith [ht.2]⟩
-
 /-- Sharpness counterexample showing positivity fails in the third-derivative criterion if
 `0 < deriv f a` is dropped: `f t = -t * (1 - t) ^ 2` on `[0, 1]`. -/
-theorem not_pos_on_Ioo_without_deriv_pos_witness :
+private theorem not_pos_on_Ioo_without_deriv_pos_witness :
     ∃ f : ℝ → ℝ, ContDiff ℝ 3 f ∧ f 0 = 0 ∧ f 1 = 0 ∧ deriv f 0 ≤ 0 ∧
       (∀ t ∈ Ioo (0 : ℝ) 1, iteratedDeriv 3 f t < 0) ∧ ∃ t ∈ Ioo (0 : ℝ) 1, f t < 0 :=
   ⟨fun t ↦ (-1) * t + 2 * t ^ 2 + (-1) * t ^ 3 + 0 * t ^ 4, by fun_prop, by norm_num,
@@ -985,7 +809,7 @@ theorem not_pos_on_Ioo_without_deriv_pos_witness :
 
 /-- Sharpness counterexample showing positivity fails in the third-derivative criterion if
 `iteratedDeriv 3 f < 0` is dropped: `f t = t * (t - 1) * (t - 1 / 2)` on `[0, 1]`. -/
-theorem not_pos_on_Ioo_without_iteratedDeriv_three_neg_witness :
+private theorem not_pos_on_Ioo_without_iteratedDeriv_three_neg_witness :
     ∃ f : ℝ → ℝ, ContDiff ℝ 3 f ∧ f 0 = 0 ∧ f 1 = 0 ∧ 0 < deriv f 0 ∧
       ∃ t ∈ Ioo (0 : ℝ) 1, f t < 0 :=
   ⟨fun t ↦ (1 / 2) * t + (-3 / 2) * t ^ 2 + 1 * t ^ 3 + 0 * t ^ 4, by fun_prop, by norm_num,
@@ -993,7 +817,7 @@ theorem not_pos_on_Ioo_without_iteratedDeriv_three_neg_witness :
 
 /-- Sharpness counterexample showing positivity fails in the fourth-derivative criterion if
 `0 ≤ iteratedDeriv 2 f a` is dropped: `f t = t - 10 * t ^ 2 + 10 * t ^ 3 - t ^ 4` on `[0, 1]`. -/
-theorem not_pos_on_Ioo_without_iteratedDeriv_two_nonneg_witness :
+private theorem not_pos_on_Ioo_without_iteratedDeriv_two_nonneg_witness :
     ∃ f : ℝ → ℝ, ContDiff ℝ 4 f ∧ f 0 = 0 ∧ f 1 = 0 ∧ 0 < deriv f 0 ∧
       iteratedDeriv 2 f 0 < 0 ∧ (∀ t ∈ Ioo (0 : ℝ) 1, iteratedDeriv 4 f t < 0) ∧
       ∃ t ∈ Ioo (0 : ℝ) 1, f t < 0 :=

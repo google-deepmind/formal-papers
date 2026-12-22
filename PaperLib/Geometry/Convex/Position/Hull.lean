@@ -48,6 +48,11 @@ and upper-lower hull decomposition theorem for planar sets in convex position:
   `EuclideanSpace.isInConvexPositionSet_planarHexagonExample`,
   `EuclideanSpace.planarCollinearThreeExample`,
   `EuclideanSpace.not_isInConvexPositionSet_planarCollinearThreeExample`
+
+## References
+
+* Jineon Baek, *On the Erd\H{o}s-Tuza-Valtr Conjecture*, arXiv:2206.04260 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

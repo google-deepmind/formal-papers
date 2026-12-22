@@ -1,8 +1,8 @@
 module
 
+public import PaperLib.SetTheory.Descriptive.AnalyticComplete
 public import PaperLib.SetTheory.Descriptive.ProjectiveHierarchy
 public import PaperLib.SetTheory.Descriptive.PrunedTree
-public import Mathlib.MeasureTheory.Constructions.Polish.Basic
 public import TauCeti.Topology.MetricSpace.Polish.Pi
 
 import PaperLib.SetTheory.Descriptive.UniversalProjective
@@ -10,39 +10,30 @@ import PaperLib.SetTheory.Descriptive.UniversalProjective
 /-!
 # $\boldsymbol{\Sigma}^1_1$-Completeness and Non-Borelness of the Set of Ill-Founded Trees
 
-Zero-dimensional topological spaces (`Descriptive.IsZeroDimensionalSpace`), universe-polymorphic
-$\boldsymbol{\Sigma}^1_1$-completeness (`Descriptive.IsSigma11Complete`), the compact Polish space
-`Descriptive.treeBoolSet` of Boolean-coded trees in `List ℕ → Bool`, Kechris's theorem establishing
-$\boldsymbol{\Sigma}^1_1$-completeness of the set of ill-founded trees
+The compact zero-dimensional Polish space `Descriptive.treeBoolSet` of Boolean-coded trees in
+`List ℕ → Bool`, Kechris's theorem establishing $\boldsymbol{\Sigma}^1_1$-completeness (both
+continuous `Descriptive.IsSigma11Complete` and Borel `Descriptive.IsAnalyticComplete` from
+`PaperLib.SetTheory.Descriptive.AnalyticComplete`) of the set of ill-founded trees
 (`Descriptive.illFoundedSubtreeSet` and `Descriptive.illFoundedTreeSet`), Suslin's theorem on the
 existence of non-Borel analytic sets on Baire space, non-Borelness of ill-founded trees, and
 continuous reduction transfer principles.
 
 ## Main declarations
 
-- `Descriptive.IsZeroDimensionalSpace`, `Descriptive.isZeroDimensionalSpace_discrete`,
-  `Descriptive.IsZeroDimensionalSpace.pi`, `Descriptive.isZeroDimensionalSpace_pi_discrete`,
-  `Descriptive.IsZeroDimensionalSpace.subtype`,
-  `Descriptive.IsZeroDimensionalSpace.exists_continuous_injective_baire`: zero-dimensional spaces,
-  product and subspace closure, and continuous injections of second-countable $T_1$
-  zero-dimensional spaces into Baire space `ℕ → ℕ`.
-- `Descriptive.IsSigma11Complete`, `Descriptive.isSigma11Complete_iff_baire`,
-  `Descriptive.IsSigma11Complete.exists_continuous_preimage`,
-  `Descriptive.IsSigma11Complete.of_continuous_preimage`: $\boldsymbol{\Sigma}^1_1$-completeness,
-  its Baire-space characterization, and universe-polymorphic continuous reduction for arbitrary
-  zero-dimensional Polish spaces `W' : Type*`.
 - `Descriptive.treeBoolSet`, `Descriptive.isClosed_treeBoolSet`,
   `Descriptive.instCompactSpaceTreeBoolSet`, `Descriptive.instPolishSpaceTreeBoolSet`,
-  `Descriptive.isZeroDimensionalSpace_treeBoolSet`, `Descriptive.boolToTree`,
+  `Descriptive.instZeroDimensionalSpaceTreeBoolSet`, `Descriptive.boolToTree`,
   `Descriptive.treeBoolOrderIso`, `Descriptive.illFoundedTreeSet`,
   `Descriptive.illFoundedSubtreeSet`,
   `Descriptive.mem_illFoundedSubtreeSet_iff_not_isWellFounded`,
   `Descriptive.decide_mem_illFoundedTreeSet_iff_not_isWellFounded`: Boolean-coded trees in
-  `List ℕ → Bool`, compact Polish and zero-dimensional structure, order isomorphism with
+  `List ℕ → Bool`, compact Polish and `ZeroDimensionalSpace` structure, order isomorphism with
   `Descriptive.tree ℕ`, and bridges to `Descriptive.Tree.IsWellFounded`.
 - `Descriptive.sectionTree`, `Descriptive.sectionSubtree`,
   `Descriptive.isSigma11Complete_illFoundedSubtreeSet`,
-  `Descriptive.isSigma11Complete_illFoundedTreeSet`: section-tree reduction of closed projections
+  `Descriptive.isAnalyticComplete_illFoundedSubtreeSet`,
+  `Descriptive.isSigma11Complete_illFoundedTreeSet`,
+  `Descriptive.isAnalyticComplete_illFoundedTreeSet`: section-tree reduction of closed projections
   on `(ℕ → ℕ) × (ℕ → ℕ)` and $\boldsymbol{\Sigma}^1_1$-completeness of ill-founded trees.
 - `Descriptive.exists_analyticSet_not_measurableSet_baire`,
   `Descriptive.IsSigma11Complete.not_measurableSet_borel`,
@@ -60,170 +51,37 @@ continuous reduction transfer principles.
 
 - Alexander S. Kechris, *Classical Descriptive Set Theory*, Graduate Texts in Mathematics,
   vol. 156, Springer-Verlag, New York, 1995, Theorems 14.2 and 27.1.
+
+## References
+
+* Shisheng Li, Yong Su, *Solutions to several problems on infinite sumset configurations*,
+  arXiv:2610.39637 (2026) (source licensed under CC BY 4.0).
+* Related companion mechanization (arXiv:2610.39637): https://github.com/daizisheng/kmrr25.
 -/
 
-@[expose] public section
+public section
 
 open Filter Function MeasureTheory PiNat Set TopologicalSpace Topology
 
 namespace Descriptive
 
-/-! ### 1. Zero-Dimensional Spaces and Universe-Polymorphic $\boldsymbol{\Sigma}^1_1$-Completeness
--/
-
-section ZeroDimensionalAndSigma11Complete
-
-/-- A topological space `W` is zero-dimensional (`Descriptive.IsZeroDimensionalSpace W`) if it
-admits a topological basis consisting of clopen sets. -/
-def IsZeroDimensionalSpace (W : Type*) [TopologicalSpace W] : Prop :=
-  ∃ 𝓑 : Set (Set W), IsTopologicalBasis 𝓑 ∧ ∀ s ∈ 𝓑, IsClopen s
-
-lemma isZeroDimensionalSpace_def (W : Type*) [TopologicalSpace W] :
-    IsZeroDimensionalSpace W = (∃ 𝓑 : Set (Set W), IsTopologicalBasis 𝓑 ∧ ∀ s ∈ 𝓑, IsClopen s) :=
-  rfl
-
-@[simp, grind =] lemma isZeroDimensionalSpace_iff {W : Type*} [TopologicalSpace W] :
-    IsZeroDimensionalSpace W ↔ ∃ 𝓑 : Set (Set W), IsTopologicalBasis 𝓑 ∧ ∀ s ∈ 𝓑, IsClopen s :=
-  Iff.rfl
-
-/-- Every discrete topological space is zero-dimensional. -/
-theorem isZeroDimensionalSpace_discrete (α : Type*) [TopologicalSpace α] [DiscreteTopology α] :
-    IsZeroDimensionalSpace α :=
-  ⟨{s : Set α | ∃ x : α, s = {x}}, isTopologicalBasis_singletons α, fun _ _ ↦ isClopen_discrete _⟩
-
-/-- An arbitrary product of zero-dimensional topological spaces is zero-dimensional. -/
-theorem IsZeroDimensionalSpace.pi {ι : Type*} {X : ι → Type*} [∀ i, TopologicalSpace (X i)]
-    (hX : ∀ i, IsZeroDimensionalSpace (X i)) : IsZeroDimensionalSpace (∀ i, X i) := by
-  choose B hB_basis hB_clopen using hX
-  refine ⟨{S | ∃ (U : ∀ i, Set (X i)) (F : Finset ι),
-    (∀ i, i ∈ F → U i ∈ B i) ∧ S = (F : Set ι).pi U}, isTopologicalBasis_pi hB_basis, ?_⟩
-  rintro S ⟨U, F, hU, rfl⟩
-  rw [Set.pi_def]
-  exact F.finite_toSet.isClopen_biInter fun i hi ↦
-    (hB_clopen i (U i) (hU i hi)).preimage (continuous_apply i)
-
-/-- Every product `ι → α` over a discrete space `α` is zero-dimensional. -/
-theorem isZeroDimensionalSpace_pi_discrete (ι : Type*) (α : Type*) [TopologicalSpace α]
-    [DiscreteTopology α] : IsZeroDimensionalSpace (ι → α) :=
-  IsZeroDimensionalSpace.pi fun _ ↦ isZeroDimensionalSpace_discrete α
-
-/-- Every subspace of a zero-dimensional topological space is zero-dimensional. -/
-theorem IsZeroDimensionalSpace.subtype {W : Type*} [TopologicalSpace W]
-    (hW : IsZeroDimensionalSpace W) (S : Set W) : IsZeroDimensionalSpace S := by
-  rcases hW with ⟨𝓑, h𝓑_basis, h𝓑_clopen⟩
-  refine ⟨Set.preimage (Subtype.val : S → W) '' 𝓑,
-    isTopologicalBasis_subtype h𝓑_basis (· ∈ S), ?_⟩
-  rintro _ ⟨s, hs, rfl⟩
-  exact (h𝓑_clopen s hs).preimage continuous_subtype_val
-
-/-- Every second-countable $T_1$ zero-dimensional topological space `W'` in any universe admits a
-continuous injection into Baire space `ℕ → ℕ`. -/
-theorem IsZeroDimensionalSpace.exists_continuous_injective_baire {W' : Type*}
-    [TopologicalSpace W'] [T1Space W'] [SecondCountableTopology W']
-    (hzd : IsZeroDimensionalSpace W') :
-    ∃ ι : W' → (ℕ → ℕ), Continuous ι ∧ Injective ι := by
-  rcases isEmpty_or_nonempty W' with hEmpty | hNonempty
-  · exact ⟨fun w ↦ hEmpty.elim w, continuous_of_discreteTopology, fun w ↦ hEmpty.elim w⟩
-  obtain ⟨w₀⟩ := hNonempty
-  rcases hzd with ⟨𝓑, h𝓑_basis, h𝓑_clopen⟩
-  obtain ⟨𝓒, h𝓒_sub, h𝓒_count, h𝓒_basis⟩ := h𝓑_basis.exists_countable
-  obtain ⟨s₀, hs₀, -, -⟩ := h𝓒_basis.exists_subset_of_mem_open (mem_univ w₀) isOpen_univ
-  obtain ⟨C, rfl⟩ := h𝓒_count.exists_eq_range ⟨s₀, hs₀⟩
-  classical
-  have hC_clopen : ∀ k : ℕ, IsClopen (C k) :=
-    fun k ↦ h𝓑_clopen (C k) (h𝓒_sub (mem_range_self k))
-  let ι : W' → (ℕ → ℕ) := fun w k ↦ if w ∈ C k then 1 else 0
-  refine ⟨ι, continuous_pi fun k ↦ continuous_def.mpr fun U _ ↦ ?_, fun x y hxy ↦ ?_⟩
-  · by_cases h1 : (1 : ℕ) ∈ U <;> by_cases h0 : (0 : ℕ) ∈ U
-    · convert isOpen_univ; ext w; by_cases hw : w ∈ C k <;> simp [ι, hw, h1, h0]
-    · convert (hC_clopen k).isOpen; ext w; by_cases hw : w ∈ C k <;> simp [ι, hw, h1, h0]
-    · convert (hC_clopen k).compl.isOpen; ext w; by_cases hw : w ∈ C k <;> simp [ι, hw, h1, h0]
-    · convert isOpen_empty; ext w; by_cases hw : w ∈ C k <;> simp [ι, hw, h1, h0]
-  · by_contra hne
-    obtain ⟨s, ⟨k, rfl⟩, hxC, hs_sub⟩ :=
-      h𝓒_basis.exists_subset_of_mem_open (mem_compl_singleton_iff.mpr hne) isOpen_compl_singleton
-    have hyC : y ∉ C k := fun hyC ↦ mem_compl_singleton_iff.mp (hs_sub hyC) rfl
-    have hval := congrFun hxy k
-    simp [ι, hxC, hyC] at hval
-
-/-- A subset `Z` of a topological space `W` is $\boldsymbol{\Sigma}^1_1$-complete
-(`Descriptive.IsSigma11Complete Z`) if `Z` is analytic (`MeasureTheory.AnalyticSet Z`) and every
-analytic subset `Z'` of a zero-dimensional Polish space `W'` reduces continuously to `Z` via
-`Z' = f ⁻¹' Z`. -/
-def IsSigma11Complete {W : Type*} [TopologicalSpace W] (Z : Set W) : Prop :=
-  AnalyticSet Z ∧
-    ∀ (W' : Type) [TopologicalSpace W'] [PolishSpace W'],
-      IsZeroDimensionalSpace W' →
-        ∀ Z' : Set W', AnalyticSet Z' → ∃ f : W' → W, Continuous f ∧ Z' = f ⁻¹' Z
-
-lemma isSigma11Complete_def {W : Type*} [TopologicalSpace W] (Z : Set W) :
-    IsSigma11Complete Z =
-      (AnalyticSet Z ∧
-        ∀ (W' : Type) [TopologicalSpace W'] [PolishSpace W'],
-          IsZeroDimensionalSpace W' →
-            ∀ Z' : Set W', AnalyticSet Z' → ∃ f : W' → W, Continuous f ∧ Z' = f ⁻¹' Z) :=
-  rfl
-
-@[simp, grind =]
-lemma isSigma11Complete_iff {W : Type*} [TopologicalSpace W] {Z : Set W} :
-    IsSigma11Complete Z ↔
-      AnalyticSet Z ∧
-        ∀ (W' : Type) [TopologicalSpace W'] [PolishSpace W'],
-          IsZeroDimensionalSpace W' →
-            ∀ Z' : Set W', AnalyticSet Z' → ∃ f : W' → W, Continuous f ∧ Z' = f ⁻¹' Z :=
-  Iff.rfl
-
-/-- Every $\boldsymbol{\Sigma}^1_1$-complete set is analytic. -/
-theorem IsSigma11Complete.analyticSet {W : Type*} [TopologicalSpace W] {Z : Set W}
-    (hZ : IsSigma11Complete Z) : AnalyticSet Z :=
-  hZ.1
-
-/-- **Baire-space characterization of $\boldsymbol{\Sigma}^1_1$-completeness**: an analytic subset
-`Z ⊆ W` is $\boldsymbol{\Sigma}^1_1$-complete if and only if every analytic subset of Baire space
-`ℕ → ℕ` is a continuous preimage of `Z`. -/
-theorem isSigma11Complete_iff_baire {W : Type*} [TopologicalSpace W] {Z : Set W} :
-    IsSigma11Complete Z ↔
-      AnalyticSet Z ∧
-        ∀ A : Set (ℕ → ℕ), AnalyticSet A → ∃ f : (ℕ → ℕ) → W, Continuous f ∧ A = f ⁻¹' Z := by
-  refine ⟨fun hZ ↦ ⟨hZ.1, hZ.2 (ℕ → ℕ) (isZeroDimensionalSpace_pi_discrete ℕ ℕ)⟩,
-    fun ⟨hZ_an, hBaire⟩ ↦ ⟨hZ_an, fun W' _ _ hzd Z' hZ' ↦ ?_⟩⟩
-  obtain ⟨ι, hι_cont, hι_inj⟩ := hzd.exists_continuous_injective_baire
-  obtain ⟨g, hg_cont, hg_eq⟩ := hBaire (ι '' Z') (hZ'.image_of_continuous hι_cont)
-  refine ⟨g ∘ ι, hg_cont.comp hι_cont, ?_⟩
-  rw [preimage_comp, ← hg_eq, preimage_image_eq Z' hι_inj]
-
-/-- **Universe-polymorphic continuous reduction**: if `Z ⊆ W` is $\boldsymbol{\Sigma}^1_1$-complete,
-then every analytic subset `Z'` of a zero-dimensional Polish space `W' : Type*` in an arbitrary
-universe is a continuous preimage of `Z`. -/
-theorem IsSigma11Complete.exists_continuous_preimage {W : Type*} [TopologicalSpace W]
-    {Z : Set W} (hZ : IsSigma11Complete Z) {W' : Type*} [TopologicalSpace W'] [PolishSpace W']
-    (hzd : IsZeroDimensionalSpace W') {Z' : Set W'} (hZ' : AnalyticSet Z') :
-    ∃ f : W' → W, Continuous f ∧ Z' = f ⁻¹' Z := by
-  obtain ⟨ι, hι_cont, hι_inj⟩ := hzd.exists_continuous_injective_baire
-  obtain ⟨g, hg_cont, hg_eq⟩ :=
-    (isSigma11Complete_iff_baire.mp hZ).2 (ι '' Z') (hZ'.image_of_continuous hι_cont)
-  refine ⟨g ∘ ι, hg_cont.comp hι_cont, ?_⟩
-  rw [preimage_comp, ← hg_eq, preimage_image_eq Z' hι_inj]
-
-/-- $\boldsymbol{\Sigma}^1_1$-completeness transfers forward along any continuous map `g : W₀ → W`
-into an analytic target `Z ⊆ W` satisfying `Z₀ = g ⁻¹' Z`. -/
-theorem IsSigma11Complete.of_continuous_preimage {W₀ W : Type*} [TopologicalSpace W₀]
-    [TopologicalSpace W] {Z₀ : Set W₀} (hZ₀ : IsSigma11Complete Z₀) {Z : Set W}
-    (hZ : AnalyticSet Z) {g : W₀ → W} (hg : Continuous g) (hpre : Z₀ = g ⁻¹' Z) :
-    IsSigma11Complete Z := by
-  refine ⟨hZ, fun W' _ _ hzd Z' hZ' ↦ ?_⟩
-  obtain ⟨f, hf_cont, hf_eq⟩ := hZ₀.2 W' hzd Z' hZ'
-  exact ⟨g ∘ f, hg.comp hf_cont, by rw [hf_eq, hpre, preimage_comp]⟩
-
-end ZeroDimensionalAndSigma11Complete
-
-/-! ### 2. Compact Polish Space of Boolean-Coded Trees and Ill-Founded Trees -/
+/-! ### 1. Compact Polish Space of Boolean-Coded Trees and Ill-Founded Trees -/
 
 section BooleanCodedTrees
 
+private lemma zeroDimensionalSpace_pi_discrete (ι : Type*) (α : Type*) [TopologicalSpace α]
+    [DiscreteTopology α] : ZeroDimensionalSpace (ι → α) := by
+  refine ZeroDimensionalSpace.of_isTopologicalBasis (u := {S | ∃ (U : ∀ _ : ι, Set α)
+    (F : Finset ι), (∀ i, i ∈ F → U i ∈ {s : Set α | ∃ x : α, s = {x}}) ∧ S = (F : Set ι).pi U})
+    ?_ (isTopologicalBasis_pi fun _ ↦ isTopologicalBasis_singletons α)
+  rintro S ⟨U, F, _, rfl⟩
+  rw [Set.pi_def]
+  exact F.finite_toSet.isClopen_biInter fun i _ ↦
+    (isClopen_discrete (U i)).preimage (continuous_apply i)
+
 /-- The subset `treeBoolSet` ($\mathrm{Tr} \subseteq 2^{\mathbb{N}^{<\mathbb{N}}}$) of prefix-closed
 Boolean predicates `T : List ℕ → Bool` on finite sequences of natural numbers. -/
-def treeBoolSet : Set (List ℕ → Bool) :=
+@[expose] def treeBoolSet : Set (List ℕ → Bool) :=
   {T : List ℕ → Bool | ∀ ⦃s t : List ℕ⦄, s <+: t → T t = true → T s = true}
 
 lemma treeBoolSet_def :
@@ -270,22 +128,27 @@ instance instPolishSpaceTreeBoolSet : PolishSpace treeBoolSet :=
   isClosed_treeBoolSet.polishSpace
 
 /-- `treeBoolSet` is a zero-dimensional topological space. -/
-theorem isZeroDimensionalSpace_treeBoolSet : IsZeroDimensionalSpace treeBoolSet :=
-  (isZeroDimensionalSpace_pi_discrete (List ℕ) Bool).subtype treeBoolSet
+instance instZeroDimensionalSpaceTreeBoolSet : ZeroDimensionalSpace treeBoolSet := by
+  have : ZeroDimensionalSpace (List ℕ → Bool) :=
+    zeroDimensionalSpace_pi_discrete (List ℕ) Bool
+  refine ZeroDimensionalSpace.of_isTopologicalBasis ?_
+    (IsInducing.subtypeVal.isTopologicalBasis isTopologicalBasis_isClopen)
+  rintro _ ⟨s, hs, rfl⟩
+  exact hs.preimage continuous_subtypeVal
 
 /-- Canonical conversion of a Boolean-coded tree `T : treeBoolSet` into a descriptive tree
 `Descriptive.tree ℕ`. -/
-def boolToTree (T : treeBoolSet) : tree ℕ where
-  val := {s : List ℕ | T.1 s = true}
-  property := fun s a h ↦ T.2 (List.prefix_append s [a]) h
+@[expose] def boolToTree (T : treeBoolSet) : tree ℕ where
+  val := {s : List ℕ | T.val s = true}
+  property := fun s a h ↦ T.property (List.prefix_append s [a]) h
 
 lemma boolToTree_def (T : treeBoolSet) :
-    (boolToTree T : Set (List ℕ)) = {s : List ℕ | T.1 s = true} :=
+    (boolToTree T : Set (List ℕ)) = {s : List ℕ | T.val s = true} :=
   rfl
 
 @[simp, grind =]
 lemma mem_boolToTree_iff {T : treeBoolSet} {s : List ℕ} :
-    s ∈ boolToTree T ↔ T.1 s = true :=
+    s ∈ boolToTree T ↔ T.val s = true :=
   Iff.rfl
 
 /-- Characteristic Boolean indicator `(fun s ↦ decide (s ∈ T))` of any descriptive tree
@@ -296,15 +159,15 @@ theorem decide_mem_treeBoolSet (T : tree ℕ) [DecidablePred (· ∈ T)] :
 
 /-- Canonical order isomorphism between the subspace `treeBoolSet` of Boolean-coded trees and
 Mathlib's `Descriptive.tree ℕ`. -/
-noncomputable def treeBoolOrderIso : treeBoolSet ≃o tree ℕ where
+@[expose] noncomputable def treeBoolOrderIso : treeBoolSet ≃o tree ℕ where
   toFun := boolToTree
   invFun T := by classical exact ⟨fun s ↦ decide (s ∈ T), decide_mem_treeBoolSet T⟩
   left_inv T := by classical ext s; simp
   right_inv T := by classical ext s; simp
   map_rel_iff' {T₁ T₂} := by
-    change (∀ ⦃s : List ℕ⦄, T₁.1 s = true → T₂.1 s = true) ↔ ∀ s : List ℕ, T₁.1 s ≤ T₂.1 s
+    change (∀ ⦃s : List ℕ⦄, T₁.val s = true → T₂.val s = true) ↔ ∀ s : List ℕ, T₁.val s ≤ T₂.val s
     refine ⟨fun h s ↦ ?_, fun h s hs ↦ Bool.eq_true_of_true_le (hs ▸ h s)⟩
-    cases h₁ : T₁.1 s
+    cases h₁ : T₁.val s
     · simp
     · rw [h h₁]
 
@@ -312,16 +175,16 @@ noncomputable def treeBoolOrderIso : treeBoolSet ≃o tree ℕ where
     treeBoolOrderIso T = boolToTree T := rfl
 
 @[grind =] lemma mem_treeBoolOrderIso_iff {T : treeBoolSet} {s : List ℕ} :
-    s ∈ treeBoolOrderIso T ↔ T.1 s = true := Iff.rfl
+    s ∈ treeBoolOrderIso T ↔ T.val s = true := Iff.rfl
 
 @[simp, grind =] lemma treeBoolOrderIso_symm_apply_eq_true_iff {T : tree ℕ} {s : List ℕ} :
-    (treeBoolOrderIso.symm T).1 s = true ↔ s ∈ T := by
+    (treeBoolOrderIso.symm T).val s = true ↔ s ∈ T := by
   rw [← mem_treeBoolOrderIso_iff, OrderIso.apply_symm_apply]
 
 /-- The set `illFoundedTreeSet` ($\mathrm{IF} \subseteq \mathrm{Tr} \subseteq
 2^{\mathbb{N}^{<\mathbb{N}}}$) of Boolean-coded trees on $\mathbb{N}$ admitting an infinite branch
 `z : ℕ → ℕ`. -/
-def illFoundedTreeSet : Set (List ℕ → Bool) :=
+@[expose] def illFoundedTreeSet : Set (List ℕ → Bool) :=
   {T : List ℕ → Bool | T ∈ treeBoolSet ∧ ∃ z : ℕ → ℕ, ∀ n : ℕ, T (seqPrefix z n) = true}
 
 lemma illFoundedTreeSet_def :
@@ -339,14 +202,14 @@ theorem illFoundedTreeSet_subset_treeBoolSet : illFoundedTreeSet ⊆ treeBoolSet
 
 /-- The set `illFoundedSubtreeSet` of ill-founded trees viewed as a subset of the Polish subspace
 `treeBoolSet`. -/
-def illFoundedSubtreeSet : Set treeBoolSet :=
-  {T : treeBoolSet | T.1 ∈ illFoundedTreeSet}
+@[expose] def illFoundedSubtreeSet : Set treeBoolSet :=
+  {T : treeBoolSet | T.val ∈ illFoundedTreeSet}
 
 lemma illFoundedSubtreeSet_def :
-    illFoundedSubtreeSet = {T : treeBoolSet | T.1 ∈ illFoundedTreeSet} := rfl
+    illFoundedSubtreeSet = {T : treeBoolSet | T.val ∈ illFoundedTreeSet} := rfl
 
 @[simp, grind =] lemma mem_illFoundedSubtreeSet_iff {T : treeBoolSet} :
-    T ∈ illFoundedSubtreeSet ↔ ∃ z : ℕ → ℕ, ∀ n : ℕ, T.1 (seqPrefix z n) = true := by
+    T ∈ illFoundedSubtreeSet ↔ ∃ z : ℕ → ℕ, ∀ n : ℕ, T.val (seqPrefix z n) = true := by
   simp [illFoundedSubtreeSet]
 
 /-- **Bridge to `Descriptive.Tree.IsWellFounded` on `treeBoolSet`**: a Boolean-coded tree
@@ -440,7 +303,7 @@ theorem analyticSet_illFoundedTreeSet : AnalyticSet illFoundedTreeSet :=
 /-- The set `illFoundedSubtreeSet` belongs to $\boldsymbol{\Sigma}^1_1(\mathrm{treeBoolSet})$. -/
 theorem isProjectiveSigma_one_illFoundedSubtreeSet :
     IsProjectiveSigma 1 illFoundedSubtreeSet :=
-  isProjectiveSigma_one_illFoundedTreeSet.preimage continuous_subtype_val
+  isProjectiveSigma_one_illFoundedTreeSet.preimage continuous_subtypeVal
 
 /-- The set `illFoundedSubtreeSet` is analytic in `treeBoolSet`. -/
 theorem analyticSet_illFoundedSubtreeSet : AnalyticSet illFoundedSubtreeSet :=
@@ -449,7 +312,8 @@ theorem analyticSet_illFoundedSubtreeSet : AnalyticSet illFoundedSubtreeSet :=
 /-- Given `F ⊆ (ℕ → ℕ) × (ℕ → ℕ)` and `α : ℕ → ℕ`, the Boolean-coded section tree
 `sectionTree F α : List ℕ → Bool` records whether `(wordCylinder (seqPrefix α |v|) ×ˢ
 wordCylinder v) ∩ F` is nonempty. -/
-noncomputable def sectionTree (F : Set ((ℕ → ℕ) × (ℕ → ℕ))) (α : ℕ → ℕ) (v : List ℕ) : Bool := by
+@[expose] noncomputable def sectionTree (F : Set ((ℕ → ℕ) × (ℕ → ℕ))) (α : ℕ → ℕ) (v : List ℕ) :
+    Bool := by
   classical
   exact decide (((wordCylinder (seqPrefix α v.length)) ×ˢ (wordCylinder v) ∩ F).Nonempty)
 
@@ -511,7 +375,8 @@ theorem sectionTree_mem_illFoundedTreeSet_iff {F : Set ((ℕ → ℕ) × (ℕ �
 
 /-- The section-tree map `(ℕ → ℕ) → treeBoolSet` taking values in the Polish subspace of
 Boolean-coded trees. -/
-noncomputable def sectionSubtree (F : Set ((ℕ → ℕ) × (ℕ → ℕ))) (α : ℕ → ℕ) : treeBoolSet :=
+@[expose] noncomputable def sectionSubtree (F : Set ((ℕ → ℕ) × (ℕ → ℕ))) (α : ℕ → ℕ) :
+    treeBoolSet :=
   ⟨sectionTree F α, sectionTree_mem_treeBoolSet F α⟩
 
 @[simp, grind =]
@@ -551,12 +416,24 @@ theorem isSigma11Complete_illFoundedSubtreeSet :
   exact ⟨sectionSubtree F, continuous_sectionSubtree F,
     (preimage_illFoundedSubtreeSet_sectionSubtree hF).symm⟩
 
+/-- **$\boldsymbol{\Sigma}^1_1$-completeness of ill-founded trees in `treeBoolSet`**:
+`illFoundedSubtreeSet` is $\boldsymbol{\Sigma}^1_1$-complete under Borel reductions. -/
+theorem isAnalyticComplete_illFoundedSubtreeSet :
+    IsAnalyticComplete illFoundedSubtreeSet :=
+  isSigma11Complete_illFoundedSubtreeSet.isAnalyticComplete
+
 /-- **$\boldsymbol{\Sigma}^1_1$-completeness of ill-founded trees in `List ℕ → Bool`**: the subset
 `illFoundedTreeSet` of `List ℕ → Bool` is $\boldsymbol{\Sigma}^1_1$-complete. -/
 theorem isSigma11Complete_illFoundedTreeSet :
     IsSigma11Complete illFoundedTreeSet :=
   isSigma11Complete_illFoundedSubtreeSet.of_continuous_preimage
-    analyticSet_illFoundedTreeSet continuous_subtype_val rfl
+    analyticSet_illFoundedTreeSet continuous_subtypeVal rfl
+
+/-- **$\boldsymbol{\Sigma}^1_1$-completeness of ill-founded trees in `List ℕ → Bool`**:
+`illFoundedTreeSet` is $\boldsymbol{\Sigma}^1_1$-complete under Borel reductions. -/
+theorem isAnalyticComplete_illFoundedTreeSet :
+    IsAnalyticComplete illFoundedTreeSet :=
+  isSigma11Complete_illFoundedTreeSet.isAnalyticComplete
 
 end IllFoundedCompleteness
 
@@ -580,9 +457,9 @@ $\boldsymbol{\Pi}^1_1(W)$. -/
 theorem IsSigma11Complete.not_isProjectivePi_one {W : Type*} [TopologicalSpace W] {Z : Set W}
     (hZ : IsSigma11Complete Z) : ¬ IsProjectivePi 1 Z := by
   intro hPi
+  have : ZeroDimensionalSpace (ℕ → ℕ) := zeroDimensionalSpace_pi_discrete ℕ ℕ
   obtain ⟨f, hf_cont, hf_eq⟩ :=
-    hZ.exists_continuous_preimage (isZeroDimensionalSpace_pi_discrete ℕ ℕ)
-      (isProjectiveSigma_compl_diagonalProjectivePi 1).analyticSet
+    hZ.exists_continuous_preimage (isProjectiveSigma_compl_diagonalProjectivePi 1).analyticSet
   have hPre : f ⁻¹' Zᶜ = diagonalProjectivePi 1 := by
     rw [preimage_compl, ← hf_eq, compl_compl]
   exact not_isProjectiveSigma_diagonalProjectivePi 1
@@ -597,15 +474,8 @@ theorem IsSigma11Complete.not_isProjectiveDelta_one {W : Type*} [TopologicalSpac
 /-- Every $\boldsymbol{\Sigma}^1_1$-complete subset `Z` of a topological space `W` is non-Borel
 (`¬ MeasurableSet[borel W] Z`). -/
 theorem IsSigma11Complete.not_measurableSet_borel {W : Type*} [TopologicalSpace W] {Z : Set W}
-    (hZ : IsSigma11Complete Z) : ¬ MeasurableSet[borel W] Z := by
-  intro hBorel
-  obtain ⟨A, hA_an, hA_not_meas⟩ := exists_analyticSet_not_measurableSet_baire
-  obtain ⟨f, hf_cont, hf_eq⟩ :=
-    hZ.exists_continuous_preimage (isZeroDimensionalSpace_pi_discrete ℕ ℕ) hA_an
-  have hPreBorel : MeasurableSet[borel (ℕ → ℕ)] (f ⁻¹' Z) :=
-    hf_cont.borel_measurable hBorel
-  rw [← BorelSpace.measurable_eq, ← hf_eq] at hPreBorel
-  exact hA_not_meas hPreBorel
+    (hZ : IsSigma11Complete Z) : ¬ MeasurableSet[borel W] Z :=
+  hZ.not_borel
 
 /-- In any Borel space `W`, no $\boldsymbol{\Sigma}^1_1$-complete subset `Z ⊆ W` is Borel
 measurable. -/
@@ -650,9 +520,9 @@ theorem IsSigma11Complete.of_continuous_reduction {W : Type*} [TopologicalSpace 
     (hred : ∀ T ∈ treeBoolSet, g T ∈ Z ↔ T ∈ illFoundedTreeSet) :
     IsSigma11Complete Z := by
   refine isSigma11Complete_illFoundedSubtreeSet.of_continuous_preimage hZ
-    (hg.comp continuous_subtype_val) ?_
+    (hg.comp continuous_subtypeVal) ?_
   ext T
-  exact (hred T.1 T.2).symm
+  exact (hred T.val T.property).symm
 
 /-- **Reduction transfer for non-Borelness (`borel W`)**: if `g : (List ℕ → Bool) → W` is
 continuous and `∀ T ∈ treeBoolSet, g T ∈ Z ↔ T ∈ illFoundedTreeSet`, then `Z` is not measurable

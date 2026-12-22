@@ -35,6 +35,11 @@ via polynomial-time recognition of bipartite, subcubic, and twin-free finite gra
 - `Computability.subcubicBipartiteNoK2P3PackingLanguage_isNPHard`, `_isNPComplete`
 - `Computability.subcubicBipartiteInducedP3PackingLanguage_isNPHard`, `_isNPComplete`
 - `Computability.inducedP3PackingLanguage_isNPHard`, `_isNPComplete`
+
+## References
+
+* Paul Manuel, Boštjan Brešar, Sandi Klavžar, *Geodesic packing in graphs*, arXiv:2210.15325
+  (2022) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -64,7 +69,7 @@ private lemma noWitness_struct :
       noWitnessSubcubicBipartiteP3.1.2.HasNoAdjacentTrueTwins := by
   rw [noWitnessSubcubicBipartiteP3_def]; dsimp only
   have hbip : (SimpleGraph.pathGraph 4).IsBipartite :=
-    ⟨SimpleGraph.Coloring.mk (fun v ↦ ⟨v.1 % 2, Nat.mod_lt _ (by decide)⟩) fun {u v} hadj ↦ by
+    ⟨SimpleGraph.Coloring.mk (fun v ↦ ⟨v.val % 2, Nat.mod_lt _ (by decide)⟩) fun {u v} hadj ↦ by
       fin_cases u <;> fin_cases v <;> simp_all [SimpleGraph.pathGraph_adj]⟩
   refine ⟨hbip, ?_, ?_⟩
   · rw [mem_maxDegLeFinGraphLanguage_iff]; intro v; dsimp only
@@ -73,16 +78,16 @@ private lemma noWitness_struct :
     rw [Fintype.card_fin] at hlt; omega
   · apply SimpleGraph.hasNoAdjacentTrueTwins_of_isBipartite_of_forall_adj_exists_nontrivial hbip
     intro u v hadj; rw [SimpleGraph.pathGraph_adj] at hadj
-    by_cases hu1 : u.1 = 1
-    · exact Or.inl ⟨⟨2 - v.1, by omega⟩, SimpleGraph.pathGraph_adj.mpr (by dsimp; omega),
+    by_cases hu1 : u.val = 1
+    · exact Or.inl ⟨⟨2 - v.val, by omega⟩, SimpleGraph.pathGraph_adj.mpr (by dsimp; omega),
         fun h ↦ by have hv := congrArg Fin.val h; dsimp at hv; omega⟩
-    · by_cases hu2 : u.1 = 2
-      · exact Or.inl ⟨⟨4 - v.1, by omega⟩, SimpleGraph.pathGraph_adj.mpr (by dsimp; omega),
+    · by_cases hu2 : u.val = 2
+      · exact Or.inl ⟨⟨4 - v.val, by omega⟩, SimpleGraph.pathGraph_adj.mpr (by dsimp; omega),
           fun h ↦ by have hv := congrArg Fin.val h; dsimp at hv; omega⟩
-      · by_cases hv1 : v.1 = 1
-        · exact Or.inr ⟨⟨2 - u.1, by omega⟩, SimpleGraph.pathGraph_adj.mpr (by dsimp; omega),
+      · by_cases hv1 : v.val = 1
+        · exact Or.inr ⟨⟨2 - u.val, by omega⟩, SimpleGraph.pathGraph_adj.mpr (by dsimp; omega),
             fun h ↦ by have hu := congrArg Fin.val h; dsimp at hu; omega⟩
-        · exact Or.inr ⟨⟨4 - u.1, by omega⟩, SimpleGraph.pathGraph_adj.mpr (by dsimp; omega),
+        · exact Or.inr ⟨⟨4 - u.val, by omega⟩, SimpleGraph.pathGraph_adj.mpr (by dsimp; omega),
             fun h ↦ by have hu := congrArg Fin.val h; dsimp at hu; omega⟩
 
 private lemma canonicalExactThreeCoverToSubcubicNoK2P3_struct (I : ExactThreeCoverInstance) :

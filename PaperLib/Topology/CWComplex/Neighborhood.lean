@@ -27,6 +27,11 @@ Combinatorial neighborhood and discrete Morse theory on Hausdorff CW complexes:
    `DiscreteMorseFunction.criticalCells`, `IsDiscreteGradientField`, `DiscreteVectorField.VPath`,
    `DiscreteVectorField.IsAcyclic`, and `DiscreteVectorField.isDiscreteGradientField_iff_isAcyclic`.
 4. **Domain-Authentic `[Nontrivial]` Witnesses** on `[0, 1]` and `S¹`.
+
+## References
+
+* Douglas Lenseth, Boris Goldfarb, *Merging discrete Morse vector fields: a case of stubborn
+  geometric parallelization*, arXiv:2111.09295 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -150,13 +155,13 @@ private lemma toSubcomplexFace_congr (L : Subcomplex C) {σ τ : FacePoset C} (h
 
 @[grind =] theorem toSubcomplexFace_facePosetEmbedding (L : Subcomplex C)
     (σ : FacePoset (L : Set X)) : L.toSubcomplexFace (L.facePosetEmbedding σ)
-      (by rw [memCell_def, facePosetEmbedding_apply]; exact σ.index.2) = σ := by
-  refine (toSubcomplexFace_congr L (L.facePosetEmbedding_apply σ) _ σ.index.2).trans ?_
+      (by rw [memCell_def, facePosetEmbedding_apply]; exact σ.index.property) = σ := by
+  refine (toSubcomplexFace_congr L (L.facePosetEmbedding_apply σ) _ σ.index.property).trans ?_
   rcases σ with ⟨n, ⟨i, hi⟩⟩; rfl
 
 lemma memCell_facePosetEmbedding (L : Subcomplex C) (σ : FacePoset (L : Set X)) :
     L.MemCell (L.facePosetEmbedding σ) := by
-  rw [memCell_def, facePosetEmbedding_apply]; exact σ.index.2
+  rw [memCell_def, facePosetEmbedding_apply]; exact σ.index.property
 
 theorem memCell_iff_openCell_subset (L : Subcomplex C) (σ : FacePoset C) :
     L.MemCell σ ↔ σ.openCell ⊆ L := by
@@ -180,13 +185,13 @@ def mapSubcomplex (L : Subcomplex C) : Subcomplex (L : Set X) →o Subcomplex C 
   toFun E := Subcomplex.mk' C (E : Set X)
     (fun n ↦ (Subtype.val : L.I n → RelCWComplex.cell C n) '' E.I n)
     (fun n i ↦ by
-      obtain ⟨j, hj, hij⟩ := i.2; rw [← hij]
+      obtain ⟨j, hj, hij⟩ := i.property; rw [← hij]
       exact (RelCWComplex.Subcomplex.closedCell_eq L n j) ▸ E.closedCell_subset_of_mem hj)
     (by
       rw [empty_union, ← CWComplex.Subcomplex.union (C := (L : Set X)) (E := E)]
       refine iUnion_congr fun n ↦ ?_; ext x; simp only [mem_iUnion]
       exact ⟨fun ⟨⟨_, j, hjE, rfl⟩, hx⟩ ↦ ⟨⟨j, hjE⟩, hx⟩,
-        fun ⟨⟨j, hjE⟩, hx⟩ ↦ ⟨⟨j.1, ⟨j, hjE, rfl⟩⟩, hx⟩⟩)
+        fun ⟨⟨j, hjE⟩, hx⟩ ↦ ⟨⟨j.val, ⟨j, hjE, rfl⟩⟩, hx⟩⟩)
   monotone' _ _ h := h
 
 @[simp, norm_cast, grind =] theorem coe_mapSubcomplex (L : Subcomplex C)
@@ -854,23 +859,23 @@ private lemma exists_ne_between_of_dim_eq_add_two [T2Space X] [CWComplex.IsRegul
   let V := ((fun w ↦ (φ w : X)) ⁻¹' U) ∩ c.source
   have hw₀V : w₀ ∈ V := ⟨by simpa [w₀] using hx₀U, mem_chart_source E w₀⟩
   have hc_openEmb : IsOpenEmbedding (V.domRestrict c) :=
-    ((hU_open.preimage (continuous_subtype_val.comp φ.continuous)).inter
+    ((hU_open.preimage (continuous_subtypeVal.comp φ.continuous)).inter
       c.open_source).isOpenEmbedding_domRestrict_of_continuousOn_of_injOn (E := E) (F := E)
       (c.continuousOn.mono inter_subset_right) (c.injOn.mono inter_subset_right) rfl
   let W := range (V.domRestrict c); let eW : W ≃ₜ V := hc_openEmb.toHomeomorph.symm
   let ψ := closedCellHomeomorphEuclidean (C := C) (n + 1) σ_idx
-  let gW : W → E := fun z ↦ (ψ.symm ⟨(φ (eW z).1 : X), by
-    have hmemF : (φ (eW z).1 : X) ∈ τ.cellFrontier := by
-      rw [RelCWComplex.FacePoset.cellFrontier_def]; exact (φ (eW z).1).2
-    rw [← RelCWComplex.FacePoset.closedCell_def σ]; exact hU_sub _ hmemF (eW z).2.1⟩ : E)
+  let gW : W → E := fun z ↦ (ψ.symm ⟨(φ (eW z).val : X), by
+    have hmemF : (φ (eW z).val : X) ∈ τ.cellFrontier := by
+      rw [RelCWComplex.FacePoset.cellFrontier_def]; exact (φ (eW z).val).property
+    rw [← RelCWComplex.FacePoset.closedCell_def σ]; exact hU_sub _ hmemF (eW z).property.1⟩ : E)
   let g : E → E := fun z ↦ if hz : z ∈ W then gW ⟨z, hz⟩ else 0
   have himg_open : IsOpen (g '' W) :=
     hc_openEmb.isOpen_range.image_of_continuousOn_of_injOn (E := E) (F := E)
       (by
         rw [continuousOn_iff_continuous_domRestrict,
-          show W.domRestrict g = gW from funext fun z ↦ dite_eq_left z.2]
-        exact continuous_subtype_val.comp (ψ.symm.continuous.comp ((continuous_subtype_val.comp
-          (φ.continuous.comp (continuous_subtype_val.comp eW.continuous))).subtype_mk _)))
+          show W.domRestrict g = gW from funext fun z ↦ dite_eq_left z.property]
+        exact continuous_subtypeVal.comp (ψ.symm.continuous.comp ((continuous_subtypeVal.comp
+          (φ.continuous.comp (continuous_subtypeVal.comp eW.continuous))).subtype_mk _)))
       (fun z₁ hz₁ z₂ hz₂ heq ↦ by
         dsimp only [g] at heq; rw [dite_eq_left hz₁, dite_eq_left hz₂] at heq
         exact congrArg Subtype.val (eW.injective (Subtype.ext (φ.injective (Subtype.ext
@@ -895,7 +900,8 @@ private lemma exists_ne_between_of_dim_eq_add_two [T2Space X] [CWComplex.IsRegul
     rw [mem_ball_iff_norm, show y - g z₀ = (r / 2) • g z₀ by simp [y, add_smul, one_smul],
       norm_smul, Real.norm_eq_abs, abs_of_pos (half_pos hr_pos), hnorm_z₀, mul_one]; linarith)
   have hy_le : ‖y‖ ≤ 1 := by
-    rw [← hgz]; dsimp only [g]; rw [dite_eq_left hzW]; exact mem_closedBall_zero_iff.mp (ψ.symm _).2
+    rw [← hgz]; dsimp only [g]; rw [dite_eq_left hzW]; exact mem_closedBall_zero_iff.mp
+        (ψ.symm _).property
   have hy_gt : 1 < ‖y‖ := by
     simp only [y, norm_smul, Real.norm_eq_abs, abs_of_pos (by linarith : 0 < 1 + r / 2),
       hnorm_z₀, mul_one]; linarith
@@ -1276,19 +1282,19 @@ private lemma unitInterval_endpoint_dim_zero (instCW : CWComplex (Icc (0 : ℝ) 
     have himg : IsOpen (g '' ball (0 : E) 1) := isOpen_ball.image_of_continuousOn_of_injOn
       (E := E) (F := ℝ) (by
         rw [continuousOn_iff_continuous_domRestrict,
-          show (ball (0 : E) 1).domRestrict g = gW from funext fun z ↦ dite_eq_left z.2]
-        exact continuous_subtype_val.comp φ.continuous)
+          show (ball (0 : E) 1).domRestrict g = gW from funext fun z ↦ dite_eq_left z.property]
+        exact continuous_subtypeVal.comp φ.continuous)
       (fun z₁ hz₁ z₂ hz₂ heq ↦ by
         dsimp only [g] at heq; rw [dite_eq_left hz₁, dite_eq_left hz₂] at heq
         exact congrArg Subtype.val (φ.injective (Subtype.ext heq))) (by simp [E])
-    obtain ⟨r, hr_pos, hr_sub⟩ := Metric.isOpen_iff.mp himg x ⟨(φ.symm ⟨x, hxi⟩).1,
-      (φ.symm ⟨x, hxi⟩).2, by
-      have hcoe : (⟨(φ.symm ⟨x, hxi⟩).1, (φ.symm ⟨x, hxi⟩).2⟩ : ball (0 : E) 1) =
+    obtain ⟨r, hr_pos, hr_sub⟩ := Metric.isOpen_iff.mp himg x ⟨(φ.symm ⟨x, hxi⟩).val,
+      (φ.symm ⟨x, hxi⟩).property, by
+      have hcoe : (⟨(φ.symm ⟨x, hxi⟩).val, (φ.symm ⟨x, hxi⟩).property⟩ : ball (0 : E) 1) =
           φ.symm ⟨x, hxi⟩ := Subtype.coe_eta _ _
-      dsimp only [g, gW]; rw [dite_eq_left (φ.symm ⟨x, hxi⟩).2, hcoe, φ.apply_symm_apply]⟩
+      dsimp only [g, gW]; rw [dite_eq_left (φ.symm ⟨x, hxi⟩).property, hcoe, φ.apply_symm_apply]⟩
     have hsub : g '' ball (0 : E) 1 ⊆ Icc (0 : ℝ) 1 := by
       rintro _ ⟨z, hz, rfl⟩; dsimp only [g]; rw [dite_eq_left hz]
-      exact RelCWComplex.openCell_subset_complex 1 i (φ ⟨z, hz⟩).2
+      exact RelCWComplex.openCell_subset_complex 1 i (φ ⟨z, hz⟩).property
     rcases hend with rfl | rfl
     · have hmem0 : -(r / 2) ∈ ball (0 : ℝ) r := by
         rw [mem_ball_zero_iff, Real.norm_eq_abs, abs_neg, abs_of_pos (half_pos hr_pos)]; linarith

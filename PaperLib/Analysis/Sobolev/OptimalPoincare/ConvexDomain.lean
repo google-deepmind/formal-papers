@@ -47,6 +47,11 @@ Prékopa–Leindler marginalization.
   Poincaré inequality on bounded convex open sets with sharp constant $\mathrm{diam}(U) / 2$.
 * `MeasureTheory.setIntegral_norm_sub_avg_mul_le_half_diam_of_logConcave`: weighted-average form of
   the optimal weighted $C^1$ $L^1$ Poincaré inequality.
+
+## References
+
+* William Ford, *Quantitative Stability, Coercivity and Uniqueness of Optimal Transport Plans*,
+  arXiv:2609.35574 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -194,7 +199,7 @@ private theorem poincare_logConcave_volume_finrank_one {E : Type*} [NormedAddCom
   let v₁ : ℝ → ℝ := v ∘ Φ
   let w₁ : ℝ → ℝ≥0∞ := w ∘ Φ
   have hv₁ : ContDiff ℝ 1 v₁ := hv.comp Φ.contDiff
-  have hw₁_lc : LogConcave w₁ := hw_lc.comp_linearMap Φ.toLinearMap
+  have hw₁_lc : LogConcave w₁ := hw_lc.comp_affineMap Φ.toLinearMap.toAffineMap
   have hw₁_0 : ∀ t ∈ Ioo a b_end, w₁ t ≠ 0 := fun t ht ↦ by
     have hmem : Φ t ∈ U := by change t ∈ S; rwa [hS_eq]
     exact hw_pos (Φ t) hmem
@@ -525,7 +530,7 @@ private theorem poincare_logConcave_volume_finrank :
         have hw'_meas : Measurable w' :=
           (hW_σ_meas.comp L.continuous.measurable).lintegral_prod_right'
         have hw'_lc : LogConcave w' :=
-          (hW_σ_lc.comp_linearMap L.toLinearMap).lintegral_prod_right
+          (hW_σ_lc.comp_affineMap L.toLinearMap.toAffineMap).lintegral_prod_right
             (fun _ h0 h1 ↦ Real.hasPrekopaLeindler_volume h0 h1)
             (hW_σ_meas.comp L.continuous.measurable)
         have hw'_pos : ∀ y ∈ U', w' y ≠ 0 := by

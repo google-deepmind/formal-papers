@@ -724,10 +724,10 @@ private lemma paSeqCut_models_robinsonQ_and_valid (M : Type) [Language.arithmeti
       @SyntacticInterpretation.Interprets _ _ paSeqInterp M _ _ instS πS ∧
       @Theory.Model Language.arithmetic {x : M // paSeqCutFormula.Realize Empty.elim ![x]}
         instS robinsonQ ∧
-      (∀ x : M, paSeqCutFormula.Realize Empty.elim ![x] → (πS x).1 = x) ∧
+      (∀ x : M, paSeqCutFormula.Realize Empty.elim ![x] → (πS x).val = x) ∧
       (∀ a b : {x : M // paSeqCutFormula.Realize Empty.elim ![x]},
         @Structure.RelMap Language.arithmetic _ instS 2 leSymb ![a, b] ↔
-          Structure.RelMap (leSymb : Language.arithmetic.Relations 2) ![a.1, b.1]) := by
+          Structure.RelMap (leSymb : Language.arithmetic.Relations 2) ![a.val, b.val]) := by
   classical
   let _ := commSemiringOfPaMinus M
   let _ := linearOrderOfPaMinus M
@@ -772,15 +772,15 @@ private lemma paSeqCut_models_robinsonQ_and_valid (M : Type) [Language.arithmeti
     { funMap := fun {m} f xs ↦ match m, f with
         | 0, Sum.inl .zero => ⟨0, h0_mem⟩
         | 0, Sum.inl .one => ⟨1, h1_mem⟩
-        | 2, Sum.inl .add => ⟨(xs 0).1 + (xs 1).1, hadd_mem _ _ (xs 0).2 (xs 1).2⟩
-        | 2, Sum.inl .mul => ⟨(xs 0).1 * (xs 1).1, hmul_mem _ _ (xs 0).2 (xs 1).2⟩
+        | 2, Sum.inl .add => ⟨(xs 0).val + (xs 1).val, hadd_mem _ _ (xs 0).property (xs 1).property⟩
+        | 2, Sum.inl .mul => ⟨(xs 0).val * (xs 1).val, hmul_mem _ _ (xs 0).property (xs 1).property⟩
         | _, Sum.inr f => f.elim
       RelMap := fun {m} R xs ↦ match m, R with
         | _, Sum.inl r => r.elim
-        | 2, Sum.inr .le => (xs 0).1 ≤ (xs 1).1 }
+        | 2, Sum.inr .le => (xs 0).val ≤ (xs 1).val }
   let πS : M → S := fun x ↦
     if hx : paSeqCutFormula.Realize Empty.elim ![x] then ⟨x, hx⟩ else ⟨0, h0_mem⟩
-  have hπS : ∀ x : M, paSeqCutFormula.Realize Empty.elim ![x] → (πS x).1 = x := fun x hx ↦ by
+  have hπS : ∀ x : M, paSeqCutFormula.Realize Empty.elim ![x] → (πS x).val = x := fun x hx ↦ by
     simp [πS, hx]
   have hdom : ∀ x : M, x ∈ paSeqInterp.domSet M ↔ paSeqCutFormula.Realize Empty.elim ![x] := by
     intro x; rw [paSeqInterp_def, SyntacticInterpretation.mem_domSet_restrictCut_iff]
@@ -804,13 +804,13 @@ private lemma paSeqCut_models_robinsonQ_and_valid (M : Type) [Language.arithmeti
         | add =>
           have hp : id ∘ zs = ![zs 0, zs 1] := by ext i; fin_cases i <;> rfl
           change Structure.funMap (M := M) addFunc (id ∘ zs) = y ↔
-            (πS (zs 0)).1 + (πS (zs 1)).1 = y
+            (πS (zs 0)).val + (πS (zs 1)).val = y
           rw [hp, funMap_add, Matrix.cons_val_zero, Matrix.cons_val_one,
             hπS (zs 0) ((hdom _).mp (hzs 0)), hπS (zs 1) ((hdom _).mp (hzs 1))]; rfl
         | mul =>
           have hp : id ∘ zs = ![zs 0, zs 1] := by ext i; fin_cases i <;> rfl
           change Structure.funMap (M := M) mulFunc (id ∘ zs) = y ↔
-            (πS (zs 0)).1 * (πS (zs 1)).1 = y
+            (πS (zs 0)).val * (πS (zs 1)).val = y
           rw [hp, funMap_mul, Matrix.cons_val_zero, Matrix.cons_val_one,
             hπS (zs 0) ((hdom _).mp (hzs 0)), hπS (zs 1) ((hdom _).mp (hzs 1))]; rfl
       · exact f.elim
@@ -822,7 +822,7 @@ private lemma paSeqCut_models_robinsonQ_and_valid (M : Type) [Language.arithmeti
       · cases R
         have hp : id ∘ zs = ![zs 0, zs 1] := by ext i; fin_cases i <;> rfl
         change Structure.RelMap (leSymb : Language.arithmetic.Relations 2) (id ∘ zs) ↔
-          (πS (zs 0)).1 ≤ (πS (zs 1)).1
+          (πS (zs 0)).val ≤ (πS (zs 1)).val
         rw [hp, relMap_le, Matrix.cons_val_zero, Matrix.cons_val_one,
           hπS (zs 0) ((hdom _).mp (hzs 0)), hπS (zs 1) ((hdom _).mp (hzs 1))]; rfl
   refine ⟨instS, πS, hInt, ?_, hπS, fun _ _ ↦ Iff.rfl⟩
@@ -835,9 +835,11 @@ private lemma paSeqCut_models_robinsonQ_and_valid (M : Type) [Language.arithmeti
   let _ : CompatibleArithmetic S := compatibleArithmeticOfStructure S
   have h0S : (0 : S) = ⟨0, h0_mem⟩ := rfl
   have h1S : (1 : S) = ⟨1, h1_mem⟩ := rfl
-  have haddS : ∀ a b : S, a + b = ⟨a.1 + b.1, hadd_mem _ _ a.2 b.2⟩ := fun _ _ ↦ rfl
-  have hmulS : ∀ a b : S, a * b = ⟨a.1 * b.1, hmul_mem _ _ a.2 b.2⟩ := fun _ _ ↦ rfl
-  have hleS : ∀ a b : S, (a ≤ b) ↔ a.1 ≤ b.1 := fun _ _ ↦ Iff.rfl
+  have haddS : ∀ a b : S, a + b = ⟨a.val + b.val, hadd_mem _ _ a.property b.property⟩ :=
+      fun _ _ ↦ rfl
+  have hmulS : ∀ a b : S, a * b = ⟨a.val * b.val, hmul_mem _ _ a.property b.property⟩ :=
+      fun _ _ ↦ rfl
+  have hleS : ∀ a b : S, (a ≤ b) ↔ a.val ≤ b.val := fun _ _ ↦ Iff.rfl
   rw [robinsonQ_def, Theory.model_iff]
   simp only [Set.mem_insert_iff, Set.mem_singleton_iff, forall_eq_or_imp, forall_eq,
     Sentence.Realize, Formula.Realize, Subsingleton.elim (default : Empty → S) Empty.elim,
@@ -929,8 +931,8 @@ theorem paMinusTheory_isSequentialVia :
       have hiCut : paSeqCutFormula.Realize Empty.elim ![i] := by
         rw [paSeqInterp_def, SyntacticInterpretation.mem_domSet_restrictCut_iff] at hi'
         exact hi'.2
-      have hπ_i : (πS i).1 = i := hπS i hiCut
-      have hπ_k : (πS k).1 = k := hπS k hkCut
+      have hπ_i : (πS i).val = i := hπS i hiCut
+      have hπ_k : (πS k).val = k := hπS k hkCut
       have hle' : i ≤ k := by
         rw [hleS, relMap_le] at hle
         simpa only [Matrix.cons_val_zero, Matrix.cons_val_one, hπ_i, hπ_k] using hle

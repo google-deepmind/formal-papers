@@ -48,6 +48,11 @@ extending `PaperLib.Analysis.Fredholm.EssentialSpectrum` and
 * `ContinuousLinearMap.proj01Op`, `ContinuousLinearMap.zero_mem_isolatedFiniteEigenvalues_proj01Op`,
   `ContinuousLinearMap.essentialSpectrum_ne_weylSpectrum_toeplitz_one`,
   `ContinuousLinearMap.weylSpectrum_ne_browderSpectrum_toeplitz_prodMap_adjoint`
+
+## References
+
+* A. R. Mirotin, *On the spectra of multidimensional normal discrete Hausdorff operators*,
+  arXiv:2307.03271 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -87,8 +92,9 @@ private lemma ker_adjoint_eq_ker_of_isStarNormal {A : H →L[𝕜] H} (hA : IsSt
 
 private lemma hasAscentAt_one_of_isStarNormal {A : H →L[𝕜] H} (hA : IsStarNormal A) :
     HasAscentAt (A : Module.End 𝕜 H) 1 := by
-  rw [hasAscentAt_iff, pow_one]
-  refine le_antisymm (LinearMap.ker_pow_le_succ (A : Module.End 𝕜 H) 1) fun x hx ↦ ?_
+  rw [hasAscentAt_iff]
+  refine le_antisymm ((A : Module.End 𝕜 H).iterateKer.monotone (Nat.le_succ 1)) fun x hx ↦ ?_
+  rw [pow_one]
   rw [LinearMap.mem_ker] at hx ⊢
   change (A ^ 2) x = 0 at hx
   have hAx : A (A x) = 0 := by simpa [sq, _root_.mul_apply_eq_comp] using hx
@@ -583,17 +589,17 @@ private lemma mem_spectrum_prodMap_of_left {𝕜 E F : Type*} [NontriviallyNorme
 `essentialSpectrum ℂ S ≠ weylSpectrum ℂ S` (showing normality cannot be dropped from
 `essentialSpectrum_eq_weylSpectrum_of_isStarNormal`, even for quasinormal/hyponormal operators). -/
 theorem essentialSpectrum_ne_weylSpectrum_toeplitz_one :
-    essentialSpectrum ℂ (toeplitz (fourierLp (T := 1) ∞ 1)) ≠
-      weylSpectrum ℂ (toeplitz (fourierLp (T := 1) ∞ 1)) :=
+    essentialSpectrum ℂ (toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)) ≠
+      weylSpectrum ℂ (toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)) :=
   essentialSpectrum_ssubset_weylSpectrum_toeplitz_one.ne
 
 /-- On `HardySpace`, `essentialSpectrum ℂ S ≠ spectrum ℂ S \ isolatedFiniteEigenvalues ℂ S`
 for the unilateral shift `S = toeplitz (fourierLp 1 ∞ 1)`. -/
 theorem essentialSpectrum_ne_spectrum_diff_isolatedFiniteEigenvalues_toeplitz_one :
-    essentialSpectrum ℂ (toeplitz (fourierLp (T := 1) ∞ 1)) ≠
-      spectrum ℂ (toeplitz (fourierLp (T := 1) ∞ 1)) \
-        isolatedFiniteEigenvalues ℂ (toeplitz (fourierLp (T := 1) ∞ 1)) := by
-  let S : HardySpace →L[ℂ] HardySpace := toeplitz (fourierLp (T := 1) ∞ 1)
+    essentialSpectrum ℂ (toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)) ≠
+      spectrum ℂ (toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)) \
+        isolatedFiniteEigenvalues ℂ (toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)) := by
+  let S : HardySpace →L[ℂ] HardySpace := toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)
   intro heq
   have h0_spec : (0 : ℂ) ∈ spectrum ℂ S :=
     weylSpectrum_subset_spectrum S zero_mem_weylSpectrum_toeplitz_one
@@ -611,11 +617,11 @@ theorem essentialSpectrum_ne_spectrum_diff_isolatedFiniteEigenvalues_toeplitz_on
 `weylSpectrum_eq_browderSpectrum_of_isStarNormal`). -/
 theorem weylSpectrum_ne_browderSpectrum_toeplitz_prodMap_adjoint :
     weylSpectrum ℂ
-        ((toeplitz (fourierLp (T := 1) ∞ 1)).prodMap
-          (adjoint (toeplitz (fourierLp (T := 1) ∞ 1)))) ≠
+        ((toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)).prodMap
+          (adjoint (toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)))) ≠
       browderSpectrum ℂ
-        ((toeplitz (fourierLp (T := 1) ∞ 1)).prodMap
-          (adjoint (toeplitz (fourierLp (T := 1) ∞ 1)))) :=
+        ((toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)).prodMap
+          (adjoint (toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)))) :=
   weylSpectrum_ssubset_browderSpectrum_toeplitz_prodMap_adjoint.ne
 
 /-- On `HardySpace × HardySpace`, `S.prodMap (adjoint S)` fails Weyl's theorem
@@ -623,15 +629,15 @@ theorem weylSpectrum_ne_browderSpectrum_toeplitz_prodMap_adjoint :
 dropped from `weylSpectrum_eq_spectrum_diff_isolatedFiniteEigenvalues_of_isStarNormal`). -/
 theorem weylSpectrum_ne_spectrum_diff_isolatedFiniteEigenvalues_toeplitz_prodMap_adjoint :
     weylSpectrum ℂ
-        ((toeplitz (fourierLp (T := 1) ∞ 1)).prodMap
-          (adjoint (toeplitz (fourierLp (T := 1) ∞ 1)))) ≠
+        ((toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)).prodMap
+          (adjoint (toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)))) ≠
       spectrum ℂ
-          ((toeplitz (fourierLp (T := 1) ∞ 1)).prodMap
-            (adjoint (toeplitz (fourierLp (T := 1) ∞ 1)))) \
+          ((toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)).prodMap
+            (adjoint (toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)))) \
         isolatedFiniteEigenvalues ℂ
-          ((toeplitz (fourierLp (T := 1) ∞ 1)).prodMap
-            (adjoint (toeplitz (fourierLp (T := 1) ∞ 1)))) := by
-  let S : HardySpace →L[ℂ] HardySpace := toeplitz (fourierLp (T := 1) ∞ 1)
+          ((toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)).prodMap
+            (adjoint (toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)))) := by
+  let S : HardySpace →L[ℂ] HardySpace := toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)
   let T := S.prodMap (adjoint S)
   intro heq
   have hS_fred : S.IsFredholm := isFredholm_toeplitz_fourierLp 1

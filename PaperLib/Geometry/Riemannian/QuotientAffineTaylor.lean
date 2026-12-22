@@ -28,6 +28,11 @@ $$d_Q(C_1, C_2)^2 = g^Q_C(C_1 - C_2, C_1 - C_2) +
 
 * `Matrix.PosDefMatrix.exists_quotientAffineDist_sq_sub_quotientAffineMetric_le`: local
   third-order Taylor expansion of `quotientAffineDist C₁ C₂ ^ 2` around `(C, C)`.
+
+## References
+
+* Argyn Kuketayev, *Connecting Riemannian Geometry and Statistical Inference for Correlation
+  Matrices*, arXiv:2608.27209 (2026) (source licensed under CC BY 4.0).
 -/
 
 noncomputable section
@@ -664,7 +669,7 @@ private lemma lower_bound_for_diagCongr {C C₁ C₂ : PosDefMatrix n}
         ((C₁ : Matrix n n ℝ) - (C₂ : Matrix n n ℝ)) -
       (4 * cL1 + 1) * (frobNorm ((C₁ : Matrix n n ℝ) - (C : Matrix n n ℝ)) ^ 3 +
         frobNorm ((C₂ : Matrix n n ℝ) - (C : Matrix n n ℝ)) ^ 3)) ≤
-      dist C₁ (diagPosCongr d.2 C₂) := by
+      dist C₁ (diagPosCongr d.property C₂) := by
   classical
   let Y : Matrix n n ℝ := (C₁ : Matrix n n ℝ) - (C₂ : Matrix n n ℝ)
   let S : ℝ := frobNorm ((C₁ : Matrix n n ℝ) - (C : Matrix n n ℝ)) ^ 3 +
@@ -672,7 +677,7 @@ private lemma lower_bound_for_diagCongr {C C₁ C₂ : PosDefMatrix n}
   have hS : 0 ≤ S := by
     dsimp [S]
     exact add_nonneg (pow_nonneg (frobNorm_nonneg _) 3) (pow_nonneg (frobNorm_nonneg _) 3)
-  let B : PosDefMatrix n := diagPosCongr d.2 C₂
+  let B : PosDefMatrix n := diagPosCongr d.property C₂
   rw [← Real.sqrt_sq (dist_nonneg (x := C₁) (y := B))]
   refine Real.sqrt_le_sqrt ?_
   have hdistC₁C : dist C₁ C < eps / 2 := by
@@ -764,7 +769,7 @@ private lemma lower_bound_for_diagCongr {C C₁ C₂ : PosDefMatrix n}
     linarith only [hgQ_eps, hsq, hS_nn]
   push Not at hB_far
   let α : n → ℝ := (C.scaleInfoMatrix)⁻¹.mulVec (C.diagInvMul Y)
-  let β : n → ℝ := fun k ↦ d.1 k - 1
+  let β : n → ℝ := fun k ↦ d.val k - 1
   let γ : n → ℝ := fun k ↦ β k - α k
   let Nβ : ℝ := Real.sqrt (∑ k : n, β k ^ 2)
   let Nα : ℝ := Real.sqrt (∑ k : n, α k ^ 2)
@@ -788,24 +793,24 @@ private lemma lower_bound_for_diagCongr {C C₁ C₂ : PosDefMatrix n}
         (abs_apply_le_frobNorm ((C₂ : Matrix n n ℝ) - (C : Matrix n n ℝ)) k k).trans hC₂
       linarith only [hCk, (abs_le.mp hdiff).1, hδ_diag, hcDiag_pos]
     have hdiag_diff : (B : Matrix n n ℝ) k k - (C₂ : Matrix n n ℝ) k k =
-        β k * (d.1 k + 1) * (C₂ : Matrix n n ℝ) k k := by
+        β k * (d.val k + 1) * (C₂ : Matrix n n ℝ) k k := by
       simp only [B, coe_diagPosCongr, Matrix.mul_apply, Matrix.diagonal_apply, β, mul_ite,
         ite_mul, mul_zero, zero_mul, Finset.sum_ite_eq, Finset.sum_ite_eq', Finset.mem_univ,
         ↓reduceIte]
       ring
     have hC₂_pos : 0 < (C₂ : Matrix n n ℝ) k k := by linarith only [hcDiag_pos, hCkk]
-    have hd_pos : 0 < d.1 k := d.2 k
+    have hd_pos : 0 < d.val k := d.property k
     have habs_eq : |(B : Matrix n n ℝ) k k - (C₂ : Matrix n n ℝ) k k| =
-        |β k| * (d.1 k + 1) * (C₂ : Matrix n n ℝ) k k := by
+        |β k| * (d.val k + 1) * (C₂ : Matrix n n ℝ) k k := by
       rw [hdiag_diff, abs_mul, abs_mul, abs_of_pos (add_pos hd_pos zero_lt_one),
         abs_of_pos hC₂_pos]
     have hle1 : |β k| * (cDiag / 2) ≤ frobNorm ((B : Matrix n n ℝ) - (C₂ : Matrix n n ℝ)) := by
-      have h2 : |β k| * (cDiag / 2) ≤ |β k| * (d.1 k + 1) * (C₂ : Matrix n n ℝ) k k := by
+      have h2 : |β k| * (cDiag / 2) ≤ |β k| * (d.val k + 1) * (C₂ : Matrix n n ℝ) k k := by
         calc
           |β k| * (cDiag / 2) ≤ |β k| * (C₂ : Matrix n n ℝ) k k :=
             mul_le_mul_of_nonneg_left hCkk (abs_nonneg _)
           _ = |β k| * 1 * (C₂ : Matrix n n ℝ) k k := by ring
-          _ ≤ |β k| * (d.1 k + 1) * (C₂ : Matrix n n ℝ) k k :=
+          _ ≤ |β k| * (d.val k + 1) * (C₂ : Matrix n n ℝ) k k :=
             mul_le_mul_of_nonneg_right
               (mul_le_mul_of_nonneg_left (by linarith only [hd_pos]) (abs_nonneg _))
               hC₂_pos.le
@@ -858,7 +863,7 @@ private lemma lower_bound_for_diagCongr {C C₁ C₂ : PosDefMatrix n}
       Matrix.diagonal β * (C₂ : Matrix n n ℝ) * Matrix.diagonal β
   have hBC₁_split : (B : Matrix n n ℝ) - (C₁ : Matrix n n ℝ) =
       (-C.horizontalLift Y + V) + R_B := by
-    have hsub := diagPosCongr_sub_eq d.2 C C₂
+    have hsub := diagPosCongr_sub_eq d.property C C₂
     rw [C.horizontalLift_def]
     have hV_split : V = (∑ k : n, β k • C.verticalScaleDir k) -
         (∑ k : n, α k • C.verticalScaleDir k) := by
@@ -866,8 +871,8 @@ private lemma lower_bound_for_diagCongr {C C₁ C₂ : PosDefMatrix n}
     dsimp [B, R_B, Y, β, α] at hsub hV_split ⊢
     rw [hV_split]
     calc
-      (diagPosCongr d.2 C₂ : Matrix n n ℝ) - (C₁ : Matrix n n ℝ)
-          = ((diagPosCongr d.2 C₂ : Matrix n n ℝ) - (C₂ : Matrix n n ℝ)) -
+      (diagPosCongr d.property C₂ : Matrix n n ℝ) - (C₁ : Matrix n n ℝ)
+          = ((diagPosCongr d.property C₂ : Matrix n n ℝ) - (C₂ : Matrix n n ℝ)) -
               ((C₁ : Matrix n n ℝ) - (C₂ : Matrix n n ℝ)) := by abel
       _ = _ := by rw [hsub]; abel
   have hV_norm : frobNorm V ≤ p * cE * Nγ := by
@@ -1090,11 +1095,11 @@ private lemma lower_bound_for_diagCongr {C C₁ C₂ : PosDefMatrix n}
     have h1 : (B : Matrix n n ℝ) - (C : Matrix n n ℝ) =
         (∑ k : n, β k • C.verticalScaleDir k) + R_B +
           ((C₂ : Matrix n n ℝ) - (C : Matrix n n ℝ)) := by
-      have hsub := diagPosCongr_sub_eq d.2 C C₂
+      have hsub := diagPosCongr_sub_eq d.property C C₂
       dsimp [B, R_B, β] at hsub ⊢
       calc
-        (diagPosCongr d.2 C₂ : Matrix n n ℝ) - (C : Matrix n n ℝ)
-            = ((diagPosCongr d.2 C₂ : Matrix n n ℝ) - (C₂ : Matrix n n ℝ)) +
+        (diagPosCongr d.property C₂ : Matrix n n ℝ) - (C : Matrix n n ℝ)
+            = ((diagPosCongr d.property C₂ : Matrix n n ℝ) - (C₂ : Matrix n n ℝ)) +
                 ((C₂ : Matrix n n ℝ) - (C : Matrix n n ℝ)) := by abel
         _ = _ := congrArg (· + ((C₂ : Matrix n n ℝ) - (C : Matrix n n ℝ))) hsub
     have hVβ : frobNorm (∑ k : n, β k • C.verticalScaleDir k) ≤ p * cE * Nβ := by

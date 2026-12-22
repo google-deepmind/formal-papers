@@ -41,6 +41,11 @@ declarations in this file are proved under standard Lean axioms.
   $\gamma$-Hölder forcing $g$ ($\gamma \in (0, 1]$), together with the modal parabolic identity
   $\langle \dot{x}(t) - g(t), e_k \rangle = -\mu_k \langle x(t), e_k \rangle$ for all $k \in
   \mathbb{N}$.
+
+## References
+
+* Sergey Dashkovskiy, Vitalii Slynko, *Dwell-time stability conditions for infinite dimensional
+  impulsive systems*, arXiv:2106.11224 (2021) (source licensed under CC0 1.0).
 -/
 
 public section

@@ -26,6 +26,11 @@ manifolds built from `weylScalarW` and `goverNurowskiForm`:
 4. **Ferrando--Sáez rank-one and algebraic sign conditions**: `IsComplexSymmetricRankOne`,
    `kerrNutScalar`, `kerrDenomScalar`, `kerrSignCondition`, scaling/conjugation laws, and
    conformal invariance under nowhere-vanishing conformal rescalings.
+
+## References
+
+* A. García-Parrado, *An ideal conformally covariant characterization of the Kerr conformal
+  structure*, arXiv:2308.04783 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -133,7 +138,7 @@ private lemma mvfderiv_comp_subtype_val (U : Opens M) (h : M → ℝ) (x : U) (v
     mvfderiv I (fun y : U ↦ h y) x v = mvfderiv I h x (tangentSpaceOpenEquiv (I := I) x v) := by
   by_cases hd : MDiffAt h (x : M)
   · have hsub : MDiffAt (Subtype.val : U → M) x :=
-      (contMDiff_subtype_val (I := I) (U := U) (n := ∞)).mdifferentiableAt (by simp)
+      (contMDiff_subtypeVal (I := I) (U := U) (n := ∞)).mdifferentiableAt (by simp)
     simpa only [Function.comp_def, mfderiv_subtype_val, ContinuousLinearEquiv.coe_coe] using
       mvfderiv_comp_apply (I := I) (I' := I) x hd hsub v
   · have hdU : ¬ MDiffAt (fun y : U ↦ h y) x := fun h' ↦

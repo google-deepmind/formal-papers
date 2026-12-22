@@ -41,6 +41,11 @@ eigenvalues on $\mathrm{GL}_3$:
   `AutomorphicForm.cubicHeckePowerCoeff`, `AutomorphicForm.cubicHeckePowerCoeff_ne_zero_iff`,
   `AutomorphicForm.cubicHeckePowerCoeff_ne_zero_iff_exists`,
   `AutomorphicForm.sum_cubicHeckePowerCoeff_le`, `AutomorphicForm.pow_add_eq_sum_cubicSchurEval`
+
+## References
+
+* Qingfeng Sun, Hui Wang, *A $\mathrm{GL}_3$ level analog of Selberg's result for $S(t)$*,
+  arXiv:2610.23201 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

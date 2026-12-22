@@ -693,36 +693,36 @@ lemma holder_slab_of_support_cyl {α r R M_g H_g : ℝ}
     (hα₀ : 0 ≤ α) (hr : 0 < r) (hlt : r < R) (hM : 0 ≤ M_g) (hH : 0 ≤ H_g)
     {g : slab (E := EuclideanSpace ℝ (Fin n)) (-1) 0 → ℝ}
     (hsupp : ∀ p : slab (E := EuclideanSpace ℝ (Fin n)) (-1) 0,
-      ((r + R) / 2 ≤ ‖p.1.space‖ ∨ p.1.time ≤ -((r + R) / 2) ^ 2) → g p = 0)
+      ((r + R) / 2 ≤ ‖p.val.space‖ ∨ p.val.time ≤ -((r + R) / 2) ^ 2) → g p = 0)
     (hbd : ∀ p : slab (E := EuclideanSpace ℝ (Fin n)) (-1) 0,
-      ‖p.1.space‖ ≤ R → -R ^ 2 ≤ p.1.time → |g p| ≤ M_g)
+      ‖p.val.space‖ ≤ R → -R ^ 2 ≤ p.val.time → |g p| ≤ M_g)
     (hhold : ∀ p q : slab (E := EuclideanSpace ℝ (Fin n)) (-1) 0,
-      ‖p.1.space‖ ≤ R → -R ^ 2 ≤ p.1.time →
-      ‖q.1.space‖ ≤ R → -R ^ 2 ≤ q.1.time →
+      ‖p.val.space‖ ≤ R → -R ^ 2 ≤ p.val.time →
+      ‖q.val.space‖ ≤ R → -R ^ 2 ≤ q.val.time →
       |g p - g q| ≤ H_g * dist p q ^ α)
     (p q : slab (E := EuclideanSpace ℝ (Fin n)) (-1) 0) :
     |g p - g q| ≤ (H_g + M_g * (2 / (R - r)) ^ α) * dist p q ^ α := by
   let ρ : ℝ := (r + R) / 2
   have hRr : 0 < R - r := sub_pos.mpr hlt
   have hgap : ∀ a b : slab (E := EuclideanSpace ℝ (Fin n)) (-1) 0,
-      ‖a.1.space‖ < ρ → -ρ ^ 2 < a.1.time →
-      (R < ‖b.1.space‖ ∨ b.1.time < -R ^ 2) →
+      ‖a.val.space‖ < ρ → -ρ ^ 2 < a.val.time →
+      (R < ‖b.val.space‖ ∨ b.val.time < -R ^ 2) →
       (R - r) / 2 ≤ dist a b := fun a b ha_x ha_t hb ↦ by
     rw [Subtype.dist_eq, ParabolicSpaceTime.dist_eq, dist_eq_norm]
     rcases hb with hbx | hbt
-    · have h1 : (R - r) / 2 ≤ ‖a.1.space - b.1.space‖ := by
-        have htri := norm_sub_norm_le b.1.space a.1.space
+    · have h1 : (R - r) / 2 ≤ ‖a.val.space - b.val.space‖ := by
+        have htri := norm_sub_norm_le b.val.space a.val.space
         rw [norm_sub_rev] at htri
         dsimp only [ρ] at ha_x; linarith
-      linarith [Real.sqrt_nonneg |a.1.time - b.1.time|]
-    · have h1 : ((R - r) / 2) ^ 2 ≤ |a.1.time - b.1.time| := by
-        have hpos : 0 < a.1.time - b.1.time := by dsimp only [ρ] at ha_t; nlinarith
+      linarith [Real.sqrt_nonneg |a.val.time - b.val.time|]
+    · have h1 : ((R - r) / 2) ^ 2 ≤ |a.val.time - b.val.time| := by
+        have hpos : 0 < a.val.time - b.val.time := by dsimp only [ρ] at ha_t; nlinarith
         rw [abs_of_pos hpos]; dsimp only [ρ] at ha_t; nlinarith
       have h2 := Real.sqrt_le_sqrt h1
       rw [Real.sqrt_sq (by linarith)] at h2
-      linarith [norm_nonneg (a.1.space - b.1.space)]
-  by_cases hpR : ‖p.1.space‖ ≤ R ∧ -R ^ 2 ≤ p.1.time
-  · by_cases hqR : ‖q.1.space‖ ≤ R ∧ -R ^ 2 ≤ q.1.time
+      linarith [norm_nonneg (a.val.space - b.val.space)]
+  by_cases hpR : ‖p.val.space‖ ≤ R ∧ -R ^ 2 ≤ p.val.time
+  · by_cases hqR : ‖q.val.space‖ ≤ R ∧ -R ^ 2 ≤ q.val.time
     · exact (hhold p q hpR.1 hpR.2 hqR.1 hqR.2).trans
         (mul_le_mul_of_nonneg_right (by linarith [mul_nonneg hM (Real.rpow_nonneg
           (by positivity : (0 : ℝ) ≤ 2 / (R - r)) α)]) (Real.rpow_nonneg dist_nonneg α))
@@ -731,7 +731,7 @@ lemma holder_slab_of_support_cyl {α r R M_g H_g : ℝ}
         · exact Or.inl (by linarith [lt_of_not_ge hx])
         · exact Or.inr (by nlinarith [lt_of_not_ge ht]))
       rw [hq0, sub_zero]
-      by_cases hpρ : ‖p.1.space‖ < ρ ∧ -ρ ^ 2 < p.1.time
+      by_cases hpρ : ‖p.val.space‖ < ρ ∧ -ρ ^ 2 < p.val.time
       · have hd := hgap p q hpρ.1 hpρ.2 (by
           rcases not_and_or.mp hqR with hx | ht
           · exact Or.inl (lt_of_not_ge hx)
@@ -755,8 +755,8 @@ lemma holder_slab_of_support_cyl {α r R M_g H_g : ℝ}
       · exact Or.inl (by linarith [lt_of_not_ge hx])
       · exact Or.inr (by nlinarith [lt_of_not_ge ht]))
     rw [hp0, zero_sub, abs_neg]
-    by_cases hqρ : ‖q.1.space‖ < ρ ∧ -ρ ^ 2 < q.1.time
-    · have hqR : ‖q.1.space‖ ≤ R ∧ -R ^ 2 ≤ q.1.time :=
+    by_cases hqρ : ‖q.val.space‖ < ρ ∧ -ρ ^ 2 < q.val.time
+    · have hqR : ‖q.val.space‖ ≤ R ∧ -R ^ 2 ≤ q.val.time :=
         ⟨by dsimp only [ρ] at hqρ; linarith, by dsimp only [ρ] at hqρ; nlinarith⟩
       have hd := hgap q p hqρ.1 hqρ.2 (by
         rcases not_and_or.mp hpR with hx | ht

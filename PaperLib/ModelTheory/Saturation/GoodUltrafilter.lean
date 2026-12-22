@@ -86,6 +86,8 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   `doi:10.1007/978-3-642-65780-1`.
 - W. Hodges, *Model Theory*, Encyclopedia of Mathematics and its Applications **42**, Cambridge
   University Press, 1993, `doi:10.1017/cbo9780511551574`, ISBN `978-0-521-30442-9`.
+* Raul Fervari, Santiago Figueira, Gabriel Goren-Roig, Leonardo Torres, *Basic Model Theory for
+  Path Predicate Modal Logic*, arXiv:2607.20183 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -297,7 +299,7 @@ theorem exists_hausdorffFun_eq {κ : Type u} [Nonempty κ] (S : Finset (Set κ))
     rw [hEq] at h1
     tauto
   let g : F.powerset → κ := fun G ↦
-    if h : ∃ A ∈ S, filt A = G.1 then val (Classical.choose h) else Classical.arbitrary κ
+    if h : ∃ A ∈ S, filt A = G.val then val (Classical.choose h) else Classical.arbitrary κ
   refine ⟨⟨F, g⟩, fun A hA ↦ ?_⟩
   rw [hausdorffFun_mk]
   have hex : ∃ B ∈ S, filt B = filt A := ⟨A, hA, rfl⟩
@@ -545,7 +547,7 @@ private noncomputable def kunenStep {κ : Type u} [Infinite κ] [DecidableEq κ]
     (seq : Ordinal.{u} → {h : Finset κ → Set (GoodIndex κ) // Antitone h})
     (α : Ordinal.{u}) (st : KunenState κ) : KunenState κ :=
   @dite _ (IsIndependentMod st.filt st.family ∧ st.family.Nonempty) (Classical.propDecidable _)
-    (fun hok ↦ Classical.choose (kunenStep_exists st (seq α).1 (seq α).2 hok.1 hok.2))
+    (fun hok ↦ Classical.choose (kunenStep_exists st (seq α).val (seq α).property hok.1 hok.2))
     (fun _ ↦ st)
 
 private lemma kunenStep_eq {κ : Type u} [Infinite κ] [DecidableEq κ]
@@ -553,7 +555,7 @@ private lemma kunenStep_eq {κ : Type u} [Infinite κ] [DecidableEq κ]
     (α : Ordinal.{u}) (st : KunenState κ)
     (hind : IsIndependentMod st.filt st.family) (hne : st.family.Nonempty) :
     kunenStep seq α st =
-      Classical.choose (kunenStep_exists st (seq α).1 (seq α).2 hind hne) :=
+      Classical.choose (kunenStep_exists st (seq α).val (seq α).property hind hne) :=
   dite_eq_left (And.intro hind hne)
 
 private lemma kunenStep_le {κ : Type u} [Infinite κ] [DecidableEq κ]
@@ -562,7 +564,8 @@ private lemma kunenStep_le {κ : Type u} [Infinite κ] [DecidableEq κ]
     (kunenStep seq α st).filt ≤ st.filt ∧ (kunenStep seq α st).family ⊆ st.family := by
   by_cases hok : IsIndependentMod st.filt st.family ∧ st.family.Nonempty
   · rw [kunenStep_eq seq α st hok.1 hok.2]
-    have hspec := Classical.choose_spec (kunenStep_exists st (seq α).1 (seq α).2 hok.1 hok.2)
+    have hspec := Classical.choose_spec (kunenStep_exists st (seq α).val
+        (seq α).property hok.1 hok.2)
     exact ⟨hspec.1, hspec.2.1⟩
   · have hEq : kunenStep seq α st = st := dite_eq_right hok
     rw [hEq]
@@ -573,7 +576,8 @@ private noncomputable def kunenStage {κ : Type u} [Infinite κ] [DecidableEq κ
     (seq : Ordinal.{u} → {h : Finset κ → Set (GoodIndex κ) // Antitone h})
     (α : Ordinal.{u}) : KunenState κ :=
   Ordinal.limitRecOn α ⟨G₀, Set.univ \ {∅}⟩ (fun β st ↦ kunenStep seq β st)
-    (fun lam _ f ↦ ⟨⨅ β : Set.Iio lam, (f β.1 β.2).filt, ⋂ β : Set.Iio lam, (f β.1 β.2).family⟩)
+    (fun lam _ f ↦ ⟨⨅ β : Set.Iio lam, (f β.val β.property).filt, ⋂ β : Set.Iio lam,
+        (f β.val β.property).family⟩)
 
 private lemma kunenStage_zero {κ : Type u} [Infinite κ] [DecidableEq κ]
     (G₀ : Filter (GoodIndex κ))
@@ -592,8 +596,8 @@ private lemma kunenStage_limit {κ : Type u} [Infinite κ] [DecidableEq κ]
     (seq : Ordinal.{u} → {h : Finset κ → Set (GoodIndex κ) // Antitone h})
     {lam : Ordinal.{u}} (hlam : Order.IsSuccLimit lam) :
     kunenStage G₀ seq lam =
-      ⟨⨅ β : Set.Iio lam, (kunenStage G₀ seq β.1).filt,
-        ⋂ β : Set.Iio lam, (kunenStage G₀ seq β.1).family⟩ :=
+      ⟨⨅ β : Set.Iio lam, (kunenStage G₀ seq β.val).filt,
+        ⋂ β : Set.Iio lam, (kunenStage G₀ seq β.val).family⟩ :=
   Ordinal.limitRecOn_limit lam _ _ _ hlam
 
 private lemma kunenStage_mono {κ : Type u} [Infinite κ] [DecidableEq κ]
@@ -619,8 +623,8 @@ private lemma kunenStage_mono {κ : Type u} [Infinite κ] [DecidableEq κ]
     intro β hβ
     rcases lt_or_eq_of_le hβ with hlt | rfl
     · rw [kunenStage_limit G₀ seq hlam]
-      exact ⟨iInf_le (fun γ : Set.Iio lam ↦ (kunenStage G₀ seq γ.1).filt) ⟨β, hlt⟩,
-        Set.iInter_subset (fun γ : Set.Iio lam ↦ (kunenStage G₀ seq γ.1).family) ⟨β, hlt⟩⟩
+      exact ⟨iInf_le (fun γ : Set.Iio lam ↦ (kunenStage G₀ seq γ.val).filt) ⟨β, hlt⟩,
+        Set.iInter_subset (fun γ : Set.Iio lam ↦ (kunenStage G₀ seq γ.val).family) ⟨β, hlt⟩⟩
     · exact ⟨le_rfl, subset_rfl⟩
 
 private lemma kunenFamily_nonempty_of_bound {κ : Type u} [Infinite κ]
@@ -648,7 +652,8 @@ private lemma kunenStage_inv {κ : Type u} [Infinite κ] [DecidableEq κ]
     intro _
     rw [kunenStage_zero]
     refine ⟨hG₀_ind, ?_⟩
-    have hcompl : ((Set.univ \ {(∅ : Set κ)})ᶜ : Set (Set κ)) = {∅} := by ext A; simp
+    have hcompl : ((Set.univ \ {(∅ : Set κ)})ᶜ : Set (Set κ)) = {∅} := by
+      rw [Set.compl_sdiff, Set.compl_univ, Set.union_empty]
     rw [hcompl, mk_singleton]
     exact le_trans one_le_aleph0 (le_max_left ℵ₀ _)
   | add_one α ih =>
@@ -657,7 +662,7 @@ private lemma kunenStage_inv {κ : Type u} [Infinite κ] [DecidableEq κ]
     have hα_lt : α < ((2 : Cardinal.{u}) ^ #κ).ord := lt_of_lt_of_le (Order.lt_succ α) hαo
     obtain ⟨hind, hcard⟩ := ih hα_lt.le
     have hne : (kunenStage G₀ seq α).family.Nonempty := kunenFamily_nonempty_of_bound hα_lt hcard
-    let hex := kunenStep_exists (kunenStage G₀ seq α) (seq α).1 (seq α).2 hind hne
+    let hex := kunenStep_exists (kunenStage G₀ seq α) (seq α).val (seq α).property hind hne
     let st' : KunenState κ := Classical.choose hex
     have hspec := Classical.choose_spec hex
     rw [kunenStage_add_one, kunenStep_eq seq α _ hind hne]
@@ -668,7 +673,7 @@ private lemma kunenStage_inv {κ : Type u} [Infinite κ] [DecidableEq κ]
     have hfin_le : #((kunenStage G₀ seq α).family \ st'.family : Set (Set κ)) ≤ ℵ₀ := by
       have : Finite ((kunenStage G₀ seq α).family \ st'.family : Set (Set κ)) :=
         hspec.2.2.1.to_subtype
-      exact (lt_aleph0_of_finite _).le
+      exact (mk_lt_aleph0 _).le
     calc
       #(st'.familyᶜ : Set (Set κ))
           ≤ #((kunenStage G₀ seq α).familyᶜ ∪
@@ -685,35 +690,35 @@ private lemma kunenStage_inv {κ : Type u} [Infinite κ] [DecidableEq κ]
     intro hlamo
     rw [kunenStage_limit G₀ seq hlam]
     have hne_Iio : Nonempty (Set.Iio lam) := ⟨⟨0, hlam.pos⟩⟩
-    have hdir : Directed (· ≥ ·) (fun β : Set.Iio lam ↦ (kunenStage G₀ seq β.1).filt) :=
-      fun β₁ β₂ ↦ ⟨⟨max β₁.1 β₂.1, Set.mem_Iio.mpr (max_lt β₁.2 β₂.2)⟩,
+    have hdir : Directed (· ≥ ·) (fun β : Set.Iio lam ↦ (kunenStage G₀ seq β.val).filt) :=
+      fun β₁ β₂ ↦ ⟨⟨max β₁.val β₂.val, Set.mem_Iio.mpr (max_lt β₁.property β₂.property)⟩,
         (kunenStage_mono G₀ seq (le_max_left _ _)).1,
         (kunenStage_mono G₀ seq (le_max_right _ _)).1⟩
     refine ⟨?_, ?_⟩
     · intro E hE S hSH val
       obtain ⟨β, hEβ⟩ := (Filter.mem_iInf_of_directed hdir E).mp hE
-      have hSβ : (S : Set (Set κ)) ⊆ (kunenStage G₀ seq β.1).family :=
-        hSH.trans (Set.iInter_subset (fun γ : Set.Iio lam ↦ (kunenStage G₀ seq γ.1).family) β)
-      exact (ih β.1 β.2 (β.2.le.trans hlamo)).1 E hEβ S hSβ val
-    · have hcompl_eq : ((⋂ β : Set.Iio lam, (kunenStage G₀ seq β.1).family)ᶜ : Set (Set κ)) =
-          ⋃ b : lam.ToType, ((kunenStage G₀ seq (Ordinal.ToType.toOrd b).1).familyᶜ :
+      have hSβ : (S : Set (Set κ)) ⊆ (kunenStage G₀ seq β.val).family :=
+        hSH.trans (Set.iInter_subset (fun γ : Set.Iio lam ↦ (kunenStage G₀ seq γ.val).family) β)
+      exact (ih β.val β.property (β.property.le.trans hlamo)).1 E hEβ S hSβ val
+    · have hcompl_eq : ((⋂ β : Set.Iio lam, (kunenStage G₀ seq β.val).family)ᶜ : Set (Set κ)) =
+          ⋃ b : lam.ToType, ((kunenStage G₀ seq (Ordinal.ToType.toOrd b).val).familyᶜ :
             Set (Set κ)) := by
         ext A
         simp only [Set.mem_compl_iff, Set.mem_iInter, Set.mem_iUnion, not_forall]
         exact ⟨fun ⟨β, hβ⟩ ↦ ⟨Ordinal.ToType.mk β, by
           simpa only [Ordinal.ToType.toOrd, OrderIso.symm_apply_apply] using hβ⟩,
           fun ⟨b, hb⟩ ↦ ⟨Ordinal.ToType.toOrd b, hb⟩⟩
-      change #((⋂ β : Set.Iio lam, (kunenStage G₀ seq β.1).family)ᶜ : Set (Set κ)) ≤ _
+      change #((⋂ β : Set.Iio lam, (kunenStage G₀ seq β.val).family)ᶜ : Set (Set κ)) ≤ _
       rw [hcompl_eq]
       calc
-        #(⋃ b : lam.ToType, ((kunenStage G₀ seq (Ordinal.ToType.toOrd b).1).familyᶜ :
+        #(⋃ b : lam.ToType, ((kunenStage G₀ seq (Ordinal.ToType.toOrd b).val).familyᶜ :
             Set (Set κ)))
             ≤ Cardinal.sum fun b : lam.ToType ↦
-                #((kunenStage G₀ seq (Ordinal.ToType.toOrd b).1).familyᶜ : Set (Set κ)) :=
+                #((kunenStage G₀ seq (Ordinal.ToType.toOrd b).val).familyᶜ : Set (Set κ)) :=
               mk_iUnion_le_sum_mk
         _ ≤ Cardinal.sum fun _ : lam.ToType ↦ max ℵ₀ lam.card := by
               refine Cardinal.sum_le_sum _ _ fun b ↦ ?_
-              have hb_lt : (Ordinal.ToType.toOrd b).1 < lam := (Ordinal.ToType.toOrd b).2
+              have hb_lt : (Ordinal.ToType.toOrd b).val < lam := (Ordinal.ToType.toOrd b).property
               exact (ih _ hb_lt (hb_lt.le.trans hlamo)).2.trans
                 (max_le_max_left ℵ₀ (Ordinal.card_le_card hb_lt.le))
         _ = #lam.ToType * max ℵ₀ lam.card := sum_const' _ _
@@ -744,9 +749,9 @@ theorem exists_isCountablyIncomplete_isGood_goodIndex (κ : Type u) [Infinite κ
   have hseq_surj : ∀ f : Anti, ∃ α < o, seq α = f := fun f ↦ by
     obtain ⟨t, ht⟩ := henum_surj f
     let p : Set.Iio o := Ordinal.ToType.mk.symm t
-    have hp : p.1 < o := p.2
-    refine ⟨p.1, hp, ?_⟩
-    change (if hα : p.1 < o then enumToType (Ordinal.ToType.mk ⟨p.1, hα⟩)
+    have hp : p.val < o := p.property
+    refine ⟨p.val, hp, ?_⟩
+    change (if hα : p.val < o then enumToType (Ordinal.ToType.mk ⟨p.val, hα⟩)
       else ⟨fun _ ↦ Set.univ, fun _ _ _ ↦ subset_rfl⟩) = f
     rw [dite_eq_left hp]
     exact (congrArg enumToType (Ordinal.ToType.mk.apply_symm_apply t)).trans ht
@@ -769,7 +774,7 @@ theorem exists_isCountablyIncomplete_isGood_goodIndex (κ : Type u) [Infinite κ
     obtain ⟨β, hβo, hβeq⟩ := hseq_surj ⟨h', h'_anti⟩
     obtain ⟨hindβ, hcardβ⟩ := kunenStage_inv hG₀_ind seq β hβo.le
     have hneβ : (kunenStage G₀ seq β).family.Nonempty := kunenFamily_nonempty_of_bound hβo hcardβ
-    let hexβ := kunenStep_exists (kunenStage G₀ seq β) (seq β).1 (seq β).2 hindβ hneβ
+    let hexβ := kunenStep_exists (kunenStage G₀ seq β) (seq β).val (seq β).property hindβ hneβ
     have hspec := Classical.choose_spec hexβ
     have hstep_eq : kunenStage G₀ seq (β + 1) = Classical.choose hexβ := by
       rw [kunenStage_add_one, kunenStep_eq seq β _ hindβ hneβ]

@@ -93,7 +93,7 @@ theorem map_liftPoly_of_forall_coeff_mem {F E : Type*} [Field F] [Field E] [Alge
     (L.liftPoly f).map (algebraMap L E) = f := by
   ext i
   rw [coeff_map, liftPoly_def, finsetSum_coeff]
-  simp only [coeff_monomial_apply, Finset.sum_ite_eq']
+  simp only [coeff_monomial_apply]
   by_cases hsupp : i ∈ f.support
   · simp [hsupp, hf i]
   · simp [hsupp, notMem_support_iff.mp hsupp]
@@ -146,11 +146,11 @@ def unitQuadResiduesSubgroup (p : ℕ) : Subgroup (ZMod p)ˣ where
 theorem natCard_unitQuadResiduesSubgroup {p : ℕ} [Fact p.Prime] (hp2 : p ≠ 2) :
     Nat.card (unitQuadResiduesSubgroup p) = (p - 1) / 2 := by
   rw [← card_quadResidues_prime (p := p) hp2, ← Nat.card_eq_finsetCard]
-  exact Nat.card_congr ⟨fun u ↦ ⟨(u.1 : ZMod p), mem_quadResidues.mpr u.2⟩,
-    fun x ↦ ⟨(mem_quadResidues.mp x.2).isUnit.unit, by
-      rw [mem_unitQuadResiduesSubgroup, IsUnit.unit_spec]; exact mem_quadResidues.mp x.2⟩,
-    fun u ↦ Subtype.ext (Units.ext (IsUnit.unit_spec u.1.isUnit)),
-    fun x ↦ Subtype.ext (IsUnit.unit_spec (mem_quadResidues.mp x.2).isUnit)⟩
+  exact Nat.card_congr ⟨fun u ↦ ⟨(u.val : ZMod p), mem_quadResidues.mpr u.property⟩,
+    fun x ↦ ⟨(mem_quadResidues.mp x.property).isUnit.unit, by
+      rw [mem_unitQuadResiduesSubgroup, IsUnit.unit_spec]; exact mem_quadResidues.mp x.property⟩,
+    fun u ↦ Subtype.ext (Units.ext (IsUnit.unit_spec u.val.isUnit)),
+    fun x ↦ Subtype.ext (IsUnit.unit_spec (mem_quadResidues.mp x.property).isUnit)⟩
 
 /-- For an odd prime $p \ne 2$, `ZMod.unitQuadResiduesSubgroup p` has index $2$ in
 $(\mathbb{Z}/p\mathbb{Z})^\times$. -/
@@ -475,7 +475,7 @@ theorem coe_quadPeriodFieldGalEquiv_apply {p : ℕ} [Fact p.Prime] (hp2 : p ≠ 
     (τ : Gal(K/quadPeriodField p ζ)) :
     (quadPeriodFieldGalEquiv hp2 hζ τ : (ZMod p)ˣ) =
       autEquivPow K (Polynomial.cyclotomic.irreducible_rat (Fact.out : p.Prime).pos)
-        ((quadPeriodField p ζ).fixingSubgroupEquiv.symm τ).1 := by
+        ((quadPeriodField p ζ).fixingSubgroupEquiv.symm τ).val := by
   rfl
 
 /-- Action of $\tau \in \mathrm{Gal}(K/L)$ on any $p$-th root of unity $z \in K$ ($z^p = 1$). -/
@@ -485,7 +485,7 @@ theorem quadPeriodFieldGalEquiv_apply_pow_eq_one {p : ℕ} [Fact p.Prime] (hp2 :
     τ z = z ^ (((quadPeriodFieldGalEquiv hp2 hζ τ : unitQuadResiduesSubgroup p) :
       (ZMod p)ˣ) : ZMod p).val := by
   rw [coe_quadPeriodFieldGalEquiv_apply]
-  have h := cycAut_apply_pow ((quadPeriodField p ζ).fixingSubgroupEquiv.symm τ).1 hz
+  have h := cycAut_apply_pow ((quadPeriodField p ζ).fixingSubgroupEquiv.symm τ).val hz
   rwa [IntermediateField.coe_fixingSubgroupEquiv_symm_apply] at h
 
 end GaloisCorrespondence
@@ -504,7 +504,7 @@ theorem isIntegral_coeff_halfCyclotomicRes {R : Type*} [CommRing R] {p : ℕ} [F
     exact Subsemiring.add_mem _ (Polynomial.X_mem_lifts _)
       (Polynomial.C'_mem_lifts ⟨⟨-(ζ ^ x.val), (hζ_int.pow x.val).neg⟩, rfl⟩)
   obtain ⟨c, hc⟩ := (Polynomial.lifts_iff_coeff_lifts _).mp hmem i
-  exact hc ▸ c.2
+  exact hc ▸ c.property
 
 /-- Every coefficient of $\Phi_{p, -}(\zeta; X)$ is integral over $\mathbb{Z}$. -/
 theorem isIntegral_coeff_halfCyclotomicNonres {R : Type*} [CommRing R] {p : ℕ} [Fact p.Prime]
@@ -518,7 +518,7 @@ theorem isIntegral_coeff_halfCyclotomicNonres {R : Type*} [CommRing R] {p : ℕ}
     exact Subsemiring.add_mem _ (Polynomial.X_mem_lifts _)
       (Polynomial.C'_mem_lifts ⟨⟨-(ζ ^ x.val), (hζ_int.pow x.val).neg⟩, rfl⟩)
   obtain ⟨c, hc⟩ := (Polynomial.lifts_iff_coeff_lifts _).mp hmem i
-  exact hc ▸ c.2
+  exact hc ▸ c.property
 
 /-- **Galois descent of $\Phi_{p, +}(\zeta; X)$**: every coefficient of `ZMod.halfCyclotomicRes p ζ`
 belongs to `ZMod.quadPeriodField p ζ`. -/
@@ -811,7 +811,7 @@ theorem algebraMap_trace_quadPeriodField_pow {p : ℕ} [Fact p.Prime] (hp2 : p �
   have hzk : (ζ ^ k) ^ p = 1 := by rw [← pow_mul, mul_comm, pow_mul, hζ.pow_eq_one, one_pow]
   rw [trace_eq_sum_automorphisms, quadPeriodRes_def]
   refine Finset.sum_bij (fun τ _ ↦ (((e τ : unitQuadResiduesSubgroup p) : (ZMod p)ˣ) : ZMod p))
-    (fun τ _ ↦ mem_quadResidues.mpr (e τ).2)
+    (fun τ _ ↦ mem_quadResidues.mpr (e τ).property)
     (fun _ _ _ _ h ↦ e.injective (Subtype.ext (Units.ext h))) (fun x hx ↦ ?_)
     (fun τ _ ↦ quadPeriodFieldGalEquiv_apply_pow_eq_one hp2 hζ τ hzk)
   let u : unitQuadResiduesSubgroup p := ⟨(mem_quadResidues.mp hx).isUnit.unit, by

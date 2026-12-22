@@ -5,10 +5,10 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Normed.Group.Bounded
 
 /-!
-# Monotone Operators on Real Normed Spaces
+# Monotone Operators on Real Seminormed and Normed Spaces
 
 This module defines monotone, strictly monotone, hemicontinuous, bounded, coercive, and
-almost coercive nonlinear operators $T : B \to B^*$ on a real normed space $B$, together with
+almost coercive nonlinear operators $T : B \to B^*$ on a real seminormed space $B$, together with
 unfolding characterizations, dot-notation properties, algebraic and continuous-linear closure
 lemmas, and concrete Hilbert and Euclidean witnesses.
 
@@ -21,13 +21,21 @@ lemmas, and concrete Hilbert and Euclidean witnesses.
   `MonotoneOperator.IsStrictlyMonotone.isMonotone`,
   `MonotoneOperator.IsStrictlyMonotone.eq_of_eq`: strict monotonicity and injectivity.
 - `MonotoneOperator.IsHemicontinuous`, `MonotoneOperator.isHemicontinuous_def`,
-  `MonotoneOperator.isHemicontinuous_iff`: radial continuity along affine lines.
+  `MonotoneOperator.isHemicontinuous_iff`, `MonotoneOperator.IsHemicontinuous.of_continuous`,
+  `MonotoneOperator.isHemicontinuous_iff_tendsto_nhds_zero`,
+  `MonotoneOperator.isHemicontinuous_iff_tendsto_nhdsGT_zero`: radial continuity along affine
+  lines.
 - `MonotoneOperator.IsBoundedOperator`, `MonotoneOperator.isBoundedOperator_def`,
   `MonotoneOperator.isBoundedOperator_iff`,
-  `MonotoneOperator.isBoundedOperator_iff_exists_norm_le`: boundedness on norm balls.
+  `MonotoneOperator.isBoundedOperator_iff_exists_norm_le`,
+  `MonotoneOperator.isBoundedOperator_iff_isBounded_image`,
+  `MonotoneOperator.IsBoundedOperator.isBounded_image`,
+  `MonotoneOperator.IsBoundedOperator.image_closedBall`: boundedness on norm balls and bounded sets.
 - `MonotoneOperator.IsCoercive`, `MonotoneOperator.isCoercive_def`,
-  `MonotoneOperator.isCoercive_iff`, `MonotoneOperator.IsCoercive.isAlmostCoercive`: coercivity
-  along the cobounded filter and implication of almost coercivity.
+  `MonotoneOperator.isCoercive_iff`, `MonotoneOperator.IsCoercive.exists_pos_forall_le`,
+  `MonotoneOperator.IsCoercive.exists_pos_forall_pos`,
+  `MonotoneOperator.IsCoercive.isAlmostCoercive`: coercivity along the cobounded filter and
+  implication of almost coercivity.
 - `MonotoneOperator.IsAlmostCoercive`, `MonotoneOperator.isAlmostCoercive_def`,
   `MonotoneOperator.isAlmostCoercive_iff`: almost coercivity relative to a target functional
   $\Gamma \in B^*$.
@@ -41,19 +49,26 @@ lemmas, and concrete Hilbert and Euclidean witnesses.
   `MonotoneOperator.isCoercive_euclideanToDual`) and sharpness witnesses for the zero operator
   (`MonotoneOperator.not_isStrictlyMonotone_zero`,
   `MonotoneOperator.exists_euclidean_isMonotone_not_isStrictlyMonotone`).
+
+## References
+
+* David Cruz-Uribe, Michael Penrod, Scott Rodney, *Poincaré Inequalities and Neumann Problems
+  for the Variable Exponent Setting*, arXiv:2108.09514 (2021) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
+
+open scoped Topology
 
 namespace MonotoneOperator
 
 section Definitions
 
-variable {B : Type*} [NormedAddCommGroup B] [NormedSpace ℝ B]
+variable {B : Type*} [SeminormedAddCommGroup B] [NormedSpace ℝ B]
 
-/-- An operator $T : B \to B^*$ on a real normed space is **monotone** if
+/-- An operator $T : B \to B^*$ on a real seminormed space is **monotone** if
 $\langle T u - T v, u - v \rangle \ge 0$ for all $u, v \in B$. -/
-def IsMonotone (T : B → StrongDual ℝ B) : Prop :=
+@[expose] def IsMonotone (T : B → StrongDual ℝ B) : Prop :=
   ∀ u v : B, 0 ≤ (T u - T v) (u - v)
 
 /-- Definitional unfolding of `IsMonotone`. -/
@@ -67,9 +82,9 @@ lemma isMonotone_iff {T : B → StrongDual ℝ B} :
     IsMonotone T ↔ ∀ u v : B, 0 ≤ (T u - T v) (u - v) :=
   Iff.rfl
 
-/-- An operator $T : B \to B^*$ on a real normed space is **strictly monotone** if
+/-- An operator $T : B \to B^*$ on a real seminormed space is **strictly monotone** if
 $\langle T u - T v, u - v \rangle > 0$ for all distinct $u, v \in B$. -/
-def IsStrictlyMonotone (T : B → StrongDual ℝ B) : Prop :=
+@[expose] def IsStrictlyMonotone (T : B → StrongDual ℝ B) : Prop :=
   ∀ ⦃u v : B⦄, u ≠ v → 0 < (T u - T v) (u - v)
 
 /-- Definitional unfolding of `IsStrictlyMonotone`. -/
@@ -85,7 +100,7 @@ lemma isStrictlyMonotone_iff {T : B → StrongDual ℝ B} :
 
 /-- An operator $T : B \to B^*$ is **hemicontinuous** if for every $u, v \in B$, the scalar
 function $t \mapsto \langle T(u + t v), v \rangle$ is continuous on $\mathbb{R}$. -/
-def IsHemicontinuous (T : B → StrongDual ℝ B) : Prop :=
+@[expose] def IsHemicontinuous (T : B → StrongDual ℝ B) : Prop :=
   ∀ u v : B, Continuous (fun t : ℝ ↦ T (u + t • v) v)
 
 /-- Definitional unfolding of `IsHemicontinuous`. -/
@@ -101,25 +116,25 @@ lemma isHemicontinuous_iff {T : B → StrongDual ℝ B} :
 
 /-- An operator $T : B \to B^*$ is **bounded** if it maps every closed ball
 $\overline{B}(0, r)$ ($r \ge 0$) to a norm-bounded subset of $B^*$. -/
-def IsBoundedOperator (T : B → StrongDual ℝ B) : Prop :=
-  ∀ r : ℝ, 0 ≤ r → BddAbove (Set.range fun u : Metric.closedBall (0 : B) r ↦ ‖T u.1‖)
+@[expose] def IsBoundedOperator (T : B → StrongDual ℝ B) : Prop :=
+  ∀ r : ℝ, 0 ≤ r → BddAbove (Set.range fun u : Metric.closedBall (0 : B) r ↦ ‖T u.val‖)
 
 /-- Definitional unfolding of `IsBoundedOperator`. -/
 lemma isBoundedOperator_def (T : B → StrongDual ℝ B) :
     IsBoundedOperator T ↔
-      ∀ r : ℝ, 0 ≤ r → BddAbove (Set.range fun u : Metric.closedBall (0 : B) r ↦ ‖T u.1‖) :=
+      ∀ r : ℝ, 0 ≤ r → BddAbove (Set.range fun u : Metric.closedBall (0 : B) r ↦ ‖T u.val‖) :=
   Iff.rfl
 
 /-- Characterization of `IsBoundedOperator` by boundedness on closed balls. -/
 @[simp, grind =]
 lemma isBoundedOperator_iff {T : B → StrongDual ℝ B} :
     IsBoundedOperator T ↔
-      ∀ r : ℝ, 0 ≤ r → BddAbove (Set.range fun u : Metric.closedBall (0 : B) r ↦ ‖T u.1‖) :=
+      ∀ r : ℝ, 0 ≤ r → BddAbove (Set.range fun u : Metric.closedBall (0 : B) r ↦ ‖T u.val‖) :=
   Iff.rfl
 
 /-- An operator $T : B \to B^*$ is **coercive** if
 $\langle T u, u \rangle / \|u\| \to +\infty$ as $\|u\| \to \infty$ (along `Bornology.cobounded`). -/
-def IsCoercive (T : B → StrongDual ℝ B) : Prop :=
+@[expose] def IsCoercive (T : B → StrongDual ℝ B) : Prop :=
   Filter.Tendsto (fun u : B ↦ T u u / ‖u‖) (Bornology.cobounded B) Filter.atTop
 
 /-- Definitional unfolding of `IsCoercive`. -/
@@ -138,7 +153,7 @@ lemma isCoercive_iff {T : B → StrongDual ℝ B} :
 /-- An operator $T : B \to B^*$ is **almost coercive** relative to $\Gamma \in B^*$ if there
 exists $R > 0$ such that $\langle \Gamma, u \rangle < \langle T u, u \rangle$ whenever
 $\|u\| > R$. -/
-def IsAlmostCoercive (T : B → StrongDual ℝ B) (Γ : StrongDual ℝ B) : Prop :=
+@[expose] def IsAlmostCoercive (T : B → StrongDual ℝ B) (Γ : StrongDual ℝ B) : Prop :=
   ∃ R : ℝ, 0 < R ∧ ∀ u : B, R < ‖u‖ → Γ u < T u u
 
 /-- Definitional unfolding of `IsAlmostCoercive`. -/
@@ -156,7 +171,7 @@ end Definitions
 
 section DotHelpers
 
-variable {B : Type*} [NormedAddCommGroup B] [NormedSpace ℝ B]
+variable {B : Type*} [SeminormedAddCommGroup B] [NormedSpace ℝ B]
 
 /-- Monotonicity pairing inequality for `IsMonotone`. -/
 lemma IsMonotone.sub_nonneg {T : B → StrongDual ℝ B} (hT : IsMonotone T) (u v : B) :
@@ -205,6 +220,48 @@ lemma IsHemicontinuous.continuous {T : B → StrongDual ℝ B} (hT : IsHemiconti
     Continuous (fun t : ℝ ↦ T (u + t • v) v) :=
   (isHemicontinuous_iff.mp hT) u v
 
+/-- Every norm-continuous dual operator $T : B \to B^*$ is hemicontinuous. -/
+lemma IsHemicontinuous.of_continuous {T : B → StrongDual ℝ B} (hT : Continuous T) :
+    IsHemicontinuous T := fun u v ↦
+  (ContinuousLinearMap.apply ℝ ℝ v).continuous.comp
+    (hT.comp (continuous_const.add (continuous_id.smul continuous_const) :
+      Continuous fun t : ℝ ↦ u + t • v))
+
+/-- Hemicontinuity is equivalent to continuity at $t = 0$ along every ray $t \mapsto u + t v$. -/
+theorem isHemicontinuous_iff_tendsto_nhds_zero {T : B → StrongDual ℝ B} :
+    IsHemicontinuous T ↔
+      ∀ u v : B, Filter.Tendsto (fun t : ℝ ↦ T (u + t • v) v) (𝓝 0) (𝓝 (T u v)) := by
+  refine ⟨fun h u v ↦ by simpa using ((h u v).continuousAt (x := 0)).tendsto, fun h u v ↦ ?_⟩
+  rw [continuous_iff_continuousAt]
+  intro t₀
+  have h1 := h (u + t₀ • v) v
+  have h2 : Filter.Tendsto (fun t : ℝ ↦ t - t₀) (𝓝 t₀) (𝓝 0) := by
+    simpa using (continuous_sub_right t₀).tendsto t₀
+  simpa [ContinuousAt, Function.comp_def, add_assoc, ← add_smul, sub_add_cancel] using h1.comp h2
+
+/-- Hemicontinuity is equivalent to right-continuity at $t = 0$ along every ray
+$t \mapsto u + t v$. -/
+theorem isHemicontinuous_iff_tendsto_nhdsGT_zero {T : B → StrongDual ℝ B} :
+    IsHemicontinuous T ↔
+      ∀ u v : B, Filter.Tendsto (fun t : ℝ ↦ T (u + t • v) v) (𝓝[>] 0) (𝓝 (T u v)) := by
+  rw [isHemicontinuous_iff_tendsto_nhds_zero]
+  refine ⟨fun h u v ↦ (h u v).mono_left nhdsWithin_le_nhds, fun h u v ↦ ?_⟩
+  have hneg_map : Filter.Tendsto (fun t : ℝ ↦ -t) (𝓝[<] 0) (𝓝[>] 0) :=
+    tendsto_nhdsWithin_iff.mpr
+      ⟨by simpa using (continuous_neg.continuousAt (x := (0 : ℝ))).mono_left nhdsWithin_le_nhds,
+        eventually_nhdsWithin_of_forall fun t ht ↦ neg_pos.mpr ht⟩
+  have hleft : Filter.Tendsto (fun t : ℝ ↦ T (u + t • v) v) (𝓝[<] 0) (𝓝 (T u v)) := by
+    have hneg := (h u (-v)).comp hneg_map
+    have hfun : (fun t : ℝ ↦ T (u + -t • (-v)) (-v)) = fun t : ℝ ↦ -T (u + t • v) v := by
+      ext t; simp [neg_smul, map_neg]
+    rw [Function.comp_def, hfun, map_neg] at hneg
+    simpa using hneg.neg
+  have hcont : ContinuousAt (fun t : ℝ ↦ T (u + t • v) v) 0 :=
+    (continuousAt_iff_continuous_left'_right'
+      (f := fun t : ℝ ↦ T (u + t • v) v) (a := 0)).mpr
+      ⟨by simpa [ContinuousWithinAt] using hleft, by simpa [ContinuousWithinAt] using h u v⟩
+  simpa using hcont.tendsto
+
 /-- Characterization of `IsBoundedOperator` in terms of explicit nonnegative norm bounds on
 closed balls. -/
 lemma isBoundedOperator_iff_exists_norm_le {T : B → StrongDual ℝ B} :
@@ -226,18 +283,60 @@ lemma IsBoundedOperator.exists_norm_le {T : B → StrongDual ℝ B} (hT : IsBoun
     {r : ℝ} (hr : 0 ≤ r) : ∃ M : ℝ, 0 ≤ M ∧ ∀ u : B, ‖u‖ ≤ r → ‖T u‖ ≤ M :=
   isBoundedOperator_iff_exists_norm_le.mp hT r hr
 
+/-- Characterization of `IsBoundedOperator` by preserving `Bornology.IsBounded` under image. -/
+theorem isBoundedOperator_iff_isBounded_image {T : B → StrongDual ℝ B} :
+    IsBoundedOperator T ↔ ∀ s : Set B, Bornology.IsBounded s → Bornology.IsBounded (T '' s) := by
+  rw [isBoundedOperator_iff_exists_norm_le]
+  refine ⟨fun h s hs ↦ ?_, fun h r hr ↦ ?_⟩
+  · obtain ⟨r, hr⟩ := isBounded_iff_forall_norm_le.mp hs
+    obtain ⟨M, -, hM⟩ := h (max r 0) (le_max_right r 0)
+    refine isBounded_iff_forall_norm_le.mpr ⟨M, ?_⟩
+    rintro _ ⟨u, hu, rfl⟩
+    exact hM u ((hr u hu).trans (le_max_left r 0))
+  · obtain ⟨M, hM⟩ := isBounded_iff_forall_norm_le.mp (h _ Metric.isBounded_closedBall)
+    refine ⟨max M 0, le_max_right M 0, fun u hu ↦ ?_⟩
+    exact (hM (T u) ⟨u, mem_closedBall_zero_iff.mpr hu, rfl⟩).trans (le_max_left M 0)
+
+/-- A bounded operator maps every norm-bounded set in $B$ to a norm-bounded set in $B^*$. -/
+theorem IsBoundedOperator.isBounded_image {T : B → StrongDual ℝ B} (hT : IsBoundedOperator T)
+    {s : Set B} (hs : Bornology.IsBounded s) : Bornology.IsBounded (T '' s) :=
+  isBoundedOperator_iff_isBounded_image.mp hT s hs
+
+/-- A bounded operator maps every closed ball $\overline{B}(0, r)$ to a bounded subset of
+$B^*$. -/
+theorem IsBoundedOperator.image_closedBall {T : B → StrongDual ℝ B} (hT : IsBoundedOperator T)
+    (r : ℝ) : Bornology.IsBounded (T '' Metric.closedBall (0 : B) r) :=
+  hT.isBounded_image Metric.isBounded_closedBall
+
+/-- For any coercive operator $T : B \to B^*$ and threshold $M \in \mathbb{R}$, there exists
+$R > 0$ such that $\langle T u, u \rangle / \|u\| \ge M$ whenever $\|u\| \ge R$. -/
+theorem IsCoercive.exists_pos_forall_le {T : B → StrongDual ℝ B} (hT : IsCoercive T) (M : ℝ) :
+    ∃ R > 0, ∀ u : B, R ≤ ‖u‖ → M ≤ T u u / ‖u‖ := by
+  rw [isCoercive_iff] at hT
+  obtain ⟨R₀, -, hR₀⟩ := (Filter.hasBasis_cobounded_norm (E := B)).eventually_iff.mp
+    (hT.eventually_ge_atTop M)
+  exact ⟨max R₀ 1, lt_of_lt_of_le zero_lt_one (le_max_right R₀ 1),
+    fun u hu ↦ hR₀ ((le_max_left R₀ 1).trans hu)⟩
+
+/-- Every coercive operator $T : B \to B^*$ satisfies $\langle T u, u \rangle > 0$ outside some
+closed ball $\overline{B}(0, R)$ with $R > 0$. -/
+theorem IsCoercive.exists_pos_forall_pos {T : B → StrongDual ℝ B} (hT : IsCoercive T) :
+    ∃ R > 0, ∀ u : B, R ≤ ‖u‖ → 0 < T u u := by
+  obtain ⟨R, hR, hle⟩ := hT.exists_pos_forall_le 1
+  refine ⟨R, hR, fun u hu ↦ ?_⟩
+  have hnorm : 0 < ‖u‖ := lt_of_lt_of_le hR hu
+  have hdiv : 1 ≤ T u u / ‖u‖ := hle u hu
+  rw [one_le_div hnorm] at hdiv
+  exact lt_of_lt_of_le hnorm hdiv
+
 /-- Every coercive operator is almost coercive relative to every $\Gamma \in B^*$. -/
 theorem IsCoercive.isAlmostCoercive {T : B → StrongDual ℝ B} (hT : IsCoercive T)
     (Γ : StrongDual ℝ B) : IsAlmostCoercive T Γ := by
   rw [isAlmostCoercive_iff]
-  rw [isCoercive_iff] at hT
-  obtain ⟨R₀, -, hR₀⟩ := (Filter.hasBasis_cobounded_norm (E := B)).eventually_iff.mp
-    (hT.eventually_ge_atTop (‖Γ‖ + 1))
-  refine ⟨max R₀ 1, lt_of_lt_of_le zero_lt_one (le_max_right R₀ 1), fun u hu ↦ ?_⟩
-  have hu_pos : 0 < ‖u‖ := lt_of_lt_of_le zero_lt_one ((le_max_right R₀ 1).trans hu.le)
-  have hu_ge : R₀ ≤ ‖u‖ := (le_max_left R₀ 1).trans hu.le
-  have hdiv : ‖Γ‖ + 1 ≤ T u u / ‖u‖ := hR₀ hu_ge
-  have hmul : (‖Γ‖ + 1) * ‖u‖ ≤ T u u := (le_div_iff₀ hu_pos).mp hdiv
+  obtain ⟨R, hR, hR₀⟩ := hT.exists_pos_forall_le (‖Γ‖ + 1)
+  refine ⟨R, hR, fun u hu ↦ ?_⟩
+  have hu_pos : 0 < ‖u‖ := lt_trans hR hu
+  have hmul : (‖Γ‖ + 1) * ‖u‖ ≤ T u u := (le_div_iff₀ hu_pos).mp (hR₀ u hu.le)
   have hΓ : Γ u ≤ ‖Γ‖ * ‖u‖ := (Real.le_norm_self (Γ u)).trans (Γ.le_opNorm u)
   have hlt : ‖Γ‖ * ‖u‖ < (‖Γ‖ + 1) * ‖u‖ := by nlinarith
   exact lt_of_lt_of_le (lt_of_le_of_lt hΓ hlt) hmul
@@ -246,7 +345,7 @@ end DotHelpers
 
 section ClosureProperties
 
-variable {B : Type*} [NormedAddCommGroup B] [NormedSpace ℝ B]
+variable {B : Type*} [SeminormedAddCommGroup B] [NormedSpace ℝ B]
 
 /-- The zero operator is monotone. -/
 lemma isMonotone_zero : IsMonotone (0 : B → StrongDual ℝ B) := by
@@ -555,7 +654,7 @@ lemma IsCoercive.add_continuousLinearMap {T : B → StrongDual ℝ B} (hT : IsCo
   hT.add_isMonotone ((isMonotone_continuousLinearMap_iff A).mpr hA)
 
 /-- Pullback of a monotone operator along a continuous linear map $L : E \to B$ is monotone. -/
-lemma IsMonotone.comp_continuousLinearMap {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+lemma IsMonotone.comp_continuousLinearMap {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
     {T : B → StrongDual ℝ B} (hT : IsMonotone T) (L : E →L[ℝ] B) :
     IsMonotone (fun u : E ↦ (T (L u)).comp L) := by
   rw [isMonotone_iff]
@@ -568,7 +667,7 @@ lemma IsMonotone.comp_continuousLinearMap {E : Type*} [NormedAddCommGroup E] [No
 
 /-- Pullback of a hemicontinuous operator along a continuous linear map $L : E \to B$ is
 hemicontinuous. -/
-lemma IsHemicontinuous.comp_continuousLinearMap {E : Type*} [NormedAddCommGroup E]
+lemma IsHemicontinuous.comp_continuousLinearMap {E : Type*} [SeminormedAddCommGroup E]
     [NormedSpace ℝ E] {T : B → StrongDual ℝ B} (hT : IsHemicontinuous T) (L : E →L[ℝ] B) :
     IsHemicontinuous (fun u : E ↦ (T (L u)).comp L) := by
   rw [isHemicontinuous_iff]
@@ -581,7 +680,7 @@ lemma IsHemicontinuous.comp_continuousLinearMap {E : Type*} [NormedAddCommGroup 
   exact hT.continuous (L u) (L v)
 
 /-- Pullback of a bounded operator along a continuous linear map $L : E \to B$ is bounded. -/
-lemma IsBoundedOperator.comp_continuousLinearMap {E : Type*} [NormedAddCommGroup E]
+lemma IsBoundedOperator.comp_continuousLinearMap {E : Type*} [SeminormedAddCommGroup E]
     [NormedSpace ℝ E] {T : B → StrongDual ℝ B} (hT : IsBoundedOperator T) (L : E →L[ℝ] B) :
     IsBoundedOperator (fun u : E ↦ (T (L u)).comp L) := by
   rw [isBoundedOperator_iff_exists_norm_le]
@@ -692,18 +791,18 @@ theorem isCoercive_euclideanToDual (n : ℕ) :
         EuclideanSpace ℝ (Fin n) → StrongDual ℝ (EuclideanSpace ℝ (Fin n))) :=
   isCoercive_toDualMap
 
-/-- Sharpness witness: on any nontrivial real normed space, the zero operator fails strict
+/-- Sharpness witness: on any nontrivial real seminormed space, the zero operator fails strict
 monotonicity. -/
-theorem not_isStrictlyMonotone_zero {B : Type*} [NormedAddCommGroup B] [NormedSpace ℝ B]
+theorem not_isStrictlyMonotone_zero {B : Type*} [SeminormedAddCommGroup B] [NormedSpace ℝ B]
     [Nontrivial B] : ¬ IsStrictlyMonotone (0 : B → StrongDual ℝ B) := by
   rw [isStrictlyMonotone_iff]
   push Not
   obtain ⟨u, v, huv⟩ := exists_pair_ne B
   exact ⟨u, v, huv, by simp⟩
 
-/-- Sharpness witness: on any nontrivial real normed space, the zero operator maps distinct points
-to the same functional. -/
-theorem exists_ne_and_zero_eq_zero {B : Type*} [NormedAddCommGroup B] [NormedSpace ℝ B]
+/-- Sharpness witness: on any nontrivial real seminormed space, the zero operator maps distinct
+points to the same functional. -/
+theorem exists_ne_and_zero_eq_zero {B : Type*} [SeminormedAddCommGroup B] [NormedSpace ℝ B]
     [Nontrivial B] :
     ∃ u v : B, u ≠ v ∧ (0 : B → StrongDual ℝ B) u = (0 : B → StrongDual ℝ B) v := by
   obtain ⟨u, v, huv⟩ := exists_pair_ne B

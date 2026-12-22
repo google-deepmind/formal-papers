@@ -36,6 +36,11 @@ proved for all complete Boolean algebras and finite linear frames).
   `Forcing.BVSet.exists_unique_checkZF_of_bool`, `Forcing.BVSet.le_hvEq_mix`.
 - `Order.Frame.IsRefinable`, `Order.Frame.isRefinable_of_completeBooleanAlgebra`,
   `Order.Frame.isRefinable_of_finite_linearOrder`, `Order.Frame.isRefinable_fin_three`.
+
+## References
+
+* Aldo Figallo-Orellano, Juan Sebastián Slagter, *Paraconsistent models of Zermelo-Fraenkel set
+  theory*, arXiv:2210.08070 (2022) (source licensed under CC0 1.0).
 -/
 
 universe u v w
@@ -653,7 +658,7 @@ a binary value assignment `Φ`. -/
 noncomputable def hvCollectionWitness (x : BVSet.{u, u} A)
     (Φ : BVSet.{u, u} A → BVSet.{u, u} A → A) : BVSet.{u, u} A :=
   ⟨Σ i : x.dom, {a : A // ∃ y : BVSet.{u, u} A, Φ (x.elem i) y = a},
-   fun p ↦ Classical.choose p.2.2,
+   fun p ↦ Classical.choose p.2.property,
    fun _ ↦ ⊤⟩
 
 /-- Every `x.elem i` achieves at least as large a supremum inside `hvCollectionWitness x Φ` as over
@@ -666,7 +671,7 @@ theorem iSup_le_hvCollectionWitness (x : BVSet.{u, u} A)
   refine iSup_le fun y ↦ ?_
   let p : (hvCollectionWitness x Φ).dom := ⟨i, Φ (x.elem i) y, ⟨y, rfl⟩⟩
   have hp : Φ (x.elem i) ((hvCollectionWitness x Φ).elem p) = Φ (x.elem i) y :=
-    Classical.choose_spec p.2.2
+    Classical.choose_spec p.2.property
   refine le_iSup_of_le p ?_
   have hval : (hvCollectionWitness x Φ).val p = ⊤ := rfl
   rw [hval, top_inf_eq, hp]
@@ -784,7 +789,7 @@ theorem exists_unique_checkZF_of_bool (x : BVSet.{u, 0} Bool) :
   | mk α f w ih =>
     choose g hg _ using ih
     let P : Type u := {i : α // w i = true}
-    let v : ZFSet.{u} := ZFSet.range (fun p : P ↦ g p.1)
+    let v : ZFSet.{u} := ZFSet.range (fun p : P ↦ g p.val)
     have hv_eq : hvEq (mk α f w) (checkZF (B := Bool) v) = true := by
       have hout : ∃ γ F, v.out = PSet.mk γ F := by
         cases v.out with | mk γ F => exact ⟨γ, F, rfl⟩

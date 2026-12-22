@@ -7,7 +7,7 @@ module
 public import PaperLib.Probability.Decision.RiskMeasure
 public import PaperLib.InformationTheory.FDivergence.Basic
 public import TauCeti.Analysis.Convex.Conjugate
-public import TauCeti.Analysis.Convex.Subdifferential
+public import TauCeti.Analysis.Convex.Subdifferential.Basic
 
 import PaperLib.Data.EReal.Lattice
 import PaperLib.Data.EReal.Scaling
@@ -47,6 +47,11 @@ $\phi(1) = 0$.
   Radon--Nikodym densities and `InformationTheory.fDiv` balls, and primal--dual optimality.
 * `ProbabilityTheory.rvExpectedShortfall_le_fDivRisk`: Expected Shortfall ($\mathrm{CVaR}_\alpha$)
   domination when $\phi(0)\alpha + \phi((1-\alpha)^{-1})(1-\alpha) \le \delta$.
+
+## References
+
+* Rui Ding, *f-Betas and Portfolio Optimization with f-Divergence induced Risk Measures*,
+  arXiv:2302.00452 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -504,11 +509,11 @@ theorem fDivRiskObj_of_not_integrable {P : Measure Ω} (φ : ℝ → EReal) (δ 
 $\rho_{\phi,\delta}(X) = \inf_{t > 0,\, \mu} t(\delta + \mu + \mathbb{E}_P[\psi(X/t - \mu)])$
 valued in `EReal` (`⊤` when `¬ Integrable X P`). -/
 noncomputable def fDivRisk (P : Measure Ω) (φ : ℝ → EReal) (δ : ℝ) (X : Ω → ℝ) : EReal :=
-  ⨅ (t : {t : ℝ // 0 < t}) (μ : ℝ), fDivRiskObj P φ δ X t.1 μ
+  ⨅ (t : {t : ℝ // 0 < t}) (μ : ℝ), fDivRiskObj P φ δ X t.val μ
 
 /-- Definitional equality for `ProbabilityTheory.fDivRisk`. -/
 lemma fDivRisk_def (P : Measure Ω) (φ : ℝ → EReal) (δ : ℝ) (X : Ω → ℝ) :
-    fDivRisk P φ δ X = ⨅ (t : {t : ℝ // 0 < t}) (μ : ℝ), fDivRiskObj P φ δ X t.1 μ := by rfl
+    fDivRisk P φ δ X = ⨅ (t : {t : ℝ // 0 < t}) (μ : ℝ), fDivRiskObj P φ δ X t.val μ := by rfl
 
 /-- When `¬ Integrable X P`, `fDivRisk P φ δ X = ⊤`. -/
 theorem fDivRisk_of_not_integrable {P : Measure Ω} (φ : ℝ → EReal) (δ : ℝ) {X : Ω → ℝ}
@@ -545,7 +550,7 @@ theorem integral_le_fDivRisk (P : Measure Ω) (φ : ℝ → EReal) {δ : ℝ} (h
     {X : Ω → ℝ} (hX : Integrable X P) : ((∫ ω, X ω ∂P : ℝ) : EReal) ≤ fDivRisk P φ δ X := by
   refine le_iInf fun t ↦ le_iInf fun μ ↦ ?_
   rw [fDivRiskObj_of_integrable φ δ hX]
-  exact (EReal.coe_le_coe_iff.mpr (le_add_of_nonneg_right (mul_nonneg t.2.le hδ))).trans
+  exact (EReal.coe_le_coe_iff.mpr (le_add_of_nonneg_right (mul_nonneg t.property.le hδ))).trans
     (le_add_of_nonneg_right (EReal.coe_ennreal_nonneg _))
 
 /-- `fDivRisk` never takes the value `⊥` when `0 ≤ δ` (for any `X : Ω → ℝ`). -/
@@ -621,8 +626,8 @@ theorem fDivRisk_add_linear_eq (P : Measure Ω) (φ : ℝ → EReal) (C δ : ℝ
       rw [fDivRiskObj_of_integrable _ δ hX, fDivRiskObj_of_integrable φ δ hX, hl]
     refine iInf_congr fun t ↦ le_antisymm ?_ ?_
     · refine le_iInf fun μ ↦ (iInf_le _ (μ - C)).trans_eq ?_
-      rw [hobj t.1 (μ - C), sub_add_cancel]
-    · exact le_iInf fun μ ↦ (iInf_le _ (μ + C)).trans_eq (hobj t.1 μ).symm
+      rw [hobj t.val (μ - C), sub_add_cancel]
+    · exact le_iInf fun μ ↦ (iInf_le _ (μ + C)).trans_eq (hobj t.val μ).symm
   · rw [fDivRisk_of_not_integrable _ δ hX, fDivRisk_of_not_integrable φ δ hX]
 
 /-- **Almost-everywhere monotonicity of `fDivRisk`** for integrable losses when `∀ z < 0, φ z = ⊤`
@@ -631,8 +636,8 @@ theorem fDivRisk_mono_ae {P : Measure Ω} {φ : ℝ → EReal} (hneg : ∀ z < 0
     (h1 : φ 1 = 0) (δ : ℝ) {X Y : Ω → ℝ} (hX : Integrable X P) (hY : Integrable Y P)
     (hXY : X ≤ᵐ[P] Y) : fDivRisk P φ δ X ≤ fDivRisk P φ δ Y := by
   refine le_iInf fun t ↦ le_iInf fun μ ↦ (iInf₂_le t μ).trans ?_
-  set t' := t.1
-  have ht : 0 < t' := t.2
+  set t' := t.val
+  have ht : 0 < t' := t.property
   rw [fDivRiskObj_of_integrable φ δ hX, fDivRiskObj_of_integrable φ δ hY]
   by_cases htop : ∫⁻ ω, divConjugateExcess φ (Y ω / t' - μ) ∂P = ⊤
   · rw [htop, ENNReal.mul_top (ENNReal.ofReal_pos.mpr ht).ne', EReal.coe_ennreal_top,
@@ -728,9 +733,9 @@ theorem fDivRisk_add_const {P : Measure Ω} [IsProbabilityMeasure P] (φ : ℝ �
   refine iInf_congr fun t ↦ ?_
   rw [EReal.iInf_add_coe]
   refine le_antisymm ?_ ?_
-  · refine le_iInf fun μ ↦ (iInf_le _ (μ + c / t.1)).trans_eq ?_
-    rw [hobj t.1 (μ + c / t.1), add_sub_cancel_right]
-  · exact le_iInf fun μ ↦ (iInf_le _ (μ - c / t.1)).trans_eq (hobj t.1 μ).symm
+  · refine le_iInf fun μ ↦ (iInf_le _ (μ + c / t.val)).trans_eq ?_
+    rw [hobj t.val (μ + c / t.val), add_sub_cancel_right]
+  · exact le_iInf fun μ ↦ (iInf_le _ (μ - c / t.val)).trans_eq (hobj t.val μ).symm
 
 /-- On a probability space, for proper convex lower semicontinuous `φ` with `φ 1 = 0` and `0 ≤ δ`,
 `fDivRisk P φ δ 0 = 0`. -/
@@ -810,12 +815,12 @@ theorem fDivRisk_const_mul_of_pos (P : Measure Ω) (φ : ℝ → EReal) (δ : �
   refine le_antisymm ?_ ?_
   · refine le_iInf fun t ↦ ?_
     rw [EReal.coe_mul_iInf_of_pos hc]
-    exact le_iInf fun μ ↦ (iInf_le _ ⟨c * t.1, mul_pos hc t.2⟩).trans
-      ((iInf_le _ μ).trans_eq (hobj t.1 μ))
-  · refine le_iInf fun t ↦ le_iInf fun μ ↦ (iInf_le _ ⟨t.1 / c, div_pos t.2 hc⟩).trans ?_
+    exact le_iInf fun μ ↦ (iInf_le _ ⟨c * t.val, mul_pos hc t.property⟩).trans
+      ((iInf_le _ μ).trans_eq (hobj t.val μ))
+  · refine le_iInf fun t ↦ le_iInf fun μ ↦ (iInf_le _ ⟨t.val / c, div_pos t.property hc⟩).trans ?_
     rw [EReal.coe_mul_iInf_of_pos hc]
     exact (iInf_le _ μ).trans_eq
-      (by have heq := (hobj (t.1 / c) μ).symm; rwa [mul_div_cancel₀ _ hc.ne'] at heq)
+      (by have heq := (hobj (t.val / c) μ).symm; rwa [mul_div_cancel₀ _ hc.ne'] at heq)
 
 /-- **Nonnegative positive homogeneity** of `fDivRisk` (including `c = 0`) for integrable `X`. -/
 theorem fDivRisk_const_mul_of_nonneg {P : Measure Ω} [IsProbabilityMeasure P] {φ : ℝ → EReal}
@@ -834,56 +839,59 @@ theorem fDivRisk_add_le {P : Measure Ω} {φ : ℝ → EReal} (h1 : φ 1 = 0) {�
     {X Y : Ω → ℝ} (hX : Integrable X P) (hY : Integrable Y P) :
     fDivRisk P φ δ (X + Y) ≤ fDivRisk P φ δ X + fDivRisk P φ δ Y := by
   have hobj : ∀ (t₁ t₂ : {t : ℝ // 0 < t}) (μ₁ μ₂ : ℝ),
-      fDivRisk P φ δ (X + Y) ≤ fDivRiskObj P φ δ X t₁.1 μ₁ + fDivRiskObj P φ δ Y t₂.1 μ₂ := by
+      fDivRisk P φ δ (X + Y) ≤ fDivRiskObj P φ δ X t₁.val μ₁ + fDivRiskObj P φ δ Y t₂.val μ₂ := by
     intro t₁ t₂ μ₁ μ₂
-    set t := t₁.1 + t₂.1
-    have ht : 0 < t := add_pos t₁.2 t₂.2
-    set a := t₁.1 / t
-    set b := t₂.1 / t
-    have ha : 0 ≤ a := div_nonneg t₁.2.le ht.le
-    have hb : 0 ≤ b := div_nonneg t₂.2.le ht.le
+    set t := t₁.val + t₂.val
+    have ht : 0 < t := add_pos t₁.property t₂.property
+    set a := t₁.val / t
+    set b := t₂.val / t
+    have ha : 0 ≤ a := div_nonneg t₁.property.le ht.le
+    have hb : 0 ≤ b := div_nonneg t₂.property.le ht.le
     have hab : a + b = 1 := by dsimp only [a, b]; rw [← add_div, div_self ht.ne']
     set μ := a * μ₁ + b * μ₂
     refine (fDivRisk_le_obj P φ δ (X + Y) ht μ).trans ?_
-    have hcomb (ω : Ω) : (X + Y) ω / t - μ = a * (X ω / t₁.1 - μ₁) + b * (Y ω / t₂.1 - μ₂) := by
-      dsimp only [a, b, μ, t, Pi.add_apply]; field_simp [ht.ne', t₁.2.ne', t₂.2.ne']; ring
+    have hcomb (ω : Ω) : (X + Y) ω / t - μ = a * (X ω / t₁.val - μ₁) + b * (Y ω / t₂.val - μ₂) := by
+      dsimp only [a, b, μ, t, Pi.add_apply]; field_simp [ht.ne', t₁.property.ne',
+          t₂.property.ne']; ring
     have hpt (ω : Ω) : divConjugateExcess φ ((X + Y) ω / t - μ) ≤
-        ENNReal.ofReal a * divConjugateExcess φ (X ω / t₁.1 - μ₁) +
-          ENNReal.ofReal b * divConjugateExcess φ (Y ω / t₂.1 - μ₂) := by
+        ENNReal.ofReal a * divConjugateExcess φ (X ω / t₁.val - μ₁) +
+          ENNReal.ofReal b * divConjugateExcess φ (Y ω / t₂.val - μ₂) := by
       rw [hcomb]; exact divConjugateExcess_convex_le h1 ha hb hab
-    have hm2 : AEMeasurable (fun ω ↦ divConjugateExcess φ (X ω / t₁.1 - μ₁)) P :=
+    have hm2 : AEMeasurable (fun ω ↦ divConjugateExcess φ (X ω / t₁.val - μ₁)) P :=
       (measurable_divConjugateExcess φ).comp_aemeasurable
-        ((hX.aemeasurable.div_const t₁.1).sub_const μ₁)
-    have hm3 : AEMeasurable (fun ω ↦ divConjugateExcess φ (Y ω / t₂.1 - μ₂)) P :=
+        ((hX.aemeasurable.div_const t₁.val).sub_const μ₁)
+    have hm3 : AEMeasurable (fun ω ↦ divConjugateExcess φ (Y ω / t₂.val - μ₂)) P :=
       (measurable_divConjugateExcess φ).comp_aemeasurable
-        ((hY.aemeasurable.div_const t₂.1).sub_const μ₂)
+        ((hY.aemeasurable.div_const t₂.val).sub_const μ₂)
     have h_l_mono : ENNReal.ofReal t * ∫⁻ ω, divConjugateExcess φ ((X + Y) ω / t - μ) ∂P ≤
-        ENNReal.ofReal t₁.1 * ∫⁻ ω, divConjugateExcess φ (X ω / t₁.1 - μ₁) ∂P +
-          ENNReal.ofReal t₂.1 * ∫⁻ ω, divConjugateExcess φ (Y ω / t₂.1 - μ₂) ∂P := by
+        ENNReal.ofReal t₁.val * ∫⁻ ω, divConjugateExcess φ (X ω / t₁.val - μ₁) ∂P +
+          ENNReal.ofReal t₂.val * ∫⁻ ω, divConjugateExcess φ (Y ω / t₂.val - μ₂) ∂P := by
       calc ENNReal.ofReal t * ∫⁻ ω, divConjugateExcess φ ((X + Y) ω / t - μ) ∂P
-          ≤ ENNReal.ofReal t * ∫⁻ ω, (ENNReal.ofReal a * divConjugateExcess φ (X ω / t₁.1 - μ₁) +
-              ENNReal.ofReal b * divConjugateExcess φ (Y ω / t₂.1 - μ₂)) ∂P :=
+          ≤ ENNReal.ofReal t * ∫⁻ ω, (ENNReal.ofReal a * divConjugateExcess φ (X ω / t₁.val - μ₁) +
+              ENNReal.ofReal b * divConjugateExcess φ (Y ω / t₂.val - μ₂)) ∂P :=
             mul_le_mul_right (lintegral_mono hpt) _
-        _ = ENNReal.ofReal t * (ENNReal.ofReal a * ∫⁻ ω, divConjugateExcess φ (X ω / t₁.1 - μ₁) ∂P +
-              ENNReal.ofReal b * ∫⁻ ω, divConjugateExcess φ (Y ω / t₂.1 - μ₂) ∂P) := by
+        _ = ENNReal.ofReal t * (ENNReal.ofReal a * ∫⁻ ω, divConjugateExcess φ (X ω / t₁.val -
+            μ₁) ∂P +
+              ENNReal.ofReal b * ∫⁻ ω, divConjugateExcess φ (Y ω / t₂.val - μ₂) ∂P) := by
             rw [lintegral_add_left' (hm2.const_mul _), lintegral_const_mul'' _ hm2,
               lintegral_const_mul'' _ hm3]
-        _ = ENNReal.ofReal t₁.1 * ∫⁻ ω, divConjugateExcess φ (X ω / t₁.1 - μ₁) ∂P +
-              ENNReal.ofReal t₂.1 * ∫⁻ ω, divConjugateExcess φ (Y ω / t₂.1 - μ₂) ∂P := by
+        _ = ENNReal.ofReal t₁.val * ∫⁻ ω, divConjugateExcess φ (X ω / t₁.val - μ₁) ∂P +
+              ENNReal.ofReal t₂.val * ∫⁻ ω, divConjugateExcess φ (Y ω / t₂.val - μ₂) ∂P := by
             rw [mul_add, ← mul_assoc, ← mul_assoc, ← ENNReal.ofReal_mul ht.le,
-              ← ENNReal.ofReal_mul ht.le, show t * a = t₁.1 by dsimp [a]; field_simp [ht.ne'],
-              show t * b = t₂.1 by dsimp [b]; field_simp [ht.ne']]
+              ← ENNReal.ofReal_mul ht.le, show t * a = t₁.val by dsimp [a]; field_simp [ht.ne'],
+              show t * b = t₂.val by dsimp [b]; field_simp [ht.ne']]
     have hint_xy : ∫ ω, (X + Y) ω ∂P = ∫ ω, X ω ∂P + ∫ ω, Y ω ∂P := integral_add hX hY
     rw [fDivRiskObj_of_integrable φ δ (hX.add hY), fDivRiskObj_of_integrable φ δ hX,
       fDivRiskObj_of_integrable φ δ hY, hint_xy]
     have hreal : ((∫ ω, X ω ∂P + ∫ ω, Y ω ∂P + t * δ : ℝ) : EReal) =
-        ((∫ ω, X ω ∂P + t₁.1 * δ : ℝ) : EReal) + ((∫ ω, Y ω ∂P + t₂.1 * δ : ℝ) : EReal) := by
+        ((∫ ω, X ω ∂P + t₁.val * δ : ℝ) : EReal) + ((∫ ω, Y ω ∂P + t₂.val * δ : ℝ) : EReal) := by
       rw [← EReal.coe_add, EReal.coe_eq_coe_iff]; dsimp only [t]; ring
     have henn : ((ENNReal.ofReal t * ∫⁻ ω, divConjugateExcess φ ((X + Y) ω / t - μ) ∂P : ℝ≥0∞) :
           EReal) ≤
-        ((ENNReal.ofReal t₁.1 * ∫⁻ ω, divConjugateExcess φ (X ω / t₁.1 - μ₁) ∂P : ℝ≥0∞) : EReal) +
-          ((ENNReal.ofReal t₂.1 *
-            ∫⁻ ω, divConjugateExcess φ (Y ω / t₂.1 - μ₂) ∂P : ℝ≥0∞) : EReal) := by
+        ((ENNReal.ofReal t₁.val * ∫⁻ ω, divConjugateExcess φ (X ω / t₁.val -
+            μ₁) ∂P : ℝ≥0∞) : EReal) +
+          ((ENNReal.ofReal t₂.val *
+            ∫⁻ ω, divConjugateExcess φ (Y ω / t₂.val - μ₂) ∂P : ℝ≥0∞) : EReal) := by
       rw [← EReal.coe_ennreal_add]; exact EReal.coe_ennreal_le_coe_ennreal_iff.mpr h_l_mono
     rw [hreal]
     exact (add_le_add le_rfl henn).trans_eq (by ac_rfl)
@@ -921,7 +929,7 @@ theorem fDivRisk_add_le {P : Measure Ω} {φ : ℝ → EReal} (h1 : φ 1 = 0) {�
   obtain ⟨μ₂, hμ₂⟩ := iInf_lt_iff.mp ht₂
   have hlt_sum : fDivRisk P φ δ (X + Y) < (s : EReal) := by
     refine (hobj t₁ t₂ μ₁ μ₂).trans_lt ?_
-    calc fDivRiskObj P φ δ X t₁.1 μ₁ + fDivRiskObj P φ δ Y t₂.1 μ₂
+    calc fDivRiskObj P φ δ X t₁.val μ₁ + fDivRiskObj P φ δ Y t₂.val μ₂
         < ((rX + ε / 2 : ℝ) : EReal) + ((rY + ε / 2 : ℝ) : EReal) := EReal.add_lt_add hμ₁ hμ₂
       _ = (s : EReal) := by rw [← EReal.coe_add]; congr 1; dsimp [ε]; ring
   exact (lt_irrefl _) (hs_lt.trans hlt_sum)
@@ -1052,7 +1060,7 @@ theorem fDivRisk_mono_delta (P : Measure Ω) (φ : ℝ → EReal) {δ₁ δ₂ :
   · refine le_iInf fun t ↦ le_iInf fun μ ↦ (iInf₂_le t μ).trans ?_
     rw [fDivRiskObj_of_integrable φ δ₁ hX, fDivRiskObj_of_integrable φ δ₂ hX]
     exact add_le_add (EReal.coe_le_coe_iff.mpr
-      (add_le_add_right (mul_le_mul_of_nonneg_left hδ t.2.le) _)) le_rfl
+      (add_le_add_right (mul_le_mul_of_nonneg_left hδ t.property.le) _)) le_rfl
   · rw [fDivRisk_of_not_integrable φ δ₁ hX, fDivRisk_of_not_integrable φ δ₂ hX]
 
 /-- **Radius-scaling upper bound for nonnegative integrable losses**: if $0 < \delta_1$ and
@@ -1070,14 +1078,14 @@ theorem fDivRisk_le_div_mul_of_nonneg (P : Measure Ω) (φ : ℝ → EReal)
   rw [EReal.coe_mul_iInf_of_pos hk_pos]
   refine iInf_mono fun μ ↦ ?_
   rw [fDivRiskObj_of_integrable φ δ₂ hX_int, fDivRiskObj_of_integrable φ δ₁ hX_int,
-    add_comm ((∫ ω, X ω ∂P + t.1 * δ₁ : ℝ) : EReal), EReal.coe_mul_add_coe_of_pos hk_pos,
+    add_comm ((∫ ω, X ω ∂P + t.val * δ₁ : ℝ) : EReal), EReal.coe_mul_add_coe_of_pos hk_pos,
     add_comm (((δ₂ / δ₁ : ℝ) : EReal) * _), coe_mul_coe_ennreal hk_pos.le,
     ← mul_assoc, ← ENNReal.ofReal_mul hk_pos.le]
   refine add_le_add (EReal.coe_le_coe_iff.mpr ?_) ?_
-  · rw [mul_add, show (δ₂ / δ₁) * (t.1 * δ₁) = t.1 * δ₂ by field_simp [hδ₁.ne']]
+  · rw [mul_add, show (δ₂ / δ₁) * (t.val * δ₁) = t.val * δ₂ by field_simp [hδ₁.ne']]
     exact add_le_add_left (le_mul_of_one_le_left hint_nn hk_ge) _
-  · have ht_le : ENNReal.ofReal t.1 ≤ ENNReal.ofReal (δ₂ / δ₁ * t.1) :=
-      ENNReal.ofReal_le_ofReal (le_mul_of_one_le_left t.2.le hk_ge)
+  · have ht_le : ENNReal.ofReal t.val ≤ ENNReal.ofReal (δ₂ / δ₁ * t.val) :=
+      ENNReal.ofReal_le_ofReal (le_mul_of_one_le_left t.property.le hk_ge)
     exact EReal.coe_ennreal_le_coe_ennreal_iff.mpr (by gcongr)
 
 end DeltaProperties
@@ -1099,8 +1107,8 @@ theorem integral_mul_le_fDivRisk {P : Measure Ω} [IsProbabilityMeasure P] {φ :
     (hφZ_le : ∫ ω, (φ (Z ω)).toReal ∂P ≤ δ) :
     ((∫ ω, X ω * Z ω ∂P : ℝ) : EReal) ≤ fDivRisk P φ δ X := by
   refine le_iInf fun t ↦ le_iInf fun μ ↦ ?_
-  set t' := t.1
-  have ht : 0 < t' := t.2
+  set t' := t.val
+  have ht : 0 < t' := t.property
   rw [fDivRiskObj_of_integrable φ δ hX]
   by_cases htop : ∫⁻ ω, divConjugateExcess φ (X ω / t' - μ) ∂P = ⊤
   · rw [htop, ENNReal.mul_top (ENNReal.ofReal_pos.mpr ht).ne', EReal.coe_ennreal_top,
@@ -1366,8 +1374,8 @@ theorem rvExpectedShortfall_le_fDivRisk {P : Measure Ω} [IsProbabilityMeasure P
       hX.aemeasurable).mp h0
   rw [fDivRisk_def]
   refine le_iInf fun t ↦ le_iInf fun μ ↦ ?_
-  set t' := t.1
-  have ht : 0 < t' := t.2
+  set t' := t.val
+  have ht : 0 < t' := t.property
   rw [fDivRiskObj_of_integrable φ δ hX]
   by_cases htop : ∫⁻ ω, divConjugateExcess φ (X ω / t' - μ) ∂P = ⊤
   · rw [htop, ENNReal.mul_top (ENNReal.ofReal_pos.mpr ht).ne', EReal.coe_ennreal_top,

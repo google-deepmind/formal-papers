@@ -48,6 +48,12 @@ inverse `PsiHilfer.psiInvOn` transfers the Volterra resolvent bound from
 - `PsiHilfer.psi_fractional_gronwall_mittagLeffler_eq_witness`,
   `PsiHilfer.psi_fractional_gronwall_not_mittagLeffler_of_not_monotone`: exact Mittag-Leffler
   equality witness and smooth counterexample showing necessity of `MonotoneOn` on forcing.
+
+## References
+
+* Ashwini D. Mali, Kishor D. Kucche, *Nonlocal Boundary Value Problem for Generalized Hilfer
+  Implicit Fractional Differential Equations*, arXiv:2001.08479 (2020) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

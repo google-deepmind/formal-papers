@@ -36,6 +36,11 @@ polynomial lower bound or a Class~II Gaussian-damped critical-line integral lowe
   coefficients `b_n = (∑_{d ∣ n, d ≤ X} μ(d)) * W(n / Y)`.
 - `DirichletCharacter.ingham_zero_dichotomy`: the main Class~I / Class~II dichotomy for
   critical-strip zeros of `χ.LFunction`.
+
+## References
+
+* Wei Zhang, *On an exponential sum related to the Möbius function*, arXiv:2204.04613 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -948,7 +953,7 @@ theorem ingham_zero_dichotomy {ε : ℝ} (hε : 0 < ε) :
         have he11 : (64 : ℝ) ≤ Real.exp 11 := by
           have : (2 : ℝ) ^ (11 : ℕ) ≤ (Real.exp 1) ^ (11 : ℕ) :=
             pow_le_pow_left₀ (by norm_num) he2 11
-          rw [← Real.exp_nat_mul, mul_one] at this
+          rw [← Real.exp_natCast_mul, mul_one] at this
           norm_num at this
           linarith
         rw [Real.exp_neg]

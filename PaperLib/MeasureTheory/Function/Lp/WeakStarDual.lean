@@ -52,6 +52,8 @@ All results are proved unconditionally under standard Lean axioms.
 * J. Diestel and J. J. Uhl, *Vector Measures*, Mathematical Surveys 15, AMS, 1977.
 * T. Hytönen, J. van Neerven, M. Veraar, and L. Weis, *Analysis in Banach Spaces*,
   Springer, 2016.
+* Mohammad Daher, *Caracterisation of Frechet differentiability norm for dual complex Banach
+  spaces*, arXiv:2403.16213 (2024) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -403,15 +405,17 @@ def toDual (𝕜 E : Type*) {α : Type*} [RCLike 𝕜] [MeasurableSpace α] (μ 
       filter_upwards [ContinuousLinearMap.coeFn_compLpL
           (ContinuousLinearMap.toSpanSingleton 𝕜 (d k)) φ] with ω hω
       rw [hω, ContinuousLinearMap.toSpanSingleton_apply, map_smul, smul_eq_mul, mul_comm]
-    let gseq : ℕ → α → ℝ := fun n ω ↦ ⨆ i : Fin (n + 1), ‖G ω (d i.1)‖ / ‖d i.1‖
+    let gseq : ℕ → α → ℝ := fun n ω ↦ ⨆ i : Fin (n + 1), ‖G ω (d i.val)‖ / ‖d i.val‖
     have hgseq_bound : ∀ n : ℕ, eLpNorm (gseq n) q μ ≤ ‖Λ‖ₑ := fun n ↦
-      eLpNorm_iSup_fin_le_opENorm Λ (fun i : Fin (n + 1) ↦ d i.1) (fun i ω ↦ G ω (d i.1))
-        (fun i ↦ h_mem i.1) (fun i ↦ hΛ_apply i.1)
+      eLpNorm_iSup_fin_le_opENorm Λ (fun i : Fin (n + 1) ↦ d i.val) (fun i ω ↦ G ω (d i.val))
+        (fun i ↦ h_mem i.val) (fun i ↦ hΛ_apply i.val)
     have hgseq_meas : ∀ n : ℕ, AEStronglyMeasurable (gseq n) μ := fun n ↦ by
-      have haesm : ∀ i : Fin (n + 1), AEStronglyMeasurable (fun ω ↦ ‖G ω (d i.1)‖ / ‖d i.1‖) μ :=
+      have haesm : ∀ i : Fin (n +
+          1), AEStronglyMeasurable (fun ω ↦ ‖G ω (d i.val)‖ / ‖d i.val‖) μ :=
         fun i ↦ by
           simpa only [div_eq_mul_inv] using
-            (isWeakStarMeasurable_iff.mp G.isWeakStarMeasurable (d i.1)).norm.mul_const ‖d i.1‖⁻¹
+            (isWeakStarMeasurable_iff.mp G.isWeakStarMeasurable
+                (d i.val)).norm.mul_const ‖d i.val‖⁻¹
       have hr'_ae : (fun ω ↦ ⨆ i : Fin (n + 1), (haesm i).mk _ ω) =ᵐ[μ] gseq n :=
         (ae_all_iff.mpr fun i ↦ (haesm i).ae_eq_mk).mono fun ω hω ↦ iSup_congr fun i ↦ (hω i).symm
       exact (Measurable.iSup fun i ↦
@@ -419,16 +423,16 @@ def toDual (𝕜 E : Type*) {α : Type*} [RCLike 𝕜] [MeasurableSpace α] (μ 
     have hg_tendsto : ∀ ω : α, Tendsto (fun n ↦ gseq n ω) atTop (𝓝 ‖G ω‖) := fun ω ↦ by
       rw [opNorm_eq_iSup_denseSeq (G ω)]
       have h_mono : Monotone (fun n ↦ gseq n ω) := fun m n hmn ↦
-        ciSup_le fun i ↦ le_ciSup (f := fun j : Fin (n + 1) ↦ ‖G ω (d j.1)‖ / ‖d j.1‖)
-          (Finite.bddAbove_range _) ⟨i.1, Nat.lt_of_lt_of_le i.2 (Nat.add_le_add_right hmn 1)⟩
+        ciSup_le fun i ↦ le_ciSup (f := fun j : Fin (n + 1) ↦ ‖G ω (d j.val)‖ / ‖d j.val‖)
+          (Finite.bddAbove_range _) ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.add_le_add_right hmn 1)⟩
       have h_bdd : BddAbove (range fun n ↦ gseq n ω) :=
         ⟨‖G ω‖, forall_mem_range.mpr fun n ↦ ciSup_le fun i ↦
-          div_le_of_le_mul₀ (norm_nonneg _) (norm_nonneg _) ((G ω).le_opNorm (d i.1))⟩
+          div_le_of_le_mul₀ (norm_nonneg _) (norm_nonneg _) ((G ω).le_opNorm (d i.val))⟩
       have h_sup : (⨆ n, gseq n ω) = ⨆ k : ℕ, ‖G ω (d k)‖ / ‖d k‖ := le_antisymm
         (ciSup_le fun n ↦ ciSup_le fun i ↦ le_ciSup ⟨‖G ω‖, forall_mem_range.mpr fun k ↦
-          div_le_of_le_mul₀ (norm_nonneg _) (norm_nonneg _) ((G ω).le_opNorm (d k))⟩ i.1)
+          div_le_of_le_mul₀ (norm_nonneg _) (norm_nonneg _) ((G ω).le_opNorm (d k))⟩ i.val)
         (ciSup_le fun k ↦ le_trans
-          (le_ciSup (f := fun i : Fin (k + 1) ↦ ‖G ω (d i.1)‖ / ‖d i.1‖)
+          (le_ciSup (f := fun i : Fin (k + 1) ↦ ‖G ω (d i.val)‖ / ‖d i.val‖)
             (Finite.bddAbove_range _) ⟨k, Nat.lt_succ_self k⟩)
           (le_ciSup h_bdd k))
       exact h_sup ▸ tendsto_atTop_ciSup h_mono h_bdd
@@ -521,20 +525,20 @@ private theorem extendDenseK₀Linear {E₀ : Set E} (hE₀_dense : Dense E₀)
     (hadd : ∀ x ∈ E₀, ∀ y ∈ E₀, x + y ∈ E₀)
     (hsmul : ∀ c ∈ (rationalSubring 𝕜 : Set 𝕜), ∀ x ∈ E₀, c • x ∈ E₀)
     (f₀ : E₀ → 𝕜) (C : ℝ) (hC : 0 ≤ C)
-    (hf_add : ∀ x y : E₀, f₀ ⟨x.1 + y.1, hadd x.1 x.2 y.1 y.2⟩ = f₀ x + f₀ y)
+    (hf_add : ∀ x y : E₀, f₀ ⟨x.val + y.val, hadd x.val x.property y.val y.property⟩ = f₀ x + f₀ y)
     (hf_smul : ∀ (c : 𝕜) (hc : c ∈ (rationalSubring 𝕜 : Set 𝕜)) (x : E₀),
-      f₀ ⟨c • x.1, hsmul c hc x.1 x.2⟩ = c * f₀ x)
-    (hf_bound : ∀ x : E₀, ‖f₀ x‖ ≤ C * ‖x.1‖) :
-    ∃ φ : StrongDual 𝕜 E, ‖φ‖ ≤ C ∧ ∀ x : E₀, φ x.1 = f₀ x := by
-  have hf_sub : ∀ x y : E₀, ∃ hxy : x.1 - y.1 ∈ E₀, f₀ x - f₀ y = f₀ ⟨x.1 - y.1, hxy⟩ := by
+      f₀ ⟨c • x.val, hsmul c hc x.val x.property⟩ = c * f₀ x)
+    (hf_bound : ∀ x : E₀, ‖f₀ x‖ ≤ C * ‖x.val‖) :
+    ∃ φ : StrongDual 𝕜 E, ‖φ‖ ≤ C ∧ ∀ x : E₀, φ x.val = f₀ x := by
+  have hf_sub : ∀ x y : E₀, ∃ hxy : x.val - y.val ∈ E₀, f₀ x - f₀ y = f₀ ⟨x.val - y.val, hxy⟩ := by
     intro x y
-    have hxy : x.1 - y.1 ∈ E₀ := by
-      simpa [sub_eq_add_neg] using hadd x.1 x.2 ((-1 : 𝕜) • y.1)
-        (hsmul (-1) (neg_mem (one_mem _)) y.1 y.2)
+    have hxy : x.val - y.val ∈ E₀ := by
+      simpa [sub_eq_add_neg] using hadd x.val x.property ((-1 : 𝕜) • y.val)
+        (hsmul (-1) (neg_mem (one_mem _)) y.val y.property)
     refine ⟨hxy, ?_⟩
-    have h := hf_add ⟨x.1 - y.1, hxy⟩ y
-    have hx_eq : (⟨(x.1 - y.1) + y.1, hadd (x.1 - y.1) hxy y.1 y.2⟩ : E₀) = x :=
-      Subtype.ext (sub_add_cancel x.1 y.1)
+    have h := hf_add ⟨x.val - y.val, hxy⟩ y
+    have hx_eq : (⟨(x.val - y.val) + y.val, hadd (x.val - y.val) hxy y.val y.property⟩ : E₀) = x :=
+      Subtype.ext (sub_add_cancel x.val y.val)
     rw [hx_eq] at h
     exact (eq_sub_of_add_eq h.symm).symm
   let f := hE₀_dense.extend f₀
@@ -548,13 +552,13 @@ private theorem extendDenseK₀Linear {E₀ : Set E} (hE₀_dense : Dense E₀)
     rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩
     obtain ⟨hxy, hsub⟩ := hf_sub x y
     rw [dist_eq_norm, hsub]
-    have hdist_xy : ‖x.1 - y.1‖ < 2 * δ := by
+    have hdist_xy : ‖x.val - y.val‖ < 2 * δ := by
       rw [← dist_eq_norm]
-      calc dist x.1 y.1 ≤ dist x.1 a + dist a y.1 := dist_triangle _ _ _
-        _ < δ + δ := add_lt_add (Metric.mem_ball.mp hx) (dist_comm y.1 a ▸ Metric.mem_ball.mp hy)
+      calc dist x.val y.val ≤ dist x.val a + dist a y.val := dist_triangle _ _ _
+        _ < δ + δ := add_lt_add (Metric.mem_ball.mp hx) (dist_comm y.val a ▸ Metric.mem_ball.mp hy)
         _ = 2 * δ := by ring
-    calc ‖f₀ ⟨x.1 - y.1, hxy⟩‖ ≤ C * ‖x.1 - y.1‖ := hf_bound _
-      _ ≤ (C + 1) * ‖x.1 - y.1‖ := by gcongr; linarith
+    calc ‖f₀ ⟨x.val - y.val, hxy⟩‖ ≤ C * ‖x.val - y.val‖ := hf_bound _
+      _ ≤ (C + 1) * ‖x.val - y.val‖ := by gcongr; linarith
       _ < (C + 1) * (2 * δ) := mul_lt_mul_of_pos_left hdist_xy (by linarith)
       _ = ε := by dsimp only [δ]; field_simp
   have hf_cont : Continuous f := hE₀_dense.continuous_extend hf_cauchy
@@ -564,11 +568,11 @@ private theorem extendDenseK₀Linear {E₀ : Set E} (hE₀_dense : Dense E₀)
     refine ⟨ε / (C + 1), div_pos hε (by linarith), fun y hy ↦ ?_⟩
     obtain ⟨hyx, hsub⟩ := hf_sub y x
     rw [dist_eq_norm, hsub]
-    calc ‖f₀ ⟨y.1 - x.1, hyx⟩‖ ≤ C * ‖y.1 - x.1‖ := hf_bound _
-      _ ≤ (C + 1) * dist y.1 x.1 := by rw [dist_eq_norm]; gcongr; linarith
+    calc ‖f₀ ⟨y.val - x.val, hyx⟩‖ ≤ C * ‖y.val - x.val‖ := hf_bound _
+      _ ≤ (C + 1) * dist y.val x.val := by rw [dist_eq_norm]; gcongr; linarith
       _ < (C + 1) * (ε / (C + 1)) := mul_lt_mul_of_pos_left hy (by linarith)
       _ = ε := by field_simp
-  have hf_eq : ∀ x : E₀, f x.1 = f₀ x := fun x ↦ hE₀_dense.extend_eq hf_cont_sub x
+  have hf_eq : ∀ x : E₀, f x.val = f₀ x := fun x ↦ hE₀_dense.extend_eq hf_cont_sub x
   have hf_add_all : ∀ x y : E, f (x + y) = f x + f y := fun x y ↦
     eq_of_eqOn_dense (hE₀_dense.prod hE₀_dense) (hf_cont.comp continuous_add)
       ((hf_cont.comp continuous_fst).add (hf_cont.comp continuous_snd))
@@ -669,27 +673,27 @@ theorem toDual_surjective [SigmaFinite μ] [SeparableSpace E] [Fact (1 ≤ p)] [
         ∫ ω, (H x : α → 𝕜) ω * φ ω ∂μ := fun x φ ↦ by
     simpa [Λvec] using (Lp.integral_dualEquivOfHolderConjugate_symm_mul hp (Λvec x) φ).symm
   -- Step 3: Bound the monotone supremum `g_sup` of `‖H (e i) ω‖ / ‖e i‖` in `L^q(μ)`.
-  let h : ℕ → α → 𝕜 := fun n ↦ (H (e n).1 : α → 𝕜)
-  let h' : ℕ → α → 𝕜 := fun n ↦ (Lp.aestronglyMeasurable (H (e n).1)).mk (h n)
+  let h : ℕ → α → 𝕜 := fun n ↦ (H (e n).val : α → 𝕜)
+  let h' : ℕ → α → 𝕜 := fun n ↦ (Lp.aestronglyMeasurable (H (e n).val)).mk (h n)
   have hh'_ae : ∀ n, h' n =ᵐ[μ] h n :=
-    fun n ↦ (Lp.aestronglyMeasurable (H (e n).1)).ae_eq_mk.symm
+    fun n ↦ (Lp.aestronglyMeasurable (H (e n).val)).ae_eq_mk.symm
   have hh'_meas : ∀ n, Measurable (h' n) :=
-    fun n ↦ (Lp.aestronglyMeasurable (H (e n).1)).stronglyMeasurable_mk.measurable
-  let g_n : ℕ → α → ℝ := fun n ω ↦ ⨆ i : Fin (n + 1), ‖h' i.1 ω‖ / ‖(e i.1).1‖
+    fun n ↦ (Lp.aestronglyMeasurable (H (e n).val)).stronglyMeasurable_mk.measurable
+  let g_n : ℕ → α → ℝ := fun n ω ↦ ⨆ i : Fin (n + 1), ‖h' i.val ω‖ / ‖(e i.val).val‖
   have hg_n_nn : ∀ n ω, 0 ≤ g_n n ω := fun n ω ↦
     le_ciSup_of_le (Finite.bddAbove_range _) 0 (div_nonneg (norm_nonneg _) (norm_nonneg _))
   have hg_n_meas : ∀ n, Measurable (g_n n) := fun n ↦
-    Measurable.iSup fun i ↦ (hh'_meas i.1).norm.div_const ‖(e i.1).1‖
+    Measurable.iSup fun i ↦ (hh'_meas i.val).norm.div_const ‖(e i.val).val‖
   have hg_n_mono : Monotone g_n := fun m n hmn ω ↦ ciSup_le fun i ↦
-    le_ciSup (f := fun j : Fin (n + 1) ↦ ‖h' j.1 ω‖ / ‖(e j.1).1‖)
-      (Finite.bddAbove_range _) ⟨i.1, Nat.lt_of_lt_of_le i.2 (Nat.add_le_add_right hmn 1)⟩
+    le_ciSup (f := fun j : Fin (n + 1) ↦ ‖h' j.val ω‖ / ‖(e j.val).val‖)
+      (Finite.bddAbove_range _) ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.add_le_add_right hmn 1)⟩
   have hg_n_bound : ∀ n, eLpNorm (g_n n) q μ ≤ ‖Λ‖ₑ := fun n ↦ by
-    have hae : g_n n =ᵐ[μ] fun ω ↦ ⨆ i : Fin (n + 1), ‖h i.1 ω‖ / ‖(e i.1).1‖ := by
-      filter_upwards [ae_all_iff.mpr fun i : Fin (n + 1) ↦ hh'_ae i.1] with ω hω
+    have hae : g_n n =ᵐ[μ] fun ω ↦ ⨆ i : Fin (n + 1), ‖h i.val ω‖ / ‖(e i.val).val‖ := by
+      filter_upwards [ae_all_iff.mpr fun i : Fin (n + 1) ↦ hh'_ae i.val] with ω hω
       exact iSup_congr fun i ↦ by rw [hω i]
     rw [eLpNorm_congr_ae hae]
-    exact eLpNorm_iSup_fin_le_opENorm Λ (fun i : Fin (n + 1) ↦ (e i.1).1)
-      (fun i ω ↦ h i.1 ω) (fun i ↦ Lp.memLp (H (e i.1).1)) (fun i ↦ hH_pair (e i.1).1)
+    exact eLpNorm_iSup_fin_le_opENorm Λ (fun i : Fin (n + 1) ↦ (e i.val).val)
+      (fun i ω ↦ h i.val ω) (fun i ↦ Lp.memLp (H (e i.val).val)) (fun i ↦ hH_pair (e i.val).val)
   let G_enn : α → ℝ≥0∞ := fun ω ↦ ⨆ n : ℕ, ENNReal.ofReal (g_n n ω)
   have hG_enn_meas : Measurable G_enn :=
     Measurable.iSup fun n ↦ ENNReal.measurable_ofReal.comp (hg_n_meas n)
@@ -744,36 +748,38 @@ theorem toDual_surjective [SigmaFinite μ] [SeparableSpace E] [Fact (1 ≤ p)] [
               G_enn ω ≤ ENNReal.ofReal (⨆ n, g_n n ω))
           rwa [ENNReal.toReal_ofReal (le_trans (hg_n_nn 0 ω) (le_ciSup h_bdd 0))] at h_to)
       exact h_sup ▸ tendsto_atTop_ciSup (fun m n hmn ↦ hg_n_mono hmn ω) h_bdd
-    exact (Lp.eLpNorm_le_of_ae_tendsto (Eventually.of_forall hg_n_bound)
-      (fun n ↦ (hg_n_meas n).aestronglyMeasurable) hg_sup_meas.aestronglyMeasurable
-      h_tendsto).trans_lt eNorm_lt_top
+    exact (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le (Fact.out : 1 ≤ q))).mpr
+      ((Lp.eLpNorm_le_of_ae_tendsto (Eventually.of_forall hg_n_bound)
+        (fun n ↦ (hg_n_meas n).aestronglyMeasurable) hg_sup_meas.aestronglyMeasurable
+        h_tendsto).trans_lt eNorm_lt_top)
   -- Step 4: Extend `x ↦ h (idx x) ω` pointwise on full-measure points to `Gfun ω ∈ E*`.
   have h_ae_add : ∀ x y : E₀,
-      (fun ω ↦ h (idx ⟨x.1 + y.1, hE₀_add x.1 x.2 y.1 y.2⟩) ω) =ᵐ[μ]
+      (fun ω ↦ h (idx ⟨x.val + y.val, hE₀_add x.val x.property y.val y.property⟩) ω) =ᵐ[μ]
         fun ω ↦ h (idx x) ω + h (idx y) ω := fun x y ↦ by
-    filter_upwards [Lp.coeFn_add (H x.1) (H y.1)] with ω hω
-    change (H (e (idx ⟨x.1 + y.1, hE₀_add x.1 x.2 y.1 y.2⟩)).1 : α → 𝕜) ω =
-      (H (e (idx x)).1 : α → 𝕜) ω + (H (e (idx y)).1 : α → 𝕜) ω
-    rw [h_idx, h_idx, h_idx, hH_add x.1 y.1]; exact hω
+    filter_upwards [Lp.coeFn_add (H x.val) (H y.val)] with ω hω
+    change (H (e (idx ⟨x.val + y.val, hE₀_add x.val x.property y.val y.property⟩)).val : α → 𝕜) ω =
+      (H (e (idx x)).val : α → 𝕜) ω + (H (e (idx y)).val : α → 𝕜) ω
+    rw [h_idx, h_idx, h_idx, hH_add x.val y.val]; exact hω
   have h_ae_smul : ∀ (c : rationalSubring 𝕜) (x : E₀),
-      (fun ω ↦ h (idx ⟨(c : 𝕜) • x.1, hE₀_smul c c.2 x.1 x.2⟩) ω) =ᵐ[μ]
+      (fun ω ↦ h (idx ⟨(c : 𝕜) • x.val, hE₀_smul c c.property x.val x.property⟩) ω) =ᵐ[μ]
         fun ω ↦ (c : 𝕜) * h (idx x) ω := fun c x ↦ by
-    filter_upwards [Lp.coeFn_smul (c : 𝕜) (H x.1)] with ω hω
-    change (H (e (idx ⟨(c : 𝕜) • x.1, hE₀_smul c c.2 x.1 x.2⟩)).1 : α → 𝕜) ω =
-      (c : 𝕜) * (H (e (idx x)).1 : α → 𝕜) ω
-    rw [h_idx, h_idx, hH_smul (c : 𝕜) x.1]; simpa [smul_eq_mul] using hω
+    filter_upwards [Lp.coeFn_smul (c : 𝕜) (H x.val)] with ω hω
+    change (H (e (idx ⟨(c : 𝕜) • x.val, hE₀_smul c c.property x.val x.property⟩)).val : α → 𝕜) ω =
+      (c : 𝕜) * (H (e (idx x)).val : α → 𝕜) ω
+    rw [h_idx, h_idx, hH_smul (c : 𝕜) x.val]; simpa [smul_eq_mul] using hω
   have h_ae_zero : ∀ᵐ ω ∂μ, h (idx ⟨0, hE₀_zero⟩) ω = 0 := by
     have hH0 : H 0 = 0 := by
       have h0 : H ((0 : 𝕜) • (0 : E)) = (0 : 𝕜) • H 0 := hH_smul 0 0
       simpa using h0
     filter_upwards [Lp.coeFn_zero 𝕜 q μ] with ω hω
-    change (H (e (idx ⟨0, hE₀_zero⟩)).1 : α → 𝕜) ω = 0; rw [h_idx, hH0]; exact hω
+    change (H (e (idx ⟨0, hE₀_zero⟩)).val : α → 𝕜) ω = 0; rw [h_idx, hH0]; exact hω
   have h_ae_good : ∀ᵐ ω ∂μ,
       G_enn ω < ∞ ∧ (∀ n : ℕ, h' n ω = h n ω) ∧
-      (∀ x y : E₀, h (idx ⟨x.1 + y.1, hE₀_add x.1 x.2 y.1 y.2⟩) ω =
+      (∀ x y : E₀, h (idx ⟨x.val + y.val, hE₀_add x.val x.property y.val y.property⟩) ω =
         h (idx x) ω + h (idx y) ω) ∧
       (∀ (c : rationalSubring 𝕜) (x : E₀),
-        h (idx ⟨(c : 𝕜) • x.1, hE₀_smul c c.2 x.1 x.2⟩) ω = (c : 𝕜) * h (idx x) ω) ∧
+        h (idx ⟨(c : 𝕜) • x.val, hE₀_smul c c.property x.val x.property⟩) ω =
+            (c : 𝕜) * h (idx x) ω) ∧
       h (idx ⟨0, hE₀_zero⟩) ω = 0 :=
     hg_sup_ae_lt.and <| (ae_all_iff.mpr hh'_ae).and <|
       (ae_all_iff.mpr fun x : E₀ ↦ ae_all_iff.mpr fun y : E₀ ↦ h_ae_add x y).and <|
@@ -782,46 +788,48 @@ theorem toDual_surjective [SigmaFinite μ] [SeparableSpace E] [Fact (1 ≤ p)] [
   classical
   have h_bound : ∀ ω : α,
       (G_enn ω < ∞ ∧ (∀ n : ℕ, h' n ω = h n ω) ∧
-        (∀ x y : E₀, h (idx ⟨x.1 + y.1, hE₀_add x.1 x.2 y.1 y.2⟩) ω =
+        (∀ x y : E₀, h (idx ⟨x.val + y.val, hE₀_add x.val x.property y.val y.property⟩) ω =
           h (idx x) ω + h (idx y) ω) ∧
         (∀ (c : rationalSubring 𝕜) (x : E₀),
-          h (idx ⟨(c : 𝕜) • x.1, hE₀_smul c c.2 x.1 x.2⟩) ω = (c : 𝕜) * h (idx x) ω) ∧
+          h (idx ⟨(c : 𝕜) • x.val, hE₀_smul c c.property x.val x.property⟩) ω =
+              (c : 𝕜) * h (idx x) ω) ∧
         h (idx ⟨0, hE₀_zero⟩) ω = 0) →
-      ∀ x : E₀, ‖h (idx x) ω‖ ≤ g_sup ω * ‖x.1‖ := by
+      ∀ x : E₀, ‖h (idx x) ω‖ ≤ g_sup ω * ‖x.val‖ := by
     rintro ω ⟨hG_lt, hh'_eq, _, _, hzero⟩ x
-    by_cases hx0 : x.1 = 0
+    by_cases hx0 : x.val = 0
     · have hx_sub : x = ⟨0, hE₀_zero⟩ := Subtype.ext hx0
       rw [hx_sub, hzero]; simp
     · let k := idx x
-      have h1 : ‖h' k ω‖ / ‖(e k).1‖ ≤ g_n k ω :=
-        le_ciSup (f := fun i : Fin (k + 1) ↦ ‖h' i.1 ω‖ / ‖(e i.1).1‖)
+      have h1 : ‖h' k ω‖ / ‖(e k).val‖ ≤ g_n k ω :=
+        le_ciSup (f := fun i : Fin (k + 1) ↦ ‖h' i.val ω‖ / ‖(e i.val).val‖)
           (Finite.bddAbove_range _) ⟨k, Nat.lt_succ_self k⟩
       have h3 : g_n k ω ≤ g_sup ω := hg_n_le_gsup ω hG_lt k
       rw [hh'_eq k, h_idx] at h1
       exact (div_le_iff₀ (norm_pos_iff.mpr hx0)).mp (h1.trans h3)
   let Gfun : α → StrongDual 𝕜 E := fun ω ↦
     if hω : G_enn ω < ∞ ∧ (∀ n : ℕ, h' n ω = h n ω) ∧
-      (∀ x y : E₀, h (idx ⟨x.1 + y.1, hE₀_add x.1 x.2 y.1 y.2⟩) ω =
+      (∀ x y : E₀, h (idx ⟨x.val + y.val, hE₀_add x.val x.property y.val y.property⟩) ω =
         h (idx x) ω + h (idx y) ω) ∧
       (∀ (c : rationalSubring 𝕜) (x : E₀),
-        h (idx ⟨(c : 𝕜) • x.1, hE₀_smul c c.2 x.1 x.2⟩) ω = (c : 𝕜) * h (idx x) ω) ∧
+        h (idx ⟨(c : 𝕜) • x.val, hE₀_smul c c.property x.val x.property⟩) ω =
+            (c : 𝕜) * h (idx x) ω) ∧
       h (idx ⟨0, hE₀_zero⟩) ω = 0
     then
       Classical.choose <| extendDenseK₀Linear (𝕜 := 𝕜) hE₀_dense hE₀_add hE₀_smul
         (fun x : E₀ ↦ h (idx x) ω) (g_sup ω) ENNReal.toReal_nonneg hω.2.2.1
         (fun c hc x ↦ hω.2.2.2.1 ⟨c, hc⟩ x) (h_bound ω hω)
     else 0
-  have hGfun_spec : ∀ᵐ ω ∂μ, ‖Gfun ω‖ ≤ g_sup ω ∧ ∀ x : E₀, Gfun ω x.1 = h (idx x) ω := by
+  have hGfun_spec : ∀ᵐ ω ∂μ, ‖Gfun ω‖ ≤ g_sup ω ∧ ∀ x : E₀, Gfun ω x.val = h (idx x) ω := by
     filter_upwards [h_ae_good] with ω hω
     dsimp only [Gfun]
     split_ifs
     exact Classical.choose_spec (extendDenseK₀Linear (𝕜 := 𝕜) hE₀_dense hE₀_add hE₀_smul
       (fun x : E₀ ↦ h (idx x) ω) (g_sup ω) ENNReal.toReal_nonneg hω.2.2.1
       (fun c hc x ↦ hω.2.2.2.1 ⟨c, hc⟩ x) (h_bound ω hω))
-  have hGfun_eval_ae : ∀ x : E₀, (fun ω ↦ Gfun ω x.1) =ᵐ[μ] fun ω ↦ (H x.1 : α → 𝕜) ω :=
+  have hGfun_eval_ae : ∀ x : E₀, (fun ω ↦ Gfun ω x.val) =ᵐ[μ] fun ω ↦ (H x.val : α → 𝕜) ω :=
     fun x ↦ by
       filter_upwards [hGfun_spec] with ω hω
-      rw [hω.2 x]; change (H (e (idx x)).1 : α → 𝕜) ω = (H x.1 : α → 𝕜) ω; rw [h_idx x]
+      rw [hω.2 x]; change (H (e (idx x)).val : α → 𝕜) ω = (H x.val : α → 𝕜) ω; rw [h_idx x]
   have hGfun_wsm : IsWeakStarMeasurable μ Gfun := isWeakStarMeasurable_iff.mpr fun x ↦ by
     obtain ⟨u, hu_mem, hu_lim⟩ := mem_closure_iff_seq_limit.mp (hE₀_dense x)
     have hterm : ∀ n : ℕ, AEStronglyMeasurable (fun ω ↦ Gfun ω (u n)) μ := fun n ↦

@@ -31,6 +31,11 @@ acting on `ψ_m` and `ψ*_m`). All declarations are proved under standard Lean a
   `FreeFermion.expPosEnd_powerSum_conj_psiStarEnd`,
   `FreeFermion.expPosEnd_neg_powerSum_conj_psiStarEnd`: single- and multi-variable
   boson-fermion conjugation laws for `e^{±H_+(X)}`.
+
+## References
+
+* Shinsuke Iwao, *On flagged $K$-theoretic symmetric polynomials*, arXiv:2306.00304 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -180,8 +185,8 @@ theorem posHamiltonian_apply_eq_finsum (t : ℕ → A) (v : FockSpace A) :
     have := congr_arg PNat.val h; dsimp at this; omega⟩
   rw [finsum_eq_sum_of_support_subset (s := (Finset.range N).map emb) _ fun n hn ↦ by
     rw [Function.mem_support] at hn; rw [Finset.mem_coe, Finset.mem_map]
-    refine ⟨(n : ℕ) - 1, Finset.mem_range.mpr ?_, PNat.eq (Nat.sub_add_cancel n.2)⟩
-    by_contra hgt; have hn1 : 1 ≤ (n : ℕ) := n.2
+    refine ⟨(n : ℕ) - 1, Finset.mem_range.mpr ?_, PNat.eq (Nat.sub_add_cancel n.property)⟩
+    by_contra hgt; have hn1 : 1 ≤ (n : ℕ) := n.property
     have hto : ((n : ℕ) : ℤ).toNat = (n : ℕ) := Int.toNat_natCast _
     have hz : currentOp (R := A) (n : ℤ) v = 0 := by
       simpa using currentOp_pow_eq_zero_of_weight_lt (R := A) (m := (n : ℤ))

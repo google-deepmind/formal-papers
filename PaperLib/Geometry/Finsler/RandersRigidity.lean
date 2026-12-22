@@ -36,6 +36,11 @@ a separating non-Berwald Douglas counterexample (`nonBerwald_douglas_randers_wit
 - **Projective flatness**: `isProjectivelyFlatOn_randersMetric_iff`,
   `isLocallyProjectivelyFlatOn_randersMetric_iff`.
 - **Counterexample**: `nonBerwald_douglas_randers_witness`.
+
+## References
+
+* Ashok Kumar, Hemangi Madhusudan Shah, Bankteshwar Tiwari, *The Funk-Finsler Structure in the
+  Constant Curvature Spaces*, arXiv:2502.16149 (2025) (source licensed under CC0 1.0).
 -/
 
 public section

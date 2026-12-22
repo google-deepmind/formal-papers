@@ -34,6 +34,12 @@ multiplicity-divisibility separation lower bounds (`le_of_not_dvd_mult`).
   `AlgebraicTopology.isBottleneckMatched_of_tendsto`,
   `AlgebraicTopology.eq_of_isBottleneckMatched_zero`: limit closure of bottleneck matchings.
 - `AlgebraicTopology.le_of_not_dvd_mult`: separation lower bound from multiplicity divisibility.
+
+## References
+
+* Thomas Bonis, Frédéric Chazal, Bertrand Michel, Wojciech Reise, *Topological phase estimation
+  method for reparameterized periodic functions*, arXiv:2205.14390 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -103,7 +109,7 @@ lemma point_fst_lt_snd (D : LocallyFiniteDiagram) (s : D.Slot) :
 /-- Equivalence between slots over $p$ and `Fin (D.mult p)`. -/
 def fiberSlotEquiv (D : LocallyFiniteDiagram) (p : ℝ × ℝ) :
     {s : D.Slot // D.point s = p} ≃ Fin (D.mult p) where
-  toFun s := s.2 ▸ s.1.2
+  toFun s := s.property ▸ s.val.2
   invFun k := ⟨⟨p, k⟩, rfl⟩
   left_inv := fun ⟨⟨q, k⟩, hq⟩ ↦ by subst hq; rfl
   right_inv _ := rfl
@@ -545,14 +551,16 @@ theorem rectCount_le_of_isBottleneckMatched {D₁ D₂ : LocallyFiniteDiagram} {
       ⟨hp, by linarith⟩
   let A := {u : D₁.Slot // (D₁.point u).1 ≤ r ∧ s < (D₁.point u).2}
   let B := {v : D₂.Slot // (D₂.point v).1 ≤ r + δ ∧ s - δ < (D₂.point v).2}
-  let eA : A ≃ Σ p : hfin₁.toFinset, Fin (D₁.mult p.1) :=
-    { toFun := fun u ↦ ⟨⟨u.1.1, hfin₁.mem_toFinset.mpr ⟨Fin.pos u.1.2, u.2.1, u.2.2⟩⟩, u.1.2⟩
-      invFun := fun x ↦ ⟨⟨x.1.1, x.2⟩, (hfin₁.mem_toFinset.mp x.1.2).2⟩
+  let eA : A ≃ Σ p : hfin₁.toFinset, Fin (D₁.mult p.val) :=
+    { toFun := fun u ↦ ⟨⟨u.val.1, hfin₁.mem_toFinset.mpr ⟨Fin.pos u.val.2, u.property.1,
+      u.property.2⟩⟩, u.val.2⟩
+      invFun := fun x ↦ ⟨⟨x.1.val, x.2⟩, (hfin₁.mem_toFinset.mp x.1.property).2⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
-  let eB : B ≃ Σ p : hfin₂.toFinset, Fin (D₂.mult p.1) :=
-    { toFun := fun v ↦ ⟨⟨v.1.1, hfin₂.mem_toFinset.mpr ⟨Fin.pos v.1.2, v.2.1, v.2.2⟩⟩, v.1.2⟩
-      invFun := fun x ↦ ⟨⟨x.1.1, x.2⟩, (hfin₂.mem_toFinset.mp x.1.2).2⟩
+  let eB : B ≃ Σ p : hfin₂.toFinset, Fin (D₂.mult p.val) :=
+    { toFun := fun v ↦ ⟨⟨v.val.1, hfin₂.mem_toFinset.mpr ⟨Fin.pos v.val.2, v.property.1,
+      v.property.2⟩⟩, v.val.2⟩
+      invFun := fun x ↦ ⟨⟨x.1.val, x.2⟩, (hfin₂.mem_toFinset.mp x.1.property).2⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   have hcardA : Nat.card A = D₁.rectCount r s := by
@@ -569,26 +577,26 @@ theorem rectCount_le_of_isBottleneckMatched {D₁ D₂ : LocallyFiniteDiagram} {
     refine Finset.sum_congr rfl fun p hp ↦ ?_
     have hp' := hfin₂.mem_toFinset.mp hp
     rw [ite_eq_left ⟨hp'.2.1, hp'.2.2⟩]
-  have hmap : ∀ u : A, ∃ v : B, m u.1 = some v.1 := by
+  have hmap : ∀ u : A, ∃ v : B, m u.val = some v.val := by
     intro u
-    rcases hmu : m u.1 with _ | v
-    · have hdiag := hleft u.1 hmu
-      rw [dist_diagonalProj, abs_of_pos (sub_pos.mpr (D₁.point_fst_lt_snd u.1))] at hdiag
-      linarith [u.2.1, u.2.2]
-    · have hd := hpair u.1 v hmu
+    rcases hmu : m u.val with _ | v
+    · have hdiag := hleft u.val hmu
+      rw [dist_diagonalProj, abs_of_pos (sub_pos.mpr (D₁.point_fst_lt_snd u.val))] at hdiag
+      linarith [u.property.1, u.property.2]
+    · have hd := hpair u.val v hmu
       rw [Prod.dist_eq, Real.dist_eq, Real.dist_eq] at hd
-      have hd1 : |(D₁.point u.1).1 - (D₂.point v).1| ≤ δ := (le_max_left _ _).trans hd
-      have hd2 : |(D₁.point u.1).2 - (D₂.point v).2| ≤ δ := (le_max_right _ _).trans hd
+      have hd1 : |(D₁.point u.val).1 - (D₂.point v).1| ≤ δ := (le_max_left _ _).trans hd
+      have hd2 : |(D₁.point u.val).2 - (D₂.point v).2| ≤ δ := (le_max_right _ _).trans hd
       rw [abs_le] at hd1 hd2
-      exact ⟨⟨v, by linarith [u.2.1], by linarith [u.2.2]⟩, rfl⟩
+      exact ⟨⟨v, by linarith [u.property.1], by linarith [u.property.2]⟩, rfl⟩
   choose f hf using hmap
   have hinj : Function.Injective f := by
     intro u₁ u₂ heq
     apply Subtype.ext
-    have h1 : m.symm (f u₂).1 = some u₁.1 :=
-      (m.eq_some_iff (a := u₁.1) (b := (f u₂).1)).mpr (by rw [hf u₁, heq])
-    have h2 : m.symm (f u₂).1 = some u₂.1 :=
-      (m.eq_some_iff (a := u₂.1) (b := (f u₂).1)).mpr (hf u₂)
+    have h1 : m.symm (f u₂).val = some u₁.val :=
+      (m.eq_some_iff (a := u₁.val) (b := (f u₂).val)).mpr (by rw [hf u₁, heq])
+    have h2 : m.symm (f u₂).val = some u₂.val :=
+      (m.eq_some_iff (a := u₂.val) (b := (f u₂).val)).mpr (hf u₂)
     exact Option.some.inj (h1.symm.trans h2)
   let instFA : Fintype A := Fintype.ofEquiv _ eA.symm
   let instFB : Fintype B := Fintype.ofEquiv _ eB.symm
@@ -688,7 +696,7 @@ private lemma eq_of_isBottleneckMatched_inv_nat (D₁ D₂ : LocallyFiniteDiagra
       nlinarith
     rcases hm n with ⟨_, m, hpair, hleft, hright⟩
     have hfwd : ∀ s : {s : D₁.Slot // D₁.point s = p},
-        ∃ t : {t : D₂.Slot // D₂.point t = p}, m s.1 = some t.1 := by
+        ∃ t : {t : D₂.Slot // D₂.point t = p}, m s.val = some t.val := by
       rintro ⟨s, hs⟩
       rcases hms : m s with _ | t
       · have hdiag := hleft s hms
@@ -708,7 +716,7 @@ private lemma eq_of_isBottleneckMatched_inv_nat (D₁ D₂ : LocallyFiniteDiagra
           exact not_le_of_gt hd_lt (hr_le_dist (D₂.point t) ht_mem hne)
         exact ⟨⟨t, htp⟩, rfl⟩
     have hbwd : ∀ t : {t : D₂.Slot // D₂.point t = p},
-        ∃ s : {s : D₁.Slot // D₁.point s = p}, m.symm t.1 = some s.1 := by
+        ∃ s : {s : D₁.Slot // D₁.point s = p}, m.symm t.val = some s.val := by
       rintro ⟨t, ht⟩
       rcases hmt : m.symm t with _ | s
       · have hdiag := hright t hmt
@@ -736,9 +744,9 @@ private lemma eq_of_isBottleneckMatched_inv_nat (D₁ D₂ : LocallyFiniteDiagra
         { toFun := f
           invFun := g
           left_inv := fun s ↦ Subtype.ext (Option.some.inj ((hg (f s)).symm.trans
-            ((m.eq_some_iff (a := s.1) (b := (f s).1)).mpr (hf s))))
+            ((m.eq_some_iff (a := s.val) (b := (f s).val)).mpr (hf s))))
           right_inv := fun t ↦ Subtype.ext (Option.some.inj ((hf (g t)).symm.trans
-            ((m.eq_some_iff (a := (g t).1) (b := t.1)).mp (hg t)))) }
+            ((m.eq_some_iff (a := (g t).val) (b := t.val)).mp (hg t)))) }
     simpa only [D₁.card_fiberSlot p, D₂.card_fiberSlot p] using heq
   · have hm₁ : D₁.mult p = 0 := by
       by_contra hne
@@ -764,23 +772,23 @@ theorem isBottleneckMatched_of_tendsto (D₁ D₂ : LocallyFiniteDiagram) {δ : 
     have hfinS₂ := D₂.finite_supp_dist_diagonalProj_gt δ hδ_pos
     let A₁ := {s : D₁.Slot // δ < dist (D₁.point s) (diagonalProj (D₁.point s))}
     let A₂ := {t : D₂.Slot // δ < dist (D₂.point t) (diagonalProj (D₂.point t))}
-    let eA₁ : A₁ ≃ Σ p : hfinS₁.toFinset, Fin (D₁.mult p.1) :=
-      { toFun := fun s ↦ ⟨⟨s.1.1, hfinS₁.mem_toFinset.mpr ⟨Fin.pos s.1.2, s.2⟩⟩, s.1.2⟩
-        invFun := fun x ↦ ⟨⟨x.1.1, x.2⟩, (hfinS₁.mem_toFinset.mp x.1.2).2⟩
+    let eA₁ : A₁ ≃ Σ p : hfinS₁.toFinset, Fin (D₁.mult p.val) :=
+      { toFun := fun s ↦ ⟨⟨s.val.1, hfinS₁.mem_toFinset.mpr ⟨Fin.pos s.val.2, s.property⟩⟩, s.val.2⟩
+        invFun := fun x ↦ ⟨⟨x.1.val, x.2⟩, (hfinS₁.mem_toFinset.mp x.1.property).2⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
-    let eA₂ : A₂ ≃ Σ p : hfinS₂.toFinset, Fin (D₂.mult p.1) :=
-      { toFun := fun t ↦ ⟨⟨t.1.1, hfinS₂.mem_toFinset.mpr ⟨Fin.pos t.1.2, t.2⟩⟩, t.1.2⟩
-        invFun := fun x ↦ ⟨⟨x.1.1, x.2⟩, (hfinS₂.mem_toFinset.mp x.1.2).2⟩
+    let eA₂ : A₂ ≃ Σ p : hfinS₂.toFinset, Fin (D₂.mult p.val) :=
+      { toFun := fun t ↦ ⟨⟨t.val.1, hfinS₂.mem_toFinset.mpr ⟨Fin.pos t.val.2, t.property⟩⟩, t.val.2⟩
+        invFun := fun x ↦ ⟨⟨x.1.val, x.2⟩, (hfinS₂.mem_toFinset.mp x.1.property).2⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     let instFA₁ : Fintype A₁ := Fintype.ofEquiv _ eA₁.symm
     let instFA₂ : Fintype A₂ := Fintype.ofEquiv _ eA₂.symm
     let gaps : Finset ℝ :=
       ((@Finset.univ A₁ instFA₁).image
-          (fun s ↦ dist (D₁.point s.1) (diagonalProj (D₁.point s.1)) - δ)) ∪
+          (fun s ↦ dist (D₁.point s.val) (diagonalProj (D₁.point s.val)) - δ)) ∪
         ((@Finset.univ A₂ instFA₂).image
-          (fun t ↦ dist (D₂.point t.1) (diagonalProj (D₂.point t.1)) - δ)) ∪ {δ}
+          (fun t ↦ dist (D₂.point t.val) (diagonalProj (D₂.point t.val)) - δ)) ∪ {δ}
     have hgaps_ne : gaps.Nonempty := ⟨δ, by simp [gaps]⟩
     let μ : ℝ := gaps.inf' hgaps_ne (fun x ↦ x)
     have hμ_pos : 0 < μ := by
@@ -788,8 +796,8 @@ theorem isBottleneckMatched_of_tendsto (D₁ D₂ : LocallyFiniteDiagram) {δ : 
       intro g hg
       simp only [gaps, Finset.mem_union, Finset.mem_image, Finset.mem_singleton] at hg
       rcases hg with (⟨s, _, rfl⟩ | ⟨t, _, rfl⟩) | rfl
-      · exact sub_pos.mpr s.2
-      · exact sub_pos.mpr t.2
+      · exact sub_pos.mpr s.property
+      · exact sub_pos.mpr t.property
       · exact hδ_pos
     have hμ_le_delta : μ ≤ δ := Finset.inf'_le (fun x ↦ x) (by simp [gaps])
     have hμ₁ : ∀ s : D₁.Slot, δ < dist (D₁.point s) (diagonalProj (D₁.point s)) →
@@ -815,14 +823,14 @@ theorem isBottleneckMatched_of_tendsto (D₁ D₂ : LocallyFiniteDiagram) {δ : 
     have hfinT₂ := D₂.finite_supp_dist_diagonalProj_gt η hη_pos
     let B₁ := {s : D₁.Slot // η < dist (D₁.point s) (diagonalProj (D₁.point s))}
     let B₂ := {t : D₂.Slot // η < dist (D₂.point t) (diagonalProj (D₂.point t))}
-    let eB₁ : B₁ ≃ Σ p : hfinT₁.toFinset, Fin (D₁.mult p.1) :=
-      { toFun := fun s ↦ ⟨⟨s.1.1, hfinT₁.mem_toFinset.mpr ⟨Fin.pos s.1.2, s.2⟩⟩, s.1.2⟩
-        invFun := fun x ↦ ⟨⟨x.1.1, x.2⟩, (hfinT₁.mem_toFinset.mp x.1.2).2⟩
+    let eB₁ : B₁ ≃ Σ p : hfinT₁.toFinset, Fin (D₁.mult p.val) :=
+      { toFun := fun s ↦ ⟨⟨s.val.1, hfinT₁.mem_toFinset.mpr ⟨Fin.pos s.val.2, s.property⟩⟩, s.val.2⟩
+        invFun := fun x ↦ ⟨⟨x.1.val, x.2⟩, (hfinT₁.mem_toFinset.mp x.1.property).2⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
-    let eB₂ : B₂ ≃ Σ p : hfinT₂.toFinset, Fin (D₂.mult p.1) :=
-      { toFun := fun t ↦ ⟨⟨t.1.1, hfinT₂.mem_toFinset.mpr ⟨Fin.pos t.1.2, t.2⟩⟩, t.1.2⟩
-        invFun := fun x ↦ ⟨⟨x.1.1, x.2⟩, (hfinT₂.mem_toFinset.mp x.1.2).2⟩
+    let eB₂ : B₂ ≃ Σ p : hfinT₂.toFinset, Fin (D₂.mult p.val) :=
+      { toFun := fun t ↦ ⟨⟨t.val.1, hfinT₂.mem_toFinset.mpr ⟨Fin.pos t.val.2, t.property⟩⟩, t.val.2⟩
+        invFun := fun x ↦ ⟨⟨x.1.val, x.2⟩, (hfinT₂.mem_toFinset.mp x.1.property).2⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     let instFB₁ : Fintype B₁ := Fintype.ofEquiv _ eB₁.symm
@@ -839,36 +847,36 @@ theorem isBottleneckMatched_of_tendsto (D₁ D₂ : LocallyFiniteDiagram) {δ : 
       nlinarith
     choose m hm_pair hm_left hm_right using fun n ↦ (hm n).2
     let m' : ℕ → B₁ ≃. B₂ := fun k ↦
-      { toFun := fun s ↦ (m (N + k) s.1).bind fun t ↦
+      { toFun := fun s ↦ (m (N + k) s.val).bind fun t ↦
           if ht : η < dist (D₂.point t) (diagonalProj (D₂.point t)) then some ⟨t, ht⟩ else none
-        invFun := fun t ↦ ((m (N + k)).symm t.1).bind fun s ↦
+        invFun := fun t ↦ ((m (N + k)).symm t.val).bind fun s ↦
           if hs : η < dist (D₁.point s) (diagonalProj (D₁.point s)) then some ⟨s, hs⟩ else none
         inv := fun s t ↦ by
           constructor
           · intro hb
-            cases hbm : (m (N + k)).symm t.1 with
+            cases hbm : (m (N + k)).symm t.val with
             | none => rw [hbm] at hb; cases hb
             | some s' =>
               rw [hbm, Option.bind_some] at hb
               split_ifs at hb with hs'
               simp only [Option.some.injEq] at hb
-              have hss' : s' = s.1 := congrArg Subtype.val hb
+              have hss' : s' = s.val := congrArg Subtype.val hb
               rw [hss'] at hbm
-              have hfm : m (N + k) s.1 = some t.1 :=
-                ((m (N + k)).eq_some_iff (a := s.1) (b := t.1)).mp hbm
-              rw [hfm, Option.bind_some, dite_eq_left t.2]
+              have hfm : m (N + k) s.val = some t.val :=
+                ((m (N + k)).eq_some_iff (a := s.val) (b := t.val)).mp hbm
+              rw [hfm, Option.bind_some, dite_eq_left t.property]
           · intro hf
-            cases hfm : m (N + k) s.1 with
+            cases hfm : m (N + k) s.val with
             | none => rw [hfm] at hf; cases hf
             | some t' =>
               rw [hfm, Option.bind_some] at hf
               split_ifs at hf with ht'
               simp only [Option.some.injEq] at hf
-              have htt' : t' = t.1 := congrArg Subtype.val hf
+              have htt' : t' = t.val := congrArg Subtype.val hf
               rw [htt'] at hfm
-              have hbm : (m (N + k)).symm t.1 = some s.1 :=
-                ((m (N + k)).eq_some_iff (a := s.1) (b := t.1)).mpr hfm
-              rw [hbm, Option.bind_some, dite_eq_left s.2] }
+              have hbm : (m (N + k)).symm t.val = some s.val :=
+                ((m (N + k)).eq_some_iff (a := s.val) (b := t.val)).mpr hfm
+              rw [hbm, Option.bind_some, dite_eq_left s.property] }
     obtain ⟨m'₀, hm'₀⟩ := @Finite.exists_infinite_fiber ℕ (B₁ ≃. B₂) inferInstance hfinPE m'
     have hfreq : ∃ᶠ k in Filter.atTop, m' k = m'₀ :=
       Nat.frequently_atTop_iff_infinite.mpr (Set.infinite_coe_iff.mp hm'₀)
@@ -890,8 +898,8 @@ theorem isBottleneckMatched_of_tendsto (D₁ D₂ : LocallyFiniteDiagram) {δ : 
             | some s' =>
               rw [hbm] at hb
               simp only [Option.map_some, Option.some.injEq] at hb
-              have hs' : s'.1 = s := hb
-              have hs : η < dist (D₁.point s) (diagonalProj (D₁.point s)) := hs' ▸ s'.2
+              have hs' : s'.val = s := hb
+              have hs : η < dist (D₁.point s) (diagonalProj (D₁.point s)) := hs' ▸ s'.property
               rw [dite_eq_left hs]
               have hsub : (⟨s, hs⟩ : B₁) = s' := Subtype.ext hs'.symm
               rw [hsub, (m'₀.eq_some_iff (a := s') (b := ⟨t, ht⟩)).mp hbm]
@@ -903,8 +911,8 @@ theorem isBottleneckMatched_of_tendsto (D₁ D₂ : LocallyFiniteDiagram) {δ : 
             | some t' =>
               rw [hfm] at hf
               simp only [Option.map_some, Option.some.injEq] at hf
-              have ht' : t'.1 = t := hf
-              have ht : η < dist (D₂.point t) (diagonalProj (D₂.point t)) := ht' ▸ t'.2
+              have ht' : t'.val = t := hf
+              have ht : η < dist (D₂.point t) (diagonalProj (D₂.point t)) := ht' ▸ t'.property
               rw [dite_eq_left ht]
               have hsub : (⟨t, ht⟩ : B₂) = t' := Subtype.ext ht'.symm
               rw [hsub, (m'₀.eq_some_iff (a := ⟨s, hs⟩) (b := t')).mpr hfm]
@@ -919,7 +927,7 @@ theorem isBottleneckMatched_of_tendsto (D₁ D₂ : LocallyFiniteDiagram) {δ : 
       | some t' =>
         rw [hfm] at hst
         simp only [Option.map_some, Option.some.injEq] at hst
-        have ht' : t'.1 = t := hst
+        have ht' : t'.val = t := hst
         have htend : Filter.Tendsto (fun k : ℕ ↦ δ + 1 / (((N + k : ℕ) : ℝ) + 1))
             Filter.atTop (nhds δ) := by
           rw [tendsto_order]
@@ -1053,18 +1061,18 @@ theorem le_of_not_dvd_mult {D₁ D₂ : LocallyFiniteDiagram} {n : ℕ}
   push Not at hlt
   rcases hm with ⟨_, m, hpair, hleft, hright⟩
   let P := {s : D₁.Slot // D₁.point s = p₀}
-  have hP_fwd : ∀ s : P, ∃ t : D₂.Slot, m s.1 = some t := by
+  have hP_fwd : ∀ s : P, ∃ t : D₂.Slot, m s.val = some t := by
     intro s
-    rcases hms : m s.1 with _ | t
-    · have h1 := hleft s.1 hms
+    rcases hms : m s.val with _ | t
+    · have h1 := hleft s.val hms
       have h2 := hdiag p₀ hp₀
-      rw [s.2] at h1
+      rw [s.property] at h1
       linarith
     · exact ⟨t, rfl⟩
   choose f hf using hP_fwd
   let S : Finset (ℝ × ℝ) := Finset.univ.image (fun s : P ↦ D₂.point (f s))
-  let Q' := Σ q : S, Fin (D₂.mult q.1)
-  have hQ'_fwd : ∀ u : Q', ∃ s : P, m.symm ⟨u.1.1, u.2⟩ = some s.1 := by
+  let Q' := Σ q : S, Fin (D₂.mult q.val)
+  have hQ'_fwd : ∀ u : Q', ∃ s : P, m.symm ⟨u.1.val, u.2⟩ = some s.val := by
     rintro ⟨⟨q, hqS⟩, k⟩
     simp only [S, Finset.mem_image, Finset.mem_univ, true_and] at hqS
     rcases hqS with ⟨s₂, rfl⟩
@@ -1072,31 +1080,32 @@ theorem le_of_not_dvd_mult {D₁ D₂ : LocallyFiniteDiagram} {n : ℕ}
     have ht₀_pt : D₂.point t₀ = D₂.point (f s₂) := rfl
     rcases hmt : m.symm t₀ with _ | s₁
     · have h1 := hright t₀ hmt
-      have h2 := hpair s₂.1 (f s₂) (hf s₂)
+      have h2 := hpair s₂.val (f s₂) (hf s₂)
       have h3 := hdiag p₀ hp₀
       have htri := dist_triangle p₀ (D₂.point (f s₂)) (diagonalProj (D₂.point t₀))
       have hproj := dist_diagonalProj_le_of_mem_diagonal p₀
         (diagonalProj_mem_diagonal (D₂.point t₀))
-      rw [s₂.2] at h2
+      rw [s₂.property] at h2
       rw [ht₀_pt] at h1 htri hproj
       linarith
     · by_cases hs₁_eq : D₁.point s₁ = p₀
       · exact ⟨⟨s₁, hs₁_eq⟩, rfl⟩
       · have h1 := hpair s₁ t₀ ((m.eq_some_iff (a := s₁) (b := t₀)).mp hmt)
-        have h2 := hpair s₂.1 (f s₂) (hf s₂)
+        have h2 := hpair s₂.val (f s₂) (hf s₂)
         have h3 := hsep (D₁.point s₁) (D₁.point_mem_supp s₁) p₀ hp₀ hs₁_eq
         have htri := dist_triangle (D₁.point s₁) (D₂.point t₀) p₀
         rw [ht₀_pt] at h1 htri
-        rw [s₂.2, dist_comm p₀ (D₂.point (f s₂))] at h2
+        rw [s₂.property, dist_comm p₀ (D₂.point (f s₂))] at h2
         linarith
   choose g hg using hQ'_fwd
   have hg_inj : Function.Injective g := by
     intro u₁ u₂ heq
-    have h1 : m (g u₂).1 = some ⟨u₁.1.1, u₁.2⟩ :=
-      (m.eq_some_iff (a := (g u₂).1) (b := ⟨u₁.1.1, u₁.2⟩)).mp (by rw [← heq]; exact hg u₁)
-    have h2 : m (g u₂).1 = some ⟨u₂.1.1, u₂.2⟩ :=
-      (m.eq_some_iff (a := (g u₂).1) (b := ⟨u₂.1.1, u₂.2⟩)).mp (hg u₂)
-    have hslot : (⟨u₁.1.1, u₁.2⟩ : D₂.Slot) = ⟨u₂.1.1, u₂.2⟩ := Option.some.inj (h1.symm.trans h2)
+    have h1 : m (g u₂).val = some ⟨u₁.1.val, u₁.2⟩ :=
+      (m.eq_some_iff (a := (g u₂).val) (b := ⟨u₁.1.val, u₁.2⟩)).mp (by rw [← heq]; exact hg u₁)
+    have h2 : m (g u₂).val = some ⟨u₂.1.val, u₂.2⟩ :=
+      (m.eq_some_iff (a := (g u₂).val) (b := ⟨u₂.1.val, u₂.2⟩)).mp (hg u₂)
+    have hslot : (⟨u₁.1.val, u₁.2⟩ : D₂.Slot) = ⟨u₂.1.val, u₂.2⟩ :=
+      Option.some.inj (h1.symm.trans h2)
     have hq : u₁.1 = u₂.1 := Subtype.ext (congrArg Sigma.fst hslot)
     exact Sigma.ext hq (Sigma.mk.inj_iff.mp hslot).2
   have hg_surj : Function.Surjective g := by
@@ -1105,9 +1114,9 @@ theorem le_of_not_dvd_mult {D₁ D₂ : LocallyFiniteDiagram} {n : ℕ}
       Finset.mem_image.mpr ⟨s, Finset.mem_univ s, rfl⟩
     let u : Q' := ⟨⟨D₂.point (f s), hmem⟩, (f s).2⟩
     refine ⟨u, Subtype.ext ?_⟩
-    have h1 : m.symm ⟨u.1.1, u.2⟩ = some (g u).1 := hg u
-    have h2 : m.symm ⟨u.1.1, u.2⟩ = some s.1 :=
-      (m.eq_some_iff (a := s.1) (b := ⟨u.1.1, u.2⟩)).mpr (hf s)
+    have h1 : m.symm ⟨u.1.val, u.2⟩ = some (g u).val := hg u
+    have h2 : m.symm ⟨u.1.val, u.2⟩ = some s.val :=
+      (m.eq_some_iff (a := s.val) (b := ⟨u.1.val, u.2⟩)).mpr (hf s)
     exact Option.some.inj (h1.symm.trans h2)
   have hcard : Fintype.card Q' = Fintype.card P :=
     Fintype.card_congr (Equiv.ofBijective g ⟨hg_inj, hg_surj⟩)

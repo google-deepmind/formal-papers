@@ -32,6 +32,11 @@ All proofs use standard Lean axioms.
   $G_9(p) = \mathrm{Dih}(C_p) \times \mathrm{Dih}(C_p)$.
 - `Finset.not_exists_isMenonDifferenceSet_iiamsG11_of_mod_four_eq_three`: nonexistence in any
   finite group isomorphic to $G_{11}(p)$ when $p \equiv 3 \pmod{4}$.
+
+## References
+
+* Stephen P. Humphries, Nathan L. Nicholson, *Difference sets disjoint from a subgroup II:
+  groups of order $4p^2$*, arXiv:2103.09892 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

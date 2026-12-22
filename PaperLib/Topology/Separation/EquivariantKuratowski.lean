@@ -90,7 +90,7 @@ theorem exists_clopen_disjoint_connectedComponentIn {X : Type*} [TopologicalSpac
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK
   let y₀ : K := ⟨x₀, hx₀⟩
   let A' : Set K := Subtype.val ⁻¹' A
-  have hA'_closed : IsClosed A' := hA_closed.preimage continuous_subtype_val
+  have hA'_closed : IsClosed A' := hA_closed.preimage continuous_subtypeVal
   have hdisj' : Disjoint (connectedComponent y₀) A' := by
     rw [Set.disjoint_left]
     intro z hz hzA
@@ -99,10 +99,10 @@ theorem exists_clopen_disjoint_connectedComponentIn {X : Type*} [TopologicalSpac
   rw [connectedComponent_eq_iInter_isClopen y₀] at hdisj'
   let ι := {Z : Set K // IsClopen Z ∧ y₀ ∈ Z}
   rcases hA'_closed.isCompact.elim_finite_subfamily_closed
-    (fun i : ι ↦ i.1) (fun i ↦ i.2.1.isClosed) hdisj'.symm with ⟨s, hs⟩
-  let U : Set K := ⋂ i ∈ s, i.1
-  have hU_clopen : IsClopen U := isClopen_biInter_finset fun i _ ↦ i.2.1
-  have hy₀_U : y₀ ∈ U := Set.mem_iInter₂.mpr fun i _ ↦ i.2.2
+    (fun i : ι ↦ i.val) (fun i ↦ i.property.1.isClosed) hdisj'.symm with ⟨s, hs⟩
+  let U : Set K := ⋂ i ∈ s, i.val
+  have hU_clopen : IsClopen U := isClopen_biInter_finset fun i _ ↦ i.property.1
+  have hy₀_U : y₀ ∈ U := Set.mem_iInter₂.mpr fun i _ ↦ i.property.2
   refine ⟨U, hU_clopen, ?_, ?_⟩
   · rw [connectedComponentIn_eq_image hx₀]
     exact Set.image_mono (hU_clopen.connectedComponent_subset hy₀_U)
@@ -118,27 +118,27 @@ private lemma isOpen_preimage_smul_saturation_of_isOpen {G X : Type*} [Group G]
       ((fun p : G × X ↦ p.1 • p.2) '' (Set.univ ×ˢ (Subtype.val '' U))) : Set K) := by
   have heq : (Subtype.val ⁻¹'
       ((fun p : G × X ↦ p.1 • p.2) '' (Set.univ ×ˢ (Subtype.val '' U))) : Set K) =
-      ⋃ g : G, (fun z : K ↦ (⟨g⁻¹ • z.1, hK_inv g⁻¹ z.2⟩ : K)) ⁻¹' U := by
+      ⋃ g : G, (fun z : K ↦ (⟨g⁻¹ • z.val, hK_inv g⁻¹ z.property⟩ : K)) ⁻¹' U := by
     ext z
     simp only [Set.mem_preimage, Set.mem_iUnion, Set.mem_image, Set.mem_prod,
       Set.mem_univ, true_and, Prod.exists]
     constructor
     · rintro ⟨g, _, ⟨w, hwU, rfl⟩, hgy⟩
-      have hw : (⟨g⁻¹ • z.1, hK_inv g⁻¹ z.2⟩ : K) = w := by ext; simp [← hgy]
+      have hw : (⟨g⁻¹ • z.val, hK_inv g⁻¹ z.property⟩ : K) = w := by ext; simp [← hgy]
       exact ⟨g, hw ▸ hwU⟩
     · rintro ⟨g, hgU⟩
-      exact ⟨g, g⁻¹ • z.1, ⟨⟨g⁻¹ • z.1, hK_inv g⁻¹ z.2⟩, hgU, rfl⟩,
-        smul_inv_smul g z.1⟩
+      exact ⟨g, g⁻¹ • z.val, ⟨⟨g⁻¹ • z.val, hK_inv g⁻¹ z.property⟩, hgU, rfl⟩,
+        smul_inv_smul g z.val⟩
   rw [heq]
   exact isOpen_iUnion fun g ↦ hU_open.preimage <|
-    Continuous.subtype_mk ((continuous_const_smul g⁻¹).comp continuous_subtype_val) _
+    Continuous.subtype_mk ((continuous_const_smul g⁻¹).comp continuous_subtypeVal) _
 
 private lemma isCompact_sdiff_of_isOpen_preimage {X : Type*} [TopologicalSpace X]
     {K K₁ : Set X} (hK : IsCompact K) (hK₁_open : IsOpen (Subtype.val ⁻¹' K₁ : Set K)) :
     IsCompact (K \ K₁) := by
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK
   have h_eq : K \ K₁ = Subtype.val '' (Subtype.val ⁻¹' K₁ : Set K)ᶜ := by ext; simp
-  exact h_eq ▸ hK₁_open.isClosed_compl.isCompact.image continuous_subtype_val
+  exact h_eq ▸ hK₁_open.isClosed_compl.isCompact.image continuous_subtypeVal
 
 /-- Equivariant Kuratowski compact partition: if $G$ is a compact topological group acting
 continuously on a Hausdorff ($T_2$) space $X$, $K \subseteq X$ is compact and $G$-invariant,
@@ -160,12 +160,12 @@ theorem exists_invariant_compact_partition_disjoint_connectedComponentIn
   rcases exists_clopen_disjoint_connectedComponentIn hK hA_closed hx₀ hdisj with
     ⟨U, hU_clopen, hC_sub, hU_disj⟩
   let W₀ : Set X := Subtype.val '' U
-  have hW₀_compact : IsCompact W₀ := hU_clopen.isClosed.isCompact.image continuous_subtype_val
+  have hW₀_compact : IsCompact W₀ := hU_clopen.isClosed.isCompact.image continuous_subtypeVal
   let K₁ : Set X := (fun p : G × X ↦ p.1 • p.2) '' (Set.univ ×ˢ W₀)
   let K₂ : Set X := K \ K₁
   have hK₁_sub : K₁ ⊆ K := by
     rintro _ ⟨⟨g, _⟩, ⟨_, z, _, rfl⟩, rfl⟩
-    exact hK_inv g z.2
+    exact hK_inv g z.property
   have hK₁_inv : PaperLib.MulAction.IsInvariantSet G K₁ := by
     rintro g _ ⟨⟨h, y⟩, ⟨_, hyW⟩, rfl⟩
     exact ⟨⟨g * h, y⟩, ⟨trivial, hyW⟩, mul_smul g h y⟩
@@ -224,9 +224,9 @@ theorem exists_invariant_compact_partition_of_no_connecting_component
       IsCompact K₁x ∧ IsCompact K₂x ∧
       PaperLib.MulAction.IsInvariantSet G K₁x ∧ PaperLib.MulAction.IsInvariantSet G K₂x ∧
       Disjoint K₁x K₂x ∧ K₁x ∪ K₂x = K ∧
-      connectedComponentIn K x.1 ⊆ K₁x ∧ A₁ ⊆ K₂x :=
+      connectedComponentIn K x.val ⊆ K₁x ∧ A₁ ⊆ K₂x :=
     fun x ↦ exists_invariant_compact_partition_disjoint_connectedComponentIn hK hK_inv
-      hA₁_sub hA₁_closed hA₁_inv (hA₀_sub x.2) (hno_conn x.1 x.2)
+      hA₁_sub hA₁_closed hA₁_inv (hA₀_sub x.property) (hno_conn x.val x.property)
   choose K₁f K₂f hK₁_comp hK₂_comp hK₁_inv _ hdisj hunion hC_sub hA₁_K₂ using hpoint
   let Uf : A₀ → Set X := fun x ↦ (K₂f x)ᶜ
   have hUf_open : ∀ x : A₀, IsOpen (Uf x) := fun x ↦ (hK₂_comp x).isClosed.isOpen_compl
@@ -450,7 +450,7 @@ lemma invariantUrysohn_empty_right {X : Type*} [PseudoMetricSpace X] (K₀ : Set
 every point $x \in X$. -/
 lemma invariantUrysohn_empty_left {X : Type*} [PseudoMetricSpace X] {K₁ : Set X}
     (hK₁ : K₁.Nonempty) (x : X) : invariantUrysohn ∅ K₁ x = 0 := by
-  classical simp [invariantUrysohn_def, Set.nonempty_iff_ne_empty.mp hK₁]
+  classical simp [invariantUrysohn_def, Set.ne_empty_iff_nonempty.mpr hK₁]
 
 /-- For nonempty disjoint closed subsets $K_0, K_1 \subseteq X$ of a pseudo-metric space $X$, the
 sum of infimal distances $\mathrm{dist}(x, K_0) + \mathrm{dist}(x, K_1)$ is strictly positive at
@@ -478,11 +478,11 @@ lemma invariantUrysohn_eq_one_of_mem {X : Type*} [PseudoMetricSpace X]
   rw [invariantUrysohn_def]
   split_ifs with h₁ h₀
   · rfl
-  · exact False.elim (Set.nonempty_iff_ne_empty.mp ⟨x, hx⟩ h₀)
+  · exact False.elim (Set.ne_empty_iff_nonempty.mpr ⟨x, hx⟩ h₀)
   · have hd₀ : infDist x K₀ = 0 := infDist_zero_of_mem hx
     have hpos : 0 < infDist x K₀ + infDist x K₁ :=
       infDist_add_infDist_pos_of_disjoint hK₀ hK₁ ⟨x, hx⟩
-        (Set.nonempty_iff_ne_empty.mpr h₁) hdisj x
+        (Set.ne_empty_iff_nonempty.mp h₁) hdisj x
     rw [hd₀, zero_add] at hpos ⊢
     exact div_self (ne_of_gt hpos)
 
@@ -493,7 +493,7 @@ lemma invariantUrysohn_eq_zero_of_mem {X : Type*} [PseudoMetricSpace X]
   classical
   rw [invariantUrysohn_def]
   split_ifs with h₁
-  · exact False.elim (Set.nonempty_iff_ne_empty.mp ⟨x, hx⟩ h₁)
+  · exact False.elim (Set.ne_empty_iff_nonempty.mpr ⟨x, hx⟩ h₁)
   · rfl
   · rw [infDist_zero_of_mem hx, zero_div]
 
@@ -537,10 +537,10 @@ lemma invariantUrysohn_pos_of_notMem_right {X : Type*} [PseudoMetricSpace X]
   rw [invariantUrysohn_def]
   split_ifs with h₁ h₀
   · exact zero_lt_one
-  · have hK₁_ne : K₁.Nonempty := Set.nonempty_iff_ne_empty.mpr h₁
-    exact False.elim (Set.nonempty_iff_ne_empty.mp (hK₀_ne hK₁_ne) h₀)
+  · have hK₁_ne : K₁.Nonempty := Set.ne_empty_iff_nonempty.mp h₁
+    exact False.elim (Set.ne_empty_iff_nonempty.mpr (hK₀_ne hK₁_ne) h₀)
   · have hpos₁ : 0 < infDist x K₁ :=
-      (hK₁.notMem_iff_infDist_pos (Set.nonempty_iff_ne_empty.mpr h₁)).mp hx
+      (hK₁.notMem_iff_infDist_pos (Set.ne_empty_iff_nonempty.mp h₁)).mp hx
     have h0 : 0 ≤ infDist x K₀ := infDist_nonneg
     exact div_pos hpos₁ (by linarith)
 
@@ -552,8 +552,8 @@ lemma invariantUrysohn_lt_one_of_notMem_left {X : Type*} [PseudoMetricSpace X]
     {x : X} (hx : x ∉ K₀) :
     invariantUrysohn K₀ K₁ x < 1 := by
   classical
-  have h₁ : K₁ ≠ ∅ := Set.nonempty_iff_ne_empty.mp hK₁_ne
-  have h₀ : K₀ ≠ ∅ := Set.nonempty_iff_ne_empty.mp hK₀_ne
+  have h₁ : K₁ ≠ ∅ := Set.ne_empty_iff_nonempty.mpr hK₁_ne
+  have h₀ : K₀ ≠ ∅ := Set.ne_empty_iff_nonempty.mpr hK₀_ne
   simp only [invariantUrysohn_def, h₁, h₀, ↓reduceIte]
   have hpos₀ : 0 < infDist x K₀ := (hK₀.notMem_iff_infDist_pos hK₀_ne).mp hx
   have hden : 0 < infDist x K₀ + infDist x K₁ :=
@@ -577,7 +577,7 @@ lemma continuous_invariantUrysohn {X : Type*} [PseudoMetricSpace X] {K₀ K₁ :
   · refine Continuous.div (continuous_infDist_pt K₁)
       ((continuous_infDist_pt K₀).add (continuous_infDist_pt K₁)) fun x ↦
       ne_of_gt (infDist_add_infDist_pos_of_disjoint hK₀ hK₁
-        (Set.nonempty_iff_ne_empty.mpr h₀) (Set.nonempty_iff_ne_empty.mpr h₁) hdisj x)
+        (Set.ne_empty_iff_nonempty.mp h₀) (Set.ne_empty_iff_nonempty.mp h₁) hdisj x)
 
 /-- If a group $G$ acts by isometries on a pseudo-metric space $X$ and $K_0, K_1 \subseteq X$ are
 $G$-invariant subsets, then `Metric.invariantUrysohn` is $G$-invariant. -/
@@ -727,8 +727,8 @@ lemma OrbitType.mk_le_mk_iff {G : Type*} [Group G] {H K : Subgroup G} :
 /-- Subconjugacy equips `MulAction.OrbitType G` with a canonical preorder structure. -/
 instance instPreorderOrbitType (G : Type*) [Group G] : Preorder (OrbitType G) where
   __ := instLEOrbitType G
-  le_refl o := Quotient.inductionOn' o fun _ ↦ OrbitType.mk_le_mk_iff.mpr ⟨(1 : G), by simp⟩
-  le_trans o₁ o₂ o₃ := Quotient.inductionOn₃' o₁ o₂ o₃ fun _ _ _ h₁ h₂ ↦ by
+  le_refl o := Quotient.inductionOn o fun _ ↦ OrbitType.mk_le_mk_iff.mpr ⟨(1 : G), by simp⟩
+  le_trans o₁ o₂ o₃ := Quotient.inductionOn₃ o₁ o₂ o₃ fun _ _ _ h₁ h₂ ↦ by
     rcases OrbitType.mk_le_mk_iff.mp h₁ with ⟨g₁, hg₁⟩
     rcases OrbitType.mk_le_mk_iff.mp h₂ with ⟨g₂, hg₂⟩
     refine OrbitType.mk_le_mk_iff.mpr ⟨g₂ * g₁, ?_⟩
@@ -739,7 +739,7 @@ instance instPreorderOrbitType (G : Type*) [Group G] : Preorder (OrbitType G) wh
 `MulAction.OrbitType G`. -/
 instance instOrderBotOrbitType (G : Type*) [Group G] : OrderBot (OrbitType G) where
   bot := OrbitType.mk ⊥
-  bot_le o := Quotient.inductionOn' o fun _ ↦ OrbitType.mk_le_mk_iff.mpr ⟨(1 : G), by simp⟩
+  bot_le o := Quotient.inductionOn o fun _ ↦ OrbitType.mk_le_mk_iff.mpr ⟨(1 : G), by simp⟩
 
 /-- Definitional unfolding of the bottom element `⊥` in `MulAction.OrbitType G`. -/
 lemma OrbitType.bot_def {G : Type*} [Group G] : (⊥ : OrbitType G) = OrbitType.mk ⊥ := rfl
@@ -747,7 +747,7 @@ lemma OrbitType.bot_def {G : Type*} [Group G] : (⊥ : OrbitType G) = OrbitType.
 /-- The conjugacy class $(G)$ of the whole group is the top element of `MulAction.OrbitType G`. -/
 instance instOrderTopOrbitType (G : Type*) [Group G] : OrderTop (OrbitType G) where
   top := OrbitType.mk ⊤
-  le_top o := Quotient.inductionOn' o fun _ ↦ OrbitType.mk_le_mk_iff.mpr ⟨(1 : G), le_top⟩
+  le_top o := Quotient.inductionOn o fun _ ↦ OrbitType.mk_le_mk_iff.mpr ⟨(1 : G), le_top⟩
 
 /-- Definitional unfolding of the top element `⊤` in `MulAction.OrbitType G`. -/
 lemma OrbitType.top_def {G : Type*} [Group G] : (⊤ : OrbitType G) = OrbitType.mk ⊤ := rfl
@@ -757,7 +757,7 @@ defines a partial order. -/
 instance instPartialOrderOrbitType (G : Type*) [Group G] [Finite G] :
     PartialOrder (OrbitType G) where
   __ := instPreorderOrbitType G
-  le_antisymm o₁ o₂ := Quotient.inductionOn₂' o₁ o₂ fun H K h₁ h₂ ↦ by
+  le_antisymm o₁ o₂ := Quotient.inductionOn₂ o₁ o₂ fun H K h₁ h₂ ↦ by
     rcases OrbitType.mk_le_mk_iff.mp h₁ with ⟨g₁, hg₁⟩
     rcases OrbitType.mk_le_mk_iff.mp h₂ with ⟨g₂, hg₂⟩
     refine OrbitType.mk_eq_mk_iff.mpr ⟨g₁, ?_⟩

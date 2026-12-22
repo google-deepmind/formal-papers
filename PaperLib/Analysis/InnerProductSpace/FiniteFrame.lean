@@ -2,7 +2,13 @@ module
 
 public import PaperLib.Analysis.InnerProductSpace.PositivePerturbation
 public import PaperLib.Analysis.SeipSamplingInterpolation.HilbertFrame
-public import TauCeti.Analysis.InnerProductSpace.Frame
+public import TauCeti.Analysis.InnerProductSpace.Frame.Basic
+public import TauCeti.Analysis.InnerProductSpace.Frame.Examples
+public import TauCeti.Analysis.InnerProductSpace.Frame.Function
+public import TauCeti.Analysis.InnerProductSpace.Frame.Map
+public import TauCeti.Analysis.InnerProductSpace.Frame.Multiplicity
+public import TauCeti.Analysis.InnerProductSpace.Frame.RankBound
+public import TauCeti.Analysis.InnerProductSpace.Frame.Restriction
 
 import PaperLib.Analysis.InnerProductSpace.BlockOperator
 
@@ -107,6 +113,11 @@ synthesis-row Euclidean geometry, and the Casazza--Kutyniok closest Parseval fra
   `FiniteFrame.exists_mixed_sum_ne_self_scaledFrameFinTwo`,
   `FiniteFrame.frameDist_scaledFrameFinTwo_ne_invSqrt_sum`,
   `FiniteFrame.not_isFrame_rankOneFrameFinTwo`.
+
+## References
+
+* Matthew Fickus, Dustin G. Mixon, *Optimal frames and Newton's method*, arXiv:1202.0757 (2012)
+  (source licensed under CC-PDDC).
 -/
 
 @[expose] public section

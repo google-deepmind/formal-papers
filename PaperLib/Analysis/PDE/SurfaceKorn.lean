@@ -30,6 +30,11 @@ The proof combines Peetre's compact-error estimate
 ## Main declarations
 
 * `ParametricSurface.riemannianKorn_H10`.
+
+## References
+
+* Trung Hieu Giang, *Existence and uniqueness results for a nonlinear Budiansky-Sanders shell
+  model*, arXiv:2411.17405 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -139,7 +144,7 @@ private lemma riemannianKorn_ker_eq_bot (hb : IsBounded (Ω : Set ℝ²))
       ContDiffOn ℝ 1 (fun p ↦ christoffelSecond θ p j 0 1 + christoffelSecond θ p j 1 0) V :=
     fun j ↦ (contDiffOn_christoffelSecond_of_contDiffOn hV hθ hnc j 0 1).add
       (contDiffOn_christoffelSecond_of_contDiffOn hV hθ hnc j 1 0)
-  let u2 : Fin (2 + 0) → W1p0 volume Ω 2 := fun j ↦ v ⟨j.1, j.2⟩
+  let u2 : Fin (2 + 0) → W1p0 volume Ω 2 := fun j ↦ v ⟨j.val, j.isLt⟩
   have h00' : w1pPartialDerivL 0 (u2 0 : W1p volume Ω 2) =
       ∑ j : Fin (2 + 0),
         continuousOnClosureMulL hb ((hA₀_cd j).continuousOn.mono hclV)
@@ -169,7 +174,7 @@ private lemma riemannianKorn_ker_eq_bot (hb : IsBounded (Ω : Set ℝ²))
     (fun j p ↦ christoffelSecond θ p j 0 1 + christoffelSecond θ p j 1 0) hC_cd
     D0 (fun _ k _ ↦ Fin.elim0 k) le_rfl (fun _ k _ ↦ Fin.elim0 k)
     u2 h00' h11' h01' (fun _ k ↦ Fin.elim0 k)
-  exact PiLp.ext fun j ↦ congrFun h0 ⟨j.1, j.2⟩
+  exact PiLp.ext fun j ↦ congrFun h0 ⟨j.val, j.isLt⟩
 
 private lemma module_half_sub_add {M : Type*} [AddCommGroup M] [Module ℝ M]
     (d1 d2 s1 s2 : M) :

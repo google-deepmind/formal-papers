@@ -29,6 +29,11 @@ jointly dissociated $L^2$ real arrays `X : ℕ × ℕ → Ω → ℝ` under non-
   limit theorem `(S n - E[S n]) / √Var[S n; P] → gaussianReal 0 1` in distribution.
 
 All theorems are proved under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
+
+## References
+
+* Daniel Gaigall, Stefan Weber, *Jointly Exchangeable Collective Risk Models: Interaction,
+  Structure, and Limit Theorems*, arXiv:2504.06287 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

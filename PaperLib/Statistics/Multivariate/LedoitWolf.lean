@@ -6,7 +6,14 @@ import TauCeti.Analysis.Matrix.Frobenius
 /-! # Ledoit–Wolf Linear Covariance Shrinkage and Non-Asymptotic Risk Bounds
 Population geometry, oracle risk minimization, plug-in estimation, positive definiteness, and
 non-asymptotic finite-sample risk bounds (Ledoit and Wolf, *J. Multivariate Anal.* 88(2), 2004,
-365–411), corresponding to `\label{sec:mv-ledoit-wolf}`. -/
+365–411), corresponding to.
+
+## References
+
+* Charlie Cowen-Breen, Alekh Agarwal, Stephen Bates, William W. Cohen, Jacob Eisenstein, et al.,
+  *Multiple-Prediction-Powered Inference*, arXiv:2603.27414 (2026) (source licensed under CC BY
+  4.0).
+-/
 public section
 noncomputable section
 open MeasureTheory ProbabilityTheory TauCeti WithLp

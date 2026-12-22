@@ -13,13 +13,18 @@ This module defines the triangulated-disk induction invariant `DiskInv`, the sub
 combinator `DiskInv.combine`, tail bag compression `compressTail`, small-arc stepping
 (`DiskInv.stepLt`), and the bridge `exists_strongProd_of_diskInv` turning a `DiskInv` on the
 initial disk `diskInit` into a strong-product embedding into `(H ⊠ pathGraph n) ⊠ K_c`.
+
+## References
+
+* Sergey Pupyrev, *A Gap in the 42-Queue Layout Algorithm for Planar Graphs*, arXiv:2608.05508
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
 
 namespace PaperLib.ProductStructure
 
-open SimpleGraph Equiv Equiv.Perm
+open _root_.SimpleGraph Equiv Equiv.Perm
 
 universe u
 
@@ -1082,9 +1087,9 @@ lemma hitBdy_mem_bdyVerts {M : PlanarMap T} (hconn : T.Connected) (root : V)
 
 lemma mem_bag_of_bdyColor_val {M : PlanarMap T} {D : Disk M} (AD : ArcDecomp D)
     {x : V} (hx : x ∈ bdyVerts M D.faces) {k : ℕ} (hk : k < AD.arcs.length)
-    (hcol : (AD.bdyColor x).1 = k) : x ∈ AD.bags[k]'(AD.len_eq ▸ hk) := by
+    (hcol : (AD.bdyColor x).val = k) : x ∈ AD.bags[k]'(AD.len_eq ▸ hk) := by
   obtain ⟨i, hi, hxi⟩ := AD.exists_bag_of_mem_bdyVerts hx
-  have heq : (AD.bdyColor x).1 = i := congrArg Fin.val (AD.bdyColor_eq_of_mem_bag hx hi hxi)
+  have heq : (AD.bdyColor x).val = i := congrArg Fin.val (AD.bdyColor_eq_of_mem_bag hx hi hxi)
   have hik : i = k := by omega
   subst hik; exact hxi
 
@@ -1092,15 +1097,15 @@ lemma mem_rot_bag_of_bdyColor_eq {M : PlanarMap T} {D : Disk M} (AD : ArcDecomp 
     {m : ℕ} (hm : AD.arcs.length = m) {x : V} (hx : x ∈ bdyVerts M D.faces)
     (r : Fin m) {k : ℕ} (hk : k < m)
     (hcol : Fin.cast hm (AD.bdyColor x) = r + ⟨k, hk⟩) :
-    x ∈ (AD.rotate r.1).bags[k]'
-      ((AD.rotate r.1).len_eq ▸ (AD.rotate_size r.1).symm ▸ hm.symm ▸ hk) := by
-  rw [AD.rotate_bags_getElem r.1 k]
-  have hcolv : (AD.bdyColor x).1 = (k + r.1) % AD.bags.length := by
+    x ∈ (AD.rotate r.val).bags[k]'
+      ((AD.rotate r.val).len_eq ▸ (AD.rotate_size r.val).symm ▸ hm.symm ▸ hk) := by
+  rw [AD.rotate_bags_getElem r.val k]
+  have hcolv : (AD.bdyColor x).val = (k + r.val) % AD.bags.length := by
     have h1 := congrArg Fin.val hcol
     simp only [Fin.val_cast, Fin.val_add] at h1
     have hlen : AD.bags.length = m := AD.len_eq.symm.trans hm
     rw [hlen, h1, Nat.add_comm]
-  have hlt : (k + r.1) % AD.bags.length < AD.arcs.length := by
+  have hlt : (k + r.val) % AD.bags.length < AD.arcs.length := by
     rw [AD.len_eq]; exact Nat.mod_lt _ (AD.len_eq ▸ AD.size_pos)
   exact mem_bag_of_bdyColor_val AD hx hlt hcolv
 

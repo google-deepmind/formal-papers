@@ -86,7 +86,7 @@ lemma archimedeanChar_mul (t : ℂ) (k : ℤ) {z w : ℂ} (hz : z ≠ 0) (hw : w
   have hzw : z * w ≠ 0 := mul_ne_zero hz hw
   rw [archimedeanChar_of_ne_zero t k hzw, archimedeanChar_of_ne_zero t k hz,
     archimedeanChar_of_ne_zero t k hw, norm_mul, mul_pow, ofReal_mul,
-    mul_cpow_ofReal_nonneg (sq_nonneg _) (sq_nonneg _), ofReal_mul, mul_div_mul_comm,
+    ofReal_mul_cpow (sq_nonneg _), ofReal_mul, mul_div_mul_comm,
     mul_zpow]
   ring
 

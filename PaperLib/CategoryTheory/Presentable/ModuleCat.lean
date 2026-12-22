@@ -6,8 +6,10 @@ public import PaperLib.RingTheory.Flat.PureInjective
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.CategoryTheory.ObjectProperty.IsClosedUnderCardinalFilteredColimits
 public import Mathlib.CategoryTheory.Presentable.Comma
+public import TauCeti.Algebra.Category.ModuleCat.FinitePresentation.Presentable
 public import TauCeti.Algebra.Category.ModuleCat.Flat.FilteredFree
 
+import Mathlib.Algebra.Category.ModuleCat.FilteredColimits
 import Mathlib.CategoryTheory.Presentable.StrongGenerator
 import Mathlib.Data.Rat.Encodable
 
@@ -51,7 +53,6 @@ and module epimorphisms (building on `ModuleCat.instIsLocallyFinitelyPresentable
   `κ`-presentability and local presentability of `ModuleCat.{u} R`.
 - `ModuleCat.isCardinalPresentable_finsupp`,
   `ModuleCat.isCardinalPresentable_iff_moduleIsCardinalPresentable`,
-  `ModuleCat.isFinitelyPresentable_iff_finitePresentation`,
   `ModuleCat.isCardinalPresentable_iff_isCardinalGenerated_of_card_lt`,
   `ModuleCat.isCardinalPresentable_iff_card_lt`: exact algebraic and cardinality characterizations
   of `κ`-presentable objects in `ModuleCat.{u} R`.
@@ -75,6 +76,11 @@ and module epimorphisms (building on `ModuleCat.instIsLocallyFinitelyPresentable
   `ModuleCat.EpiArrow.isFinitelyPresentable_id_int`,
   `ModuleCat.EpiArrow.not_isFinitelyPresentable_id_rat`,
   `ModuleCat.EpiArrow.isCardinalPresentable_id_rat_aleph_one`: concrete `[Nontrivial]` witnesses.
+
+## References
+
+* Leonid Positselski, *The categories of corings and coalgebras over a ring are locally
+  countably presentable*, arXiv:2401.02928 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -299,20 +305,20 @@ private theorem isCardinalFiltered_submodules_lt
     [Fact κ.IsRegular] :
     IsCardinalFiltered { S : Submodule R N // S ≤ L ∧ S.spanRank < κ } κ := by
   refine isCardinalFiltered_preorder _ κ fun K s hK ↦ ?_
-  let S : Submodule R N := ⨆ k : K, (s k).1
-  have hSL : S ≤ L := iSup_le fun k ↦ (s k).2.1
-  have hcard : ∀ k : K, #((s k).1.generators) < κ := fun k ↦ by
+  let S : Submodule R N := ⨆ k : K, (s k).val
+  have hSL : S ≤ L := iSup_le fun k ↦ (s k).property.1
+  have hcard : ∀ k : K, #((s k).val.generators) < κ := fun k ↦ by
     rw [Submodule.generators_card]
-    exact (s k).2.2
-  have hU : #(⋃ k : K, (s k).1.generators) < κ :=
+    exact (s k).property.2
+  have hU : #(⋃ k : K, (s k).val.generators) < κ :=
     (Cardinal.card_iUnion_lt_iff_forall_of_isRegular Fact.out hK).mpr hcard
-  have hspan : Submodule.span R (⋃ k : K, (s k).1.generators) = S := by
+  have hspan : Submodule.span R (⋃ k : K, (s k).val.generators) = S := by
     rw [Submodule.span_iUnion]
     refine iSup_congr fun k ↦ Submodule.span_generators _
   have hrank : S.spanRank < κ := by
     rw [← hspan]
     exact (Submodule.spanRank_span_le_card _).trans_lt hU
-  exact ⟨⟨S, hSL, hrank⟩, fun k ↦ le_iSup (fun k ↦ (s k).1) k⟩
+  exact ⟨⟨S, hSL, hrank⟩, fun k ↦ le_iSup (fun k ↦ (s k).val) k⟩
 
 private theorem isCardinalGenerated_of_isCardinalPresentable
     {M : ModuleCat.{u} R} {κ : Cardinal.{u}} [Fact κ.IsRegular]
@@ -322,12 +328,12 @@ private theorem isCardinalGenerated_of_isCardinalPresentable
   have _ : IsCardinalFiltered P κ := isCardinalFiltered_submodules_lt M ⊤ κ
   have _ : IsFiltered P := isFiltered_of_isCardinalFiltered P κ
   let D : P ⥤ ModuleCat.{u} R :=
-    { obj S := ModuleCat.of R S.1
+    { obj S := ModuleCat.of R S.val
       map h := ModuleCat.ofHom (Submodule.inclusion (leOfHom h)) }
   let c : Cocone D :=
     { pt := M
       ι :=
-        { app S := ModuleCat.ofHom S.1.subtype
+        { app S := ModuleCat.ofHom S.val.subtype
           naturality _ _ _ := by
             apply ModuleCat.hom_ext
             apply LinearMap.ext
@@ -336,21 +342,21 @@ private theorem isCardinalGenerated_of_isCardinalPresentable
   have hc : IsColimit c := by
     refine isColimitOfReflects (forget (ModuleCat.{u} R)) ?_
     refine Types.FilteredColimit.isColimitOf' _ _ (fun (m : M) ↦ ?_)
-      (fun S (x y : S.1) hxy ↦ ?_)
+      (fun S (x y : S.val) hxy ↦ ?_)
     · have hrank : (Submodule.span R {m}).spanRank < κ := by
         refine (Submodule.spanRank_span_le_card {m}).trans_lt ?_
         simpa using Cardinal.one_lt_aleph0.trans_le (Fact.out : κ.IsRegular).aleph0_le
       exact ⟨⟨Submodule.span R {m}, le_top, hrank⟩, ⟨m, Submodule.subset_span rfl⟩, rfl⟩
     · exact ⟨S, 𝟙 S, Subtype.ext hxy⟩
   obtain ⟨S₀, r, hr⟩ := IsCardinalPresentable.exists_hom_of_isColimit κ hc (𝟙 M)
-  have htop : S₀.1 = ⊤ := by
+  have htop : S₀.val = ⊤ := by
     rw [eq_top_iff]
     intro m _
     have hm : (r m : M) = m := congrArg (fun φ : M ⟶ M ↦ φ m) hr
     rw [← hm]
-    exact (r m).2
+    exact (r m).property
   rw [Module.isCardinalGenerated_iff_spanRank_lt, ← htop]
-  exact S₀.2.2
+  exact S₀.property.2
 
 private theorem moduleIsCardinalPresentable_of_isCardinalPresentable
     {M : ModuleCat.{u} R} {κ : Cardinal.{u}} [Fact κ.IsRegular]
@@ -365,7 +371,7 @@ private theorem moduleIsCardinalPresentable_of_isCardinalPresentable
   have _ : IsCardinalFiltered Q κ := isCardinalFiltered_submodules_lt (I →₀ R) (LinearMap.ker f) κ
   have _ : IsFiltered Q := isFiltered_of_isCardinalFiltered Q κ
   let E : Q ⥤ ModuleCat.{u} R :=
-    { obj L := ModuleCat.of R ((I →₀ R) ⧸ L.1)
+    { obj L := ModuleCat.of R ((I →₀ R) ⧸ L.val)
       map h := ModuleCat.ofHom (Submodule.factor (leOfHom h))
       map_id L := by
         apply ModuleCat.hom_ext
@@ -380,7 +386,7 @@ private theorem moduleIsCardinalPresentable_of_isCardinalPresentable
   let cQ : Cocone E :=
     { pt := M
       ι :=
-        { app L := ModuleCat.ofHom (L.1.liftQ f L.2.1)
+        { app L := ModuleCat.ofHom (L.val.liftQ f L.property.1)
           naturality _ _ _ := by
             apply ModuleCat.hom_ext
             apply Submodule.quot_hom_ext
@@ -389,7 +395,7 @@ private theorem moduleIsCardinalPresentable_of_isCardinalPresentable
   have hcQ : IsColimit cQ := by
     refine isColimitOfReflects (forget (ModuleCat.{u} R)) ?_
     refine Types.FilteredColimit.isColimitOf' _ _ (fun (m : M) ↦ ?_)
-      (fun L (a b : (I →₀ R) ⧸ L.1) hab ↦ ?_)
+      (fun L (a b : (I →₀ R) ⧸ L.val) hab ↦ ?_)
     · obtain ⟨x, rfl⟩ := hf m
       have hbot : (⊥ : Submodule R (I →₀ R)).spanRank < κ := by
         rw [Submodule.spanRank_eq_zero_iff_eq_bot.mpr rfl]
@@ -400,23 +406,23 @@ private theorem moduleIsCardinalPresentable_of_isCardinalPresentable
       have hker : x - y ∈ LinearMap.ker f := by
         rw [LinearMap.mem_ker, map_sub, sub_eq_zero]
         exact hab
-      let L' : Submodule R (I →₀ R) := L.1 ⊔ Submodule.span R {x - y}
+      let L' : Submodule R (I →₀ R) := L.val ⊔ Submodule.span R {x - y}
       have hL'ker : L' ≤ LinearMap.ker f :=
-        sup_le L.2.1 (Submodule.span_le.mpr (Set.singleton_subset_iff.mpr hker))
+        sup_le L.property.1 (Submodule.span_le.mpr (Set.singleton_subset_iff.mpr hker))
       have hL'rank : L'.spanRank < κ := by
         have h1 : (Submodule.span R {x - y}).spanRank < κ := by
           refine (Submodule.spanRank_span_le_card {x - y}).trans_lt ?_
           simpa using Cardinal.one_lt_aleph0.trans_le (Fact.out : κ.IsRegular).aleph0_le
         exact Submodule.spanRank_sup_le_sum_spanRank.trans_lt
-          (Cardinal.add_lt_of_lt (Fact.out : κ.IsRegular).aleph0_le L.2.2 h1)
-      refine ⟨⟨L', hL'ker, hL'rank⟩, homOfLE (le_sup_left : L.1 ≤ L'), ?_⟩
+          (Cardinal.add_lt_of_lt (Fact.out : κ.IsRegular).aleph0_le L.property.2 h1)
+      refine ⟨⟨L', hL'ker, hL'rank⟩, homOfLE (le_sup_left : L.val ≤ L'), ?_⟩
       change (Submodule.Quotient.mk x : (I →₀ R) ⧸ L') = Submodule.Quotient.mk y
       rw [Submodule.Quotient.eq]
       exact Submodule.mem_sup_right (Submodule.subset_span (Set.mem_singleton _))
   obtain ⟨L₀, s, hs⟩ := IsCardinalPresentable.exists_hom_of_isColimit κ hcQ (𝟙 M)
   have _ : IsCardinalPresentable.{u} (ModuleCat.of R (I →₀ R)) κ :=
     isCardinalPresentable_finsupp κ hI
-  have heq : ModuleCat.ofHom L₀.1.mkQ ≫ cQ.ι.app L₀ =
+  have heq : ModuleCat.ofHom L₀.val.mkQ ≫ cQ.ι.app L₀ =
       (ModuleCat.ofHom f ≫ s) ≫ cQ.ι.app L₀ := by
     rw [Category.assoc, hs, Category.comp_id]
     apply ModuleCat.hom_ext
@@ -424,18 +430,18 @@ private theorem moduleIsCardinalPresentable_of_isCardinalPresentable
     intro x
     rfl
   obtain ⟨L₁, φ, hφ⟩ := IsCardinalPresentable.exists_eq_of_isColimit' κ hcQ
-    (ModuleCat.ofHom L₀.1.mkQ) (ModuleCat.ofHom f ≫ s) heq
-  have hker_eq : LinearMap.ker f = L₁.1 := by
-    refine le_antisymm (fun x hx ↦ ?_) L₁.2.1
+    (ModuleCat.ofHom L₀.val.mkQ) (ModuleCat.ofHom f ≫ s) heq
+  have hker_eq : LinearMap.ker f = L₁.val := by
+    refine le_antisymm (fun x hx ↦ ?_) L₁.property.1
     have hfx : f x = 0 := hx
     have hx' := congrArg (fun ψ : ModuleCat.of R (I →₀ R) ⟶ E.obj L₁ ↦ ψ x) hφ
-    have hx'' : Submodule.factor (leOfHom φ) (L₀.1.mkQ x) = 0 := by
+    have hx'' : Submodule.factor (leOfHom φ) (L₀.val.mkQ x) = 0 := by
       simpa [E, hfx] using hx'
-    change L₁.1.mkQ x = 0 at hx''
+    change L₁.val.mkQ x = 0 at hx''
     rw [Submodule.mkQ_apply] at hx''
-    exact (Submodule.Quotient.mk_eq_zero L₁.1).mp hx''
+    exact (Submodule.Quotient.mk_eq_zero L₁.val).mp hx''
   rw [Submodule.isCardinalGenerated_iff_spanRank_lt, hker_eq]
-  exact L₁.2.2
+  exact L₁.property.2
 
 /-- An object `M : ModuleCat.{u} R` is `κ`-presentable in `ModuleCat.{u} R` (for a regular
 cardinal `κ : Cardinal.{u}`) if and only if `Module.IsCardinalPresentable R M κ`. -/
@@ -444,14 +450,6 @@ theorem isCardinalPresentable_iff_moduleIsCardinalPresentable
     IsCardinalPresentable.{u} M κ ↔ Module.IsCardinalPresentable R M κ :=
   ⟨moduleIsCardinalPresentable_of_isCardinalPresentable,
     isCardinalPresentable_of_moduleIsCardinalPresentable⟩
-
-/-- An object `M : ModuleCat.{u} R` is finitely presentable in `ModuleCat.{u} R` if and only if
-`M` is finitely presented as a left `R`-module (`Module.FinitePresentation R M`). -/
-theorem isFinitelyPresentable_iff_finitePresentation (M : ModuleCat.{u} R) :
-    IsFinitelyPresentable.{u} M ↔ Module.FinitePresentation R M := by
-  let _ : Fact Cardinal.aleph0.{u}.IsRegular := Cardinal.fact_isRegular_aleph0
-  rw [← Module.isCardinalPresentable_aleph0_iff]
-  exact isCardinalPresentable_iff_moduleIsCardinalPresentable M Cardinal.aleph0.{u}
 
 /-- When `#R < κ` for a regular cardinal `κ : Cardinal.{u}`, an object `M : ModuleCat.{u} R` is
 `κ`-presentable in `ModuleCat.{u} R` if and only if `Module.IsCardinalGenerated R M κ`. -/
@@ -1305,8 +1303,8 @@ theorem isFinitelyPresentable_zmod_two :
     simp at hcard
   · rw [show IsFinitelyPresentable.{0} (ModuleCat.of (ZMod 2) (ZMod 2)) ↔
       IsCardinalPresentable.{0} (ModuleCat.of (ZMod 2) (ZMod 2)) Cardinal.aleph0.{0} from Iff.rfl]
-    rw [isCardinalPresentable_iff_card_lt _ Cardinal.aleph0.{0} (Cardinal.lt_aleph0_of_finite _)]
-    exact Cardinal.lt_aleph0_of_finite _
+    rw [isCardinalPresentable_iff_card_lt _ Cardinal.aleph0.{0} (Cardinal.mk_lt_aleph0 _)]
+    exact Cardinal.mk_lt_aleph0 _
 
 /-- Negative witness over `ZMod 2`: `ModuleCat.of (ZMod 2) (ℕ →₀ ZMod 2)` is not finitely
 presentable in `ModuleCat.{0} (ZMod 2)`. -/
@@ -1319,8 +1317,8 @@ theorem not_isFinitelyPresentable_finsupp_zmod_two :
     exact one_ne_zero h1
   · change IsCardinalPresentable.{0} (ModuleCat.of (ZMod 2) (ℕ →₀ ZMod 2))
       Cardinal.aleph0.{0} at hpres
-    rw [isCardinalPresentable_iff_card_lt _ Cardinal.aleph0.{0} (Cardinal.lt_aleph0_of_finite _),
-      Cardinal.lt_aleph0_iff_finite] at hpres
+    rw [isCardinalPresentable_iff_card_lt _ Cardinal.aleph0.{0} (Cardinal.mk_lt_aleph0 _),
+      Cardinal.mk_lt_aleph0_iff] at hpres
     exact not_finite_finsupp_nat_zmod_two hpres
 
 /-- Positive `ℵ₁`-presentability witness over `ZMod 2`: `ModuleCat.of (ZMod 2) (ℕ →₀ ZMod 2)`
@@ -1333,7 +1331,7 @@ theorem isCardinalPresentable_finsupp_zmod_two_aleph_one :
   let κ : Cardinal.{0} := Order.succ Cardinal.aleph0.{0}
   have _ : Fact κ.IsRegular := ⟨Cardinal.isRegular_succ (le_refl Cardinal.aleph0.{0})⟩
   have hlt : Cardinal.aleph0.{0} < κ := Order.lt_succ Cardinal.aleph0.{0}
-  have hz : #(ZMod 2) < κ := (Cardinal.lt_aleph0_of_finite _).trans hlt
+  have hz : #(ZMod 2) < κ := (Cardinal.mk_lt_aleph0 _).trans hlt
   have hn : #ℕ < κ := by simpa using hlt
   rw [isCardinalPresentable_iff_card_lt _ κ hz]
   exact Cardinal.mk_finsupp_lt_of_isRegular Fact.out hn hz

@@ -9,6 +9,7 @@ public import Mathlib.Data.Int.ModEq
 public import Mathlib.Logic.Equiv.Fin.Basic
 
 import Mathlib.GroupTheory.Perm.Sign
+import Mathlib.GroupTheory.Perm.Support.Disjoint
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
@@ -75,6 +76,11 @@ $n \mid m$, $CT_{(n)} \le CT_N$, and $CT^{[l]}_n \le CT^0_m$ for $m = l n$):
   `Equiv.Perm.cumulHorizClassTranspositionGroup_le_horizontal_lcm`,
   `Equiv.Perm.prefixRestrictGroup_le_blockRestrictGroup_zero`,
   `Equiv.Perm.permCongr_prefixRestrictGroup_le_blockRestrictGroup_zero`
+
+## References
+
+* Junyao Pan, *A note on the horizontal class transposition group*, arXiv:2604.12553 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -664,11 +670,11 @@ def blockIntervalEquivFin (n : ℕ) (k : ℤ) : Fin n ≃ blockInterval n k wher
     have hs0 : (0 : ℤ) ≤ (s : ℤ) := Int.natCast_nonneg _
     have hsn : (s : ℤ) < (n : ℤ) := Int.ofNat_lt.mpr s.isLt
     exact ⟨by linarith, by linarith⟩⟩
-  invFun z := ⟨(z.1 - k * (n : ℤ)).toNat, by
-    obtain ⟨hlo, hhi⟩ := (mem_blockInterval_iff).mp z.2; rw [add_mul, one_mul] at hhi; omega⟩
+  invFun z := ⟨(z.val - k * (n : ℤ)).toNat, by
+    obtain ⟨hlo, hhi⟩ := (mem_blockInterval_iff).mp z.property; rw [add_mul, one_mul] at hhi; omega⟩
   left_inv s := Fin.ext (by dsimp only; omega)
   right_inv z := Subtype.ext (by
-    obtain ⟨hlo, _⟩ := (mem_blockInterval_iff).mp z.2; dsimp only; omega)
+    obtain ⟨hlo, _⟩ := (mem_blockInterval_iff).mp z.property; dsimp only; omega)
 
 @[simp, grind =]
 theorem blockIntervalEquivFin_apply (n : ℕ) (k : ℤ) (s : Fin n) :
@@ -676,12 +682,12 @@ theorem blockIntervalEquivFin_apply (n : ℕ) (k : ℤ) (s : Fin n) :
 
 @[simp, grind =]
 theorem blockIntervalEquivFin_symm_apply_val (n : ℕ) (k : ℤ) (z : blockInterval n k) :
-    (((blockIntervalEquivFin n k).symm z : Fin n) : ℕ) = (z.1 - k * (n : ℤ)).toNat := rfl
+    (((blockIntervalEquivFin n k).symm z : Fin n) : ℕ) = (z.val - k * (n : ℤ)).toNat := rfl
 
 /-- Signed integer evaluation of `(Int.blockIntervalEquivFin n k).symm`. -/
 theorem blockIntervalEquivFin_symm_apply_cast (n : ℕ) (k : ℤ) (z : blockInterval n k) :
-    (((blockIntervalEquivFin n k).symm z : Fin n) : ℤ) = z.1 - k * (n : ℤ) := by
-  obtain ⟨hlo, _⟩ := (mem_blockInterval_iff).mp z.2
+    (((blockIntervalEquivFin n k).symm z : Fin n) : ℤ) = z.val - k * (n : ℤ) := by
+  obtain ⟨hlo, _⟩ := (mem_blockInterval_iff).mp z.property
   rw [blockIntervalEquivFin_symm_apply_val]; omega
 
 /-- The prefix block $R^{[k]}_n = \{0, 1, \dots, k n - 1\} \subseteq \mathbb{Z}$. -/
@@ -732,7 +738,7 @@ theorem prefixBlocks_eq_iUnion (n k : ℕ) :
 theorem prefixBlocks_eq_biUnion_Icc {n k : ℕ} (hk : 0 < k) :
     prefixBlocks n k = ⋃ i ∈ Finset.Icc 0 (k - 1), blockInterval n (i : ℤ) := by
   rw [prefixBlocks_eq_iUnion]; ext z; simp only [Set.mem_iUnion, Finset.mem_Icc]
-  exact ⟨fun ⟨i, hi⟩ ↦ ⟨i.1, ⟨Nat.zero_le _, Nat.le_sub_one_of_lt i.isLt⟩, hi⟩,
+  exact ⟨fun ⟨i, hi⟩ ↦ ⟨i.val, ⟨Nat.zero_le _, Nat.le_sub_one_of_lt i.isLt⟩, hi⟩,
     fun ⟨i, ⟨_, hi⟩, hz⟩ ↦ ⟨⟨i, by omega⟩, hz⟩⟩
 
 /-- Identification $R^{[k]}_n = R^0_{k n}$. -/
@@ -742,9 +748,9 @@ theorem prefixBlocks_eq_blockInterval_zero (n k : ℕ) :
 /-- Canonical bijection `Fin (k * n) ≃ Int.prefixBlocks n k` sending `s ↦ (s : ℤ)`. -/
 def prefixBlocksEquivFin (n k : ℕ) : Fin (k * n) ≃ prefixBlocks n k where
   toFun s := ⟨(s : ℤ), Int.natCast_nonneg _, Int.ofNat_lt.mpr s.isLt⟩
-  invFun z := ⟨z.1.toNat, by obtain ⟨_, _⟩ := (mem_prefixBlocks_iff).mp z.2; omega⟩
-  left_inv s := Fin.ext (Int.toNat_natCast s.1)
-  right_inv z := Subtype.ext (Int.toNat_of_nonneg ((mem_prefixBlocks_iff).mp z.2).1)
+  invFun z := ⟨z.val.toNat, by obtain ⟨_, _⟩ := (mem_prefixBlocks_iff).mp z.property; omega⟩
+  left_inv s := Fin.ext (Int.toNat_natCast s.val)
+  right_inv z := Subtype.ext (Int.toNat_of_nonneg ((mem_prefixBlocks_iff).mp z.property).1)
 
 @[simp, grind =]
 theorem prefixBlocksEquivFin_apply (n k : ℕ) (s : Fin (k * n)) :
@@ -752,13 +758,13 @@ theorem prefixBlocksEquivFin_apply (n k : ℕ) (s : Fin (k * n)) :
 
 @[simp, grind =]
 theorem prefixBlocksEquivFin_symm_apply_val (n k : ℕ) (z : prefixBlocks n k) :
-    (((prefixBlocksEquivFin n k).symm z : Fin (k * n)) : ℕ) = z.1.toNat := rfl
+    (((prefixBlocksEquivFin n k).symm z : Fin (k * n)) : ℕ) = z.val.toNat := rfl
 
 /-- Signed integer evaluation of `(Int.prefixBlocksEquivFin n k).symm`. -/
 theorem prefixBlocksEquivFin_symm_apply_cast (n k : ℕ) (z : prefixBlocks n k) :
-    (((prefixBlocksEquivFin n k).symm z : Fin (k * n)) : ℤ) = z.1 := by
+    (((prefixBlocksEquivFin n k).symm z : Fin (k * n)) : ℤ) = z.val := by
   rw [prefixBlocksEquivFin_symm_apply_val]
-  exact Int.toNat_of_nonneg ((mem_prefixBlocks_iff).mp z.2).1
+  exact Int.toNat_of_nonneg ((mem_prefixBlocks_iff).mp z.property).1
 
 end Int
 
@@ -826,14 +832,14 @@ theorem mem_prefixBlocks_of_mem_horizClassTranspositionGroup {n : ℕ} {g : Perm
 def blockRestrictHom (n : ℕ) (k : ℤ) :
     horizontalClassTranspositionGroup n →* Perm (Fin n) where
   toFun g := (Int.blockIntervalEquivFin n k).symm.permCongrHom
-    (g.1.subtypePerm fun z ↦ mem_blockInterval_of_mem_horizClassTranspositionGroup g.2 k z)
+    (g.val.subtypePerm fun z ↦ mem_blockInterval_of_mem_horizClassTranspositionGroup g.property k z)
   map_one' := by ext s; simp
   map_mul' _ _ := by ext s; simp
 
 theorem blockRestrictHom_apply_cast (n : ℕ) (k : ℤ)
     (g : horizontalClassTranspositionGroup n) (s : Fin n) :
-    ((blockRestrictHom n k g s : Fin n) : ℤ) = g.1 (k * (n : ℤ) + (s : ℤ)) - k * (n : ℤ) :=
-  Int.blockIntervalEquivFin_symm_apply_cast n k ⟨g.1 (k * (n : ℤ) + (s : ℤ)), _⟩
+    ((blockRestrictHom n k g s : Fin n) : ℤ) = g.val (k * (n : ℤ) + (s : ℤ)) - k * (n : ℤ) :=
+  Int.blockIntervalEquivFin_symm_apply_cast n k ⟨g.val (k * (n : ℤ) + (s : ℤ)), _⟩
 
 /-- Independence of `blockRestrictHom n k` from `k : ℤ`. -/
 theorem blockRestrictHom_eq_zero (n : ℕ) (k : ℤ) :
@@ -841,7 +847,7 @@ theorem blockRestrictHom_eq_zero (n : ℕ) (k : ℤ) :
   ext g s
   have h1 := blockRestrictHom_apply_cast n k g s
   have h0 := blockRestrictHom_apply_cast n 0 g s
-  rw [horizClassTranspositionGroup_sync_apply g.2 k s] at h1
+  rw [horizClassTranspositionGroup_sync_apply g.property k s] at h1
   simp only [zero_mul, zero_add, sub_zero] at h0
   exact Int.ofNat.inj (by simp only [Int.ofNat_eq_natCast]; linarith)
 
@@ -879,18 +885,18 @@ theorem blockRestrictHom_bijective (n : ℕ) (k : ℤ) :
   · rw [← MonoidHom.ker_eq_bot_iff, eq_bot_iff]; rintro g hg; rw [MonoidHom.mem_ker] at hg
     apply Subgroup.mem_bot.mpr; ext z; simp only [Subgroup.coe_one, Perm.one_apply]
     rcases Nat.eq_zero_or_pos n with rfl | hn
-    · have hg1 : g.1 = 1 := by simpa [horizontalClassTranspositionGroup_zero] using g.2
+    · have hg1 : g.val = 1 := by simpa [horizontalClassTranspositionGroup_zero] using g.property
       rw [hg1, Perm.one_apply]
     · have hq := Int.mul_ediv_add_emod z (n : ℤ)
       have hr0 : 0 ≤ z % (n : ℤ) := Int.emod_nonneg z (by omega)
       have hrn : z % (n : ℤ) < (n : ℤ) := Int.emod_lt_of_pos z (Int.natCast_pos.mpr hn)
       let s : Fin n := ⟨(z % (n : ℤ)).toNat, by omega⟩
       have hs_cast : (s : ℤ) = z % (n : ℤ) := by simp [s]; omega
-      have hsync := horizClassTranspositionGroup_sync_apply g.2 (z / (n : ℤ)) s
+      have hsync := horizClassTranspositionGroup_sync_apply g.property (z / (n : ℤ)) s
       have hval := blockRestrictHom_apply_cast n k g s
-      rw [hg] at hval; change (s : ℤ) = g.1 (k * (n : ℤ) + (s : ℤ)) - k * (n : ℤ) at hval
-      have hk := horizClassTranspositionGroup_sync_apply g.2 k s
-      have hgs : g.1 (s : ℤ) = (s : ℤ) := by linarith
+      rw [hg] at hval; change (s : ℤ) = g.val (k * (n : ℤ) + (s : ℤ)) - k * (n : ℤ) at hval
+      have hk := horizClassTranspositionGroup_sync_apply g.property k s
+      have hgs : g.val (s : ℤ) = (s : ℤ) := by linarith
       rw [hgs] at hsync
       have hz_eq : z = z / (n : ℤ) * (n : ℤ) + (s : ℤ) := by rw [mul_comm, hs_cast]; exact hq.symm
       rw [hz_eq, hsync]
@@ -991,24 +997,24 @@ theorem syncSwap_sq (n k : ℕ) (r₁ r₂ : Fin n) : syncSwap n k r₁ r₂ ^ 2
 
 @[simp, grind =]
 theorem syncSwap_apply_left (n k : ℕ) (r₁ r₂ : Fin n) (i : Fin k)
-    (h₁ : i.1 * n + r₁.1 < k * n) :
-    syncSwap n k r₁ r₂ ⟨i.1 * n + r₁.1, h₁⟩ =
-      ⟨i.1 * n + r₂.1, by have := i.isLt; have := r₂.isLt; nlinarith⟩ := by
-  have heq : (⟨i.1 * n + r₁.1, h₁⟩ : Fin (k * n)) = finProdFinEquiv (i, r₁) :=
+    (h₁ : i.val * n + r₁.val < k * n) :
+    syncSwap n k r₁ r₂ ⟨i.val * n + r₁.val, h₁⟩ =
+      ⟨i.val * n + r₂.val, by have := i.isLt; have := r₂.isLt; nlinarith⟩ := by
+  have heq : (⟨i.val * n + r₁.val, h₁⟩ : Fin (k * n)) = finProdFinEquiv (i, r₁) :=
     Fin.ext (by simp [Nat.add_comm, Nat.mul_comm])
   rw [heq, syncSwap_apply_finProdFinEquiv, Equiv.swap_apply_left]
   exact Fin.ext (by simp [Nat.add_comm, Nat.mul_comm])
 
 @[simp, grind =]
 theorem syncSwap_apply_right (n k : ℕ) (r₁ r₂ : Fin n) (i : Fin k)
-    (h₂ : i.1 * n + r₂.1 < k * n) :
-    syncSwap n k r₁ r₂ ⟨i.1 * n + r₂.1, h₂⟩ =
-      ⟨i.1 * n + r₁.1, by have := i.isLt; have := r₁.isLt; nlinarith⟩ := by
+    (h₂ : i.val * n + r₂.val < k * n) :
+    syncSwap n k r₁ r₂ ⟨i.val * n + r₂.val, h₂⟩ =
+      ⟨i.val * n + r₁.val, by have := i.isLt; have := r₁.isLt; nlinarith⟩ := by
   rw [syncSwap_comm, syncSwap_apply_left]
 
 /-- `syncSwap` fixes elements whose residue modulo `n` differs from `r₁` and `r₂`. -/
 theorem syncSwap_apply_of_mod_ne {n k : ℕ} {r₁ r₂ : Fin n} {x : Fin (k * n)}
-    (h₁ : x.1 % n ≠ r₁.1) (h₂ : x.1 % n ≠ r₂.1) :
+    (h₁ : x.val % n ≠ r₁.val) (h₂ : x.val % n ≠ r₂.val) :
     syncSwap n k r₁ r₂ x = x := by
   have hx : x = finProdFinEquiv (x.divNat, x.modNat) :=
     (finProdFinEquiv.apply_symm_apply x).symm
@@ -1019,8 +1025,8 @@ theorem syncSwap_apply_of_mod_ne {n k : ℕ} {r₁ r₂ : Fin n} {x : Fin (k * n
   rw [Equiv.swap_apply_of_ne_of_ne hm1 hm2, ← hx]
 
 private lemma syncSwap_divNat_eq {n k : ℕ} (r : Fin n) (i : Fin k)
-    (h : i.1 * n + r.1 < k * n) :
-    (⟨i.1 * n + r.1, h⟩ : Fin (k * n)).divNat = i := by
+    (h : i.val * n + r.val < k * n) :
+    (⟨i.val * n + r.val, h⟩ : Fin (k * n)).divNat = i := by
   apply Fin.ext; simp only [Fin.divNat]
   rw [Nat.add_comm, Nat.mul_comm, Nat.add_mul_div_left _ _ r.pos,
     Nat.div_eq_of_lt r.isLt, zero_add]
@@ -1028,11 +1034,11 @@ private lemma syncSwap_divNat_eq {n k : ℕ} (r : Fin n) (i : Fin k)
 theorem syncSwap_pairwise_commute (n k : ℕ) (r₁ r₂ : Fin n) :
     (↑(Finset.univ : Finset (Fin k)) : _root_.Set (Fin k)).Pairwise fun i j ↦ Commute
       (Equiv.swap
-        (⟨i.1 * n + r₁.1, by have := i.isLt; have := r₁.isLt; nlinarith⟩ : Fin (k * n))
-        ⟨i.1 * n + r₂.1, by have := i.isLt; have := r₂.isLt; nlinarith⟩)
+        (⟨i.val * n + r₁.val, by have := i.isLt; have := r₁.isLt; nlinarith⟩ : Fin (k * n))
+        ⟨i.val * n + r₂.val, by have := i.isLt; have := r₂.isLt; nlinarith⟩)
       (Equiv.swap
-        (⟨j.1 * n + r₁.1, by have := j.isLt; have := r₁.isLt; nlinarith⟩ : Fin (k * n))
-        ⟨j.1 * n + r₂.1, by have := j.isLt; have := r₂.isLt; nlinarith⟩) := by
+        (⟨j.val * n + r₁.val, by have := j.isLt; have := r₁.isLt; nlinarith⟩ : Fin (k * n))
+        ⟨j.val * n + r₂.val, by have := j.isLt; have := r₂.isLt; nlinarith⟩) := by
   intro i _ j _ hij; apply Perm.Disjoint.commute; intro x
   by_cases hxi : x.divNat = i
   · right; apply Equiv.swap_apply_of_ne_of_ne <;> intro h <;> apply hij <;>
@@ -1046,13 +1052,13 @@ theorem syncSwap_eq_finset_prod (n k : ℕ) (r₁ r₂ : Fin n) :
     syncSwap n k r₁ r₂ =
       (Finset.univ : Finset (Fin k)).noncommProd
         (fun i ↦ Equiv.swap
-          (⟨i.1 * n + r₁.1, by have := i.isLt; have := r₁.isLt; nlinarith⟩ : Fin (k * n))
-          ⟨i.1 * n + r₂.1, by have := i.isLt; have := r₂.isLt; nlinarith⟩)
+          (⟨i.val * n + r₁.val, by have := i.isLt; have := r₁.isLt; nlinarith⟩ : Fin (k * n))
+          ⟨i.val * n + r₂.val, by have := i.isLt; have := r₂.isLt; nlinarith⟩)
         (syncSwap_pairwise_commute n k r₁ r₂) := by
   refine Equiv.ext fun x ↦ ?_
   let f : Fin k → Perm (Fin (k * n)) := fun i ↦ Equiv.swap
-    ⟨i.1 * n + r₁.1, by have := i.isLt; have := r₁.isLt; nlinarith⟩
-    ⟨i.1 * n + r₂.1, by have := i.isLt; have := r₂.isLt; nlinarith⟩
+    ⟨i.val * n + r₁.val, by have := i.isLt; have := r₁.isLt; nlinarith⟩
+    ⟨i.val * n + r₂.val, by have := i.isLt; have := r₂.isLt; nlinarith⟩
   have h := noncommProd_eq_of_partition (Finset.univ : Finset (Fin k)) f
     (syncSwap n k r₁ r₂) Fin.divNat (syncSwap_pairwise_commute n k r₁ r₂)
     (fun y ↦ by
@@ -1069,26 +1075,26 @@ theorem syncSwap_eq_finset_prod (n k : ℕ) (r₁ r₂ : Fin n) :
         rw [← hy]; exact (finProdFinEquiv.apply_symm_apply y).symm
       rw [hy_eq, syncSwap_apply_finProdFinEquiv]
       have h_eq1 : finProdFinEquiv (i, r₁) =
-          ⟨i.1 * n + r₁.1, by have := i.isLt; have := r₁.isLt; nlinarith⟩ :=
-        Fin.ext (by change r₁.1 + n * i.1 = i.1 * n + r₁.1; ac_rfl)
+          ⟨i.val * n + r₁.val, by have := i.isLt; have := r₁.isLt; nlinarith⟩ :=
+        Fin.ext (by change r₁.val + n * i.val = i.val * n + r₁.val; ac_rfl)
       have h_eq2 : finProdFinEquiv (i, r₂) =
-          ⟨i.1 * n + r₂.1, by have := i.isLt; have := r₂.isLt; nlinarith⟩ :=
-        Fin.ext (by change r₂.1 + n * i.1 = i.1 * n + r₂.1; ac_rfl)
+          ⟨i.val * n + r₂.val, by have := i.isLt; have := r₂.isLt; nlinarith⟩ :=
+        Fin.ext (by change r₂.val + n * i.val = i.val * n + r₂.val; ac_rfl)
       rcases eq_or_ne y.modNat r₁ with h1 | h1
       · rw [h1, Equiv.swap_apply_left, h_eq1, h_eq2, Equiv.swap_apply_left]
       · rcases eq_or_ne y.modNat r₂ with h2 | h2
         · rw [h2, Equiv.swap_apply_right, h_eq2, h_eq1, Equiv.swap_apply_right]
         · rw [Equiv.swap_apply_of_ne_of_ne h1 h2]
           apply Equiv.swap_apply_of_ne_of_ne <;> intro heq
-          · apply h1; apply Fin.ext; have hm := congrArg (fun z : Fin (k * n) ↦ z.1 % n) heq
-            change (y.modNat.1 + n * i.1) % n = (i.1 * n + r₁.1) % n at hm
-            rw [Nat.mul_comm i.1 n, Nat.add_comm (n * i.1) r₁.1,
+          · apply h1; apply Fin.ext; have hm := congrArg (fun z : Fin (k * n) ↦ z.val % n) heq
+            change (y.modNat.val + n * i.val) % n = (i.val * n + r₁.val) % n at hm
+            rw [Nat.mul_comm i.val n, Nat.add_comm (n * i.val) r₁.val,
               Nat.add_mul_mod_self_left, Nat.add_mul_mod_self_left,
               Nat.mod_eq_of_lt y.modNat.isLt, Nat.mod_eq_of_lt r₁.isLt] at hm
             exact hm
-          · apply h2; apply Fin.ext; have hm := congrArg (fun z : Fin (k * n) ↦ z.1 % n) heq
-            change (y.modNat.1 + n * i.1) % n = (i.1 * n + r₂.1) % n at hm
-            rw [Nat.mul_comm i.1 n, Nat.add_comm (n * i.1) r₂.1,
+          · apply h2; apply Fin.ext; have hm := congrArg (fun z : Fin (k * n) ↦ z.val % n) heq
+            change (y.modNat.val + n * i.val) % n = (i.val * n + r₂.val) % n at hm
+            rw [Nat.mul_comm i.val n, Nat.add_comm (n * i.val) r₂.val,
               Nat.add_mul_mod_self_left, Nat.add_mul_mod_self_left,
               Nat.mod_eq_of_lt y.modNat.isLt, Nat.mod_eq_of_lt r₂.isLt] at hm
             exact hm)
@@ -1100,16 +1106,16 @@ on $R^{[k]}_n = \bigcup_{i=0}^{k-1} R^i_n$ (`0 < k`). -/
 def prefixRestrictHom (n k : ℕ) (hk : 0 < k) :
     horizontalClassTranspositionGroup n →* Perm (Fin (k * n)) where
   toFun g := (Int.prefixBlocksEquivFin n k).symm.permCongrHom
-    (g.1.subtypePerm fun z ↦ by
+    (g.val.subtypePerm fun z ↦ by
       rw [Int.prefixBlocks_eq_biUnion_Icc hk]
-      simp only [Set.mem_iUnion, mem_blockInterval_of_mem_horizClassTranspositionGroup g.2])
+      simp only [Set.mem_iUnion, mem_blockInterval_of_mem_horizClassTranspositionGroup g.property])
   map_one' := by ext s; simp
   map_mul' _ _ := by ext s; simp
 
 theorem prefixRestrictHom_apply_cast (n k : ℕ) (hk : 0 < k)
     (g : horizontalClassTranspositionGroup n) (s : Fin (k * n)) :
-    ((prefixRestrictHom n k hk g s : Fin (k * n)) : ℤ) = g.1 (s : ℤ) :=
-  Int.prefixBlocksEquivFin_symm_apply_cast n k ⟨g.1 (s : ℤ), _⟩
+    ((prefixRestrictHom n k hk g s : Fin (k * n)) : ℤ) = g.val (s : ℤ) :=
+  Int.prefixBlocksEquivFin_symm_apply_cast n k ⟨g.val (s : ℤ), _⟩
 
 /-- For `0 < k`, `prefixRestrictHom n k hk` is injective. -/
 theorem prefixRestrictHom_injective (n k : ℕ) (hk : 0 < k) :
@@ -1121,7 +1127,7 @@ theorem prefixRestrictHom_injective (n k : ℕ) (hk : 0 < k) :
       ((blockRestrictHom_bijective n 0).1 (h0.trans (map_one _).symm)))
   ext s
   have hlt : (s : ℕ) < k * n := by have : 1 ≤ k := hk; nlinarith [s.isLt]
-  have hval := prefixRestrictHom_apply_cast n k hk g ⟨s.1, hlt⟩
+  have hval := prefixRestrictHom_apply_cast n k hk g ⟨s.val, hlt⟩
   simp only [hg, Perm.one_apply, Fin.val_mk] at hval
   have hb := blockRestrictHom_apply_cast n 0 g s
   simp only [zero_mul, zero_add, sub_zero] at hb
@@ -1139,10 +1145,10 @@ theorem prefixRestrictHom_horizClassTransposition_eq_syncSwap (n k : ℕ) (hk : 
   rw [prefixRestrictHom_apply_cast]
   have hL_val : ((finProdFinEquiv (i, r) : Fin (k * n)) : ℤ) =
       (i : ℤ) * (n : ℤ) + (r : ℤ) := by
-    change ((r.1 + n * i.1 : ℕ) : ℤ) = _; push_cast; ring
+    change ((r.val + n * i.val : ℕ) : ℤ) = _; push_cast; ring
   have hR_val : ((finProdFinEquiv (i, Equiv.swap r₁ r₂ r) : Fin (k * n)) : ℤ) =
       (i : ℤ) * (n : ℤ) + (Equiv.swap r₁ r₂ r : ℤ) := by
-    change (((Equiv.swap r₁ r₂ r).1 + n * i.1 : ℕ) : ℤ) = _; push_cast; ring
+    change (((Equiv.swap r₁ r₂ r).val + n * i.val : ℕ) : ℤ) = _; push_cast; ring
   dsimp only; rw [hL_val, hR_val, horizClassTransposition_add_mul_right]
   have h0 := congrArg (fun σ : Perm (Fin n) ↦ (σ r : ℤ))
     (blockRestrictHom_horizClassTransposition n 0 r₁ r₂)
@@ -1178,7 +1184,7 @@ theorem prefixRestrictGroup_eq_closure_syncSwap (n k : ℕ) (hk : 0 < k) :
       | inv a ha iha =>
         have hi := (prefixRestrictHom n k hk).map_inv ⟨a, ha⟩
         exact hi ▸ Subgroup.inv_mem _ iha
-    exact hind g.1 g.2
+    exact hind g.val g.property
   · rw [Subgroup.closure_le]; rintro _ ⟨⟨r₁, r₂⟩, rfl⟩
     exact ⟨⟨horizClassTransposition n r₁ r₂,
       horizClassTransposition_mem_horizClassTranspositionGroup r₁ r₂⟩,
@@ -1225,11 +1231,11 @@ private lemma horiz_mod_div_pres_of_horiz {n l : ℕ} (hl : 0 < l) (r₁ r₂ : 
 private lemma horiz_dvd_pairwise_commute {n l : ℕ} (r₁ r₂ : Fin n) :
     (↑(Finset.univ : Finset (Fin l)) : _root_.Set (Fin l)).Pairwise fun i j ↦ Commute
       (horizClassTransposition (l * n)
-        ⟨i.1 * n + r₁.1, by have := i.isLt; have := r₁.isLt; nlinarith⟩
-        ⟨i.1 * n + r₂.1, by have := i.isLt; have := r₂.isLt; nlinarith⟩)
+        ⟨i.val * n + r₁.val, by have := i.isLt; have := r₁.isLt; nlinarith⟩
+        ⟨i.val * n + r₂.val, by have := i.isLt; have := r₂.isLt; nlinarith⟩)
       (horizClassTransposition (l * n)
-        ⟨j.1 * n + r₁.1, by have := j.isLt; have := r₁.isLt; nlinarith⟩
-        ⟨j.1 * n + r₂.1, by have := j.isLt; have := r₂.isLt; nlinarith⟩) := by
+        ⟨j.val * n + r₁.val, by have := j.isLt; have := r₁.isLt; nlinarith⟩
+        ⟨j.val * n + r₂.val, by have := j.isLt; have := r₂.isLt; nlinarith⟩) := by
   intro i _ j _ hij; apply Perm.Disjoint.commute; intro z
   by_cases hzi : (z % ((l * n : ℕ) : ℤ)) / (n : ℤ) = (i : ℤ)
   · right; apply horizClassTransposition_apply_of_emod_ne <;> intro hmod <;> apply hij <;>
@@ -1248,8 +1254,8 @@ private lemma horizClassTransposition_eq_finset_prod_mul {n l : ℕ} (hl : 0 < l
     horizClassTransposition n r₁ r₂ =
       (Finset.univ : Finset (Fin l)).noncommProd
         (fun i ↦ horizClassTransposition (l * n)
-          ⟨i.1 * n + r₁.1, by have := i.isLt; have := r₁.isLt; nlinarith⟩
-          ⟨i.1 * n + r₂.1, by have := i.isLt; have := r₂.isLt; nlinarith⟩)
+          ⟨i.val * n + r₁.val, by have := i.isLt; have := r₁.isLt; nlinarith⟩
+          ⟨i.val * n + r₂.val, by have := i.isLt; have := r₂.isLt; nlinarith⟩)
         (horiz_dvd_pairwise_commute r₁ r₂) := by
   have hn_pos : (0 : ℤ) < (n : ℤ) := Int.natCast_pos.mpr r₁.pos
   have hln_pos : (0 : ℤ) < ((l * n : ℕ) : ℤ) := Int.natCast_pos.mpr (Nat.mul_pos hl r₁.pos)
@@ -1266,8 +1272,8 @@ private lemma horizClassTransposition_eq_finset_prod_mul {n l : ℕ} (hl : 0 < l
     have hd0 : 0 ≤ (z % ((l * n : ℕ) : ℤ)) / (n : ℤ) := Int.ediv_nonneg hr0 hn_pos.le
     simp only [idx]; omega
   let f : Fin l → Perm ℤ := fun i ↦ horizClassTransposition (l * n)
-    ⟨i.1 * n + r₁.1, by have := i.isLt; have := r₁.isLt; nlinarith⟩
-    ⟨i.1 * n + r₂.1, by have := i.isLt; have := r₂.isLt; nlinarith⟩
+    ⟨i.val * n + r₁.val, by have := i.isLt; have := r₁.isLt; nlinarith⟩
+    ⟨i.val * n + r₂.val, by have := i.isLt; have := r₂.isLt; nlinarith⟩
   have h := noncommProd_eq_of_partition (Finset.univ : Finset (Fin l)) f
     (horizClassTransposition n r₁ r₂) idx (horiz_dvd_pairwise_commute r₁ r₂)
     (fun z ↦ Fin.ext (Int.ofNat.inj (by
@@ -1296,7 +1302,7 @@ private lemma horizClassTransposition_eq_finset_prod_mul {n l : ℕ} (hl : 0 < l
       have hml : z % ((l * n : ℕ) : ℤ) = (i : ℤ) * (n : ℤ) + r := by rw [← hza]; linarith
       dsimp only [f]
       by_cases h1 : r = (r₁ : ℤ)
-      · have hz1 : z = ((i.1 * n + r₁.1 : ℕ) : ℤ) + q * ((l * n : ℕ) : ℤ) := by
+      · have hz1 : z = ((i.val * n + r₁.val : ℕ) : ℤ) + q * ((l * n : ℕ) : ℤ) := by
           rw [hzr, h1]; push_cast; ring
         have hz1' : z = (r₁ : ℤ) + (q * (l : ℤ) + (i : ℤ)) * (n : ℤ) := by
           rw [hzr, h1]; push_cast; ring
@@ -1305,7 +1311,7 @@ private lemma horizClassTransposition_eq_finset_prod_mul {n l : ℕ} (hl : 0 < l
         rw [horizClassTransposition_apply_add_mul, horizClassTransposition_apply_add_mul]
         push_cast; ring
       · by_cases h2 : r = (r₂ : ℤ)
-        · have hz2 : z = ((i.1 * n + r₂.1 : ℕ) : ℤ) + q * ((l * n : ℕ) : ℤ) := by
+        · have hz2 : z = ((i.val * n + r₂.val : ℕ) : ℤ) + q * ((l * n : ℕ) : ℤ) := by
             rw [hzr, h2]; push_cast; ring
           have hz2' : z = (r₂ : ℤ) + (q * (l : ℤ) + (i : ℤ)) * (n : ℤ) := by
             rw [hzr, h2]; push_cast; ring
@@ -1314,7 +1320,7 @@ private lemma horizClassTransposition_eq_finset_prod_mul {n l : ℕ} (hl : 0 < l
           rw [horizClassTransposition_apply_add_mul_right,
             horizClassTransposition_apply_add_mul_right]; push_cast; ring
         · have hne : ∀ t : Fin n, r ≠ (t : ℤ) →
-              z % ((l * n : ℕ) : ℤ) ≠ ((i.1 * n + t.1 : ℕ) : ℤ) := fun t ht heq ↦ ht <| by
+              z % ((l * n : ℕ) : ℤ) ≠ ((i.val * n + t.val : ℕ) : ℤ) := fun t ht heq ↦ ht <| by
             rw [hml] at heq; push_cast at heq; linarith
           rw [horizClassTransposition_apply_of_emod_ne (hne r₁ h1) (hne r₂ h2),
             horizClassTransposition_apply_of_emod_ne (hr_eq ▸ h1) (hr_eq ▸ h2)])
@@ -1388,12 +1394,12 @@ theorem not_cumulHorizClassTranspositionGroup_two_le_zero :
 theorem blockRestrictHom_of_dvd_eq_permCongr_prefixRestrictHom {m n l : ℕ}
     (hm : 0 < m) (hl : 0 < l) (hmn : m = l * n) (g : horizontalClassTranspositionGroup n) :
     blockRestrictHom m 0
-        ⟨g.1, horizontalClassTranspositionGroup_le_of_dvd hm
-          ⟨l, by rw [hmn, mul_comm]⟩ g.2⟩ =
+        ⟨g.val, horizontalClassTranspositionGroup_le_of_dvd hm
+          ⟨l, by rw [hmn, mul_comm]⟩ g.property⟩ =
       Equiv.permCongr (finCongr hmn.symm) (prefixRestrictHom n l hl g) := by
   ext s; apply Int.ofNat.inj; simp only [Int.ofNat_eq_natCast]
   have hL := blockRestrictHom_apply_cast m 0
-    ⟨g.1, horizontalClassTranspositionGroup_le_of_dvd hm ⟨l, by rw [hmn, mul_comm]⟩ g.2⟩ s
+    ⟨g.val, horizontalClassTranspositionGroup_le_of_dvd hm ⟨l, by rw [hmn, mul_comm]⟩ g.property⟩ s
   simp only [zero_mul, zero_add, sub_zero] at hL; rw [hL]
   have hR := prefixRestrictHom_apply_cast n l hl g (finCongr hmn s)
   simp only [Equiv.permCongr_apply, finCongr_apply, finCongr_symm, Fin.val_cast] at hR ⊢

@@ -33,6 +33,10 @@ join-semilattice congruence is induced by an order ideal.
 - `SupCon.finThreeUpperCon`, `SupCon.finThreeUpperCon_ne_ideal_supCon`,
   `SupCon.exists_nontrivial_ne_ideal_supCon`: concrete congruence on `Fin 3` collapsing `{1, 2}`
   while isolating `0`, proving that not every join-semilattice congruence arises from an ideal.
+
+## References
+
+* Lorenzo Notaro, *Ladders and Squares*, arXiv:2505.00414 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -340,10 +344,10 @@ order-isomorphic to `Set.range f`. -/
 noncomputable def quotientKerOrderIsoRange (f : SupHom P Q) :
     (SupCon.ker f).Quotient ≃o Set.range f where
   toFun := _root_.Quotient.lift (fun x ↦ ⟨f x, x, rfl⟩) fun _ _ h ↦ Subtype.ext h
-  invFun y := (SupCon.ker f).mkQuotient y.2.choose
+  invFun y := (SupCon.ker f).mkQuotient y.property.choose
   left_inv q := Quotient.ind (fun x ↦ mkQuotient_eq_iff.mpr
     (Exists.choose_spec (⟨x, rfl⟩ : f x ∈ Set.range f))) q
-  right_inv y := Subtype.ext y.2.choose_spec
+  right_inv y := Subtype.ext y.property.choose_spec
   map_rel_iff' {q₁ q₂} := Quotient.ind (fun a ↦ Quotient.ind (fun b ↦ by
     change f a ≤ f b ↔ (SupCon.ker f) (a ⊔ b) b
     rw [← sup_eq_right, ← map_sup]
@@ -475,7 +479,7 @@ theorem mem_span_iff_finset_subtype {A : Set P} {hA : A.Nonempty} {x : P} :
   rw [mem_span_iff]
   refine ⟨fun ⟨F', hF', hFA, hx⟩ ↦ ?_, fun ⟨F, hF, hx⟩ ↦ ?_⟩
   · let emb : {z // z ∈ F'} ↪ A :=
-      ⟨fun z ↦ ⟨z.1, hFA z.2⟩, fun z₁ z₂ h ↦ Subtype.ext (Subtype.mk.inj h)⟩
+      ⟨fun z ↦ ⟨z.val, hFA z.property⟩, fun z₁ z₂ h ↦ Subtype.ext (Subtype.mk.inj h)⟩
     refine ⟨F'.attach.map emb, Finset.map_nonempty.mpr hF'.attach, hx.trans_eq ?_⟩
     refine eq_of_forall_ge_iff fun u ↦ ?_
     simp only [Finset.sup'_le_iff, id_eq, Finset.mem_map, Finset.mem_attach, true_and,

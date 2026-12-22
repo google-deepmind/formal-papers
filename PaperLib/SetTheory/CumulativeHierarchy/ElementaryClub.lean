@@ -64,6 +64,8 @@ This module bridges club and stationary filter combinatorics on $[X]^{\le\omega}
   (2011), 1585–1598, doi:10.1016/j.disc.2011.01.025.
 * S. Shelah, *Proper and Improper Forcing*, 2nd ed., Springer-Verlag, Berlin, 1998,
   doi:10.1007/978-3-662-12831-2, ISBN 978-3-540-51700-9.
+* Tanmay Inamdar, *A Ramsey theorem for the reals*, arXiv:2405.18431 (2024) (source licensed
+  under CC BY 4.0).
 
 ## Tags
 
@@ -121,16 +123,17 @@ theorem submodelSubstructure_ofCountableSubset_mem_iff {M : ZFSet.{u}}
     {a : CountableSubset M.toSubstructure} {x : M.toSubstructure} :
     x ∈ submodelSubstructure M (ofCountableSubset M a) ↔ x ∈ a := by
   rw [mem_submodelSubstructure_iff, mem_ofCountableSubset_iff]
-  exact ⟨fun ⟨_, hx⟩ ↦ hx, fun hx ↦ ⟨x.2, hx⟩⟩
+  exact ⟨fun ⟨_, hx⟩ ↦ hx, fun hx ↦ ⟨x.property, hx⟩⟩
 
 /-- Every `ofCountableSubset M a` has cardinality at most `ℵ₀`. -/
 theorem card_ofCountableSubset_le_aleph0 {M : ZFSet.{u}} (a : CountableSubset M.toSubstructure) :
     (ofCountableSubset M a).card ≤ Cardinal.aleph0 := by
   have heq : #(ofCountableSubset M a : Type (u + 1)) = #a :=
     Cardinal.mk_congr
-      { toFun := fun x ↦ ⟨⟨x.1, (mem_ofCountableSubset_iff.mp x.2).1⟩,
-          (mem_ofCountableSubset_iff.mp x.2).2⟩
-        invFun := fun y ↦ ⟨y.1.1, mem_ofCountableSubset_iff.mpr ⟨y.1.2, y.2⟩⟩
+      { toFun := fun x ↦ ⟨⟨x.val, (mem_ofCountableSubset_iff.mp x.property).1⟩,
+          (mem_ofCountableSubset_iff.mp x.property).2⟩
+        invFun := fun y ↦
+          ⟨y.val.val, mem_ofCountableSubset_iff.mpr ⟨y.val.property, y.property⟩⟩
         left_inv := fun _ ↦ Subtype.ext rfl
         right_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl) }
   have hle : #(ofCountableSubset M a : Type (u + 1)) ≤ Cardinal.aleph0.{u + 1} :=
@@ -144,7 +147,7 @@ def toCountableSubset {M : ZFSet.{u}}
     CountableSubset M.toSubstructure :=
   ⟨{x : M.toSubstructure | x ∈ S},
     Set.countable_coe_iff.mp (Countable.of_equiv (S : Type (u + 1))
-      ⟨fun x ↦ ⟨x.1, x.2⟩, fun x ↦ ⟨x.1, x.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩)⟩
+      ⟨fun x ↦ ⟨x.val, x.property⟩, fun x ↦ ⟨x.val, x.property⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩)⟩
 
 /-- Definitional unfolding of `ZFSet.toCountableSubset`. -/
 theorem toCountableSubset_def {M : ZFSet.{u}}
@@ -152,7 +155,8 @@ theorem toCountableSubset_def {M : ZFSet.{u}}
     toCountableSubset S =
       ⟨{x : M.toSubstructure | x ∈ S},
         Set.countable_coe_iff.mp (Countable.of_equiv (S : Type (u + 1))
-          ⟨fun x ↦ ⟨x.1, x.2⟩, fun x ↦ ⟨x.1, x.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩)⟩ := by
+          ⟨fun x ↦ ⟨x.val, x.property⟩, fun x ↦ ⟨x.val, x.property⟩,
+            fun _ ↦ rfl, fun _ ↦ rfl⟩)⟩ := by
   rfl
 
 /-- Membership characterization for `ZFSet.toCountableSubset`. -/
@@ -200,12 +204,12 @@ theorem isClub_isElementarySubmodel {M : ZFSet.{u}} (hM : Cardinal.aleph0 ≤ M.
       Substructure.isElementary_of_exists _ fun n φ x b hφ ↦ ?_⟩,
       (hmem 0).2.trans (CountableSubset.le_omegaSup f 0)⟩
     choose ks hks using fun j : Fin n ↦ CountableSubset.mem_omegaSup_iff.mp
-      (submodelSubstructure_ofCountableSubset_mem_iff.mp (x j).2)
+      (submodelSubstructure_ofCountableSubset_mem_iff.mp (x j).property)
     let N : ℕ := Finset.univ.sup ks
     have hN : ∀ j : Fin n, ks j ≤ N := fun j ↦ Finset.le_sup (Finset.mem_univ j)
     let E := (helem N).toElementarySubstructure
     let xE : Fin n → E := fun j ↦
-      ⟨(x j).1, submodelSubstructure_ofCountableSubset_mem_iff.mpr (hf (hN j) (hks j))⟩
+      ⟨(x j).val, submodelSubstructure_ofCountableSubset_mem_iff.mpr (hf (hN j) (hks j))⟩
     have hx_eq : E.subtype ∘ xE =
         ((↑) : submodelSubstructure M (ofCountableSubset M (CountableSubset.omegaSup f)) →
           M.toSubstructure) ∘ x := rfl
@@ -216,10 +220,12 @@ theorem isClub_isElementarySubmodel {M : ZFSet.{u}} (hM : Cardinal.aleph0 ≤ M.
       BoundedFormula.realize_ex.mp ((E.subtype.map_boundedFormula φ.ex Empty.elim xE).mp hexM)
     have hcM := (E.subtype.map_boundedFormula φ Empty.elim (Fin.snoc xE c)).mpr hc
     rw [Fin.comp_snoc, hx_eq] at hcM
-    have hc_mem : c.1 ∈ submodelSubstructure M (ofCountableSubset M (CountableSubset.omegaSup f)) :=
+    have hc_mem :
+        c.val ∈ submodelSubstructure M (ofCountableSubset M (CountableSubset.omegaSup f)) :=
       submodelSubstructure_ofCountableSubset_mem_iff.mpr
-        (CountableSubset.le_omegaSup f N (submodelSubstructure_ofCountableSubset_mem_iff.mp c.2))
-    exact ⟨⟨c.1, hc_mem⟩, by rwa [Subsingleton.elim default (E.subtype ∘ Empty.elim)]⟩
+        (CountableSubset.le_omegaSup f N
+          (submodelSubstructure_ofCountableSubset_mem_iff.mp c.property))
+    exact ⟨⟨c.val, hc_mem⟩, by rwa [Subsingleton.elim default (E.subtype ∘ Empty.elim)]⟩
   · -- Step 2: Verify cofinality via downward Löwenheim–Skolem over `a ∪ s`.
     intro a
     let t : Set M.toSubstructure := (a : Set M.toSubstructure) ∪ s
@@ -259,7 +265,7 @@ theorem isClub_isElementarySubmodel_hereditarilyLt {Θ : Cardinal.{u}}
       {a : CountableSubset (H_ Θ).toSubstructure |
         IsElementarySubmodel (ofCountableSubset (H_ Θ) a) (H_ Θ) ∧
           ∀ x ∈ seed, x ∈ ofCountableSubset (H_ Θ) a} := by
-  let s : Set (H_ Θ).toSubstructure := {y : (H_ Θ).toSubstructure | y.1 ∈ seed}
+  let s : Set (H_ Θ).toSubstructure := {y : (H_ Θ).toSubstructure | y.val ∈ seed}
   have hs : s.Countable := hcnt.preimage Subtype.coe_injective
   have hHcard : Cardinal.aleph0 ≤ (H_ Θ).card :=
     card_hereditarilyLt_aleph0.symm.trans_le (card_mono (hereditarilyLt_mono hΘ))
@@ -274,7 +280,7 @@ theorem isClub_isElementarySubmodel_hereditarilyLt {Θ : Cardinal.{u}}
     refine and_congr_right fun _ ↦ ⟨fun h x hx ↦ ?_, fun h y hy ↦ ?_⟩
     · exact mem_ofCountableSubset_iff.mpr
         ⟨mem_toSubstructure_iff.mpr (hsub hx), h (show ⟨x, hsub hx⟩ ∈ s from hx)⟩
-    · obtain ⟨_, hya⟩ := mem_ofCountableSubset_iff.mp (h y.1 hy)
+    · obtain ⟨_, hya⟩ := mem_ofCountableSubset_iff.mp (h y.val hy)
       exact hya
   exact heq ▸ isClub_isElementarySubmodel hHcard hs
 
@@ -349,7 +355,7 @@ theorem exists_regular_hereditarilyLt_embedding (X : Type u) :
           (Subtype.ext (Ordinal.toZFSet_injective h))) }
   refine ⟨Ω, X_zf, e, hΩ_aleph0, hΩ_reg, hX_zf_H, hpow_H, ?_, ?_⟩
   · intro x
-    exact Ordinal.toZFSet_mem_toZFSet_iff.mpr (σ x).toOrd.2
+    exact Ordinal.toZFSet_mem_toZFSet_iff.mpr (σ x).toOrd.property
   · intro z hz
     obtain ⟨α, hα, rfl⟩ := Ordinal.mem_toZFSet_iff.mp hz
     let i : (#X).ord.ToType := Ordinal.ToType.mk ⟨α, hα⟩

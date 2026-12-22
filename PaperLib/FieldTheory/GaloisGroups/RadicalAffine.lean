@@ -105,7 +105,7 @@ theorem monic_X_pow_sub_C_of_neZero (a : F) : (X ^ n - C a : F[X]).Monic :=
 private lemma coe_root_X_pow_sub_C_ne_zero {E : Type*} [Field E] [Algebra F E] (ha : a ≠ 0)
     (r : (X ^ n - C a).rootSet E) : (r : E) ≠ 0 := fun hr0 ↦ ha <|
   (map_eq_zero_iff (algebraMap F E) (algebraMap F E).injective).mp <| by
-    rw [← (mem_rootSet_X_pow_sub_C (NeZero.ne n)).mp r.2, hr0, zero_pow (NeZero.ne n)]
+    rw [← (mem_rootSet_X_pow_sub_C (NeZero.ne n)).mp r.property, hr0, zero_pow (NeZero.ne n)]
 
 /-- **Separability and primitive roots of unity in radical splitting extensions.**
 Let `F` be a field, `n : ℕ` with `[NeZero n]` and `(n : F) ≠ 0`, and `a ∈ F` with `a ≠ 0`. In
@@ -125,7 +125,7 @@ theorem exists_root_and_isPrimitiveRoot_of_splits_X_pow_sub_C (hnF : (n : F) ≠
     exact NeZero.pos n
   obtain ⟨α⟩ := (Nat.card_pos_iff.mp hpos).1
   have hα_pow : (α : E) ^ n = algebraMap F E a :=
-    (mem_rootSet_X_pow_sub_C (NeZero.ne n)).mp α.2
+    (mem_rootSet_X_pow_sub_C (NeZero.ne n)).mp α.property
   have hα_ne : (α : E) ≠ 0 := coe_root_X_pow_sub_C_ne_zero ha α
   refine ⟨⟨α, hα_ne, hα_pow⟩, ?_⟩
   let uα : Eˣ := Units.mk0 (α : E) hα_ne
@@ -134,7 +134,7 @@ theorem exists_root_and_isPrimitiveRoot_of_splits_X_pow_sub_C (hnF : (n : F) ≠
     ⟨Units.mk0 (r : E) (coe_root_X_pow_sub_C_ne_zero ha r) * uα⁻¹,
       (mem_rootsOfUnity n _).mpr <| Units.ext <| by
         simp only [Units.val_pow_eq_pow_val, Units.val_mul, Units.val_mk0, Units.val_one,
-          mul_pow, (mem_rootSet_X_pow_sub_C (NeZero.ne n)).mp r.2,
+          mul_pow, (mem_rootSet_X_pow_sub_C (NeZero.ne n)).mp r.property,
           Units.val_inv_eq_inv_val, inv_pow, huα_pow]
         exact mul_inv_cancel₀ (by rwa [Ne, map_eq_zero_iff _ (algebraMap F E).injective])⟩
   have hfinj : Function.Injective f := fun r₁ r₂ hr ↦ by
@@ -212,15 +212,15 @@ noncomputable def radicalRootEquiv {E : Type*} [Field E] [Algebra F E]
       ⟨ζ ^ k.val * (α : E), by
         rw [mem_rootSet_X_pow_sub_C (NeZero.ne n), mul_pow, pow_right_comm, hζ.pow_eq_one,
           one_pow, one_mul]
-        exact (mem_rootSet_X_pow_sub_C (NeZero.ne n)).mp α.2⟩)
+        exact (mem_rootSet_X_pow_sub_C (NeZero.ne n)).mp α.property⟩)
     ⟨fun k₁ k₂ hk ↦
       ZMod.val_injective n (hζ.pow_inj (ZMod.val_lt k₁) (ZMod.val_lt k₂)
         (mul_right_cancel₀ (coe_root_X_pow_sub_C_ne_zero ha α) (congrArg Subtype.val hk))),
     fun r ↦ by
       have hα_pow : (α : E) ^ n = algebraMap F E a :=
-        (mem_rootSet_X_pow_sub_C (NeZero.ne n)).mp α.2
+        (mem_rootSet_X_pow_sub_C (NeZero.ne n)).mp α.property
       have hr_pow : (r : E) ^ n = algebraMap F E a :=
-        (mem_rootSet_X_pow_sub_C (NeZero.ne n)).mp r.2
+        (mem_rootSet_X_pow_sub_C (NeZero.ne n)).mp r.property
       have hα_ne : (α : E) ≠ 0 := coe_root_X_pow_sub_C_ne_zero ha α
       have hquot : ((r : E) * (α : E)⁻¹) ^ n = 1 := by
         rw [mul_pow, hr_pow, inv_pow, hα_pow,
@@ -237,7 +237,7 @@ theorem radicalRootEquiv_def {E : Type*} [Field E] [Algebra F E]
       ⟨ζ ^ k.val * (α : E), by
         rw [mem_rootSet_X_pow_sub_C (NeZero.ne n), mul_pow, pow_right_comm, hζ.pow_eq_one,
           one_pow, one_mul]
-        exact (mem_rootSet_X_pow_sub_C (NeZero.ne n)).mp α.2⟩ := by
+        exact (mem_rootSet_X_pow_sub_C (NeZero.ne n)).mp α.property⟩ := by
   rfl
 
 /-- Ambient field coercion of `Polynomial.radicalRootEquiv`: `k ↦ ζ ^ k.val * α`. -/
@@ -478,10 +478,10 @@ private noncomputable def fixingSubgroupToTranslation
     (ha : a ≠ 0) (α : (X ^ n - C a : F[X]).rootSet (X ^ n - C a : F[X]).SplittingField)
     {ζ : (X ^ n - C a : F[X]).SplittingField} (hζ : IsPrimitiveRoot ζ n) :
     F⟮ζ⟯.fixingSubgroup →* TauCeti.affineTranslationSubgroup (ZMod n) where
-  toFun σ := ⟨radicalAffineHom ha α hζ σ.1,
-    (radicalAffineHom_mem_affineTranslationSubgroup_iff ha α hζ σ.1).mpr σ.2⟩
+  toFun σ := ⟨radicalAffineHom ha α hζ σ.val,
+    (radicalAffineHom_mem_affineTranslationSubgroup_iff ha α hζ σ.val).mpr σ.property⟩
   map_one' := Subtype.ext (map_one (radicalAffineHom ha α hζ))
-  map_mul' x y := Subtype.ext (map_mul (radicalAffineHom ha α hζ) x.1 y.1)
+  map_mul' x y := Subtype.ext (map_mul (radicalAffineHom ha α hζ) x.val y.val)
 
 private lemma fixingSubgroupToTranslation_injective
     (ha : a ≠ 0) (α : (X ^ n - C a : F[X]).rootSet (X ^ n - C a : F[X]).SplittingField)
@@ -524,7 +524,7 @@ theorem radicalAffineHom_mem_affineLinearSubgroup_iff
     {ζ : (X ^ n - C a : F[X]).SplittingField} (hζ : IsPrimitiveRoot ζ n)
     (σ : (X ^ n - C a : F[X]).Gal) :
     radicalAffineHom ha α hζ σ ∈ TauCeti.affineLinearSubgroup (ZMod n) ↔
-      σ ∈ F⟮α.1⟯.fixingSubgroup := by
+      σ ∈ F⟮α.val⟯.fixingSubgroup := by
   rw [TauCeti.mem_affineLinearSubgroup_iff, radicalAffineHom_left_toAdd,
     Equiv.symm_apply_eq, radicalRootEquiv_zero, ← MulAction.mem_stabilizer_iff,
     TauCeti.stabilizer_eq_fixingSubgroup_adjoin_simple]
@@ -536,7 +536,7 @@ theorem comap_affineLinearSubgroup_radicalAffineHom
     (ha : a ≠ 0) (α : (X ^ n - C a : F[X]).rootSet (X ^ n - C a : F[X]).SplittingField)
     {ζ : (X ^ n - C a : F[X]).SplittingField} (hζ : IsPrimitiveRoot ζ n) :
     (TauCeti.affineLinearSubgroup (ZMod n)).comap (radicalAffineHom ha α hζ) =
-      F⟮α.1⟯.fixingSubgroup := by
+      F⟮α.val⟯.fixingSubgroup := by
   ext σ
   exact radicalAffineHom_mem_affineLinearSubgroup_iff ha α hζ σ
 
@@ -700,7 +700,7 @@ theorem card_X_pow_sub_C_eq_mul_totient_of_coprime
   have hcard : Nat.card (X ^ n - C a).Gal =
       Module.finrank F (X ^ n - C a : F[X]).SplittingField := Gal.card_of_separable hsep
   have hdvd1 : n ∣ Module.finrank F (X ^ n - C a : F[X]).SplittingField :=
-    dvd_finrank_of_irreducible_X_pow_sub_C hirr α.2
+    dvd_finrank_of_irreducible_X_pow_sub_C hirr α.property
   have hdvd2 : Nat.totient n ∣ Module.finrank F (X ^ n - C a : F[X]).SplittingField :=
     dvd_finrank_of_finrank_adjoin_eq hdegζ
   have hlower : n * Nat.totient n ∣ Nat.card (X ^ n - C a).Gal := by

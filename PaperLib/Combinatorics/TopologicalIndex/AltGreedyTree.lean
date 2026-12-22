@@ -53,6 +53,12 @@ sequence `d : List ℕ` (following Wang's rules `(a1)–(a3)`):
 - `SimpleGraph.isAltGreedyTree_top_fin_two`, `SimpleGraph.isAltGreedyTree_clawGraph_three`,
   `SimpleGraph.isAltGreedyTree_quartetTree`, `SimpleGraph.altWitnessA`, `SimpleGraph.altWitnessB`,
   `SimpleGraph.isEmpty_iso_altWitnessA_altWitnessB`.
+
+## References
+
+* Ivan Damnjanović, Marko Milošević, Dragan Stevanović, *A note on extremal Sombor indices of
+  trees with a given degree sequence*, arXiv:2211.11920 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -107,21 +113,21 @@ def graftAtLeaf (S : SimpleGraph V₁) (v : V₁) (T₀ : SimpleGraph V₂) (r :
     SimpleGraph (V₁ ⊕ {w : V₂ // w ≠ r}) where
   Adj
     | .inl a, .inl b => S.Adj a b
-    | .inr x, .inr y => T₀.Adj x.1 y.1
-    | .inl a, .inr y => a = v ∧ T₀.Adj r y.1
-    | .inr x, .inl b => b = v ∧ T₀.Adj x.1 r
+    | .inr x, .inr y => T₀.Adj x.val y.val
+    | .inl a, .inr y => a = v ∧ T₀.Adj r y.val
+    | .inr x, .inl b => b = v ∧ T₀.Adj x.val r
   symm := ⟨fun x y h ↦ by
     cases x <;> cases y <;> first | exact h.symm | exact ⟨h.1, h.2.symm⟩⟩
-  loopless := ⟨fun | .inl a => S.loopless.irrefl a | .inr x => T₀.loopless.irrefl x.1⟩
+  loopless := ⟨fun | .inl a => S.loopless.irrefl a | .inr x => T₀.loopless.irrefl x.val⟩
 
 /-- Definitional unfolding of `(graftAtLeaf S v T₀ r).Adj`. -/
 theorem graftAtLeaf_def (S : SimpleGraph V₁) (v : V₁) (T₀ : SimpleGraph V₂) (r : V₂)
     (x y : V₁ ⊕ {w : V₂ // w ≠ r}) :
     (graftAtLeaf S v T₀ r).Adj x y ↔ match x, y with
       | .inl a, .inl b => S.Adj a b
-      | .inr x', .inr y' => T₀.Adj x'.1 y'.1
-      | .inl a, .inr y' => a = v ∧ T₀.Adj r y'.1
-      | .inr x', .inl b => b = v ∧ T₀.Adj x'.1 r := Iff.rfl
+      | .inr x', .inr y' => T₀.Adj x'.val y'.val
+      | .inl a, .inr y' => a = v ∧ T₀.Adj r y'.val
+      | .inr x', .inl b => b = v ∧ T₀.Adj x'.val r := Iff.rfl
 
 /-- Decidability of adjacency in `graftAtLeaf S v T₀ r`. -/
 instance instDecidableRelGraftAtLeafAdj [DecidableEq V₁] (S : SimpleGraph V₁) (v : V₁)
@@ -135,15 +141,15 @@ instance instDecidableRelGraftAtLeafAdj [DecidableEq V₁] (S : SimpleGraph V₁
 
 @[simp, grind =] theorem graftAtLeaf_adj_inr_inr (S : SimpleGraph V₁) (v : V₁)
     (T₀ : SimpleGraph V₂) (r : V₂) (x y : {w : V₂ // w ≠ r}) :
-    (graftAtLeaf S v T₀ r).Adj (.inr x) (.inr y) ↔ T₀.Adj x.1 y.1 := Iff.rfl
+    (graftAtLeaf S v T₀ r).Adj (.inr x) (.inr y) ↔ T₀.Adj x.val y.val := Iff.rfl
 
 @[simp, grind =] theorem graftAtLeaf_adj_inl_inr (S : SimpleGraph V₁) (v : V₁)
     (T₀ : SimpleGraph V₂) (r : V₂) (a : V₁) (y : {w : V₂ // w ≠ r}) :
-    (graftAtLeaf S v T₀ r).Adj (.inl a) (.inr y) ↔ a = v ∧ T₀.Adj r y.1 := Iff.rfl
+    (graftAtLeaf S v T₀ r).Adj (.inl a) (.inr y) ↔ a = v ∧ T₀.Adj r y.val := Iff.rfl
 
 @[simp, grind =] theorem graftAtLeaf_adj_inr_inl (S : SimpleGraph V₁) (v : V₁)
     (T₀ : SimpleGraph V₂) (r : V₂) (x : {w : V₂ // w ≠ r}) (b : V₁) :
-    (graftAtLeaf S v T₀ r).Adj (.inr x) (.inl b) ↔ b = v ∧ T₀.Adj x.1 r := Iff.rfl
+    (graftAtLeaf S v T₀ r).Adj (.inr x) (.inl b) ↔ b = v ∧ T₀.Adj x.val r := Iff.rfl
 
 /-- Pullback of adjacency along `SimpleGraph.graftEmb` agrees with `T₀.Adj`. -/
 theorem graftEmb_adj_iff (S : SimpleGraph V₁) (v : V₁) (T₀ : SimpleGraph V₂) (r : V₂)
@@ -157,9 +163,10 @@ def Iso.graftAtLeaf {W₁ W₂ : Type*} {S₁ : SimpleGraph V₁} {S₂ : Simple
     (v : V₁) (r : V₂) :
     graftAtLeaf S₁ v T₁ r ≃g graftAtLeaf S₂ (e₁ v) T₂ (e₂ r) where
   toEquiv := Equiv.sumCongr e₁.toEquiv
-    ⟨fun x ↦ ⟨e₂ x.1, fun h ↦ x.2 (e₂.injective h)⟩,
-     fun y ↦ ⟨e₂.symm y.1, fun h ↦ y.2 (e₂.symm_apply_eq.mp h)⟩,
-     fun x ↦ Subtype.ext (e₂.symm_apply_apply x.1), fun y ↦ Subtype.ext (e₂.apply_symm_apply y.1)⟩
+    ⟨fun x ↦ ⟨e₂ x.val, fun h ↦ x.property (e₂.injective h)⟩,
+     fun y ↦ ⟨e₂.symm y.val, fun h ↦ y.property (e₂.symm_apply_eq.mp h)⟩,
+     fun x ↦ Subtype.ext (e₂.symm_apply_apply x.val),
+     fun y ↦ Subtype.ext (e₂.apply_symm_apply y.val)⟩
   map_rel_iff' := by
     intro a b
     cases a <;> cases b <;> simp [e₁.map_rel_iff, e₂.map_rel_iff, e₁.injective.eq_iff]
@@ -180,7 +187,7 @@ noncomputable def graftEdgeEquiv (S : SimpleGraph V₁) (v : V₁) (T₀ : Simpl
     obtain ⟨z, hzr, hzm⟩ := hnot
     have hz_mem : graftEmb v r z ∈ Sym2.map (graftEmb v r) s(x, y) :=
       Sym2.mem_map.mpr ⟨z, by rcases hzm with rfl | rfl <;> simp, rfl⟩
-    have hz_in : Sum.inr ⟨z, hzr⟩ ∈ (f (.inl ⟨e₁, ‹_›⟩)).1 := by
+    have hz_in : Sum.inr ⟨z, hzr⟩ ∈ (f (.inl ⟨e₁, ‹_›⟩)).val := by
       rw [congrArg Subtype.val h, ← graftEmb_of_ne v hzr]
       exact hz_mem
     rcases Sym2.mem_map.mp hz_in with ⟨_, _, hsum⟩; cases hsum
@@ -196,18 +203,18 @@ noncomputable def graftEdgeEquiv (S : SimpleGraph V₁) (v : V₁) (T₀ : Simpl
     rw [mem_edgeSet] at he; rcases a with a₁ | x <;> rcases b with b₁ | y
     · exact ⟨.inl ⟨s(a₁, b₁), he⟩, Subtype.ext rfl⟩
     · obtain ⟨rfl, hadj⟩ := (graftAtLeaf_adj_inl_inr S v T₀ r a₁ y).mp he
-      exact ⟨.inr ⟨s(r, y.1), hadj⟩, Subtype.ext (by simp [f, y.2])⟩
+      exact ⟨.inr ⟨s(r, y.val), hadj⟩, Subtype.ext (by simp [f, y.property])⟩
     · obtain ⟨rfl, hadj⟩ := (graftAtLeaf_adj_inr_inl S v T₀ r x b₁).mp he
-      exact ⟨.inr ⟨s(x.1, r), hadj⟩, Subtype.ext (by simp [f, x.2])⟩
-    · exact ⟨.inr ⟨s(x.1, y.1), he⟩, Subtype.ext (by simp [f, x.2, y.2])⟩
+      exact ⟨.inr ⟨s(x.val, r), hadj⟩, Subtype.ext (by simp [f, x.property])⟩
+    · exact ⟨.inr ⟨s(x.val, y.val), he⟩, Subtype.ext (by simp [f, x.property, y.property])⟩
 
 @[simp] theorem graftEdgeEquiv_inl (S : SimpleGraph V₁) (v : V₁) (T₀ : SimpleGraph V₂) (r : V₂)
     [DecidableEq V₂] (e : S.edgeSet) :
-    (graftEdgeEquiv S v T₀ r (.inl e)).1 = Sym2.map Sum.inl e.1 := rfl
+    (graftEdgeEquiv S v T₀ r (.inl e)).val = Sym2.map Sum.inl e.val := rfl
 
 @[simp] theorem graftEdgeEquiv_inr (S : SimpleGraph V₁) (v : V₁) (T₀ : SimpleGraph V₂) (r : V₂)
     [DecidableEq V₂] (e : T₀.edgeSet) :
-    (graftEdgeEquiv S v T₀ r (.inr e)).1 = Sym2.map (graftEmb v r) e.1 := rfl
+    (graftEdgeEquiv S v T₀ r (.inr e)).val = Sym2.map (graftEmb v r) e.val := rfl
 
 /-- Identifying two trees `S` and `T₀` at any pair of vertices `v` and `r` produces a tree. -/
 theorem isTree_graftAtLeaf {S : SimpleGraph V₁} {T₀ : SimpleGraph V₂}
@@ -217,9 +224,9 @@ theorem isTree_graftAtLeaf {S : SimpleGraph V₁} {T₀ : SimpleGraph V₂}
   have hreach : ∀ z : V₁ ⊕ {w : V₂ // w ≠ r}, G.Reachable (.inl v) z := fun
     | .inl a => (hS.connected v a).map ⟨Sum.inl, fun h ↦ h⟩
     | .inr x => by
-      have h := (hT₀.connected r x.1).map
+      have h := (hT₀.connected r x.val).map
         ⟨graftEmb v r, fun {a b} hab ↦ (graftEmb_adj_iff S v T₀ r a b).mpr hab⟩
-      simpa [graftEmb_self, graftEmb_of_ne v x.2] using h
+      simpa [graftEmb_self, graftEmb_of_ne v x.property] using h
   let pR : V₁ ⊕ {w : V₂ // w ≠ r} → V₂ := Sum.elim (fun _ ↦ r) Subtype.val
   have hpR_bridge : ∀ {a b : V₁ ⊕ {w : V₂ // w ≠ r}}, G.Adj a b → T₀.Adj (pR a) (pR b) →
       (∀ {c d}, G.Adj c d → s(c, d) ≠ s(a, b) → s(pR c, pR d) ≠ s(pR a, pR b)) →
@@ -260,32 +267,32 @@ theorem isTree_graftAtLeaf {S : SimpleGraph V₁} {T₀ : SimpleGraph V₂}
     refine hpR_bridge hab hadj_r fun {c d} hcd hne h ↦ ?_
     rcases c with c₁ | c₂ <;> rcases d with d₁ | d₂ <;>
       simp only [pR, Sum.elim_inl, Sum.elim_inr, Sym2.eq_iff] at h
-    · rcases h with ⟨_, h2⟩ | ⟨h1, _⟩ <;> [exact b₂.2 h2.symm; exact b₂.2 h1.symm]
+    · rcases h with ⟨_, h2⟩ | ⟨h1, _⟩ <;> [exact b₂.property h2.symm; exact b₂.property h1.symm]
     · rcases h with ⟨_, h2⟩ | ⟨h1, _⟩
       · exact hne (by rw [hcd.1, Subtype.ext h2])
-      · exact b₂.2 h1.symm
+      · exact b₂.property h1.symm
     · rcases h with ⟨h1, _⟩ | ⟨h1, _⟩
-      · exact c₂.2 h1
+      · exact c₂.property h1
       · exact hne (by rw [hcd.1, Subtype.ext h1, Sym2.eq_swap])
-    · rcases h with ⟨h1, _⟩ | ⟨_, h2⟩ <;> [exact c₂.2 h1; exact d₂.2 h2]
+    · rcases h with ⟨h1, _⟩ | ⟨_, h2⟩ <;> [exact c₂.property h1; exact d₂.property h2]
   · obtain ⟨rfl, hadj_r⟩ := (graftAtLeaf_adj_inr_inl S v T₀ r a₂ b₁).mp hab
     refine hpR_bridge hab hadj_r fun {c d} hcd hne h ↦ ?_
     rcases c with c₁ | c₂ <;> rcases d with d₁ | d₂ <;>
       simp only [pR, Sum.elim_inl, Sum.elim_inr, Sym2.eq_iff] at h
-    · rcases h with ⟨h1, _⟩ | ⟨_, h2⟩ <;> [exact a₂.2 h1.symm; exact a₂.2 h2.symm]
+    · rcases h with ⟨h1, _⟩ | ⟨_, h2⟩ <;> [exact a₂.property h1.symm; exact a₂.property h2.symm]
     · rcases h with ⟨h1, _⟩ | ⟨_, h2⟩
-      · exact a₂.2 h1.symm
+      · exact a₂.property h1.symm
       · exact hne (by rw [hcd.1, Subtype.ext h2, Sym2.eq_swap])
     · rcases h with ⟨h1, _⟩ | ⟨_, h2⟩
       · exact hne (by rw [hcd.1, Subtype.ext h1])
-      · exact a₂.2 h2.symm
-    · rcases h with ⟨_, h2⟩ | ⟨h1, _⟩ <;> [exact d₂.2 h2; exact c₂.2 h1]
+      · exact a₂.property h2.symm
+    · rcases h with ⟨_, h2⟩ | ⟨h1, _⟩ <;> [exact d₂.property h2; exact c₂.property h1]
   · refine hpR_bridge hab hab fun {c d} _ hne h ↦ ?_
     rcases c with c₁ | c₂ <;> rcases d with d₁ | d₂ <;>
       simp only [pR, Sum.elim_inl, Sum.elim_inr, Sym2.eq_iff] at h
-    · rcases h with ⟨h1, _⟩ | ⟨h1, _⟩ <;> [exact a₂.2 h1.symm; exact b₂.2 h1.symm]
-    · rcases h with ⟨h1, _⟩ | ⟨h1, _⟩ <;> [exact a₂.2 h1.symm; exact b₂.2 h1.symm]
-    · rcases h with ⟨_, h2⟩ | ⟨_, h2⟩ <;> [exact b₂.2 h2.symm; exact a₂.2 h2.symm]
+    · rcases h with ⟨h1, _⟩ | ⟨h1, _⟩ <;> [exact a₂.property h1.symm; exact b₂.property h1.symm]
+    · rcases h with ⟨h1, _⟩ | ⟨h1, _⟩ <;> [exact a₂.property h1.symm; exact b₂.property h1.symm]
+    · rcases h with ⟨_, h2⟩ | ⟨_, h2⟩ <;> [exact b₂.property h2.symm; exact a₂.property h2.symm]
     · rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩
       · exact hne (by rw [Subtype.ext h1, Subtype.ext h2])
       · exact hne (by rw [Subtype.ext h1, Subtype.ext h2, Sym2.eq_swap])
@@ -313,13 +320,13 @@ theorem degree_graftAtLeaf_inl (a : V₁) :
     rw [← (graftAtLeaf S a T₀ r).card_neighborSet_eq_degree, ← S.card_neighborSet_eq_degree,
       ← T₀.card_neighborSet_eq_degree, ← Fintype.card_sum]
     exact (Fintype.card_congr
-      { toFun := fun | .inl b => ⟨.inl b.1, b.2⟩ | .inr w => ⟨.inr ⟨w.1, w.2.ne'⟩, ⟨rfl, w.2⟩⟩
-        invFun := fun | ⟨.inl b, hb⟩ => .inl ⟨b, hb⟩ | ⟨.inr w, hw⟩ => .inr ⟨w.1, hw.2⟩
+      { toFun := fun | .inl ⟨b, hb⟩ => ⟨.inl b, hb⟩ | .inr ⟨w, hw⟩ => ⟨.inr ⟨w, hw.ne'⟩, rfl, hw⟩
+        invFun := fun | ⟨.inl b, hb⟩ => .inl ⟨b, hb⟩ | ⟨.inr w, hw⟩ => .inr ⟨w.val, hw.2⟩
         left_inv := fun | .inl _ => rfl | .inr _ => rfl
         right_inv := fun | ⟨.inl _, _⟩ => rfl | ⟨.inr _, _⟩ => rfl }).symm
   · rw [← (graftAtLeaf S v T₀ r).card_neighborSet_eq_degree, ← S.card_neighborSet_eq_degree]
     exact (Fintype.card_congr
-      { toFun := fun b ↦ ⟨.inl b.1, b.2⟩
+      { toFun := fun b ↦ ⟨.inl b.val, b.property⟩
         invFun := fun | ⟨.inl b, hb⟩ => ⟨b, hb⟩ | ⟨.inr _, hw⟩ => (hav hw.1).elim
         left_inv := fun ⟨_, _⟩ ↦ rfl
         right_inv := fun | ⟨.inl _, _⟩ => rfl | ⟨.inr _, hw⟩ => (hav hw.1).elim }).symm
@@ -336,25 +343,25 @@ theorem degree_graftAtLeaf_inl_ne {a : V₁} (ha : a ≠ v) :
 
 /-- Degrees of non-root right-summand vertices are unchanged under `graftAtLeaf`. -/
 theorem degree_graftAtLeaf_inr (x : {w : V₂ // w ≠ r}) :
-    (graftAtLeaf S v T₀ r).degree (.inr x) = T₀.degree x.1 := by
+    (graftAtLeaf S v T₀ r).degree (.inr x) = T₀.degree x.val := by
   rw [← (graftAtLeaf S v T₀ r).card_neighborSet_eq_degree, ← T₀.card_neighborSet_eq_degree]
-  let e : ↥(T₀.neighborSet x.1) ≃ ↥((graftAtLeaf S v T₀ r).neighborSet (.inr x)) :=
-    { toFun := fun w ↦ ⟨graftEmb v r w.1, by
-        have hw : T₀.Adj x.1 w.1 := (T₀.mem_neighborSet x.1 w.1).mp w.2
-        by_cases hwr : w.1 = r
+  let e : ↥(T₀.neighborSet x.val) ≃ ↥((graftAtLeaf S v T₀ r).neighborSet (.inr x)) :=
+    { toFun := fun w ↦ ⟨graftEmb v r w.val, by
+        have hw : T₀.Adj x.val w.val := (T₀.mem_neighborSet x.val w.val).mp w.property
+        by_cases hwr : w.val = r
         · rw [graftEmb_def, dite_eq_left_of_eq_true (eq_true hwr)]
-          exact ⟨rfl, (congrArg (T₀.Adj x.1) hwr).mp hw⟩
+          exact ⟨rfl, (congrArg (T₀.Adj x.val) hwr).mp hw⟩
         · rw [graftEmb_of_ne v hwr]; exact hw⟩
       invFun := fun
         | ⟨.inl _, ha⟩ => ⟨r, ((graftAtLeaf_adj_inr_inl S v T₀ r x _).mp ha).2⟩
-        | ⟨.inr y, hy⟩ => ⟨y.1, hy⟩
+        | ⟨.inr y, hy⟩ => ⟨y.val, hy⟩
       left_inv := fun w ↦ by
         dsimp [graftEmb]; split_ifs with hwr
         · exact Subtype.ext hwr.symm
         · rfl
       right_inv := fun
         | ⟨.inl a, ha⟩ => by simp [((graftAtLeaf_adj_inr_inl S v T₀ r x a).mp ha).1]
-        | ⟨.inr y, _⟩ => by simp [y.2] }
+        | ⟨.inr y, _⟩ => by simp [y.property] }
   exact (Fintype.card_congr e).symm
 
 /-- Exact vertex degree formula on the `graftEmb` image of `V₂`. -/
@@ -376,24 +383,19 @@ theorem edgeWeightSum_graftAtLeaf
   classical
   let G := graftAtLeaf S v T₀ r
   let eFin : ↥S.edgeFinset ⊕ ↥T₀.edgeFinset ≃ ↥G.edgeFinset :=
-    (Equiv.sumCongr
-      ⟨fun a ↦ ⟨a.1, S.mem_edgeFinset.mp a.2⟩, fun a ↦ ⟨a.1, S.mem_edgeFinset.mpr a.2⟩,
-       fun _ ↦ rfl, fun _ ↦ rfl⟩
-      ⟨fun b ↦ ⟨b.1, T₀.mem_edgeFinset.mp b.2⟩, fun b ↦ ⟨b.1, T₀.mem_edgeFinset.mpr b.2⟩,
-       fun _ ↦ rfl, fun _ ↦ rfl⟩).trans
-    ((graftEdgeEquiv S v T₀ r).trans
-      ⟨fun c ↦ ⟨c.1, G.mem_edgeFinset.mpr c.2⟩, fun c ↦ ⟨c.1, G.mem_edgeFinset.mp c.2⟩,
-       fun _ ↦ rfl, fun _ ↦ rfl⟩)
+    (Equiv.sumCongr (Equiv.subtypeEquivRight fun _ ↦ S.mem_edgeFinset)
+      (Equiv.subtypeEquivRight fun _ ↦ T₀.mem_edgeFinset)).trans
+      ((graftEdgeEquiv S v T₀ r).trans (Equiv.subtypeEquivRight fun _ ↦ G.mem_edgeFinset.symm))
   let g : ↥S.edgeFinset ⊕ ↥T₀.edgeFinset → ℝ := Sum.elim
-    (fun a ↦ Sym2.lift ⟨fun u w ↦ φ (.inl u) (.inl w), fun _ _ ↦ hφ _ _⟩ a.1)
-    (fun b ↦ Sym2.lift ⟨fun x y ↦ φ (graftEmb v r x) (graftEmb v r y), fun _ _ ↦ hφ _ _⟩ b.1)
-  have heq : ∀ x : ↥S.edgeFinset ⊕ ↥T₀.edgeFinset, g x = Sym2.lift ⟨φ, hφ⟩ (eFin x).1 := by
+    (fun a ↦ Sym2.lift ⟨fun u w ↦ φ (.inl u) (.inl w), fun _ _ ↦ hφ _ _⟩ a.val)
+    (fun b ↦ Sym2.lift ⟨fun x y ↦ φ (graftEmb v r x) (graftEmb v r y), fun _ _ ↦ hφ _ _⟩ b.val)
+  have heq : ∀ x : ↥S.edgeFinset ⊕ ↥T₀.edgeFinset, g x = Sym2.lift ⟨φ, hφ⟩ (eFin x).val := by
     rintro (⟨a, _⟩ | ⟨b, _⟩)
     · induction a using Sym2.ind with | _ x y => rfl
     · induction b using Sym2.ind with | _ x y => rfl
   rw [edgeWeightSum_def, edgeWeightSum_def, edgeWeightSum_def, ← Finset.sum_coe_sort G.edgeFinset,
     ← Finset.sum_coe_sort S.edgeFinset, ← Finset.sum_coe_sort T₀.edgeFinset,
-    ← Fintype.sum_equiv eFin g (fun c ↦ Sym2.lift ⟨φ, hφ⟩ c.1) heq]
+    ← Fintype.sum_equiv eFin g (fun c ↦ Sym2.lift ⟨φ, hφ⟩ c.val) heq]
   exact Fintype.sum_sum_type g
 
 /-- Exact `edgeDegreeSum` change under grafting `T₀` at root `r` onto a leaf `v` of `S` whose
@@ -504,11 +506,11 @@ theorem internalDegreeMultiset_graftAtLeaf (hv : S.degree v = 1) (hr : 1 ≤ T�
         (Finset.univ.filter fun x : {w : V₂ // w ≠ r} ↦
             2 ≤ G.degree (.inr x) ∧ G.degree (.inr x) = k).card =
           (Finset.univ.filter fun w : V₂ ↦ (w ≠ r ∧ 2 ≤ T₀.degree w) ∧ T₀.degree w = k).card := by
-      refine Finset.card_bij (fun x _ ↦ x.1) (fun x hx ↦ ?_) (fun _ _ _ _ h ↦ Subtype.ext h)
+      refine Finset.card_bij (fun x _ ↦ x.val) (fun x hx ↦ ?_) (fun _ _ _ _ h ↦ Subtype.ext h)
         (fun w hw ↦ ?_)
       · rcases Finset.mem_filter.mp hx with ⟨_, h1, h2⟩
         rw [degree_graftAtLeaf_inr] at h1 h2
-        exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, ⟨x.2, h1⟩, h2⟩
+        exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, ⟨x.property, h1⟩, h2⟩
       · rcases Finset.mem_filter.mp hw with ⟨_, ⟨hwr, h1⟩, h2⟩
         exact ⟨⟨w, hwr⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
           by rw [degree_graftAtLeaf_inr]; exact ⟨h1, h2⟩⟩, rfl⟩
@@ -532,7 +534,7 @@ section AltGreedyStar
 
 /-- Vertex type of the two-level star `SimpleGraph.altGreedyStar k cs`. -/
 abbrev AltGreedyStarVert (k : ℕ) (cs : List ℕ) : Type :=
-  Option (Fin k ⊕ Σ i : Fin (min k cs.length), Fin (cs.getD i.1 0 - 1))
+  Option (Fin k ⊕ Σ i : Fin (min k cs.length), Fin (cs.getD i.val 0 - 1))
 
 /-- Canonical root of `SimpleGraph.altGreedyStar k cs`. -/
 def altGreedyStarRoot (k : ℕ) (cs : List ℕ) : AltGreedyStarVert k cs := none
@@ -547,8 +549,8 @@ def altGreedyStar (k : ℕ) (cs : List ℕ) : SimpleGraph (AltGreedyStarVert k c
   Adj
     | none, some (.inl _) => True
     | some (.inl _), none => True
-    | some (.inl i), some (.inr p) => i.1 = p.1.1
-    | some (.inr p), some (.inl i) => i.1 = p.1.1
+    | some (.inl i), some (.inr p) => i.val = p.1.val
+    | some (.inr p), some (.inl i) => i.val = p.1.val
     | _, _ => False
   symm := ⟨fun a b h ↦ by
     rcases a with _ | (i | p) <;> rcases b with _ | (j | q) <;> simp_all⟩
@@ -567,12 +569,12 @@ instance instDecidableRelAltGreedyStarAdj (k : ℕ) (cs : List ℕ) :
     (altGreedyStar k cs).Adj (some (.inl i)) none := trivial
 
 @[simp] theorem altGreedyStar_adj_inl_inr (k : ℕ) (cs : List ℕ) (i : Fin k)
-    (p : Σ j : Fin (min k cs.length), Fin (cs.getD j.1 0 - 1)) :
-    (altGreedyStar k cs).Adj (some (.inl i)) (some (.inr p)) ↔ i.1 = p.1.1 := Iff.rfl
+    (p : Σ j : Fin (min k cs.length), Fin (cs.getD j.val 0 - 1)) :
+    (altGreedyStar k cs).Adj (some (.inl i)) (some (.inr p)) ↔ i.val = p.1.val := Iff.rfl
 
 @[simp] theorem altGreedyStar_adj_inr_inl (k : ℕ) (cs : List ℕ)
-    (p : Σ j : Fin (min k cs.length), Fin (cs.getD j.1 0 - 1)) (i : Fin k) :
-    (altGreedyStar k cs).Adj (some (.inr p)) (some (.inl i)) ↔ i.1 = p.1.1 := Iff.rfl
+    (p : Σ j : Fin (min k cs.length), Fin (cs.getD j.val 0 - 1)) (i : Fin k) :
+    (altGreedyStar k cs).Adj (some (.inr p)) (some (.inl i)) ↔ i.val = p.1.val := Iff.rfl
 
 /-- Every two-level star `altGreedyStar k cs` is a finite tree. -/
 theorem isTree_altGreedyStar (k : ℕ) (cs : List ℕ) : (altGreedyStar k cs).IsTree := by
@@ -581,17 +583,17 @@ theorem isTree_altGreedyStar (k : ℕ) (cs : List ℕ) : (altGreedyStar k cs).Is
     | none => Reachable.rfl
     | some (.inl i) => Adj.reachable trivial
     | some (.inr p) =>
-      (Adj.reachable (v := some (.inl ⟨p.1.1, lt_of_lt_of_le p.1.2 (min_le_left _ _)⟩))
+      (Adj.reachable (v := some (.inl ⟨p.1.val, lt_of_lt_of_le p.1.isLt (min_le_left _ _)⟩))
         trivial).trans (Adj.reachable (by simp))
   refine ⟨(connected_iff _).mpr ⟨fun a b ↦ (hreach a).symm.trans (hreach b), ⟨none⟩⟩, ?_⟩
   classical
   rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, ← edgeFinset_card, Fintype.card_option]
-  let par : Fin k ⊕ (Σ i : Fin (min k cs.length), Fin (cs.getD i.1 0 - 1)) →
+  let par : Fin k ⊕ (Σ i : Fin (min k cs.length), Fin (cs.getD i.val 0 - 1)) →
       AltGreedyStarVert k cs
     | .inl _ => none
-    | .inr p => some (.inl ⟨p.1.1, lt_of_lt_of_le p.1.2 (min_le_left _ _)⟩)
+    | .inr p => some (.inl ⟨p.1.val, lt_of_lt_of_le p.1.isLt (min_le_left _ _)⟩)
   have hedge : (Finset.univ : Finset (Fin k ⊕
-      Σ i : Fin (min k cs.length), Fin (cs.getD i.1 0 - 1))).card =
+      Σ i : Fin (min k cs.length), Fin (cs.getD i.val 0 - 1))).card =
       (altGreedyStar k cs).edgeFinset.card := by
     refine Finset.card_bij (fun x _ ↦ s(par x, some x)) (fun x _ ↦ ?_) (fun x₁ _ x₂ _ h ↦ ?_)
       (fun e he ↦ ?_)
@@ -615,9 +617,9 @@ theorem isTree_altGreedyStar (k : ℕ) (cs : List ℕ) : (altGreedyStar k cs).Is
       · exact ⟨.inl j, Finset.mem_univ _, rfl⟩
       · exact ⟨.inl i, Finset.mem_univ _, Sym2.eq_swap⟩
       · exact ⟨.inr q, Finset.mem_univ _, by
-          change i.1 = q.1.1 at hab; simp [par, Fin.ext_iff, hab]⟩
+          change i.val = q.1.val at hab; simp [par, Fin.ext_iff, hab]⟩
       · exact ⟨.inr p, Finset.mem_univ _, by
-          change j.1 = p.1.1 at hab; rw [Sym2.eq_swap]; simp [par, Fin.ext_iff, hab]⟩
+          change j.val = p.1.val at hab; rw [Sym2.eq_swap]; simp [par, Fin.ext_iff, hab]⟩
   rw [← hedge, Finset.card_univ]
 
 /-- The root `altGreedyStarRoot k cs` of `altGreedyStar k cs` has exact degree `k`. -/
@@ -640,12 +642,12 @@ theorem degree_altGreedyStar_root (k : ℕ) (cs : List ℕ) :
 `i < min k cs.length` and degree `1` otherwise. -/
 theorem degree_altGreedyStar_inl (k : ℕ) (cs : List ℕ) (hcs : ∀ x ∈ cs, 2 ≤ x) (i : Fin k) :
     (altGreedyStar k cs).degree (some (.inl i)) =
-      if i.1 < min k cs.length then cs.getD i.1 0 else 1 := by
+      if i.val < min k cs.length then cs.getD i.val 0 else 1 := by
   rw [← (altGreedyStar k cs).card_neighborFinset_eq_degree]
   split_ifs with h
   · have hnf : (altGreedyStar k cs).neighborFinset (some (.inl i)) =
-        insert none (Finset.univ.image fun j : Fin (cs.getD i.1 0 - 1) ↦
-          some (.inr ⟨⟨i.1, h⟩, j⟩)) := by
+        insert none (Finset.univ.image fun j : Fin (cs.getD i.val 0 - 1) ↦
+          some (.inr ⟨⟨i.val, h⟩, j⟩)) := by
       ext x; rw [mem_neighborFinset, Finset.mem_insert, Finset.mem_image]
       rcases x with _ | (j | ⟨i', j'⟩)
       · simp
@@ -653,16 +655,16 @@ theorem degree_altGreedyStar_inl (k : ℕ) (cs : List ℕ) (hcs : ∀ x ∈ cs, 
       · simp only [altGreedyStar_adj_inl_inr, reduceCtorEq, Finset.mem_univ, Option.some.injEq,
           Sum.inr.injEq, Sigma.mk.injEq, true_and, false_or]
         refine ⟨fun hi' ↦ ?_, fun ⟨_, h1, _⟩ ↦ congrArg Fin.val h1⟩
-        have hieq : i' = ⟨i.1, h⟩ := Fin.ext hi'.symm
+        have hieq : i' = ⟨i.val, h⟩ := Fin.ext hi'.symm
         subst hieq; exact ⟨j', rfl, HEq.rfl⟩
     have hnone : (none : AltGreedyStarVert k cs) ∉ Finset.univ.image
-        (fun j : Fin (cs.getD i.1 0 - 1) ↦ some (.inr ⟨⟨i.1, h⟩, j⟩)) := by simp
-    have hinj : Function.Injective (fun j : Fin (cs.getD i.1 0 - 1) ↦
-        (some (.inr ⟨⟨i.1, h⟩, j⟩) : AltGreedyStarVert k cs)) := fun _ _ heq ↦ by
+        (fun j : Fin (cs.getD i.val 0 - 1) ↦ some (.inr ⟨⟨i.val, h⟩, j⟩)) := by simp
+    have hinj : Function.Injective (fun j : Fin (cs.getD i.val 0 - 1) ↦
+        (some (.inr ⟨⟨i.val, h⟩, j⟩) : AltGreedyStarVert k cs)) := fun _ _ heq ↦ by
       cases heq; rfl
-    have hi_lt : i.1 < cs.length := lt_of_lt_of_le h (min_le_right _ _)
+    have hi_lt : i.val < cs.length := lt_of_lt_of_le h (min_le_right _ _)
     have hge2 := hcs _ (List.getElem_mem hi_lt)
-    have hget : cs.getD i.1 0 = cs[i.1] := by
+    have hget : cs.getD i.val 0 = cs[i.val] := by
       rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi_lt]; rfl
     rw [hnf, Finset.card_insert_of_notMem hnone, Finset.card_image_of_injective _ hinj,
       Finset.card_univ, Fintype.card_fin]; omega
@@ -672,16 +674,16 @@ theorem degree_altGreedyStar_inl (k : ℕ) (cs : List ℕ) (hcs : ∀ x ∈ cs, 
       · simp [altGreedyStar]
       · simp [altGreedyStar]
       · simp only [altGreedyStar_adj_inl_inr, reduceCtorEq, iff_false]
-        intro heq; exact h (heq ▸ i'.2)
+        intro heq; exact h (heq ▸ i'.isLt)
     rw [hnf, Finset.card_singleton]
 
 /-- Every second-level grandchild `some (.inr p)` in `altGreedyStar k cs` is a leaf. -/
 theorem degree_altGreedyStar_inr (k : ℕ) (cs : List ℕ)
-    (p : Σ i : Fin (min k cs.length), Fin (cs.getD i.1 0 - 1)) :
+    (p : Σ i : Fin (min k cs.length), Fin (cs.getD i.val 0 - 1)) :
     (altGreedyStar k cs).degree (some (.inr p)) = 1 := by
   rw [← (altGreedyStar k cs).card_neighborFinset_eq_degree]
   have hnf : (altGreedyStar k cs).neighborFinset (some (.inr p)) =
-      {some (.inl ⟨p.1.1, lt_of_lt_of_le p.1.2 (min_le_left _ _)⟩)} := by
+      {some (.inl ⟨p.1.val, lt_of_lt_of_le p.1.isLt (min_le_left _ _)⟩)} := by
     ext x; rw [mem_neighborFinset, Finset.mem_singleton]
     rcases x with _ | (j | q) <;> simp [altGreedyStar, Fin.ext_iff, eq_comm]
   rw [hnf, Finset.card_singleton]
@@ -695,7 +697,7 @@ theorem altGreedyStar_nonRoot_internalDegreeMultiset {k : ℕ} {cs : List ℕ}
       (fun w ↦ (altGreedyStar k cs).degree w) = Multiset.ofList cs := by
   have hmin : min k cs.length = cs.length := min_eq_right hk
   let f : Fin cs.length ↪ AltGreedyStarVert k cs :=
-    ⟨fun i ↦ some (.inl ⟨i.1, i.2.trans_le hk⟩),
+    ⟨fun i ↦ some (.inl ⟨i.val, i.isLt.trans_le hk⟩),
       fun _ _ h ↦ Fin.ext (by simpa using congrArg Fin.val (Sum.inl.inj (Option.some.inj h)))⟩
   have hfilt : Finset.univ.filter (fun w : AltGreedyStarVert k cs ↦
         w ≠ altGreedyStarRoot k cs ∧ 2 ≤ (altGreedyStar k cs).degree w) =
@@ -707,17 +709,17 @@ theorem altGreedyStar_nonRoot_internalDegreeMultiset {k : ℕ} {cs : List ℕ}
       have hne_root : (some (.inl i) : AltGreedyStarVert k cs) ≠ altGreedyStarRoot k cs := by
         simp [altGreedyStarRoot]
       simp only [Finset.mem_univ, true_and]
-      by_cases hi : i.1 < cs.length
-      · have hget : cs.getD i.1 0 = cs[i.1] := by
+      by_cases hi : i.val < cs.length
+      · have hget : cs.getD i.val 0 = cs[i.val] := by
           rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi]; rfl
         have h2 : 2 ≤ (altGreedyStar k cs).degree (some (.inl i)) := by
           simp only [hd, hmin, hi, ↓reduceIte, hget]; exact hcs _ (List.getElem_mem hi)
-        exact ⟨fun _ ↦ ⟨⟨i.1, hi⟩, rfl⟩, fun _ ↦ ⟨hne_root, h2⟩⟩
+        exact ⟨fun _ ↦ ⟨⟨i.val, hi⟩, rfl⟩, fun _ ↦ ⟨hne_root, h2⟩⟩
       · have h1 : (altGreedyStar k cs).degree (some (.inl i)) = 1 := by
           simp only [hd, hmin, hi, ↓reduceIte]
         refine ⟨fun h ↦ by have := h.2; omega, fun ⟨j, hj⟩ ↦ (hi ?_).elim⟩
         have hv := congrArg Fin.val (Sum.inl.inj (Option.some.inj hj))
-        exact hv ▸ j.2
+        exact hv ▸ j.isLt
     · simp only [Finset.mem_univ, true_and, degree_altGreedyStar_inr]
       refine ⟨fun ⟨_, h⟩ ↦ by omega, fun ⟨j, hj⟩ ↦ ?_⟩
       dsimp [f] at hj; cases hj
@@ -726,12 +728,12 @@ theorem altGreedyStar_nonRoot_internalDegreeMultiset {k : ℕ} {cs : List ℕ}
     (fun w ↦ (altGreedyStar k cs).degree w)) = Multiset.ofList cs
   rw [hfilt, Finset.map_val, Multiset.map_map]
   have hdeg : Multiset.map ((fun w ↦ (altGreedyStar k cs).degree w) ∘ f) Finset.univ.val =
-      (Finset.univ : Finset (Fin cs.length)).val.map fun i ↦ cs[i.1] :=
+      (Finset.univ : Finset (Fin cs.length)).val.map fun i ↦ cs[i.val] :=
     Multiset.map_congr rfl fun i _ ↦ by
-      change (altGreedyStar k cs).degree (some (.inl ⟨i.1, i.2.trans_le hk⟩)) = cs[i.1]
+      change (altGreedyStar k cs).degree (some (.inl ⟨i.val, i.isLt.trans_le hk⟩)) = cs[i.val]
       rw [degree_altGreedyStar_inl k cs hcs, List.getD_eq_getElem?_getD,
-        List.getElem?_eq_getElem i.2]
-      simp [hmin, i.2]
+        List.getElem?_eq_getElem i.isLt]
+      simp [hmin, i.isLt]
   rw [hdeg, Fin.univ_val_map, List.ofFn_getElem]
 
 /-- Full internal degree multiset of `altGreedyStar k cs` when `cs.length ≤ k`. -/
@@ -1259,7 +1261,7 @@ private lemma degree_altStepTwo_inl (x : Fin 6) :
 
 private lemma degree_altStepTwo_inr
     (x : {w : AltGreedyStarVert 1 [3] // w ≠ altGreedyStarRoot 1 [3]}) :
-    altStepTwo.degree (.inr x) = match x.1 with
+    altStepTwo.degree (.inr x) = match x.val with
       | none => 1 | some (.inl _) => 3 | some (.inr _) => 1 := by
   have h : altStepTwo.degree (.inr x) =
       (graftAtLeaf quartetTree 2 (altGreedyStar 1 [3]) (altGreedyStarRoot 1 [3])).degree (.inr x) :=
@@ -1349,7 +1351,7 @@ private lemma degree_altWitnessB_inl (x : AltStepTwoVert) :
 
 private lemma degree_altWitnessB_inr
     (x : {w : AltGreedyStarVert 1 [4] // w ≠ altGreedyStarRoot 1 [4]}) :
-    altWitnessB.degree (.inr x) = (altGreedyStar 1 [4]).degree x.1 := by
+    altWitnessB.degree (.inr x) = (altGreedyStar 1 [4]).degree x.val := by
   classical
   have h := degree_graftAtLeaf_inr altStepTwo (.inl 4) (altGreedyStar 1 [4])
     (altGreedyStarRoot 1 [4]) x
@@ -1431,29 +1433,15 @@ theorem isEmpty_iso_altWitnessA_altWitnessB : IsEmpty (altWitnessA ≃g altWitne
   · rw [h] at hu_noLeaf
     rw [h, degree_altWitnessB_inl, degree_altStepTwo_inl, degree_altStepTwo_inl] at hu_deg
     simp only [Sum.inl.injEq] at hu_deg
-    fin_cases x
-    · refine hu_noLeaf (.inl (.inl 3)) ?_ ?_
-      · change (graftAtLeaf altStepTwo (.inl 4) (altGreedyStar 1 [4])
-            (altGreedyStarRoot 1 [4])).Adj (.inl (.inl _)) (.inl (.inl 3))
-        rw [graftAtLeaf_adj_inl_inl]
-        change (graftAtLeaf quartetTree 2 (altGreedyStar 1 [3])
-            (altGreedyStarRoot 1 [3])).Adj (.inl _) (.inl 3)
-        rw [graftAtLeaf_adj_inl_inl]; decide
-      · rw [degree_altWitnessB_inl, degree_altStepTwo_inl, degree_altStepTwo_inl]
-        simp only [Sum.inl.injEq]; decide
-    · refine hu_noLeaf (.inl (.inl 5)) ?_ ?_
-      · change (graftAtLeaf altStepTwo (.inl 4) (altGreedyStar 1 [4])
-            (altGreedyStarRoot 1 [4])).Adj (.inl (.inl _)) (.inl (.inl 5))
-        rw [graftAtLeaf_adj_inl_inl]
-        change (graftAtLeaf quartetTree 2 (altGreedyStar 1 [3])
-            (altGreedyStarRoot 1 [3])).Adj (.inl _) (.inl 5)
-        rw [graftAtLeaf_adj_inl_inl]; decide
-      · rw [degree_altWitnessB_inl, degree_altStepTwo_inl, degree_altStepTwo_inl]
-        simp only [Sum.inl.injEq]; decide
-    · exfalso; revert hu_deg; decide
-    · exfalso; revert hu_deg; decide
-    · exfalso; revert hu_deg; decide
-    · exfalso; revert hu_deg; decide
+    fin_cases x <;> try (exfalso; revert hu_deg; decide)
+    · refine hu_noLeaf (.inl (.inl 3))
+        ((graftAtLeaf_adj_inl_inl ..).mpr ((graftAtLeaf_adj_inl_inl ..).mpr (by decide))) ?_
+      rw [degree_altWitnessB_inl, degree_altStepTwo_inl, degree_altStepTwo_inl]
+      simp only [Sum.inl.injEq]; decide
+    · refine hu_noLeaf (.inl (.inl 5))
+        ((graftAtLeaf_adj_inl_inl ..).mpr ((graftAtLeaf_adj_inl_inl ..).mpr (by decide))) ?_
+      rw [degree_altWitnessB_inl, degree_altStepTwo_inl, degree_altStepTwo_inl]
+      simp only [Sum.inl.injEq]; decide
   · rw [h] at hu_noLeaf hu_deg
     rcases w₀ with _ | (i | p)
     · exact (hw₀ rfl).elim

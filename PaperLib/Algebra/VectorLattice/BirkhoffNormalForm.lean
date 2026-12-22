@@ -27,6 +27,11 @@ for generated Riesz subspaces `VectorLattice.RieszSubspace.span (A : Set E)` of 
 - `VectorLattice.RieszSubspace.mem_span_submodule_iff_exists_inf_sup`
 - `VectorLattice.RieszSubspace.exists_mem_abs_le_of_mem_span_submodule`
 - `VectorLattice.RieszSubspace.exists_mem_le_of_mem_span_submodule`
+
+## References
+
+* Anthony W. Wickstead, *Tensor Products of Archimedean Riesz Spaces: a Representational
+  Approach*, arXiv:2402.04934 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

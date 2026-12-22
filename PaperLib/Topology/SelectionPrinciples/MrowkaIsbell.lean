@@ -321,7 +321,7 @@ theorem isClosed_psiBasicNbhd (h𝒜 : IsAlmostDisjointFamily 𝒜) (A : 𝒜) (
     IsClosed (psiBasicNbhd A F) := by
   rw [← isOpen_compl_iff, isOpen_psiSpace_iff]; intro B hB
   have hne : (A : Set ℕ) ≠ (B : Set ℕ) := fun h ↦ hB (mem_psiBasicNbhd_rem.mpr (Subtype.ext h.symm))
-  exact (h𝒜.finite_inter A.2 B.2 hne).subset fun n ⟨hnB, hnV⟩ ↦ by
+  exact (h𝒜.finite_inter A.property B.property hne).subset fun n ⟨hnB, hnV⟩ ↦ by
     simp only [Set.mem_compl_iff, not_not, mem_psiBasicNbhd_nat] at hnV; exact ⟨hnV.1, hnB⟩
 
 /-- For an almost disjoint family $\mathcal{A}$ and finite $F \subseteq \mathbb{N}$,
@@ -344,7 +344,7 @@ theorem t2Space_psiSpace (h𝒜 : IsAlmostDisjointFamily 𝒜) : T2Space (PsiSpa
       rem_mem_psiBasicNbhd A _, rfl, ?_⟩
     rw [Set.disjoint_singleton_right, mem_psiBasicNbhd_nat]; exact fun h ↦ h.2 rfl
   · have hF : ((A : Set ℕ) ∩ (B : Set ℕ)).Finite :=
-      h𝒜.finite_inter A.2 B.2 fun h ↦ hxy (congr_arg PsiSpace.rem (Subtype.ext h))
+      h𝒜.finite_inter A.property B.property fun h ↦ hxy (congr_arg PsiSpace.rem (Subtype.ext h))
     refine ⟨psiBasicNbhd A ((A : Set ℕ) ∩ (B : Set ℕ)),
       psiBasicNbhd B ((A : Set ℕ) ∩ (B : Set ℕ)),
       isOpen_psiBasicNbhd A hF, isOpen_psiBasicNbhd B hF,
@@ -387,10 +387,10 @@ theorem feeblyCompactSpace_psiSpace (h𝒜 : IsMaximalAlmostDisjointFamily 𝒜)
   refine ⟨fun U hUo hUlf ↦ ?_⟩
   by_contra hinf
   let I : Set ℕ := {k : ℕ | (U k).Nonempty}
-  have hex : ∀ k : I, ∃ n : ℕ, PsiSpace.nat n ∈ U k.1 := fun ⟨k, x, hx⟩ ↦ by
+  have hex : ∀ k : I, ∃ n : ℕ, PsiSpace.nat n ∈ U k.val := fun ⟨k, x, hx⟩ ↦ by
     rcases PsiSpace.eq_nat_or_rem x with ⟨n, rfl⟩ | ⟨A, rfl⟩
     · exact ⟨n, hx⟩
-    · obtain ⟨n, hnA, hnot⟩ := ((h𝒜.isAlmostDisjointFamily.infinite_of_mem A.2).sdiff
+    · obtain ⟨n, hnA, hnot⟩ := ((h𝒜.isAlmostDisjointFamily.infinite_of_mem A.property).sdiff
         (isOpen_psiSpace_iff.mp (hUo k) A hx)).nonempty
       exact ⟨n, by by_contra hnu; exact hnot ⟨hnA, hnu⟩⟩
   choose x hx using hex
@@ -409,7 +409,7 @@ theorem feeblyCompactSpace_psiSpace (h𝒜 : IsMaximalAlmostDisjointFamily 𝒜)
   obtain ⟨O, hOt, hOo, hAO⟩ := mem_nhds_iff.mp ht
   have hF := isOpen_psiSpace_iff.mp hOo ⟨A, hA𝒜⟩ hAO
   have hsub : (Set.range x ∩ A) \ {n : ℕ | n ∈ A ∧ PsiSpace.nat n ∉ O} ⊆
-      x '' {k : I | (U k.1 ∩ t).Nonempty} := by
+      x '' {k : I | (U k.val ∩ t).Nonempty} := by
     rintro n ⟨⟨⟨k, rfl⟩, hnA⟩, hnotF⟩
     exact ⟨k, ⟨PsiSpace.nat (x k), hx k, hOt (by by_contra hno; exact hnotF ⟨hnA, hno⟩)⟩, rfl⟩
   exact (hAinf.sdiff hF) (((hKfin.preimage Subtype.val_injective.injOn).image x).subset hsub)

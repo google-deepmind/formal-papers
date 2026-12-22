@@ -49,6 +49,11 @@ predictable rectangle indicators:
   `ProbabilityTheory.isCompensatedPoissonIntegrable_zero`,
   `ProbabilityTheory.isCompensatedPoissonIntegrable_indicator_rect`,
   `ProbabilityTheory.topologicalClosure_span_indicatorConstLp_compensatedPoissonMeasure_eq_top`.
+
+## References
+
+* Anas Dheyab Khalaf, Xiangjun Wang, *Stochastic Volterra integral equations with jumps and
+  non-Lipschitz coefficients*, arXiv:2009.06449 (2020) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -94,7 +99,8 @@ lemma isFilteredPoissonRandomMeasure_def (ℱ : Filtration ℝ≥0 mΩ)
           Measurable[ℱ t, inferInstance] (fun ω ↦ (N ω).restrict (Set.Iic t ×ˢ Set.univ))) ∧
         (∀ s : ℝ≥0, Indep
           (.comap (fun ω ↦ (N ω).restrict (Set.Ioi s ×ˢ Set.univ)) inferInstance) (ℱ s) P)) :=
-  propext ⟨fun h ↦ ⟨h.1, h.2, h.3⟩, fun ⟨h1, h2, h3⟩ ↦ ⟨h1, h2, h3⟩⟩
+  propext ⟨fun h ↦ ⟨h.isPoisson, h.measurable_restrict, h.indep_restrict_Ioi⟩, fun ⟨h1, h2,
+    h3⟩ ↦ ⟨h1, h2, h3⟩⟩
 
 /-- Equivalence characterization of `ProbabilityTheory.IsFilteredPoissonRandomMeasure`. -/
 @[simp, grind =]
@@ -106,7 +112,8 @@ theorem isFilteredPoissonRandomMeasure_iff {ℱ : Filtration ℝ≥0 mΩ}
           Measurable[ℱ t, inferInstance] (fun ω ↦ (N ω).restrict (Set.Iic t ×ˢ Set.univ))) ∧
         (∀ s : ℝ≥0, Indep
           (.comap (fun ω ↦ (N ω).restrict (Set.Ioi s ×ˢ Set.univ)) inferInstance) (ℱ s) P) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3⟩, fun ⟨h1, h2, h3⟩ ↦ ⟨h1, h2, h3⟩⟩
+  ⟨fun h ↦ ⟨h.isPoisson, h.measurable_restrict, h.indep_restrict_Ioi⟩, fun ⟨h1, h2, h3⟩ ↦ ⟨h1, h2,
+    h3⟩⟩
 
 namespace IsFilteredPoissonRandomMeasure
 
@@ -332,7 +339,8 @@ theorem memLp_compensatedPoissonMeasure_iff (ℱ : Filtration ℝ≥0 mΩ) (P : 
     (hf : StronglyMeasurable[ℱ.predictable.prod inferInstance] f) (T : ℝ≥0) (p : ℝ≥0∞) :
     MemLp f p (compensatedPoissonMeasure ℱ P ν T) ↔
       MemLp f p (((TauCeti.Probability.timeMeasure T).prod P).prod ν) := by
-  simp only [MemLp, eLpNorm_compensatedPoissonMeasure ℱ P ν hf T p]
+  simp only [MemLp, compensatedPoissonMeasure_def,
+    inhmgELpNorm_trim (compensatedPoisson_predictable_prod_le ℱ) hf]
 
 /-- Compensated-Poisson integrability relative to `(ℱ, ν, P)`: joint predictable–spatial
 strong measurability together with `L²` membership on every finite horizon `[0, T]`. -/

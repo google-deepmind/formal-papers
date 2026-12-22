@@ -58,6 +58,11 @@ pseudo-union additivity (`Order.Ideal.addStar`), regularity of `Cardinal.boundin
   `Cardinal.ContinuumHypothesis.not_addLebesgueNull_lt_boundingNumber`,
   `Cardinal.not_continuumHypothesis_of_aleph_one_lt_boundingNumber`,
   `Cardinal.not_continuumHypothesis_of_addLebesgueNull_lt_boundingNumber`.
+
+## References
+
+* Rafał Filipów, Adam Kwela, *Spaces not distinguishing ideal pointwise and $\sigma$-uniform
+  convergence*, arXiv:2308.09557 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -121,10 +126,10 @@ private lemma exists_iUnion_lt_card_of_eq_card {α : Type u} {S : Set α} {c : C
     exact (Cardinal.isSuccLimit_ord hc).isSuccPrelimit
   obtain ⟨s, hs_cof, hs_card⟩ := Order.exists_cof_eq ↥S
   have hs_cof_eq : #s = c.ord.cof := by rw [hs_card, ← Ordinal.cof_type, ← hord, hS]
-  refine ⟨s, fun i ↦ Subtype.val '' Set.Iio i.1, hs_cof_eq,
-    fun _ ↦ by rintro _ ⟨x, -, rfl⟩; exact x.2,
-    fun i ↦ Cardinal.mk_image_le.trans_lt ((Cardinal.mk_Iio_lt i.1 hord).trans_eq hS), ?_⟩
-  have huniv : (⋃ i : s, Set.Iio i.1) = (Set.univ : Set ↥S) := by
+  refine ⟨s, fun i ↦ Subtype.val '' Set.Iio i.val, hs_cof_eq,
+    fun _ ↦ by rintro _ ⟨x, -, rfl⟩; exact x.property,
+    fun i ↦ Cardinal.mk_image_le.trans_lt ((Cardinal.mk_Iio_lt i.val hord).trans_eq hS), ?_⟩
+  have huniv : (⋃ i : s, Set.Iio i.val) = (Set.univ : Set ↥S) := by
     ext x; simp only [Set.mem_iUnion, Set.mem_Iio, Set.mem_univ, iff_true]
     obtain ⟨y, hxy⟩ := exists_gt x; obtain ⟨z, hzs, hyz⟩ := hs_cof y
     exact ⟨⟨z, hzs⟩, hxy.trans_le hyz⟩
@@ -453,7 +458,7 @@ theorem aleph0_le_addStar {α : Type u} (I : Order.Ideal (Set α)) :
   rintro _ ⟨𝒜, ⟨hsub, hex⟩, rfl⟩
   rw [WithTop.coe_le_coe]
   by_contra! hlt
-  have hfin : 𝒜.Finite := Cardinal.lt_aleph0_iff_set_finite.mp hlt
+  have hfin : 𝒜.Finite := Cardinal.mk_set_lt_aleph0_iff.mp hlt
   let B : Set α := hfin.toFinset.sup id
   have hBI : B ∈ I := (Order.Ideal.finsetSup_mem_iff I).mpr fun A hAF ↦
     hsub (hfin.mem_toFinset.mp hAF)

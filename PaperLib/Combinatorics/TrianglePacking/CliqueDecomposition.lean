@@ -725,7 +725,7 @@ private lemma card_edgeFinset_le_of_isNonAugmentableMatching_aux :
     let G' : SimpleGraph S := G.induce S
     let M' : Subgraph G' := {
       verts := {x : S | (x : V) ∈ M.verts}
-      Adj := fun x y ↦ M.Adj x.1 y.1
+      Adj := fun x y ↦ M.Adj x.val y.val
       adj_sub := fun h ↦ M.adj_sub h
       edge_vert := fun h ↦ M.edge_vert h
       symm := ⟨fun _ _ h ↦ h.symm⟩ }
@@ -735,9 +735,9 @@ private lemma card_edgeFinset_le_of_isNonAugmentableMatching_aux :
       have hwS : w ∈ S := by
         intro hwuv
         rcases hwuv with rfl | rfl
-        · exact x.2 (Or.inr (hM.isMatching.eq_of_adj_right hxw huvM.symm))
-        · exact x.2 (Or.inl (hM.isMatching.eq_of_adj_right hxw huvM))
-      exact ⟨⟨w, hwS⟩, hxw, fun y hy ↦ Subtype.ext (huniq y.1 hy)⟩
+        · exact x.property (Or.inr (hM.isMatching.eq_of_adj_right hxw huvM.symm))
+        · exact x.property (Or.inl (hM.isMatching.eq_of_adj_right hxw huvM))
+      exact ⟨⟨w, hwS⟩, hxw, fun y hy ↦ Subtype.ext (huniq y.val hy)⟩
     have hM'_sup : ∀ x : S, x ∈ M'.support ↔ (x : V) ∈ M.support := fun x ↦ by
       rw [hM'_match.support_eq_verts, hM.isMatching.support_eq_verts]; rfl
     have hM'_na : G'.IsNonAugmentableMatching M' := by
@@ -771,12 +771,12 @@ private lemma card_edgeFinset_le_of_isNonAugmentableMatching_aux :
         refine Finset.card_bij (fun e' _ ↦ Sym2.map Subtype.val e') ?_ ?_ ?_
         · intro e' he'
           induction e' using Sym2.ind with | _ x y =>
-          have hxy : M.Adj x.1 y.1 := Set.mem_toFinset.mp he'
+          have hxy : M.Adj x.val y.val := Set.mem_toFinset.mp he'
           refine Finset.mem_erase.mpr ⟨fun hEq ↦ ?_, Set.mem_toFinset.mpr hxy⟩
           rw [Sym2.map_mk, Sym2.eq_iff] at hEq
           rcases hEq with ⟨hx, _⟩ | ⟨hx, _⟩
-          · exact x.2 (Or.inl hx)
-          · exact x.2 (Or.inr hx)
+          · exact x.property (Or.inl hx)
+          · exact x.property (Or.inr hx)
         · intro e₁ _ e₂ _ hEq
           exact Sym2.map.injective Subtype.val_injective hEq
         · intro e₀ he₀

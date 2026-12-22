@@ -74,6 +74,8 @@ forms.
   2nd ed., Undergraduate Texts in Mathematics, Springer, 1997, ISBN 978-0-387-94680-1.
 - [D. Eisenbud, *Commutative algebra*][Eisenbud1995], Graduate Texts in Mathematics, Springer,
   1995, ISBN 978-0-387-94268-1, doi:10.1007/978-1-4612-5350-1.
+* Alexander Belavin, Vladimir Belavin, Gleb Koshevoy, *Periods of the multiple
+  Berglund–Hübsch–Krawitz mirrors*, arXiv:2012.03320 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -169,17 +171,18 @@ private lemma sum_eq_add_of_ne_zero {ι M : Type*} [Fintype ι] [AddCommMonoid M
     Finset.sum_pair hij.symm]
 
 private lemma finRotate_ne_self_mv {n : ℕ} (hn : 2 ≤ n) (i : Fin n) : finRotate n i ≠ i :=
-  Equiv.Perm.mem_support.mp (by rw [support_finRotate_of_le hn]; exact Finset.mem_univ i)
+  Equiv.Perm.mem_supportFinset_iff.mp
+    (by rw [supportFinset_finRotate_of_le hn]; exact Finset.mem_univ i)
 
 private lemma coe_finRotate_eq_mod {n : ℕ} (hn : 0 < n) (i : Fin n) :
-    (finRotate n i).1 = (i.1 + 1) % n := by
+    (finRotate n i).val = (i.val + 1) % n := by
   cases n with
   | zero => omega
   | succ m =>
     rw [coe_finRotate]
     by_cases hlast : i = Fin.last m
     · subst hlast; simp
-    · have hi : i.1 + 1 < m + 1 := by have := Fin.val_lt_last hlast; omega
+    · have hi : i.val + 1 < m + 1 := by have := Fin.val_lt_last hlast; omega
       simp [hlast, Nat.mod_eq_of_lt hi]
 
 private lemma pderiv_invertiblePoly_loopExponentMatrix {K : Type*} [CommSemiring K] {n : ℕ}
@@ -254,7 +257,7 @@ theorem X_pow_mul_X_finRotate_mem_jacobianIdeal_loop {K : Type*} [Field K] [Char
     exact eq_neg_of_add_eq_zero_right h0
   -- Step 2: Iterate around the `(m + 2)`-cycle to show `u 0 = 0`.
   have hiter : ∀ t (ht : t ≤ m + 1),
-      u 0 = (∏ r : Fin t, -(a ⟨r.1 + 1, by omega⟩ : K)) • u ⟨t, by omega⟩ := by
+      u 0 = (∏ r : Fin t, -(a ⟨r.val + 1, by omega⟩ : K)) • u ⟨t, by omega⟩ := by
     intro t ht
     induction t with
     | zero => simp
@@ -265,7 +268,7 @@ theorem X_pow_mul_X_finRotate_mem_jacobianIdeal_loop {K : Type*} [Field K] [Char
   have hfull := hiter (m + 1) (le_refl _)
   rw [hstep ⟨m + 1, by omega⟩,
     show finRotate (m + 2) ⟨m + 1, by omega⟩ = 0 from finRotate_last', smul_smul,
-    show (∏ r : Fin (m + 1), -(a ⟨r.1 + 1, by omega⟩ : K)) * -(a 0 : K) =
+    show (∏ r : Fin (m + 1), -(a ⟨r.val + 1, by omega⟩ : K)) * -(a 0 : K) =
       ∏ k : Fin (m + 2), -(a k : K) by
       rw [Fin.prod_univ_succ (f := fun k : Fin (m + 2) ↦ -(a k : K)), mul_comm]
       rfl] at hfull
@@ -273,11 +276,11 @@ theorem X_pow_mul_X_finRotate_mem_jacobianIdeal_loop {K : Type*} [Field K] [Char
     rw [sub_smul, one_smul, ← hfull, sub_self])).resolve_left (sub_ne_zero.mpr
       (Ne.symm (by simpa using prod_neg_cast_pow_ne_one hn ha (le_refl 1))))
   -- Step 3: Propagate vanishing from `u 0` to `u i`.
-  have hi := hiter i.1 (by omega)
-  rw [show (⟨i.1, by omega⟩ : Fin (m + 2)) = i from Fin.ext rfl, hu0] at hi
+  have hi := hiter i.val (by omega)
+  rw [show (⟨i.val, by omega⟩ : Fin (m + 2)) = i from Fin.ext rfl, hu0] at hi
   exact RingTheory.mkMilnor_eq_zero_iff.mp ((smul_eq_zero.mp hi.symm).resolve_left
     (Finset.prod_ne_zero_iff.mpr fun r _ ↦ neg_ne_zero.mpr
-      (Nat.cast_ne_zero.mpr (by have := ha ⟨r.1 + 1, by omega⟩; omega))))
+      (Nat.cast_ne_zero.mpr (by have := ha ⟨r.val + 1, by omega⟩; omega))))
 
 private def loopStep {n : ℕ} (a : Fin n → ℕ) (i : Fin n) (μ : Fin n → ℕ) : Fin n → ℕ :=
   fun k ↦ (μ k - if k = i then a i else 0) +
@@ -341,7 +344,7 @@ private lemma sum_clearedWeight_loopStep {n : ℕ} (hn : 2 ≤ n) {a : Fin n →
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by omega⟩
   let w := (Matrix.loopExponentMatrix a).clearedWeight
   have hpos := Matrix.hasPositiveRationalWeights_loopExponentMatrix hn ha
-  have hmod : ∀ r k : Fin (m + 2), ((r.1 + 1) % (m + 2) = k.1) ↔ finRotate (m + 2) r = k :=
+  have hmod : ∀ r k : Fin (m + 2), ((r.val + 1) % (m + 2) = k.val) ↔ finRotate (m + 2) r = k :=
     fun r k ↦ by rw [← coe_finRotate_eq_mod (by omega) r, Fin.ext_iff]
   have hrow : ∀ r : Fin (m + 2), a r * w r + w (finRotate (m + 2) r) =
       (Matrix.loopExponentMatrix a).clearedWeightDegree := fun r ↦ by
@@ -454,13 +457,13 @@ private lemma exists_repeat_loopDetIter (K : Type*) [CommRing K] {n : ℕ} (hn :
     dsimp [loopBound, M, w]
     omega
   obtain ⟨x, y, hne, hfeq⟩ := Fintype.exists_ne_map_eq_of_card_lt
-    (fun (t : Fin (loopBound a μ + 1)) k ↦ ⟨((loopDetStep K a)^[t.1] (1, μ)).2 k, hlt_M t.1 k⟩)
+    (fun (t : Fin (loopBound a μ + 1)) k ↦ ⟨((loopDetStep K a)^[t.val] (1, μ)).2 k, hlt_M t.val k⟩)
     hcard
-  have heq_st : ((loopDetStep K a)^[x.1] (1, μ)).2 = ((loopDetStep K a)^[y.1] (1, μ)).2 :=
+  have heq_st : ((loopDetStep K a)^[x.val] (1, μ)).2 = ((loopDetStep K a)^[y.val] (1, μ)).2 :=
     funext fun k ↦ congrArg Fin.val (congrFun hfeq k)
   rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hgt
-  · exact ⟨x.1, y.1, hlt, Nat.lt_succ_iff.mp y.2, heq_st⟩
-  · exact ⟨y.1, x.1, hgt, Nat.lt_succ_iff.mp x.2, heq_st.symm⟩
+  · exact ⟨x.val, y.val, hlt, Nat.lt_succ_iff.mp y.isLt, heq_st⟩
+  · exact ⟨y.val, x.val, hgt, Nat.lt_succ_iff.mp x.isLt, heq_st.symm⟩
 
 private def loopCycleCount {n : ℕ} (L : ℕ) (stepIdx : ℕ → Fin n) (i : Fin n) : ℕ :=
   ((Finset.range L).filter fun m ↦ stepIdx m = i).card
@@ -565,7 +568,7 @@ private lemma loopCycle_count_const {n : ℕ} (hn : 2 ≤ n) {a r : Fin n → �
       rw [hr_rot ⟨t + 1, ht⟩, show σ.symm ⟨t + 1, ht⟩ = ⟨t, by omega⟩ by
         dsimp [σ]
         rw [← finRotate_of_lt (by omega : t < m + 1), Equiv.symm_apply_apply], ih (by omega)]
-  exact hr_const i.1 i.2
+  exact hr_const i.val i.isLt
 
 private lemma loopDetIter_fst_eq_prod {K : Type*} [CommRing K] {n : ℕ} (a : Fin n → ℕ)
     {ν : Fin n → ℕ} {L : ℕ}
@@ -641,7 +644,7 @@ private lemma mkMilnor_eq_zero_of_cycle {K : Type*} [Field K] [CharZero K] {n : 
 private lemma span_loopMilnor_eq_top {K : Type*} [Field K] [CharZero K] {n : ℕ} (hn : 2 ≤ n)
     {a : Fin n → ℕ} (ha : ∀ i, 2 ≤ a i) :
     Submodule.span K (Set.range fun μ : { μ : Fin n → ℕ // ∀ i : Fin n, μ i < a i } ↦
-      mkMilnor (invertiblePoly K (Matrix.loopExponentMatrix a)) (∏ i, X i ^ μ.1 i)) = ⊤ := by
+      mkMilnor (invertiblePoly K (Matrix.loopExponentMatrix a)) (∏ i, X i ^ μ.val i)) = ⊤ := by
   let W := invertiblePoly K (Matrix.loopExponentMatrix a)
   rw [eq_top_iff]
   rintro y -
@@ -839,10 +842,11 @@ private lemma loopProj_step {K : Type*} [CommRing K] {n : ℕ} (hn : 2 ≤ n)
 private lemma linearIndependent_loopMilnor {K : Type*} [CommRing K] {n : ℕ} (hn : 2 ≤ n)
     {a : Fin n → ℕ} (ha : ∀ i, 2 ≤ a i) : LinearIndependent K
       (fun μ : { μ : Fin n → ℕ // ∀ i : Fin n, μ i < a i } ↦
-        mkMilnor (invertiblePoly K (Matrix.loopExponentMatrix a)) (∏ i, X i ^ μ.1 i)) := by
+        mkMilnor (invertiblePoly K (Matrix.loopExponentMatrix a)) (∏ i, X i ^ μ.val i)) := by
   refine linearIndependent_mkMilnor_of_monomialProj (loopProj K a) (fun μ ↦ ?_) (fun ν j ↦ ?_)
   · dsimp only [loopProj]
-    rw [loopDetIter_of_std K (p := (1, μ.1)) (loopBound a μ.1) μ.2, dite_eq_left μ.2]
+    rw [loopDetIter_of_std K (p := (1, μ.val)) (loopBound a μ.val) μ.property,
+      dite_eq_left μ.property]
   · -- Step 1: Define the linear projection `Φ` evaluating `loopProj` on monomial basis elements.
     let Φ := (basisMonomials (Fin n) K).constr K (fun e : Fin n →₀ ℕ ↦ loopProj K a e)
     have hΦ_mon : ∀ τ : Fin n → ℕ,
@@ -896,7 +900,7 @@ theorem loopMilnorBasis_apply {K : Type*} [Field K] [CharZero K] {n : ℕ} (hn :
     {a : Fin n → ℕ} (ha : ∀ i : Fin n, 2 ≤ a i)
     (μ : { μ : Fin n → ℕ // ∀ i : Fin n, μ i < a i }) :
     loopMilnorBasis hn ha μ =
-      mkMilnor (invertiblePoly K (Matrix.loopExponentMatrix a)) (∏ i : Fin n, X i ^ μ.1 i) := by
+      mkMilnor (invertiblePoly K (Matrix.loopExponentMatrix a)) (∏ i : Fin n, X i ^ μ.val i) := by
   simp [loopMilnorBasis]
 
 /-- Over a field $K$ of characteristic zero, the Milnor algebra of a canonical loop invertible
@@ -907,7 +911,8 @@ theorem finrank_milnorAlgebra_loopExponentMatrix {K : Type*} [Field K] [CharZero
       ∏ i : Fin n, a i := by
   rw [Module.finrank_eq_nat_card_basis (loopMilnorBasis hn ha)]
   let e : { μ : Fin n → ℕ // ∀ i : Fin n, μ i < a i } ≃ ∀ i : Fin n, Fin (a i) :=
-    { toFun := fun μ i ↦ ⟨μ.1 i, μ.2 i⟩, invFun := fun f ↦ ⟨fun i ↦ (f i).1, fun i ↦ (f i).2⟩
+    { toFun := fun μ i ↦ ⟨μ.val i, μ.property i⟩
+      invFun := fun f ↦ ⟨fun i ↦ (f i).val, fun i ↦ (f i).isLt⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
   rw [Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_pi]
   simp
@@ -931,7 +936,7 @@ theorem coe_loopWeightedJacobianBasis_apply {K : Type*} [Field K] [CharZero K] {
     (μ : { μ : Fin n → ℕ // (∀ i : Fin n, μ i < a i) ∧ ∑ i : Fin n, w i * μ i = m }) :
     (loopWeightedJacobianBasis hn ha hW m μ :
       MilnorAlgebra (invertiblePoly K (Matrix.loopExponentMatrix a))) =
-      mkMilnor (invertiblePoly K (Matrix.loopExponentMatrix a)) (∏ i : Fin n, X i ^ μ.1 i) :=
+      mkMilnor (invertiblePoly K (Matrix.loopExponentMatrix a)) (∏ i : Fin n, X i ^ μ.val i) :=
   coe_monomialWeightedJacobianBasis_apply hW (loopMilnorBasis hn ha)
     (loopMilnorBasis_apply hn ha) m μ
 
@@ -960,7 +965,7 @@ theorem loopTransposeMilnorBasis_apply {K : Type*} [Field K] [CharZero K] {n : �
     (hn : 2 ≤ n) {a : Fin n → ℕ} (ha : ∀ i : Fin n, 2 ≤ a i)
     (μ : { μ : Fin n → ℕ // ∀ i : Fin n, μ i < a i }) :
     loopTransposeMilnorBasis hn ha μ =
-      mkMilnor (invertiblePoly K (Matrix.loopExponentMatrix a)ᵀ) (∏ i : Fin n, X i ^ μ.1 i) :=
+      mkMilnor (invertiblePoly K (Matrix.loopExponentMatrix a)ᵀ) (∏ i : Fin n, X i ^ μ.val i) :=
   transposeMonomialMilnorBasis_apply (Matrix.reindex_revPerm_loopExponentMatrix_transpose a)
     (fun _ ↦ ⟨fun h i ↦ h (Fin.rev i), fun h i ↦ by simpa using h (Fin.rev i)⟩)
     (loopMilnorBasis hn (fun i ↦ ha (Fin.rev i)))
@@ -985,7 +990,7 @@ theorem coe_loopTransposeWeightedJacobianBasis_apply {K : Type*} [Field K] [Char
     (μ : { μ : Fin n → ℕ // (∀ i : Fin n, μ i < a i) ∧ ∑ i : Fin n, w i * μ i = m }) :
     (loopTransposeWeightedJacobianBasis hn ha hW m μ :
       MilnorAlgebra (invertiblePoly K (Matrix.loopExponentMatrix a)ᵀ)) =
-      mkMilnor (invertiblePoly K (Matrix.loopExponentMatrix a)ᵀ) (∏ i : Fin n, X i ^ μ.1 i) :=
+      mkMilnor (invertiblePoly K (Matrix.loopExponentMatrix a)ᵀ) (∏ i : Fin n, X i ^ μ.val i) :=
   coe_monomialWeightedJacobianBasis_apply hW (loopTransposeMilnorBasis hn ha)
     (loopTransposeMilnorBasis_apply hn ha) m μ
 
@@ -1022,10 +1027,10 @@ theorem loopWeight_eq_of_isWeightedHomogeneous {K : Type*} [CommSemiring K] [Non
     have hrot_ne : finRotate n r ≠ r := finRotate_ne_self_mv hn r
     have her : e r r = a r := by
       dsimp [e]
-      rw [Finsupp.single_eq_same, Finsupp.single_eq_of_ne hrot_ne.symm, add_zero]
+      rw [add_apply, Finsupp.single_eq_same, Finsupp.single_eq_of_ne hrot_ne.symm, add_zero]
     have hei : e i r ≤ 1 := by
       dsimp [e]
-      rw [Finsupp.single_eq_of_ne hir.symm, zero_add, Finsupp.single_apply]
+      rw [add_apply, Finsupp.single_eq_of_ne hir.symm, zero_add, Finsupp.single_apply]
       split_ifs <;> omega
     have har := ha r
     omega
@@ -1033,7 +1038,7 @@ theorem loopWeight_eq_of_isWeightedHomogeneous {K : Type*} [CommSemiring K] [Non
     rw [Matrix.invertiblePoly_loopExponentMatrix hn a]
     simp_rw [hmon]
     rw [coeff_sum, Finset.sum_eq_single r
-      (fun i _ hir ↦ by rw [coeff_monomial, ite_eq_right (hne i hir)])
+      (fun i _ hir ↦ by rw [coeff_monomial, ite_eq_right (hne i hir).symm])
       (fun hnot ↦ False.elim (hnot (Finset.mem_univ r))),
       coeff_monomial, ite_eq_left rfl]
   have hwt := hW (by rw [hcoeff]; exact one_ne_zero)
@@ -1071,16 +1076,18 @@ theorem finrank_weightedJacobianPiece_loopExponentMatrix_symm {K : Type*} [Field
   let e : { μ : Fin n → ℕ //
       (∀ i : Fin n, μ i < a i) ∧ ∑ i : Fin n, w i * μ i = n * D - (m + 2 * ∑ i : Fin n, w i) } ≃
       { μ : Fin n → ℕ // (∀ i : Fin n, μ i < a i) ∧ ∑ i : Fin n, w i * μ i = m } :=
-    { toFun := fun μ ↦ ⟨Matrix.loopDualExponent a μ.1, Matrix.loopDualExponent_lt μ.2.1, by
-        have := Matrix.sum_mul_add_loopDualExponent_eq μ.2.1 hw
-        have := μ.2.2
+    { toFun := fun μ ↦ ⟨Matrix.loopDualExponent a μ.val,
+        Matrix.loopDualExponent_lt μ.property.1, by
+        have := Matrix.sum_mul_add_loopDualExponent_eq μ.property.1 hw
+        have := μ.property.2
         omega⟩
-      invFun := fun μ ↦ ⟨Matrix.loopDualExponent a μ.1, Matrix.loopDualExponent_lt μ.2.1, by
-        have := Matrix.sum_mul_add_loopDualExponent_eq μ.2.1 hw
-        have := μ.2.2
+      invFun := fun μ ↦ ⟨Matrix.loopDualExponent a μ.val,
+        Matrix.loopDualExponent_lt μ.property.1, by
+        have := Matrix.sum_mul_add_loopDualExponent_eq μ.property.1 hw
+        have := μ.property.2
         omega⟩
-      left_inv := fun μ ↦ Subtype.ext (Matrix.loopDualExponent_loopDualExponent μ.2.1)
-      right_inv := fun μ ↦ Subtype.ext (Matrix.loopDualExponent_loopDualExponent μ.2.1) }
+      left_inv := fun μ ↦ Subtype.ext (Matrix.loopDualExponent_loopDualExponent μ.property.1)
+      right_inv := fun μ ↦ Subtype.ext (Matrix.loopDualExponent_loopDualExponent μ.property.1) }
   rw [finrank_weightedJacobianPiece_loopExponentMatrix hn ha hW,
     finrank_weightedJacobianPiece_loopExponentMatrix hn ha hW, Nat.card_congr e]
 
@@ -1097,7 +1104,7 @@ theorem finrank_weightedJacobianPiece_loopExponentMatrix_zero {K : Type*} [Field
     { toFun := fun _ ↦ ()
       invFun := fun _ ↦ ⟨0, fun i ↦ by rw [Pi.zero_apply]; have := ha i; omega, by simp⟩
       left_inv := fun μ ↦ Subtype.ext (funext fun i ↦ by
-        have h0 := (Finset.sum_eq_zero_iff.mp μ.2.2) i (Finset.mem_univ i)
+        have h0 := (Finset.sum_eq_zero_iff.mp μ.property.2) i (Finset.mem_univ i)
         exact ((mul_eq_zero.mp h0).resolve_left (hw i).ne').symm)
       right_inv := fun ⟨⟩ ↦ rfl }
   rw [Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_unit]
@@ -1116,20 +1123,20 @@ private noncomputable def weightedJacobianPieceRenameEquiv {K σ τ : Type*} [Co
     (e : σ ≃ τ) (w : σ → ℕ) (f : MvPolynomial σ K) (m : ℕ) :
     weightedJacobianPiece w f m ≃ₗ[K] weightedJacobianPiece (w ∘ e.symm) (rename e f) m :=
   LinearEquiv.ofBijective
-    { toFun := fun x ↦ ⟨milnorRenameAlgEquiv e f x.1, by
-        rcases mem_weightedJacobianPiece_iff.mp x.2 with ⟨p, hp, hpx⟩
+    { toFun := fun x ↦ ⟨milnorRenameAlgEquiv e f x.val, by
+        rcases mem_weightedJacobianPiece_iff.mp x.property with ⟨p, hp, hpx⟩
         rw [← hpx, milnorRenameAlgEquiv_mkMilnor]
         exact mkMilnor_mem_weightedJacobianPiece (isWeightedHomogeneous_rename_equiv e hp)⟩
-      map_add' := fun x y ↦ Subtype.ext (map_add _ x.1 y.1)
-      map_smul' := fun c x ↦ Subtype.ext (map_smul _ c x.1) }
+      map_add' := fun x y ↦ Subtype.ext (map_add _ x.val y.val)
+      map_smul' := fun c x ↦ Subtype.ext (map_smul _ c x.val) }
     ⟨fun x y h ↦ Subtype.ext ((milnorRenameAlgEquiv e f).injective (congrArg Subtype.val h)),
      fun y ↦ by
-       rcases mem_weightedJacobianPiece_iff.mp y.2 with ⟨q, hq, hqy⟩
+       rcases mem_weightedJacobianPiece_iff.mp y.property with ⟨q, hq, hqy⟩
        have hq' : (rename e.symm q).IsWeightedHomogeneous w m := by
          simpa [Function.comp_def] using isWeightedHomogeneous_rename_equiv e.symm hq
        refine ⟨⟨mkMilnor f (rename e.symm q), mkMilnor_mem_weightedJacobianPiece hq'⟩,
          Subtype.ext ?_⟩
-       change milnorRenameAlgEquiv e f (mkMilnor f (rename e.symm q)) = y.1
+       change milnorRenameAlgEquiv e f (mkMilnor f (rename e.symm q)) = y.val
        rw [milnorRenameAlgEquiv_mkMilnor, rename_rename, Equiv.self_comp_symm,
          rename_id_apply, hqy]⟩
 
@@ -1178,7 +1185,7 @@ theorem weightedJacobianPiece_loopTranspose_eq_bot_of_gt {K : Type*} [Field K] [
   have hxmem : milnorRenameAlgEquiv Fin.revPerm
       (invertiblePoly K (Matrix.loopExponentMatrix a)ᵀ) x ∈ (⊥ : Submodule K _) :=
     hbot ▸ (weightedJacobianPieceRenameEquiv Fin.revPerm w
-      (invertiblePoly K (Matrix.loopExponentMatrix a)ᵀ) m ⟨x, hx⟩).2
+      (invertiblePoly K (Matrix.loopExponentMatrix a)ᵀ) m ⟨x, hx⟩).property
   rw [Submodule.mem_bot] at hxmem
   exact (milnorRenameAlgEquiv Fin.revPerm
     (invertiblePoly K (Matrix.loopExponentMatrix a)ᵀ)).injective (hxmem.trans (map_zero _).symm)

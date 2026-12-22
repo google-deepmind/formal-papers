@@ -69,6 +69,8 @@ irreducible continuous surjections under standard Lean axioms (`propext`, `Class
   doi:10.2307/44151947.
 - R. Engelking, *General Topology*, 2nd ed., Sigma Series in Pure Mathematics **6**, Heldermann
   Verlag, Berlin, 1989, ISBN 3-88538-006-4, MR1039321, Zbl 0684.54001.
+* Vrej Zarikian, *A Generalization of Whyburn's Theorem, and Aperiodicity for Abelian
+  C*-Inclusions*, arXiv:2011.13460 (2020) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -454,14 +456,14 @@ theorem not_continuous_of_rightInverse_gluedIntervalMap
   have hp0 : p0 ∈ α ⁻¹' Set.range Sum.inl := by
     rcases hp : α p0 with x | y
     · exact ⟨x, hp.symm⟩
-    · have hval : (gluedIntervalMap (α p0)).1 = 0 := congrArg Subtype.val (hα p0)
+    · have hval : (gluedIntervalMap (α p0)).val = 0 := congrArg Subtype.val (hα p0)
       rw [hp, gluedIntervalMap_inr_val] at hval
-      linarith [y.2.1]
+      linarith [y.property.1]
   have hp2 : p2 ∉ α ⁻¹' Set.range Sum.inl := by
     rintro ⟨x, hx⟩
-    have hval : (gluedIntervalMap (α p2)).1 = 2 := congrArg Subtype.val (hα p2)
+    have hval : (gluedIntervalMap (α p2)).val = 2 := congrArg Subtype.val (hα p2)
     rw [← hx, gluedIntervalMap_inl_val] at hval
-    linarith [x.2.2]
+    linarith [x.property.2]
   exact hp2 (hclopen.eq_univ ⟨p0, hp0⟩ ▸ mem_univ p2)
 
 end TopologicalSpace

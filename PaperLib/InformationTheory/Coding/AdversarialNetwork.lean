@@ -53,6 +53,8 @@ This module develops combinatorial adversarial network coding on finite directed
   Information Theory, vol. 65, no. 1, pp. 198–219, 2018 (Definitions 38, 40; Theorem 67).
 * A. Beemer, A. Kılıç, and A. Ravagnani, "Network decoding against restricted adversaries",
   IFAC-PapersOnLine, vol. 55, pp. 236–241, 2022 (Definitions 3, 4, 6).
+* Giuseppe Cotardo, Gretchen L. Matthews, Alberto Ravagnani, Julia Shapiro, *Multishot
+  Adversarial Network Decoding*, arXiv:2307.08839 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -298,11 +300,11 @@ noncomputable def evalEdgeIn [Fintype E] [DecidableEq V] [DecidableEq E]
       let v := N.graph.src e
       if hv : v ≠ N.source ∧ v ∉ N.terminals then
         F v hv.1 hv.2 (fun e' ↦
-          let ht : N.graph.tgt e'.1 = N.graph.src e :=
-            (N.graph.mem_inEdges v e'.1).mp e'.2
-          match err e'.1 with
+          let ht : N.graph.tgt e'.val = N.graph.src e :=
+            (N.graph.mem_inEdges v e'.val).mp e'.property
+          match err e'.val with
           | some a => a
-          | none => rec e'.1 ht) ⟨e, (N.graph.mem_outEdges v e).mpr rfl⟩
+          | none => rec e'.val ht) ⟨e, (N.graph.mem_outEdges v e).mpr rfl⟩
       else Classical.arbitrary A) e
 
 /-- Symbol **exiting** edge `e` after applying adversarial error `err e` to the entering symbol
@@ -362,7 +364,7 @@ theorem evalEdgeIn_intermediate [Fintype E] [DecidableEq V] [DecidableEq E]
     (he : e ∉ U) (hsrc : N.graph.src e ≠ N.source) (hterm : N.graph.src e ∉ N.terminals) :
     N.evalEdgeIn A hacyc F U x err e =
       F (N.graph.src e) hsrc hterm
-        (fun e' ↦ N.evalEdgeOut A hacyc F U x err e'.1)
+        (fun e' ↦ N.evalEdgeOut A hacyc F U x err e'.val)
         ⟨e, (N.graph.mem_outEdges (N.graph.src e) e).mpr rfl⟩ := by
   rw [evalEdgeIn, WellFounded.fix_eq]
   simp only [he, ↓reduceDIte]
@@ -389,7 +391,7 @@ noncomputable def transferChannel [Fintype E] [DecidableEq V] [DecidableEq E]
     (hacyc : N.graph.IsAcyclic) (F : N.NetworkCode A) (U U' : Finset E) :
     AdversarialChannel (U → A) (U' → A) :=
   fun x ↦ {y | ∃ err : E → Option A, adv.IsAdmissible err ∧
-    y = fun e' : U' ↦ N.evalEdgeOut A hacyc F U x err e'.1}
+    y = fun e' : U' ↦ N.evalEdgeOut A hacyc F U x err e'.val}
 
 /-- Definitional unfolding of `AdversarialNetwork.transferChannel`. -/
 theorem transferChannel_def [Fintype E] [DecidableEq V] [DecidableEq E]
@@ -397,7 +399,7 @@ theorem transferChannel_def [Fintype E] [DecidableEq V] [DecidableEq E]
     (hacyc : N.graph.IsAcyclic) (F : N.NetworkCode A) (U U' : Finset E) :
     N.transferChannel adv A hacyc F U U' =
       fun x ↦ {y | ∃ err : E → Option A, adv.IsAdmissible err ∧
-        y = fun e' : U' ↦ N.evalEdgeOut A hacyc F U x err e'.1} := by
+        y = fun e' : U' ↦ N.evalEdgeOut A hacyc F U x err e'.val} := by
   rfl
 
 /-- Membership characterization for `AdversarialNetwork.transferChannel`. -/
@@ -408,7 +410,7 @@ theorem mem_transferChannel_iff [Fintype E] [DecidableEq V] [DecidableEq E]
     (x : U → A) (y : U' → A) :
     y ∈ N.transferChannel adv A hacyc F U U' x ↔
       ∃ err : E → Option A, adv.IsAdmissible err ∧
-        y = fun e' : U' ↦ N.evalEdgeOut A hacyc F U x err e'.1 := by
+        y = fun e' : U' ↦ N.evalEdgeOut A hacyc F U x err e'.val := by
   rfl
 
 /-- Every network transfer channel is proper. -/
@@ -418,7 +420,7 @@ theorem isProper_transferChannel [Fintype E] [DecidableEq V] [DecidableEq E]
     (N.transferChannel adv A hacyc F U U').IsProper := by
   rw [AdversarialChannel.isProper_iff]
   intro x
-  exact ⟨fun e' ↦ N.evalEdgeOut A hacyc F U x (fun _ ↦ none) e'.1,
+  exact ⟨fun e' ↦ N.evalEdgeOut A hacyc F U x (fun _ ↦ none) e'.val,
     ⟨fun _ ↦ none, adv.isAdmissible_none, rfl⟩⟩
 
 end ChannelEvaluation
@@ -592,7 +594,7 @@ private noncomputable def decodeFromCut [Fintype E] [DecidableEq V] [DecidableEq
       let v := N.graph.src e
       if hv : v ≠ N.source ∧ v ∉ N.terminals then
         F v hv.1 hv.2 (fun e' ↦
-          rec e'.1 ((N.graph.mem_inEdges v e'.1).mp e'.2))
+          rec e'.val ((N.graph.mem_inEdges v e'.val).mp e'.property))
           ⟨e, (N.graph.mem_outEdges v e).mpr rfl⟩
       else Classical.arbitrary A) e
 
@@ -613,7 +615,7 @@ private lemma decodeFromCut_intermediate [Fintype E] [DecidableEq V] [DecidableE
     (hsrc : N.graph.src e ≠ N.source) (hterm : N.graph.src e ∉ N.terminals) :
     decodeFromCut N A hacyc F W w e =
       F (N.graph.src e) hsrc hterm
-        (fun e' ↦ decodeFromCut N A hacyc F W w e'.1)
+        (fun e' ↦ decodeFromCut N A hacyc F W w e'.val)
         ⟨e, (N.graph.mem_outEdges (N.graph.src e) e).mpr rfl⟩ := by
   rw [decodeFromCut, WellFounded.fix_eq]
   simp only [he, ↓reduceDIte]
@@ -654,12 +656,12 @@ private lemma evalEdgeOut_eq_noErr_of_tgt_mem [Fintype E] [DecidableEq V] [Decid
           N.evalEdgeIn_intermediate A hacyc F _ x (fun _ ↦ none) heU hv.1 hv.2]
         refine congrArg (fun g ↦ F (N.graph.src e) hv.1 hv.2 g
           ⟨e, (N.graph.mem_outEdges (N.graph.src e) e).mpr rfl⟩) (funext fun e' ↦ ?_)
-        have hstep : N.graph.tgt e'.1 = N.graph.src e :=
-          (N.graph.mem_inEdges (N.graph.src e) e'.1).mp e'.2
-        have he'W : N.graph.tgt e'.1 ∈ W := by
+        have hstep : N.graph.tgt e'.val = N.graph.src e :=
+          (N.graph.mem_inEdges (N.graph.src e) e'.val).mp e'.property
+        have he'W : N.graph.tgt e'.val ∈ W := by
           rw [hstep]
           exact hW.2.2 e heW
-        exact ih e'.1 hstep he'W
+        exact ih e'.val hstep he'W
       · rw [N.evalEdgeIn_nonintermediate A hacyc F _ x err heU hv,
           N.evalEdgeIn_nonintermediate A hacyc F _ x (fun _ ↦ none) heU hv]
 
@@ -681,12 +683,12 @@ private lemma evalEdgeIn_eq_noErr_of_mem_forwardCut [Fintype E] [DecidableEq V] 
       refine congrArg (fun g ↦ F (N.graph.src e) hv.1 hv.2 g
         ⟨e, (N.graph.mem_outEdges (N.graph.src e) e).mpr rfl⟩) (funext fun e' ↦ ?_)
       have hsrcW : N.graph.src e ∈ W := ((N.graph.mem_forwardCutEdges W e).mp he).1
-      have hstep : N.graph.tgt e'.1 = N.graph.src e :=
-        (N.graph.mem_inEdges (N.graph.src e) e'.1).mp e'.2
-      have he'W : N.graph.tgt e'.1 ∈ W := by
+      have hstep : N.graph.tgt e'.val = N.graph.src e :=
+        (N.graph.mem_inEdges (N.graph.src e) e'.val).mp e'.property
+      have he'W : N.graph.tgt e'.val ∈ W := by
         rw [hstep]
         exact hsrcW
-      exact evalEdgeOut_eq_noErr_of_tgt_mem hW herr e'.1 he'W
+      exact evalEdgeOut_eq_noErr_of_tgt_mem hW herr e'.val he'W
     · rw [N.evalEdgeIn_nonintermediate A hacyc F _ x err heU hv,
         N.evalEdgeIn_nonintermediate A hacyc F _ x (fun _ ↦ none) heU hv]
 
@@ -699,7 +701,7 @@ private lemma evalEdgeOut_eq_decodeFromCut [Fintype E] [DecidableEq V] [Decidabl
     ∀ e : E, N.graph.tgt e ∉ W →
       N.evalEdgeOut A hacyc F (N.graph.outEdges N.source) x err e =
         decodeFromCut N A hacyc F W
-          (fun e₀ ↦ N.evalEdgeOut A hacyc F (N.graph.outEdges N.source) x err e₀.1) e := by
+          (fun e₀ ↦ N.evalEdgeOut A hacyc F (N.graph.outEdges N.source) x err e₀.val) e := by
   intro e
   induction e using hacyc.edgeStep_wf.induction with
   | h e ih =>
@@ -717,12 +719,12 @@ private lemma evalEdgeOut_eq_decodeFromCut [Fintype E] [DecidableEq V] [Decidabl
           decodeFromCut_intermediate _ _ _ _ _ _ heC hsrcS hterm]
         refine congrArg (fun g ↦ F (N.graph.src e) hsrcS hterm g
           ⟨e, (N.graph.mem_outEdges (N.graph.src e) e).mpr rfl⟩) (funext fun e' ↦ ?_)
-        have hstep : N.graph.tgt e'.1 = N.graph.src e :=
-          (N.graph.mem_inEdges (N.graph.src e) e'.1).mp e'.2
-        have he'W : N.graph.tgt e'.1 ∉ W := by
+        have hstep : N.graph.tgt e'.val = N.graph.src e :=
+          (N.graph.mem_inEdges (N.graph.src e) e'.val).mp e'.property
+        have he'W : N.graph.tgt e'.val ∉ W := by
           rw [hstep]
           exact hsrcW
-        exact ih e'.1 hstep he'W
+        exact ih e'.val hstep he'W
       · have hnot : ¬ (N.graph.src e ≠ N.source ∧ N.graph.src e ∉ N.terminals) :=
           fun h ↦ hterm h.2
         rw [N.evalEdgeIn_nonintermediate A hacyc F _ x err heU hnot,
@@ -731,14 +733,14 @@ private lemma evalEdgeOut_eq_decodeFromCut [Fintype E] [DecidableEq V] [Decidabl
 private def cutAdversaryChannel [Fintype E] [DecidableEq V]
     (N : AdversarialNetwork V E) (adv : RestrictedAdversary E) (A : Type*) (W : Finset V) :
     AdversarialChannel (N.graph.forwardCutEdges W → A) (N.graph.forwardCutEdges W → A) :=
-  fun v ↦ {w | (∀ e₀, w e₀ ≠ v e₀ → e₀.1 ∈ adv.vulnerable) ∧
+  fun v ↦ {w | (∀ e₀, w e₀ ≠ v e₀ → e₀.val ∈ adv.vulnerable) ∧
     {e₀ : N.graph.forwardCutEdges W | w e₀ ≠ v e₀}.ncard ≤ adv.budget}
 
 private noncomputable def cutCleanOutput [Fintype E] [DecidableEq V] [DecidableEq E]
     (N : AdversarialNetwork V E) (A : Type*) [Nonempty A]
     (hacyc : N.graph.IsAcyclic) (F : N.NetworkCode A) (W : Finset V)
     (x : N.graph.outEdges N.source → A) : N.graph.forwardCutEdges W → A :=
-  fun e₀ ↦ N.evalEdgeIn A hacyc F (N.graph.outEdges N.source) x (fun _ ↦ none) e₀.1
+  fun e₀ ↦ N.evalEdgeIn A hacyc F (N.graph.outEdges N.source) x (fun _ ↦ none) e₀.val
 
 private lemma cutAdversaryChannel_bridge [Fintype E] [DecidableEq V] [DecidableEq E]
     {N : AdversarialNetwork V E} {adv : RestrictedAdversary E} {A : Type*} [Nonempty A]
@@ -746,7 +748,7 @@ private lemma cutAdversaryChannel_bridge [Fintype E] [DecidableEq V] [DecidableE
     {W : Finset V} (hW : N.graph.IsForwardCut N.source T W)
     {x : N.graph.outEdges N.source → A} {w : N.graph.forwardCutEdges W → A}
     (hw : w ∈ cutAdversaryChannel N adv A W (cutCleanOutput N A hacyc F W x)) :
-    (fun e' : N.graph.inEdges T ↦ decodeFromCut N A hacyc F W w e'.1) ∈
+    (fun e' : N.graph.inEdges T ↦ decodeFromCut N A hacyc F W w e'.val) ∈
       N.transferChannel adv A hacyc F (N.graph.outEdges N.source) (N.graph.inEdges T) x := by
   classical
   let E' := N.graph.forwardCutEdges W
@@ -779,21 +781,21 @@ private lemma cutAdversaryChannel_bridge [Fintype E] [DecidableEq V] [DecidableE
       exact ((Set.ncard_le_ncard hsub (Set.toFinite _)).trans
         (Set.ncard_image_le (Set.toFinite _))).trans hw.2
   have hout_w : (fun e₀ : E' ↦
-      N.evalEdgeOut A hacyc F (N.graph.outEdges N.source) x err e₀.1) = w := by
+      N.evalEdgeOut A hacyc F (N.graph.outEdges N.source) x err e₀.val) = w := by
     ext e₀
     by_cases heq : w e₀ = cutCleanOutput N A hacyc F W x e₀
-    · have herr0 : err e₀.1 = none := by simp [err, e₀.2, heq]
+    · have herr0 : err e₀.val = none := by simp [err, e₀.property, heq]
       rw [N.evalEdgeOut_none A hacyc F _ x err herr0,
-        evalEdgeIn_eq_noErr_of_mem_forwardCut hW herr_tgt e₀.2]
+        evalEdgeIn_eq_noErr_of_mem_forwardCut hW herr_tgt e₀.property]
       exact heq.symm
-    · have herr1 : err e₀.1 = some (w e₀) := by simp [err, e₀.2, heq]
+    · have herr1 : err e₀.val = some (w e₀) := by simp [err, e₀.property, heq]
       exact N.evalEdgeOut_some A hacyc F _ x err herr1
   refine ⟨err, herr_adm, ?_⟩
   ext e'
-  have he'W : N.graph.tgt e'.1 ∉ W := by
-    have ht : N.graph.tgt e'.1 = T := (N.graph.mem_inEdges T e'.1).mp e'.2
+  have he'W : N.graph.tgt e'.val ∉ W := by
+    have ht : N.graph.tgt e'.val = T := (N.graph.mem_inEdges T e'.val).mp e'.property
     exact ht.symm ▸ hW.2.1
-  rw [evalEdgeOut_eq_decodeFromCut hW herr_supp e'.1 he'W, hout_w]
+  rw [evalEdgeOut_eq_decodeFromCut hW herr_supp e'.val he'W, hout_w]
 
 private lemma isUnambiguous_cutCleanOutput [Fintype E] [DecidableEq V] [DecidableEq E]
     {N : AdversarialNetwork V E} {adv : RestrictedAdversary E} {A : Type*} [Nonempty A]
@@ -833,19 +835,20 @@ private lemma mem_cutAdversaryChannel_of_agree [Fintype E] [DecidableEq V] [Deci
     (A : Type*) [DecidableEq A] {N : AdversarialNetwork V E} {adv : RestrictedAdversary E}
     {W : Finset V} {K_drop : Finset E} (hKsub : K_drop ⊆ N.graph.forwardCutEdges W ∩ adv.vulnerable)
     {v w : N.graph.forwardCutEdges W → A} {d : K_drop → A}
-    (hagree : ∀ e : N.graph.forwardCutEdges W, e.1 ∉ K_drop → w e = v e)
-    (hw_drop : ∀ e : N.graph.forwardCutEdges W, (he : e.1 ∈ K_drop) → w e = d ⟨e.1, he⟩)
-    (hd : hammingDist (fun e : K_drop ↦ v ⟨e.1, (hKsub.trans Finset.inter_subset_left) e.2⟩) d ≤
+    (hagree : ∀ e : N.graph.forwardCutEdges W, e.val ∉ K_drop → w e = v e)
+    (hw_drop : ∀ e : N.graph.forwardCutEdges W, (he : e.val ∈ K_drop) → w e = d ⟨e.val, he⟩)
+    (hd : hammingDist (fun e : K_drop ↦ v ⟨e.val,
+        (hKsub.trans Finset.inter_subset_left) e.property⟩) d ≤
       adv.budget) :
     w ∈ cutAdversaryChannel N adv A W v := by
   classical
   refine ⟨fun e he ↦ ?_, ?_⟩
-  · have hedrop : e.1 ∈ K_drop := by
+  · have hedrop : e.val ∈ K_drop := by
       by_contra hnot
       exact he (hagree e hnot)
     exact (Finset.mem_inter.mp (hKsub hedrop)).2
   · let ι : K_drop → N.graph.forwardCutEdges W :=
-      fun e ↦ ⟨e.1, (hKsub.trans Finset.inter_subset_left) e.2⟩
+      fun e ↦ ⟨e.val, (hKsub.trans Finset.inter_subset_left) e.property⟩
     let d₀ : K_drop → A := fun e ↦ v (ι e)
     have hdist_ncard : {e : K_drop | d₀ e ≠ d e}.ncard ≤ adv.budget := by
       have hset : {e : K_drop | d₀ e ≠ d e} =
@@ -857,11 +860,11 @@ private lemma mem_cutAdversaryChannel_of_agree [Fintype E] [DecidableEq V] [Deci
     have hsub : {e : N.graph.forwardCutEdges W | w e ≠ v e} ⊆
         ι '' {e : K_drop | d₀ e ≠ d e} := by
       intro e he
-      have hedrop : e.1 ∈ K_drop := by
+      have hedrop : e.val ∈ K_drop := by
         by_contra hnot
         exact he (hagree e hnot)
-      refine ⟨⟨e.1, hedrop⟩, ?_, Subtype.ext rfl⟩
-      change d₀ ⟨e.1, hedrop⟩ ≠ d ⟨e.1, hedrop⟩
+      refine ⟨⟨e.val, hedrop⟩, ?_, Subtype.ext rfl⟩
+      change d₀ ⟨e.val, hedrop⟩ ≠ d ⟨e.val, hedrop⟩
       rw [← hw_drop e hedrop]
       exact Ne.symm he
     exact ((Set.ncard_le_ncard hsub (Set.toFinite _)).trans
@@ -873,12 +876,12 @@ private lemma exists_mem_cutAdversaryChannel_inter [Fintype E] [DecidableEq V] [
     (hKsub : K_drop ⊆ N.graph.forwardCutEdges W ∩ adv.vulnerable)
     (hKcard : K_drop.card ≤ 2 * adv.budget)
     {v₁ v₂ : N.graph.forwardCutEdges W → A}
-    (hagree : ∀ e : N.graph.forwardCutEdges W, e.1 ∉ K_drop → v₁ e = v₂ e) :
+    (hagree : ∀ e : N.graph.forwardCutEdges W, e.val ∉ K_drop → v₁ e = v₂ e) :
     ∃ w : N.graph.forwardCutEdges W → A,
       w ∈ cutAdversaryChannel N adv A W v₁ ∧ w ∈ cutAdversaryChannel N adv A W v₂ := by
   classical
-  let d₁ : K_drop → A := fun e ↦ v₁ ⟨e.1, (hKsub.trans Finset.inter_subset_left) e.2⟩
-  let d₂ : K_drop → A := fun e ↦ v₂ ⟨e.1, (hKsub.trans Finset.inter_subset_left) e.2⟩
+  let d₁ : K_drop → A := fun e ↦ v₁ ⟨e.val, (hKsub.trans Finset.inter_subset_left) e.property⟩
+  let d₂ : K_drop → A := fun e ↦ v₂ ⟨e.val, (hKsub.trans Finset.inter_subset_left) e.property⟩
   have hdist_le : hammingDist d₁ d₂ ≤ 2 * adv.budget := by
     have hcard : hammingDist d₁ d₂ ≤ Fintype.card K_drop := hammingDist_le_card_fintype
     rw [Fintype.card_coe] at hcard
@@ -891,11 +894,11 @@ private lemma exists_mem_cutAdversaryChannel_inter [Fintype E] [DecidableEq V] [
   obtain ⟨d, hd₁, hd₂⟩ := hnot_disj
   simp only [AdversarialChannel.mem_hammingBall] at hd₁ hd₂
   let w : N.graph.forwardCutEdges W → A :=
-    fun e ↦ if he : e.1 ∈ K_drop then d ⟨e.1, he⟩ else v₁ e
-  have hw_agree1 : ∀ e, e.1 ∉ K_drop → w e = v₁ e := fun e he ↦ by simp [w, he]
-  have hw_agree2 : ∀ e, e.1 ∉ K_drop → w e = v₂ e := fun e he ↦
+    fun e ↦ if he : e.val ∈ K_drop then d ⟨e.val, he⟩ else v₁ e
+  have hw_agree1 : ∀ e, e.val ∉ K_drop → w e = v₁ e := fun e he ↦ by simp [w, he]
+  have hw_agree2 : ∀ e, e.val ∉ K_drop → w e = v₂ e := fun e he ↦
     (hw_agree1 e he).trans (hagree e he)
-  have hw_drop : ∀ e, (he : e.1 ∈ K_drop) → w e = d ⟨e.1, he⟩ := fun e he ↦ by simp [w, he]
+  have hw_drop : ∀ e, (he : e.val ∈ K_drop) → w e = d ⟨e.val, he⟩ := fun e he ↦ by simp [w, he]
   exact ⟨w, mem_cutAdversaryChannel_of_agree A hKsub hw_agree1 hw_drop hd₁,
     mem_cutAdversaryChannel_of_agree A hKsub hw_agree2 hw_drop hd₂⟩
 
@@ -927,14 +930,14 @@ theorem card_le_pow_forwardCut [Fintype E] [DecidableEq V] [DecidableEq E]
     rw [Finset.card_sdiff_of_subset hKsubE', hKcard]
     omega
   obtain ⟨hinj, hunamb⟩ := isUnambiguous_cutCleanOutput hT hW hC
-  let proj : (E' → A) → (K_keep → A) := fun v e ↦ v ⟨e.1, (Finset.mem_sdiff.mp e.2).1⟩
+  let proj : (E' → A) → (K_keep → A) := fun v e ↦ v ⟨e.val, (Finset.mem_sdiff.mp e.property).1⟩
   have hproj_inj : Set.InjOn proj ((cutCleanOutput N A hacyc F W) '' (C : Set _)) := by
     intro v₁ hv₁ v₂ hv₂ hpeq
     by_contra hne
     have hdisj := (AdversarialChannel.isUnambiguous_def _ _).mp hunamb hv₁ hv₂ hne
     obtain ⟨w, hw₁, hw₂⟩ := exists_mem_cutAdversaryChannel_inter A
       hKsub (hKcard ▸ min_le_right _ _)
-      (fun e he ↦ congrFun hpeq ⟨e.1, Finset.mem_sdiff.mpr ⟨e.2, he⟩⟩)
+      (fun e he ↦ congrFun hpeq ⟨e.val, Finset.mem_sdiff.mpr ⟨e.property, he⟩⟩)
     exact Set.disjoint_left.mp hdisj hw₁ hw₂
   have hcomp_inj : Set.InjOn (proj ∘ cutCleanOutput N A hacyc F W) (C : Set _) :=
     hproj_inj.comp hinj (Set.mapsTo_image _ _)
@@ -977,7 +980,7 @@ theorem card_le_pow_forwardCut_pi [Fintype E] [DecidableEq V] [DecidableEq E]
     rw [Finset.card_sdiff_of_subset hKsubE', hKcard]
     omega
   let proj : (Fin i → N.graph.outEdges N.source → A) → (Fin i → K_keep → A) :=
-    fun x r e ↦ cutCleanOutput N A hacyc (F r) W (x r) ⟨e.1, (Finset.mem_sdiff.mp e.2).1⟩
+    fun x r e ↦ cutCleanOutput N A hacyc (F r) W (x r) ⟨e.val, (Finset.mem_sdiff.mp e.property).1⟩
   have hproj_inj : Set.InjOn proj (C : Set _) := by
     intro x hx y hy hpeq
     by_contra hne
@@ -987,10 +990,10 @@ theorem card_le_pow_forwardCut_pi [Fintype E] [DecidableEq V] [DecidableEq E]
           w ∈ cutAdversaryChannel N adv A W (cutCleanOutput N A hacyc (F r) W (y r)) := by
       intro r
       exact exists_mem_cutAdversaryChannel_inter A hKsub (hKcard ▸ min_le_right _ _)
-        fun e he ↦ congrFun (congrFun hpeq r) ⟨e.1, Finset.mem_sdiff.mpr ⟨e.2, he⟩⟩
+        fun e he ↦ congrFun (congrFun hpeq r) ⟨e.val, Finset.mem_sdiff.mpr ⟨e.property, he⟩⟩
     choose w hw1 hw2 using hpair
     let z : Fin i → N.graph.inEdges T → A :=
-      fun r e' ↦ decodeFromCut N A hacyc (F r) W (w r) e'.1
+      fun r e' ↦ decodeFromCut N A hacyc (F r) W (w r) e'.val
     have hzx : z ∈ (AdversarialChannel.pi fun r ↦ N.transferChannel adv A hacyc (F r)
         (N.graph.outEdges N.source) (N.graph.inEdges T)) x := by
       rw [AdversarialChannel.mem_pi_apply]

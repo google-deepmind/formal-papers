@@ -32,6 +32,11 @@ along `atTop`.
   `Complex.tendsto_symm_intervalIntegral_exp_neg_I_half_sq`: full-line improper complex Fresnel
   integrals `∫ v in (-R.1)..R.2, Complex.exp (±Complex.I * (v : ℂ) ^ 2 / 2)` converging to
   `Real.sqrt (2 * Real.pi) * Complex.exp (±Complex.I * (Real.pi / 4))`.
+
+## References
+
+* J. R. Ockendon, H. Ockendon, R. H. Tew, D. P. Hewett, A. Gibbs, *A caustic terminating at an
+  inflection point*, arXiv:2310.13406 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

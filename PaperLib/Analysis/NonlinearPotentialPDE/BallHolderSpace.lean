@@ -73,7 +73,7 @@ theorem projClosedBallVal_of_mem {x : E} (hx : x ∈ closedBall (0 : E) 1) :
 
 @[simp] theorem projClosedBall_coe (x : closedBall (0 : E) 1) :
     projClosedBall (x : E) = x :=
-  Subtype.ext (projClosedBallVal_of_mem x.2)
+  Subtype.ext (projClosedBallVal_of_mem x.property)
 
 theorem projClosedBallVal_lipschitz : LipschitzWith 1 (projClosedBallVal (n := n)) := by
   refine LipschitzWith.of_dist_le_mul fun x y => ?_
@@ -215,14 +215,15 @@ instance instNormedSpace : NormedSpace ℝ (BallC2HolderSpace α n) := by
   unfold BallC2HolderSpace; infer_instance
 
 /-- The underlying bounded continuous function on `closedBall (0 : E) 1`. -/
-@[expose] def toBCF (u : BallC2HolderSpace α n) : closedBall (0 : E) 1 →ᵇ ℝ := u.1.1
+@[expose] def toBCF (u : BallC2HolderSpace α n) : closedBall (0 : E) 1 →ᵇ ℝ := u.val.1
 
 /-- The first-derivative field on `closedBall (0 : E) 1`. -/
-@[expose] def fderivBCF (u : BallC2HolderSpace α n) : closedBall (0 : E) 1 →ᵇ (E →L[ℝ] ℝ) := u.1.2.1
+@[expose] def fderivBCF (u : BallC2HolderSpace α n) : closedBall (0 : E) 1 →ᵇ (E →L[ℝ] ℝ) :=
+    u.val.2.1
 
 /-- The `α`-Hölder second-derivative field on `closedBall (0 : E) 1`. -/
 @[expose] def secondFDeriv (u : BallC2HolderSpace α n) :
-    HolderSpace α (closedBall (0 : E) 1) (E →L[ℝ] E →L[ℝ] ℝ) := u.1.2.2
+    HolderSpace α (closedBall (0 : E) 1) (E →L[ℝ] E →L[ℝ] ℝ) := u.val.2.2
 
 /-- Radial extension of `u` to the ambient space `E`. -/
 @[expose] def extend (u : BallC2HolderSpace α n) (x : E) : ℝ := u.toBCF (projClosedBall x)
@@ -278,11 +279,11 @@ theorem continuous_extendSecondFDeriv (u : BallC2HolderSpace α n) :
 
 theorem hasFDerivAt_extend (u : BallC2HolderSpace α n) {x : E} (hx : x ∈ ball (0 : E) 1) :
     HasFDerivAt u.extend (u.fderivBCF ⟨x, ball_subset_closedBall hx⟩) x :=
-  u.2.1 x hx
+  u.property.1 x hx
 
 theorem hasFDerivAt_extendFDeriv (u : BallC2HolderSpace α n) {x : E} (hx : x ∈ ball (0 : E) 1) :
     HasFDerivAt u.extendFDeriv (u.secondFDeriv ⟨x, ball_subset_closedBall hx⟩) x :=
-  u.2.2 x hx
+  u.property.2 x hx
 
 theorem fderiv_extend_eq (u : BallC2HolderSpace α n) {x : E} (hx : x ∈ ball (0 : E) 1) :
     _root_.fderiv ℝ u.extend x = u.fderivBCF ⟨x, ball_subset_closedBall hx⟩ :=
@@ -323,7 +324,7 @@ private theorem dense_ball_subtype :
   have ht0 : 0 ≤ t := by simp only [t]; linarith [min_le_left (1 / 2 : ℝ) (ε / 2)]
   have ht1 : t < 1 := by
     simp only [t]; linarith [lt_min (by norm_num : (0 : ℝ) < 1 / 2) (half_pos hε)]
-  have hy1 : ‖(y : E)‖ ≤ 1 := mem_closedBall_zero_iff.1 y.2
+  have hy1 : ‖(y : E)‖ ≤ 1 := mem_closedBall_zero_iff.1 y.property
   have hty_ball : t • (y : E) ∈ ball (0 : E) 1 := by
     rw [mem_ball, dist_zero_right, norm_smul, Real.norm_of_nonneg ht0]
     nlinarith
@@ -352,7 +353,7 @@ theorem secondFDeriv_symm (u : BallC2HolderSpace α n) (x : closedBall (0 : E) 1
 
 theorem norm_eq_max (u : BallC2HolderSpace α n) :
     ‖u‖ = max ‖u.toBCF‖ (max ‖u.fderivBCF‖ ‖u.secondFDeriv‖) := by
-  change ‖(u.1 : BallC2Jet α n)‖ = _
+  change ‖(u.val : BallC2Jet α n)‖ = _
   rw [Prod.norm_def, Prod.norm_def]
   rfl
 
@@ -405,7 +406,7 @@ def mkOfData {u : E → ℝ} {Du : E → E →L[ℝ] ℝ} {D2u : E → E →L[�
       ⟨fun x => D2u x, hD2u_cont.domRestrict⟩
   let D2uH : HolderSpace α (closedBall (0 : E) 1) (E →L[ℝ] E →L[ℝ] ℝ) :=
     HolderSpace.ofBoundedContinuousFunction D2uB
-      ⟨K, fun x y => hD2u_hol x.1 x.2 y.1 y.2⟩
+      ⟨K, fun x y => hD2u_hol x.val x.property y.val y.property⟩
   refine ⟨(uB, DuB, D2uH), ?_, ?_⟩
   · intro x hx
     exact (hasFDerivAt_comp_projClosedBall_iff (f := uB) (g := u) (fun _ _ => rfl) hx).2
@@ -557,7 +558,7 @@ instance instNormedSpace : NormedSpace ℝ (BallC2ZeroHolderSpace α n) := by
   unfold BallC2ZeroHolderSpace; infer_instance
 
 /-- Forget the zero boundary condition. -/
-@[expose] def toBallC2 (u : BallC2ZeroHolderSpace α n) : BallC2HolderSpace α n := u.1
+@[expose] def toBallC2 (u : BallC2ZeroHolderSpace α n) : BallC2HolderSpace α n := u.val
 
 /-- Isometric linear inclusion into `BallC2HolderSpace α n`. -/
 def toBallC2CLM : BallC2ZeroHolderSpace α n →L[ℝ] BallC2HolderSpace α n := by
@@ -598,7 +599,7 @@ theorem norm_toBallC2 (u : BallC2ZeroHolderSpace α n) : ‖u.toBallC2‖ = ‖u
   exact Submodule.norm_coe u
 
 theorem eq_zero_of_norm_eq_one (u : BallC2ZeroHolderSpace α n) (x : closedBall (0 : E) 1)
-    (hx : ‖(x : E)‖ = 1) : u x = 0 := u.2 x hx
+    (hx : ‖(x : E)‖ = 1) : u x = 0 := u.property x hx
 
 @[ext] theorem ext {u v : BallC2ZeroHolderSpace α n} (h : ∀ x, u x = v x) : u = v := by
   unfold BallC2ZeroHolderSpace at u v ⊢
@@ -610,15 +611,15 @@ private theorem isClosed_zeroBoundary :
   have hEq : {u : BallC2HolderSpace α n |
       ∀ x : closedBall (0 : E) 1, ‖(x : E)‖ = 1 → u x = 0} =
       ⋂ (x : {y : closedBall (0 : E) 1 // ‖(y : E)‖ = 1}),
-        {u : BallC2HolderSpace α n | u x.1 = 0} := by
+        {u : BallC2HolderSpace α n | u x.val = 0} := by
     ext u
     simp [Set.mem_iInter]
   rw [hEq]
   refine isClosed_iInter fun x => isClosed_eq ?_ continuous_const
-  have hev : Continuous fun f : closedBall (0 : E) 1 →ᵇ ℝ => f x.1 :=
+  have hev : Continuous fun f : closedBall (0 : E) 1 →ᵇ ℝ => f x.val :=
     (LipschitzWith.of_dist_le_mul (K := 1) fun f g => by
       simpa only [NNReal.coe_one, one_mul] using
-        BoundedContinuousFunction.dist_coe_le_dist x.1).continuous
+        BoundedContinuousFunction.dist_coe_le_dist x.val).continuous
   exact hev.comp BallC2HolderSpace.toBCFCLM.continuous
 
 instance instCompleteSpace : CompleteSpace (BallC2ZeroHolderSpace α n) := by
@@ -666,7 +667,7 @@ theorem BallC2HolderSpace.norm_secondFDeriv_le_interp (u : BallC2HolderSpace α 
     exact (u.hasFDerivAt_extendFDeriv hy).hasFDerivWithinAt
   refine (BoundedContinuousFunction.norm_le (by positivity)).2 fun x => ?_
   set y : E := (1 - 3 * ε) • (x : E)
-  have hx1 : ‖(x : E)‖ ≤ 1 := mem_closedBall_zero_iff.1 x.2
+  have hx1 : ‖(x : E)‖ ≤ 1 := mem_closedBall_zero_iff.1 x.property
   have h13 : 0 < 1 - 3 * ε := by linarith
   have hball_y : closedBall y (2 * ε) ⊆ ball (0 : E) 1 := by
     intro z hz
@@ -828,7 +829,7 @@ theorem BallC2HolderSpace.norm_fderiv_le_interp (u : BallC2HolderSpace α n) (h�
     have ht0 : 0 ≤ t := by simp only [t]; linarith [min_le_left (1 / 2 : ℝ) (δ / 2)]
     have ht1 : t < 1 := by
       simp only [t]; linarith [lt_min (by norm_num : (0 : ℝ) < 1 / 2) (half_pos hδ)]
-    have hy1 : ‖(y : E)‖ ≤ 1 := mem_closedBall_zero_iff.1 y.2
+    have hy1 : ‖(y : E)‖ ≤ 1 := mem_closedBall_zero_iff.1 y.property
     have hty_ball : t • (y : E) ∈ ball (0 : E) 1 := by
       rw [mem_ball, dist_zero_right, norm_smul, Real.norm_of_nonneg ht0]; nlinarith
     refine ⟨⟨t • (y : E), ball_subset_closedBall hty_ball⟩, hty_ball, ?_⟩
@@ -877,7 +878,7 @@ theorem BallC2HolderSpace.lipschitzWith_toBCF (u : BallC2HolderSpace α n) :
       (tendsto_const_nhds (x := (z : E)))
   have hmem_ball : ∀ (z : closedBall (0 : E) 1) (k : ℕ),
       (1 - ((k : ℝ) + 2)⁻¹) • (z : E) ∈ ball (0 : E) 1 := fun z k => by
-    have hz1 : ‖(z : E)‖ ≤ 1 := mem_closedBall_zero_iff.1 z.2
+    have hz1 : ‖(z : E)‖ ≤ 1 := mem_closedBall_zero_iff.1 z.property
     have hk : (0 : ℝ) < (k : ℝ) + 2 := by positivity
     have hinv_lt : ((k : ℝ) + 2)⁻¹ < 1 := inv_lt_one_of_one_lt₀ (by linarith)
     have hinv_pos : 0 < ((k : ℝ) + 2)⁻¹ := inv_pos.2 hk
@@ -895,7 +896,8 @@ theorem BallC2HolderSpace.lipschitzWith_toBCF (u : BallC2HolderSpace α n) :
     tendsto_const_nhds.mul (((hlim_seq x).sub (hlim_seq y)).norm)
   have hle := le_of_tendsto_of_tendsto h1 h2
     (Eventually.of_forall fun k => hball_pair _ (hmem_ball x k) _ (hmem_ball y k))
-  rw [u.extend_of_mem x.2, u.extend_of_mem y.2, ← dist_eq_norm, ← Subtype.dist_eq] at hle
+  rw [u.extend_of_mem x.property, u.extend_of_mem y.property, ← dist_eq_norm, ← Subtype.dist_eq]
+      at hle
   simpa only [Subtype.coe_eta] using hle
 
 /-- Lipschitz bound on `u.fderivBCF` from `‖u.secondFDeriv.toBoundedContinuousFunction‖`. -/
@@ -925,7 +927,7 @@ theorem BallC2HolderSpace.lipschitzWith_fderivBCF (u : BallC2HolderSpace α n) :
       (tendsto_const_nhds (x := (z : E)))
   have hmem_ball : ∀ (z : closedBall (0 : E) 1) (k : ℕ),
       (1 - ((k : ℝ) + 2)⁻¹) • (z : E) ∈ ball (0 : E) 1 := fun z k => by
-    have hz1 : ‖(z : E)‖ ≤ 1 := mem_closedBall_zero_iff.1 z.2
+    have hz1 : ‖(z : E)‖ ≤ 1 := mem_closedBall_zero_iff.1 z.property
     have hk : (0 : ℝ) < (k : ℝ) + 2 := by positivity
     have hinv_lt : ((k : ℝ) + 2)⁻¹ < 1 := inv_lt_one_of_one_lt₀ (by linarith)
     have hinv_pos : 0 < ((k : ℝ) + 2)⁻¹ := inv_pos.2 hk
@@ -944,7 +946,7 @@ theorem BallC2HolderSpace.lipschitzWith_fderivBCF (u : BallC2HolderSpace α n) :
     tendsto_const_nhds.mul (((hlim_seq x).sub (hlim_seq y)).norm)
   have hle := le_of_tendsto_of_tendsto h1 h2
     (Eventually.of_forall fun k => hball_pair _ (hmem_ball x k) _ (hmem_ball y k))
-  rw [u.extendFDeriv_of_mem x.2, u.extendFDeriv_of_mem y.2] at hle
+  rw [u.extendFDeriv_of_mem x.property, u.extendFDeriv_of_mem y.property] at hle
   rw [Subtype.dist_eq, dist_eq_norm]
   exact hle
 
@@ -1071,7 +1073,7 @@ theorem BallC2HolderSpace.exists_subseq_tendsto_of_norm_le (hα : 0 < α)
   have hder1 : ∀ x (hx : x ∈ ball (0 : E) 1),
       HasFDerivAt (fun y => uB (projClosedBall y)) (DuB ⟨x, ball_subset_closedBall hx⟩) x :=
     (isClosed_setOf_hasFDerivAt_ball (n := n) (Y := ℝ)).mem_of_tendsto
-      (ht0.prodMk_nhds ht1) (Eventually.of_forall fun j => (uSeq (φ j)).2.1)
+      (ht0.prodMk_nhds ht1) (Eventually.of_forall fun j => (uSeq (φ j)).property.1)
   have hder2 : ∀ x (hx : x ∈ ball (0 : E) 1),
       HasFDerivAt (fun y => DuB (projClosedBall y)) (D2uH ⟨x, ball_subset_closedBall hx⟩) x := by
     have hlim_der2 := (isClosed_setOf_hasFDerivAt_ball (n := n) (Y := E →L[ℝ] ℝ)).mem_of_tendsto
@@ -1079,7 +1081,7 @@ theorem BallC2HolderSpace.exists_subseq_tendsto_of_norm_le (hα : 0 < α)
         change HasFDerivAt (fun y => (uSeq (φ j)).fderivBCF (projClosedBall y))
           ((uSeq (φ j)).secondFDeriv.toBoundedContinuousFunction ⟨x, ball_subset_closedBall hx⟩) x
         rw [HolderSpace.toBoundedContinuousFunction_apply]
-        exact (uSeq (φ j)).2.2 x hx)
+        exact (uSeq (φ j)).property.2 x hx)
     intro x hx
     rw [HolderSpace.ofBoundedContinuousFunction_apply]
     exact hlim_der2 x hx

@@ -74,6 +74,8 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
   Springer, New York, 2012, `doi:10.1007/978-1-4419-9982-5`.
 - D. Rolfsen, *Knots and Links*, Mathematics Lecture Series **7**, Publish or Perish, Berkeley,
   CA, 1976, ISBN `0-914098-16-0`.
+* Velibor Bojković, Jovana Nikolić, Mladen Zekić, *A note on rational surgeries on a Hopf link*,
+  arXiv:2410.13014 (2024) (source licensed under CC0 1.0).
 
 ## Tags
 
@@ -148,7 +150,8 @@ private theorem rotateCoord_apply (α : Circle) (v : ℂ × ℝ) :
     rotateCoord α v = ((α : ℂ) * v.1, v.2) := (rfl)
 
 private theorem coreReading_rotate_fst {F : Type*} [Zero F] (Ψ : SolidTorus → F) (α : Circle) :
-    coreReading (fun p : SolidTorus ↦ Ψ (⟨(α : ℂ), sphere_subset_closedBall α.2⟩ * p.1, p.2)) =
+    coreReading (fun p : SolidTorus ↦ Ψ
+        (⟨(α : ℂ), sphere_subset_closedBall α.property⟩ * p.1, p.2)) =
       coreReading Ψ ∘ rotateCoord α := by
   funext v
   by_cases hv : ‖v.1‖ ≤ 1
@@ -259,7 +262,8 @@ theorem hasFDerivAt_coreReading_comp_scale_iff (Ψ : SolidTorus → F) (L : ℂ 
 private theorem hasFDerivAt_coreReading_rotate_fst {Ψ : SolidTorus → F} {L : ℂ × ℝ →L[ℝ] F}
     (hL : HasFDerivAt (coreReading Ψ) L 0) (α : Circle) :
     HasFDerivAt
-      (coreReading fun p : SolidTorus ↦ Ψ (⟨(α : ℂ), sphere_subset_closedBall α.2⟩ * p.1, p.2))
+      (coreReading fun p : SolidTorus ↦ Ψ
+          (⟨(α : ℂ), sphere_subset_closedBall α.property⟩ * p.1, p.2))
       (L.comp (rotateCoord α)) 0 := by
   rw [coreReading_rotate_fst]
   have hL' : HasFDerivAt (coreReading Ψ) L (rotateCoord α 0) := by rwa [map_zero]
@@ -271,7 +275,8 @@ private theorem hasFDerivAt_coreReading_rotate_fst {Ψ : SolidTorus → F} {L : 
 theorem hasFDerivAt_coreReading_rotate_fst_iff (Ψ : SolidTorus → F) (L : ℂ × ℝ →L[ℝ] F)
     (α : Circle) :
     HasFDerivAt
-        (coreReading fun p : SolidTorus ↦ Ψ (⟨(α : ℂ), sphere_subset_closedBall α.2⟩ * p.1, p.2))
+        (coreReading fun p : SolidTorus ↦ Ψ
+            (⟨(α : ℂ), sphere_subset_closedBall α.property⟩ * p.1, p.2))
         (L.comp ((ContinuousLinearMap.mul ℝ ℂ (α : ℂ)).prodMap (ContinuousLinearMap.id ℝ ℝ))) 0 ↔
       HasFDerivAt (coreReading Ψ) L 0 := by
   refine ⟨fun h ↦ ?_, fun h ↦ hasFDerivAt_coreReading_rotate_fst h α⟩
@@ -412,13 +417,14 @@ theorem isOrientationPreservingAtCore_comp_halve_iff :
 private theorem isOrientationPreservingAtCore_rotate_fst (hΦ : IsOrientationPreservingAtCore Φ o)
     (α : Circle) :
     IsOrientationPreservingAtCore
-      (fun p : SolidTorus ↦ Φ (⟨(α : ℂ), sphere_subset_closedBall α.2⟩ * p.1, p.2)) o := by
+      (fun p : SolidTorus ↦ Φ (⟨(α : ℂ), sphere_subset_closedBall α.property⟩ * p.1, p.2)) o := by
   obtain ⟨L, hL, hpos⟩ := isOrientationPreservingAtCore_iff.mp hΦ
   refine isOrientationPreservingAtCore_iff.mpr ⟨L.comp (SolidTorus.rotateCoord α),
     SolidTorus.hasFDerivAt_coreReading_rotate_fst hL α, ?_⟩
-  have h0 : (⟨(α : ℂ), sphere_subset_closedBall α.2⟩ * (0 : closedBall (0 : ℂ) 1), (1 : Circle)) =
+  have h0 : (⟨(α : ℂ), sphere_subset_closedBall α.property⟩ * (0 : closedBall (0 : ℂ) 1),
+      (1 : Circle)) =
       ((0 : closedBall (0 : ℂ) 1), (1 : Circle)) := Prod.ext (Subtype.ext (by simp)) rfl
-  have htuple : ![(Φ (⟨(α : ℂ), sphere_subset_closedBall α.2⟩ * 0, 1) : E),
+  have htuple : ![(Φ (⟨(α : ℂ), sphere_subset_closedBall α.property⟩ * 0, 1) : E),
       (L.comp (SolidTorus.rotateCoord α)) (1, 0),
       (L.comp (SolidTorus.rotateCoord α)) (I, 0),
       (L.comp (SolidTorus.rotateCoord α)) (0, 1)] =
@@ -439,7 +445,7 @@ preserves orientation `o` at its core point if and only if `Φ` does. -/
 @[simp]
 theorem isOrientationPreservingAtCore_rotate_fst_iff (α : Circle) :
     IsOrientationPreservingAtCore
-        (fun p : SolidTorus ↦ Φ (⟨(α : ℂ), sphere_subset_closedBall α.2⟩ * p.1, p.2)) o ↔
+        (fun p : SolidTorus ↦ Φ (⟨(α : ℂ), sphere_subset_closedBall α.property⟩ * p.1, p.2)) o ↔
       IsOrientationPreservingAtCore Φ o := by
   refine ⟨fun h ↦ ?_, fun h ↦ isOrientationPreservingAtCore_rotate_fst h α⟩
   convert isOrientationPreservingAtCore_rotate_fst h α⁻¹ using 1

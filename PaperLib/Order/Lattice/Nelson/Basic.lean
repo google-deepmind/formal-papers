@@ -41,7 +41,8 @@ structure on `BooleanAlgebra` definitionally.
   `PaperLib.KleeneLattice.le_of_le_inv_sup_of_inv_le_sup_inv`,
   `PaperLib.NelsonAlgebra.le_of_nImp_eq_top`, `PaperLib.NelsonAlgebra.le_iff_nImp_eq_top`,
   `PaperLib.NelsonAlgebra.eq_of_nImp_eq_top`, `PaperLib.NelsonAlgebra.nImp_trans_eq_top`,
-  `PaperLib.NelsonAlgebra.nImp_monotone_right`, `PaperLib.NelsonAlgebra.nImp_antitone_left`.
+  `PaperLib.NelsonAlgebra.nImp_monotone_right`, `PaperLib.NelsonAlgebra.nImp_antitone_left`,
+  `PaperLib.NelsonAlgebra.le_nImp_iff`.
 - Bridges, morphisms, and non-Boolean witness: `PaperLib.BooleanAlgebra.toNelsonAlgebra`,
   `PaperLib.NelsonHom`, `PaperLib.NelsonHomClass`, `PaperLib.NelsonEquiv`,
   `PaperLib.KleeneThreeChain.instNelsonAlgebra`, `PaperLib.NelsonAlgebra.exists_nonBoolean`.
@@ -58,6 +59,8 @@ structure on `BooleanAlgebra` definitionally.
   algebras*, Algebra Universalis, 1986, `doi:10.1007/bf01230621`.
 - Andrzej Sendlewski, *Nelson algebras through Heyting ones: I*, Studia Logica, 1990,
   `doi:10.1007/bf00401557`.
+* Juan Manuel Cornejo, Andrés Gallardo, Ignacio Viglizzo, *A Categorial Equivalence for
+  semi-Nelson algebras*, arXiv:2007.14459 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -964,6 +967,34 @@ theorem nImp_antitone_left {x₁ x₂ y : A} (hx : x₁ ≤ x₂) : nImp x₂ y 
       _ ≤ nImp x₁ y ⊔ InvolutionLattice.inv (nImp x₂ y) :=
         sup_le_sup_right (inv_le_nImp x₁ y) _
   exact le_of_nImp_eq_top h1 h2
+
+/-- Residuation characterization of weak Nelson implication:
+$a \le b \Rightarrow_{\mathrm{N}} c \iff a \wedge b \le b' \vee c$. -/
+theorem le_nImp_iff (a b c : A) :
+    a ≤ nImp b c ↔ a ⊓ b ≤ InvolutionLattice.inv b ⊔ c := by
+  constructor
+  · intro h
+    calc
+      a ⊓ b ≤ nImp b c ⊓ b := inf_le_inf_right b h
+      _ = b ⊓ nImp b c := inf_comm _ _
+      _ = b ⊓ (InvolutionLattice.inv b ⊔ c) := inf_nImp_self b c
+      _ ≤ InvolutionLattice.inv b ⊔ c := inf_le_right
+  · intro h
+    refine le_of_nImp_eq_top ?_ ?_
+    · rw [nImp_nImp, nImp_eq_top_iff_le_inv_sup, InvolutionLattice.inv_inf]
+      exact h.trans (sup_le_sup_right le_sup_right c)
+    · rw [nImp_eq_top_iff_le_inv_sup, InvolutionLattice.inv_inv]
+      have hinv :
+          b ⊓ InvolutionLattice.inv c ≤ InvolutionLattice.inv a ⊔ InvolutionLattice.inv b := by
+        have h' := InvolutionLattice.inv_antitone h
+        rwa [InvolutionLattice.inv_sup, InvolutionLattice.inv_inv,
+          InvolutionLattice.inv_inf] at h'
+      calc
+        InvolutionLattice.inv (nImp b c) ≤ b ⊓ InvolutionLattice.inv c :=
+          inv_nImp_le_inf_inv b c
+        _ ≤ InvolutionLattice.inv a ⊔ InvolutionLattice.inv b := hinv
+        _ ≤ InvolutionLattice.inv a ⊔ nImp b c := sup_le_sup_left (inv_le_nImp b c) _
+        _ = nImp b c ⊔ InvolutionLattice.inv a := sup_comm _ _
 
 end Calculus
 

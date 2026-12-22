@@ -21,6 +21,11 @@ import Mathlib.Probability.Independence.Integration
 Develops càdlàg path bounds, rational-time future-increment stationarity, exponential-moment
 factorization, Ottaviani's maximal inequality on $[0, 1]$, and running-supremum integrability
 for real càdlàg Lévy processes under standard Lean axioms.
+
+## References
+
+* Martin Minchev, *On a moment determinacy conjecture of Bertoin and Yor*, arXiv:2607.00132
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -55,7 +60,7 @@ theorem isCadlag_bdd_Icc {f : ℝ → ℝ} (hf : IsCadlag (fun s : ℝ≥0 ↦ f
   have hbdd := isBounded_image_of_isCadlag_of_isCompact hf
     (isCompact_Icc (a := (0 : ℝ≥0)) (b := ⟨t, ht⟩))
   rw [show (fun s : ℝ≥0 ↦ f (s : ℝ)) '' Set.Icc 0 ⟨t, ht⟩ = f '' Set.Icc 0 t from by
-    ext y; exact ⟨fun ⟨s, ⟨_, hst⟩, hy⟩ ↦ ⟨s, ⟨s.2, hst⟩, hy⟩,
+    ext y; exact ⟨fun ⟨s, ⟨_, hst⟩, hy⟩ ↦ ⟨s, ⟨s.val_nonneg, hst⟩, hy⟩,
       fun ⟨s, ⟨hs0, hst⟩, hy⟩ ↦ ⟨⟨s, hs0⟩, ⟨bot_le, hst⟩, hy⟩⟩] at hbdd
   exact ⟨hbdd.bddAbove, hbdd.bddBelow⟩
 
@@ -102,18 +107,18 @@ theorem identDistrib_future_nnrat {Ω : Type*} [MeasurableSpace Ω] {P : Measure
       ((mem_ofPred_eq.mp hs).inter (mem_ofPred_eq.mp ht))) (by simp)) ?_ (by simp)⟩
   rintro _ ⟨I, s, hs, rfl⟩
   let J : Finset ℝ≥0 := I.image (fun q : ℚ≥0 ↦ (q : ℝ≥0))
-  let proj : (ℚ≥0 → ℝ) → (I → ℝ) := fun f i ↦ f i.1
-  have hproj : Measurable proj := Measurable.of_eval fun i ↦ measurable_pi_apply i.1
+  let proj : (ℚ≥0 → ℝ) → (I → ℝ) := fun f i ↦ f i.val
+  have hproj : Measurable proj := Measurable.of_eval fun i ↦ measurable_pi_apply i.val
   have hidJ := (hξ.identDistrib_future_fin hT J).comp (Measurable.of_eval fun (i : I) ↦
-    measurable_pi_apply (⟨(i.1 : ℝ≥0), Finset.mem_image_of_mem _ i.2⟩ : J))
-  have hrect : MeasurableSet (Set.pi (Set.univ : Set I) fun i : I ↦ s i.1) :=
-    MeasurableSet.univ_pi fun i ↦ hs i.1 (Set.mem_univ _)
-  rw [show Set.pi (I : Set ℚ≥0) s = proj ⁻¹' (Set.pi (Set.univ : Set I) fun i : I ↦ s i.1) from
+    measurable_pi_apply (⟨(i.val : ℝ≥0), Finset.mem_image_of_mem _ i.property⟩ : J))
+  have hrect : MeasurableSet (Set.pi (Set.univ : Set I) fun i : I ↦ s i.val) :=
+    MeasurableSet.univ_pi fun i ↦ hs i.val (Set.mem_univ _)
+  rw [show Set.pi (I : Set ℚ≥0) s = proj ⁻¹' (Set.pi (Set.univ : Set I) fun i : I ↦ s i.val) from
       by ext f; simp [proj],
     Measure.map_apply hmT (hproj hrect), Measure.map_apply hm0 (hproj hrect),
     ← Set.preimage_comp, ← Set.preimage_comp,
     ← Measure.map_apply (hproj.comp hmT) hrect, ← Measure.map_apply (hproj.comp hm0) hrect]
-  exact congrArg (· (Set.pi Set.univ fun i : I ↦ s i.1)) hidJ.map_eq
+  exact congrArg (· (Set.pi Set.univ fun i : I ↦ s i.val)) hidJ.map_eq
 
 end CadlagAndShift
 
@@ -178,7 +183,7 @@ private lemma integrable_exp_mul_rat (hξ : IsLevyProcess P ξ) {q : ℝ}
   have hΔ_meas (j : ℕ) : Measurable (Δ j) :=
     (hξ.measurable_eval (by positivity)).sub (hξ.measurable_eval (by positivity))
   have ht_mono : Monotone (fun j : ℕ ↦ (⟨(j : ℝ) / (n : ℝ), by positivity⟩ : ℝ≥0)) :=
-    fun _ _ hij ↦ Subtype.mk_le_mk.mpr (by gcongr)
+    fun _ _ hij ↦ Nonneg.mk_le_mk.mpr (by gcongr)
   have hΔ_ind : iIndepFun Δ P := by
     convert hξ.hasIndepIncrements.nat ht_mono using 2 with j
     ext ω; simp [Δ, Nat.cast_add, Nat.cast_one]; rfl
@@ -245,7 +250,7 @@ private lemma integrable_exp_mul_rat (hξ : IsLevyProcess P ξ) {q : ℝ}
   refine ⟨hk_int m, ?_⟩
   rw [hk_mgf m, show ∫ ω, Real.exp (q * ξ (1 / (n : ℝ)) ω) ∂P =
       Real.exp ((1 / (n : ℝ)) * cgf (ξ 1) P q) from by rw [← hlog, Real.exp_log h1n_pos],
-    ← Real.exp_nat_mul]
+    ← Real.exp_natCast_mul]
   congr 1; ring
 
 private lemma integrable_exp_mul_of_one (hξ : IsLevyProcess P ξ) {q : ℝ}
@@ -388,10 +393,10 @@ private lemma lt_sSup_Icc_zero_one_iff_dyadic {f : ℝ → ℝ}
     (hf : IsCadlag (fun s : ℝ≥0 ↦ f (s : ℝ))) (c : ℝ) :
     c < sSup ((fun s ↦ f s) '' Set.Icc 0 1) ↔
       ∃ m : ℕ, c < Finset.univ.sup' Finset.univ_nonempty
-        (fun k : Fin (2 ^ m + 1) ↦ f ((k.1 : ℝ) / (2 : ℝ) ^ m)) := by
-  let g (m : ℕ) (k : Fin (2 ^ m + 1)) : ℝ := (k.1 : ℝ) / (2 : ℝ) ^ m
+        (fun k : Fin (2 ^ m + 1) ↦ f ((k.val : ℝ) / (2 : ℝ) ^ m)) := by
+  let g (m : ℕ) (k : Fin (2 ^ m + 1)) : ℝ := (k.val : ℝ) / (2 : ℝ) ^ m
   have hg_mem (m : ℕ) (k : Fin (2 ^ m + 1)) : g m k ∈ Set.Icc (0 : ℝ) 1 :=
-    ⟨by positivity, div_le_one_of_le₀ (by exact_mod_cast Nat.lt_succ_iff.mp k.2) (by positivity)⟩
+    ⟨by positivity, div_le_one_of_le₀ (by exact_mod_cast Nat.lt_succ_iff.mp k.isLt) (by positivity)⟩
   have hbdd := (isCadlag_bdd_Icc hf zero_le_one).1
   constructor
   · intro hlt
@@ -439,9 +444,9 @@ theorem ottaviani_sSup_Icc_zero_one (hξ : IsLevyProcess P ξ) {M₀ : ℝ}
     P {ω | lam + M₀ < sSup ((fun s ↦ ξ s ω) '' Set.Icc 0 1)} ≤
       2 * P {ω | lam < ξ 1 ω} := by
   have hP := hξ.isProbabilityMeasure
-  let g (m : ℕ) (k : Fin (2 ^ m + 1)) : ℝ := (k.1 : ℝ) / (2 : ℝ) ^ m
+  let g (m : ℕ) (k : Fin (2 ^ m + 1)) : ℝ := (k.val : ℝ) / (2 : ℝ) ^ m
   have hg_mem (m : ℕ) (k : Fin (2 ^ m + 1)) : g m k ∈ Set.Icc (0 : ℝ) 1 :=
-    ⟨by positivity, div_le_one_of_le₀ (by exact_mod_cast Nat.lt_succ_iff.mp k.2) (by positivity)⟩
+    ⟨by positivity, div_le_one_of_le₀ (by exact_mod_cast Nat.lt_succ_iff.mp k.isLt) (by positivity)⟩
   have hdisc (m : ℕ) :
       P {ω | lam + M₀ < Finset.univ.sup' Finset.univ_nonempty (fun k ↦ ξ (g m k) ω)} ≤
         2 * P {ω | lam < ξ 1 ω} := by
@@ -480,14 +485,14 @@ theorem ottaviani_sSup_Icc_zero_one (hξ : IsLevyProcess P ξ) {M₀ : ℝ}
         {f | lam + M₀ < f ⟨g m j, (hg_mem m j).1, le_rfl⟩ ∧
           ∀ i : Fin (2 ^ m + 1), (hij : i < j) →
             f ⟨g m i, (hg_mem m i).1, by
-              have : (i.1 : ℝ) ≤ j.1 := by exact_mod_cast hij.le
+              have : (i.val : ℝ) ≤ j.val := by exact_mod_cast hij.le
               dsimp [g]; gcongr⟩ ≤ lam + M₀}
       have hS₁ : MeasurableSet S₁ := by
         rw [show S₁ = {f : Set.Icc (0 : ℝ) (g m j) → ℝ |
               lam + M₀ < f ⟨g m j, (hg_mem m j).1, le_rfl⟩} ∩
             ⋂ i : Fin (2 ^ m + 1), ⋂ (hij : i < j),
               {f | f ⟨g m i, (hg_mem m i).1, by
-                have : (i.1 : ℝ) ≤ j.1 := by exact_mod_cast hij.le
+                have : (i.val : ℝ) ≤ j.val := by exact_mod_cast hij.le
                 dsimp [g]; gcongr⟩ ≤ lam + M₀} by ext f; simp [S₁]]
         exact (measurableSet_lt measurable_const (measurable_pi_apply _)).inter
           (MeasurableSet.iInter fun i ↦ MeasurableSet.iInter fun _ ↦
@@ -497,7 +502,7 @@ theorem ottaviani_sSup_Icc_zero_one (hξ : IsLevyProcess P ξ) {M₀ : ℝ}
       have hS₂ : MeasurableSet S₂ :=
         measurableSet_le (continuous_abs.measurable.comp (measurable_pi_apply t_rem))
           measurable_const
-      rw [show E j = (fun ω (s : Set.Icc (0 : ℝ) (g m j)) ↦ ξ s.1 ω) ⁻¹' S₁ from rfl,
+      rw [show E j = (fun ω (s : Set.Icc (0 : ℝ) (g m j)) ↦ ξ s.val ω) ⁻¹' S₁ from rfl,
         show tail j = (fun ω (s : ℝ≥0) ↦ ξ (g m j + s) ω - ξ (g m j) ω) ⁻¹' S₂ from by
           ext ω; simp only [tail, S₂, Set.mem_preimage, Set.mem_ofPred_eq]
           rw [show (t_rem : ℝ) = 1 - g m j from rfl, add_sub_cancel]]
@@ -564,9 +569,9 @@ theorem ottaviani_sSup_Icc_zero_one (hξ : IsLevyProcess P ξ) {M₀ : ℝ}
       {ω | lam + M₀ < Finset.univ.sup' Finset.univ_nonempty (fun k ↦ ξ (g m k) ω)} := by
     intro m n hmn ω (hω : lam + M₀ < Finset.univ.sup' Finset.univ_nonempty (fun k ↦ ξ (g m k) ω))
     obtain ⟨k, _, hk⟩ := (Finset.lt_sup'_iff Finset.univ_nonempty).mp hω
-    let k' : Fin (2 ^ n + 1) := ⟨k.1 * 2 ^ (n - m), by
-      have : k.1 ≤ 2 ^ m := Nat.lt_succ_iff.mp k.2
-      calc k.1 * 2 ^ (n - m) ≤ 2 ^ m * 2 ^ (n - m) := Nat.mul_le_mul_right _ this
+    let k' : Fin (2 ^ n + 1) := ⟨k.val * 2 ^ (n - m), by
+      have : k.val ≤ 2 ^ m := Nat.lt_succ_iff.mp k.isLt
+      calc k.val * 2 ^ (n - m) ≤ 2 ^ m * 2 ^ (n - m) := Nat.mul_le_mul_right _ this
         _ = 2 ^ n := by rw [← pow_add, Nat.add_sub_of_le hmn]
         _ < 2 ^ n + 1 := Nat.lt_succ_self _⟩
     have heq : g n k' = g m k := by

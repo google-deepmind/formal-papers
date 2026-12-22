@@ -405,7 +405,7 @@ section FiniteClassification
 /-- On `Fin n` with its canonical cyclic order (`[NeZero n]`), strict cyclic betweenness
 `sbtw 0 i j` between two nonzero indices $i, j$ holds if and only if $i < j$ in the standard
 linear order on `Fin n`. -/
-theorem fin_sbtw_zero_iff {n : ℕ} [NeZero n] {i j : Fin n} (hi : i.1 ≠ 0) (hj : j.1 ≠ 0) :
+theorem fin_sbtw_zero_iff {n : ℕ} [NeZero n] {i j : Fin n} (hi : i.val ≠ 0) (hj : j.val ≠ 0) :
     sbtw (0 : Fin n) i j ↔ i < j := by
   have h0i : (0 : Fin n) < i := by
     rw [Fin.lt_def, Fin.val_zero n]
@@ -431,8 +431,8 @@ theorem cutLT_zero_fin_iff {n : ℕ} [NeZero n] {i j : Fin n} :
   · rcases eq_or_ne j 0 with rfl | hj
     · exact ⟨fun h ↦ absurd h (not_cutLT_basepoint 0 i),
         fun hi0 ↦ absurd hi0 (not_lt_of_ge (Fin.zero_le i))⟩
-    · have hi' : i.1 ≠ 0 := fun hval ↦ hi (Fin.ext (hval.trans (Fin.val_zero n).symm))
-      have hj' : j.1 ≠ 0 := fun hval ↦ hj (Fin.ext (hval.trans (Fin.val_zero n).symm))
+    · have hi' : i.val ≠ 0 := fun hval ↦ hi (Fin.ext (hval.trans (Fin.val_zero n).symm))
+      have hj' : j.val ≠ 0 := fun hval ↦ hj (Fin.ext (hval.trans (Fin.val_zero n).symm))
       rw [cutLT_iff, fin_sbtw_zero_iff hi' hj']
       exact ⟨fun h ↦ h.elim (fun h1 ↦ absurd h1.1 hi) id, Or.inr⟩
 

@@ -59,6 +59,11 @@ systems $(A(\theta), B(\theta))$ over $\mathbb{R}$ or $\mathbb{C}$ (`RCLike 𝕜
   `Matrix.isContinuousUniformEnsembleReachableAt_const_shiftMatrixFinTwo`,
   `Matrix.not_ensembleReachable_const_one_singleInputFinTwo`,
   `Matrix.const_shiftMatrixFinTwo_isControllable_not_ensembleReachable`.
+
+## References
+
+* Michael Schönlein, *Feedback equivalence and uniform ensemble reachability*, arXiv:2106.00658
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1435,7 +1440,7 @@ theorem const_shiftMatrixFinTwo_isControllable_not_ensembleReachable :
         (fun _ : Set.Icc (0 : ℝ) 1 ↦ shiftMatrixFinTwo)
         (fun _ : Set.Icc (0 : ℝ) 1 ↦ singleInputFinTwo) := by
   let f : C(Set.Icc (0 : ℝ) 1, Fin 2 → ℝ) :=
-    ⟨fun θ _ ↦ θ.1, continuous_pi fun _ ↦ continuous_subtype_val⟩
+    ⟨fun θ _ ↦ θ.val, continuous_pi fun _ ↦ continuous_subtypeVal⟩
   let θ₀ : Set.Icc (0 : ℝ) 1 := ⟨0, by norm_num⟩
   let θ₁ : Set.Icc (0 : ℝ) 1 := ⟨1, by norm_num⟩
   have hconst_fail : ∀ (y : Fin 2 → ℝ) {r : ℝ}, r < (1 / 4 : ℝ) →

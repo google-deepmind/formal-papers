@@ -772,20 +772,20 @@ theorem exists_finiteClosedBallUnion_dirichletCapacity_lt
     nhds_basis_closedBall.mem_iff.mp (hW.mem_nhds (hKW hx))
   choose r hr_pos hrW using hrad
   -- Cover `K` by finitely many open balls `ball x (r x)`.
-  have hcov : K ⊆ ⋃ x : K, ball (x : E) (r x.1 x.2) := fun x hx =>
+  have hcov : K ⊆ ⋃ x : K, ball (x : E) (r x.val x.property) := fun x hx =>
     mem_iUnion.mpr ⟨⟨x, hx⟩, mem_ball_self (hr_pos x hx)⟩
-  obtain ⟨t, ht⟩ := hK.elim_finite_subcover (fun x : K => ball (x : E) (r x.1 x.2))
+  obtain ⟨t, ht⟩ := hK.elim_finite_subcover (fun x : K => ball (x : E) (r x.val x.property))
     (fun _ => isOpen_ball) hcov
-  let s : Finset (E × ℝ) := t.image fun x => (x.1, r x.1 x.2)
+  let s : Finset (E × ℝ) := t.image fun x => (x.val, r x.val x.property)
   refine ⟨s, ?_, ?_, ?_⟩
   · intro p hp
     rw [Finset.mem_image] at hp
     obtain ⟨x, _, rfl⟩ := hp
-    exact ⟨hr_pos x.1 x.2, (hrW x.1 x.2).trans inter_subset_left⟩
+    exact ⟨hr_pos x.val x.property, (hrW x.val x.property).trans inter_subset_left⟩
   · have hopen : IsOpen (⋃ p ∈ s, ball p.1 p.2) := isOpen_biUnion fun _ _ => isOpen_ball
     have hsub1 : K ⊆ ⋃ p ∈ s, ball p.1 p.2 := fun x hx => by
       obtain ⟨y, hy, hxy⟩ := mem_iUnion₂.mp (ht hx)
-      exact mem_iUnion₂.mpr ⟨(y.1, r y.1 y.2), Finset.mem_image_of_mem _ hy, hxy⟩
+      exact mem_iUnion₂.mpr ⟨(y.val, r y.val y.property), Finset.mem_image_of_mem _ hy, hxy⟩
     have hsub2 : (⋃ p ∈ s, ball p.1 p.2) ⊆ closedBallUnion s :=
       iUnion₂_mono fun _ _ => ball_subset_closedBall
     exact hsub1.trans (interior_maximal hsub2 hopen)
@@ -796,7 +796,7 @@ theorem exists_finiteClosedBallUnion_dirichletCapacity_lt
       obtain ⟨p, hp, hxp⟩ := hx
       rw [Finset.mem_image] at hp
       obtain ⟨y, _, rfl⟩ := hp
-      have hxW := hrW y.1 y.2 hxp
+      have hxW := hrW y.val y.property hxp
       exact hxW.2.le
     refine (MeasureTheory.dirichletCapacity_le_of_testFunction ψ hψ_ge).trans_lt ?_
     have hfd : ∀ x, ‖fderiv ℝ (ψ : E → ℝ) x‖ₑ ^ 2 =

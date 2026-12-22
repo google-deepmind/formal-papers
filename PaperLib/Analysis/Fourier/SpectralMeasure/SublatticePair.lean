@@ -29,6 +29,11 @@ infinite-volume open cylinder witnesses:
    `MeasureTheory.sublatticeCylinderWitness` ($(0, 1)^{d_1} \times \mathbb{R}^{d_2}$) and
    `MeasureTheory.exists_nonId_matrix_sublattice_witness`, exhibiting an explicit non-identity
    invertible matrix $A = 2 I_{d_1 + d_2}$ and open infinite-volume spectral pair when $d_2 \neq 0$.
+
+## References
+
+* Piyali Chakraborty, Dorin Ervin Dutkay, *Some Plancherel identities for unbounded subsets of
+  $\mathbb R$ in duality*, arXiv:2510.23754 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

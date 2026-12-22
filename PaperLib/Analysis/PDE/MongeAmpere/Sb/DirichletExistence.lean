@@ -153,13 +153,13 @@ theorem eqOn_closure_of_continuousOn_eqOn_open_euc {m : ℕ}
     (hf : ContinuousOn f (closure Ω)) (hg : ContinuousOn g (closure Ω))
     (heq : EqOn f g Ω) : EqOn f g (closure Ω) := by
   intro x hx
-  have hF : Continuous (fun z : closure Ω ↦ f z.1) :=
+  have hF : Continuous (fun z : closure Ω ↦ f z.val) :=
     continuousOn_iff_continuous_domRestrict.1 hf
-  have hG : Continuous (fun z : closure Ω ↦ g z.1) :=
+  have hG : Continuous (fun z : closure Ω ↦ g z.val) :=
     continuousOn_iff_continuous_domRestrict.1 hg
-  have hcl : IsClosed {z : closure Ω | f z.1 = g z.1} := isClosed_eq hF hG
-  have hsub : {z : closure Ω | z.1 ∈ Ω} ⊆ {z : closure Ω | f z.1 = g z.1} := fun z hz ↦ heq hz
-  have hmem : (⟨x, hx⟩ : closure Ω) ∈ closure {z : closure Ω | z.1 ∈ Ω} := by
+  have hcl : IsClosed {z : closure Ω | f z.val = g z.val} := isClosed_eq hF hG
+  have hsub : {z : closure Ω | z.val ∈ Ω} ⊆ {z : closure Ω | f z.val = g z.val} := fun z hz ↦ heq hz
+  have hmem : (⟨x, hx⟩ : closure Ω) ∈ closure {z : closure Ω | z.val ∈ Ω} := by
     rw [(dense_open_in_closure Ω).closure_eq]
     exact mem_univ _
   exact closure_minimal hsub hcl hmem
@@ -352,14 +352,14 @@ theorem exists_strictlyConvex_start_c4alpha {m : ℕ}
   have hρ_cd_Ω : ContDiffOn ℝ 5 ρ Ω := hρ_cd5.mono hΩ_sub_W
   have hρ_cont : ContinuousOn ρ (closure Ω) := hρ_cd5.continuousOn.mono hΩW
   have hρ_bdd_each : ∀ j : Fin 6, ∃ Mj : ℝ,
-      ∀ x ∈ closure Ω, ‖iteratedFDeriv ℝ j.1 ρ x‖ ≤ Mj := fun j ↦ by
-    have hj_le : (j.1 : WithTop ℕ∞) ≤ 5 := by
-      have : j.1 ≤ 5 := Nat.lt_succ_iff.1 j.2
+      ∀ x ∈ closure Ω, ‖iteratedFDeriv ℝ j.val ρ x‖ ≤ Mj := fun j ↦ by
+    have hj_le : (j.val : WithTop ℕ∞) ≤ 5 := by
+      have : j.val ≤ 5 := Nat.lt_succ_iff.1 j.isLt
       exact_mod_cast this
     have hcont_w := hρ_cd5.continuousOn_iteratedFDerivWithin hj_le hW_open.uniqueDiffOn
-    have hcont : ContinuousOn (iteratedFDeriv ℝ j.1 ρ) (closure Ω) :=
+    have hcont : ContinuousOn (iteratedFDeriv ℝ j.val ρ) (closure Ω) :=
       (hcont_w.mono hΩW).congr fun x hx ↦
-        (iteratedFDerivWithin_of_isOpen j.1 hW_open (hΩW hx)).symm
+        (iteratedFDerivWithin_of_isOpen j.val hW_open (hΩW hx)).symm
     exact hΩ.isCompact_closure.exists_bound_of_continuousOn hcont
   let Mρ : ℝ := ∑ j : Fin 6, max ((hρ_bdd_each j).choose) 0
   have hMρ_nn : 0 ≤ Mρ := Finset.sum_nonneg fun _ _ ↦ le_max_right _ _
@@ -530,7 +530,7 @@ theorem mongeAmpere_dirichlet_c4alpha_bound_uniform {m : ℕ}
     exact hbdry z hz
   obtain ⟨u₄, hu4_eq, hu4_norm⟩ :=
     hboot u hu_conv hg_loc hg_bnd hdet' hφ_cont hφ_cd hφ_bdd hbdry'
-  have heq : u = u₄ := DomainCkHolderSpace.ext fun z ↦ (hu4_eq z.1 z.2).symm
+  have heq : u = u₄ := DomainCkHolderSpace.ext fun z ↦ (hu4_eq z.val z.property).symm
   rwa [heq]
 
 /-- **Global `C^{4,α}` existence and uniqueness for the Monge–Ampère Dirichlet problem**:
@@ -757,8 +757,8 @@ theorem existsUnique_mongeAmpere_dirichlet_c4alpha {m : ℕ}
         hv_bdry z hz, hu_bdry z hz])
     (fun x hx ↦ by rw [hv_det x hx, hu_det x hx])
   refine DomainCkHolderSpace.ext fun z ↦ ?_
-  have h := heq_cl z.1 z.2
-  rwa [v.toAmbientFun_of_mem z.2, u.toAmbientFun_of_mem z.2,
+  have h := heq_cl z.val z.property
+  rwa [v.toAmbientFun_of_mem z.property, u.toAmbientFun_of_mem z.property,
     DomainCkHolderSpace.toFun_eq_coe, DomainCkHolderSpace.toFun_eq_coe] at h
 
 end Existence
@@ -865,8 +865,8 @@ theorem tendsto_mongeAmpere_dirichlet_c3 {m : ℕ}
     (fun x hx ↦ by rw [hv_det x hx, hdet x hx])
   refine DomainCkHolderSpace.ext fun z ↦ ?_
   rw [DomainCkHolderSpace.inclusionOrderL_apply hΩ.isBounded hΩ.convex hθ1.le u z]
-  have h := heq_cl z.1 z.2
-  rwa [v.toAmbientFun_of_mem z.2, u.toAmbientFun_of_mem z.2,
+  have h := heq_cl z.val z.property
+  rwa [v.toAmbientFun_of_mem z.property, u.toAmbientFun_of_mem z.property,
     DomainCkHolderSpace.toFun_eq_coe, DomainCkHolderSpace.toFun_eq_coe] at h
 
 end ContinuousDependence

@@ -54,6 +54,11 @@ homogeneous trees ($q \ge 2$).
     normalization).
   - M. G. Cowling and A. G. Setti, *The range of the Helgason–Fourier transformation on
     homogeneous trees*, Bull. Austral. Math. Soc. 59 (1999), 237–246.
+
+## References
+
+* Shyam Swarup Mondal, *Boundedness and Nuclearity of pseudo-differential operators on
+  Homogeneous Trees*, arXiv:2111.11685 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -134,7 +139,7 @@ private lemma integral_plancherelMeasure_eq_intervalIntegral {E : Type*} [Normed
       ((q : ℝ) * Real.log q / (2 * Real.pi * (q + 1))) •
         ∫ s in (0 : ℝ)..(Real.pi / Real.log q), (plancherelDensity q s) • g s := by
   let wNN : ℝ → ℝ≥0 := fun s ↦ ⟨plancherelWeight q s, plancherelWeight_nonneg hq s⟩
-  have hwNN_meas : Measurable wNN := ((continuous_plancherelWeight hq).measurable).subtype_mk
+  have hwNN_meas : Measurable wNN := ((continuous_plancherelWeight hq).measurable).nnreal_mk
   have hb_nonneg : 0 ≤ Real.pi / Real.log q := div_nonneg Real.pi_pos.le (log_q_pos hq).le
   rw [plancherelMeasure_eq_withDensity_nnreal hq, integral_withDensity_eq_integral_smul hwNN_meas,
     MeasureTheory.integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le hb_nonneg,
@@ -160,7 +165,7 @@ private lemma fourier_kernel_hasSum {q : ℕ} (hq : 2 ≤ q) (n : ℕ) (θ : ℝ
   have hterm : ∀ k : ℕ, (q : ℝ) ^ (-(k : ℝ)) * (Real.cos (((n + 2 * k : ℕ) : ℝ) * θ) -
       Real.cos (((n + 2 * k + 2 : ℕ) : ℝ) * θ)) = (w * z ^ k).re := fun k ↦ by
     have hzk : z ^ k = (((q : ℝ) ^ (-(k : ℝ)) : ℝ) : ℂ) * eI (((2 * k : ℕ) : ℝ) * θ) := by
-      rw [mul_pow, ← Complex.exp_nat_mul]; congr 1
+      rw [mul_pow, ← Complex.exp_natCast_mul]; congr 1
       · simp only [rC, ← Complex.ofReal_pow, q_rpow_neg_nat hq]
       · congr 1; push_cast; ring
     have hexpand : w * z ^ k = (((q : ℝ) ^ (-(k : ℝ)) : ℝ) : ℂ) *
@@ -350,7 +355,7 @@ theorem isProbabilityMeasure_plancherelMeasure {q : ℕ} (hq : 2 ≤ q) :
     have h0 := integral_plancherelMeasure_sphericalFun hq 0
     simp only [sphericalFun_zero_dist, ↓reduceIte] at h0
     let wNN : ℝ → ℝ≥0 := fun s ↦ ⟨plancherelWeight q s, plancherelWeight_nonneg hq s⟩
-    have hwNN_meas : Measurable wNN := ((continuous_plancherelWeight hq).measurable).subtype_mk
+    have hwNN_meas : Measurable wNN := ((continuous_plancherelWeight hq).measurable).nnreal_mk
     rw [plancherelMeasure_eq_withDensity_nnreal hq,
       @integral_withDensity_eq_integral_smul ℝ ℝ _ _ _ _ wNN hwNN_meas (fun _ ↦ (1 : ℝ))] at h0
     convert h0 using 3
@@ -818,14 +823,14 @@ private lemma ae_eq_zero_of_integral_sphericalFun_mul_eq_zero {q : ℕ} (hq : 2 
         exact ⟨h1.1.const_mul (a : ℂ),
           by rw [MeasureTheory.integral_const_mul, h1.2, mul_zero]⟩) hg
   let μK : Measure K := (ProbabilityTheory.plancherelMeasure q).comap Subtype.val
-  have hemb : MeasurableEmbedding (Subtype.val : K → ℝ) := MeasurableEmbedding.subtype_coe hK_meas
+  have hemb : MeasurableEmbedding (Subtype.val : K → ℝ) := MeasurableEmbedding.subtypeVal hK_meas
   have hμK_map : μK.map Subtype.val = ProbabilityTheory.plancherelMeasure q := by
     rw [hemb.map_comap, Subtype.range_val]
     exact Measure.restrict_eq_self_of_ae_mem
       (MeasureTheory.mem_ae_iff.mpr (by simpa using hK_compl))
-  have hΦK : Integrable (fun t : K ↦ Φ t.1) μK := hemb.integrable_map_iff.mp (by rwa [hμK_map])
+  have hΦK : Integrable (fun t : K ↦ Φ t.val) μK := hemb.integrable_map_iff.mp (by rwa [hμK_map])
   have hpolyK : ∀ P : Polynomial ℝ,
-      ∫ t : K, Φ t.1 * ((P.eval (Real.cos (t.1 * Real.log q)) : ℝ) : ℂ) ∂μK = 0 := by
+      ∫ t : K, Φ t.val * ((P.eval (Real.cos (t.val * Real.log q)) : ℝ) : ℂ) ∂μK = 0 := by
     intro P
     rw [← hemb.integral_map (fun s : ℝ ↦ Φ s * ((P.eval (Real.cos (s * Real.log q)) : ℝ) : ℂ)),
       hμK_map]
@@ -837,35 +842,35 @@ private lemma ae_eq_zero_of_integral_sphericalFun_mul_eq_zero {q : ℕ} (hq : 2 
     rw [heq]
     exact Submodule.sum_mem _ fun m _ ↦
       Submodule.smul_mem _ _ (ProbabilityTheory.cos_pow_mem_span_sphericalFun hq m)
-  let c : C(K, ℝ) := ⟨fun t : K ↦ Real.cos (t.1 * Real.log q), by fun_prop⟩
+  let c : C(K, ℝ) := ⟨fun t : K ↦ Real.cos (t.val * Real.log q), by fun_prop⟩
   let A : Subalgebra ℝ C(K, ℝ) := Algebra.adjoin ℝ ({c} : Set C(K, ℝ))
   have hsep : A.SeparatesPoints := by
     intro t₁ t₂ hne
     refine ⟨c, ⟨c, Algebra.subset_adjoin rfl, rfl⟩, fun heq ↦ hne (Subtype.ext ?_)⟩
-    have hmul : t₁.1 * Real.log q = t₂.1 * Real.log q :=
+    have hmul : t₁.val * Real.log q = t₂.val * Real.log q :=
       Real.strictAntiOn_cos.injOn
-        ⟨mul_nonneg t₁.2.1 hlog.le, (le_div_iff₀ hlog).mp t₁.2.2⟩
-        ⟨mul_nonneg t₂.2.1 hlog.le, (le_div_iff₀ hlog).mp t₂.2.2⟩ heq
+        ⟨mul_nonneg t₁.property.1 hlog.le, (le_div_iff₀ hlog).mp t₁.property.2⟩
+        ⟨mul_nonneg t₂.property.1 hlog.le, (le_div_iff₀ hlog).mp t₂.property.2⟩ heq
     exact mul_right_cancel₀ hlog.ne' hmul
   have hdense : A.topologicalClosure = ⊤ :=
     ContinuousMap.subalgebra_topologicalClosure_eq_top_of_separatesPoints A hsep
-  have hcontK : ∀ g : C(K, ℝ), ∫ t : K, Φ t.1 * (g t : ℂ) ∂μK = 0 := by
-    have hA : ∀ g ∈ A, ∫ t : K, Φ t.1 * (g t : ℂ) ∂μK = 0 := by
+  have hcontK : ∀ g : C(K, ℝ), ∫ t : K, Φ t.val * (g t : ℂ) ∂μK = 0 := by
+    have hA : ∀ g ∈ A, ∫ t : K, Φ t.val * (g t : ℂ) ∂μK = 0 := by
       intro g hg
       dsimp only [A] at hg
       rw [Algebra.adjoin_singleton_eq_range_aeval] at hg
       obtain ⟨P, rfl⟩ := hg
       have heval : ∀ t : K, (((Polynomial.aeval c).toRingHom P) t : ℝ) =
-          P.eval (Real.cos (t.1 * Real.log q)) := fun t ↦ by simp [c]
+          P.eval (Real.cos (t.val * Real.log q)) := fun t ↦ by simp [c]
       rw [MeasureTheory.integral_congr_ae (Filter.Eventually.of_forall fun t ↦ by rw [heval t])]
       exact hpolyK P
     intro g
     have hmem : g ∈ closure (A : Set C(K, ℝ)) := by
       have htop : g ∈ A.topologicalClosure := by rw [hdense]; exact Algebra.mem_top
       exact htop
-    have hcont_lin : Continuous (fun f : C(K, ℝ) ↦ ∫ t : K, Φ t.1 * (f t : ℂ) ∂μK) := by
+    have hcont_lin : Continuous (fun f : C(K, ℝ) ↦ ∫ t : K, Φ t.val * (f t : ℂ) ∂μK) := by
       refine continuous_iff_continuousAt.mpr fun f₀ ↦ Metric.tendsto_nhds.mpr fun ε hε ↦ ?_
-      let M : ℝ := ∫ t : K, ‖Φ t.1‖ ∂μK
+      let M : ℝ := ∫ t : K, ‖Φ t.val‖ ∂μK
       have hM : 0 ≤ M := MeasureTheory.integral_nonneg fun _ ↦ norm_nonneg _
       refine Metric.eventually_nhds_iff.mpr ⟨ε / (M + 1), by positivity, fun {f} hf ↦ ?_⟩
       rw [dist_eq_norm, ← MeasureTheory.integral_sub
@@ -876,14 +881,14 @@ private lemma ae_eq_zero_of_integral_sphericalFun_mul_eq_zero {q : ℕ} (hq : 2 
           (by fun_prop : Continuous fun t : K ↦ (f₀ t : ℂ)).aestronglyMeasurable
           (C := ‖f₀‖) fun t ↦ by rw [Complex.norm_real]; exact f₀.norm_coe_le_norm t)]
       have hsub : ∀ t : K,
-          ‖Φ t.1 * (f t : ℂ) - Φ t.1 * (f₀ t : ℂ)‖ ≤ ‖Φ t.1‖ * Dist.dist f f₀ := fun t ↦ by
+          ‖Φ t.val * (f t : ℂ) - Φ t.val * (f₀ t : ℂ)‖ ≤ ‖Φ t.val‖ * Dist.dist f f₀ := fun t ↦ by
         rw [← mul_sub, norm_mul, ← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs,
           ← Real.dist_eq]
         exact mul_le_mul_of_nonneg_left (ContinuousMap.dist_apply_le_dist t) (norm_nonneg _)
-      calc ‖∫ t : K, (Φ t.1 * (f t : ℂ) - Φ t.1 * (f₀ t : ℂ)) ∂μK‖
-        _ ≤ ∫ t : K, ‖Φ t.1 * (f t : ℂ) - Φ t.1 * (f₀ t : ℂ)‖ ∂μK :=
+      calc ‖∫ t : K, (Φ t.val * (f t : ℂ) - Φ t.val * (f₀ t : ℂ)) ∂μK‖
+        _ ≤ ∫ t : K, ‖Φ t.val * (f t : ℂ) - Φ t.val * (f₀ t : ℂ)‖ ∂μK :=
             MeasureTheory.norm_integral_le_integral_norm _
-        _ ≤ ∫ t : K, ‖Φ t.1‖ * Dist.dist f f₀ ∂μK :=
+        _ ≤ ∫ t : K, ‖Φ t.val‖ * Dist.dist f f₀ ∂μK :=
             MeasureTheory.integral_mono_of_nonneg
               (Filter.Eventually.of_forall fun _ ↦ norm_nonneg _)
               (hΦK.norm.mul_const _) (Filter.Eventually.of_forall hsub)
@@ -891,16 +896,17 @@ private lemma ae_eq_zero_of_integral_sphericalFun_mul_eq_zero {q : ℕ} (hq : 2 
         _ < (M + 1) * (ε / (M + 1)) := by nlinarith [dist_nonneg (x := f) (y := f₀)]
         _ = ε := mul_div_cancel₀ ε (by positivity)
     exact (isClosed_singleton.preimage hcont_lin).closure_subset_iff.mpr (fun f hf ↦ hA f hf) hmem
-  have hpart : ∀ (L : ℂ →L[ℝ] ℝ), (fun t : K ↦ L (Φ t.1)) =ᵐ[μK] 0 := fun L ↦ by
+  have hpart : ∀ (L : ℂ →L[ℝ] ℝ), (fun t : K ↦ L (Φ t.val)) =ᵐ[μK] 0 := fun L ↦ by
     refine ae_eq_zero_of_forall_continuousMap_integral_eq_zero (L.integrable_comp hΦK) fun g ↦ ?_
-    have heq : (fun t : K ↦ L (Φ t.1) * g t) = fun t ↦ L (Φ t.1 * (g t : ℂ)) := funext fun t ↦ by
+    have heq : (fun t : K ↦ L (Φ t.val) * g t) = fun t ↦ L (Φ t.val * (g t : ℂ)) :=
+        funext fun t ↦ by
       rw [mul_comm, ← smul_eq_mul, ← map_smul, Complex.real_smul, mul_comm]
-    have hg_int : Integrable (fun t : K ↦ Φ t.1 * (g t : ℂ)) μK :=
+    have hg_int : Integrable (fun t : K ↦ Φ t.val * (g t : ℂ)) μK :=
       integrable_mul_bdd hΦK
         (Complex.continuous_ofReal.measurable.comp g.continuous.measurable).aestronglyMeasurable
         (C := ‖g‖) fun t ↦ by rw [Complex.norm_real]; exact g.norm_coe_le_norm t
     rw [heq, ContinuousLinearMap.integral_comp_comm L hg_int, hcontK g]; simp
-  have hΦK_zero : (fun t : K ↦ Φ t.1) =ᵐ[μK] 0 := by
+  have hΦK_zero : (fun t : K ↦ Φ t.val) =ᵐ[μK] 0 := by
     filter_upwards [hpart Complex.reCLM, hpart Complex.imCLM] with t hr hi
     exact Complex.ext hr hi
   rw [← hμK_map]
@@ -1007,7 +1013,7 @@ private lemma measurableSpace_treeBoundary_eq_generateFrom_root {V : Type*} (T :
   · refine MeasurableSpace.generateFrom_le ?_
     rintro _ ⟨o', x, rfl⟩
     let S := {z : V // T.treeCylinder o z ⊆ T.treeCylinder o' x}
-    have heq : T.treeCylinder o' x = ⋃ z : S, T.treeCylinder o z.1 := by
+    have heq : T.treeCylinder o' x = ⋃ z : S, T.treeCylinder o z.val := by
       ext ω; refine ⟨fun hω ↦ ?_, fun hω ↦ ?_⟩
       · let N := T.dist o' x + 2 * T.dist o' o + 1
         let z := T.rayFrom o' ω N
@@ -1024,9 +1030,9 @@ private lemma measurableSpace_treeBoundary_eq_generateFrom_root {V : Type*} (T :
           exact (T.isDownray_rayFrom hTree o' ω).isAncestor_of_le (by omega)
         refine Set.mem_iUnion.mpr ⟨⟨z, hsub⟩, ?_⟩
         rw [← hcyl_eq, T.mem_treeCylinder_iff, hdz]
-      · obtain ⟨z, hz⟩ := Set.mem_iUnion.mp hω; exact z.2 hz
+      · obtain ⟨z, hz⟩ := Set.mem_iUnion.mp hω; exact z.property hz
     rw [heq]
-    exact MeasurableSet.iUnion fun z ↦ MeasurableSpace.measurableSet_generateFrom ⟨z.1, rfl⟩
+    exact MeasurableSet.iUnion fun z ↦ MeasurableSpace.measurableSet_generateFrom ⟨z.val, rfl⟩
   · refine MeasurableSpace.generateFrom_le ?_
     rintro _ ⟨u, rfl⟩
     exact MeasurableSpace.measurableSet_generateFrom ⟨o, u, rfl⟩
@@ -1400,7 +1406,7 @@ theorem helgasonEquiv_apply_ae_of_finsupp {V : Type*} (T : SimpleGraph V)
       induction s using Finset.induction_on with
       | empty => simp
       | insert a s ha ih =>
-        rw [Finset.sum_insert ha, Finset.sum_insert ha, lp.coeFn_add, Pi.add_apply, ih]
+        rw [Finset.sum_insert ha, Finset.sum_insert ha, FunLike.coe_add, Pi.add_apply, ih]
     rw [hsum_apply]
     by_cases hy : y ∈ f.support
     · rw [Finset.sum_eq_single y (fun _ _ hxy ↦ by simp [hxy]) (fun h ↦ (h hy).elim)]; simp

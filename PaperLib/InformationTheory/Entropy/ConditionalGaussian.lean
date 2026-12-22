@@ -80,6 +80,11 @@ finite-dimensional Euclidean spaces and on `ℝ`:
   `InformationTheory.condDiffEntropyReal_kernelConv_gaussianReal_one_le`.
 - `InformationTheory.convexOn_half_log_sq_mul_exp_add`,
   `InformationTheory.condDiffEntropyReal_gaussianSmoothed_epi`.
+
+## References
+
+* G. Chung, S. Sridharan, S. Vishwanath, C. S. Hwang, *On the Capacity of Partially Cognitive
+  Radios*, arXiv:0812.4985 (2008) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -433,10 +438,10 @@ theorem condMultivariateDiffEntropy_le_multivariateGaussian {ιS ιSc : Type*}
         (blockSplitEquiv ιS ιSc x).2 - A.toEuclideanLin (blockSplitEquiv ιS ιSc x).1 := by
     ext i
     have hleft : (M.toEuclideanLin x).ofLp = Matrix.mulVec M x.ofLp := by
-      simpa only [Matrix.toLin'_apply] using Matrix.ofLp_toLpLin (p := 2) (q := 2) M x
+      simpa only [Matrix.mulVecLin_apply] using Matrix.ofLp_toLpLin (p := 2) (q := 2) M x
     have hright : (A.toEuclideanLin (blockSplitEquiv ιS ιSc x).1).ofLp =
         Matrix.mulVec A ((blockSplitEquiv ιS ιSc x).1).ofLp := by
-      simpa only [Matrix.toLin'_apply] using
+      simpa only [Matrix.mulVecLin_apply] using
         Matrix.ofLp_toLpLin (p := 2) (q := 2) A (blockSplitEquiv ιS ιSc x).1
     change (M.toEuclideanLin x).ofLp i = _
     rw [hleft, WithLp.ofLp_sub, hright]
@@ -899,7 +904,7 @@ private lemma map_mul_conv_gaussianReal_one {P : Measure ℝ} (b : ℝ) :
     rw [hmap]
     congr 1
     · simp
-    · apply Subtype.ext
+    · ext
       simp [Real.coe_toNNReal _ (sq_nonneg b)]
   rw [← hmul, Measure.conv, Measure.conv, Measure.map_map (measurable_const_mul b) measurable_add]
   have hprod_map : (P.map (b * ·)).prod ((gaussianReal 0 1).map (b * ·)) =

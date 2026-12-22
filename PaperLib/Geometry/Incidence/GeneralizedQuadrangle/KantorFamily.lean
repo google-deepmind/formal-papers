@@ -38,6 +38,11 @@ and concrete abelian (`W(2)`) and non-abelian odd-prime Heisenberg (`W(p)`) witn
 * `Configuration.isSTGQKantorFamily_w2`, `Configuration.isSTGQKantorFamily_heisenberg`,
   `Configuration.not_isKantorFamily_finTwo`, `Configuration.not_isKantorFamily_coplanarTriple`:
   concrete `W(2)`, odd-prime Heisenberg `W(p)` (`p = 3` included), and negative witnesses.
+
+## References
+
+* Koen Thas, *Infinite cyclic projective skew translation quadrangles do not exist*,
+  arXiv:2206.06812 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -70,7 +75,7 @@ def mk (H : Subgroup E) (g : E) : RightCoset H := Quotient.mk'' g
 
 /-- Induction principle for right cosets `RightCoset H` via coset representatives. -/
 @[elab_as_elim] lemma induction_on {H : Subgroup E} {C : RightCoset H → Prop} (c : RightCoset H)
-    (h : ∀ g : E, C (mk H g)) : C c := Quotient.inductionOn' c h
+    (h : ∀ g : E, C (mk H g)) : C c := Quotient.inductionOn c h
 
 @[simp, grind =] lemma mk_eq_mk_iff {H : Subgroup E} {x y : E} :
     mk H x = mk H y ↔ x * y⁻¹ ∈ H := Quotient.eq''
@@ -146,7 +151,8 @@ structure IsKantorFamily (A AStar : J → Subgroup E) : Prop where
       (∀ {i j k : J}, i ≠ j → i ≠ k → j ≠ k →
         ((A i : Set E) * (A j : Set E)) ∩ (A k : Set E) = {1}) ∧
       (∀ i : J, (AStar i : Set E) ∪ ⋃ j ≠ i, (A j : Set E) * (A i : Set E) = Set.univ) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5, h.6, h.7, h.8⟩,
+  ⟨fun h ↦ ⟨h.exists_three_ne, h.le_star, h.nontrivial_A, h.strict_le_star, h.disjoint_star_self,
+      h.mul_star_eq_univ, h.disjoint_mul_triple, h.covering⟩,
    fun ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩ ↦ ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩⟩
 
 namespace IsKantorFamily
@@ -164,7 +170,7 @@ theorem existsUnique_mul_star_self (h : IsKantorFamily A AStar) {i j : J} (hij :
   have hcomp := Subgroup.isComplement'_of_disjoint_and_mul_eq_univ
     (disjoint_iff.mpr (h.disjoint_star_self hij)) (h.mul_star_eq_univ hij)
   obtain ⟨⟨u, a⟩, hmul, huniq⟩ := hcomp.existsUnique g
-  refine ⟨u, a, u.2, a.2, hmul, fun u' a' hu' ha' hmul' ↦ ?_⟩
+  refine ⟨u, a, u.property, a.property, hmul, fun u' a' hu' ha' hmul' ↦ ?_⟩
   have heq := huniq (⟨u', hu'⟩, ⟨a', ha'⟩) hmul'
   exact ⟨congrArg (fun p ↦ (p.1 : E)) heq, congrArg (fun p ↦ (p.2 : E)) heq⟩
 
@@ -175,7 +181,7 @@ lemma exists_ne_one_mem (h : IsKantorFamily A AStar) (i : J) : ∃ a ∈ A i, a 
 
 /-- Every tangent partner `AStar i` contains an element outside `A i`. -/
 lemma exists_mem_star_not_mem (h : IsKantorFamily A AStar) (i : J) : ∃ u ∈ AStar i, u ∉ A i :=
-  IsConcreteLE.exists_of_lt (h.strict_le_star i)
+  exists_mem_notMem_of_lt (h.strict_le_star i)
 
 /-- For distinct `j ≠ i`, the intersection `(A j * A i) ∩ AStar i` equals `A i`. -/
 lemma mul_inter_star_subset (h : IsKantorFamily A AStar) {i j : J} (hij : j ≠ i) :
@@ -229,15 +235,16 @@ theorem of_finite [Finite E] [Finite J] {A AStar : J → Subgroup E} {s t : ℕ}
     fun {i j} hij ↦ (Subgroup.isComplement'_of_card_mul_and_disjoint
       (by rw [hcardStar i, hcardA j, hcardE]; ring) (disjoint_iff.mpr (hdisj_star hij))).mul_eq
   refine ⟨hJ_three, hle, hnontriv, hstrict, hdisj_star, hmul_univ, hdisj_triple, fun i ↦ ?_⟩
-  let f : (AStar i) ⊕ (Σ j : {j : J // j ≠ i}, {b : A j.1 // b ≠ 1} × A i) → E :=
-    Sum.elim Subtype.val (fun ⟨_, b, a⟩ ↦ (b.1 : E) * (a : E))
-  have hstar_disj : ∀ (u : AStar i) (j : {j : J // j ≠ i}) (b : {b : A j.1 // b ≠ 1}) (a : A i),
-      (u : E) ≠ (b.1 : E) * (a : E) := fun u j b a heq ↦ by
-    have hprod_mem : (b.1 : E) * (a : E) ∈ AStar i := heq ▸ u.2
-    have hb_star : (b.1 : E) ∈ AStar i := by
-      simpa [mul_assoc] using (AStar i).mul_mem hprod_mem ((AStar i).inv_mem (hle i a.2))
-    have hb_bot : (b.1 : E) ∈ AStar i ⊓ A j.1 := ⟨hb_star, b.1.2⟩
-    rw [hdisj_star j.2.symm, Subgroup.mem_bot] at hb_bot; exact b.2 (Subtype.ext hb_bot)
+  let f : (AStar i) ⊕ (Σ j : {j : J // j ≠ i}, {b : A j.val // b ≠ 1} × A i) → E :=
+    Sum.elim Subtype.val (fun ⟨_, b, a⟩ ↦ (b.val : E) * (a : E))
+  have hstar_disj : ∀ (u : AStar i) (j : {j : J // j ≠ i}) (b : {b : A j.val // b ≠ 1}) (a : A i),
+      (u : E) ≠ (b.val : E) * (a : E) := fun u j b a heq ↦ by
+    have hprod_mem : (b.val : E) * (a : E) ∈ AStar i := heq ▸ u.property
+    have hb_star : (b.val : E) ∈ AStar i := by
+      simpa [mul_assoc] using (AStar i).mul_mem hprod_mem ((AStar i).inv_mem (hle i a.property))
+    have hb_bot : (b.val : E) ∈ AStar i ⊓ A j.val := ⟨hb_star, b.val.property⟩
+    rw [hdisj_star j.property.symm, Subgroup.mem_bot] at hb_bot; exact b.property
+        (Subtype.ext hb_bot)
   have hf_inj : Function.Injective f := by
     rintro (u₁ | ⟨j₁, b₁, a₁⟩) (u₂ | ⟨j₂, b₂, a₂⟩) heq
     · exact congrArg Sum.inl (Subtype.ext heq)
@@ -246,33 +253,38 @@ theorem of_finite [Finite E] [Finite J] {A AStar : J → Subgroup E} {s t : ℕ}
     · dsimp only [f, Sum.elim_inr] at heq
       by_cases hj : j₁ = j₂
       · subst hj
-        have hinf : A j₁.1 ⊓ A i = ⊥ :=
-          eq_bot_iff.mpr ((inf_le_inf_right (A i) (hle j₁.1)).trans (hdisj_star j₁.2).le)
-        have hm := @Subgroup.mul_injective_of_disjoint _ _ (A j₁.1) (A i)
-          (disjoint_iff.mpr hinf) (b₁.1, a₁) (b₂.1, a₂) heq
+        have hinf : A j₁.val ⊓ A i = ⊥ :=
+          eq_bot_iff.mpr ((inf_le_inf_right (A i) (hle j₁.val)).trans (hdisj_star j₁.property).le)
+        have hm := @Subgroup.mul_injective_of_disjoint _ _ (A j₁.val) (A i)
+          (disjoint_iff.mpr hinf) (b₁.val, a₁) (b₂.val, a₂) heq
         exact congrArg Sum.inr (congrArg (Sigma.mk j₁)
           (Prod.ext (Subtype.ext (Prod.ext_iff.mp hm).1) (Prod.ext_iff.mp hm).2))
       · exfalso
-        have hmem : (b₂.1 : E)⁻¹ * (b₁.1 : E) ∈
-            ((A j₂.1 : Set E) * (A j₁.1 : Set E)) ∩ (A i : Set E) := by
-          refine ⟨⟨(b₂.1 : E)⁻¹, (A j₂.1).inv_mem b₂.1.2, b₁.1, b₁.1.2, rfl⟩, ?_⟩
-          have : (b₂.1 : E)⁻¹ * (b₁.1 : E) = (a₂ : E) * (a₁ : E)⁻¹ := by
-            calc (b₂.1 : E)⁻¹ * (b₁.1 : E) = (b₂.1 : E)⁻¹ * ((b₁.1 : E) * (a₁ : E)) * (a₁ : E)⁻¹ :=
+        have hmem : (b₂.val : E)⁻¹ * (b₁.val : E) ∈
+            ((A j₂.val : Set E) * (A j₁.val : Set E)) ∩ (A i : Set E) := by
+          refine ⟨⟨(b₂.val : E)⁻¹,
+              (A j₂.val).inv_mem b₂.val.property, b₁.val, b₁.val.property, rfl⟩, ?_⟩
+          have : (b₂.val : E)⁻¹ * (b₁.val : E) = (a₂ : E) * (a₁ : E)⁻¹ := by
+            calc (b₂.val : E)⁻¹ * (b₁.val : E) =
+                (b₂.val : E)⁻¹ * ((b₁.val : E) * (a₁ : E)) * (a₁ : E)⁻¹ :=
                 by group
-              _ = (b₂.1 : E)⁻¹ * ((b₂.1 : E) * (a₂ : E)) * (a₁ : E)⁻¹ := by rw [heq]
+              _ = (b₂.val : E)⁻¹ * ((b₂.val : E) * (a₂ : E)) * (a₁ : E)⁻¹ := by rw [heq]
               _ = (a₂ : E) * (a₁ : E)⁻¹ := by group
-          rw [this]; exact (A i).mul_mem a₂.2 ((A i).inv_mem a₁.2)
-        have hjk_val : j₁.1 ≠ j₂.1 := Subtype.coe_ne_coe.mpr hj
-        rw [hdisj_triple hjk_val.symm j₂.2 j₁.2, Set.mem_singleton_iff, inv_mul_eq_one] at hmem
-        have hb_bot : (b₁.1 : E) ∈ AStar j₂.1 ⊓ A j₁.1 := ⟨hle j₂.1 (hmem ▸ b₂.1.2), b₁.1.2⟩
-        rw [hdisj_star hjk_val.symm, Subgroup.mem_bot] at hb_bot; exact b₁.2 (Subtype.ext hb_bot)
+          rw [this]; exact (A i).mul_mem a₂.property ((A i).inv_mem a₁.property)
+        have hjk_val : j₁.val ≠ j₂.val := Subtype.coe_ne_coe.mpr hj
+        rw [hdisj_triple hjk_val.symm j₂.property j₁.property, Set.mem_singleton_iff,
+            inv_mul_eq_one] at hmem
+        have hb_bot : (b₁.val : E) ∈ AStar j₂.val ⊓ A j₁.val :=
+            ⟨hle j₂.val (hmem ▸ b₂.val.property), b₁.val.property⟩
+        rw [hdisj_star hjk_val.symm, Subgroup.mem_bot] at hb_bot; exact b₁.property
+            (Subtype.ext hb_bot)
   have hf_card : Fintype.card ((AStar i) ⊕
-      (Σ j : {j : J // j ≠ i}, {b : A j.1 // b ≠ 1} × A i)) = Fintype.card E := by
+      (Σ j : {j : J // j ≠ i}, {b : A j.val // b ≠ 1} × A i)) = Fintype.card E := by
     rw [Fintype.card_sum, Fintype.card_sigma]
     have hnb : ∀ j : {j : J // j ≠ i},
-        Fintype.card ({b : A j.1 // b ≠ 1} × A i) = (s - 1) * s := fun j ↦ by
+        Fintype.card ({b : A j.val // b ≠ 1} × A i) = (s - 1) * s := fun j ↦ by
       simp_rw [Fintype.card_prod, Fintype.card_subtype_compl, Fintype.card_subtype_eq,
-        ← Nat.card_eq_fintype_card, hcardA j.1, hcardA i]
+        ← Nat.card_eq_fintype_card, hcardA j.val, hcardA i]
     simp_rw [hnb, Finset.sum_const, smul_eq_mul, Finset.card_univ, Fintype.card_subtype_compl,
       Fintype.card_subtype_eq, ← Nat.card_eq_fintype_card, hcardStar i, hcardJ, hcardE]
     have : t + 1 - 1 = t := by omega
@@ -281,8 +293,9 @@ theorem of_finite [Finite E] [Finite J] {A AStar : J → Subgroup E} {s t : ℕ}
     (Fintype.bijective_iff_injective_and_card f).mpr ⟨hf_inj, hf_card⟩ |>.2
   ext x; simp only [Set.mem_univ, iff_true]
   rcases hf_surj x with ⟨u | ⟨j, b, a⟩, rfl⟩
-  · exact Or.inl u.2
-  · exact Or.inr (Set.mem_iUnion₂.mpr ⟨j.1, j.2, b.1, b.1.2, a, a.2, rfl⟩)
+  · exact Or.inl u.property
+  · exact Or.inr (Set.mem_iUnion₂.mpr ⟨j.val, j.property, b.val, b.val.property, a, a.property,
+      rfl⟩)
 
 end IsKantorFamily
 end KantorFamily
@@ -809,7 +822,7 @@ structure IsSTGQKantorFamily (A AStar : J → Subgroup E) (S : Subgroup E) [S.No
 @[simp, grind =] lemma isSTGQKantorFamily_iff {A AStar : J → Subgroup E} {S : Subgroup E}
     [S.Normal] :
     IsSTGQKantorFamily A AStar S ↔ IsKantorFamily A AStar ∧ ∀ i : J, AStar i = A i ⊔ S :=
-  ⟨fun h ↦ ⟨h.1, h.2⟩, fun ⟨h1, h2⟩ ↦ ⟨h1, h2⟩⟩
+  ⟨fun h ↦ ⟨h.isKantorFamily, h.star_eq_sup⟩, fun ⟨h1, h2⟩ ↦ ⟨h1, h2⟩⟩
 
 namespace IsSTGQKantorFamily
 
@@ -979,35 +992,31 @@ theorem torsionFree_quotient_of_projective (h : IsSTGQKantorFamily A AStar S)
 
 /-- **Sharp Projective Divisible TGQ Killing Theorem**: in an abelian group `E`
 (`[IsMulCommutative E]`), if `(A, AStar)` is a projective STGQ Kantor family whose members `A k`
-are torsion-free and `ℕ`-rootable, then `S` is `ℕ`-rootable (`RootableBy S ℕ`). -/
-@[instance_reducible]
-noncomputable def instRootableBySOfForallRootableBy [IsMulCommutative E]
+are torsion-free and `ℕ`-rootable, then `S` is `ℕ`-rootable (`IsRootableBy S ℕ`). -/
+theorem instRootableBySOfForallRootableBy [IsMulCommutative E]
     (h : IsSTGQKantorFamily A AStar S) (hproj : ⋃ k : J, (AStar k : Set E) = Set.univ)
     (htfA : ∀ k : J, ∀ a ∈ A k, ∀ n : ℕ, n ≠ 0 → a ^ n = 1 → a = 1)
-    (hroot : ∀ k : J, RootableBy (A k) ℕ) : RootableBy S ℕ :=
-  rootableByOfPowLeftSurj S ℕ fun {n} hn ⟨s, hs⟩ ↦ by
+    (hroot : ∀ k : J, IsRootableBy (A k) ℕ) : IsRootableBy S ℕ where
+  exists_root := fun ⟨s, hs⟩ {n} hn ↦ by
     obtain ⟨i, j, m, ai, hai, aj, haj, am, ham, heq⟩ := h.exists_mem_mul_mem_mul_inv_eq_of_mem_S hs
-    let ri : A i := @RootableBy.root (A i) ℕ _ _ _ (hroot i) ⟨ai, hai⟩ n
-    let rj : A j := @RootableBy.root (A j) ℕ _ _ _ (hroot j) ⟨aj, haj⟩ n
-    let rm : A m := @RootableBy.root (A m) ℕ _ _ _ (hroot m) ⟨am, ham⟩ n
-    have hri : (ri : E) ^ n = ai :=
-      congrArg Subtype.val (@RootableBy.root_cancel (A i) ℕ _ _ _ (hroot i) n ⟨ai, hai⟩ hn)
-    have hrj : (rj : E) ^ n = aj :=
-      congrArg Subtype.val (@RootableBy.root_cancel (A j) ℕ _ _ _ (hroot j) n ⟨aj, haj⟩ hn)
-    have hrm : (rm : E) ^ n = am :=
-      congrArg Subtype.val (@RootableBy.root_cancel (A m) ℕ _ _ _ (hroot m) n ⟨am, ham⟩ hn)
+    obtain ⟨ri, hri⟩ := (hroot i).exists_root ⟨ai, hai⟩ hn
+    obtain ⟨rj, hrj⟩ := (hroot j).exists_root ⟨aj, haj⟩ hn
+    obtain ⟨rm, hrm⟩ := (hroot m).exists_root ⟨am, ham⟩ hn
+    have hri' : (ri : E) ^ n = ai := congrArg Subtype.val hri
+    have hrj' : (rj : E) ^ n = aj := congrArg Subtype.val hrj
+    have hrm' : (rm : E) ^ n = am := congrArg Subtype.val hrm
     let x : E := (rm : E) * (rj : E) * (ri : E)⁻¹
     have hxn : x ^ n = s := by
-      dsimp only [x]; rw [mul_pow, mul_pow, inv_pow, hrm, hrj, hri, ← heq]
+      dsimp only [x]; rw [mul_pow, mul_pow, inv_pow, hrm', hrj', hri', ← heq]
     have hq_pow : (QuotientGroup.mk' S x) ^ n = 1 := by
       rw [← map_pow, hxn, QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff]; exact hs
     exact ⟨⟨x, (QuotientGroup.eq_one_iff x).mp
       (h.torsionFree_quotient_of_projective hproj htfA _ n hn hq_pow)⟩, Subtype.ext hxn⟩
 
 /-- No `ℕ`-rootable group `G` is isomorphic to `Multiplicative ℤ`. -/
-theorem not_mulEquiv_multiplicative_int_of_rootableBy {G : Type*} [Group G] [RootableBy G ℕ]
+theorem not_mulEquiv_multiplicative_int_of_rootableBy {G : Type*} [Group G] [IsRootableBy G ℕ]
     (e : G ≃* Multiplicative ℤ) : False := by
-  obtain ⟨g, hg⟩ := RootableBy.surjective_pow G ℕ (by decide : (2 : ℕ) ≠ 0)
+  obtain ⟨g, hg⟩ := IsRootableBy.surjective_pow G ℕ (by decide : (2 : ℕ) ≠ 0)
     (e.symm (Multiplicative.ofAdd (1 : ℤ)))
   have hpow : g ^ 2 = e.symm (Multiplicative.ofAdd (1 : ℤ)) := hg
   have h2 : Multiplicative.toAdd (e (g * g)) = 1 := by
@@ -1101,19 +1110,19 @@ private lemma mem_w2Subgroup_iff : ∀ (i : Fin 3) (g : W2Group),
 private lemma card_w2Subgroup : ∀ i : Fin 3, Nat.card (w2Subgroup i) = 2
   | 0 => (Nat.card_congr {
       toFun y := ⟨Multiplicative.ofAdd (0, y, 0), rfl, rfl⟩
-      invFun a := (Multiplicative.toAdd a.1).2.1
+      invFun a := (Multiplicative.toAdd a.val).2.1
       left_inv _ := rfl
       right_inv := fun ⟨_, h1, h2⟩ ↦ by ext <;> simp [h1, h2]
     }).symm.trans (Nat.card_zmod 2)
   | 1 => (Nat.card_congr {
       toFun x := ⟨Multiplicative.ofAdd (x, 0, 0), rfl, rfl⟩
-      invFun a := (Multiplicative.toAdd a.1).1
+      invFun a := (Multiplicative.toAdd a.val).1
       left_inv _ := rfl
       right_inv := fun ⟨_, h1, h2⟩ ↦ by ext <;> simp [h1, h2]
     }).symm.trans (Nat.card_zmod 2)
   | 2 => (Nat.card_congr {
       toFun x := ⟨Multiplicative.ofAdd (x, x, x), rfl, rfl⟩
-      invFun a := (Multiplicative.toAdd a.1).1
+      invFun a := (Multiplicative.toAdd a.val).1
       left_inv _ := rfl
       right_inv := fun ⟨_, h1, h2⟩ ↦ by ext <;> simp [h1, h2]
     }).symm.trans (Nat.card_zmod 2)
@@ -1122,7 +1131,7 @@ private lemma card_w2Star : ∀ i : Fin 3, Nat.card (w2Star i) = 2 * 2
   | 0 => (Nat.card_congr {
       toFun := fun q : ZMod 2 × ZMod 2 ↦
         ⟨Multiplicative.ofAdd (0, q.1, q.2), (mem_w2Star_iff (i := 0)).mpr rfl⟩
-      invFun a := ((Multiplicative.toAdd a.1).2.1, (Multiplicative.toAdd a.1).2.2)
+      invFun a := ((Multiplicative.toAdd a.val).2.1, (Multiplicative.toAdd a.val).2.2)
       left_inv _ := rfl
       right_inv := fun ⟨_, ha⟩ ↦ by
         have hx := (mem_w2Star_iff (i := 0)).mp ha; ext <;> simp [hx]
@@ -1130,7 +1139,7 @@ private lemma card_w2Star : ∀ i : Fin 3, Nat.card (w2Star i) = 2 * 2
   | 1 => (Nat.card_congr {
       toFun := fun q : ZMod 2 × ZMod 2 ↦
         ⟨Multiplicative.ofAdd (q.1, 0, q.2), (mem_w2Star_iff (i := 1)).mpr rfl⟩
-      invFun a := ((Multiplicative.toAdd a.1).1, (Multiplicative.toAdd a.1).2.2)
+      invFun a := ((Multiplicative.toAdd a.val).1, (Multiplicative.toAdd a.val).2.2)
       left_inv _ := rfl
       right_inv := fun ⟨_, ha⟩ ↦ by
         have hy := (mem_w2Star_iff (i := 1)).mp ha; ext <;> simp [hy]
@@ -1138,7 +1147,7 @@ private lemma card_w2Star : ∀ i : Fin 3, Nat.card (w2Star i) = 2 * 2
   | 2 => (Nat.card_congr {
       toFun := fun q : ZMod 2 × ZMod 2 ↦
         ⟨Multiplicative.ofAdd (q.1, q.1, q.2), (mem_w2Star_iff (i := 2)).mpr rfl⟩
-      invFun a := ((Multiplicative.toAdd a.1).1, (Multiplicative.toAdd a.1).2.2)
+      invFun a := ((Multiplicative.toAdd a.val).1, (Multiplicative.toAdd a.val).2.2)
       left_inv _ := rfl
       right_inv := fun ⟨_, ha⟩ ↦ by
         have hy := (mem_w2Star_iff (i := 2)).mp ha; ext <;> simp [hy]
@@ -1270,13 +1279,13 @@ private lemma card_heisenbergKantorA (hp2 : p ≠ 2) :
     ∀ i : Option (ZMod p), Nat.card (heisenbergKantorA p hp2 i) = p
   | none => (Nat.card_congr {
       toFun y := ⟨⟨0, y, 0⟩, rfl, rfl⟩
-      invFun a := a.1.y
+      invFun a := a.val.y
       left_inv _ := rfl
       right_inv := fun ⟨_, hx, hz⟩ ↦ by ext <;> simp [hx, hz]
     }).symm.trans (Nat.card_zmod p)
   | some t => (Nat.card_congr {
       toFun x := ⟨⟨x, t * x, (2 : ZMod p)⁻¹ * t * x ^ 2⟩, rfl, rfl⟩
-      invFun a := a.1.x
+      invFun a := a.val.x
       left_inv _ := rfl
       right_inv := fun ⟨_, hy, hz⟩ ↦ by ext <;> simp [hy, hz]
     }).symm.trans (Nat.card_zmod p)
@@ -1286,7 +1295,7 @@ private lemma card_heisenbergKantorAStar (hp2 : p ≠ 2) :
   | none => (Nat.card_congr {
       toFun := fun q : ZMod p × ZMod p ↦
         ⟨⟨0, q.1, q.2⟩, (mem_heisenbergKantorAStar_iff p (i := none)).mpr rfl⟩
-      invFun a := (a.1.y, a.1.z)
+      invFun a := (a.val.y, a.val.z)
       left_inv _ := rfl
       right_inv := fun ⟨_, ha⟩ ↦ by
         have hx := (mem_heisenbergKantorAStar_iff p (i := none)).mp ha; ext <;> simp [hx]
@@ -1294,7 +1303,7 @@ private lemma card_heisenbergKantorAStar (hp2 : p ≠ 2) :
   | some t => (Nat.card_congr {
       toFun := fun q : ZMod p × ZMod p ↦
         ⟨⟨q.1, t * q.1, q.2⟩, (mem_heisenbergKantorAStar_iff p (i := some t)).mpr rfl⟩
-      invFun a := (a.1.x, a.1.z)
+      invFun a := (a.val.x, a.val.z)
       left_inv _ := rfl
       right_inv := fun ⟨_, ha⟩ ↦ by
         have hy := (mem_heisenbergKantorAStar_iff p (i := some t)).mp ha; ext <;> simp [hy]

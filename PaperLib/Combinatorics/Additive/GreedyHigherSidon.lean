@@ -49,6 +49,11 @@ the four-element prefix collision interface for $A_3(h)$.
   `Nat.greedyBhSeq_four_ne_of_linear_eq`: $h = 1$ and $h = 2$ specializations, geometric upper
   bounds, Nathanson's exact formulas for $a_1(h), a_2(h), a_3(h)$, and the four-element prefix
   collision interface.
+
+## References
+
+* Melvyn B. Nathanson, Kevin O'Bryant, *The fourth positive element in the greedy $B_h$-set*,
+  arXiv:2311.14021 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

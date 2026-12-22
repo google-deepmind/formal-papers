@@ -45,6 +45,11 @@ centrality and infinite order (`n ≥ 2`) of `Δₙ²`, and establish the torus-
   `TauCeti.BraidGroup.orderOf_fullTwist`, `TauCeti.BraidGroup.torusBraid_pow_eq_fullTwist`,
   `TauCeti.BraidGroup.descSweep_pow_eq_fullTwist`: Garside conjugation, permutation, writhe,
   centrality, infinite order, and torus-braid power factorizations.
+
+## References
+
+* Mohamed Elhamdadi, Brooke Jones, Minghui Liu, *Quandle Coloring Quivers of general Torus links
+  by dihedral quandles*, arXiv:2403.04534 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -354,15 +359,6 @@ theorem exponentSum_strandRevInv (b : BraidGroup n) :
   | one => simp
   | mul a b ha hb => rw [map_mul, map_mul, ha, hb, map_mul, mul_inv_rev, mul_comm]
   | inv b hb => simp [hb]
-
-/-- Conjugating the elementary strand transposition `transposition i` by `Fin.revPerm` yields
-`transposition i.rev`. -/
-theorem revPerm_mul_transposition_mul_revPerm (i : Fin (n - 1)) :
-    Fin.revPerm * transposition i * Fin.revPerm = transposition i.rev := by
-  ext k
-  have hi := i.isLt; have hk := k.isLt
-  simp only [Equiv.Perm.mul_apply, Fin.revPerm_apply, Fin.val_rev, val_transposition_apply]
-  split_ifs <;> omega
 
 private theorem revPerm_inv_eq_revPerm : (Fin.revPerm : Equiv.Perm (Fin n))⁻¹ = Fin.revPerm :=
   Equiv.ext fun k ↦ by simp [Equiv.Perm.inv_def]

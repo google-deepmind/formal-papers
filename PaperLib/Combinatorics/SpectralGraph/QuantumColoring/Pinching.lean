@@ -29,6 +29,11 @@ This module develops matrix pinching and the Elphick–Wocjan unitary averaging 
   `Matrix.elphickWocjanUnitary_conjTranspose_mul`, `Matrix.elphickWocjanUnitary_pow_eq`,
   `Matrix.smul_pinching_eq_sum_elphickWocjanUnitary`,
   `Matrix.pinching_eq_zero_iff_neg_eq_sum_unitary`.
+
+## References
+
+* Aida Abiad, Benjamin Jany, *Eigenvalue bounds for the quantum chromatic number of graph
+  powers*, arXiv:2503.02367 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -178,19 +183,19 @@ variable {n : Type*}
 /-- The **Elphick–Wocjan Fourier unitary** associated to a complete family of orthogonal
 projections `P : Fin c → Matrix n n ℂ`: `U := ∑ s : Fin c, exp(2πi s / c) • P s`. -/
 noncomputable def elphickWocjanUnitary {c : ℕ} (P : Fin c → Matrix n n ℂ) : Matrix n n ℂ :=
-  ∑ s : Fin c, Complex.exp (2 * Real.pi * Complex.I * (s.1 : ℂ) / (c : ℂ)) • P s
+  ∑ s : Fin c, Complex.exp (2 * Real.pi * Complex.I * (s.val : ℂ) / (c : ℂ)) • P s
 
 /-- Definitional unfolding of `Matrix.elphickWocjanUnitary`. -/
 theorem elphickWocjanUnitary_def {c : ℕ} (P : Fin c → Matrix n n ℂ) :
     elphickWocjanUnitary P =
-      ∑ s : Fin c, Complex.exp (2 * Real.pi * Complex.I * (s.1 : ℂ) / (c : ℂ)) • P s :=
+      ∑ s : Fin c, Complex.exp (2 * Real.pi * Complex.I * (s.val : ℂ) / (c : ℂ)) • P s :=
   rfl
 
 /-- Entrywise evaluation of `Matrix.elphickWocjanUnitary`. -/
 @[simp, grind =]
 theorem elphickWocjanUnitary_apply {c : ℕ} (P : Fin c → Matrix n n ℂ) (i j : n) :
     elphickWocjanUnitary P i j =
-      ∑ s : Fin c, Complex.exp (2 * Real.pi * Complex.I * (s.1 : ℂ) / (c : ℂ)) * P s i j := by
+      ∑ s : Fin c, Complex.exp (2 * Real.pi * Complex.I * (s.val : ℂ) / (c : ℂ)) * P s i j := by
   simp [elphickWocjanUnitary_def, Matrix.sum_apply]
 
 variable [Fintype n]
@@ -206,7 +211,7 @@ private lemma conj_exp_two_pi_mul_I_div (c : ℕ) (m : ℕ) :
 private lemma elphickWocjanUnitary_conjTranspose {c : ℕ} {P : Fin c → Matrix n n ℂ}
     (hP : ∀ s, IsStarProjection (P s)) :
     (elphickWocjanUnitary P)ᴴ =
-      ∑ s : Fin c, Complex.exp (-(2 * Real.pi * Complex.I * (s.1 : ℂ) / (c : ℂ))) • P s := by
+      ∑ s : Fin c, Complex.exp (-(2 * Real.pi * Complex.I * (s.val : ℂ) / (c : ℂ))) • P s := by
   rw [elphickWocjanUnitary_def, Matrix.conjTranspose_sum]
   refine Finset.sum_congr rfl fun s _ ↦ ?_
   rw [Matrix.conjTranspose_smul, Complex.star_def, conj_exp_two_pi_mul_I_div,
@@ -246,7 +251,7 @@ theorem elphickWocjanUnitary_pow_eq [DecidableEq n] {c : ℕ} {P : Fin c → Mat
     (hP : ∀ s, IsStarProjection (P s)) (hsum : ∑ s, P s = 1) (k : ℕ) :
     elphickWocjanUnitary P ^ k =
       ∑ s : Fin c,
-        Complex.exp (2 * Real.pi * Complex.I * ((k * s.1 : ℕ) : ℂ) / (c : ℂ)) • P s := by
+        Complex.exp (2 * Real.pi * Complex.I * ((k * s.val : ℕ) : ℂ) / (c : ℂ)) • P s := by
   induction k with
   | zero => simpa [pow_zero] using hsum.symm
   | succ k ih =>
@@ -259,9 +264,9 @@ theorem elphickWocjanUnitary_pow_eq [DecidableEq n] {c : ℕ} {P : Fin c → Mat
 
 private lemma sum_exp_diff_eq_zero_of_ne {c : ℕ} (hc : 0 < c) {s t : Fin c} (hst : s ≠ t) :
     (∑ k : Fin c,
-      (Complex.exp (2 * Real.pi * Complex.I * ((s.1 : ℂ) - (t.1 : ℂ)) / (c : ℂ))) ^ k.1) =
+      (Complex.exp (2 * Real.pi * Complex.I * ((s.val : ℂ) - (t.val : ℂ)) / (c : ℂ))) ^ k.val) =
       0 := by
-  let ω : ℂ := Complex.exp (2 * Real.pi * Complex.I * ((s.1 : ℂ) - (t.1 : ℂ)) / (c : ℂ))
+  let ω : ℂ := Complex.exp (2 * Real.pi * Complex.I * ((s.val : ℂ) - (t.val : ℂ)) / (c : ℂ))
   have hc0 : (c : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hc.ne'
   have hω_ne : ω ≠ 1 := by
     intro h1
@@ -269,30 +274,30 @@ private lemma sum_exp_diff_eq_zero_of_ne {c : ℕ} (hc : 0 < c) {s t : Fin c} (h
     have h2piI : (2 * (Real.pi : ℂ) * Complex.I) ≠ 0 :=
       mul_ne_zero (mul_ne_zero two_ne_zero (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero))
         Complex.I_ne_zero
-    have hdiv : ((s.1 : ℂ) - (t.1 : ℂ)) / (c : ℂ) = (m : ℂ) := by
+    have hdiv : ((s.val : ℂ) - (t.val : ℂ)) / (c : ℂ) = (m : ℂ) := by
       have hmul := congrArg (· / (2 * (Real.pi : ℂ) * Complex.I)) hm
-      have hL : (2 * (Real.pi : ℂ) * Complex.I * ((s.1 : ℂ) - (t.1 : ℂ)) / (c : ℂ)) /
-          (2 * (Real.pi : ℂ) * Complex.I) = ((s.1 : ℂ) - (t.1 : ℂ)) / (c : ℂ) := by
+      have hL : (2 * (Real.pi : ℂ) * Complex.I * ((s.val : ℂ) - (t.val : ℂ)) / (c : ℂ)) /
+          (2 * (Real.pi : ℂ) * Complex.I) = ((s.val : ℂ) - (t.val : ℂ)) / (c : ℂ) := by
         field_simp [h2piI]
       have hR : ((m : ℂ) * (2 * (Real.pi : ℂ) * Complex.I)) /
           (2 * (Real.pi : ℂ) * Complex.I) = (m : ℂ) := by
         field_simp [h2piI]
       exact hL.symm.trans (hmul.trans hR)
-    have hcast : (((s.1 : ℤ) - (t.1 : ℤ) : ℤ) : ℂ) = (((m * (c : ℤ)) : ℤ) : ℂ) := by
+    have hcast : (((s.val : ℤ) - (t.val : ℤ) : ℤ) : ℂ) = (((m * (c : ℤ)) : ℤ) : ℂ) := by
       push_cast
       have hmul := congrArg (· * (c : ℂ)) hdiv
       simpa [div_mul_cancel₀ _ hc0] using hmul
-    have hint : (s.1 : ℤ) - (t.1 : ℤ) = m * (c : ℤ) := Int.cast_injective hcast
-    have hs_lt : (s.1 : ℤ) < (c : ℤ) := by exact_mod_cast s.2
-    have ht_lt : (t.1 : ℤ) < (c : ℤ) := by exact_mod_cast t.2
-    have hm_zero : m = 0 := by nlinarith [hs_lt, ht_lt, s.2, t.2]
+    have hint : (s.val : ℤ) - (t.val : ℤ) = m * (c : ℤ) := Int.cast_injective hcast
+    have hs_lt : (s.val : ℤ) < (c : ℤ) := by exact_mod_cast s.isLt
+    have ht_lt : (t.val : ℤ) < (c : ℤ) := by exact_mod_cast t.isLt
+    have hm_zero : m = 0 := by nlinarith [hs_lt, ht_lt, s.isLt, t.isLt]
     rw [hm_zero, zero_mul] at hint
     exact hst (Fin.ext (by omega))
   have hω_pow : ω ^ c = 1 := by
     dsimp [ω]
-    rw [← Complex.exp_nat_mul]
-    have hexp : (c : ℂ) * (2 * Real.pi * Complex.I * ((s.1 : ℂ) - (t.1 : ℂ)) / (c : ℂ)) =
-        (((s.1 : ℤ) - (t.1 : ℤ) : ℤ) : ℂ) * (2 * Real.pi * Complex.I) := by
+    rw [← Complex.exp_natCast_mul]
+    have hexp : (c : ℂ) * (2 * Real.pi * Complex.I * ((s.val : ℂ) - (t.val : ℂ)) / (c : ℂ)) =
+        (((s.val : ℤ) - (t.val : ℤ) : ℤ) : ℂ) * (2 * Real.pi * Complex.I) := by
       push_cast
       field_simp [hc0]
     rw [hexp, Complex.exp_int_mul_two_pi_mul_I]
@@ -306,48 +311,51 @@ theorem smul_pinching_eq_sum_elphickWocjanUnitary [DecidableEq n] {c : ℕ}
     {P : Fin c → Matrix n n ℂ} (hP : ∀ s, IsStarProjection (P s)) (hsum : ∑ s, P s = 1)
     (X : Matrix n n ℂ) :
     (c : ℂ) • pinching P X =
-      ∑ k : Fin c, (elphickWocjanUnitary P ^ k.1) * X * (elphickWocjanUnitary P ^ k.1)ᴴ := by
+      ∑ k : Fin c, (elphickWocjanUnitary P ^ k.val) * X * (elphickWocjanUnitary P ^ k.val)ᴴ := by
   rcases Nat.eq_zero_or_pos c with rfl | hc
   · simp [pinching_def]
   have hpow : ∀ k : ℕ, (elphickWocjanUnitary P ^ k)ᴴ =
       ∑ t : Fin c,
-        Complex.exp (-(2 * Real.pi * Complex.I * ((k * t.1 : ℕ) : ℂ) / (c : ℂ))) • P t := by
+        Complex.exp (-(2 * Real.pi * Complex.I * ((k * t.val : ℕ) : ℂ) / (c : ℂ))) • P t := by
     intro k
     rw [elphickWocjanUnitary_pow_eq hP hsum k, Matrix.conjTranspose_sum]
     refine Finset.sum_congr rfl fun t _ ↦ ?_
     rw [Matrix.conjTranspose_smul, Complex.star_def, conj_exp_two_pi_mul_I_div,
       (hP t).isHermitian.eq]
   have hexpand : ∀ k : Fin c,
-      (elphickWocjanUnitary P ^ k.1) * X * (elphickWocjanUnitary P ^ k.1)ᴴ =
+      (elphickWocjanUnitary P ^ k.val) * X * (elphickWocjanUnitary P ^ k.val)ᴴ =
         ∑ s : Fin c, ∑ t : Fin c,
-          (Complex.exp (2 * Real.pi * Complex.I * ((s.1 : ℂ) - (t.1 : ℂ)) / (c : ℂ)) ^ k.1) •
+          (Complex.exp (2 * Real.pi * Complex.I * ((s.val : ℂ) - (t.val : ℂ)) / (c : ℂ)) ^ k.val) •
             (P s * X * P t) := by
     intro k
-    rw [hpow k.1, elphickWocjanUnitary_pow_eq hP hsum k.1, Finset.sum_mul, Finset.sum_mul]
+    rw [hpow k.val, elphickWocjanUnitary_pow_eq hP hsum k.val, Finset.sum_mul, Finset.sum_mul]
     refine Finset.sum_congr rfl fun s _ ↦ ?_
     rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun t _ ↦ ?_
     rw [Matrix.smul_mul, Matrix.mul_smul, Matrix.smul_mul, smul_smul,
-      ← Complex.exp_nat_mul, ← Complex.exp_add]
+      ← Complex.exp_natCast_mul, ← Complex.exp_add]
     congr 2
     push_cast
     ring
   have hsum_eq : (∑ k : Fin c,
-      (elphickWocjanUnitary P ^ k.1) * X * (elphickWocjanUnitary P ^ k.1)ᴴ) =
+      (elphickWocjanUnitary P ^ k.val) * X * (elphickWocjanUnitary P ^ k.val)ᴴ) =
       ∑ s : Fin c, ∑ t : Fin c,
         (∑ k : Fin c,
-          Complex.exp (2 * Real.pi * Complex.I * ((s.1 : ℂ) - (t.1 : ℂ)) / (c : ℂ)) ^ k.1) •
+          Complex.exp (2 * Real.pi * Complex.I * ((s.val : ℂ) - (t.val : ℂ)) / (c : ℂ)) ^ k.val) •
             (P s * X * P t) := by
-    calc (∑ k : Fin c, (elphickWocjanUnitary P ^ k.1) * X * (elphickWocjanUnitary P ^ k.1)ᴴ)
+    calc (∑ k : Fin c, (elphickWocjanUnitary P ^ k.val) * X * (elphickWocjanUnitary P ^ k.val)ᴴ)
         = ∑ k : Fin c, ∑ s : Fin c, ∑ t : Fin c,
-            (Complex.exp (2 * Real.pi * Complex.I * ((s.1 : ℂ) - (t.1 : ℂ)) / (c : ℂ)) ^ k.1) •
+            (Complex.exp (2 * Real.pi * Complex.I * ((s.val : ℂ) -
+                (t.val : ℂ)) / (c : ℂ)) ^ k.val) •
               (P s * X * P t) := Finset.sum_congr rfl fun k _ ↦ hexpand k
       _ = ∑ s : Fin c, ∑ k : Fin c, ∑ t : Fin c,
-            (Complex.exp (2 * Real.pi * Complex.I * ((s.1 : ℂ) - (t.1 : ℂ)) / (c : ℂ)) ^ k.1) •
+            (Complex.exp (2 * Real.pi * Complex.I * ((s.val : ℂ) -
+                (t.val : ℂ)) / (c : ℂ)) ^ k.val) •
               (P s * X * P t) := Finset.sum_comm
       _ = ∑ s : Fin c, ∑ t : Fin c,
             (∑ k : Fin c,
-              Complex.exp (2 * Real.pi * Complex.I * ((s.1 : ℂ) - (t.1 : ℂ)) / (c : ℂ)) ^ k.1) •
+              Complex.exp (2 * Real.pi * Complex.I * ((s.val : ℂ) -
+                  (t.val : ℂ)) / (c : ℂ)) ^ k.val) •
                 (P s * X * P t) := by
           refine Finset.sum_congr rfl fun s _ ↦ ?_
           rw [Finset.sum_comm]
@@ -369,14 +377,14 @@ theorem pinching_eq_zero_iff_neg_eq_sum_unitary [DecidableEq n] {c : ℕ} [NeZer
     (X : Matrix n n ℂ) :
     pinching P X = 0 ↔
       -X = ∑ k ∈ (Finset.univ : Finset (Fin c)).erase 0,
-        (elphickWocjanUnitary P ^ k.1) * X * (elphickWocjanUnitary P ^ k.1)ᴴ := by
+        (elphickWocjanUnitary P ^ k.val) * X * (elphickWocjanUnitary P ^ k.val)ᴴ := by
   have hc0 : (c : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne c)
   have hsmul : pinching P X = 0 ↔ (c : ℂ) • pinching P X = 0 :=
     ⟨fun h ↦ by rw [h, smul_zero], fun h ↦ (smul_eq_zero.mp h).resolve_left hc0⟩
   rw [hsmul, smul_pinching_eq_sum_elphickWocjanUnitary hP hsum,
     ← Finset.add_sum_erase _ _ (Finset.mem_univ (0 : Fin c))]
-  have h0 : (elphickWocjanUnitary P ^ (0 : Fin c).1) * X *
-      (elphickWocjanUnitary P ^ (0 : Fin c).1)ᴴ = X := by
+  have h0 : (elphickWocjanUnitary P ^ (0 : Fin c).val) * X *
+      (elphickWocjanUnitary P ^ (0 : Fin c).val)ᴴ = X := by
     simp
   rw [h0]
   exact ⟨fun h ↦ eq_neg_of_add_eq_zero_right h |>.symm, fun h ↦ by rw [← h, add_neg_cancel]⟩

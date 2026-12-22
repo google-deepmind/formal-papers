@@ -57,6 +57,11 @@ solutions of P-matrix linear complementarity problems, and proves Ostrowski-type
   `Matrix.IsHMatrix.pMatrixConstant_ge_of_diag_pos`, `Matrix.IsHMatrix.isPMatrix_of_diag_pos`.
 - `Matrix.exists_pMatrixConstant_diagonal_sharp`,
   `Matrix.exists_isHMatrix_not_diagDominant_pMatrixConstant_pos`.
+
+## References
+
+* Bharat Kumar, Deepmala, A. Dutta, A. K. Das, *Error Bound for the Linear Complementarity
+  Problem using Plus Function*, arXiv:2209.00377 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

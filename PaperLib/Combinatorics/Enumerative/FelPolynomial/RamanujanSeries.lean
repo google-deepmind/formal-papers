@@ -9,7 +9,22 @@ import Mathlib.NumberTheory.LSeries.Dirichlet
 import Mathlib.NumberTheory.LSeries.HurwitzZetaValues
 import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.RingTheory.PowerSeries.Inverse
-import TauCeti.RingTheory.PowerSeries.Exp
+import TauCeti.RingTheory.PowerSeries.Exp.Basic
+import TauCeti.RingTheory.PowerSeries.Exp.CongruencePart
+import TauCeti.RingTheory.PowerSeries.Exp.Derivative
+import TauCeti.RingTheory.PowerSeries.Exp.Eval
+import TauCeti.RingTheory.PowerSeries.Exp.HasseDeriv
+import TauCeti.RingTheory.PowerSeries.Exp.Padic.Basic
+import TauCeti.RingTheory.PowerSeries.Exp.Padic.Eval
+import TauCeti.RingTheory.PowerSeries.Exp.Padic.Frobenius
+import TauCeti.RingTheory.PowerSeries.Exp.Padic.Integrality
+import TauCeti.RingTheory.PowerSeries.Exp.Padic.Interpolation
+import TauCeti.RingTheory.PowerSeries.Exp.Padic.Polynomial
+import TauCeti.RingTheory.PowerSeries.Exp.Padic.Subst
+import TauCeti.RingTheory.PowerSeries.Exp.Subst
+import TauCeti.RingTheory.PowerSeries.Exp.Transcendental
+import TauCeti.RingTheory.PowerSeries.Exp.Trunc
+import TauCeti.RingTheory.PowerSeries.Exp.Ultra.Coefficient
 import TauCeti.RingTheory.PowerSeries.Rescale
 import TauCeti.RingTheory.PowerSeries.Substitution
 
@@ -80,6 +95,8 @@ logarithmic expansion used in the universal Fel polynomial theory:
   New York, 1990, `doi:10.1007/978-1-4612-0999-7`.
 * G. E. Andrews, *The Theory of Partitions*, Cambridge University Press, 1984,
   `doi:10.1017/cbo9780511608650`.
+* Evan Chen, Chris Cummins, GSM, Dejan Grubisic, Leopold Haller, et al., *Fel's Conjecture on
+  Syzygies of Numerical Semigroups*, arXiv:2602.03716 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -96,18 +113,8 @@ section Helpers
 
 /-- Ring homomorphisms between commutative `ℚ`-algebras commute with `PowerSeries.logOf`. -/
 theorem map_logOf {A B : Type*} [CommRing A] [Algebra ℚ A] [CommRing B] [Algebra ℚ B]
-    (g : A →+* B) {f : A⟦X⟧} (hf : constantCoeff f = 1) : map g (logOf f) = logOf (map g f) := by
-  have : HasUniqueDiv B := .of_module_rat B
-  have hcc_map : ∀ h : A⟦X⟧, constantCoeff (map g h) = g (constantCoeff h) := fun h ↦ by
-    rw [← coeff_zero_eq_constantCoeff_apply, coeff_map, coeff_zero_eq_constantCoeff]
-  have hmf : constantCoeff (map g f) = 1 := by rw [hcc_map, hf, map_one]
-  have hunit : IsUnit (map g f) := isUnit_iff_constantCoeff.mpr (by rw [hmf]; exact isUnit_one)
-  have hderiv_map : ∀ h : A⟦X⟧, d⁄dX (map g h) = map g (d⁄dX h) := fun h ↦ by
-    ext n; simp [coeff_derivative]
-  refine derivative.ext (hunit.mul_right_cancel ?_)
-    (by rw [hcc_map, constantCoeff_logOf hf, map_zero, constantCoeff_logOf hmf])
-  rw [hderiv_map, ← map_mul, ← logDeriv_def, logDeriv_mul f hf, ← hderiv_map,
-    ← logDeriv_def, logDeriv_mul (map g f) hmf]
+    (g : A →+* B) {f : A⟦X⟧} (hf : constantCoeff f = 1) : map g (logOf f) = logOf (map g f) :=
+  _root_.PowerSeries.map_logOf g hf
 
 private lemma sqrt_eight_mul_tri_add_one (k : ℕ) :
     Nat.sqrt (8 * (k * (k + 1) / 2) + 1) = 2 * k + 1 := by
@@ -317,12 +324,12 @@ theorem jacobiCubeSeries_eq_tprod [TopologicalSpace R] [T2Space R] :
     rw [← pentagonalSeries_cube_eq_jacobiCubeSeries, Finset.prod_pow, pow_three, pow_three,
       coeff_mul, coeff_mul]
     refine Finset.sum_congr rfl fun p hp ↦ ?_
-    have hp1 : p.1 ≤ n := (Finset.mem_antidiagonal.mp hp).symm ▸ Nat.le_add_right _ _
-    have hp2 : p.2 ≤ n := (Finset.mem_antidiagonal.mp hp).symm ▸ Nat.le_add_left _ _
+    have hp1 : p.1 ≤ n := Finset.HasAntidiagonal.antidiagonal.fst_le hp
+    have hp2 : p.2 ≤ n := Finset.HasAntidiagonal.antidiagonal.snd_le hp
     rw [hs p.1 hp1, coeff_mul, coeff_mul]; congr 1
     refine Finset.sum_congr rfl fun q hq ↦ ?_
-    have hq1 : q.1 ≤ p.2 := (Finset.mem_antidiagonal.mp hq).symm ▸ Nat.le_add_right _ _
-    have hq2 : q.2 ≤ p.2 := (Finset.mem_antidiagonal.mp hq).symm ▸ Nat.le_add_left _ _
+    have hq1 : q.1 ≤ p.2 := Finset.HasAntidiagonal.antidiagonal.fst_le hq
+    have hq2 : q.2 ≤ p.2 := Finset.HasAntidiagonal.antidiagonal.snd_le hq
     rw [hs q.1 (hq1.trans hp2), hs q.2 (hq2.trans hp2)]
   exact hhas.tprod_eq.symm
 
@@ -1035,7 +1042,7 @@ private lemma logOf_rescale_half_ramanujanOmegaSeries_rat :
       logOf_mul hcc_emh constantCoeff_dividedExp, logOf_rescale_exp, hlog_prod]
   refine coeff_eq_of_mk_span_X_pow_eq ?_
   change π (coeff k (logOf (rescale (C (1 / 2 : ℚ)) (ramanujanOmegaSeries ℚ)))) = π (coeff k _)
-  rw [← coeff_map, map_logOf π (by simp), hlog_total, coeff_mk, map_add, map_add]
+  rw [← coeff_map, _root_.PowerSeries.map_logOf π (by simp), hlog_total, coeff_mk, map_add, map_add]
   have hsum_coeff : coeff k (∑ j ∈ Finset.Icc 1 M, (logOf (gFac 1 j) + logOf (gFac (-1) j))) =
       if k = 0 then 0 else if Even k then
         -algebraMap ℚ Q (2 / (k ! : ℚ)) * ∑ j ∈ Finset.Icc 1 M, ∑ r ∈ Finset.Icc 1 M,
@@ -1118,7 +1125,7 @@ theorem logOf_rescale_half_ramanujanOmegaSeries (R : Type*) [CommRing R] [Algebr
           C (algebraMap ℚ R (bernoulli k / ((k : ℚ) * (k ! : ℚ)))) * eisensteinSeriesQ R (k / 2)
         else 0 := by
   have hQ := congrArg (map (map (algebraMap ℚ R))) logOf_rescale_half_ramanujanOmegaSeries_rat
-  rw [map_logOf (map (algebraMap ℚ R)) (by simp), ← rescale_map, map_C,
+  rw [_root_.PowerSeries.map_logOf (map (algebraMap ℚ R)) (by simp), ← rescale_map, map_C,
     map_ramanujanOmegaSeries] at hQ
   rw [hQ]; ext k; rw [coeff_map, coeff_mk, coeff_mk]; split_ifs <;> simp [map_eisensteinSeriesQ]
 
@@ -1291,7 +1298,7 @@ theorem ramanujanOmegaSeries_eq_dividedSinh_mul_tprod
     ext n m; rw [coeff_mul, map_sum, coeff_mk, coeff_mk, coeff_mul, map_sum]
     refine Finset.sum_congr rfl fun p _ ↦ ?_; rw [coeff_mul, coeff_mul]
     refine Finset.sum_congr rfl fun q hq ↦ ?_
-    have hq_le : q.2 ≤ m := by have := Finset.mem_antidiagonal.mp hq; omega
+    have hq_le : q.2 ≤ m := Finset.HasAntidiagonal.antidiagonal.snd_le hq
     congr 1; rw [hhas.tprod_eq, coeff_mk, coeff_mk]
     exact (coeff_prod_omegaFac_eventually_const p.2 q.2
       (Finset.range m) (Finset.range_mono hq_le)).symm

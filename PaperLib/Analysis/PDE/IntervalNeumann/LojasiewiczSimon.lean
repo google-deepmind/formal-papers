@@ -40,6 +40,12 @@ Lyapunov–Schmidt reduction in `PaperLib.Analysis.PDE.IntervalNeumann.LyapunovS
   inequality.
 * `PaperLib.PDE.not_neumann_lojasiewicz_simon_cubic_exponent_lt`: exponent sharpness theorem
   showing no exponent `θ < 3 / 4` holds for the degenerate cubic nonlinearity `f(u) = -u³`.
+
+## References
+
+* Subrata Dey, S Ghorai, Malay Banerjee, *Analytical detection of stationary and dynamic
+  patterns in a prey-predator model with reproductive Allee effect in prey growth*,
+  arXiv:2302.02582 (2023) (source licensed under CC0 1.0).
 -/
 
 public section

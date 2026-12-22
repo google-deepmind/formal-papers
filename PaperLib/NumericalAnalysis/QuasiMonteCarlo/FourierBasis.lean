@@ -42,6 +42,11 @@ continuous `1`-periodic functions on `ℝ^d` in arbitrary dimension `d : ℕ`.
   `QMC.eq_of_continuous_fract_fourierCoeffCube_eq`,
   `QMC.eq_of_continuous_periodic_fourierCoeffCube_eq`: Fourier uniqueness for continuous functions
   on `[0, 1]^d` and continuous coordinatewise `1`-periodic functions on `ℝ^d`.
+
+## References
+
+* Zexin Pan, Peter Kritzer, Takashi Goda, *$L_2$-approximation using median lattice algorithms*,
+  arXiv:2501.15331 (2025) (source licensed under CC BY 4.0).
 -/
 
 open MeasureTheory Set Filter
@@ -399,7 +404,7 @@ private lemma measurePreserving_torusToUnitCube (d : ℕ) :
   have hm : MeasurableSet S := MeasurableSet.univ_pi' fun _ ↦ measurableSet_Ioc
   have hmp_sub : MeasurePreserving (Subtype.val : S → (Fin d → ℝ))
       (Measure.comap Subtype.val volume) (volume.restrict S) :=
-    ⟨measurable_subtype_coe, map_comap_subtype_coe hm volume⟩
+    ⟨measurable_subtypeVal, map_comap_subtypeVal hm volume⟩
   have hmp := hmp_sub.comp (UnitAddTorus.measurePreserving_equivPiIoc (fun _ : Fin d ↦ (0 : ℝ)))
   rwa [Measure.restrict_congr_set (piIoc_ae_eq_unitCube d)] at hmp
 
@@ -410,13 +415,13 @@ private lemma mFourier_neg_eq_star_fourierBasisFun {d : ℕ} (h : Fin d → ℤ)
         ((Subtype.val ∘ UnitAddTorus.measurableEquivPiIoc (fun _ : Fin d ↦ (0 : ℝ))) t)) := by
   let b : Fin d → ℝ := fun _ ↦ 0
   let y := UnitAddTorus.measurableEquivPiIoc b t
-  have hy : ∀ j : Fin d, (y.1 j : UnitAddCircle) = t j := fun j ↦ by
+  have hy : ∀ j : Fin d, (y.val j : UnitAddCircle) = t j := fun j ↦ by
     have hsymm := (UnitAddTorus.measurableEquivPiIoc b).symm_apply_apply t
     exact congrFun hsymm j
-  change (∏ j : Fin d, fourier ((-h) j) (t j)) = star (fourierBasisFun h y.1)
-  have hterm : ∀ j : Fin d, fourier ((-h) j) (t j) =
-      Complex.exp (-2 * Real.pi * Complex.I * ((h j : ℂ) * (y.1 j : ℂ))) := fun j ↦ by
-    rw [← hy j, fourier_coe_apply]
+  change (∏ j : Fin d, AddCircle.fourier ((-h) j) (t j)) = star (fourierBasisFun h y.val)
+  have hterm : ∀ j : Fin d, AddCircle.fourier ((-h) j) (t j) =
+      Complex.exp (-2 * Real.pi * Complex.I * ((h j : ℂ) * (y.val j : ℂ))) := fun j ↦ by
+    rw [← hy j, AddCircle.fourier_coe_apply]
     simp only [Pi.neg_apply, Int.cast_neg, Complex.ofReal_one, div_one]
     congr 1; ring
   simp_rw [hterm, ← Complex.exp_sum, ← Finset.mul_sum, star_fourierBasisFun]
@@ -430,7 +435,7 @@ private lemma eq_zero_of_fourierCoeffCube_eq_zero {d : ℕ} {μ : Measure (Fin d
   let g : Lp ℂ 2 (volume : Measure (UnitAddTorus (Fin d))) := Lp.compMeasurePreserving e he f
   have hrepr : UnitAddTorus.mFourierBasis.repr g = 0 := by
     ext h
-    rw [lp.coeFn_zero, Pi.zero_apply, UnitAddTorus.mFourierBasis_repr]
+    rw [FunLike.coe_zero, Pi.zero_apply, UnitAddTorus.mFourierBasis_repr]
     change ∫ t : UnitAddTorus (Fin d), UnitAddTorus.mFourier (-h) t • (g : _ → ℂ) t = 0
     let φ : (Fin d → ℝ) → ℂ := fun x ↦ (f : (Fin d → ℝ) → ℂ) x * star (fourierBasisFun h x)
     have hae : (fun t : UnitAddTorus (Fin d) ↦ UnitAddTorus.mFourier (-h) t • (g : _ → ℂ) t) =ᵐ[
@@ -565,22 +570,22 @@ theorem norm_sub_trigPolyLp_sq {d : ℕ} (f : Lp ℂ 2 (volume.restrict (unitCub
     (A : Finset (Fin d → ℤ)) (c : (Fin d → ℤ) → ℂ) :
     ‖f - trigPolyLp A c‖ ^ 2 =
       (∑ h ∈ A, ‖fourierCoeffCube f h - c h‖ ^ 2) +
-        ∑' h : {h : Fin d → ℤ // h ∉ A}, ‖fourierCoeffCube f h.1‖ ^ 2 := by
+        ∑' h : {h : Fin d → ℤ // h ∉ A}, ‖fourierCoeffCube f h.val‖ ^ 2 := by
   have hsub_coeff : ∀ h : Fin d → ℤ,
       fourierCoeffCube (f - trigPolyLp A c) h =
         fourierCoeffCube f h - if h ∈ A then c h else 0 := fun h ↦ by
-    rw [← fourierHilbertBasis_repr, map_sub, lp.coeFn_sub, Pi.sub_apply,
+    rw [← fourierHilbertBasis_repr, map_sub, FunLike.coe_sub, Pi.sub_apply,
       fourierHilbertBasis_repr, fourierHilbertBasis_repr, fourierCoeffCube_trigPolyLp]
   have hs := hasSum_norm_fourierCoeffCube_sq (f - trigPolyLp A c)
   have hcompl := (A.hasSum_iff_compl.mp hs).tsum_eq
   have hsplit : ‖f - trigPolyLp A c‖ ^ 2 =
       (∑ h ∈ A, ‖fourierCoeffCube (f - trigPolyLp A c) h‖ ^ 2) +
-        ∑' h : {h : Fin d → ℤ // h ∉ A}, ‖fourierCoeffCube (f - trigPolyLp A c) h.1‖ ^ 2 := by
+        ∑' h : {h : Fin d → ℤ // h ∉ A}, ‖fourierCoeffCube (f - trigPolyLp A c) h.val‖ ^ 2 := by
     linarith
   rw [hsplit]
   exact congrArg₂ (· + ·)
     (Finset.sum_congr rfl fun h hh ↦ by simp only [hsub_coeff h, hh, ↓reduceIte])
-    (tsum_congr fun h ↦ by simp only [hsub_coeff h.1, h.2, ↓reduceIte, sub_zero])
+    (tsum_congr fun h ↦ by simp only [hsub_coeff h.val, h.property, ↓reduceIte, sub_zero])
 
 /-- Equivalent `L^2([0, 1]^d)` Parseval error identity expressing `‖f - trigPolyLp A c‖^2` in
 terms of `‖f‖^2 - ∑_{h ∈ A} ‖fourierCoeffCube f h‖^2`. -/

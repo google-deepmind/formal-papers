@@ -110,8 +110,8 @@ theorem Subring.isRootClosedIn_iff {C : Type*} [SetLike C S] [SubringClass C S] 
     IsRootClosedIn A S ↔ ∀ ⦃x : S⦄ ⦃n : ℕ⦄, 0 < n → x ^ n ∈ A → x ∈ A := by
   refine ⟨fun ⟨_, h⟩ x n hn hx ↦ ?_,
     fun h ↦ ⟨FaithfulSMul.algebraMap_injective A S, ?_⟩⟩
-  · obtain ⟨a, ha⟩ := h hn ⟨⟨x ^ n, hx⟩, rfl⟩; exact ha ▸ a.2
-  · rintro x n hn ⟨a, ha⟩; exact ⟨⟨x, h hn (ha ▸ a.2)⟩, rfl⟩
+  · obtain ⟨a, ha⟩ := h hn ⟨⟨x ^ n, hx⟩, rfl⟩; exact ha ▸ a.property
+  · rintro x n hn ⟨a, ha⟩; exact ⟨⟨x, h hn (ha ▸ a.property)⟩, rfl⟩
 
 /-- A subring-class carrier $A \subseteq S$ is seminormal in $S$ iff $x^2, x^3 \in A$ implies
 $x \in A$. -/
@@ -120,8 +120,8 @@ theorem Subring.isSeminormalIn_iff {C : Type*} [SetLike C S] [SubringClass C S] 
   refine ⟨fun ⟨_, h⟩ x hx₂ hx₃ ↦ ?_,
     fun h ↦ ⟨FaithfulSMul.algebraMap_injective A S, ?_⟩⟩
   · obtain ⟨a, ha⟩ := h ⟨⟨x ^ 2, hx₂⟩, rfl⟩ ⟨⟨x ^ 3, hx₃⟩, rfl⟩
-    exact ha ▸ a.2
-  · rintro x ⟨b, hb⟩ ⟨c, hc⟩; exact ⟨⟨x, h (hb ▸ b.2) (hc ▸ c.2)⟩, rfl⟩
+    exact ha ▸ a.property
+  · rintro x ⟨b, hb⟩ ⟨c, hc⟩; exact ⟨⟨x, h (hb ▸ b.property) (hc ▸ c.property)⟩, rfl⟩
 
 /-- Unfolding characterization of intrinsic seminormality `IsSeminormal R`. -/
 @[simp, grind =] theorem isSeminormal_iff :
@@ -831,12 +831,12 @@ private theorem isFractionRing_pinchedNodalSubalgebra (k : Type*) [Field k] :
   have hmul_mem : ∀ h : k[X], h * (X * (X - 1)) ∈ pinchedNodalSubalgebra k := fun h ↦ by
     simp [mem_pinchedNodalSubalgebra_iff]
   refine ⟨fun y ↦ ?_, fun z ↦ ?_, ?_⟩
-  · have hy : y.1.1 ≠ 0 := fun h0 ↦ nonZeroDivisors.ne_zero y.2 (Subtype.ext h0)
+  · have hy : y.val.val ≠ 0 := fun h0 ↦ nonZeroDivisors.ne_zero y.property (Subtype.ext h0)
     exact IsLocalization.map_units (FractionRing k[X])
-      ⟨y.1.1, mem_nonZeroDivisors_iff_ne_zero.mpr hy⟩
+      ⟨y.val.val, mem_nonZeroDivisors_iff_ne_zero.mpr hy⟩
   · obtain ⟨⟨p, g⟩, hz⟩ := IsLocalization.surj (k[X])⁰ z
     dsimp only at hz
-    have hg₀ : (g : k[X]) ≠ 0 := mem_nonZeroDivisors_iff_ne_zero.mp g.2
+    have hg₀ : (g : k[X]) ≠ 0 := mem_nonZeroDivisors_iff_ne_zero.mp g.property
     let den : pinchedNodalSubalgebra k := ⟨(g : k[X]) * (X * (X - 1)), hmul_mem g⟩
     have hden : den ∈ (pinchedNodalSubalgebra k)⁰ :=
       mem_nonZeroDivisors_iff_ne_zero.mpr fun h0 ↦
@@ -854,13 +854,13 @@ private lemma exists_poly_of_pow_mem_pinchedNodal {k : Type*} [Field k]
     ∃ f : k[X], algebraMap k[X] (FractionRing k[X]) f = q ∧
       (f.eval 0) ^ n = (f.eval 1) ^ n := by
   rcases hq with ⟨g, hg⟩
-  have hqn : algebraMap k[X] (FractionRing k[X]) g.1 = q ^ n := hg
+  have hqn : algebraMap k[X] (FractionRing k[X]) g.val = q ^ n := hg
   obtain ⟨f, hf⟩ := IsIntegrallyClosed.algebraMap_eq_of_integral
     ((hqn ▸ isIntegral_algebraMap).of_pow hn)
-  have hfg : f ^ n = g.1 := IsFractionRing.injective k[X] (FractionRing k[X])
+  have hfg : f ^ n = g.val := IsFractionRing.injective k[X] (FractionRing k[X])
     (by rw [map_pow, hf, hqn])
   exact ⟨f, hf, by
-    rw [← eval_pow, ← eval_pow]; exact mem_pinchedNodalSubalgebra_iff.mp (hfg ▸ g.2)⟩
+    rw [← eval_pow, ← eval_pow]; exact mem_pinchedNodalSubalgebra_iff.mp (hfg ▸ g.property)⟩
 
 /-- The $\mathbb{Q}$-pinched nodal domain `pinchedNodalSubalgebra ℚ` is seminormal. -/
 theorem isSeminormal_pinchedNodalSubalgebra_rat : IsSeminormal (pinchedNodalSubalgebra ℚ) := by
@@ -890,8 +890,8 @@ theorem not_isRootClosed_pinchedNodalSubalgebra_rat :
       eval_X, eval_one]; norm_num
   obtain ⟨g, hg⟩ := hrc (x := algebraMap ℚ[X] (FractionRing ℚ[X]) h) two_pos
     ⟨⟨h ^ 2, hh₂⟩, by change algebraMap ℚ[X] _ (h ^ 2) = _; rw [map_pow]⟩
-  have hgh : g.1 = h := IsFractionRing.injective ℚ[X] (FractionRing ℚ[X]) hg
-  have heval : h.eval 0 = h.eval 1 := mem_pinchedNodalSubalgebra_iff.mp (hgh ▸ g.2)
+  have hgh : g.val = h := IsFractionRing.injective ℚ[X] (FractionRing ℚ[X]) hg
+  have heval : h.eval 0 = h.eval 1 := mem_pinchedNodalSubalgebra_iff.mp (hgh ▸ g.property)
   norm_num [h] at heval
 
 /-- The split nodal ring $\mathbb{Z}[X, Y] / (X Y)$ (`TauCeti.NodeAlgebra ℤ 0`) is intrinsically
@@ -969,9 +969,9 @@ theorem not_isIntegrallyClosed_pinchedNodalSubalgebra_zmod_two :
       (algebraMap (ZMod 2)[X] K X - algebraMap (ZMod 2)[X] K (X ^ 2 + X)) = 0
     rw [map_add, map_pow]; ring
   obtain ⟨g, hg⟩ := hic hq_int
-  have hgX : g.1 = X := IsFractionRing.injective (ZMod 2)[X] K hg
+  have hgX : g.val = X := IsFractionRing.injective (ZMod 2)[X] K hg
   have heval : (X : (ZMod 2)[X]).eval 0 = (X : (ZMod 2)[X]).eval 1 :=
-    mem_pinchedNodalSubalgebra_iff.mp (hgX ▸ g.2)
+    mem_pinchedNodalSubalgebra_iff.mp (hgX ▸ g.property)
   simp at heval
 
 end

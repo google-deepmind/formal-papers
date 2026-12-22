@@ -75,6 +75,11 @@ return-time ratios, and left-half-plane spectral stability:
   left-half-plane spectral stability inside $U_{\delta_*}(0)$ when $M_f < 0$ and $M_b < 0$.
 * `PaperLib.Dynamics.sandstede_nBack_spectral_stability` (`@[megatheorem_corollary]`): $N$-back
   spectral asymptotics and left-half-plane stability inside $U_{\delta_*}(0)$.
+
+## References
+
+* Christian Kuehn, Pascal Sedlmeier, *Stability of N-front and N-back solutions in the Barkley
+  model*, arXiv:2502.08349 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

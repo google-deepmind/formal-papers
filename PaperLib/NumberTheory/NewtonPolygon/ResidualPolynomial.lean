@@ -9,7 +9,7 @@ public import TauCeti.RingTheory.Valuation.ToAdditive
 
 import Mathlib.Algebra.Polynomial.SpecificDegree
 import TauCeti.Analysis.Convex.Sequence.Rationality
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.Henselian.Basic
 
@@ -803,7 +803,7 @@ theorem exists_isRoot_realAddVal_eq_of_residualPolynomial [HenselianLocalRing O]
     by_cases hli : l ≤ i
     · rw [ite_eq_left_iff.mpr fun h ↦ (h hli).elim,
         coeff_residualPolynomial_of_isFiniteFace hface hc₀ (i - l)]
-      simp only [Rat.den_neg_eq_den, Rat.den_intCast, Nat.div_one, Rat.num_neg_eq_neg_num,
+      simp only [Rat.neg_den, Rat.den_intCast, Nat.div_one, Rat.neg_num,
         Rat.num_intCast, mul_one, Nat.add_sub_of_le hli]
       by_cases hiu : i - l ≤ u - l
       · have hu_deg : u ≤ f.natDegree :=

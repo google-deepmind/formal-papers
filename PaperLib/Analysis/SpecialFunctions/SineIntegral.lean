@@ -3,10 +3,10 @@ module
 public import PaperLib.Analysis.SpecialFunctions.CosineIntegral.Basic
 public import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Basic
 
-import PaperLib.Analysis.SpecialFunctions.Sinc
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.NumberTheory.ZetaValues
 import TauCeti.Analysis.Contour.WorkedExamples.HalfDisc.SineIntegral
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
 
 /-!
 # Real Sine Integral, Frullani Cosine-Difference Integrals, and Dilogarithmic Integrals
@@ -43,7 +43,7 @@ bridged to `TauCeti.Polylog.polylog 2`.
 * `Real.intervalIntegrable_log_one_add_div`, `Real.intervalIntegrable_log_one_sub_div_zero_one`,
   `Real.intervalIntegrable_log_abs_one_sub_div_zero_two`,
   `Real.integral_log_one_sub_div_zero_one`, `Real.integral_log_one_add_div_zero_one`,
-  `Real.ofReal_integral_log_one_add_div_zero_one_eq_neg_polylog`, `Real.polylog_two_neg_one`,
+  `Real.ofReal_integral_log_one_add_div_zero_one_eq_neg_polylog`,
   `Real.integral_log_abs_one_sub_div_zero_two`: integrability and exact evaluations of the
   dilogarithmic logarithmic integrals on $[0, 1]$ and $[0, 2]$, bridged to
   `TauCeti.Polylog.polylog 2 (-1)`.
@@ -342,7 +342,7 @@ theorem sineIntegral_pos_of_pos_of_le_pi {x : ℝ} (hx0 : 0 < x) (hxpi : x ≤ �
     0 < sineIntegral x := by
   rw [sineIntegral_def]
   refine intervalIntegral.integral_pos hx0 continuous_sinc.continuousOn
-    (fun t ht ↦ sinc_nonneg_of_abs_le_pi (by
+    (fun t ht ↦ sinc_nonneg (by
       rw [abs_of_nonneg ht.1.le]
       exact ht.2.trans hxpi))
     ⟨0, left_mem_Icc.mpr hx0.le, by simp⟩
@@ -699,13 +699,6 @@ theorem ofReal_integral_log_one_add_div_zero_one_eq_neg_polylog :
     rw [pow_zero, one_mul, h1t, ← Complex.ofReal_log (by linarith [ht.1]),
       neg_div, Complex.ofReal_div]
   rw [hcongr, intervalIntegral.integral_neg, neg_neg]
-
-/-- Special value of the principal dilogarithm at `-1`:
-$\mathrm{Li}_2(-1) = -\frac{\pi^2}{12}$. -/
-theorem polylog_two_neg_one : TauCeti.Polylog.polylog 2 (-1) = -((π ^ 2 / 12 : ℝ) : ℂ) := by
-  have h := ofReal_integral_log_one_add_div_zero_one_eq_neg_polylog
-  rw [integral_log_one_add_div_zero_one] at h
-  exact neg_eq_iff_eq_neg.mp h.symm
 
 /-- Logarithmic integral with interior singularity at $s = 1$:
 $\int_0^2 \frac{\log|1 - s|}{s}\,ds = -\frac{\pi^2}{4}$. -/

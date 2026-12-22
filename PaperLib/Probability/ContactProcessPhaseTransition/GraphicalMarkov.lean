@@ -113,7 +113,7 @@ theorem indepFun_pi_of_coordwise {ι : Type*} {Ω : ι → Type*} {γ : Type*}
 private lemma iIndepFun_restrict_of_pairwise_disjoint {ι κ α : Type*} [MeasurableSpace α]
     {μ : ι → Measure α} [∀ i, IsProbabilityMeasure (μ i)]
     {S : κ → Set ι} (hS : Pairwise (Disjoint on S)) :
-    iIndepFun (fun (k : κ) (ω : ι → α) (i : S k) ↦ ω i.1) (Measure.infinitePi μ) := by
+    iIndepFun (fun (k : κ) (ω : ι → α) (i : S k) ↦ ω i.val) (Measure.infinitePi μ) := by
   classical
   have hcoord : iIndepFun (fun (i : ι) (ω : ι → α) ↦ ω i) (Measure.infinitePi μ) :=
     iIndepFun_infinitePi (P := μ) (X := fun _ x ↦ x) (fun _ ↦ measurable_id)
@@ -133,21 +133,22 @@ private lemma iIndepFun_restrict_of_pairwise_disjoint {ι κ α : Type*} [Measur
       (fun i ↦ measurable_pi_apply i)
     let U : Set ι := ⋃ k ∈ F, S k
     let projF (k : κ) (hk : k ∈ F) : (U → α) → (S k → α) :=
-      fun u i ↦ u ⟨i.1, Set.mem_biUnion hk i.2⟩
+      fun u i ↦ u ⟨i.val, Set.mem_biUnion hk i.property⟩
     have hprojF (k : κ) (hk : k ∈ F) : Measurable (projF k hk) :=
-      measurable_pi_iff.mpr fun i ↦ measurable_pi_apply (⟨i.1, Set.mem_biUnion hk i.2⟩ : U)
+      measurable_pi_iff.mpr fun i ↦ measurable_pi_apply (⟨i.val, Set.mem_biUnion hk i.property⟩ : U)
     let B : Set (U → α) := ⋂ k ∈ F, projF k ‹_› ⁻¹' E k
     have hB_meas : MeasurableSet B := by
-      have : B = ⋂ k : F, projF k.1 k.2 ⁻¹' E k.1 := by
+      have : B = ⋂ k : F, projF k.val k.property ⁻¹' E k.val := by
         ext u; simp [B]
       rw [this]
-      exact MeasurableSet.iInter fun k ↦ hprojF k.1 k.2 (hE k.1 (Finset.mem_insert_of_mem k.2))
-    have hpreB : (fun (ω : ι → α) (i : U) ↦ ω i.1) ⁻¹' B =
-        ⋂ k ∈ F, (fun (ω : ι → α) (i : S k) ↦ ω i.1) ⁻¹' E k := by
+      exact MeasurableSet.iInter fun k ↦ hprojF k.val k.property (hE k.val
+          (Finset.mem_insert_of_mem k.property))
+    have hpreB : (fun (ω : ι → α) (i : U) ↦ ω i.val) ⁻¹' B =
+        ⋂ k ∈ F, (fun (ω : ι → α) (i : S k) ↦ ω i.val) ⁻¹' E k := by
       ext ω; simp [B, projF]
-    have hset : (⋂ k ∈ insert a F, (fun (ω : ι → α) (i : S k) ↦ ω i.1) ⁻¹' E k) =
-        ((fun (ω : ι → α) (i : S a) ↦ ω i.1) ⁻¹' E a) ∩
-        ((fun (ω : ι → α) (i : U) ↦ ω i.1) ⁻¹' B) := by
+    have hset : (⋂ k ∈ insert a F, (fun (ω : ι → α) (i : S k) ↦ ω i.val) ⁻¹' E k) =
+        ((fun (ω : ι → α) (i : S a) ↦ ω i.val) ⁻¹' E a) ∩
+        ((fun (ω : ι → α) (i : U) ↦ ω i.val) ⁻¹' B) := by
       rw [hpreB]
       ext ω; simp
     rw [hset, hind.measure_inter_preimage_eq_mul (E a) B
@@ -168,14 +169,14 @@ theorem iIndepFun_comapGraphicalSample_of_pairwise_disjoint {V κ : Type*}
   have hbase := iIndepFun_restrict_of_pairwise_disjoint
     (μ := fun _ : ContactStreamIndex V ↦ poissonStreamMeasure) hI
   let φ (k : κ) (u : I k → ℕ → ℝ) : ContactGraphicalSample (S k)
-    | .inl x => u ⟨.inl x.1, x.2⟩
-    | .inr (x, y) => u ⟨.inr (x.1, y.1), ⟨x.2, y.2⟩⟩
+    | .inl x => u ⟨.inl x.val, x.property⟩
+    | .inr (x, y) => u ⟨.inr (x.val, y.val), ⟨x.property, y.property⟩⟩
   have hφ (k : κ) : Measurable (φ k) := measurable_pi_iff.mpr fun i ↦ by
     rcases i with x | ⟨x, y⟩
-    · exact measurable_pi_apply (⟨.inl x.1, x.2⟩ : I k)
-    · exact measurable_pi_apply (⟨.inr (x.1, y.1), ⟨x.2, y.2⟩⟩ : I k)
+    · exact measurable_pi_apply (⟨.inl x.val, x.property⟩ : I k)
+    · exact measurable_pi_apply (⟨.inr (x.val, y.val), ⟨x.property, y.property⟩⟩ : I k)
   have hcomp := hbase.comp φ hφ
-  have heq : (fun (k : κ) ↦ φ k ∘ fun (ω : ContactGraphicalSample V) (i : I k) ↦ ω i.1) =
+  have heq : (fun (k : κ) ↦ φ k ∘ fun (ω : ContactGraphicalSample V) (i : I k) ↦ ω i.val) =
       (fun (k : κ) (ω : ContactGraphicalSample V) ↦
         comapGraphicalSample (Subtype.val : S k → V) ω) := by
     funext k ω i
@@ -625,7 +626,7 @@ theorem identDistrib_slabSample {V : Type*} (rate : ℝ) (Δ : ℕ → ℝ) (k :
 /-- Successive time slabs `slabSample rate Δ k` (`k : Fin M`) are mutually independent under
 `contactGraphicalMeasure V`. -/
 theorem iIndepFun_slabSample {V : Type*} (rate : ℝ) (Δ : ℕ → ℝ) (M : ℕ) :
-    iIndepFun (fun k : Fin M ↦ slabSample (V := V) rate Δ k.1) (contactGraphicalMeasure V) := by
+    iIndepFun (fun k : Fin M ↦ slabSample (V := V) rate Δ k.val) (contactGraphicalMeasure V) := by
   induction M generalizing Δ with
   | zero =>
     rw [iIndepFun_iff_measure_inter_preimage_eq_mul]
@@ -641,21 +642,21 @@ theorem iIndepFun_slabSample {V : Type*} (rate : ℝ) (Δ : ℕ → ℝ) (M : �
       (ih (fun j ↦ Δ (j + 1)))) S' (sets := fun j ↦ E j.succ)
       (fun j hj ↦ hE j.succ ((hmemS' j).mp hj))
     let B : Set (ContactGraphicalSample V) :=
-      ⋂ j ∈ S', slabSample rate (fun i ↦ Δ (i + 1)) j.1 ⁻¹' E j.succ
+      ⋂ j ∈ S', slabSample rate (fun i ↦ Δ (i + 1)) j.val ⁻¹' E j.succ
     have hB_meas : MeasurableSet B :=
       MeasurableSet.biInter S'.countable_toSet fun j hj ↦
-        measurable_slabSample rate (fun i ↦ Δ (i + 1)) j.1 (hE j.succ ((hmemS' j).mp hj))
+        measurable_slabSample rate (fun i ↦ Δ (i + 1)) j.val (hE j.succ ((hmemS' j).mp hj))
     have hpreB : sampleRestart rate (Δ 0) ⁻¹' B =
-        ⋂ j ∈ S', slabSample rate Δ j.succ.1 ⁻¹' E j.succ := by
+        ⋂ j ∈ S', slabSample rate Δ j.succ.val ⁻¹' E j.succ := by
       ext ω
       simp only [B, mem_preimage, mem_iInter, slabSample_apply, Fin.val_succ,
         iterRestart_succ_eq_comp]
     have hprod_tail : ∏ j ∈ S', contactGraphicalMeasure V
-        (slabSample rate Δ j.succ.1 ⁻¹' E j.succ) = contactGraphicalMeasure V B := by
+        (slabSample rate Δ j.succ.val ⁻¹' E j.succ) = contactGraphicalMeasure V B := by
       rw [htail_indep]
       refine Finset.prod_congr rfl fun j hj ↦ ?_
-      have hid := (identDistrib_slabSample (V := V) rate Δ j.succ.1).trans
-        (identDistrib_slabSample (V := V) rate (fun i ↦ Δ (i + 1)) j.1).symm
+      have hid := (identDistrib_slabSample (V := V) rate Δ j.succ.val).trans
+        (identDistrib_slabSample (V := V) rate (fun i ↦ Δ (i + 1)) j.val).symm
       exact hid.measure_mem_eq (hE j.succ ((hmemS' j).mp hj))
     by_cases h0 : (0 : Fin (M + 1)) ∈ S
     · have hS_eq : S = insert 0 (S'.map ⟨Fin.succ, Fin.succ_injective M⟩) := by
@@ -664,7 +665,7 @@ theorem iIndepFun_slabSample {V : Type*} (rate : ℝ) (Δ : ℕ → ℝ) (M : �
         · simp [h0]
         · simp [hmemS']
       have h0not : (0 : Fin (M + 1)) ∉ S'.map ⟨Fin.succ, Fin.succ_injective M⟩ := by simp
-      have hinter : (⋂ k ∈ S, slabSample rate Δ k.1 ⁻¹' E k) =
+      have hinter : (⋂ k ∈ S, slabSample rate Δ k.val ⁻¹' E k) =
           (sampleBefore rate (Δ 0) ⁻¹' E 0) ∩ (sampleRestart rate (Δ 0) ⁻¹' B) := by
         rw [hS_eq, hpreB]
         ext ω; simp [slabSample_apply]
@@ -678,7 +679,7 @@ theorem iIndepFun_slabSample {V : Type*} (rate : ℝ) (Δ : ℕ → ℝ) (M : �
         refine Fin.cases ?_ (fun j ↦ ?_) x
         · simp [h0]
         · simp [hmemS']
-      have hinter : (⋂ k ∈ S, slabSample rate Δ k.1 ⁻¹' E k) =
+      have hinter : (⋂ k ∈ S, slabSample rate Δ k.val ⁻¹' E k) =
           sampleRestart rate (Δ 0) ⁻¹' B := by
         rw [hS_eq, hpreB]
         ext ω; simp
@@ -1088,7 +1089,7 @@ theorem tsum_prob_mem_infectedSet_le {V : Type*} [Countable V] (G : SimpleGraph 
       obtain ⟨n, hn⟩ := hU.2 v
       exact ⟨n, Finset.mem_union_right _ hn⟩
     let An (n : ℕ) : Finset (W n : Set V) :=
-      A.attach.image fun a ↦ ⟨a.1, Finset.mem_union_left _ (Finset.mem_union_left _ a.2)⟩
+      A.attach.image fun a ↦ ⟨a.val, Finset.mem_union_left _ (Finset.mem_union_left _ a.property)⟩
     let E (n : ℕ) (x : V) : Set (ContactGraphicalSample V) :=
       {ω | ∃ hx : x ∈ W n,
         (⟨x, hx⟩ : ↥(W n : Set V)) ∈ (canonicalHarrisEnv rate
@@ -1096,14 +1097,14 @@ theorem tsum_prob_mem_infectedSet_le {V : Type*} [Countable V] (G : SimpleGraph 
           (G.induce (W n : Set V)) rate (An n : Set (W n : Set V)) t}
     have hE_mono (x : V) : Monotone (fun n ↦ E n x) := by
       intro m n hmn ω ⟨hx, u, hu, hp⟩
-      refine ⟨hW_mono hmn hx, ⟨u.1, hW_mono hmn u.2⟩, ?_, ?_⟩
+      refine ⟨hW_mono hmn hx, ⟨u.val, hW_mono hmn u.property⟩, ?_, ?_⟩
       · simp only [An, Finset.coe_image, Finset.coe_attach, Set.mem_image, Set.mem_univ, true_and,
           Subtype.exists] at hu ⊢
         obtain ⟨a, ha, heq⟩ := hu
-        have hv : a = u.1 := congrArg Subtype.val heq
+        have hv : a = u.val := congrArg Subtype.val heq
         exact ⟨a, ha, Subtype.ext hv⟩
       · let f : G.induce (W m : Set V) →g G.induce (W n : Set V) :=
-          ⟨fun z ↦ ⟨z.1, hW_mono hmn z.2⟩, fun h ↦ h⟩
+          ⟨fun z ↦ ⟨z.val, hW_mono hmn z.property⟩, fun h ↦ h⟩
         rw [canonicalHarrisEnv_comapGraphicalSample] at hp ⊢
         exact HarrisEnv.HasOpenPath.map_hom
           (ω := HarrisEnv.comap (Subtype.val : ↥(W n : Set V) → V) (canonicalHarrisEnv rate ω))
@@ -1136,7 +1137,7 @@ theorem tsum_prob_mem_infectedSet_le {V : Type*} [Countable V] (G : SimpleGraph 
             have hy' : y₁ ∈ W n := hW_mono (le_max_right _ _) hy₂
             have hz' : z₁ ∈ W n := hW_mono (le_max_right _ _) hz₂
             let f : G.induce (W n₂ : Set V) →g G.induce (W n : Set V) :=
-              ⟨fun q ↦ ⟨q.1, hW_mono (le_max_right _ _) q.2⟩, fun h ↦ h⟩
+              ⟨fun q ↦ ⟨q.val, hW_mono (le_max_right _ _) q.property⟩, fun h ↦ h⟩
             refine ⟨n, hx', hz', .arrowStep (w := ⟨y₁, hy'⟩) h1τ hτ2 ?_ ?_ ?_⟩
             · rw [canonicalHarrisEnv_comapGraphicalSample]; exact hf
             · rw [canonicalHarrisEnv_comapGraphicalSample]
@@ -1163,23 +1164,24 @@ theorem tsum_prob_mem_infectedSet_le {V : Type*} [Countable V] (G : SimpleGraph 
       let H := G.induce (W n : Set V)
       have hAn_card : (An n).card = A.card := by
         have hinj : Function.Injective (fun a : {x // x ∈ A} ↦
-            (⟨a.1, Finset.mem_union_left _ (Finset.mem_union_left _ a.2)⟩ : ↥(W n : Set V))) :=
+            (⟨a.val, Finset.mem_union_left _
+                (Finset.mem_union_left _ a.property)⟩ : ↥(W n : Set V))) :=
           fun a b h ↦ Subtype.ext (congrArg (Subtype.val : ↥(W n : Set V) → V) h)
         dsimp only [An]
         rw [Finset.card_image_of_injective _ hinj, Finset.card_attach]
       have hdegH : ∀ v : ↥(W n : Set V), (H.neighborSet v).ncard ≤ Δ := fun v ↦ by
         let ιn : ↥(W n : Set V) → V := Subtype.val
-        have hsub : ιn '' H.neighborSet v ⊆ G.neighborSet v.1 := by
+        have hsub : ιn '' H.neighborSet v ⊆ G.neighborSet v.val := by
           rintro _ ⟨w, hw, rfl⟩; exact hw
-        have hfinG : (G.neighborSet v.1).Finite := by
-          rw [← G.coe_neighborFinset v.1]; exact (G.neighborFinset v.1).finite_toSet
+        have hfinG : (G.neighborSet v.val).Finite := by
+          rw [← G.coe_neighborFinset v.val]; exact (G.neighborFinset v.val).finite_toSet
         rw [← Set.ncard_image_of_injective _ Subtype.val_injective]
-        calc (ιn '' H.neighborSet v).ncard ≤ (G.neighborSet v.1).ncard :=
+        calc (ιn '' H.neighborSet v).ncard ≤ (G.neighborSet v.val).ncard :=
               Set.ncard_le_ncard hsub hfinG
-          _ = G.degree v.1 := by
-              rw [← G.card_neighborFinset_eq_degree, ← G.coe_neighborFinset v.1,
+          _ = G.degree v.val := by
+              rw [← G.card_neighborFinset_eq_degree, ← G.coe_neighborFinset v.val,
                 Set.ncard_coe_finset]
-          _ ≤ Δ := hdeg v.1
+          _ ≤ Δ := hdeg v.val
       have hsem := contactSemigroup_infectedMassObs_le H rate hdegH ht (An n)
       rw [hAn_card] at hsem
       have hint := integral_canonicalHarrisEnv_eq_contactSemigroup H rate infectedMassObs (An n) ht
@@ -1207,17 +1209,19 @@ theorem tsum_prob_mem_infectedSet_le {V : Type*} [Countable V] (G : SimpleGraph 
               (Subtype.val_injective (p := (· ∈ (W n : Set V))))).measure_preimage
               hSx_meas.nullMeasurableSet]
         let Fn : Finset (W n : Set V) :=
-          F.attach.image fun x ↦ ⟨x.1, Finset.mem_union_left _ (Finset.mem_union_right _ x.2)⟩
+          F.attach.image fun x ↦ ⟨x.val, Finset.mem_union_left _
+              (Finset.mem_union_right _ x.property)⟩
         have hsum_eq :
             ∑ x ∈ F, (contactGraphicalMeasure V).real (E n x) =
               ∑ z ∈ Fn, (contactGraphicalMeasure (W n : Set V)).real
                 {ω' | z ∈ (canonicalHarrisEnv rate ω').infectedSet H rate
                   (An n : Set (W n : Set V)) t} := by
           have hinj : Function.Injective (fun x : {v // v ∈ F} ↦
-              (⟨x.1, Finset.mem_union_left _ (Finset.mem_union_right _ x.2)⟩ : ↥(W n : Set V))) :=
+              (⟨x.val, Finset.mem_union_left _
+                  (Finset.mem_union_right _ x.property)⟩ : ↥(W n : Set V))) :=
             fun a b h ↦ Subtype.ext (congrArg (Subtype.val : ↥(W n : Set V) → V) h)
           rw [← Finset.sum_attach F, Finset.sum_image (fun a _ b _ h ↦ hinj h)]
-          exact Finset.sum_congr rfl fun x _ ↦ hterm x.1 x.2
+          exact Finset.sum_congr rfl fun x _ ↦ hterm x.val x.property
         have hsum_le_univ :
             ∑ z ∈ Fn, (contactGraphicalMeasure (W n : Set V)).real
                 {ω' | z ∈ (canonicalHarrisEnv rate ω').infectedSet H rate

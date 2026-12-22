@@ -151,24 +151,24 @@ section TruncatedTensorAlgebra
 
 /-- The truncated tensor algebra
 $T^{(N)}(\mathbb{R}^d) = \bigoplus_{k=0}^N (\mathbb{R}^d)^{\otimes k}$. -/
-abbrev TruncatedTensor (d N : ℕ) : Type := ∀ k : Fin (N + 1), (Fin k.1 → Fin d) → ℝ
+abbrev TruncatedTensor (d N : ℕ) : Type := ∀ k : Fin (N + 1), (Fin k.val → Fin d) → ℝ
 
 /-- The multiplicative unit $\mathbf{1} \in T^{(N)}(\mathbb{R}^d)$. -/
-def tensorOne (d N : ℕ) : TruncatedTensor d N := fun k _ ↦ if k.1 = 0 then 1 else 0
+def tensorOne (d N : ℕ) : TruncatedTensor d N := fun k _ ↦ if k.val = 0 then 1 else 0
 
 /-- Definitional unfolding of `tensorOne`. -/
-lemma tensorOne_def (d N : ℕ) : tensorOne d N = fun k _ ↦ if k.1 = 0 then 1 else 0 := rfl
+lemma tensorOne_def (d N : ℕ) : tensorOne d N = fun k _ ↦ if k.val = 0 then 1 else 0 := rfl
 
 /-- Coordinate evaluation of `tensorOne d N` at level $k$ and word $w$. -/
 @[simp, grind =]
-theorem tensorOne_apply (d N : ℕ) (k : Fin (N + 1)) (w : Fin k.1 → Fin d) :
-    tensorOne d N k w = if k.1 = 0 then 1 else 0 := rfl
+theorem tensorOne_apply (d N : ℕ) (k : Fin (N + 1)) (w : Fin k.val → Fin d) :
+    tensorOne d N k w = if k.val = 0 then 1 else 0 := rfl
 
 /-- Level-$0$ coordinate of `tensorOne d N` equals $1$. -/
 theorem tensorOne_zero (d N : ℕ) (w : Fin 0 → Fin d) : tensorOne d N 0 w = 1 := rfl
 
 /-- Higher-level coordinates ($k \ne 0$) of `tensorOne d N` vanish. -/
-theorem tensorOne_of_ne_zero {d N : ℕ} {k : Fin (N + 1)} (hk : k.1 ≠ 0) (w : Fin k.1 → Fin d) :
+theorem tensorOne_of_ne_zero {d N : ℕ} {k : Fin (N + 1)} (hk : k.val ≠ 0) (w : Fin k.val → Fin d) :
     tensorOne d N k w = 0 := by simp [hk]
 
 section TensorOps
@@ -176,38 +176,40 @@ variable {d N : ℕ}
 
 /-- The truncated tensor product on $T^{(N)}(\mathbb{R}^d)$. -/
 def tensorMul (u v : TruncatedTensor d N) : TruncatedTensor d N :=
-  fun k w ↦ ∑ j : Fin (k.1 + 1),
-    u ⟨j.1, by omega⟩ (fun (i : Fin j.1) ↦ w ⟨i.1, by omega⟩) *
-      v ⟨k.1 - j.1, by omega⟩ (fun (i : Fin (k.1 - j.1)) ↦ w ⟨j.1 + i.1, by omega⟩)
+  fun k w ↦ ∑ j : Fin (k.val + 1),
+    u ⟨j.val, by omega⟩ (fun (i : Fin j.val) ↦ w ⟨i.val, by omega⟩) *
+      v ⟨k.val - j.val, by omega⟩ (fun (i : Fin (k.val - j.val)) ↦ w ⟨j.val + i.val, by omega⟩)
 
 /-- Definitional unfolding of `tensorMul`. -/
 lemma tensorMul_def (u v : TruncatedTensor d N) :
-    tensorMul u v = fun k w ↦ ∑ j : Fin (k.1 + 1),
-      u ⟨j.1, by omega⟩ (fun (i : Fin j.1) ↦ w ⟨i.1, by omega⟩) *
-        v ⟨k.1 - j.1, by omega⟩ (fun (i : Fin (k.1 - j.1)) ↦ w ⟨j.1 + i.1, by omega⟩) := rfl
+    tensorMul u v = fun k w ↦ ∑ j : Fin (k.val + 1),
+      u ⟨j.val, by omega⟩ (fun (i : Fin j.val) ↦ w ⟨i.val, by omega⟩) *
+        v ⟨k.val - j.val, by omega⟩ (fun (i : Fin (k.val - j.val)) ↦ w ⟨j.val + i.val, by omega⟩) :=
+          rfl
 
 /-- Coordinate evaluation of `tensorMul u v` at level $k$ and word $w$. -/
 @[simp, grind =]
-theorem tensorMul_apply (u v : TruncatedTensor d N) (k : Fin (N + 1)) (w : Fin k.1 → Fin d) :
-    tensorMul u v k w = ∑ j : Fin (k.1 + 1),
-      u ⟨j.1, by omega⟩ (fun (i : Fin j.1) ↦ w ⟨i.1, by omega⟩) *
-        v ⟨k.1 - j.1, by omega⟩ (fun (i : Fin (k.1 - j.1)) ↦ w ⟨j.1 + i.1, by omega⟩) := rfl
+theorem tensorMul_apply (u v : TruncatedTensor d N) (k : Fin (N + 1)) (w : Fin k.val → Fin d) :
+    tensorMul u v k w = ∑ j : Fin (k.val + 1),
+      u ⟨j.val, by omega⟩ (fun (i : Fin j.val) ↦ w ⟨i.val, by omega⟩) *
+        v ⟨k.val - j.val, by omega⟩ (fun (i : Fin (k.val - j.val)) ↦ w ⟨j.val + i.val, by omega⟩) :=
+          rfl
 
 /-- Left unit law $\mathbf{1} \otimes v = v$ for `tensorMul`. -/
 @[simp, grind =]
 theorem tensorOne_mul (v : TruncatedTensor d N) : tensorMul (tensorOne d N) v = v := by
-  funext k w; rw [tensorMul_apply, Finset.sum_eq_single (0 : Fin (k.1 + 1))]
+  funext k w; rw [tensorMul_apply, Finset.sum_eq_single (0 : Fin (k.val + 1))]
   · simp only [Fin.val_zero, tensorOne_apply, ↓reduceIte, one_mul, Nat.sub_zero, zero_add]
-  · intro j _ hj; exact by simp [show j.1 ≠ 0 from fun h ↦ hj (Fin.ext h)]
+  · intro j _ hj; exact by simp [show j.val ≠ 0 from fun h ↦ hj (Fin.ext h)]
   · exact fun h ↦ (h (Finset.mem_univ _)).elim
 
 /-- Right unit law $u \otimes \mathbf{1} = u$ for `tensorMul`. -/
 @[simp, grind =]
 theorem mul_tensorOne (u : TruncatedTensor d N) : tensorMul u (tensorOne d N) = u := by
-  funext k w; rw [tensorMul_apply, Finset.sum_eq_single (Fin.last k.1)]
+  funext k w; rw [tensorMul_apply, Finset.sum_eq_single (Fin.last k.val)]
   · simp only [Fin.val_last, Nat.sub_self, tensorOne_apply, ↓reduceIte, mul_one]
   · intro j _ hj
-    exact by simp [show k.1 - j.1 ≠ 0 from fun h ↦ hj (Fin.ext (by simp; omega))]
+    exact by simp [show k.val - j.val ≠ 0 from fun h ↦ hj (Fin.ext (by simp; omega))]
   · exact fun h ↦ (h (Finset.mem_univ _)).elim
 
 /-- **Left cancellation for unital tensors**: $u^{(0)} \equiv 1$ and $u \otimes v = u \otimes w$
@@ -221,18 +223,18 @@ theorem tensorMul_left_cancel {u v w : TruncatedTensor d N}
       have heq := congrFun (congrFun h ⟨n, hn⟩) ξ
       simp only [tensorMul_apply, Fin.sum_univ_succ, Fin.val_zero, Nat.sub_zero, zero_add,
         Fin.val_succ] at heq
-      have hu0 : u ⟨0, by omega⟩ (fun (i : Fin 0) ↦ ξ ⟨i.1, by omega⟩) = 1 := hu _
+      have hu0 : u ⟨0, by omega⟩ (fun (i : Fin 0) ↦ ξ ⟨i.val, by omega⟩) = 1 := hu _
       rw [hu0, one_mul, one_mul] at heq
       have htail :
-          ∑ x : Fin n, u ⟨x.1 + 1, by omega⟩ (fun (i : Fin (x.1 + 1)) ↦ ξ ⟨i.1, by omega⟩) *
-              v ⟨n - (x.1 + 1), by omega⟩
-                (fun (i : Fin (n - (x.1 + 1))) ↦ ξ ⟨x.1 + 1 + i.1, by omega⟩) =
-          ∑ x : Fin n, u ⟨x.1 + 1, by omega⟩ (fun (i : Fin (x.1 + 1)) ↦ ξ ⟨i.1, by omega⟩) *
-              w ⟨n - (x.1 + 1), by omega⟩
-                (fun (i : Fin (n - (x.1 + 1))) ↦ ξ ⟨x.1 + 1 + i.1, by omega⟩) :=
-        Finset.sum_congr rfl fun x _ ↦ by rw [ih (n - (x.1 + 1)) (by omega) (by omega)]
+          ∑ x : Fin n, u ⟨x.val + 1, by omega⟩ (fun (i : Fin (x.val + 1)) ↦ ξ ⟨i.val, by omega⟩) *
+              v ⟨n - (x.val + 1), by omega⟩
+                (fun (i : Fin (n - (x.val + 1))) ↦ ξ ⟨x.val + 1 + i.val, by omega⟩) =
+          ∑ x : Fin n, u ⟨x.val + 1, by omega⟩ (fun (i : Fin (x.val + 1)) ↦ ξ ⟨i.val, by omega⟩) *
+              w ⟨n - (x.val + 1), by omega⟩
+                (fun (i : Fin (n - (x.val + 1))) ↦ ξ ⟨x.val + 1 + i.val, by omega⟩) :=
+        Finset.sum_congr rfl fun x _ ↦ by rw [ih (n - (x.val + 1)) (by omega) (by omega)]
       rw [htail] at heq; exact add_right_cancel heq
-  funext k; exact hlevel k.1 k.2
+  funext k; exact hlevel k.val k.isLt
 
 /-- Left-inverse uniqueness for unital tensors in $T^{(N)}(\mathbb{R}^d)$. -/
 theorem tensorMul_left_cancel_of_eq_one {u v w : TruncatedTensor d N} (hu : ∀ ξ, u 0 ξ = 1)
@@ -355,46 +357,46 @@ end EPVar
 two-parameter maps. -/
 noncomputable def ePVarDist {d : ℕ} {a b : ℝ} (p : ℝ)
     (X Y : Set.Icc a b → Set.Icc a b → TruncatedTensor d ⌊p⌋₊) : ℝ≥0∞ :=
-  ∑ k ∈ Finset.univ.filter (fun k : Fin (⌊p⌋₊ + 1) ↦ 1 ≤ k.1),
-    ePVar (p / (k.1 : ℝ)) (fun s t ↦ X s t k - Y s t k)
+  ∑ k ∈ Finset.univ.filter (fun k : Fin (⌊p⌋₊ + 1) ↦ 1 ≤ k.val),
+    ePVar (p / (k.val : ℝ)) (fun s t ↦ X s t k - Y s t k)
 
 /-- Definitional unfolding of `ePVarDist`. -/
 lemma ePVarDist_def {d : ℕ} {a b : ℝ} (p : ℝ)
     (X Y : Set.Icc a b → Set.Icc a b → TruncatedTensor d ⌊p⌋₊) :
-    ePVarDist p X Y = ∑ k ∈ Finset.univ.filter (fun k : Fin (⌊p⌋₊ + 1) ↦ 1 ≤ k.1),
-      ePVar (p / (k.1 : ℝ)) (fun s t ↦ X s t k - Y s t k) := rfl
+    ePVarDist p X Y = ∑ k ∈ Finset.univ.filter (fun k : Fin (⌊p⌋₊ + 1) ↦ 1 ≤ k.val),
+      ePVar (p / (k.val : ℝ)) (fun s t ↦ X s t k - Y s t k) := rfl
 
 /-- For $p \ge 1$ and $1 \le k \le \lfloor p \rfloor$, we have $p / k \ge 1$. -/
-theorem one_le_div_of_le_floor {p : ℝ} (hp : 1 ≤ p) {k : Fin (⌊p⌋₊ + 1)} (hk : 1 ≤ k.1) :
-    1 ≤ p / (k.1 : ℝ) := by
+theorem one_le_div_of_le_floor {p : ℝ} (hp : 1 ≤ p) {k : Fin (⌊p⌋₊ + 1)} (hk : 1 ≤ k.val) :
+    1 ≤ p / (k.val : ℝ) := by
   rw [one_le_div (Nat.cast_pos.mpr (Nat.pos_of_ne_zero (by omega)))]
-  exact (Nat.cast_le.mpr (Nat.lt_succ_iff.mp k.2)).trans (Nat.floor_le (zero_le_one.trans hp))
+  exact (Nat.cast_le.mpr (Nat.lt_succ_iff.mp k.isLt)).trans (Nat.floor_le (zero_le_one.trans hp))
 
 /-- Chen multiplicativity and finite $(p/k)$-variation for all $1 \le k \le \lfloor p \rfloor$. -/
 def HasFinitePVar {d : ℕ} {a b : ℝ} (p : ℝ)
     (X : Set.Icc a b → Set.Icc a b → TruncatedTensor d ⌊p⌋₊) : Prop :=
   IsTensorChenMultiplicative X ∧
-    ∀ k : Fin (⌊p⌋₊ + 1), 1 ≤ k.1 → ePVar (p / (k.1 : ℝ)) (fun s t ↦ X s t k) < ⊤
+    ∀ k : Fin (⌊p⌋₊ + 1), 1 ≤ k.val → ePVar (p / (k.val : ℝ)) (fun s t ↦ X s t k) < ⊤
 
 /-- Definitional unfolding of `HasFinitePVar`. -/
 lemma hasFinitePVar_def {d : ℕ} {a b : ℝ} (p : ℝ)
     (X : Set.Icc a b → Set.Icc a b → TruncatedTensor d ⌊p⌋₊) :
     HasFinitePVar p X = (IsTensorChenMultiplicative X ∧
-      ∀ k : Fin (⌊p⌋₊ + 1), 1 ≤ k.1 → ePVar (p / (k.1 : ℝ)) (fun s t ↦ X s t k) < ⊤) := rfl
+      ∀ k : Fin (⌊p⌋₊ + 1), 1 ≤ k.val → ePVar (p / (k.val : ℝ)) (fun s t ↦ X s t k) < ⊤) := rfl
 
 /-- Characterization of `HasFinitePVar` by Chen multiplicativity and finite $(p/k)$-variation. -/
 @[simp, grind =]
 theorem hasFinitePVar_iff {d : ℕ} {a b : ℝ} {p : ℝ}
     {X : Set.Icc a b → Set.Icc a b → TruncatedTensor d ⌊p⌋₊} :
     HasFinitePVar p X ↔ IsTensorChenMultiplicative X ∧
-      ∀ k : Fin (⌊p⌋₊ + 1), 1 ≤ k.1 → ePVar (p / (k.1 : ℝ)) (fun s t ↦ X s t k) < ⊤ := Iff.rfl
+      ∀ k : Fin (⌊p⌋₊ + 1), 1 ≤ k.val → ePVar (p / (k.val : ℝ)) (fun s t ↦ X s t k) < ⊤ := Iff.rfl
 
 /-- Finiteness of `ePVarDist p X Y` whenever $p \ge 1$ and $X, Y$ have finite $p$-variation. -/
 theorem ePVarDist_lt_top {d : ℕ} {a b p : ℝ} (hp : 1 ≤ p)
     {X Y : Set.Icc a b → Set.Icc a b → TruncatedTensor d ⌊p⌋₊}
     (hX : HasFinitePVar p X) (hY : HasFinitePVar p Y) : ePVarDist p X Y < ⊤ := by
   rw [ePVarDist_def, ENNReal.sum_lt_top]; intro k hk
-  have hk1 : 1 ≤ k.1 := (Finset.mem_filter.mp hk).2
+  have hk1 : 1 ≤ k.val := (Finset.mem_filter.mp hk).2
   rw [show (fun s t ↦ X s t k - Y s t k) = fun s t ↦ X s t k + (-Y s t k) from
     funext fun _ ↦ funext fun _ ↦ sub_eq_add_neg _ _]
   exact lt_of_le_of_lt (ePVar_add_le (one_le_div_of_le_floor hp hk1) _ _)
@@ -414,7 +416,7 @@ noncomputable instance instMetricSpacePRoughPath (d : ℕ) {p : ℝ} (hp : 1 ≤
   dist X Y := (ePVarDist p X.toFun Y.toFun).toReal
   dist_self X := by
     have h0 : ePVarDist p X.toFun X.toFun = 0 := Finset.sum_eq_zero fun k hk ↦ by
-      simpa only [sub_self] using ePVar_zero (E := (Fin k.1 → Fin d) → ℝ) (a := a) (b := b)
+      simpa only [sub_self] using ePVar_zero (E := (Fin k.val → Fin d) → ℝ) (a := a) (b := b)
         (zero_lt_one.trans_le (one_le_div_of_le_floor hp (Finset.mem_filter.mp hk).2))
     simp [h0]
   dist_comm X Y := by
@@ -442,7 +444,7 @@ noncomputable instance instMetricSpacePRoughPath (d : ℕ) {p : ℝ} (hp : 1 ≤
     rw [ePVarDist_def, Finset.sum_eq_zero_iff] at hzero
     refine PRoughPath.ext (X.hasFinitePVar.1.eq_of_eq_of_le Y.hasFinitePVar.1 fun s t hst ↦ ?_)
     funext k w
-    by_cases hk : 1 ≤ k.1
+    by_cases hk : 1 ≤ k.val
     · have hterm := hzero k (Finset.mem_filter.mpr ⟨Finset.mem_univ k, hk⟩)
       have hen : ‖X.toFun s t k - Y.toFun s t k‖ₑ = 0 := le_antisymm
         (hterm ▸ enorm_le_ePVar_of_le (zero_lt_one.trans_le (one_le_div_of_le_floor hp hk))
@@ -484,16 +486,17 @@ theorem smoothSignatureLevel_self_succ (x : ℝ → Fin d → ℝ) (k : ℕ) (s 
 
 /-- Truncated signature $S^{(N)}(x)_{s, t} \in T^{(N)}(\mathbb{R}^d)$ of $x$. -/
 noncomputable def smoothSignature (N : ℕ) (x : ℝ → Fin d → ℝ) (s t : ℝ) : TruncatedTensor d N :=
-  fun k w ↦ smoothSignatureLevel x k.1 s t w
+  fun k w ↦ smoothSignatureLevel x k.val s t w
 
 /-- Definitional unfolding of `smoothSignature`. -/
 lemma smoothSignature_def (N : ℕ) (x : ℝ → Fin d → ℝ) (s t : ℝ) :
-    smoothSignature N x s t = fun k w ↦ smoothSignatureLevel x k.1 s t w := rfl
+    smoothSignature N x s t = fun k w ↦ smoothSignatureLevel x k.val s t w := rfl
 
 /-- Coordinate evaluation of `smoothSignature N x s t` at level $k$ and word $w$. -/
 @[simp, grind =]
 theorem smoothSignature_apply (N : ℕ) (x : ℝ → Fin d → ℝ) (s t : ℝ) (k : Fin (N + 1))
-    (w : Fin k.1 → Fin d) : smoothSignature N x s t k w = smoothSignatureLevel x k.1 s t w := rfl
+    (w : Fin k.val → Fin d) : smoothSignature N x s t k w = smoothSignatureLevel x k.val s t w :=
+      rfl
 
 /-- Coordinatewise derivative of a $C^1$ path $x : \mathbb{R} \to \mathbb{R}^d$. -/
 theorem hasDerivAt_coord_of_contDiff {x : ℝ → Fin d → ℝ} (hx : ContDiff ℝ 1 x)
@@ -534,15 +537,16 @@ private lemma smoothSignatureLevel_eq_one_of_zero (x : ℝ → Fin d → ℝ) :
 
 private lemma smoothSignatureLevel_chen {x : ℝ → Fin d → ℝ} (hx : ContDiff ℝ 1 x)
     (k : ℕ) (s u t : ℝ) (w : Fin k → Fin d) :
-    (∑ j : Fin (k + 1), smoothSignatureLevel x j.1 s u (fun i ↦ w ⟨i.1, by omega⟩) *
-        smoothSignatureLevel x (k - j.1) u t (fun i ↦ w ⟨j.1 + i.1, by omega⟩)) =
+    (∑ j : Fin (k + 1), smoothSignatureLevel x j.val s u (fun i ↦ w ⟨i.val, by omega⟩) *
+        smoothSignatureLevel x (k - j.val) u t (fun i ↦ w ⟨j.val + i.val, by omega⟩)) =
       smoothSignatureLevel x k s t w := by
   induction k generalizing t with
   | zero => simp
   | succ k ih =>
     let S := smoothSignatureLevel x
     let g : Fin (k + 2) → ℝ → ℝ := fun j r ↦
-      S j.1 s u (fun i ↦ w ⟨i.1, by omega⟩) * S (k + 1 - j.1) u r (fun i ↦ w ⟨j.1 + i.1, by omega⟩)
+      S j.val s u (fun i ↦ w ⟨i.val, by omega⟩) * S (k + 1 - j.val) u r (fun i ↦ w ⟨j.val +
+        i.val, by omega⟩)
     let F : ℝ → ℝ := fun r ↦ (∑ j : Fin (k + 2), g j r) - S (k + 1) s r w
     have hlast_g : ∀ r, g (Fin.last (k + 1)) r = S (k + 1) s u w := fun _ ↦ by
       simp only [g, S, Fin.val_last, smoothSignatureLevel_eq_one_of_zero x (Nat.sub_self (k + 1)),
@@ -550,26 +554,29 @@ private lemma smoothSignatureLevel_chen {x : ℝ → Fin d → ℝ} (hx : ContDi
     have hFu : F u = 0 := by
       simp only [F]; rw [Finset.sum_eq_single (Fin.last (k + 1)), hlast_g, sub_self]
       · intro j _ hj
-        have hlt : j.1 < k + 1 := Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp j.2)
+        have hlt : j.val < k + 1 := Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp j.isLt)
           (fun h ↦ hj (Fin.ext h))
-        obtain ⟨m, hm⟩ : ∃ m, k + 1 - j.1 = m + 1 := ⟨k - j.1, by omega⟩
-        have hz : S (k + 1 - j.1) u u (fun i ↦ w ⟨j.1 + i.1, by omega⟩) = 0 := by
+        obtain ⟨m, hm⟩ : ∃ m, k + 1 - j.val = m + 1 := ⟨k - j.val, by omega⟩
+        have hz : S (k + 1 - j.val) u u (fun i ↦ w ⟨j.val + i.val, by omega⟩) = 0 := by
           generalize_proofs hp; revert hp; rw [hm]; intro _; exact smoothSignatureLevel_self_succ ..
         simp [g, hz]
       · exact fun h ↦ (h (Finset.mem_univ _)).elim
     have hderiv : ∀ r : ℝ, HasDerivAt F 0 r := fun r ↦ by
       have hterm : ∀ j : Fin (k + 1), HasDerivAt (g j.castSucc)
-          (S j.1 s u (fun i ↦ w ⟨i.1, by omega⟩) *
-            (S (k - j.1) u r (fun i ↦ w ⟨j.1 + i.1, by omega⟩) * deriv x r (w (Fin.last k)))) r :=
+          (S j.val s u (fun i ↦ w ⟨i.val, by omega⟩) *
+            (S (k - j.val) u r (fun i ↦ w ⟨j.val +
+              i.val, by omega⟩) * deriv x r (w (Fin.last k)))) r :=
         fun j ↦ by
-          have hm : k + 1 - j.1 = (k - j.1) + 1 := by omega
-          have hd0 := hasDerivAt_smoothSignatureLevel_succ hx (k - j.1) u r
-            (fun (i : Fin ((k - j.1) + 1)) ↦ w ⟨j.1 + i.1, by omega⟩)
-          have hlast : (⟨j.1 + (Fin.last (k - j.1)).1, by omega⟩ : Fin (k + 1)) = Fin.last k :=
+          have hm : k + 1 - j.val = (k - j.val) + 1 := by omega
+          have hd0 := hasDerivAt_smoothSignatureLevel_succ hx (k - j.val) u r
+            (fun (i : Fin ((k - j.val) + 1)) ↦ w ⟨j.val + i.val, by omega⟩)
+          have hlast : (⟨j.val + (Fin.last (k - j.val)).val, by omega⟩ : Fin (k + 1)) =
+            Fin.last k :=
             Fin.ext (by simp; omega)
           simp only [Fin.val_castSucc, hlast] at hd0
-          rw [show g j.castSucc = fun z ↦ S j.1 s u (fun i ↦ w ⟨i.1, by omega⟩) *
-              S ((k - j.1) + 1) u z (fun (i : Fin ((k - j.1) + 1)) ↦ w ⟨j.1 + i.1, by omega⟩) from
+          rw [show g j.castSucc = fun z ↦ S j.val s u (fun i ↦ w ⟨i.val, by omega⟩) *
+              S ((k - j.val) + 1) u z (fun (i : Fin ((k - j.val) + 1)) ↦ w ⟨j.val +
+                i.val, by omega⟩) from
             funext fun z ↦ by
               simp only [g, S, Fin.val_castSucc]; congr 1
               generalize_proofs hp1 hp2; revert hp1; rw [hm]; intro _; rfl]
@@ -579,8 +586,9 @@ private lemma smoothSignatureLevel_chen {x : ℝ → Fin d → ℝ} (hx : ContDi
         rw [show (fun z ↦ ∑ j : Fin (k + 2), g j z) = fun z ↦ (∑ j : Fin (k + 1), g j.castSucc z) +
               S (k + 1) s u w from funext fun z ↦ by rw [Fin.sum_univ_castSucc, hlast_g],
           show S k s r (fun i ↦ w i.castSucc) * deriv x r (w (Fin.last k)) =
-            ∑ j : Fin (k + 1), S j.1 s u (fun i ↦ w ⟨i.1, by omega⟩) *
-              (S (k - j.1) u r (fun i ↦ w ⟨j.1 + i.1, by omega⟩) * deriv x r (w (Fin.last k))) from
+            ∑ j : Fin (k + 1), S j.val s u (fun i ↦ w ⟨i.val, by omega⟩) *
+              (S (k - j.val) u r (fun i ↦ w ⟨j.val +
+                i.val, by omega⟩) * deriv x r (w (Fin.last k))) from
             by simp_rw [← mul_assoc, ← Finset.sum_mul]
                exact (congrArg (· * _) (ih r (fun i ↦ w i.castSucc))).symm]
         exact (HasDerivAt.fun_sum fun j _ ↦ hterm j).add_const _
@@ -592,9 +600,9 @@ private lemma smoothSignatureLevel_chen {x : ℝ → Fin d → ℝ} (hx : ContDi
 /-- **Chen's identity for smooth signatures** of a $C^1$ path $x : \mathbb{R} \to \mathbb{R}^d$. -/
 theorem isTensorChenMultiplicative_smoothSignature {N : ℕ} {a b : ℝ} {x : ℝ → Fin d → ℝ}
     (hx : ContDiff ℝ 1 x) :
-    IsTensorChenMultiplicative (fun s t : Set.Icc a b ↦ smoothSignature N x s.1 t.1) :=
+    IsTensorChenMultiplicative (fun s t : Set.Icc a b ↦ smoothSignature N x s.val t.val) :=
   ⟨fun _ _ ↦ funext fun _ ↦ rfl, fun s u t ↦ funext fun k ↦ funext fun w ↦
-    smoothSignatureLevel_chen hx k.1 s.1 u.1 t.1 w⟩
+    smoothSignatureLevel_chen hx k.val s.val u.val t.val w⟩
 
 private lemma abs_smoothSignatureLevel_le {x : ℝ → Fin d → ℝ} (hx : ContDiff ℝ 1 x) {a b C : ℝ}
     (hC : 0 ≤ C) (hbound : ∀ r ∈ Set.Icc a b, ‖deriv x r‖ ≤ C) :
@@ -647,34 +655,34 @@ private lemma fin_sum_sub_telescope : ∀ {m : ℕ} (f : Fin (m + 1) → ℝ),
 every $p \ge 1$. -/
 theorem hasFinitePVar_smoothSignature {a b p : ℝ} (hp : 1 ≤ p) {x : ℝ → Fin d → ℝ}
     (hx : ContDiff ℝ 1 x) :
-    HasFinitePVar p (fun s t : Set.Icc a b ↦ smoothSignature ⌊p⌋₊ x s.1 t.1) := by
+    HasFinitePVar p (fun s t : Set.Icc a b ↦ smoothSignature ⌊p⌋₊ x s.val t.val) := by
   refine ⟨isTensorChenMultiplicative_smoothSignature hx, fun k hk ↦ ?_⟩
   obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn
     (hx.continuous_deriv le_rfl).continuousOn (s := Set.Icc a b)
   set C := max M 0; have hC : 0 ≤ C := le_max_right M 0
   have hbound : ∀ r ∈ Set.Icc a b, ‖deriv x r‖ ≤ C := fun r hr ↦ (hM r hr).trans (le_max_left M 0)
-  have hq_pos : 0 < p / (k.1 : ℝ) := zero_lt_one.trans_le (one_le_div_of_le_floor hp hk)
-  have hk_pos : (0 : ℝ) < (k.1 : ℝ) := Nat.cast_pos.mpr (Nat.pos_of_ne_zero (by omega))
+  have hq_pos : 0 < p / (k.val : ℝ) := zero_lt_one.trans_le (one_le_div_of_le_floor hp hk)
+  have hk_pos : (0 : ℝ) < (k.val : ℝ) := Nat.cast_pos.mpr (Nat.pos_of_ne_zero (by omega))
   set B : ℝ := C ^ p * (max (b - a) 0) ^ p
   have hsup : (⨆ (m : ℕ) (t : Fin (m + 1) → Set.Icc a b) (_ : Monotone t),
-      ∑ i : Fin m, (‖smoothSignature ⌊p⌋₊ x (t i.castSucc).1 (t i.succ).1 k‖ₑ) ^
-        (p / (k.1 : ℝ))) ≤ ENNReal.ofReal B :=
+      ∑ i : Fin m, (‖smoothSignature ⌊p⌋₊ x (t i.castSucc).val (t i.succ).val k‖ₑ) ^
+        (p / (k.val : ℝ))) ≤ ENNReal.ofReal B :=
     iSup_le fun m ↦ iSup_le fun t ↦ iSup_le fun ht ↦ by
-      have hsum_le : ∑ i : Fin m, (‖smoothSignature ⌊p⌋₊ x (t i.castSucc).1 (t i.succ).1 k‖ₑ) ^
-          (p / (k.1 : ℝ)) ≤ ∑ i : Fin m, ENNReal.ofReal (C ^ p *
-            ((t i.succ).1 - (t i.castSucc).1) ^ p) := Finset.sum_le_sum fun i _ ↦ by
+      have hsum_le : ∑ i : Fin m, (‖smoothSignature ⌊p⌋₊ x (t i.castSucc).val (t i.succ).val k‖ₑ) ^
+          (p / (k.val : ℝ)) ≤ ∑ i : Fin m, ENNReal.ofReal (C ^ p *
+            ((t i.succ).val - (t i.castSucc).val) ^ p) := Finset.sum_le_sum fun i _ ↦ by
         have hti := ht (Fin.castSucc_le_succ i)
-        have hdt : 0 ≤ (t i.succ).1 - (t i.castSucc).1 := sub_nonneg.mpr hti
-        have hnorm : ‖smoothSignature ⌊p⌋₊ x (t i.castSucc).1 (t i.succ).1 k‖ ≤
-            C ^ k.1 * ((t i.succ).1 - (t i.castSucc).1) ^ k.1 :=
+        have hdt : 0 ≤ (t i.succ).val - (t i.castSucc).val := sub_nonneg.mpr hti
+        have hnorm : ‖smoothSignature ⌊p⌋₊ x (t i.castSucc).val (t i.succ).val k‖ ≤
+            C ^ k.val * ((t i.succ).val - (t i.castSucc).val) ^ k.val :=
           (pi_norm_le_iff_of_nonneg (by positivity)).mpr fun w ↦ by
-            simpa [Real.norm_eq_abs] using abs_smoothSignatureLevel_le hx hC hbound k.1
-              (t i.castSucc).2.1 hti (t i.succ).2.2 w
+            simpa [Real.norm_eq_abs] using abs_smoothSignatureLevel_le hx hC hbound k.val
+              (t i.castSucc).property.1 hti (t i.succ).property.2 w
         rw [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hq_pos.le]
         exact ENNReal.ofReal_le_ofReal <|
           (Real.rpow_le_rpow (norm_nonneg _) hnorm hq_pos.le).trans_eq <| by
-            rw [Real.mul_rpow (pow_nonneg hC _) (pow_nonneg hdt _), ← Real.rpow_natCast C k.1,
-              ← Real.rpow_natCast _ k.1, ← Real.rpow_mul hC, ← Real.rpow_mul hdt,
+            rw [Real.mul_rpow (pow_nonneg hC _) (pow_nonneg hdt _), ← Real.rpow_natCast C k.val,
+              ← Real.rpow_natCast _ k.val, ← Real.rpow_mul hC, ← Real.rpow_mul hdt,
               mul_div_cancel₀ p hk_pos.ne']
       refine hsum_le.trans <| (ENNReal.ofReal_sum_of_nonneg fun i _ ↦
         mul_nonneg (Real.rpow_nonneg hC _)
@@ -683,9 +691,9 @@ theorem hasFinitePVar_smoothSignature {a b p : ℝ} (hp : 1 ≤ p) {x : ℝ → 
       rw [← Finset.mul_sum]
       refine mul_le_mul_of_nonneg_left ((sum_rpow_le_rpow_sum
         (fun i ↦ sub_nonneg.mpr (ht (Fin.castSucc_le_succ i))) hp).trans ?_) (Real.rpow_nonneg hC p)
-      rw [fin_sum_sub_telescope (fun i ↦ (t i).1)]
+      rw [fin_sum_sub_telescope (fun i ↦ (t i).val)]
       exact Real.rpow_le_rpow (sub_nonneg.mpr (ht (Fin.zero_le (Fin.last m))))
-        (le_trans (by linarith [(t (Fin.last m)).2.2, (t 0).2.1]) (le_max_left _ _))
+        (le_trans (by linarith [(t (Fin.last m)).property.2, (t 0).property.1]) (le_max_left _ _))
         (zero_le_one.trans hp)
   rw [ePVar_def]
   exact lt_of_le_of_lt (ENNReal.rpow_le_rpow hsup (inv_nonneg.mpr hq_pos.le))
@@ -694,18 +702,18 @@ theorem hasFinitePVar_smoothSignature {a b p : ℝ} (hp : 1 ≤ p) {x : ℝ → 
 /-- Canonical lift of a $C^1$ path $x : \mathbb{R} \to \mathbb{R}^d$ to `PRoughPath d hp a b`. -/
 noncomputable def smoothPRoughPath {p : ℝ} (hp : 1 ≤ p) (a b : ℝ) (x : ℝ → Fin d → ℝ)
     (hx : ContDiff ℝ 1 x) : PRoughPath d hp a b :=
-  ⟨fun s t ↦ smoothSignature ⌊p⌋₊ x s.1 t.1, hasFinitePVar_smoothSignature hp hx⟩
+  ⟨fun s t ↦ smoothSignature ⌊p⌋₊ x s.val t.val, hasFinitePVar_smoothSignature hp hx⟩
 
 /-- Definitional unfolding of `smoothPRoughPath`. -/
 lemma smoothPRoughPath_def {p : ℝ} (hp : 1 ≤ p) (a b : ℝ) (x : ℝ → Fin d → ℝ)
     (hx : ContDiff ℝ 1 x) : smoothPRoughPath hp a b x hx =
-      ⟨fun s t ↦ smoothSignature ⌊p⌋₊ x s.1 t.1, hasFinitePVar_smoothSignature hp hx⟩ := rfl
+      ⟨fun s t ↦ smoothSignature ⌊p⌋₊ x s.val t.val, hasFinitePVar_smoothSignature hp hx⟩ := rfl
 
 /-- Underlying truncated tensor map of `smoothPRoughPath`. -/
 @[simp, grind =]
 theorem smoothPRoughPath_toFun {p : ℝ} (hp : 1 ≤ p) (a b : ℝ) (x : ℝ → Fin d → ℝ)
     (hx : ContDiff ℝ 1 x) :
-    (smoothPRoughPath hp a b x hx).toFun = fun s t ↦ smoothSignature ⌊p⌋₊ x s.1 t.1 := rfl
+    (smoothPRoughPath hp a b x hx).toFun = fun s t ↦ smoothSignature ⌊p⌋₊ x s.val t.val := rfl
 
 end SmoothSignatures
 
@@ -738,7 +746,7 @@ lemma smoothGeometricPRoughPath_def {d : ℕ} {p : ℝ} (hp : 1 ≤ p) (a b : �
 @[simp, grind =]
 theorem smoothGeometricPRoughPath_coe {d : ℕ} {p : ℝ} (hp : 1 ≤ p) (a b : ℝ) (x : ℝ → Fin d → ℝ)
     (hx : ContDiff ℝ 1 x) :
-    (smoothGeometricPRoughPath hp a b x hx).1 = smoothPRoughPath hp a b x hx := rfl
+    (smoothGeometricPRoughPath hp a b x hx).val = smoothPRoughPath hp a b x hx := rfl
 
 /-- Trivial geometric $p$-rough path (signature of the zero path). -/
 noncomputable def trivialGeometricPRoughPath (d : ℕ) {p : ℝ} (hp : 1 ≤ p) (a b : ℝ) :
@@ -757,7 +765,7 @@ theorem exists_ne_trivialGeometricPRoughPath {d : ℕ} (hd : 0 < d) {p : ℝ} (h
     contDiff_pi.mpr fun _ ↦ (contDiff_id : ContDiff ℝ 1 (fun t : ℝ ↦ t))
   refine ⟨smoothGeometricPRoughPath hp a b (fun t _ ↦ t) hx, fun h ↦ ?_⟩
   have hval := congrFun (congrFun (congrFun (congrFun
-    (congrArg (fun Z : GeometricPRoughPath d hp a b ↦ Z.1.toFun) h) ⟨a, le_rfl, hab.le⟩)
+    (congrArg (fun Z : GeometricPRoughPath d hp a b ↦ Z.val.toFun) h) ⟨a, le_rfl, hab.le⟩)
     ⟨b, hab.le, le_rfl⟩) ⟨1, Nat.succ_lt_succ (Nat.floor_pos.mpr hp)⟩) (fun _ ↦ ⟨0, hd⟩)
   change smoothSignatureLevel (fun t _ ↦ t) 1 a b (fun _ ↦ ⟨0, hd⟩) =
     smoothSignatureLevel (fun _ _ ↦ 0) 1 a b (fun _ ↦ ⟨0, hd⟩) at hval

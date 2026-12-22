@@ -32,6 +32,11 @@ and Kronecker squares `M ⊗ₖ M`.
   `Matrix.IsSchurStable.isUnit_one_sub_smul`, `Matrix.IsSchurStable.kronecker_summable_smul_pow`:
   entrywise Neumann-series convergence and resolvent invertibility for Schur-stable matrices and
   their Kronecker squares scaled by `b` with `|b| ≤ 1`.
+
+## References
+
+* Idil Gözel, *Learning Suffers More Than the Policy Class Under Partial Observability: A
+  Closed-Form Analysis*, arXiv:2608.07228 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

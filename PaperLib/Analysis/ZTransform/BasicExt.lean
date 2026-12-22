@@ -4,12 +4,14 @@ public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 public import Mathlib.Analysis.Normed.Operator.Mul
 public import Mathlib.Analysis.SpecificLimits.Normed
+public import Mathlib.Topology.Algebra.InfiniteSum.DiscreteConvolution
 public import Mathlib.Topology.Algebra.InfiniteSum.Group
 
 import Mathlib.Analysis.Normed.Group.Bounded
 import Mathlib.Analysis.Normed.Group.InfiniteSum
 import Mathlib.Analysis.Normed.Module.Basic
 import Mathlib.Analysis.Normed.Ring.InfiniteSum
+import Mathlib.Data.Nat.Choose.Bounds
 import Mathlib.Topology.Algebra.InfiniteSum.Module
 import Mathlib.Topology.Algebra.InfiniteSum.Ring
 import Mathlib.Topology.Order.Bornology
@@ -32,11 +34,14 @@ together with exponential boundedness and causal discrete convolution.
   `Analysis.IsExpBounded.choose_sub_one`:
   exponential boundedness and its closure properties.
 - `Analysis.causalConv`, `Analysis.causalConv_def`, `Analysis.causalConv_eq_sum_antidiagonal`,
+  `Analysis.causalConv_mul_eq_addRingConvolution`,
+  `Analysis.causalConv_linearMap_eq_addConvolution`,
   `Analysis.causalConv_zero`, `Analysis.causalConv_single_left`, `Analysis.causalConv_single_right`,
   `Analysis.causalConv_delta_left`, `Analysis.causalConv_delta_right`,
   `Analysis.causalConv_add_left`, `Analysis.causalConv_add_right`,
-  `Analysis.IsExpBounded.causalConv`:
-  general bilinear causal convolution on $\mathbb{N}$.
+  `Analysis.IsExpBounded.causalConv`, `Analysis.IsExpBounded.addRingConvolution`:
+  general bilinear causal convolution on $\mathbb{N}$ and bridges to
+  `DiscreteConvolution.addRingConvolution` and `DiscreteConvolution.addConvolution`.
 - `Analysis.zTransform`, `Analysis.zTransform_def`, `Analysis.zTransform_zero`,
   `Analysis.summable_norm_zTransform`, `Analysis.summable_zTransform`, `Analysis.hasSum_zTransform`,
   `Analysis.norm_zTransform_le`, `Analysis.IsExpBounded.eventually_summable_norm`,
@@ -48,16 +53,21 @@ together with exponential boundedness and causal discrete convolution.
   `Analysis.zTransform_mul_left`, `Analysis.zTransform_mul_right`, `Analysis.zTransform_single`,
   `Analysis.zTransform_const`, `Analysis.zTransform_one`, `Analysis.zTransform_choose_sub_one`,
   `Analysis.zTransform_shift`, `Analysis.zTransform_int_sub`, `Analysis.zTransform_causalConv`,
-  `Analysis.zTransform_causalConv_mul`:
+  `Analysis.zTransform_causalConv_mul`, `Analysis.zTransform_addRingConvolution`:
   linearity, continuous linear map commutation, Kronecker delta, step, shifted binomial powers
   for $l \ge 1$, forward and delay shifts, and the causal convolution theorem.
+
+## References
+
+* Nazim I. Mahmudov, *Explicit solution of second-order delayed discrete equations*,
+  arXiv:2502.19814 (2025) (source licensed under CC0 1.0).
 -/
 
-@[expose] public section
+public section
 
 namespace Analysis
 
-open scoped BigOperators Topology
+open scoped BigOperators Topology DiscreteConvolution
 
 open Bornology Filter Finset
 
@@ -67,6 +77,7 @@ variable {E F 𝕜 : Type*}
 
 /-- A sequence `f : ℕ → E` in a seminormed additive commutative group is exponentially bounded if
 there exist `b₁ > 0` and `b₂ > 0` such that `‖f t‖ ≤ b₁ * b₂ ^ t` for all `t : ℕ`. -/
+@[expose]
 def IsExpBounded [SeminormedAddCommGroup E] (f : ℕ → E) : Prop :=
   ∃ b₁ > (0 : ℝ), ∃ b₂ > (0 : ℝ), ∀ t : ℕ, ‖f t‖ ≤ b₁ * b₂ ^ t
 
@@ -204,6 +215,7 @@ section CausalConv
 /-- Causal discrete convolution of `f : ℕ → E` and `g : ℕ → F` along a bilinear or binary
 pairing `m : E → F → G`:
 `causalConv m f g t = ∑ j ∈ Finset.range (t + 1), m (f j) (g (t - j))`. -/
+@[expose]
 def causalConv {E F G : Type*} [AddCommMonoid G] (m : E → F → G) (f : ℕ → E) (g : ℕ → F)
     (t : ℕ) : G :=
   ∑ j ∈ Finset.range (t + 1), m (f j) (g (t - j))
@@ -219,6 +231,26 @@ theorem causalConv_eq_sum_antidiagonal {E F G : Type*} [AddCommMonoid G] (m : E 
     (f : ℕ → E) (g : ℕ → F) (t : ℕ) :
     causalConv m f g t = ∑ ij ∈ Finset.antidiagonal t, m (f ij.1) (g ij.2) := by
   rw [causalConv_def, ← Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun x y ↦ m (f x) (g y))]
+
+/-- Equivalence between `Analysis.causalConv (· * ·)` and Mathlib's
+`DiscreteConvolution.addRingConvolution` (`f ⋆ᵣ₊ g`). -/
+theorem causalConv_mul_eq_addRingConvolution {R : Type*}
+    [NonUnitalNonAssocSemiring R] [TopologicalSpace R] (f g : ℕ → R) :
+    causalConv (· * ·) f g = f ⋆ᵣ₊ g := by
+  funext t
+  rw [causalConv_eq_sum_antidiagonal,
+    DiscreteConvolution.addRingConvolution_eq_sum_antidiagonal]
+
+/-- Equivalence between `Analysis.causalConv` along a bilinear map `L` and Mathlib's
+`DiscreteConvolution.addConvolution` (`f ⋆₊[L] g`). -/
+theorem causalConv_linearMap_eq_addConvolution {S E F G : Type*} [CommSemiring S]
+    [AddCommMonoid E] [AddCommMonoid F] [AddCommMonoid G] [TopologicalSpace G]
+    [Module S E] [Module S F] [Module S G] (L : E →ₗ[S] F →ₗ[S] G)
+    (f : ℕ → E) (g : ℕ → F) :
+    causalConv (fun x y ↦ L x y) f g = f ⋆₊[L] g := by
+  funext t
+  rw [causalConv_eq_sum_antidiagonal,
+    DiscreteConvolution.addConvolution_eq_sum_antidiagonal]
 
 /-- Evaluation of `Analysis.causalConv` at `t = 0`. -/
 @[simp, grind =] theorem causalConv_zero {E F G : Type*} [AddCommMonoid G] (m : E → F → G)
@@ -338,6 +370,14 @@ theorem IsExpBounded.causalConv {E F G : Type*} [SeminormedAddCommGroup E]
       exact natCast_add_one_le_two_pow t
     _ = (C * a₁ * b₁) * (2 * r) ^ t := by rw [mul_pow]; ring
 
+/-- Exponential boundedness of ring causal convolution `f ⋆ᵣ₊ g`. -/
+theorem IsExpBounded.addRingConvolution {R : Type*} [NormedRing R]
+    {f g : ℕ → R} (hf : IsExpBounded f) (hg : IsExpBounded g) :
+    IsExpBounded (f ⋆ᵣ₊ g) := by
+  rw [← causalConv_mul_eq_addRingConvolution]
+  exact hf.causalConv (· * ·) zero_le_one
+    (fun x y ↦ by simpa only [one_mul] using norm_mul_le x y) hg
+
 end CausalConv
 
 section ZTransformDef
@@ -346,6 +386,7 @@ variable {𝕜 E : Type*}
 
 /-- The unilateral $\mathcal{Z}$-transform of a sequence `f : ℕ → E` at `z : 𝕜`, defined as
 `∑' t : ℕ, (z ^ t)⁻¹ • f t`. -/
+@[expose]
 noncomputable def zTransform [DivisionMonoid 𝕜] [SMul 𝕜 E] [AddCommMonoid E] [TopologicalSpace E]
     (f : ℕ → E) (z : 𝕜) : E :=
   ∑' t : ℕ, (z ^ t)⁻¹ • f t
@@ -832,7 +873,7 @@ theorem zTransform_causalConv [NontriviallyNormedField 𝕜]
       rfl
     simpa only [← hinner] using hs_prod.hasSum
   have hsigma : HasSum (fun s : (t : ℕ) × Finset.antidiagonal t ↦
-      m ((z ^ s.2.1.1)⁻¹ • f s.2.1.1) ((z ^ s.2.1.2)⁻¹ • g s.2.1.2))
+      m ((z ^ s.2.val.1)⁻¹ • f s.2.val.1) ((z ^ s.2.val.2)⁻¹ • g s.2.val.2))
       (m (zTransform f z) (zTransform g z)) :=
     (Finset.HasAntidiagonal.sigmaAntidiagonalEquivProd.hasSum_iff).mpr hprod
   have hanti : HasSum (fun t : ℕ ↦
@@ -840,7 +881,7 @@ theorem zTransform_causalConv [NontriviallyNormedField 𝕜]
       (m (zTransform f z) (zTransform g z)) := by
     refine hsigma.sigma fun t ↦ ?_
     have hfint := hasSum_fintype fun ij : Finset.antidiagonal t ↦
-      m ((z ^ ij.1.1)⁻¹ • f ij.1.1) ((z ^ ij.1.2)⁻¹ • g ij.1.2)
+      m ((z ^ ij.val.1)⁻¹ • f ij.val.1) ((z ^ ij.val.2)⁻¹ • g ij.val.2)
     rwa [Finset.univ_eq_attach, Finset.sum_attach (Finset.antidiagonal t)
       (fun ij ↦ m ((z ^ ij.1)⁻¹ • f ij.1) ((z ^ ij.2)⁻¹ • g ij.2))] at hfint
   have hzt : HasSum (fun t : ℕ ↦ (z ^ t)⁻¹ • causalConv (fun x y ↦ m x y) f g t)
@@ -858,6 +899,17 @@ theorem zTransform_causalConv_mul [NontriviallyNormedField 𝕜] [NormedRing R] 
     {z : 𝕜} (hz₁ : c₁ < ‖z‖) (hz₂ : c₂ < ‖z‖) :
     zTransform (causalConv (· * ·) f g) z = zTransform f z * zTransform g z :=
   zTransform_causalConv (ContinuousLinearMap.mul 𝕜 R) hb₁ hc₁ hf hb₂ hc₂ hg hz₁ hz₂
+
+/-- Convolution theorem for `DiscreteConvolution.addRingConvolution`:
+`zTransform (f ⋆ᵣ₊ g) z = zTransform f z * zTransform g z` beyond both growth radii. -/
+theorem zTransform_addRingConvolution [NontriviallyNormedField 𝕜] [NormedRing R]
+    [NormedAlgebra 𝕜 R] [CompleteSpace R] {f g : ℕ → R} {b₁ c₁ b₂ c₂ : ℝ}
+    (hb₁ : 0 ≤ b₁) (hc₁ : 0 ≤ c₁) (hf : ∀ t : ℕ, ‖f t‖ ≤ b₁ * c₁ ^ t)
+    (hb₂ : 0 ≤ b₂) (hc₂ : 0 ≤ c₂) (hg : ∀ t : ℕ, ‖g t‖ ≤ b₂ * c₂ ^ t)
+    {z : 𝕜} (hz₁ : c₁ < ‖z‖) (hz₂ : c₂ < ‖z‖) :
+    zTransform (f ⋆ᵣ₊ g) z = zTransform f z * zTransform g z := by
+  rw [← causalConv_mul_eq_addRingConvolution]
+  exact zTransform_causalConv_mul hb₁ hc₁ hf hb₂ hc₂ hg hz₁ hz₂
 
 end Calculus
 

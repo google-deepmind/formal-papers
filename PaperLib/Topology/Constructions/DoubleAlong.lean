@@ -17,10 +17,10 @@ compactness and metrizability inheritance, and a cofinite-topology separation wi
 `TauCeti.DoubleAlong A`:
 
 1. **Pair functoriality and coarsening**: continuous pair pushforwards `PaperLib.DoubleAlong.map`
-   satisfying identity, composition, `fold`, and `swap` intertwining laws, pair homeomorphisms
-   `PaperLib.DoubleAlong.mapHomeomorph`, and nested gluing-locus coarsening maps
-   `PaperLib.DoubleAlong.coarsen` (surjective quotient maps with finite fibers, upgrading to closed
-   proper maps when the coarser locus is closed).
+   satisfying identity, composition, `fold`, and `swap` intertwining laws, compatibility with
+   upstream pair homeomorphisms `TauCeti.DoubleAlong.congr`, and nested gluing-locus coarsening
+   maps `PaperLib.DoubleAlong.coarsen` (surjective quotient maps with finite fibers, upgrading to
+   closed proper maps when the coarser locus is closed).
 2. **Separation, local compactness, and metrizability hierarchy**: unconditional `T₁` equivalence
    (`PaperLib.DoubleAlong.t1Space_iff`), sharp closed-locus `T₃` and `T₄` equivalences
    (`PaperLib.DoubleAlong.t3Space_iff`, `PaperLib.DoubleAlong.t4Space_iff`), and inheritance of
@@ -38,12 +38,9 @@ compactness and metrizability inheritance, and a cofinite-topology separation wi
 * `PaperLib.DoubleAlong.map`, `PaperLib.DoubleAlong.map_def`, `PaperLib.DoubleAlong.map_inl`,
   `PaperLib.DoubleAlong.map_inr`, `PaperLib.DoubleAlong.map_unique`, `PaperLib.DoubleAlong.map_id`,
   `PaperLib.DoubleAlong.map_comp`, `PaperLib.DoubleAlong.fold_map`,
-  `PaperLib.DoubleAlong.swap_map`: pair functoriality and equivariance of topological doubles.
-* `PaperLib.DoubleAlong.mapHomeomorph`, `PaperLib.DoubleAlong.mapHomeomorph_def`,
-  `PaperLib.DoubleAlong.mapHomeomorph_apply`, `PaperLib.DoubleAlong.mapHomeomorph_inl`,
-  `PaperLib.DoubleAlong.mapHomeomorph_inr`, `PaperLib.DoubleAlong.mapHomeomorph_symm`,
-  `PaperLib.DoubleAlong.swap_mapHomeomorph`, `PaperLib.DoubleAlong.fold_mapHomeomorph`: pair
-  homeomorphisms on topological doubles.
+  `PaperLib.DoubleAlong.swap_map`, `PaperLib.DoubleAlong.toContinuousMap_congr`,
+  `PaperLib.DoubleAlong.congr_apply_eq_map`: pair functoriality, equivariance, and compatibility
+  with `TauCeti.DoubleAlong.congr`.
 * `PaperLib.DoubleAlong.coarsen`, `PaperLib.DoubleAlong.coarsen_def`,
   `PaperLib.DoubleAlong.coarsen_inl`, `PaperLib.DoubleAlong.coarsen_inr`,
   `PaperLib.DoubleAlong.coarsen_comp_quotientMap`, `PaperLib.DoubleAlong.surjective_coarsen`,
@@ -83,13 +80,14 @@ descends to a continuous map `C(DoubleAlong A, DoubleAlong B)`. -/
 @[expose] noncomputable def map {X : Type*} [TopologicalSpace X] {Y : Type*} [TopologicalSpace Y]
     (A : Set X) (B : Set Y) (f : C(X, Y)) (hf : MapsTo f A B) :
     C(DoubleAlong A, DoubleAlong B) :=
-  desc A ((inl B).comp f) ((inr B).comp f) fun a ↦ (inl_eq_inr_iff B).mpr ⟨rfl, hf a.2⟩
+  desc A ((inl B).comp f) ((inr B).comp f) fun a ↦ (inl_eq_inr_iff B).mpr ⟨rfl, hf a.property⟩
 
 /-- Explicit construction of `PaperLib.DoubleAlong.map` via `TauCeti.DoubleAlong.desc`. -/
 theorem map_def {X : Type*} [TopologicalSpace X] {Y : Type*} [TopologicalSpace Y]
     (A : Set X) (B : Set Y) (f : C(X, Y)) (hf : MapsTo f A B) :
     map A B f hf =
-      desc A ((inl B).comp f) ((inr B).comp f) fun a ↦ (inl_eq_inr_iff B).mpr ⟨rfl, hf a.2⟩ := by
+      desc A ((inl B).comp f) ((inr B).comp f) fun a ↦
+          (inl_eq_inr_iff B).mpr ⟨rfl, hf a.property⟩ := by
   rfl
 
 /-- Evaluating `PaperLib.DoubleAlong.map` on the left sheet `inl A x` gives `inl B (f x)`. -/
@@ -147,88 +145,19 @@ theorem swap_map {X : Type*} [TopologicalSpace X] {Y : Type*} [TopologicalSpace 
     swap B (map A B f hf z) = map A B f hf (swap A z) :=
   induction_on A z (by simp) (by simp)
 
-/-- Pair homeomorphism `DoubleAlong A ≃ₜ DoubleAlong B` induced by a homeomorphism `e : X ≃ₜ Y`
-mapping `A` onto `B`. -/
-@[expose] noncomputable def mapHomeomorph {X : Type*} [TopologicalSpace X] {Y : Type*}
-    [TopologicalSpace Y] (A : Set X) (B : Set Y) (e : X ≃ₜ Y) (he : e '' A = B) :
-    DoubleAlong A ≃ₜ DoubleAlong B where
-  toFun := map A B (e : C(X, Y)) (he ▸ mapsTo_image e A)
-  invFun := map B A (e.symm : C(Y, X)) (by
-    intro y hy
-    obtain ⟨x, hx, rfl⟩ := he ▸ hy
-    simpa using hx)
-  left_inv z := induction_on A z (by simp) (by simp)
-  right_inv w := induction_on B w (by simp) (by simp)
-  continuous_toFun := (map A B (e : C(X, Y)) (he ▸ mapsTo_image e A)).continuous
-  continuous_invFun :=
-    (map B A (e.symm : C(Y, X)) (by
-      intro y hy
-      obtain ⟨x, hx, rfl⟩ := he ▸ hy
-      simpa using hx)).continuous
+/-- Reinterpreting `TauCeti.DoubleAlong.congr e he` as a continuous map agrees with
+`PaperLib.DoubleAlong.map` applied to `e.toContinuousMap`. -/
+theorem toContinuousMap_congr {X : Type*} [TopologicalSpace X] {Y : Type*} [TopologicalSpace Y]
+    {A : Set X} {B : Set Y} (e : X ≃ₜ Y) (he : e '' A = B) :
+    (congr e he).toContinuousMap = map A B e.toContinuousMap (he ▸ mapsTo_image e A) :=
+  hom_ext A (by simp) (by simp)
 
-/-- Explicit construction of `PaperLib.DoubleAlong.mapHomeomorph`. -/
-theorem mapHomeomorph_def {X : Type*} [TopologicalSpace X] {Y : Type*} [TopologicalSpace Y]
-    (A : Set X) (B : Set Y) (e : X ≃ₜ Y) (he : e '' A = B) :
-    mapHomeomorph A B e he =
-      { toFun := map A B (e : C(X, Y)) (he ▸ mapsTo_image e A)
-        invFun := map B A (e.symm : C(Y, X)) (by
-          intro y hy
-          obtain ⟨x, hx, rfl⟩ := he ▸ hy
-          simpa using hx)
-        left_inv := fun z ↦ induction_on A z (by simp) (by simp)
-        right_inv := fun w ↦ induction_on B w (by simp) (by simp)
-        continuous_toFun := (map A B (e : C(X, Y)) (he ▸ mapsTo_image e A)).continuous
-        continuous_invFun :=
-          (map B A (e.symm : C(Y, X)) (by
-            intro y hy
-            obtain ⟨x, hx, rfl⟩ := he ▸ hy
-            simpa using hx)).continuous } := by
-  rfl
-
-/-- Evaluation of `PaperLib.DoubleAlong.mapHomeomorph` in terms of `PaperLib.DoubleAlong.map`. -/
-theorem mapHomeomorph_apply {X : Type*} [TopologicalSpace X] {Y : Type*} [TopologicalSpace Y]
-    (A : Set X) (B : Set Y) (e : X ≃ₜ Y) (he : e '' A = B) (z : DoubleAlong A) :
-    mapHomeomorph A B e he z = map A B (e : C(X, Y)) (he ▸ mapsTo_image e A) z := by
-  rfl
-
-/-- Evaluating `PaperLib.DoubleAlong.mapHomeomorph` on `inl A x` gives `inl B (e x)`. -/
-@[simp, grind =]
-theorem mapHomeomorph_inl {X : Type*} [TopologicalSpace X] {Y : Type*} [TopologicalSpace Y]
-    (A : Set X) (B : Set Y) (e : X ≃ₜ Y) (he : e '' A = B) (x : X) :
-    mapHomeomorph A B e he (inl A x) = inl B (e x) :=
-  map_inl A B (e : C(X, Y)) (he ▸ mapsTo_image e A) x
-
-/-- Evaluating `PaperLib.DoubleAlong.mapHomeomorph` on `inr A x` gives `inr B (e x)`. -/
-@[simp, grind =]
-theorem mapHomeomorph_inr {X : Type*} [TopologicalSpace X] {Y : Type*} [TopologicalSpace Y]
-    (A : Set X) (B : Set Y) (e : X ≃ₜ Y) (he : e '' A = B) (x : X) :
-    mapHomeomorph A B e he (inr A x) = inr B (e x) :=
-  map_inr A B (e : C(X, Y)) (he ▸ mapsTo_image e A) x
-
-/-- The inverse of `PaperLib.DoubleAlong.mapHomeomorph A B e he` is the pair homeomorphism induced
-by `e.symm`. -/
-@[simp, grind =]
-theorem mapHomeomorph_symm {X : Type*} [TopologicalSpace X] {Y : Type*} [TopologicalSpace Y]
-    (A : Set X) (B : Set Y) (e : X ≃ₜ Y) (he : e '' A = B) :
-    (mapHomeomorph A B e he).symm =
-      mapHomeomorph B A e.symm (he ▸ e.toEquiv.symm_image_image A) :=
-  Homeomorph.ext fun w ↦ induction_on B w (by simp [mapHomeomorph_def])
-    (by simp [mapHomeomorph_def])
-
-/-- `PaperLib.DoubleAlong.mapHomeomorph` is equivariant with respect to the sheet-swapping
-involutions. -/
-@[simp, grind =]
-theorem swap_mapHomeomorph {X : Type*} [TopologicalSpace X] {Y : Type*} [TopologicalSpace Y]
-    (A : Set X) (B : Set Y) (e : X ≃ₜ Y) (he : e '' A = B) (z : DoubleAlong A) :
-    swap B (mapHomeomorph A B e he z) = mapHomeomorph A B e he (swap A z) :=
-  swap_map A B (e : C(X, Y)) (he ▸ mapsTo_image e A) z
-
-/-- `PaperLib.DoubleAlong.mapHomeomorph` intertwines the fold retractions. -/
-@[simp, grind =]
-theorem fold_mapHomeomorph {X : Type*} [TopologicalSpace X] {Y : Type*} [TopologicalSpace Y]
-    (A : Set X) (B : Set Y) (e : X ≃ₜ Y) (he : e '' A = B) (z : DoubleAlong A) :
-    fold B (mapHomeomorph A B e he z) = e (fold A z) :=
-  fold_map A B (e : C(X, Y)) (he ▸ mapsTo_image e A) z
+/-- Evaluating `TauCeti.DoubleAlong.congr e he` agrees with `PaperLib.DoubleAlong.map` applied to
+`e.toContinuousMap`. -/
+theorem congr_apply_eq_map {X : Type*} [TopologicalSpace X] {Y : Type*} [TopologicalSpace Y]
+    {A : Set X} {B : Set Y} (e : X ≃ₜ Y) (he : e '' A = B) (z : DoubleAlong A) :
+    congr e he z = map A B e.toContinuousMap (he ▸ mapsTo_image e A) z :=
+  DFunLike.congr_fun (toContinuousMap_congr e he) z
 
 end Functoriality
 
@@ -476,9 +405,9 @@ theorem locallyCompactSpace {X : Type*} [TopologicalSpace X] [LocallyCompactSpac
     let F : Set (X ⊕ X) := quotientMap A ⁻¹' {z}
     have hFfin : F.Finite := finite_fiber_quotientMap A z
     have hex : ∀ w : F, ∃ K : Set (X ⊕ X),
-        K ∈ 𝓝 w.1 ∧ K ⊆ quotientMap A ⁻¹' U ∧ IsCompact K := fun w ↦ by
-      have hwU : w.1 ∈ quotientMap A ⁻¹' U := by
-        rw [mem_preimage, mem_singleton_iff.mp w.2]
+        K ∈ 𝓝 w.val ∧ K ⊆ quotientMap A ⁻¹' U ∧ IsCompact K := fun w ↦ by
+      have hwU : w.val ∈ quotientMap A ⁻¹' U := by
+        rw [mem_preimage, mem_singleton_iff.mp w.property]
         exact hzU
       exact local_compact_nhds ((hUo.preimage (quotientMap A).continuous).mem_nhds hwU)
     choose K hKnhds hKsub hKcomp using hex

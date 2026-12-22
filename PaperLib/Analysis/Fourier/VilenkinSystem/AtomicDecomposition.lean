@@ -29,6 +29,11 @@ $H_p(G_m) \to L^p(G_m, \mu_m)$.
   `not_exists_isZeroMeanSimpleAtom_decomp_const_one`
 * `PaperLib.VilenkinSystem.eLpNorm_le_of_sublinear_on_atoms_ennreal`,
   `eLpNorm_le_of_sublinear_on_atoms`
+
+## References
+
+* George Tephnadze, *A note on the Vilenkin-Fourier coefficients*, arXiv:1410.7075 (2014)
+  (source licensed under CC-PDDC).
 -/
 
 open scoped ENNReal Topology
@@ -197,7 +202,7 @@ disjoint. -/
 theorem pairwiseDisjoint_vilenkinMaximalParent (f : VilenkinMartingale m) (j : ℤ) :
     Pairwise (Function.onFun Disjoint fun p : {p : Σ k : ℕ, (∀ i : Fin k, ZMod (m i)) //
       IsVilenkinMaximalParent m f j p.1 p.2} ↦
-        vilenkinInterval m p.1.1 (vilenkinCosetRep m p.1.2)) := by
+        vilenkinInterval m p.val.1 (vilenkinCosetRep m p.val.2)) := by
   rintro ⟨⟨k₁, q₁⟩, h₁⟩ ⟨⟨k₂, q₂⟩, h₂⟩ hne; rw [Function.onFun, Set.disjoint_left]; intro w hw₁ hw₂
   obtain rfl : k₁ = k₂ := ENat.natCast_inj.1 <|
     (vilenkinParentStopping_eq_of_mem (vilenkinParentStopping_eq_natCast_iff.2 h₁) hw₁).symm.trans
@@ -210,7 +215,7 @@ theorem pairwiseDisjoint_vilenkinMaximalParent (f : VilenkinMartingale m) (j : �
 /-- The union of the countable maximal parent-interval family equals $\widetilde{\Omega}_j$. -/
 theorem iUnion_vilenkinMaximalParent_eq (f : VilenkinMartingale m) (j : ℤ) :
     (⋃ p : {p : Σ k : ℕ, (∀ i : Fin k, ZMod (m i)) // IsVilenkinMaximalParent m f j p.1 p.2},
-      vilenkinInterval m p.1.1 (vilenkinCosetRep m p.1.2)) = vilenkinParentCover m f j := by
+      vilenkinInterval m p.val.1 (vilenkinCosetRep m p.val.2)) = vilenkinParentCover m f j := by
   ext x; simp only [Set.mem_iUnion, Subtype.exists]; refine ⟨fun ⟨⟨k, q⟩, hq, hxq⟩ ↦
     ⟨vilenkinInterval m k (vilenkinCosetRep m q), hq.1, hxq⟩, fun hx ↦ ?_⟩
   obtain ⟨k, hk⟩ := ENat.ne_top_iff_exists.1 (vilenkinParentStopping_lt_top_iff.2 hx).ne
@@ -227,15 +232,15 @@ theorem iUnion_vilenkinMaximalParent_eq (f : VilenkinMartingale m) (j : ℤ) :
 @[measurability] theorem measurableSet_vilenkinParentCover [IsVilenkinSeq m]
     (f : VilenkinMartingale m) (j : ℤ) : MeasurableSet (vilenkinParentCover m f j) :=
   iUnion_vilenkinMaximalParent_eq f j ▸ MeasurableSet.iUnion fun p ↦
-    measurableSet_vilenkinInterval p.1.1 _
+    measurableSet_vilenkinInterval p.val.1 _
 
 /-- Exact measure identity $\mu_m(\widetilde{\Omega}_j) = \sum_{r} \mu_m(I^{(j,r)})$. -/
 theorem vilenkinMeasure_vilenkinParentCover_eq_tsum [IsVilenkinSeq m] (f : VilenkinMartingale m)
     (j : ℤ) : vilenkinMeasure m (vilenkinParentCover m f j) =
       ∑' p : {p : Σ k : ℕ, (∀ i : Fin k, ZMod (m i)) // IsVilenkinMaximalParent m f j p.1 p.2},
-        vilenkinMeasure m (vilenkinInterval m p.1.1 (vilenkinCosetRep m p.1.2)) :=
+        vilenkinMeasure m (vilenkinInterval m p.val.1 (vilenkinCosetRep m p.val.2)) :=
   iUnion_vilenkinMaximalParent_eq f j ▸ measure_iUnion (pairwiseDisjoint_vilenkinMaximalParent f j)
-    fun p ↦ measurableSet_vilenkinInterval p.1.1 _
+    fun p ↦ measurableSet_vilenkinInterval p.val.1 _
 
 /-- For a zero-mean martingale, $\Omega_j \subseteq \widetilde{\Omega}_j$. -/
 theorem vilenkinExceedanceSet_subset_vilenkinParentCover [IsVilenkinSeq m]
@@ -262,7 +267,7 @@ theorem vilenkinMeasure_vilenkinParentCover_le [IsBoundedVilenkinSeq m] (f : Vil
     (j : ℤ) : vilenkinMeasure m (vilenkinParentCover m f j) ≤
       (vilenkinSupBound m : ℝ≥0∞) * vilenkinMeasure m (vilenkinExceedanceSet m f j) := by
   let Λ := {p : Σ k : ℕ, (∀ i : Fin k, ZMod (m i)) // IsVilenkinMaximalParent m f j p.1 p.2}
-  let I : Λ → Set (VilenkinGroup m) := fun p ↦ vilenkinInterval m p.1.1 (vilenkinCosetRep m p.1.2)
+  let I (p : Λ) := vilenkinInterval m p.val.1 (vilenkinCosetRep m p.val.2)
   have hterm : ∀ p : Λ, vilenkinMeasure m (I p) ≤
       (vilenkinSupBound m : ℝ≥0∞) * vilenkinMeasure m (I p ∩ vilenkinExceedanceSet m f j) := by
     rintro ⟨⟨k, q⟩, hq⟩; obtain ⟨y, hyI, _⟩ := vilenkinInterval_mem_parentIntervals_iff.1 hq.1
@@ -293,7 +298,7 @@ theorem vilenkinMeasure_vilenkinParentCover_le [IsBoundedVilenkinSeq m] (f : Vil
           vilenkinMeasure m (⋃ p : Λ, I p ∩ vilenkinExceedanceSet m f j) := by
         rw [ENNReal.tsum_mul_left, measure_iUnion (fun _ _ hne ↦
           (pairwiseDisjoint_vilenkinMaximalParent f j hne).mono Set.inter_subset_left
-            Set.inter_subset_left) fun p ↦ (measurableSet_vilenkinInterval p.1.1 _).inter
+            Set.inter_subset_left) fun p ↦ (measurableSet_vilenkinInterval p.val.1 _).inter
           (measurableSet_vilenkinExceedanceSet m f j)]
     _ ≤ _ := mul_le_mul_right (measure_mono (Set.iUnion_subset fun _ ↦ Set.inter_subset_right)) _
 
@@ -873,9 +878,9 @@ private lemma maximalParent_weight_tsum_le [IsBoundedVilenkinSeq m] {p : ℝ} (h
       rw [Set.indicator_of_notMem fun h ↦ hnot ⟨⟨⟨k, q⟩, h⟩, rfl⟩, abs_zero, Real.zero_rpow hp.ne',
         ENNReal.ofReal_zero]
     rw [← Subtype.val_injective.tsum_eq hsupp]
-    have hterm_eq : ∀ r : Λj, ENNReal.ofReal (|maximalParentWeight m f p (j, r.1)| ^ p) =
+    have hterm_eq : ∀ r : Λj, ENNReal.ofReal (|maximalParentWeight m f p (j, r.val)| ^ p) =
         ENNReal.ofReal (3 ^ p) * ENNReal.ofReal ((2 : ℝ) ^ ((j : ℝ) * p)) *
-          vilenkinMeasure m (vilenkinInterval m r.1.1 (vilenkinCosetRep m r.1.2)) := by
+          vilenkinMeasure m (vilenkinInterval m r.val.1 (vilenkinCosetRep m r.val.2)) := by
       rintro ⟨⟨k, q⟩, hmax⟩
       have hpos_w : 0 ≤ 3 * (2 : ℝ) ^ j * ((vilenkinMeasure m).real
           (vilenkinInterval m k (vilenkinCosetRep m q))) ^ (1 / p) := by
@@ -888,9 +893,9 @@ private lemma maximalParent_weight_tsum_le [IsBoundedVilenkinSeq m] {p : ℝ} (h
         ENNReal.ofReal_mul (by positivity), measureReal_def,
         ENNReal.ofReal_toReal (measure_ne_top _ _)]
     simp_rw [hterm_eq, ENNReal.tsum_mul_left]
-    rw [show ∑' r : Λj, vilenkinMeasure m (vilenkinInterval m r.1.1 (vilenkinCosetRep m r.1.2)) =
-      vilenkinMeasure m (vilenkinParentCover m f j) from
-        (vilenkinMeasure_vilenkinParentCover_eq_tsum f j).symm]
+    rw [show ∑' r : Λj, vilenkinMeasure m (vilenkinInterval m r.val.1 (vilenkinCosetRep m r.val.2))
+        = vilenkinMeasure m (vilenkinParentCover m f j) from
+      (vilenkinMeasure_vilenkinParentCover_eq_tsum f j).symm]
     exact (mul_le_mul_right (vilenkinMeasure_vilenkinParentCover_le f j) _).trans_eq
       (by rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_natCast]; ring)
   refine (ENNReal.tsum_mul_left ▸ tsum_le_tsum hinner).trans
@@ -1484,8 +1489,8 @@ theorem eLpNorm_le_of_sublinear_on_atoms [IsBoundedVilenkinSeq m] {p : ℝ} (hp 
     hT_liminf hA_inf_nonneg (fun g hg_meas hg_top ↦ by
       simpa only [T', eLpNorm_eNorm _ (hT_meas _)] using hT_top g hg_meas hg_top)
     hc_p_nonneg hT_atom hf
-  ⟨(eLpNorm_eNorm _ (hT_meas f) ▸ hbound).trans_lt
-      (ENNReal.mul_lt_top ENNReal.ofReal_lt_top (memMartingaleHp_iff.1 hf).2),
+  ⟨(memLp_iff_eLpNorm_of_pos (ENNReal.ofReal_pos.2 hp)).2 <| (eLpNorm_eNorm _ (hT_meas f) ▸
+      hbound).trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top (memMartingaleHp_iff.1 hf).2),
     eLpNorm_eNorm _ (hT_meas f) ▸ hbound, eLpNorm_eNorm _ (hT_meas f) ▸ hreal⟩
 end SublinearInterpolation
 end

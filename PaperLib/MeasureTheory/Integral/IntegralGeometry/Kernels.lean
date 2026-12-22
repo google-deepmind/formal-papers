@@ -51,6 +51,8 @@ box distance integrals, single-point straddle integrals, and semicircular moment
   Library, Cambridge University Press, 2004, `doi:10.1017/cbo9780511617331`.
 - R. Schneider and W. Weil, *Stochastic and Integral Geometry*, Probability and Its Applications,
   Springer-Verlag, 2008, `doi:10.1007/978-3-540-78859-1`.
+* Paulo Manrique-Mirón, *Angle between two random segments*, arXiv:2309.03032 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

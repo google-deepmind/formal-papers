@@ -74,9 +74,14 @@ Reusable infrastructure over `ℝ` for finite-scenario two-stage stochastic opti
   `expectedValueProblemVal_le_waitAndSeeVal`, `birge_louveaux_chain`,
   `birge_louveaux_chain_of_convexOn_inf`, `birge_louveaux_eq_of_add_linear`.
 - **Witnesses**: `exists_strict_birge_louveaux_chain`, `exists_zero_vss_affine_recourse`.
+
+## References
+
+* Serhat Gul, *Scheduling chemotherapy appointments under uncertainty by considering different
+  nursing care delivery schemes*, arXiv:2211.10258 (2022) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace Optimization
 
@@ -92,7 +97,7 @@ variable {Ω : Type*}
 
 /-- Probability weight predicate on a finite scenario space `Ω`: every scenario weight is
 nonnegative and the weights sum to `1`. -/
-def IsProbWeights [Fintype Ω] (w : Ω → ℝ) : Prop :=
+@[expose] def IsProbWeights [Fintype Ω] (w : Ω → ℝ) : Prop :=
   (∀ ω : Ω, 0 ≤ w ω) ∧ ∑ ω : Ω, w ω = 1
 
 lemma isProbWeights_def [Fintype Ω] (w : Ω → ℝ) :
@@ -125,7 +130,7 @@ theorem IsProbWeights.nonempty [Fintype Ω] {w : Ω → ℝ} (hw : IsProbWeights
   norm_num at hSum
 
 /-- Uniform probability weights `ω ↦ (Fintype.card Ω : ℝ)⁻¹` on a finite scenario space `Ω`. -/
-noncomputable def uniformWeights (Ω : Type*) [Fintype Ω] : Ω → ℝ :=
+@[expose] noncomputable def uniformWeights (Ω : Type*) [Fintype Ω] : Ω → ℝ :=
   fun _ ↦ (Fintype.card Ω : ℝ)⁻¹
 
 lemma uniformWeights_def (Ω : Type*) [Fintype Ω] :
@@ -143,7 +148,7 @@ theorem isProbWeights_uniformWeights (Ω : Type*) [Fintype Ω] [Nonempty Ω] :
     Finset.card_univ, nsmul_eq_mul, mul_inv_cancel₀ hNe]
 
 /-- Dirac point-mass weights placing mass `1` on scenario `ω₀ : Ω` and `0` elsewhere. -/
-noncomputable def diracWeights (ω₀ : Ω) : Ω → ℝ :=
+@[expose] noncomputable def diracWeights (ω₀ : Ω) : Ω → ℝ :=
   fun ω ↦ @ite ℝ (ω = ω₀) (Classical.propDecidable _) 1 0
 
 lemma diracWeights_def (ω₀ : Ω) :
@@ -185,7 +190,7 @@ variable {Ω X : Type*}
 
 /-- Scenario-weighted expected second-stage recourse objective `x ↦ ∑ ω, w ω * q ω x`,
 specializing `PaperLib.Optimization.weightedRecourse`. -/
-def recourseObjective [Fintype Ω] (w : Ω → ℝ) (q : Ω → X → ℝ) (x : X) : ℝ :=
+@[expose] def recourseObjective [Fintype Ω] (w : Ω → ℝ) (q : Ω → X → ℝ) (x : X) : ℝ :=
   weightedRecourse w q x
 
 lemma recourseObjective_def [Fintype Ω] (w : Ω → ℝ) (q : Ω → X → ℝ) (x : X) :
@@ -248,7 +253,7 @@ theorem recourseObjective_diracWeights [Fintype Ω] (ω₀ : Ω) (q : Ω → X �
 
 /-- Total two-stage stochastic objective `x ↦ c x + recourseObjective w q x` combining a
 deterministic first-stage cost `c : X → ℝ` with the weighted expected recourse. -/
-def twoStageObjective [Fintype Ω] (c : X → ℝ) (w : Ω → ℝ) (q : Ω → X → ℝ) (x : X) : ℝ :=
+@[expose] def twoStageObjective [Fintype Ω] (c : X → ℝ) (w : Ω → ℝ) (q : Ω → X → ℝ) (x : X) : ℝ :=
   c x + recourseObjective w q x
 
 lemma twoStageObjective_def [Fintype Ω] (c : X → ℝ) (w : Ω → ℝ) (q : Ω → X → ℝ) (x : X) :
@@ -285,7 +290,8 @@ section WaitAndSeeAndEVPI
 variable {Ω X : Type*}
 
 /-- Optimal value of the two-stage recourse problem (RP): `sInf (recourseObjective w q '' S)`. -/
-noncomputable def recourseOptVal [Fintype Ω] (S : Set X) (w : Ω → ℝ) (q : Ω → X → ℝ) : ℝ :=
+@[expose] noncomputable def recourseOptVal [Fintype Ω] (S : Set X) (w : Ω → ℝ) (q : Ω → X → ℝ) :
+    ℝ :=
   sInf (recourseObjective w q '' S)
 
 lemma recourseOptVal_def [Fintype Ω] (S : Set X) (w : Ω → ℝ) (q : Ω → X → ℝ) :
@@ -324,7 +330,7 @@ theorem recourseOptVal_antitone [Fintype Ω] {S₁ S₂ : Set X} {w : Ω → ℝ
   csInf_le_csInf_of_relaxation hSub hNe hBdd
 
 /-- Wait-and-See (perfect information) optimal value: `∑ ω, w ω * sInf (q ω '' S)`. -/
-noncomputable def waitAndSeeVal [Fintype Ω] (S : Set X) (w : Ω → ℝ) (q : Ω → X → ℝ) : ℝ :=
+@[expose] noncomputable def waitAndSeeVal [Fintype Ω] (S : Set X) (w : Ω → ℝ) (q : Ω → X → ℝ) : ℝ :=
   ∑ ω : Ω, w ω * sInf (q ω '' S)
 
 lemma waitAndSeeVal_def [Fintype Ω] (S : Set X) (w : Ω → ℝ) (q : Ω → X → ℝ) :
@@ -334,7 +340,7 @@ lemma waitAndSeeVal_def [Fintype Ω] (S : Set X) (w : Ω → ℝ) (q : Ω → X 
     waitAndSeeVal S w q = ∑ ω : Ω, w ω * sInf (q ω '' S) := rfl
 
 /-- Expected Value of Perfect Information (`EVPI = RP - WS`). -/
-noncomputable def evpi [Fintype Ω] (S : Set X) (w : Ω → ℝ) (q : Ω → X → ℝ) : ℝ :=
+@[expose] noncomputable def evpi [Fintype Ω] (S : Set X) (w : Ω → ℝ) (q : Ω → X → ℝ) : ℝ :=
   recourseOptVal S w q - waitAndSeeVal S w q
 
 lemma evpi_def [Fintype Ω] (S : Set X) (w : Ω → ℝ) (q : Ω → X → ℝ) :
@@ -374,7 +380,7 @@ theorem evpi_nonneg [Fintype Ω] {S : Set X} {w : Ω → ℝ} {q : Ω → X → 
 
 /-- Wait-and-See optimal value including a deterministic first-stage cost `c : X → ℝ`, defined
 as `∑ ω, w ω * sInf ((fun x ↦ c x + q ω x) '' S)`. -/
-noncomputable def waitAndSeeWithCostVal [Fintype Ω] (S : Set X) (c : X → ℝ) (w : Ω → ℝ)
+@[expose] noncomputable def waitAndSeeWithCostVal [Fintype Ω] (S : Set X) (c : X → ℝ) (w : Ω → ℝ)
     (q : Ω → X → ℝ) : ℝ :=
   ∑ ω : Ω, w ω * sInf ((fun x ↦ c x + q ω x) '' S)
 
@@ -423,7 +429,7 @@ section ScenarioExpectation
 variable {Ω Ξ : Type*}
 
 /-- Weighted expectation `∑ ω, w ω • ξ ω` of a scenario vector `ξ : Ω → Ξ` in a real module `Ξ`. -/
-def scenarioExpectation [Fintype Ω] [AddCommMonoid Ξ] [Module ℝ Ξ]
+@[expose] def scenarioExpectation [Fintype Ω] [AddCommMonoid Ξ] [Module ℝ Ξ]
     (w : Ω → ℝ) (ξ : Ω → Ξ) : Ξ :=
   ∑ ω : Ω, w ω • ξ ω
 
@@ -487,7 +493,7 @@ variable {Ω Ξ X : Type*}
 
 /-- Mean Value Problem (MVP) objective obtained by replacing the random parameter with its
 weighted expectation `scenarioExpectation w ξ`. -/
-def mvpObjective [Fintype Ω] [AddCommMonoid Ξ] [Module ℝ Ξ]
+@[expose] def mvpObjective [Fintype Ω] [AddCommMonoid Ξ] [Module ℝ Ξ]
     (w : Ω → ℝ) (ξ : Ω → Ξ) (Q : Ξ → X → ℝ) (x : X) : ℝ :=
   Q (scenarioExpectation w ξ) x
 
@@ -501,7 +507,7 @@ lemma mvpObjective_def [Fintype Ω] [AddCommMonoid Ξ] [Module ℝ Ξ]
 
 /-- Optimality predicate for the Mean Value Problem on `S`: `xBar ∈ S` and `xBar` minimizes
 `mvpObjective w ξ Q` over `S`. -/
-def IsMVPOptimal [Fintype Ω] [AddCommMonoid Ξ] [Module ℝ Ξ]
+@[expose] def IsMVPOptimal [Fintype Ω] [AddCommMonoid Ξ] [Module ℝ Ξ]
     (S : Set X) (w : Ω → ℝ) (ξ : Ω → Ξ) (Q : Ξ → X → ℝ) (xBar : X) : Prop :=
   xBar ∈ S ∧ IsMinOn (mvpObjective w ξ Q) S xBar
 
@@ -526,7 +532,7 @@ theorem IsMVPOptimal.isMinOn [Fintype Ω] [AddCommMonoid Ξ] [Module ℝ Ξ]
   h.2
 
 /-- Optimal value of the Expected Value (Mean Value) Problem: `sInf (mvpObjective w ξ Q '' S)`. -/
-noncomputable def expectedValueProblemVal [Fintype Ω] [AddCommMonoid Ξ] [Module ℝ Ξ]
+@[expose] noncomputable def expectedValueProblemVal [Fintype Ω] [AddCommMonoid Ξ] [Module ℝ Ξ]
     (S : Set X) (w : Ω → ℝ) (ξ : Ω → Ξ) (Q : Ξ → X → ℝ) : ℝ :=
   sInf (mvpObjective w ξ Q '' S)
 
@@ -548,7 +554,7 @@ theorem expectedValueProblemVal_eq_of_isMVPOptimal [Fintype Ω] [AddCommMonoid �
 
 /-- Expected performance of the Mean Value Problem decision `xBar` across the actual scenarios:
 `EEV = recourseObjective w (fun ω ↦ Q (ξ ω)) xBar`. -/
-def eevVal [Fintype Ω] (w : Ω → ℝ) (ξ : Ω → Ξ) (Q : Ξ → X → ℝ) (xBar : X) : ℝ :=
+@[expose] def eevVal [Fintype Ω] (w : Ω → ℝ) (ξ : Ω → Ξ) (Q : Ξ → X → ℝ) (xBar : X) : ℝ :=
   recourseObjective w (fun ω ↦ Q (ξ ω)) xBar
 
 lemma eevVal_def [Fintype Ω] (w : Ω → ℝ) (ξ : Ω → Ξ) (Q : Ξ → X → ℝ) (xBar : X) :
@@ -560,7 +566,7 @@ lemma eevVal_def [Fintype Ω] (w : Ω → ℝ) (ξ : Ω → Ξ) (Q : Ξ → X �
   recourseObjective_apply w (fun ω ↦ Q (ξ ω)) xBar
 
 /-- Value of the Stochastic Solution (`VSS = EEV - RP`). -/
-noncomputable def vss [Fintype Ω] (S : Set X) (w : Ω → ℝ) (ξ : Ω → Ξ) (Q : Ξ → X → ℝ)
+@[expose] noncomputable def vss [Fintype Ω] (S : Set X) (w : Ω → ℝ) (ξ : Ω → Ξ) (Q : Ξ → X → ℝ)
     (xBar : X) : ℝ :=
   eevVal w ξ Q xBar - recourseOptVal S w (fun ω ↦ Q (ξ ω))
 
@@ -572,7 +578,7 @@ lemma vss_def [Fintype Ω] (S : Set X) (w : Ω → ℝ) (ξ : Ω → Ξ) (Q : Ξ
     vss S w ξ Q xBar = eevVal w ξ Q xBar - recourseOptVal S w (fun ω ↦ Q (ξ ω)) := rfl
 
 /-- Relative Value of the Stochastic Solution (`(EEV - RP) / EEV`). -/
-noncomputable def relVss [Fintype Ω] (S : Set X) (w : Ω → ℝ) (ξ : Ω → Ξ) (Q : Ξ → X → ℝ)
+@[expose] noncomputable def relVss [Fintype Ω] (S : Set X) (w : Ω → ℝ) (ξ : Ω → Ξ) (Q : Ξ → X → ℝ)
     (xBar : X) : ℝ :=
   vss S w ξ Q xBar / eevVal w ξ Q xBar
 

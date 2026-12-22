@@ -62,6 +62,8 @@ theorem.
   `doi:10.1017/cbo9781139814782`.
 * Jason O'Neill, *A short note on supersaturation for oddtown and eventown*, Discrete Applied
   Mathematics 334 (2023), 63–67, `doi:10.1016/j.dam.2023.03.003`.
+* Zicheng Han, Xiande Zhang, Yuhao Zhao, *Supersaturation for Eventown via Generator Switching*,
+  arXiv:2608.16321 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

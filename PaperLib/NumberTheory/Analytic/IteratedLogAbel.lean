@@ -49,6 +49,11 @@ Abel summation transfer identities and asymptotic integrals of `1 / (Real.iterLo
 - `Real.sum_Ioc_div_eq_abel`, `Real.exists_abs_sum_div_sub_abel_iterLog_le`,
   `Real.exists_model_sum_div_abel_iterLog`: exact Abel summation identity and quantitative transfer
   bound.
+
+## References
+
+* Pei Gao, Qiyu Yang, *An improved upper bound for the distribution of iterated Euler totient
+  functions*, arXiv:2506.23882 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

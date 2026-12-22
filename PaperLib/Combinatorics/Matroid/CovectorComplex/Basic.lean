@@ -28,6 +28,11 @@ reorientation invariance and transport; and canonical complexes and axiom-separa
 - **Canonical complexes & witnesses**: `CovectorComplex.univComplex`,
   `CovectorComplex.emptyComplex`, `CovectorComplex.minusComplex`,
   `CovectorComplex.directedCircuit`, `CovectorComplex.not_hasStrongElimination_antipodalTwo`.
+
+## References
+
+* Winfried Hochstättler, Sophia Keip, Kolja Knauer, *Kirchberger's Theorem for Complexes of
+  Oriented Matroids*, arXiv:2112.03589 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

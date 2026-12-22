@@ -51,6 +51,11 @@ $(m, n)$-hyperrings:
   and power calculus.
 - `DiscreteMN`, `DiscreteMN.commKrasnerMNHyperring`, `exists_commKrasnerMNHyperring`: discrete
   commutative ring lift and nontriviality witness for all $m \ge 2$ and $n \ge 2$.
+
+## References
+
+* Mahdi Anbarloei, *On weakly S-primary hyyperideals*, arXiv:2408.01758 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -193,7 +193,7 @@ lemma faithfullyFlat_of_free_nonempty {R S : Type u} {ι : Type*} [CommRing R] [
     intro c hc
     refine Submodule.smul_induction_on hc (fun r hr z _ i ↦ ?_)
       (fun c₁ c₂ h₁ h₂ i ↦ I.add_mem (h₁ i) (h₂ i))
-    rw [Finsupp.smul_apply, smul_eq_mul]
+    rw [smul_apply, smul_eq_mul]
     exact I.mul_mem_right _ hr
   have hfree_top : I • (⊤ : Submodule R (ι →₀ R)) = ⊤ := by
     rw [eq_top_iff]
@@ -520,8 +520,9 @@ private theorem exists_perfectoid_of_perfect_complete {A S : Type u} [CommRing A
   have hξ'_rad : ξ'.coeff 0 ∈ (Ideal.span {tS}).radical := by
     rw [hξ'_coeff0]; exact Ideal.le_radical (Ideal.subset_span rfl)
   let A' := WittVector p S ⧸ Ideal.span {ξ'}
+  have : IsAdicComplete (Ideal.span {ξ'.coeff 0}) S := hξ'_coeff0.symm ▸ hS_comp
   have hA'_perf : TauCeti.Perfectoid.IsIntegralPerfectoid p A' :=
-    hξ'_dist.isIntegralPerfectoid_quotient hξ'_rad
+    hξ'_dist.isIntegralPerfectoid_quotient
   have hA'_notUnit : Fact ¬IsUnit (p : A') :=
     hξ'_dist.fact_not_isUnit_natCast_quotient hξ'_rad
   have hA'_nt : Nontrivial A' := by
@@ -573,15 +574,21 @@ private theorem exists_perfectoid_of_perfect_complete {A S : Type u} [CommRing A
       (A' ⧸ (Ideal.span {(p : A)}).map (algebraMap A A')) := by
     have hmap_p : (Ideal.span {(p : A)}).map (algebraMap A A') = Ideal.span {(p : A')} := by
       rw [Ideal.map_span, Set.image_singleton, map_natCast]
-    have hmap_ξ₀ : Ideal.span {ξ'.coeff 0} = (Ideal.span {ξ₀}).map ι_S := by
-      rw [Ideal.map_span, Set.image_singleton, hξ'_coeff0]
+    have hmap_ξ : (Ideal.span {ξ}).map (WittVector.constantCoeff : WittVector p S₀ →+* S₀) =
+        Ideal.span {ξ₀} := by
+      rw [Ideal.map_span, Set.image_singleton, WittVector.constantCoeff_apply]
+    have hmap_ξ' : (Ideal.span {ξ'}).map (WittVector.constantCoeff : WittVector p S →+* S) =
+        (Ideal.span {ξ₀}).map ι_S := by
+      rw [Ideal.map_span, Set.image_singleton, WittVector.constantCoeff_apply, hξ'_coeff0,
+        Ideal.map_span, Set.image_singleton]
     let eModA : (A ⧸ Ideal.span {(p : A)}) ≃+* (S₀ ⧸ Ideal.span {ξ₀}) :=
       (Ideal.quotientEquiv _ _ eA.symm (by
-        rw [Ideal.map_span, Set.image_singleton, map_natCast])).trans hξ_dist.modPQuotientEquiv
+        rw [Ideal.map_span, Set.image_singleton, map_natCast])).trans
+          ((Ideal.span {ξ}).wittVectorQuotientPEquiv.trans (Ideal.quotEquivOfEq hmap_ξ))
     let eModA' : (A' ⧸ (Ideal.span {(p : A)}).map (algebraMap A A')) ≃+*
         (S ⧸ (Ideal.span {ξ₀}).map ι_S) :=
       (Ideal.quotEquivOfEq hmap_p).trans
-        (hξ'_dist.modPQuotientEquiv.trans (Ideal.quotEquivOfEq hmap_ξ₀))
+        ((Ideal.span {ξ'}).wittVectorQuotientPEquiv.trans (Ideal.quotEquivOfEq hmap_ξ'))
     refine faithfullyFlat_of_ringEquiv eModA.symm eModA'.symm (fun r₀ ↦ ?_) hS_ff
     apply eModA'.injective
     rw [eModA'.apply_symm_apply]
@@ -599,10 +606,10 @@ private theorem exists_perfectoid_of_perfect_complete {A S : Type u} [CommRing A
           Ideal.Quotient.mk _ (Ideal.Quotient.mk (Ideal.span {ξ'}) (WittVector.map ι_S w)) := by
         rw [← hmapAA'_theta w]; rfl
       rw [h1]
-      change Ideal.quotEquivOfEq hmap_ξ₀ (hξ'_dist.modPQuotientEquiv
+      change Ideal.quotEquivOfEq hmap_ξ' ((Ideal.span {ξ'}).wittVectorQuotientPEquiv
         (Ideal.Quotient.mk (Ideal.span {(p : A')})
           (Ideal.Quotient.mk (Ideal.span {ξ'}) (WittVector.map ι_S w)))) = _
-      rw [hξ'_dist.modPQuotientEquiv_mk_mk]
+      rw [(Ideal.span {ξ'}).wittVectorQuotientPEquiv_mk_mk]
       change Ideal.Quotient.mk ((Ideal.span {ξ₀}).map ι_S) ((WittVector.map ι_S w).coeff 0) = _
       rw [WittVector.map_coeff]
     have hR : eModA (Ideal.Quotient.mk (Ideal.span {(p : A)}) (WittVector.fontaineTheta A p w)) =
@@ -610,22 +617,27 @@ private theorem exists_perfectoid_of_perfect_complete {A S : Type u} [CommRing A
       have heA_symm : eA.symm (WittVector.fontaineTheta A p w) =
           Ideal.Quotient.mk (Ideal.span {ξ}) w := by
         rw [← heA_mk w, RingEquiv.symm_apply_apply]
-      change hξ_dist.modPQuotientEquiv
+      change Ideal.quotEquivOfEq hmap_ξ ((Ideal.span {ξ}).wittVectorQuotientPEquiv
         (Ideal.Quotient.mk (Ideal.span {(p : WittVector p S₀ ⧸ Ideal.span {ξ})})
-          (eA.symm (WittVector.fontaineTheta A p w))) = _
-      rw [heA_symm, hξ_dist.modPQuotientEquiv_mk_mk]
+          (eA.symm (WittVector.fontaineTheta A p w)))) = _
+      rw [heA_symm, (Ideal.span {ξ}).wittVectorQuotientPEquiv_mk_mk]
+      rfl
     rw [hL, hR]
     rfl
   have hff_all : ∀ N : ℕ, Module.FaithfullyFlat (A ⧸ Ideal.span {(p : A) ^ N})
       (A' ⧸ (Ideal.span {(p : A) ^ N}).map (algebraMap A A')) :=
     faithfullyFlat_mod_pow_of_faithfullyFlat_mod_one hAp
       (by simpa only [map_natCast] using hA'_reg) hff1
-  let τ : S ≃+* PreTilt A' p := hξ'_dist.preTiltQuotientEquiv hξ'_rad
+  have : IsAdicComplete
+      ((Ideal.span {ξ'}).map (WittVector.constantCoeff : WittVector p S →+* S)) S := by
+    simpa only [Ideal.map_span, Set.image_singleton, WittVector.constantCoeff_apply,
+      hξ'_coeff0] using hS_comp
+  let τ : S ≃+* PreTilt A' p := (Ideal.span {ξ'}).equivPreTiltQuotient
   exact ⟨A', inferInstance, hA'_nt, inferInstance, hA'_perf, hA'_notUnit,
     Ideal.Quotient.mk (Ideal.span {ξ'}), τ, hA'_reg,
     Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span rfl),
     fun w ↦ (hmapAA'_theta w).symm,
-    fun s ↦ hξ'_dist.untilt_preTiltQuotientEquiv hξ'_rad s,
+    fun s ↦ (Ideal.span {ξ'}).equivPreTiltQuotient_untilt s,
     hff_all⟩
 
 /-- **General Prismatic Perfectoid Extension Builder**: given a nontrivial `p`-torsion-free
@@ -655,14 +667,17 @@ theorem exists_perfectoid_of_prismBase {A : Type u} [CommRing A]
       (∀ N : ℕ, Module.FaithfullyFlat (A ⧸ Ideal.span {(p : A) ^ N})
         (A' ⧸ (Ideal.span {(p : A) ^ N}).map (algebraMap A A'))) := by
   let S₀ := PreTilt A p
-  obtain ⟨_, hξ_dist, eA, _⟩ :=
+  obtain ⟨_, _, eA, _⟩ :=
     TauCeti.Perfectoid.IsIntegralPerfectoid.untilt_converse_of_ker_fontaineTheta_eq_span hξ
   have hξ₀_reg : IsSMulRegular S₀ (ξ.coeff 0) :=
     isSMulRegular_coeff_zero_of_ker_fontaineTheta hAp hξ
   have hR₀_nt : Nontrivial (S₀ ⧸ Ideal.span {ξ.coeff 0}) := by
     have : Nontrivial (ModP A p) := inferInstance
+    have hmap : (Ideal.span {ξ}).map (WittVector.constantCoeff : WittVector p S₀ →+* S₀) =
+        Ideal.span {ξ.coeff 0} := by
+      rw [Ideal.map_span, Set.image_singleton, WittVector.constantCoeff_apply]
     let eMod : ModP (WittVector p S₀ ⧸ Ideal.span {ξ}) p ≃+* S₀ ⧸ Ideal.span {ξ.coeff 0} :=
-      hξ_dist.modPQuotientEquiv
+      (Ideal.span {ξ}).wittVectorQuotientPEquiv.trans (Ideal.quotEquivOfEq hmap)
     let hModA : ModP (WittVector p S₀ ⧸ Ideal.span {ξ}) p ≃+* ModP A p :=
       Ideal.quotientEquiv _ _ eA (by rw [Ideal.map_span, Set.image_singleton, map_natCast])
     exact (hModA.symm.trans eMod).symm.toEquiv.nontrivial
@@ -741,8 +756,11 @@ theorem exists_perfectoid_roots_of_mem {A : Type u} [CommRing A]
   let ξ₀ : S₀ := ξ.coeff 0
   have hR₀_nt : Nontrivial (S₀ ⧸ Ideal.span {ξ₀}) := by
     have : Nontrivial (ModP A p) := inferInstance
+    have hmap : (Ideal.span {ξ}).map (WittVector.constantCoeff : WittVector p S₀ →+* S₀) =
+        Ideal.span {ξ₀} := by
+      rw [Ideal.map_span, Set.image_singleton, WittVector.constantCoeff_apply]
     let eMod : ModP (WittVector p S₀ ⧸ Ideal.span {ξ}) p ≃+* S₀ ⧸ Ideal.span {ξ₀} :=
-      hξ_dist.modPQuotientEquiv
+      (Ideal.span {ξ}).wittVectorQuotientPEquiv.trans (Ideal.quotEquivOfEq hmap)
     let hModA : ModP (WittVector p S₀ ⧸ Ideal.span {ξ}) p ≃+* ModP A p :=
       Ideal.quotientEquiv _ _ eA (by rw [Ideal.map_span, Set.image_singleton, map_natCast])
     exact (hModA.symm.trans eMod).symm.toEquiv.nontrivial

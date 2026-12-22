@@ -64,6 +64,8 @@ pseudometric spaces and in the Hausdorff hyperspace `TopologicalSpace.NonemptyCo
   Springer, 1997, DOI: 10.1007/978-3-642-59237-9.
 * Harold W. Kuhn, *A note on Fermat's problem*, Mathematical Programming, 1973,
   DOI: 10.1007/bf01584648.
+* A. Kh. Galstyan, *Boundary stability in the Fermat--Steiner problem in hyperspaces over
+  finite-dimensional normed spaces*, arXiv:2212.01881 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -609,7 +611,7 @@ private lemma not_properSpace_puncturedPlane :
   intro hprop
   let p₀ : Y := ⟨WithLp.toLp 2 ![1, 0], by intro h; simpa using congrArg (fun p ↦ p 0) h⟩
   have h_cpct : IsCompact ((Subtype.val : Y → EuclideanSpace ℝ (Fin 2)) '' closedBall p₀ 1) :=
-    (@isCompact_closedBall Y _ hprop p₀ 1).image continuous_subtype_val
+    (@isCompact_closedBall Y _ hprop p₀ 1).image continuous_subtypeVal
   have h_cl : IsClosed ((Subtype.val : Y → EuclideanSpace ℝ (Fin 2)) '' closedBall p₀ 1) :=
     h_cpct.isClosed
   have h0_mem_cl : (0 : EuclideanSpace ℝ (Fin 2)) ∈
@@ -641,7 +643,7 @@ private lemma not_properSpace_puncturedPlane :
     exact (min_le_left _ _).trans_lt (half_lt_self hε)
   rw [h_cl.closure_eq] at h0_mem_cl
   obtain ⟨y, -, hy0⟩ := h0_mem_cl
-  exact y.2 hy0
+  exact y.property hy0
 
 private lemma four_lt_fermatSteinerSum_puncturedPlane
     (A : Fin 4 → {p : EuclideanSpace ℝ (Fin 2) // p ≠ 0})
@@ -655,7 +657,7 @@ private lemma four_lt_fermatSteinerSum_puncturedPlane
   have hxy_ne : x₀ ≠ 0 ∨ x₁ ≠ 0 := by
     by_contra h
     push Not at h
-    apply y.2
+    apply y.property
     ext i
     fin_cases i
     · exact h.1

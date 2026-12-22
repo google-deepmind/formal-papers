@@ -46,6 +46,11 @@ the `η < 1` / `E₀`-rescaling threshold.
   unmarked theorems proved strictly under standard Lean axioms establishing the qualitative
   `η = 0` base case, strict positivity of `‖(-Δ)^s w‖_{(H̃^s(W))*}` for `w ≠ 0`, failure of
   logarithmic stability when `W = ∅`, and witnessing the `η = 1` (`Real.log η = 0`) singularity.
+
+## References
+
+* Giovanni Covi, *Uniqueness for the fractional Calderón problem with quasilocal perturbations*,
+  arXiv:2110.11063 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -444,29 +449,29 @@ theorem norm_dual_le_perturbed_log_stability [Nontrivial E] {s : ℝ}
   have hvDual_le_w : ‖vDual‖ ≤ (1 + M) * ‖w‖ := by
     refine ContinuousLinearMap.opNorm_le_bound vDual
       (mul_nonneg (by linarith) (norm_nonneg w)) fun u ↦ ?_
-    have hvDual_app : vDual u = ∫ x in Ω, v x * u.1.toLp x ∂volume := by
+    have hvDual_app : vDual u = ∫ x in Ω, v x * u.val.toLp x ∂volume := by
       simp only [vDual, ContinuousLinearMap.comp_apply, innerSL_apply_apply,
         toLpCLM_apply, Submodule.coe_subtypeL, Submodule.coe_subtype]
-      exact inner_restrictToDomainLp_eq' v u.1.toLp
-    rw [Real.norm_eq_abs, hvDual_app, ← hw_eq u.1 u.2]
-    have hnorm_u : ‖u.1‖ = ‖u‖ := rfl
-    have hdir_le : |w.fracDirichletForm u.1| ≤ ‖w‖ * ‖u‖ := by
-      have h := ContinuousLinearMap.le_opNorm₂ (fracDirichletFormCLM E s) w u.1
+      exact inner_restrictToDomainLp_eq' v u.val.toLp
+    rw [Real.norm_eq_abs, hvDual_app, ← hw_eq u.val u.property]
+    have hnorm_u : ‖u.val‖ = ‖u‖ := rfl
+    have hdir_le : |w.fracDirichletForm u.val| ≤ ‖w‖ * ‖u‖ := by
+      have h := ContinuousLinearMap.le_opNorm₂ (fracDirichletFormCLM E s) w u.val
       rw [fracDirichletFormCLM_apply, Real.norm_eq_abs, hnorm_u] at h
       exact h.trans (by
         have h1 := mul_le_mul_of_nonneg_right
           (mul_le_mul_of_nonneg_right (norm_fracDirichletFormCLM_le (E := E) s) (norm_nonneg w))
           (norm_nonneg u)
         simpa only [one_mul] using h1)
-    have hpot_le : |∫ x in Ω, (Ψ (restrictToDomainLp Ω w.toLp)) x * u.1.toLp x ∂volume| ≤
+    have hpot_le : |∫ x in Ω, (Ψ (restrictToDomainLp Ω w.toLp)) x * u.val.toLp x ∂volume| ≤
         M * ‖w‖ * ‖u‖ := by
       rw [← inner_restrictToDomainLp_eq']
-      calc |⟪Ψ (restrictToDomainLp Ω w.toLp), restrictToDomainLp Ω u.1.toLp⟫_ℝ|
-          ≤ ‖Ψ (restrictToDomainLp Ω w.toLp)‖ * ‖restrictToDomainLp Ω u.1.toLp‖ :=
+      calc |⟪Ψ (restrictToDomainLp Ω w.toLp), restrictToDomainLp Ω u.val.toLp⟫_ℝ|
+          ≤ ‖Ψ (restrictToDomainLp Ω w.toLp)‖ * ‖restrictToDomainLp Ω u.val.toLp‖ :=
             abs_real_inner_le_norm _ _
-        _ ≤ (M * ‖w‖) * ‖u.1‖ := by
+        _ ≤ (M * ‖w‖) * ‖u.val‖ := by
             refine mul_le_mul ?_
-              ((norm_restrictToDomainLp_le Ω u.1.toLp).trans (norm_toLp_le u.1))
+              ((norm_restrictToDomainLp_le Ω u.val.toLp).trans (norm_toLp_le u.val))
               (norm_nonneg _) (mul_nonneg hM_nn (norm_nonneg w))
             calc ‖Ψ (restrictToDomainLp Ω w.toLp)‖
                 ≤ ‖Ψ‖ * ‖restrictToDomainLp Ω w.toLp‖ := ContinuousLinearMap.le_opNorm _ _
@@ -474,10 +479,10 @@ theorem norm_dual_le_perturbed_log_stability [Nontrivial E] {s : ℝ}
                   ((norm_restrictToDomainLp_le Ω w.toLp).trans (norm_toLp_le w))
                   (norm_nonneg _) hM_nn
         _ = M * ‖w‖ * ‖u‖ := by rw [hnorm_u]
-    calc |w.fracDirichletForm u.1 +
-            ∫ x in Ω, (Ψ (restrictToDomainLp Ω w.toLp)) x * u.1.toLp x ∂volume|
-        ≤ |w.fracDirichletForm u.1| +
-            |∫ x in Ω, (Ψ (restrictToDomainLp Ω w.toLp)) x * u.1.toLp x ∂volume| :=
+    calc |w.fracDirichletForm u.val +
+            ∫ x in Ω, (Ψ (restrictToDomainLp Ω w.toLp)) x * u.val.toLp x ∂volume|
+        ≤ |w.fracDirichletForm u.val| +
+            |∫ x in Ω, (Ψ (restrictToDomainLp Ω w.toLp)) x * u.val.toLp x ∂volume| :=
           abs_add_le _ _
       _ ≤ ‖w‖ * ‖u‖ + M * ‖w‖ * ‖u‖ := add_le_add hdir_le hpot_le
       _ = (1 + M) * ‖w‖ * ‖u‖ := by ring
@@ -647,9 +652,9 @@ theorem not_exists_unperturbed_log_stability_empty [Nontrivial E] {s : ℝ}
       ‖(fracDirichletFormCLM E s w).comp (tildeSubmodule E s (∅ : Set E)).subtypeL‖ = 0 := by
     refine norm_eq_zero.mpr ?_
     ext u
-    have hu_bot : u.1 ∈ (⊥ : Submodule ℝ (RealFracSobolev E s)) :=
-      tildeSubmodule_empty_eq_bot (E := E) s ▸ u.2
-    have hu0 : u.1 = 0 := (Submodule.mem_bot ℝ).mp hu_bot
+    have hu_bot : u.val ∈ (⊥ : Submodule ℝ (RealFracSobolev E s)) :=
+      tildeSubmodule_empty_eq_bot (E := E) s ▸ u.property
+    have hu0 : u.val = 0 := (Submodule.mem_bot ℝ).mp hu_bot
     simp [hu0]
   refine ⟨⟨w, f, hw_mem, hw_ne, hw_eq, hη_zero⟩, ?_⟩
   rintro ⟨ω, hω0, hbound⟩

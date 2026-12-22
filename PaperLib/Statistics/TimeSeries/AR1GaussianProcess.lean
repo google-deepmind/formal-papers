@@ -55,6 +55,11 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
   `ProbabilityTheory.hasLaw_kmsCovSqrt_mul_stdGaussian`: univariate Gaussian law, finite-block
   multivariate Gaussian law with Kac–Murdock–Szegő covariance matrix `Matrix.kmsCovMatrix N λ`,
   and exact pushforward representation via `CFC.sqrt (Matrix.kmsCovMatrix N λ)`.
+
+## References
+
+* Hugo J. Bello, *Granger causality test for heteroskedastic and structural-break time series
+  using generalized least squares*, arXiv:2301.03085 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

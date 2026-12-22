@@ -26,6 +26,11 @@ transposition and gluing/scaling closures, and Walkup's 16 residue classes modul
   `Combinatorics.Grid.Tetromino.majorityBlock`, `Combinatorics.Grid.Tetromino.minorityBlock`:
   the 16 Walkup-admissible residue classes modulo `4`, their translation/transpose invariances,
   and the `3 + 1` decomposition across adjacent `2 × 2` blocks.
+
+## References
+
+* Emily Feller, Robert Hochberg, *T-Tetrominos in Arithmetic Progression*, arXiv:2207.00533
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

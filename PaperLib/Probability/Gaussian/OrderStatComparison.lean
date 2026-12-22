@@ -29,6 +29,12 @@ standard Lean axioms by bivariate normal convolution identities and smooth Gauss
   `ProbabilityTheory.orderStat_gaussian_comparison_le_of_hasGaussianLaw`: quantitative Gaussian
   comparison inequality bounding the difference in joint lower-tail probabilities of order
   statistics in terms of the columnwise covariance differences and bivariate upper-tail decay.
+
+## References
+
+* Zhijun Ning, Zhongquan Tan, *The asymptotic relation between the first crossing point and the
+  last exit time of Gaussian order statistics sequences*, arXiv:2303.01088 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -826,7 +832,7 @@ private lemma integral_partial₂_smoothOrderStat_le {n d r : ℕ} (hr₁ : 1 �
   have hE_pow : E * E ^ (r - 1) =
       Real.exp (-(r : ℝ) * (u i ^ 2 + u j ^ 2) / (2 * (1 + ε ^ 2) * (1 + σ))) := by
     rw [← pow_succ', show r - 1 + 1 = r by omega]
-    dsimp [E]; rw [← Real.exp_nat_mul]; congr 1; ring
+    dsimp [E]; rw [← exp_natCast_mul]; congr 1; ring
   calc ∫ x, partial₂ (smoothOrderStat d r ε u) (i, k) (j, k) (fun a ↦ x a) ∂μ
       ≤ ∫ x, (∑ T₁ ∈ Pset, ∑ T₂ ∈ Pset, term T₁ T₂ x) ∂μ :=
         integral_mono hLHS_int (integrable_finsetSum _ fun _ _ ↦

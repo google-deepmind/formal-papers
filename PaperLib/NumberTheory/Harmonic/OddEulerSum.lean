@@ -36,6 +36,11 @@ first-order numerator weight, following:
 - `Harmonic.oddHarmonicEulerSum_one_two`, `Harmonic.oddEulerSum_one_two`,
   `Harmonic.tsum_oddHarmonic_one_div_odd_pow_two`, `Harmonic.tsum_genHarmonic_one_div_odd_pow_two`,
   `Harmonic.genHarmonicOddEulerSum_one_two`: explicit evaluations at $2m = 2, 4, 6, 8$
+
+## References
+
+* Mümün Can, Levent Kargın, Mehmet Cenkci, Ayhan Dil, *On certain harmonic zeta functions*,
+  arXiv:2403.07123 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

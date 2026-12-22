@@ -53,6 +53,11 @@ non-degenerate witnesses.
   `AddSubgroup.isSimpleAdditivePartialSpreadDF_paleySevenDiffSet`,
   `AddSubgroup.isSimpleRelativeDF_zmod_three_prod`: positive and negative difference-family
   witnesses on `ZMod 7` and `ZMod 3 × ZMod 3`.
+
+## References
+
+* Marco Buratti, Anamari Nakić, *Super-regular Steiner 2-designs*, arXiv:2202.04588 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -395,32 +400,32 @@ theorem IsUniformPartialSpread.natCard_biUnion_diff_singleton [AddGroup G]
   let Hfin : ∀ H ∈ ℋ, Finset G := fun H hH ↦ (hfinH H hH).toFinset
   have hfinU : (⋃ H ∈ ℋ, ((H : Set G) \ {0})).Finite :=
     ℋ.finite_toSet.biUnion fun H hH ↦ (hfinH H hH).sdiff
-  have heq : hfinU.toFinset = ℋ.attach.biUnion fun H ↦ (Hfin H.1 H.2).erase 0 := by
+  have heq : hfinU.toFinset = ℋ.attach.biUnion fun H ↦ (Hfin H.val H.property).erase 0 := by
     ext g
     simp only [Set.Finite.mem_toFinset, Set.mem_iUnion, Set.mem_sdiff, SetLike.mem_coe,
       Set.mem_singleton_iff, exists_prop, Finset.mem_biUnion, Finset.mem_attach,
       Finset.mem_erase, ne_eq, true_and, Subtype.exists, Hfin]
     tauto
-  have hdisj : (ℋ.attach : Set ↥ℋ).PairwiseDisjoint fun H ↦ (Hfin H.1 H.2).erase 0 := by
+  have hdisj : (ℋ.attach : Set ↥ℋ).PairwiseDisjoint fun H ↦ (Hfin H.val H.property).erase 0 := by
     intro H₁ _ H₂ _ hne
     dsimp only [Function.onFun]
     rw [Finset.disjoint_left]
     intro g hg₁ hg₂
     rw [Finset.mem_erase, Set.Finite.mem_toFinset, SetLike.mem_coe] at hg₁ hg₂
     exact hne (Subtype.ext (hℋ.isPartialSpread.eq_of_mem_of_mem_of_ne_zero
-      H₁.2 H₂.2 hg₁.2 hg₂.2 hg₁.1))
+      H₁.property H₂.property hg₁.2 hg₂.2 hg₁.1))
   rw [Nat.card_coe_set_eq, ← hfinU.coe_toFinset, Set.ncard_coe_finset, heq,
     Finset.card_biUnion hdisj]
   calc
-    ∑ H ∈ ℋ.attach, ((Hfin H.1 H.2).erase 0).card
+    ∑ H ∈ ℋ.attach, ((Hfin H.val H.property).erase 0).card
       = ∑ _H ∈ ℋ.attach, (k - 1) := by
           refine Finset.sum_congr rfl fun H _ ↦ ?_
-          have h0 : (0 : G) ∈ Hfin H.1 H.2 :=
-            (Set.Finite.mem_toFinset (hfinH H.1 H.2)).mpr H.1.zero_mem
+          have h0 : (0 : G) ∈ Hfin H.val H.property :=
+            (Set.Finite.mem_toFinset (hfinH H.val H.property)).mpr H.val.zero_mem
           rw [Finset.card_erase_of_mem h0, ← Set.ncard_coe_finset,
-            Set.Finite.coe_toFinset (hfinH H.1 H.2)]
-          change Nat.card H.1 - 1 = k - 1
-          rw [hℋ.natCard_eq H.2]
+            Set.Finite.coe_toFinset (hfinH H.val H.property)]
+          change Nat.card H.val - 1 = k - 1
+          rw [hℋ.natCard_eq H.property]
     _ = s * (k - 1) := by simp [hℋ.card]
 
 /-- When `1 ≤ s`, the set `{g : G | ∃ H ∈ ℋ, g ∈ H}` covered by a uniform partial spread of type
@@ -978,7 +983,7 @@ theorem isAdditivePartialSpreadDF_singleton_bot_iff {ℱ : Multiset (Finset G)} 
   rw [isAdditivePartialSpreadDF_singleton_iff, and_iff_left_iff_imp]
   intro _
   classical
-  exact Finset.sum_eq_zero fun x _ ↦ mem_bot.mp x.2
+  exact Finset.sum_eq_zero fun x _ ↦ mem_bot.mp x.property
 
 /-- Simple `Finset` version of `isAdditivePartialSpreadDF_singleton_bot_iff`. -/
 theorem isSimpleAdditivePartialSpreadDF_singleton_bot_iff {ℱ : Finset (Finset G)} {k l : ℕ} :
@@ -1247,15 +1252,15 @@ theorem isPartialSpread_map_iff {G G' : Type*} [AddGroup G] [AddGroup G'] (e : G
 
 private def subgroupMapEquiv {G G' : Type*} [AddGroup G] [AddGroup G'] (e : G ≃+ G')
     (H : AddSubgroup G) : ↥H ≃ ↥(e.mapAddSubgroup H) where
-  toFun x := ⟨e x.1, by
+  toFun x := ⟨e x.val, by
     rw [AddEquiv.mapAddSubgroup_apply]
-    exact AddSubgroup.mem_map_of_mem _ x.2⟩
-  invFun y := ⟨e.symm y.1, by
+    exact AddSubgroup.mem_map_of_mem _ x.property⟩
+  invFun y := ⟨e.symm y.val, by
     rcases y with ⟨y₀, hy₀⟩
     rw [AddEquiv.mapAddSubgroup_apply] at hy₀
     exact (AddSubgroup.mem_map_equiv (f := e)).mp hy₀⟩
-  left_inv x := Subtype.ext (e.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (e.apply_symm_apply y.1)
+  left_inv x := Subtype.ext (e.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (e.apply_symm_apply y.val)
 
 /-- Transport of `AddSubgroup.IsUniformPartialSpread` along `e : G ≃+ G'`. -/
 theorem isUniformPartialSpread_map_iff {G G' : Type*} [AddGroup G] [AddGroup G'] (e : G ≃+ G')

@@ -2,10 +2,13 @@ module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Analysis.Matrix.PosDef
+public import Mathlib.LinearAlgebra.Matrix.Bilinear
 public import Mathlib.LinearAlgebra.Matrix.Diagonal
 public import Mathlib.LinearAlgebra.Matrix.Trace
+public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import TauCeti.Analysis.Complex.Wirtinger.Basic
 public import TauCeti.Analysis.Matrix.L2OpNorm
+public import TauCeti.Topology.Algebra.Module.Matrix
 
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.FDeriv.Add
@@ -32,9 +35,8 @@ quadratic-trace and regularized resolvent-trace matrix functionals.
   `i ↦ \bar{∂}(↑f)(θ)(e_i)` for `f : (ι → ℂ) → ℝ`.
 * `Matrix.wirtingerGrad`: coordinate Wirtinger gradient
   `i ↦ ∂(↑f)(θ)(e_i)` for `f : (ι → ℂ) → ℝ`.
-* `Matrix.diagonalCLM`, `Matrix.conjTransposeCLM`, `Matrix.traceCLM`, `Matrix.mulLeftCLM`,
-  `Matrix.mulRightCLM`: bounded `ℝ`-linear maps on finite complex matrices under the `ℓ²`
-  operator norm.
+* `Matrix.diagonalCLM`, `Matrix.conjTransposeCLM`, `Matrix.traceCLM`: bounded `ℝ`-linear maps on
+  finite complex matrices under the `ℓ²` operator norm.
 
 ## Main results
 
@@ -62,6 +64,12 @@ quadratic-trace and regularized resolvent-trace matrix functionals.
   `Matrix.exists_conjWirtingerGrad_zero_at_zero_fin_two`,
   `Matrix.exists_conjWirtingerGrad_resolvent_zero_at_zero_fin_two`: concrete `Fin 2`
   factor-ordering sharpness and critical-point witnesses.
+
+## References
+
+* Anastasios Papazafeiropoulos, Pandelis Kourtessis, Dimitra I. Kaklamani, Iakovos S. Venieris,
+  *Channel Estimation for Stacked Intelligent Metasurfaces in Rician Fading Channels*,
+  arXiv:2502.12692 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -447,40 +455,6 @@ theorem _root_.HasFDerivAt.trace {E n : Type*} [NormedAddCommGroup E] [NormedSpa
     HasFDerivAt (fun z ↦ (f z).trace) ((traceCLM n).comp f') x :=
   (hasFDerivAt_trace (f x)).comp x hf
 
-/-- Left multiplication by a fixed complex matrix as a continuous `ℝ`-linear map. -/
-@[expose] def mulLeftCLM {m n k : Type*} [Fintype m] [Fintype n] [Fintype k]
-    [DecidableEq n] [DecidableEq k] (A : Matrix m n ℂ) : Matrix n k ℂ →L[ℝ] Matrix m k ℂ :=
-  LinearMap.mkContinuous
-    { toFun := fun X ↦ A * X
-      map_add' := fun X Y ↦ Matrix.mul_add A X Y
-      map_smul' := fun r X ↦ Matrix.mul_smul A r X }
-    ‖A‖
-    (fun X ↦ Matrix.l2_opNorm_mul A X)
-
-/-- Evaluation of `Matrix.mulLeftCLM`. -/
-@[simp, grind =]
-theorem mulLeftCLM_apply {m n k : Type*} [Fintype m] [Fintype n] [Fintype k]
-    [DecidableEq n] [DecidableEq k] (A : Matrix m n ℂ) (X : Matrix n k ℂ) :
-    mulLeftCLM A X = A * X :=
-  rfl
-
-/-- Right multiplication by a fixed complex matrix as a continuous `ℝ`-linear map. -/
-@[expose] def mulRightCLM {m n k : Type*} [Fintype m] [Fintype n] [Fintype k]
-    [DecidableEq n] [DecidableEq k] (C : Matrix n k ℂ) : Matrix m n ℂ →L[ℝ] Matrix m k ℂ :=
-  LinearMap.mkContinuous
-    { toFun := fun X ↦ X * C
-      map_add' := fun X Y ↦ Matrix.add_mul X Y C
-      map_smul' := fun r X ↦ Matrix.smul_mul r X C }
-    ‖C‖
-    (fun X ↦ (Matrix.l2_opNorm_mul X C).trans_eq (mul_comm _ _))
-
-/-- Evaluation of `Matrix.mulRightCLM`. -/
-@[simp, grind =]
-theorem mulRightCLM_apply {m n k : Type*} [Fintype m] [Fintype n] [Fintype k]
-    [DecidableEq n] [DecidableEq k] (C : Matrix n k ℂ) (X : Matrix m n ℂ) :
-    mulRightCLM C X = X * C :=
-  rfl
-
 /-- Rectangular complex matrix multiplication is a bounded `ℝ`-bilinear map under the `ℓ²`
 operator norm. -/
 theorem isBoundedBilinearMap_matrix_mul {m n k : Type*} [Fintype m] [Fintype n] [Fintype k]
@@ -494,12 +468,16 @@ theorem isBoundedBilinearMap_matrix_mul {m n k : Type*} [Fintype m] [Fintype n] 
 
 /-- Real Fréchet derivative of a product of two real-differentiable matrix-valued maps. -/
 theorem _root_.HasFDerivAt.matrix_mul {E m n k : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [Fintype m] [Fintype n] [Fintype k] [DecidableEq n] [DecidableEq k]
+    [Finite m] [Fintype n] [Finite k]
     {f : E → Matrix m n ℂ} {g : E → Matrix n k ℂ}
     {f' : E →L[ℝ] Matrix m n ℂ} {g' : E →L[ℝ] Matrix n k ℂ} {x : E}
     (hf : HasFDerivAt f f' x) (hg : HasFDerivAt g g' x) :
     HasFDerivAt (fun z ↦ f z * g z)
-      ((mulLeftCLM (f x)).comp g' + (mulRightCLM (g x)).comp f') x := by
+      ((mulLeftLinearMap k ℝ (f x)).toContinuousLinearMap.comp g' +
+        (mulRightLinearMap m ℝ (g x)).toContinuousLinearMap.comp f') x := by
+  have := Fintype.ofFinite m
+  have := Fintype.ofFinite k
+  classical
   refine ((isBoundedBilinearMap_matrix_mul.hasFDerivAt (f x, g x)).comp x
     (hf.prodMk hg)).congr_fderiv ?_
   ext h
@@ -533,15 +511,16 @@ theorem hasFDerivAt_hermitian_quad_form {E m k : Type*} [NormedAddCommGroup E] [
     {B : E → Matrix m k ℂ} {B' : E →L[ℝ] Matrix m k ℂ} {θ : E}
     (hB : HasFDerivAt B B' θ) (R : Matrix m m ℂ) :
     HasFDerivAt (fun z ↦ (B z)ᴴ * R * B z)
-      ((mulRightCLM (R * B θ)).comp ((conjTransposeCLM m k).comp B') +
-        (mulLeftCLM ((B θ)ᴴ * R)).comp B') θ := by
+      ((mulRightLinearMap k ℝ (R * B θ)).toContinuousLinearMap.comp
+          ((conjTransposeCLM m k).comp B') +
+        (mulLeftLinearMap k ℝ ((B θ)ᴴ * R)).toContinuousLinearMap.comp B') θ := by
   have h1 : HasFDerivAt (fun z ↦ (B z)ᴴ * R)
-      ((mulRightCLM R).comp ((conjTransposeCLM m k).comp B')) θ :=
-    (mulRightCLM R).hasFDerivAt.comp θ hB.conjTranspose
+      ((mulRightLinearMap k ℝ R).toContinuousLinearMap.comp ((conjTransposeCLM m k).comp B')) θ :=
+    (mulRightLinearMap k ℝ R).toContinuousLinearMap.hasFDerivAt.comp θ hB.conjTranspose
   refine (h1.matrix_mul hB).congr_fderiv ?_
   ext h
-  simp only [add_apply, ContinuousLinearMap.comp_apply,
-    mulRightCLM_apply, mulLeftCLM_apply, conjTransposeCLM_apply, Matrix.mul_assoc]
+  simp only [add_apply, ContinuousLinearMap.comp_apply, LinearMap.coe_toContinuousLinearMap',
+    mulRightLinearMap_apply, mulLeftLinearMap_apply, conjTransposeCLM_apply, Matrix.mul_assoc]
   exact add_comm _ _
 
 end MatrixFDeriv
@@ -560,15 +539,16 @@ private theorem trace_diagonal_mul {ι : Type*} [Fintype ι] [DecidableEq ι] (d
   · intro hj
     exact (hj (Finset.mem_univ j)).elim
 
-private theorem hasFDerivAt_affine_diagonal_mul {m ι k : Type*} [Fintype m] [Fintype ι]
-    [Fintype k] [DecidableEq ι] [DecidableEq k]
+private theorem hasFDerivAt_affine_diagonal_mul {m ι k : Type*} [Finite m] [Fintype ι]
+    [Finite k] [DecidableEq ι]
     (A : Matrix m ι ℂ) (C : Matrix ι k ℂ) (θ : ι → ℂ) :
     HasFDerivAt (fun z : ι → ℂ ↦ A * Matrix.diagonal z * C)
-      ((mulRightCLM C).comp ((mulLeftCLM A).comp (diagonalCLM ι))) θ := by
+      ((mulRightLinearMap m ℝ C).toContinuousLinearMap.comp
+        ((mulLeftLinearMap ι ℝ A).toContinuousLinearMap.comp (diagonalCLM ι))) θ := by
   have h1 : HasFDerivAt (fun z : ι → ℂ ↦ A * Matrix.diagonal z)
-      ((mulLeftCLM A).comp (diagonalCLM ι)) θ :=
-    (mulLeftCLM A).hasFDerivAt.comp θ (hasFDerivAt_diagonal θ)
-  exact (mulRightCLM C).hasFDerivAt.comp θ h1
+      ((mulLeftLinearMap ι ℝ A).toContinuousLinearMap.comp (diagonalCLM ι)) θ :=
+    (mulLeftLinearMap ι ℝ A).toContinuousLinearMap.hasFDerivAt.comp θ (hasFDerivAt_diagonal θ)
+  exact (mulRightLinearMap m ℝ C).toContinuousLinearMap.hasFDerivAt.comp θ h1
 
 private theorem conjWirtingerGrad_re_trace_weighted_hermitian_quad
     {m n ι k : Type*} [Fintype m] [Fintype n] [Fintype ι] [Fintype k] [DecidableEq ι]
@@ -649,13 +629,16 @@ theorem hasFDerivAt_re_trace_hermitian_quad {m n ι k : Type*} [Fintype m] [Fint
       (fun z : ι → ℂ ↦ ((Wᴴ * (A * Matrix.diagonal z * C)ᴴ * R *
         (A * Matrix.diagonal z * C) * W).trace).re)
       (Complex.reCLM.comp ((traceCLM k).comp
-        ((mulRightCLM (R * (A * Matrix.diagonal θ * C * W))).comp
+        ((mulRightLinearMap k ℝ (R * (A * Matrix.diagonal θ * C * W))).toContinuousLinearMap.comp
           ((conjTransposeCLM m k).comp
-            ((mulRightCLM (C * W)).comp ((mulLeftCLM A).comp (diagonalCLM ι)))) +
-          (mulLeftCLM ((A * Matrix.diagonal θ * C * W)ᴴ * R)).comp
-            ((mulRightCLM (C * W)).comp ((mulLeftCLM A).comp (diagonalCLM ι)))))) θ := by
+            ((mulRightLinearMap m ℝ (C * W)).toContinuousLinearMap.comp
+              ((mulLeftLinearMap ι ℝ A).toContinuousLinearMap.comp (diagonalCLM ι)))) +
+          (mulLeftLinearMap k ℝ ((A * Matrix.diagonal θ * C * W)ᴴ * R)).toContinuousLinearMap.comp
+            ((mulRightLinearMap m ℝ (C * W)).toContinuousLinearMap.comp
+              ((mulLeftLinearMap ι ℝ A).toContinuousLinearMap.comp (diagonalCLM ι)))))) θ := by
   have hB : HasFDerivAt (fun z : ι → ℂ ↦ A * Matrix.diagonal z * C * W)
-      ((mulRightCLM (C * W)).comp ((mulLeftCLM A).comp (diagonalCLM ι))) θ := by
+      ((mulRightLinearMap m ℝ (C * W)).toContinuousLinearMap.comp
+        ((mulLeftLinearMap ι ℝ A).toContinuousLinearMap.comp (diagonalCLM ι))) θ := by
     simpa only [Matrix.mul_assoc] using hasFDerivAt_affine_diagonal_mul A (C * W) θ
   have hquad := hasFDerivAt_hermitian_quad_form hB R
   have hfun : (fun z : ι → ℂ ↦ ((Wᴴ * (A * Matrix.diagonal z * C)ᴴ * R *
@@ -752,17 +735,20 @@ theorem hasFDerivAt_re_trace_quad_inv_quad {m n ι k : Type*} [Fintype m] [Finty
     let Ψ : (ι → ℂ) → Matrix k k ℂ := fun z ↦ Wᴴ * (G z)ᴴ * R * G z * W
     let Q : (ι → ℂ) → Matrix k k ℂ := fun z ↦ (q • Ψ z + c • (1 : Matrix k k ℂ))⁻¹
     let B' : (ι → ℂ) →L[ℝ] Matrix m k ℂ :=
-      (mulRightCLM (C * W)).comp ((mulLeftCLM A).comp (diagonalCLM ι))
+      (mulRightLinearMap m ℝ (C * W)).toContinuousLinearMap.comp
+        ((mulLeftLinearMap ι ℝ A).toContinuousLinearMap.comp (diagonalCLM ι))
     let Ψ' : (ι → ℂ) →L[ℝ] Matrix k k ℂ :=
-      (mulRightCLM (R * (G θ * W))).comp ((conjTransposeCLM m k).comp B') +
-        (mulLeftCLM ((G θ * W)ᴴ * R)).comp B'
+      (mulRightLinearMap k ℝ (R * (G θ * W))).toContinuousLinearMap.comp
+          ((conjTransposeCLM m k).comp B') +
+        (mulLeftLinearMap k ℝ ((G θ * W)ᴴ * R)).toContinuousLinearMap.comp B'
     let Q' : (ι → ℂ) →L[ℝ] Matrix k k ℂ :=
       (-ContinuousLinearMap.mulLeftRight ℝ (Matrix k k ℂ) (Q θ) (Q θ)).comp (q • Ψ')
     HasFDerivAt (fun z : ι → ℂ ↦ ((Ψ z * Q z * Ψ z).trace).re)
       (Complex.reCLM.comp ((traceCLM k).comp
-        ((mulLeftCLM (Ψ θ * Q θ)).comp Ψ' +
-          (mulRightCLM (Ψ θ)).comp
-            ((mulLeftCLM (Ψ θ)).comp Q' + (mulRightCLM (Q θ)).comp Ψ')))) θ := by
+        ((mulLeftLinearMap k ℝ (Ψ θ * Q θ)).toContinuousLinearMap.comp Ψ' +
+          (mulRightLinearMap k ℝ (Ψ θ)).toContinuousLinearMap.comp
+            ((mulLeftLinearMap k ℝ (Ψ θ)).toContinuousLinearMap.comp Q' +
+              (mulRightLinearMap k ℝ (Q θ)).toContinuousLinearMap.comp Ψ')))) θ := by
   intro G Ψ Q B' Ψ' Q'
   have hB : HasFDerivAt (fun z : ι → ℂ ↦ G z * W) B' θ := by
     simpa only [G, B', Matrix.mul_assoc] using hasFDerivAt_affine_diagonal_mul A (C * W) θ
@@ -777,11 +763,14 @@ theorem hasFDerivAt_re_trace_quad_inv_quad {m n ι k : Type*} [Fintype m] [Finty
   have hQ : HasFDerivAt Q Q' θ :=
     hM.matrix_inv (isUnit_smul_quad_add_smul_one hR hq hc θ)
   have hΨQ : HasFDerivAt (fun z : ι → ℂ ↦ Ψ z * Q z)
-      ((mulLeftCLM (Ψ θ)).comp Q' + (mulRightCLM (Q θ)).comp Ψ') θ :=
+      ((mulLeftLinearMap k ℝ (Ψ θ)).toContinuousLinearMap.comp Q' +
+        (mulRightLinearMap k ℝ (Q θ)).toContinuousLinearMap.comp Ψ') θ :=
     hΨ.matrix_mul hQ
   have hΨQΨ : HasFDerivAt (fun z : ι → ℂ ↦ Ψ z * Q z * Ψ z)
-      ((mulLeftCLM (Ψ θ * Q θ)).comp Ψ' +
-        (mulRightCLM (Ψ θ)).comp ((mulLeftCLM (Ψ θ)).comp Q' + (mulRightCLM (Q θ)).comp Ψ')) θ :=
+      ((mulLeftLinearMap k ℝ (Ψ θ * Q θ)).toContinuousLinearMap.comp Ψ' +
+        (mulRightLinearMap k ℝ (Ψ θ)).toContinuousLinearMap.comp
+          ((mulLeftLinearMap k ℝ (Ψ θ)).toContinuousLinearMap.comp Q' +
+            (mulRightLinearMap k ℝ (Q θ)).toContinuousLinearMap.comp Ψ')) θ :=
     hΨQ.matrix_mul hΨ
   exact Complex.reCLM.hasFDerivAt.comp θ hΨQΨ.trace
 
@@ -832,97 +821,51 @@ theorem conjWirtingerGrad_re_trace_quad_inv_quad {m n ι k : Type*} [Fintype m] 
       Matrix.conjTranspose_mul, hQ_herm.eq, hΨ_herm.eq, Matrix.mul_assoc]
     abel
   have hfd := hasFDerivAt_re_trace_quad_inv_quad (A := A) (C := C) (W := W) hR hq hc θ
-  have hL_eq : ∀ H : ι → ℂ,
-      (Complex.reCLM.comp ((traceCLM k).comp
-        ((mulLeftCLM (Ψ θ * Q θ)).comp
-            ((mulRightCLM (R * (A * Matrix.diagonal θ * C * W))).comp
-              ((conjTransposeCLM m k).comp
-                ((mulRightCLM (C * W)).comp ((mulLeftCLM A).comp (diagonalCLM ι)))) +
-              (mulLeftCLM ((A * Matrix.diagonal θ * C * W)ᴴ * R)).comp
-                ((mulRightCLM (C * W)).comp ((mulLeftCLM A).comp (diagonalCLM ι)))) +
-          (mulRightCLM (Ψ θ)).comp
-            ((mulLeftCLM (Ψ θ)).comp
-                ((-ContinuousLinearMap.mulLeftRight ℝ (Matrix k k ℂ) (Q θ) (Q θ)).comp
-                  (q • ((mulRightCLM (R * (A * Matrix.diagonal θ * C * W))).comp
-                    ((conjTransposeCLM m k).comp
-                      ((mulRightCLM (C * W)).comp ((mulLeftCLM A).comp (diagonalCLM ι)))) +
-                    (mulLeftCLM ((A * Matrix.diagonal θ * C * W)ᴴ * R)).comp
-                      ((mulRightCLM (C * W)).comp ((mulLeftCLM A).comp (diagonalCLM ι)))))) +
-              (mulRightCLM (Q θ)).comp
-                ((mulRightCLM (R * (A * Matrix.diagonal θ * C * W))).comp
-                  ((conjTransposeCLM m k).comp
-                    ((mulRightCLM (C * W)).comp ((mulLeftCLM A).comp (diagonalCLM ι)))) +
-                  (mulLeftCLM ((A * Matrix.diagonal θ * C * W)ᴴ * R)).comp
-                    ((mulRightCLM (C * W)).comp ((mulLeftCLM A).comp (diagonalCLM ι)))))))) H =
-        ((K * (((A * Matrix.diagonal H * C * W)ᴴ * R * (A * Matrix.diagonal θ * C * W)) +
-          ((A * Matrix.diagonal θ * C * W)ᴴ * R * (A * Matrix.diagonal H * C * W)))).trace).re := by
-    intro H
-    let dΨ : Matrix k k ℂ :=
-      (A * Matrix.diagonal H * C * W)ᴴ * R * (A * Matrix.diagonal θ * C * W) +
-        (A * Matrix.diagonal θ * C * W)ᴴ * R * (A * Matrix.diagonal H * C * W)
-    have ht1 : (Ψ θ * Q θ * dΨ).trace = ((Ψ θ * Q θ) * dΨ).trace := rfl
-    have ht2 : (Ψ θ * (-(Q θ * (q • dΨ) * Q θ)) * Ψ θ).trace =
-        -((q : ℂ) • (Q θ * Ψ θ * Ψ θ * Q θ) * dΨ).trace := by
-      have hsm : Ψ θ * (-(Q θ * (q • dΨ) * Q θ)) * Ψ θ =
-          -((q : ℂ) • (Ψ θ * Q θ * dΨ * Q θ * Ψ θ)) := by
-        rw [RCLike.real_smul_eq_coe_smul (K := ℂ)]
-        simp only [Matrix.mul_neg, Matrix.neg_mul, mul_smul_comm, smul_mul_assoc,
-          Matrix.mul_assoc]
-        ext i j
-        simp
-      rw [hsm, Matrix.trace_neg, Matrix.trace_smul]
-      congr 1
-      have hcyc : (Ψ θ * Q θ * dΨ * Q θ * Ψ θ).trace =
-          ((Q θ * Ψ θ * Ψ θ * Q θ) * dΨ).trace := by
-        calc (Ψ θ * Q θ * dΨ * Q θ * Ψ θ).trace
-            = ((Ψ θ * Q θ * dΨ) * (Q θ * Ψ θ)).trace := by simp only [Matrix.mul_assoc]
-          _ = ((Q θ * Ψ θ) * (Ψ θ * Q θ * dΨ)).trace := Matrix.trace_mul_comm _ _
-          _ = ((Q θ * Ψ θ * Ψ θ * Q θ) * dΨ).trace := by simp only [Matrix.mul_assoc]
-      rw [hcyc, smul_mul_assoc, Matrix.trace_smul]
-    have ht3 : (dΨ * Q θ * Ψ θ).trace = ((Q θ * Ψ θ) * dΨ).trace := by
-      rw [Matrix.mul_assoc, Matrix.trace_mul_comm]
-    have heval :
-        (Complex.reCLM.comp ((traceCLM k).comp
-          ((mulLeftCLM (Ψ θ * Q θ)).comp
-              ((mulRightCLM (R * (A * Matrix.diagonal θ * C * W))).comp
-                ((conjTransposeCLM m k).comp
-                  ((mulRightCLM (C * W)).comp ((mulLeftCLM A).comp (diagonalCLM ι)))) +
-                (mulLeftCLM ((A * Matrix.diagonal θ * C * W)ᴴ * R)).comp
-                  ((mulRightCLM (C * W)).comp ((mulLeftCLM A).comp (diagonalCLM ι)))) +
-            (mulRightCLM (Ψ θ)).comp
-              ((mulLeftCLM (Ψ θ)).comp
-                  ((-ContinuousLinearMap.mulLeftRight ℝ (Matrix k k ℂ) (Q θ) (Q θ)).comp
-                    (q • ((mulRightCLM (R * (A * Matrix.diagonal θ * C * W))).comp
-                      ((conjTransposeCLM m k).comp
-                        ((mulRightCLM (C * W)).comp ((mulLeftCLM A).comp (diagonalCLM ι)))) +
-                      (mulLeftCLM ((A * Matrix.diagonal θ * C * W)ᴴ * R)).comp
-                        ((mulRightCLM (C * W)).comp ((mulLeftCLM A).comp (diagonalCLM ι)))))) +
-                (mulRightCLM (Q θ)).comp
-                  ((mulRightCLM (R * (A * Matrix.diagonal θ * C * W))).comp
-                    ((conjTransposeCLM m k).comp
-                      ((mulRightCLM (C * W)).comp ((mulLeftCLM A).comp (diagonalCLM ι)))) +
-                    (mulLeftCLM ((A * Matrix.diagonal θ * C * W)ᴴ * R)).comp
-                      ((mulRightCLM (C * W)).comp ((mulLeftCLM A).comp (diagonalCLM ι)))))))) H =
-          ((Ψ θ * Q θ * dΨ + Ψ θ * (-(Q θ * (q • dΨ) * Q θ)) * Ψ θ +
-            dΨ * Q θ * Ψ θ).trace).re := by
-      simp only [dΨ, ContinuousLinearMap.comp_apply, add_apply, mulLeftCLM_apply,
-        mulRightCLM_apply, neg_apply, ContinuousLinearMap.mulLeftRight_apply,
-        smul_apply, conjTransposeCLM_apply, diagonalCLM_apply, Complex.reCLM_apply,
-        traceCLM_apply, smul_add, Matrix.mul_add, Matrix.add_mul, Matrix.mul_neg,
-        Matrix.neg_mul, Matrix.trace_add, Matrix.trace_neg, Complex.add_re,
-        Complex.neg_re, Matrix.mul_assoc]
-      ring
-    rw [heval]
-    congr 1
-    rw [Matrix.trace_add, Matrix.trace_add, ht1, ht2, ht3]
-    have hK_mul : K * dΨ =
-        (Q θ * Ψ θ) * dΨ - ((q : ℂ) • (Q θ * Ψ θ * Ψ θ * Q θ)) * dΨ +
-          (Ψ θ * Q θ) * dΨ := by
-      simp only [K, Matrix.add_mul, Matrix.sub_mul]
-    rw [hK_mul, Matrix.trace_add, Matrix.trace_sub]
-    abel
-  rw [conjWirtingerGrad_re_trace_weighted_hermitian_quad (A := A) (C := C) (W := W)
-    hR.isHermitian hK_herm hfd hL_eq]
+  have hgrad := conjWirtingerGrad_re_trace_weighted_hermitian_quad (A := A) (C := C) (W := W)
+    hR.isHermitian hK_herm hfd (fun H ↦ by
+      let dΨ : Matrix k k ℂ :=
+        (A * Matrix.diagonal H * C * W)ᴴ * R * (A * Matrix.diagonal θ * C * W) +
+          (A * Matrix.diagonal θ * C * W)ᴴ * R * (A * Matrix.diagonal H * C * W)
+      have ht1 : (Ψ θ * Q θ * dΨ).trace = ((Ψ θ * Q θ) * dΨ).trace := rfl
+      have ht2 : (Ψ θ * (-(Q θ * (q • dΨ) * Q θ)) * Ψ θ).trace =
+          -((q : ℂ) • (Q θ * Ψ θ * Ψ θ * Q θ) * dΨ).trace := by
+        have hsm : Ψ θ * (-(Q θ * (q • dΨ) * Q θ)) * Ψ θ =
+            -((q : ℂ) • (Ψ θ * Q θ * dΨ * Q θ * Ψ θ)) := by
+          rw [RCLike.real_smul_eq_coe_smul (K := ℂ)]
+          simp only [Matrix.mul_neg, Matrix.neg_mul, mul_smul_comm, smul_mul_assoc,
+            Matrix.mul_assoc]
+          ext i j
+          simp
+        rw [hsm, Matrix.trace_neg, Matrix.trace_smul]
+        congr 1
+        have hcyc : (Ψ θ * Q θ * dΨ * Q θ * Ψ θ).trace =
+            ((Q θ * Ψ θ * Ψ θ * Q θ) * dΨ).trace := by
+          calc (Ψ θ * Q θ * dΨ * Q θ * Ψ θ).trace
+              = ((Ψ θ * Q θ * dΨ) * (Q θ * Ψ θ)).trace := by simp only [Matrix.mul_assoc]
+            _ = ((Q θ * Ψ θ) * (Ψ θ * Q θ * dΨ)).trace := Matrix.trace_mul_comm _ _
+            _ = ((Q θ * Ψ θ * Ψ θ * Q θ) * dΨ).trace := by simp only [Matrix.mul_assoc]
+        rw [hcyc, smul_mul_assoc, Matrix.trace_smul]
+      have ht3 : (dΨ * Q θ * Ψ θ).trace = ((Q θ * Ψ θ) * dΨ).trace := by
+        rw [Matrix.mul_assoc, Matrix.trace_mul_comm]
+      trans ((Ψ θ * Q θ * dΨ + Ψ θ * (-(Q θ * (q • dΨ) * Q θ)) * Ψ θ +
+          dΨ * Q θ * Ψ θ).trace).re
+      · simp only [dΨ, G, Ψ, Q, ContinuousLinearMap.comp_apply, add_apply,
+          LinearMap.coe_toContinuousLinearMap', mulLeftLinearMap_apply,
+          mulRightLinearMap_apply, neg_apply, ContinuousLinearMap.mulLeftRight_apply,
+          smul_apply, conjTransposeCLM_apply, diagonalCLM_apply, Complex.reCLM_apply,
+          traceCLM_apply, smul_add, Matrix.mul_add, Matrix.add_mul, Matrix.mul_neg,
+          Matrix.neg_mul, Matrix.trace_add, Matrix.trace_neg, Complex.add_re,
+          Complex.neg_re, Matrix.mul_assoc]
+        ring
+      · congr 1
+        rw [Matrix.trace_add, Matrix.trace_add, ht1, ht2, ht3]
+        have hK_mul : K * dΨ =
+            (Q θ * Ψ θ) * dΨ - ((q : ℂ) • (Q θ * Ψ θ * Ψ θ * Q θ)) * dΨ +
+              (Ψ θ * Q θ) * dΨ := by
+          simp only [K, Matrix.add_mul, Matrix.sub_mul]
+        rw [hK_mul, Matrix.trace_add, Matrix.trace_sub]
+        abel)
+  rw [hgrad]
   change Matrix.diag (Aᴴ * R * G θ * W * K * Wᴴ * Cᴴ) = _
   simp only [K, Matrix.mul_add, Matrix.mul_sub, Matrix.add_mul, Matrix.sub_mul,
     Matrix.mul_smul, Matrix.smul_mul, Matrix.diag_add, Matrix.diag_sub, Matrix.diag_smul,

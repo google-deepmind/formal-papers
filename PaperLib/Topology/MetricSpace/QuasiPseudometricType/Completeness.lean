@@ -85,6 +85,8 @@ ball-topology separation and completeness transfer for quasi-pseudometric type s
   `ISBN:978-0-8247-1839-8`.
 - W. Kirk and N. Shahzad, *Fixed Point Theory in Distance Spaces*, Springer International
   Publishing, 2014, `doi:10.1007/978-3-319-10927-5`, `ISBN:978-3-319-10926-8`.
+* Yaé Ulrich Gaba, *$(C_\alpha,C_\beta)$-admissible functions in quasi-pseudometric type
+  spaces*, arXiv:1505.04050 (2015) (source licensed under CC BY 3.0).
 -/
 
 public section

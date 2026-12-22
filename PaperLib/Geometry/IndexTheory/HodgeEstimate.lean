@@ -52,12 +52,12 @@ variable {m : ℕ}
 
 theorem tsupport_tangentFormCoord_subset {k : ℕ} (α : SmoothForm (𝓡 m) (Euc m) ℝ k)
     (I : MultiIdx m k) :
-    tsupport (fun x ↦ tangentFormCoord (α.1 x) I) ⊆
-      _root_.tsupport (α := Euc m [⋀^Fin k]→L[ℝ] ℝ) α.1 :=
+    tsupport (fun x ↦ tangentFormCoord (α.val x) I) ⊆
+      _root_.tsupport (α := Euc m [⋀^Fin k]→L[ℝ] ℝ) α.val :=
   closure_minimal
     (fun x hx ↦ subset_closure fun h0 ↦ hx (by
-      change tangentFormCoord (α.1 x) I = 0
-      have h0' : α.1 x = 0 := h0
+      change tangentFormCoord (α.val x) I = 0
+      have h0' : α.val x = 0 := h0
       rw [h0', tangentFormCoord_zero]))
     (isClosed_tsupport _)
 
@@ -97,21 +97,21 @@ theorem integralTopForm_smul_riemannianVolumeForm_eq_integral
   refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
   change (f x • riemannianVolumeForm (stdOrientation m) x)
       (fun i ↦ toTang x (stdBasis m i)) = f x * gVolDensity x
-  rw [ContinuousAlternatingMap.smul_apply, smul_eq_mul, riemannianVolumeForm_stdBasis]
+  rw [smul_apply, smul_eq_mul, riemannianVolumeForm_stdBasis]
 
 /-- Weighted coordinate formula for the `L²` inner product of two smooth `k`-forms on `(Euc m, g)`.
 -/
 theorem integralTopForm_inner_eq_integral_formWeight {k : ℕ}
     (α β : SmoothForm (𝓡 m) (Euc m) ℝ k)
     (hsupp : HasCompactSupport (fun x ↦
-      alternatingFormInner (TangentSpace (𝓡 m) x) k (α.1 x) (β.1 x))) :
+      alternatingFormInner (TangentSpace (𝓡 m) x) k (α.val x) (β.val x))) :
     integralTopForm (stdOrientation m)
-      (fun x ↦ alternatingFormInner (TangentSpace (𝓡 m) x) k (α.1 x) (β.1 x) •
+      (fun x ↦ alternatingFormInner (TangentSpace (𝓡 m) x) k (α.val x) (β.val x) •
         riemannianVolumeForm (stdOrientation m) x) =
     ∫ x : Euc m, ∑ I : MultiIdx m k, ∑ J : MultiIdx m k,
-      formWeight k x I J * tangentFormCoord (α.1 x) I * tangentFormCoord (β.1 x) J := by
+      formWeight k x I J * tangentFormCoord (α.val x) I * tangentFormCoord (β.val x) J := by
   have hcont : Continuous (fun x ↦
-      alternatingFormInner (TangentSpace (𝓡 m) x) k (α.1 x) (β.1 x)) :=
+      alternatingFormInner (TangentSpace (𝓡 m) x) k (α.val x) (β.val x)) :=
     (α.isSmoothForm.contMDiff_alternatingFormInner β.isSmoothForm).continuous
   rw [integralTopForm_smul_riemannianVolumeForm_eq_integral hcont hsupp]
   refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
@@ -125,24 +125,24 @@ theorem integralTopForm_inner_eq_integral_formWeight {k : ℕ}
 
 omit [IsContMDiffRiemannianBundle (𝓡 m) ∞ (Euc m) (TangentSpace (M := Euc m) (𝓡 m))] in
 theorem hasCompactSupport_inner_left {k : ℕ} (α β : SmoothForm (𝓡 m) (Euc m) ℝ k)
-    (hsupp : IsCompact (_root_.tsupport (α := Euc m [⋀^Fin k]→L[ℝ] ℝ) α.1)) :
+    (hsupp : IsCompact (_root_.tsupport (α := Euc m [⋀^Fin k]→L[ℝ] ℝ) α.val)) :
     HasCompactSupport (fun x ↦
-      alternatingFormInner (TangentSpace (𝓡 m) x) k (α.1 x) (β.1 x)) :=
+      alternatingFormInner (TangentSpace (𝓡 m) x) k (α.val x) (β.val x)) :=
   HasCompactSupport.of_support_subset_isCompact hsupp
     (fun x hx ↦ subset_closure fun h0 ↦ hx (by
       dsimp only
-      have h0' : α.1 x = 0 := h0
+      have h0' : α.val x = 0 := h0
       rw [h0', map_zero, LinearMap.zero_apply]))
 
 omit [IsContMDiffRiemannianBundle (𝓡 m) ∞ (Euc m) (TangentSpace (M := Euc m) (𝓡 m))] in
 theorem hasCompactSupport_inner_right {k : ℕ} (α β : SmoothForm (𝓡 m) (Euc m) ℝ k)
-    (hsupp : IsCompact (_root_.tsupport (α := Euc m [⋀^Fin k]→L[ℝ] ℝ) β.1)) :
+    (hsupp : IsCompact (_root_.tsupport (α := Euc m [⋀^Fin k]→L[ℝ] ℝ) β.val)) :
     HasCompactSupport (fun x ↦
-      alternatingFormInner (TangentSpace (𝓡 m) x) k (α.1 x) (β.1 x)) :=
+      alternatingFormInner (TangentSpace (𝓡 m) x) k (α.val x) (β.val x)) :=
   HasCompactSupport.of_support_subset_isCompact hsupp
     (fun x hx ↦ subset_closure fun h0 ↦ hx (by
       dsimp only
-      have h0' : β.1 x = 0 := h0
+      have h0' : β.val x = 0 := h0
       rw [h0', map_zero]))
 
 end IntegralIdentities
@@ -507,26 +507,26 @@ private theorem continuous_gardingZcoeff {k l : ℕ} (hkl : k + l = m)
 
 private theorem garding_lhs_eq (hm : 0 < m) {k l : ℕ} (hkl : k + l = m)
     (α : SmoothForm (𝓡 m) (Euc m) ℝ k)
-    (hu_supp : ∀ I : MultiIdx m k, HasCompactSupport (fun x ↦ tangentFormCoord (α.1 x) I)) :
+    (hu_supp : ∀ I : MultiIdx m k, HasCompactSupport (fun x ↦ tangentFormCoord (α.val x) I)) :
     ∫ x : Euc m, ∑ I : MultiIdx m k, ∑ J : MultiIdx m k,
       formWeight k x I J *
-        tangentFormCoord ((SmoothForm.hodgeLaplacian (stdOrientation m) hkl α).1 x) I *
-          tangentFormCoord (α.1 x) J =
+        tangentFormCoord ((SmoothForm.hodgeLaplacian (stdOrientation m) hkl α).val x) I *
+          tangentFormCoord (α.val x) J =
     ∫ x : Euc m,
       ((∑ I : MultiIdx m k, ∑ J : MultiIdx m k, ∑ p : Fin m, ∑ q : Fin m,
           formWeight k x I J * gInv x p q *
-            fderiv ℝ (fun z ↦ tangentFormCoord (α.1 z) I) x (stdBasis m p) *
-            fderiv ℝ (fun z ↦ tangentFormCoord (α.1 z) J) x (stdBasis m q)) +
+            fderiv ℝ (fun z ↦ tangentFormCoord (α.val z) I) x (stdBasis m p) *
+            fderiv ℝ (fun z ↦ tangentFormCoord (α.val z) J) x (stdBasis m q)) +
        (∑ I : MultiIdx m k, ∑ J : MultiIdx m k, ∑ q : Fin m,
           gardingLcoeff hkl I J q x *
-            fderiv ℝ (fun z ↦ tangentFormCoord (α.1 z) I) x (stdBasis m q) *
-            tangentFormCoord (α.1 x) J) +
+            fderiv ℝ (fun z ↦ tangentFormCoord (α.val z) I) x (stdBasis m q) *
+            tangentFormCoord (α.val x) J) +
        (∑ I : MultiIdx m k, ∑ J : MultiIdx m k,
           gardingZcoeff hkl I J x *
-            tangentFormCoord (α.1 x) I * tangentFormCoord (α.1 x) J)) := by
-  have hu_smooth (I : MultiIdx m k) : ContDiff ℝ ∞ (fun x ↦ tangentFormCoord (α.1 x) I) :=
+            tangentFormCoord (α.val x) I * tangentFormCoord (α.val x) J)) := by
+  have hu_smooth (I : MultiIdx m k) : ContDiff ℝ ∞ (fun x ↦ tangentFormCoord (α.val x) I) :=
     contDiff_tangentFormCoord α I
-  let u (I : MultiIdx m k) (x : Euc m) : ℝ := tangentFormCoord (α.1 x) I
+  let u (I : MultiIdx m k) (x : Euc m) : ℝ := tangentFormCoord (α.val x) I
   let du (I : MultiIdx m k) (p : Fin m) (x : Euc m) : ℝ :=
     fderiv ℝ (u I) x (stdBasis m p)
   have hdu_smooth (I : MultiIdx m k) (p : Fin m) : ContDiff ℝ ∞ (du I p) :=
@@ -565,7 +565,7 @@ private theorem garding_lhs_eq (hm : 0 < m) {k l : ℕ} (hkl : k + l = m)
   have hsplit (x : Euc m) :
       ∑ I : MultiIdx m k, ∑ J : MultiIdx m k,
         formWeight k x I J *
-          tangentFormCoord ((SmoothForm.hodgeLaplacian (stdOrientation m) hkl α).1 x) I * u J x =
+          tangentFormCoord ((SmoothForm.hodgeLaplacian (stdOrientation m) hkl α).val x) I * u J x =
       (∑ I : MultiIdx m k,
         -(∑ p : Fin m, ∑ q : Fin m,
           fderiv ℝ (fun y ↦ gInv y p q * du I q y) x (stdBasis m p)) * w I x) +
@@ -755,15 +755,15 @@ of every smooth `k`-form supported in `K`. -/
 theorem garding_compactSupport (hm : 0 < m) {k l : ℕ} (hkl : k + l = m)
     {K : Set (Euc m)} (hK : IsCompact K) :
     ∃ c > 0, ∃ C ≥ 0, ∀ α : SmoothForm (𝓡 m) (Euc m) ℝ k,
-      _root_.tsupport (α := Euc m [⋀^Fin k]→L[ℝ] ℝ) α.1 ⊆ K →
+      _root_.tsupport (α := Euc m [⋀^Fin k]→L[ℝ] ℝ) α.val ⊆ K →
       c * ∫ x : Euc m, ∑ I : MultiIdx m k, ∑ p : Fin m,
-          (fderiv ℝ (fun z ↦ tangentFormCoord (α.1 z) I) x (stdBasis m p)) ^ 2 ≤
+          (fderiv ℝ (fun z ↦ tangentFormCoord (α.val z) I) x (stdBasis m p)) ^ 2 ≤
         integralTopForm (stdOrientation m)
           (fun x ↦ alternatingFormInner (TangentSpace (𝓡 m) x) k
-            ((SmoothForm.hodgeLaplacian (stdOrientation m) hkl α).1 x) (α.1 x) •
+            ((SmoothForm.hodgeLaplacian (stdOrientation m) hkl α).val x) (α.val x) •
             riemannianVolumeForm (stdOrientation m) x) +
         C * integralTopForm (stdOrientation m)
-          (fun x ↦ alternatingFormInner (TangentSpace (𝓡 m) x) k (α.1 x) (α.1 x) •
+          (fun x ↦ alternatingFormInner (TangentSpace (𝓡 m) x) k (α.val x) (α.val x) •
             riemannianVolumeForm (stdOrientation m) x) := by
   obtain ⟨cW, hcW, hW⟩ := exists_pos_forall_posDef_quadratic_bound hK
     (fun I J ↦ (contDiff_formWeight k I J).continuous) (fun x ↦ formWeight_posDef k x)
@@ -786,15 +786,15 @@ theorem garding_compactSupport (hm : 0 < m) {k l : ℕ} (hkl : k + l = m)
   let C : ℝ := C₁ / cW
   have hC : 0 ≤ C := div_nonneg hC₁ hcW.le
   refine ⟨(cW * cG) / 2, by positivity, C, hC, fun α hαK ↦ ?_⟩
-  have hαsupp : IsCompact (_root_.tsupport (α := Euc m [⋀^Fin k]→L[ℝ] ℝ) α.1) :=
+  have hαsupp : IsCompact (_root_.tsupport (α := Euc m [⋀^Fin k]→L[ℝ] ℝ) α.val) :=
     hK.of_isClosed_subset (isClosed_tsupport _) hαK
-  have hu_smooth (I : MultiIdx m k) : ContDiff ℝ ∞ (fun x ↦ tangentFormCoord (α.1 x) I) :=
+  have hu_smooth (I : MultiIdx m k) : ContDiff ℝ ∞ (fun x ↦ tangentFormCoord (α.val x) I) :=
     contDiff_tangentFormCoord α I
   have hu_supp (I : MultiIdx m k) :
-      HasCompactSupport (fun x ↦ tangentFormCoord (α.1 x) I) :=
+      HasCompactSupport (fun x ↦ tangentFormCoord (α.val x) I) :=
     HasCompactSupport.of_support_subset_isCompact hK
       ((subset_closure.trans (tsupport_tangentFormCoord_subset α I)).trans hαK)
-  let u (I : MultiIdx m k) (x : Euc m) : ℝ := tangentFormCoord (α.1 x) I
+  let u (I : MultiIdx m k) (x : Euc m) : ℝ := tangentFormCoord (α.val x) I
   let du (I : MultiIdx m k) (p : Fin m) (x : Euc m) : ℝ :=
     fderiv ℝ (u I) x (stdBasis m p)
   have hdu_smooth (I : MultiIdx m k) (p : Fin m) : ContDiff ℝ ∞ (du I p) :=
@@ -982,7 +982,7 @@ def invWeightTestForm (k : ℕ) (I : MultiIdx m k) (φ : C^∞⟮𝓡 m, Euc m; 
 
 theorem tangentFormCoord_invWeightTestForm (k : ℕ) (I J : MultiIdx m k)
     (φ : C^∞⟮𝓡 m, Euc m; ℝ⟯) (x : Euc m) :
-    tangentFormCoord ((invWeightTestForm k I φ).1 x) J = formWeightInv k x I J * φ x := by
+    tangentFormCoord ((invWeightTestForm k I φ).val x) J = formWeightInv k x I J * φ x := by
   rw [invWeightTestForm, Submodule.coe_sum, Finset.sum_apply, tangentFormCoord_sum]
   rw [Finset.sum_eq_single J]
   · simp [congrFun (SmoothForm.coe_funSMulₗ _ _) x, tangentFormCoord_smul,
@@ -994,10 +994,10 @@ theorem tangentFormCoord_invWeightTestForm (k : ℕ) (I J : MultiIdx m k)
 
 theorem tsupport_invWeightTestForm_subset (k : ℕ) (I : MultiIdx m k)
     (φ : C^∞⟮𝓡 m, Euc m; ℝ⟯) :
-    _root_.tsupport (α := Euc m [⋀^Fin k]→L[ℝ] ℝ) (invWeightTestForm k I φ).1 ⊆
+    _root_.tsupport (α := Euc m [⋀^Fin k]→L[ℝ] ℝ) (invWeightTestForm k I φ).val ⊆
       tsupport (φ : Euc m → ℝ) := by
   refine closure_minimal (fun x hx ↦ subset_closure fun hφ0 ↦ hx ?_) (isClosed_tsupport _)
-  change (invWeightTestForm k I φ).1 x = 0
+  change (invWeightTestForm k I φ).val x = 0
   rw [invWeightTestForm, Submodule.coe_sum, Finset.sum_apply]
   refine Finset.sum_eq_zero fun J _ ↦ ?_
   rw [congrFun (SmoothForm.coe_funSMulₗ _ _) x, formWeightInvMulFun_apply, hφ0, mul_zero,
@@ -1006,7 +1006,7 @@ theorem tsupport_invWeightTestForm_subset (k : ℕ) (I : MultiIdx m k)
 theorem hasCompactSupport_invWeightTestForm (k : ℕ) (I : MultiIdx m k)
     (φ : C^∞⟮𝓡 m, Euc m; ℝ⟯) (hsupp : HasCompactSupport (φ : Euc m → ℝ)) :
     IsCompact
-      (_root_.tsupport (α := Euc m [⋀^Fin k]→L[ℝ] ℝ) (invWeightTestForm k I φ).1) :=
+      (_root_.tsupport (α := Euc m [⋀^Fin k]→L[ℝ] ℝ) (invWeightTestForm k I φ).val) :=
   hsupp.isCompact.of_isClosed_subset (isClosed_tsupport _)
     (tsupport_invWeightTestForm_subset k I φ)
 
@@ -1016,9 +1016,9 @@ theorem integralTopForm_inner_invWeightTestForm {k : ℕ}
     (φ : C^∞⟮𝓡 m, Euc m; ℝ⟯) (hsupp : HasCompactSupport (φ : Euc m → ℝ)) :
     integralTopForm (stdOrientation m)
       (fun x ↦ alternatingFormInner (TangentSpace (𝓡 m) x) k
-        (α.1 x) ((invWeightTestForm k I φ).1 x) •
+        (α.val x) ((invWeightTestForm k I φ).val x) •
         riemannianVolumeForm (stdOrientation m) x) =
-    ∫ x : Euc m, tangentFormCoord (α.1 x) I * φ x := by
+    ∫ x : Euc m, tangentFormCoord (α.val x) I * φ x := by
   rw [integralTopForm_inner_eq_integral_formWeight α (invWeightTestForm k I φ)
     (hasCompactSupport_inner_right α _ (hasCompactSupport_invWeightTestForm k I φ hsupp))]
   refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
@@ -1033,14 +1033,14 @@ theorem integralTopForm_inner_invWeightTestForm {k : ℕ}
     refine Finset.sum_congr rfl fun J _ ↦ ?_
     rw [(formWeightInv_isSymm k x).apply I J]
   calc ∑ K : MultiIdx m k, ∑ J : MultiIdx m k,
-        formWeight k x K J * tangentFormCoord (α.1 x) K * (formWeightInv k x I J * φ x)
+        formWeight k x K J * tangentFormCoord (α.val x) K * (formWeightInv k x I J * φ x)
       = ∑ K : MultiIdx m k,
           (∑ J : MultiIdx m k, formWeight k x K J * formWeightInv k x I J) *
-            (tangentFormCoord (α.1 x) K * φ x) := by
+            (tangentFormCoord (α.val x) K * φ x) := by
         refine Finset.sum_congr rfl fun K _ ↦ ?_
         rw [Finset.sum_mul]
         refine Finset.sum_congr rfl fun J _ ↦ by ring
-    _ = tangentFormCoord (α.1 x) I * φ x := by
+    _ = tangentFormCoord (α.val x) I * φ x := by
         simp only [hrow, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_univ,
           ↓reduceIte]
 
@@ -1053,33 +1053,33 @@ theorem integralTopForm_inner_hodgeLaplacian_invWeightTestForm (hm : 0 < m)
     (hsupp : HasCompactSupport (φ : Euc m → ℝ)) :
     integralTopForm (stdOrientation m)
       (fun x ↦ alternatingFormInner (TangentSpace (𝓡 m) x) k
-        ((SmoothForm.hodgeLaplacian (stdOrientation m) hkl α).1 x)
-        ((invWeightTestForm k I φ).1 x) •
+        ((SmoothForm.hodgeLaplacian (stdOrientation m) hkl α).val x)
+        ((invWeightTestForm k I φ).val x) •
         riemannianVolumeForm (stdOrientation m) x) =
     ∫ x : Euc m,
       ((∑ p : Fin m, ∑ q : Fin m,
-        gInv x p q * fderiv ℝ (fun z ↦ tangentFormCoord (α.1 z) I) x (stdBasis m q) *
+        gInv x p q * fderiv ℝ (fun z ↦ tangentFormCoord (α.val z) I) x (stdBasis m q) *
           fderiv ℝ (φ : Euc m → ℝ) x (stdBasis m p)) +
       (∑ J : MultiIdx m k, ∑ q : Fin m,
         hodgeCoeffB hkl x I J q *
-          fderiv ℝ (fun z ↦ tangentFormCoord (α.1 z) J) x (stdBasis m q) +
+          fderiv ℝ (fun z ↦ tangentFormCoord (α.val z) J) x (stdBasis m q) +
        ∑ J : MultiIdx m k,
-        hodgeCoeffC hkl x I J * tangentFormCoord (α.1 x) J) * φ x) := by
+        hodgeCoeffC hkl x I J * tangentFormCoord (α.val x) J) * φ x) := by
   rw [integralTopForm_inner_invWeightTestForm
     (SmoothForm.hodgeLaplacian (stdOrientation m) hkl α) I φ hsupp]
   have hφ_smooth : ContDiff ℝ ∞ (φ : Euc m → ℝ) := contMDiff_iff_contDiff.mp φ.contMDiff
-  have hu_smooth (J : MultiIdx m k) : ContDiff ℝ ∞ (fun z ↦ tangentFormCoord (α.1 z) J) :=
+  have hu_smooth (J : MultiIdx m k) : ContDiff ℝ ∞ (fun z ↦ tangentFormCoord (α.val z) J) :=
     contDiff_tangentFormCoord α J
   have hint1 :
       Integrable (fun x : Euc m ↦
         -(∑ p : Fin m, ∑ q : Fin m,
           fderiv ℝ (fun y ↦ gInv y p q *
-            fderiv ℝ (fun z ↦ tangentFormCoord (α.1 z) I) y (stdBasis m q)) x
+            fderiv ℝ (fun z ↦ tangentFormCoord (α.val z) I) y (stdBasis m q)) x
             (stdBasis m p)) * φ x) := by
     have hcont : Continuous (fun x : Euc m ↦
         -(∑ p : Fin m, ∑ q : Fin m,
           fderiv ℝ (fun y ↦ gInv y p q *
-            fderiv ℝ (fun z ↦ tangentFormCoord (α.1 z) I) y (stdBasis m q)) x
+            fderiv ℝ (fun z ↦ tangentFormCoord (α.val z) I) y (stdBasis m q)) x
             (stdBasis m p)) * φ x) :=
       ((continuous_finsetSum _ fun p _ ↦ continuous_finsetSum _ fun q _ ↦
         ((((contDiff_gInv p q).mul
@@ -1091,15 +1091,15 @@ theorem integralTopForm_inner_hodgeLaplacian_invWeightTestForm (hm : 0 < m)
       Integrable (fun x : Euc m ↦
         (∑ J : MultiIdx m k, ∑ q : Fin m,
           hodgeCoeffB hkl x I J q *
-            fderiv ℝ (fun z ↦ tangentFormCoord (α.1 z) J) x (stdBasis m q) +
+            fderiv ℝ (fun z ↦ tangentFormCoord (α.val z) J) x (stdBasis m q) +
          ∑ J : MultiIdx m k,
-          hodgeCoeffC hkl x I J * tangentFormCoord (α.1 x) J) * φ x) := by
+          hodgeCoeffC hkl x I J * tangentFormCoord (α.val x) J) * φ x) := by
     have hcont : Continuous (fun x : Euc m ↦
         (∑ J : MultiIdx m k, ∑ q : Fin m,
           hodgeCoeffB hkl x I J q *
-            fderiv ℝ (fun z ↦ tangentFormCoord (α.1 z) J) x (stdBasis m q) +
+            fderiv ℝ (fun z ↦ tangentFormCoord (α.val z) J) x (stdBasis m q) +
          ∑ J : MultiIdx m k,
-          hodgeCoeffC hkl x I J * tangentFormCoord (α.1 x) J) * φ x) :=
+          hodgeCoeffC hkl x I J * tangentFormCoord (α.val x) J) * φ x) :=
       (((continuous_finsetSum _ fun J _ ↦ continuous_finsetSum _ fun q _ ↦
         (contDiff_hodgeCoeffB hkl I J q).continuous.mul
           (((hu_smooth J).fderiv_right (m := ∞) (by simp)).clm_apply
@@ -1111,11 +1111,11 @@ theorem integralTopForm_inner_hodgeLaplacian_invWeightTestForm (hm : 0 < m)
   have hint1' :
       Integrable (fun x : Euc m ↦
         ∑ p : Fin m, ∑ q : Fin m,
-          gInv x p q * fderiv ℝ (fun z ↦ tangentFormCoord (α.1 z) I) x (stdBasis m q) *
+          gInv x p q * fderiv ℝ (fun z ↦ tangentFormCoord (α.val z) I) x (stdBasis m q) *
             fderiv ℝ (φ : Euc m → ℝ) x (stdBasis m p)) := by
     refine integrable_finsetSum _ fun p _ ↦ integrable_finsetSum _ fun q _ ↦ ?_
     have hcont : Continuous (fun x : Euc m ↦
-        gInv x p q * fderiv ℝ (fun z ↦ tangentFormCoord (α.1 z) I) x (stdBasis m q) *
+        gInv x p q * fderiv ℝ (fun z ↦ tangentFormCoord (α.val z) I) x (stdBasis m q) *
           fderiv ℝ (φ : Euc m → ℝ) x (stdBasis m p)) :=
       ((contDiff_gInv p q).continuous.mul
         (((hu_smooth I).fderiv_right (m := ∞) (by simp)).clm_apply contDiff_const).continuous).mul
@@ -1123,17 +1123,17 @@ theorem integralTopForm_inner_hodgeLaplacian_invWeightTestForm (hm : 0 < m)
     exact hcont.integrable_of_hasCompactSupport
       (hsupp.fderiv_apply (𝕜 := ℝ) (stdBasis m p)).mul_left
   have hrew : (fun x : Euc m ↦
-      tangentFormCoord ((SmoothForm.hodgeLaplacian (stdOrientation m) hkl α).1 x) I * φ x) =
+      tangentFormCoord ((SmoothForm.hodgeLaplacian (stdOrientation m) hkl α).val x) I * φ x) =
       fun x : Euc m ↦
         (-(∑ p : Fin m, ∑ q : Fin m,
           fderiv ℝ (fun y ↦ gInv y p q *
-            fderiv ℝ (fun z ↦ tangentFormCoord (α.1 z) I) y (stdBasis m q)) x
+            fderiv ℝ (fun z ↦ tangentFormCoord (α.val z) I) y (stdBasis m q)) x
             (stdBasis m p)) * φ x) +
         (∑ J : MultiIdx m k, ∑ q : Fin m,
           hodgeCoeffB hkl x I J q *
-            fderiv ℝ (fun z ↦ tangentFormCoord (α.1 z) J) x (stdBasis m q) +
+            fderiv ℝ (fun z ↦ tangentFormCoord (α.val z) J) x (stdBasis m q) +
          ∑ J : MultiIdx m k,
-          hodgeCoeffC hkl x I J * tangentFormCoord (α.1 x) J) * φ x := by
+          hodgeCoeffC hkl x I J * tangentFormCoord (α.val x) J) * φ x := by
     funext x
     rw [formCoord_hodgeLaplacian_eq hm hkl α I x]
     ring

@@ -304,12 +304,12 @@ theorem paracompactSpace_of_lindelofSpace_countablyParacompactSpace
   locallyFinite_refinement α s ho hu := by
     obtain ⟨r, hr_count, hr_cov⟩ := isLindelof_univ.elim_countable_subcover s ho hu.ge
     have : Countable r := hr_count.to_subtype
-    have hcov_r : (⋃ i : r, s i.1) = univ := eq_univ_iff_forall.mpr fun x ↦
+    have hcov_r : (⋃ i : r, s i.val) = univ := eq_univ_iff_forall.mpr fun x ↦
       let ⟨i, hir, hxi⟩ := mem_iUnion₂.mp (hr_cov (mem_univ x))
       mem_iUnion.mpr ⟨⟨i, hir⟩, hxi⟩
     obtain ⟨v, hvo, hvc, hvf, hvs⟩ :=
-      CountablyParacompactSpace.precise_refinement (fun i : r ↦ s i.1) (fun i ↦ ho i.1) hcov_r
-    exact ⟨r, v, hvo, hvc, hvf, fun i ↦ ⟨i.1, hvs i⟩⟩
+      CountablyParacompactSpace.precise_refinement (fun i : r ↦ s i.val) (fun i ↦ ho i.val) hcov_r
+    exact ⟨r, v, hvo, hvc, hvf, fun i ↦ ⟨i.val, hvs i⟩⟩
 
 /-- Closed embeddings pull back countable paracompactness. -/
 theorem Topology.IsClosedEmbedding.countablyParacompactSpace
@@ -478,7 +478,7 @@ theorem FeeblyCompactSpace.finite_nonempty_of_locallyFinite
   let f : ℕ → ι := Subtype.val ∘ e
   have hfin := FeeblyCompactSpace.finite_nonempty_of_locallyFinite_nat (U ∘ f)
     (fun n ↦ hUo (f n)) (hUlf.comp_injective (Subtype.val_injective.comp e.injective))
-  exact infinite_univ (hfin.subset fun n _ ↦ (e n).2)
+  exact infinite_univ (hfin.subset fun n _ ↦ (e n).property)
 
 /-- Separation-free three-way characterization of feebly compact spaces:
 (1) `FeeblyCompactSpace X`;
@@ -516,8 +516,8 @@ theorem feeblyCompactSpace_tfae (X : Type u) [TopologicalSpace X] :
     let U' : ℕ → Set X := U ∘ Subtype.val ∘ e
     have hU'lf : LocallyFinite U' := hUlf.comp_injective (Subtype.val_injective.comp e.injective)
     let V : ℕ → Set X := fun n ↦ ⋃ k ∈ {k | n ≤ k}, U' k
-    obtain ⟨x, hx⟩ := h3 V (fun _ ↦ isOpen_biUnion fun k _ ↦ hUo (e k).1)
-      (fun n ↦ ((e n).2).mono (subset_biUnion_of_mem (s := {k | n ≤ k}) (le_refl n)))
+    obtain ⟨x, hx⟩ := h3 V (fun _ ↦ isOpen_biUnion fun k _ ↦ hUo (e k).val)
+      (fun n ↦ ((e n).property).mono (subset_biUnion_of_mem (s := {k | n ≤ k}) (le_refl n)))
       (fun _ _ hmn ↦ biUnion_subset_biUnion_left fun _ hk ↦ hmn.trans hk)
     obtain ⟨t, htx, htfin⟩ := hU'lf x
     obtain ⟨O, hOt, hOo, hxO⟩ := mem_nhds_iff.mp htx
@@ -559,9 +559,9 @@ theorem Homeomorph.isPseudocompact_iff
     TopologicalSpace.IsPseudocompact X ↔ TopologicalSpace.IsPseudocompact Y := by
   simp only [TopologicalSpace.isPseudocompact_iff]
   exact ⟨fun h f ↦ (by ext; simp [e.surjective.exists] :
-      range f = range (f.comp (e : C(X, Y)))) ▸ h _,
+      range f = range (f.comp e.toContinuousMap)) ▸ h _,
     fun h f ↦ (by ext; simp [e.symm.surjective.exists] :
-      range f = range (f.comp (e.symm : C(Y, X)))) ▸ h _⟩
+      range f = range (f.comp e.symm.toContinuousMap)) ▸ h _⟩
 
 section CompactRangeAndHierarchy
 
@@ -671,14 +671,14 @@ theorem FeeblyCompactSpace.of_isPseudocompact
     let e := hinf.natEmbedding
     let W : ℕ → Set X := U ∘ Subtype.val ∘ e
     have hWlf : LocallyFinite W := hUlf.comp_injective (Subtype.val_injective.comp e.injective)
-    choose x hx using fun n : ℕ ↦ (e n).2
+    choose x hx using fun n : ℕ ↦ (e n).property
     choose ψ hψ_cont hψ_x hψ_compl using fun n : ℕ ↦
-      CompletelyRegularSpace.completely_regular_isOpen (x n) (W n) (hUo (e n).1) (hx n)
+      CompletelyRegularSpace.completely_regular_isOpen (x n) (W n) (hUo (e n).val) (hx n)
     let φ : ℕ → X → ℝ := fun n y ↦ ((n : ℝ) + 1) * (1 - (ψ n y : ℝ))
     have hφ_cont : ∀ n, Continuous (φ n) := fun n ↦
-      continuous_const.mul (continuous_const.sub (continuous_subtype_val.comp (hψ_cont n)))
+      continuous_const.mul (continuous_const.sub (continuous_subtypeVal.comp (hψ_cont n)))
     have hφ_nonneg : ∀ n y, 0 ≤ φ n y := fun n y ↦
-      mul_nonneg (by positivity) (sub_nonneg.mpr (ψ n y).2.2)
+      mul_nonneg (by positivity) (sub_nonneg.mpr (ψ n y).property.2)
     have hφ_zero : ∀ n y, y ∉ W n → φ n y = 0 := fun n y hyW ↦ by simp [φ, hψ_compl n hyW]
     let F : X → ℝ := fun y ↦ ∑' n : ℕ, φ n y
     have hF_local : ∀ y : X, ∃ (O : Set X) (T : Finset ℕ),
@@ -723,7 +723,8 @@ theorem CountablyCompactSpace.of_isPseudocompact
   have hx_inj : Injective x := Subtype.val_injective.comp e.injective
   let D : Set X := range x
   have hD_noacc : ∀ a : X, ¬ AccPt a (𝓟 D) := fun a ha ↦
-    hnoacc a (mem_univ a) (ha.mono (principal_mono.mpr (range_subset_iff.mpr fun n ↦ (e n).2)))
+    hnoacc a (mem_univ a) (ha.mono (principal_mono.mpr (range_subset_iff.mpr fun n ↦
+        (e n).property)))
   have hsub_closed : ∀ S : Set X, S ⊆ D → IsClosed S := fun S hSD ↦ by
     rw [← closure_subset_iff_isClosed]
     intro a haS
@@ -736,8 +737,8 @@ theorem CountablyCompactSpace.of_isPseudocompact
   have hD_closed : IsClosed D := hsub_closed D Subset.rfl
   have : DiscreteTopology D := discreteTopology_iff_forall_isClosed.mpr fun T ↦ by
     have hT := hsub_closed (Subtype.val '' T) (Subtype.coe_image_subset D T)
-    exact preimage_image_eq T Subtype.val_injective ▸ hT.preimage continuous_subtype_val
-  choose idx hidx using fun y : D ↦ mem_range.mp y.2
+    exact preimage_image_eq T Subtype.val_injective ▸ hT.preimage continuous_subtypeVal
+  choose idx hidx using fun y : D ↦ mem_range.mp y.property
   let f₀ : C(D, ℝ) := ⟨fun y ↦ (idx y : ℝ), continuous_of_discreteTopology⟩
   obtain ⟨g, hg⟩ := f₀.exists_restrict_eq hD_closed
   refine not_isPseudocompact_of_forall_nat_le g x (fun n ↦ ?_) inferInstance
@@ -887,7 +888,7 @@ theorem not_metacompactSpace_cocountableSetNat :
     obtain ⟨m, hm⟩ := iUnion_eq_univ_iff.mp hVcov (s n)
     exact hsU n m (hVU m hm) ▸ hm
   have hVc : ∀ n, (V n)ᶜ.Countable := fun n ↦ (isOpen_cocountableSetNat_iff.mp (hVo n)).resolve_left
-    (nonempty_iff_ne_empty.mp ⟨s n, hsV n⟩)
+    (ne_empty_iff_nonempty.mpr ⟨s n, hsV n⟩)
   obtain ⟨y, hy⟩ : (⋃ n, (V n)ᶜ)ᶜ.Nonempty := nonempty_compl.mpr fun heq ↦
     not_countable_univ_cocountableSetNat (heq ▸ countable_iUnion hVc)
   exact infinite_univ ((pointFinite_iff.mp hVpf y).subset fun n _ ↦

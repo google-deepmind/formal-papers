@@ -49,6 +49,12 @@ standard Lean axioms:
 * `MvPolynomial.range_polyMapEval_subset_zeroLocus`
 * `MvPolynomial.vanishingIdeal_range_polyMapEval_ne_bot`
 * `MvPolynomial.vanishingIdeal_range_polyMapEval_X_eq_bot`
+
+## References
+
+* Renato Vizuete, Julien M. Hendrickx, *Path-Based Conditions for the Identifiability of
+  Non-additive Nonlinear Networks with Full Measurements*, arXiv:2510.20537 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -149,14 +155,14 @@ noncomputable def twistedCubicParam : Fin 3 → MvPolynomial (Fin 1) ℝ
 
 /-- Unfolding equation for `MvPolynomial.twistedCubicParam`. -/
 theorem twistedCubicParam_def :
-    twistedCubicParam = fun i : Fin 3 ↦ X 0 ^ (i.1 + 1) := by
+    twistedCubicParam = fun i : Fin 3 ↦ X 0 ^ (i.val + 1) := by
   ext i
   fin_cases i <;> simp [twistedCubicParam]
 
 /-- Coordinate formula for `MvPolynomial.twistedCubicParam`. -/
 @[simp]
 theorem twistedCubicParam_apply (i : Fin 3) :
-    twistedCubicParam i = X 0 ^ (i.1 + 1) := by
+    twistedCubicParam i = X 0 ^ (i.val + 1) := by
   fin_cases i <;> simp [twistedCubicParam]
 
 /-- Positive implicitization witness for the real twisted cubic: `X 0 ^ 2 - X 1` is nonzero,

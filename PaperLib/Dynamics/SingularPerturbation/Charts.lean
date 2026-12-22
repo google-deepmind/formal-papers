@@ -51,6 +51,11 @@ All declarations in this module are proved under standard Lean axioms (`propext`
   `Dynamics.isCkInvariantSubmanifold_slowFastRescale_iff`,
   `Dynamics.hasDerivAt_lift_of_invarianceResidualPDE`: $C^k$ submanifold charts, invariance PDE
   equivalences, and reduced-solution lifting.
+
+## References
+
+* Ludovic Righetti, Jonas Buchli, Auke J. Ijspeert, *Slow-fast dynamics of strongly coupled
+  adaptive frequency oscillators*, arXiv:2108.07423 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -70,29 +75,29 @@ $\Gamma_{V_s}(h) \subseteq E_f \times E_s$ for any map $h \colon E_s \to E_f$ co
 $V_s$. -/
 def partialGraphHomeomorph {Vs : Set Es} {h : Es → Ef} (hh : ContinuousOn h Vs) :
     Vs ≃ₜ partialGraphSet Vs h where
-  toFun y := ⟨(h y.1, y.1), y.2, rfl⟩
-  invFun p := ⟨p.1.2, p.2.1⟩
+  toFun y := ⟨(h y.val, y.val), y.property, rfl⟩
+  invFun p := ⟨p.val.2, p.property.1⟩
   left_inv _ := rfl
   right_inv p := by
     ext
-    · exact p.2.2.symm
+    · exact p.property.2.symm
     · rfl
   continuous_toFun :=
-    (hh.domRestrict.prodMk continuous_subtype_val).subtype_mk _
-  continuous_invFun := (continuous_snd.comp continuous_subtype_val).subtype_mk _
+    (hh.domRestrict.prodMk continuous_subtypeVal).subtype_mk _
+  continuous_invFun := (continuous_snd.comp continuous_subtypeVal).subtype_mk _
 
 /-- Forward evaluation of `Dynamics.partialGraphHomeomorph`. -/
 @[simp, grind =]
 lemma partialGraphHomeomorph_apply {Vs : Set Es} {h : Es → Ef} (hh : ContinuousOn h Vs)
     (y : Vs) :
-    ((partialGraphHomeomorph hh y : partialGraphSet Vs h) : Ef × Es) = (h y.1, y.1) :=
+    ((partialGraphHomeomorph hh y : partialGraphSet Vs h) : Ef × Es) = (h y.val, y.val) :=
   rfl
 
 /-- Inverse evaluation of `Dynamics.partialGraphHomeomorph`. -/
 @[simp, grind =]
 lemma partialGraphHomeomorph_symm_apply {Vs : Set Es} {h : Es → Ef} (hh : ContinuousOn h Vs)
     (p : partialGraphSet Vs h) :
-    ((partialGraphHomeomorph hh).symm p : Es) = p.1.2 :=
+    ((partialGraphHomeomorph hh).symm p : Es) = p.val.2 :=
   rfl
 
 /-- Homeomorphism between two partial graphs $\Gamma_{V_s}(h_0)$ and $\Gamma_{V_s}(h_1)$ over the
@@ -107,7 +112,7 @@ def partialGraphHomeomorphBetween {Vs : Set Es} {h0 h1 : Es → Ef}
 lemma partialGraphHomeomorphBetween_apply {Vs : Set Es} {h0 h1 : Es → Ef}
     (hh0 : ContinuousOn h0 Vs) (hh1 : ContinuousOn h1 Vs) (p : partialGraphSet Vs h0) :
     ((partialGraphHomeomorphBetween hh0 hh1 p : partialGraphSet Vs h1) : Ef × Es) =
-      (h1 p.1.2, p.1.2) :=
+      (h1 p.val.2, p.val.2) :=
   rfl
 
 /-- Inverse evaluation of `Dynamics.partialGraphHomeomorphBetween`. -/
@@ -115,7 +120,7 @@ lemma partialGraphHomeomorphBetween_apply {Vs : Set Es} {h0 h1 : Es → Ef}
 lemma partialGraphHomeomorphBetween_symm_apply {Vs : Set Es} {h0 h1 : Es → Ef}
     (hh0 : ContinuousOn h0 Vs) (hh1 : ContinuousOn h1 Vs) (q : partialGraphSet Vs h1) :
     (((partialGraphHomeomorphBetween hh0 hh1).symm q : partialGraphSet Vs h0) : Ef × Es) =
-      (h0 q.1.2, q.1.2) :=
+      (h0 q.val.2, q.val.2) :=
   rfl
 
 /-- The partial graph of a continuous map over a compact base set $K_s$ is compact. -/

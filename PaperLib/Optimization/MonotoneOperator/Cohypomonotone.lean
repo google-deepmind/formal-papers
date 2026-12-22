@@ -60,6 +60,12 @@ forward-backward residual operator, and planar rotation-scaling and sharpness wi
   `MonotoneOperator.setResolvent_ofFun_neg_one_zero_eq_univ`,
   `MonotoneOperator.exists_isSetHypomonotone_not_isAtMostSingleValued_setResolvent`,
   `MonotoneOperator.exists_nontrivial_fbResidual_witness`.
+
+## References
+
+* Quoc Tran-Dinh, *Extragradient-Type Methods with $\mathcal{O} (1/k)$ Last-Iterate Convergence
+  Rates for Co-Hypomonotone Inclusions*, arXiv:2302.04099 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

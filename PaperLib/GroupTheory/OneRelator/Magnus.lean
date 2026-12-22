@@ -35,6 +35,11 @@ groups `[Group.IsOneRelatorGroup G]`:
 * `PresentedGroup.eq_one_of_isOfFinOrder_of_not_isProperPower`
 * `PresentedGroup.isCyclic_centralizer_of_isOfFinOrder`
 * `Group.isCyclic_centralizer_of_isOneRelatorGroup_of_isOfFinOrder`
+
+## References
+
+* Robert D. Gray, Nik Ruškuc, *On groups of units of special and one-relator inverse monoids*,
+  arXiv:2103.02995 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -55,11 +60,11 @@ every `m ≥ 1`, `MagnusIndProp k w m` holds:
   centralizer. -/
 theorem magnus_fin_induction {k : ℕ} {w : FreeGroup (Fin k)} {m : ℕ}
     (hcr : FreeGroup.IsCyclicallyReduced w.toWord)
-    (hne : w ≠ 1) (hnp : ¬ Group.IsProperPower w) (hm : 1 ≤ m) :
+    (hne : w ≠ 1) (hnp : ¬ TauCeti.IsProperPower w) (hm : 1 ≤ m) :
     MagnusIndProp k w m := by
   have hmain : ∀ L : ℕ, ∀ (k : ℕ) (w : FreeGroup (Fin k)) (m : ℕ),
       FreeGroup.IsCyclicallyReduced w.toWord → w.toWord.length = L →
-      w ≠ 1 → ¬ Group.IsProperPower w → 1 ≤ m → MagnusIndProp k w m := by
+      w ≠ 1 → ¬ TauCeti.IsProperPower w → 1 ≤ m → MagnusIndProp k w m := by
     intro L
     induction L using Nat.strong_induction_on with
     | _ L ih =>
@@ -76,7 +81,7 @@ theorem magnus_fin_induction {k : ℕ} {w : FreeGroup (Fin k)} {m : ℕ}
       · rcases L' with _ | L''
         · exact magnusIndProp_length_one hall hlen
         · have hL2 : 2 ≤ L'' + 2 := by omega
-          by_cases hex : ∃ t : Fin k, FreeGroup.expSum t w = 0
+          by_cases hex : ∃ t : Fin k, Multiplicative.toAdd (FreeGroup.expSum w) t = 0
           · obtain ⟨t, htw0⟩ := hex
             have ht : t ∈ w.toWord.map Prod.fst := hall t
             obtain ⟨x, hxt⟩ := exists_ne_of_two_le_length hcr (hlen ▸ hL2) hnp t
@@ -140,8 +145,8 @@ private theorem lift_from_fin {α : Type u} [DecidableEq α] {r : FreeGroup α} 
     (FreeGroup.IsCyclicallyReduced r.toWord →
       ∀ a ∈ r.toWord.map Prod.fst,
         Function.Injective (FreeGroup.lift fun x : {x : α // x ≠ a} ↦
-          (PresentedGroup.of x.1 : PresentedGroup ({r} : Set (FreeGroup α))))) ∧
-    (¬ Group.IsProperPower r →
+          (PresentedGroup.of x.val : PresentedGroup ({r} : Set (FreeGroup α))))) ∧
+    (¬ TauCeti.IsProperPower r →
       ∀ g : PresentedGroup ({r} : Set (FreeGroup α)), IsOfFinOrder g → g = 1) ∧
     (∀ g : PresentedGroup ({r} : Set (FreeGroup α)),
       g ≠ 1 → IsOfFinOrder g → IsCyclic (Subgroup.centralizer ({g} : Set _))) := by
@@ -250,7 +255,7 @@ private theorem lift_from_fin {α : Type u} [DecidableEq α] {r : FreeGroup α} 
     let A₁ := FreeGroup {x : {x : α // P x} // x ≠ ⟨a, haP⟩}
     let B₁ := FreeGroup {x : α // ¬ P x}
     let fL : A₁ →* PresentedGroup ({r₀} : Set (FreeGroup {x : α // P x})) :=
-      FreeGroup.lift fun x ↦ PresentedGroup.of x.1
+      FreeGroup.lift fun x ↦ PresentedGroup.of x.val
     have hfL_inj : Function.Injective fL := by
       let φa : {x : {x : α // P x} // x ≠ ⟨a, haP⟩} ≃ {j : Fin k // j ≠ e ⟨a, haP⟩} :=
         { toFun := fun ⟨x, hx⟩ ↦ ⟨e x, fun h ↦ hx (e.injective h)⟩
@@ -259,7 +264,7 @@ private theorem lift_from_fin {α : Type u} [DecidableEq α] {r : FreeGroup α} 
           right_inv := fun ⟨j, _⟩ ↦ Subtype.ext (e.apply_symm_apply j) }
       have hcomp : ψ₀.toMonoidHom.comp fL =
           (FreeGroup.lift fun j : {j : Fin k // j ≠ e ⟨a, haP⟩} ↦
-            (PresentedGroup.of j.1 : PresentedGroup ({w ^ m} : Set (FreeGroup (Fin k))))).comp
+            (PresentedGroup.of j.val : PresentedGroup ({w ^ m} : Set (FreeGroup (Fin k))))).comp
             (FreeGroup.freeGroupCongr φa).toMonoidHom := by
         apply FreeGroup.ext_hom; intro x
         simp [fL, φa, hψ₀_of]
@@ -272,14 +277,15 @@ private theorem lift_from_fin {α : Type u} [DecidableEq α] {r : FreeGroup α} 
     let eFree : FreeGroup {x : α // x ≠ a} ≃* (A₁ ∗ B₁) := by
       let toF : FreeGroup {x : α // x ≠ a} →* (A₁ ∗ B₁) :=
         FreeGroup.lift fun x ↦
-          if hx : P x.1 then
-            Monoid.Coprod.inl (FreeGroup.of ⟨⟨x.1, hx⟩, fun h ↦ x.2 (congrArg Subtype.val h)⟩)
+          if hx : P x.val then
+            Monoid.Coprod.inl
+              (FreeGroup.of ⟨⟨x.val, hx⟩, fun h ↦ x.property (congrArg Subtype.val h)⟩)
           else
-            Monoid.Coprod.inr (FreeGroup.of ⟨x.1, hx⟩)
+            Monoid.Coprod.inr (FreeGroup.of ⟨x.val, hx⟩)
       let invL : A₁ →* FreeGroup {x : α // x ≠ a} :=
-        FreeGroup.lift fun x ↦ FreeGroup.of ⟨x.1.1, fun h ↦ x.2 (Subtype.ext h)⟩
+        FreeGroup.lift fun x ↦ FreeGroup.of ⟨x.val.val, fun h ↦ x.property (Subtype.ext h)⟩
       let invR : B₁ →* FreeGroup {x : α // x ≠ a} :=
-        FreeGroup.lift fun x ↦ FreeGroup.of ⟨x.1, fun h ↦ x.2 (h ▸ haP)⟩
+        FreeGroup.lift fun x ↦ FreeGroup.of ⟨x.val, fun h ↦ x.property (h ▸ haP)⟩
       refine MonoidHom.toMulEquiv toF (Monoid.Coprod.lift invL invR) ?_ ?_
       · apply FreeGroup.ext_hom; intro x
         change Monoid.Coprod.lift invL invR (toF (FreeGroup.of x)) = FreeGroup.of x
@@ -294,21 +300,21 @@ private theorem lift_from_fin {α : Type u} [DecidableEq α] {r : FreeGroup α} 
             Monoid.Coprod.inl (FreeGroup.of x)
           rw [Monoid.Coprod.lift_apply_inl]; dsimp only [invL, toF]
           rw [FreeGroup.lift_apply_of, FreeGroup.lift_apply_of]
-          simp [x.1.2]
+          simp [x.val.property]
         · apply FreeGroup.ext_hom; intro x
           change toF (Monoid.Coprod.lift invL invR (Monoid.Coprod.inr (FreeGroup.of x))) =
             Monoid.Coprod.inr (FreeGroup.of x)
           rw [Monoid.Coprod.lift_apply_inr]; dsimp only [invR, toF]
           rw [FreeGroup.lift_apply_of, FreeGroup.lift_apply_of]
-          simp [x.2]
+          simp [x.property]
     have hdiag : ψ_split.toMonoidHom.comp (FreeGroup.lift fun x : {x : α // x ≠ a} ↦
-        (PresentedGroup.of x.1 : PresentedGroup ({r} : Set (FreeGroup α)))) =
+        (PresentedGroup.of x.val : PresentedGroup ({r} : Set (FreeGroup α)))) =
         (Monoid.Coprod.map fL (MonoidHom.id B₁)).comp eFree.toMonoidHom := by
       apply FreeGroup.ext_hom; intro x
       change ψ_split (FreeGroup.lift _ (FreeGroup.of x)) =
         Monoid.Coprod.map fL (MonoidHom.id B₁) (eFree (FreeGroup.of x))
       rw [FreeGroup.lift_apply_of]
-      by_cases hx : P x.1
+      by_cases hx : P x.val
       · simp only [ψ_split, equivCoprodFreeGroupOfSupport_of_pos _ _ hx, eFree,
           MonoidHom.toMulEquiv_apply, FreeGroup.lift_apply_of, hx, ↓reduceDIte,
           Monoid.Coprod.map_apply_inl]
@@ -317,7 +323,7 @@ private theorem lift_from_fin {α : Type u} [DecidableEq α] {r : FreeGroup α} 
       · simp [ψ_split, equivCoprodFreeGroupOfSupport_of_neg _ _ hx, eFree, hx]
     have hinj : Function.Injective (ψ_split ∘
         FreeGroup.lift fun x : {x : α // x ≠ a} ↦
-          (PresentedGroup.of x.1 : PresentedGroup ({r} : Set (FreeGroup α)))) := by
+          (PresentedGroup.of x.val : PresentedGroup ({r} : Set (FreeGroup α)))) := by
       change Function.Injective (ψ_split.toMonoidHom.comp _)
       rw [hdiag]
       exact (Monoid.Coprod.map_injective hfL_inj Function.injective_id).comp eFree.injective
@@ -326,11 +332,11 @@ private theorem lift_from_fin {α : Type u} [DecidableEq α] {r : FreeGroup α} 
     have hm1 : m = 1 := by
       by_contra hne1
       have hm2 : 2 ≤ m := by omega
-      have hpp_r' : Group.IsProperPower r' := by
+      have hpp_r' : TauCeti.IsProperPower r' := by
         obtain ⟨c, hc⟩ := isConj_iff.mp hconj.symm
-        rw [← hc, Group.isProperPower_conj_iff]
-        exact Group.isProperPower_iff.mpr ⟨w, m, hm2, rfl⟩
-      have hpp_r₀ : Group.IsProperPower r₀ := by
+        rw [← hc, TauCeti.isProperPower_conj_iff]
+        exact TauCeti.isProperPower_iff.mpr ⟨w, m, hm2, rfl⟩
+      have hpp_r₀ : TauCeti.IsProperPower r₀ := by
         rw [← (FreeGroup.freeGroupCongr e).symm_apply_apply r₀]
         exact hpp_r'.map (FreeGroup.freeGroupCongr e).symm.toMonoidHom
       exact hnp_r (hr₀_map ▸ hpp_r₀.map (FreeGroup.map Subtype.val))
@@ -355,7 +361,7 @@ omitting `a` is injective (i.e., the remaining generators freely generate a free
 theorem magnus_freiheitssatz {α : Type u} [DecidableEq α] {r : FreeGroup α}
     (hcr : FreeGroup.IsCyclicallyReduced r.toWord) {a : α} (ha : a ∈ r.toWord.map Prod.fst) :
     Function.Injective (FreeGroup.lift fun x : {x : α // x ≠ a} ↦
-      (PresentedGroup.of x.1 : PresentedGroup ({r} : Set (FreeGroup α)))) := by
+      (PresentedGroup.of x.val : PresentedGroup ({r} : Set (FreeGroup α)))) := by
   have hr : r ≠ 1 := by
     intro h0
     rw [h0, FreeGroup.toWord_one] at ha
@@ -367,7 +373,7 @@ If `r : FreeGroup α` is not a proper power in `FreeGroup α` (which includes `r
 every nonidentity non-proper-power relator), then the one-relator group `PresentedGroup {r}` is
 torsion-free: every finite-order element equals `1`. -/
 theorem eq_one_of_isOfFinOrder_of_not_isProperPower {α : Type u} {r : FreeGroup α}
-    (hnp : ¬ Group.IsProperPower r) {g : PresentedGroup ({r} : Set (FreeGroup α))}
+    (hnp : ¬ TauCeti.IsProperPower r) {g : PresentedGroup ({r} : Set (FreeGroup α))}
     (hg : IsOfFinOrder g) : g = 1 := by
   classical
   by_cases hr : r = 1

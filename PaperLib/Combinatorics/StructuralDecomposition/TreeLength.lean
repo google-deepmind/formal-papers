@@ -52,6 +52,11 @@ simple graphs `G : SimpleGraph V` (`V : Type u`), building on `TreeMedian`:
   `SimpleGraph.idw_cycleGraph_six`, `SimpleGraph.three_le_idw_cycleGraph_six`,
   `SimpleGraph.exists_nontrivial_hasOuterDiameterWidthLe_and_not`,
   `SimpleGraph.exists_nontrivial_hasInnerDiameterWidthLe_and_not`
+
+## References
+
+* Eli Berger, Paul Seymour, *Bounded diameter tree-decompositions*, arXiv:2306.13282 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -70,11 +75,11 @@ variable {V : Type u} {W : Type v}
 supremum of extended graph distances `G.edist u v` across all `t : I` and `u, v ∈ X t`. -/
 @[expose]
 noncomputable def outerDiameter {I : Type*} (G : SimpleGraph V) (X : I → Set V) : ℕ∞ :=
-  ⨆ (t : I) (u : X t) (v : X t), G.edist u.1 v.1
+  ⨆ (t : I) (u : X t) (v : X t), G.edist u.val v.val
 
 /-- Definitional unfolding of `SimpleGraph.outerDiameter`. -/
 theorem outerDiameter_def {I : Type*} (G : SimpleGraph V) (X : I → Set V) :
-    G.outerDiameter X = ⨆ (t : I) (u : X t) (v : X t), G.edist u.1 v.1 := rfl
+    G.outerDiameter X = ⨆ (t : I) (u : X t) (v : X t), G.edist u.val v.val := rfl
 
 /-- `G.outerDiameter X ≤ d` if and only if `G.edist u v ≤ d` for every bag `X t` and
 `u, v ∈ X t`. -/
@@ -438,15 +443,15 @@ private lemma isTree_starGlueGraph {κ : Type*} {I : κ → Type*} {T : ∀ c, S
         let cS := c.induce S₀ hall
         have hcS : cS.IsCycle := Walk.IsCycle.of_map ((Walk.map_induce c hall).symm ▸ hc)
         let proj : G_star.induce S₀ →g T c₀ :=
-          { toFun := fun z ↦ z.2.choose
+          { toFun := fun z ↦ z.property.choose
             map_rel' := fun {z₁ z₂} hadj ↦ by
-              change G_star.Adj z₁.1 z₂.1 at hadj
-              rw [z₁.2.choose_spec, z₂.2.choose_spec] at hadj
+              change G_star.Adj z₁.val z₂.val at hadj
+              rw [z₁.property.choose_spec, z₂.property.choose_spec] at hadj
               obtain ⟨hc_eq, hadjT⟩ := hadj
               cases hc_eq; exact hadjT }
         have hproj_inj : Function.Injective proj := fun z₁ z₂ heq ↦ by
-          apply Subtype.ext; rw [z₁.2.choose_spec, z₂.2.choose_spec]
-          change z₁.2.choose = z₂.2.choose at heq; rw [heq]
+          apply Subtype.ext; rw [z₁.property.choose_spec, z₂.property.choose_spec]
+          change z₁.property.choose = z₂.property.choose at heq; rw [heq]
         exact (hT c₀).isAcyclic (cS.map proj) (hcS.map hproj_inj)
 
 private lemma subst_bag_mem {G : SimpleGraph V} {I : G.ConnectedComponent → Type*}
@@ -503,16 +508,16 @@ private lemma isTreeDecomposition_starGlue {G : SimpleGraph V}
     obtain ⟨p⟩ := (hTD C).preconnected_fiber ⟨v, hvC⟩ ⟨t₁, ht₁⟩ ⟨t₂, ht₂⟩
     let φ : (T C).induce {t | ⟨v, hvC⟩ ∈ X C t} →g
         (starGlueGraph T r).induce {o | v ∈ X_star o} :=
-      { toFun := fun z ↦ ⟨some ⟨C, z.1⟩, (hmem_iff _).mpr ⟨z.1, rfl, z.2⟩⟩
+      { toFun := fun z ↦ ⟨some ⟨C, z.val⟩, (hmem_iff _).mpr ⟨z.val, rfl, z.property⟩⟩
         map_rel' := fun h ↦ ⟨rfl, h⟩ }
     exact ⟨p.map φ⟩
 
 /-- In any connected component `C` of `G`, the extended distance in `C.toSimpleGraph` agrees with
 the extended distance in `G`. -/
 theorem ConnectedComponent.edist_toSimpleGraph {G : SimpleGraph V} (C : G.ConnectedComponent)
-    (u v : C) : C.toSimpleGraph.edist u v = G.edist u.1 v.1 := by
+    (u v : C) : C.toSimpleGraph.edist u v = G.edist u.val v.val := by
   apply le_antisymm
-  · obtain ⟨q, hq⟩ := (C.reachable_of_mem_supp u.2 v.2).exists_walk_length_eq_edist
+  · obtain ⟨q, hq⟩ := (C.reachable_of_mem_supp u.property v.property).exists_walk_length_eq_edist
     have lift_walk : ∀ {a b : V} (ha : a ∈ C) (hb : b ∈ C) (w : G.Walk a b),
         ∃ w' : C.toSimpleGraph.Walk ⟨a, ha⟩ ⟨b, hb⟩, w'.length = w.length := by
       intro a b ha hb w
@@ -523,7 +528,7 @@ theorem ConnectedComponent.edist_toSimpleGraph {G : SimpleGraph V} (C : G.Connec
         obtain ⟨w'', hw''⟩ := ih hy hb
         have hadj' : C.toSimpleGraph.Adj ⟨x, ha⟩ ⟨y, hy⟩ := hadj
         exact ⟨.cons hadj' w'', congrArg (· + 1) hw''⟩
-    obtain ⟨q', hq'⟩ := lift_walk u.2 v.2 q
+    obtain ⟨q', hq'⟩ := lift_walk u.property v.property q
     exact (edist_le q').trans (le_of_eq ((congrArg Nat.cast hq').trans hq))
   · exact C.toSimpleGraph_hom.edist_le u v
 
@@ -581,8 +586,8 @@ theorem hasInnerDiameterWidthLe_iff_forall_connectedComponent {G : SimpleGraph V
         exact (ConnectedComponent.mem_supp_iff C z).mpr (hcomp.symm.trans hCu)
       let isoBag : C.toSimpleGraph.induce (emb ⁻¹' X t) ≃g G.induce (X t) :=
         { toEquiv :=
-            { toFun := fun x ↦ ⟨x.1.1, x.2⟩
-              invFun := fun y ↦ ⟨⟨y.1, hsub_C y.1 y.2⟩, y.2⟩
+            { toFun := fun x ↦ ⟨x.val.val, x.property⟩
+              invFun := fun y ↦ ⟨⟨y.val, hsub_C y.val y.property⟩, y.property⟩
               left_inv := fun _ ↦ rfl
               right_inv := fun _ ↦ rfl }
           map_rel_iff' := Iff.rfl }
@@ -829,10 +834,10 @@ private lemma Iso.connectedComponent_toSimpleGraph {G₁ : SimpleGraph V} {G₂ 
     rw [← hmem (f.symm w), f.apply_symm_apply]
   exact ⟨{
     toEquiv :=
-      { toFun := fun a ↦ ⟨f a.1, (hmem a.1).mpr a.2⟩
-        invFun := fun b ↦ ⟨f.symm b.1, (hmem_sym b.1).mpr b.2⟩
-        left_inv := fun a ↦ Subtype.ext (f.symm_apply_apply a.1)
-        right_inv := fun b ↦ Subtype.ext (f.apply_symm_apply b.1) }
+      { toFun := fun a ↦ ⟨f a.val, (hmem a.val).mpr a.property⟩
+        invFun := fun b ↦ ⟨f.symm b.val, (hmem_sym b.val).mpr b.property⟩
+        left_inv := fun a ↦ Subtype.ext (f.symm_apply_apply a.val)
+        right_inv := fun b ↦ Subtype.ext (f.apply_symm_apply b.val) }
     map_rel_iff' := fun {a b} ↦ f.map_rel_iff }⟩
 
 private lemma connectedComponent_sum_inl_iso (G₁ : SimpleGraph V) (G₂ : SimpleGraph W) (v : V) :
@@ -851,11 +856,11 @@ private lemma connectedComponent_sum_inl_iso (G₁ : SimpleGraph V) (G₂ : Simp
     exact not_reachable_sum_inl_inr v y hy.symm
   exact ⟨{
     toEquiv :=
-      { toFun := fun x ↦ ⟨.inl x.1, (hmem_iff x.1).mpr x.2⟩
+      { toFun := fun x ↦ ⟨.inl x.val, (hmem_iff x.val).mpr x.property⟩
         invFun := fun y ↦ by
-          rcases hy : y.1 with x₁ | x₂
-          · exact ⟨x₁, (hmem_iff x₁).mp (hy ▸ y.2)⟩
-          · exact False.elim (hnot_inr x₂ (hy ▸ y.2))
+          rcases hy : y.val with x₁ | x₂
+          · exact ⟨x₁, (hmem_iff x₁).mp (hy ▸ y.property)⟩
+          · exact False.elim (hnot_inr x₂ (hy ▸ y.property))
         left_inv := fun _ ↦ Subtype.ext rfl
         right_inv := fun ⟨y, hy⟩ ↦ Subtype.ext <| by
           rcases y with x₁ | x₂

@@ -33,6 +33,11 @@ This module develops four reusable topics in the combinatorial theory of Latin s
    `LatinSquare.Paratopic.intercalateCount_eq`.
 
 All proofs rely solely on standard Lean axioms.
+
+## References
+
+* Béla Jónás, *Distribution of rooks on a chess-board representing a Latin square partitioned by
+  a subsystem*, arXiv:2208.04113 (2022) (source licensed under CC BY 4.0).
 -/
 
 namespace LatinSquare
@@ -106,15 +111,16 @@ theorem isSubsquare_finset_iff {L : LatinSquare α} {R C S : Finset α}
 `eC : β ≃ C`, and `eS : β ≃ S`. -/
 def restrictSubsquare {L : LatinSquare α} {R C S : Set α}
     (hSub : L.IsSubsquare R C S) (eR : β ≃ R) (eC : β ≃ C) (eS : β ≃ S) : LatinSquare β where
-  toFun i j := eS.symm ⟨L (eR i) (eC j), (isSubsquare_iff.mp hSub).1 _ (eR i).2 _ (eC j).2⟩
+  toFun i j := eS.symm ⟨L (eR i) (eC j), (isSubsquare_iff.mp hSub).1 _ (eR i).property _
+      (eC j).property⟩
   row_bijective i := ⟨fun _ _ h ↦ eC.injective (Subtype.ext (L.row_injective (eR i)
       (congrArg Subtype.val (eS.symm.injective h)))), fun k ↦ by
-    obtain ⟨c, hc, hL⟩ := (isSubsquare_iff.mp hSub).2.1 _ (eR i).2 _ (eS k).2
+    obtain ⟨c, hc, hL⟩ := (isSubsquare_iff.mp hSub).2.1 _ (eR i).property _ (eS k).property
     refine ⟨eC.symm ⟨c, hc⟩, eS.injective ?_⟩
     rw [Equiv.apply_symm_apply]; exact Subtype.ext (by simpa using hL)⟩
   col_bijective j := ⟨fun _ _ h ↦ eR.injective (Subtype.ext (L.col_injective (eC j)
       (congrArg Subtype.val (eS.symm.injective h)))), fun k ↦ by
-    obtain ⟨r, hr, hL⟩ := (isSubsquare_iff.mp hSub).2.2 _ (eC j).2 _ (eS k).2
+    obtain ⟨r, hr, hL⟩ := (isSubsquare_iff.mp hSub).2.2 _ (eC j).property _ (eS k).property
     refine ⟨eR.symm ⟨r, hr⟩, eS.injective ?_⟩
     rw [Equiv.apply_symm_apply]; exact Subtype.ext (by simpa using hL)⟩
 
@@ -122,14 +128,16 @@ def restrictSubsquare {L : LatinSquare α} {R C S : Set α}
 lemma restrictSubsquare_def {L : LatinSquare α} {R C S : Set α}
     (hSub : L.IsSubsquare R C S) (eR : β ≃ R) (eC : β ≃ C) (eS : β ≃ S) :
     (restrictSubsquare hSub eR eC eS : β → β → β) =
-      fun i j ↦ eS.symm ⟨L (eR i) (eC j), (isSubsquare_iff.mp hSub).1 _ (eR i).2 _ (eC j).2⟩ := by
+      fun i j ↦ eS.symm ⟨L (eR i) (eC j), (isSubsquare_iff.mp hSub).1 _ (eR i).property _
+          (eC j).property⟩ := by
   rfl
 
 /-- Evaluating `restrictSubsquare hSub eR eC eS` at `(i, j)`. -/
 @[simp, grind =] lemma restrictSubsquare_apply {L : LatinSquare α} {R C S : Set α}
     (hSub : L.IsSubsquare R C S) (eR : β ≃ R) (eC : β ≃ C) (eS : β ≃ S) (i j : β) :
     restrictSubsquare hSub eR eC eS i j =
-      eS.symm ⟨L (eR i) (eC j), (isSubsquare_iff.mp hSub).1 _ (eR i).2 _ (eC j).2⟩ := by rfl
+      eS.symm ⟨L (eR i) (eC j), (isSubsquare_iff.mp hSub).1 _ (eR i).property _
+          (eC j).property⟩ := by rfl
 
 /-- Applying `eS` to an entry of `restrictSubsquare hSub eR eC eS` recovers `L (eR i) (eC j)`. -/
 lemma val_eS_restrictSubsquare {L : LatinSquare α} {R C S : Set α}
@@ -153,14 +161,15 @@ private lemma replaceSubsquareFun_row_bijective {L : LatinSquare α} {R C S : Se
       by_cases hc₁ : c₁ ∈ C <;> by_cases hc₂ : c₂ ∈ C <;> simp only [hc₁, hc₂, ↓reduceDIte] at h
       · exact congrArg Subtype.val
           (eC.symm.injective (M.row_injective (eR.symm ⟨r, hr⟩) (eS.injective (Subtype.ext h))))
-      · obtain ⟨c', hc', hL⟩ := h2 r hr (L r c₂) (h ▸ (eS _).2)
+      · obtain ⟨c', hc', hL⟩ := h2 r hr (L r c₂) (h ▸ (eS _).property)
         exact (hc₂ (L.row_injective r hL ▸ hc')).elim
-      · obtain ⟨c', hc', hL⟩ := h2 r hr (L r c₁) (h.symm ▸ (eS _).2)
+      · obtain ⟨c', hc', hL⟩ := h2 r hr (L r c₁) (h.symm ▸ (eS _).property)
         exact (hc₁ (L.row_injective r hL ▸ hc')).elim
       · exact L.row_injective r h
     · by_cases hs : s ∈ S
       · obtain ⟨j, hj⟩ := M.row_surjective (eR.symm ⟨r, hr⟩) (eS.symm ⟨s, hs⟩)
-        exact ⟨(eC j : α), by simp only [replaceSubsquareFun, hr, (eC j).2, and_self, ↓reduceDIte,
+        exact ⟨(eC j : α), by simp only [replaceSubsquareFun, hr,
+            (eC j).property, and_self, ↓reduceDIte,
           Subtype.coe_eta, Equiv.symm_apply_apply, hj, Equiv.apply_symm_apply]⟩
       · have hc : L.ldiv r s ∉ C := fun hmem ↦ hs (L.apply_ldiv r s ▸ h1 r hr _ hmem)
         exact ⟨L.ldiv r s, by simp only [replaceSubsquareFun, hr, hc, and_false, ↓reduceDIte,
@@ -210,7 +219,7 @@ theorem IsDefiningSet.restrict_subsquare {P : α → α → Option α}
   ext i j
   have hL' : L' (eR i) (eC j) = (eS (M i j) : α) := by
     change replaceSubsquareFun (L := L) eR eC eS M (eR i) (eC j) = _
-    simp [replaceSubsquareFun, (eR i).2, (eC j).2]
+    simp [replaceSubsquareFun, (eR i).property, (eC j).property]
   exact eS.injective (Subtype.ext (by
     rw [← hL', val_eS_restrictSubsquare]
     exact congrFun (congrFun (congrArg LatinSquare.toFun hEq) (eR i)) (eC j)))

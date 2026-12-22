@@ -50,6 +50,11 @@ and Hom-pre-Lie Poisson algebras over arbitrary commutative base rings `R` (usin
   `LinearMap.dualNumMul`, `LinearMap.dualNumDeriv`, `LinearMap.dualNumBracket`,
   `LinearMap.nonMultPreLieMul`, `LinearMap.nonMultPreLieAst`,
   `LinearMap.nonMultPreLieAlpha`.
+
+## References
+
+* Ismail Laraiedh, Sergei Silvestrov, *Transposed Hom-Poisson and Hom-pre-Lie Poisson algebras
+  and bialgebras*, arXiv:2106.03277 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

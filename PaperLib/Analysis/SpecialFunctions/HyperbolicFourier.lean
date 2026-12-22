@@ -13,8 +13,9 @@ import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
+import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Complex.Rectangle
-import TauCeti.Analysis.Contour.Cauchy.HomologyFormula
+import TauCeti.Analysis.Contour.HomologyCauchy
 import TauCeti.Analysis.Contour.Winding.Number.Rectangle
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.MeasureTheory.Integral.Exp.Decay
@@ -66,6 +67,12 @@ $\mathbb{R}$:
   `Real.bochnerFourier_sin_div_cosh_sub_cos`,
   `Real.bochnerFourier_sin_div_cosh_sub_cos_zero`: properties and Fourier transforms of
   $2\sin(2 y) / (\cosh(2 x) - \cos(2 y))$.
+
+## References
+
+* Holger Frahm, Sascha Gehrmann, Rafael I. Nepomechie, Ana L. Retore, *The $D^{(2)}_{3}$ spin
+  chain and its finite-size spectrum*, arXiv:2307.11511 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -203,7 +210,8 @@ private lemma rectBoundary_integral_div_eq_of_simple_pole {num den : ℂ → ℂ
       exact hden_ne u hu hup hmul.symm
   set q : ℂ → ℂ := fun u ↦ num u / dslope den p u
   have hcif := TauCeti.Contour.cauchyIntegralFormula_nullHomologous hU
-    (hnum.div hdslope_diff hdslope_ne) (isPiecewiseC1On_rectBoundary z w)
+    (hnum.div hdslope_diff hdslope_ne)
+    (isPiecewiseC1On_rectBoundary z w).absolutelyContinuousOnInterval
     (fun t _ ↦ hRect (rectBoundary_mem_rectangle t))
     (by rw [rectBoundary_zero, rectBoundary_four])
     (TauCeti.Contour.isNullHomologous_rectBoundary hRect) (fun t _ ↦ hhoff t)

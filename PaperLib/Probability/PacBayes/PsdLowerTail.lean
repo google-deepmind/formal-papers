@@ -49,6 +49,12 @@ positive-semidefinite matrices `(d : ℝ)⁻¹ * ∑ ℓ : Fin d, ⟪u, (A ℓ �
 * `ProbabilityTheory.oliveira_psd_quadratic_lower_tail`
 * `ProbabilityTheory.exists_fin_two_psd_lower_tail_witness`
 * `ProbabilityTheory.exists_fin_two_spiky_psd_lower_tail_counterexample`
+
+## References
+
+* Dave Van Veen, Ajil Jalal, Mahdi Soltanolkotabi, Eric Price, Sriram Vishwanath, et al.,
+  *Compressed Sensing with Deep Image Prior and Learned Regularization*, arXiv:1806.06438 (2018)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -388,7 +394,7 @@ private lemma isotropic_exp_trunc_pi_le_one {r d : ℕ}
             simpa only [mgf, φ, mul_neg, neg_mul] using hsingle
       _ = Real.exp (-(d : ℝ) * t * (1 - k1 * η) * ‖θ‖ ^ 2 +
             ((d : ℝ) * t ^ 2 * h ^ 2 / 2) * ‖θ‖ ^ 4) := by
-          rw [Finset.prod_const, Finset.card_fin, ← Real.exp_nat_mul]; congr 1; ring
+          rw [Finset.prod_const, Finset.card_fin, ← exp_natCast_mul]; congr 1; ring
   have hrew : (fun B_seq : Fin d → Matrix (Fin r) (Fin r) ℝ ↦
       Real.exp ((d : ℝ) * t * (1 - k1 * η) * ‖θ‖ ^ 2 - ((d : ℝ) * t ^ 2 * h ^ 2 / 2) * ‖θ‖ ^ 4 -
         t * ∑ ℓ : Fin d, ⟪θ, (B_tr (B_seq ℓ)).toEuclideanLin θ⟫)) =
@@ -1022,8 +1028,8 @@ theorem oliveira_psd_quadratic_lower_tail_pi {n d : ℕ} (hd : 0 < d)
         (Finset.sum_nonneg fun ℓ _ ↦ posSemidef_inner_nonneg (hA ℓ) u)
     · let e_idx : Fin r ≃ I_pos := (Fintype.equivFin I_pos).symm
       have hh_ge1 : 1 ≤ h := by
-        let j0 : Fin n := (e_idx ⟨0, hr_pos⟩).1
-        have hj0_pos : 0 < μ_eig j0 := (e_idx ⟨0, hr_pos⟩).2
+        let j0 : Fin n := (e_idx ⟨0, hr_pos⟩).val
+        have hj0_pos : 0 < μ_eig j0 := (e_idx ⟨0, hr_pos⟩).property
         let v0 : EuclideanSpace ℝ (Fin n) := (Real.sqrt (μ_eig j0))⁻¹ • b j0
         have hv0_sig : ⟪v0, Sigma.toEuclideanLin v0⟫ = 1 := by
           dsimp only [v0]
@@ -1048,7 +1054,7 @@ theorem oliveira_psd_quadratic_lower_tail_pi {n d : ℕ} (hd : 0 < d)
         exact (Real.sqrt_one ▸ Real.sqrt_le_sqrt
           (by linarith : (1 : ℝ) ≤ ∫ M, ⟪v0, M.toEuclideanLin v0⟫ ^ 2 ∂P_A)).trans hbd
       let W : Matrix (Fin n) (Fin r) ℝ :=
-        Matrix.of fun i k ↦ (b (e_idx k).1).ofLp i * (Real.sqrt (μ_eig (e_idx k).1))⁻¹
+        Matrix.of fun i k ↦ (b (e_idx k).val).ofLp i * (Real.sqrt (μ_eig (e_idx k).val))⁻¹
       let whitenMat : Matrix (Fin n) (Fin n) ℝ → Matrix (Fin r) (Fin r) ℝ := fun N ↦ Wᵀ * N * W
       have hW_quad : ∀ (N : Matrix (Fin n) (Fin n) ℝ) (v : EuclideanSpace ℝ (Fin r)),
           ⟪v, (whitenMat N).toEuclideanLin v⟫ =
@@ -1057,7 +1063,7 @@ theorem oliveira_psd_quadratic_lower_tail_pi {n d : ℕ} (hd : 0 < d)
         rw [← Matrix.conjTranspose_eq_transpose_of_trivial W,
           Matrix.inner_toEuclideanLin_toEuclideanLin]
       have hW_apply : ∀ v : EuclideanSpace ℝ (Fin r), W.toEuclideanLin v =
-          ∑ k : Fin r, (v.ofLp k * (Real.sqrt (μ_eig (e_idx k).1))⁻¹) • b (e_idx k).1 :=
+          ∑ k : Fin r, (v.ofLp k * (Real.sqrt (μ_eig (e_idx k).val))⁻¹) • b (e_idx k).val :=
         fun v ↦ by
           ext i
           simp only [Matrix.toLpLin_apply, Matrix.mulVec, dotProduct, W, Matrix.of_apply,
@@ -1066,27 +1072,28 @@ theorem oliveira_psd_quadratic_lower_tail_pi {n d : ℕ} (hd : 0 < d)
       have hW_sig : ∀ v : EuclideanSpace ℝ (Fin r),
           ⟪W.toEuclideanLin v, Sigma.toEuclideanLin (W.toEuclideanLin v)⟫ = ‖v‖ ^ 2 := fun v ↦ by
         rw [hW_apply v]
-        have hexp : ∑ k : Fin r, (v.ofLp k * (Real.sqrt (μ_eig (e_idx k).1))⁻¹) •
-              b (e_idx k).1 =
-            ∑ j : Fin n, (∑ k : Fin r, if j = (e_idx k).1 then
-              v.ofLp k * (Real.sqrt (μ_eig (e_idx k).1))⁻¹ else 0) • b j := by
+        have hexp : ∑ k : Fin r, (v.ofLp k * (Real.sqrt (μ_eig (e_idx k).val))⁻¹) •
+              b (e_idx k).val =
+            ∑ j : Fin n, (∑ k : Fin r, if j = (e_idx k).val then
+              v.ofLp k * (Real.sqrt (μ_eig (e_idx k).val))⁻¹ else 0) • b j := by
           simp_rw [Finset.sum_smul, ite_smul, zero_smul]; rw [Finset.sum_comm]
           exact Finset.sum_congr rfl fun k _ ↦ by
             rw [Finset.sum_ite_eq', ite_eq_left_iff.mpr fun h ↦ absurd (Finset.mem_univ _) h]
         rw [hexp, hSigma_herm.inner_toEuclideanLin_sum_smul_eigenvectorBasis]
         simp only [RCLike.ofReal_real_eq_id, id_eq, Real.norm_eq_abs, sq_abs]
         rw [← Fintype.sum_subtype_add_sum_subtype (fun j : Fin n ↦ 0 < μ_eig j)]
-        have hz0 : ∑ j : {j : Fin n // ¬ 0 < μ_eig j}, hSigma_herm.eigenvalues j.1 *
-            (∑ k : Fin r, if j.1 = (e_idx k).1 then
-              v.ofLp k * (Real.sqrt (μ_eig (e_idx k).1))⁻¹ else 0) ^ 2 = 0 :=
+        have hz0 : ∑ j : {j : Fin n // ¬ 0 < μ_eig j}, hSigma_herm.eigenvalues j.val *
+            (∑ k : Fin r, if j.val = (e_idx k).val then
+              v.ofLp k * (Real.sqrt (μ_eig (e_idx k).val))⁻¹ else 0) ^ 2 = 0 :=
           Finset.sum_eq_zero fun j _ ↦ by
-            change μ_eig j.1 * _ = 0; rw [le_antisymm (not_lt.mp j.2) (hμ_nn j.1), zero_mul]
+            change μ_eig j.val * _ =
+                0; rw [le_antisymm (not_lt.mp j.property) (hμ_nn j.val), zero_mul]
         rw [hz0, add_zero, ← e_idx.sum_comp, EuclideanSpace.norm_sq_eq]
         refine Finset.sum_congr rfl fun k _ ↦ ?_
-        have hinj : ∀ l : Fin r, ((e_idx k).1 = (e_idx l).1) ↔ l = k := fun l ↦
+        have hinj : ∀ l : Fin r, ((e_idx k).val = (e_idx l).val) ↔ l = k := fun l ↦
           ⟨fun h ↦ (e_idx.injective (Subtype.ext h)).symm, fun h ↦ by rw [h]⟩
         simp_rw [hinj, Finset.sum_ite_eq', Finset.mem_univ, ite_true]; dsimp only [μ_eig]
-        have hpos_k : 0 < hSigma_herm.eigenvalues (e_idx k).1 := (e_idx k).2
+        have hpos_k : 0 < hSigma_herm.eigenvalues (e_idx k).val := (e_idx k).property
         rw [Real.norm_eq_abs, sq_abs]; field_simp [(Real.sqrt_pos.mpr hpos_k).ne']
         rw [Real.sq_sqrt hpos_k.le]; ring
       have hwh_cont : Continuous whitenMat := by dsimp only [whitenMat]; fun_prop
@@ -1172,31 +1179,32 @@ theorem oliveira_psd_quadratic_lower_tail_pi {n d : ℕ} (hd : 0 < d)
           ← Measure.map_apply hΦ_meas hEB_meas, hΦ_map]; exact hEB_prob
       · rintro A ⟨hA_B, hA_ker⟩ u
         let v_u : EuclideanSpace ℝ (Fin r) := WithLp.toLp 2 fun k : Fin r ↦
-          Real.sqrt (μ_eig (e_idx k).1) * ⟪b (e_idx k).1, u⟫
+          Real.sqrt (μ_eig (e_idx k).val) * ⟪b (e_idx k).val, u⟫
         have hW_vu : W.toEuclideanLin v_u =
-            ∑ k : Fin r, ⟪b (e_idx k).1, u⟫ • b (e_idx k).1 := by
+            ∑ k : Fin r, ⟪b (e_idx k).val, u⟫ • b (e_idx k).val := by
           rw [hW_apply v_u]; refine Finset.sum_congr rfl fun k _ ↦ ?_
-          change ((Real.sqrt (μ_eig (e_idx k).1) * ⟪b (e_idx k).1, u⟫) *
-            (Real.sqrt (μ_eig (e_idx k).1))⁻¹) • b (e_idx k).1 = _
-          congr 1; field_simp [(Real.sqrt_pos.mpr (e_idx k).2).ne']
+          change ((Real.sqrt (μ_eig (e_idx k).val) * ⟪b (e_idx k).val, u⟫) *
+            (Real.sqrt (μ_eig (e_idx k).val))⁻¹) • b (e_idx k).val = _
+          congr 1; field_simp [(Real.sqrt_pos.mpr (e_idx k).property).ne']
         have hvu_norm : ‖v_u‖ ^ 2 = ⟪u, Sigma.toEuclideanLin u⟫ := by
           conv_rhs =>
             rw [← b.sum_repr' u, hSigma_herm.inner_toEuclideanLin_sum_smul_eigenvectorBasis]
           simp only [RCLike.ofReal_real_eq_id, id_eq, Real.norm_eq_abs, sq_abs]
           rw [← Fintype.sum_subtype_add_sum_subtype (fun j : Fin n ↦ 0 < μ_eig j)]
           have hz0 : ∑ j : {j : Fin n // ¬ 0 < μ_eig j},
-              hSigma_herm.eigenvalues j.1 * ⟪b j.1, u⟫ ^ 2 = 0 :=
+              hSigma_herm.eigenvalues j.val * ⟪b j.val, u⟫ ^ 2 = 0 :=
             Finset.sum_eq_zero fun j _ ↦ by
-              change μ_eig j.1 * _ = 0; rw [le_antisymm (not_lt.mp j.2) (hμ_nn j.1), zero_mul]
+              change μ_eig j.val * _ =
+                  0; rw [le_antisymm (not_lt.mp j.property) (hμ_nn j.val), zero_mul]
           rw [hz0, add_zero, ← e_idx.sum_comp, EuclideanSpace.norm_sq_eq]
           refine Finset.sum_congr rfl fun k _ ↦ ?_
           dsimp only [v_u, μ_eig]; simp only [Real.norm_eq_abs, sq_abs, mul_pow]
-          rw [Real.sq_sqrt ((e_idx k).2).le]
+          rw [Real.sq_sqrt ((e_idx k).property).le]
         have hinner_eq : ∀ ℓ : Fin d, ⟪u, (A ℓ).toEuclideanLin u⟫ =
             ⟪v_u, (whitenMat (A ℓ)).toEuclideanLin v_u⟫ := fun ℓ ↦ by
           obtain ⟨hN_psd, hN_ker⟩ := hA_ker ℓ
-          let u_pos := ∑ k : Fin r, ⟪b (e_idx k).1, u⟫ • b (e_idx k).1
-          let u_ker := ∑ j : {j : Fin n // ¬ 0 < μ_eig j}, ⟪b j.1, u⟫ • b j.1
+          let u_pos := ∑ k : Fin r, ⟪b (e_idx k).val, u⟫ • b (e_idx k).val
+          let u_ker := ∑ j : {j : Fin n // ¬ 0 < μ_eig j}, ⟪b j.val, u⟫ • b j.val
           have hu_split : u = u_pos + u_ker := by
             conv_lhs => rw [← b.sum_repr' u]
             rw [← Fintype.sum_subtype_add_sum_subtype (fun j : Fin n ↦ 0 < μ_eig j),
@@ -1211,7 +1219,8 @@ theorem oliveira_psd_quadratic_lower_tail_pi {n d : ℕ} (hd : 0 < d)
               ext i; simp [Matrix.toLpLin_apply, hN_psd.dotProduct_mulVec_zero_iff.mp hdot]
           have hN_uker : (A ℓ).toEuclideanLin u_ker = 0 := by
             dsimp only [u_ker]; rw [map_sum]
-            exact Finset.sum_eq_zero fun j _ ↦ by rw [map_smul, hN_bj_zero j.1 j.2, smul_zero]
+            exact Finset.sum_eq_zero fun j _ ↦ by rw [map_smul, hN_bj_zero j.val j.property,
+                smul_zero]
           have hcross : ⟪u_ker, (A ℓ).toEuclideanLin u_pos⟫ = 0 := by
             rw [← Matrix.isSymmetric_toEuclideanLin_iff.mpr hN_psd.isHermitian u_ker u_pos,
               hN_uker, inner_zero_left]
@@ -1359,7 +1368,7 @@ theorem exists_fin_two_psd_lower_tail_witness :
         linarith [Real.quadratic_le_exp_of_nonneg (x := (1 : ℝ)) zero_le_one]
       calc (4 : ℝ) < (5 / 2 : ℝ) ^ 2 := by norm_num
         _ ≤ (Real.exp 1) ^ 2 := pow_le_pow_left₀ (by norm_num) h2 2
-        _ = Real.exp 2 := by rw [← Real.exp_nat_mul]; norm_num
+        _ = Real.exp 2 := by rw [← exp_natCast_mul]; norm_num
     have hsq : (7 * 2 * Real.sqrt (((2 : ℝ) + 2 * Real.log (2 / (2⁻¹ : ℝ))) / (2000 : ℝ))) ^ 2 <
         1 := by rw [mul_pow, Real.sq_sqrt (by positivity)]; linarith
     dsimp only [c_low]

@@ -93,6 +93,8 @@ projections onto shifted rays $x_0 \mp \tau c$ as $\tau \to \infty$:
 - Jean-Baptiste Hiriart-Urruty and Claude Lemaréchal, *Fundamentals of Convex Analysis*,
   Springer, Berlin, Heidelberg, 2001.
   DOI: `10.1007/978-3-642-56468-0`, ISBN: `9783540422051`.
+* Evgeni Nurminski, Roman Tarasov, *Linear Optimization by Conical Projection*, arXiv:2309.03361
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

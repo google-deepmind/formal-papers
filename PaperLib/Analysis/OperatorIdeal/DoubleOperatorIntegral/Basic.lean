@@ -33,6 +33,11 @@ discrete Schur multipliers.
 * `DoubleOperatorIntegral.IsBorelSchurMultiplier`, `DoubleOperatorIntegral.borelSchurNorm`,
   `DoubleOperatorIntegral.discreteSchurNorm_le_borelSchurNorm`: universal Borel Schur multipliers
   and contractive inclusion into discrete Schur multipliers, with positive and Livshits witnesses.
+
+## References
+
+* Aleksei Aleksandrov, Vladimir Peller, *Analytic Schur multipliers*, arXiv:2506.15173 (2025)
+  (source licensed under CC0 1.0).
 -/
 
 public section
@@ -493,7 +498,7 @@ private lemma doi_inner_star_symbol (E₁ : TauCeti.ProjValMeasure X H)
       (continuous_star.comp ((innerSL ℂ w₂).continuous.comp
         ((ContinuousLinearMap.apply ℂ H z₂).continuous.comp
           (continuous_doubleOpIntegralHS_op E₁ E₂ R₀)))))
-    (by simp) (fun Φ₁ Φ₂ ↦ by simp [doubleOpIntegralHS_add]; ring)
+    (by simp) (fun Φ₁ Φ₂ ↦ by simp [doubleOpIntegralHS_add, inner_add_right]; ring)
     (fun c Φ hΦ ↦ by
       simp only [star_smul, doubleOpIntegralHS_smul, smul_apply, HilbertSchmidtSpace.op_smul,
         inner_smul_right, star_mul', ← mul_sub, hΦ, mul_zero])
@@ -536,8 +541,8 @@ private lemma doi_orthog_left (E₁ : TauCeti.ProjValMeasure X H) (E₂ : TauCet
     (D := fun Θ ↦ ⟪y, (doubleOpIntegralHS E₁ E₂ Θ R₀).op x⟫_ℂ)
     ((innerSL ℂ y).continuous.comp ((ContinuousLinearMap.apply ℂ H x).continuous.comp
       (continuous_doubleOpIntegralHS_op E₁ E₂ R₀)))
-    (by simp) (fun Φ₁ Φ₂ ↦ by simp [doubleOpIntegralHS_add])
-    (fun c Φ hΦ ↦ by simp [doubleOpIntegralHS_smul, hΦ]) (fun k hk hdisj ↦ ?_)
+    (by simp) (fun Φ₁ Φ₂ ↦ by simp [doubleOpIntegralHS_add, inner_add_right])
+    (fun c Φ hΦ ↦ by simp [doubleOpIntegralHS_smul, inner_smul_right, hΦ]) (fun k hk hdisj ↦ ?_)
     (fun {A} hA {B} hB ↦ ?_) Ψ
   · refine (((((innerSL ℂ y).continuous.comp (ContinuousLinearMap.apply ℂ H x).continuous).tendsto
       _).comp (tendsto_sum_doubleOpIntegralHS_indicator_op E₁ E₂ R₀ hk hdisj))).congr
@@ -627,14 +632,15 @@ theorem IsSchurMultiplier.conj {E₁ : TauCeti.ProjValMeasure X H}
     have hTx : T x = 0 := doi_orthog_right E₁ E₂ hΦ.symbol
       fun ψ ↦ hx _ (⟨ψ, rfl⟩ : E₂.integral ψ u ∈ cyclicSubmodule E₂ u)
     have h0 : HasSum (fun j ↦ ⟪f i, ((σ j : ℂ) • rankOne ℂ (f j) (e j)) x⟫_ℂ) 0 := by
-      simpa [hTx] using (hsum_T.mapL (ContinuousLinearMap.apply ℂ H x)).mapL (innerSL ℂ (f i))
+      simpa [hTx, -Complex.coe_smul, inner_smul_right] using
+        (hsum_T.mapL (ContinuousLinearMap.apply ℂ H x)).mapL (innerSL ℂ (f i))
     have hite : HasSum (fun j ↦ ⟪f i, ((σ j : ℂ) • rankOne ℂ (f j) (e j)) x⟫_ℂ)
         ((σ i : ℂ) * ⟪e i, x⟫_ℂ) := by
       classical
       convert hasSum_ite_eq i ((σ i : ℂ) * ⟪e i, x⟫_ℂ) with j
       by_cases hij : j = i
-      · subst hij; simp [rankOne_apply, hf.1 j]
-      · simp [hij, hf.2 (Ne.symm hij)]
+      · subst hij; simp [-Complex.coe_smul, inner_smul_right, hf.1 j]
+      · simp [hij, -Complex.coe_smul, inner_smul_right, hf.2 (Ne.symm hij)]
     have heq := hite.unique h0
     rw [mul_eq_zero, Complex.ofReal_eq_zero] at heq
     rw [← inner_conj_symm, heq.resolve_left (hσ_pos i).ne', map_zero]
@@ -1266,7 +1272,7 @@ private lemma doubleOpIntegralHS_diagSeqPVM_single [StandardBorelSpace X] [Stand
   have heval : Continuous fun f : TauCeti.BoundedBorelFunction (X × Y) ↦ f (pts₁ i, pts₂ j) := by
     refine continuous_iff_continuousAt.mpr fun f ↦ Metric.continuousAt_iff.mpr fun ε hε ↦
       ⟨ε, hε, fun {g} hg ↦ ?_⟩
-    rw [dist_eq_norm] at hg ⊢; rw [← TauCeti.BoundedBorelFunction.sub_apply]
+    rw [dist_eq_norm] at hg ⊢; rw [← sub_apply]
     exact ((g - f).norm_coe_le_norm _).trans_lt hg
   rw [← sub_eq_zero]
   refine eq_zero_of_forall_indicator_prod
@@ -1277,13 +1283,13 @@ private lemma doubleOpIntegralHS_diagSeqPVM_single [StandardBorelSpace X] [Stand
     (by simp) (fun Φ₁ Φ₂ ↦ by simp [doubleOpIntegralHS_add, add_smul]; abel)
     (fun c Φ hΦ ↦ by
       simp only [doubleOpIntegralHS_smul, smul_apply, HilbertSchmidtSpace.op_smul,
-        TauCeti.BoundedBorelFunction.smul_apply, mul_smul, ← smul_sub, hΦ, smul_zero])
+        smul_assoc, ← smul_sub, hΦ, smul_zero])
     (fun k hk hdisj ↦ ?_) (fun {A} hA {B} hB ↦ ?_) Ψ
   · have hind (S : Set (X × Y)) (hS : MeasurableSet S) :
         (TauCeti.BoundedBorelFunction.indicator S hS
           (1 : TauCeti.BoundedBorelFunction (X × Y))) (pts₁ i, pts₂ j) =
           S.indicator (1 : X × Y → ℂ) (pts₁ i, pts₂ j) := by
-      rw [TauCeti.BoundedBorelFunction.indicator_apply, TauCeti.BoundedBorelFunction.coe_one]
+      rw [TauCeti.BoundedBorelFunction.indicator_apply, FunLike.coe_one]
     have h_ind : Tendsto (fun n ↦ ∑ m < n, ((k m).indicator (1 : X × Y → ℂ) (pts₁ i, pts₂ j)))
         atTop (𝓝 ((⋃ m, k m).indicator (1 : X × Y → ℂ) (pts₁ i, pts₂ j))) := by
       by_cases hp : (pts₁ i, pts₂ j) ∈ ⋃ m, k m
@@ -1309,8 +1315,7 @@ private lemma doubleOpIntegralHS_diagSeqPVM_single [StandardBorelSpace X] [Stand
       hk hdisj).sub (h_ind'.smul tendsto_const_nhds)).congr fun n ↦ ?_
     simp [Finset.sum_smul, Finset.sum_sub_distrib]
   · rw [doubleOpIntegralHS_indicator_prod_op (diagSeqPVM pts₁) (diagSeqPVM pts₂) hA hB,
-      op_hsRankOne, TauCeti.BoundedBorelFunction.indicator_apply,
-      TauCeti.BoundedBorelFunction.coe_one, sub_eq_zero]
+      op_hsRankOne, TauCeti.BoundedBorelFunction.indicator_apply, FunLike.coe_one, sub_eq_zero]
     ext v : 1
     simp only [ContinuousLinearMap.comp_apply, smul_apply, rankOne_apply, map_smul, diagSeqPVM]
     change ⟪eⱼ, diagSeqOp pts₂ B v⟫_ℂ • diagSeqOp pts₁ A eᵢ =
@@ -1321,7 +1326,7 @@ private lemma doubleOpIntegralHS_diagSeqPVM_single [StandardBorelSpace X] [Stand
 private lemma norm_submatrix_hadamard_le [StandardBorelSpace X] [StandardBorelSpace Y]
     {Φ : X → Y → ℂ} (hΦ : IsBorelSchurMultiplier Φ) {s t : Finset ℕ}
     (pts₁ : ℕ → X) (pts₂ : ℕ → Y) (B : Matrix s t ℂ) :
-    ‖(Matrix.of (fun (i : s) (j : t) ↦ Φ (pts₁ i.1) (pts₂ j.1))) ⊙ B‖ ≤
+    ‖(Matrix.of (fun (i : s) (j : t) ↦ Φ (pts₁ i.val) (pts₂ j.val))) ⊙ B‖ ≤
       borelSchurNorm Φ * ‖B‖ := by
   classical
   let E₁ := diagSeqPVM pts₁; let E₂ := diagSeqPVM pts₂
@@ -1335,28 +1340,29 @@ private lemma norm_submatrix_hadamard_le [StandardBorelSpace X] [StandardBorelSp
       _ = schurMultiplierNorm E₁ E₂ Φ * ‖B‖ := by
             rw [norm_doubleOpIntegralOp, ContinuousLinearMap.norm_ofFiniteMatrix]
       _ ≤ borelSchurNorm Φ * ‖B‖ := by gcongr; exact hmult.2
-  have hC_entry (i : s) (j : t) : C.matrixEntry i.1 j.1 = Φ (pts₁ i.1) (pts₂ j.1) * B i j := by
-    let eᵢ := lp.single (E := fun _ : ℕ ↦ ℂ) 2 i.1 (1 : ℂ)
-    let eⱼ := lp.single (E := fun _ : ℕ ↦ ℂ) 2 j.1 (1 : ℂ)
+  have hC_entry (i : s) (j : t) :
+      C.matrixEntry i.val j.val = Φ (pts₁ i.val) (pts₂ j.val) * B i j := by
+    let eᵢ := lp.single (E := fun _ : ℕ ↦ ℂ) 2 i.val (1 : ℂ)
+    let eⱼ := lp.single (E := fun _ : ℕ ↦ ℂ) 2 j.val (1 : ℂ)
     let R := traceClassRankOne eⱼ eᵢ
-    have hdual : (C ∘L R.toContinuousLinearMap).operatorTrace = C.matrixEntry i.1 j.1 := by
+    have hdual : (C ∘L R.toContinuousLinearMap).operatorTrace = C.matrixEntry i.val j.val := by
       rw [toContinuousLinearMap_traceClassRankOne, comp_rankOne_left,
         ContinuousLinearMap.operatorTrace_rankOne, ContinuousLinearMap.matrixEntry_def]
     have hdoi : (hmult.1.swap.s1Op R).toContinuousLinearMap =
-        Φ (pts₁ i.1) (pts₂ j.1) • rankOne ℂ eⱼ eᵢ := by
+        Φ (pts₁ i.val) (pts₂ j.val) • rankOne ℂ eⱼ eᵢ := by
       rw [hmult.1.swap.toContinuousLinearMap_s1Op]
       have hsym : hmult.1.swap.symbol = swapSymbol hmult.1.symbol := by ext ⟨y, x⟩; simp
       rw [hsym]
       change (doubleOpIntegralHS E₂ E₁ (swapSymbol hmult.1.symbol) (hsRankOne eⱼ eᵢ)).op = _
       simpa using doubleOpIntegralHS_diagSeqPVM_single pts₂ pts₁ (swapSymbol hmult.1.symbol)
-        j.1 i.1
+        j.val i.val
     rw [← hdual, operatorTrace_doubleOpIntegralOp_comp E₁ E₂ hmult.1 M R, hdoi,
       ContinuousLinearMap.comp_smul, ContinuousLinearMap.operatorTrace_smul,
       comp_rankOne_left, ContinuousLinearMap.operatorTrace_rankOne,
       ← ContinuousLinearMap.matrixEntry_def]
-    simp [M, ContinuousLinearMap.matrixEntry_ofFiniteMatrix_of_mem B i.2 j.2]
+    simp [M, ContinuousLinearMap.matrixEntry_ofFiniteMatrix_of_mem B i.property j.property]
   have hC_res : C.restrictFinset s t =
-      (Matrix.of (fun (i : s) (j : t) ↦ Φ (pts₁ i.1) (pts₂ j.1))) ⊙ B := by
+      (Matrix.of (fun (i : s) (j : t) ↦ Φ (pts₁ i.val) (pts₂ j.val))) ⊙ B := by
     ext i j; rw [ContinuousLinearMap.restrictFinset_apply, hC_entry i j, Matrix.hadamard_apply,
       Matrix.of_apply]
   rw [← hC_res]; exact (C.l2_opNorm_restrictFinset_le s t).trans hC_norm
@@ -1392,33 +1398,33 @@ private lemma isDiscreteSchurMultiplier_and_norm_le_of_borel [StandardBorelSpace
     (borelSchurNorm_nonneg Φ)).2 fun s t ↦ ?_
   rw [Matrix.schurMultiplierNorm_le_iff_mul _ (borelSchurNorm_nonneg Φ)]; intro B
   rcases s.eq_empty_or_nonempty with rfl | ⟨x₀, _⟩
-  · have hM : ((Matrix.of fun (i : (∅ : Finset X)) (j : t) ↦ Φ i.1 j.1) ⊙ B) = 0 := by
+  · have hM : ((Matrix.of fun (i : (∅ : Finset X)) (j : t) ↦ Φ i.val j.val) ⊙ B) = 0 := by
       ext ⟨i, hi⟩; exact False.elim (Finset.notMem_empty i hi)
     rw [hM, norm_zero]; exact mul_nonneg (borelSchurNorm_nonneg Φ) (norm_nonneg B)
   rcases t.eq_empty_or_nonempty with rfl | ⟨y₀, _⟩
-  · have hM : ((Matrix.of fun (i : s) (j : (∅ : Finset Y)) ↦ Φ i.1 j.1) ⊙ B) = 0 := by
+  · have hM : ((Matrix.of fun (i : s) (j : (∅ : Finset Y)) ↦ Φ i.val j.val) ⊙ B) = 0 := by
       ext i ⟨j, hj⟩; exact False.elim (Finset.notMem_empty j hj)
     rw [hM, norm_zero]; exact mul_nonneg (borelSchurNorm_nonneg Φ) (norm_nonneg B)
   let e₁ := s.equivFin; let e₂ := t.equivFin
-  let pts₁ : ℕ → X := fun n ↦ if h : n < s.card then (e₁.symm ⟨n, h⟩).1 else x₀
-  let pts₂ : ℕ → Y := fun n ↦ if h : n < t.card then (e₂.symm ⟨n, h⟩).1 else y₀
+  let pts₁ : ℕ → X := fun n ↦ if h : n < s.card then (e₁.symm ⟨n, h⟩).val else x₀
+  let pts₂ : ℕ → Y := fun n ↦ if h : n < t.card then (e₂.symm ⟨n, h⟩).val else y₀
   let s' : Finset ℕ := Finset.range s.card; let t' : Finset ℕ := Finset.range t.card
-  let e₁' : s ≃ s' := Equiv.ofBijective (fun i ↦ ⟨(e₁ i).1, Finset.mem_range.mpr (e₁ i).2⟩)
+  let e₁' : s ≃ s' := Equiv.ofBijective (fun i ↦ ⟨(e₁ i).val, Finset.mem_range.mpr (e₁ i).isLt⟩)
     ⟨fun i₁ i₂ h ↦ e₁.injective (Fin.ext (congrArg Subtype.val h)),
      fun ⟨n, hn⟩ ↦ ⟨e₁.symm ⟨n, Finset.mem_range.mp hn⟩, by simp⟩⟩
-  let e₂' : t ≃ t' := Equiv.ofBijective (fun j ↦ ⟨(e₂ j).1, Finset.mem_range.mpr (e₂ j).2⟩)
+  let e₂' : t ≃ t' := Equiv.ofBijective (fun j ↦ ⟨(e₂ j).val, Finset.mem_range.mpr (e₂ j).isLt⟩)
     ⟨fun j₁ j₂ h ↦ e₂.injective (Fin.ext (congrArg Subtype.val h)),
      fun ⟨n, hn⟩ ↦ ⟨e₂.symm ⟨n, Finset.mem_range.mp hn⟩, by simp⟩⟩
   let B' : Matrix s' t' ℂ := B.submatrix e₁'.symm e₂'.symm
-  have hpts₁ (i : s) : pts₁ (e₁' i).1 = i.1 := by
-    change (if h : (e₁ i).1 < s.card then (e₁.symm ⟨(e₁ i).1, h⟩).1 else x₀) = i.1
-    simp [(e₁ i).2]
-  have hpts₂ (j : t) : pts₂ (e₂' j).1 = j.1 := by
-    change (if h : (e₂ j).1 < t.card then (e₂.symm ⟨(e₂ j).1, h⟩).1 else y₀) = j.1
-    simp [(e₂ j).2]
+  have hpts₁ (i : s) : pts₁ (e₁' i).val = i.val := by
+    change (if h : (e₁ i).val < s.card then (e₁.symm ⟨(e₁ i).val, h⟩).val else x₀) = i.val
+    simp [(e₁ i).isLt]
+  have hpts₂ (j : t) : pts₂ (e₂' j).val = j.val := by
+    change (if h : (e₂ j).val < t.card then (e₂.symm ⟨(e₂ j).val, h⟩).val else y₀) = j.val
+    simp [(e₂ j).isLt]
   have hB'_norm : ‖B'‖ ≤ ‖B‖ := l2_opNorm_submatrix_le e₁'.symm e₂'.symm B
-  have h_had_eq : (Matrix.of (fun (i : s) (j : t) ↦ Φ i.1 j.1)) ⊙ B =
-      ((Matrix.of (fun (i' : s') (j' : t') ↦ Φ (pts₁ i'.1) (pts₂ j'.1))) ⊙ B').submatrix
+  have h_had_eq : (Matrix.of (fun (i : s) (j : t) ↦ Φ i.val j.val)) ⊙ B =
+      ((Matrix.of (fun (i' : s') (j' : t') ↦ Φ (pts₁ i'.val) (pts₂ j'.val))) ⊙ B').submatrix
         e₁' e₂' := by ext i j; simp [B', hpts₁ i, hpts₂ j]
   rw [h_had_eq]
   exact (l2_opNorm_submatrix_le e₁' e₂' _).trans ((norm_submatrix_hadamard_le hΦ pts₁ pts₂ B').trans

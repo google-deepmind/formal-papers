@@ -9,7 +9,7 @@ import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Analysis.SpecialFunctions.Integrals.PosLog
 import Mathlib.Basic.Complex.BigOperators
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
-import TauCeti.Analysis.Complex.Conformal.Montel.Basic
+import TauCeti.Analysis.Complex.HolomorphicFunctions.Montel.Basic
 
 /-!
 # Frostman Circle-Average Approximation and Outer Reduction for Treil's Theorem
@@ -84,8 +84,7 @@ private lemma circleAverage_eq_integral_unitAddCircle (g : ℂ → ℝ) (r : ℝ
 private lemma integrable_log_norm_sub_circle (ρ : ℝ) (α : ℂ) :
     Integrable (fun s : UnitAddCircle ↦
       Real.log ‖α - (ρ : ℂ) * (AddCircle.toCircle s : ℂ)‖) volume := by
-  have hci : CircleIntegrable (fun w ↦ Real.log ‖w - α‖) 0 ρ :=
-    circleIntegrable_log_norm_sub_const ρ
+  have hci : CircleIntegrable (fun w ↦ Real.log ‖w - α‖) 0 ρ := by fun_prop
   have hcomp : IntervalIntegrable
       (fun x : ℝ ↦ Real.log ‖circleMap 0 ρ (2 * Real.pi * x) - α‖) volume 0 1 := by
     have h := (IntervalIntegrable.comp_mul_left_iff
@@ -103,7 +102,7 @@ private lemma integrable_log_norm_sub_circle (ρ : ℝ) (α : ℂ) :
       Real.log ‖α - (ρ : ℂ) * (AddCircle.toCircle s : ℂ)‖) :=
     Real.measurable_log.comp
       ((continuous_const.sub (continuous_const.mul
-        (continuous_subtype_val.comp AddCircle.continuous_toCircle))).norm.measurable)
+        (continuous_subtypeVal.comp AddCircle.continuous_toCircle))).norm.measurable)
   have hmp :
       Measure.map ((↑) : ℝ → UnitAddCircle) (volume.restrict (Ioc (0 : ℝ) 1)) = volume := by
     simpa [zero_add] using (UnitAddCircle.measurePreserving_mk 0).map_eq
@@ -191,7 +190,7 @@ private lemma integral_neg_log_blaschkeFactor_circle {ρ : ℝ} (hρ0 : 0 < ρ) 
     have hconj : Continuous fun s : UnitAddCircle ↦
         starRingEnd ℂ ((ρ : ℂ) * (AddCircle.toCircle s : ℂ)) :=
       Complex.continuous_conj.comp
-        (continuous_const.mul (continuous_subtype_val.comp AddCircle.continuous_toCircle))
+        (continuous_const.mul (continuous_subtypeVal.comp AddCircle.continuous_toCircle))
     exact Continuous.log ((continuous_const.sub (hconj.mul continuous_const)).norm)
       fun s ↦ norm_ne_zero_iff.mpr (hden_ne s)
   have hint2 := integrable_log_norm_sub_circle ρ α
@@ -203,11 +202,11 @@ $\Theta_w(0) \ne 0$ and $\int_{\mathbb{T}} -\log|\Theta_w(r_n e^{2\pi i t})|\, d
 theorem exists_frostmanShift_log_tendsto_zero {Θ : HInftyBanachAlg (ball (0 : ℂ) 1)}
     (hΘ : IsInnerElement Θ) {η : ℝ} (hη0 : 0 < η) (hη1 : η < 1) :
     ∃ (w : ball (0 : ℂ) 1) (r : ℕ → ℝ) (hr : ∀ n, 0 < r n ∧ r n < 1),
-      ‖w.1‖ < η ∧
-      (frostmanShift w Θ hΘ.1).1 ⟨0, mem_ball_self zero_lt_one⟩ ≠ 0 ∧
+      ‖w.val‖ < η ∧
+      (frostmanShift w Θ hΘ.1).val ⟨0, mem_ball_self zero_lt_one⟩ ≠ 0 ∧
       Tendsto r atTop (𝓝 1) ∧
       Tendsto (fun n ↦ ∫⁻ t : UnitAddCircle,
-          ENNReal.ofReal (-Real.log ‖(frostmanShift w Θ hΘ.1).1
+          ENNReal.ofReal (-Real.log ‖(frostmanShift w Θ hΘ.1).val
             ⟨(r n : ℂ) * (AddCircle.toCircle t : ℂ), by
               rw [mem_ball_zero_iff, norm_mul, Complex.norm_real,
                 Real.norm_of_nonneg (hr n).1.le, Circle.norm_coe, mul_one]
@@ -222,29 +221,29 @@ theorem exists_frostmanShift_log_tendsto_zero {Θ : HInftyBanachAlg (ball (0 : �
         Circle.norm_coe, mul_one]; exact hρ1⟩
   let Φ : ℝ → UnitAddCircle → UnitAddCircle → ℝ≥0∞ := fun r s t ↦
     ENNReal.ofReal (-Real.log
-      ‖(bcfZeroExtend Θ.1 ((r : ℂ) * (AddCircle.toCircle t : ℂ)) - (W s).1) /
-        (1 - starRingEnd ℂ (W s).1 *
-          bcfZeroExtend Θ.1 ((r : ℂ) * (AddCircle.toCircle t : ℂ)))‖)
+      ‖(bcfZeroExtend Θ.val ((r : ℂ) * (AddCircle.toCircle t : ℂ)) - (W s).val) /
+        (1 - starRingEnd ℂ (W s).val *
+          bcfZeroExtend Θ.val ((r : ℂ) * (AddCircle.toCircle t : ℂ)))‖)
   have hΘ_cont : ∀ r : ℝ, 0 < r → r < 1 →
       Continuous fun t : UnitAddCircle ↦
-        bcfZeroExtend Θ.1 ((r : ℂ) * (AddCircle.toCircle t : ℂ)) := fun r hr0 hr1 ↦
-    (Θ.2.continuousOn).comp_continuous
-      (continuous_const.mul (continuous_subtype_val.comp AddCircle.continuous_toCircle))
+        bcfZeroExtend Θ.val ((r : ℂ) * (AddCircle.toCircle t : ℂ)) := fun r hr0 hr1 ↦
+    (Θ.property.continuousOn).comp_continuous
+      (continuous_const.mul (continuous_subtypeVal.comp AddCircle.continuous_toCircle))
       fun t ↦ by
         rw [mem_ball_zero_iff, norm_mul, Complex.norm_real, Real.norm_of_nonneg hr0.le,
           Circle.norm_coe, mul_one]; exact hr1
-  have hWcont : Continuous fun s : UnitAddCircle ↦ (W s).1 :=
-    continuous_const.mul (continuous_subtype_val.comp AddCircle.continuous_toCircle)
+  have hWcont : Continuous fun s : UnitAddCircle ↦ (W s).val :=
+    continuous_const.mul (continuous_subtypeVal.comp AddCircle.continuous_toCircle)
   have hΦ_meas : ∀ r : ℝ, 0 < r → r < 1 →
       Measurable fun p : UnitAddCircle × UnitAddCircle ↦ Φ r p.1 p.2 := fun r hr0 hr1 ↦ by
     have hΘr := hΘ_cont r hr0 hr1
     have hWconj : Continuous fun p : UnitAddCircle × UnitAddCircle ↦
-        starRingEnd ℂ (W p.1).1 :=
+        starRingEnd ℂ (W p.1).val :=
       Complex.continuous_conj.comp (hWcont.comp continuous_fst)
     have hquot : Measurable fun p : UnitAddCircle × UnitAddCircle ↦
-        (bcfZeroExtend Θ.1 ((r : ℂ) * (AddCircle.toCircle p.2 : ℂ)) - (W p.1).1) /
-        (1 - starRingEnd ℂ (W p.1).1 *
-          bcfZeroExtend Θ.1 ((r : ℂ) * (AddCircle.toCircle p.2 : ℂ))) :=
+        (bcfZeroExtend Θ.val ((r : ℂ) * (AddCircle.toCircle p.2 : ℂ)) - (W p.1).val) /
+        (1 - starRingEnd ℂ (W p.1).val *
+          bcfZeroExtend Θ.val ((r : ℂ) * (AddCircle.toCircle p.2 : ℂ))) :=
       ((hΘr.comp continuous_snd).sub (hWcont.comp continuous_fst)).measurable.div
         (measurable_const.sub (hWconj.mul (hΘr.comp continuous_snd)).measurable)
     exact (Real.measurable_log.comp hquot.norm).neg.ennreal_ofReal
@@ -253,47 +252,47 @@ theorem exists_frostmanShift_log_tendsto_zero {Θ : HInftyBanachAlg (ball (0 : �
       ∫⁻ s : UnitAddCircle, (∫⁻ t : UnitAddCircle, Φ r s t) =
         ∫⁻ t : UnitAddCircle, ENNReal.ofReal
           (-Real.log
-            (max ρ ‖bcfZeroExtend Θ.1 ((r : ℂ) * (AddCircle.toCircle t : ℂ))‖)) := by
+            (max ρ ‖bcfZeroExtend Θ.val ((r : ℂ) * (AddCircle.toCircle t : ℂ))‖)) := by
     intro r hr0 hr1
     rw [lintegral_lintegral_swap (hΦ_meas r hr0 hr1).aemeasurable]
     refine lintegral_congr fun t ↦ ?_
-    let α : ℂ := bcfZeroExtend Θ.1 ((r : ℂ) * (AddCircle.toCircle t : ℂ))
+    let α : ℂ := bcfZeroExtend Θ.val ((r : ℂ) * (AddCircle.toCircle t : ℂ))
     have hα : ‖α‖ ≤ 1 := (norm_bcfZeroExtend_le_norm Θ _).trans hΘ.1
     have hnonneg : ∀ s : UnitAddCircle,
-        0 ≤ -Real.log ‖(α - (W s).1) / (1 - starRingEnd ℂ (W s).1 * α)‖ := fun s ↦ by
-      have hns : ‖(W s).1‖ < 1 := mem_ball_zero_iff.mp (W s).2
+        0 ≤ -Real.log ‖(α - (W s).val) / (1 - starRingEnd ℂ (W s).val * α)‖ := fun s ↦ by
+      have hns : ‖(W s).val‖ < 1 := mem_ball_zero_iff.mp (W s).property
       have hden_pos := TauCeti.norm_one_sub_conj_mul_pos_of_norm_le_one_of_norm_lt_one hα hns
-      have hle1 : ‖(α - (W s).1) / (1 - starRingEnd ℂ (W s).1 * α)‖ ≤ 1 := by
+      have hle1 : ‖(α - (W s).val) / (1 - starRingEnd ℂ (W s).val * α)‖ ≤ 1 := by
         rw [norm_div, div_le_one hden_pos, ← sq_le_sq₀ (norm_nonneg _) hden_pos.le]
-        have h1 : 0 ≤ (1 - ‖α‖ ^ 2) * (1 - ‖(W s).1‖ ^ 2) :=
+        have h1 : 0 ≤ (1 - ‖α‖ ^ 2) * (1 - ‖(W s).val‖ ^ 2) :=
           mul_nonneg (sub_nonneg.mpr (pow_le_one₀ (n := 2) (norm_nonneg α) hα))
-            (sub_nonneg.mpr (pow_le_one₀ (n := 2) (norm_nonneg (W s).1) hns.le))
-        nlinarith [TauCeti.norm_sq_one_sub_conj_mul_sub_norm_sq_sub α (W s).1, h1]
+            (sub_nonneg.mpr (pow_le_one₀ (n := 2) (norm_nonneg (W s).val) hns.le))
+        nlinarith [TauCeti.norm_sq_one_sub_conj_mul_sub_norm_sq_sub α (W s).val, h1]
       exact neg_nonneg.mpr (Real.log_nonpos (norm_nonneg _) hle1)
     have hint : Integrable (fun s : UnitAddCircle ↦
-        -Real.log ‖(α - (W s).1) / (1 - starRingEnd ℂ (W s).1 * α)‖) volume := by
-      have hden_ne : ∀ s : UnitAddCircle, 1 - starRingEnd ℂ (W s).1 * α ≠ 0 := fun s ↦
+        -Real.log ‖(α - (W s).val) / (1 - starRingEnd ℂ (W s).val * α)‖) volume := by
+      have hden_ne : ∀ s : UnitAddCircle, 1 - starRingEnd ℂ (W s).val * α ≠ 0 := fun s ↦
         TauCeti.one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one hα
-          (mem_ball_zero_iff.mp (W s).2)
-      have hfinite : ({s : UnitAddCircle | α = (W s).1}).Subsingleton :=
+          (mem_ball_zero_iff.mp (W s).property)
+      have hfinite : ({s : UnitAddCircle | α = (W s).val}).Subsingleton :=
         fun s₁ hs₁ s₂ hs₂ ↦
         AddCircle.injective_toCircle (T := (1 : ℝ)) one_ne_zero (Subtype.ext
           (mul_left_cancel₀ (Complex.ofReal_ne_zero.mpr hρ0.ne') (hs₁.symm.trans hs₂)))
-      have hae_ne : ∀ᵐ s : UnitAddCircle ∂volume, α ≠ (W s).1 := by
+      have hae_ne : ∀ᵐ s : UnitAddCircle ∂volume, α ≠ (W s).val := by
         rw [ae_iff]
         simp only [not_not]
         exact volume_countable_unitAddCircle hfinite.countable
       have hae : (fun s : UnitAddCircle ↦
-          -Real.log ‖(α - (W s).1) / (1 - starRingEnd ℂ (W s).1 * α)‖) =ᵐ[volume]
+          -Real.log ‖(α - (W s).val) / (1 - starRingEnd ℂ (W s).val * α)‖) =ᵐ[volume]
           fun s : UnitAddCircle ↦
-            Real.log ‖1 - starRingEnd ℂ (W s).1 * α‖ - Real.log ‖α - (W s).1‖ := by
+            Real.log ‖1 - starRingEnd ℂ (W s).val * α‖ - Real.log ‖α - (W s).val‖ := by
         filter_upwards [hae_ne] with s hs
         rw [norm_div, Real.log_div (norm_ne_zero_iff.mpr (sub_ne_zero.mpr hs))
           (norm_ne_zero_iff.mpr (hden_ne s))]
         ring
       have h1 : Integrable (fun s : UnitAddCircle ↦
-          Real.log ‖1 - starRingEnd ℂ (W s).1 * α‖) volume := by
-        have hconj : Continuous fun s : UnitAddCircle ↦ starRingEnd ℂ (W s).1 :=
+          Real.log ‖1 - starRingEnd ℂ (W s).val * α‖) volume := by
+        have hconj : Continuous fun s : UnitAddCircle ↦ starRingEnd ℂ (W s).val :=
           Complex.continuous_conj.comp hWcont
         exact (Continuous.log ((continuous_const.sub (hconj.mul continuous_const)).norm)
           fun s ↦ norm_ne_zero_iff.mpr (hden_ne s)).integrable_of_hasCompactSupport
@@ -301,14 +300,14 @@ theorem exists_frostmanShift_log_tendsto_zero {Θ : HInftyBanachAlg (ball (0 : �
       have h2 := integrable_log_norm_sub_circle ρ α
       exact (h1.sub h2).congr hae.symm
     change ∫⁻ s : UnitAddCircle,
-        ENNReal.ofReal (-Real.log ‖(α - (W s).1) / (1 - starRingEnd ℂ (W s).1 * α)‖) =
+        ENNReal.ofReal (-Real.log ‖(α - (W s).val) / (1 - starRingEnd ℂ (W s).val * α)‖) =
       ENNReal.ofReal (-Real.log (max ρ ‖α‖))
     rw [← ofReal_integral_eq_lintegral_ofReal hint (Eventually.of_forall hnonneg)]
     exact congrArg ENNReal.ofReal (integral_neg_log_blaschkeFactor_circle hρ0 hρ1 hα)
   -- The RHS tends to `0` as `r → 1⁻` by DCT since `‖Θ(r e^{2πit})‖ → 1` a.e.
   have hrhs_tendsto : Tendsto (fun r : ℝ ↦
       ∫ t : UnitAddCircle,
-        (-Real.log (max ρ ‖bcfZeroExtend Θ.1 ((r : ℂ) * (AddCircle.toCircle t : ℂ))‖)))
+        (-Real.log (max ρ ‖bcfZeroExtend Θ.val ((r : ℂ) * (AddCircle.toCircle t : ℂ))‖)))
       (𝓝[<] (1 : ℝ)) (𝓝 0) := by
     have h0 : (0 : ℝ) = ∫ _ : UnitAddCircle, (0 : ℝ) := by simp
     rw [h0]
@@ -320,16 +319,16 @@ theorem exists_frostmanShift_log_tendsto_zero {Θ : HInftyBanachAlg (ball (0 : �
     · filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with r ⟨hr0, hr1⟩
       refine Eventually.of_forall fun t ↦ ?_
       have hle1 :
-          max ρ ‖bcfZeroExtend Θ.1 ((r : ℂ) * (AddCircle.toCircle t : ℂ))‖ ≤ 1 :=
+          max ρ ‖bcfZeroExtend Θ.val ((r : ℂ) * (AddCircle.toCircle t : ℂ))‖ ≤ 1 :=
         max_le hρ1.le ((norm_bcfZeroExtend_le_norm Θ _).trans hΘ.1)
       have hpos :
-          0 < max ρ ‖bcfZeroExtend Θ.1 ((r : ℂ) * (AddCircle.toCircle t : ℂ))‖ :=
+          0 < max ρ ‖bcfZeroExtend Θ.val ((r : ℂ) * (AddCircle.toCircle t : ℂ))‖ :=
         hρ0.trans_le (le_max_left _ _)
       rw [Real.norm_eq_abs, abs_of_nonneg (neg_nonneg.mpr (Real.log_nonpos hpos.le hle1))]
       exact neg_le_neg (Real.log_le_log hρ0 (le_max_left _ _))
     · filter_upwards [hΘ.ae_tendsto_norm_radial_one] with t ht
       have hmax : Tendsto (fun r : ℝ ↦
-          max ρ ‖bcfZeroExtend Θ.1 ((r : ℂ) * (AddCircle.toCircle t : ℂ))‖)
+          max ρ ‖bcfZeroExtend Θ.val ((r : ℂ) * (AddCircle.toCircle t : ℂ))‖)
           (𝓝[<] (1 : ℝ)) (𝓝 1) := by
         simpa [max_eq_right hρ1.le] using (tendsto_const_nhds (x := ρ)).max ht
       simpa [Real.log_one] using
@@ -356,14 +355,14 @@ theorem exists_frostmanShift_log_tendsto_zero {Θ : HInftyBanachAlg (ball (0 : �
     refine ⟨r, hr_low, hr_lt1, ?_⟩
     rw [htonelli r hr0 hr_lt1]
     have hint_rhs : Integrable (fun t : UnitAddCircle ↦
-        -Real.log (max ρ ‖bcfZeroExtend Θ.1 ((r : ℂ) * (AddCircle.toCircle t : ℂ))‖))
+        -Real.log (max ρ ‖bcfZeroExtend Θ.val ((r : ℂ) * (AddCircle.toCircle t : ℂ))‖))
         volume :=
       (Continuous.log (continuous_const.max (hΘ_cont r hr0 hr_lt1).norm)
         fun t ↦ (hρ0.trans_le (le_max_left _ _)).ne').neg.integrable_of_hasCompactSupport
         (HasCompactSupport.of_compactSpace _)
     have hnn_rhs : ∀ t : UnitAddCircle,
         0 ≤ -Real.log
-          (max ρ ‖bcfZeroExtend Θ.1 ((r : ℂ) * (AddCircle.toCircle t : ℂ))‖) := by
+          (max ρ ‖bcfZeroExtend Θ.val ((r : ℂ) * (AddCircle.toCircle t : ℂ))‖) := by
       intro t
       exact neg_nonneg.mpr (Real.log_nonpos (hρ0.trans_le (le_max_left _ _)).le
         (max_le hρ1.le ((norm_bcfZeroExtend_le_norm Θ _).trans hΘ.1)))
@@ -404,9 +403,9 @@ theorem exists_frostmanShift_log_tendsto_zero {Θ : HInftyBanachAlg (ball (0 : �
       (hΦ_meas (r n) (hr_pos n) (hr_lt1 n)).lintegral_prod_right'.aemeasurable)
       hsum_fin.ne |>.mono fun _ h ↦ h.ne
   have hae_ne0 : ∀ᵐ s : UnitAddCircle ∂volume,
-      (W s).1 ≠ Θ.1 ⟨0, mem_ball_self zero_lt_one⟩ := by
+      (W s).val ≠ Θ.val ⟨0, mem_ball_self zero_lt_one⟩ := by
     have hsub :
-        ({s : UnitAddCircle | (W s).1 = Θ.1 ⟨0, mem_ball_self zero_lt_one⟩}).Subsingleton :=
+        ({s : UnitAddCircle | (W s).val = Θ.val ⟨0, mem_ball_self zero_lt_one⟩}).Subsingleton :=
       fun s₁ hs₁ s₂ hs₂ ↦
         AddCircle.injective_toCircle (T := (1 : ℝ)) one_ne_zero (Subtype.ext
           (mul_left_cancel₀ (Complex.ofReal_ne_zero.mpr hρ0.ne') (hs₁.trans hs₂.symm)))
@@ -421,8 +420,8 @@ theorem exists_frostmanShift_log_tendsto_zero {Θ : HInftyBanachAlg (ball (0 : �
   · rw [coe_frostmanShift_apply]
     refine div_ne_zero (sub_ne_zero.mpr hs_ne0.symm) ?_
     exact TauCeti.one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one
-      ((BoundedContinuousFunction.norm_coe_le_norm Θ.1 _).trans hΘ.1)
-      (mem_ball_zero_iff.mp (W s).2)
+      ((BoundedContinuousFunction.norm_coe_le_norm Θ.val _).trans hΘ.1)
+      (mem_ball_zero_iff.mp (W s).property)
   · have htend : Tendsto (fun n : ℕ ↦ ∫⁻ t : UnitAddCircle, Φ (r n) s t) atTop (𝓝 0) :=
       ENNReal.tendsto_atTop_zero_of_tsum_ne_top hs_fin
     refine htend.congr fun n ↦ lintegral_congr fun t ↦ ?_
@@ -430,30 +429,30 @@ theorem exists_frostmanShift_log_tendsto_zero {Θ : HInftyBanachAlg (ball (0 : �
     have hz_mem : (r n : ℂ) * (AddCircle.toCircle t : ℂ) ∈ ball (0 : ℂ) 1 := by
       rw [mem_ball_zero_iff, norm_mul, Complex.norm_real, Real.norm_of_nonneg (hr_pos n).le,
         Circle.norm_coe, mul_one]; exact hr_lt1 n
-    rw [coe_frostmanShift_apply, bcfZeroExtend_of_mem Θ.1 hz_mem]
+    rw [coe_frostmanShift_apply, bcfZeroExtend_of_mem Θ.val hz_mem]
 
 private lemma exists_finite_zeros_factorization {B : HInftyBanachAlg (ball (0 : ℂ) 1)}
-    (hB0 : B.1 ⟨0, mem_ball_self zero_lt_one⟩ ≠ 0) {ρ : ℝ}
+    (hB0 : B.val ⟨0, mem_ball_self zero_lt_one⟩ ≠ 0) {ρ : ℝ}
     (_hρ0 : 0 < ρ) (hρ1 : ρ < 1) :
     ∃ (A : Multiset ℂ) (g : ℂ → ℂ),
       (∀ a ∈ A, ‖a‖ ≤ ρ) ∧
       DifferentiableOn ℂ g (ball (0 : ℂ) 1) ∧
       (∀ z ∈ closedBall (0 : ℂ) ρ, g z ≠ 0) ∧
-      ∀ z ∈ ball (0 : ℂ) 1, bcfZeroExtend B.1 z = blaschkeProduct 1 A z * g z := by
+      ∀ z ∈ ball (0 : ℂ) 1, bcfZeroExtend B.val z = blaschkeProduct 1 A z * g z := by
   classical
-  have hana : AnalyticOnNhd ℂ (bcfZeroExtend B.1) (ball (0 : ℂ) 1) :=
-    B.2.analyticOnNhd isOpen_ball
+  have hana : AnalyticOnNhd ℂ (bcfZeroExtend B.val) (ball (0 : ℂ) 1) :=
+    B.property.analyticOnNhd isOpen_ball
   -- For each `z ∈ closedBall 0 ρ`, `bcfZeroExtend B.1` is analytic and not identically zero on
   -- the connected open set `ball 0 1`, so its zeros in `closedBall 0 ρ` are isolated.
-  have hnot_zero : ∀ z ∈ ball (0 : ℂ) 1, ¬ bcfZeroExtend B.1 =ᶠ[𝓝 z] 0 :=
+  have hnot_zero : ∀ z ∈ ball (0 : ℂ) 1, ¬ bcfZeroExtend B.val =ᶠ[𝓝 z] 0 :=
     fun z hz hev ↦ by
       have heq := hana.eqOn_zero_of_preconnected_of_eventuallyEq_zero
         (convex_ball (0 : ℂ) 1).isPreconnected hz hev
       have h0 := heq (mem_ball_self zero_lt_one)
-      rw [bcfZeroExtend_of_mem B.1 (mem_ball_self zero_lt_one)] at h0
+      rw [bcfZeroExtend_of_mem B.val (mem_ball_self zero_lt_one)] at h0
       exact hB0 h0
-  have hfin : ({z ∈ closedBall (0 : ℂ) ρ | bcfZeroExtend B.1 z = 0}).Finite := by
-    have hdisc : IsDiscrete {z ∈ closedBall (0 : ℂ) ρ | bcfZeroExtend B.1 z = 0} := by
+  have hfin : ({z ∈ closedBall (0 : ℂ) ρ | bcfZeroExtend B.val z = 0}).Finite := by
+    have hdisc : IsDiscrete {z ∈ closedBall (0 : ℂ) ρ | bcfZeroExtend B.val z = 0} := by
       rw [isDiscrete_iff_forall_mem_exists_isOpen]
       rintro z ⟨hz_cl, hz0⟩
       have hz_ball : z ∈ ball (0 : ℂ) 1 := closedBall_subset_ball hρ1 hz_cl
@@ -467,8 +466,8 @@ private lemma exists_finite_zeros_factorization {B : HInftyBanachAlg (ball (0 : 
         refine ⟨fun ⟨hwU, _, hw0⟩ ↦ ?_, fun h ↦ h ▸ ⟨hzU, hz_cl, hz0⟩⟩
         by_contra hne
         exact hU_sub hwU hne hw0
-    have hclosed : IsClosed {z ∈ closedBall (0 : ℂ) ρ | bcfZeroExtend B.1 z = 0} :=
-      (B.2.continuousOn.mono (closedBall_subset_ball hρ1)).preimage_isClosed_of_isClosed
+    have hclosed : IsClosed {z ∈ closedBall (0 : ℂ) ρ | bcfZeroExtend B.val z = 0} :=
+      (B.property.continuousOn.mono (closedBall_subset_ball hρ1)).preimage_isClosed_of_isClosed
         isClosed_closedBall isClosed_singleton
     exact ((isCompact_closedBall (0 : ℂ) ρ).of_isClosed_subset hclosed
       (fun _ h ↦ h.1)).finite hdisc
@@ -481,7 +480,7 @@ private lemma exists_finite_zeros_factorization {B : HInftyBanachAlg (ball (0 : 
         DifferentiableOn ℂ g (ball (0 : ℂ) 1) ∧
         (∀ z ∈ closedBall (0 : ℂ) ρ, g z ≠ 0) ∧
         ∀ z ∈ ball (0 : ℂ) 1, f z = blaschkeProduct 1 A z * g z by
-    exact haux (bcfZeroExtend B.1) B.2 hnot_zero hfin
+    exact haux (bcfZeroExtend B.val) B.property hnot_zero hfin
   intro f hf hnot hf_fin
   suffices hind : ∀ (N : ℕ) (f : ℂ → ℂ), DifferentiableOn ℂ f (ball (0 : ℂ) 1) →
       (∀ z ∈ ball (0 : ℂ) 1, ¬ f =ᶠ[𝓝 z] 0) →
@@ -518,7 +517,7 @@ private lemma exists_finite_zeros_factorization {B : HInftyBanachAlg (ball (0 : 
     · refine ⟨0, f, by simp, hf, fun z hz hfz ↦ ?_, fun z _ ↦ by simp⟩
       have := hf_fin.mem_toFinset.mpr ⟨hz, hfz⟩
       rw [hempty] at this; exact Finset.notMem_empty _ this
-    · obtain ⟨a, ha_mem⟩ := Finset.nonempty_iff_ne_empty.mpr hempty
+    · obtain ⟨a, ha_mem⟩ := Finset.ne_empty_iff_nonempty.mp hempty
       obtain ⟨ha_cl, hfa0⟩ := hf_fin.mem_toFinset.mp ha_mem
       have ha_norm : ‖a‖ ≤ ρ := mem_closedBall_zero_iff.mp ha_cl
       have ha_lt1 : ‖a‖ < 1 := ha_norm.trans_lt hρ1
@@ -627,18 +626,18 @@ $\int_{\mathbb{T}} -\log|B(r_n e^{2\pi i t})|\, dt \to 0$ along a sequence $r_n 
 there is a sequence of finite Blaschke products $B_k \to B$ pointwise on $B(0, 1)$ with
 $|B(z)| \le |B_k(z)|$ on $B(0, 1)$. -/
 theorem exists_finiteBlaschke_ge_tendsto_pointwise {B : HInftyBanachAlg (ball (0 : ℂ) 1)}
-    (hB_norm : ‖B‖ ≤ 1) (hB0 : B.1 ⟨0, mem_ball_self zero_lt_one⟩ ≠ 0)
+    (hB_norm : ‖B‖ ≤ 1) (hB0 : B.val ⟨0, mem_ball_self zero_lt_one⟩ ≠ 0)
     {r : ℕ → ℝ} (hr : ∀ n, 0 < r n ∧ r n < 1) (_hr_lim : Tendsto r atTop (𝓝 1))
     (hlog : Tendsto (fun n ↦ ∫⁻ t : UnitAddCircle,
-        ENNReal.ofReal (-Real.log ‖B.1 ⟨(r n : ℂ) * (AddCircle.toCircle t : ℂ),
+        ENNReal.ofReal (-Real.log ‖B.val ⟨(r n : ℂ) * (AddCircle.toCircle t : ℂ),
           by rw [mem_ball_zero_iff, norm_mul, Complex.norm_real,
                Real.norm_of_nonneg (hr n).1.le, Circle.norm_coe, mul_one]; exact (hr n).2⟩‖))
       atTop (𝓝 0)) :
     ∃ (u : ℕ → Circle) (A : ℕ → Multiset ℂ) (hA : ∀ k, ∀ a ∈ A k, ‖a‖ < 1),
       (∀ k, ∀ z : ball (0 : ℂ) 1,
-        ‖B.1 z‖ ≤ ‖(finiteBlaschkeHInfty (u k) (hA k)).1 z‖) ∧
+        ‖B.val z‖ ≤ ‖(finiteBlaschkeHInfty (u k) (hA k)).val z‖) ∧
       ∀ z : ball (0 : ℂ) 1,
-        Tendsto (fun k ↦ (finiteBlaschkeHInfty (u k) (hA k)).1 z) atTop (𝓝 (B.1 z)) := by
+        Tendsto (fun k ↦ (finiteBlaschkeHInfty (u k) (hA k)).val z) atTop (𝓝 (B.val z)) := by
   let ρ : ℕ → ℝ := fun n ↦ (r n + 1) / 2
   have hρ0 : ∀ n, 0 < ρ n := fun n ↦ by dsimp [ρ]; linarith [(hr n).1]
   have hρ1 : ∀ n, ρ n < 1 := fun n ↦ by dsimp [ρ]; linarith [(hr n).2]
@@ -674,7 +673,7 @@ theorem exists_finiteBlaschke_ge_tendsto_pointwise {B : HInftyBanachAlg (ball (0
         calc ‖g n w‖ * (1 - η) ≤ ‖g n w‖ * ‖blaschkeProduct 1 (A n) w‖ :=
               mul_le_mul_of_nonneg_left hB_low (norm_nonneg _)
           _ = ‖blaschkeProduct 1 (A n) w * g n w‖ := by rw [mul_comm, ← norm_mul]
-          _ = ‖bcfZeroExtend B.1 w‖ := by rw [← hg_eq n w hw_ball]
+          _ = ‖bcfZeroExtend B.val w‖ := by rw [← hg_eq n w hw_ball]
           _ ≤ 1 := (norm_bcfZeroExtend_le_norm B w).trans hB_norm)
       (by rw [closure_ball (0 : ℂ) hR_pos.ne']; exact mem_closedBall_zero_iff.mpr hz_R.le)
     refine hmax.trans ?_
@@ -686,7 +685,7 @@ theorem exists_finiteBlaschke_ge_tendsto_pointwise {B : HInftyBanachAlg (ball (0
   have hg0_tendsto : Tendsto (fun n ↦ ‖g n 0‖) atTop (𝓝 1) := by
     have hneg_log_le : ∀ n,
         ENNReal.ofReal (-Real.log ‖g n 0‖) ≤
-          ∫⁻ t : UnitAddCircle, ENNReal.ofReal (-Real.log ‖B.1
+          ∫⁻ t : UnitAddCircle, ENNReal.ofReal (-Real.log ‖B.val
             ⟨(r n : ℂ) * (AddCircle.toCircle t : ℂ), by
               rw [mem_ball_zero_iff, norm_mul, Complex.norm_real,
                 Real.norm_of_nonneg (hr n).1.le, Circle.norm_coe, mul_one]
@@ -706,7 +705,7 @@ theorem exists_finiteBlaschke_ge_tendsto_pointwise {B : HInftyBanachAlg (ball (0
           (HasCompactSupport.of_compactSpace _)
         · have hmap : Continuous fun t : UnitAddCircle ↦
               (r n : ℂ) * (AddCircle.toCircle t : ℂ) :=
-            continuous_const.mul (continuous_subtype_val.comp AddCircle.continuous_toCircle)
+            continuous_const.mul (continuous_subtypeVal.comp AddCircle.continuous_toCircle)
           exact ((hg_diff n).continuousOn.comp_continuous hmap fun t ↦ by
             rw [mem_ball_zero_iff, norm_mul, Complex.norm_real,
               Real.norm_of_nonneg (hr n).1.le, Circle.norm_coe, mul_one]
@@ -752,14 +751,14 @@ theorem exists_finiteBlaschke_ge_tendsto_pointwise {B : HInftyBanachAlg (ball (0
         rw [mem_closedBall_zero_iff, norm_mul, Complex.norm_real,
           Real.norm_of_nonneg (hr n).1.le, Circle.norm_coe, mul_one]
         dsimp [ρ]; linarith [(hr n).2]
-      have hBw_ne : B.1 ⟨w, hw_mem⟩ ≠ 0 := by
-        rw [← bcfZeroExtend_of_mem B.1 hw_mem, hg_eq n w hw_mem]
+      have hBw_ne : B.val ⟨w, hw_mem⟩ ≠ 0 := by
+        rw [← bcfZeroExtend_of_mem B.val hw_mem, hg_eq n w hw_mem]
         refine mul_ne_zero ?_ (hg_ne n w hw_cl)
         intro h0
         exact ht ((blaschkeProduct_eq_zero_iff 1 (isUnitDiscBlaschkeZeros_iff.mpr (hA_lt n))
           hw_mem).mp h0)
-      have hBw_le : ‖B.1 ⟨w, hw_mem⟩‖ ≤ ‖g n w‖ := by
-        rw [← bcfZeroExtend_of_mem B.1 hw_mem, hg_eq n w hw_mem, norm_mul]
+      have hBw_le : ‖B.val ⟨w, hw_mem⟩‖ ≤ ‖g n w‖ := by
+        rw [← bcfZeroExtend_of_mem B.val hw_mem, hg_eq n w hw_mem, norm_mul]
         exact mul_le_of_le_one_left (norm_nonneg _)
           (norm_blaschkeProduct_le_one 1 (isUnitDiscBlaschkeZeros_iff.mpr (hA_lt n)) hw_mem)
       exact ENNReal.ofReal_le_ofReal (neg_le_neg (Real.log_le_log (norm_pos_iff.mpr hBw_ne) hBw_le))
@@ -821,30 +820,30 @@ theorem exists_finiteBlaschke_ge_tendsto_pointwise {B : HInftyBanachAlg (ball (0
     exact hcz
   refine ⟨fun k ↦ u (φ k), fun k ↦ A (φ k), fun k a ha ↦ hA_lt (φ k) a ha,
     fun k z ↦ ?_, fun z ↦ ?_⟩
-  · change ‖B.1 z‖ ≤ ‖blaschkeProduct (u (φ k)) (A (φ k)) z.1‖
-    have heq := hg_eq (φ k) z.1 z.2
-    rw [bcfZeroExtend_of_mem B.1 z.2] at heq
+  · change ‖B.val z‖ ≤ ‖blaschkeProduct (u (φ k)) (A (φ k)) z.val‖
+    have heq := hg_eq (φ k) z.val z.property
+    rw [bcfZeroExtend_of_mem B.val z.property] at heq
     rw [heq, norm_mul, blaschkeProduct_def, blaschkeProduct_def, Circle.coe_one, one_mul,
       norm_mul, Circle.norm_coe, one_mul]
-    exact mul_le_of_le_one_right (norm_nonneg _) (hg_le1 (φ k) z.1 z.2)
-  · have hmul : ∀ k, (finiteBlaschkeHInfty (u (φ k)) (fun a ha ↦ hA_lt (φ k) a ha)).1 z *
-        G (φ k) z.1 = B.1 z := fun k ↦ by
-      change blaschkeProduct (u (φ k)) (A (φ k)) z.1 *
-        (((u (φ k) : ℂ)⁻¹) * g (φ k) z.1) = B.1 z
-      have heq := hg_eq (φ k) z.1 z.2
-      rw [bcfZeroExtend_of_mem B.1 z.2] at heq
+    exact mul_le_of_le_one_right (norm_nonneg _) (hg_le1 (φ k) z.val z.property)
+  · have hmul : ∀ k, (finiteBlaschkeHInfty (u (φ k)) (fun a ha ↦ hA_lt (φ k) a ha)).val z *
+        G (φ k) z.val = B.val z := fun k ↦ by
+      change blaschkeProduct (u (φ k)) (A (φ k)) z.val *
+        (((u (φ k) : ℂ)⁻¹) * g (φ k) z.val) = B.val z
+      have heq := hg_eq (φ k) z.val z.property
+      rw [bcfZeroExtend_of_mem B.val z.property] at heq
       rw [heq, blaschkeProduct_def, blaschkeProduct_def, Circle.coe_one, one_mul]
       have hu_ne : (u (φ k) : ℂ) ≠ 0 := Circle.coe_ne_zero _
-      calc (u (φ k) : ℂ) * ((A (φ k)).map fun a ↦ blaschkeFactor a z.1).prod *
-            ((u (φ k) : ℂ)⁻¹ * g (φ k) z.1)
+      calc (u (φ k) : ℂ) * ((A (φ k)).map fun a ↦ blaschkeFactor a z.val).prod *
+            ((u (φ k) : ℂ)⁻¹ * g (φ k) z.val)
           = ((u (φ k) : ℂ) * (u (φ k) : ℂ)⁻¹) *
-              (((A (φ k)).map fun a ↦ blaschkeFactor a z.1).prod * g (φ k) z.1) := by ring
-        _ = ((A (φ k)).map fun a ↦ blaschkeFactor a z.1).prod * g (φ k) z.1 := by
+              (((A (φ k)).map fun a ↦ blaschkeFactor a z.val).prod * g (φ k) z.val) := by ring
+        _ = ((A (φ k)).map fun a ↦ blaschkeFactor a z.val).prod * g (φ k) z.val := by
             rw [mul_inv_cancel₀ hu_ne, one_mul]
-    have hGz : Tendsto (fun k ↦ G (φ k) z.1) atTop (𝓝 1) := by
-      rw [← hlim_one z.1 z.2]
-      exact hlim_conv.tendsto_at z.2
-    have hdiv : Tendsto (fun k ↦ B.1 z / G (φ k) z.1) atTop (𝓝 (B.1 z / 1)) :=
+    have hGz : Tendsto (fun k ↦ G (φ k) z.val) atTop (𝓝 1) := by
+      rw [← hlim_one z.val z.property]
+      exact hlim_conv.tendsto_at z.property
+    have hdiv : Tendsto (fun k ↦ B.val z / G (φ k) z.val) atTop (𝓝 (B.val z / 1)) :=
       tendsto_const_nhds.div hGz one_ne_zero
     rw [div_one] at hdiv
     refine hdiv.congr' ?_
@@ -864,11 +863,11 @@ private lemma exists_unit_of_norm_sub_one_le_half {x : HInftyBanachAlg (ball (0 
       ‖(u : HInftyBanachAlg (ball (0 : ℂ) 1))‖ ≤ 3 / 2 ∧
       ‖((u⁻¹ : (HInftyBanachAlg (ball (0 : ℂ) 1))ˣ) :
         HInftyBanachAlg (ball (0 : ℂ) 1))‖ ≤ 2 := by
-  have hlow : ∀ z : ball (0 : ℂ) 1, (1 / 2 : ℝ) ≤ ‖x.1 z‖ := fun z ↦ by
-    have h1 : ‖x.1 z - 1‖ ≤ 1 / 2 := by
-      have h2 := BoundedContinuousFunction.norm_coe_le_norm (x - 1).1 z
+  have hlow : ∀ z : ball (0 : ℂ) 1, (1 / 2 : ℝ) ≤ ‖x.val z‖ := fun z ↦ by
+    have h1 : ‖x.val z - 1‖ ≤ 1 / 2 := by
+      have h2 := BoundedContinuousFunction.norm_coe_le_norm (x - 1).val z
       exact h2.trans hx
-    have h3 := norm_sub_norm_le (1 : ℂ) (x.1 z)
+    have h3 := norm_sub_norm_le (1 : ℂ) (x.val z)
     rw [norm_one, norm_sub_rev] at h3
     linarith
   obtain ⟨u, hu⟩ := (isUnit_hInftyBanachAlg_iff_exists_pos_lower_bound x).mpr
@@ -881,12 +880,12 @@ private lemma exists_unit_of_norm_sub_one_le_half {x : HInftyBanachAlg (ball (0 
       _ = 3 / 2 := by norm_num
   · refine (BoundedContinuousFunction.norm_le (by norm_num)).mpr fun z ↦ ?_
     let ui : HInftyBanachAlg (ball (0 : ℂ) 1) := ↑u⁻¹
-    have hmul : x.1 z * ui.1 z = 1 :=
-      congrArg (fun y : HInftyBanachAlg (ball (0 : ℂ) 1) ↦ y.1 z)
+    have hmul : x.val z * ui.val z = 1 :=
+      congrArg (fun y : HInftyBanachAlg (ball (0 : ℂ) 1) ↦ y.val z)
         (show x * ui = 1 by rw [← hu]; exact u.mul_inv)
-    have hnm : ‖x.1 z‖ * ‖ui.1 z‖ = 1 := by rw [← norm_mul, hmul, norm_one]
-    have hinv : ‖ui.1 z‖ = ‖x.1 z‖⁻¹ := eq_inv_of_mul_eq_one_right hnm
-    change ‖ui.1 z‖ ≤ 2
+    have hnm : ‖x.val z‖ * ‖ui.val z‖ = 1 := by rw [← norm_mul, hmul, norm_one]
+    have hinv : ‖ui.val z‖ = ‖x.val z‖⁻¹ := eq_inv_of_mul_eq_one_right hnm
+    change ‖ui.val z‖ ≤ 2
     rw [hinv]
     have := inv_anti₀ (by norm_num : (0 : ℝ) < 1 / 2) (hlow z)
     linarith
@@ -899,16 +898,16 @@ private lemma treil_stepA_finiteBlaschke
           δ ≤ ‖blaschkeProduct u₁ A₁ z‖ + ‖blaschkeProduct u₂ A₂.val z‖) →
         ∃ G : HInftyBanachAlg (ball (0 : ℂ) 1),
           ‖G‖ ≤ C ∧
-          (∀ z : ball (0 : ℂ) 1, C⁻¹ ≤ ‖G.1 z‖) ∧
+          (∀ z : ball (0 : ℂ) 1, C⁻¹ ≤ ‖G.val z‖) ∧
           ∀ (a : ℂ) (ha : a ∈ A₂),
-            G.1 ⟨a, mem_ball_zero_iff.mpr (hA₂ a ha)⟩ = blaschkeProduct u₁ A₁ a)
+            G.val ⟨a, mem_ball_zero_iff.mpr (hA₂ a ha)⟩ = blaschkeProduct u₁ A₁ a)
     {δ : ℝ} (hδ : 0 < δ) :
     ∃ C : ℝ, 1 ≤ C ∧
       ∀ (u₁ : Circle) (A₁ : Multiset ℂ) (hA₁ : ∀ a ∈ A₁, ‖a‖ < 1)
         (f₂ : HInftyBanachAlg (ball (0 : ℂ) 1)),
         ‖f₂‖ ≤ 1 →
         (∀ z : ball (0 : ℂ) 1,
-          δ ≤ ‖(finiteBlaschkeHInfty u₁ hA₁).1 z‖ + ‖f₂.1 z‖) →
+          δ ≤ ‖(finiteBlaschkeHInfty u₁ hA₁).val z‖ + ‖f₂.val z‖) →
         Ring.HasBoundedUnitBezoutSolution C (finiteBlaschkeHInfty u₁ hA₁) f₂ := by
   let δ₀ : ℝ := min δ 1
   have hδ₀_pos : 0 < δ₀ := lt_min hδ zero_lt_one
@@ -930,27 +929,27 @@ private lemma treil_stepA_finiteBlaschke
   let F₂ : ℕ → HInftyBanachAlg (ball (0 : ℂ) 1) :=
     fun n ↦ finiteBlaschkeHInfty (u₂ n) (fun a ha ↦ hA₂ n a (Finset.mem_val.mp ha))
   have hF₂_lim :
-      ∀ z : ball (0 : ℂ) 1, Tendsto (fun n ↦ (F₂ n).1 z) atTop (𝓝 (f₂.1 z)) := by
+      ∀ z : ball (0 : ℂ) 1, Tendsto (fun n ↦ (F₂ n).val z) atTop (𝓝 (f₂.val z)) := by
     intro z
     rw [Metric.tendsto_atTop]
     intro ε hε
-    have hz1 : ‖z.1‖ < 1 := mem_ball_zero_iff.mp z.2
-    obtain ⟨N₁, hN₁⟩ := exists_nat_gt ((1 - ‖z.1‖)⁻¹)
+    have hz1 : ‖z.val‖ < 1 := mem_ball_zero_iff.mp z.property
+    obtain ⟨N₁, hN₁⟩ := exists_nat_gt ((1 - ‖z.val‖)⁻¹)
     obtain ⟨N₂, hN₂⟩ := exists_nat_gt ε⁻¹
     refine ⟨max N₁ N₂, fun n hn ↦ ?_⟩
-    have h1 : 1 - 1 / ((n : ℝ) + 2) ≥ ‖z.1‖ := by
+    have h1 : 1 - 1 / ((n : ℝ) + 2) ≥ ‖z.val‖ := by
       have hn1 : (N₁ : ℝ) ≤ (n : ℝ) := Nat.cast_le.mpr ((le_max_left _ _).trans hn)
-      have hpos : 0 < 1 - ‖z.1‖ := sub_pos.mpr hz1
-      have hgt : (1 - ‖z.1‖)⁻¹ < (n : ℝ) + 2 := by linarith
-      have hinv : 1 / ((n : ℝ) + 2) < 1 - ‖z.1‖ := by
+      have hpos : 0 < 1 - ‖z.val‖ := sub_pos.mpr hz1
+      have hgt : (1 - ‖z.val‖)⁻¹ < (n : ℝ) + 2 := by linarith
+      have hinv : 1 / ((n : ℝ) + 2) < 1 - ‖z.val‖ := by
         rw [one_div]; exact (inv_lt_comm₀ hpos (by positivity)).mp hgt
       linarith
-    have hz_mem : z.1 ∈ closedBall (0 : ℂ) (R n) := by
+    have hz_mem : z.val ∈ closedBall (0 : ℂ) (R n) := by
       rw [mem_closedBall_zero_iff]
       exact h1.trans (le_max_right _ _)
-    have hdist := happrox n z.1 hz_mem
+    have hdist := happrox n z.val hz_mem
     rw [dist_eq_norm]
-    change ‖blaschkeProduct (u₂ n) (A₂ n).val z.1 - f₂.1 z‖ < ε
+    change ‖blaschkeProduct (u₂ n) (A₂ n).val z.val - f₂.val z‖ < ε
     have hε_le : εs n < ε := by
       have hn2 : (N₂ : ℝ) ≤ (n : ℝ) := Nat.cast_le.mpr ((le_max_right _ _).trans hn)
       have hgt : ε⁻¹ < (n : ℝ) + 2 := by linarith
@@ -971,10 +970,10 @@ private lemma treil_stepA_finiteBlaschke
         have hzR : z ∈ closedBall (0 : ℂ) (R n) := by
           rw [mem_closedBall_zero_iff]; exact hzr.le.trans (le_max_left _ _)
         have hclose :
-            ‖blaschkeProduct (u₂ n) (A₂ n).val z - f₂.1 ⟨z, hz⟩‖ < δ₀ / 2 :=
+            ‖blaschkeProduct (u₂ n) (A₂ n).val z - f₂.val ⟨z, hz⟩‖ < δ₀ / 2 :=
           (happrox n z hzR).trans_le (min_le_left _ _)
         have htri :=
-          norm_sub_norm_le (f₂.1 ⟨z, hz⟩) (blaschkeProduct (u₂ n) (A₂ n).val z)
+          norm_sub_norm_le (f₂.val ⟨z, hz⟩) (blaschkeProduct (u₂ n) (A₂ n).val z)
         rw [norm_sub_rev] at htri
         have hlz := hlow ⟨z, hz⟩
         rw [coe_finiteBlaschkeHInfty_apply] at hlz
@@ -992,13 +991,13 @@ private lemma treil_stepB_inner
         (f₂ : HInftyBanachAlg (ball (0 : ℂ) 1)),
         ‖f₂‖ ≤ 1 →
         (∀ z : ball (0 : ℂ) 1,
-          δ ≤ ‖(finiteBlaschkeHInfty u₁ hA₁).1 z‖ + ‖f₂.1 z‖) →
+          δ ≤ ‖(finiteBlaschkeHInfty u₁ hA₁).val z‖ + ‖f₂.val z‖) →
         Ring.HasBoundedUnitBezoutSolution C (finiteBlaschkeHInfty u₁ hA₁) f₂)
     {δ : ℝ} (hδ : 0 < δ) :
     ∃ C : ℝ, 1 ≤ C ∧
       ∀ (Θ f₂ : HInftyBanachAlg (ball (0 : ℂ) 1)),
         IsInnerElement Θ → ‖f₂‖ ≤ 1 →
-        (∀ z : ball (0 : ℂ) 1, δ ≤ ‖Θ.1 z‖ + ‖f₂.1 z‖) →
+        (∀ z : ball (0 : ℂ) 1, δ ≤ ‖Θ.val z‖ + ‖f₂.val z‖) →
         Ring.HasBoundedUnitBezoutSolution C Θ f₂ := by
   let δ₀ : ℝ := min δ 1
   have hδ₀_pos : 0 < δ₀ := lt_min hδ zero_lt_one
@@ -1013,11 +1012,11 @@ private lemma treil_stepB_inner
     exists_frostmanShift_log_tendsto_zero hΘ hη0 hη1
   let Θw := frostmanShift w Θ hΘ.1
   have hΘw_norm : ‖Θw‖ ≤ 1 := norm_frostmanShift_le_one w Θ hΘ.1
-  have hw_lt_half : ‖w.1‖ < 1 / 2 := hw_lt.trans_le ((min_le_left _ _).trans (by linarith))
+  have hw_lt_half : ‖w.val‖ < 1 / 2 := hw_lt.trans_le ((min_le_left _ _).trans (by linarith))
   have hdiff_le : ‖Θ - Θw‖ ≤ 4 * η := by
     have h1 := norm_sub_frostmanShift_le w Θ hΘ.1
-    have hden : (1 / 2 : ℝ) ≤ 1 - ‖w.1‖ := by linarith
-    calc ‖Θ - Θw‖ ≤ 2 * ‖w.1‖ / (1 - ‖w.1‖) := h1
+    have hden : (1 / 2 : ℝ) ≤ 1 - ‖w.val‖ := by linarith
+    calc ‖Θ - Θw‖ ≤ 2 * ‖w.val‖ / (1 - ‖w.val‖) := h1
       _ ≤ 2 * η / (1 / 2) := by gcongr
       _ = 4 * η := by ring
   have hdiff_δ : ‖Θ - Θw‖ ≤ δ₀ / 2 := by
@@ -1034,9 +1033,9 @@ private lemma treil_stepB_inner
   have hsol_k : ∀ k, Ring.HasBoundedUnitBezoutSolution C_A
       (finiteBlaschkeHInfty (u k) (hA k)) f₂ := fun k ↦ by
     refine hC_A_sol (u k) (A k) (hA k) f₂ hf₂ fun z ↦ ?_
-    have h1 : ‖Θ.1 z - Θw.1 z‖ ≤ δ₀ / 2 :=
-      (BoundedContinuousFunction.norm_coe_le_norm (Θ - Θw).1 z).trans hdiff_δ
-    have h2 := norm_sub_norm_le (Θ.1 z) (Θw.1 z)
+    have h1 : ‖Θ.val z - Θw.val z‖ ≤ δ₀ / 2 :=
+      (BoundedContinuousFunction.norm_coe_le_norm (Θ - Θw).val z).trans hdiff_δ
+    have h2 := norm_sub_norm_le (Θ.val z) (Θw.val z)
     have h3 := hB_ge k z
     have h4 := hlow z
     linarith
@@ -1086,7 +1085,7 @@ private lemma treil_stepB_inner
 private lemma treil_outer_perturbation_bd {δ₀ : ℝ} (hδ₀_pos : 0 < δ₀)
     (hδ₀_le1 : δ₀ ≤ 1) {f₁ f₂ : HInftyBanachAlg (ball (0 : ℂ) 1)}
     (hf₁ : ‖f₁‖ ≤ 1) (hf₂ : ‖f₂‖ ≤ 1)
-    (hlow : ∀ z : ball (0 : ℂ) 1, δ₀ ≤ ‖f₁.1 z‖ + ‖f₂.1 z‖) :
+    (hlow : ∀ z : ball (0 : ℂ) 1, δ₀ ≤ ‖f₁.val z‖ + ‖f₂.val z‖) :
     ∃ h₀ : HInftyBanachAlg (ball (0 : ℂ) 1),
       ‖h₀‖ ≤ 4 / δ₀ ∧
       ∀ᵐ t : UnitAddCircle ∂volume,
@@ -1191,7 +1190,7 @@ private lemma treil_outer_perturbation_bd {δ₀ : ℝ} (hδ₀_pos : 0 < δ₀)
 private lemma treil_outer_perturbation {δ₀ : ℝ} (hδ₀_pos : 0 < δ₀)
     (hδ₀_le1 : δ₀ ≤ 1) {f₁ f₂ : HInftyBanachAlg (ball (0 : ℂ) 1)}
     (hf₁ : ‖f₁‖ ≤ 1) (hf₂ : ‖f₂‖ ≤ 1)
-    (hlow : ∀ z : ball (0 : ℂ) 1, δ₀ ≤ ‖f₁.1 z‖ + ‖f₂.1 z‖) :
+    (hlow : ∀ z : ball (0 : ℂ) 1, δ₀ ≤ ‖f₁.val z‖ + ‖f₂.val z‖) :
     ∃ (h₀ Θ : HInftyBanachAlg (ball (0 : ℂ) 1))
       (U₁ : (HInftyBanachAlg (ball (0 : ℂ) 1))ˣ),
       ‖h₀‖ ≤ 4 / δ₀ ∧
@@ -1200,7 +1199,7 @@ private lemma treil_outer_perturbation {δ₀ : ℝ} (hδ₀_pos : 0 < δ₀)
       ‖(U₁ : HInftyBanachAlg (ball (0 : ℂ) 1))‖ ≤ 5 / δ₀ ∧
       ‖((U₁⁻¹ : (HInftyBanachAlg (ball (0 : ℂ) 1))ˣ) :
         HInftyBanachAlg (ball (0 : ℂ) 1))‖ ≤ 4 / δ₀ ∧
-      ∀ z : ball (0 : ℂ) 1, δ₀ ^ 2 / 5 ≤ ‖Θ.1 z‖ + ‖f₂.1 z‖ := by
+      ∀ z : ball (0 : ℂ) 1, δ₀ ^ 2 / 5 ≤ ‖Θ.val z‖ + ‖f₂.val z‖ := by
   obtain ⟨h₀, hh₀_norm, hf₁t_bd⟩ :=
     treil_outer_perturbation_bd hδ₀_pos hδ₀_le1 hf₁ hf₂ hlow
   let f₁_tilde : HInftyBanachAlg (ball (0 : ℂ) 1) := f₁ + f₂ * h₀
@@ -1251,31 +1250,31 @@ private lemma treil_outer_perturbation {δ₀ : ℝ} (hδ₀_pos : 0 < δ₀)
       _ = 4 / δ₀ := by field_simp [hδ₀_pos.ne']
   refine ⟨h₀, Θ, U₁, hh₀_norm, hΘ, hU₁ ▸ hfac, hU₁_norm, hU₁_inv_norm, ?_⟩
   intro z
-  have hf1_eq : f₁.1 z = Θ.1 z * O₁.1 z - f₂.1 z * h₀.1 z :=
-    congrArg (fun y : HInftyBanachAlg (ball (0 : ℂ) 1) ↦ y.1 z) (eq_sub_of_add_eq hfac)
-  have hO1_le : ‖O₁.1 z‖ ≤ 5 / δ₀ :=
-    (BoundedContinuousFunction.norm_coe_le_norm O₁.1 z).trans (hU₁ ▸ hU₁_norm)
-  have hh0_le : ‖h₀.1 z‖ ≤ 4 / δ₀ :=
-    (BoundedContinuousFunction.norm_coe_le_norm h₀.1 z).trans hh₀_norm
-  have hbound : δ₀ ≤ (5 / δ₀) * (‖Θ.1 z‖ + ‖f₂.1 z‖) := by
-    calc δ₀ ≤ ‖f₁.1 z‖ + ‖f₂.1 z‖ := hlow z
-      _ = ‖Θ.1 z * O₁.1 z - f₂.1 z * h₀.1 z‖ + ‖f₂.1 z‖ := by rw [hf1_eq]
-      _ ≤ (‖Θ.1 z * O₁.1 z‖ + ‖f₂.1 z * h₀.1 z‖) + ‖f₂.1 z‖ := by
+  have hf1_eq : f₁.val z = Θ.val z * O₁.val z - f₂.val z * h₀.val z :=
+    congrArg (fun y : HInftyBanachAlg (ball (0 : ℂ) 1) ↦ y.val z) (eq_sub_of_add_eq hfac)
+  have hO1_le : ‖O₁.val z‖ ≤ 5 / δ₀ :=
+    (BoundedContinuousFunction.norm_coe_le_norm O₁.val z).trans (hU₁ ▸ hU₁_norm)
+  have hh0_le : ‖h₀.val z‖ ≤ 4 / δ₀ :=
+    (BoundedContinuousFunction.norm_coe_le_norm h₀.val z).trans hh₀_norm
+  have hbound : δ₀ ≤ (5 / δ₀) * (‖Θ.val z‖ + ‖f₂.val z‖) := by
+    calc δ₀ ≤ ‖f₁.val z‖ + ‖f₂.val z‖ := hlow z
+      _ = ‖Θ.val z * O₁.val z - f₂.val z * h₀.val z‖ + ‖f₂.val z‖ := by rw [hf1_eq]
+      _ ≤ (‖Θ.val z * O₁.val z‖ + ‖f₂.val z * h₀.val z‖) + ‖f₂.val z‖ := by
           gcongr; exact norm_sub_le _ _
-      _ = ‖Θ.1 z‖ * ‖O₁.1 z‖ + ‖f₂.1 z‖ * (‖h₀.1 z‖ + 1) := by
+      _ = ‖Θ.val z‖ * ‖O₁.val z‖ + ‖f₂.val z‖ * (‖h₀.val z‖ + 1) := by
           rw [norm_mul, norm_mul]; ring
-      _ ≤ ‖Θ.1 z‖ * (5 / δ₀) + ‖f₂.1 z‖ * (4 / δ₀ + 1) := by gcongr
-      _ ≤ ‖Θ.1 z‖ * (5 / δ₀) + ‖f₂.1 z‖ * (5 / δ₀) := by
+      _ ≤ ‖Θ.val z‖ * (5 / δ₀) + ‖f₂.val z‖ * (4 / δ₀ + 1) := by gcongr
+      _ ≤ ‖Θ.val z‖ * (5 / δ₀) + ‖f₂.val z‖ * (5 / δ₀) := by
           have h1 : 4 / δ₀ + 1 ≤ 5 / δ₀ := by
             have : 1 ≤ 1 / δ₀ := (one_le_div hδ₀_pos).mpr hδ₀_le1
             linarith [show 4 / δ₀ + 1 / δ₀ = 5 / δ₀ by ring]
           gcongr
-      _ = (5 / δ₀) * (‖Θ.1 z‖ + ‖f₂.1 z‖) := by ring
+      _ = (5 / δ₀) * (‖Θ.val z‖ + ‖f₂.val z‖) := by ring
   rw [div_le_iff₀ (by norm_num)]
   have hmul := mul_le_mul_of_nonneg_left hbound hδ₀_pos.le
   have hcancel :
-      δ₀ * (5 / δ₀ * (‖Θ.1 z‖ + ‖f₂.1 z‖)) =
-        5 * (‖Θ.1 z‖ + ‖f₂.1 z‖) := by
+      δ₀ * (5 / δ₀ * (‖Θ.val z‖ + ‖f₂.val z‖)) =
+        5 * (‖Θ.val z‖ + ‖f₂.val z‖) := by
     field_simp [hδ₀_pos.ne']
   linarith [hcancel]
 
@@ -1292,9 +1291,9 @@ theorem treilStableRankTheorem_of_finiteBlaschke
           δ ≤ ‖blaschkeProduct u₁ A₁ z‖ + ‖blaschkeProduct u₂ A₂.val z‖) →
         ∃ G : HInftyBanachAlg (ball (0 : ℂ) 1),
           ‖G‖ ≤ C ∧
-          (∀ z : ball (0 : ℂ) 1, C⁻¹ ≤ ‖G.1 z‖) ∧
+          (∀ z : ball (0 : ℂ) 1, C⁻¹ ≤ ‖G.val z‖) ∧
           ∀ (a : ℂ) (ha : a ∈ A₂),
-            G.1 ⟨a, mem_ball_zero_iff.mpr (hA₂ a ha)⟩ = blaschkeProduct u₁ A₁ a) :
+            G.val ⟨a, mem_ball_zero_iff.mpr (hA₂ a ha)⟩ = blaschkeProduct u₁ A₁ a) :
     TreilStableRankTheorem := by
   rw [treilStableRankTheorem_iff_forall_le]
   intro δ hδ

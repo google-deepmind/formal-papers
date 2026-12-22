@@ -37,6 +37,11 @@ automatic CR inverse theorems in equal CR dimension, and bundled `C^m` CR diffeo
 - `Diffeomorph.map_dist_eq_of_isCRMap`, `Diffeomorph.isCRMap_symm`,
   `PartialDiffeomorph.map_dist_eq_of_isCRMapOn`, `PartialDiffeomorph.isCRMapOn_symm`,
   `CRManifold.CRDiffeomorph`, `CRManifold.CRDiffeomorph.ofIsCRMap`.
+
+## References
+
+* Robin Timsit, *Moduli of Legendrian foliations and quadratic differentials in the Heisenberg
+  group*, arXiv:2012.02694 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -194,8 +199,10 @@ theorem complexDirDeriv_comp (I : ModelWithCorners ℝ E H) (I' : ModelWithCorne
   induction w using TensorProduct.inductionOn with
   | tmul c v =>
     rw [complexMfderiv_tmul, complexDirDeriv_tmul, complexDirDeriv_tmul,
-      mvfderiv_apply_eq_mfderiv_apply, mvfderiv_apply_eq_mfderiv_apply,
+      mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+      mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
       mfderiv_comp_apply x hh hf v]
+    rfl
   | add w₁ w₂ ih₁ ih₂ => rw [map_add, complexDirDeriv_add_left, complexDirDeriv_add_left, ih₁, ih₂]
 
 end ComplexMfderiv

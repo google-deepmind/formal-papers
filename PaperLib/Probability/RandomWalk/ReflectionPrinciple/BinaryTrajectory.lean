@@ -66,11 +66,11 @@ theorem abs_binaryStep (b : Bool) : |binaryStep b| = 1 := by
 /-- The clamped partial-sum trajectory of a finite binary step word `ε : Fin n → Bool` started at
 `x : ℤ`, summing `binaryStep (ε j)` over indices `j < min(n, k)`. -/
 def binaryWalkPos {n : ℕ} (x : ℤ) (ε : Fin n → Bool) (k : ℕ) : ℤ :=
-  x + ∑ j : Fin n with j.1 < k, binaryStep (ε j)
+  x + ∑ j : Fin n with j.val < k, binaryStep (ε j)
 
 /-- Definitional expansion of `binaryWalkPos`. -/
 theorem binaryWalkPos_def {n : ℕ} (x : ℤ) (ε : Fin n → Bool) (k : ℕ) :
-    binaryWalkPos x ε k = x + ∑ j : Fin n with j.1 < k, binaryStep (ε j) := by rfl
+    binaryWalkPos x ε k = x + ∑ j : Fin n with j.val < k, binaryStep (ε j) := by rfl
 
 /-- At time `0`, `binaryWalkPos x ε 0` equals the initial position `x`. -/
 @[simp, grind =]
@@ -103,8 +103,8 @@ theorem binaryWalkPos_congr_fin {m m' : ℕ} (h : m = m') (x : ℤ) (ε : Fin m 
 /-- One-step forward recursion of `binaryWalkPos` strictly before horizon `n`. -/
 theorem binaryWalkPos_succ_of_lt {n : ℕ} (x : ℤ) (ε : Fin n → Bool) {k : ℕ} (hk : k < n) :
     binaryWalkPos x ε (k + 1) = binaryWalkPos x ε k + binaryStep (ε ⟨k, hk⟩) := by
-  have hfilt : ({j : Fin n | j.1 < k + 1} : Finset (Fin n)) =
-      insert ⟨k, hk⟩ ({j : Fin n | j.1 < k} : Finset (Fin n)) := by
+  have hfilt : ({j : Fin n | j.val < k + 1} : Finset (Fin n)) =
+      insert ⟨k, hk⟩ ({j : Fin n | j.val < k} : Finset (Fin n)) := by
     ext j
     simp only [mem_filter, mem_univ, true_and, mem_insert, Fin.ext_iff]
     omega
@@ -118,7 +118,7 @@ theorem binaryWalkPos_of_ge {n : ℕ} (x : ℤ) (ε : Fin n → Bool) {k : ℕ} 
   congr 2
   ext j
   simp only [mem_filter, mem_univ, true_and]
-  exact ⟨fun _ ↦ j.2, fun hj ↦ lt_of_lt_of_le hj hk⟩
+  exact ⟨fun _ ↦ j.isLt, fun hj ↦ lt_of_lt_of_le hj hk⟩
 
 /-- Consecutive positions of `binaryWalkPos` differ by at most `1`. -/
 theorem abs_binaryWalkPos_succ_sub_le_one {n : ℕ} (x : ℤ) (ε : Fin n → Bool) (k : ℕ) :
@@ -133,7 +133,7 @@ theorem abs_binaryWalkPos_succ_sub_le_one {n : ℕ} (x : ℤ) (ε : Fin n → Bo
 /-- Terminal position formula in terms of the number of `true` upward steps in `ε`. -/
 theorem binaryWalkPos_end {n : ℕ} (x : ℤ) (ε : Fin n → Bool) :
     binaryWalkPos x ε n = x + 2 * (#{j : Fin n | ε j = true} : ℤ) - n := by
-  have huniv : ({j : Fin n | j.1 < n} : Finset (Fin n)) = univ := by ext j; simp
+  have huniv : ({j : Fin n | j.val < n} : Finset (Fin n)) = univ := by ext j; simp
   rw [binaryWalkPos, huniv, ← sum_filter_add_sum_filter_not univ (fun j : Fin n ↦ ε j = true)]
   have ht : ∑ j : Fin n with ε j = true, binaryStep (ε j) = #{j : Fin n | ε j = true} := by
     rw [sum_congr rfl fun j hj ↦ by rw [(mem_filter.mp hj).2, binaryStep_true], sum_const]
@@ -151,18 +151,18 @@ theorem binaryWalkPos_end {n : ℕ} (x : ℤ) (ε : Fin n → Bool) :
 /-- Hitting `{a}` at or before `m` is equivalent to the existence of `k ≤ m` with
 `binaryWalkPos x ε k = a`. -/
 theorem hittingAfter_binaryWalkPos_le_nat_iff {n : ℕ} {x a : ℤ} {ε : Fin n → Bool} {m : ℕ} :
-    hittingAfter (fun k (η : Fin n → Bool) ↦ binaryWalkPos x η k) {a} 0 ε ≤ (m : WithTop ℕ) ↔
+    Function.hittingAfter (binaryWalkPos x ε) {a} 0 ≤ (m : WithTop ℕ) ↔
       ∃ k ≤ m, binaryWalkPos x ε k = a := by
-  convert @MeasureTheory.hittingAfter_le_iff (Fin n → Bool) ℤ ℕ _
-      (fun k η ↦ binaryWalkPos x η k) {a} 0 m ε _ using 1
+  convert Function.hittingAfter_le_iff (f := binaryWalkPos x ε) (A := {a}) (t₀ := 0) (t := m)
+    using 1
   simp [Set.mem_Icc]
 
 /-- Finite-horizon hitting-time equivalence: since `binaryWalkPos x ε` clamps at time `n`, hitting
 `{a}` in `ℕ` from time `0` is finite iff it is at most `n`. -/
 theorem hittingAfter_binaryWalkPos_ne_top_iff {n : ℕ} {x a : ℤ} {ε : Fin n → Bool} :
-    hittingAfter (fun k (η : Fin n → Bool) ↦ binaryWalkPos x η k) {a} 0 ε ≠ ⊤ ↔
-      hittingAfter (fun k (η : Fin n → Bool) ↦ binaryWalkPos x η k) {a} 0 ε ≤ (n : WithTop ℕ) := by
-  rw [ne_eq, hittingAfter_eq_top_iff, not_forall, hittingAfter_binaryWalkPos_le_nat_iff]
+    Function.hittingAfter (binaryWalkPos x ε) {a} 0 ≠ ⊤ ↔
+      Function.hittingAfter (binaryWalkPos x ε) {a} 0 ≤ (n : WithTop ℕ) := by
+  rw [ne_eq, Function.hittingAfter_eq_top_iff, not_forall, hittingAfter_binaryWalkPos_le_nat_iff]
   constructor
   · rintro ⟨j, hj⟩
     simp only [Nat.zero_le, Set.mem_singleton_iff, not_imp, not_not] at hj
@@ -176,85 +176,80 @@ theorem hittingAfter_binaryWalkPos_ne_top_iff {n : ℕ} {x a : ℤ} {ε : Fin n 
 at or after the hitting time of `{a}` by `binaryWalkPos x ε`. -/
 noncomputable def reflectBinarySteps {n : ℕ} (x a : ℤ) (ε : Fin n → Bool) : Fin n → Bool :=
   fun j ↦
-    if hittingAfter (fun k (η : Fin n → Bool) ↦ binaryWalkPos x η k) {a} 0 ε ≤ (j.1 : WithTop ℕ)
+    if Function.hittingAfter (binaryWalkPos x ε) {a} 0 ≤ (j.val : WithTop ℕ)
       then !ε j else ε j
 
 /-- Definitional expansion of `reflectBinarySteps`. -/
 theorem reflectBinarySteps_def {n : ℕ} (x a : ℤ) (ε : Fin n → Bool) :
     reflectBinarySteps x a ε = fun j ↦
-      if hittingAfter (fun k (η : Fin n → Bool) ↦ binaryWalkPos x η k) {a} 0 ε ≤ (j.1 : WithTop ℕ)
+      if Function.hittingAfter (binaryWalkPos x ε) {a} 0 ≤ (j.val : WithTop ℕ)
         then !ε j else ε j := by rfl
 
 /-- Coordinate evaluation of `reflectBinarySteps`. -/
 @[simp, grind =]
 theorem reflectBinarySteps_apply {n : ℕ} (x a : ℤ) (ε : Fin n → Bool) (j : Fin n) :
     reflectBinarySteps x a ε j =
-      if hittingAfter (fun k (η : Fin n → Bool) ↦ binaryWalkPos x η k) {a} 0 ε ≤ (j.1 : WithTop ℕ)
+      if Function.hittingAfter (binaryWalkPos x ε) {a} 0 ≤ (j.val : WithTop ℕ)
         then !ε j else ε j := by rfl
 
 /-- Coordinate evaluation of `reflectBinarySteps` strictly before the hitting time. -/
 theorem reflectBinarySteps_apply_of_lt {n : ℕ} {x a : ℤ} {ε : Fin n → Bool} {j : Fin n}
-    (hj : (j.1 : WithTop ℕ) <
-      hittingAfter (fun k (η : Fin n → Bool) ↦ binaryWalkPos x η k) {a} 0 ε) :
+    (hj : (j.val : WithTop ℕ) < Function.hittingAfter (binaryWalkPos x ε) {a} 0) :
     reflectBinarySteps x a ε j = ε j := by
   rw [reflectBinarySteps_apply, ite_eq_right_iff.mpr fun hle ↦ absurd hle (not_le.mpr hj)]
 
 /-- Coordinate evaluation of `reflectBinarySteps` at or after the hitting time. -/
 theorem reflectBinarySteps_apply_of_ge {n : ℕ} {x a : ℤ} {ε : Fin n → Bool} {j : Fin n}
-    (hj : hittingAfter (fun k (η : Fin n → Bool) ↦ binaryWalkPos x η k) {a} 0 ε ≤
-      (j.1 : WithTop ℕ)) :
+    (hj : Function.hittingAfter (binaryWalkPos x ε) {a} 0 ≤ (j.val : WithTop ℕ)) :
     reflectBinarySteps x a ε j = !ε j := by
   rw [reflectBinarySteps_apply, ite_eq_left_iff.mpr fun hnot ↦ absurd hj hnot]
 
 /-- Before or at the hitting time of `{a}`, post-hitting reflection preserves the trajectory. -/
 theorem binaryWalkPos_reflectBinarySteps_of_le {n : ℕ} {x a : ℤ} {ε : Fin n → Bool} {k : ℕ}
-    (hk : (k : WithTop ℕ) ≤
-      hittingAfter (fun m (η : Fin n → Bool) ↦ binaryWalkPos x η m) {a} 0 ε) :
+    (hk : (k : WithTop ℕ) ≤ Function.hittingAfter (binaryWalkPos x ε) {a} 0) :
     binaryWalkPos x (reflectBinarySteps x a ε) k = binaryWalkPos x ε k := by
   simp only [binaryWalkPos]
   congr 1
   refine sum_congr rfl fun j hj ↦ ?_
-  have hjlt : (j.1 : WithTop ℕ) < (k : WithTop ℕ) := WithTop.coe_lt_coe.mpr (mem_filter.mp hj).2
+  have hjlt : (j.val : WithTop ℕ) < (k : WithTop ℕ) := WithTop.coe_lt_coe.mpr (mem_filter.mp hj).2
   rw [reflectBinarySteps_apply_of_lt (lt_of_lt_of_le hjlt hk)]
 
 /-- At or after a finite hitting time of `{a}`, post-hitting reflection mirrors the trajectory
 across `a` via `2 * a - binaryWalkPos x ε k`. -/
 theorem binaryWalkPos_reflectBinarySteps_of_ge {n : ℕ} {x a : ℤ} {ε : Fin n → Bool} {k : ℕ}
-    (hk : hittingAfter (fun m (η : Fin n → Bool) ↦ binaryWalkPos x η m) {a} 0 ε ≤
-      (k : WithTop ℕ)) :
+    (hk : Function.hittingAfter (binaryWalkPos x ε) {a} 0 ≤ (k : WithTop ℕ)) :
     binaryWalkPos x (reflectBinarySteps x a ε) k = 2 * a - binaryWalkPos x ε k := by
-  cases hτ : hittingAfter (fun m (η : Fin n → Bool) ↦ binaryWalkPos x η m) {a} 0 ε with
+  cases hτ : Function.hittingAfter (binaryWalkPos x ε) {a} 0 with
   | top =>
     rw [hτ] at hk
     exact absurd hk (WithTop.top_le_iff.not.mpr (WithTop.coe_ne_top (a := k)))
   | coe m =>
     have hmem : binaryWalkPos x ε m = a := by
-      have hm := hittingAfter_mem_set_of_ne_top
-        (u := fun m (η : Fin n → Bool) ↦ binaryWalkPos x η m) (s := {a}) (n := 0) (ω := ε)
-        (by simp [hτ])
+      have hm := Function.hittingAfter_mem_of_ne_top
+        (f := binaryWalkPos x ε) (A := {a}) (t₀ := 0) (by simp [hτ])
       rw [hτ] at hm
       exact hm
     have hmk : m ≤ k := WithTop.coe_le_coe.mp (hτ ▸ hk)
-    have hsplit : ({j : Fin n | j.1 < k} : Finset (Fin n)) =
-        ({j : Fin n | j.1 < m} : Finset (Fin n)) ∪
-          ({j : Fin n | m ≤ j.1 ∧ j.1 < k} : Finset (Fin n)) := by
+    have hsplit : ({j : Fin n | j.val < k} : Finset (Fin n)) =
+        ({j : Fin n | j.val < m} : Finset (Fin n)) ∪
+          ({j : Fin n | m ≤ j.val ∧ j.val < k} : Finset (Fin n)) := by
       ext j; simp only [mem_filter, mem_univ, true_and, mem_union]; omega
-    have hdisj : Disjoint ({j : Fin n | j.1 < m} : Finset (Fin n))
-        ({j : Fin n | m ≤ j.1 ∧ j.1 < k} : Finset (Fin n)) := by
+    have hdisj : Disjoint ({j : Fin n | j.val < m} : Finset (Fin n))
+        ({j : Fin n | m ≤ j.val ∧ j.val < k} : Finset (Fin n)) := by
       rw [disjoint_filter]; intro j _ hjm ⟨hmj, _⟩; omega
-    have hpre : ∑ j : Fin n with j.1 < m, binaryStep (reflectBinarySteps x a ε j) =
-        ∑ j : Fin n with j.1 < m, binaryStep (ε j) :=
+    have hpre : ∑ j : Fin n with j.val < m, binaryStep (reflectBinarySteps x a ε j) =
+        ∑ j : Fin n with j.val < m, binaryStep (ε j) :=
       sum_congr rfl fun j hj ↦ congrArg binaryStep <| reflectBinarySteps_apply_of_lt <| by
         rw [hτ]; exact WithTop.coe_lt_coe.mpr (mem_filter.mp hj).2
-    have hpost : ∑ j : Fin n with m ≤ j.1 ∧ j.1 < k, binaryStep (reflectBinarySteps x a ε j) =
-        -∑ j : Fin n with m ≤ j.1 ∧ j.1 < k, binaryStep (ε j) := by
+    have hpost : ∑ j : Fin n with m ≤ j.val ∧ j.val < k, binaryStep (reflectBinarySteps x a ε j) =
+        -∑ j : Fin n with m ≤ j.val ∧ j.val < k, binaryStep (ε j) := by
       rw [← sum_neg_distrib]
       refine sum_congr rfl fun j hj ↦ ?_
       rw [reflectBinarySteps_apply_of_ge (by
         rw [hτ]; exact WithTop.coe_le_coe.mpr (mem_filter.mp hj).2.1), binaryStep_not]
-    have hpos_m : x + ∑ j : Fin n with j.1 < m, binaryStep (ε j) = a := hmem
-    have hpos_k : binaryWalkPos x ε k = x + (∑ j : Fin n with j.1 < m, binaryStep (ε j) +
-        ∑ j : Fin n with m ≤ j.1 ∧ j.1 < k, binaryStep (ε j)) := by
+    have hpos_m : x + ∑ j : Fin n with j.val < m, binaryStep (ε j) = a := hmem
+    have hpos_k : binaryWalkPos x ε k = x + (∑ j : Fin n with j.val < m, binaryStep (ε j) +
+        ∑ j : Fin n with m ≤ j.val ∧ j.val < k, binaryStep (ε j)) := by
       rw [binaryWalkPos, hsplit, sum_union hdisj]
     rw [binaryWalkPos, hsplit, sum_union hdisj, hpre, hpost, hpos_k]
     linarith
@@ -262,41 +257,36 @@ theorem binaryWalkPos_reflectBinarySteps_of_ge {n : ℕ} {x a : ℤ} {ε : Fin n
 /-- Post-hitting reflection preserves the hitting time of `{a}`. -/
 @[simp, grind =]
 theorem hittingAfter_reflectBinarySteps {n : ℕ} (x a : ℤ) (ε : Fin n → Bool) :
-    hittingAfter (fun k (η : Fin n → Bool) ↦ binaryWalkPos x η k) {a} 0
-        (reflectBinarySteps x a ε) =
-      hittingAfter (fun k (η : Fin n → Bool) ↦ binaryWalkPos x η k) {a} 0 ε := by
-  cases hτ : hittingAfter (fun k (η : Fin n → Bool) ↦ binaryWalkPos x η k) {a} 0 ε with
+    Function.hittingAfter (binaryWalkPos x (reflectBinarySteps x a ε)) {a} 0 =
+      Function.hittingAfter (binaryWalkPos x ε) {a} 0 := by
+  cases hτ : Function.hittingAfter (binaryWalkPos x ε) {a} 0 with
   | top =>
     have heq : reflectBinarySteps x a ε = ε := by
-      ext j; apply reflectBinarySteps_apply_of_lt; rw [hτ]; exact WithTop.coe_lt_top j.1
+      ext j; apply reflectBinarySteps_apply_of_lt; rw [hτ]; exact WithTop.coe_lt_top j.val
     rw [heq, hτ]
   | coe m =>
     have hmem : binaryWalkPos x ε m = a := by
-      have hm := hittingAfter_mem_set_of_ne_top
-        (u := fun k (η : Fin n → Bool) ↦ binaryWalkPos x η k) (s := {a}) (n := 0) (ω := ε)
-        (by simp [hτ])
+      have hm := Function.hittingAfter_mem_of_ne_top
+        (f := binaryWalkPos x ε) (A := {a}) (t₀ := 0) (by simp [hτ])
       rw [hτ] at hm; exact hm
     have hm_refl : binaryWalkPos x (reflectBinarySteps x a ε) m = a := by
       rw [binaryWalkPos_reflectBinarySteps_of_le (le_of_eq hτ.symm), hmem]
-    have hle : hittingAfter (fun k (η : Fin n → Bool) ↦ binaryWalkPos x η k) {a} 0
-        (reflectBinarySteps x a ε) ≤ (m : WithTop ℕ) :=
-      hittingAfter_le_of_mem (Nat.zero_le m) hm_refl
+    have hle : Function.hittingAfter (binaryWalkPos x (reflectBinarySteps x a ε)) {a} 0 ≤
+        (m : WithTop ℕ) :=
+      Function.hittingAfter_le_of_mem (Nat.zero_le m) hm_refl
     refine le_antisymm hle ?_
-    cases hτ' : hittingAfter (fun k (η : Fin n → Bool) ↦ binaryWalkPos x η k) {a} 0
-        (reflectBinarySteps x a ε) with
+    cases hτ' : Function.hittingAfter (binaryWalkPos x (reflectBinarySteps x a ε)) {a} 0 with
     | top => simp
     | coe m' =>
       have hmem' : binaryWalkPos x (reflectBinarySteps x a ε) m' = a := by
-        have hm' := hittingAfter_mem_set_of_ne_top
-          (u := fun k (η : Fin n → Bool) ↦ binaryWalkPos x η k) (s := {a}) (n := 0)
-          (ω := reflectBinarySteps x a ε) (by simp [hτ'])
+        have hm' := Function.hittingAfter_mem_of_ne_top
+          (f := binaryWalkPos x (reflectBinarySteps x a ε)) (A := {a}) (t₀ := 0) (by simp [hτ'])
         rw [hτ'] at hm'; exact hm'
-      have hle_orig : (m' : WithTop ℕ) ≤
-          hittingAfter (fun k (η : Fin n → Bool) ↦ binaryWalkPos x η k) {a} 0 ε := by
+      have hle_orig : (m' : WithTop ℕ) ≤ Function.hittingAfter (binaryWalkPos x ε) {a} 0 := by
         rw [hτ]; rwa [hτ'] at hle
       rw [binaryWalkPos_reflectBinarySteps_of_le hle_orig] at hmem'
       rw [← hτ]
-      exact hittingAfter_le_of_mem (Nat.zero_le m') hmem'
+      exact Function.hittingAfter_le_of_mem (Nat.zero_le m') hmem'
 
 /-- Post-hitting reflection is an involution on `Fin n → Bool`. -/
 @[simp, grind =]
@@ -342,7 +332,7 @@ time `≤ n` is equivalent to hitting `a` at a finite time (`≠ ⊤`). -/
 theorem exists_le_binaryWalkPos_iff_hittingAfter_ne_top {n : ℕ} {x a : ℤ} (hxa : x ≤ a)
     (ε : Fin n → Bool) :
     (∃ k ≤ n, a ≤ binaryWalkPos x ε k) ↔
-      hittingAfter (fun k (η : Fin n → Bool) ↦ binaryWalkPos x η k) {a} 0 ε ≠ ⊤ := by
+      Function.hittingAfter (binaryWalkPos x ε) {a} 0 ≠ ⊤ := by
   rw [hittingAfter_binaryWalkPos_ne_top_iff, hittingAfter_binaryWalkPos_le_nat_iff]
   refine ⟨fun ⟨r, hrn, har⟩ ↦ ?_, fun ⟨m, hmn, hma⟩ ↦ ⟨m, hmn, hma.symm.le⟩⟩
   obtain ⟨m, hmr, hma⟩ := exists_eq_of_unit_step (f := binaryWalkPos x ε)
@@ -353,13 +343,13 @@ theorem exists_le_binaryWalkPos_iff_hittingAfter_ne_top {n : ℕ} {x a : ℤ} (h
 theorem exists_le_binaryWalkPos_iff_hittingAfter_le {n : ℕ} {x a : ℤ} (hxa : x ≤ a)
     (ε : Fin n → Bool) :
     (∃ k ≤ n, a ≤ binaryWalkPos x ε k) ↔
-      hittingAfter (fun k (η : Fin n → Bool) ↦ binaryWalkPos x η k) {a} 0 ε ≤ (n : WithTop ℕ) := by
+      Function.hittingAfter (binaryWalkPos x ε) {a} 0 ≤ (n : WithTop ℕ) := by
   rw [exists_le_binaryWalkPos_iff_hittingAfter_ne_top hxa, hittingAfter_binaryWalkPos_ne_top_iff]
 
 /-- If `x ≤ a ≤ binaryWalkPos x ε n`, then `binaryWalkPos x ε` hits `a` by time `n`. -/
 theorem hittingAfter_binaryWalkPos_le_of_le_end {n : ℕ} {x a : ℤ} {ε : Fin n → Bool}
     (hxa : x ≤ a) (han : a ≤ binaryWalkPos x ε n) :
-    hittingAfter (fun k (η : Fin n → Bool) ↦ binaryWalkPos x η k) {a} 0 ε ≤ (n : WithTop ℕ) :=
+    Function.hittingAfter (binaryWalkPos x ε) {a} 0 ≤ (n : WithTop ℕ) :=
   (exists_le_binaryWalkPos_iff_hittingAfter_le hxa ε).mp ⟨n, le_rfl, han⟩
 
 /-- Explicit reflection equivalence between binary words reaching `≥ a` on `{0, …, n}` with
@@ -368,29 +358,30 @@ terminal position `y` and binary words with terminal position `2 * a - y`, for `
 noncomputable def reflectMaxEndpointEquiv {n : ℕ} {x a y : ℤ} (hxa : x ≤ a) (hya : y ≤ a) :
     {ε : Fin n → Bool // (∃ k ≤ n, a ≤ binaryWalkPos x ε k) ∧ binaryWalkPos x ε n = y} ≃
       {ε : Fin n → Bool // binaryWalkPos x ε n = 2 * a - y} where
-  toFun ε := ⟨reflectBinarySteps x a ε.1, by
+  toFun ε := ⟨reflectBinarySteps x a ε.val, by
     rw [binaryWalkPos_reflectBinarySteps_of_ge
-      ((exists_le_binaryWalkPos_iff_hittingAfter_le hxa ε.1).mp ε.2.1), ε.2.2]⟩
-  invFun η := ⟨reflectBinarySteps x a η.1, by
-    have hhit := hittingAfter_binaryWalkPos_le_of_le_end hxa (by rw [η.2]; omega)
+      ((exists_le_binaryWalkPos_iff_hittingAfter_le hxa ε.val).mp ε.property.1), ε.property.2]⟩
+  invFun η := ⟨reflectBinarySteps x a η.val, by
+    have hhit := hittingAfter_binaryWalkPos_le_of_le_end hxa (by rw [η.property]; omega)
     refine ⟨(exists_le_binaryWalkPos_iff_hittingAfter_le hxa _).mpr
       (by rwa [hittingAfter_reflectBinarySteps]), ?_⟩
-    rw [binaryWalkPos_reflectBinarySteps_of_ge hhit, η.2]
+    rw [binaryWalkPos_reflectBinarySteps_of_ge hhit, η.property]
     ring⟩
-  left_inv ε := Subtype.ext (reflectBinarySteps_involutive x a ε.1)
-  right_inv η := Subtype.ext (reflectBinarySteps_involutive x a η.1)
+  left_inv ε := Subtype.ext (reflectBinarySteps_involutive x a ε.val)
+  right_inv η := Subtype.ext (reflectBinarySteps_involutive x a η.val)
 
 /-- Forward evaluation of `reflectMaxEndpointEquiv` on the underlying binary step word. -/
 @[simp]
 theorem reflectMaxEndpointEquiv_apply_coe {n : ℕ} {x a y : ℤ} (hxa : x ≤ a) (hya : y ≤ a)
     (ε : {ε : Fin n → Bool // (∃ k ≤ n, a ≤ binaryWalkPos x ε k) ∧ binaryWalkPos x ε n = y}) :
-    (reflectMaxEndpointEquiv hxa hya ε : Fin n → Bool) = reflectBinarySteps x a ε.1 := by rfl
+    (reflectMaxEndpointEquiv hxa hya ε : Fin n → Bool) = reflectBinarySteps x a ε.val := by rfl
 
 /-- Inverse evaluation of `reflectMaxEndpointEquiv` on the underlying binary step word. -/
 @[simp]
 theorem reflectMaxEndpointEquiv_symm_apply_coe {n : ℕ} {x a y : ℤ} (hxa : x ≤ a) (hya : y ≤ a)
     (η : {ε : Fin n → Bool // binaryWalkPos x ε n = 2 * a - y}) :
-    ((reflectMaxEndpointEquiv hxa hya).symm η : Fin n → Bool) = reflectBinarySteps x a η.1 := by rfl
+    ((reflectMaxEndpointEquiv hxa hya).symm η : Fin n → Bool) = reflectBinarySteps x a η.val := by
+      rfl
 
 end BinaryTrajectory
 

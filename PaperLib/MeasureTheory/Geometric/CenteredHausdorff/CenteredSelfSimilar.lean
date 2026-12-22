@@ -4,6 +4,7 @@ public import PaperLib.MeasureTheory.Geometric.CenteredHausdorff.Centered
 public import PaperLib.MeasureTheory.Geometric.CenteredHausdorff.SimilarityMeasure
 
 import PaperLib.MeasureTheory.Geometric.CenteredHausdorff.SelfSimilarDensity
+import TauCeti.MeasureTheory.Measure.Hausdorff
 
 /-!
 # Centered Hausdorff Measure Density Formula under the Open Set Condition
@@ -29,6 +30,8 @@ where $\mu^* = \pi_* \nu_p$ is the natural self-similar probability measure
   `doi:10.1016/j.chaos.2011.12.001`.
 - X. Saint Raymond and C. Tricot, *Packing regularity of sets in $n$-space*, Math. Proc. Cambridge
   Philos. Soc. **103** (1988), 133–145, `doi:10.1017/s0305004100064690`.
+* Marta Llorente, María Eugenia Mera, Manuel Morán, *On the Centred Hausdorff Measure of the
+  Sierpinski Gasket*, arXiv:2301.08298 (2023) (source licensed under CC BY 4.0).
 -/
 
 open scoped ENNReal NNReal Pointwise Topology
@@ -115,7 +118,7 @@ private lemma simBernoulliMeasure_avoid_block_eq_zero (hcard : 2 ≤ Fintype.car
           (measure_biUnion_finset hdisj fun _ _ ↦ MeasurableSet.singleton _).symm
       _ = p.toMeasure Set.univ := by rw [huniv]
       _ = 1 := measure_univ
-  let p₀ : ℝ≥0∞ := ∏ t : Fin m, f u₀[t.1]
+  let p₀ : ℝ≥0∞ := ∏ t : Fin m, f u₀[t.val]
   have hp₀_pos : 0 < p₀ := pos_iff_ne_zero.mpr (Finset.prod_ne_zero_iff.mpr fun t _ ↦ by
     dsimp [f, p]; rw [PMF.toMeasure_apply_singleton _ _ (MeasurableSet.singleton _)]
     rw [simStepPMF_def]; dsimp
@@ -160,7 +163,7 @@ private lemma simBernoulliMeasure_avoid_block_eq_zero (hcard : 2 ≤ Fintype.car
             have : j + 1 ≤ k + N := (Finset.mem_Ico.mp hj).2
             have hmul : (j + 1) * m ≤ (k + N) * m := Nat.mul_le_mul_right m this
             rw [Nat.succ_mul] at hmul; dsimp [L₀]; omega⟩ ≠ u₀[t]}
-      let S₁ : Set (Fin m → ι) := {b | ∃ t : Fin m, b t ≠ u₀[t.1]}
+      let S₁ : Set (Fin m → ι) := {b | ∃ t : Fin m, b t ≠ u₀[t.val]}
       let splitEquiv : (Fin (L₀ + m) → ι) ≃ (Fin L₀ → ι) × (Fin m → ι) :=
         (Fin.castOrderIso rfl).toEquiv.piCongrLeft (fun _ ↦ ι)
           |>.trans (Fin.appendEquiv L₀ m).symm
@@ -182,10 +185,10 @@ private lemma simBernoulliMeasure_avoid_block_eq_zero (hcard : 2 ≤ Fintype.car
         · rintro ⟨h0, ⟨t, hne⟩⟩ j ⟨hj1, hj2⟩
           rcases Nat.lt_succ_iff_lt_or_eq.mp hj2 with hlt | rfl
           · exact h0 j ⟨hj1, hlt⟩
-          · exact ⟨t.1, t.2, hne⟩
+          · exact ⟨t.val, t.isLt, hne⟩
       have hsum_P₁ :
           (∑ b : Fin m → ι, S₁.indicator (fun b ↦ ∏ t : Fin m, f (b t)) b) = 1 - p₀ := by
-        let b₀ : Fin m → ι := fun t ↦ u₀[t.1]
+        let b₀ : Fin m → ι := fun t ↦ u₀[t.val]
         have htot : (∑ b : Fin m → ι, ∏ t : Fin m, f (b t)) = 1 := by
           rw [← Fintype.prod_sum, Finset.prod_const, Finset.card_univ, Fintype.card_fin,
             hf_sum, one_pow]
@@ -264,7 +267,7 @@ private lemma simBernoulliMeasure_avoid_block_eq_zero (hcard : 2 ≤ Fintype.car
     have hsub : {ω : ℕ → ι | ∀ j : ℕ, k ≤ j →
         ∃ (t : ℕ) (ht : t < m), ω (j * m + t) ≠ u₀[t]} ⊆ ⋃ a ∈ GoodSet, cyl a := by
       intro ω hω
-      refine Set.mem_iUnion₂.mpr ⟨fun idx : Fin L ↦ ω idx.1, fun j hj ↦ ?_, ?_⟩
+      refine Set.mem_iUnion₂.mpr ⟨fun idx : Fin L ↦ ω idx.val, fun j hj ↦ ?_, ?_⟩
       · obtain ⟨t, ht, hne⟩ := hω j (Finset.mem_Ico.mp hj).1
         exact ⟨t, ht, hne⟩
       · intro idx hidx
@@ -272,15 +275,15 @@ private lemma simBernoulliMeasure_avoid_block_eq_zero (hcard : 2 ≤ Fintype.car
         simp [hlt]
     have hdisj : GoodSet.PairwiseDisjoint cyl := fun a₁ _ a₂ _ hne ↦
       Set.disjoint_left.mpr fun ω h1 h2 ↦ hne <| funext fun idx ↦ by
-        have h1' : ω idx.1 = a₁ idx := by
-          simpa [cyl, idx.2] using h1 idx.1 (Finset.mem_range.mpr idx.2)
-        have h2' : ω idx.1 = a₂ idx := by
-          simpa [cyl, idx.2] using h2 idx.1 (Finset.mem_range.mpr idx.2)
+        have h1' : ω idx.val = a₁ idx := by
+          simpa [cyl, idx.isLt] using h1 idx.val (Finset.mem_range.mpr idx.isLt)
+        have h2' : ω idx.val = a₂ idx := by
+          simpa [cyl, idx.isLt] using h2 idx.val (Finset.mem_range.mpr idx.isLt)
         exact h1'.symm.trans h2'
     calc ν {ω : ℕ → ι | ∀ j : ℕ, k ≤ j →
             ∃ (t : ℕ) (ht : t < m), ω (j * m + t) ≠ u₀[t]}
         ≤ ν (⋃ a ∈ GoodSet, cyl a) := measure_mono hsub
-      _ = ∑' a : GoodSet, ν (cyl a.1) :=
+      _ = ∑' a : GoodSet, ν (cyl a.val) :=
           measure_biUnion (Set.to_countable GoodSet) hdisj fun _ _ ↦
             MeasurableSet.pi (Finset.countable_toSet (Finset.range L))
               fun _ _ ↦ MeasurableSet.singleton _
@@ -297,7 +300,7 @@ private lemma simBernoulliMeasure_avoid_block_eq_zero (hcard : 2 ≤ Fintype.car
               Measure.infinitePi_pi _ (fun _ _ ↦ MeasurableSet.singleton _),
               ← Fin.prod_univ_eq_prod_range]
             refine Finset.prod_congr rfl fun idx _ ↦ ?_
-            simp [f, idx.2]
+            simp [f, idx.isLt]
           · simp [ha]
       _ = (1 - p₀) ^ N := hsum_avoid N L rfl
   have hlt1 : 1 - p₀ < 1 := ENNReal.sub_lt_self ENNReal.one_ne_top one_ne_zero hp₀_pos.ne'
@@ -320,7 +323,7 @@ theorem centeredHausdorffMeasure_attractor_eq_iSup_inv
         Set (EuclideanSpace ℝ (Fin n))) =
       (⨆ (x : ((isHyperbolicIFSWith_of_isContractingSimilarity hsim).attractor :
           Set (EuclideanSpace ℝ (Fin n)))) (d > (0 : ℝ)),
-        closedBallDensity (ifsNaturalMeasure hcard hsim) (similarityDim r) x.1 d)⁻¹ := by
+        closedBallDensity (ifsNaturalMeasure hcard hsim) (similarityDim r) x.val d)⁻¹ := by
   classical
   let s := similarityDim r
   have hs_pos : 0 < s := similarityDim_pos hcard (fun i ↦ (hsim i).pos) (fun i ↦ (hsim i).lt_one)
@@ -328,7 +331,7 @@ theorem centeredHausdorffMeasure_attractor_eq_iSup_inv
   let E : Set (EuclideanSpace ℝ (Fin n)) := hifs.attractor
   let μstar := ifsNaturalMeasure hcard hsim
   have := isProbabilityMeasure_ifsNaturalMeasure hcard hsim
-  let Mc : ℝ≥0∞ := ⨆ (x : E) (d > (0 : ℝ)), closedBallDensity μstar s x.1 d
+  let Mc : ℝ≥0∞ := ⨆ (x : E) (d > (0 : ℝ)), closedBallDensity μstar s x.val d
   refine le_antisymm ?_ ?_
   · rw [ENNReal.le_inv_iff_mul_le, mul_comm]
     change Mc * centeredHausdorffMeasure s E ≤ 1
@@ -339,7 +342,7 @@ theorem centeredHausdorffMeasure_attractor_eq_iSup_inv
     refine iSup_le fun d ↦ ?_
     rw [ENNReal.iSup_mul]
     refine iSup_le fun hd ↦ ?_
-    let c₀ : ℝ≥0∞ := closedBallDensity μstar s x.1 d
+    let c₀ : ℝ≥0∞ := closedBallDensity μstar s x.val d
     by_cases hc₀ : c₀ = 0
     · dsimp [c₀] at hc₀
       rw [hc₀, zero_mul]
@@ -352,9 +355,10 @@ theorem centeredHausdorffMeasure_attractor_eq_iSup_inv
     have hprop := restrict_attractor_eq_smul_ifsNaturalMeasure hcard hsim hH_pos hH_lt
       fun i A _ ↦ by
         rw [← ENNReal.ofReal_rpow_of_pos (hsim i).pos]
-        exact hausdorffMeasure_image_similarity_bijective
-          (PaperLib.Metric.bijective_of_dist_eq_mul (hsim i).pos (hsim i).dist_eq)
-          (hsim i).pos (hsim i).dist_eq hs_pos.le A
+        exact TauCeti.hausdorffMeasure_image_of_edist_eq (Real.toNNReal_pos.mpr (hsim i).pos).ne'
+          (fun u v ↦ by
+            rw [edist_dist, edist_dist, (hsim i).dist_eq, ENNReal.ofReal_mul (hsim i).pos.le]; rfl)
+          hs_pos.le A
     have hC_ne_top : centeredHausdorffMeasure s E ≠ ⊤ :=
       ((centeredHausdorffMeasure_le_two_rpow_mul_hausdorffMeasure hs_pos.le E).trans_lt
         (ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg hs_pos.le
@@ -399,11 +403,11 @@ theorem centeredHausdorffMeasure_attractor_eq_iSup_inv
     have hm_le : rmax ^ m * Metric.diam E ≤ η := by
       have h1 : rmax ^ m ≤ rmax ^ m₀ := pow_le_pow_of_le_one hrmax0 hrmax1.le (Nat.le_succ m₀)
       exact (mul_le_mul_of_nonneg_right h1 Metric.diam_nonneg).trans (hm₀ m₀ le_rfl).le
-    have hx_range : x.1 ∈ Set.range π := by rw [hπ.range_eq]; exact x.2
+    have hx_range : x.val ∈ Set.range π := by rw [hπ.range_eq]; exact x.property
     obtain ⟨ω_x, hω_x⟩ := hx_range
     let u₀ : Word ι := seqRestrict ω_x m
     have hu₀_len : u₀.length = m := length_seqRestrict ω_x m
-    have hx_cell : x.1 ∈ ifsCell f E u₀ := hω_x ▸ codingMap_mem_ifsCell_seqRestrict hifs ω_x m
+    have hx_cell : x.val ∈ ifsCell f E u₀ := hω_x ▸ codingMap_mem_ifsCell_seqRestrict hifs ω_x m
     have hdiam_u₀ : Metric.diam (ifsCell f E u₀) ≤ η := by
       rw [ifsCell_def]
       calc Metric.diam (wordMap f u₀ '' E)
@@ -455,14 +459,14 @@ theorem centeredHausdorffMeasure_attractor_eq_iSup_inv
           (isCompact_ifsCell hifs.continuous hifs.attractor.isCompact _).isBounded hp1 hp2).trans
           hdiam_K).trans_lt (hK K le_rfl)
       · have heq : {ω' : ℕ → ι | ∀ j < K, ω' j = ω j} =
-            ⋂ (j : Fin K), {ω' : ℕ → ι | ω' j.1 = ω j.1} := by
+            ⋂ (j : Fin K), {ω' : ℕ → ι | ω' j.val = ω j.val} := by
           ext ω'; simp [Fin.forall_iff]
         rw [heq]
         exact isOpen_iInter_of_finite fun j ↦ by
-          rw [show {ω' : ℕ → ι | ω' j.1 = ω j.1} = (fun ω' : ℕ → ι ↦ ω' j.1) ⁻¹' {ω j.1} by
-            ext; simp]
-          exact (continuous_apply (ι := ℕ) (A := fun _ ↦ ι) j.1).isOpen_preimage
-            ({ω j.1} : Set ι) (isOpen_discrete _)
+          rw [show {ω' : ℕ → ι | ω' j.val = ω j.val} =
+              (fun ω' : ℕ → ι ↦ ω' j.val) ⁻¹' {ω j.val} by ext; simp]
+          exact (continuous_apply (ι := ℕ) (A := fun _ ↦ ι) j.val).isOpen_preimage
+            ({ω j.val} : Set ι) (isOpen_discrete _)
     let Bad : Set (ℕ → ι) := ⋃ k : ℕ, {ω : ℕ → ι | ∀ j : ℕ, k ≤ j →
       ∃ (t : ℕ) (ht : t < u₀.length), ω (j * u₀.length + t) ≠ u₀[t]}
     have hBad_null : ν Bad = 0 := measure_iUnion_null fun k ↦
@@ -473,7 +477,7 @@ theorem centeredHausdorffMeasure_attractor_eq_iSup_inv
       have heq : {ω : ℕ → ι | ∀ j : ℕ, k ≤ j →
           ∃ (t : ℕ) (ht : t < u₀.length), ω (j * u₀.length + t) ≠ u₀[t]} =
           ⋂ (j : ℕ) (_ : k ≤ j), ⋃ (t : Fin u₀.length),
-            {ω : ℕ → ι | ω (j * u₀.length + t.1) ≠ u₀[t.1]} := by
+            {ω : ℕ → ι | ω (j * u₀.length + t.val) ≠ u₀[t.val]} := by
         ext ω; simp only [Set.mem_ofPred_eq, Set.mem_iInter, Set.mem_iUnion, Fin.exists_iff]
       rw [heq]
       refine MeasurableSet.iInter fun j ↦ MeasurableSet.iInter fun _ ↦
@@ -579,58 +583,63 @@ theorem centeredHausdorffMeasure_attractor_eq_iSup_inv
             simpa only [hu₀_len] using hj_match t (hu₀_len.symm ▸ htm)
         have hz_cell : π ω_tail ∈ ifsCell f E u₀ :=
           htail_u₀ ▸ codingMap_mem_ifsCell_seqRestrict hifs ω_tail m
-        have hdist_zx : dist (π ω_tail) x.1 ≤ η :=
+        have hdist_zx : dist (π ω_tail) x.val ≤ η :=
           (Metric.dist_le_diam_of_mem
             (isCompact_ifsCell hifs.continuous hifs.attractor.isCompact u₀).isBounded
             hz_cell hx_cell).trans hdiam_u₀
         have hy_eq : π ω = wordMap f w (π ω_tail) := by
           calc π ω = π (seqAppendWord w ω_tail) := congr_arg π hω_eq
             _ = wordMap f w (π ω_tail) := hπ.map_seqAppendWord w ω_tail
-        have hball_sub : wordMap f w '' Metric.closedBall x.1 d ⊆ Metric.closedBall (π ω) ρ := by
+        have hball_sub :
+            wordMap f w '' Metric.closedBall x.val d ⊆ Metric.closedBall (π ω) ρ := by
           rintro _ ⟨v, hv, rfl⟩
           rw [Metric.mem_closedBall, hy_eq, dist_wordMap_eq hsim w]
           calc wordProd r w * dist v (π ω_tail)
-              ≤ wordProd r w * (dist v x.1 + dist x.1 (π ω_tail)) :=
-                mul_le_mul_of_nonneg_left (dist_triangle v x.1 (π ω_tail))
+              ≤ wordProd r w * (dist v x.val + dist x.val (π ω_tail)) :=
+                mul_le_mul_of_nonneg_left (dist_triangle v x.val (π ω_tail))
                   (wordProd_nonneg (fun i ↦ (hsim i).pos.le) w)
             _ ≤ wordProd r w * (d + η) := mul_le_mul_of_nonneg_left
-                (add_le_add (Metric.mem_closedBall.mp hv) (dist_comm x.1 (π ω_tail) ▸ hdist_zx))
+                (add_le_add (Metric.mem_closedBall.mp hv)
+                  (dist_comm x.val (π ω_tail) ▸ hdist_zx))
                 (wordProd_nonneg (fun i ↦ (hsim i).pos.le) w)
-        have hμ_scale : ENNReal.ofReal (wordProd r w ^ s) * μstar (Metric.closedBall x.1 d) ≤
-            μstar (wordMap f w '' Metric.closedBall x.1 d) := by
+        have hμ_scale : ENNReal.ofReal (wordProd r w ^ s) * μstar (Metric.closedBall x.val d) ≤
+            μstar (wordMap f w '' Metric.closedBall x.val d) := by
           have hrw_pos := wordProd_pos (fun i ↦ (hsim i).pos) w
           have hcell_sub : wordMap f w '' E ⊆ E := by
             have h1 := ifsCell_subset_of_mapsTo
               (fun i ↦ image_attractor_subset hifs.isHyperbolicIFS i) w
             rw [ifsCell_def, ← hifs.attractor_eq] at h1
             exact h1
-          have hsub_E : wordMap f w '' (Metric.closedBall x.1 d ∩ E) ⊆
-              wordMap f w '' Metric.closedBall x.1 d ∩ E := by
+          have hsub_E : wordMap f w '' (Metric.closedBall x.val d ∩ E) ⊆
+              wordMap f w '' Metric.closedBall x.val d ∩ E := by
             rintro _ ⟨v, ⟨hv1, hv2⟩, rfl⟩
             exact ⟨⟨v, hv1, rfl⟩, hcell_sub ⟨v, hv2, rfl⟩⟩
-          have hH_w : μH[s] (wordMap f w '' (Metric.closedBall x.1 d ∩ E)) =
-              ENNReal.ofReal (wordProd r w ^ s) * μH[s] (Metric.closedBall x.1 d ∩ E) := by
+          have hH_w : μH[s] (wordMap f w '' (Metric.closedBall x.val d ∩ E)) =
+              ENNReal.ofReal (wordProd r w ^ s) * μH[s] (Metric.closedBall x.val d ∩ E) := by
             rw [← ENNReal.ofReal_rpow_of_pos hrw_pos]
-            exact hausdorffMeasure_image_similarity_bijective
-              (PaperLib.Metric.bijective_of_dist_eq_mul hrw_pos (dist_wordMap_eq hsim w)) hrw_pos
-              (dist_wordMap_eq hsim w) hs_pos.le _
+            exact TauCeti.hausdorffMeasure_image_of_edist_eq (Real.toNNReal_pos.mpr hrw_pos).ne'
+              (fun u v ↦ by
+                rw [edist_dist, edist_dist, dist_wordMap_eq hsim w,
+                  ENNReal.ofReal_mul hrw_pos.le]; rfl)
+              hs_pos.le _
           have h1 := congr_arg (fun m : Measure (EuclideanSpace ℝ (Fin n)) ↦
-            m (wordMap f w '' Metric.closedBall x.1 d)) hprop
+            m (wordMap f w '' Metric.closedBall x.val d)) hprop
           have h2 := congr_arg (fun m : Measure (EuclideanSpace ℝ (Fin n)) ↦
-            m (Metric.closedBall x.1 d)) hprop
+            m (Metric.closedBall x.val d)) hprop
           simp only [Measure.restrict_apply' hifs.attractor.isCompact.isClosed.measurableSet,
             smul_apply, smul_eq_mul] at h1 h2
           have hmul_le :
-              μH[s] E * (ENNReal.ofReal (wordProd r w ^ s) * μstar (Metric.closedBall x.1 d)) ≤
-                μH[s] E * μstar (wordMap f w '' Metric.closedBall x.1 d) := by
-            calc μH[s] E * (ENNReal.ofReal (wordProd r w ^ s) * μstar (Metric.closedBall x.1 d))
+              μH[s] E * (ENNReal.ofReal (wordProd r w ^ s) * μstar (Metric.closedBall x.val d)) ≤
+                μH[s] E * μstar (wordMap f w '' Metric.closedBall x.val d) := by
+            calc μH[s] E *
+                  (ENNReal.ofReal (wordProd r w ^ s) * μstar (Metric.closedBall x.val d))
                 = ENNReal.ofReal (wordProd r w ^ s) *
-                    (μH[s] E * μstar (Metric.closedBall x.1 d)) := by ac_rfl
-              _ = ENNReal.ofReal (wordProd r w ^ s) * μH[s] (Metric.closedBall x.1 d ∩ E) := by
+                    (μH[s] E * μstar (Metric.closedBall x.val d)) := by ac_rfl
+              _ = ENNReal.ofReal (wordProd r w ^ s) * μH[s] (Metric.closedBall x.val d ∩ E) := by
                   rw [h2]
-              _ = μH[s] (wordMap f w '' (Metric.closedBall x.1 d ∩ E)) := hH_w.symm
-              _ ≤ μH[s] (wordMap f w '' Metric.closedBall x.1 d ∩ E) := measure_mono hsub_E
-              _ = μH[s] E * μstar (wordMap f w '' Metric.closedBall x.1 d) := h1
+              _ = μH[s] (wordMap f w '' (Metric.closedBall x.val d ∩ E)) := hH_w.symm
+              _ ≤ μH[s] (wordMap f w '' Metric.closedBall x.val d ∩ E) := measure_mono hsub_E
+              _ = μH[s] E * μstar (wordMap f w '' Metric.closedBall x.val d) := h1
           exact (ENNReal.mul_le_mul_iff_right hH_pos.ne' hH_lt.ne).mp hmul_le
         calc c_eff * ENNReal.ofReal (2 * ρ) ^ s
             = c_eff * (ENNReal.ofReal (wordProd r w ^ s) * ENNReal.ofReal (2 * (d + η)) ^ s) := by
@@ -646,10 +655,10 @@ theorem centeredHausdorffMeasure_attractor_eq_iSup_inv
               ac_rfl
           _ = ENNReal.ofReal (wordProd r w ^ s) * (ENNReal.ofReal (2 * d) ^ s * c₀) := by
               congr 1; dsimp [c_eff]; exact ENNReal.div_mul_cancel h2dη_pos_enn h2dη_top
-          _ = ENNReal.ofReal (wordProd r w ^ s) * μstar (Metric.closedBall x.1 d) := by
+          _ = ENNReal.ofReal (wordProd r w ^ s) * μstar (Metric.closedBall x.val d) := by
               congr 1; dsimp [c₀]; rw [closedBallDensity_def, mul_comm]
               exact ENNReal.div_mul_cancel h2d_pos_enn h2d_top
-          _ ≤ μstar (wordMap f w '' Metric.closedBall x.1 d) := hμ_scale
+          _ ≤ μstar (wordMap f w '' Metric.closedBall x.val d) := hμ_scale
           _ ≤ μstar (Metric.closedBall (π ω) ρ) := measure_mono hball_sub
     have hC_le_good : centeredHausdorffMeasure s E ≤ centeredHausdorffMeasure s Good := by
       calc centeredHausdorffMeasure s E
@@ -719,18 +728,18 @@ theorem centeredHausdorffMeasure_attractor_eq_iSup_inv
       let R0 : ℝ := Metric.diam E + 1
       have hR0_pos : 0 < R0 := by linarith [Metric.diam_nonneg (s := E)]
       let x₀ : E := ⟨hifs.attractor.nonempty.some, hifs.attractor.nonempty.some_mem⟩
-      have hpos_big : 0 < μstar (Metric.closedBall x₀.1 R0) := by
+      have hpos_big : 0 < μstar (Metric.closedBall x₀.val R0) := by
         refine lt_of_lt_of_le zero_lt_one ?_
         rw [← ifsNaturalMeasure_attractor hcard hsim]
         exact measure_mono fun y hy ↦ Metric.mem_closedBall.mpr
-          ((Metric.dist_le_diam_of_mem hifs.attractor.isCompact.isBounded hy x₀.2).trans
+          ((Metric.dist_le_diam_of_mem hifs.attractor.isCompact.isBounded hy x₀.property).trans
             (by dsimp [R0]; linarith))
-      have hdens_pos : 0 < closedBallDensity μstar s x₀.1 R0 := by
+      have hdens_pos : 0 < closedBallDensity μstar s x₀.val R0 := by
         rw [closedBallDensity_def]
         exact ENNReal.div_pos hpos_big.ne' (ENNReal.rpow_ne_top_of_ne_zero
           (ENNReal.ofReal_pos.mpr (by positivity)).ne' ENNReal.ofReal_ne_top)
       exact (lt_of_lt_of_le hdens_pos ((le_iSup₂_of_le R0 hR0_pos le_rfl).trans
-        (le_iSup (fun y : E ↦ ⨆ d > (0 : ℝ), closedBallDensity μstar s y.1 d) x₀))).ne'
+        (le_iSup (fun y : E ↦ ⨆ d > (0 : ℝ), closedBallDensity μstar s y.val d) x₀))).ne'
     rw [ENNReal.inv_le_iff_le_mul (fun _ ↦ hMc_pos) (fun h ↦ absurd h hMc_top),
       centeredHausdorffMeasure_apply_measurable
         hifs.attractor.isCompact.isClosed.measurableSet, centeredHausdorffOuterMeasure_def]
@@ -763,7 +772,8 @@ theorem centeredHausdorffMeasure_attractor_eq_iSup_inv
                 ENNReal.ofReal_ne_top
             have hle_M : closedBallDensity μstar s p.1 p.2 ≤ Mc :=
               (le_iSup₂_of_le p.2 hrp le_rfl).trans
-                (le_iSup (fun y : E ↦ ⨆ d > (0 : ℝ), closedBallDensity μstar s y.1 d) ⟨p.1, hxpE⟩)
+                (le_iSup (fun y : E ↦ ⨆ d > (0 : ℝ), closedBallDensity μstar s y.val d)
+                  ⟨p.1, hxpE⟩)
             rw [closedBallDensity_def, ENNReal.div_le_iff_le_mul
               (Or.inl hp2_pos_enn) (Or.inl hp2_top)] at hle_M
             exact hle_M

@@ -38,6 +38,8 @@ $\ell^2$-sums on $C_c(\Sigma; G)$ (Renault 1980, Lemma I.2.7).
   vol. 793, Springer, 1980.
 * Aidan Sims, Gábor Szabó, Dana P. Williams, *Operator Algebras and Dynamics: Groupoids,
   Crossed Products, and Rokhlin Dimension*, Birkhäuser, 2020.
+* Adam H. Fuller, Pradyut Karmakar, *Fourier coefficients and rapid decay in reduced groupoid
+  C*-algebras*, arXiv:2412.05410 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -54,19 +56,19 @@ variable {G : Type*} [Category G] [IsGroupoid G] [TopologicalSpace G]
 
 /-- Source-fiber square sum $T_f^{(s)}(x) = \sum_{\gamma \in G_x} \|f(\gamma)\|^2$. -/
 noncomputable def sourceTwoSum (E : Twist G) (f : VanishingAtInfinitySection E) (x : G) : ℝ :=
-  ∑' η : SourceFiber G x, ‖f η.1‖ ^ 2
+  ∑' η : SourceFiber G x, ‖f η.val‖ ^ 2
 
 /-- Definitional formula for `sourceTwoSum`. -/
 theorem sourceTwoSum_def (E : Twist G) (f : VanishingAtInfinitySection E) (x : G) :
-    sourceTwoSum E f x = ∑' η : SourceFiber G x, ‖f η.1‖ ^ 2 := by rfl
+    sourceTwoSum E f x = ∑' η : SourceFiber G x, ‖f η.val‖ ^ 2 := by rfl
 
 /-- Range-fiber square sum $T_f^{(r)}(x) = \sum_{\gamma \in G^x} \|f(\gamma)\|^2$. -/
 noncomputable def rangeTwoSum (E : Twist G) (f : VanishingAtInfinitySection E) (x : G) : ℝ :=
-  ∑' α : RangeFiber G x, ‖f α.1‖ ^ 2
+  ∑' α : RangeFiber G x, ‖f α.val‖ ^ 2
 
 /-- Definitional formula for `rangeTwoSum`. -/
 theorem rangeTwoSum_def (E : Twist G) (f : VanishingAtInfinitySection E) (x : G) :
-    rangeTwoSum E f x = ∑' α : RangeFiber G x, ‖f α.1‖ ^ 2 := by rfl
+    rangeTwoSum E f x = ∑' α : RangeFiber G x, ‖f α.val‖ ^ 2 := by rfl
 
 /-- Fiberwise $\ell^2$-norm at $x \in G^{(0)}$:
 $\max\{\sum_{\gamma \in G_x} \|f(\gamma)\|^2, \sum_{\gamma \in G^x} \|f(\gamma)\|^2\}^{1/2}$. -/
@@ -80,15 +82,15 @@ theorem fiberTwoNorm_def (E : Twist G) (f : VanishingAtInfinitySection E) (x : G
 /-- Predicate asserting that `f ∈ C_0(Σ; G)` has summable source- and range-fiber square sums
 uniformly bounded across `G^{(0)}`. -/
 @[expose] def HasFiniteTwoNorm (E : Twist G) (f : VanishingAtInfinitySection E) : Prop :=
-  (∀ x : G, Summable fun η : SourceFiber G x ↦ ‖f η.1‖ ^ 2) ∧
-  (∀ x : G, Summable fun α : RangeFiber G x ↦ ‖f α.1‖ ^ 2) ∧
+  (∀ x : G, Summable fun η : SourceFiber G x ↦ ‖f η.val‖ ^ 2) ∧
+  (∀ x : G, Summable fun α : RangeFiber G x ↦ ‖f α.val‖ ^ 2) ∧
   BddAbove (Set.range fun x : G ↦ max (sourceTwoSum E f x) (rangeTwoSum E f x))
 
 /-- Definitional characterization of `HasFiniteTwoNorm`. -/
 theorem hasFiniteTwoNorm_def (E : Twist G) (f : VanishingAtInfinitySection E) :
     HasFiniteTwoNorm E f ↔
-      (∀ x : G, Summable fun η : SourceFiber G x ↦ ‖f η.1‖ ^ 2) ∧
-      (∀ x : G, Summable fun α : RangeFiber G x ↦ ‖f α.1‖ ^ 2) ∧
+      (∀ x : G, Summable fun η : SourceFiber G x ↦ ‖f η.val‖ ^ 2) ∧
+      (∀ x : G, Summable fun α : RangeFiber G x ↦ ‖f α.val‖ ^ 2) ∧
       BddAbove (Set.range fun x : G ↦ max (sourceTwoSum E f x) (rangeTwoSum E f x)) :=
   Iff.rfl
 
@@ -264,12 +266,12 @@ private lemma sqrt_tsum_sq_add_le {ι : Type*} (u v : ι → ℝ)
 
 private lemma sourceTwoSum_add_le {f g : VanishingAtInfinitySection E}
     (hf : HasFiniteTwoNorm E f) (hg : HasFiniteTwoNorm E g) (x : G) :
-    Summable (fun η : SourceFiber G x ↦ ‖(f + g) η.1‖ ^ 2) ∧
+    Summable (fun η : SourceFiber G x ↦ ‖(f + g) η.val‖ ^ 2) ∧
       Real.sqrt (sourceTwoSum E (f + g) x) ≤
         Real.sqrt (sourceTwoSum E f x) + Real.sqrt (sourceTwoSum E g x) := by
-  obtain ⟨hsum, hle⟩ := sqrt_tsum_sq_add_le (fun η : SourceFiber G x ↦ ‖f η.1‖)
-    (fun η : SourceFiber G x ↦ ‖g η.1‖) (hf.1 x) (hg.1 x)
-  have hpt : ∀ η : SourceFiber G x, ‖(f + g) η.1‖ ^ 2 ≤ (‖f η.1‖ + ‖g η.1‖) ^ 2 := fun η ↦ by
+  obtain ⟨hsum, hle⟩ := sqrt_tsum_sq_add_le (fun η : SourceFiber G x ↦ ‖f η.val‖)
+    (fun η : SourceFiber G x ↦ ‖g η.val‖) (hf.1 x) (hg.1 x)
+  have hpt : ∀ η : SourceFiber G x, ‖(f + g) η.val‖ ^ 2 ≤ (‖f η.val‖ + ‖g η.val‖) ^ 2 := fun η ↦ by
     rw [VanishingAtInfinitySection.add_apply]
     exact (sq_le_sq₀ (norm_nonneg _) (by positivity)).mpr (norm_add_le _ _)
   have hsum' := Summable.of_nonneg_of_le (fun _ ↦ sq_nonneg _) hpt hsum
@@ -277,12 +279,12 @@ private lemma sourceTwoSum_add_le {f g : VanishingAtInfinitySection E}
 
 private lemma rangeTwoSum_add_le {f g : VanishingAtInfinitySection E}
     (hf : HasFiniteTwoNorm E f) (hg : HasFiniteTwoNorm E g) (x : G) :
-    Summable (fun α : RangeFiber G x ↦ ‖(f + g) α.1‖ ^ 2) ∧
+    Summable (fun α : RangeFiber G x ↦ ‖(f + g) α.val‖ ^ 2) ∧
       Real.sqrt (rangeTwoSum E (f + g) x) ≤
         Real.sqrt (rangeTwoSum E f x) + Real.sqrt (rangeTwoSum E g x) := by
-  obtain ⟨hsum, hle⟩ := sqrt_tsum_sq_add_le (fun α : RangeFiber G x ↦ ‖f α.1‖)
-    (fun α : RangeFiber G x ↦ ‖g α.1‖) (hf.2.1 x) (hg.2.1 x)
-  have hpt : ∀ α : RangeFiber G x, ‖(f + g) α.1‖ ^ 2 ≤ (‖f α.1‖ + ‖g α.1‖) ^ 2 := fun α ↦ by
+  obtain ⟨hsum, hle⟩ := sqrt_tsum_sq_add_le (fun α : RangeFiber G x ↦ ‖f α.val‖)
+    (fun α : RangeFiber G x ↦ ‖g α.val‖) (hf.2.1 x) (hg.2.1 x)
+  have hpt : ∀ α : RangeFiber G x, ‖(f + g) α.val‖ ^ 2 ≤ (‖f α.val‖ + ‖g α.val‖) ^ 2 := fun α ↦ by
     rw [VanishingAtInfinitySection.add_apply]
     exact (sq_le_sq₀ (norm_nonneg _) (by positivity)).mpr (norm_add_le _ _)
   have hsum' := Summable.of_nonneg_of_le (fun _ ↦ sq_nonneg _) hpt hsum
@@ -405,20 +407,20 @@ theorem abs_fiberTwoNorm_sub_le {f g : VanishingAtInfinitySection E}
 
 private lemma sourceTwoSum_smul_eq (c : ℂ) {f : VanishingAtInfinitySection E}
     (hf : HasFiniteTwoNorm E f) (x : G) :
-    Summable (fun η : SourceFiber G x ↦ ‖(c • f) η.1‖ ^ 2) ∧
+    Summable (fun η : SourceFiber G x ↦ ‖(c • f) η.val‖ ^ 2) ∧
       sourceTwoSum E (c • f) x = ‖c‖ ^ 2 * sourceTwoSum E f x := by
-  have heq : (fun η : SourceFiber G x ↦ ‖(c • f) η.1‖ ^ 2) =
-      fun η : SourceFiber G x ↦ ‖c‖ ^ 2 * ‖f η.1‖ ^ 2 := by
+  have heq : (fun η : SourceFiber G x ↦ ‖(c • f) η.val‖ ^ 2) =
+      fun η : SourceFiber G x ↦ ‖c‖ ^ 2 * ‖f η.val‖ ^ 2 := by
     ext η; rw [VanishingAtInfinitySection.smul_apply, norm_smul, mul_pow]
   exact ⟨heq ▸ (hf.1 x).mul_left (‖c‖ ^ 2), by
     rw [sourceTwoSum_def, sourceTwoSum_def, heq, (hf.1 x).tsum_mul_left (‖c‖ ^ 2)]⟩
 
 private lemma rangeTwoSum_smul_eq (c : ℂ) {f : VanishingAtInfinitySection E}
     (hf : HasFiniteTwoNorm E f) (x : G) :
-    Summable (fun α : RangeFiber G x ↦ ‖(c • f) α.1‖ ^ 2) ∧
+    Summable (fun α : RangeFiber G x ↦ ‖(c • f) α.val‖ ^ 2) ∧
       rangeTwoSum E (c • f) x = ‖c‖ ^ 2 * rangeTwoSum E f x := by
-  have heq : (fun α : RangeFiber G x ↦ ‖(c • f) α.1‖ ^ 2) =
-      fun α : RangeFiber G x ↦ ‖c‖ ^ 2 * ‖f α.1‖ ^ 2 := by
+  have heq : (fun α : RangeFiber G x ↦ ‖(c • f) α.val‖ ^ 2) =
+      fun α : RangeFiber G x ↦ ‖c‖ ^ 2 * ‖f α.val‖ ^ 2 := by
     ext α; rw [VanishingAtInfinitySection.smul_apply, norm_smul, mul_pow]
   exact ⟨heq ▸ (hf.2.1 x).mul_left (‖c‖ ^ 2), by
     rw [rangeTwoSum_def, rangeTwoSum_def, heq, (hf.2.1 x).tsum_mul_left (‖c‖ ^ 2)]⟩
@@ -613,29 +615,29 @@ variable {G : Type*} [Category G] [IsGroupoid G] [TopologicalSpace G]
 
 private lemma compact_source_range_le_iNorm_sq
     (f : CompactlySupportedSection E) (x : G) :
-    (Summable fun η : SourceFiber G x ↦ ‖f η.1‖ ^ 2) ∧
-    (Summable fun α : RangeFiber G x ↦ ‖f α.1‖ ^ 2) ∧
+    (Summable fun η : SourceFiber G x ↦ ‖f η.val‖ ^ 2) ∧
+    (Summable fun α : RangeFiber G x ↦ ‖f α.val‖ ^ 2) ∧
     max (sourceTwoSum E f.toVanishingAtInfinitySection x)
       (rangeTwoSum E f.toVanishingAtInfinitySection x) ≤ f.iNorm ^ 2 := by
   have hs0 : ∀ η : SourceFiber G x,
-      η ∉ CompactlySupportedSection.sourceSupportFinset f x → ‖f η.1‖ ^ 2 = 0 := fun η hη ↦ by
-    have hf0 : f η.1 = 0 := by
+      η ∉ CompactlySupportedSection.sourceSupportFinset f x → ‖f η.val‖ ^ 2 = 0 := fun η hη ↦ by
+    have hf0 : f η.val = 0 := by
       by_contra hne
       exact hη (CompactlySupportedSection.mem_sourceSupportFinset_of_apply_ne_zero hne)
     simp [hf0]
   have hr0 : ∀ α : RangeFiber G x,
-      α ∉ CompactlySupportedSection.rangeSupportFinset f x → ‖f α.1‖ ^ 2 = 0 := fun α hα ↦ by
-    have hf0 : f α.1 = 0 := by
+      α ∉ CompactlySupportedSection.rangeSupportFinset f x → ‖f α.val‖ ^ 2 = 0 := fun α hα ↦ by
+    have hf0 : f α.val = 0 := by
       by_contra hne
       exact hα (CompactlySupportedSection.mem_rangeSupportFinset_of_apply_ne_zero hne)
     simp [hf0]
   refine ⟨summable_of_ne_finset_zero hs0, summable_of_ne_finset_zero hr0, max_le ?_ ?_⟩
-  · change (∑' η : SourceFiber G x, ‖f η.1‖ ^ 2) ≤ f.iNorm ^ 2
+  · change (∑' η : SourceFiber G x, ‖f η.val‖ ^ 2) ≤ f.iNorm ^ 2
     rw [tsum_eq_sum hs0]
     exact (Finset.sum_sq_le_sq_sum_of_nonneg fun _ _ ↦ norm_nonneg _).trans
       ((sq_le_sq₀ (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _) f.iNorm_nonneg).mpr
         (CompactlySupportedSection.sourceL1Norm_le_iNorm f x))
-  · change (∑' α : RangeFiber G x, ‖f α.1‖ ^ 2) ≤ f.iNorm ^ 2
+  · change (∑' α : RangeFiber G x, ‖f α.val‖ ^ 2) ≤ f.iNorm ^ 2
     rw [tsum_eq_sum hr0]
     exact (Finset.sum_sq_le_sq_sum_of_nonneg fun _ _ ↦ norm_nonneg _).trans
       ((sq_le_sq₀ (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _) f.iNorm_nonneg).mpr
@@ -707,43 +709,45 @@ theorem CompactlySupportedSection.twoNorm_le_reducedNorm [T2Space (Quiver.Total 
     let e₀ : LineFiber E (gunit x) := LineFiber.mk 1 ⟨E.unitEmbed 1 x, E.proj_unitEmbed 1 x⟩
     let ξ₀ : FiberL2 E x := fiberSingle E u₀ e₀
     have hξ₀ : ‖ξ₀‖ = 1 := by simp [ξ₀, e₀, LineFiber.norm_mk]
-    have hvec : ∀ η : SourceFiber G x, fiberRepCLM g x ξ₀ η = g η.1 := by
+    have hvec : ∀ η : SourceFiber G x, fiberRepCLM g x ξ₀ η = g η.val := by
       intro η
       rw [← sub_eq_zero, ← inner_self_eq_zero (𝕜 := ℂ)]
-      let w := fiberRepCLM g x ξ₀ η - g η.1
-      have hw : ⟪fiberSingle E η w, fiberRepCLM g x ξ₀⟫_ℂ = ⟪w, g η.1⟫_ℂ := by
+      let w := fiberRepCLM g x ξ₀ η - g η.val
+      have hw : ⟪fiberSingle E η w, fiberRepCLM g x ξ₀⟫_ℂ = ⟪w, g η.val⟫_ℂ := by
         rw [inner_fiberRepCLM_single]
         congr 1
-        have harg : gmul η.1 (ginv u₀.1) (by rw [ginv_right, η.2, u₀.2]) = η.1 := by
-          calc gmul η.1 (ginv u₀.1) (by rw [ginv_right, η.2, u₀.2])
-              = gmul η.1 (gunit x) (by rw [gunit_right]; exact η.2) := by
-                change gmul η.1 (ginv (gunit x)) _ = _; congr 1; exact ginv_gunit x
-            _ = η.1 := gmul_gunit η.1 η.2
+        have harg : gmul η.val (ginv u₀.val) (by rw [ginv_right, η.property, u₀.property]) =
+            η.val := by
+          calc gmul η.val (ginv u₀.val) (by rw [ginv_right, η.property, u₀.property])
+              = gmul η.val (gunit x) (by rw [gunit_right]; exact η.property) := by
+                change gmul η.val (ginv (gunit x)) _ = _; congr 1; exact ginv_gunit x
+            _ = η.val := gmul_gunit η.val η.property
         have hcast := LineFiber.fiberCast_apply g.toFun harg
-        induction hv : g (gmul η.1 (ginv u₀.1) (by rw [ginv_right, η.2, u₀.2]))
+        induction hv : g (gmul η.val (ginv u₀.val) (by rw [ginv_right, η.property, u₀.property]))
           using LineFiber.ind with
         | h z τ =>
           rw [hv, LineFiber.fiberCast_mk] at hcast
           rw [LineFiber.fiberMul_mk, LineFiber.fiberCast_mk, mul_one]
-          have hcomp_unit : (E.proj τ.1).left = (E.proj (E.unitEmbed 1 x)).right := by
-            rw [τ.2, E.proj_unitEmbed, gunit_right, gmul_left, ginv_left]; exact gunit_right x
-          have hl : x = (E.proj τ.1).left := by
-            rw [τ.2, gmul_left, ginv_left]; exact (gunit_right x).symm
-          have hmul : E.mul τ.1 (E.unitEmbed 1 x) hcomp_unit = τ.1 := by
-            calc E.mul τ.1 (E.unitEmbed 1 x) hcomp_unit
-                = E.mul τ.1 (E.unitEmbed 1 (E.proj τ.1).left)
+          have hcomp_unit : (E.proj τ.val).left = (E.proj (E.unitEmbed 1 x)).right := by
+            rw [τ.property, E.proj_unitEmbed, gunit_right, gmul_left, ginv_left]; exact
+                gunit_right x
+          have hl : x = (E.proj τ.val).left := by
+            rw [τ.property, gmul_left, ginv_left]; exact (gunit_right x).symm
+          have hmul : E.mul τ.val (E.unitEmbed 1 x) hcomp_unit = τ.val := by
+            calc E.mul τ.val (E.unitEmbed 1 x) hcomp_unit
+                = E.mul τ.val (E.unitEmbed 1 (E.proj τ.val).left)
                     (by rw [E.proj_unitEmbed, gunit_right]) := by
                   congr 1; exact congrArg (E.unitEmbed 1) hl
-              _ = τ.1 := E.mul_unitEmbed_one τ.1
-          have hsub : (⟨E.mul τ.1 (E.unitEmbed 1 x) hcomp_unit, by
+              _ = τ.val := E.mul_unitEmbed_one τ.val
+          have hsub : (⟨E.mul τ.val (E.unitEmbed 1 x) hcomp_unit, by
               rw [E.proj_mul]
-              calc gmul (E.proj τ.1) (E.proj (E.unitEmbed 1 x)) hcomp_unit
-                  = gmul η.1 (gunit x) (by rw [gunit_right]; exact η.2) := by
+              calc gmul (E.proj τ.val) (E.proj (E.unitEmbed 1 x)) hcomp_unit
+                  = gmul η.val (gunit x) (by rw [gunit_right]; exact η.property) := by
                     congr 1
-                    · exact τ.2.trans harg
+                    · exact τ.property.trans harg
                     · exact E.proj_unitEmbed 1 x
-                _ = η.1 := gmul_gunit η.1 η.2⟩ : E.Fiber η.1) =
-              ⟨τ.1, τ.2.trans harg⟩ := Subtype.ext hmul
+                _ = η.val := gmul_gunit η.val η.property⟩ : E.Fiber η.val) =
+              ⟨τ.val, τ.property.trans harg⟩ := Subtype.ext hmul
           rw [hsub]; exact hcast
       rw [inner_sub_right, ← inner_fiberSingle_left E η, hw, sub_self]
     have hnorm_sq : sourceTwoSum E g.toVanishingAtInfinitySection x = ‖fiberRepCLM g x ξ₀‖ ^ 2 := by
@@ -767,7 +771,7 @@ theorem CompactlySupportedSection.twoNorm_le_reducedNorm [T2Space (Quiver.Total 
       sourceTwoSum E (star f).toVanishingAtInfinitySection x := by
     rw [rangeTwoSum, sourceTwoSum]
     refine (sourceFiberEquivRangeFiber x).tsum_eq
-      (fun α : RangeFiber G x ↦ ‖f α.1‖ ^ 2) |>.symm.trans (tsum_congr fun η ↦ ?_)
+      (fun α : RangeFiber G x ↦ ‖f α.val‖ ^ 2) |>.symm.trans (tsum_congr fun η ↦ ?_)
     have hcast : ∀ {γ₁ γ₂ : Quiver.Total G} (h : γ₁ = γ₂) (v : LineFiber E γ₁),
         ‖LineFiber.fiberCast h v‖ = ‖v‖ := fun h _ ↦ by subst h; rfl
     simp [CompactlySupportedSection.toVanishingAtInfinitySection_apply,
@@ -864,21 +868,21 @@ private lemma continuousAt_section_norm_sq_bisection (f : VanishingAtInfinitySec
   classical
   let emb := hB.isOpenEmbedding_left
   let W : Set G := Quiver.Total.left '' B
-  have hex : ∀ x : G, x ∈ W → ∃ γ : B, γ.1.left = x := fun _ ⟨γ, hγB, hγx⟩ ↦ ⟨⟨γ, hγB⟩, hγx⟩
-  let σ : G → Quiver.Total G := fun x ↦ if hx : x ∈ W then (Classical.choose (hex x hx)).1
+  have hex : ∀ x : G, x ∈ W → ∃ γ : B, γ.val.left = x := fun _ ⟨γ, hγB, hγx⟩ ↦ ⟨⟨γ, hγB⟩, hγx⟩
+  let σ : G → Quiver.Total G := fun x ↦ if hx : x ∈ W then (Classical.choose (hex x hx)).val
     else gunit x
   have hσ_mem : ∀ x ∈ W, σ x ∈ B ∧ (σ x).left = x := fun x hx ↦ by
     simp only [σ, dite_eq_left hx]
-    exact ⟨(Classical.choose (hex x hx)).2, Classical.choose_spec (hex x hx)⟩
+    exact ⟨(Classical.choose (hex x hx)).property, Classical.choose_spec (hex x hx)⟩
   refine ⟨W, σ, hB.image_left_isOpen, hx₀, hσ_mem, ?_⟩
   rw [continuousOn_iff_continuous_domRestrict]
-  let φ : W → B := fun y ↦ ⟨σ y.1, (hσ_mem y.1 y.2).1⟩
+  let φ : W → B := fun y ↦ ⟨σ y.val, (hσ_mem y.val y.property).1⟩
   have hφ_cont : Continuous φ := by
     rw [emb.isInducing.continuous_iff]
     have hcomp : (B.domRestrict Quiver.Total.left ∘ φ) = Subtype.val :=
-      funext fun y ↦ (hσ_mem y.1 y.2).2
-    rw [hcomp]; exact continuous_subtype_val
-  exact (continuous_norm_sq_apply f).comp (continuous_subtype_val.comp hφ_cont)
+      funext fun y ↦ (hσ_mem y.val y.property).2
+    rw [hcomp]; exact continuous_subtypeVal
+  exact (continuous_norm_sq_apply f).comp (continuous_subtypeVal.comp hφ_cont)
 
 /-- Continuity of `x ↦ ∑_{γ ∈ G_x} ‖g(γ)‖²` for compactly supported `g ∈ C_c(Σ; G)`
 (Renault 1980, Lemma I.2.7). -/
@@ -914,39 +918,43 @@ theorem continuous_sourceTwoSum_compact (g : CompactlySupportedSection E) :
     hsK_closed.isOpen_compl.inter (isOpen_biInter_finset_dep S₀ fun γ hγ ↦ hWo γ hγ)
   have hx₀W_all : x₀ ∈ W := ⟨hx₀_not_sK, Set.mem_iInter₂.mpr fun γ hγ ↦ hx₀W γ hγ⟩
   have heq_W : ∀ x ∈ W, sourceTwoSum E g.toVanishingAtInfinitySection x =
-      ∑ γ ∈ S₀.attach, ‖g (σ_γ γ.1 γ.2 x)‖ ^ 2 := by
+      ∑ γ ∈ S₀.attach, ‖g (σ_γ γ.val γ.property x)‖ ^ 2 := by
     intro x hx
     have hx_Wγ : ∀ (γ : Quiver.Total G) (hγ : γ ∈ S₀), x ∈ W_γ γ hγ :=
       fun γ hγ ↦ Set.mem_iInter₂.mp hx.2 γ hγ
     let emb : S₀ ↪ SourceFiber G x :=
-      ⟨fun γ ↦ ⟨σ_γ γ.1 γ.2 x, (hσ_mem γ.1 γ.2 x (hx_Wγ γ.1 γ.2)).2⟩, fun γ₁ γ₂ h ↦ by
+      ⟨fun γ ↦ ⟨σ_γ γ.val γ.property x, (hσ_mem γ.val γ.property x
+          (hx_Wγ γ.val γ.property)).2⟩, fun γ₁ γ₂ h ↦ by
         apply Subtype.ext; by_contra hne
-        have hval : σ_γ γ₁.1 γ₁.2 x = σ_γ γ₂.1 γ₂.2 x := congrArg Subtype.val h
-        have hmem1 : σ_γ γ₁.1 γ₁.2 x ∈ V γ₁.1 := (hσ_mem γ₁.1 γ₁.2 x (hx_Wγ γ₁.1 γ₁.2)).1
+        have hval : σ_γ γ₁.val γ₁.property x = σ_γ γ₂.val γ₂.property x := congrArg Subtype.val h
+        have hmem1 : σ_γ γ₁.val γ₁.property x ∈ V γ₁.val :=
+            (hσ_mem γ₁.val γ₁.property x (hx_Wγ γ₁.val γ₁.property)).1
         rw [hval] at hmem1
-        exact Set.disjoint_left.mp ((hV γ₁.1 γ₁.2).2.2 γ₂.1 γ₂.2 (Ne.symm hne)) hmem1
-          (hσ_mem γ₂.1 γ₂.2 x (hx_Wγ γ₂.1 γ₂.2)).1⟩
-    have hs0 : ∀ η : SourceFiber G x, η ∉ S₀.attach.map emb → ‖g η.1‖ ^ 2 = 0 := fun η hη ↦ by
-      have hg0 : g η.1 = 0 := by
+        exact Set.disjoint_left.mp ((hV γ₁.val γ₁.property).2.2 γ₂.val γ₂.property
+            (Ne.symm hne)) hmem1
+          (hσ_mem γ₂.val γ₂.property x (hx_Wγ γ₂.val γ₂.property)).1⟩
+    have hs0 : ∀ η : SourceFiber G x, η ∉ S₀.attach.map emb → ‖g η.val‖ ^ 2 = 0 := fun η hη ↦ by
+      have hg0 : g η.val = 0 := by
         by_contra hne
-        have hηU : η.1 ∈ U_S := by
-          by_contra hnot; exact hx.1 ⟨η.1, ⟨subset_closure hne, hnot⟩, η.2⟩
+        have hηU : η.val ∈ U_S := by
+          by_contra hnot; exact hx.1 ⟨η.val, ⟨subset_closure hne, hnot⟩, η.property⟩
         rcases Set.mem_iUnion₂.mp hηU with ⟨γ, hγS₀, hηV⟩
         refine hη (Finset.mem_map.mpr ⟨⟨γ, hγS₀⟩, Finset.mem_attach _ _, Subtype.ext ?_⟩)
         exact (hV γ hγS₀).1.injOn_left (hσ_mem γ hγS₀ x (hx_Wγ γ hγS₀)).1 hηV
-          ((hσ_mem γ hγS₀ x (hx_Wγ γ hγS₀)).2.trans η.2.symm)
+          ((hσ_mem γ hγS₀ x (hx_Wγ γ hγS₀)).2.trans η.property.symm)
       simp [hg0]
-    change (∑' η : SourceFiber G x, ‖g η.1‖ ^ 2) = _
+    change (∑' η : SourceFiber G x, ‖g η.val‖ ^ 2) = _
     rw [tsum_eq_sum hs0, Finset.sum_map]; rfl
-  have hcont_sum : ContinuousOn (fun x ↦ ∑ γ ∈ S₀.attach, ‖g (σ_γ γ.1 γ.2 x)‖ ^ 2) W := by
-    have hterm : ∀ a : S₀, ContinuousOn (fun x ↦ ‖g (σ_γ a.1 a.2 x)‖ ^ 2) W := fun a ↦
-      (hcont_γ a.1 a.2).mono (Set.inter_subset_right.trans (Set.iInter₂_subset a.1 a.2))
+  have hcont_sum : ContinuousOn (fun x ↦ ∑ γ ∈ S₀.attach, ‖g (σ_γ γ.val γ.property x)‖ ^ 2) W := by
+    have hterm : ∀ a : S₀, ContinuousOn (fun x ↦ ‖g (σ_γ a.val a.property x)‖ ^ 2) W := fun a ↦
+      (hcont_γ a.val a.property).mono (Set.inter_subset_right.trans
+          (Set.iInter₂_subset a.val a.property))
     induction S₀.attach using Finset.induction_on with
     | empty => simpa using continuousOn_const
     | @insert a s' ha ih => exact ((hterm a).add ih).congr fun _ _ ↦ Finset.sum_insert ha
   have heq_nhds : ∀ᶠ x in 𝓝 x₀,
       sourceTwoSum E g.toVanishingAtInfinitySection x =
-        ∑ γ ∈ S₀.attach, ‖g (σ_γ γ.1 γ.2 x)‖ ^ 2 := by
+        ∑ γ ∈ S₀.attach, ‖g (σ_γ γ.val γ.property x)‖ ^ 2 := by
     filter_upwards [hW_open.mem_nhds hx₀W_all] with x hx; rw [heq_W x hx]
   rw [ContinuousAt, Filter.tendsto_congr' heq_nhds, heq_W x₀ hx₀W_all]
   exact hcont_sum.continuousAt (hW_open.mem_nhds hx₀W_all)
@@ -959,10 +967,10 @@ theorem continuous_rangeTwoSum_compact (g : CompactlySupportedSection E) :
     ext x
     rw [rangeTwoSum, sourceTwoSum]
     refine ((sourceFiberEquivRangeFiber x).tsum_eq
-      (fun α : RangeFiber G x ↦ ‖g α.1‖ ^ 2)).symm.trans (tsum_congr fun η ↦ ?_)
+      (fun α : RangeFiber G x ↦ ‖g α.val‖ ^ 2)).symm.trans (tsum_congr fun η ↦ ?_)
     have hcast : ∀ {γ₁ γ₂ : Quiver.Total G} (h : γ₁ = γ₂) (v : LineFiber E γ₁),
         ‖LineFiber.fiberCast h v‖ = ‖v‖ := fun h _ ↦ by subst h; rfl
-    change ‖g (ginv η.1)‖ ^ 2 = ‖(star g) η.1‖ ^ 2
+    change ‖g (ginv η.val)‖ ^ 2 = ‖(star g) η.val‖ ^ 2
     simp [CompactlySupportedSection.star_apply, hcast, LineFiber.norm_fiberStar]
   rw [heq]
   exact continuous_sourceTwoSum_compact (star g)

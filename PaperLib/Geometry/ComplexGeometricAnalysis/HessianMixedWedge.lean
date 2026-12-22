@@ -47,6 +47,11 @@ Kähler manifold $(M, \sigma)$ of complex dimension $n$:
   `TauCeti.isKPositive_convexCombo`, `TauCeti.wedgePowerRatio_rpow_convexCombo_ge`
 * `TauCeti.wedgePowerRatio_ge_maRatio_rpow`, `TauCeti.mixedWedgeRatio_ge_maRatio`
 * `Complex.hermitianElemSymm_two_witness`
+
+## References
+
+* Bin Guo, Duong H. Phong, Freid Tong, *Stability estimates for the complex Monge-Amp\`ere and
+  Hessian equations*, arXiv:2106.03913 (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -102,7 +107,7 @@ private lemma blockLiftU_star (k : Fin n)
   by_cases hi : i = k <;> by_cases hj : j = k <;> simp [hi, hj]
 
 private lemma sum_ne_k (k : Fin n) (f : Fin n → ℂ) (hf : f k = 0) :
-    (∑ l : Fin n, f l) = ∑ x : {l : Fin n // l ≠ k}, f x.1 := by
+    (∑ l : Fin n, f l) = ∑ x : {l : Fin n // l ≠ k}, f x.val := by
   rw [Fintype.sum_eq_add_sum_subtype_ne f k, hf, zero_add]
 
 private lemma blockLiftU_mul (k : Fin n)
@@ -120,7 +125,7 @@ private lemma blockLiftU_mul (k : Fin n)
     exact Finset.sum_eq_zero fun l _ ↦ by by_cases hlk : l = k <;> simp [hlk]
   · simp only [hi, hj, ↓reduceDIte]
     rw [sum_ne_k k _ (by simp)]
-    exact Finset.sum_congr rfl fun x _ ↦ by simp [x.2]
+    exact Finset.sum_congr rfl fun x _ ↦ by simp [x.property]
 
 private lemma blockLiftU_one (k : Fin n) :
     blockLiftU k (1 : Matrix {i : Fin n // i ≠ k} {i : Fin n // i ≠ k} ℂ) = 1 := by
@@ -174,21 +179,21 @@ private lemma exists_unitary_conj_ofReal_comm_axisReflect {H : Matrix (Fin n) (F
   let W : Matrix (Fin n) (Fin n) ℂ := blockLiftU k V
   have hW_mem : W ∈ Matrix.unitaryGroup (Fin n) ℂ := by
     rw [Matrix.mem_unitaryGroup_iff, blockLiftU_star, blockLiftU_mul,
-      Matrix.mem_unitaryGroup_iff.mp hS.eigenvectorUnitary.2, blockLiftU_one]
+      Matrix.mem_unitaryGroup_iff.mp hS.eigenvectorUnitary.property, blockLiftU_one]
   let H₁ : Matrix (Fin n) (Fin n) ℂ := star W * H * W
   have hH₁_sub : H₁.submatrix Subtype.val Subtype.val =
       Matrix.diagonal (RCLike.ofReal ∘ hS.eigenvalues) := by
     rw [← hS.conjStarAlgAut_star_eigenvectorUnitary, Unitary.conjStarAlgAut_star_apply]
     ext a b
     simp only [Matrix.submatrix_apply, H₁, W, Matrix.mul_apply, S]
-    rw [sum_ne_k k _ (by simp [blockLiftU, b.2])]
+    rw [sum_ne_k k _ (by simp [blockLiftU, b.property])]
     refine Finset.sum_congr rfl fun x _ ↦ ?_
-    have hbx : blockLiftU k V x.1 b.1 = V x b := by simp [blockLiftU, x.2, b.2]
+    have hbx : blockLiftU k V x.val b.val = V x b := by simp [blockLiftU, x.property, b.property]
     rw [hbx]; congr 1
-    rw [sum_ne_k k _ (by rw [blockLiftU_star]; simp [blockLiftU, a.2])]
+    rw [sum_ne_k k _ (by rw [blockLiftU_star]; simp [blockLiftU, a.property])]
     refine Finset.sum_congr rfl fun y _ ↦ ?_
-    have hay : (star (blockLiftU k V)) a.1 y.1 = (star V) a y := by
-      rw [blockLiftU_star]; simp [blockLiftU, a.2, y.2]
+    have hay : (star (blockLiftU k V)) a.val y.val = (star V) a y := by
+      rw [blockLiftU_star]; simp [blockLiftU, a.property, y.property]
     rw [hay]
   let d : Fin n → ℂ := fun i ↦
     if i = k then 1 else if H₁ k i = 0 then 1 else H₁ k i / (‖H₁ k i‖ : ℂ)
@@ -542,7 +547,7 @@ private lemma unitaryFormMatrix_add {n : ℕ} {x : M}
     unitaryFormMatrix b (α + β) = unitaryFormMatrix b α + unitaryFormMatrix b β := by
   ext i j
   simp only [unitaryFormMatrix, Matrix.of_apply, Matrix.add_apply, SmoothBundleForm.eval₂_apply,
-    Submodule.coe_add, Pi.add_apply, ContinuousAlternatingMap.add_apply]
+    Submodule.coe_add, Pi.add_apply, add_apply]
   push_cast; ring
 
 omit [FiniteDimensional ℂ E] in
@@ -639,7 +644,7 @@ private lemma hermitianElemSymm_unitaryFormMatrix (hσ : σ.IsKahlerForm E) {n j
     (hn : Module.finrank ℂ E = n) (hjn : j ≤ n) {x : M}
     {b : Module.Basis (Fin n × Fin 2) ℝ (TangentSpace 𝓘(ℝ, E) x)}
     (hbJ : ∀ i, b (i, 1) = SmoothAlmostComplexStructure.ofComplexManifold E M x (b (i, 0)))
-    (hσd : IsDiagTwoForm b (σ.1 x) (fun _ ↦ 1))
+    (hσd : IsDiagTwoForm b (σ.val x) (fun _ ↦ 1))
     {η : SmoothTwoForm 𝓘(ℝ, E) M}
     (hη : η.Invariant (SmoothAlmostComplexStructure.ofComplexManifold E M)) :
     Complex.hermitianElemSymm j (unitaryFormMatrix b η) =
@@ -656,7 +661,7 @@ private lemma hermitianElemSymm_unitaryFormMatrix (hσ : σ.IsKahlerForm E) {n j
   let H := unitaryFormMatrix b η
   have hH : H.IsHermitian := unitaryFormMatrix_isHermitian hbJ hη
   let U : Matrix (Fin n) (Fin n) ℂ := hH.eigenvectorUnitary
-  have hU_mem : U ∈ Matrix.unitaryGroup (Fin n) ℂ := hH.eigenvectorUnitary.2
+  have hU_mem : U ∈ Matrix.unitaryGroup (Fin n) ℂ := hH.eigenvectorUnitary.property
   have hU_mul : star U * U = 1 := Matrix.mem_unitaryGroup_iff'.mp hU_mem
   have hU_diag : star U * H * U = Matrix.diagonal fun i ↦ (hH.eigenvalues i : ℂ) := by
     simpa [U, Unitary.conjStarAlgAut_star_apply, Function.comp_def] using
@@ -791,10 +796,10 @@ private lemma hermitianElemSymm_unitaryFormMatrix (hσ : σ.IsKahlerForm E) {n j
     simp [b']
   have hb'J : ∀ i, b' (i, 1) = J x (b' (i, 0)) := fun i ↦ by
     rw [hb'_coe, hb'_coe]
-  have hσd' : IsDiagTwoForm b' (σ.1 x) (fun _ ↦ 1) := by
+  have hσd' : IsDiagTwoForm b' (σ.val x) (fun _ ↦ 1) := by
     have horth' : ∀ p q : Fin n × Fin 2, inner ℝ (b' p) (b' q) = if p = q then 1 else 0 := by
       intro p q; rw [hb'_coe, hb'_coe]; exact orthonormal_iff_ite.mp hb'_ortho p q
-    have hpair (u v : TangentSpace 𝓘(ℝ, E) x) : σ.1 x ![u, v] = -inner ℝ u (J x v) := by
+    have hpair (u v : TangentSpace 𝓘(ℝ, E) x) : σ.val x ![u, v] = -inner ℝ u (J x v) := by
       rw [hσ_inner, J.apply_apply, SmoothBundleForm.eval₂_neg_right,
         SmoothBundleForm.eval₂_apply, neg_neg]
     refine ⟨fun i l ↦ ?_, fun i l ↦ ?_, fun i l ↦ ?_⟩
@@ -882,7 +887,7 @@ private lemma hermitianElemSymm_unitaryFormMatrix (hσ : σ.IsKahlerForm E) {n j
     change (UHU i l).im = _ at hd
     rw [hd]
     by_cases hil : i = l <;> simp [hil]
-  have hηd' : IsDiagTwoForm b' (η.1 x) hH.eigenvalues := by
+  have hηd' : IsDiagTwoForm b' (η.val x) hH.eigenvalues := by
     refine ⟨fun i l ↦ by simpa [SmoothBundleForm.eval₂_apply] using hη_b'00 i l,
       fun i l ↦ ?_,
       fun i l ↦ ?_⟩
@@ -908,7 +913,7 @@ private lemma unitaryFormMatrix_isStrictHermitianGarding (hσ : σ.IsKahlerForm 
     (hn : Module.finrank ℂ E = n) (hkn : k ≤ n) {x : M}
     {b : Module.Basis (Fin n × Fin 2) ℝ (TangentSpace 𝓘(ℝ, E) x)}
     (hbJ : ∀ i, b (i, 1) = SmoothAlmostComplexStructure.ofComplexManifold E M x (b (i, 0)))
-    (hσd : IsDiagTwoForm b (σ.1 x) (fun _ ↦ 1))
+    (hσd : IsDiagTwoForm b (σ.val x) (fun _ ↦ 1))
     {α : SmoothTwoForm 𝓘(ℝ, E) M} (hα : IsKPositive hσ hn k α) :
     Complex.IsStrictHermitianGarding k (unitaryFormMatrix b α) := by
   refine ⟨unitaryFormMatrix_isHermitian hbJ hα.1, fun j hj1 hjk ↦ ?_⟩
@@ -1128,12 +1133,12 @@ theorem isKPositive_and_rpow_convexCombo [CompactSpace M] (hσ : σ.IsKahlerForm
           have hcast :
               (LinearEquiv.cast (R := ℝ) (M := SmoothForm 𝓘(ℝ, E) M ℝ)
                 (by omega : 2 * j + 2 * (n - j) = 2 * n)
-                (SmoothForm.wedge (((1 + t) ^ j) • (γ s).wedgePow j) (σ.wedgePow (n - j)))).1 x
+                (SmoothForm.wedge (((1 + t) ^ j) • (γ s).wedgePow j) (σ.wedgePow (n - j)))).val x
                 (SmoothTwoForm.IsKahler.stdTangentBasisAt hn x) =
-              (1 + t) ^ j * (wedgePowerTopForm σ (γ s) hjn).1 x
+              (1 + t) ^ j * (wedgePowerTopForm σ (γ s) hjn).val x
                 (SmoothTwoForm.IsKahler.stdTangentBasisAt hn x) := by
             rw [map_smul, LinearMap.smul_apply, map_smul, SmoothForm.smul_toRoughForm,
-              Pi.smul_apply, ContinuousAlternatingMap.smul_apply, smul_eq_mul]; rfl
+              Pi.smul_apply, smul_apply, smul_eq_mul]; rfl
           let bstd := SmoothTwoForm.IsKahler.stdTangentBasisAt hn x
           rw [kahlerFormRatio_eq_div_of_basis hσ hn _ x bstd,
             kahlerFormRatio_eq_div_of_basis hσ hn _ x bstd,
@@ -1154,7 +1159,7 @@ theorem isKPositive_and_rpow_convexCombo [CompactSpace M] (hσ : σ.IsKahlerForm
         ext y w
         simp only [γ, mixedWedgeTopForm_def, SmoothForm.cast_apply, Submodule.coe_add,
           SmoothForm.smul_toRoughForm, Pi.add_apply, Pi.smul_apply,
-          ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.smul_apply, smul_eq_mul,
+          add_apply, smul_apply, smul_eq_mul,
           map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply]
       rw [htop, kahlerFormRatio_add, kahlerFormRatio_smul, kahlerFormRatio_smul]
     have hg1 := mixedWedgeRatio_ge_rpow hσ hn hj1 (hjk.trans hkn) hγj hαj x

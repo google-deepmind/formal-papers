@@ -56,6 +56,12 @@ derivative formulas and `L²((0, ∞))` bound-state decay.
   `NikiforovUvarov.memLp_radialCanonicalSol`: exponential coordinate pullback, regularity, radial
   ODE verification, exact radial derivative formulas, boundary decay, and `L²((0, ∞))`
   integrability.
+
+## References
+
+* Altug Arda, Ramazan Sever, *Pseudospin and Spin Symmetric Solutions of Dirac Equation:
+  Hellmann Potential, Wei Hua Potential, Varshni Potential*, arXiv:1403.6936 (2014) (source
+  licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -900,7 +906,7 @@ theorem memLp_radialCanonicalSol {c β p q : ℝ} (n : ℕ)
         ≤ (M * Real.exp (-(β * p) * r)) ^ 2 := by
           gcongr
       _ = M ^ 2 * Real.exp (-(2 * β * p) * r) := by
-          rw [mul_pow, ← Real.exp_nat_mul]; congr 2; push_cast; ring
+          rw [mul_pow, ← Real.exp_natCast_mul]; congr 2; push_cast; ring
   exact (memLp_two_iff_integrable_sq_norm hmeas).mpr hint_sq
 
 end ExponentialPullback

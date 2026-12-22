@@ -49,6 +49,11 @@ standard Lean axioms.
 - Z. Shen, *Lectures on Finsler Geometry*, World Scientific, 2001, §6.1, §7.3.
 - S. Ohta, *Finsler interpolation inequalities*, Calc. Var. Partial Differential Equations 36
   (2009), 211--249; *Comparison Finsler Geometry*, Springer Monographs in Mathematics, 2021.
+
+## References
+
+* Xinyue Cheng, Yalu Feng, *Concentration and relevant properties of Finsler metric measure
+  manifolds*, arXiv:2512.00703 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

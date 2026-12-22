@@ -31,6 +31,11 @@ subadditivity for Gamow's three-dimensional liquid-drop ground-state energy curv
 - `PaperLib.LiquidDrop.ballLiquidDropOfVolume_le_add_of_le_ballFissionMass`
 - `PaperLib.LiquidDrop.liquidDropGroundState_lt_add_of_lt_ballFissionMass`
 - `PaperLib.LiquidDrop.liquidDropGroundState_ballFissionMass_lt_add_of_lt_ball`
+
+## References
+
+* Otis Chodosh, Ian Ruohoniemi, *On minimizers in the liquid drop model*, arXiv:2401.04822
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

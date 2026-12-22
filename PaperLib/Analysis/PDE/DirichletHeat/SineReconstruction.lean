@@ -37,6 +37,12 @@ convergence on $[0, 1)$ (via Jordan's Dirichlet kernel theorem on the sawtooth p
   `DirichletHeat.tendsto_sinePartialSum_h2Rep_of_left_zero`,
   `DirichletHeat.sinePartialSum_at_one_eq_zero`,
   `DirichletHeat.not_tendsto_sinePartialSum_at_one_of_ne_zero`.
+
+## References
+
+* Luke Bhan, Yuanyuan Shi, Iasson Karafyllis, Miroslav Krstic, James B. Rawlings,
+  *Moving-Horizon Estimators for Hyperbolic and Parabolic PDEs in 1-D*, arXiv:2401.02516 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -440,8 +446,8 @@ theorem tendsto_sinePartialSum_h2Rep_of_left_zero {u : H2₀}
   let c₁ : ℝ := h2Rep u ⟨1, by norm_num⟩
   let v : H2₀ := u - c₁ • xH2
   have hvBC : HasDirichletZeroBC v := by
-    rw [hasDirichletZeroBC_iff, h2Rep_sub, ContinuousMap.sub_apply, ContinuousMap.sub_apply,
-      h2Rep_smul, ContinuousMap.smul_apply, ContinuousMap.smul_apply, hu0, hxRep 0 (by norm_num),
+    rw [hasDirichletZeroBC_iff, h2Rep_sub, sub_apply, sub_apply,
+      h2Rep_smul, smul_apply, smul_apply, hu0, hxRep 0 (by norm_num),
       hxRep 1 (by norm_num)]
     exact ⟨by ring, by dsimp [c₁]; ring⟩
   have hSum_eq : ∀ N : ℕ, ∑ k ∈ Finset.range N,
@@ -493,7 +499,7 @@ theorem tendsto_sinePartialSum_h2Rep_of_left_zero {u : H2₀}
     have hlin : unitIntervalSineHilbertBasis.repr (Wkp.value 2 v) k =
         unitIntervalSineHilbertBasis.repr (Wkp.value 2 u) k -
           c₁ * unitIntervalSineHilbertBasis.repr (Wkp.value 2 xH2) k := by
-      rw [hv_val, map_sub, map_smul, lp.coeFn_sub, lp.coeFn_smul, Pi.sub_apply, Pi.smul_apply,
+      rw [hv_val, map_sub, map_smul, FunLike.coe_sub, FunLike.coe_smul, Pi.sub_apply, Pi.smul_apply,
         smul_eq_mul]
     rw [hlin]; ring
   have ht1 := tendsto_sinePartialSum_h2Rep_of_hasDirichletZeroBC hvBC (Ico_subset_Icc_self hx)
@@ -501,7 +507,7 @@ theorem tendsto_sinePartialSum_h2Rep_of_left_zero {u : H2₀}
     (show x ∈ Ioo (-1 : ℝ) 1 from ⟨by linarith, hx.2⟩)
   have hlim : h2Rep v ⟨x, Ico_subset_Icc_self hx⟩ + c₁ * x =
       h2Rep u ⟨x, Ico_subset_Icc_self hx⟩ := by
-    rw [h2Rep_sub, ContinuousMap.sub_apply, h2Rep_smul, ContinuousMap.smul_apply, smul_eq_mul,
+    rw [h2Rep_sub, sub_apply, h2Rep_smul, smul_apply, smul_eq_mul,
       hxRep x (Ico_subset_Icc_self hx)]; ring
   rw [← hlim]
   exact (ht1.add (ht2.const_mul c₁)).congr fun N ↦ (hSum_eq N).symm

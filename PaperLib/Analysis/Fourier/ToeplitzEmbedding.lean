@@ -45,6 +45,11 @@ $2 \times 2$ BTTB embedded at $3 \times 4$.
   `ZMod.bttbTwoByTwoKernel`, `ZMod.bttbTwoByTwoInput`,
   `Matrix.multiToeplitz_bttbTwoByTwo_mulVec_fft`: 1D SPD negative-spectrum counterexample and
   anisotropic $2 \times 2$ BTTB embedded at $3 \times 4$.
+
+## References
+
+* Nils Wildt, Wolfgang Nowak, *Fast Karhunen-Loève Expansions via FFT-Accelerated Toeplitz
+  Operators*, arXiv:2609.26459 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

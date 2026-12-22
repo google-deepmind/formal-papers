@@ -18,6 +18,11 @@ All results are proved under standard Lean axioms.
 * `YoungDiagram.FerrersStep`, `YoungDiagram.ferrersBoundaryCorners`, `YoungDiagram.ferrersWord`.
 * `YoungDiagram.IsFerrersFilling`, `YoungDiagram.ferrersGrowthBoundary`,
   `YoungDiagram.IsFerrersGrowthSeq`, `YoungDiagram.ferrersGrowthEquiv`.
+
+## References
+
+* Sherry H. F. Yan, *Ascent sequences and 3-nonnesting set partitions*, arXiv:1208.1915 (2012)
+  (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -59,8 +64,8 @@ private def IsBoundaryPointIn (F : YoungDiagram) (X x y : ℕ) : Prop :=
 private lemma isBoundaryPointIn_start {F : YoungDiagram} {X Y : ℕ}
     (hY : F.colLen 0 ≤ Y) : IsBoundaryPointIn F X 0 Y := by
   refine ⟨Nat.zero_le _, ?_, fun _ ↦ Nat.zero_le _, fun hY0 ↦ ?_⟩
-  · rw [rowLen_eq_zero_of_colLen_le hY]
-  · rw [rowLen_eq_zero_of_colLen_le (by omega)]
+  · rw [F.rowLen_eq_zero_iff.mpr hY]
+  · rw [F.rowLen_eq_zero_iff.mpr (by omega)]
 
 private lemma isBoundaryPointIn_step_right {F : YoungDiagram} {X x y : ℕ} (hX : F.rowLen 0 ≤ X)
     (hxy : IsBoundaryPointIn F X x y) (hy : 0 < y) (hx : x < F.rowLen (y - 1)) :
@@ -522,26 +527,26 @@ theorem exists_ferrersBoundaryCorner_gt_of_mem {F : YoungDiagram} {x y : ℕ} (h
 /-- Characterization of a `.right` step along `ferrersWord F`. -/
 theorem ferrersStep_right {F : YoungDiagram} (i : Fin (ferrersWord F).length)
     (hstep : (ferrersWord F)[i] = .right) :
-    let p := (ferrersBoundaryCorners F)[i.1]'(Nat.lt_succ_of_lt i.isLt |>.trans_eq
+    let p := (ferrersBoundaryCorners F)[i.val]'(Nat.lt_succ_of_lt i.isLt |>.trans_eq
       (by rw [length_ferrersBoundaryCorners, length_ferrersWord]))
-    (ferrersBoundaryCorners F)[i.1 + 1]'(Nat.succ_lt_succ i.isLt |>.trans_eq
+    (ferrersBoundaryCorners F)[i.val + 1]'(Nat.succ_lt_succ i.isLt |>.trans_eq
       (by rw [length_ferrersBoundaryCorners, length_ferrersWord])) = (p.1 + 1, p.2) ∧
       p.2 = F.colLen p.1 := by
   have h := (ferrersTrace_spec F (F.rowLen 0) le_rfl (F.colLen 0 + F.rowLen 0) 0 (F.colLen 0)
-    (by omega) (isBoundaryPointIn_start le_rfl)).2.2.2.2.2.2.2 i.1
+    (by omega) (isBoundaryPointIn_start le_rfl)).2.2.2.2.2.2.2 i.val
     (by rw [← length_ferrersWord F]; exact i.isLt)
   exact h.2.2.1 hstep
 
 /-- Characterization of a `.down` step along `ferrersWord F`. -/
 theorem ferrersStep_down {F : YoungDiagram} (i : Fin (ferrersWord F).length)
     (hstep : (ferrersWord F)[i] = .down) :
-    let p := (ferrersBoundaryCorners F)[i.1]'(Nat.lt_succ_of_lt i.isLt |>.trans_eq
+    let p := (ferrersBoundaryCorners F)[i.val]'(Nat.lt_succ_of_lt i.isLt |>.trans_eq
       (by rw [length_ferrersBoundaryCorners, length_ferrersWord]))
-    (ferrersBoundaryCorners F)[i.1 + 1]'(Nat.succ_lt_succ i.isLt |>.trans_eq
+    (ferrersBoundaryCorners F)[i.val + 1]'(Nat.succ_lt_succ i.isLt |>.trans_eq
       (by rw [length_ferrersBoundaryCorners, length_ferrersWord])) = (p.1, p.2 - 1) ∧
       0 < p.2 ∧ p.1 = F.rowLen (p.2 - 1) := by
   have h := (ferrersTrace_spec F (F.rowLen 0) le_rfl (F.colLen 0 + F.rowLen 0) 0 (F.colLen 0)
-    (by omega) (isBoundaryPointIn_start le_rfl)).2.2.2.2.2.2.2 i.1
+    (by omega) (isBoundaryPointIn_start le_rfl)).2.2.2.2.2.2.2 i.val
     (by rw [← length_ferrersWord F]; exact i.isLt)
   exact h.2.2.2 hstep
 
@@ -582,14 +587,14 @@ theorem IsFerrersFilling.eq_zero_of_notMem {F : YoungDiagram} {M : ℕ → ℕ �
 /-- Young diagrams along the boundary of `F` induced by the rectangular growth diagram of `M`. -/
 noncomputable def ferrersGrowthBoundary (F : YoungDiagram) (M : ℕ → ℕ → ℕ)
     (i : Fin ((ferrersWord F).length + 1)) : YoungDiagram :=
-  let p := (ferrersBoundaryCorners F)[i.1]'(i.isLt.trans_eq
+  let p := (ferrersBoundaryCorners F)[i.val]'(i.isLt.trans_eq
     (by rw [length_ferrersBoundaryCorners, length_ferrersWord]))
   rectGrowth M p.1 p.2
 
 /-- Explicit formula for `YoungDiagram.ferrersGrowthBoundary`. -/
 theorem ferrersGrowthBoundary_def (F : YoungDiagram) (M : ℕ → ℕ → ℕ) :
     ferrersGrowthBoundary F M = fun i ↦
-      let p := (ferrersBoundaryCorners F)[i.1]'(i.isLt.trans_eq
+      let p := (ferrersBoundaryCorners F)[i.val]'(i.isLt.trans_eq
         (by rw [length_ferrersBoundaryCorners, length_ferrersWord]))
       rectGrowth M p.1 p.2 := by rfl
 
@@ -598,9 +603,9 @@ theorem ferrersGrowthBoundary_apply (F : YoungDiagram) (M : ℕ → ℕ → ℕ)
     (i : Fin ((ferrersWord F).length + 1)) :
     ferrersGrowthBoundary F M i =
       rectGrowth M
-        ((ferrersBoundaryCorners F)[i.1]'(i.isLt.trans_eq
+        ((ferrersBoundaryCorners F)[i.val]'(i.isLt.trans_eq
           (by rw [length_ferrersBoundaryCorners, length_ferrersWord]))).1
-        ((ferrersBoundaryCorners F)[i.1]'(i.isLt.trans_eq
+        ((ferrersBoundaryCorners F)[i.val]'(i.isLt.trans_eq
           (by rw [length_ferrersBoundaryCorners, length_ferrersWord]))).2 := by rfl
 
 /-- The initial boundary corner of `YoungDiagram.ferrersGrowthBoundary` is `⊥`. -/
@@ -613,7 +618,7 @@ theorem ferrersGrowthBoundary_zero (F : YoungDiagram) (M : ℕ → ℕ → ℕ) 
 theorem ferrersGrowthBoundary_last (F : YoungDiagram) (M : ℕ → ℕ → ℕ) :
     ferrersGrowthBoundary F M (Fin.last (ferrersWord F).length) = ⊥ := by
   rw [ferrersGrowthBoundary_apply]
-  have h : (ferrersBoundaryCorners F)[(Fin.last (ferrersWord F).length).1]'(
+  have h : (ferrersBoundaryCorners F)[(Fin.last (ferrersWord F).length).val]'(
       (Fin.last _).isLt.trans_eq (by rw [length_ferrersBoundaryCorners, length_ferrersWord])) =
       (F.rowLen 0, 0) := by
     simpa using ferrersBoundaryCorners_getElem_last F
@@ -656,8 +661,8 @@ theorem isFerrersGrowthSeq_ferrersGrowthBoundary {F : YoungDiagram} {M : ℕ →
     dsimp only at hd
     rw [ferrersGrowthBoundary_apply, ferrersGrowthBoundary_apply]
     change (rectGrowth M _ _).IsVerticalStrip (rectGrowth M _ _)
-    have h1 : (i.castSucc : Fin ((ferrersWord F).length + 1)).1 = i.1 := rfl
-    have h2 : (i.succ : Fin ((ferrersWord F).length + 1)).1 = i.1 + 1 := rfl
+    have h1 : (i.castSucc : Fin ((ferrersWord F).length + 1)).val = i.val := rfl
+    have h2 : (i.succ : Fin ((ferrersWord F).length + 1)).val = i.val + 1 := rfl
     simp only [h1, h2, hd.1]
     obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt hd.2.1)
     rw [hk, Nat.succ_sub_one]
@@ -667,8 +672,8 @@ theorem isFerrersGrowthSeq_ferrersGrowthBoundary {F : YoungDiagram} {M : ℕ →
     dsimp only at hr
     rw [ferrersGrowthBoundary_apply, ferrersGrowthBoundary_apply]
     change (rectGrowth M _ _).InterlacedBy (rectGrowth M _ _)
-    have h1 : (i.castSucc : Fin ((ferrersWord F).length + 1)).1 = i.1 := rfl
-    have h2 : (i.succ : Fin ((ferrersWord F).length + 1)).1 = i.1 + 1 := rfl
+    have h1 : (i.castSucc : Fin ((ferrersWord F).length + 1)).val = i.val := rfl
+    have h2 : (i.succ : Fin ((ferrersWord F).length + 1)).val = i.val + 1 := rfl
     simp only [h1, h2, hr.1]
     exact interlacedBy_rectGrowth hM _ _
 
@@ -693,7 +698,7 @@ private def IsPaddedGrowthSeq (F : YoungDiagram) (X Y : ℕ) (hX : F.rowLen 0 �
     ∀ i : Fin (X + Y),
       let hi := (ferrersTrace_spec F X hX (X + Y) 0 Y (by omega)
         (isBoundaryPointIn_start hY)).2.1
-      match (ferrersTrace F X 0 Y).2[i.1]'(i.isLt.trans_eq hi.symm) with
+      match (ferrersTrace F X 0 Y).2[i.val]'(i.isLt.trans_eq hi.symm) with
       | .right => (lam i.succ).InterlacedBy (lam i.castSucc)
       | .down => (lam i.castSucc).IsVerticalStrip (lam i.succ)
 
@@ -701,7 +706,7 @@ private noncomputable def paddedBoundaryIn (F : YoungDiagram) (X Y : ℕ) (hX : 
     (hY : F.colLen 0 ≤ Y) (M : ℕ → ℕ → ℕ) (i : Fin (X + Y + 1)) : YoungDiagram :=
   let hi := (ferrersTrace_spec F X hX (X + Y) 0 Y (by omega)
     (isBoundaryPointIn_start hY)).1
-  let p := (ferrersTrace F X 0 Y).1[i.1]'(i.isLt.trans_eq hi.symm)
+  let p := (ferrersTrace F X 0 Y).1[i.val]'(i.isLt.trans_eq hi.symm)
   rectGrowth M p.1 p.2
 
 private lemma isPaddedGrowthSeq_paddedBoundaryIn {F : YoungDiagram} {X Y : ℕ}
@@ -712,7 +717,7 @@ private lemma isPaddedGrowthSeq_paddedBoundaryIn {F : YoungDiagram} {X Y : ℕ}
   refine ⟨?_, ?_, fun i ↦ ?_⟩
   · dsimp only [paddedBoundaryIn]
     obtain ⟨_, hget⟩ := hspec.2.2.2.2.2.1 0 Y le_rfl le_rfl (isBoundaryPointIn_start hY)
-    have hz : ((0 : Fin (X + Y + 1)).1) = 0 := rfl
+    have hz : ((0 : Fin (X + Y + 1)).val) = 0 := rfl
     simp only [hz]
     have h0 : ((ferrersTrace F X 0 Y).1[0]'(by omega)) = (0, Y) := by simpa using hget
     rw [h0, rectGrowth_zero_left]
@@ -720,26 +725,26 @@ private lemma isPaddedGrowthSeq_paddedBoundaryIn {F : YoungDiagram} {X Y : ℕ}
     have hlast_bp : IsBoundaryPointIn F X X 0 :=
       ⟨le_rfl, hX, fun h ↦ by omega, fun _ ↦ hX⟩
     obtain ⟨_, hget⟩ := hspec.2.2.2.2.2.1 X 0 (Nat.zero_le _) (Nat.zero_le _) hlast_bp
-    have hl : (Fin.last (X + Y)).1 = X + Y := rfl
+    have hl : (Fin.last (X + Y)).val = X + Y := rfl
     simp only [hl]
     have hlast : ((ferrersTrace F X 0 Y).1[X + Y]'(by omega)) = (X, 0) := by
       simpa [Nat.sub_zero] using hget
     rw [hlast, rectGrowth_zero_right]
-  · have hstep := hspec.2.2.2.2.2.2.2 i.1 i.isLt
+  · have hstep := hspec.2.2.2.2.2.2.2 i.val i.isLt
     dsimp only
     split
     · rename_i hs
       dsimp only [paddedBoundaryIn]
       obtain ⟨hq, _⟩ := hstep.2.2.1 hs
-      have h1 : (i.castSucc : Fin (X + Y + 1)).1 = i.1 := rfl
-      have h2 : (i.succ : Fin (X + Y + 1)).1 = i.1 + 1 := rfl
+      have h1 : (i.castSucc : Fin (X + Y + 1)).val = i.val := rfl
+      have h2 : (i.succ : Fin (X + Y + 1)).val = i.val + 1 := rfl
       simp only [h1, h2, hq]
       exact interlacedBy_rectGrowth hM _ _
     · rename_i hs
       dsimp only [paddedBoundaryIn]
       obtain ⟨hq, hypos, _⟩ := hstep.2.2.2 hs
-      have h1 : (i.castSucc : Fin (X + Y + 1)).1 = i.1 := rfl
-      have h2 : (i.succ : Fin (X + Y + 1)).1 = i.1 + 1 := rfl
+      have h1 : (i.castSucc : Fin (X + Y + 1)).val = i.val := rfl
+      have h2 : (i.succ : Fin (X + Y + 1)).val = i.val + 1 := rfl
       simp only [h1, h2, hq]
       obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt hypos)
       rw [hk, Nat.succ_sub_one]
@@ -750,14 +755,14 @@ private lemma isPaddedGrowthSeq_bot_eq_bot {X Y : ℕ} (hX : (⊥ : YoungDiagram
     (hlam : IsPaddedGrowthSeq ⊥ X Y hX hY lam) : lam = fun _ ↦ ⊥ := by
   have hspec := ferrersTrace_spec ⊥ X hX (X + Y) 0 Y (by omega) (isBoundaryPointIn_start hY)
   have hstep_eq : ∀ i : Fin (X + Y),
-      (i.1 < Y → (ferrersTrace ⊥ X 0 Y).2[i.1]'(i.isLt.trans_eq hspec.2.1.symm) = .down) ∧
-      (Y ≤ i.1 → (ferrersTrace ⊥ X 0 Y).2[i.1]'(i.isLt.trans_eq hspec.2.1.symm) = .right) := by
+      (i.val < Y → (ferrersTrace ⊥ X 0 Y).2[i.val]'(i.isLt.trans_eq hspec.2.1.symm) = .down) ∧
+      (Y ≤ i.val → (ferrersTrace ⊥ X 0 Y).2[i.val]'(i.isLt.trans_eq hspec.2.1.symm) = .right) := by
     intro i
-    have hi_lt : i.1 < (ferrersTrace ⊥ X 0 Y).1.length := by omega
-    have hst := hspec.2.2.2.2.2.2.2 i.1 i.isLt
-    have hidx := hspec.2.2.2.2.2.2.1 i.1 (by omega)
+    have hi_lt : i.val < (ferrersTrace ⊥ X 0 Y).1.length := by omega
+    have hst := hspec.2.2.2.2.2.2.2 i.val i.isLt
+    have hidx := hspec.2.2.2.2.2.2.1 i.val (by omega)
     dsimp only at hst hidx
-    set p := (ferrersTrace ⊥ X 0 Y).1[i.1]'hi_lt
+    set p := (ferrersTrace ⊥ X 0 Y).1[i.val]'hi_lt
     have hbp := ((hspec.2.2.2.2.1 p.1 p.2).mp (List.getElem_mem hi_lt)).2.2
     have hmem_b := ((hspec.2.2.2.2.1 p.1 p.2).mp (List.getElem_mem hi_lt)).1
     have hp_or : p.1 = 0 ∨ p.2 = 0 := by
@@ -808,12 +813,12 @@ private lemma isPaddedGrowthSeq_bot_eq_bot {X Y : ℕ} (hX : (⊥ : YoungDiagram
       rw [hsucc, ih (Nat.le_of_succ_le hd)] at hle
       exact le_bot_iff.mp hle
   funext i
-  by_cases hiY : i.1 ≤ Y
-  · exact hdown_le i.1 hiY
-  · have heq : (⟨X + Y - (X + Y - i.1), by omega⟩ : Fin (X + Y + 1)) = i := by
+  by_cases hiY : i.val ≤ Y
+  · exact hdown_le i.val hiY
+  · have heq : (⟨X + Y - (X + Y - i.val), by omega⟩ : Fin (X + Y + 1)) = i := by
       ext; dsimp only; have := i.isLt; omega
     rw [← heq]
-    exact hright_le (X + Y - i.1) (by omega)
+    exact hright_le (X + Y - i.val) (by omega)
 
 private lemma ferrersTrace_erase_corner {F : YoungDiagram} {c : ℕ × ℕ} (hc : F.IsCorner c)
     {X Y : ℕ} (hX : F.rowLen 0 ≤ X) (hY : F.colLen 0 ≤ Y) :
@@ -827,18 +832,18 @@ private lemma ferrersTrace_erase_corner {F : YoungDiagram} {c : ℕ × ℕ} (hc 
       let hY' : F'.colLen 0 ≤ Y := (colLen_le_of_le (erase_le F c) 0).trans hY
       let h2 := (ferrersTrace_spec F' X hX' (X + Y) 0 Y (by omega)
         (isBoundaryPointIn_start hY')).1
-      (i.1 = k₀ →
-        (ferrersTrace F X 0 Y).1[i.1]'(i.isLt.trans_eq h1.symm) = (c.2, c.1 + 1) ∧
-        (ferrersTrace F' X 0 Y).1[i.1]'(i.isLt.trans_eq h2.symm) = (c.2, c.1 + 1)) ∧
-      (i.1 = k₀ + 1 →
-        (ferrersTrace F X 0 Y).1[i.1]'(i.isLt.trans_eq h1.symm) = (c.2 + 1, c.1 + 1) ∧
-        (ferrersTrace F' X 0 Y).1[i.1]'(i.isLt.trans_eq h2.symm) = (c.2, c.1)) ∧
-      (i.1 = k₀ + 2 →
-        (ferrersTrace F X 0 Y).1[i.1]'(i.isLt.trans_eq h1.symm) = (c.2 + 1, c.1) ∧
-        (ferrersTrace F' X 0 Y).1[i.1]'(i.isLt.trans_eq h2.symm) = (c.2 + 1, c.1)) ∧
-      (i.1 ≠ k₀ + 1 →
-        (ferrersTrace F X 0 Y).1[i.1]'(i.isLt.trans_eq h1.symm) =
-        (ferrersTrace F' X 0 Y).1[i.1]'(i.isLt.trans_eq h2.symm))) ∧
+      (i.val = k₀ →
+        (ferrersTrace F X 0 Y).1[i.val]'(i.isLt.trans_eq h1.symm) = (c.2, c.1 + 1) ∧
+        (ferrersTrace F' X 0 Y).1[i.val]'(i.isLt.trans_eq h2.symm) = (c.2, c.1 + 1)) ∧
+      (i.val = k₀ + 1 →
+        (ferrersTrace F X 0 Y).1[i.val]'(i.isLt.trans_eq h1.symm) = (c.2 + 1, c.1 + 1) ∧
+        (ferrersTrace F' X 0 Y).1[i.val]'(i.isLt.trans_eq h2.symm) = (c.2, c.1)) ∧
+      (i.val = k₀ + 2 →
+        (ferrersTrace F X 0 Y).1[i.val]'(i.isLt.trans_eq h1.symm) = (c.2 + 1, c.1) ∧
+        (ferrersTrace F' X 0 Y).1[i.val]'(i.isLt.trans_eq h2.symm) = (c.2 + 1, c.1)) ∧
+      (i.val ≠ k₀ + 1 →
+        (ferrersTrace F X 0 Y).1[i.val]'(i.isLt.trans_eq h1.symm) =
+        (ferrersTrace F' X 0 Y).1[i.val]'(i.isLt.trans_eq h2.symm))) ∧
     (∀ i : Fin (X + Y),
       let h1 := (ferrersTrace_spec F X hX (X + Y) 0 Y (by omega)
         (isBoundaryPointIn_start hY)).2.1
@@ -846,15 +851,15 @@ private lemma ferrersTrace_erase_corner {F : YoungDiagram} {c : ℕ × ℕ} (hc 
       let hY' : F'.colLen 0 ≤ Y := (colLen_le_of_le (erase_le F c) 0).trans hY
       let h2 := (ferrersTrace_spec F' X hX' (X + Y) 0 Y (by omega)
         (isBoundaryPointIn_start hY')).2.1
-      (i.1 = k₀ →
-        (ferrersTrace F X 0 Y).2[i.1]'(i.isLt.trans_eq h1.symm) = .right ∧
-        (ferrersTrace F' X 0 Y).2[i.1]'(i.isLt.trans_eq h2.symm) = .down) ∧
-      (i.1 = k₀ + 1 →
-        (ferrersTrace F X 0 Y).2[i.1]'(i.isLt.trans_eq h1.symm) = .down ∧
-        (ferrersTrace F' X 0 Y).2[i.1]'(i.isLt.trans_eq h2.symm) = .right) ∧
-      (i.1 ≠ k₀ → i.1 ≠ k₀ + 1 →
-        (ferrersTrace F X 0 Y).2[i.1]'(i.isLt.trans_eq h1.symm) =
-        (ferrersTrace F' X 0 Y).2[i.1]'(i.isLt.trans_eq h2.symm))) := by
+      (i.val = k₀ →
+        (ferrersTrace F X 0 Y).2[i.val]'(i.isLt.trans_eq h1.symm) = .right ∧
+        (ferrersTrace F' X 0 Y).2[i.val]'(i.isLt.trans_eq h2.symm) = .down) ∧
+      (i.val = k₀ + 1 →
+        (ferrersTrace F X 0 Y).2[i.val]'(i.isLt.trans_eq h1.symm) = .down ∧
+        (ferrersTrace F' X 0 Y).2[i.val]'(i.isLt.trans_eq h2.symm) = .right) ∧
+      (i.val ≠ k₀ → i.val ≠ k₀ + 1 →
+        (ferrersTrace F X 0 Y).2[i.val]'(i.isLt.trans_eq h1.symm) =
+        (ferrersTrace F' X 0 Y).2[i.val]'(i.isLt.trans_eq h2.symm))) := by
   intro F' k₀
   have hX' : F'.rowLen 0 ≤ X := (rowLen_le_of_le (erase_le F c) 0).trans hX
   have hY' : F'.colLen 0 ≤ Y := (colLen_le_of_le (erase_le F c) 0).trans hY
@@ -910,18 +915,18 @@ private lemma ferrersTrace_erase_corner {F : YoungDiagram} {c : ℕ × ℕ} (hc 
         (Nat.sub_le _ _)]
     · rw [hrow_erase]; simp [hc1]
   have hcorners : ∀ i : Fin (X + Y + 1),
-      (i.1 = k₀ →
-        (ferrersTrace F X 0 Y).1[i.1]'(i.isLt.trans_eq hspecF.1.symm) = (c.2, c.1 + 1) ∧
-        (ferrersTrace F' X 0 Y).1[i.1]'(i.isLt.trans_eq hspecF'.1.symm) = (c.2, c.1 + 1)) ∧
-      (i.1 = k₀ + 1 →
-        (ferrersTrace F X 0 Y).1[i.1]'(i.isLt.trans_eq hspecF.1.symm) = (c.2 + 1, c.1 + 1) ∧
-        (ferrersTrace F' X 0 Y).1[i.1]'(i.isLt.trans_eq hspecF'.1.symm) = (c.2, c.1)) ∧
-      (i.1 = k₀ + 2 →
-        (ferrersTrace F X 0 Y).1[i.1]'(i.isLt.trans_eq hspecF.1.symm) = (c.2 + 1, c.1) ∧
-        (ferrersTrace F' X 0 Y).1[i.1]'(i.isLt.trans_eq hspecF'.1.symm) = (c.2 + 1, c.1)) ∧
-      (i.1 ≠ k₀ + 1 →
-        (ferrersTrace F X 0 Y).1[i.1]'(i.isLt.trans_eq hspecF.1.symm) =
-        (ferrersTrace F' X 0 Y).1[i.1]'(i.isLt.trans_eq hspecF'.1.symm)) := by
+      (i.val = k₀ →
+        (ferrersTrace F X 0 Y).1[i.val]'(i.isLt.trans_eq hspecF.1.symm) = (c.2, c.1 + 1) ∧
+        (ferrersTrace F' X 0 Y).1[i.val]'(i.isLt.trans_eq hspecF'.1.symm) = (c.2, c.1 + 1)) ∧
+      (i.val = k₀ + 1 →
+        (ferrersTrace F X 0 Y).1[i.val]'(i.isLt.trans_eq hspecF.1.symm) = (c.2 + 1, c.1 + 1) ∧
+        (ferrersTrace F' X 0 Y).1[i.val]'(i.isLt.trans_eq hspecF'.1.symm) = (c.2, c.1)) ∧
+      (i.val = k₀ + 2 →
+        (ferrersTrace F X 0 Y).1[i.val]'(i.isLt.trans_eq hspecF.1.symm) = (c.2 + 1, c.1) ∧
+        (ferrersTrace F' X 0 Y).1[i.val]'(i.isLt.trans_eq hspecF'.1.symm) = (c.2 + 1, c.1)) ∧
+      (i.val ≠ k₀ + 1 →
+        (ferrersTrace F X 0 Y).1[i.val]'(i.isLt.trans_eq hspecF.1.symm) =
+        (ferrersTrace F' X 0 Y).1[i.val]'(i.isLt.trans_eq hspecF'.1.symm)) := by
     intro i
     refine ⟨?_, ?_, ?_, ?_⟩
     · intro hik
@@ -940,10 +945,10 @@ private lemma ferrersTrace_erase_corner {F : YoungDiagram} {c : ℕ × ℕ} (hc 
       have heq : c.2 + 1 + (Y - c.1) = k₀ + 2 := by omega
       exact ⟨by simpa [hik, heq] using hg1, by simpa [hik, heq] using hg2⟩
     · intro hne
-      have hiF : i.1 < (ferrersTrace F X 0 Y).1.length := i.isLt.trans_eq hspecF.1.symm
-      set p := (ferrersTrace F X 0 Y).1[i.1]'hiF
+      have hiF : i.val < (ferrersTrace F X 0 Y).1.length := i.isLt.trans_eq hspecF.1.symm
+      set p := (ferrersTrace F X 0 Y).1[i.val]'hiF
       have hp_mem := (hspecF.2.2.2.2.1 p.1 p.2).mp (List.getElem_mem hiF)
-      have hp_idx := hspecF.2.2.2.2.2.2.1 i.1 i.isLt
+      have hp_idx := hspecF.2.2.2.2.2.2.1 i.val i.isLt
       dsimp only at hp_idx
       have hp_bp' : IsBoundaryPointIn F' X p.1 p.2 := by
         refine ⟨hp_mem.2.2.1, ?_, fun hp2 ↦ ?_, fun hp2 ↦ ?_⟩
@@ -956,7 +961,7 @@ private lemma ferrersTrace_erase_corner {F : YoungDiagram} {c : ℕ × ℕ} (hc 
             rw [hp2_eq, Nat.add_sub_cancel, hrow_c] at hle
             have hp1_ne : p.1 ≠ c.2 + 1 := by
               intro heq
-              have hidx : p.1 - 0 + (Y - p.2) = i.1 := hp_idx
+              have hidx : p.1 - 0 + (Y - p.2) = i.val := hp_idx
               rw [heq, hp2_eq] at hidx
               dsimp only [k₀] at hne
               omega
@@ -966,13 +971,13 @@ private lemma ferrersTrace_erase_corner {F : YoungDiagram} {c : ℕ × ℕ} (hc 
           · have hrowp := hp_mem.2.2.2.2.2 hp2; rw [← h, hrow_c] at hrowp; omega
           · exact hp_mem.2.2.2.2.2 hp2
       obtain ⟨_, hg2⟩ := hgetF' p.1 p.2 hp_mem.1 hp_bp'
-      have heq : p.1 + (Y - p.2) = i.1 := by simpa using hp_idx
+      have heq : p.1 + (Y - p.2) = i.val := by simpa using hp_idx
       exact Eq.symm (by simpa [heq] using hg2)
   refine ⟨hk_bound, hcorners, fun i ↦ ⟨?_, ?_, ?_⟩⟩
   · intro hik
-    have hstF := hspecF.2.2.2.2.2.2.2 i.1 i.isLt
-    have hstF' := hspecF'.2.2.2.2.2.2.2 i.1 i.isLt
-    obtain ⟨hc1, hc2⟩ := (hcorners ⟨i.1, Nat.lt_succ_of_lt i.isLt⟩).1 hik
+    have hstF := hspecF.2.2.2.2.2.2.2 i.val i.isLt
+    have hstF' := hspecF'.2.2.2.2.2.2.2 i.val i.isLt
+    obtain ⟨hc1, hc2⟩ := (hcorners ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩).1 hik
     dsimp only at hstF hstF'
     rw [hc1] at hstF; rw [hc2] at hstF'
     refine ⟨hstF.1.mpr (Or.inl ⟨Nat.succ_pos _, ?_⟩),
@@ -980,9 +985,9 @@ private lemma ferrersTrace_erase_corner {F : YoungDiagram} {c : ℕ × ℕ} (hc 
     · rw [Nat.add_sub_cancel, hrow_c]; omega
     · rw [Nat.add_sub_cancel, hrow_erase]; simp
   · intro hik
-    have hstF := hspecF.2.2.2.2.2.2.2 i.1 i.isLt
-    have hstF' := hspecF'.2.2.2.2.2.2.2 i.1 i.isLt
-    obtain ⟨hc1, hc2⟩ := (hcorners ⟨i.1, Nat.lt_succ_of_lt i.isLt⟩).2.1 hik
+    have hstF := hspecF.2.2.2.2.2.2.2 i.val i.isLt
+    have hstF' := hspecF'.2.2.2.2.2.2.2 i.val i.isLt
+    obtain ⟨hc1, hc2⟩ := (hcorners ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩).2.1 hik
     dsimp only at hstF hstF'
     rw [hc1] at hstF; rw [hc2] at hstF'
     refine ⟨hstF.2.1.mpr ⟨Nat.succ_pos _, ?_⟩, hstF'.1.mpr ?_⟩
@@ -997,15 +1002,15 @@ private lemma ferrersTrace_erase_corner {F : YoungDiagram} {c : ℕ × ℕ} (hc 
             _ = F.rowLen c.1 := hrow_c.symm
             _ ≤ F.rowLen (c.1 - 1) := F.rowLen_anti (c.1 - 1) c.1 (Nat.sub_le _ _)
   · intro hne0 hne1
-    have hstF := hspecF.2.2.2.2.2.2.2 i.1 i.isLt
-    have hstF' := hspecF'.2.2.2.2.2.2.2 i.1 i.isLt
-    have hc_eq := (hcorners ⟨i.1, Nat.lt_succ_of_lt i.isLt⟩).2.2.2 hne1
+    have hstF := hspecF.2.2.2.2.2.2.2 i.val i.isLt
+    have hstF' := hspecF'.2.2.2.2.2.2.2 i.val i.isLt
+    have hc_eq := (hcorners ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩).2.2.2 hne1
     dsimp only at hstF hstF' hc_eq
-    set p := (ferrersTrace F X 0 Y).1[i.1]'((Nat.lt_succ_of_lt i.isLt).trans_eq hspecF.1.symm)
+    set p := (ferrersTrace F X 0 Y).1[i.val]'((Nat.lt_succ_of_lt i.isLt).trans_eq hspecF.1.symm)
     rw [← hc_eq] at hstF'
     have hp_mem := (hspecF.2.2.2.2.1 p.1 p.2).mp (List.getElem_mem _)
-    have hp_idx := hspecF.2.2.2.2.2.2.1 i.1 (Nat.lt_succ_of_lt i.isLt)
-    change p.1 - 0 + (Y - p.2) = i.1 at hp_idx
+    have hp_idx := hspecF.2.2.2.2.2.2.1 i.val (Nat.lt_succ_of_lt i.isLt)
+    change p.1 - 0 + (Y - p.2) = i.val at hp_idx
     have hrow_eq : 0 < p.2 → F'.rowLen (p.2 - 1) = F.rowLen (p.2 - 1) ∨
         (p.2 = c.1 + 1 ∧ p.1 < c.2) := by
       intro hp2
@@ -1020,7 +1025,7 @@ private lemma ferrersTrace_erase_corner {F : YoungDiagram} {c : ℕ × ℕ} (hc 
           intro heq; rw [heq, hp2_eq] at hp_idx; dsimp only [k₀] at hne1; omega
         omega
       · exact Or.inl rfl
-    cases hsF : (ferrersTrace F X 0 Y).2[i.1]'(i.isLt.trans_eq hspecF.2.1.symm)
+    cases hsF : (ferrersTrace F X 0 Y).2[i.val]'(i.isLt.trans_eq hspecF.2.1.symm)
     · have hcnd := hstF.2.1.mp hsF
       refine Eq.symm (hstF'.2.1.mpr ⟨hcnd.1, ?_⟩)
       rcases hrow_eq hcnd.1 with heq | ⟨hp2_eq, hlt⟩
@@ -1087,7 +1092,7 @@ private lemma isPaddedGrowthSeq_erase_corner {F : YoungDiagram} {c : ℕ × ℕ}
     let ik1 : Fin (X + Y + 1) := ⟨k₀ + 1, by have := htr.1; omega⟩
     let ik2 : Fin (X + Y + 1) := ⟨k₀ + 2, by have := htr.1; omega⟩
     let hstep := paddedCornerStep_aux hc hX hY hlam
-    let ρ := ((growthLocalEquiv (lam ik2) (lam ik0)).symm ⟨lam ik1, hstep.2, hstep.1⟩).1.1
+    let ρ := ((growthLocalEquiv (lam ik2) (lam ik0)).symm ⟨lam ik1, hstep.2, hstep.1⟩).val.1
     IsPaddedGrowthSeq (F.erase c) X Y hX' hY' (Function.update lam ik1 ρ) := by
   have htr := ferrersTrace_erase_corner hc hX hY
   let k₀ := c.2 + (Y - (c.1 + 1))
@@ -1103,19 +1108,19 @@ private lemma isPaddedGrowthSeq_erase_corner {F : YoungDiagram} {c : ℕ × ℕ}
   · have hnel : Fin.last (X + Y) ≠ ik1 := by
       intro h; have := congrArg Fin.val h; dsimp [ik1] at this; omega
     rw [Function.update_of_ne hnel]; exact hlam.2.1
-  · by_cases hi0 : i.1 = k₀
+  · by_cases hi0 : i.val = k₀
     · have hi_eq1 : i.succ = ik1 := by ext; simp [ik1, hi0]
       have hi_eq0 : i.castSucc = ik0 := by ext; simp [ik0, hi0]
       rw [(htr.2.2 i).1 hi0 |>.2, hi_eq1, hi_eq0]
       rw [Function.update_self, Function.update_of_ne]
-      · exact back.2.2.1
+      · exact back.property.2.1
       · intro h; have := congrArg Fin.val h; dsimp [ik0, ik1] at this; omega
-    · by_cases hi1 : i.1 = k₀ + 1
+    · by_cases hi1 : i.val = k₀ + 1
       · have hi_eq2 : i.succ = ik2 := by ext; simp [ik2, hi1]
         have hi_eq1 : i.castSucc = ik1 := by ext; simp [ik1, hi1]
         rw [(htr.2.2 i).2.1 hi1 |>.2, hi_eq2, hi_eq1]
         rw [Function.update_self, Function.update_of_ne]
-        · exact back.2.1
+        · exact back.property.1
         · intro h; have := congrArg Fin.val h; dsimp [ik2, ik1] at this; omega
       · have hneq_cast : i.castSucc ≠ ik1 := by
           intro h; have := congrArg Fin.val h; dsimp [ik1] at this; omega
@@ -1153,34 +1158,34 @@ private noncomputable def paddedInv :
     let ik2 : Fin (X + Y + 1) := ⟨k₀ + 2, by omega⟩
     have hstep := paddedCornerStep_aux hc hX hY hlam
     let back := (growthLocalEquiv (lam ik2) (lam ik0)).symm ⟨lam ik1, hstep.2, hstep.1⟩
-    let ρ := back.1.1
-    let m := back.1.2
-    have hm : m ≤ 1 := back.2.2.2
+    let ρ := back.val.1
+    let m := back.val.2
+    have hm : m ≤ 1 := back.property.2.2
     let lam' := Function.update lam ik1 ρ
     have hlam' : IsPaddedGrowthSeq F' X Y hX' hY' lam' :=
       isPaddedGrowthSeq_erase_corner hc hX hY hlam hX' hY'
     let M' := paddedInv n F' X Y hcard' hX' hY' ⟨lam', hX', hY', hlam'⟩
-    refine ⟨fun x y ↦ if x = c.2 ∧ y = c.1 then m else M'.1 x y, ?_, ?_, ?_⟩
+    refine ⟨fun x y ↦ if x = c.2 ∧ y = c.1 then m else M'.val x y, ?_, ?_, ?_⟩
     · intro x y; dsimp only; split_ifs with h
       · exact hm
-      · exact M'.2.le_one x y
+      · exact M'.property.le_one x y
     · intro x y hxy; dsimp only at hxy; split_ifs at hxy with h
       · rcases h with ⟨rfl, rfl⟩; exact hc.mem
-      · exact mem_of_mem_erase (M'.2.mem_of_eq_one hxy)
+      · exact mem_of_mem_erase (M'.property.mem_of_eq_one hxy)
     · intro x y hnot; dsimp only; split_ifs with h
       · rcases h with ⟨rfl, rfl⟩; exact absurd hc.mem hnot
-      · exact M'.2.eq_zero_of_notMem (fun hm' ↦ hnot (mem_of_mem_erase hm'))
+      · exact M'.property.eq_zero_of_notMem (fun hm' ↦ hnot (mem_of_mem_erase hm'))
 
 private lemma paddedInv_spec :
     ∀ n (F : YoungDiagram) (X Y : ℕ) (hcard : F.card = n) (hX : F.rowLen 0 ≤ X)
       (hY : F.colLen 0 ≤ Y),
       (∀ (M : {M : ℕ → ℕ → ℕ // IsFerrersFilling F M}),
         paddedInv n F X Y hcard hX hY
-          ⟨paddedBoundaryIn F X Y hX hY M.1, hX, hY,
-            isPaddedGrowthSeq_paddedBoundaryIn hX hY M.2.le_one⟩ = M) ∧
+          ⟨paddedBoundaryIn F X Y hX hY M.val, hX, hY,
+            isPaddedGrowthSeq_paddedBoundaryIn hX hY M.property.le_one⟩ = M) ∧
       (∀ (lam : {lam : Fin (X + Y + 1) → YoungDiagram //
           ∃ (hX : F.rowLen 0 ≤ X) (hY : F.colLen 0 ≤ Y), IsPaddedGrowthSeq F X Y hX hY lam}),
-        paddedBoundaryIn F X Y hX hY (paddedInv n F X Y hcard hX hY lam).1 = lam.1) := by
+        paddedBoundaryIn F X Y hX hY (paddedInv n F X Y hcard hX hY lam).val = lam.val) := by
   intro n; induction n with
   | zero =>
     intro F X Y hcard hX hY
@@ -1193,7 +1198,7 @@ private lemma paddedInv_spec :
     · intro M
       ext x y
       dsimp only [paddedInv]
-      exact (M.2.eq_zero_of_notMem (notMem_bot (y, x))).symm
+      exact (M.property.eq_zero_of_notMem (notMem_bot (y, x))).symm
     · intro ⟨lam, _, _, hlam⟩
       have hlam_eq := isPaddedGrowthSeq_bot_eq_bot hX hY hlam
       funext i
@@ -1202,8 +1207,8 @@ private lemma paddedInv_spec :
       dsimp only [paddedBoundaryIn]
       have hspec := ferrersTrace_spec ⊥ X hX (X + Y) 0 Y (by omega)
         (isBoundaryPointIn_start hY)
-      have hi_lt : i.1 < (ferrersTrace ⊥ X 0 Y).1.length := i.isLt.trans_eq hspec.1.symm
-      set p := (ferrersTrace ⊥ X 0 Y).1[i.1]'hi_lt
+      have hi_lt : i.val < (ferrersTrace ⊥ X 0 Y).1.length := i.isLt.trans_eq hspec.1.symm
+      set p := (ferrersTrace ⊥ X 0 Y).1[i.val]'hi_lt
       have hbp := ((hspec.2.2.2.2.1 p.1 p.2).mp (List.getElem_mem hi_lt)).2.2
       by_cases hp2 : p.2 = 0
       · rw [hp2, rectGrowth_zero_right]
@@ -1230,38 +1235,40 @@ private lemma paddedInv_spec :
     let ik2 : Fin (X + Y + 1) := ⟨k₀ + 2, by omega⟩
     constructor
     · intro M
-      let M₀ : ℕ → ℕ → ℕ := fun x y ↦ if x = c.2 ∧ y = c.1 then 0 else M.1 x y
+      let M₀ : ℕ → ℕ → ℕ := fun x y ↦ if x = c.2 ∧ y = c.1 then 0 else M.val x y
       have hM₀ : IsFerrersFilling F' M₀ := by
         refine ⟨fun x y ↦ ?_, fun x y h ↦ ?_, fun x y hnot ↦ ?_⟩
-        · dsimp only [M₀]; split_ifs <;> [exact Nat.zero_le _; exact M.2.le_one x y]
+        · dsimp only [M₀]; split_ifs <;> [exact Nat.zero_le _; exact M.property.le_one x y]
         · dsimp only [M₀] at h; split_ifs at h with hxy
-          exact hc.mem_erase_iff.mpr ⟨M.2.mem_of_eq_one h, fun heq ↦ hxy (by
+          exact hc.mem_erase_iff.mpr ⟨M.property.mem_of_eq_one h, fun heq ↦ hxy (by
             have h1 := congrArg Prod.fst heq; have h2 := congrArg Prod.snd heq; exact ⟨h2, h1⟩)⟩
         · dsimp only [M₀]; split_ifs with hxy
           · rfl
-          · exact M.2.eq_zero_of_notMem (fun hm ↦ hnot (hc.mem_erase_iff.mpr ⟨hm, fun heq ↦ hxy (by
-              have h1 := congrArg Prod.fst heq; have h2 := congrArg Prod.snd heq; exact ⟨h2, h1⟩)⟩))
-      have hcongr_F' : ∀ x y, (x ≤ c.2 ∨ y ≤ c.1) → rectGrowth M₀ x y = rectGrowth M.1 x y := by
+          · exact M.property.eq_zero_of_notMem (fun hm ↦ hnot (hc.mem_erase_iff.mpr ⟨hm, fun heq ↦
+              hxy (by
+                have h1 := congrArg Prod.fst heq; have h2 := congrArg Prod.snd heq
+                exact ⟨h2, h1⟩)⟩))
+      have hcongr_F' : ∀ x y, (x ≤ c.2 ∨ y ≤ c.1) → rectGrowth M₀ x y = rectGrowth M.val x y := by
         intro x y hxy
         exact rectGrowth_congr_lt fun a ha b hb ↦ by
           dsimp only [M₀]; split_ifs with hab
           · exfalso; rcases hab with ⟨rfl, rfl⟩; omega
           · rfl
-      let lam := paddedBoundaryIn F X Y hX hY M.1
-      have hlam_k0 : lam ik0 = rectGrowth M.1 c.2 (c.1 + 1) := by
+      let lam := paddedBoundaryIn F X Y hX hY M.val
+      have hlam_k0 : lam ik0 = rectGrowth M.val c.2 (c.1 + 1) := by
         dsimp only [lam, paddedBoundaryIn]
         rw [(htr.2.1 ik0).1 rfl |>.1]
-      have hlam_k1 : lam ik1 = rectGrowth M.1 (c.2 + 1) (c.1 + 1) := by
+      have hlam_k1 : lam ik1 = rectGrowth M.val (c.2 + 1) (c.1 + 1) := by
         dsimp only [lam, paddedBoundaryIn]
         rw [(htr.2.1 ik1).2.1 rfl |>.1]
-      have hlam_k2 : lam ik2 = rectGrowth M.1 (c.2 + 1) c.1 := by
+      have hlam_k2 : lam ik2 = rectGrowth M.val (c.2 + 1) c.1 := by
         dsimp only [lam, paddedBoundaryIn]
         rw [(htr.2.1 ik2).2.2.1 rfl |>.1]
       have hback : growthBackward (lam ik2) (lam ik0) (lam ik1) =
-          (rectGrowth M.1 c.2 c.1, M.1 c.2 c.1) := by
+          (rectGrowth M.val c.2 c.1, M.val c.2 c.1) := by
         rw [hlam_k0, hlam_k1, hlam_k2, rectGrowth_succ_succ]
-        exact growthBackward_growthForward (interlacedBy_rectGrowth M.2.le_one c.2 c.1)
-          (isVerticalStrip_rectGrowth M.2.le_one c.2 c.1) (M.2.le_one c.2 c.1)
+        exact growthBackward_growthForward (interlacedBy_rectGrowth M.property.le_one c.2 c.1)
+          (isVerticalStrip_rectGrowth M.property.le_one c.2 c.1) (M.property.le_one c.2 c.1)
       have hlam'_eq : Function.update lam ik1 (growthBackward (lam ik2) (lam ik0) (lam ik1)).1 =
           paddedBoundaryIn F' X Y hX' hY' M₀ := by
         funext i
@@ -1272,7 +1279,7 @@ private lemma paddedInv_spec :
           rw [(htr.2.1 ik1).2.1 rfl |>.2]
           exact (hcongr_F' c.2 c.1 (Or.inl le_rfl)).symm
         · rw [Function.update_of_ne hik]
-          have hne : i.1 ≠ k₀ + 1 := fun h ↦ hik (Fin.ext h)
+          have hne : i.val ≠ k₀ + 1 := fun h ↦ hik (Fin.ext h)
           dsimp only [lam, paddedBoundaryIn]
           rw [(htr.2.1 i).2.2.2 hne]
           have hmem' := List.getElem_mem (i.isLt.trans_eq
@@ -1300,16 +1307,16 @@ private lemma paddedInv_spec :
       have hstep := paddedCornerStep_aux hc hX hY hlam
       let back := (growthLocalEquiv (lam ik2) (lam ik0)).symm
         ⟨lam ik1, hstep.2, hstep.1⟩
-      let lam' := Function.update lam ik1 back.1.1
+      let lam' := Function.update lam ik1 back.val.1
       have hlam' : IsPaddedGrowthSeq F' X Y hX' hY' lam' :=
         isPaddedGrowthSeq_erase_corner hc hX hY hlam hX' hY'
       let M' := paddedInv n F' X Y hcard' hX' hY' ⟨lam', hX', hY', hlam'⟩
-      have hih : paddedBoundaryIn F' X Y hX' hY' M'.1 = lam' :=
+      have hih : paddedBoundaryIn F' X Y hX' hY' M'.val = lam' :=
         ih_right ⟨lam', hX', hY', hlam'⟩
-      have hcongr : ∀ x y, (x ≤ c.2 ∨ y ≤ c.1) → rectGrowth M.1 x y = rectGrowth M'.1 x y := by
+      have hcongr : ∀ x y, (x ≤ c.2 ∨ y ≤ c.1) → rectGrowth M.val x y = rectGrowth M'.val x y := by
         intro x y hxy
         exact rectGrowth_congr_lt fun a ha b hb ↦ by
-          change (if a = c.2 ∧ b = c.1 then back.1.2 else M'.1 a b) = M'.1 a b
+          change (if a = c.2 ∧ b = c.1 then back.val.2 else M'.val a b) = M'.val a b
           split_ifs with hab
           · exfalso; rcases hab with ⟨rfl, rfl⟩; omega
           · rfl
@@ -1318,35 +1325,35 @@ private lemma paddedInv_spec :
       · subst hik
         dsimp only [paddedBoundaryIn]
         rw [(htr.2.1 ik1).2.1 rfl |>.1, rectGrowth_succ_succ]
-        have h_c0 : rectGrowth M.1 c.2 c.1 = lam' ik1 := by
+        have h_c0 : rectGrowth M.val c.2 c.1 = lam' ik1 := by
           have h1 := congrFun hih ik1
           dsimp only [paddedBoundaryIn] at h1
           rw [(htr.2.1 ik1).2.1 rfl |>.2] at h1
           exact (hcongr c.2 c.1 (Or.inl le_rfl)).trans h1
-        have h_c2 : rectGrowth M.1 (c.2 + 1) c.1 = lam ik2 := by
+        have h_c2 : rectGrowth M.val (c.2 + 1) c.1 = lam ik2 := by
           have h2 := congrFun hih ik2
           dsimp only [paddedBoundaryIn] at h2
           rw [(htr.2.1 ik2).2.2.1 rfl |>.2] at h2
           rw [hcongr (c.2 + 1) c.1 (Or.inr le_rfl), h2]
           exact Function.update_of_ne (by
             intro h; have := congrArg Fin.val h; dsimp [ik1, ik2] at this; omega) _ _
-        have h_c01 : rectGrowth M.1 c.2 (c.1 + 1) = lam ik0 := by
+        have h_c01 : rectGrowth M.val c.2 (c.1 + 1) = lam ik0 := by
           have h0 := congrFun hih ik0
           dsimp only [paddedBoundaryIn] at h0
           rw [(htr.2.1 ik0).1 rfl |>.2] at h0
           rw [hcongr c.2 (c.1 + 1) (Or.inl le_rfl), h0]
           exact Function.update_of_ne (by
             intro h; have := congrArg Fin.val h; dsimp [ik1, ik0] at this; omega) _ _
-        have h_m : M.1 c.2 c.1 = back.1.2 := by
-          change (if c.2 = c.2 ∧ c.1 = c.1 then back.1.2 else M'.1 c.2 c.1) = back.1.2
+        have h_m : M.val c.2 c.1 = back.val.2 := by
+          change (if c.2 = c.2 ∧ c.1 = c.1 then back.val.2 else M'.val c.2 c.1) = back.val.2
           simp
         rw [h_c0, h_c2, h_c01, h_m]
-        have hlam'_k1 : lam' ik1 = back.1.1 := Function.update_self ..
+        have hlam'_k1 : lam' ik1 = back.val.1 := Function.update_self ..
         rw [hlam'_k1]
         rw [← growthLocalEquiv_apply_coe]
         exact congrArg Subtype.val
           ((growthLocalEquiv (lam ik2) (lam ik0)).apply_symm_apply ⟨lam ik1, hstep.2, hstep.1⟩)
-      · have hne : i.1 ≠ k₀ + 1 := fun h ↦ hik (Fin.ext h)
+      · have hne : i.val ≠ k₀ + 1 := fun h ↦ hik (Fin.ext h)
         dsimp only [paddedBoundaryIn]
         rw [(htr.2.1 i).2.2.2 hne]
         have hmem' := List.getElem_mem (i.isLt.trans_eq
@@ -1376,15 +1383,15 @@ noncomputable def ferrersGrowthEquiv (F : YoungDiagram) :
       IsFerrersGrowthSeq (ferrersWord F) lam}) :
       {lam' : Fin (X + Y + 1) → YoungDiagram //
         ∃ (hX : F.rowLen 0 ≤ X) (hY : F.colLen 0 ≤ Y), IsPaddedGrowthSeq F X Y hX hY lam'} := by
-    refine ⟨lam.1 ∘ eFin.symm, le_rfl, le_rfl, ?_, ?_, fun i ↦ ?_⟩
+    refine ⟨lam.val ∘ eFin.symm, le_rfl, le_rfl, ?_, ?_, fun i ↦ ?_⟩
     · have h0 : eFin.symm 0 = 0 := by ext; rfl
-      simpa [Function.comp_apply, h0] using lam.2.1
+      simpa [Function.comp_apply, h0] using lam.property.1
     · have hl : eFin.symm (Fin.last (X + Y)) = Fin.last (ferrersWord F).length := by
         ext; simp [eFin, heq_len, X, Y]
-      simpa [Function.comp_apply, hl] using lam.2.2.1
-    · let j : Fin (ferrersWord F).length := ⟨i.1, i.isLt.trans_eq heq_len.symm⟩
-      have hst := lam.2.2.2 j
-      have hj_eq : (ferrersWord F)[j] = (ferrersTrace F X 0 Y).2[i.1]'(i.isLt.trans_eq
+      simpa [Function.comp_apply, hl] using lam.property.2.1
+    · let j : Fin (ferrersWord F).length := ⟨i.val, i.isLt.trans_eq heq_len.symm⟩
+      have hst := lam.property.2.2 j
+      have hj_eq : (ferrersWord F)[j] = (ferrersTrace F X 0 Y).2[i.val]'(i.isLt.trans_eq
         (ferrersTrace_spec F X le_rfl (X + Y) 0 Y (by omega)
           (isBoundaryPointIn_start le_rfl)).2.1.symm) := rfl
       have hcast : eFin.symm i.castSucc = j.castSucc := by ext; rfl
@@ -1394,25 +1401,26 @@ noncomputable def ferrersGrowthEquiv (F : YoungDiagram) :
       exact hst
   exact
     { toFun := fun M ↦
-        ⟨ferrersGrowthBoundary F M.1, isFerrersGrowthSeq_ferrersGrowthBoundary M.2.le_one⟩
+        ⟨ferrersGrowthBoundary F M.val, isFerrersGrowthSeq_ferrersGrowthBoundary M.property.le_one⟩
       invFun := fun lam ↦ paddedInv F.card F X Y rfl le_rfl le_rfl (toPad lam)
       left_inv := fun M ↦ by
-        have hpad_eq : paddedBoundaryIn F X Y le_rfl le_rfl M.1 =
-            (toPad ⟨ferrersGrowthBoundary F M.1,
-              isFerrersGrowthSeq_ferrersGrowthBoundary M.2.le_one⟩).1 := by
+        have hpad_eq : paddedBoundaryIn F X Y le_rfl le_rfl M.val =
+            (toPad ⟨ferrersGrowthBoundary F M.val,
+              isFerrersGrowthSeq_ferrersGrowthBoundary M.property.le_one⟩).val := by
           funext i
           dsimp only [paddedBoundaryIn, toPad, Function.comp_apply]
           rfl
         have hspec := (paddedInv_spec F.card F X Y rfl le_rfl le_rfl).1 M
-        have hsub : toPad ⟨ferrersGrowthBoundary F M.1,
-            isFerrersGrowthSeq_ferrersGrowthBoundary M.2.le_one⟩ =
-            ⟨paddedBoundaryIn F X Y le_rfl le_rfl M.1, le_rfl, le_rfl,
-              isPaddedGrowthSeq_paddedBoundaryIn le_rfl le_rfl M.2.le_one⟩ :=
+        have hsub : toPad ⟨ferrersGrowthBoundary F M.val,
+            isFerrersGrowthSeq_ferrersGrowthBoundary M.property.le_one⟩ =
+            ⟨paddedBoundaryIn F X Y le_rfl le_rfl M.val, le_rfl, le_rfl,
+              isPaddedGrowthSeq_paddedBoundaryIn le_rfl le_rfl M.property.le_one⟩ :=
           Subtype.ext hpad_eq.symm
         rw [show (fun lam ↦ paddedInv F.card F X Y rfl le_rfl le_rfl (toPad lam))
-            ⟨ferrersGrowthBoundary F M.1, isFerrersGrowthSeq_ferrersGrowthBoundary M.2.le_one⟩ =
-            paddedInv F.card F X Y rfl le_rfl le_rfl (toPad ⟨ferrersGrowthBoundary F M.1,
-              isFerrersGrowthSeq_ferrersGrowthBoundary M.2.le_one⟩) from rfl, hsub]
+            ⟨ferrersGrowthBoundary F M.val,
+              isFerrersGrowthSeq_ferrersGrowthBoundary M.property.le_one⟩ =
+            paddedInv F.card F X Y rfl le_rfl le_rfl (toPad ⟨ferrersGrowthBoundary F M.val,
+              isFerrersGrowthSeq_ferrersGrowthBoundary M.property.le_one⟩) from rfl, hsub]
         exact hspec
       right_inv := fun lam ↦ by
         refine Subtype.ext (funext fun i ↦ ?_)
@@ -1426,14 +1434,14 @@ noncomputable def ferrersGrowthEquiv (F : YoungDiagram) :
 theorem ferrersGrowthEquiv_apply_coe (F : YoungDiagram)
     (M : {M : ℕ → ℕ → ℕ // IsFerrersFilling F M}) :
     (ferrersGrowthEquiv F M : Fin ((ferrersWord F).length + 1) → YoungDiagram) =
-      ferrersGrowthBoundary F M.1 := by rfl
+      ferrersGrowthBoundary F M.val := by rfl
 
 /-- Evaluating `ferrersGrowthBoundary` on `(ferrersGrowthEquiv F).symm lam` recovers `lam`. -/
 @[simp]
 theorem ferrersGrowthBoundary_symm_ferrersGrowthEquiv (F : YoungDiagram)
     (lam : {lam : Fin ((ferrersWord F).length + 1) → YoungDiagram //
       IsFerrersGrowthSeq (ferrersWord F) lam}) :
-    ferrersGrowthBoundary F ((ferrersGrowthEquiv F).symm lam).1 = lam.1 :=
+    ferrersGrowthBoundary F ((ferrersGrowthEquiv F).symm lam).val = lam.val :=
   congrArg Subtype.val ((ferrersGrowthEquiv F).apply_symm_apply lam)
 
 end FerrersGrowthBijection

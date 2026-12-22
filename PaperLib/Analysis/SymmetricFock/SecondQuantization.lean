@@ -104,29 +104,40 @@ theorem dGammaSector_mono {B₁ B₂ : H →L[ℂ] H} (h : B₁ ≤ B₂) (n : �
 def cutProj (A : H →ₗ.[ℂ] H) (hA : IsSelfAdjoint A) (M : ℕ) : H →L[ℂ] H :=
   (A.spectralPVM hA).proj (Set.Icc (-(M : ℝ)) M) measurableSet_Icc
 
+private lemma truncate_ofReal_apply {f : ℝ → ℝ}
+    {hf : Measurable (fun r : ℝ ↦ (f r : ℂ))} (n : ℕ) (r : ℝ) :
+    BoundedBorelFunction.truncate (fun r : ℝ ↦ (f r : ℂ)) hf (n : ℝ) r =
+      if |f r| ≤ (n : ℝ) then (f r : ℂ) else 0 := by
+  simp [BoundedBorelFunction.truncate_apply, Set.indicator_apply]
+
 /-- Spectral cutoff bounded operator `A P_A([-M, M])` of a self-adjoint operator `A`. -/
 def cutOp (A : H →ₗ.[ℂ] H) (hA : IsSelfAdjoint A) (M : ℕ) : H →L[ℂ] H :=
-  (A.spectralPVM hA).integral (LinearPMap.borelCutSymbol id measurable_id M)
+  (A.spectralPVM hA).integral (BoundedBorelFunction.truncate (fun r : ℝ ↦ (r : ℂ))
+    Complex.continuous_ofReal.measurable (M : ℝ))
 
 /-- Spectral cutoff fractional-power operator `f_{p, K}(A)` of a self-adjoint operator `A`. -/
 def cutRpowOp (A : H →ₗ.[ℂ] H) (hA : IsSelfAdjoint A) (p : ℝ) (K : ℕ) : H →L[ℂ] H :=
-  (A.spectralPVM hA).integral (LinearPMap.borelCutSymbol
-    (fun r : ℝ ↦ (max r 0) ^ p) (LinearPMap.measurable_max_zero_rpow p) K)
+  (A.spectralPVM hA).integral (BoundedBorelFunction.truncate
+    (fun r : ℝ ↦ (((max r 0) ^ p : ℝ) : ℂ))
+    (Complex.continuous_ofReal.measurable.comp (LinearPMap.measurable_max_zero_rpow p)) (K : ℝ))
 
 theorem cutProj_def (A : H →ₗ.[ℂ] H) (hA : IsSelfAdjoint A) (M : ℕ) :
     cutProj A hA M = (A.spectralPVM hA).proj (Set.Icc (-(M : ℝ)) M) measurableSet_Icc := rfl
 
 theorem cutOp_def (A : H →ₗ.[ℂ] H) (hA : IsSelfAdjoint A) (M : ℕ) :
-    cutOp A hA M = (A.spectralPVM hA).integral (LinearPMap.borelCutSymbol id measurable_id M) := rfl
+    cutOp A hA M = (A.spectralPVM hA).integral (BoundedBorelFunction.truncate
+      (fun r : ℝ ↦ (r : ℂ)) Complex.continuous_ofReal.measurable (M : ℝ)) := rfl
 
 theorem cutRpowOp_def (A : H →ₗ.[ℂ] H) (hA : IsSelfAdjoint A) (p : ℝ) (K : ℕ) :
-    cutRpowOp A hA p K = (A.spectralPVM hA).integral (LinearPMap.borelCutSymbol
-      (fun r : ℝ ↦ (max r 0) ^ p) (LinearPMap.measurable_max_zero_rpow p) K) := rfl
+    cutRpowOp A hA p K = (A.spectralPVM hA).integral (BoundedBorelFunction.truncate
+      (fun r : ℝ ↦ (((max r 0) ^ p : ℝ) : ℂ))
+      (Complex.continuous_ofReal.measurable.comp (LinearPMap.measurable_max_zero_rpow p))
+      (K : ℝ)) := rfl
 
 @[simp] theorem adjoint_cutRpowOp {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A) (p : ℝ) (K : ℕ) :
     (cutRpowOp A hA p K).adjoint = cutRpowOp A hA p K := by
   rw [← ContinuousLinearMap.star_eq_adjoint, cutRpowOp_def, ← map_star]; congr 1
-  ext r; rw [BoundedBorelFunction.star_apply, LinearPMap.borelCutSymbol_apply]; split_ifs <;> simp
+  ext r; rw [BoundedBorelFunction.star_apply, truncate_ofReal_apply]; split_ifs <;> simp
 
 /-- Norm bound `‖cutRpowOp A hA p K u‖ ≤ ‖A.rpow hA hA_nn p u‖`. -/
 theorem norm_cutRpowOp_apply_le {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A) (hA_nn : A.IsNonnegative)
@@ -134,16 +145,17 @@ theorem norm_cutRpowOp_apply_le {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A) (h
     ‖cutRpowOp A hA p K (u : H)‖ ≤ ‖A.rpow hA hA_nn p u‖ := by
   refine (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp ?_
   rw [cutRpowOp_def, (A.spectralPVM hA).norm_sq_integral_apply, LinearPMap.norm_sq_rpow_apply]
+  let g : BoundedBorelFunction ℝ := BoundedBorelFunction.truncate
+    (fun r : ℝ ↦ (((max r 0) ^ p : ℝ) : ℂ))
+    (Complex.continuous_ofReal.measurable.comp (LinearPMap.measurable_max_zero_rpow p)) (K : ℝ)
   refine integral_mono (Integrable.of_bound
-    ((LinearPMap.borelCutSymbol _ _ K).measurable.norm.pow_const 2).aestronglyMeasurable
-    (‖LinearPMap.borelCutSymbol (fun r : ℝ ↦ (max r 0) ^ p)
-      (LinearPMap.measurable_max_zero_rpow p) K‖ ^ 2)
+    (g.measurable.norm.pow_const 2).aestronglyMeasurable
+    (‖g‖ ^ 2)
     (Eventually.of_forall fun r ↦ by
       rw [Real.norm_of_nonneg (sq_nonneg _)]
-      exact pow_le_pow_left₀ (norm_nonneg _)
-        ((LinearPMap.borelCutSymbol _ _ K).norm_coe_le_norm r) 2))
-    ((LinearPMap.mem_rpow_domain_iff hA hA_nn p _).mp u.2) fun r ↦ ?_
-  rw [LinearPMap.borelCutSymbol_apply]; split_ifs
+      exact pow_le_pow_left₀ (norm_nonneg _) (g.norm_coe_le_norm r) 2))
+    ((LinearPMap.mem_rpow_domain_iff hA hA_nn p _).mp u.property) fun r ↦ ?_
+  dsimp only [g]; rw [truncate_ofReal_apply]; split_ifs
   · rw [Complex.norm_real, Real.norm_eq_abs, sq_abs]
   · simp [sq_nonneg]
 
@@ -161,9 +173,8 @@ private lemma apply_cutProj_eq_cutOp {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint 
   refine congrArg (fun S : H →L[ℂ] H ↦ S x) (congrArg (A.spectralPVM hA).integral ?_)
   ext r
   by_cases hr : r ∈ Set.Icc (-(M : ℝ)) M
-  · simp [LinearPMap.borelCutSymbol_apply, abs_le.mpr hr,
-      (abs_le.mpr hr).trans (Nat.cast_le.mpr hm), Set.indicator_of_mem hr]
-  · simp [LinearPMap.borelCutSymbol_apply, hr, show ¬ |r| ≤ (M : ℝ) from fun h ↦ hr (abs_le.mp h)]
+  · simp [(abs_le.mpr hr).trans (Nat.cast_le.mpr hm), Set.indicator_of_mem hr, abs_le.mpr hr]
+  · simp [hr, show ¬ |r| ≤ (M : ℝ) from fun h ↦ hr (abs_le.mp h)]
 
 omit [CompleteSpace H] in
 private lemma tendsto_mapPow_apply {ι' : Type*} {l : Filter ι'} {F : ι' → H →L[ℂ] H}
@@ -300,11 +311,11 @@ theorem tendsto_pvmUnitaryGroup_slope {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint
   have hU := isUnitary_pvmUnitaryGroup (A.spectralPVM hA)
   have hgen := complexGenerator_pvmUnitaryGroup_spectralPVM hA
   have hxdom : (x : H) ∈ U.domain := by
-    rw [← U.mem_complexDomain_iff hU, ← U.complexGenerator_domain hU, hgen]; exact x.2
+    rw [← U.mem_complexDomain_iff hU, ← U.complexGenerator_domain hU, hgen]; exact x.property
   obtain ⟨y, hy⟩ := (U.mem_domain_iff_tendsto (x : H)).mp hxdom
   have h2 : U.complexGenerator hU
       ⟨(x : H), by rwa [U.complexGenerator_domain, U.mem_complexDomain_iff]⟩ =
-      (Complex.I • A) x := linearPMap_congr_apply hgen _ x.2
+      (Complex.I • A) x := linearPMap_congr_apply hgen _ x.property
   rw [U.complexGenerator_apply] at h2
   have hy_eq : y = Complex.I • A x := (U.generator_eq_of_tendsto hxdom hy).symm.trans h2
   rwa [← hy_eq]
@@ -412,7 +423,8 @@ private lemma forall_symSector_domain_eq_of_isClosed {n : ℕ}
   obtain ⟨u, hu1, hu2⟩ := T.mem_graph_iff.mp <| hcl.closure_subset_iff.mpr hspan
     (dense_span_range_symPow n φ)
   dsimp only at hu1 hu2
-  exact ⟨hu1 ▸ u.2, by rw [show (⟨L₁ φ, hu1 ▸ u.2⟩ : T.domain) = u from Subtype.ext hu1.symm, hu2]⟩
+  exact ⟨hu1 ▸ u.property, by rw [show (⟨L₁ φ, hu1 ▸ u.property⟩ : T.domain) =
+      u from Subtype.ext hu1.symm, hu2]⟩
 
 /-- On bounded self-adjoint `B`, `dGammaSectorOp` agrees globally with `dGammaSector n B`. -/
 theorem dGammaSectorOp_toPMap_top {B : H →L[ℂ] H} (hB : IsSelfAdjoint B) (n : ℕ) :
@@ -446,8 +458,8 @@ private lemma dGammaSectorOp_symMap_cutProj {A : H →ₗ.[ℂ] H} (hA : IsSelfA
     refine congrArg (fun T : H →L[ℂ] H ↦ T f) (congrArg (A.spectralPVM hA).integral ?_)
     ext r
     by_cases hr : r ∈ Set.Icc (-(M : ℝ)) M
-    · simp [LinearPMap.borelCutSymbol_apply, abs_le.mpr hr, Set.indicator_of_mem hr]
-    · simp [LinearPMap.borelCutSymbol_apply, hr, show ¬ |r| ≤ (M : ℝ) from fun h ↦ hr (abs_le.mp h)]
+    · simp [Set.indicator_of_mem hr]
+    · simp [hr, show ¬ |r| ≤ (M : ℝ) from fun h ↦ hr (abs_le.mp h)]
   rw [ContinuousLinearMap.comp_apply, symMap_symPow, dGammaSector_symPow, hf_eq, ← hidem]
 
 private lemma dGammaSectorOp_intertwines_cutProj {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A)
@@ -462,11 +474,11 @@ private lemma dGammaSectorOp_intertwines_cutProj {A : H →ₗ.[ℂ] H} (hA : Is
       ← (A.spectralPVM hA).integral_indicator measurableSet_Icc, ← map_mul, ← map_mul, mul_comm]
   let G := dGammaSectorGroup A hA n; have hU := isUnitary_dGammaSectorGroup A hA n
   have hφG : (φ : SymSector H n) ∈ G.domain := by
-    have h1 : (φ : SymSector H n) ∈ (G.stoneGenerator hU).domain := φ.2
+    have h1 : (φ : SymSector H n) ∈ (G.stoneGenerator hU).domain := φ.property
     rwa [G.stoneGenerator_domain hU, G.mem_complexDomain_iff hU] at h1
   obtain ⟨y, hy⟩ := (G.mem_domain_iff_tendsto (φ : SymSector H n)).mp hφG
   have hy_eq : y = Complex.I • dGammaSectorOp A hA n φ := by
-    change y = Complex.I • G.stoneGenerator hU ⟨(φ : SymSector H n), φ.2⟩
+    change y = Complex.I • G.stoneGenerator hU ⟨(φ : SymSector H n), φ.property⟩
     rw [G.stoneGenerator_apply hU, G.complexGenerator_apply hU, G.generator_eq_of_tendsto hφG hy,
       smul_smul, mul_neg, Complex.I_mul_I, neg_neg, one_smul]
   have hcomp := (P_M.continuous.tendsto y).comp hy; rw [hy_eq, map_smul] at hcomp
@@ -486,8 +498,7 @@ theorem cutSqrtOp_adjoint_comp_self {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A
   rw [adjoint_cutRpowOp, ← ContinuousLinearMap.mul_def, cutRpowOp_def, cutOp_def, ← map_mul]
   refine (A.spectralPVM hA).integral_congr_ae ?_
   filter_upwards [hA_nn.spectralPVM_ae_nonneg hA] with r hr
-  simp only [BoundedBorelFunction.mul_apply, LinearPMap.borelCutSymbol_apply, max_eq_left hr,
-    ← Real.sqrt_eq_rpow, id_eq]
+  simp only [_root_.mul_apply, truncate_ofReal_apply, max_eq_left hr, ← Real.sqrt_eq_rpow]
   have hiff : |Real.sqrt r| ≤ (K : ℝ) ↔ |r| ≤ ((K ^ 2 : ℕ) : ℝ) := by
     rw [abs_of_nonneg (Real.sqrt_nonneg r), abs_of_nonneg hr, Nat.cast_pow, Real.sqrt_le_iff]
     exact ⟨fun h ↦ h.2, fun h ↦ ⟨Nat.cast_nonneg K, h⟩⟩
@@ -501,8 +512,8 @@ private lemma cutRpowOp_half_comp_cutProj_sq {A : H →ₗ.[ℂ] H} (hA : IsSelf
     cutRpowOp A hA (1 / 2) K ∘L cutProj A hA (K ^ 2) = cutRpowOp A hA (1 / 2) K := by
   rw [← ContinuousLinearMap.mul_def, cutProj_def, cutRpowOp_def,
     ← (A.spectralPVM hA).integral_indicator measurableSet_Icc, ← map_mul]; congr 1; ext r
-  simp only [BoundedBorelFunction.mul_apply, BoundedBorelFunction.indicator_apply,
-    LinearPMap.borelCutSymbol_apply, ← Real.sqrt_eq_rpow]
+  simp only [_root_.mul_apply, BoundedBorelFunction.indicator_apply, truncate_ofReal_apply,
+    ← Real.sqrt_eq_rpow]
   by_cases hr0 : r ≤ 0
   · simp [max_eq_right hr0]
   · push Not at hr0; rw [max_eq_left hr0.le]
@@ -574,8 +585,8 @@ theorem re_inner_dGammaSector_cut_le_rpow_half {A : H →ₗ.[ℂ] H} (hA : IsSe
           ((A.spectralPVM hA).proj S_K hSK) ∘L cutRpowOp A hA (1 / 2) L := by
         rw [← ContinuousLinearMap.mul_def, cutRpowOp_def, cutRpowOp_def,
           ← (A.spectralPVM hA).integral_indicator hSK, ← map_mul]; congr 1; ext r
-        simp only [BoundedBorelFunction.mul_apply, BoundedBorelFunction.indicator_apply,
-          LinearPMap.borelCutSymbol_apply, one_div]
+        simp only [_root_.mul_apply, BoundedBorelFunction.indicator_apply, truncate_ofReal_apply,
+          one_div]
         by_cases hr : r ∈ S_K
         · have hrK : |max r 0 ^ (2⁻¹ : ℝ)| ≤ (K : ℝ) := hr
           have hrL : |max r 0 ^ (2⁻¹ : ℝ)| ≤ (L : ℝ) := hrK.trans (Nat.cast_le.mpr hKL)
@@ -620,13 +631,13 @@ theorem re_inner_dGammaSector_cut_le_rpow_half {A : H →ₗ.[ℂ] H} (hA : IsSe
       have h1 := ((S.spectralPVM hS).enorm_sq_proj_apply B hB (Q m φ)).symm
       have h2 := ((S.spectralPVM hS).enorm_sq_proj_apply B hB (φ : SymSector H n)).symm
       rw [h1, h2, hQcomm]
-      exact pow_le_pow_left' (by
+      exact pow_le_pow_left (by
         simpa only [← ofReal_norm] using
           ENNReal.ofReal_le_ofReal ((S.spectralPVM hS).norm_proj_apply_le ..)) 2
   exact ((hdomS ⟨Q m φ, hQm⟩).trans_eq h2).trans <| by
     rw [LinearPMap.norm_sq_rpow_apply, LinearPMap.norm_sq_rpow_apply]
     exact integral_mono_measure hdiag (Eventually.of_forall fun _ ↦ sq_nonneg _)
-      ((LinearPMap.mem_rpow_domain_iff hS hS_nn (1 / 2) _).mp φ.2)
+      ((LinearPMap.mem_rpow_domain_iff hS hS_nn (1 / 2) _).mp φ.property)
 
 /-- Uniform cutoff criterion for membership in `dom((dGammaSectorOp A)^{1/2})`. -/
 theorem mem_dGammaSectorOp_rpow_half_of_cut_le {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A)
@@ -706,7 +717,7 @@ theorem dGammaSectorOp_rpow_half_mono {A B : H →ₗ.[ℂ] H} (hA : IsSelfAdjoi
     (hA_nn : A.IsNonnegative) (hB : IsSelfAdjoint B) (hB_nn : B.IsNonnegative)
     (hdom : (B.rpow hB hB_nn (1 / 2)).domain ≤ (A.rpow hA hA_nn (1 / 2)).domain)
     (hle : ∀ x : (B.rpow hB hB_nn (1 / 2)).domain,
-      ‖A.rpow hA hA_nn (1 / 2) ⟨x, hdom x.2⟩‖ ≤ ‖B.rpow hB hB_nn (1 / 2) x‖) (n : ℕ)
+      ‖A.rpow hA hA_nn (1 / 2) ⟨x, hdom x.property⟩‖ ≤ ‖B.rpow hB hB_nn (1 / 2) x‖) (n : ℕ)
     (φ : ((dGammaSectorOp B hB n).rpow (isSelfAdjoint_dGammaSectorOp B hB n)
       (isNonnegative_dGammaSectorOp hB hB_nn n) (1 / 2)).domain) :
     ∃ hφ : (φ : SymSector H n) ∈ ((dGammaSectorOp A hA n).rpow (isSelfAdjoint_dGammaSectorOp A hA n)
@@ -814,7 +825,7 @@ theorem dGamma_rpow_half_mono {A B : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A) (h
     (hB : IsSelfAdjoint B) (hB_nn : B.IsNonnegative)
     (hdom : (B.rpow hB hB_nn (1 / 2)).domain ≤ (A.rpow hA hA_nn (1 / 2)).domain)
     (hle : ∀ x : (B.rpow hB hB_nn (1 / 2)).domain,
-      ‖A.rpow hA hA_nn (1 / 2) ⟨x, hdom x.2⟩‖ ≤ ‖B.rpow hB hB_nn (1 / 2) x‖)
+      ‖A.rpow hA hA_nn (1 / 2) ⟨x, hdom x.property⟩‖ ≤ ‖B.rpow hB hB_nn (1 / 2) x‖)
     (Ψ : ((dGamma B hB).rpow (isSelfAdjoint_dGamma B hB)
       (isNonnegative_dGamma hB hB_nn) (1 / 2)).domain) :
     ∃ hΨ : (Ψ : SymFock H) ∈ ((dGamma A hA).rpow (isSelfAdjoint_dGamma A hA)
@@ -825,7 +836,7 @@ theorem dGamma_rpow_half_mono {A B : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A) (h
         (isNonnegative_dGamma hB hB_nn) (1 / 2) Ψ‖ := by
   have hΨ' : (Ψ : SymFock H) ∈ (lpDirectSum fun n ↦ (dGammaSectorOp B hB n).rpow
       (isSelfAdjoint_dGammaSectorOp B hB n) (isNonnegative_dGammaSectorOp hB hB_nn n)
-      (1 / 2)).domain := by rw [← rpow_dGamma hB hB_nn (1 / 2)]; exact Ψ.2
+      (1 / 2)).domain := by rw [← rpow_dGamma hB hB_nn (1 / 2)]; exact Ψ.property
   obtain ⟨hsecB, hsumB⟩ := mem_lpDirectSum_domain_iff.mp hΨ'
   have hsec := fun n ↦
     dGammaSectorOp_rpow_half_mono hA hA_nn hB hB_nn hdom hle n ⟨(Ψ : SymFock H) n, hsecB n⟩
@@ -840,11 +851,11 @@ theorem dGamma_rpow_half_mono {A B : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A) (h
       (isNonnegative_dGamma hA hA_nn) (1 / 2)).domain := by rwa [rpow_dGamma hA hA_nn (1 / 2)]
   refine ⟨hΨA, (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp ?_⟩
   have heqA := linearPMap_congr_apply (rpow_dGamma hA hA_nn (1 / 2)) hΨA hΨA'
-  have heqB := linearPMap_congr_apply (rpow_dGamma hB hB_nn (1 / 2)) Ψ.2 hΨ'
+  have heqB := linearPMap_congr_apply (rpow_dGamma hB hB_nn (1 / 2)) Ψ.property hΨ'
   change ‖(dGamma A hA).rpow (isSelfAdjoint_dGamma A hA)
       (isNonnegative_dGamma hA hA_nn) (1 / 2) ⟨(Ψ : SymFock H), hΨA⟩‖ ^ 2 ≤
     ‖(dGamma B hB).rpow (isSelfAdjoint_dGamma B hB)
-      (isNonnegative_dGamma hB hB_nn) (1 / 2) ⟨(Ψ : SymFock H), Ψ.2⟩‖ ^ 2
+      (isNonnegative_dGamma hB hB_nn) (1 / 2) ⟨(Ψ : SymFock H), Ψ.property⟩‖ ^ 2
   rw [heqA, heqB, norm_sq_lpDirectSum_apply _ _ (fun n ↦ (hsec n).1),
     norm_sq_lpDirectSum_apply _ _ hsecB]
   exact Summable.tsum_le_tsum (fun n ↦ pow_le_pow_left₀ (norm_nonneg _) (hsec n).2 2) hsumA hsumB
@@ -854,7 +865,7 @@ theorem re_inner_dGamma_le_of_le {A B : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A)
     (hA_nn : A.IsNonnegative) (hB : IsSelfAdjoint B) (hB_nn : B.IsNonnegative)
     (hdom : (B.rpow hB hB_nn (1 / 2)).domain ≤ (A.rpow hA hA_nn (1 / 2)).domain)
     (hle : ∀ x : (B.rpow hB hB_nn (1 / 2)).domain,
-      ‖A.rpow hA hA_nn (1 / 2) ⟨x, hdom x.2⟩‖ ≤ ‖B.rpow hB hB_nn (1 / 2) x‖)
+      ‖A.rpow hA hA_nn (1 / 2) ⟨x, hdom x.property⟩‖ ≤ ‖B.rpow hB hB_nn (1 / 2) x‖)
     {Ψ : SymFock H} (hΨA : Ψ ∈ (dGamma A hA).domain) (hΨB : Ψ ∈ (dGamma B hB).domain) :
     (⟪Ψ, dGamma A hA ⟨Ψ, hΨA⟩⟫_ℂ).re ≤ (⟪Ψ, dGamma B hB ⟨Ψ, hΨB⟩⟫_ℂ).re := by
   have hA1 : Ψ ∈ ((dGamma A hA).rpow (isSelfAdjoint_dGamma A hA)
@@ -928,7 +939,8 @@ theorem dGamma_bounded_le_numberOp {P : H →L[ℂ] H} (hP₀ : 0 ≤ P) (hP₁ 
       ‖((P : H →ₗ[ℂ] H).toPMap ⊤).rpow hP_sa hP_nn (1 / 2) ⟨x, hTP_dom x⟩‖ ≤
         ‖T1.rpow h1_sa h1_nn (1 / 2) x‖ := fun x ↦ by
     refine (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp ?_
-    rw [hsq_re hP_sa hP_nn (x : H) (hTP_dom x), hsq_re h1_sa h1_nn (x : H) x.2, one_apply_eq_self]
+    rw [hsq_re hP_sa hP_nn (x : H) (hTP_dom x), hsq_re h1_sa h1_nn
+        (x : H) x.property, one_apply_eq_self]
     have hsub := re_inner_nonneg_of_nonneg (sub_nonneg.mpr hP₁) (x : H)
     rw [FunLike.coe_sub, Pi.sub_apply, inner_sub_right, Complex.sub_re, sub_nonneg] at hsub
     exact hsub
@@ -937,14 +949,14 @@ theorem dGamma_bounded_le_numberOp {P : H →L[ℂ] H} (hP₀ : 0 ≤ P) (hP₁ 
     isSelfAdjoint_numberOp isNonnegative_numberOp (1 / 2)
   have hΨ' : (Ψ : SymFock H) ∈ ((numberOp (H := H)).rpow isSelfAdjoint_numberOp
       isNonnegative_numberOp (1 / 2)).domain := by
-    rw [numberOp_rpow_half_eq_numberOpSqrt]; exact Ψ.2
+    rw [numberOp_rpow_half_eq_numberOpSqrt]; exact Ψ.property
   have hΨ1 : (Ψ : SymFock H) ∈ ((dGamma T1 h1_sa).rpow (isSelfAdjoint_dGamma T1 h1_sa)
       (isNonnegative_dGamma h1_sa h1_nn) (1 / 2)).domain := by rw [hrpow_eq]; exact hΨ'
   obtain ⟨hΨP, hbd⟩ := dGamma_rpow_half_mono hP_sa hP_nn h1_sa h1_nn
     (fun x _ ↦ hTP_dom x) hle1 ⟨Ψ, hΨ1⟩
   refine ⟨hΨP, hbd.trans_eq ?_⟩
   rw [linearPMap_congr_apply hrpow_eq hΨ1 hΨ',
-    linearPMap_congr_apply (numberOp_rpow_half_eq_numberOpSqrt (H := H)) hΨ' Ψ.2]
+    linearPMap_congr_apply (numberOp_rpow_half_eq_numberOpSqrt (H := H)) hΨ' Ψ.property]
 
 /-- Spectral unitary operator `exp(i t A)` as a `LinearIsometryEquiv`. -/
 def pvmUnitaryEquiv (A : H →ₗ.[ℂ] H) (hA : IsSelfAdjoint A) (t : ℝ) : H ≃ₗᵢ[ℂ] H := by

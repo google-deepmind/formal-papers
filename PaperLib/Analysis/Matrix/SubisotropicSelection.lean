@@ -59,6 +59,8 @@ complex Gram selector theorem underlying the Bownik–Londner syndetic Riesz sel
   conjectures*, J. Reine Angew. Math. **749** (2019), 267–293, doi:10.1515/crelle-2016-0032.
 - M. Bownik and I. Londner, *On syndetic Riesz sequences*, Israel J. Math. **233** (2019), no. 1,
   113–131, doi:10.1007/s11856-019-1903-5.
+* James Tian, *Normalized Orbit Frames and Essential Spectrum, II*, arXiv:2610.19545 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -237,16 +239,16 @@ private theorem mul_conjTranspose_le_smul_one_of_conjTranspose_mul_le {S : Type*
 
 private theorem sum_fin_dite_lt {n K₀ : ℕ} (hle : n ≤ K₀) {α : Type*} [AddCommMonoid α]
     (f : Fin n → α) :
-    (∑ b : Fin K₀, if hb : b.1 < n then f ⟨b.1, hb⟩ else 0) = ∑ a : Fin n, f a := by
+    (∑ b : Fin K₀, if hb : b.val < n then f ⟨b.val, hb⟩ else 0) = ∑ a : Fin n, f a := by
   let emb : Fin n ↪ Fin K₀ := Fin.castLEEmb hle
   rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.map emb))]
   · rw [Finset.sum_map]
     refine Finset.sum_congr rfl fun a _ ↦ ?_
     simp [emb]
   · intro b _ hb_not
-    by_cases hb : b.1 < n
+    by_cases hb : b.val < n
     · exfalso
-      exact hb_not (Finset.mem_map.mpr ⟨⟨b.1, hb⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+      exact hb_not (Finset.mem_map.mpr ⟨⟨b.val, hb⟩, Finset.mem_univ _, Fin.ext rfl⟩)
     · simp [hb]
 
 private theorem sum_equiv_univ_of_fintype {α β M : Type*} [Fintype α] [AddCommMonoid M]
@@ -406,15 +408,15 @@ theorem exists_sumVecMulVec_le_of_subisotropic_complex
     let κ' : Fin (m + M_d) → Type := fun _ ↦ Fin K₀
     let hκ' : ∀ idx, Fintype (κ' idx) := fun _ ↦ inferInstance
     let p' : ∀ idx : Fin (m + M_d), κ' idx → ℝ := fun idx b ↦
-      if h : idx.1 < m then
-        if hb : b.1 < c ⟨idx.1, h⟩ then p ⟨idx.1, h⟩ (ek ⟨idx.1, h⟩ ⟨b.1, hb⟩) else 0
+      if h : idx.val < m then
+        if hb : b.val < c ⟨idx.val, h⟩ then p ⟨idx.val, h⟩ (ek ⟨idx.val, h⟩ ⟨b.val, hb⟩) else 0
       else
         if b = z₀ then 1 else 0
     let v' : ∀ idx : Fin (m + M_d), κ' idx → d → ℂ := fun idx b ↦
-      if h : idx.1 < m then
-        if hb : b.1 < c ⟨idx.1, h⟩ then v ⟨idx.1, h⟩ (ek ⟨idx.1, h⟩ ⟨b.1, hb⟩) else 0
+      if h : idx.val < m then
+        if hb : b.val < c ⟨idx.val, h⟩ then v ⟨idx.val, h⟩ (ek ⟨idx.val, h⟩ ⟨b.val, hb⟩) else 0
       else
-        if b = z₀ then g ⟨idx.1 - m, by omega⟩ else 0
+        if b = z₀ then g ⟨idx.val - m, by omega⟩ else 0
     have hp'_nn (idx : Fin (m + M_d)) (b : Fin K₀) : 0 ≤ p' idx b := by
       dsimp only [p']
       split_ifs with h hb heq
@@ -423,10 +425,10 @@ theorem exists_sumVecMulVec_le_of_subisotropic_complex
       · exact zero_le_one
       · exact le_rfl
     have hp'_sum (idx : Fin (m + M_d)) : ∑ b : Fin K₀, p' idx b = 1 := by
-      by_cases h : idx.1 < m
-      · let i : Fin m := ⟨idx.1, h⟩
+      by_cases h : idx.val < m
+      · let i : Fin m := ⟨idx.val, h⟩
         have hterm (b : Fin K₀) :
-            p' idx b = if hb : b.1 < c i then p i (ek i ⟨b.1, hb⟩) else 0 := by
+            p' idx b = if hb : b.val < c i then p i (ek i ⟨b.val, hb⟩) else 0 := by
           dsimp only [p', i]
           simp only [h, ↓reduceDIte]
         simp_rw [hterm]
@@ -446,22 +448,22 @@ theorem exists_sumVecMulVec_le_of_subisotropic_complex
           p' (Fin.castAdd M_d i) b • Matrix.vecMulVec (v' (Fin.castAdd M_d i) b)
             (star (v' (Fin.castAdd M_d i) b))) = S_exp := by
         refine Finset.sum_congr rfl fun i _ ↦ ?_
-        have hi : (Fin.castAdd M_d i).1 < m := i.2
+        have hi : (Fin.castAdd M_d i).val < m := i.isLt
         have hterm (b : Fin K₀) :
             p' (Fin.castAdd M_d i) b • Matrix.vecMulVec (v' (Fin.castAdd M_d i) b)
                 (star (v' (Fin.castAdd M_d i) b)) =
-              if hb : b.1 < c i then
-                p i (ek i ⟨b.1, hb⟩) •
-                  Matrix.vecMulVec (v i (ek i ⟨b.1, hb⟩)) (star (v i (ek i ⟨b.1, hb⟩)))
+              if hb : b.val < c i then
+                p i (ek i ⟨b.val, hb⟩) •
+                  Matrix.vecMulVec (v i (ek i ⟨b.val, hb⟩)) (star (v i (ek i ⟨b.val, hb⟩)))
               else 0 := by
           dsimp only [p', v']
           simp only [hi, ↓reduceDIte]
-          have hi_eq : (⟨(Fin.castAdd M_d i).1, hi⟩ : Fin m) = i := Fin.ext rfl
-          by_cases hb : b.1 < c i
-          · have hb' : b.1 < c ⟨(Fin.castAdd M_d i).1, hi⟩ := hi_eq.symm ▸ hb
+          have hi_eq : (⟨(Fin.castAdd M_d i).val, hi⟩ : Fin m) = i := Fin.ext rfl
+          by_cases hb : b.val < c i
+          · have hb' : b.val < c ⟨(Fin.castAdd M_d i).val, hi⟩ := hi_eq.symm ▸ hb
             simp only [hb, hb', ↓reduceDIte]
             rfl
-          · have hb' : ¬ b.1 < c ⟨(Fin.castAdd M_d i).1, hi⟩ := hi_eq.symm ▸ hb
+          · have hb' : ¬ b.val < c ⟨(Fin.castAdd M_d i).val, hi⟩ := hi_eq.symm ▸ hb
             simp only [hb, hb', ↓reduceDIte, zero_smul]
         simp_rw [hterm]
         rw [sum_fin_dite_lt (hc_le i)
@@ -473,9 +475,9 @@ theorem exists_sumVecMulVec_le_of_subisotropic_complex
             (star (v' (Fin.natAdd m q) b))) = C_mat := by
         rw [← hg_sum]
         refine Finset.sum_congr rfl fun q _ ↦ ?_
-        have hq : ¬ (Fin.natAdd m q).1 < m := by simp
+        have hq : ¬ (Fin.natAdd m q).val < m := by simp
         rw [Finset.sum_eq_single z₀]
-        · have hsub_q : (⟨(Fin.natAdd m q).1 - m, by omega⟩ : Fin M_d) = q := by
+        · have hsub_q : (⟨(Fin.natAdd m q).val - m, by omega⟩ : Fin M_d) = q := by
             ext
             simp
           dsimp only [p', v']
@@ -489,16 +491,17 @@ theorem exists_sumVecMulVec_le_of_subisotropic_complex
       exact add_sub_cancel S_exp 1
     have htr' (idx : Fin (m + M_d)) :
         ∑ b : Fin K₀, p' idx b * (star (v' idx b) ⬝ᵥ v' idx b).re ≤ ε := by
-      by_cases h : idx.1 < m
-      · let i : Fin m := ⟨idx.1, h⟩
+      by_cases h : idx.val < m
+      · let i : Fin m := ⟨idx.val, h⟩
         have hterm (b : Fin K₀) :
             p' idx b * (star (v' idx b) ⬝ᵥ v' idx b).re =
-              if hb : b.1 < c i then
-                p i (ek i ⟨b.1, hb⟩) * (star (v i (ek i ⟨b.1, hb⟩)) ⬝ᵥ v i (ek i ⟨b.1, hb⟩)).re
+              if hb : b.val < c i then
+                p i (ek i ⟨b.val, hb⟩) * (star (v i (ek i ⟨b.val, hb⟩)) ⬝ᵥ v i
+                    (ek i ⟨b.val, hb⟩)).re
               else 0 := by
           dsimp only [p', v', i]
           simp only [h, ↓reduceDIte]
-          by_cases hb : b.1 < c ⟨idx.1, h⟩
+          by_cases hb : b.val < c ⟨idx.val, h⟩
           · simp only [hb, ↓reduceDIte]
           · simp only [hb, ↓reduceDIte, zero_mul]
         simp_rw [hterm]
@@ -518,28 +521,28 @@ theorem exists_sumVecMulVec_le_of_subisotropic_complex
           exact (hz (Finset.mem_univ z₀)).elim
     obtain ⟨x', hx'_pos, hx'_le⟩ := exists_sumVecMulVec_le_one_add_sqrt_sq_complex
       κ' hκ' v' p' hp'_nn hp'_sum hε_pos.le hiso htr'
-    have hx'_lt (i : Fin m) : (x' (Fin.castAdd M_d i)).1 < c i := by
+    have hx'_lt (i : Fin m) : (x' (Fin.castAdd M_d i)).val < c i := by
       have hpos := hx'_pos (Fin.castAdd M_d i)
-      have hi : (Fin.castAdd M_d i).1 < m := i.2
-      have hi_eq : (⟨(Fin.castAdd M_d i).1, hi⟩ : Fin m) = i := Fin.ext rfl
+      have hi : (Fin.castAdd M_d i).val < m := i.isLt
+      have hi_eq : (⟨(Fin.castAdd M_d i).val, hi⟩ : Fin m) = i := Fin.ext rfl
       dsimp only [p'] at hpos
       simp only [hi, ↓reduceDIte, hi_eq] at hpos
       by_contra hnot
       simp only [hnot, ↓reduceDIte] at hpos
       exact lt_irrefl 0 hpos
-    let x : ∀ i : Fin m, κ i := fun i ↦ ek i ⟨(x' (Fin.castAdd M_d i)).1, hx'_lt i⟩
+    let x : ∀ i : Fin m, κ i := fun i ↦ ek i ⟨(x' (Fin.castAdd M_d i)).val, hx'_lt i⟩
     have hx_pos (i : Fin m) : 0 < p i (x i) := by
       have hpos := hx'_pos (Fin.castAdd M_d i)
-      have hi : (Fin.castAdd M_d i).1 < m := i.2
-      have hi_eq : (⟨(Fin.castAdd M_d i).1, hi⟩ : Fin m) = i := Fin.ext rfl
-      have hb : (x' (Fin.castAdd M_d i)).1 < c i := hx'_lt i
+      have hi : (Fin.castAdd M_d i).val < m := i.isLt
+      have hi_eq : (⟨(Fin.castAdd M_d i).val, hi⟩ : Fin m) = i := Fin.ext rfl
+      have hb : (x' (Fin.castAdd M_d i)).val < c i := hx'_lt i
       dsimp only [p'] at hpos
       simp only [hi, ↓reduceDIte, hi_eq, hb] at hpos
       exact hpos
     have hv_eq (i : Fin m) : v' (Fin.castAdd M_d i) (x' (Fin.castAdd M_d i)) = v i (x i) := by
-      have hi : (Fin.castAdd M_d i).1 < m := i.2
-      have hi_eq : (⟨(Fin.castAdd M_d i).1, hi⟩ : Fin m) = i := Fin.ext rfl
-      have hb : (x' (Fin.castAdd M_d i)).1 < c i := hx'_lt i
+      have hi : (Fin.castAdd M_d i).val < m := i.isLt
+      have hi_eq : (⟨(Fin.castAdd M_d i).val, hi⟩ : Fin m) = i := Fin.ext rfl
+      have hb : (x' (Fin.castAdd M_d i)).val < c i := hx'_lt i
       dsimp only [v']
       simp only [hi, ↓reduceDIte, hi_eq, hb]
       rfl
@@ -1258,24 +1261,24 @@ theorem exists_riesz_selector_of_card_ge {𝕜 H ι : Type*} [RCLike 𝕜] [Norm
       exact Nat.cast_le.mp (hprod.trans (hcard j))
     let ej : ∀ j : Fin K, Fin (Fintype.card (J j)) ≃ J j := fun j ↦ (Fintype.equivFin (J j)).symm
     have hlt_card (j : Fin K) (q : Fin m₁ × Fin r₁) :
-        (finProdFinEquiv q).1 < Fintype.card (J j) := by
+        (finProdFinEquiv q).val < Fintype.card (J j) := by
       rw [Fintype.card_coe]
-      exact lt_of_lt_of_le (finProdFinEquiv q).2 (hcard_nat j)
+      exact lt_of_lt_of_le (finProdFinEquiv q).isLt (hcard_nat j)
     let emb : ∀ j : Fin K, Fin m₁ × Fin r₁ → J j :=
-      fun j q ↦ ej j ⟨(finProdFinEquiv q).1, hlt_card j q⟩
-    let φ : (Fin K × Fin m₁) × Fin r₁ → ι := fun p ↦ (emb p.1.1 (p.1.2, p.2)).1
+      fun j q ↦ ej j ⟨(finProdFinEquiv q).val, hlt_card j q⟩
+    let φ : (Fin K × Fin m₁) × Fin r₁ → ι := fun p ↦ (emb p.1.1 (p.1.2, p.2)).val
     have hφ_inj : Function.Injective φ := by
       rintro ⟨⟨j₁, l₁⟩, a₁⟩ ⟨⟨j₂, l₂⟩, a₂⟩ heq
       dsimp only [φ] at heq
       have hj : j₁ = j₂ := by
         by_contra hne
         exact Finset.disjoint_left.mp (hdisj hne)
-          (emb j₁ (l₁, a₁)).2 (heq ▸ (emb j₂ (l₂, a₂)).2)
+          (emb j₁ (l₁, a₁)).property (heq ▸ (emb j₂ (l₂, a₂)).property)
       subst hj
       have hemb_eq : emb j₁ (l₁, a₁) = emb j₁ (l₂, a₂) := Subtype.ext heq
       have hfin_eq := (ej j₁).injective hemb_eq
-      have hval_eq : (finProdFinEquiv (l₁, a₁)).1 = (finProdFinEquiv (l₂, a₂)).1 :=
-        congrArg (fun x : Fin (Fintype.card (J j₁)) ↦ x.1) hfin_eq
+      have hval_eq : (finProdFinEquiv (l₁, a₁)).val = (finProdFinEquiv (l₂, a₂)).val :=
+        congrArg (fun x : Fin (Fintype.card (J j₁)) ↦ x.val) hfin_eq
       have hpair_eq : (l₁, a₁) = (l₂, a₂) := finProdFinEquiv.injective (Fin.ext hval_eq)
       obtain ⟨rfl, rfl⟩ := Prod.mk.inj hpair_eq
       rfl
@@ -1313,7 +1316,7 @@ theorem exists_riesz_selector_of_card_ge {𝕜 H ι : Type*} [RCLike 𝕜] [Norm
     let f : Fin K → S₀ := fun j ↦ ((j, sel₂ j), sel₁ (j, sel₂ j))
     let sel : Fin K → ι := fun j ↦ φ (f j)
     have hsel_mem (j : Fin K) : sel j ∈ J j :=
-      (emb j (sel₂ j, sel₁ (j, sel₂ j))).2
+      (emb j (sel₂ j, sel₁ (j, sel₂ j))).property
     refine ⟨sel, hsel_mem,
       isRieszSequence_iff_finset.mpr ⟨by linarith, by linarith, fun s c ↦ ?_⟩⟩
     let z : Fin K → ℂ := fun j ↦ if j ∈ s then φC (c j) else 0

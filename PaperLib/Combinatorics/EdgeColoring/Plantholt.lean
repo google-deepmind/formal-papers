@@ -40,6 +40,11 @@ All declarations are proved unconditionally under standard Lean axioms (`propext
   `SimpleGraph.colorable_lineGraph_of_card_edgeFinset_eq_sq_div_two`,
   `SimpleGraph.exists_isProperEdgeColoring_of_plantholt`: biconditional, $\Delta$-free, exact-edge,
   and `EdgeLabeling` corollaries.
+
+## References
+
+* Anastasia Halfpap, *A note on the rainbow Turán number of brooms with length 2 handles*,
+  arXiv:2512.15978 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -82,7 +87,7 @@ private lemma two_mul_card_colorClass_le {V : Type*} [Fintype V]
     rw [← sum_degrees_eq_twice_card_edges]
     exact (Finset.sum_le_sum fun v _ ↦ hdeg v).trans (by simp)
   have hcard_eq : S.card = #H.edgeFinset := by
-    refine Finset.card_bij (fun e _ ↦ e.1) (fun e he ↦ ?_) (fun _ _ _ _ h ↦ Subtype.ext h)
+    refine Finset.card_bij (fun e _ ↦ e.val) (fun e he ↦ ?_) (fun _ _ _ _ h ↦ Subtype.ext h)
       fun e he ↦ ?_
     · rw [Finset.mem_filter] at he; rw [mem_edgeFinset]
       rcases e with ⟨e', he'⟩; induction e' using Sym2.ind with | _ u v => exact ⟨he', he.2⟩
@@ -314,7 +319,7 @@ private def plantholtHubGraph {A : Type*} (G_A : SimpleGraph A) (d : A → ℕ) 
   vertexSet := Set.univ
   edgeSet := Set.univ
   IsLink e x y := match e with
-    | Sum.inl e₀ => s(x, y) = e₀.1.map Option.some
+    | Sum.inl e₀ => s(x, y) = e₀.val.map Option.some
     | Sum.inr p => s(x, y) = s(none, some p.1)
   isLink_symm e _ := ⟨fun _ _ h ↦ by cases e <;> simpa only [Sym2.eq_swap] using h⟩
   eq_or_eq_of_isLink_of_isLink e u v w z h₁ h₂ := by
@@ -354,7 +359,7 @@ private lemma plantholtHubGraph_inc_inl_none {A : Type*} {G_A : SimpleGraph A} {
 
 private lemma plantholtHubGraph_inc_inl_some {A : Type*} {G_A : SimpleGraph A} {d : A → ℕ}
     (e₀ : G_A.edgeSet) (u : A) :
-    (plantholtHubGraph G_A d).Inc (Sum.inl e₀) (some u) ↔ u ∈ e₀.1 := by
+    (plantholtHubGraph G_A d).Inc (Sum.inl e₀) (some u) ↔ u ∈ e₀.val := by
   rcases e₀ with ⟨e', _⟩; induction e' using Sym2.ind with
   | _ x y =>
     refine ⟨fun ⟨z, h⟩ ↦ ?_, fun hu ↦ ?_⟩
@@ -413,7 +418,7 @@ private lemma plantholtHubGraph_incidenceCount_some {A : Type*} [Fintype A]
   classical
   rw [Graph.incidenceCount_def]
   let f₁ : G_A.neighborFinset u → PlantholtHubEdge G_A d :=
-    fun w ↦ Sum.inl ⟨s(u, w.1), (mem_neighborFinset G_A u w.1).1 w.2⟩
+    fun w ↦ Sum.inl ⟨s(u, w.val), (mem_neighborFinset G_A u w.val).1 w.property⟩
   let f₂ : Fin (d u) → PlantholtHubEdge G_A d := fun i ↦ Sum.inr ⟨u, i⟩
   have hset : (plantholtHubGraph G_A d).incidenceSet (some u) = Set.range f₁ ∪ Set.range f₂ := by
     ext e; rw [Graph.mem_incidenceSet, Set.mem_union]; cases e with
@@ -423,7 +428,8 @@ private lemma plantholtHubGraph_incidenceCount_some {A : Type*} [Fintype A]
       simp only [hnot, or_false, f₁, Set.mem_range, Sum.inl.injEq]
       refine ⟨fun hu ↦ ?_, fun ⟨w, hw⟩ ↦ by rw [← congrArg Subtype.val hw]; simp⟩
       obtain ⟨w, hw⟩ := Sym2.mem_iff_exists.1 hu
-      exact ⟨⟨w, (mem_neighborFinset G_A u w).2 (by simpa [hw] using e₀.2)⟩, Subtype.ext hw.symm⟩
+      exact ⟨⟨w, (mem_neighborFinset G_A u w).2 (by simpa [hw] using e₀.property)⟩,
+        Subtype.ext hw.symm⟩
     | inr p =>
       rw [plantholtHubGraph_inc_inr_some]
       have hnot : Sum.inr p ∉ Set.range f₁ := by rintro ⟨_, h⟩; cases h
@@ -435,7 +441,7 @@ private lemma plantholtHubGraph_incidenceCount_some {A : Type*} [Fintype A]
   have hinj₁ : Function.Injective f₁ := fun w₁ w₂ h ↦ by
     rcases Sym2.eq_iff.1 (congrArg Subtype.val (Sum.inl.inj h)) with ⟨_, h2⟩ | ⟨h1, _⟩
     · exact Subtype.ext h2
-    · exact (G_A.ne_of_adj ((mem_neighborFinset G_A u w₂.1).1 w₂.2) h1).elim
+    · exact (G_A.ne_of_adj ((mem_neighborFinset G_A u w₂.val).1 w₂.property) h1).elim
   have hinj₂ : Function.Injective f₂ :=
     fun _ _ h ↦ eq_of_heq (Sigma.mk.inj_iff.1 (Sum.inr.inj h)).2
   rw [hset, Set.ncard_union_eq hdisj (Set.toFinite _) (Set.toFinite _),
@@ -453,7 +459,7 @@ private lemma plantholtHubGraph_deleteVerts_none_edgeColoring {A : Type*}
     change s(x, y) = s(none, some p.1) at hlink
     rcases Sym2.eq_iff.1 hlink with ⟨rfl, _⟩ | ⟨_, rfl⟩ <;> [exact hx rfl; exact hy rfl]
   let col : E(M.deleteVerts {none}) → Fin k := fun e ↦
-    match h : e.1 with | Sum.inl e₀ => c₀ e₀ | Sum.inr p => (hne_inr p (h ▸ e.2)).elim
+    match h : e.val with | Sum.inl e₀ => c₀ e₀ | Sum.inr p => (hne_inr p (h ▸ e.property)).elim
   refine ⟨Graph.EdgeColoring.mk col fun e f x hef hex hfx hcol ↦ ?_⟩
   obtain ⟨_, hl₁⟩ := hex; obtain ⟨_, hl₂⟩ := hfx
   obtain ⟨hM₁, hxne, _⟩ := (M.deleteVerts_isLink {none}).1 hl₁
@@ -465,8 +471,8 @@ private lemma plantholtHubGraph_deleteVerts_none_edgeColoring {A : Type*}
     rcases f with ⟨f₁ | q, hf⟩; swap; · exact (hne_inr q hf).elim
     obtain ⟨w₁, hw₁⟩ := Sym2.mem_iff_exists.1 ((plantholtHubGraph_inc_inl_some e₁ u).1 hM₁.inc_left)
     obtain ⟨w₂, hw₂⟩ := Sym2.mem_iff_exists.1 ((plantholtHubGraph_inc_inl_some f₁ u).1 hM₂.inc_left)
-    have hadj₁ : G_A.Adj u w₁ := by simpa [hw₁] using e₁.2
-    have hadj₂ : G_A.Adj u w₂ := by simpa [hw₂] using f₁.2
+    have hadj₁ : G_A.Adj u w₁ := by simpa [hw₁] using e₁.property
+    have hadj₂ : G_A.Adj u w₂ := by simpa [hw₂] using f₁.property
     have hw : w₁ = w₂ := (isProperEdgeColoring_iff_forall_adj.1 hc₀) u w₁ w₂ hadj₁ hadj₂
       (by simpa [col, show e₁ = ⟨s(u, w₁), hadj₁⟩ from Subtype.ext hw₁,
         show f₁ = ⟨s(u, w₂), hadj₂⟩ from Subtype.ext hw₂] using hcol)
@@ -482,8 +488,8 @@ private def plantholtQuotEndpts {A : Type*} {G_A : SimpleGraph A} {k : ℕ}
     {S : Fin k → Finset A} {t : Fin k → ℕ} :
     PlantholtQuotEdge G_A S t → Multiset (Option A)
   | Sum.inl e => Sym2.lift ⟨fun u v ↦ ({some u, some v} : Multiset (Option A)),
-      fun u v ↦ Multiset.pair_comm (some u) (some v)⟩ e.1
-  | Sum.inr (Sum.inl p) => {none, some p.1.1}
+      fun u v ↦ Multiset.pair_comm (some u) (some v)⟩ e.val
+  | Sum.inr (Sum.inl p) => {none, some p.val.1}
   | Sum.inr (Sum.inr _) => {none, none}
 
 private noncomputable def plantholtQuotGraph {A : Type*} [Fintype A] (G_A : SimpleGraph A)
@@ -502,7 +508,7 @@ private def plantholtQuotColor {A : Type*} {G_A : SimpleGraph A} {k : ℕ}
     {S : Fin k → Finset A} {t : Fin k → ℕ} (cA : G_A.edgeSet → Fin k) :
     PlantholtQuotEdge G_A S t → Fin k
   | Sum.inl e => cA e
-  | Sum.inr (Sum.inl p) => p.1.2
+  | Sum.inr (Sum.inl p) => p.val.2
   | Sum.inr (Sum.inr q) => q.1
 
 private lemma multiset_pair_eq_iff {α : Type*} (a b c d : α) :
@@ -548,7 +554,7 @@ private lemma plantholtQuotGraph_edgeMult_none_some {A : Type*} [Fintype A]
     (fun ℓ hℓ ↦ (Sum.inr (Sum.inl ⟨⟨u, ℓ⟩, (Finset.mem_filter.1 hℓ).2⟩) :
       PlantholtQuotEdge G_A S t))
     (fun _ _ ↦ Finset.mem_filter.2 ⟨Finset.mem_univ _, rfl⟩)
-    (fun _ _ _ _ h ↦ congrArg (fun x : {p : A × Fin k // p.1 ∈ S p.2} ↦ x.1.2)
+    (fun _ _ _ _ h ↦ congrArg (fun x : {p : A × Fin k // p.1 ∈ S p.2} ↦ x.val.2)
       (Sum.inl.inj (Sum.inr.inj h))) fun e he ↦ ?_
   have hend := (Finset.mem_filter.1 he).2
   rcases e with ⟨e', _⟩ | ⟨⟨w, ℓ⟩, hw⟩ | q
@@ -603,7 +609,7 @@ private lemma plantholtQuotGraph_colorSubgraph_degree_none {A : Type*} [Fintype 
     have hcnt (u : A) : ({none, some u} : Multiset (Option A)).count none = 1 := by
       simp [Multiset.insert_eq_cons]
     simp_rw [plantholtQuotColor, plantholtQuotEndpts, hcnt, ← Finset.card_filter]
-    exact Finset.card_bij (fun p _ ↦ p.1.1) (fun p hp ↦ (Finset.mem_filter.1 hp).2 ▸ p.2)
+    exact Finset.card_bij (fun p _ ↦ p.val.1) (fun p hp ↦ (Finset.mem_filter.1 hp).2 ▸ p.property)
       (fun p₁ hp₁ p₂ hp₂ h ↦ Subtype.ext (Prod.ext h
         ((Finset.mem_filter.1 hp₁).2.trans (Finset.mem_filter.1 hp₂).2.symm)))
       (fun u hu ↦ ⟨⟨⟨u, ℓ⟩, hu⟩, Finset.mem_filter.2 ⟨Finset.mem_univ _, rfl⟩, rfl⟩)
@@ -622,8 +628,8 @@ private lemma plantholtQuotGraph_colorSubgraph_degree_none {A : Type*} [Fintype 
 private lemma plantholtQuotGraph_colorSubgraph_degree_some_le_one {A : Type*} [Fintype A]
     (G_A : SimpleGraph A) {k : ℕ} (S : Fin k → Finset A) (t : Fin k → ℕ)
     (cA : G_A.edgeSet → Fin k) (u : A) (ℓ : Fin k)
-    (hprop : ∀ e₁ e₂ : G_A.edgeSet, u ∈ e₁.1 → u ∈ e₂.1 → cA e₁ = ℓ → cA e₂ = ℓ → e₁ = e₂)
-    (hmiss : u ∈ S ℓ → ∀ e : G_A.edgeSet, u ∈ e.1 → cA e ≠ ℓ) :
+    (hprop : ∀ e₁ e₂ : G_A.edgeSet, u ∈ e₁.val → u ∈ e₂.val → cA e₁ = ℓ → cA e₂ = ℓ → e₁ = e₂)
+    (hmiss : u ∈ S ℓ → ∀ e : G_A.edgeSet, u ∈ e.val → cA e ≠ ℓ) :
     ((plantholtQuotGraph G_A S t).colorSubgraph (plantholtQuotColor cA) ℓ).degree (some u) ≤
       1 := by
   classical
@@ -638,7 +644,7 @@ private lemma plantholtQuotGraph_colorSubgraph_degree_some_le_one {A : Type*} [F
     Finset.sum_eq_zero fun _ _ ↦ by simp [plantholtQuotEndpts]
   have h1_eq : ∑ e : G_A.edgeSet, (if plantholtQuotColor cA (Sum.inl e : E) = ℓ then
       (plantholtQuotEndpts (Sum.inl e : E)).count (some u) else 0) =
-      (Finset.univ.filter fun e : G_A.edgeSet ↦ cA e = ℓ ∧ u ∈ e.1).card := by
+      (Finset.univ.filter fun e : G_A.edgeSet ↦ cA e = ℓ ∧ u ∈ e.val).card := by
     rw [Finset.card_filter]; refine Finset.sum_congr rfl fun ⟨e', he'⟩ _ ↦ ?_
     induction e' using Sym2.ind with
     | _ x y =>
@@ -667,7 +673,7 @@ private lemma plantholtQuotGraph_colorSubgraph_degree_some_le_one {A : Type*} [F
           rfl; rfl]
       · exact fun h ↦ (h (Finset.mem_univ _)).elim
     · simp only [hu, ↓reduceIte]; refine Finset.sum_eq_zero fun p _ ↦ ?_
-      split_ifs with h1 h2 <;> [exact (hu (h1 ▸ h2 ▸ p.2)).elim; rfl; rfl]
+      split_ifs with h1 h2 <;> [exact (hu (h1 ▸ h2 ▸ p.property)).elim; rfl; rfl]
   rw [h1_eq, h2_eq, h3, add_zero]
   by_cases hu : u ∈ S ℓ
   · simp only [hu, ↓reduceIte]
@@ -806,13 +812,14 @@ private lemma exists_equitable_edgeColoring {α β : Type*} (G : Graph α β)
       have _ : Finite L.ConnectedComponent :=
         Finite.of_surjective L.connectedComponentMk fun K ↦ K.exists_rep
       have _ : Fintype L.ConnectedComponent := Fintype.ofFinite _
-      have hLadj : ∀ x y : S, L.Adj x y ↔ x.1 ≠ y.1 ∧ ∃ v, G.Inc x.1.1 v ∧ G.Inc y.1.1 v :=
+      have hLadj : ∀ x y : S,
+          L.Adj x y ↔ x.val ≠ y.val ∧ ∃ v, G.Inc x.val.val v ∧ G.Inc y.val.val v :=
         fun _ _ ↦ Graph.lineGraph_adj
       have hdeg : ∀ x : S, L.degree x ≤ 2 := by
-        intro x; obtain ⟨u, v, huv⟩ := G.exists_isLink_of_mem_edgeSet x.1.2
-        let colOther : Fin k := if c x.1 = i then j else i
+        intro x; obtain ⟨u, v, huv⟩ := G.exists_isLink_of_mem_edgeSet x.val.property
+        let colOther : Fin k := if c x.val = i then j else i
         let Fpt (w : α) : Finset S :=
-          Finset.univ.filter fun y : S ↦ G.Inc y.1.1 w ∧ c y.1 = colOther
+          Finset.univ.filter fun y : S ↦ G.Inc y.val.val w ∧ c y.val = colOther
         have hFle (w : α) : (Fpt w).card ≤ 1 := Finset.card_le_one.2 fun y₁ hy₁ y₂ hy₂ ↦ by
           rcases (Finset.mem_filter.1 hy₁).2 with ⟨hi₁, hc₁⟩
           rcases (Finset.mem_filter.1 hy₂).2 with ⟨hi₂, hc₂⟩
@@ -820,9 +827,10 @@ private lemma exists_equitable_edgeColoring {α β : Type*} (G : Graph α β)
           exact c.ne_of_inc (fun h ↦ hne (Subtype.ext h)) hi₁ hi₂ (hc₁.trans hc₂.symm)
         have hsub : L.neighborFinset x ⊆ Fpt u ∪ Fpt v := fun y hy ↦ by
           rw [mem_neighborFinset, hLadj] at hy; obtain ⟨hne, w, hxw, hyw⟩ := hy
-          have hcolne : c x.1 ≠ c y.1 := c.ne_of_inc hne hxw hyw
-          have hcy : c y.1 = colOther := by
-            dsimp [colOther]; rcases x.2 with hx | hx <;> rcases y.2 with hy' | hy' <;>
+          have hcolne : c x.val ≠ c y.val := c.ne_of_inc hne hxw hyw
+          have hcy : c y.val = colOther := by
+            dsimp [colOther]
+            rcases x.property with hx | hx <;> rcases y.property with hy' | hy' <;>
               first | exact (hcolne (hx.trans hy'.symm)).elim | simp [hx, hy', hij.symm]
           rcases hxw.eq_or_eq_of_isLink huv with rfl | rfl
           · exact Finset.mem_union_left _ (Finset.mem_filter.2 ⟨Finset.mem_univ _, hyw, hcy⟩)
@@ -832,14 +840,14 @@ private lemma exists_equitable_edgeColoring {α β : Type*} (G : Graph α β)
           have := hFle u; have := hFle v; omega))
       let VK : L.ConnectedComponent → Finset S :=
         fun K ↦ Finset.univ.filter fun x : S ↦ L.connectedComponentMk x = K
-      let IK : L.ConnectedComponent → Finset S := fun K ↦ (VK K).filter fun x : S ↦ c x.1 = i
-      let JK : L.ConnectedComponent → Finset S := fun K ↦ (VK K).filter fun x : S ↦ c x.1 = j
+      let IK : L.ConnectedComponent → Finset S := fun K ↦ (VK K).filter fun x : S ↦ c x.val = i
+      let JK : L.ConnectedComponent → Finset S := fun K ↦ (VK K).filter fun x : S ↦ c x.val = j
       have hsum_col : ∀ a : Fin k, a = i ∨ a = j →
-          ∑ K : L.ConnectedComponent, ((VK K).filter fun x : S ↦ c x.1 = a).card = cnt c a := by
+          ∑ K : L.ConnectedComponent, ((VK K).filter fun x : S ↦ c x.val = a).card = cnt c a := by
         intro a ha; simp_rw [VK, Finset.filter_filter, Finset.card_filter]; rw [Finset.sum_comm]
-        have hS : ∑ x : S, (if c x.1 = a then 1 else 0) = cnt c a := by
+        have hS : ∑ x : S, (if c x.val = a then 1 else 0) = cnt c a := by
           rw [← Finset.card_filter]
-          refine Finset.card_bij (fun x _ ↦ x.1)
+          refine Finset.card_bij (fun x _ ↦ x.val)
             (fun x hx ↦ Finset.mem_filter.2 ⟨Finset.mem_univ _, (Finset.mem_filter.1 hx).2⟩)
             (fun _ _ _ _ h ↦ Subtype.ext h) fun e he ↦ ?_
           have hce := (Finset.mem_filter.1 he).2
@@ -861,7 +869,7 @@ private lemma exists_equitable_edgeColoring {α β : Type*} (G : Graph α β)
       have hVcard : (VK K).card = (IK K).card + (JK K).card := by
         rw [← Finset.card_union_of_disjoint]
         · congr 1; ext x; simp only [IK, JK, Finset.mem_union, Finset.mem_filter]
-          exact ⟨fun hx ↦ x.2.imp (fun hi ↦ ⟨hx, hi⟩) (fun hj ↦ ⟨hx, hj⟩),
+          exact ⟨fun hx ↦ x.property.imp (fun hi ↦ ⟨hx, hi⟩) (fun hj ↦ ⟨hx, hj⟩),
             fun h ↦ h.elim And.left And.left⟩
         · exact Finset.disjoint_left.2 fun x hx₁ hx₂ ↦
             hij ((Finset.mem_filter.1 hx₁).2.symm.trans (Finset.mem_filter.1 hx₂).2)
@@ -875,10 +883,11 @@ private lemma exists_equitable_edgeColoring {α β : Type*} (G : Graph α β)
             have hadj : L.Adj x y := (mem_edgeFinset).1 heL
             have hxK : x ∈ VK K := Finset.mem_filter.2 ⟨Finset.mem_univ _, hK x (by simp)⟩
             have hyK : y ∈ VK K := Finset.mem_filter.2 ⟨Finset.mem_univ _, hK y (by simp)⟩
-            have hcolne : c x.1 ≠ c y.1 := by
+            have hcolne : c x.val ≠ c y.val := by
               obtain ⟨hne, w, hxw, hyw⟩ := (hLadj x y).1 hadj; exact c.ne_of_inc hne hxw hyw
-            rcases x.2 with hxi | hxj
-            · have hyj : c y.1 = j := y.2.resolve_left (fun hyi ↦ hcolne (hxi.trans hyi.symm))
+            rcases x.property with hxi | hxj
+            · have hyj : c y.val = j :=
+                y.property.resolve_left (fun hyi ↦ hcolne (hxi.trans hyi.symm))
               exact Finset.mem_biUnion.2 ⟨y, Finset.mem_filter.2 ⟨hyK, hyj⟩,
                 Finset.mem_image.2 ⟨x, (mem_neighborFinset L y x).2 hadj.symm, Sym2.eq_swap⟩⟩
             · exact Finset.mem_biUnion.2 ⟨x, Finset.mem_filter.2 ⟨hxK, hxj⟩,
@@ -935,8 +944,8 @@ private lemma exists_equitable_edgeColoring {α β : Type*} (G : Graph α β)
           simp [hne_c, hne_c']
         · simp [cFun, he]
       have hcnt_swap : ∀ (a b : Fin k), (a = i ∧ b = j) ∨ (a = j ∧ b = i) →
-          cnt c' a + ((VK K).filter fun x ↦ c x.1 = a).card =
-            cnt c a + ((VK K).filter fun x ↦ c x.1 = b).card := fun a b hab_eq ↦ by
+          cnt c' a + ((VK K).filter fun x ↦ c x.val = a).card =
+            cnt c a + ((VK K).filter fun x ↦ c x.val = b).card := fun a b hab_eq ↦ by
         have hab_ne : a ≠ b := by
           rcases hab_eq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> [exact hij; exact hij.symm]
         have hswap_a : swap a = b := by
@@ -945,13 +954,14 @@ private lemma exists_equitable_edgeColoring {α β : Type*} (G : Graph α β)
           rcases hab_eq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp [swap, hij.symm]
         have hmem_ab : ∀ e : E(G), (c e = a ∨ c e = b) ↔ (c e = i ∨ c e = j) := fun e ↦ by
           rcases hab_eq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> [exact Iff.rfl; exact or_comm]
-        have hKcard (q : Fin k) : ((VK K).filter fun x ↦ c x.1 = q).card =
+        have hKcard (q : Fin k) : ((VK K).filter fun x ↦ c x.val = q).card =
             ∑ e : E(G), if ∃ h : c e = i ∨ c e = j,
               L.connectedComponentMk ⟨e, h⟩ = K ∧ c e = q then 1 else 0 := by
           rw [← Finset.card_filter]
-          refine Finset.card_bij (fun x _ ↦ x.1) (fun x hx ↦ by
+          refine Finset.card_bij (fun x _ ↦ x.val) (fun x hx ↦ by
               rcases Finset.mem_filter.1 hx with ⟨hxK, hxq⟩
-              exact Finset.mem_filter.2 ⟨Finset.mem_univ _, x.2, (Finset.mem_filter.1 hxK).2, hxq⟩)
+              exact Finset.mem_filter.2
+                ⟨Finset.mem_univ _, x.property, (Finset.mem_filter.1 hxK).2, hxq⟩)
             (fun _ _ _ _ h ↦ Subtype.ext h) fun e he ↦ ?_
           obtain ⟨h, hK, hq_e⟩ := (Finset.mem_filter.1 he).2
           exact ⟨⟨e, h⟩, Finset.mem_filter.2 ⟨Finset.mem_filter.2 ⟨Finset.mem_univ _, hK⟩, hq_e⟩,
@@ -1039,10 +1049,10 @@ private lemma colorable_lineGraph_of_card_edgeFinset_eq_two_mul_sq {V : Type*} [
       have := Fintype.card_subtype_le (fun v : V ↦ 0 < H.degree v)
       omega
     dsimp only [a]; omega
-  have hsum_A : ∑ u : A, H.degree u.1 = 2 * r := by
+  have hsum_A : ∑ u : A, H.degree u.val = 2 * r := by
     rw [← hsum_H]
     calc
-      ∑ u : A, H.degree u.1 =
+      ∑ u : A, H.degree u.val =
           ∑ v ∈ Finset.univ.filter (fun v : V ↦ 0 < H.degree v), H.degree v :=
         (Finset.sum_subtype (Finset.univ.filter fun v : V ↦ 0 < H.degree v)
           (fun _ ↦ by simp) (fun v ↦ H.degree v)).symm
@@ -1051,52 +1061,53 @@ private lemma colorable_lineGraph_of_card_edgeFinset_eq_two_mul_sq {V : Type*} [
         exact hv
   have ha_le : a ≤ 2 * r := calc
     a = ∑ _u : A, 1 := by simp [a]
-    _ ≤ ∑ u : A, H.degree u.1 := Finset.sum_le_sum fun u _ ↦ u.2
+    _ ≤ ∑ u : A, H.degree u.val := Finset.sum_le_sum fun u _ ↦ u.property
     _ = 2 * r := hsum_A
   have hb_pos : 1 ≤ b := by omega
   have ha_pos : 1 ≤ a := by
     by_contra h0; have : IsEmpty A := Fintype.card_eq_zero_iff.1 (by omega)
     rw [Fintype.sum_empty] at hsum_A; omega
-  have hHdeg_le_b : ∀ u : A, H.degree u.1 ≤ b := by
+  have hHdeg_le_b : ∀ u : A, H.degree u.val ≤ b := by
     intro u
-    have hsum_erase : a - 1 ≤ ∑ v ∈ Finset.univ.erase u, H.degree v.1 := calc
+    have hsum_erase : a - 1 ≤ ∑ v ∈ Finset.univ.erase u, H.degree v.val := calc
       a - 1 = (Finset.univ.erase u).card := by
         rw [Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ]
       _ = ∑ _v ∈ Finset.univ.erase u, 1 := by simp
-      _ ≤ ∑ v ∈ Finset.univ.erase u, H.degree v.1 := Finset.sum_le_sum fun v _ ↦ v.2
-    have hsplit : H.degree u.1 + ∑ v ∈ Finset.univ.erase u, H.degree v.1 = 2 * r := by
-      rw [Finset.add_sum_erase Finset.univ (fun v : A ↦ H.degree v.1) (Finset.mem_univ u), hsum_A]
+      _ ≤ ∑ v ∈ Finset.univ.erase u, H.degree v.val := Finset.sum_le_sum fun v _ ↦ v.property
+    have hsplit : H.degree u.val + ∑ v ∈ Finset.univ.erase u, H.degree v.val = 2 * r := by
+      rw [Finset.add_sum_erase Finset.univ (fun v : A ↦ H.degree v.val) (Finset.mem_univ u), hsum_A]
     omega
   let G_A : SimpleGraph A := G.induce {v : V | 0 < H.degree v}
-  have hGA_deg : ∀ u : A, G_A.degree u + H.degree u.1 = a - 1 := by
+  have hGA_deg : ∀ u : A, G_A.degree u + H.degree u.val = a - 1 := by
     intro u
-    have hHA : H.degree u.1 = (Finset.univ.filter fun w : A ↦ H.Adj u.1 w.1).card := by
+    have hHA : H.degree u.val = (Finset.univ.filter fun w : A ↦ H.Adj u.val w.val).card := by
       rw [← card_neighborFinset_eq_degree]
       refine Finset.card_bij (fun w hw ↦ ⟨w, ?_⟩)
-        (fun w hw ↦ Finset.mem_filter.2 ⟨Finset.mem_univ _, (mem_neighborFinset H u.1 w).1 hw⟩)
+        (fun w hw ↦ Finset.mem_filter.2 ⟨Finset.mem_univ _, (mem_neighborFinset H u.val w).1 hw⟩)
         (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-        (fun w hw ↦ ⟨w.1, (mem_neighborFinset H u.1 w.1).2 (Finset.mem_filter.1 hw).2,
+        (fun w hw ↦ ⟨w.val, (mem_neighborFinset H u.val w.val).2 (Finset.mem_filter.1 hw).2,
           Subtype.eta w _⟩)
       rw [← card_neighborFinset_eq_degree]
-      exact Finset.card_pos.2 ⟨u.1,
-        (mem_neighborFinset H w u.1).2 ((mem_neighborFinset H u.1 w).1 hw).symm⟩
+      exact Finset.card_pos.2 ⟨u.val,
+        (mem_neighborFinset H w u.val).2 ((mem_neighborFinset H u.val w).1 hw).symm⟩
     rw [← card_neighborFinset_eq_degree, hHA, ← Finset.card_union_of_disjoint]
-    · have hunion : G_A.neighborFinset u ∪ (Finset.univ.filter fun w : A ↦ H.Adj u.1 w.1) =
+    · have hunion : G_A.neighborFinset u ∪ (Finset.univ.filter fun w : A ↦ H.Adj u.val w.val) =
           Finset.univ.erase u := by
         ext w; simp only [Finset.mem_union, mem_neighborFinset, Finset.mem_filter, Finset.mem_erase,
           Finset.mem_univ, true_and, and_true, G_A, induce_adj, H, compl_adj]
-        refine ⟨fun h ↦ h.elim (fun h1 hwu ↦ G.loopless.irrefl u.1 (congrArg Subtype.val hwu ▸ h1))
+        refine ⟨fun h ↦ h.elim
+            (fun h1 hwu ↦ G.loopless.irrefl u.val (congrArg Subtype.val hwu ▸ h1))
           (fun h2 hwu ↦ h2.1 (congrArg Subtype.val hwu.symm)), fun hwu ↦ ?_⟩
-        have hne : u.1 ≠ w.1 := fun h ↦ hwu (Subtype.ext h.symm)
-        by_cases hadj : G.Adj u.1 w.1 <;> [exact Or.inl hadj; exact Or.inr ⟨hne, hadj⟩]
+        have hne : u.val ≠ w.val := fun h ↦ hwu (Subtype.ext h.symm)
+        by_cases hadj : G.Adj u.val w.val <;> [exact Or.inl hadj; exact Or.inr ⟨hne, hadj⟩]
       rw [hunion, Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ]
     · exact Finset.disjoint_left.2 fun w hw1 hw2 ↦
         (Finset.mem_filter.1 hw2).2.2 ((mem_neighborFinset G_A u w).1 hw1)
   have hGA_edges : 2 * #G_A.edgeFinset + 2 * r = a * (a - 1) := by
-    have hsum : (∑ u : A, G_A.degree u) + (∑ u : A, H.degree u.1) = a * (a - 1) := by
+    have hsum : (∑ u : A, G_A.degree u) + (∑ u : A, H.degree u.val) = a * (a - 1) := by
       rw [← Finset.sum_add_distrib]; simp_rw [hGA_deg]; simp [a]
     rw [G_A.sum_degrees_eq_twice_card_edges, hsum_A] at hsum; exact hsum
-  let d : A → ℕ := fun u ↦ H.degree u.1
+  let d : A → ℕ := fun u ↦ H.degree u.val
   let M := plantholtHubGraph G_A d
   have _ : M.Loopless := plantholtHubGraph_loopless G_A d
   have _ : Fintype E(M) := Fintype.ofFinite E(M)
@@ -1134,7 +1145,7 @@ private lemma colorable_lineGraph_of_card_edgeFinset_eq_two_mul_sq {V : Type*} [
     intro ℓ
     have hsplit : (Finset.univ.filter fun e : E(M) ↦ cEq e = ℓ).card =
         (Finset.univ.filter fun e : PlantholtHubEdge G_A d ↦ cEq ⟨e, trivial⟩ = ℓ).card :=
-      Finset.card_bij (fun e _ ↦ e.1)
+      Finset.card_bij (fun e _ ↦ e.val)
         (fun e he ↦ Finset.mem_filter.2 ⟨Finset.mem_univ _, (Finset.mem_filter.1 he).2⟩)
         (fun _ _ _ _ h ↦ Subtype.ext h)
         (fun e he ↦ ⟨⟨e, trivial⟩, Finset.mem_filter.2 ⟨Finset.mem_univ _,
@@ -1292,11 +1303,11 @@ private lemma colorable_lineGraph_of_card_edgeFinset_eq_two_mul_sq {V : Type*} [
     intro w ℓ; cases w with
     | inl u =>
       have hdeg_inl : (F.colorSubgraph colL ℓ).degree (Sum.inl u) =
-          (L.colorSubgraph colL ℓ).degree u.1 :=
+          (L.colorSubgraph colL ℓ).degree u.val :=
         (hF_det.colorSubgraph colL ℓ).degree_inl (Finset.mem_univ none) u
       rw [hdeg_inl]
-      cases hval : u.1 with
-      | none => exact (u.2.2 hval).elim
+      cases hval : u.val with
+      | none => exact (u.property.2 hval).elim
       | some uA =>
         refine plantholtQuotGraph_colorSubgraph_degree_some_le_one G_A S t cA uA ℓ ?_ ?_
         · intro e₁ e₂ h1 h2 hc1 hc2; by_contra hne
@@ -1313,11 +1324,11 @@ private lemma colorable_lineGraph_of_card_edgeFinset_eq_two_mul_sq {V : Type*} [
       exact (nat_eq_one_of_approxEq_div_self hb_pos happrox).le
   let eB : Fin b ≃ B := (Fintype.equivFinOfCardEq rfl).symm
   let eW_A : {v : Option A // v ∈ L.verts ∧ v ≠ none} ≃ A :=
-    { toFun := fun u ↦ Option.get u.1 (Option.isSome_iff_ne_none.2 u.2.2)
+    { toFun := fun u ↦ Option.get u.val (Option.isSome_iff_ne_none.2 u.property.2)
       invFun := fun u ↦ ⟨some u, Finset.mem_univ _, by simp⟩
       left_inv := fun u ↦ by
-        cases h : u.1 with
-        | none => exact (u.2.2 h).elim
+        cases h : u.val with
+        | none => exact (u.property.2 h).elim
         | some _ => exact Subtype.ext (by simp [h])
       right_inv := fun _ ↦ rfl }
   let eAB : A ⊕ B ≃ V :=
@@ -1332,19 +1343,19 @@ private lemma colorable_lineGraph_of_card_edgeFinset_eq_two_mul_sq {V : Type*} [
   have h_eu_eq (i : Fin b) (u : {v : Option A // v ∈ L.verts ∧ v ≠ none}) :
       F.edgeMult (Sum.inr i) (Sum.inl u) = 1 := by
     have happrox := hF_eu i u
-    cases hu : u.1 with
-    | none => exact (u.2.2 hu).elim
+    cases hu : u.val with
+    | none => exact (u.property.2 hu).elim
     | some uA =>
-      have heq : L.edgeMult none u.1 = b := by
+      have heq : L.edgeMult none u.val = b := by
         rw [hu, plantholtQuotGraph_edgeMult_none_some]; convert hS_vert uA
       rw [heq] at happrox; exact nat_eq_one_of_approxEq_div_self hb_pos happrox
   refine colorable_lineGraph_of_detachment F colL eWV ?_ hF_deg_le
   intro x y hxy; rcases x with u | i <;> rcases y with v | j
   · rw [hF_det.edgeMult_inl_inl (Finset.mem_univ none) u v]
-    cases hu : u.1 with
-    | none => exact (u.2.2 hu).elim
-    | some uA => cases hv : v.1 with
-      | none => exact (v.2.2 hv).elim
+    cases hu : u.val with
+    | none => exact (u.property.2 hu).elim
+    | some uA => cases hv : v.val with
+      | none => exact (v.property.2 hv).elim
       | some vA =>
         exact plantholtQuotGraph_edgeMult_some_some G_A S t
           (by simpa [eWV, eW_A, eAB, hu, hv, G_A] using hxy)
@@ -1354,7 +1365,7 @@ private lemma colorable_lineGraph_of_card_edgeFinset_eq_two_mul_sq {V : Type*} [
     have happrox := hF_pair i j hij
     rw [plantholtQuotGraph_loopTwoMult_none, hsum_t] at happrox
     have hb2 : 2 ≤ b := by
-      have := i.2; have := j.2; by_contra hlt; exact hij (Fin.ext (by omega))
+      have := i.isLt; have := j.isLt; by_contra hlt; exact hij (Fin.ext (by omega))
     exact nat_eq_one_of_approxEq_div_self (Nat.choose_pos hb2) happrox
 
 private lemma colorable_lineGraph_of_card_edgeFinset_le_two_mul_sq {V : Type*} [Fintype V]

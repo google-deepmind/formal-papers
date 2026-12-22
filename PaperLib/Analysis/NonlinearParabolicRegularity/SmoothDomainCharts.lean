@@ -16,10 +16,10 @@ import Mathlib.Analysis.Calculus.Deriv.Prod
 This module builds the local chart and defining-function geometry for smooth bounded Euclidean
 domains `Ω ⊆ ℝⁿ` (`n ≥ 2`):
 
-1. **Product-space splitting and adapted rigid frames**: `euclidSplitEquiv` identifies
-   `EuclideanSpace ℝ (Fin n)` isometrically with `WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (n - 1)))`,
-   and `exists_unitNormal_affineIsometryEquiv` aligns any boundary point `x₀` and unit vector `ν`
-   with the origin and `(1, 0)`.
+1. **Product-space splitting and adapted rigid frames**: `euclidSplitEquivOfOneLe` (`n ≥ 1`)
+   and `euclidSplitEquiv` (`n ≥ 2`) identify `EuclideanSpace ℝ (Fin n)` isometrically with
+   `WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (n - 1)))`, and `exists_unitNormal_affineIsometryEquiv`
+   aligns any boundary point `x₀` and unit vector `ν` with the origin and `(1, 0)`.
 2. **Local smooth boundary graphs and Lipschitz-domain bridge**: from `IsSmoothBoundedDomain Ω`,
    the inverse function theorem produces local `C^∞` compactly supported boundary graphs `g` with
    `g 0 = 0`, `Dg 0 = 0`, characterizes `HasInwardUnitNormalAt Ω ν x` as the normalized negative
@@ -75,26 +75,27 @@ private lemma affineIsometryEquiv_contDiff {P Q : Type*}
   exact e.linearIsometryEquiv.toContinuousLinearEquiv.toContinuousLinearMap.contDiff.add
     contDiff_const
 
-/-- Linear isometry equivalence splitting `EuclideanSpace ℝ (Fin n)` (`n ≥ 2`) into its first
+/-- Linear isometry equivalence splitting `EuclideanSpace ℝ (Fin n)` (`1 ≤ n`) into its first
 coordinate `ℝ` and remaining coordinates `EuclideanSpace ℝ (Fin (n - 1))`. -/
-def euclidSplitEquiv (hn : 2 ≤ n) :
+@[expose]
+def euclidSplitEquivOfOneLe (hn : 1 ≤ n) :
     EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (n - 1))) :=
   LinearIsometryEquiv.ofBounds
     { toFun := fun x ↦ WithLp.toLp 2
-        (x ⟨0, by omega⟩, WithLp.toLp 2 fun i : Fin (n - 1) ↦ x ⟨i.1 + 1, by omega⟩)
+        (x ⟨0, hn⟩, WithLp.toLp 2 fun i : Fin (n - 1) ↦ x ⟨i.val + 1, by omega⟩)
       invFun := fun z ↦ WithLp.toLp 2 fun i : Fin n ↦
-        if hi : i.1 = 0 then (WithLp.ofLp z).1
-        else (WithLp.ofLp z).2 ⟨i.1 - 1, by omega⟩
+        if hi : i.val = 0 then (WithLp.ofLp z).1
+        else (WithLp.ofLp z).2 ⟨i.val - 1, by omega⟩
       map_add' := fun _ _ ↦ WithLp.ofLp_injective 2 (Prod.ext rfl (by ext i; rfl))
       map_smul' := fun _ _ ↦ WithLp.ofLp_injective 2 (Prod.ext rfl (by ext i; rfl))
       left_inv := fun x ↦ by
         ext i
-        by_cases hi : i.1 = 0
-        · have hi0 : i = ⟨0, by omega⟩ := Fin.ext hi
+        by_cases hi : i.val = 0
+        · have hi0 : i = ⟨0, hn⟩ := Fin.ext hi
           simp only [hi, ↓reduceDIte]
           exact congrArg (fun j ↦ x j) hi0.symm
         · simp only [hi, ↓reduceDIte]
-          have hidx : (⟨i.1 - 1 + 1, by omega⟩ : Fin n) = i :=
+          have hidx : (⟨i.val - 1 + 1, by omega⟩ : Fin n) = i :=
             Fin.ext (Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.mpr hi))
           exact congrArg (fun j ↦ x j) hidx
       right_inv := fun z ↦ by
@@ -116,23 +117,63 @@ def euclidSplitEquiv (hn : 2 ≤ n) :
       rcases z with ⟨⟨s, y⟩⟩
       obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
       have hsum := Fin.sum_univ_succ (f := fun i : Fin (m + 1) ↦
-        ‖(if hi : i.1 = 0 then s else y ⟨i.1 - 1, by omega⟩)‖ ^ 2)
+        ‖(if hi : i.val = 0 then s else y ⟨i.val - 1, by omega⟩)‖ ^ 2)
       simp only [Fin.val_zero, ↓reduceDIte, Fin.val_succ, Nat.add_eq_zero_iff, one_ne_zero,
         and_false, Nat.add_sub_cancel, Fin.eta, Real.norm_eq_abs, sq_abs] at hsum
       simp only [Real.norm_eq_abs, sq_abs]
-      change ∑ i : Fin (m + 1), (if hi : i.1 = 0 then s else y ⟨i.1 - 1, by omega⟩) ^ 2 ≤
+      change ∑ i : Fin (m + 1), (if hi : i.val = 0 then s else y ⟨i.val - 1, by omega⟩) ^ 2 ≤
         s ^ 2 + ∑ i : Fin m, y i ^ 2
       linarith [hsum])
 
+theorem euclidSplitEquivOfOneLe_apply (hn : 1 ≤ n) (x : EuclideanSpace ℝ (Fin n)) :
+    euclidSplitEquivOfOneLe hn x =
+      WithLp.toLp 2 (x ⟨0, hn⟩, WithLp.toLp 2 fun i : Fin (n - 1) ↦ x ⟨i.val + 1, by omega⟩) :=
+  rfl
+
+theorem euclidSplitEquivOfOneLe_symm_apply (hn : 1 ≤ n)
+    (p : WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (n - 1)))) (j : Fin n) :
+    (euclidSplitEquivOfOneLe hn).symm p j =
+      if hj : j.val = 0 then p.fst else p.snd ⟨j.val - 1, by omega⟩ :=
+  rfl
+
+@[simp]
+theorem euclidSplitEquivOfOneLe_fst (hn : 1 ≤ n) (x : EuclideanSpace ℝ (Fin n)) :
+    (euclidSplitEquivOfOneLe hn x).fst = x ⟨0, hn⟩ :=
+  rfl
+
+@[simp]
+theorem euclidSplitEquivOfOneLe_snd (hn : 1 ≤ n) (x : EuclideanSpace ℝ (Fin n))
+    (i : Fin (n - 1)) :
+    (euclidSplitEquivOfOneLe hn x).snd i = x ⟨i.val + 1, by omega⟩ :=
+  rfl
+
+@[simp]
+theorem euclidSplitEquivOfOneLe_symm_zero (hn : 1 ≤ n)
+    (p : WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (n - 1)))) :
+    (euclidSplitEquivOfOneLe hn).symm p ⟨0, hn⟩ = p.fst := by
+  rw [← euclidSplitEquivOfOneLe_fst hn ((euclidSplitEquivOfOneLe hn).symm p),
+    LinearIsometryEquiv.apply_symm_apply]
+
+theorem euclidSplitEquivOfOneLe_measurePreserving (hn : 1 ≤ n) :
+    MeasurePreserving (euclidSplitEquivOfOneLe hn) volume volume :=
+  (euclidSplitEquivOfOneLe hn).measurePreserving
+
+/-- Linear isometry equivalence splitting `EuclideanSpace ℝ (Fin n)` (`n ≥ 2`) into its first
+coordinate `ℝ` and remaining coordinates `EuclideanSpace ℝ (Fin (n - 1))`. -/
+@[expose]
+def euclidSplitEquiv (hn : 2 ≤ n) :
+    EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (n - 1))) :=
+  euclidSplitEquivOfOneLe (by omega)
+
 @[simp]
 theorem euclidSplitEquiv_fst (hn : 2 ≤ n) (x : EuclideanSpace ℝ (Fin n)) :
-    (euclidSplitEquiv hn x).fst = x ⟨0, by omega⟩ := by
-  rw [euclidSplitEquiv]; rfl
+    (euclidSplitEquiv hn x).fst = x ⟨0, by omega⟩ :=
+  euclidSplitEquivOfOneLe_fst (by omega) x
 
 @[simp]
 theorem euclidSplitEquiv_snd (hn : 2 ≤ n) (x : EuclideanSpace ℝ (Fin n)) (i : Fin (n - 1)) :
-    (euclidSplitEquiv hn x).snd i = x ⟨i.1 + 1, by omega⟩ := by
-  rw [euclidSplitEquiv]; rfl
+    (euclidSplitEquiv hn x).snd i = x ⟨i.val + 1, by omega⟩ :=
+  euclidSplitEquivOfOneLe_snd (by omega) x i
 
 theorem euclidSplitEquiv_measurePreserving (hn : 2 ≤ n) :
     MeasurePreserving (euclidSplitEquiv hn) volume volume :=
@@ -370,17 +411,17 @@ theorem exists_smoothGraphChart_of_definingFunction (hn : 2 ≤ n)
         ((d⁻¹ • (WithLp.fstL 2 ℝ ℝ E - Dψy.comp (WithLp.sndL 2 ℝ ℝ E))).prod
           (WithLp.sndL 2 ℝ ℝ E))
     let DF_equiv : WithLp 2 (ℝ × E) ≃L[ℝ] WithLp 2 (ℝ × E) :=
-      ContinuousLinearEquiv.equivOfInverse DF_fwd DF_inv
-        (fun v ↦ WithLp.ofLp_injective 2 (Prod.ext (by
-          change d⁻¹ * (Dψ v - Dψy (WithLp.ofLp v).2) = (WithLp.ofLp v).1
-          rw [hDψ_eq v]
-          field_simp [hd_pos.ne']
-          ring) (by
-          simp [DF_fwd, DF_inv])))
-        (fun v ↦ WithLp.ofLp_injective 2 (Prod.ext (by
+      ContinuousLinearEquiv.ofContinuousLinearMap DF_fwd DF_inv
+        (ContinuousLinearMap.ext fun v ↦ WithLp.ofLp_injective 2 (Prod.ext (by
           change Dψ (WithLp.toLp 2 (d⁻¹ * ((WithLp.ofLp v).1 - Dψy (WithLp.ofLp v).2),
             (WithLp.ofLp v).2)) = (WithLp.ofLp v).1
           rw [hDψ_eq]
+          field_simp [hd_pos.ne']
+          ring) (by
+          simp [DF_fwd, DF_inv])))
+        (ContinuousLinearMap.ext fun v ↦ WithLp.ofLp_injective 2 (Prod.ext (by
+          change d⁻¹ * (Dψ v - Dψy (WithLp.ofLp v).2) = (WithLp.ofLp v).1
+          rw [hDψ_eq v]
           field_simp [hd_pos.ne']
           ring) (by
           simp [DF_fwd, DF_inv])))
@@ -1031,21 +1072,21 @@ theorem exists_globalSmoothDefiningFunction (hn : 2 ≤ n)
   have hfr_cpt : IsCompact (frontier Ω) := hΩ.isCompact_closure.of_isClosed_subset isClosed_frontier
     frontier_subset_closure
   choose W ψ hW_open hxW hψ_cd hψ_pos hψ_zero hψ_neg hψ_grad using hloc
-  have hcover : frontier Ω ⊆ ⋃ x : frontier Ω, W x.1 x.2 := fun x hx ↦
+  have hcover : frontier Ω ⊆ ⋃ x : frontier Ω, W x.val x.property := fun x hx ↦
     mem_iUnion.mpr ⟨⟨x, hx⟩, hxW x hx⟩
-  obtain ⟨t, ht⟩ := hfr_cpt.elim_finite_subcover (fun x : frontier Ω ↦ W x.1 x.2)
-    (fun x ↦ hW_open x.1 x.2) hcover
+  obtain ⟨t, ht⟩ := hfr_cpt.elim_finite_subcover (fun x : frontier Ω ↦ W x.val x.property)
+    (fun x ↦ hW_open x.val x.property) hcover
   -- Open cover of `univ`: `none` = `Ω`, `some none` = `(closure Ω)ᶜ`, `some (some i)` = `W i`.
   let ι := Option (Option t)
   let U : ι → Set (EuclideanSpace ℝ (Fin n)) := fun
     | none => Ω
     | some none => (closure Ω)ᶜ
-    | some (some i) => W i.1.1 i.1.2
+    | some (some i) => W i.val.val i.val.property
   have hU_open : ∀ i : ι, IsOpen (U i) := by
     rintro (_ | _ | i)
     · exact hΩ.isOpen
     · exact isClosed_closure.isOpen_compl
-    · exact hW_open i.1.1 i.1.2
+    · exact hW_open i.val.val i.val.property
   have hU_cover : (univ : Set (EuclideanSpace ℝ (Fin n))) ⊆ ⋃ i : ι, U i := by
     intro x _
     by_cases hxΩ : x ∈ Ω
@@ -1060,12 +1101,12 @@ theorem exists_globalSmoothDefiningFunction (hn : 2 ≤ n)
   let f : ι → EuclideanSpace ℝ (Fin n) → ℝ := fun
     | none => fun _ ↦ 1
     | some none => fun _ ↦ -1
-    | some (some i) => ψ i.1.1 i.1.2
+    | some (some i) => ψ i.val.val i.val.property
   have hf_cd : ∀ i : ι, ContDiff ℝ ∞ (f i) := by
     rintro (_ | _ | i)
     · exact contDiff_const
     · exact contDiff_const
-    · exact hψ_cd i.1.1 i.1.2
+    · exact hψ_cd i.val.val i.val.property
   let ρ : EuclideanSpace ℝ (Fin n) → ℝ := fun x ↦ ∑ i : ι, χ i x * f i x
   have hρ_cd : ContDiff ℝ ∞ ρ :=
     ContDiff.sum fun i _ ↦ (χ i).contMDiff.contDiff.mul (hf_cd i)
@@ -1084,7 +1125,7 @@ theorem exists_globalSmoothDefiningFunction (hn : 2 ≤ n)
         rcases i with _ | _ | i
         · exact mul_nonneg (χ.nonneg _ x) zero_le_one
         · exact (hxU (subset_closure hxΩ)).elim
-        · exact mul_nonneg (χ.nonneg _ x) (hψ_pos i.1.1 i.1.2 x hxU hxΩ).le
+        · exact mul_nonneg (χ.nonneg _ x) (hψ_pos i.val.val i.val.property x hxU hxΩ).le
     have hpos_ex : ∃ i : ι, 0 < χ i x * f i x := by
       have hne : ∃ i : ι, χ i x ≠ 0 := by
         by_contra hall
@@ -1098,7 +1139,7 @@ theorem exists_globalSmoothDefiningFunction (hn : 2 ≤ n)
       rcases i with _ | _ | i
       · exact zero_lt_one
       · exact (hxU (subset_closure hxΩ)).elim
-      · exact hψ_pos i.1.1 i.1.2 x hxU hxΩ
+      · exact hψ_pos i.val.val i.val.property x hxU hxΩ
     obtain ⟨i₀, hi₀⟩ := hpos_ex
     exact Finset.sum_pos' (fun i _ ↦ hnonneg i) ⟨i₀, Finset.mem_univ i₀, hi₀⟩
   · -- `ρ = 0` on `frontier Ω`.
@@ -1110,7 +1151,7 @@ theorem exists_globalSmoothDefiningFunction (hn : 2 ≤ n)
       rcases i with _ | _ | i
       · exact (hxfr.2 (hΩ.isOpen.interior_eq.symm ▸ hxU)).elim
       · exact (hxU hxfr.1).elim
-      · simp [f, hψ_zero i.1.1 i.1.2 x hxU hxfr]
+      · simp [f, hψ_zero i.val.val i.val.property x hxU hxfr]
   · -- `ρ < 0` on `(closure Ω)ᶜ`.
     intro x hxout
     have hnonpos : ∀ i : ι, χ i x * f i x ≤ 0 := by
@@ -1121,7 +1162,8 @@ theorem exists_globalSmoothDefiningFunction (hn : 2 ≤ n)
         rcases i with _ | _ | i
         · exact (hxout (subset_closure hxU)).elim
         · exact mul_nonpos_of_nonneg_of_nonpos (χ.nonneg _ x) (by norm_num)
-        · exact mul_nonpos_of_nonneg_of_nonpos (χ.nonneg _ x) (hψ_neg i.1.1 i.1.2 x hxU hxout).le
+        · exact mul_nonpos_of_nonneg_of_nonpos (χ.nonneg _ x)
+            (hψ_neg i.val.val i.val.property x hxU hxout).le
     have hneg_ex : ∃ i : ι, χ i x * f i x < 0 := by
       have hne : ∃ i : ι, χ i x ≠ 0 := by
         by_contra hall; push Not at hall
@@ -1133,7 +1175,7 @@ theorem exists_globalSmoothDefiningFunction (hn : 2 ≤ n)
       rcases i with _ | _ | i
       · exact (hxout (subset_closure hxU)).elim
       · norm_num
-      · exact hψ_neg i.1.1 i.1.2 x hxU hxout
+      · exact hψ_neg i.val.val i.val.property x hxU hxout
     obtain ⟨i₀, hi₀⟩ := hneg_ex
     have hpos_sum : 0 < ∑ i : ι, -(χ i x * f i x) :=
       Finset.sum_pos' (fun i _ ↦ neg_nonneg.mpr (hnonpos i))
@@ -1143,8 +1185,8 @@ theorem exists_globalSmoothDefiningFunction (hn : 2 ≤ n)
   · -- On `frontier Ω`, `∇ρ x` is the unique inward unit normal.
     intro x hxfr
     obtain ⟨i₀, hi₀t, hxWi₀⟩ := mem_iUnion₂.mp (ht hxfr)
-    obtain ⟨hν₀_norm, hν₀_iff⟩ := hψ_grad i₀.1 i₀.2 x hxWi₀ hxfr
-    set ν₀ : EuclideanSpace ℝ (Fin n) := gradient (ψ i₀.1 i₀.2) x
+    obtain ⟨hν₀_norm, hν₀_iff⟩ := hψ_grad i₀.val i₀.property x hxWi₀ hxfr
+    set ν₀ : EuclideanSpace ℝ (Fin n) := gradient (ψ i₀.val i₀.property) x
     have hν₀_inw : HasInwardUnitNormalAt Ω ν₀ x := (hν₀_iff ν₀).mpr rfl
     -- Compute `fderiv ℝ ρ x` term-by-term: at `x ∈ frontier Ω`, `χ none` and `χ (some none)`
     -- vanish on a neighborhood of `x`, and for `some (some i)` with `x ∈ tsupport (χ i)`,
@@ -1157,9 +1199,9 @@ theorem exists_globalSmoothDefiningFunction (hn : 2 ≤ n)
         rcases i with _ | _ | i
         · exact (hxfr.2 (hΩ.isOpen.interior_eq.symm ▸ hxU)).elim
         · exact (hxU hxfr.1).elim
-        · have hf0 : f (some (some i)) x = 0 := hψ_zero i.1.1 i.1.2 x hxU hxfr
+        · have hf0 : f (some (some i)) x = 0 := hψ_zero i.val.val i.val.property x hxU hxfr
           have hgrad_eq : gradient (f (some (some i))) x = ν₀ :=
-            ((hψ_grad i.1.1 i.1.2 x hxU hxfr).2 ν₀).mp hν₀_inw |>.symm
+            ((hψ_grad i.val.val i.val.property x hxU hxfr).2 ν₀).mp hν₀_inw |>.symm
           have h1 := ((χ (some (some i))).contMDiff.contDiff.differentiable (by simp) x).hasFDerivAt
           have h2 : HasFDerivAt (f (some (some i))) (InnerProductSpace.toDual ℝ _ ν₀) x := by
             rw [← hgrad_eq]

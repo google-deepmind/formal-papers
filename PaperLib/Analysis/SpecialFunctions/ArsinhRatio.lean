@@ -50,6 +50,12 @@ Sinc approximation and double-exponential quadrature rules.
   equivalence `arsinh x ~ log (2 * x)` as `x → ∞`.
 * `Real.one_lt_arsinhRatio_one`, `Real.neg_one_lt_iterArsinhRatioSub_one`,
   `Real.sinh_neg_one_lt_neg_one_mul_sinh`: non-tautology and sign-hypothesis sharpness witnesses.
+
+## References
+
+* Tomoaki Okayama, Shota Ogawa, *Improvement of selection formulas of mesh size and truncation
+  numbers for the DE-Sinc approximation and its theoretical error bound*, arXiv:2303.08334
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -161,7 +167,7 @@ private lemma self_sub_tanh_le_cube_div_three {t : ℝ} (ht : 0 ≤ t) : t - tan
     rw [show x ^ 2 - (1 - 1 / cosh x ^ 2) = (x - tanh x) * (x + tanh x) by
       linarith [one_sub_tanh_sq x]]
     exact mul_nonneg (sub_nonneg.mpr (tanh_lt_self_of_pos hx).le)
-      (add_nonneg hx.le (tanh_nonneg hx.le))
+      (add_nonneg hx.le (tanh_nonneg_iff.mpr hx.le))
   have hle := monotoneOn_of_hasDerivWithinAt_nonneg (convex_Ici 0) hcont hderiv hnonneg
     (Set.mem_Ici.mpr le_rfl) ht ht
   dsimp [f] at hle; linarith [tanh_zero]

@@ -9,7 +9,7 @@ public import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
 
 import PaperLib.Analysis.ODE.Caratheodory
 import PaperLib.Analysis.ODE.NagumoViability
-import Mathlib.Analysis.Calculus.Monotone
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.InnerProductSpace.Projection.Minimal
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus

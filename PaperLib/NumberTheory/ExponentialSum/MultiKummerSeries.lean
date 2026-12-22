@@ -8,6 +8,7 @@ import PaperLib.NumberTheory.ExponentialSum.KummerCount
 import PaperLib.NumberTheory.MulChar.Orthogonality
 import Mathlib.RingTheory.Trace.Basic
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.Unramified
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Kummer
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Radical
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Tower
@@ -59,6 +60,11 @@ products of shifted multiplicative characters over $\mathbb{Z}/p\mathbb{Z}$:
   multi-character Kummer cover predicate, and finite-place trace-sum identity.
 - `ZMod.nonvacuity_multiKummer_mod_five`: concrete witness at $p = 5$ with $A = \{0, 1\}$ and
   distinct nontrivial characters of orders $4$ and $2$.
+
+## References
+
+* Arne Winterhof, Zibi Xiao, *Binary Sequences Derived from Differences of Consecutive Primitive
+  Roots*, arXiv:2105.08003 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -463,7 +469,7 @@ theorem multiMixedLSeries_eq_seqZeta (ψ : ZMod p → MulChar (ZMod p) ℂ)
 private noncomputable def evalLowEquiv (S : Finset (ZMod p)) :
     (Fin S.card → ZMod p) ≃ (S → ZMod p) := by
   let f : (Fin S.card → ZMod p) → (S → ZMod p) :=
-    fun c a ↦ (∑ i : Fin S.card, C (c i) * X ^ (i : ℕ)).eval a.1
+    fun c a ↦ (∑ i : Fin S.card, C (c i) * X ^ (i : ℕ)).eval a.val
   have hinj : Function.Injective f := fun c₁ c₂ h ↦ by
     set P : (ZMod p)[X] := ∑ i : Fin S.card, C (c₁ i - c₂ i) * X ^ (i : ℕ)
     have hPsub : P = (∑ i : Fin S.card, C (c₁ i) * X ^ (i : ℕ)) -
@@ -476,11 +482,11 @@ private noncomputable def evalLowEquiv (S : Finset (ZMod p)) :
         exact congrFun h ⟨a, ha⟩).trans ((Multiset.toFinset_card_le _).trans (card_roots' P))
       have hhi : ∀ k, S.card ≤ k → P.coeff k = 0 := fun k hk ↦ by
         simp only [P, finsetSum_coeff, coeff_C_mul_X_pow]
-        exact sum_eq_zero fun j _ ↦ by simp [show k ≠ j.1 by omega]
+        exact sum_eq_zero fun j _ ↦ by simp [show k ≠ j.val by omega]
       exact leadingCoeff_ne_zero.mpr hne (hhi P.natDegree hle)
-    ext i; have hi := congrArg (fun g : (ZMod p)[X] ↦ g.coeff i.1) hP0
+    ext i; have hi := congrArg (fun g : (ZMod p)[X] ↦ g.coeff i.val) hP0
     simp only [P, finsetSum_coeff, coeff_C_mul_X_pow, coeff_zero] at hi
-    rw [sum_eq_single i (fun j _ hj ↦ by simp [show i.1 ≠ j.1 from fun e ↦ hj (Fin.ext e.symm)])
+    rw [sum_eq_single i (fun j _ hj ↦ by simp [show i.val ≠ j.val from fun e ↦ hj (Fin.ext e.symm)])
       (fun hm ↦ absurd (mem_univ _) hm)] at hi; simpa [sub_eq_zero] using hi
   exact Equiv.ofBijective f ((Fintype.bijective_iff_injective_and_card f).mpr ⟨hinj, by simp⟩)
 
@@ -499,12 +505,12 @@ theorem coeff_multiMixedLSeries_eq_zero {ψ : ZMod p → MulChar (ZMod p) ℂ}
     simp only [mkM, coeff_add, coeff_X_pow, finsetSum_coeff, coeff_C_mul_X_pow]
     rcases lt_trichotomy k n with hlt | rfl | hgt
     · simp only [hlt, ↓reduceDIte, hlt.ne, ↓reduceIte, zero_add]
-      rw [sum_eq_single ⟨k, hlt⟩ (fun j _ hj ↦ by simp [show k ≠ j.1 from fun e ↦
+      rw [sum_eq_single ⟨k, hlt⟩ (fun j _ hj ↦ by simp [show k ≠ j.val from fun e ↦
         hj (Fin.ext e.symm)]) (fun h ↦ absurd (mem_univ _) h)]; simp
     · simp only [lt_irrefl, ↓reduceDIte, ↓reduceIte]
       rw [sum_eq_zero fun j _ ↦ by simp [j.isLt.ne'], add_zero]
     · simp only [not_lt.mpr hgt.le, ↓reduceDIte, hgt.ne', ↓reduceIte, zero_add]
-      exact sum_eq_zero fun j _ ↦ by simp [show k ≠ j.1 by omega]
+      exact sum_eq_zero fun j _ ↦ by simp [show k ≠ j.val by omega]
   have hmkM_deg : ∀ c, (mkM c).natDegree = n := fun c ↦
     le_antisymm (natDegree_le_iff_coeff_eq_zero.mpr fun k hk ↦ by
       rw [hmkM_coeff_all]; simp [not_lt.mpr hk.le, hk.ne'])
@@ -515,23 +521,24 @@ theorem coeff_multiMixedLSeries_eq_zero {ψ : ZMod p → MulChar (ZMod p) ℂ}
     sum_image (fun _ _ _ _ h ↦ hmkM_inj h)]
   set r := S.card
   let splitEquiv : (Fin r → ZMod p) × (Fin (n - r) → ZMod p) ≃ (Fin n → ZMod p) :=
-    { toFun := fun ⟨c₁, c₂⟩ i ↦ if hi : i.1 < r then c₁ ⟨i.1, hi⟩ else c₂ ⟨i.1 - r, by omega⟩
-      invFun := fun c ↦ (fun i ↦ c ⟨i.1, by omega⟩, fun j ↦ c ⟨r + j.1, by omega⟩)
+    { toFun := fun ⟨c₁, c₂⟩ i ↦ if hi : i.val < r then c₁ ⟨i.val, hi⟩ else c₂ ⟨i.val - r, by omega⟩
+      invFun := fun c ↦ (fun i ↦ c ⟨i.val, by omega⟩, fun j ↦ c ⟨r + j.val, by omega⟩)
       left_inv := fun ⟨_, _⟩ ↦ Prod.ext (funext fun i ↦ by simp [i.isLt])
-        (funext fun j ↦ by simp [show ¬ r + j.1 < r by omega])
+        (funext fun j ↦ by simp [show ¬ r + j.val < r by omega])
       right_inv := fun c ↦ funext fun i ↦ by
         dsimp only; split_ifs with hi
         · rfl
-        · exact congrArg c (Fin.ext (by change r + (i.1 - r) = i.1; omega)) }
+        · exact congrArg c (Fin.ext (by change r + (i.val - r) = i.val; omega)) }
   rw [← Equiv.sum_comp splitEquiv, Fintype.sum_prod_type_right]; refine sum_eq_zero fun c₂ _ ↦ ?_
-  set polyHi : (ZMod p)[X] := X ^ n + ∑ j : Fin (n - r), C (c₂ j) * X ^ (r + j.1)
+  set polyHi : (ZMod p)[X] := X ^ n + ∑ j : Fin (n - r), C (c₂ j) * X ^ (r + j.val)
   have hdecomp : ∀ c₁, mkM (splitEquiv (c₁, c₂)) =
       polyHi + ∑ i : Fin r, C (c₁ i) * X ^ (i : ℕ) := fun c₁ ↦ by
     have hsplit : ∑ i : Fin n, C (splitEquiv (c₁, c₂) i) * X ^ (i : ℕ) =
-        (∑ i : Fin r, C (c₁ i) * X ^ (i : ℕ)) + ∑ j : Fin (n - r), C (c₂ j) * X ^ (r + j.1) := by
+        (∑ i : Fin r, C (c₁ i) * X ^ (i : ℕ)) + ∑ j : Fin (n - r), C (c₂ j) * X ^ (r + j.val) := by
       rw [← Equiv.sum_comp (finCongr (Nat.add_sub_of_le hrle)), Fin.sum_univ_add]; congr 1
       · exact sum_congr rfl fun i _ ↦ by simp [splitEquiv, Fin.castAdd, i.isLt]
-      · exact sum_congr rfl fun j _ ↦ by simp [splitEquiv, Fin.natAdd, show ¬ r + j.1 < r by omega]
+      · exact sum_congr rfl fun j _ ↦ by simp [splitEquiv, Fin.natAdd, show ¬ r +
+          j.val < r by omega]
     rw [show mkM (splitEquiv (c₁, c₂)) =
       X ^ n + ∑ i : Fin n, C (splitEquiv (c₁, c₂) i) * X ^ (i : ℕ) from rfl, hsplit]
     simp only [polyHi]; ring
@@ -545,23 +552,23 @@ theorem coeff_multiMixedLSeries_eq_zero {ψ : ZMod p → MulChar (ZMod p) ℂ}
   obtain ⟨t, ht⟩ := hadd_const
   have hfac : ∑ c₁, multiMixedWeight ψ S b (mkM (splitEquiv (c₁, c₂))) =
       (∏ a ∈ S, (ψ a) ((-1 : ZMod p) ^ n)) * t *
-        ∑ c₁, ∏ a : S, (ψ a.1) (polyHi.eval a.1 + evalLowEquiv S c₁ a) := by
+        ∑ c₁, ∏ a : S, (ψ a.val) (polyHi.eval a.val + evalLowEquiv S c₁ a) := by
     rw [mul_sum]; refine sum_congr rfl fun c₁ _ ↦ ?_
     rw [multiMixedWeight_def, hmkM_deg, ht c₁,
       show (∏ a ∈ S, (ψ a) ((-1 : ZMod p) ^ n * (mkM (splitEquiv (c₁, c₂))).eval a)) =
         (∏ a ∈ S, (ψ a) ((-1 : ZMod p) ^ n)) *
-          ∏ a : S, (ψ a.1) (polyHi.eval a.1 + evalLowEquiv S c₁ a) by
+          ∏ a : S, (ψ a.val) (polyHi.eval a.val + evalLowEquiv S c₁ a) by
         rw [← prod_coe_sort S (fun a ↦ (ψ a) _),
           ← prod_coe_sort S (fun a ↦ (ψ a) ((-1 : ZMod p) ^ n)), ← prod_mul_distrib]
         refine prod_congr rfl fun a _ ↦ ?_
         rw [← map_mul]; congr 1; rw [hdecomp c₁, eval_add]; rfl]
     ring
-  have hshift : ∑ v : S → ZMod p, (∏ a : S, (ψ a.1) (polyHi.eval a.1 + v a)) =
-      ∑ v : S → ZMod p, (∏ a : S, (ψ a.1) (v a)) :=
-    Equiv.sum_comp (Equiv.addLeft fun a : S ↦ polyHi.eval a.1)
-      (fun v ↦ ∏ a : S, (ψ a.1) (v a))
+  have hshift : ∑ v : S → ZMod p, (∏ a : S, (ψ a.val) (polyHi.eval a.val + v a)) =
+      ∑ v : S → ZMod p, (∏ a : S, (ψ a.val) (v a)) :=
+    Equiv.sum_comp (Equiv.addLeft fun a : S ↦ polyHi.eval a.val)
+      (fun v ↦ ∏ a : S, (ψ a.val) (v a))
   rw [hfac, Equiv.sum_comp (evalLowEquiv S)
-    (fun v : S → ZMod p ↦ ∏ a : S, (ψ a.1) (polyHi.eval a.1 + v a)), hshift]
+    (fun v : S → ZMod p ↦ ∏ a : S, (ψ a.val) (polyHi.eval a.val + v a)), hshift]
   simp_rw [← Fintype.prod_sum]; obtain ⟨a₀, ha₀⟩ := hS
   rw [prod_eq_zero (mem_univ (⟨a₀, ha₀⟩ : S)) (MulChar.sum_eq_zero_of_ne_one (hψ a₀ ha₀)),
     mul_zero]
@@ -582,8 +589,8 @@ theorem coeff_multiMixedLPoly (ψ : ZMod p → MulChar (ZMod p) ℂ)
     (S : Finset (ZMod p)) (b : ZMod p) (degBound k : ℕ) :
     (multiMixedLPoly ψ S b degBound).coeff k =
       if k ≤ degBound then PowerSeries.coeff k (multiMixedLSeries ψ S b) else 0 := by
-  simp only [multiMixedLPoly_def, finsetSum_coeff, coeff_monomial, Finsupp.single_apply,
-    sum_ite_eq', mem_range, Nat.lt_succ_iff]
+  simp only [multiMixedLPoly_def, finsetSum_coeff, coeff_monomial_apply, sum_ite_eq, mem_range,
+    Nat.lt_succ_iff]
 
 /-- Degree bound `(multiMixedLPoly ψ S b degBound).natDegree ≤ degBound`. -/
 theorem natDegree_multiMixedLPoly_le (ψ : ZMod p → MulChar (ZMod p) ℂ)
@@ -873,10 +880,12 @@ private lemma unramified_fibre_sum_eq {F L : Type*} [Field F] [Field L]
           hsep.squarefree),
       Multiset.map_id', UniqueFactorizationMonoid.prod_normalizedFactors_eq hmonP.ne_zero,
       hmonP.normalize_eq_self]
-  have hmon_i : ∀ i : Sfac, (i.1 : P.ResidueField[X]).Monic := fun i ↦
-    ((Polynomial.mem_normalizedFactors_iff hmonP.ne_zero).mp (Multiset.mem_toFinset.mp i.2)).2.1
-  have hirr_i : ∀ i : Sfac, Irreducible (i.1 : P.ResidueField[X]) := fun i ↦
-    ((Polynomial.mem_normalizedFactors_iff hmonP.ne_zero).mp (Multiset.mem_toFinset.mp i.2)).1
+  have hmon_i : ∀ i : Sfac, (i.val : P.ResidueField[X]).Monic := fun i ↦
+    ((Polynomial.mem_normalizedFactors_iff hmonP.ne_zero).mp
+        (Multiset.mem_toFinset.mp i.property)).2.1
+  have hirr_i : ∀ i : Sfac, Irreducible (i.val : P.ResidueField[X]) := fun i ↦
+    ((Polynomial.mem_normalizedFactors_iff hmonP.ne_zero).mp
+        (Multiset.mem_toFinset.mp i.property)).1
   obtain ⟨eF, heF⟩ := Place.exists_equiv_restrict_eq_of_prod_eq_map_residue (k := ZMod p)
     (k' := ZMod p) hF P hz_gen hφ_min (ι := Sfac) (γ := Subtype.val)
     hmon_i hirr_i Subtype.val_injective hprod_fac
@@ -888,11 +897,11 @@ private lemma unramified_fibre_sum_eq {F L : Type*} [Field F] [Field L]
         if Place.relativeDegree (ZMod p) F Q ∣ k then
           (Place.relativeDegree (ZMod p) F Q : ℂ) else 0) =
       ∑ γ ∈ Sfac, if γ.natDegree ∣ k then (γ.natDegree : ℂ) else 0 :=
-    (Finset.sum_bij (fun γ hγ ↦ (eF ⟨γ, hγ⟩).1)
-      (fun γ hγ ↦ (Set.Finite.mem_toFinset _).mpr (eF ⟨γ, hγ⟩).2)
+    (Finset.sum_bij (fun γ hγ ↦ (eF ⟨γ, hγ⟩).val)
+      (fun γ hγ ↦ (Set.Finite.mem_toFinset _).mpr (eF ⟨γ, hγ⟩).property)
       (fun _ _ _ _ h ↦ congrArg Subtype.val (eF.injective (Subtype.ext h)))
-      (fun Q hQ ↦ ⟨(eF.symm ⟨Q, (Set.Finite.mem_toFinset _).mp hQ⟩).1,
-        (eF.symm ⟨Q, (Set.Finite.mem_toFinset _).mp hQ⟩).2, by simp⟩)
+      (fun Q hQ ↦ ⟨(eF.symm ⟨Q, (Set.Finite.mem_toFinset _).mp hQ⟩).val,
+        (eF.symm ⟨Q, (Set.Finite.mem_toFinset _).mp hQ⟩).property, by simp⟩)
       fun γ hγ ↦ by rw [heF ⟨γ, hγ⟩]).symm
   rw [hsum_fib]
   exact ExponentialSum.sum_natDegree_factors_X_pow_sub_C χ hc₀_ne hk
@@ -956,7 +965,7 @@ private lemma multiKummer_fibre_sum_ramified {η : MulChar (ZMod p) ℂ} {A : Fi
     have hle : M ≤ (F⟮z_M⟯).map ι := IntermediateField.adjoin_le_iff.mpr fun x hx ↦ by
       simp only [Set.mem_singleton_iff] at hx; subst hx
       exact ⟨z_M, IntermediateField.mem_adjoin_simple_self F z_M, rfl⟩
-    obtain ⟨u, huM, huw⟩ := hle w.2
+    obtain ⟨u, huM, huw⟩ := hle w.property
     exact (ι.injective huw) ▸ huM
   have hzM_pow : z_M ^ g_a = algebraMap F M v_a :=
     Subtype.ext (hz_pow.trans (IsScalarTower.algebraMap_apply F M K v_a).symm)
@@ -1277,7 +1286,7 @@ theorem multiKummer_finite_place_trace_sum {η : MulChar (ZMod p) ℂ} {A : Fins
   set T_K := (Place.finite_setOf_degree_le hK n).toFinset.filter (· ∉ Sinf)
   let toPoly : Place (ZMod p) K → (ZMod p)[X] := fun Q ↦
     match (Place.ratFuncEquivMonicIrreducible (ZMod p)).symm (Q.restrict (ZMod p) F) with
-    | none => 0 | some q => q.1
+    | none => 0 | some q => q.val
   have htoPoly : ∀ Q : Place (ZMod p) K, Q ∉ Sinf →
       ∃ (q : (ZMod p)[X]) (_ : q.Monic) (hqi : Irreducible q),
         toPoly Q = q ∧ Q.restrict (ZMod p) F = Place.adicOfIrreducible hqi := fun Q hQ ↦ by

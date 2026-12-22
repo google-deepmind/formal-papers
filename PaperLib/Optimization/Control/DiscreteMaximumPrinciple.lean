@@ -70,6 +70,12 @@ General discrete-time optimal control theory over real normed spaces and coordin
 - `Dynamics.twoStepLQ_discreteAdjoint_and_globalMin`,
   `Dynamics.exists_stationary_not_isLocalMin_discreteBolzaCost`,
   `Dynamics.exists_degenerate_terminal_constraint_no_multiplier`.
+
+## References
+
+* Vinith Lakshmanan, Xavier Guichet, Antonio Sciarretta, *Backcasting Policies in Transport
+  Systems as an Optimal Control Problem : An Example with Electric Vehicle Purchase Incentives*,
+  arXiv:2502.02204 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -523,9 +529,10 @@ theorem extendFinControl_def {T : ℕ} (u : Fin T → U) :
 /-- Updating `u : Fin T → U` at `k : Fin T` commutes with `Dynamics.extendFinControl` on `t < T`. -/
 lemma extendFinControl_update_eq_of_lt {T : ℕ} (u : Fin T → U)
     (k : Fin T) (v : U) {t : ℕ} (ht : t < T) :
-    extendFinControl (Function.update u k v) t = Function.update (extendFinControl u) k.1 v t := by
+    extendFinControl (Function.update u k v) t =
+        Function.update (extendFinControl u) k.val v t := by
   rw [extendFinControl_apply_of_lt _ ht]
-  by_cases htk : t = k.1
+  by_cases htk : t = k.val
   · rw [show (⟨t, ht⟩ : Fin T) = k from Fin.ext htk, Function.update_self, htk,
       Function.update_self]
   · have hfin : (⟨t, ht⟩ : Fin T) ≠ k := fun h ↦ htk (congr_arg Fin.val h)
@@ -564,8 +571,8 @@ theorem hasFDerivAt_stateRollout_fin
     {f : ℕ → E → U → E} {x₀ : E} {T : ℕ} {u : Fin T → U}
     {fx : ℕ → E →L[ℝ] E} {fu : ℕ → U →L[ℝ] E}
     (hf : ∀ t : Fin T,
-      HasFDerivAt (fun p : E × U ↦ f t.1 p.1 p.2) ((fx t.1).coprod (fu t.1))
-        (stateRollout f x₀ (extendFinControl u) t.1, u t))
+      HasFDerivAt (fun p : E × U ↦ f t.val p.1 p.2) ((fx t.val).coprod (fu t.val))
+        (stateRollout f x₀ (extendFinControl u) t.val, u t))
     {t : ℕ} (ht : t ≤ T) :
     HasFDerivAt (fun w : Fin T → U ↦ stateRollout f x₀ (extendFinControl w) t)
       (stateRolloutFDeriv fx fu T t) u := by
@@ -583,7 +590,7 @@ theorem hasFDerivAt_stateRollout_fin
       (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin T ↦ U) k).hasFDerivAt
     have hlin : (fx t).comp (stateRolloutFDeriv fx fu T t) +
         (fu t).comp (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin T ↦ U) k) =
-        ((fx k.1).coprod (fu k.1)).comp ((stateRolloutFDeriv fx fu T t).prod
+        ((fx k.val).coprod (fu k.val)).comp ((stateRolloutFDeriv fx fu T t).prod
           (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin T ↦ U) k)) := by ext w; simp [k]
     rw [hlin]; exact (hf k).comp u hpair
 
@@ -592,8 +599,8 @@ theorem hasStrictFDerivAt_stateRollout_fin
     {f : ℕ → E → U → E} {x₀ : E} {T : ℕ} {u : Fin T → U}
     {fx : ℕ → E →L[ℝ] E} {fu : ℕ → U →L[ℝ] E}
     (hf : ∀ t : Fin T,
-      HasStrictFDerivAt (fun p : E × U ↦ f t.1 p.1 p.2) ((fx t.1).coprod (fu t.1))
-        (stateRollout f x₀ (extendFinControl u) t.1, u t))
+      HasStrictFDerivAt (fun p : E × U ↦ f t.val p.1 p.2) ((fx t.val).coprod (fu t.val))
+        (stateRollout f x₀ (extendFinControl u) t.val, u t))
     {t : ℕ} (ht : t ≤ T) :
     HasStrictFDerivAt (fun w : Fin T → U ↦ stateRollout f x₀ (extendFinControl w) t)
       (stateRolloutFDeriv fx fu T t) u := by
@@ -611,7 +618,7 @@ theorem hasStrictFDerivAt_stateRollout_fin
       (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin T ↦ U) k).hasStrictFDerivAt
     have hlin : (fx t).comp (stateRolloutFDeriv fx fu T t) +
         (fu t).comp (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin T ↦ U) k) =
-        ((fx k.1).coprod (fu k.1)).comp ((stateRolloutFDeriv fx fu T t).prod
+        ((fx k.val).coprod (fu k.val)).comp ((stateRolloutFDeriv fx fu T t).prod
           (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin T ↦ U) k)) := by ext w; simp [k]
     rw [hlin]; exact (hf k).comp u hpair
 
@@ -622,46 +629,46 @@ theorem hasFDerivAt_discreteBolzaCost_fin
     {Lx : ℕ → StrongDual ℝ E} {Lu : ℕ → StrongDual ℝ U}
     {fx : ℕ → E →L[ℝ] E} {fu : ℕ → U →L[ℝ] E} {pT : StrongDual ℝ E}
     (hL : ∀ t : Fin T,
-      HasFDerivAt (fun p : E × U ↦ L t.1 p.1 p.2) ((Lx t.1).coprod (Lu t.1))
-        (stateRollout f x₀ (extendFinControl u) t.1, u t))
+      HasFDerivAt (fun p : E × U ↦ L t.val p.1 p.2) ((Lx t.val).coprod (Lu t.val))
+        (stateRollout f x₀ (extendFinControl u) t.val, u t))
     (hf : ∀ t : Fin T,
-      HasFDerivAt (fun p : E × U ↦ f t.1 p.1 p.2) ((fx t.1).coprod (fu t.1))
-        (stateRollout f x₀ (extendFinControl u) t.1, u t))
+      HasFDerivAt (fun p : E × U ↦ f t.val p.1 p.2) ((fx t.val).coprod (fu t.val))
+        (stateRollout f x₀ (extendFinControl u) t.val, u t))
     (hφ : HasFDerivAt φ pT (stateRollout f x₀ (extendFinControl u) T)) :
     HasFDerivAt (fun w : Fin T → U ↦ discreteBolzaCost L φ f x₀ (extendFinControl w) T)
       (∑ k : Fin T,
-        (Lu k.1 + (discreteAdjoint Lx fx pT T (k.1 + 1)).comp (fu k.1)).comp
+        (Lu k.val + (discreteAdjoint Lx fx pT T (k.val + 1)).comp (fu k.val)).comp
           (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin T ↦ U) k)) u := by
   have hx : ∀ t ≤ T,
       HasFDerivAt (fun w : Fin T → U ↦ stateRollout f x₀ (extendFinControl w) t)
         (stateRolloutFDeriv fx fu T t) u := fun t ht ↦ hasFDerivAt_stateRollout_fin hf ht
   have hterm : ∀ k : Fin T,
       HasFDerivAt
-        (fun w : Fin T → U ↦ L k.1 (stateRollout f x₀ (extendFinControl w) k.1) (w k))
-        ((Lx k.1).comp (stateRolloutFDeriv fx fu T k.1) +
-          (Lu k.1).comp (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin T ↦ U) k)) u := by
+        (fun w : Fin T → U ↦ L k.val (stateRollout f x₀ (extendFinControl w) k.val) (w k))
+        ((Lx k.val).comp (stateRolloutFDeriv fx fu T k.val) +
+          (Lu k.val).comp (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin T ↦ U) k)) u := by
     intro k
-    have hpair := (hx k.1 k.2.le).prodMk
+    have hpair := (hx k.val k.isLt.le).prodMk
       (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin T ↦ U) k).hasFDerivAt
-    have hlin : (Lx k.1).comp (stateRolloutFDeriv fx fu T k.1) +
-        (Lu k.1).comp (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin T ↦ U) k) =
-        ((Lx k.1).coprod (Lu k.1)).comp ((stateRolloutFDeriv fx fu T k.1).prod
+    have hlin : (Lx k.val).comp (stateRolloutFDeriv fx fu T k.val) +
+        (Lu k.val).comp (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin T ↦ U) k) =
+        ((Lx k.val).coprod (Lu k.val)).comp ((stateRolloutFDeriv fx fu T k.val).prod
           (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin T ↦ U) k)) := by ext w; simp
     rw [hlin]; exact (hL k).comp u hpair
   have hsum_fin := HasFDerivAt.fun_sum (u := (Finset.univ : Finset (Fin T))) fun k _ ↦ hterm k
   have hBolza_eq : (fun w : Fin T → U ↦ discreteBolzaCost L φ f x₀ (extendFinControl w) T) =
       fun w : Fin T → U ↦
-        (∑ k : Fin T, L k.1 (stateRollout f x₀ (extendFinControl w) k.1) (w k)) +
+        (∑ k : Fin T, L k.val (stateRollout f x₀ (extendFinControl w) k.val) (w k)) +
           φ (stateRollout f x₀ (extendFinControl w) T) := funext fun w ↦ by
     rw [discreteBolzaCost_apply]; congr 1; rw [← Fin.sum_univ_eq_sum_range]
-    exact Finset.sum_congr rfl fun k _ ↦ by rw [extendFinControl_apply_of_lt _ k.2]
+    exact Finset.sum_congr rfl fun k _ ↦ by rw [extendFinControl_apply_of_lt _ k.isLt]
   rw [hBolza_eq]
   have hD_eq : ∑ k : Fin T,
-      (Lu k.1 + (discreteAdjoint Lx fx pT T (k.1 + 1)).comp (fu k.1)).comp
+      (Lu k.val + (discreteAdjoint Lx fx pT T (k.val + 1)).comp (fu k.val)).comp
         (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin T ↦ U) k) =
       (∑ k : Fin T,
-        ((Lx k.1).comp (stateRolloutFDeriv fx fu T k.1) +
-          (Lu k.1).comp (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin T ↦ U) k))) +
+        ((Lx k.val).comp (stateRolloutFDeriv fx fu T k.val) +
+          (Lu k.val).comp (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin T ↦ U) k))) +
         pT.comp (stateRolloutFDeriv fx fu T T) := by
     ext δu
     simp only [add_apply, ContinuousLinearMap.comp_apply, sum_apply,
@@ -671,11 +678,11 @@ theorem hasFDerivAt_discreteBolzaCost_fin
     have hdiff : ∑ t ∈ Finset.range T,
         discreteAdjoint Lx fx pT T (t + 1)
           (stateRolloutFDeriv fx fu T (t + 1) δu - fx t (stateRolloutFDeriv fx fu T t δu)) =
-        ∑ k : Fin T, discreteAdjoint Lx fx pT T (k.1 + 1) (fu k.1 (δu k)) := by
+        ∑ k : Fin T, discreteAdjoint Lx fx pT T (k.val + 1) (fu k.val (δu k)) := by
       rw [← Fin.sum_univ_eq_sum_range]
-      exact Finset.sum_congr rfl fun k _ ↦ by rw [stateRolloutFDeriv_succ_of_lt fx fu k.2]; simp
+      exact Finset.sum_congr rfl fun k _ ↦ by rw [stateRolloutFDeriv_succ_of_lt fx fu k.isLt]; simp
     rw [hdiff] at htele
-    have hLx_fin : ∑ k : Fin T, Lx k.1 (stateRolloutFDeriv fx fu T k.1 δu) =
+    have hLx_fin : ∑ k : Fin T, Lx k.val (stateRolloutFDeriv fx fu T k.val δu) =
         ∑ t ∈ Finset.range T, Lx t (stateRolloutFDeriv fx fu T t δu) :=
       Fin.sum_univ_eq_sum_range (fun t ↦ Lx t (stateRolloutFDeriv fx fu T t δu)) T
     rw [Finset.sum_add_distrib, Finset.sum_add_distrib, hLx_fin]; linarith
@@ -743,19 +750,19 @@ theorem exists_discreteAdjoint_terminal_ineq_of_isLocalMinOn [CompleteSpace U]
       (fun w : Fin T → U ↦ discreteBolzaCost L (fun _ ↦ 0) f x₀ (extendFinControl w) T)
       {w : Fin T → U | g (stateRollout f x₀ (extendFinControl w) T) ≤ c} u)
     (hL : ∀ t : Fin T,
-      HasFDerivAt (fun p : E × U ↦ L t.1 p.1 p.2) ((Lx t.1).coprod (Lu t.1))
-        (stateRollout f x₀ (extendFinControl u) t.1, u t))
+      HasFDerivAt (fun p : E × U ↦ L t.val p.1 p.2) ((Lx t.val).coprod (Lu t.val))
+        (stateRollout f x₀ (extendFinControl u) t.val, u t))
     (hf : ∀ t : Fin T,
-      HasStrictFDerivAt (fun p : E × U ↦ f t.1 p.1 p.2) ((fx t.1).coprod (fu t.1))
-        (stateRollout f x₀ (extendFinControl u) t.1, u t))
+      HasStrictFDerivAt (fun p : E × U ↦ f t.val p.1 p.2) ((fx t.val).coprod (fu t.val))
+        (stateRollout f x₀ (extendFinControl u) t.val, u t))
     (hg : HasStrictFDerivAt g g' (stateRollout f x₀ (extendFinControl u) T))
     (hreg : g (stateRollout f x₀ (extendFinControl u) T) < c ∨
       g'.comp (stateRolloutFDeriv fx fu T T) ≠ 0) :
     ∃ μ : ℝ, 0 ≤ μ ∧ μ * (g (stateRollout f x₀ (extendFinControl u) T) - c) = 0 ∧
       ∀ k : Fin T,
-        fderiv ℝ (fun v ↦ discreteHamiltonian L f k.1
-          (stateRollout f x₀ (extendFinControl u) k.1) v
-          (discreteAdjoint Lx fx (μ • g') T (k.1 + 1))) (u k) = 0 := by
+        fderiv ℝ (fun v ↦ discreteHamiltonian L f k.val
+          (stateRollout f x₀ (extendFinControl u) k.val) v
+          (discreteAdjoint Lx fx (μ • g') T (k.val + 1))) (u k) = 0 := by
   classical
   let G : (Fin T → U) → ℝ := fun w ↦ c - g (stateRollout f x₀ (extendFinControl w) T)
   let P : Optimization.NonlinearProgram (Fin T → U) Empty Unit :=
@@ -798,7 +805,7 @@ theorem exists_discreteAdjoint_terminal_ineq_of_isLocalMinOn [CompleteSpace U]
   have hBolza_μ := hasFDerivAt_discreteBolzaCost_fin (φ := fun y ↦ μ * g y) hL
     (fun t ↦ (hf t).hasFDerivAt) (hg.hasFDerivAt.const_mul μ)
   have hsum_zero : ∑ k : Fin T,
-      (Lu k.1 + (discreteAdjoint Lx fx (μ • g') T (k.1 + 1)).comp (fu k.1)).comp
+      (Lu k.val + (discreteAdjoint Lx fx (μ • g') T (k.val + 1)).comp (fu k.val)).comp
         (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin T ↦ U) k) = 0 := by
     have hBolza_eq : (fun w : Fin T → U ↦
         discreteBolzaCost L (fun y ↦ μ * g y) f x₀ (extendFinControl w) T) =
@@ -813,16 +820,16 @@ theorem exists_discreteAdjoint_terminal_ineq_of_isLocalMinOn [CompleteSpace U]
     rw [hBolza_eq] at hBolza_μ
     rw [hBolza_μ.unique hsum_fderiv, hstat]
   refine ⟨μ, hkkt.2.1 (), hμ_slack, fun k ↦ ?_⟩
-  have hin : HasFDerivAt (fun v : U ↦ (stateRollout f x₀ (extendFinControl u) k.1, v))
+  have hin : HasFDerivAt (fun v : U ↦ (stateRollout f x₀ (extendFinControl u) k.val, v))
       (ContinuousLinearMap.inr ℝ E U) (u k) := (hasFDerivAt_const _ (u k)).prodMk (hasFDerivAt_id _)
   have hLu_k : HasFDerivAt
-      (fun v ↦ L k.1 (stateRollout f x₀ (extendFinControl u) k.1) v) (Lu k.1) (u k) := by
-    rw [show Lu k.1 = ((Lx k.1).coprod (Lu k.1)).comp (ContinuousLinearMap.inr ℝ E U) by
+      (fun v ↦ L k.val (stateRollout f x₀ (extendFinControl u) k.val) v) (Lu k.val) (u k) := by
+    rw [show Lu k.val = ((Lx k.val).coprod (Lu k.val)).comp (ContinuousLinearMap.inr ℝ E U) by
       ext v; simp]
     exact (hL k).comp (u k) hin
   have hfu_k : HasFDerivAt
-      (fun v ↦ f k.1 (stateRollout f x₀ (extendFinControl u) k.1) v) (fu k.1) (u k) := by
-    rw [show fu k.1 = ((fx k.1).coprod (fu k.1)).comp (ContinuousLinearMap.inr ℝ E U) by
+      (fun v ↦ f k.val (stateRollout f x₀ (extendFinControl u) k.val) v) (fu k.val) (u k) := by
+    rw [show fu k.val = ((fx k.val).coprod (fu k.val)).comp (ContinuousLinearMap.inr ℝ E U) by
       ext v; simp]
     exact (hf k).hasFDerivAt.comp (u k) hin
   rw [(hasFDerivAt_discreteHamiltonian_control hLu_k hfu_k).fderiv]
@@ -846,19 +853,19 @@ theorem exists_discreteAdjoint_terminal_ineq_scalar_of_isLocalMinOn
       (fun w : Fin T → ℝ ↦ discreteBolzaCost L (fun _ ↦ 0) f x₀ (extendFinControl w) T)
       {w : Fin T → ℝ | g (stateRollout f x₀ (extendFinControl w) T) ≤ c} u)
     (hL : ∀ t : Fin T,
-      HasFDerivAt (fun p : E × ℝ ↦ L t.1 p.1 p.2) ((Lx t.1).coprod (Lu t.1))
-        (stateRollout f x₀ (extendFinControl u) t.1, u t))
+      HasFDerivAt (fun p : E × ℝ ↦ L t.val p.1 p.2) ((Lx t.val).coprod (Lu t.val))
+        (stateRollout f x₀ (extendFinControl u) t.val, u t))
     (hf : ∀ t : Fin T,
-      HasStrictFDerivAt (fun p : E × ℝ ↦ f t.1 p.1 p.2) ((fx t.1).coprod (fu t.1))
-        (stateRollout f x₀ (extendFinControl u) t.1, u t))
+      HasStrictFDerivAt (fun p : E × ℝ ↦ f t.val p.1 p.2) ((fx t.val).coprod (fu t.val))
+        (stateRollout f x₀ (extendFinControl u) t.val, u t))
     (hg : HasStrictFDerivAt g g' (stateRollout f x₀ (extendFinControl u) T))
     (hreg : g (stateRollout f x₀ (extendFinControl u) T) < c ∨
       g'.comp (stateRolloutFDeriv fx fu T T) ≠ 0) :
     ∃ μ : ℝ, 0 ≤ μ ∧ μ * (g (stateRollout f x₀ (extendFinControl u) T) - c) = 0 ∧
       ∀ k : Fin T,
-        deriv (fun v ↦ discreteHamiltonian L f k.1
-          (stateRollout f x₀ (extendFinControl u) k.1) v
-          (discreteAdjoint Lx fx (μ • g') T (k.1 + 1))) (u k) = 0 := by
+        deriv (fun v ↦ discreteHamiltonian L f k.val
+          (stateRollout f x₀ (extendFinControl u) k.val) v
+          (discreteAdjoint Lx fx (μ • g') T (k.val + 1))) (u k) = 0 := by
   obtain ⟨μ, hμ, hcs, hstat⟩ :=
     exists_discreteAdjoint_terminal_ineq_of_isLocalMinOn hfeas hmin hL hf hg hreg
   refine ⟨μ, hμ, hcs, fun k ↦ ?_⟩

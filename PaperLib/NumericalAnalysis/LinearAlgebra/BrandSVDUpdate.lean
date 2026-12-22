@@ -44,6 +44,11 @@ All results hold under standard Lean axioms (`propext`, `Classical.choice`, `Quo
   of `X + A * Bᵀ` using `Matrix.colAppend`.
 * `Matrix.symmetric_brandMiddleMatrix_isSymm`, `Matrix.symmetric_brandMiddleMatrix_posSemidef`:
   symmetry and positive semidefiniteness of `brandMiddleMatrix` under symmetric PSD updates.
+
+## References
+
+* Constantin Octavian Puiu, *Brand New K-FACs: Speeding up K-FAC with Online Decomposition
+  Updates*, arXiv:2210.08494 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

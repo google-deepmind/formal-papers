@@ -45,6 +45,8 @@ sharpness results.
 
 * E. Räty, B. Sudakov, and I. Tomon, *Positive discrepancy, MaxCut, and eigenvalues of graphs*,
   Trans. Amer. Math. Soc. 379 (2026), 2111–2140, Theorem 1.2.
+* Leyou Xu, Bo Zhou, *Positive discrepancy of graphs far from Turán graphs*, arXiv:2610.02681
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -152,14 +154,14 @@ private lemma two_mul_choose_two_real (n : ℕ) :
 /-- The `1`-regular perfect-matching graph on `Fin (2 * k)` pairing `{2i, 2i + 1}` for each
 `0 ≤ i < k`. -/
 def pairedMatchingGraph (k : ℕ) : SimpleGraph (Fin (2 * k)) where
-  Adj u v := u.1 / 2 = v.1 / 2 ∧ u ≠ v
+  Adj u v := u.val / 2 = v.val / 2 ∧ u ≠ v
   symm := ⟨fun _ _ h ↦ ⟨h.1.symm, h.2.symm⟩⟩
   loopless := ⟨fun _ h ↦ h.2 rfl⟩
 
 /-- Definitional expansion of `SimpleGraph.pairedMatchingGraph`. -/
 theorem pairedMatchingGraph_def (k : ℕ) :
     pairedMatchingGraph k =
-      { Adj := fun u v ↦ u.1 / 2 = v.1 / 2 ∧ u ≠ v
+      { Adj := fun u v ↦ u.val / 2 = v.val / 2 ∧ u ≠ v
         symm := ⟨fun _ _ h ↦ ⟨h.1.symm, h.2.symm⟩⟩
         loopless := ⟨fun _ h ↦ h.2 rfl⟩ } := by
   rfl
@@ -167,16 +169,16 @@ theorem pairedMatchingGraph_def (k : ℕ) :
 /-- Adjacency characterization of `SimpleGraph.pairedMatchingGraph`. -/
 @[simp]
 theorem pairedMatchingGraph_adj {k : ℕ} {u v : Fin (2 * k)} :
-    (pairedMatchingGraph k).Adj u v ↔ u.1 / 2 = v.1 / 2 ∧ u ≠ v := by
+    (pairedMatchingGraph k).Adj u v ↔ u.val / 2 = v.val / 2 ∧ u ≠ v := by
   rfl
 
 /-- Decidable adjacency instance for `SimpleGraph.pairedMatchingGraph`. -/
 instance instDecidableRelPairedMatchingGraph (k : ℕ) :
     DecidableRel (pairedMatchingGraph k).Adj :=
-  fun u v ↦ decidable_of_iff (u.1 / 2 = v.1 / 2 ∧ u ≠ v) pairedMatchingGraph_adj.symm
+  fun u v ↦ decidable_of_iff (u.val / 2 = v.val / 2 ∧ u ≠ v) pairedMatchingGraph_adj.symm
 
 private def pairedPartner {k : ℕ} (u : Fin (2 * k)) : Fin (2 * k) :=
-  if h : u.1 % 2 = 0 then ⟨u.1 + 1, by omega⟩ else ⟨u.1 - 1, by omega⟩
+  if h : u.val % 2 = 0 then ⟨u.val + 1, by omega⟩ else ⟨u.val - 1, by omega⟩
 
 private lemma pairedMatchingGraph_adj_iff_eq_partner {k : ℕ} (u v : Fin (2 * k)) :
     (pairedMatchingGraph k).Adj u v ↔ v = pairedPartner u := by
@@ -212,25 +214,25 @@ $\Omega(d^{1/2} n)$ sparse regime at `d = 1` under standard Lean axioms. -/
 theorem div_two_le_positiveDiscrepancy_pairedMatchingGraph {m : ℕ} (hm : 1 ≤ m) :
     (m : ℝ) / 2 ≤ (pairedMatchingGraph (2 * m)).positiveDiscrepancy := by
   let G := pairedMatchingGraph (2 * m)
-  let U : Finset (Fin (2 * (2 * m))) := Finset.univ.filter fun u ↦ u.1 < 2 * m
+  let U : Finset (Fin (2 * (2 * m))) := Finset.univ.filter fun u ↦ u.val < 2 * m
   have hU_card : #U = 2 * m := by
     trans #(Finset.univ : Finset (Fin (2 * m)))
-    · refine Finset.card_bij (fun u hu ↦ ⟨u.1, (Finset.mem_filter.mp hu).2⟩)
+    · refine Finset.card_bij (fun u hu ↦ ⟨u.val, (Finset.mem_filter.mp hu).2⟩)
         (fun _ _ ↦ Finset.mem_univ _)
         (fun _ _ _ _ h ↦ Fin.ext (by simpa using congrArg Fin.val h))
-        fun i _ ↦ ⟨⟨i.1, by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.isLt⟩, rfl⟩
+        fun i _ ↦ ⟨⟨i.val, by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.isLt⟩, rfl⟩
     · simp
   have hregU : (G.induce (U : Set (Fin (2 * (2 * m))))).IsRegularOfDegree 1 := by
     intro x
-    have hp_lt : (pairedPartner x.1).1 < 2 * m := by
-      have hx : x.1.1 < 2 * m := (Finset.mem_filter.mp x.2).2
+    have hp_lt : (pairedPartner x.val).val < 2 * m := by
+      have hx : x.val.val < 2 * m := (Finset.mem_filter.mp x.property).2
       simp only [pairedPartner]
       split_ifs with h <;> dsimp <;> omega
     have hnb : (G.induce (U : Set _)).neighborFinset x =
-        {⟨pairedPartner x.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hp_lt⟩⟩} := by
+        {⟨pairedPartner x.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hp_lt⟩⟩} := by
       ext y
       rw [mem_neighborFinset, Finset.mem_singleton, Subtype.ext_iff]
-      exact pairedMatchingGraph_adj_iff_eq_partner x.1 y.1
+      exact pairedMatchingGraph_adj_iff_eq_partner x.val y.val
     rw [← card_neighborFinset_eq_degree, hnb, Finset.card_singleton]
   have hedgeU : #(G.induce (U : Set _)).edgeFinset = m := by
     have hcardU : Fintype.card (U : Set (Fin (2 * (2 * m)))) = 2 * m := by simp [hU_card]
@@ -256,13 +258,13 @@ theorem div_two_le_positiveDiscrepancy_pairedMatchingGraph {m : ℕ} (hm : 1 ≤
 /-! ### 4. Unmarked Sharpness of `1 ≤ G.averageDegree` -/
 
 private def singleEdgeFinGraph (n : ℕ) : SimpleGraph (Fin n) where
-  Adj u v := (u.1 = 0 ∧ v.1 = 1) ∨ (u.1 = 1 ∧ v.1 = 0)
+  Adj u v := (u.val = 0 ∧ v.val = 1) ∨ (u.val = 1 ∧ v.val = 0)
   symm := ⟨fun _ _ h ↦ by omega⟩
   loopless := ⟨fun _ h ↦ by rcases h with ⟨h0, h1⟩ | ⟨h1, h0⟩ <;> omega⟩
 
 private local instance instDecidableRelSingleEdgeFinGraph (n : ℕ) :
     DecidableRel (singleEdgeFinGraph n).Adj :=
-  fun u v ↦ inferInstanceAs (Decidable ((u.1 = 0 ∧ v.1 = 1) ∨ (u.1 = 1 ∧ v.1 = 0)))
+  fun u v ↦ inferInstanceAs (Decidable ((u.val = 0 ∧ v.val = 1) ∨ (u.val = 1 ∧ v.val = 0)))
 
 private lemma card_edgeFinset_singleEdgeFinGraph {n : ℕ} (hn : 2 ≤ n) :
     #(singleEdgeFinGraph n).edgeFinset = 1 := by
@@ -272,7 +274,7 @@ private lemma card_edgeFinset_singleEdgeFinGraph {n : ℕ} (hn : 2 ≤ n) :
     induction e using Sym2.ind with
     | _ u v =>
       rw [mem_edgeFinset, Finset.mem_singleton]
-      change ((u.1 = 0 ∧ v.1 = 1) ∨ (u.1 = 1 ∧ v.1 = 0)) ↔ s(u, v) = e₀
+      change ((u.val = 0 ∧ v.val = 1) ∨ (u.val = 1 ∧ v.val = 0)) ↔ s(u, v) = e₀
       simp [e₀, Fin.ext_iff]
   rw [heq, Finset.card_singleton]
 
@@ -341,29 +343,29 @@ theorem not_exists_sparse_positiveDiscrepancy_bound_without_one_le :
 /-! ### 5. Unmarked Sharpness of `0 < ε` at the Turán Bipartite Boundary `T₂(2m)` -/
 
 private lemma card_filter_mod_two_eq (m r : ℕ) (hr : r < 2) :
-    #(Finset.univ.filter fun u : Fin (2 * m) ↦ u.1 % 2 = r) = m := by
+    #(Finset.univ.filter fun u : Fin (2 * m) ↦ u.val % 2 = r) = m := by
   symm
   trans #(Finset.univ : Finset (Fin m))
   · simp
-  · refine Finset.card_bij (fun i _ ↦ ⟨2 * i.1 + r, by omega⟩)
+  · refine Finset.card_bij (fun i _ ↦ ⟨2 * i.val + r, by omega⟩)
       (fun i _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, by dsimp; omega⟩)
       (fun _ _ _ _ h ↦ Fin.ext (by have := congrArg Fin.val h; dsimp at this; omega))
-      fun u hu ↦ ⟨⟨u.1 / 2, by omega⟩, Finset.mem_univ _,
+      fun u hu ↦ ⟨⟨u.val / 2, by omega⟩, Finset.mem_univ _,
         Fin.ext (by have := (Finset.mem_filter.mp hu).2; dsimp; omega)⟩
 
 private lemma isRegularOfDegree_turanGraph_two_mul_two (m : ℕ) :
     (turanGraph (2 * m) 2).IsRegularOfDegree m := by
   intro u
   rw [← card_neighborFinset_eq_degree]
-  rcases Nat.mod_two_eq_zero_or_one u.1 with hu | hu
+  rcases Nat.mod_two_eq_zero_or_one u.val with hu | hu
   · have hnb : (turanGraph (2 * m) 2).neighborFinset u =
-        Finset.univ.filter fun v : Fin (2 * m) ↦ v.1 % 2 = 1 := by
+        Finset.univ.filter fun v : Fin (2 * m) ↦ v.val % 2 = 1 := by
       ext v
       simp only [mem_neighborFinset, turanGraph_adj, Finset.mem_filter, Finset.mem_univ, true_and]
       omega
     rw [hnb, card_filter_mod_two_eq m 1 (by omega)]
   · have hnb : (turanGraph (2 * m) 2).neighborFinset u =
-        Finset.univ.filter fun v : Fin (2 * m) ↦ v.1 % 2 = 0 := by
+        Finset.univ.filter fun v : Fin (2 * m) ↦ v.val % 2 = 0 := by
       ext v
       simp only [mem_neighborFinset, turanGraph_adj, Finset.mem_filter, Finset.mem_univ, true_and]
       omega
@@ -386,31 +388,31 @@ private lemma card_edgeFinset_turanGraph_two_mul_two (m : ℕ) :
 private lemma card_edgeFinset_induce_turanGraph_two_mul_two (m : ℕ)
     (U : Finset (Fin (2 * m))) :
     #((turanGraph (2 * m) 2).induce (U : Set (Fin (2 * m)))).edgeFinset =
-      #(U.filter fun u ↦ u.1 % 2 = 0) * #(U.filter fun u ↦ ¬ u.1 % 2 = 0) := by
-  let U₀ := U.filter fun u ↦ u.1 % 2 = 0
-  let U₁ := U.filter fun u ↦ ¬ u.1 % 2 = 0
+      #(U.filter fun u ↦ u.val % 2 = 0) * #(U.filter fun u ↦ ¬ u.val % 2 = 0) := by
+  let U₀ := U.filter fun u ↦ u.val % 2 = 0
+  let U₁ := U.filter fun u ↦ ¬ u.val % 2 = 0
   have hdeg : ∀ x : (U : Set (Fin (2 * m))),
       ((turanGraph (2 * m) 2).induce (U : Set (Fin (2 * m)))).degree x =
-        if x.1.1 % 2 = 0 then #U₁ else #U₀ := by
+        if x.val.val % 2 = 0 then #U₁ else #U₀ := by
     intro x
     rw [← card_neighborFinset_eq_degree]
     split_ifs with hx
-    · refine Finset.card_bij (fun y _ ↦ y.1)
+    · refine Finset.card_bij (fun y _ ↦ y.val)
         (fun y hy ↦ by
           have hadj := (mem_neighborFinset _ x y).mp hy
           rw [induce_adj, turanGraph_adj] at hadj
-          exact Finset.mem_filter.mpr ⟨y.2, by omega⟩)
+          exact Finset.mem_filter.mpr ⟨y.property, by omega⟩)
         (fun _ _ _ _ h ↦ Subtype.ext h)
         fun v hv ↦ ⟨⟨v, (Finset.mem_filter.mp hv).1⟩, by
           rw [mem_neighborFinset, induce_adj, turanGraph_adj]
           dsimp
           have hv1 := (Finset.mem_filter.mp hv).2
           omega, rfl⟩
-    · refine Finset.card_bij (fun y _ ↦ y.1)
+    · refine Finset.card_bij (fun y _ ↦ y.val)
         (fun y hy ↦ by
           have hadj := (mem_neighborFinset _ x y).mp hy
           rw [induce_adj, turanGraph_adj] at hadj
-          exact Finset.mem_filter.mpr ⟨y.2, by omega⟩)
+          exact Finset.mem_filter.mpr ⟨y.property, by omega⟩)
         (fun _ _ _ _ h ↦ Subtype.ext h)
         fun v hv ↦ ⟨⟨v, (Finset.mem_filter.mp hv).1⟩, by
           rw [mem_neighborFinset, induce_adj, turanGraph_adj]
@@ -420,16 +422,16 @@ private lemma card_edgeFinset_induce_turanGraph_two_mul_two (m : ℕ)
   let G_U := (turanGraph (2 * m) 2).induce (U : Set (Fin (2 * m)))
   have hsum := G_U.sum_degrees_eq_twice_card_edges
   simp only [G_U, hdeg] at hsum
-  have hcoe : (∑ x : (U : Set (Fin (2 * m))), if x.1.1 % 2 = 0 then #U₁ else #U₀) =
-      ∑ u ∈ U, (if u.1 % 2 = 0 then #U₁ else #U₀) :=
-    Finset.sum_coe_sort U (fun u ↦ if u.1 % 2 = 0 then #U₁ else #U₀)
+  have hcoe : (∑ x : (U : Set (Fin (2 * m))), if x.val.val % 2 = 0 then #U₁ else #U₀) =
+      ∑ u ∈ U, (if u.val % 2 = 0 then #U₁ else #U₀) :=
+    Finset.sum_coe_sort U (fun u ↦ if u.val % 2 = 0 then #U₁ else #U₀)
   rw [hcoe] at hsum
-  have hsplit := (Finset.sum_filter_add_sum_filter_not U (fun u : Fin (2 * m) ↦ u.1 % 2 = 0)
-    (fun u ↦ if u.1 % 2 = 0 then #U₁ else #U₀)).symm
-  have hs0 : (∑ u ∈ U with u.1 % 2 = 0, (if u.1 % 2 = 0 then #U₁ else #U₀)) = #U₀ * #U₁ := by
+  have hsplit := (Finset.sum_filter_add_sum_filter_not U (fun u : Fin (2 * m) ↦ u.val % 2 = 0)
+    (fun u ↦ if u.val % 2 = 0 then #U₁ else #U₀)).symm
+  have hs0 : (∑ u ∈ U with u.val % 2 = 0, (if u.val % 2 = 0 then #U₁ else #U₀)) = #U₀ * #U₁ := by
     rw [Finset.sum_congr rfl fun u hu ↦ ite_eq_left_iff.mpr fun h ↦
       absurd (Finset.mem_filter.mp hu).2 h, Finset.sum_const, smul_eq_mul]
-  have hs1 : (∑ u ∈ U with ¬ u.1 % 2 = 0, (if u.1 % 2 = 0 then #U₁ else #U₀)) = #U₁ * #U₀ := by
+  have hs1 : (∑ u ∈ U with ¬ u.val % 2 = 0, (if u.val % 2 = 0 then #U₁ else #U₀)) = #U₁ * #U₀ := by
     rw [Finset.sum_congr rfl fun u hu ↦ ite_eq_right_iff.mpr fun h ↦
       absurd h (Finset.mem_filter.mp hu).2, Finset.sum_const, smul_eq_mul]
   rw [hs0, hs1] at hsplit
@@ -442,10 +444,10 @@ positive discrepancy at most `m / 2` (linear in `2 * m`). -/
 theorem positiveDiscrepancy_turanGraph_two_mul_two_le {m : ℕ} (hm : 1 ≤ m) :
     (turanGraph (2 * m) 2).positiveDiscrepancy ≤ (m : ℝ) / 2 := by
   refine positiveDiscrepancy_le_iff.mpr fun U ↦ ?_
-  let a := #(U.filter fun u ↦ u.1 % 2 = 0)
-  let b := #(U.filter fun u ↦ ¬ u.1 % 2 = 0)
+  let a := #(U.filter fun u ↦ u.val % 2 = 0)
+  let b := #(U.filter fun u ↦ ¬ u.val % 2 = 0)
   have hab : a + b = #U :=
-    Finset.card_filter_add_card_filter_not (s := U) (p := fun u : Fin (2 * m) ↦ u.1 % 2 = 0)
+    Finset.card_filter_add_card_filter_not (s := U) (p := fun u : Fin (2 * m) ↦ u.val % 2 = 0)
   have hU_le : #U ≤ 2 * m := by simpa using Finset.card_le_univ U
   have hp_ge : (1 / 2 : ℝ) ≤ (turanGraph (2 * m) 2).globalEdgeDensity := by
     rw [globalEdgeDensity_def, card_edgeFinset_turanGraph_two_mul_two, Fintype.card_fin]

@@ -1,16 +1,18 @@
 module
 
-public import PaperLib.RingTheory.SimpleModule.DuoModule
 public import Mathlib.Algebra.Module.LinearMap.Index
+public import Mathlib.RingTheory.Artinian.Defs
+public import TauCeti.LinearAlgebra.End.RangePow
 
 import TauCeti.Algebra.Module.LinearMap.Index
+import TauCeti.LinearAlgebra.End.Prod
 
 /-!
 # Operator Ascent and Descent, Riesz Decomposition, and Algebraic Weyl–Browder Theory
 
 This module develops operator ascent and descent, Riesz direct-sum decompositions, and algebraic
-Fredholm, Weyl, and Browder index theory on `PaperLib.RingTheory.SimpleModule.DuoModule`,
-`Mathlib.Algebra.Module.LinearMap.Index`, and `TauCeti.Algebra.Module.LinearMap.Index`:
+Fredholm, Weyl, and Browder index theory on `Mathlib.Algebra.Module.LinearMap.Index`,
+`TauCeti.LinearAlgebra.End.RangePow`, and `TauCeti.Algebra.Module.LinearMap.Index`:
 
 1. **Operator ascent and descent** (`Module.End.HasAscentAt`, `Module.End.HasFiniteAscent`,
    `Module.End.HasDescentAt`, `Module.End.HasFiniteDescent`, `Module.End.ascent`,
@@ -61,7 +63,7 @@ private lemma sInf_image_natCast_le_iff {P : ℕ → Prop} (hP : ∀ ⦃a b⦄, 
     sInf ((Nat.cast : ℕ → ℕ∞) '' {k : ℕ | P k}) ≤ n ↔ P n := by
   refine ⟨fun hle ↦ ?_, fun hn ↦ sInf_le ⟨n, hn, rfl⟩⟩
   have hne : ((Nat.cast : ℕ → ℕ∞) '' {k : ℕ | P k}).Nonempty :=
-    Set.nonempty_iff_ne_empty.mpr fun h ↦ (ENat.natCast_lt_top n).not_ge (by simp [h] at hle)
+    Set.ne_empty_iff_nonempty.mp fun h ↦ (ENat.natCast_lt_top n).not_ge (by simp [h] at hle)
   obtain ⟨k, hk, hkeq⟩ := csInf_mem hne
   exact hP (Nat.cast_le.mp (hkeq ▸ hle)) hk
 
@@ -135,8 +137,19 @@ theorem descent_def (T : Module.End R M) :
 
 /-- If $T$ has ascent at $p$, then $\ker(T^k) = \ker(T^p)$ for every $k \ge p$. -/
 theorem HasAscentAt.ker_pow_eq_of_le {T : Module.End R M} {p k : ℕ}
-    (h : T.HasAscentAt p) (hpk : p ≤ k) : LinearMap.ker (T ^ k) = LinearMap.ker (T ^ p) :=
-  LinearMap.ker_pow_eq_of_ker_pow_eq_succ h hpk
+    (h : T.HasAscentAt p) (hpk : p ≤ k) : LinearMap.ker (T ^ k) = LinearMap.ker (T ^ p) := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hpk
+  clear hpk
+  induction m with
+  | zero => rw [Nat.add_zero]
+  | succ m ih =>
+    refine le_antisymm (fun x hx ↦ ?_) (T.iterateKer.monotone (Nat.le_add_right p (m + 1)))
+    rw [LinearMap.mem_ker, ← Nat.add_assoc, pow_succ, _root_.mul_apply_eq_comp] at hx
+    have hTx : T x ∈ LinearMap.ker (T ^ p) := ih ▸ hx
+    have hx' : x ∈ LinearMap.ker (T ^ (p + 1)) := by
+      rw [LinearMap.mem_ker, pow_succ, _root_.mul_apply_eq_comp]
+      exact hTx
+    rwa [← h] at hx'
 
 /-- Upward monotonicity of kernel stabilization for all $k \ge p$. -/
 theorem HasAscentAt.mono {T : Module.End R M} {p k : ℕ} (h : T.HasAscentAt p) (hpk : p ≤ k) :
@@ -145,8 +158,9 @@ theorem HasAscentAt.mono {T : Module.End R M} {p k : ℕ} (h : T.HasAscentAt p) 
 
 /-- If $T$ has descent at $q$, then $\mathrm{im}(T^k) = \mathrm{im}(T^q)$ for every $k \ge q$. -/
 theorem HasDescentAt.range_pow_eq_of_le {T : Module.End R M} {q k : ℕ}
-    (h : T.HasDescentAt q) (hqk : q ≤ k) : LinearMap.range (T ^ k) = LinearMap.range (T ^ q) :=
-  LinearMap.range_pow_eq_of_range_pow_eq_succ h hqk
+    (h : T.HasDescentAt q) (hqk : q ≤ k) : LinearMap.range (T ^ k) = LinearMap.range (T ^ q) := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hqk
+  exact LinearMap.range_pow_add_eq_of_range_pow_succ_eq h.symm m
 
 /-- Upward monotonicity of range stabilization for all $k \ge q$. -/
 theorem HasDescentAt.mono {T : Module.End R M} {q k : ℕ} (h : T.HasDescentAt q) (hqk : q ≤ k) :
@@ -236,14 +250,14 @@ private lemma submodule_prod_eq_iff {P₁ P₂ : Submodule R M} {Q₁ Q₂ : Sub
 @[simp, grind =] theorem ascent_prodMap (S : Module.End R M) (T : Module.End R N) :
     ascent (S.prodMap T) = max S.ascent T.ascent :=
   enat_eq_of_forall_le_natCast fun n ↦ by
-    simp only [ascent_le_natCast_iff, max_le_iff, hasAscentAt_iff, LinearMap.prodMap_pow,
+    simp only [ascent_le_natCast_iff, max_le_iff, hasAscentAt_iff, Module.End.prodMap_pow,
       LinearMap.ker_prodMap, submodule_prod_eq_iff]
 
 /-- The descent of $S \times T$ equals $\max(\mathrm{dsc}(S), \mathrm{dsc}(T))$. -/
 @[simp, grind =] theorem descent_prodMap (S : Module.End R M) (T : Module.End R N) :
     descent (S.prodMap T) = max S.descent T.descent :=
   enat_eq_of_forall_le_natCast fun n ↦ by
-    simp only [descent_le_natCast_iff, max_le_iff, hasDescentAt_iff, LinearMap.prodMap_pow,
+    simp only [descent_le_natCast_iff, max_le_iff, hasDescentAt_iff, Module.End.prodMap_pow,
       LinearMap.range_prodMap, submodule_prod_eq_iff]
 
 private lemma commute_pow_apply {S T : Module.End R M} (hST : Commute S T) (a b : ℕ) (z : M) :
@@ -255,7 +269,7 @@ ascent at $\max(p, q)$. -/
 theorem hasAscentAt_mul_of_commute {S T : Module.End R M} (hST : Commute S T) {p q : ℕ}
     (hS : S.HasAscentAt p) (hT : T.HasAscentAt q) : (S * T).HasAscentAt (max p q) := by
   set n := max p q
-  refine le_antisymm (LinearMap.ker_pow_le_succ (S * T) n) fun x hx ↦ ?_
+  refine le_antisymm ((S * T).iterateKer.monotone (Nat.le_succ n)) fun x hx ↦ ?_
   rw [LinearMap.mem_ker, hST.mul_pow, _root_.mul_apply_eq_comp] at hx ⊢
   rw [commute_pow_apply hST, pow_succ' T, _root_.mul_apply_eq_comp] at hx
   have hzero : (T ^ n) ((S ^ (n + 1)) x) = 0 :=
@@ -269,7 +283,7 @@ descent at $\max(p, q)$. -/
 theorem hasDescentAt_mul_of_commute {S T : Module.End R M} (hST : Commute S T) {p q : ℕ}
     (hS : S.HasDescentAt p) (hT : T.HasDescentAt q) : (S * T).HasDescentAt (max p q) := by
   set n := max p q
-  refine le_antisymm ?_ (LinearMap.range_pow_succ_le (S * T) n)
+  refine le_antisymm ?_ ((S * T).iterateRange.monotone (Nat.le_succ n))
   rintro _ ⟨x, rfl⟩
   obtain ⟨y, hy⟩ : (T ^ n) x ∈ LinearMap.range (T ^ (n + 1)) :=
     (hT.mono (le_max_right p q)) ▸ ⟨x, rfl⟩
@@ -310,8 +324,9 @@ theorem hasFiniteAscent_of_isNoetherian [IsNoetherian R M] (T : Module.End R M) 
 /-- Every endomorphism of an Artinian module over a semiring has finite descent. -/
 theorem hasFiniteDescent_of_isArtinian [IsArtinian R M] (T : Module.End R M) :
     T.HasFiniteDescent :=
-  (WellFoundedLT.antitone_chain_condition (LinearMap.range_pow_antitone T)).imp fun q hq ↦
-    hq (q + 1) (Nat.le_succ q)
+  (WellFoundedLT.antitone_chain_condition
+    (show Antitone (fun n : ℕ ↦ LinearMap.range (T ^ n)) from T.iterateRange.monotone)).imp
+    fun q hq ↦ hq (q + 1) (Nat.le_succ q)
 
 end Semiring
 
@@ -359,17 +374,17 @@ theorem ascent_eq_descent {T : Module.End R M}
     (ha : T.HasFiniteAscent) (hd : T.HasFiniteDescent) : T.ascent = T.descent := by
   rcases ha with ⟨p₀, hp₀⟩; rcases hd with ⟨q₀, hq₀⟩
   have hset : {p : ℕ | T.HasAscentAt p} = {q : ℕ | T.HasDescentAt q} := by
-    ext n; refine ⟨fun hp ↦ le_antisymm (fun y hy ↦ ?_) (LinearMap.range_pow_succ_le T n),
-      fun hq ↦ le_antisymm (LinearMap.ker_pow_le_succ T n) fun x hx ↦ ?_⟩
+    ext n; refine ⟨fun hp ↦ le_antisymm (fun y hy ↦ ?_) (T.iterateRange.monotone (Nat.le_succ n)),
+      fun hq ↦ le_antisymm (T.iterateKer.monotone (Nat.le_succ n)) fun x hx ↦ ?_⟩
     · rcases Submodule.mem_sup.mp ((hq₀.codisjoint_ker_pow_range_pow (n + 1)).eq_top ▸
           Submodule.mem_top : y ∈ _) with ⟨u, hu, v, hv, rfl⟩
       have hup := add_sub_cancel_right u v ▸
-        (LinearMap.range (T ^ n)).sub_mem hy (LinearMap.range_pow_succ_le T n hv)
+        (LinearMap.range (T ^ n)).sub_mem hy (T.iterateRange.monotone (Nat.le_succ n) hv)
       rwa [Submodule.disjoint_def.mp (hp.disjoint_ker_pow_range_pow q₀) u hu hup, zero_add]
     · rcases Submodule.mem_sup.mp ((hq.codisjoint_ker_pow_range_pow p₀).eq_top ▸
           Submodule.mem_top : x ∈ _) with ⟨u, hu, v, hv, rfl⟩
       have hvq := add_sub_cancel_left u v ▸
-        (LinearMap.ker (T ^ (n + 1))).sub_mem hx (LinearMap.ker_pow_le_succ T n hu)
+        (LinearMap.ker (T ^ (n + 1))).sub_mem hx (T.iterateKer.monotone (Nat.le_succ n) hu)
       rwa [Submodule.disjoint_def.mp (hp₀.disjoint_ker_pow_range_pow (n + 1)) v hvq hv, add_zero]
   rw [ascent_def, descent_def, hset]
 
@@ -691,8 +706,10 @@ private lemma fredholm_pow_step {T : Module.End R M} (hT : T.IsFredholmLinearMap
     pow_succ' T n ▸ hT.index_comp ⟨finite_ker_pow hT.1 n, finite_quotient_range_pow hT.2 n⟩
   rw [(T ^ (n + 1)).index_eq_finrank_sub, (T ^ n).index_eq_finrank_sub] at hstep
   exact ⟨hstep,
-    finrank_le_finrank_of_injective (Submodule.inclusion_injective (ker_pow_le_succ T n)),
-    finrank_le_finrank_of_surjective (Submodule.factor_surjective (range_pow_succ_le T n))⟩
+    finrank_le_finrank_of_injective
+      (Submodule.inclusion_injective (T.iterateKer.monotone (Nat.le_succ n))),
+    finrank_le_finrank_of_surjective
+      (Submodule.factor_surjective (T.iterateRange.monotone (Nat.le_succ n)))⟩
 
 /-- Aiena's unconditional $\mathbb{N}_\infty$ ascent inequality: finite ascent implies
 $\alpha(T) \le \beta(T)$. -/
@@ -740,9 +757,10 @@ theorem IsFredholmLinearMap.descent_le_ascent_of_index_nonneg {T : Module.End R 
   have : FiniteDimensional R (M ⧸ (T ^ (p + 1)).range) := finite_quotient_range_pow hT.2 (p + 1)
   obtain ⟨hstep, _, hc_le⟩ := fredholm_pow_step hT p
   have hk_eq : Module.finrank R (T ^ p).ker = Module.finrank R (T ^ (p + 1)).ker := by rw [hp]
+  have hle : (T ^ (p + 1)).range ≤ (T ^ p).range := T.iterateRange.monotone (Nat.le_succ p)
   have hinj := (injective_iff_surjective_of_finrank_eq_finrank (by omega)).mpr
-    (Submodule.factor_surjective (range_pow_succ_le T p))
-  refine (descent_le_natCast_iff T p).mpr (le_antisymm (fun y hy ↦ ?_) (range_pow_succ_le T p))
+    (Submodule.factor_surjective hle)
+  refine (descent_le_natCast_iff T p).mpr (le_antisymm (fun y hy ↦ ?_) hle)
   exact (Submodule.Quotient.mk_eq_zero _).mp
     (hinj (((Submodule.Quotient.mk_eq_zero _).mpr hy).trans (map_zero _).symm))
 
@@ -755,7 +773,7 @@ theorem IsFredholmLinearMap.ascent_le_descent_of_index_nonpos {T : Module.End R 
   obtain ⟨hstep, hk_le, _⟩ := fredholm_pow_step hT q
   have hc_eq := (Submodule.quotEquivOfEq _ _ hq).finrank_eq
   exact (ascent_le_natCast_iff T q).mpr
-    (Submodule.eq_of_le_of_finrank_eq (ker_pow_le_succ T q) (by omega))
+    (Submodule.eq_of_le_of_finrank_eq (T.iterateKer.monotone (Nat.le_succ q)) (by omega))
 
 /-- Every algebraic Weyl endomorphism satisfies $\mathrm{asc}(T) = \mathrm{dsc}(T)$ in
 $\mathbb{N}_\infty$. -/
@@ -908,12 +926,13 @@ theorem isBrowderLinearMap_nilpotentShift :
 
 private noncomputable def kerFinsuppLeftShiftEquiv :
     (finsuppLeftShift : Module.End R (ℕ →₀ R)).ker ≃ₗ[R] R where
-  toFun u := u.1 0
+  toFun u := u.val 0
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   invFun r := ⟨Finsupp.single 0 r, by rw [mem_ker]; ext; simp⟩
   left_inv u := by
-    ext (_ | k) <;> simp [show ∀ k, u.1 (k + 1) = 0 from Finsupp.ext_iff.mp (mem_ker.mp u.2)]
+    ext (_ | k) <;> simp [show ∀ k, u.val (k + 1) =
+      0 from Finsupp.ext_iff.mp (mem_ker.mp u.property)]
   right_inv _ := by simp
 
 /-- Over a division ring $R$, the unilateral left shift has Fredholm index $1$. -/
@@ -939,12 +958,13 @@ theorem not_isWeylLinearMap_finsuppLeftShift :
 private noncomputable def cokerFinsuppRightShiftEquiv :
     ((ℕ →₀ R) ⧸ (finsuppRightShift : Module.End R (ℕ →₀ R)).range) ≃ₗ[R] R := by
   have hrg : (finsuppRightShift : Module.End R (ℕ →₀ R)).range =
-      ker (Finsupp.lapply (R := R) 0) :=
+      ker (FunLike.evalLinearMap R (ℕ →₀ R) 0) :=
     Submodule.ext fun g ↦ ⟨fun ⟨f, hf⟩ ↦ hf ▸ finsuppRightShift_apply_zero f, fun hg0 ↦
       ⟨finsuppLeftShift g, Finsupp.ext fun
         | 0 => (finsuppRightShift_apply_zero _).trans (mem_ker.mp hg0).symm | _ + 1 => by simp⟩⟩
-  exact (Submodule.quotEquivOfEq _ _ hrg).trans ((Finsupp.lapply (R := R) (M := R) 0
-    ).quotKerEquivOfSurjective fun r ↦ ⟨Finsupp.single 0 r, by simp⟩)
+  exact (Submodule.quotEquivOfEq _ _ hrg).trans
+    ((FunLike.evalLinearMap R (ℕ →₀ R) 0).quotKerEquivOfSurjective
+      fun r ↦ ⟨Finsupp.single 0 r, by simp⟩)
 
 /-- Over a division ring $R$, the unilateral right shift has Fredholm index $-1$. -/
 @[simp, grind =] theorem index_finsuppRightShift :

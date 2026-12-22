@@ -45,6 +45,11 @@ periodic Poincaré inequality and concrete nontriviality and sharpness witnesses
   `UnitAddTorus.PeriodicSobolev.exists_nontrivial_ladyzhenskaya_witness_three`,
   `UnitAddTorus.PeriodicSobolev.exists_const_eq_ladyzhenskaya_two`: non-vacuity cosine-mode
   witnesses in dimensions $2$ and $3$ and constant-function equality witness in dimension $2$.
+
+## References
+
+* Dixi Wang, Cheng Yu, *Learning operators for identifying weak solutions to the Navier-Stokes
+  equations*, arXiv:2306.10685 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -630,7 +635,7 @@ theorem memLp_four_two {L : ℝ} [Fact (0 < L)] (u : PeriodicSobolev 2 L 1) :
   have hlt : ∫⁻ x : UnitAddTorus (Fin 2), ‖(u.val : UnitAddTorus (Fin 2) → ℝ) x‖ₑ ^ (4 : ℝ)
       ∂(periodicBoxMeasure 2 L) < (∞ : ℝ≥0∞) :=
     lt_of_le_of_lt (lintegral_pow_four_le_two u) ENNReal.ofReal_lt_top
-  change eLpNorm (u.val : UnitAddTorus (Fin 2) → ℝ) 4 (periodicBoxMeasure 2 L) < (∞ : ℝ≥0∞)
+  rw [memLp_iff_eLpNorm_of_ne_zero (by norm_num)]
   rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) (by simp)
     (Lp.memLp u.val).aestronglyMeasurable]
   simp only [ENNReal.toReal_ofNat]
@@ -769,7 +774,7 @@ theorem exists_integral_pow_four_le_periodicSobolev_one {d : ℕ} (hd : d ≤ 3)
     (hf6.aestronglyMeasurable.norm.congr (Eventually.of_forall fun x ↦ by
       dsimp only [f]; simp [Real.norm_eq_abs])).pow 3
   have hg2 : MemLp (fun x ↦ |f x| ^ 3) 2 μ := by
-    change eLpNorm (fun x ↦ |f x| ^ 3) 2 μ < (∞ : ℝ≥0∞)
+    rw [memLp_iff_eLpNorm_of_ne_zero (by norm_num)]
     rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) (by simp) hg2_meas]
     simp only [ENNReal.toReal_ofNat]
     rw [hg2_enorm]
@@ -864,7 +869,7 @@ private theorem pos_integral_pow_four_of_ne_zero {d : ℕ} {L : ℝ} [hL : Fact 
   have hf_sq_meas : AEStronglyMeasurable (fun x ↦ f x ^ 2) μ :=
     ((Lp.memLp u.val).aestronglyMeasurable).pow 2
   have hf_sq_mem : MemLp (fun x ↦ f x ^ 2) 2 μ := by
-    change eLpNorm (fun x ↦ f x ^ 2) 2 μ < (∞ : ℝ≥0∞)
+    rw [memLp_iff_eLpNorm_of_ne_zero (by norm_num)]
     rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) (by simp) hf_sq_meas]
     simp only [ENNReal.toReal_ofNat]
     have heq : (fun x ↦ ‖f x ^ 2‖ₑ ^ (2 : ℝ)) = fun x ↦ ‖f x‖ₑ ^ (4 : ℝ) := by

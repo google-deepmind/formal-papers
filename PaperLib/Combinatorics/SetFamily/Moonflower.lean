@@ -68,6 +68,11 @@ contains a private element absent from all other members), the *moonflower numbe
   sunflower bridge, moonflower number API, and matching lower bound.
 - `Finset.exists_isMoonflowerFamily_not_isProperSunflower`,
   `Finset.exists_not_isMoonflowerFamily`: concrete separation and non-moonflower witnesses on `ℕ`.
+
+## References
+
+* Sidhant Saraogi, *Improved Subexponential Upper Bounds for $3$-Restricted Matching Vector
+  Families*, arXiv:2608.27859 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -234,8 +239,8 @@ theorem IsMoonflowerFamily.exists_fin_indexing {α : Type*} {ℱ : Finset (Finse
     ∃ A : Fin #ℱ → Finset α,
       Function.Injective A ∧ (∀ h : Fin #ℱ, A h ∈ ℱ) ∧ IsMoonflower A := by
   let e : Fin #ℱ ≃ ↥ℱ := ℱ.equivFin.symm
-  refine ⟨fun h ↦ (e h).1, fun h₁ h₂ heq ↦ e.injective (Subtype.ext heq),
-    fun h ↦ (e h).2, ?_⟩
+  refine ⟨fun h ↦ (e h).val, fun h₁ h₂ heq ↦ e.injective (Subtype.ext heq),
+    fun h ↦ (e h).property, ?_⟩
   exact ((isMoonflowerFamily_iff_isMoonflower_subtype ℱ).mp hℱ).comp_injective e.injective
 
 /-- The image of a finite index set `s` under an indexed moonflower `A` is a moonflower family. -/
@@ -282,7 +287,7 @@ theorem isMoonflowerFamily_of_pairwiseDisjoint_nonempty {α : Type*} {𝒮 : Fin
     (hdisj : (𝒮 : Set (Finset α)).PairwiseDisjoint id) (h0 : (∅ : Finset α) ∉ 𝒮) :
     IsMoonflowerFamily 𝒮 := by
   intro A hA
-  have hAne : A.Nonempty := Finset.nonempty_iff_ne_empty.mpr fun hAe ↦ h0 (hAe ▸ hA)
+  have hAne : A.Nonempty := Finset.ne_empty_iff_nonempty.mp fun hAe ↦ h0 (hAe ▸ hA)
   obtain ⟨x, hx⟩ := hAne
   refine ⟨x, hx, fun B hB hBA hxB ↦ ?_⟩
   exact Finset.disjoint_left.mp (hdisj hB hA hBA) hxB hx

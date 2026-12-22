@@ -6,7 +6,8 @@ public import PaperLib.Statistics.Survival.Orderings
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import TauCeti.Probability.Cdf.Density
-import TauCeti.Probability.Density
+import Mathlib.Probability.HasLaw
+import Mathlib.Probability.Density
 
 /-!
 # Likelihood-Ratio Dominance and Survival-Order Bridges
@@ -41,6 +42,11 @@ criteria on `(0, ∞)`, and concrete positive and negative exponential witnesses
   `ProbabilityTheory.not_isLikelihoodRatioDominated_exponentialPDFReal_one_two`,
   `ProbabilityTheory.not_hazardRateLe_expMeasure_one_two`: exponential-density positive and
   negative witnesses.
+
+## References
+
+* Rameesa Jan, T. R. Jan, Peer Bilal Ahmad, *Exponentiated Inverse Power Lindley Distribution
+  and its Applications*, arXiv:1808.07410 (2018) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -1,23 +1,24 @@
 module
 
+public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 public import PaperLib.Analysis.Matrix.OperatorNormFrobenius
 
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import TauCeti.Analysis.Matrix.Frobenius
 
 /-!
-# Outer-Product, Columnwise Frobenius, and Unitary Product Perturbation Bounds
+# Outer-Product, Frobenius `mulVec`, and Unitary Product Perturbation Bounds
 
 This module develops `[RCLike 𝕜]`-general and index-polymorphic matrix norm identities and
 perturbation inequalities under `Matrix.Norms.Frobenius` and `Matrix.Norms.L2Operator`:
 
-1. **Rank-one outer products, columnwise majorization, and Frobenius `mulVec` bounds**:
-   `Matrix.frobenius_norm_vecMulVec`, `Matrix.frobenius_norm_le_of_col_norm_le`, and
-   `Matrix.frobenius_norm_mulVec_le`.
+1. **Rank-one outer products and Frobenius `mulVec` bounds**:
+   `Matrix.frobenius_norm_vecMulVec` and `Matrix.frobenius_norm_mulVec_le`.
 2. **Unitary matrix product perturbation bounds in `Matrix.Norms.L2Operator`**:
-   `Matrix.list_prod_mem_unitaryGroup`, `Matrix.l2_opNorm_list_prod_add_sub_prod_le`,
-   `Matrix.l2_opNorm_prod_add_sub_prod_le`, and `Matrix.l2_opNorm_reverse_prod_add_sub_prod_le`
+   `Matrix.l2_opNorm_list_prod_add_sub_prod_le`, `Matrix.l2_opNorm_prod_add_sub_prod_le`, and
+   `Matrix.l2_opNorm_reverse_prod_add_sub_prod_le`
    (Higham, *Accuracy and Stability of Numerical Algorithms*, Section 3.5 and Section 19.3).
 3. **Nontrivial `Fin 2` sharpness and separation witnesses**:
    `Matrix.l2_opNorm_prod_add_sub_prod_sharp_fin_two` and
@@ -25,38 +26,27 @@ perturbation inequalities under `Matrix.Norms.Frobenius` and `Matrix.Norms.L2Ope
 
 ## Main declarations
 
-- `Matrix.frobenius_norm_vecMulVec`, `Matrix.frobenius_norm_le_of_col_norm_le`,
-  `Matrix.frobenius_norm_mulVec_le`.
-- `Matrix.list_prod_mem_unitaryGroup`, `Matrix.l2_opNorm_list_prod_add_sub_prod_le`,
-  `Matrix.l2_opNorm_prod_add_sub_prod_le`, `Matrix.l2_opNorm_reverse_prod_add_sub_prod_le`.
+- `Matrix.frobenius_norm_vecMulVec`, `Matrix.frobenius_norm_mulVec_le`.
+- `Matrix.l2_opNorm_list_prod_add_sub_prod_le`, `Matrix.l2_opNorm_prod_add_sub_prod_le`,
+  `Matrix.l2_opNorm_reverse_prod_add_sub_prod_le`.
 - `Matrix.l2_opNorm_prod_add_sub_prod_sharp_fin_two`,
   `Matrix.frobenius_norm_mulVec_vecMulVec_witness_fin_two`.
+
+## References
+
+* Peter Benner, Martin Köhler, Xiaobo Liu, Eda Oktay, *Reduced and Mixed-Precision Block
+  Householder QR Factorization*, arXiv:2610.38537 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
 
 namespace Matrix
 
-/-! ### 1. Outer-product, columnwise Frobenius, and matrix-vector inequalities -/
+/-! ### 1. Outer-product and matrix-vector Frobenius inequalities -/
 
 section FrobeniusVectorBounds
 
 open scoped Matrix.Norms.Frobenius
-
-private lemma frobenius_norm_sq_eq_sum_norm_sq {𝕜 m n : Type*} [RCLike 𝕜]
-    [Fintype m] [Fintype n] (A : Matrix m n 𝕜) :
-    ‖A‖ ^ 2 = ∑ i : m, ∑ j : n, ‖A i j‖ ^ 2 := by
-  rw [frobenius_norm_def, ← Real.sqrt_eq_rpow,
-    Real.sq_sqrt (Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ by positivity)]
-  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [Real.rpow_two]
-
-private lemma frobenius_norm_sq_eq_sum_col_sq {𝕜 m n : Type*} [RCLike 𝕜]
-    [Fintype m] [Fintype n] (A : Matrix m n 𝕜) :
-    ‖A‖ ^ 2 = ∑ j : n, ‖WithLp.toLp 2 (fun i ↦ A i j)‖ ^ 2 := by
-  rw [frobenius_norm_sq_eq_sum_norm_sq, Finset.sum_comm]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [EuclideanSpace.norm_sq_eq]
 
 /-- Exact Frobenius norm of a rank-at-most-one outer product `Matrix.vecMulVec u v` over
 `[RCLike 𝕜]`: `‖Matrix.vecMulVec u v‖ = ‖WithLp.toLp 2 u‖ * ‖WithLp.toLp 2 v‖`. -/
@@ -68,20 +58,6 @@ theorem frobenius_norm_vecMulVec {𝕜 m n : Type*} [RCLike 𝕜] [Fintype m] [F
     EuclideanSpace.norm_sq_eq]
   simp only [vecMulVec_apply, norm_mul, mul_pow]
   exact (Finset.sum_mul_sum _ _ _ _).symm
-
-/-- Columnwise majorization of the Frobenius norm over `[RCLike 𝕜]`: if every column of `A`
-has Euclidean norm at most `c` times the corresponding column of `B` (`0 ≤ c`), then
-`‖A‖ ≤ c * ‖B‖`. -/
-theorem frobenius_norm_le_of_col_norm_le {𝕜 m n : Type*} [RCLike 𝕜] [Fintype m] [Fintype n]
-    {A B : Matrix m n 𝕜} {c : ℝ}
-    (hcol : ∀ j : n, ‖WithLp.toLp 2 (fun i ↦ A i j)‖ ≤ c * ‖WithLp.toLp 2 (fun i ↦ B i j)‖)
-    (hc : 0 ≤ c) :
-    ‖A‖ ≤ c * ‖B‖ := by
-  refine (sq_le_sq₀ (norm_nonneg _) (mul_nonneg hc (norm_nonneg _))).mp ?_
-  rw [frobenius_norm_sq_eq_sum_col_sq A, mul_pow, frobenius_norm_sq_eq_sum_col_sq B,
-    Finset.mul_sum]
-  refine Finset.sum_le_sum fun j _ ↦ ?_
-  simpa only [mul_pow] using pow_le_pow_left₀ (norm_nonneg _) (hcol j) 2
 
 /-- Matrix-vector Euclidean bound in terms of the Frobenius norm over `[RCLike 𝕜]`:
 `‖WithLp.toLp 2 (A *ᵥ x.ofLp)‖ ≤ ‖A‖ * ‖x‖`. -/
@@ -107,16 +83,6 @@ section UnitaryProductPerturbation
 
 open scoped Matrix.Norms.L2Operator
 
-/-- The ordered product of a finite list of unitary matrices over `[RCLike 𝕜]` is unitary. -/
-theorem list_prod_mem_unitaryGroup {𝕜 n : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n] :
-    ∀ L : List (Matrix n n 𝕜),
-      (∀ M ∈ L, M ∈ unitaryGroup n 𝕜) → L.prod ∈ unitaryGroup n 𝕜
-  | [], _ => by simp [one_mem]
-  | A :: L, hL => by
-      rw [List.prod_cons]
-      exact Submonoid.mul_mem _ (hL A (by simp))
-        (list_prod_mem_unitaryGroup L fun M hM ↦ hL M (by simp [hM]))
-
 /-- **Perturbation bound for a list product of unitary matrices**: for a finite list `l` of pairs
 `(P, ΔP)` with `P ∈ unitaryGroup n 𝕜` and `‖ΔP‖ ≤ ε` (`0 ≤ ε`) in `Matrix.Norms.L2Operator`,
 `‖(l.map fun p ↦ p.1 + p.2).prod - (l.map Prod.fst).prod‖ ≤ (1 + ε) ^ l.length - 1`. -/
@@ -133,9 +99,9 @@ theorem l2_opNorm_list_prod_add_sub_prod_le {𝕜 n : Type*} [RCLike 𝕜] [Fint
       have ih := l2_opNorm_list_prod_add_sub_prod_le hε t
         (fun q hq ↦ hU q (by simp [hq])) (fun q hq ↦ hΔ q (by simp [hq]))
       have hQ_mem : (t.map Prod.fst).prod ∈ unitaryGroup n 𝕜 := by
-        refine list_prod_mem_unitaryGroup _ fun M hM ↦ ?_
+        refine list_prod_mem_unitaryGroup fun M hM ↦ ?_
         rcases List.mem_map.mp hM with ⟨q, hqt, rfl⟩
-        exact hU q (by simp [hqt])
+        exact mem_unitaryGroup_iff'.mp (hU q (by simp [hqt]))
       have hQ_norm : ‖(t.map Prod.fst).prod‖ ≤ 1 := l2_opNorm_unitary_le_one ⟨_, hQ_mem⟩
       have hP0_add : ‖p.1 + p.2‖ ≤ 1 + ε :=
         (norm_add_le p.1 p.2).trans (add_le_add (l2_opNorm_unitary_le_one ⟨_, hU0⟩) hΔ0)

@@ -76,6 +76,11 @@ properties of the category `FDRep k G` of finite-dimensional representations of 
   `FDRep.instIsPseudoUnitaryComplex`, `FDRep.globalDim_complex`,
   `FDRep.eq_standardPivotal_of_leftDim_eq_frobeniusPerronDim`: categorical dimensions, complex
   pseudo-unitarity, and uniqueness of the positive spherical structure.
+
+## References
+
+* Aditya Khanna, *Enumeration of Odd-Dimensional Partitions modulo 4*, arXiv:2207.07513 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

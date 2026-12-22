@@ -257,7 +257,7 @@ theorem mem_maximalIdeal_archimedean_iff {x : archimedean F} :
     exact hnu (.of_mul_eq_one ⟨(x : F)⁻¹, ⟨n, (abs_inv (x : F)).trans_le
       ((inv_le_comm₀ hn_pos (abs_pos.mpr hx0)).mp hge)⟩⟩ (Subtype.ext (mul_inv_cancel₀ hx0)))
   · have hx0 : (x : F) ≠ 0 := congrArg Subtype.val hu ▸ fun h0 ↦ u.ne_zero (Subtype.ext h0)
-    obtain ⟨n, hn⟩ := ((u⁻¹ : (archimedean F)ˣ) : archimedean F).2
+    obtain ⟨n, hn⟩ := ((u⁻¹ : (archimedean F)ˣ) : archimedean F).property
     rw [show (((u⁻¹ : (archimedean F)ˣ) : archimedean F) : F) = ((u : archimedean F) : F)⁻¹ from
       map_units_inv (archimedean F).subtype u, congrArg Subtype.val hu, abs_inv] at hn
     exact (Nat.lt_succ_self n).not_ge <| Nat.cast_le.mp <|
@@ -320,7 +320,7 @@ theorem isOrderConvex_tfae (V : ValuationSubring F) :
         have hx_eq : (((u⁻¹ : Vˣ) : V) : F) = x :=
           (map_units_inv V.subtype u).trans (by
             rw [show V.subtype u = x⁻¹ from congrArg Subtype.val hu_eq, inv_inv])
-        exact hxV (hx_eq ▸ ((u⁻¹ : Vˣ) : V).2)
+        exact hxV (hx_eq ▸ ((u⁻¹ : Vˣ) : V).property)
       have hpos : (0 : F) < 1 - y * x⁻¹ := by
         simpa [sub_eq_add_neg] using h _ (Ideal.mul_mem_left _ (-⟨y, hy⟩) hinv_max)
       have hlt1 : y * x⁻¹ < 1 := by linarith
@@ -505,7 +505,7 @@ inclusion. -/
 theorem isOrderConvex_total {V₁ V₂ : ValuationSubring F} (h₁ : V₁.IsOrderConvex)
     (h₂ : V₂.IsOrderConvex) : V₁ ≤ V₂ ∨ V₂ ≤ V₁ := by
   by_cases h12 : V₁ ≤ V₂; · exact .inl h12
-  rw [IsConcreteLE.le_iff] at h12; push Not at h12
+  rw [le_iff_mem_imp_mem] at h12; push Not at h12
   obtain ⟨x, hx₁, hx₂⟩ := h12
   refine .inr fun y hy₂ ↦ ?_
   have hle : |y| ≤ |x| := by
@@ -532,7 +532,7 @@ theorem archimedean_residueField :
   refine archimedean_iff_nat_lt.mpr fun z ↦ ?_
   obtain ⟨a, rfl⟩ : ∃ a : archimedean F, IsLocalRing.residue (archimedean F) a = z :=
     Ideal.Quotient.mk_surjective z
-  obtain ⟨n, hn⟩ := a.2; let u : archimedean F := (n + 1 : ℕ) - a
+  obtain ⟨n, hn⟩ := a.property; let u : archimedean F := (n + 1 : ℕ) - a
   have hu1 : (1 : F) ≤ (u : F) := by
     have := (le_abs_self (a : F)).trans hn
     change (1 : F) ≤ ((n + 1 : ℕ) : F) - (a : F); push_cast; linarith

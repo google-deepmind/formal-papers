@@ -30,6 +30,11 @@ power theorem of Morris et al. (2019), Theorem 1, proved directly under standard
   `NeuralNetwork.MPNN.avgReadout_eq_of_wlColorMultiset_eq`,
   `NeuralNetwork.MPNN.readout_eq_of_colorFeatureVec_eq`: readout invariance under equal 1-WL
   color multisets and color-count feature vectors.
+
+## References
+
+* Yong-Min Shin, Sun-Woo Kim, Won-Yong Shin, *PAGE: Prototype-Based Model-Level Explanations for
+  Graph Neural Networks*, arXiv:2210.17159 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -342,16 +347,16 @@ theorem exists_relu_ann_eqOn (T : Finset ℝ) {k : ℕ} (f : ℝ → (Fin k → 
   classical
   by_cases hT : T.card ≤ 1
   · let ts : Fin T.card ≃o T := T.orderIsoOfFin rfl
-    let B₂ : Fin k → ℝ := fun r ↦ if h : 0 < T.card then f (ts ⟨0, h⟩).1 r else 0
+    let B₂ : Fin k → ℝ := fun r ↦ if h : 0 < T.card then f (ts ⟨0, h⟩).val r else 0
     let L₁ : AffineLayer 1 1 := ⟨0, 0⟩
     let L₂ : AffineLayer 1 k := ⟨0, B₂⟩
     let Φ : ANN := ANN.mk 1 k (ANNChain.cons L₁ (ANNChain.single L₂))
     refine ⟨Φ, rfl, rfl, rfl, fun t ht ↦ ?_⟩
     have hpos : 0 < T.card := Finset.card_pos.mpr ⟨t, ht⟩
-    have hts : (ts ⟨0, hpos⟩).1 = t := by
+    have hts : (ts ⟨0, hpos⟩).val = t := by
       let idx₀ := ts.symm ⟨t, ht⟩
       have hidx₀ : idx₀ = ⟨0, hpos⟩ := Fin.ext (by have := idx₀.isLt; omega)
-      calc (ts ⟨0, hpos⟩).1 = (ts idx₀).1 := by rw [hidx₀]
+      calc (ts ⟨0, hpos⟩).val = (ts idx₀).val := by rw [hidx₀]
         _ = t := by simp [idx₀]
     ext r
     simp [Φ, L₁, L₂, B₂, hpos, hts, ANN.realize_mk, ANNChain.realize_cons,
@@ -360,7 +365,7 @@ theorem exists_relu_ann_eqOn (T : Finset ℝ) {k : ℕ} (f : ℝ → (Fin k → 
     let n : ℕ := T.card
     let m : ℕ := n - 1
     let ts : Fin n ≃o T := T.orderIsoOfFin rfl
-    let tOf : ℕ → ℝ := fun i ↦ if h : i < n then (ts ⟨i, h⟩).1 else 0
+    let tOf : ℕ → ℝ := fun i ↦ if h : i < n then (ts ⟨i, h⟩).val else 0
     have htOf_lt : ∀ {i j : ℕ}, i < j → j < n → tOf i < tOf j := by
       intro i j hij hj
       have hi : i < n := Nat.lt_trans hij hj
@@ -372,40 +377,40 @@ theorem exists_relu_ann_eqOn (T : Finset ℝ) {k : ℕ} (f : ℝ → (Fin k → 
       · exact le_rfl
       · exact le_of_lt (htOf_lt hlt hj)
     let slope : Fin m → (Fin k → ℝ) := fun j r ↦
-      (f (tOf (j.1 + 1)) r - f (tOf j.1) r) / (tOf (j.1 + 1) - tOf j.1)
+      (f (tOf (j.val + 1)) r - f (tOf j.val) r) / (tOf (j.val + 1) - tOf j.val)
     let c : Fin m → (Fin k → ℝ) := fun j r ↦
-      if hj : j.1 = 0 then slope j r else slope j r - slope ⟨j.1 - 1, by omega⟩ r
-    let L₁ : AffineLayer 1 m := ⟨Matrix.of fun _ _ ↦ 1, fun j ↦ -tOf j.1⟩
+      if hj : j.val = 0 then slope j r else slope j r - slope ⟨j.val - 1, by omega⟩ r
+    let L₁ : AffineLayer 1 m := ⟨Matrix.of fun _ _ ↦ 1, fun j ↦ -tOf j.val⟩
     let L₂ : AffineLayer m k := ⟨Matrix.of fun r j ↦ c j r, f (tOf 0)⟩
     let Φ : ANN := ANN.mk 1 k (ANNChain.cons L₁ (ANNChain.single L₂))
     have hreal : ∀ (t : ℝ) (r : Fin k),
         Φ.realizeAt relu rfl rfl ![t] r =
-          (∑ j : Fin m, c j r * relu (t - tOf j.1)) + f (tOf 0) r := by
+          (∑ j : Fin m, c j r * relu (t - tOf j.val)) + f (tOf 0) r := by
       intro t r
       simp [Φ, L₁, L₂, ANN.realize_mk, ANNChain.realize_cons, ANNChain.realize_single,
         AffineLayer.eval_def, Matrix.mulVec, dotProduct, sub_eq_add_neg]
     have hpref : ∀ (r : Fin k) (i : ℕ) (hi : i < m),
-        (∑ j : Fin m, if j.1 ≤ i then c j r else 0) = slope ⟨i, hi⟩ r := by
+        (∑ j : Fin m, if j.val ≤ i then c j r else 0) = slope ⟨i, hi⟩ r := by
       intro r i hi
       induction i with
       | zero =>
           rw [Finset.sum_eq_single ⟨0, hi⟩]
           · simp [c]
           · intro j _ hj0
-            have hj_ne : j.1 ≠ 0 := fun h ↦ hj0 (Fin.ext h)
-            simp [show ¬ j.1 ≤ 0 by omega]
+            have hj_ne : j.val ≠ 0 := fun h ↦ hj0 (Fin.ext h)
+            simp [show ¬ j.val ≤ 0 by omega]
           · intro hm; exact (hm (Finset.mem_univ _)).elim
       | succ i ih =>
           have hi' : i < m := by omega
           have hsplit : ∀ j : Fin m,
-              (if j.1 ≤ i + 1 then c j r else 0) =
-                (if j.1 ≤ i then c j r else 0) + (if j.1 = i + 1 then c j r else 0) := by
+              (if j.val ≤ i + 1 then c j r else 0) =
+                (if j.val ≤ i then c j r else 0) + (if j.val = i + 1 then c j r else 0) := by
             intro j; split_ifs <;> first | omega | ring
           simp_rw [hsplit, Finset.sum_add_distrib, ih hi']
           rw [Finset.sum_eq_single ⟨i + 1, hi⟩]
           · simp [c]
           · intro j _ hj
-            simp [show j.1 ≠ i + 1 by exact fun h ↦ hj (Fin.ext h)]
+            simp [show j.val ≠ i + 1 by exact fun h ↦ hj (Fin.ext h)]
           · intro hm; exact (hm (Finset.mem_univ _)).elim
     have hstep : ∀ (r : Fin k) (i : ℕ) (hi : i + 1 < n),
         Φ.realizeAt relu rfl rfl ![tOf (i + 1)] r - Φ.realizeAt relu rfl rfl ![tOf i] r =
@@ -415,18 +420,18 @@ theorem exists_relu_ann_eqOn (T : Finset ℝ) {k : ℕ} (f : ℝ → (Fin k → 
       rw [hreal, hreal, add_sub_add_right_eq_sub, ← Finset.sum_sub_distrib]
       have hsub :
           (∑ j : Fin m,
-              (c j r * relu (tOf (i + 1) - tOf j.1) - c j r * relu (tOf i - tOf j.1))) =
-            (tOf (i + 1) - tOf i) * ∑ j : Fin m, if j.1 ≤ i then c j r else 0 := by
+              (c j r * relu (tOf (i + 1) - tOf j.val) - c j r * relu (tOf i - tOf j.val))) =
+            (tOf (i + 1) - tOf i) * ∑ j : Fin m, if j.val ≤ i then c j r else 0 := by
         rw [Finset.mul_sum]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
-        by_cases hj : j.1 ≤ i
-        · have hle₁ : tOf j.1 ≤ tOf i := htOf_le hj (by omega)
-          have hle₂ : tOf j.1 ≤ tOf (i + 1) := htOf_le (by omega) hi
+        by_cases hj : j.val ≤ i
+        · have hle₁ : tOf j.val ≤ tOf i := htOf_le hj (by omega)
+          have hle₂ : tOf j.val ≤ tOf (i + 1) := htOf_le (by omega) hi
           simp only [hj, ↓reduceIte, relu_eq_self_of_nonneg (sub_nonneg.mpr hle₂),
             relu_eq_self_of_nonneg (sub_nonneg.mpr hle₁)]
           ring
-        · have hle₁ : tOf (i + 1) ≤ tOf j.1 := htOf_le (by omega) (by omega)
-          have hle₂ : tOf i ≤ tOf j.1 := htOf_le (by omega) (by omega)
+        · have hle₁ : tOf (i + 1) ≤ tOf j.val := htOf_le (by omega) (by omega)
+          have hle₂ : tOf i ≤ tOf j.val := htOf_le (by omega) (by omega)
           simp only [hj, ↓reduceIte, relu_eq_zero_of_nonpos (sub_nonpos.mpr hle₁),
             relu_eq_zero_of_nonpos (sub_nonpos.mpr hle₂)]
           ring
@@ -441,9 +446,9 @@ theorem exists_relu_ann_eqOn (T : Finset ℝ) {k : ℕ} (f : ℝ → (Fin k → 
       induction i with
       | zero =>
           rw [hreal]
-          have hzero : (∑ j : Fin m, c j r * relu (tOf 0 - tOf j.1)) = 0 := by
+          have hzero : (∑ j : Fin m, c j r * relu (tOf 0 - tOf j.val)) = 0 := by
             refine Finset.sum_eq_zero fun j _ ↦ ?_
-            have hle : tOf 0 ≤ tOf j.1 := htOf_le (Nat.zero_le _) (by omega)
+            have hle : tOf 0 ≤ tOf j.val := htOf_le (Nat.zero_le _) (by omega)
             rw [relu_eq_zero_of_nonpos (sub_nonpos.mpr hle), mul_zero]
           rw [hzero, zero_add]
       | succ i ih =>
@@ -452,9 +457,9 @@ theorem exists_relu_ann_eqOn (T : Finset ℝ) {k : ℕ} (f : ℝ → (Fin k → 
           linarith
     refine ⟨Φ, rfl, rfl, rfl, fun t ht ↦ ?_⟩
     let idx := ts.symm ⟨t, ht⟩
-    have ht_eq : tOf idx.1 = t := by simp [tOf, idx]
+    have ht_eq : tOf idx.val = t := by simp [tOf, idx]
     ext r
-    have hv := hval r idx.1 idx.isLt
+    have hv := hval r idx.val idx.isLt
     rwa [ht_eq] at hv
 
 /-- Every function `f : (Fin m → ℝ) → (Fin k → ℝ)` agrees on any finite set
@@ -660,13 +665,13 @@ private lemma exists_relu_layer_step
   have : Fintype ι := Fintype.ofFinite ι
   let E : Finset (Fin m → ℝ) := Finset.univ.image (fun z : Σ i : ι, V i ↦ u z.1 z.2)
   let enum : E ≃ Fin E.card := E.equivFin
-  let idx : (Fin m → ℝ) → ℕ := fun y ↦ if hy : y ∈ E then (enum ⟨y, hy⟩).1 else 0
+  let idx : (Fin m → ℝ) → ℕ := fun y ↦ if hy : y ∈ E then (enum ⟨y, hy⟩).val else 0
   have hidx_inj : Set.InjOn idx E := by
     intro y₁ hy₁ y₂ hy₂ heq
     have hy₁' : y₁ ∈ E := Finset.mem_coe.mp hy₁
     have hy₂' : y₂ ∈ E := Finset.mem_coe.mp hy₂
-    have h1 : idx y₁ = (enum ⟨y₁, hy₁'⟩).1 := by simp [idx, hy₁']
-    have h2 : idx y₂ = (enum ⟨y₂, hy₂'⟩).1 := by simp [idx, hy₂']
+    have h1 : idx y₁ = (enum ⟨y₁, hy₁'⟩).val := by simp [idx, hy₁']
+    have h2 : idx y₂ = (enum ⟨y₂, hy₂'⟩).val := by simp [idx, hy₂']
     rw [h1, h2] at heq
     exact congrArg Subtype.val (enum.injective (Fin.ext heq))
   have hu_mem : ∀ (i : ι) (v : V i), u i v ∈ E :=
@@ -681,12 +686,12 @@ private lemma exists_relu_layer_step
     omega
   let Amsg : Finset (Fin (m + m) → ℝ) := (E ×ˢ E).image fun p ↦ Fin.append p.1 p.2
   let fmsg : (Fin (m + m) → ℝ) → (Fin b → ℝ) := fun z r ↦
-    if r.1 = 0 then (B : ℝ) ^ idx (fun j ↦ z (Fin.natAdd m j)) else 0
+    if r.val = 0 then (B : ℝ) ^ idx (fun j ↦ z (Fin.natAdd m j)) else 0
   obtain ⟨Φmsg, hin_msg, hout_msg, hlen_msg, hΦmsg⟩ := exists_relu_ann_vec_eqOn Amsg fmsg
   let msg : (Fin m → ℝ) → (Fin m → ℝ) → (Fin b → ℝ) := fun a₁ a₂ ↦
     Φmsg.realizeAt relu hin_msg hout_msg (Fin.append a₁ a₂)
   have hmsg_eq : ∀ (i : ι) (v w : V i),
-      msg (u i v) (u i w) = fun r : Fin b ↦ if r.1 = 0 then (B : ℝ) ^ idx (u i w) else 0 := by
+      msg (u i v) (u i w) = fun r : Fin b ↦ if r.val = 0 then (B : ℝ) ^ idx (u i w) else 0 := by
     intro i v w
     have hmem : Fin.append (u i v) (u i w) ∈ Amsg :=
       Finset.mem_image.mpr ⟨(u i v, u i w), Finset.mem_product.mpr ⟨hu_mem i v, hu_mem i w⟩, rfl⟩
@@ -735,7 +740,7 @@ private lemma exists_relu_layer_step
       have hrewrite : ∀ (i : ι) (v : V i),
           agg i v =
             ((((G i).neighborFinset v).val.map (u i)).map
-              (fun y (r : Fin b) ↦ if r.1 = 0 then (B : ℝ) ^ idx y else 0)).sum := by
+              (fun y (r : Fin b) ↦ if r.val = 0 then (B : ℝ) ^ idx y else 0)).sum := by
         intro i v
         dsimp only [agg]
         rw [Finset.sum_eq_multiset_sum, Multiset.map_map]
@@ -746,17 +751,17 @@ private lemma exists_relu_layer_step
     Finset.univ.image fun z : Σ i : ι, V i ↦ Fin.append (u z.1 z.2) (agg z.1 z.2)
   let enumUpd : Aupd ≃ Fin Aupd.card := Aupd.equivFin
   let idxUpd : (Fin (m + b) → ℝ) → ℕ :=
-    fun z ↦ if hz : z ∈ Aupd then (enumUpd ⟨z, hz⟩).1 else 0
+    fun z ↦ if hz : z ∈ Aupd then (enumUpd ⟨z, hz⟩).val else 0
   have hidxUpd_inj : Set.InjOn idxUpd Aupd := by
     intro z₁ hz₁ z₂ hz₂ heq
     have hz₁' : z₁ ∈ Aupd := Finset.mem_coe.mp hz₁
     have hz₂' : z₂ ∈ Aupd := Finset.mem_coe.mp hz₂
-    have h1 : idxUpd z₁ = (enumUpd ⟨z₁, hz₁'⟩).1 := by simp [idxUpd, hz₁']
-    have h2 : idxUpd z₂ = (enumUpd ⟨z₂, hz₂'⟩).1 := by simp [idxUpd, hz₂']
+    have h1 : idxUpd z₁ = (enumUpd ⟨z₁, hz₁'⟩).val := by simp [idxUpd, hz₁']
+    have h2 : idxUpd z₂ = (enumUpd ⟨z₂, hz₂'⟩).val := by simp [idxUpd, hz₂']
     rw [h1, h2] at heq
     exact congrArg Subtype.val (enumUpd.injective (Fin.ext heq))
   let fupd : (Fin (m + b) → ℝ) → (Fin b → ℝ) := fun z r ↦
-    if r.1 = 0 then (idxUpd z : ℝ) else 0
+    if r.val = 0 then (idxUpd z : ℝ) else 0
   obtain ⟨Φupd, hin_upd, hout_upd, hlen_upd, hΦupd⟩ := exists_relu_ann_vec_eqOn Aupd fupd
   let upd : (Fin m → ℝ) → (Fin b → ℝ) → (Fin b → ℝ) := fun a₁ a₂ ↦
     Φupd.realizeAt relu hin_upd hout_upd (Fin.append a₁ a₂)
@@ -812,41 +817,41 @@ theorem exists_relu_mpnn_equiv_wlColor
     Nat.rec
       ⟨x, fun i j v w ↦ (SimpleGraph.wlColor_zero_eq_iff (G i) (x i) (G j) (x j) v w).symm⟩
       fun p prev ↦
-        let step := exists_relu_layer_step G hb prev.1
+        let step := exists_relu_layer_step G hb prev.val
         let msg := Classical.choose step
         let upd := Classical.choose (Classical.choose_spec step)
-        ⟨fun i v ↦ upd (prev.1 i v)
-            (∑ w ∈ (G i).neighborFinset v, msg (prev.1 i v) (prev.1 i w)),
+        ⟨fun i v ↦ upd (prev.val i v)
+            (∑ w ∈ (G i).neighborFinset v, msg (prev.val i v) (prev.val i w)),
           fun i j v w ↦ by
             obtain ⟨_, _, _, _, _, _, _, _, _, _, hiff⟩ :=
               Classical.choose_spec (Classical.choose_spec step)
-            rw [hiff i j v w, SimpleGraph.wlColor_succ_eq_iff, prev.2 i j v w]
-            rw [multiset_map_eq_iff_of_rel (prev.2 i j)]⟩
+            rw [hiff i j v w, SimpleGraph.wlColor_succ_eq_iff, prev.property i j v w]
+            rw [multiset_map_eq_iff_of_rel (prev.property i j)]⟩
   let msgFn : (p : ℕ) → (Fin ((fun | 0 => d | _ + 1 => b) p) → ℝ) →
       (Fin ((fun | 0 => d | _ + 1 => b) p) → ℝ) → (Fin b → ℝ) := fun p ↦
-    Classical.choose (exists_relu_layer_step G hb (state p).1)
+    Classical.choose (exists_relu_layer_step G hb (state p).val)
   let updateFn : (p : ℕ) → (Fin ((fun | 0 => d | _ + 1 => b) p) → ℝ) →
       (Fin b → ℝ) → (Fin ((fun | 0 => d | _ + 1 => b) (p + 1)) → ℝ) := fun p ↦
-    Classical.choose (Classical.choose_spec (exists_relu_layer_step G hb (state p).1))
+    Classical.choose (Classical.choose_spec (exists_relu_layer_step G hb (state p).val))
   let net : MPNN (fun | 0 => d | _ + 1 => b) (fun _ ↦ b) := ⟨msgFn, updateFn⟩
   have hemb : ∀ (p : ℕ) (i : ι) (v : V i),
-      net.nodeEmbed (G i) (x i) p v = (state p).1 i v := by
+      net.nodeEmbed (G i) (x i) p v = (state p).val i v := by
     intro p
     induction p with
     | zero => intro i v; rfl
     | succ p ih =>
         intro i v
         rw [MPNN.nodeEmbed_succ]
-        have hi : net.nodeEmbed (G i) (x i) p = (state p).1 i := funext (ih i)
+        have hi : net.nodeEmbed (G i) (x i) p = (state p).val i := funext (ih i)
         simp only [hi, net, msgFn, updateFn]
         rfl
   refine ⟨net, fun p ↦ ?_, (MPNN.isWLEquivalent_iff net G x).mpr fun p i j v w ↦ ?_⟩
   · have hspec := Classical.choose_spec (Classical.choose_spec
-      (exists_relu_layer_step G hb (state p).1))
+      (exists_relu_layer_step G hb (state p).val))
     obtain ⟨Φmsg, Φupd, hin_msg, hout_msg, hin_upd, hout_upd, hlm, hlu, hm, hu, _⟩ := hspec
     exact ⟨Φmsg, Φupd, hin_msg, hout_msg, hin_upd, hout_upd, hlm, hlu, hm, hu⟩
   · rw [hemb p i v, hemb p j w]
-    exact (state p).2 i j v w
+    exact (state p).property i j v w
 
 /-- Existence of a 1-WL-equivalent MPNN on any finite family of attributed simple graphs
 `(G i, x i)` for any hidden embedding dimension `b ≥ 1`. -/

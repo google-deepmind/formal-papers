@@ -59,6 +59,11 @@ Pigou–Dalton / Robin Hood transfers, balanced equipartitions, and Turán's bin
   `Optimization.equipartitionCost_binomTwoReal_succ_sub`,
   `Optimization.turan_binomTwoReal_le_sum`,
   `Optimization.sum_binomTwoReal_eq_equipartitionCost_iff_isBalancedOn`.
+
+## References
+
+* Royi Jacobovic, Nikki Levering, *Minimizing the externalities variance in a LCFS-PR $M/G/1$
+  queue under various constraints*, arXiv:2308.08189 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -426,17 +431,17 @@ theorem IsBalancedOn.one_le_of_card_le {s : Finset ι} {d : ι → ℕ} {a b : �
 /-- **Canonical balanced equipartition** of `b` into `a` parts on `Fin a`: the first `b % a`
 indices receive `b / a + 1` and the remaining `a - b % a` indices receive `b / a`. -/
 def canonicalEquipartition (a b : ℕ) (i : Fin a) : ℕ :=
-  if i.1 < b % a then b / a + 1 else b / a
+  if i.val < b % a then b / a + 1 else b / a
 
 /-- Definitional formula for `canonicalEquipartition`. -/
 theorem canonicalEquipartition_def (a b : ℕ) (i : Fin a) :
-    canonicalEquipartition a b i = if i.1 < b % a then b / a + 1 else b / a := rfl
+    canonicalEquipartition a b i = if i.val < b % a then b / a + 1 else b / a := rfl
 
-@[simp, grind =] theorem canonicalEquipartition_of_lt {a b : ℕ} {i : Fin a} (h : i.1 < b % a) :
+@[simp, grind =] theorem canonicalEquipartition_of_lt {a b : ℕ} {i : Fin a} (h : i.val < b % a) :
     canonicalEquipartition a b i = b / a + 1 := by
   simp only [canonicalEquipartition_def, h, ↓reduceIte]
 
-@[simp, grind =] theorem canonicalEquipartition_of_le {a b : ℕ} {i : Fin a} (h : b % a ≤ i.1) :
+@[simp, grind =] theorem canonicalEquipartition_of_le {a b : ℕ} {i : Fin a} (h : b % a ≤ i.val) :
     canonicalEquipartition a b i = b / a := by
   simp only [canonicalEquipartition_def, Nat.not_lt.mpr h, ↓reduceIte]
 
@@ -451,10 +456,10 @@ theorem isBalancedOn_canonicalEquipartition (a b : ℕ) :
   isBalancedOn_of_eq_or_eq_succ fun i _ ↦ canonicalEquipartition_eq_div_or_succ a b i
 
 private lemma card_univ_filter_lt_of_le {a r : ℕ} (hr : r ≤ a) :
-    (Finset.univ.filter fun i : Fin a ↦ i.1 < r).card = r :=
-  (Finset.card_bij (fun (i : Fin a) hi ↦ ⟨i.1, (Finset.mem_filter.mp hi).2⟩)
+    (Finset.univ.filter fun i : Fin a ↦ i.val < r).card = r :=
+  (Finset.card_bij (fun (i : Fin a) hi ↦ ⟨i.val, (Finset.mem_filter.mp hi).2⟩)
     (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ Fin.ext (Fin.mk.inj h)) fun j _ ↦
-      ⟨⟨j.1, j.2.trans_le hr⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.2⟩, rfl⟩).trans
+      ⟨⟨j.val, j.isLt.trans_le hr⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.isLt⟩, rfl⟩).trans
     (Finset.card_fin r)
 
 /-- For `0 < a`, the entries of `canonicalEquipartition a b` sum to `b`. -/
@@ -463,16 +468,16 @@ theorem sum_canonicalEquipartition {a : ℕ} (ha : 0 < a) (b : ℕ) :
     ∑ i : Fin a, canonicalEquipartition a b i = b := by
   set r := b % a
   have hr : r ≤ a := (Nat.mod_lt b ha).le
-  rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun i : Fin a ↦ i.1 < r)]
-  have hs₁ : ∑ i ∈ Finset.univ.filter (fun i : Fin a ↦ i.1 < r), canonicalEquipartition a b i =
+  rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun i : Fin a ↦ i.val < r)]
+  have hs₁ : ∑ i ∈ Finset.univ.filter (fun i : Fin a ↦ i.val < r), canonicalEquipartition a b i =
       r * (b / a + 1) := by
     rw [Finset.sum_congr rfl fun i hi ↦ canonicalEquipartition_of_lt (Finset.mem_filter.mp hi).2,
       Finset.sum_const, card_univ_filter_lt_of_le hr, smul_eq_mul]
-  have hcard₀ : (Finset.univ.filter fun i : Fin a ↦ ¬ i.1 < r).card = a - r := by
+  have hcard₀ : (Finset.univ.filter fun i : Fin a ↦ ¬ i.val < r).card = a - r := by
     have htot := Finset.card_filter_add_card_filter_not
-      (s := (Finset.univ : Finset (Fin a))) (fun i : Fin a ↦ i.1 < r)
+      (s := (Finset.univ : Finset (Fin a))) (fun i : Fin a ↦ i.val < r)
     rw [card_univ_filter_lt_of_le hr, Finset.card_fin] at htot; omega
-  have hs₀ : ∑ i ∈ Finset.univ.filter (fun i : Fin a ↦ ¬ i.1 < r), canonicalEquipartition a b i =
+  have hs₀ : ∑ i ∈ Finset.univ.filter (fun i : Fin a ↦ ¬ i.val < r), canonicalEquipartition a b i =
       (a - r) * (b / a) := by
     rw [Finset.sum_congr rfl fun i hi ↦
       canonicalEquipartition_of_le (Nat.not_lt.mp (Finset.mem_filter.mp hi).2),
@@ -486,7 +491,7 @@ theorem sum_canonicalEquipartition {a : ℕ} (ha : 0 < a) (b : ℕ) :
 /-- When `a ≤ b`, every coordinate of `canonicalEquipartition a b` is at least `1`. -/
 theorem one_le_canonicalEquipartition {a b : ℕ} (hab : a ≤ b) (i : Fin a) :
     1 ≤ canonicalEquipartition a b i := by
-  have hq : 1 ≤ b / a := Nat.div_pos hab (Nat.zero_lt_of_lt i.2)
+  have hq : 1 ≤ b / a := Nat.div_pos hab (Nat.zero_lt_of_lt i.isLt)
   rcases canonicalEquipartition_eq_div_or_succ a b i with h | h <;> omega
 
 /-- On any nonempty `s : Finset ι` and target sum `b : ℕ`, there exists a balanced tuple
@@ -503,7 +508,7 @@ theorem exists_isBalancedOn_sum_eq {s : Finset ι} (hs : s.Nonempty) (b : ℕ) :
       ∑ x ∈ s, (if hx : x ∈ s then canonicalEquipartition s.card b (e ⟨x, hx⟩) else 0) =
           ∑ x : s, canonicalEquipartition s.card b (e x) := by
         rw [← Finset.sum_attach s]
-        exact Finset.sum_congr rfl fun x _ ↦ by simp only [x.2, ↓reduceDIte]
+        exact Finset.sum_congr rfl fun x _ ↦ by simp only [x.property, ↓reduceDIte]
       _ = ∑ j : Fin s.card, canonicalEquipartition s.card b j :=
         Fintype.sum_equiv e _ _ fun _ ↦ rfl
       _ = b := sum_canonicalEquipartition ha b

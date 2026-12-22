@@ -65,6 +65,11 @@ derived Morita rigidity, and unmarked (under standard Lean axioms) center-sharpn
   `not_isDerivedMoritaEquivalent_int_rat`.
 * Center sharpness: `not_surjective_centerToBoundedProjectiveEndCenterAlgHom_strictlySilting`,
   `not_injective_centerToBoundedProjectiveEndCenterAlgHom_prodFstProj`.
+
+## References
+
+* Yanbo Li, Zeren Zheng, *Derivations and Hochschild cohomology of zigzag algebras*,
+  arXiv:2303.00349 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -178,12 +183,12 @@ theorem isDerivedMoritaEquivalent_iff_exists_perfect_tilting
   · rintro ⟨T, hT, ⟨φ⟩⟩
     let F := (boundedProjectiveEquivPerfect B).functor
     have hEnd : End T ≃ₐ[R] End (F.obj T) := AlgEquiv.ofBijective (F.mapEndAlgHom R T)
-      (F.mapEndAlgHom_bijective R T ⟨F.map_injective, F.map_surjective⟩)
+      ((F.mapEndAlgHom_bijective_iff R T).mpr ⟨F.map_injective, F.map_surjective⟩)
     exact ⟨F.obj T, isTilting_map_of_isEquivalence F hT, ⟨φ.trans (AlgEquiv.op hEnd)⟩⟩
   · rintro ⟨T', hT', ⟨φ⟩⟩
     let G := (boundedProjectiveEquivPerfect B).inverse
     have hEnd : End T' ≃ₐ[R] End (G.obj T') := AlgEquiv.ofBijective (G.mapEndAlgHom R T')
-      (G.mapEndAlgHom_bijective R T' ⟨G.map_injective, G.map_surjective⟩)
+      ((G.mapEndAlgHom_bijective_iff R T').mpr ⟨G.map_injective, G.map_surjective⟩)
     exact ⟨G.obj T', isTilting_map_of_isEquivalence G hT', ⟨φ.trans (AlgEquiv.op hEnd)⟩⟩
 end TiltingChar
 end TauCeti
@@ -530,7 +535,7 @@ section CenterInvariance
 @[instance_reducible]
 private def algebraOfSubringCenter (A : Type u) [Ring A] : Algebra (Subring.center A) A where
   algebraMap := (Subring.center A).subtype
-  commutes' z a := (Subring.mem_center_iff.mp z.2 a).symm
+  commutes' z a := (Subring.mem_center_iff.mp z.property a).symm
   smul_def' _ _ := rfl
 
 private lemma algebraMap_end_eq_subringCenter_apply
@@ -588,7 +593,7 @@ theorem subringCenterToBoundedProjectiveEndCenterRingHom_injective
       ⟨algebraMap Z (End T)ᵐᵒᵖ z₂,
         Subring.mem_center_iff.mpr fun x ↦ (Algebra.commutes z₂ x).symm⟩ := Subtype.ext hB
     rw [hc]
-  have hψ : ψ z₁.1 = ψ z₂.1 := by
+  have hψ : ψ z₁.val = ψ z₂.val := by
     change ψ (algebraMap Z A z₁) = ψ (algebraMap Z A z₂); rw [ψ.commutes, ψ.commutes, hS]
   exact Subtype.ext (ψ.injective hψ)
 
@@ -606,17 +611,17 @@ theorem subringCenterToBoundedProjectiveEndCenterRingHom_bijective
   let S := E.symm.tiltingObj; have hS_tilt : IsTilting S := E.symm.isTilting_tiltingObj
   let ψ : A ≃ₐ[Z] (End S)ᵐᵒᵖ := E.symm.endOpAlgEquiv
   intro w
-  let wB : Subring.center (End T)ᵐᵒᵖ := ⟨MulOpposite.op w.1, Subring.mem_center_iff.mpr fun g ↦
+  let wB : Subring.center (End T)ᵐᵒᵖ := ⟨MulOpposite.op w.val, Subring.mem_center_iff.mpr fun g ↦
     MulOpposite.unop_injective (by
-      simpa [MulOpposite.unop_mul] using (Subring.mem_center_iff.mp w.2 g.unop).symm)⟩
+      simpa [MulOpposite.unop_mul] using (Subring.mem_center_iff.mp w.property g.unop).symm)⟩
   let fS : Subring.center (End S) :=
     subringCenterToBoundedProjectiveEndCenterRingHom (End T)ᵐᵒᵖ S wB
-  let a : A := ψ.symm (MulOpposite.op fS.1)
+  let a : A := ψ.symm (MulOpposite.op fS.val)
   have ha_mem : a ∈ Subring.center A := Subring.mem_center_iff.mpr fun x ↦ by
     apply ψ.injective; apply MulOpposite.unop_injective
-    have hψa : (ψ a).unop = fS.1 := by simp [a]
+    have hψa : (ψ a).unop = fS.val := by simp [a]
     rw [map_mul, map_mul, MulOpposite.unop_mul, MulOpposite.unop_mul, hψa]
-    exact (Subring.mem_center_iff.mp fS.2 (ψ x).unop).symm
+    exact (Subring.mem_center_iff.mp fS.property (ψ x).unop).symm
   let z : Z := ⟨a, ha_mem⟩
   let zB : Subring.center (End T)ᵐᵒᵖ :=
     ⟨algebraMap Z (End T)ᵐᵒᵖ z, Subring.mem_center_iff.mpr fun g ↦ (Algebra.commutes z g).symm⟩
@@ -625,10 +630,10 @@ theorem subringCenterToBoundedProjectiveEndCenterRingHom_bijective
     have h1 : MulOpposite.op
         (subringCenterToBoundedProjectiveEndCenterRingHom (End T)ᵐᵒᵖ S zB : End S) =
         algebraMap Z (End S)ᵐᵒᵖ z := (algebraMap_endOp_eq_op_subringCenter_apply S z).symm
-    rw [h1, ← ψ.commutes z]; exact ψ.apply_symm_apply (MulOpposite.op fS.1)
+    rw [h1, ← ψ.commutes z]; exact ψ.apply_symm_apply (MulOpposite.op fS.val)
   have hzB : zB = wB :=
     subringCenterToBoundedProjectiveEndCenterRingHom_injective S hS_tilt hφS_eq
-  have hval : algebraMap Z (End T)ᵐᵒᵖ z = MulOpposite.op w.1 := congrArg Subtype.val hzB
+  have hval : algebraMap Z (End T)ᵐᵒᵖ z = MulOpposite.op w.val := congrArg Subtype.val hzB
   rw [algebraMap_endOp_eq_op_subringCenter_apply] at hval
   exact ⟨z, Subtype.ext (MulOpposite.op_injective hval)⟩
 
@@ -640,9 +645,9 @@ theorem centerToBoundedProjectiveEndCenterAlgHom_bijective
   have hbij := subringCenterToBoundedProjectiveEndCenterRingHom_bijective T hT
   refine ⟨fun z₁ z₂ h ↦ Subtype.ext (congrArg Subtype.val (hbij.1 (Subtype.ext
     (congrArg Subtype.val h)))), fun w ↦ ?_⟩
-  obtain ⟨z, hz⟩ := hbij.2 ⟨w.1, Subring.mem_center_iff.mpr fun g ↦
-    Subalgebra.mem_center_iff.mp w.2 g⟩
-  exact ⟨⟨z.1, Subalgebra.mem_center_iff.mpr fun a ↦ Subring.mem_center_iff.mp z.2 a⟩,
+  obtain ⟨z, hz⟩ := hbij.2 ⟨w.val, Subring.mem_center_iff.mpr fun g ↦
+    Subalgebra.mem_center_iff.mp w.property g⟩
+  exact ⟨⟨z.val, Subalgebra.mem_center_iff.mpr fun a ↦ Subring.mem_center_iff.mp z.property a⟩,
     Subtype.ext (congrArg Subtype.val hz)⟩
 
 /-- Canonical `R`-algebra isomorphism `Z(A) ≃ₐ[R] Z(End T)` for any tilting `T ∈ K^b(proj-A)`. -/
@@ -664,25 +669,27 @@ theorem centerToBoundedProjectiveEndCenterAlgEquiv_apply
 private def algEquivCenterOp {R : Type w} [CommSemiring R] {A : Type u} [Ring A] [Algebra R A]
     {Γ : Type u'} [Ring Γ] [Algebra R Γ] (e : A ≃ₐ[R] Γᵐᵒᵖ) :
     Subalgebra.center R A ≃ₐ[R] Subalgebra.center R Γ where
-  toFun z := ⟨(e z.1).unop, Subalgebra.mem_center_iff.mpr fun g ↦ by
+  toFun z := ⟨(e z.val).unop, Subalgebra.mem_center_iff.mpr fun g ↦ by
     have h := congrArg MulOpposite.unop (congrArg e
-      (Subalgebra.mem_center_iff.mp z.2 (e.symm (MulOpposite.op g))))
+      (Subalgebra.mem_center_iff.mp z.property (e.symm (MulOpposite.op g))))
     simpa [map_mul, MulOpposite.unop_mul] using h.symm⟩
-  invFun f := ⟨e.symm (MulOpposite.op f.1), Subalgebra.mem_center_iff.mpr fun a ↦ by
+  invFun f := ⟨e.symm (MulOpposite.op f.val), Subalgebra.mem_center_iff.mpr fun a ↦ by
     apply e.injective; apply MulOpposite.unop_injective
     simpa [map_mul, MulOpposite.unop_mul] using
-      (Subalgebra.mem_center_iff.mp f.2 (e a).unop).symm⟩
+      (Subalgebra.mem_center_iff.mp f.property (e a).unop).symm⟩
   left_inv z := Subtype.ext (by simp)
   right_inv f := Subtype.ext (by simp)
   map_mul' z₁ z₂ := Subtype.ext (by
-    have h := congrArg MulOpposite.unop (map_mul e z₁.1 z₂.1); rw [MulOpposite.unop_mul] at h
-    have hc : (e z₂.1).unop * (e z₁.1).unop = (e z₁.1).unop * (e z₂.1).unop := by
+    have h := congrArg MulOpposite.unop (map_mul e z₁.val z₂.val)
+    rw [MulOpposite.unop_mul] at h
+    have hc : (e z₂.val).unop * (e z₁.val).unop = (e z₁.val).unop * (e z₂.val).unop := by
       simpa [map_mul, MulOpposite.unop_mul] using congrArg MulOpposite.unop
-        (congrArg e (Subalgebra.mem_center_iff.mp z₂.2 z₁.1))
+        (congrArg e (Subalgebra.mem_center_iff.mp z₂.property z₁.val))
     exact h.trans hc)
   map_add' z₁ z₂ := Subtype.ext (by simp [map_add])
-  commutes' r := Subtype.ext (by
-    change (e (algebraMap R A r)).unop = algebraMap R Γ r; rw [AlgEquiv.commutes]; rfl)
+  map_smul' r z := Subtype.ext (by
+    change (e (r • z.val)).unop = r • (e z.val).unop
+    rw [map_smul, MulOpposite.unop_smul])
 
 end CenterInvariance
 end TauCeti
@@ -708,12 +715,12 @@ theorem DerivedMoritaEquivalence.nonempty_subringCenterRingEquiv
     (E : DerivedMoritaEquivalence R A B) :
     Nonempty (Subring.center A ≃+* Subring.center B) := by
   obtain ⟨eC⟩ := E.nonempty_centerAlgEquiv
-  exact ⟨{ toFun := fun z ↦ ⟨(eC ⟨z.1, Subalgebra.mem_center_iff.mpr fun a ↦
-              Subring.mem_center_iff.mp z.2 a⟩).1, Subring.mem_center_iff.mpr fun b ↦
-              Subalgebra.mem_center_iff.mp (eC _).2 b⟩
-           invFun := fun z ↦ ⟨(eC.symm ⟨z.1, Subalgebra.mem_center_iff.mpr fun b ↦
-              Subring.mem_center_iff.mp z.2 b⟩).1, Subring.mem_center_iff.mpr fun a ↦
-              Subalgebra.mem_center_iff.mp (eC.symm _).2 a⟩
+  exact ⟨{ toFun := fun z ↦ ⟨(eC ⟨z.val, Subalgebra.mem_center_iff.mpr fun a ↦
+              Subring.mem_center_iff.mp z.property a⟩).val, Subring.mem_center_iff.mpr fun b ↦
+              Subalgebra.mem_center_iff.mp (eC _).property b⟩
+           invFun := fun z ↦ ⟨(eC.symm ⟨z.val, Subalgebra.mem_center_iff.mpr fun b ↦
+              Subring.mem_center_iff.mp z.property b⟩).val, Subring.mem_center_iff.mpr fun a ↦
+              Subalgebra.mem_center_iff.mp (eC.symm _).property a⟩
            left_inv := fun z ↦ Subtype.ext (congrArg Subtype.val (eC.symm_apply_apply _))
            right_inv := fun z ↦ Subtype.ext (congrArg Subtype.val (eC.apply_symm_apply _))
            map_mul' := fun _ _ ↦ Subtype.ext (congrArg Subtype.val (map_mul eC _ _))
@@ -852,10 +859,10 @@ theorem not_surjective_centerToBoundedProjectiveEndCenterAlgHom_strictlySilting
       simpa [map_mul, MulOpposite.unop_mul] using h⟩
   obtain ⟨z, hz⟩ := hsurj w
   let c : K := (upperTriangularTwoCenterAlgEquiv K).symm
-    ⟨z.1, Subring.mem_center_iff.mpr fun a ↦ Subalgebra.mem_center_iff.mp z.2 a⟩
+    ⟨z.val, Subring.mem_center_iff.mpr fun a ↦ Subalgebra.mem_center_iff.mp z.property a⟩
   have hz_alg : z = algebraMap K (Subalgebra.center K (UpperTriangularTwo K)) c :=
     Subtype.ext (congrArg Subtype.val ((upperTriangularTwoCenterAlgEquiv K).apply_symm_apply
-      ⟨z.1, Subring.mem_center_iff.mpr fun a ↦ Subalgebra.mem_center_iff.mp z.2 a⟩)).symm
+      ⟨z.val, Subring.mem_center_iff.mpr fun a ↦ Subalgebra.mem_center_iff.mp z.property a⟩)).symm
   have hval : (eEnd (c, c)).unop = (eEnd (1, 0)).unop := by
     have hcc : (c, c) = algebraMap K (K × K) c := rfl
     rw [hcc, AlgEquiv.commutes]
@@ -884,16 +891,16 @@ theorem not_injective_centerToBoundedProjectiveEndCenterAlgHom_prodFstProj
       map_add' := fun _ _ ↦ Subtype.ext (by ext <;> simp)
       map_smul' := fun _ _ ↦ Subtype.ext (by ext <;> simp) }
   have hri : r.comp I.subtype = LinearMap.id :=
-    LinearMap.ext fun x ↦ Subtype.ext (Prod.ext rfl x.2.symm)
+    LinearMap.ext fun x ↦ Subtype.ext (Prod.ext rfl x.property.symm)
   let M : (finiteProjectiveModules (K × K)).FullSubcategory :=
     ⟨ModuleCat.of (K × K) I, finiteProjectiveModules_iff.mpr
-      ⟨Module.Finite.of_surjective r fun x ↦ ⟨x.1, Subtype.ext (Prod.ext rfl x.2.symm)⟩,
+      ⟨Module.Finite.of_surjective r fun x ↦ ⟨x.val, Subtype.ext (Prod.ext rfl x.property.symm)⟩,
        Module.Projective.of_split I.subtype r hri⟩⟩
   let S₀ := HomotopyCategory.Bounded.singleFunctor
     (finiteProjectiveModules (K × K)).FullSubcategory 0
   let P := S₀.obj M
   have hM_nz : ¬ IsZero M := fun h0 ↦ one_ne_zero
-    (congrArg (fun f : M ⟶ M ↦ (f.hom.hom ⟨(1, 0), rfl⟩).1.1) ((IsZero.iff_id_eq_zero M).mp h0))
+    (congrArg (fun f : M ⟶ M ↦ (f.hom.hom ⟨(1, 0), rfl⟩).val.1) ((IsZero.iff_id_eq_zero M).mp h0))
   have hP_nz : ¬ IsZero P := fun h0 ↦ hM_nz ((IsZero.iff_id_eq_zero M).mpr (S₀.map_injective (by
     rw [CategoryTheory.Functor.map_id, CategoryTheory.Functor.map_zero,
       (IsZero.iff_id_eq_zero P).mp h0])))
@@ -905,38 +912,39 @@ theorem not_injective_centerToBoundedProjectiveEndCenterAlgHom_prodFstProj
     fun h ↦ End.ext (ObjectProperty.hom_ext _ (ModuleCat.hom_ext (LinearMap.ext h)))
   let eEndM : K ≃ₐ[K] End M :=
     { toFun := fun c ↦ End.of (ObjectProperty.homMk (X := M) (Y := M) (ModuleCat.ofHom
-        { toFun := fun x ↦ ⟨(c * x.1.1, 0), rfl⟩
-          map_add' := fun x y ↦ Subtype.ext (Prod.ext (mul_add c x.1.1 y.1.1) (add_zero 0).symm)
+        { toFun := fun x ↦ ⟨(c * x.val.1, 0), rfl⟩
+          map_add' := fun x y ↦
+            Subtype.ext (Prod.ext (mul_add c x.val.1 y.val.1) (add_zero 0).symm)
           map_smul' := fun a x ↦ Subtype.ext (Prod.ext (by
-            change c * (a.1 * x.1.1) = a.1 * (c * x.1.1); ring) (mul_zero a.2).symm) }))
-      invFun := fun f ↦ (f.asHom.hom.hom ⟨(1, 0), rfl⟩).1.1
+            change c * (a.1 * x.val.1) = a.1 * (c * x.val.1); ring) (mul_zero a.2).symm) }))
+      invFun := fun f ↦ (f.asHom.hom.hom ⟨(1, 0), rfl⟩).val.1
       left_inv := fun c ↦ by change c * 1 = c; exact mul_one c
       right_inv := fun f ↦ endM_ext fun x ↦ by
-        let u : K × K := (x.1.1, 0)
-        have hx : x = u • (⟨(1, 0), rfl⟩ : I) := Subtype.ext (Prod.ext (mul_one x.1.1).symm
-          (by change x.1.2 = 0 * 0; rw [x.2, mul_zero]))
+        let u : K × K := (x.val.1, 0)
+        have hx : x = u • (⟨(1, 0), rfl⟩ : I) := Subtype.ext (Prod.ext (mul_one x.val.1).symm
+          (by change x.val.2 = 0 * 0; rw [x.property, mul_zero]))
         conv_rhs => rw [hx, map_smul]
         exact Subtype.ext (Prod.ext (mul_comm _ _)
-          (by change (0 : K) = 0 * (f.asHom.hom.hom ⟨(1, 0), rfl⟩).1.2; rw [zero_mul]))
-      map_mul' := fun a b ↦ endM_ext fun x ↦ Subtype.ext (Prod.ext (mul_assoc a b x.1.1) rfl)
+          (by change (0 : K) = 0 * (f.asHom.hom.hom ⟨(1, 0), rfl⟩).val.2; rw [zero_mul]))
+      map_mul' := fun a b ↦ endM_ext fun x ↦ Subtype.ext (Prod.ext (mul_assoc a b x.val.1) rfl)
       map_add' := fun a b ↦ endM_ext fun x ↦
-        Subtype.ext (Prod.ext (add_mul a b x.1.1) (add_zero 0).symm)
-      commutes' := fun c ↦ endM_ext fun x ↦
-        Subtype.ext (Prod.ext rfl (by change (0 : K) = c * x.1.2; rw [x.2, mul_zero])) }
+        Subtype.ext (Prod.ext (add_mul a b x.val.1) (add_zero 0).symm)
+      map_smul' := fun c a ↦ endM_ext fun x ↦
+        Subtype.ext (Prod.ext (mul_assoc c a x.val.1) (mul_zero c).symm) }
   let eEndS₀ : End M ≃ₐ[K] End P := AlgEquiv.ofBijective (S₀.mapEndAlgHom K M)
-    (S₀.mapEndAlgHom_bijective K M ⟨S₀.map_injective, S₀.map_surjective⟩)
+    ((S₀.mapEndAlgHom_bijective_iff K M).mpr ⟨S₀.map_injective, S₀.map_surjective⟩)
   let eOpK : K ≃ₐ[K] Kᵐᵒᵖ :=
     { toFun := MulOpposite.op, invFun := MulOpposite.unop, left_inv := fun _ ↦ rfl,
       right_inv := fun _ ↦ rfl, map_mul' := fun a b ↦ by rw [mul_comm, MulOpposite.op_mul],
-      map_add' := fun _ _ ↦ rfl, commutes' := fun _ ↦ rfl }
+      map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
   let eEnd : K ≃ₐ[K] (End P)ᵐᵒᵖ := eOpK.trans (AlgEquiv.op (eEndM.trans eEndS₀))
   have hnot_tilt : ¬ IsTilting P :=
     fun hT ↦ not_exists_tilting_prod_self_to_field K ⟨P, hT, ⟨eEnd.toRingEquiv⟩⟩
   have hnot_eqv : ¬ IsDerivedMoritaEquivalent K K (K × K) :=
     not_isDerivedMoritaEquivalent_prod fun c hc ↦ by
-      have hmul : c.1 * c.1 = c.1 := congrArg Subtype.val hc.eq
-      rcases mul_eq_zero.mp (show c.1 * (c.1 - 1) = 0 by rw [mul_sub, mul_one, hmul, sub_self]) with
-        h0 | h1
+      have hmul : c.val * c.val = c.val := congrArg Subtype.val hc.eq
+      have hzero : c.val * (c.val - 1) = 0 := by rw [mul_sub, mul_one, hmul, sub_self]
+      rcases mul_eq_zero.mp hzero with h0 | h1
       · exact Or.inl (Subtype.ext h0)
       · exact Or.inr (Subtype.ext (sub_eq_zero.mp h1))
   have hnot_inj : ¬ Function.Injective (centerToBoundedProjectiveEndCenterAlgHom K (K × K) P) := by
@@ -947,7 +955,7 @@ theorem not_injective_centerToBoundedProjectiveEndCenterAlgHom_prodFstProj
       apply Subtype.ext; apply End.ext
       rw [centerToBoundedProjectiveEndCenterAlgHom_coe_apply_asHom]
       let c : Subring.center (K × K) :=
-        ⟨z.1, Subring.mem_center_iff.mpr fun a ↦ Subalgebra.mem_center_iff.mp z.2 a⟩
+        ⟨z.val, Subring.mem_center_iff.mpr fun a ↦ Subalgebra.mem_center_iff.mp z.property a⟩
       have happ := congrArg (fun η ↦ η.app M)
         (pullback_singleFunctor_centerToBoundedProjective (A := K × K) c)
       rw [← show S₀.map (((finiteProjectiveCatCenterRingEquiv (K × K)).symm c).app M) =
@@ -955,9 +963,10 @@ theorem not_injective_centerToBoundedProjectiveEndCenterAlgHom_prodFstProj
           rw [← happ, Functor.map_pullbackCatCenterRingHom_app]]
       have hM0 : ((finiteProjectiveCatCenterRingEquiv (K × K)).symm c).app M = 0 :=
         ObjectProperty.hom_ext _ <| ModuleCat.hom_ext <| LinearMap.ext fun x ↦
-          Subtype.ext (Prod.ext (zero_mul x.1.1) (by change 1 * x.1.2 = 0; rw [x.2, mul_zero]))
+          Subtype.ext (Prod.ext (zero_mul x.val.1)
+            (by change 1 * x.val.2 = 0; rw [x.property, mul_zero]))
       rw [hM0, CategoryTheory.Functor.map_zero]; rfl
-    exact one_ne_zero (congrArg (fun u : Subalgebra.center K (K × K) ↦ u.1.2)
+    exact one_ne_zero (congrArg (fun u : Subalgebra.center K (K × K) ↦ u.val.2)
       (hinj (hz0.trans (map_zero _).symm)))
   exact ⟨P, hP_nz, hpre, hnot_tilt, ⟨eEnd⟩, hnot_eqv, hnot_inj⟩
 end StandardAxiomsCenterSharpness

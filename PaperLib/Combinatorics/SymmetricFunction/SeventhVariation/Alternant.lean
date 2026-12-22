@@ -1,6 +1,6 @@
 module
 
-public import PaperLib.Combinatorics.SymmetricFunction.BoxComplement
+public import TauCeti.Combinatorics.Young.Rect.Basic
 public import Mathlib.Algebra.MvPolynomial.Equiv
 public import Mathlib.Combinatorics.Young.YoungDiagram
 public import Mathlib.FieldTheory.Finite.GaloisField
@@ -70,6 +70,11 @@ homogeneous and elementary specializations $H_r(V) = S_{(r)}(V)$ and $E_r(V) = S
 - I. G. Macdonald, *Schur functions: theme and variations*, Actes 28e Séminaire Lotharingien,
   Publ. I.R.M.A. Strasbourg (1992), pp. 5–39 (7th Variation).
 - David Goss, *Basic Structures of Function Field Arithmetic*, Springer (1998), Section 1.3.
+
+## References
+
+* Darij Grinberg, *The V/L recursion for Macdonald's 7th Variation Schur polynomials*,
+  arXiv:2605.26775 (2026) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -653,38 +658,38 @@ theorem mvSeventhSchur_of_lt_colLen (F : Type*) [Field F] [Finite F] {n : ℕ}
 `SeventhVariation.mvSeventhSchur F n lam`. -/
 theorem gl_invariant_mvSeventhSchur (F : Type*) [Field F] [Finite F] (n : ℕ)
     (lam : YoungDiagram) (g : Matrix.GeneralLinearGroup (Fin n) F) :
-    MvPolynomial.aeval (fun i ↦ ∑ k, g.1 i k • MvPolynomial.X k) (mvSeventhSchur F n lam) =
+    MvPolynomial.aeval (fun i ↦ ∑ k, g.val i k • MvPolynomial.X k) (mvSeventhSchur F n lam) =
       mvSeventhSchur F n lam := by
   by_cases hlam : lam.colLen 0 ≤ n
-  · have hdet_ne : C (g.1.det) * mvQAlternant F n (staircase n) ≠ 0 :=
+  · have hdet_ne : C (g.val.det) * mvQAlternant F n (staircase n) ≠ 0 :=
       mul_ne_zero (C_ne_zero.mpr g.det_ne_zero) (mvQAlternant_staircase_ne_zero F n)
     apply mul_right_cancel₀ hdet_ne
     have hact : ∀ α : Fin n → ℕ,
-        aeval (fun i ↦ ∑ k, g.1 i k • X k) (mvQAlternant F n α) =
-          C (g.1.det) * mvQAlternant F n α := fun α ↦ by
+        aeval (fun i ↦ ∑ k, g.val i k • X k) (mvQAlternant F n α) =
+          C (g.val.det) * mvQAlternant F n α := fun α ↦ by
       rw [aeval_mvQAlternant, qAlternant_matrix_smul, MvPolynomial.smul_eq_C_mul, mvQAlternant_def]
     calc
-      aeval (fun i ↦ ∑ k, g.1 i k • X k) (mvSeventhSchur F n lam) *
-          (C (g.1.det) * mvQAlternant F n (staircase n))
-          = aeval (fun i ↦ ∑ k, g.1 i k • X k)
+      aeval (fun i ↦ ∑ k, g.val i k • X k) (mvSeventhSchur F n lam) *
+          (C (g.val.det) * mvQAlternant F n (staircase n))
+          = aeval (fun i ↦ ∑ k, g.val i k • X k)
               (mvSeventhSchur F n lam * mvQAlternant F n (staircase n)) := by
               rw [map_mul, hact]
-      _ = aeval (fun i ↦ ∑ k, g.1 i k • X k)
+      _ = aeval (fun i ↦ ∑ k, g.val i k • X k)
             (mvQAlternant F n (fun j ↦ lam.rowLen j + staircase n j)) := by
             rw [mvSeventhSchur_mul_staircase F n hlam]
-      _ = C (g.1.det) * mvQAlternant F n (fun j ↦ lam.rowLen j + staircase n j) := hact _
-      _ = mvSeventhSchur F n lam * (C (g.1.det) * mvQAlternant F n (staircase n)) := by
+      _ = C (g.val.det) * mvQAlternant F n (fun j ↦ lam.rowLen j + staircase n j) := hact _
+      _ = mvSeventhSchur F n lam * (C (g.val.det) * mvQAlternant F n (staircase n)) := by
             rw [← mvSeventhSchur_mul_staircase F n hlam]; ring
   · rw [mvSeventhSchur_of_lt_colLen F (lt_of_not_ge hlam), map_zero]
 
 /-- The universal 7th-variation Schur polynomial for the single-column rectangle `(n × 1)` equals
 $A_{\delta_n}^{q-1}$. -/
 theorem mvSeventhSchur_rectangle_one (F : Type*) [Field F] [Finite F] (n : ℕ) :
-    mvSeventhSchur F n (YoungDiagram.rectangle n 1) =
+    mvSeventhSchur F n (YoungDiagram.rect n 1) =
       mvQAlternant F n (staircase n) ^ (Nat.card F - 1) := by
   let _ := Fintype.ofFinite F
-  have hcol : (YoungDiagram.rectangle n 1).colLen 0 ≤ n :=
-    YoungDiagram.colLen_zero_rectangle_le n 1
+  have hcol : (YoungDiagram.rect n 1).colLen 0 ≤ n :=
+    (YoungDiagram.le_rect_iff.mp le_rfl).1
   refine (eq_mvSeventhSchur_of_mul_staircase F n hcol ?_).symm
   have hpow : mvQAlternant F n (staircase n) ^ (Nat.card F - 1) * mvQAlternant F n (staircase n) =
       mvQAlternant F n (staircase n) ^ Nat.card F := by
@@ -692,9 +697,9 @@ theorem mvSeventhSchur_rectangle_one (F : Type*) [Field F] [Finite F] (n : ℕ) 
     conv_rhs => rw [← Nat.sub_add_cancel hq, pow_succ]
   rw [hpow]
   have hshift :
-      (fun j : Fin n ↦ (YoungDiagram.rectangle n 1).rowLen j + staircase n j) =
+      (fun j : Fin n ↦ (YoungDiagram.rect n 1).rowLen j + staircase n j) =
         fun j : Fin n ↦ 1 + staircase n j := funext fun j ↦ by
-    rw [YoungDiagram.rowLen_rectangle, ite_eq_left j.isLt]
+    rw [YoungDiagram.rowLen_rect, ite_eq_left j.isLt]
   rw [hshift, mvQAlternant_def, qAlternant_def, mvQAlternant_def, qAlternant_def]
   have hfrob : (Matrix.of fun i j : Fin n ↦
       (X i : MvPolynomial (Fin n) F) ^ (Nat.card F ^ staircase n j)).det ^ Nat.card F =
@@ -710,18 +715,18 @@ theorem mvSeventhSchur_rectangle_one (F : Type*) [Field F] [Finite F] (n : ℕ) 
 /-- In one variable, the universal 7th-variation Schur polynomial for the single-row shape
 `(1 × r)` is `X 0 ^ (q ^ r - 1)`. -/
 theorem mvSeventhSchur_one_rectangle (F : Type*) [Field F] [Finite F] (r : ℕ) :
-    mvSeventhSchur F 1 (YoungDiagram.rectangle 1 r) =
+    mvSeventhSchur F 1 (YoungDiagram.rect 1 r) =
       MvPolynomial.X 0 ^ (Nat.card F ^ r - 1) := by
-  have hcol : (YoungDiagram.rectangle 1 r).colLen 0 ≤ 1 :=
-    YoungDiagram.colLen_zero_rectangle_le 1 r
+  have hcol : (YoungDiagram.rect 1 r).colLen 0 ≤ 1 :=
+    (YoungDiagram.le_rect_iff.mp le_rfl).1
   refine (eq_mvSeventhSchur_of_mul_staircase F 1 hcol ?_).symm
   have hst : mvQAlternant F 1 (staircase 1) = X 0 := by
     rw [mvQAlternant_def, qAlternant_def, Matrix.det_fin_one]; simp [staircase_def]
   have hrhs :
-      mvQAlternant F 1 (fun j ↦ (YoungDiagram.rectangle 1 r).rowLen j + staircase 1 j) =
+      mvQAlternant F 1 (fun j ↦ (YoungDiagram.rect 1 r).rowLen j + staircase 1 j) =
         X 0 ^ (Nat.card F ^ r) := by
     rw [mvQAlternant_def, qAlternant_def, Matrix.det_fin_one, Matrix.of_apply, Fin.val_zero,
-      YoungDiagram.rowLen_rectangle, ite_eq_left Nat.zero_lt_one, staircase_def, Fin.val_zero]
+      YoungDiagram.rowLen_rect, ite_eq_left Nat.zero_lt_one, staircase_def, Fin.val_zero]
     simp
   rw [hst, hrhs, ← pow_succ, Nat.sub_add_cancel (Nat.one_le_pow r _ Finite.card_pos)]
 
@@ -764,8 +769,8 @@ private lemma aeval_mvSeventhSchur_basis_eq (F : Type*) [Field F] [Finite F] {A 
         ∑ k : Fin n, b₂.repr (b₁ k) j * b₁.repr (b₂ i) k :=
       Finset.sum_congr rfl fun k _ ↦ mul_comm _ _
     simp only [G, H, Matrix.of_apply]
-    rw [hsum, Module.Basis.sum_repr_mul_repr, Module.Basis.repr_self, Finsupp.single_apply,
-      eq_comm]
+    rw [hsum, Module.Basis.sum_repr_mul_repr, Module.Basis.repr_self, Finsupp.single_apply]
+    simp only [eq_comm (a := j)]
   have hHG : H * G = 1 := by
     ext i j
     rw [Matrix.mul_apply, Matrix.one_apply]
@@ -773,19 +778,19 @@ private lemma aeval_mvSeventhSchur_basis_eq (F : Type*) [Field F] [Finite F] {A 
         ∑ k : Fin n, b₁.repr (b₂ k) j * b₂.repr (b₁ i) k :=
       Finset.sum_congr rfl fun k _ ↦ mul_comm _ _
     simp only [G, H, Matrix.of_apply]
-    rw [hsum, Module.Basis.sum_repr_mul_repr, Module.Basis.repr_self, Finsupp.single_apply,
-      eq_comm]
+    rw [hsum, Module.Basis.sum_repr_mul_repr, Module.Basis.repr_self, Finsupp.single_apply]
+    simp only [eq_comm (a := j)]
   let g : Matrix.GeneralLinearGroup (Fin n) F := ⟨G, H, hGH, hHG⟩
   have hgl := congrArg (MvPolynomial.aeval (fun i ↦ (b₁ i : A)))
     (gl_invariant_mvSeventhSchur F n lam g)
   rw [← AlgHom.comp_apply] at hgl
   have hcomp : (MvPolynomial.aeval (fun i ↦ (b₁ i : A))).comp
-      (MvPolynomial.aeval (fun i ↦ ∑ k : Fin n, g.1 i k • (X k : MvPolynomial (Fin n) F))) =
+      (MvPolynomial.aeval (fun i ↦ ∑ k : Fin n, g.val i k • (X k : MvPolynomial (Fin n) F))) =
       MvPolynomial.aeval (fun i ↦ (b₂ i : A)) := by
     apply MvPolynomial.algHom_ext
     intro i
     simp only [AlgHom.comp_apply, aeval_X, map_sum, map_smul]
-    have hvec : (∑ k : Fin n, g.1 i k • b₁ k : V) = b₂ i := by
+    have hvec : (∑ k : Fin n, g.val i k • b₁ k : V) = b₂ i := by
       simp [g, G, Matrix.of_apply]
     simpa [map_sum, map_smul] using congrArg (V.subtype) hvec
   rw [hcomp] at hgl
@@ -851,13 +856,13 @@ theorem map_seventhSchur (F : Type*) [Field F] [Finite F] {A B : Type*} [CommRin
 and $0$ for $r < 0$. -/
 noncomputable def seventhH (F : Type*) [Field F] [Finite F] {A : Type*} [CommRing A]
     [Algebra F A] (V : Submodule F A) [Module.Finite F V] (r : ℤ) : A :=
-  if 0 ≤ r then seventhSchur F V (YoungDiagram.rectangle 1 r.toNat) else 0
+  if 0 ≤ r then seventhSchur F V (YoungDiagram.rect 1 r.toNat) else 0
 
 /-- Definitional expansion of `SeventhVariation.seventhH`. -/
 theorem seventhH_def (F : Type*) [Field F] [Finite F] {A : Type*} [CommRing A] [Algebra F A]
     (V : Submodule F A) [Module.Finite F V] (r : ℤ) :
     seventhH F V r =
-      if 0 ≤ r then seventhSchur F V (YoungDiagram.rectangle 1 r.toNat) else 0 := rfl
+      if 0 ≤ r then seventhSchur F V (YoungDiagram.rect 1 r.toNat) else 0 := rfl
 
 /-- For `r < 0`, `seventhH F V r = 0`. -/
 theorem seventhH_neg (F : Type*) [Field F] [Finite F] {A : Type*} [CommRing A] [Algebra F A]
@@ -869,7 +874,7 @@ theorem seventhH_neg (F : Type*) [Field F] [Finite F] {A : Type*} [CommRing A] [
 theorem seventhH_zero (F : Type*) [Field F] [Finite F] {A : Type*} [CommRing A] [Algebra F A]
     (V : Submodule F A) [Module.Finite F V] :
     seventhH F V 0 = 1 := by
-  rw [seventhH_def, ite_eq_left le_rfl, Int.toNat_zero, YoungDiagram.rectangle_zero_right,
+  rw [seventhH_def, ite_eq_left le_rfl, Int.toNat_zero, YoungDiagram.rect_zero_right,
     seventhSchur_bot]
 
 /-- When `Module.finrank F V = 0` and `0 < r`, `seventhH F V r = 0`. -/
@@ -879,7 +884,7 @@ theorem seventhH_finrank_zero_of_pos (F : Type*) [Field F] [Finite F] {A : Type*
     seventhH F V r = 0 := by
   rw [seventhH_def, ite_eq_left hr.le]
   refine seventhSchur_eq_zero_of_finrank_lt F V ?_
-  rw [hV, YoungDiagram.colLen_rectangle_eq_ite, ite_eq_left (by omega)]
+  rw [hV, YoungDiagram.colLen_rect, ite_eq_left (by omega)]
   exact Nat.zero_lt_one
 
 /-- Functoriality of `SeventhVariation.seventhH` under an $F$-algebra homomorphism
@@ -896,13 +901,13 @@ theorem map_seventhH (F : Type*) [Field F] [Finite F] {A B : Type*} [CommRing A]
 for $r < 0$. -/
 noncomputable def seventhE (F : Type*) [Field F] [Finite F] {A : Type*} [CommRing A]
     [Algebra F A] (V : Submodule F A) [Module.Finite F V] (r : ℤ) : A :=
-  if 0 ≤ r then seventhSchur F V (YoungDiagram.rectangle r.toNat 1) else 0
+  if 0 ≤ r then seventhSchur F V (YoungDiagram.rect r.toNat 1) else 0
 
 /-- Definitional expansion of `SeventhVariation.seventhE`. -/
 theorem seventhE_def (F : Type*) [Field F] [Finite F] {A : Type*} [CommRing A] [Algebra F A]
     (V : Submodule F A) [Module.Finite F V] (r : ℤ) :
     seventhE F V r =
-      if 0 ≤ r then seventhSchur F V (YoungDiagram.rectangle r.toNat 1) else 0 := rfl
+      if 0 ≤ r then seventhSchur F V (YoungDiagram.rect r.toNat 1) else 0 := rfl
 
 /-- For `r < 0`, `seventhE F V r = 0`. -/
 theorem seventhE_neg (F : Type*) [Field F] [Finite F] {A : Type*} [CommRing A] [Algebra F A]
@@ -914,7 +919,7 @@ theorem seventhE_neg (F : Type*) [Field F] [Finite F] {A : Type*} [CommRing A] [
 theorem seventhE_zero (F : Type*) [Field F] [Finite F] {A : Type*} [CommRing A] [Algebra F A]
     (V : Submodule F A) [Module.Finite F V] :
     seventhE F V 0 = 1 := by
-  rw [seventhE_def, ite_eq_left le_rfl, Int.toNat_zero, YoungDiagram.rectangle_zero_left,
+  rw [seventhE_def, ite_eq_left le_rfl, Int.toNat_zero, YoungDiagram.rect_zero_left,
     seventhSchur_bot]
 
 /-- When `(Module.finrank F V : ℤ) < r`, `seventhE F V r = 0`. -/
@@ -925,7 +930,7 @@ theorem seventhE_of_finrank_lt (F : Type*) [Field F] [Finite F] {A : Type*} [Com
   have hr0 : 0 ≤ r := (Int.natCast_nonneg (Module.finrank F V)).trans hr.le
   rw [seventhE_def, ite_eq_left hr0]
   refine seventhSchur_eq_zero_of_finrank_lt F V ?_
-  rw [YoungDiagram.colLen_rectangle_eq_ite, ite_eq_left Nat.zero_lt_one]
+  rw [YoungDiagram.colLen_rect, ite_eq_left Nat.zero_lt_one]
   omega
 
 /-- Top elementary element $E_{\dim V}(V)$ evaluated on any basis `b : Basis (Fin n) F V` equals

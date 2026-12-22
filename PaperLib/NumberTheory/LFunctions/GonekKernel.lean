@@ -36,6 +36,11 @@ bounds, compact-interval estimates, and away-from-saddle integration-by-parts bo
 * `RiemannZeta.norm_integral_compact_le`, `RiemannZeta.norm_integral_mul_exp_phase_ibp`,
   `RiemannZeta.norm_integral_exp_phase_ibp_le`, `RiemannZeta.norm_integral_away_from_saddle_le`:
   compact-interval, phase integration-by-parts, and away-from-saddle estimates.
+
+## References
+
+* William Banks, *The Generalized Riemann Hypothesis from zeros of the zeta function*,
+  arXiv:2303.09510 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -509,7 +514,7 @@ private lemma hasDerivAt_gonekDelta {c t : ℝ} (ht : 0 < t) :
   linear_combination htu + hrem + hpi
 
 private lemma norm_gonekDeltaDeriv_le {c t : ℝ} (hc : c ∈ Set.Icc (1 / 100 : ℝ) 2) (ht : 4 ≤ t) :
-    ‖gonekDeltaDeriv c t‖ ≤ (2 / (1 - Real.cos (Real.pi / 4)) ^ 3 + 5) / t ^ 2 := by
+    ‖gonekDeltaDeriv c t‖ ≤ (1 / (8 * Real.sin (Real.pi / 4 / 2) ^ 3) + 5) / t ^ 2 := by
   have ht_pos : 0 < t := by linarith
   have hc_abs : |c| ≤ 2 := abs_le.mpr ⟨by linarith [hc.1], hc.2⟩
   have hc_le_t : |c| ≤ t := by linarith
@@ -517,17 +522,14 @@ private lemma norm_gonekDeltaDeriv_le {c t : ℝ} (hc : c ∈ Set.Icc (1 / 100 :
   set u : ℂ := -(c / t : ℂ) * I
   have hs_norm : t ≤ ‖s‖ := by simpa [s, abs_of_pos ht_pos] using Complex.abs_im_le_norm s
   have harg : |s.arg| ≤ Real.pi - Real.pi / 4 := abs_arg_add_mul_I_le ht_pos hc_le_t
-  have hcos_pos : 0 < 1 - Real.cos (Real.pi / 4) := by
-    rw [Real.cos_pi_div_four]
-    have : Real.sqrt 2 < 2 := by rw [Real.sqrt_lt' two_pos]; norm_num
-    linarith
+  have hsin_pos : 0 < Real.sin (Real.pi / 4 / 2) :=
+    Real.sin_pos_of_pos_of_lt_pi (by positivity) (by linarith [Real.pi_pos])
   have hdig : ‖Complex.digamma s - Complex.log s + (2 * s)⁻¹‖ ≤
-      2 / (1 - Real.cos (Real.pi / 4)) ^ 3 / t ^ 2 := by
-    have h1 := Complex.norm_digamma_sub_log_add_inv_two_mul_le_of_abs_arg_le (by positivity)
-      (by linarith [Real.pi_pos]) harg
+      1 / (8 * Real.sin (Real.pi / 4 / 2) ^ 3) / t ^ 2 := by
+    have h1 := Complex.norm_digamma_sub_log_add_inv_two_mul_le_of_abs_arg_le (by positivity) harg
     refine h1.trans ?_
-    rw [div_div]
-    exact div_le_div_of_nonneg_left zero_le_two (by positivity)
+    rw [div_div (1 : ℝ)]
+    exact div_le_div_of_nonneg_left zero_le_one (by positivity)
       (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ ht_pos.le hs_norm 2) (by positivity))
   have hu_norm : ‖u‖ ≤ 2 / t := by
     rw [show u = ((-(c / t) : ℝ) : ℂ) * I by push_cast; simp [u],
@@ -560,8 +562,8 @@ private lemma norm_gonekDeltaDeriv_le {c t : ℝ} (hc : c ∈ Set.Icc (1 / 100 :
     _ = ‖Complex.digamma s - Complex.log s + (2 * s)⁻¹‖ +
           ‖Complex.log (1 + u) - u‖ + ‖(c : ℂ) / (2 * (t : ℂ) * s)‖ := by
         rw [norm_mul, norm_mul, Complex.norm_I, one_mul, one_mul]
-    _ ≤ 2 / (1 - Real.cos (Real.pi / 4)) ^ 3 / t ^ 2 + 4 / t ^ 2 + 1 / t ^ 2 := by gcongr
-    _ = (2 / (1 - Real.cos (Real.pi / 4)) ^ 3 + 5) / t ^ 2 := by ring
+    _ ≤ 1 / (8 * Real.sin (Real.pi / 4 / 2) ^ 3) / t ^ 2 + 4 / t ^ 2 + 1 / t ^ 2 := by gcongr
+    _ = (1 / (8 * Real.sin (Real.pi / 4 / 2) ^ 3) + 5) / t ^ 2 := by ring
 
 private lemma hasDerivAt_gonekErr {c t : ℝ} (ht : 0 < t) :
     HasDerivAt (gonekErr c) (gonekErrDeriv c t) t := by
@@ -661,12 +663,10 @@ private lemma exists_norm_gonekErrDeriv_le :
     ∃ C₁ > 0, ∀ c ∈ Set.Icc (1 / 100 : ℝ) 2, ∀ t : ℝ, 4 ≤ t →
       ‖gonekErrDeriv c t‖ ≤ C₁ / t ^ 2 := by
   obtain ⟨C₀, hC₀, hE₀⟩ := exists_norm_gonekErr_le
-  set K₀ : ℝ := 2 / (1 - Real.cos (Real.pi / 4)) ^ 3 + 5
+  set K₀ : ℝ := 1 / (8 * Real.sin (Real.pi / 4 / 2) ^ 3) + 5
   have hK₀_pos : 0 < K₀ := by
-    have : 0 < 1 - Real.cos (Real.pi / 4) := by
-      rw [Real.cos_pi_div_four]
-      have : Real.sqrt 2 < 2 := by rw [Real.sqrt_lt' two_pos]; norm_num
-      linarith
+    have : 0 < Real.sin (Real.pi / 4 / 2) :=
+      Real.sin_pos_of_pos_of_lt_pi (by positivity) (by linarith [Real.pi_pos])
     dsimp [K₀]; positivity
   set C₁ : ℝ := 2 * (1 + C₀) * ((3 / 2) * K₀ + Real.pi)
   refine ⟨C₁, by positivity, fun c hc t ht ↦ ?_⟩
@@ -692,7 +692,7 @@ private lemma exists_norm_gonekErrDeriv_le :
     have hsq : t ^ 2 ≤ Real.exp (Real.pi * t) := by
       calc t ^ 2 ≤ (Real.exp (Real.pi * t / 2)) ^ 2 :=
             pow_le_pow_left₀ ht_pos.le ht_exp 2
-        _ = Real.exp (2 * (Real.pi * t / 2)) := (Real.exp_nat_mul _ 2).symm
+        _ = Real.exp (2 * (Real.pi * t / 2)) := by rw [← Real.exp_natCast_mul, Nat.cast_ofNat]
         _ = Real.exp (Real.pi * t) := by ring_nf
     exact one_div_le_one_div_of_le (by positivity) hsq
   have hexp_delta : ‖Complex.exp (gonekDelta c t)‖ ≤ 2 * (1 + C₀) := by

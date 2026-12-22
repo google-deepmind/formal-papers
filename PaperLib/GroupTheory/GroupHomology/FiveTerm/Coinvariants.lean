@@ -3,7 +3,6 @@ module
 public import PaperLib.GroupTheory.GroupHomology.DimensionShift
 public import PaperLib.GroupTheory.GroupHomology.InnerConjugation
 
-import TauCeti.RepresentationTheory.Homological.GroupHomology.Induced
 import TauCeti.RepresentationTheory.Homological.GroupHomology.LongExactSequence
 
 /-!
@@ -15,11 +14,9 @@ exact sequences in `Rep k (G ⧸ N)`) underlying the homological five-term exact
 
 ## Main declarations
 
-* `Rep.indBotMk`, `Rep.quotientToCoinvariantsIndBotTo`, `Rep.indBotToQuotientToCoinvariants`,
-  `Rep.quotientToCoinvariantsIndBotIso`, `Rep.quotientToCoinvariantsMap`,
-  `Rep.quotientCoinvariantsEquiv`, `Rep.indBotCoinvariantsToQuotientEquiv`.
-* `groupHomology.isZero_quotientToCoinvariants_indBot_succ`, `groupHomology.coinf`,
-  `groupHomology.coinf_naturality`, `groupHomology.isIso_coinf_zero`,
+* `Rep.quotientToCoinvariantsMap`, `Rep.quotientCoinvariantsEquiv`,
+  `Rep.indBotCoinvariantsToQuotientEquiv`.
+* `groupHomology.coinf`, `groupHomology.coinf_naturality`, `groupHomology.isIso_coinf_zero`,
   `groupHomology.epi_coinf_one`, `groupHomology.coinf_one_surjective`,
   `groupHomology.shiftSES`, `groupHomology.range_eq_ker_of_linearEquiv`,
   `groupHomology.map_zero_comp_H0Iso_hom`.
@@ -39,104 +36,6 @@ universe u
 namespace Rep
 section InducedCoinvariants
 variable {k G : Type u} [CommRing k] [Group G]
-
-/-- Canonical `k`-linear generator map `x ↦ ⟦h ⊗ₜ x⟧` into `Rep.indBot k H X`. -/
-abbrev indBotMk (H : Type u) [Group H] (X : Type u) [AddCommGroup X] [Module k X] (h : H) :
-    X →ₗ[k] Rep.indBot k H X :=
-  IndV.mk (⊥ : Subgroup H).subtype (Representation.trivial k (⊥ : Subgroup H) X) h
-
-private def indBotResHom {G₂ : Type u} [Group G₂] (f : G →* G₂) {X₁ X₂ : Type u}
-    [AddCommGroup X₁] [Module k X₁] [AddCommGroup X₂] [Module k X₂] (s : X₁ →ₗ[k] X₂) :
-    Rep.indBot k G X₁ ⟶ Rep.res f (Rep.indBot k G₂ X₂) :=
-  Rep.fromIndBot (Rep.res f (Rep.indBot k G₂ X₂)) (indBotMk (k := k) G₂ X₂ 1 ∘ₗ s)
-
-private theorem indBotResHom_mk {G₂ : Type u} [Group G₂] (f : G →* G₂) {X₁ X₂ : Type u}
-    [AddCommGroup X₁] [Module k X₁] [AddCommGroup X₂] [Module k X₂] (s : X₁ →ₗ[k] X₂)
-    (g : G) (x : X₁) :
-    (indBotResHom f s).hom (indBotMk G X₁ g x) = indBotMk G₂ X₂ (f g) (s x) := by
-  rw [indBotResHom, Rep.fromIndBot_hom_mk]
-  change (Representation.ind (⊥ : Subgroup G₂).subtype _) (f g⁻¹) (indBotMk G₂ X₂ 1 (s x)) = _
-  rw [map_inv, Representation.ind_mk, one_mul, inv_inv]
-
-/-- Forward `(G ⧸ N)`-equivariant morphism `(Ind_⊥^G X)_N ⟶ Ind_⊥^{G ⧸ N} X`. -/
-def quotientToCoinvariantsIndBotTo (X : Type u) [AddCommGroup X] [Module k X] (N : Subgroup G)
-    [N.Normal] : (Rep.indBot k G X).quotientToCoinvariants N ⟶ Rep.indBot k (G ⧸ N) X :=
-  Rep.ofHom
-    { toLinearMap := Coinvariants.lift ((Rep.indBot k G X).ρ.comp N.subtype)
-        (indBotResHom (QuotientGroup.mk' N) LinearMap.id).hom.toLinearMap fun s ↦
-          LinearMap.ext fun v ↦ by
-            have hc :=
-              Rep.hom_comm_apply (indBotResHom (QuotientGroup.mk' N) LinearMap.id) (s : G) v
-            have hs1 : ((s : G) : G ⧸ N) = 1 := (QuotientGroup.eq_one_iff (s : G)).2 s.2
-            change (indBotResHom (QuotientGroup.mk' N) LinearMap.id).hom _ =
-              ((Rep.indBot k (G ⧸ N) X).ρ ((s : G) : G ⧸ N)) _ at hc
-            rwa [hs1, map_one, Module.End.one_eq_id, LinearMap.id_apply] at hc
-      isIntertwining' q := QuotientGroup.induction_on q fun g ↦ Coinvariants.hom_ext <|
-        LinearMap.ext (Rep.hom_comm_apply (indBotResHom (QuotientGroup.mk' N) LinearMap.id) g) }
-
-/-- Composition of `quotientToCoinvariantsIndBotTo` with `Coinvariants.mk` as a linear map. -/
-theorem quotientToCoinvariantsIndBotTo_def (X : Type u) [AddCommGroup X] [Module k X]
-    (N : Subgroup G) [N.Normal] :
-    (quotientToCoinvariantsIndBotTo (k := k) X N).hom.toLinearMap ∘ₗ
-      Coinvariants.mk ((Rep.indBot k G X).ρ.comp N.subtype) =
-      (Rep.fromIndBot (Rep.res (QuotientGroup.mk' N) (Rep.indBot k (G ⧸ N) X))
-        (IndV.mk (⊥ : Subgroup (G ⧸ N)).subtype
-          (Representation.trivial k (⊥ : Subgroup (G ⧸ N)) X) 1)).hom.toLinearMap := by ext; rfl
-
-/-- `quotientToCoinvariantsIndBotTo` maps `⟦⟦g ⊗ₜ x⟧⟧_N` to `⟦(g : G ⧸ N) ⊗ₜ x⟧`. -/
-@[simp↓] theorem quotientToCoinvariantsIndBotTo_hom_mk (X : Type u) [AddCommGroup X] [Module k X]
-    (N : Subgroup G) [N.Normal] (g : G) (x : X) :
-    (quotientToCoinvariantsIndBotTo X N).hom
-      (Coinvariants.mk ((Rep.indBot k G X).ρ.comp N.subtype) (indBotMk G X g x)) =
-    indBotMk (G ⧸ N) X (g : G ⧸ N) x := indBotResHom_mk (QuotientGroup.mk' N) LinearMap.id g x
-
-/-- Inverse `(G ⧸ N)`-equivariant morphism `Ind_⊥^{G ⧸ N} X ⟶ (Ind_⊥^G X)_N`. -/
-def indBotToQuotientToCoinvariants (X : Type u) [AddCommGroup X] [Module k X] (N : Subgroup G)
-    [N.Normal] : Rep.indBot k (G ⧸ N) X ⟶ (Rep.indBot k G X).quotientToCoinvariants N :=
-  Rep.fromIndBot ((Rep.indBot k G X).quotientToCoinvariants N)
-    (Coinvariants.mk ((Rep.indBot k G X).ρ.comp N.subtype) ∘ₗ indBotMk G X 1)
-
-/-- Defining expression for `Rep.indBotToQuotientToCoinvariants`. -/
-theorem indBotToQuotientToCoinvariants_def (X : Type u) [AddCommGroup X] [Module k X]
-    (N : Subgroup G) [N.Normal] : indBotToQuotientToCoinvariants (k := k) X N =
-      Rep.fromIndBot ((Rep.indBot k G X).quotientToCoinvariants N)
-        (Coinvariants.mk ((Rep.indBot k G X).ρ.comp N.subtype) ∘ₗ indBotMk G X 1) := (rfl)
-
-/-- `indBotToQuotientToCoinvariants` maps `⟦(g : G ⧸ N) ⊗ₜ x⟧` to `⟦⟦g ⊗ₜ x⟧⟧_N`. -/
-@[simp↓] theorem indBotToQuotientToCoinvariants_hom_mk (X : Type u) [AddCommGroup X] [Module k X]
-    (N : Subgroup G) [N.Normal] (g : G) (x : X) :
-    (indBotToQuotientToCoinvariants X N).hom (indBotMk (G ⧸ N) X (g : G ⧸ N) x) =
-      Coinvariants.mk ((Rep.indBot k G X).ρ.comp N.subtype) (indBotMk G X g x) := by
-  rw [indBotToQuotientToCoinvariants_def, Rep.fromIndBot_hom_mk, ← QuotientGroup.mk_inv]
-  change Coinvariants.mk _
-    ((Representation.ind (⊥ : Subgroup G).subtype _) g⁻¹ (indBotMk G X 1 x)) = _
-  rw [Representation.ind_mk, one_mul, inv_inv]
-
-/-- Canonical isomorphism `(Ind_⊥^G X)_N ≅ Ind_⊥^{G ⧸ N} X` of `Rep k (G ⧸ N)` representations. -/
-def quotientToCoinvariantsIndBotIso (X : Type u) [AddCommGroup X] [Module k X] (N : Subgroup G)
-    [N.Normal] : (Rep.indBot k G X).quotientToCoinvariants N ≅ Rep.indBot k (G ⧸ N) X where
-  hom := quotientToCoinvariantsIndBotTo X N
-  inv := indBotToQuotientToCoinvariants X N
-  hom_inv_id := Rep.hom_ext <| IntertwiningMap.ext <| Coinvariants.hom_ext <|
-    IndV.hom_ext _ _ fun g ↦ LinearMap.ext fun x ↦ by
-      change (indBotToQuotientToCoinvariants X N).hom ((quotientToCoinvariantsIndBotTo X N).hom
-        (Coinvariants.mk ((Rep.indBot k G X).ρ.comp N.subtype) (indBotMk G X g x))) =
-        Coinvariants.mk ((Rep.indBot k G X).ρ.comp N.subtype) (indBotMk G X g x)
-      rw [quotientToCoinvariantsIndBotTo_hom_mk, indBotToQuotientToCoinvariants_hom_mk]
-  inv_hom_id := Rep.indBot_hom_ext fun x ↦ by
-    change (quotientToCoinvariantsIndBotTo X N).hom ((indBotToQuotientToCoinvariants X N).hom
-      (indBotMk (G ⧸ N) X ((1 : G) : G ⧸ N) x)) = indBotMk (G ⧸ N) X ((1 : G) : G ⧸ N) x
-    rw [indBotToQuotientToCoinvariants_hom_mk, quotientToCoinvariantsIndBotTo_hom_mk]
-
-variable (k) in
-@[simp, grind =] theorem quotientToCoinvariantsIndBotIso_hom (X : Type u) [AddCommGroup X]
-    [Module k X] (N : Subgroup G) [N.Normal] : (quotientToCoinvariantsIndBotIso (k := k) X N).hom =
-      quotientToCoinvariantsIndBotTo (k := k) X N := (rfl)
-
-variable (k) in
-@[simp, grind =] theorem quotientToCoinvariantsIndBotIso_inv (X : Type u) [AddCommGroup X]
-    [Module k X] (N : Subgroup G) [N.Normal] : (quotientToCoinvariantsIndBotIso (k := k) X N).inv =
-      indBotToQuotientToCoinvariants (k := k) X N := (rfl)
 
 /-- `(G ⧸ N)`-equivariant morphism `M_N ⟶ P_N` induced by `ψ : M ⟶ P` in `Rep k G`. -/
 def quotientToCoinvariantsMap {M P : Rep.{u} k G} (ψ : M ⟶ P) (N : Subgroup G) [N.Normal] :
@@ -215,13 +114,6 @@ end Rep
 namespace groupHomology
 section CoinflationAndConnectingSequence
 variable {k G : Type u} [CommRing k] [Group G]
-
-/-- Positive-degree `(G ⧸ N)`-homology of `(Ind_⊥^G X)_N` vanishes in every degree `m + 1`. -/
-theorem isZero_quotientToCoinvariants_indBot_succ (X : Type u) [AddCommGroup X] [Module k X]
-    (N : Subgroup G) [N.Normal] (m : ℕ) :
-    IsZero (groupHomology ((Rep.indBot k G X).quotientToCoinvariants N) (m + 1)) :=
-  (isZero_indBot_succ (G := G ⧸ N) X m).of_iso
-    ((functor k (G ⧸ N) (m + 1)).mapIso (Rep.quotientToCoinvariantsIndBotIso X N))
 
 /-- Degree-`n` coinflation homomorphism `Hₙ(G, A) ⟶ Hₙ(G ⧸ N, A_N)` along `(mk' N, mkQ)`. -/
 def coinf (A : Rep.{u} k G) (N : Subgroup G) [N.Normal] (n : ℕ) :
@@ -463,7 +355,7 @@ def coinvariantIndBotKerι (A : Rep.{u} k G) (N : Subgroup G) [N.Normal] :
   Rep.ofHom ⟨(coinvariantIndBotKerSubmodule A N).subtype, fun _ ↦ by ext; rfl⟩
 
 @[simp, grind =] theorem coinvariantIndBotKerι_hom_apply (A : Rep.{u} k G) (N : Subgroup G)
-    [N.Normal] (x : coinvariantIndBotKer A N) : (coinvariantIndBotKerι A N).hom x = x.1 := (rfl)
+    [N.Normal] (x : coinvariantIndBotKer A N) : (coinvariantIndBotKerι A N).hom x = x.val := (rfl)
 
 /-- Canonical epimorphism `p_A : (Ω₁ A)_N ⟶ K_A` factoring `(ι_A)_N`. -/
 def coinvariantShiftProj (A : Rep.{u} k G) (N : Subgroup G) [N.Normal] :
@@ -478,7 +370,7 @@ def coinvariantShiftProj (A : Rep.{u} k G) (N : Subgroup G) [N.Normal] :
 
 @[simp, grind =] theorem coe_coinvariantShiftProj_apply (A : Rep.{u} k G) (N : Subgroup G)
     [N.Normal] (y : (Rep.dimensionShiftDown A).quotientToCoinvariants N) :
-    ((coinvariantShiftProj A N).hom y).1 =
+    ((coinvariantShiftProj A N).hom y).val =
       (Rep.quotientToCoinvariantsMap (Rep.dimensionShiftDownι A) N).hom y := (rfl)
 
 /-- `p_A ≫ j_A = (ι_A)_N`. -/
@@ -489,7 +381,7 @@ def coinvariantShiftProj (A : Rep.{u} k G) (N : Subgroup G) [N.Normal] :
 /-- `j_A : K_A ⟶ (Ind_⊥^G A)_N` followed by `(ε_A)_N` is zero. -/
 theorem coinvariantIndBotKerι_comp_counit (A : Rep.{u} k G) (N : Subgroup G) [N.Normal] :
     coinvariantIndBotKerι A N ≫ Rep.quotientToCoinvariantsMap (Rep.indBotCounit A) N = 0 := by
-  ext x; exact x.2
+  ext x; exact x.property
 
 /-- Right short exact sequence `0 ⟶ K_A ⟶ (Ind_⊥^G A)_N ⟶ A_N ⟶ 0` in `Rep k (G ⧸ N)`. -/
 @[expose] def coinvariantIndBotShortComplex (A : Rep.{u} k G) (N : Subgroup G) [N.Normal] :
@@ -513,7 +405,7 @@ theorem coinvariantIndBotShortComplex_shortExact (A : Rep.{u} k G) (N : Subgroup
 theorem coinvariantConnectingHom_comp_proj (A : Rep.{u} k G) (N : Subgroup G) [N.Normal] :
     coinvariantConnectingHom A N ≫ coinvariantShiftProj A N = 0 :=
   Rep.hom_ext <| IntertwiningMap.ext <| LinearMap.ext fun z ↦ Subtype.ext <| by
-    change ((coinvariantShiftProj A N).hom ((coinvariantConnectingHom A N).hom z)).1 = 0
+    change ((coinvariantShiftProj A N).hom ((coinvariantConnectingHom A N).hom z)).val = 0
     rw [coe_coinvariantShiftProj_apply]
     have hz : (coinvariantConnectingHom A N).hom z ∈
       LinearMap.range (coinvariantConnectingHom A N).hom.toLinearMap := ⟨z, rfl⟩
@@ -537,8 +429,8 @@ theorem coinvariantShiftShortComplex_shortExact (A : Rep.{u} k G) (N : Subgroup 
         rwa [← range_coinvariantConnectingHom_eq_ker] at hy')
     (mono_coinvariantConnectingHom A N)
     ((Rep.epi_iff_surjective _).2 fun x ↦ by
-      have hx : x.1 ∈ LinearMap.ker
-          (Rep.quotientToCoinvariantsMap (Rep.indBotCounit A) N).hom.toLinearMap := x.2
+      have hx : x.val ∈ LinearMap.ker
+          (Rep.quotientToCoinvariantsMap (Rep.indBotCounit A) N).hom.toLinearMap := x.property
       rw [← range_quotientToCoinvariants_dimensionShiftDownι_eq_ker] at hx
       rcases hx with ⟨y, hy⟩; exact ⟨y, Subtype.ext hy⟩)
 
@@ -555,18 +447,19 @@ def coinvariantIndBotKerMap {A B : Rep.{u} k G} (ψ : A ⟶ B) (N : Subgroup G) 
               Rep.quotientToCoinvariantsMap ψ N := by
             rw [← Rep.quotientToCoinvariantsMap_comp, ← Rep.quotientToCoinvariantsMap_comp,
               Rep.indBotCounit_naturality]
-          exact (congr(($hc).hom x.1)).trans (by
+          exact (congr(($hc).hom x.val)).trans (by
             change (Rep.quotientToCoinvariantsMap ψ N).hom
-              ((Rep.quotientToCoinvariantsMap (Rep.indBotCounit A) N).hom x.1) = 0
-            rw [show (Rep.quotientToCoinvariantsMap (Rep.indBotCounit A) N).hom x.1 = 0 from x.2,
+              ((Rep.quotientToCoinvariantsMap (Rep.indBotCounit A) N).hom x.val) = 0
+            rw [show (Rep.quotientToCoinvariantsMap (Rep.indBotCounit A) N).hom x.val =
+                0 from x.property,
               map_zero])
       isIntertwining' q := LinearMap.ext fun x ↦ Subtype.ext <|
-        Rep.hom_comm_apply (Rep.quotientToCoinvariantsMap (Rep.indBotMap ψ) N) q x.1 }
+        Rep.hom_comm_apply (Rep.quotientToCoinvariantsMap (Rep.indBotMap ψ) N) q x.val }
 
 @[simp, grind =] theorem coe_coinvariantIndBotKerMap_apply {A B : Rep.{u} k G} (ψ : A ⟶ B)
     (N : Subgroup G) [N.Normal] (x : coinvariantIndBotKer A N) :
-    ((coinvariantIndBotKerMap ψ N).hom x).1 =
-      (Rep.quotientToCoinvariantsMap (Rep.indBotMap ψ) N).hom x.1 := (rfl)
+    ((coinvariantIndBotKerMap ψ N).hom x).val =
+      (Rep.quotientToCoinvariantsMap (Rep.indBotMap ψ) N).hom x.val := (rfl)
 
 /-- Morphism of right short exact sequences `coinvariantIndBotShortComplex` induced by `ψ`. -/
 def coinvariantIndBotShortComplexMap {A B : Rep.{u} k G} (ψ : A ⟶ B) (N : Subgroup G) [N.Normal] :
@@ -600,11 +493,11 @@ def coinvariantShiftShortComplexMap {A B : Rep.{u} k G} (ψ : A ⟶ B) (N : Subg
   comm₂₃ := Rep.hom_ext <| IntertwiningMap.ext <| LinearMap.ext fun
       (y : (Rep.dimensionShiftDown A).quotientToCoinvariants N) ↦ Subtype.ext <| by
     have hL : ((coinvariantShiftProj B N).hom
-        ((Rep.quotientToCoinvariantsMap (Rep.dimensionShiftDownMap ψ) N).hom y)).1 =
+        ((Rep.quotientToCoinvariantsMap (Rep.dimensionShiftDownMap ψ) N).hom y)).val =
       (Rep.quotientToCoinvariantsMap (Rep.dimensionShiftDownMap ψ ≫
         Rep.dimensionShiftDownι B) N).hom y := by
       rw [coe_coinvariantShiftProj_apply, Rep.quotientToCoinvariantsMap_comp]; rfl
-    have hR : ((coinvariantIndBotKerMap ψ N).hom ((coinvariantShiftProj A N).hom y)).1 =
+    have hR : ((coinvariantIndBotKerMap ψ N).hom ((coinvariantShiftProj A N).hom y)).val =
       (Rep.quotientToCoinvariantsMap (Rep.dimensionShiftDownι A ≫ Rep.indBotMap ψ) N).hom y := by
       rw [coe_coinvariantIndBotKerMap_apply, coe_coinvariantShiftProj_apply,
         Rep.quotientToCoinvariantsMap_comp]; rfl

@@ -24,9 +24,14 @@ reindexing equivalences, and canonical matrix and block-matrix formal matrix pai
 * `Ring.FormalMatrixPairing.reindex`, `Ring.FormalMatrix.reindexRingEquiv`
 * `Ring.FormalMatrixPairing.ofMatrix`, `Ring.FormalMatrix.matrixRingEquiv`,
   `Ring.FormalMatrixPairing.ofBlockMatrix`
+
+## References
+
+* Valeriya Kirova, *Formal Matrix Rings with the Involution Property*, arXiv:2610.04709 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open MulOpposite
 
@@ -506,7 +511,7 @@ variable {ι : Type*} [DecidableEq ι] {R : ι → Type*} [∀ i, Ring (R i)]
   [∀ i j, Module (R j)ᵐᵒᵖ (M i j)] [∀ i j, SMulCommClass (R i) (R j)ᵐᵒᵖ (M i j)]
 
 /-- The `i`-th diagonal matrix unit `e_i = diag(0, ..., 1_{R i}, ..., 0)` in `FormalMatrix C`. -/
-def diagIdem (C : FormalMatrixPairing R M) (i : ι) : FormalMatrix C :=
+@[expose] def diagIdem (C : FormalMatrixPairing R M) (i : ι) : FormalMatrix C :=
   ⟨fun j ↦ if j = i then 1 else 0, fun _ _ _ ↦ 0⟩
 
 @[simp, grind =] theorem diagIdem_diag (C : FormalMatrixPairing R M) (i j : ι) :
@@ -553,8 +558,8 @@ theorem completeOrthogonalIdempotents_diagIdem (C : FormalMatrixPairing R M) :
 
 private lemma diagCorner_eq (C : FormalMatrixPairing R M) (i : ι)
     (u : (isIdempotentElem_diagIdem C i).Corner) :
-    u.1 = ⟨fun j ↦ if j = i then u.1.diag j else 0, fun _ _ _ ↦ 0⟩ := by
-  have h := diagIdem_mul_mul_diagIdem C i u.1
+    u.val = ⟨fun j ↦ if j = i then u.val.diag j else 0, fun _ _ _ ↦ 0⟩ := by
+  have h := diagIdem_mul_mul_diagIdem C i u.val
   rwa [(isIdempotentElem_diagIdem C i).mul_corner_val,
     (isIdempotentElem_diagIdem C i).corner_val_mul] at h
 
@@ -573,9 +578,9 @@ private lemma diagCorner_mem_aux (C : FormalMatrixPairing R M) (i : ι) (r : R i
 
 /-- Canonical ring isomorphism `(isIdempotentElem_diagIdem C i).Corner ≃+* R i` identifying the
 `i`-th diagonal corner of `FormalMatrix C` with `R i`. -/
-def diagCornerRingEquiv (C : FormalMatrixPairing R M) (i : ι) :
+@[expose] def diagCornerRingEquiv (C : FormalMatrixPairing R M) (i : ι) :
     (isIdempotentElem_diagIdem C i).Corner ≃+* R i where
-  toFun u := u.1.diag i
+  toFun u := u.val.diag i
   invFun r := ⟨⟨fun j ↦ if hij : i = j then hij ▸ r else 0, fun _ _ _ ↦ 0⟩, by
     exact (Subsemigroup.mem_corner_iff (isIdempotentElem_diagIdem C i)).mpr
       (diagCorner_mem_aux C i r)⟩
@@ -590,18 +595,18 @@ def diagCornerRingEquiv (C : FormalMatrixPairing R M) (i : ι) :
     · exact (congrArg (fun x : FormalMatrix C ↦ x.offDiag j k hjk) hu).symm
   right_inv _ := by simp
   map_mul' u v := by
-    have huo : ∀ a b (hab : a ≠ b), u.1.offDiag a b hab = 0 := fun a b hab ↦
+    have huo : ∀ a b (hab : a ≠ b), u.val.offDiag a b hab = 0 := fun a b hab ↦
       congrArg (fun x : FormalMatrix C ↦ x.offDiag a b hab) (diagCorner_eq C i u)
-    have hvo : ∀ a b (hab : a ≠ b), v.1.offDiag a b hab = 0 := fun a b hab ↦
+    have hvo : ∀ a b (hab : a ≠ b), v.val.offDiag a b hab = 0 := fun a b hab ↦
       congrArg (fun x : FormalMatrix C ↦ x.offDiag a b hab) (diagCorner_eq C i v)
     simp [huo, hvo]
   map_add' _ _ := rfl
 
 @[simp, grind =] theorem diagCornerRingEquiv_apply (C : FormalMatrixPairing R M) (i : ι)
-    (u : (isIdempotentElem_diagIdem C i).Corner) : diagCornerRingEquiv C i u = u.1.diag i := rfl
+    (u : (isIdempotentElem_diagIdem C i).Corner) : diagCornerRingEquiv C i u = u.val.diag i := rfl
 
 @[simp, grind =] theorem diagCornerRingEquiv_symm_apply (C : FormalMatrixPairing R M) (i : ι)
-    (r : R i) : ((diagCornerRingEquiv C i).symm r).1 =
+    (r : R i) : ((diagCornerRingEquiv C i).symm r).val =
       ⟨fun j ↦ if hij : i = j then hij ▸ r else 0, fun _ _ _ ↦ 0⟩ := rfl
 end Idempotents
 
@@ -640,7 +645,7 @@ variable {ι ι' : Type*} {R : ι → Type*} [∀ i, Ring (R i)] {M : ι → ι 
   [∀ i j, SMulCommClass (R i) (R j)ᵐᵒᵖ (M i j)]
 
 /-- Reindexing a formal matrix pairing along an equivalence `e : ι' ≃ ι`. -/
-def reindex (e : ι' ≃ ι) (C : FormalMatrixPairing R M) :
+@[expose] def reindex (e : ι' ≃ ι) (C : FormalMatrixPairing R M) :
     FormalMatrixPairing (fun i ↦ R (e i)) (fun i j ↦ M (e i) (e j)) where
   mulDiag hij := C.mulDiag (e.injective.ne hij)
   mulOff hij hjk hik := C.mulOff (e.injective.ne hij) (e.injective.ne hjk) (e.injective.ne hik)
@@ -727,7 +732,7 @@ private lemma reindexInv_mul {e : ι' ≃ ι} {C : FormalMatrixPairing R M} (a b
     · by_cases hkj' : k' = j' <;> simp [hik', hkj', e.injective.ne]
 
 /-- Ring equivalence `FormalMatrix (C.reindex e) ≃+* FormalMatrix C` induced by `e : ι' ≃ ι`. -/
-def reindexRingEquiv (e : ι' ≃ ι) (C : FormalMatrixPairing R M) :
+@[expose] def reindexRingEquiv (e : ι' ≃ ι) (C : FormalMatrixPairing R M) :
     FormalMatrix (C.reindex e) ≃+* FormalMatrix C where
   toFun x :=
     { diag := fun i ↦ e.apply_symm_apply i ▸ x.diag (e.symm i)
@@ -793,7 +798,7 @@ end FormalMatrix
 namespace FormalMatrixPairing
 /-- Canonical formal matrix pairing on `ι` with constant diagonal ring `A` and constant bimodules
 `A`, assembling into ordinary `Matrix ι ι A`. -/
-def ofMatrix (ι A : Type*) [Ring A] :
+@[expose] def ofMatrix (ι A : Type*) [Ring A] :
     FormalMatrixPairing (fun _ : ι ↦ A) (fun _ _ : ι ↦ A) where
   mulDiag {_ _} _ := AddMonoidHom.mul
   mulOff {_ _ _} _ _ _ := AddMonoidHom.mul
@@ -823,6 +828,7 @@ variable {ι A : Type*} [Fintype ι] [DecidableEq ι] [Ring A]
 /-- Canonical ring isomorphism `FormalMatrix (FormalMatrixPairing.ofMatrix ι A) ≃+* Matrix ι ι A`
 identifying the constant formal matrix ring over `A` with the ordinary matrix ring `Matrix ι ι A`.
 -/
+@[expose]
 def matrixRingEquiv : FormalMatrix (FormalMatrixPairing.ofMatrix ι A) ≃+* Matrix ι ι A where
   toFun x := Matrix.of fun i j ↦ if hij : i = j then x.diag i else x.offDiag i j hij
   invFun M := ⟨fun i ↦ M i i, fun i j _ ↦ M i j⟩
@@ -945,7 +951,7 @@ open scoped Ring.FormalMatrix
 /-- Canonical block-matrix formal matrix pairing attached to a dimension profile `d : ι → ℕ` over
 a ring `A`, with diagonal blocks `Matrix (Fin (d i)) (Fin (d i)) A` and rectangular off-diagonal
 blocks `Matrix (Fin (d i)) (Fin (d j)) A`. -/
-def ofBlockMatrix {ι : Type*} (d : ι → ℕ) (A : Type*) [Ring A] :
+@[expose] def ofBlockMatrix {ι : Type*} (d : ι → ℕ) (A : Type*) [Ring A] :
     FormalMatrixPairing (fun i ↦ Matrix (Fin (d i)) (Fin (d i)) A)
       (fun i j ↦ Matrix (Fin (d i)) (Fin (d j)) A) where
   mulDiag {_ _} _ :=

@@ -57,6 +57,11 @@ matrices via the Implicit Function Theorem, and concrete `Fin 2` asymmetric sens
   `Matrix.IsIrreducible.hasDerivWithinAt_perronRoot_single`,
   `Matrix.IsIrreducible.perronSensitivityRate_le_iff_wilkinsonMatrix_le`
 * `Matrix.finTwoAsymmIrred`, `Matrix.finTwoAsymmIrred_properties`
+
+## References
+
+* Silvia Noschese, Lothar Reichel, *Enhancing multiplex global efficiency*, arXiv:2308.09598
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

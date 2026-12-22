@@ -34,6 +34,12 @@ coefficients.
   `AddCircle.PeriodicH.deriv`, `AddCircle.periodicHZeroEquiv`, `AddCircle.PeriodicH.toL2`,
   `AddCircle.PeriodicH.toLower`, `AddCircle.PeriodicH.derivCLM`,
   `AddCircle.PeriodicH.toCircleSobolev`, `AddCircle.periodicH2Submodule`.
+
+## References
+
+* Giovana Alves, Fábio Natali, *Monotonicity of the period map for the equation
+  $-\varphi''+\varphi-\varphi^{k}=0$*, arXiv:2212.07561 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -136,7 +142,7 @@ theorem mulContL2_toLp (Q f : C(AddCircle L, ℝ)) :
   filter_upwards [coeFn_mulContL2 L Q (ContinuousMap.toLp 2 volume ℝ f),
     ContinuousMap.coeFn_toLp (p := 2) (𝕜 := ℝ) volume f,
     ContinuousMap.coeFn_toLp (p := 2) (𝕜 := ℝ) volume (Q * f)] with x hmul hf hQf
-  rw [hmul, hf, hQf, ContinuousMap.mul_apply]
+  rw [hmul, hf, hQf, mul_apply]
 
 /-- Pointwise multiplication by a real continuous function `Q` is symmetric on real `L²`. -/
 theorem inner_mulContL2_left (Q : C(AddCircle L, ℝ))
@@ -294,12 +300,12 @@ def volumeToHaarL2 :
     Lp ℝ 2 (volume : Measure (AddCircle L)) ≃L[ℝ]
       Lp ℝ 2 (AddCircle.haarAddCircle (T := L)) :=
   Lp.compEquivOfMapLeSmul ℝ
-    measurable_id
+    aemeasurable_id
     (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 hL.out).ne')
     (by
       rw [Measure.map_id]
       exact (AddCircle.haarAddCircle_eq_smul_volume (T := L)).le)
-    measurable_id
+    aemeasurable_id
     ENNReal.ofReal_ne_top
     (by
       rw [Measure.map_id]
@@ -310,7 +316,7 @@ private theorem coeFn_volumeToHaarL2 (u : Lp ℝ 2 (volume : Measure (AddCircle 
     (volumeToHaarL2 L u : AddCircle L → ℝ) =ᵐ[AddCircle.haarAddCircle] u := by
   have h := Lp.coeFn_compOfMapLeSmul (𝕜 := ℝ) (E := ℝ) (p := 2) (f := id)
     (μ := AddCircle.haarAddCircle (T := L)) (ν := (volume : Measure (AddCircle L)))
-    measurable_id (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 hL.out).ne')
+    aemeasurable_id (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 hL.out).ne')
     (by rw [Measure.map_id]; exact (AddCircle.haarAddCircle_eq_smul_volume (T := L)).le) u
   simpa only [volumeToHaarL2, Lp.compEquivOfMapLeSmul_apply, Function.comp_id] using h
 
@@ -319,7 +325,7 @@ private theorem coeFn_volumeToHaarL2_symm
     ((volumeToHaarL2 L).symm v : AddCircle L → ℝ) =ᵐ[volume] v := by
   have h := Lp.coeFn_compOfMapLeSmul (𝕜 := ℝ) (E := ℝ) (p := 2) (f := id)
     (μ := (volume : Measure (AddCircle L))) (ν := AddCircle.haarAddCircle (T := L))
-    measurable_id ENNReal.ofReal_ne_top
+    aemeasurable_id ENNReal.ofReal_ne_top
     (by rw [Measure.map_id]; exact (AddCircle.volume_eq_smul_haarAddCircle (T := L)).le) v
   simpa only [volumeToHaarL2, Lp.compEquivOfMapLeSmul_symm_apply, Function.comp_id] using h
 

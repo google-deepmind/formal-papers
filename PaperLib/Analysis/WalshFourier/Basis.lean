@@ -37,6 +37,12 @@ shift/translation identities (`D_{j + 2^m}`), and convolution representations.
 * `MeasureTheory.WalshFourier.partialSum_eq_integral_dirichletKernel`,
   `MeasureTheory.WalshFourier.fejerMean_eq_integral_fejerKernel`: convolution representations
   of $S_n f$ and $\sigma_n f$.
+
+## References
+
+* Nika Areshidze, Davit Baramidze, Lars-Erik Persson, George Tephnadze, *Weighted maximal
+  operators of Fej\'er means of Walsh-Fourier series in the martingale Hardy space $H_{1/2}$*,
+  arXiv:2302.12302 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

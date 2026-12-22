@@ -84,6 +84,11 @@ gradient descent and regularized Hessian metrics:
   `Optimization.NaturalGradient.witnessRegHessian_fin_two`,
   `Optimization.NaturalGradient.not_posDef_regHessian_threshold_fin_two`,
   `Optimization.NaturalGradient.witnessImmersionPullback_fin_two`.
+
+## References
+
+* Shaojun Dong, Fengyu Le, Meng Zhang, Si-Jing Tao, Chao Wang, et al., *Generalization to the
+  Natural Gradient Descent*, arXiv:2210.02764 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

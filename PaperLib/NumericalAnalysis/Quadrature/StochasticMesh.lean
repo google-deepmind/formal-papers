@@ -39,6 +39,11 @@ bounds, and the antipodal hypercube rule in `EuclideanSpace ℝ (Fin d)`.
   `Quadrature.isExactOrder_antipodalCubeRule_one`,
   `Quadrature.isUnbiasedRule_map_antipodalCubeRule`, `Quadrature.setIntegral_sq_coord_symmCube`,
   `Quadrature.not_isExactOrder_antipodalCubeRule_ones_two`
+
+## References
+
+* Jamie M. Taylor, David Pardo, *Stochastic Quadrature Rules for Solving PDEs using Neural
+  Networks*, arXiv:2504.11976 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

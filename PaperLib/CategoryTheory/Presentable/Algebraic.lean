@@ -84,6 +84,8 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
 - F. Borceux, *Handbook of Categorical Algebra: Volume 2, Categories and Structures*, Encyclopedia
   of Mathematics and its Applications, vol. 51, Cambridge University Press, 1994,
   doi:10.1017/cbo9780511525865.
+* Jirí Adámek, Lurdes Sousa, *A Finitary Adjoint Functor Theorem*, arXiv:2311.14965 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -302,12 +304,11 @@ private lemma finite_of_isFinitelyPresentable (X : Pointed.{u})
   let I := { A : Finset X // X.point ∈ A }
   let _ : Nonempty I := ⟨⟨{X.point}, Finset.mem_singleton_self X.point⟩⟩
   let _ : IsDirectedOrder I :=
-    ⟨fun A B ↦ ⟨⟨A.1 ∪ B.1, Finset.mem_union_left B.1 A.2⟩,
+    ⟨fun A B ↦ ⟨⟨A.val ∪ B.val, Finset.mem_union_left B.val A.property⟩,
       Finset.subset_union_left, Finset.subset_union_right⟩⟩
-  let _ : IsFiltered I := { toIsFilteredOrEmpty := isFilteredOrEmpty_of_directed_le I }
   let D : I ⥤ Pointed.{u} :=
-    { obj := fun A ↦ Pointed.of (⟨X.point, A.2⟩ : A.1)
-      map := fun {A B} h ↦ ⟨fun a ↦ ⟨a.1, leOfHom h a.2⟩, rfl⟩
+    { obj := fun A ↦ Pointed.of (⟨X.point, A.property⟩ : A.val)
+      map := fun {A B} h ↦ ⟨fun a ↦ ⟨a.val, leOfHom h a.property⟩, rfl⟩
       map_id := fun _ ↦ Pointed.Hom.ext rfl
       map_comp := fun _ _ ↦ Pointed.Hom.ext rfl }
   let c : Cocone D :=
@@ -316,7 +317,7 @@ private lemma finite_of_isFinitelyPresentable (X : Pointed.{u})
         { app := fun _ ↦ ⟨Subtype.val, rfl⟩
           naturality := fun _ _ _ ↦ by ext; rfl } }
   let ptCocone (x : X) : I := ⟨{X.point, x}, Finset.mem_insert_self X.point {x}⟩
-  have hmemPt (x : X) : x ∈ (ptCocone x).1 :=
+  have hmemPt (x : X) : x ∈ (ptCocone x).val :=
     Finset.mem_insert_of_mem (Finset.mem_singleton_self x)
   let hc : IsColimit c :=
     { desc := fun s ↦
@@ -327,12 +328,12 @@ private lemma finite_of_isFinitelyPresentable (X : Pointed.{u})
             exact (s.ι.app (ptCocone X.point)).map_point }
       fac := fun s A ↦ by
         ext a
-        let A₀ := ptCocone a.1
-        let B : I := ⟨A.1 ∪ A₀.1, Finset.mem_union_left A₀.1 A.2⟩
+        let A₀ := ptCocone a.val
+        let B : I := ⟨A.val ∪ A₀.val, Finset.mem_union_left A₀.val A.property⟩
         have hAB : A ≤ B := Finset.subset_union_left
         have hA₀B : A₀ ≤ B := Finset.subset_union_right
         have w₁ := congrArg (fun k : D.obj A ⟶ s.pt ↦ k.toFun a) (s.w (homOfLE hAB))
-        have w₂ := congrArg (fun k : D.obj A₀ ⟶ s.pt ↦ k.toFun ⟨a.1, hmemPt a.1⟩)
+        have w₂ := congrArg (fun k : D.obj A₀ ⟶ s.pt ↦ k.toFun ⟨a.val, hmemPt a.val⟩)
           (s.w (homOfLE hA₀B))
         exact w₂.symm.trans w₁
       uniq := fun s m hm ↦ by
@@ -341,7 +342,7 @@ private lemma finite_of_isFinitelyPresentable (X : Pointed.{u})
           (hm (ptCocone x)) }
   -- Step 2: Factor `𝟙 X` through a finite stage using finite presentability of `X`.
   obtain ⟨A, g, hg⟩ := IsFinitelyPresentable.exists_hom_of_isColimit hc (𝟙 X)
-  have hsurj : Function.Surjective (Subtype.val : A.1 → X) := fun x ↦
+  have hsurj : Function.Surjective (Subtype.val : A.val → X) := fun x ↦
     ⟨g.toFun x, congrArg (fun k : X ⟶ X ↦ k.toFun x) hg⟩
   exact Finite.of_surjective _ hsurj
 
@@ -474,9 +475,9 @@ theorem strongEpi_iff_surjective {S : Type u} [Semiring S] {M N : SemimoduleCat.
     have _ : Mono z := (mono_iff_injective z).mpr I.injective_subtype
     let u : M ⟶ of S I := ofHom f.hom.rangeRestrict
     have sq : CommSq u f z (𝟙 N) := ⟨hom_ext <| LinearMap.ext fun _ ↦ rfl⟩
-    have hy : (sq.lift.hom y).1 = y :=
+    have hy : (sq.lift.hom y).val = y :=
       congrArg (fun k : N ⟶ N ↦ k.hom y) sq.fac_right
-    obtain ⟨x, hx⟩ := (sq.lift.hom y).2
+    obtain ⟨x, hx⟩ := (sq.lift.hom y).property
     exact ⟨x, hx.trans hy⟩
   · have _ : Epi f := epi_of_surjective f hsurj
     refine StrongEpi.mk' fun X Y z _ u v sq ↦ ?_
@@ -562,18 +563,18 @@ theorem isFinitelyPresentable_iff_finite {S : Type u} [Semiring S] [Finite S]
     let _ : Fintype Rel := Fintype.ofFinite Rel
     let m := Fintype.card Rel
     let er : Fin m ≃ Rel := (Fintype.equivFin Rel).symm
-    let u : Fin m → (Fin n → S) := fun j ↦ (er j).1.1
-    let v : Fin m → (Fin n → S) := fun j ↦ (er j).1.2
+    let u : Fin m → (Fin n → S) := fun j ↦ (er j).val.1
+    let v : Fin m → (Fin n → S) := fun j ↦ (er j).val.2
     let c := ModuleCon.moduleConGen S fun x y ↦ ∃ j, x = u j ∧ y = v j
     have hc_iff (x y : Fin n → S) : c x y ↔ π x = π y := by
       refine ⟨fun hxy ↦ ?_, fun hxy ↦ ?_⟩
       · have hle : c ≤ ModuleCon.ker π.toDistribMulActionHom :=
-          ModuleCon.moduleConGen_le.mpr fun _ _ ⟨j, hx, hy⟩ ↦ hx ▸ hy ▸ (er j).2
+          ModuleCon.moduleConGen_le.mpr fun _ _ ⟨j, hx, hy⟩ ↦ hx ▸ hy ▸ (er j).property
         exact hle hxy
       · let j := er.symm ⟨(x, y), hxy⟩
         exact ModuleCon.le_moduleConGen ⟨j, by simp [u, j], by simp [v, j]⟩
     let toM : c.Quotient →ₗ[S] M :=
-      ModuleCon.moduleConGenLift _ π fun _ _ ⟨j, hx, hy⟩ ↦ hx ▸ hy ▸ (er j).2
+      ModuleCon.moduleConGenLift _ π fun _ _ ⟨j, hx, hy⟩ ↦ hx ▸ hy ▸ (er j).property
     have hinj : Function.Injective toM := fun q₁ q₂ hq ↦ by
       obtain ⟨x₁, rfl⟩ := c.mkLinearMap_surjective q₁
       obtain ⟨x₂, rfl⟩ := c.mkLinearMap_surjective q₂

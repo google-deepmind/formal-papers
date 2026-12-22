@@ -4,8 +4,11 @@ public import Mathlib.GroupTheory.FiniteAbelian.Duality
 public import Mathlib.GroupTheory.Frattini
 public import Mathlib.GroupTheory.SpecificGroups.Quaternion
 
+import Mathlib.GroupTheory.IndexNormal
+import Mathlib.GroupTheory.QuotientGroup.Simple
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
-import TauCeti.GroupTheory.ExponentPrime
+import TauCeti.GroupTheory.ExponentPrime.Automorphisms
+import TauCeti.GroupTheory.ExponentPrime.Basic
 
 /-!
 # Character Exactness, Subgroup--Quotient Duality, Converse of Lagrange, and Frattini Structure
@@ -62,6 +65,12 @@ and abelian `p`-groups, and the quaternion non-abelian sharpness counterexample 
   in `QuaternionGroup 2` (order `8`), the central subgroup `Z` of order `2` has Klein-four quotient
   `QuaternionGroup 2 ⧸ Z` isomorphic to no subgroup of `QuaternionGroup 2`, showing commutativity
   is sharp in Hall--Macdonald duality.
+
+## References
+
+* Evan E. Franchere, Kyle Ormsby, Angélica M Osorno, Weihang Qin, Riley Waugh, *Self-duality of
+  the lattice of transfer systems via weak factorization systems*, arXiv:2102.04415 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -316,7 +325,7 @@ theorem annihilatorMulEquivQuotientDual_def (H : Subgroup G) :
 @[simp, grind =]
 theorem annihilatorMulEquivQuotientDual_apply_mk (H : Subgroup G)
     (χ : (subgroupOrderIsoSubgroupMonoidHom G M H).ofDual) (g : G) :
-    annihilatorMulEquivQuotientDual M H χ (QuotientGroup.mk g) = χ.1 g := by rfl
+    annihilatorMulEquivQuotientDual M H χ (QuotientGroup.mk g) = χ.val g := by rfl
 
 /-- Pointwise evaluation of `(annihilatorMulEquivQuotientDual M H).symm ψ` on `g : G`. -/
 @[simp, grind =]
@@ -502,15 +511,15 @@ theorem exists_addSubgroup_addEquiv_quotient_and_quotient_addEquiv {G : Type*} [
     (Subgroup.toAddSubgroup'.symm_apply_apply Km).symm
   refine ⟨K, ?_, ?_⟩
   · have eK : K ≃+ Additive Km :=
-      { toFun := fun x ↦ Additive.ofMul ⟨Multiplicative.ofAdd x.1, x.2⟩
-        invFun := fun y ↦ ⟨Multiplicative.toAdd (Additive.toMul y).1, (Additive.toMul y).2⟩
+      { toFun := fun x ↦ Additive.ofMul ⟨Multiplicative.ofAdd x.val, x.property⟩
+        invFun := fun y ↦ ⟨Multiplicative.toAdd (Additive.toMul y).val, (Additive.toMul y).property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl
         map_add' := fun _ _ ↦ rfl }
     exact ⟨eK.trans (e1.toAdditive.trans (multiplicativeQuotientAddEquiv H))⟩
   · have eH : Additive (Subgroup.toAddSubgroup'.symm H) ≃+ H :=
-      { toFun := fun y ↦ ⟨Multiplicative.toAdd (Additive.toMul y).1, (Additive.toMul y).2⟩
-        invFun := fun x ↦ Additive.ofMul ⟨Multiplicative.ofAdd x.1, x.2⟩
+      { toFun := fun y ↦ ⟨Multiplicative.toAdd (Additive.toMul y).val, (Additive.toMul y).property⟩
+        invFun := fun x ↦ Additive.ofMul ⟨Multiplicative.ofAdd x.val, x.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl
         map_add' := fun _ _ ↦ rfl }

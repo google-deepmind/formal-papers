@@ -27,6 +27,11 @@ Large Sieve.
   `LargeSieve.norm_doubleExpSum_sq_le_doubleLargeSieve_rescaled`,
   `LargeSieve.norm_doubleExpSum_sq_le_doubleLargeSieve_secondSpacingScale`,
   `LargeSieve.norm_doubleExpSum_sq_le_doubleLargeSieve_secondSpacingCount`.
+
+## References
+
+* Shigeki Akiyama, *Asymptotic formula for balanced words*, arXiv:2103.13619 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

@@ -54,6 +54,12 @@ $\nu$:
   `ProbabilityTheory.boolInvariantDensity`,
   `ProbabilityTheory.exists_nonreversible_doob_reversal_witness_bool`,
   `ProbabilityTheory.exists_not_areMeasureDualOperators_bool`: nontrivial two-state witnesses.
+
+## References
+
+* Benoît Henry, Sylvie Méléard, Viet Chi Tran, *Time reversal of spinal processes for linear and
+  non-linear branching processes near stationarity*, arXiv:2201.05223 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

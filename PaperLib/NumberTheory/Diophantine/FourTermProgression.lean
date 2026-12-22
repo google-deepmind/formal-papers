@@ -40,6 +40,8 @@ $p$ odd, and $q$ even.
   Theory of Numbers*, Vol. II, Ch. XXI–XXII, Carnegie Institution of Washington, 1920.
 * `PaperLib.NumberTheory.Diophantine.SquaresProgression` (Fermat–Euler theorem on four squares in
   arithmetic progression).
+* Franco Golfieri, Victor N. Schvöllner, *On the $Δ$-primitive squares conjecture*,
+  arXiv:2611.11574 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -99,8 +101,8 @@ private lemma isSquare_left_of_coprime_mul {a b : ℕ} (hab : a.Coprime b)
   refine Nat.isSquare_iff_even_factorization.mpr fun p hp ↦ ?_
   have heq : a.factorization p + b.factorization p = 2 * w.factorization p := by
     have h1 : (a * b).factorization p = (w ^ 2).factorization p := by rw [hsq]
-    rwa [Nat.factorization_mul ha0 hb0, Nat.factorization_pow, Finsupp.coe_add,
-      Finsupp.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul] at h1
+    rwa [Nat.factorization_mul ha0 hb0, Nat.factorization_pow, FunLike.coe_add,
+      FunLike.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul] at h1
   have hdisj : a.factorization p = 0 ∨ b.factorization p = 0 := by
     by_contra hboth
     push Not at hboth

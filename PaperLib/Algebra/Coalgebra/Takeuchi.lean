@@ -6,6 +6,7 @@ public import PaperLib.Algebra.Coalgebra.PointedPrimitive
 public import TauCeti.Algebra.Coalgebra.Subcoalgebra.GroupLike
 
 import Mathlib.Algebra.Group.Pi.Units
+import TauCeti.Algebra.Coalgebra.Comodule.Inverse
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.RingTheory.Jacobson.Basic
 import TauCeti.RingTheory.Semisimple.SimpleArtinian
@@ -101,12 +102,12 @@ theorem isUnit_convDual_iff_isUnit_dualRestrict_coradical (f : TauCeti.Convoluti
 /-- A linear functional `f` on a `K`-coalgebra `C` is convolution-invertible if and only if its
 restriction to every simple subcoalgebra `S` of `C` is convolution-invertible. -/
 theorem isUnit_convDual_iff_forall_simpleSubcoalgebra (f : TauCeti.ConvolutionDual K C) :
-    IsUnit f ↔ ∀ S : SimpleSubcoalgebra K C, IsUnit (S.1.dualRestrictAlgHom f) := by
+    IsUnit f ↔ ∀ S : SimpleSubcoalgebra K C, IsUnit (S.val.dualRestrictAlgHom f) := by
   rw [isUnit_convDual_iff_isUnit_dualRestrict_coradical,
     ← isUnit_map_iff (coradicalDualAlgEquivPi K C).toRingEquiv, Pi.isUnit_iff]
   refine forall_congr' fun S ↦ ?_
   have heq : coradicalDualAlgEquivPi K C ((coradical K C).dualRestrictAlgHom f) S =
-      S.1.dualRestrictAlgHom f := by
+      S.val.dualRestrictAlgHom f := by
     apply WithConv.ext; apply LinearMap.ext; intro x
     rw [coradicalDualAlgEquivPi_apply, TauCeti.Subcoalgebra.dualRestrictAlgHom_apply,
       SimpleSubcoalgebra.coe_toCoradicalCoalgHom_apply,
@@ -154,52 +155,25 @@ noncomputable def dualEquivRightComodEnd :
     (dualEquivRightComodEnd R C).symm U =
       WithConv.toConv (Coalgebra.counit (R := R) (A := C) ∘ₗ U.toLinearMap) := (rfl)
 
-/-- The inverse of a bijective right-colinear endomorphism of `(C, Δ)` is again right-colinear. -/
-private noncomputable def rightComodEndInverse (U : TauCeti.Comodule.Hom R C C C)
-    (hU : Function.Bijective U) : TauCeti.Comodule.Hom R C C C :=
-  let e : C ≃ₗ[R] C := LinearEquiv.ofBijective U.toLinearMap hU
-  { toLinearMap := e.symm.toLinearMap
-    map_coact := by
-      have hUco : _root_.TensorProduct.map U.toLinearMap LinearMap.id ∘ₗ
-          Coalgebra.comul (R := R) (A := C) =
-          Coalgebra.comul (R := R) (A := C) ∘ₗ U.toLinearMap := U.map_coact
-      have hcompL : ∀ z : C ⊗[R] C,
-          _root_.TensorProduct.map e.symm.toLinearMap (LinearMap.id : C →ₗ[R] C)
-            (_root_.TensorProduct.map U.toLinearMap LinearMap.id z) = z := fun z ↦ by
-        rw [_root_.TensorProduct.map_map, LinearMap.id_comp]
-        have hinv : e.symm.toLinearMap ∘ₗ U.toLinearMap = LinearMap.id :=
-          LinearMap.ext fun c ↦ e.symm_apply_apply c
-        rw [hinv, _root_.TensorProduct.map_id, LinearMap.id_apply]
-      ext c
-      simp only [LinearMap.comp_apply, TauCeti.Comodule.instSelf_coact]
-      have h1 := LinearMap.congr_fun hUco (e.symm c)
-      simp only [LinearMap.comp_apply] at h1
-      have hec : U.toLinearMap (e.symm c) = c := e.apply_symm_apply c
-      rw [hec] at h1
-      have h2 := congrArg (_root_.TensorProduct.map e.symm.toLinearMap
-        (LinearMap.id : C →ₗ[R] C)) h1
-      rw [hcompL] at h2
-      exact h2.symm }
-
 /-- A convolution endomorphism `rightComodEndOfDual f` is bijective if and only if `f` is a unit
 in `TauCeti.ConvolutionDual R C`. -/
 theorem bijective_rightComodEndOfDual_iff_isUnit (f : TauCeti.ConvolutionDual R C) :
     Function.Bijective (rightComodEndOfDual f) ↔ IsUnit f := by
   constructor
   · intro hbij
-    let V := rightComodEndInverse (rightComodEndOfDual f) hbij
+    let V := TauCeti.Comodule.Hom.inverse (rightComodEndOfDual f) hbij
     let g := (dualEquivRightComodEnd R C).symm V
     have hV : rightComodEndOfDual g = V := (dualEquivRightComodEnd R C).apply_symm_apply V
     have hfg : f * g = 1 := (dualEquivRightComodEnd R C).injective <| by
       rw [dualEquivRightComodEnd_apply, dualEquivRightComodEnd_apply, rightComodEndOfDual_mul,
         hV, rightComodEndOfDual_one]
       ext c
-      exact (LinearEquiv.ofBijective (rightComodEndOfDual f).toLinearMap hbij).symm_apply_apply c
+      exact TauCeti.Comodule.Hom.inverse_apply_apply (rightComodEndOfDual f) hbij c
     have hgf : g * f = 1 := (dualEquivRightComodEnd R C).injective <| by
       rw [dualEquivRightComodEnd_apply, dualEquivRightComodEnd_apply, rightComodEndOfDual_mul,
         hV, rightComodEndOfDual_one]
       ext c
-      exact (LinearEquiv.ofBijective (rightComodEndOfDual f).toLinearMap hbij).apply_symm_apply c
+      exact TauCeti.Comodule.Hom.apply_inverse_apply (rightComodEndOfDual f) hbij c
     exact ⟨⟨f, g, hfg, hgf⟩, rfl⟩
   · rintro ⟨u, rfl⟩
     refine Function.bijective_iff_has_inverse.mpr
@@ -238,7 +212,7 @@ theorem leftComodEndOfDual_mem_of_isRightCoideal {B : Submodule K C}
   induction t using _root_.TensorProduct.inductionOn with
   | tmul x y =>
     simpa [LinearMap.rTensor_tmul, LinearMap.tensorComponent_tmul] using
-      B.smul_mem (f.ofConv y) x.2
+      B.smul_mem (f.ofConv y) x.property
   | add _ _ h₁ h₂ => simpa only [map_add] using B.add_mem h₁ h₂
 
 /-- `leftComodEndOfDual f` vanishes on a subcoalgebra `D` whenever `f` vanishes on `D`. -/
@@ -249,7 +223,7 @@ private lemma leftComodEndOfDual_eq_zero_of_vanish_subcoalgebra (f : TauCeti.Con
   rw [leftComodEndOfDual_apply, ← ht]
   clear ht
   induction t using _root_.TensorProduct.inductionOn with
-  | tmul a b => simp [LinearMap.tensorComponent_tmul, hvan b.1 b.2]
+  | tmul a b => simp [LinearMap.tensorComponent_tmul, hvan b.val b.property]
   | add _ _ h₁ h₂ => simp only [map_add, h₁, h₂, add_zero]
 
 /-- `leftComodEndOfDual f` acts as the identity on a subcoalgebra `D` whenever `f` agrees with
@@ -261,10 +235,11 @@ private lemma leftComodEndOfDual_eq_self_of_eq_counit_subcoalgebra (f : TauCeti.
   obtain ⟨t, ht⟩ := D.comul_mem hx
   have hcomp : f.ofConv ∘ₗ D.carrier.subtype =
       Coalgebra.counit (R := K) (A := C) ∘ₗ D.carrier.subtype :=
-    LinearMap.ext fun y ↦ heq y.1 y.2
+    LinearMap.ext fun y ↦ heq y.val y.property
   rw [leftComodEndOfDual_apply, ← ht, LinearMap.tensorComponent_map, hcomp,
     ← LinearMap.tensorComponent_map, ht, LinearMap.tensorComponent_def, LinearMap.comp_apply,
-    Coalgebra.lTensor_counit_comul, LinearEquiv.coe_coe, _root_.TensorProduct.rid_tmul, one_smul]
+    Coalgebra.lTensor_counit_comul, LinearEquiv.coe_toLinearMap, _root_.TensorProduct.rid_tmul,
+    one_smul]
 
 /-- Every nonzero right coideal `B` of a `K`-coalgebra `C` intersects `coradical K C` nontrivially.
 -/
@@ -308,7 +283,7 @@ theorem inf_coradical_ne_bot_of_isRightCoideal_ne_bot {B : Submodule K C}
     have hdBD : (d : C) ∈ B ⊓ D.toSubmodule := by
       simpa [B', PaperLib.Subcoalgebra.subtypeCoalgHom_apply] using hd
     rw [TauCeti.Subcoalgebra.dualRestrictAlgHom_apply]
-    exact mem_convAnnihilator.mp hmul d.1 hdBD
+    exact mem_convAnnihilator.mp hmul d.val hdBD
   have hB'inf : B' ⊓ (coradical K D).toSubmodule = ⊥ := by
     refine eq_bot_iff.mpr fun d ⟨hdB', hdCor⟩ ↦ (Submodule.mem_bot K).mpr <| Subtype.ext ?_
     have hdB : (d : C) ∈ B := by
@@ -371,25 +346,25 @@ theorem inf_coradical_ne_bot_of_isRightCoideal_ne_bot {B : Submodule K C}
 /-- For every right coideal `B` of a `K`-coalgebra `C`, `B ⊓ Corad(C)` decomposes as the supremum
 of the intersections `B ⊓ S` over all simple subcoalgebras `S` of `C`. -/
 theorem isRightCoideal_inf_coradical_eq_iSup {B : Submodule K C} (hB : IsRightCoideal K B) :
-    B ⊓ (coradical K C).toSubmodule = ⨆ S : SimpleSubcoalgebra K C, B ⊓ S.1.toSubmodule := by
+    B ⊓ (coradical K C).toSubmodule = ⨆ S : SimpleSubcoalgebra K C, B ⊓ S.val.toSubmodule := by
   classical
   refine le_antisymm ?_ (iSup_le fun S ↦ inf_le_inf_left B S.le_coradical)
   intro x ⟨hxB, hxCor⟩
-  have hxCor' : x ∈ ⨆ S : SimpleSubcoalgebra K C, S.1 := by
+  have hxCor' : x ∈ ⨆ S : SimpleSubcoalgebra K C, S.val := by
     rwa [← coradical_eq_iSup_simpleSubcoalgebra]
   rw [TauCeti.Subcoalgebra.mem_iSup] at hxCor'
   obtain ⟨f, hfS, hfsum⟩ := hxCor'
   rw [← hfsum, Finsupp.sum]
   refine Submodule.sum_mem _ fun S hS ↦ ?_
   obtain ⟨e, he⟩ := exists_convDual_restrict_ite K C (· = S)
-  have hact : ∀ T : SimpleSubcoalgebra K C, ∀ y ∈ T.1,
+  have hact : ∀ T : SimpleSubcoalgebra K C, ∀ y ∈ T.val,
       leftComodEndOfDual e y = if T = S then y else 0 := fun T y hy ↦ by
     by_cases hTS : T = S
     · rw [ite_eq_left_of_eq_true _ _ (eq_true hTS)]
-      exact leftComodEndOfDual_eq_self_of_eq_counit_subcoalgebra e T.1
+      exact leftComodEndOfDual_eq_self_of_eq_counit_subcoalgebra e T.val
         (fun z hz ↦ by simpa [hTS] using he T ⟨z, hz⟩) hy
     · rw [ite_eq_right_of_eq_false _ _ (eq_false hTS)]
-      exact leftComodEndOfDual_eq_zero_of_vanish_subcoalgebra e T.1
+      exact leftComodEndOfDual_eq_zero_of_vanish_subcoalgebra e T.val
         (fun z hz ↦ by simpa [hTS] using he T ⟨z, hz⟩) hy
   have hfS_mem_B : f S ∈ B := by
     have hx' : leftComodEndOfDual e x ∈ B := leftComodEndOfDual_mem_of_isRightCoideal hB e hxB
@@ -408,7 +383,7 @@ noncomputable def rightCoidealCoact {B : Submodule K C} (hB : IsRightCoideal K B
   LinearMap.codRestrictOfInjective ((Coalgebra.comul (R := K) (A := C)).comp B.subtype)
     (B.subtype.rTensor C)
     (Module.Flat.rTensor_preserves_injective_linearMap B.subtype Subtype.val_injective)
-    (fun b ↦ (isRightCoideal_def K B).mp hB b.2)
+    (fun b ↦ (isRightCoideal_def K B).mp hB b.property)
 
 @[simp, grind =] theorem subtype_rTensor_rightCoidealCoact {B : Submodule K C}
     (hB : IsRightCoideal K B) (b : B) :
@@ -431,11 +406,11 @@ theorem rightCoidealEval_def {B : Submodule K C} (hB : IsRightCoideal K B) (t : 
 `rightComodEndOfDual` agrees with `rightCoidealEval hB t` on `B`. -/
 theorem rightComodEndOfDual_eq_rightCoidealEval_of_extends {B : Submodule K C}
     (hB : IsRightCoideal K B) (t : B →ₗ[K] K) (f : TauCeti.ConvolutionDual K C)
-    (hf : ∀ b : B, f.ofConv b.1 = t b) (b : B) :
-    rightComodEndOfDual f b.1 = rightCoidealEval hB t b := by
+    (hf : ∀ b : B, f.ofConv b.val = t b) (b : B) :
+    rightComodEndOfDual f b.val = rightCoidealEval hB t b := by
   have hcomp : f.ofConv ∘ₗ B.subtype = t := LinearMap.ext hf
   rw [rightComodEndOfDual_apply, rightCoidealEval_def, LinearMap.comp_apply, LinearMap.comp_apply,
-    LinearEquiv.coe_coe, ← subtype_rTensor_rightCoidealCoact hB b, ← LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap, ← subtype_rTensor_rightCoidealCoact hB b, ← LinearMap.comp_apply,
     ← LinearMap.rTensor_comp, hcomp]
 
 /-- Applying the counit to `rightCoidealEval hB t b` recovers `t b`. -/
@@ -453,15 +428,15 @@ theorem comul_rightCoidealEval {B : Submodule K C} (hB : IsRightCoideal K B) (t 
     Coalgebra.comul (R := K) (rightCoidealEval hB t b) =
       (rightCoidealEval hB t).rTensor C (rightCoidealCoact hB b) := by
   obtain ⟨f, hf⟩ := Subspace.dualRestrict_surjective (W := B) t
-  have hfeq : ∀ x : B, (WithConv.toConv f).ofConv x.1 = t x := fun x ↦ LinearMap.congr_fun hf x
+  have hfeq : ∀ x : B, (WithConv.toConv f).ofConv x.val = t x := fun x ↦ LinearMap.congr_fun hf x
   have hcomp : (rightComodEndOfDual (WithConv.toConv f)).toLinearMap ∘ₗ B.subtype =
       rightCoidealEval hB t :=
     LinearMap.ext fun x ↦ rightComodEndOfDual_eq_rightCoidealEval_of_extends hB t _ hfeq x
   rw [← rightComodEndOfDual_eq_rightCoidealEval_of_extends hB t _ hfeq b]
   have hco : _root_.TensorProduct.map (rightComodEndOfDual (WithConv.toConv f)).toLinearMap
-        LinearMap.id (Coalgebra.comul (R := K) b.1) =
-      Coalgebra.comul (R := K) (rightComodEndOfDual (WithConv.toConv f) b.1) :=
-    (rightComodEndOfDual (WithConv.toConv f)).map_coact_apply b.1
+        LinearMap.id (Coalgebra.comul (R := K) b.val) =
+      Coalgebra.comul (R := K) (rightComodEndOfDual (WithConv.toConv f) b.val) :=
+    (rightComodEndOfDual (WithConv.toConv f)).map_coact_apply b.val
   rw [← hco, ← subtype_rTensor_rightCoidealCoact hB b, ← LinearMap.rTensor_def,
     ← LinearMap.comp_apply, ← LinearMap.rTensor_comp, hcomp]
 
@@ -476,26 +451,27 @@ theorem rightCoidealEval_mem_subcoalgebra {B : Submodule K C} (hB : IsRightCoide
   rw [rightComodEndOfDual_apply, ← hz]
   clear hz
   induction z using _root_.TensorProduct.inductionOn with
-  | tmul a c => simpa [_root_.TensorProduct.map_tmul] using SMulMemClass.smul_mem (f a.1) c.2
+  | tmul a c =>
+      simpa [_root_.TensorProduct.map_tmul] using SMulMemClass.smul_mem (f a.val) c.property
   | add _ _ h₁ h₂ => simpa only [map_add] using add_mem h₁ h₂
 
 /-- `rightCoidealEval hB t` intertwines the left `C*`-action via `leftComodEndOfDual`. -/
 theorem rightCoidealEval_leftComodEndOfDual {B : Submodule K C} (hB : IsRightCoideal K B)
     (t : B →ₗ[K] K) (g : TauCeti.ConvolutionDual K C) (b : B) :
-    rightCoidealEval hB t ⟨leftComodEndOfDual g b.1,
-      leftComodEndOfDual_mem_of_isRightCoideal hB g b.2⟩ =
+    rightCoidealEval hB t ⟨leftComodEndOfDual g b.val,
+      leftComodEndOfDual_mem_of_isRightCoideal hB g b.property⟩ =
       leftComodEndOfDual g (rightCoidealEval hB t b) := by
   obtain ⟨f, hf⟩ := Subspace.dualRestrict_surjective (W := B) t
-  have hfeq : ∀ x : B, (WithConv.toConv f).ofConv x.1 = t x := fun x ↦ LinearMap.congr_fun hf x
+  have hfeq : ∀ x : B, (WithConv.toConv f).ofConv x.val = t x := fun x ↦ LinearMap.congr_fun hf x
   rw [← rightComodEndOfDual_eq_rightCoidealEval_of_extends hB t (WithConv.toConv f) hfeq,
     ← rightComodEndOfDual_eq_rightCoidealEval_of_extends hB t (WithConv.toConv f) hfeq]
   have hact : ∀ c : C, leftComodEndOfDual g c =
       TauCeti.Comodule.convolutionAction (R := K) (C := C) (M := C) g c := fun c ↦
     LinearMap.congr_fun (leftComodEndOfDual_def g) c
-  change rightComodEndOfDual (WithConv.toConv f) (leftComodEndOfDual g b.1) =
-    leftComodEndOfDual g (rightComodEndOfDual (WithConv.toConv f) b.1)
-  rw [hact b.1, hact]
-  exact TauCeti.Comodule.Hom.map_convolutionAction (rightComodEndOfDual (WithConv.toConv f)) g b.1
+  change rightComodEndOfDual (WithConv.toConv f) (leftComodEndOfDual g b.val) =
+    leftComodEndOfDual g (rightComodEndOfDual (WithConv.toConv f) b.val)
+  rw [hact b.val, hact]
+  exact TauCeti.Comodule.Hom.map_convolutionAction (rightComodEndOfDual (WithConv.toConv f)) g b.val
 
 /-- On a group-like element `g ∈ B`, `rightCoidealEval hB t` acts by scalar multiplication by
 `t g`. -/
@@ -515,7 +491,7 @@ theorem isRightCoideal_ker_rightCoidealEval {B : Submodule K C} (hB : IsRightCoi
     (t : B →ₗ[K] K) :
     IsRightCoideal K ((LinearMap.ker (rightCoidealEval hB t)).map B.subtype) := by
   obtain ⟨f, hf⟩ := Subspace.dualRestrict_surjective (W := B) t
-  have hfeq : ∀ x : B, (WithConv.toConv f).ofConv x.1 = t x := fun x ↦ LinearMap.congr_fun hf x
+  have hfeq : ∀ x : B, (WithConv.toConv f).ofConv x.val = t x := fun x ↦ LinearMap.congr_fun hf x
   have hker_eq : (LinearMap.ker (rightCoidealEval hB t)).map B.subtype =
       B ⊓ LinearMap.ker (rightComodEndOfDual (WithConv.toConv f)).toLinearMap := by
     ext x
@@ -523,7 +499,8 @@ theorem isRightCoideal_ker_rightCoidealEval {B : Submodule K C} (hB : IsRightCoi
       TauCeti.Comodule.Hom.coe_toLinearMap]
     constructor
     · rintro ⟨b, hb0, rfl⟩
-      exact ⟨b.2, (rightComodEndOfDual_eq_rightCoidealEval_of_extends hB t _ hfeq b).trans hb0⟩
+      exact ⟨b.property,
+        (rightComodEndOfDual_eq_rightCoidealEval_of_extends hB t _ hfeq b).trans hb0⟩
     · rintro ⟨hxB, hx0⟩
       refine ⟨⟨x, hxB⟩, ?_, rfl⟩
       rw [← rightComodEndOfDual_eq_rightCoidealEval_of_extends hB t _ hfeq ⟨x, hxB⟩]
@@ -537,30 +514,32 @@ theorem isRightCoideal_ker_rightCoidealEval {B : Submodule K C} (hB : IsRightCoi
 /-- Left `S*`-module structure on a simple subcoalgebra `S` via `convolutionAction`. -/
 @[instance_reducible]
 private noncomputable def simpleSubcoalgebraConvModule (S : SimpleSubcoalgebra K C) :
-    Module (TauCeti.ConvolutionDual K S.1) S.1 :=
-  Module.compHom S.1 (TauCeti.Comodule.convolutionAction (R := K) (C := S.1) (M := S.1)).toRingHom
+    Module (TauCeti.ConvolutionDual K S.val) S.val :=
+  Module.compHom S.val
+    (TauCeti.Comodule.convolutionAction (R := K) (C := S.val) (M := S.val)).toRingHom
 
 /-- The `K`-module and `S*`-module structures on a simple subcoalgebra `S` form a scalar tower. -/
 private lemma simpleSubcoalgebraConvModule_isScalarTower (S : SimpleSubcoalgebra K C) :
     let _ := simpleSubcoalgebraConvModule S
-    IsScalarTower K (TauCeti.ConvolutionDual K S.1) S.1 := by
+    IsScalarTower K (TauCeti.ConvolutionDual K S.val) S.val := by
   let _ := simpleSubcoalgebraConvModule S
   refine IsScalarTower.of_algebraMap_smul fun r x ↦ ?_
-  change TauCeti.Comodule.convolutionAction (R := K) (C := S.1) (M := S.1)
-    (algebraMap K (TauCeti.ConvolutionDual K S.1) r) x = r • x
-  rw [(TauCeti.Comodule.convolutionAction (R := K) (C := S.1) (M := S.1)).commutes r]
+  change TauCeti.Comodule.convolutionAction (R := K) (C := S.val) (M := S.val)
+    (algebraMap K (TauCeti.ConvolutionDual K S.val) r) x = r • x
+  rw [(TauCeti.Comodule.convolutionAction (R := K) (C := S.val) (M := S.val)).commutes r]
   rfl
 
-/-- An `S*`-linear endomorphism of `S.1` is a right `S.1`-comodule endomorphism of `(S.1, Δ)`. -/
+/-- An `S*`-linear endomorphism of `S.val` is a right `S.val`-comodule endomorphism of
+`(S.val, Δ)`. -/
 private lemma rightComodEnd_of_convDualLinearMap (S : SimpleSubcoalgebra K C)
-    (T : @LinearMap (TauCeti.ConvolutionDual K S.1) (TauCeti.ConvolutionDual K S.1) _ _
-      (RingHom.id _) S.1 S.1 _ _ (simpleSubcoalgebraConvModule S)
+    (T : @LinearMap (TauCeti.ConvolutionDual K S.val) (TauCeti.ConvolutionDual K S.val) _ _
+      (RingHom.id _) S.val S.val _ _ (simpleSubcoalgebraConvModule S)
       (simpleSubcoalgebraConvModule S)) :
-    ∃ U : TauCeti.Comodule.Hom K S.1 S.1 S.1, ∀ x : S.1, U x = T x := by
+    ∃ U : TauCeti.Comodule.Hom K S.val S.val S.val, ∀ x : S.val, U x = T x := by
   let _ := simpleSubcoalgebraConvModule S
-  have _ : IsScalarTower K (TauCeti.ConvolutionDual K S.1) S.1 :=
+  have _ : IsScalarTower K (TauCeti.ConvolutionDual K S.val) S.val :=
     simpleSubcoalgebraConvModule_isScalarTower S
-  let T_K : S.1 →ₗ[K] S.1 := T.restrictScalars K
+  let T_K : S.val →ₗ[K] S.val := T.restrictScalars K
   refine ⟨{ toLinearMap := T_K, map_coact := ?_ }, fun _ ↦ rfl⟩
   ext x
   simp only [LinearMap.comp_apply, TauCeti.Comodule.instSelf_coact]
@@ -571,10 +550,10 @@ private lemma rightComodEnd_of_convDualLinearMap (S : SimpleSubcoalgebra K C)
       T_K (LinearMap.tensorComponent φ (Coalgebra.comul x)) := by
     rw [LinearMap.tensorComponent_map, LinearMap.comp_id]
   rw [h1]
-  have hact : ∀ y : S.1, LinearMap.tensorComponent φ (Coalgebra.comul y) =
-      (WithConv.toConv φ : TauCeti.ConvolutionDual K S.1) • y := fun y ↦ by
+  have hact : ∀ y : S.val, LinearMap.tensorComponent φ (Coalgebra.comul y) =
+      (WithConv.toConv φ : TauCeti.ConvolutionDual K S.val) • y := fun y ↦ by
     change LinearMap.tensorComponent φ (Coalgebra.comul y) =
-      TauCeti.Comodule.convolutionAction (R := K) (C := S.1) (M := S.1) (WithConv.toConv φ) y
+      TauCeti.Comodule.convolutionAction (R := K) (C := S.val) (M := S.val) (WithConv.toConv φ) y
     rw [TauCeti.Comodule.convolutionAction_apply, TauCeti.Comodule.instSelf_coact,
       WithConv.ofConv_toConv]
   change T (LinearMap.tensorComponent φ (Coalgebra.comul x)) =
@@ -587,7 +566,7 @@ private lemma rightComodEnd_of_convDualLinearMap (S : SimpleSubcoalgebra K C)
 private lemma subtype_leftComodEndOfDual_dualRestrict (D : TauCeti.Subcoalgebra K C)
     (f : TauCeti.ConvolutionDual K C) (x : D) :
     (TauCeti.Comodule.convolutionAction (R := K) (C := D) (M := D)
-      (D.dualRestrictAlgHom f) x : C) = leftComodEndOfDual f x.1 := by
+      (D.dualRestrictAlgHom f) x : C) = leftComodEndOfDual f x.val := by
   rw [TauCeti.Comodule.convolutionAction_apply, leftComodEndOfDual_apply,
     TauCeti.Comodule.instSelf_coact]
   have hco := CoalgHomClass.map_comp_comul_apply (PaperLib.Subcoalgebra.subtypeCoalgHom D) x
@@ -605,56 +584,57 @@ private lemma subtype_leftComodEndOfDual_dualRestrict (D : TauCeti.Subcoalgebra 
 convolution-invertible functional on a simple subcoalgebra `S`. -/
 private lemma exists_isUnit_convDual_simpleSubcoalgebra_of_injective {B : Submodule K C}
     (hB : IsRightCoideal K B) (t : B →ₗ[K] K) (S : SimpleSubcoalgebra K C)
-    (hinj : ∀ x : B, (x : C) ∈ S.1 → rightCoidealEval hB t x = 0 → x = 0) :
-    ∃ fS : TauCeti.ConvolutionDual K S.1, IsUnit fS ∧
-      ∀ b : B, (hb : (b : C) ∈ S.1) → fS.ofConv ⟨b.1, hb⟩ = t b := by
+    (hinj : ∀ x : B, (x : C) ∈ S.val → rightCoidealEval hB t x = 0 → x = 0) :
+    ∃ fS : TauCeti.ConvolutionDual K S.val, IsUnit fS ∧
+      ∀ b : B, (hb : (b : C) ∈ S.val) → fS.ofConv ⟨b.val, hb⟩ = t b := by
   let _ := simpleSubcoalgebraConvModule S
-  have _ : IsScalarTower K (TauCeti.ConvolutionDual K S.1) S.1 :=
+  have _ : IsScalarTower K (TauCeti.ConvolutionDual K S.val) S.val :=
     simpleSubcoalgebraConvModule_isScalarTower S
-  have _ : IsSemisimpleModule (TauCeti.ConvolutionDual K S.1) S.1 :=
+  have _ : IsSemisimpleModule (TauCeti.ConvolutionDual K S.val) S.val :=
     IsSemisimpleRing.isSemisimpleModule
-  let M : Submodule (TauCeti.ConvolutionDual K S.1) S.1 :=
-    { carrier := {x : S.1 | (x : C) ∈ B}
+  let M : Submodule (TauCeti.ConvolutionDual K S.val) S.val :=
+    { carrier := {x : S.val | (x : C) ∈ B}
       add_mem' := fun hx hy ↦ B.add_mem hx hy
       zero_mem' := B.zero_mem
       smul_mem' := fun g x hx ↦ by
-        obtain ⟨g', rfl⟩ := S.1.dualRestrictAlgHom_surjective g
-        change (TauCeti.Comodule.convolutionAction (R := K) (C := S.1) (M := S.1)
-          (S.1.dualRestrictAlgHom g') x : C) ∈ B
+        obtain ⟨g', rfl⟩ := S.val.dualRestrictAlgHom_surjective g
+        change (TauCeti.Comodule.convolutionAction (R := K) (C := S.val) (M := S.val)
+          (S.val.dualRestrictAlgHom g') x : C) ∈ B
         rw [subtype_leftComodEndOfDual_dualRestrict]
         exact leftComodEndOfDual_mem_of_isRightCoideal hB g' hx }
-  let toB : M → B := fun x ↦ ⟨x.1.1, x.2⟩
+  let toB : M → B := fun x ↦ ⟨x.val.val, x.property⟩
   have htoB_add : ∀ x y : M, toB (x + y) = toB x + toB y := fun x y ↦ Subtype.ext rfl
-  let jS : M →ₗ[TauCeti.ConvolutionDual K S.1] S.1 :=
+  let jS : M →ₗ[TauCeti.ConvolutionDual K S.val] S.val :=
     { toFun := fun x ↦ ⟨rightCoidealEval hB t (toB x),
-        rightCoidealEval_mem_subcoalgebra hB t S.1 x.1.2⟩
+        rightCoidealEval_mem_subcoalgebra hB t S.val x.val.property⟩
       map_add' := fun x y ↦ Subtype.ext <| by
         change rightCoidealEval hB t (toB (x + y)) =
           rightCoidealEval hB t (toB x) + rightCoidealEval hB t (toB y)
         rw [htoB_add x y, map_add]
       map_smul' := fun g x ↦ by
-        obtain ⟨g', rfl⟩ := S.1.dualRestrictAlgHom_surjective g
+        obtain ⟨g', rfl⟩ := S.val.dualRestrictAlgHom_surjective g
         apply Subtype.ext
-        have h1 : ((S.1.dualRestrictAlgHom g' • x).1 : C) = leftComodEndOfDual g' x.1.1 :=
-          subtype_leftComodEndOfDual_dualRestrict S.1 g' x.1
-        let y : S.1 := ⟨rightCoidealEval hB t (toB x),
-          rightCoidealEval_mem_subcoalgebra hB t S.1 x.1.2⟩
-        have h2 : ((S.1.dualRestrictAlgHom g' • y : S.1) : C) =
+        have h1 : ((S.val.dualRestrictAlgHom g' • x).val : C) = leftComodEndOfDual g' x.val.val :=
+          subtype_leftComodEndOfDual_dualRestrict S.val g' x.val
+        let y : S.val := ⟨rightCoidealEval hB t (toB x),
+          rightCoidealEval_mem_subcoalgebra hB t S.val x.val.property⟩
+        have h2 : ((S.val.dualRestrictAlgHom g' • y : S.val) : C) =
             leftComodEndOfDual g' (rightCoidealEval hB t (toB x)) :=
-          subtype_leftComodEndOfDual_dualRestrict S.1 g' y
-        change rightCoidealEval hB t (toB (S.1.dualRestrictAlgHom g' • x)) =
-          ((S.1.dualRestrictAlgHom g' • y : S.1) : C)
+          subtype_leftComodEndOfDual_dualRestrict S.val g' y
+        change rightCoidealEval hB t (toB (S.val.dualRestrictAlgHom g' • x)) =
+          ((S.val.dualRestrictAlgHom g' • y : S.val) : C)
         rw [h2, ← rightCoidealEval_leftComodEndOfDual hB t g' (toB x)]
         exact congrArg (rightCoidealEval hB t) (Subtype.ext h1) }
   have hjS_inj : Function.Injective jS := fun x y hxy ↦ by
     have hsub : rightCoidealEval hB t (toB x - toB y) = 0 := by
       rw [map_sub, sub_eq_zero]
       exact congrArg Subtype.val hxy
-    have hmem : ((toB x - toB y : B) : C) ∈ S.1 := S.1.toSubmodule.sub_mem x.1.2 y.1.2
+    have hmem : ((toB x - toB y : B) : C) ∈ S.val :=
+      S.val.toSubmodule.sub_mem x.val.property y.val.property
     have h0 := hinj _ hmem hsub
     exact Subtype.ext (Subtype.ext (sub_eq_zero.mp (congrArg Subtype.val h0)))
-  let N : Submodule (TauCeti.ConvolutionDual K S.1) S.1 := LinearMap.range jS
-  let eMN : M ≃ₗ[TauCeti.ConvolutionDual K S.1] N := LinearEquiv.ofInjective jS hjS_inj
+  let N : Submodule (TauCeti.ConvolutionDual K S.val) S.val := LinearMap.range jS
+  let eMN : M ≃ₗ[TauCeti.ConvolutionDual K S.val] N := LinearEquiv.ofInjective jS hjS_inj
   obtain ⟨P, hMP⟩ := exists_isCompl M
   obtain ⟨Q, hNQ⟩ := exists_isCompl N
   have _ : FiniteDimensional K M :=
@@ -672,34 +652,34 @@ private lemma exists_isUnit_convDual_simpleSubcoalgebra_of_injective {B : Submod
     have hMN : Module.finrank K M = Module.finrank K N := (eMN.restrictScalars K).finrank_eq
     omega
   obtain ⟨ePQ⟩ := IsSimpleRing.nonempty_linearEquiv_of_finrank_eq
-    (R := TauCeti.ConvolutionDual K S.1) K hfinPQ
-  let eS : S.1 ≃ₗ[TauCeti.ConvolutionDual K S.1] S.1 :=
+    (R := TauCeti.ConvolutionDual K S.val) K hfinPQ
+  let eS : S.val ≃ₗ[TauCeti.ConvolutionDual K S.val] S.val :=
     (M.prodEquivOfIsCompl P hMP).symm.trans
       ((LinearEquiv.prodCongr eMN ePQ).trans (N.prodEquivOfIsCompl Q hNQ))
   obtain ⟨U, hU⟩ := rightComodEnd_of_convDualLinearMap S eS.toLinearMap
   have hU_bij : Function.Bijective U := by
-    have hfun : (U : S.1 → S.1) = eS := funext hU
+    have hfun : (U : S.val → S.val) = eS := funext hU
     rw [hfun]
     exact eS.bijective
-  let fS : TauCeti.ConvolutionDual K S.1 :=
-    WithConv.toConv (Coalgebra.counit (R := K) (A := S.1) ∘ₗ U.toLinearMap)
+  let fS : TauCeti.ConvolutionDual K S.val :=
+    WithConv.toConv (Coalgebra.counit (R := K) (A := S.val) ∘ₗ U.toLinearMap)
   refine ⟨fS, (bijective_rightComodEnd_iff_isUnit_counit_comp U).mp hU_bij, fun b hb ↦ ?_⟩
-  change Coalgebra.counit (R := K) (U ⟨b.1, hb⟩) = t b
+  change Coalgebra.counit (R := K) (U ⟨b.val, hb⟩) = t b
   rw [hU]
-  have heS_apply : eS.toLinearMap ⟨b.1, hb⟩ = jS ⟨⟨b.1, hb⟩, b.2⟩ := by
+  have heS_apply : eS.toLinearMap ⟨b.val, hb⟩ = jS ⟨⟨b.val, hb⟩, b.property⟩ := by
     change (N.prodEquivOfIsCompl Q hNQ)
-      ((LinearEquiv.prodCongr eMN ePQ) ((M.prodEquivOfIsCompl P hMP).symm ⟨b.1, hb⟩)) = _
-    have hsymm : (M.prodEquivOfIsCompl P hMP).symm ⟨b.1, hb⟩ = (⟨⟨b.1, hb⟩, b.2⟩, 0) :=
-      M.prodEquivOfIsCompl_symm_apply_left P hMP ⟨⟨b.1, hb⟩, b.2⟩
+      ((LinearEquiv.prodCongr eMN ePQ) ((M.prodEquivOfIsCompl P hMP).symm ⟨b.val, hb⟩)) = _
+    have hsymm : (M.prodEquivOfIsCompl P hMP).symm ⟨b.val, hb⟩ = (⟨⟨b.val, hb⟩, b.property⟩, 0) :=
+      M.prodEquivOfIsCompl_symm_apply_left P hMP ⟨⟨b.val, hb⟩, b.property⟩
     rw [hsymm]
     simp only [LinearEquiv.prodCongr_apply, map_zero]
     rw [Submodule.coe_prodEquivOfIsCompl', Submodule.coe_zero, add_zero]
-    exact LinearEquiv.ofInjective_apply (f := jS) (h := hjS_inj) ⟨⟨b.1, hb⟩, b.2⟩
+    exact LinearEquiv.ofInjective_apply (f := jS) (h := hjS_inj) ⟨⟨b.val, hb⟩, b.property⟩
   rw [heS_apply]
-  have hcounit : Coalgebra.counit (R := K) (jS ⟨⟨b.1, hb⟩, b.2⟩) =
+  have hcounit : Coalgebra.counit (R := K) (jS ⟨⟨b.val, hb⟩, b.property⟩) =
       Coalgebra.counit (R := K)
-        (PaperLib.Subcoalgebra.subtypeCoalgHom S.1 (jS ⟨⟨b.1, hb⟩, b.2⟩)) :=
-    (CoalgHomClass.counit_comp_apply (PaperLib.Subcoalgebra.subtypeCoalgHom S.1) _).symm
+        (PaperLib.Subcoalgebra.subtypeCoalgHom S.val (jS ⟨⟨b.val, hb⟩, b.property⟩)) :=
+    (CoalgHomClass.counit_comp_apply (PaperLib.Subcoalgebra.subtypeCoalgHom S.val) _).symm
   rw [hcounit, PaperLib.Subcoalgebra.subtypeCoalgHom_apply]
   exact counit_rightCoidealEval hB t b
 
@@ -715,14 +695,14 @@ theorem rightCoidealEval_injective_tfae {B : Submodule K C} (hB : IsRightCoideal
       [ Function.Injective (rightCoidealEval hB t),
         ∀ b : B, (b : C) ∈ (coradical K C).toSubmodule →
           rightCoidealEval hB t b = 0 → b = 0,
-        ∃ f : TauCeti.ConvolutionDual K C, IsUnit f ∧ ∀ b : B, f.ofConv b.1 = t b,
+        ∃ f : TauCeti.ConvolutionDual K C, IsUnit f ∧ ∀ b : B, f.ofConv b.val = t b,
         ∃ U : TauCeti.Comodule.Hom K C C C,
-          Function.Bijective U ∧ ∀ b : B, U b.1 = rightCoidealEval hB t b ] := by
+          Function.Bijective U ∧ ∀ b : B, U b.val = rightCoidealEval hB t b ] := by
   tfae_have 1 → 2 := fun hinj b _ hb0 ↦ hinj (hb0.trans (map_zero (rightCoidealEval hB t)).symm)
   tfae_have 2 → 3 := fun hinj_cor ↦ by
     have hS : ∀ S : SimpleSubcoalgebra K C,
-        ∃ fS : TauCeti.ConvolutionDual K S.1, IsUnit fS ∧
-          ∀ b : B, (hb : (b : C) ∈ S.1) → fS.ofConv ⟨b.1, hb⟩ = t b := fun S ↦
+        ∃ fS : TauCeti.ConvolutionDual K S.val, IsUnit fS ∧
+          ∀ b : B, (hb : (b : C) ∈ S.val) → fS.ofConv ⟨b.val, hb⟩ = t b := fun S ↦
       exists_isUnit_convDual_simpleSubcoalgebra_of_injective hB t S
         (fun b hbS hb0 ↦ hinj_cor b (S.le_coradical hbS) hb0)
     choose fS hfS_unit hfS_eq using hS
@@ -731,17 +711,17 @@ theorem rightCoidealEval_injective_tfae {B : Submodule K C} (hB : IsRightCoideal
       (isUnit_map_iff (coradicalDualAlgEquivPi K C).symm.toRingEquiv fS).mpr
         (Pi.isUnit_iff.mpr hfS_unit)
     have hf₀_eq : ∀ b : B, (hb : (b : C) ∈ coradical K C) →
-        f₀.ofConv ⟨b.1, hb⟩ = t b := by
+        f₀.ofConv ⟨b.val, hb⟩ = t b := by
       intro b hb
-      have hb_inf : b.1 ∈ B ⊓ (coradical K C).toSubmodule := ⟨b.2, hb⟩
+      have hb_inf : b.val ∈ B ⊓ (coradical K C).toSubmodule := ⟨b.property, hb⟩
       rw [isRightCoideal_inf_coradical_eq_iSup hB, Submodule.mem_iSup_iff_exists_finsupp] at hb_inf
       obtain ⟨c, hc_mem, hc_sum⟩ := hb_inf
-      have hbc : (⟨b.1, hb⟩ : coradical K C) =
+      have hbc : (⟨b.val, hb⟩ : coradical K C) =
           ∑ S ∈ c.support, S.toCoradicalCoalgHom ⟨c S, (hc_mem S).2⟩ := by
         apply Subtype.ext
         rw [← hc_sum, Finsupp.sum]
         have hcoe : (∑ S ∈ c.support, S.toCoradicalCoalgHom ⟨c S, (hc_mem S).2⟩ :
-            coradical K C).1 =
+            coradical K C).val =
             ∑ S ∈ c.support, (S.toCoradicalCoalgHom ⟨c S, (hc_mem S).2⟩ : C) := by
           simpa only [PaperLib.Subcoalgebra.subtypeCoalgHom_apply] using
             map_sum (PaperLib.Subcoalgebra.subtypeCoalgHom (coradical K C))
@@ -764,7 +744,7 @@ theorem rightCoidealEval_injective_tfae {B : Submodule K C} (hB : IsRightCoideal
       (Submodule.inclusion (le_sup_left : B ≤ W)).coprod
         (Submodule.inclusion (le_sup_right : (coradical K C).toSubmodule ≤ W))
     have hg_surj : Function.Surjective g_sum := fun w ↦ by
-      obtain ⟨x, hx, y, hy, hxy⟩ := Submodule.mem_sup.mp w.2
+      obtain ⟨x, hx, y, hy, hxy⟩ := Submodule.mem_sup.mp w.property
       exact ⟨(⟨x, hx⟩, ⟨y, hy⟩), Subtype.ext hxy⟩
     let φ_prod : (B × (coradical K C).toSubmodule) →ₗ[K] K :=
       t.coprod
@@ -775,20 +755,20 @@ theorem rightCoidealEval_injective_tfae {B : Submodule K C} (hB : IsRightCoideal
       have hsum0 : (b : C) + (c : C) = 0 := congrArg Subtype.val hbc
       have hce : (c : C) = -(b : C) := eq_neg_of_add_eq_zero_right hsum0
       have hbCor : (b : C) ∈ coradical K C := by
-        have hcneg : -(c : C) ∈ coradical K C := neg_mem c.2
+        have hcneg : -(c : C) ∈ coradical K C := neg_mem c.property
         rwa [hce, neg_neg] at hcneg
       have hc_eq :
-          PaperLib.Subcoalgebra.toSubmoduleLinearEquiv (coradical K C) c = -⟨b.1, hbCor⟩ :=
+          PaperLib.Subcoalgebra.toSubmoduleLinearEquiv (coradical K C) c = -⟨b.val, hbCor⟩ :=
         Subtype.ext <|
           (PaperLib.Subcoalgebra.toSubmoduleLinearEquiv_def (coradical K C) c).trans hce
-      simp only [φ_prod, LinearMap.coprod_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+      simp only [φ_prod, LinearMap.coprod_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         hc_eq, map_neg, hf₀_eq b hbCor, add_neg_cancel]
     let φ_W : W →ₗ[K] K :=
       (LinearMap.ker g_sum).liftQ φ_prod hker ∘ₗ
         (g_sum.quotKerEquivOfSurjective hg_surj).symm.toLinearMap
     have hφ_W_apply : ∀ (b : B) (c : (coradical K C).toSubmodule),
         φ_W (g_sum (b, c)) = φ_prod (b, c) := fun b c ↦ by
-      simp only [φ_W, LinearMap.comp_apply, LinearEquiv.coe_coe]
+      simp only [φ_W, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
       have hq : (g_sum.quotKerEquivOfSurjective hg_surj).symm (g_sum (b, c)) =
           Submodule.Quotient.mk (b, c) :=
         (g_sum.quotKerEquivOfSurjective hg_surj).injective
@@ -796,14 +776,14 @@ theorem rightCoidealEval_injective_tfae {B : Submodule K C} (hB : IsRightCoideal
       rw [hq, Submodule.liftQ_apply]
     obtain ⟨f_lin, hf_lin⟩ := Subspace.dualRestrict_surjective (W := W) φ_W
     let f : TauCeti.ConvolutionDual K C := WithConv.toConv f_lin
-    have hf_B : ∀ b : B, f.ofConv b.1 = t b := fun b ↦ by
+    have hf_B : ∀ b : B, f.ofConv b.val = t b := fun b ↦ by
       have h1 := LinearMap.congr_fun hf_lin (g_sum (b, 0))
       rw [Submodule.dualRestrict_apply, hφ_W_apply] at h1
       simpa [f, g_sum, φ_prod] using h1
     have hf_Cor : (coradical K C).dualRestrictAlgHom f = f₀ := by
       apply WithConv.ext; apply LinearMap.ext; intro c
       rw [TauCeti.Subcoalgebra.dualRestrictAlgHom_apply]
-      let c' : (coradical K C).toSubmodule := ⟨c.1, c.2⟩
+      let c' : (coradical K C).toSubmodule := ⟨c.val, c.property⟩
       have h1 := LinearMap.congr_fun hf_lin (g_sum (0, c'))
       rw [Submodule.dualRestrict_apply, hφ_W_apply] at h1
       have hc' : PaperLib.Subcoalgebra.toSubmoduleLinearEquiv (coradical K C) c' = c :=
@@ -845,17 +825,17 @@ variable (K : Type u) (C : Type v) [Field K] [AddCommGroup C] [Module K C] [Coal
 /-- A `K`-coalgebra `C` is **pointed** if every simple subcoalgebra of `C` is `1`-dimensional over
 `K`. -/
 def IsPointed : Prop :=
-  ∀ S : SimpleSubcoalgebra K C, Module.finrank K S.1 = 1
+  ∀ S : SimpleSubcoalgebra K C, Module.finrank K S.val = 1
 
 /-- Definitional unfolding of `Coalgebra.IsPointed`. -/
 theorem isPointed_def :
-    IsPointed K C ↔ ∀ S : SimpleSubcoalgebra K C, Module.finrank K S.1 = 1 :=
+    IsPointed K C ↔ ∀ S : SimpleSubcoalgebra K C, Module.finrank K S.val = 1 :=
   Iff.rfl
 
 /-- Characterization of `Coalgebra.IsPointed` in terms of `toSubmodule`. -/
 @[simp, grind =] theorem isPointed_iff :
-    IsPointed K C ↔ ∀ S : SimpleSubcoalgebra K C, Module.finrank K S.1.toSubmodule = 1 :=
-  forall_congr' fun S ↦ by rw [(PaperLib.Subcoalgebra.toSubmoduleLinearEquiv S.1).finrank_eq]
+    IsPointed K C ↔ ∀ S : SimpleSubcoalgebra K C, Module.finrank K S.val.toSubmodule = 1 :=
+  forall_congr' fun S ↦ by rw [(PaperLib.Subcoalgebra.toSubmoduleLinearEquiv S.val).finrank_eq]
 
 variable {K C}
 
@@ -952,7 +932,7 @@ theorem coradical_eq_groupLikeSetSpan_of_isPointed (hpt : IsPointed K C) :
   refine le_antisymm ?_ groupLikeSetSpan_univ_le_coradical
   rw [coradical_eq_iSup_simpleSubcoalgebra]
   refine iSup_le fun S ↦ ?_
-  obtain ⟨g, hg⟩ := exists_groupLike_eq_span_of_finrank_eq_one S.1 (hpt S)
+  obtain ⟨g, hg⟩ := exists_groupLike_eq_span_of_finrank_eq_one S.val (hpt S)
   rw [hg]
   exact TauCeti.Subcoalgebra.groupLikeSpan_le.mpr
     (TauCeti.Subcoalgebra.groupLike_mem_groupLikeSetSpan trivial)
@@ -977,7 +957,7 @@ theorem rightCoidealEval_injective_iff_of_isPointed (hpt : IsPointed K C)
       rw [rightCoidealEval_groupLike, htg, zero_smul]
     exact g.isGroupLikeElem_val.ne_zero (congrArg Subtype.val (hinj ⟨g, hg⟩ hgCor h0))
   · intro hne b hbCor hb0
-    have hb_inf : b.1 ∈ B ⊓ (coradical K C).toSubmodule := ⟨b.2, hbCor⟩
+    have hb_inf : b.val ∈ B ⊓ (coradical K C).toSubmodule := ⟨b.property, hbCor⟩
     rw [isRightCoideal_inf_coradical_eq_iSup hB, Submodule.mem_iSup_iff_exists_finsupp] at hb_inf
     obtain ⟨c, hc_mem, hc_sum⟩ := hb_inf
     have hbb : b = ∑ S ∈ c.support, (⟨c S, (hc_mem S).1⟩ : B) := by
@@ -989,13 +969,13 @@ theorem rightCoidealEval_injective_iff_of_isPointed (hpt : IsPointed K C)
       rw [← map_sum, ← hbb, hb0]
     have hS0 : ∀ S ∈ c.support, rightCoidealEval hB t ⟨c S, (hc_mem S).1⟩ = 0 := by
       classical
-      let z : DirectSum (SimpleSubcoalgebra K C) (fun S ↦ S.1.toSubmodule) :=
+      let z : DirectSum (SimpleSubcoalgebra K C) (fun S ↦ S.val.toSubmodule) :=
         ∑ S ∈ c.support, DirectSum.lof K (SimpleSubcoalgebra K C)
-          (fun T : SimpleSubcoalgebra K C ↦ T.1.toSubmodule) S
+          (fun T : SimpleSubcoalgebra K C ↦ T.val.toSubmodule) S
           ⟨rightCoidealEval hB t ⟨c S, (hc_mem S).1⟩,
-            rightCoidealEval_mem_subcoalgebra hB t S.1 (hc_mem S).2⟩
+            rightCoidealEval_mem_subcoalgebra hB t S.val (hc_mem S).2⟩
       have hz :
-          DirectSum.coeLinearMap (fun T : SimpleSubcoalgebra K C ↦ T.1.toSubmodule) z = 0 := by
+          DirectSum.coeLinearMap (fun T : SimpleSubcoalgebra K C ↦ T.val.toSubmodule) z = 0 := by
         simp only [z, map_sum, DirectSum.lof_eq_of, DirectSum.coeLinearMap_of]
         exact hjb
       have hz0 : z = 0 :=
@@ -1003,23 +983,23 @@ theorem rightCoidealEval_injective_iff_of_isPointed (hpt : IsPointed K C)
           (hz.trans (map_zero _).symm)
       intro S hS
       have hcomp :=
-        congrArg (fun w : DirectSum (SimpleSubcoalgebra K C) (fun T ↦ T.1.toSubmodule) ↦
+        congrArg (fun w : DirectSum (SimpleSubcoalgebra K C) (fun T ↦ T.val.toSubmodule) ↦
           (DirectSum.component K (SimpleSubcoalgebra K C)
-            (fun T : SimpleSubcoalgebra K C ↦ T.1.toSubmodule) S w).1) hz0
+            (fun T : SimpleSubcoalgebra K C ↦ T.val.toSubmodule) S w).val) hz0
       have heval :
           (DirectSum.component K (SimpleSubcoalgebra K C)
-            (fun T : SimpleSubcoalgebra K C ↦ T.1.toSubmodule) S z).1 =
+            (fun T : SimpleSubcoalgebra K C ↦ T.val.toSubmodule) S z).val =
             rightCoidealEval hB t ⟨c S, (hc_mem S).1⟩ := by
         have hsum :
             DirectSum.component K (SimpleSubcoalgebra K C)
-              (fun T : SimpleSubcoalgebra K C ↦ T.1.toSubmodule) S z =
+              (fun T : SimpleSubcoalgebra K C ↦ T.val.toSubmodule) S z =
             ∑ T ∈ c.support,
               DirectSum.component K (SimpleSubcoalgebra K C)
-                (fun U : SimpleSubcoalgebra K C ↦ U.1.toSubmodule) S
+                (fun U : SimpleSubcoalgebra K C ↦ U.val.toSubmodule) S
                 (DirectSum.lof K (SimpleSubcoalgebra K C)
-                  (fun U : SimpleSubcoalgebra K C ↦ U.1.toSubmodule) T
+                  (fun U : SimpleSubcoalgebra K C ↦ U.val.toSubmodule) T
                   ⟨rightCoidealEval hB t ⟨c T, (hc_mem T).1⟩,
-                    rightCoidealEval_mem_subcoalgebra hB t T.1 (hc_mem T).2⟩) :=
+                    rightCoidealEval_mem_subcoalgebra hB t T.val (hc_mem T).2⟩) :=
           map_sum _ _ _
         rw [hsum, Finset.sum_eq_single S]
         · rw [DirectSum.component.lof_self]
@@ -1028,7 +1008,7 @@ theorem rightCoidealEval_injective_iff_of_isPointed (hpt : IsPointed K C)
         · intro hnot; exact absurd hS hnot
       rw [← heval, hcomp, map_zero, Submodule.coe_zero]
     have hc0 : ∀ S ∈ c.support, c S = 0 := fun S hS ↦ by
-      obtain ⟨g, hg⟩ := exists_groupLike_eq_span_of_finrank_eq_one S.1 (hpt S)
+      obtain ⟨g, hg⟩ := exists_groupLike_eq_span_of_finrank_eq_one S.val (hpt S)
       have hcS_mem : c S ∈ TauCeti.Subcoalgebra.groupLikeSpan g := hg ▸ (hc_mem S).2
       obtain ⟨r, hr⟩ := TauCeti.Subcoalgebra.mem_groupLikeSpan.mp hcS_mem
       by_cases hr0 : r = 0
@@ -1057,7 +1037,7 @@ section Witnesses
 /-- Positive `[Nontrivial]` witness: `Fin 2 →₀ ℚ` is a pointed coalgebra over `ℚ`. -/
 theorem isPointed_finsupp_fin_two_rat : IsPointed ℚ (Fin 2 →₀ ℚ) := by
   intro S
-  have hne : S.1.toSubmodule ≠ ⊥ := fun hbot ↦ S.2.1 <| by
+  have hne : S.val.toSubmodule ≠ ⊥ := fun hbot ↦ S.property.1 <| by
     ext x; rw [← TauCeti.Subcoalgebra.mem_toSubmodule, hbot, Submodule.mem_bot,
       TauCeti.Subcoalgebra.mem_bot]
   obtain ⟨x, hxS, hx0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hne
@@ -1068,28 +1048,28 @@ theorem isPointed_finsupp_fin_two_rat : IsPointed ℚ (Fin 2 →₀ ℚ) := by
   let g : GroupLike ℚ (Fin 2 →₀ ℚ) :=
     ⟨Finsupp.single i (1 : ℚ),
       ⟨by simp [Finsupp.counit_single], by simp [Finsupp.comul_single]⟩⟩
-  have hgS : (g : Fin 2 →₀ ℚ) ∈ S.1 := by
-    have hact : rightComodEndOfDual (WithConv.toConv (Finsupp.lapply (R := ℚ) i)) x =
-        x i • (g : Fin 2 →₀ ℚ) := by
+  have hgS : (g : Fin 2 →₀ ℚ) ∈ S.val := by
+    let ev : (Fin 2 →₀ ℚ) →ₗ[ℚ] ℚ := FunLike.evalLinearMap ℚ (Fin 2 →₀ ℚ) i
+    have hact : rightComodEndOfDual (WithConv.toConv ev) x = x i • (g : Fin 2 →₀ ℚ) := by
       rw [rightComodEndOfDual_apply, WithConv.ofConv_toConv]
       have hxdecomp : x = x 0 • Finsupp.single (0 : Fin 2) (1 : ℚ) +
           x 1 • Finsupp.single (1 : Fin 2) (1 : ℚ) := by
         ext j; fin_cases j <;> simp
       conv_lhs => rw [hxdecomp]
-      fin_cases i <;> simp [g, Finsupp.comul_single]
-    have hmem : rightComodEndOfDual (WithConv.toConv (Finsupp.lapply (R := ℚ) i)) x ∈ S.1 := by
-      obtain ⟨t, ht⟩ := S.1.comul_mem hxS
+      fin_cases i <;> simp [ev, g, Finsupp.comul_single]
+    have hmem : rightComodEndOfDual (WithConv.toConv ev) x ∈ S.val := by
+      obtain ⟨t, ht⟩ := S.val.comul_mem hxS
       rw [rightComodEndOfDual_apply, ← ht]; clear ht
       induction t using _root_.TensorProduct.inductionOn with
       | tmul a b => simpa [_root_.TensorProduct.map_tmul] using
-          SMulMemClass.smul_mem (Finsupp.lapply (R := ℚ) i a.1) b.2
+          SMulMemClass.smul_mem (ev a.val) b.property
       | add _ _ h₁ h₂ => simpa only [map_add] using add_mem h₁ h₂
     rw [hact] at hmem
     simpa [smul_smul, inv_mul_cancel₀ hxi] using SMulMemClass.smul_mem (x i)⁻¹ hmem
-  have hle : TauCeti.Subcoalgebra.groupLikeSpan g ≤ S.1 :=
+  have hle : TauCeti.Subcoalgebra.groupLikeSpan g ≤ S.val :=
     TauCeti.Subcoalgebra.groupLikeSpan_le.mpr hgS
-  have heq : TauCeti.Subcoalgebra.groupLikeSpan g = S.1 :=
-    (S.2.le_iff_eq (isAtom_groupLikeSpan g).1).mp hle
+  have heq : TauCeti.Subcoalgebra.groupLikeSpan g = S.val :=
+    (S.property.le_iff_eq (isAtom_groupLikeSpan g).1).mp hle
   rw [← heq, ← (PaperLib.Subcoalgebra.toSubmoduleLinearEquiv
         (TauCeti.Subcoalgebra.groupLikeSpan g)).finrank_eq,
     TauCeti.Subcoalgebra.groupLikeSpan_toSubmodule]
@@ -1125,30 +1105,30 @@ theorem isUnit_convDual_pointedPrimitive_fin_one_rat_iff
   let S₀ : SimpleSubcoalgebra ℚ (PointedPrimitive ℚ (Fin 1)) :=
     ⟨PointedPrimitive.subcoalgebraG ℚ (Fin 1),
       PointedPrimitive.isAtom_subcoalgebraG ℚ (Fin 1)⟩
-  let g₀ : S₀.1 := ⟨PointedPrimitive.g ℚ (Fin 1), PointedPrimitive.g_mem_subcoalgebraG⟩
+  let g₀ : S₀.val := ⟨PointedPrimitive.g ℚ (Fin 1), PointedPrimitive.g_mem_subcoalgebraG⟩
   have hg₀_val : (g₀ : PointedPrimitive ℚ (Fin 1)) = PointedPrimitive.g ℚ (Fin 1) := rfl
   have hcomul : Coalgebra.comul (R := ℚ) g₀ = g₀ ⊗ₜ[ℚ] g₀ := by
     apply _root_.TensorProduct.map_injective_of_flat_flat
-      (PaperLib.Subcoalgebra.subtypeCoalgHom S₀.1).toLinearMap
-      (PaperLib.Subcoalgebra.subtypeCoalgHom S₀.1).toLinearMap
-      (PaperLib.Subcoalgebra.subtypeCoalgHom_injective S₀.1)
-      (PaperLib.Subcoalgebra.subtypeCoalgHom_injective S₀.1)
+      (PaperLib.Subcoalgebra.subtypeCoalgHom S₀.val).toLinearMap
+      (PaperLib.Subcoalgebra.subtypeCoalgHom S₀.val).toLinearMap
+      (PaperLib.Subcoalgebra.subtypeCoalgHom_injective S₀.val)
+      (PaperLib.Subcoalgebra.subtypeCoalgHom_injective S₀.val)
     have hmap :
-        _root_.TensorProduct.map (PaperLib.Subcoalgebra.subtypeCoalgHom S₀.1).toLinearMap
-          (PaperLib.Subcoalgebra.subtypeCoalgHom S₀.1).toLinearMap (Coalgebra.comul (R := ℚ) g₀) =
-        Coalgebra.comul (R := ℚ) (PaperLib.Subcoalgebra.subtypeCoalgHom S₀.1 g₀) :=
-      CoalgHomClass.map_comp_comul_apply (PaperLib.Subcoalgebra.subtypeCoalgHom S₀.1) g₀
+        _root_.TensorProduct.map (PaperLib.Subcoalgebra.subtypeCoalgHom S₀.val).toLinearMap
+          (PaperLib.Subcoalgebra.subtypeCoalgHom S₀.val).toLinearMap (Coalgebra.comul (R := ℚ) g₀) =
+        Coalgebra.comul (R := ℚ) (PaperLib.Subcoalgebra.subtypeCoalgHom S₀.val g₀) :=
+      CoalgHomClass.map_comp_comul_apply (PaperLib.Subcoalgebra.subtypeCoalgHom S₀.val) g₀
     rw [hmap, _root_.TensorProduct.map_tmul]
-    change Coalgebra.comul (R := ℚ) (PaperLib.Subcoalgebra.subtypeCoalgHom S₀.1 g₀) =
-      PaperLib.Subcoalgebra.subtypeCoalgHom S₀.1 g₀ ⊗ₜ[ℚ]
-        PaperLib.Subcoalgebra.subtypeCoalgHom S₀.1 g₀
+    change Coalgebra.comul (R := ℚ) (PaperLib.Subcoalgebra.subtypeCoalgHom S₀.val g₀) =
+      PaperLib.Subcoalgebra.subtypeCoalgHom S₀.val g₀ ⊗ₜ[ℚ]
+        PaperLib.Subcoalgebra.subtypeCoalgHom S₀.val g₀
     rw [PaperLib.Subcoalgebra.subtypeCoalgHom_apply]
     exact (PointedPrimitive.isGroupLikeElem_g (R := ℚ) (I := Fin 1)).comul_eq_tmul_self
   have hcounit : Coalgebra.counit (R := ℚ) g₀ = 1 := by
-    have h := CoalgHomClass.counit_comp_apply (PaperLib.Subcoalgebra.subtypeCoalgHom S₀.1) g₀
+    have h := CoalgHomClass.counit_comp_apply (PaperLib.Subcoalgebra.subtypeCoalgHom S₀.val) g₀
     rw [PaperLib.Subcoalgebra.subtypeCoalgHom_apply] at h
     exact h.symm.trans (PointedPrimitive.isGroupLikeElem_g (R := ℚ) (I := Fin 1)).counit_eq_one
-  have hmul : ∀ a b : TauCeti.ConvolutionDual ℚ S₀.1,
+  have hmul : ∀ a b : TauCeti.ConvolutionDual ℚ S₀.val,
       (a * b).ofConv g₀ = a.ofConv g₀ * b.ofConv g₀ := fun a b ↦ by
     rw [LinearMap.convMul_apply, hcomul, _root_.TensorProduct.map_tmul, LinearMap.mul'_apply]
   constructor
@@ -1159,18 +1139,18 @@ theorem isUnit_convDual_pointedPrimitive_fin_one_rat_iff
       LinearMap.ofConv_one_eq_counit, hcounit] at hprod
     exact zero_ne_one hprod
   · intro hne S
-    have hSeq : S = S₀ := Subtype.ext (PointedPrimitive.eq_subcoalgebraG_of_isAtom S.2)
+    have hSeq : S = S₀ := Subtype.ext (PointedPrimitive.eq_subcoalgebraG_of_isAtom S.property)
     subst hSeq
-    let invLin : Module.Dual ℚ S₀.1 :=
-      (f.ofConv (PointedPrimitive.g ℚ (Fin 1)))⁻¹ • Coalgebra.counit (R := ℚ) (A := S₀.1)
-    have hExt : ∀ a b : TauCeti.ConvolutionDual ℚ S₀.1,
+    let invLin : Module.Dual ℚ S₀.val :=
+      (f.ofConv (PointedPrimitive.g ℚ (Fin 1)))⁻¹ • Coalgebra.counit (R := ℚ) (A := S₀.val)
+    have hExt : ∀ a b : TauCeti.ConvolutionDual ℚ S₀.val,
         a.ofConv g₀ = b.ofConv g₀ → a = b := by
       intro a b hval
       apply WithConv.ext; apply LinearMap.ext; intro x
-      obtain ⟨r, hr⟩ := PointedPrimitive.mem_subcoalgebraG.mp x.2
+      obtain ⟨r, hr⟩ := PointedPrimitive.mem_subcoalgebraG.mp x.property
       have hx : x = r • g₀ := Subtype.ext hr.symm
       rw [hx, map_smul, map_smul, hval]
-    refine ⟨⟨S₀.1.dualRestrictAlgHom f, WithConv.toConv invLin,
+    refine ⟨⟨S₀.val.dualRestrictAlgHom f, WithConv.toConv invLin,
       hExt _ _ ?_, hExt _ _ ?_⟩, rfl⟩
     · rw [hmul, TauCeti.Subcoalgebra.dualRestrictAlgHom_apply, WithConv.ofConv_toConv,
         LinearMap.ofConv_one_eq_counit, hg₀_val]

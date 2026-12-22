@@ -41,6 +41,12 @@ homogeneous all-ones tuples $\{1\}^r$:
 - `MultipleZeta.cyclotomicQHarmonic_one_witness`,
   `MultipleZeta.cyclotomicQHarmonic_three_replicate_one_witness`: concrete witnesses over
   $\mathbb{C}$
+
+## References
+
+* Khodabakhsh Hessami Pilehrood, Tatiana Hessami Pilehrood, Roberto Tauraso, *On $3-2-1$ values
+  of finite multiple harmonic $q$-series at roots of unity*, arXiv:2101.03576 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -197,25 +203,25 @@ theorem qHarmonicSum_eq_sum_strictMono (q : K) (n : ℕ) {s : List ℕ} {t : Lis
     qHarmonicSum q n s t =
       ∑ k : {k : Fin s.length → Fin n // StrictMono k},
         ∏ i : Fin s.length,
-          q ^ ((((k.1 i : ℕ) + 1 : ℕ) : ℤ) * t[i]) /
-            QAnalogue.qInt q ((k.1 i : ℕ) + 1) ^ s[i] := by
+          q ^ ((((k.val i : ℕ) + 1 : ℕ) : ℤ) * t[i]) /
+            QAnalogue.qInt q ((k.val i : ℕ) + 1) ^ s[i] := by
   let L := List.zipWith (fun si ti (m : ℕ) ↦ q ^ ((m : ℤ) * ti) / QAnalogue.qInt q m ^ si) s t
   have hL : L.length = s.length := by simp [L, hlen]
   have hrev : L.reverse.length = s.length := by simp [hL]
   rw [qHarmonicSum_def, seqHarmonicSum_eq_sum_strictAnti]
   let e : {k : Fin s.length → Fin n // StrictMono k} ≃
       {m : Fin L.reverse.length → Fin n // StrictAnti m} :=
-    { toFun := fun k ↦ ⟨fun j ↦ k.1 (j.cast hrev).rev, fun _ _ h ↦
-        k.2 (Fin.rev_lt_rev.mpr ((Fin.cast_lt_cast hrev).mpr h))⟩
-      invFun := fun m ↦ ⟨fun i ↦ m.1 (i.rev.cast hrev.symm), fun _ _ h ↦
-        m.2 ((Fin.cast_lt_cast hrev.symm).mpr (Fin.rev_lt_rev.mpr h))⟩
+    { toFun := fun k ↦ ⟨fun j ↦ k.val (j.cast hrev).rev, fun _ _ h ↦
+        k.property (Fin.rev_lt_rev.mpr ((Fin.cast_lt_cast hrev).mpr h))⟩
+      invFun := fun m ↦ ⟨fun i ↦ m.val (i.rev.cast hrev.symm), fun _ _ h ↦
+        m.property ((Fin.cast_lt_cast hrev.symm).mpr (Fin.rev_lt_rev.mpr h))⟩
       left_inv := fun _ ↦ Subtype.ext (funext fun _ ↦ by simp)
       right_inv := fun _ ↦ Subtype.ext (funext fun _ ↦ by simp) }
   refine Fintype.sum_equiv e.symm _ _ fun m ↦ ?_
   let eIdx : Fin L.reverse.length ≃ Fin s.length :=
     ⟨fun j ↦ (j.cast hrev).rev, fun i ↦ i.rev.cast hrev.symm, fun _ ↦ by simp, fun _ ↦ by simp⟩
   refine Fintype.prod_equiv eIdx _ _ fun j ↦ ?_
-  have hget : L.reverse[(j : ℕ)] = L[(eIdx j : ℕ)]'(by rw [hL]; exact (eIdx j).2) := by
+  have hget : L.reverse[(j : ℕ)] = L[(eIdx j : ℕ)]'(by rw [hL]; exact (eIdx j).isLt) := by
     rw [List.getElem_reverse]; congr 1; simp [eIdx]; omega
   change L.reverse[(j : ℕ)] _ = _; rw [hget]; simp [L, e, eIdx]
 
@@ -226,25 +232,25 @@ theorem qHarmonicStarSum_eq_sum_monotone (q : K) (n : ℕ) {s : List ℕ} {t : L
     qHarmonicStarSum q n s t =
       ∑ k : {k : Fin s.length → Fin n // Monotone k},
         ∏ i : Fin s.length,
-          q ^ ((((k.1 i : ℕ) + 1 : ℕ) : ℤ) * t[i]) /
-            QAnalogue.qInt q ((k.1 i : ℕ) + 1) ^ s[i] := by
+          q ^ ((((k.val i : ℕ) + 1 : ℕ) : ℤ) * t[i]) /
+            QAnalogue.qInt q ((k.val i : ℕ) + 1) ^ s[i] := by
   let L := List.zipWith (fun si ti (m : ℕ) ↦ q ^ ((m : ℤ) * ti) / QAnalogue.qInt q m ^ si) s t
   have hL : L.length = s.length := by simp [L, hlen]
   have hrev : L.reverse.length = s.length := by simp [hL]
   rw [qHarmonicStarSum_def, seqHarmonicStarSum_eq_sum_antitone]
   let e : {k : Fin s.length → Fin n // Monotone k} ≃
       {m : Fin L.reverse.length → Fin n // Antitone m} :=
-    { toFun := fun k ↦ ⟨fun j ↦ k.1 (j.cast hrev).rev, fun _ _ h ↦
-        k.2 (Fin.rev_le_rev.mpr ((Fin.cast_le_cast hrev).mpr h))⟩
-      invFun := fun m ↦ ⟨fun i ↦ m.1 (i.rev.cast hrev.symm), fun _ _ h ↦
-        m.2 ((Fin.cast_le_cast hrev.symm).mpr (Fin.rev_le_rev.mpr h))⟩
+    { toFun := fun k ↦ ⟨fun j ↦ k.val (j.cast hrev).rev, fun _ _ h ↦
+        k.property (Fin.rev_le_rev.mpr ((Fin.cast_le_cast hrev).mpr h))⟩
+      invFun := fun m ↦ ⟨fun i ↦ m.val (i.rev.cast hrev.symm), fun _ _ h ↦
+        m.property ((Fin.cast_le_cast hrev.symm).mpr (Fin.rev_le_rev.mpr h))⟩
       left_inv := fun _ ↦ Subtype.ext (funext fun _ ↦ by simp)
       right_inv := fun _ ↦ Subtype.ext (funext fun _ ↦ by simp) }
   refine Fintype.sum_equiv e.symm _ _ fun m ↦ ?_
   let eIdx : Fin L.reverse.length ≃ Fin s.length :=
     ⟨fun j ↦ (j.cast hrev).rev, fun i ↦ i.rev.cast hrev.symm, fun _ ↦ by simp, fun _ ↦ by simp⟩
   refine Fintype.prod_equiv eIdx _ _ fun j ↦ ?_
-  have hget : L.reverse[(j : ℕ)] = L[(eIdx j : ℕ)]'(by rw [hL]; exact (eIdx j).2) := by
+  have hget : L.reverse[(j : ℕ)] = L[(eIdx j : ℕ)]'(by rw [hL]; exact (eIdx j).isLt) := by
     rw [List.getElem_reverse]; congr 1; simp [eIdx]; omega
   change L.reverse[(j : ℕ)] _ = _; rw [hget]; simp [L, e, eIdx]
 
@@ -303,8 +309,8 @@ theorem map_qHarmonicStarSum (φ : K →+* L) (q : K) (n : ℕ) (s : List ℕ) (
 `k : Fin s.length → Fin (n - 1)` via $k_i = k(i) + 1$. -/
 theorem cyclotomicQHarmonic_eq_sum_strictMono (n : ℕ) (s : List ℕ) (ζ : K) :
     cyclotomicQHarmonic n s ζ = ∑ k : {k : Fin s.length → Fin (n - 1) // StrictMono k},
-      ∏ i : Fin s.length, ζ ^ ((((k.1 i : ℕ) + 1 : ℕ) : ℤ) * ((s[i] : ℤ) - 1)) /
-        QAnalogue.qInt ζ ((k.1 i : ℕ) + 1) ^ s[i] := by
+      ∏ i : Fin s.length, ζ ^ ((((k.val i : ℕ) + 1 : ℕ) : ℤ) * ((s[i] : ℤ) - 1)) /
+        QAnalogue.qInt ζ ((k.val i : ℕ) + 1) ^ s[i] := by
   rw [cyclotomicQHarmonic_def, qHarmonicSum_eq_sum_strictMono ζ (n - 1) (List.length_map _).symm]
   refine Finset.sum_congr rfl fun k _ ↦ Finset.prod_congr rfl fun i _ ↦ ?_; simp
 
@@ -312,8 +318,8 @@ theorem cyclotomicQHarmonic_eq_sum_strictMono (n : ℕ) (s : List ℕ) (ζ : K) 
 `k : Fin s.length → Fin (n - 1)` via $k_i = k(i) + 1$. -/
 theorem cyclotomicQHarmonicStar_eq_sum_monotone (n : ℕ) (s : List ℕ) (ζ : K) :
     cyclotomicQHarmonicStar n s ζ = ∑ k : {k : Fin s.length → Fin (n - 1) // Monotone k},
-      ∏ i : Fin s.length, ζ ^ ((((k.1 i : ℕ) + 1 : ℕ) : ℤ) * ((s[i] : ℤ) - 1)) /
-        QAnalogue.qInt ζ ((k.1 i : ℕ) + 1) ^ s[i] := by
+      ∏ i : Fin s.length, ζ ^ ((((k.val i : ℕ) + 1 : ℕ) : ℤ) * ((s[i] : ℤ) - 1)) /
+        QAnalogue.qInt ζ ((k.val i : ℕ) + 1) ^ s[i] := by
   rw [cyclotomicQHarmonicStar_def,
     qHarmonicStarSum_eq_sum_monotone ζ (n - 1) (List.length_map _).symm]
   refine Finset.sum_congr rfl fun k _ ↦ Finset.prod_congr rfl fun i _ ↦ ?_; simp

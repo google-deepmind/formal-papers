@@ -66,11 +66,13 @@ noncomputable def homeomorphUnionOfClosed {X Y : Type*}
     ↥(A₁ ∪ A₂) ≃ₜ ↥(B₁ ∪ B₂) := by
   classical
   let toF : ↥(A₁ ∪ A₂) → ↥(B₁ ∪ B₂) := fun x ↦
-    if h₁ : x.1 ∈ A₁ then ⟨e₁ ⟨x.1, h₁⟩, Or.inl (e₁ ⟨x.1, h₁⟩).2⟩
-    else ⟨e₂ ⟨x.1, x.2.resolve_left h₁⟩, Or.inr (e₂ ⟨x.1, x.2.resolve_left h₁⟩).2⟩
+    if h₁ : x.val ∈ A₁ then ⟨e₁ ⟨x.val, h₁⟩, Or.inl (e₁ ⟨x.val, h₁⟩).property⟩
+    else ⟨e₂ ⟨x.val, x.property.resolve_left h₁⟩, Or.inr
+        (e₂ ⟨x.val, x.property.resolve_left h₁⟩).property⟩
   let invF : ↥(B₁ ∪ B₂) → ↥(A₁ ∪ A₂) := fun y ↦
-    if h₁ : y.1 ∈ B₁ then ⟨e₁.symm ⟨y.1, h₁⟩, Or.inl (e₁.symm ⟨y.1, h₁⟩).2⟩
-    else ⟨e₂.symm ⟨y.1, y.2.resolve_left h₁⟩, Or.inr (e₂.symm ⟨y.1, y.2.resolve_left h₁⟩).2⟩
+    if h₁ : y.val ∈ B₁ then ⟨e₁.symm ⟨y.val, h₁⟩, Or.inl (e₁.symm ⟨y.val, h₁⟩).property⟩
+    else ⟨e₂.symm ⟨y.val, y.property.resolve_left h₁⟩, Or.inr
+        (e₂.symm ⟨y.val, y.property.resolve_left h₁⟩).property⟩
   have hagree_inv : ∀ y (h₁ : y ∈ B₁) (h₂ : y ∈ B₂),
       (e₁.symm ⟨y, h₁⟩ : X) = (e₂.symm ⟨y, h₂⟩ : X) := by
     intro y h₁ h₂
@@ -79,126 +81,130 @@ noncomputable def homeomorphUnionOfClosed {X Y : Type*}
       have : e₁ x = ⟨y, h₁⟩ := e₁.apply_symm_apply ⟨y, h₁⟩
       rw [congrArg Subtype.val this]
       exact h₂
-    have hxA₂ : (x : X) ∈ A₂ := hmem₁ x.1 x.2 hxB₂
-    have he₂ : e₂ ⟨x.1, hxA₂⟩ = ⟨y, h₂⟩ := Subtype.ext <| by
-      rw [← hagree x.1 x.2 hxA₂]
+    have hxA₂ : (x : X) ∈ A₂ := hmem₁ x.val x.property hxB₂
+    have he₂ : e₂ ⟨x.val, hxA₂⟩ = ⟨y, h₂⟩ := Subtype.ext <| by
+      rw [← hagree x.val x.property hxA₂]
       exact congrArg Subtype.val (e₁.apply_symm_apply ⟨y, h₁⟩)
     exact congrArg Subtype.val (e₂.eq_symm_apply.mpr he₂)
   have htoF_cont : Continuous toF := by
     let S₁ : Set ↥(A₁ ∪ A₂) := Subtype.val ⁻¹' A₁
     let S₂ : Set ↥(A₁ ∪ A₂) := Subtype.val ⁻¹' A₂
-    have hS₁ : IsClosed S₁ := hA₁.preimage continuous_subtype_val
-    have hS₂ : IsClosed S₂ := hA₂.preimage continuous_subtype_val
+    have hS₁ : IsClosed S₁ := hA₁.preimage continuous_subtypeVal
+    have hS₂ : IsClosed S₂ := hA₂.preimage continuous_subtypeVal
     have hcov : S₁ ∪ S₂ = univ := by
       ext ⟨x, hx⟩; simpa [S₁, S₂] using hx
     rw [← continuousOn_univ, ← hcov]
     refine ContinuousOn.union_of_isClosed ?_ ?_ hS₁ hS₂
     · have hcont₁ : Continuous (fun x : ↥S₁ ↦
-          (⟨e₁ ⟨x.1.1, x.2⟩, Or.inl (e₁ ⟨x.1.1, x.2⟩).2⟩ : ↥(B₁ ∪ B₂))) :=
+          (⟨e₁ ⟨x.val.val, x.property⟩, Or.inl
+              (e₁ ⟨x.val.val, x.property⟩).property⟩ : ↥(B₁ ∪ B₂))) :=
         Continuous.subtype_mk
-          (continuous_subtype_val.comp (e₁.continuous.comp
-            (Continuous.subtype_mk (continuous_subtype_val.comp continuous_subtype_val) _))) _
+          (continuous_subtypeVal.comp (e₁.continuous.comp
+            (Continuous.subtype_mk (continuous_subtypeVal.comp continuous_subtypeVal) _))) _
       rw [continuousOn_iff_continuous_domRestrict]
       refine hcont₁.congr fun x ↦ Subtype.ext ?_
-      change (e₁ ⟨x.1.1, x.2⟩ : Y) = (toF x.1 : Y)
+      change (e₁ ⟨x.val.val, x.property⟩ : Y) = (toF x.val : Y)
       dsimp only [toF]
       split_ifs with h₁
       · rfl
-      · exact (h₁ x.2).elim
+      · exact (h₁ x.property).elim
     · have hcont₂ : Continuous (fun x : ↥S₂ ↦
-          (⟨e₂ ⟨x.1.1, x.2⟩, Or.inr (e₂ ⟨x.1.1, x.2⟩).2⟩ : ↥(B₁ ∪ B₂))) :=
+          (⟨e₂ ⟨x.val.val, x.property⟩, Or.inr
+              (e₂ ⟨x.val.val, x.property⟩).property⟩ : ↥(B₁ ∪ B₂))) :=
         Continuous.subtype_mk
-          (continuous_subtype_val.comp (e₂.continuous.comp
-            (Continuous.subtype_mk (continuous_subtype_val.comp continuous_subtype_val) _))) _
+          (continuous_subtypeVal.comp (e₂.continuous.comp
+            (Continuous.subtype_mk (continuous_subtypeVal.comp continuous_subtypeVal) _))) _
       rw [continuousOn_iff_continuous_domRestrict]
       refine hcont₂.congr fun x ↦ Subtype.ext ?_
-      change (e₂ ⟨x.1.1, x.2⟩ : Y) = (toF x.1 : Y)
+      change (e₂ ⟨x.val.val, x.property⟩ : Y) = (toF x.val : Y)
       dsimp only [toF]
       split_ifs with h₁
-      · exact (hagree x.1.1 h₁ x.2).symm
+      · exact (hagree x.val.val h₁ x.property).symm
       · rfl
   have hinvF_cont : Continuous invF := by
     let T₁ : Set ↥(B₁ ∪ B₂) := Subtype.val ⁻¹' B₁
     let T₂ : Set ↥(B₁ ∪ B₂) := Subtype.val ⁻¹' B₂
-    have hT₁ : IsClosed T₁ := hB₁.preimage continuous_subtype_val
-    have hT₂ : IsClosed T₂ := hB₂.preimage continuous_subtype_val
+    have hT₁ : IsClosed T₁ := hB₁.preimage continuous_subtypeVal
+    have hT₂ : IsClosed T₂ := hB₂.preimage continuous_subtypeVal
     have hcov : T₁ ∪ T₂ = univ := by
       ext ⟨y, hy⟩; simpa [T₁, T₂] using hy
     rw [← continuousOn_univ, ← hcov]
     refine ContinuousOn.union_of_isClosed ?_ ?_ hT₁ hT₂
     · have hcont₁ : Continuous (fun y : ↥T₁ ↦
-          (⟨e₁.symm ⟨y.1.1, y.2⟩, Or.inl (e₁.symm ⟨y.1.1, y.2⟩).2⟩ : ↥(A₁ ∪ A₂))) :=
+          (⟨e₁.symm ⟨y.val.val, y.property⟩, Or.inl
+              (e₁.symm ⟨y.val.val, y.property⟩).property⟩ : ↥(A₁ ∪ A₂))) :=
         Continuous.subtype_mk
-          (continuous_subtype_val.comp (e₁.symm.continuous.comp
-            (Continuous.subtype_mk (continuous_subtype_val.comp continuous_subtype_val) _))) _
+          (continuous_subtypeVal.comp (e₁.symm.continuous.comp
+            (Continuous.subtype_mk (continuous_subtypeVal.comp continuous_subtypeVal) _))) _
       rw [continuousOn_iff_continuous_domRestrict]
       refine hcont₁.congr fun y ↦ Subtype.ext ?_
-      change (e₁.symm ⟨y.1.1, y.2⟩ : X) = (invF y.1 : X)
+      change (e₁.symm ⟨y.val.val, y.property⟩ : X) = (invF y.val : X)
       dsimp only [invF]
       split_ifs with h₁
       · rfl
-      · exact (h₁ y.2).elim
+      · exact (h₁ y.property).elim
     · have hcont₂ : Continuous (fun y : ↥T₂ ↦
-          (⟨e₂.symm ⟨y.1.1, y.2⟩, Or.inr (e₂.symm ⟨y.1.1, y.2⟩).2⟩ : ↥(A₁ ∪ A₂))) :=
+          (⟨e₂.symm ⟨y.val.val, y.property⟩, Or.inr
+              (e₂.symm ⟨y.val.val, y.property⟩).property⟩ : ↥(A₁ ∪ A₂))) :=
         Continuous.subtype_mk
-          (continuous_subtype_val.comp (e₂.symm.continuous.comp
-            (Continuous.subtype_mk (continuous_subtype_val.comp continuous_subtype_val) _))) _
+          (continuous_subtypeVal.comp (e₂.symm.continuous.comp
+            (Continuous.subtype_mk (continuous_subtypeVal.comp continuous_subtypeVal) _))) _
       rw [continuousOn_iff_continuous_domRestrict]
       refine hcont₂.congr fun y ↦ Subtype.ext ?_
-      change (e₂.symm ⟨y.1.1, y.2⟩ : X) = (invF y.1 : X)
+      change (e₂.symm ⟨y.val.val, y.property⟩ : X) = (invF y.val : X)
       dsimp only [invF]
       split_ifs with h₁
-      · exact (hagree_inv y.1.1 h₁ y.2).symm
+      · exact (hagree_inv y.val.val h₁ y.property).symm
       · rfl
   exact
     { toFun := toF
       invFun := invF
       left_inv := fun ⟨x, hx⟩ ↦ Subtype.ext <| by
         by_cases h₁ : x ∈ A₁
-        · have hto : toF ⟨x, hx⟩ = ⟨e₁ ⟨x, h₁⟩, Or.inl (e₁ ⟨x, h₁⟩).2⟩ := by
+        · have hto : toF ⟨x, hx⟩ = ⟨e₁ ⟨x, h₁⟩, Or.inl (e₁ ⟨x, h₁⟩).property⟩ := by
             simp [toF, h₁]
-          have hmem : (e₁ ⟨x, h₁⟩ : Y) ∈ B₁ := (e₁ ⟨x, h₁⟩).2
+          have hmem : (e₁ ⟨x, h₁⟩ : Y) ∈ B₁ := (e₁ ⟨x, h₁⟩).property
           have hinv : invF ⟨e₁ ⟨x, h₁⟩, Or.inl hmem⟩ =
-              ⟨e₁.symm (e₁ ⟨x, h₁⟩), Or.inl (e₁.symm (e₁ ⟨x, h₁⟩)).2⟩ := by
+              ⟨e₁.symm (e₁ ⟨x, h₁⟩), Or.inl (e₁.symm (e₁ ⟨x, h₁⟩)).property⟩ := by
             simp [invF, hmem]
           change (invF (toF ⟨x, hx⟩) : X) = x
           rw [hto, hinv]
           exact congrArg Subtype.val (e₁.symm_apply_apply ⟨x, h₁⟩)
         · have h₂ : x ∈ A₂ := hx.resolve_left h₁
-          have hto : toF ⟨x, hx⟩ = ⟨e₂ ⟨x, h₂⟩, Or.inr (e₂ ⟨x, h₂⟩).2⟩ := by
+          have hto : toF ⟨x, hx⟩ = ⟨e₂ ⟨x, h₂⟩, Or.inr (e₂ ⟨x, h₂⟩).property⟩ := by
             simp [toF, h₁]
           have hnot : (e₂ ⟨x, h₂⟩ : Y) ∉ B₁ := fun hB ↦ h₁ (hmem₂ x h₂ hB)
-          have hinv : invF ⟨e₂ ⟨x, h₂⟩, Or.inr (e₂ ⟨x, h₂⟩).2⟩ =
-              ⟨e₂.symm (e₂ ⟨x, h₂⟩), Or.inr (e₂.symm (e₂ ⟨x, h₂⟩)).2⟩ := by
+          have hinv : invF ⟨e₂ ⟨x, h₂⟩, Or.inr (e₂ ⟨x, h₂⟩).property⟩ =
+              ⟨e₂.symm (e₂ ⟨x, h₂⟩), Or.inr (e₂.symm (e₂ ⟨x, h₂⟩)).property⟩ := by
             simp [invF, hnot]
           change (invF (toF ⟨x, hx⟩) : X) = x
           rw [hto, hinv]
           exact congrArg Subtype.val (e₂.symm_apply_apply ⟨x, h₂⟩)
       right_inv := fun ⟨y, hy⟩ ↦ Subtype.ext <| by
         by_cases h₁ : y ∈ B₁
-        · have hinv : invF ⟨y, hy⟩ = ⟨e₁.symm ⟨y, h₁⟩, Or.inl (e₁.symm ⟨y, h₁⟩).2⟩ := by
+        · have hinv : invF ⟨y, hy⟩ = ⟨e₁.symm ⟨y, h₁⟩, Or.inl (e₁.symm ⟨y, h₁⟩).property⟩ := by
             simp [invF, h₁]
-          have hmem : (e₁.symm ⟨y, h₁⟩ : X) ∈ A₁ := (e₁.symm ⟨y, h₁⟩).2
+          have hmem : (e₁.symm ⟨y, h₁⟩ : X) ∈ A₁ := (e₁.symm ⟨y, h₁⟩).property
           have hto : toF ⟨e₁.symm ⟨y, h₁⟩, Or.inl hmem⟩ =
-              ⟨e₁ (e₁.symm ⟨y, h₁⟩), Or.inl (e₁ (e₁.symm ⟨y, h₁⟩)).2⟩ := by
+              ⟨e₁ (e₁.symm ⟨y, h₁⟩), Or.inl (e₁ (e₁.symm ⟨y, h₁⟩)).property⟩ := by
             simp [toF, hmem]
           change (toF (invF ⟨y, hy⟩) : Y) = y
           rw [hinv, hto]
           exact congrArg Subtype.val (e₁.apply_symm_apply ⟨y, h₁⟩)
         · have h₂ : y ∈ B₂ := hy.resolve_left h₁
-          have hinv : invF ⟨y, hy⟩ = ⟨e₂.symm ⟨y, h₂⟩, Or.inr (e₂.symm ⟨y, h₂⟩).2⟩ := by
+          have hinv : invF ⟨y, hy⟩ = ⟨e₂.symm ⟨y, h₂⟩, Or.inr (e₂.symm ⟨y, h₂⟩).property⟩ := by
             simp [invF, h₁]
           have hnot : (e₂.symm ⟨y, h₂⟩ : X) ∉ A₁ := by
             intro hxA₁
-            have heq := hagree (e₂.symm ⟨y, h₂⟩).1 hxA₁ (e₂.symm ⟨y, h₂⟩).2
+            have heq := hagree (e₂.symm ⟨y, h₂⟩).val hxA₁ (e₂.symm ⟨y, h₂⟩).property
             have hy_eq : (e₂ (e₂.symm ⟨y, h₂⟩) : Y) = y :=
               congrArg Subtype.val (e₂.apply_symm_apply ⟨y, h₂⟩)
             have hyB₁ : y ∈ B₁ := by
               rw [← hy_eq, ← heq]
-              exact (e₁ ⟨(e₂.symm ⟨y, h₂⟩).1, hxA₁⟩).2
+              exact (e₁ ⟨(e₂.symm ⟨y, h₂⟩).val, hxA₁⟩).property
             exact h₁ hyB₁
-          have hto : toF ⟨e₂.symm ⟨y, h₂⟩, Or.inr (e₂.symm ⟨y, h₂⟩).2⟩ =
-              ⟨e₂ (e₂.symm ⟨y, h₂⟩), Or.inr (e₂ (e₂.symm ⟨y, h₂⟩)).2⟩ := by
+          have hto : toF ⟨e₂.symm ⟨y, h₂⟩, Or.inr (e₂.symm ⟨y, h₂⟩).property⟩ =
+              ⟨e₂ (e₂.symm ⟨y, h₂⟩), Or.inr (e₂ (e₂.symm ⟨y, h₂⟩)).property⟩ := by
             simp [toF, hnot]
           change (toF (invF ⟨y, hy⟩) : Y) = y
           rw [hinv, hto]
@@ -215,9 +221,9 @@ theorem coe_homeomorphUnionOfClosed_left {X Y : Type*}
     (hagree : ∀ x (h₁ : x ∈ A₁) (h₂ : x ∈ A₂), (e₁ ⟨x, h₁⟩ : Y) = (e₂ ⟨x, h₂⟩ : Y))
     (hmem₁ : ∀ x (h₁ : x ∈ A₁), (e₁ ⟨x, h₁⟩ : Y) ∈ B₂ → x ∈ A₂)
     (hmem₂ : ∀ x (h₂ : x ∈ A₂), (e₂ ⟨x, h₂⟩ : Y) ∈ B₁ → x ∈ A₁)
-    {x : ↥(A₁ ∪ A₂)} (h₁ : x.1 ∈ A₁) :
+    {x : ↥(A₁ ∪ A₂)} (h₁ : x.val ∈ A₁) :
     (homeomorphUnionOfClosed hA₁ hA₂ hB₁ hB₂ e₁ e₂ hagree hmem₁ hmem₂ x : Y) =
-      e₁ ⟨x.1, h₁⟩ := by
+      e₁ ⟨x.val, h₁⟩ := by
   classical
   simp [homeomorphUnionOfClosed, h₁]
 
@@ -230,16 +236,16 @@ theorem coe_homeomorphUnionOfClosed_right {X Y : Type*}
     (hagree : ∀ x (h₁ : x ∈ A₁) (h₂ : x ∈ A₂), (e₁ ⟨x, h₁⟩ : Y) = (e₂ ⟨x, h₂⟩ : Y))
     (hmem₁ : ∀ x (h₁ : x ∈ A₁), (e₁ ⟨x, h₁⟩ : Y) ∈ B₂ → x ∈ A₂)
     (hmem₂ : ∀ x (h₂ : x ∈ A₂), (e₂ ⟨x, h₂⟩ : Y) ∈ B₁ → x ∈ A₁)
-    {x : ↥(A₁ ∪ A₂)} (h₂ : x.1 ∈ A₂) :
+    {x : ↥(A₁ ∪ A₂)} (h₂ : x.val ∈ A₂) :
     (homeomorphUnionOfClosed hA₁ hA₂ hB₁ hB₂ e₁ e₂ hagree hmem₁ hmem₂ x : Y) =
-      e₂ ⟨x.1, h₂⟩ := by
+      e₂ ⟨x.val, h₂⟩ := by
   classical
-  by_cases h₁ : x.1 ∈ A₁
+  by_cases h₁ : x.val ∈ A₁
   · have hstep :
         (homeomorphUnionOfClosed hA₁ hA₂ hB₁ hB₂ e₁ e₂ hagree hmem₁ hmem₂ x : Y) =
-          e₁ ⟨x.1, h₁⟩ := by
+          e₁ ⟨x.val, h₁⟩ := by
       simp [homeomorphUnionOfClosed, h₁]
-    exact hstep.trans (hagree x.1 h₁ h₂)
+    exact hstep.trans (hagree x.val h₁ h₂)
   · simp [homeomorphUnionOfClosed, h₁]
 
 end ClosedGluing
@@ -295,7 +301,7 @@ theorem exists_homeomorph_closedBall_filledHull_of_boundary {C : Set ℂ} (hC : 
     (ψ : sphere (0 : ℂ) 1 ≃ₜ C) :
     ∃ e : closedBall (0 : ℂ) 1 ≃ₜ filledHull C,
       (∀ u : sphere (0 : ℂ) 1,
-        (e ⟨u, sphere_subset_closedBall u.2⟩ : ℂ) = ψ u) ∧
+        (e ⟨u, sphere_subset_closedBall u.property⟩ : ℂ) = ψ u) ∧
       (∀ z : closedBall (0 : ℂ) 1,
         (z : ℂ) ∈ ball (0 : ℂ) 1 ↔ (e z : ℂ) ∈ filledHull C \ C) := by
   obtain ⟨E, hEu, -, hEB, hED⟩ := exists_homeomorph_complex_filledHull_of_boundary hC ψ
@@ -311,7 +317,7 @@ theorem exists_homeomorph_closedBall_filledHull_of_boundary {C : Set ℂ} (hC : 
 theorem exists_homeomorph_filledHull_of_boundary {C₁ C₂ : Set ℂ}
     (hC₁ : IsJordanCurve C₁) (hC₂ : IsJordanCurve C₂) (ψ : C₁ ≃ₜ C₂) :
     ∃ e : filledHull C₁ ≃ₜ filledHull C₂,
-      (∀ x : C₁, (e ⟨x, subset_filledHull x.2⟩ : ℂ) = ψ x) ∧
+      (∀ x : C₁, (e ⟨x, subset_filledHull x.property⟩ : ℂ) = ψ x) ∧
       (∀ z : filledHull C₁,
         (z : ℂ) ∈ filledHull C₁ \ C₁ ↔ (e z : ℂ) ∈ filledHull C₂ \ C₂) := by
   obtain ⟨E₁, hE₁S, hE₁B, hE₁D⟩ := hC₁.exists_homeomorph_image_sphere
@@ -321,12 +327,12 @@ theorem exists_homeomorph_filledHull_of_boundary {C₁ C₂ : Set ℂ}
     (E₁.image (sphere (0 : ℂ) 1)).trans (Homeomorph.setCongr hE₁S)
   obtain ⟨e₂, he₂S, he₂B⟩ := exists_homeomorph_closedBall_filledHull_of_boundary hC₂ (φ₁.trans ψ)
   refine ⟨e₁.symm.trans e₂, fun x ↦ ?_, fun z ↦ ?_⟩
-  · have hsymm : e₁.symm ⟨x, subset_filledHull x.2⟩ =
-        ⟨(φ₁.symm x : ℂ), sphere_subset_closedBall (φ₁.symm x).2⟩ := by
+  · have hsymm : e₁.symm ⟨x, subset_filledHull x.property⟩ =
+        ⟨(φ₁.symm x : ℂ), sphere_subset_closedBall (φ₁.symm x).property⟩ := by
       apply e₁.injective
       rw [e₁.apply_symm_apply]
       exact Subtype.ext (congrArg Subtype.val (φ₁.apply_symm_apply x)).symm
-    change (e₂ (e₁.symm ⟨x, subset_filledHull x.2⟩) : ℂ) = ψ x
+    change (e₂ (e₁.symm ⟨x, subset_filledHull x.property⟩) : ℂ) = ψ x
     rw [hsymm, he₂S]
     simp
   · change (z : ℂ) ∈ filledHull C₁ \ C₁ ↔ (e₂ (e₁.symm z) : ℂ) ∈ filledHull C₂ \ C₂
@@ -348,8 +354,8 @@ private noncomputable def prodRealSphereEquivComplexSphere :
   have htoC_ne : ∀ p : sphere (0 : ℝ × ℝ) 1, toC p ≠ 0 := by
     intro p hp
     have h1 : ‖(p : ℝ × ℝ)‖ = 1 := norm_eq_of_mem_sphere p
-    have hre : p.1.1 = 0 := by simpa [toC] using congrArg Complex.re hp
-    have him : p.1.2 = 0 := by simpa [toC] using congrArg Complex.im hp
+    have hre : p.val.1 = 0 := by simpa [toC] using congrArg Complex.re hp
+    have him : p.val.2 = 0 := by simpa [toC] using congrArg Complex.im hp
     have : (p : ℝ × ℝ) = 0 := Prod.ext hre him
     rw [this, norm_zero] at h1
     exact zero_ne_one h1
@@ -383,25 +389,25 @@ private noncomputable def prodRealSphereEquivComplexSphere :
         rw [htoC_smul, norm_smul, norm_inv, Real.norm_of_nonneg hrpos.le, hz1, mul_one,
           inv_inv, smul_smul, mul_inv_cancel₀ hrpos.ne', one_smul]
       continuous_toFun := Continuous.subtype_mk
-        (((htoC_cont.comp continuous_subtype_val).norm.inv₀ fun p ↦
-          norm_ne_zero_iff.mpr (htoC_ne p)).smul (htoC_cont.comp continuous_subtype_val)) _
+        (((htoC_cont.comp continuous_subtypeVal).norm.inv₀ fun p ↦
+          norm_ne_zero_iff.mpr (htoC_ne p)).smul (htoC_cont.comp continuous_subtypeVal)) _
       continuous_invFun := Continuous.subtype_mk
-        (((htoR_cont.comp continuous_subtype_val).norm.inv₀ fun z ↦
-          norm_ne_zero_iff.mpr (htoR_ne z)).smul (htoR_cont.comp continuous_subtype_val)) _ }
+        (((htoR_cont.comp continuous_subtypeVal).norm.inv₀ fun z ↦
+          norm_ne_zero_iff.mpr (htoR_ne z)).smul (htoR_cont.comp continuous_subtypeVal)) _ }
 
 private noncomputable def unitSquareHomeoProdClosedBall : (I × I) ≃ₜ closedBall (0 : ℝ × ℝ) 1 where
   toFun p := ⟨(2 * (p.1 : ℝ) - 1, 2 * (p.2 : ℝ) - 1), by
     rw [mem_closedBall_zero_iff, Prod.norm_def, Real.norm_eq_abs, Real.norm_eq_abs, max_le_iff]
-    exact ⟨abs_le.mpr ⟨by linarith [p.1.2.1], by linarith [p.1.2.2]⟩,
-      abs_le.mpr ⟨by linarith [p.2.2.1], by linarith [p.2.2.2]⟩⟩⟩
+    exact ⟨abs_le.mpr ⟨by linarith [p.1.property.1], by linarith [p.1.property.2]⟩,
+      abs_le.mpr ⟨by linarith [p.2.property.1], by linarith [p.2.property.2]⟩⟩⟩
   invFun q :=
-    (⟨(q.1.1 + 1) / 2, by
-      have hq := mem_closedBall_zero_iff.mp q.2
+    (⟨(q.val.1 + 1) / 2, by
+      have hq := mem_closedBall_zero_iff.mp q.property
       rw [Prod.norm_def, Real.norm_eq_abs, Real.norm_eq_abs, max_le_iff] at hq
       have h1 := abs_le.mp hq.1
       exact ⟨by linarith, by linarith⟩⟩,
-     ⟨(q.1.2 + 1) / 2, by
-      have hq := mem_closedBall_zero_iff.mp q.2
+     ⟨(q.val.2 + 1) / 2, by
+      have hq := mem_closedBall_zero_iff.mp q.property
       rw [Prod.norm_def, Real.norm_eq_abs, Real.norm_eq_abs, max_le_iff] at hq
       have h2 := abs_le.mp hq.2
       exact ⟨by linarith, by linarith⟩⟩)
@@ -409,15 +415,15 @@ private noncomputable def unitSquareHomeoProdClosedBall : (I × I) ≃ₜ closed
   right_inv q := Subtype.ext (Prod.ext (by ring) (by ring))
   continuous_toFun := by
     refine Continuous.subtype_mk ?_ _
-    exact ((continuous_const.mul (continuous_subtype_val.comp continuous_fst)).sub
+    exact ((continuous_const.mul (continuous_subtypeVal.comp continuous_fst)).sub
       continuous_const).prodMk
-      ((continuous_const.mul (continuous_subtype_val.comp continuous_snd)).sub continuous_const)
+      ((continuous_const.mul (continuous_subtypeVal.comp continuous_snd)).sub continuous_const)
   continuous_invFun := by
     refine Continuous.prodMk ?_ ?_
     · exact Continuous.subtype_mk
-        (((continuous_fst.comp continuous_subtype_val).add continuous_const).div_const 2) _
+        (((continuous_fst.comp continuous_subtypeVal).add continuous_const).div_const 2) _
     · exact Continuous.subtype_mk
-        (((continuous_snd.comp continuous_subtype_val).add continuous_const).div_const 2) _
+        (((continuous_snd.comp continuous_subtypeVal).add continuous_const).div_const 2) _
 
 /-- Canonical radial homeomorphism between the unit square `I × I` and the closed unit disk
 `Metric.closedBall (0 : ℂ) 1`, carrying the square boundary onto `Metric.sphere 0 1`. -/
@@ -453,8 +459,10 @@ theorem mem_unitSquareBoundary_iff {p : I × I} :
 theorem unitSquareHomeomorphClosedBall_mem_sphere_iff (p : I × I) :
     (unitSquareHomeomorphClosedBall p : ℂ) ∈ sphere (0 : ℂ) 1 ↔ p ∈ unitSquareBoundary := by
   rw [mem_sphere_zero_iff_norm, norm_unitSquareHomeomorphClosedBall, mem_unitSquareBoundary_iff]
-  have h1 : |2 * (p.1 : ℝ) - 1| ≤ 1 := abs_le.mpr ⟨by linarith [p.1.2.1], by linarith [p.1.2.2]⟩
-  have h2 : |2 * (p.2 : ℝ) - 1| ≤ 1 := abs_le.mpr ⟨by linarith [p.2.2.1], by linarith [p.2.2.2]⟩
+  have h1 : |2 * (p.1 : ℝ) - 1| ≤ 1 :=
+      abs_le.mpr ⟨by linarith [p.1.property.1], by linarith [p.1.property.2]⟩
+  have h2 : |2 * (p.2 : ℝ) - 1| ≤ 1 :=
+      abs_le.mpr ⟨by linarith [p.2.property.1], by linarith [p.2.property.2]⟩
   have hiff (u : I) : |2 * (u : ℝ) - 1| = 1 ↔ u = 0 ∨ u = 1 := by
     rw [abs_eq zero_le_one]
     constructor
@@ -480,7 +488,7 @@ theorem unitSquareHomeomorphClosedBall_mem_ball_iff (p : I × I) :
     (unitSquareHomeomorphClosedBall p : ℂ) ∈ ball (0 : ℂ) 1 ↔
       p ∈ Ioo (0 : I) 1 ×ˢ Ioo (0 : I) 1 := by
   have hle : ‖(unitSquareHomeomorphClosedBall p : ℂ)‖ ≤ 1 :=
-    mem_closedBall_zero_iff.mp (unitSquareHomeomorphClosedBall p).2
+    mem_closedBall_zero_iff.mp (unitSquareHomeomorphClosedBall p).property
   have hsph : ‖(unitSquareHomeomorphClosedBall p : ℂ)‖ = 1 ↔ p ∈ unitSquareBoundary := by
     rw [← mem_sphere_zero_iff_norm, unitSquareHomeomorphClosedBall_mem_sphere_iff]
   rw [mem_ball_zero_iff, lt_iff_le_and_ne, and_iff_right hle, ne_eq, hsph,
@@ -488,8 +496,8 @@ theorem unitSquareHomeomorphClosedBall_mem_ball_iff (p : I × I) :
   simp only [mem_prod, mem_Ioo, not_or]
   constructor
   · rintro ⟨h10, h11, h20, h21⟩
-    exact ⟨⟨lt_of_le_of_ne p.1.2.1 (Ne.symm h10), lt_of_le_of_ne p.1.2.2 h11⟩,
-      ⟨lt_of_le_of_ne p.2.2.1 (Ne.symm h20), lt_of_le_of_ne p.2.2.2 h21⟩⟩
+    exact ⟨⟨lt_of_le_of_ne p.1.property.1 (Ne.symm h10), lt_of_le_of_ne p.1.property.2 h11⟩,
+      ⟨lt_of_le_of_ne p.2.property.1 (Ne.symm h20), lt_of_le_of_ne p.2.property.2 h21⟩⟩
   · rintro ⟨⟨h10, h11⟩, ⟨h20, h21⟩⟩
     exact ⟨h10.ne', h11.ne, h20.ne', h21.ne⟩
 
@@ -524,32 +532,32 @@ theorem exists_homeomorph_unitSquare_filledHull_of_fourArcs {a b c d : ℂ}
   have hL_cl : IsClosed (range γL) := (isCompact_range γL.continuous).isClosed
   have hR_cl : IsClosed (range γR) := (isCompact_range γR.continuous).isClosed
   let eSB : ↥SB ≃ₜ I :=
-    { toFun := fun p ↦ p.1.1
+    { toFun := fun p ↦ p.val.1
       invFun := fun s ↦ ⟨(s, 0), trivial, rfl⟩
       left_inv := fun ⟨⟨s, t⟩, _, ht⟩ ↦ Subtype.ext (Prod.ext rfl ht.symm)
       right_inv := fun _ ↦ rfl
-      continuous_toFun := continuous_fst.comp continuous_subtype_val
+      continuous_toFun := continuous_fst.comp continuous_subtypeVal
       continuous_invFun := Continuous.subtype_mk (continuous_id.prodMk continuous_const) _ }
   let eST : ↥ST ≃ₜ I :=
-    { toFun := fun p ↦ p.1.1
+    { toFun := fun p ↦ p.val.1
       invFun := fun s ↦ ⟨(s, 1), trivial, rfl⟩
       left_inv := fun ⟨⟨s, t⟩, _, ht⟩ ↦ Subtype.ext (Prod.ext rfl ht.symm)
       right_inv := fun _ ↦ rfl
-      continuous_toFun := continuous_fst.comp continuous_subtype_val
+      continuous_toFun := continuous_fst.comp continuous_subtypeVal
       continuous_invFun := Continuous.subtype_mk (continuous_id.prodMk continuous_const) _ }
   let eSL : ↥SL ≃ₜ I :=
-    { toFun := fun p ↦ p.1.2
+    { toFun := fun p ↦ p.val.2
       invFun := fun t ↦ ⟨(0, t), rfl, trivial⟩
       left_inv := fun ⟨⟨s, t⟩, hs, _⟩ ↦ Subtype.ext (Prod.ext hs.symm rfl)
       right_inv := fun _ ↦ rfl
-      continuous_toFun := continuous_snd.comp continuous_subtype_val
+      continuous_toFun := continuous_snd.comp continuous_subtypeVal
       continuous_invFun := Continuous.subtype_mk (continuous_const.prodMk continuous_id) _ }
   let eSR : ↥SR ≃ₜ I :=
-    { toFun := fun p ↦ p.1.2
+    { toFun := fun p ↦ p.val.2
       invFun := fun t ↦ ⟨(1, t), rfl, trivial⟩
       left_inv := fun ⟨⟨s, t⟩, hs, _⟩ ↦ Subtype.ext (Prod.ext hs.symm rfl)
       right_inv := fun _ ↦ rfl
-      continuous_toFun := continuous_snd.comp continuous_subtype_val
+      continuous_toFun := continuous_snd.comp continuous_subtypeVal
       continuous_invFun := Continuous.subtype_mk (continuous_const.prodMk continuous_id) _ }
   let fB : ↥SB ≃ₜ range γB := eSB.trans (γB.rangeHomeomorph hB)
   let fT : ↥ST ≃ₜ range γT := eST.trans (γT.rangeHomeomorph hT)
@@ -558,13 +566,13 @@ theorem exists_homeomorph_unitSquare_filledHull_of_fourArcs {a b c d : ℂ}
   let fBT : ↥(SB ∪ ST) ≃ₜ ↥(range γB ∪ range γT) :=
     homeomorphUnionOfClosed hSB hST hB_cl hT_cl fB fT
       (fun p h1 h2 ↦ (zero_ne_one (h1.2.symm.trans h2.2)).elim)
-      (fun p h1 h2 ↦ (disjoint_left.mp hBT (fB ⟨p, h1⟩).2 h2).elim)
-      (fun p h2 h1 ↦ (disjoint_right.mp hBT (fT ⟨p, h2⟩).2 h1).elim)
+      (fun p h1 h2 ↦ (disjoint_left.mp hBT (fB ⟨p, h1⟩).property h2).elim)
+      (fun p h2 h1 ↦ (disjoint_right.mp hBT (fT ⟨p, h2⟩).property h1).elim)
   let fLR : ↥(SL ∪ SR) ≃ₜ ↥(range γL ∪ range γR) :=
     homeomorphUnionOfClosed hSL hSR hL_cl hR_cl fL fR
       (fun p h1 h2 ↦ (zero_ne_one (h1.1.symm.trans h2.1)).elim)
-      (fun p h1 h2 ↦ (disjoint_left.mp hLR (fL ⟨p, h1⟩).2 h2).elim)
-      (fun p h2 h1 ↦ (disjoint_right.mp hLR (fR ⟨p, h2⟩).2 h1).elim)
+      (fun p h1 h2 ↦ (disjoint_left.mp hLR (fL ⟨p, h1⟩).property h2).elim)
+      (fun p h2 h1 ↦ (disjoint_right.mp hLR (fR ⟨p, h2⟩).property h1).elim)
   have hfBT_B (s : I) :
       (fBT ⟨(s, 0), Or.inl ⟨trivial, rfl⟩⟩ : ℂ) = γB s := by
     have hs : ((s, (0 : I)) : I × I) ∈ SB := ⟨trivial, rfl⟩
@@ -643,22 +651,22 @@ theorem exists_homeomorph_unitSquare_filledHull_of_fourArcs {a b c d : ℂ}
     (Homeomorph.setCongr hbd_eq).trans (fAll.trans (Homeomorph.setCongr hK_eq))
   let sqSph : sphere (0 : ℂ) 1 ≃ₜ ↥unitSquareBoundary :=
     { toFun := fun u ↦
-        ⟨unitSquareHomeomorphClosedBall.symm ⟨u, sphere_subset_closedBall u.2⟩, by
+        ⟨unitSquareHomeomorphClosedBall.symm ⟨u, sphere_subset_closedBall u.property⟩, by
           rw [← unitSquareHomeomorphClosedBall_mem_sphere_iff]
           simp⟩
       invFun := fun p ↦
-        ⟨unitSquareHomeomorphClosedBall p.1,
-          (unitSquareHomeomorphClosedBall_mem_sphere_iff p.1).mpr p.2⟩
+        ⟨unitSquareHomeomorphClosedBall p.val,
+          (unitSquareHomeomorphClosedBall_mem_sphere_iff p.val).mpr p.property⟩
       left_inv := fun u ↦ Subtype.ext <| by simp
       right_inv := fun p ↦ Subtype.ext <| by simp
       continuous_toFun := by
         refine Continuous.subtype_mk ?_ _
         exact unitSquareHomeomorphClosedBall.symm.continuous.comp
-          (Continuous.subtype_mk continuous_subtype_val _)
+          (Continuous.subtype_mk continuous_subtypeVal _)
       continuous_invFun := by
         refine Continuous.subtype_mk ?_ _
-        exact continuous_subtype_val.comp
-          (unitSquareHomeomorphClosedBall.continuous.comp continuous_subtype_val) }
+        exact continuous_subtypeVal.comp
+          (unitSquareHomeomorphClosedBall.continuous.comp continuous_subtypeVal) }
   have hJK : IsJordanCurve K :=
     isJordanCurve_iff.mpr ⟨(sqSph.trans ψSq).symm.trans (sphereCircleHomeomorph 0 one_pos)⟩
   obtain ⟨eD, heDS, -⟩ := exists_homeomorph_closedBall_filledHull_of_boundary hJK (sqSph.trans ψSq)
@@ -666,7 +674,7 @@ theorem exists_homeomorph_unitSquare_filledHull_of_fourArcs {a b c d : ℂ}
   have he_bd : ∀ (p : I × I) (hp : p ∈ unitSquareBoundary), (e p : ℂ) = ψSq ⟨p, hp⟩ := by
     intro p hp
     let u : sphere (0 : ℂ) 1 := sqSph.symm ⟨p, hp⟩
-    have hu : (⟨u, sphere_subset_closedBall u.2⟩ : closedBall (0 : ℂ) 1) =
+    have hu : (⟨u, sphere_subset_closedBall u.property⟩ : closedBall (0 : ℂ) 1) =
         unitSquareHomeomorphClosedBall p := Subtype.ext rfl
     change (eD (unitSquareHomeomorphClosedBall p) : ℂ) = ψSq ⟨p, hp⟩
     rw [← hu, heDS u]
@@ -746,7 +754,7 @@ theorem exists_jordan_arcs_of_ne {X : Type*} [TopologicalSpace X] {J : Set X} (h
       (jordanParam_apply_apply e hp).symm (jordanParam_apply_apply e hq).symm
   have hα₁ : Injective α₁ := (jordanParam_injective e).comp (Circle.path_injective_of_ne hzw)
   have hα₂ : Injective α₂ := (jordanParam_injective e).comp
-    ((Path.injective_symm_iff _).mpr (Circle.path_injective_of_ne hzw.symm))
+    (Path.injective_symm_iff.mpr (Circle.path_injective_of_ne hzw.symm))
   have hr₁ : range α₁ = jordanParam e '' range (Circle.path z w) := by
     change range (jordanParam e ∘ Circle.path z w) = _; exact range_comp _ _
   have hr₂ : range α₂ = jordanParam e '' range (Circle.path w z) := by
@@ -776,7 +784,7 @@ private lemma inter_sphere_arc_crosscut {p q : ℂ} (δ γ : Path p q)
     · exact ⟨δ.source_mem_range, γ.source_mem_range⟩
     · exact ⟨δ.target_mem_range, γ.target_mem_range⟩)
   rintro z ⟨hzδ, ⟨t, rfl⟩⟩
-  rcases eq_endpoints_or_mem_Ioo_of_mem_Icc (a := (0 : I)) (b := 1) t.2 with rfl | rfl | ht
+  rcases eq_endpoints_or_mem_Ioo_of_mem_Icc (a := (0 : I)) (b := 1) t.property with rfl | rfl | ht
   · exact Or.inl γ.source
   · exact Or.inr γ.target
   · have h1 : ‖γ t‖ = 1 := mem_sphere_zero_iff_norm.mp (hδ hzδ)
@@ -925,7 +933,7 @@ private theorem exists_homeomorph_crosscut_rel_boundary_aux {p q : ℂ}
         obtain ⟨t, rfl⟩ : x ∈ range α := hIα ▸ ⟨hx₁, hx₂⟩
         rw [he₁_α t, he₂_α t])
       (fun x hx₁ hx₂β ↦ by
-        have hmemβ : (e₁ ⟨x, hx₁⟩ : ℂ) ∈ range β := hIβ.subset ⟨(e₁ ⟨x, hx₁⟩).2, hx₂β⟩
+        have hmemβ : (e₁ ⟨x, hx₁⟩ : ℂ) ∈ range β := hIβ.subset ⟨(e₁ ⟨x, hx₁⟩).property, hx₂β⟩
         have hnotIn : (e₁ ⟨x, hx₁⟩ : ℂ) ∉ D₁β \ (range α₁ ∪ range β) :=
           fun h ↦ h.2 (Or.inr hmemβ)
         have hxC₁ : x ∈ range α₁ ∪ range α :=
@@ -938,7 +946,7 @@ private theorem exists_homeomorph_crosscut_rel_boundary_aux {p q : ℂ}
           · exact subset_filledHull (Or.inr α.target_mem_range)
         · exact subset_filledHull (Or.inr hxα))
       (fun x hx₂ hx₁β ↦ by
-        have hmemβ : (e₂ ⟨x, hx₂⟩ : ℂ) ∈ range β := hIβ.subset ⟨hx₁β, (e₂ ⟨x, hx₂⟩).2⟩
+        have hmemβ : (e₂ ⟨x, hx₂⟩ : ℂ) ∈ range β := hIβ.subset ⟨hx₁β, (e₂ ⟨x, hx₂⟩).property⟩
         have hnotIn : (e₂ ⟨x, hx₂⟩ : ℂ) ∉ D₂β \ (range α₂ ∪ range β) :=
           fun h ↦ h.2 (Or.inr hmemβ)
         have hxC₂ : x ∈ range α₂ ∪ range α :=
@@ -955,12 +963,12 @@ private theorem exists_homeomorph_crosscut_rel_boundary_aux {p q : ℂ}
   refine ⟨h, fun u hu ↦ Subtype.ext ?_, fun t ht ↦ ?_⟩
   · have hu' : (u : ℂ) ∈ range α₁ ∪ range α₂ := hunion.symm ▸ hu
     rcases hu' with h1 | h2
-    · have hu1 : u.1 ∈ D₁α := subset_filledHull (Or.inl h1)
-      change (hGlued ⟨u.1, Or.inl hu1⟩ : ℂ) = u.1
-      rw [coe_homeomorphUnionOfClosed_left _ _ _ _ _ _ _ _ _ hu1, he₁_sph u.1 h1]
-    · have hu2 : u.1 ∈ D₂α := subset_filledHull (Or.inl h2)
-      change (hGlued ⟨u.1, Or.inr hu2⟩ : ℂ) = u.1
-      rw [coe_homeomorphUnionOfClosed_right _ _ _ _ _ _ _ _ _ hu2, he₂_sph u.1 h2]
+    · have hu1 : u.val ∈ D₁α := subset_filledHull (Or.inl h1)
+      change (hGlued ⟨u.val, Or.inl hu1⟩ : ℂ) = u.val
+      rw [coe_homeomorphUnionOfClosed_left _ _ _ _ _ _ _ _ _ hu1, he₁_sph u.val h1]
+    · have hu2 : u.val ∈ D₂α := subset_filledHull (Or.inl h2)
+      change (hGlued ⟨u.val, Or.inr hu2⟩ : ℂ) = u.val
+      rw [coe_homeomorphUnionOfClosed_right _ _ _ _ _ _ _ _ _ hu2, he₂_sph u.val h2]
   · have hα1 : α t ∈ D₁α := subset_filledHull (Or.inr (mem_range_self t))
     change (hGlued ⟨α t, Or.inl hα1⟩ : ℂ) = β t
     rw [coe_homeomorphUnionOfClosed_left _ _ _ _ _ _ _ _ _ hα1, he₁_α t]

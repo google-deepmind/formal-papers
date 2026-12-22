@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Probability.Distributions.Gaussian.Density
 import TauCeti.Probability.Distributions.Gaussian.L2
+import TauCeti.Probability.Distributions.Gaussian.MixedMoments
 import TauCeti.Probability.Distributions.Gaussian.Norm
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
 import TauCeti.Probability.Distributions.Gaussian.Transforms
@@ -441,7 +442,7 @@ private lemma two_mul_exp_div_three_lt_two_pow_add_one {m : ℕ} (hm : 1 ≤ m) 
     have hrecip := (inv_lt_inv₀ (Real.exp_pos _) (by norm_num : (0 : ℝ) < 2 / 3)).mpr hlt
     rw [← Real.exp_neg, neg_neg] at hrecip; norm_num at hrecip; exact hrecip
   have hpow : Real.exp ((m : ℝ) / 3) < (3 / 2 : ℝ) ^ m := by
-    rw [show (m : ℝ) / 3 = (m : ℕ) * (1 / 3 : ℝ) by ring, Real.exp_nat_mul]
+    rw [show (m : ℝ) / 3 = (m : ℕ) * (1 / 3 : ℝ) by ring, exp_natCast_mul]
     exact pow_lt_pow_left₀ hexp1 (Real.exp_nonneg _) (by omega)
   have haux : ∀ k : ℕ, 1 ≤ k → 2 * (3 / 2 : ℝ) ^ k ≤ (2 : ℝ) ^ k + 1 := by
     intro k hk

@@ -40,6 +40,11 @@ $2$-functors and the canonical `PseudoGrayCategory` structure on small strict $2
 - `CategoryTheory.TwoCatPseudo.not_strict_whisker_exchange_twoCatPseudo`,
   `CategoryTheory.TwoCatPseudo.not_twoCategory_twoCatPseudo`,
   `CategoryTheory.TwoCatPseudo.not_strictThreeCategory_twoCatPseudo`.
+
+## References
+
+* Edward Morehouse, *$2$-Categories from a Gray Perspective*, arXiv:2203.08783 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

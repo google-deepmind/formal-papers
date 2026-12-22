@@ -4,10 +4,11 @@ public import PaperLib.NumberTheory.ZetaMoments.SmoothedPerron
 
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.NumberTheory.LSeries.RiemannZetaLogDeriv
+import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Contour.Residue.Cycle
 import TauCeti.Analysis.Contour.Residue.LogDeriv
 import TauCeti.Analysis.Contour.Winding.Number.Rectangle
-import TauCeti.NumberTheory.LSeries.CompletedRiemannZeta
+import TauCeti.NumberTheory.LSeries.RiemannZeta.Meromorphic
 
 /-!
 # Shifted Smoothed Perron Explicit Formula for `-ζ'/ζ`
@@ -23,6 +24,11 @@ to `Re z = -(2M + 1)`.
   for `(-logDeriv riemannZeta s) * log x + deriv (-logDeriv riemannZeta) s`.
 - `RiemannZeta.exists_smoothed_perron_logDeriv_formula_nonvacuous`: intended-domain non-vacuity
   check at `(T = 10, x = 4, s = 3 / 2 + 10 * I)`.
+
+## References
+
+* Tingyu Tao, *Optimization of the Implicit Constant for Upper Bounds for Moments of the Riemann
+  zeta Function*, arXiv:2407.20023 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -36,19 +42,6 @@ namespace RiemannZeta
 
 private noncomputable def shiftIntegrand (x : ℝ) (s z : ℂ) : ℂ :=
   (-logDeriv riemannZeta z) * (x : ℂ) ^ (z - s) / (z - s) ^ 2
-
-private lemma meromorphicAt_shiftIntegrand {x : ℝ} (hx : 0 < x) (s z : ℂ) :
-    MeromorphicAt (shiftIntegrand x s) z := by
-  have hm := TauCeti.meromorphic_riemannZeta z
-  have hlog : MeromorphicAt (logDeriv riemannZeta) z := by
-    rw [show logDeriv riemannZeta = fun w ↦ deriv riemannZeta w / riemannZeta w from
-      funext (logDeriv_apply riemannZeta)]
-    exact hm.deriv.div hm
-  have hpow : AnalyticAt ℂ (fun w : ℂ ↦ (x : ℂ) ^ (w - s)) z :=
-    ((differentiable_id.sub_const s).const_cpow
-      (Or.inl (Complex.ofReal_ne_zero.mpr hx.ne'))).analyticAt z
-  exact (hlog.neg.mul hpow.meromorphicAt).div
-    ((analyticAt_id.sub analyticAt_const).pow 2).meromorphicAt
 
 private lemma residue_mul_neg_logDeriv_zeta {f h : ℂ → ℂ} {z₀ : ℂ} {n : ℤ}
     (hf : MeromorphicAt f z₀) (hn : meromorphicOrderAt f z₀ = (n : WithTop ℤ))
@@ -70,20 +63,6 @@ private lemma residue_mul_neg_logDeriv_zeta {f h : ℂ → ℂ} {z₀ : ℂ} {n 
     filter_upwards [hgerm, self_mem_nhdsWithin] with z hz hzne
     rw [hz]; field_simp [sub_ne_zero.mpr hzne]; ring
   exact TauCeti.Contour.residue_eq_of_tendsto_sub_mul (hmero_ld.neg.mul hh.meromorphicAt) htend
-
-private lemma meromorphicOrderAt_riemannZeta_one :
-    meromorphicOrderAt riemannZeta 1 = ((-1 : ℤ) : WithTop ℤ) := by
-  have hgerm : riemannZeta =ᶠ[𝓝[≠] (1 : ℂ)]
-      completedRiemannZeta * (fun z : ℂ ↦ (Gammaℝ z)⁻¹) := by
-    filter_upwards [nhdsWithin_le_nhds (eventually_ne_nhds (one_ne_zero : (1 : ℂ) ≠ 0))] with z hz
-    simp only [Pi.mul_apply, riemannZeta_def_of_ne_zero hz, div_eq_mul_inv]
-  have hGinv_an := Complex.differentiable_Gammaℝ_inv.analyticAt 1
-  have hGinv_ord : meromorphicOrderAt (fun z : ℂ ↦ (Gammaℝ z)⁻¹) 1 = (0 : WithTop ℤ) := by
-    rw [hGinv_an.meromorphicOrderAt_eq, hGinv_an.analyticOrderAt_eq_zero.mpr
-      (inv_ne_zero (by rw [Gammaℝ_one]; exact one_ne_zero))]; rfl
-  rw [meromorphicOrderAt_congr hgerm,
-    meromorphicOrderAt_mul (TauCeti.meromorphic_completedRiemannZeta 1) hGinv_an.meromorphicAt,
-    TauCeti.meromorphicOrderAt_completedRiemannZeta_one, hGinv_ord, add_zero]
 
 private lemma meromorphicOrderAt_riemannZeta_of_strip {ρ : ℂ} (hρ1 : ρ ≠ 1) :
     meromorphicOrderAt riemannZeta ρ = ((zetaZeroOrder ρ : ℤ) : WithTop ℤ) := by
@@ -120,53 +99,16 @@ private lemma residue_shiftIntegrand_s {x : ℝ} (hx : 0 < x) {s : ℂ}
   rw [hd_g.deriv, sub_self, Complex.cpow_zero, mul_one]
   simp only [Nat.factorial_one, Nat.cast_one, div_one]; ring
 
-private lemma riemannZeta_eq_zero_re_le_zero_iff {z : ℂ} (hz_re : z.re ≤ 0)
-    (hζ : riemannZeta z = 0) : ∃ n : ℕ, 1 ≤ n ∧ z = -(2 * (n : ℂ)) := by
-  have hz_le2 : z.re ≤ -2 := by
-    by_contra hgt; push Not at hgt
-    exact riemannZeta_ne_zero_of_neg_two_lt_re_le_zero hgt hz_re hζ
-  set w : ℂ := 1 - z
-  have hw_re : 3 ≤ w.re := by simp [w]; linarith
-  have hw_not_neg : ∀ m : ℕ, w ≠ -(m : ℂ) := fun m h ↦ by
-    have hre := congrArg Complex.re h; simp only [neg_re, natCast_re] at hre
-    linarith [Nat.cast_nonneg (α := ℝ) m]
-  have hfe := riemannZeta_one_sub hw_not_neg (fun h ↦ by rw [h, one_re] at hw_re; linarith)
-  rw [show 1 - w = z by simp [w], hζ] at hfe
-  have h2pi : 2 * (Real.pi : ℂ) ≠ 0 :=
-    mul_ne_zero two_ne_zero (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero)
-  have hpow : (2 * (Real.pi : ℂ)) ^ (-w) ≠ 0 := by
-    rw [Complex.cpow_def_of_ne_zero h2pi]; exact Complex.exp_ne_zero _
-  have hcos : Complex.cos ((Real.pi : ℂ) * w / 2) = 0 := by
-    by_contra hc
-    exact mul_ne_zero (mul_ne_zero (mul_ne_zero (mul_ne_zero two_ne_zero hpow)
-      (Complex.Gamma_ne_zero_of_re_pos (by linarith))) hc)
-      (riemannZeta_ne_zero_of_one_le_re (by linarith)) hfe.symm
-  rw [Complex.cos_eq_zero_iff] at hcos
-  rcases hcos with ⟨k, hk⟩
-  have hw_eq : w = 2 * (k : ℂ) + 1 := by
-    have hpi : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
-    have h2 : (Real.pi : ℂ) * w = (2 * (k : ℂ) + 1) * (Real.pi : ℂ) := by
-      linear_combination 2 * hk
-    exact mul_left_cancel₀ hpi (by linear_combination h2)
-  have hk_ge1 : (1 : ℤ) ≤ k := by
-    have hre := congrArg Complex.re hw_eq
-    simp only [add_re, mul_re, re_ofNat, intCast_re, im_ofNat, intCast_im, mul_zero,
-      sub_zero, one_re] at hre
-    exact_mod_cast (by linarith : (1 : ℝ) ≤ (k : ℝ))
-  refine ⟨k.toNat, by omega, ?_⟩
-  have hkn : (k.toNat : ℂ) = (k : ℂ) := by exact_mod_cast Int.toNat_of_nonneg (by omega : 0 ≤ k)
-  rw [hkn, show z = 1 - w by simp [w], hw_eq]; ring
-
 private lemma fiftyFour_le_exp_four : (54 : ℝ) ≤ Real.exp 4 := by
   have he1 : (2.718 : ℝ) < Real.exp 1 := by linarith [Real.exp_one_gt_d9]
   have he2 : (2.718 : ℝ) ^ 2 < Real.exp 1 ^ 2 := by nlinarith
   have he4 : (54 : ℝ) < Real.exp 1 ^ 4 := by nlinarith
-  rw [show Real.exp 4 = Real.exp 1 ^ 4 by rw [← Real.exp_nat_mul]; norm_num]; exact he4.le
+  rw [show Real.exp 4 = Real.exp 1 ^ 4 by rw [← Real.exp_natCast_mul]; norm_num]; exact he4.le
 
 private lemma exp_two_log_add_four_eq {T : ℝ} (hT : 0 < T) :
     Real.exp (2 * Real.log T + 4) = T ^ 2 * Real.exp 4 := by
   rw [Real.exp_add, show (2 : ℝ) * Real.log T = ((2 : ℕ) : ℝ) * Real.log T by norm_num,
-    Real.exp_nat_mul, Real.exp_log hT]
+    Real.exp_natCast_mul, Real.exp_log hT]
 
 private lemma norm_right_edge_shift_sub_sum_le {x T H : ℝ}
     (hx2 : 2 ≤ x) (hT : 10 ≤ T) (hH : Real.exp (2 * Real.log T + 4) + x ^ 4 ≤ H)
@@ -872,12 +814,14 @@ private lemma contour_residue_split_shift {x H : ℝ} {M : ℕ} {s : ℂ}
       refine Finset.mem_coe.mpr (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem ?_))
       rw [Finset.mem_union]
       rcases le_or_gt z.re 0 with hre0 | hre0
-      · left; obtain ⟨n, hn1, hzn⟩ := riemannZeta_eq_zero_re_le_zero_iff hre0 h0
-        refine Finset.mem_image.mpr ⟨n, Finset.mem_Icc.mpr ⟨hn1, ?_⟩, hzn.symm⟩
-        have hre_lt : -(2 * (M : ℝ) + 2) < -(2 * (n : ℝ)) := by
+      · left; obtain ⟨n, hzn⟩ := (riemannZeta_eq_zero_iff_of_re_nonpos hre0).mp h0
+        refine Finset.mem_image.mpr ⟨n + 1, Finset.mem_Icc.mpr ⟨Nat.succ_pos n, ?_⟩,
+          by rw [hzn]; push_cast; ring⟩
+        have hre_lt : -(2 * (M : ℝ) + 2) < -(2 * ((n : ℝ) + 1)) := by
           have := hzU.1.1; rw [hzn] at this
-          simpa [Complex.neg_re, Complex.mul_re, Complex.re_ofNat, Complex.natCast_re] using this
-        have hn_lt' : n < M + 1 := by exact_mod_cast (by linarith : (n : ℝ) < (M : ℝ) + 1)
+          simpa [Complex.neg_re, Complex.mul_re, Complex.re_ofNat, Complex.natCast_re,
+            Complex.add_re, Complex.one_re] using this
+        have hn_lt' : n + 1 < M + 1 := by exact_mod_cast (by linarith : (n : ℝ) + 1 < (M : ℝ) + 1)
         omega
       · right; rw [mem_zetaZerosInBox]
         have hre1 : z.re ≤ 1 := by
@@ -924,8 +868,7 @@ private lemma contour_residue_split_shift {x H : ℝ} {M : ℕ} {s : ℂ}
       · linarith
   have hres := TauCeti.Contour.classicalResidueTheorem_nullHomologous
     (isOpen_Ioo.reProdIm isOpen_Ioo) hF_diff
-    (fun z _ _ ↦ meromorphicAt_shiftIntegrand hx_pos s z)
-    (Complex.isPiecewiseC1On_rectBoundary z_bl w_tr)
+    (Complex.isPiecewiseC1On_rectBoundary z_bl w_tr).absolutelyContinuousOnInterval
     (fun t _ ↦ hRect_sub (Complex.rectBoundary_mem_rectangle t)) (by simp)
     (fun t _ ↦ hfront_off _ (Complex.rectBoundary_mem_frontier t))
     (TauCeti.Contour.isNullHomologous_rectBoundary hRect_sub)
@@ -981,7 +924,7 @@ private lemma contour_residue_split_shift {x H : ℝ} {M : ℕ} {s : ℂ}
           ((analyticAt_id.sub analyticAt_const).pow 2) (pow_ne_zero 2 (sub_ne_zero.mpr hs1.symm))
       rw [hshift_eq]
       simpa using residue_mul_neg_logDeriv_zeta (TauCeti.meromorphic_riemannZeta 1)
-        meromorphicOrderAt_riemannZeta_one hh
+        (n := -1) TauCeti.meromorphicOrderAt_riemannZeta_one hh
     have hsum_triv : ∑ z ∈ S_triv,
         TauCeti.Contour.windingNumber (Complex.rectBoundary z_bl w_tr) 0 4 z *
           TauCeti.Contour.residue (shiftIntegrand x s) z =
@@ -1055,7 +998,9 @@ private lemma contour_residue_split_shift {x H : ℝ} {M : ℕ} {s : ℂ}
       ⟨hRect_sub ((Complex.isClosed_rectangle z_bl w_tr).frontier_subset hz), hfront_off z hz⟩
   have hrect_int := Complex.integral_rectBoundary hF_cont_front
   rw [hz_re, hw_re, hz_im, hw_im] at hrect_int
-  rw [hrect_int, hsum_res] at hres
+  rw [hrect_int] at hres
+  simp only [smul_eq_mul] at hres
+  rw [hsum_res] at hres
   have hres' :
       (∫ σ in (-(2 * (M : ℝ) + 1))..3, shiftIntegrand x s ((σ : ℂ) + ((-H : ℝ) : ℂ) * I)) -
       (∫ σ in (-(2 * (M : ℝ) + 1))..3, shiftIntegrand x s ((σ : ℂ) + (H : ℂ) * I)) +
@@ -1068,7 +1013,7 @@ private lemma contour_residue_split_shift {x H : ℝ} {M : ℕ} {s : ℂ}
             (x : ℂ) ^ (-(2 * (n : ℂ)) - s) / (-(2 * (n : ℂ)) - s) ^ 2) -
           ∑ ρ ∈ zetaZerosInBox 0 H,
             (zetaZeroOrder ρ : ℂ) * (x : ℂ) ^ (ρ - s) / (ρ - s) ^ 2) := by
-    simpa only [smul_eq_mul, Complex.ofReal_neg, Complex.ofReal_add, Complex.ofReal_mul,
+    simpa only [Complex.ofReal_neg, Complex.ofReal_add, Complex.ofReal_mul,
       Complex.ofReal_ofNat, Complex.ofReal_natCast, Complex.ofReal_one] using hres
   have h2piI_ne : (2 * (Real.pi : ℂ) * I) ≠ 0 :=
     mul_ne_zero (mul_ne_zero two_ne_zero (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero))

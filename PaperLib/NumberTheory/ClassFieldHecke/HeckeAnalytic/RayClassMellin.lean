@@ -122,7 +122,7 @@ private theorem continuousOn_rayClassPartialKernel (χ : PrimitiveRayClassCharac
   intro u₀ hu₀
   have hc_pos : 0 < rayClassScaleConst χ 𝔞 := rayClassScaleConst_pos χ 𝔞
   have hD_meas : MeasurableSet (Subtype.val ⁻¹' D : Set (normOneSurface K)) :=
-    measurable_subtype_coe hD.measurableSet
+    measurable_subtypeVal hD.measurableSet
   have hfin : IsFiniteMeasure ((surfaceHaar K).restrict (Subtype.val ⁻¹' D)) :=
     isFiniteMeasure_restrict.mpr (surfaceHaar_preimage_lt_top hD.isBounded).ne
   have hs₀ : 0 < rayClassScaleConst χ 𝔞 * (u₀ / 2) := mul_pos hc_pos (half_pos hu₀)
@@ -141,15 +141,15 @@ private theorem continuousOn_rayClassPartialKernel (χ : PrimitiveRayClassCharac
         continuous_iff_continuousAt.mpr fun x ↦
           ContinuousAt.comp (g := rayClassIdealTheta χ 𝔞)
             (continuousAt_rayClassIdealTheta χ 𝔞
-              (surfaceScale_pos (mem_normOneSurface.mp x.2).1 hcu))
+              (surfaceScale_pos (mem_normOneSurface.mp x.property).1 hcu))
             ((continuous_surfaceScale.comp
-              (continuous_subtype_val.prodMk continuous_const)).continuousAt)
+              (continuous_subtypeVal.prodMk continuous_const)).continuousAt)
       exact hcont_x.aestronglyMeasurable
     · filter_upwards [Ioi_mem_nhds (half_lt_self hu₀)] with u hu
       refine (ae_restrict_iff' hD_meas).mpr (Eventually.of_forall fun x hx ↦ ?_)
       have hle : rayClassScaleConst χ 𝔞 * (u₀ / 2) ≤ rayClassScaleConst χ 𝔞 * u :=
         mul_le_mul_of_nonneg_left (le_of_lt hu) hc_pos.le
-      have hsub := hbd x.1 hx (rayClassScaleConst χ 𝔞 * u) hle
+      have hsub := hbd x.val hx (rayClassScaleConst χ 𝔞 * u) hle
       have hexp :
           Real.exp (-c * (rayClassScaleConst χ 𝔞 * u) ^ (Module.finrank ℚ K : ℝ)⁻¹) ≤ 1 :=
         Real.exp_le_one_iff.mpr (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr hc_pos'.le)
@@ -174,7 +174,7 @@ private theorem continuousOn_rayClassPartialKernel (χ : PrimitiveRayClassCharac
       have hcu₀ : 0 < rayClassScaleConst χ 𝔞 * u₀ := mul_pos hc_pos hu₀
       exact ContinuousAt.comp (g := rayClassIdealTheta χ 𝔞)
         (continuousAt_rayClassIdealTheta χ 𝔞
-          (surfaceScale_pos (mem_normOneSurface.mp x.2).1 hcu₀))
+          (surfaceScale_pos (mem_normOneSurface.mp x.property).1 hcu₀))
         ((continuous_surfaceScale.comp
           (continuous_const.prodMk (continuous_const.mul continuous_id))).continuousAt)
   exact (continuousAt_const.mul hcont_int).continuousWithinAt
@@ -189,7 +189,7 @@ private theorem exists_norm_rayClassPartialKernel_sub_le (χ : PrimitiveRayClass
   obtain ⟨c₁, hc₁, C₁, hC₁, hbd⟩ := exists_norm_rayClassIdealTheta_surfaceScale_sub_le χ 𝔞
     hD.isBounded hD.subset (mul_pos hc_pos hs₀)
   have hD_meas : MeasurableSet (Subtype.val ⁻¹' D : Set (normOneSurface K)) :=
-    measurable_subtype_coe hD.measurableSet
+    measurable_subtypeVal hD.measurableSet
   have hfin_lt : surfaceHaar K (Subtype.val ⁻¹' D) < ⊤ := surfaceHaar_preimage_lt_top hD.isBounded
   have hfin : IsFiniteMeasure ((surfaceHaar K).restrict (Subtype.val ⁻¹' D)) :=
     isFiniteMeasure_restrict.mpr hfin_lt.ne
@@ -208,15 +208,15 @@ private theorem exists_norm_rayClassPartialKernel_sub_le (χ : PrimitiveRayClass
     continuous_iff_continuousAt.mpr fun x ↦
       ContinuousAt.comp (g := rayClassIdealTheta χ 𝔞)
         (continuousAt_rayClassIdealTheta χ 𝔞
-          (surfaceScale_pos (mem_normOneSurface.mp x.2).1 hcu_pos))
+          (surfaceScale_pos (mem_normOneSurface.mp x.property).1 hcu_pos))
         ((continuous_surfaceScale.comp
-          (continuous_subtype_val.prodMk continuous_const)).continuousAt)
+          (continuous_subtypeVal.prodMk continuous_const)).continuousAt)
   have hint_th : IntegrableOn (fun x : normOneSurface K ↦
       rayClassIdealTheta χ 𝔞 (surfaceScale (x : realSpace K) (rayClassScaleConst χ 𝔞 * u)))
       (Subtype.val ⁻¹' D) (surfaceHaar K) := by
     refine Integrable.of_bound hcont_x.aestronglyMeasurable (‖rayClassIdealThetaConst χ‖ + C₁) ?_
     refine (ae_restrict_iff' hD_meas).mpr (Eventually.of_forall fun x hx ↦ ?_)
-    have hsub := hbd x.1 hx (rayClassScaleConst χ 𝔞 * u) hcu
+    have hsub := hbd x.val hx (rayClassScaleConst χ 𝔞 * u) hcu
     have hexp :
         Real.exp (-c₁ * (rayClassScaleConst χ 𝔞 * u) ^ (Module.finrank ℚ K : ℝ)⁻¹) ≤ 1 :=
       Real.exp_le_one_iff.mpr (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr hc₁.le)
@@ -254,7 +254,7 @@ private theorem exists_norm_rayClassPartialKernel_sub_le (χ : PrimitiveRayClass
           C₁ * Real.exp (-c * u ^ (Module.finrank ℚ K : ℝ)⁻¹) ∂surfaceHaar K := by
           refine setIntegral_mono_on (hint_th.sub (integrable_const _)).norm
             (integrable_const _) hD_meas fun x hx ↦ ?_
-          simpa only [hpow_split] using hbd x.1 hx (rayClassScaleConst χ 𝔞 * u) hcu
+          simpa only [hpow_split] using hbd x.val hx (rayClassScaleConst χ 𝔞 * u) hcu
       _ = V * (C₁ * Real.exp (-c * u ^ (Module.finrank ℚ K : ℝ)⁻¹)) := by
           rw [setIntegral_const, Measure.real, smul_eq_mul]
   calc A * _ ≤ A * (V * (C₁ * Real.exp (-c * u ^ (Module.finrank ℚ K : ℝ)⁻¹))) :=
@@ -459,7 +459,7 @@ private theorem conj_rayClassKernel (χ : PrimitiveRayClassCharacter K) (u : ℝ
     ← integral_conj, hch_inv]
   congr 1
   refine setIntegral_congr_fun
-    (measurable_subtype_coe isUnitFundamentalDomain_unitFundamentalDomain.measurableSet)
+    (measurable_subtypeVal isUnitFundamentalDomain_unitFundamentalDomain.measurableSet)
     fun x _ ↦ ?_
   have hsc_eq : rayClassScaleConst χ (rayClassIdealRep χ.conductor c) =
       rayClassScaleConst χ⁻¹ (rayClassIdealRep χ⁻¹.conductor c) := by
@@ -511,9 +511,9 @@ private theorem rayClassKernel_inv (χ : PrimitiveRayClassCharacter K) {u : ℝ}
         (Ideal (𝓞 K))⁰ :=
       mem_nonZeroDivisors_of_ne_zero (mul_ne_zero
         (mul_ne_zero (Modulus.isCoprimeTo_iff_sup_eq_top.mp
-          (Modulus.mem_integralIdealsPrimeTo.mp 𝔞.2)).1
+          (Modulus.mem_integralIdealsPrimeTo.mp 𝔞.property)).1
           (Modulus.isCoprimeTo_iff_sup_eq_top.mp
-            (Modulus.mem_integralIdealsPrimeTo.mp 𝔞'.2)).1) h𝔣𝔇)
+            (Modulus.mem_integralIdealsPrimeTo.mp 𝔞'.property)).1) h𝔣𝔇)
     have hprod_one :
         idealClass (Modulus.one K) (integralIdealsPrimeToOneEquiv.symm ⟨_, hprod_nz⟩) = 1 := by
       have h1 : idealClass (Modulus.one K)
@@ -572,8 +572,8 @@ private theorem rayClassKernel_inv (χ : PrimitiveRayClassCharacter K) {u : ℝ}
     let tm : normOneSurface K :=
       ⟨surfacePart (dualPlaceMultiplier z₀),
         surfacePart_mem_normOneSurface (dualPlaceMultiplier_pos z₀)⟩
-    let D' : Set (realSpace K) := (fun x ↦ tm.1 * x) '' D⁻¹
-    have hD' : IsUnitFundamentalDomain K D' := hD.inv.mul tm.2
+    let D' : Set (realSpace K) := (fun x ↦ tm.val * x) '' D⁻¹
+    have hD' : IsUnitFundamentalDomain K D' := hD.inv.mul tm.property
     have hmp : MeasurePreserving (fun x : normOneSurface K ↦ surfaceMul tm (surfaceInv K x))
         (surfaceHaar K) (surfaceHaar K) :=
       (measurePreserving_surfaceMul tm).comp measurePreserving_surfaceInv
@@ -584,7 +584,7 @@ private theorem rayClassKernel_inv (χ : PrimitiveRayClassCharacter K) {u : ℝ}
       simp only [Set.mem_image, Set.mem_preimage, Set.mem_inv, D']
       constructor
       · rintro ⟨x, hx, rfl⟩
-        exact ⟨x.1⁻¹, by simpa using hx, by rw [surfaceMul_apply, surfaceInv_apply]⟩
+        exact ⟨x.val⁻¹, by simpa using hx, by rw [surfaceMul_apply, surfaceInv_apply]⟩
       · rintro ⟨z, hz, hy⟩
         have hz' : z⁻¹ ∈ normOneSurface K := hD.subset hz
         refine ⟨⟨z⁻¹, hz'⟩, hz, Subtype.ext ?_⟩
@@ -610,8 +610,8 @@ private theorem rayClassKernel_inv (χ : PrimitiveRayClassCharacter K) {u : ℝ}
               (surfaceScale (y : realSpace K) (rayClassScaleConst χ⁻¹ 𝔞' * u))
               ∂surfaceHaar K := by
       rw [hch, ← integral_const_mul, ← integral_const_mul]
-      refine setIntegral_congr_fun (measurable_subtype_coe hD.measurableSet) fun x _ ↦ ?_
-      have hpt := rayClassIdealTheta_inv χ 𝔞 𝔞' z₀ hz₀ x.2 hu
+      refine setIntegral_congr_fun (measurable_subtypeVal hD.measurableSet) fun x _ ↦ ?_
+      have hpt := rayClassIdealTheta_inv χ 𝔞 𝔞' z₀ hz₀ x.property hu
       rw [surfaceMul_apply, surfaceInv_apply]
       exact hpt
     have hrew_D' :
@@ -784,12 +784,14 @@ theorem rayClassFEPair_Λ_eq_mellin (χ : PrimitiveRayClassCharacter K) {s : ℂ
 /-- The entire part `(rayClassFEPair χ).Λ₀` has order at most `1`. -/
 theorem orderLE_rayClassFEPair_Λ₀ (χ : PrimitiveRayClassCharacter K) :
     OrderLE (rayClassFEPair χ).Λ₀ 1 := by
-  obtain ⟨c₁, hc₁, C₁, hC₁, hbd₁⟩ := exists_norm_rayClassKernel_sq_sub_le χ
-  obtain ⟨c₂, hc₂, C₂, hC₂, hbd₂⟩ := exists_norm_rayClassKernel_sq_sub_le χ⁻¹
+  obtain ⟨c₁, hc₁, C₁, _, hbd₁⟩ := exists_norm_rayClassKernel_sq_sub_le χ
+  obtain ⟨c₂, hc₂, C₂, _, hbd₂⟩ := exists_norm_rayClassKernel_sq_sub_le χ⁻¹
   have hα : 0 < 2 / (Module.finrank ℚ K : ℝ) :=
     div_pos two_pos (Nat.cast_pos.mpr Module.finrank_pos)
-  exact (rayClassFEPair χ).orderLE_Λ₀_of_norm_sub_le_exp_neg_mul_rpow
-    hC₁ hc₁ hα hC₂ hc₂ hα
-    (fun u hu ↦ hbd₁ u hu.le) (fun u hu ↦ hbd₂ u hu.le)
+  refine (rayClassFEPair χ).orderLE_Λ₀ hc₁ hα hc₂ hα ?_ ?_
+  · exact Asymptotics.isBigO_iff.mpr ⟨C₁, (eventually_ge_atTop (1 : ℝ)).mono fun u hu ↦ by
+      simpa only [rayClassFEPair, Real.norm_of_nonneg (Real.exp_pos _).le] using hbd₁ u hu⟩
+  · exact Asymptotics.isBigO_iff.mpr ⟨C₂, (eventually_ge_atTop (1 : ℝ)).mono fun u hu ↦ by
+      simpa only [rayClassFEPair, Real.norm_of_nonneg (Real.exp_pos _).le] using hbd₂ u hu⟩
 
 end TauCeti.LFunctions

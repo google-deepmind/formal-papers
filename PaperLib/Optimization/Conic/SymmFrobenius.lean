@@ -1,6 +1,6 @@
 module
 
-public import CslibFrontier.Foundations.LinearAlgebra.Matrix.PosSemidefTrace
+public import Mathlib.Analysis.Matrix.Order
 public import TauCeti.Analysis.Matrix.Frobenius
 
 import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
@@ -11,10 +11,8 @@ import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
 This module constructs the finite-dimensional real Hilbert space `Matrix.SymmFrobenius n` of
 symmetric `n × n` real matrices $\mathbb{S}^n = \{X \in \mathbb{R}^{n \times n} : X^\top = X\}$
 equipped with the Frobenius inner product $\langle X, Y \rangle_F = \mathrm{tr}(X Y)$ and Frobenius
-norm $\lVert X \rVert_F = \sqrt{\mathrm{tr}(X^2)}$, together with product orthogonality and
-Fejér's trace characterization of positive semidefinite matrices (re-exporting
-`Matrix.PosSemidef.trace_mul_nonneg` and `Matrix.PosSemidef.trace_mul_eq_zero_iff` from
-`CslibFrontier.Foundations.LinearAlgebra.Matrix.PosSemidefTrace`).
+norm $\lVert X \rVert_F = \sqrt{\mathrm{tr}(X^2)}$, together with trace nonnegativity, product
+orthogonality, and Fejér's trace characterization of positive semidefinite matrices.
 
 ## Main declarations
 
@@ -22,8 +20,15 @@ Fejér's trace characterization of positive semidefinite matrices (re-exporting
   `Matrix.SymmFrobenius.outerSelf`, `Matrix.SymmFrobenius.symmSingle`.
 - `Matrix.SymmFrobenius.inner_eq_trace_mul`, `Matrix.SymmFrobenius.inner_eq_sum`,
   `Matrix.SymmFrobenius.norm_sq_eq_trace_sq`, `Matrix.SymmFrobenius.norm_sq_eq_sum_sq`.
-- `Matrix.IsSymm.mul_eq_zero_comm`, `Matrix.PosSemidef.mul_eq_zero_comm`,
+- `Matrix.PosSemidef.trace_mul_nonneg`, `Matrix.PosSemidef.trace_mul_eq_zero_iff`,
+  `Matrix.IsSymm.mul_eq_zero_comm`, `Matrix.PosSemidef.mul_eq_zero_comm`,
   `Matrix.IsSymm.posSemidef_iff_forall_trace_mul_nonneg`.
+
+## References
+
+* Huu-Quang Nguyen, Ruey-Lin Sheu, *Arrangement of level sets of quadratic constraints and its
+  relation to nonconvex quadratic optimization problems*, arXiv:2012.10299 (2020) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -511,7 +516,41 @@ end Frobenius
 
 end SymmFrobenius
 
-/-! ### Trace and product orthogonality for positive semidefinite real matrices -/
+/-! ### Trace and product orthogonality for positive semidefinite matrices -/
+
+section PosSemidefTrace
+
+open scoped MatrixOrder ComplexOrder
+
+/-- The trace of the product of two positive semidefinite matrices is nonnegative. -/
+theorem PosSemidef.trace_mul_nonneg {ι 𝕜 : Type*} [Fintype ι] [RCLike 𝕜]
+    {A B : Matrix ι ι 𝕜} (hA : A.PosSemidef) (hB : B.PosSemidef) :
+    0 ≤ (A * B).trace := by
+  classical
+  obtain ⟨C, rfl⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp hB.nonneg
+  rw [← Matrix.mul_assoc, Matrix.trace_mul_cycle, Matrix.star_eq_conjTranspose]
+  exact (hA.mul_mul_conjTranspose_same C).trace_nonneg
+
+/-- Two positive semidefinite matrices have zero product if and only if their product has zero
+trace. -/
+theorem PosSemidef.trace_mul_eq_zero_iff {ι 𝕜 : Type*} [Fintype ι] [RCLike 𝕜]
+    {A B : Matrix ι ι 𝕜} (hA : A.PosSemidef) (hB : B.PosSemidef) :
+    (A * B).trace = 0 ↔ A * B = 0 := by
+  classical
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, Matrix.trace_zero]⟩
+  obtain ⟨C, rfl⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp hA.nonneg
+  obtain ⟨D, rfl⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp hB.nonneg
+  simp only [Matrix.star_eq_conjTranspose] at h ⊢
+  have ht : ((C * Dᴴ)ᴴ * (C * Dᴴ)).trace = (Cᴴ * C * (Dᴴ * D)).trace := by
+    simp only [Matrix.conjTranspose_mul, Matrix.conjTranspose_conjTranspose, Matrix.mul_assoc]
+    rw [Matrix.trace_mul_comm D]
+    simp only [Matrix.mul_assoc]
+  have hz := Matrix.trace_conjTranspose_mul_self_eq_zero_iff.mp (ht.trans h)
+  calc
+    _ = Cᴴ * (C * Dᴴ) * D := by simp only [Matrix.mul_assoc]
+    _ = 0 := by rw [hz, Matrix.mul_zero, Matrix.zero_mul]
+
+end PosSemidefTrace
 
 section MatrixTraceOrthogonality
 variable {n : Type*} [Fintype n]

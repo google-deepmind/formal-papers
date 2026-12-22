@@ -39,6 +39,11 @@ alternating sample series, under standard Lean axioms.
   identity and continuum limit of alternating sample sums.
 * `Fourier.tendsto_boxMoment_one_sum`, `Fourier.tendsto_boxMoment_two_sum`: large-period limits
   recovering `i c φ'(P)` and `-c² φ''(P)`.
+
+## References
+
+* Mihail Nedjalkov, Mauro Ballicchia, Robert Kosik, Josef Weinbub, *Gauge-Invariant
+  Semi-Discrete Wigner Theory*, arXiv:2208.09208 (2022) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -75,11 +80,11 @@ theorem boxMoment_eq_waveVector_integral (L : ℝ) (k : ℕ) (n : ℤ) :
 /-- Bridge between `boxMoment` and `fourierCoeffOn` on `[-(L / 2), L / 2]`. -/
 theorem boxMoment_eq_fourierCoeffOn {L : ℝ} (hL : 0 < L) (k : ℕ) (n : ℤ) :
     boxMoment L k n =
-      fourierCoeffOn (by linarith : -(L / 2) < L / 2) (fun s : ℝ ↦ (s : ℂ) ^ k) n := by
-  rw [boxMoment_def, fourierCoeffOn_eq_integral, show L / 2 - -(L / 2) = L by ring]
+      AddCircle.fourierCoeffOn (by linarith : -(L / 2) < L / 2) (fun s : ℝ ↦ (s : ℂ) ^ k) n := by
+  rw [boxMoment_def, AddCircle.fourierCoeffOn_eq_integral, show L / 2 - -(L / 2) = L by ring]
   simp only [real_smul, one_div, Complex.ofReal_inv]
   refine congrArg ((L : ℂ)⁻¹ * ·) (intervalIntegral.integral_congr fun s _ ↦ ?_)
-  rw [smul_eq_mul, fourier_coe_apply]
+  rw [smul_eq_mul, AddCircle.fourier_coe_apply]
   have hexp : 2 * Real.pi * Complex.I * ((-n : ℤ) : ℂ) * (s : ℂ) / (L : ℂ) =
       -Complex.I * (2 * Real.pi * (n : ℂ) / (L : ℂ)) * (s : ℂ) := by push_cast; ring
   rw [hexp, mul_comm]
@@ -89,16 +94,16 @@ theorem boxMoment_zero {L : ℝ} (hL : 0 < L) (n : ℤ) :
     boxMoment L 0 n = if n = 0 then 1 else 0 := by
   rw [boxMoment_eq_fourierCoeffOn hL 0 n]
   have h0 : (fun s : ℝ ↦ (s : ℂ) ^ 0) =
-      fun s : ℝ ↦ fourier 0 (s : AddCircle (L / 2 - -(L / 2))) := by ext s; simp
+      fun s : ℝ ↦ AddCircle.fourier 0 (s : AddCircle (L / 2 - -(L / 2))) := by ext s; simp
   rw [h0, TauCeti.fourierCoeffOn_fourier (by linarith) 0 n, Pi.single_apply]
 
 private theorem fourier_neg_half_period {L : ℝ} (hL : 0 < L) (n : ℤ) :
-    fourier (-n) ((-(L / 2) : ℝ) : AddCircle (L / 2 - -(L / 2))) = (-1 : ℂ) ^ n := by
+    AddCircle.fourier (-n) ((-(L / 2) : ℝ) : AddCircle (L / 2 - -(L / 2))) = (-1 : ℂ) ^ n := by
   have hL0 : (L : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hL.ne'
-  rw [show L / 2 - -(L / 2) = L by ring, fourier_coe_apply,
+  rw [show L / 2 - -(L / 2) = L by ring, AddCircle.fourier_coe_apply,
     show 2 * Real.pi * Complex.I * ((-n : ℤ) : ℂ) * (-(L / 2) : ℝ) / (L : ℂ) =
       (n : ℂ) * (Real.pi * Complex.I) by push_cast; field_simp,
-    Complex.exp_int_mul, Complex.exp_pi_mul_I]
+    Complex.exp_intCast_mul, Complex.exp_pi_mul_I]
 
 private theorem boxMoment_succ_of_ne_zero {L : ℝ} (hL : 0 < L) (k : ℕ) {n : ℤ} (hn : n ≠ 0) :
     boxMoment L (k + 1) n =
@@ -110,9 +115,9 @@ private theorem boxMoment_succ_of_ne_zero {L : ℝ} (hL : 0 < L) (k : ℕ) {n : 
       HasDerivAt (fun x : ℝ ↦ (x : ℂ) ^ (k + 1)) ((k + 1 : ℂ) * (s : ℂ) ^ k) s := fun s _ ↦ by
     simpa [Function.comp_def, Nat.cast_add, Nat.cast_one] using
       (hasDerivAt_pow (k + 1) (s : ℂ)).comp_ofReal
-  rw [fourierCoeffOn_of_hasDerivAt (by linarith : -(L / 2) < L / 2) hn hf
+  rw [AddCircle.fourierCoeffOn_of_hasDerivAt (by linarith : -(L / 2) < L / 2) hn hf
     (Continuous.intervalIntegrable (by fun_prop) _ _), fourier_neg_half_period hL n,
-    fourierCoeffOn.const_mul]
+    AddCircle.fourierCoeffOn_const_mul]
   have hn0 : (n : ℂ) ≠ 0 := Int.cast_ne_zero.2 hn
   have hpi0 : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 Real.pi_ne_zero
   push_cast

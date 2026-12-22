@@ -23,6 +23,11 @@ Establishes:
 
 All results are proved under standard Lean axioms.; Klein (1884, Ch. I); Conway–Smith (2003, §§3.3,
 4.1–4.3).
+
+## References
+
+* José Luis Cisneros-Molina, Meral Tosun, *McKay quivers of small finite subgroups of
+  $GL(2,\mathbb{C})$*, arXiv:2507.23171 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -43,7 +48,7 @@ theorem exists_conj_mem_unitaryGroup_of_finite
       ((P⁻¹ * g * P : Matrix.GeneralLinearGroup (Fin 2) ℂ) : Matrix (Fin 2) (Fin 2) ℂ) ∈
         Matrix.unitaryGroup (Fin 2) ℂ := by
   classical
-  let _ := Fintype.ofFinite G; let M : G → M2 := fun x ↦ x.1
+  let _ := Fintype.ofFinite G; let M : G → M2 := fun x ↦ x.val
   let H : M2 := ∑ x : G, star (M x) * M x
   have hH (g) (hg : g ∈ G) : star (g : M2) * H * (g : M2) = H := by
     rw [show star (g : M2) * H * (g : M2) = ∑ x : G, star (M x * M ⟨g, hg⟩) *
@@ -315,7 +320,7 @@ theorem eq_cyclicUnitarySubgroup_of_imJ_eq_zero_of_imK_eq_zero
     torusExp_zpow, ← hθ_eq, hθ]) : q = cycG n ^ m) ▸ Subgroup.zpow_mem_zpowers _ m
 
 private lemma unitary_normSq (q : UQ) : normSq (q : ℍ[ℝ]) = 1 :=
-  (mem_unitary_iff_normSq_eq_one _).mp q.2
+  (mem_unitary_iff_normSq_eq_one _).mp q.property
 
 private lemma unitary_conj_val (u q : UQ) :
     ((u * q * u⁻¹ : UQ) : ℍ[ℝ]) = (u : ℍ[ℝ]) * (q : ℍ[ℝ]) * star (u : ℍ[ℝ]) := by
@@ -443,7 +448,7 @@ theorem normalizer_binaryDihedralUnitarySubgroup_two :
       fun h ↦ by rw [h] at hre; simp [Unitary.coe_neg] at hre⟩
   obtain ⟨sJ, hsJO, hcJ⟩ : ∃ sJ ∈ Ost, sJ * unitJ * sJ⁻¹ = unitI := by
     obtain ⟨t₀, ht₀⟩ := binaryTetrahedralCubicHom_surjective (Multiplicative.ofAdd 1)
-    have hnq : t₀.1 ∉ Q8 := fun hm ↦ by
+    have hnq : t₀.val ∉ Q8 := fun hm ↦ by
       have hker : t₀ ∈ binaryTetrahedralCubicHom.ker :=
         ker_binaryTetrahedralCubicHom.symm ▸ Subgroup.mem_subgroupOf.mpr hm
       have h1 : binaryTetrahedralCubicHom t₀ = 1 := MonoidHom.mem_ker.mp hker
@@ -454,30 +459,31 @@ theorem normalizer_binaryDihedralUnitarySubgroup_two :
         octahedralGen_notMem_binaryTetrahedralSubgroup <| by
           rw [show octahedralGen = (v * octG⁻¹)⁻¹ * v by change octG = _; group]
           exact mul_mem (inv_mem (hQ_T hcos)) hvT
-    have ht₀O := binaryTetrahedralSubgroup_le_binaryOctahedralSubgroup t₀.2
+    have ht₀O := binaryTetrahedralSubgroup_le_binaryOctahedralSubgroup t₀.property
     have hO2 := mul_mem (inv_mem ht₀O) octahedralGen_mem_binaryOctahedralSubgroup
     rcases mem_Q8_cases ((Subgroup.mem_normalizer_iff.mp
-        (Tst_le_normalizer_Q8 t₀.2) unitI).mp unitI_mem_Q8) with h | h | h | h | h | h | h | h
-    · exact absurd h (cne t₀.1).1
-    · exact absurd h (cne t₀.1).2
-    · exact absurd (hnc t₀.1 t₀.2 h) hnq
-    · exfalso; have hJt := hnc (unitJ * t₀.1)
-        (mul_mem (hQ_T (unitJ_mem_binaryDihedralUnitarySubgroup 2)) t₀.2) (by
-          rw [show (unitJ * t₀.1) * unitI * (unitJ * t₀.1)⁻¹ =
-            unitJ * (t₀.1 * unitI * t₀.1⁻¹) * unitJ⁻¹ by group, h]
+        (Tst_le_normalizer_Q8 t₀.property) unitI).mp unitI_mem_Q8) with
+      h | h | h | h | h | h | h | h
+    · exact absurd h (cne t₀.val).1
+    · exact absurd h (cne t₀.val).2
+    · exact absurd (hnc t₀.val t₀.property h) hnq
+    · exfalso; have hJt := hnc (unitJ * t₀.val)
+        (mul_mem (hQ_T (unitJ_mem_binaryDihedralUnitarySubgroup 2)) t₀.property) (by
+          rw [show (unitJ * t₀.val) * unitI * (unitJ * t₀.val)⁻¹ =
+            unitJ * (t₀.val * unitI * t₀.val⁻¹) * unitJ⁻¹ by group, h]
           exact Subtype.ext (by rw [unitary_conj_val]; ext <;> simp [Unitary.coe_neg]))
-      exact hnq ((show t₀.1 = unitJ⁻¹ * (unitJ * t₀.1) by group) ▸
+      exact hnq ((show t₀.val = unitJ⁻¹ * (unitJ * t₀.val) by group) ▸
         mul_mem (inv_mem (unitJ_mem_binaryDihedralUnitarySubgroup 2)) hJt)
     · exact mkC (inv_mem ht₀O) (.inl (by rw [← h]; group))
     · exact mkC (inv_mem ht₀O) (.inr (by
-        rw [show unitJ = -(t₀.1 * unitI * t₀.1⁻¹) by rw [h, neg_neg], conj_neg_unitary]
+        rw [show unitJ = -(t₀.val * unitI * t₀.val⁻¹) by rw [h, neg_neg], conj_neg_unitary]
         simp [mul_assoc]))
-    · exact mkC hO2 (.inl (by rw [show (t₀.1⁻¹ * octG) * unitJ * (t₀.1⁻¹ * octG)⁻¹ =
-        t₀.1⁻¹ * (octG * unitJ * octG⁻¹) * (t₀.1⁻¹)⁻¹ by group, hoct.2, ← h]; group))
+    · exact mkC hO2 (.inl (by rw [show (t₀.val⁻¹ * octG) * unitJ * (t₀.val⁻¹ * octG)⁻¹ =
+        t₀.val⁻¹ * (octG * unitJ * octG⁻¹) * (t₀.val⁻¹)⁻¹ by group, hoct.2, ← h]; group))
     · exact mkC hO2 (.inr (by
-        rw [show (t₀.1⁻¹ * octG) * unitJ * (t₀.1⁻¹ * octG)⁻¹ =
-          t₀.1⁻¹ * (octG * unitJ * octG⁻¹) * (t₀.1⁻¹)⁻¹ by group, hoct.2,
-          show unitK = -(t₀.1 * unitI * t₀.1⁻¹) by rw [h, neg_neg], conj_neg_unitary]
+        rw [show (t₀.val⁻¹ * octG) * unitJ * (t₀.val⁻¹ * octG)⁻¹ =
+          t₀.val⁻¹ * (octG * unitJ * octG⁻¹) * (t₀.val⁻¹)⁻¹ by group, hoct.2,
+          show unitK = -(t₀.val * unitI * t₀.val⁻¹) by rw [h, neg_neg], conj_neg_unitary]
         simp [mul_assoc]))
   obtain ⟨w, hw, hwI⟩ : ∃ w ∈ Ost, w * (u * unitI * u⁻¹) * w⁻¹ = unitI := by
     have hsKi : sJ * octG⁻¹ * unitK * (sJ * octG⁻¹)⁻¹ = unitI := by
@@ -503,7 +509,7 @@ private abbrev S2 := {v : EuclideanSpace ℝ (Fin 3) // ‖v‖ = 1}
 
 /-- Antipodal map `v ↦ -v` on the unit sphere `{v : EuclideanSpace ℝ (Fin 3) // ‖v‖ = 1}`. -/
 def unitSphereAntipode (p : {v : EuclideanSpace ℝ (Fin 3) // ‖v‖ = 1}) :
-    {v : EuclideanSpace ℝ (Fin 3) // ‖v‖ = 1} := ⟨-p.1, by simp [p.2]⟩
+    {v : EuclideanSpace ℝ (Fin 3) // ‖v‖ = 1} := ⟨-p.val, by simp [p.property]⟩
 
 @[simp] theorem unitSphereAntipode_involutive
     (p : {v : EuclideanSpace ℝ (Fin 3) // ‖v‖ = 1}) :
@@ -511,10 +517,10 @@ def unitSphereAntipode (p : {v : EuclideanSpace ℝ (Fin 3) // ‖v‖ = 1}) :
 
 theorem unitSphereAntipode_ne (p : {v : EuclideanSpace ℝ (Fin 3) // ‖v‖ = 1}) :
     p ≠ unitSphereAntipode p := fun h ↦ by
-  have h0 : p.1 = 0 := (smul_eq_zero.mp (show (2 : ℝ) • p.1 = 0 by
+  have h0 : p.val = 0 := (smul_eq_zero.mp (show (2 : ℝ) • p.val = 0 by
     rw [two_smul]; exact add_eq_zero_iff_eq_neg.mpr (congrArg Subtype.val h))).resolve_left
     two_ne_zero
-  have := p.2; rw [h0, norm_zero] at this; norm_num at this
+  have := p.property; rw [h0, norm_zero] at this; norm_num at this
 
 /-- Base pole `e₁ = (1, 0, 0)` on `{v : EuclideanSpace ℝ (Fin 3) // ‖v‖ = 1}`. -/
 noncomputable def unitSphereBasePole : {v : EuclideanSpace ℝ (Fin 3) // ‖v‖ = 1} :=
@@ -528,16 +534,18 @@ via `Quaternion.rotateVec`. -/
 noncomputable def unitSphereRotHom :
     unitary ℍ[ℝ] →* Equiv.Perm {v : EuclideanSpace ℝ (Fin 3) // ‖v‖ = 1} where
   toFun q :=
-    { toFun := fun p ↦ ⟨rotateVec (q : ℍ[ℝ]) p.1, by rw [norm_rotateVec (unitary_normSq q), p.2]⟩
+    { toFun := fun p ↦
+        ⟨rotateVec (q : ℍ[ℝ]) p.val, by rw [norm_rotateVec (unitary_normSq q), p.property]⟩
       invFun := fun p ↦
-        ⟨rotateVec ((q⁻¹ : UQ) : ℍ[ℝ]) p.1, by rw [norm_rotateVec (unitary_normSq q⁻¹), p.2]⟩
+        ⟨rotateVec ((q⁻¹ : UQ) : ℍ[ℝ]) p.val,
+          by rw [norm_rotateVec (unitary_normSq q⁻¹), p.property]⟩
       left_inv := fun p ↦ Subtype.ext (by
         dsimp; rw [← rotateVec_mul, ← Submonoid.coe_mul, inv_mul_cancel, OneMemClass.coe_one,
           rotateVec_one])
       right_inv := fun p ↦ Subtype.ext (by
         dsimp; rw [← rotateVec_mul, ← Submonoid.coe_mul, mul_inv_cancel, OneMemClass.coe_one,
           rotateVec_one]) }
-  map_one' := by ext p : 1; exact Subtype.ext (rotateVec_one p.1)
+  map_one' := by ext p : 1; exact Subtype.ext (rotateVec_one p.val)
   map_mul' _ _ := by ext p : 1; exact Subtype.ext (rotateVec_mul _ _ _)
 
 private noncomputable abbrev rotSp := unitSphereRotHom
@@ -556,8 +564,8 @@ private lemma coe_poleI : (poleI : EuclideanSpace ℝ (Fin 3)) = WithLp.toLp 2 !
     (p : {v : EuclideanSpace ℝ (Fin 3) // ‖v‖ = 1}) :
     unitSphereRotHom q (unitSphereAntipode p) = unitSphereAntipode (unitSphereRotHom q p) :=
   Subtype.ext (by
-    change rotateVec (q : ℍ[ℝ]) (-p.1) = -rotateVec (q : ℍ[ℝ]) p.1
-    rw [show -p.1 = (-1 : ℝ) • p.1 by simp, rotateVec_smul, neg_one_smul])
+    change rotateVec (q : ℍ[ℝ]) (-p.val) = -rotateVec (q : ℍ[ℝ]) p.val
+    rw [show -p.val = (-1 : ℝ) • p.val by simp, rotateVec_smul, neg_one_smul])
 
 theorem mem_ker_unitSphereRotHom {q : unitary ℍ[ℝ]} :
     q ∈ unitSphereRotHom.ker ↔ q = 1 ∨ q = -1 := by
@@ -576,7 +584,7 @@ theorem mem_ker_unitSphereRotHom {q : unitary ℍ[ℝ]} :
         _ = v := by rw [hp, hv1]
   · rintro (rfl | rfl) p; · simp
     · exact Subtype.ext (by
-        change rotateVec ((-1 : UQ) : ℍ[ℝ]) p.1 = p.1
+        change rotateVec ((-1 : UQ) : ℍ[ℝ]) p.val = p.val
         rw [Unitary.coe_neg, OneMemClass.coe_one, rotateVec_neg, rotateVec_one])
 
 private lemma sq_eq_one_UQ {q : UQ} : q ^ 2 = 1 ↔ q = 1 ∨ q = -1 := by
@@ -600,7 +608,7 @@ theorem neg_one_mem_iff_even_natCard (Γ : Subgroup (unitary ℍ[ℝ])) [Finite 
   obtain ⟨x, hx⟩ := exists_prime_orderOf_dvd_card' 2 (even_iff_two_dvd.mp h)
   have hx1 : x ≠ 1 := fun h1 ↦ by subst h1; simp at hx
   exact ((sq_eq_one_UQ.mp (congrArg Subtype.val (hx ▸ pow_orderOf_eq_one x))).resolve_left
-    fun h1 ↦ hx1 (Subtype.ext h1)) ▸ x.2
+    fun h1 ↦ hx1 (Subtype.ext h1)) ▸ x.property
 
 /-- Whenever `-1 ∈ K ≤ unitary ℍ[ℝ]` is finite,
 `Nat.card K = 2 * Nat.card (K.map unitSphereRotHom)`. -/
@@ -610,13 +618,14 @@ theorem natCard_eq_two_mul_natCard_map_unitSphereRotHom {K : Subgroup (unitary �
   classical
   let f := rotSp.subgroupMap K
   have hker : Nat.card f.ker = 2 := by
-    refine (Nat.card_congr (Equiv.mk (fun x ↦ decide (x.1.1 = 1))
+    refine (Nat.card_congr (Equiv.mk (fun x ↦ decide (x.val.val = 1))
       (fun b ↦ if b then 1 else ⟨⟨-1, hm1⟩, MonoidHom.mem_ker.mpr (Subtype.ext
         (MonoidHom.mem_ker.mp (mem_ker_unitSphereRotHom.mpr (.inr rfl))))⟩)
       (fun x ↦ ?_) (fun b ↦ by cases b <;> simp [neg_one_ne_one]))).trans (by simp)
-    rcases mem_ker_unitSphereRotHom.mp (MonoidHom.mem_ker.mp (congrArg Subtype.val x.2)) with h | h
+    rcases mem_ker_unitSphereRotHom.mp
+        (MonoidHom.mem_ker.mp (congrArg Subtype.val x.property)) with h | h
     · dsimp only; rw [decide_eq_true h]; exact Subtype.ext (Subtype.ext h.symm)
-    · have hne : x.1.1 ≠ 1 := fun h1 ↦ neg_one_ne_one (h.symm.trans h1)
+    · have hne : x.val.val ≠ 1 := fun h1 ↦ neg_one_ne_one (h.symm.trans h1)
       dsimp only; rw [decide_eq_false hne]; exact Subtype.ext (Subtype.ext h.symm)
   have hq := Subgroup.card_eq_card_quotient_mul_card_subgroup f.ker
   rw [Nat.card_congr (QuotientGroup.quotientKerEquivOfSurjective f
@@ -630,21 +639,23 @@ theorem neg_one_mem_of_even_natCard_map_unitSphereRotHom {Γ : Subgroup (unitary
   have hinj : Function.Injective (rotSp.subgroupMap Γ) :=
     (injective_iff_map_eq_one _).mpr fun x hx ↦
       (mem_ker_unitSphereRotHom.mp (MonoidHom.mem_ker.mpr (congrArg Subtype.val hx))).elim
-        (fun h1 ↦ Subtype.ext h1) fun h2 ↦ absurd (h2 ▸ x.2) hnm1
+        (fun h1 ↦ Subtype.ext h1) fun h2 ↦ absurd (h2 ▸ x.property) hnm1
   exact hnm1 ((neg_one_mem_iff_even_natCard Γ).mpr ((Nat.card_congr
     (Equiv.ofBijective _ ⟨hinj, rotSp.subgroupMap_surjective Γ⟩)).symm ▸ he))
 
 private lemma conj_poleI (p : S2) : ∃ u : UQ, rotSp u p = poleI := by
-  by_cases ha : ⟪p.1, poleI.1⟫ = -1
+  by_cases ha : ⟪p.val, poleI.val⟫ = -1
   · have hp : p = anti poleI := Subtype.ext (by
-      change p.1 = -poleI.1; rw [← sub_eq_zero, sub_neg_eq_add, ← norm_eq_zero]
-      have : ‖p.1 + poleI.1‖ ^ 2 = 0 := by rw [norm_add_sq_real, p.2, poleI.2, ha]; ring
-      nlinarith [norm_nonneg (p.1 + poleI.1)])
-    refine ⟨unitJ, hp ▸ Subtype.ext ?_⟩; change rotateVec (unitJ : ℍ[ℝ]) (-poleI.1) = poleI.1
+      change p.val = -poleI.val; rw [← sub_eq_zero, sub_neg_eq_add, ← norm_eq_zero]
+      have : ‖p.val + poleI.val‖ ^ 2 = 0 := by
+        rw [norm_add_sq_real, p.property, poleI.property, ha]; ring
+      nlinarith [norm_nonneg (p.val + poleI.val)])
+    refine ⟨unitJ, hp ▸ Subtype.ext ?_⟩; change rotateVec (unitJ : ℍ[ℝ]) (-poleI.val) = poleI.val
     rw [rotateVec_def, coe_unitJ, ofVec_def]; ext i
     fin_cases i <;> simp [coe_poleI, vecPart_def, mkVec_def]
-  · exact ⟨⟨arcQuat p.1 poleI.1, (mem_unitary_iff_normSq_eq_one _).mpr
-      (normSq_arcQuat p.2 poleI.2 ha)⟩, Subtype.ext (rotateVec_arcQuat p.2 poleI.2 ha)⟩
+  · exact ⟨⟨arcQuat p.val poleI.val, (mem_unitary_iff_normSq_eq_one _).mpr
+        (normSq_arcQuat p.property poleI.property ha)⟩,
+      Subtype.ext (rotateVec_arcQuat p.property poleI.property ha)⟩
 
 private lemma qconj_eq_iff {q : UQ} (x y : ℍ[ℝ]) :
     (q : ℍ[ℝ]) * x * star (q : ℍ[ℝ]) = y ↔ (q : ℍ[ℝ]) * x = y * (q : ℍ[ℝ]) :=
@@ -654,16 +665,16 @@ private lemma qconj_eq_iff {q : UQ} (x y : ℍ[ℝ]) :
 private lemma rotSp_poleI_iff {q : UQ} :
     (rotSp q poleI = poleI ↔ (q : ℍ[ℝ]).imJ = 0 ∧ (q : ℍ[ℝ]).imK = 0) ∧
     (rotSp q poleI = anti poleI ↔ (q : ℍ[ℝ]).re = 0 ∧ (q : ℍ[ℝ]).imI = 0) := by
-  have hofI : ofVec poleI.1 = (unitI : ℍ[ℝ]) := by ext <;> simp [ofVec_def, mkVec_def, coe_poleI]
+  have hofI : ofVec poleI.val = (unitI : ℍ[ℝ]) := by ext <;> simp [ofVec_def, mkVec_def, coe_poleI]
   refine ⟨?_, ?_⟩
-  · rw [Subtype.ext_iff]; change rotateVec (q : ℍ[ℝ]) poleI.1 = poleI.1 ↔ _
+  · rw [Subtype.ext_iff]; change rotateVec (q : ℍ[ℝ]) poleI.val = poleI.val ↔ _
     rw [← ofVec_inj, ofVec_rotateVec, hofI, qconj_eq_iff]
     exact ⟨fun h ↦ ⟨by have := congrArg QuaternionAlgebra.imK h; simp at this; linarith,
       by have := congrArg QuaternionAlgebra.imJ h; simp at this; linarith⟩,
       fun ⟨hj, hk⟩ ↦ by ext <;> simp [hj, hk]⟩
-  · rw [Subtype.ext_iff]; change rotateVec (q : ℍ[ℝ]) poleI.1 = (anti poleI).1 ↔ _
-    rw [← ofVec_inj, ofVec_rotateVec, hofI, show ofVec (anti poleI).1 = -(unitI : ℍ[ℝ]) by
-        change ofVec (-poleI.1) = _; rw [show -poleI.1 = (-1 : ℝ) • poleI.1 by simp,
+  · rw [Subtype.ext_iff]; change rotateVec (q : ℍ[ℝ]) poleI.val = (anti poleI).val ↔ _
+    rw [← ofVec_inj, ofVec_rotateVec, hofI, show ofVec (anti poleI).val = -(unitI : ℍ[ℝ]) by
+        change ofVec (-poleI.val) = _; rw [show -poleI.val = (-1 : ℝ) • poleI.val by simp,
           ofVec_smul, hofI, neg_one_smul], qconj_eq_iff]
     exact ⟨fun h ↦ ⟨by have := congrArg QuaternionAlgebra.imI h; simp at this; linarith,
       by have := congrArg QuaternionAlgebra.re h; simp at this; linarith⟩,
@@ -691,8 +702,8 @@ theorem exists_fixed_poles_unitSphereRotHom {q : unitary ℍ[ℝ]} (hq1 : q ≠ 
     rw [norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr hn), inv_mul_cancel₀ hn.ne']⟩
   obtain ⟨u, hu⟩ := conj_poleI N
   have hNf : rotSp q N = N := Subtype.ext (by
-    change rotateVec (q : ℍ[ℝ]) N.1 = N.1; rw [← ofVec_inj, ofVec_rotateVec,
-      show ofVec N.1 = ‖v‖⁻¹ • ofVec v from ofVec_smul ‖v‖⁻¹ v, mul_smul_comm, smul_mul_assoc,
+    change rotateVec (q : ℍ[ℝ]) N.val = N.val; rw [← ofVec_inj, ofVec_rotateVec,
+      show ofVec N.val = ‖v‖⁻¹ • ofVec v from ofVec_smul ‖v‖⁻¹ v, mul_smul_comm, smul_mul_assoc,
       show (q : ℍ[ℝ]) * ofVec v = ofVec v * (q : ℍ[ℝ]) by
         rw [← mkVec_re_vecPart (q : ℍ[ℝ]), ofVec_def, mkVec_mul_mkVec, mkVec_mul_mkVec]
         dsimp only [v]; simp,
@@ -717,19 +728,19 @@ theorem exists_fixed_poles_unitSphereRotHom {q : unitary ℍ[ℝ]} (hq1 : q ≠ 
     dsimp only [p', w]; rw [map_mul, map_mul, map_inv]
     simp only [Equiv.Perm.mul_apply, Equiv.Perm.inv_def, Equiv.symm_apply_apply,
       EquivLike.apply_eq_iff_eq]
-  rw [hri, hpi, Subtype.ext_iff]; change rotateVec (w : ℍ[ℝ]) p'.1 = p'.1 ↔ _
+  rw [hri, hpi, Subtype.ext_iff]; change rotateVec (w : ℍ[ℝ]) p'.val = p'.val ↔ _
   rw [← ofVec_inj, ofVec_rotateVec, qconj_eq_iff]
   refine ⟨fun hcm ↦ ?_, fun hp' ↦ by rcases hp' with h | h <;> rw [h] <;> ext <;>
     simp [ofVec_def, mkVec_def, coe_poleI, anti, unitSphereAntipode, hj0, hk0]⟩
   have hk := congrArg QuaternionAlgebra.imK hcm; have hj := congrArg QuaternionAlgebra.imJ hcm
   simp only [ofVec_def, mkVec_def, Quaternion.imK_mul, Quaternion.imJ_mul, hj0, hk0] at hk hj
-  have hp1 : p'.1 1 = 0 :=
-    (mul_eq_zero.mp (by linarith : (w : ℍ[ℝ]).imI * p'.1 1 = 0)).resolve_left hbi
-  have hp2 : p'.1 2 = 0 :=
-    (mul_eq_zero.mp (by linarith : (w : ℍ[ℝ]).imI * p'.1 2 = 0)).resolve_left hbi
-  have hsq : ‖p'.1‖ ^ 2 = 1 := by rw [p'.2]; norm_num
+  have hp1 : p'.val 1 = 0 :=
+    (mul_eq_zero.mp (by linarith : (w : ℍ[ℝ]).imI * p'.val 1 = 0)).resolve_left hbi
+  have hp2 : p'.val 2 = 0 :=
+    (mul_eq_zero.mp (by linarith : (w : ℍ[ℝ]).imI * p'.val 2 = 0)).resolve_left hbi
+  have hsq : ‖p'.val‖ ^ 2 = 1 := by rw [p'.property]; norm_num
   rw [← real_inner_self_eq_norm_sq, PiLp.inner_apply, Fin.sum_univ_three] at hsq
-  rcases (show p'.1 0 = 1 ∨ p'.1 0 = -1 by simpa [hp1, hp2] using hsq) with hp0 | hp0
+  rcases (show p'.val 0 = 1 ∨ p'.val 0 = -1 by simpa [hp1, hp2] using hsq) with hp0 | hp0
   · exact .inl (Subtype.ext (by ext i; fin_cases i <;> simp [coe_poleI, hp0, hp1, hp2]))
   · exact .inr (Subtype.ext (by ext i; fin_cases i <;>
       simp [unitSphereAntipode, coe_poleI, hp0, hp1, hp2]))
@@ -804,7 +815,7 @@ theorem exists_conj_binaryDihedralUnitarySubgroup_of_antipodal_orbit
   have hc2 : Nat.card Γ₂ = 4 * q := hcard ▸ card_map_conj Γ u
   have hup : rotSp u p = poleI := by
     dsimp [u]; rw [map_mul, Equiv.Perm.mul_apply, hu₁]; exact rotSp_poleI_iff.1.mpr hu₂i
-  have hp2 : ∀ x : Γ₂, rotSp x.1 poleI = poleI ∨ rotSp x.1 poleI = anti poleI := by
+  have hp2 : ∀ x : Γ₂, rotSp x.val poleI = poleI ∨ rotSp x.val poleI = anti poleI := by
     rintro ⟨_, g, hg, rfl⟩; change rotSp (u * g * u⁻¹) poleI = _ ∨ _
     rw [← hup, map_mul, map_mul, map_inv]; exact (hp g hg).imp
       (fun h1 ↦ by simp [Equiv.Perm.mul_apply, h1])
@@ -812,7 +823,7 @@ theorem exists_conj_binaryDihedralUnitarySubgroup_of_antipodal_orbit
   have hJ2 : unitJ ∈ Γ₂ := ⟨g₀, hg₀, by dsimp [u, s] at hu₂s ⊢; rw [← hu₂s]; group⟩
   let sh : Γ₂ →* Multiplicative (ZMod 2) :=
     { toFun := fun g ↦
-        if rotSp g.1 poleI = poleI then Multiplicative.ofAdd 0 else Multiplicative.ofAdd 1
+        if rotSp g.val poleI = poleI then Multiplicative.ofAdd 0 else Multiplicative.ofAdd 1
       map_one' := by simp
       map_mul' := fun x y ↦ by
         have hne := unitSphereAntipode_ne poleI
@@ -847,7 +858,7 @@ theorem exists_conj_binaryDihedralUnitarySubgroup_of_antipodal_orbit
     have hpi : Real.pi / (q : ℝ) = 2 * Real.pi / ((2 * q : ℕ) : ℝ) := by push_cast; ring
     have hrot_eq : rot2 q = cycG (2 * q) := by ext <;> simp [hpi]
     have : rot2 q ∈ K₀ := hK₀e.symm ▸ hrot_eq ▸ cyclicUnitaryGenerator_mem (2 * q)
-    rcases this with ⟨x, _, hx⟩; exact hx ▸ x.2
+    rcases this with ⟨x, _, hx⟩; exact hx ▸ x.property
   refine ⟨u, (Subgroup.eq_of_le_of_card_ge ?_ (by
     rw [hc2, natCard_binaryDihedralUnitarySubgroup q])).symm⟩
   rw [binaryDihedralUnitarySubgroup_eq_closure q, Subgroup.closure_le, Set.insert_subset_iff,
@@ -915,7 +926,7 @@ theorem eq_binaryTetrahedralSubgroup_of_card_twentyFour (M : Subgroup (unitary �
     have hkc : Nat.card s.ker = 12 := by
       have := two_mul_card_ker_of_surj s hsj; rw [hc] at this; omega
     have hQk : Q8.subgroupOf M ≤ s.ker := fun x hx ↦ MonoidHom.mem_ker.mpr
-      (binaryOctahedralSignHom_apply_of_mem (q := ⟨x.1, hO x.2⟩)
+      (binaryOctahedralSignHom_apply_of_mem (q := ⟨x.val, hO x.property⟩)
         (binaryDihedralUnitarySubgroup_two_le_binaryTetrahedralSubgroup hx))
     have hQc : Nat.card (Q8.subgroupOf M) = 8 := by
       rw [Nat.card_congr (Subgroup.equivMapOfInjective _ _ M.subtype_injective).toEquiv,
@@ -936,12 +947,12 @@ theorem lift_unitSphereRotHom_props {Γ : Subgroup (unitary ℍ[ℝ])} [Finite �
       (fun h1 ↦ (mul_inv_eq_one.mp h1).symm ▸ hg)
       fun h2 ↦ (show u = (-1 : UQ) * g by rw [← h2]; group) ▸ mul_mem hm1 hg)
     (Subgroup.le_comap_map _ _)
-  have hKΓ : K ≤ Γ := fun u ⟨x, _, hx⟩ ↦ hcm ▸ (hx ▸ x.2 : rotSp u ∈ H)
+  have hKΓ : K ≤ Γ := fun u ⟨x, _, hx⟩ ↦ hcm ▸ (hx ▸ x.property : rotSp u ∈ H)
   have _ := Finite.of_injective (Subgroup.inclusion hKΓ) (Subgroup.inclusion_injective hKΓ)
   have hm1K : (-1 : UQ) ∈ K := ⟨1, one_mem L,
     (MonoidHom.mem_ker.mp (mem_ker_unitSphereRotHom.mpr (.inr rfl))).symm⟩
   have hKm : rotH K = L.map H.subtype := Subgroup.map_comap_eq_self fun _ ⟨x, _, hx⟩ ↦ by
-    rcases x.2 with ⟨g, _, hg⟩; exact ⟨g, hg.trans hx⟩
+    rcases x.property with ⟨g, _, hg⟩; exact ⟨g, hg.trans hx⟩
   have hKc : Nat.card K = 2 * Nat.card L := by
     change K.map rotSp = L.map H.subtype at hKm
     rw [natCard_eq_two_mul_natCard_map_unitSphereRotHom hm1K,

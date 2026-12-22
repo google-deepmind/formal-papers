@@ -140,7 +140,7 @@ theorem integral_t_div_exp_two_pi_sub_one :
         t / (Real.exp (2 * Real.pi * t) - 1) by
           rw [Real.exp_neg]; field_simp [hne, (Real.exp_pos _).ne']] at hg
     exact (hg.congr_fun fun n ↦ by
-      dsimp only [F]; rw [← Real.exp_nat_mul, mul_assoc t, ← Real.exp_add]; congr 2; ring).tsum_eq
+      dsimp only [F]; rw [← exp_natCast_mul, mul_assoc t, ← Real.exp_add]; congr 2; ring).tsum_eq
   rw [← hcongr, ← htsum.tsum_eq]
   simp_rw [hF_val, tsum_mul_left, hasSum_inv_sq_succ.tsum_eq, zpow_neg, zpow_two]
   field_simp [Real.pi_ne_zero]; norm_num
@@ -408,7 +408,7 @@ theorem integral_cosh_div_cosh (a b : ℝ) (hb : 0 < b) (hab : |a| < b) :
     set e := Real.exp (-(b * t))
     have hr1 : 1 + r ≠ 0 := by positivity
     have hneg_pow (k : ℕ) : (-r) ^ k = (-1 : ℝ) ^ k * Real.exp ((k : ℝ) * -(2 * b * t)) := by
-      dsimp [r]; rw [← neg_one_mul, mul_pow, ← Real.exp_nat_mul]
+      dsimp [r]; rw [← neg_one_mul, mul_pow, ← exp_natCast_mul]
     have hlhs : s / (Real.exp (b * t) + e) = s * e / (1 + r) := by
       rw [show Real.exp (b * t) + e = Real.exp (b * t) * (1 + r) by
           dsimp [e, r]; rw [mul_add, mul_one, ← Real.exp_add]; congr 2; ring,

@@ -51,6 +51,11 @@ concentration inequalities for standard and `(√m)⁻¹`-scaled real Gaussian m
 * `ProbabilityTheory.integral_minSingularValue_stdGaussianMatrix_one_one`,
   `ProbabilityTheory.exists_stdGaussianMatrix_one_one_concentration_witness`,
   `ProbabilityTheory.stdGaussianMatrix_zero_rows_spectrum_witness`: `1 × 1` and `d = 0` witnesses.
+
+## References
+
+* Rajarshi Saha, Varun Srivastava, Mert Pilanci, *Matrix Compression via Randomized Low Rank and
+  Low Precision Factorization*, arXiv:2310.11028 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -232,7 +237,7 @@ private lemma inf'_sup'_inner_le_minSingularValue_add {d m : ℕ} (hm : 1 ≤ m)
       ⟪(u : EuclideanSpace ℝ (Fin d)), G.toEuclideanLin (v : EuclideanSpace ℝ (Fin m))⟫)
     (Finset.mem_univ (⟨v₁, hv₁⟩ : ↥V))).trans ((Finset.sup'_le Finset.univ_nonempty _ fun u _ ↦
       (real_inner_le_norm _ _).trans_eq (by
-        rw [mem_sphere_zero_iff_norm.mp (hU_sub u.2), one_mul])).trans hGv₁)
+        rw [mem_sphere_zero_iff_norm.mp (hU_sub u.property), one_mul])).trans hGv₁)
 
 private lemma finset_sup'_add_const {α : Type*} (s : Finset α) (hs : s.Nonempty)
     (f : α → ℝ) (c : ℝ) : s.sup' hs (fun x ↦ f x + c) = s.sup' hs f + c := by
@@ -269,37 +274,38 @@ private lemma integrable_and_integral_norm_toLp_comp {Ω : Type*} [MeasurableSpa
 
 private lemma gordon_net_ab_props {d m : ℕ}
     {U : Finset (EuclideanSpace ℝ (Fin d))} {V : Finset (EuclideanSpace ℝ (Fin m))}
-    (hU : ∀ u : ↥U, ‖u.1‖ = 1) (hV : ∀ v : ↥V, ‖v.1‖ = 1) :
+    (hU : ∀ u : ↥U, ‖u.val‖ = 1) (hV : ∀ v : ↥V, ‖v.val‖ = 1) :
     let A : ↥U → ↥V → (Fin d × Fin m) ⊕ Unit → ℝ :=
-      fun u v ↦ Sum.elim (fun p ↦ u.1.ofLp p.1 * v.1.ofLp p.2) (fun _ ↦ 1)
+      fun u v ↦ Sum.elim (fun p ↦ u.val.ofLp p.1 * v.val.ofLp p.2) (fun _ ↦ 1)
     let B : ↥U → ↥V → Fin d ⊕ Fin m → ℝ :=
-      fun u v ↦ Sum.elim (fun i ↦ u.1.ofLp i) (fun j ↦ v.1.ofLp j)
+      fun u v ↦ Sum.elim (fun i ↦ u.val.ofLp i) (fun j ↦ v.val.ofLp j)
     (∀ u v, ∑ a, A u v a ^ 2 = ∑ b, B u v b ^ 2) ∧
       (∀ u v u' v', ∑ a, (A u v a - A u' v' a) ^ 2 ≤ ∑ b, (B u v b - B u' v' b) ^ 2) ∧
       (∀ u u' v, ∑ a, (A u v a - A u' v a) ^ 2 = ∑ b, (B u v b - B u' v b) ^ 2) := by
   intro A B
-  have hu_sq (u : ↥U) : ∑ i : Fin d, u.1.ofLp i ^ 2 = 1 := by
-    simpa [EuclideanSpace.real_norm_sq_eq, hU u] using (EuclideanSpace.real_norm_sq_eq u.1).symm
-  have hv_sq (v : ↥V) : ∑ j : Fin m, v.1.ofLp j ^ 2 = 1 := by
-    simpa [EuclideanSpace.real_norm_sq_eq, hV v] using (EuclideanSpace.real_norm_sq_eq v.1).symm
-  have hu_in (u u' : ↥U) : ∑ i : Fin d, u.1.ofLp i * u'.1.ofLp i = ⟪u.1, u'.1⟫ := by
+  have hu_sq (u : ↥U) : ∑ i : Fin d, u.val.ofLp i ^ 2 = 1 := by
+    simpa [EuclideanSpace.real_norm_sq_eq, hU u] using (EuclideanSpace.real_norm_sq_eq u.val).symm
+  have hv_sq (v : ↥V) : ∑ j : Fin m, v.val.ofLp j ^ 2 = 1 := by
+    simpa [EuclideanSpace.real_norm_sq_eq, hV v] using (EuclideanSpace.real_norm_sq_eq v.val).symm
+  have hu_in (u u' : ↥U) : ∑ i : Fin d, u.val.ofLp i * u'.val.ofLp i = ⟪u.val, u'.val⟫ := by
     rw [PiLp.inner_apply]
     exact Finset.sum_congr rfl fun i _ ↦ by simp [RCLike.inner_apply, conj_trivial, mul_comm]
-  have hv_in (v v' : ↥V) : ∑ j : Fin m, v.1.ofLp j * v'.1.ofLp j = ⟪v.1, v'.1⟫ := by
+  have hv_in (v v' : ↥V) : ∑ j : Fin m, v.val.ofLp j * v'.val.ofLp j = ⟪v.val, v'.val⟫ := by
     rw [PiLp.inner_apply]
     exact Finset.sum_congr rfl fun j _ ↦ by simp [RCLike.inner_apply, conj_trivial, mul_comm]
   have hsumA (u : ↥U) (v : ↥V) (u' : ↥U) (v' : ↥V) :
-      ∑ a, (A u v a - A u' v' a) ^ 2 = 2 - 2 * ⟪u.1, u'.1⟫ * ⟪v.1, v'.1⟫ := by
+      ∑ a, (A u v a - A u' v' a) ^ 2 = 2 - 2 * ⟪u.val, u'.val⟫ * ⟪v.val, v'.val⟫ := by
     rw [Fintype.sum_sum_type, Fintype.sum_prod_type]
     simp only [A, Sum.elim_inl, Sum.elim_inr, Finset.univ_unique, Finset.sum_singleton, sub_self,
       ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, add_zero]
-    simp_rw [show ∀ i j, (u.1.ofLp i * v.1.ofLp j - u'.1.ofLp i * v'.1.ofLp j) ^ 2 =
-        u.1.ofLp i ^ 2 * v.1.ofLp j ^ 2 + u'.1.ofLp i ^ 2 * v'.1.ofLp j ^ 2 -
-          2 * ((u.1.ofLp i * u'.1.ofLp i) * (v.1.ofLp j * v'.1.ofLp j)) from fun _ _ ↦ by ring,
+    simp_rw [show ∀ i j, (u.val.ofLp i * v.val.ofLp j - u'.val.ofLp i * v'.val.ofLp j) ^ 2 =
+        u.val.ofLp i ^ 2 * v.val.ofLp j ^ 2 + u'.val.ofLp i ^ 2 * v'.val.ofLp j ^ 2 -
+          2 * ((u.val.ofLp i * u'.val.ofLp i) *
+              (v.val.ofLp j * v'.val.ofLp j)) from fun _ _ ↦ by ring,
       Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.sum_mul,
       hu_sq, hv_sq, hu_in, hv_in]; ring
   have hsumB (u : ↥U) (v : ↥V) (u' : ↥U) (v' : ↥V) :
-      ∑ b, (B u v b - B u' v' b) ^ 2 = 4 - 2 * ⟪u.1, u'.1⟫ - 2 * ⟪v.1, v'.1⟫ := by
+      ∑ b, (B u v b - B u' v' b) ^ 2 = 4 - 2 * ⟪u.val, u'.val⟫ - 2 * ⟪v.val, v'.val⟫ := by
     rw [Fintype.sum_sum_type]; simp only [B, Sum.elim_inl, Sum.elim_inr]
     simp_rw [sub_sq, Finset.sum_add_distrib, Finset.sum_sub_distrib, mul_assoc, ← Finset.mul_sum,
       hu_sq, hv_sq, hu_in, hv_in]; ring
@@ -308,8 +314,8 @@ private lemma gordon_net_ab_props {d m : ℕ}
     simp only [A, B, Sum.elim_inl, Sum.elim_inr, Finset.univ_unique, Finset.sum_singleton, one_pow]
     simp_rw [mul_pow, ← Finset.mul_sum, ← Finset.sum_mul, hu_sq u, hv_sq v]; norm_num
   · rw [hsumA, hsumB]
-    nlinarith [(real_inner_le_norm u.1 u'.1).trans_eq (by rw [hU u, hU u', mul_one]),
-      (real_inner_le_norm v.1 v'.1).trans_eq (by rw [hV v, hV v', mul_one])]
+    nlinarith [(real_inner_le_norm u.val u'.val).trans_eq (by rw [hU u, hU u', mul_one]),
+      (real_inner_le_norm v.val v'.val).trans_eq (by rw [hV v, hV v', mul_one])]
   · rw [hsumA, hsumB, real_inner_self_eq_norm_sq, hV v]; ring
 
 private lemma integrable_abs_linear_pi_gaussianReal {ι : Type*} [Fintype ι] (c : ι → ℝ) :
@@ -367,12 +373,12 @@ theorem integral_minSingularValue_stdGaussianMatrix_ge {d m : ℕ} (hm : 1 ≤ m
     obtain ⟨V, hV_sub, hV_cov, hV_ne⟩ := exists_nonempty_finset_isCover_sphere hm0 hη
     have : Nonempty ↥U := hU_ne.coe_sort; have : Nonempty ↥V := hV_ne.coe_sort
     obtain ⟨hdiag, hcomp, heq⟩ := gordon_net_ab_props
-      (fun u : ↥U ↦ mem_sphere_zero_iff_norm.mp (hU_sub u.2))
-      (fun v : ↥V ↦ mem_sphere_zero_iff_norm.mp (hV_sub v.2))
+      (fun u : ↥U ↦ mem_sphere_zero_iff_norm.mp (hU_sub u.property))
+      (fun v : ↥V ↦ mem_sphere_zero_iff_norm.mp (hV_sub v.property))
     let A : ↥U → ↥V → (Fin d × Fin m) ⊕ Unit → ℝ :=
-      fun u v ↦ Sum.elim (fun p ↦ u.1.ofLp p.1 * v.1.ofLp p.2) (fun _ ↦ 1)
+      fun u v ↦ Sum.elim (fun p ↦ u.val.ofLp p.1 * v.val.ofLp p.2) (fun _ ↦ 1)
     let B : ↥U → ↥V → Fin d ⊕ Fin m → ℝ :=
-      fun u v ↦ Sum.elim (fun i ↦ u.1.ofLp i) (fun j ↦ v.1.ofLp j)
+      fun u v ↦ Sum.elim (fun i ↦ u.val.ofLp i) (fun j ↦ v.val.ofLp j)
     have hGord := integral_inf'_sup'_ge_of_gordon_pi_gaussianReal
       (fun v u ↦ A u v) (fun v u ↦ B u v) (fun v u ↦ hdiag u v)
       (fun v u₁ u₂ ↦ (heq u₁ u₂ v).ge) (fun v₁ v₂ u₁ u₂ _ ↦ hcomp u₁ v₁ u₂ v₂)
@@ -386,28 +392,28 @@ theorem integral_minSingularValue_stdGaussianMatrix_ge {d m : ℕ} (hm : 1 ≤ m
     have hcont : Continuous (netMinMax U V) := by
       refine Continuous.finset_inf'_apply Finset.univ_nonempty fun v _ ↦
         Continuous.finset_sup'_apply Finset.univ_nonempty fun u _ ↦ continuous_const.inner ?_
-      rw [show (fun G : Matrix (Fin d) (Fin m) ℝ ↦ G.toEuclideanLin v.1) =
-          fun G ↦ WithLp.toLp 2 (fun i : Fin d ↦ ∑ j : Fin m, G i j * v.1.ofLp j) from
+      rw [show (fun G : Matrix (Fin d) (Fin m) ℝ ↦ G.toEuclideanLin v.val) =
+          fun G ↦ WithLp.toLp 2 (fun i : Fin d ↦ ∑ j : Fin m, G i j * v.val.ofLp j) from
           funext fun G ↦ by ext i; simp [Matrix.toLpLin_apply, Matrix.mulVec, dotProduct]]
       exact (PiLp.continuous_toLp 2 _).comp (continuous_pi fun _ ↦ by fun_prop)
     have hint : Integrable (netMinMax U V) (stdGaussianMatrix d m) :=
       (integrable_opNorm_stdGaussianMatrix d m).mono' hcont.aestronglyMeasurable
         (ae_of_all _ fun G ↦ by
           obtain ⟨v₁, _, hv₁⟩ := Finset.exists_mem_eq_inf' Finset.univ_nonempty
-            (fun v : ↥V ↦ Finset.univ.sup' Finset.univ_nonempty fun u : ↥U ↦ ⟪u.1,
-              G.toEuclideanLin v.1⟫)
+            (fun v : ↥V ↦ Finset.univ.sup' Finset.univ_nonempty fun u : ↥U ↦ ⟪u.val,
+              G.toEuclideanLin v.val⟫)
           obtain ⟨u₁, _, hu₁⟩ := Finset.exists_mem_eq_sup' Finset.univ_nonempty
-            (fun u : ↥U ↦ ⟪u.1, G.toEuclideanLin v₁.1⟫)
-          rw [Real.norm_eq_abs, show netMinMax U V G = ⟪u₁.1, G.toEuclideanLin v₁.1⟫ from
+            (fun u : ↥U ↦ ⟪u.val, G.toEuclideanLin v₁.val⟫)
+          rw [Real.norm_eq_abs, show netMinMax U V G = ⟪u₁.val, G.toEuclideanLin v₁.val⟫ from
             hv₁.trans hu₁]
-          calc |⟪u₁.1, G.toEuclideanLin v₁.1⟫| ≤ ‖u₁.1‖ * ‖G.toEuclideanLin v₁.1‖ :=
+          calc |⟪u₁.val, G.toEuclideanLin v₁.val⟫| ≤ ‖u₁.val‖ * ‖G.toEuclideanLin v₁.val‖ :=
                 abs_real_inner_le_norm _ _
-            _ = ‖G.toEuclideanLin.toContinuousLinearMap v₁.1‖ := by
-                rw [mem_sphere_zero_iff_norm.mp (hU_sub u₁.2), one_mul]; rfl
-            _ ≤ ‖G.toEuclideanLin.toContinuousLinearMap‖ * ‖v₁.1‖ :=
-                G.toEuclideanLin.toContinuousLinearMap.le_opNorm v₁.1
+            _ = ‖G.toEuclideanLin.toContinuousLinearMap v₁.val‖ := by
+                rw [mem_sphere_zero_iff_norm.mp (hU_sub u₁.property), one_mul]; rfl
+            _ ≤ ‖G.toEuclideanLin.toContinuousLinearMap‖ * ‖v₁.val‖ :=
+                G.toEuclideanLin.toContinuousLinearMap.le_opNorm v₁.val
             _ = ‖G.toEuclideanLin.toContinuousLinearMap‖ := by
-                rw [mem_sphere_zero_iff_norm.mp (hV_sub v₁.2), mul_one])
+                rw [mem_sphere_zero_iff_norm.mp (hV_sub v₁.property), mul_one])
     have hfNet_le : ∫ G, netMinMax U V G ∂(stdGaussianMatrix d m) ≤
         (∫ G, G.minSingularValue ∂(stdGaussianMatrix d m)) +
           (η : ℝ) * (∫ G, ‖G.toEuclideanLin.toContinuousLinearMap‖ ∂(stdGaussianMatrix d m)) := by
@@ -421,7 +427,7 @@ theorem integral_minSingularValue_stdGaussianMatrix_ge {d m : ℕ} (hm : 1 ≤ m
           Finset.univ.sup' Finset.univ_nonempty fun u : ↥U ↦ ∑ a, A u v a * z a) =
           netMinMax U V (gMat z) + gUnit z := by
       have hterm (u : ↥U) (v : ↥V) : ∑ a, A u v a * z a =
-          ⟪u.1, (gMat z).toEuclideanLin v.1⟫ + gUnit z := by
+          ⟪u.val, (gMat z).toEuclideanLin v.val⟫ + gUnit z := by
         rw [Fintype.sum_sum_type, PiLp.inner_apply, Fintype.sum_prod_type]
         simp only [A, gUnit, Sum.elim_inl, Sum.elim_inr, Finset.univ_unique,
           Finset.sum_singleton, one_mul, Matrix.toLpLin_apply, Matrix.mulVec, dotProduct,
@@ -461,17 +467,17 @@ theorem integral_minSingularValue_stdGaussianMatrix_ge {d m : ℕ} (hm : 1 ≤ m
       refine integral_mono ((hL_int.const_mul _).sub hR_int)
         (integrable_inf_sup_linear_pi_gaussianReal B) fun z ↦ ?_
       have hterm (u : ↥U) (v : ↥V) : ∑ b, B u v b * z b =
-          ⟪u.1, WithLp.toLp 2 (hLeft z)⟫ + ⟪v.1, WithLp.toLp 2 (hRight z)⟫ := by
+          ⟪u.val, WithLp.toLp 2 (hLeft z)⟫ + ⟪v.val, WithLp.toLp 2 (hRight z)⟫ := by
         rw [Fintype.sum_sum_type, PiLp.inner_apply, PiLp.inner_apply]; exact congrArg₂ (· + ·)
           (Finset.sum_congr rfl fun i _ ↦ by
             simp [B, hLeft, RCLike.inner_apply, conj_trivial, mul_comm])
           (Finset.sum_congr rfl fun j _ ↦ by
             simp [B, hRight, RCLike.inner_apply, conj_trivial, mul_comm])
       have hinf_ge : -‖(WithLp.toLp 2 (hRight z) : EuclideanSpace ℝ (Fin m))‖ ≤
-          Finset.univ.inf' Finset.univ_nonempty fun v : ↥V ↦ ⟪v.1, WithLp.toLp 2 (hRight z)⟫ :=
+          Finset.univ.inf' Finset.univ_nonempty fun v : ↥V ↦ ⟪v.val, WithLp.toLp 2 (hRight z)⟫ :=
         Finset.le_inf' Finset.univ_nonempty _ fun v _ ↦ by
-          have h1 := (abs_le.mp (abs_real_inner_le_norm v.1 (WithLp.toLp 2 (hRight z)))).1
-          rwa [mem_sphere_zero_iff_norm.mp (hV_sub v.2), one_mul] at h1
+          have h1 := (abs_le.mp (abs_real_inner_le_norm v.val (WithLp.toLp 2 (hRight z)))).1
+          rwa [mem_sphere_zero_iff_norm.mp (hV_sub v.property), one_mul] at h1
       have hsup_ge := one_sub_mul_norm_le_sup'_inner hU_cov (WithLp.toLp 2 (hLeft z))
       simp_rw [hterm, finset_sup'_add_const, add_comm (Finset.univ.sup' _ _), finset_inf'_add_const]
       linarith
@@ -761,7 +767,7 @@ theorem measureReal_minSingularValue_scaledGaussianMatrix_lt_le {d m : ℕ} (hm 
   have hs_pos : 0 < Real.sqrt m := Real.sqrt_pos.mpr (Nat.cast_pos.mpr (by omega))
   have h1 := measureReal_scaled_mem_iff (continuous_minSingularValue d m) (fun {σ} hσ G ↦ by
       rw [Matrix.minSingularValue_def, map_smul Matrix.toEuclideanLin σ G,
-        LinearMap.singularValues_smul, Finsupp.smul_apply, smul_eq_mul, Real.norm_of_nonneg hσ,
+        LinearMap.singularValues_smul, smul_apply, smul_eq_mul, Real.norm_of_nonneg hσ,
         Matrix.minSingularValue_def])
     (measurableSet_Iio (a := Real.sqrt ((d : ℝ) / m) - (1 + t)))
   have hpm : Real.sqrt m * (Real.sqrt ((d : ℝ) / m) - (1 + t)) =

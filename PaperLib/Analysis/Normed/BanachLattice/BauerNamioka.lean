@@ -6,8 +6,11 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Analysis.Normed.BanachLattice.OrderedDual
+public import Mathlib.Geometry.Convex.Cone.Basic
+public import Mathlib.Geometry.Convex.Cone.Pointed
 
 import Mathlib.Algebra.Order.Monoid.Prod
+import Mathlib.Analysis.Convex.Cone.Extension
 
 /-!
 # The Bauer–Namioka Continuous Positive Linear Extension Theorem
@@ -61,6 +64,8 @@ settings, together with concrete two-dimensional examples on `ℝ × ℝ`:
   Berlin, Ch. II, doi:10.1007/978-3-642-61715-7, ISBN 3-540-13627-4, MR910295.
 * [W. Rudin, *Functional analysis*][rudin1991] (1991), 2nd ed., McGraw-Hill, Ch. 3,
   ISBN 0-07-054236-8, Zbl 0867.46001.
+* Isaac Pesenson, *Exact positive cubature formulas via generalized sampling on combinatorial
+  graphs*, arXiv:2307.14610 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 

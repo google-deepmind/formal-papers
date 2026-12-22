@@ -60,6 +60,11 @@ classification of Boolean sublocales.
 - `Sublocale.booleanization_lt_top_fin_three`, `Sublocale.isBoolean_closedSublocale_one_fin_three`,
   `Sublocale.not_isDense_closedSublocale_one_fin_three`, `Sublocale.isDense_top_fin_three`,
   `Sublocale.not_isBoolean_top_fin_three`: concrete nontrivial witnesses on `Fin 3`.
+
+## References
+
+* Partha Pratim Ghosh, *Internal Neighbourhood Structures III: Finite Sum of Subobjects*,
+  arXiv:2012.03125 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -554,33 +559,33 @@ theorem isCompl_closedSublocale_openSublocale (a : L) :
 /-- Explicit order isomorphism between the open sublocale `openSublocale a` and the principal
 downset `Set.Iic a`, sending `s ↦ ⟨s.1 ⊓ a, inf_le_right⟩` with inverse `y ↦ ⟨a ⇨ y.1, _⟩`. -/
 def openSublocaleOrderIsoIic (a : L) : openSublocale a ≃o Set.Iic a where
-  toFun s := ⟨s.1 ⊓ a, inf_le_right⟩
-  invFun y := ⟨a ⇨ y.1, mem_openSublocale_iff.mpr (by rw [himp_himp, inf_idem])⟩
+  toFun s := ⟨s.val ⊓ a, inf_le_right⟩
+  invFun y := ⟨a ⇨ y.val, mem_openSublocale_iff.mpr (by rw [himp_himp, inf_idem])⟩
   left_inv s := by
     ext
     dsimp only
-    rw [himp_inf_distrib, mem_openSublocale_iff.mp s.2, himp_self, inf_top_eq]
+    rw [himp_inf_distrib, mem_openSublocale_iff.mp s.property, himp_self, inf_top_eq]
   right_inv y := by
     ext
     dsimp only
-    rw [himp_inf_self, inf_eq_left.mpr y.2]
+    rw [himp_inf_self, inf_eq_left.mpr y.property]
   map_rel_iff' {s t} := by
     refine ⟨fun h ↦ ?_, fun h ↦ inf_le_inf_right a h⟩
-    rw [← Subtype.coe_le_coe, ← mem_openSublocale_iff.mp t.2, le_himp_iff]
+    rw [← Subtype.coe_le_coe, ← mem_openSublocale_iff.mp t.property, le_himp_iff]
     exact (Subtype.coe_le_coe.mpr h).trans inf_le_left
 
 /-- Underlying function formula for `Sublocale.openSublocaleOrderIsoIic`. -/
 lemma openSublocaleOrderIsoIic_def (a : L) :
-    ⇑(openSublocaleOrderIsoIic a) = fun s ↦ ⟨s.1 ⊓ a, inf_le_right⟩ := rfl
+    ⇑(openSublocaleOrderIsoIic a) = fun s ↦ ⟨s.val ⊓ a, inf_le_right⟩ := rfl
 
 @[simp, grind =]
 lemma openSublocaleOrderIsoIic_apply (a : L) (s : openSublocale a) :
-    openSublocaleOrderIsoIic a s = ⟨s.1 ⊓ a, inf_le_right⟩ := rfl
+    openSublocaleOrderIsoIic a s = ⟨s.val ⊓ a, inf_le_right⟩ := rfl
 
 @[simp, grind =]
 lemma openSublocaleOrderIsoIic_symm_apply (a : L) (y : Set.Iic a) :
     (openSublocaleOrderIsoIic a).symm y =
-      ⟨a ⇨ y.1, mem_openSublocale_iff.mpr (by rw [himp_himp, inf_idem])⟩ := rfl
+      ⟨a ⇨ y.val, mem_openSublocale_iff.mpr (by rw [himp_himp, inf_idem])⟩ := rfl
 
 /-- A sublocale `S : Sublocale L` is dense if `(⊥ : L) ∈ S`. -/
 def IsDense (S : Sublocale L) : Prop := (⊥ : L) ∈ S
@@ -646,7 +651,7 @@ theorem coe_bot_carrier (S : Sublocale L) : ((⊥ : S) : L) = S.toNucleus ⊥ :=
 /-- For any sublocale `S : Sublocale L`, `S.toNucleus ⊥` equals `sInf (S : Set L)`. -/
 theorem toNucleus_bot_eq_sInf (S : Sublocale L) : S.toNucleus ⊥ = sInf (S : Set L) := by
   rw [← coe_bot_carrier]
-  refine le_antisymm (le_sInf fun x hx ↦ ?_) (sInf_le (⊥ : S).2)
+  refine le_antisymm (le_sInf fun x hx ↦ ?_) (sInf_le (⊥ : S).property)
   exact Subtype.coe_le_coe.mpr (bot_le : (⊥ : S) ≤ ⟨x, hx⟩)
 
 /-- In any sublocale `S : Sublocale L`, the Heyting pseudocomplement of `s : S` inside `S` has
@@ -688,7 +693,7 @@ instance instCompleteBooleanAlgebraCodenseSublocale (a : L) :
     set t : codenseSublocale a := s ⊔ sᶜ
     ext
     rw [coe_compl_codenseSublocale, coe_compl_codenseSublocale]
-    exact mem_codenseSublocale_iff.mp t.2
+    exact mem_codenseSublocale_iff.mp t.property
 
 /-- The Booleanization sublocale `Sublocale.booleanization` is a complete Boolean algebra. -/
 instance instCompleteBooleanAlgebraBooleanization :
@@ -699,7 +704,7 @@ instance instCompleteBooleanAlgebraBooleanization :
     set t : booleanization (L := L) := s ⊔ sᶜ
     ext
     rw [coe_compl_booleanization, coe_compl_booleanization]
-    exact mem_booleanization_iff.mp t.2
+    exact mem_booleanization_iff.mp t.property
 
 /-- Every codense sublocale `Sublocale.codenseSublocale a` is Boolean. -/
 theorem isBoolean_codenseSublocale (a : L) : (codenseSublocale a).IsBoolean :=
@@ -714,7 +719,7 @@ theorem eq_codenseSublocale_of_isBoolean {S : Sublocale L} (hS : S.IsBoolean) :
     S = codenseSublocale (S.toNucleus ⊥) := by
   let _ : BooleanAlgebra S :=
     BooleanAlgebra.ofRegular fun s ↦ (hS s).symm ▸ Heyting.isRegular_top
-  have ha : S.toNucleus ⊥ ∈ S := coe_bot_carrier S ▸ (⊥ : S).2
+  have ha : S.toNucleus ⊥ ∈ S := coe_bot_carrier S ▸ (⊥ : S).property
   ext x
   rw [mem_codenseSublocale_iff]
   refine ⟨fun hx ↦ ?_, fun hx ↦ hx ▸ S.himp_mem ha⟩
@@ -742,8 +747,8 @@ theorem isDense_and_isBoolean_iff {S : Sublocale L} :
 Heyting-regular elements `{x : L // xᶜᶜ = x}`. -/
 def booleanizationOrderIsoRegular :
     (booleanization : Sublocale L) ≃o Heyting.Regular L where
-  toFun s := ⟨s.1, mem_booleanization_iff.mp s.2⟩
-  invFun r := ⟨r.1, mem_booleanization_iff.mpr r.2.eq⟩
+  toFun s := ⟨s.val, mem_booleanization_iff.mp s.property⟩
+  invFun r := ⟨r.val, mem_booleanization_iff.mpr r.property.eq⟩
   left_inv _ := Subtype.ext rfl
   right_inv _ := Heyting.Regular.coe_injective rfl
   map_rel_iff' := Iff.rfl
@@ -751,16 +756,16 @@ def booleanizationOrderIsoRegular :
 /-- Underlying function formula for `Sublocale.booleanizationOrderIsoRegular`. -/
 lemma booleanizationOrderIsoRegular_def :
     ⇑(booleanizationOrderIsoRegular (L := L)) =
-      fun s ↦ ⟨s.1, mem_booleanization_iff.mp s.2⟩ := rfl
+      fun s ↦ ⟨s.val, mem_booleanization_iff.mp s.property⟩ := rfl
 
 @[simp, grind =]
 lemma booleanizationOrderIsoRegular_apply (s : (booleanization : Sublocale L)) :
-    ((booleanizationOrderIsoRegular s : Heyting.Regular L) : L) = s.1 := rfl
+    ((booleanizationOrderIsoRegular s : Heyting.Regular L) : L) = s.val := rfl
 
 @[simp, grind =]
 lemma booleanizationOrderIsoRegular_symm_apply (r : Heyting.Regular L) :
     (booleanizationOrderIsoRegular.symm r : (booleanization : Sublocale L)) =
-      ⟨(r : L), mem_booleanization_iff.mpr r.2.eq⟩ := rfl
+      ⟨(r : L), mem_booleanization_iff.mpr r.property.eq⟩ := rfl
 
 end Frame
 

@@ -5,7 +5,9 @@ public import Mathlib.MeasureTheory.Measure.Decomposition.Lebesgue
 public import TauCeti.Analysis.InnerProductSpace.BorelCalculus.Basic
 public import TauCeti.Analysis.InnerProductSpace.HilbertSum
 public import TauCeti.Analysis.InnerProductSpace.InvariantSubspace
-public import TauCeti.MeasureTheory.Function.Lp.Multiplication
+public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
+public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Commutant
+public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Eigenspace
 
 import Mathlib.Analysis.Normed.Operator.Extend
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
@@ -49,6 +51,11 @@ For bounded normal operators on complex Hilbert spaces, this module develops:
   `isReducing_borelCyclicSubspace_borelCalculus`, `isReducing_borelCyclicSubspace`,
   `borelCyclicEquiv`, `borelCyclicEquiv_intertwine`, `rnDerivL2Equiv`, `coeFn_rnDerivL2Equiv`,
   `rnDerivL2Equiv_spectralMul`, `isUnitarilyEquiv_spectralMul_restrict_rnDeriv_pos`.
+
+## References
+
+* Mukund Madhav Mishra, Rachna Aggarwal, *Group of isometries of the Hilbert ball equipped with
+  the Caratheodory metric*, arXiv:2108.05703 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -59,7 +66,7 @@ open MeasureTheory Filter Set Topology TopologicalSpace
 open scoped ENNReal NNReal InnerProductSpace lp
 
 /-! ### Unitary equivalence of bounded operators and `lp` isometric congruence
-(`\label{def:normal-mult-unitary-equiv}`, `\label{prop:normal-mult-unitary-props}`) -/
+-/
 
 namespace LinearIsometryEquiv
 
@@ -266,7 +273,7 @@ end UnitaryEquivHilbert
 end ContinuousLinearMap
 
 /-! ### Coordinate multiplication operators on bounded planar sets and spectra
-(`\label{def:normal-mult-coord-op}`, `\label{prop:normal-mult-coord-props}`) -/
+-/
 
 namespace MeasureTheory
 
@@ -277,9 +284,9 @@ section SpectralMulCLM
 theorem memLp_subtype_coe_top {S : Set ℂ} (hS : Bornology.IsBounded S) (ν : Measure S) :
     MemLp (fun z : S ↦ (z : ℂ)) ∞ ν := by
   obtain ⟨C, hSC⟩ := hS.subset_closedBall (0 : ℂ)
-  refine memLp_top_of_bound measurable_subtype_coe.aestronglyMeasurable (max C 0)
+  refine memLp_top_of_bound measurable_subtypeVal.aestronglyMeasurable (max C 0)
     (Eventually.of_forall fun z ↦ ?_)
-  exact (by simpa [dist_zero_right] using hSC z.2 : ‖(z : ℂ)‖ ≤ C).trans (le_max_left _ _)
+  exact (by simpa [dist_zero_right] using hSC z.property : ‖(z : ℂ)‖ ≤ C).trans (le_max_left _ _)
 
 /-- Coordinate multiplication operator `f ↦ (z ↦ z * f z)` on `Lp ℂ 2 ν` for a bounded subset
 `S : Set ℂ` and a Borel measure `ν : Measure S`. -/
@@ -306,7 +313,7 @@ theorem coeFn_spectralMulCLM {S : Set ℂ} (hS : Bornology.IsBounded S) (ν : Me
 theorem norm_spectralMulCLM_le_of_bound {S : Set ℂ} (hS : Bornology.IsBounded S) (ν : Measure S)
     {C : ℝ} (hC : 0 ≤ C) (hSC : ∀ z : S, ‖(z : ℂ)‖ ≤ C) :
     ‖spectralMulCLM hS ν‖ ≤ C := by
-  refine (Lp.norm_multiplicationOperator_le _).trans (Lp.norm_top_le_of_ae_bound hC ?_)
+  refine (Lp.norm_multiplicationOperator_le _).trans (Lp.norm_le_of_ae_bound_top hC ?_)
   filter_upwards [MemLp.coeFn_toLp (memLp_subtype_coe_top hS ν)] with z hz
   rw [hz]
   exact hSC z
@@ -378,7 +385,7 @@ theorem norm_restrictSpectralMulCLM_le_of_bound {S : Set ℂ} (hS : Bornology.Is
   have hcl : closure S ⊆ Metric.closedBall (0 : ℂ) C :=
     closure_minimal (fun z hz ↦ by simpa [dist_zero_right] using hSC z hz)
       Metric.isClosed_closedBall
-  refine (Lp.norm_multiplicationOperator_le _).trans (Lp.norm_top_le_of_ae_bound hC ?_)
+  refine (Lp.norm_multiplicationOperator_le _).trans (Lp.norm_le_of_ae_bound_top hC ?_)
   filter_upwards [MemLp.coeFn_toLp (memLp_closure_indicator_id_top hS (ν.restrict S))] with z hz
   rw [hz]
   by_cases hzc : z ∈ closure S
@@ -451,25 +458,25 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteS
 private lemma norm_coe_le_norm_of_mem_spectrum (N : H →L[ℂ] H) (z : spectrum ℂ N) :
     ‖(z : ℂ)‖ ≤ ‖N‖ := by
   by_cases hH : Nontrivial H
-  · exact spectrum.norm_le_norm_of_mem z.2
+  · exact spectrum.norm_le_norm_of_mem z.property
   · have : Subsingleton H := not_nontrivial_iff_subsingleton.1 hH
-    exact False.elim (by simpa [spectrum.of_subsingleton] using z.2)
+    exact False.elim (by simpa [spectrum.of_subsingleton] using z.property)
 
 /-- Coordinate multiplication operator `N_ν` on `Lp ℂ 2 ν` associated with `N : H →L[ℂ] H` and a
 Borel measure `ν` on `spectrum ℂ N`, acting `ν`-almost everywhere by `(N_ν f)(z) = z * f(z)`. -/
 def spectralMul (N : H →L[ℂ] H) (ν : Measure (spectrum ℂ N)) :
     Lp ℂ 2 ν →L[ℂ] Lp ℂ 2 ν :=
-  MeasureTheory.spectralMulCLM (spectrum.isBounded N) ν
+  MeasureTheory.spectralMulCLM (spectrum.isBounded ℂ N) ν
 
 /-- Definitional equality for `ContinuousLinearMap.spectralMul`. -/
 theorem spectralMul_def (N : H →L[ℂ] H) (ν : Measure (spectrum ℂ N)) :
-    N.spectralMul ν = MeasureTheory.spectralMulCLM (spectrum.isBounded N) ν :=
+    N.spectralMul ν = MeasureTheory.spectralMulCLM (spectrum.isBounded ℂ N) ν :=
   (rfl)
 
 /-- `N.spectralMul ν` acts `ν`-almost everywhere by `(z ↦ (z : ℂ) * f z)`. -/
 theorem coeFn_spectralMul (N : H →L[ℂ] H) (ν : Measure (spectrum ℂ N)) (f : Lp ℂ 2 ν) :
     (N.spectralMul ν f : spectrum ℂ N → ℂ) =ᵐ[ν] fun z : spectrum ℂ N ↦ (z : ℂ) * f z :=
-  MeasureTheory.coeFn_spectralMulCLM (spectrum.isBounded N) ν f
+  MeasureTheory.coeFn_spectralMulCLM (spectrum.isBounded ℂ N) ν f
 
 /-- Characterization of `N.spectralMul ν f = g` by `ν`-almost-everywhere equality. -/
 theorem spectralMul_eq_iff (N : H →L[ℂ] H) (ν : Measure (spectrum ℂ N))
@@ -481,7 +488,7 @@ theorem spectralMul_eq_iff (N : H →L[ℂ] H) (ν : Measure (spectrum ℂ N))
 /-- The operator norm of `N.spectralMul ν` is bounded above by `‖N‖`. -/
 theorem norm_spectralMul_le (N : H →L[ℂ] H) (ν : Measure (spectrum ℂ N)) :
     ‖N.spectralMul ν‖ ≤ ‖N‖ :=
-  MeasureTheory.norm_spectralMulCLM_le_of_bound (spectrum.isBounded N) ν (norm_nonneg N)
+  MeasureTheory.norm_spectralMulCLM_le_of_bound (spectrum.isBounded ℂ N) ν (norm_nonneg N)
     (norm_coe_le_norm_of_mem_spectrum N)
 
 /-- Applying `N.spectralMul ν` scales `L²` norms by at most `‖N‖`. -/
@@ -495,7 +502,7 @@ theorem coeFn_adjoint_spectralMul (N : H →L[ℂ] H) (ν : Measure (spectrum �
     (f : Lp ℂ 2 ν) :
     (ContinuousLinearMap.adjoint (N.spectralMul ν) f : spectrum ℂ N → ℂ) =ᵐ[ν]
       fun z : spectrum ℂ N ↦ (starRingEnd ℂ (z : ℂ)) * f z :=
-  MeasureTheory.coeFn_adjoint_spectralMulCLM (spectrum.isBounded N) ν f
+  MeasureTheory.coeFn_adjoint_spectralMulCLM (spectrum.isBounded ℂ N) ν f
 
 /-- `star (N.spectralMul ν)` acts `ν`-almost everywhere by multiplication with
 `starRingEnd ℂ (z : ℂ)`. -/
@@ -514,8 +521,8 @@ instance isStarNormal_spectralMul (N : H →L[ℂ] H) (ν : Measure (spectrum �
 
 end SpectralMul
 
-/-! ### Scalar-valued spectral measures (`\label{def:normal-mult-scalar-spectral}`,
-`\label{thm:normal-mult-scalar-spectral-exists}`) -/
+/-! ### Scalar-valued spectral measures (
+ ) -/
 
 section ScalarSpectralMeasure
 
@@ -618,7 +625,7 @@ theorem exists_isScalarSpectralMeasure [SeparableSpace H] :
         rw [ENNReal.ofReal_pow (by positivity), ENNReal.ofReal_inv_of_pos zero_lt_two,
           ENNReal.ofReal_ofNat]
       calc
-        ‖v k‖ₑ ^ 2 ≤ ((2⁻¹ : ℝ≥0∞) ^ (k + 1)) ^ 2 := pow_le_pow_left' h1 2
+        ‖v k‖ₑ ^ 2 ≤ ((2⁻¹ : ℝ≥0∞) ^ (k + 1)) ^ 2 := pow_le_pow_left h1 2
         _ = ((2⁻¹ : ℝ≥0∞) ^ (k + 1)) * ((2⁻¹ : ℝ≥0∞) ^ (k + 1)) := sq _
         _ ≤ ((2⁻¹ : ℝ≥0∞) ^ (k + 1)) * 1 := by
           gcongr
@@ -644,7 +651,7 @@ theorem exists_isScalarSpectralMeasure [SeparableSpace H] :
 end ScalarSpectralMeasure
 
 /-! ### Star-cyclic Borel subspaces and unitary model on `Lp ℂ 2 (N.diagMeasure ξ)`
-(`\label{def:normal-mult-cyclic-subspace}`, `\label{thm:normal-mult-cyclic-model}`) -/
+-/
 
 section BorelCyclicSubspace
 
@@ -745,27 +752,21 @@ theorem borelCalculus_mem_orthogonal_borelCyclicSubspace
 /-- `N.borelCyclicSubspace ξ` is invariant under `N`. -/
 theorem apply_mem_borelCyclicSubspace (ξ : H) {y : H} (hy : y ∈ N.borelCyclicSubspace ξ) :
     N y ∈ N.borelCyclicSubspace ξ := by
-  have h := N.borelCalculus_mem_borelCyclicSubspace
-    (TauCeti.BoundedBorelFunction.ofContinuousMap
-      ((ContinuousMap.id ℂ).restrict (spectrum ℂ N))) ξ hy
-  rwa [N.borelCalculus_restrict_id] at h
+  have h := N.borelCalculus_mem_borelCyclicSubspace N.spectrumId ξ hy
+  rwa [N.borelCalculus_spectrumId] at h
 
 /-- `N.borelCyclicSubspace ξ` is invariant under `star N`. -/
 theorem star_apply_mem_borelCyclicSubspace (ξ : H) {y : H} (hy : y ∈ N.borelCyclicSubspace ξ) :
     (star N) y ∈ N.borelCyclicSubspace ξ := by
-  have h := N.borelCalculus_mem_borelCyclicSubspace
-    (star (TauCeti.BoundedBorelFunction.ofContinuousMap
-      ((ContinuousMap.id ℂ).restrict (spectrum ℂ N)))) ξ hy
-  rwa [map_star, N.borelCalculus_restrict_id] at h
+  have h := N.borelCalculus_mem_borelCyclicSubspace (star N.spectrumId) ξ hy
+  rwa [map_star, N.borelCalculus_spectrumId] at h
 
 /-- `N.borelCyclicSubspace ξ` reduces `N` (`N` and `star N` preserve both `N.borelCyclicSubspace ξ`
 and `(N.borelCyclicSubspace ξ)ᗮ`). -/
 theorem isReducing_borelCyclicSubspace (ξ : H) :
     (N.borelCyclicSubspace ξ).IsReducing (N : Module.End ℂ H) := by
-  have h := N.isReducing_borelCyclicSubspace_borelCalculus
-    (TauCeti.BoundedBorelFunction.ofContinuousMap
-      ((ContinuousMap.id ℂ).restrict (spectrum ℂ N))) ξ
-  rwa [N.borelCalculus_restrict_id] at h
+  have h := N.isReducing_borelCyclicSubspace_borelCalculus N.spectrumId ξ
+  rwa [N.borelCalculus_spectrumId] at h
 
 /-- `(N.borelCyclicSubspace ξ)ᗮ` is invariant under `N`. -/
 theorem apply_mem_orthogonal_borelCyclicSubspace (ξ : H) {y : H}
@@ -775,10 +776,8 @@ theorem apply_mem_orthogonal_borelCyclicSubspace (ξ : H) {y : H}
 /-- `(N.borelCyclicSubspace ξ)ᗮ` is invariant under `star N`. -/
 theorem star_apply_mem_orthogonal_borelCyclicSubspace (ξ : H) {y : H}
     (hy : y ∈ (N.borelCyclicSubspace ξ)ᗮ) : (star N) y ∈ (N.borelCyclicSubspace ξ)ᗮ := by
-  have h := N.borelCalculus_mem_orthogonal_borelCyclicSubspace
-    (star (TauCeti.BoundedBorelFunction.ofContinuousMap
-      ((ContinuousMap.id ℂ).restrict (spectrum ℂ N)))) ξ hy
-  rwa [map_star, N.borelCalculus_restrict_id] at h
+  have h := N.borelCalculus_mem_orthogonal_borelCyclicSubspace (star N.spectrumId) ξ hy
+  rwa [map_star, N.borelCalculus_spectrumId] at h
 
 /-- The restriction of a normal operator `N` to `N.borelCyclicSubspace ξ` is normal. -/
 instance isStarNormal_restrict_borelCyclicSubspace (ξ : H) :
@@ -872,24 +871,22 @@ theorem borelCyclicEquiv_intertwine (ξ : H) (u : Lp ℂ 2 (N.diagMeasure ξ)) :
       (N.borelCyclicEquiv ξ).continuous
   refine (MeasureTheory.denseRange_boundedBorelToL2 (N.diagMeasure ξ)).induction_on u
     (isClosed_eq hcont₁ hcont₂) fun f ↦ ?_
-  let ιSym : TauCeti.BoundedBorelFunction (spectrum ℂ N) :=
-    TauCeti.BoundedBorelFunction.ofContinuousMap
-      ((ContinuousMap.id ℂ).restrict (spectrum ℂ N))
   have hmul : N.spectralMul (N.diagMeasure ξ)
       (MeasureTheory.boundedBorelToL2 (N.diagMeasure ξ) f) =
-      MeasureTheory.boundedBorelToL2 (N.diagMeasure ξ) (ιSym * f) := by
+      MeasureTheory.boundedBorelToL2 (N.diagMeasure ξ) (N.spectrumId * f) := by
     rw [N.spectralMul_eq_iff]
     filter_upwards [MeasureTheory.coeFn_boundedBorelToL2 (N.diagMeasure ξ) f,
-      MeasureTheory.coeFn_boundedBorelToL2 (N.diagMeasure ξ) (ιSym * f)] with z hzf hzprod
+      MeasureTheory.coeFn_boundedBorelToL2 (N.diagMeasure ξ) (N.spectrumId * f)] with z hzf hzprod
     rw [hzf, hzprod]
-    simp [ιSym]
+    simp [N.spectrumId_apply]
   rw [hmul]
   apply Subtype.ext
-  change (N.borelCyclicEquiv ξ (MeasureTheory.boundedBorelToL2 (N.diagMeasure ξ) (ιSym * f)) : H) =
+  change (N.borelCyclicEquiv ξ (MeasureTheory.boundedBorelToL2 (N.diagMeasure ξ)
+      (N.spectrumId * f)) : H) =
     N (N.borelCyclicEquiv ξ (MeasureTheory.boundedBorelToL2 (N.diagMeasure ξ) f) : H)
-  rw [N.coe_borelCyclicEquiv_boundedBorelToL2 ξ (ιSym * f),
+  rw [N.coe_borelCyclicEquiv_boundedBorelToL2 ξ (N.spectrumId * f),
     N.coe_borelCyclicEquiv_boundedBorelToL2 ξ f,
-    map_mul, mul_apply_eq_comp, N.borelCalculus_restrict_id]
+    map_mul, mul_apply_eq_comp, N.borelCalculus_spectrumId]
 
 /-- The restriction of `N` to `N.borelCyclicSubspace ξ` is unitarily equivalent to
 `N.spectralMul (N.diagMeasure ξ)`. -/
@@ -902,7 +899,7 @@ end BorelCyclicSubspace
 
 end ContinuousLinearMap
 
-/-! ### Radon–Nikodym weighted `L²` transfer (`\label{thm:normal-mult-rn-transfer}`) -/
+/-! ### Radon–Nikodym weighted `L²` transfer -/
 
 namespace MeasureTheory
 

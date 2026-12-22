@@ -45,6 +45,11 @@ algebraic closure properties.
   under powers of `1 + X`, addition, multiplication, and centered `X`-shifts
   (`Polynomial.isGammaPositiveAt_one_add_X_pow`, `Polynomial.IsGammaPositiveAt.add`,
   `Polynomial.IsGammaPositiveAt.mul`, `Polynomial.IsGammaPositiveAt.X_mul`).
+
+## References
+
+* Krishna Menon, *Gamma-positivity for octopuses: a bijective proof*, arXiv:2608.13247 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -354,10 +359,10 @@ private noncomputable def extractGammaSeq {R : Type*} [CommRing R] (n : ℕ) (p 
     if k ≤ n / 2 then
       p.coeff k -
         ∑ j ∈ (Finset.range k).attach,
-          extractGammaSeq n p j.1 * ((n - 2 * j.1).choose (k - j.1) : R)
+          extractGammaSeq n p j.val * ((n - 2 * j.val).choose (k - j.val) : R)
     else 0
 termination_by k => k
-decreasing_by exact Finset.mem_range.mp j.2
+decreasing_by exact Finset.mem_range.mp j.property
 
 private lemma extractGammaSeq_of_le {R : Type*} [CommRing R] {n k : ℕ} (hk : k ≤ n / 2)
     (p : R[X]) :

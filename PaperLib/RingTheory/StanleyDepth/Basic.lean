@@ -6,6 +6,8 @@ public import PaperLib.RingTheory.MvPolynomial.MonomialIdeal
 public import TauCeti.Algebra.DirectSum.Internal
 public import TauCeti.LinearAlgebra.Submodule.Independent
 
+import TauCeti.RingTheory.MvPolynomial.Ideal
+
 /-!
 # Multigraded Modules, Stanley Decompositions, and Stanley Depth
 
@@ -216,11 +218,9 @@ theorem decompose_multigradedPiece_natToIntMultigrade [DecidableEq (σ →₀ �
   rw [decompose_multigradedPiece_apply]
   ext β
   rw [coeff_weightedHomogeneousComponent, weight_multigradeWeight, coeff_monomial]
-  by_cases h : α = β
+  by_cases h : β = α
   · subst h; simp
-  · have hne : natToIntMultigrade β ≠ natToIntMultigrade α :=
-      fun he ↦ h (natToIntMultigrade_injective he).symm
-    simp [h, hne]
+  · simp [h]
 
 /-- Every monomial ideal is homogeneous for `multigradedPiece K σ`. -/
 theorem IsMonomialIdeal.isHomogeneous_multigradedPiece [DecidableEq (σ →₀ ℤ)]
@@ -342,7 +342,7 @@ noncomputable def submoduleDecomposition [DecidableEq (σ →₀ ℤ)]
     DirectSum.Decomposition (submoduleMultigradedPiece ℳ U) :=
   TauCeti.DirectSum.Decomposition.restrict ℳ (submoduleMultigradedPiece ℳ U)
     (U.subtype.restrictScalars K) Subtype.val_injective (fun _ _ ↦ Iff.rfl)
-    fun a x ↦ ⟨⟨_, hU a x.2⟩, rfl⟩
+    fun a x ↦ ⟨⟨_, hU a x.property⟩, rfl⟩
 
 /-- Induced homogeneous pieces on a quotient `M ⧸ U`. -/
 noncomputable def quotientMultigradedPiece (ℳ : (σ →₀ ℤ) → Submodule K M)
@@ -438,15 +438,6 @@ instance instGradedSMulShiftMultigradedPiece [Module (MvPolynomial σ K) M]
   smul_mem a b f x hf hx := by
     rw [mem_shiftMultigradedPiece_iff, vadd_eq_add, add_sub_assoc]
     exact SetLike.GradedSMul.smul_mem hf hx
-
-/-- Induced `DirectSum.Decomposition` on the shifted grading `shiftMultigradedPiece ℳ d`. -/
-@[instance_reducible]
-noncomputable def shiftDecomposition [DecidableEq (σ →₀ ℤ)]
-    (ℳ : (σ →₀ ℤ) → Submodule K M) [DirectSum.Decomposition ℳ] (d : σ →₀ ℤ) :
-    DirectSum.Decomposition (shiftMultigradedPiece ℳ d) := by
-  have hint : DirectSum.IsInternal (shiftMultigradedPiece ℳ d) :=
-    DirectSum.IsInternal.comp_equiv (DirectSum.Decomposition.isInternal ℳ) (Equiv.subRight d)
-  exact hint.chooseDecomposition
 
 end ShiftMultigrading
 
@@ -605,8 +596,8 @@ private lemma mapDomain_restrict_subtype {Z : Finset σ} {α : σ →₀ ℕ}
     ∃ β : ↥Z →₀ ℕ, β.mapDomain (Subtype.val : ↥Z → σ) = α := by
   classical
   let β : ↥Z →₀ ℕ :=
-    { toFun := fun j ↦ α j.1
-      support := Z.attach.filter fun j ↦ α j.1 ≠ 0
+    { toFun := fun j ↦ α j.val
+      support := Z.attach.filter fun j ↦ α j.val ≠ 0
       mem_support_toFun := fun j ↦ by simp }
   refine ⟨β, ?_⟩
   ext i
@@ -699,7 +690,7 @@ theorem IsStanleyGenerator.notMem_of_smul_eq_zero [Nontrivial K] {ℳ : (σ →�
   have hX : stanleyEval K m Z (X jk) = stanleyEval K m Z 0 := by
     rw [stanleyEval_apply, rename_X, hk0, map_zero]
   have hc := congrArg (fun p : MvPolynomial ↥Z K ↦ p.coeff (Finsupp.single jk 1)) (hm.2 hX)
-  rw [X, coeff_monomial, ite_eq_left rfl, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at hc
+  rw [X, coeff_monomial, ite_eq_left rfl, AddMonoidAlgebra.coeff_zero, _root_.zero_apply] at hc
   exact one_ne_zero hc
 
 /-- Homogeneous `K`-linear projection `M →ₗ[K] M` onto multidegree `b : σ →₀ ℤ`. -/
@@ -752,7 +743,7 @@ theorem stanleyEval_injective_iff_forall_monomial_ne_zero {F : Type*} [Field F]
       rw [stanleyEval_monomial, hβmap, h0, smul_zero, map_zero]
     have hβ := hinj hev
     have hc := congrArg (fun p : MvPolynomial ↥Z F ↦ p.coeff β) hβ
-    rw [coeff_monomial, ite_eq_left rfl, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at hc
+    rw [coeff_monomial, ite_eq_left rfl, AddMonoidAlgebra.coeff_zero, _root_.zero_apply] at hc
     exact one_ne_zero hc
   · rw [← LinearMap.ker_eq_bot, eq_bot_iff]
     intro f hf
@@ -917,31 +908,13 @@ universe u v w
 theorem mem_coordVarIdeal_univ_iff_coeff_zero {K σ : Type*} [CommRing K]
     {f : MvPolynomial σ K} :
     f ∈ coordVarIdeal K (Set.univ : Set σ) ↔ f.coeff 0 = 0 := by
-  rw [mem_coordVarIdeal_iff]
-  refine ⟨fun h ↦ ?_, fun h0 γ hγ ↦ ?_⟩
-  · by_contra hc
-    obtain ⟨i, _, hi⟩ := h 0 (mem_support_iff.mpr hc)
-    simp at hi
-  · have hγ_ne : γ ≠ 0 := fun heq ↦ mem_support_iff.mp hγ (heq ▸ h0)
-    obtain ⟨i, hi⟩ := Finsupp.support_nonempty_iff.mpr hγ_ne
-    exact ⟨i, Set.mem_univ i, Finsupp.mem_support_iff.mp hi⟩
+  rw [coordVarIdeal_univ, ← ker_constantCoeff, RingHom.mem_ker, constantCoeff_eq]
 
 /-- Over a field `K`, the homogeneous maximal ideal `coordVarIdeal K Set.univ` is maximal. -/
 instance instIsMaximalCoordVarIdealUniv (K σ : Type*) [Field K] :
     (coordVarIdeal K (Set.univ : Set σ)).IsMaximal := by
-  rw [Ideal.isMaximal_iff]
-  have hc1 : (1 : MvPolynomial σ K).coeff 0 = 1 := by simp
-  refine ⟨fun h1 ↦ one_ne_zero (hc1.symm.trans (mem_coordVarIdeal_univ_iff_coeff_zero.mp h1)),
-    fun J p h𝔪J hp_not hpJ ↦ ?_⟩
-  have hc_ne : p.coeff 0 ≠ 0 := fun hc0 ↦ hp_not (mem_coordVarIdeal_univ_iff_coeff_zero.mpr hc0)
-  have hdiff : p - C (p.coeff 0) ∈ coordVarIdeal K (Set.univ : Set σ) := by
-    rw [mem_coordVarIdeal_univ_iff_coeff_zero, coeff_sub, coeff_zero_C, sub_self]
-  have hCc : (C (p.coeff 0) : MvPolynomial σ K) ∈ J := by
-    have hsub := J.sub_mem hpJ (h𝔪J hdiff)
-    rwa [sub_sub_cancel] at hsub
-  have h1 : (C (p.coeff 0)⁻¹ * C (p.coeff 0) : MvPolynomial σ K) = 1 := by
-    rw [← map_mul, inv_mul_cancel₀ hc_ne, C_1]
-  exact h1 ▸ J.mul_mem_left (C (p.coeff 0)⁻¹) hCc
+  rw [coordVarIdeal_univ]
+  exact isMaximal_idealOfVars σ K
 
 /-- Named theorem alias for `MvPolynomial.instIsMaximalCoordVarIdealUniv`. -/
 theorem isMaximal_coordVarIdeal_univ (K σ : Type*) [Field K] :

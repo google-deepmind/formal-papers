@@ -67,6 +67,12 @@ building on `PaperLib.Combinatorics.Digraph.CliqueCover`, `Kernel`, and `QuasiKe
   `Digraph.SmallQuasiKernelConjecture.breakSmallQuasiKernelConjecture`,
   `Digraph.inStarBreakFinThree`, `Digraph.not_forall_breakDigraph_ncard_le_half`,
   `Digraph.breakWitnessFinFour`
+
+## References
+
+* Jiangdong Ai, Tianyu Huang, Xiangzhou Liu, Chaoliang Tang, Zongqun Xu, *Quasi-kernels in
+  Hereditary Classes and Applications to Break Digraphs*, arXiv:2606.16571 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -135,7 +141,7 @@ theorem IsBreakDigraph.isLoopless {D : Digraph V} (h : D.IsBreakDigraph) : D.IsL
 theorem IsAcyclic.isBreak_univ {D : Digraph V} (hD : D.IsAcyclic) : D.IsBreak Set.univ := by
   refine ⟨hD.isOriented, hD.induce Set.univ, ?_⟩
   rw [isTournament_iff_isLoopless_and_forall_ne]
-  exact ⟨fun x ↦ (x.2 trivial).elim, fun x ↦ (x.2 trivial).elim⟩
+  exact ⟨fun x ↦ (x.property trivial).elim, fun x ↦ (x.property trivial).elim⟩
 
 /-- Every acyclic digraph is a break digraph. -/
 theorem IsAcyclic.isBreakDigraph {D : Digraph V} (hD : D.IsAcyclic) : D.IsBreakDigraph :=
@@ -143,7 +149,7 @@ theorem IsAcyclic.isBreakDigraph {D : Digraph V} (hD : D.IsAcyclic) : D.IsBreakD
 
 /-- For every tournament `D`, the empty set `∅` is a break of `D`. -/
 theorem IsTournament.isBreak_empty {D : Digraph V} (hD : D.IsTournament) : D.IsBreak ∅ :=
-  ⟨hD.isOriented, fun x ↦ x.2.elim, hD.induce ∅ᶜ⟩
+  ⟨hD.isOriented, fun x ↦ x.property.elim, hD.induce ∅ᶜ⟩
 
 /-- Every tournament is a break digraph. -/
 theorem IsTournament.isBreakDigraph {D : Digraph V} (hD : D.IsTournament) : D.IsBreakDigraph :=
@@ -174,12 +180,12 @@ theorem IsBreak.induce {D : Digraph V} {S : Set V} (h : D.IsBreak S) (X : Set V)
     (D.induce X).IsBreak (Subtype.val ⁻¹' S) := by
   refine ⟨h.isOriented.induce X, ?_, ?_⟩
   · let ι : ((D.induce X).induce (Subtype.val ⁻¹' S)).Hom (D.induce S) :=
-      ⟨fun x ↦ ⟨x.1.1, x.2⟩, fun {a b} hadj ↦ by simpa only [induce_adj] using hadj⟩
+      ⟨fun x ↦ ⟨x.val.val, x.property⟩, fun {a b} hadj ↦ by simpa only [induce_adj] using hadj⟩
     exact ι.isAcyclic_of_codomain h.isAcyclic
   · rw [isTournament_iff_isLoopless_and_forall_ne]
     refine ⟨(h.isLoopless.induce X).induce _, fun a b hab ↦ ?_⟩
-    have hab' : (⟨a.1.1, a.2⟩ : (Sᶜ : Set V)) ≠ ⟨b.1.1, b.2⟩ := fun heq ↦ by
-      have hv : a.1.1 = b.1.1 := congrArg (Subtype.val : (Sᶜ : Set V) → V) heq
+    have hab' : (⟨a.val.val, a.property⟩ : (Sᶜ : Set V)) ≠ ⟨b.val.val, b.property⟩ := fun heq ↦ by
+      have hv : a.val.val = b.val.val := congrArg (Subtype.val : (Sᶜ : Set V) → V) heq
       exact hab (Subtype.ext (Subtype.ext hv))
     simpa only [induce_adj] using h.isTournament.adj_iff_not_adj hab'
 
@@ -337,17 +343,17 @@ theorem isBlowupOf_iff_exists_iso_indepBlowup {G : Digraph W} {H : Digraph V} :
       ∃ B : V → Set W, (∀ v, (B v).Nonempty) ∧ Nonempty (G.Iso (H.indepBlowup (fun v ↦ B v))) := by
   constructor
   · rintro ⟨B, hne, hdisj, huniv, hadj⟩
-    have hinj : Injective (fun p : Σ v : V, B v ↦ p.2.1) := by
-      intro p q hpq; change p.2.1 = q.2.1 at hpq
+    have hinj : Injective (fun p : Σ v : V, B v ↦ p.2.val) := by
+      intro p q hpq; change p.2.val = q.2.val at hpq
       have hveq : p.1 = q.1 := by_contra fun hne_v ↦
-        Set.disjoint_left.mp (hdisj hne_v) p.2.2 (by simpa only [hpq] using q.2.2)
+        Set.disjoint_left.mp (hdisj hne_v) p.2.property (by simpa only [hpq] using q.2.property)
       rcases p with ⟨u, x, hx⟩; rcases q with ⟨v, y, hy⟩; subst hveq
       exact congrArg (Sigma.mk u) (Subtype.ext hpq)
-    have hsurj : Surjective (fun p : Σ v : V, B v ↦ p.2.1) := fun w ↦
+    have hsurj : Surjective (fun p : Σ v : V, B v ↦ p.2.val) := fun w ↦
       let ⟨v, hv⟩ := Set.mem_iUnion.mp (huniv ▸ Set.mem_univ w); ⟨⟨v, ⟨w, hv⟩⟩, rfl⟩
     let ψ : (H.indepBlowup (fun v ↦ B v)).Iso G :=
       { toEquiv := Equiv.ofBijective _ ⟨hinj, hsurj⟩
-        map_rel_iff' := fun {p q} ↦ hadj p.2.2 q.2.2 }
+        map_rel_iff' := fun {p q} ↦ hadj p.2.property q.2.property }
     exact ⟨B, hne, ⟨ψ.symm⟩⟩
   · rintro ⟨B, hne, ⟨φ⟩⟩
     exact φ.isBlowupOf_left.mpr (isBlowupOf_indepBlowup fun v ↦ (hne v).to_subtype)
@@ -369,12 +375,13 @@ theorem IsBlowupOf.exists_induce {G : Digraph W} {H : Digraph V} (h : G.IsBlowup
     ∃ U : Set V, (G.induce X).IsBlowupOf (H.induce U) := by
   obtain ⟨B, -, hdisj, huniv, hadj⟩ := h
   let U : Set V := {v : V | (B v ∩ X).Nonempty}
-  refine ⟨U, fun v ↦ Subtype.val ⁻¹' B v.1, fun v ↦ let ⟨w, hwB, hwX⟩ := v.2; ⟨⟨w, hwX⟩, hwB⟩,
+  refine ⟨U, fun v ↦ Subtype.val ⁻¹' B v.val, fun v ↦ let ⟨w, hwB, hwX⟩ :=
+      v.property; ⟨⟨w, hwX⟩, hwB⟩,
     fun _ _ huv ↦ Set.disjoint_left.mpr fun _ hxu hxv ↦
       Set.disjoint_left.mp (hdisj (Subtype.coe_ne_coe.mpr huv)) hxu hxv, ?_, ?_⟩
   · refine Set.eq_univ_iff_forall.mpr fun x ↦ ?_
-    obtain ⟨v, hv⟩ := Set.mem_iUnion.mp (huniv ▸ Set.mem_univ x.1)
-    exact Set.mem_iUnion.mpr ⟨⟨v, ⟨x.1, hv, x.2⟩⟩, hv⟩
+    obtain ⟨v, hv⟩ := Set.mem_iUnion.mp (huniv ▸ Set.mem_univ x.val)
+    exact Set.mem_iUnion.mpr ⟨⟨v, ⟨x.val, hv, x.property⟩⟩, hv⟩
   · intro u v x y hx hy; rw [induce_adj, hadj hx hy, Subtype.coe_ne_coe.symm, induce_adj]
 end IndependentBlowups
 
@@ -470,7 +477,7 @@ private def nonadjBreakPart (D : Digraph V) (S : Set V) (u : V) : Set V :=
 private lemma isAcyclic_induce_nonadjBreakPart {D : Digraph V} {S : Set V} (hB : D.IsBreak S)
     (u : V) : (D.induce (nonadjBreakPart D S u)).IsAcyclic := by
   let ι : (D.induce (nonadjBreakPart D S u)).Hom (D.induce S) :=
-    ⟨fun x ↦ ⟨x.1, x.2.1⟩, fun {a b} hadj ↦ by simpa only [induce_adj] using hadj⟩
+    ⟨fun x ↦ ⟨x.val, x.property.1⟩, fun {a b} hadj ↦ by simpa only [induce_adj] using hadj⟩
   exact ι.isAcyclic_of_codomain hB.isAcyclic
 
 private noncomputable def breakCandidate [Finite V] (D : Digraph V) (S : Set V) (u : V) : Set V :=
@@ -591,7 +598,7 @@ theorem IsBreak.hasWeightedHalfNeighborhood [Finite V] {D : Digraph V} {S : Set 
       let R : Set V := {w : V | ReflTransGen U.Adj x w}
       have hR_ne : Nonempty R := ⟨⟨x, .refl⟩⟩
       obtain ⟨w₀, hw₀⟩ := (hU_acyc.induce R).exists_isSink
-      refine ⟨w₀.1, fun z hgz ↦ hw₀ ⟨z, w₀.2.tail hgz⟩ (induce_adj.mpr hgz), w₀.2⟩
+      refine ⟨w₀.val, fun z hgz ↦ hw₀ ⟨z, w₀.property.tail hgz⟩ (induce_adj.mpr hgz), w₀.property⟩
     choose g hg_sink hg_reach using hex_sink
     have hdom : ∀ x z : V,
         z ∈ breakCandidateCover D S (g x) ∨ x ∈ breakCandidateCover D S (g z) := fun x z ↦ by
@@ -936,7 +943,7 @@ theorem isBreak_breakWitnessFinFour :
     fin_cases u <;> fin_cases v <;> simp_all
   refine ⟨hor, ?_, ?_⟩
   · have : Subsingleton (({3} : Set (Fin 4)) : Type) :=
-      ⟨fun a b ↦ Subtype.ext (a.2.trans b.2.symm)⟩
+      ⟨fun a b ↦ Subtype.ext (a.property.trans b.property.symm)⟩
     exact isAcyclic_of_subsingleton_of_isLoopless (hor.isLoopless.induce _)
   · rw [isTournament_iff_isLoopless_and_forall_ne]
     refine ⟨hor.isLoopless.induce _, fun ⟨a, ha⟩ ⟨b, hb⟩ hab ↦ ?_⟩

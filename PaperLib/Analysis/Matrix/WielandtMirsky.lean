@@ -3,7 +3,8 @@ module
 public import Mathlib.Analysis.Matrix.PosDef
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import PaperLib.Analysis.Convex.Majorization
-public import TauCeti.Analysis.InnerProductSpace.CourantFischer
+public import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
+public import TauCeti.Analysis.InnerProductSpace.CourantFischer.MinMax
 public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Basic
 
 import PaperLib.Analysis.Matrix.Interlacing
@@ -56,6 +57,11 @@ establishes:
 - `Matrix.IsHermitian.exists_unitarilyInvariantSeminorm_nearest_diagonal_spectrum`
 - `Matrix.exists_strict_lidskii_witness_fin_two`
 - `Matrix.exists_non_antitone_fails_mirsky_fin_two`
+
+## References
+
+* Tim Zander, Jürgen Beyerer, *The Mueller matrix cone and its application to filtering*,
+  arXiv:1910.12653 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -96,7 +102,7 @@ private lemma exists_le_finrank_eq {𝕜 E : Type*} [RCLike 𝕜]
   let L' : Submodule 𝕜 B := Submodule.span 𝕜 (Set.range fun i ↦ (v i : B))
   have hv_B : LinearIndependent 𝕜 (fun i ↦ (v i : B)) :=
     hv.map' K'.subtype (Submodule.ker_subtype _)
-  have hL'_le : L' ≤ K' := Submodule.span_le.mpr (by rintro _ ⟨i, rfl⟩; exact (v i).2)
+  have hL'_le : L' ≤ K' := Submodule.span_le.mpr (by rintro _ ⟨i, rfl⟩; exact (v i).property)
   have hL'_dim : finrank 𝕜 L' = d - finrank 𝕜 A := by
     rw [finrank_span_eq_card hv_B, Fintype.card_fin]
   have hdisj : Disjoint A' L' := hK'.disjoint.mono_right hL'_le
@@ -110,7 +116,7 @@ private lemma exists_le_finrank_eq {𝕜 E : Type*} [RCLike 𝕜]
   · intro x hx
     exact ⟨⟨x, hAB hx⟩, Submodule.mem_sup_left hx, rfl⟩
   · rintro _ ⟨y, _, rfl⟩
-    exact y.2
+    exact y.property
   · rw [← (Submodule.equivMapOfInjective B.subtype (Submodule.injective_subtype B) C').finrank_eq]
     exact hC'_dim
 
@@ -207,10 +213,10 @@ private lemma re_trace_eq_inner_add_re_trace_orthogonal {𝕜 E : Type*} [RCLike
     | none, none => simp [f, inner_self_eq_norm_sq_to_K, hu]
     | none, some j =>
       simp only [f, reduceCtorEq, ↓reduceIte]
-      exact Submodule.mem_orthogonal_singleton_iff_inner_right.mp (bV j).2
+      exact Submodule.mem_orthogonal_singleton_iff_inner_right.mp (bV j).property
     | some i, none =>
       simp only [f, reduceCtorEq, ↓reduceIte]
-      exact Submodule.mem_orthogonal_singleton_iff_inner_left.mp (bV i).2
+      exact Submodule.mem_orthogonal_singleton_iff_inner_left.mp (bV i).property
     | some i, some j =>
       simp only [f, Option.some.injEq]
       exact orthonormal_iff_ite.mp bV.orthonormal i j
@@ -269,7 +275,7 @@ theorem exists_orthonormal_mem_flag_sum_eigenvalues_le {𝕜 : Type*} [RCLike �
       let idx' : Fin k → Fin n' := fun r ↦
         ⟨(idx r : ℕ) - (idx r0 : ℕ), by
           have := hidx.monotone (Fin.zero_le r)
-          have := (idx r).2
+          have := (idx r).isLt
           omega⟩
       have hidx' : StrictMono idx' := fun a b hab ↦ by
         have hle : (idx r0 : ℕ) ≤ (idx a : ℕ) := hidx.monotone (Fin.zero_le a)
@@ -297,7 +303,7 @@ theorem exists_orthonormal_mem_flag_sum_eigenvalues_le {𝕜 : Type*} [RCLike �
           ext
           have hle0 : (idx r0 : ℕ) ≤ (idx r : ℕ) := hidx.monotone (Fin.zero_le r)
           simp only [Fin.val_cast, Fin.val_addNat, idx', n']
-          have := (idx r0).2
+          have := (idx r0).isLt
           omega
         rwa [hcast] at hcomp
       have h_inner : ∀ r : Fin k,
@@ -326,19 +332,19 @@ theorem exists_orthonormal_mem_flag_sum_eigenvalues_le {𝕜 : Type*} [RCLike �
         let T' := compressOp T V
         have hT' : T'.IsSymmetric := isSymmetric_compressOp hT V
         let eV : Fin n' ≃ {j : Fin n // (j : ℕ) < n'} :=
-          { toFun := fun i ↦ ⟨⟨i.1, i.2.trans hn'_lt⟩, i.2⟩
-            invFun := fun j ↦ ⟨j.1.1, j.2⟩
+          { toFun := fun i ↦ ⟨⟨i.val, i.isLt.trans hn'_lt⟩, i.isLt⟩
+            invFun := fun j ↦ ⟨j.val.val, j.property⟩
             left_inv := fun _ ↦ rfl
             right_inv := fun _ ↦ rfl }
         let w : Fin n' → V := fun i ↦
-          ⟨hT.eigenvectorBasis hn (eV i).1,
+          ⟨hT.eigenvectorBasis hn (eV i).val,
             OrthonormalBasis.mem_spanIndices_of_mem _
-              (Finset.mem_coe.mpr (Finset.mem_filter.mpr ⟨Finset.mem_univ _, (eV i).2⟩))⟩
+              (Finset.mem_coe.mpr (Finset.mem_filter.mpr ⟨Finset.mem_univ _, (eV i).property⟩))⟩
         have hw_ortho : Orthonormal 𝕜 w := by
           refine orthonormal_iff_ite.mpr fun a b ↦ ?_
           by_cases hab : a = b
           · subst hab
-            have h1 := (hT.eigenvectorBasis hn).orthonormal.1 (eV a).1
+            have h1 := (hT.eigenvectorBasis hn).orthonormal.1 (eV a).val
             simp [w, h1]
           · simp only [hab, ↓reduceIte]
             exact (hT.eigenvectorBasis hn).orthonormal.2
@@ -351,28 +357,30 @@ theorem exists_orthonormal_mem_flag_sum_eigenvalues_le {𝕜 : Type*} [RCLike �
         have hbw_coe : ∀ i, bw i = w i := fun i ↦ by
           simp [bw, bw_lin, Module.Basis.coe_toOrthonormalBasis]
         have hbw_eig : ∀ i : Fin n',
-            T' (bw i) = (hT.eigenvalues hn (eV i).1 : 𝕜) • bw i := fun i ↦ by
+            T' (bw i) = (hT.eigenvalues hn (eV i).val : 𝕜) • bw i := fun i ↦ by
           rw [hbw_coe i]
           apply Subtype.ext
-          have hinv : T (hT.eigenvectorBasis hn (eV i).1) =
-              (hT.eigenvalues hn (eV i).1 : 𝕜) • hT.eigenvectorBasis hn (eV i).1 :=
-            hT.apply_eigenvectorBasis hn (eV i).1
-          have hmem : (hT.eigenvalues hn (eV i).1 : 𝕜) • hT.eigenvectorBasis hn (eV i).1 ∈ V :=
+          have hinv : T (hT.eigenvectorBasis hn (eV i).val) =
+              (hT.eigenvalues hn (eV i).val : 𝕜) • hT.eigenvectorBasis hn (eV i).val :=
+            hT.apply_eigenvectorBasis hn (eV i).val
+          have hmem : (hT.eigenvalues hn (eV i).val : 𝕜) • hT.eigenvectorBasis hn (eV i).val ∈ V :=
             V.smul_mem _ (OrthonormalBasis.mem_spanIndices_of_mem _
-              (Finset.mem_coe.mpr (Finset.mem_filter.mpr ⟨Finset.mem_univ _, (eV i).2⟩)))
+              (Finset.mem_coe.mpr (Finset.mem_filter.mpr ⟨Finset.mem_univ _, (eV i).property⟩)))
           change (V.orthogonalProjectionOnto
-            (T (hT.eigenvectorBasis hn (eV i).1)) : E) =
-              ((hT.eigenvalues hn (eV i).1 : 𝕜) • w i : E)
+            (T (hT.eigenvectorBasis hn (eV i).val)) : E) =
+              ((hT.eigenvalues hn (eV i).val : 𝕜) • w i : E)
           rw [hinv, Submodule.orthogonalProjectionOnto_mem_subspace_eq_self ⟨_, hmem⟩]
         have hT'_eig : ∀ i : Fin n',
-            hT'.eigenvalues hn' i = hT.eigenvalues hn (eV i).1 := fun i ↦ by
-          have heq := hT'.eigenvalues_eq_of_eigenbasis hn' bw
-            (fun a b hab ↦ hT.eigenvalues_antitone hn (Fin.mk_le_mk.mpr hab)) hbw_eig
+            hT'.eigenvalues hn' i = hT.eigenvalues hn (eV i).val := fun i ↦ by
+          have heq := hT'.eigenvalues_eq_of_eigenbasis hn' bw.toBasis
+            (fun a b hab ↦ hT.eigenvalues_antitone hn
+              (show (eV a).val ≤ (eV b).val from Fin.mk_le_mk.mpr hab))
+            (fun j ↦ by simpa using hbw_eig j)
           exact congrFun heq i
         let idx' : Fin k → Fin n' := fun r ↦
           ⟨(idx r : ℕ), by
             have := hidx.monotone (show r ≤ rlast from by
-              rw [Fin.le_def]; exact Nat.le_sub_one_of_lt r.2)
+              rw [Fin.le_def]; exact Nat.le_sub_one_of_lt r.isLt)
             simp only [Fin.le_def] at this
             omega⟩
         have hidx' : StrictMono idx' := fun a b hab ↦ hidx hab
@@ -410,13 +418,13 @@ theorem exists_orthonormal_mem_flag_sum_eigenvalues_le {𝕜 : Type*} [RCLike �
       · -- Case 3: `idx 0 = 0` and `idx (k - 1) = n - 1`.
         have hidx0 : (idx r0 : ℕ) = 0 := by omega
         have hidxlast : (idx rlast : ℕ) = n - 1 := by
-          have := (idx rlast).2
+          have := (idx rlast).isLt
           omega
         have hWlast_pos : 0 < finrank 𝕜 (W rlast) := by
           rw [hW_dim rlast, hidxlast]; omega
         obtain ⟨u0_sub, hu0_ne⟩ := Module.finrank_pos_iff_exists_ne_zero.mp hWlast_pos
-        let u0 : E := u0_sub.1
-        have hu0_mem : u0 ∈ W rlast := u0_sub.2
+        let u0 : E := u0_sub.val
+        have hu0_mem : u0 ∈ W rlast := u0_sub.property
         have hu0_ne' : u0 ≠ 0 := fun h ↦ hu0_ne (Subtype.ext h)
         let u : E := ((‖u0‖⁻¹ : ℝ) : 𝕜) • u0
         have hu_mem : u ∈ W rlast := (W rlast).smul_mem _ hu0_mem
@@ -483,7 +491,7 @@ theorem exists_orthonormal_mem_flag_sum_eigenvalues_le {𝕜 : Type*} [RCLike �
               have htop : (𝕜 ∙ u) ⊔ E' = ⊤ := Submodule.sup_orthogonal_of_hasOrthogonalProjection
               rw [eq_top_iff, ← htop]
               exact sup_le hspan_u hle
-            have hlt_n' : (idx r_up : ℕ) < n' := (idx' r).2
+            have hlt_n' : (idx r_up : ℕ) < n' := (idx' r).isLt
             have hsum := Submodule.finrank_sup_add_finrank_inf_eq (W r_up) E'
             rw [hsup, finrank_top, hn, hW_dim r_up, hn'] at hsum
             rw [finrank_comap_subtype_eq]
@@ -492,22 +500,22 @@ theorem exists_orthonormal_mem_flag_sum_eigenvalues_le {𝕜 : Type*} [RCLike �
           obtain ⟨v', hv'_ortho, hv'_mem, hv'_sum⟩ :=
             ih n' hn'_lt hT' hn' hidx' hW'_anti hW'_dim
           let v : Fin k → E := fun r ↦
-            if hr : (r : ℕ) < k' then (v' ⟨r.1, hr⟩ : E) else u
+            if hr : (r : ℕ) < k' then (v' ⟨r.val, hr⟩ : E) else u
           have hv_ortho : Orthonormal 𝕜 v := by
             refine orthonormal_iff_ite.mpr fun a b ↦ ?_
             by_cases ha : (a : ℕ) < k' <;> by_cases hb : (b : ℕ) < k'
-            · have h := orthonormal_iff_ite.mp hv'_ortho ⟨a.1, ha⟩ ⟨b.1, hb⟩
+            · have h := orthonormal_iff_ite.mp hv'_ortho ⟨a.val, ha⟩ ⟨b.val, hb⟩
               simpa [Fin.ext_iff, v, ha, hb] using h
             · have hab : a ≠ b := by intro h; subst h; exact hb ha
-              have hva : v a = (v' ⟨a.1, ha⟩ : E) := by simp [v, ha]
+              have hva : v a = (v' ⟨a.val, ha⟩ : E) := by simp [v, ha]
               have hvb : v b = u := by simp [v, hb]
               rw [ite_eq_right_iff.mpr (fun h ↦ absurd h hab), hva, hvb]
-              exact Submodule.mem_orthogonal_singleton_iff_inner_left.mp (v' ⟨a.1, ha⟩).2
+              exact Submodule.mem_orthogonal_singleton_iff_inner_left.mp (v' ⟨a.val, ha⟩).property
             · have hab : a ≠ b := by intro h; subst h; exact ha hb
               have hva : v a = u := by simp [v, ha]
-              have hvb : v b = (v' ⟨b.1, hb⟩ : E) := by simp [v, hb]
+              have hvb : v b = (v' ⟨b.val, hb⟩ : E) := by simp [v, hb]
               rw [ite_eq_right_iff.mpr (fun h ↦ absurd h hab), hva, hvb]
-              exact Submodule.mem_orthogonal_singleton_iff_inner_right.mp (v' ⟨b.1, hb⟩).2
+              exact Submodule.mem_orthogonal_singleton_iff_inner_right.mp (v' ⟨b.val, hb⟩).property
             · have hab : a = b := by ext; omega
               have hva : v a = u := by simp [v, ha]
               have hvb : v b = u := by simp [v, hb]
@@ -516,7 +524,7 @@ theorem exists_orthonormal_mem_flag_sum_eigenvalues_le {𝕜 : Type*} [RCLike �
           have hv_mem : ∀ r : Fin k, v r ∈ W r := fun r ↦ by
             by_cases hr : (r : ℕ) < k'
             · simp only [v, hr, ↓reduceDIte]
-              simpa [W', Fin.ext_iff] using hv'_mem ⟨r.1, hr⟩
+              simpa [W', Fin.ext_iff] using hv'_mem ⟨r.val, hr⟩
             · have hrlast : r = rlast := by ext; simp [rlast]; omega
               have hvr : v r = u := by simp [v, hr]
               rw [hvr, hrlast]
@@ -563,8 +571,8 @@ theorem exists_orthonormal_mem_flag_sum_eigenvalues_le {𝕜 : Type*} [RCLike �
                 rw [hrl] at hr
                 have := congrArg Fin.val hr
                 rw [hidxlast] at this
-                exact j.2.ne this.symm
-              refine hj ⟨r.1, hr_lt⟩ ?_
+                exact j.isLt.ne this.symm
+              refine hj ⟨r.val, hr_lt⟩ ?_
               ext
               have := congrArg Fin.val hr
               simpa [idx', inc] using this
@@ -573,7 +581,7 @@ theorem exists_orthonormal_mem_flag_sum_eigenvalues_le {𝕜 : Type*} [RCLike �
                 by_contra hge
                 have hil : i = idx rlast := by ext; rw [hidxlast]; omega
                 exact hi rlast hil.symm
-              refine ⟨⟨i.1, hi_lt⟩, fun r hr ↦ hi (Fin.cast hk' r.castSucc) ?_, by ext; rfl⟩
+              refine ⟨⟨i.val, hi_lt⟩, fun r hr ↦ hi (Fin.cast hk' r.castSucc) ?_, by ext; rfl⟩
               ext
               simpa [idx', inc] using congrArg Fin.val hr
           have hdiff_nonpos : ∑ j ∈ Finset.univ \ S_idx, hT'.eigenvalues hn' j ≤
@@ -888,29 +896,29 @@ private lemma eigenvalues₀_sum_abs_sub_le_kyFanSum {A B : Matrix ι ι 𝕜}
   have hTC : TC.IsSymmetric := isSymmetric_toEuclideanLin_iff.mpr hC
   let b := hTC.eigenvectorBasis hn
   let J := Jp ∪ Jm'
-  let v : ↥J → EuclideanSpace 𝕜 ι := fun x ↦ b x.1
-  let u : ↥J → EuclideanSpace 𝕜 ι := fun x ↦ if x.1 ∈ Jp then b x.1 else -b x.1
+  let v : ↥J → EuclideanSpace 𝕜 ι := fun x ↦ b x.val
+  let u : ↥J → EuclideanSpace 𝕜 ι := fun x ↦ if x.val ∈ Jp then b x.val else -b x.val
   have hv : Orthonormal 𝕜 v := b.orthonormal.comp _ Subtype.coe_injective
   have hu : Orthonormal 𝕜 u := by
     refine orthonormal_iff_ite.mpr fun x y ↦ ?_
     by_cases hxy : x = y
     · subst hxy
-      by_cases hx : x.1 ∈ Jp <;> simp [u, hx, b.orthonormal.1 x.1]
+      by_cases hx : x.val ∈ Jp <;> simp [u, hx, b.orthonormal.1 x.val]
     · rw [ite_eq_right_iff.mpr (fun h ↦ absurd h hxy)]
-      have hcoe : x.1 ≠ y.1 := fun h ↦ hxy (Subtype.ext h)
-      have h0 : ⟪b x.1, b y.1⟫_𝕜 = 0 := b.orthonormal.2 hcoe
-      by_cases hx : x.1 ∈ Jp <;> by_cases hy : y.1 ∈ Jp <;>
+      have hcoe : x.val ≠ y.val := fun h ↦ hxy (Subtype.ext h)
+      have h0 : ⟪b x.val, b y.val⟫_𝕜 = 0 := b.orthonormal.2 hcoe
+      by_cases hx : x.val ∈ Jp <;> by_cases hy : y.val ∈ Jp <;>
         simp [u, hx, hy, h0]
   have hky := TC.sum_re_inner_apply_le_kyFanSum u v hu hv
   have hsum_inner : ∑ x : ↥J, RCLike.re ⟪u x, TC (v x)⟫_𝕜 =
       ∑ j ∈ Jp, hC.eigenvalues₀ j + ∑ i ∈ Jm', -hC.eigenvalues₀ i := by
     have hterm : ∀ x : ↥J, RCLike.re ⟪u x, TC (v x)⟫_𝕜 =
-        if x.1 ∈ Jp then hC.eigenvalues₀ x.1 else -hC.eigenvalues₀ x.1 := fun x ↦ by
-      have heig : TC (b x.1) = (hC.eigenvalues₀ x.1 : 𝕜) • b x.1 :=
-        hTC.apply_eigenvectorBasis hn x.1
-      have hbb : ⟪b x.1, b x.1⟫_𝕜 = 1 := by
-        rw [inner_self_eq_norm_sq_to_K, b.orthonormal.1 x.1, RCLike.ofReal_one, one_pow]
-      by_cases hx : x.1 ∈ Jp
+        if x.val ∈ Jp then hC.eigenvalues₀ x.val else -hC.eigenvalues₀ x.val := fun x ↦ by
+      have heig : TC (b x.val) = (hC.eigenvalues₀ x.val : 𝕜) • b x.val :=
+        hTC.apply_eigenvectorBasis hn x.val
+      have hbb : ⟪b x.val, b x.val⟫_𝕜 = 1 := by
+        rw [inner_self_eq_norm_sq_to_K, b.orthonormal.1 x.val, RCLike.ofReal_one, one_pow]
+      by_cases hx : x.val ∈ Jp
       · simp only [u, v, hx, ↓reduceIte, heig, inner_smul_right, hbb, mul_one, RCLike.ofReal_re]
       · simp only [u, v, hx, ↓reduceIte, heig, inner_neg_left, inner_smul_right, hbb]
         simp
@@ -970,14 +978,14 @@ theorem IsHermitian.isWeaklyMajorizedBy_abs_eigenvalues₀_sub_singularValues
     have hbij : T_k = Finset.univ.filter fun i : Fin (Fintype.card ι) ↦
         (i : ℕ) < min k (Fintype.card ι) := by
       ext i
-      simp only [T_k, Finset.mem_filter, Finset.mem_univ, true_and, lt_min_iff, i.2, and_true]
+      simp only [T_k, Finset.mem_filter, Finset.mem_univ, true_and, lt_min_iff, i.isLt, and_true]
     have hmin_le : min k (Fintype.card ι) ≤ Fintype.card ι := min_le_right _ _
     have hbij2 : (Finset.univ.filter fun i : Fin (Fintype.card ι) ↦
         (i : ℕ) < min k (Fintype.card ι)) = Finset.univ.map (Fin.castLEEmb hmin_le) := by
       ext i
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,
         Fin.castLEEmb_apply]
-      exact ⟨fun hi ↦ ⟨⟨i, hi⟩, rfl⟩, fun ⟨j, hj⟩ ↦ hj ▸ j.2⟩
+      exact ⟨fun hi ↦ ⟨⟨i, hi⟩, rfl⟩, fun ⟨j, hj⟩ ↦ hj ▸ j.isLt⟩
     rw [hbij, hbij2, Finset.card_map, Finset.card_fin]
   have hsum_y : ∑ i ∈ Finset.range T_k.card, (toEuclideanLin (A - B)).singularValues i =
       ∑ i ∈ T_k, y i := by
@@ -990,8 +998,8 @@ theorem IsHermitian.isWeaklyMajorizedBy_abs_eigenvalues₀_sub_singularValues
     · intro i hi
       have hlt : (i : ℕ) < T_k.card := by
         rw [hT_eq_min]
-        exact lt_min (Finset.mem_filter.mp hi).2 i.2
-      exact ⟨i.1, Finset.mem_range.mpr hlt, Fin.ext rfl⟩
+        exact lt_min (Finset.mem_filter.mp hi).2 i.isLt
+      exact ⟨i.val, Finset.mem_range.mpr hlt, Fin.ext rfl⟩
     · intro _ _; rfl
   linarith
 
@@ -1153,8 +1161,8 @@ private lemma eigenvalues₀_unitary_conj_diagonal {n : ℕ}
       ((d j : 𝕜) • eU (EuclideanSpace.basisFun (Fin n) 𝕜 j)).ofLp r
     rw [hmulVec]
     rfl
-  have heq := hTB.eigenvalues_eq_of_eigenbasis hm b
-    (fun a b hab ↦ hd (Fin.le_def.mp hab)) hb_eig
+  have heq := hTB.eigenvalues_eq_of_eigenbasis hm b.toBasis
+    (fun a b hab ↦ hd (Fin.le_def.mp hab)) (fun k ↦ by simpa using hb_eig k)
   exact congrFun heq i
 
 /-- **Hermitian Li–Tsing nearest-matrix theorem**: given a nonempty closed set
@@ -1372,7 +1380,7 @@ private lemma eigenvalues₀_diagonal_fin_two {d₀ d₁ : ℝ} (hd : d₁ ≤ d
       ![d₀, d₁] (finCongr (Fintype.card_fin 2) k) := fun i j hij ↦ by
     have hij' : finCongr (Fintype.card_fin 2) i ≤ finCongr (Fintype.card_fin 2) j := hij
     fin_cases i <;> fin_cases j <;> first | exact le_rfl | exact hd | exact absurd hij' (by decide)
-  exact hTA.eigenvalues_eq_of_eigenbasis hm b hanti hb_eig
+  exact hTA.eigenvalues_eq_of_eigenbasis hm b.toBasis hanti (fun k ↦ by simpa using hb_eig k)
 
 /-- Concrete `Fin 2` non-vacuity witness showing Lidskii's upper bound can hold with strict
 inequality: for `A = diag(2, 0)` and `B = diag(1, 0)`, `λ₁(A + B) = 0 < 0 + 1 = λ₁(A) + λ₀(B)`.

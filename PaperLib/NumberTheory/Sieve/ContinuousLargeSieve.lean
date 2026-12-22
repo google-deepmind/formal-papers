@@ -334,23 +334,23 @@ private lemma sum_integral_disjoint_Ioc_le {ι : Type*} (s : Finset ι) (τ : ι
   set I : ι → Set ℝ := fun i ↦ Set.Ioc (τ i - δ / 2) (τ i + δ / 2)
   have hI_sub : ∀ i ∈ s, I i ⊆ Set.Ioc A B := fun i hi t ht ↦
     ⟨(hsub i hi).1.trans_lt ht.1, ht.2.trans (hsub i hi).2⟩
-  have hI_disj : Pairwise (Function.onFun Disjoint fun x : {i // i ∈ s} ↦ I x.1) :=
+  have hI_disj : Pairwise (Function.onFun Disjoint fun x : {i // i ∈ s} ↦ I x.val) :=
     fun x y hxy ↦ Set.disjoint_left.mpr fun t hti htj ↦ by
-      have hsp : δ ≤ |τ x.1 - τ y.1| := hsep x.2 y.2 (Subtype.coe_ne_coe.mpr hxy)
-      rcases le_total (τ x.1) (τ y.1) with hij_le | hji_le
+      have hsp : δ ≤ |τ x.val - τ y.val| := hsep x.property y.property (Subtype.coe_ne_coe.mpr hxy)
+      rcases le_total (τ x.val) (τ y.val) with hij_le | hji_le
       · rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr hij_le)] at hsp; linarith [hti.2, htj.1]
       · rw [abs_of_nonneg (sub_nonneg.mpr hji_le)] at hsp; linarith [htj.2, hti.1]
   have hw_AB : IntegrableOn w (Set.Ioc A B) :=
     hw_cont.continuousOn.integrableOn_Icc.mono_set Set.Ioc_subset_Icc_self
   have heq : ∑ i ∈ s, (∫ t in (τ i - δ / 2)..(τ i + δ / 2), w t) =
-      ∑ x : {i // i ∈ s}, ∫ t in I x.1, w t :=
+      ∑ x : {i // i ∈ s}, ∫ t in I x.val, w t :=
     (sum_congr rfl fun i _ ↦ intervalIntegral.integral_of_le (by linarith)).trans
       (sum_attach s fun i ↦ ∫ t in I i, w t).symm
   rw [heq, ← MeasureTheory.integral_iUnion_fintype (fun _ ↦ measurableSet_Ioc) hI_disj
-    (fun x ↦ hw_AB.mono_set (hI_sub x.1 x.2)), intervalIntegral.integral_of_le hAB]
+    (fun x ↦ hw_AB.mono_set (hI_sub x.val x.property)), intervalIntegral.integral_of_le hAB]
   exact MeasureTheory.setIntegral_mono_set hw_AB (Filter.Eventually.of_forall hw_nn)
     (Filter.Eventually.of_forall fun t ht ↦ by
-      rcases Set.mem_iUnion.mp ht with ⟨x, htx⟩; exact hI_sub x.1 x.2 htx)
+      rcases Set.mem_iUnion.mp ht with ⟨x, htx⟩; exact hI_sub x.val x.property htx)
 
 /-- **Gallagher's 1D Sobolev inequality for Dirichlet polynomials**: for any finite subset
 $S \subseteq \mathbb{N}$, logarithmic center $u \in \mathbb{R}$, vertical frequency

@@ -46,6 +46,11 @@ metric spaces:
   `PaperLib.MeasureTheory.measurable_infEDist_of_isEffrosMeasurable`.
 - `PaperLib.MeasureTheory.exists_essSup_closed_randomSet`,
   `PaperLib.MeasureTheory.ae_isCompact_of_essSup_tight`.
+
+## References
+
+* Hans Crauel, Sarah Geiss, Michael Scheutzow, *Correction to: Criteria for Strong and Weak
+  Random Attractors*, arXiv:2309.00571 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -269,31 +274,31 @@ theorem measurable_infEDist_of_isEffrosMeasurable
     change MeasurableSet (SetValuedMap.dom A)
     rw [← SetValuedMap.preimage_univ]
     exact hA_meas Set.univ isOpen_univ
-  let A_D : D → Set E := fun ω ↦ A ω.1
-  have hA_D_ne : ∀ ω : D, (A_D ω).Nonempty := fun ω ↦ ω.2
-  have hA_D_closed : ∀ ω : D, IsClosed (A_D ω) := fun ω ↦ hA_closed ω.1
+  let A_D : D → Set E := fun ω ↦ A ω.val
+  have hA_D_ne : ∀ ω : D, (A_D ω).Nonempty := fun ω ↦ ω.property
+  have hA_D_closed : ∀ ω : D, IsClosed (A_D ω) := fun ω ↦ hA_closed ω.val
   have hA_D_eff : IsEffrosMeasurable A_D := fun U hU ↦ by
     have h_pre : SetValuedMap.preimage A_D U = ((↑) : D → Ω) ⁻¹' SetValuedMap.preimage A U := rfl
     rw [h_pre]
-    exact measurable_subtype_coe (hA_meas U hU)
+    exact measurable_subtypeVal (hA_meas U hU)
   obtain ⟨σ, hσ_meas, -, hσ_dense⟩ := exists_castaing_seq hA_D_ne hA_D_closed hA_D_eff
   let S : Set (Ω × E) := Prod.fst ⁻¹' D
   have hS_meas : MeasurableSet S := measurable_fst hD_meas
   refine measurable_of_restrict_of_restrict_compl hS_meas ?_ ?_
   · have h_eq : S.domRestrict (fun p : Ω × E ↦ Metric.infEDist p.2 (A p.1)) =
-        fun p : S ↦ ⨅ k : ℕ, edist p.1.2 (σ k ⟨p.1.1, p.2⟩) := by
+        fun p : S ↦ ⨅ k : ℕ, edist p.val.2 (σ k ⟨p.val.1, p.property⟩) := by
       ext p
-      change Metric.infEDist p.1.2 (A_D ⟨p.1.1, p.2⟩) = _
-      rw [hσ_dense ⟨p.1.1, p.2⟩, Metric.infEDist_closure, ← Set.iUnion_singleton_eq_range,
+      change Metric.infEDist p.val.2 (A_D ⟨p.val.1, p.property⟩) = _
+      rw [hσ_dense ⟨p.val.1, p.property⟩, Metric.infEDist_closure, ← Set.iUnion_singleton_eq_range,
         Metric.infEDist_iUnion]
       simp_rw [Metric.infEDist_singleton]
     rw [h_eq]
-    refine Measurable.iInf fun k ↦ Measurable.edist (measurable_snd.comp measurable_subtype_coe) ?_
-    exact (hσ_meas k).comp (measurable_fst.comp measurable_subtype_coe).subtype_mk
+    refine Measurable.iInf fun k ↦ Measurable.edist (measurable_snd.comp measurable_subtypeVal) ?_
+    exact (hσ_meas k).comp (measurable_fst.comp measurable_subtypeVal).subtype_mk
   · have h_eq : Sᶜ.domRestrict (fun p : Ω × E ↦ Metric.infEDist p.2 (A p.1)) = fun _ ↦ ⊤ := by
       ext p
-      change Metric.infEDist p.1.2 (A p.1.1) = ⊤
-      have h_empty : A p.1.1 = ∅ := Set.not_nonempty_iff_eq_empty.mp p.2
+      change Metric.infEDist p.val.2 (A p.val.1) = ⊤
+      have h_empty : A p.val.1 = ∅ := Set.not_nonempty_iff_eq_empty.mp p.property
       rw [h_empty, Metric.infEDist_empty]
     rw [h_eq]
     exact measurable_const
@@ -321,12 +326,12 @@ theorem exists_essSup_closed_randomSet
   obtain ⟨b, hb⟩ := _root_.TopologicalSpace.exists_seq_basis E
   have hb_open : ∀ n, IsOpen (b n) := fun n ↦ hb.isOpen (Set.mem_range_self n)
   let E_set : ℕ → Set ι → Set Ω := fun n K ↦ ⋃ i ∈ K, SetValuedMap.preimage (F i) (b n)
-  let s : ℕ → ℝ≥0∞ := fun n ↦ ⨆ K : {K : Set ι // K.Countable}, P (E_set n K.1)
+  let s : ℕ → ℝ≥0∞ := fun n ↦ ⨆ K : {K : Set ι // K.Countable}, P (E_set n K.val)
   have hs_ne_top : ∀ n, s n ≠ ⊤ := fun n ↦
     ne_top_of_le_ne_top (measure_ne_top P Set.univ)
       (iSup_le fun _ ↦ measure_mono (Set.subset_univ _))
   have hex_approx : ∀ n m : ℕ, ∃ K : {K : Set ι // K.Countable},
-      s n - ((m : ℝ≥0∞) + 1)⁻¹ ≤ P (E_set n K.1) := by
+      s n - ((m : ℝ≥0∞) + 1)⁻¹ ≤ P (E_set n K.val) := by
     intro n m
     by_cases h0 : s n = 0
     · exact ⟨⟨∅, Set.countable_empty⟩, by simp [h0]⟩
@@ -335,9 +340,9 @@ theorem exists_essSup_closed_randomSet
       obtain ⟨K, hK⟩ := lt_iSup_iff.mp hlt
       exact ⟨K, hK.le⟩
   choose K_seq hK_seq using hex_approx
-  let J : Set ι := ⋃ n : ℕ, ⋃ m : ℕ, (K_seq n m).1
+  let J : Set ι := ⋃ n : ℕ, ⋃ m : ℕ, (K_seq n m).val
   have hJ_cnt : J.Countable :=
-    Set.countable_iUnion fun n ↦ Set.countable_iUnion fun m ↦ (K_seq n m).2
+    Set.countable_iUnion fun n ↦ Set.countable_iUnion fun m ↦ (K_seq n m).property
   let A : Ω → Set E := fun ω ↦ closure (⋃ j ∈ J, F j ω)
   have hA_closed : ∀ ω, IsClosed (A ω) := fun _ ↦ isClosed_closure
   have hA_eff : @IsEffrosMeasurable (NullMeasurableSpace Ω P) E _ _ A := by
@@ -353,7 +358,7 @@ theorem exists_essSup_closed_randomSet
     exact NullMeasurableSet.biUnion hJ_cnt fun j _ ↦ hF_meas j U hU
   have hEJ_eq : ∀ n : ℕ, P (E_set n J) = s n := by
     intro n
-    refine le_antisymm (le_iSup (fun K : {K : Set ι // K.Countable} ↦ P (E_set n K.1))
+    refine le_antisymm (le_iSup (fun K : {K : Set ι // K.Countable} ↦ P (E_set n K.val))
       ⟨J, hJ_cnt⟩) ?_
     have hinv : Tendsto (fun m : ℕ ↦ ((m + 1 : ℕ) : ℝ≥0∞)⁻¹) atTop (𝓝 0) :=
       ENNReal.tendsto_inv_nat_nhds_zero.comp (tendsto_add_atTop_nat 1)
@@ -372,7 +377,7 @@ theorem exists_essSup_closed_randomSet
         simp [E_set, B, or_comm]
       have h_le : P (E_set n J ∪ B n) ≤ P (E_set n J) := by
         rw [h_sub, hEJ_eq n]
-        exact le_iSup (fun K : {K : Set ι // K.Countable} ↦ P (E_set n K.1))
+        exact le_iSup (fun K : {K : Set ι // K.Countable} ↦ P (E_set n K.val))
           ⟨insert i J, hJ_cnt.insert i⟩
       have hB_null : NullMeasurableSet (B n) P := hF_meas i (b n) (hb_open n)
       have hE_null : NullMeasurableSet (E_set n J) P :=
@@ -407,7 +412,7 @@ theorem exists_essSup_closed_randomSet
   refine ⟨A, hA_closed, hA_eff, hFA_ae, ?_, ⟨J, hJ_cnt, fun _ ↦ rfl⟩⟩
   intro G hG_closed hFG
   have : Countable J := hJ_cnt.to_subtype
-  have hJ_ae : ∀ᵐ ω ∂P, ∀ j : J, F j.1 ω ⊆ G ω := ae_all_iff.mpr fun j ↦ hFG j.1
+  have hJ_ae : ∀ᵐ ω ∂P, ∀ j : J, F j.val ω ⊆ G ω := ae_all_iff.mpr fun j ↦ hFG j.val
   filter_upwards [hG_closed, hJ_ae] with ω hGω hω
   exact hGω.closure_subset_iff.mpr (Set.iUnion₂_subset fun j hj ↦ hω ⟨j, hj⟩)
 
@@ -447,11 +452,11 @@ theorem ae_isCompact_of_essSup_tight
       have : Nonempty J := hJ_ne.to_subtype
       have : Countable J := hJ.to_subtype
       obtain ⟨f, hf_surj⟩ := exists_surjective_nat J
-      let j : ℕ → ι := fun n ↦ (f n).1
+      let j : ℕ → ι := fun n ↦ (f n).val
       have hj_range : Set.range j = J := by
         ext i
         simp only [j, Set.mem_range]
-        exact ⟨fun ⟨n, hn⟩ ↦ hn ▸ (f n).2,
+        exact ⟨fun ⟨n, hn⟩ ↦ hn ▸ (f n).property,
           fun hi ↦ let ⟨n, hn⟩ := hf_surj ⟨i, hi⟩; ⟨n, congrArg Subtype.val hn⟩⟩
       let G : ℕ → Set Ω := fun N ↦ ⋂ r ∈ Finset.range (N + 1), {ω | F (j r) ω ⊆ C}
       have hG_anti : Antitone G := fun M N hMN ↦

@@ -59,6 +59,12 @@ channels and Varshamov–Tenengolts (VT) codes on `Mathlib` and `TauCeti` carrie
 * `TauCeti.vtCode_four_zero_single_deletion_witness`,
   `TauCeti.signBlocks_m_one_sharpness_witness`,
   `TauCeti.signBlocks_p0_zero_sharpness_witness`: concrete positive and sharpness witnesses.
+
+## References
+
+* Wentu Song, Kui Cai, Tuan Thanh Nguyen, *List-decodable Codes for Single-deletion
+  Single-substitution with List-size Two*, arXiv:2201.02013 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

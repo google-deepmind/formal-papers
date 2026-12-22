@@ -39,6 +39,11 @@ derivative into the off-diagonal KZ identity.
   with respect to the right endpoint $z_{j+1}$.
 * `Real.arrangementBetaEntry_hasDerivAt_right_other`: derivative of $B^{\mathbb{R}}_{j, l}(z)$
   ($l \notin \{j, j + 1\}$) with respect to the right endpoint $z_{j+1}$.
+
+## References
+
+* Alexander Varchenko, *Determinant of $\mathbb F_p$-hypergeometric solutions under ample
+  reduction*, arXiv:2010.11275 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -50,16 +55,16 @@ namespace Real
 /-! ### 1. Local Coordinate Neighborhoods and Parametric Interval Integrals -/
 
 private noncomputable def nbhdLo {n : ℕ} (z : Fin n → ℝ) (i : Fin n) : ℝ :=
-  if h : 0 < i.1 then (z ⟨i.1 - 1, by omega⟩ + z i) / 2 else z i - 1
+  if h : 0 < i.val then (z ⟨i.val - 1, by omega⟩ + z i) / 2 else z i - 1
 
 private noncomputable def nbhdHi {n : ℕ} (z : Fin n → ℝ) (i : Fin n) : ℝ :=
-  if h : i.1 + 1 < n then (z i + z ⟨i.1 + 1, by omega⟩) / 2 else z i + 1
+  if h : i.val + 1 < n then (z i + z ⟨i.val + 1, by omega⟩) / 2 else z i + 1
 
 private lemma nbhdLo_lt {n : ℕ} {z : Fin n → ℝ} (hz : StrictMono z) (i : Fin n) :
     nbhdLo z i < z i := by
   dsimp only [nbhdLo]
   split_ifs with h
-  · have hlt : z ⟨i.1 - 1, by omega⟩ < z i := hz (by simp [Fin.lt_def]; omega)
+  · have hlt : z ⟨i.val - 1, by omega⟩ < z i := hz (by simp [Fin.lt_def]; omega)
     linarith
   · linarith
 
@@ -67,7 +72,7 @@ private lemma lt_nbhdHi {n : ℕ} {z : Fin n → ℝ} (hz : StrictMono z) (i : F
     z i < nbhdHi z i := by
   dsimp only [nbhdHi]
   split_ifs with h
-  · have hlt : z i < z ⟨i.1 + 1, by omega⟩ := hz (by simp [Fin.lt_def])
+  · have hlt : z i < z ⟨i.val + 1, by omega⟩ := hz (by simp [Fin.lt_def])
     linarith
   · linarith
 
@@ -77,22 +82,22 @@ private lemma mem_Ioo_nbhd {n : ℕ} {z : Fin n → ℝ} (hz : StrictMono z) (i 
 
 private lemma nbhdLo_gt_of_lt {n : ℕ} {z : Fin n → ℝ} (hz : StrictMono z) {i k : Fin n}
     (hki : k < i) : z k < nbhdLo z i := by
-  have h0 : 0 < i.1 := by have := Fin.lt_def.mp hki; omega
-  have hkle : k ≤ ⟨i.1 - 1, by omega⟩ := by
+  have h0 : 0 < i.val := by have := Fin.lt_def.mp hki; omega
+  have hkle : k ≤ ⟨i.val - 1, by omega⟩ := by
     simp only [Fin.le_def]; have := Fin.lt_def.mp hki; omega
-  have hzk : z k ≤ z ⟨i.1 - 1, by omega⟩ := hz.monotone hkle
-  have hlt : z ⟨i.1 - 1, by omega⟩ < z i := hz (by simp [Fin.lt_def]; omega)
+  have hzk : z k ≤ z ⟨i.val - 1, by omega⟩ := hz.monotone hkle
+  have hlt : z ⟨i.val - 1, by omega⟩ < z i := hz (by simp [Fin.lt_def]; omega)
   dsimp only [nbhdLo]
   split_ifs
   linarith
 
 private lemma nbhdHi_lt_of_lt {n : ℕ} {z : Fin n → ℝ} (hz : StrictMono z) {i k : Fin n}
     (hik : i < k) : nbhdHi z i < z k := by
-  have hn : i.1 + 1 < n := by have := Fin.lt_def.mp hik; omega
-  have hlek : ⟨i.1 + 1, by omega⟩ ≤ k := by
+  have hn : i.val + 1 < n := by have := Fin.lt_def.mp hik; omega
+  have hlek : ⟨i.val + 1, by omega⟩ ≤ k := by
     simp only [Fin.le_def]; have := Fin.lt_def.mp hik; omega
-  have hzk : z ⟨i.1 + 1, by omega⟩ ≤ z k := hz.monotone hlek
-  have hlt : z i < z ⟨i.1 + 1, by omega⟩ := hz (by simp [Fin.lt_def])
+  have hzk : z ⟨i.val + 1, by omega⟩ ≤ z k := hz.monotone hlek
+  have hlt : z i < z ⟨i.val + 1, by omega⟩ := hz (by simp [Fin.lt_def])
   dsimp only [nbhdHi]
   split_ifs
   linarith
@@ -609,8 +614,8 @@ private lemma masterRem_update_eq {n : ℕ} (z a : Fin n → ℝ) (j₀ j₁ i :
 
 private lemma ne_of_mem_endpoint_nbhd {n : ℕ} {z : Fin n → ℝ} (hz : StrictMono z)
     (j : Fin (n - 1)) (isRight : Bool) :
-    let j₀ : Fin n := ⟨j.1, by omega⟩
-    let j₁ : Fin n := ⟨j.1 + 1, by omega⟩
+    let j₀ : Fin n := ⟨j.val, by omega⟩
+    let j₁ : Fin n := ⟨j.val + 1, by omega⟩
     let i : Fin n := if isRight then j₁ else j₀
     let cIdx : Fin n := if isRight then j₀ else j₁
     ∀ x ∈ Set.Icc (nbhdLo z i) (nbhdHi z i), ∀ u ∈ Set.Icc (0 : ℝ) 1,
@@ -628,8 +633,8 @@ private lemma ne_of_mem_endpoint_nbhd {n : ℕ} {z : Fin n → ℝ} (hz : Strict
     · have hzk : z k < x := (nbhdLo_gt_of_lt hz hlt).trans_le hx.1
       linarith
     · have h1k : j₁ < k := Fin.lt_def.mpr <| by
-        have : j₀.1 < k.1 := hgt
-        have : k.1 ≠ j₁.1 := fun h ↦ hk.1 (Fin.ext h)
+        have : j₀.val < k.val := hgt
+        have : k.val ≠ j₁.val := fun h ↦ hk.1 (Fin.ext h)
         dsimp [j₀, j₁] at *; omega
       have hzk : z j₁ < z k := hz h1k
       linarith
@@ -640,8 +645,8 @@ private lemma ne_of_mem_endpoint_nbhd {n : ℕ} {z : Fin n → ℝ} (hz : Strict
     have htx : z j₀ + (x - z j₀) * u ≤ x := by nlinarith [hu.2, sub_pos.mpr hcx]
     rcases lt_or_gt_of_ne hk.1 with hlt | hgt
     · have hkj₀ : k < j₀ := Fin.lt_def.mpr <| by
-        have : k.1 < j₁.1 := hlt
-        have : k.1 ≠ j₀.1 := fun h ↦ hk.2.1 (Fin.ext h)
+        have : k.val < j₁.val := hlt
+        have : k.val ≠ j₀.val := fun h ↦ hk.2.1 (Fin.ext h)
         dsimp [j₀, j₁] at *; omega
       have hzk : z k < z j₀ := hz hkj₀
       linarith
@@ -650,10 +655,10 @@ private lemma ne_of_mem_endpoint_nbhd {n : ℕ} {z : Fin n → ℝ} (hz : Strict
 
 private lemma arrangementBetaEntry_endpoint_uForm {n : ℕ} {z : Fin n → ℝ} (hz : StrictMono z)
     (a : Fin n → ℝ) (j : Fin (n - 1)) (isRight : Bool) {x : ℝ}
-    (hx : x ∈ Set.Icc (nbhdLo z (if isRight then ⟨j.1 + 1, by omega⟩ else ⟨j.1, by omega⟩))
-      (nbhdHi z (if isRight then ⟨j.1 + 1, by omega⟩ else ⟨j.1, by omega⟩))) :
-    let j₀ : Fin n := ⟨j.1, by omega⟩
-    let j₁ : Fin n := ⟨j.1 + 1, by omega⟩
+    (hx : x ∈ Set.Icc (nbhdLo z (if isRight then ⟨j.val + 1, by omega⟩ else ⟨j.val, by omega⟩))
+      (nbhdHi z (if isRight then ⟨j.val + 1, by omega⟩ else ⟨j.val, by omega⟩))) :
+    let j₀ : Fin n := ⟨j.val, by omega⟩
+    let j₁ : Fin n := ⟨j.val + 1, by omega⟩
     let i : Fin n := if isRight then j₁ else j₀
     let cIdx : Fin n := if isRight then j₀ else j₁
     let s : ℝ := if isRight then 1 else -1
@@ -779,8 +784,8 @@ private lemma arrangementBetaEntry_endpoint_uForm {n : ℕ} {z : Fin n → ℝ} 
 private lemma arrangementBetaEntry_hasDerivAt_endpoint_aux {n : ℕ} {z : Fin n → ℝ}
     (hz : StrictMono z) {a : Fin n → ℝ} (ha : ∀ k, 2 < a k) (j : Fin (n - 1))
     (isRight : Bool) :
-    let j₀ : Fin n := ⟨j.1, by omega⟩
-    let j₁ : Fin n := ⟨j.1 + 1, by omega⟩
+    let j₀ : Fin n := ⟨j.val, by omega⟩
+    let j₁ : Fin n := ⟨j.val + 1, by omega⟩
     let i : Fin n := if isRight then j₁ else j₀
     let cIdx : Fin n := if isRight then j₀ else j₁
     (HasDerivAt (fun x : ℝ ↦ arrangementBetaEntry (Function.update z i x) a j cIdx)
@@ -880,8 +885,8 @@ private lemma arrangementBetaEntry_hasDerivAt_endpoint_aux {n : ℕ} {z : Fin n 
 endpoint $z_j$ for strictly increasing $z$ and exponents $a_k > 2$. -/
 theorem arrangementBetaEntry_hasDerivAt_left_succ {n : ℕ} {z : Fin n → ℝ}
     (hz : StrictMono z) {a : Fin n → ℝ} (ha : ∀ k, 2 < a k) (j : Fin (n - 1)) :
-    let j₀ : Fin n := ⟨j.1, by omega⟩
-    let j₁ : Fin n := ⟨j.1 + 1, by omega⟩
+    let j₀ : Fin n := ⟨j.val, by omega⟩
+    let j₁ : Fin n := ⟨j.val + 1, by omega⟩
     HasDerivAt (fun x : ℝ ↦ arrangementBetaEntry (Function.update z j₀ x) a j j₁)
       ((a j₀ * arrangementBetaEntry z a j j₁ - a j₁ * arrangementBetaEntry z a j j₀) /
         (z j₀ - z j₁)) (z j₀) :=
@@ -891,8 +896,8 @@ theorem arrangementBetaEntry_hasDerivAt_left_succ {n : ℕ} {z : Fin n → ℝ}
 respect to the left endpoint $z_j$ for strictly increasing $z$ and exponents $a_k > 2$. -/
 theorem arrangementBetaEntry_hasDerivAt_left_other {n : ℕ} {z : Fin n → ℝ}
     (hz : StrictMono z) {a : Fin n → ℝ} (ha : ∀ k, 2 < a k) (j : Fin (n - 1))
-    {l : Fin n} (hl₀ : l.1 ≠ j.1) (hl₁ : l.1 ≠ j.1 + 1) :
-    let j₀ : Fin n := ⟨j.1, by omega⟩
+    {l : Fin n} (hl₀ : l.val ≠ j.val) (hl₁ : l.val ≠ j.val + 1) :
+    let j₀ : Fin n := ⟨j.val, by omega⟩
     HasDerivAt (fun x : ℝ ↦ arrangementBetaEntry (Function.update z j₀ x) a j l)
       ((a j₀ * arrangementBetaEntry z a j l - a l * arrangementBetaEntry z a j j₀) /
         (z j₀ - z l)) (z j₀) :=
@@ -903,8 +908,8 @@ theorem arrangementBetaEntry_hasDerivAt_left_other {n : ℕ} {z : Fin n → ℝ}
 endpoint $z_{j+1}$ for strictly increasing $z$ and exponents $a_k > 2$. -/
 theorem arrangementBetaEntry_hasDerivAt_right_pred {n : ℕ} {z : Fin n → ℝ}
     (hz : StrictMono z) {a : Fin n → ℝ} (ha : ∀ k, 2 < a k) (j : Fin (n - 1)) :
-    let j₀ : Fin n := ⟨j.1, by omega⟩
-    let j₁ : Fin n := ⟨j.1 + 1, by omega⟩
+    let j₀ : Fin n := ⟨j.val, by omega⟩
+    let j₁ : Fin n := ⟨j.val + 1, by omega⟩
     HasDerivAt (fun x : ℝ ↦ arrangementBetaEntry (Function.update z j₁ x) a j j₀)
       ((a j₁ * arrangementBetaEntry z a j j₀ - a j₀ * arrangementBetaEntry z a j j₁) /
         (z j₁ - z j₀)) (z j₁) :=
@@ -914,8 +919,8 @@ theorem arrangementBetaEntry_hasDerivAt_right_pred {n : ℕ} {z : Fin n → ℝ}
 respect to the right endpoint $z_{j+1}$ for strictly increasing $z$ and exponents $a_k > 2$. -/
 theorem arrangementBetaEntry_hasDerivAt_right_other {n : ℕ} {z : Fin n → ℝ}
     (hz : StrictMono z) {a : Fin n → ℝ} (ha : ∀ k, 2 < a k) (j : Fin (n - 1))
-    {l : Fin n} (hl₀ : l.1 ≠ j.1) (hl₁ : l.1 ≠ j.1 + 1) :
-    let j₁ : Fin n := ⟨j.1 + 1, by omega⟩
+    {l : Fin n} (hl₀ : l.val ≠ j.val) (hl₁ : l.val ≠ j.val + 1) :
+    let j₁ : Fin n := ⟨j.val + 1, by omega⟩
     HasDerivAt (fun x : ℝ ↦ arrangementBetaEntry (Function.update z j₁ x) a j l)
       ((a j₁ * arrangementBetaEntry z a j l - a l * arrangementBetaEntry z a j j₁) /
         (z j₁ - z l)) (z j₁) :=

@@ -79,6 +79,12 @@ kernel as the shape parameter $\alpha \to \infty$, and parameter sharpness and p
   `ProbabilityTheory.not_posSemidef_rationalQuadKernel_neg_one`,
   `ProbabilityTheory.exists_nontrivial_rationalQuadGramMatrix_witness`: parameter sharpness and
   nontrivial two-node planar witness.
+
+## References
+
+* Oren Bassik, Alexander Demin, Alexey Ovchinnikov, *Practical Algebraic Parameter Estimation
+  for Noisy Data via Gaussian Process Regression*, arXiv:2609.30451 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -534,9 +540,9 @@ private theorem posDef_submatrix_of_isStrictlyPosDef {X : Type*} {K : X → X �
   classical
   refine ⟨hK.isHermitian.submatrix xs, fun c hc ↦ ?_⟩
   let S : Finset ι := c.support
-  have hS_pos : (Matrix.of fun i j : S ↦ K (xs i.1) (xs j.1)).PosDef :=
+  have hS_pos : (Matrix.of fun i j : S ↦ K (xs i.val) (xs j.val)).PosDef :=
     hK.posDef_submatrix (hxs.comp Subtype.coe_injective)
-  let d : S → ℝ := fun i ↦ c i.1
+  let d : S → ℝ := fun i ↦ c i.val
   have hd : d ≠ 0 := by
     obtain ⟨i₀, hi₀⟩ := Finsupp.support_nonempty_iff.mpr hc
     exact fun h ↦ (Finsupp.mem_support_iff.mp hi₀) (congrFun h ⟨i₀, hi₀⟩)
@@ -544,7 +550,7 @@ private theorem posDef_submatrix_of_isStrictlyPosDef {X : Type*} {K : X → X �
   refine hdot.trans_eq ?_
   simp only [dotProduct, Matrix.mulVec, Matrix.of_apply, Pi.star_apply, Finset.mul_sum, d,
     Finsupp.sum]
-  rw [Finset.sum_coe_sort S (fun a ↦ ∑ j : S, star (c a) * (K (xs a) (xs j.1) * c j.1))]
+  rw [Finset.sum_coe_sort S (fun a ↦ ∑ j : S, star (c a) * (K (xs a) (xs j.val) * c j.val))]
   refine Finset.sum_congr rfl fun a _ ↦ ?_
   rw [Finset.sum_coe_sort S (fun b ↦ star (c a) * (K (xs a) (xs b) * c b))]
   exact Finset.sum_congr rfl fun b _ ↦ (mul_assoc _ _ _).symm

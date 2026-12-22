@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Analysis.SequenceSpace.Hahn
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 import Mathlib.Analysis.MeanInequalitiesPow
@@ -12,14 +13,15 @@ This module develops two foundational components for lacunary statistical conver
 summability:
 
 1. **Iterated sequence difference operators (`PaperLib.Function.seqDiff`,
-   `PaperLib.Function.iterSeqDiff`)**: the forward difference `(Δ x)_k = x_k - x_{k + 1}` and its
-   `m`-fold iterate `Δ^m x = seqDiff^[m] x` on any type `E` equipped with subtraction `[Sub E]`,
-   together with finite-stencil locality (`PaperLib.Function.iterSeqDiff_eq_of_forall_add_le`) and
-   general linearity laws (`PaperLib.Function.seqDiff_add_of`,
-   `PaperLib.Function.iterSeqDiff_add_of`, `PaperLib.Function.seqDiff_smul_of`,
-   `PaperLib.Function.iterSeqDiff_smul_of`) applicable both to additive commutative groups/modules
-   and to subtraction spaces without cancellation such as fuzzy numbers, as well as the standard
-   specializations `PaperLib.Function.iterSeqDiff_add` and `PaperLib.Function.iterSeqDiff_smul`.
+   `PaperLib.Function.iterSeqDiff`)**: the forward difference `(Δ x)_k = x_k - x_{k + 1}` (aliased
+   to `SequenceSpace.forwardDiff`) and its `m`-fold iterate `Δ^m x = seqDiff^[m] x` on any type `E`
+   equipped with subtraction `[Sub E]`, together with finite-stencil locality
+   (`PaperLib.Function.iterSeqDiff_eq_of_forall_add_le`) and general linearity laws
+   (`PaperLib.Function.seqDiff_add_of`, `PaperLib.Function.iterSeqDiff_add_of`,
+   `PaperLib.Function.seqDiff_smul_of`, `PaperLib.Function.iterSeqDiff_smul_of`) applicable both to
+   additive commutative groups/modules and to subtraction spaces without cancellation such as fuzzy
+   numbers, as well as the standard specializations `PaperLib.Function.iterSeqDiff_add` and
+   `PaperLib.Function.iterSeqDiff_smul`.
 2. **Nakano modulus functions (`PaperLib.IsModulusFun`, `PaperLib.ModulusFun`)**: the predicate
    `PaperLib.IsModulusFun` and bundled `FunLike` structure `PaperLib.ModulusFun` for functions
    `f : ℝ → ℝ` on `[0, ∞)` that are nonnegative, vanish solely at `0`, are subadditive and
@@ -69,6 +71,8 @@ summability:
   Mathematics (1993), `doi:10.2140/pjm.1993.160.43`.
 * Johann Boos and Peter Cass, *Classical and Modern Methods in Summability*, Oxford University
   Press, Oxford (2000), `doi:10.1093/oso/9780198501657.001.0001`.
+* Hıfsı Altınok, Damla Yağdıran, *Lacunary statistical convergence of order beta in difference
+  sequences of fuzzy numbers*, arXiv:1509.04529 (2015) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -80,21 +84,20 @@ namespace Function
 /-! ### Iterated sequence difference operator -/
 
 /-- First-order forward sequence difference `(seqDiff x) k = x k - x (k + 1)` on any type
-equipped with subtraction. -/
-@[expose]
-def seqDiff {E : Type*} [Sub E] (x : ℕ → E) (k : ℕ) : E :=
-  x k - x (k + 1)
+equipped with subtraction, aliased to `SequenceSpace.forwardDiff`. -/
+abbrev seqDiff {E : Type*} [Sub E] (x : ℕ → E) (k : ℕ) : E :=
+  SequenceSpace.forwardDiff x k
 
 /-- Definitional expansion of `PaperLib.Function.seqDiff`. -/
 theorem seqDiff_def {E : Type*} [Sub E] (x : ℕ → E) :
     seqDiff x = fun k ↦ x k - x (k + 1) :=
-  rfl
+  SequenceSpace.forwardDiff_def x
 
 /-- Pointwise evaluation of `PaperLib.Function.seqDiff`. -/
 @[grind =]
 theorem seqDiff_apply {E : Type*} [Sub E] (x : ℕ → E) (k : ℕ) :
     seqDiff x k = x k - x (k + 1) :=
-  rfl
+  SequenceSpace.forwardDiff_apply x k
 
 /-- Iterated `m`-th sequence difference operator `Δ^m x = seqDiff^[m] x`. -/
 @[expose]
@@ -182,7 +185,7 @@ theorem iterSeqDiff_smul_of {R E : Type*} [SMul R E] [Sub E]
 /-- Additivity of `Function.seqDiff` in any additive commutative group. -/
 theorem seqDiff_add {E : Type*} [AddCommGroup E] (x y : ℕ → E) :
     seqDiff (fun k ↦ x k + y k) = fun k ↦ seqDiff x k + seqDiff y k :=
-  seqDiff_add_of add_sub_add_comm x y
+  SequenceSpace.forwardDiff_add x y
 
 /-- Additivity of `Function.iterSeqDiff` in any additive commutative group. -/
 theorem iterSeqDiff_add {E : Type*} [AddCommGroup E] (m : ℕ) (x y : ℕ → E) :
@@ -193,7 +196,7 @@ theorem iterSeqDiff_add {E : Type*} [AddCommGroup E] (m : ℕ) (x y : ℕ → E)
 theorem seqDiff_smul {R E : Type*} [Ring R] [AddCommGroup E] [Module R E]
     (c : R) (x : ℕ → E) :
     seqDiff (fun k ↦ c • x k) = fun k ↦ c • seqDiff x k :=
-  seqDiff_smul_of smul_sub c x
+  SequenceSpace.forwardDiff_smul c x
 
 /-- Scalar homogeneity of `Function.iterSeqDiff` in any module over a ring. -/
 theorem iterSeqDiff_smul {R E : Type*} [Ring R] [AddCommGroup E] [Module R E]

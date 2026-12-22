@@ -34,6 +34,12 @@ witnesses separating `c = 0` from `c ≠ 0`.
 * `Metric.preservesInnerOnSphere_zero_iff`, `Metric.preservesInnerOnSphere_iff_of_ne_zero`
 * `Metric.neg_sphereEquiv_preservesInnerOnSphere_zero_and_not_half`,
   `Metric.reflection_preservesInnerOnSphere_half`
+
+## References
+
+* György Pál Gehér, Michiya Mori, *The structure of maps on the space of all quantum pure states
+  that preserve a fixed quantum angle*, arXiv:2102.05780 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -92,9 +98,9 @@ real inner product space coincide if and only if `y = x` or `y = -x`. -/
 theorem sphericalCircle_zero_eq_iff (x y : sphere (0 : V) 1) :
     sphericalCircle 0 x = sphericalCircle 0 y ↔ y = x ∨ y = -x := by
   refine ⟨fun h ↦ ?_, by rintro (rfl | rfl) <;> [rfl; rw [sphericalCircle_neg, neg_zero]]⟩
-  by_contra hne; push Not at hne; set s := ⟪x.1, y.1⟫
+  by_contra hne; push Not at hne; set s := ⟪x.val, y.val⟫
   have habs : |s| ≤ 1 := by
-    simpa only [norm_eq_of_mem_sphere, mul_one] using abs_real_inner_le_norm x.1 y.1
+    simpa only [norm_eq_of_mem_sphere, mul_one] using abs_real_inner_le_norm x.val y.val
   have h1 : s ≠ 1 := fun heq ↦ hne.1 <| Subtype.ext ((inner_eq_one_iff_of_norm_eq_one
     (norm_eq_of_mem_sphere x) (norm_eq_of_mem_sphere y)).1 heq).symm
   have hm1 : s ≠ -1 := fun heq ↦ hne.2 <| Subtype.ext (by
@@ -102,20 +108,20 @@ theorem sphericalCircle_zero_eq_iff (x y : sphere (0 : V) 1) :
       (norm_eq_of_mem_sphere y)).1 heq, neg_neg])
   have hlt : s ^ 2 < 1 := by
     nlinarith [lt_of_le_of_ne (abs_le.1 habs).1 hm1.symm, lt_of_le_of_ne (abs_le.1 habs).2 h1]
-  have hs1 : ∀ u : sphere (0 : V) 1, ⟪u.1, u.1⟫ = 1 := fun u ↦ by
+  have hs1 : ∀ u : sphere (0 : V) 1, ⟪u.val, u.val⟫ = 1 := fun u ↦ by
     rw [real_inner_self_eq_norm_sq, norm_eq_of_mem_sphere, one_pow]
-  set w : V := y.1 - s • x.1
+  set w : V := y.val - s • x.val
   have hww : ⟪w, w⟫ = 1 - s ^ 2 := by
     simp only [w, inner_sub_left, inner_sub_right, real_inner_smul_left, real_inner_smul_right,
-      hs1, real_inner_comm x.1 y.1]; ring
+      hs1, real_inner_comm x.val y.val]; ring
   have hwnorm : 0 < ‖w‖ := by
     nlinarith [norm_nonneg w, show ‖w‖ ^ 2 = 1 - s ^ 2 by rw [← real_inner_self_eq_norm_sq, hww]]
   let z : sphere (0 : V) 1 := ⟨‖w‖⁻¹ • w, by
     rw [mem_sphere_zero_iff_norm, norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hwnorm.ne']⟩
-  have hyz : ⟪y.1, z.1⟫ = 0 := mem_sphericalCircle.1 (h ▸ show z ∈ sphericalCircle 0 x by
+  have hyz : ⟪y.val, z.val⟫ = 0 := mem_sphericalCircle.1 (h ▸ show z ∈ sphericalCircle 0 x by
     simp only [mem_sphericalCircle, z, w, real_inner_smul_right, inner_sub_right, hs1]; ring)
-  have hyz' : ⟪y.1, z.1⟫ = ‖w‖⁻¹ * (1 - s ^ 2) := by
-    simp only [z, w, real_inner_smul_right, inner_sub_right, hs1, real_inner_comm x.1 y.1]; ring
+  have hyz' : ⟪y.val, z.val⟫ = ‖w‖⁻¹ * (1 - s ^ 2) := by
+    simp only [z, w, real_inner_smul_right, inner_sub_right, hs1, real_inner_comm x.val y.val]; ring
   linarith [mul_pos (inv_pos.2 hwnorm) (show 0 < 1 - s ^ 2 by linarith)]
 
 end InnerProductSpace
@@ -165,25 +171,26 @@ private lemma inner_e3_eq_dot (u v : E3) : ⟪u, v⟫ = u.ofLp ⬝ᵥ v.ofLp := 
   simp only [RCLike.inner_apply, conj_trivial]; ring
 private lemma norm_sq_e3 (u : E3) : ‖u‖ ^ 2 = u.ofLp 0 ^ 2 + u.ofLp 1 ^ 2 + u.ofLp 2 ^ 2 := by
   rw [← real_inner_self_eq_norm_sq, inner_e3_eq_dot, dotProduct, Fin.sum_univ_three]; ring
-private lemma sphere_inner_self (x : S2) : ⟪x.1, x.1⟫ = 1 := by
+private lemma sphere_inner_self (x : S2) : ⟪x.val, x.val⟫ = 1 := by
   rw [real_inner_self_eq_norm_sq, norm_eq_of_mem_sphere, one_pow]
-private lemma sphere_inner_mem_Icc (x y : S2) : ⟪x.1, y.1⟫ ∈ Set.Icc (-1 : ℝ) 1 := by
+private lemma sphere_inner_mem_Icc (x y : S2) : ⟪x.val, y.val⟫ ∈ Set.Icc (-1 : ℝ) 1 := by
   rw [Set.mem_Icc, ← abs_le]
-  simpa only [norm_eq_of_mem_sphere, mul_one] using abs_real_inner_le_norm x.1 y.1
-private lemma sphere_inner_eq_one_iff (x y : S2) : ⟪x.1, y.1⟫ = 1 ↔ x = y := by
+  simpa only [norm_eq_of_mem_sphere, mul_one] using abs_real_inner_le_norm x.val y.val
+private lemma sphere_inner_eq_one_iff (x y : S2) : ⟪x.val, y.val⟫ = 1 ↔ x = y := by
   rw [inner_eq_one_iff_of_norm_eq_one (norm_eq_of_mem_sphere x) (norm_eq_of_mem_sphere y),
     Subtype.ext_iff]
-private lemma sphere_inner_eq_neg_one_iff (x y : S2) : ⟪x.1, y.1⟫ = -1 ↔ y = -x := by
+private lemma sphere_inner_eq_neg_one_iff (x y : S2) : ⟪x.val, y.val⟫ = -1 ↔ y = -x := by
   rw [inner_eq_neg_one_iff_of_norm_eq_one (norm_eq_of_mem_sphere x) (norm_eq_of_mem_sphere y),
     Subtype.ext_iff, coe_neg_sphere]
   exact ⟨fun h ↦ by rw [h, neg_neg], fun h ↦ by rw [h, neg_neg]⟩
 private lemma sphere_ne_neg_self (x : S2) : x ≠ -x := fun h ↦ by
   have hv := congrArg Subtype.val h; rw [coe_neg_sphere] at hv
   have h1 := norm_eq_of_mem_sphere x
-  rw [(smul_eq_zero.1 (show (2 : ℝ) • x.1 = 0 by
+  rw [(smul_eq_zero.1 (show (2 : ℝ) • x.val = 0 by
     rw [two_smul]; exact eq_neg_iff_add_eq_zero.1 hv)).resolve_left two_ne_zero, norm_zero] at h1
   exact zero_ne_one h1
-private lemma sphere_eq_or_neg_of_smul {x y : S2} {r : ℝ} (h : x.1 = r • y.1) : x = y ∨ x = -y := by
+private lemma sphere_eq_or_neg_of_smul {x y : S2} {r : ℝ} (h : x.val = r • y.val) :
+    x = y ∨ x = -y := by
   have hr : |r| = 1 := by
     have hn := congrArg norm h
     rw [norm_eq_of_mem_sphere, norm_smul, Real.norm_eq_abs, norm_eq_of_mem_sphere, mul_one] at hn
@@ -197,20 +204,20 @@ private noncomputable def normalizeE3 {w : E3} (hw : 0 < ‖w‖) : S2 :=
   ⟨‖w‖⁻¹ • w, by rw [mem_sphere_zero_iff_norm, norm_smul, norm_inv, norm_norm,
     inv_mul_cancel₀ hw.ne']⟩
 private noncomputable def stdSphere (i : Fin 3) : S2 := ⟨EuclideanSpace.single i 1, by simp⟩
-private lemma inner_stdSphere (x : E3) (i : Fin 3) : ⟪x, (stdSphere i).1⟫ = x.ofLp i := by
+private lemma inner_stdSphere (x : E3) (i : Fin 3) : ⟪x, (stdSphere i).val⟫ = x.ofLp i := by
   simpa [stdSphere] using EuclideanSpace.inner_basisFun_real (ι := Fin 3) x i
-private noncomputable def orthoCombo {x u : S2} (hu : ⟪x.1, u.1⟫ = 0) {a b : ℝ}
+private noncomputable def orthoCombo {x u : S2} (hu : ⟪x.val, u.val⟫ = 0) {a b : ℝ}
     (hab : a ^ 2 + b ^ 2 = 1) : S2 :=
-  ⟨a • x.1 + b • u.1, by
+  ⟨a • x.val + b • u.val, by
     rw [mem_sphere_zero_iff_norm]; refine norm_eq_one_of_inner_self ?_
     simp only [inner_add_left, inner_add_right, real_inner_smul_left, real_inner_smul_right,
-      sphere_inner_self, real_inner_comm x.1 u.1, hu]; linarith⟩
-private lemma inner_orthoCombo_left {x u : S2} (hu : ⟪x.1, u.1⟫ = 0) {a b : ℝ}
-    (hab : a ^ 2 + b ^ 2 = 1) : ⟪x.1, (orthoCombo hu hab).1⟫ = a := by
+      sphere_inner_self, real_inner_comm x.val u.val, hu]; linarith⟩
+private lemma inner_orthoCombo_left {x u : S2} (hu : ⟪x.val, u.val⟫ = 0) {a b : ℝ}
+    (hab : a ^ 2 + b ^ 2 = 1) : ⟪x.val, (orthoCombo hu hab).val⟫ = a := by
   simp only [orthoCombo, inner_add_right, real_inner_smul_right, sphere_inner_self, hu]; ring
-private lemma inner_orthoCombo_right {x u : S2} (hu : ⟪x.1, u.1⟫ = 0) {a b : ℝ}
-    (hab : a ^ 2 + b ^ 2 = 1) : ⟪u.1, (orthoCombo hu hab).1⟫ = b := by
-  simp only [orthoCombo, inner_add_right, real_inner_smul_right, real_inner_comm x.1 u.1, hu,
+private lemma inner_orthoCombo_right {x u : S2} (hu : ⟪x.val, u.val⟫ = 0) {a b : ℝ}
+    (hab : a ^ 2 + b ^ 2 = 1) : ⟪u.val, (orthoCombo hu hab).val⟫ = b := by
+  simp only [orthoCombo, inner_add_right, real_inner_smul_right, real_inner_comm x.val u.val, hu,
     sphere_inner_self]; ring
 private lemma inner_cross_left (u v : E3) : ⟪u, (WithLp.toLp 2 (u.ofLp ⨯₃ v.ofLp) : E3)⟫ = 0 := by
   rw [inner_e3_eq_dot]; exact dot_self_cross _ _
@@ -221,24 +228,25 @@ private lemma inner_cross_self_eq (u v : E3) :
       ⟪u, u⟫ * ⟪v, v⟫ - ⟪u, v⟫ ^ 2 := by
   rw [inner_e3_eq_dot, cross_dot_cross, ← inner_e3_eq_dot, ← inner_e3_eq_dot, ← inner_e3_eq_dot,
     ← inner_e3_eq_dot, real_inner_comm u v]; ring
-private lemma exists_unit_ortho (x : S2) : ∃ u : S2, ⟪x.1, u.1⟫ = 0 := by
-  have hx := norm_sq_e3 x.1; rw [norm_eq_of_mem_sphere, one_pow] at hx
-  by_cases h0 : x.1.ofLp 0 ^ 2 < 1
-  · set w : E3 := WithLp.toLp 2 (x.1.ofLp ⨯₃ (stdSphere 0).1.ofLp)
-    have hww : ⟪w, w⟫ = 1 - x.1.ofLp 0 ^ 2 := by
+private lemma exists_unit_ortho (x : S2) : ∃ u : S2, ⟪x.val, u.val⟫ = 0 := by
+  have hx := norm_sq_e3 x.val; rw [norm_eq_of_mem_sphere, one_pow] at hx
+  by_cases h0 : x.val.ofLp 0 ^ 2 < 1
+  · set w : E3 := WithLp.toLp 2 (x.val.ofLp ⨯₃ (stdSphere 0).val.ofLp)
+    have hww : ⟪w, w⟫ = 1 - x.val.ofLp 0 ^ 2 := by
       rw [inner_cross_self_eq, sphere_inner_self, sphere_inner_self, inner_stdSphere]; ring
     have hw_pos : 0 < ‖w‖ := by
-      nlinarith [norm_nonneg w, show ‖w‖ ^ 2 = 1 - x.1.ofLp 0 ^ 2 by
+      nlinarith [norm_nonneg w, show ‖w‖ ^ 2 = 1 - x.val.ofLp 0 ^ 2 by
         rw [← real_inner_self_eq_norm_sq, hww]]
     exact ⟨normalizeE3 hw_pos, by
-      rw [normalizeE3, real_inner_smul_right, show ⟪x.1, w⟫ = 0 from inner_cross_left _ _,
+      rw [normalizeE3, real_inner_smul_right, show ⟪x.val, w⟫ = 0 from inner_cross_left _ _,
         mul_zero]⟩
   · exact ⟨stdSphere 1, by
-      rw [inner_stdSphere]; nlinarith [sq_nonneg (x.1.ofLp 1), sq_nonneg (x.1.ofLp 2)]⟩
-private lemma exists_unit_ortho_two (x y : S2) : ∃ u : S2, ⟪x.1, u.1⟫ = 0 ∧ ⟪y.1, u.1⟫ = 0 := by
-  set w : E3 := WithLp.toLp 2 (x.1.ofLp ⨯₃ y.1.ofLp)
+      rw [inner_stdSphere]; nlinarith [sq_nonneg (x.val.ofLp 1), sq_nonneg (x.val.ofLp 2)]⟩
+private lemma exists_unit_ortho_two (x y : S2) :
+    ∃ u : S2, ⟪x.val, u.val⟫ = 0 ∧ ⟪y.val, u.val⟫ = 0 := by
+  set w : E3 := WithLp.toLp 2 (x.val.ofLp ⨯₃ y.val.ofLp)
   by_cases hw : w = 0
-  · have hsq : ⟪x.1, y.1⟫ ^ 2 = 1 := by
+  · have hsq : ⟪x.val, y.val⟫ ^ 2 = 1 := by
       have h0 : ⟪w, w⟫ = 0 := by simp [hw]
       rw [inner_cross_self_eq, sphere_inner_self, sphere_inner_self] at h0; linarith
     obtain ⟨u, hu⟩ := exists_unit_ortho x; refine ⟨u, hu, ?_⟩
@@ -246,9 +254,9 @@ private lemma exists_unit_ortho_two (x y : S2) : ∃ u : S2, ⟪x.1, u.1⟫ = 0 
     · rwa [← (sphere_inner_eq_one_iff x y).1 h1]
     · rw [(sphere_inner_eq_neg_one_iff x y).1 hm1, coe_neg_sphere, inner_neg_left, hu, neg_zero]
   · exact ⟨normalizeE3 (norm_pos_iff.2 hw),
-      by rw [normalizeE3, real_inner_smul_right, show ⟪x.1, w⟫ = 0 from inner_cross_left _ _,
+      by rw [normalizeE3, real_inner_smul_right, show ⟪x.val, w⟫ = 0 from inner_cross_left _ _,
           mul_zero],
-      by rw [normalizeE3, real_inner_smul_right, show ⟪y.1, w⟫ = 0 from inner_cross_right _ _,
+      by rw [normalizeE3, real_inner_smul_right, show ⟪y.val, w⟫ = 0 from inner_cross_right _ _,
           mul_zero]⟩
 private noncomputable def orthonormalBasisOfOrthonormal (v : Fin 3 → E3) (hv : Orthonormal ℝ v) :
     OrthonormalBasis (Fin 3) ℝ E3 :=
@@ -262,28 +270,33 @@ private lemma lieOfOrthonormal_single (v : Fin 3 → E3) (hv : Orthonormal ℝ v
     (EuclideanSpace.basisFun (Fin 3) ℝ).equiv_apply_basis
       (orthonormalBasisOfOrthonormal v hv) (Equiv.refl _) i
 private lemma sphere_eq_of_basis_inner_eq (b : OrthonormalBasis (Fin 3) ℝ E3) {z w : S2}
-    (h0 : ⟪b 0, z.1⟫ = ⟪b 0, w.1⟫) (h1 : ⟪b 1, z.1⟫ = ⟪b 1, w.1⟫)
-    (h2 : ⟪b 2, z.1⟫ = ⟪b 2, w.1⟫) : z = w := by
+    (h0 : ⟪b 0, z.val⟫ = ⟪b 0, w.val⟫) (h1 : ⟪b 1, z.val⟫ = ⟪b 1, w.val⟫)
+    (h2 : ⟪b 2, z.val⟫ = ⟪b 2, w.val⟫) : z = w := by
   apply Subtype.ext; apply b.repr.injective; ext i
   simp only [OrthonormalBasis.repr_apply_apply]; fin_cases i <;> assumption
-private lemma exists_bisector_basis {x y : S2} (hlo : -1 < ⟪x.1, y.1⟫) (hhi : ⟪x.1, y.1⟫ < 1) :
+private lemma exists_bisector_basis {x y : S2} (hlo : -1 < ⟪x.val, y.val⟫)
+    (hhi : ⟪x.val, y.val⟫ < 1) :
     ∃ b : OrthonormalBasis (Fin 3) ℝ E3,
-      x.1 = Real.sqrt ((1 + ⟪x.1, y.1⟫) / 2) • b 0 + Real.sqrt ((1 - ⟪x.1, y.1⟫) / 2) • b 1 ∧
-      y.1 = Real.sqrt ((1 + ⟪x.1, y.1⟫) / 2) • b 0 - Real.sqrt ((1 - ⟪x.1, y.1⟫) / 2) • b 1 := by
-  set s := ⟪x.1, y.1⟫; set u₀ : E3 := (Real.sqrt (2 * (1 + s)))⁻¹ • (x.1 + y.1)
-  set u₁ : E3 := (Real.sqrt (2 * (1 - s)))⁻¹ • (x.1 - y.1)
+      x.val = Real.sqrt ((1 + ⟪x.val, y.val⟫) / 2) • b 0 +
+          Real.sqrt ((1 - ⟪x.val, y.val⟫) / 2) • b 1 ∧
+      y.val = Real.sqrt ((1 + ⟪x.val, y.val⟫) / 2) • b 0 -
+          Real.sqrt ((1 - ⟪x.val, y.val⟫) / 2) • b 1 := by
+  set s := ⟪x.val, y.val⟫; set u₀ : E3 := (Real.sqrt (2 * (1 + s)))⁻¹ • (x.val + y.val)
+  set u₁ : E3 := (Real.sqrt (2 * (1 - s)))⁻¹ • (x.val - y.val)
   set u₂ : E3 := WithLp.toLp 2 (u₀.ofLp ⨯₃ u₁.ofLp)
   have hnorm : ∀ {t : ℝ} {v : E3}, 0 < t → ⟪v, v⟫ = t →
       ⟪(Real.sqrt t)⁻¹ • v, (Real.sqrt t)⁻¹ • v⟫ = 1 := fun ht hv ↦ by
     rw [real_inner_smul_left, real_inner_smul_right, hv, ← mul_assoc, ← mul_inv,
       Real.mul_self_sqrt ht.le, inv_mul_cancel₀ ht.ne']
   have hu₀ : ⟪u₀, u₀⟫ = 1 := hnorm (by linarith) (by
-    simp only [inner_add_left, inner_add_right, sphere_inner_self, real_inner_comm x.1 y.1]; ring)
+    simp only [inner_add_left, inner_add_right, sphere_inner_self, real_inner_comm x.val y.val]
+    ring)
   have hu₁ : ⟪u₁, u₁⟫ = 1 := hnorm (by linarith) (by
-    simp only [inner_sub_left, inner_sub_right, sphere_inner_self, real_inner_comm x.1 y.1]; ring)
+    simp only [inner_sub_left, inner_sub_right, sphere_inner_self, real_inner_comm x.val y.val]
+    ring)
   have hu₀₁ : ⟪u₀, u₁⟫ = 0 := by
     simp only [u₀, u₁, real_inner_smul_left, real_inner_smul_right, inner_add_left, inner_sub_right,
-      sphere_inner_self, real_inner_comm x.1 y.1]; ring
+      sphere_inner_self, real_inner_comm x.val y.val]; ring
   have hu₀₂ : ⟪u₀, u₂⟫ = 0 := inner_cross_left u₀ u₁
   have hu₁₂ : ⟪u₁, u₂⟫ = 0 := inner_cross_right u₀ u₁
   have hu₂ : ⟪u₂, u₂⟫ = 1 := by rw [inner_cross_self_eq, hu₀, hu₁, hu₀₁]; ring
@@ -306,50 +319,52 @@ private lemma exists_bisector_basis {x y : S2} (hlo : -1 < ⟪x.1, y.1⟫) (hhi 
       hhalf (show 0 < 1 - s by linarith), smul_add, smul_sub]
     ext i; simp only [PiLp.add_apply, PiLp.sub_apply, PiLp.smul_apply, smul_eq_mul]; ring
 private lemma sphere_mem_inter_iff_bisector {c : ℝ} {x y : S2}
-    {b : OrthonormalBasis (Fin 3) ℝ E3} (hlo : -1 < ⟪x.1, y.1⟫) (hhi : ⟪x.1, y.1⟫ < 1)
-    (hx : x.1 = Real.sqrt ((1 + ⟪x.1, y.1⟫) / 2) • b 0 + Real.sqrt ((1 - ⟪x.1, y.1⟫) / 2) • b 1)
-    (hy : y.1 = Real.sqrt ((1 + ⟪x.1, y.1⟫) / 2) • b 0 - Real.sqrt ((1 - ⟪x.1, y.1⟫) / 2) • b 1)
+    {b : OrthonormalBasis (Fin 3) ℝ E3} (hlo : -1 < ⟪x.val, y.val⟫) (hhi : ⟪x.val, y.val⟫ < 1)
+    (hx : x.val = Real.sqrt ((1 + ⟪x.val, y.val⟫) / 2) • b 0 +
+        Real.sqrt ((1 - ⟪x.val, y.val⟫) / 2) • b 1)
+    (hy : y.val = Real.sqrt ((1 + ⟪x.val, y.val⟫) / 2) • b 0 -
+        Real.sqrt ((1 - ⟪x.val, y.val⟫) / 2) • b 1)
     (z : S2) :
     z ∈ sphericalCircle c x ∩ sphericalCircle c y ↔
-      ⟪b 0, z.1⟫ = c / Real.sqrt ((1 + ⟪x.1, y.1⟫) / 2) ∧ ⟪b 1, z.1⟫ = 0 ∧
-      ⟪b 2, z.1⟫ ^ 2 = (⟪x.1, y.1⟫ - (2 * c ^ 2 - 1)) / (1 + ⟪x.1, y.1⟫) := by
-  set s := ⟪x.1, y.1⟫; set p := Real.sqrt ((1 + s) / 2); set q := Real.sqrt ((1 - s) / 2)
+      ⟪b 0, z.val⟫ = c / Real.sqrt ((1 + ⟪x.val, y.val⟫) / 2) ∧ ⟪b 1, z.val⟫ = 0 ∧
+      ⟪b 2, z.val⟫ ^ 2 = (⟪x.val, y.val⟫ - (2 * c ^ 2 - 1)) / (1 + ⟪x.val, y.val⟫) := by
+  set s := ⟪x.val, y.val⟫; set p := Real.sqrt ((1 + s) / 2); set q := Real.sqrt ((1 - s) / 2)
   have hp : 0 < p := Real.sqrt_pos.2 (by linarith); have hq : 0 < q := Real.sqrt_pos.2 (by linarith)
-  have hsum : ⟪b 0, z.1⟫ ^ 2 + ⟪b 1, z.1⟫ ^ 2 + ⟪b 2, z.1⟫ ^ 2 = 1 := by
-    have hsq := norm_sq_e3 (b.repr z.1)
+  have hsum : ⟪b 0, z.val⟫ ^ 2 + ⟪b 1, z.val⟫ ^ 2 + ⟪b 2, z.val⟫ ^ 2 = 1 := by
+    have hsq := norm_sq_e3 (b.repr z.val)
     rw [b.repr.norm_map, norm_eq_of_mem_sphere, one_pow] at hsq
     simpa only [OrthonormalBasis.repr_apply_apply] using hsq.symm
   simp only [Set.mem_inter_iff, mem_sphericalCircle, hx, hy, inner_add_left, inner_sub_left,
     real_inner_smul_left]
   refine ⟨fun ⟨h1, h2⟩ ↦ ?_, fun ⟨ha0, ha1, _⟩ ↦ by
     rw [ha0, ha1, mul_zero, add_zero, sub_zero, mul_div_cancel₀ _ hp.ne']; exact ⟨rfl, rfl⟩⟩
-  have ha1 : ⟪b 1, z.1⟫ = 0 := by nlinarith
-  have ha0 : ⟪b 0, z.1⟫ = c / p := by rw [eq_div_iff hp.ne']; nlinarith
+  have ha1 : ⟪b 1, z.val⟫ = 0 := by nlinarith
+  have ha0 : ⟪b 0, z.val⟫ = c / p := by rw [eq_div_iff hp.ne']; nlinarith
   refine ⟨ha0, ha1, ?_⟩
   rw [ha0, ha1, zero_pow two_ne_zero, add_zero, div_pow, Real.sq_sqrt (by linarith)] at hsum
   have : 1 + s ≠ 0 := ne_of_gt (by linarith); field_simp at hsum ⊢; linarith
 private lemma exists_sphere_coords (b : OrthonormalBasis (Fin 3) ℝ E3) (a₀ a₁ a₂ : ℝ)
     (h : a₀ ^ 2 + a₁ ^ 2 + a₂ ^ 2 = 1) :
-    ∃ z : S2, ⟪b 0, z.1⟫ = a₀ ∧ ⟪b 1, z.1⟫ = a₁ ∧ ⟪b 2, z.1⟫ = a₂ := by
+    ∃ z : S2, ⟪b 0, z.val⟫ = a₀ ∧ ⟪b 1, z.val⟫ = a₁ ∧ ⟪b 2, z.val⟫ = a₂ := by
   let v : E3 := b.repr.symm (WithLp.toLp 2 ![a₀, a₁, a₂])
   refine ⟨⟨v, by
     rw [mem_sphere_zero_iff_norm, LinearIsometryEquiv.norm_map]
     nlinarith [norm_nonneg (WithLp.toLp 2 ![a₀, a₁, a₂] : E3),
       show ‖(WithLp.toLp 2 ![a₀, a₁, a₂] : E3)‖ ^ 2 = 1 by rw [norm_sq_e3]; simpa using h]⟩,
     ?_, ?_, ?_⟩ <;> simp [v, ← OrthonormalBasis.repr_apply_apply]
-private lemma bisector_inter_eq_pair {c : ℝ} {x y : S2} (hlo : -1 < ⟪x.1, y.1⟫)
-    (hhi : ⟪x.1, y.1⟫ < 1) (hle : 2 * c ^ 2 - 1 ≤ ⟪x.1, y.1⟫) :
+private lemma bisector_inter_eq_pair {c : ℝ} {x y : S2} (hlo : -1 < ⟪x.val, y.val⟫)
+    (hhi : ⟪x.val, y.val⟫ < 1) (hle : 2 * c ^ 2 - 1 ≤ ⟪x.val, y.val⟫) :
     ∃ z₁ z₂ : S2, sphericalCircle c x ∩ sphericalCircle c y = {z₁, z₂} ∧
-      (z₁ = z₂ ↔ ⟪x.1, y.1⟫ = 2 * c ^ 2 - 1) ∧
-      ⟪z₁.1, z₂.1⟫ = 4 * c ^ 2 / (1 + ⟪x.1, y.1⟫) - 1 := by
-  have h1p : 0 < 1 + ⟪x.1, y.1⟫ := by linarith
+      (z₁ = z₂ ↔ ⟪x.val, y.val⟫ = 2 * c ^ 2 - 1) ∧
+      ⟪z₁.val, z₂.val⟫ = 4 * c ^ 2 / (1 + ⟪x.val, y.val⟫) - 1 := by
+  have h1p : 0 < 1 + ⟪x.val, y.val⟫ := by linarith
   obtain ⟨b, hx, hy⟩ := exists_bisector_basis hlo hhi
-  set a₀ := c / Real.sqrt ((1 + ⟪x.1, y.1⟫) / 2)
-  set a₂ := Real.sqrt ((⟪x.1, y.1⟫ - (2 * c ^ 2 - 1)) / (1 + ⟪x.1, y.1⟫))
-  have ha₂_sq : a₂ ^ 2 = (⟪x.1, y.1⟫ - (2 * c ^ 2 - 1)) / (1 + ⟪x.1, y.1⟫) :=
+  set a₀ := c / Real.sqrt ((1 + ⟪x.val, y.val⟫) / 2)
+  set a₂ := Real.sqrt ((⟪x.val, y.val⟫ - (2 * c ^ 2 - 1)) / (1 + ⟪x.val, y.val⟫))
+  have ha₂_sq : a₂ ^ 2 = (⟪x.val, y.val⟫ - (2 * c ^ 2 - 1)) / (1 + ⟪x.val, y.val⟫) :=
     Real.sq_sqrt (div_nonneg (by linarith) h1p.le)
-  have ha₀_sq : a₀ ^ 2 = 2 * c ^ 2 / (1 + ⟪x.1, y.1⟫) := by
-    simp only [a₀, div_pow, Real.sq_sqrt (show (0 : ℝ) ≤ (1 + ⟪x.1, y.1⟫) / 2 by linarith)]
+  have ha₀_sq : a₀ ^ 2 = 2 * c ^ 2 / (1 + ⟪x.val, y.val⟫) := by
+    simp only [a₀, div_pow, Real.sq_sqrt (show (0 : ℝ) ≤ (1 + ⟪x.val, y.val⟫) / 2 by linarith)]
     field_simp
   have hsum : a₀ ^ 2 + 0 ^ 2 + a₂ ^ 2 = 1 := by rw [ha₀_sq, ha₂_sq]; field_simp; ring
   obtain ⟨z₁, h10, h11, h12⟩ := exists_sphere_coords b a₀ 0 a₂ hsum
@@ -367,7 +382,7 @@ private lemma bisector_inter_eq_pair {c : ℝ} {x y : S2} (hlo : -1 < ⟪x.1, y.
     linarith [(div_eq_zero_iff.1 ha₂_sq.symm).resolve_right h1p.ne']
   · have ha₂0 : a₂ = 0 := by rw [heq, sub_self, zero_div] at ha₂_sq; exact sq_eq_zero_iff.1 ha₂_sq
     exact sphere_eq_of_basis_inner_eq b (by linarith) (by linarith) (by linarith)
-  · rw [← b.repr.inner_map_map z₁.1 z₂.1, inner_e3_eq_dot, dotProduct, Fin.sum_univ_three]
+  · rw [← b.repr.inner_map_map z₁.val z₂.val, inner_e3_eq_dot, dotProduct, Fin.sum_univ_three]
     simp only [OrthonormalBasis.repr_apply_apply, h10, h11, h12, h20, h21, h22]
     rw [show a₀ * a₀ + 0 * 0 + a₂ * -a₂ = a₀ ^ 2 - a₂ ^ 2 by ring, ha₀_sq, ha₂_sq]; field_simp; ring
 
@@ -405,7 +420,7 @@ theorem sphericalCircle_inter_nonempty_iff (c : ℝ)
             let ⟨z₁, _, hpair, _, _⟩ := bisector_inter_eq_pair hlo hhi hle
             ⟨z₁, by rw [hpair]; simp⟩⟩
         obtain ⟨b, hx, hy⟩ := exists_bisector_basis hlo hhi
-        have hnn : 0 ≤ (⟪x.1, y.1⟫ - (2 * c ^ 2 - 1)) / (1 + ⟪x.1, y.1⟫) :=
+        have hnn : 0 ≤ (⟪x.val, y.val⟫ - (2 * c ^ 2 - 1)) / (1 + ⟪x.val, y.val⟫) :=
           (sphere_mem_inter_iff_bisector hlo hhi hx hy z).1 hz |>.2.2 ▸ sq_nonneg _
         linarith [(div_nonneg_iff.1 hnn).elim (fun h ↦ h.1) (fun h ↦ by linarith)]
 
@@ -421,7 +436,7 @@ theorem exists_sphericalCircle_inter_eq_pair {c : ℝ}
       sphericalCircle c x ∩ sphericalCircle c y = {z₁, z₂} ∧
       ⟪(z₁ : EuclideanSpace ℝ (Fin 3)), (z₂ : EuclideanSpace ℝ (Fin 3))⟫ =
         4 * c ^ 2 / (1 + ⟪(x : EuclideanSpace ℝ (Fin 3)), (y : EuclideanSpace ℝ (Fin 3))⟫) - 1 := by
-  have hs_hi : ⟪x.1, y.1⟫ < 1 := lt_of_le_of_ne (sphere_inner_mem_Icc x y).2
+  have hs_hi : ⟪x.val, y.val⟫ < 1 := lt_of_le_of_ne (sphere_inner_mem_Icc x y).2
     (fun h ↦ hxy ((sphere_inner_eq_one_iff x y).1 h))
   obtain ⟨z₁, z₂, hpair, hiff, hdot⟩ :=
     bisector_inter_eq_pair (by nlinarith [sq_nonneg c]) hs_hi hlo.le
@@ -459,7 +474,7 @@ theorem sphericalCircle_inter_unique_iff {c : ℝ} (hc : c ≠ 0)
         obtain ⟨u, hu⟩ := exists_unit_ortho x
         have hsq : c ^ 2 + Real.sqrt (1 - c ^ 2) ^ 2 = 1 := by rw [Real.sq_sqrt (by linarith)]; ring
         have hsq' : c ^ 2 + (-Real.sqrt (1 - c ^ 2)) ^ 2 = 1 := by simpa using hsq
-        have heq := congrArg (fun z : S2 ↦ ⟪u.1, z.1⟫) <|
+        have heq := congrArg (fun z : S2 ↦ ⟪u.val, z.val⟫) <|
           (hz (orthoCombo hu hsq) (inner_orthoCombo_left hu hsq)).trans
             (hz (orthoCombo hu hsq') (inner_orthoCombo_left hu hsq')).symm
         rw [inner_orthoCombo_right hu hsq, inner_orthoCombo_right hu hsq'] at heq
@@ -526,18 +541,20 @@ private lemma chartVec_norm_pos (t u : ℝ) : 0 < ‖(WithLp.toLp 2 ![1, t, u] :
     show ‖(WithLp.toLp 2 ![1, t, u] : E3)‖ ^ 2 = 1 ^ 2 + t ^ 2 + u ^ 2 by rw [norm_sq_e3]; rfl]
 private noncomputable def chartPt (t u : ℝ) : S2 := normalizeE3 (chartVec_norm_pos t u)
 private lemma chartPt_ofLp_0 (t u : ℝ) :
-    (chartPt t u).1.ofLp 0 = ‖(WithLp.toLp 2 ![1, t, u] : E3)‖⁻¹ := by simp [chartPt, normalizeE3]
-private lemma chartPt_ofLp_1 (t u : ℝ) : (chartPt t u).1.ofLp 1 = t * (chartPt t u).1.ofLp 0 := by
+    (chartPt t u).val.ofLp 0 = ‖(WithLp.toLp 2 ![1, t, u] : E3)‖⁻¹ := by simp [chartPt, normalizeE3]
+private lemma chartPt_ofLp_1 (t u : ℝ) :
+    (chartPt t u).val.ofLp 1 = t * (chartPt t u).val.ofLp 0 := by
   rw [chartPt_ofLp_0]; simp [chartPt, normalizeE3, mul_comm]
-private lemma chartPt_ofLp_2 (t u : ℝ) : (chartPt t u).1.ofLp 2 = u * (chartPt t u).1.ofLp 0 := by
+private lemma chartPt_ofLp_2 (t u : ℝ) :
+    (chartPt t u).val.ofLp 2 = u * (chartPt t u).val.ofLp 0 := by
   rw [chartPt_ofLp_0]; simp [chartPt, normalizeE3, mul_comm]
-private lemma chartPt_ofLp_0_pos (t u : ℝ) : 0 < (chartPt t u).1.ofLp 0 :=
+private lemma chartPt_ofLp_0_pos (t u : ℝ) : 0 < (chartPt t u).val.ofLp 0 :=
   chartPt_ofLp_0 t u ▸ inv_pos.2 (chartVec_norm_pos t u)
 private lemma chartPt_inner_eq_zero_iff (t₁ u₁ t₂ u₂ : ℝ) :
-    ⟪(chartPt t₁ u₁).1, (chartPt t₂ u₂).1⟫ = 0 ↔ 1 + t₁ * t₂ + u₁ * u₂ = 0 := by
+    ⟪(chartPt t₁ u₁).val, (chartPt t₂ u₂).val⟫ = 0 ↔ 1 + t₁ * t₂ + u₁ * u₂ = 0 := by
   rw [inner_e3_eq_dot, dotProduct, Fin.sum_univ_three, chartPt_ofLp_1, chartPt_ofLp_2,
     chartPt_ofLp_1, chartPt_ofLp_2]
-  set c₁ := (chartPt t₁ u₁).1.ofLp 0; set c₂ := (chartPt t₂ u₂).1.ofLp 0
+  set c₁ := (chartPt t₁ u₁).val.ofLp 0; set c₂ := (chartPt t₂ u₂).val.ofLp 0
   have hfac : c₁ * c₂ ≠ 0 :=
     mul_ne_zero (chartPt_ofLp_0_pos t₁ u₁).ne' (chartPt_ofLp_0_pos t₂ u₂).ne'
   rw [show c₁ * c₂ + t₁ * c₁ * (t₂ * c₂) + u₁ * c₁ * (u₂ * c₂) =
@@ -606,28 +623,28 @@ private lemma equator_sign_of_chart {g : S2 → S2} (hg0 : PreservesInnerOnSpher
     (hchart : ∀ t u, let D := diagSignLIE 1 s₁ s₂ (by ring) hs₁ hs₂
       g (chartPt t u) = D.sphereEquiv 1 (chartPt t u) ∨
         g (chartPt t u) = -(D.sphereEquiv 1 (chartPt t u)))
-    {x : S2} (hx0 : x.1.ofLp 0 = 0) (hgx0 : (g x).1.ofLp 0 = 0) :
+    {x : S2} (hx0 : x.val.ofLp 0 = 0) (hgx0 : (g x).val.ofLp 0 = 0) :
     let D := diagSignLIE 1 s₁ s₂ (by ring) hs₁ hs₂
     g x = D.sphereEquiv 1 x ∨ g x = -(D.sphereEquiv 1 x) := by
-  intro D; set y₁ := x.1.ofLp 1; set y₂ := x.1.ofLp 2; set w := chartPt (-y₂) y₁
-  have hgxDw : ⟪(g x).1, D w.1⟫ = 0 := by
-    have hgxw : ⟪(g x).1, (g w).1⟫ = 0 := (hg0 x w).2 (by
+  intro D; set y₁ := x.val.ofLp 1; set y₂ := x.val.ofLp 2; set w := chartPt (-y₂) y₁
+  have hgxDw : ⟪(g x).val, D w.val⟫ = 0 := by
+    have hgxw : ⟪(g x).val, (g w).val⟫ = 0 := (hg0 x w).2 (by
       rw [inner_e3_eq_dot, dotProduct, Fin.sum_univ_three, hx0, chartPt_ofLp_1, chartPt_ofLp_2]
       ring)
     rcases hchart (-y₂) y₁ with hw | hw
     · rwa [show g w = D.sphereEquiv 1 w from hw, coe_sphereEquiv_apply] at hgxw
     · rwa [show g w = -(D.sphereEquiv 1 w) from hw, coe_neg_sphere, inner_neg_right,
         coe_sphereEquiv_apply, neg_eq_zero] at hgxw
-  have hcross : s₁ * (g x).1.ofLp 1 * y₂ = s₂ * (g x).1.ofLp 2 * y₁ := by
+  have hcross : s₁ * (g x).val.ofLp 1 * y₂ = s₂ * (g x).val.ofLp 2 * y₁ := by
     rw [inner_e3_eq_dot, dotProduct, Fin.sum_univ_three, hgx0, diagSignLIE_1, diagSignLIE_2,
-      show w.1.ofLp 1 = -y₂ * w.1.ofLp 0 from chartPt_ofLp_1 (-y₂) y₁,
-      show w.1.ofLp 2 = y₁ * w.1.ofLp 0 from chartPt_ofLp_2 (-y₂) y₁] at hgxDw
-    linarith [(mul_eq_zero.1 (show w.1.ofLp 0 *
-      (-(s₁ * (g x).1.ofLp 1 * y₂) + s₂ * (g x).1.ofLp 2 * y₁) = 0 by linarith)).resolve_left
+      show w.val.ofLp 1 = -y₂ * w.val.ofLp 0 from chartPt_ofLp_1 (-y₂) y₁,
+      show w.val.ofLp 2 = y₁ * w.val.ofLp 0 from chartPt_ofLp_2 (-y₂) y₁] at hgxDw
+    linarith [(mul_eq_zero.1 (show w.val.ofLp 0 *
+      (-(s₁ * (g x).val.ofLp 1 * y₂) + s₂ * (g x).val.ofLp 2 * y₁) = 0 by linarith)).resolve_left
       (chartPt_ofLp_0_pos (-y₂) y₁).ne']
-  set p := s₁ * (g x).1.ofLp 1; set q := s₂ * (g x).1.ofLp 2; set ε := p * y₁ + q * y₂
+  set p := s₁ * (g x).val.ofLp 1; set q := s₂ * (g x).val.ofLp 2; set ε := p * y₁ + q * y₂
   have hy_sq : y₁ ^ 2 + y₂ ^ 2 = 1 := by
-    have hn := norm_sq_e3 x.1; rw [norm_eq_of_mem_sphere, one_pow, hx0] at hn; linarith
+    have hn := norm_sq_e3 x.val; rw [norm_eq_of_mem_sphere, one_pow, hx0] at hn; linarith
   have hp_eq : p = ε * y₁ := by
     rw [show p = p * (y₁ ^ 2 + y₂ ^ 2) by rw [hy_sq, mul_one],
       show p * (y₁ ^ 2 + y₂ ^ 2) = p * y₁ ^ 2 + (p * y₂) * y₂ by ring, hcross]; simp only [ε]; ring
@@ -637,10 +654,10 @@ private lemma equator_sign_of_chart {g : S2 → S2} (hg0 : PreservesInnerOnSpher
     ring
   refine sphere_eq_or_neg_of_smul (r := ε) (e3_ext (by simp [D, diagSignLIE_0, hx0, hgx0]) ?_ ?_)
   · rw [PiLp.smul_apply, smul_eq_mul, coe_sphereEquiv_apply, diagSignLIE_1,
-      show (g x).1.ofLp 1 = s₁ * p by dsimp only [p]; rw [← mul_assoc, ← sq, hs₁, one_mul], hp_eq]
+      show (g x).val.ofLp 1 = s₁ * p by dsimp only [p]; rw [← mul_assoc, ← sq, hs₁, one_mul], hp_eq]
     ring
   · rw [PiLp.smul_apply, smul_eq_mul, coe_sphereEquiv_apply, diagSignLIE_2,
-      show (g x).1.ofLp 2 = s₂ * q by dsimp only [q]; rw [← mul_assoc, ← sq, hs₂, one_mul], hq_eq]
+      show (g x).val.ofLp 2 = s₂ * q by dsimp only [q]; rw [← mul_assoc, ← sq, hs₂, one_mul], hq_eq]
     ring
 private lemma preservesInnerOnSphere_zero_of_fix_std {g : S2 → S2} (hg_bij : Function.Bijective g)
     (hg0 : PreservesInnerOnSphere 0 g) (hg_fix : ∀ i : Fin 3, g (stdSphere i) = stdSphere i) :
@@ -650,17 +667,17 @@ private lemma preservesInnerOnSphere_zero_of_fix_std {g : S2 → S2} (hg_bij : F
       ext w; obtain ⟨u, rfl⟩ := hg_bij.2 w
       rw [mem_sphericalCircle, mem_sphericalCircle, hg0, hg0, coe_neg_sphere, inner_neg_left,
         neg_eq_zero])).resolve_left fun h ↦ (sphere_ne_neg_self z).symm (hg_bij.1 h)
-  have hg_zero : ∀ x i, (g x).1.ofLp i = 0 ↔ x.1.ofLp i = 0 := fun x i ↦ by
-    rw [← inner_stdSphere (g x).1 i, ← hg_fix i, hg0, inner_stdSphere]
-  have hc0_ne : ∀ t u, (g (chartPt t u)).1.ofLp 0 ≠ 0 := fun t u h ↦
+  have hg_zero : ∀ x i, (g x).val.ofLp i = 0 ↔ x.val.ofLp i = 0 := fun x i ↦ by
+    rw [← inner_stdSphere (g x).val i, ← hg_fix i, hg0, inner_stdSphere]
+  have hc0_ne : ∀ t u, (g (chartPt t u)).val.ofLp 0 ≠ 0 := fun t u h ↦
     (chartPt_ofLp_0_pos t u).ne' ((hg_zero (chartPt t u) 0).1 h)
-  set A : ℝ → ℝ → ℝ := fun t u ↦ (g (chartPt t u)).1.ofLp 1 / (g (chartPt t u)).1.ofLp 0
-  set B : ℝ → ℝ → ℝ := fun t u ↦ (g (chartPt t u)).1.ofLp 2 / (g (chartPt t u)).1.ofLp 0
+  set A : ℝ → ℝ → ℝ := fun t u ↦ (g (chartPt t u)).val.ofLp 1 / (g (chartPt t u)).val.ofLp 0
+  set B : ℝ → ℝ → ℝ := fun t u ↦ (g (chartPt t u)).val.ofLp 2 / (g (chartPt t u)).val.ofLp 0
   have hAB : ∀ t₁ u₁ t₂ u₂,
       1 + t₁ * t₂ + u₁ * u₂ = 0 ↔ 1 + A t₁ u₁ * A t₂ u₂ + B t₁ u₁ * B t₂ u₂ = 0 := by
     intro t₁ u₁ t₂ u₂
     rw [← chartPt_inner_eq_zero_iff, ← hg0, inner_e3_eq_dot, dotProduct, Fin.sum_univ_three]
-    set g₁ := (g (chartPt t₁ u₁)).1; set g₂ := (g (chartPt t₂ u₂)).1
+    set g₁ := (g (chartPt t₁ u₁)).val; set g₂ := (g (chartPt t₂ u₂)).val
     have hfac : g₁.ofLp 0 * g₂.ofLp 0 ≠ 0 := mul_ne_zero (hc0_ne t₁ u₁) (hc0_ne t₂ u₂)
     rw [show g₁.ofLp 0 * g₂.ofLp 0 + g₁.ofLp 1 * g₂.ofLp 1 + g₁.ofLp 2 * g₂.ofLp 2 =
         g₁.ofLp 0 * g₂.ofLp 0 * (1 + A t₁ u₁ * A t₂ u₂ + B t₁ u₁ * B t₂ u₂) by
@@ -699,11 +716,11 @@ private lemma preservesInnerOnSphere_zero_of_fix_std {g : S2 → S2} (hg_bij : F
   have hchart : ∀ t u, g (chartPt t u) = D.sphereEquiv 1 (chartPt t u) ∨
       g (chartPt t u) = -(D.sphereEquiv 1 (chartPt t u)) := fun t u ↦ by
     set z := chartPt t u
-    have h1 : (g z).1.ofLp 1 = σ 1 * t * (g z).1.ofLp 0 :=
+    have h1 : (g z).val.ofLp 1 = σ 1 * t * (g z).val.ofLp 0 :=
       (div_eq_iff (hc0_ne t u)).1 ((hA_eq t u).trans (hσ_lin t))
-    have h2 : (g z).1.ofLp 2 = τ 1 * u * (g z).1.ofLp 0 :=
+    have h2 : (g z).val.ofLp 2 = τ 1 * u * (g z).val.ofLp 0 :=
       (div_eq_iff (hc0_ne t u)).1 ((hB_eq t u).trans (hτ_lin u))
-    refine sphere_eq_or_neg_of_smul (r := (g z).1.ofLp 0 / z.1.ofLp 0) (e3_ext ?_ ?_ ?_)
+    refine sphere_eq_or_neg_of_smul (r := (g z).val.ofLp 0 / z.val.ofLp 0) (e3_ext ?_ ?_ ?_)
     · simp only [PiLp.smul_apply, smul_eq_mul, coe_sphereEquiv_apply, D, diagSignLIE_0, z]
       field_simp [(chartPt_ofLp_0_pos t u).ne']
     · simp only [PiLp.smul_apply, smul_eq_mul, coe_sphereEquiv_apply, D, diagSignLIE_1, z,
@@ -711,10 +728,10 @@ private lemma preservesInnerOnSphere_zero_of_fix_std {g : S2 → S2} (hg_bij : F
     · simp only [PiLp.smul_apply, smul_eq_mul, coe_sphereEquiv_apply, D, diagSignLIE_2, z,
         chartPt_ofLp_2, h2]; field_simp [(chartPt_ofLp_0_pos t u).ne']
   refine ⟨D, fun x ↦ ?_⟩
-  by_cases hx0 : x.1.ofLp 0 = 0
+  by_cases hx0 : x.val.ofLp 0 = 0
   · exact equator_sign_of_chart hg0 hs₁ hs₂ hchart hx0 ((hg_zero x 0).2 hx0)
-  · set t := x.1.ofLp 1 / x.1.ofLp 0; set u := x.1.ofLp 2 / x.1.ofLp 0; set z := chartPt t u
-    have hxz : x = z ∨ x = -z := sphere_eq_or_neg_of_smul (r := x.1.ofLp 0 / z.1.ofLp 0) (e3_ext
+  · set t := x.val.ofLp 1 / x.val.ofLp 0; set u := x.val.ofLp 2 / x.val.ofLp 0; set z := chartPt t u
+    have hxz : x = z ∨ x = -z := sphere_eq_or_neg_of_smul (r := x.val.ofLp 0 / z.val.ofLp 0) (e3_ext
       (by simp only [PiLp.smul_apply, smul_eq_mul, z]; field_simp [(chartPt_ofLp_0_pos _ _).ne'])
       (by simp only [PiLp.smul_apply, smul_eq_mul, z, chartPt_ofLp_1, t]
           field_simp [(chartPt_ofLp_0_pos _ _).ne', hx0])
@@ -737,9 +754,9 @@ theorem preservesInnerOnSphere_zero_iff
   refine ⟨fun hf0 ↦ ?_, fun ⟨T, hT⟩ x y ↦ by
     rcases hT x with hx | hx <;> rcases hT y with hy | hy <;>
       simp [hx, hy, coe_neg_sphere, inner_neg_left, inner_neg_right]⟩
-  let v : Fin 3 → E3 := fun i ↦ (f (stdSphere i)).1
+  let v : Fin 3 → E3 := fun i ↦ (f (stdSphere i)).val
   have hv : Orthonormal ℝ v := ⟨fun i ↦ norm_eq_of_mem_sphere _, fun i j hij ↦ by
-    change ⟪(f (stdSphere i)).1, (f (stdSphere j)).1⟫ = 0
+    change ⟪(f (stdSphere i)).val, (f (stdSphere j)).val⟫ = 0
     rw [hf0, inner_stdSphere]; fin_cases i <;> fin_cases j <;> simp [stdSphere] at hij ⊢⟩
   let T₀ := lieOfOrthonormal v hv; let g : S2 → S2 := fun x ↦ T₀.symm.sphereEquiv 1 (f x)
   obtain ⟨D, hD⟩ := preservesInnerOnSphere_zero_of_fix_std (g := g)
@@ -764,35 +781,38 @@ section FixedAngleRigidity
 open scoped Topology
 open InnerProductGeometry (angle angle_comm angle_nonneg angle_le_pi angle_le_angle_add_angle)
 
-private lemma angle_sphere_eq_arccos (x y : S2) : angle x.1 y.1 = Real.arccos ⟪x.1, y.1⟫ := by
+private lemma angle_sphere_eq_arccos (x y : S2) :
+    angle x.val y.val = Real.arccos ⟪x.val, y.val⟫ := by
   simp [angle, norm_eq_of_mem_sphere]
-private lemma angle_self_sphere (x : S2) : angle x.1 x.1 = 0 := by
+private lemma angle_self_sphere (x : S2) : angle x.val x.val = 0 := by
   rw [angle_sphere_eq_arccos, sphere_inner_self, Real.arccos_one]
-private lemma cos_angle_sphere (x y : S2) : Real.cos (angle x.1 y.1) = ⟪x.1, y.1⟫ := by
+private lemma cos_angle_sphere (x y : S2) : Real.cos (angle x.val y.val) = ⟪x.val, y.val⟫ := by
   rw [angle_sphere_eq_arccos, Real.cos_arccos (sphere_inner_mem_Icc x y).1
     (sphere_inner_mem_Icc x y).2]
-private lemma angle_neg_left_sphere (x y : S2) : angle (-x).1 y.1 = Real.pi - angle x.1 y.1 := by
+private lemma angle_neg_left_sphere (x y : S2) :
+    angle (-x).val y.val = Real.pi - angle x.val y.val := by
   rw [angle_sphere_eq_arccos, angle_sphere_eq_arccos, coe_neg_sphere, inner_neg_left,
     Real.arccos_neg]
-private lemma angle_neg_neg_sphere (x y : S2) : angle (-x).1 (-y).1 = angle x.1 y.1 := by
+private lemma angle_neg_neg_sphere (x y : S2) : angle (-x).val (-y).val = angle x.val y.val := by
   simp [angle_sphere_eq_arccos, coe_neg_sphere]
 private lemma mem_closedSphericalCap_cos_iff {r : ℝ} (hr0 : 0 ≤ r) (hrp : r ≤ Real.pi) (x y : S2) :
-    y ∈ closedSphericalCap x.1 (Real.cos r) ↔ angle x.1 y.1 ≤ r := by
-  rw [mem_closedSphericalCap, real_inner_comm x.1 y.1, ← cos_angle_sphere]
+    y ∈ closedSphericalCap x.val (Real.cos r) ↔ angle x.val y.val ≤ r := by
+  rw [mem_closedSphericalCap, real_inner_comm x.val y.val, ← cos_angle_sphere]
   exact Real.strictAntiOn_cos.le_iff_ge ⟨hr0, hrp⟩ ⟨angle_nonneg _ _, angle_le_pi _ _⟩
 private lemma mem_openSphericalCap_cos_iff {r : ℝ} (hr0 : 0 ≤ r) (hrp : r ≤ Real.pi) (x y : S2) :
-    y ∈ openSphericalCap x.1 (Real.cos r) ↔ angle x.1 y.1 < r := by
-  rw [mem_openSphericalCap, real_inner_comm x.1 y.1, ← cos_angle_sphere]
+    y ∈ openSphericalCap x.val (Real.cos r) ↔ angle x.val y.val < r := by
+  rw [mem_openSphericalCap, real_inner_comm x.val y.val, ← cos_angle_sphere]
   exact Real.strictAntiOn_cos.lt_iff_gt ⟨hr0, hrp⟩ ⟨angle_nonneg _ _, angle_le_pi _ _⟩
-private lemma continuous_greatCircle {x u : S2} (hu : ⟪x.1, u.1⟫ = 0) :
+private lemma continuous_greatCircle {x u : S2} (hu : ⟪x.val, u.val⟫ = 0) :
     Continuous (TauCeti.greatCircle x u hu) :=
   continuous_induced_rng.2 <| by
-    rw [show Subtype.val ∘ TauCeti.greatCircle x u hu = fun t ↦ Real.cos t • x.1 + Real.sin t • u.1
+    rw [show Subtype.val ∘ TauCeti.greatCircle x u hu =
+        fun t ↦ Real.cos t • x.val + Real.sin t • u.val
       from funext (TauCeti.coe_greatCircle_apply x u hu)]
     exact (Real.continuous_cos.smul continuous_const).add
       (Real.continuous_sin.smul continuous_const)
 private lemma exists_greatCircle_eq (x y : S2) :
-    ∃ (u : S2) (hu : ⟪x.1, u.1⟫ = 0), TauCeti.greatCircle x u hu (angle x.1 y.1) = y := by
+    ∃ (u : S2) (hu : ⟪x.val, u.val⟫ = 0), TauCeti.greatCircle x u hu (angle x.val y.val) = y := by
   have hsIcc := sphere_inner_mem_Icc x y
   rcases eq_or_lt_of_le hsIcc.2 with h1 | hhi
   · obtain rfl : x = y := (sphere_inner_eq_one_iff x y).1 h1; obtain ⟨u, hu⟩ := exists_unit_ortho x
@@ -800,34 +820,34 @@ private lemma exists_greatCircle_eq (x y : S2) :
   · rcases eq_or_lt_of_le hsIcc.1 with hm1 | hlo
     · obtain rfl : y = -x := (sphere_inner_eq_neg_one_iff x y).1 hm1.symm
       obtain ⟨u, hu⟩ := exists_unit_ortho x; refine ⟨u, hu, Subtype.ext ?_⟩
-      rw [show angle x.1 (-x).1 = Real.pi by
+      rw [show angle x.val (-x).val = Real.pi by
         rw [angle_sphere_eq_arccos, coe_neg_sphere, inner_neg_right, sphere_inner_self,
           Real.arccos_neg_one], TauCeti.coe_greatCircle_apply, Real.cos_pi, Real.sin_pi]
       simp [coe_neg_sphere]
-    · set α := angle x.1 y.1; have hcos : Real.cos α = ⟪x.1, y.1⟫ := cos_angle_sphere x y
-      have hsin_sq : Real.sin α ^ 2 = 1 - ⟪x.1, y.1⟫ ^ 2 := by rw [Real.sin_sq, hcos]
+    · set α := angle x.val y.val; have hcos : Real.cos α = ⟪x.val, y.val⟫ := cos_angle_sphere x y
+      have hsin_sq : Real.sin α ^ 2 = 1 - ⟪x.val, y.val⟫ ^ 2 := by rw [Real.sin_sq, hcos]
       have hsin_pos : 0 < Real.sin α := by
-        nlinarith [hsin_sq, Real.sin_nonneg_of_nonneg_of_le_pi (angle_nonneg x.1 y.1)
-          (angle_le_pi x.1 y.1)]
-      set w : E3 := y.1 - ⟪x.1, y.1⟫ • x.1
+        nlinarith [hsin_sq, Real.sin_nonneg_of_nonneg_of_le_pi (angle_nonneg x.val y.val)
+          (angle_le_pi x.val y.val)]
+      set w : E3 := y.val - ⟪x.val, y.val⟫ • x.val
       let u : S2 := ⟨(Real.sin α)⁻¹ • w, by
         rw [mem_sphere_zero_iff_norm]; refine norm_eq_one_of_inner_self ?_
         rw [real_inner_smul_left, real_inner_smul_right, show ⟪w, w⟫ = Real.sin α ^ 2 by
           simp only [w, inner_sub_left, inner_sub_right, real_inner_smul_left,
-            real_inner_smul_right, sphere_inner_self, real_inner_comm x.1 y.1, hsin_sq]; ring]
+            real_inner_smul_right, sphere_inner_self, real_inner_comm x.val y.val, hsin_sq]; ring]
         field_simp⟩
       refine ⟨u, (by
         simp only [u, w, real_inner_smul_right, inner_sub_right, sphere_inner_self]; ring),
         Subtype.ext ?_⟩
-      rw [TauCeti.coe_greatCircle_apply, hcos, show u.1 = (Real.sin α)⁻¹ • w from rfl,
+      rw [TauCeti.coe_greatCircle_apply, hcos, show u.val = (Real.sin α)⁻¹ • w from rfl,
         smul_smul, mul_inv_cancel₀ hsin_pos.ne', one_smul]; simp [w]
 private lemma exists_separator_inner {m : ℝ} (hm_lo : -1 < m) (hm_hi : m < 1) {p q : S2}
-    (hpq : p ≠ q) : ∃ x : S2, ⟪x.1, p.1⟫ < m ∧ m < ⟪x.1, q.1⟫ := by
-  set s := ⟪p.1, q.1⟫
+    (hpq : p ≠ q) : ∃ x : S2, ⟪x.val, p.val⟫ < m ∧ m < ⟪x.val, q.val⟫ := by
+  set s := ⟪p.val, q.val⟫
   have hs_hi : s < 1 := lt_of_le_of_ne (sphere_inner_mem_Icc p q).2
     (fun h ↦ hpq ((sphere_inner_eq_one_iff p q).1 h))
   by_cases h1 : s < m
-  · exact ⟨q, by rwa [real_inner_comm p.1 q.1], by rwa [sphere_inner_self]⟩
+  · exact ⟨q, by rwa [real_inner_comm p.val q.val], by rwa [sphere_inner_self]⟩
   · by_cases h2 : m < -s
     · exact ⟨-p, by rw [coe_neg_sphere, inner_neg_left, sphere_inner_self]; exact hm_lo,
         by rw [coe_neg_sphere, inner_neg_left]; exact h2⟩
@@ -842,12 +862,13 @@ private lemma exists_separator_inner {m : ℝ} (hm_lo : -1 < m) (hm_hi : m < 1) 
       obtain ⟨x, hx0, hx1, _⟩ := exists_sphere_coords b α (-β) 0
         (by rw [neg_sq, Real.sq_sqrt (by linarith)]; ring)
       exact ⟨x,
-        by rw [real_inner_comm p.1 x.1, hp, inner_add_left, real_inner_smul_left,
+        by rw [real_inner_comm p.val x.val, hp, inner_add_left, real_inner_smul_left,
           real_inner_smul_left, hx0, hx1, mul_div_cancel₀ _ hr₀.ne']; nlinarith,
-        by rw [real_inner_comm q.1 x.1, hq, inner_sub_left, real_inner_smul_left,
+        by rw [real_inner_comm q.val x.val, hq, inner_sub_left, real_inner_smul_left,
           real_inner_smul_left, hx0, hx1, mul_div_cancel₀ _ hr₀.ne']; nlinarith⟩
 private lemma continuous_of_preserves_gt {m : ℝ} (hm_lo : -1 < m) (hm_hi : m < 1)
-    (e : S2 ≃ S2) (hgt : ∀ x y, m < ⟪(e x).1, (e y).1⟫ ↔ m < ⟪x.1, y.1⟫) : Continuous e := by
+    (e : S2 ≃ S2) (hgt : ∀ x y, m < ⟪(e x).val, (e y).val⟫ ↔ m < ⟪x.val, y.val⟫) :
+    Continuous e := by
   have : CompactSpace S2 := isCompact_iff_compactSpace.1 (isCompact_sphere _ _)
   rw [continuous_iff_continuousAt]; intro p; rw [ContinuousAt, _root_.tendsto_nhds]
   intro U hU hpU; by_contra hmem
@@ -858,27 +879,29 @@ private lemma continuous_of_preserves_gt {m : ℝ} (hm_lo : -1 < m) (hm_hi : m <
     (f := Filter.map e (𝓝 p) ⊓ Filter.principal Uᶜ) inf_le_right
   obtain ⟨x', hx'y, hx'p⟩ := exists_separator_inner hm_lo hm_hi (fun (h : y = e p) ↦ hyU (h ▸ hpU))
   set x := e.symm x'; have hex : e x = x' := e.apply_symm_apply x'
-  have hV : openSphericalCap x.1 m ∈ 𝓝 p := (isOpen_openSphericalCap x.1 m).mem_nhds
-    (by rw [mem_openSphericalCap, real_inner_comm x.1 p.1]; exact (hgt x p).1 (by rwa [hex]))
-  have hW : openSphericalCap (-x'.1) (-m) ∈ 𝓝 y := (isOpen_openSphericalCap (-x'.1) (-m)).mem_nhds
-    (by rw [mem_openSphericalCap, inner_neg_right, real_inner_comm x'.1 y.1]; linarith)
+  have hV : openSphericalCap x.val m ∈ 𝓝 p := (isOpen_openSphericalCap x.val m).mem_nhds
+    (by rw [mem_openSphericalCap, real_inner_comm x.val p.val]; exact (hgt x p).1 (by rwa [hex]))
+  have hW : openSphericalCap (-x'.val) (-m) ∈ 𝓝 y :=
+    (isOpen_openSphericalCap (-x'.val) (-m)).mem_nhds
+    (by rw [mem_openSphericalCap, inner_neg_right, real_inner_comm x'.val y.val]; linarith)
   obtain ⟨w, hwW, z, hzV, rfl⟩ := (hcl.mono inf_le_left).neBot.nonempty_of_mem
     (Filter.inter_mem_inf hW (Filter.image_mem_map hV))
-  have hexz : m < ⟪x'.1, (e z).1⟫ := hex ▸ (hgt x z).2
-    (by rwa [mem_openSphericalCap, real_inner_comm x.1 z.1] at hzV)
-  rw [mem_openSphericalCap, inner_neg_right, real_inner_comm x'.1 (e z).1] at hwW; linarith
+  have hexz : m < ⟪x'.val, (e z).val⟫ := hex ▸ (hgt x z).2
+    (by rwa [mem_openSphericalCap, real_inner_comm x.val z.val] at hzV)
+  rw [mem_openSphericalCap, inner_neg_right, real_inner_comm x'.val (e z).val] at hwW; linarith
 private lemma isClosed_preservesInner_set (hF : S2 ≃ₜ S2) :
     IsClosed {s ∈ Set.Icc (-1 : ℝ) 1 | PreservesInnerOnSphere s hF} := by
   set P : Set ℝ := {s ∈ Set.Icc (-1 : ℝ) 1 | PreservesInnerOnSphere s hF}
   have hstep : ∀ (g : S2 → S2), Continuous g → (∀ t ∈ P, PreservesInnerOnSphere t g) →
-      ∀ s ∈ closure P, ∀ x y, ⟪x.1, y.1⟫ = s → ⟪(g x).1, (g y).1⟫ = s := by
+      ∀ s ∈ closure P, ∀ x y, ⟪x.val, y.val⟫ = s → ⟪(g x).val, (g y).val⟫ = s := by
     intro g hg hPg s hs x y hxy; obtain ⟨u, hu, hy⟩ := exists_greatCircle_eq x y
     let γ : ℝ → S2 := fun t ↦ TauCeti.greatCircle x u hu (Real.arccos t)
-    have hφ : Continuous (fun t ↦ ⟪(g x).1, (g (γ t)).1⟫) := continuous_const.inner
-      (continuous_subtype_val.comp (hg.comp ((continuous_greatCircle hu).comp
+    have hφ : Continuous (fun t ↦ ⟪(g x).val, (g (γ t)).val⟫) := continuous_const.inner
+      (continuous_subtypeVal.comp (hg.comp ((continuous_greatCircle hu).comp
         Real.continuous_arccos)))
-    have hsub : P ⊆ {t : ℝ | ⟪(g x).1, (g (γ t)).1⟫ = t} := fun t ht ↦ (hPg t ht x (γ t)).2 <| by
-      rw [real_inner_comm (γ t).1 x.1, TauCeti.inner_greatCircle_left,
+    have hsub : P ⊆ {t : ℝ | ⟪(g x).val, (g (γ t)).val⟫ = t} :=
+      fun t ht ↦ (hPg t ht x (γ t)).2 <| by
+      rw [real_inner_comm (γ t).val x.val, TauCeti.inner_greatCircle_left,
         Real.cos_arccos ht.1.1 ht.1.2]
     have hγs : γ s = y := by rw [← hxy]; simpa [γ, angle_sphere_eq_arccos] using hy
     simpa [hγs] using (isClosed_eq hφ continuous_id).closure_subset_iff.2 hsub hs
@@ -888,24 +911,25 @@ private lemma isClosed_preservesInner_set (hF : S2 ≃ₜ S2) :
   simpa only [Homeomorph.symm_apply_apply] using hstep hF.symm hF.symm.continuous
     (fun t ht ↦ ht.2.symm_of_equiv (e := hF.toEquiv)) s hs (hF x) (hF y) h
 private lemma isConnected_openSphericalCap {s : ℝ} (hs_hi : s < 1) (x : S2) :
-    IsConnected (openSphericalCap x.1 s) := by
+    IsConnected (openSphericalCap x.val s) := by
   refine IsPathConnected.isConnected ⟨x,
     by rw [mem_openSphericalCap, sphere_inner_self]; exact hs_hi, fun z hz ↦ ?_⟩
-  obtain ⟨u, hu, hzu⟩ := exists_greatCircle_eq x z; set α := angle x.1 z.1
+  obtain ⟨u, hu, hzu⟩ := exists_greatCircle_eq x z; set α := angle x.val z.val
   refine ⟨⟨⟨fun t ↦ TauCeti.greatCircle x u hu ((t : ℝ) * α),
-      (continuous_greatCircle hu).comp (continuous_subtype_val.mul continuous_const)⟩,
+      (continuous_greatCircle hu).comp (continuous_subtypeVal.mul continuous_const)⟩,
     by simp [TauCeti.greatCircle_zero], by simpa using hzu⟩, fun t ↦ ?_⟩
-  rw [mem_openSphericalCap]; change s < ⟪(TauCeti.greatCircle x u hu ((t : ℝ) * α)).1, x.1⟫
+  rw [mem_openSphericalCap]; change s < ⟪(TauCeti.greatCircle x u hu ((t : ℝ) * α)).val, x.val⟫
   rw [TauCeti.inner_greatCircle_left]
-  have hα_nn := angle_nonneg x.1 z.1; have hα_le := angle_le_pi x.1 z.1
+  have hα_nn := angle_nonneg x.val z.val; have hα_le := angle_le_pi x.val z.val
   have hcos := Real.strictAntiOn_cos.antitoneOn
-    ⟨mul_nonneg t.2.1 hα_nn, (mul_le_of_le_one_left hα_nn t.2.2).trans hα_le⟩
-    ⟨hα_nn, hα_le⟩ (mul_le_of_le_one_left hα_nn t.2.2)
-  rw [cos_angle_sphere] at hcos; rw [mem_openSphericalCap, real_inner_comm x.1 z.1] at hz; linarith
+    ⟨mul_nonneg t.property.1 hα_nn, (mul_le_of_le_one_left hα_nn t.property.2).trans hα_le⟩
+    ⟨hα_nn, hα_le⟩ (mul_le_of_le_one_left hα_nn t.property.2)
+  rw [cos_angle_sphere] at hcos
+  rw [mem_openSphericalCap, real_inner_comm x.val z.val] at hz; linarith
 private lemma closure_openSphericalCap_eq {r : ℝ} (hr0 : 0 < r) (hrp : r < Real.pi) (x : S2) :
-    closure (openSphericalCap x.1 (Real.cos r)) = closedSphericalCap x.1 (Real.cos r) := by
-  refine Set.Subset.antisymm ((isClosed_closedSphericalCap x.1 (Real.cos r)).closure_subset_iff.2
-    (openSphericalCap_subset_closedSphericalCap x.1 (Real.cos r))) (fun z hz ↦ ?_)
+    closure (openSphericalCap x.val (Real.cos r)) = closedSphericalCap x.val (Real.cos r) := by
+  refine Set.Subset.antisymm ((isClosed_closedSphericalCap x.val (Real.cos r)).closure_subset_iff.2
+    (openSphericalCap_subset_closedSphericalCap x.val (Real.cos r))) (fun z hz ↦ ?_)
   obtain ⟨u, hu, hzu⟩ := exists_greatCircle_eq x z
   rcases lt_or_eq_of_le ((mem_closedSphericalCap_cos_iff hr0.le hrp.le x z).1 hz) with hlt | heq
   · exact subset_closure ((mem_openSphericalCap_cos_iff hr0.le hrp.le x z).2 hlt)
@@ -920,22 +944,23 @@ private lemma closure_openSphericalCap_eq {r : ℝ} (hr0 : 0 < r) (hrp : r < Rea
         exact Real.strictAntiOn_cos ⟨by linarith [ht.2], by linarith [ht.1]⟩
           ⟨hr0.le, hrp.le⟩ (by linarith [ht.1]))
 private lemma frontier_closedSphericalCap_eq {r : ℝ} (hr0 : 0 < r) (hrp : r < Real.pi) (x : S2) :
-    frontier (closedSphericalCap x.1 (Real.cos r)) = sphericalCircle (Real.cos r) x := by
-  rw [frontier_eq_closure_inter_closure, (isClosed_closedSphericalCap x.1 (Real.cos r)).closure_eq,
+    frontier (closedSphericalCap x.val (Real.cos r)) = sphericalCircle (Real.cos r) x := by
+  rw [frontier_eq_closure_inter_closure,
+    (isClosed_closedSphericalCap x.val (Real.cos r)).closure_eq,
     compl_closedSphericalCap, ← Real.cos_pi_sub, ← coe_neg_sphere,
     closure_openSphericalCap_eq (by linarith) (by linarith) (-x)]
   ext z; simp only [Set.mem_inter_iff, mem_closedSphericalCap, coe_neg_sphere, inner_neg_right,
-    Real.cos_pi_sub, neg_le_neg_iff, mem_sphericalCircle, real_inner_comm x.1 z.1,
+    Real.cos_pi_sub, neg_le_neg_iff, mem_sphericalCircle, real_inner_comm x.val z.val,
     ← le_antisymm_iff, eq_comm]
 private lemma closedSphericalCap_subset_iff_angle_le {r₁ r₂ : ℝ} (hr₂0 : 0 < r₂)
     (hr₂1 : r₂ < r₁) (hr₁p : r₁ < Real.pi) (x y : S2) :
-    closedSphericalCap y.1 (Real.cos r₂) ⊆ closedSphericalCap x.1 (Real.cos r₁) ↔
-      angle x.1 y.1 ≤ r₁ - r₂ := by
+    closedSphericalCap y.val (Real.cos r₂) ⊆ closedSphericalCap x.val (Real.cos r₁) ↔
+      angle x.val y.val ≤ r₁ - r₂ := by
   refine ⟨fun hsub ↦ ?_, fun hle z hz ↦ ?_⟩
   · by_contra hgt; push Not at hgt; obtain ⟨u, hu, hyu⟩ := exists_greatCircle_eq x y
-    set α := angle x.1 y.1; set β := min (α + r₂) Real.pi
-    have hα_nn := angle_nonneg x.1 y.1; have hα_le := angle_le_pi x.1 y.1
-    have hzx := hsub (show TauCeti.greatCircle x u hu β ∈ closedSphericalCap y.1 (Real.cos r₂) by
+    set α := angle x.val y.val; set β := min (α + r₂) Real.pi
+    have hα_nn := angle_nonneg x.val y.val; have hα_le := angle_le_pi x.val y.val
+    have hzx := hsub (show TauCeti.greatCircle x u hu β ∈ closedSphericalCap y.val (Real.cos r₂) by
       rw [mem_closedSphericalCap, ← hyu, TauCeti.inner_greatCircle]
       exact Real.strictAntiOn_cos.antitoneOn
         ⟨by linarith [le_min (by linarith : α ≤ α + r₂) hα_le],
@@ -947,16 +972,16 @@ private lemma closedSphericalCap_subset_iff_angle_le {r₁ r₂ : ℝ} (hr₂0 :
       lt_min (by linarith : r₁ < α + r₂) hr₁p]
   · rw [mem_closedSphericalCap_cos_iff (by linarith) hr₁p.le]
     rw [mem_closedSphericalCap_cos_iff hr₂0.le (by linarith)] at hz
-    linarith [angle_le_angle_add_angle x.1 y.1 z.1]
+    linarith [angle_le_angle_add_angle x.val y.val z.val]
 private lemma closedSphericalCap_inter_nonempty_iff_angle_le {r₁ r₂ : ℝ} (hr₁0 : 0 < r₁)
     (hr₂0 : 0 < r₂) (hsum : r₁ + r₂ < Real.pi) (x y : S2) :
-    (closedSphericalCap x.1 (Real.cos r₁) ∩ closedSphericalCap y.1 (Real.cos r₂)).Nonempty ↔
-      angle x.1 y.1 ≤ r₁ + r₂ := by
+    (closedSphericalCap x.val (Real.cos r₁) ∩ closedSphericalCap y.val (Real.cos r₂)).Nonempty ↔
+      angle x.val y.val ≤ r₁ + r₂ := by
   refine ⟨fun ⟨z, hzx, hzy⟩ ↦ ?_, fun hle ↦ ?_⟩
   · rw [mem_closedSphericalCap_cos_iff hr₁0.le (by linarith)] at hzx
     rw [mem_closedSphericalCap_cos_iff hr₂0.le (by linarith), angle_comm] at hzy
-    linarith [angle_le_angle_add_angle x.1 z.1 y.1]
-  · set α := angle x.1 y.1
+    linarith [angle_le_angle_add_angle x.val z.val y.val]
+  · set α := angle x.val y.val
     by_cases hα : α ≤ r₁
     · exact ⟨y, (mem_closedSphericalCap_cos_iff hr₁0.le (by linarith) x y).2 hα,
         (mem_closedSphericalCap_cos_iff hr₂0.le (by linarith) y y).2
@@ -971,21 +996,21 @@ private lemma closedSphericalCap_inter_nonempty_iff_angle_le {r₁ r₂ : ℝ} (
         ⟨hr₂0.le, by linarith⟩ (by linarith)
 private lemma closedSphericalCap_union_ne_univ_iff_angle_lt {r₁ r₂ : ℝ} (hr₁p : r₁ < Real.pi)
     (hr₂p : r₂ < Real.pi) (hsum : Real.pi < r₁ + r₂) (x y : S2) :
-    closedSphericalCap x.1 (Real.cos r₁) ∪ closedSphericalCap y.1 (Real.cos r₂) ≠ Set.univ ↔
-      angle x.1 y.1 < 2 * Real.pi - (r₁ + r₂) := by
+    closedSphericalCap x.val (Real.cos r₁) ∪ closedSphericalCap y.val (Real.cos r₂) ≠ Set.univ ↔
+      angle x.val y.val < 2 * Real.pi - (r₁ + r₂) := by
   set s₁ := Real.pi - r₁ with hs₁_eq; set s₂ := Real.pi - r₂ with hs₂_eq
   have hs₁ : 0 < s₁ := sub_pos.2 hr₁p; have hs₂ : 0 < s₂ := sub_pos.2 hr₂p
-  have hiff : closedSphericalCap x.1 (Real.cos r₁) ∪ closedSphericalCap y.1 (Real.cos r₂) ≠
-      Set.univ ↔ ∃ z : S2, angle (-x).1 z.1 < s₁ ∧ angle (-y).1 z.1 < s₂ := by
+  have hiff : closedSphericalCap x.val (Real.cos r₁) ∪ closedSphericalCap y.val (Real.cos r₂) ≠
+      Set.univ ↔ ∃ z : S2, angle (-x).val z.val < s₁ ∧ angle (-y).val z.val < s₂ := by
     rw [ne_eq, Set.eq_univ_iff_forall]; push Not; refine exists_congr fun z ↦ ?_
     rw [Set.mem_union, not_or, mem_closedSphericalCap_cos_iff (by linarith) hr₁p.le,
       mem_closedSphericalCap_cos_iff (by linarith) hr₂p.le, not_le, not_le,
       angle_neg_left_sphere, angle_neg_left_sphere]
     exact ⟨fun ⟨h1, h2⟩ ↦ ⟨by linarith, by linarith⟩, fun ⟨h1, h2⟩ ↦ ⟨by linarith, by linarith⟩⟩
   rw [hiff]; refine ⟨fun ⟨z, hz₁, hz₂⟩ ↦ ?_, fun hlt ↦ ?_⟩
-  · rw [← angle_neg_neg_sphere x y]; rw [angle_comm (-y).1 z.1] at hz₂
-    linarith [angle_le_angle_add_angle (-x).1 z.1 (-y).1]
-  · rw [← angle_neg_neg_sphere] at hlt; set α := angle (-x).1 (-y).1
+  · rw [← angle_neg_neg_sphere x y]; rw [angle_comm (-y).val z.val] at hz₂
+    linarith [angle_le_angle_add_angle (-x).val z.val (-y).val]
+  · rw [← angle_neg_neg_sphere] at hlt; set α := angle (-x).val (-y).val
     by_cases h1 : α < s₁
     · exact ⟨-y, h1, by rw [angle_self_sphere]; exact hs₂⟩
     · by_cases h2 : α < s₂
@@ -1002,63 +1027,68 @@ private lemma closedSphericalCap_union_ne_univ_iff_angle_lt {r₁ r₂ : ℝ} (h
           exact Real.strictAntiOn_cos ⟨by linarith, by linarith⟩ ⟨hs₂.le, by linarith⟩ (by linarith)
 private lemma preserves_half_of_preserves_neg_half {f : S2 → S2}
     (hf : PreservesInnerOnSphere (-1 / 2) f) : PreservesInnerOnSphere (1 / 2) f := by
-  have hzero : ∀ u v w : S2, u.1 + v.1 + w.1 = 0 ↔
-      ⟪u.1, v.1⟫ = -1 / 2 ∧ ⟪v.1, w.1⟫ = -1 / 2 ∧ ⟪w.1, u.1⟫ = -1 / 2 := fun u v w ↦ by
+  have hzero : ∀ u v w : S2, u.val + v.val + w.val = 0 ↔
+      ⟪u.val, v.val⟫ = -1 / 2 ∧ ⟪v.val, w.val⟫ = -1 / 2 ∧ ⟪w.val, u.val⟫ = -1 / 2 := fun u v w ↦ by
     refine ⟨fun h ↦ ?_, fun ⟨h1, h2, h3⟩ ↦ inner_self_eq_zero (𝕜 := ℝ).1 <| by
       simp only [inner_add_left, inner_add_right, sphere_inner_self, h1, h2, h3,
-        real_inner_comm u.1 v.1, real_inner_comm v.1 w.1, real_inner_comm w.1 u.1]; ring⟩
-    have hp : ∀ a b c : S2, a.1 + b.1 + c.1 = 0 → ⟪a.1, b.1⟫ = -1 / 2 := fun a b c hab ↦ by
-      have h1 : ⟪a.1 + b.1, a.1 + b.1⟫ = 1 := by
+        real_inner_comm u.val v.val, real_inner_comm v.val w.val,
+        real_inner_comm w.val u.val]; ring⟩
+    have hp : ∀ a b c : S2, a.val + b.val + c.val = 0 → ⟪a.val, b.val⟫ = -1 / 2 :=
+      fun a b c hab ↦ by
+      have h1 : ⟪a.val + b.val, a.val + b.val⟫ = 1 := by
         rw [eq_neg_of_add_eq_zero_left hab, inner_neg_left, inner_neg_right, neg_neg,
           sphere_inner_self]
       rw [inner_add_left, inner_add_right, inner_add_right, sphere_inner_self, sphere_inner_self,
-        real_inner_comm a.1 b.1] at h1; linarith
+        real_inner_comm a.val b.val] at h1; linarith
     exact ⟨hp u v w h, hp v w u (by abel_nf at h ⊢; exact h), hp w u v (by abel_nf at h ⊢; exact h)⟩
-  have hf_sum : ∀ u v w, u.1 + v.1 + w.1 = 0 → (f u).1 + (f v).1 + (f w).1 = 0 := fun u v w h ↦
+  have hf_sum : ∀ u v w, u.val + v.val + w.val = 0 → (f u).val + (f v).val + (f w).val = 0 :=
+    fun u v w h ↦
     (hzero _ _ _).2 <| let ⟨h1, h2, h3⟩ := (hzero u v w).1 h
       ⟨(hf u v).2 h1, (hf v w).2 h2, (hf w u).2 h3⟩
-  have hsum_ortho : ∀ x t : S2, ⟪x.1, t.1⟫ = 0 → (f x).1 + (f (-x)).1 = (f t).1 + (f (-t)).1 := by
-    intro x t hxt; set sV : E3 := WithLp.toLp 2 (x.1.ofLp ⨯₃ t.1.ofLp)
+  have hsum_ortho : ∀ x t : S2, ⟪x.val, t.val⟫ = 0 →
+      (f x).val + (f (-x)).val = (f t).val + (f (-t)).val := by
+    intro x t hxt; set sV : E3 := WithLp.toLp 2 (x.val.ofLp ⨯₃ t.val.ofLp)
     have hss : ⟪sV, sV⟫ = 1 := by
       rw [inner_cross_self_eq, sphere_inner_self, sphere_inner_self, hxt]; ring
-    have hxs : ⟪x.1, sV⟫ = 0 := inner_cross_left x.1 t.1
-    have hts : ⟪t.1, sV⟫ = 0 := inner_cross_right x.1 t.1
+    have hxs : ⟪x.val, sV⟫ = 0 := inner_cross_left x.val t.val
+    have hts : ⟪t.val, sV⟫ = 0 := inner_cross_right x.val t.val
     let mk : ∀ s₁ s₂ s₃ : ℝ, s₁ ^ 2 + s₂ ^ 2 + 2 * s₃ ^ 2 = 4 → S2 := fun s₁ s₂ s₃ h ↦
-      ⟨(s₁ / 2) • x.1 + (s₂ / 2) • t.1 + (s₃ / Real.sqrt 2) • sV, by
+      ⟨(s₁ / 2) • x.val + (s₂ / 2) • t.val + (s₃ / Real.sqrt 2) • sV, by
         rw [mem_sphere_zero_iff_norm]; refine norm_eq_one_of_inner_self ?_
         simp only [inner_add_left, inner_add_right, real_inner_smul_left, real_inner_smul_right,
-          sphere_inner_self, hss, real_inner_comm x.1 t.1, hxt, real_inner_comm x.1 sV, hxs,
-          real_inner_comm t.1 sV, hts]
+          sphere_inner_self, hss, real_inner_comm x.val t.val, hxt, real_inner_comm x.val sV, hxs,
+          real_inner_comm t.val sV, hts]
         have hsq' : (s₁ / 2) ^ 2 + (s₂ / 2) ^ 2 + (s₃ / Real.sqrt 2) ^ 2 = 1 := by
           rw [div_pow, div_pow, div_pow, Real.sq_sqrt (by norm_num)]; linarith
         exact (show _ = (s₁ / 2) ^ 2 + (s₂ / 2) ^ 2 + (s₃ / Real.sqrt 2) ^ 2 by ring).trans hsq'⟩
     let a₁ := mk (-1) (-1) 1 (by norm_num); let a₂ := mk (-1) 1 (-1) (by norm_num)
     let b₁ := mk 1 (-1) (-1) (by norm_num); let b₂ := mk 1 1 1 (by norm_num)
-    have hdiff : ((f x).1 + (f (-x)).1) - ((f t).1 + (f (-t)).1) =
-        ((f x).1 + (f a₁).1 + (f a₂).1) + ((f (-x)).1 + (f b₁).1 + (f b₂).1) -
-        ((f t).1 + (f a₁).1 + (f b₁).1) - ((f (-t)).1 + (f a₂).1 + (f b₂).1) := by abel
+    have hdiff : ((f x).val + (f (-x)).val) - ((f t).val + (f (-t)).val) =
+        ((f x).val + (f a₁).val + (f a₂).val) + ((f (-x)).val + (f b₁).val + (f b₂).val) -
+        ((f t).val + (f a₁).val + (f b₁).val) - ((f (-t)).val + (f a₂).val + (f b₂).val) := by abel
     rw [hf_sum x a₁ a₂ (by simp only [a₁, a₂, mk]; module),
       hf_sum (-x) b₁ b₂ (by simp only [b₁, b₂, mk, coe_neg_sphere]; module),
       hf_sum t a₁ b₁ (by simp only [a₁, b₁, mk]; module),
       hf_sum (-t) a₂ b₂ (by simp only [a₂, b₂, mk, coe_neg_sphere]; module)] at hdiff
     exact sub_eq_zero.1 (by simpa using hdiff)
-  have hconst : ∀ p q : S2, (f p).1 + (f (-p)).1 = (f q).1 + (f (-q)).1 := fun p q ↦ by
+  have hconst : ∀ p q : S2, (f p).val + (f (-p)).val = (f q).val + (f (-q)).val := fun p q ↦ by
     obtain ⟨w, hpw, hqw⟩ := exists_unit_ortho_two p q
     exact (hsum_ortho p w hpw).trans (hsum_ortho q w hqw).symm
   have hneg : ∀ x : S2, f (-x) = -f x := fun x ↦ by
-    have h01 : ⟪(stdSphere 0).1, (stdSphere 1).1⟫ = 0 := by rw [inner_stdSphere]; simp [stdSphere]
+    have h01 : ⟪(stdSphere 0).val, (stdSphere 1).val⟫ = 0 := by
+      rw [inner_stdSphere]; simp [stdSphere]
     have hsq : (-1 / 2 : ℝ) ^ 2 + (Real.sqrt 3 / 2) ^ 2 = 1 := by
       rw [div_pow, div_pow, Real.sq_sqrt (by norm_num)]; norm_num
     let u := stdSphere 0; let v := orthoCombo h01 hsq
     let w := orthoCombo h01 (a := -1 / 2) (b := -Real.sqrt 3 / 2)
       (by linarith [hsq, show (-Real.sqrt 3 / 2) ^ 2 = (Real.sqrt 3 / 2) ^ 2 by ring])
-    have huvw : u.1 + v.1 + w.1 = 0 := by simp only [u, v, w, orthoCombo]; module
-    have hneg_sum : (-u).1 + (-v).1 + (-w).1 = 0 := by
+    have huvw : u.val + v.val + w.val = 0 := by simp only [u, v, w, orthoCombo]; module
+    have hneg_sum : (-u).val + (-v).val + (-w).val = 0 := by
       simp only [coe_neg_sphere]; rw [← neg_add, ← neg_add, huvw, neg_zero]
-    have h3 : (3 : ℝ) • ((f x).1 + (f (-x)).1) =
-        ((f u).1 + (f v).1 + (f w).1) + ((f (-u)).1 + (f (-v)).1 + (f (-w)).1) := by
-      rw [show (3 : ℝ) • ((f x).1 + (f (-x)).1) = ((f u).1 + (f (-u)).1) +
-        ((f v).1 + (f (-v)).1) + ((f w).1 + (f (-w)).1) by
+    have h3 : (3 : ℝ) • ((f x).val + (f (-x)).val) =
+        ((f u).val + (f v).val + (f w).val) + ((f (-u)).val + (f (-v)).val + (f (-w)).val) := by
+      rw [show (3 : ℝ) • ((f x).val + (f (-x)).val) = ((f u).val + (f (-u)).val) +
+        ((f v).val + (f (-v)).val) + ((f w).val + (f (-w)).val) by
           rw [← hconst x u, ← hconst x v, ← hconst x w]; module]; abel
     rw [hf_sum u v w huvw, hf_sum (-u) (-v) (-w) hneg_sum, add_zero] at h3
     exact Subtype.ext (coe_neg_sphere (f x) ▸
@@ -1070,15 +1100,15 @@ private lemma exists_lie_of_preserves_zero_and_ne_zero {c : ℝ} (hc_ne : c ≠ 
     (hf0 : PreservesInnerOnSphere 0 f) : ∃ T : E3 ≃ₗᵢ[ℝ] E3, ∀ x, f x = T.sphereEquiv 1 x := by
   obtain ⟨T, hT⟩ := (preservesInnerOnSphere_zero_iff hf_bij).1 hf0; classical
   let ε : S2 → ℝ := fun x ↦ if f x = T.sphereEquiv 1 x then 1 else -1
-  have hε_eq : ∀ x, (f x).1 = ε x • T x.1 := fun x ↦ by
+  have hε_eq : ∀ x, (f x).val = ε x • T x.val := fun x ↦ by
     dsimp only [ε]; split_ifs with hx <;> [simp [hx]; simp [(hT x).resolve_left hx, coe_neg_sphere]]
   have hε_sq : ∀ x, ε x ^ 2 = 1 := fun x ↦ by dsimp only [ε]; split_ifs <;> norm_num
-  have hε_c : ∀ x y, ⟪x.1, y.1⟫ = c → ε x = ε y := fun x y hxy ↦ by
-    have h1 : ⟪(f x).1, (f y).1⟫ = c := (hcf x y).2 hxy
+  have hε_c : ∀ x y, ⟪x.val, y.val⟫ = c → ε x = ε y := fun x y hxy ↦ by
+    have h1 : ⟪(f x).val, (f y).val⟫ = c := (hcf x y).2 hxy
     rw [hε_eq x, hε_eq y, real_inner_smul_left, real_inner_smul_right, T.inner_map_map, hxy] at h1
     nlinarith [hε_sq x, hε_sq y, mul_right_cancel₀ hc_ne (show ε x * ε y * c = 1 * c by linarith)]
   have hε_const : ∀ p q, ε p = ε q := fun p q ↦ by
-    have hε_ortho : ∀ u v, ⟪u.1, v.1⟫ = 0 → ε u = ε v := fun u v huv ↦ by
+    have hε_ortho : ∀ u v, ⟪u.val, v.val⟫ = 0 → ε u = ε v := fun u v huv ↦ by
       obtain ⟨z, hzu, hzv⟩ := (sphericalCircle_inter_nonempty_iff c u v).2 (by linarith)
       exact (hε_c u z hzu).trans (hε_c v z hzv).symm
     obtain ⟨w, hpw, hqw⟩ := exists_unit_ortho_two p q
@@ -1093,28 +1123,29 @@ private lemma exists_lie_of_preserves_zero_and_ne_zero {c : ℝ} (hc_ne : c ≠ 
     refine e3_ext ?_ ?_ ?_ <;> simp [N, diagSignLIE_0, diagSignLIE_1, diagSignLIE_2]
 private def capRadii (hF : S2 ≃ₜ S2) : Set ℝ :=
   {r ∈ Set.Ioo 0 Real.pi |
-    ∀ x, hF '' closedSphericalCap x.1 (Real.cos r) = closedSphericalCap (hF x).1 (Real.cos r)}
+    ∀ x, hF '' closedSphericalCap x.val (Real.cos r) = closedSphericalCap (hF x).val (Real.cos r)}
 private lemma arccos_mem_capRadii (hF : S2 ≃ₜ S2) {s : ℝ} (hs_lo : -1 < s) (hs_hi : s < 1)
     (hs : PreservesInnerOnSphere s hF) : Real.arccos s ∈ capRadii hF := by
   refine ⟨⟨Real.arccos_pos.2 hs_hi, Real.arccos_lt_pi.2 hs_lo⟩, fun x ↦ ?_⟩
   rw [Real.cos_arccos hs_lo.le hs_hi.le]
   have hopen_sub : ∀ (g : S2 ≃ₜ S2), PreservesInnerOnSphere s g →
-      ∀ a, g '' openSphericalCap a.1 s ⊆ openSphericalCap (g a).1 s := fun g hgs a ↦
+      ∀ a, g '' openSphericalCap a.val s ⊆ openSphericalCap (g a).val s := fun g hgs a ↦
     ((isConnected_openSphericalCap hs_hi a).image g g.continuous.continuousOn).isPreconnected
-      |>.subset_left_of_subset_union (isOpen_openSphericalCap (g a).1 s)
-      (isOpen_openSphericalCap (-(g a).1) (-s))
+      |>.subset_left_of_subset_union (isOpen_openSphericalCap (g a).val s)
+      (isOpen_openSphericalCap (-(g a).val) (-s))
       (Set.disjoint_left.2 fun z h1 h2 ↦ by
         rw [mem_openSphericalCap] at h1; rw [mem_openSphericalCap, inner_neg_right] at h2; linarith)
       (by rintro _ ⟨z, hz, rfl⟩
-          have hne : ⟪(g a).1, (g z).1⟫ ≠ s := fun heq ↦ by
-            rw [mem_openSphericalCap, real_inner_comm a.1 z.1] at hz; linarith [(hgs a z).1 heq]
+          have hne : ⟪(g a).val, (g z).val⟫ ≠ s := fun heq ↦ by
+            rw [mem_openSphericalCap, real_inner_comm a.val z.val] at hz; linarith [(hgs a z).1 heq]
           rcases lt_or_gt_of_ne hne with hlt | hgt
           · exact Or.inr (by rw [mem_openSphericalCap, inner_neg_right,
-              real_inner_comm (g a).1 (g z).1]; linarith)
-          · exact Or.inl (by rw [mem_openSphericalCap, real_inner_comm (g a).1 (g z).1]; exact hgt))
+              real_inner_comm (g a).val (g z).val]; linarith)
+          · exact Or.inl (by
+              rw [mem_openSphericalCap, real_inner_comm (g a).val (g z).val]; exact hgt))
       ⟨g a, ⟨a, by rw [mem_openSphericalCap, sphere_inner_self]; exact hs_hi, rfl⟩,
         by rw [mem_openSphericalCap, sphere_inner_self]; exact hs_hi⟩
-  have hopen_eq : hF '' openSphericalCap x.1 s = openSphericalCap (hF x).1 s :=
+  have hopen_eq : hF '' openSphericalCap x.val s = openSphericalCap (hF x).val s :=
     Set.Subset.antisymm (hopen_sub hF hs x) fun w hw ↦ by
       have hw' := hopen_sub hF.symm (hs.symm_of_equiv (e := hF.toEquiv)) (hF x) ⟨w, hw, rfl⟩
       rw [Homeomorph.symm_apply_apply] at hw'; exact ⟨hF.symm w, hw', hF.apply_symm_apply w⟩
@@ -1122,9 +1153,9 @@ private lemma arccos_mem_capRadii (hF : S2 ≃ₜ S2) {s : ℝ} (hs_lo : -1 < s)
     ext w; obtain ⟨u, rfl⟩ := hF.surjective w
     simp only [hF.injective.mem_set_image, mem_sphericalCircle]; exact (hs x u).symm
   have hdecomp : ∀ a : S2,
-      closedSphericalCap a.1 s = openSphericalCap a.1 s ∪ sphericalCircle s a := fun a ↦ by
+      closedSphericalCap a.val s = openSphericalCap a.val s ∪ sphericalCircle s a := fun a ↦ by
     ext z; simp only [Set.mem_union, mem_closedSphericalCap, mem_openSphericalCap,
-      mem_sphericalCircle, real_inner_comm a.1 z.1, le_iff_lt_or_eq, eq_comm]
+      mem_sphericalCircle, real_inner_comm a.val z.val, le_iff_lt_or_eq, eq_comm]
   rw [hdecomp x, Set.image_union, hopen_eq, hcirc_eq, ← hdecomp (hF x)]
 private lemma cos_preservesInner_of_mem_closure_capRadii {hF : S2 ≃ₜ S2} {r : ℝ}
     (hr : r ∈ closure (capRadii hF)) : PreservesInnerOnSphere (Real.cos r) hF := by
@@ -1220,7 +1251,7 @@ private lemma preservesInner_involution_of_pos {hF : S2 ≃ₜ S2} {c' : ℝ} (h
   have hinv : 4 * c' ^ 2 / (1 + d₁) - 1 = c' := by
     have : 1 + c' ≠ 0 := by linarith
     rw [show 1 + d₁ = 4 * c' ^ 2 / (1 + c') by ring]; field_simp [hc'_pos.ne']; ring
-  have hchar : ∀ z₁ z₂ : S2, ⟪z₁.1, z₂.1⟫ = d₁ ↔ z₁ ≠ z₂ ∧ ∃ x y, x ≠ y ∧ ⟪x.1, y.1⟫ = c' ∧
+  have hchar : ∀ z₁ z₂ : S2, ⟪z₁.val, z₂.val⟫ = d₁ ↔ z₁ ≠ z₂ ∧ ∃ x y, x ≠ y ∧ ⟪x.val, y.val⟫ = c' ∧
       sphericalCircle c' x ∩ sphericalCircle c' y = {z₁, z₂} := fun z₁ z₂ ↦ by
     refine ⟨fun hdot ↦ ?_, fun ⟨hz12, x, y, hxy, hxy_dot, hpair⟩ ↦ ?_⟩
     · have hz12 : z₁ ≠ z₂ := fun h ↦ by rw [h, sphere_inner_self] at hdot; linarith
@@ -1281,17 +1312,17 @@ private lemma sInf_capRadii_eq_zero {hF : S2 ≃ₜ S2} {r_init : ℝ} (hr_init 
     exact Real.strictAntiOn_arccos ⟨by nlinarith, by nlinarith⟩ ⟨by nlinarith, by linarith⟩ hd₁_gt
   linarith [csInf_le hR_bdd (capRadii_sub hβ₁R hδR hβ₁_gt)]
 private lemma exists_lie_of_preservesInner_all {f : S2 → S2}
-    (hall : ∀ x y : S2, ⟪(f x).1, (f y).1⟫ = ⟪x.1, y.1⟫) :
+    (hall : ∀ x y : S2, ⟪(f x).val, (f y).val⟫ = ⟪x.val, y.val⟫) :
     ∃ T : E3 ≃ₗᵢ[ℝ] E3, ∀ x, f x = T.sphereEquiv 1 x := by
-  let v : Fin 3 → E3 := fun i ↦ (f (stdSphere i)).1
+  let v : Fin 3 → E3 := fun i ↦ (f (stdSphere i)).val
   have hv : Orthonormal ℝ v := ⟨fun i ↦ norm_eq_of_mem_sphere _, fun i j hij ↦ by
-    change ⟪(f (stdSphere i)).1, (f (stdSphere j)).1⟫ = 0
+    change ⟪(f (stdSphere i)).val, (f (stdSphere j)).val⟫ = 0
     rw [hall, inner_stdSphere]; fin_cases i <;> fin_cases j <;> simp [stdSphere] at hij ⊢⟩
   let T := lieOfOrthonormal v hv; let b := orthonormalBasisOfOrthonormal v hv
-  have hbi : ∀ i x, ⟪b i, (f x).1⟫ = ⟪b i, (T.sphereEquiv 1 x).1⟫ := fun i x ↦ by
+  have hbi : ∀ i x, ⟪b i, (f x).val⟫ = ⟪b i, (T.sphereEquiv 1 x).val⟫ := fun i x ↦ by
     rw [LinearIsometryEquiv.coe_sphereEquiv_apply,
       show b i = v i by simp [b, orthonormalBasisOfOrthonormal]]
-    change ⟪(f (stdSphere i)).1, (f x).1⟫ = ⟪v i, T x.1⟫
+    change ⟪(f (stdSphere i)).val, (f x).val⟫ = ⟪v i, T x.val⟫
     rw [hall, ← lieOfOrthonormal_single v hv i, T.inner_map_map]; rfl
   exact ⟨T, fun x ↦ sphere_eq_of_basis_inner_eq b (hbi 0 x) (hbi 1 x) (hbi 2 x)⟩
 
@@ -1319,11 +1350,11 @@ theorem preservesInnerOnSphere_iff_of_ne_zero {c : ℝ} (hc_lo : -1 < c) (hc_hi 
   let e := Equiv.ofBijective f hf_bij; set m := 2 * c ^ 2 - 1
   have hm_lo : -1 < m := by nlinarith [sq_pos_of_ne_zero hc_ne]
   have hcircle := image_sphericalCircle_inter (e := e) hcf
-  have hm_le : ∀ x y, m ≤ ⟪(e x).1, (e y).1⟫ ↔ m ≤ ⟪x.1, y.1⟫ := fun x y ↦ by
+  have hm_le : ∀ x y, m ≤ ⟪(e x).val, (e y).val⟫ ↔ m ≤ ⟪x.val, y.val⟫ := fun x y ↦ by
     rw [← sphericalCircle_inter_nonempty_iff c (e x) (e y),
       ← sphericalCircle_inter_nonempty_iff c x y, ← hcircle, Set.image_nonempty]
   have hm_eq : PreservesInnerOnSphere m f := fun x y ↦ by
-    change ⟪(e x).1, (e y).1⟫ = m ↔ ⟪x.1, y.1⟫ = m
+    change ⟪(e x).val, (e y).val⟫ = m ↔ ⟪x.val, y.val⟫ = m
     rw [← sphericalCircle_inter_unique_iff hc_ne (e x) (e y),
       ← sphericalCircle_inter_unique_iff hc_ne x y, ← hcircle]
     exact ⟨fun ⟨w, hw, hu⟩ ↦ ⟨e.symm w, by obtain ⟨u, hu', rfl⟩ := hw; simpa using hu',
@@ -1331,7 +1362,7 @@ theorem preservesInnerOnSphere_iff_of_ne_zero {c : ℝ} (hc_lo : -1 < c) (hc_hi 
       fun ⟨z, hz, hu⟩ ↦ ⟨e z, ⟨z, hz, rfl⟩, fun w ⟨u, hu', hwu⟩ ↦ hwu ▸ congrArg e (hu u hu')⟩⟩
   by_cases hm0 : m = 0
   · exact exists_lie_of_preserves_zero_and_ne_zero hc_ne (by linarith) hf_bij hcf (hm0 ▸ hm_eq)
-  · have hm_gt : ∀ x y, m < ⟪(e x).1, (e y).1⟫ ↔ m < ⟪x.1, y.1⟫ := fun x y ↦ by
+  · have hm_gt : ∀ x y, m < ⟪(e x).val, (e y).val⟫ ↔ m < ⟪x.val, y.val⟫ := fun x y ↦ by
       rw [lt_iff_le_and_ne, lt_iff_le_and_ne, ne_comm (a := m), ne_comm (a := m)]
       exact and_congr (hm_le x y) (not_congr (hm_eq x y))
     have : CompactSpace S2 := isCompact_iff_compactSpace.1 (isCompact_sphere _ _)
@@ -1398,19 +1429,20 @@ theorem neg_sphereEquiv_preservesInnerOnSphere_zero_and_not_half :
   have hf0 : PreservesInnerOnSphere 0 f := (preservesInnerOnSphere_zero_iff hf_inv.bijective).2
     ⟨LinearIsometryEquiv.refl ℝ _, fun x ↦ by dsimp only [f]; split_ifs <;> simp⟩
   have hnot_half : ¬ PreservesInnerOnSphere (1 / 2) f := fun hhalf ↦ by
-    have h01 : ⟪e₀.1, e₁.1⟫ = 0 := by rw [inner_stdSphere]; simp [e₀, stdSphere]
+    have h01 : ⟪e₀.val, e₁.val⟫ = 0 := by rw [inner_stdSphere]; simp [e₀, stdSphere]
     have hsq : (1 / 2 : ℝ) ^ 2 + (Real.sqrt 3 / 2) ^ 2 = 1 := by
       rw [div_pow, div_pow, Real.sq_sqrt (by norm_num)]; norm_num
     set y := orthoCombo h01 hsq
-    have hy1 : ⟪e₁.1, y.1⟫ = Real.sqrt 3 / 2 := inner_orthoCombo_right h01 hsq
-    have hxy : ⟪e₀.1, y.1⟫ = 1 / 2 := inner_orthoCombo_left h01 hsq
+    have hy1 : ⟪e₁.val, y.val⟫ = Real.sqrt 3 / 2 := inner_orthoCombo_right h01 hsq
+    have hxy : ⟪e₀.val, y.val⟫ = 1 / 2 := inner_orthoCombo_left h01 hsq
     have hfy : f y = y := by
       have hpos : 0 < Real.sqrt 3 / 2 := by positivity
       dsimp only [f]; split_ifs with h
       · rcases h with h | h <;> rw [h] at hy1 <;>
-          simp [coe_neg_sphere, inner_neg_right, real_inner_comm e₀.1 e₁.1, h01] at hy1 <;> linarith
+          simp [coe_neg_sphere, inner_neg_right, real_inner_comm e₀.val e₁.val, h01] at hy1 <;>
+          linarith
       · rfl
-    have hfxy : ⟪(f e₀).1, (f y).1⟫ = 1 / 2 := (hhalf e₀ y).2 hxy
+    have hfxy : ⟪(f e₀).val, (f y).val⟫ = 1 / 2 := (hhalf e₀ y).2 hxy
     rw [show f e₀ = -e₀ by simp [f], hfy, coe_neg_sphere, inner_neg_left, hxy] at hfxy; linarith
   exact ⟨f, hf_inv.bijective, hf0, hnot_half, fun ⟨T, hT⟩ ↦ hnot_half
     ((show f = T.sphereEquiv 1 from funext hT) ▸ T.preservesInnerOnSphere_sphereEquiv (1 / 2))⟩

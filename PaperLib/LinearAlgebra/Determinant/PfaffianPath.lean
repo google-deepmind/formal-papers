@@ -88,15 +88,15 @@ theorem IsAlternating.pfaffian_eq_pfaffian {R : Type*} [CommRing R] {m : ℕ}
 each consecutive pair `σ(2s) < σ(2s + 1)` and orders the leading elements of the `m` pairs strictly
 increasingly: `σ(0) < σ(2) < ⋯ < σ(2m - 2)`. -/
 @[expose] def IsPfaffianPerm {m : ℕ} (σ : Equiv.Perm (Fin (2 * m))) : Prop :=
-  (∀ s : Fin m, σ ⟨2 * s.1, by omega⟩ < σ ⟨2 * s.1 + 1, by omega⟩) ∧
-    (∀ s₁ s₂ : Fin m, s₁ < s₂ → σ ⟨2 * s₁.1, by omega⟩ < σ ⟨2 * s₂.1, by omega⟩)
+  (∀ s : Fin m, σ ⟨2 * s.val, by omega⟩ < σ ⟨2 * s.val + 1, by omega⟩) ∧
+    (∀ s₁ s₂ : Fin m, s₁ < s₂ → σ ⟨2 * s₁.val, by omega⟩ < σ ⟨2 * s₂.val, by omega⟩)
 
 /-- Characterization of `PaperLib.Matrix.IsPfaffianPerm`. -/
 @[grind =]
 theorem isPfaffianPerm_iff {m : ℕ} {σ : Equiv.Perm (Fin (2 * m))} :
     IsPfaffianPerm σ ↔
-      (∀ s : Fin m, σ ⟨2 * s.1, by omega⟩ < σ ⟨2 * s.1 + 1, by omega⟩) ∧
-        (∀ s₁ s₂ : Fin m, s₁ < s₂ → σ ⟨2 * s₁.1, by omega⟩ < σ ⟨2 * s₂.1, by omega⟩) :=
+      (∀ s : Fin m, σ ⟨2 * s.val, by omega⟩ < σ ⟨2 * s.val + 1, by omega⟩) ∧
+        (∀ s₁ s₂ : Fin m, s₁ < s₂ → σ ⟨2 * s₁.val, by omega⟩ < σ ⟨2 * s₂.val, by omega⟩) :=
   Iff.rfl
 
 /-- Decidability instance for `PaperLib.Matrix.IsPfaffianPerm`. -/
@@ -113,16 +113,16 @@ private def succEmbEven (m : ℕ) : Fin (2 * m + 1) ↪ Fin (2 * (m + 1)) :=
     Fin.succ_injective _ (Fin.ext (congrArg Fin.val h))⟩
 
 private def shift2EmbEven (m : ℕ) : Fin (2 * m) ↪ Fin (2 * (m + 1)) :=
-  ⟨fun j ↦ ⟨j.1 + 2, by omega⟩, fun _ _ h ↦
+  ⟨fun j ↦ ⟨j.val + 2, by omega⟩, fun _ _ h ↦
     Fin.ext (by have := congrArg Fin.val h; dsimp at this; omega)⟩
 
 private lemma zero_notMem_range_succEmbEven (m : ℕ) :
     (0 : Fin (2 * (m + 1))) ∉ Set.range (succEmbEven m) := by
-  rintro ⟨i, hi⟩; have : i.1 + 1 = 0 := congrArg Fin.val hi; omega
+  rintro ⟨i, hi⟩; have : i.val + 1 = 0 := congrArg Fin.val hi; omega
 
-private lemma lt_two_notMem_range_shift2EmbEven {m : ℕ} {x : Fin (2 * (m + 1))} (hx : x.1 < 2) :
+private lemma lt_two_notMem_range_shift2EmbEven {m : ℕ} {x : Fin (2 * (m + 1))} (hx : x.val < 2) :
     x ∉ Set.range (shift2EmbEven m) := by
-  rintro ⟨j, hj⟩; have : j.1 + 2 = x.1 := congrArg Fin.val hj; omega
+  rintro ⟨j, hj⟩; have : j.val + 2 = x.val := congrArg Fin.val hj; omega
 
 private def pfaffianCombine {m : ℕ} (k : Fin (2 * m + 1)) (τ : Equiv.Perm (Fin (2 * m))) :
     Equiv.Perm (Fin (2 * (m + 1))) :=
@@ -146,9 +146,9 @@ private lemma pfaffianCombine_one {m : ℕ} (k : Fin (2 * m + 1)) (τ : Equiv.Pe
 
 private lemma pfaffianCombine_add_two {m : ℕ} (k : Fin (2 * m + 1)) (τ : Equiv.Perm (Fin (2 * m)))
     (j : Fin (2 * m)) :
-    pfaffianCombine k τ ⟨j.1 + 2, by omega⟩ = Fin.cast (by omega) (k.succAbove (τ j)).succ := by
+    pfaffianCombine k τ ⟨j.val + 2, by omega⟩ = Fin.cast (by omega) (k.succAbove (τ j)).succ := by
   rw [pfaffianCombine, Equiv.Perm.mul_apply,
-    show (⟨j.1 + 2, by omega⟩ : Fin (2 * (m + 1))) = shift2EmbEven m j from rfl,
+    show (⟨j.val + 2, by omega⟩ : Fin (2 * (m + 1))) = shift2EmbEven m j from rfl,
     Equiv.Perm.viaFintypeEmbedding_apply_image,
     show shift2EmbEven m (τ j) = succEmbEven m (τ j).succ from Fin.ext rfl,
     Equiv.Perm.viaFintypeEmbedding_apply_image, Equiv.Perm.inv_def, Fin.cycleRange_symm_succ]; rfl
@@ -161,16 +161,16 @@ private lemma sign_pfaffianCombine {m : ℕ} (k : Fin (2 * m + 1)) (τ : Equiv.P
 private lemma isPfaffianPerm_zero_eq {m : ℕ} {σ : Equiv.Perm (Fin (2 * (m + 1)))}
     (hσ : IsPfaffianPerm σ) : σ 0 = 0 := by
   by_contra h0; obtain ⟨x, hx⟩ := σ.surjective 0
-  have hx0 : x.1 ≠ 0 := fun h ↦ h0 ((show x = 0 from Fin.ext h) ▸ hx)
+  have hx0 : x.val ≠ 0 := fun h ↦ h0 ((show x = 0 from Fin.ext h) ▸ hx)
   have hlt : σ 0 < σ x := by
-    by_cases hs : x.1 / 2 = 0
-    · rw [show x = ⟨1, by omega⟩ from Fin.ext (show x.1 = 1 by omega)]; exact hσ.1 0
-    · let s : Fin (m + 1) := ⟨x.1 / 2, by omega⟩
-      have h0s : σ 0 < σ ⟨2 * s.1, by omega⟩ :=
+    by_cases hs : x.val / 2 = 0
+    · rw [show x = ⟨1, by omega⟩ from Fin.ext (show x.val = 1 by omega)]; exact hσ.1 0
+    · let s : Fin (m + 1) := ⟨x.val / 2, by omega⟩
+      have h0s : σ 0 < σ ⟨2 * s.val, by omega⟩ :=
         hσ.2 0 s (Fin.pos_iff_ne_zero.mpr (Fin.ne_of_val_ne hs))
-      rcases Nat.mod_two_eq_zero_or_one x.1 with hm | hm
-      · rwa [show x = ⟨2 * s.1, by omega⟩ from Fin.ext (by dsimp [s]; omega)]
-      · rw [show x = ⟨2 * s.1 + 1, by omega⟩ from Fin.ext (by dsimp [s]; omega)]
+      rcases Nat.mod_two_eq_zero_or_one x.val with hm | hm
+      · rwa [show x = ⟨2 * s.val, by omega⟩ from Fin.ext (by dsimp [s]; omega)]
+      · rw [show x = ⟨2 * s.val + 1, by omega⟩ from Fin.ext (by dsimp [s]; omega)]
         exact h0s.trans (hσ.1 s)
   rw [hx] at hlt; exact (Fin.zero_le (σ 0)).not_gt hlt
 
@@ -180,13 +180,13 @@ private lemma isPfaffianPerm_combine_iff {m : ℕ} (k : Fin (2 * m + 1))
   have hf : StrictMono f := fun a b hab ↦
     Fin.mk_lt_mk.mpr (Nat.add_lt_add_right ((Fin.strictMono_succAbove k) hab) 1)
   have hpair (s : Fin m) :
-      pfaffianCombine k τ ⟨2 * s.succ.1, by omega⟩ = f (τ ⟨2 * s.1, by omega⟩) ∧
-        pfaffianCombine k τ ⟨2 * s.succ.1 + 1, by omega⟩ = f (τ ⟨2 * s.1 + 1, by omega⟩) :=
-    ⟨by rw [show (⟨2 * s.succ.1, by omega⟩ : Fin (2 * (m + 1))) =
-        ⟨(⟨2 * s.1, by omega⟩ : Fin (2 * m)).1 + 2, by omega⟩ from Fin.ext (by simp; omega),
+      pfaffianCombine k τ ⟨2 * s.succ.val, by omega⟩ = f (τ ⟨2 * s.val, by omega⟩) ∧
+        pfaffianCombine k τ ⟨2 * s.succ.val + 1, by omega⟩ = f (τ ⟨2 * s.val + 1, by omega⟩) :=
+    ⟨by rw [show (⟨2 * s.succ.val, by omega⟩ : Fin (2 * (m + 1))) =
+        ⟨(⟨2 * s.val, by omega⟩ : Fin (2 * m)).val + 2, by omega⟩ from Fin.ext (by simp; omega),
         pfaffianCombine_add_two],
-     by rw [show (⟨2 * s.succ.1 + 1, by omega⟩ : Fin (2 * (m + 1))) =
-        ⟨(⟨2 * s.1 + 1, by omega⟩ : Fin (2 * m)).1 + 2, by omega⟩ from Fin.ext (by simp; omega),
+     by rw [show (⟨2 * s.succ.val + 1, by omega⟩ : Fin (2 * (m + 1))) =
+        ⟨(⟨2 * s.val + 1, by omega⟩ : Fin (2 * m)).val + 2, by omega⟩ from Fin.ext (by simp; omega),
         pfaffianCombine_add_two]⟩
   refine ⟨fun h ↦ ⟨fun s ↦ hf.lt_iff_lt.mp (by rw [← (hpair s).1, ← (hpair s).2]; exact h.1 s.succ),
       fun s₁ s₂ hlt ↦ hf.lt_iff_lt.mp (by
@@ -202,7 +202,7 @@ private lemma isPfaffianPerm_combine_iff {m : ℕ} (k : Fin (2 * m + 1))
         | zero => cases s₂ using Fin.cases with
           | zero => exact (lt_irrefl _ hlt).elim
           | succ s₂ =>
-            change pfaffianCombine k τ 0 < pfaffianCombine k τ ⟨2 * s₂.succ.1, by omega⟩
+            change pfaffianCombine k τ 0 < pfaffianCombine k τ ⟨2 * s₂.succ.val, by omega⟩
             rw [pfaffianCombine_zero, (hpair s₂).1]
             exact Fin.pos_iff_ne_zero.mpr (Fin.ne_of_val_ne (by simp [f]))
         | succ s₁ => cases s₂ using Fin.cases with
@@ -218,7 +218,7 @@ private lemma pfaffianCombine_injective {m : ℕ} :
   rw [pfaffianCombine_one, pfaffianCombine_one] at h1
   obtain rfl : k₁ = k₂ := Fin.succ_injective _ (Fin.ext (congrArg Fin.val h1))
   refine Prod.ext rfl (Equiv.ext fun j ↦ ?_)
-  have hj := congrFun (congrArg DFunLike.coe heq) ⟨j.1 + 2, by omega⟩
+  have hj := congrFun (congrArg DFunLike.coe heq) ⟨j.val + 2, by omega⟩
   rw [pfaffianCombine_add_two, pfaffianCombine_add_two] at hj
   exact Fin.succAbove_right_injective (Fin.succ_injective _ (Fin.ext (congrArg Fin.val hj)))
 
@@ -227,11 +227,11 @@ private lemma exists_pfaffianCombine_of_isPfaffianPerm {m : ℕ}
     ∃ (k : Fin (2 * m + 1)) (τ : Equiv.Perm (Fin (2 * m))),
       IsPfaffianPerm τ ∧ pfaffianCombine k τ = σ := by
   have h0 : σ 0 = 0 := isPfaffianPerm_zero_eq hσ
-  have h1_pos : 0 < (σ ⟨1, by omega⟩).1 := by
+  have h1_pos : 0 < (σ ⟨1, by omega⟩).val := by
     have hne : σ ⟨1, by omega⟩ ≠ σ 0 :=
       fun h ↦ (by decide : (1 : ℕ) ≠ 0) (congrArg Fin.val (σ.injective h))
     rw [h0] at hne; exact Nat.pos_of_ne_zero fun h ↦ hne (Fin.ext h)
-  let k : Fin (2 * m + 1) := ⟨(σ ⟨1, by omega⟩).1 - 1, by have := (σ ⟨1, by omega⟩).isLt; omega⟩
+  let k : Fin (2 * m + 1) := ⟨(σ ⟨1, by omega⟩).val - 1, by have := (σ ⟨1, by omega⟩).isLt; omega⟩
   have hk_eq : σ ⟨1, by omega⟩ = succEmbEven m k := Fin.ext (show _ = _ - 1 + 1 by omega)
   let π := (k.cycleRange⁻¹ : Equiv.Perm _).viaFintypeEmbedding (succEmbEven m)
   let ρ : Equiv.Perm (Fin (2 * (m + 1))) := π⁻¹ * σ
@@ -244,37 +244,38 @@ private lemma exists_pfaffianCombine_of_isPfaffianPerm {m : ℕ}
     refine π.symm_apply_eq.mpr ?_
     rw [show (⟨1, by omega⟩ : Fin (2 * (m + 1))) = succEmbEven m 0 from Fin.ext rfl,
       Equiv.Perm.viaFintypeEmbedding_apply_image, Equiv.Perm.inv_def, Fin.cycleRange_symm_zero]
-  have hρ_ge2 (j : Fin (2 * m)) : 2 ≤ (ρ (shift2EmbEven m j)).1 := by
+  have hρ_ge2 (j : Fin (2 * m)) : 2 ≤ (ρ (shift2EmbEven m j)).val := by
     by_contra hlt
-    have hval : (ρ (shift2EmbEven m j)).1 = 0 ∨ (ρ (shift2EmbEven m j)).1 = 1 := by omega
+    have hval : (ρ (shift2EmbEven m j)).val = 0 ∨ (ρ (shift2EmbEven m j)).val = 1 := by omega
     rcases hval with hc | hc
     · have h := congrArg Fin.val
         (ρ.injective ((show ρ (shift2EmbEven m j) = 0 from Fin.ext hc).trans hρ0.symm))
-      change j.1 + 2 = 0 at h; omega
+      change j.val + 2 = 0 at h; omega
     · have h := congrArg Fin.val
         (ρ.injective ((show ρ (shift2EmbEven m j) = ⟨1, by omega⟩ from Fin.ext hc).trans hρ1.symm))
-      change j.1 + 2 = 1 at h; omega
+      change j.val + 2 = 1 at h; omega
   let fτ : Fin (2 * m) → Fin (2 * m) := fun j ↦
-    ⟨(ρ (shift2EmbEven m j)).1 - 2, by have := (ρ (shift2EmbEven m j)).2; have := hρ_ge2 j; omega⟩
+    ⟨(ρ (shift2EmbEven m j)).val - 2, by
+      have := (ρ (shift2EmbEven m j)).isLt; have := hρ_ge2 j; omega⟩
   have hfτ_inj : Function.Injective fτ := fun a b hab ↦ by
     have hv := congrArg Fin.val hab; dsimp [fτ] at hv; have ha := hρ_ge2 a; have hb := hρ_ge2 b
     have h := congrArg Fin.val
       (ρ.injective (Fin.ext (by omega) : ρ (shift2EmbEven m a) = ρ (shift2EmbEven m b)))
-    change a.1 + 2 = b.1 + 2 at h; exact Fin.ext (by omega)
+    change a.val + 2 = b.val + 2 at h; exact Fin.ext (by omega)
   let τ : Equiv.Perm (Fin (2 * m)) :=
     Equiv.ofBijective fτ (Finite.injective_iff_bijective.mp hfτ_inj)
   have hlift : τ.viaFintypeEmbedding (shift2EmbEven m) = ρ := by
     ext x
-    by_cases hx : x.1 < 2
+    by_cases hx : x.val < 2
     · rw [Equiv.Perm.viaFintypeEmbedding_apply_notMem_range _ _
         (lt_two_notMem_range_shift2EmbEven hx)]
-      rcases (show x.1 = 0 ∨ x.1 = 1 by omega) with hx0 | hx1
+      rcases (show x.val = 0 ∨ x.val = 1 by omega) with hx0 | hx1
       · rw [show x = 0 from Fin.ext hx0, hρ0]
       · rw [show x = ⟨1, by omega⟩ from Fin.ext hx1, hρ1]
-    · let j : Fin (2 * m) := ⟨x.1 - 2, by omega⟩
-      rw [show x = shift2EmbEven m j from Fin.ext (show x.1 = (x.1 - 2) + 2 by omega),
+    · let j : Fin (2 * m) := ⟨x.val - 2, by omega⟩
+      rw [show x = shift2EmbEven m j from Fin.ext (show x.val = (x.val - 2) + 2 by omega),
         Equiv.Perm.viaFintypeEmbedding_apply_image]
-      have := hρ_ge2 j; change (fτ j).1 + 2 = (ρ (shift2EmbEven m j)).1; dsimp [fτ]; omega
+      have := hρ_ge2 j; change (fτ j).val + 2 = (ρ (shift2EmbEven m j)).val; dsimp [fτ]; omega
   have hcomb : pfaffianCombine k τ = σ := by
     change π * τ.viaFintypeEmbedding (shift2EmbEven m) = σ; rw [hlift, mul_inv_cancel_left]
   exact ⟨k, τ, (isPfaffianPerm_combine_iff k τ).mp (hcomb.symm ▸ hσ), hcomb⟩
@@ -288,7 +289,7 @@ theorem IsAlternating.pfaffian_eq_sum_isPfaffianPerm {R : Type*} [CommRing R] {m
     hM.pfaffian =
       ∑ σ : Equiv.Perm (Fin (2 * m)) with IsPfaffianPerm σ,
         (Equiv.Perm.sign σ : R) *
-          ∏ s : Fin m, M (σ ⟨2 * s.1, by omega⟩) (σ ⟨2 * s.1 + 1, by omega⟩) := by
+          ∏ s : Fin m, M (σ ⟨2 * s.val, by omega⟩) (σ ⟨2 * s.val + 1, by omega⟩) := by
   induction m with
   | zero =>
     rw [hM.pfaffian_zero, show Finset.univ.filter (IsPfaffianPerm (m := 0)) = {1} by
@@ -302,28 +303,29 @@ theorem IsAlternating.pfaffian_eq_sum_isPfaffianPerm {R : Type*} [CommRing R] {m
               Fin.cast (by omega) (k.succAbove j).succ)).pfaffian =
           ∑ τ : Equiv.Perm (Fin (2 * m)) with IsPfaffianPerm τ,
             (Equiv.Perm.sign (pfaffianCombine k τ) : R) *
-              ∏ s : Fin (m + 1), M (pfaffianCombine k τ ⟨2 * s.1, by omega⟩)
-                (pfaffianCombine k τ ⟨2 * s.1 + 1, by omega⟩) := by
+              ∏ s : Fin (m + 1), M (pfaffianCombine k τ ⟨2 * s.val, by omega⟩)
+                (pfaffianCombine k τ ⟨2 * s.val + 1, by omega⟩) := by
       rw [ih (hM.submatrix _), Finset.mul_sum]
       refine Finset.sum_congr rfl fun τ _ ↦ ?_
       rw [sign_pfaffianCombine, Units.val_mul, Int.cast_mul, Units.val_pow_eq_pow_val,
         Units.val_neg, Units.val_one, Int.cast_pow, Int.cast_neg, Int.cast_one, Fin.prod_univ_succ,
-        show pfaffianCombine k τ ⟨2 * (0 : Fin (m + 1)).1, by omega⟩ = 0 from
+        show pfaffianCombine k τ ⟨2 * (0 : Fin (m + 1)).val, by omega⟩ = 0 from
           pfaffianCombine_zero k τ,
-        show pfaffianCombine k τ ⟨2 * (0 : Fin (m + 1)).1 + 1, by omega⟩ =
+        show pfaffianCombine k τ ⟨2 * (0 : Fin (m + 1)).val + 1, by omega⟩ =
           Fin.cast (by omega) k.succ from pfaffianCombine_one k τ]
       have hrest :
-          ∏ s : Fin m, M (pfaffianCombine k τ ⟨2 * s.succ.1, by omega⟩)
-              (pfaffianCombine k τ ⟨2 * s.succ.1 + 1, by omega⟩) =
+          ∏ s : Fin m, M (pfaffianCombine k τ ⟨2 * s.succ.val, by omega⟩)
+              (pfaffianCombine k τ ⟨2 * s.succ.val + 1, by omega⟩) =
             ∏ s : Fin m,
               (M.submatrix (fun j : Fin (2 * m) ↦ Fin.cast (by omega) (k.succAbove j).succ)
                 (fun j : Fin (2 * m) ↦ Fin.cast (by omega) (k.succAbove j).succ))
-                (τ ⟨2 * s.1, by omega⟩) (τ ⟨2 * s.1 + 1, by omega⟩) :=
+                (τ ⟨2 * s.val, by omega⟩) (τ ⟨2 * s.val + 1, by omega⟩) :=
         Finset.prod_congr rfl fun s _ ↦ by
-          rw [show (⟨2 * s.succ.1, by omega⟩ : Fin (2 * (m + 1))) =
-                ⟨(⟨2 * s.1, by omega⟩ : Fin (2 * m)).1 + 2, by omega⟩ from Fin.ext (by simp; omega),
-              show (⟨2 * s.succ.1 + 1, by omega⟩ : Fin (2 * (m + 1))) =
-                ⟨(⟨2 * s.1 + 1, by omega⟩ : Fin (2 * m)).1 + 2, by omega⟩ from
+          rw [show (⟨2 * s.succ.val, by omega⟩ : Fin (2 * (m + 1))) =
+                ⟨(⟨2 * s.val, by omega⟩ : Fin (2 * m)).val +
+                    2, by omega⟩ from Fin.ext (by simp; omega),
+              show (⟨2 * s.succ.val + 1, by omega⟩ : Fin (2 * (m + 1))) =
+                ⟨(⟨2 * s.val + 1, by omega⟩ : Fin (2 * m)).val + 2, by omega⟩ from
                 Fin.ext (by simp; omega),
               pfaffianCombine_add_two, pfaffianCombine_add_two, submatrix_apply]
       rw [hrest]; ring
@@ -346,10 +348,11 @@ permutations of `Fin (2 * (S.1.card / 2))` evaluated along the increasing enumer
 theorem IsAlternating.principalSubPfaffian_eq_sum_isPfaffianPerm {R : Type*} [CommRing R] {n : ℕ}
     {M : Matrix (Fin n) (Fin n) R} (hM : M.IsAlternating) (S : EvenFinset n) :
     M.principalSubPfaffian S =
-      ∑ σ : Equiv.Perm (Fin (2 * (S.1.card / 2))) with IsPfaffianPerm σ,
+      ∑ σ : Equiv.Perm (Fin (2 * (S.val.card / 2))) with IsPfaffianPerm σ,
         (Equiv.Perm.sign σ : R) *
-          ∏ s : Fin (S.1.card / 2),
-            M (S.orderEmb (σ ⟨2 * s.1, by omega⟩)) (S.orderEmb (σ ⟨2 * s.1 + 1, by omega⟩)) := by
+          ∏ s : Fin (S.val.card / 2),
+            M (S.orderEmb (σ ⟨2 * s.val, by omega⟩)) (S.orderEmb (σ ⟨2 * s.val +
+                1, by omega⟩)) := by
   rw [principalSubPfaffian_def, ← IsAlternating.pfaffian_eq_pfaffian (hM.submatrix S.orderEmb),
     IsAlternating.pfaffian_eq_sum_isPfaffianPerm (hM.submatrix S.orderEmb)]; rfl
 
@@ -427,7 +430,7 @@ private lemma sum_neg_one_pow_two_mul_add_one (R : Type*) [Ring R] (m : ℕ) :
 @[simp] theorem principalSubPfaffian_upperOnesAlt (R : Type*) [CommRing R] {n : ℕ}
     (S : EvenFinset n) : Matrix.principalSubPfaffian (upperOnesAlt R n) S = 1 := by
   rw [principalSubPfaffian_def, upperOnesAlt_submatrix_of_strictMono R S.orderEmb.strictMono,
-    ← IsAlternating.pfaffian_eq_pfaffian (isAlternating_upperOnesAlt R (2 * (S.1.card / 2))),
+    ← IsAlternating.pfaffian_eq_pfaffian (isAlternating_upperOnesAlt R (2 * (S.val.card / 2))),
     pfaffian_upperOnesAlt]
 
 private lemma coeff_prod_X_add_C {R : Type*} [CommRing R] :
@@ -453,7 +456,7 @@ commutative ring `R`, for every alternating `n × n` matrix `A` and every even-c
 `t : R`. -/
 theorem IsAlternating.exists_monic_polynomial_principalSubPfaffian_add_upperOnesAlt
     {R : Type*} [CommRing R] [Nontrivial R] {n l : ℕ} {A : Matrix (Fin n) (Fin n) R}
-    (hA : A.IsAlternating) (S : EvenFinset n) (hcard : S.1.card = 2 * l) :
+    (hA : A.IsAlternating) (S : EvenFinset n) (hcard : S.val.card = 2 * l) :
     ∃ p : Polynomial R, p.Monic ∧ p.natDegree = l ∧
       ∀ t : R, Matrix.principalSubPfaffian (A + t • upperOnesAlt R n) S = p.eval t := by
   let M : Matrix (Fin n) (Fin n) (Polynomial R) :=
@@ -461,7 +464,7 @@ theorem IsAlternating.exists_monic_polynomial_principalSubPfaffian_add_upperOnes
   have hM : M.IsAlternating := (hA.map Polynomial.C).add
     ((isAlternating_upperOnesAlt (Polynomial R) n).smul (Polynomial.X : Polynomial R))
   let p : Polynomial R := Matrix.principalSubPfaffian M S
-  have hl : S.1.card / 2 = l := by omega
+  have hl : S.val.card / 2 = l := by omega
   have hp_eval (t : R) :
       Matrix.principalSubPfaffian (A + t • upperOnesAlt R n) S = p.eval t := by
     change _ = Polynomial.evalRingHom t (Matrix.principalSubPfaffian M S)
@@ -469,15 +472,15 @@ theorem IsAlternating.exists_monic_polynomial_principalSubPfaffian_add_upperOnes
     congr 1; ext i j
     simp only [M, Matrix.map_apply, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul,
       Polynomial.coe_evalRingHom, upperOnesAlt_apply]; split_ifs <;> simp
-  have hp_expand : p = ∑ σ : Equiv.Perm (Fin (2 * (S.1.card / 2))) with IsPfaffianPerm σ,
-      (Equiv.Perm.sign σ : Polynomial R) * ∏ s : Fin (S.1.card / 2),
-        (Polynomial.C (A (S.orderEmb (σ ⟨2 * s.1, by omega⟩))
-          (S.orderEmb (σ ⟨2 * s.1 + 1, by omega⟩))) + Polynomial.X) := by
+  have hp_expand : p = ∑ σ : Equiv.Perm (Fin (2 * (S.val.card / 2))) with IsPfaffianPerm σ,
+      (Equiv.Perm.sign σ : Polynomial R) * ∏ s : Fin (S.val.card / 2),
+        (Polynomial.C (A (S.orderEmb (σ ⟨2 * s.val, by omega⟩))
+          (S.orderEmb (σ ⟨2 * s.val + 1, by omega⟩))) + Polynomial.X) := by
     rw [show p = Matrix.principalSubPfaffian M S from rfl,
       IsAlternating.principalSubPfaffian_eq_sum_isPfaffianPerm hM]
     refine Finset.sum_congr rfl fun σ hσ ↦ congrArg _ (Finset.prod_congr rfl fun s _ ↦ ?_)
     simp [M, S.orderEmb.lt_iff_lt.mpr ((Finset.mem_filter.mp hσ).2.1 s)]
-  have hsignC (σ : Equiv.Perm (Fin (2 * (S.1.card / 2)))) :
+  have hsignC (σ : Equiv.Perm (Fin (2 * (S.val.card / 2)))) :
       (Equiv.Perm.sign σ : Polynomial R) = Polynomial.C (Equiv.Perm.sign σ : R) := by simp
   have hcoeff_gt : ∀ k, l < k → p.coeff k = 0 := fun k hk ↦ by
     change Polynomial.lcoeff R k p = 0; rw [hp_expand, map_sum]
@@ -486,9 +489,9 @@ theorem IsAlternating.exists_monic_polynomial_principalSubPfaffian_add_upperOnes
     rw [hsignC, Polynomial.coeff_C_mul, (coeff_prod_X_add_C _).2 k (by omega), mul_zero]
   have hcoeff_l : p.coeff l = 1 := by
     change Polynomial.lcoeff R l p = 1
-    rw [hp_expand, map_sum, ← pfaffian_upperOnesAlt R (S.1.card / 2),
+    rw [hp_expand, map_sum, ← pfaffian_upperOnesAlt R (S.val.card / 2),
       IsAlternating.pfaffian_eq_sum_isPfaffianPerm
-        (isAlternating_upperOnesAlt R (2 * (S.1.card / 2)))]
+        (isAlternating_upperOnesAlt R (2 * (S.val.card / 2)))]
     refine Finset.sum_congr rfl fun σ hσ ↦ ?_
     change ((Equiv.Perm.sign σ : Polynomial R) * _).coeff l = _
     rw [hsignC, Polynomial.coeff_C_mul, ← hl, (coeff_prod_X_add_C _).1,
@@ -507,10 +510,10 @@ theorem IsAlternating.exists_nat_pos_forall_principalSubPfaffian_add_upperOnesAl
       ∀ S : EvenFinset n, 0 < Matrix.principalSubPfaffian (A + (t : ℝ) • upperOnesAlt ℝ n) S := by
   have hS_bound : ∀ S : EvenFinset n, ∃ N : ℕ, ∀ t : ℕ, N ≤ t →
       0 < Matrix.principalSubPfaffian (A + (t : ℝ) • upperOnesAlt ℝ n) S := fun S ↦ by
-    have hcard := (Nat.mul_div_cancel' (even_iff_two_dvd.mp S.2)).symm
+    have hcard := (Nat.mul_div_cancel' (even_iff_two_dvd.mp S.property)).symm
     obtain ⟨p, hmonic, hdeg, heval⟩ :=
       IsAlternating.exists_monic_polynomial_principalSubPfaffian_add_upperOnesAlt hA S hcard
-    by_cases hl : S.1.card / 2 = 0
+    by_cases hl : S.val.card / 2 = 0
     · exact ⟨0, fun t _ ↦ by
         rw [show S = EvenFinset.empty from Subtype.ext (Finset.card_eq_zero.mp (by omega)),
           principalSubPfaffian_empty]; exact zero_lt_one⟩
@@ -535,37 +538,37 @@ section SymplecticSplitAndPaths
 `R`. -/
 @[expose] def symplecticSplit (R : Type*) [Ring R] (p : ℕ) :
     Matrix (Fin (2 * p)) (Fin (2 * p)) R :=
-  Matrix.of fun i j ↦ if i.1 + p = j.1 then 1 else if j.1 + p = i.1 then -1 else 0
+  Matrix.of fun i j ↦ if i.val + p = j.val then 1 else if j.val + p = i.val then -1 else 0
 
 /-- Entrywise formula for `PaperLib.Matrix.symplecticSplit`. -/
 @[simp, grind =] theorem symplecticSplit_apply (R : Type*) [Ring R] (p : ℕ) (i j : Fin (2 * p)) :
     symplecticSplit R p i j =
-      if i.1 + p = j.1 then 1 else if j.1 + p = i.1 then -1 else 0 := rfl
+      if i.val + p = j.val then 1 else if j.val + p = i.val then -1 else 0 := rfl
 
 /-- Upper-left `p × p` block of `PaperLib.Matrix.symplecticSplit` vanishes. -/
 theorem symplecticSplit_apply_lt_lt (R : Type*) [Ring R] {p : ℕ} (a b : Fin p) :
-    symplecticSplit R p ⟨a.1, by omega⟩ ⟨b.1, by omega⟩ = 0 := by
+    symplecticSplit R p ⟨a.val, by omega⟩ ⟨b.val, by omega⟩ = 0 := by
   simp only [symplecticSplit_apply]; split_ifs <;> first | rfl | omega
 
 /-- Upper-right `p × p` block of `PaperLib.Matrix.symplecticSplit` is the identity. -/
 theorem symplecticSplit_apply_lt_add (R : Type*) [Ring R] {p : ℕ} (a b : Fin p) :
-    symplecticSplit R p ⟨a.1, by omega⟩ ⟨b.1 + p, by omega⟩ = if a = b then 1 else 0 := by
+    symplecticSplit R p ⟨a.val, by omega⟩ ⟨b.val + p, by omega⟩ = if a = b then 1 else 0 := by
   by_cases hab : a = b
   · subst hab; simp [symplecticSplit_apply]
-  · have : a.1 ≠ b.1 := fun h ↦ hab (Fin.ext h)
+  · have : a.val ≠ b.val := fun h ↦ hab (Fin.ext h)
     simp only [symplecticSplit_apply, hab, ↓reduceIte]; split_ifs <;> first | rfl | omega
 
 /-- Lower-left `p × p` block of `PaperLib.Matrix.symplecticSplit` is `-1`. -/
 theorem symplecticSplit_apply_add_lt (R : Type*) [Ring R] {p : ℕ} (a b : Fin p) :
-    symplecticSplit R p ⟨a.1 + p, by omega⟩ ⟨b.1, by omega⟩ = if a = b then -1 else 0 := by
+    symplecticSplit R p ⟨a.val + p, by omega⟩ ⟨b.val, by omega⟩ = if a = b then -1 else 0 := by
   by_cases hab : a = b
-  · subst hab; simp [symplecticSplit_apply, show ¬ (a.1 + p + p = a.1) by omega]
-  · have : a.1 ≠ b.1 := fun h ↦ hab (Fin.ext h)
+  · subst hab; simp [symplecticSplit_apply, show ¬ (a.val + p + p = a.val) by omega]
+  · have : a.val ≠ b.val := fun h ↦ hab (Fin.ext h)
     simp only [symplecticSplit_apply, hab, ↓reduceIte]; split_ifs <;> first | rfl | omega
 
 /-- Lower-right `p × p` block of `PaperLib.Matrix.symplecticSplit` vanishes. -/
 theorem symplecticSplit_apply_add_add (R : Type*) [Ring R] {p : ℕ} (a b : Fin p) :
-    symplecticSplit R p ⟨a.1 + p, by omega⟩ ⟨b.1 + p, by omega⟩ = 0 := by
+    symplecticSplit R p ⟨a.val + p, by omega⟩ ⟨b.val + p, by omega⟩ = 0 := by
   simp only [symplecticSplit_apply]; split_ifs <;> first | rfl | omega
 
 /-- The split standard symplectic matrix `PaperLib.Matrix.symplecticSplit R p` is alternating. -/
@@ -581,17 +584,17 @@ theorem isAlternating_symplecticSplit (R : Type*) [Ring R] (p : ℕ) :
     symplecticSplit R p * symplecticSplit R p = -1 := by
   ext i j; have hiLt := i.isLt; have hjLt := j.isLt
   rw [Matrix.mul_apply, Matrix.neg_apply, Matrix.one_apply]
-  let k₀ : Fin (2 * p) := if hi : i.1 < p then ⟨i.1 + p, by omega⟩ else ⟨i.1 - p, by omega⟩
+  let k₀ : Fin (2 * p) := if hi : i.val < p then ⟨i.val + p, by omega⟩ else ⟨i.val - p, by omega⟩
   rw [Finset.sum_eq_single k₀]
-  · by_cases hi : i.1 < p <;> by_cases hij : i = j <;>
+  · by_cases hi : i.val < p <;> by_cases hij : i = j <;>
     · try (subst hij)
-      try (have : i.1 ≠ j.1 := fun h ↦ hij (Fin.ext h))
+      try (have : i.val ≠ j.val := fun h ↦ hij (Fin.ext h))
       simp only [symplecticSplit_apply, k₀, hi, ↓reduceDIte]
       split_ifs <;> first | omega | simp
-  · intro k _ hk; have hne : k.1 ≠ k₀.1 := fun h ↦ hk (Fin.ext h)
+  · intro k _ hk; have hne : k.val ≠ k₀.val := fun h ↦ hk (Fin.ext h)
     rw [show symplecticSplit R p i k = 0 by
       simp only [symplecticSplit_apply]
-      by_cases hi : i.1 < p <;> simp only [k₀, hi, ↓reduceDIte] at hne <;>
+      by_cases hi : i.val < p <;> simp only [k₀, hi, ↓reduceDIte] at hne <;>
         split_ifs <;> first | rfl | omega, zero_mul]
   · exact fun h ↦ (h (Finset.mem_univ k₀)).elim
 
@@ -610,7 +613,8 @@ theorem isAlternating_symplecticSplit (R : Type*) [Ring R] (p : ℕ) :
           (fun j : Fin (2 * p) ↦ Fin.cast (by omega) (k₀.succAbove j).succ) =
           symplecticSplit R p := by
         ext a b
-        have hval (x : Fin (2 * p)) : (k₀.succAbove x : ℕ) = if x.1 < p then x.1 else x.1 + 1 := by
+        have hval (x : Fin (2 * p)) : (k₀.succAbove x : ℕ) =
+            if x.val < p then x.val else x.val + 1 := by
           simp only [Fin.succAbove, Fin.lt_def, Fin.val_castSucc, k₀]; split_ifs <;> rfl
         simp only [submatrix_apply, symplecticSplit_apply, Fin.val_cast, Fin.val_succ, hval]
         split_ifs <;> first | rfl | omega
@@ -623,7 +627,7 @@ theorem isAlternating_symplecticSplit (R : Type*) [Ring R] (p : ℕ) :
       have hmul : 2 * p + p * (p - 1) = (p + 1) * p := by
         cases p with | zero => simp | succ q => simp only [Nat.add_sub_cancel]; ring
       have := (Nat.even_mul_pred_self p).two_dvd; omega
-    · intro k _ hk; have hne : k.1 ≠ p := fun h ↦ hk (Fin.ext h)
+    · intro k _ hk; have hne : k.val ≠ p := fun h ↦ hk (Fin.ext h)
       rw [show symplecticSplit R (p + 1) 0 (Fin.cast (by omega) k.succ) = 0 by
         simp only [symplecticSplit_apply]; split_ifs <;> first | rfl | simp_all, mul_zero, zero_mul]
     · exact fun h ↦ (h (Finset.mem_univ k₀)).elim
@@ -635,8 +639,8 @@ theorem isAlternating_symplecticSplit (R : Type*) [Ring R] (p : ℕ) :
     ← pow_mul, mul_comm, pow_mul, neg_one_sq, one_pow]
 
 private def splitToBlockEquiv (p : ℕ) : Fin (2 * p) ≃ Fin (2 * p) where
-  toFun i := if i.1 % 2 = 0 then ⟨i.1 / 2, by omega⟩ else ⟨i.1 / 2 + p, by omega⟩
-  invFun j := if h : j.1 < p then ⟨2 * j.1, by omega⟩ else ⟨2 * (j.1 - p) + 1, by omega⟩
+  toFun i := if i.val % 2 = 0 then ⟨i.val / 2, by omega⟩ else ⟨i.val / 2 + p, by omega⟩
+  invFun j := if h : j.val < p then ⟨2 * j.val, by omega⟩ else ⟨2 * (j.val - p) + 1, by omega⟩
   left_inv i := by have := i.isLt; dsimp only; split_ifs <;>
     first | exact Fin.ext (by dsimp only; omega) | (exfalso; dsimp only at *; omega)
   right_inv j := by have := j.isLt; dsimp only; split_ifs <;>
@@ -658,8 +662,8 @@ private lemma splitToBlockMatrix_congr (R : Type*) [CommRing R] (p : ℕ) :
   simp only [submatrix_apply, symplecticSplit_apply, symplecticBlockDiag_apply,
     splitToBlockEquiv, Equiv.coe_fn_mk]
   have hi2 := i.isLt; have hj2 := j.isLt
-  rcases Nat.mod_two_eq_zero_or_one i.1 with hi | hi <;>
-    rcases Nat.mod_two_eq_zero_or_one j.1 with hj | hj <;>
+  rcases Nat.mod_two_eq_zero_or_one i.val with hi | hi <;>
+    rcases Nat.mod_two_eq_zero_or_one j.val with hj | hj <;>
     simp only [hi, hj, ↓reduceIte, one_ne_zero, zero_ne_one, and_false, and_true, Fin.val_mk] <;>
     split_ifs <;> first | rfl | omega
 
@@ -895,12 +899,12 @@ theorem blockSymplecticJ_def (R : Type*) [Ring R] (p q : ℕ) : blockSymplecticJ
 `PaperLib.Matrix.blockSymplecticJ R p q` by `0`. -/
 @[expose] def blockSymplecticJPos (R : Type*) [Ring R] (p q : ℕ) :
     Matrix (Fin (2 * p) ⊕ Fin q ⊕ Fin q) (Fin (2 * p) ⊕ Fin q ⊕ Fin q) R :=
-  fromBlocks (Matrix.of fun i j : Fin (2 * p) ↦ if i.1 + p = j.1 then (1 : R) else 0) 0 0
+  fromBlocks (Matrix.of fun i j : Fin (2 * p) ↦ if i.val + p = j.val then (1 : R) else 0) 0 0
     (fromBlocks 0 (1 : Matrix (Fin q) (Fin q) R) 0 0)
 
 /-- Definitional unfolding of `PaperLib.Matrix.blockSymplecticJPos`. -/
 theorem blockSymplecticJPos_def (R : Type*) [Ring R] (p q : ℕ) : blockSymplecticJPos R p q =
-    fromBlocks (Matrix.of fun i j : Fin (2 * p) ↦ if i.1 + p = j.1 then (1 : R) else 0) 0 0
+    fromBlocks (Matrix.of fun i j : Fin (2 * p) ↦ if i.val + p = j.val then (1 : R) else 0) 0 0
       (fromBlocks 0 (1 : Matrix (Fin q) (Fin q) R) 0 0) := rfl
 
 /-- Exact skew-symmetrization identity `J' - (J')ᵀ = J`. -/
@@ -1068,13 +1072,13 @@ section BaireLinearIndependence
 private def restrictUpperOnes (R : Type*) [Ring R] {n : ℕ} (S : EvenFinset n) :
     Matrix (Fin n) (Fin n) R :=
   Matrix.of fun i j ↦
-    if i ∈ S.1 ∧ j ∈ S.1 then if i < j then 1 else if j < i then -1 else 0 else 0
+    if i ∈ S.val ∧ j ∈ S.val then if i < j then 1 else if j < i then -1 else 0 else 0
 
 private lemma isAlternating_restrictUpperOnes (R : Type*) [Ring R] {n : ℕ} (S : EvenFinset n) :
     (restrictUpperOnes R S).IsAlternating := by
   refine isAlternating_iff.mpr ⟨?_, fun i ↦ by simp [restrictUpperOnes]⟩
   ext i j; simp only [transpose_apply, Matrix.neg_apply, restrictUpperOnes, of_apply]
-  by_cases h : i ∈ S.1 ∧ j ∈ S.1
+  by_cases h : i ∈ S.val ∧ j ∈ S.val
   · rw [ite_eq_left ⟨h.2, h.1⟩, ite_eq_left h]
     rcases lt_trichotomy i j with hij | rfl | hji <;> simp_all [lt_asymm]
   · rw [ite_eq_right (fun ⟨hj, hi⟩ ↦ h ⟨hi, hj⟩), ite_eq_right h, neg_zero]
@@ -1082,22 +1086,23 @@ private lemma isAlternating_restrictUpperOnes (R : Type*) [Ring R] {n : ℕ} (S 
 private lemma principalSubPfaffian_restrictUpperOnes_self {R : Type*} [CommRing R] {n : ℕ}
     (S : EvenFinset n) : (restrictUpperOnes R S).principalSubPfaffian S = 1 := by
   rw [principalSubPfaffian_def, show (restrictUpperOnes R S).submatrix S.orderEmb S.orderEmb =
-      upperOnesAlt R (2 * (S.1.card / 2)) by
+      upperOnesAlt R (2 * (S.val.card / 2)) by
       ext a b; simp [restrictUpperOnes, S.orderEmb_mem, S.orderEmb.lt_iff_lt],
-    ← IsAlternating.pfaffian_eq_pfaffian (isAlternating_upperOnesAlt R (2 * (S.1.card / 2))),
+    ← IsAlternating.pfaffian_eq_pfaffian (isAlternating_upperOnesAlt R (2 * (S.val.card / 2))),
     pfaffian_upperOnesAlt]
 
 private lemma principalSubPfaffian_restrictUpperOnes_of_not_subset {R : Type*} [CommRing R] {n : ℕ}
-    {S T : EvenFinset n} (hnot : ¬ T.1 ⊆ S.1) :
+    {S T : EvenFinset n} (hnot : ¬ T.val ⊆ S.val) :
     (restrictUpperOnes R S).principalSubPfaffian T = 0 := by
   obtain ⟨x, hxT, hxS⟩ := Finset.not_subset.mp hnot
-  have hpos : 0 < T.1.card := Finset.card_pos.mpr ⟨x, hxT⟩
-  obtain ⟨k, hk⟩ : ∃ k, T.1.card = 2 * (k + 1) := by obtain ⟨r, hr⟩ := T.2; exact ⟨r - 1, by omega⟩
-  let emb : Fin (2 * (k + 1)) ↪o Fin n := T.1.orderEmbOfFin hk
+  have hpos : 0 < T.val.card := Finset.card_pos.mpr ⟨x, hxT⟩
+  obtain ⟨k, hk⟩ : ∃ k, T.val.card = 2 * (k + 1) := by
+      obtain ⟨r, hr⟩ := T.property; exact ⟨r - 1, by omega⟩
+  let emb : Fin (2 * (k + 1)) ↪o Fin n := T.val.orderEmbOfFin hk
   obtain ⟨p, hp⟩ : ∃ p : Fin (2 * (k + 1)), emb p = x := by
     rw [← Set.mem_range, Finset.range_orderEmbOfFin]; exact hxT
   rw [principalSubPfaffian_eq_of_strictMono _ T emb.strictMono
-    (fun r ↦ Finset.orderEmbOfFin_mem T.1 hk r) hk]
+    (fun r ↦ Finset.orderEmbOfFin_mem T.val hk r) hk]
   refine pfaffian_eq_zero_of_row_zero ((isAlternating_restrictUpperOnes R S).submatrix emb) p
     fun q ↦ by rw [submatrix_apply, hp, restrictUpperOnes, of_apply]; simp [hxS]
 
@@ -1112,7 +1117,7 @@ private lemma exists_restrictUpperOnes_eval_eq_coeff {R : Type*} [CommRing R] {n
     by_contra hemp; rw [Finset.not_nonempty_iff_eq_empty] at hemp
     exact hne (funext fun S ↦ by_contra fun hS ↦
       Finset.notMem_empty S (hemp ▸ Finset.mem_filter.mpr ⟨Finset.mem_univ S, hS⟩))
-  obtain ⟨S₀, hS₀_mem, hS₀_min⟩ := Finset.exists_min_image supp (fun S ↦ S.1.card) hsupp
+  obtain ⟨S₀, hS₀_mem, hS₀_min⟩ := Finset.exists_min_image supp (fun S ↦ S.val.card) hsupp
   refine ⟨S₀, (Finset.mem_filter.mp hS₀_mem).2, ?_⟩
   rw [map_sum, Finset.sum_eq_single S₀]
   · rw [MvPolynomial.smul_eq_C_mul, map_mul, MvPolynomial.eval_C,
@@ -1121,7 +1126,8 @@ private lemma exists_restrictUpperOnes_eval_eq_coeff {R : Type*} [CommRing R] {n
   · intro T _ hTS₀
     by_cases hcT : c T = 0
     · rw [hcT, zero_smul, map_zero]
-    · have hnot : ¬ T.1 ⊆ S₀.1 := fun hsub ↦ hTS₀ (Subtype.ext (Finset.eq_of_subset_of_card_le hsub
+    · have hnot : ¬ T.val ⊆ S₀.val :=
+        fun hsub ↦ hTS₀ (Subtype.ext (Finset.eq_of_subset_of_card_le hsub
         (hS₀_min T (Finset.mem_filter.mpr ⟨Finset.mem_univ T, hcT⟩))))
       rw [MvPolynomial.smul_eq_C_mul, map_mul, MvPolynomial.eval_C,
         eval_genericPrincipalSubPfaffian_strictUpperOfMatrix,
@@ -1184,13 +1190,14 @@ theorem exists_isAlternating_pos_and_linearIndependent_subPfaffian (n : ℕ) :
     exact zero_lt_one⟩
   let Λ := {c : EvenFinset n → ℚ // c ≠ 0}
   let P : Λ → MvPolynomial (StrictUpperIdx n) ℝ :=
-    fun c ↦ ∑ S : EvenFinset n, (c.1 S : ℝ) • genericPrincipalSubPfaffian ℝ n S
+    fun c ↦ ∑ S : EvenFinset n, (c.val S : ℝ) • genericPrincipalSubPfaffian ℝ n S
   let V : Λ → Set (StrictUpperIdx n → ℝ) := fun c ↦ {u | MvPolynomial.eval u (P c) ≠ 0}
   have hV_open : ∀ c : Λ, IsOpen (V c) := fun c ↦
     isOpen_ne_fun (MvPolynomial.continuous_eval (P c)) continuous_const
   have hV_dense : ∀ c : Λ, Dense (V c) := fun c ↦ by
-    obtain ⟨S₀, hcS₀, heval⟩ := exists_restrictUpperOnes_eval_eq_coeff (fun S ↦ (c.1 S : ℝ)) fun h ↦
-      c.2 (funext fun S ↦ Rat.cast_injective (α := ℝ) (by simpa using congrFun h S))
+    obtain ⟨S₀, hcS₀, heval⟩ :=
+        exists_restrictUpperOnes_eval_eq_coeff (fun S ↦ (c.val S : ℝ)) fun h ↦
+      c.property (funext fun S ↦ Rat.cast_injective (α := ℝ) (by simpa using congrFun h S))
     exact dense_mvPolynomial_eval_ne_zero (strictUpperOfMatrix (restrictUpperOnes ℝ S₀))
       (heval.symm ▸ hcS₀)
   obtain ⟨u, hu_U, hu_inter⟩ :=

@@ -66,6 +66,12 @@ Young diagrams (`YoungDiagram`) and integer partitions (`Nat.Partition`):
   `Nat.Partition.hookCount_three_eq_card_filter_four`, `Nat.Partition.hookCount_witnesses`:
   partition hook-length multiplicities, part-multiplicity formulas for $t = 1, 2, 3$, and concrete
   witnesses.
+
+## References
+
+* Alexander Berkovich, Aritram Dhar, *Finite analogs of partition bias related to hook length
+  two and a variant of Sylvester's map*, arXiv:2503.17571 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section

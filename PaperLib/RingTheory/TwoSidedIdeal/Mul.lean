@@ -37,6 +37,12 @@ and powers, comaximal ideal laws, and `2 × 2` matrix witnesses over `[Ring R]` 
 * `TwoSidedIdeal.sup_mul_eq_top`, `TwoSidedIdeal.pow_sup_pow_eq_top`,
   `TwoSidedIdeal.inf_eq_mul_sup_mul_of_sup_eq_top`, `TwoSidedIdeal.upperTriangularTwoInt`,
   `TwoSidedIdeal.upperTriRowZeroIdeal_mul_ne_comm`.
+
+## References
+
+* Surdive Atamewoue Tsafack, Arnaud Fobasso Tchinda, Yuming Feng, Selestin Ndjeya, *A non
+  commutative generalization BL-rings*, arXiv:2104.08907 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -592,10 +598,6 @@ theorem asIdealHom_apply (I : TwoSidedIdeal R) : asIdealHom I = I.asIdeal := by 
 theorem asIdeal_one : (1 : TwoSidedIdeal R).asIdeal = 1 :=
   top_asIdeal.trans Ideal.one_eq_top.symm
 
-/-- `TwoSidedIdeal.asIdeal` is injective. -/
-theorem asIdeal_injective : Function.Injective (asIdeal (R := R)) := fun I J h ↦ by
-  ext x; rw [← mem_asIdeal, ← mem_asIdeal, h]
-
 /-- Inclusion of two-sided ideals into left ideals commutes with natural powers:
 `(I ^ n).asIdeal = I.asIdeal ^ n`. -/
 @[simp, grind =]
@@ -841,61 +843,61 @@ theorem mem_upperTriangularTwoInt {M : Matrix (Fin 2) (Fin 2) ℤ} :
 instance instNontrivialUpperTriangularTwoInt : Nontrivial upperTriangularTwoInt :=
   ⟨⟨0, upperTriangularTwoInt.zero_mem⟩, ⟨1, upperTriangularTwoInt.one_mem⟩, fun h ↦ by
     have h01 : (0 : Matrix (Fin 2) (Fin 2) ℤ) 0 0 = (1 : Matrix (Fin 2) (Fin 2) ℤ) 0 0 :=
-      congr(($h).1 0 0)
+      congr(($h).val 0 0)
     simp at h01⟩
 
 /-- The two-sided ideal `I = {M ∈ T_2(ℤ) | M 1 1 = 0}` of `2 × 2` upper-triangular integer matrices
 supported on row `0`. -/
 def upperTriRowZeroIdeal : TwoSidedIdeal upperTriangularTwoInt :=
-  mk' {M : upperTriangularTwoInt | M.1 1 1 = 0}
+  mk' {M : upperTriangularTwoInt | M.val 1 1 = 0}
     rfl
-    (fun {A B} hA hB ↦ by change A.1 1 1 + B.1 1 1 = 0; rw [hA, hB, add_zero])
-    (fun {A} hA ↦ by change -(A.1 1 1) = 0; rw [hA, neg_zero])
+    (fun {A B} hA hB ↦ by change A.val 1 1 + B.val 1 1 = 0; rw [hA, hB, add_zero])
+    (fun {A} hA ↦ by change -(A.val 1 1) = 0; rw [hA, neg_zero])
     (fun {R' A} hA ↦ by
-      change (R'.1 * A.1) 1 1 = 0
+      change (R'.val * A.val) 1 1 = 0
       rw [Matrix.mul_apply, Fin.sum_univ_two]
-      rw [mem_upperTriangularTwoInt.mp R'.2, hA, zero_mul, mul_zero, add_zero])
+      rw [mem_upperTriangularTwoInt.mp R'.property, hA, zero_mul, mul_zero, add_zero])
     (fun {A R'} hA ↦ by
-      change (A.1 * R'.1) 1 1 = 0
+      change (A.val * R'.val) 1 1 = 0
       rw [Matrix.mul_apply, Fin.sum_univ_two]
-      rw [mem_upperTriangularTwoInt.mp A.2, hA, zero_mul, zero_mul, add_zero])
+      rw [mem_upperTriangularTwoInt.mp A.property, hA, zero_mul, zero_mul, add_zero])
 
 /-- Definitional carrier of `TwoSidedIdeal.upperTriRowZeroIdeal`. -/
 theorem upperTriRowZeroIdeal_def :
-    (upperTriRowZeroIdeal : Set upperTriangularTwoInt) = {M | M.1 1 1 = 0} := by
+    (upperTriRowZeroIdeal : Set upperTriangularTwoInt) = {M | M.val 1 1 = 0} := by
   ext M; exact mem_mk' _ _ _ _ _ _ M
 
 /-- Membership in `upperTriRowZeroIdeal` holds iff the bottom-right entry `M.1 1 1` vanishes. -/
 @[simp, grind =]
 theorem mem_upperTriRowZeroIdeal {M : upperTriangularTwoInt} :
-    M ∈ upperTriRowZeroIdeal ↔ M.1 1 1 = 0 :=
+    M ∈ upperTriRowZeroIdeal ↔ M.val 1 1 = 0 :=
   mem_mk' _ _ _ _ _ _ M
 
 /-- The two-sided ideal `J = {M ∈ T_2(ℤ) | M 0 0 = 0}` of `2 × 2` upper-triangular integer matrices
 supported on column `1`. -/
 def upperTriColOneIdeal : TwoSidedIdeal upperTriangularTwoInt :=
-  mk' {M : upperTriangularTwoInt | M.1 0 0 = 0}
+  mk' {M : upperTriangularTwoInt | M.val 0 0 = 0}
     rfl
-    (fun {A B} hA hB ↦ by change A.1 0 0 + B.1 0 0 = 0; rw [hA, hB, add_zero])
-    (fun {A} hA ↦ by change -(A.1 0 0) = 0; rw [hA, neg_zero])
+    (fun {A B} hA hB ↦ by change A.val 0 0 + B.val 0 0 = 0; rw [hA, hB, add_zero])
+    (fun {A} hA ↦ by change -(A.val 0 0) = 0; rw [hA, neg_zero])
     (fun {R' A} hA ↦ by
-      change (R'.1 * A.1) 0 0 = 0
+      change (R'.val * A.val) 0 0 = 0
       rw [Matrix.mul_apply, Fin.sum_univ_two]
-      rw [hA, mem_upperTriangularTwoInt.mp A.2, mul_zero, mul_zero, add_zero])
+      rw [hA, mem_upperTriangularTwoInt.mp A.property, mul_zero, mul_zero, add_zero])
     (fun {A R'} hA ↦ by
-      change (A.1 * R'.1) 0 0 = 0
+      change (A.val * R'.val) 0 0 = 0
       rw [Matrix.mul_apply, Fin.sum_univ_two]
-      rw [hA, mem_upperTriangularTwoInt.mp R'.2, zero_mul, mul_zero, add_zero])
+      rw [hA, mem_upperTriangularTwoInt.mp R'.property, zero_mul, mul_zero, add_zero])
 
 /-- Definitional carrier of `TwoSidedIdeal.upperTriColOneIdeal`. -/
 theorem upperTriColOneIdeal_def :
-    (upperTriColOneIdeal : Set upperTriangularTwoInt) = {M | M.1 0 0 = 0} := by
+    (upperTriColOneIdeal : Set upperTriangularTwoInt) = {M | M.val 0 0 = 0} := by
   ext M; exact mem_mk' _ _ _ _ _ _ M
 
 /-- Membership in `upperTriColOneIdeal` holds iff the top-left entry `M.1 0 0` vanishes. -/
 @[simp, grind =]
 theorem mem_upperTriColOneIdeal {M : upperTriangularTwoInt} :
-    M ∈ upperTriColOneIdeal ↔ M.1 0 0 = 0 :=
+    M ∈ upperTriColOneIdeal ↔ M.val 0 0 = 0 :=
   mem_mk' _ _ _ _ _ _ M
 
 /-- The ideals `upperTriRowZeroIdeal` and `upperTriColOneIdeal` of `upperTriangularTwoInt` are
@@ -908,7 +910,7 @@ theorem upperTriRowZeroIdeal_sup_upperTriColOneIdeal :
   refine ⟨e₀₀, by simp [e₀₀], e₁₁, by simp [e₁₁], ?_⟩
   apply Subtype.ext
   ext i j
-  change (e₀₀.1 + e₁₁.1) i j = (1 : Matrix (Fin 2) (Fin 2) ℤ) i j
+  change (e₀₀.val + e₁₁.val) i j = (1 : Matrix (Fin 2) (Fin 2) ℤ) i j
   fin_cases i <;> fin_cases j <;> simp [e₀₀, e₁₁]
 
 /-- In `upperTriangularTwoInt`, the product `upperTriRowZeroIdeal * upperTriColOneIdeal` equals the
@@ -919,18 +921,18 @@ theorem upperTriRowZeroIdeal_mul_upperTriColOneIdeal :
   refine le_antisymm mul_le_inf fun M hM ↦ ?_
   obtain ⟨h11, h00⟩ := (mem_inf upperTriangularTwoInt).mp hM
   let e₀₀ : upperTriangularTwoInt := ⟨Matrix.single 0 0 1, by simp⟩
-  let u : upperTriangularTwoInt := ⟨Matrix.single 0 1 (M.1 0 1), by simp⟩
+  let u : upperTriangularTwoInt := ⟨Matrix.single 0 1 (M.val 0 1), by simp⟩
   have he₀₀ : e₀₀ ∈ upperTriRowZeroIdeal := by simp [e₀₀]
   have hu : u ∈ upperTriColOneIdeal := by simp [u]
   have hprod : e₀₀ * u = M := by
     apply Subtype.ext
-    change Matrix.single 0 0 (1 : ℤ) * Matrix.single 0 1 (M.1 0 1) = M.1
+    change Matrix.single 0 0 (1 : ℤ) * Matrix.single 0 1 (M.val 0 1) = M.val
     rw [Matrix.single_mul_single_same, one_mul]
     ext i j
     fin_cases i <;> fin_cases j
     · simp [mem_upperTriColOneIdeal.mp h00]
     · simp
-    · simpa using (mem_upperTriangularTwoInt.mp M.2).symm
+    · simpa using (mem_upperTriangularTwoInt.mp M.property).symm
     · simp [mem_upperTriRowZeroIdeal.mp h11]
   rw [← hprod]
   exact mul_mem_mul he₀₀ hu
@@ -945,7 +947,7 @@ theorem upperTriRowZeroIdeal_inf_upperTriColOneIdeal_ne_bot :
     rw [mem_inf, mem_upperTriRowZeroIdeal, mem_upperTriColOneIdeal]
     exact ⟨by simp [e₀₁], by simp [e₀₁]⟩
   rw [hbot, mem_bot] at hmem
-  have h01 : (e₀₁.1 : Matrix (Fin 2) (Fin 2) ℤ) 0 1 = 0 := congr(($hmem).1 0 1)
+  have h01 : (e₀₁.val : Matrix (Fin 2) (Fin 2) ℤ) 0 1 = 0 := congr(($hmem).val 0 1)
   simp [e₀₁] at h01
 
 /-- In `upperTriangularTwoInt`, the reverse product `upperTriColOneIdeal * upperTriRowZeroIdeal` is
@@ -956,12 +958,12 @@ theorem upperTriColOneIdeal_mul_upperTriRowZeroIdeal :
   rw [mem_bot]
   apply Subtype.ext
   ext i j
-  change (B.1 * A.1) i j = 0
+  change (B.val * A.val) i j = 0
   rw [Matrix.mul_apply, Fin.sum_univ_two]
-  have hB00 : B.1 0 0 = 0 := mem_upperTriColOneIdeal.mp hB
-  have hB10 : B.1 1 0 = 0 := mem_upperTriangularTwoInt.mp B.2
-  have hA10 : A.1 1 0 = 0 := mem_upperTriangularTwoInt.mp A.2
-  have hA11 : A.1 1 1 = 0 := mem_upperTriRowZeroIdeal.mp hA
+  have hB00 : B.val 0 0 = 0 := mem_upperTriColOneIdeal.mp hB
+  have hB10 : B.val 1 0 = 0 := mem_upperTriangularTwoInt.mp B.property
+  have hA10 : A.val 1 0 = 0 := mem_upperTriangularTwoInt.mp A.property
+  have hA11 : A.val 1 1 = 0 := mem_upperTriRowZeroIdeal.mp hA
   fin_cases i <;> fin_cases j <;> simp [hB00, hB10, hA10, hA11]
 
 /-- Even for comaximal two-sided ideals `I ⊔ J = ⊤` in a unital ring, ideal multiplication need

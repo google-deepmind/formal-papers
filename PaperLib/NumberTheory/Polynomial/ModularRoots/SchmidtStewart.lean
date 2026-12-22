@@ -58,6 +58,8 @@ polynomials $f \in \mathbb{Z}[X]$ and primes $p$.
   Oxford University Press, Oxford, 2008, doi:10.1093/oso/9780199219858.001.0001.
 - Tom M. Apostol, *Introduction to Analytic Number Theory*,
   Springer-Verlag, New York, 1976, doi:10.1007/978-3-662-28579-4.
+* Philipp Habegger, *Counting Integral Matrices with Given Cubic Characteristic Polynomial*,
+  arXiv:2610.34973 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -120,7 +122,7 @@ private lemma dvd_pow_add_one_sub_of_dvd_mul {p k e : ℕ} (hp : p.Prime) (hke :
     exact ha_nat ((hp.pow_dvd_iff_le_factorization ha_abs0).mpr (not_lt.mp hge))
   have hab_fac : e ≤ (a.natAbs * b.natAbs).factorization p :=
     (hp.pow_dvd_iff_le_factorization (mul_ne_zero ha_abs0 hb_abs0)).mp hab_nat
-  rw [Nat.factorization_mul ha_abs0 hb_abs0, Finsupp.coe_add, Pi.add_apply] at hab_fac
+  rw [Nat.factorization_mul ha_abs0 hb_abs0, FunLike.coe_add, Pi.add_apply] at hab_fac
   have hb_fac : e - k + 1 ≤ b.natAbs.factorization p := by omega
   exact Int.ofNat_dvd_left.mpr ((hp.pow_dvd_iff_le_factorization hb_abs0).mpr hb_fac)
 
@@ -1259,7 +1261,7 @@ theorem modRootCount_X_pow_prime_pow {D : ℕ} (hD : 1 ≤ D) {p : ℕ} (hp : p.
     · simp [zero_pow (by omega : D ≠ 0)]
     · have hpow0 : x ^ D ≠ 0 := pow_ne_zero D hx0
       rw [hp.pow_dvd_iff_le_factorization hpow0, hp.pow_dvd_iff_le_factorization hx0,
-        Nat.factorization_pow, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, hceil_iff]
+        Nat.factorization_pow, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, hceil_iff]
   rw [modRootCount_eq_card_range]
   have heq_range : ((Finset.range (p ^ e)).filter fun x : ℕ ↦
       ((p ^ e : ℕ) : ℤ) ∣ (X ^ D : ℤ[X]).eval (x : ℤ)) =

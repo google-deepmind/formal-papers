@@ -83,6 +83,8 @@ symmetric, and abelian (`[CommGroup G]`) specializations.
   Comm. Math. Phys. 129 (1990), no. 2, 393–429, DOI `10.1007/BF02096988`.
 * Joachim Kock, *Frobenius Algebras and 2D Topological Quantum Field Theories*, Cambridge
   University Press, 2003, DOI `10.1017/cbo9780511615443`.
+* Gabriel Wong, *Edge modes, extended TQFT, and measurement based quantum computation*,
+  arXiv:2312.00605 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -159,13 +161,6 @@ section CoordinatesExplicit
 
 variable (K G : Type*) [CommSemiring K] [Monoid G] (θ : G → G → Kˣ) [IsFactorSet θ]
 
-/-- Over any nontrivial commutative semiring $K$, `TauCeti.twistedMonoidAlgebra K G θ` is
-nontrivial. -/
-scoped instance instNontrivial [Nontrivial K] : Nontrivial (twistedMonoidAlgebra K G θ) :=
-  ⟨⟨1, 0, fun h ↦ by
-    have hc := congr_arg (fun z : twistedMonoidAlgebra K G θ ↦ coeff z 1) h
-    rw [coeff_one_self, coeff_zero] at hc; exact one_ne_zero hc⟩⟩
-
 /-- Rank-$1$ homogeneous degree-$\alpha$ sector submodule $(K_\theta[G])_\alpha = K u_\alpha$. -/
 noncomputable def sectorGrade (α : G) : Submodule K (twistedMonoidAlgebra K G θ) :=
   Submodule.span K {of α}
@@ -206,7 +201,7 @@ noncomputable def sectorLinearEquiv (α : G) : K ≃ₗ[K] sectorGrade K G θ α
   toFun c := ⟨c • of α, smul_of_mem_sectorGrade c α⟩
   map_add' a b := Subtype.ext (add_smul a b (of α))
   map_smul' r c := Subtype.ext (mul_smul r c (of α))
-  invFun x := coeff x.1 α
+  invFun x := coeff x.val α
   left_inv c := by simp
   right_inv := by
     rintro ⟨x, hx⟩; rcases (mem_sectorGrade_iff α x).mp hx with ⟨c, rfl⟩
@@ -219,7 +214,7 @@ noncomputable def sectorLinearEquiv (α : G) : K ≃ₗ[K] sectorGrade K G θ α
 
 /-- Inverse evaluation formula for `PaperLib.TwistedMonoidAlgebra.sectorLinearEquiv`. -/
 @[simp, grind =] theorem sectorLinearEquiv_symm_apply (α : G) (x : sectorGrade K G θ α) :
-    (sectorLinearEquiv K G θ α).symm x = coeff x.1 α := by rfl
+    (sectorLinearEquiv K G θ α).symm x = coeff x.val α := by rfl
 
 /-- Defining formula for `PaperLib.TwistedMonoidAlgebra.sectorLinearEquiv`. -/
 theorem sectorLinearEquiv_def (α : G) (c : K) :
@@ -319,7 +314,7 @@ theorem crossedEta_of_inv_right {K G : Type*} [CommSemiring K] [Group G]
       by_cases h : γ = α
       · subst h; simp
       · rw [coeff_of_ne (fun hc ↦ h (mul_inv_eq_one.mp hc)), coeff_of_ne h, mul_zero, mul_zero]
-  simpa [coeff_def, mul_comm] using LinearMap.congr_fun hlin z
+  simp [coeff_def, mul_comm]
 
 section NondegeneracyExplicit
 
@@ -873,13 +868,16 @@ variable (K G : Type*) [CommSemiring K] [Monoid G]
 /-- `monoidAlgebraEquiv` preserves basis coordinates between $K_1[G]$ and `MonoidAlgebra K G`. -/
 theorem coeff_eq_monoidAlgebraEquiv_coeff (x : twistedMonoidAlgebra K G 1) (α : G) :
     (monoidAlgebraEquiv K G x).coeff α = coeff x α := by
-  have hlin : ((Finsupp.lapply α).comp (_root_.MonoidAlgebra.coeffLinearEquiv K).toLinearMap) ∘ₗ
-      (monoidAlgebraEquiv K G).toLinearMap = (basis K G 1).coord α :=
+  have hlin :
+      ((FunLike.evalLinearMap K (G →₀ K) α).comp
+          (_root_.MonoidAlgebra.coeffLinearEquiv K).toLinearMap) ∘ₗ
+        (monoidAlgebraEquiv K G).toLinearMap =
+      (basis K G 1).coord α :=
     (basis K G 1).ext fun γ ↦ by
       classical
       change (monoidAlgebraEquiv K G (basis K G 1 γ)).coeff α = coeff (basis K G 1 γ) α
       rw [basis_apply, monoidAlgebraEquiv_of, coeff_of, _root_.MonoidAlgebra.coeff_single,
-        Finsupp.single_apply]
+        Finsupp.single_apply, eq_comm (a := α)]
   exact LinearMap.congr_fun hlin x
 
 /-- `monoidAlgebraEquiv` maps `(K₁[G])_α` onto `PaperLib.MonoidAlgebra.sectorGrade G K α`. -/

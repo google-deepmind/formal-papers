@@ -52,6 +52,11 @@ tests on $N = m + n$ pooled observations:
   `ProbabilityTheory.cov_graphStatX_graphStatY_uniformMeasure`,
   `ProbabilityTheory.cov_graphStatX_graphStatX_uniformMeasure`,
   `ProbabilityTheory.cov_graphStatY_graphStatY_uniformMeasure`.
+
+## References
+
+* Zexi Cai, Wenbo Fei, Doudou Zhou, *MATES: Multi-view Aggregated Two-Sample Test*,
+  arXiv:2412.16684 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -422,26 +427,26 @@ section PermutationMoments
 variable {N : ℕ}
 
 /-- Sample $X$ index finset $\{i \in \mathrm{Fin}\,N \mid i < m\}$. -/
-def graphSampleX (N m : ℕ) : Finset (Fin N) := Finset.univ.filter (fun i : Fin N ↦ i.1 < m)
+def graphSampleX (N m : ℕ) : Finset (Fin N) := Finset.univ.filter (fun i : Fin N ↦ i.val < m)
 
 /-- Definitional unfolding of `graphSampleX`. -/
 theorem graphSampleX_def (N m : ℕ) :
-    graphSampleX N m = Finset.univ.filter (fun i : Fin N ↦ i.1 < m) := rfl
+    graphSampleX N m = Finset.univ.filter (fun i : Fin N ↦ i.val < m) := rfl
 
 /-- Membership in `graphSampleX N m`. -/
 @[simp, grind =] theorem mem_graphSampleX_iff {N m : ℕ} {i : Fin N} :
-    i ∈ graphSampleX N m ↔ i.1 < m := by simp [graphSampleX]
+    i ∈ graphSampleX N m ↔ i.val < m := by simp [graphSampleX]
 
 /-- Sample $Y$ index finset $\{i \in \mathrm{Fin}\,N \mid m \le i\}$. -/
-def graphSampleY (N m : ℕ) : Finset (Fin N) := Finset.univ.filter (fun i : Fin N ↦ m ≤ i.1)
+def graphSampleY (N m : ℕ) : Finset (Fin N) := Finset.univ.filter (fun i : Fin N ↦ m ≤ i.val)
 
 /-- Definitional unfolding of `graphSampleY`. -/
 theorem graphSampleY_def (N m : ℕ) :
-    graphSampleY N m = Finset.univ.filter (fun i : Fin N ↦ m ≤ i.1) := rfl
+    graphSampleY N m = Finset.univ.filter (fun i : Fin N ↦ m ≤ i.val) := rfl
 
 /-- Membership in `graphSampleY N m`. -/
 @[simp, grind =] theorem mem_graphSampleY_iff {N m : ℕ} {i : Fin N} :
-    i ∈ graphSampleY N m ↔ m ≤ i.1 := by simp [graphSampleY]
+    i ∈ graphSampleY N m ↔ m ≤ i.val := by simp [graphSampleY]
 
 /-- `graphSampleX N m` and `graphSampleY N m` are disjoint. -/
 theorem disjoint_graphSampleX_graphSampleY (N m : ℕ) :
@@ -464,7 +469,7 @@ theorem card_graphSampleX {N m : ℕ} (hm : m ≤ N) : #(graphSampleX N m) = m :
   have heq : graphSampleX N m = (Finset.univ : Finset (Fin m)).map (Fin.castLEEmb hm) := by
     ext i; simp only [mem_graphSampleX_iff, Finset.mem_map, Finset.mem_univ, true_and,
       Fin.castLEEmb_apply]
-    refine ⟨fun hi ↦ ⟨⟨i.1, hi⟩, Fin.ext rfl⟩, ?_⟩; rintro ⟨j, rfl⟩; exact j.2
+    refine ⟨fun hi ↦ ⟨⟨i.val, hi⟩, Fin.ext rfl⟩, ?_⟩; rintro ⟨j, rfl⟩; exact j.isLt
   rw [heq, Finset.card_map, Finset.card_univ, Fintype.card_fin]
 
 /-- For $m + n = N$, `#(graphSampleY N m) = n`. -/

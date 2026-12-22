@@ -35,6 +35,11 @@ $1 \le g, \ell$ under standard Lean axioms:
 * `Equiv.Perm.sum_perm_succ_gGapLevelExcedanceCount_gGapLevelDenert_one`,
   `Equiv.Perm.liu_bivariate_step`, `Equiv.Perm.liu_bivariate_step_one_sub`: bivariate step
   summation and generating-polynomial recurrences at `ℓ = 1`.
+
+## References
+
+* Kaimei Huang, Sherry H. F. Yan, *Further results on $r$-Euler-Mahonian statistics*,
+  arXiv:2501.12083 (2025) (source licensed under CC BY 4.0).
 -/
 
 open Equiv

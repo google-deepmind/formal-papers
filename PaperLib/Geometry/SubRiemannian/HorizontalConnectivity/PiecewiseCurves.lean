@@ -35,9 +35,15 @@ space `E` equipped with a subspace distribution `D : E → Submodule ℝ E`:
 - `Manifold.openSubmanifoldDistribution`, `Manifold.openSubmanifoldDistribution_def`,
   `Manifold.mem_openSubmanifoldDistribution_iff`,
   `Manifold.carnotCaratheodoryEDist_lt_top_of_piecewiseHorizontalJoinedIn`.
+
+## References
+
+* Der-Chen Chang, Ophir Frieder, Chi-Feng Hung, Hao-Ren Yao, *The Analysis from Nonlinear
+  Distance Metric to Kernel-based Drug Prescription Prediction System*, arXiv:2102.02446 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter MeasureTheory Set TopologicalSpace Topology
 open scoped Bundle ContDiff ENNReal Manifold NNReal TauCeti
@@ -52,25 +58,36 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {p q r : E}
 
 /-- An elementary `C¹` horizontal step in `U` for `D`: there exists a `C¹` curve `γ : ℝ → E`
-joining `p` to `q` inside `U` whose velocity `deriv γ t` lies in `D (γ t)` for all `t ∈ [0, 1]`. -/
-def HorizontalCurveStepIn (U : Set E) (D : E → Submodule ℝ E) (p q : E) : Prop :=
+joining `p` to `q` inside `U` that is horizontal on `[0, 1]` in the sense of
+`Manifold.IsHorizontalCurveOn`. -/
+@[expose] def HorizontalCurveStepIn (U : Set E) (D : E → Submodule ℝ E) (p q : E) : Prop :=
   ∃ γ : ℝ → E, ContDiff ℝ 1 γ ∧ γ 0 = p ∧ γ 1 = q ∧
-    MapsTo γ (Icc 0 1) U ∧ ∀ t ∈ Icc (0 : ℝ) 1, deriv γ t ∈ D (γ t)
+    MapsTo γ (Icc 0 1) U ∧ IsHorizontalCurveOn 𝓘(ℝ, E) D γ (Icc 0 1)
 
-/-- Definitional unfolding of `Manifold.HorizontalCurveStepIn`. -/
-lemma horizontalCurveStepIn_def (U : Set E) (D : E → Submodule ℝ E) (p q : E) :
-    HorizontalCurveStepIn U D p q =
-      (∃ γ : ℝ → E, ContDiff ℝ 1 γ ∧ γ 0 = p ∧ γ 1 = q ∧
-        MapsTo γ (Icc 0 1) U ∧ ∀ t ∈ Icc (0 : ℝ) 1, deriv γ t ∈ D (γ t)) :=
-  rfl
+/-- Unfolding equivalence for `Manifold.HorizontalCurveStepIn` in terms of `IsHorizontalCurveOn`. -/
+lemma horizontalCurveStepIn_iff_isHorizontalCurveOn :
+    HorizontalCurveStepIn U D p q ↔
+      ∃ γ : ℝ → E, ContDiff ℝ 1 γ ∧ γ 0 = p ∧ γ 1 = q ∧
+        MapsTo γ (Icc 0 1) U ∧ IsHorizontalCurveOn 𝓘(ℝ, E) D γ (Icc 0 1) :=
+  Iff.rfl
 
 /-- Unfolding equivalence for `Manifold.HorizontalCurveStepIn`. -/
 @[grind =]
 lemma horizontalCurveStepIn_iff :
     HorizontalCurveStepIn U D p q ↔
       ∃ γ : ℝ → E, ContDiff ℝ 1 γ ∧ γ 0 = p ∧ γ 1 = q ∧
-        MapsTo γ (Icc 0 1) U ∧ ∀ t ∈ Icc (0 : ℝ) 1, deriv γ t ∈ D (γ t) :=
-  Iff.rfl
+        MapsTo γ (Icc 0 1) U ∧ ∀ t ∈ Icc (0 : ℝ) 1, deriv γ t ∈ D (γ t) := by
+  refine exists_congr fun γ ↦ and_congr_right fun hγ ↦
+    and_congr_right fun _ ↦ and_congr_right fun _ ↦ and_congr_right fun _ ↦ ?_
+  exact isHorizontalCurveOn_model_iff_deriv (uniqueDiffOn_Icc zero_lt_one)
+    fun t _ ↦ hγ.differentiable one_ne_zero t
+
+/-- Definitional unfolding of `Manifold.HorizontalCurveStepIn`. -/
+lemma horizontalCurveStepIn_def (U : Set E) (D : E → Submodule ℝ E) (p q : E) :
+    HorizontalCurveStepIn U D p q =
+      (∃ γ : ℝ → E, ContDiff ℝ 1 γ ∧ γ 0 = p ∧ γ 1 = q ∧
+        MapsTo γ (Icc 0 1) U ∧ ∀ t ∈ Icc (0 : ℝ) 1, deriv γ t ∈ D (γ t)) :=
+  propext horizontalCurveStepIn_iff
 
 /-- The starting point of an elementary horizontal step in `U` belongs to `U`. -/
 theorem HorizontalCurveStepIn.mem_left (hpq : HorizontalCurveStepIn U D p q) : p ∈ U := by
@@ -84,8 +101,7 @@ theorem HorizontalCurveStepIn.mem_right (hpq : HorizontalCurveStepIn U D p q) : 
 
 /-- Every point of `U` is joined to itself by a constant elementary horizontal step. -/
 theorem HorizontalCurveStepIn.refl (hp : p ∈ U) : HorizontalCurveStepIn U D p p :=
-  ⟨fun _ ↦ p, contDiff_const, rfl, rfl, fun _ _ ↦ hp, fun t _ ↦ by
-    rw [deriv_const]; exact (D p).zero_mem⟩
+  ⟨fun _ ↦ p, contDiff_const, rfl, rfl, fun _ _ ↦ hp, isHorizontalCurveOn_const p (Icc 0 1)⟩
 
 /-- Reversing time reverses an elementary `C¹` horizontal step in `U`. -/
 theorem HorizontalCurveStepIn.symm (hpq : HorizontalCurveStepIn U D p q) :
@@ -94,16 +110,15 @@ theorem HorizontalCurveStepIn.symm (hpq : HorizontalCurveStepIn U D p q) :
   let φ : ℝ → ℝ := fun t ↦ 1 - t
   have hφ : ContDiff ℝ 1 φ := contDiff_const.sub contDiff_id
   refine ⟨γ ∘ φ, hγ.comp hφ, by simp [φ, h1], by simp [φ, h0],
-    fun t ht ↦ hmaps ⟨by linarith [ht.2], by linarith [ht.1]⟩, fun t ht ↦ ?_⟩
-  have hd : HasDerivAt (γ ∘ φ) ((-1 : ℝ) • deriv γ (φ t)) t :=
-    (hγ.differentiable one_ne_zero (φ t)).hasDerivAt.scomp t
-      ((hasDerivAt_const t (1 : ℝ)).sub (hasDerivAt_id t) |>.congr_deriv (by ring))
-  rw [Function.comp_apply, hd.deriv]
-  exact (D (γ (φ t))).smul_mem (-1 : ℝ) (hhor (φ t) ⟨by linarith [ht.2], by linarith [ht.1]⟩)
+    fun t ht ↦ hmaps ⟨by linarith [ht.2], by linarith [ht.1]⟩, ?_⟩
+  exact hhor.comp ((hγ.contMDiff.mdifferentiable one_ne_zero).mdifferentiableOn)
+    (hφ.differentiable one_ne_zero).differentiableOn
+    fun t ht ↦ ⟨by linarith [ht.2], by linarith [ht.1]⟩
 
 /-- Enlarging `U` or `D` preserves elementary horizontal steps. -/
 theorem HorizontalCurveStepIn.mono (hU : U ⊆ U') (hD : ∀ x ∈ U, D x ≤ D' x)
     (hpq : HorizontalCurveStepIn U D p q) : HorizontalCurveStepIn U' D' p q := by
+  rw [horizontalCurveStepIn_iff] at hpq ⊢
   obtain ⟨γ, hγ, h0, h1, hmaps, hhor⟩ := hpq
   exact ⟨γ, hγ, h0, h1, hmaps.mono_right hU, fun t ht ↦ hD (γ t) (hmaps ht) (hhor t ht)⟩
 
@@ -113,6 +128,7 @@ theorem HorizontalCurveStepIn.comp (hU : IsOpen U) {D' : F → Submodule ℝ F}
     (hfD : ∀ x ∈ U, (D x).map (fderiv ℝ f x).toLinearMap ≤ D' (f x))
     (hpq : HorizontalCurveStepIn U D p q) :
     HorizontalCurveStepIn V D' (f p) (f q) := by
+  rw [horizontalCurveStepIn_iff] at hpq ⊢
   obtain ⟨γ, hγ, h0, h1, hγmaps, hhor⟩ := hpq
   let τ : ℝ → ℝ := fun t ↦ Real.smoothTransition (3 * t - 1)
   have hτ : ContDiff ℝ 1 τ := Real.smoothTransition.contDiff.comp (by fun_prop)
@@ -143,6 +159,7 @@ theorem HorizontalCurveStepIn.comp_contDiff {D' : F → Submodule ℝ F}
     (hfD : ∀ x ∈ U, (D x).map (fderiv ℝ f x).toLinearMap ≤ D' (f x))
     (hpq : HorizontalCurveStepIn U D p q) :
     HorizontalCurveStepIn V D' (f p) (f q) := by
+  rw [horizontalCurveStepIn_iff] at hpq ⊢
   obtain ⟨γ, hγ, h0, h1, hγmaps, hhor⟩ := hpq
   refine ⟨f ∘ γ, hf.comp hγ, by simp [h0], by simp [h1], hmaps.comp hγmaps, fun t ht ↦ ?_⟩
   have hd : deriv (f ∘ γ) t = fderiv ℝ f (γ t) (deriv γ t) :=
@@ -153,7 +170,7 @@ theorem HorizontalCurveStepIn.comp_contDiff {D' : F → Submodule ℝ F}
 
 /-- Two points `p, q ∈ U` are piecewise-`C¹` horizontally joined in `U` for `D` if `p ∈ U` and
 `(p, q)` lies in the reflexive–transitive closure of `HorizontalCurveStepIn U D`. -/
-def PiecewiseHorizontalJoinedIn (U : Set E) (D : E → Submodule ℝ E) (p q : E) : Prop :=
+@[expose] def PiecewiseHorizontalJoinedIn (U : Set E) (D : E → Submodule ℝ E) (p q : E) : Prop :=
   p ∈ U ∧ Relation.ReflTransGen (HorizontalCurveStepIn U D) p q
 
 /-- Definitional unfolding of `Manifold.PiecewiseHorizontalJoinedIn`. -/
@@ -209,7 +226,7 @@ theorem PiecewiseHorizontalJoinedIn.trans (hpq : PiecewiseHorizontalJoinedIn U D
 /-- On `U`, `PiecewiseHorizontalJoinedIn U D` is an equivalence relation. -/
 theorem PiecewiseHorizontalJoinedIn.equivalence (U : Set E) (D : E → Submodule ℝ E) :
     Equivalence (fun x y : U ↦ PiecewiseHorizontalJoinedIn U D x y) where
-  refl x := PiecewiseHorizontalJoinedIn.refl x.2
+  refl x := PiecewiseHorizontalJoinedIn.refl x.property
   symm h := h.symm
   trans h₁ h₂ := h₁.trans h₂
 
@@ -245,8 +262,8 @@ theorem PiecewiseHorizontalJoinedIn.comp_contDiff {D' : F → Submodule ℝ F}
 
 /-- Restrict a subspace distribution `D : E → Submodule ℝ E` to the open submanifold
 `TopologicalSpace.Opens.mk U hU`. -/
-noncomputable def openSubmanifoldDistribution {U : Set E} (hU : IsOpen U) (D : E → Submodule ℝ E)
-    (x : TopologicalSpace.Opens.mk U hU) :
+@[expose] noncomputable def openSubmanifoldDistribution {U : Set E} (hU : IsOpen U)
+    (D : E → Submodule ℝ E) (x : TopologicalSpace.Opens.mk U hU) :
     Submodule ℝ (TangentSpace 𝓘(ℝ, E) x) :=
   (D (x : E)).comap ((NormedSpace.fromTangentSpace (𝕜 := ℝ) (x : E)).toLinearMap.comp
     (TauCeti.Manifold.tangentSpaceOpenEquiv (I := 𝓘(ℝ, E)) x).toLinearMap)
@@ -282,6 +299,7 @@ private lemma carnotCaratheodoryEDist_lt_top_of_step
       TauCeti.Manifold.instRiemannianBundleOpen ⟨U, hU⟩;
     carnotCaratheodoryEDist 𝓘(ℝ, E) (openSubmanifoldDistribution hU D) p q) < ⊤ := by
   dsimp only
+  rw [horizontalCurveStepIn_iff] at hpq
   obtain ⟨γ, hγ, h0, h1, hmaps, hhor⟩ := hpq
   let τ : ℝ → ℝ := fun t ↦ Real.smoothTransition (3 * t - 1)
   have hτ : ContDiff ℝ 1 τ := Real.smoothTransition.contDiff.comp (by fun_prop)
@@ -296,7 +314,7 @@ private lemma carnotCaratheodoryEDist_lt_top_of_step
     intro t
     rw [mem_openSubmanifoldDistribution_iff]
     have hcomp := mfderiv_comp t
-      (contMDiff_subtype_val.mdifferentiableAt (x := η t) one_ne_zero)
+      (contMDiff_subtypeVal.mdifferentiableAt (x := η t) one_ne_zero)
       ((hη_smooth t).mdifferentiableAt one_ne_zero)
     have hsub : mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E)
         (Subtype.val : TopologicalSpace.Opens.mk U hU → E) (η t)
@@ -314,7 +332,7 @@ private lemma carnotCaratheodoryEDist_lt_top_of_step
         (mfderiv 𝓘(ℝ, ℝ) 𝓘(ℝ, E) (γ ∘ τ) t 1) = deriv (γ ∘ τ) t := by
       change NormedSpace.fromTangentSpace (𝕜 := ℝ) ((γ ∘ τ) t)
         (mfderiv 𝓘(ℝ, ℝ) 𝓘(ℝ, E) (γ ∘ τ) t 1) = deriv (γ ∘ τ) t
-      rw [← mvfderiv_apply_eq_mfderiv_apply, TauCeti.mvfderiv_eq_fderiv_apply]
+      rw [← mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, TauCeti.mvfderiv_eq_fderiv_apply]
       rfl
     rw [hmv]
     have hd : deriv (γ ∘ τ) t = deriv τ t • deriv γ (τ t) :=
@@ -337,7 +355,7 @@ private lemma carnotCaratheodoryEDist_lt_top_of_step
   rw [TauCeti.Manifold.pathELength_subtypeVal_comp, hval,
     Manifold.pathELength_eq_lintegral_mfderiv_Icc]
   have hnorm_eq : ∀ t : ℝ, ‖mfderiv 𝓘(ℝ, ℝ) 𝓘(ℝ, E) (γ ∘ τ) t 1‖ = ‖deriv (γ ∘ τ) t‖ := fun t ↦ by
-    rw [norm_tangentSpace_vectorSpace, ← mvfderiv_apply_eq_mfderiv_apply,
+    rw [norm_tangentSpace_vectorSpace, ← mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
       TauCeti.mvfderiv_eq_fderiv_apply]
     rfl
   have hcont_norm : Continuous (fun t : ℝ ↦ ‖deriv (γ ∘ τ) t‖) :=
@@ -372,7 +390,7 @@ theorem carnotCaratheodoryEDist_lt_top_of_piecewiseHorizontalJoinedIn
       ∀ (hx : x ∈ U) (hy : y ∈ U),
         carnotCaratheodoryEDist 𝓘(ℝ, E) (openSubmanifoldDistribution hU D)
           ⟨x, hx⟩ ⟨y, hy⟩ < ⊤ from
-    H hchain p.2 q.2
+    H hchain p.property q.property
   intro x y hxy
   induction hxy with
   | refl =>

@@ -275,7 +275,7 @@ theorem HasCutoff.tendsto_mul_one_sub_atTop {d : ℕ → ℕ → ℝ} {t lam : �
         simpa only [x, sub_sub_cancel] using
           exp_neg_le_one_sub (x := x) (u := 2 * x) (by linarith) (by nlinarith)
       have hpow : Real.exp ((k : ℝ) * -(2 * x)) ≤ (lam n) ^ k := by
-        rw [Real.exp_nat_mul]; exact pow_le_pow_left₀ (Real.exp_pos _).le hlam_ge k
+        rw [Real.exp_natCast_mul]; exact pow_le_pow_left₀ (Real.exp_pos _).le hlam_ge k
       have hk_le : (k : ℝ) ≤ (3 / 2 : ℝ) * t n := (Nat.floor_le (by linarith)).trans_eq (by ring)
       have hlt : c₀ * Real.exp (-3 * t n * x) < c₀ * Real.exp (-3 * M) :=
         ((mul_le_mul_of_nonneg_left ((Real.exp_le_exp.mpr (by nlinarith)).trans hpow) hc₀.le).trans
@@ -385,7 +385,7 @@ theorem card_uncovered_div_le_exp {n k : ℕ} {c : ℝ} (hn : 1 ≤ n)
   have hpow : (1 - 1 / (n : ℝ)) ^ k ≤ Real.exp (-(k : ℝ) / (n : ℝ)) := by
     have h1 : 1 - 1 / (n : ℝ) ≤ Real.exp (-1 / (n : ℝ)) := by
       simpa only [neg_div, sub_eq_add_neg, add_comm] using Real.add_one_le_exp (-(1 / (n : ℝ)))
-    exact (pow_le_pow_left₀ h1sub h1 k).trans_eq (by rw [← Real.exp_nat_mul]; congr 1; ring)
+    exact (pow_le_pow_left₀ h1sub h1 k).trans_eq (by rw [← Real.exp_natCast_mul]; congr 1; ring)
   calc
     ((Finset.univ.filter (fun ω : Fin k → Fin n ↦ ¬ Function.Surjective ω)).card : ℝ) /
         ((n : ℝ) ^ k) ≤ (n : ℝ) * (1 - 1 / (n : ℝ)) ^ k := card_uncovered_div_le hn k
@@ -538,7 +538,7 @@ private lemma exp_le_expected_uncovered {n k : ℕ} {c : ℝ} (hn : 2 ≤ n) (hc
   have h1sub : Real.exp (-(x + 2 * x ^ 2)) ≤ 1 - x :=
     exp_neg_le_one_sub (by linarith) (by nlinarith)
   have hpow : Real.exp ((k : ℝ) * -(x + 2 * x ^ 2)) ≤ (1 - x) ^ k := by
-    rw [Real.exp_nat_mul]; exact pow_le_pow_left₀ (Real.exp_pos _).le h1sub k
+    rw [Real.exp_natCast_mul]; exact pow_le_pow_left₀ (Real.exp_pos _).le h1sub k
   have hk_le_log : (k : ℝ) ≤ (n : ℝ) * Real.log n := by nlinarith
   have hkx : (k : ℝ) * x ≤ Real.log n - c := by
     dsimp [x]; rw [mul_one_div, div_le_iff₀ hn_pos]; linarith

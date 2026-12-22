@@ -52,6 +52,11 @@ non-adjacent degree-sum and degree-product invariants on simple graphs:
   `SimpleGraph.stemFreeConst_two`, `SimpleGraph.four_le_stemFreeConst`,
   `SimpleGraph.two_lt_stemFreeConst`, `SimpleGraph.cube_lt_stemFreeConst_sq`,
   `SimpleGraph.sqrt_cube_lt_stemFreeConst`
+
+## References
+
+* Michitaka Furuya, Shoichi Tsuchiya, *A new strategy for finding spanning trees without small
+  degree stems*, arXiv:2303.03762 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -241,10 +241,10 @@ theorem smooth_localizationAway_mul_of_tower {A D₁ D₂ : Type u} [CommRing A]
     | tmul x₁ x₂ =>
       obtain ⟨⟨a₁, t₁⟩, ht₁⟩ := IsLocalization.surj (Submonoid.powers d₁) x₁
       obtain ⟨⟨a₂, t₂⟩, ht₂⟩ := IsLocalization.surj (Submonoid.powers d₂) x₂
-      obtain ⟨r₁, hr₁⟩ := t₁.2
-      obtain ⟨r₂, hr₂⟩ := t₂.2
-      have hr₁' : d₁ ^ r₁ = t₁.1 := hr₁
-      have hr₂' : d₂ ^ r₂ = t₂.1 := hr₂
+      obtain ⟨r₁, hr₁⟩ := t₁.property
+      obtain ⟨r₂, hr₂⟩ := t₂.property
+      have hr₁' : d₁ ^ r₁ = t₁.val := hr₁
+      have hr₂' : d₂ ^ r₂ = t₂.val := hr₂
       have huM₁ : IsUnit ((algebraMap D₁ L₁ d₁ ⊗ₜ[D₁] (1 : L₂)) ^ r₁) :=
         ((IsLocalization.Away.algebraMap_isUnit d₁).map
           (Algebra.TensorProduct.includeLeft (R := D₁) (S := D₁)
@@ -276,14 +276,14 @@ theorem smooth_localizationAway_mul_of_tower {A D₁ D₂ : Type u} [CommRing A]
           ((1 : L₁) ⊗ₜ[D₁] algebraMap D₂ L₂ d₂) ^ r₂) * (x₁ ⊗ₜ[D₁] x₂) =
           algebraMap D₁ L₁ a₁ ⊗ₜ[D₁] algebraMap D₂ L₂ a₂ := by
         have hp1 : (algebraMap D₁ L₁ d₁ ⊗ₜ[D₁] (1 : L₂)) ^ r₁ =
-            algebraMap D₁ L₁ t₁.1 ⊗ₜ[D₁] (1 : L₂) := by
+            algebraMap D₁ L₁ t₁.val ⊗ₜ[D₁] (1 : L₂) := by
           rw [Algebra.TensorProduct.tmul_pow, one_pow, ← map_pow, hr₁']
         have hp2 : ((1 : L₁) ⊗ₜ[D₁] algebraMap D₂ L₂ d₂) ^ r₂ =
-            (1 : L₁) ⊗ₜ[D₁] algebraMap D₂ L₂ t₂.1 := by
+            (1 : L₁) ⊗ₜ[D₁] algebraMap D₂ L₂ t₂.val := by
           rw [Algebra.TensorProduct.tmul_pow, one_pow, ← map_pow, hr₂']
         rw [hp1, hp2, Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul,
-          Algebra.TensorProduct.tmul_mul_tmul, mul_comm (algebraMap D₁ L₁ t₁.1), ht₁,
-          mul_comm (algebraMap D₂ L₂ t₂.1), ht₂]
+          Algebra.TensorProduct.tmul_mul_tmul, mul_comm (algebraMap D₁ L₁ t₁.val), ht₁,
+          mul_comm (algebraMap D₂ L₂ t₂.val), ht₂]
       change ((algebraMap D₁ L₁ d₁ ⊗ₜ[D₁] (1 : L₂)) ^ r₁ *
           ((1 : L₁) ⊗ₜ[D₁] algebraMap D₂ L₂ d₂) ^ r₂) *
           bwd (fwd (x₁ ⊗ₜ[D₁] x₂)) =
@@ -403,8 +403,7 @@ theorem smooth_localizationAway_target_of_smooth {A L₁ : Type u} [CommRing A] 
   let toLT_L₁ : MvPolynomial (Fin m) L₁ →ₐ[A] LT :=
     (IsScalarTower.toAlgHom A Target LT).comp
       (qT.comp
-        { (MvPolynomial.rename Sum.inl : MvPolynomial (Fin m) L₁ →ₐ[L₁]
-            MvPolynomial (Fin m ⊕ Fin n) L₁) with
+        { (MvPolynomial.rename (R := L₁) Sum.inl).toRingHom with
           commutes' := fun a ↦ by
             change MvPolynomial.rename Sum.inl (MvPolynomial.C (algebraMap A L₁ a)) =
               MvPolynomial.C (algebraMap A L₁ a)
@@ -945,8 +944,8 @@ theorem exists_smooth_factorization_of_elkik_D1 {A D₁ R : Type u}
       apply RingHom.ext; intro y
       obtain ⟨z, rfl⟩ := eC.surjective y
       obtain ⟨⟨a, s⟩, hs⟩ := IsLocalization.surj (Submonoid.powers c₃) z
-      obtain ⟨k, hk⟩ := s.2
-      have hk' : c₃ ^ k = s.1 := hk
+      obtain ⟨k, hk⟩ := s.property
+      have hk' : c₃ ^ k = s.val := hk
       have h1 : fwd (algebraMap Target Lh (eC z)) = fromLc z := by
         have hlift : fwd (algebraMap Target Lh (eC z)) = fromLc (eC.symm (eC z)) :=
           IsLocalization.lift_eq _ _

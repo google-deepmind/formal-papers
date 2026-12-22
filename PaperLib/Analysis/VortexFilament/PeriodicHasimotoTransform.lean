@@ -183,7 +183,8 @@ private lemma hasDerivAt_rotate_comp (L : ℝ) [Fact (0 < L)] (θ : ℝ → ℝ)
       2) p.2)
   set D := fderiv ℝ Φ (θ t, v t)
   have hΦ_fd : HasFDerivAt Φ D (θ t, v t) :=
-    ((CircleSobolev.contDiff_rotate (T := L) (by norm_num : (1 : ℝ) + 1 ≤ 2)).differentiable
+    ((CircleSobolev.contDiff_rotate (T := L) (r := 1)
+      (by norm_num : (1 : ℝ) + (1 : ℕ) ≤ 2)).differentiable
       (by norm_num) (θ t, v t)).hasFDerivAt
   have hD1 : D (1, 0) = CircleSobolev.rotate (θ t : AddCircle L)
       (CircleSobolev.derivative L (by norm_num : (1 : ℝ) + 1 ≤ 2) (v t)) := by
@@ -293,11 +294,11 @@ private noncomputable def hFrame (L : ℝ) [Fact (0 < L)] (F₀ : Matrix (Fin 3)
 
 private lemma hPsi_sub (L : ℝ) [Fact (0 < L)] (α : ℝ) (w₁ w₂ : CircleSobolev 2 ℂ) (s : ℝ) :
     hPsi L α w₁ s - hPsi L α w₂ s = hPsi L α (w₁ - w₂) s := by
-  simp only [hPsi, map_sub, ContinuousMap.sub_apply, mul_sub]
+  simp only [hPsi, map_sub, sub_apply, mul_sub]
 
 private lemma hPsiS_sub (L : ℝ) [Fact (0 < L)] (α : ℝ) (w₁ w₂ : CircleSobolev 2 ℂ) (s : ℝ) :
     hPsiS L α w₁ s - hPsiS L α w₂ s = hPsiS L α (w₁ - w₂) s := by
-  simp only [hPsiS, map_sub, ContinuousMap.sub_apply]; ring
+  simp only [hPsiS, map_sub, sub_apply]; ring
 
 private lemma hPsi_add_period (L : ℝ) [Fact (0 < L)] (α : ℝ) (w : CircleSobolev 2 ℂ) (s : ℝ) :
     hPsi L α w (s + L) = Complex.exp (Complex.I * (α * L : ℝ)) * hPsi L α w s := by
@@ -566,7 +567,7 @@ private lemma frame_t_quotient_bound (L : ℝ) [Fact (0 < L)] (α t : ℝ)
       refine (norm_matCLMEquiv_hasimotoSpaceMat_le _).trans ?_
       have heq : h⁻¹ • (ψ (t + h) σ - ψ t σ) - ψt σ = Complex.exp (Complex.I * (α * σ : ℝ)) *
           ((h⁻¹ • (wC (t + h) - wC t)) (σ : AddCircle L) - wtC (σ : AddCircle L)) := by
-        rw [hψ_eq, hψ_eq, hψt_eq, ContinuousMap.smul_apply, ContinuousMap.sub_apply,
+        rw [hψ_eq, hψ_eq, hψt_eq, smul_apply, sub_apply,
           Complex.real_smul, Complex.real_smul]; ring
       rw [heq, norm_mul, norm_exp_I_mul_real, one_mul, ← dist_eq_norm]
       exact le_of_lt ((ContinuousMap.dist_apply_le_dist (σ : AddCircle L)).trans_lt hh3)
@@ -846,7 +847,7 @@ private lemma classical_hFrame_evolution (L : ℝ) [Fact (0 < L)]
               Complex.exp (-Complex.I * ((α : ℂ) ^ 2 * (t : ℂ))) *
                 toContinuousMap L (by norm_num : (1 / 2 : ℝ) < 4) (u t)
                   ((σ : AddCircle L) + (((-2 : ℝ) * α * t : ℝ) : AddCircle L)) := by
-            dsimp only [w]; rw [galileanBoost_def, map_smul, ContinuousMap.smul_apply, smul_eq_mul,
+            dsimp only [w]; rw [galileanBoost_def, map_smul, smul_apply, smul_eq_mul,
               toContinuousMap_rotate]
           have hne : Complex.normSq (Complex.exp (-Complex.I * ((α : ℂ) ^ 2 * (t : ℂ)))) = 1 := by
             rw [← Complex.sq_norm, Complex.norm_exp,
@@ -862,7 +863,7 @@ private lemma classical_hFrame_evolution (L : ℝ) [Fact (0 < L)]
             (Complex.I / 2) * ((Complex.normSq (toContinuousMap L (by norm_num : (1 / 2 : ℝ) < 4)
               (w t) ↑σ) : ℝ) : ℂ) * toContinuousMap L (by norm_num : (1 / 2 : ℝ) < 4) (w t) ↑σ := by
           dsimp only [wtC, wt]
-          simp only [map_add, map_smul, ContinuousMap.add_apply, ContinuousMap.smul_apply,
+          simp only [map_add, map_smul, add_apply, smul_apply,
             smul_eq_mul, ← hder14, toContinuousMap_inclusion, hcub]
         have hnsq : Complex.normSq (hPsi L α (w₂ t) σ) =
             Complex.normSq (toContinuousMap L (by norm_num : (1 / 2 : ℝ) < 4) (w t) ↑σ) := by

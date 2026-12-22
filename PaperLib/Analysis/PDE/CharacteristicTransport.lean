@@ -50,6 +50,12 @@ variable-velocity advection slope deformation.
 * `TauCeti.PDE.trapezoidBoundaryFlux_linear_travelingWave_eq_zero`,
   `TauCeti.PDE.not_injective_charMap_neg_one`, `TauCeti.PDE.bijective_charMap_neg_of_lt_one`:
   non-vacuity and sharpness witnesses.
+
+## References
+
+* Zhiqiang Cai, Brooke Hejnal, *Evolving Neural Network (ENN) Method for One-Dimensional Scalar
+  Hyperbolic Conservation Laws: I Linear and Quadratic Fluxes*, arXiv:2312.06919 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

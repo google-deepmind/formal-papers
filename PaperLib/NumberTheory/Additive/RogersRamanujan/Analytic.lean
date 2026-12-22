@@ -67,6 +67,8 @@ Analytic $q$-series theory for the Rogers--Ramanujan identities over complete no
   2004, `doi:10.1017/cbo9780511526251`.
 * D. M. Bressoud, *An easy proof of the Rogers--Ramanujan identities*, J. Number Theory **16**
   (1983), 235–241, `doi:10.1016/0022-314x(83)90043-4`.
+* Cristina Ballantine, Amanda Folsom, *On the number of parts in all partitions enumerated by
+  the Rogers-Ramanujan identities*, arXiv:2303.03330 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -557,7 +559,7 @@ section QBinomialPartitionSums
 private lemma sum_mono_tuple_pow_aux {R : Type*} [CommRing R] (q : R) :
     ∀ N A k : ℕ, A + k = N →
       (∑ f : {f : Fin k → Fin (A + 1) // Monotone f},
-          q ^ (∑ i : Fin k, (f.1 i : ℕ))) =
+          q ^ (∑ i : Fin k, (f.val i : ℕ))) =
         QAnalogue.qBinom q (A + k) k := by
   intro N
   induction N with
@@ -589,21 +591,21 @@ private lemma sum_mono_tuple_pow_aux {R : Type*} [CommRing R] (q : R) :
         simp [QAnalogue.qBinom_self]
       | succ A =>
         let P0 : {f : Fin (k + 1) → Fin (A + 2) // Monotone f} → Prop :=
-          fun f ↦ f.1 0 = 0
+          fun f ↦ f.val 0 = 0
         rw [← Finset.sum_filter_add_sum_filter_not Finset.univ P0]
         have hsum0 :
-            (∑ f ∈ Finset.univ.filter P0, q ^ (∑ i : Fin (k + 1), (f.1 i : ℕ))) =
+            (∑ f ∈ Finset.univ.filter P0, q ^ (∑ i : Fin (k + 1), (f.val i : ℕ))) =
               ∑ g : {g : Fin k → Fin (A + 2) // Monotone g},
-                q ^ (∑ j : Fin k, (g.1 j : ℕ)) := by
-          refine Finset.sum_nbij' (fun f ↦ ⟨fun j ↦ f.1 j.succ, fun _ _ hij ↦
-              f.2 (Fin.succ_le_succ_iff.mpr hij)⟩)
-            (fun g ↦ ⟨Fin.cons 0 g.1, fun a b hab ↦ by
+                q ^ (∑ j : Fin k, (g.val j : ℕ)) := by
+          refine Finset.sum_nbij' (fun f ↦ ⟨fun j ↦ f.val j.succ, fun _ _ hij ↦
+              f.property (Fin.succ_le_succ_iff.mpr hij)⟩)
+            (fun g ↦ ⟨Fin.cons 0 g.val, fun a b hab ↦ by
               cases a using Fin.cases with
               | zero => simp
               | succ a' =>
                 cases b using Fin.cases with
                 | zero => exact absurd hab (by simp)
-                | succ b' => exact g.2 (Fin.succ_le_succ_iff.mp hab)⟩) ?_ ?_ ?_ ?_ ?_
+                | succ b' => exact g.property (Fin.succ_le_succ_iff.mp hab)⟩) ?_ ?_ ?_ ?_ ?_
           · intro _ _; exact Finset.mem_univ _
           · intro _ _; exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, rfl⟩
           · intro f hf
@@ -618,17 +620,17 @@ private lemma sum_mono_tuple_pow_aux {R : Type*} [CommRing R] (q : R) :
             rw [Fin.sum_univ_succ, hf.2]
             simp
         have hsumPos :
-            (∑ f ∈ Finset.univ.filter (fun x ↦ ¬ P0 x), q ^ (∑ i : Fin (k + 1), (f.1 i : ℕ))) =
+            (∑ f ∈ Finset.univ.filter (fun x ↦ ¬ P0 x), q ^ (∑ i : Fin (k + 1), (f.val i : ℕ))) =
               q ^ (k + 1) * ∑ g : {g : Fin (k + 1) → Fin (A + 1) // Monotone g},
-                q ^ (∑ i : Fin (k + 1), (g.1 i : ℕ)) := by
+                q ^ (∑ i : Fin (k + 1), (g.val i : ℕ)) := by
           rw [Finset.mul_sum]
           refine Finset.sum_nbij'
-            (fun f ↦ ⟨fun i ↦ ⟨(f.1 i : ℕ) - 1, by omega⟩, fun a b hab ↦ by
-              change (f.1 a : ℕ) - 1 ≤ (f.1 b : ℕ) - 1
-              exact Nat.sub_le_sub_right (f.2 hab) 1⟩)
-            (fun g ↦ ⟨fun i ↦ ⟨(g.1 i : ℕ) + 1, by omega⟩, fun a b hab ↦ by
-              change (g.1 a : ℕ) + 1 ≤ (g.1 b : ℕ) + 1
-              exact Nat.add_le_add_right (g.2 hab) 1⟩) ?_ ?_ ?_ ?_ ?_
+            (fun f ↦ ⟨fun i ↦ ⟨(f.val i : ℕ) - 1, by omega⟩, fun a b hab ↦ by
+              change (f.val a : ℕ) - 1 ≤ (f.val b : ℕ) - 1
+              exact Nat.sub_le_sub_right (f.property hab) 1⟩)
+            (fun g ↦ ⟨fun i ↦ ⟨(g.val i : ℕ) + 1, by omega⟩, fun a b hab ↦ by
+              change (g.val a : ℕ) + 1 ≤ (g.val b : ℕ) + 1
+              exact Nat.add_le_add_right (g.property hab) 1⟩) ?_ ?_ ?_ ?_ ?_
           · intro _ _; exact Finset.mem_univ _
           · intro _ _
             refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun h0 ↦ ?_⟩
@@ -638,24 +640,24 @@ private lemma sum_mono_tuple_pow_aux {R : Type*} [CommRing R] (q : R) :
           · intro f hf
             rw [Finset.mem_filter] at hf
             refine Subtype.ext (funext fun i ↦ Fin.ext ?_)
-            have h0 : 0 < (f.1 0 : ℕ) := Nat.pos_of_ne_zero fun h ↦ hf.2 (Fin.ext h)
-            have hi : 1 ≤ (f.1 i : ℕ) := h0.trans_le (f.2 (Fin.zero_le i))
+            have h0 : 0 < (f.val 0 : ℕ) := Nat.pos_of_ne_zero fun h ↦ hf.2 (Fin.ext h)
+            have hi : 1 ≤ (f.val i : ℕ) := h0.trans_le (f.property (Fin.zero_le i))
             dsimp; omega
           · intro g _; refine Subtype.ext (funext fun i ↦ Fin.ext rfl)
           · intro f hf
             rw [Finset.mem_filter] at hf
-            have h0 : 0 < (f.1 0 : ℕ) := Nat.pos_of_ne_zero fun h ↦ hf.2 (Fin.ext h)
-            have hsum_eq : (∑ i : Fin (k + 1), (f.1 i : ℕ)) =
-                (k + 1) + ∑ i : Fin (k + 1), ((f.1 i : ℕ) - 1) := by
-              have h1 : ∀ i : Fin (k + 1), (f.1 i : ℕ) = 1 + ((f.1 i : ℕ) - 1) := fun i ↦ by
-                have hi : 1 ≤ (f.1 i : ℕ) := h0.trans_le (f.2 (Fin.zero_le i))
+            have h0 : 0 < (f.val 0 : ℕ) := Nat.pos_of_ne_zero fun h ↦ hf.2 (Fin.ext h)
+            have hsum_eq : (∑ i : Fin (k + 1), (f.val i : ℕ)) =
+                (k + 1) + ∑ i : Fin (k + 1), ((f.val i : ℕ) - 1) := by
+              have h1 : ∀ i : Fin (k + 1), (f.val i : ℕ) = 1 + ((f.val i : ℕ) - 1) := fun i ↦ by
+                have hi : 1 ≤ (f.val i : ℕ) := h0.trans_le (f.property (Fin.zero_le i))
                 omega
-              calc (∑ i : Fin (k + 1), (f.1 i : ℕ))
-                  = ∑ i : Fin (k + 1), (1 + ((f.1 i : ℕ) - 1)) :=
+              calc (∑ i : Fin (k + 1), (f.val i : ℕ))
+                  = ∑ i : Fin (k + 1), (1 + ((f.val i : ℕ) - 1)) :=
                     Finset.sum_congr rfl fun i _ ↦ h1 i
-                _ = (∑ _i : Fin (k + 1), 1) + ∑ i : Fin (k + 1), ((f.1 i : ℕ) - 1) :=
+                _ = (∑ _i : Fin (k + 1), 1) + ∑ i : Fin (k + 1), ((f.val i : ℕ) - 1) :=
                     Finset.sum_add_distrib
-                _ = (k + 1) + ∑ i : Fin (k + 1), ((f.1 i : ℕ) - 1) := by simp
+                _ = (k + 1) + ∑ i : Fin (k + 1), ((f.val i : ℕ) - 1) := by simp
             rw [hsum_eq, pow_add]
         have h1 := ih (A + 1) k (by omega)
         have h2 := ih A (k + 1) (by omega)
@@ -668,30 +670,31 @@ commutative ring `R`:
 `∑_{0 ≤ f₀ ≤ ... ≤ f_{k-1} ≤ A} q^{∑ f_i} = \binom{A + k}{k}_q`. -/
 theorem sum_mono_tuple_pow_eq_qBinom {R : Type*} [CommRing R] (q : R) (A k : ℕ) :
     (∑ f : {f : Fin k → Fin (A + 1) // Monotone f},
-        q ^ (∑ i : Fin k, (f.1 i : ℕ))) =
+        q ^ (∑ i : Fin k, (f.val i : ℕ))) =
       QAnalogue.qBinom q (A + k) k :=
   sum_mono_tuple_pow_aux q (A + k) A k rfl
 
 private def monoGeShiftEquiv (A k : ℕ) :
     {f : Fin k → ℕ // Monotone f ∧ ∀ i, A ≤ f i} ≃ {g : Fin k → ℕ // Monotone g} where
-  toFun f := ⟨fun i ↦ f.1 i - A, fun _ _ hab ↦ Nat.sub_le_sub_right (f.2.1 hab) A⟩
-  invFun g := ⟨fun i ↦ A + g.1 i, fun _ _ hab ↦ Nat.add_le_add_left (g.2 hab) A,
+  toFun f := ⟨fun i ↦ f.val i - A, fun _ _ hab ↦ Nat.sub_le_sub_right (f.property.1 hab) A⟩
+  invFun g := ⟨fun i ↦ A + g.val i, fun _ _ hab ↦ Nat.add_le_add_left (g.property hab) A,
     fun _ ↦ Nat.le_add_right A _⟩
-  left_inv f := Subtype.ext (funext fun i ↦ Nat.add_sub_of_le (f.2.2 i))
-  right_inv g := Subtype.ext (funext fun i ↦ Nat.add_sub_cancel_left A (g.1 i))
+  left_inv f := Subtype.ext (funext fun i ↦ Nat.add_sub_of_le (f.property.2 i))
+  right_inv g := Subtype.ext (funext fun i ↦ Nat.add_sub_cancel_left A (g.val i))
 
 private lemma sum_monoGeShiftEquiv {A k : ℕ}
     (f : {f : Fin k → ℕ // Monotone f ∧ ∀ i, A ≤ f i}) :
-    (∑ i : Fin k, f.1 i) = A * k + ∑ i : Fin k, (monoGeShiftEquiv A k f).1 i := by
-  have h1 : ∀ i : Fin k, f.1 i = A + (f.1 i - A) := fun i ↦ (Nat.add_sub_of_le (f.2.2 i)).symm
-  calc (∑ i : Fin k, f.1 i)
-      = ∑ i : Fin k, (A + (f.1 i - A)) := Finset.sum_congr rfl fun i _ ↦ h1 i
-    _ = (∑ _i : Fin k, A) + ∑ i : Fin k, (f.1 i - A) := Finset.sum_add_distrib
-    _ = A * k + ∑ i : Fin k, (monoGeShiftEquiv A k f).1 i := by
+    (∑ i : Fin k, f.val i) = A * k + ∑ i : Fin k, (monoGeShiftEquiv A k f).val i := by
+  have h1 : ∀ i : Fin k, f.val i = A + (f.val i - A) :=
+      fun i ↦ (Nat.add_sub_of_le (f.property.2 i)).symm
+  calc (∑ i : Fin k, f.val i)
+      = ∑ i : Fin k, (A + (f.val i - A)) := Finset.sum_congr rfl fun i _ ↦ h1 i
+    _ = (∑ _i : Fin k, A) + ∑ i : Fin k, (f.val i - A) := Finset.sum_add_distrib
+    _ = A * k + ∑ i : Fin k, (monoGeShiftEquiv A k f).val i := by
         simp [monoGeShiftEquiv, mul_comm]
 
 private def monoDiffEquiv (k : ℕ) : {g : Fin k → ℕ // Monotone g} ≃ (Fin k → ℕ) where
-  toFun g i := if i.1 = 0 then g.1 i else g.1 i - g.1 ⟨i.1 - 1, by omega⟩
+  toFun g i := if i.val = 0 then g.val i else g.val i - g.val ⟨i.val - 1, by omega⟩
   invFun d :=
     ⟨fun i ↦ ∑ j ∈ Finset.univ.filter (fun j : Fin k ↦ j ≤ i), d j, fun a b hab ↦
       Finset.sum_le_sum_of_subset fun j hj ↦ by
@@ -701,7 +704,8 @@ private def monoDiffEquiv (k : ℕ) : {g : Fin k → ℕ // Monotone g} ≃ (Fin
     ext i
     have hrec : ∀ m (hm : m < k),
         (∑ j ∈ Finset.univ.filter (fun j : Fin k ↦ j ≤ ⟨m, hm⟩),
-          if j.1 = 0 then g.1 j else g.1 j - g.1 ⟨j.1 - 1, by omega⟩) = g.1 ⟨m, hm⟩ := by
+          if j.val = 0 then g.val j else g.val j - g.val ⟨j.val - 1, by omega⟩) =
+              g.val ⟨m, hm⟩ := by
       intro m
       induction m with
       | zero =>
@@ -726,55 +730,55 @@ private def monoDiffEquiv (k : ℕ) : {g : Fin k → ℕ // Monotone g} ≃ (Fin
             Finset.univ.filter (fun j : Fin k ↦ j ≤ ⟨m, hm'⟩) := by
           simp [Fin.le_def]
         rw [hflt, Finset.sum_insert hnot, ih hm']
-        have hif : (if ((⟨m + 1, hm⟩ : Fin k).1 = 0) then g.1 ⟨m + 1, hm⟩ else
-            g.1 ⟨m + 1, hm⟩ - g.1 ⟨(m + 1) - 1, by omega⟩) =
-            g.1 ⟨m + 1, hm⟩ - g.1 ⟨m, hm'⟩ := by simp
+        have hif : (if ((⟨m + 1, hm⟩ : Fin k).val = 0) then g.val ⟨m + 1, hm⟩ else
+            g.val ⟨m + 1, hm⟩ - g.val ⟨(m + 1) - 1, by omega⟩) =
+            g.val ⟨m + 1, hm⟩ - g.val ⟨m, hm'⟩ := by simp
         rw [hif]
-        have hle : g.1 ⟨m, hm'⟩ ≤ g.1 ⟨m + 1, hm⟩ := g.2 (by simp [Fin.le_def])
+        have hle : g.val ⟨m, hm'⟩ ≤ g.val ⟨m + 1, hm⟩ := g.property (by simp [Fin.le_def])
         omega
-    exact hrec i.1 i.2
+    exact hrec i.val i.isLt
   right_inv d := by
     ext i
-    rcases Nat.eq_zero_or_pos i.1 with hi0 | hipos
+    rcases Nat.eq_zero_or_pos i.val with hi0 | hipos
     · have hflt : Finset.univ.filter (fun j : Fin k ↦ j ≤ i) = {i} := by
         ext j
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton,
           Fin.ext_iff, Fin.le_def]
         omega
       simp [hi0, hflt]
-    · have hne : i.1 ≠ 0 := hipos.ne'
-      have hi' : i.1 - 1 < k := by omega
+    · have hne : i.val ≠ 0 := hipos.ne'
+      have hi' : i.val - 1 < k := by omega
       have hflt : Finset.univ.filter (fun j : Fin k ↦ j ≤ i) =
-          insert i (Finset.univ.filter (fun j : Fin k ↦ j ≤ ⟨i.1 - 1, hi'⟩)) := by
+          insert i (Finset.univ.filter (fun j : Fin k ↦ j ≤ ⟨i.val - 1, hi'⟩)) := by
         ext j
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.ext_iff,
           Fin.le_def]
         omega
-      have hnot : i ∉ Finset.univ.filter (fun j : Fin k ↦ j ≤ ⟨i.1 - 1, hi'⟩) := by
+      have hnot : i ∉ Finset.univ.filter (fun j : Fin k ↦ j ≤ ⟨i.val - 1, hi'⟩) := by
         simp [Fin.le_def]; omega
       dsimp
       rw [ite_eq_right hne, hflt, Finset.sum_insert hnot, Nat.add_sub_cancel_right]
 
 private lemma sum_monoDiffEquiv_symm (k : ℕ) (d : Fin k → ℕ) :
-    (∑ i : Fin k, ((monoDiffEquiv k).symm d).1 i) = ∑ j : Fin k, (k - j.1) * d j := by
+    (∑ i : Fin k, ((monoDiffEquiv k).symm d).val i) = ∑ j : Fin k, (k - j.val) * d j := by
   dsimp only [monoDiffEquiv, Equiv.coe_fn_symm_mk]
   simp_rw [Finset.sum_filter]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [← Finset.sum_filter, Finset.sum_const, smul_eq_mul, ← Finset.card_range (k - j.1)]
+  rw [← Finset.sum_filter, Finset.sum_const, smul_eq_mul, ← Finset.card_range (k - j.val)]
   congr 1
-  refine Finset.card_bij (fun (i : Fin k) _ ↦ i.1 - j.1) ?_ ?_ ?_
+  refine Finset.card_bij (fun (i : Fin k) _ ↦ i.val - j.val) ?_ ?_ ?_
   · intro i hi
     rw [Finset.mem_filter] at hi
     exact Finset.mem_range.mpr (by omega)
   · intro i₁ hi₁ i₂ hi₂ heq
     rw [Finset.mem_filter] at hi₁ hi₂
-    have _h1 : j.1 ≤ i₁.1 := Fin.le_def.mp hi₁.2
-    have _h2 : j.1 ≤ i₂.1 := Fin.le_def.mp hi₂.2
+    have _h1 : j.val ≤ i₁.val := Fin.le_def.mp hi₁.2
+    have _h2 : j.val ≤ i₂.val := Fin.le_def.mp hi₂.2
     exact Fin.ext (by omega)
   · intro r hr
     rw [Finset.mem_range] at hr
-    exact ⟨⟨j.1 + r, by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp [Fin.le_def]⟩,
+    exact ⟨⟨j.val + r, by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp [Fin.le_def]⟩,
       by simp⟩
 
 private lemma summable_pi_prod_nonneg' {l : ℕ} {f : Fin l → ℕ → ℝ}
@@ -800,12 +804,12 @@ private lemma summable_pi_prod_nonneg' {l : ℕ} {f : Fin l → ℕ → ℝ}
 theorem summable_mono_ge_tuple_pow {𝕜 : Type*} [NormedField 𝕜] [CompleteSpace 𝕜]
     {q : 𝕜} (hq : ‖q‖ < 1) (A k : ℕ) :
     Summable fun f : {f : Fin k → ℕ // Monotone f ∧ ∀ i, A ≤ f i} ↦
-      q ^ (∑ i : Fin k, f.1 i) := by
+      q ^ (∑ i : Fin k, f.val i) := by
   let e := (monoGeShiftEquiv A k).trans (monoDiffEquiv k)
   refine (e.symm.summable_iff).mp ?_
   have hnorm : Summable fun d : Fin k → ℕ ↦
-      ‖q ^ (A * k) * ∏ j : Fin k, (q ^ (k - j.1)) ^ d j‖ := by
-    refine (summable_pi_prod_nonneg' (f := fun j : Fin k ↦ fun m : ℕ ↦ (‖q‖ ^ (k - j.1)) ^ m)
+      ‖q ^ (A * k) * ∏ j : Fin k, (q ^ (k - j.val)) ^ d j‖ := by
+    refine (summable_pi_prod_nonneg' (f := fun j : Fin k ↦ fun m : ℕ ↦ (‖q‖ ^ (k - j.val)) ^ m)
       (fun _ _ ↦ by positivity) (fun j ↦ ?_)).mul_left ‖q ^ (A * k)‖ |>.congr fun d ↦ ?_
     · refine summable_geometric_of_lt_one (by positivity) ?_
       exact pow_lt_one₀ (norm_nonneg q) hq (by omega)
@@ -826,30 +830,30 @@ any complete normed field `𝕜` with `‖q‖ < 1`:
 -/
 theorem tsum_mono_ge_tuple_pow {𝕜 : Type*} [NormedField 𝕜] [CompleteSpace 𝕜]
     {q : 𝕜} (hq : ‖q‖ < 1) (A k : ℕ) :
-    (∑' f : {f : Fin k → ℕ // Monotone f ∧ ∀ i, A ≤ f i}, q ^ (∑ i : Fin k, f.1 i)) =
+    (∑' f : {f : Fin k → ℕ // Monotone f ∧ ∀ i, A ≤ f i}, q ^ (∑ i : Fin k, f.val i)) =
       q ^ (A * k) / TauCeti.qPochhammer q q k := by
   let e := (monoGeShiftEquiv A k).trans (monoDiffEquiv k)
   rw [← e.symm.tsum_eq]
-  have heq : (∑' d : Fin k → ℕ, q ^ (∑ i : Fin k, (e.symm d).1 i)) =
-      q ^ (A * k) * ∑' d : Fin k → ℕ, ∏ j : Fin k, (q ^ (k - j.1)) ^ d j := by
+  have heq : (∑' d : Fin k → ℕ, q ^ (∑ i : Fin k, (e.symm d).val i)) =
+      q ^ (A * k) * ∑' d : Fin k → ℕ, ∏ j : Fin k, (q ^ (k - j.val)) ^ d j := by
     rw [← tsum_mul_left]
     refine tsum_congr fun d ↦ ?_
     have hd : e.symm d = (monoGeShiftEquiv A k).symm ((monoDiffEquiv k).symm d) := rfl
     rw [hd, sum_monoGeShiftEquiv]
     simp only [Equiv.apply_symm_apply, sum_monoDiffEquiv_symm, pow_add, pow_mul]
     simp_rw [← pow_mul, Finset.prod_pow_eq_pow_sum]
-  change (∑' d : Fin k → ℕ, q ^ (∑ i : Fin k, (e.symm d).1 i)) =
+  change (∑' d : Fin k → ℕ, q ^ (∑ i : Fin k, (e.symm d).val i)) =
     q ^ (A * k) / TauCeti.qPochhammer q q k
-  rw [heq, QCalculus.tsum_pi_prod (f := fun j : Fin k ↦ fun m : ℕ ↦ (q ^ (k - j.1)) ^ m)]
-  · have hgeom : ∀ j : Fin k, (∑' m : ℕ, (q ^ (k - j.1)) ^ m) = (1 - q ^ (k - j.1))⁻¹ := by
+  rw [heq, QCalculus.tsum_pi_prod (f := fun j : Fin k ↦ fun m : ℕ ↦ (q ^ (k - j.val)) ^ m)]
+  · have hgeom : ∀ j : Fin k, (∑' m : ℕ, (q ^ (k - j.val)) ^ m) = (1 - q ^ (k - j.val))⁻¹ := by
       intro j
-      have hlt : ‖q ^ (k - j.1)‖ < 1 := by
+      have hlt : ‖q ^ (k - j.val)‖ < 1 := by
         rw [norm_pow]; exact pow_lt_one₀ (norm_nonneg q) hq (by omega)
       simpa only [Ring.inverse_eq_inv'] using (hasSum_geometric_of_norm_lt_one hlt).tsum_eq
     simp_rw [hgeom, Finset.prod_inv_distrib, ← div_eq_mul_inv]
     congr 1
     rw [TauCeti.qPochhammer_def]
-    refine Finset.prod_bij (fun (j : Fin k) _ ↦ k - 1 - j.1) ?_ ?_ ?_ ?_
+    refine Finset.prod_bij (fun (j : Fin k) _ ↦ k - 1 - j.val) ?_ ?_ ?_ ?_
     · intro j _; exact Finset.mem_range.mpr (by omega)
     · intro j₁ _ j₂ _ heq
       have := j₁.isLt; have := j₂.isLt
@@ -858,10 +862,10 @@ theorem tsum_mono_ge_tuple_pow {𝕜 : Type*} [NormedField 𝕜] [CompleteSpace 
       rw [Finset.mem_range] at hr
       exact ⟨⟨k - 1 - r, by omega⟩, Finset.mem_univ _, by change k - 1 - (k - 1 - r) = r; omega⟩
     · intro j _
-      have hj : j.1 < k := j.isLt
-      rw [← pow_succ', show (k - 1 - j.1) + 1 = k - j.1 by omega]
+      have hj : j.val < k := j.isLt
+      rw [← pow_succ', show (k - 1 - j.val) + 1 = k - j.val by omega]
   · intro j
-    have hlt : ‖q ^ (k - j.1)‖ < 1 := by
+    have hlt : ‖q ^ (k - j.val)‖ < 1 := by
       rw [norm_pow]; exact pow_lt_one₀ (norm_nonneg q) hq (by omega)
     simpa only [norm_pow] using summable_geometric_of_lt_one (norm_nonneg _) hlt
 
@@ -869,7 +873,7 @@ theorem tsum_mono_ge_tuple_pow {𝕜 : Type*} [NormedField 𝕜] [CompleteSpace 
 in any complete normed field `𝕜` with `‖q‖ < 1`. -/
 theorem hasSum_mono_ge_tuple_pow {𝕜 : Type*} [NormedField 𝕜] [CompleteSpace 𝕜]
     {q : 𝕜} (hq : ‖q‖ < 1) (A k : ℕ) :
-    HasSum (fun f : {f : Fin k → ℕ // Monotone f ∧ ∀ i, A ≤ f i} ↦ q ^ (∑ i : Fin k, f.1 i))
+    HasSum (fun f : {f : Fin k → ℕ // Monotone f ∧ ∀ i, A ≤ f i} ↦ q ^ (∑ i : Fin k, f.val i))
       (q ^ (A * k) / TauCeti.qPochhammer q q k) :=
   tsum_mono_ge_tuple_pow hq A k ▸ (summable_mono_ge_tuple_pow hq A k).hasSum
 

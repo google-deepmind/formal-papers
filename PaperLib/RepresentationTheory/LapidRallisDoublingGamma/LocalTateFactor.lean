@@ -2,13 +2,21 @@ module
 
 public import PaperLib.RepresentationTheory.LapidRallisDoublingGamma.LocalFieldHaar
 public import Mathlib.NumberTheory.LegendreSymbol.Basic
+public import TauCeti.NumberTheory.LocalField.Padic
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.Graded
 
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
-import TauCeti.RingTheory.Valuation.ValuationRing
+import TauCeti.RingTheory.Valuation.ValuationRing.AdicComplete
+import TauCeti.RingTheory.Valuation.ValuationRing.Basic
+import TauCeti.RingTheory.Valuation.ValuationRing.CompleteOverPrime
+import TauCeti.RingTheory.Valuation.ValuationRing.Criterion
+import TauCeti.RingTheory.Valuation.ValuationRing.Free
+import TauCeti.RingTheory.Valuation.ValuationRing.Localization
+import TauCeti.RingTheory.Valuation.ValuationRing.NoetherianQuotient
+import TauCeti.RingTheory.Valuation.ValuationRing.Overring
 
 /-!
 # Local Tate Gauss Sums, Epsilon Factors, and Gamma Factors
@@ -20,6 +28,11 @@ $\gamma_F(s, \chi, \psi)$, functional equation, additive-character scaling, crit
 unitarity, self-dual root-number sign theorem, and concrete $p$-adic ramified root-number
 witnesses ($+1$ and $-1$ over $\mathbb{Q}_5$). All results are proved strictly under standard
 Lean axioms.
+
+## References
+
+* Patrick Erik Bradley, Ángel Morán Ledezma, *Hearing the Serre invariant of a compact $p$-adic
+  analytic manifold*, arXiv:2511.20631 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -117,22 +130,22 @@ private lemma tateGaussSum_summand_congr {ψ : AddChar F ℂ} (hψ : IsSmoothAdd
     {χ : PontryaginDual Fˣ} (hf : 1 ≤ charConductor χ) {ϖ : Fˣ} (hϖ : IsUniformizer F ϖ)
     {u u' : unitFiltration F 0}
     (heq : (QuotientGroup.mk u : UnitQuot F (charConductor χ)) = QuotientGroup.mk u') :
-    (χ (u.1 * ϖ ^ (addCharCond ψ - (charConductor χ : ℤ))) : ℂ)⁻¹ *
-        ψ ((u.1 * ϖ ^ (addCharCond ψ - (charConductor χ : ℤ)) : Fˣ) : F) =
-      (χ (u'.1 * ϖ ^ (addCharCond ψ - (charConductor χ : ℤ))) : ℂ)⁻¹ *
-        ψ ((u'.1 * ϖ ^ (addCharCond ψ - (charConductor χ : ℤ)) : Fˣ) : F) := by
-  have hv : u.1⁻¹ * u'.1 ∈ unitFiltration F (charConductor χ) :=
+    (χ (u.val * ϖ ^ (addCharCond ψ - (charConductor χ : ℤ))) : ℂ)⁻¹ *
+        ψ ((u.val * ϖ ^ (addCharCond ψ - (charConductor χ : ℤ)) : Fˣ) : F) =
+      (χ (u'.val * ϖ ^ (addCharCond ψ - (charConductor χ : ℤ))) : ℂ)⁻¹ *
+        ψ ((u'.val * ϖ ^ (addCharCond ψ - (charConductor χ : ℤ)) : Fˣ) : F) := by
+  have hv : u.val⁻¹ * u'.val ∈ unitFiltration F (charConductor χ) :=
     (Subgroup.mem_subgroupOf).mp (QuotientGroup.eq.mp heq)
-  set v : Fˣ := u.1⁻¹ * u'.1; have hu' : u'.1 = u.1 * v := by simp [v]
+  set v : Fˣ := u.val⁻¹ * u'.val; have hu' : u'.val = u.val * v := by simp [v]
   set e : ℤ := addCharCond ψ - (charConductor χ : ℤ)
-  have hχ_eq : χ (u'.1 * ϖ ^ e) = χ (u.1 * ϖ ^ e) := by
+  have hχ_eq : χ (u'.val * ϖ ^ e) = χ (u.val * ϖ ^ e) := by
     rw [hu', mul_right_comm, map_mul, charConductor_spec χ v hv, mul_one]
   rw [hχ_eq]; congr 1
-  have hdiff : ((u'.1 * ϖ ^ e : Fˣ) : F) =
-      ((u.1 * ϖ ^ e : Fˣ) : F) + (u.1 : F) * ((v : F) - 1) * ((ϖ : F) ^ e) := by
+  have hdiff : ((u'.val * ϖ ^ e : Fˣ) : F) =
+      ((u.val * ϖ ^ e : Fˣ) : F) + (u.val : F) * ((v : F) - 1) * ((ϖ : F) ^ e) := by
     rw [hu']; push_cast; ring
   rw [hdiff, ψ.map_add_eq_mul]
-  have hprod := mul_mem_valBall (mul_mem_valBall (unitFiltration_zero_mem_valBall u.2)
+  have hprod := mul_mem_valBall (mul_mem_valBall (unitFiltration_zero_mem_valBall u.property)
     (sub_one_mem_valBall_of_mem_unitFiltration hf hv)) (uniformizer_zpow_mem_valBall hϖ e)
   rw [show (0 : ℤ) + (charConductor χ : ℤ) + e = addCharCond ψ by ring] at hprod
   rw [(addCharCond_spec hψ).1 _ hprod, mul_one]
@@ -142,8 +155,8 @@ noncomputable def tateGaussSumRaw (ψ : AddChar F ℂ) (χ : PontryaginDual Fˣ)
   let _ : Fintype (UnitQuot F (charConductor χ)) := Fintype.ofFinite _
   ((Nat.card 𝓀[F] : ℂ) ^ (-(charConductor χ : ℂ) / 2)) *
     ∑ u : UnitQuot F (charConductor χ),
-      (χ (u.out.1 * ϖ ^ (addCharCond ψ - (charConductor χ : ℤ))) : ℂ)⁻¹ *
-        ψ ((u.out.1 * ϖ ^ (addCharCond ψ - (charConductor χ : ℤ)) : Fˣ) : F)
+      (χ (u.out.val * ϖ ^ (addCharCond ψ - (charConductor χ : ℤ))) : ℂ)⁻¹ *
+        ψ ((u.out.val * ϖ ^ (addCharCond ψ - (charConductor χ : ℤ)) : Fˣ) : F)
 
 /-- Explicit finite-sum expansion of `tateGaussSumRaw` over `UnitQuot F (charConductor χ)`. -/
 theorem tateGaussSumRaw_eq_sum_lift (ψ : AddChar F ℂ) (χ : PontryaginDual Fˣ) (ϖ : Fˣ)
@@ -151,8 +164,8 @@ theorem tateGaussSumRaw_eq_sum_lift (ψ : AddChar F ℂ) (χ : PontryaginDual F�
     tateGaussSumRaw ψ χ ϖ =
       ((Nat.card 𝓀[F] : ℂ) ^ (-(charConductor χ : ℂ) / 2)) *
         ∑ u : UnitQuot F (charConductor χ),
-          (χ (u.out.1 * ϖ ^ (addCharCond ψ - (charConductor χ : ℤ))) : ℂ)⁻¹ *
-            ψ ((u.out.1 * ϖ ^ (addCharCond ψ - (charConductor χ : ℤ)) : Fˣ) : F) := by
+          (χ (u.out.val * ϖ ^ (addCharCond ψ - (charConductor χ : ℤ))) : ℂ)⁻¹ *
+            ψ ((u.out.val * ϖ ^ (addCharCond ψ - (charConductor χ : ℤ)) : Fˣ) : F) := by
   unfold tateGaussSumRaw; convert rfl
 
 theorem tateGaussSumRaw_eq_of_isUniformizer {ψ : AddChar F ℂ} (hψ : IsSmoothAddChar ψ)
@@ -167,19 +180,19 @@ theorem tateGaussSumRaw_eq_of_isUniformizer {ψ : AddChar F ℂ} (hψ : IsSmooth
   set w : unitFiltration F 0 := ⟨(ϖ₂ * ϖ₁⁻¹) ^ e, (unitFiltration F 0).zpow_mem hw_mem e⟩
   have hshift :
       (∑ u : UnitQuot F (charConductor χ),
-          (χ ((u * QuotientGroup.mk w).out.1 * ϖ₁ ^ e) : ℂ)⁻¹ *
-            ψ (((u * QuotientGroup.mk w).out.1 * ϖ₁ ^ e : Fˣ) : F)) =
+          (χ ((u * QuotientGroup.mk w).out.val * ϖ₁ ^ e) : ℂ)⁻¹ *
+            ψ (((u * QuotientGroup.mk w).out.val * ϖ₁ ^ e : Fˣ) : F)) =
         ∑ u : UnitQuot F (charConductor χ),
-          (χ (u.out.1 * ϖ₁ ^ e) : ℂ)⁻¹ * ψ ((u.out.1 * ϖ₁ ^ e : Fˣ) : F) :=
+          (χ (u.out.val * ϖ₁ ^ e) : ℂ)⁻¹ * ψ ((u.out.val * ϖ₁ ^ e : Fˣ) : F) :=
     Equiv.sum_comp (Equiv.mulRight (QuotientGroup.mk w : UnitQuot F (charConductor χ)))
       (fun u : UnitQuot F (charConductor χ) ↦
-        (χ (u.out.1 * ϖ₁ ^ e) : ℂ)⁻¹ * ψ ((u.out.1 * ϖ₁ ^ e : Fˣ) : F))
+        (χ (u.out.val * ϖ₁ ^ e) : ℂ)⁻¹ * ψ ((u.out.val * ϖ₁ ^ e : Fˣ) : F))
   rw [← hshift]; refine Finset.sum_congr rfl fun u _ ↦ ?_
   have hmk : (QuotientGroup.mk (u.out * w) : UnitQuot F (charConductor χ)) =
       u * QuotientGroup.mk w := by rw [QuotientGroup.mk_mul, QuotientGroup.out_eq']
   rw [← tateGaussSum_summand_congr hψ hf hϖ₁ (hmk.trans (QuotientGroup.out_eq' _).symm)]
-  have hprod : (u.out * w).1 * ϖ₁ ^ e = u.out.1 * ϖ₂ ^ e := by
-    change u.out.1 * (ϖ₂ * ϖ₁⁻¹) ^ e * ϖ₁ ^ e = u.out.1 * ϖ₂ ^ e
+  have hprod : (u.out * w).val * ϖ₁ ^ e = u.out.val * ϖ₂ ^ e := by
+    change u.out.val * (ϖ₂ * ϖ₁⁻¹) ^ e * ϖ₁ ^ e = u.out.val * ϖ₂ ^ e
     rw [mul_zpow, mul_assoc, mul_assoc, inv_zpow, inv_mul_cancel, mul_one]
   rw [hprod]
 
@@ -197,19 +210,19 @@ theorem tateGaussSumRaw_scaleAddChar {ψ : AddChar F ℂ} (hψ : IsSmoothAddChar
     ⟨a * ϖ ^ (-v), mul_zpow_neg_mem_unitFiltration_zero ((isUniformizer_def (K := F) ϖ).mp hϖ) a⟩
   have hshift :
       (∑ u : UnitQuot F (charConductor χ),
-          (χ a : ℂ) * ((χ ((QuotientGroup.mk ua * u).out.1 * ϖ ^ e) : ℂ)⁻¹ *
-            ψ (((QuotientGroup.mk ua * u).out.1 * ϖ ^ e : Fˣ) : F))) =
+          (χ a : ℂ) * ((χ ((QuotientGroup.mk ua * u).out.val * ϖ ^ e) : ℂ)⁻¹ *
+            ψ (((QuotientGroup.mk ua * u).out.val * ϖ ^ e : Fˣ) : F))) =
         ∑ u : UnitQuot F (charConductor χ),
-          (χ a : ℂ) * ((χ (u.out.1 * ϖ ^ e) : ℂ)⁻¹ * ψ ((u.out.1 * ϖ ^ e : Fˣ) : F)) :=
+          (χ a : ℂ) * ((χ (u.out.val * ϖ ^ e) : ℂ)⁻¹ * ψ ((u.out.val * ϖ ^ e : Fˣ) : F)) :=
     Equiv.sum_comp (Equiv.mulLeft (QuotientGroup.mk ua : UnitQuot F (charConductor χ)))
       (fun u : UnitQuot F (charConductor χ) ↦
-        (χ a : ℂ) * ((χ (u.out.1 * ϖ ^ e) : ℂ)⁻¹ * ψ ((u.out.1 * ϖ ^ e : Fˣ) : F)))
+        (χ a : ℂ) * ((χ (u.out.val * ϖ ^ e) : ℂ)⁻¹ * ψ ((u.out.val * ϖ ^ e : Fˣ) : F)))
   rw [← hshift]; refine Finset.sum_congr rfl fun u _ ↦ ?_
   have hmk : (QuotientGroup.mk (ua * u.out) : UnitQuot F (charConductor χ)) =
       QuotientGroup.mk ua * u := by rw [QuotientGroup.mk_mul, QuotientGroup.out_eq']
   rw [← tateGaussSum_summand_congr hψ hf hϖ (hmk.trans (QuotientGroup.out_eq' _).symm)]
-  have harg : (ua * u.out).1 * ϖ ^ e = a * (u.out.1 * ϖ ^ (e - v)) := by
-    change (a * ϖ ^ (-v)) * u.out.1 * ϖ ^ e = a * (u.out.1 * ϖ ^ (e - v))
+  have harg : (ua * u.out).val * ϖ ^ e = a * (u.out.val * ϖ ^ (e - v)) := by
+    change (a * ϖ ^ (-v)) * u.out.val * ϖ ^ e = a * (u.out.val * ϖ ^ (e - v))
     rw [mul_assoc, mul_assoc, mul_left_comm (ϖ ^ (-v)), ← zpow_add, show -v + e = e - v by ring]
   rw [he', harg, scaleAddChar_apply, Units.val_mul, map_mul, Circle.coe_mul, mul_inv]
   field_simp [circle_coe_ne_zero (χ a)]
@@ -242,16 +255,16 @@ theorem tateGaussSumRaw_conj {ψ : AddChar F ℂ} (hψ : IsSmoothAddChar ψ)
 private lemma sum_addChar_unitQuot_eq {ψ : AddChar F ℂ} (hψ : IsSmoothAddChar ψ)
     {f : ℕ} (hf : 1 ≤ f) {ϖ : Fˣ} (hϖ : IsUniformizer F ϖ)
     [Fintype (UnitQuot F f)] (w : unitFiltration F 0)
-    [Decidable (w.1 ∈ unitFiltration F f)] [Decidable (w.1 ∈ unitFiltration F (f - 1))] :
+    [Decidable (w.val ∈ unitFiltration F f)] [Decidable (w.val ∈ unitFiltration F (f - 1))] :
     ∑ u : UnitQuot F f,
-        ψ ((u.out.1 : F) * (1 - (w.1 : F)) * (ϖ : F) ^ (addCharCond ψ - (f : ℤ))) =
-      (if w.1 ∈ unitFiltration F f then ((Nat.card 𝓀[F] : ℂ) ^ f) else 0) -
-        (if w.1 ∈ unitFiltration F (f - 1) then ((Nat.card 𝓀[F] : ℂ) ^ (f - 1)) else 0) := by
+        ψ ((u.out.val : F) * (1 - (w.val : F)) * (ϖ : F) ^ (addCharCond ψ - (f : ℤ))) =
+      (if w.val ∈ unitFiltration F f then ((Nat.card 𝓀[F] : ℂ) ^ f) else 0) -
+        (if w.val ∈ unitFiltration F (f - 1) then ((Nat.card 𝓀[F] : ℂ) ^ (f - 1)) else 0) := by
   classical
-  set e : ℤ := addCharCond ψ - (f : ℤ); set α : F := (1 - (w.1 : F)) * (ϖ : F) ^ e
-  have hw0 : (w.1 : F) ∈ (𝒪[F] : Set F) := by
-    rw [← valBall_zero]; exact unitFiltration_zero_mem_valBall w.2
-  have hw_int : (1 - (w.1 : F)) ∈ (𝒪[F] : Set F) := (𝒪[F]).sub_mem (𝒪[F]).one_mem hw0
+  set e : ℤ := addCharCond ψ - (f : ℤ); set α : F := (1 - (w.val : F)) * (ϖ : F) ^ e
+  have hw0 : (w.val : F) ∈ (𝒪[F] : Set F) := by
+    rw [← valBall_zero]; exact unitFiltration_zero_mem_valBall w.property
+  have hw_int : (1 - (w.val : F)) ∈ (𝒪[F] : Set F) := (𝒪[F]).sub_mem (𝒪[F]).one_mem hw0
   have hα_mem : α ∈ valBall F e := by
     have h := mul_mem_valBall (by rwa [valBall_zero]) (uniformizer_zpow_mem_valBall hϖ e)
     rwa [zero_add] at h
@@ -267,7 +280,7 @@ private lemma sum_addChar_unitQuot_eq {ψ : AddChar F ℂ} (hψ : IsSmoothAddCha
           push_cast; ring, ψ.map_add_eq_mul,
           hI_triv (x - y) ((Submodule.quotientRel_def I).mp hxy), mul_one])
       map_zero_eq_one' := by change ψ ((0 : F) * α) = 1; simp [ψ.map_zero_eq_one]
-      map_add_eq_mul' := fun a b ↦ Quotient.inductionOn₂' a b fun x y ↦ by
+      map_add_eq_mul' := fun a b ↦ Quotient.inductionOn₂ a b fun x y ↦ by
         change ψ (((x + y : 𝒪[F]) : F) * α) = ψ ((x : F) * α) * ψ ((y : F) * α)
         push_cast; rw [add_mul, ψ.map_add_eq_mul] }
   have hφ_mk : ∀ z : 𝒪[F], φ (Ideal.Quotient.mk I z) = ψ ((z : F) * α) := fun _ ↦ rfl
@@ -289,18 +302,19 @@ private lemma sum_addChar_unitQuot_eq {ψ : AddChar F ℂ} (hψ : IsSmoothAddCha
       (hmem_Mf _).not.mpr ((IsLocalRing.notMem_maximalIdeal).mpr
         (TauCeti.unitFiltrationToIntegerUnits 0 u.out).isUnit)⟩
   have htoR_bij : Function.Bijective toR := ⟨fun u₁ u₂ h ↦ by
-    have hdiff_ball : ((u₁.out.1 : F) - (u₂.out.1 : F)) ∈ valBall F (f : ℤ) := by
+    have hdiff_ball : ((u₁.out.val : F) - (u₂.out.val : F)) ∈ valBall F (f : ℤ) := by
       rw [valBall_natCast_eq_image_maximalIdeal_pow]
       exact ⟨_, Ideal.Quotient.eq.mp (congrArg Subtype.val h),
         by simp [TauCeti.coe_unitFiltrationToIntegerUnits]⟩
-    have hsub1 : ((u₂.out.1⁻¹ * u₁.out.1 : Fˣ) : F) - 1 ∈ valBall F (f : ℤ) := by
-      rw [show ((u₂.out.1⁻¹ * u₁.out.1 : Fˣ) : F) - 1 =
-        ((u₂.out.1⁻¹ : Fˣ) : F) * ((u₁.out.1 : F) - (u₂.out.1 : F)) by push_cast; field_simp]
+    have hsub1 : ((u₂.out.val⁻¹ * u₁.out.val : Fˣ) : F) - 1 ∈ valBall F (f : ℤ) := by
+      rw [show ((u₂.out.val⁻¹ * u₁.out.val : Fˣ) : F) - 1 =
+        ((u₂.out.val⁻¹ : Fˣ) : F) * ((u₁.out.val : F) - (u₂.out.val : F)) by push_cast; field_simp]
       have h2 := mul_mem_valBall
-        (unitFiltration_zero_mem_valBall ((unitFiltration F 0).inv_mem u₂.out.2)) hdiff_ball
+        (unitFiltration_zero_mem_valBall ((unitFiltration F 0).inv_mem u₂.out.property)) hdiff_ball
       rwa [zero_add] at h2
     have hmem_uf := mem_unitFiltration_of_sub_one_mem_valBall
-      ((unitFiltration F 0).mul_mem ((unitFiltration F 0).inv_mem u₂.out.2) u₁.out.2) hsub1
+      ((unitFiltration F 0).mul_mem
+          ((unitFiltration F 0).inv_mem u₂.out.property) u₁.out.property) hsub1
     have hrel : (u₁.out⁻¹ * u₂.out) ∈ (unitFiltration F f).subgroupOf (unitFiltration F 0) :=
       (Subgroup.mem_subgroupOf).mpr
         (by simpa [mul_inv_rev] using (unitFiltration F f).inv_mem hmem_uf)
@@ -317,55 +331,55 @@ private lemma sum_addChar_unitQuot_eq {ψ : AddChar F ℂ} (hψ : IsSmoothAddCha
       QuotientGroup.eq.mp (QuotientGroup.out_eq' _).symm
     have hdiff_F : (((TauCeti.unitFiltrationToIntegerUnits 0
         (QuotientGroup.mk u0 : UnitQuot F f).out : 𝒪[F]) - z : 𝒪[F]) : F) ∈ valBall F (f : ℤ) := by
-      have hu0_eq : (u0.1 : F) = (z : F) := by
+      have hu0_eq : (u0.val : F) = (z : F) := by
         simp [u0, TauCeti.coe_unitFiltrationZeroEquivIntegerUnits_symm]
       rw [show (((TauCeti.unitFiltrationToIntegerUnits 0
           (QuotientGroup.mk u0 : UnitQuot F f).out : 𝒪[F]) - z : 𝒪[F]) : F) =
-          (z : F) * (((u0.1⁻¹ * (QuotientGroup.mk u0 : UnitQuot F f).out.1 : Fˣ) : F) - 1) by
+          (z : F) * (((u0.val⁻¹ * (QuotientGroup.mk u0 : UnitQuot F f).out.val : Fˣ) : F) - 1) by
         rw [AddSubgroupClass.coe_sub, TauCeti.coe_unitFiltrationToIntegerUnits, ← hu0_eq]
         push_cast; field_simp]
-      have h2 := mul_mem_valBall (by rw [valBall_zero]; exact z.2)
+      have h2 := mul_mem_valBall (by rw [valBall_zero]; exact z.property)
         (sub_one_mem_valBall_of_mem_unitFiltration hf hrel)
       rwa [zero_add] at h2
     rw [valBall_natCast_eq_image_maximalIdeal_pow] at hdiff_F
     rcases hdiff_F with ⟨y, hy, hy_eq⟩
     exact Ideal.Quotient.eq.mpr ((Subtype.ext hy_eq.symm : _ = y) ▸ hy)⟩
-  have hsum_split : ∑ u : UnitQuot F f, ψ ((u.out.1 : F) * α) =
-      (∑ x : 𝒪[F] ⧸ I, φ x) - ∑ x : M_f, φ x.1 := by
-    have hcomp : ∑ u : UnitQuot F f, ψ ((u.out.1 : F) * α) =
-        ∑ x : {x : 𝒪[F] ⧸ I // x ∉ M_f}, φ x.1 := by
-      rw [← Equiv.sum_comp (Equiv.ofBijective toR htoR_bij) (fun x ↦ φ x.1)]
+  have hsum_split : ∑ u : UnitQuot F f, ψ ((u.out.val : F) * α) =
+      (∑ x : 𝒪[F] ⧸ I, φ x) - ∑ x : M_f, φ x.val := by
+    have hcomp : ∑ u : UnitQuot F f, ψ ((u.out.val : F) * α) =
+        ∑ x : {x : 𝒪[F] ⧸ I // x ∉ M_f}, φ x.val := by
+      rw [← Equiv.sum_comp (Equiv.ofBijective toR htoR_bij) (fun x ↦ φ x.val)]
       refine Finset.sum_congr rfl fun u _ ↦ ?_
-      change ψ ((u.out.1 : F) * α) =
+      change ψ ((u.out.val : F) * α) =
         φ (Ideal.Quotient.mk I (TauCeti.unitFiltrationToIntegerUnits 0 u.out : 𝒪[F]))
       rw [hφ_mk, TauCeti.coe_unitFiltrationToIntegerUnits]
     rw [hcomp]; exact eq_sub_of_add_eq' (Fintype.sum_subtype_add_sum_subtype (· ∈ M_f) φ)
-  rw [show (∑ u : UnitQuot F f, ψ ((u.out.1 : F) * (1 - (w.1 : F)) * (ϖ : F) ^ e)) =
-      ∑ u : UnitQuot F f, ψ ((u.out.1 : F) * α) from
+  rw [show (∑ u : UnitQuot F f, ψ ((u.out.val : F) * (1 - (w.val : F)) * (ϖ : F) ^ e)) =
+      ∑ u : UnitQuot F f, ψ ((u.out.val : F) * α) from
       Finset.sum_congr rfl fun _ _ ↦ by rw [mul_assoc], hsum_split]
   have hsum_R : ∑ x : 𝒪[F] ⧸ I, φ x =
-      if w.1 ∈ unitFiltration F f then ((Nat.card 𝓀[F] : ℂ) ^ f) else 0 := by
+      if w.val ∈ unitFiltration F f then ((Nat.card 𝓀[F] : ℂ) ^ f) else 0 := by
     rw [sum_addChar_eq_ite φ]
-    have hiff : (∀ x : 𝒪[F] ⧸ I, φ x = 1) ↔ w.1 ∈ unitFiltration F f := ⟨fun hall ↦ by
+    have hiff : (∀ x : 𝒪[F] ⧸ I, φ x = 1) ↔ w.val ∈ unitFiltration F f := ⟨fun hall ↦ by
       have hα_ball := mem_valBall_addCharCond_of_forall_integer hψ fun x hx ↦ by
         simpa [mul_comm, hφ_mk] using hall (Ideal.Quotient.mk I ⟨x, hx⟩)
       have h1 := neg_mem_valBall (mul_mem_valBall hα_ball (uniformizer_zpow_mem_valBall hϖ (-e)))
-      rw [show -(α * (ϖ : F) ^ (-e)) = (w.1 : F) - 1 by
+      rw [show -(α * (ϖ : F) ^ (-e)) = (w.val : F) - 1 by
           simp only [α, mul_assoc, ← zpow_add₀ ϖ.ne_zero, add_neg_cancel, zpow_zero, mul_one]; ring,
         show addCharCond ψ + -e = (f : ℤ) by ring] at h1
-      exact mem_unitFiltration_of_sub_one_mem_valBall w.2 h1,
+      exact mem_unitFiltration_of_sub_one_mem_valBall w.property h1,
     fun hwf x ↦ by
       obtain ⟨z, rfl⟩ := Ideal.Quotient.mk_surjective x; rw [hφ_mk]
-      have hw_sub : (1 - (w.1 : F)) ∈ valBall F (f : ℤ) := by
+      have hw_sub : (1 - (w.val : F)) ∈ valBall F (f : ℤ) := by
         simpa [neg_sub] using neg_mem_valBall (sub_one_mem_valBall_of_mem_unitFiltration hf hwf)
-      have hprod := mul_mem_valBall (by rw [valBall_zero]; exact z.2)
+      have hprod := mul_mem_valBall (by rw [valBall_zero]; exact z.property)
         (mul_mem_valBall hw_sub (uniformizer_zpow_mem_valBall hϖ e))
       rw [show (0 : ℤ) + ((f : ℤ) + e) = addCharCond ψ by ring] at hprod
       exact (addCharCond_spec hψ).1 _ hprod⟩
     rw [if_congr hiff rfl rfl]; congr 1; rw [← Nat.card_eq_fintype_card, hcard_R, Nat.cast_pow]
   let φM : AddChar M_f ℂ :=
-    { toFun := fun x ↦ φ x.1, map_zero_eq_one' := φ.map_zero_eq_one,
-      map_add_eq_mul' := fun x y ↦ φ.map_add_eq_mul x.1 y.1 }
+    { toFun := fun x ↦ φ x.val, map_zero_eq_one' := φ.map_zero_eq_one,
+      map_add_eq_mul' := fun x y ↦ φ.map_add_eq_mul x.val y.val }
   have hcard_M : Nat.card M_f = Nat.card 𝓀[F] ^ (f - 1) := by
     have hrel := TauCeti.IsDiscreteValuationRing.relIndex_maximalIdeal_pow_add (S := 𝒪[F]) 1 (f - 1)
     rw [show 1 + (f - 1) = f by omega, pow_one] at hrel
@@ -382,11 +396,11 @@ private lemma sum_addChar_unitQuot_eq {ψ : AddChar F ℂ} (hψ : IsSmoothAddCha
       exact ⟨fun ⟨a, ha, h1, h2⟩ ↦ ⟨a, ha, h1, h2⟩, fun ⟨a, ha, h1, h2⟩ ↦ ⟨a, ha, h1, h2⟩⟩
     rw [heq_sub, ← Nat.card_congr (QuotientAddGroup.quotientKerEquivOfSurjective g
       (AddMonoidHom.rangeRestrict_surjective _)).toEquiv, hg_ker]; exact hrel
-  have hsum_M : ∑ x : M_f, φ x.1 =
-      if w.1 ∈ unitFiltration F (f - 1) then ((Nat.card 𝓀[F] : ℂ) ^ (f - 1)) else 0 := by
+  have hsum_M : ∑ x : M_f, φ x.val =
+      if w.val ∈ unitFiltration F (f - 1) then ((Nat.card 𝓀[F] : ℂ) ^ (f - 1)) else 0 := by
     change ∑ x : M_f, φM x = _; rw [sum_addChar_eq_ite φM]
     obtain ⟨π, hπ_irr, hπ_eq⟩ := (isUniformizer_iff_exists_irreducible (K := F) ϖ).mp hϖ
-    have hiff : (∀ x : M_f, φM x = 1) ↔ w.1 ∈ unitFiltration F (f - 1) := ⟨fun hall ↦ by
+    have hiff : (∀ x : M_f, φM x = 1) ↔ w.val ∈ unitFiltration F (f - 1) := ⟨fun hall ↦ by
       have hϖα : (ϖ : F) * α ∈ valBall F (addCharCond ψ) :=
         mem_valBall_addCharCond_of_forall_integer hψ fun x hx ↦ by
           have hπx : π * ⟨x, hx⟩ ∈ 𝓂[F] := by
@@ -397,21 +411,21 @@ private lemma sum_addChar_unitQuot_eq {ψ : AddChar F ℂ} (hψ : IsSmoothAddCha
           rw [Subring.coe_mul, hπ_eq] at h1
           rwa [show (ϖ : F) * x * α = (ϖ : F) * α * x by ring] at h1
       have h1 := neg_mem_valBall (mul_mem_valBall hϖα (uniformizer_zpow_mem_valBall hϖ (-(e + 1))))
-      have h2 : -((ϖ : F) * α * (ϖ : F) ^ (-(e + 1))) = (w.1 : F) - 1 := by
+      have h2 : -((ϖ : F) * α * (ϖ : F) ^ (-(e + 1))) = (w.val : F) - 1 := by
         simp only [α]
-        have hz : (ϖ : F) * ((1 - (w.1 : F)) * (ϖ : F) ^ e) * (ϖ : F) ^ (-(e + 1)) =
-            (1 - (w.1 : F)) * ((ϖ : F) ^ (1 : ℤ) * (ϖ : F) ^ e * (ϖ : F) ^ (-(e + 1))) := by
+        have hz : (ϖ : F) * ((1 - (w.val : F)) * (ϖ : F) ^ e) * (ϖ : F) ^ (-(e + 1)) =
+            (1 - (w.val : F)) * ((ϖ : F) ^ (1 : ℤ) * (ϖ : F) ^ e * (ϖ : F) ^ (-(e + 1))) := by
           rw [zpow_one]; ring
         rw [hz, ← zpow_add₀ ϖ.ne_zero, ← zpow_add₀ ϖ.ne_zero,
           show (1 : ℤ) + e + -(e + 1) = 0 by ring, zpow_zero, mul_one]; ring
       rw [h2, show addCharCond ψ + -(e + 1) = ((f - 1 : ℕ) : ℤ) by omega] at h1
-      exact mem_unitFiltration_of_sub_one_mem_valBall w.2 h1,
+      exact mem_unitFiltration_of_sub_one_mem_valBall w.property h1,
     fun hw_pred ⟨x, hx⟩ ↦ by
       obtain ⟨z, rfl⟩ := Ideal.Quotient.mk_surjective x
       have hz_ball : (z : F) ∈ valBall F 1 := by
         have h := valBall_natCast_eq_image_maximalIdeal_pow (F := F) 1
         rw [Nat.cast_one, pow_one] at h; rw [h]; exact ⟨z, (hmem_Mf z).mp hx, rfl⟩
-      have hw_sub : (1 - (w.1 : F)) ∈ valBall F ((f - 1 : ℕ) : ℤ) := by
+      have hw_sub : (1 - (w.val : F)) ∈ valBall F ((f - 1 : ℕ) : ℤ) := by
         by_cases hf1 : f = 1
         · subst hf1; simpa [valBall_zero] using hw_int
         · simpa [neg_sub] using neg_mem_valBall
@@ -432,10 +446,10 @@ theorem norm_tateGaussSumRaw {ψ : AddChar F ℂ} (hψ : IsSmoothAddChar ψ)
   set f := charConductor χ; set e : ℤ := addCharCond ψ - (f : ℤ)
   set q : ℂ := (Nat.card 𝓀[F] : ℂ)
   set S : ℂ := ∑ u : UnitQuot F f,
-    (χ (u.out.1 * ϖ ^ e) : ℂ)⁻¹ * ψ ((u.out.1 * ϖ ^ e : Fˣ) : F)
+    (χ (u.out.val * ϖ ^ e) : ℂ)⁻¹ * ψ ((u.out.val * ϖ ^ e : Fˣ) : F)
   have hS_star : S * starRingEnd ℂ S = q ^ f := by
     have hstar : starRingEnd ℂ S = ∑ v : UnitQuot F f,
-        (χ (v.out.1 * ϖ ^ e) : ℂ) * ψ (-((v.out.1 * ϖ ^ e : Fˣ) : F)) := by
+        (χ (v.out.val * ϖ ^ e) : ℂ) * ψ (-((v.out.val * ϖ ^ e : Fˣ) : F)) := by
       simp only [S, map_sum, map_mul, map_inv₀]
       refine Finset.sum_congr rfl fun v _ ↦ by
         rw [norm_one_conj_eq_inv (Circle.norm_coe _), inv_inv,
@@ -443,49 +457,51 @@ theorem norm_tateGaussSumRaw {ψ : AddChar F ℂ} (hψ : IsSmoothAddChar ψ)
     rw [hstar, Finset.sum_mul]; simp_rw [Finset.mul_sum]
     have hstep1 :
         ∑ u : UnitQuot F f, ∑ v : UnitQuot F f,
-          ((χ (u.out.1 * ϖ ^ e) : ℂ)⁻¹ * ψ ((u.out.1 * ϖ ^ e : Fˣ) : F)) *
-            ((χ (v.out.1 * ϖ ^ e) : ℂ) * ψ (-((v.out.1 * ϖ ^ e : Fˣ) : F))) =
+          ((χ (u.out.val * ϖ ^ e) : ℂ)⁻¹ * ψ ((u.out.val * ϖ ^ e : Fˣ) : F)) *
+            ((χ (v.out.val * ϖ ^ e) : ℂ) * ψ (-((v.out.val * ϖ ^ e : Fˣ) : F))) =
         ∑ u : UnitQuot F f, ∑ w : UnitQuot F f,
-          (χ w.out.1 : ℂ) * ψ ((u.out.1 : F) * (1 - (w.out.1 : F)) * (ϖ : F) ^ e) := by
+          (χ w.out.val : ℂ) * ψ ((u.out.val : F) * (1 - (w.out.val : F)) * (ϖ : F) ^ e) := by
       refine Finset.sum_congr rfl fun u _ ↦ ?_
       have hshift :
           (∑ w : UnitQuot F f,
-            ((χ (u.out.1 * ϖ ^ e) : ℂ)⁻¹ * ψ ((u.out.1 * ϖ ^ e : Fˣ) : F)) *
-              ((χ ((w * u).out.1 * ϖ ^ e) : ℂ) * ψ (-(((w * u).out.1 * ϖ ^ e : Fˣ) : F)))) =
+            ((χ (u.out.val * ϖ ^ e) : ℂ)⁻¹ * ψ ((u.out.val * ϖ ^ e : Fˣ) : F)) *
+              ((χ ((w * u).out.val * ϖ ^ e) : ℂ) * ψ (-(((w * u).out.val * ϖ ^ e : Fˣ) : F)))) =
           ∑ v : UnitQuot F f,
-            ((χ (u.out.1 * ϖ ^ e) : ℂ)⁻¹ * ψ ((u.out.1 * ϖ ^ e : Fˣ) : F)) *
-              ((χ (v.out.1 * ϖ ^ e) : ℂ) * ψ (-((v.out.1 * ϖ ^ e : Fˣ) : F))) :=
+            ((χ (u.out.val * ϖ ^ e) : ℂ)⁻¹ * ψ ((u.out.val * ϖ ^ e : Fˣ) : F)) *
+              ((χ (v.out.val * ϖ ^ e) : ℂ) * ψ (-((v.out.val * ϖ ^ e : Fˣ) : F))) :=
         Equiv.sum_comp (Equiv.mulRight u) (fun v : UnitQuot F f ↦
-          ((χ (u.out.1 * ϖ ^ e) : ℂ)⁻¹ * ψ ((u.out.1 * ϖ ^ e : Fˣ) : F)) *
-            ((χ (v.out.1 * ϖ ^ e) : ℂ) * ψ (-((v.out.1 * ϖ ^ e : Fˣ) : F))))
+          ((χ (u.out.val * ϖ ^ e) : ℂ)⁻¹ * ψ ((u.out.val * ϖ ^ e : Fˣ) : F)) *
+            ((χ (v.out.val * ϖ ^ e) : ℂ) * ψ (-((v.out.val * ϖ ^ e : Fˣ) : F))))
       rw [← hshift]; refine Finset.sum_congr rfl fun w _ ↦ ?_
       have hrel : (w * u).out⁻¹ * (w.out * u.out) ∈
           (unitFiltration F f).subgroupOf (unitFiltration F 0) :=
         QuotientGroup.eq.mp (by rw [QuotientGroup.out_eq', QuotientGroup.mk_mul,
           QuotientGroup.out_eq', QuotientGroup.out_eq'])
-      set δ : Fˣ := (w * u).out.1⁻¹ * (w.out.1 * u.out.1); have hδ : δ ∈ unitFiltration F f := hrel
-      have hwu : (w * u).out.1 = w.out.1 * u.out.1 * δ⁻¹ := by
+      set δ : Fˣ := (w * u).out.val⁻¹ *
+          (w.out.val * u.out.val); have hδ : δ ∈ unitFiltration F f := hrel
+      have hwu : (w * u).out.val = w.out.val * u.out.val * δ⁻¹ := by
         simp [δ, mul_assoc, mul_left_comm, mul_comm]
-      have hχ_eq : (χ (u.out.1 * ϖ ^ e) : ℂ)⁻¹ * (χ ((w * u).out.1 * ϖ ^ e) : ℂ) =
-          (χ w.out.1 : ℂ) := by
-        have hχm : χ ((w * u).out.1 * ϖ ^ e) = χ w.out.1 * χ (u.out.1 * ϖ ^ e) := by
-          rw [show (w * u).out.1 * ϖ ^ e = w.out.1 * (u.out.1 * ϖ ^ e) * δ⁻¹ by
+      have hχ_eq : (χ (u.out.val * ϖ ^ e) : ℂ)⁻¹ * (χ ((w * u).out.val * ϖ ^ e) : ℂ) =
+          (χ w.out.val : ℂ) := by
+        have hχm : χ ((w * u).out.val * ϖ ^ e) = χ w.out.val * χ (u.out.val * ϖ ^ e) := by
+          rw [show (w * u).out.val * ϖ ^ e = w.out.val * (u.out.val * ϖ ^ e) * δ⁻¹ by
             rw [hwu]; simp [mul_assoc, mul_comm, mul_left_comm],
             map_mul, map_mul, map_inv, charConductor_spec χ δ hδ, inv_one, mul_one]
-        rw [hχm, Circle.coe_mul, mul_comm (χ w.out.1 : ℂ),
+        rw [hχm, Circle.coe_mul, mul_comm (χ w.out.val : ℂ),
           inv_mul_cancel_left₀ (circle_coe_ne_zero _)]
-      have hψ_eq : ψ ((u.out.1 * ϖ ^ e : Fˣ) : F) * ψ (-(((w * u).out.1 * ϖ ^ e : Fˣ) : F)) =
-          ψ ((u.out.1 : F) * (1 - (w.out.1 : F)) * (ϖ : F) ^ e) := by
+      have hψ_eq : ψ ((u.out.val * ϖ ^ e : Fˣ) : F) * ψ (-(((w * u).out.val * ϖ ^ e : Fˣ) : F)) =
+          ψ ((u.out.val : F) * (1 - (w.out.val : F)) * (ϖ : F) ^ e) := by
         rw [← ψ.map_add_eq_mul,
-          show ((u.out.1 * ϖ ^ e : Fˣ) : F) + -(((w * u).out.1 * ϖ ^ e : Fˣ) : F) =
-            (u.out.1 : F) * (1 - (w.out.1 : F)) * (ϖ : F) ^ e +
-              (w.out.1 : F) * (u.out.1 : F) * (1 - ((δ⁻¹ : Fˣ) : F)) * (ϖ : F) ^ e by
+          show ((u.out.val * ϖ ^ e : Fˣ) : F) + -(((w * u).out.val * ϖ ^ e : Fˣ) : F) =
+            (u.out.val : F) * (1 - (w.out.val : F)) * (ϖ : F) ^ e +
+              (w.out.val : F) * (u.out.val : F) * (1 - ((δ⁻¹ : Fˣ) : F)) * (ϖ : F) ^ e by
             rw [hwu]; push_cast; ring, ψ.map_add_eq_mul]
         have hδ_ball : (1 - ((δ⁻¹ : Fˣ) : F)) ∈ valBall F (f : ℤ) := by
           simpa [neg_sub] using neg_mem_valBall
             (sub_one_mem_valBall_of_mem_unitFiltration hf ((unitFiltration F f).inv_mem hδ))
         have hprod := mul_mem_valBall (mul_mem_valBall (mul_mem_valBall
-          (unitFiltration_zero_mem_valBall w.out.2) (unitFiltration_zero_mem_valBall u.out.2))
+          (unitFiltration_zero_mem_valBall w.out.property)
+              (unitFiltration_zero_mem_valBall u.out.property))
           hδ_ball) (uniformizer_zpow_mem_valBall hϖ e)
         rw [show (0 : ℤ) + 0 + (f : ℤ) + e = addCharCond ψ by ring] at hprod
         rw [(addCharCond_spec hψ).1 _ hprod, mul_one]
@@ -493,68 +509,69 @@ theorem norm_tateGaussSumRaw {ψ : AddChar F ℂ} (hψ : IsSmoothAddChar ψ)
     rw [hstep1, Finset.sum_comm]
     have hinner : ∀ w : UnitQuot F f,
         ∑ u : UnitQuot F f,
-          (χ w.out.1 : ℂ) * ψ ((u.out.1 : F) * (1 - (w.out.1 : F)) * (ϖ : F) ^ e) =
-          (χ w.out.1 : ℂ) * (if w.out.1 ∈ unitFiltration F f then q ^ f else 0) -
-          (χ w.out.1 : ℂ) * (if w.out.1 ∈ unitFiltration F (f - 1) then q ^ (f - 1) else 0) :=
+          (χ w.out.val : ℂ) * ψ ((u.out.val : F) * (1 - (w.out.val : F)) * (ϖ : F) ^ e) =
+          (χ w.out.val : ℂ) * (if w.out.val ∈ unitFiltration F f then q ^ f else 0) -
+          (χ w.out.val : ℂ) * (if w.out.val ∈ unitFiltration F (f - 1) then q ^ (f - 1) else 0) :=
       fun w ↦ by rw [← Finset.mul_sum, sum_addChar_unitQuot_eq hψ hf hϖ, mul_sub]
     rw [Finset.sum_congr rfl fun w _ ↦ hinner w, Finset.sum_sub_distrib]
     have hsum1 : ∑ w : UnitQuot F f,
-        (χ w.out.1 : ℂ) * (if w.out.1 ∈ unitFiltration F f then q ^ f else 0) = q ^ f := by
+        (χ w.out.val : ℂ) * (if w.out.val ∈ unitFiltration F f then q ^ f else 0) = q ^ f := by
       have hterm : ∀ w : UnitQuot F f,
-          (χ w.out.1 : ℂ) * (if w.out.1 ∈ unitFiltration F f then q ^ f else 0) =
+          (χ w.out.val : ℂ) * (if w.out.val ∈ unitFiltration F f then q ^ f else 0) =
             if w = 1 then q ^ f else 0 := fun w ↦ by
-        have hiff : w.out.1 ∈ unitFiltration F f ↔ w = 1 := by
+        have hiff : w.out.val ∈ unitFiltration F f ↔ w = 1 := by
           have hq := QuotientGroup.eq_one_iff
             (N := (unitFiltration F f).subgroupOf (unitFiltration F 0)) w.out
           rw [QuotientGroup.out_eq'] at hq; exact hq.symm
         by_cases hw : w = 1
         · rw [ite_eq_left (hiff.mpr hw), ite_eq_left hw,
-            charConductor_spec χ w.out.1 (hiff.mpr hw), Circle.coe_one, one_mul]
+            charConductor_spec χ w.out.val (hiff.mpr hw), Circle.coe_one, one_mul]
         · rw [ite_eq_right (fun h ↦ hw (hiff.mp h)), ite_eq_right hw, mul_zero]
       rw [Finset.sum_congr rfl fun w _ ↦ hterm w]; simp
     have hsum2 : ∑ w : UnitQuot F f,
-        (χ w.out.1 : ℂ) * (if w.out.1 ∈ unitFiltration F (f - 1) then q ^ (f - 1) else 0) = 0 := by
+        (χ w.out.val : ℂ) * (if w.out.val ∈ unitFiltration F (f - 1) then q ^ (f - 1) else 0) =
+            0 := by
       set H : Subgroup (UnitQuot F f) :=
         ((unitFiltration F (f - 1)).subgroupOf (unitFiltration F 0)).map
           (QuotientGroup.mk' ((unitFiltration F f).subgroupOf (unitFiltration F 0)))
-      have hmem_H : ∀ w : UnitQuot F f, w ∈ H ↔ w.out.1 ∈ unitFiltration F (f - 1) := fun w ↦
+      have hmem_H : ∀ w : UnitQuot F f, w ∈ H ↔ w.out.val ∈ unitFiltration F (f - 1) := fun w ↦
         ⟨fun ⟨x, hx, hxq⟩ ↦ by
-          have hrel : x.1⁻¹ * w.out.1 ∈ unitFiltration F f := (Subgroup.mem_subgroupOf).mp
+          have hrel : x.val⁻¹ * w.out.val ∈ unitFiltration F f := (Subgroup.mem_subgroupOf).mp
             (QuotientGroup.eq.mp (by rw [QuotientGroup.out_eq']; exact hxq))
           simpa [mul_inv_cancel_left] using (unitFiltration F (f - 1)).mul_mem hx
             (unitFiltration_antitone (by omega : f - 1 ≤ f) hrel),
         fun hw ↦ ⟨w.out, hw, QuotientGroup.out_eq' w⟩⟩
       have hterm : ∑ w : UnitQuot F f,
-          (χ w.out.1 : ℂ) * (if w.out.1 ∈ unitFiltration F (f - 1) then q ^ (f - 1) else 0) =
-          q ^ (f - 1) * ∑ w : H, (χ w.1.out.1 : ℂ) := by
+          (χ w.out.val : ℂ) * (if w.out.val ∈ unitFiltration F (f - 1) then q ^ (f - 1) else 0) =
+          q ^ (f - 1) * ∑ w : H, (χ w.val.out.val : ℂ) := by
         rw [Finset.mul_sum]
-        have hfilt : ∑ w : H, q ^ (f - 1) * (χ w.1.out.1 : ℂ) =
-            ∑ w : UnitQuot F f, if w ∈ H then q ^ (f - 1) * (χ w.out.1 : ℂ) else 0 := by
+        have hfilt : ∑ w : H, q ^ (f - 1) * (χ w.val.out.val : ℂ) =
+            ∑ w : UnitQuot F f, if w ∈ H then q ^ (f - 1) * (χ w.out.val : ℂ) else 0 := by
           rw [← Fintype.sum_subtype_add_sum_subtype (· ∈ H)
-            (fun w : UnitQuot F f ↦ if w ∈ H then q ^ (f - 1) * (χ w.out.1 : ℂ) else 0),
+            (fun w : UnitQuot F f ↦ if w ∈ H then q ^ (f - 1) * (χ w.out.val : ℂ) else 0),
             Finset.sum_eq_zero (s := Finset.univ) (f := fun w : {x : UnitQuot F f // ¬ x ∈ H} ↦
-              if w.1 ∈ H then q ^ (f - 1) * (χ w.1.out.1 : ℂ) else 0)
-              (fun w _ ↦ ite_eq_right w.2), add_zero]
-          exact Finset.sum_congr rfl fun w _ ↦ (ite_eq_left w.2).symm
+              if w.val ∈ H then q ^ (f - 1) * (χ w.val.out.val : ℂ) else 0)
+              (fun w _ ↦ ite_eq_right w.property), add_zero]
+          exact Finset.sum_congr rfl fun w _ ↦ (ite_eq_left w.property).symm
         rw [hfilt]; refine Finset.sum_congr rfl fun w _ ↦ ?_
         by_cases hw : w ∈ H
         · rw [ite_eq_left ((hmem_H w).mp hw), ite_eq_left hw, mul_comm]
         · rw [ite_eq_right (fun h ↦ hw ((hmem_H w).mpr h)), ite_eq_right hw, mul_zero]
       rw [hterm]
       let φH : H →* ℂ :=
-        { toFun := fun w ↦ (χ w.1.out.1 : ℂ)
+        { toFun := fun w ↦ (χ w.val.out.val : ℂ)
           map_one' := by
-            have h1 : (1 : UnitQuot F f).out.1 ∈ unitFiltration F f :=
+            have h1 : (1 : UnitQuot F f).out.val ∈ unitFiltration F f :=
               (QuotientGroup.eq_one_iff (N := (unitFiltration F f).subgroupOf
                 (unitFiltration F 0)) (1 : UnitQuot F f).out).mp (QuotientGroup.out_eq' _)
-            change (χ (1 : UnitQuot F f).out.1 : ℂ) = 1
+            change (χ (1 : UnitQuot F f).out.val : ℂ) = 1
             rw [charConductor_spec χ _ h1, Circle.coe_one]
           map_mul' := fun w₁ w₂ ↦ by
-            have hrel : (w₁.1 * w₂.1).out⁻¹ * (w₁.1.out * w₂.1.out) ∈
+            have hrel : (w₁.val * w₂.val).out⁻¹ * (w₁.val.out * w₂.val.out) ∈
                 (unitFiltration F f).subgroupOf (unitFiltration F 0) :=
               QuotientGroup.eq.mp (by rw [QuotientGroup.out_eq', QuotientGroup.mk_mul,
                 QuotientGroup.out_eq', QuotientGroup.out_eq'])
-            have h1 : χ ((w₁.1 * w₂.1).out.1⁻¹ * (w₁.1.out.1 * w₂.1.out.1)) = 1 :=
+            have h1 : χ ((w₁.val * w₂.val).out.val⁻¹ * (w₁.val.out.val * w₂.val.out.val)) = 1 :=
               charConductor_spec χ _ hrel
             rw [map_mul, map_inv, inv_mul_eq_one] at h1
             exact congrArg (fun z : Circle ↦ (z : ℂ)) (h1.trans (map_mul χ _ _)) }
@@ -566,10 +583,10 @@ theorem norm_tateGaussSumRaw {ψ : AddChar F ℂ} (hψ : IsSmoothAddChar ψ)
         have hrel : q0.out⁻¹ * ⟨u, hu0⟩ ∈
             (unitFiltration F f).subgroupOf (unitFiltration F 0) :=
           QuotientGroup.eq.mp (QuotientGroup.out_eq' q0)
-        have h1 : χ (q0.out.1⁻¹ * u) = 1 := charConductor_spec χ _ hrel
+        have h1 : χ (q0.out.val⁻¹ * u) = 1 := charConductor_spec χ _ hrel
         rw [map_mul, map_inv, inv_mul_eq_one] at h1
-        change (χ q0.out.1 : ℂ) ≠ 1; rw [h1]; exact fun h ↦ hu_ne (Subtype.ext h)
-      rw [show (∑ w : H, (χ w.1.out.1 : ℂ)) = ∑ w : H, φH w from rfl,
+        change (χ q0.out.val : ℂ) ≠ 1; rw [h1]; exact fun h ↦ hu_ne (Subtype.ext h)
+      rw [show (∑ w : H, (χ w.val.out.val : ℂ)) = ∑ w : H, φH w from rfl,
         sum_mul_char_eq_zero_of_ne_one φH hφH_ne, mul_zero]
     rw [hsum1, hsum2, sub_zero]
   have hS_norm_sq : ‖S‖ ^ 2 = (Nat.card 𝓀[F] : ℝ) ^ f := by
@@ -963,18 +980,11 @@ theorem isSmoothAddChar_padicStdAddChar (p : ℕ) [Fact p.Prime] :
   · have heval := padicStdAddChar_div_prime p (Fact.out : p.Prime).one_lt
     simp only [Nat.cast_one] at heval; rw [heval]; exact exp_two_pi_I_div_prime_ne_one p
 
-/-- The uniformizer $p \in \mathbb{Q}_p^\times$. -/
-noncomputable def padicPrimeUnit (p : ℕ) [Fact p.Prime] : ℚ_[p]ˣ :=
-  Units.mk0 (p : ℚ_[p]) (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)
-
-private lemma isUniformizer_padicPrimeUnit (p : ℕ) [Fact p.Prime] :
-    IsUniformizer ℚ_[p] (padicPrimeUnit p) := TauCeti.Padic.isUniformizer_natCast_self p
-
 private noncomputable def padicUnitPart (p : ℕ) [Fact p.Prime] :
     ℚ_[p]ˣ →* unitFiltration ℚ_[p] 0 :=
   (MonoidHom.snd (Multiplicative ℤ) (unitFiltration ℚ_[p] 0)).comp
-    (TauCeti.unitsEquivIntProd ℚ_[p] (padicPrimeUnit p)
-      ((isUniformizer_def (K := ℚ_[p]) _).mp (isUniformizer_padicPrimeUnit p))).toMonoidHom
+    (TauCeti.unitsEquivIntProd ℚ_[p] (TauCeti.padicPrimeUnit p)
+      ((isUniformizer_def (K := ℚ_[p]) _).mp (TauCeti.isUniformizer_padicPrimeUnit p))).toMonoidHom
 
 private noncomputable def padicUnitToZModUnits (p : ℕ) [Fact p.Prime] :
     unitFiltration ℚ_[p] 0 →* (ZMod p)ˣ :=
@@ -983,7 +993,7 @@ private noncomputable def padicUnitToZModUnits (p : ℕ) [Fact p.Prime] :
       (TauCeti.unitFiltrationToIntegerUnits 0))
 
 private lemma padicUnitToZModUnits_coe_eq (p : ℕ) [Fact p.Prime] (u : unitFiltration ℚ_[p] 0)
-    (z : ℤ_[p]) (h : (u.1 : ℚ_[p]) = (z : ℚ_[p])) :
+    (z : ℤ_[p]) (h : (u.val : ℚ_[p]) = (z : ℚ_[p])) :
     (padicUnitToZModUnits p u : ZMod p) = PadicInt.toZMod z := by
   change PadicInt.toZMod (Padic.integerRingEquiv p
     (TauCeti.unitFiltrationToIntegerUnits 0 u : 𝒪[ℚ_[p]])) = PadicInt.toZMod z
@@ -991,7 +1001,7 @@ private lemma padicUnitToZModUnits_coe_eq (p : ℕ) [Fact p.Prime] (u : unitFilt
   rw [Padic.coe_integerRingEquiv_apply, TauCeti.coe_unitFiltrationToIntegerUnits, h]
 
 private lemma padicUnitToZModUnits_eq_one_of_mem_one (p : ℕ) [Fact p.Prime]
-    (w : unitFiltration ℚ_[p] 0) (hw : w.1 ∈ unitFiltration ℚ_[p] 1) :
+    (w : unitFiltration ℚ_[p] 0) (hw : w.val ∈ unitFiltration ℚ_[p] 1) :
     padicUnitToZModUnits p w = 1 := by
   ext; rw [Units.val_one]; change PadicInt.toZMod _ = 1
   have hw_sub := sub_one_mem_valBall_of_mem_unitFiltration le_rfl hw
@@ -999,7 +1009,7 @@ private lemma padicUnitToZModUnits_eq_one_of_mem_one (p : ℕ) [Fact p.Prime]
   have hw_norm : ‖z - 1‖ ≤ (p : ℝ) ^ (-(1 : ℤ)) := by
     rw [PadicInt.norm_def, PadicInt.coe_sub, PadicInt.coe_one,
       Padic.coe_integerRingEquiv_apply, TauCeti.coe_unitFiltrationToIntegerUnits]
-    by_cases h0 : (w.1 : ℚ_[p]) - 1 = 0
+    by_cases h0 : (w.val : ℚ_[p]) - 1 = 0
     · rw [h0, norm_zero]; positivity
     · rw [mem_valBall_iff_le_toAdd h0, Padic.toAdd_normalizedValuation_eq_valuation,
         Units.val_mk0] at hw_sub
@@ -1027,12 +1037,13 @@ noncomputable def padicQuadRamChar (p : ℕ) [Fact p.Prime] (_hp : p ≠ 2) :
   toMonoidHom := ((zmodQuadCharToCircle p).comp (padicUnitToZModUnits p)).comp (padicUnitPart p)
   continuous_toFun := by
     have hcont_snd : Continuous (padicUnitPart p) :=
-      continuous_snd.comp (TauCeti.unitsEquivIntProd ℚ_[p] (padicPrimeUnit p) _).continuous
+      continuous_snd.comp
+        (TauCeti.unitsEquivIntProd ℚ_[p] (TauCeti.padicPrimeUnit p) _).continuous
     have hcont_hom : Continuous ((zmodQuadCharToCircle p).comp (padicUnitToZModUnits p)) := by
       rw [continuous_iff_continuousAt]; intro u
       have hmem : (u • (Subtype.val ⁻¹' (unitFiltration ℚ_[p] 1 : Set ℚ_[p]ˣ) :
           Set (unitFiltration ℚ_[p] 0))) ∈ 𝓝 u :=
-        (((TauCeti.isOpen_unitFiltration 1).preimage continuous_subtype_val).smul u).mem_nhds
+        (((TauCeti.isOpen_unitFiltration 1).preimage continuous_subtypeVal).smul u).mem_nhds
           ⟨1, (unitFiltration ℚ_[p] 1).one_mem, mul_one u⟩
       refine Filter.Tendsto.congr'
         (f₁ := fun _ ↦ (zmodQuadCharToCircle p) (padicUnitToZModUnits p u)) ?_ tendsto_const_nhds
@@ -1048,7 +1059,7 @@ private theorem padicQuadRamChar_apply_of_mem_unitFiltration_zero (p : ℕ) [Fac
     (padicQuadRamChar p hp u : ℂ) =
       (quadraticChar (ZMod p) (padicUnitToZModUnits p ⟨u, hu⟩ : ZMod p) : ℂ) := by
   have hsnd : padicUnitPart p u = ⟨u, hu⟩ := Subtype.ext (by
-    change ((TauCeti.unitsEquivIntProd ℚ_[p] (padicPrimeUnit p) _ u).2 : ℚ_[p]ˣ) = u
+    change ((TauCeti.unitsEquivIntProd ℚ_[p] (TauCeti.padicPrimeUnit p) _ u).2 : ℚ_[p]ˣ) = u
     rw [TauCeti.coe_unitsEquivIntProd_apply_snd]
     simp [TauCeti.normalizedValuation_coe_unitFiltration_zero (K := ℚ_[p]) ⟨u, hu⟩])
   change ((zmodQuadCharToCircle p (padicUnitToZModUnits p (padicUnitPart p u)) : Circle) : ℂ) = _
@@ -1056,14 +1067,15 @@ private theorem padicQuadRamChar_apply_of_mem_unitFiltration_zero (p : ℕ) [Fac
 
 /-- `padicQuadRamChar p hp` is trivial at the uniformizer $p$. -/
 @[simp] theorem padicQuadRamChar_apply_prime (p : ℕ) [Fact p.Prime] (hp : p ≠ 2) :
-    padicQuadRamChar p hp (padicPrimeUnit p) = 1 := by
-  have hsnd : padicUnitPart p (padicPrimeUnit p) = 1 := Subtype.ext (by
-    change ((TauCeti.unitsEquivIntProd ℚ_[p] (padicPrimeUnit p) _ (padicPrimeUnit p)).2 :
-      ℚ_[p]ˣ) = 1
+    padicQuadRamChar p hp (TauCeti.padicPrimeUnit p) = 1 := by
+  have hsnd : padicUnitPart p (TauCeti.padicPrimeUnit p) = 1 := Subtype.ext (by
+    change ((TauCeti.unitsEquivIntProd ℚ_[p] (TauCeti.padicPrimeUnit p) _
+      (TauCeti.padicPrimeUnit p)).2 : ℚ_[p]ˣ) = 1
     rw [TauCeti.coe_unitsEquivIntProd_apply_snd,
-      (isUniformizer_def (K := ℚ_[p]) _).mp (isUniformizer_padicPrimeUnit p),
+      (isUniformizer_def (K := ℚ_[p]) _).mp (TauCeti.isUniformizer_padicPrimeUnit p),
       toAdd_ofAdd, zpow_neg_one, mul_inv_cancel])
-  change zmodQuadCharToCircle p (padicUnitToZModUnits p (padicUnitPart p (padicPrimeUnit p))) = 1
+  change zmodQuadCharToCircle p
+    (padicUnitToZModUnits p (padicUnitPart p (TauCeti.padicPrimeUnit p))) = 1
   rw [hsnd, map_one, map_one]
 
 /-- `padicQuadRamChar p hp` is quadratic: $\chi_p^2 = 1$. -/
@@ -1095,9 +1107,9 @@ theorem charConductor_padicQuadRamChar (p : ℕ) [Fact p.Prime] (hp : p ≠ 2) :
       rwa [Int.cast_natCast, ZMod.natCast_zmod_val] at h0)
     set u0 := TauCeti.unitFiltrationZeroEquivIntegerUnits.symm
       (Padic.isUnit_intCast_integerRing hk_ndvd).unit
-    refine ⟨u0.1, u0.2, fun h1 ↦ ?_⟩
+    refine ⟨u0.val, u0.property, fun h1 ↦ ?_⟩
     have hc := congrArg (fun z : Circle ↦ (z : ℂ)) h1
-    rw [padicQuadRamChar_apply_of_mem_unitFiltration_zero p hp u0.2, Circle.coe_one,
+    rw [padicQuadRamChar_apply_of_mem_unitFiltration_zero p hp u0.property, Circle.coe_one,
       padicUnitToZModUnits_coe_eq p u0 (k : ℤ_[p]) (by
         simp [u0, TauCeti.coe_unitFiltrationZeroEquivIntegerUnits_symm]),
       map_natCast, ZMod.natCast_zmod_val, ha] at hc; norm_num at hc
@@ -1148,9 +1160,10 @@ theorem tateEpsilonFactor_padic_five_half :
       (padicQuadRamChar_inv 5 (by decide)) padicQuadRamChar_five_neg_one with h1 | hm1
   · exact h1
   · exfalso
-    have heps : tateEpsilonFactor ψ χ (1 / 2) = tateGaussSumRaw ψ χ (padicPrimeUnit 5) := by
+    have heps : tateEpsilonFactor ψ χ (1 / 2) =
+        tateGaussSumRaw ψ χ (TauCeti.padicPrimeUnit 5) := by
       rw [tateEpsilonFactor_of_ramified ψ (by omega), sub_self, mul_zero, Complex.cpow_zero,
-        one_mul, tateGaussSum_eq_raw hψ (by omega) (isUniformizer_padicPrimeUnit 5)]
+        one_mul, tateGaussSum_eq_raw hψ (by omega) (TauCeti.isUniformizer_padicPrimeUnit 5)]
     let _ : Fintype (UnitQuot ℚ_[5] (charConductor χ)) := Fintype.ofFinite _
     rw [tateGaussSumRaw_eq_sum_lift] at heps
     have hcard_q : Fintype.card (UnitQuot ℚ_[5] (charConductor χ)) = 4 := by
@@ -1158,57 +1171,62 @@ theorem tateEpsilonFactor_padic_five_half :
       have hrel := TauCeti.relIndex_unitFiltration_one_zero (K := ℚ_[5])
       rw [Padic.natCard_residueField] at hrel; exact hrel
     let mkU : Fin 4 → unitFiltration ℚ_[5] 0 := fun i ↦
-      have hunit : IsUnit (((i.1 + 1 : ℕ) : ℤ) : 𝒪[ℚ_[5]]) :=
+      have hunit : IsUnit (((i.val + 1 : ℕ) : ℤ) : 𝒪[ℚ_[5]]) :=
         Padic.isUnit_intCast_integerRing (by omega)
-      ⟨Units.mk0 ((i.1 + 1 : ℕ) : ℚ_[5]) (Nat.cast_ne_zero.mpr (Nat.succ_ne_zero _)), by
+      ⟨Units.mk0 ((i.val + 1 : ℕ) : ℚ_[5]) (Nat.cast_ne_zero.mpr (Nat.succ_ne_zero _)), by
         rw [mem_unitFiltration_zero]
         exact (TauCeti.normalizedAbsoluteValue_eq_one_iff _).mp
           (by simpa using TauCeti.normalizedAbsoluteValue_coe_unit hunit.unit)⟩
     let eFin : Fin 4 → UnitQuot ℚ_[5] (charConductor χ) := fun i ↦ QuotientGroup.mk (mkU i)
     have hmkU_zmod : ∀ i : Fin 4, (padicUnitToZModUnits 5 (mkU i) : ZMod 5) =
-        ((i.1 + 1 : ℕ) : ZMod 5) := fun i ↦ by
-      rw [padicUnitToZModUnits_coe_eq 5 (mkU i) ((i.1 + 1 : ℕ) : ℤ_[5]) (by simp [mkU]),
+        ((i.val + 1 : ℕ) : ZMod 5) := fun i ↦ by
+      rw [padicUnitToZModUnits_coe_eq 5 (mkU i) ((i.val + 1 : ℕ) : ℤ_[5]) (by simp [mkU]),
         map_natCast]
     have heFin_inj : Function.Injective eFin := fun i j hij ↦ by
       have hrel := QuotientGroup.eq.mp hij; rw [hf] at hrel
       have h1 := padicUnitToZModUnits_eq_one_of_mem_one 5 ((mkU i)⁻¹ * mkU j) hrel
       rw [map_mul, map_inv, inv_mul_eq_one] at h1
-      have h2 : ((i.1 + 1 : ℕ) : ZMod 5) = ((j.1 + 1 : ℕ) : ZMod 5) := by
+      have h2 : ((i.val + 1 : ℕ) : ZMod 5) = ((j.val + 1 : ℕ) : ZMod 5) := by
         rw [← hmkU_zmod i, ← hmkU_zmod j, h1]
       revert h2; fin_cases i <;> fin_cases j <;> decide
     have heFin_bij := (Fintype.bijective_iff_injective_and_card eFin).mpr
       ⟨heFin_inj, by simp [hcard_q]⟩
     have hsum_eq :
         (∑ u : UnitQuot ℚ_[5] (charConductor χ),
-          (χ (u.out.1 * (padicPrimeUnit 5) ^ (addCharCond ψ - (charConductor χ : ℤ))) : ℂ)⁻¹ *
-            ψ ((u.out.1 * (padicPrimeUnit 5) ^ (addCharCond ψ - (charConductor χ : ℤ)) : ℚ_[5]ˣ) :
+          (χ (u.out.val *
+            (TauCeti.padicPrimeUnit 5) ^ (addCharCond ψ - (charConductor χ : ℤ))) : ℂ)⁻¹ *
+            ψ ((u.out.val *
+              (TauCeti.padicPrimeUnit 5) ^ (addCharCond ψ - (charConductor χ : ℤ)) : ℚ_[5]ˣ) :
               ℚ_[5])) =
-        ∑ i : Fin 4, (quadraticChar (ZMod 5) ((i.1 + 1 : ℕ) : ZMod 5) : ℂ) *
-          Complex.exp (2 * Real.pi * Complex.I * ((((i.1 + 1 : ℕ) : ℝ) / (5 : ℝ) : ℝ) : ℂ)) := by
+        ∑ i : Fin 4, (quadraticChar (ZMod 5) ((i.val + 1 : ℕ) : ZMod 5) : ℂ) *
+          Complex.exp (2 * Real.pi * Complex.I * ((((i.val + 1 : ℕ) : ℝ) / (5 : ℝ) : ℝ) : ℂ)) := by
       rw [← Equiv.sum_comp (Equiv.ofBijective eFin heFin_bij)]
       refine Finset.sum_congr rfl fun i _ ↦ ?_; dsimp only [Equiv.ofBijective_apply]
-      rw [tateGaussSum_summand_congr hψ (by omega) (isUniformizer_padicPrimeUnit 5)
+      rw [tateGaussSum_summand_congr hψ (by omega) (TauCeti.isUniformizer_padicPrimeUnit 5)
         (QuotientGroup.out_eq' (eFin i)),
         show addCharCond ψ - (charConductor χ : ℤ) = -1 by omega, zpow_neg_one, map_mul, map_inv,
         padicQuadRamChar_apply_prime 5 (by decide), inv_one, mul_one]
-      have hχinv : (χ (mkU i).1 : ℂ)⁻¹ = (quadraticChar (ZMod 5) ((i.1 + 1 : ℕ) : ZMod 5) : ℂ) := by
-        have hχi := padicQuadRamChar_nat 5 (by decide) (k := i.1 + 1) (Nat.succ_pos _) (by omega)
-        have hmk : (mkU i).1 =
-            Units.mk0 ((i.1 + 1 : ℕ) : ℚ_[5]) (Nat.cast_ne_zero.mpr (Nat.succ_ne_zero i.1)) := rfl
+      have hχinv : (χ (mkU i).val : ℂ)⁻¹ =
+          (quadraticChar (ZMod 5) ((i.val + 1 : ℕ) : ZMod 5) : ℂ) := by
+        have hχi := padicQuadRamChar_nat 5 (by decide) (k := i.val + 1) (Nat.succ_pos _) (by omega)
+        have hmk : (mkU i).val =
+            Units.mk0 ((i.val +
+                1 : ℕ) : ℚ_[5]) (Nat.cast_ne_zero.mpr (Nat.succ_ne_zero i.val)) := rfl
         rw [hmk, hχi]
         exact inv_eq_of_mul_eq_one_left (by
-          have hsqc : (quadraticChar (ZMod 5) ((i.1 + 1 : ℕ) : ZMod 5) : ℂ) ^ 2 = 1 := by
-            exact_mod_cast quadraticChar_sq_one (F := ZMod 5) (a := ((i.1 + 1 : ℕ) : ZMod 5))
+          have hsqc : (quadraticChar (ZMod 5) ((i.val + 1 : ℕ) : ZMod 5) : ℂ) ^ 2 = 1 := by
+            exact_mod_cast quadraticChar_sq_one (F := ZMod 5) (a := ((i.val + 1 : ℕ) : ZMod 5))
               (by fin_cases i <;> decide)
           simpa [sq] using hsqc)
       rw [hχinv]; congr 1
-      rw [show (((mkU i).1 * (padicPrimeUnit 5)⁻¹ : ℚ_[5]ˣ) : ℚ_[5]) =
-        ((i.1 + 1 : ℕ) : ℚ_[5]) / (5 : ℚ_[5]) by simp [mkU, padicPrimeUnit, div_eq_mul_inv]]
+      rw [show (((mkU i).val * (TauCeti.padicPrimeUnit 5)⁻¹ : ℚ_[5]ˣ) : ℚ_[5]) =
+        ((i.val + 1 : ℕ) : ℚ_[5]) / (5 : ℚ_[5]) by
+          simp [mkU, TauCeti.coe_padicPrimeUnit, div_eq_mul_inv]]
       exact padicStdAddChar_div_prime 5 (by omega)
     rw [hsum_eq, Padic.natCard_residueField, hf] at heps
-    have hre_sum : (∑ i : Fin 4, (quadraticChar (ZMod 5) ((i.1 + 1 : ℕ) : ZMod 5) : ℂ) *
+    have hre_sum : (∑ i : Fin 4, (quadraticChar (ZMod 5) ((i.val + 1 : ℕ) : ZMod 5) : ℂ) *
         Complex.exp (2 * Real.pi * Complex.I *
-          ((((i.1 + 1 : ℕ) : ℝ) / (5 : ℝ) : ℝ) : ℂ))).re > 0 := by
+          ((((i.val + 1 : ℕ) : ℝ) / (5 : ℝ) : ℝ) : ℂ))).re > 0 := by
       rw [Fin.sum_univ_four]
       have hq1 : quadraticChar (ZMod 5) (1 : ZMod 5) = 1 := map_one _
       have hq2 : quadraticChar (ZMod 5) (2 : ZMod 5) = -1 := quadraticChar_zmod5_two

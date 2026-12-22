@@ -29,6 +29,11 @@ and arbitrary real normed `E₂`.
 * `BrouwerDegree.brouwerDegree_prod_id_eq_zero_of_notMem_closure`: vanishing when `0 ∉ closure U₂`.
 * `BrouwerDegree.leraySchauder_compact_homotopy_prod`: Leray--Schauder compact-homotopy
   continuation on bounded open product domains `U₁ × U₂ ⊆ E₁ × E₂`.
+
+## References
+
+* ALzaki Fadlallah, *Linear elliptic system with nonlinear boundary conditions without
+  Landesman-Lazer conditions*, arXiv:1411.3184 (2014) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -53,11 +58,11 @@ theorem exists_contDiff_norm_sub_lt_of_continuousOn
   by_cases hKne : K.Nonempty
   · have hcov : ∀ x ∈ K, ∃ r > 0, ∀ y ∈ K, dist y x < r → ‖f y - f x‖ < ε := fun x hx ↦ by
       simpa only [dist_eq_norm] using Metric.continuousOn_iff.mp hf x hx ε hε
-    choose r hrpos hrbound using fun x : K ↦ hcov x.1 x.2
+    choose r hrpos hrbound using fun x : K ↦ hcov x.val x.property
     obtain ⟨s, hs⟩ := hK.elim_finite_subcover
-      (fun x : K ↦ ball x.1 (r x)) (fun _ ↦ isOpen_ball) fun x hx ↦
+      (fun x : K ↦ ball x.val (r x)) (fun _ ↦ isOpen_ball) fun x hx ↦
         mem_iUnion.mpr ⟨⟨x, hx⟩, mem_ball_self (hrpos ⟨x, hx⟩)⟩
-    have hpsi (i : K) : ∃ ψ : E → ℝ, ψ.support = ball i.1 (r i) ∧
+    have hpsi (i : K) : ∃ ψ : E → ℝ, ψ.support = ball i.val (r i) ∧
         ContDiff ℝ ∞ ψ ∧ Set.range ψ ⊆ Set.Icc 0 1 :=
       isOpen_ball.exists_contDiff_support_eq
     choose ψ hψsupp hψdiff hψrng using hpsi
@@ -80,7 +85,7 @@ theorem exists_contDiff_norm_sub_lt_of_continuousOn
         exact add_pos_of_pos_of_nonneg h0_pos (Finset.sum_nonneg fun j _ ↦ hψ_nn j x)
     have hD_diff : ContDiff ℝ ∞ D :=
       hψ₀diff.add (ContDiff.sum fun i _ ↦ hψdiff i)
-    let g : E → F := fun x ↦ (D x)⁻¹ • ∑ i ∈ s, ψ i x • f i.1
+    let g : E → F := fun x ↦ (D x)⁻¹ • ∑ i ∈ s, ψ i x • f i.val
     refine ⟨g, (hD_diff.inv fun x ↦ (hD_pos x).ne').smul
       (ContDiff.sum fun i _ ↦ (hψdiff i).smul contDiff_const), fun x hxK ↦ ?_⟩
     have hψ₀_zero : ψ₀ x = 0 := by
@@ -90,16 +95,16 @@ theorem exists_contDiff_norm_sub_lt_of_continuousOn
     have hD_pos_x : 0 < D x := hD_pos x
     have hsum_weights : (∑ i ∈ s, (D x)⁻¹ * ψ i x) = 1 := by
       rw [← Finset.mul_sum, ← hD_eq, inv_mul_cancel₀ hD_pos_x.ne']
-    have hdiff_eq : g x - f x = ∑ i ∈ s, ((D x)⁻¹ * ψ i x) • (f i.1 - f x) := by
+    have hdiff_eq : g x - f x = ∑ i ∈ s, ((D x)⁻¹ * ψ i x) • (f i.val - f x) := by
       simp only [g, smul_sub, Finset.sum_sub_distrib, ← Finset.sum_smul, hsum_weights, one_smul,
         Finset.smul_sum, smul_smul]
     have hterm_le (i : K) :
-        ‖((D x)⁻¹ * ψ i x) • (f i.1 - f x)‖ ≤ ((D x)⁻¹ * ψ i x) * ε := by
+        ‖((D x)⁻¹ * ψ i x) • (f i.val - f x)‖ ≤ ((D x)⁻¹ * ψ i x) * ε := by
       rw [norm_smul, Real.norm_of_nonneg (mul_nonneg (inv_nonneg.mpr hD_pos_x.le) (hψ_nn i x))]
       by_cases hzi : ψ i x = 0
       · simp [hzi]
-      · have hxball : x ∈ ball i.1 (r i) := hψsupp i ▸ Function.mem_support.mpr hzi
-        have hfx : ‖f x - f i.1‖ < ε := hrbound i x hxK (mem_ball.mp hxball)
+      · have hxball : x ∈ ball i.val (r i) := hψsupp i ▸ Function.mem_support.mpr hzi
+        have hfx : ‖f x - f i.val‖ < ε := hrbound i x hxK (mem_ball.mp hxball)
         rw [norm_sub_rev] at hfx
         exact mul_le_mul_of_nonneg_left hfx.le
           (mul_nonneg (inv_nonneg.mpr hD_pos_x.le) (hψ_nn i x))
@@ -108,14 +113,14 @@ theorem exists_contDiff_norm_sub_lt_of_continuousOn
       lt_of_le_of_ne (hψ_nn i₀ x)
         (Ne.symm (Function.mem_support.mp (hψsupp i₀ ▸ hxi₀)))
     have hterm_lt :
-        ‖((D x)⁻¹ * ψ i₀ x) • (f i₀.1 - f x)‖ < ((D x)⁻¹ * ψ i₀ x) * ε := by
+        ‖((D x)⁻¹ * ψ i₀ x) • (f i₀.val - f x)‖ < ((D x)⁻¹ * ψ i₀ x) * ε := by
       rw [norm_smul, Real.norm_of_nonneg (mul_nonneg (inv_nonneg.mpr hD_pos_x.le) (hψ_nn i₀ x))]
-      have hfx : ‖f x - f i₀.1‖ < ε := hrbound i₀ x hxK (mem_ball.mp hxi₀)
+      have hfx : ‖f x - f i₀.val‖ < ε := hrbound i₀ x hxK (mem_ball.mp hxi₀)
       rw [norm_sub_rev] at hfx
       exact mul_lt_mul_of_pos_left hfx (mul_pos (inv_pos.mpr hD_pos_x) hi₀_pos)
     calc ‖g x - f x‖
-        = ‖∑ i ∈ s, ((D x)⁻¹ * ψ i x) • (f i.1 - f x)‖ := by rw [hdiff_eq]
-      _ ≤ ∑ i ∈ s, ‖((D x)⁻¹ * ψ i x) • (f i.1 - f x)‖ := norm_sum_le _ _
+        = ‖∑ i ∈ s, ((D x)⁻¹ * ψ i x) • (f i.val - f x)‖ := by rw [hdiff_eq]
+      _ ≤ ∑ i ∈ s, ‖((D x)⁻¹ * ψ i x) • (f i.val - f x)‖ := norm_sum_le _ _
       _ < ∑ i ∈ s, ((D x)⁻¹ * ψ i x) * ε :=
           Finset.sum_lt_sum (fun i _ ↦ hterm_le i) ⟨i₀, hi₀s, hterm_lt⟩
       _ = ε := by rw [← Finset.sum_mul, hsum_weights, one_mul]
@@ -476,13 +481,13 @@ theorem leraySchauder_compact_homotopy_prod
   let K₂ : Set E₂ := insert 0 (Prod.snd '' K)
   have hK₂ : IsCompact K₂ := (hK.image continuous_snd).insert 0
   obtain ⟨s, hs⟩ := hK₂.elim_finite_subcover
-    (fun c : K₂ ↦ ball c.1 ε) (fun _ ↦ isOpen_ball)
+    (fun c : K₂ ↦ ball c.val ε) (fun _ ↦ isOpen_ball)
     fun y hy ↦ mem_iUnion.mpr ⟨⟨y, hy⟩, mem_ball_self hε_pos⟩
   let V₂ : Submodule ℝ E₂ := Submodule.span ℝ (Subtype.val '' (s : Set K₂))
   have : FiniteDimensional ℝ V₂ :=
     FiniteDimensional.span_of_finite ℝ (s.finite_toSet.image Subtype.val)
-  let cv (c : s) : V₂ := ⟨c.1.1, Submodule.subset_span ⟨c.1, c.2, rfl⟩⟩
-  let w (c : s) (z : E₂) : ℝ := max (0 : ℝ) (ε - ‖z - c.1.1‖)
+  let cv (c : s) : V₂ := ⟨c.val.val, Submodule.subset_span ⟨c.val, c.property, rfl⟩⟩
+  let w (c : s) (z : E₂) : ℝ := max (0 : ℝ) (ε - ‖z - c.val.val‖)
   let D (z : E₂) : ℝ := ∑ c ∈ s.attach, w c z
   have hD_pos {z : E₂} (hz : z ∈ K₂) : 0 < D z := by
     obtain ⟨c₀, hc₀s, hzc₀⟩ := mem_iUnion₂.mp (hs hz)
@@ -508,21 +513,21 @@ theorem leraySchauder_compact_homotopy_prod
     have hsum_w : (∑ c ∈ s.attach, (D z)⁻¹ * w c z) = 1 := by
       rw [← Finset.mul_sum]
       exact inv_mul_cancel₀ hD_px.ne'
-    have hcoe : (SV z : E₂) = (D z)⁻¹ • ∑ c ∈ s.attach, w c z • c.1.1 := by
+    have hcoe : (SV z : E₂) = (D z)⁻¹ • ∑ c ∈ s.attach, w c z • c.val.val := by
       simp [SV, cv]
-    have hdiff : (SV z : E₂) - z = ∑ c ∈ s.attach, ((D z)⁻¹ * w c z) • (c.1.1 - z) := by
+    have hdiff : (SV z : E₂) - z = ∑ c ∈ s.attach, ((D z)⁻¹ * w c z) • (c.val.val - z) := by
       rw [hcoe]
       simp only [smul_sub, Finset.sum_sub_distrib, ← Finset.sum_smul, hsum_w, one_smul,
         Finset.smul_sum, smul_smul]
-    have hterm_le (c : s) : ‖((D z)⁻¹ * w c z) • (c.1.1 - z)‖ ≤ ((D z)⁻¹ * w c z) * ε := by
+    have hterm_le (c : s) : ‖((D z)⁻¹ * w c z) • (c.val.val - z)‖ ≤ ((D z)⁻¹ * w c z) * ε := by
       rw [norm_smul, Real.norm_of_nonneg (mul_nonneg (inv_nonneg.mpr hD_px.le) (le_max_left _ _))]
       by_cases hw0 : w c z = 0
       · dsimp only [w] at hw0 ⊢
         simp [hw0]
-      · have hwgt : 0 < ε - ‖z - c.1.1‖ := by
+      · have hwgt : 0 < ε - ‖z - c.val.val‖ := by
           by_contra hle
           exact hw0 (max_eq_left (not_lt.mp hle))
-        have hlt : ‖c.1.1 - z‖ < ε := by rw [norm_sub_rev]; linarith
+        have hlt : ‖c.val.val - z‖ < ε := by rw [norm_sub_rev]; linarith
         exact mul_le_mul_of_nonneg_left hlt.le
           (mul_nonneg (inv_nonneg.mpr hD_px.le) (le_max_left _ _))
     obtain ⟨c₀, hc₀s, hzc₀⟩ := mem_iUnion₂.mp (hs hz)
@@ -530,20 +535,20 @@ theorem leraySchauder_compact_homotopy_prod
     have hw0_pos : 0 < w c₀' z := by
       rw [mem_ball, dist_eq_norm] at hzc₀
       exact lt_max_iff.mpr (Or.inr (sub_pos.mpr hzc₀))
-    have hterm_lt : ‖((D z)⁻¹ * w c₀' z) • (c₀'.1.1 - z)‖ < ((D z)⁻¹ * w c₀' z) * ε := by
+    have hterm_lt : ‖((D z)⁻¹ * w c₀' z) • (c₀'.val.val - z)‖ < ((D z)⁻¹ * w c₀' z) * ε := by
       rw [norm_smul, Real.norm_of_nonneg (mul_nonneg (inv_nonneg.mpr hD_px.le) (le_max_left _ _))]
       rw [mem_ball, dist_eq_norm] at hzc₀
-      rw [norm_sub_rev c₀'.1.1 z]
-      change (D z)⁻¹ * w c₀' z * ‖z - c₀'.1.1‖ < (D z)⁻¹ * w c₀' z * ε
+      rw [norm_sub_rev c₀'.val.val z]
+      change (D z)⁻¹ * w c₀' z * ‖z - c₀'.val.val‖ < (D z)⁻¹ * w c₀' z * ε
       exact mul_lt_mul_of_pos_left hzc₀ (mul_pos (inv_pos.mpr hD_px) hw0_pos)
     calc ‖(SV z : E₂) - z‖
-        = ‖∑ c ∈ s.attach, ((D z)⁻¹ * w c z) • (c.1.1 - z)‖ := by rw [hdiff]
-      _ ≤ ∑ c ∈ s.attach, ‖((D z)⁻¹ * w c z) • (c.1.1 - z)‖ := norm_sum_le _ _
+        = ‖∑ c ∈ s.attach, ((D z)⁻¹ * w c z) • (c.val.val - z)‖ := by rw [hdiff]
+      _ ≤ ∑ c ∈ s.attach, ‖((D z)⁻¹ * w c z) • (c.val.val - z)‖ := norm_sum_le _ _
       _ < ∑ c ∈ s.attach, ((D z)⁻¹ * w c z) * ε :=
           Finset.sum_lt_sum (fun c _ ↦ hterm_le c) ⟨c₀', Finset.mem_attach _ _, hterm_lt⟩
       _ = ε := by rw [← Finset.sum_mul, hsum_w, one_mul]
   let U₂V : Set V₂ := Subtype.val ⁻¹' U₂
-  have hU₂V_open : IsOpen U₂V := hU₂.preimage continuous_subtype_val
+  have hU₂V_open : IsOpen U₂V := hU₂.preimage continuous_subtypeVal
   have hU₂V_bdd : Bornology.IsBounded U₂V := by
     obtain ⟨R₂, hR₂⟩ := hb₂.subset_ball 0
     refine isBounded_iff_subset_ball (0 : V₂) |>.mpr ⟨R₂, fun v hv ↦ ?_⟩
@@ -554,15 +559,15 @@ theorem leraySchauder_compact_homotopy_prod
   have hΩ_bdd : Bornology.IsBounded Ω := hb₁.prod hU₂V_bdd
   have hproj_cl {p : E₁ × V₂} (hp : p ∈ closure Ω) : (p.1, (p.2 : E₂)) ∈ closure U := by
     rw [closure_prod_eq] at hp ⊢
-    exact ⟨hp.1, continuous_subtype_val.closure_preimage_subset U₂ hp.2⟩
+    exact ⟨hp.1, continuous_subtypeVal.closure_preimage_subset U₂ hp.2⟩
   have hproj_fr {p : E₁ × V₂} (hp : p ∈ frontier Ω) : (p.1, (p.2 : E₂)) ∈ frontier U := by
     rw [frontier_prod_eq]
     rcases frontier_prod_subset U₁ U₂V hp with ⟨hxF, hvC⟩ | ⟨hxC, hvF⟩
-    · exact Or.inr ⟨hxF, continuous_subtype_val.closure_preimage_subset U₂ hvC⟩
+    · exact Or.inr ⟨hxF, continuous_subtypeVal.closure_preimage_subset U₂ hvC⟩
     · refine Or.inl ⟨hxC, ?_⟩
       rw [hU₂V_open.frontier_eq] at hvF
       rw [hU₂.frontier_eq]
-      exact ⟨continuous_subtype_val.closure_preimage_subset U₂ hvF.1, hvF.2⟩
+      exact ⟨continuous_subtypeVal.closure_preimage_subset U₂ hvF.1, hvF.2⟩
   let HV (tp : ℝ × (E₁ × V₂)) : E₁ × V₂ :=
     ((H (tp.1, (tp.2.1, (tp.2.2 : E₂)))).1, SV (H (tp.1, (tp.2.1, (tp.2.2 : E₂)))).2)
   let FV (tp : ℝ × (E₁ × V₂)) : E₁ × V₂ := tp.2 - HV tp
@@ -574,7 +579,7 @@ theorem leraySchauder_compact_homotopy_prod
         (Icc (0 : ℝ) 1 ×ˢ closure Ω) :=
       hH.comp (continuousOn_fst.prodMk
         ((continuousOn_fst.comp continuousOn_snd mapsTo_snd_prod).prodMk
-          (continuous_subtype_val.continuousOn.comp
+          (continuous_subtypeVal.continuousOn.comp
             (continuousOn_snd.comp continuousOn_snd mapsTo_snd_prod) (mapsTo_univ _ _))))
         hmap
     have hK₂_map : MapsTo (fun tp : ℝ × (E₁ × V₂) ↦ (H (tp.1, (tp.2.1, (tp.2.2 : E₂)))).2)
@@ -660,7 +665,7 @@ theorem leraySchauder_compact_homotopy_prod
     · rw [hU₂V_open.frontier_eq] at hvF
       have hv_fr : (p.2 : E₂) ∈ frontier U₂ := by
         rw [hU₂.frontier_eq]
-        exact ⟨continuous_subtype_val.closure_preimage_subset U₂ hvF.1, hvF.2⟩
+        exact ⟨continuous_subtypeVal.closure_preimage_subset U₂ hvF.1, hvF.2⟩
       have hge := hr₂_fr (p.2 : E₂) hv_fr
       have hpeq : p.2 = (1 - t) • c₀ := sub_eq_zero.mp hsnd
       have hle : ‖(p.2 : E₂)‖ < r₂ := by

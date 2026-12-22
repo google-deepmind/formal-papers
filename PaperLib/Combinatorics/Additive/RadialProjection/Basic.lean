@@ -83,6 +83,11 @@ and discrepancy inequalities over division rings and finite fields:
   `PaperLib.AffineSubspace.abs_incidences_sub_le`,
   `PaperLib.AffineSubspace.abs_sum_ncard_inter_sub_le`: Steiner $2$-design moment identities,
   variance bounds, and Vinh point--line discrepancy bounds.
+
+## References
+
+* Paige Bright, Ben Lund, Thang Pham, *On a radial projection conjecture and pinned directions
+  in finite spaces*, arXiv:2311.05127 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -362,7 +367,7 @@ the sum of `(E ∩ (ℓ.1 : Set V)).ncard` over `ℓ : radialProj F y E` (both w
 $y \notin E$). -/
 theorem le_sum_ncard_inter_radialProj {y : V} {E : Set V} [Fintype (radialProj F y E)]
     (hE : 2 ≤ E.ncard) :
-    E.ncard ≤ ∑ ℓ : radialProj F y E, (E ∩ (ℓ.1 : Set V)).ncard := by
+    E.ncard ≤ ∑ ℓ : radialProj F y E, (E ∩ (ℓ.val : Set V)).ncard := by
   let L : Finset (AffineSubspace F V) :=
     (Finset.univ : Finset (radialProj F y E)).map ⟨Subtype.val, Subtype.val_injective⟩
   have hL : radialProj F y E ⊆ (L : Set (AffineSubspace F V)) := by
@@ -463,12 +468,12 @@ theorem ncard_isAffineLine_through (x : V) :
       qBinom (Fintype.card F) (Module.finrank F V) 1 := by
   let e : {ℓ : AffineSubspace F V // IsAffineLine F ℓ ∧ x ∈ ℓ} ≃
       {W : Submodule F V // Module.finrank F W = 1} :=
-    { toFun := fun ℓ ↦ ⟨ℓ.1.direction, ℓ.2.1.2⟩
+    { toFun := fun ℓ ↦ ⟨ℓ.val.direction, ℓ.property.1.2⟩
       invFun := fun W ↦
-        ⟨mk' x W.1, ⟨⟨x, self_mem_mk' x W.1⟩, by rw [direction_mk']; exact W.2⟩,
-          self_mem_mk' x W.1⟩
-      left_inv := fun ℓ ↦ Subtype.ext (mk'_eq ℓ.2.2)
-      right_inv := fun W ↦ Subtype.ext (direction_mk' x W.1) }
+        ⟨mk' x W.val, ⟨⟨x, self_mem_mk' x W.val⟩, by rw [direction_mk']; exact W.property⟩,
+          self_mem_mk' x W.val⟩
+      left_inv := fun ℓ ↦ Subtype.ext (mk'_eq ℓ.property.2)
+      right_inv := fun W ↦ Subtype.ext (direction_mk' x W.val) }
   rw [Set.ncard_ofPred, Nat.card_congr e, Submodule.natCard_finrank_eq 1, Nat.card_eq_fintype_card]
 
 variable (F V) in
@@ -529,7 +534,7 @@ finite-dimensional vector space $V$ over a finite field $F$ ($|F| = q$), summing
 $|A \cap \ell|$ over all affine lines $\ell$ of $V$ yields $|A| \binom{\dim_F V}{1}_q$. -/
 theorem sum_ncard_inter_isAffineLine [Fintype {ℓ : AffineSubspace F V // IsAffineLine F ℓ}]
     (A : Set V) :
-    (∑ ℓ : {ℓ : AffineSubspace F V // IsAffineLine F ℓ}, (A ∩ (ℓ.1 : Set V)).ncard) =
+    (∑ ℓ : {ℓ : AffineSubspace F V // IsAffineLine F ℓ}, (A ∩ (ℓ.val : Set V)).ncard) =
       A.ncard * qBinom (Fintype.card F) (Module.finrank F V) 1 := by
   have : Finite V := Module.finite_of_finite F
   cases nonempty_fintype V
@@ -537,7 +542,7 @@ theorem sum_ncard_inter_isAffineLine [Fintype {ℓ : AffineSubspace F V // IsAff
   let S := A.toFinset
   have hA : A.ncard = S.card := Set.ncard_eq_toFinset_card' A
   have hinter : ∀ ℓ : {ℓ : AffineSubspace F V // IsAffineLine F ℓ},
-      (A ∩ (ℓ.1 : Set V)).ncard = ∑ a ∈ S, (if a ∈ ℓ.1 then (1 : ℕ) else 0) := by
+      (A ∩ (ℓ.val : Set V)).ncard = ∑ a ∈ S, (if a ∈ ℓ.val then (1 : ℕ) else 0) := by
     intro ℓ
     rw [← Finset.card_filter, Set.ncard_eq_toFinset_card']
     congr 1
@@ -547,16 +552,16 @@ theorem sum_ncard_inter_isAffineLine [Fintype {ℓ : AffineSubspace F V // IsAff
   rw [Finset.sum_comm]
   have hinner : ∀ a ∈ S,
       (∑ ℓ : {ℓ : AffineSubspace F V // IsAffineLine F ℓ},
-        (if a ∈ ℓ.1 then (1 : ℕ) else 0)) =
+        (if a ∈ ℓ.val then (1 : ℕ) else 0)) =
         qBinom (Fintype.card F) (Module.finrank F V) 1 := by
     intro a _
     rw [← Finset.card_filter, ← Fintype.card_subtype, ← Nat.card_eq_fintype_card]
     have heq :
-        Nat.card {ℓ : {ℓ : AffineSubspace F V // IsAffineLine F ℓ} // a ∈ ℓ.1} =
+        Nat.card {ℓ : {ℓ : AffineSubspace F V // IsAffineLine F ℓ} // a ∈ ℓ.val} =
           Nat.card {ℓ : AffineSubspace F V // IsAffineLine F ℓ ∧ a ∈ ℓ} :=
       Nat.card_congr
-        { toFun := fun ℓ ↦ ⟨ℓ.1.1, ℓ.1.2, ℓ.2⟩
-          invFun := fun ℓ ↦ ⟨⟨ℓ.1, ℓ.2.1⟩, ℓ.2.2⟩
+        { toFun := fun ℓ ↦ ⟨ℓ.val.val, ℓ.val.property, ℓ.property⟩
+          invFun := fun ℓ ↦ ⟨⟨ℓ.val, ℓ.property.1⟩, ℓ.property.2⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
     rw [heq, ← Set.ncard_ofPred]
@@ -575,7 +580,7 @@ $V$ yields $|A|(|A| - 1)$. -/
 theorem sum_ncard_inter_mul_sub_one_isAffineLine
     [Fintype {ℓ : AffineSubspace F V // IsAffineLine F ℓ}] (A : Set V) :
     (∑ ℓ : {ℓ : AffineSubspace F V // IsAffineLine F ℓ},
-        (A ∩ (ℓ.1 : Set V)).ncard * ((A ∩ (ℓ.1 : Set V)).ncard - 1)) =
+        (A ∩ (ℓ.val : Set V)).ncard * ((A ∩ (ℓ.val : Set V)).ncard - 1)) =
       A.ncard * (A.ncard - 1) := by
   have : Finite V := Module.finite_of_finite F
   cases nonempty_fintype V
@@ -584,15 +589,15 @@ theorem sum_ncard_inter_mul_sub_one_isAffineLine
   have hA : A.ncard * (A.ncard - 1) = S.offDiag.card := by
     rw [Set.ncard_eq_toFinset_card' A, S.offDiag_card, Nat.mul_sub_one]
   have hinter : ∀ ℓ : {ℓ : AffineSubspace F V // IsAffineLine F ℓ},
-      (A ∩ (ℓ.1 : Set V)).ncard * ((A ∩ (ℓ.1 : Set V)).ncard - 1) =
-        ∑ p ∈ S.offDiag, (if p.1 ∈ ℓ.1 ∧ p.2 ∈ ℓ.1 then (1 : ℕ) else 0) := by
+      (A ∩ (ℓ.val : Set V)).ncard * ((A ∩ (ℓ.val : Set V)).ncard - 1) =
+        ∑ p ∈ S.offDiag, (if p.1 ∈ ℓ.val ∧ p.2 ∈ ℓ.val then (1 : ℕ) else 0) := by
     intro ℓ
-    have hc : (A ∩ (ℓ.1 : Set V)).ncard = (S.filter (· ∈ ℓ.1)).card := by
+    have hc : (A ∩ (ℓ.val : Set V)).ncard = (S.filter (· ∈ ℓ.val)).card := by
       rw [Set.ncard_eq_toFinset_card']
       congr 1
       ext x
       simp [S]
-    rw [hc, Nat.mul_sub_one, ← (S.filter (· ∈ ℓ.1)).offDiag_card, ← Finset.card_filter]
+    rw [hc, Nat.mul_sub_one, ← (S.filter (· ∈ ℓ.val)).offDiag_card, ← Finset.card_filter]
     congr 1
     ext ⟨x, y⟩
     simp only [Finset.mem_offDiag, Finset.mem_filter]
@@ -601,15 +606,16 @@ theorem sum_ncard_inter_mul_sub_one_isAffineLine
   rw [Finset.sum_comm, hA]
   have hpair : ∀ p ∈ S.offDiag,
       (∑ ℓ : {ℓ : AffineSubspace F V // IsAffineLine F ℓ},
-        (if p.1 ∈ ℓ.1 ∧ p.2 ∈ ℓ.1 then (1 : ℕ) else 0)) = 1 := by
+        (if p.1 ∈ ℓ.val ∧ p.2 ∈ ℓ.val then (1 : ℕ) else 0)) = 1 := by
     rintro ⟨x, y⟩ hp
     rw [Finset.mem_offDiag] at hp
     let ℓ₀ : {ℓ : AffineSubspace F V // IsAffineLine F ℓ} :=
       ⟨affineSpan F ({x, y} : Set V), isAffineLine_affineSpan_pair F hp.2.2⟩
     have huniq : ∀ ℓ : {ℓ : AffineSubspace F V // IsAffineLine F ℓ},
-        (x ∈ ℓ.1 ∧ y ∈ ℓ.1) ↔ ℓ = ℓ₀ := by
+        (x ∈ ℓ.val ∧ y ∈ ℓ.val) ↔ ℓ = ℓ₀ := by
       intro ℓ
-      refine ⟨fun ⟨hx, hy⟩ ↦ Subtype.ext (eq_affineSpan_pair_of_isAffineLine ℓ.2 hx hy hp.2.2),
+      refine ⟨fun ⟨hx, hy⟩ ↦ Subtype.ext
+          (eq_affineSpan_pair_of_isAffineLine ℓ.property hx hy hp.2.2),
         fun h ↦ ?_⟩
       subst h
       exact ⟨left_mem_affineSpan_pair F x y, right_mem_affineSpan_pair F x y⟩
@@ -630,7 +636,7 @@ $\sum_\ell (|A \cap \ell| - |A| / q^{d-1})^2 \le |A| (\binom{d}{1}_q - 1)$. -/
 theorem sum_sq_ncard_inter_sub_div_le [Fintype {ℓ : AffineSubspace F V // IsAffineLine F ℓ}]
     (A : Set V) (hd : 1 ≤ Module.finrank F V) :
     (∑ ℓ : {ℓ : AffineSubspace F V // IsAffineLine F ℓ},
-        (((A ∩ (ℓ.1 : Set V)).ncard : ℝ) -
+        (((A ∩ (ℓ.val : Set V)).ncard : ℝ) -
           (A.ncard : ℝ) / (Fintype.card F : ℝ) ^ (Module.finrank F V - 1)) ^ 2) ≤
       (A.ncard : ℝ) *
         (((qBinom (Fintype.card F) (Module.finrank F V) 1 : ℕ) : ℝ) - 1) := by
@@ -646,7 +652,7 @@ theorem sum_sq_ncard_inter_sub_div_le [Fintype {ℓ : AffineSubspace F V // IsAf
     exact ncard_isAffineLine F V hd
   have hm1 :
       (∑ ℓ : {ℓ : AffineSubspace F V // IsAffineLine F ℓ},
-        ((A ∩ (ℓ.1 : Set V)).ncard : ℝ)) = a * (B : ℝ) := by
+        ((A ∩ (ℓ.val : Set V)).ncard : ℝ)) = a * (B : ℝ) := by
     have h := congrArg (Nat.cast (R := ℝ)) (sum_ncard_inter_isAffineLine (F := F) (V := V) A)
     simpa [a, B] using h
   have hnat_sq : ∀ n : ℕ, (n : ℝ) ^ 2 = ((n * (n - 1) : ℕ) : ℝ) + (n : ℝ) := by
@@ -658,19 +664,19 @@ theorem sum_sq_ncard_inter_sub_div_le [Fintype {ℓ : AffineSubspace F V // IsAf
       rw [Nat.cast_mul, Nat.cast_sub h1, Nat.cast_one]
   have hm2 :
       (∑ ℓ : {ℓ : AffineSubspace F V // IsAffineLine F ℓ},
-        ((A ∩ (ℓ.1 : Set V)).ncard : ℝ) ^ 2) = a * (a - 1) + a * (B : ℝ) := by
+        ((A ∩ (ℓ.val : Set V)).ncard : ℝ) ^ 2) = a * (a - 1) + a * (B : ℝ) := by
     simp_rw [hnat_sq]
     rw [Finset.sum_add_distrib, hm1, ← hnat_pair]
     congr 1
     exact_mod_cast sum_ncard_inter_mul_sub_one_isAffineLine (F := F) (V := V) A
   have hexpand :
       (∑ ℓ : {ℓ : AffineSubspace F V // IsAffineLine F ℓ},
-        (((A ∩ (ℓ.1 : Set V)).ncard : ℝ) - a / P) ^ 2) =
+        (((A ∩ (ℓ.val : Set V)).ncard : ℝ) - a / P) ^ 2) =
         a * ((B : ℝ) - 1) - (a ^ 2 / P) * ((B : ℝ) - P) := by
     have hterm : ∀ ℓ : {ℓ : AffineSubspace F V // IsAffineLine F ℓ},
-        (((A ∩ (ℓ.1 : Set V)).ncard : ℝ) - a / P) ^ 2 =
-          ((A ∩ (ℓ.1 : Set V)).ncard : ℝ) ^ 2 -
-            2 * (a / P) * ((A ∩ (ℓ.1 : Set V)).ncard : ℝ) + (a / P) ^ 2 := fun _ ↦ by ring
+        (((A ∩ (ℓ.val : Set V)).ncard : ℝ) - a / P) ^ 2 =
+          ((A ∩ (ℓ.val : Set V)).ncard : ℝ) ^ 2 -
+            2 * (a / P) * ((A ∩ (ℓ.val : Set V)).ncard : ℝ) + (a / P) ^ 2 := fun _ ↦ by ring
     simp_rw [hterm]
     rw [Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum, hm2, hm1,
       Finset.sum_const, Finset.card_univ, nsmul_eq_mul, hcard_lines, Nat.cast_mul, Nat.cast_pow]
@@ -694,7 +700,7 @@ $\sum_\ell (|A \cap \ell| - |A| / q^{d-1})^2 < \frac{q}{q - 1} q^{d-1} |A|$. -/
 theorem sum_sq_ncard_inter_sub_div_lt [Fintype {ℓ : AffineSubspace F V // IsAffineLine F ℓ}]
     {A : Set V} (hd : 1 ≤ Module.finrank F V) (hA : A.Nonempty) :
     (∑ ℓ : {ℓ : AffineSubspace F V // IsAffineLine F ℓ},
-        (((A ∩ (ℓ.1 : Set V)).ncard : ℝ) -
+        (((A ∩ (ℓ.val : Set V)).ncard : ℝ) -
           (A.ncard : ℝ) / (Fintype.card F : ℝ) ^ (Module.finrank F V - 1)) ^ 2) <
       ((Fintype.card F : ℝ) / ((Fintype.card F : ℝ) - 1)) *
         (Fintype.card F : ℝ) ^ (Module.finrank F V - 1) * (A.ncard : ℝ) := by
@@ -723,7 +729,7 @@ collection $L \subseteq \mathrm{AffineSubspace}_F(V)$ decomposes as the sum of
 theorem ncard_incidences_eq_sum_ncard_inter (A : Set V)
     (L : Set (AffineSubspace F V)) [Fintype L] :
     {p : V × AffineSubspace F V | p.1 ∈ A ∧ p.2 ∈ L ∧ p.1 ∈ p.2}.ncard =
-      ∑ ℓ : L, (A ∩ (ℓ.1 : Set V)).ncard := by
+      ∑ ℓ : L, (A ∩ (ℓ.val : Set V)).ncard := by
   cases nonempty_fintype V
   classical
   rw [Set.ncard_ofPred, Nat.card_eq_fintype_card, Fintype.card_subtype]
@@ -739,8 +745,8 @@ theorem ncard_incidences_eq_sum_ncard_inter (A : Set V)
   rw [hpart, Finset.sum_product_right]
   rw [← Finset.sum_coe_sort L.toFinset]
   refine Fintype.sum_equiv
-    { toFun := fun ℓ ↦ ⟨ℓ.1, Set.mem_toFinset.mp ℓ.2⟩
-      invFun := fun ℓ ↦ ⟨ℓ.1, Set.mem_toFinset.mpr ℓ.2⟩
+    { toFun := fun ℓ ↦ ⟨ℓ.val, Set.mem_toFinset.mp ℓ.property⟩
+      invFun := fun ℓ ↦ ⟨ℓ.val, Set.mem_toFinset.mpr ℓ.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
     _ _ fun ℓ ↦ ?_
@@ -763,7 +769,7 @@ $\bigl|\sum_{\ell \in L} |A \cap \ell| - |A| |L| / q^{d-1}\bigr| \le
 theorem abs_sum_ncard_inter_sub_le
     (A : Set V) {L : Set (AffineSubspace F V)} [Fintype L]
     (hd : 1 ≤ Module.finrank F V) (hL : ∀ ℓ ∈ L, IsAffineLine F ℓ) :
-    |(∑ ℓ : L, ((A ∩ (ℓ.1 : Set V)).ncard : ℝ)) -
+    |(∑ ℓ : L, ((A ∩ (ℓ.val : Set V)).ncard : ℝ)) -
         (A.ncard : ℝ) * (L.ncard : ℝ) /
           (Fintype.card F : ℝ) ^ (Module.finrank F V - 1)| ≤
       Real.sqrt
@@ -774,37 +780,37 @@ theorem abs_sum_ncard_inter_sub_le
   classical
   set μ : ℝ := (A.ncard : ℝ) / (Fintype.card F : ℝ) ^ (Module.finrank F V - 1)
   have hdiff :
-      (∑ ℓ : L, ((A ∩ (ℓ.1 : Set V)).ncard : ℝ)) -
+      (∑ ℓ : L, ((A ∩ (ℓ.val : Set V)).ncard : ℝ)) -
           (A.ncard : ℝ) * (L.ncard : ℝ) /
             (Fintype.card F : ℝ) ^ (Module.finrank F V - 1) =
-        ∑ ℓ : L, (((A ∩ (ℓ.1 : Set V)).ncard : ℝ) - μ) * 1 := by
+        ∑ ℓ : L, (((A ∩ (ℓ.val : Set V)).ncard : ℝ) - μ) * 1 := by
     simp only [mul_one, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
       Set.fintypeCard_eq_ncard, μ]
     ring
   rw [hdiff, ← Real.sqrt_sq_eq_abs]
   apply Real.sqrt_le_sqrt
   have hcs := Finset.sum_mul_sq_le_sq_mul_sq (Finset.univ : Finset L)
-    (fun ℓ : L ↦ ((A ∩ (ℓ.1 : Set V)).ncard : ℝ) - μ) (fun _ ↦ (1 : ℝ))
+    (fun ℓ : L ↦ ((A ∩ (ℓ.val : Set V)).ncard : ℝ) - μ) (fun _ ↦ (1 : ℝ))
   have hones : (∑ _ℓ : L, (1 : ℝ) ^ 2) = (L.ncard : ℝ) := by
     simp
   rw [hones] at hcs
   let emb : L ↪ {ℓ : AffineSubspace F V // IsAffineLine F ℓ} :=
-    ⟨fun ℓ ↦ ⟨ℓ.1, hL ℓ.1 ℓ.2⟩, fun a b hab ↦ Subtype.ext (Subtype.mk.inj hab)⟩
+    ⟨fun ℓ ↦ ⟨ℓ.val, hL ℓ.val ℓ.property⟩, fun a b hab ↦ Subtype.ext (Subtype.mk.inj hab)⟩
   have hsub_sum :
-      (∑ ℓ : L, (((A ∩ (ℓ.1 : Set V)).ncard : ℝ) - μ) ^ 2) ≤
+      (∑ ℓ : L, (((A ∩ (ℓ.val : Set V)).ncard : ℝ) - μ) ^ 2) ≤
         ∑ ℓ : {ℓ : AffineSubspace F V // IsAffineLine F ℓ},
-          (((A ∩ (ℓ.1 : Set V)).ncard : ℝ) - μ) ^ 2 := by
-    change (∑ ℓ : L, (((A ∩ ((emb ℓ).1 : Set V)).ncard : ℝ) - μ) ^ 2) ≤ _
+          (((A ∩ (ℓ.val : Set V)).ncard : ℝ) - μ) ^ 2 := by
+    change (∑ ℓ : L, (((A ∩ ((emb ℓ).val : Set V)).ncard : ℝ) - μ) ^ 2) ≤ _
     rw [← Finset.sum_map Finset.univ emb
       (fun ℓ : {ℓ : AffineSubspace F V // IsAffineLine F ℓ} ↦
-        (((A ∩ (ℓ.1 : Set V)).ncard : ℝ) - μ) ^ 2)]
+        (((A ∩ (ℓ.val : Set V)).ncard : ℝ) - μ) ^ 2)]
     exact Finset.sum_le_univ_sum_of_nonneg (fun _ ↦ sq_nonneg _)
   have hvar := sum_sq_ncard_inter_sub_div_le (F := F) (V := V) A hd
   have hcomb :
-      (∑ ℓ : L, (((A ∩ (ℓ.1 : Set V)).ncard : ℝ) - μ) ^ 2) * (L.ncard : ℝ) ≤
+      (∑ ℓ : L, (((A ∩ (ℓ.val : Set V)).ncard : ℝ) - μ) ^ 2) * (L.ncard : ℝ) ≤
         ((((qBinom (Fintype.card F) (Module.finrank F V) 1 : ℕ) : ℝ) - 1) *
           (A.ncard : ℝ) * (L.ncard : ℝ)) := by
-    calc (∑ ℓ : L, (((A ∩ (ℓ.1 : Set V)).ncard : ℝ) - μ) ^ 2) * (L.ncard : ℝ)
+    calc (∑ ℓ : L, (((A ∩ (ℓ.val : Set V)).ncard : ℝ) - μ) ^ 2) * (L.ncard : ℝ)
         ≤ ((A.ncard : ℝ) *
             (((qBinom (Fintype.card F) (Module.finrank F V) 1 : ℕ) : ℝ) - 1)) *
             (L.ncard : ℝ) :=
@@ -831,7 +837,7 @@ theorem abs_incidences_sub_le
   cases nonempty_fintype L
   have hinc :
       ({p : V × AffineSubspace F V | p.1 ∈ A ∧ p.2 ∈ L ∧ p.1 ∈ p.2}.ncard : ℝ) =
-        ∑ ℓ : L, ((A ∩ (ℓ.1 : Set V)).ncard : ℝ) := by
+        ∑ ℓ : L, ((A ∩ (ℓ.val : Set V)).ncard : ℝ) := by
     exact_mod_cast ncard_incidences_eq_sum_ncard_inter A L
   rw [hinc]
   exact abs_sum_ncard_inter_sub_le A hd hL

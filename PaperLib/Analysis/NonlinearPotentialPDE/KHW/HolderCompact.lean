@@ -733,8 +733,8 @@ private theorem exists_subseq_tendstoUniformlyOn_closedBall {N : ℕ} {Y : Type*
   let X := closedBall (0 : EuclideanSpace ℝ (Fin N)) R
   have hXc : CompactSpace X := isCompact_iff_compactSpace.mp (isCompact_closedBall 0 R)
   obtain ⟨φ, hφ_mono, g, hg_tend⟩ := @arzela_ascoli_compact X Y _ hXc _ _ α hα M C_H
-    (fun m x ↦ F m x.1) (fun m ↦ (hF_cont m).comp continuous_subtype_val)
-    (fun m x ↦ hF_bd m x.1 x.2) (fun m x y ↦ hF_hol m x.1 x.2 y.1 y.2)
+    (fun m x ↦ F m x.val) (fun m ↦ (hF_cont m).comp continuous_subtypeVal)
+    (fun m x ↦ hF_bd m x.val x.property) (fun m x y ↦ hF_hol m x.val x.property y.val y.property)
   classical
   let G : EuclideanSpace ℝ (Fin N) → Y := fun x ↦ if hx : x ∈ X then g ⟨x, hx⟩ else 0
   refine ⟨φ, hφ_mono, G, ?_⟩
@@ -890,9 +890,9 @@ theorem exists_subseq_tendsto_c2_on_compact {N : ℕ} {α : ℝ≥0} (hα : 0 < 
       (fun m x hx y hy ↦ hCJ (s m) x hx y hy)
   let seq : ℕ → { s : ℕ → ℕ // StrictMono s } :=
     Nat.rec ⟨id, strictMono_id⟩ fun k prev ↦
-      ⟨prev.1 ∘ Classical.choose (hstep k prev.1 prev.2),
-       prev.2.comp (Classical.choose_spec (hstep k prev.1 prev.2)).1⟩
-  have hseq_sub : ∀ k m, k ≤ m → ∃ σ : ℕ → ℕ, StrictMono σ ∧ (seq m).1 = (seq k).1 ∘ σ := by
+      ⟨prev.val ∘ Classical.choose (hstep k prev.val prev.property),
+       prev.property.comp (Classical.choose_spec (hstep k prev.val prev.property)).1⟩
+  have hseq_sub : ∀ k m, k ≤ m → ∃ σ : ℕ → ℕ, StrictMono σ ∧ (seq m).val = (seq k).val ∘ σ := by
     intro k m hkm
     induction m with
     | zero =>
@@ -902,34 +902,34 @@ theorem exists_subseq_tendsto_c2_on_compact {N : ℕ} {α : ℝ≥0} (hα : 0 < 
       rcases eq_or_lt_of_le hkm with rfl | hlt
       · exact ⟨id, strictMono_id, rfl⟩
       · obtain ⟨σ, hσ, heq⟩ := ih (Nat.lt_succ_iff.mp hlt)
-        let τ := Classical.choose (hstep m (seq m).1 (seq m).2)
-        have hτ : StrictMono τ := (Classical.choose_spec (hstep m (seq m).1 (seq m).2)).1
+        let τ := Classical.choose (hstep m (seq m).val (seq m).property)
+        have hτ : StrictMono τ := (Classical.choose_spec (hstep m (seq m).val (seq m).property)).1
         refine ⟨σ ∘ τ, hσ.comp hτ, ?_⟩
-        change (seq m).1 ∘ τ = (seq k).1 ∘ (σ ∘ τ)
+        change (seq m).val ∘ τ = (seq k).val ∘ (σ ∘ τ)
         rw [heq]; rfl
-  let φ : ℕ → ℕ := fun n ↦ (seq n).1 n
+  let φ : ℕ → ℕ := fun n ↦ (seq n).val n
   have hφ_mono : StrictMono φ := by
     refine strictMono_nat_of_lt_succ fun n ↦ ?_
-    let τ := Classical.choose (hstep n (seq n).1 (seq n).2)
-    have hτ : StrictMono τ := (Classical.choose_spec (hstep n (seq n).1 (seq n).2)).1
+    let τ := Classical.choose (hstep n (seq n).val (seq n).property)
+    have hτ : StrictMono τ := (Classical.choose_spec (hstep n (seq n).val (seq n).property)).1
     have hlt : n < τ (n + 1) := lt_of_lt_of_le (Nat.lt_succ_self n) (hτ.id_le (n + 1))
-    exact (seq n).2 hlt
+    exact (seq n).property hlt
   -- Uniform convergence of `J (φ m)` on each `closedBall 0 (k + 1)` to `Gk k`.
   let Gk : ℕ → E → Jet := fun k ↦
-    Classical.choose (Classical.choose_spec (hstep k (seq k).1 (seq k).2)).2
+    Classical.choose (Classical.choose_spec (hstep k (seq k).val (seq k).property)).2
   have hGk_tend : ∀ k : ℕ,
       TendstoUniformlyOn (fun m ↦ J (φ m)) (Gk k) atTop (closedBall 0 ((k : ℝ) + 1)) := by
     intro k
-    have hbase : TendstoUniformlyOn (fun m ↦ J ((seq (k + 1)).1 m)) (Gk k) atTop
+    have hbase : TendstoUniformlyOn (fun m ↦ J ((seq (k + 1)).val m)) (Gk k) atTop
         (closedBall 0 ((k : ℝ) + 1)) :=
-      Classical.choose_spec (Classical.choose_spec (hstep k (seq k).1 (seq k).2)).2
+      Classical.choose_spec (Classical.choose_spec (hstep k (seq k).val (seq k).property)).2
     rw [Metric.tendstoUniformlyOn_iff] at hbase ⊢
     intro ε hε
     obtain ⟨N₀, hN₀⟩ := eventually_atTop.mp (hbase ε hε)
     refine eventually_atTop.mpr ⟨max (k + 1) N₀, fun m hm x hx ↦ ?_⟩
     obtain ⟨σ, hσ, heq⟩ := hseq_sub (k + 1) m ((le_max_left _ _).trans hm)
-    have hφm : φ m = (seq (k + 1)).1 (σ m) := by
-      change (seq m).1 m = (seq (k + 1)).1 (σ m)
+    have hφm : φ m = (seq (k + 1)).val (σ m) := by
+      change (seq m).val m = (seq (k + 1)).val (σ m)
       rw [heq]; rfl
     rw [hφm]
     exact hN₀ (σ m) (((le_max_right _ _).trans hm).trans (hσ.id_le m)) x hx

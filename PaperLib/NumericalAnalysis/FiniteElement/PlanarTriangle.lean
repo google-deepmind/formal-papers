@@ -4,6 +4,8 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 
+import PaperLib.NumericalAnalysis.FiniteElement.CrouzeixRaviart
+
 /-!
 # Planar `P_1` Triangle Finite Elements and Discrete Surface Operators
 
@@ -35,7 +37,7 @@ bound, and discrete edge metrics / vertex Gaussian curvature.
   `sum_discreteGaussianCurvature_eq`.
 -/
 
-@[expose] public section
+public section
 
 namespace FiniteElement.PlanarTriangle
 
@@ -48,13 +50,13 @@ section TriangleGeometry
 /-- Counterclockwise quarter-turn rotation `(x, y) ↦ (-y, x)` on `ℝ × ℝ`. -/
 def rot90 (p : ℝ × ℝ) : ℝ × ℝ := (-p.2, p.1)
 
-theorem rot90_def (p : ℝ × ℝ) : rot90 p = (-p.2, p.1) := rfl
+theorem rot90_def (p : ℝ × ℝ) : rot90 p = (-p.2, p.1) := by rfl
 
-@[simp, grind =] theorem rot90_apply (x y : ℝ) : rot90 (x, y) = (-y, x) := rfl
+@[simp, grind =] theorem rot90_apply (x y : ℝ) : rot90 (x, y) = (-y, x) := by rfl
 
-@[simp, grind =] theorem rot90_fst (p : ℝ × ℝ) : (rot90 p).1 = -p.2 := rfl
+@[simp, grind =] theorem rot90_fst (p : ℝ × ℝ) : (rot90 p).1 = -p.2 := by rfl
 
-@[simp, grind =] theorem rot90_snd (p : ℝ × ℝ) : (rot90 p).2 = p.1 := rfl
+@[simp, grind =] theorem rot90_snd (p : ℝ × ℝ) : (rot90 p).2 = p.1 := by rfl
 
 @[simp] theorem rot90_zero : rot90 0 = 0 := by ext <;> simp
 
@@ -78,10 +80,10 @@ theorem dot_rot90_self (p : ℝ × ℝ) : p.1 * (rot90 p).1 + p.2 * (rot90 p).2 
 def oppositeEdge (T : Fin 3 → ℝ × ℝ) (i : Fin 3) : ℝ × ℝ := T (i + 2) - T (i + 1)
 
 theorem oppositeEdge_def (T : Fin 3 → ℝ × ℝ) :
-    oppositeEdge T = fun i ↦ T (i + 2) - T (i + 1) := rfl
+    oppositeEdge T = fun i ↦ T (i + 2) - T (i + 1) := by rfl
 
 @[simp, grind =] theorem oppositeEdge_apply (T : Fin 3 → ℝ × ℝ) (i : Fin 3) :
-    oppositeEdge T i = T (i + 2) - T (i + 1) := rfl
+    oppositeEdge T i = T (i + 2) - T (i + 1) := by rfl
 
 /-- The three oriented opposite edges of any planar triangle sum to zero. -/
 theorem sum_oppositeEdge_eq_zero (T : Fin 3 → ℝ × ℝ) : ∑ i : Fin 3, oppositeEdge T i = 0 := by
@@ -94,7 +96,7 @@ noncomputable def signedArea (T : Fin 3 → ℝ × ℝ) : ℝ :=
 
 theorem signedArea_def (T : Fin 3 → ℝ × ℝ) :
     signedArea T = (((T 1).1 - (T 0).1) * ((T 2).2 - (T 0).2) -
-      ((T 2).1 - (T 0).1) * ((T 1).2 - (T 0).2)) / 2 := rfl
+      ((T 2).1 - (T 0).1) * ((T 1).2 - (T 0).2)) / 2 := by rfl
 
 /-- A planar triangle is nondegenerate when its signed area is nonzero. -/
 def IsNondegenerate (T : Fin 3 → ℝ × ℝ) : Prop := signedArea T ≠ 0
@@ -121,10 +123,14 @@ theorem IsPositivelyOriented.isNondegenerate {T : Fin 3 → ℝ × ℝ}
 theorem IsPositivelyOriented.signedArea_nonneg {T : Fin 3 → ℝ × ℝ}
     (hT : IsPositivelyOriented T) : 0 ≤ signedArea T := le_of_lt hT
 
-/-- Standard unit right triangle with vertices `(0, 0)`, `(1, 0)`, and `(0, 1)`. -/
-def unitRightTriangle : Fin 3 → ℝ × ℝ := ![(0, 0), (1, 0), (0, 1)]
+/-- Standard unit right triangle with vertices `(0, 0)`, `(1, 0)`, and `(0, 1)`, extracted from
+the canonical `FiniteElement.refTriangle2D`. -/
+noncomputable def unitRightTriangle : Fin 3 → ℝ × ℝ :=
+  fun i ↦ ((FiniteElement.refTriangle2D.points i).ofLp 0,
+    (FiniteElement.refTriangle2D.points i).ofLp 1)
 
-theorem unitRightTriangle_def : unitRightTriangle = ![(0, 0), (1, 0), (0, 1)] := rfl
+theorem unitRightTriangle_def : unitRightTriangle = ![(0, 0), (1, 0), (0, 1)] := by
+  ext i <;> fin_cases i <;> rfl
 
 @[simp, grind =] theorem signedArea_unitRightTriangle : signedArea unitRightTriangle = 1 / 2 := by
   simp [signedArea_def, unitRightTriangle_def]
@@ -136,7 +142,7 @@ theorem isPositivelyOriented_unitRightTriangle : IsPositivelyOriented unitRightT
 /-- Collinear degenerate triangle with vertices `(0, 0)`, `(1, 0)`, and `(2, 0)`. -/
 def degenerateTriangle : Fin 3 → ℝ × ℝ := ![(0, 0), (1, 0), (2, 0)]
 
-theorem degenerateTriangle_def : degenerateTriangle = ![(0, 0), (1, 0), (2, 0)] := rfl
+theorem degenerateTriangle_def : degenerateTriangle = ![(0, 0), (1, 0), (2, 0)] := by rfl
 
 @[simp, grind =] theorem signedArea_degenerateTriangle : signedArea degenerateTriangle = 0 := by
   simp [signedArea_def, degenerateTriangle_def]
@@ -144,7 +150,7 @@ theorem degenerateTriangle_def : degenerateTriangle = ![(0, 0), (1, 0), (2, 0)] 
 /-- Clockwise reversed right triangle with vertices `(0, 0)`, `(0, 1)`, and `(1, 0)`. -/
 def reversedRightTriangle : Fin 3 → ℝ × ℝ := ![(0, 0), (0, 1), (1, 0)]
 
-theorem reversedRightTriangle_def : reversedRightTriangle = ![(0, 0), (0, 1), (1, 0)] := rfl
+theorem reversedRightTriangle_def : reversedRightTriangle = ![(0, 0), (0, 1), (1, 0)] := by rfl
 
 @[simp, grind =] theorem signedArea_reversedRightTriangle :
     signedArea reversedRightTriangle = -(1 / 2) := by
@@ -189,7 +195,7 @@ variable (T : Fin 3 → ℝ × ℝ)
 def unnormalizedP1Grad (u : Fin 3 → ℝ) : ℝ × ℝ := ∑ i : Fin 3, u i • rot90 (oppositeEdge T i)
 
 theorem unnormalizedP1Grad_def (u : Fin 3 → ℝ) :
-    unnormalizedP1Grad T u = ∑ i : Fin 3, u i • rot90 (oppositeEdge T i) := rfl
+    unnormalizedP1Grad T u = ∑ i : Fin 3, u i • rot90 (oppositeEdge T i) := by rfl
 
 private lemma unnormalizedP1Grad_fst (u : Fin 3 → ℝ) :
     (unnormalizedP1Grad T u).1 =
@@ -212,14 +218,14 @@ noncomputable def p1Grad (u : Fin 3 → ℝ) : ℝ × ℝ :=
   (2 * signedArea T)⁻¹ • unnormalizedP1Grad T u
 
 theorem p1Grad_def (u : Fin 3 → ℝ) :
-    p1Grad T u = (2 * signedArea T)⁻¹ • unnormalizedP1Grad T u := rfl
+    p1Grad T u = (2 * signedArea T)⁻¹ • unnormalizedP1Grad T u := by rfl
 
 /-- Constant gradient on `T` of the `k`-th `P_1` nodal basis function. -/
 noncomputable def p1GradBasis (k : Fin 3) : ℝ × ℝ :=
   (2 * signedArea T)⁻¹ • rot90 (oppositeEdge T k)
 
 theorem p1GradBasis_def (k : Fin 3) :
-    p1GradBasis T k = (2 * signedArea T)⁻¹ • rot90 (oppositeEdge T k) := rfl
+    p1GradBasis T k = (2 * signedArea T)⁻¹ • rot90 (oppositeEdge T k) := by rfl
 
 /-- Expansion of `p1Grad T u` as a linear combination of the nodal basis gradients `p1GradBasis`. -/
 theorem p1Grad_eq_sum_p1GradBasis (u : Fin 3 → ℝ) :
@@ -293,11 +299,12 @@ def quadForm2 (p q : ℝ × ℝ) : ℝ :=
   p.1 * (A 0 0 * q.1 + A 0 1 * q.2) + p.2 * (A 1 0 * q.1 + A 1 1 * q.2)
 
 theorem quadForm2_def (p q : ℝ × ℝ) :
-    quadForm2 A p q = p.1 * (A 0 0 * q.1 + A 0 1 * q.2) + p.2 * (A 1 0 * q.1 + A 1 1 * q.2) := rfl
+    quadForm2 A p q =
+      p.1 * (A 0 0 * q.1 + A 0 1 * q.2) + p.2 * (A 1 0 * q.1 + A 1 1 * q.2) := by rfl
 
 @[simp, grind =] theorem quadForm2_apply (x₁ y₁ x₂ y₂ : ℝ) :
     quadForm2 A (x₁, y₁) (x₂, y₂) =
-      x₁ * (A 0 0 * x₂ + A 0 1 * y₂) + y₁ * (A 1 0 * x₂ + A 1 1 * y₂) := rfl
+      x₁ * (A 0 0 * x₂ + A 0 1 * y₂) + y₁ * (A 1 0 * x₂ + A 1 1 * y₂) := by rfl
 
 @[simp] theorem quadForm2_zero_left (q : ℝ × ℝ) : quadForm2 A 0 q = 0 := by simp [quadForm2_def]
 
@@ -357,7 +364,7 @@ noncomputable def localStiffnessEntry (T : Fin 3 → ℝ × ℝ) (A : Matrix (Fi
 
 theorem localStiffnessEntry_def (T : Fin 3 → ℝ × ℝ) (A : Matrix (Fin 2) (Fin 2) ℝ) (i j : Fin 3) :
     localStiffnessEntry T A i j =
-      (1 / 2) * signedArea T * quadForm2 A (p1GradBasis T i) (p1GradBasis T j) := rfl
+      (1 / 2) * signedArea T * quadForm2 A (p1GradBasis T i) (p1GradBasis T j) := by rfl
 
 /-- Symmetry of the local element stiffness entries for symmetric elliptic tensors. -/
 theorem localStiffnessEntry_symm {T : Fin 3 → ℝ × ℝ} {A : Matrix (Fin 2) (Fin 2) ℝ}
@@ -377,12 +384,12 @@ noncomputable def ellipticStiffnessMatrix (ι : F → Fin 3 → V) (W : F → Fi
 theorem ellipticStiffnessMatrix_def (ι : F → Fin 3 → V) (W : F → Fin 3 → ℝ × ℝ)
     (A : F → Matrix (Fin 2) (Fin 2) ℝ) :
     ellipticStiffnessMatrix ι W A = Matrix.of fun v₁ v₂ ↦ ∑ f : F, ∑ i : Fin 3, ∑ j : Fin 3,
-      if ι f i = v₁ ∧ ι f j = v₂ then localStiffnessEntry (W f) (A f) i j else 0 := rfl
+      if ι f i = v₁ ∧ ι f j = v₂ then localStiffnessEntry (W f) (A f) i j else 0 := by rfl
 
 @[simp, grind =] theorem ellipticStiffnessMatrix_apply (ι : F → Fin 3 → V) (W : F → Fin 3 → ℝ × ℝ)
     (A : F → Matrix (Fin 2) (Fin 2) ℝ) (v₁ v₂ : V) :
     ellipticStiffnessMatrix ι W A v₁ v₂ = ∑ f : F, ∑ i : Fin 3, ∑ j : Fin 3,
-      if ι f i = v₁ ∧ ι f j = v₂ then localStiffnessEntry (W f) (A f) i j else 0 := rfl
+      if ι f i = v₁ ∧ ι f j = v₂ then localStiffnessEntry (W f) (A f) i j else 0 := by rfl
 
 /-- The generalized elliptic stiffness matrix is symmetric whenever every face tensor is
 symmetric. -/
@@ -481,7 +488,7 @@ theorem ellipticStiffnessMatrix_mulVec_const [Fintype V]
 theorem dotProduct_ellipticStiffnessMatrix_one_mulVec [Fintype V]
     (ι : F → Fin 3 → V) (W : F → Fin 3 → ℝ × ℝ) (A : F → Matrix (Fin 2) (Fin 2) ℝ) :
     (1 : V → ℝ) ⬝ᵥ (ellipticStiffnessMatrix ι W A *ᵥ (1 : V → ℝ)) = 0 := by
-  have h1 : (1 : V → ℝ) = fun _ ↦ (1 : ℝ) := rfl
+  have h1 : (1 : V → ℝ) = fun _ ↦ (1 : ℝ) := by rfl
   rw [h1, ellipticStiffnessMatrix_mulVec_const, dotProduct_zero]
 
 end GlobalStiffness
@@ -497,7 +504,7 @@ noncomputable def localSignedAreaForm (T : Fin 3 → ℝ × ℝ) (u v : Fin 3 �
 
 theorem localSignedAreaForm_def (T : Fin 3 → ℝ × ℝ) (u v : Fin 3 → ℝ) :
     localSignedAreaForm T u v =
-      signedArea T * ((p1Grad T u).1 * (p1Grad T v).2 - (p1Grad T v).1 * (p1Grad T u).2) := rfl
+      signedArea T * ((p1Grad T u).1 * (p1Grad T v).2 - (p1Grad T v).1 * (p1Grad T u).2) := by rfl
 
 /-- On any nondegenerate triangle `T`, `localSignedAreaForm T u v` equals the exact signed area of
 the mapped triangle `k ↦ (u k, v k)`, independently of the domain geometry `T`. -/
@@ -518,7 +525,7 @@ noncomputable def localAreaEntry (i j : Fin 3) : ℝ :=
   if j = i + 1 then 1 / 4 else if i = j + 1 then -(1 / 4) else 0
 
 theorem localAreaEntry_def (i j : Fin 3) :
-    localAreaEntry i j = if j = i + 1 then 1 / 4 else if i = j + 1 then -(1 / 4) else 0 := rfl
+    localAreaEntry i j = if j = i + 1 then 1 / 4 else if i = j + 1 then -(1 / 4) else 0 := by rfl
 
 /-- Antisymmetry of `localAreaEntry`. -/
 theorem localAreaEntry_antisymm (i j : Fin 3) : localAreaEntry j i = -localAreaEntry i j := by
@@ -529,7 +536,7 @@ def areaBlockMatrix {V : Type*} (U : Matrix V V ℝ) : Matrix (V ⊕ V) (V ⊕ V
   Matrix.fromBlocks 0 U (-U) 0
 
 theorem areaBlockMatrix_def {V : Type*} (U : Matrix V V ℝ) :
-    areaBlockMatrix U = Matrix.fromBlocks 0 U (-U) 0 := rfl
+    areaBlockMatrix U = Matrix.fromBlocks 0 U (-U) 0 := by rfl
 
 /-- The block area matrix `areaBlockMatrix U` is symmetric whenever `U` is skew-symmetric. -/
 theorem isSymm_areaBlockMatrix {V : Type*} {U : Matrix V V ℝ} (hU : Uᵀ = -U) :
@@ -548,11 +555,11 @@ noncomputable def signedAreaMatrix (ι : F → Fin 3 → V) : Matrix V V ℝ :=
 
 theorem signedAreaMatrix_def (ι : F → Fin 3 → V) :
     signedAreaMatrix ι = Matrix.of fun v₁ v₂ ↦ ∑ f : F, ∑ i : Fin 3, ∑ j : Fin 3,
-      if ι f i = v₁ ∧ ι f j = v₂ then localAreaEntry i j else 0 := rfl
+      if ι f i = v₁ ∧ ι f j = v₂ then localAreaEntry i j else 0 := by rfl
 
 @[simp, grind =] theorem signedAreaMatrix_apply (ι : F → Fin 3 → V) (v₁ v₂ : V) :
     signedAreaMatrix ι v₁ v₂ = ∑ f : F, ∑ i : Fin 3, ∑ j : Fin 3,
-      if ι f i = v₁ ∧ ι f j = v₂ then localAreaEntry i j else 0 := rfl
+      if ι f i = v₁ ∧ ι f j = v₂ then localAreaEntry i j else 0 := by rfl
 
 /-- The discrete signed-area matrix `signedAreaMatrix ι` is skew-symmetric: `Uᵀ = -U`. -/
 theorem transpose_signedAreaMatrix (ι : F → Fin 3 → V) :
@@ -606,10 +613,10 @@ noncomputable def dualLaplacian (g : F → ℝ) (f : F) : ℝ :=
   (area f)⁻¹ * ∑ f' : F, w f f' * (g f' - g f)
 
 theorem dualLaplacian_def (g : F → ℝ) :
-    dualLaplacian area w g = fun f ↦ (area f)⁻¹ * ∑ f' : F, w f f' * (g f' - g f) := rfl
+    dualLaplacian area w g = fun f ↦ (area f)⁻¹ * ∑ f' : F, w f f' * (g f' - g f) := by rfl
 
 @[simp, grind =] theorem dualLaplacian_apply (g : F → ℝ) (f : F) :
-    dualLaplacian area w g f = (area f)⁻¹ * ∑ f' : F, w f f' * (g f' - g f) := rfl
+    dualLaplacian area w g f = (area f)⁻¹ * ∑ f' : F, w f f' * (g f' - g f) := by rfl
 
 /-- Complex-valued dual face-graph Laplacian acting componentwise on real and imaginary parts. -/
 noncomputable def dualLaplacianComplex (μ : F → ℂ) (f : F) : ℂ :=
@@ -619,7 +626,7 @@ noncomputable def dualLaplacianComplex (μ : F → ℂ) (f : F) : ℂ :=
 theorem dualLaplacianComplex_def (μ : F → ℂ) (f : F) :
     dualLaplacianComplex area w μ f =
       ((dualLaplacian area w (fun f' ↦ (μ f').re) f : ℝ) : ℂ) +
-        ((dualLaplacian area w (fun f' ↦ (μ f').im) f : ℝ) : ℂ) * Complex.I := rfl
+        ((dualLaplacian area w (fun f' ↦ (μ f').im) f : ℝ) : ℂ) * Complex.I := by rfl
 
 @[simp, grind =] theorem dualLaplacianComplex_re (μ : F → ℂ) (f : F) :
     (dualLaplacianComplex area w μ f).re = dualLaplacian area w (fun f' ↦ (μ f').re) f := by
@@ -634,18 +641,18 @@ variable (τ : ℝ)
 noncomputable def dualEulerStep (g : F → ℝ) (f : F) : ℝ := g f + τ * dualLaplacian area w g f
 
 theorem dualEulerStep_def (g : F → ℝ) :
-    dualEulerStep area w τ g = fun f ↦ g f + τ * dualLaplacian area w g f := rfl
+    dualEulerStep area w τ g = fun f ↦ g f + τ * dualLaplacian area w g f := by rfl
 
 @[simp, grind =] theorem dualEulerStep_apply (g : F → ℝ) (f : F) :
-    dualEulerStep area w τ g f = g f + τ * dualLaplacian area w g f := rfl
+    dualEulerStep area w τ g f = g f + τ * dualLaplacian area w g f := by rfl
 
 /-- `n`-fold iterate of explicit Euler smoothing for real face data. -/
 noncomputable def dualEulerIter (n : ℕ) (g : F → ℝ) : F → ℝ := (dualEulerStep area w τ)^[n] g
 
 theorem dualEulerIter_def (n : ℕ) (g : F → ℝ) :
-    dualEulerIter area w τ n g = (dualEulerStep area w τ)^[n] g := rfl
+    dualEulerIter area w τ n g = (dualEulerStep area w τ)^[n] g := by rfl
 
-@[simp] theorem dualEulerIter_zero (g : F → ℝ) : dualEulerIter area w τ 0 g = g := rfl
+@[simp] theorem dualEulerIter_zero (g : F → ℝ) : dualEulerIter area w τ 0 g = g := by rfl
 
 @[simp] theorem dualEulerIter_succ (n : ℕ) (g : F → ℝ) :
     dualEulerIter area w τ (n + 1) g = dualEulerStep area w τ (dualEulerIter area w τ n g) :=
@@ -657,10 +664,10 @@ noncomputable def dualEulerStepComplex (μ : F → ℂ) (f : F) : ℂ :=
 
 theorem dualEulerStepComplex_def (μ : F → ℂ) :
     dualEulerStepComplex area w τ μ =
-      fun f ↦ μ f + (τ : ℂ) * dualLaplacianComplex area w μ f := rfl
+      fun f ↦ μ f + (τ : ℂ) * dualLaplacianComplex area w μ f := by rfl
 
 @[simp, grind =] theorem dualEulerStepComplex_apply (μ : F → ℂ) (f : F) :
-    dualEulerStepComplex area w τ μ f = μ f + (τ : ℂ) * dualLaplacianComplex area w μ f := rfl
+    dualEulerStepComplex area w τ μ f = μ f + (τ : ℂ) * dualLaplacianComplex area w μ f := by rfl
 
 theorem dualEulerStepComplex_re (μ : F → ℂ) (f : F) :
     (dualEulerStepComplex area w τ μ f).re = dualEulerStep area w τ (fun f' ↦ (μ f').re) f := by
@@ -675,10 +682,10 @@ noncomputable def dualEulerIterComplex (n : ℕ) (μ : F → ℂ) : F → ℂ :=
   (dualEulerStepComplex area w τ)^[n] μ
 
 theorem dualEulerIterComplex_def (n : ℕ) (μ : F → ℂ) :
-    dualEulerIterComplex area w τ n μ = (dualEulerStepComplex area w τ)^[n] μ := rfl
+    dualEulerIterComplex area w τ n μ = (dualEulerStepComplex area w τ)^[n] μ := by rfl
 
 @[simp] theorem dualEulerIterComplex_zero (μ : F → ℂ) :
-    dualEulerIterComplex area w τ 0 μ = μ := rfl
+    dualEulerIterComplex area w τ 0 μ = μ := by rfl
 
 @[simp] theorem dualEulerIterComplex_succ (n : ℕ) (μ : F → ℂ) :
     dualEulerIterComplex area w τ (n + 1) μ =
@@ -691,7 +698,7 @@ noncomputable def dualDirichletEnergy (w : F → F → ℝ) (g : F → ℝ) : �
   (1 / 2) * ∑ f : F, ∑ f' : F, w f f' * (g f' - g f) ^ 2
 
 theorem dualDirichletEnergy_def (w : F → F → ℝ) (g : F → ℝ) :
-    dualDirichletEnergy w g = (1 / 2) * ∑ f : F, ∑ f' : F, w f f' * (g f' - g f) ^ 2 := rfl
+    dualDirichletEnergy w g = (1 / 2) * ∑ f : F, ∑ f' : F, w f f' * (g f' - g f) ^ 2 := by rfl
 
 /-- Complex discrete Dirichlet energy `(1 / 2) ∑ f, ∑ f', w f f' ‖μ f' - μ f‖^2`. -/
 noncomputable def dualDirichletEnergyComplex (w : F → F → ℝ) (μ : F → ℂ) : ℝ :=
@@ -699,7 +706,7 @@ noncomputable def dualDirichletEnergyComplex (w : F → F → ℝ) (μ : F → �
 
 theorem dualDirichletEnergyComplex_def (w : F → F → ℝ) (μ : F → ℂ) :
     dualDirichletEnergyComplex w μ =
-      (1 / 2) * ∑ f : F, ∑ f' : F, w f f' * ‖μ f' - μ f‖ ^ 2 := rfl
+      (1 / 2) * ∑ f : F, ∑ f' : F, w f f' * ‖μ f' - μ f‖ ^ 2 := by rfl
 
 /-- Decomposition of the complex dual Dirichlet energy into real and imaginary parts. -/
 theorem dualDirichletEnergyComplex_eq_add (w : F → F → ℝ) (μ : F → ℂ) :
@@ -966,10 +973,10 @@ noncomputable def discreteGaussianCurvature {V : Type*} (angleSum : V → ℝ) (
   2 * Real.pi - angleSum v
 
 theorem discreteGaussianCurvature_def {V : Type*} (angleSum : V → ℝ) :
-    discreteGaussianCurvature angleSum = fun v ↦ 2 * Real.pi - angleSum v := rfl
+    discreteGaussianCurvature angleSum = fun v ↦ 2 * Real.pi - angleSum v := by rfl
 
 @[simp, grind =] theorem discreteGaussianCurvature_apply {V : Type*} (angleSum : V → ℝ) (v : V) :
-    discreteGaussianCurvature angleSum v = 2 * Real.pi - angleSum v := rfl
+    discreteGaussianCurvature angleSum v = 2 * Real.pi - angleSum v := by rfl
 
 /-- A vertex angle-sum distribution has flat discrete curvature when `discreteGaussianCurvature`
 vanishes at every vertex. -/

@@ -44,6 +44,11 @@ power-law valuation theorem.
 * `Real.not_exists_lojasiewicz_gradient_cauchyFlatExp_zero`:
   sharpness counterexample showing that Cauchy's flat smooth function `Real.cauchyFlatExp` fails
   the Łojasiewicz gradient inequality at `0` for every `θ ∈ Set.Ico (1 / 2) 1`.
+
+## References
+
+* Hemanta Ban, Seddik M. Djouadi, Kevin Tomsovic, *Distributed Attraction-Repulsion Potential
+  for Multi-Agent Formation Control*, arXiv:2605.01161 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -104,7 +109,8 @@ private lemma eventually_mem_or_notMem_atTop_of_isFiniteUnionOfPointsAndInterval
 private lemma eventually_mem_or_notMem_atTop_of_isDefinable_one {D : Real.OMinimalStructure}
     {S : Set (Fin 1 → ℝ)} (hS : D.IsDefinable S) :
     (∀ᶠ t in atTop, ![t] ∈ S) ∨ (∀ᶠ t in atTop, ![t] ∉ S) :=
-  eventually_mem_or_notMem_atTop_of_isFiniteUnionOfPointsAndIntervals (D.2.2.2.2.2.2.2.2.2 S hS)
+  eventually_mem_or_notMem_atTop_of_isFiniteUnionOfPointsAndIntervals
+      (D.property.2.2.2.2.2.2.2.2 S hS)
 
 private lemma isDefinable_level_minimizer_set {D : Real.OMinimalStructure} {m : ℕ}
     {K : Set (Fin m → ℝ)} (hK : D.IsDefinable K)

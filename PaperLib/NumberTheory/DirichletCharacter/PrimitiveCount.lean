@@ -2,6 +2,7 @@ module
 
 public import PaperLib.NumberTheory.DirichletCharacter.Decomposition
 public import Mathlib.NumberTheory.ArithmeticFunction.Moebius
+public import Mathlib.NumberTheory.ArithmeticFunction.Totient
 public import Mathlib.NumberTheory.DirichletCharacter.Orthogonality
 
 import TauCeti.NumberTheory.DirichletCharacter.Dyadic.Basic
@@ -69,30 +70,17 @@ characters via Möbius inversion and Chinese Remainder multiplicativity:
   `DirichletCharacter.primitiveCard_complex_twelve`,
   `DirichletCharacter.primitiveCard_complex_fifteen`: congruence characterization of moduli
   admitting primitive complex characters and composite witnesses.
+
+## References
+
+* Arya Chandran, Neha Elizabeth Thomas, K Vishnu Namboothiri, *A Menon-type Identity concerning
+  Dirichlet characters and a generalization of the gcd function*, arXiv:2005.12509 (2020)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
 
-namespace ArithmeticFunction
 
-/-- Euler's totient function $n \mapsto \varphi(n)$ packaged as an `ArithmeticFunction ℕ`. -/
-def totient : ArithmeticFunction ℕ where
-  toFun := Nat.totient
-  map_zero' := Nat.totient_zero
-
-/-- Unfolded `ZeroHom` definition of `ArithmeticFunction.totient`. -/
-theorem totient_def : totient = ⟨Nat.totient, Nat.totient_zero⟩ := by rfl
-
-/-- Coercion evaluation of `ArithmeticFunction.totient` at `n : ℕ`. -/
-@[simp, grind =]
-theorem totient_apply (n : ℕ) : totient n = n.totient := by rfl
-
-/-- `ArithmeticFunction.totient` is a multiplicative arithmetic function. -/
-@[arith_mult]
-theorem isMultiplicative_totient : IsMultiplicative totient :=
-  ⟨Nat.totient_one, fun h ↦ Nat.totient_mul h⟩
-
-end ArithmeticFunction
 
 namespace DirichletCharacter
 
@@ -238,10 +226,11 @@ stratification equivalence $\mathcal{X}(R, N) \simeq \bigsqcup_{d \mid N}
 $(d, \psi) \mapsto \mathrm{Ind}_d^N(\psi)$. -/
 noncomputable def conductorStratificationEquiv (R : Type*) [CommMonoidWithZero R] (N : ℕ)
     [NeZero N] :
-    DirichletCharacter R N ≃ Σ d : N.divisors, {ψ : DirichletCharacter R d.1 // ψ.IsPrimitive} where
+    DirichletCharacter R N ≃ Σ d : N.divisors,
+      {ψ : DirichletCharacter R d.val // ψ.IsPrimitive} where
   toFun χ := ⟨⟨χ.conductor, Nat.mem_divisors.mpr ⟨χ.conductor_dvd_level, NeZero.ne N⟩⟩,
     ⟨χ.primitiveCharacter, χ.primitiveCharacter_isPrimitive⟩⟩
-  invFun p := changeLevel (Nat.dvd_of_mem_divisors p.1.2) p.2.1
+  invFun p := changeLevel (Nat.dvd_of_mem_divisors p.1.property) p.2.val
   left_inv χ := changeLevel_primitiveCharacter χ
   right_inv := fun ⟨⟨d, hd⟩, ⟨ψ, hψ⟩⟩ ↦ by
     have hdvd : d ∣ N := Nat.dvd_of_mem_divisors hd
@@ -249,7 +238,7 @@ noncomputable def conductorStratificationEquiv (R : Type*) [CommMonoidWithZero R
         (φ : DirichletCharacter R c) (hφ : φ.IsPrimitive),
         c = d → changeLevel hdvd' φ = changeLevel hdvd ψ →
         (⟨⟨c, hc⟩, ⟨φ, hφ⟩⟩ :
-          Σ d : N.divisors, {ψ : DirichletCharacter R d.1 // ψ.IsPrimitive}) =
+          Σ d : N.divisors, {ψ : DirichletCharacter R d.val // ψ.IsPrimitive}) =
           ⟨⟨d, hd⟩, ⟨ψ, hψ⟩⟩ := by
       rintro c hc hdvd' φ hφ rfl hlift
       obtain rfl : φ = ψ := changeLevel_injective hdvd hlift
@@ -262,7 +251,7 @@ noncomputable def conductorStratificationEquiv (R : Type*) [CommMonoidWithZero R
 theorem conductorStratificationEquiv_def (R : Type*) [CommMonoidWithZero R] (N : ℕ) [NeZero N] :
     (conductorStratificationEquiv R N :
         DirichletCharacter R N →
-          Σ d : N.divisors, {ψ : DirichletCharacter R d.1 // ψ.IsPrimitive}) =
+          Σ d : N.divisors, {ψ : DirichletCharacter R d.val // ψ.IsPrimitive}) =
       fun χ ↦ ⟨⟨χ.conductor, Nat.mem_divisors.mpr ⟨χ.conductor_dvd_level, NeZero.ne N⟩⟩,
         ⟨χ.primitiveCharacter, χ.primitiveCharacter_isPrimitive⟩⟩ := by rfl
 
@@ -294,9 +283,9 @@ theorem conductorStratificationEquiv_apply_snd {R : Type*} [CommMonoidWithZero R
 `DirichletCharacter.changeLevel`. -/
 @[simp, grind =]
 theorem conductorStratificationEquiv_symm_apply {R : Type*} [CommMonoidWithZero R] {N : ℕ}
-    [NeZero N] (p : Σ d : N.divisors, {ψ : DirichletCharacter R d.1 // ψ.IsPrimitive}) :
+    [NeZero N] (p : Σ d : N.divisors, {ψ : DirichletCharacter R d.val // ψ.IsPrimitive}) :
     (conductorStratificationEquiv R N).symm p =
-      changeLevel (Nat.dvd_of_mem_divisors p.1.2) p.2.1 := by rfl
+      changeLevel (Nat.dvd_of_mem_divisors p.1.property) p.2.val := by rfl
 
 end ConductorStratification
 
@@ -404,18 +393,18 @@ noncomputable def primitiveChineseRemainderEquiv {R : Type*} [CommMonoidWithZero
     {χ₁ : DirichletCharacter R m // χ₁.IsPrimitive} ×
         {χ₂ : DirichletCharacter R n // χ₂.IsPrimitive} ≃
       {χ : DirichletCharacter R (m * n) // χ.IsPrimitive} where
-  toFun p := ⟨chineseRemainderProd h p.1.1 p.2.1,
-    (isPrimitive_chineseRemainderProd_iff h p.1.1 p.2.1).mpr ⟨p.1.2, p.2.2⟩⟩
+  toFun p := ⟨chineseRemainderProd h p.1.val p.2.val,
+    (isPrimitive_chineseRemainderProd_iff h p.1.val p.2.val).mpr ⟨p.1.property, p.2.property⟩⟩
   invFun χ :=
-    let hprim : (((chineseRemainderMulEquiv h).symm χ.1).1).IsPrimitive ∧
-        (((chineseRemainderMulEquiv h).symm χ.1).2).IsPrimitive :=
+    let hprim : (((chineseRemainderMulEquiv h).symm χ.val).1).IsPrimitive ∧
+        (((chineseRemainderMulEquiv h).symm χ.val).2).IsPrimitive :=
       (isPrimitive_chineseRemainderProd_iff h _ _).mp <| by
         rw [← chineseRemainderMulEquiv_apply, MulEquiv.apply_symm_apply]
-        exact χ.2
-    (⟨((chineseRemainderMulEquiv h).symm χ.1).1, hprim.1⟩,
-      ⟨((chineseRemainderMulEquiv h).symm χ.1).2, hprim.2⟩)
+        exact χ.property
+    (⟨((chineseRemainderMulEquiv h).symm χ.val).1, hprim.1⟩,
+      ⟨((chineseRemainderMulEquiv h).symm χ.val).2, hprim.2⟩)
   left_inv p := by
-    have hsymm := chineseRemainderMulEquiv_symm_chineseRemainderProd h p.1.1 p.2.1
+    have hsymm := chineseRemainderMulEquiv_symm_chineseRemainderProd h p.1.val p.2.val
     exact Prod.ext (Subtype.ext (congrArg Prod.fst hsymm))
       (Subtype.ext (congrArg Prod.snd hsymm))
   right_inv χ := Subtype.ext <| by
@@ -429,8 +418,9 @@ theorem primitiveChineseRemainderEquiv_def {R : Type*} [CommMonoidWithZero R] {m
         {χ₁ : DirichletCharacter R m // χ₁.IsPrimitive} ×
             {χ₂ : DirichletCharacter R n // χ₂.IsPrimitive} →
           {χ : DirichletCharacter R (m * n) // χ.IsPrimitive}) =
-      fun p ↦ ⟨chineseRemainderProd h p.1.1 p.2.1,
-        (isPrimitive_chineseRemainderProd_iff h p.1.1 p.2.1).mpr ⟨p.1.2, p.2.2⟩⟩ := by rfl
+      fun p ↦ ⟨chineseRemainderProd h p.1.val p.2.val,
+        (isPrimitive_chineseRemainderProd_iff h p.1.val p.2.val).mpr ⟨p.1.property,
+          p.2.property⟩⟩ := by rfl
 
 /-- Underlying character of `primitiveChineseRemainderEquiv h p` is `chineseRemainderProd`. -/
 @[simp, grind =]
@@ -440,7 +430,7 @@ theorem primitiveChineseRemainderEquiv_apply_coe {R : Type*} [CommMonoidWithZero
       {χ₂ : DirichletCharacter R n // χ₂.IsPrimitive}) :
     ((primitiveChineseRemainderEquiv h p :
         {χ : DirichletCharacter R (m * n) // χ.IsPrimitive}) :
-      DirichletCharacter R (m * n)) = chineseRemainderProd h p.1.1 p.2.1 := by rfl
+      DirichletCharacter R (m * n)) = chineseRemainderProd h p.1.val p.2.val := by rfl
 
 /-- First-component underlying character of `(primitiveChineseRemainderEquiv h).symm χ`. -/
 @[simp, grind =]
@@ -448,7 +438,7 @@ theorem primitiveChineseRemainderEquiv_symm_apply_fst_coe {R : Type*} [CommMonoi
     {m n : ℕ} (h : m.Coprime n)
     (χ : {χ : DirichletCharacter R (m * n) // χ.IsPrimitive}) :
     (((primitiveChineseRemainderEquiv h).symm χ).1 : DirichletCharacter R m) =
-      ((chineseRemainderMulEquiv h).symm χ.1).1 := by rfl
+      ((chineseRemainderMulEquiv h).symm χ.val).1 := by rfl
 
 /-- Second-component underlying character of `(primitiveChineseRemainderEquiv h).symm χ`. -/
 @[simp, grind =]
@@ -456,7 +446,7 @@ theorem primitiveChineseRemainderEquiv_symm_apply_snd_coe {R : Type*} [CommMonoi
     {m n : ℕ} (h : m.Coprime n)
     (χ : {χ : DirichletCharacter R (m * n) // χ.IsPrimitive}) :
     (((primitiveChineseRemainderEquiv h).symm χ).2 : DirichletCharacter R n) =
-      ((chineseRemainderMulEquiv h).symm χ.1).2 := by rfl
+      ((chineseRemainderMulEquiv h).symm χ.val).2 := by rfl
 
 /-- Over any commutative monoid with zero $R$, the primitive Dirichlet character count is
 multiplicative across coprime moduli:

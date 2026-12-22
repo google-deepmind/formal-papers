@@ -82,6 +82,8 @@ $t \mapsto t^p + \ln(t + 1)$, and the principal Lambert $W$ branch `Real.lambert
   convergence*, Quaest. Math. **37** (2014), no. 4, 525–530, `doi:10.2989/16073606.2014.894682`.
 * F. León-Saavedra, M. C. Listán-García, F. J. Pérez Fernández, and M. P. Romero de la Rosa,
   *On statistical convergence with respect to a modulus*, 2020.
+* María del Pilar Romero de la Rosa, *On lacunary statistical convergence and lacunary stron
+  Ces\`aro convergence by moduli*, arXiv:2302.10218 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

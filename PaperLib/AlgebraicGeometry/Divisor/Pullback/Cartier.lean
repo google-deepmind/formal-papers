@@ -390,7 +390,8 @@ private noncomputable def rationalFunctionsPushforwardMap (f : X ⟶ Y) [IsDomin
           induction V using Opposite.rec with | op V => ?_
           by_cases hV : Nonempty V
           · let := hV
-            have hU : Nonempty U := ⟨⟨(Classical.choice hV).1, i.unop.le (Classical.choice hV).2⟩⟩
+            have hU : Nonempty U :=
+              ⟨⟨(Classical.choice hV).val, i.unop.le (Classical.choice hV).property⟩⟩
             let := hU
             let _ : Nonempty (f ⁻¹ᵁ V) := f.nonempty_preimage_of_isDominant V
             let _ : Nonempty (f ⁻¹ᵁ U) := f.nonempty_preimage_of_isDominant U

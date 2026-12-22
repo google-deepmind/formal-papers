@@ -46,6 +46,11 @@ finite index types `ι` (`[Fintype ι]`):
   `Optimization.bfgs_superlinear_of_summable_sub`.
 * `Optimization.bfgs_witness_quadratic_fin2`, `Optimization.not_superlinear_of_scaled_bfgs_step`,
   `Optimization.not_posDef_bfgsUpdate_of_nonpos_curv`.
+
+## References
+
+* Yaguang Yang, *An arc-search BFGS algorithm for unconstrained nonlinear optimization
+  problems*, arXiv:2606.01506 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -333,7 +338,7 @@ theorem bfgs_subseq_cos_pos {ι : Type*} [Fintype ι] {B : ℕ → Matrix ι ι 
         Real.log_le_log hr_pos hr_lt.le
       have hlog_δ : Real.log (δ ^ 2) = -(|C| + 1) := by
         dsimp only [δ]
-        rw [← Real.exp_nat_mul, Nat.cast_ofNat, Real.log_exp]
+        rw [← Real.exp_natCast_mul, Nat.cast_ofNat, Real.log_exp]
         ring
       have hbd := bfgsPotential_bfgsUpdate_le (hB_pd k) (hs k) hm (hlow k) (hup k)
       dsimp only at hbd
@@ -356,13 +361,13 @@ theorem bfgs_subseq_cos_pos {ι : Type*} [Fintype ι] {B : ℕ → Matrix ι ι 
     linarith
   let step : ∀ n : ℕ, { k : ℕ // n ≤ k ∧ δ ≤ cosVal k } := fun n ↦
     ⟨Classical.choose (hfreq n), Classical.choose_spec (hfreq n)⟩
-  let φ : ℕ → ℕ := Nat.rec (step 0).1 (fun _ prev ↦ (step (prev + 1)).1)
+  let φ : ℕ → ℕ := Nat.rec (step 0).val (fun _ prev ↦ (step (prev + 1)).val)
   have hstrict : StrictMono φ := strictMono_nat_of_lt_succ fun k ↦
-    Nat.lt_of_lt_of_le (Nat.lt_succ_self (φ k)) (step (φ k + 1)).2.1
+    Nat.lt_of_lt_of_le (Nat.lt_succ_self (φ k)) (step (φ k + 1)).property.1
   have hcos : ∀ k, δ ≤ cosVal (φ k) := fun k ↦ by
     cases k with
-    | zero => exact (step 0).2.2
-    | succ k => exact (step (φ k + 1)).2.2
+    | zero => exact (step 0).property.2
+    | succ k => exact (step (φ k + 1)).property.2
   exact ⟨δ, hδ_pos, φ, hstrict, hcos⟩
 
 /-- Classical line-search corollary of `Optimization.bfgs_subseq_cos_pos`: when `s_k = α_k d_k`

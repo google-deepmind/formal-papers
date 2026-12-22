@@ -10,7 +10,7 @@ import Mathlib.LinearAlgebra.Matrix.Block
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
 import Mathlib.RingTheory.PrincipalIdealDomain
 import TauCeti.Analysis.Fourier.Kronecker
-import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreservingEquiv
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
 /-!
@@ -28,6 +28,11 @@ $T \in \mathrm{M}(d, \mathbb{Z})$ with $\det T \ne 0$:
    `‖Bℂ^n v‖ ≥ C_u * n^(-q) * Λ^n * ‖v‖` for `v ∈ uSubspace B` and `n ≥ 1`.
 4. **Katznelson's Diophantine estimate** (`UnitAddTorus.exists_katznelson_lower_bound`):
    `‖uProj B k‖ ≥ c_K * ‖k‖^(-r)` for all nonzero `k : d → ℤ`.
+
+## References
+
+* Bastien Dubail, Laurent Massoulié, *Accelerating Abelian Random Walks with Hyperbolic
+  Dynamics*, arXiv:2106.10079 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -101,7 +106,7 @@ private lemma no_periodic_dual_of_ergodic_endo {T : Matrix d d ℤ} (hT : T.det 
   let g : ℕ → C(UnitAddTorus d, ℂ) := fun r ↦ mFourier ((Tᵀ ^ r) *ᵥ k)
   let f : C(UnitAddTorus d, ℂ) := ∑ r ∈ Finset.range m, g r
   have hinv : (f : UnitAddTorus d → ℂ) ∘ matrixEndomorphism T = (f : UnitAddTorus d → ℂ) := by
-    ext x; simp only [Function.comp_apply, f, ContinuousMap.coe_sum, Finset.sum_apply, g]
+    ext x; simp only [Function.comp_apply, f, FunLike.coe_sum, Finset.sum_apply, g]
     have hshift (r : ℕ) : mFourier ((Tᵀ ^ r) *ᵥ k) (matrixEndomorphism T x) =
         mFourier ((Tᵀ ^ (r + 1)) *ᵥ k) x := by
       rw [mFourier_matrixEndomorphism, Matrix.mulVec_mulVec, ← pow_succ']
@@ -114,7 +119,7 @@ private lemma no_periodic_dual_of_ergodic_endo {T : Matrix d d ℤ} (hT : T.det 
     herg.ae_eq_const_of_ae_eq_comp_ae f.continuous.aestronglyMeasurable (EventuallyEq.of_eq hinv)
   have hint_f : ∫ x, f x = 0 := by
     rw [show ∫ x, f x = ∑ r ∈ Finset.range m, ∫ x, g r x by
-      simpa only [f, ContinuousMap.coe_sum, Finset.sum_apply] using
+      simpa only [f, FunLike.coe_sum, Finset.sum_apply] using
         integral_finsetSum (Finset.range m) fun r _ ↦
           (g r).continuous.integrable_of_hasCompactSupport (.of_compactSpace _)]
     refine Finset.sum_eq_zero fun r _ ↦ ?_
@@ -132,7 +137,7 @@ private lemma no_periodic_dual_of_ergodic_endo {T : Matrix d d ℤ} (hT : T.det 
       ∑ r ∈ Finset.range m, if -k + (Tᵀ ^ r) *ᵥ k = 0 then (1 : ℂ) else 0 := by
     simp_rw [show ∀ x, mFourier (-k) x * f x =
         ∑ r ∈ Finset.range m, mFourier (-k + (Tᵀ ^ r) *ᵥ k) x from fun x ↦ by
-      simp only [f, ContinuousMap.coe_sum, Finset.sum_apply, Finset.mul_sum, g, mFourier_add]]
+      simp only [f, FunLike.coe_sum, Finset.sum_apply, Finset.mul_sum, g, mFourier_add]]
     rw [integral_finsetSum (Finset.range m) fun r _ ↦
       (mFourier _).continuous.integrable_of_hasCompactSupport (.of_compactSpace _)]
     exact Finset.sum_congr rfl fun r _ ↦ TauCeti.UnitAddTorus.integral_mFourier _
@@ -531,10 +536,10 @@ def uProj (B : Matrix d d ℤ) : (d → ℂ) →ₗ[ℂ] (d → ℂ) :=
     ((uSubspace B).projectionOnto (csSubspace B) (isCompl_csSubspace_uSubspace B).symm)
 /-- Range membership of `UnitAddTorus.csProj`. -/
 lemma csProj_mem (B : Matrix d d ℤ) (v : d → ℂ) : csProj B v ∈ csSubspace B :=
-  ((csSubspace B).projectionOnto (uSubspace B) (isCompl_csSubspace_uSubspace B) v).2
+  ((csSubspace B).projectionOnto (uSubspace B) (isCompl_csSubspace_uSubspace B) v).property
 /-- Range membership of `UnitAddTorus.uProj`. -/
 lemma uProj_mem (B : Matrix d d ℤ) (v : d → ℂ) : uProj B v ∈ uSubspace B :=
-  ((uSubspace B).projectionOnto (csSubspace B) (isCompl_csSubspace_uSubspace B).symm v).2
+  ((uSubspace B).projectionOnto (csSubspace B) (isCompl_csSubspace_uSubspace B).symm v).property
 /-- Spectral decomposition identity `csProj B v + uProj B v = v`. -/
 @[simp, grind =] lemma csProj_add_uProj (B : Matrix d d ℤ) (v : d → ℂ) :
     csProj B v + uProj B v = v :=
@@ -613,7 +618,8 @@ theorem exists_pos_mul_norm_uProj_le (B : Matrix d d ℤ) :
   let M : Matrix d d ℂ := LinearMap.toMatrix' (uProj B)
   have hK : 0 < matOpC M := zero_lt_one.trans_le (one_le_matOpC M)
   refine ⟨(matOpC M)⁻¹, inv_pos.mpr hK, fun v ↦ (inv_mul_le_iff₀ hK).mpr ?_⟩
-  rw [show uProj B v = M *ᵥ v from (Matrix.toLin'_toMatrix' (uProj B) ▸ rfl)]
+  rw [show uProj B v = M *ᵥ v from
+    (LinearMap.congr_fun (LinearMap.mulVecLin_toMatrix' (uProj B)) v).symm]
   exact matOpC_mulVec_le M v
 
 /-- Roots of `minpoly ℂ (toComplexMatrix B)` coincide with roots of `(toComplexMatrix B).charpoly`.
@@ -1016,24 +1022,25 @@ theorem exists_unstable_pow_mulVec_lower_bound {B : Matrix d d ℤ} (hu : uSubsp
             have := hDbd n hn; have := matOpC_mulVec_le Qμ ((Bℂ ^ n) *ᵥ v); gcongr
       _ = (C₁ * D * matOpC Qμ) * (n : ℝ) ^ q * Λ⁻¹ ^ n * ‖(Bℂ ^ n) *ᵥ v‖ := by ring
   choose Cμ hCμ_pos hCμ_bd using hcomp_bound
-  let Ctot : ℝ := 1 + ∑ μ ∈ S.attach, Cμ μ.1 μ.2
+  let Ctot : ℝ := 1 + ∑ μ ∈ S.attach, Cμ μ.val μ.property
   have hCtot : 0 < Ctot := by
-    have : 0 ≤ ∑ μ ∈ S.attach, Cμ μ.1 μ.2 := Finset.sum_nonneg fun μ _ ↦ (hCμ_pos μ.1 μ.2).le
+    have : 0 ≤ ∑ μ ∈ S.attach, Cμ μ.val μ.property :=
+        Finset.sum_nonneg fun μ _ ↦ (hCμ_pos μ.val μ.property).le
     dsimp [Ctot]; linarith
   refine ⟨Ctot⁻¹, inv_pos.mpr hCtot, fun v hv n hn ↦ ?_⟩
-  have hv_sum : v = ∑ μ ∈ S.attach, (aeval Bℂ (e μ.1)) *ᵥ v := by
+  have hv_sum : v = ∑ μ ∈ S.attach, (aeval Bℂ (e μ.val)) *ᵥ v := by
     rw [← Matrix.sum_mulVec, ← map_sum,
-      show ∑ μ ∈ S.attach, e μ.1 = 1 by simpa [Finset.sum_attach] using he_sum,
+      show ∑ μ ∈ S.attach, e μ.val = 1 by simpa [Finset.sum_attach] using he_sum,
       map_one, Matrix.one_mulVec]
   have hle : ‖v‖ ≤ Ctot * (n : ℝ) ^ q * Λ⁻¹ ^ n * ‖(Bℂ ^ n) *ᵥ v‖ := by
-    calc ‖v‖ = ‖∑ μ ∈ S.attach, (aeval Bℂ (e μ.1)) *ᵥ v‖ := by conv_lhs => rw [hv_sum]
-      _ ≤ ∑ μ ∈ S.attach, ‖(aeval Bℂ (e μ.1)) *ᵥ v‖ := norm_sum_le _ _
-      _ ≤ ∑ μ ∈ S.attach, Cμ μ.1 μ.2 * (n : ℝ) ^ q * Λ⁻¹ ^ n * ‖(Bℂ ^ n) *ᵥ v‖ :=
-          Finset.sum_le_sum fun μ _ ↦ hCμ_bd μ.1 μ.2 v hv n hn
-      _ = (∑ μ ∈ S.attach, Cμ μ.1 μ.2) * (n : ℝ) ^ q * Λ⁻¹ ^ n * ‖(Bℂ ^ n) *ᵥ v‖ := by
+    calc ‖v‖ = ‖∑ μ ∈ S.attach, (aeval Bℂ (e μ.val)) *ᵥ v‖ := by conv_lhs => rw [hv_sum]
+      _ ≤ ∑ μ ∈ S.attach, ‖(aeval Bℂ (e μ.val)) *ᵥ v‖ := norm_sum_le _ _
+      _ ≤ ∑ μ ∈ S.attach, Cμ μ.val μ.property * (n : ℝ) ^ q * Λ⁻¹ ^ n * ‖(Bℂ ^ n) *ᵥ v‖ :=
+          Finset.sum_le_sum fun μ _ ↦ hCμ_bd μ.val μ.property v hv n hn
+      _ = (∑ μ ∈ S.attach, Cμ μ.val μ.property) * (n : ℝ) ^ q * Λ⁻¹ ^ n * ‖(Bℂ ^ n) *ᵥ v‖ := by
           rw [Finset.sum_mul, Finset.sum_mul, Finset.sum_mul]
       _ ≤ Ctot * (n : ℝ) ^ q * Λ⁻¹ ^ n * ‖(Bℂ ^ n) *ᵥ v‖ := by
-          have : ∑ μ ∈ S.attach, Cμ μ.1 μ.2 ≤ Ctot := by dsimp [Ctot]; linarith
+          have : ∑ μ ∈ S.attach, Cμ μ.val μ.property ≤ Ctot := by dsimp [Ctot]; linarith
           gcongr
   have hn_pos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast hn
   have hfac_eq : Ctot⁻¹ * (n : ℝ) ^ (-(q : ℝ)) * Λ ^ n * (Ctot * (n : ℝ) ^ q * Λ⁻¹ ^ n) = 1 := by
@@ -1077,7 +1084,7 @@ private lemma exists_submatrix_det_ne_zero_of_linearIndependent {d : Type*} [Fin
     rw [LinearMap.ker_eq_bot.mpr hinj, finrank_bot, add_zero] at hrn
     have hrank_trans : Module.finrank ℚ (LinearMap.range Aᵀ.mulVecLin) =
         Module.finrank ℚ (LinearMap.range A.mulVecLin) := by
-      simpa [Matrix.rank] using Matrix.rank_transpose A
+      rw [Matrix.finrank_range_mulVecLin, Matrix.finrank_range_mulVecLin, Matrix.rank_transpose]
     rw [← hsurj, hrank_trans, hrn] at hrank_lt; exact lt_irrefl _ hrank_lt
   obtain ⟨I, hI_sub, hI_span, hI_li⟩ := exists_linearIndependent ℚ (Set.range (fun i : d ↦ A i))
   rw [hspan] at hI_span
@@ -1087,7 +1094,7 @@ private lemma exists_submatrix_det_ne_zero_of_linearIndependent {d : Type*} [Fin
   have hcard : Fintype.card I = n := by
     have h1 := Module.finrank_eq_card_basis b; rw [Module.finrank_fin_fun] at h1; exact h1.symm
   let e : Fin n ≃ I := (Fintype.equivFinOfCardEq hcard).symm
-  choose ι hι using fun a : Fin n ↦ show ∃ i : d, A i = (e a).1 from hI_sub (e a).2
+  choose ι hι using fun a : Fin n ↦ show ∃ i : d, A i = (e a).val from hI_sub (e a).property
   refine ⟨ι, fun hdet0 ↦ ?_⟩
   have hli_rows : LinearIndependent ℚ (fun a : Fin n ↦ (A.submatrix ι id) a) := by
     rw [show (fun a : Fin n ↦ (A.submatrix ι id) a) = fun a : Fin n ↦ b (e a) by
@@ -1393,8 +1400,8 @@ private lemma katznelson_minor_bound (B : Matrix d d ℤ) {k : d → ℤ} {mkℂ
         (uProj B kℂ))
   · rw [hSℂ_entry a b]; exact (norm_le_pi_norm _ (ι a)).trans (matOpC_pow_mulVec_le Bℂ b kℂ)
 
-/-- **Katznelson's Diophantine lemma (`\label{Katznelson}`).**
-If `B : Matrix d d ℤ` has `B.det ≠ 0` and no root of unity as a complex eigenvalue, then with
+/-- **Katznelson's Diophantine lemma.**
+If `B: Matrix d d ℤ` has `B.det ≠ 0` and no root of unity as a complex eigenvalue, then with
 `r = csDegree B`, there exists `cK > 0` such that
 $$\|k_u\| \ge c_{\mathrm{K}} \|k\|^{-r}$$
 for every nonzero integer vector $k \in \mathbb{Z}^d$. -/

@@ -52,6 +52,9 @@ data) and $L^2((0, T]; V)$ (under $H^2((0, T]; H)$ forcing and zero initial data
   Springer, 1972, Ch. 3, §8.
 * B. Kaltenbacher, A. Neubauer, and O. Scherzer, *Iterative Regularization Methods for Nonlinear
   Ill-Posed Problems*, De Gruyter, 2008, Ch. 4.
+* Benedikt Klein, Mario Ohlberger, Thomas Schuster, *Adaptive Reduced-Basis Trust-Region Methods
+  for Defect Identification in Elastic Materials*, arXiv:2605.19896 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

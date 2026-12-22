@@ -54,6 +54,12 @@ Reusable convex-analysis and comparative-statics infrastructure on `ℝ` coverin
   `Optimization.ComparativeStatics.abs_not_differentiableAt_zero_and_differentiableAt_compl`,
   `Optimization.ComparativeStatics.not_isFiniteMaxAffine_neg_abs`,
   `Optimization.ComparativeStatics.step_hasDerivAt_nonpos_compl_zero_and_not_antitoneOn`.
+
+## References
+
+* Pedro Cesar Lopes Gerum, Jiong Liu, Ellen Bernal Cavalheiro, Luiz Felipe Martins, Matteo
+  Giaretti, *Dynamic Driver Allocation Under Latent Demand Regimes: Indexability of a Partially
+  Observed Markov Decision Process*, arXiv:2607.06816 (2026) (source licensed under CC BY 4.0).
 -/
 
 namespace Optimization.ComparativeStatics

@@ -49,6 +49,12 @@ Rank-independent orthogonal projection and collinearity calculus for arbitrary r
   `Matrix.orthSchurComplement_eq_schurComplementScalar`,
   `Matrix.orthCollinearityCoeff_eq_collinearityCoeff`.
 * `Matrix.exists_rankDeficient_borderedGram_witness`.
+
+## References
+
+* Carlos Caravaca Gallego, Pini Gurfil, Hector Rotstein, *Geometric Analysis of Doppler-Based
+  Navigation with Low Earth Orbit Satellites*, arXiv:2609.11296 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

@@ -1,17 +1,7 @@
 module
 
-public import CslibFrontier.Algorithms.Ellipsoid.Basic
-public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.List
-public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Binary
-public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Sqrt
-public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Option
-public import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Rat
-public import CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Structure
-public import CslibFrontier.Computability.Machines.Turing.MultiTape.PolyTime
+public import PaperLib.Computability.Complexity.PromiseCSP.EllipsoidStep
 
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Int.Binary
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Iteration
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Rat
 import Mathlib.Analysis.Matrix.Order
 import Mathlib.Analysis.Matrix.Spectrum
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
@@ -28,7 +18,8 @@ import Mathlib.Tactic.Ring
 
 This module formalizes one finite-precision rational central-cut ellipsoid update
 [Grötschel–Lovász–Schrijver 1988, Section 3.2] on top of the exact real geometry in
-`CslibFrontier.Algorithms.Ellipsoid.Basic` (`Matrix.centralCutShape`, `Matrix.centralCutCenter`,
+`PaperLib.Computability.Complexity.PromiseCSP.EllipsoidStep` (`Matrix.centralCutShape`,
+`Matrix.centralCutCenter`,
 `Matrix.ellipsoid_inter_halfspace_subset`, `Matrix.volume_ellipsoid`).
 
 Each step performs exact rational matrix-vector arithmetic, computes an upper-bounding rational
@@ -74,15 +65,14 @@ namespace Optimization
 namespace RationalEllipsoid
 
 open Finset Matrix MeasureTheory
-open Turing.MultiTapeTM ComputableInPolyTime
 
 /-! ### 1. Real semantics and rational linear algebra primitives -/
 
 /-- Interpret a `List ℚ` as a vector in `Fin d → ℝ` (padding missing entries with `0`). -/
 def toVec (d : ℕ) (v : List ℚ) : Fin d → ℝ :=
-  fun i => (v.getD i.1 0 : ℝ)
+  fun i => (v.getD i.val 0 : ℝ)
 
-theorem toVec_apply (d : ℕ) (v : List ℚ) (i : Fin d) : toVec d v i = (v.getD i.1 0 : ℝ) := by rfl
+theorem toVec_apply (d : ℕ) (v : List ℚ) (i : Fin d) : toVec d v i = (v.getD i.val 0 : ℝ) := by rfl
 
 @[simp]
 theorem toVec_nil (d : ℕ) : toVec d [] = 0 := by
@@ -90,10 +80,10 @@ theorem toVec_nil (d : ℕ) : toVec d [] = 0 := by
 
 /-- Interpret a `List (List ℚ)` as a `Matrix (Fin d) (Fin d) ℝ`. -/
 def toMat (d : ℕ) (A : List (List ℚ)) : Matrix (Fin d) (Fin d) ℝ :=
-  Matrix.of fun i j => ((A.getD i.1 []).getD j.1 0 : ℝ)
+  Matrix.of fun i j => ((A.getD i.val []).getD j.val 0 : ℝ)
 
 theorem toMat_apply (d : ℕ) (A : List (List ℚ)) (i j : Fin d) :
-    toMat d A i j = ((A.getD i.1 []).getD j.1 0 : ℝ) := by rfl
+    toMat d A i j = ((A.getD i.val []).getD j.val 0 : ℝ) := by rfl
 
 /-- Sum of a list of rationals. -/
 @[expose] def qSum (l : List ℚ) : ℚ :=
@@ -209,8 +199,8 @@ theorem rationalCutUpdate_fst_row_spec (d p s : ℕ) (A : List (List ℚ)) (c a 
     {row : List ℚ} (hrow : row ∈ (rationalCutUpdate d p s A c a).1) :
     ∃ i : Fin d, row.length = d ∧
       (∀ q ∈ row, q.den ∣ 2 ^ p) ∧
-      ∀ (j : Fin d) (hj : j.1 < row.length),
-        (row[j.1]'hj : ℝ) = toMat d (rationalCutUpdate d p s A c a).1 i j := by
+      ∀ (j : Fin d) (hj : j.val < row.length),
+        (row[j.val]'hj : ℝ) = toMat d (rationalCutUpdate d p s A c a).1 i j := by
   simp only [rationalCutUpdate, qSymRoundAddDiag, List.mem_map, List.mem_range] at hrow
   obtain ⟨i, hi, rfl⟩ := hrow
   refine ⟨⟨i, hi⟩, by simp, fun q hq => ?_, fun j hj => ?_⟩
@@ -221,7 +211,7 @@ theorem rationalCutUpdate_fst_row_spec (d p s : ℕ) (A : List (List ℚ)) (c a 
     · simp only [hij, ↓reduceIte]; exact den_qRound_dvd p _
   · simp only [rationalCutUpdate, qSymRoundAddDiag, toMat, Matrix.of_apply, List.getElem_map,
       List.getElem_range, List.getD_eq_getElem?_getD, List.getElem?_map,
-      List.getElem?_range hi, List.getElem?_range j.2, Option.map_some, Option.getD_some]
+      List.getElem?_range hi, List.getElem?_range j.isLt, Option.map_some, Option.getD_some]
 
 theorem rationalCutUpdate_snd_den_dvd (d p s : ℕ) (A : List (List ℚ)) (c a : List ℚ)
     {q : ℚ} (hq : q ∈ (rationalCutUpdate d p s A c a).2) :
@@ -258,9 +248,9 @@ theorem toVec_qMulVec (d : ℕ) (A : List (List ℚ)) (v : List ℚ) :
     toVec d (qMulVec d A v) = toMat d A *ᵥ toVec d v := by
   ext i
   simp only [toVec, qMulVec, List.getD_eq_getElem?_getD, List.getElem?_map,
-    List.getElem?_range i.2, Option.map_some, Option.getD_some, mulVec, dotProduct, toMat,
+    List.getElem?_range i.isLt, Option.map_some, Option.getD_some, mulVec, dotProduct, toMat,
     Matrix.of_apply]
-  exact toVec_qDot d (A.getD i.1 []) v
+  exact toVec_qDot d (A.getD i.val []) v
 
 theorem qRound_bounds (p : ℕ) (q : ℚ) :
     (qRound p q : ℝ) ≤ (q : ℝ) ∧ (q : ℝ) < (qRound p q : ℝ) + ((2 : ℝ) ^ p)⁻¹ := by
@@ -550,16 +540,17 @@ theorem ball_subset_ellipsoid_loewner_lower {n : ℕ} {A : Matrix (Fin n) (Fin n
 
 private theorem toMat_qSymRoundAddDiag_apply (d p : ℕ) (M : List (List ℚ)) (i j : Fin d) :
     toMat d (qSymRoundAddDiag d p M) i j =
-      let raw := if i.1 ≤ j.1 then (M.getD i.1 []).getD j.1 0 else (M.getD j.1 []).getD i.1 0
+      let raw :=
+        if i.val ≤ j.val then (M.getD i.val []).getD j.val 0 else (M.getD j.val []).getD i.val 0
       if i = j then (qRound p raw : ℝ) + (d : ℝ) * ((2 : ℝ) ^ p)⁻¹ else (qRound p raw : ℝ) := by
   simp only [toMat, Matrix.of_apply, qSymRoundAddDiag, List.getD_eq_getElem?_getD,
-    List.getElem?_map, List.getElem?_range i.2, List.getElem?_range j.2, Option.map_some,
+    List.getElem?_map, List.getElem?_range i.isLt, List.getElem?_range j.isLt, Option.map_some,
     Option.getD_some]
   by_cases hij : i = j
   · subst hij
     simp only [↓reduceIte, Rat.cast_add, div_eq_mul_inv]
     push_cast; rfl
-  · have hne : i.1 ≠ j.1 := fun h => hij (Fin.ext h)
+  · have hne : i.val ≠ j.val := fun h => hij (Fin.ext h)
     simp only [hij, hne, ↓reduceIte]
 
 private theorem qNormalizeCut_spec {d : ℕ} (hd : 1 ≤ d) {a_list : List ℚ}
@@ -612,11 +603,11 @@ private theorem qNormalizeCut_spec {d : ℕ} (hd : 1 ≤ d) {a_list : List ℚ}
     intro hmz
     apply ha
     ext i
-    have h1 : |a_list.getD i.1 0| ≤ 0 := hmz ▸ hmle i.1 i.2
-    have h2 : a_list.getD i.1 0 = 0 := abs_nonpos_iff.mp h1
+    have h1 : |a_list.getD i.val 0| ≤ 0 := hmz ▸ hmle i.val i.isLt
+    have h2 : a_list.getD i.val 0 = 0 := abs_nonpos_iff.mp h1
     simp only [toVec, h2, Rat.cast_zero, Pi.zero_apply]
   have hm_pos : 0 < m := lt_of_le_of_ne hm0 (Ne.symm hm_ne)
-  refine ⟨m, hm_pos, fun i => by simp only [toVec]; exact_mod_cast hmle i.1 i.2, ?_, ?_⟩
+  refine ⟨m, hm_pos, fun i => by simp only [toVec]; exact_mod_cast hmle i.val i.isLt, ?_, ?_⟩
   · rcases hmex with hd0 | h0 | ⟨i, hi, heq⟩
     · omega
     · exact absurd h0 hm_ne
@@ -625,7 +616,7 @@ private theorem qNormalizeCut_spec {d : ℕ} (hd : 1 ≤ d) {a_list : List ℚ}
     change toVec d (if m = 0 then List.replicate d 0
       else (List.range d).map fun j => a_list.getD j 0 / m) i = (((m : ℝ)⁻¹) • toVec d a_list) i
     simp only [hm_ne, ↓reduceIte, toVec, List.getD_eq_getElem?_getD, List.getElem?_map,
-      List.getElem?_range i.2, Option.map_some, Option.getD_some, Pi.smul_apply, smul_eq_mul]
+      List.getElem?_range i.isLt, Option.map_some, Option.getD_some, Pi.smul_apply, smul_eq_mul]
     rw [Rat.cast_div, div_eq_inv_mul]
 
 private theorem qSymRoundAddDiag_symm (d p : ℕ) (M : List (List ℚ)) :
@@ -633,14 +624,14 @@ private theorem qSymRoundAddDiag_symm (d p : ℕ) (M : List (List ℚ)) :
   ext i j
   rw [transpose_apply, toMat_qSymRoundAddDiag_apply, toMat_qSymRoundAddDiag_apply]
   dsimp only
-  by_cases hij : i.1 ≤ j.1
-  · by_cases hji : j.1 ≤ i.1
+  by_cases hij : i.val ≤ j.val
+  · by_cases hji : j.val ≤ i.val
     · have heq : i = j := Fin.ext (le_antisymm hij hji)
       subst heq; simp
     · have hne1 : i ≠ j := fun h => hji (le_of_eq (congrArg Fin.val h.symm))
       have hne2 : j ≠ i := hne1.symm
       simp only [hij, hji, hne1, hne2, ↓reduceIte]
-  · have hji : j.1 ≤ i.1 := le_of_lt (not_le.mp hij)
+  · have hji : j.val ≤ i.val := le_of_lt (not_le.mp hij)
     have hne1 : i ≠ j := fun h => hij (le_of_eq (congrArg Fin.val h))
     have hne2 : j ≠ i := hne1.symm
     simp only [hij, hji, hne1, hne2, ↓reduceIte]
@@ -669,11 +660,11 @@ private theorem qSymRoundAddDiag_scale_loewner {d p : ℕ} {M : List (List ℚ)}
       have hsym_ij : toMat d M i j = toMat d M j i := by
         simpa using congrFun (congrFun hMsym j) i
       have hAsig : ∀ (x y : Fin d),
-          (Asig.getD x.1 []).getD y.1 0 = σ * (M.getD x.1 []).getD y.1 0 := fun x y => by
-        simp [Asig, List.getD_eq_getElem?_getD, x.2, y.2]
+          (Asig.getD x.val []).getD y.val 0 = σ * (M.getD x.val []).getD y.val 0 := fun x y => by
+        simp [Asig, List.getD_eq_getElem?_getD, x.isLt, y.isLt]
       have hEentry : E i j =
-          (qRound p (if i.1 ≤ j.1 then σ * (M.getD i.1 []).getD j.1 0
-            else σ * (M.getD j.1 []).getD i.1 0) : ℝ) -
+          (qRound p (if i.val ≤ j.val then σ * (M.getD i.val []).getD j.val 0
+            else σ * (M.getD j.val []).getD i.val 0) : ℝ) -
           (σ : ℝ) * toMat d M i j := by
         simp only [E, Matrix.sub_apply, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul]
         rw [show Aq i j = toMat d (qSymRoundAddDiag d p Asig) i j from rfl,
@@ -689,8 +680,8 @@ private theorem qSymRoundAddDiag_scale_loewner {d p : ℕ} {M : List (List ℚ)}
           · rw [hAsig j i]
       rw [hEentry]
       have hcast_eq :
-          ((if i.1 ≤ j.1 then σ * (M.getD i.1 []).getD j.1 0
-            else σ * (M.getD j.1 []).getD i.1 0 : ℚ) : ℝ) = (σ : ℝ) * toMat d M i j := by
+          ((if i.val ≤ j.val then σ * (M.getD i.val []).getD j.val 0
+            else σ * (M.getD j.val []).getD i.val 0 : ℚ) : ℝ) = (σ : ℝ) * toMat d M i j := by
         split_ifs with hle
         · simp only [Rat.cast_mul]; rfl
         · simp only [Rat.cast_mul]; exact congrArg ((σ : ℝ) * ·) hsym_ij.symm
@@ -745,7 +736,7 @@ private theorem rationalCutUpdate_contain {d p : ℕ} (hd : 1 ≤ d)
     {cHat_list : List ℚ}
     (hcHat_eq : centralCutCenter A c a - toVec d cHat_list =
       -((1 - γ) / ((d : ℝ) + 1)) • centralCutDir A a)
-    (hcq_round : ∀ i : Fin d, cq i = (qRound p (cHat_list.getD i.1 0) : ℝ))
+    (hcq_round : ∀ i : Fin d, cq i = (qRound p (cHat_list.getD i.val 0) : ℝ))
     (hAq_pd : Aq.PosDef)
     (hAq_ge : ∀ v : Fin d → ℝ,
       (1 + 1 / (8 * (d : ℝ) * ((d : ℝ) + 1))) * (v ⬝ᵥ (centralCutShape A a *ᵥ v)) ≤
@@ -795,7 +786,8 @@ private theorem rationalCutUpdate_contain {d p : ℕ} (hd : 1 ≤ d)
   have hw₂_norm : w₂ ⬝ᵥ w₂ ≤ (d : ℝ) * (((2 : ℝ) ^ p)⁻¹) ^ 2 := by
     have hcomp : ∀ i : Fin d, |w₂ i| ≤ ((2 : ℝ) ^ p)⁻¹ := by
       intro i
-      have hsub : w₂ i = (cHat_list.getD i.1 0 : ℝ) - (qRound p (cHat_list.getD i.1 0) : ℝ) := by
+      have hsub :
+          w₂ i = (cHat_list.getD i.val 0 : ℝ) - (qRound p (cHat_list.getD i.val 0) : ℝ) := by
         simp [w₂, cHat, toVec, hcq_round i]
       rw [hsub, abs_sub_comm]
       exact abs_qRound_sub_le p _
@@ -957,7 +949,7 @@ private theorem rationalCutUpdate_vol {d : ℕ} (hd : 1 ≤ d)
         ≤ (Real.exp (1 / (2 * (d : ℝ) * ((d : ℝ) + 1)))) ^ d :=
           pow_le_pow_left₀ (by positivity) hbase d
       _ = Real.exp ((d : ℝ) * (1 / (2 * (d : ℝ) * ((d : ℝ) + 1)))) :=
-          (Real.exp_nat_mul _ d).symm
+          (Real.exp_natCast_mul d _).symm
       _ = Real.exp (1 / (2 * ((d : ℝ) + 1))) := by congr 1; field_simp [hd_pos.ne']
   have hsqrt_le : Real.sqrt Aq.det ≤ Real.exp (1 / (4 * ((d : ℝ) + 1))) * Real.sqrt A'.det := by
     have h1 : Aq.det ≤ Real.exp (1 / (2 * ((d : ℝ) + 1))) * A'.det :=
@@ -1145,7 +1137,7 @@ theorem rationalCutUpdate_spec {d p s : ℕ} (hd : 1 ≤ d)
       (qMulVec d A_list a'_list).getD i 0 / uq) = γ • b := by
     rw [show b = centralCutDir A a' from hdir_eq.symm]
     ext i
-    simp only [toVec, List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range i.2,
+    simp only [toVec, List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range i.isLt,
       Option.map_some, Option.getD_some, Rat.cast_div, Pi.smul_apply, smul_eq_mul, centralCutDir]
     have hmul := congrFun (toVec_qMulVec d A_list a'_list) i
     simp only [toVec, List.getD_eq_getElem?_getD] at hmul
@@ -1231,12 +1223,12 @@ theorem rationalCutUpdate_spec {d p s : ℕ} (hd : 1 ≤ d)
     ext i j
     simp only [transpose_apply, Ahat, toMat, Matrix.of_apply, Ahat_list]
     split_ifs with hd1
-    · simp only [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range i.2,
-        List.getElem?_range j.2, Option.map_some, Option.getD_some, Rat.cast_div]
+    · simp only [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range i.isLt,
+        List.getElem?_range j.isLt, Option.map_some, Option.getD_some, Rat.cast_div]
       have hsym := congrFun (congrFun hA.isHermitian.isSymm.eq j) i
       simpa [A, toMat] using hsym.symm
-    · simp only [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range i.2,
-        List.getElem?_range j.2, Option.map_some, Option.getD_some, Rat.cast_mul, Rat.cast_sub]
+    · simp only [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range i.isLt,
+        List.getElem?_range j.isLt, Option.map_some, Option.getD_some, Rat.cast_mul, Rat.cast_sub]
       have hsym := congrFun (congrFun hA.isHermitian.isSymm.eq j) i
       simp only [transpose_apply, A, toMat, Matrix.of_apply, List.getD_eq_getElem?_getD] at hsym
       rw [hsym.symm]; ring
@@ -1262,20 +1254,20 @@ theorem rationalCutUpdate_spec {d p s : ℕ} (hd : 1 ≤ d)
         have hform : Ahat = ((d : ℝ) ^ 2 / ((d : ℝ) ^ 2 - 1)) •
             (A - (2 / ((d : ℝ) + 1)) • vecMulVec (γ • b) (γ • b)) := by
           ext i j
-          have hbi : (((qMulVec d A_list a'_list)[i.1]?.getD 0 / uq : ℚ) : ℝ) = γ * b i := by
+          have hbi : (((qMulVec d A_list a'_list)[i.val]?.getD 0 / uq : ℚ) : ℝ) = γ * b i := by
             have := congrFun hbq_eq i
-            simpa [toVec, List.getD_eq_getElem?_getD, i.2] using this
-          have hbj : (((qMulVec d A_list a'_list)[j.1]?.getD 0 / uq : ℚ) : ℝ) = γ * b j := by
+            simpa [toVec, List.getD_eq_getElem?_getD, i.isLt] using this
+          have hbj : (((qMulVec d A_list a'_list)[j.val]?.getD 0 / uq : ℚ) : ℝ) = γ * b j := by
             have := congrFun hbq_eq j
-            simpa [toVec, List.getD_eq_getElem?_getD, j.2] using this
+            simpa [toVec, List.getD_eq_getElem?_getD, j.isLt] using this
           have hcast_c1 : ((((d * d : ℕ) : ℚ) / ((d * d - 1 : ℕ) : ℚ) : ℚ) : ℝ) =
               (d : ℝ) ^ 2 / ((d : ℝ) ^ 2 - 1) := by
             rw [Rat.cast_div, Rat.cast_natCast, Rat.cast_natCast,
               Nat.cast_sub (Nat.mul_pos hd hd)]
             push_cast; ring
           simp only [Ahat, Ahat_list, hd1, ↓reduceIte, toMat, Matrix.of_apply,
-            List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range i.2,
-            List.getElem?_range j.2, Option.map_some, Option.getD_some,
+            List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range i.isLt,
+            List.getElem?_range j.isLt, Option.map_some, Option.getD_some,
             Matrix.smul_apply, Matrix.sub_apply, Matrix.vecMulVec_apply, Pi.smul_apply,
             smul_eq_mul, A, Rat.cast_mul, Rat.cast_sub, hcast_c1, Rat.cast_div,
             Rat.cast_natCast, Rat.cast_ofNat] at hbi hbj ⊢
@@ -1428,21 +1420,21 @@ theorem rationalCutUpdate_spec {d p s : ℕ} (hd : 1 ≤ d)
       (qMulVec d A_list a'_list).getD k 0 / uq).getD i 0 / ((d + 1 : ℕ) : ℚ)
   have hcHat_eq : c' - toVec d cHat_list = -((1 - γ) / ((d : ℝ) + 1)) • b := by
     ext i
-    have hbi : (((qMulVec d A_list a'_list)[i.1]?.getD 0 / uq : ℚ) : ℝ) = γ * b i := by
+    have hbi : (((qMulVec d A_list a'_list)[i.val]?.getD 0 / uq : ℚ) : ℝ) = γ * b i := by
       have := congrFun hbq_eq i
-      simpa [toVec, List.getD_eq_getElem?_getD, i.2] using this
+      simpa [toVec, List.getD_eq_getElem?_getD, i.isLt] using this
     simp only [c', centralCutCenter, Fintype.card_fin, cHat_list, toVec,
-      List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range i.2, Option.map_some,
+      List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range i.isLt, Option.map_some,
       Option.getD_some, Rat.cast_sub, Rat.cast_div, Rat.cast_natCast, Pi.sub_apply,
       Pi.smul_apply, smul_eq_mul, b, c]
     simp only [Rat.cast_div] at hbi
     rw [hbi]
     push_cast; ring
   have hcq_def : res.2 = cHat_list.map (qRound p) := rfl
-  have hcq_round : ∀ i : Fin d, cq i = (qRound p (cHat_list.getD i.1 0) : ℝ) := by
+  have hcq_round : ∀ i : Fin d, cq i = (qRound p (cHat_list.getD i.val 0) : ℝ) := by
     intro i
     rw [show cq i = toVec d res.2 i from rfl, hcq_def]
-    have hlen : i.1 < cHat_list.length := by simp [cHat_list, i.2]
+    have hlen : i.val < cHat_list.length := by simp [cHat_list, i.isLt]
     simp only [toVec, List.getD_eq_getElem?_getD, List.getElem?_map,
       List.getElem?_eq_getElem hlen, Option.map_some, Option.getD_some]
   have hcontain : ellipsoid A c ∩ {x | a ⬝ᵥ x ≤ a ⬝ᵥ c} ⊆ ellipsoid Aq cq :=

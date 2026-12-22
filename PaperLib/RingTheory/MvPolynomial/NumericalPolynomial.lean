@@ -17,7 +17,12 @@ import Mathlib.Algebra.Polynomial.Monic
 import Mathlib.Data.Fin.Tuple.Basic
 import Mathlib.Data.Nat.Choose.Sum
 import TauCeti.RingTheory.MvPolynomial.HasseDeriv.Taylor
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Expand
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.LinearForm
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.PDeriv
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.ProjectiveNullstellensatz
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Saturation
 
 /-!
 # Multivariate Numerical Polynomials, Shifted Binomial Basis, and Eventually Monotone Polynomials
@@ -35,6 +40,11 @@ eventually nonnegative, eventually coordinatewise monotone polynomials:
    invariance of total degree and top homogeneous component, and `<_π`-maximal shifted-binomial
    leading-term invariance.
 4. **Examples and counterexamples** in `MvPolynomial (Fin 2) ℚ`.
+
+## References
+
+* Alexander Levin, *Multivariate Bernstein-type Polynomials of Finitely Generated D-Modules*,
+  arXiv:2404.02069 (2024) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -379,10 +389,11 @@ private lemma prod_sum_Iic_mul {ι R : Type*} [DecidableEq ι] [CommRing R]
           (le_of_eq (Finsupp.notMem_support_iff.mp hj)))])
     (fun p _ ↦ by
       let m := Finsupp.indicator i.support fun j hj ↦ p j hj
-      rw [show (∏ x ∈ i.support.attach, c x.1 (p x.1 x.2) • f x.1 (p x.1 x.2)) =
+      rw [show (∏ x ∈ i.support.attach,
+            c x.val (p x.val x.property) • f x.val (p x.val x.property)) =
           ∏ j ∈ i.support, c j (m j) • f j (m j) by
         rw [← Finset.prod_coe_sort i.support]
-        exact Finset.prod_congr rfl fun x _ ↦ by simp [m, Finsupp.indicator_of_mem x.2],
+        exact Finset.prod_congr rfl fun x _ ↦ by simp [m, Finsupp.indicator_of_mem x.property],
         show (∏ j ∈ i.support, c j (m j) • f j (m j)) =
             ((∏ j ∈ i.support, c j (m j) : ℤ) : R) * (∏ j ∈ i.support, f j (m j)) by
           simp only [zsmul_eq_mul, Finset.prod_mul_distrib, Int.cast_prod],
@@ -461,7 +472,9 @@ theorem degreeOf_fwdDiff_piSingle_one_le {K ι : Type*} [CommRing K] [DecidableE
         (fun i hi ↦ Pi.single_eq_of_ne (ne_of_mem_of_not_mem hi hj) _),
       RingHom.id_apply, constantCoeff_eq, hasseDeriv_coeff]
     simp [Finsupp.prod]
-  rw [mem_support_iff, fwdDiff_apply, coeff_sub, coeff_taylor, hev, sub_self] at hm; exact hm rfl
+  rw [mem_support_iff, fwdDiff_apply, AddMonoidAlgebra.coeff_sub, sub_apply, coeff_taylor,
+    hev, sub_self] at hm
+  exact hm rfl
 
 /-- Applying `iterCoordFwdDiff ι K m` reduces the `j`-th coordinate degree by at least `m j`. -/
 theorem degreeOf_iterCoordFwdDiff_le {K ι : Type*} [CommRing K]
@@ -471,7 +484,7 @@ theorem degreeOf_iterCoordFwdDiff_le {K ι : Type*} [CommRing K]
   induction m using Finsupp.induction_linear generalizing p with
   | zero => simp
   | add m₁ m₂ ih₁ ih₂ =>
-    rw [iterCoordFwdDiff_add_apply, Finsupp.add_apply]
+    rw [iterCoordFwdDiff_add_apply, add_apply]
     exact (ih₁ _).trans ((Nat.sub_le_sub_right (ih₂ p) (m₁ j)).trans (by omega))
   | single i k =>
     rw [iterCoordFwdDiff_single_apply]; induction k generalizing p with
@@ -523,13 +536,14 @@ private lemma mvBinomialPolynomialBasis_repr_upperChooseProd_aux {K ι : Type*} 
     (TauCeti.mvBinomialPolynomialBasis K ι).repr (upperChooseProd K m) m₀ =
       if m₀ ≤ m then (m.prod fun j k ↦ (Nat.choose k (m₀ j) : ℤ) : K) else 0 := by
   classical
-  rw [upperChooseProd_eq_sum_prodRingChoose, map_sum, ← Finsupp.applyAddHom_apply, map_sum]
-  have hterm : ∀ r, Finsupp.applyAddHom m₀ ((TauCeti.mvBinomialPolynomialBasis K ι).repr
-      ((m.prod fun j k ↦ (Nat.choose k (r j) : ℤ)) •
-        r.prod fun j k ↦ Ring.choose (X j : MvPolynomial ι K) k)) =
+  rw [upperChooseProd_eq_sum_prodRingChoose, map_sum, ← FunLike.evalAddMonoidHom_apply, map_sum]
+  have hterm : ∀ r, FunLike.evalAddMonoidHom ((ι →₀ ℕ) →₀ K) m₀
+      ((TauCeti.mvBinomialPolynomialBasis K ι).repr
+        ((m.prod fun j k ↦ (Nat.choose k (r j) : ℤ)) •
+          r.prod fun j k ↦ Ring.choose (X j : MvPolynomial ι K) k)) =
       if r = m₀ then (m.prod fun j k ↦ (Nat.choose k (m₀ j) : ℤ) : K) else 0 := fun r ↦ by
-    rw [Finsupp.applyAddHom_apply, ← Int.cast_smul_eq_zsmul K, LinearEquiv.map_smul,
-      Finsupp.smul_apply, smul_eq_mul, mvBinomialPolynomialBasis_repr_apply,
+    rw [FunLike.evalAddMonoidHom_apply, ← Int.cast_smul_eq_zsmul K, LinearEquiv.map_smul,
+      smul_apply, smul_eq_mul, mvBinomialPolynomialBasis_repr_apply,
       eval_zero_iterCoordFwdDiff_prod_ringChoose_X]
     by_cases h : r = m₀
     · subst h; simp
@@ -551,10 +565,11 @@ private lemma mvBinomial_repr_eq_of_degree_maximal {K ι : Type*} [CommRing K] [
     (TauCeti.mvBinomialPolynomialBasis K ι).repr (∑ m ∈ S, c m • upperChooseProd K m) m₀ =
       c m₀ := by
   classical
-  rw [map_sum, ← Finsupp.applyAddHom_apply, map_sum, Finset.sum_eq_single m₀ (fun m hm hmm₀ ↦ by
-      rw [Finsupp.applyAddHom_apply, LinearEquiv.map_smul, Finsupp.smul_apply, smul_eq_mul,
+  rw [map_sum, ← FunLike.evalAddMonoidHom_apply, map_sum,
+    Finset.sum_eq_single m₀ (fun m hm hmm₀ ↦ by
+      rw [FunLike.evalAddMonoidHom_apply, LinearEquiv.map_smul, smul_apply, smul_eq_mul,
         mvBinomialPolynomialBasis_repr_upperChooseProd]; simp [hmax m hm hmm₀])
-    (fun h ↦ (h hm₀).elim), Finsupp.applyAddHom_apply, LinearEquiv.map_smul, Finsupp.smul_apply,
+    (fun h ↦ (h hm₀).elim), FunLike.evalAddMonoidHom_apply, LinearEquiv.map_smul, smul_apply,
     smul_eq_mul, mvBinomialPolynomialBasis_repr_upperChooseProd]
   simp [Finsupp.prod]
 
@@ -584,7 +599,7 @@ theorem linearIndependent_upperChooseProd (K : Type*) {ι : Type*} [CommRing K] 
       rw [not_not.mp fun hne ↦ hnm (Finset.mem_filter.mpr ⟨hm, hne⟩), zero_smul]
   have hrepr := mvBinomial_repr_eq_of_degree_maximal (c := g) hm₀ fun m hm hne hle ↦
     hne (eq_of_le_of_degree_le hle (hm₀max m hm)).symm
-  rw [hsum, map_zero, Finsupp.zero_apply] at hrepr; exact (Finset.mem_filter.mp hm₀).2 hrepr.symm
+  rw [hsum, map_zero, zero_apply] at hrepr; exact (Finset.mem_filter.mp hm₀).2 hrepr.symm
 
 private lemma span_range_upperChooseProd_aux (K : Type*) {ι : Type*} [CommRing K] [Algebra ℚ K]
     [Nontrivial K] (b : BinomialRing (MvPolynomial ι K)) :
@@ -695,12 +710,12 @@ theorem intCast_upperChooseIntBasis_repr_apply {K ι : Type*} [CommRing K] [Alge
     change ((c m • upperChooseIntBasis K ι m : mvIntValued ℤ ι K) : MvPolynomial ι K) = _
     rw [SetLike.val_smul, coe_upperChooseIntBasis_apply, upperChoosePolynomialBasis_apply,
       Int.cast_smul_eq_zsmul]
-  rw [hlin, map_sum]; conv_rhs => rw [← Finsupp.applyAddHom_apply, map_sum]
+  rw [hlin, map_sum]; conv_rhs => rw [← FunLike.evalAddMonoidHom_apply, map_sum]
   rw [Finset.sum_eq_single i (fun m _ hmi ↦ by
-      rw [Finsupp.applyAddHom_apply, LinearEquiv.map_smul, Finsupp.smul_apply, smul_eq_mul,
+      rw [FunLike.evalAddMonoidHom_apply, LinearEquiv.map_smul, smul_apply, smul_eq_mul,
         Module.Basis.repr_self, Finsupp.single_eq_of_ne (Ne.symm hmi), mul_zero])
-    (fun hi ↦ by simp [Finsupp.notMem_support_iff.mp hi]), Finsupp.applyAddHom_apply,
-    LinearEquiv.map_smul, Finsupp.smul_apply, smul_eq_mul, Module.Basis.repr_self,
+    (fun hi ↦ by simp [Finsupp.notMem_support_iff.mp hi]), FunLike.evalAddMonoidHom_apply,
+    LinearEquiv.map_smul, smul_apply, smul_eq_mul, Module.Basis.repr_self,
     Finsupp.single_eq_same, mul_one]
 
 /-- Every multi-index `i` in the support of `(upperChoosePolynomialBasis K ι).repr p` satisfies
@@ -746,8 +761,8 @@ private lemma finite_sub_Iic {ι : Type*} [Finite ι] (n : ι → ℕ) :
   classical
   let _ : Fintype ι := Fintype.ofFinite ι
   exact Finite.of_injective
-    (fun i ↦ (⟨i.1, Finset.mem_Iic.mpr i.2⟩ : (Finset.Iic n : Finset (ι → ℕ))))
-    fun _ _ h ↦ Subtype.ext (congrArg (fun z : Finset.Iic n ↦ z.1) h)
+    (fun i ↦ (⟨i.val, Finset.mem_Iic.mpr i.property⟩ : (Finset.Iic n : Finset (ι → ℕ))))
+    fun _ _ h ↦ Subtype.ext (congrArg (fun z : Finset.Iic n ↦ z.val) h)
 
 /-- **Canonical coordinate-degree-bounded numerical representation** (`Finset.Iic` form): every
 numerical polynomial `f : MvPolynomial ι ℚ` over a finite index type `ι` with
@@ -795,12 +810,13 @@ theorem IsNumericalPoly.existsUnique_upperChooseProd_sum_Iic {ι : Type*} [Finty
         rw [show (e.symm x) j = x j from congrFun (e.apply_symm_apply x) j]
     have hright : (upperChoosePolynomialBasis ℚ ι).repr (∑ x ∈ Finset.Iic n, (a x : ℚ) •
         ∏ j : ι, Ring.choose (X j + (x j : MvPolynomial ι ℚ)) (x j)) (e.symm i) = (a i : ℚ) := by
-      rw [map_sum, ← Finsupp.applyAddHom_apply, map_sum, Finset.sum_eq_single i (fun x _ hxi ↦ by
-          rw [Finsupp.applyAddHom_apply, hprod, LinearEquiv.map_smul, Finsupp.smul_apply,
+      rw [map_sum, ← FunLike.evalAddMonoidHom_apply, map_sum,
+        Finset.sum_eq_single i (fun x _ hxi ↦ by
+          rw [FunLike.evalAddMonoidHom_apply, hprod, LinearEquiv.map_smul, smul_apply,
             smul_eq_mul, Module.Basis.repr_self,
             Finsupp.single_eq_of_ne (Ne.symm (e.symm.injective.ne hxi)), mul_zero])
-        (fun h ↦ (h hi).elim), Finsupp.applyAddHom_apply, hprod, LinearEquiv.map_smul,
-        Finsupp.smul_apply, smul_eq_mul, Module.Basis.repr_self, Finsupp.single_eq_same, mul_one]
+        (fun h ↦ (h hi).elim), FunLike.evalAddMonoidHom_apply, hprod, LinearEquiv.map_smul,
+        smul_apply, smul_eq_mul, Module.Basis.repr_self, Finsupp.single_eq_same, mul_one]
     exact Int.cast_injective (hright.symm.trans (hrep.symm.trans hleft))
   · rw [ha_supp i hi, ha₀_supp i hi]
 
@@ -812,22 +828,23 @@ theorem IsNumericalPoly.existsUnique_upperChooseProd_sum {ι : Type*} [Fintype �
     {f : MvPolynomial ι ℚ} (hf : IsNumericalPoly f) {n : ι → ℕ} (hn : ∀ j, f.degreeOf j ≤ n j) :
     ∃! a : {i : ι → ℕ // ∀ j, i j ≤ n j} → ℤ,
       f = ∑ᶠ i : {i : ι → ℕ // ∀ j, i j ≤ n j},
-        (a i : ℚ) • ∏ j : ι, Ring.choose (X j + (i.1 j : MvPolynomial ι ℚ)) (i.1 j) := by
+        (a i : ℚ) • ∏ j : ι, Ring.choose (X j + (i.val j : MvPolynomial ι ℚ)) (i.val j) := by
   classical
   have := finite_sub_Iic n; let _ : Fintype {i : ι → ℕ // ∀ j, i j ≤ n j} := Fintype.ofFinite _
   obtain ⟨a₀, ⟨_, ha₀_eq⟩, ha₀_uniq⟩ := hf.existsUnique_upperChooseProd_sum_Iic hn
   have hbij : ∀ g : {i : ι → ℕ // ∀ j, i j ≤ n j} → ℤ,
-      (∑ᶠ i, (g i : ℚ) • ∏ j : ι, Ring.choose (X j + (i.1 j : MvPolynomial ι ℚ)) (i.1 j)) =
+      (∑ᶠ i, (g i : ℚ) • ∏ j : ι, Ring.choose (X j + (i.val j : MvPolynomial ι ℚ)) (i.val j)) =
       ∑ i ∈ Finset.Iic n, ((if hi : ∀ j, i j ≤ n j then g ⟨i, hi⟩ else 0 : ℤ) : ℚ) •
         ∏ j : ι, Ring.choose (X j + (i j : MvPolynomial ι ℚ)) (i j) := fun g ↦ by
     rw [finsum_eq_sum_of_fintype]
-    exact Finset.sum_bij (fun i _ ↦ i.1) (fun i _ ↦ Finset.mem_Iic.mpr i.2)
+    exact Finset.sum_bij (fun i _ ↦ i.val) (fun i _ ↦ Finset.mem_Iic.mpr i.property)
       (fun _ _ _ _ h ↦ Subtype.ext h)
-      (fun i hi ↦ ⟨⟨i, Finset.mem_Iic.mp hi⟩, Finset.mem_univ _, rfl⟩) (fun i _ ↦ by simp [i.2])
-  refine ⟨fun i ↦ a₀ i.1, ?_, fun a ha ↦ ?_⟩
+      (fun i hi ↦ ⟨⟨i, Finset.mem_Iic.mp hi⟩, Finset.mem_univ _, rfl⟩)
+      (fun i _ ↦ by simp [i.property])
+  refine ⟨fun i ↦ a₀ i.val, ?_, fun a ha ↦ ?_⟩
   · dsimp only; rw [hbij]; conv_lhs => rw [ha₀_eq]
     refine Finset.sum_congr rfl fun i hi ↦ ?_
-    have hdite : (if hle : ∀ j, i j ≤ n j then a₀ (⟨i, hle⟩ : {x : ι → ℕ // ∀ j, x j ≤ n j}).1
+    have hdite : (if hle : ∀ j, i j ≤ n j then a₀ (⟨i, hle⟩ : {x : ι → ℕ // ∀ j, x j ≤ n j}).val
         else 0) = a₀ i := by
       split_ifs with hle
       · rfl
@@ -836,7 +853,7 @@ theorem IsNumericalPoly.existsUnique_upperChooseProd_sum {ι : Type*} [Fintype �
   · have hsub := ha₀_uniq (fun i ↦ if hi : ∀ j, i j ≤ n j then a ⟨i, hi⟩ else 0)
       ⟨fun i hi ↦ dite_eq_right_iff.mpr fun h ↦ absurd (Finset.mem_Iic.mpr h) hi,
         by rw [← hbij, ← ha]⟩
-    ext i; simpa [i.2] using congrFun hsub i.1
+    ext i; simpa [i.property] using congrFun hsub i.val
 
 end CanonicalRepresentation
 
@@ -1130,7 +1147,7 @@ theorem totalDegree_eq_and_homogeneousComponent_eq_of_eventually_shift_le {ι : 
     (hone Q P (fun r hr ↦ (hrs r hr).2) hd.symm)
 
 private noncomputable def permLexWeight {p : ℕ} (π : Equiv.Perm (Fin p)) (B : ℕ)
-    (i : Fin p → ℕ) : ℕ := ∑ j : Fin p, i (π j) * B ^ (p - 1 - j.1)
+    (i : Fin p → ℕ) : ℕ := ∑ j : Fin p, i (π j) * B ^ (p - 1 - j.val)
 
 private lemma permLexWeight_strictMono {p : ℕ} (π : Equiv.Perm (Fin p)) {n : Fin p → ℕ}
     {B : ℕ} (hB : 1 + ∑ j : Fin p, n j ≤ B) {i₁ i₂ : Fin p → ℕ}
@@ -1145,34 +1162,34 @@ private lemma permLexWeight_strictMono {p : ℕ} (π : Equiv.Perm (Fin p)) {n : 
         by ext j; simp [Finset.mem_erase, Finset.mem_union, Finset.mem_filter],
       Finset.sum_union (Finset.disjoint_left.mpr fun j h₁ h₂ ↦
         lt_irrefl j (lt_trans (Finset.mem_filter.mp h₁).2 (Finset.mem_filter.mp h₂).2))]; omega
-  rw [hsplit (fun j ↦ i₁ (π j) * B ^ (p - 1 - j.1)),
-    hsplit (fun j ↦ i₂ (π j) * B ^ (p - 1 - j.1))]
-  have hpre : (∑ j ∈ Finset.univ.filter (· < j₀), i₁ (π j) * B ^ (p - 1 - j.1)) =
-      ∑ j ∈ Finset.univ.filter (· < j₀), i₂ (π j) * B ^ (p - 1 - j.1) :=
+  rw [hsplit (fun j ↦ i₁ (π j) * B ^ (p - 1 - j.val)),
+    hsplit (fun j ↦ i₂ (π j) * B ^ (p - 1 - j.val))]
+  have hpre : (∑ j ∈ Finset.univ.filter (· < j₀), i₁ (π j) * B ^ (p - 1 - j.val)) =
+      ∑ j ∈ Finset.univ.filter (· < j₀), i₂ (π j) * B ^ (p - 1 - j.val) :=
     Finset.sum_congr rfl fun j hj ↦ by
       have heq : i₁ (π j) = i₂ (π j) := hj₀_eq j (Finset.mem_filter.mp hj).2
       rw [heq]
-  have htail_lt : (∑ j ∈ Finset.univ.filter (j₀ < ·), i₁ (π j) * B ^ (p - 1 - j.1)) <
-      B ^ (p - 1 - j₀.1) := by
-    by_cases hp : j₀.1 = p - 1
+  have htail_lt : (∑ j ∈ Finset.univ.filter (j₀ < ·), i₁ (π j) * B ^ (p - 1 - j.val)) <
+      B ^ (p - 1 - j₀.val) := by
+    by_cases hp : j₀.val = p - 1
     · rw [Finset.filter_eq_empty_iff.mpr fun j _ ↦ by simp only [Fin.lt_def, not_lt]; omega,
         Finset.sum_empty, hp, Nat.sub_self, pow_zero]; exact Nat.zero_lt_one
-    · have hj₀_lt_p : j₀.1 < p - 1 := Nat.lt_of_le_of_ne (Nat.le_sub_one_of_lt j₀.2) hp
+    · have hj₀_lt_p : j₀.val < p - 1 := Nat.lt_of_le_of_ne (Nat.le_sub_one_of_lt j₀.isLt) hp
       have hB_pos : 0 < B := by omega
-      have hterm : ∑ j ∈ Finset.univ.filter (j₀ < ·), i₁ (π j) * B ^ (p - 1 - j.1) ≤
-          (∑ j : Fin p, n j) * B ^ (p - 2 - j₀.1) :=
-        (Finset.sum_le_sum (g := fun j ↦ i₁ (π j) * B ^ (p - 2 - j₀.1)) fun j hj ↦
+      have hterm : ∑ j ∈ Finset.univ.filter (j₀ < ·), i₁ (π j) * B ^ (p - 1 - j.val) ≤
+          (∑ j : Fin p, n j) * B ^ (p - 2 - j₀.val) :=
+        (Finset.sum_le_sum (g := fun j ↦ i₁ (π j) * B ^ (p - 2 - j₀.val)) fun j hj ↦
           Nat.mul_le_mul_left _ (Nat.pow_le_pow_right hB_pos
             (by have := (Finset.mem_filter.mp hj).2; omega))).trans (by
           rw [← Finset.sum_mul]; exact Nat.mul_le_mul_right _ ((Finset.sum_le_sum fun j _ ↦
             hi₁ (π j)).trans ((Finset.sum_le_univ_sum_of_nonneg fun _ ↦
               Nat.zero_le _).trans_eq (Equiv.sum_comp π n))))
       exact lt_of_le_of_lt hterm (by
-        rw [show B ^ (p - 1 - j₀.1) = B * B ^ (p - 2 - j₀.1) by
-          rw [← pow_succ', show p - 2 - j₀.1 + 1 = p - 1 - j₀.1 by omega]]
+        rw [show B ^ (p - 1 - j₀.val) = B * B ^ (p - 2 - j₀.val) by
+          rw [← pow_succ', show p - 2 - j₀.val + 1 = p - 1 - j₀.val by omega]]
         exact Nat.mul_lt_mul_of_pos_right (by omega) (pow_pos hB_pos _))
-  have hmid : i₁ (π j₀) * B ^ (p - 1 - j₀.1) + B ^ (p - 1 - j₀.1) ≤
-      i₂ (π j₀) * B ^ (p - 1 - j₀.1) := by
+  have hmid : i₁ (π j₀) * B ^ (p - 1 - j₀.val) + B ^ (p - 1 - j₀.val) ≤
+      i₂ (π j₀) * B ^ (p - 1 - j₀.val) := by
     rw [← Nat.succ_mul]; exact Nat.mul_le_mul_right _ (Nat.succ_le_of_lt hj₀_lt)
   rw [hpre]; omega
 
@@ -1349,11 +1366,11 @@ theorem permLex_max_upperChoose_eq_of_eventually_shift_le {p : ℕ} (π : Equiv.
   obtain ⟨iQ, hiQ_mem, hiQ_max⟩ := Finset.exists_max_image
     ((Finset.Iic n).filter (fun i ↦ aQ i ≠ 0)) (fun i ↦ toLex (i ∘ π))
     (nonempty_filter_ne_zero_of_sum_ne_zero (hQ_eq ▸ hQ0))
-  let B := 1 + ∑ j : Fin p, n j; let e : Fin p → ℕ := fun j ↦ B ^ (p - 1 - (π.symm j).1)
+  let B := 1 + ∑ j : Fin p, n j; let e : Fin p → ℕ := fun j ↦ B ^ (p - 1 - (π.symm j).val)
   have he_pos : ∀ j : Fin p, 1 ≤ e j := fun j ↦ Nat.one_le_pow _ B (by omega)
   have he_wt : ∀ i : Fin p → ℕ, (∑ j : Fin p, i j * e j) = permLexWeight π B i := fun i ↦ by
     dsimp only [permLexWeight, e]; simpa only [Equiv.symm_apply_apply] using
-      (Equiv.sum_comp π (fun j ↦ i j * B ^ (p - 1 - (π.symm j).1))).symm
+      (Equiv.sum_comp π (fun j ↦ i j * B ^ (p - 1 - (π.symm j).val))).symm
   have hP_ev := evalCurve_natDegree_leadingCoeff π le_rfl he_pos he_wt hP_eq hiP_mem hiP_max
   have hQ_ev := evalCurve_natDegree_leadingCoeff π le_rfl he_pos he_wt hQ_eq hiQ_mem hiQ_max
   have hfac_pos : ∀ i : Fin p → ℕ, (0 : ℚ) < ∏ j : Fin p, ((i j).factorial : ℚ)⁻¹ := fun i ↦

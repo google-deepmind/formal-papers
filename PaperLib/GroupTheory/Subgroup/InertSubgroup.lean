@@ -51,6 +51,11 @@ equivalences with finiteness and cardinality bounds on the join quotients `(H ‚ä
 - `Subgroup.relIndex_prod_le`, `AddSubgroup.relIndex_prod_le`,
   `Subgroup.commensurable_prod_iff`, `AddSubgroup.commensurable_prod_iff`: relative-index bounds
   and commensurability equivalences on direct products.
+
+## References
+
+* Andrey R. Chekhlov, Peter V. Danchev, *Solution to the Uniformly Fully Inert Subgroups Problem
+  for Abelian Groups*, arXiv:2307.15932 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

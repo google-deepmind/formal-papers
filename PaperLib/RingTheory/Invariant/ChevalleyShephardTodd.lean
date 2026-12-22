@@ -95,6 +95,11 @@ This module provides, under standard Lean axioms:
   `Matrix.GeneralLinearGroup.not_exists_basicInvariants_negOneSubgroupRat`,
   `Matrix.GeneralLinearGroup.chevalley_shephard_todd_negOneSubgroupRat`: $n = 1$ reflection vs
   $n = 2$ non-reflection counterexample $G = \{\pm I_2\} \le \mathrm{GL}_2(\mathbb{Q})$.
+
+## References
+
+* Thi Xuan Vu, *Computing Polynomial Representation in Subrings of Multivariate Polynomial
+  Rings*, arXiv:2504.21708 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

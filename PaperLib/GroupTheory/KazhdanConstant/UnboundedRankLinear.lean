@@ -42,6 +42,11 @@ expansion theory).
   `SemidirectProduct.kazhdanConstant_pi_affine_fin_three_zmod_two_ge_of_pointwise`: uniform
   Kazhdan expansion of the affine product `∏ᵢ ASL(Fin 3 × Fin (r i), ZMod 2)` on at most
   `1 + 6 * (1 + k + k²)` generators.
+
+## References
+
+* Sean Eberhard, Luca Sabatini, *Expanding groups with large diameter*, arXiv:2602.13582 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -59,20 +64,20 @@ namespace Group
 def elementaryWordTwoFinset {G R : Type*} [DecidableEq G] [Semiring R] {k : ℕ}
     (gen : Fin k → R) (e : ∀ α β : Fin 3, α ≠ β → R → G) : Finset G :=
   (Finset.univ : Finset {p : Fin 3 × Fin 3 // p.1 ≠ p.2}).biUnion fun p ↦
-    insert (e p.1.1 p.1.2 p.2 1)
-      (Finset.univ.image (fun i : Fin k ↦ e p.1.1 p.1.2 p.2 (gen i)) ∪
+    insert (e p.val.1 p.val.2 p.property 1)
+      (Finset.univ.image (fun i : Fin k ↦ e p.val.1 p.val.2 p.property (gen i)) ∪
         (Finset.univ ×ˢ Finset.univ).image
-          (fun q : Fin k × Fin k ↦ e p.1.1 p.1.2 p.2 (gen q.1 * gen q.2)))
+          (fun q : Fin k × Fin k ↦ e p.val.1 p.val.2 p.property (gen q.1 * gen q.2)))
 
 /-- Definitional unfolding of `Group.elementaryWordTwoFinset`. -/
 theorem elementaryWordTwoFinset_def {G R : Type*} [DecidableEq G] [Semiring R] {k : ℕ}
     (gen : Fin k → R) (e : ∀ α β : Fin 3, α ≠ β → R → G) :
     elementaryWordTwoFinset gen e =
       (Finset.univ : Finset {p : Fin 3 × Fin 3 // p.1 ≠ p.2}).biUnion fun p ↦
-        insert (e p.1.1 p.1.2 p.2 1)
-          (Finset.univ.image (fun i : Fin k ↦ e p.1.1 p.1.2 p.2 (gen i)) ∪
+        insert (e p.val.1 p.val.2 p.property 1)
+          (Finset.univ.image (fun i : Fin k ↦ e p.val.1 p.val.2 p.property (gen i)) ∪
             (Finset.univ ×ˢ Finset.univ).image
-              (fun q : Fin k × Fin k ↦ e p.1.1 p.1.2 p.2 (gen q.1 * gen q.2))) := rfl
+              (fun q : Fin k × Fin k ↦ e p.val.1 p.val.2 p.property (gen q.1 * gen q.2))) := rfl
 
 private theorem card_offDiag_fin_three :
     (Finset.univ : Finset {p : Fin 3 × Fin 3 // p.1 ≠ p.2}).card = 6 := by decide
@@ -83,15 +88,15 @@ theorem card_elementaryWordTwoFinset_le {G R : Type*} [DecidableEq G] [Semiring 
     (elementaryWordTwoFinset gen e).card ≤ 6 * (1 + k + k ^ 2) := by
   rw [elementaryWordTwoFinset_def]
   have hroot (p : {p : Fin 3 × Fin 3 // p.1 ≠ p.2}) :
-      (insert (e p.1.1 p.1.2 p.2 1)
-        (Finset.univ.image (fun i : Fin k ↦ e p.1.1 p.1.2 p.2 (gen i)) ∪
+      (insert (e p.val.1 p.val.2 p.property 1)
+        (Finset.univ.image (fun i : Fin k ↦ e p.val.1 p.val.2 p.property (gen i)) ∪
           (Finset.univ ×ˢ Finset.univ).image
-            (fun q : Fin k × Fin k ↦ e p.1.1 p.1.2 p.2 (gen q.1 * gen q.2)))).card ≤
+            (fun q : Fin k × Fin k ↦ e p.val.1 p.val.2 p.property (gen q.1 * gen q.2)))).card ≤
         1 + k + k ^ 2 := by
-    have h1 : (Finset.univ.image (fun i : Fin k ↦ e p.1.1 p.1.2 p.2 (gen i))).card ≤ k :=
+    have h1 : (Finset.univ.image (fun i : Fin k ↦ e p.val.1 p.val.2 p.property (gen i))).card ≤ k :=
       Finset.card_image_le.trans (by simp)
     have h2 : ((Finset.univ ×ˢ Finset.univ).image
-        (fun q : Fin k × Fin k ↦ e p.1.1 p.1.2 p.2 (gen q.1 * gen q.2))).card ≤ k ^ 2 :=
+        (fun q : Fin k × Fin k ↦ e p.val.1 p.val.2 p.property (gen q.1 * gen q.2))).card ≤ k ^ 2 :=
       Finset.card_image_le.trans (by simp [sq])
     have hu := (Finset.card_union_le _ _).trans (Nat.add_le_add h1 h2)
     exact (Finset.card_insert_le _ _).trans (by omega)
@@ -742,8 +747,8 @@ private def offDiagSchedule : List {p : Fin 3 × Fin 3 // p.1 ≠ p.2} :=
 private theorem prod_offDiagSchedule_blockTransvection {n : Type*} [Fintype n] [DecidableEq n]
     (q₀ : {p : Fin 3 × Fin 3 // p.1 ≠ p.2}) (M : Matrix n n (ZMod 2)) :
     (offDiagSchedule.map fun q ↦
-      blockTransvection q.1.1 q.1.2 q.2 (if q = q₀ then M else 0)).prod =
-      blockTransvection q₀.1.1 q₀.1.2 q₀.2 M := by
+      blockTransvection q.val.1 q.val.2 q.property (if q = q₀ then M else 0)).prod =
+      blockTransvection q₀.val.1 q₀.val.2 q₀.property M := by
   rcases q₀ with ⟨⟨a, b⟩, h⟩
   fin_cases a
   · fin_cases b
@@ -784,7 +789,7 @@ private theorem sync_pointwise_bounded_gen {ι : Type*} {r : ι → ℕ} {B : �
         l'.length ≤ B ∧
         (∀ x ∈ l', x ∈ ⋃ (α : Fin 3) (β : Fin 3) (h : α ≠ β),
           Set.range (blockTransvection (n := Fin (r i)) α β h)) ∧
-        blockTransvection q.1.1 q.1.2 q.2 M * l'.prod = g i := by
+        blockTransvection q.val.1 q.val.2 q.property M * l'.prod = g i := by
       obtain ⟨l, hlen, hl_mem, hprod⟩ := hg i
       rcases l with _ | ⟨x₀, l'⟩
       · refine ⟨⟨(0, 1), by decide⟩, 0, [], Nat.zero_le B, by simp, ?_⟩
@@ -801,7 +806,7 @@ private theorem sync_pointwise_bounded_gen {ι : Type*} {r : ι → ℕ} {B : �
       ih (fun i ↦ (l' i).prod) (fun i ↦ ⟨l' i, hlen' i, hl_mem' i, rfl⟩)
     let L_head : List (∀ i : ι, Matrix.SpecialLinearGroup (Fin 3 × Fin (r i)) (ZMod 2)) :=
       offDiagSchedule.map fun q₀ ↦
-        piBlockTransvection q₀.1.1 q₀.1.2 q₀.2 fun i ↦ if q₀ = q i then M i else 0
+        piBlockTransvection q₀.val.1 q₀.val.2 q₀.property fun i ↦ if q₀ = q i then M i else 0
     refine ⟨L_head ++ L_tail, ?_, ?_, ?_⟩
     · have hhead_len : L_head.length = 6 := by simp [L_head, offDiagSchedule]
       rw [List.length_append, hhead_len]
@@ -811,7 +816,7 @@ private theorem sync_pointwise_bounded_gen {ι : Type*} {r : ι → ℕ} {B : �
       · simp only [L_head, List.mem_map] at hx
         obtain ⟨q₀, _, rfl⟩ := hx
         simp only [Set.mem_iUnion, Set.mem_range]
-        exact ⟨q₀.1.1, q₀.1.2, q₀.2, _, rfl⟩
+        exact ⟨q₀.val.1, q₀.val.2, q₀.property, _, rfl⟩
       · exact hL_mem x hx
     · rw [List.prod_append, hL_prod]
       funext i
@@ -822,7 +827,7 @@ private theorem sync_pointwise_bounded_gen {ι : Type*} {r : ι → ℕ} {B : �
         | nil => rfl
         | cons a l ih_l => simp [ih_l]
       have hhead_i : L_head.prod i =
-          blockTransvection (q i).1.1 (q i).1.2 (q i).2 (M i) := by
+          blockTransvection (q i).val.1 (q i).val.2 (q i).property (M i) := by
         rw [hpi_prod L_head]
         simp only [L_head, List.map_map, Function.comp_def, piBlockTransvection_apply]
         exact prod_offDiagSchedule_blockTransvection (q i) (M i)
@@ -949,16 +954,16 @@ private theorem exists_sl_mulVec_eq_of_ne_zero {r : ℕ} (hr : 1 ≤ r)
     {v : Fin 3 × Fin r → ZMod 2} (hv : v ≠ 0) :
     ∃ g : Matrix.SpecialLinearGroup (Fin 3 × Fin r) (ZMod 2),
       (g : Matrix (Fin 3 × Fin r) (Fin 3 × Fin r) (ZMod 2)) *ᵥ
-        (fun p : Fin 3 × Fin r ↦ if p.1 = 0 ∧ p.2.1 = 0 then (1 : ZMod 2) else 0) = v := by
+        (fun p : Fin 3 × Fin r ↦ if p.1 = 0 ∧ p.2.val = 0 then (1 : ZMod 2) else 0) = v := by
   let M3 := Matrix (Fin 3 × Fin r) (Fin 3 × Fin r) (ZMod 2)
   let j₀ : Fin r := ⟨0, hr⟩
-  let e₀ : Fin 3 × Fin r → ZMod 2 := fun p ↦ if p.1 = 0 ∧ p.2.1 = 0 then 1 else 0
+  let e₀ : Fin 3 × Fin r → ZMod 2 := fun p ↦ if p.1 = 0 ∧ p.2.val = 0 then 1 else 0
   have he₀_0 (j : Fin r) : e₀ (0, j) = if j = j₀ then 1 else 0 := by
     by_cases hj : j = j₀
     · subst hj
       rfl
-    · have hjv : j.1 ≠ 0 := fun h0 ↦ hj (Fin.ext h0)
-      change (if (0 : Fin 3) = 0 ∧ j.1 = 0 then (1 : ZMod 2) else 0) = if j = j₀ then 1 else 0
+    · have hjv : j.val ≠ 0 := fun h0 ↦ hj (Fin.ext h0)
+      change (if (0 : Fin 3) = 0 ∧ j.val = 0 then (1 : ZMod 2) else 0) = if j = j₀ then 1 else 0
       simp [hj, hjv]
   have he₀_1 (j : Fin r) : e₀ (1, j) = 0 := by simp [e₀]
   have he₀_2 (j : Fin r) : e₀ (2, j) = 0 := by simp [e₀]
@@ -983,7 +988,7 @@ private theorem exists_sl_mulVec_eq_of_ne_zero {r : ℕ} (hr : 1 ≤ r)
     · exact Or.inr (Or.inr rfl)
   have hmul3 (g₃ g₂ g₁ : Matrix.SpecialLinearGroup (Fin 3 × Fin r) (ZMod 2)) (p : Fin 3 × Fin r) :
       (((g₃ * (g₂ * g₁) : Matrix.SpecialLinearGroup (Fin 3 × Fin r) (ZMod 2)) : M3) *ᵥ
-        (fun q : Fin 3 × Fin r ↦ if q.1 = 0 ∧ q.2.1 = 0 then (1 : ZMod 2) else 0)) p =
+        (fun q : Fin 3 × Fin r ↦ if q.1 = 0 ∧ q.2.val = 0 then (1 : ZMod 2) else 0)) p =
       ((g₃ : M3) *ᵥ ((g₂ : M3) *ᵥ ((g₁ : M3) *ᵥ e₀))) p := by
     refine congrFun ?_ p
     simp only [coe_mul, ← Matrix.mulVec_mulVec]
@@ -1142,7 +1147,7 @@ def affineBlockFinset {ι : Type*} [Fintype ι] {r : ι → ℕ} {k : ℕ}
   let piBT := Matrix.SpecialLinearGroup.piBlockTransvection (r := r)
   insert
     (fun i ↦ SemidirectProduct.inl
-      (Multiplicative.ofAdd fun p : Fin 3 × Fin (r i) ↦ if p.1 = 0 ∧ p.2.1 = 0 then 1 else 0) :
+      (Multiplicative.ofAdd fun p : Fin 3 × Fin (r i) ↦ if p.1 = 0 ∧ p.2.val = 0 then 1 else 0) :
       G_aff)
     ((Group.elementaryWordTwoFinset gen piBT).image fun g ↦
       (fun i ↦ SemidirectProduct.inr (g i) : G_aff))
@@ -1189,7 +1194,7 @@ theorem kazhdanConstant_pi_affine_fin_three_zmod_two_ge
   let H := ∀ i : ι, Matrix.SpecialLinearGroup (Fin 3 × Fin (r i)) (ZMod 2)
   let φ := Matrix.SpecialLinearGroup.piMulVecAut (ι := ι) (R := ZMod 2)
     (n := fun i ↦ Fin 3 × Fin (r i))
-  let s₀ : N := Multiplicative.ofAdd fun i p ↦ if p.1 = 0 ∧ p.2.1 = 0 then 1 else 0
+  let s₀ : N := Multiplicative.ofAdd fun i p ↦ if p.1 = 0 ∧ p.2.val = 0 then 1 else 0
   let piBT := Matrix.SpecialLinearGroup.piBlockTransvection (r := r)
   let T_fin := Group.elementaryWordTwoFinset gen piBT
   have hcardV (i : ι) : 3 ≤ Fintype.card (V i) := by

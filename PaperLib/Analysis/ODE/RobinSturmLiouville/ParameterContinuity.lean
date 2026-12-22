@@ -32,6 +32,11 @@ All results hold under standard Lean axioms.
   `ODE.tendsto_robinPrincipalEigenfun_uniform`, `ODE.tendstoUniformlyOn_robinPrincipalEigenfun`:
   joint continuity of the principal eigenvalue and uniform convergence of the normalized positive
   principal eigenfunction and its derivative.
+
+## References
+
+* Justin Gwee, Mihail Zervos, *A Risk-Sensitive Ergodic Singular Stochastic Control Problem*,
+  arXiv:2509.09835 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -144,24 +149,24 @@ private lemma tendstoUniformlyOn_Icc_of_continuousOn {X β : Type*}
     TendstoUniformlyOn f (f q₀) (𝓝[U] q₀) (Icc A B) := by
   rw [Metric.tendstoUniformlyOn_iff]; intro ε hε
   have hcov : ∀ x : Icc A B, ∃ V ∈ 𝓝[U] q₀, ∃ δ > 0,
-      ∀ q ∈ V, ∀ y ∈ Icc A B, |y - x.1| < δ → dist (f q₀ x.1) (f q y) < ε / 2 := fun x ↦ by
-    have hc := (hf (q₀, x.1) ⟨hq₀, x.2⟩).tendsto; rw [nhdsWithin_prod_eq] at hc
-    rcases Filter.mem_prod_iff.1 (hc (Metric.ball_mem_nhds (f q₀ x.1) (half_pos hε))) with
+      ∀ q ∈ V, ∀ y ∈ Icc A B, |y - x.val| < δ → dist (f q₀ x.val) (f q y) < ε / 2 := fun x ↦ by
+    have hc := (hf (q₀, x.val) ⟨hq₀, x.property⟩).tendsto; rw [nhdsWithin_prod_eq] at hc
+    rcases Filter.mem_prod_iff.1 (hc (Metric.ball_mem_nhds (f q₀ x.val) (half_pos hε))) with
       ⟨V, hV, W, hW, hVW⟩
     rcases Metric.mem_nhdsWithin_iff.1 hW with ⟨δ, hδ, hb⟩
     exact ⟨V, hV, δ, hδ, fun q hq y hy hyx ↦ by
       have hmem : (q, y) ∈ V ×ˢ W := ⟨hq, hb ⟨by simpa [Real.dist_eq] using hyx, hy⟩⟩
-      have hball : f q y ∈ Metric.ball (f q₀ x.1) (ε / 2) := hVW hmem
+      have hball : f q y ∈ Metric.ball (f q₀ x.val) (ε / 2) := hVW hmem
       rw [dist_comm]; exact Metric.mem_ball.1 hball⟩
   choose V hV δ hδ hbd using hcov
   obtain ⟨t, ht⟩ := isCompact_Icc.elim_finite_subcover
-    (fun x : Icc A B ↦ Metric.ball x.1 (δ x)) (fun _ ↦ Metric.isOpen_ball)
+    (fun x : Icc A B ↦ Metric.ball x.val (δ x)) (fun _ ↦ Metric.isOpen_ball)
     fun y hy ↦ mem_iUnion.2 ⟨⟨y, hy⟩, Metric.mem_ball_self (hδ ⟨y, hy⟩)⟩
   refine Filter.eventually_of_mem ((Filter.biInter_mem t.finite_toSet).2 fun x _ ↦ hV x)
     fun q hq y hy ↦ ?_
   rcases mem_iUnion₂.1 (ht hy) with ⟨x, hxt, hxb⟩
-  have hyx : |y - x.1| < δ x := by simpa [Real.dist_eq] using hxb
-  exact (dist_triangle_left (f q₀ y) (f q y) (f q₀ x.1)).trans_lt (by
+  have hyx : |y - x.val| < δ x := by simpa [Real.dist_eq] using hxb
+  exact (dist_triangle_left (f q₀ y) (f q y) (f q₀ x.val)).trans_lt (by
     linarith only [hbd x q ((mem_iInter₂.1 hq) x hxt) y hy hyx,
       hbd x q₀ (mem_of_mem_nhdsWithin hq₀ (hV x)) y hy hyx])
 
@@ -1053,10 +1058,10 @@ theorem tendsto_robinPrincipalEigenfun_uniform {P : Type*} {F : Filter P} {q₀ 
     slMatCLM.continuous.comp_continuousOn
       ((hp₀.continuous.continuousOn.inv₀ fun x _ ↦ (hp₀_pos x).ne').prodMk
         (hr₀.sub (continuousOn_const.mul hw₀)))
-  let M₀ : C(Icc A B, Matrix (Fin 2) (Fin 2) ℝ) := ⟨fun x ↦ M_raw q₀ x.1, hM₀_cont.domRestrict⟩
+  let M₀ : C(Icc A B, Matrix (Fin 2) (Fin 2) ℝ) := ⟨fun x ↦ M_raw q₀ x.val, hM₀_cont.domRestrict⟩
   classical
   let M : P → C(Icc A B, Matrix (Fin 2) (Fin 2) ℝ) := fun q ↦
-    if h : ContinuousOn (M_raw q) (Icc A B) then ⟨fun x ↦ M_raw q x.1, h.domRestrict⟩ else M₀
+    if h : ContinuousOn (M_raw q) (Icc A B) then ⟨fun x ↦ M_raw q x.val, h.domRestrict⟩ else M₀
   have hM_cont_ev : ∀ᶠ q in F, ContinuousOn (M_raw q) (Icc A B) := by
     filter_upwards [hp_ev, hr_ev, hw_ev, hp_ev_pos] with q hpc hrc hwc hpp
     exact slMatCLM.continuous.comp_continuousOn
@@ -1067,7 +1072,7 @@ theorem tendsto_robinPrincipalEigenfun_uniform {P : Type*} {F : Filter P} {q₀ 
       (Metric.tendstoUniformly_iff.2 fun ε hε ↦ ?_)
     filter_upwards [hM_cont_ev, (Metric.tendstoUniformlyOn_iff.1 hM_raw_unif) ε hε] with
       q hqc hq x
-    change dist (M₀ x) (M q x) < ε; dsimp only [M]; rw [dite_eq_left hqc]; exact hq x.1 x.2
+    change dist (M₀ x) (M q x) < ε; dsimp only [M]; rw [dite_eq_left hqc]; exact hq x.val x.property
   let G : C(Icc A B, Matrix (Fin 2) (Fin 2) ℝ) × ℝ → ℝ → Matrix (Fin 2) (Fin 2) ℝ :=
     fun y x ↦ TauCeti.linearPropagator
       (TauCeti.extendIcc A B hAB (fun t ↦ y.1 (Set.projIcc A B hAB t))) x y.2
@@ -1192,7 +1197,7 @@ theorem tendsto_robinPrincipalEigenfun_uniform {P : Type*} {F : Filter P} {q₀ 
     (Metric.tendstoUniformlyOn_iff.1 hdψ_unif) (ε / 2) (half_pos hε)] with
     q ⟨_, hss, _, hmatch_q⟩ h_close hψq hdψq x hx
   set y : ℝ := (Set.projIcc (a q₀) (b q₀) hab₀.le x : ℝ)
-  have hy_icc : y ∈ Icc (a q₀) (b q₀) := (Set.projIcc (a q₀) (b q₀) hab₀.le x).2
+  have hy_icc : y ∈ Icc (a q₀) (b q₀) := (Set.projIcc (a q₀) (b q₀) hab₀.le x).property
   have hxy_dist : dist x y < min δ₁ δ₂ := by
     have hle : |x - y| ≤ |a q - a q₀| + |b q - b q₀| := by
       rcases le_total x (a q₀) with hxa | hax

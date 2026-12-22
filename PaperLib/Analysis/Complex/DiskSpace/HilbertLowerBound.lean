@@ -42,6 +42,11 @@ $1 < \alpha + 2 < p$ (with $\alpha > -1$ and $1 \le p$).
   `Complex.DiskWeightedBergmanSpace.norm_hilbertMatrixCLM_ge_pi_div_sin`:
   holomorphic Euler integral representation of $\mathcal{H} f_\gamma$ on $\mathbb{D}$ and the
   Karapetrović operator-norm lower bound $\pi / \sin((\alpha + 2)\pi / p) \le \|\mathcal{H}\|$.
+
+## References
+
+* Guanlong Bao, Liu Tian, Hasi Wulan, *The norm of the Hilbert matrix operator on Bergman
+  spaces*, arXiv:2601.13672 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

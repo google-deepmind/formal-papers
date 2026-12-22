@@ -2,6 +2,12 @@ module
 
 public import PaperLib.Analysis.ODE.GlobalRay
 
+import Mathlib.Analysis.Calculus.Deriv.Inv
+import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.ODE.ExistUnique
+import Mathlib.Analysis.ODE.PicardLindelof
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+
 /-!
 # Autonomous Locally Lipschitz ODEs on Open Domains and the Compact-Exit Theorem
 
@@ -47,6 +53,11 @@ Lipschitz vector field `v : E → E` on an open subset `Ω : Set E` of a real Ba
 * `ODE.exists_globalForwardODESol_affine_Ioi`, `ODE.not_exists_globalForwardODESol_const_Iio`,
   `ODE.isForwardODESolIco_riccati_sq`, `ODE.forwardExistenceSet_riccati_sq`,
   `ODE.not_exists_globalForwardODESol_riccati_sq`
+
+## References
+
+* Rajan Puri, *Non-uniqueness for the ab family of equations in periodic case*, arXiv:2003.09250
+  (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -475,8 +486,8 @@ theorem exists_ball_localForwardODESol {v : E → E} {Ω : Set E} {z : E}
   obtain ⟨α, hα⟩ := FunSpace.exists_isFixedPt_next hpl hy'
   refine ⟨α.compProj, hδ_pos.le, ?_, fun _ _ ↦ by
     rw [h2r]; exact α.compProj_mem_closedBall hpl.mul_max_le, fun t ht ↦ ?_⟩
-  · change α.compProj t₀.1 = y; rw [FunSpace.compProj_val, ← hα, FunSpace.next_apply₀]
-  · refine (hasDerivWithinAt_picard_Icc t₀.2 hpl.continuousOn_uncurry
+  · change α.compProj t₀.val = y; rw [FunSpace.compProj_val, ← hα, FunSpace.next_apply₀]
+  · refine (hasDerivWithinAt_picard_Icc t₀.property hpl.continuousOn_uncurry
       α.continuous_compProj.continuousOn (fun _ _ ↦ α.compProj_mem_closedBall hpl.mul_max_le)
       y ht).congr_of_mem (fun t' ht' ↦ ?_) ht
     nth_rw 1 [← hα]; rw [FunSpace.compProj_of_mem ht', FunSpace.next_apply]
@@ -503,14 +514,14 @@ theorem exists_uniform_step_of_isCompact {v : E → E} {Ω K : Set E}
   · exact ⟨1, zero_lt_one, ∅, isClosed_empty, Bornology.isBounded_empty, empty_subset _,
       empty_subset _, fun _ hy ↦ hy.elim⟩
   choose r hr δ hδ hsub hex using
-    fun z : K ↦ exists_ball_localForwardODESol hΩ hv (hKΩ z.2)
-  obtain ⟨s, hs_cov⟩ := hK.elim_finite_subcover (fun z : K ↦ ball z.1 (r z))
+    fun z : K ↦ exists_ball_localForwardODESol hΩ hv (hKΩ z.property)
+  obtain ⟨s, hs_cov⟩ := hK.elim_finite_subcover (fun z : K ↦ ball z.val (r z))
     (fun _ ↦ isOpen_ball) (fun y hy ↦ mem_iUnion.mpr ⟨⟨y, hy⟩, mem_ball_self (hr ⟨y, hy⟩)⟩)
   have hs_ne : s.Nonempty := by
     obtain ⟨z, hz, _⟩ := mem_iUnion₂.mp (hs_cov hy₀); exact ⟨z, hz⟩
   let δ₀ : ℝ := s.inf' hs_ne δ
   have hδ₀_pos : 0 < δ₀ := (Finset.lt_inf'_iff hs_ne).mpr fun z _ ↦ hδ z
-  let U : Set E := ⋃ z ∈ s, closedBall z.1 (2 * r z)
+  let U : Set E := ⋃ z ∈ s, closedBall z.val (2 * r z)
   have hK_int : K ⊆ interior U := subset_interior_iff_mem_nhdsSet.mpr <|
     Filter.mem_of_superset ((isOpen_biUnion fun _ _ ↦ isOpen_ball).mem_nhdsSet.mpr hs_cov) <|
       iUnion₂_subset fun z hz ↦ subset_iUnion₂_of_subset z hz <|
@@ -649,10 +660,11 @@ theorem exists_globalForwardODESol_or_compact_exit [CompleteSpace E] {v : E → 
         exact hTT'.trans_le (le_csSup hbdd hT'S)
       · obtain ⟨U, hUS, hTU⟩ := exists_lt_of_lt_csSup ⟨0, h0S⟩ hTlt
         exact icc_subset_forwardExistenceSet hUS ⟨hT0, hTU.le⟩
-    choose xT hxT using fun T : Ico (0 : ℝ) T_max ↦ show T.1 ∈ S by rw [hS_eq]; exact T.2
+    choose xT hxT using fun T : Ico (0 : ℝ) T_max ↦ show T.val ∈ S by rw [hS_eq]; exact T.property
     let x : ℝ → E := fun t ↦ if ht : t ∈ Ico 0 T_max then xT ⟨t, ht⟩ t else x₀
-    have hx_eq : ∀ (T : Ico (0 : ℝ) T_max) {t : ℝ}, t ∈ Icc 0 T.1 → x t = xT T t := fun T t ht ↦ by
-      have ht_ico : t ∈ Ico 0 T_max := ⟨ht.1, ht.2.trans_lt T.2.2⟩
+    have hx_eq : ∀ (T : Ico (0 : ℝ) T_max) {t : ℝ}, t ∈ Icc 0 T.val → x t = xT T t :=
+        fun T t ht ↦ by
+      have ht_ico : t ∈ Ico 0 T_max := ⟨ht.1, ht.2.trans_lt T.property.2⟩
       simp only [x, dite_eq_left ht_ico]
       exact eqOn_Icc_min_of_locallyLipschitzOn hv (hxT ⟨t, ht_ico⟩) (hxT T)
         ⟨ht.1, le_min le_rfl ht.2⟩
@@ -663,7 +675,7 @@ theorem exists_globalForwardODESol_or_compact_exit [CompleteSpace E] {v : E → 
       · rw [hx_eq ⟨t, ht⟩ ⟨ht.1, le_rfl⟩]; exact (hxT ⟨t, ht⟩).mem_domain ⟨ht.1, le_rfl⟩
       · let Tm : Ico (0 : ℝ) T_max :=
           ⟨(t + T_max) / 2, by linarith [ht.1, ht.2], by linarith [ht.2]⟩
-        have ht_lt : t < Tm.1 := by dsimp [Tm]; linarith [ht.2]
+        have ht_lt : t < Tm.val := by dsimp [Tm]; linarith [ht.2]
         have hxt : x t = xT Tm t := hx_eq Tm ⟨ht.1, ht_lt.le⟩
         rw [hxt]
         exact ((hxT Tm).hasDerivWithinAt ⟨ht.1, ht_lt.le⟩ |>.congr (fun _ hs ↦ hx_eq Tm hs)

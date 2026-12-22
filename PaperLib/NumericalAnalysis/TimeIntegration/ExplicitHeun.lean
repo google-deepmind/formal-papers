@@ -2,6 +2,8 @@ module
 
 public import PaperLib.NumericalAnalysis.TimeIntegration.AlgebraicStability
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
+
 /-!
 # Explicit Runge–Kutta Evaluation and Heun Second-Order Convergence
 
@@ -55,14 +57,14 @@ completeness assumptions. -/
 def explicitStages (T : ButcherTableau s) (f : E → E) (h : ℝ) (y₀ : E) : Fin s → E
   | i =>
     y₀ + h • ∑ j : Fin s,
-      if _ : j.1 < i.1 then T.matrix i j • f (T.explicitStages f h y₀ j) else 0
-termination_by i => i.1
+      if _ : j.val < i.val then T.matrix i j • f (T.explicitStages f h y₀ j) else 0
+termination_by i => i.val
 
 /-- Definitional unfolding of `ButcherTableau.explicitStages`. -/
 lemma explicitStages_def (T : ButcherTableau s) (f : E → E) (h : ℝ) (y₀ : E) :
     T.explicitStages f h y₀ = fun i ↦
       y₀ + h • ∑ j : Fin s,
-        if j.1 < i.1 then T.matrix i j • f (T.explicitStages f h y₀ j) else 0 := by
+        if j.val < i.val then T.matrix i j • f (T.explicitStages f h y₀ j) else 0 := by
   ext i
   conv_lhs => rw [explicitStages]
   rfl
@@ -72,7 +74,7 @@ lemma explicitStages_def (T : ButcherTableau s) (f : E → E) (h : ℝ) (y₀ : 
     (i : Fin s) :
     T.explicitStages f h y₀ i =
       y₀ + h • ∑ j : Fin s,
-        if j.1 < i.1 then T.matrix i j • f (T.explicitStages f h y₀ j) else 0 :=
+        if j.val < i.val then T.matrix i j • f (T.explicitStages f h y₀ j) else 0 :=
   congrFun (T.explicitStages_def f h y₀) i
 
 /-- Stage `0` of `ButcherTableau.explicitStages` always equals the initial state `y₀`. -/
@@ -90,12 +92,12 @@ lemma explicitStages_def (T : ButcherTableau s) (f : E → E) (h : ℝ) (y₀ : 
 /-- Congruence of `ButcherTableau.explicitStages` under strict lower-triangular matrix and
 vector-field equality. -/
 theorem explicitStages_congr {T₁ T₂ : ButcherTableau s} {f₁ f₂ : E → E} (h : ℝ) (y₀ : E)
-    (hA : ∀ i j : Fin s, j.1 < i.1 → T₁.matrix i j = T₂.matrix i j)
+    (hA : ∀ i j : Fin s, j.val < i.val → T₁.matrix i j = T₂.matrix i j)
     (hf : ∀ y : E, f₁ y = f₂ y) :
     T₁.explicitStages f₁ h y₀ = T₂.explicitStages f₂ h y₀ := by
   ext i
-  suffices hrec : ∀ k : ℕ, ∀ m : Fin s, m.1 = k →
-      T₁.explicitStages f₁ h y₀ m = T₂.explicitStages f₂ h y₀ m from hrec i.1 i rfl
+  suffices hrec : ∀ k : ℕ, ∀ m : Fin s, m.val = k →
+      T₁.explicitStages f₁ h y₀ m = T₂.explicitStages f₂ h y₀ m from hrec i.val i rfl
   intro k
   induction k using Nat.strong_induction_on with
   | ind k ih =>
@@ -103,8 +105,8 @@ theorem explicitStages_congr {T₁ T₂ : ButcherTableau s} {f₁ f₂ : E → E
     rw [explicitStages_apply, explicitStages_apply]
     congr 2
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    by_cases hj : j.1 < m.1
-    · have ihj := ih j.1 (hm ▸ hj) j rfl
+    by_cases hj : j.val < m.val
+    · have ihj := ih j.val (hm ▸ hj) j rfl
       simp [hj, hA m j hj, hf, ihj]
     · simp [hj]
 
@@ -117,7 +119,7 @@ theorem isStageSolution_explicitStages {T : ButcherTableau s} (hT : T.IsExplicit
   conv_rhs => rw [explicitStages_apply]
   congr 2
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  by_cases hj : j.1 < i.1
+  by_cases hj : j.val < i.val
   · simp [hj]
   · have hij : i ≤ j := Fin.le_def.mpr (Nat.le_of_not_lt hj)
     simp [hj, (isExplicit_iff.mp hT) i j hij]
@@ -128,8 +130,8 @@ theorem eq_explicitStages_of_isStageSolution {T : ButcherTableau s} (hT : T.IsEx
     {f : E → E} {h : ℝ} {y₀ : E} {Y : Fin s → E} (hY : T.IsStageSolution f h y₀ Y) :
     Y = T.explicitStages f h y₀ := by
   ext i
-  suffices hrec : ∀ k : ℕ, ∀ m : Fin s, m.1 = k → Y m = T.explicitStages f h y₀ m from
-    hrec i.1 i rfl
+  suffices hrec : ∀ k : ℕ, ∀ m : Fin s, m.val = k → Y m = T.explicitStages f h y₀ m from
+    hrec i.val i rfl
   intro k
   induction k using Nat.strong_induction_on with
   | ind k ih =>
@@ -138,8 +140,8 @@ theorem eq_explicitStages_of_isStageSolution {T : ButcherTableau s} (hT : T.IsEx
     rw [hYm, explicitStages_apply]
     congr 2
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    by_cases hj : j.1 < m.1
-    · have ihj := ih j.1 (hm ▸ hj) j rfl
+    by_cases hj : j.val < m.val
+    · have ihj := ih j.val (hm ▸ hj) j rfl
       simp [hj, ihj]
     · have hij : m ≤ j := Fin.le_def.mpr (Nat.le_of_not_lt hj)
       simp [hj, (isExplicit_iff.mp hT) m j hij]
@@ -177,7 +179,7 @@ theorem explicitStep_eq_add_smul (T : ButcherTableau s) (f : E → E) (h : ℝ) 
 /-- Congruence of `ButcherTableau.explicitStep` under strict lower-triangular matrix, weight, and
 vector-field agreement. -/
 theorem explicitStep_congr {T₁ T₂ : ButcherTableau s} {f₁ f₂ : E → E} (h : ℝ) (y₀ : E)
-    (hA : ∀ i j : Fin s, j.1 < i.1 → T₁.matrix i j = T₂.matrix i j)
+    (hA : ∀ i j : Fin s, j.val < i.val → T₁.matrix i j = T₂.matrix i j)
     (hb : T₁.weights = T₂.weights) (hf : ∀ y : E, f₁ y = f₂ y) :
     T₁.explicitStep f₁ h y₀ = T₂.explicitStep f₂ h y₀ := by
   rw [explicitStep_apply, explicitStep_apply, stageOut_apply, stageOut_apply,
@@ -221,69 +223,69 @@ variable {s : ℕ} {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 theorem norm_explicitStages_sub_le (T : ButcherTableau s) {f : E → E} {L : ℝ} (hL : 0 ≤ L)
     (hf : ∀ u v : E, ‖f u - f v‖ ≤ L * ‖u - v‖) (h : ℝ) (u v : E) (i : Fin s) :
     ‖T.explicitStages f h u i - T.explicitStages f h v i‖ ≤
-      (1 + |h| * T.rowSumNorm * L) ^ i.1 * ‖u - v‖ := by
+      (1 + |h| * T.rowSumNorm * L) ^ i.val * ‖u - v‖ := by
   let α : ℝ := |h| * T.rowSumNorm * L
   have hα : 0 ≤ α := mul_nonneg (mul_nonneg (abs_nonneg h) T.rowSumNorm_nonneg) hL
-  suffices hrec : ∀ k : ℕ, ∀ m : Fin s, m.1 = k →
-      ‖T.explicitStages f h u m - T.explicitStages f h v m‖ ≤ (1 + α) ^ m.1 * ‖u - v‖ from
-    hrec i.1 i rfl
+  suffices hrec : ∀ k : ℕ, ∀ m : Fin s, m.val = k →
+      ‖T.explicitStages f h u m - T.explicitStages f h v m‖ ≤ (1 + α) ^ m.val * ‖u - v‖ from
+    hrec i.val i rfl
   intro k
   induction k using Nat.strong_induction_on with
   | ind k ih =>
     intro m hm
-    rcases Nat.eq_zero_or_pos m.1 with hm0 | hm_pos
+    rcases Nat.eq_zero_or_pos m.val with hm0 | hm_pos
     · rw [explicitStages_apply, explicitStages_apply, hm0, pow_zero, one_mul]
       simp
     · have hsub_eq : T.explicitStages f h u m - T.explicitStages f h v m =
-          (u - v) + h • ∑ j : Fin s, if j.1 < m.1 then
+          (u - v) + h • ∑ j : Fin s, if j.val < m.val then
             T.matrix m j • (f (T.explicitStages f h u j) - f (T.explicitStages f h v j))
           else 0 := by
         rw [explicitStages_apply, explicitStages_apply, add_sub_add_comm, ← smul_sub,
           ← Finset.sum_sub_distrib]
         congr 2
         refine Finset.sum_congr rfl fun j _ ↦ ?_
-        by_cases hj : j.1 < m.1 <;> simp [hj, smul_sub]
+        by_cases hj : j.val < m.val <;> simp [hj, smul_sub]
       have hterm_le : ∀ j : Fin s,
-          ‖if j.1 < m.1 then
+          ‖if j.val < m.val then
               T.matrix m j • (f (T.explicitStages f h u j) - f (T.explicitStages f h v j))
             else 0‖ ≤
-            |T.matrix m j| * (L * ((1 + α) ^ (m.1 - 1) * ‖u - v‖)) := fun j ↦ by
-        by_cases hj : j.1 < m.1
+            |T.matrix m j| * (L * ((1 + α) ^ (m.val - 1) * ‖u - v‖)) := fun j ↦ by
+        by_cases hj : j.val < m.val
         · rw [ite_eq_left hj, norm_smul, Real.norm_eq_abs]
           refine mul_le_mul_of_nonneg_left ((hf _ _).trans (mul_le_mul_of_nonneg_left ?_ hL))
             (abs_nonneg _)
-          have hpow_le : (1 + α) ^ j.1 ≤ (1 + α) ^ (m.1 - 1) :=
+          have hpow_le : (1 + α) ^ j.val ≤ (1 + α) ^ (m.val - 1) :=
             pow_le_pow_right₀ (by linarith) (Nat.le_pred_of_lt hj)
-          exact (ih j.1 (hm ▸ hj) j rfl).trans
+          exact (ih j.val (hm ▸ hj) j rfl).trans
             (mul_le_mul_of_nonneg_right hpow_le (norm_nonneg _))
         · rw [ite_eq_right hj, norm_zero]
           exact mul_nonneg (abs_nonneg _)
             (mul_nonneg hL (mul_nonneg (by positivity) (norm_nonneg _)))
-      have hsum_le : ‖∑ j : Fin s, if j.1 < m.1 then
+      have hsum_le : ‖∑ j : Fin s, if j.val < m.val then
               T.matrix m j • (f (T.explicitStages f h u j) - f (T.explicitStages f h v j))
-            else 0‖ ≤ T.rowSumNorm * (L * ((1 + α) ^ (m.1 - 1) * ‖u - v‖)) := by
+            else 0‖ ≤ T.rowSumNorm * (L * ((1 + α) ^ (m.val - 1) * ‖u - v‖)) := by
         refine (norm_sum_le _ _).trans ((Finset.sum_le_sum fun j _ ↦ hterm_le j).trans ?_)
         rw [← Finset.sum_mul]
         exact mul_le_mul_of_nonneg_right (T.sum_abs_matrix_le_rowSumNorm m)
           (mul_nonneg hL (mul_nonneg (by positivity) (norm_nonneg _)))
-      have htri := hsub_eq ▸ norm_add_le (u - v) (h • ∑ j : Fin s, if j.1 < m.1 then
+      have htri := hsub_eq ▸ norm_add_le (u - v) (h • ∑ j : Fin s, if j.val < m.val then
         T.matrix m j • (f (T.explicitStages f h u j) - f (T.explicitStages f h v j)) else 0)
       rw [norm_smul, Real.norm_eq_abs] at htri
-      have hm_succ : (1 + α) ^ m.1 = (1 + α) ^ (m.1 - 1) * (1 + α) := by
+      have hm_succ : (1 + α) ^ m.val = (1 + α) ^ (m.val - 1) * (1 + α) := by
         rw [← pow_succ, Nat.sub_add_cancel hm_pos]
-      have hone_le : 1 ≤ (1 + α) ^ (m.1 - 1) := one_le_pow₀ (by linarith)
-      have hbound : ‖u - v‖ + |h| * (T.rowSumNorm * (L * ((1 + α) ^ (m.1 - 1) * ‖u - v‖))) ≤
-          (1 + α) ^ m.1 * ‖u - v‖ := by
+      have hone_le : 1 ≤ (1 + α) ^ (m.val - 1) := one_le_pow₀ (by linarith)
+      have hbound : ‖u - v‖ + |h| * (T.rowSumNorm * (L * ((1 + α) ^ (m.val - 1) * ‖u - v‖))) ≤
+          (1 + α) ^ m.val * ‖u - v‖ := by
         rw [hm_succ]
-        have hstep : ‖u - v‖ + α * ((1 + α) ^ (m.1 - 1) * ‖u - v‖) ≤
-            (1 + α) ^ (m.1 - 1) * (1 + α) * ‖u - v‖ := by
-          have h1 : ‖u - v‖ ≤ (1 + α) ^ (m.1 - 1) * ‖u - v‖ :=
+        have hstep : ‖u - v‖ + α * ((1 + α) ^ (m.val - 1) * ‖u - v‖) ≤
+            (1 + α) ^ (m.val - 1) * (1 + α) * ‖u - v‖ := by
+          have h1 : ‖u - v‖ ≤ (1 + α) ^ (m.val - 1) * ‖u - v‖ :=
             le_mul_of_one_le_left (norm_nonneg _) hone_le
           linarith
         calc
-          ‖u - v‖ + |h| * (T.rowSumNorm * (L * ((1 + α) ^ (m.1 - 1) * ‖u - v‖)))
-              = ‖u - v‖ + α * ((1 + α) ^ (m.1 - 1) * ‖u - v‖) := by dsimp only [α]; ring
-          _ ≤ (1 + α) ^ (m.1 - 1) * (1 + α) * ‖u - v‖ := hstep
+          ‖u - v‖ + |h| * (T.rowSumNorm * (L * ((1 + α) ^ (m.val - 1) * ‖u - v‖)))
+              = ‖u - v‖ + α * ((1 + α) ^ (m.val - 1) * ‖u - v‖) := by dsimp only [α]; ring
+          _ ≤ (1 + α) ^ (m.val - 1) * (1 + α) * ‖u - v‖ := hstep
       exact htri.trans
         ((add_le_add le_rfl (mul_le_mul_of_nonneg_left hsum_le (abs_nonneg h))).trans hbound)
 
@@ -325,8 +327,8 @@ theorem hasLipschitzIncrement_explicitStep (T : ButcherTableau s) {f : E → E} 
         refine (hf _ _).trans (mul_le_mul_of_nonneg_left ?_ hL)
         refine (T.norm_explicitStages_sub_le hL hf h u v i).trans
           (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
-        exact (pow_le_pow_left₀ hα_nn hα_le i.1).trans
-          (pow_le_pow_right₀ (by linarith [hα_prod_nn, hα_le]) (Nat.le_pred_of_lt i.2))
+        exact (pow_le_pow_left₀ hα_nn hα_le i.val).trans
+          (pow_le_pow_right₀ (by linarith [hα_prod_nn, hα_le]) (Nat.le_pred_of_lt i.isLt))
     _ = T.weightNorm * L * (1 + h₀ * T.rowSumNorm * L) ^ (s - 1) * ‖u - v‖ := by
         rw [← Finset.sum_mul, weightNorm_def]; ring
 
@@ -363,14 +365,14 @@ section HeunTableau
 /-- The classical 2-stage explicit Heun (improved Euler / RK2) Butcher tableau with
 `A = [[0, 0], [1, 0]]`, `b = (1 / 2, 1 / 2)`, and `c = (0, 1)`. -/
 noncomputable def heunTableau : ButcherTableau 2 where
-  matrix := Matrix.of fun i j ↦ match i.1, j.1 with | 1, 0 => 1 | _, _ => 0
+  matrix := Matrix.of fun i j ↦ match i.val, j.val with | 1, 0 => 1 | _, _ => 0
   weights := fun _ ↦ 1 / 2
-  nodes := fun i ↦ match i.1 with | 0 => 0 | _ => 1
+  nodes := fun i ↦ match i.val with | 0 => 0 | _ => 1
 
 /-- Definitional unfolding of `heunTableau`. -/
 lemma heunTableau_def : heunTableau =
-    ⟨Matrix.of fun i j ↦ match i.1, j.1 with | 1, 0 => 1 | _, _ => 0,
-      fun _ ↦ 1 / 2, fun i ↦ match i.1 with | 0 => 0 | _ => 1⟩ := rfl
+    ⟨Matrix.of fun i j ↦ match i.val, j.val with | 1, 0 => 1 | _, _ => 0,
+      fun _ ↦ 1 / 2, fun i ↦ match i.val with | 0 => 0 | _ => 1⟩ := rfl
 
 /-- Upper-triangular entries `i ≤ j` of `heunTableau.matrix` vanish. -/
 @[simp, grind =] lemma heunTableau_matrix_of_le {i j : Fin 2} (hij : i ≤ j) :

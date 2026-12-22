@@ -7,7 +7,7 @@ module
 
 public import PaperLib.Geometry.ComplexGeometricAnalysis.DDbarStokes
 
-import PaperLib.Geometry.Symplectic.Cohomology
+import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.Assoc
 
@@ -82,14 +82,14 @@ def mongeAmpereTotalVolume (σ : SmoothTwoForm 𝓘(ℝ, E) M) {n : ℕ}
     (hn : Module.finrank ℂ E = n) : ℝ :=
   (n.factorial : ℝ)⁻¹ *
     integralTopForm ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
-      (σ.wedgePow n).1
+      (σ.wedgePow n).val
 
 /-- Definitional unfolding of `mongeAmpereTotalVolume`. -/
 theorem mongeAmpereTotalVolume_def (σ : SmoothTwoForm 𝓘(ℝ, E) M) {n : ℕ}
     (hn : Module.finrank ℂ E = n) :
     σ.mongeAmpereTotalVolume hn = (n.factorial : ℝ)⁻¹ *
       integralTopForm ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
-        (σ.wedgePow n).1 := (rfl)
+        (σ.wedgePow n).val := (rfl)
 
 /-- **Archimedean Monge–Ampère energy**
 `E_σ(φ) = (1 / (n + 1)!) ∑_{j=0}^n ∫_M φ σ_φ^j ∧ σ^(n - j)`. -/
@@ -100,7 +100,7 @@ def archimedeanMongeAmpereEnergy (σ : SmoothTwoForm 𝓘(ℝ, E) M) {n : ℕ}
       (LinearEquiv.cast (R := ℝ) (M := SmoothForm 𝓘(ℝ, E) M ℝ)
         (by omega : 2 * j.val + 2 * (n - j.val) = 2 * n)
         (SmoothForm.funSMulₗ φ (SmoothForm.wedge
-          ((σ.perturbedForm φ).wedgePow j.val) (σ.wedgePow (n - j.val))))).1
+          ((σ.perturbedForm φ).wedgePow j.val) (σ.wedgePow (n - j.val))))).val
 
 /-- Definitional unfolding of `archimedeanMongeAmpereEnergy`. -/
 theorem archimedeanMongeAmpereEnergy_def (σ : SmoothTwoForm 𝓘(ℝ, E) M) {n : ℕ}
@@ -110,7 +110,7 @@ theorem archimedeanMongeAmpereEnergy_def (σ : SmoothTwoForm 𝓘(ℝ, E) M) {n 
         (LinearEquiv.cast (R := ℝ) (M := SmoothForm 𝓘(ℝ, E) M ℝ)
           (by omega : 2 * j.val + 2 * (n - j.val) = 2 * n)
           (SmoothForm.funSMulₗ φ (SmoothForm.wedge
-            ((σ.perturbedForm φ).wedgePow j.val) (σ.wedgePow (n - j.val))))).1 := (rfl)
+            ((σ.perturbedForm φ).wedgePow j.val) (σ.wedgePow (n - j.val))))).val := (rfl)
 
 /-- **Archimedean Aubin $I_\sigma$-functional**
 `I_σ(φ, ψ) = (1 / n!) ∫_M (φ - ψ) (σ_ψ^n - σ_φ^n)`. -/
@@ -119,7 +119,7 @@ def archimedeanAubinI (σ : SmoothTwoForm 𝓘(ℝ, E) M) {n : ℕ}
   (n.factorial : ℝ)⁻¹ *
     integralTopForm ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
       (SmoothForm.funSMulₗ (φ - ψ)
-        ((σ.perturbedForm ψ).wedgePow n - (σ.perturbedForm φ).wedgePow n)).1
+        ((σ.perturbedForm ψ).wedgePow n - (σ.perturbedForm φ).wedgePow n)).val
 
 /-- Definitional unfolding of `archimedeanAubinI`. -/
 theorem archimedeanAubinI_def (σ : SmoothTwoForm 𝓘(ℝ, E) M) {n : ℕ}
@@ -127,7 +127,7 @@ theorem archimedeanAubinI_def (σ : SmoothTwoForm 𝓘(ℝ, E) M) {n : ℕ}
     σ.archimedeanAubinI hn φ ψ = (n.factorial : ℝ)⁻¹ *
       integralTopForm ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
         (SmoothForm.funSMulₗ (φ - ψ)
-          ((σ.perturbedForm ψ).wedgePow n - (σ.perturbedForm φ).wedgePow n)).1 := (rfl)
+          ((σ.perturbedForm ψ).wedgePow n - (σ.perturbedForm φ).wedgePow n)).val := (rfl)
 
 /-- **Archimedean Aubin $J_\sigma$-functional**
 `J_σ(φ, ψ) = (1 / n!) ∫_M (φ - ψ) σ_ψ^n - (E_σ(φ) - E_σ(ψ))`. -/
@@ -135,7 +135,7 @@ def archimedeanAubinJ (σ : SmoothTwoForm 𝓘(ℝ, E) M) {n : ℕ}
     (hn : Module.finrank ℂ E = n) (φ ψ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) : ℝ :=
   (n.factorial : ℝ)⁻¹ *
       integralTopForm ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
-        (SmoothForm.funSMulₗ (φ - ψ) ((σ.perturbedForm ψ).wedgePow n)).1 -
+        (SmoothForm.funSMulₗ (φ - ψ) ((σ.perturbedForm ψ).wedgePow n)).val -
     (σ.archimedeanMongeAmpereEnergy hn φ - σ.archimedeanMongeAmpereEnergy hn ψ)
 
 /-- Definitional unfolding of `archimedeanAubinJ`. -/
@@ -145,7 +145,7 @@ theorem archimedeanAubinJ_def (σ : SmoothTwoForm 𝓘(ℝ, E) M) {n : ℕ}
       (n.factorial : ℝ)⁻¹ *
           integralTopForm
             ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
-            (SmoothForm.funSMulₗ (φ - ψ) ((σ.perturbedForm ψ).wedgePow n)).1 -
+            (SmoothForm.funSMulₗ (φ - ψ) ((σ.perturbedForm ψ).wedgePow n)).val -
         (σ.archimedeanMongeAmpereEnergy hn φ - σ.archimedeanMongeAmpereEnergy hn ψ) := (rfl)
 
 /-- **Archimedean vertical semipositivity** of a subset `C ⊆ C^∞(M, ℝ)` relative to `σ`:
@@ -160,7 +160,7 @@ def IsArchimedeanVerticallySemipositive (σ : SmoothTwoForm 𝓘(ℝ, E) M) {n :
       (LinearEquiv.cast (R := ℝ) (M := SmoothForm 𝓘(ℝ, E) M ℝ)
         (by omega : 2 + 2 * (n - 1) = 2 * n)
         (SmoothForm.wedge (SmoothForm.funSMulₗ v (realIDelDelBar E v))
-          (wedgeProd fun i ↦ σ.perturbedForm (φ i)))).1
+          (wedgeProd fun i ↦ σ.perturbedForm (φ i)))).val
 
 /-- Definitional unfolding of `IsArchimedeanVerticallySemipositive`. -/
 theorem isArchimedeanVerticallySemipositive_def (σ : SmoothTwoForm 𝓘(ℝ, E) M) {n : ℕ}
@@ -173,7 +173,7 @@ theorem isArchimedeanVerticallySemipositive_def (σ : SmoothTwoForm 𝓘(ℝ, E)
           (LinearEquiv.cast (R := ℝ) (M := SmoothForm 𝓘(ℝ, E) M ℝ)
             (by omega : 2 + 2 * (n - 1) = 2 * n)
             (SmoothForm.wedge (SmoothForm.funSMulₗ v (realIDelDelBar E v))
-              (wedgeProd fun i ↦ σ.perturbedForm (φ i)))).1 := Iff.rfl
+              (wedgeProd fun i ↦ σ.perturbedForm (φ i)))).val := Iff.rfl
 
 /-- Equivalence characterization of `IsArchimedeanVerticallySemipositive`. -/
 @[simp, grind =]
@@ -187,7 +187,7 @@ theorem isArchimedeanVerticallySemipositive_iff {σ : SmoothTwoForm 𝓘(ℝ, E)
           (LinearEquiv.cast (R := ℝ) (M := SmoothForm 𝓘(ℝ, E) M ℝ)
             (by omega : 2 + 2 * (n - 1) = 2 * n)
             (SmoothForm.wedge (SmoothForm.funSMulₗ v (realIDelDelBar E v))
-              (wedgeProd fun i ↦ σ.perturbedForm (φ i)))).1 := Iff.rfl
+              (wedgeProd fun i ↦ σ.perturbedForm (φ i)))).val := Iff.rfl
 
 /-- `E_σ(0) = 0`. -/
 @[simp, grind =]
@@ -226,13 +226,13 @@ theorem archimedeanAubinJ_add_symm [CompactSpace M] (σ : SmoothTwoForm 𝓘(ℝ
   set o := (complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn))
   let F₁ := SmoothForm.funSMulₗ (φ - ψ) ((σ.perturbedForm ψ).wedgePow n)
   let F₂ := SmoothForm.funSMulₗ (φ - ψ) ((σ.perturbedForm φ).wedgePow n)
-  have hneg : (SmoothForm.funSMulₗ (ψ - φ) ((σ.perturbedForm φ).wedgePow n)).1 =
-      (-1 : ℝ) • F₂.1 := by
+  have hneg : (SmoothForm.funSMulₗ (ψ - φ) ((σ.perturbedForm φ).wedgePow n)).val =
+      (-1 : ℝ) • F₂.val := by
     have h1 : ψ - φ = (-1 : ℝ) • (φ - ψ) := by ext x; simp
     rw [h1, funSMulₗ_smul_left]; rfl
   have hsub : (SmoothForm.funSMulₗ (φ - ψ)
-      ((σ.perturbedForm ψ).wedgePow n - (σ.perturbedForm φ).wedgePow n)).1 =
-      F₁.1 + ((-1 : ℝ) • F₂).1 := by
+      ((σ.perturbedForm ψ).wedgePow n - (σ.perturbedForm φ).wedgePow n)).val =
+      F₁.val + ((-1 : ℝ) • F₂).val := by
     rw [map_sub]; ext x v; simp [F₁, F₂, sub_eq_add_neg]
   rw [archimedeanAubinJ_def, archimedeanAubinJ_def, archimedeanAubinI_def, hneg, hsub,
     integralTopForm_add_of_compactSpace o (F₁.isSmoothForm.of_le bot_le)
@@ -254,8 +254,8 @@ theorem wedgeProd_prefix_eq_cast_wedgePow (σ₁ σ₂ : SmoothTwoForm 𝓘(ℝ,
   obtain ⟨r, rfl⟩ : ∃ r, n = jv + r := ⟨n - jv, by omega⟩
   have hcast_wedge : ∀ {k₁ k₂ : ℕ} (hk : k₁ = k₂) (α : SmoothForm 𝓘(ℝ, E) M ℝ k₁)
       (β : SmoothTwoForm 𝓘(ℝ, E) M) (x : M) (v : Fin (k₂ + 2) → TangentSpace 𝓘(ℝ, E) x),
-      (SmoothForm.wedge (LinearEquiv.cast (R := ℝ) (M := SmoothForm 𝓘(ℝ, E) M ℝ) hk α) β).1 x v =
-        (SmoothForm.wedge α β).1 x (v ∘ Fin.cast (by omega)) := by
+      (SmoothForm.wedge (LinearEquiv.cast (R := ℝ) (M := SmoothForm 𝓘(ℝ, E) M ℝ) hk α) β).val x v =
+        (SmoothForm.wedge α β).val x (v ∘ Fin.cast (by omega)) := by
     intro k₁ k₂ hk; subst hk; intro _ _ _ _; rfl
   have haux : ∀ r : ℕ,
       wedgeProd (fun i : Fin (jv + r) ↦ if i.val < jv then σ₁ else σ₂) =
@@ -269,7 +269,7 @@ theorem wedgeProd_prefix_eq_cast_wedgePow (σ₁ σ₂ : SmoothTwoForm 𝓘(ℝ,
         funext fun i ↦ ite_eq_left i.isLt
       rw [hcond, wedgeProd_const]
       ext x v; rw [SmoothForm.cast_apply, SmoothForm.coe_wedge]
-      have h0 : (σ₂.wedgePow 0).1 = RoughForm.ofFunction 𝓘(ℝ, E) fun _ ↦ (1 : ℝ) := by
+      have h0 : (σ₂.wedgePow 0).val = RoughForm.ofFunction 𝓘(ℝ, E) fun _ ↦ (1 : ℝ) := by
         funext y; ext u; simp
       rw [h0, RoughForm.wedge_ofFunction]; simp
     | succ r ih =>
@@ -281,7 +281,7 @@ theorem wedgeProd_prefix_eq_cast_wedgePow (σ₁ σ₂ : SmoothTwoForm 𝓘(ℝ,
       ext x v; rw [SmoothForm.cast_apply, hcast_wedge, SmoothForm.wedge_assoc_apply,
         σ₂.wedgePow_succ]
       exact congrArg
-        ((SmoothForm.wedge (σ₁.wedgePow jv) (SmoothForm.wedge (σ₂.wedgePow r) σ₂)).1 x)
+        ((SmoothForm.wedge (σ₁.wedgePow jv) (SmoothForm.wedge (σ₂.wedgePow r) σ₂)).val x)
         (funext fun _ ↦ rfl)
   have hcast_eq : ∀ (m : ℕ) (hm : m = r),
       wedgeProd (fun i : Fin (jv + r) ↦ if i.val < jv then σ₁ else σ₂) =
@@ -297,15 +297,15 @@ private lemma integralTopForm_wedge_perturbedForm_wedgePow_eq [CompactSpace M] [
     integralTopForm ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
         (LinearEquiv.cast (R := ℝ) (M := SmoothForm 𝓘(ℝ, E) M ℝ)
           (by omega : 2 * j.val + 2 * (n - j.val) = 2 * n)
-          (SmoothForm.wedge ((σ.perturbedForm φ).wedgePow j.val) (σ.wedgePow (n - j.val)))).1 =
+          (SmoothForm.wedge ((σ.perturbedForm φ).wedgePow j.val) (σ.wedgePow (n - j.val)))).val =
       integralTopForm ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
-        (σ.wedgePow n).1 := by
+        (σ.wedgePow n).val := by
   set o := (complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn))
   rw [← wedgeProd_prefix_eq_cast_wedgePow (σ.perturbedForm φ) σ j, ← wedgeProd_const σ n]
   suffices h : ∀ k : ℕ, k ≤ n →
       integralTopForm o
-        (wedgeProd fun i : Fin n ↦ if i.val < k then σ.perturbedForm φ else σ).1 =
-      integralTopForm o (wedgeProd fun _ : Fin n ↦ σ).1 from
+        (wedgeProd fun i : Fin n ↦ if i.val < k then σ.perturbedForm φ else σ).val =
+      integralTopForm o (wedgeProd fun _ : Fin n ↦ σ).val from
     h j.val (Nat.le_of_lt_succ j.isLt)
   intro k hk
   induction k with
@@ -344,8 +344,8 @@ private lemma integralTopForm_wedge_perturbedForm_wedgePow_eq [CompactSpace M] [
       exact cast_mem_exactForms _ (SmoothForm.wedge_mem_exactForms_of_left_mem
         (realIDelDelBar_mem_exactForms φ)
         ((mem_closedForms 𝓘(ℝ, E) _).mpr ((wedgeProd _).isClosed_def.mp hclosed_tail)))
-    have hint0 := integralTopForm_eq_zero_of_mem_exactForms (by omega) o hexact
-    change integralTopForm o (W₀ + W₁).1 = integralTopForm o (wedgeProd fun _ ↦ σ).1
+    have hint0 := integralTopForm_eq_zero_of_mem_exactForms o hexact
+    change integralTopForm o (W₀ + W₁).val = integralTopForm o (wedgeProd fun _ ↦ σ).val
     rw [Submodule.coe_add, integralTopForm_add_of_compactSpace o (W₀.isSmoothForm.of_le bot_le)
       (W₁.isSmoothForm.of_le bot_le), hint0, add_zero]
     exact ih (Nat.le_of_lt hkn)
@@ -366,22 +366,22 @@ theorem archimedeanMongeAmpereEnergy_add_const [CompactSpace M] [T2Space M]
           (by omega : 2 * j.val + 2 * (n - j.val) = 2 * n)
           (SmoothForm.funSMulₗ (φ + ContMDiffMap.const c)
             (SmoothForm.wedge ((σ.perturbedForm φ).wedgePow j.val)
-              (σ.wedgePow (n - j.val))))).1 =
+              (σ.wedgePow (n - j.val))))).val =
       integralTopForm o
         (LinearEquiv.cast (R := ℝ) (M := SmoothForm 𝓘(ℝ, E) M ℝ)
           (by omega : 2 * j.val + 2 * (n - j.val) = 2 * n)
           (SmoothForm.funSMulₗ φ
             (SmoothForm.wedge ((σ.perturbedForm φ).wedgePow j.val)
-              (σ.wedgePow (n - j.val))))).1 +
-        c * integralTopForm o (σ.wedgePow n).1 := fun j ↦ by
+              (σ.wedgePow (n - j.val))))).val +
+        c * integralTopForm o (σ.wedgePow n).val := fun j ↦ by
     let W := SmoothForm.wedge ((σ.perturbedForm φ).wedgePow j.val) (σ.wedgePow (n - j.val))
     let L := LinearEquiv.cast (R := ℝ) (M := SmoothForm 𝓘(ℝ, E) M ℝ)
       (by omega : 2 * j.val + 2 * (n - j.val) = 2 * n)
     have hsplit : L (SmoothForm.funSMulₗ (φ + ContMDiffMap.const c) W) =
         L (SmoothForm.funSMulₗ φ W) + c • L W := by
       rw [funSMulₗ_add_left, funSMulₗ_const_left, map_add, map_smul]
-    change integralTopForm o (L (SmoothForm.funSMulₗ (φ + ContMDiffMap.const c) W)).1 =
-      integralTopForm o (L (SmoothForm.funSMulₗ φ W)).1 + c * integralTopForm o (σ.wedgePow n).1
+    change integralTopForm o (L (SmoothForm.funSMulₗ (φ + ContMDiffMap.const c) W)).val =
+      integralTopForm o (L (SmoothForm.funSMulₗ φ W)).val + c * integralTopForm o (σ.wedgePow n).val
     rw [hsplit, Submodule.coe_add,
       integralTopForm_add_of_compactSpace o
         ((L (SmoothForm.funSMulₗ φ W)).isSmoothForm.of_le bot_le)
@@ -393,15 +393,15 @@ theorem archimedeanMongeAmpereEnergy_add_const [CompactSpace M] [T2Space M]
             (by omega : 2 * j.val + 2 * (n - j.val) = 2 * n)
             (SmoothForm.funSMulₗ (φ + ContMDiffMap.const c)
               (SmoothForm.wedge ((σ.perturbedForm φ).wedgePow j.val)
-                (σ.wedgePow (n - j.val))))).1 =
+                (σ.wedgePow (n - j.val))))).val =
       (∑ j : Fin (n + 1),
         integralTopForm o
           (LinearEquiv.cast (R := ℝ) (M := SmoothForm 𝓘(ℝ, E) M ℝ)
             (by omega : 2 * j.val + 2 * (n - j.val) = 2 * n)
             (SmoothForm.funSMulₗ φ
               (SmoothForm.wedge ((σ.perturbedForm φ).wedgePow j.val)
-                (σ.wedgePow (n - j.val))))).1) +
-        ((n + 1 : ℕ) : ℝ) * (c * integralTopForm o (σ.wedgePow n).1) := by
+                (σ.wedgePow (n - j.val))))).val) +
+        ((n + 1 : ℕ) : ℝ) * (c * integralTopForm o (σ.wedgePow n).val) := by
     rw [Finset.sum_congr rfl fun j _ ↦ hterm j, Finset.sum_add_distrib, Finset.sum_const,
       Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
   rw [hsum]
@@ -409,10 +409,10 @@ theorem archimedeanMongeAmpereEnergy_add_const [CompactSpace M] [T2Space M]
   have hne : ((n + 1 : ℕ) : ℝ) ≠ 0 := by positivity
   congr 1
   calc (n.factorial : ℝ)⁻¹ * ((n + 1 : ℕ) : ℝ)⁻¹ * (((n + 1 : ℕ) : ℝ) *
-        (c * integralTopForm o (σ.wedgePow n).1))
+        (c * integralTopForm o (σ.wedgePow n).val))
       = (n.factorial : ℝ)⁻¹ * (((n + 1 : ℕ) : ℝ)⁻¹ * ((n + 1 : ℕ) : ℝ)) *
-          (c * integralTopForm o (σ.wedgePow n).1) := by ring
-    _ = c * ((n.factorial : ℝ)⁻¹ * integralTopForm o (σ.wedgePow n).1) := by
+          (c * integralTopForm o (σ.wedgePow n).val) := by ring
+    _ = c * ((n.factorial : ℝ)⁻¹ * integralTopForm o (σ.wedgePow n).val) := by
         rw [inv_mul_cancel₀ hne]; ring
 
 

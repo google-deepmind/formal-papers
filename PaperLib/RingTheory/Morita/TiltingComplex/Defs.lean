@@ -51,6 +51,8 @@ and `Perf((End T)ᵐᵒᵖ)` with `thick_C(T)` (and with `C` whenever `T` is til
 * D. Happel, *Triangulated Categories in the Representation Theory of Finite Dimensional Algebras*,
   Cambridge University Press, 1988.
 * A. Zimmermann, *Representation Theory: A Homological Algebra Point of View*, Springer, 2014.
+* Yanbo Li, Zeren Zheng, *Derivations and Hochschild cohomology of zigzag algebras*,
+  arXiv:2303.00349 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -149,13 +151,13 @@ instance instAdditiveFunctor {T : C} (real : TiltingRealization T) : real.functo
 @[expose] noncomputable def endRingEquiv {T : C} (real : TiltingRealization T) :
     End (additiveClosureSingleZeroObj T) ≃+* End T :=
   (RingEquiv.ofBijective (real.functor.mapEndAlgHom ℤ (additiveClosureSingleZeroObj T)).toRingHom
-    (real.functor.mapEndAlgHom_bijective ℤ _ real.map_end_bijective)).trans
+    ((real.functor.mapEndAlgHom_bijective_iff ℤ _).mpr real.map_end_bijective)).trans
     (real.singleZeroIso.conjAlgEquiv ℤ).toRingEquiv
 
 theorem endRingEquiv_def {T : C} (real : TiltingRealization T) :
     real.endRingEquiv = (RingEquiv.ofBijective
       (real.functor.mapEndAlgHom ℤ (additiveClosureSingleZeroObj T)).toRingHom
-      (real.functor.mapEndAlgHom_bijective ℤ _ real.map_end_bijective)).trans
+      ((real.functor.mapEndAlgHom_bijective_iff ℤ _).mpr real.map_end_bijective)).trans
       (real.singleZeroIso.conjAlgEquiv ℤ).toRingEquiv := rfl
 
 @[simp, grind =] theorem endRingEquiv_apply_asHom {T : C} (real : TiltingRealization T)
@@ -173,14 +175,14 @@ tilting realization `real` over a commutative semiring `R`. -/
     (real : TiltingRealization T) [real.functor.Linear R] :
     End (additiveClosureSingleZeroObj T) ≃ₐ[R] End T :=
   (AlgEquiv.ofBijective (real.functor.mapEndAlgHom R (additiveClosureSingleZeroObj T))
-    (real.functor.mapEndAlgHom_bijective R _ real.map_end_bijective)).trans
+    ((real.functor.mapEndAlgHom_bijective_iff R _).mpr real.map_end_bijective)).trans
     (real.singleZeroIso.conjAlgEquiv R)
 
 theorem endAlgEquiv_def (R : Type w) [CommSemiring R] [Linear R C] {T : C}
     (real : TiltingRealization T) [real.functor.Linear R] :
     real.endAlgEquiv R = (AlgEquiv.ofBijective
       (real.functor.mapEndAlgHom R (additiveClosureSingleZeroObj T))
-      (real.functor.mapEndAlgHom_bijective R _ real.map_end_bijective)).trans
+      ((real.functor.mapEndAlgHom_bijective_iff R _).mpr real.map_end_bijective)).trans
       (real.singleZeroIso.conjAlgEquiv R) := rfl
 
 @[simp, grind =] theorem endAlgEquiv_apply_asHom (R : Type w) [CommSemiring R] [Linear R C] {T : C}

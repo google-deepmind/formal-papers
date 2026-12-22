@@ -6,20 +6,22 @@ public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive
 public import TauCeti.Algebra.HopfAlgebra.Cancellation
 public import TauCeti.Algebra.HopfAlgebra.Star
 
-import PaperLib.Algebra.HopfAlgebra.Antipode
+import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
 import TauCeti.Algebra.HopfAlgebra.Antipode
 import TauCeti.Algebra.HopfAlgebra.Cointegral.MonoidAlgebra
+import TauCeti.Algebra.HopfAlgebra.Frobenius
 import TauCeti.Algebra.HopfAlgebra.Integral.MonoidAlgebra
 
 /-!
 # Modular Characters, Unimodularity, Sweedler Finiteness, and Maschke and Dual Maschke Theorems
 
-Unimodular bialgebras, modular characters of finite-dimensional Hopf algebras, Sweedler's integral
-finiteness theorem, Maschke's semisimplicity theorem, and Dual Maschke and Haar uniqueness.
+Unimodularity criteria over `TauCeti.IsUnimodular`, modular characters of finite-dimensional Hopf
+algebras, Sweedler's integral finiteness theorem, Maschke's semisimplicity theorem, and Dual Maschke
+and Haar uniqueness.
 
 ## Main declarations
-- `Bialgebra.IsUnimodular`, `Bialgebra.instIsUnimodularOfCommSemiring`,
-  `MonoidAlgebra.instIsUnimodular`, `HopfAlgebra.modularChar`, `HopfAlgebra.isUnimodular_tfae`,
+- `Bialgebra.isUnimodular_congr`, `Bialgebra.isUnimodular_of_commSemiring`,
+  `HopfAlgebra.algHom_inverseAntipode`, `HopfAlgebra.modularChar`, `HopfAlgebra.isUnimodular_tfae`,
   `HopfAlgebra.SweedlerFour.modularChar_g`, `HopfAlgebra.SweedlerFour.not_isUnimodular`.
 - `HopfAlgebra.finiteDimensional_of_leftIntegral_or_rightIntegral_ne_bot`,
   `HopfAlgebra.isSemisimpleRing_tfae`, `HopfAlgebra.finiteDimensional_of_isSemisimpleRing`,
@@ -37,83 +39,44 @@ open scoped TensorProduct Coalgebra
 open WithConv
 
 namespace Bialgebra
-/-- Unimodular `R`-bialgebra (`TauCeti.leftIntegral R B = TauCeti.rightIntegral R B`). -/
-class IsUnimodular (R B : Type*) [CommSemiring R] [Semiring B] [Bialgebra R B] : Prop where
-  /-- Equality of the left and right integral submodules. -/
-  leftIntegral_eq_rightIntegral : TauCeti.leftIntegral R B = TauCeti.rightIntegral R B
-section IsUnimodularAPI
-variable {R B C : Type*} [CommSemiring R] [Semiring B] [Bialgebra R B] [Semiring C] [Bialgebra R C]
-variable (R B) in /-- `B` is unimodular iff its left and right integral submodules coincide. -/
-@[simp, grind =] theorem isUnimodular_iff :
-    IsUnimodular R B ↔ TauCeti.leftIntegral R B = TauCeti.rightIntegral R B := ⟨(·.1), (⟨·⟩)⟩
-
-/-- Unimodularity transfers across any `R`-bialgebra isomorphism `B ≃ₐc[R] C`. -/
-theorem IsUnimodular.congr (e : B ≃ₐc[R] C) [IsUnimodular R B] : IsUnimodular R C :=
-  ⟨Submodule.ext fun c ↦ by rw [← e.symm.apply_mem_leftIntegral_iff,
-    ← e.symm.apply_mem_rightIntegral_iff, IsUnimodular.leftIntegral_eq_rightIntegral]⟩
 
 /-- Unimodularity is invariant under `R`-bialgebra isomorphism. -/
-theorem isUnimodular_congr (e : B ≃ₐc[R] C) : IsUnimodular R B ↔ IsUnimodular R C :=
-  ⟨fun _ ↦ IsUnimodular.congr e, fun _ ↦ IsUnimodular.congr e.symm⟩
-end IsUnimodularAPI
+theorem isUnimodular_congr {R B C : Type*} [CommSemiring R] [Semiring B] [Bialgebra R B]
+    [Semiring C] [Bialgebra R C] (e : B ≃ₐc[R] C) :
+    TauCeti.IsUnimodular R B ↔ TauCeti.IsUnimodular R C := by
+  simp only [TauCeti.isUnimodular_iff]
+  refine ⟨fun h ↦ Submodule.ext fun c ↦ ?_, fun h ↦ Submodule.ext fun b ↦ ?_⟩
+  · rw [← e.symm.apply_mem_leftIntegral_iff, ← e.symm.apply_mem_rightIntegral_iff, h]
+  · rw [← e.apply_mem_leftIntegral_iff, ← e.apply_mem_rightIntegral_iff, h]
+
 /-- Every commutative `R`-bialgebra is unimodular. -/
-instance instIsUnimodularOfCommSemiring (R B : Type*) [CommSemiring R] [CommSemiring B]
-    [Bialgebra R B] : IsUnimodular R B := ⟨Submodule.ext fun b ↦ by
-  simp only [TauCeti.mem_leftIntegral_iff, TauCeti.mem_rightIntegral_iff, mul_comm _ b]⟩
+theorem isUnimodular_of_commSemiring (R B : Type*) [CommSemiring R] [CommSemiring B]
+    [Bialgebra R B] : TauCeti.IsUnimodular R B :=
+  (TauCeti.isUnimodular_iff R B).mpr <| Submodule.ext fun b ↦ by
+    simp only [TauCeti.mem_leftIntegral_iff, TauCeti.mem_rightIntegral_iff, mul_comm _ b]
+
 end Bialgebra
 
 namespace MonoidAlgebra
 /-- Every group algebra `MonoidAlgebra R G` over a commutative semiring is unimodular. -/
-instance instIsUnimodular (R G : Type*) [CommSemiring R] [Group G] :
-    Bialgebra.IsUnimodular R (MonoidAlgebra R G) := ⟨MonoidAlgebra.leftIntegral_eq_rightIntegral⟩
+theorem isUnimodular (R G : Type*) [CommSemiring R] [Group G] :
+    TauCeti.IsUnimodular R (MonoidAlgebra R G) :=
+  (TauCeti.isUnimodular_iff R _).mpr MonoidAlgebra.leftIntegral_eq_rightIntegral
 end MonoidAlgebra
 
 namespace HopfAlgebra
 /-! ### 1. Algebra Characters and the Distinguished Modular Character -/
 section CharacterCalculus
-variable {k H : Type*} [CommSemiring k] [Semiring H] [HopfAlgebra k H]
-/-- Precomposing `χ : H →ₐ[k] k` with `antipode k` yields a `k`-algebra homomorphism. -/
-def algHomCompAntipode (χ : H →ₐ[k] k) : H →ₐ[k] k :=
-  AlgHom.ofLinearMap (χ.toLinearMap ∘ₗ antipode k) (by simp) fun _ _ ↦ by
-    simp [antipode_mul_antidistrib, mul_comm]
-
-/-- Underlying `k`-linear map of `HopfAlgebra.algHomCompAntipode`. -/
-theorem algHomCompAntipode_def (χ : H →ₐ[k] k) :
-    (algHomCompAntipode χ).toLinearMap = χ.toLinearMap ∘ₗ antipode k := rfl
-
-/-- Evaluation of `HopfAlgebra.algHomCompAntipode` on an element `h : H`. -/
-@[simp, grind =] theorem algHomCompAntipode_apply (χ : H →ₐ[k] k) (h : H) :
-    algHomCompAntipode χ h = χ (antipode k h) := rfl
-
-/-- Right convolution inverse identity `χ * (χ ∘ S) = 1` in `TauCeti.ConvolutionDual k H`. -/
-theorem self_mul_algHom_comp_antipode (χ : H →ₐ[k] k) :
-    (toConv χ.toLinearMap : TauCeti.ConvolutionDual k H) *
-      toConv (χ.toLinearMap ∘ₗ antipode k) = 1 := by
-  apply WithConv.ofConv_injective; ext h; simpa [LinearMap.id_mul_antipode] using
-    (LinearMap.congr_fun (LinearMap.algHom_comp_convMul_distrib χ (toConv LinearMap.id)
-      (toConv (antipode k))) h).symm
-
-/-- Left convolution inverse identity `(χ ∘ S) * χ = 1` in `TauCeti.ConvolutionDual k H`. -/
-theorem algHom_comp_antipode_mul_self (χ : H →ₐ[k] k) :
-    (toConv (χ.toLinearMap ∘ₗ antipode k) : TauCeti.ConvolutionDual k H) *
-      toConv χ.toLinearMap = 1 := by
-  apply WithConv.ofConv_injective; ext h; simpa [LinearMap.antipode_mul_id] using
-    (LinearMap.congr_fun (LinearMap.algHom_comp_convMul_distrib χ (toConv (antipode k))
-      (toConv LinearMap.id)) h).symm
-
-/-- Every `k`-algebra homomorphism `χ : H →ₐ[k] k` satisfies `χ (S (S h)) = χ h`. -/
-@[simp, grind =] theorem algHom_antipode_antipode (χ : H →ₐ[k] k) (h : H) :
-    χ (antipode k (antipode k h)) = χ h := by
-  have hi := left_inv_eq_right_inv (self_mul_algHom_comp_antipode χ)
-    (self_mul_algHom_comp_antipode (algHomCompAntipode χ))
-  exact (LinearMap.congr_fun (WithConv.toConv_injective hi) h).symm
-
-/-- For bijective `S` with inverse `S⁻¹`, any `χ : H →ₐ[k] k` satisfies `χ (S⁻¹ h) = χ (S h)`. -/
-theorem algHom_inverseAntipode (hS : Function.Bijective (antipode k : H →ₗ[k] H))
-    (χ : H →ₐ[k] k) (h : H) : χ (TauCeti.HopfAlgebra.inverseAntipode hS h) = χ (antipode k h) := by
+/-- For bijective `S` with inverse `S⁻¹`, any `χ : H →ₐ[k] A` into a commutative `k`-algebra
+satisfies `χ (S⁻¹ h) = χ (S h)`. -/
+theorem algHom_inverseAntipode {k H A : Type*} [CommSemiring k] [Semiring H] [HopfAlgebra k H]
+    [CommSemiring A] [Algebra k A] (hS : Function.Bijective (antipode k : H →ₗ[k] H))
+    (χ : H →ₐ[k] A) (h : H) :
+    χ (TauCeti.HopfAlgebra.inverseAntipode hS h) = χ (antipode k h) := by
   simpa [TauCeti.HopfAlgebra.antipode_inverseAntipode, eq_comm] using
-    algHom_antipode_antipode χ (TauCeti.HopfAlgebra.inverseAntipode hS h)
+    χ.apply_antipode_antipode (TauCeti.HopfAlgebra.inverseAntipode hS h)
 end CharacterCalculus
+
 section FiniteDualGroupLike
 variable {k H : Type*} [CommSemiring k] [Semiring H] [Bialgebra k H]
   [Module.Finite k H] [Module.Projective k H]
@@ -133,23 +96,18 @@ theorem isGroupLikeElem_toConv_algHom (χ : H →ₐ[k] k) : IsGroupLikeElem k
     (toConv χ.toLinearMap : TauCeti.ConvolutionDual k H) :=
   (isGroupLikeElem_toConv_iff χ.toLinearMap).mpr ⟨map_one χ, map_mul χ⟩
 end FiniteDualGroupLike
+
 section ModularChar
 variable {k H : Type*} [Field k] [Ring H] [HopfAlgebra k H] [FiniteDimensional k H]
-private lemma exists_ne_zero_mem_leftIntegral :
-    ∃ t₀ : H, t₀ ∈ TauCeti.leftIntegral k H ∧ t₀ ≠ 0 := by
-  have hnt : Nontrivial (TauCeti.leftIntegral k H) := Module.nontrivial_of_finrank_pos
-    (by rw [HopfAlgebra.finrank_leftIntegral k H]; exact Nat.zero_lt_one)
-  obtain ⟨t₀, ht₀⟩ := exists_ne (0 : TauCeti.leftIntegral k H)
-  exact ⟨t₀.1, t₀.2, fun h ↦ ht₀ (Subtype.ext h)⟩
 
 variable (k H) in
 /-- Existence and uniqueness of `α : H → k` satisfying `t * h = α h • t` on `leftIntegral k H`. -/
 theorem existsUnique_modularChar_fun :
     ∃! α : H → k, ∀ t ∈ TauCeti.leftIntegral k H, ∀ h : H, t * h = α h • t := by
-  obtain ⟨t₀_val, ht₀_mem, ht₀_ne⟩ := exists_ne_zero_mem_leftIntegral (k := k) (H := H)
+  obtain ⟨t₀_val, ht₀_mem, ht₀_ne⟩ := TauCeti.exists_leftIntegral_ne_zero k H
   let t₀ : TauCeti.leftIntegral k H := ⟨t₀_val, ht₀_mem⟩
   have hspan := (finrank_eq_one_iff_of_ne_zero' t₀ fun h ↦ ht₀_ne (congrArg Subtype.val h)).mp
-    (HopfAlgebra.finrank_leftIntegral k H)
+    (TauCeti.finrank_leftIntegral k H)
   have hmul_unique (h : H) : ∃! c : k, t₀_val * h = c • t₀_val := by
     obtain ⟨c, hc⟩ := hspan ⟨t₀_val * h, TauCeti.mul_mem_leftIntegral ht₀_mem h⟩
     have hc' : c • t₀_val = t₀_val * h := congrArg Subtype.val hc
@@ -165,7 +123,7 @@ noncomputable def modularChar : H →ₐ[k] k :=
   let α := (existsUnique_modularChar_fun k H).choose
   have hα := (existsUnique_modularChar_fun k H).choose_spec.1
   have huniq (h : H) (c : k) (hc : ∀ t ∈ TauCeti.leftIntegral k H, t * h = c • t) : α h = c := by
-    obtain ⟨t₀, ht₀, hne⟩ := exists_ne_zero_mem_leftIntegral (k := k) (H := H)
+    obtain ⟨t₀, ht₀, hne⟩ := TauCeti.exists_leftIntegral_ne_zero k H
     exact eq_of_sub_eq_zero ((smul_eq_zero.mp (by
       rw [sub_smul, ← hα t₀ ht₀ h, ← hc t₀ ht₀, sub_self])).resolve_right hne)
   AlgHom.ofLinearMap
@@ -205,44 +163,48 @@ theorem isGroupLikeElem_toConv_modularChar :
 /-- Invariance of `modularChar k H` under `S²`: `modularChar k H (S (S h)) = modularChar k H h`. -/
 @[grind =] theorem modularChar_antipode_antipode (h : H) :
     modularChar k H (antipode k (antipode k h)) = modularChar k H h :=
-  algHom_antipode_antipode _ h
+  (modularChar k H).apply_antipode_antipode h
 
 /-- Right convolution inverse law `α_H * (α_H ∘ S) = 1` in `TauCeti.ConvolutionDual k H`. -/
 @[simp] theorem modularChar_mul_comp_antipode :
     (toConv (modularChar k H).toLinearMap : TauCeti.ConvolutionDual k H) *
-      toConv ((modularChar k H).toLinearMap ∘ₗ antipode k) = 1 :=
-  self_mul_algHom_comp_antipode _
+      toConv ((modularChar k H).toLinearMap ∘ₗ antipode k) = 1 := by
+  simpa [WithConv.algHom_inv_def, AlgHom.toLinearMap_antipodeComp] using
+    WithConv.algHom_toConv_mul_toConv_inv (toConv (modularChar k H))
 
 /-- Left convolution inverse law `(α_H ∘ S) * α_H = 1` in `TauCeti.ConvolutionDual k H`. -/
 @[simp] theorem comp_antipode_mul_modularChar :
     (toConv ((modularChar k H).toLinearMap ∘ₗ antipode k) : TauCeti.ConvolutionDual k H) *
-      toConv (modularChar k H).toLinearMap = 1 := algHom_comp_antipode_mul_self (modularChar k H)
+      toConv (modularChar k H).toLinearMap = 1 := by
+  simpa [WithConv.algHom_inv_def, AlgHom.toLinearMap_antipodeComp] using
+    WithConv.algHom_toConv_inv_mul_toConv (toConv (modularChar k H))
 
 /-- Left multiplication on `u ∈ TauCeti.rightIntegral k H` acts by `modularChar k H ∘ S`. -/
 theorem mul_eq_modularChar_antipode_smul {u : H} (hu : u ∈ TauCeti.rightIntegral k H) (h : H) :
     h * u = modularChar k H (antipode k h) • u := by
-  have hS : Function.Bijective (antipode k : H →ₗ[k] H) :=
-    HopfAlgebra.bijective_antipode_of_finiteDimensional (k := k) (H := H)
+  have hS := TauCeti.antipode_bijective k H
   let t : TauCeti.leftIntegral k H := (TauCeti.integralAntipodeEquiv hS).symm ⟨u, hu⟩
-  have hSt : antipode k (t : H) = u := TauCeti.antipode_integralAntipodeEquiv_symm_apply hS ⟨u, hu⟩
+  have hSt : antipode k (t : H) = u :=
+    TauCeti.antipode_integralAntipodeEquiv_symm_apply hS ⟨u, hu⟩
   have hSinv_u : TauCeti.HopfAlgebra.inverseAntipode hS u = (t : H) := by
     rw [← hSt, TauCeti.HopfAlgebra.inverseAntipode_antipode]
-  apply hS.injective; rw [← TauCeti.HopfAlgebra.antipode_inverseAntipode hS (h * u),
+  apply hS.injective
+  rw [← TauCeti.HopfAlgebra.antipode_inverseAntipode hS (h * u),
     TauCeti.HopfAlgebra.inverseAntipode_mul hS, hSinv_u,
-    mul_eq_modularChar_smul t.2 (TauCeti.HopfAlgebra.inverseAntipode hS h),
+    mul_eq_modularChar_smul t.property (TauCeti.HopfAlgebra.inverseAntipode hS h),
     algHom_inverseAntipode hS (modularChar k H) h, map_smul, hSt, map_smul]
 
 variable (k H) in
 /-- Four-way characterization of unimodularity for a finite-dimensional `k`-Hopf algebra `H`. -/
-theorem isUnimodular_tfae : List.TFAE [Bialgebra.IsUnimodular k H,
+theorem isUnimodular_tfae : List.TFAE [TauCeti.IsUnimodular k H,
     TauCeti.leftIntegral k H ⊓ TauCeti.rightIntegral k H ≠ ⊥,
     modularChar k H = Bialgebra.counitAlgHom k H,
     ∀ t ∈ TauCeti.leftIntegral k H, antipode k t ∈ TauCeti.leftIntegral k H] := by
-  have hdim := (HopfAlgebra.finrank_leftIntegral k H).trans
-    (HopfAlgebra.finrank_rightIntegral k H).symm
+  have hdim := (TauCeti.finrank_leftIntegral k H).trans (TauCeti.finrank_rightIntegral k H).symm
   tfae_have 1 → 2 := fun h ↦ by
-    obtain ⟨t₀, ht₀, hne⟩ := exists_ne_zero_mem_leftIntegral (k := k) (H := H)
-    rw [h.1, inf_idem, ← h.1]; exact (Submodule.ne_bot_iff _).mpr ⟨t₀, ht₀, hne⟩
+    obtain ⟨t₀, ht₀, hne⟩ := TauCeti.exists_leftIntegral_ne_zero k H
+    rw [TauCeti.isUnimodular_iff] at h
+    rw [h, inf_idem, ← h]; exact (Submodule.ne_bot_iff _).mpr ⟨t₀, ht₀, hne⟩
   tfae_have 2 → 3 := fun h ↦ by
     obtain ⟨t₀, ⟨htL, htR⟩, hne⟩ := (Submodule.ne_bot_iff _).mp h; ext x
     exact (eq_modularChar_apply_of_mul_eq_smul htL hne
@@ -253,32 +215,34 @@ theorem isUnimodular_tfae : List.TFAE [Bialgebra.IsUnimodular k H,
         rw [mul_eq_modularChar_smul hy x, h, Bialgebra.counitAlgHom_apply]
     rw [Submodule.eq_of_le_of_finrank_eq hle hdim]; exact TauCeti.antipode_mem_rightIntegral ht
   tfae_have 4 → 1 := fun h ↦ by
-    have hS := HopfAlgebra.bijective_antipode_of_finiteDimensional (k := k) (H := H)
-    refine ⟨(Submodule.eq_of_le_of_finrank_eq (fun u hu ↦ ?_) hdim.symm).symm⟩
+    have hS := TauCeti.antipode_bijective k H
+    rw [TauCeti.isUnimodular_iff]
+    refine (Submodule.eq_of_le_of_finrank_eq (fun u hu ↦ ?_) hdim.symm).symm
     let t := (TauCeti.integralAntipodeEquiv hS).symm ⟨u, hu⟩
     have hSt : antipode k (t : H) = u :=
       TauCeti.antipode_integralAntipodeEquiv_symm_apply hS ⟨u, hu⟩
-    rw [← hSt]; exact h t.1 t.2
+    rw [← hSt]; exact h t.val t.property
   tfae_finish
 
 /-- A finite-dimensional `k`-Hopf algebra `H` is unimodular iff its left and right integral
 submodules have nontrivial intersection. -/
 theorem isUnimodular_iff_leftIntegral_inf_rightIntegral_ne_bot :
-    Bialgebra.IsUnimodular k H ↔ TauCeti.leftIntegral k H ⊓ TauCeti.rightIntegral k H ≠ ⊥ :=
+    TauCeti.IsUnimodular k H ↔ TauCeti.leftIntegral k H ⊓ TauCeti.rightIntegral k H ≠ ⊥ :=
   (isUnimodular_tfae k H).out 1 2
 
 /-- A finite-dimensional `k`-Hopf algebra `H` is unimodular iff `modularChar k H` equals the counit
 algebra homomorphism. -/
 theorem isUnimodular_iff_modularChar_eq_counitAlgHom :
-    Bialgebra.IsUnimodular k H ↔ modularChar k H = Bialgebra.counitAlgHom k H :=
+    TauCeti.IsUnimodular k H ↔ modularChar k H = Bialgebra.counitAlgHom k H :=
   (isUnimodular_tfae k H).out 1 3
 
 /-- A finite-dimensional `k`-Hopf algebra `H` is unimodular iff `antipode k` preserves left
 integrals. -/
-theorem isUnimodular_iff_antipode_mem_leftIntegral : Bialgebra.IsUnimodular k H ↔
+theorem isUnimodular_iff_antipode_mem_leftIntegral : TauCeti.IsUnimodular k H ↔
     ∀ t ∈ TauCeti.leftIntegral k H, antipode k t ∈ TauCeti.leftIntegral k H :=
   (isUnimodular_tfae k H).out 1 4
 end ModularChar
+
 /-! ### 2. Sweedler's Four-Dimensional Non-Unimodular Witness -/
 namespace SweedlerFour
 /-- In `HopfAlgebra.SweedlerFour R` over `CommRing R`, `(1 + g) * x` is a left integral. -/
@@ -299,22 +263,24 @@ theorem one_add_g_mul_x_mul_g {R : Type*} [CommRing R] :
 
 /-- Over any field `k` with `(2 : k) ≠ 0`, `HopfAlgebra.SweedlerFour k` is not unimodular. -/
 theorem not_isUnimodular {k : Type*} [Field k] (h2 : (2 : k) ≠ 0) :
-    ¬ Bialgebra.IsUnimodular k (SweedlerFour k) := fun h ↦ by
+    ¬ TauCeti.IsUnimodular k (SweedlerFour k) := fun h ↦ by
   have hg := congrArg (fun f : SweedlerFour k →ₐ[k] k ↦ f g)
     (isUnimodular_iff_modularChar_eq_counitAlgHom.mp h)
   simp only [modularChar_g, Bialgebra.counitAlgHom_apply, counit_g] at hg
   exact h2 ((one_add_one_eq_two.symm.trans (congrArg (· + (1 : k)) hg.symm)).trans
     (neg_add_cancel 1))
 end SweedlerFour
-/-- Positive `[Nontrivial]` witness for `Bialgebra.IsUnimodular`. -/
-theorem exists_isUnimodular_monoidAlgebra : Nontrivial (MonoidAlgebra ℚ (Multiplicative (ZMod 2))) ∧
-    Bialgebra.IsUnimodular ℚ (MonoidAlgebra ℚ (Multiplicative (ZMod 2))) :=
-  ⟨inferInstance, inferInstance⟩
 
-/-- Negative `[Nontrivial]` witness for `IsUnimodular`: `HopfAlgebra.SweedlerFour ℚ`. -/
+/-- Positive `[Nontrivial]` witness for `TauCeti.IsUnimodular`. -/
+theorem exists_isUnimodular_monoidAlgebra : Nontrivial (MonoidAlgebra ℚ (Multiplicative (ZMod 2))) ∧
+    TauCeti.IsUnimodular ℚ (MonoidAlgebra ℚ (Multiplicative (ZMod 2))) :=
+  ⟨inferInstance, MonoidAlgebra.isUnimodular ℚ (Multiplicative (ZMod 2))⟩
+
+/-- Negative `[Nontrivial]` witness for `TauCeti.IsUnimodular`: `HopfAlgebra.SweedlerFour ℚ`. -/
 theorem exists_not_isUnimodular_sweedlerFour :
-    Nontrivial (SweedlerFour ℚ) ∧ ¬ Bialgebra.IsUnimodular ℚ (SweedlerFour ℚ) :=
+    Nontrivial (SweedlerFour ℚ) ∧ ¬ TauCeti.IsUnimodular ℚ (SweedlerFour ℚ) :=
   ⟨inferInstance, SweedlerFour.not_isUnimodular two_ne_zero⟩
+
 /-! ### 3. Sweedler's Integral Finiteness Theorem and Maschke's Theorem -/
 section SweedlerTripleHelpers
 variable {R H : Type*} [CommSemiring R] [Semiring H] [HopfAlgebra R H]
@@ -324,46 +290,18 @@ theorem leftIntegral_comul_antipode_intertwine {t : H} (ht : t ∈ TauCeti.leftI
     (b ⊗ₜ[R] (1 : H)) * _root_.TensorProduct.map LinearMap.id (antipode R) (Coalgebra.comul t) =
       _root_.TensorProduct.map LinearMap.id (antipode R) (Coalgebra.comul t) *
         ((1 : H) ⊗ₜ[R] b) := by
-  classical
-  let rt := ℛ R t; let rb := ℛ R b
-  let z := _root_.TensorProduct.map LinearMap.id (antipode R) (Coalgebra.comul (R := R) t)
-  let P : H ⊗[R] (H ⊗[R] H) →ₗ[R] H ⊗[R] H := LinearMap.mul' R (H ⊗[R] H) ∘ₗ
-    _root_.TensorProduct.map (LinearMap.mulRight R z ∘ₗ (TensorProduct.mk R H H).flip 1)
-      (TensorProduct.mk R H H 1 ∘ₗ LinearMap.mul' R H ∘ₗ (antipode R).rTensor H)
-  have hc := congrArg P (Coalgebra.sum_tmul_tmul_eq rb
-    (fun i ↦ ℛ R (rb.left i)) (fun i ↦ ℛ R (rb.right i)))
-  have hR : P (∑ i ∈ rb.index, ∑ j ∈ (ℛ R (rb.right i)).index,
-      rb.left i ⊗ₜ[R] ((ℛ R (rb.right i)).left j ⊗ₜ[R] (ℛ R (rb.right i)).right j)) =
-      (b ⊗ₜ[R] (1 : H)) * z := by
-    have hstep : ∀ i ∈ rb.index, P (∑ j ∈ (ℛ R (rb.right i)).index,
-        rb.left i ⊗ₜ[R] ((ℛ R (rb.right i)).left j ⊗ₜ[R] (ℛ R (rb.right i)).right j)) =
-        (Coalgebra.counit (R := R) (rb.right i) • rb.left i) ⊗ₜ[R] (1 : H) * z := fun i _ ↦ by
-      rw [← TensorProduct.tmul_sum, (ℛ R (rb.right i)).eq]
-      simp only [P, LinearMap.comp_apply, _root_.TensorProduct.map_tmul, LinearMap.mulRight_apply,
-        LinearMap.flip_apply, TensorProduct.mk_apply, mul_antipode_rTensor_comul_apply,
-        Algebra.algebraMap_eq_smul_one, TensorProduct.tmul_smul, map_smul, LinearMap.mul'_apply]
-      rw [show ((1 : H) ⊗ₜ[R] (1 : H) : H ⊗[R] H) = 1 from rfl, mul_one, ← smul_mul_assoc,
-        TensorProduct.smul_tmul']
-    rw [map_sum, Finset.sum_congr rfl hstep, ← Finset.sum_mul, ← TensorProduct.sum_tmul,
-      Coalgebra.sum_smul_counit rb]
-  have hL : P (∑ i ∈ rb.index, ∑ j ∈ (ℛ R (rb.left i)).index,
-      (ℛ R (rb.left i)).left j ⊗ₜ[R] ((ℛ R (rb.left i)).right j ⊗ₜ[R] rb.right i)) =
-      z * ((1 : H) ⊗ₜ[R] b) := by
-    have hmul (x c : H) : (∑ j ∈ (ℛ R x).index,
-        P ((ℛ R x).left j ⊗ₜ[R] ((ℛ R x).right j ⊗ₜ[R] c))) =
-        z * ((1 : H) ⊗ₜ[R] (Coalgebra.counit (R := R) x • c)) := by
-      have h1 : (∑ j ∈ (ℛ R x).index, P ((ℛ R x).left j ⊗ₜ[R] ((ℛ R x).right j ⊗ₜ[R] c))) =
-          _root_.TensorProduct.map LinearMap.id (antipode R) (Coalgebra.comul (R := R) (x * t)) *
-            ((1 : H) ⊗ₜ[R] c) := by
-        dsimp [P, z]; rw [Bialgebra.comul_mul, ← (ℛ R x).eq, ← rt.eq]
-        simp only [Finset.sum_mul, Finset.mul_sum, map_sum, _root_.TensorProduct.map_tmul,
-          LinearMap.id_apply, Algebra.TensorProduct.tmul_mul_tmul, antipode_mul_antidistrib,
-          one_mul, mul_one, mul_assoc]; exact Finset.sum_comm
-      rw [h1, TauCeti.mem_leftIntegral_iff.mp ht x, map_smul, map_smul, smul_mul_assoc,
-        ← mul_smul_comm, TensorProduct.tmul_smul]
-    simp_rw [map_sum, hmul, ← Finset.mul_sum, ← TensorProduct.tmul_sum,
-      Coalgebra.sum_counit_smul rb]
-  exact hR.symm.trans (hc.symm.trans hL)
+  have h1 : ∀ w : H ⊗[R] H, (b ⊗ₜ[R] (1 : H)) * w = (LinearMap.mulLeft R b).rTensor H w := by
+    intro w; induction w using TensorProduct.inductionOn with
+    | add u v hu hv => rw [mul_add, map_add, hu, hv]
+    | tmul x y => simp
+  have h2 : ∀ w : H ⊗[R] H,
+      _root_.TensorProduct.map LinearMap.id (antipode R) w * ((1 : H) ⊗ₜ[R] b) =
+        (LinearMap.mulRight R b ∘ₗ antipode R).lTensor H w := by
+    intro w; induction w using TensorProduct.inductionOn with
+    | add u v hu hv => simp only [map_add, add_mul, hu, hv]
+    | tmul x y => simp
+  rw [h1, h2]
+  exact TauCeti.rTensor_mulLeft_lTensor_antipode_comul_of_mem_leftIntegral ht b
 
 /-- Intertwining `((S ⊗ id) Δ(u)) (1 ⊗ a) = (a ⊗ 1) ((S ⊗ id) Δ(u))` for `u ∈ rightIntegral R H`. -/
 theorem rightIntegral_antipode_comul_intertwine {u : H} (hu : u ∈ TauCeti.rightIntegral R H)
@@ -390,7 +328,7 @@ theorem rightIntegral_antipode_comul_intertwine {u : H} (hu : u ∈ TauCeti.righ
           (ℛ R (ra.left i)).left j ⊗ₜ[R] ((ℛ R (ra.left i)).right j ⊗ₜ[R] ra.right i)) =
           Coalgebra.comul (R := R) (ra.left i) ⊗ₜ[R] ra.right i := by
         rw [map_sum, ← (ℛ R (ra.left i)).eq, TensorProduct.sum_tmul]; rfl
-      dsimp only [P, LinearMap.comp_apply, LinearEquiv.coe_coe]; rw [hassoc]
+      dsimp only [P, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]; rw [hassoc]
       simp only [_root_.TensorProduct.map_tmul, LinearMap.comp_apply, LinearMap.mulRight_apply,
         LinearMap.flip_apply, TensorProduct.mk_apply, mul_antipode_lTensor_comul_apply,
         Algebra.algebraMap_eq_smul_one, ← TensorProduct.smul_tmul', map_smul, LinearMap.mul'_apply]
@@ -439,7 +377,7 @@ private lemma rightCointegral_antipode_shift {φ : Module.Dual R H}
         φ (antipode R (rx.right i) * b) • rx.left i := fun i _ ↦ by
       rw [← TensorProduct.tmul_sum, (ℛ R (rx.right i)).eq]
       simp only [P, fR, LinearMap.comp_apply, LinearMap.lTensor_tmul, LinearMap.mul'_apply,
-        LinearMap.mulRight_apply, LinearEquiv.coe_coe]
+        LinearMap.mulRight_apply, LinearEquiv.coe_toLinearMap]
       rw [← TauCeti.HopfAlgebra.antipode_comul_antidistrib_apply, ← Bialgebra.comul_mul,
         (TauCeti.isRightCointegral_def φ).mp hφ, mul_smul_comm, mul_one]
     rw [map_sum, Finset.sum_congr rfl hstep, ← rx.eq]; simp [map_sum]
@@ -487,9 +425,9 @@ private lemma leftCointegral_antipode_shift {ψ : Module.Dual R H}
           (ℛ R (rb.left i)).left j ⊗ₜ[R] ((ℛ R (rb.left i)).right j ⊗ₜ[R] rb.right i)) =
           Coalgebra.comul (R := R) (rb.left i) ⊗ₜ[R] rb.right i := by
         rw [map_sum, ← (ℛ R (rb.left i)).eq, TensorProduct.sum_tmul]; rfl
-      dsimp only [P, LinearMap.comp_apply, LinearEquiv.coe_coe]; rw [hassoc]
+      dsimp only [P, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]; rw [hassoc]
       simp only [fL, LinearMap.rTensor_tmul, LinearMap.comp_apply, LinearMap.mul'_apply,
-        LinearMap.mulLeft_apply, LinearEquiv.coe_coe]
+        LinearMap.mulLeft_apply, LinearEquiv.coe_toLinearMap]
       rw [← TauCeti.HopfAlgebra.antipode_comul_antidistrib_apply, ← Bialgebra.comul_mul,
         (TauCeti.isLeftCointegral_def ψ).mp hψ, smul_mul_assoc, one_mul]
     rw [map_sum, Finset.sum_congr rfl hstep, ← rb.eq]; simp [map_sum]
@@ -642,7 +580,7 @@ theorem isSemisimpleModule_of_leftIntegral_counit_eq_one
       | tmul x y =>
         simp only [_root_.TensorProduct.map_tmul, LinearMap.id_apply, hact_tmul,
           LinearMap.lTensor_tmul, LinearMap.mul'_apply, mul_smul]
-        exact congrArg (x • ·) (Submodule.projection_apply_of_mem_left hQ (N.smul_mem _ n.2))
+        exact congrArg (x • ·) (Submodule.projection_apply_of_mem_left hQ (N.smul_mem _ n.property))
     rw [show z = _root_.TensorProduct.map LinearMap.id (antipode k) (Coalgebra.comul t) from rfl,
       hn, mul_antipode_lTensor_comul_apply, ht1, map_one, one_smul]
   exact ⟨LinearMap.ker (pTilde.codRestrict N hpTilde_mem), LinearMap.isCompl_of_proj hpTilde_self⟩
@@ -682,7 +620,7 @@ theorem finiteDimensional_of_isSemisimpleRing [IsSemisimpleRing H] : FiniteDimen
 
 variable (k H) in
 /-- Every semisimple `k`-Hopf algebra `H` over a field `k` is unimodular. -/
-theorem isUnimodular_of_isSemisimpleRing [IsSemisimpleRing H] : Bialgebra.IsUnimodular k H := by
+theorem isUnimodular_of_isSemisimpleRing [IsSemisimpleRing H] : TauCeti.IsUnimodular k H := by
   have hfin : FiniteDimensional k H := finiteDimensional_of_isSemisimpleRing k H
   obtain ⟨t, ht, ht1⟩ :=
     (isSemisimpleRing_iff_exists_leftIntegral_counit_eq_one k).mp ‹IsSemisimpleRing H›
@@ -754,7 +692,7 @@ private lemma isCompletelyReducible_of_pairing_proj (θ : H ⊗[k] H →ₗ[k] k
       | tmul y a =>
         simp only [_root_.TensorProduct.map_tmul, Submodule.subtype_apply, LinearMap.id_apply,
           TensorProduct.assoc_tmul, LinearMap.lTensor_tmul, TensorProduct.rid_tmul]
-        exact SMulMemClass.smul_mem _ y.2
+        exact SMulMemClass.smul_mem _ y.property
   have hpTilde_self {w : M} (hw : w ∈ W) : pTildeLin w = w := by
     obtain ⟨wz, hwz⟩ := W.coact_mem hw
     have hp_on_coact : (TauCeti.Comodule.coact (R := k) (C := H) (M := M) ∘ₗ p).rTensor H
@@ -766,9 +704,9 @@ private lemma isCompletelyReducible_of_pairing_proj (θ : H ⊗[k] H →ₗ[k] k
       | tmul y a =>
         simp only [_root_.TensorProduct.map_tmul, Submodule.subtype_apply, LinearMap.id_apply,
           LinearMap.rTensor_tmul, LinearMap.comp_apply]
-        rw [show p (y : M) = (y : M) from Submodule.projection_apply_of_mem_left hWQ y.2]
+        rw [show p (y : M) = (y : M) from Submodule.projection_apply_of_mem_left hWQ y.property]
     change pTildeStep (TauCeti.Comodule.coact w) = w
-    simp only [pTildeStep, LinearMap.comp_apply, LinearEquiv.coe_coe, hp_on_coact,
+    simp only [pTildeStep, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hp_on_coact,
       TauCeti.Comodule.coassoc_apply, ← LinearMap.lTensor_comp_apply]
     rw [show θ ∘ₗ Coalgebra.comul = Coalgebra.counit from LinearMap.ext hunit,
       TauCeti.Comodule.lTensor_counit_coact, TensorProduct.rid_tmul, one_smul]
@@ -800,7 +738,7 @@ private lemma isCompletelyReducible_of_pairing_proj (θ : H ⊗[k] H →ₗ[k] k
             LinearMap.add_apply]
         | tmul b₁ b₂ =>
           simp only [TensorProduct.assoc_symm_tmul, LinearMap.rTensor_tmul, pTildeStep,
-            LinearMap.comp_apply, LinearEquiv.coe_coe]
+            LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
           suffices ∀ wm : M ⊗[k] H,
               TensorProduct.rid k M (θ.lTensor M (TensorProduct.assoc k M H H (wm ⊗ₜ[k] b₁)))
                 ⊗ₜ[k] b₂ = (Lmap (b₁ ⊗ₜ[k] b₂)).lTensor M wm from
@@ -881,7 +819,7 @@ theorem exists_isRightCointegral_of_isCompletelyReducible_self
     change TensorProduct.lid k H (φ.rTensor H (TauCeti.Comodule.coact (C := H) q)) = 0
     rw [← hwq]; clear hwq; induction wq using TensorProduct.inductionOn with
     | add y₁ y₂ hy₁ hy₂ => simp only [map_add, hy₁, hy₂, add_zero]
-    | tmul y z => simp [hφQ y.2]
+    | tmul y z => simp [hφQ y.property]
   simp [map_add, map_smul, Bialgebra.comul_one, Algebra.TensorProduct.one_def, hφ1, hq_coint,
     hφQ hq]
 
@@ -968,14 +906,14 @@ theorem isLinearlyReductive_tfae_of_finiteDimensional [FiniteDimensional k H] : 
     [TauCeti.Coalgebra.IsLinearlyReductive.{u, v, u} k H,
       ∃ φ : Module.Dual k H, TauCeti.IsRightCointegral φ ∧ φ 1 = 1,
       ∃ ψ : Module.Dual k H, TauCeti.IsLeftCointegral ψ ∧ ψ 1 = 1] :=
-  isLinearlyReductive_tfae_of_bijective_antipode bijective_antipode_of_finiteDimensional
+  isLinearlyReductive_tfae_of_bijective_antipode (TauCeti.antipode_bijective k H)
 
 /-- Specialization of bijective-antipode Dual Maschke TFAE to cocommutative Hopf algebras. -/
 theorem isLinearlyReductive_tfae_of_isCocomm [Coalgebra.IsCocomm k H] : List.TFAE
     [TauCeti.Coalgebra.IsLinearlyReductive.{u, v, u} k H,
       ∃ φ : Module.Dual k H, TauCeti.IsRightCointegral φ ∧ φ 1 = 1,
       ∃ ψ : Module.Dual k H, TauCeti.IsLeftCointegral ψ ∧ ψ 1 = 1] :=
-  isLinearlyReductive_tfae_of_bijective_antipode antipode_bijective_of_isCocomm
+  isLinearlyReductive_tfae_of_bijective_antipode TauCeti.HopfAlgebra.antipode_bijective_of_isCocomm
 
 /-- Specialization of bijective-antipode Dual Maschke TFAE to quasitriangular Hopf algebras. -/
 theorem isLinearlyReductive_tfae_of_isUniversalRMatrix (𝓡 : (H ⊗[k] H)ˣ)

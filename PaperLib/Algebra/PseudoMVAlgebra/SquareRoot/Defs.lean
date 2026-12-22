@@ -37,6 +37,12 @@ MV-algebras, and additive-opposite duality.
   `MVAlgebra.isWeakSquareRoot_iff_isSquareRoot`, `AddOpposite.isSquareRoot_iff`: coincidence of
   weak and full square roots on commutative pseudo MV-algebras and MV-algebras, together with
   additive-opposite duality.
+
+## References
+
+* Anatolij Dvurečenskij, Omid Zahiri, *Representation and Embedding of Pseudo MV-algebras with
+  Square Roots I. Strict Square Roots*, arXiv:2306.04623 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

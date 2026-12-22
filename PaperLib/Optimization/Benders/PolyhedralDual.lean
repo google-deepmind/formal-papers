@@ -56,6 +56,12 @@ aggregators:
   `lpBenders_finite_termination`, `lpBenders_finite_termination_canonical`,
   `lpBenders_global_optimality_of_monotone`, `lpBenders_global_optimality_cuts`.
 - **Two-dimensional LP Benders witness**: `exists_nontrivial_polyhedral_lp_benders_witness`.
+
+## References
+
+* Monit Sharma, Hoong Chuin Lau, *Securing the Flow: Strategic Storage and Corridor Design for
+  Maritime Energy Security under Chokepoint Disruptions*, arXiv:2605.11990 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -446,7 +452,7 @@ theorem exists_isIneqPrimalFeasible_iff_farkasRayPool (M : Matrix m n K) (b : m 
       ∑ r ∈ farkasRayPool M, (c r : K) * (b ⬝ᵥ r) := by
     simp only [← Nonneg.coe_smul, dotProduct_sum, dotProduct_smul, smul_eq_mul]
   rw [hSum]
-  exact Finset.sum_nonpos fun r hr ↦ mul_nonpos_of_nonneg_of_nonpos (c r).property (h r hr)
+  exact Finset.sum_nonpos fun r hr ↦ mul_nonpos_of_nonneg_of_nonpos (c r).val_nonneg (h r hr)
 
 /-- **Finite-pool Farkas infeasibility certificate**: the primal system `M *ᵥ z ≥ b, z ≥ 0` is
 infeasible if and only if some generator `r ∈ farkasRayPool M` satisfies `0 < b ⬝ᵥ r`. -/

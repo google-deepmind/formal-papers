@@ -33,6 +33,11 @@ Energy Model (QREM) thermodynamic limits:
 
 All results are established under standard Lean axioms (`propext`, `Classical.choice`,
 `Quot.sound`).
+
+## References
+
+* Anouar Kouraich, Chokri Manai, Simone Warzel, *The Quantum Random Energy Model is the Limit of
+  Quantum $ p $-Spin Glasses*, arXiv:2505.02458 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -228,14 +233,14 @@ given coupling variables $g_J(\omega)$. -/
 def purePSpinEnergy {Ω : Type*} (p N : ℕ) (g : purePSpinCouplingIndices p N → Ω → ℝ)
     (σ : SpinConfig N) (ω : Ω) : ℝ :=
   Real.sqrt ((p.factorial : ℝ) / (N : ℝ) ^ (p - 1)) *
-    ∑ J : purePSpinCouplingIndices p N, g J ω * ∏ k : Fin p, isingSpin (σ (J.1 k))
+    ∑ J : purePSpinCouplingIndices p N, g J ω * ∏ k : Fin p, isingSpin (σ (J.val k))
 
 /-- Definitional unfolding of `purePSpinEnergy`. -/
 theorem purePSpinEnergy_def {Ω : Type*} (p N : ℕ) (g : purePSpinCouplingIndices p N → Ω → ℝ)
     (σ : SpinConfig N) (ω : Ω) :
     purePSpinEnergy p N g σ ω =
       Real.sqrt ((p.factorial : ℝ) / (N : ℝ) ^ (p - 1)) *
-        ∑ J : purePSpinCouplingIndices p N, g J ω * ∏ k : Fin p, isingSpin (σ (J.1 k)) := by rfl
+        ∑ J : purePSpinCouplingIndices p N, g J ω * ∏ k : Fin p, isingSpin (σ (J.val k)) := by rfl
 
 /-! ### Section 3: Classical Pressure and Limiting REM Pressure -/
 

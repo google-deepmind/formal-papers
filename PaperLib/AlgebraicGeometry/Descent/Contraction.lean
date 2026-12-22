@@ -3,7 +3,17 @@ module
 public import Mathlib.AlgebraicGeometry.Sites.Fpqc
 public import TauCeti.AlgebraicGeometry.Descent.GeometricFibers
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Affine
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Basic
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.ClosedImmersion
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.FrobeniusEndomorphism
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.GeneralLinear
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Points
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Power
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Scaling
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Translation
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.TwistingSheaf.Basic
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.TwistingSheaf.Power
 
 import Mathlib.AlgebraicGeometry.Morphisms.FlatDescent
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveLine.Basic
@@ -11,7 +21,12 @@ import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.Separated
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.BaseChange
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.QuasiSeparated
 import TauCeti.AlgebraicGeometry.Restrict
-import TauCeti.Geometry.RingedSpace.LocallyRingedSpace
+import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.Basic
+import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.Descent
+import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.GammaSpecAdjunction
+import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.GlueMorphisms
+import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.Restrict
+import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.ULift
 
 /-!
 # Scheme Contractions, Categorical Quotients, Clopen Rigidity, and Fpqc Descent
@@ -129,7 +144,7 @@ theorem forall_isIso_app_iff_isIso_c (c : X ⟶ Y) :
   have hB : Opens.IsBasis (Set.range (Subtype.val : Y.affineOpens → Y.Opens)) := by
     rw [Subtype.range_coe]
     exact Y.isBasis_affineOpens
-  have : IsIso ψ := TopCat.Sheaf.isIso_iff_isIso_basis hB fun U ↦ h U.1
+  have : IsIso ψ := TopCat.Sheaf.isIso_iff_isIso_basis hB fun U ↦ h U.val
   exact inferInstanceAs (IsIso ((TopCat.Sheaf.forget CommRingCat Y).map ψ))
 
 /-- `c : X ⟶ Y` is a contraction iff `c` is a quotient map and its comorphism `c.c` is iso. -/
@@ -182,14 +197,14 @@ private theorem isQuotientMap_morphismRestrict (c : X ⟶ Y) (hq : IsQuotientMap
       · rintro ⟨w, hws, rfl⟩; refine ⟨(c ∣_ U) w, hws, ?_⟩
         change (c ∣_ U ≫ U.ι) w = ((c ⁻¹ᵁ U).ι ≫ c) w; rw [morphismRestrict_ι]
       · rintro ⟨y, hys, hyx⟩
-        let w : (c ⁻¹ᵁ U).toScheme := ⟨x, c.mem_preimage.mpr (hyx ▸ y.2)⟩
+        let w : (c ⁻¹ᵁ U).toScheme := ⟨x, c.mem_preimage.mpr (hyx ▸ y.property)⟩
         have hw : (c ∣_ U) w = y := U.ι.isOpenEmbedding.injective <| by
           change (c ∣_ U ≫ U.ι) w = U.ι y; rw [morphismRestrict_ι]; exact hyx.symm
         exact ⟨w, by simpa only [Set.mem_preimage, hw] using hys, rfl⟩
     exact Set.preimage_image_eq s U.ι.isOpenEmbedding.injective ▸
       (hq.isOpen_preimage.mp (himg ▸ hop)).preimage U.ι.continuous
-  · obtain ⟨x, hx⟩ := hq.surjective y.1
-    let w : (c ⁻¹ᵁ U).toScheme := ⟨x, c.mem_preimage.mpr (hx.symm ▸ y.2)⟩
+  · obtain ⟨x, hx⟩ := hq.surjective y.val
+    let w : (c ⁻¹ᵁ U).toScheme := ⟨x, c.mem_preimage.mpr (hx.symm ▸ y.property)⟩
     exact ⟨w, Subtype.ext ((morphismRestrict_base_coe c U w).trans hx)⟩
 
 /-- Restricting a contraction `c : X ⟶ Y` over `U : Y.Opens` yields a contraction `c ∣_ U`. -/
@@ -281,9 +296,9 @@ theorem IsContraction.existsUnique_comp_eq (c : X ⟶ Y) [IsContraction c] (f : 
 @[expose] noncomputable def IsContraction.homEquiv (c : X ⟶ Y) [IsContraction c] (Z : Scheme.{u}) :
     (Y ⟶ Z) ≃ {f : X ⟶ Z // ∀ x₁ x₂ : X, c x₁ = c x₂ → f x₁ = f x₂} where
   toFun g := ⟨c ≫ g, fun x₁ x₂ hx ↦ by rw [Scheme.Hom.comp_apply, Scheme.Hom.comp_apply, hx]⟩
-  invFun f := IsContraction.desc c f.1 f.2
+  invFun f := IsContraction.desc c f.val f.property
   left_inv g := IsContraction.desc_comp c g _
-  right_inv f := Subtype.ext (IsContraction.comp_desc c f.1 f.2)
+  right_inv f := Subtype.ext (IsContraction.comp_desc c f.val f.property)
 
 /-- Definitional unfolding of `IsContraction.homEquiv` on `g : Y ⟶ Z`. -/
 theorem IsContraction.homEquiv_def (c : X ⟶ Y) [IsContraction c] (Z : Scheme.{u}) (g : Y ⟶ Z) :
@@ -297,7 +312,7 @@ theorem IsContraction.homEquiv_apply (c : X ⟶ Y) [IsContraction c] (Z : Scheme
 @[reassoc (attr := simp), grind =]
 theorem IsContraction.comp_homEquiv_symm (c : X ⟶ Y) [IsContraction c] (Z : Scheme.{u})
     (f : {f : X ⟶ Z // ∀ x₁ x₂ : X, c x₁ = c x₂ → f x₁ = f x₂}) :
-    c ≫ (IsContraction.homEquiv c Z).symm f = f.1 := IsContraction.comp_desc c f.1 f.2
+    c ≫ (IsContraction.homEquiv c Z).symm f = f.val := IsContraction.comp_desc c f.val f.property
 
 /-- Naturality of `IsContraction.homEquiv` under postcomposition with `k : Z ⟶ W`. -/
 theorem IsContraction.homEquiv_comp {W : Scheme.{u}} (c : X ⟶ Y) [IsContraction c] (g : Y ⟶ Z)
@@ -308,10 +323,10 @@ theorem IsContraction.homEquiv_comp {W : Scheme.{u}} (c : X ⟶ Y) [IsContractio
 @[simp, grind =]
 theorem IsContraction.homEquiv_symm_comp {W : Scheme.{u}} (c : X ⟶ Y) [IsContraction c]
     (f : {f : X ⟶ Z // ∀ x₁ x₂ : X, c x₁ = c x₂ → f x₁ = f x₂}) (k : Z ⟶ W) :
-    (IsContraction.homEquiv c W).symm ⟨f.1 ≫ k, fun x₁ x₂ hx ↦ by
-      rw [Scheme.Hom.comp_apply, Scheme.Hom.comp_apply, f.2 x₁ x₂ hx]⟩ =
+    (IsContraction.homEquiv c W).symm ⟨f.val ≫ k, fun x₁ x₂ hx ↦ by
+      rw [Scheme.Hom.comp_apply, Scheme.Hom.comp_apply, f.property x₁ x₂ hx]⟩ =
       (IsContraction.homEquiv c Z).symm f ≫ k :=
-  (IsContraction.eq_desc c (f.1 ≫ k) _ (by
+  (IsContraction.eq_desc c (f.val ≫ k) _ (by
     rw [← Category.assoc, IsContraction.comp_homEquiv_symm])).symm
 
 /-- Every contraction of schemes is an epimorphism in `Scheme`. -/
@@ -381,8 +396,9 @@ theorem IsContraction.homEquivGeometricFibers_apply (c : X ⟶ Y) [IsContraction
 theorem IsContraction.comp_homEquivGeometricFibers_symm (c : X ⟶ Y) [IsContraction c]
     (Z : Scheme.{u}) (f : {f : X ⟶ Z // ∀ (Ω : Type u) [Field Ω] [IsAlgClosed Ω]
       (x₁ x₂ : Spec (.of Ω) ⟶ X), x₁ ≫ c = x₂ ≫ c → f (x₁ default) = f (x₂ default)}) :
-    c ≫ (IsContraction.homEquivGeometricFibers c Z).symm f = f.1 :=
-  IsContraction.comp_desc c f.1 ((factorsThrough_iff_forall_algClosed_points c f.1).mpr f.2)
+    c ≫ (IsContraction.homEquivGeometricFibers c Z).symm f = f.val :=
+  IsContraction.comp_desc c f.val
+    ((factorsThrough_iff_forall_algClosed_points c f.val).mpr f.property)
 
 /-- Canonical isomorphism `Y₁ ≅ Y₂` between contractions out of `X` with identical fibers. -/
 @[expose] noncomputable def IsContraction.isoOfFibersEq {Y₁ Y₂ : Scheme.{u}} (c₁ : X ⟶ Y₁)
@@ -472,8 +488,9 @@ private theorem compl_basicOpen_of_isIdempotentElem (e : Γ(S, ⊤)) (he : IsIde
 /-- For any idempotent global section `e : Γ(S, ⊤)` of `S`, `S.basicOpen e` is clopen in `S`. -/
 theorem Scheme.isClopen_basicOpen_of_isIdempotentElem (S : Scheme.{u}) (e : Γ(S, ⊤))
     (he : IsIdempotentElem e) : IsClopen (S.basicOpen e : Set S) :=
-  ⟨isOpen_compl_iff.mp (by rw [compl_basicOpen_of_isIdempotentElem e he]; exact (S.basicOpen _).2),
-    (S.basicOpen e).2⟩
+  ⟨isOpen_compl_iff.mp (by rw [compl_basicOpen_of_isIdempotentElem e he]; exact
+    (S.basicOpen _).is_open'),
+    (S.basicOpen e).is_open'⟩
 
 private theorem eq_of_basicOpen_eq {e₁ e₂ : Γ(S, ⊤)} (he₁ : IsIdempotentElem e₁)
     (he₂ : IsIdempotentElem e₂) (h : (S.basicOpen e₁ : Set S) = S.basicOpen e₂) : e₁ = e₂ := by
@@ -490,8 +507,8 @@ private theorem eq_of_basicOpen_eq {e₁ e₂ : Γ(S, ⊤)} (he₁ : IsIdempoten
       ← compl_basicOpen_of_isIdempotentElem e₂ he₂, h]
   have hcov : S.basicOpen e₁ ⊔ S.basicOpen (1 - e₁) = ⊤ := SetLike.ext' (union_basicOpen_one_sub e₁)
   refine S.sheaf.eq_of_locally_eq₂ (S.basicOpen e₁).leTop (S.basicOpen (1 - e₁)).leTop
-    (le_of_eq hcov.symm) (e₁ : ToType (S.sheaf.1.obj (op ⊤)))
-    (e₂ : ToType (S.sheaf.1.obj (op ⊤))) ?_ ?_
+    (le_of_eq hcov.symm) (e₁ : ToType (S.sheaf.obj.obj (op ⊤)))
+    (e₂ : ToType (S.sheaf.obj.obj (op ⊤))) ?_ ?_
   · change S.presheaf.map (S.basicOpen e₁).leTop.op e₁ =
       S.presheaf.map (S.basicOpen e₁).leTop.op e₂
     have heq : (S.basicOpen e₁).leTop = homOfLE h1.le ≫ (S.basicOpen e₂).leTop := rfl
@@ -521,7 +538,7 @@ private theorem exists_isIdempotentElem_basicOpen_eq (C : Clopens S) :
   have he_spec : ∀ b : Bool, S.presheaf.map (U b).leTop.op e = sf b := he₀
   have he_idem : IsIdempotentElem e := by
     refine S.sheaf.eq_of_locally_eq₂ (U true).leTop (U false).leTop (le_of_eq hsup.symm)
-      (e * e : ToType (S.sheaf.1.obj (op ⊤))) (e : ToType (S.sheaf.1.obj (op ⊤))) ?_ ?_
+      (e * e : ToType (S.sheaf.obj.obj (op ⊤))) (e : ToType (S.sheaf.obj.obj (op ⊤))) ?_ ?_
     · change S.presheaf.map (U true).leTop.op (e * e) = S.presheaf.map (U true).leTop.op e
       rw [map_mul, he_spec true]; exact mul_one 1
     · change S.presheaf.map (U false).leTop.op (e * e) = S.presheaf.map (U false).leTop.op e
@@ -541,38 +558,41 @@ private theorem exists_isIdempotentElem_basicOpen_eq (C : Clopens S) :
 noncomputable def Scheme.idempotentClopensOrderIso (S : Scheme.{u}) :
     {e : Γ(S, ⊤) // IsIdempotentElem e} ≃o Clopens S where
   toEquiv := Equiv.ofBijective
-    (fun e ↦ (⟨S.basicOpen e.1, S.isClopen_basicOpen_of_isIdempotentElem e.1 e.2⟩ : Clopens S))
-    ⟨fun e₁ e₂ h ↦ Subtype.ext (eq_of_basicOpen_eq e₁.2 e₂.2 (congrArg Clopens.carrier h)),
+    (fun e ↦ (⟨S.basicOpen e.val,
+      S.isClopen_basicOpen_of_isIdempotentElem e.val e.property⟩ : Clopens S))
+    ⟨fun e₁ e₂ h ↦
+      Subtype.ext (eq_of_basicOpen_eq e₁.property e₂.property (congrArg Clopens.carrier h)),
       fun C ↦ let ⟨e, he, hC⟩ := exists_isIdempotentElem_basicOpen_eq C
         ⟨⟨e, he⟩, Clopens.ext hC⟩⟩
-  map_rel_iff' {e₁ e₂} := ⟨fun (hle : (S.basicOpen e₁.1 : Set S) ⊆ S.basicOpen e₂.1) ↦ by
-    change e₁.1 * e₂.1 = e₁.1; refine eq_of_basicOpen_eq (e₁.2.mul e₂.2) e₁.2 ?_
-    have hmul : (S.basicOpen (e₁.1 * e₂.1) : Set S) =
-        (S.basicOpen e₁.1 : Set S) ∩ S.basicOpen e₂.1 :=
-      congrArg SetLike.coe (S.basicOpen_mul e₁.1 e₂.1)
+  map_rel_iff' {e₁ e₂} := ⟨fun (hle : (S.basicOpen e₁.val : Set S) ⊆ S.basicOpen e₂.val) ↦ by
+    change e₁.val * e₂.val =
+      e₁.val; refine eq_of_basicOpen_eq (e₁.property.mul e₂.property) e₁.property ?_
+    have hmul : (S.basicOpen (e₁.val * e₂.val) : Set S) =
+        (S.basicOpen e₁.val : Set S) ∩ S.basicOpen e₂.val :=
+      congrArg SetLike.coe (S.basicOpen_mul e₁.val e₂.val)
     rw [hmul, Set.inter_eq_left.mpr hle],
-    fun (hle : e₁.1 * e₂.1 = e₁.1) ↦ by
-      change (S.basicOpen e₁.1 : Set S) ⊆ S.basicOpen e₂.1
+    fun (hle : e₁.val * e₂.val = e₁.val) ↦ by
+      change (S.basicOpen e₁.val : Set S) ⊆ S.basicOpen e₂.val
       rw [← hle, S.basicOpen_mul]; exact Set.inter_subset_right⟩
 
 /-- Definitional action of `Scheme.idempotentClopensOrderIso` on an idempotent global section. -/
 theorem Scheme.idempotentClopensOrderIso_def (S : Scheme.{u})
     (e : {e : Γ(S, ⊤) // IsIdempotentElem e}) : S.idempotentClopensOrderIso e =
-      ⟨S.basicOpen e.1, S.isClopen_basicOpen_of_isIdempotentElem e.1 e.2⟩ := by rfl
+      ⟨S.basicOpen e.val, S.isClopen_basicOpen_of_isIdempotentElem e.val e.property⟩ := by rfl
 
 @[simp, grind =]
 theorem Scheme.coe_idempotentClopensOrderIso_apply (S : Scheme.{u})
     (e : {e : Γ(S, ⊤) // IsIdempotentElem e}) :
-    (S.idempotentClopensOrderIso e : Set S) = S.basicOpen e.1 := by rfl
+    (S.idempotentClopensOrderIso e : Set S) = S.basicOpen e.val := by rfl
 
 @[simp, grind =]
 theorem Scheme.toOpens_idempotentClopensOrderIso_apply (S : Scheme.{u})
     (e : {e : Γ(S, ⊤) // IsIdempotentElem e}) :
-    (S.idempotentClopensOrderIso e).toOpens = S.basicOpen e.1 := by rfl
+    (S.idempotentClopensOrderIso e).toOpens = S.basicOpen e.val := by rfl
 
 @[simp, grind =]
 theorem Scheme.basicOpen_idempotentClopensOrderIso_symm (S : Scheme.{u}) (C : Clopens S) :
-    S.basicOpen (S.idempotentClopensOrderIso.symm C).1 = C.toOpens := by
+    S.basicOpen (S.idempotentClopensOrderIso.symm C).val = C.toOpens := by
   rw [← S.toOpens_idempotentClopensOrderIso_apply, OrderIso.apply_symm_apply]
 end IdempotentClopens
 
@@ -585,35 +605,35 @@ private theorem preimage_idempotentClopensOrderIso (f : X ⟶ Y)
     (e : {e : Γ(Y, ⊤) // IsIdempotentElem e}) :
     (⟨f ⁻¹' (Y.idempotentClopensOrderIso e : Set Y),
         (Y.idempotentClopensOrderIso e).isClopen.preimage f.continuous⟩ : Clopens X) =
-      X.idempotentClopensOrderIso ⟨f.appTop e.1, e.2.map f.appTop.hom⟩ := by
+      X.idempotentClopensOrderIso ⟨f.appTop e.val, e.property.map f.appTop.hom⟩ := by
   apply Clopens.ext
-  change f ⁻¹' (Y.basicOpen e.1 : Set Y) = (X.basicOpen (f.app ⊤ e.1) : Set X)
-  exact congrArg SetLike.coe (f.preimage_basicOpen e.1)
+  change f ⁻¹' (Y.basicOpen e.val : Set Y) = (X.basicOpen (f.app ⊤ e.val) : Set X)
+  exact congrArg SetLike.coe (f.preimage_basicOpen e.val)
 
 /-- Preimage along `f : X ⟶ Y` with `[IsIso f.appTop]` is an order isomorphism of clopens. -/
 @[expose] noncomputable def clopensOrderIso (f : X ⟶ Y) [IsIso f.appTop] :
     Clopens Y ≃o Clopens X where
   toFun C := ⟨f ⁻¹' C, C.isClopen.preimage f.continuous⟩
   invFun D := Y.idempotentClopensOrderIso
-    ⟨(inv f.appTop) (X.idempotentClopensOrderIso.symm D).1,
-      (X.idempotentClopensOrderIso.symm D).2.map (inv f.appTop).hom⟩
+    ⟨(inv f.appTop) (X.idempotentClopensOrderIso.symm D).val,
+      (X.idempotentClopensOrderIso.symm D).property.map (inv f.appTop).hom⟩
   left_inv C := by
     dsimp only
     let eY := Y.idempotentClopensOrderIso.symm C
     have hC : C = Y.idempotentClopensOrderIso eY :=
       (Y.idempotentClopensOrderIso.apply_symm_apply C).symm
-    have happ : (inv f.appTop) (f.appTop eY.1) = eY.1 := by
-      change (f.appTop ≫ inv f.appTop) eY.1 = eY.1; rw [IsIso.hom_inv_id]; rfl
+    have happ : (inv f.appTop) (f.appTop eY.val) = eY.val := by
+      change (f.appTop ≫ inv f.appTop) eY.val = eY.val; rw [IsIso.hom_inv_id]; rfl
     have hpre : (⟨f ⁻¹' (C : Set Y), C.isClopen.preimage f.continuous⟩ : Clopens X) =
-        X.idempotentClopensOrderIso ⟨f.appTop eY.1, eY.2.map f.appTop.hom⟩ := by
+        X.idempotentClopensOrderIso ⟨f.appTop eY.val, eY.property.map f.appTop.hom⟩ := by
       rw [hC, preimage_idempotentClopensOrderIso]
     rw [hpre, OrderIso.symm_apply_apply]
     exact (congrArg Y.idempotentClopensOrderIso (Subtype.ext happ)).trans hC.symm
   right_inv D := by
     dsimp only
     let d := X.idempotentClopensOrderIso.symm D
-    have hinv : f.appTop ((inv f.appTop) d.1) = d.1 := by
-      change ((inv f.appTop) ≫ f.appTop) d.1 = d.1; rw [IsIso.inv_hom_id]; rfl
+    have hinv : f.appTop ((inv f.appTop) d.val) = d.val := by
+      change ((inv f.appTop) ≫ f.appTop) d.val = d.val; rw [IsIso.inv_hom_id]; rfl
     rw [preimage_idempotentClopensOrderIso]
     exact (congrArg X.idempotentClopensOrderIso (Subtype.ext hinv)).trans
       (OrderIso.apply_symm_apply _ D)
@@ -627,11 +647,11 @@ private theorem preimage_idempotentClopensOrderIso (f : X ⟶ Y)
       (Y.idempotentClopensOrderIso.apply_symm_apply C₂).symm
     rw [hC₁, hC₂, preimage_idempotentClopensOrderIso, preimage_idempotentClopensOrderIso,
       OrderIso.le_iff_le] at hle
-    change f.appTop e₁.1 * f.appTop e₂.1 = f.appTop e₁.1 at hle
+    change f.appTop e₁.val * f.appTop e₂.val = f.appTop e₁.val at hle
     rw [← map_mul] at hle
-    have hmul : e₁.1 * e₂.1 = e₁.1 := by
+    have hmul : e₁.val * e₂.val = e₁.val := by
       have hc := congrArg (inv f.appTop) hle
-      change (f.appTop ≫ inv f.appTop) (e₁.1 * e₂.1) = (f.appTop ≫ inv f.appTop) e₁.1 at hc
+      change (f.appTop ≫ inv f.appTop) (e₁.val * e₂.val) = (f.appTop ≫ inv f.appTop) e₁.val at hc
       rwa [IsIso.hom_inv_id, CommRingCat.id_apply, CommRingCat.id_apply] at hc
     rwa [hC₁, hC₂, OrderIso.le_iff_le],
     fun (hle : (C₁ : Set Y) ⊆ C₂) ↦ Set.preimage_mono hle⟩
@@ -934,8 +954,8 @@ theorem not_isContraction_quadraticAdjoinRoot_rat : ¬ IsContraction (Spec.map (
     rw [pow_zero, Algebra.algebraMap_eq_smul_one]
   rw [hroot, halg] at hq
   have hcoord := congrArg (fun x ↦ pb.basis.repr x i₁) hq
-  rw [LinearEquiv.map_smul, pb.basis.repr_self, pb.basis.repr_self, Finsupp.smul_apply,
-    Finsupp.single_apply, ite_eq_right_iff.mpr (fun heq ↦ False.elim (hne heq)),
+  rw [LinearEquiv.map_smul, pb.basis.repr_self, pb.basis.repr_self, smul_apply,
+    Finsupp.single_apply, ite_eq_right_iff.mpr (fun heq ↦ False.elim (hne heq.symm)),
     Finsupp.single_eq_same, smul_zero] at hcoord
   exact zero_ne_one hcoord
 

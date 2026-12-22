@@ -44,6 +44,11 @@ sharp condition `¬ G.IsBipartite ∨ H.IsStable`, and concrete stability/instab
 * Concrete witnesses: `SimpleGraph.isPairStable_completeGraph_fin_three_fin_four`,
   `SimpleGraph.isNontriviallyUnstable_fin12Circulant_cycleGraph_six`,
   `SimpleGraph.not_isNontriviallyUnstable_completeGraph_fin_four_cycleGraph_six`.
+
+## References
+
+* Yan-Li Qin, Binzhou Xia, Sanming Zhou, *Stability of graph pairs involving vertex-transitive
+  graphs*, arXiv:2210.06777 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -427,7 +432,7 @@ private lemma prod_skel_color_partition {V W : Type*} [Finite V] [Finite W]
     obtain ⟨p⟩ := hconn.preconnected (v₁, ⟨w₁, hw₁⟩) (v₂, ⟨w₂, hw₂⟩)
     let emb : G.cartesianSkeleton □ (H.cartesianSkeleton.induce {w : W | c w = b}) →g
         G.cartesianSkeleton □ H.cartesianSkeleton :=
-      { toFun := fun (v, w) ↦ (v, w.1)
+      { toFun := fun (v, w) ↦ (v, w.val)
         map_rel' := by
           rintro ⟨u₁, s₁⟩ ⟨u₂, s₂⟩ hadj
           rw [boxProd_adj] at hadj ⊢
@@ -439,18 +444,18 @@ private lemma prod_skel_color_partition {V W : Type*} [Finite V] [Finite W]
   obtain ⟨v₀⟩ := hGc.nonempty
   obtain ⟨wt⟩ := hSHt.nonempty
   obtain ⟨wf⟩ := hSHf.nonempty
-  let b₀ : Bool := c (σ (v₀, wt.1)).2
-  let b₁ : Bool := c (σ (v₀, wf.1)).2
+  let b₀ : Bool := c (σ (v₀, wt.val)).2
+  let b₁ : Bool := c (σ (v₀, wf.val)).2
   have ht_const : ∀ v w, c w = true → c (σ (v, w)).2 = b₀ := fun v w hw ↦
-    hreach_same true hw wt.2 (hSG.boxProd hSHt)
+    hreach_same true hw wt.property (hSG.boxProd hSHt)
   have hf_const : ∀ v w, c w = false → c (σ (v, w)).2 = b₁ := fun v w hw ↦
-    hreach_same false hw wf.2 (hSG.boxProd hSHf)
+    hreach_same false hw wf.property (hSG.boxProd hSHf)
   have hbne : b₀ ≠ b₁ := by
     intro heq
-    let ws : W := if b₀ then wf.1 else wt.1
+    let ws : W := if b₀ then wf.val else wt.val
     have hws : c ws = !b₀ := by
-      have hwt : c wt.1 = true := wt.2
-      have hwf : c wf.1 = false := wf.2
+      have hwt : c wt.val = true := wt.property
+      have hwf : c wf.val = false := wf.property
       cases hb : b₀ <;> simp [ws, hb, hwt, hwf]
     let p := σ.symm (v₀, ws)
     have hσp : c (σ p).2 = c ws := congrArg (fun x ↦ c x.2) (σ.apply_symm_apply (v₀, ws))
@@ -492,8 +497,9 @@ private noncomputable def restrictBoxSkelIso {V W : Type*} {G : SimpleGraph V} {
     (hbwd : ∀ v w, c w = b_dst → c (σ.symm (v, w)).2 = b_src) :
     G.cartesianSkeleton □ (H.cartesianSkeleton.induce {w : W | c w = b_src}) ≃g
       G.cartesianSkeleton □ (H.cartesianSkeleton.induce {w : W | c w = b_dst}) where
-  toFun p := ((σ (p.1, p.2.1)).1, ⟨(σ (p.1, p.2.1)).2, hfwd p.1 p.2.1 p.2.2⟩)
-  invFun q := ((σ.symm (q.1, q.2.1)).1, ⟨(σ.symm (q.1, q.2.1)).2, hbwd q.1 q.2.1 q.2.2⟩)
+  toFun p := ((σ (p.1, p.2.val)).1, ⟨(σ (p.1, p.2.val)).2, hfwd p.1 p.2.val p.2.property⟩)
+  invFun q := ((σ.symm (q.1, q.2.val)).1, ⟨(σ.symm
+      (q.1, q.2.val)).2, hbwd q.1 q.2.val q.2.property⟩)
   left_inv := fun ⟨u, ⟨w, hw⟩⟩ ↦ by
     dsimp only
     have h1 : σ.symm ((σ (u, w)).1, (σ (u, w)).2) = (u, w) := by
@@ -540,32 +546,32 @@ private lemma restrictBoxSkelIso_apply {V W : Type*} {G : SimpleGraph V} {H : Si
     (hbwd : ∀ v w, c w = b_dst → c (σ.symm (v, w)).2 = b_src)
     (u : V) (w : {w : W | c w = b_src}) :
     ((restrictBoxSkelIso hGtf hHtf hGne hHne c b_src b_dst σ hfwd hbwd (u, w)).1,
-      (restrictBoxSkelIso hGtf hHtf hGne hHne c b_src b_dst σ hfwd hbwd (u, w)).2.1) =
-      σ (u, w.1) := rfl
+      (restrictBoxSkelIso hGtf hHtf hGne hHne c b_src b_dst σ hfwd hbwd (u, w)).2.val) =
+      σ (u, w.val) := rfl
 
 private lemma symm_fst_snd_coe {W B D : Type*} {s : Set W} (e : s ≃ B × D) {w : W} (hw : w ∈ s) :
-    (e.symm ((e ⟨w, hw⟩).1, (e ⟨w, hw⟩).2)).1 = w := by
+    (e.symm ((e ⟨w, hw⟩).1, (e ⟨w, hw⟩).2)).val = w := by
   rw [Prod.mk.eta, e.symm_apply_apply]
 
 private lemma ncard_dvd_degree_of_prod_equiv {V X Y : Type*} {G : SimpleGraph V}
     [G.LocallyFinite] {k : ℕ} (hk : G.IsRegularOfDegree k) (v : V)
     {p : V → Prop} (e : {w : V | p w} ≃ X × Y) (hp : ∀ w ∈ G.neighborSet v, p w)
     (P : X → Prop) (Q : Y → Prop)
-    (hadj : ∀ x y, G.Adj v (e.symm (x, y)).1 ↔ P x ∧ Q y) :
+    (hadj : ∀ x y, G.Adj v (e.symm (x, y)).val ↔ P x ∧ Q y) :
     {y : Y | Q y}.ncard ∣ k := by
   classical
   let S : Set (X × Y) := {x : X | P x} ×ˢ {y : Y | Q y}
   let eqv : G.neighborSet v ≃ S :=
-    { toFun := fun z ↦ ⟨e ⟨z.1, hp z.1 z.2⟩, by
-        have hz : G.Adj v (e.symm (e ⟨z.1, hp z.1 z.2⟩)).1 := by
-          rw [e.symm_apply_apply]; exact z.2
-        rw [← Prod.mk.eta (p := e ⟨z.1, hp z.1 z.2⟩)] at hz
+    { toFun := fun z ↦ ⟨e ⟨z.val, hp z.val z.property⟩, by
+        have hz : G.Adj v (e.symm (e ⟨z.val, hp z.val z.property⟩)).val := by
+          rw [e.symm_apply_apply]; exact z.property
+        rw [← Prod.mk.eta (p := e ⟨z.val, hp z.val z.property⟩)] at hz
         exact (hadj _ _).mp hz⟩
-      invFun := fun s ↦ ⟨(e.symm s.1).1, by
-        change G.Adj v (e.symm (s.1.1, s.1.2)).1; exact (hadj _ _).mpr s.2⟩
+      invFun := fun s ↦ ⟨(e.symm s.val).val, by
+        change G.Adj v (e.symm (s.val.1, s.val.2)).val; exact (hadj _ _).mpr s.property⟩
       left_inv := fun z ↦ by
         apply Subtype.ext; dsimp only
-        exact congrArg Subtype.val (e.symm_apply_apply ⟨z.1, hp z.1 z.2⟩)
+        exact congrArg Subtype.val (e.symm_apply_apply ⟨z.val, hp z.val z.property⟩)
       right_inv := fun s ↦ Subtype.ext (by simp) }
   have hcard : k = {x : X | P x}.ncard * {y : Y | Q y}.ncard := by
     calc k = G.degree v := (hk v).symm
@@ -587,13 +593,13 @@ private lemma unique_b_step_of_coprime_refinement {V W : Type*}
     (eG₁₂ : V ≃ A₁ × C₁) (eH₁₂ : {w : W | c w = !b_dst} ≃ B₁ × D₁)
     (σ : G.tensorProd H ≃g G.tensorProd H)
     (hσ₀ : ∀ (a : A₀) (b : B₀) (c' : C₀) (d : D₀),
-      σ (eG₀₁.symm (a, b), (eH₀₁.symm (c', d)).1) =
-        (eG₀₂.symm (a, c'), (eH₀₂.symm (b, d)).1))
+      σ (eG₀₁.symm (a, b), (eH₀₁.symm (c', d)).val) =
+        (eG₀₂.symm (a, c'), (eH₀₂.symm (b, d)).val))
     (hσ₁ : ∀ (a : A₁) (b : B₁) (c' : C₁) (d : D₁),
-      σ (eG₁₁.symm (a, b), (eH₁₁.symm (c', d)).1) =
-        (eG₁₂.symm (a, c'), (eH₁₂.symm (b, d)).1)) :
+      σ (eG₁₁.symm (a, b), (eH₁₁.symm (c', d)).val) =
+        (eG₁₂.symm (a, c'), (eH₁₂.symm (b, d)).val)) :
     ∃ β : B₀ → B₁, ∀ (b₁ : B₀) (d₁ : D₀) (b₂ : B₁) (d₂ : D₁),
-      H.Adj (eH₀₂.symm (b₁, d₁)).1 (eH₁₂.symm (b₂, d₂)).1 → b₂ = β b₁ := by
+      H.Adj (eH₀₂.symm (b₁, d₁)).val (eH₁₂.symm (b₂, d₂)).val → b₂ = β b₁ := by
   classical
   let a₁ : A₀ := Classical.arbitrary A₀
   let c₁ : C₀ := Classical.arbitrary C₀
@@ -609,16 +615,16 @@ private lemma unique_b_step_of_coprime_refinement {V W : Type*}
   have hu₂_eq : eG₁₁.symm (a₂s, b₂s) = u₂s := by
     change eG₁₁.symm ((eG₁₁ u₂s).1, (eG₁₁ u₂s).2) = u₂s
     rw [Prod.mk.eta, eG₁₁.symm_apply_apply]
-  let w₁ : W := (eH₀₁.symm (c₁, d₁)).1
+  let w₁ : W := (eH₀₁.symm (c₁, d₁)).val
   obtain ⟨w₂s, hws⟩ := exists_adj_of_degree_pos hHl hl_pos w₁
-  have hw₂_col : c w₂s = !b_src := bool_eq_not_of_ne (eH₀₁.symm (c₁, d₁)).2 (c.valid hws)
+  have hw₂_col : c w₂s = !b_src := bool_eq_not_of_ne (eH₀₁.symm (c₁, d₁)).property (c.valid hws)
   let c₂s : C₁ := (eH₁₁ ⟨w₂s, hw₂_col⟩).1
   let d₂s : D₁ := (eH₁₁ ⟨w₂s, hw₂_col⟩).2
-  have hw₂_eq : (eH₁₁.symm (c₂s, d₂s)).1 = w₂s := symm_fst_snd_coe eH₁₁ hw₂_col
-  let w' : W := (eH₀₂.symm (b₁, d₁)).1
+  have hw₂_eq : (eH₁₁.symm (c₂s, d₂s)).val = w₂s := symm_fst_snd_coe eH₁₁ hw₂_col
+  let w' : W := (eH₀₂.symm (b₁, d₁)).val
   let P : A₁ → Prop := fun a₂ ↦ G.Adj (eG₀₂.symm (a₁, c₁)) (eG₁₂.symm (a₂, c₂s))
-  let Q : B₁ → Prop := fun b ↦ H.Adj w' (eH₁₂.symm (b, d₂s)).1
-  let R : D₁ → Prop := fun d ↦ H.Adj w₁ (eH₁₁.symm (c₂s, d)).1
+  let Q : B₁ → Prop := fun b ↦ H.Adj w' (eH₁₂.symm (b, d₂s)).val
+  let R : D₁ → Prop := fun d ↦ H.Adj w₁ (eH₁₁.symm (c₂s, d)).val
   have hstar : P a₂s ∧ Q b₂s := by
     have h := σ.map_rel_iff.mpr (show (G.tensorProd H).Adj (u₁, w₁) (u₂s, w₂s) from ⟨hus, hws⟩)
     rw [← hu₂_eq, ← hw₂_eq] at h
@@ -627,14 +633,14 @@ private lemma unique_b_step_of_coprime_refinement {V W : Type*}
     exact h
   have hG_prod : ∀ a₂ b, G.Adj u₁ (eG₁₁.symm (a₂, b)) ↔ P a₂ ∧ Q b := fun a₂ b ↦ by
     have h := (σ.map_rel_iff (a := (u₁, w₁))
-      (b := (eG₁₁.symm (a₂, b), (eH₁₁.symm (c₂s, d₂s)).1))).symm
+      (b := (eG₁₁.symm (a₂, b), (eH₁₁.symm (c₂s, d₂s)).val))).symm
     dsimp only [u₁, w₁] at h
     rw [hσ₀ a₁ b₁ c₁ d₁, hσ₁ a₂ b c₂s d₂s, tensorProd_adj, tensorProd_adj,
       hw₂_eq, and_iff_left hws] at h
     exact h
-  have hH_prod : ∀ b d, H.Adj w' (eH₁₂.symm (b, d)).1 ↔ Q b ∧ R d := fun b d ↦ by
+  have hH_prod : ∀ b d, H.Adj w' (eH₁₂.symm (b, d)).val ↔ Q b ∧ R d := fun b d ↦ by
     have h := (σ.map_rel_iff (a := (u₁, w₁))
-      (b := (eG₁₁.symm (a₂s, b), (eH₁₁.symm (c₂s, d)).1))).symm
+      (b := (eG₁₁.symm (a₂s, b), (eH₁₁.symm (c₂s, d)).val))).symm
     dsimp only [u₁, w₁] at h
     rw [hσ₀ a₁ b₁ c₁ d₁, hσ₁ a₂s b c₂s d, tensorProd_adj, tensorProd_adj,
       and_iff_right hstar.1, hG_prod a₂s b, and_iff_right hstar.1] at h
@@ -643,7 +649,7 @@ private lemma unique_b_step_of_coprime_refinement {V W : Type*}
     ncard_dvd_degree_of_prod_equiv hGk u₁ ((Equiv.Set.univ V).trans eG₁₁) (fun _ _ ↦ trivial)
       P Q hG_prod
   have hw'_col : ∀ y ∈ H.neighborSet w', c y = !b_dst := fun y hy ↦
-    bool_eq_not_of_ne (eH₀₂.symm (b₁, d₁)).2 (c.valid hy)
+    bool_eq_not_of_ne (eH₀₂.symm (b₁, d₁)).property (c.valid hy)
   have hdvd_l : {b : B₁ | Q b}.ncard ∣ l := by
     have hcard := ncard_dvd_degree_of_prod_equiv hHl w' (eH₁₂.trans (Equiv.prodComm B₁ D₁))
       hw'_col R Q (fun d b ↦ (hH_prod b d).trans and_comm)
@@ -657,11 +663,11 @@ private lemma unique_b_step_of_coprime_refinement {V W : Type*}
 
 private def equivColorNotNot {W : Type*} (c : W → Bool) (b : Bool) {α : Type*}
     (e : {w : W | c w = b} ≃ α) : {w : W | c w = !(!b)} ≃ α where
-  toFun x := e ⟨x.1, x.2.trans (Bool.not_not b)⟩
-  invFun p := ⟨(e.symm p).1, (e.symm p).2.trans (Bool.not_not b).symm⟩
+  toFun x := e ⟨x.val, x.property.trans (Bool.not_not b)⟩
+  invFun p := ⟨(e.symm p).val, (e.symm p).property.trans (Bool.not_not b).symm⟩
   left_inv x := by
     apply Subtype.ext; dsimp only
-    exact congrArg Subtype.val (e.symm_apply_apply ⟨x.1, x.2.trans (Bool.not_not b)⟩)
+    exact congrArg Subtype.val (e.symm_apply_apply ⟨x.val, x.property.trans (Bool.not_not b)⟩)
   right_inv p := by simp
 
 private lemma exists_adj_b_pair_of_color {W B₀ D₀ B₁ D₁ : Type*} {H : SimpleGraph W}
@@ -669,10 +675,10 @@ private lemma exists_adj_b_pair_of_color {W B₀ D₀ B₁ D₁ : Type*} {H : Si
     (c : H.Coloring Bool) (b₀ : Bool) [Nonempty D₀]
     (e₀ : {w : W | c w = b₀} ≃ B₀ × D₀) (e₁ : {w : W | c w = !b₀} ≃ B₁ × D₁)
     (b₁ : B₀) :
-    ∃ (d₁ : D₀) (b₂ : B₁) (d₂ : D₁), H.Adj (e₀.symm (b₁, d₁)).1 (e₁.symm (b₂, d₂)).1 := by
+    ∃ (d₁ : D₀) (b₂ : B₁) (d₂ : D₁), H.Adj (e₀.symm (b₁, d₁)).val (e₁.symm (b₂, d₂)).val := by
   let d₁ : D₀ := Classical.arbitrary D₀
-  obtain ⟨w₂, hadj⟩ := exists_adj_of_degree_pos hHl hl_pos (e₀.symm (b₁, d₁)).1
-  have hw₂c : c w₂ = !b₀ := bool_eq_not_of_ne (e₀.symm (b₁, d₁)).2 (c.valid hadj)
+  obtain ⟨w₂, hadj⟩ := exists_adj_of_degree_pos hHl hl_pos (e₀.symm (b₁, d₁)).val
+  have hw₂c : c w₂ = !b₀ := bool_eq_not_of_ne (e₀.symm (b₁, d₁)).property (c.valid hadj)
   exact ⟨d₁, (e₁ ⟨w₂, hw₂c⟩).1, (e₁ ⟨w₂, hw₂c⟩).2, (symm_fst_snd_coe e₁ hw₂c).symm ▸ hadj⟩
 
 private lemma subsingleton_b_factors_of_coprime_refinement {V W : Type*}
@@ -688,11 +694,11 @@ private lemma subsingleton_b_factors_of_coprime_refinement {V W : Type*}
     (eG₁₂ : V ≃ A₁ × C₁) (eH₁₂ : {w : W | c w = !b_dst} ≃ B₁ × D₁)
     (σ : G.tensorProd H ≃g G.tensorProd H)
     (hσ₀ : ∀ (a : A₀) (b : B₀) (c' : C₀) (d : D₀),
-      σ (eG₀₁.symm (a, b), (eH₀₁.symm (c', d)).1) =
-        (eG₀₂.symm (a, c'), (eH₀₂.symm (b, d)).1))
+      σ (eG₀₁.symm (a, b), (eH₀₁.symm (c', d)).val) =
+        (eG₀₂.symm (a, c'), (eH₀₂.symm (b, d)).val))
     (hσ₁ : ∀ (a : A₁) (b : B₁) (c' : C₁) (d : D₁),
-      σ (eG₁₁.symm (a, b), (eH₁₁.symm (c', d)).1) =
-        (eG₁₂.symm (a, c'), (eH₁₂.symm (b, d)).1)) :
+      σ (eG₁₁.symm (a, b), (eH₁₁.symm (c', d)).val) =
+        (eG₁₂.symm (a, c'), (eH₁₂.symm (b, d)).val)) :
     Subsingleton B₀ ∧ Subsingleton B₁ := by
   classical
   obtain ⟨β, hβ⟩ := unique_b_step_of_coprime_refinement hGk hHl hcop hk_pos hl_pos c b_src b_dst
@@ -718,8 +724,8 @@ private lemma subsingleton_b_factors_of_coprime_refinement {V W : Type*}
     let d₁ := (eH₀₂ ⟨w₁, hw₁⟩).2
     let b₂ := (eH₁₂ ⟨w₂, hw₂c⟩).1
     let d₂ := (eH₁₂ ⟨w₂, hw₂c⟩).2
-    have h1 : (eH₀₂.symm (b₁, d₁)).1 = w₁ := symm_fst_snd_coe eH₀₂ hw₁
-    have h2 : (eH₁₂.symm (b₂, d₂)).1 = w₂ := symm_fst_snd_coe eH₁₂ hw₂c
+    have h1 : (eH₀₂.symm (b₁, d₁)).val = w₁ := symm_fst_snd_coe eH₀₂ hw₁
+    have h2 : (eH₁₂.symm (b₂, d₂)).val = w₂ := symm_fst_snd_coe eH₁₂ hw₂c
     have hb2 : b₂ = β b₁ := hβ b₁ d₁ b₂ d₂ (by rw [h1, h2]; exact hadj)
     simp only [projB, hw₁, hw₂n, ↓reduceDIte]
     change b₁ = γ b₂
@@ -740,9 +746,9 @@ private lemma subsingleton_b_factors_of_coprime_refinement {V W : Type*}
     let d₀ : D₀ := Classical.arbitrary D₀
     let w₁ := eH₀₂.symm (b₁, d₀)
     let w₂ := eH₀₂.symm (b₂, d₀)
-    have hw₁ : c w₁.1 = b_dst := w₁.2
-    have hw₂ : c w₂.1 = b_dst := w₂.2
-    have hp := hconst (hHc.preconnected w₁.1 w₂.1)
+    have hw₁ : c w₁.val = b_dst := w₁.property
+    have hw₂ : c w₂.val = b_dst := w₂.property
+    have hp := hconst (hHc.preconnected w₁.val w₂.val)
     simp only [projB, dite_eq_left hw₁, dite_eq_left hw₂, Subtype.coe_eta] at hp
     dsimp only [w₁, w₂] at hp
     rw [eH₀₂.apply_symm_apply, eH₀₂.apply_symm_apply] at hp
@@ -752,22 +758,22 @@ private lemma subsingleton_b_factors_of_coprime_refinement {V W : Type*}
 private def sumColorEquiv {W : Type*} (c : W → Bool) (b₀ : Bool)
     (et : {w : W | c w = true} ≃ {w' : W | c w' = b₀})
     (ef : {w : W | c w = false} ≃ {w' : W | c w' = !b₀}) : Equiv.Perm W where
-  toFun w := if hw : c w = true then (et ⟨w, hw⟩).1 else (ef ⟨w, Bool.eq_false_iff.mpr hw⟩).1
-  invFun w' := if hw' : c w' = b₀ then (et.symm ⟨w', hw'⟩).1
-    else (ef.symm ⟨w', by cases hb : b₀ <;> cases hc : c w' <;> simp_all⟩).1
+  toFun w := if hw : c w = true then (et ⟨w, hw⟩).val else (ef ⟨w, Bool.eq_false_iff.mpr hw⟩).val
+  invFun w' := if hw' : c w' = b₀ then (et.symm ⟨w', hw'⟩).val
+    else (ef.symm ⟨w', by cases hb : b₀ <;> cases hc : c w' <;> simp_all⟩).val
   left_inv w := by
     cases hcw : c w
-    · have hmem : c (ef ⟨w, hcw⟩).1 = !b₀ := (ef ⟨w, hcw⟩).2
-      have hne : c (ef ⟨w, hcw⟩).1 ≠ b₀ := by rw [hmem]; cases b₀ <;> decide
+    · have hmem : c (ef ⟨w, hcw⟩).val = !b₀ := (ef ⟨w, hcw⟩).property
+      have hne : c (ef ⟨w, hcw⟩).val ≠ b₀ := by rw [hmem]; cases b₀ <;> decide
       simp only [hcw, Bool.false_eq_true, ↓reduceDIte, hne, Subtype.coe_eta, ef.symm_apply_apply]
-    · have hmem : c (et ⟨w, hcw⟩).1 = b₀ := (et ⟨w, hcw⟩).2
+    · have hmem : c (et ⟨w, hcw⟩).val = b₀ := (et ⟨w, hcw⟩).property
       simp only [hcw, ↓reduceDIte, hmem, Subtype.coe_eta, et.symm_apply_apply]
   right_inv w' := by
     by_cases hw' : c w' = b₀
-    · have hmem : c (et.symm ⟨w', hw'⟩).1 = true := (et.symm ⟨w', hw'⟩).2
+    · have hmem : c (et.symm ⟨w', hw'⟩).val = true := (et.symm ⟨w', hw'⟩).property
       simp only [hw', ↓reduceDIte, hmem, Subtype.coe_eta, et.apply_symm_apply]
     · have hw'c : c w' = !b₀ := by cases hb : b₀ <;> cases hc : c w' <;> simp_all
-      have hmem : c (ef.symm ⟨w', hw'c⟩).1 = false := (ef.symm ⟨w', hw'c⟩).2
+      have hmem : c (ef.symm ⟨w', hw'c⟩).val = false := (ef.symm ⟨w', hw'c⟩).property
       simp only [hw', ↓reduceDIte, hmem, Bool.false_eq_true, Subtype.coe_eta, ef.apply_symm_apply]
 
 private lemma decomp_of_subsingleton_factors {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
@@ -781,11 +787,11 @@ private lemma decomp_of_subsingleton_factors {V W : Type*} {G : SimpleGraph V} {
     (eG₁₂ : V ≃ A₁ × C₁) (eH₁₂ : {w : W | c w = !b₀} ≃ B₁ × D₁)
     (σ : G.tensorProd H ≃g G.tensorProd H)
     (hσ₀ : ∀ (a : A₀) (b : B₀) (c' : C₀) (d : D₀),
-      σ (eG₀₁.symm (a, b), (eH₀₁.symm (c', d)).1) =
-        (eG₀₂.symm (a, c'), (eH₀₂.symm (b, d)).1))
+      σ (eG₀₁.symm (a, b), (eH₀₁.symm (c', d)).val) =
+        (eG₀₂.symm (a, c'), (eH₀₂.symm (b, d)).val))
     (hσ₁ : ∀ (a : A₁) (b : B₁) (c' : C₁) (d : D₁),
-      σ (eG₁₁.symm (a, b), (eH₁₁.symm (c', d)).1) =
-        (eG₁₂.symm (a, c'), (eH₁₂.symm (b, d)).1)) :
+      σ (eG₁₁.symm (a, b), (eH₁₁.symm (c', d)).val) =
+        (eG₁₂.symm (a, c'), (eH₁₂.symm (b, d)).val)) :
     ∃ (α : W → Equiv.Perm V) (ψ : H ≃g H),
       G.IsSigmaAut H α ∧ ∀ v w, σ (v, w) = (α w v, ψ w) := by
   let α₀ : Equiv.Perm V := equivOfSubsingletonFst eG₀₁ eG₀₂
@@ -798,15 +804,15 @@ private lemma decomp_of_subsingleton_factors {V W : Type*} {G : SimpleGraph V} {
     cases hcw : c w
     · have hv : v = eG₁₁.symm ((eG₁₁ v).1, (eG₁₁ v).2) := by
         rw [Prod.mk.eta, eG₁₁.symm_apply_apply]
-      have hw : w = (eH₁₁.symm ((eH₁₁ ⟨w, hcw⟩).1, (eH₁₁ ⟨w, hcw⟩).2)).1 := by
+      have hw : w = (eH₁₁.symm ((eH₁₁ ⟨w, hcw⟩).1, (eH₁₁ ⟨w, hcw⟩).2)).val := by
         rw [Prod.mk.eta, eH₁₁.symm_apply_apply]
       have hαv : α w v = eG₁₂.symm ((eG₁₁ v).1, (eH₁₁ ⟨w, hcw⟩).1) := by
         have h := equivOfSubsingletonFst_apply eG₁₁ eG₁₂ (eG₁₁ v).1 (eG₁₁ v).2 (eH₁₁ ⟨w, hcw⟩).1
         rw [← hv] at h
         simpa [α, α₁, hcw] using h
-      have hψw : eW w = (eH₁₂.symm ((eG₁₁ v).2, (eH₁₁ ⟨w, hcw⟩).2)).1 := by
-        change (if hw' : c w = true then (et ⟨w, hw'⟩).1
-          else (ef ⟨w, Bool.eq_false_iff.mpr hw'⟩).1) = _
+      have hψw : eW w = (eH₁₂.symm ((eG₁₁ v).2, (eH₁₁ ⟨w, hcw⟩).2)).val := by
+        change (if hw' : c w = true then (et ⟨w, hw'⟩).val
+          else (ef ⟨w, Bool.eq_false_iff.mpr hw'⟩).val) = _
         rw [dite_eq_right (by rw [hcw]; decide)]
         have h := equivOfSubsingletonSnd_apply eH₁₁ eH₁₂
           (eH₁₁ ⟨w, hcw⟩).1 (eH₁₁ ⟨w, hcw⟩).2 (eG₁₁ v).2
@@ -816,15 +822,15 @@ private lemma decomp_of_subsingleton_factors {V W : Type*} {G : SimpleGraph V} {
       rw [hαv, hψw]
     · have hv : v = eG₀₁.symm ((eG₀₁ v).1, (eG₀₁ v).2) := by
         rw [Prod.mk.eta, eG₀₁.symm_apply_apply]
-      have hw : w = (eH₀₁.symm ((eH₀₁ ⟨w, hcw⟩).1, (eH₀₁ ⟨w, hcw⟩).2)).1 := by
+      have hw : w = (eH₀₁.symm ((eH₀₁ ⟨w, hcw⟩).1, (eH₀₁ ⟨w, hcw⟩).2)).val := by
         rw [Prod.mk.eta, eH₀₁.symm_apply_apply]
       have hαv : α w v = eG₀₂.symm ((eG₀₁ v).1, (eH₀₁ ⟨w, hcw⟩).1) := by
         have h := equivOfSubsingletonFst_apply eG₀₁ eG₀₂ (eG₀₁ v).1 (eG₀₁ v).2 (eH₀₁ ⟨w, hcw⟩).1
         rw [← hv] at h
         simpa [α, α₀, hcw] using h
-      have hψw : eW w = (eH₀₂.symm ((eG₀₁ v).2, (eH₀₁ ⟨w, hcw⟩).2)).1 := by
-        change (if hw' : c w = true then (et ⟨w, hw'⟩).1
-          else (ef ⟨w, Bool.eq_false_iff.mpr hw'⟩).1) = _
+      have hψw : eW w = (eH₀₂.symm ((eG₀₁ v).2, (eH₀₁ ⟨w, hcw⟩).2)).val := by
+        change (if hw' : c w = true then (et ⟨w, hw'⟩).val
+          else (ef ⟨w, Bool.eq_false_iff.mpr hw'⟩).val) = _
         rw [dite_eq_left hcw]
         have h := equivOfSubsingletonSnd_apply eH₀₁ eH₀₂
           (eH₀₁ ⟨w, hcw⟩).1 (eH₀₁ ⟨w, hcw⟩).2 (eG₀₁ v).2
@@ -907,25 +913,25 @@ theorem prodAut_decomp_of_isRegularOfDegree_coprime_isBipartite {V W : Type*}
   have _ : Nonempty C₁ := hGC₁.nonempty
   have _ : Nonempty D₁ := hGD₁.nonempty
   have hσ₀ : ∀ (a : A₀) (b : B₀) (c' : C₀) (d : D₀),
-      σ (eG₀₁.symm (a, b), (eH₀₁.symm (c', d)).1) =
-        (eG₀₂.symm (a, c'), (eH₀₂.symm (b, d)).1) := fun a b c' d ↦ by
+      σ (eG₀₁.symm (a, b), (eH₀₁.symm (c', d)).val) =
+        (eG₀₂.symm (a, c'), (eH₀₂.symm (b, d)).val) := fun a b c' d ↦ by
     have h := hφ₀ a b c' d
     rw [← restrictBoxSkelIso_apply hGtf hHtf hGne hHne c true b₀ σ htf_true hb_true, h]
   have hσ₁ : ∀ (a : A₁) (b : B₁) (c' : C₁) (d : D₁),
-      σ (eG₁₁.symm (a, b), (eH₁₁.symm (c', d)).1) =
-        (eG₁₂.symm (a, c'), (eH₁₂.symm (b, d)).1) := fun a b c' d ↦ by
+      σ (eG₁₁.symm (a, b), (eH₁₁.symm (c', d)).val) =
+        (eG₁₂.symm (a, c'), (eH₁₂.symm (b, d)).val) := fun a b c' d ↦ by
     have h := hφ₁ a b c' d
     rw [← restrictBoxSkelIso_apply hGtf hHtf hGne hHne c false (!b₀) σ htf_false hb_false, h]
   have ⟨hsubB₀, hsubB₁⟩ := subsingleton_b_factors_of_coprime_refinement hGk hHl hcop hHc
     hk_pos hl_pos c true b₀ eG₀₁.toEquiv eH₀₁.toEquiv eG₀₂.toEquiv eH₀₂.toEquiv
     eG₁₁.toEquiv eH₁₁.toEquiv eG₁₂.toEquiv eH₁₂.toEquiv σ hσ₀ hσ₁
   have hσ₀_symm : ∀ (a : A₀) (c' : C₀) (b : B₀) (d : D₀),
-      σ.symm (eG₀₂.symm (a, c'), (eH₀₂.symm (b, d)).1) =
-        (eG₀₁.symm (a, b), (eH₀₁.symm (c', d)).1) := fun a c' b d ↦ by
+      σ.symm (eG₀₂.symm (a, c'), (eH₀₂.symm (b, d)).val) =
+        (eG₀₁.symm (a, b), (eH₀₁.symm (c', d)).val) := fun a c' b d ↦ by
     rw [← hσ₀ a b c' d, σ.symm_apply_apply]
   have hσ₁_symm : ∀ (a : A₁) (c' : C₁) (b : B₁) (d : D₁),
-      σ.symm (eG₁₂.symm (a, c'), (eH₁₂.symm (b, d)).1) =
-        (eG₁₁.symm (a, b), (eH₁₁.symm (c', d)).1) := fun a c' b d ↦ by
+      σ.symm (eG₁₂.symm (a, c'), (eH₁₂.symm (b, d)).val) =
+        (eG₁₁.symm (a, b), (eH₁₁.symm (c', d)).val) := fun a c' b d ↦ by
     rw [← hσ₁ a b c' d, σ.symm_apply_apply]
   have ⟨hsubC₀, hsubC₁⟩ := subsingleton_b_factors_of_coprime_refinement hGk hHl hcop hHc
     hk_pos hl_pos c b₀ true eG₀₂.toEquiv eH₀₂.toEquiv eG₀₁.toEquiv eH₀₁.toEquiv
@@ -1137,7 +1143,7 @@ theorem isNontriviallyUnstable_fin12Circulant_cycleGraph_six :
   (isNontriviallyUnstable_iff_of_isBipartite fin12Circulant_isRegularOfDegree
     (isRegularOfDegree_cycleGraph (by decide)) (by decide) connected_cycleGraph_add_one
     ((isTwinFree_cycleGraph_iff (by decide)).mpr (by decide))
-    ((isBipartite_cycleGraph_iff (by decide)).mpr (by decide))).mpr
+    (isBipartite_cycleGraph_iff.mpr (by decide))).mpr
     fin12Circulant_isGraphNontriviallyUnstable
 
 /-- Stability witness: `(completeGraph (Fin 4), cycleGraph 6)` is pair-stable and hence not
@@ -1153,7 +1159,7 @@ theorem not_isNontriviallyUnstable_completeGraph_fin_four_cycleGraph_six :
       (isTwinFree_completeGraph (Fin 4))
       ((isTwinFree_cycleGraph_iff (by decide)).mpr (by decide))
       (not_isBipartite_completeGraph (by decide))
-      ((isBipartite_cycleGraph_iff (by decide)).mpr (by decide))).mpr
+      (isBipartite_cycleGraph_iff.mpr (by decide))).mpr
       isStable_completeGraph_fin_four
   exact ⟨fun hnu ↦ ((isNontriviallyUnstable_iff).mp hnu).1 hpair, hpair⟩
 

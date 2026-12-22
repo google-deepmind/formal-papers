@@ -18,8 +18,8 @@ public import TauCeti.Probability.Distributions.Laplace.Basic
 import PaperLib.Analysis.SpecialFunctions.ModifiedBessel.Connection
 import PaperLib.Probability.Distributions.GeneralizedInverseGaussian
 import TauCeti.MeasureTheory.Integral.Bind
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Probability.Cdf.Density
-import TauCeti.Probability.Density
 import TauCeti.Probability.Distributions.Gamma.Basic
 import TauCeti.Probability.Distributions.Gamma.CharFun
 import TauCeti.Probability.Distributions.Gamma.PDF
@@ -66,6 +66,11 @@ Laplace reduction (`TauCeti.Probability.laplaceMeasure`).
   `ProbabilityTheory.varianceGammaPDFReal_one_zero`,
   `ProbabilityTheory.varianceGammaMeasure_one_zero_eq_laplaceMeasure`: exact moments, heavy-tailed
   kurtosis, Laplace reduction, and concrete witnesses.
+
+## References
+
+* John Fry, Mark Austin, Silvio Fanzon, *Elementary econometric and strategic analysis of
+  curling matches*, arXiv:2406.18601 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -536,7 +541,7 @@ instance (α β lam μ : ℝ) : IsFiniteMeasure (varianceGammaMeasure α β lam 
 `ℝ` for all parameters. -/
 theorem integrable_varianceGammaPDFReal (α β lam μ : ℝ) :
     Integrable (varianceGammaPDFReal α β lam μ) :=
-  TauCeti.Probability.integrable_of_eq_withDensity (ν := varianceGammaMeasure α β lam μ) rfl
+  TauCeti.MeasureTheory.integrable_of_eq_withDensity (ν := varianceGammaMeasure α β lam μ) rfl
     (measurable_varianceGammaPDFReal α β lam μ).aemeasurable
     (ae_of_all _ (varianceGammaPDFReal_nonneg α β lam μ))
 
@@ -570,7 +575,7 @@ theorem integrable_varianceGammaMeasure_iff (α β lam μ : ℝ) {g : ℝ → E}
     Integrable g (varianceGammaMeasure α β lam μ) ↔
       Integrable fun x ↦ varianceGammaPDFReal α β lam μ x • g x := by
   rw [varianceGammaMeasure_eq_withDensity]
-  exact TauCeti.Probability.integrable_withDensity_ofReal_iff
+  exact TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff
     (measurable_varianceGammaPDFReal α β lam μ).aemeasurable
     (ae_of_all _ (varianceGammaPDFReal_nonneg α β lam μ))
 
@@ -580,7 +585,7 @@ theorem integral_varianceGammaMeasure_eq (α β lam μ : ℝ) (g : ℝ → E) :
     ∫ x, g x ∂varianceGammaMeasure α β lam μ =
       ∫ x, varianceGammaPDFReal α β lam μ x • g x := by
   rw [varianceGammaMeasure_eq_withDensity]
-  exact TauCeti.Probability.integral_withDensity_ofReal
+  exact TauCeti.MeasureTheory.integral_withDensity_ofReal
     (measurable_varianceGammaPDFReal α β lam μ).aemeasurable
     (ae_of_all _ (varianceGammaPDFReal_nonneg α β lam μ)) g
 
@@ -593,16 +598,14 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ} {α
 /-- A random variable distributed as `varianceGammaMeasure α β lam μ` has a Lebesgue density. -/
 theorem hasPDF_of_hasLaw_varianceGammaMeasure
     (hX : HasLaw X (varianceGammaMeasure α β lam μ) P) : HasPDF X P volume :=
-  TauCeti.Probability.hasPDF_of_hasLaw_withDensity
-    (measurable_varianceGammaPDF α β lam μ).aemeasurable hX
+  hX.hasPDF (measurable_varianceGammaPDF α β lam μ).aemeasurable
 
 /-- The canonical Lebesgue density of a `varianceGammaMeasure`-distributed random variable is
 `varianceGammaPDF`. -/
 theorem pdf_eq_varianceGammaPDF_of_hasLaw_varianceGammaMeasure
     (hX : HasLaw X (varianceGammaMeasure α β lam μ) P) :
     pdf X P volume =ᵐ[volume] varianceGammaPDF α β lam μ :=
-  TauCeti.Probability.pdf_eq_of_hasLaw_withDensity
-    (measurable_varianceGammaPDF α β lam μ).aemeasurable hX
+  hX.pdf_eq (measurable_varianceGammaPDF α β lam μ).aemeasurable
 
 end RandomVariables
 

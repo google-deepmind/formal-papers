@@ -239,7 +239,8 @@ theorem coeff_coordSpecialize [DecidableEq ι] (i : ι) (w : ℂ) (f : MvPolynom
       ∑ s ∈ f.support, if s.erase i = m then f.coeff s * w ^ (s i) else 0 := by
   conv_lhs => rw [f.as_sum]
   rw [map_sum, coeff_sum]
-  exact Finset.sum_congr rfl fun _ _ ↦ by rw [coordSpecialize_monomial, coeff_monomial]
+  exact Finset.sum_congr rfl fun _ _ ↦ by
+    rw [coordSpecialize_monomial, coeff_monomial]; exact if_congr eq_comm rfl rfl
 
 /-- Each coefficient of `coordSpecialize i w f` depends continuously on `w : ℂ`. -/
 theorem continuous_coeff_coordSpecialize [DecidableEq ι] (i : ι) (f : MvPolynomial ι ℂ)
@@ -510,7 +511,7 @@ theorem multiPDeriv_comp (α β : ι →₀ ℕ) :
       (fun _ _ ↦ Nat.factorial_zero),
     ← Finset.prod_mul_distrib, ← Finset.prod_mul_distrib]
   refine Finset.prod_congr rfl fun j _ ↦ ?_
-  rw [Finsupp.add_apply, Nat.choose_symm_add,
+  rw [add_apply, Nat.choose_symm_add,
     ← Nat.add_choose_mul_factorial_mul_factorial (α j) (β j)]
   ring
 
@@ -537,8 +538,8 @@ theorem multiPDeriv_monomial (α m : ι →₀ ℕ) (a : R) :
 theorem coeff_multiPDeriv (α : ι →₀ ℕ) (f : MvPolynomial ι R) (m : ι →₀ ℕ) :
     (multiPDeriv α f).coeff m =
       (∏ i ∈ α.support, (m i + α i).descFactorial (α i)) • f.coeff (m + α) := by
-  rw [multiPDeriv_apply, coeff_smul, hasseDeriv_coeff, nsmul_eq_mul, nsmul_eq_mul, ← mul_assoc,
-    ← Nat.cast_mul]
+  rw [multiPDeriv_apply, AddMonoidAlgebra.coeff_smul_apply, hasseDeriv_coeff, nsmul_eq_mul,
+    nsmul_eq_mul, ← mul_assoc, ← Nat.cast_mul]
   congr 2; rw [Finsupp.prod, Finsupp.prod, ← Finset.prod_mul_distrib]
   exact Finset.prod_congr rfl fun i _ ↦
     (Nat.descFactorial_eq_factorial_mul_choose (m i + α i) (α i)).symm
@@ -724,9 +725,9 @@ theorem coeff_coordAffine_zero (a : ι → ℝ) (f : MvPolynomial ι ℂ) (m : �
   induction f using MvPolynomial.induction_on' with
   | monomial s c =>
     rw [coordAffine_zero_monomial, coeff_monomial, coeff_monomial]
-    by_cases hsm : s = m
-    · subst hsm; simp
-    · simp [hsm]
+    by_cases hms : m = s
+    · subst hms; simp
+    · simp [hms]
   | add _ _ hp hq => simp [hp, hq, add_mul]
 
 /-- Purely multiplicative coordinate scaling does not enlarge the monomial support. -/

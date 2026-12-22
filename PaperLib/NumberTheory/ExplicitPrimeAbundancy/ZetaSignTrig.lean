@@ -2,7 +2,7 @@ module
 
 public import PaperLib.NumberTheory.ExplicitPrimeAbundancy.ZetaSignArith
 
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+import PaperLib.NumberTheory.ExplicitPrimeAbundancy.ZetaFixedPoint
 
 /-!
 # Pure-`Nat` Quarter-Wave Trigonometric Evaluators and Balanced Term Table
@@ -12,23 +12,23 @@ This module implements pure-`Nat` quarter-wave cosine and sine evaluators (`cosO
 and proves their (under standard Lean axioms) error bounds and finite-sum folding identities.
 -/
 
-@[expose] public section
-
 open Real Set
 
 namespace ExplicitPrimeAbundancy
 
+public section
+
 /-! ### 1. Pure-`Nat` quarter-wave cosine/sine evaluators -/
 
 /-- Degree-6 quarter-wave cosine approximation on `[0, π / 4]` scaled by `signS`. -/
-def cosQtrDeg6 (r : ℕ) : ℕ :=
+@[expose] def cosQtrDeg6 (r : ℕ) : ℕ :=
   let r2 := (r * r) / signS
   let r4 := (r2 * r2) / signS
   let r6 := (r4 * r2) / signS
   signS + r4 / 24 - r2 / 2 - r6 / 720
 
 /-- Degree-8 quarter-wave cosine approximation on `[0, π / 4]` scaled by `signS`. -/
-def cosQtrDeg8 (r : ℕ) : ℕ :=
+@[expose] def cosQtrDeg8 (r : ℕ) : ℕ :=
   let r2 := (r * r) / signS
   let r4 := (r2 * r2) / signS
   let r6 := (r4 * r2) / signS
@@ -36,7 +36,7 @@ def cosQtrDeg8 (r : ℕ) : ℕ :=
   signS + r4 / 24 + r8 / 40320 - r2 / 2 - r6 / 720
 
 /-- Degree-7 quarter-wave sine approximation on `[0, π / 4]` scaled by `signS`. -/
-def sinQtrDeg7 (r : ℕ) : ℕ :=
+@[expose] def sinQtrDeg7 (r : ℕ) : ℕ :=
   let r2 := (r * r) / signS
   let r3 := (r2 * r) / signS
   let r5 := (r2 * r3) / signS
@@ -44,7 +44,7 @@ def sinQtrDeg7 (r : ℕ) : ℕ :=
   r + r5 / 120 - r3 / 6 - r7 / 5040
 
 /-- Signed fixed-point cosine approximation `(isNonneg, absCosS)` for `angL / signSL`. -/
-def cosOnlyNat (angL : ℕ) : Bool × ℕ :=
+@[expose] def cosOnlyNat (angL : ℕ) : Bool × ℕ :=
   let xS := (angL % signTwoPiL) / signSPerL
   let q := xS / signHalfPiS
   let rem := xS % signHalfPiS
@@ -58,7 +58,7 @@ def cosOnlyNat (angL : ℕ) : Bool × ℕ :=
     (true, if rem ≤ signQtrPiS then sinQtrDeg7 rem else cosQtrDeg6 (signHalfPiS - rem))
 
 /-- Signed fixed-point `(cosPos, cosAbsS, sinPos, sinAbsS)` approximation for `angL / signSL`. -/
-def cosSinNat (angL : ℕ) : Bool × ℕ × Bool × ℕ :=
+@[expose] def cosSinNat (angL : ℕ) : Bool × ℕ × Bool × ℕ :=
   let xS := (angL % signTwoPiL) / signSPerL
   let q := xS / signHalfPiS
   let rem := xS % signHalfPiS
@@ -77,7 +77,7 @@ inductive TermTree
   | node (lo hi : ℕ) (l r : TermTree)
 
 /-- Fold a `(pos, neg)` term evaluator over all leaves `k ≤ N` in a `TermTree`. -/
-def treeFold2 (N : ℕ) (f : ℕ → ℕ → ℕ → ℕ → ℕ × ℕ) : TermTree → ℕ × ℕ
+@[expose] def treeFold2 (N : ℕ) (f : ℕ → ℕ → ℕ → ℕ → ℕ × ℕ) : TermTree → ℕ × ℕ
   | .leaf k k2 lk isk => if k ≤ N then f k k2 lk isk else (0, 0)
   | .node lo _ l r =>
     if N < lo then (0, 0)
@@ -87,7 +87,7 @@ def treeFold2 (N : ℕ) (f : ℕ → ℕ → ℕ → ℕ → ℕ × ℕ) : TermT
       (lp + rp, ln + rn)
 
 /-- Fold a `(rePos, reNeg, imPos, imNeg)` term evaluator over all leaves `k ≤ N` in a `TermTree`. -/
-def treeFold4 (N : ℕ) (f : ℕ → ℕ → ℕ → ℕ → ℕ × ℕ × ℕ × ℕ) :
+@[expose] def treeFold4 (N : ℕ) (f : ℕ → ℕ → ℕ → ℕ → ℕ × ℕ × ℕ × ℕ) :
     TermTree → ℕ × ℕ × ℕ × ℕ
   | .leaf k k2 lk isk => if k ≤ N then f k k2 lk isk else (0, 0, 0, 0)
   | .node lo _ l r =>
@@ -98,14 +98,14 @@ def treeFold4 (N : ℕ) (f : ℕ → ℕ → ℕ → ℕ → ℕ × ℕ × ℕ �
       (lrp + rrp, lrn + rrn, lip + rip, lin + rin)
 
 /-- Look up the `(k, k^2, lk, isk)` tuple for index `target` inside a `TermTree`. -/
-def treeLookup (target : ℕ) : TermTree → ℕ × ℕ × ℕ × ℕ
+@[expose] def treeLookup (target : ℕ) : TermTree → ℕ × ℕ × ℕ × ℕ
   | .leaf k k2 lk isk => (k, k2, lk, isk)
   | .node lo hi l r =>
     let mid := (lo + hi) / 2
     if target ≤ mid then treeLookup target l else treeLookup target r
 
 /-- Boolean validator verifying that a `TermTree` covers `[a, b]` with exact precomputed entries. -/
-def checkTermTree : TermTree → ℕ → ℕ → Bool
+@[expose] def checkTermTree : TermTree → ℕ → ℕ → Bool
   | .leaf k k2 lk isk, a, b =>
     a == b && k == a && k2 == k * k && lk == logRatNat k 1 &&
       decide (isk * isk ≤ signS * signS / k) &&
@@ -119,7 +119,7 @@ theorem treeLookup_leaf (target k k2 lk isk : ℕ) :
     treeLookup target (.leaf k k2 lk isk) = (k, k2, lk, isk) := rfl
 
 /-- Precomputed balanced binary table for `k = 1..128` verified by `masterTree_valid`. -/
-def masterTree : TermTree :=
+@[expose] def masterTree : TermTree :=
   (.node 1 128
    (.node 1 64
     (.node 1 32
@@ -378,87 +378,6 @@ def masterTree : TermTree :=
 
 /-! ### 3. Verified quarter-wave and full-angle cosine/sine bounds -/
 
-private lemma cos_sin_taylor_bounds {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x ≤ 1) :
-    (1 - x ^ 2 / 2 + x ^ 4 / 24 - x ^ 6 / 720 ≤ Real.cos x ∧
-      Real.cos x ≤ 1 - x ^ 2 / 2 + x ^ 4 / 24 - x ^ 6 / 720 + x ^ 8 / 40320) ∧
-    (1 - x ^ 2 / 2 + x ^ 4 / 24 - x ^ 6 / 720 + x ^ 8 / 40320 - x ^ 10 / 3628800 ≤ Real.cos x) ∧
-    (x - x ^ 3 / 6 + x ^ 5 / 120 - x ^ 7 / 5040 ≤ Real.sin x ∧
-      Real.sin x ≤ x - x ^ 3 / 6 + x ^ 5 / 120 - x ^ 7 / 5040 + x ^ 9 / 362880) := by
-  have hd_pow : ∀ (n : ℕ) (c t : ℝ), HasDerivAt (fun u : ℝ ↦ u ^ (n + 1) / c)
-      (((n + 1 : ℕ) : ℝ) * t ^ n / c) t := fun n c t ↦ by
-    simpa [Nat.add_sub_cancel] using (hasDerivAt_pow (n + 1) t).div_const c
-  have b1 : ∀ t ∈ Icc (0 : ℝ) 1, 0 ≤ t - Real.sin t :=
-    nonneg_of_hasDerivAt_nonneg zero_le_one (by norm_num)
-      (fun t _ ↦ (hasDerivAt_id t).fun_sub (Real.hasDerivAt_sin t))
-      (fun t _ ↦ by linarith [Real.cos_le_one t])
-  have b2 : ∀ t ∈ Icc (0 : ℝ) 1, 0 ≤ Real.cos t - (1 - t ^ 2 / 2) :=
-    nonneg_of_hasDerivAt_nonneg zero_le_one (by norm_num)
-      (fun t _ ↦ by
-        convert (Real.hasDerivAt_cos t).fun_sub
-          ((hasDerivAt_const t (1 : ℝ)).fun_sub (hd_pow 1 2 t)) using 1)
-      (fun t ht ↦ by linarith [b1 t ht])
-  have b3 : ∀ t ∈ Icc (0 : ℝ) 1, 0 ≤ Real.sin t - (t - t ^ 3 / 6) :=
-    nonneg_of_hasDerivAt_nonneg zero_le_one (by norm_num)
-      (fun t _ ↦ by
-        convert (Real.hasDerivAt_sin t).fun_sub
-          ((hasDerivAt_id t).fun_sub (hd_pow 2 6 t)) using 1; norm_num)
-      (fun t ht ↦ by linarith [b2 t ht])
-  have b4 : ∀ t ∈ Icc (0 : ℝ) 1, 0 ≤ (1 - t ^ 2 / 2 + t ^ 4 / 24) - Real.cos t :=
-    nonneg_of_hasDerivAt_nonneg zero_le_one (by norm_num)
-      (fun t _ ↦ by
-        convert (((hasDerivAt_const t (1 : ℝ)).fun_sub (hd_pow 1 2 t)).fun_add
-          (hd_pow 3 24 t)).fun_sub (Real.hasDerivAt_cos t) using 1)
-      (fun t ht ↦ by linarith [b3 t ht])
-  have b5 : ∀ t ∈ Icc (0 : ℝ) 1, 0 ≤ (t - t ^ 3 / 6 + t ^ 5 / 120) - Real.sin t :=
-    nonneg_of_hasDerivAt_nonneg zero_le_one (by norm_num)
-      (fun t _ ↦ by
-        convert (((hasDerivAt_id t).fun_sub (hd_pow 2 6 t)).fun_add
-          (hd_pow 4 120 t)).fun_sub (Real.hasDerivAt_sin t) using 1; norm_num)
-      (fun t ht ↦ by linarith [b4 t ht])
-  have b6 : ∀ t ∈ Icc (0 : ℝ) 1, 0 ≤ Real.cos t - (1 - t ^ 2 / 2 + t ^ 4 / 24 - t ^ 6 / 720) :=
-    nonneg_of_hasDerivAt_nonneg zero_le_one (by norm_num)
-      (fun t _ ↦ by
-        convert (Real.hasDerivAt_cos t).fun_sub
-          ((((hasDerivAt_const t (1 : ℝ)).fun_sub (hd_pow 1 2 t)).fun_add
-            (hd_pow 3 24 t)).fun_sub (hd_pow 5 720 t)) using 1)
-      (fun t ht ↦ by linarith [b5 t ht])
-  have b7 : ∀ t ∈ Icc (0 : ℝ) 1, 0 ≤ Real.sin t - (t - t ^ 3 / 6 + t ^ 5 / 120 - t ^ 7 / 5040) :=
-    nonneg_of_hasDerivAt_nonneg zero_le_one (by norm_num)
-      (fun t _ ↦ by
-        convert (Real.hasDerivAt_sin t).fun_sub
-          ((((hasDerivAt_id t).fun_sub (hd_pow 2 6 t)).fun_add
-            (hd_pow 4 120 t)).fun_sub (hd_pow 6 5040 t)) using 1; norm_num)
-      (fun t ht ↦ by linarith [b6 t ht])
-  have b8 : ∀ t ∈ Icc (0 : ℝ) 1,
-      0 ≤ (1 - t ^ 2 / 2 + t ^ 4 / 24 - t ^ 6 / 720 + t ^ 8 / 40320) - Real.cos t :=
-    nonneg_of_hasDerivAt_nonneg zero_le_one (by norm_num)
-      (fun t _ ↦ by
-        convert (((((hasDerivAt_const t (1 : ℝ)).fun_sub (hd_pow 1 2 t)).fun_add
-          (hd_pow 3 24 t)).fun_sub (hd_pow 5 720 t)).fun_add
-          (hd_pow 7 40320 t)).fun_sub (Real.hasDerivAt_cos t) using 1)
-      (fun t ht ↦ by linarith [b7 t ht])
-  have b9 : ∀ t ∈ Icc (0 : ℝ) 1,
-      0 ≤ (t - t ^ 3 / 6 + t ^ 5 / 120 - t ^ 7 / 5040 + t ^ 9 / 362880) - Real.sin t :=
-    nonneg_of_hasDerivAt_nonneg zero_le_one (by norm_num)
-      (fun t _ ↦ by
-        convert (((((hasDerivAt_id t).fun_sub (hd_pow 2 6 t)).fun_add
-          (hd_pow 4 120 t)).fun_sub (hd_pow 6 5040 t)).fun_add
-          (hd_pow 8 362880 t)).fun_sub (Real.hasDerivAt_sin t) using 1; norm_num)
-      (fun t ht ↦ by linarith [b8 t ht])
-  have b10 : ∀ t ∈ Icc (0 : ℝ) 1,
-      0 ≤ Real.cos t - (1 - t ^ 2 / 2 + t ^ 4 / 24 - t ^ 6 / 720 + t ^ 8 / 40320 -
-        t ^ 10 / 3628800) :=
-    nonneg_of_hasDerivAt_nonneg zero_le_one (by norm_num)
-      (fun t _ ↦ by
-        convert (Real.hasDerivAt_cos t).fun_sub
-          ((((((hasDerivAt_const t (1 : ℝ)).fun_sub (hd_pow 1 2 t)).fun_add
-            (hd_pow 3 24 t)).fun_sub (hd_pow 5 720 t)).fun_add
-            (hd_pow 7 40320 t)).fun_sub (hd_pow 9 3628800 t)) using 1)
-      (fun t ht ↦ by linarith [b9 t ht])
-  exact ⟨⟨by linarith [b6 x ⟨hx0, hx1⟩], by linarith [b8 x ⟨hx0, hx1⟩]⟩,
-    by linarith [b10 x ⟨hx0, hx1⟩],
-    ⟨by linarith [b7 x ⟨hx0, hx1⟩], by linarith [b9 x ⟨hx0, hx1⟩]⟩⟩
-
 private lemma cosSinQtr_setup {r : ℕ} (hr : r ≤ signQtrPiS) :
     let x : ℝ := (r : ℝ) / (signS : ℝ)
     let r2 := (r * r) / signS
@@ -509,7 +428,7 @@ private lemma cosQtrDeg6_bounds {r : ℕ} (hr : r ≤ signQtrPiS) :
     simp only [cosQtrDeg6]
     rw [Nat.cast_sub hno_uf2, Nat.cast_sub hno_uf1, Nat.cast_add]
     field_simp [hS.ne']
-  have htay := (cos_sin_taylor_bounds hx0 hx1).1
+  have htay := (PaperLib.NumberTheory.ExplicitPrimeAbundancy.cos_sin_taylor_bounds hx0 hx1).1
   have hrem : x ^ 8 / 40320 ≤ 360 / (signS : ℝ) := by
     have hp : x ^ 8 ≤ (7854 / 10000 : ℝ) ^ 8 := pow_le_pow_left₀ hx0 hx8 8
     have hn : (7854 / 10000 : ℝ) ^ 8 / 40320 ≤ 360 / (signS : ℝ) := by norm_num [signS_def]
@@ -556,7 +475,7 @@ private lemma cosQtrDeg8_bounds {r : ℕ} (hr : r ≤ signQtrPiS) :
     simp only [cosQtrDeg8]
     rw [Nat.cast_sub hno_uf2, Nat.cast_sub hno_uf1, Nat.cast_add, Nat.cast_add]
     field_simp [hS.ne']
-  have htay := cos_sin_taylor_bounds hx0 hx1
+  have htay := PaperLib.NumberTheory.ExplicitPrimeAbundancy.cos_sin_taylor_bounds hx0 hx1
   have hrem : x ^ 10 / 3628800 ≤ 3 / (signS : ℝ) := by
     have hp : x ^ 10 ≤ (7854 / 10000 : ℝ) ^ 10 := pow_le_pow_left₀ hx0 hx8 10
     have hn : (7854 / 10000 : ℝ) ^ 10 / 3628800 ≤ 3 / (signS : ℝ) := by norm_num [signS_def]
@@ -605,7 +524,7 @@ private lemma sinQtrDeg7_bounds {r : ℕ} (hr : r ≤ signQtrPiS) :
     simp only [sinQtrDeg7, x]
     rw [Nat.cast_sub hno_uf2, Nat.cast_sub hno_uf1, Nat.cast_add]
     field_simp [hS.ne']
-  have htay := (cos_sin_taylor_bounds hx0 hx1).2.2
+  have htay := (PaperLib.NumberTheory.ExplicitPrimeAbundancy.cos_sin_taylor_bounds hx0 hx1).2.2
   have hrem : x ^ 9 / 362880 ≤ 32 / (signS : ℝ) := by
     have hp : x ^ 9 ≤ (7854 / 10000 : ℝ) ^ 9 := pow_le_pow_left₀ hx0 hx8 9
     have hn : (7854 / 10000 : ℝ) ^ 9 / 362880 ≤ 32 / (signS : ℝ) := by norm_num [signS_def]
@@ -617,20 +536,12 @@ private lemma sinQtrDeg7_bounds {r : ℕ} (hr : r ≤ signQtrPiS) :
   constructor <;> linarith [htay.1, htay.2]
 
 /-- Lipschitz bound `|cos a - cos b| ≤ |a - b|`. -/
-theorem abs_cos_sub_cos_le (a b : ℝ) : |Real.cos a - Real.cos b| ≤ |a - b| := by
-  rw [Real.cos_sub_cos, abs_mul, abs_mul, abs_neg, abs_two]
-  have h1 : |Real.sin ((a + b) / 2)| ≤ 1 := Real.abs_sin_le_one _
-  have h2 : |Real.sin ((a - b) / 2)| ≤ |(a - b) / 2| := Real.abs_sin_le_abs
-  rw [abs_div, abs_two] at h2
-  nlinarith [abs_nonneg (a - b), abs_nonneg (Real.sin ((a - b) / 2))]
+theorem abs_cos_sub_cos_le (a b : ℝ) : |Real.cos a - Real.cos b| ≤ |a - b| :=
+  PaperLib.NumberTheory.ExplicitPrimeAbundancy.abs_cos_sub_cos_le a b
 
 /-- Lipschitz bound `|sin a - sin b| ≤ |a - b|`. -/
-theorem abs_sin_sub_sin_le (a b : ℝ) : |Real.sin a - Real.sin b| ≤ |a - b| := by
-  rw [Real.sin_sub_sin, abs_mul, abs_mul, abs_two]
-  have h1 : |Real.cos ((a + b) / 2)| ≤ 1 := Real.abs_cos_le_one _
-  have h2 : |Real.sin ((a - b) / 2)| ≤ |(a - b) / 2| := Real.abs_sin_le_abs
-  rw [abs_div, abs_two] at h2
-  nlinarith [abs_nonneg (a - b), abs_nonneg (Real.sin ((a - b) / 2))]
+theorem abs_sin_sub_sin_le (a b : ℝ) : |Real.sin a - Real.sin b| ≤ |a - b| :=
+  PaperLib.NumberTheory.ExplicitPrimeAbundancy.abs_sin_sub_sin_le a b
 
 private lemma ang_quadrant_reduction {angL : ℕ} (hang : angL ≤ 10 ^ 6 * signSL) :
     let q2 := angL / signTwoPiL
@@ -1091,5 +1002,7 @@ theorem treeLookup_masterTree {k : ℕ} (hk1 : 1 ≤ k) (hk2 : k ≤ 128) :
     treeLookup k masterTree =
       (k, k * k, logRatNat k 1, isqrtBits 27 (signS * signS / k)) :=
   treeLookup_spec masterTree 1 128 k masterTree_valid hk1 hk2
+
+end
 
 end ExplicitPrimeAbundancy

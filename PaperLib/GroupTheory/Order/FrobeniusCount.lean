@@ -18,9 +18,10 @@ cyclicity characterizations on finite groups.
 
 - **Power-solution loci and exact-order slices (`Monoid`, `MulEquiv`)**:
   - `Monoid.powSolSet`, `Monoid.powSolSet_def`, `Monoid.mem_powSolSet_iff`,
-    `Monoid.powSolSet_zero`, `Monoid.powSolSet_one`.
+    `Monoid.powSolSet_zero`, `Monoid.powSolSet_one`, `Monoid.natCard_powSolSet_zero`,
+    `Monoid.natCard_powSolSet_one`, `Monoid.natCard_powSolSet_pos`.
   - `Monoid.orderSlice`, `Monoid.orderSlice_def`, `Monoid.mem_orderSlice_iff`,
-    `Monoid.orderSlice_one`.
+    `Monoid.orderSlice_one`, `Monoid.natCard_orderSlice_one`.
   - `MulEquiv.image_powSolSet`, `MulEquiv.image_orderSlice`, `MulEquiv.powSolSetEquiv`,
     `MulEquiv.orderSliceEquiv`, `MulEquiv.natCard_powSolSet_eq`, `MulEquiv.natCard_orderSlice_eq`.
   - `Monoid.powSolSet_prod`, `Monoid.natCard_powSolSet_prod`.
@@ -30,18 +31,27 @@ cyclicity characterizations on finite groups.
   - `Group.bijOn_mk_powSolSet_of_le_center_of_coprime`,
     `Group.powSolSetQuotientEquivOfLeCenterOfCoprime`,
     `Group.natCard_powSolSet_quotient_of_le_center_of_coprime`.
-  - `Group.totient_dvd_natCard_orderSlice`, `Group.totient_dvd_natCard_orderSlice_of_finite`.
+  - `Group.natCard_orderSlice_zero_of_finite`,
+    `Group.totient_dvd_natCard_orderSlice`, `Group.totient_dvd_natCard_orderSlice_of_finite`.
 - **Frobenius's 1895 solution-count theorem (`Group`)**:
   - `Group.dvd_natCard_powSolSet`, `Group.gcd_natCard_dvd_natCard_powSolSet`.
 - **Extremal Frobenius inequality, cyclicity criterion, and witnesses (`Group`)**:
   - `Group.le_natCard_powSolSet`, `Group.isCyclic_iff_forall_dvd_natCard_powSolSet`,
+    `Group.isCyclic_iff_forall_dvd_natCard_powSolSet_le`,
+    `Group.isCyclic_iff_forall_dvd_natCard_orderSlice_eq_totient`,
+    `Group.isCyclic_iff_forall_dvd_natCard_orderSlice_le_totient`,
     `Group.exists_dvd_two_mul_le_natCard_powSolSet_of_not_isCyclic`,
     `Group.natCard_subgroup_eq_prime_modEq_one`.
   - `Group.natCard_powSolSet_perm_fin_three`, `Group.natCard_powSolSet_multiplicative_zmod_six`,
     `Group.natCard_subgroup_eq_two_perm_fin_three_modEq`.
+
+## References
+
+* Marius Tărnăuceanu, *A new Menon-type identity derived from group actions*, arXiv:2105.12241
+  (2021) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped Pointwise
 
@@ -50,7 +60,7 @@ open scoped Pointwise
 namespace Monoid
 
 /-- The $n$-th power-solution locus $S_n(M) = \{x \in M \mid x^n = 1\}$ of a monoid $M$. -/
-def powSolSet (n : ℕ) (M : Type*) [Monoid M] : Set M := {x : M | x ^ n = 1}
+@[expose] def powSolSet (n : ℕ) (M : Type*) [Monoid M] : Set M := {x : M | x ^ n = 1}
 
 /-- Definitional expansion of `Monoid.powSolSet`. -/
 theorem powSolSet_def (n : ℕ) (M : Type*) [Monoid M] : powSolSet n M = {x : M | x ^ n = 1} := rfl
@@ -62,7 +72,7 @@ theorem mem_powSolSet_iff {M : Type*} [Monoid M] {n : ℕ} {x : M} :
 
 /-- The exact-order-$d$ slice $\Omega_d(M) = \{x \in M \mid \mathrm{ord}(x) = d\}$ of a
 monoid $M$. -/
-def orderSlice (d : ℕ) (M : Type*) [Monoid M] : Set M := {x : M | orderOf x = d}
+@[expose] def orderSlice (d : ℕ) (M : Type*) [Monoid M] : Set M := {x : M | orderOf x = d}
 
 /-- Definitional expansion of `Monoid.orderSlice`. -/
 theorem orderSlice_def (d : ℕ) (M : Type*) [Monoid M] : orderSlice d M = {x : M | orderOf x = d} :=
@@ -84,6 +94,27 @@ theorem powSolSet_one (M : Type*) [Monoid M] : powSolSet 1 M = {1} := by ext; si
 /-- The exact-order-$1$ slice of any monoid $M$ is $\{1\}$. -/
 @[simp]
 theorem orderSlice_one (M : Type*) [Monoid M] : orderSlice 1 M = {1} := by ext; simp
+
+/-- In any monoid $M$, $|S_0(M)| = |M|$. -/
+theorem natCard_powSolSet_zero (M : Type*) [Monoid M] :
+    Nat.card (powSolSet 0 M) = Nat.card M := by
+  rw [powSolSet_zero, Nat.card_coe_set_eq, Set.ncard_univ]
+
+/-- In any monoid $M$, $|S_1(M)| = 1$. -/
+theorem natCard_powSolSet_one (M : Type*) [Monoid M] :
+    Nat.card (powSolSet 1 M) = 1 := by
+  rw [powSolSet_one, Nat.card_coe_set_eq, Set.ncard_singleton]
+
+/-- In any monoid $M$, $|\Omega_1(M)| = 1$. -/
+theorem natCard_orderSlice_one (M : Type*) [Monoid M] :
+    Nat.card (orderSlice 1 M) = 1 := by
+  rw [orderSlice_one, Nat.card_coe_set_eq, Set.ncard_singleton]
+
+/-- In any finite monoid $M$, $|S_n(M)| > 0$ for all $n \in \mathbb{N}$ since $1 \in S_n(M)$. -/
+theorem natCard_powSolSet_pos {M : Type*} [Monoid M] [Finite M] (n : ℕ) :
+    0 < Nat.card (powSolSet n M) := by
+  have : Nonempty (powSolSet n M) := ⟨⟨1, by simp⟩⟩
+  exact Nat.card_pos
 
 /-- On a direct product of monoids, $S_n(M_1 \times M_2) = S_n(M_1) \times S_n(M_2)$. -/
 theorem powSolSet_prod (n : ℕ) (M₁ M₂ : Type*) [Monoid M₁] [Monoid M₂] :
@@ -158,24 +189,24 @@ theorem image_orderSlice {M₁ M₂ : Type*} [Monoid M₁] [Monoid M₂] (e : M�
 
 /-- Explicit equivalence between $n$-th power-solution loci induced by a multiplicative
 isomorphism $e : M_1 \simeq_* M_2$. -/
-def powSolSetEquiv {M₁ M₂ : Type*} [Monoid M₁] [Monoid M₂] (e : M₁ ≃* M₂) (n : ℕ) :
+@[expose] def powSolSetEquiv {M₁ M₂ : Type*} [Monoid M₁] [Monoid M₂] (e : M₁ ≃* M₂) (n : ℕ) :
     Monoid.powSolSet n M₁ ≃ Monoid.powSolSet n M₂ where
-  toFun x := ⟨e x.1, by rw [Monoid.mem_powSolSet_iff, ← map_pow, x.2, map_one]⟩
-  invFun y := ⟨e.symm y.1, by rw [Monoid.mem_powSolSet_iff, ← map_pow, y.2, map_one]⟩
-  left_inv x := Subtype.ext (e.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (e.apply_symm_apply y.1)
+  toFun x := ⟨e x.val, by rw [Monoid.mem_powSolSet_iff, ← map_pow, x.property, map_one]⟩
+  invFun y := ⟨e.symm y.val, by rw [Monoid.mem_powSolSet_iff, ← map_pow, y.property, map_one]⟩
+  left_inv x := Subtype.ext (e.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (e.apply_symm_apply y.val)
 
 /-- Forward evaluation of `MulEquiv.powSolSetEquiv` applies the underlying isomorphism $e$. -/
 @[simp, grind =]
 theorem powSolSetEquiv_apply {M₁ M₂ : Type*} [Monoid M₁] [Monoid M₂]
     (e : M₁ ≃* M₂) (n : ℕ) (x : Monoid.powSolSet n M₁) :
-    (e.powSolSetEquiv n x : M₂) = e x.1 := rfl
+    (e.powSolSetEquiv n x : M₂) = e x.val := rfl
 
 /-- Inverse evaluation of `MulEquiv.powSolSetEquiv` applies $e^{-1}$. -/
 @[simp, grind =]
 theorem powSolSetEquiv_symm_apply {M₁ M₂ : Type*} [Monoid M₁] [Monoid M₂]
     (e : M₁ ≃* M₂) (n : ℕ) (y : Monoid.powSolSet n M₂) :
-    ((e.powSolSetEquiv n).symm y : M₁) = e.symm y.1 := rfl
+    ((e.powSolSetEquiv n).symm y : M₁) = e.symm y.val := rfl
 
 /-- The identity monoid isomorphism induces `Equiv.refl` on `Monoid.powSolSet`. -/
 @[simp]
@@ -190,24 +221,24 @@ theorem powSolSetEquiv_trans {M₁ M₂ M₃ : Type*} [Monoid M₁] [Monoid M₂
 
 /-- Explicit equivalence between exact-order-$d$ slices induced by a multiplicative
 isomorphism $e : M_1 \simeq_* M_2$. -/
-def orderSliceEquiv {M₁ M₂ : Type*} [Monoid M₁] [Monoid M₂] (e : M₁ ≃* M₂) (d : ℕ) :
+@[expose] def orderSliceEquiv {M₁ M₂ : Type*} [Monoid M₁] [Monoid M₂] (e : M₁ ≃* M₂) (d : ℕ) :
     Monoid.orderSlice d M₁ ≃ Monoid.orderSlice d M₂ where
-  toFun x := ⟨e x.1, by rw [Monoid.mem_orderSlice_iff, e.orderOf_eq, x.2]⟩
-  invFun y := ⟨e.symm y.1, by rw [Monoid.mem_orderSlice_iff, e.symm.orderOf_eq, y.2]⟩
-  left_inv x := Subtype.ext (e.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (e.apply_symm_apply y.1)
+  toFun x := ⟨e x.val, by rw [Monoid.mem_orderSlice_iff, e.orderOf_eq, x.property]⟩
+  invFun y := ⟨e.symm y.val, by rw [Monoid.mem_orderSlice_iff, e.symm.orderOf_eq, y.property]⟩
+  left_inv x := Subtype.ext (e.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (e.apply_symm_apply y.val)
 
 /-- Forward evaluation of `MulEquiv.orderSliceEquiv` applies the underlying isomorphism $e$. -/
 @[simp, grind =]
 theorem orderSliceEquiv_apply {M₁ M₂ : Type*} [Monoid M₁] [Monoid M₂]
     (e : M₁ ≃* M₂) (d : ℕ) (x : Monoid.orderSlice d M₁) :
-    (e.orderSliceEquiv d x : M₂) = e x.1 := rfl
+    (e.orderSliceEquiv d x : M₂) = e x.val := rfl
 
 /-- Inverse evaluation of `MulEquiv.orderSliceEquiv` applies $e^{-1}$. -/
 @[simp, grind =]
 theorem orderSliceEquiv_symm_apply {M₁ M₂ : Type*} [Monoid M₁] [Monoid M₂]
     (e : M₁ ≃* M₂) (d : ℕ) (y : Monoid.orderSlice d M₂) :
-    ((e.orderSliceEquiv d).symm y : M₁) = e.symm y.1 := rfl
+    ((e.orderSliceEquiv d).symm y : M₁) = e.symm y.val := rfl
 
 /-- The identity monoid isomorphism induces `Equiv.refl` on `Monoid.orderSlice`. -/
 @[simp]
@@ -290,7 +321,7 @@ theorem bijOn_mk_powSolSet_of_le_center_of_coprime
 
 /-- Bundled equivalence $S_m(G) \simeq S_m(G / P)$ induced by the quotient projection modulo a
 central subgroup $P \le Z(G)$ with $\gcd(|P|, m) = 1$. -/
-noncomputable def powSolSetQuotientEquivOfLeCenterOfCoprime
+@[expose] noncomputable def powSolSetQuotientEquivOfLeCenterOfCoprime
     (P : Subgroup G) [P.Normal] (hP : P ≤ Subgroup.center G)
     {m : ℕ} (hcop : Nat.Coprime (Nat.card P) m) :
     Monoid.powSolSet m G ≃ Monoid.powSolSet m (G ⧸ P) :=
@@ -302,7 +333,8 @@ homomorphism `QuotientGroup.mk' P`. -/
 theorem powSolSetQuotientEquivOfLeCenterOfCoprime_apply
     (P : Subgroup G) [P.Normal] (hP : P ≤ Subgroup.center G)
     {m : ℕ} (hcop : Nat.Coprime (Nat.card P) m) (s : Monoid.powSolSet m G) :
-    (powSolSetQuotientEquivOfLeCenterOfCoprime P hP hcop s : G ⧸ P) = QuotientGroup.mk' P s.1 := rfl
+    (powSolSetQuotientEquivOfLeCenterOfCoprime P hP hcop s : G ⧸ P) = QuotientGroup.mk' P s.val :=
+      rfl
 
 /-- For any central normal subgroup $P \le Z(G)$ of a group $G$ and any $m \in \mathbb{N}$ coprime
 to $|P|$, $|S_m(G)| = |S_m(G / P)|$. -/
@@ -337,6 +369,14 @@ private lemma eq_zpowers_iff_of_orderOf_eq {H : Subgroup G} [Finite H]
   refine Subgroup.eq_of_le_of_card_ge (Subgroup.zpowers_le.mpr hxH) ?_
   rw [Nat.card_zpowers, hx, hd]
 
+/-- In a finite group $G$, $|\Omega_0(G)| = 0$ since every element has finite positive order. -/
+theorem natCard_orderSlice_zero_of_finite [Finite G] :
+    Nat.card (Monoid.orderSlice 0 G) = 0 := by
+  have hemp : Monoid.orderSlice 0 G = ∅ := by
+    ext x; simp only [Monoid.mem_orderSlice_iff, Set.mem_empty_iff_false, iff_false]
+    exact (orderOf_pos x).ne'
+  rw [hemp, Nat.card_coe_set_eq, Set.ncard_empty]
+
 /-- For every group $G$ and every $d \ge 1$ whose exact-order slice $\Omega_d(G)$ is finite,
 Euler's totient $\varphi(d)$ divides $|\Omega_d(G)|$. -/
 theorem totient_dvd_natCard_orderSlice {d : ℕ} (hd : 0 < d)
@@ -367,14 +407,15 @@ theorem totient_dvd_natCard_orderSlice {d : ℕ} (hd : 0 < d)
     rw [← Fintype.card_coe, ← Nat.card_eq_fintype_card]
     refine Nat.card_congr
       { toFun := fun y ↦
-          have hy_ord : orderOf y.1 = d := hfin.mem_toFinset.mp (Finset.mem_filter.mp y.2).1
-          ⟨⟨y.1, ((eq_zpowers_iff_of_orderOf_eq hcardH).mp
-            ⟨(Finset.mem_filter.mp y.2).2, hy_ord⟩).1⟩,
+          have hy_ord : orderOf y.val = d :=
+            hfin.mem_toFinset.mp (Finset.mem_filter.mp y.property).1
+          ⟨⟨y.val, ((eq_zpowers_iff_of_orderOf_eq hcardH).mp
+            ⟨(Finset.mem_filter.mp y.property).2, hy_ord⟩).1⟩,
             by rw [Monoid.mem_orderSlice_iff, ← Subgroup.orderOf_coe]; exact hy_ord⟩
         invFun := fun z ↦
-          have hz_ord : orderOf z.1.1 = d := by rw [Subgroup.orderOf_coe]; exact z.2
-          ⟨z.1.1, Finset.mem_filter.mpr ⟨hfin.mem_toFinset.mpr hz_ord,
-            ((eq_zpowers_iff_of_orderOf_eq hcardH).mpr ⟨z.1.2, hz_ord⟩).1⟩⟩
+          have hz_ord : orderOf z.val.val = d := by rw [Subgroup.orderOf_coe]; exact z.property
+          ⟨z.val.val, Finset.mem_filter.mpr ⟨hfin.mem_toFinset.mpr hz_ord,
+            ((eq_zpowers_iff_of_orderOf_eq hcardH).mpr ⟨z.val.property, hz_ord⟩).1⟩⟩
         left_inv := fun _ ↦ by ext; rfl
         right_inv := fun _ ↦ by ext; rfl }
   rw [hfib, card_orderSlice_cyclic (Subgroup.zpowers x₀) hcardH.symm.dvd]
@@ -384,10 +425,7 @@ for all $d \in \mathbb{N}$. -/
 theorem totient_dvd_natCard_orderSlice_of_finite [Finite G] (d : ℕ) :
     d.totient ∣ Nat.card (Monoid.orderSlice d G) := by
   rcases Nat.eq_zero_or_pos d with rfl | hd
-  · have hemp : Monoid.orderSlice 0 G = ∅ := by
-      ext x; simp only [Monoid.mem_orderSlice_iff, Set.mem_empty_iff_false, iff_false]
-      exact (orderOf_pos x).ne'
-    rw [Nat.totient_zero, hemp, Nat.card_coe_set_eq, Set.ncard_empty]
+  · rw [Nat.totient_zero, natCard_orderSlice_zero_of_finite]
   · exact totient_dvd_natCard_orderSlice hd (Set.toFinite _)
 
 end TotientDivisibility
@@ -421,7 +459,7 @@ private lemma orderOf_pPart_eq_pow_succ_and_pFreePart_pow_eq_one
   have hu_dvd : orderOf (TauCeti.pPart p x) ∣ p ^ (n.factorization p + 1) := by
     rw [TauCeti.orderOf_pPart]
     have hproj := Nat.ordProj_dvd_ordProj_of_dvd hpn0 hdvd_pn p
-    rwa [Nat.factorization_mul hp.ne_zero hn, Finsupp.add_apply, hp.factorization_self,
+    rwa [Nat.factorization_mul hp.ne_zero hn, add_apply, hp.factorization_self,
       add_comm 1] at hproj
   have hu_ndvd : ¬ orderOf (TauCeti.pPart p x) ∣ p ^ n.factorization p := fun hle ↦ by
     apply hndvd_n
@@ -443,36 +481,37 @@ private lemma mul_mem_diff_powSolSet_of_orderOf_eq_pow_succ
     {G : Type u} [Group G] {p n : ℕ} (hp : p.Prime) (hn : n ≠ 0)
     (u : Monoid.orderSlice (p ^ (n.factorization p + 1)) G)
     (s : Monoid.powSolSet (ordCompl[p] n) (Subgroup.centralizer {(u : G)})) :
-    ((s.1 : G) * (u : G) ∈ Monoid.powSolSet (p * n) G \ Monoid.powSolSet n G) ∧
-      TauCeti.pPart p ((s.1 : G) * (u : G)) = (u : G) ∧
-      TauCeti.pFreePart p ((s.1 : G) * (u : G)) = (s.1 : G) := by
+    ((s.val : G) * (u : G) ∈ Monoid.powSolSet (p * n) G \ Monoid.powSolSet n G) ∧
+      TauCeti.pPart p ((s.val : G) * (u : G)) = (u : G) ∧
+      TauCeti.pFreePart p ((s.val : G) * (u : G)) = (s.val : G) := by
   let a := n.factorization p
   let m := ordCompl[p] n
-  have hcomm : Commute (s.1 : G) (u : G) := (Subgroup.mem_centralizer_iff.mp s.1.2 u.1 rfl).symm
-  have hs_pow : (s.1 : G) ^ m = 1 := by
-    simpa only [Subgroup.coe_pow, OneMemClass.coe_one] using congrArg Subtype.val s.2
-  have hs_dvd : orderOf (s.1 : G) ∣ m := orderOf_dvd_of_pow_eq_one hs_pow
-  have hs_not_p : ¬ p ∣ orderOf (s.1 : G) :=
+  have hcomm : Commute (s.val : G) (u : G) :=
+    (Subgroup.mem_centralizer_iff.mp s.val.property u.val rfl).symm
+  have hs_pow : (s.val : G) ^ m = 1 := by
+    simpa only [Subgroup.coe_pow, OneMemClass.coe_one] using congrArg Subtype.val s.property
+  have hs_dvd : orderOf (s.val : G) ∣ m := orderOf_dvd_of_pow_eq_one hs_pow
+  have hs_not_p : ¬ p ∣ orderOf (s.val : G) :=
     fun hp_dvd ↦ Nat.not_dvd_ordCompl hp hn (hp_dvd.trans hs_dvd)
-  have hu_ord : orderOf (u : G) = p ^ (a + 1) := u.2
-  have heq_s : (s.1 : G) = TauCeti.pFreePart p ((s.1 : G) * (u : G)) :=
+  have hu_ord : orderOf (u : G) = p ^ (a + 1) := u.property
+  have heq_s : (s.val : G) = TauCeti.pFreePart p ((s.val : G) * (u : G)) :=
     TauCeti.eq_pFreePart hp hcomm rfl hs_not_p hu_ord
-  have heq_u : (u : G) = TauCeti.pPart p ((s.1 : G) * (u : G)) :=
+  have heq_u : (u : G) = TauCeti.pPart p ((s.val : G) * (u : G)) :=
     TauCeti.eq_pPart hp hcomm rfl hs_not_p hu_ord
-  have hcop : Nat.Coprime (orderOf (s.1 : G)) (orderOf (u : G)) := by
+  have hcop : Nat.Coprime (orderOf (s.val : G)) (orderOf (u : G)) := by
     rw [hu_ord]; exact ((Nat.Prime.coprime_iff_not_dvd hp).mpr hs_not_p).symm.pow_right _
-  have hord_mul : orderOf ((s.1 : G) * (u : G)) = orderOf (s.1 : G) * p ^ (a + 1) := by
+  have hord_mul : orderOf ((s.val : G) * (u : G)) = orderOf (s.val : G) * p ^ (a + 1) := by
     rw [hcomm.orderOf_mul_eq_mul_orderOf_of_coprime hcop, hu_ord]
   have hnm : p ^ a * m = n := Nat.ordProj_mul_ordCompl_eq_self n p
   have hpnm : m * p ^ (a + 1) = p * n := by rw [mul_comm, pow_succ', mul_assoc, hnm]
-  have hmem_pn : (s.1 : G) * (u : G) ∈ Monoid.powSolSet (p * n) G := by
+  have hmem_pn : (s.val : G) * (u : G) ∈ Monoid.powSolSet (p * n) G := by
     rw [Monoid.mem_powSolSet_iff, ← orderOf_dvd_iff_pow_eq_one, hord_mul, ← hpnm]
     exact mul_dvd_mul_right hs_dvd _
-  have hnot_n : (s.1 : G) * (u : G) ∉ Monoid.powSolSet n G := by
+  have hnot_n : (s.val : G) * (u : G) ∉ Monoid.powSolSet n G := by
     rw [Monoid.mem_powSolSet_iff, ← orderOf_dvd_iff_pow_eq_one, hord_mul]
     intro hdvd
     have hp_dvd : p ^ (a + 1) ∣ p ^ a * m :=
-      hnm.symm ▸ (dvd_mul_left _ (orderOf (s.1 : G))).trans hdvd
+      hnm.symm ▸ (dvd_mul_left _ (orderOf (s.val : G))).trans hdvd
     have hcop_pow : Nat.Coprime (p ^ (a + 1)) m := (Nat.coprime_ordCompl hp hn).pow_left _
     have hle := Nat.le_of_dvd (pow_pos hp.pos _) (hcop_pow.dvd_of_dvd_mul_right hp_dvd)
     exact Nat.not_succ_le_self a ((Nat.pow_le_pow_iff_right hp.one_lt).mp hle)
@@ -482,7 +521,7 @@ private lemma sigma_heq_mk {G : Type u} [Group G] {d m : ℕ}
     {u₁ u₂ : Monoid.orderSlice d G}
     {s₁ : Monoid.powSolSet m (Subgroup.centralizer {(u₁ : G)})}
     {s₂ : Monoid.powSolSet m (Subgroup.centralizer {(u₂ : G)})}
-    (hu : (u₁ : G) = (u₂ : G)) (hs : (s₁.1 : G) = (s₂.1 : G)) :
+    (hu : (u₁ : G) = (u₂ : G)) (hs : (s₁.val : G) = (s₂.val : G)) :
     (⟨u₁, s₁⟩ : Σ u : Monoid.orderSlice d G,
       Monoid.powSolSet m (Subgroup.centralizer {(u : G)})) = ⟨u₂, s₂⟩ := by
   have hu' : u₁ = u₂ := Subtype.ext hu
@@ -499,19 +538,19 @@ private noncomputable def diffPowSolSetEquivSigma {G : Type u} [Group G] {p n : 
       Σ u : Monoid.orderSlice (p ^ (n.factorization p + 1)) G,
         Monoid.powSolSet (ordCompl[p] n) (Subgroup.centralizer {(u : G)}) where
   toFun x :=
-    let h := orderOf_pPart_eq_pow_succ_and_pFreePart_pow_eq_one hp hn x.2.1 x.2.2
-    ⟨⟨TauCeti.pPart p x.1, h.1⟩,
-      ⟨⟨TauCeti.pFreePart p x.1, h.2.1⟩, Monoid.mem_powSolSet_iff.mpr (Subtype.ext h.2.2)⟩⟩
-  invFun us := ⟨(us.2.1 : G) * (us.1 : G),
+    let h := orderOf_pPart_eq_pow_succ_and_pFreePart_pow_eq_one hp hn x.property.1 x.property.2
+    ⟨⟨TauCeti.pPart p x.val, h.1⟩,
+      ⟨⟨TauCeti.pFreePart p x.val, h.2.1⟩, Monoid.mem_powSolSet_iff.mpr (Subtype.ext h.2.2)⟩⟩
+  invFun us := ⟨(us.2.val : G) * (us.1 : G),
     (mul_mem_diff_powSolSet_of_orderOf_eq_pow_succ hp hn us.1 us.2).1⟩
-  left_inv x := Subtype.ext (TauCeti.pFreePart_mul_pPart p x.1)
+  left_inv x := Subtype.ext (TauCeti.pFreePart_mul_pPart p x.val)
   right_inv us := by
     obtain ⟨_, hu, hs⟩ := mul_mem_diff_powSolSet_of_orderOf_eq_pow_succ hp hn us.1 us.2
     exact sigma_heq_mk hu hs
 
 private lemma natCard_sigma_eq_sum_finset {α : Type*} (s : Finset α) (β : α → Type*)
     [∀ a, Finite (β a)] :
-    Nat.card (Σ a : {x // x ∈ s}, β a.1) = ∑ a ∈ s, Nat.card (β a) := by
+    Nat.card (Σ a : {x // x ∈ s}, β a.val) = ∑ a ∈ s, Nat.card (β a) := by
   classical
   let _ : ∀ a, Fintype (β a) := fun a ↦ Fintype.ofFinite (β a)
   rw [Nat.card_eq_fintype_card, Fintype.card_sigma]
@@ -542,8 +581,9 @@ private lemma natCard_diff_powSolSet_eq_sum_cyclicSubgroups {G : Type u} [Group 
     rw [Nat.card_congr (diffPowSolSetEquivSigma hp hn),
       ← natCard_sigma_eq_sum_finset Ω (fun u ↦ Monoid.powSolSet m (Subgroup.centralizer {u}))]
     refine Nat.card_congr
-      { toFun := fun us ↦ ⟨⟨us.1.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, us.1.2⟩⟩, us.2⟩
-        invFun := fun us ↦ ⟨⟨us.1.1, (Finset.mem_filter.mp us.1.2).2⟩, us.2⟩
+      { toFun := fun us ↦ ⟨⟨us.1.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, us.1.property⟩⟩,
+        us.2⟩
+        invFun := fun us ↦ ⟨⟨us.1.val, (Finset.mem_filter.mp us.1.property).2⟩, us.2⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
   rw [hsum1]
@@ -567,16 +607,17 @@ private lemma natCard_diff_powSolSet_eq_sum_cyclicSubgroups {G : Type u} [Group 
     rw [← Fintype.card_coe, ← Nat.card_eq_fintype_card]
     refine Nat.card_congr
       { toFun := fun u ↦
-          have hu_ord : orderOf u.1 = p ^ (a + 1) :=
-            (Finset.mem_filter.mp (Finset.mem_filter.mp u.2).1).2
-          ⟨⟨u.1, ((eq_zpowers_iff_of_orderOf_eq hP_card).mp
-            ⟨(Finset.mem_filter.mp u.2).2, hu_ord⟩).1⟩,
+          have hu_ord : orderOf u.val = p ^ (a + 1) :=
+            (Finset.mem_filter.mp (Finset.mem_filter.mp u.property).1).2
+          ⟨⟨u.val, ((eq_zpowers_iff_of_orderOf_eq hP_card).mp
+            ⟨(Finset.mem_filter.mp u.property).2, hu_ord⟩).1⟩,
             by rw [Monoid.mem_orderSlice_iff, ← Subgroup.orderOf_coe]; exact hu_ord⟩
         invFun := fun z ↦
-          have hz_ord : orderOf z.1.1 = p ^ (a + 1) := by rw [Subgroup.orderOf_coe]; exact z.2
-          ⟨z.1.1, Finset.mem_filter.mpr
+          have hz_ord : orderOf z.val.val = p ^ (a + 1) := by
+            rw [Subgroup.orderOf_coe]; exact z.property
+          ⟨z.val.val, Finset.mem_filter.mpr
             ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hz_ord⟩,
-              ((eq_zpowers_iff_of_orderOf_eq hP_card).mpr ⟨z.1.2, hz_ord⟩).1⟩⟩
+              ((eq_zpowers_iff_of_orderOf_eq hP_card).mpr ⟨z.val.property, hz_ord⟩).1⟩⟩
         left_inv := fun _ ↦ by ext; rfl
         right_inv := fun _ ↦ by ext; rfl }
   rw [hfib_card, @card_orderSlice_cyclic P _ hP_cyc _ _ hP_card.symm.dvd,
@@ -848,6 +889,43 @@ theorem isCyclic_iff_forall_dvd_natCard_powSolSet :
     rw [← hcard_eq k, powSolSet_eq_powSolSet_gcd_natCard k,
       h _ (Nat.gcd_dvd_right k (Nat.card G))]
     exact Nat.gcd_le_left (Nat.card G) hk
+
+/-- **Frobenius upper-bound cyclicity criterion**: a finite group $G$ is cyclic if and only if
+$|S_n(G)| \le n$ for every divisor $n \mid |G|$. -/
+theorem isCyclic_iff_forall_dvd_natCard_powSolSet_le :
+    IsCyclic G ↔ ∀ n : ℕ, n ∣ Nat.card G → Nat.card (Monoid.powSolSet n G) ≤ n := by
+  refine ⟨fun hcyc n hn ↦ le_of_eq (isCyclic_iff_forall_dvd_natCard_powSolSet.mp hcyc n hn),
+    fun h ↦ isCyclic_iff_forall_dvd_natCard_powSolSet.mpr fun n hn ↦
+      le_antisymm (h n hn) (le_natCard_powSolSet hn)⟩
+
+/-- **Euler-totient characterization of finite cyclic groups (equality form)**: a finite group $G$
+is cyclic if and only if $|\Omega_d(G)| = \varphi(d)$ for every divisor $d \mid |G|$. -/
+theorem isCyclic_iff_forall_dvd_natCard_orderSlice_eq_totient :
+    IsCyclic G ↔ ∀ d : ℕ, d ∣ Nat.card G → Nat.card (Monoid.orderSlice d G) = d.totient := by
+  refine ⟨fun hcyc d hd ↦ card_orderSlice_cyclic G hd, fun h ↦ ?_⟩
+  refine isCyclic_iff_forall_dvd_natCard_powSolSet.mpr fun n hn ↦ ?_
+  have hn0 : n ≠ 0 := ne_zero_of_dvd_ne_zero Nat.card_pos.ne' hn
+  rw [Monoid.natCard_powSolSet_eq_sum_divisors hn0]
+  calc
+    ∑ d ∈ n.divisors, Nat.card (Monoid.orderSlice d G)
+        = ∑ d ∈ n.divisors, d.totient :=
+      Finset.sum_congr rfl fun d hd ↦ h d ((Nat.dvd_of_mem_divisors hd).trans hn)
+    _ = n := Nat.sum_totient n
+
+/-- **Euler-totient characterization of finite cyclic groups (inequality form)**: a finite group $G$
+is cyclic if and only if $|\Omega_d(G)| \le \varphi(d)$ for every divisor $d \mid |G|$. -/
+theorem isCyclic_iff_forall_dvd_natCard_orderSlice_le_totient :
+    IsCyclic G ↔ ∀ d : ℕ, d ∣ Nat.card G → Nat.card (Monoid.orderSlice d G) ≤ d.totient := by
+  refine ⟨fun hcyc d hd ↦
+      le_of_eq (isCyclic_iff_forall_dvd_natCard_orderSlice_eq_totient.mp hcyc d hd),
+    fun hle ↦ isCyclic_iff_forall_dvd_natCard_powSolSet_le.mpr fun n hn ↦ ?_⟩
+  have hn0 : n ≠ 0 := ne_zero_of_dvd_ne_zero Nat.card_pos.ne' hn
+  rw [Monoid.natCard_powSolSet_eq_sum_divisors hn0]
+  calc
+    ∑ d ∈ n.divisors, Nat.card (Monoid.orderSlice d G)
+        ≤ ∑ d ∈ n.divisors, d.totient :=
+      Finset.sum_le_sum fun d hd ↦ hle d ((Nat.dvd_of_mem_divisors hd).trans hn)
+    _ = n := Nat.sum_totient n
 
 /-- In any non-cyclic finite group $G$, there exists a divisor $n \mid |G|$ such that
 $2 n \le |S_n(G)|$. -/

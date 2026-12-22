@@ -44,6 +44,11 @@ binary outcomes on arbitrary probability spaces (`Ω : Type*`):
 
 Declarations live in `namespace ProbabilityTheory` to remain consistent with
 `PaperLib.Statistics.Causal.PotentialOutcome` and Mathlib's conditional probability API.
+
+## References
+
+* Numair Sani, Atalanti A. Mastakouri, *Tightening Bounds on Probabilities of Causation By
+  Merging Datasets*, arXiv:2310.08406 (2023) (source licensed under CC BY 4.0).
 -/
 
 open MeasureTheory Set

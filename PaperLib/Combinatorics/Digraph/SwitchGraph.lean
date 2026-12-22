@@ -79,6 +79,8 @@ termination at a dead end and non-termination.
 * B. Gärtner, T. D. Hansen, P. Hubáček, K. Král, H. Mosaad, and V. Slívová, *ARRIVAL: Next Stop in
   CLS*, in 45th International Colloquium on Automata, Languages, and Programming (ICALP 2018),
   LIPIcs 107, 60:1–60:13, doi:10.4230/LIPIcs.ICALP.2018.60.
+* Thomas Webster, *The Recursive Arrival Problem*, arXiv:2310.01004 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

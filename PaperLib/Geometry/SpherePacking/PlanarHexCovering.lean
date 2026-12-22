@@ -513,9 +513,9 @@ theorem injOn_planarHexQuotMk_planarHexFundamentalDomain :
   rcases mem_planarHexLattice_iff.mp (planarHexQuotMk_eq_iff.mp hxy) with ⟨z, hz⟩
   have hrepr : ∀ i : Fin 2, planarHexBasis.repr x i - planarHexBasis.repr y i = (z i : ℝ) := by
     intro i
-    rw [← Finsupp.sub_apply, ← map_sub, ← hz, ← sum_zsmul_planarHexBasis z, map_sum]
+    rw [← sub_apply, ← map_sub, ← hz, ← sum_zsmul_planarHexBasis z, map_sum]
     simp only [Fin.sum_univ_two, ← Int.cast_smul_eq_zsmul ℝ, map_smul, Module.Basis.repr_self,
-      Finsupp.coe_add, Finsupp.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+      FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
     fin_cases i <;> simp
   have hz0 : z = 0 := by
     ext i

@@ -63,6 +63,11 @@ with global and local-in-time causal uniqueness.
   `LienardWiechert.eq_lienardWiechertDist_of_waveOpDist_eq`,
   `LienardWiechert.existsUnique_waveOpDist_eq_movingPointSourceImpulse`,
   `LienardWiechert.isVanishingOn_sub_lienardWiechertDist_of_waveOpDist`.
+
+## References
+
+* Hanin Al Jebawy, Abdellatif El Badia, Faouzi Triki, *Inverse moving point source problem for
+  the wave equation*, arXiv:2203.07164 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -940,8 +945,9 @@ private lemma integral_mul_lienardWiechertFun (hc : 0 < c) (hb : LipschitzWith K
       lam * ∫ r in Set.Ici (0 : ℝ), ∫ u in Set.Ioi (0 : ℝ),
         u * sphericalMean (fun y ↦ ψ (toLp 2 (y, r + u / c))) u (b r) := by
   obtain ⟨R, _, hψ_zero⟩ := exists_spacetime_support_bound ψ 0
-  let Cψ : ℝ := ‖(ψ : Spacetime 3 →ᵇ ℝ)‖
-  have hψ_bound : ∀ z : Spacetime 3, ‖ψ z‖ ≤ Cψ := (ψ : Spacetime 3 →ᵇ ℝ).norm_coe_le_norm
+  let Cψ : ℝ := ‖ψ.toBoundedContinuousFunction‖
+  have hψ_bound : ∀ z : Spacetime 3, ‖ψ z‖ ≤ Cψ :=
+    ψ.toBoundedContinuousFunction.norm_coe_le_norm
   let F : E3 × ℝ → ℝ := fun q ↦ ψ (toLp 2 q) * lienardWiechertFun c lam b (toLp 2 q)
   let e : Spacetime 3 ≃ᵐ E3 × ℝ := (MeasurableEquiv.toLp 2 (E3 × ℝ)).symm
   have hFz_int : Integrable (fun z : Spacetime 3 ↦ ψ z * lienardWiechertFun c lam b z) volume := by

@@ -28,6 +28,11 @@ sets, and almost-everywhere uniqueness of random closed sets determined by their
   theorem producing $F(\omega) \in \mathcal{K}_{\mathrm{c}}(E)$ everywhere.
 - `MeasureTheory.lpSelections_eq_iff_ae_eq`: almost-everywhere uniqueness of random closed sets
   with equal nonempty $L^p$-selection sets.
+
+## References
+
+* Luc Tri Tuyen, Vu Thai Luan, *A representation theorem for set-valued submartingales*,
+  arXiv:2312.04006 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -448,10 +453,10 @@ theorem exists_isRandomSet_lpSelections_eq_iff [NormedSpace ℝ E] [CompleteSpac
   obtain ⟨f₀, hf₀M⟩ := hne
   have hM'_ne : M'.Nonempty := ⟨e ⟨f₀, hmeas hf₀M⟩, ⟨⟨f₀, hmeas hf₀M⟩, hf₀M, rfl⟩⟩
   have hM'_closed : IsClosed M' :=
-    e.toHomeomorph.isClosedMap _ (hclosed.preimage continuous_subtype_val)
+    e.toHomeomorph.isClosedMap _ (hclosed.preimage continuous_subtypeVal)
   have hM'_dec : @IsDecomposable Ω E _ 𝒜 𝒜 (P.trim h𝒜) p M' := by
     rintro _ ⟨u₁, hu₁M, rfl⟩ _ ⟨u₂, hu₂M, rfl⟩ A hA
-    let w_val : Lp E p P := piecewiseLp P p A u₁.1 u₂.1
+    let w_val : Lp E p P := piecewiseLp P p A u₁.val u₂.val
     have hw_in_M : w_val ∈ M := hdec hu₁M hu₂M hA
     let w : lpMeas E ℝ 𝒜 p P := ⟨w_val, hmeas hw_in_M⟩
     have he_eq : @piecewiseLp Ω E _ 𝒜 (P.trim h𝒜) p A (e u₁) (e u₂) = e w := by
@@ -463,13 +468,13 @@ theorem exists_isRandomSet_lpSelections_eq_iff [NormedSpace ℝ E] [CompleteSpac
         (Lp.stronglyMeasurable _) ?_
       filter_upwards [ae_of_ae_trim h𝒜
           (@piecewiseLp_ae_eq Ω E _ 𝒜 (P.trim h𝒜) p A hAnull_trim (e u₁) (e u₂)),
-        piecewiseLp_ae_eq hAnull u₁.1 u₂.1, lpMeasSubgroupToLpTrim_ae_eq h𝒜 u₁,
+        piecewiseLp_ae_eq hAnull u₁.val u₂.val, lpMeasSubgroupToLpTrim_ae_eq h𝒜 u₁,
         lpMeasSubgroupToLpTrim_ae_eq h𝒜 u₂, lpMeasSubgroupToLpTrim_ae_eq h𝒜 w] with
         ω ⟨ht1, ht2⟩ ⟨hp1, hp2⟩ he1 he2 hew
       change (@piecewiseLp Ω E _ 𝒜 (P.trim h𝒜) p A (e u₁) (e u₂) : Ω → E) ω =
         (lpMeasToLpTrim E ℝ p P h𝒜 w : Ω → E) ω
-      have he1' : (e u₁ : Ω → E) ω = (u₁.1 : Ω → E) ω := he1
-      have he2' : (e u₂ : Ω → E) ω = (u₂.1 : Ω → E) ω := he2
+      have he1' : (e u₁ : Ω → E) ω = (u₁.val : Ω → E) ω := he1
+      have he2' : (e u₂ : Ω → E) ω = (u₂.val : Ω → E) ω := he2
       have hew' : (lpMeasToLpTrim E ℝ p P h𝒜 w : Ω → E) ω = w_val ω := hew
       by_cases hω : ω ∈ A
       · rw [ht1 hω, he1', hew', hp1 hω]

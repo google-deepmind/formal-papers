@@ -9,9 +9,11 @@ import PaperLib.Probability.HypoellipticDiffusion.WienerSpace
 import PaperLib.Probability.StochasticCalculus.ItoIntegral.Elementary
 import PaperLib.Probability.StochasticCalculus.LevyCharacterization.MultiDimensional
 import PaperLib.Probability.StochasticCalculus.LocalIntegral.Localization
-import PaperLib.Probability.StochasticIntegration.Elementary
+import TauCeti.Probability.BrownianMotion.Integral.Continuous
+import TauCeti.Probability.BrownianMotion.Integral.Energy.Basic
 import TauCeti.Probability.Finance.SimpleStrategy.Approximation
 import TauCeti.Probability.Process.Patching
+import TauCeti.Probability.Process.Predictable.Basic
 
 /-!
 # Associativity of the Continuous-Time Brownian Itô Stochastic Integral
@@ -23,8 +25,7 @@ raw filtrations without right-continuity or null-completion hypotheses, for both
 `ProbabilityTheory.multiLocalItoIntegral`) integrals:
 
 1. **Integrability, finite-sum additivity, and congruence**:
-   closure of `TauCeti.BrownianIntegrable` and `TauCeti.LocallyBrownianIntegrable` under
-   multiplication by uniformly bounded strongly predictable processes and `Ioc`-windowed
+   closure of `TauCeti.BrownianIntegrable` under multiplication by `Ioc`-windowed
    `ℱ s₁`-measurable bounded random variables, together with finite-sum linearity and
    a.e. congruence for `itoIntegral`, `localItoIntegral`, and `multiLocalItoIntegral`.
 2. **Window-multiplication associativity**:
@@ -42,9 +43,7 @@ raw filtrations without right-continuity or null-completion hypotheses, for both
 
 ## Main declarations
 
-* `TauCeti.BrownianIntegrable.mul_bounded_predictable`,
-  `TauCeti.BrownianIntegrable.mul_indicator_Ioc`,
-  `TauCeti.LocallyBrownianIntegrable.mul_bounded_predictable`
+* `TauCeti.BrownianIntegrable.mul_indicator_Ioc`
 * `TauCeti.Probability.IsFilteredPreBrownianReal.itoIntegral_finsetSum_indist`,
   `TauCeti.Probability.IsFilteredPreBrownianReal.localItoIntegral_finsetSum_indist`,
   `ProbabilityTheory.multiLocalItoIntegral_finsetSum_indist`,
@@ -54,6 +53,11 @@ raw filtrations without right-continuity or null-completion hypotheses, for both
   `TauCeti.Probability.IsFilteredPreBrownianReal.localItoIntegral_sum_itoIntegral_indist`,
   `ProbabilityTheory.multiLocalItoIntegral_sum_itoIntegral_indist`
 * `ProbabilityTheory.exists_nontrivial_itoIntegral_associativity_witness`
+
+## References
+
+* F. Fatehi, Y. N. Kyrychko, K. B. Blyuss, *A new approach to simulating stochastic delayed
+  systems*, arXiv:2305.04056 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -68,74 +72,27 @@ open scoped NNReal ENNReal Topology
 namespace TauCeti.BrownianIntegrable
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℝ≥0 mΩ}
-  {P : Measure Ω} {H M K : ℝ≥0 → Ω → ℝ}
-
-/-- Multiplying a `BrownianIntegrable` process by a uniformly bounded strongly predictable process
-preserves `BrownianIntegrable`. -/
-theorem mul_bounded_predictable (hH : BrownianIntegrable ℱ P H)
-    (hM : IsStronglyPredictable ℱ M) {C : ℝ} (hMb : ∀ t ω, |M t ω| ≤ C) :
-    BrownianIntegrable ℱ P (fun t ω ↦ H t ω * M t ω) := by
-  have hpred : IsStronglyPredictable ℱ (fun t ω ↦ H t ω * M t ω) :=
-    hH.isStronglyPredictable.mul hM
-  refine ⟨hpred, fun T ↦ ?_⟩
-  have haesm : AEStronglyMeasurable (Function.uncurry (fun t ω ↦ H t ω * M t ω))
-      (((volume.restrict (Ioc 0 (T : ℝ))).comap ((↑) : ℝ≥0 → ℝ)).prod P) :=
-    (hpred.mono ℱ.predictable_le_prod).aestronglyMeasurable
-  refine ((hH.memLp T).const_mul C).mono haesm (.of_forall fun p ↦ ?_)
-  dsimp only [Function.uncurry, Pi.mul_apply]
-  rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_mul, abs_mul, mul_comm |C|]
-  exact mul_le_mul_of_nonneg_left ((hMb p.1 p.2).trans (le_abs_self C)) (abs_nonneg _)
+  {P : Measure Ω} {K : ℝ≥0 → Ω → ℝ}
 
 /-- Multiplying a `BrownianIntegrable` process by a bounded `ℱ s₁`-measurable random variable
 supported on `Set.Ioc s₁ s₂` preserves `BrownianIntegrable`. -/
 theorem mul_indicator_Ioc (hK : BrownianIntegrable ℱ P K) (s₁ s₂ : ℝ≥0) {a : Ω → ℝ}
     (ha : StronglyMeasurable[ℱ s₁] a) {C : ℝ} (ha_bdd : ∀ ω, |a ω| ≤ C) :
     BrownianIntegrable ℱ P (fun t ω ↦ if t ∈ Set.Ioc s₁ s₂ then a ω * K t ω else 0) := by
-  let M : ℝ≥0 → Ω → ℝ := simpleHolding (fun i ↦ if i = 0 then s₁ else s₂) 1 (fun _ ↦ a)
-  have hM_eq (t : ℝ≥0) (ω : Ω) : M t ω = if t ∈ Set.Ioc s₁ s₂ then a ω else 0 := by
-    dsimp only [M]
-    rw [simpleHolding_def, Finset.range_one, Finset.sum_singleton]
-    have h0 : (if (0 : ℕ) = 0 then s₁ else s₂) = s₁ := rfl
-    have h1 : (if (0 + 1 : ℕ) = 0 then s₁ else s₂) = s₂ := rfl
-    rw [h0, h1, Set.indicator_apply]
+  let M : ℝ≥0 → Ω → ℝ := fun t ω ↦ (Set.Ioc s₁ s₂).indicator (fun _ ↦ a ω) t
   have hM_pred : IsStronglyPredictable ℱ M :=
-    isStronglyPredictable_simpleHolding (ℱ := ℱ) fun j hj ↦ by
-      obtain rfl := Nat.lt_one_iff.mp hj; simpa using ha
-  have hMb : ∀ t ω, |M t ω| ≤ max C 0 := fun t ω ↦ by
-    rw [hM_eq]; split_ifs
+    ℱ.stronglyMeasurable_indicator_Ioc_predictable s₁ s₂ ha
+  have hMb : ∀ t ω, ‖M t ω‖ ≤ max C 0 := fun t ω ↦ by
+    dsimp only [M]; rw [Set.indicator_apply, Real.norm_eq_abs]; split_ifs
     · exact (ha_bdd ω).trans (le_max_left _ _)
     · rw [abs_zero]; exact le_max_right _ _
-  have hKM := hK.mul_bounded_predictable hM_pred hMb
+  have hKM := hK.mul_of_bound hM_pred (max C 0) hMb
   have heq : (fun t ω ↦ K t ω * M t ω) =
       fun t ω ↦ if t ∈ Set.Ioc s₁ s₂ then a ω * K t ω else 0 := by
-    ext t ω; rw [hM_eq]; split_ifs with h <;> simp [mul_comm]
+    ext t ω; dsimp only [M]; rw [Set.indicator_apply]; split_ifs with h <;> simp [mul_comm]
   exact heq ▸ hKM
 
 end TauCeti.BrownianIntegrable
-
-namespace TauCeti.LocallyBrownianIntegrable
-
-variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℝ≥0 mΩ}
-  {P : Measure Ω} {H M : ℝ≥0 → Ω → ℝ}
-
-/-- Multiplying a `LocallyBrownianIntegrable` process by a uniformly bounded strongly predictable
-process preserves `LocallyBrownianIntegrable`. -/
-theorem mul_bounded_predictable (hH : LocallyBrownianIntegrable ℱ P H)
-    (hM : IsStronglyPredictable ℱ M) {C : ℝ} (hMb : ∀ t ω, |M t ω| ≤ C) :
-    LocallyBrownianIntegrable ℱ P (fun t ω ↦ H t ω * M t ω) := by
-  have hpred : IsStronglyPredictable ℱ (fun t ω ↦ H t ω * M t ω) :=
-    hH.isStronglyPredictable.mul hM
-  refine ⟨hpred, hH.ae_memLp.mono fun ω hω T ↦ ?_⟩
-  have hmM : Measurable (fun t ↦ M t ω) :=
-    (hM.mono ℱ.predictable_le_prod).measurable.comp (measurable_id.prodMk measurable_const)
-  have haesm : AEStronglyMeasurable (fun t ↦ H t ω * M t ω)
-      ((volume.restrict (Ioc 0 (T : ℝ))).comap ((↑) : ℝ≥0 → ℝ)) :=
-    (hω T).aestronglyMeasurable.mul hmM.aestronglyMeasurable
-  refine ((hω T).const_mul C).mono haesm (.of_forall fun t ↦ ?_)
-  rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_mul, abs_mul, mul_comm |C|]
-  exact mul_le_mul_of_nonneg_left ((hMb t ω).trans (le_abs_self C)) (abs_nonneg _)
-
-end TauCeti.LocallyBrownianIntegrable
 
 /-! ### 2. Finite-sum additivity, window multiplication, and scalar associativity -/
 
@@ -328,10 +285,9 @@ theorem itoIntegral_mul_indicator_Ioc_indist (hW : IsFilteredPreBrownianReal ℱ
           ((timeMeasure t).prod P)) atTop (𝓝 0) :=
       tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds (herr t) (fun _ ↦ zero_le)
         fun m ↦ eLpNorm_mono_ae
-          (by simpa only [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def, Pi.sub_def,
-                Function.uncurry_def] using
-              (((brownianIntegrable_simpleHolding (hb'_sm m) (hb'_mem m)).memLp t).sub
-                (hK₁₂.memLp t)).aestronglyMeasurable)
+          (by simpa only [Pi.sub_def, Function.uncurry_def] using
+              (((BrownianIntegrable.simpleHolding (hb'_sm m) (hb'_mem m)).memLp_timeMeasure t).sub
+                (hK₁₂.memLp_timeMeasure t)).aestronglyMeasurable)
           (.of_forall fun p ↦ by
             rw [hhold_b' m p.1 p.2]; dsimp only [K₁₂]
             rw [Real.norm_eq_abs, Real.norm_eq_abs]
@@ -350,10 +306,9 @@ theorem itoIntegral_mul_indicator_Ioc_indist (hW : IsFilteredPreBrownianReal ℱ
       have hsm : AEStronglyMeasurable
           (fun p : ℝ≥0 × Ω ↦ simpleHolding (σ m) (n m) (ab' m) p.1 p.2 - aK₁₂ p.1 p.2)
           ((timeMeasure t).prod P) := by
-        simpa only [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def, Pi.sub_def,
-          Function.uncurry_def] using
-          (((brownianIntegrable_simpleHolding (hab'_sm m) (hab'_mem m)).memLp t).sub
-            (haK₁₂.memLp t)).aestronglyMeasurable
+        simpa only [Pi.sub_def, Function.uncurry_def] using
+          (((BrownianIntegrable.simpleHolding (hab'_sm m) (hab'_mem m)).memLp_timeMeasure t).sub
+            (haK₁₂.memLp_timeMeasure t)).aestronglyMeasurable
       have hmono := eLpNorm_mono_ae (p := 2) hsm (g := (max C 0) •
           fun p : ℝ≥0 × Ω ↦ simpleHolding (σ m) (n m) (b' m) p.1 p.2 - K₁₂ p.1 p.2)
         (.of_forall fun p ↦ by
@@ -455,13 +410,13 @@ private lemma itoIntegral_sum_itoIntegral_simpleHolding {κ : Type*} [Fintype κ
     refine ((hB.coord_isFilteredPreBrownianReal k).itoIntegral_finsetSum_indist (hcB k)
       (Finset.range n) fun j hj ↦ hG_bi k j (Finset.mem_range.mp hj)).trans ?_
     have hterm : ∀ j : Fin n,
-        (hB.coord_isFilteredPreBrownianReal k).itoIntegral (G k j.1) ≡ᵐ[P]
-          fun t ω ↦ a j.1 ω *
-            ((hB.coord_isFilteredPreBrownianReal k).itoIntegral (M k) (min t (τ (j.1 + 1))) ω -
-              (hB.coord_isFilteredPreBrownianReal k).itoIntegral (M k) (min t (τ j.1)) ω) :=
+        (hB.coord_isFilteredPreBrownianReal k).itoIntegral (G k j.val) ≡ᵐ[P]
+          fun t ω ↦ a j.val ω *
+            ((hB.coord_isFilteredPreBrownianReal k).itoIntegral (M k) (min t (τ (j.val + 1))) ω -
+              (hB.coord_isFilteredPreBrownianReal k).itoIntegral (M k) (min t (τ j.val)) ω) :=
       fun j ↦ (hB.coord_isFilteredPreBrownianReal k).itoIntegral_mul_indicator_Ioc_indist (hcB k)
-        (hMk_bi k) (hτ (Set.mem_Iic.mpr j.2.le) (Set.mem_Iic.mpr j.2) (Nat.le_succ j.1))
-        (ha j.1 j.2) (ha_bdd j.1 j.2)
+        (hMk_bi k) (hτ (Set.mem_Iic.mpr j.isLt.le) (Set.mem_Iic.mpr j.isLt) (Nat.le_succ j.val))
+        (ha j.val j.isLt) (ha_bdd j.val j.isLt)
     filter_upwards [ae_all_iff.mpr hterm] with ω hω t
     rw [← Fin.sum_univ_eq_sum_range, ← Fin.sum_univ_eq_sum_range]
     exact Finset.sum_congr rfl fun j _ ↦ hω j t
@@ -499,7 +454,7 @@ theorem itoIntegral_sum_itoIntegral_indist {Wstar : ℝ≥0 → Ω → ℝ}
   classical
   have := hB.isProbabilityMeasure
   have hHM (k : κ) : BrownianIntegrable ℱ P (fun t ω ↦ H t ω * M k t ω) :=
-    hH.mul_bounded_predictable (hMp k) (hMb k)
+    hH.mul_of_bound (hMp k) C (hMb k)
   rw [indist_iff_forall_ae_eq (hWstar.ae_continuous_itoIntegral hcWstar hH)
     (hB.ae_continuous_indepMultiIto hcB hHM)]
   intro t
@@ -509,9 +464,9 @@ theorem itoIntegral_sum_itoIntegral_indist {Wstar : ℝ≥0 → Ω → ℝ}
     MemLp.of_bound ((ha m j hj).mono (ℱ.le _)).aestronglyMeasurable (Ca m)
       (.of_forall fun ω ↦ ha_bdd m j hj ω)
   have hm_bi (m : ℕ) : BrownianIntegrable ℱ P (hm m) :=
-    brownianIntegrable_simpleHolding (ha m) (ha₂ m)
+    BrownianIntegrable.simpleHolding (ha m) (ha₂ m)
   have hmM_bi (m : ℕ) (k : κ) : BrownianIntegrable ℱ P (fun u ω ↦ hm m u ω * M k u ω) :=
-    (hm_bi m).mul_bounded_predictable (hMp k) (hMb k)
+    (hm_bi m).mul_of_bound (hMp k) C (hMb k)
   have hstep (m : ℕ) : hWstar.itoIntegral (hm m) t =ᵐ[P]
       indepMultiIto hB (fun k u ω ↦ hm m u ω * M k u ω) t :=
     (itoIntegral_sum_itoIntegral_simpleHolding hWstar hcWstar hB hcB hMp hMb hWM
@@ -545,14 +500,14 @@ theorem itoIntegral_sum_itoIntegral_indist {Wstar : ℝ≥0 → Ω → ℝ}
         simpa only [Pi.sub_apply, hfn] using hsub
       rw [eLpNorm_congr_ae hae]
       exact hWk.eLpNorm_itoIntegral_eq (hcB k)
-        (((hm_bi m).sub hH).mul_bounded_predictable (hMp k) (hMb k)) t
+        (((hm_bi m).sub hH).mul_of_bound (hMp k) C (hMb k)) t
     rw [heq_sub]
     have hsm : AEStronglyMeasurable
         (Function.uncurry (fun u ω ↦ (hm m u ω - H u ω) * M k u ω))
         ((timeMeasure t).prod P) := by
-      simpa only [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def, Pi.sub_def,
-        Function.uncurry_def] using (((hm_bi m).sub hH).mul_bounded_predictable (hMp k)
-          (hMb k)).memLp t |>.aestronglyMeasurable
+      simpa only [Pi.sub_def, Function.uncurry_def] using
+        (((hm_bi m).sub hH).mul_of_bound (hMp k) C (hMb k)).memLp_timeMeasure t
+          |>.aestronglyMeasurable
     have hmono := eLpNorm_mono_ae (p := 2) hsm (g := (max C 0) •
         fun p : ℝ≥0 × Ω ↦ hm m p.1 p.2 - H p.1 p.2)
       (.of_forall fun p ↦ by
@@ -615,7 +570,7 @@ theorem localItoIntegral_sum_itoIntegral_indist {Wstar : ℝ≥0 → Ω → ℝ}
   have := hB.isProbabilityMeasure
   obtain ⟨τ, hτ_loc, -, -, hτ_bi⟩ := hH.exists_isLocalizingSequence_brownianIntegrable
   have hHM_lbi (k : κ) : LocallyBrownianIntegrable ℱ P (fun t ω ↦ H t ω * M k t ω) :=
-    hH.mul_bounded_predictable (hMp k) (hMb k)
+    hH.mul_of_locally_bounded (hMp k) (.of_forall fun ω _ ↦ ⟨C, fun t _ ↦ hMb k t ω⟩)
   refine indist_of_ae_eq_before_lifetimes hτ_loc.tendsto_top fun n ↦ ?_
   let Hn : ℝ≥0 → Ω → ℝ := fun t ω ↦ if (t : WithTop ℝ≥0) ≤ τ n ω then H t ω else 0
   have hHnM_eq (k : κ) :
@@ -623,7 +578,7 @@ theorem localItoIntegral_sum_itoIntegral_indist {Wstar : ℝ≥0 → Ω → ℝ}
         fun t ω ↦ Hn t ω * M k t ω := by
     ext t ω; dsimp only [Hn]; split_ifs <;> simp
   have hHnM_bi (k : κ) : BrownianIntegrable ℱ P (fun t ω ↦ Hn t ω * M k t ω) :=
-    (hτ_bi n).mul_bounded_predictable (hMp k) (hMb k)
+    (hτ_bi n).mul_of_bound (hMp k) C (hMb k)
   have hstop_W := hWstar.stoppedProcess_localItoIntegral_eq_itoIntegral_indist hcWstar hH
     (hτ_loc.isStoppingTime n) (hτ_bi n)
   have hassoc := hWstar.itoIntegral_sum_itoIntegral_indist hcWstar hB hcB hMp hMb hWM (hτ_bi n)
@@ -716,7 +671,8 @@ theorem multiLocalItoIntegral_sum_itoIntegral_indist [Fintype ι] [Fintype κ]
       multiLocalItoIntegral hB (fun k t ω ↦ ∑ i : ι, H i t ω * M i k t ω) :=
     (multiLocalItoIntegral_finsetSum_indist hB hcB Finset.univ
       (G := fun i k t ω ↦ H i t ω * M i k t ω)
-      fun i _ k ↦ (hH i).mul_bounded_predictable (hMp i k) (hMb i k)).symm
+      fun i _ k ↦ (hH i).mul_of_locally_bounded (hMp i k)
+        (.of_forall fun ω _ ↦ ⟨C, fun t _ ↦ hMb i k t ω⟩)).symm
   exact hsum1.trans hsum2
 
 end MultiLocalAPI

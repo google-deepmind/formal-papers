@@ -9,7 +9,10 @@ public import PaperLib.Algebra.TransposedPoisson.Basic
 public import PaperLib.Geometry.Manifold.FAlgebroid.Basic
 
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 
 /-!
 # Deformations of Transposed `F`-Algebroids: Dubrovin Duals, Nijenhuis Twists, and Pre-Lie-Com

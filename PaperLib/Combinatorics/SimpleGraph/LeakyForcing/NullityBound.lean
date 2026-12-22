@@ -3,6 +3,8 @@ module
 public import PaperLib.Combinatorics.GrundyDomination.ZeroForcing
 public import PaperLib.Combinatorics.SimpleGraph.MinimumRank
 
+import TauCeti.LinearAlgebra.Matrix.Rank
+
 /-!
 # Maximum Nullity, Subgraph Edge-Covering Bounds, and the Zero Forcing Bound
 
@@ -43,7 +45,6 @@ edge coverings, and the zero forcing number `SimpleGraph.zeroForcingNumber`:
 
 ## Main results
 
-- **Matrix rank-nullity**: `PaperLib.Matrix.rank_add_finrank_ker_mulVecLin_self`.
 - **Maximum nullity**: `PaperLib.SimpleGraph.maxNullity_def`,
   `PaperLib.SimpleGraph.bddAbove_symmPattern_nullity`, `PaperLib.SimpleGraph.le_maxNullity`,
   `PaperLib.SimpleGraph.maxNullity_le_iff`, `PaperLib.SimpleGraph.le_maxNullity_iff`,
@@ -119,27 +120,16 @@ edge coverings, and the zero forcing number `SimpleGraph.zeroForcingNumber`:
   Graph*, Journal of Graph Theory (2012). DOI: `10.1002/jgt.21637`.
 - D. D. Row, *A technique for computing the zero forcing number of a graph with a cut-vertex*,
   Linear Algebra and its Applications (2011). DOI: `10.1016/j.laa.2011.05.012`.
+* Ryan Moruzzi Jr, Sagar Shah, Aaditeya Tripathi, *Leaky Zero Forcing on Subgraphs of
+  $d$-dimensional Grid Graphs with an Application to Diamond Rectangles*, arXiv:2509.21529
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
 
-namespace PaperLib.Matrix
-
-open _root_.Matrix
-
-/-- Rank-nullity identity for square `V × V` matrices over a field `K`:
-$\mathrm{rank}(A) + \dim_K \ker(A) = |V|$. -/
-theorem rank_add_finrank_ker_mulVecLin_self {V K : Type*} [Fintype V] [Field K]
-    (A : _root_.Matrix V V K) :
-    A.rank + Module.finrank K (LinearMap.ker A.mulVecLin) = Fintype.card V := by
-  simpa [_root_.Matrix.rank, Module.finrank_fintype_fun_eq_card] using
-    A.mulVecLin.finrank_range_add_finrank_ker
-
-end PaperLib.Matrix
-
 namespace PaperLib.SimpleGraph
 
-open _root_.SimpleGraph _root_.Matrix PaperLib.Matrix
+open _root_.SimpleGraph _root_.Matrix
 
 /-! ### 1. Maximum Nullity and Rank-Nullity Duality -/
 
@@ -163,8 +153,7 @@ theorem bddAbove_symmPattern_nullity (G : SimpleGraph V) (K : Type*) [Fintype V]
     BddAbove
       { n : ℕ | ∃ A ∈ G.symmPattern K, Module.finrank K (LinearMap.ker A.mulVecLin) = n } := by
   refine ⟨Fintype.card V, fun n ⟨A, _, hn⟩ ↦ hn ▸ ?_⟩
-  have hrn := rank_add_finrank_ker_mulVecLin_self A
-  omega
+  exact _root_.Matrix.finrank_ker_mulVecLin_le_card A
 
 /-- Every matrix `A ∈ G.symmPattern K` lower-bounds `PaperLib.SimpleGraph.maxNullity G K` by the
 nullity of `A.mulVecLin`. -/
@@ -203,9 +192,7 @@ theorem le_maxNullity_iff {G : SimpleGraph V} {K : Type*} [Fintype V] [Field K] 
 /-- The maximum nullity of `G` never exceeds `Fintype.card V`. -/
 theorem maxNullity_le_card (G : SimpleGraph V) (K : Type*) [Fintype V] [Field K] :
     maxNullity G K ≤ Fintype.card V :=
-  maxNullity_le_iff.mpr fun A _ ↦ by
-    have hrn := rank_add_finrank_ker_mulVecLin_self A
-    omega
+  maxNullity_le_iff.mpr fun A _ ↦ _root_.Matrix.finrank_ker_mulVecLin_le_card A
 
 /-- On an empty vertex type, every graph has maximum nullity `0`. -/
 @[simp]
@@ -219,11 +206,13 @@ theorem minRank_add_maxNullity_eq_card (G : SimpleGraph V) (K : Type*) [Fintype 
     G.minRank K + maxNullity G K = Fintype.card V := by
   refine le_antisymm ?_ ?_
   · obtain ⟨A, hA, hnull⟩ := exists_mem_symmPattern_nullity_eq G K
-    have hrn := rank_add_finrank_ker_mulVecLin_self A
+    have hrn := _root_.Matrix.finrank_ker_mulVecLin A
+    have hcard := _root_.Matrix.rank_le_card_width A
     have hle := minRank_le hA
     omega
   · obtain ⟨A, hA, hrank⟩ := G.exists_mem_symmPattern_rank_eq K
-    have hrn := rank_add_finrank_ker_mulVecLin_self A
+    have hrn := _root_.Matrix.finrank_ker_mulVecLin A
+    have hcard := _root_.Matrix.rank_le_card_width A
     have hle := le_maxNullity hA
     omega
 
@@ -234,7 +223,8 @@ theorem finrank_ker_eq_maxNullity_iff_rank_eq_minRank {G : SimpleGraph V} {K : T
     Module.finrank K (LinearMap.ker A.mulVecLin) = maxNullity G K ↔ A.rank = G.minRank K := by
   have hmin := minRank_le hA
   have hmax := le_maxNullity hA
-  have hrn := rank_add_finrank_ker_mulVecLin_self A
+  have hrn := _root_.Matrix.finrank_ker_mulVecLin A
+  have hcard := _root_.Matrix.rank_le_card_width A
   have hgm := minRank_add_maxNullity_eq_card G K
   omega
 
@@ -408,7 +398,7 @@ theorem isSubgraphEdgeCover_iff_adj {V : Type*} {G : SimpleGraph V} {ι : Type*}
   rw [isSubgraphEdgeCover_iff, Set.subset_def]
   refine ⟨fun h u v huv ↦ ?_, fun h e he ↦ ?_⟩
   · simpa using h s(u, v) huv
-  · induction e using Sym2.ind with | h u v =>
+  · induction e using Sym2.ind with | mk u v =>
     simpa using h he
 
 /-- If the union of `(H i).edgeSet` equals `G.edgeSet`, then `H` is a subgraph edge cover of `G`. -/
@@ -444,7 +434,7 @@ theorem Subgraph.padMatrix_def {V : Type*} {G : SimpleGraph V} (H' : G.Subgraph)
 theorem Subgraph.padMatrix_apply_coe {V : Type*} {G : SimpleGraph V} (H' : G.Subgraph)
     {K : Type*} [Zero K] (B : Matrix H'.verts H'.verts K) (i j : H'.verts) :
     Subgraph.padMatrix H' B i j = B i j := by
-  simp [Subgraph.padMatrix, i.2, j.2]
+  simp [Subgraph.padMatrix, i.property, j.property]
 
 theorem Subgraph.padMatrix_apply_of_mem {V : Type*} {G : SimpleGraph V} (H' : G.Subgraph)
     {K : Type*} [Zero K] (B : Matrix H'.verts H'.verts K) {i j : V}
@@ -509,10 +499,12 @@ theorem Subgraph.padMatrix_mem_symmPattern_spanningCoe {V : Type*} {G : SimpleGr
 
 /-- Zero-padding a matrix on `H'.verts` to `V × V` preserves its rank. -/
 @[simp]
-theorem Subgraph.rank_padMatrix {V : Type*} [Fintype V] {G : SimpleGraph V} (H' : G.Subgraph)
-    [Fintype H'.verts] {K : Type*} [CommSemiring K] [StrongRankCondition K]
+theorem Subgraph.rank_padMatrix {V : Type*} [Finite V] {G : SimpleGraph V} (H' : G.Subgraph)
+    {K : Type*} [CommSemiring K] [StrongRankCondition K]
     (B : Matrix H'.verts H'.verts K) :
     (Subgraph.padMatrix H' B).rank = B.rank := by
+  have : Fintype V := Fintype.ofFinite V
+  have : Fintype H'.verts := Fintype.ofFinite H'.verts
   let _ : DecidableEq V := Classical.decEq V
   refine le_antisymm ?_ ?_
   · let P : Matrix V H'.verts K := _root_.Matrix.of fun i a ↦ if (a : V) = i then 1 else 0
@@ -540,14 +532,14 @@ theorem Subgraph.rank_padMatrix {V : Type*} [Fintype V] {G : SimpleGraph V} (H' 
         · rw [Subgraph.padMatrix_apply_of_notMem_right H' B hj]
           symm
           refine Finset.sum_eq_zero fun b _ ↦ ?_
-          have hne : (b : V) ≠ j := fun heq ↦ hj (heq ▸ b.2)
+          have hne : (b : V) ≠ j := fun heq ↦ hj (heq ▸ b.property)
           simp [hne]
       · rw [Subgraph.padMatrix_apply_of_notMem_left H' B hi]
         symm
         refine Finset.sum_eq_zero fun b _ ↦ ?_
         have hzero : (∑ a : H'.verts, (if (a : V) = i then (1 : K) else 0) * B a b) = 0 := by
           refine Finset.sum_eq_zero fun a _ ↦ ?_
-          have hne : (a : V) ≠ i := fun heq ↦ hi (heq ▸ a.2)
+          have hne : (a : V) ≠ i := fun heq ↦ hi (heq ▸ a.property)
           simp [hne]
         rw [hzero, zero_mul]
     rw [hfac]
@@ -573,8 +565,10 @@ theorem Subgraph.finrank_ker_padMatrix {V : Type*} [Fintype V] {G : SimpleGraph 
     (B : Matrix H'.verts H'.verts K) :
     Module.finrank K (LinearMap.ker (Subgraph.padMatrix H' B).mulVecLin) =
       Module.finrank K (LinearMap.ker B.mulVecLin) + (H'.vertsᶜ : Set V).ncard := by
-  have h1 := rank_add_finrank_ker_mulVecLin_self (Subgraph.padMatrix H' B)
-  have h2 := rank_add_finrank_ker_mulVecLin_self B
+  have h1 := _root_.Matrix.finrank_ker_mulVecLin (Subgraph.padMatrix H' B)
+  have h1le := _root_.Matrix.rank_le_card_width (Subgraph.padMatrix H' B)
+  have h2 := _root_.Matrix.finrank_ker_mulVecLin B
+  have h2le := _root_.Matrix.rank_le_card_width B
   have hr := Subgraph.rank_padMatrix H' B
   have hc := card_verts_add_ncard_compl H'
   omega
@@ -594,8 +588,8 @@ theorem Subgraph.minRank_spanningCoe {V : Type*} [Fintype V] {G : SimpleGraph V}
     let B : Matrix H'.verts H'.verts K := A.submatrix Subtype.val Subtype.val
     have hB : B ∈ H'.coe.symmPattern K := by
       rw [H'.coe.mem_symmPattern_iff]
-      refine ⟨_root_.Matrix.IsSymm.ext fun i j ↦ hAsymm.apply i.1 j.1, fun i j hij ↦ ?_⟩
-      simpa [B, H'.coe_adj, H'.spanningCoe_adj] using hApat i.1 j.1 (Subtype.coe_ne_coe.mpr hij)
+      refine ⟨_root_.Matrix.IsSymm.ext fun i j ↦ hAsymm.apply i.val j.val, fun i j hij ↦ ?_⟩
+      simpa [B, H'.coe_adj, H'.spanningCoe_adj] using hApat i.val j.val (Subtype.coe_ne_coe.mpr hij)
     exact (minRank_le hB).trans (_root_.Matrix.rank_submatrix_le A Subtype.val Subtype.val)
 
 /-- The spanning extension `H'.spanningCoe` of a subgraph `H'` has maximum nullity equal to
@@ -609,21 +603,7 @@ theorem Subgraph.maxNullity_spanningCoe {V : Type*} [Fintype V] {G : SimpleGraph
   have hc := card_verts_add_ncard_compl H'
   omega
 
-private lemma matrix_rank_add_le {V K : Type*} [Fintype V] [Field K] (A B : Matrix V V K) :
-    (A + B).rank ≤ A.rank + B.rank := by
-  rw [_root_.Matrix.rank, _root_.Matrix.rank, _root_.Matrix.rank, _root_.Matrix.mulVecLin_add]
-  have hsub :
-      LinearMap.range (A.mulVecLin + B.mulVecLin) ≤
-        LinearMap.range A.mulVecLin ⊔ LinearMap.range B.mulVecLin := by
-    rintro _ ⟨x, rfl⟩
-    exact Submodule.add_mem_sup ⟨x, rfl⟩ ⟨x, rfl⟩
-  have hsup :=
-    Submodule.finrank_sup_add_finrank_inf_eq
-      (LinearMap.range A.mulVecLin) (LinearMap.range B.mulVecLin)
-  have hle := Submodule.finrank_mono hsub
-  omega
-
-private lemma matrix_rank_finset_sum_le {V ι K : Type*} [Fintype V] [Field K]
+private lemma matrix_rank_finset_sum_le {V ι K : Type*} [Finite V] [Field K]
     (s : Finset ι) (f : ι → Matrix V V K) :
     (∑ i ∈ s, f i).rank ≤ ∑ i ∈ s, (f i).rank := by
   classical
@@ -631,9 +611,9 @@ private lemma matrix_rank_finset_sum_le {V ι K : Type*} [Fintype V] [Field K]
   | empty => simp
   | insert a s has ih =>
     rw [Finset.sum_insert has, Finset.sum_insert has]
-    exact (matrix_rank_add_le _ _).trans (Nat.add_le_add_left ih _)
+    exact (_root_.Matrix.rank_add_le _ _).trans (Nat.add_le_add_left ih _)
 
-private lemma matrix_rank_smul_le {V K : Type*} [Fintype V] [Field K]
+private lemma matrix_rank_smul_le {V K : Type*} [Finite V] [Field K]
     (c : K) (A : Matrix V V K) :
     (c • A).rank ≤ A.rank := by
   rcases eq_or_ne c 0 with rfl | hc
@@ -716,9 +696,9 @@ theorem card_le_maxNullity_add_sum_minRank_of_pairwise_disjoint_edgeSet {V ι : 
 set `R : Finset K` with `R.card ≤ m * G.edgeSet.ncard` such that for every `t ∉ R`,
 `∑ k : Fin m, t ^ (k.val + 1) • PaperLib.SimpleGraph.Subgraph.padMatrix (H k) (A k)` belongs to
 `G.symmPattern K` and has rank at most `∑ k : Fin m, (A k).rank`. -/
-theorem exists_finset_sum_pow_smul_padMatrix_mem_symmPattern {V : Type*} [Fintype V]
+theorem exists_finset_sum_pow_smul_padMatrix_mem_symmPattern {V : Type*} [Finite V]
     {G : SimpleGraph V} {m : ℕ} {H : Fin m → G.Subgraph} (hcov : IsSubgraphEdgeCover G H)
-    {K : Type*} [Field K] [∀ k, Fintype (H k).verts]
+    {K : Type*} [Field K]
     {A : ∀ k : Fin m, Matrix (H k).verts (H k).verts K}
     (hA : ∀ k, A k ∈ (H k).coe.symmPattern K) :
     ∃ R : Finset K, R.card ≤ m * G.edgeSet.ncard ∧
@@ -754,7 +734,7 @@ theorem exists_finset_sum_pow_smul_padMatrix_mem_symmPattern {V : Type*} [Fintyp
       · simp
       · intro k hk
         simp only [Finsupp.single_apply, Nat.add_right_cancel_iff, ite_eq_right_iff]
-        exact fun heq ↦ absurd (Fin.ext heq) hk
+        exact fun heq ↦ absurd (Fin.ext heq).symm hk
     have hAne : Subgraph.padMatrix (H k₀) (A k₀) u v ≠ 0 :=
       (Subgraph.padMatrix_ne_zero_iff_adj (H k₀) (hA k₀) huv).mpr hk₀
     rw [hp0, Polynomial.coeff_zero] at hcoeff
@@ -768,7 +748,7 @@ theorem exists_finset_sum_pow_smul_padMatrix_mem_symmPattern {V : Type*} [Fintyp
   refine ⟨R, ?_, fun t ht ↦ ⟨?_, ?_⟩⟩
   · have hroot_card : ∀ e ∈ E, ((p e).roots.toFinset).card ≤ m := by
       intro e _
-      induction e using Sym2.ind with | h u v =>
+      induction e using Sym2.ind with | mk u v =>
       exact (Multiset.toFinset_card_le _).trans ((Polynomial.card_roots' _).trans (hpdeg u v))
     calc
       R.card ≤ ∑ e ∈ E, ((p e).roots.toFinset).card := Finset.card_biUnion_le
@@ -811,9 +791,9 @@ theorem exists_finset_sum_pow_smul_padMatrix_mem_symmPattern {V : Type*} [Fintyp
 and realizations `A k ∈ (H k).coe.symmPattern K`, there exists `t : K` such that
 `∑ k : Fin m, t ^ (k.val + 1) • PaperLib.SimpleGraph.Subgraph.padMatrix (H k) (A k)` belongs to
 `G.symmPattern K` and has rank at most `∑ k : Fin m, (A k).rank`. -/
-theorem exists_sum_pow_smul_padMatrix_mem_symmPattern {V : Type*} [Fintype V]
+theorem exists_sum_pow_smul_padMatrix_mem_symmPattern {V : Type*} [Finite V]
     {G : SimpleGraph V} {m : ℕ} {H : Fin m → G.Subgraph} (hcov : IsSubgraphEdgeCover G H)
-    {K : Type*} [Field K] [Infinite K] [∀ k, Fintype (H k).verts]
+    {K : Type*} [Field K] [Infinite K]
     {A : ∀ k : Fin m, Matrix (H k).verts (H k).verts K}
     (hA : ∀ k, A k ∈ (H k).coe.symmPattern K) :
     ∃ t : K,
@@ -921,7 +901,7 @@ theorem eq_zero_on_zeroForcingClosure_of_mulVec_eq_zero {V K : Type*} [Fintype V
 /-- The $K$-linear coordinate restriction map from `LinearMap.ker A.mulVecLin` to `B → K`. -/
 def kerRestrictLinearMap {V : Type*} [Fintype V] (K : Type*) [CommSemiring K]
     (A : Matrix V V K) (B : Set V) : LinearMap.ker A.mulVecLin →ₗ[K] (B → K) where
-  toFun x b := x.1 b.1
+  toFun x b := x.val b.val
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
@@ -929,7 +909,7 @@ def kerRestrictLinearMap {V : Type*} [Fintype V] (K : Type*) [CommSemiring K]
 theorem kerRestrictLinearMap_def {V : Type*} [Fintype V] (K : Type*) [CommSemiring K]
     (A : Matrix V V K) (B : Set V) :
     kerRestrictLinearMap K A B =
-      { toFun := fun x b ↦ x.1 b.1
+      { toFun := fun x b ↦ x.val b.val
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl } := by
   rfl
@@ -937,7 +917,7 @@ theorem kerRestrictLinearMap_def {V : Type*} [Fintype V] (K : Type*) [CommSemiri
 @[simp, grind =]
 theorem kerRestrictLinearMap_apply {V : Type*} [Fintype V] (K : Type*) [CommSemiring K]
     (A : Matrix V V K) (B : Set V) (x : LinearMap.ker A.mulVecLin) (b : B) :
-    kerRestrictLinearMap K A B x b = x.1 b.1 := by
+    kerRestrictLinearMap K A B x b = x.val b.val := by
   rfl
 
 /-- If `A ∈ G.symmPattern K` and `B` is a zero forcing set of `G`, then the coordinate
@@ -949,8 +929,8 @@ theorem kerRestrictLinearMap_injective_of_isZeroForcingSet {V K : Type*} [Fintyp
   rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
   intro x hx
   rw [LinearMap.mem_ker] at hx
-  have hAx : A *ᵥ x.1 = 0 := LinearMap.mem_ker.mp x.2
-  have hBx : ∀ u ∈ B, x.1 u = 0 := fun u hu ↦ congr_fun hx ⟨u, hu⟩
+  have hAx : A *ᵥ x.val = 0 := LinearMap.mem_ker.mp x.property
+  have hBx : ∀ u ∈ B, x.val u = 0 := fun u hu ↦ congr_fun hx ⟨u, hu⟩
   refine Subtype.ext (funext fun v ↦ ?_)
   have hv : v ∈ G.zeroForcingClosure B := by
     rw [(G.isZeroForcingSet_iff B).mp hB]
@@ -1120,7 +1100,7 @@ theorem pairwise_disjoint_pathGraphThreeEdgeCover :
   intro i j hij
   rw [Set.disjoint_left]
   intro e hi hj
-  induction e using Sym2.ind with | h u v =>
+  induction e using Sym2.ind with | mk u v =>
   rw [_root_.SimpleGraph.Subgraph.mem_edgeSet] at hi hj
   fin_cases i <;> fin_cases j
   · exact hij rfl

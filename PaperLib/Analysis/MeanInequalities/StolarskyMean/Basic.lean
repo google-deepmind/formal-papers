@@ -58,6 +58,11 @@ by `0` outside `(0, ∞) × (0, ∞)`).
 * Concrete evaluations: `PaperLib.Real.identricMean_one_exp`,
   `PaperLib.Real.stolarskyMean_neg_one_one_four`, `PaperLib.Real.stolarskyMean_one_half_one_four`,
   `PaperLib.Real.stolarskyMean_two_one_four`, and `PaperLib.Real.stolarskyMean_one_four_separation`.
+
+## References
+
+* Zarif O. Ibragimov, Farrukh Mukhammadiev, *On functions whose mean value abscissas are
+  Stolarsky means of endpoints*, arXiv:2109.04199 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

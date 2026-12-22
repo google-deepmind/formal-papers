@@ -31,6 +31,11 @@ complementary to both members of a Fredholm pair.
   `SpectralFlow.FredholmLagrangianGrassmannian.isOpen_fredholmLagrangianGrassmannian`:
   Fredholm Lagrangian Grassmannian, graph-chart Fredholm criterion, common complementary
   Lagrangians, and openness.
+
+## References
+
+* Henrique Vitório, *The Spectral Flow of a Restriction to a Subspace and the Maslov Indices in
+  a Symplectic Reduction*, arXiv:2410.06930 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -129,7 +134,7 @@ the subtype of `L ∈ HilbertableLagrangianGrassmannian ω` forming a Fredholm p
 abbrev FredholmLagrangianGrassmannian {E : Type u} [NormedAddCommGroup E]
     [NormedSpace ℝ E] (ω : ContinuousSymplecticForm E)
     (L₀ : HilbertableLagrangianGrassmannian ω) : Type u :=
-  {L : HilbertableLagrangianGrassmannian ω // Submodule.IsFredholmPair L₀.1 L.1}
+  {L : HilbertableLagrangianGrassmannian ω // Submodule.IsFredholmPair L₀.val L.val}
 
 namespace FredholmLagrangianGrassmannian
 
@@ -138,7 +143,7 @@ variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {ω : ContinuousSymplecticForm E} {L₀ : HilbertableLagrangianGrassmannian ω}
 
 /-- Extensionality for `FredholmLagrangianGrassmannian`. -/
-@[ext] theorem ext {L₁ L₂ : FredholmLagrangianGrassmannian ω L₀} (h : L₁.1 = L₂.1) : L₁ = L₂ :=
+@[ext] theorem ext {L₁ L₂ : FredholmLagrangianGrassmannian ω L₀} (h : L₁.val = L₂.val) : L₁ = L₂ :=
   Subtype.ext h
 
 /-- Subspace topology on `FredholmLagrangianGrassmannian` inherited from
@@ -189,44 +194,44 @@ private theorem isFredholm_of_banach_parts {A B : Type*} [NormedAddCommGroup A] 
 the symmetric graph bilinear form `graphBilinForm L₀ L₁ L` is Fredholm. -/
 theorem isFredholmPair_iff_isFredholm_graphBilinForm
     {L₀ L₁ L : HilbertableLagrangianGrassmannian ω}
-    (hL₀ : IsCompl L₀.1 L₁.1) (hL : IsCompl L.1 L₁.1) :
-    Submodule.IsFredholmPair L₀.1 L.1 ↔ (graphBilinForm L₀ L₁ L).IsFredholm := by
-  have : CompleteSpace L₀.1 := L₀.instIsClosedVal.completeSpace_coe
-  have : CompleteSpace L₁.1 := L₁.instIsClosedVal.completeSpace_coe
-  have : IsClosed (L₀.1 : Set E) := L₀.instIsClosedVal
+    (hL₀ : IsCompl L₀.val L₁.val) (hL : IsCompl L.val L₁.val) :
+    Submodule.IsFredholmPair L₀.val L.val ↔ (graphBilinForm L₀ L₁ L).IsFredholm := by
+  have : CompleteSpace L₀.val := L₀.instIsClosedVal.completeSpace_coe
+  have : CompleteSpace L₁.val := L₁.instIsClosedVal.completeSpace_coe
+  have : IsClosed (L₀.val : Set E) := L₀.instIsClosedVal
   obtain ⟨ePair, hePair⟩ := isInvertible_pairingCLM hL₀
   have hform_eq : graphBilinForm L₀ L₁ L =
-      (ePair : L₁.1 →L[ℝ] StrongDual ℝ L₀.1) ∘L graphOp L₀ L₁ L := by
+      (ePair : L₁.val →L[ℝ] StrongDual ℝ L₀.val) ∘L graphOp L₀ L₁ L := by
     ext u v; rw [comp_apply, graphBilinForm_apply]
     exact (DFunLike.congr_fun (DFunLike.congr_fun hePair (graphOp L₀ L₁ L u)) v).symm
   rw [hform_eq, isFredholm_equiv_comp]
   let T := graphOp L₀ L₁ L
-  have hker_equiv : T.ker ≃ₗ[ℝ] ↥(L₀.1 ⊓ L.1) :=
-    { toFun := fun u ↦ ⟨(u.1 : E), ⟨u.1.2, by
+  have hker_equiv : T.ker ≃ₗ[ℝ] ↥(L₀.val ⊓ L.val) :=
+    { toFun := fun u ↦ ⟨(u.val : E), ⟨u.val.property, by
         rw [← graphSubmodule_graphOp_eq hL₀ hL]
-        have hTu : (T u.1 : E) = 0 := congrArg Subtype.val (LinearMap.mem_ker.mp u.2)
-        exact ⟨u.1, by change (u.1 : E) + (T u.1 : E) = (u.1 : E); rw [hTu, add_zero]⟩⟩⟩
-      invFun := fun x ↦ ⟨⟨x.1, x.2.1⟩, LinearMap.mem_ker.mpr <| Subtype.ext <| by
-        have hxG : x.1 ∈ CodimGrassmannian.graphSubmodule T := by
-          rw [graphSubmodule_graphOp_eq hL₀ hL]; exact x.2.2
+        have hTu : (T u.val : E) = 0 := congrArg Subtype.val (LinearMap.mem_ker.mp u.property)
+        exact ⟨u.val, by change (u.val : E) + (T u.val : E) = (u.val : E); rw [hTu, add_zero]⟩⟩⟩
+      invFun := fun x ↦ ⟨⟨x.val, x.property.1⟩, LinearMap.mem_ker.mpr <| Subtype.ext <| by
+        have hxG : x.val ∈ CodimGrassmannian.graphSubmodule T := by
+          rw [graphSubmodule_graphOp_eq hL₀ hL]; exact x.property.2
         obtain ⟨u, hu⟩ := hxG
-        have hu' : (u : E) + (T u : E) = x.1 := hu
+        have hu' : (u : E) + (T u : E) = x.val := hu
         have hTu0 : (T u : E) = 0 := hL₀.disjoint.le_bot
           ⟨by
-            have hsub : (T u : E) = x.1 - (u : E) := eq_sub_of_add_eq' hu'
-            rw [hsub]; exact L₀.1.sub_mem x.2.1 u.2, (T u).2⟩
-        have hu_eq : u = ⟨x.1, x.2.1⟩ := Subtype.ext (by rw [← hu', hTu0, add_zero])
+            have hsub : (T u : E) = x.val - (u : E) := eq_sub_of_add_eq' hu'
+            rw [hsub]; exact L₀.val.sub_mem x.property.1 u.property, (T u).property⟩
+        have hu_eq : u = ⟨x.val, x.property.1⟩ := Subtype.ext (by rw [← hu', hTu0, add_zero])
         rw [← hu_eq]; exact hTu0⟩
       left_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl)
       right_inv := fun _ ↦ Subtype.ext rfl
       map_add' := fun _ _ ↦ Subtype.ext rfl
       map_smul' := fun _ _ ↦ Subtype.ext rfl }
-  let φ : (L₀.1 × L₁.1) ≃L[ℝ] E := ContinuousLinearEquiv.ofBijective
-    (L₀.1.subtypeL.coprod L₁.1.subtypeL)
-    (LinearMap.ker_eq_bot.mpr (L₀.1.prodEquivOfIsCompl L₁.1 hL₀).bijective.1)
-    (LinearMap.range_eq_top.mpr (L₀.1.prodEquivOfIsCompl L₁.1 hL₀).bijective.2)
-  have hsup_eq : (L₀.1 ⊔ L.1) =
-      ((⊤ : Submodule ℝ L₀.1).prod T.range).map (φ : L₀.1 × L₁.1 →ₗ[ℝ] E) := by
+  let φ : (L₀.val × L₁.val) ≃L[ℝ] E := ContinuousLinearEquiv.ofBijective
+    (L₀.val.subtypeL.coprod L₁.val.subtypeL)
+    (LinearMap.ker_eq_bot.mpr (L₀.val.prodEquivOfIsCompl L₁.val hL₀).bijective.1)
+    (LinearMap.range_eq_top.mpr (L₀.val.prodEquivOfIsCompl L₁.val hL₀).bijective.2)
+  have hsup_eq : (L₀.val ⊔ L.val) =
+      ((⊤ : Submodule ℝ L₀.val).prod T.range).map (φ : L₀.val × L₁.val →ₗ[ℝ] E) := by
     rw [← graphSubmodule_graphOp_eq hL₀ hL]
     ext x; simp only [Submodule.mem_sup, CodimGrassmannian.mem_graphSubmodule_iff,
       Submodule.mem_map, Submodule.mem_prod, Submodule.mem_top, true_and, LinearMap.mem_range]
@@ -235,36 +240,37 @@ theorem isFredholmPair_iff_isFredholm_graphBilinForm
       refine ⟨(⟨a, ha⟩ + u, T u), ⟨u, rfl⟩, ?_⟩
       change (a + (u : E)) + (T u : E) = a + ((u : E) + (T u : E)); abel
     · rintro ⟨⟨v, w⟩, ⟨u, rfl⟩, rfl⟩
-      refine ⟨(v - u : E), L₀.1.sub_mem v.2 u.2, (u : E) + (T u : E), ⟨u, rfl⟩, ?_⟩
-      change (v.1 - u.1) + (u.1 + (T u : E)) = v.1 + (T u : E); abel
-  have hclosed_iff : IsClosed ((L₀.1 ⊔ L.1 : Submodule ℝ E) : Set E) ↔
-      IsClosed (T.range : Set L₁.1) := by
+      refine ⟨(v - u : E), L₀.val.sub_mem v.property u.property, (u : E) + (T u : E), ⟨u, rfl⟩, ?_⟩
+      change (v.val - u.val) + (u.val + (T u : E)) = v.val + (T u : E); abel
+  have hclosed_iff : IsClosed ((L₀.val ⊔ L.val : Submodule ℝ E) : Set E) ↔
+      IsClosed (T.range : Set L₁.val) := by
     rw [hsup_eq, Submodule.map_coe]
     change
       IsClosed
-        (φ.toHomeomorph '' ((⊤ : Submodule ℝ L₀.1).prod T.range : Set (L₀.1 × L₁.1))) ↔ _
+        (φ.toHomeomorph '' ((⊤ : Submodule ℝ L₀.val).prod T.range : Set (L₀.val × L₁.val))) ↔ _
     rw [φ.toHomeomorph.isClosed_image, Submodule.prod_coe]
     exact ⟨fun h ↦ by
-      have : (T.range : Set L₁.1) = (fun w : L₁.1 ↦ ((0 : L₀.1), w)) ⁻¹'
-          ((Set.univ : Set L₀.1) ×ˢ (T.range : Set L₁.1)) := by ext w; simp
+      have : (T.range : Set L₁.val) = (fun w : L₁.val ↦ ((0 : L₀.val), w)) ⁻¹'
+          ((Set.univ : Set L₀.val) ×ˢ (T.range : Set L₁.val)) := by ext w; simp
       rw [this]; exact h.preimage (by fun_prop),
      fun h ↦ isClosed_univ.prod h⟩
-  have hcofg_iff : (L₀.1 ⊔ L.1).CoFG ↔ T.range.CoFG := by
+  have hcofg_iff : (L₀.val ⊔ L.val).CoFG ↔ T.range.CoFG := by
     rw [hsup_eq]
-    have hq1 := Submodule.Quotient.equiv ((⊤ : Submodule ℝ L₀.1).prod T.range)
-      (((⊤ : Submodule ℝ L₀.1).prod T.range).map (φ : L₀.1 × L₁.1 →ₗ[ℝ] E)) φ.toLinearEquiv rfl
-    have hq2 : (L₁.1 ⧸ T.range) ≃ₗ[ℝ]
-        ((L₀.1 × L₁.1) ⧸ ((⊤ : Submodule ℝ L₀.1).prod T.range)) :=
+    have hq1 := Submodule.Quotient.equiv ((⊤ : Submodule ℝ L₀.val).prod T.range)
+      (((⊤ : Submodule ℝ L₀.val).prod T.range).map (φ : L₀.val × L₁.val →ₗ[ℝ] E))
+      φ.toLinearEquiv rfl
+    have hq2 : (L₁.val ⧸ T.range) ≃ₗ[ℝ]
+        ((L₀.val × L₁.val) ⧸ ((⊤ : Submodule ℝ L₀.val).prod T.range)) :=
       { toFun := Submodule.liftQ T.range
-          ((Submodule.mkQ _).comp (LinearMap.inr ℝ L₀.1 L₁.1)) fun w hw ↦
+          ((Submodule.mkQ _).comp (LinearMap.inr ℝ L₀.val L₁.val)) fun w hw ↦
             (Submodule.Quotient.mk_eq_zero _).mpr
               (Submodule.mem_prod.mpr ⟨Submodule.mem_top, by simpa using hw⟩)
-        invFun := Submodule.liftQ ((⊤ : Submodule ℝ L₀.1).prod T.range)
-          ((Submodule.mkQ _).comp (LinearMap.snd ℝ L₀.1 L₁.1)) fun p hp ↦
+        invFun := Submodule.liftQ ((⊤ : Submodule ℝ L₀.val).prod T.range)
+          ((Submodule.mkQ _).comp (LinearMap.snd ℝ L₀.val L₁.val)) fun p hp ↦
             (Submodule.Quotient.mk_eq_zero _).mpr hp.2
         left_inv := fun q ↦ Submodule.Quotient.induction_on _ q fun _ ↦ rfl
         right_inv := fun q ↦ Submodule.Quotient.induction_on _ q fun ⟨u, w⟩ ↦ by
-          change Submodule.Quotient.mk ((0 : L₀.1), w) = Submodule.Quotient.mk (u, w)
+          change Submodule.Quotient.mk ((0 : L₀.val), w) = Submodule.Quotient.mk (u, w)
           rw [Submodule.Quotient.eq]
           exact Submodule.mem_prod.mpr ⟨Submodule.mem_top, by simp [T.range.zero_mem]⟩
         map_add' := fun q₁ q₂ ↦ map_add _ q₁ q₂
@@ -272,7 +278,7 @@ theorem isFredholmPair_iff_isFredholm_graphBilinForm
     exact ⟨fun h ↦ let _ := h; (hq2.trans hq1).symm.finiteDimensional,
       fun h ↦ let _ := h; (hq2.trans hq1).finiteDimensional⟩
   refine ⟨fun ⟨hker, hcl, hcofg⟩ ↦ ?_, fun hF ↦ ?_⟩
-  · have : FiniteDimensional ℝ ↥(L₀.1 ⊓ L.1) := hker
+  · have : FiniteDimensional ℝ ↥(L₀.val ⊓ L.val) := hker
     exact isFredholm_of_banach_parts T
       hker_equiv.symm.finiteDimensional (hclosed_iff.mp hcl) (hcofg_iff.mp hcofg)
   · have : FiniteDimensional ℝ T.ker := hF.finite_ker
@@ -293,23 +299,25 @@ private theorem exists_common_isCompl_lagrangian_stdJ
     (hJJ : ∀ x : H, J (J x) = -x) (hJadj : (J : H →L[ℝ] H).adjoint = -(J : H →L[ℝ] H))
     (hωJ : ∀ x y : H, ω x y = ⟪J x, y⟫_ℝ)
     {L₀ L : HilbertableLagrangianGrassmannian ω}
-    (hfin : FiniteDimensional ℝ ↥(L₀.1 ⊓ L.1))
-    (hcl : IsClosed ((L₀.1 ⊔ L.1 : Submodule ℝ H) : Set H)) :
-    ∃ L₁ : HilbertableLagrangianGrassmannian ω, IsCompl L₀.1 L₁.1 ∧ IsCompl L.1 L₁.1 := by
-  have hL₀_orth : ω.toSymplecticForm.orthogonal L₀.1 = L₀.1 := eq_orthogonal_of_isLagrangian L₀.2
-  have hL_orth : ω.toSymplecticForm.orthogonal L.1 = L.1 := eq_orthogonal_of_isLagrangian L.2
-  have hω₀ {x y : H} (hx : x ∈ L₀.1) (hy : y ∈ L₀.1) : ⟪J x, y⟫_ℝ = 0 := by
+    (hfin : FiniteDimensional ℝ ↥(L₀.val ⊓ L.val))
+    (hcl : IsClosed ((L₀.val ⊔ L.val : Submodule ℝ H) : Set H)) :
+    ∃ L₁ : HilbertableLagrangianGrassmannian ω, IsCompl L₀.val L₁.val ∧ IsCompl L.val L₁.val := by
+  have hL₀_orth : ω.toSymplecticForm.orthogonal L₀.val = L₀.val :=
+    eq_orthogonal_of_isLagrangian L₀.property
+  have hL_orth : ω.toSymplecticForm.orthogonal L.val = L.val :=
+    eq_orthogonal_of_isLagrangian L.property
+  have hω₀ {x y : H} (hx : x ∈ L₀.val) (hy : y ∈ L₀.val) : ⟪J x, y⟫_ℝ = 0 := by
     have h1 : ω.toSymplecticForm x y = 0 :=
       (TauCeti.SymplecticForm.mem_orthogonal_iff.mp (by rw [hL₀_orth]; exact hy)) x hx
     rwa [ContinuousSymplecticForm.coe_toSymplecticForm, hωJ] at h1
-  have hωL {x y : H} (hx : x ∈ L.1) (hy : y ∈ L.1) : ⟪J x, y⟫_ℝ = 0 := by
+  have hωL {x y : H} (hx : x ∈ L.val) (hy : y ∈ L.val) : ⟪J x, y⟫_ℝ = 0 := by
     have h1 : ω.toSymplecticForm x y = 0 :=
       (TauCeti.SymplecticForm.mem_orthogonal_iff.mp (by rw [hL_orth]; exact hy)) x hx
     rwa [ContinuousSymplecticForm.coe_toSymplecticForm, hωJ] at h1
   have hJ_adj_inner (x y : H) : ⟪J x, J y⟫_ℝ = ⟪x, y⟫_ℝ := by
     have ha := (ContinuousLinearMap.adjoint_inner_right (J : H →L[ℝ] H) x (J y)).symm
     rw [hJadj] at ha; change ⟪J x, J y⟫_ℝ = ⟪x, -(J (J y))⟫_ℝ at ha; rwa [hJJ, neg_neg] at ha
-  let K : Submodule ℝ H := L₀.1 ⊓ L.1
+  let K : Submodule ℝ H := L₀.val ⊓ L.val
   let JK : Submodule ℝ H := K.map (J : H →ₗ[ℝ] H)
   let KJ : Submodule ℝ H := K ⊔ JK
   have hJK_fin : FiniteDimensional ℝ JK := (J.toLinearEquiv.submoduleMap K).finiteDimensional
@@ -321,7 +329,7 @@ private theorem exists_common_isCompl_lagrangian_stdJ
   have hKJ_V_zero {z : H} (hz : z ∈ KJ) (hv : z ∈ V) : z = 0 := inner_self_eq_zero.mp (hv z hz)
   have hJ_V : ∀ v ∈ V, J v ∈ V := fun v hv z hz ↦ by
     obtain ⟨k₁, hk₁, _, ⟨k₂, hk₂, rfl⟩, rfl⟩ := Submodule.mem_sup.mp hz
-    simp only [LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv]
+    simp only [LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv]
     have ha := (ContinuousLinearMap.adjoint_inner_left (J : H →L[ℝ] H) v (k₁ + J k₂)).symm
     rw [hJadj] at ha; change ⟪k₁ + J k₂, J v⟫_ℝ = ⟪-(J (k₁ + J k₂)), v⟫_ℝ at ha
     rw [inner_neg_left] at ha
@@ -351,17 +359,17 @@ private theorem exists_common_isCompl_lagrangian_stdJ
       exact h1
     subst hk₂_0; rw [map_zero, add_zero] at hx ⊢
     exact Submodule.add_mem_sup hk₁ ⟨by simpa using W.sub_mem hx (hKW hk₁), hv⟩
-  let M₀ : Submodule ℝ H := L₀.1 ⊓ V
-  let M : Submodule ℝ H := L.1 ⊓ V
-  have hL₀_split : L₀.1 = K ⊔ M₀ := split_lag L₀.1 L₀.2 inf_le_left
-  have hL_split : L.1 = K ⊔ M := split_lag L.1 L.2 inf_le_right
+  let M₀ : Submodule ℝ H := L₀.val ⊓ V
+  let M : Submodule ℝ H := L.val ⊓ V
+  have hL₀_split : L₀.val = K ⊔ M₀ := split_lag L₀.val L₀.property inf_le_left
+  have hL_split : L.val = K ⊔ M := split_lag L.val L.property inf_le_right
   have hM₀_cl : IsClosed (M₀ : Set H) := L₀.instIsClosedVal.inter hV_cl
   have hM_cl : IsClosed (M : Set H) := L.instIsClosedVal.inter hV_cl
   let JM₀ : Submodule ℝ H := M₀.map (J : H →ₗ[ℝ] H)
   have hJM₀_V : JM₀ ≤ V := by rintro _ ⟨u, hu, rfl⟩; exact hJ_V u hu.2
   have hωJ' (x y : H) : ω.toContinuousBilin x y = ⟪J x, y⟫_ℝ := hωJ x y
   have hM₀_orth_V : ∀ v ∈ V, (∀ u ∈ M₀, ⟪J v, u⟫_ℝ = 0) → v ∈ M₀ := fun v hv hall ↦ by
-    refine ⟨?_, hv⟩; change v ∈ L₀.1; rw [← hL₀_orth, TauCeti.SymplecticForm.mem_orthogonal_iff]
+    refine ⟨?_, hv⟩; change v ∈ L₀.val; rw [← hL₀_orth, TauCeti.SymplecticForm.mem_orthogonal_iff]
     intro x hx; rw [hL₀_split] at hx
     obtain ⟨k, hk, m₀, hm₀, rfl⟩ := Submodule.mem_sup.mp hx
     rw [ContinuousSymplecticForm.coe_toSymplecticForm]
@@ -371,7 +379,7 @@ private theorem exists_common_isCompl_lagrangian_stdJ
         simpa [real_inner_comm] using hJ_V v hv k (Submodule.mem_sup_left hk),
       hall m₀ hm₀, add_zero]
   have hM_orth_V : ∀ v ∈ V, (∀ m ∈ M, ⟪J v, m⟫_ℝ = 0) → v ∈ M := fun v hv hall ↦ by
-    refine ⟨?_, hv⟩; change v ∈ L.1; rw [← hL_orth, TauCeti.SymplecticForm.mem_orthogonal_iff]
+    refine ⟨?_, hv⟩; change v ∈ L.val; rw [← hL_orth, TauCeti.SymplecticForm.mem_orthogonal_iff]
     intro x hx; rw [hL_split] at hx
     obtain ⟨k, hk, m, hm, rfl⟩ := Submodule.mem_sup.mp hx
     rw [ContinuousSymplecticForm.coe_toSymplecticForm]
@@ -400,7 +408,7 @@ private theorem exists_common_isCompl_lagrangian_stdJ
     exact Submodule.add_mem_sup ⟨-(J y), M₀.neg_mem hJy_M₀, rfl⟩ (M₀.starProjection_apply_mem v)
   have hV_split_M : V = M ⊔ M₀ := by
     have hM_sup_M₀_cl : IsClosed ((M ⊔ M₀ : Submodule ℝ H) : Set H) := by
-      have heq : M ⊔ M₀ = (L₀.1 ⊔ L.1) ⊓ V := by
+      have heq : M ⊔ M₀ = (L₀.val ⊔ L.val) ⊓ V := by
         refine le_antisymm (sup_le (le_inf (inf_le_left.trans le_sup_right) inf_le_right)
           (le_inf (inf_le_left.trans le_sup_left) inf_le_right)) fun x ⟨hx_sup, hxV⟩ ↦ ?_
         obtain ⟨a, ha, b, hb, rfl⟩ := Submodule.mem_sup.mp hx_sup
@@ -444,65 +452,68 @@ private theorem exists_common_isCompl_lagrangian_stdJ
     refine ⟨disjoint_iff.mpr ((Submodule.eq_bot_iff _).mpr fun x ⟨hxM, hx₀⟩ ↦
       Subtype.ext (hM₀_M_disj.le_bot ⟨hx₀, hxM⟩)),
       codisjoint_iff.mpr (eq_top_iff.mpr fun x _ ↦ ?_)⟩
-    have hxV : x.1 ∈ M ⊔ M₀ := by rw [← hV_split_M]; exact x.2
+    have hxV : x.val ∈ M ⊔ M₀ := by rw [← hV_split_M]; exact x.property
     obtain ⟨m, hm, m₀, hm₀, hsum⟩ := Submodule.mem_sup.mp hxV
     have h1 : x = ⟨m, hm.2⟩ + ⟨m₀, hm₀.2⟩ := Subtype.ext hsum.symm
     rw [h1]; exact Submodule.add_mem_sup hm hm₀
   have hTop_MV := Submodule.IsCompl.isTopCompl_of_isClosed hMM₀_V
-    (hM_cl.preimage continuous_subtype_val) (hM₀_cl.preimage continuous_subtype_val)
+    (hM_cl.preimage continuous_subtypeVal) (hM₀_cl.preimage continuous_subtypeVal)
   let B_op (u : M₀) : H :=
-    (M_V.projectionOntoL M₀_V hTop_MV ⟨J u.1, hJ_V u.1 u.2.2⟩ : H) - J u.1
+    (M_V.projectionOntoL M₀_V hTop_MV ⟨J u.val, hJ_V u.val u.property.2⟩ : H) - J u.val
   have hB_mem (u : M₀) : B_op u ∈ M₀ := by
-    let j : V := ⟨J u.1, hJ_V u.1 u.2.2⟩
+    let j : V := ⟨J u.val, hJ_V u.val u.property.2⟩
     have hval : (M_V.projectionOntoL M₀_V hTop_MV j : H) +
-        (M₀_V.projectionOntoL M_V hTop_MV.symm j : H) = J u.1 := by
+        (M₀_V.projectionOntoL M_V hTop_MV.symm j : H) = J u.val := by
       have h0 := congrArg (fun z : V ↦ (z : H))
         (Submodule.projectionL_add_projectionL_eq_self hTop_MV j)
       simpa [Submodule.coe_add] using h0
     have hsub : B_op u = -(M₀_V.projectionOntoL M_V hTop_MV.symm j : H) := by
-      change (M_V.projectionOntoL M₀_V hTop_MV j : H) - J u.1 = _
+      change (M_V.projectionOntoL M₀_V hTop_MV j : H) - J u.val = _
       rw [← hval]; abel
-    rw [hsub]; exact M₀.neg_mem (M₀_V.projectionOntoL M_V hTop_MV.symm j).2
-  have hJB_mem_M (u : M₀) : J u.1 + B_op u ∈ M := by
-    have heq : J u.1 + B_op u =
-        (M_V.projectionOntoL M₀_V hTop_MV ⟨J u.1, hJ_V u.1 u.2.2⟩ : H) := by dsimp only [B_op]; abel
-    rw [heq]; exact (M_V.projectionOntoL M₀_V hTop_MV _).2
-  have hB_symm (u v : M₀) : ⟪B_op u, v.1⟫_ℝ = ⟪u.1, B_op v⟫_ℝ := by
+    rw [hsub]; exact M₀.neg_mem (M₀_V.projectionOntoL M_V hTop_MV.symm j).property
+  have hJB_mem_M (u : M₀) : J u.val + B_op u ∈ M := by
+    have heq : J u.val + B_op u =
+        (M_V.projectionOntoL M₀_V hTop_MV ⟨J u.val, hJ_V u.val u.property.2⟩ : H) := by
+      dsimp only [B_op]; abel
+    rw [heq]; exact (M_V.projectionOntoL M₀_V hTop_MV _).property
+  have hB_symm (u v : M₀) : ⟪B_op u, v.val⟫_ℝ = ⟪u.val, B_op v⟫_ℝ := by
     have h0 := hωL (hJB_mem_M u).1 (hJB_mem_M v).1
     rw [J.map_add, hJJ, inner_add_left, inner_add_right, inner_add_right, inner_neg_left,
       inner_neg_left,
-      show ⟪u.1, J v.1⟫_ℝ = 0 from hM₀_JM₀_orth u.1 u.2 _ ⟨v.1, v.2, rfl⟩,
+      show ⟪u.val, J v.val⟫_ℝ = 0 from hM₀_JM₀_orth u.val u.property _ ⟨v.val, v.property, rfl⟩,
       show ⟪J (B_op u), B_op v⟫_ℝ = 0 from hω₀ (hB_mem u).1 (hB_mem v).1,
-      show ⟪u.1, B_op v⟫_ℝ = ⟪u.1, B_op v⟫_ℝ from rfl,
+      show ⟪u.val, B_op v⟫_ℝ = ⟪u.val, B_op v⟫_ℝ from rfl,
       hJ_adj_inner] at h0
     linarith
   let φ_N : M₀ →ₗ[ℝ] H :=
-    { toFun := fun u ↦ J u.1 + B_op u + u.1
+    { toFun := fun u ↦ J u.val + B_op u + u.val
       map_add' := fun u v ↦ by
-        have hJu : (⟨J (u + v).1, hJ_V _ (u + v).2.2⟩ : V) =
-            ⟨J u.1, hJ_V u.1 u.2.2⟩ + ⟨J v.1, hJ_V v.1 v.2.2⟩ := Subtype.ext (map_add J u.1 v.1)
+        have hJu : (⟨J (u + v).val, hJ_V _ (u + v).property.2⟩ : V) =
+            ⟨J u.val, hJ_V u.val u.property.2⟩ + ⟨J v.val, hJ_V v.val v.property.2⟩ :=
+          Subtype.ext (map_add J u.val v.val)
         dsimp only [B_op]; rw [hJu, map_add]; simp only [Submodule.coe_add, map_add]; abel
       map_smul' := fun c u ↦ by
-        have hJu : (⟨J (c • u).1, hJ_V _ (c • u).2.2⟩ : V) =
-            c • ⟨J u.1, hJ_V u.1 u.2.2⟩ := Subtype.ext (map_smul J c u.1)
+        have hJu : (⟨J (c • u).val, hJ_V _ (c • u).property.2⟩ : V) =
+            c • ⟨J u.val, hJ_V u.val u.property.2⟩ := Subtype.ext (map_smul J c u.val)
         dsimp only [B_op]; rw [hJu, map_smul]; simp only [RingHom.id_apply, SetLike.val_smul,
           map_smul]; module }
   let N_V : Submodule ℝ H := LinearMap.range φ_N
   have hNV_V : N_V ≤ V := by
-    rintro _ ⟨u, rfl⟩; exact V.add_mem (V.add_mem (hJ_V u.1 u.2.2) (hB_mem u).2) u.2.2
+    rintro _ ⟨u, rfl⟩
+    exact V.add_mem (V.add_mem (hJ_V u.val u.property.2) (hB_mem u).2) u.property.2
   have hNV_iso (u v : M₀) : ⟪J (φ_N u), φ_N v⟫_ℝ = 0 := by
     dsimp only [φ_N, LinearMap.coe_mk, AddHom.coe_mk]
     rw [J.map_add, J.map_add, hJJ, inner_add_left, inner_add_left, inner_add_right, inner_add_right,
       inner_add_right, inner_add_right, inner_add_right, inner_add_right, inner_neg_left,
       inner_neg_left, inner_neg_left,
-      show ⟪u.1, J v.1⟫_ℝ = 0 from hM₀_JM₀_orth u.1 u.2 _ ⟨v.1, v.2, rfl⟩,
+      show ⟪u.val, J v.val⟫_ℝ = 0 from hM₀_JM₀_orth u.val u.property _ ⟨v.val, v.property, rfl⟩,
       show ⟪J (B_op u), B_op v⟫_ℝ = 0 from hω₀ (hB_mem u).1 (hB_mem v).1,
-      hJ_adj_inner (B_op u) v.1,
-      show ⟪J (B_op u), v.1⟫_ℝ = 0 from hω₀ (hB_mem u).1 v.2.1,
-      hJ_adj_inner u.1 v.1,
-      show ⟪J u.1, B_op v⟫_ℝ = 0 from by
-        rw [real_inner_comm]; exact hM₀_JM₀_orth (B_op v) (hB_mem v) _ ⟨u.1, u.2, rfl⟩,
-      show ⟪J u.1, v.1⟫_ℝ = 0 from hω₀ u.2.1 v.2.1, hB_symm u v]
+      hJ_adj_inner (B_op u) v.val,
+      show ⟪J (B_op u), v.val⟫_ℝ = 0 from hω₀ (hB_mem u).1 v.property.1,
+      hJ_adj_inner u.val v.val,
+      show ⟪J u.val, B_op v⟫_ℝ = 0 from by
+        rw [real_inner_comm]; exact hM₀_JM₀_orth (B_op v) (hB_mem v) _ ⟨u.val, u.property, rfl⟩,
+      show ⟪J u.val, v.val⟫_ℝ = 0 from hω₀ u.property.1 v.property.1, hB_symm u v]
     ring
   let L₁M : Submodule ℝ H := JK ⊔ N_V
   have hL₁_lag : ω.toSymplecticForm.IsLagrangian L₁M := by
@@ -537,34 +548,35 @@ private theorem exists_common_isCompl_lagrangian_stdJ
           rw [hJ_adj_inner]
           exact (hNV_V ⟨u₀, rfl⟩) k₂ (Submodule.mem_sup_left hk₂)
         rw [inner_add_right, horth_k, zero_add] at h1
-        have hexp : ⟪J (φ_N u₀), (J : H →ₗ[ℝ] H) w₁ + w₂⟫_ℝ = -⟪u₀.1, u₀.1⟫_ℝ := by
+        have hexp : ⟪J (φ_N u₀), (J : H →ₗ[ℝ] H) w₁ + w₂⟫_ℝ = -⟪u₀.val, u₀.val⟫_ℝ := by
           rw [real_inner_comm]; dsimp only [φ_N, LinearMap.coe_mk, AddHom.coe_mk]
-          change ⟪J w₁ + w₂, J (J u₀.1 + B_op u₀ + u₀.1)⟫_ℝ = _
+          change ⟪J w₁ + w₂, J (J u₀.val + B_op u₀ + u₀.val)⟫_ℝ = _
           rw [J.map_add, J.map_add, hJJ, inner_add_left, inner_add_right, inner_add_right,
             inner_add_right, inner_add_right, inner_neg_right, inner_neg_right,
-            show ⟪J w₁, u₀.1⟫_ℝ = 0 from hω₀ hw₁.1 u₀.2.1,
+            show ⟪J w₁, u₀.val⟫_ℝ = 0 from hω₀ hw₁.1 u₀.property.1,
             hJ_adj_inner w₁ (B_op u₀),
-            hJ_adj_inner w₁ u₀.1,
+            hJ_adj_inner w₁ u₀.val,
             show ⟪w₂, J (B_op u₀)⟫_ℝ = 0 from
               hM₀_JM₀_orth w₂ hw₂ _ ⟨B_op u₀, hB_mem u₀, rfl⟩,
-            show ⟪w₂, J u₀.1⟫_ℝ = 0 from hM₀_JM₀_orth w₂ hw₂ _ ⟨u₀.1, u₀.2, rfl⟩,
+            show ⟪w₂, J u₀.val⟫_ℝ = 0 from hM₀_JM₀_orth w₂ hw₂ _ ⟨u₀.val, u₀.property, rfl⟩,
             ← hB_symm ⟨w₁, hw₁⟩ u₀]
-          have hu_val : u₀.1 = w₂ - w₁ - B_op ⟨w₁, hw₁⟩ := by
+          have hu_val : u₀.val = w₂ - w₁ - B_op ⟨w₁, hw₁⟩ := by
             dsimp only [u₀]; simp [sub_eq_add_neg]
           have hrhs :
-              -(⟪w₂, u₀.1⟫_ℝ - ⟪w₁, u₀.1⟫_ℝ - ⟪B_op ⟨w₁, hw₁⟩, u₀.1⟫_ℝ) = -⟪u₀.1, u₀.1⟫_ℝ := by
+              -(⟪w₂, u₀.val⟫_ℝ - ⟪w₁, u₀.val⟫_ℝ - ⟪B_op ⟨w₁, hw₁⟩, u₀.val⟫_ℝ) =
+                -⟪u₀.val, u₀.val⟫_ℝ := by
             rw [← inner_sub_left, ← inner_sub_left, ← hu_val]
           rw [← hrhs]; ring
         rw [hexp, neg_eq_zero, inner_self_eq_zero] at h1; exact h1
       have hw₂_eq : w₂ = w₁ + B_op ⟨w₁, hw₁⟩ := by
-        have h1 : u₀.1 = 0 := congrArg Subtype.val hu0
+        have h1 : u₀.val = 0 := congrArg Subtype.val hu0
         dsimp only [u₀] at h1; simp only [Submodule.coe_sub] at h1
         exact sub_eq_zero.mp (by rw [← sub_sub]; exact h1)
       rw [hw₂_eq, ← add_assoc]
       exact Submodule.mem_sup.mpr ⟨(J : H →ₗ[ℝ] H) k₂, ⟨k₂, hk₂, rfl⟩,
         φ_N ⟨w₁, hw₁⟩, ⟨⟨w₁, hw₁⟩, rfl⟩,
         by dsimp only [φ_N, LinearMap.coe_mk, AddHom.coe_mk]
-           simp only [LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv]; abel⟩
+           simp only [LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv]; abel⟩
     · obtain ⟨_, ⟨k₁, hk₁, rfl⟩, _, ⟨u₁, rfl⟩, rfl⟩ := Submodule.mem_sup.mp hx
       obtain ⟨_, ⟨k₂, hk₂, rfl⟩, _, ⟨u₂, rfl⟩, rfl⟩ := Submodule.mem_sup.mp hy
       rw [ContinuousSymplecticForm.coe_toSymplecticForm, hωJ, J.map_add]
@@ -580,7 +592,7 @@ private theorem exists_common_isCompl_lagrangian_stdJ
       ring
   let L₁ : HilbertableLagrangianGrassmannian ω := ⟨L₁M, hL₁_lag⟩
   have h_decomp_H (x : H) : ∃ (k₁ k₂ : H) (_ : k₁ ∈ K) (_ : k₂ ∈ K) (w₁ w₂ : M₀),
-      x = (k₁ + J k₂) + (J w₁.1 + w₂.1) := by
+      x = (k₁ + J k₂) + (J w₁.val + w₂.val) := by
     have hx_top : x ∈ KJ ⊔ KJᗮ := by rw [KJ.sup_orthogonal_of_hasOrthogonalProjection]; trivial
     obtain ⟨z, hz, v, hv, rfl⟩ := Submodule.mem_sup.mp hx_top
     obtain ⟨k₁, hk₁, _, ⟨k₂, hk₂, rfl⟩, rfl⟩ := Submodule.mem_sup.mp hz
@@ -604,12 +616,13 @@ private theorem exists_common_isCompl_lagrangian_stdJ
       (KJ.sub_mem (Submodule.mem_sup_left hk) (Submodule.mem_sup_right ⟨k₂, hk₂, rfl⟩))
       (h1 ▸ V.sub_mem (hNV_V ⟨u, rfl⟩) hm₀.2)
     have hvm0 : φ_N u = m₀ := sub_eq_zero.mp (h1.symm.trans hkj0)
-    have hJu0 : J u.1 = 0 := by
-      have h2 : J u.1 = m₀ - (B_op u + u.1) := by
-        have h3 : J u.1 + B_op u + u.1 = m₀ := hvm0
+    have hJu0 : J u.val = 0 := by
+      have h2 : J u.val = m₀ - (B_op u + u.val) := by
+        have h3 : J u.val + B_op u + u.val = m₀ := hvm0
         exact eq_sub_of_add_eq (by rw [← add_assoc]; exact h3)
       exact inner_self_eq_zero.mp
-        (hM₀_JM₀_orth _ (h2 ▸ M₀.sub_mem hm₀ (M₀.add_mem (hB_mem u) u.2)) _ ⟨u.1, u.2, rfl⟩)
+        (hM₀_JM₀_orth _ (h2 ▸ M₀.sub_mem hm₀ (M₀.add_mem (hB_mem u) u.property)) _
+          ⟨u.val, u.property, rfl⟩)
     have hu0 : u = 0 := Subtype.ext <| by
       have h2 := congrArg J hJu0; rw [hJJ, map_zero, neg_eq_zero] at h2; exact h2
     rw [← heq, hu0, map_zero, add_zero]
@@ -617,12 +630,13 @@ private theorem exists_common_isCompl_lagrangian_stdJ
     change J k₂ = 0; rw [← hk0]
     exact inner_self_eq_zero.mp (hK_JK_orth k hk k (hk0 ▸ ⟨k₂, hk₂, rfl⟩))
   · obtain ⟨k₁, k₂, hk₁, hk₂, w₁, w₂, rfl⟩ := h_decomp_H x
-    have h1 : (k₁ + J k₂) + (J w₁.1 + w₂.1) =
-        (k₁ + (w₂.1 - B_op w₁ - w₁.1)) + (J k₂ + φ_N w₁) := by
+    have h1 : (k₁ + J k₂) + (J w₁.val + w₂.val) =
+        (k₁ + (w₂.val - B_op w₁ - w₁.val)) + (J k₂ + φ_N w₁) := by
       dsimp only [φ_N, LinearMap.coe_mk, AddHom.coe_mk]; abel
     rw [h1]
     exact Submodule.add_mem_sup
-      (hL₀_split ▸ Submodule.add_mem_sup hk₁ (M₀.sub_mem (M₀.sub_mem w₂.2 (hB_mem w₁)) w₁.2))
+      (hL₀_split ▸
+        Submodule.add_mem_sup hk₁ (M₀.sub_mem (M₀.sub_mem w₂.property (hB_mem w₁)) w₁.property))
       (Submodule.add_mem_sup ⟨k₂, hk₂, rfl⟩ ⟨w₁, rfl⟩)
   · rw [hL_split] at hxL
     obtain ⟨k, hk, m, hm, rfl⟩ := Submodule.mem_sup.mp hxL
@@ -636,10 +650,10 @@ private theorem exists_common_isCompl_lagrangian_stdJ
       (KJ.sub_mem (Submodule.mem_sup_left hk) (Submodule.mem_sup_right ⟨k₂, hk₂, rfl⟩))
       (h1 ▸ V.sub_mem (hNV_V ⟨u, rfl⟩) hm.2)
     have hvm : φ_N u = m := sub_eq_zero.mp (h1.symm.trans hkj0)
-    have hu_M : u.1 ∈ M := by
-      have h3 : J u.1 + B_op u + u.1 = m := hvm
+    have hu_M : u.val ∈ M := by
+      have h3 : J u.val + B_op u + u.val = m := hvm
       rw [eq_sub_of_add_eq' h3]; exact M.sub_mem hm (hJB_mem_M u)
-    have hu0 : u = 0 := Subtype.ext (hM₀_M_disj.le_bot ⟨u.2, hu_M⟩)
+    have hu0 : u = 0 := Subtype.ext (hM₀_M_disj.le_bot ⟨u.property, hu_M⟩)
     rw [← heq, hu0, map_zero, add_zero]
     have hk0 : k = J k₂ := sub_eq_zero.mp hkj0
     change J k₂ = 0; rw [← hk0]
@@ -652,20 +666,20 @@ private theorem exists_common_isCompl_lagrangian_stdJ
       have h1 : φ_N (v + u) = φ_N v + φ_N u := map_add φ_N v u
       dsimp only [φ_N, LinearMap.coe_mk, AddHom.coe_mk] at h1
       rw [hv_u] at h1
-      have h1' : J w₁.1 + B_op w₁ + w₁.1 =
-          (J v.1 + B_op v + v.1) + (J u.1 + B_op u + u.1) := h1
-      have h1'' : (J v.1 + B_op v + v.1) + (J u.1 + B_op u + u.1) =
-          (B_op w₁) + (J w₁.1 + w₁.1) := by rw [← h1']; abel
-      have hsum_eq : (J v.1 + B_op v + v.1) + (J u.1 + B_op u + u.1) =
-          (B_op v + B_op u) + (J w₁.1 + w₁.1) := by
+      have h1' : J w₁.val + B_op w₁ + w₁.val =
+          (J v.val + B_op v + v.val) + (J u.val + B_op u + u.val) := h1
+      have h1'' : (J v.val + B_op v + v.val) + (J u.val + B_op u + u.val) =
+          (B_op w₁) + (J w₁.val + w₁.val) := by rw [← h1']; abel
+      have hsum_eq : (J v.val + B_op v + v.val) + (J u.val + B_op u + u.val) =
+          (B_op v + B_op u) + (J w₁.val + w₁.val) := by
         dsimp only [v]; simp only [Submodule.coe_sub, J.map_sub]; abel
-      exact add_right_cancel (b := J w₁.1 + w₁.1) (hsum_eq.symm.trans h1'')
-    have hv_split : J w₁.1 + w₂.1 = (J v.1 + B_op v) + φ_N u := by
-      have hw₂ : w₂.1 = u.1 + B_op w₁ := by dsimp only [u]; simp
+      exact add_right_cancel (b := J w₁.val + w₁.val) (hsum_eq.symm.trans h1'')
+    have hv_split : J w₁.val + w₂.val = (J v.val + B_op v) + φ_N u := by
+      have hw₂ : w₂.val = u.val + B_op w₁ := by dsimp only [u]; simp
       dsimp only [φ_N, LinearMap.coe_mk, AddHom.coe_mk, v]
       rw [hw₂, ← hB_lin]; simp only [Submodule.coe_sub, J.map_sub]; abel
-    have h1 : (k₁ + J k₂) + (J w₁.1 + w₂.1) =
-        (k₁ + (J v.1 + B_op v)) + (J k₂ + φ_N u) := by rw [hv_split]; abel
+    have h1 : (k₁ + J k₂) + (J w₁.val + w₂.val) =
+        (k₁ + (J v.val + B_op v)) + (J k₂ + φ_N u) := by rw [hv_split]; abel
     rw [h1]
     exact Submodule.add_mem_sup
       (hL_split ▸ Submodule.add_mem_sup hk₁ (hJB_mem_M v))
@@ -677,9 +691,9 @@ Lagrangian `L₁` complementary to both `L₀` and `L`. -/
 theorem exists_common_isCompl_lagrangian
     {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] [IsHilbertable ℝ E]
     {ω : ContinuousSymplecticForm E} {L₀ L : HilbertableLagrangianGrassmannian ω}
-    (hfin : FiniteDimensional ℝ ↥(L₀.1 ⊓ L.1))
-    (hcl : IsClosed ((L₀.1 ⊔ L.1 : Submodule ℝ E) : Set E)) :
-    ∃ L₁ : HilbertableLagrangianGrassmannian ω, IsCompl L₀.1 L₁.1 ∧ IsCompl L.1 L₁.1 := by
+    (hfin : FiniteDimensional ℝ ↥(L₀.val ⊓ L.val))
+    (hcl : IsClosed ((L₀.val ⊔ L.val : Submodule ℝ E) : Set E)) :
+    ∃ L₁ : HilbertableLagrangianGrassmannian ω, IsCompl L₀.val L₁.val ∧ IsCompl L.val L₁.val := by
   let e := IsHilbertable.modelEquiv ℝ E
   let M := HilbertableModel ℝ E
   obtain ⟨Φ, J, hJJ, hJadj, _, hJΦ, hωΦ⟩ := (ω.congr e.symm).exists_compatible_complex_structure
@@ -690,49 +704,50 @@ theorem exists_common_isCompl_lagrangian
     rw [hωΦ, ← hJΦ (Φ.symm x), Φ.apply_symm_apply, Φ.apply_symm_apply]
   let L₀' : HilbertableLagrangianGrassmannian ω' := (mapEquiv ψ ω).symm L₀
   let L' : HilbertableLagrangianGrassmannian ω' := (mapEquiv ψ ω).symm L
-  have hfin' : FiniteDimensional ℝ ↥(L₀'.1 ⊓ L'.1) := by
-    change FiniteDimensional ℝ ↥(L₀.1.map (ψ.symm : E →ₗ[ℝ] M) ⊓ L.1.map (ψ.symm : E →ₗ[ℝ] M))
+  have hfin' : FiniteDimensional ℝ ↥(L₀'.val ⊓ L'.val) := by
+    change FiniteDimensional ℝ
+      ↥(L₀.val.map (ψ.symm : E →ₗ[ℝ] M) ⊓ L.val.map (ψ.symm : E →ₗ[ℝ] M))
     rw [← Submodule.map_inf _ ψ.symm.injective]
-    exact (ψ.symm.toLinearEquiv.submoduleMap (L₀.1 ⊓ L.1)).finiteDimensional
-  have hcl' : IsClosed ((L₀'.1 ⊔ L'.1 : Submodule ℝ M) : Set M) := by
-    change IsClosed (((L₀.1.map (ψ.symm : E →ₗ[ℝ] M)) ⊔ (L.1.map (ψ.symm : E →ₗ[ℝ] M)) :
+    exact (ψ.symm.toLinearEquiv.submoduleMap (L₀.val ⊓ L.val)).finiteDimensional
+  have hcl' : IsClosed ((L₀'.val ⊔ L'.val : Submodule ℝ M) : Set M) := by
+    change IsClosed (((L₀.val.map (ψ.symm : E →ₗ[ℝ] M)) ⊔ (L.val.map (ψ.symm : E →ₗ[ℝ] M)) :
       Submodule ℝ M) : Set M)
     rw [← Submodule.map_sup, Submodule.map_coe]
     exact ψ.symm.toHomeomorph.isClosed_image.mpr hcl
   obtain ⟨L₁', hC₀', hC'⟩ := exists_common_isCompl_lagrangian_stdJ ω' J hJJ hJadj hω'J hfin' hcl'
   refine ⟨mapEquiv ψ ω L₁', ?_, ?_⟩
-  · have h0 : (mapEquiv ψ ω L₀').1 = L₀.1 :=
+  · have h0 : (mapEquiv ψ ω L₀').val = L₀.val :=
       congrArg Subtype.val ((mapEquiv ψ ω).apply_symm_apply L₀)
     rw [← h0]; exact Submodule.isCompl_map ψ.toLinearEquiv hC₀'
-  · have h1 : (mapEquiv ψ ω L').1 = L.1 :=
+  · have h1 : (mapEquiv ψ ω L').val = L.val :=
       congrArg Subtype.val ((mapEquiv ψ ω).apply_symm_apply L)
     rw [← h1]; exact Submodule.isCompl_map ψ.toLinearEquiv hC'
 
-/-- The Fredholm Lagrangian Grassmannian `{L | Submodule.IsFredholmPair L₀.1 L.1}` is open in
+/-- The Fredholm Lagrangian Grassmannian `{L | Submodule.IsFredholmPair L₀.val L.val}` is open in
 `HilbertableLagrangianGrassmannian ω`. -/
 theorem isOpen_fredholmLagrangianGrassmannian
     {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] [IsHilbertable ℝ E]
     {ω : ContinuousSymplecticForm E} (L₀ : HilbertableLagrangianGrassmannian ω) :
-    IsOpen {L : HilbertableLagrangianGrassmannian ω | Submodule.IsFredholmPair L₀.1 L.1} := by
+    IsOpen {L : HilbertableLagrangianGrassmannian ω | Submodule.IsFredholmPair L₀.val L.val} := by
   rw [isOpen_iff_mem_nhds]
   intro L hFred
   obtain ⟨L₁, hL₁₀, hL₁⟩ := exists_common_isCompl_lagrangian hFred.1 hFred.2.1
   let hChart := graphChartHomeomorph L₀ L₁ hL₁₀
-  let φ : graphChartDomain L₁ → L₀.1 →L[ℝ] L₀.1 →L[ℝ] ℝ := fun X ↦ graphBilinForm L₀ L₁ X.1
-  have hφ_eq : φ = fun X ↦ (hChart X).1 :=
+  let φ : graphChartDomain L₁ → L₀.val →L[ℝ] L₀.val →L[ℝ] ℝ := fun X ↦ graphBilinForm L₀ L₁ X.val
+  have hφ_eq : φ = fun X ↦ (hChart X).val :=
     funext fun X ↦ (graphChartHomeomorph_coe L₀ L₁ hL₁₀ X).symm
-  have hφ_cont : Continuous φ := by rw [hφ_eq]; exact continuous_subtype_val.comp hChart.continuous
-  let V_sub : Set (graphChartDomain L₁) := φ ⁻¹' {B : L₀.1 →L[ℝ] L₀.1 →L[ℝ] ℝ | B.IsFredholm}
+  have hφ_cont : Continuous φ := by rw [hφ_eq]; exact continuous_subtypeVal.comp hChart.continuous
+  let V_sub : Set (graphChartDomain L₁) := φ ⁻¹' {B : L₀.val →L[ℝ] L₀.val →L[ℝ] ℝ | B.IsFredholm}
   have hV_open : IsOpen V_sub := isOpen_setOfPred_isFredholm.preimage hφ_cont
   have hL_in_V : (⟨L, hL₁⟩ : graphChartDomain L₁) ∈ V_sub :=
     (isFredholmPair_iff_isFredholm_graphBilinForm hL₁₀ hL₁).mp hFred
   have hU_open :
       IsOpen ((Subtype.val : graphChartDomain L₁ → HilbertableLagrangianGrassmannian ω) ''
         V_sub) :=
-    (isOpen_graphChartDomain L₁).isOpenMap_subtype_val V_sub hV_open
+    (isOpen_graphChartDomain L₁).isOpenMap_subtypeVal V_sub hV_open
   refine Filter.mem_of_superset (hU_open.mem_nhds ⟨⟨L, hL₁⟩, hL_in_V, rfl⟩) ?_
   rintro _ ⟨X, hX, rfl⟩
-  exact (isFredholmPair_iff_isFredholm_graphBilinForm hL₁₀ X.2).mpr hX
+  exact (isFredholmPair_iff_isFredholm_graphBilinForm hL₁₀ X.property).mpr hX
 
 end CommonComplement
 end FredholmLagrangianGrassmannian

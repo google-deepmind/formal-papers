@@ -69,6 +69,11 @@ proved under standard Lean axioms.
   `Optimization.tendsto_tikhonovInv_mulVec_of_mem_range`,
   `Optimization.tendsto_smul_tikhonovInv_atTop`,
   `Optimization.rankDeficient_gramProjection_witness`.
+
+## References
+
+* Anthony Nouy, Agustín Somacal, *Natural gradient descent with momentum*, arXiv:2604.15554
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -667,19 +672,19 @@ abbrev posEigenIdx {d : ℕ} (ψ : Fin d → X) : Type :=
 /-- Whitening matrix `Q` of size `(posEigenIdx ψ) × Fin d` satisfying `Qᵀ * Q = G†`. -/
 noncomputable def whitenMatrix {d : ℕ} (ψ : Fin d → X) : Matrix (posEigenIdx ψ) (Fin d) ℝ :=
   Matrix.of fun a j ↦
-    (Real.sqrt ((Matrix.isHermitian_gram ℝ ψ).eigenvalues a.1))⁻¹ *
-      (Matrix.isHermitian_gram ℝ ψ).eigenvectorUnitary j a.1
+    (Real.sqrt ((Matrix.isHermitian_gram ℝ ψ).eigenvalues a.val))⁻¹ *
+      (Matrix.isHermitian_gram ℝ ψ).eigenvectorUnitary j a.val
 
 theorem whitenMatrix_def {d : ℕ} (ψ : Fin d → X) :
     whitenMatrix ψ = Matrix.of fun a j ↦
-      (Real.sqrt ((Matrix.isHermitian_gram ℝ ψ).eigenvalues a.1))⁻¹ *
-        (Matrix.isHermitian_gram ℝ ψ).eigenvectorUnitary j a.1 := by rfl
+      (Real.sqrt ((Matrix.isHermitian_gram ℝ ψ).eigenvalues a.val))⁻¹ *
+        (Matrix.isHermitian_gram ℝ ψ).eigenvectorUnitary j a.val := by rfl
 
 @[simp, grind =]
 theorem whitenMatrix_apply {d : ℕ} (ψ : Fin d → X) (a : posEigenIdx ψ) (j : Fin d) :
     whitenMatrix ψ a j =
-      (Real.sqrt ((Matrix.isHermitian_gram ℝ ψ).eigenvalues a.1))⁻¹ *
-        (Matrix.isHermitian_gram ℝ ψ).eigenvectorUnitary j a.1 := by rfl
+      (Real.sqrt ((Matrix.isHermitian_gram ℝ ψ).eigenvalues a.val))⁻¹ *
+        (Matrix.isHermitian_gram ℝ ψ).eigenvectorUnitary j a.val := by rfl
 
 /-- Gram-factorization identity `(whitenMatrix ψ)ᵀ * whitenMatrix ψ = G†`. -/
 theorem whitenMatrix_transpose_mul_self {d : ℕ} (ψ : Fin d → X) :
@@ -691,24 +696,24 @@ theorem whitenMatrix_transpose_mul_self {d : ℕ} (ψ : Fin d → X) :
   rw [Matrix.mul_apply, Matrix.mul_apply]
   have hterm : ∀ a : posEigenIdx ψ,
       (whitenMatrix ψ)ᵀ j a * whitenMatrix ψ a k =
-        U j a.1 * (hG.eigenvalues a.1)⁻¹ * U k a.1 := fun a ↦ by
+        U j a.val * (hG.eigenvalues a.val)⁻¹ * U k a.val := fun a ↦ by
     simp only [Matrix.transpose_apply, whitenMatrix_apply]
-    have hsq : (Real.sqrt (hG.eigenvalues a.1))⁻¹ * (Real.sqrt (hG.eigenvalues a.1))⁻¹ =
-        (hG.eigenvalues a.1)⁻¹ := by rw [← mul_inv, Real.mul_self_sqrt a.2.le]
+    have hsq : (Real.sqrt (hG.eigenvalues a.val))⁻¹ * (Real.sqrt (hG.eigenvalues a.val))⁻¹ =
+        (hG.eigenvalues a.val)⁻¹ := by rw [← mul_inv, Real.mul_self_sqrt a.property.le]
     calc
-      ((Real.sqrt (hG.eigenvalues a.1))⁻¹ * U j a.1) *
-          ((Real.sqrt (hG.eigenvalues a.1))⁻¹ * U k a.1)
-          = U j a.1 * ((Real.sqrt (hG.eigenvalues a.1))⁻¹ *
-              (Real.sqrt (hG.eigenvalues a.1))⁻¹) * U k a.1 := by ring
-      _ = U j a.1 * (hG.eigenvalues a.1)⁻¹ * U k a.1 := by rw [hsq]
+      ((Real.sqrt (hG.eigenvalues a.val))⁻¹ * U j a.val) *
+          ((Real.sqrt (hG.eigenvalues a.val))⁻¹ * U k a.val)
+          = U j a.val * ((Real.sqrt (hG.eigenvalues a.val))⁻¹ *
+              (Real.sqrt (hG.eigenvalues a.val))⁻¹) * U k a.val := by ring
+      _ = U j a.val * (hG.eigenvalues a.val)⁻¹ * U k a.val := by rw [hsq]
   simp_rw [hterm]
   have hsub := Fintype.sum_subtype_add_sum_subtype
     (fun i : Fin d ↦ 0 < hG.eigenvalues i) (fun i ↦ U j i * (hG.eigenvalues i)⁻¹ * U k i)
   have hzero : (∑ a : {i : Fin d // ¬ 0 < hG.eigenvalues i},
-      U j a.1 * (hG.eigenvalues a.1)⁻¹ * U k a.1) = 0 :=
+      U j a.val * (hG.eigenvalues a.val)⁻¹ * U k a.val) = 0 :=
     Finset.sum_eq_zero fun a _ ↦ by
-      have h0 : hG.eigenvalues a.1 = 0 :=
-        le_antisymm (not_lt.mp a.2) ((Matrix.posSemidef_gram ℝ ψ).eigenvalues_nonneg a.1)
+      have h0 : hG.eigenvalues a.val = 0 :=
+        le_antisymm (not_lt.mp a.property) ((Matrix.posSemidef_gram ℝ ψ).eigenvalues_nonneg a.val)
       simp [h0]
   rw [hzero, add_zero] at hsub
   rw [hsub]
@@ -725,18 +730,18 @@ private lemma transpose_eigenvectorUnitary_mulVec_whitenMatrix {d : ℕ} (ψ : F
     (c : posEigenIdx ψ) (i : Fin d) :
     (((Matrix.isHermitian_gram ℝ ψ).eigenvectorUnitary : Matrix (Fin d) (Fin d) ℝ)ᵀ *ᵥ
       whitenMatrix ψ c) i =
-      if i = c.1 then (Real.sqrt ((Matrix.isHermitian_gram ℝ ψ).eigenvalues c.1))⁻¹ else 0 := by
+      if i = c.val then (Real.sqrt ((Matrix.isHermitian_gram ℝ ψ).eigenvalues c.val))⁻¹ else 0 := by
   set hG := Matrix.isHermitian_gram ℝ ψ
   set U : Matrix (Fin d) (Fin d) ℝ := ↑hG.eigenvectorUnitary
   have hUU : Uᵀ * U = 1 := by
     simpa [U, Matrix.star_eq_conjTranspose] using Unitary.coe_star_mul_self hG.eigenvectorUnitary
   have hmul : (Uᵀ *ᵥ whitenMatrix ψ c) i =
-      (Real.sqrt (hG.eigenvalues c.1))⁻¹ * (Uᵀ * U) i c.1 := by
+      (Real.sqrt (hG.eigenvalues c.val))⁻¹ * (Uᵀ * U) i c.val := by
     simp only [Matrix.mulVec, dotProduct, Matrix.transpose_apply, whitenMatrix_apply,
       Matrix.mul_apply, Finset.mul_sum]
     exact Finset.sum_congr rfl fun j _ ↦ by ring
   rw [hmul, hUU, Matrix.one_apply]
-  by_cases h : i = c.1 <;> simp [h]
+  by_cases h : i = c.val <;> simp [h]
 
 /-- The whitened tangent family `orthonormalTangentFamily ψ` is orthonormal in `X`. -/
 theorem orthonormal_orthonormalTangentFamily {d : ℕ} (ψ : Fin d → X) :
@@ -764,24 +769,24 @@ theorem orthonormal_orthonormalTangentFamily {d : ℕ} (ψ : Fin d → X) :
     simp only [↓reduceIte]
     have hterm : ∀ i : Fin d, (Uᵀ *ᵥ whitenMatrix ψ a) i *
         (hG.eigenvalues i * (Uᵀ *ᵥ whitenMatrix ψ a) i) =
-        if i = a.1 then (Real.sqrt (hG.eigenvalues a.1))⁻¹ *
-          (hG.eigenvalues a.1 * (Real.sqrt (hG.eigenvalues a.1))⁻¹) else 0 := fun i ↦ by
-      rw [hUmul a i]; by_cases hia : i = a.1 <;> simp [hia]
+        if i = a.val then (Real.sqrt (hG.eigenvalues a.val))⁻¹ *
+          (hG.eigenvalues a.val * (Real.sqrt (hG.eigenvalues a.val))⁻¹) else 0 := fun i ↦ by
+      rw [hUmul a i]; by_cases hia : i = a.val <;> simp [hia]
     simp_rw [hterm, Finset.sum_ite_eq', Finset.mem_univ]
     simp only [↓reduceIte]
     calc
-      (Real.sqrt (hG.eigenvalues a.1))⁻¹ *
-          (hG.eigenvalues a.1 * (Real.sqrt (hG.eigenvalues a.1))⁻¹)
-          = hG.eigenvalues a.1 * ((Real.sqrt (hG.eigenvalues a.1))⁻¹ *
-              (Real.sqrt (hG.eigenvalues a.1))⁻¹) := by ring
-      _ = hG.eigenvalues a.1 * (hG.eigenvalues a.1)⁻¹ := by
-        rw [← mul_inv, Real.mul_self_sqrt a.2.le]
-      _ = 1 := mul_inv_cancel₀ a.2.ne'
-  · have hne : a.1 ≠ b.1 := Subtype.coe_ne_coe.mpr hab
+      (Real.sqrt (hG.eigenvalues a.val))⁻¹ *
+          (hG.eigenvalues a.val * (Real.sqrt (hG.eigenvalues a.val))⁻¹)
+          = hG.eigenvalues a.val * ((Real.sqrt (hG.eigenvalues a.val))⁻¹ *
+              (Real.sqrt (hG.eigenvalues a.val))⁻¹) := by ring
+      _ = hG.eigenvalues a.val * (hG.eigenvalues a.val)⁻¹ := by
+        rw [← mul_inv, Real.mul_self_sqrt a.property.le]
+      _ = 1 := mul_inv_cancel₀ a.property.ne'
+  · have hne : a.val ≠ b.val := Subtype.coe_ne_coe.mpr hab
     simp only [hab, ↓reduceIte]
     refine Finset.sum_eq_zero fun i _ ↦ ?_
     rw [hUmul a i, hUmul b i]
-    by_cases hia : i = a.1 <;> simp [hia, hne]
+    by_cases hia : i = a.val <;> simp [hia, hne]
 
 /-- The orthonormal family `orthonormalTangentFamily ψ` spans `tangentSpan ψ`. -/
 theorem span_orthonormalTangentFamily {d : ℕ} (ψ : Fin d → X) :

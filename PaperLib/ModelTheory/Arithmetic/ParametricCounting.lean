@@ -30,6 +30,11 @@ dichotomy along exponential sequences `p ^ n`.
 - `EventuallyIsQuasiPolynomial.exists_linear_bound_on_powers`
 - `FirstOrder.Presburger.pairsSumEqFormula`,
   `FirstOrder.Presburger.pairsSumEqFormula_eventuallyIsQuasiPolynomial`
+
+## References
+
+* Christoph Haase, Jakub Różycki, *On the Expressiveness of Büchi Arithmetic*, arXiv:2010.12892
+  (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

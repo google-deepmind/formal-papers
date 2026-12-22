@@ -51,6 +51,11 @@ The proof combines three self-contained ingredients:
 - `Metric.dist_sparseUnitVec_fin4_sharp`, `Metric.exists_larsen_nelson_hard_subset_pow_two`,
   `Metric.exists_hard_subset_not_embeddable_fin`: concrete sharpness and non-vacuity witnesses,
   including unboundedness of the target dimension across arbitrary `M : ℕ`.
+
+## References
+
+* Vishesh Jain, Duan Tu, *On graphically local versions of metric embeddings*, arXiv:2608.15779
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -503,17 +508,17 @@ private lemma lnFinset_card_and_aspectRatio
   have hasp : aspectRatio (lnFinset hpd A) ≤ 2 / (50 * ε) := by
     refine aspectRatio_le_of_bounds (X := lnFinset hpd A) (by positivity) ?_ ?_
     · intro x y hxy
-      obtain ⟨u, _, hu⟩ := Finset.mem_image.mp x.2
-      obtain ⟨v, _, hv⟩ := Finset.mem_image.mp y.2
+      obtain ⟨u, _, hu⟩ := Finset.mem_image.mp x.property
+      obtain ⟨v, _, hv⟩ := Finset.mem_image.mp y.property
       have huv : u ≠ v := fun h ↦ hxy (Subtype.ext (by rw [← hu, ← hv, h]))
-      change 50 * ε ≤ dist x.1 y.1
+      change 50 * ε ≤ dist x.val y.val
       rw [← hu, ← hv]
       exact (lnPoint_dist_bounds hpd hk hε_small hsqrt A hcard hinjA huv).1
     · intro x y hxy
-      obtain ⟨u, _, hu⟩ := Finset.mem_image.mp x.2
-      obtain ⟨v, _, hv⟩ := Finset.mem_image.mp y.2
+      obtain ⟨u, _, hu⟩ := Finset.mem_image.mp x.property
+      obtain ⟨v, _, hv⟩ := Finset.mem_image.mp y.property
       have huv : u ≠ v := fun h ↦ hxy (Subtype.ext (by rw [← hu, ← hv, h]))
-      change dist x.1 y.1 ≤ 2
+      change dist x.val y.val ≤ 2
       rw [← hu, ← hv]
       exact (lnPoint_dist_bounds hpd hk hε_small hsqrt A hcard hinjA huv).2
   have hdiv : 2 / (50 * ε) ≤ 16 * ε⁻¹ := by
@@ -732,11 +737,11 @@ private lemma asymptotic_param_calibration
     have hexp_lt := Real.exp_lt_exp.mpr h3log
     have hlhs : Real.exp (3 * Real.log (n : ℝ)) = (n : ℝ) ^ 3 := by
       rw [show (3 : ℝ) * Real.log (n : ℝ) = ((3 : ℕ) : ℝ) * Real.log (n : ℝ) by norm_num,
-        Real.exp_nat_mul, Real.exp_log hn_pos]
+        Real.exp_natCast_mul, Real.exp_log hn_pos]
     have hrhs : Real.exp ((k : ℝ) * Real.log ((p : ℝ) / (k : ℝ))) =
         ((p : ℝ) / (k : ℝ)) ^ k := by
       have hpk_pos : 0 < (p : ℝ) / (k : ℝ) := by linarith only [hpk_gt_78000]
-      rw [Real.exp_nat_mul, Real.exp_log hpk_pos]
+      rw [Real.exp_natCast_mul, Real.exp_log hpk_pos]
     rw [hlhs, hrhs] at hexp_lt
     have hchoose_ge : ((p : ℝ) / (k : ℝ)) ^ k ≤ (p.choose k : ℝ) :=
       div_pow_le_choose (by omega) hkp
@@ -776,12 +781,12 @@ private lemma exists_separating_codeword_of_distortion
   let z₀ : X_A := ⟨0, hz₀_mem⟩
   let g : X_A → EuclideanSpace ℝ (Fin m) := fun x ↦ g₀ x - g₀ z₀
   have hg_dist : ∀ x y : X_A,
-      ‖x.1 - y.1‖ ≤ ‖g x - g y‖ ∧ ‖g x - g y‖ ≤ (1 + ε) * ‖x.1 - y.1‖ := by
+      ‖x.val - y.val‖ ≤ ‖g x - g y‖ ∧ ‖g x - g y‖ ≤ (1 + ε) * ‖x.val - y.val‖ := by
     intro x y
     have hsub : g x - g y = g₀ x - g₀ y := sub_sub_sub_cancel_right (g₀ x) (g₀ y) (g₀ z₀)
     rw [hsub, ← dist_eq_norm, ← dist_eq_norm]
     exact hg₀ x y
-  have hg_norm : ∀ x : X_A, ‖x.1‖ ≤ ‖g x‖ ∧ ‖g x‖ ≤ (1 + ε) * ‖x.1‖ := fun x ↦ by
+  have hg_norm : ∀ x : X_A, ‖x.val‖ ≤ ‖g x‖ ∧ ‖g x‖ ≤ (1 + ε) * ‖x.val‖ := fun x ↦ by
     simpa [g, z₀] using hg_dist x z₀
   let bPt : Fin p → X_A := fun i ↦
     ⟨lnBasisVec hpd i, Finset.mem_image.mpr ⟨Sum.inr (Sum.inl i), Finset.mem_univ _, rfl⟩⟩
@@ -864,20 +869,20 @@ private lemma mStar_ge_tenth_k_log_of_descFactorial_le
       have hcast : ((40 * mStar + 1 : ℕ) : ℝ) ≤ (n : ℝ) ^ 3 := by exact_mod_cast h40_le_n3
       refine hcast.trans_eq ?_
       rw [show (3 : ℝ) * Real.log (n : ℝ) = ((3 : ℕ) : ℝ) * Real.log (n : ℝ) by norm_num,
-        Real.exp_nat_mul, Real.exp_log hn_pos]
+        Real.exp_natCast_mul, Real.exp_log hn_pos]
     have hterm1 : ((40 * mStar + 1 : ℕ) : ℝ) ^ (p * mStar) ≤ Real.exp ((r : ℝ) * (mStar : ℝ)) := by
       calc ((40 * mStar + 1 : ℕ) : ℝ) ^ (p * mStar)
           ≤ (Real.exp (3 * Real.log (n : ℝ))) ^ (p * mStar) :=
             pow_le_pow_left₀ (Nat.cast_nonneg _) h40_exp _
         _ = Real.exp ((3 * (p : ℝ) * Real.log (n : ℝ)) * (mStar : ℝ)) := by
-            rw [← Real.exp_nat_mul]; push_cast; ring_nf
+            rw [← Real.exp_natCast_mul]; push_cast; ring_nf
         _ ≤ Real.exp ((r : ℝ) * (mStar : ℝ)) :=
             Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_right h3p_log_le_r (Nat.cast_nonneg mStar))
     have hterm2 : (41 : ℝ) ^ (r * mStar) ≤ Real.exp (4 * (r : ℝ) * (mStar : ℝ)) := by
       calc (41 : ℝ) ^ (r * mStar)
           ≤ (Real.exp 4) ^ (r * mStar) := pow_le_pow_left₀ (by norm_num) forty_one_le_exp_four _
         _ = Real.exp (4 * (r : ℝ) * (mStar : ℝ)) := by
-            rw [← Real.exp_nat_mul]; push_cast; ring_nf
+            rw [← Real.exp_natCast_mul]; push_cast; ring_nf
     calc (K : ℝ)
         ≤ ((40 * mStar + 1 : ℕ) : ℝ) ^ (p * mStar) * (41 : ℝ) ^ (r * mStar) := hK_real
       _ ≤ Real.exp ((r : ℝ) * (mStar : ℝ)) * Real.exp (4 * (r : ℝ) * (mStar : ℝ)) :=
@@ -934,19 +939,19 @@ private lemma exists_hard_subset_asymptotic
   let B_target : ℝ := c₀ * ε⁻¹ ^ 2 * Real.log S
   by_cases hB1 : B_target ≤ 1
   · obtain ⟨A₀⟩ := hEmb_nonempty
-    have hcardA₀ : ∀ j : Fin r, ((A₀ j).1).card = k := fun j ↦
-      (Finset.mem_powersetCard.mp (A₀ j).2).2
-    have hinjA₀ : Function.Injective (fun j : Fin r ↦ (A₀ j).1) := fun j₁ j₂ h ↦
+    have hcardA₀ : ∀ j : Fin r, ((A₀ j).val).card = k := fun j ↦
+      (Finset.mem_powersetCard.mp (A₀ j).property).2
+    have hinjA₀ : Function.Injective (fun j : Fin r ↦ (A₀ j).val) := fun j₁ j₂ h ↦
       A₀.injective (Subtype.ext h)
     obtain ⟨hX_card, hX_asp⟩ :=
       lnFinset_card_and_aspectRatio (by omega) hn_sum hpd (by omega) hε₀ h50ε_le1 hsqrt_sep
-        (fun j ↦ (A₀ j).1) hcardA₀ hinjA₀
-    refine ⟨lnFinset hpd (fun j ↦ (A₀ j).1), hX_card, hX_asp, ?_⟩
+        (fun j ↦ (A₀ j).val) hcardA₀ hinjA₀
+    refine ⟨lnFinset hpd (fun j ↦ (A₀ j).val), hX_card, hX_asp, ?_⟩
     intro m f hf
-    have hntX : Nontrivial (lnFinset hpd (fun j ↦ (A₀ j).1)) := by
+    have hntX : Nontrivial (lnFinset hpd (fun j ↦ (A₀ j).val)) := by
       refine Fintype.one_lt_card_iff_nontrivial.mp ?_
       rw [Fintype.card_coe, hX_card]; omega
-    obtain ⟨x₁, x₂, hx_ne⟩ := exists_pair_ne (lnFinset hpd (fun j ↦ (A₀ j).1))
+    obtain ⟨x₁, x₂, hx_ne⟩ := exists_pair_ne (lnFinset hpd (fun j ↦ (A₀ j).val))
     have hfx_ne : f x₁ ≠ f x₂ := hf.injective.ne hx_ne
     have hm_pos : 1 ≤ m := by
       by_contra! hm0
@@ -977,7 +982,7 @@ private lemma exists_hard_subset_asymptotic
       exact (Nat.cast_lt.mp (hmStar_lt_B.trans_le hB_le_n)).le
     have hexists_hard_A :
         ∃ A : Fin r ↪ Subsets,
-          ¬ ∃ f : lnFinset hpd (fun j ↦ (A j).1) → EuclideanSpace ℝ (Fin mStar),
+          ¬ ∃ f : lnFinset hpd (fun j ↦ (A j).val) → EuclideanSpace ℝ (Fin mStar),
               IsBiLipschitzDistortion (1 + ε) f := by
       by_contra! hall_embed
       obtain ⟨K, decode, -, hK_real, hcode⟩ :=
@@ -985,12 +990,12 @@ private lemma exists_hard_subset_asymptotic
       have hexists_code :
           ∀ A : Fin r ↪ Subsets,
             ∃ code : Fin K, ∀ j : Fin r, ∀ i : Fin p,
-              (i ∈ (A j).1 → (1 / 4 : ℝ) < decode code j i) ∧
-              (i ∉ (A j).1 → decode code j i < 1 / 4) := fun A ↦ by
+              (i ∈ (A j).val → (1 / 4 : ℝ) < decode code j i) ∧
+              (i ∉ (A j).val → decode code j i < 1 / 4) := fun A ↦ by
         obtain ⟨f, hf⟩ := hall_embed A
         exact exists_separating_codeword_of_distortion hpd (by omega) hε₀ (by linarith) hε_sqrt_k
-          decode hcode (fun j ↦ (A j).1)
-          (fun j ↦ (Finset.mem_powersetCard.mp (A j).2).2) hf
+          decode hcode (fun j ↦ (A j).val)
+          (fun j ↦ (Finset.mem_powersetCard.mp (A j).property).2) hf
       choose codeOf hcodeOf using hexists_code
       have hcode_inj : Function.Injective codeOf := by
         intro A₁ A₂ hEq; ext j : 1; apply Subtype.ext; ext i; constructor <;> intro hi
@@ -1015,14 +1020,14 @@ private lemma exists_hard_subset_asymptotic
           _ ≤ (mStar : ℝ) := hmStar_ge
       linarith only [hmStar_lt_B, hmStar_ge_B]
     obtain ⟨A, hA_hard⟩ := hexists_hard_A
-    have hcardA : ∀ j : Fin r, ((A j).1).card = k := fun j ↦
-      (Finset.mem_powersetCard.mp (A j).2).2
-    have hinjA : Function.Injective (fun j : Fin r ↦ (A j).1) := fun j₁ j₂ h ↦
+    have hcardA : ∀ j : Fin r, ((A j).val).card = k := fun j ↦
+      (Finset.mem_powersetCard.mp (A j).property).2
+    have hinjA : Function.Injective (fun j : Fin r ↦ (A j).val) := fun j₁ j₂ h ↦
       A.injective (Subtype.ext h)
     obtain ⟨hX_card, hX_asp⟩ :=
       lnFinset_card_and_aspectRatio (by omega) hn_sum hpd (by omega) hε₀ h50ε_le1 hsqrt_sep
-        (fun j ↦ (A j).1) hcardA hinjA
-    refine ⟨lnFinset hpd (fun j ↦ (A j).1), hX_card, hX_asp, ?_⟩
+        (fun j ↦ (A j).val) hcardA hinjA
+    refine ⟨lnFinset hpd (fun j ↦ (A j).val), hX_card, hX_asp, ?_⟩
     intro m f hf
     by_contra! hm_lt
     have hm_lt_ceil : m < ⌈B_target⌉₊ := Nat.lt_ceil.mpr hm_lt
@@ -1110,9 +1115,9 @@ theorem larsen_nelson_jl_lower_bound :
     have h8 : aspectRatio X_vol ≤ 2 / (1 / 4 : ℝ) := by
       refine aspectRatio_le_of_bounds (X := X_vol) (by norm_num) ?_ ?_
       · intro x y hxy
-        exact (hXvol_dist x.1 x.2 y.1 y.2 (Subtype.coe_ne_coe.mpr hxy)).1
+        exact (hXvol_dist x.val x.property y.val y.property (Subtype.coe_ne_coe.mpr hxy)).1
       · intro x y hxy
-        exact (hXvol_dist x.1 x.2 y.1 y.2 (Subtype.coe_ne_coe.mpr hxy)).2
+        exact (hXvol_dist x.val x.property y.val y.property (Subtype.coe_ne_coe.mpr hxy)).2
     have h8' : aspectRatio X_vol ≤ 8 := h8.trans_eq (by norm_num)
     have hinv_gt2 : 2 < ε⁻¹ := by
       have hmul := mul_lt_mul_of_pos_right (show 2 * ε < 1 by linarith only [hε₁]) (inv_pos.mpr hε₀)

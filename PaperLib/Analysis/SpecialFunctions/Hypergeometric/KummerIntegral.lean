@@ -39,6 +39,11 @@ moment-ratio monotonicity properties.
   `SpecialFunctions.existsUnique_confluentHypergeometric_one_two_ratio`: strict monotonicity and
   unique solvability of
   $\frac{{}_1\mathrm{F}_1(2; 3; x)}{2\,{}_1\mathrm{F}_1(1; 2; x)} = f$ for $f \in (0, 1)$.
+
+## References
+
+* Damián G. Hernández, Inés Samengo, *Inferring a property of a large system from a small number
+  of samples*, arXiv:2112.00671 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

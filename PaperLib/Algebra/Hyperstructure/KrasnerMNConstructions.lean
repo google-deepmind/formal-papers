@@ -26,6 +26,11 @@ Krasner `(m, n)`-hyperrings with product hyperideals and their radicals (Davvaz 
 - `Hyperstructure.Pi.instCommKrasnerMNHyperring`, `Hyperstructure.piHyperideal`,
   `Hyperstructure.piHyperideal_ne_top_iff`, `Hyperstructure.radical_piHyperideal`:
   direct products of commutative Krasner `(m, n)`-hyperrings and product hyperideals.
+
+## References
+
+* Mahdi Anbarloei, *$\phi$-$(k,n)$-absorbing and $\phi$-$(k,n)$-absorbing primary hyperideals in
+  a krasner $(m,n)$-hyperring*, arXiv:2305.00364 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -375,10 +380,10 @@ theorem binAddSet_singleton_eq_haddSet (P : Hyperideal m n R) (x : R) :
     have ha_eq : a = pairPad (0 : R) x (a ⟨1, by omega⟩) := by
       funext k
       simp only [pairPad_apply]
-      by_cases h0 : k.1 = 0
+      by_cases h0 : k.val = 0
       · have hk : k = ⟨0, by omega⟩ := Fin.ext h0
         rw [hk, ha0]; simp
-      · by_cases h1 : k.1 = 1
+      · by_cases h1 : k.val = 1
         · have hk : k = ⟨1, by omega⟩ := Fin.ext h1
           rw [hk]; simp
         · have hk := ha k
@@ -418,15 +423,15 @@ private lemma hadd_perturb_of_mk_eq (P : Hyperideal m n R) {a a' : Fin m → R}
     (h : ∀ i, mk P (a' i) = mk P (a i)) {w' : R} (hw' : w' ∈ CanonicalMAryHypergroup.hadd a') :
     ∃ w ∈ CanonicalMAryHypergroup.hadd a, ∃ d ∈ P, w' ∈ binAdd (m := m) w d := by
   have hstep : ∀ r (hr : r ≤ m) (u' : R),
-      u' ∈ CanonicalMAryHypergroup.hadd (fun k : Fin m ↦ if k.1 < r then a' k else 0) →
-      ∃ u ∈ CanonicalMAryHypergroup.hadd (fun k : Fin m ↦ if k.1 < r then a k else 0),
+      u' ∈ CanonicalMAryHypergroup.hadd (fun k : Fin m ↦ if k.val < r then a' k else 0) →
+      ∃ u ∈ CanonicalMAryHypergroup.hadd (fun k : Fin m ↦ if k.val < r then a k else 0),
         ∃ d ∈ P, u' ∈ binAdd (m := m) u d := by
     intro r
     induction r with
     | zero =>
       intro _ u' hu'
       have hfun : ∀ f : Fin m → R,
-          (fun k : Fin m ↦ if k.1 < 0 then f k else (0 : R)) = singlePad (0 : R) 0 :=
+          (fun k : Fin m ↦ if k.val < 0 then f k else (0 : R)) = singlePad (0 : R) 0 :=
         fun _ ↦ funext fun k ↦ by simp [singlePad_apply]
       rw [hfun a', hadd_zero, Set.mem_singleton_iff] at hu'
       rw [hfun a, hadd_zero]
@@ -452,10 +457,10 @@ private lemma hadd_perturb_of_mk_eq (P : Hyperideal m n R) {a a' : Fin m → R}
       rcases Set.mem_iUnion₂.mp h3 with ⟨u, hu, hu'u⟩
       rw [hadd_prefix_succ a r (by omega)]
       exact ⟨u, Set.mem_biUnion hy hu, d, P.binAdd_mem hd₂ hd₁ hd, hu'u⟩
-  have heq : ∀ f : Fin m → R, (fun k : Fin m ↦ if k.1 < m then f k else (0 : R)) = f :=
-    fun f ↦ funext fun k ↦ by simp [k.2]
+  have heq : ∀ f : Fin m → R, (fun k : Fin m ↦ if k.val < m then f k else (0 : R)) = f :=
+    fun f ↦ funext fun k ↦ by simp [k.isLt]
   have hw'' :
-      w' ∈ CanonicalMAryHypergroup.hadd (fun k : Fin m ↦ if k.1 < m then a' k else 0) := by
+      w' ∈ CanonicalMAryHypergroup.hadd (fun k : Fin m ↦ if k.val < m then a' k else 0) := by
     rwa [heq]
   rcases hstep m le_rfl w' hw'' with ⟨w, hw, d, hd, hmem⟩
   rw [heq] at hw
@@ -544,18 +549,18 @@ noncomputable instance instCommKrasnerMNHyperring (P : Hyperideal m n R) :
       rw [mem_sliceApply]
       constructor
       · rintro ⟨y, hy, hz⟩
-        have hinner : (fun r : Fin m ↦ (mk P ∘ a) ⟨s.1 + r.1, by omega⟩) =
-            mk P ∘ fun r : Fin m ↦ a ⟨s.1 + r.1, by omega⟩ := rfl
+        have hinner : (fun r : Fin m ↦ (mk P ∘ a) ⟨s.val + r.val, by omega⟩) =
+            mk P ∘ fun r : Fin m ↦ a ⟨s.val + r.val, by omega⟩ := rfl
         rw [hinner, hqf] at hy
         rcases hy with ⟨u, hu, rfl⟩
         have houter : (fun k : Fin m ↦
-            if k.1 < s.1 then (mk P ∘ a) ⟨k.1, by omega⟩
-            else if k.1 = s.1 then mk P u
-            else (mk P ∘ a) ⟨k.1 + m - 1, by omega⟩) =
+            if k.val < s.val then (mk P ∘ a) ⟨k.val, by omega⟩
+            else if k.val = s.val then mk P u
+            else (mk P ∘ a) ⟨k.val + m - 1, by omega⟩) =
             mk P ∘ fun k : Fin m ↦
-              if k.1 < s.1 then a ⟨k.1, by omega⟩
-              else if k.1 = s.1 then u
-              else a ⟨k.1 + m - 1, by omega⟩ := by
+              if k.val < s.val then a ⟨k.val, by omega⟩
+              else if k.val = s.val then u
+              else a ⟨k.val + m - 1, by omega⟩ := by
           funext k; simp only [Function.comp_apply]; split_ifs <;> rfl
         rw [houter, hqf] at hz
         rcases hz with ⟨w, hw, rfl⟩
@@ -563,18 +568,18 @@ noncomputable instance instCommKrasnerMNHyperring (P : Hyperideal m n R) :
       · rintro ⟨w, hw, rfl⟩
         rcases mem_sliceApply.mp hw with ⟨u, hu, hwu⟩
         refine ⟨mk P u, ?_, ?_⟩
-        · have hinner : (fun r : Fin m ↦ (mk P ∘ a) ⟨s.1 + r.1, by omega⟩) =
-              mk P ∘ fun r : Fin m ↦ a ⟨s.1 + r.1, by omega⟩ := rfl
+        · have hinner : (fun r : Fin m ↦ (mk P ∘ a) ⟨s.val + r.val, by omega⟩) =
+              mk P ∘ fun r : Fin m ↦ a ⟨s.val + r.val, by omega⟩ := rfl
           rw [hinner, hqf]
           exact ⟨u, hu, rfl⟩
         · have houter : (fun k : Fin m ↦
-              if k.1 < s.1 then (mk P ∘ a) ⟨k.1, by omega⟩
-              else if k.1 = s.1 then mk P u
-              else (mk P ∘ a) ⟨k.1 + m - 1, by omega⟩) =
+              if k.val < s.val then (mk P ∘ a) ⟨k.val, by omega⟩
+              else if k.val = s.val then mk P u
+              else (mk P ∘ a) ⟨k.val + m - 1, by omega⟩) =
               mk P ∘ fun k : Fin m ↦
-                if k.1 < s.1 then a ⟨k.1, by omega⟩
-                else if k.1 = s.1 then u
-                else a ⟨k.1 + m - 1, by omega⟩ := by
+                if k.val < s.val then a ⟨k.val, by omega⟩
+                else if k.val = s.val then u
+                else a ⟨k.val + m - 1, by omega⟩ := by
             funext k; simp only [Function.comp_apply]; split_ifs <;> rfl
           rw [houter, hqf]
           exact ⟨w, hwu, rfl⟩
@@ -668,19 +673,19 @@ noncomputable instance instCommKrasnerMNHyperring (P : Hyperideal m n R) :
           mk P (mulSliceApply (KrasnerMNHyperring.hmul m) a s) := by
       intro s
       rw [mulSliceApply_def, mulSliceApply_def]
-      have hinner : (fun r : Fin n ↦ (mk P ∘ a) ⟨s.1 + r.1, by omega⟩) =
-          mk P ∘ fun r : Fin n ↦ a ⟨s.1 + r.1, by omega⟩ := rfl
+      have hinner : (fun r : Fin n ↦ (mk P ∘ a) ⟨s.val + r.val, by omega⟩) =
+          mk P ∘ fun r : Fin n ↦ a ⟨s.val + r.val, by omega⟩ := rfl
       rw [hinner, hqg]
       have houter : (fun k : Fin n ↦
-          if k.1 < s.1 then (mk P ∘ a) ⟨k.1, by omega⟩
-          else if k.1 = s.1 then mk P (KrasnerMNHyperring.hmul m
-            (fun r : Fin n ↦ a ⟨s.1 + r.1, by omega⟩))
-          else (mk P ∘ a) ⟨k.1 + n - 1, by omega⟩) =
+          if k.val < s.val then (mk P ∘ a) ⟨k.val, by omega⟩
+          else if k.val = s.val then mk P (KrasnerMNHyperring.hmul m
+            (fun r : Fin n ↦ a ⟨s.val + r.val, by omega⟩))
+          else (mk P ∘ a) ⟨k.val + n - 1, by omega⟩) =
           mk P ∘ fun k : Fin n ↦
-            if k.1 < s.1 then a ⟨k.1, by omega⟩
-            else if k.1 = s.1 then KrasnerMNHyperring.hmul m
-              (fun r : Fin n ↦ a ⟨s.1 + r.1, by omega⟩)
-            else a ⟨k.1 + n - 1, by omega⟩ := by
+            if k.val < s.val then a ⟨k.val, by omega⟩
+            else if k.val = s.val then KrasnerMNHyperring.hmul m
+              (fun r : Fin n ↦ a ⟨s.val + r.val, by omega⟩)
+            else a ⟨k.val + n - 1, by omega⟩ := by
         funext k; simp only [Function.comp_apply]; split_ifs <;> rfl
       rw [houter, hqg]
     change mulSliceApply qg x i = mulSliceApply qg x j
@@ -894,11 +899,11 @@ instance instCommKrasnerMNHyperring [Nonempty ι] : CommKrasnerMNHyperring m n (
         funext k; dsimp only; split_ifs <;> rfl
       · intro h
         have hex : ∀ t,
-            ∃ yt ∈ CanonicalMAryHypergroup.hadd (fun r : Fin m ↦ x ⟨s.1 + r.1, by omega⟩ t),
+            ∃ yt ∈ CanonicalMAryHypergroup.hadd (fun r : Fin m ↦ x ⟨s.val + r.val, by omega⟩ t),
             z t ∈ CanonicalMAryHypergroup.hadd (fun k : Fin m ↦
-              if k.1 < s.1 then x ⟨k.1, by omega⟩ t
-              else if k.1 = s.1 then yt
-              else x ⟨k.1 + m - 1, by omega⟩ t) := fun t ↦ mem_sliceApply.mp (h t)
+              if k.val < s.val then x ⟨k.val, by omega⟩ t
+              else if k.val = s.val then yt
+              else x ⟨k.val + m - 1, by omega⟩ t) := fun t ↦ mem_sliceApply.mp (h t)
         choose y hy hz using hex
         refine ⟨y, hy, fun t ↦ ?_⟩
         convert hz t using 2

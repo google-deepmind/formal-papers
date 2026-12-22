@@ -40,6 +40,12 @@ quotient `A_ν(x) / x`, uniform first- and second-derivative estimates for `A_ν
   `Real.not_deriv_besselIRatioDiv_neg_at_zero`, `Real.not_div_add_sqrt_lt_besselIRatio_zero`,
   `Real.not_besselIRatioDiv_lt_inv_zero`: concrete witnesses at `ν = 0` and `ν = 1 / 2` and
   sharpness witnesses at `x = 0`.
+
+## References
+
+* Lê Vǎn Thành, Nguyen Ngoc Tu, *Error bounds in normal approximation for the squared-length of
+  total spin in the mean field classical $N$-vector models*, arXiv:1903.02216 (2019) (source
+  licensed under CC0 1.0).
 -/
 
 public section

@@ -47,6 +47,11 @@ valued in `ℝ≥0∞` for convex generators $f : (0, \infty) \to \mathbb{R}$ sa
 * `InformationTheory.exists_bool_fDiv_pos_lt_top`,
   `InformationTheory.exists_bool_fDiv_neg_log_eq_top`: Bernoulli non-vacuity and infinite-boundary
   witnesses on `Bool`.
+
+## References
+
+* Song Liu, *Estimating the Arc Length of the Optimal ROC Curve and Lower Bounding the Maximal
+  AUC*, arXiv:2110.09651 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -227,7 +232,7 @@ private lemma tendsto_fDivShifted_nhdsGT_zero {f : ℝ → ℝ} (hf : ConvexOn �
       (antitoneOn_sub_subgrad_Ioc hf hf1 ha ⟨hs.1, hs.2.le⟩ ⟨ht.1, ht.2.le⟩ hst)
   have htend := hanti.tendsto_nhdsWithin_Ioo_right ⟨1 / 2, by norm_num, by norm_num⟩
     ⟨⊤, fun _ _ ↦ le_top⟩
-  rwa [sSup_image', iSup_congr fun s ↦ fDivShifted_of_pos f a s.2.1,
+  rwa [sSup_image', iSup_congr fun s ↦ fDivShifted_of_pos f a s.property.1,
     ← fDivShifted_of_nonpos f a le_rfl] at htend
 
 /-- For any `f` convex on `(0, ∞)`, `fDivShifted f a` is Borel measurable on `ℝ`. -/
@@ -309,9 +314,10 @@ theorem fDivShifted_eq_iSup_affine {f : ℝ → ℝ} (hf : ConvexOn ℝ (Set.Ioi
   rcases eq_or_lt_of_le ht with rfl | ht_pos
   · apply le_antisymm
     · rw [fDivShifted_of_nonpos f a le_rfl]; refine iSup_le fun s ↦ ?_
-      obtain ⟨q, hq0, hqs⟩ := exists_rat_btwn s.2.1
-      have hgs_le : g s ≤ g q := hg_anti ⟨hq0, (hqs.trans s.2.2).le⟩ ⟨s.2.1, s.2.2.le⟩ hqs.le
-      have hsl := hg_cvx.rightDeriv_le_slope_of_mem_interior (by simpa using hq0) s.2.1 hqs
+      obtain ⟨q, hq0, hqs⟩ := exists_rat_btwn s.property.1
+      have hgs_le : g s ≤ g q :=
+        hg_anti ⟨hq0, (hqs.trans s.property.2).le⟩ ⟨s.property.1, s.property.2.le⟩ hqs.le
+      have hsl := hg_cvx.rightDeriv_le_slope_of_mem_interior (by simpa using hq0) s.property.1 hqs
       rw [slope_def_field] at hsl
       have hslope_np : fDivRightSlope f a q ≤ 0 :=
         hsl.trans (div_nonpos_of_nonpos_of_nonneg (sub_nonpos.mpr hgs_le) (sub_nonneg.mpr hqs.le))
@@ -327,7 +333,7 @@ theorem fDivShifted_eq_iSup_affine {f : ℝ → ℝ} (hf : ConvexOn ℝ (Set.Ioi
         (eventually_nhdsWithin_of_forall fun s hs ↦ ?_)
       rw [fDivShifted_of_pos f a hs]
       exact ENNReal.ofReal_le_ofReal
-        (max_le (sub_nonneg.mpr (ha s hs)) (sub_subgrad_support hf a q.2 hs))
+        (max_le (sub_nonneg.mpr (ha s hs)) (sub_subgrad_support hf a q.property hs))
   · apply le_antisymm
     · rw [fDivShifted_of_pos f a ht_pos]
       have hg_cont : ContinuousOn g (Set.Ioi 0) := by simpa using hg_cvx.continuousOn_interior
@@ -382,7 +388,7 @@ theorem fDivShifted_eq_iSup_affine {f : ℝ → ℝ} (hf : ConvexOn ℝ (Set.Ioi
     · refine iSup_le fun q ↦ ?_
       rw [fDivShifted_of_pos f a ht_pos]
       exact ENNReal.ofReal_le_ofReal
-        (max_le (sub_nonneg.mpr (ha t ht_pos)) (sub_subgrad_support hf a q.2 ht_pos))
+        (max_le (sub_nonneg.mpr (ha t ht_pos)) (sub_subgrad_support hf a q.property ht_pos))
 
 end Generator
 

@@ -1,9 +1,9 @@
 module
 
-public import PaperLib.Analysis.Distribution.OneDimDistribution
 public import PaperLib.Analysis.FractionalSobolev.BesselUcp
 public import PaperLib.Analysis.FractionalSobolev.SchrodingerRunge
 public import PaperLib.Probability.ParabolicSPDE.RealBessel
+public import Mathlib.Analysis.Distribution.Distribution
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.Normed.Group.Quotient
 public import Mathlib.Analysis.Normed.Module.HahnBanach
@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Sobolev.BesselPotential.Inclusion
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import TauCeti.Analysis.Distribution.Support
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
+import TauCeti.Analysis.Distribution.TestFunction.Schwartz
 
 /-!
 # Real Bessel Potential Bridge, Domain Fractional Sobolev Spaces, and Negative-Order Duality
@@ -49,6 +50,11 @@ For a finite-dimensional real inner product space `E`, this module builds inside
   `FractionalSobolev.negSupport`, `FractionalSobolev.lpToNegCLM`,
   `FractionalSobolev.domainLpToNegCLM`, `FractionalSobolev.l2OpToHsNegCLM`,
   `FractionalSobolev.hsNegOpToDomainCLM`, `FractionalSobolev.opAdjoint`.
+
+## References
+
+* Giovanni Covi, *Uniqueness for the fractional Calderón problem with quasilocal perturbations*,
+  arXiv:2110.11063 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -90,11 +96,11 @@ private theorem real_smul_bessel_eq {r : ℝ} (c : ℝ) (w : H^{r}(E)) : c • w
 
 /-- **Unique Continuation Principle across `ProbabilityTheory.RealBesselSpace E r` (`r : ℝ`)**:
 on `[Nontrivial E]`, for `0 < s < 1`, `r : ℝ`, `u : RealBesselSpace E r`, and nonempty open
-`V ⊆ E`, if `u.1` and `(-Δ)^s u.1` vanish distributionally on `V`, then `u = 0`. -/
+`V ⊆ E`, if `u.val` and `(-Δ)^s u.val` vanish distributionally on `V`, then `u = 0`. -/
 theorem realBesselSpace_eq_zero_of_ucp [Nontrivial E] {s r : ℝ} (hs₀ : 0 < s) (hs₁ : s < 1)
     {V : Set E} (hV_open : IsOpen V) (hV_ne : V.Nonempty) {u : RealBesselSpace E r}
-    (hu_V : IsBesselZeroOn u.1 V)
-    (hΔu_V : IsBesselFracLaplacianZeroOn s u.1 V) : u = 0 :=
+    (hu_V : Distribution.IsVanishingOn u.val.toDistr V)
+    (hΔu_V : IsBesselFracLaplacianZeroOn s u.val V) : u = 0 :=
   Subtype.ext (eq_zero_of_bessel_ucp hs₀ hs₁ hV_open hV_ne hu_V hΔu_V)
 
 /-- Every element `u : RealFracSobolev E s` defines a real Bessel potential element in
@@ -124,7 +130,7 @@ theorem toRealBessel_def {s : ℝ} (u : RealFracSobolev E s) :
       ⟨u.toBessel, mem_realBesselSubmodule_iff.mpr (isRealBesselPotential_toBessel u)⟩ := by rfl
 
 @[simp, grind =] theorem val_toRealBessel {s : ℝ} (u : RealFracSobolev E s) :
-    (toRealBessel u).1 = u.toBessel := by rfl
+    (toRealBessel u).val = u.toBessel := by rfl
 
 /-- Injectivity of `FractionalSobolev.toRealBessel` for every `s : ℝ`. -/
 theorem toRealBessel_injective {s : ℝ} :
@@ -132,7 +138,7 @@ theorem toRealBessel_injective {s : ℝ} :
   have hd : Lp.toTemperedDistribution (Complex.ofRealCLM.compLp u.toLp) =
       Lp.toTemperedDistribution (Complex.ofRealCLM.compLp v.toLp) := by
     simpa only [val_toRealBessel, toDistr_toBessel] using
-      congrArg (fun w : RealBesselSpace E s ↦ w.1.toDistr) huv
+      congrArg (fun w : RealBesselSpace E s ↦ w.val.toDistr) huv
   have hlpC : Complex.ofRealCLM.compLp u.toLp = Complex.ofRealCLM.compLp v.toLp :=
     LinearMap.ker_eq_bot.mp MeasureTheory.Lp.ker_toTemperedDistributionCLM_eq_bot
       (by simpa [sub_eq_zero] using hd)
@@ -177,11 +183,11 @@ theorem norm_le_norm_toRealBesselCLM {s : ℝ} (hs : 0 ≤ s) (u : RealFracSobol
 theorem toRealBesselCLM_surjective {s : ℝ} (hs : 0 ≤ s) :
     Function.Surjective (toRealBesselCLM (E := E) (s := s)) := fun w ↦ by
   let f : Lp ℝ 2 (volume : Measure E) := realBesselToL2CLM hs w
-  have hf_dist : Lp.toTemperedDistribution (Complex.ofRealCLM.compLp f) = w.1.toDistr :=
+  have hf_dist : Lp.toTemperedDistribution (Complex.ofRealCLM.compLp f) = w.val.toDistr :=
     toDistr_ofReal_realBesselToL2CLM hs w
   have hmem : TemperedDistribution.MemSobolev s 2
       (Lp.toTemperedDistribution (Complex.ofRealCLM.compLp f)) := by
-    rw [hf_dist]; exact w.1.memSobolev_toDistr
+    rw [hf_dist]; exact w.val.memSobolev_toDistr
   refine ⟨⟨f, hmem⟩, Subtype.ext (BesselPotentialSpace.ext ?_)⟩
   rw [toRealBesselCLM_apply, val_toRealBessel, toDistr_toBessel, hf_dist]
 
@@ -193,14 +199,15 @@ def toRealBesselCLE {s : ℝ} (hs : 0 ≤ s) : RealFracSobolev E s ≃L[ℝ] Rea
     LinearMap.mkContinuous e.symm.toLinearMap (Real.sqrt (1 + (2 * π) ^ (2 * s))) fun w ↦ by
       simpa only [LinearEquiv.coe_toLinearMap, show toRealBesselCLM (e.symm w) = w from
         e.apply_symm_apply w] using norm_le_norm_toRealBesselCLM hs (e.symm w)
-  ContinuousLinearEquiv.equivOfInverse toRealBesselCLM invCLM
-    (fun u ↦ e.symm_apply_apply u) (fun w ↦ e.apply_symm_apply w)
+  ContinuousLinearEquiv.ofContinuousLinearMap toRealBesselCLM invCLM
+    (ContinuousLinearMap.ext fun w ↦ e.apply_symm_apply w)
+    (ContinuousLinearMap.ext fun u ↦ e.symm_apply_apply u)
 
 @[simp, grind =] theorem toRealBesselCLE_apply {s : ℝ} (hs : 0 ≤ s) (u : RealFracSobolev E s) :
     toRealBesselCLE hs u = toRealBessel u := by rfl
 
 @[simp] theorem val_toRealBesselCLE_symm {s : ℝ} (hs : 0 ≤ s) (w : RealBesselSpace E s) :
-    ((toRealBesselCLE hs).symm w).toBessel = w.1 := by
+    ((toRealBesselCLE hs).symm w).toBessel = w.val := by
   simpa only [toRealBesselCLE_apply, val_toRealBessel] using
     congrArg Subtype.val ((toRealBesselCLE hs).apply_symm_apply w)
 
@@ -338,25 +345,28 @@ def tildeToZeroDomainCLM (s : ℝ) (Ω : Set E) :
     tildeSubmodule E s Ω →L[ℝ] zeroDomainSubmodule E s Ω :=
   ((domainRestrictCLM E s Ω).comp (tildeSubmodule E s Ω).subtypeL).codRestrict
     (zeroDomainSubmodule E s Ω)
-    (fun u ↦ domainRestrictCLM_mem_zeroDomainSubmodule_of_mem_tildeSubmodule u.2)
+    (fun u ↦ domainRestrictCLM_mem_zeroDomainSubmodule_of_mem_tildeSubmodule u.property)
 
 @[simp, grind =] theorem coe_tildeToZeroDomainCLM {s : ℝ} {Ω : Set E} (u : tildeSubmodule E s Ω) :
-    (tildeToZeroDomainCLM E s Ω u : DomainFracSobolev E s Ω) = domainRestrictCLM E s Ω u.1 := by
+    (tildeToZeroDomainCLM E s Ω u : DomainFracSobolev E s Ω) =
+      domainRestrictCLM E s Ω u.val := by
   rfl
 
 /-- Operator-norm bound `‖tildeToZeroDomainCLM E s Ω‖ ≤ 1`. -/
 theorem norm_tildeToZeroDomainCLM_le (s : ℝ) (Ω : Set E) : ‖tildeToZeroDomainCLM E s Ω‖ ≤ 1 :=
   ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun u ↦ by
     rw [one_mul, ← Submodule.norm_coe, coe_tildeToZeroDomainCLM, domainRestrictCLM_apply]
-    exact Submodule.Quotient.norm_mk_le _ u.1
+    exact Submodule.Quotient.norm_mk_le _ u.val
 
 /-- `tildeToZeroDomainCLM E s Ω` is injective on every `Ω : Set E`. -/
 theorem tildeToZeroDomainCLM_injective (s : ℝ) (Ω : Set E) :
     Function.Injective (tildeToZeroDomainCLM E s Ω) := fun u v huv ↦ by
   apply Subtype.ext
   have hin := (domainRestrictCLM_eq_iff (Ω := Ω)).mp (congrArg Subtype.val huv)
-  have hout_u := mem_zeroOutsideSubmodule_iff.mp (tildeSubmodule_le_zeroOutsideSubmodule s Ω u.2)
-  have hout_v := mem_zeroOutsideSubmodule_iff.mp (tildeSubmodule_le_zeroOutsideSubmodule s Ω v.2)
+  have hout_u := mem_zeroOutsideSubmodule_iff.mp
+    (tildeSubmodule_le_zeroOutsideSubmodule s Ω u.property)
+  have hout_v := mem_zeroOutsideSubmodule_iff.mp
+    (tildeSubmodule_le_zeroOutsideSubmodule s Ω v.property)
   refine toLp_injective (Lp.ext ?_)
   filter_upwards [hin, hout_u, hout_v] with x h1 h2 h3
   by_cases hx : x ∈ Ω
@@ -366,8 +376,8 @@ theorem tildeToZeroDomainCLM_injective (s : ℝ) (Ω : Set E) :
 /-- `tildeToZeroDomainCLM E s Ω` has dense range in `zeroDomainSubmodule E s Ω`. -/
 theorem denseRange_tildeToZeroDomainCLM (s : ℝ) (Ω : Set E) :
     DenseRange (tildeToZeroDomainCLM E s Ω) := fun y ↦ Metric.mem_closure_iff.mpr fun ε hε ↦ by
-  let y₀ : DomainFracSobolev E s Ω := y.1
-  have hy : y₀ ∈ zeroDomainSubmodule E s Ω := y.2; rw [zeroDomainSubmodule_def] at hy
+  let y₀ : DomainFracSobolev E s Ω := y.val
+  have hy : y₀ ∈ zeroDomainSubmodule E s Ω := y.property; rw [zeroDomainSubmodule_def] at hy
   obtain ⟨_, hz_mem, hdist⟩ := Metric.mem_closure_iff.mp hy ε hε
   obtain ⟨w, hw_mem, rfl⟩ := Submodule.mem_map.mp hz_mem
   exact ⟨tildeToZeroDomainCLM E s Ω ⟨w, smoothCompactSubmodule_le_tildeSubmodule s Ω hw_mem⟩,
@@ -401,7 +411,7 @@ theorem restrictNegCLM_def (s : ℝ) (U : Set E) :
 
 /-- Evaluation of `restrictNegCLM E s U T` on `v : tildeSubmodule E s U`. -/
 theorem restrictNegCLM_apply_coe {s : ℝ} {U : Set E} (T : NegFracSobolev E s)
-    (v : tildeSubmodule E s U) : restrictNegCLM E s U T v = T v.1 := by rfl
+    (v : tildeSubmodule E s U) : restrictNegCLM E s U T v = T v.val := by rfl
 
 /-- Pointwise norm non-expansiveness `‖restrictNegCLM E s U T‖ ≤ ‖T‖`. -/
 theorem norm_restrictNegCLM_apply_le {s : ℝ} {U : Set E} (T : NegFracSobolev E s) :
@@ -419,7 +429,7 @@ theorem norm_restrictNegCLM_le (s : ℝ) (U : Set E) : ‖restrictNegCLM E s U�
 theorem norm_restrictNegCLM_mono {s : ℝ} {U₁ U₂ : Set E} (h : U₁ ⊆ U₂) (T : NegFracSobolev E s) :
     ‖restrictNegCLM E s U₁ T‖ ≤ ‖restrictNegCLM E s U₂ T‖ :=
   ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun v ↦ by
-    let v₂ : tildeSubmodule E s U₂ := ⟨v.1, tildeSubmodule_mono h v.2⟩
+    let v₂ : tildeSubmodule E s U₂ := ⟨v.val, tildeSubmodule_mono h v.property⟩
     have hb := (restrictNegCLM E s U₂ T).le_opNorm v₂
     rwa [restrictNegCLM_apply_coe, show ‖v₂‖ = ‖v‖ from rfl, ← restrictNegCLM_apply_coe] at hb
 
@@ -507,8 +517,9 @@ private theorem ofCompactSupport_smul_local {s : ℝ} (c : ℝ) {f : E → ℝ}
 
 private theorem toBessel_ofCompactSupport_eq_schwartz {s : ℝ} {Ω : Opens E} (φ : 𝓓(Ω, ℝ)) :
     (ofCompactSupport (s := s) φ.contDiff φ.hasCompactSupport).toBessel =
-      SchwartzMap.toBesselPotentialSpaceCLM s 2 (TestFunction.toSchwartzCLM
-        ((TestFunction.monoCLM ℝ : 𝓓(Ω, ℝ) →L[ℝ] 𝓓((⊤ : Opens E), ℝ)) φ)) := by
+      SchwartzMap.toBesselPotentialSpaceCLM s 2
+        (SchwartzMap.postcompCLM (𝕜 := ℝ) Complex.ofRealCLM
+          (TestFunction.toSchwartzMapCLM ℝ φ)) := by
   refine BesselPotentialSpace.ext ?_
   rw [toDistr_toBessel, SchwartzMap.toDistr_toBesselPotentialSpaceCLM]; ext θ
   rw [Lp.toTemperedDistribution_apply,
@@ -517,8 +528,9 @@ private theorem toBessel_ofCompactSupport_eq_schwartz {s : ℝ} {Ω : Opens E} (
   filter_upwards [Complex.ofRealCLM.coeFn_compLp
     (ofCompactSupport (s := s) φ.contDiff φ.hasCompactSupport).toLp,
     ofCompactSupport_toLp_ae (s := s) φ.contDiff φ.hasCompactSupport] with x hx1 hx2
-  rw [hx1, hx2, Complex.ofRealCLM_apply, TestFunction.toSchwartzCLM_apply]
-  simp [TestFunction.monoCLM_apply]
+  rw [hx1, hx2, Complex.ofRealCLM_apply, SchwartzMap.postcompCLM_apply,
+    TestFunction.toSchwartzMapCLM_apply]
+  rfl
 
 variable (E) in
 /-- Continuous `ℝ`-linear embedding `𝓓(Ω, ℝ) →L[ℝ] tildeSubmodule E s Ω` (`0 ≤ s`, `Ω : Opens E`),
@@ -531,8 +543,8 @@ def testToTildeCLM (s : ℝ) (hs : 0 ≤ s) (Ω : Opens E) : 𝓓(Ω, ℝ) →L[
       map_smul' := fun c φ ↦ ofCompactSupport_smul_local c φ.contDiff φ.hasCompactSupport }
   let M : 𝓓(Ω, ℝ) →L[ℝ] H^{s}(E) :=
     ((SchwartzMap.toBesselPotentialSpaceCLM (E := E) (F := ℂ) s 2).restrictScalars ℝ).comp
-      (TestFunction.toSchwartzCLM.comp
-        (TestFunction.monoCLM ℝ : 𝓓(Ω, ℝ) →L[ℝ] 𝓓((⊤ : Opens E), ℝ)))
+      ((SchwartzMap.postcompCLM (𝕜 := ℝ) Complex.ofRealCLM).comp
+        (TestFunction.toSchwartzMapCLM ℝ))
   let PCLM : 𝓓(Ω, ℝ) →L[ℝ] RealFracSobolev E s :=
     { toLinearMap := P
       cont := by
@@ -556,8 +568,8 @@ def testToTildeCLM (s : ℝ) (hs : 0 ≤ s) (Ω : Opens E) : 𝓓(Ω, ℝ) →L[
 /-- `testToTildeCLM E s hs Ω` has dense range in `tildeSubmodule E s Ω`. -/
 theorem denseRange_testToTildeCLM (s : ℝ) (hs : 0 ≤ s) (Ω : Opens E) :
     DenseRange (testToTildeCLM E s hs Ω) := fun w ↦ Metric.mem_closure_iff.mpr fun ε hε ↦ by
-  let w₀ : RealFracSobolev E s := w.1
-  have hw : w₀ ∈ tildeSubmodule E s Ω := w.2; rw [tildeSubmodule_def] at hw
+  let w₀ : RealFracSobolev E s := w.val
+  have hw : w₀ ∈ tildeSubmodule E s Ω := w.property; rw [tildeSubmodule_def] at hw
   obtain ⟨_, hv_mem, hdist⟩ := Metric.mem_closure_iff.mp hw ε hε
   obtain ⟨f, hf, hc, hsupp, rfl⟩ := mem_smoothCompactSubmodule_iff.mp hv_mem
   exact ⟨testToTildeCLM E s hs Ω ⟨f, hf, hc, hsupp⟩, mem_range_self _, hdist⟩
@@ -689,7 +701,7 @@ theorem domainLpToNegCLM_apply {s : ℝ} {Ω : Set E} (f : Lp ℝ 2 (volume.rest
 
 @[simp, grind =] theorem domainLpToNegCLM_apply_apply {s : ℝ} {Ω : Set E}
     (f : Lp ℝ 2 (volume.restrict Ω)) (w : tildeSubmodule E s Ω) :
-    domainLpToNegCLM E s Ω f w = ⟪f, restrictToDomainLp Ω w.1.toLp⟫_ℝ := by
+    domainLpToNegCLM E s Ω f w = ⟪f, restrictToDomainLp Ω w.val.toLp⟫_ℝ := by
   simp [domainLpToNegCLM_apply, innerSL_apply_apply]
 
 /-- Exact constant-`1` norm bound `‖domainLpToNegCLM E s Ω f‖ ≤ ‖f‖`. -/
@@ -698,8 +710,8 @@ theorem norm_domainLpToNegCLM_apply_le {s : ℝ} {Ω : Set E} (f : Lp ℝ 2 (vol
   ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg f) fun w ↦ by
     rw [domainLpToNegCLM_apply_apply, Real.norm_eq_abs]
     exact (abs_real_inner_le_norm _ _).trans <|
-      (mul_le_mul_of_nonneg_left (norm_restrictToDomainLp_le Ω w.1.toLp) (norm_nonneg f)).trans
-        (mul_le_mul_of_nonneg_left (norm_toLp_le w.1) (norm_nonneg f))
+      (mul_le_mul_of_nonneg_left (norm_restrictToDomainLp_le Ω w.val.toLp) (norm_nonneg f)).trans
+        (mul_le_mul_of_nonneg_left (norm_toLp_le w.val) (norm_nonneg f))
 
 /-- Operator-norm bound `‖domainLpToNegCLM E s Ω‖ ≤ 1`. -/
 theorem norm_domainLpToNegCLM_le (s : ℝ) (Ω : Set E) : ‖domainLpToNegCLM E s Ω‖ ≤ 1 :=
@@ -716,7 +728,7 @@ theorem domainLpToNegCLM_injective {s : ℝ} {Ω : Set E} (hΩ : IsOpen Ω) :
         ⟨ofCompactSupport hχ hχc, ofCompactSupport_mem_tildeSubmodule hχ hχc hsupp⟩
       have h0 : domainLpToNegCLM E s Ω F w = 0 := by rw [hF_zero]; rfl
       rw [domainLpToNegCLM_apply_apply, inner_restrictToDomainLp_eq_setIntegral] at h0
-      have h1 : (∫ x in Ω, F x * w.1.toLp x) = ∫ x in Ω, χ x * F x := by
+      have h1 : (∫ x in Ω, F x * w.val.toLp x) = ∫ x in Ω, χ x * F x := by
         refine integral_congr_ae ?_
         filter_upwards [ae_restrict_of_ae (ofCompactSupport_toLp_ae (s := s) hχ hχc)] with x hx
         rw [hx, mul_comm]
@@ -763,12 +775,13 @@ theorem restrictNegCLM_lpToNegCLM_eq {s : ℝ} {U : Set E} (hU : MeasurableSet U
   ext w
   rw [restrictNegCLM_apply_coe, lpToNegCLM_apply_apply, domainLpToNegCLM_apply_apply,
     inner_restrictToDomainLp_eq_setIntegral, L2.inner_def]
-  have hcompl : ∫ x in Uᶜ, inner ℝ (f x) (w.1.toLp x) = 0 :=
+  have hcompl : ∫ x in Uᶜ, inner ℝ (f x) (w.val.toLp x) = 0 :=
     setIntegral_eq_zero_of_ae_eq_zero <| (mem_zeroOutsideSubmodule_iff.mp
-      (tildeSubmodule_le_zeroOutsideSubmodule s U w.2)).mono fun x hx hxUc ↦ by simp [hx hxUc]
-  rw [← integral_add_compl hU (L2.integrable_inner (𝕜 := ℝ) f w.1.toLp), hcompl, add_zero]
+      (tildeSubmodule_le_zeroOutsideSubmodule s U w.property)).mono fun x hx hxUc ↦ by
+      simp [hx hxUc]
+  rw [← integral_add_compl hU (L2.integrable_inner (𝕜 := ℝ) f w.val.toLp), hcompl, add_zero]
   refine integral_congr_ae ((coeFn_restrictToDomainLp U f).mono fun x hx ↦ ?_)
-  change inner ℝ (f x) (w.1.toLp x) = (restrictToDomainLp U f) x * w.1.toLp x
+  change inner ℝ (f x) (w.val.toLp x) = (restrictToDomainLp U f) x * w.val.toLp x
   rw [RCLike.inner_apply, conj_trivial, hx, mul_comm]
 
 /-- **Exact constant-`1` domain-restricted `L²` bound**: for open `U : Set E` and
@@ -851,16 +864,16 @@ def hsNegOpToDomainCLM (s : ℝ) (Ω : Set E) :
     1 (fun Ψ ↦ by
       rw [one_mul]
       exact ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg Ψ) fun u ↦
-        (norm_restrictNegCLM_apply_le (Ψ u.1)).trans (Ψ.le_opNorm u.1))
+        (norm_restrictNegCLM_apply_le (Ψ u.val)).trans (Ψ.le_opNorm u.val))
 
 /-- Formula for `hsNegOpToDomainCLM E s Ω Ψ u`. -/
 theorem hsNegOpToDomainCLM_apply {s : ℝ} {Ω : Set E}
     (Ψ : RealFracSobolev E s →L[ℝ] NegFracSobolev E s) (u : tildeSubmodule E s Ω) :
-    hsNegOpToDomainCLM E s Ω Ψ u = restrictNegCLM E s Ω (Ψ u.1) := by rfl
+    hsNegOpToDomainCLM E s Ω Ψ u = restrictNegCLM E s Ω (Ψ u.val) := by rfl
 
 @[simp, grind =] theorem hsNegOpToDomainCLM_apply_apply {s : ℝ} {Ω : Set E}
     (Ψ : RealFracSobolev E s →L[ℝ] NegFracSobolev E s)
-    (u v : tildeSubmodule E s Ω) : hsNegOpToDomainCLM E s Ω Ψ u v = Ψ u.1 v.1 := by rfl
+    (u v : tildeSubmodule E s Ω) : hsNegOpToDomainCLM E s Ω Ψ u v = Ψ u.val v.val := by rfl
 
 /-- Operator-norm bound `‖hsNegOpToDomainCLM E s Ω‖ ≤ 1`. -/
 theorem norm_hsNegOpToDomainCLM_le (s : ℝ) (Ω : Set E) : ‖hsNegOpToDomainCLM E s Ω‖ ≤ 1 :=
@@ -917,18 +930,19 @@ section Witnesses
 /-- Concrete `[Nontrivial E]` witness for `ProbabilityTheory.RealBesselSpace`: for every regularity
 `r : ℝ`, there exists a nonzero element `u : RealBesselSpace E r` vanishing distributionally on
 `ball 0 1`. -/
-theorem exists_nonzero_realBesselSpace_isBesselZeroOn_ball [Nontrivial E] (r : ℝ) :
-    ∃ u : RealBesselSpace E r, u ≠ 0 ∧ IsBesselZeroOn u.1 (ball (0 : E) 1) := by
+theorem exists_nonzero_realBesselSpace_isVanishingOn_toDistr_ball [Nontrivial E] (r : ℝ) :
+    ∃ u : RealBesselSpace E r,
+      u ≠ 0 ∧ Distribution.IsVanishingOn u.val.toDistr (ball (0 : E) 1) := by
   obtain ⟨c, hc_norm⟩ := exists_norm_three (E := E)
   let b : ContDiffBump c :=
     { rIn := 1 / 2, rOut := 1, rIn_pos := by norm_num, rIn_lt_rOut := by norm_num }
   set ψ₀ : 𝓢(E, ℝ) := b.hasCompactSupport.toSchwartzMap b.contDiff
   set ψ : 𝓢(E, ℂ) := SchwartzMap.postcompCLM (𝕜 := ℝ) Complex.ofRealCLM ψ₀
   let u : RealBesselSpace E r := realSchwartzToRealBesselCLM r ψ₀
-  refine ⟨u, fun h0 ↦ ?_, (isBesselZeroOn_iff _ _).mpr fun φ hφ hc hsupp ↦ ?_⟩
+  refine ⟨u, fun h0 ↦ ?_, fun φ hsupp ↦ ?_⟩
   · have hev : ∫ x : E, ψ x • ψ x = 0 := by
       have h := congrArg (fun T : 𝓢'(E, ℂ) ↦ T ψ)
-        (congrArg (fun w : RealBesselSpace E r ↦ w.1.toDistr) h0)
+        (congrArg (fun w : RealBesselSpace E r ↦ w.val.toDistr) h0)
       simpa [u, ψ, toDistr_val_realSchwartzToRealBesselCLM,
         SchwartzMap.toTemperedDistributionCLM_apply_apply (μ := (volume : Measure E))] using h
     have hre : (∫ x : E, ψ x • ψ x).re = 0 := by simpa using congrArg Complex.re hev
@@ -943,7 +957,7 @@ theorem exists_nonzero_realBesselSpace_isBesselZeroOn_ball [Nontrivial E] (r : �
         lt_of_lt_of_le (measure_ball_pos volume c b.rIn_pos)
           (measure_mono fun x hx ↦ by simp [b.one_of_mem_closedBall (ball_subset_closedBall hx)])
     linarith
-  · rw [show u.1.toDistr = (ψ : 𝓢'(E, ℂ)) from toDistr_val_realSchwartzToRealBesselCLM r ψ₀,
+  · rw [show u.val.toDistr = (ψ : 𝓢'(E, ℂ)) from toDistr_val_realSchwartzToRealBesselCLM r ψ₀,
       SchwartzMap.toTemperedDistributionCLM_apply_apply (μ := (volume : Measure E))]
     refine integral_eq_zero_of_ae (.of_forall fun x ↦ ?_)
     by_cases hx : x ∈ ball (0 : E) 1
@@ -993,7 +1007,7 @@ theorem exists_separated_balls_negSupport_witness [Nontrivial E] {s : ℝ} (hs :
     have hev : restrictNegCLM E s U₁ T ⟨u, hu_U₁⟩ = 0 := by rw [h0]; rfl
     rw [restrictNegCLM_apply_coe, lpToNegCLM_apply_apply, real_inner_self_eq_norm_sq] at hev
     exact hf_ne (norm_eq_zero.mp (sq_eq_zero_iff.mp hev))
-  have hsupp_ne : (negSupport hs T).Nonempty := nonempty_iff_ne_empty.mpr fun hemp ↦
+  have hsupp_ne : (negSupport hs T).Nonempty := ne_empty_iff_nonempty.mp fun hemp ↦
     hres_U₁ <| (restrictNegCLM_eq_zero_iff_disjoint_negSupport hs isOpen_ball T).mpr
       (hemp ▸ empty_disjoint U₁)
   have hsupp_cb : negSupport hs T ⊆ closedBall (0 : E) 1 := by

@@ -30,6 +30,11 @@ Carleson–Newman Blaschke class $\mathcal{F}$,
   `Complex.IsBlaschkeElement`, `Complex.IsCarlesonNewmanBlaschke.mul`,
   `Complex.isInterpolatingBlaschkeElement_finiteBlaschkeHInfty`,
   `Complex.isInterpolatingBlaschkeElement_one`, `Complex.isCarlesonNewmanBlaschke_one`
+
+## References
+
+* Konstantinos Maronikolakis, *Simultaneous Approximation by Finite Blaschke Products and
+  Bounded Universal Functions*, arXiv:2511.06543 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -47,21 +52,21 @@ punctured product $\prod_{j \ne k} \rho_{\mathrm{ph}}(z_j, z_k)$ is multipliable
 by $\delta$. -/
 def IsUniformlySeparatedSeq {ι : Type*} (z : ι → ℂ) : Prop :=
   (∀ k, z k ∈ ball (0 : ℂ) 1) ∧ ∃ δ : ℝ, 0 < δ ∧ ∀ k : ι,
-    (Multipliable fun j : {j : ι // j ≠ k} ↦ TauCeti.pseudoHyperbolicExpr (z j.1) (z k)) ∧
-      δ ≤ ∏' j : {j : ι // j ≠ k}, TauCeti.pseudoHyperbolicExpr (z j.1) (z k)
+    (Multipliable fun j : {j : ι // j ≠ k} ↦ TauCeti.pseudoHyperbolicExpr (z j.val) (z k)) ∧
+      δ ≤ ∏' j : {j : ι // j ≠ k}, TauCeti.pseudoHyperbolicExpr (z j.val) (z k)
 
 /-- Explicit propositional formula for `Complex.IsUniformlySeparatedSeq`. -/
 theorem isUniformlySeparatedSeq_def {ι : Type*} (z : ι → ℂ) :
     IsUniformlySeparatedSeq z = ((∀ k, z k ∈ ball (0 : ℂ) 1) ∧ ∃ δ : ℝ, 0 < δ ∧ ∀ k : ι,
-      (Multipliable fun j : {j : ι // j ≠ k} ↦ TauCeti.pseudoHyperbolicExpr (z j.1) (z k)) ∧
-        δ ≤ ∏' j : {j : ι // j ≠ k}, TauCeti.pseudoHyperbolicExpr (z j.1) (z k)) := rfl
+      (Multipliable fun j : {j : ι // j ≠ k} ↦ TauCeti.pseudoHyperbolicExpr (z j.val) (z k)) ∧
+        δ ≤ ∏' j : {j : ι // j ≠ k}, TauCeti.pseudoHyperbolicExpr (z j.val) (z k)) := rfl
 
 /-- Definitional characterization of `Complex.IsUniformlySeparatedSeq`. -/
 @[simp, grind =]
 theorem isUniformlySeparatedSeq_iff {ι : Type*} {z : ι → ℂ} :
     IsUniformlySeparatedSeq z ↔ (∀ k, z k ∈ ball (0 : ℂ) 1) ∧ ∃ δ : ℝ, 0 < δ ∧ ∀ k : ι,
-      (Multipliable fun j : {j : ι // j ≠ k} ↦ TauCeti.pseudoHyperbolicExpr (z j.1) (z k)) ∧
-        δ ≤ ∏' j : {j : ι // j ≠ k}, TauCeti.pseudoHyperbolicExpr (z j.1) (z k) := Iff.rfl
+      (Multipliable fun j : {j : ι // j ≠ k} ↦ TauCeti.pseudoHyperbolicExpr (z j.val) (z k)) ∧
+        δ ≤ ∏' j : {j : ι // j ≠ k}, TauCeti.pseudoHyperbolicExpr (z j.val) (z k) := Iff.rfl
 
 /-- An indexed sequence $z : \iota \to \mathbb{C}$ in $B(0, 1)$ is a *Blaschke sequence* if
 $\sum_{k \in \iota} (1 - \|z_k\|) < \infty$. -/
@@ -134,18 +139,19 @@ theorem IsUniformlySeparatedSeq.isBlaschkeSeq {ι : Type*} {z : ι → ℂ}
     have hc_pos : 0 < (1 - ‖z k₀‖ ^ 2) / 8 :=
       div_pos (TauCeti.one_sub_sq_norm_pos_of_norm_lt_one (hzk k₀)) (by norm_num)
     obtain ⟨hm, hδ_le⟩ := hsep k₀
-    have hsum_sub : Summable (fun j : {j : ι // j ≠ k₀} ↦ 1 - ‖z j.1‖) :=
-      summable_of_exp_prod_ge (fun j ↦ hnonneg j.1)
-        (fun j ↦ TauCeti.pseudoHyperbolicExpr_nonneg (z j.1) (z k₀))
-        (fun j ↦ (TauCeti.pseudoHyperbolicExpr_lt_one_of_norm_lt_one (hzk j.1) (hzk k₀)).le)
-        hc_pos hδ_pos (fun j ↦ pseudoHyperbolicExpr_le_exp_of_norm_lt_one (hzk j.1) (hzk k₀))
+    have hsum_sub : Summable (fun j : {j : ι // j ≠ k₀} ↦ 1 - ‖z j.val‖) :=
+      summable_of_exp_prod_ge (fun j ↦ hnonneg j.val)
+        (fun j ↦ TauCeti.pseudoHyperbolicExpr_nonneg (z j.val) (z k₀))
+        (fun j ↦ (TauCeti.pseudoHyperbolicExpr_lt_one_of_norm_lt_one (hzk j.val) (hzk k₀)).le)
+        hc_pos hδ_pos (fun j ↦ pseudoHyperbolicExpr_le_exp_of_norm_lt_one (hzk j.val) (hzk k₀))
         hm hδ_le
     classical
-    refine summable_of_sum_le hnonneg (c := (1 - ‖z k₀‖) + ∑' j : {j : ι // j ≠ k₀}, (1 - ‖z j.1‖))
+    refine summable_of_sum_le hnonneg (c :=
+        (1 - ‖z k₀‖) + ∑' j : {j : ι // j ≠ k₀}, (1 - ‖z j.val‖))
       fun s ↦ ?_
     have hsum_s' := (Finset.sum_subtype_eq_sum_filter (s := s) (p := fun j ↦ j ≠ k₀)
       (fun k ↦ 1 - ‖z k‖)).symm.trans_le
-      (hsum_sub.sum_le_tsum (s.subtype fun j ↦ j ≠ k₀) fun j _ ↦ hnonneg j.1)
+      (hsum_sub.sum_le_tsum (s.subtype fun j ↦ j ≠ k₀) fun j _ ↦ hnonneg j.val)
     have hpart := (Finset.sum_filter_add_sum_filter_not s (fun j ↦ j ≠ k₀) (fun k ↦ 1 - ‖z k‖)).symm
     have hle_k0 : ∑ k ∈ s.filter (fun j ↦ ¬ j ≠ k₀), (1 - ‖z k‖) ≤ 1 - ‖z k₀‖ := by
       have hsub : s.filter (fun j ↦ ¬ j ≠ k₀) ⊆ {k₀} := fun x hx ↦ by simp_all
@@ -165,11 +171,11 @@ theorem isUniformlySeparatedSeq_of_finite_of_injective {ι : Type*} [Finite ι] 
   cases nonempty_fintype ι; refine ⟨hz, ?_⟩
   rcases isEmpty_or_nonempty ι with _ | hne
   · exact ⟨1, zero_lt_one, fun k ↦ isEmptyElim k⟩
-  · let P : ι → ℝ := fun k ↦ ∏ j : {j : ι // j ≠ k}, TauCeti.pseudoHyperbolicExpr (z j.1) (z k)
+  · let P : ι → ℝ := fun k ↦ ∏ j : {j : ι // j ≠ k}, TauCeti.pseudoHyperbolicExpr (z j.val) (z k)
     obtain ⟨k₀, _, hmin⟩ := Finset.univ.exists_min_image P (Finset.univ_nonempty_iff.mpr hne)
     refine ⟨P k₀, Finset.prod_pos fun j _ ↦ lt_of_le_of_ne (TauCeti.pseudoHyperbolicExpr_nonneg _ _)
-      (Ne.symm ((TauCeti.pseudoHyperbolicExpr_eq_zero_iff_of_mem_ball (hz j.1) (hz k₀)).not.mpr
-        fun h ↦ j.2 (hinj h))), fun k ↦ ⟨(hasProd_fintype _).multipliable, ?_⟩⟩
+      (Ne.symm ((TauCeti.pseudoHyperbolicExpr_eq_zero_iff_of_mem_ball (hz j.val) (hz k₀)).not.mpr
+        fun h ↦ j.property (hinj h))), fun k ↦ ⟨(hasProd_fintype _).multipliable, ?_⟩⟩
     rw [tprod_fintype]; exact hmin k (Finset.mem_univ k)
 
 /-- Negative non-tautology witness: the constant sequence $z_n = 0$ on $\mathbb{N}$ is not a
@@ -377,7 +383,7 @@ theorem isBoundedHolomorphicOn_blaschkeSeqMap {ι : Type*} (u : Circle) {z : ι 
       · exact hKe ▸ (hasProdUniformlyOn_closedBall_normalizedBlaschkeFactor hz zero_lt_one).mono
           (empty_subset _)
       · obtain ⟨z₀, hz₀, hmax⟩ :=
-          hK_comp.exists_isMaxOn (Set.nonempty_iff_ne_empty.mpr hKe) continuous_norm.continuousOn
+          hK_comp.exists_isMaxOn (Set.ne_empty_iff_nonempty.mp hKe) continuous_norm.continuousOn
         exact (hasProdUniformlyOn_closedBall_normalizedBlaschkeFactor hz
           (mem_ball_zero_iff.mp (hK_sub hz₀))).mono fun _ hw ↦ mem_closedBall_zero_iff.mpr (hmax hw)
   rw [hasProdLocallyUniformlyOn_iff_tendstoLocallyUniformlyOn] at hloc
@@ -402,36 +408,37 @@ theorem blaschkeSeqHInfty_def {ι : Type*} (u : Circle) {z : ι → ℂ} (hz : I
 @[simp, grind =]
 theorem coe_blaschkeSeqHInfty_apply {ι : Type*} (u : Circle) {z : ι → ℂ}
     (hz : IsBlaschkeSeq z) (w : ball (0 : ℂ) 1) :
-    (blaschkeSeqHInfty u hz).1 w = blaschkeSeqMap u z w.1 := rfl
+    (blaschkeSeqHInfty u hz).val w = blaschkeSeqMap u z w.val := rfl
 
 /-- Every bundled infinite Blaschke product satisfies $\|B\| \le 1$ in $H^\infty_b(B(0, 1))$. -/
 theorem norm_blaschkeSeqHInfty_le_one {ι : Type*} (u : Circle) {z : ι → ℂ}
     (hz : IsBlaschkeSeq z) : ‖blaschkeSeqHInfty u hz‖ ≤ 1 :=
-  (BoundedContinuousFunction.norm_le zero_le_one).mpr fun w ↦ norm_blaschkeSeqMap_le_one u hz w.2
+  (BoundedContinuousFunction.norm_le zero_le_one).mpr fun w ↦ norm_blaschkeSeqMap_le_one u hz
+      w.property
 
 /-- Exact interior zero locus of a bundled Blaschke product on $B(0, 1)$:
 `blaschkeSeqHInfty u hz` vanishes at $w \in B(0, 1)$ if and only if $w = z_k$ for some $k$. -/
 theorem coe_blaschkeSeqHInfty_eq_zero_iff {ι : Type*} (u : Circle) {z : ι → ℂ}
     (hz : IsBlaschkeSeq z) (w : ball (0 : ℂ) 1) :
-    (blaschkeSeqHInfty u hz).1 w = 0 ↔ ∃ k : ι, w.1 = z k := by
+    (blaschkeSeqHInfty u hz).val w = 0 ↔ ∃ k : ι, w.val = z k := by
   rw [coe_blaschkeSeqHInfty_apply, blaschkeSeqMap_def, mul_eq_zero,
     or_iff_right (Circle.coe_ne_zero u)]
-  have hw_le : ‖w.1‖ ≤ 1 := (mem_ball_zero_iff.mp w.2).le
+  have hw_le : ‖w.val‖ ≤ 1 := (mem_ball_zero_iff.mp w.property).le
   refine ⟨fun h0 ↦ ?_, fun ⟨k, hk⟩ ↦ tprod_of_exists_eq_zero
     ⟨k, (normalizedBlaschkeFactor_eq_zero_iff (mem_ball_zero_iff.mp (hz.1 k)) hw_le).mpr hk⟩⟩
   by_contra! hne
-  have hfac_ne : ∀ k : ι, 1 + (normalizedBlaschkeFactor (z k) w.1 - 1) ≠ 0 := fun k ↦ by
+  have hfac_ne : ∀ k : ι, 1 + (normalizedBlaschkeFactor (z k) w.val - 1) ≠ 0 := fun k ↦ by
     rw [add_sub_cancel]
     exact (normalizedBlaschkeFactor_eq_zero_iff (mem_ball_zero_iff.mp (hz.1 k)) hw_le).not.mpr
       (hne k)
   have htprod := tprod_one_add_ne_zero_of_summable hfac_ne
-    (summable_norm_normalizedBlaschkeFactor_sub_one hz w.2)
+    (summable_norm_normalizedBlaschkeFactor_sub_one hz w.property)
   simp only [add_sub_cancel] at htprod; exact htprod h0
 
 /-- If `blaschkeSeqHInfty u hz` has no zeros anywhere in $B(0, 1)$, then $\iota$ is empty and
 `blaschkeSeqHInfty u hz` is the unimodular constant `algebraMap ℂ _ u`. -/
 theorem blaschkeSeqHInfty_eq_algebraMap_of_forall_ne_zero {ι : Type*} (u : Circle) {z : ι → ℂ}
-    (hz : IsBlaschkeSeq z) (hne : ∀ w : ball (0 : ℂ) 1, (blaschkeSeqHInfty u hz).1 w ≠ 0) :
+    (hz : IsBlaschkeSeq z) (hne : ∀ w : ball (0 : ℂ) 1, (blaschkeSeqHInfty u hz).val w ≠ 0) :
     blaschkeSeqHInfty u hz = algebraMap ℂ (HInftyBanachAlg (ball (0 : ℂ) 1)) (u : ℂ) := by
   have : IsEmpty ι := ⟨fun k ↦
     hne ⟨z k, hz.1 k⟩ ((coe_blaschkeSeqHInfty_eq_zero_iff u hz ⟨z k, hz.1 k⟩).mpr ⟨k, rfl⟩)⟩

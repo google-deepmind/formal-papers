@@ -61,6 +61,12 @@ All declarations are proved under standard Lean axioms.
   `MagneticDirichlet.energy_conjDomain`
 * `MagneticDirichlet.not_finiteDimensional_Lp_of_nonempty`,
   `MagneticDirichlet.not_finiteDimensional_formDomain_of_nonempty`
+
+## References
+
+* Matthias Baur, Timo Weidl, *Eigenvalues of the magnetic Dirichlet Laplacian with constant
+  magnetic field on disks in the strong field limit*, arXiv:2402.01474 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

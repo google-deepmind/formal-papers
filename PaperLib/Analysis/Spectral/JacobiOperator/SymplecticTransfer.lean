@@ -27,7 +27,6 @@ parity-transpose reversal trace symmetry of ordered symplectic transfer matrix p
 ## Main declarations
 
 - `Matrix.trace_conj_generalLinearGroup`, `Matrix.det_conj_generalLinearGroup`,
-  `Matrix.SpecialLinearGroup.trace_inv_fin_two`,
   `Matrix.SpecialLinearGroup.det_sub_smul_one_fin_two`, `Matrix.SpecialLinearGroup.conjRightGL`:
   general $\mathrm{GL}(\iota, R)$ conjugation trace/determinant invariance and $\mathrm{SL}(2, R)$
   characteristic pencil and conjugation API.
@@ -52,6 +51,11 @@ parity-transpose reversal trace symmetry of ordered symplectic transfer matrix p
   `Matrix.isHyperbolic_symplecticTransferSL_iff`:
   canonical symplectic transfer matrices, ordered products, parity-transpose reversal trace
   symmetry, and spectral regime characterizations.
+
+## References
+
+* Lucas Dunckley, Bryn Davies, *Hierarchical Band Gaps in Complex Periodic Systems*,
+  arXiv:2401.06689 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -84,12 +88,6 @@ namespace SpecialLinearGroup
 section CommRing
 
 variable {R : Type*} [CommRing R]
-
-/-- Every $M \in \mathrm{SL}(2, R)$ has the same trace as its inverse $M^{-1}$. -/
-theorem trace_inv_fin_two (M : SpecialLinearGroup (Fin 2) R) :
-    ((M⁻¹ : SpecialLinearGroup (Fin 2) R) : Matrix (Fin 2) (Fin 2) R).trace =
-      (M : Matrix (Fin 2) (Fin 2) R).trace := by
-  simp [adjugate_fin_two, trace_fin_two, add_comm]
 
 /-- Characteristic quadratic identity for $M \in \mathrm{SL}(2, R)$:
 $\det(M - \mu I_2) = \mu^2 - (\mathrm{tr}\,M)\mu + 1$. -/

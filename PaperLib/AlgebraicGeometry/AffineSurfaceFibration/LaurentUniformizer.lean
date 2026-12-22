@@ -136,7 +136,14 @@ public theorem exists_uniformizing_laurent_hom {f : F[X]} (hf : 0 < f.natDegree)
       constantCoeff_toPowerSeries := hψ_const
       isUnit_coeff_one := hψ_coeff1 }
   let e : F⸨X⸩ ≃ₐ[F] F⸨X⸩ := TauCeti.LaurentSeries.substAlgEquiv ψ
-  refine ⟨e.symm.toAlgHom.comp (evalInv F), ?_, ?_⟩
+  let eSymmHom : F⸨X⸩ →ₐ[F] F⸨X⸩ :=
+    { e.symm.toRingHom with
+      commutes' := fun a ↦ by
+        change e.symm (algebraMap F F⸨X⸩ a) = algebraMap F F⸨X⸩ a
+        rw [show e.symm = TauCeti.LaurentSeries.substAlgEquiv ψ⁻¹ from
+            TauCeti.LaurentSeries.substAlgEquiv_symm ψ,
+          TauCeti.LaurentSeries.coe_substAlgEquiv, AlgHom.commutes] }
+  refine ⟨eSymmHom.comp (evalInv F), ?_, ?_⟩
   · change e.symm (evalInv F f) = HahnSeries.single (-(m : ℤ)) 1
     rw [AlgEquiv.symm_apply_eq]
     have he_single : e (HahnSeries.single (-(m : ℤ)) 1) =
@@ -385,7 +392,9 @@ public theorem charPoly_factorization_and_deriv_dvd {F : Type*} [Field F]
       have hmon : evX (monomial n a) = algebraMap F F⸨X⸩ a * (ι f) ^ n := by
         simp only [evX, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, Polynomial.aeval_monomial,
           hιf, m]
-      rw [hmon, map_mul, AlgEquiv.commutes, map_pow, hres_f]
+      have hσa : σ (algebraMap F F⸨X⸩ a) = algebraMap F F⸨X⸩ a := by
+        simp only [σ, TauCeti.LaurentSeries.rescale_toAlgHom, AlgHom.commutes]
+      rw [hmon, map_mul, hσa, map_pow, hres_f]
   -- General evaluation transport under `rescale (ζu ^ k)`.
   have heval_transport : ∀ (k : Fin m) (P : (F[X])[X]),
       (P.map evX).eval (TauCeti.LaurentSeries.rescale (ζu ^ (k : ℕ)) (ι g)) =
@@ -446,7 +455,8 @@ public theorem charPoly_factorization_and_deriv_dvd {F : Type*} [Field F]
           zero_mem' := by change σu (ι 0) = ι 0; rw [map_zero, map_zero]
           algebraMap_mem' := fun a ↦ by
             change σu (ι (algebraMap F F[X] a)) = ι (algebraMap F F[X] a)
-            rw [AlgHom.commutes, AlgEquiv.commutes] }
+            rw [AlgHom.commutes]
+            simp only [σu, TauCeti.LaurentSeries.rescale_toAlgHom, AlgHom.commutes] }
       have hle : Algebra.adjoin F ({f, g} : Set F[X]) ≤ T := by
         rw [Algebra.adjoin_le_iff]
         rintro x (rfl | rfl)
@@ -471,7 +481,8 @@ public theorem charPoly_factorization_and_deriv_dvd {F : Type*} [Field F]
       have h1 : ζu ^ (k₁ : ℕ) = ζu ^ (k₂ : ℕ) := (inv_mul_eq_one.mp hu1).symm
       have h2 := congrArg (fun x : Fˣ ↦ (x : F)) h1
       simpa [hζu_val] using h2
-    exact Fin.ext (hζ.injOn_pow (Finset.mem_range.mpr k₁.2) (Finset.mem_range.mpr k₂.2) hpow_eq)
+    exact Fin.ext (hζ.injOn_pow (Finset.mem_range.mpr k₁.isLt)
+      (Finset.mem_range.mpr k₂.isLt) hpow_eq)
   -- Hence `∏ (X - C (rescale (ζu ^ k) (ι g)))` divides `Φ.map evX`, and both are monic of deg `m`.
   let Pprod : (F⸨X⸩)[X] :=
     ∏ k : Fin m, (X - C (TauCeti.LaurentSeries.rescale (ζu ^ (k : ℕ)) (ι g)))

@@ -70,6 +70,12 @@ Arens–Eells (Lipschitz-free) Banach space `OptimalTransport.ArensEellsSpace`:
   `OptimalTransport.coe_boundedLipschitzSubmodule`,
   `OptimalTransport.not_separableSpace_boundedLipschitzSubmodule_real`,
   `OptimalTransport.not_isSeparable_boundedLipschitz_real`
+
+## References
+
+* Roger Arnau, Jose M. Calabuig, Ezgi Erdoğan, Enrique A. Sánchez Pérez, *Lattice Lipschitz
+  superposition operators on Banach function spaces*, arXiv:2406.03895 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

@@ -42,6 +42,11 @@ companion-matrix linear-algebra state `List.tribState`, the LSB-first `+1` carry
   exact step law `tribShift (m + 1) - tribShift m = if m.tribRep.trailingOnes = 2 then 1 else 2`,
   strict monotonicity (`tribShift_strictMono`), range characterization (`mem_range_tribShift_iff`),
   and trailing-zero modulo-`3` theorem (`trailingZeros_tribRep_mod_three`).
+
+## References
+
+* Jeffrey Shallit, *Some Tribonacci Conjectures*, arXiv:2210.03996 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1270,9 +1275,9 @@ theorem tribRep_trib {k : ℕ} (hk : 2 ≤ k) :
 `{w : List Bool // w.IsTribRep}`. -/
 def tribRepEquiv : ℕ ≃ {w : List Bool // w.IsTribRep} where
   toFun n := ⟨tribRep n, isTribRep_tribRep n⟩
-  invFun w := w.1.tribVal
+  invFun w := w.val.tribVal
   left_inv := tribVal_tribRep
-  right_inv w := Subtype.ext (tribRep_tribVal w.2)
+  right_inv w := Subtype.ext (tribRep_tribVal w.property)
 
 @[simp]
 theorem tribRepEquiv_apply (n : ℕ) :
@@ -1283,7 +1288,7 @@ theorem coe_tribRepEquiv_apply (n : ℕ) : (tribRepEquiv n : List Bool) = tribRe
 
 @[simp]
 theorem tribRepEquiv_symm_apply (w : {w : List Bool // w.IsTribRep}) :
-    tribRepEquiv.symm w = w.1.tribVal := by rfl
+    tribRepEquiv.symm w = w.val.tribVal := by rfl
 
 /-- The Tribonacci shift `σ(n) := (n.tribRep ++ [false]).tribVal`, shifting every `1`-bit of
 `n.tribRep` one index higher in the Tribonacci basis. -/

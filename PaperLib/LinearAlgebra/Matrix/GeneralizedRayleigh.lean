@@ -61,6 +61,12 @@ attainment, and rank-one closed-form maximizers for the Hermitian generalized Ra
   `PaperLib.Matrix.PosDef.genRayleigh_rankOne_unit`.
 - `PaperLib.Matrix.exists_fin2_complex_genRayleigh_max`,
   `PaperLib.Matrix.exists_not_posDef_genRayleigh_unbounded`.
+
+## References
+
+* Manijeh Bashar, Kanapathippillai Cumanan, Alister G. Burr, Merouane Debbah, Hien Quoc Ngo,
+  *Enhanced Max-Min SINR for Uplink Cell-Free Massive MIMO Systems*, arXiv:1801.10188 (2018)
+  (source licensed under CC0 1.0).
 -/
 
 public section

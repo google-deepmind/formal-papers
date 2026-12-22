@@ -28,6 +28,12 @@ measurable equivalences, and Lebesgue volume preservation on Euclidean phase spa
   `ProbabilityTheory.measurePreserving_leapfrogStep`,
   `ProbabilityTheory.measurePreserving_leapfrogTrajectory`,
   `ProbabilityTheory.measurePreserving_flippedLeapfrog`.
+
+## References
+
+* Geoffrey McGregor, Andy T. S. Wan, *Improving sampling efficacy on high dimensional
+  distributions with thin high density regions using Conservative Hamiltonian Monte Carlo*,
+  arXiv:2206.06901 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -68,6 +68,8 @@ Fractals* **173** (2023), 113674, Theorem 3.1 and Remark 3.2):
   **30** (1981), no. 5, 713–747, Section 3, doi:10.1512/iumj.1981.30.30055.
 * M. F. Barnsley, *Fractals Everywhere*, 2nd ed., Academic Press, 1993, Chapters III–IV,
   ISBN 978-0-12-079061-6.
+* Bogdan Anghelina, Radu Miculescu, María Antonia Navascués, *On the range of fractal
+  interpolation functions*, arXiv:2311.09515 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 

@@ -56,6 +56,8 @@ All public declarations live in `namespace PaperLib.SimpleGraph`:
 - R. Fernández and A. Procacci, *Regions without complex zeros for chromatic polynomials on graphs
   with bounded degree*, Combin. Probab. Comput. **17** (2008), 225–238,
   doi:10.1017/S0963548307008632.
+* Hong Liu, Guorui Ma, Yangrui Xiang, Zhifei Yan, *The sharp threshold for rainbow stackings of
+  random edge‐colourings*, arXiv:2606.31376 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -170,9 +172,14 @@ private lemma card_rootedForestFinset_empty_right {V : Type*} [Fintype V] [Decid
     rw [mem_rootedForestFinset] at hF
     rcases hF with ⟨hFG, hsupp, hA, hcard, _⟩
     rw [Finset.card_empty, add_zero] at hcard
-    obtain ⟨v₀, hv₀⟩ := Finset.nonempty_iff_ne_empty.mpr hS
-    have hcomp_eq := card_add_card_connectedComponent_of_subset_edgeSet_fintype hFG hA
-    rw [Nat.card_eq_fintype_card] at hcomp_eq
+    obtain ⟨v₀, hv₀⟩ := Finset.ne_empty_iff_nonempty.mp hS
+    have hedge : (fromEdgeSet (F : Set (Sym2 V))).edgeSet = (F : Set (Sym2 V)) := by
+      ext e
+      simp only [edgeSet_fromEdgeSet, Set.mem_sdiff, Sym2.mem_diagSet]
+      exact ⟨And.left, fun he ↦ ⟨he, G.not_isDiag_of_mem_edgeSet (hFG he)⟩⟩
+    have hcomp_eq := hA.ncard_edgeSet_add_card_connectedComponent
+    rw [hedge, Set.ncard_coe_finset, Nat.card_eq_fintype_card,
+      Nat.card_eq_fintype_card] at hcomp_eq
     let H := fromEdgeSet (F : Set (Sym2 V))
     let π : V → H.ConnectedComponent := H.connectedComponentMk
     let U : Finset V := Finset.univ \ S
@@ -205,11 +212,10 @@ private lemma card_spanningTreeEdgeFinset_induce_le_rootedForestFinset {V : Type
   rw [← Finset.card_image_of_injOn hinj]
   refine Finset.card_le_card fun F hF ↦ ?_
   rcases Finset.mem_image.mp hF with ⟨T, hT, rfl⟩
-  rw [mem_spanningTreeEdgeFinset_iff_isSpanningTree] at hT
-  rcases hT with ⟨hTG, hTtree⟩
   have hTcard : T.card + 1 = S.card := by
-    simpa [Fintype.card_coe] using IsSpanningTree.card_add_one (G := G.induce (S : Set V))
-      ⟨hTG, hTtree⟩
+    simpa [Fintype.card_coe] using (mem_spanningTreeEdgeFinset.mp hT).2.2
+  rw [mem_spanningTreeEdgeFinset_iff_isTree] at hT
+  rcases hT with ⟨hTG, hTtree⟩
   have hFG : ((T.map embS : Finset (Sym2 V)) : Set (Sym2 V)) ⊆ G.edgeSet := by
     intro e he
     rcases Finset.mem_map.mp (Finset.mem_coe.mp he) with ⟨e₀, he₀, rfl⟩
@@ -222,22 +228,23 @@ private lemma card_spanningTreeEdgeFinset_induce_le_rootedForestFinset {V : Type
     rcases Finset.mem_map.mp he with ⟨e₀, _, rfl⟩
     induction e₀ using Sym2.ind with | _ a b =>
     rcases Sym2.mem_iff.mp hv with rfl | rfl
-    · exact a.2
-    · exact b.2
+    · exact a.property
+    · exact b.property
   have hwalk_S : ∀ {w v : S}, (fromEdgeSet (T : Set (Sym2 (S : Set V)))).Walk w v →
-      (fromEdgeSet ((T.map embS : Finset (Sym2 V)) : Set (Sym2 V))).Reachable w.1 v.1 := by
+      (fromEdgeSet ((T.map embS : Finset (Sym2 V)) : Set (Sym2 V))).Reachable w.val v.val := by
     intro w v p
     induction p with
     | nil => exact .rfl
     | @cons a b c hadj _ ih =>
       rcases (fromEdgeSet_adj _).mp hadj with ⟨habT, hab_ne⟩
-      have hab_map : s(a.1, b.1) ∈ T.map embS :=
+      have hab_map : s(a.val, b.val) ∈ T.map embS :=
         Finset.mem_map.mpr ⟨s(a, b), Finset.mem_coe.mp habT, rfl⟩
-      have hadj' : (fromEdgeSet ((T.map embS : Finset (Sym2 V)) : Set (Sym2 V))).Adj a.1 b.1 :=
+      have hadj' :
+          (fromEdgeSet ((T.map embS : Finset (Sym2 V)) : Set (Sym2 V))).Adj a.val b.val :=
         (fromEdgeSet_adj _).mpr ⟨Finset.mem_coe.mpr hab_map, fun h ↦ hab_ne (Subtype.ext h)⟩
       exact hadj'.reachable.trans ih
   have hreach_S : ∀ v : S,
-      (fromEdgeSet ((T.map embS : Finset (Sym2 V)) : Set (Sym2 V))).Reachable u v.1 :=
+      (fromEdgeSet ((T.map embS : Finset (Sym2 V)) : Set (Sym2 V))).Reachable u v.val :=
     fun v ↦ let ⟨p⟩ := hTtree.connected ⟨u, hu⟩ v; hwalk_S p
   have hcomp_le : spanningComponentCount (T.map embS) + (T.map embS).card ≤ Fintype.card V := by
     let H := fromEdgeSet ((T.map embS : Finset (Sym2 V)) : Set (Sym2 V))
@@ -376,13 +383,13 @@ private lemma card_rootedForestFinset_insert_le {V : Type*} [Fintype V] [Decidab
     rw [Finset.mem_coe, Finset.mem_union] at hx hy
     obtain ⟨p₀⟩ := hr
     let P₀ := p₀.toPath
-    have hsub_edges : ∀ e ∈ P₀.1.edges,
+    have hsub_edges : ∀ e ∈ P₀.val.edges,
         e ∈ (fromEdgeSet (F : Set (Sym2 V))).edgeSet := fun e he ↦ by
-      have he' := P₀.1.edges_subset_edgeSet he
+      have he' := P₀.val.edges_subset_edgeSet he
       rw [edgeSet_fromEdgeSet] at he' ⊢
       exact ⟨Finset.mem_coe.mpr (hF'_sub (Finset.mem_coe.mp he'.1)), he'.2⟩
-    let q := P₀.1.transfer (fromEdgeSet (F : Set (Sym2 V))) hsub_edges
-    have hq_path : q.IsPath := P₀.2.transfer hsub_edges
+    let q := P₀.val.transfer (fromEdgeSet (F : Set (Sym2 V))) hsub_edges
+    have hq_path : q.IsPath := P₀.property.transfer hsub_edges
     have hx_ne_u : x ≠ u := by
       rcases hx with hxR' | hxK
       · exact (Finset.mem_erase.mp hxR').1
@@ -390,7 +397,7 @@ private lemma card_rootedForestFinset_insert_le {V : Type*} [Fintype V] [Decidab
     have hu_not_supp : u ∉ q.support := by
       rw [Walk.support_transfer]
       exact notMem_support_walk_of_forall_notMem (fun e he ↦ (Finset.mem_filter.mp he).2)
-        hx_ne_u P₀.1
+        hx_ne_u P₀.val
     rcases hx with hxR' | hxK <;> rcases hy with hyR' | hyK
     · exact hpair (Finset.mem_erase.mp hxR').2 (Finset.mem_erase.mp hyR').2 hxy q.reachable
     · have hy_ne_u : y ≠ u := fun h ↦ huS' (h ▸ hKS' hyK)
@@ -414,7 +421,7 @@ private lemma card_rootedForestFinset_insert_le {V : Type*} [Fintype V] [Decidab
         ⟨Walk.cons hadj_uy Walk.nil, Walk.IsPath.cons Walk.IsPath.nil (by simp [hy_ne_u.symm])⟩
       have hP_eq : P₁ = P₂ := (isAcyclic_iff_subsingleton_path.mp hA u y).elim P₁ P₂
       have hlen : q.length + 1 = 1 :=
-        congrArg (fun P : (fromEdgeSet (F : Set (Sym2 V))).Path u y ↦ P.1.length) hP_eq
+        congrArg (fun P : (fromEdgeSet (F : Set (Sym2 V))).Path u y ↦ P.val.length) hP_eq
       exact hxy (Walk.eq_of_length_eq_zero (by omega : q.length = 0))
 
 private lemma sum_rootedForestFinset_mul_pow_le_aux {V : Type*} [Fintype V] [DecidableEq V]
@@ -442,7 +449,7 @@ private lemma sum_rootedForestFinset_mul_pow_le_aux {V : Type*} [Fintype V] [Dec
           exact absurd (Finset.mem_filter.mpr ⟨Finset.empty_mem_powerset W, Finset.Subset.refl _⟩)
             hnot
       rw [hsum]; simp
-    · obtain ⟨u, huR⟩ := Finset.nonempty_iff_ne_empty.mpr hR
+    · obtain ⟨u, huR⟩ := Finset.ne_empty_iff_nonempty.mp hR
       have huW : u ∈ W := hRW huR
       let W' := W.erase u
       let R' := R.erase u
@@ -668,7 +675,7 @@ private lemma one_add_exp_mul_pow_le_exp {Δ : ℕ} (hΔ : 1 ≤ Δ) {x : ℝ} (
   calc (1 + Real.exp 1 * x) ^ Δ
       ≤ (Real.exp (Real.exp 1 * x)) ^ Δ :=
         pow_le_pow_left₀ (by positivity) (by linarith [Real.add_one_le_exp (Real.exp 1 * x)]) Δ
-    _ = Real.exp ((Δ : ℝ) * (Real.exp 1 * x)) := (Real.exp_nat_mul _ Δ).symm
+    _ = Real.exp ((Δ : ℝ) * (Real.exp 1 * x)) := (Real.exp_natCast_mul Δ _).symm
     _ ≤ Real.exp 1 := Real.exp_le_exp.mpr hmul
 
 /-- **Canonical exponential rooted subtree generating bound**: For `Δ ≥ 1`, any neighborhood-bounded

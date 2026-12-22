@@ -9,7 +9,10 @@ public import PaperLib.Probability.Diffusion.GrigoryanStoppedDynkin
 public import PaperLib.Probability.MarkovProcess.DirichletSPDEFoundation.GrigoryanCaccioppoli
 
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Basic
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary.Chart
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Weak
 
 /-!
 # Discrete Backward Gaussian-Weighted Caccioppoli Estimates and Non-Explosion
@@ -26,6 +29,11 @@ Grigor'yan's volume-growth integral divergence.
   `L²` Caccioppoli inequality across `m` implicit Euler resolvent steps.
 * `PaperLib.ProbabilityTheory.ae_explosionTime_eq_top_of_grigoryan_pos_dim`: almost-sure infinite
   explosion time in positive dimension under Grigor'yan's volume-growth criterion at `y`.
+
+## References
+
+* Karen Habermann, Emmanuel Hartman, *Brownian motion on spaces of discrete regular curves*,
+  arXiv:2510.24593 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -169,7 +177,7 @@ private lemma iterative_resolvent_energy_decay
             ≤ Real.exp (-(1 / (16 * c * α N)) + (n + 1 : ℕ) * (-d)) :=
               Real.exp_le_exp.mpr h_arg_tot
           _ = Real.exp (-(1 / (16 * c * α N))) * r ^ (n + 1) := by
-              rw [Real.exp_add, Real.exp_nat_mul]
+              rw [Real.exp_add, Real.exp_natCast_mul]
       calc C * ((α N * grigoryanTimeStep V a (n + 1)) / (a * 2 ^ n) ^ 2) * V (a * 2 ^ (n + 1)) *
             Real.exp (-((a * 2 ^ n) ^ 2) / (c * (α N * grigoryanTimeStep V a (n + 1))))
           = C * ((α N * grigoryanTimeStep V a (n + 1)) / (a * 2 ^ n) ^ 2) *
@@ -301,9 +309,9 @@ private lemma gaussian_caccioppoli_pointwise
   have hcs_time : 2 * u_c * u_p ≤ Real.exp (-t) * u_c ^ 2 + Real.exp t * u_p ^ 2 := by
     have hsq : 0 ≤ (Real.exp (-t / 2) * u_c - Real.exp (t / 2) * u_p) ^ 2 := sq_nonneg _
     have he1 : Real.exp (-t / 2) ^ 2 = Real.exp (-t) := by
-      rw [← Real.exp_nat_mul]; congr 1; ring
+      rw [← Real.exp_natCast_mul]; congr 1; ring
     have he2 : Real.exp (t / 2) ^ 2 = Real.exp t := by
-      rw [← Real.exp_nat_mul]; congr 1; ring
+      rw [← Real.exp_natCast_mul]; congr 1; ring
     have he3 : Real.exp (-t / 2) * Real.exp (t / 2) = 1 := by
       rw [← Real.exp_add, show -t / 2 + t / 2 = 0 by ring, Real.exp_zero]
     have hexp_sq : (Real.exp (-t / 2) * u_c - Real.exp (t / 2) * u_p) ^ 2 =

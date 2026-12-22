@@ -2,9 +2,10 @@ module
 
 public import Mathlib.Analysis.Matrix.Order
 
-import PaperLib.LinearAlgebra.Matrix.Woodbury
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.Analysis.Matrix.PosSemidef.Determinant
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
+import TauCeti.LinearAlgebra.Matrix.Determinant.RankOne
 
 /-!
 # Determinant Supermodularity and Lin's Four-Matrix Inequality
@@ -40,6 +41,11 @@ this module establishes:
   `Matrix.detSupermodularity_noncommuting_witness_finTwo`,
   `Matrix.detSupermodIndefB`, `Matrix.detSupermodularity_not_posSemidef_B_counterexample`,
   `Matrix.detSupermodularity_not_le_counterexample`.
+
+## References
+
+* Yongtao Li, Yuejian Peng, *An Oppenheim type inequality for positive definite block matrices*,
+  arXiv:2109.02819 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -56,12 +62,6 @@ namespace Matrix
 section ScaledInverseMono
 
 variable {𝕜 n : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
-
-private lemma adjugate_eq_det_smul_inv_of_isUnit {M : Matrix n n 𝕜} (hM : IsUnit M.det) :
-    M.adjugate = M.det • M⁻¹ := by
-  have hmul : M * M⁻¹ = 1 := Matrix.mul_nonsing_inv M hM
-  rw [← Matrix.mul_one M.adjugate, ← hmul, ← Matrix.mul_assoc, Matrix.adjugate_mul,
-    Matrix.smul_mul, Matrix.one_mul]
 
 /-- **Loewner monotonicity of the scaled inverse** on positive-definite matrices: if `Q` is
 positive definite and `Q ≤ P`, then `Q.det • Q⁻¹ ≤ P.det • P⁻¹`. -/
@@ -187,8 +187,10 @@ definite and `Q ≤ P`, then `Q.adjugate ≤ P.adjugate`. -/
 theorem PosDef.adjugate_le_adjugate {P Q : Matrix n n 𝕜} (hQ : Q.PosDef) (hQP : Q ≤ P) :
     Q.adjugate ≤ P.adjugate := by
   have hP : P.PosDef := add_sub_cancel Q P ▸ hQ.add_posSemidef (Matrix.le_iff.mp hQP)
-  rw [adjugate_eq_det_smul_inv_of_isUnit (isUnit_iff_ne_zero.mpr hQ.det_pos.ne'),
-    adjugate_eq_det_smul_inv_of_isUnit (isUnit_iff_ne_zero.mpr hP.det_pos.ne')]
+  rw [adjugate_eq_det_smul_of_mul_eq_one
+        (Matrix.mul_nonsing_inv Q (isUnit_iff_ne_zero.mpr hQ.det_pos.ne')),
+      adjugate_eq_det_smul_of_mul_eq_one
+        (Matrix.mul_nonsing_inv P (isUnit_iff_ne_zero.mpr hP.det_pos.ne'))]
   exact hQ.det_smul_inv_le_det_smul_inv hQP
 
 /-- **Loewner monotonicity of the adjugate** on positive-semidefinite matrices: if `Q` is
@@ -228,8 +230,7 @@ variable {R n : Type*} [CommRing R] [Fintype n] [DecidableEq n]
 commutative ring: `(M + vecMulVec u w).det = M.det + w ⬝ᵥ ((M.det • M⁻¹) *ᵥ u)`. -/
 theorem det_add_vecMulVec_smul_inv {M : Matrix n n R} (hM : IsUnit M.det) (u w : n → R) :
     (M + vecMulVec u w).det = M.det + w ⬝ᵥ ((M.det • M⁻¹) *ᵥ u) := by
-  rw [Matrix.det_add_vecMulVec ((Matrix.isUnit_iff_isUnit_det M).mpr hM),
-    mul_add, mul_one, Matrix.smul_mulVec, dotProduct_smul, smul_eq_mul]
+  rw [Matrix.det_add_vecMulVec, adjugate_eq_det_smul_of_mul_eq_one (Matrix.mul_nonsing_inv M hM)]
 
 end RankOneDet
 
@@ -381,23 +382,23 @@ theorem prod_add_prod_le_prod_add_prod {ι : Type*} {s : Finset ι} {x y w z : �
     (hsum : ∀ i ∈ s, w i + z i ≤ x i + y i) :
     ∏ i ∈ s, w i + ∏ i ∈ s, z i ≤ ∏ i ∈ s, x i + ∏ i ∈ s, y i := by
   classical
-  let X : Matrix s s ℝ := diagonal (fun i ↦ x i.1)
-  let Y : Matrix s s ℝ := diagonal (fun i ↦ y i.1)
-  let W : Matrix s s ℝ := diagonal (fun i ↦ w i.1)
-  let Z : Matrix s s ℝ := diagonal (fun i ↦ z i.1)
-  have hY : Y.PosSemidef := posSemidef_diagonal_iff.mpr fun i ↦ hy i.1 i.2
+  let X : Matrix s s ℝ := diagonal (fun i ↦ x i.val)
+  let Y : Matrix s s ℝ := diagonal (fun i ↦ y i.val)
+  let W : Matrix s s ℝ := diagonal (fun i ↦ w i.val)
+  let Z : Matrix s s ℝ := diagonal (fun i ↦ z i.val)
+  have hY : Y.PosSemidef := posSemidef_diagonal_iff.mpr fun i ↦ hy i.val i.property
   have hYW : Y ≤ W := by
     dsimp only [Y, W]
     rw [Matrix.le_iff, diagonal_sub, posSemidef_diagonal_iff]
-    exact fun i ↦ sub_nonneg.mpr (hyw i.1 i.2)
+    exact fun i ↦ sub_nonneg.mpr (hyw i.val i.property)
   have hYZ : Y ≤ Z := by
     dsimp only [Y, Z]
     rw [Matrix.le_iff, diagonal_sub, posSemidef_diagonal_iff]
-    exact fun i ↦ sub_nonneg.mpr (hyz i.1 i.2)
+    exact fun i ↦ sub_nonneg.mpr (hyz i.val i.property)
   have hS : W + Z ≤ X + Y := by
     dsimp only [X, Y, W, Z]
     rw [Matrix.le_iff, diagonal_add, diagonal_add, diagonal_sub, posSemidef_diagonal_iff]
-    exact fun i ↦ sub_nonneg.mpr (hsum i.1 i.2)
+    exact fun i ↦ sub_nonneg.mpr (hsum i.val i.property)
   have hdet := hY.det_add_det_le_det_add_det hYW hYZ hS
   simpa only [X, Y, W, Z, det_diagonal, Finset.prod_coe_sort] using hdet
 

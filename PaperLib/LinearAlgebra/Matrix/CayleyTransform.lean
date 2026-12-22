@@ -35,6 +35,11 @@ and self-adjoint parameter `z₀`.
 * `Matrix.CayleyTransform.witness_cayley_orthogonal`,
   `Matrix.CayleyTransform.witness_cayley_sharp_zero`: concrete `2 × 2` skew-symmetric rational
   witnesses demonstrating exact orthogonalization and `z₀ = 0` sharpness.
+
+## References
+
+* Matteo Nerini, Gabriele Gradoni, Bruno Clerckx, *Physics-Compliant Modeling and Scaling Laws
+  of Multi-RIS Aided Systems*, arXiv:2410.13089 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

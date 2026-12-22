@@ -27,6 +27,11 @@ simple undirected graphs $G$ in real inner product spaces.
 * `EuclideanGeometry.IsInfinitesimallyRigid.isLocallyRigid`, `EuclideanGeometry.planarDiamondGraph`,
   `EuclideanGeometry.exists_isGloballyRigidIn_and_not_planar`,
   `EuclideanGeometry.exists_isLocallyRigid_and_not_isGloballyRigid_planar`.
+
+## References
+
+* John Owen, Bernd Schulze, *Mobility of geometric constraint systems with extrusion symmetry*,
+  arXiv:2304.12740 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -270,8 +275,9 @@ theorem affineSpanIsometryEquivOfCongruent_def [Nonempty ι] {p : ι → V} {q :
   change ((L₀ (xi -ᵥ x₀) +ᵥ (⟨q i₀, mem_affineSpan ℝ ⟨i₀, rfl⟩⟩ :
     affineSpan ℝ (Set.range q)) : affineSpan ℝ (Set.range q)) : W) = q i
   have hv : (xi -ᵥ x₀ : (affineSpan ℝ (Set.range p)).direction) =
-      ⟨p i - p i₀, AffineSubspace.vsub_mem_direction xi.2 x₀.2⟩ := rfl
-  have hL : (L₀ ⟨p i - p i₀, AffineSubspace.vsub_mem_direction xi.2 x₀.2⟩ : W) = q i - q i₀ := by
+      ⟨p i - p i₀, AffineSubspace.vsub_mem_direction xi.property x₀.property⟩ := rfl
+  have hL : (L₀ ⟨p i - p i₀, AffineSubspace.vsub_mem_direction xi.property x₀.property⟩ : W) =
+      q i - q i₀ := by
     simp only [L₀, LinearIsometryEquiv.trans_apply, LinearIsometryEquiv.coe_ofEq_apply]
     exact congrArg Subtype.val
       (TauCeti.spanEquivOfInnerEq_apply ((areFrameworkCongruent_iff_inner_sub_eq i₀).mp h) i)
@@ -539,47 +545,47 @@ private lemma continuous_sum_univ {α β : Type*} [TopologicalSpace α] [AddComm
 
 private lemma hasDerivAt_orthCayley_entry {d : ℕ}
     (A : skewAdjoint (Matrix (Fin d) (Fin d) ℝ)) (r s : Fin d) :
-    HasDerivAt (fun t : ℝ ↦ Matrix.orthCayley ((-t / 2 : ℝ) • A.1) r s) (A.1 r s) 0 := by
+    HasDerivAt (fun t : ℝ ↦ Matrix.orthCayley ((-t / 2 : ℝ) • A.val) r s) (A.val r s) 0 := by
   have hinv1 : ContinuousAt (Inv.inv : Matrix (Fin d) (Fin d) ℝ → Matrix (Fin d) (Fin d) ℝ) 1 :=
     continuousAt_matrix_inv 1 <| by
       rw [show (Ring.inverse : ℝ → ℝ) = Inv.inv from funext Ring.inverse_eq_inv, Matrix.det_one]
       exact continuousAt_inv₀ one_ne_zero
   rw [hasDerivAt_iff_tendsto_slope_zero]
   have hslope : ∀ t : ℝ, t ≠ 0 →
-      t⁻¹ • (Matrix.orthCayley ((-(0 + t) / 2 : ℝ) • A.1) r s -
-        Matrix.orthCayley ((-(0 : ℝ) / 2 : ℝ) • A.1) r s) =
-        (A.1 * (1 + (-t / 2 : ℝ) • A.1)⁻¹) r s := fun t ht ↦ by
-    have hskew : (-t / 2 : ℝ) • A.1 ∈ skewAdjoint (Matrix (Fin d) (Fin d) ℝ) := by
+      t⁻¹ • (Matrix.orthCayley ((-(0 + t) / 2 : ℝ) • A.val) r s -
+        Matrix.orthCayley ((-(0 : ℝ) / 2 : ℝ) • A.val) r s) =
+        (A.val * (1 + (-t / 2 : ℝ) • A.val)⁻¹) r s := fun t ht ↦ by
+    have hskew : (-t / 2 : ℝ) • A.val ∈ skewAdjoint (Matrix (Fin d) (Fin d) ℝ) := by
       rw [Matrix.mem_skewAdjoint_matrix_iff, Matrix.transpose_smul,
-        Matrix.mem_skewAdjoint_matrix_iff.mp A.2, smul_neg]
+        Matrix.mem_skewAdjoint_matrix_iff.mp A.property, smul_neg]
     have hu := (Matrix.isUnit_iff_isUnit_det _).mp (Matrix.isUnit_one_add_of_mem_skewAdjoint hskew)
-    have hmat : Matrix.orthCayley ((-t / 2 : ℝ) • A.1) - 1 =
-        (t • A.1) * (1 + (-t / 2 : ℝ) • A.1)⁻¹ := by
+    have hmat : Matrix.orthCayley ((-t / 2 : ℝ) • A.val) - 1 =
+        (t • A.val) * (1 + (-t / 2 : ℝ) • A.val)⁻¹ := by
       rw [Matrix.orthCayley_def]
-      calc (1 - (-t / 2 : ℝ) • A.1) * (1 + (-t / 2 : ℝ) • A.1)⁻¹ - 1
-          = (1 - (-t / 2 : ℝ) • A.1) * (1 + (-t / 2 : ℝ) • A.1)⁻¹ -
-              (1 + (-t / 2 : ℝ) • A.1) * (1 + (-t / 2 : ℝ) • A.1)⁻¹ := by
+      calc (1 - (-t / 2 : ℝ) • A.val) * (1 + (-t / 2 : ℝ) • A.val)⁻¹ - 1
+          = (1 - (-t / 2 : ℝ) • A.val) * (1 + (-t / 2 : ℝ) • A.val)⁻¹ -
+              (1 + (-t / 2 : ℝ) • A.val) * (1 + (-t / 2 : ℝ) • A.val)⁻¹ := by
                 rw [Matrix.mul_nonsing_inv _ hu]
-        _ = ((1 - (-t / 2 : ℝ) • A.1) - (1 + (-t / 2 : ℝ) • A.1)) *
-              (1 + (-t / 2 : ℝ) • A.1)⁻¹ := (Matrix.sub_mul _ _ _).symm
-        _ = (t • A.1) * (1 + (-t / 2 : ℝ) • A.1)⁻¹ := by congr 1; ext i j; simp; ring
+        _ = ((1 - (-t / 2 : ℝ) • A.val) - (1 + (-t / 2 : ℝ) • A.val)) *
+              (1 + (-t / 2 : ℝ) • A.val)⁻¹ := (Matrix.sub_mul _ _ _).symm
+        _ = (t • A.val) * (1 + (-t / 2 : ℝ) • A.val)⁻¹ := by congr 1; ext i j; simp; ring
     have hentry := congr_fun (congr_fun hmat r) s; rw [Matrix.sub_apply] at hentry
     rw [show (-(0 : ℝ) / 2 : ℝ) = 0 by ring, zero_smul, show (-(0 + t) / 2 : ℝ) = -t / 2 by ring,
       Matrix.orthCayley_zero, hentry, Matrix.smul_mul, Matrix.smul_apply, inv_smul_smul₀ ht]
-  have hcont_in : Continuous (fun t : ℝ ↦ (1 : Matrix (Fin d) (Fin d) ℝ) + (-t / 2 : ℝ) • A.1) :=
+  have hcont_in : Continuous (fun t : ℝ ↦ (1 : Matrix (Fin d) (Fin d) ℝ) + (-t / 2 : ℝ) • A.val) :=
     continuous_const.add ((continuous_id.neg.div_const 2).smul continuous_const)
   have hlim_in : Filter.Tendsto
-      (fun t : ℝ ↦ (1 : Matrix (Fin d) (Fin d) ℝ) + (-t / 2 : ℝ) • A.1) (𝓝 0) (𝓝 1) := by
+      (fun t : ℝ ↦ (1 : Matrix (Fin d) (Fin d) ℝ) + (-t / 2 : ℝ) • A.val) (𝓝 0) (𝓝 1) := by
     convert hcont_in.continuousAt.tendsto using 2
     rw [show (-(0 : ℝ) / 2 : ℝ) = 0 by ring, zero_smul, add_zero]
   have hlim_inv : Filter.Tendsto
-      (fun t : ℝ ↦ ((1 : Matrix (Fin d) (Fin d) ℝ) + (-t / 2 : ℝ) • A.1)⁻¹) (𝓝 0) (𝓝 1) := by
+      (fun t : ℝ ↦ ((1 : Matrix (Fin d) (Fin d) ℝ) + (-t / 2 : ℝ) • A.val)⁻¹) (𝓝 0) (𝓝 1) := by
     have hcomp := hinv1.tendsto.comp hlim_in
     rwa [Matrix.inv_eq_right_inv (Matrix.one_mul (1 : Matrix (Fin d) (Fin d) ℝ))] at hcomp
-  have hlim_mat : Filter.Tendsto (fun t : ℝ ↦ A.1 * (1 + (-t / 2 : ℝ) • A.1)⁻¹)
-      (𝓝[≠] 0) (𝓝 A.1) := by
+  have hlim_mat : Filter.Tendsto (fun t : ℝ ↦ A.val * (1 + (-t / 2 : ℝ) • A.val)⁻¹)
+      (𝓝[≠] 0) (𝓝 A.val) := by
     convert tendsto_const_nhds.mul (hlim_inv.mono_left nhdsWithin_le_nhds) using 2
-    exact (Matrix.mul_one A.1).symm
+    exact (Matrix.mul_one A.val).symm
   have hcont_rs : Continuous (fun M : Matrix (Fin d) (Fin d) ℝ ↦ M r s) :=
     (continuous_apply s).comp (continuous_apply r)
   exact (hcont_rs.continuousAt.tendsto.comp hlim_mat).congr'
@@ -588,36 +594,37 @@ private lemma hasDerivAt_orthCayley_entry {d : ℕ}
 private lemma hasDerivAt_orthCayley_norm_sq {d : ℕ}
     (A : skewAdjoint (Matrix (Fin d) (Fin d) ℝ)) (x c p₀ : EuclideanSpace ℝ (Fin d)) :
     HasDerivAt (fun t : ℝ ↦
-      ‖Matrix.toEuclideanCLM (𝕜 := ℝ) (Matrix.orthCayley ((-t / 2 : ℝ) • A.1)) x + t • c - p₀‖ ^ 2)
-      (2 * ⟪x - p₀, Matrix.toEuclideanCLM (𝕜 := ℝ) A.1 x + c⟫_ℝ) 0 := by
+      ‖Matrix.toEuclideanCLM (𝕜 :=
+          ℝ) (Matrix.orthCayley ((-t / 2 : ℝ) • A.val)) x + t • c - p₀‖ ^ 2)
+      (2 * ⟪x - p₀, Matrix.toEuclideanCLM (𝕜 := ℝ) A.val x + c⟫_ℝ) 0 := by
   let f : Fin d → ℝ → ℝ := fun r t ↦
-    (∑ s : Fin d, Matrix.orthCayley ((-t / 2 : ℝ) • A.1) r s * x s) + t * c r - p₀ r
+    (∑ s : Fin d, Matrix.orthCayley ((-t / 2 : ℝ) • A.val) r s * x s) + t * c r - p₀ r
   have heq : (fun t : ℝ ↦
-      ‖Matrix.toEuclideanCLM (𝕜 := ℝ) (Matrix.orthCayley ((-t / 2 : ℝ) • A.1)) x +
+      ‖Matrix.toEuclideanCLM (𝕜 := ℝ) (Matrix.orthCayley ((-t / 2 : ℝ) • A.val)) x +
         t • c - p₀‖ ^ 2) = fun t ↦ ∑ r : Fin d, f r t * f r t := funext fun t ↦ by
     rw [EuclideanSpace.norm_sq_eq]; refine Finset.sum_congr rfl fun r _ ↦ ?_
     rw [Real.norm_eq_abs, sq_abs, sq]
     simp only [f, PiLp.sub_apply, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul,
       Matrix.toEuclideanCLM_apply_apply]
   have hf0 : ∀ r : Fin d, f r 0 = x r - p₀ r := fun r ↦ by
-    change (∑ s : Fin d, Matrix.orthCayley ((-(0 : ℝ) / 2 : ℝ) • A.1) r s * x s) +
+    change (∑ s : Fin d, Matrix.orthCayley ((-(0 : ℝ) / 2 : ℝ) • A.val) r s * x s) +
       (0 : ℝ) * c r - p₀ r = x r - p₀ r
     rw [show (-(0 : ℝ) / 2 : ℝ) = 0 by ring, zero_smul, Matrix.orthCayley_zero]
     simp [Matrix.one_apply]
-  have hdf : ∀ r : Fin d, HasDerivAt (f r) ((∑ s : Fin d, A.1 r s * x s) + c r) 0 := fun r ↦ by
+  have hdf : ∀ r : Fin d, HasDerivAt (f r) ((∑ s : Fin d, A.val r s * x s) + c r) 0 := fun r ↦ by
     have hsum1 := HasDerivAt.sum fun s (_ : s ∈ Finset.univ) ↦
       (hasDerivAt_orthCayley_entry A r s).mul_const (x s)
-    rw [show (∑ s ∈ Finset.univ, fun t : ℝ ↦ Matrix.orthCayley ((-t / 2 : ℝ) • A.1) r s * x s) =
-      fun t : ℝ ↦ ∑ s : Fin d, Matrix.orthCayley ((-t / 2 : ℝ) • A.1) r s * x s from
+    rw [show (∑ s ∈ Finset.univ, fun t : ℝ ↦ Matrix.orthCayley ((-t / 2 : ℝ) • A.val) r s * x s) =
+      fun t : ℝ ↦ ∑ s : Fin d, Matrix.orthCayley ((-t / 2 : ℝ) • A.val) r s * x s from
       funext fun t ↦ Finset.sum_apply t Finset.univ _] at hsum1
     simpa [f] using
       (hsum1.add (by simpa using (hasDerivAt_id (0 : ℝ)).mul_const (c r))).sub_const (p₀ r)
   have hsum2 := HasDerivAt.sum fun r (_ : r ∈ Finset.univ) ↦ (hdf r).mul (hdf r)
   rw [show (∑ r ∈ Finset.univ, (f r * f r)) = fun t : ℝ ↦ ∑ r : Fin d, f r t * f r t from
     funext fun t ↦ by simp [Pi.mul_apply]] at hsum2
-  rw [heq, show 2 * ⟪x - p₀, Matrix.toEuclideanCLM (𝕜 := ℝ) A.1 x + c⟫_ℝ =
-      ∑ r : Fin d, (((∑ s : Fin d, A.1 r s * x s) + c r) * f r 0 +
-        f r 0 * ((∑ s : Fin d, A.1 r s * x s) + c r)) from by
+  rw [heq, show 2 * ⟪x - p₀, Matrix.toEuclideanCLM (𝕜 := ℝ) A.val x + c⟫_ℝ =
+      ∑ r : Fin d, (((∑ s : Fin d, A.val r s * x s) + c r) * f r 0 +
+        f r 0 * ((∑ s : Fin d, A.val r s * x s) + c r)) from by
     simp only [PiLp.inner_apply, RCLike.inner_apply, conj_trivial, PiLp.sub_apply, PiLp.add_apply,
       Matrix.toEuclideanCLM_apply_apply, Finset.mul_sum]
     exact Finset.sum_congr rfl fun r _ ↦ by rw [hf0 r]; ring]
@@ -687,22 +694,23 @@ private lemma exists_aligned_config {ι : Type*} [Fintype ι] [Nonempty ι] {d :
     let A_mat : skewAdjoint (Matrix (Fin d) (Fin d) ℝ) :=
       ⟨LinearMap.toMatrix b_std b_std A_lin, (toMatrix_mem_skewAdjoint_iff A_lin).mp hA_skew⟩
     have hA_eq : ∀ x : EuclideanSpace ℝ (Fin d),
-        Matrix.toEuclideanCLM (𝕜 := ℝ) A_mat.1 x = A_lin x := fun x ↦ by
+        Matrix.toEuclideanCLM (𝕜 := ℝ) A_mat.val x = A_lin x := fun x ↦ by
       ext r; rw [Matrix.toEuclideanCLM_apply_apply]
       simpa [A_mat, b_std, Matrix.mulVec, dotProduct, EuclideanSpace.basisFun_repr] using
         congr_fun (LinearMap.toMatrix_mulVec_repr b_std b_std A_lin x) r
     let ψ : ℝ → ℝ := fun t ↦ ∑ i : ι,
-      ‖Matrix.toEuclideanCLM (𝕜 := ℝ) (Matrix.orthCayley ((-t / 2 : ℝ) • A_mat.1)) (q' i) +
+      ‖Matrix.toEuclideanCLM (𝕜 := ℝ) (Matrix.orthCayley ((-t / 2 : ℝ) • A_mat.val)) (q' i) +
         t • c - p i‖ ^ 2
     have hψ_min : IsLocalMin ψ 0 := Filter.Eventually.of_forall fun y ↦ by
       have h0 : ψ 0 = φ Q₀ := by
         change (∑ i : ι, ‖Matrix.toEuclideanCLM (𝕜 := ℝ)
-          (Matrix.orthCayley ((-(0 : ℝ) / 2 : ℝ) • A_mat.1)) (q' i) + (0 : ℝ) • c - p i‖ ^ 2) = φ Q₀
+          (Matrix.orthCayley ((-(0 : ℝ) / 2 : ℝ) • A_mat.val)) (q' i) +
+              (0 : ℝ) • c - p i‖ ^ 2) = φ Q₀
         rw [show (-(0 : ℝ) / 2 : ℝ) = 0 by ring, zero_smul, Matrix.orthCayley_zero]; simp [φ, q']
-      let C_y : Matrix (Fin d) (Fin d) ℝ := Matrix.orthCayley ((-y / 2 : ℝ) • A_mat.1)
-      have hskew_y : (-y / 2 : ℝ) • A_mat.1 ∈ skewAdjoint (Matrix (Fin d) (Fin d) ℝ) := by
+      let C_y : Matrix (Fin d) (Fin d) ℝ := Matrix.orthCayley ((-y / 2 : ℝ) • A_mat.val)
+      have hskew_y : (-y / 2 : ℝ) • A_mat.val ∈ skewAdjoint (Matrix (Fin d) (Fin d) ℝ) := by
         rw [Matrix.mem_skewAdjoint_matrix_iff, Matrix.transpose_smul,
-          Matrix.mem_skewAdjoint_matrix_iff.mp A_mat.2, smul_neg]
+          Matrix.mem_skewAdjoint_matrix_iff.mp A_mat.property, smul_neg]
       have hCy_orth : C_y ∈ Matrix.unitaryGroup (Fin d) ℝ :=
         (Matrix.mem_specialOrthogonalGroup_iff.mp
           (Matrix.orthCayley_mem_specialOrthogonalGroup hskew_y)).1
@@ -720,11 +728,11 @@ private lemma exists_aligned_config {ι : Type*} [Fintype ι] [Nonempty ι] {d :
     have hsum := HasDerivAt.sum fun i (_ : i ∈ Finset.univ) ↦
       hasDerivAt_orthCayley_norm_sq A_mat (q' i) c (p i)
     rw [show (∑ i ∈ Finset.univ, fun t : ℝ ↦
-        ‖Matrix.toEuclideanCLM (𝕜 := ℝ) (Matrix.orthCayley ((-t / 2 : ℝ) • A_mat.1)) (q' i) +
+        ‖Matrix.toEuclideanCLM (𝕜 := ℝ) (Matrix.orthCayley ((-t / 2 : ℝ) • A_mat.val)) (q' i) +
           t • c - p i‖ ^ 2) = ψ from funext fun t ↦ Finset.sum_apply t Finset.univ _] at hsum
     have hstat := hψ_min.hasDerivAt_eq_zero hsum
     have hterm : ∀ i : ι,
-        ⟪q' i - p i, Matrix.toEuclideanCLM (𝕜 := ℝ) A_mat.1 (q' i) + c⟫_ℝ =
+        ⟪q' i - p i, Matrix.toEuclideanCLM (𝕜 := ℝ) A_mat.val (q' i) + c⟫_ℝ =
           ⟪q' i - p i, v (p i)⟫_ℝ := fun i ↦ by
       rw [hA_eq (q' i), hvc (p i),
         show A_lin (q' i) + c = (A_lin (p i) + c) + A_lin (q' i - p i) by rw [map_sub]; abel,

@@ -56,6 +56,11 @@ exhibit positive and negative $\mathbb{R}^3$ witnesses (uniaxial stretch vs. coo
   `MeasureTheory.not_isQuasiregular_spatialReflection`,
   `MeasureTheory.not_isQuasiregularOn_spatialReflection`: positive and negative witnesses on
   $\mathbb{R}^3$.
+
+## References
+
+* Jack Burkart, Alastair N. Fletcher, Daniel A. Nicks, *Interpolating quasiregular power
+  mappings*, arXiv:2411.10190 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -700,7 +705,7 @@ theorem isQuasiregularOn_of_isOpen_iUnion {n : ℕ} {ι : Type*} {K_O K_I : ℝ}
       obtain ⟨i, hxi⟩ := mem_iUnion.mp (hLU hx)
       obtain ⟨r, hr, hsub⟩ := Metric.isOpen_iff.mp (hU_open i) x hxi
       exact ⟨i, r / 2, half_pos hr, (closedBall_subset_ball (half_lt_self hr)).trans hsub⟩
-    choose idx rad hrad hsub using fun x : L ↦ hball x x.2
+    choose idx rad hrad hsub using fun x : L ↦ hball x x.property
     obtain ⟨t, ht⟩ := hL.elim_finite_subcover (fun x : L ↦ ball (x : E) (rad x))
       (fun _ ↦ isOpen_ball) (fun x hx ↦ mem_iUnion.mpr ⟨⟨x, hx⟩, mem_ball_self (hrad ⟨x, hx⟩)⟩)
     have hL_sub : L ⊆ ⋃ x ∈ t, closedBall (x : E) (rad x) :=
@@ -745,10 +750,10 @@ theorem measure_image_eq_zero_of_locallyLipschitzOn {n : ℕ}
   let E := EuclideanSpace ℝ (Fin n)
   have hloc : ∀ x : U, ∃ W : Set E, IsOpen W ∧ (x : E) ∈ W ∧ W ⊆ U ∧ ∃ K, LipschitzOnWith K f W :=
     fun x ↦ by
-      obtain ⟨K, t, ht, hK⟩ := hlip x.2
-      rw [hU.nhdsWithin_eq x.2] at ht
+      obtain ⟨K, t, ht, hK⟩ := hlip x.property
+      rw [hU.nhdsWithin_eq x.property] at ht
       obtain ⟨W, hW_sub, hW_open, hxW⟩ := _root_.mem_nhds_iff.mp ht
-      exact ⟨W ∩ U, hW_open.inter hU, ⟨hxW, x.2⟩, inter_subset_right, K,
+      exact ⟨W ∩ U, hW_open.inter hU, ⟨hxW, x.property⟩, inter_subset_right, K,
         hK.mono (inter_subset_left.trans hW_sub)⟩
   choose W hW_open hxW hWU K hK using hloc
   have hU_eq : (⋃ x : U, W x) = U :=
@@ -781,16 +786,16 @@ private lemma admissible_pullback_density_off_null {n : ℕ}
     refine measurable_of_restrict_of_restrict_compl hU.measurableSet ?_ ?_
     · have h1 : U.domRestrict ρ = fun x : U ↦
           if (x : E) ∈ Z then (⊤ : ℝ≥0∞) else σ (f x) * ENNReal.ofReal ‖fderiv ℝ f x‖ := by
-        ext x; simp [ρ, x.2]
+        ext x; simp [ρ, x.property]
       rw [h1]
       have hcf : Continuous fun x : U ↦ f x :=
         continuousOn_iff_continuous_domRestrict.mp hlip.continuousOn
       have hfd_meas : Measurable fun x : U ↦ ‖fderiv ℝ f x‖ :=
-        ((measurable_fderiv ℝ f).norm).comp measurable_subtype_coe
-      exact Measurable.ite (hZm.preimage measurable_subtype_coe) measurable_const
+        ((measurable_fderiv ℝ f).norm).comp measurable_subtypeVal
+      exact Measurable.ite (hZm.preimage measurable_subtypeVal) measurable_const
         ((hσ_meas.comp hcf.measurable).mul hfd_meas.ennreal_ofReal)
     · have h2 : Uᶜ.domRestrict ρ = fun _ : (Uᶜ : Set E) ↦ (0 : ℝ≥0∞) := by
-        ext x; have hx : (x : E) ∉ U := x.2; simp [ρ, hx]
+        ext x; have hx : (x : E) ∉ U := x.property; simp [ρ, hx]
       rw [h2]; exact measurable_const
   refine mem_admissibleDensities_iff.mpr ⟨hρ_meas, fun γ hγ hrect ↦ ?_⟩
   have hrect_pair := isRectifiableCurve_iff.mp hrect
@@ -994,7 +999,7 @@ theorem isQuasiconformalMapOn_of_locallyLipschitz_off_null {n : ℕ} (hn : 0 < n
       refine ⟨fun ⟨⟨z, hzV⟩, hzZ, hzy⟩ ↦ hzy ▸ ⟨hzV, hzZ⟩,
         fun ⟨hyV, hyZ⟩ ↦ ⟨⟨y, hyV⟩, hyZ, rfl⟩⟩
     rw [← himg]
-    exact (MeasurableEmbedding.subtype_coe hV.measurableSet).measurableSet_image.mpr
+    exact (MeasurableEmbedding.subtypeVal hV.measurableSet).measurableSet_image.mpr
       (hZm.preimage hgV)
   have hZ'0 : volume Z' = 0 :=
     measure_image_eq_zero_of_locallyLipschitzOn hU hlip inter_subset_left

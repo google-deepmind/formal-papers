@@ -51,6 +51,11 @@ Kaczmarz iterative solver for consistent or noisy block linear systems `blocks j
   `Matrix.norm_kaczmarzIter_sub_le_linear`: spectral norm equality and accumulated-error bounds.
 - `Matrix.exists_kaczmarz_two_block_contraction_fin_two`, `Matrix.not_isUnit_kaczmarz_zero_gamma`,
   `Matrix.l2_opNorm_kaczmarzProjErrorOp_zero_stack`: non-vacuity and sharpness witnesses.
+
+## References
+
+* Peijun Li, Ying Liang, Yuliang Wang, *A data-assisted two-stage method for the inverse random
+  source problem*, arXiv:2303.16953 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -355,16 +360,15 @@ theorem kaczmarzDiag_add_strictLower_add_conjTranspose [LinearOrder ι] [∀ j, 
   set A := kaczmarzStack blocks
   have hAA : (A * Aᴴ).IsHermitian := isHermitian_mul_conjTranspose_self A
   have hdiag : kaczmarzDiag blocks γ =
-      (γ : 𝕜) • 1 + blockDiagPart Sigma.fst (A * Aᴴ) := by
+      (γ : 𝕜) • 1 + (A * Aᴴ).blockDiagonalPart Sigma.fst := by
     ext ⟨i, r⟩ ⟨j, s⟩
     rcases eq_or_ne i j with rfl | hij
     · simp only [kaczmarzDiag_def, Matrix.blockDiagonal'_apply_eq, Matrix.add_apply,
-        Matrix.smul_apply, Matrix.one_apply, blockDiagPart_apply, smul_eq_mul,
-        kaczmarzStack_mul_conjTranspose_apply, A, Sigma.mk.inj_iff, heq_eq_eq, true_and,
-        ↓reduceIte]
+        Matrix.smul_apply, Matrix.one_apply, blockDiagonalPart_apply, smul_eq_mul, A,
+        kaczmarzStack_mul_conjTranspose_apply, Sigma.mk.inj_iff, heq_eq_eq, true_and, ↓reduceIte]
     · have hne : (⟨i, r⟩ : Σ k, m k) ≠ ⟨j, s⟩ := by simp [hij]
       simp [kaczmarzDiag_def, Matrix.blockDiagonal'_apply_ne, hij, Matrix.one_apply_ne hne,
-        blockDiagPart_apply, A]
+        blockDiagonalPart_apply]
   have hlow : kaczmarzStrictLower blocks = blockLowerPart Sigma.fst (A * Aᴴ) := rfl
   have hupper : (kaczmarzStrictLower blocks)ᴴ = blockUpperPart Sigma.fst (A * Aᴴ) := by
     ext ⟨i, r⟩ ⟨j, s⟩
@@ -374,10 +378,10 @@ theorem kaczmarzDiag_add_strictLower_add_conjTranspose [LinearOrder ι] [∀ j, 
     · simpa [conjTranspose_apply] using congrFun (congrFun hAA.eq ⟨i, r⟩) ⟨j, s⟩
     · simp
   rw [hdiag, hupper, hlow]
-  have htri := blockLowerPart_add_blockDiagPart_add_blockUpperPart Sigma.fst (A * Aᴴ)
-  rw [show ((γ : 𝕜) • 1 + blockDiagPart Sigma.fst (A * Aᴴ)) + blockLowerPart Sigma.fst (A * Aᴴ) +
-      blockUpperPart Sigma.fst (A * Aᴴ) =
-      (γ : 𝕜) • 1 + (blockLowerPart Sigma.fst (A * Aᴴ) + blockDiagPart Sigma.fst (A * Aᴴ) +
+  have htri := blockLowerPart_add_blockDiagonalPart_add_blockUpperPart Sigma.fst (A * Aᴴ)
+  rw [show ((γ : 𝕜) • 1 + (A * Aᴴ).blockDiagonalPart Sigma.fst) +
+        blockLowerPart Sigma.fst (A * Aᴴ) + blockUpperPart Sigma.fst (A * Aᴴ) =
+      (γ : 𝕜) • 1 + (blockLowerPart Sigma.fst (A * Aᴴ) + (A * Aᴴ).blockDiagonalPart Sigma.fst +
         blockUpperPart Sigma.fst (A * Aᴴ)) by abel, htri]
 
 /-- For `0 < γ`, the block-diagonal matrix `kaczmarzDiag blocks γ` is Hermitian positive
@@ -495,10 +499,10 @@ theorem isUnit_kaczmarzDiag_add_kaczmarzStrictLower [Fintype ι] [LinearOrder ι
     exact congrFun (hy_blk j) r
   rw [Matrix.isUnit_iff_isUnit_det, isUnit_iff_ne_zero]
   intro hdet
-  rw [← LinearMap.det_toLin'] at hdet
+  rw [← Matrix.det_mulVecLin] at hdet
   obtain ⟨y, hyker, hyne⟩ :=
     Submodule.exists_mem_ne_zero_of_ne_bot (LinearMap.bot_lt_ker_of_det_eq_zero hdet).ne'
-  rw [LinearMap.mem_ker, Matrix.toLin'_apply'] at hyker
+  rw [LinearMap.mem_ker, Matrix.mulVecLin_apply] at hyker
   exact hyne (hinj y hyker)
 
 section RangeProj

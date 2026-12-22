@@ -45,6 +45,12 @@ Markov decision processes on finite state and action spaces:
   `ProbabilityTheory.sum_abs_discountedStateDist_sub_le_sqrt_klDiv`,
   `ProbabilityTheory.abs_policyReturn_sub_surrogate_le`,
   `ProbabilityTheory.abs_policyReturn_sub_importance_surrogate_le`.
+
+## References
+
+* Linrui Zhang, Li Shen, Long Yang, Shixiang Chen, Bo Yuan, et al., *Penalized Proximal Policy
+  Optimization for Safe Reinforcement Learning*, arXiv:2205.11814 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

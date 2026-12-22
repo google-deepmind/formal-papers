@@ -90,6 +90,12 @@ erasure-recovery sufficiency theorem:
   `PaperLib.InformationTheory.isScalarStreamingRecoverable_oneTwoTwoParityCheck`,
   `PaperLib.InformationTheory.isRateOptimalStreamingCode_oneTwoTwoStreamingEncoder`,
   `PaperLib.InformationTheory.not_isSubsetRecoverableFromCompl_oneTwoTwoParityCheck_zero_two`.
+
+## References
+
+* Myna Vajha, Vinayak Ramkumar, M. Nikhil Krishnan, P. Vijay Kumar, *Explicit Rate-Optimal
+  Streaming Codes with Smaller Field Size*, arXiv:2105.04432 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -272,10 +278,10 @@ theorem isCoordRecoverableFrom_checkedBy_iff_col_notMem_span {F ι ρ : Type*} [
     (hset ▸ hnot)⟩
   rw [hset] at hmem
   let U : Finset ι := Finset.univ.filter fun i ↦ i ∉ S ∧ i ≠ j
-  have hmem_range : H.col j ∈ Submodule.span F (Set.range fun i : U ↦ H.col i.1) := by
+  have hmem_range : H.col j ∈ Submodule.span F (Set.range fun i : U ↦ H.col i.val) := by
     convert hmem using 2; ext v; simp [U]
   obtain ⟨g, hg⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp hmem_range
-  rw [Finsupp.sum_fintype g (fun i a ↦ a • H.col i.1) fun _ ↦ zero_smul F _] at hg
+  rw [Finsupp.sum_fintype g (fun i a ↦ a • H.col i.val) fun _ ↦ zero_smul F _] at hg
   let c : ι → F := fun i ↦ if i = j then 1 else if hi : i ∈ U then -g ⟨i, hi⟩ else 0
   have hc_mem : c ∈ H.checkedBy := by
     rw [Matrix.mem_checkedBy_iff, mulVec_eq_sum_col, ← Finset.add_sum_erase _ _ (Finset.mem_univ j)]
@@ -284,10 +290,10 @@ theorem isCoordRecoverableFrom_checkedBy_iff_col_notMem_span {F ι ρ : Type*} [
       Finset.mem_erase.mpr ⟨(Finset.mem_filter.mp hi).2.2, Finset.mem_univ i⟩
     have hrest : ∑ i ∈ Finset.univ.erase j, c i • H.col i = -H.col j := by
       rw [← Finset.sum_subset hsub fun i hi hiU ↦ by simp [c, (Finset.mem_erase.mp hi).1, hiU]]
-      have hu_sum : ∑ i ∈ U, c i • H.col i = -∑ x : U, g x • H.col x.1 := by
+      have hu_sum : ∑ i ∈ U, c i • H.col i = -∑ x : U, g x • H.col x.val := by
         rw [← Finset.sum_attach U, ← Finset.sum_neg_distrib]
         refine Finset.sum_congr rfl fun x _ ↦ ?_
-        simp [c, (Finset.mem_filter.mp x.2).2.2, x.2, neg_smul]
+        simp [c, (Finset.mem_filter.mp x.property).2.2, x.property, neg_smul]
       rw [hu_sum, hg]
     rw [hcj, hrest, add_neg_cancel]
   have hc_S : ∀ i ∈ S, c i = 0 := fun i hiS ↦ by
@@ -368,25 +374,26 @@ theorem isSubsetRecoverableFromCompl_checkedBy_range_iff_det_ne_zero {F ι : Typ
 /-- Contiguous interval determinant characterization for `{i : Fin n | t ≤ i.1 ∧ i.1 < t + m}`. -/
 theorem isSubsetRecoverableFromCompl_checkedBy_Ico_iff_det_ne_zero {F : Type*} [Field F]
     {m n t : ℕ} (htm : t + m ≤ n) {H : Matrix (Fin m) (Fin n) F} :
-    IsSubsetRecoverableFromCompl H.checkedBy {i : Fin n | t ≤ i.1 ∧ i.1 < t + m} ↔
-      (H.submatrix id (fun r : Fin m ↦ (⟨t + r.1, by omega⟩ : Fin n))).det ≠ 0 := by
-  let fn : Fin m → Fin n := fun r ↦ ⟨t + r.1, by omega⟩
+    IsSubsetRecoverableFromCompl H.checkedBy {i : Fin n | t ≤ i.val ∧ i.val < t + m} ↔
+      (H.submatrix id (fun r : Fin m ↦ (⟨t + r.val, by omega⟩ : Fin n))).det ≠ 0 := by
+  let fn : Fin m → Fin n := fun r ↦ ⟨t + r.val, by omega⟩
   have hfn_inj : Function.Injective fn := fun r₁ r₂ h ↦ Fin.ext (by
     have hval := congr_arg Fin.val h; dsimp only [fn] at hval; omega)
   let f : Fin m ↪ Fin n := ⟨fn, hfn_inj⟩
-  have hrange : Set.range f = {i : Fin n | t ≤ i.1 ∧ i.1 < t + m} := by
+  have hrange : Set.range f = {i : Fin n | t ≤ i.val ∧ i.val < t + m} := by
     ext i; simp only [Set.mem_range, Set.mem_ofPred_eq]
     constructor
-    · rintro ⟨r, rfl⟩; have hr := r.2
-      change t ≤ t + r.1 ∧ t + r.1 < t + m; exact ⟨Nat.le_add_right t r.1, by omega⟩
-    · rintro ⟨hti, hlt⟩; exact ⟨⟨i.1 - t, by omega⟩, Fin.ext (by change t + (i.1 - t) = i.1; omega)⟩
+    · rintro ⟨r, rfl⟩; have hr := r.isLt
+      change t ≤ t + r.val ∧ t + r.val < t + m; exact ⟨Nat.le_add_right t r.val, by omega⟩
+    · rintro ⟨hti, hlt⟩
+      exact ⟨⟨i.val - t, by omega⟩, Fin.ext (by change t + (i.val - t) = i.val; omega)⟩
   rw [← hrange, isSubsetRecoverableFromCompl_checkedBy_range_iff_det_ne_zero f]; rfl
 
 /-- Contiguous interval determinant criterion for subset recoverability in `H.checkedBy`. -/
 theorem isSubsetRecoverableFromCompl_checkedBy_Ico_of_det_ne_zero {F : Type*} [Field F]
     {m n t : ℕ} (htm : t + m ≤ n) {H : Matrix (Fin m) (Fin n) F}
-    (hdet : (H.submatrix id (fun r : Fin m ↦ (⟨t + r.1, by omega⟩ : Fin n))).det ≠ 0) :
-    IsSubsetRecoverableFromCompl H.checkedBy {i : Fin n | t ≤ i.1 ∧ i.1 < t + m} :=
+    (hdet : (H.submatrix id (fun r : Fin m ↦ (⟨t + r.val, by omega⟩ : Fin n))).det ≠ 0) :
+    IsSubsetRecoverableFromCompl H.checkedBy {i : Fin n | t ≤ i.val ∧ i.val < t + m} :=
   (isSubsetRecoverableFromCompl_checkedBy_Ico_iff_det_ne_zero htm).mpr hdet
 
 end ParityCheckRecoverability
@@ -396,71 +403,73 @@ end ParityCheckRecoverability
 section ScalarRecovery
 
 private lemma ncard_Ico_fin_eq {n s m : ℕ} (hsm : s + m ≤ n) :
-    ({i : Fin n | s ≤ i.1 ∧ i.1 < s + m} : Set (Fin n)).ncard = m := by
-  let φ : Fin m → Fin n := fun r ↦ ⟨s + r.1, by omega⟩
+    ({i : Fin n | s ≤ i.val ∧ i.val < s + m} : Set (Fin n)).ncard = m := by
+  let φ : Fin m → Fin n := fun r ↦ ⟨s + r.val, by omega⟩
   have hφ_inj : Function.Injective φ := fun r₁ r₂ hr ↦ Fin.ext (by
     have hval := congr_arg Fin.val hr; dsimp only [φ] at hval; omega)
-  have hrange : ({i : Fin n | s ≤ i.1 ∧ i.1 < s + m} : Set (Fin n)) = Set.range φ := by
+  have hrange : ({i : Fin n | s ≤ i.val ∧ i.val < s + m} : Set (Fin n)) = Set.range φ := by
     ext i; simp only [Set.mem_ofPred_eq, Set.mem_range]
     constructor
-    · rintro ⟨hsi, hlt⟩; exact ⟨⟨i.1 - s, by omega⟩, Fin.ext (by change s + (i.1 - s) = i.1; omega)⟩
-    · rintro ⟨r, rfl⟩; have hr := r.2
-      change s ≤ s + r.1 ∧ s + r.1 < s + m; exact ⟨Nat.le_add_right s r.1, by omega⟩
+    · rintro ⟨hsi, hlt⟩
+      exact ⟨⟨i.val - s, by omega⟩, Fin.ext (by change s + (i.val - s) = i.val; omega)⟩
+    · rintro ⟨r, rfl⟩; have hr := r.isLt
+      change s ≤ s + r.val ∧ s + r.val < s + m; exact ⟨Nat.le_add_right s r.val, by omega⟩
   rw [hrange, Set.ncard_range_of_injective hφ_inj, Nat.card_fin]
 
 /-- **Scalar recovery property B1** (early burst recovery with delay `τ`). -/
 def IsScalarRecoveryB1 (a b τ : ℕ) {F : Type*} [Field F] {n : ℕ}
     (C : TauCeti.LinearCode F (Fin n)) : Prop :=
-  ∀ j : Fin n, j.1 < b - a →
-    IsCoordRecoverableFrom C j {i : Fin n | i.1 < j.1 ∨ (j.1 + b ≤ i.1 ∧ i.1 ≤ j.1 + τ)}
+  ∀ j : Fin n, j.val < b - a →
+    IsCoordRecoverableFrom C j {i : Fin n | i.val < j.val ∨ (j.val + b ≤ i.val ∧ i.val ≤ j.val + τ)}
 
 /-- Explicit unfolding equation for `IsScalarRecoveryB1`. -/
 theorem isScalarRecoveryB1_def (a b τ : ℕ) {F : Type*} [Field F] {n : ℕ}
     (C : TauCeti.LinearCode F (Fin n)) :
     IsScalarRecoveryB1 a b τ C =
-      ∀ j : Fin n, j.1 < b - a →
-        IsCoordRecoverableFrom C j {i : Fin n | i.1 < j.1 ∨ (j.1 + b ≤ i.1 ∧ i.1 ≤ j.1 + τ)} := by
+      ∀ j : Fin n, j.val < b - a →
+        IsCoordRecoverableFrom C j
+          {i : Fin n | i.val < j.val ∨ (j.val + b ≤ i.val ∧ i.val ≤ j.val + τ)} := by
   rfl
 
 /-- **Scalar recovery property R1** (early random-erasure recovery with delay `τ`). -/
 def IsScalarRecoveryR1 (a b τ : ℕ) {F : Type*} [Field F] {n : ℕ}
     (C : TauCeti.LinearCode F (Fin n)) : Prop :=
-  ∀ j : Fin n, j.1 < b - a → ∀ A : Set (Fin n), j ∈ A →
-    (∀ i ∈ A, j.1 ≤ i.1 ∧ i.1 ≤ j.1 + τ) → A.ncard ≤ a →
-    IsCoordRecoverableFrom C j {i : Fin n | i.1 ≤ j.1 + τ ∧ i ∉ A}
+  ∀ j : Fin n, j.val < b - a → ∀ A : Set (Fin n), j ∈ A →
+    (∀ i ∈ A, j.val ≤ i.val ∧ i.val ≤ j.val + τ) → A.ncard ≤ a →
+    IsCoordRecoverableFrom C j {i : Fin n | i.val ≤ j.val + τ ∧ i ∉ A}
 
 /-- Explicit unfolding equation for `IsScalarRecoveryR1`. -/
 theorem isScalarRecoveryR1_def (a b τ : ℕ) {F : Type*} [Field F] {n : ℕ}
     (C : TauCeti.LinearCode F (Fin n)) :
     IsScalarRecoveryR1 a b τ C =
-      ∀ j : Fin n, j.1 < b - a → ∀ A : Set (Fin n), j ∈ A →
-        (∀ i ∈ A, j.1 ≤ i.1 ∧ i.1 ≤ j.1 + τ) → A.ncard ≤ a →
-        IsCoordRecoverableFrom C j {i : Fin n | i.1 ≤ j.1 + τ ∧ i ∉ A} := by rfl
+      ∀ j : Fin n, j.val < b - a → ∀ A : Set (Fin n), j ∈ A →
+        (∀ i ∈ A, j.val ≤ i.val ∧ i.val ≤ j.val + τ) → A.ncard ≤ a →
+        IsCoordRecoverableFrom C j {i : Fin n | i.val ≤ j.val + τ ∧ i ∉ A} := by rfl
 
 /-- **Scalar recovery property B2** (late burst recovery). -/
 def IsScalarRecoveryB2 (a b τ : ℕ) {F : Type*} [Field F] {n : ℕ}
     (C : TauCeti.LinearCode F (Fin n)) : Prop :=
   ∀ t : ℕ, b - a ≤ t → t ≤ τ + 1 - a →
-    IsSubsetRecoverableFromCompl C {i : Fin n | t ≤ i.1 ∧ i.1 < t + b}
+    IsSubsetRecoverableFromCompl C {i : Fin n | t ≤ i.val ∧ i.val < t + b}
 
 /-- Explicit unfolding equation for `IsScalarRecoveryB2`. -/
 theorem isScalarRecoveryB2_def (a b τ : ℕ) {F : Type*} [Field F] {n : ℕ}
     (C : TauCeti.LinearCode F (Fin n)) :
     IsScalarRecoveryB2 a b τ C =
       ∀ t : ℕ, b - a ≤ t → t ≤ τ + 1 - a →
-        IsSubsetRecoverableFromCompl C {i : Fin n | t ≤ i.1 ∧ i.1 < t + b} := by rfl
+        IsSubsetRecoverableFromCompl C {i : Fin n | t ≤ i.val ∧ i.val < t + b} := by rfl
 
 /-- **Scalar recovery property R2** (late random-erasure recovery). -/
 def IsScalarRecoveryR2 (a b _ : ℕ) {F : Type*} [Field F] {n : ℕ}
     (C : TauCeti.LinearCode F (Fin n)) : Prop :=
-  ∀ A : Set (Fin n), (∀ i ∈ A, b - a ≤ i.1) → A.ncard ≤ a →
+  ∀ A : Set (Fin n), (∀ i ∈ A, b - a ≤ i.val) → A.ncard ≤ a →
     IsSubsetRecoverableFromCompl C A
 
 /-- Explicit unfolding equation for `IsScalarRecoveryR2`. -/
 theorem isScalarRecoveryR2_def (a b τ : ℕ) {F : Type*} [Field F] {n : ℕ}
     (C : TauCeti.LinearCode F (Fin n)) :
     IsScalarRecoveryR2 a b τ C =
-      ∀ A : Set (Fin n), (∀ i ∈ A, b - a ≤ i.1) → A.ncard ≤ a →
+      ∀ A : Set (Fin n), (∀ i ∈ A, b - a ≤ i.val) → A.ncard ≤ a →
         IsSubsetRecoverableFromCompl C A := by rfl
 
 /-- Combined `(a, b, τ)` scalar streaming recoverability predicate (`B1 ∧ R1 ∧ B2 ∧ R2`). -/
@@ -511,11 +520,11 @@ theorem isScalarRecoveryR1_of_le {a b τ : ℕ} (hba : b ≤ a) {F : Type*} [Fie
 theorem isScalarRecoveryR1_iff_ncard_eq {a b τ n : ℕ} (haτ : a ≤ τ)
     (hn : n = τ + 1 + (b - a)) {F : Type*} [Field F] {C : TauCeti.LinearCode F (Fin n)} :
     IsScalarRecoveryR1 a b τ C ↔
-      ∀ j : Fin n, j.1 < b - a → ∀ A : Set (Fin n), j ∈ A →
-        (∀ i ∈ A, j.1 ≤ i.1 ∧ i.1 ≤ j.1 + τ) → A.ncard = a →
-        IsCoordRecoverableFrom C j {i : Fin n | i.1 ≤ j.1 + τ ∧ i ∉ A} := by
+      ∀ j : Fin n, j.val < b - a → ∀ A : Set (Fin n), j ∈ A →
+        (∀ i ∈ A, j.val ≤ i.val ∧ i.val ≤ j.val + τ) → A.ncard = a →
+        IsCoordRecoverableFrom C j {i : Fin n | i.val ≤ j.val + τ ∧ i ∉ A} := by
   refine ⟨fun h j hj A hjA hA hcard ↦ h j hj A hjA hA hcard.le, fun h j hj A hjA hA hcard ↦ ?_⟩
-  let W : Set (Fin n) := {i : Fin n | j.1 ≤ i.1 ∧ i.1 < j.1 + (τ + 1)}
+  let W : Set (Fin n) := {i : Fin n | j.val ≤ i.val ∧ i.val < j.val + (τ + 1)}
   have hAW : A ⊆ W := fun i hi ↦ ⟨(hA i hi).1, by have := (hA i hi).2; omega⟩
   have hW_card : W.ncard = τ + 1 := ncard_Ico_fin_eq (by omega)
   obtain ⟨A', hAA', hA'W, hA'card⟩ := Set.exists_subsuperset_card_eq hAW hcard (by omega)
@@ -527,11 +536,11 @@ theorem isScalarRecoveryR1_iff_ncard_eq {a b τ n : ℕ} (haτ : a ≤ τ)
 theorem isScalarRecoveryR2_iff_ncard_eq {a b τ n : ℕ} (haτ : a ≤ τ)
     (hn : n = τ + 1 + (b - a)) {F : Type*} [Field F] {C : TauCeti.LinearCode F (Fin n)} :
     IsScalarRecoveryR2 a b τ C ↔
-      ∀ A : Set (Fin n), (∀ i ∈ A, b - a ≤ i.1) → A.ncard = a →
+      ∀ A : Set (Fin n), (∀ i ∈ A, b - a ≤ i.val) → A.ncard = a →
         IsSubsetRecoverableFromCompl C A := by
   refine ⟨fun h A hA hcard ↦ h A hA hcard.le, fun h A hA hcard ↦ ?_⟩
-  let W : Set (Fin n) := {i : Fin n | b - a ≤ i.1 ∧ i.1 < (b - a) + (τ + 1)}
-  have hAW : A ⊆ W := fun i hi ↦ ⟨hA i hi, by have := i.2; omega⟩
+  let W : Set (Fin n) := {i : Fin n | b - a ≤ i.val ∧ i.val < (b - a) + (τ + 1)}
+  have hAW : A ⊆ W := fun i hi ↦ ⟨hA i hi, by have := i.isLt; omega⟩
   have hW_card : W.ncard = τ + 1 := ncard_Ico_fin_eq (by omega)
   obtain ⟨A', hAA', hA'W, hA'card⟩ := Set.exists_subsuperset_card_eq hAW hcard (by omega)
   exact (h A' (fun i hi ↦ (hA'W hi).1) hA'card).anti hAA'
@@ -554,10 +563,10 @@ its complement whenever `a ≤ b ≤ τ` and `n = τ + 1 + (b - a)`. -/
 theorem IsScalarRecoveryB2.isSubsetRecoverableFromCompl_ge {F : Type*} [Field F]
     {a b τ k n : ℕ} (hab : a ≤ b) (hbτ : b ≤ τ) (hn : n = τ + 1 + (b - a))
     (hk : k = τ + 1 - a) {C : TauCeti.LinearCode F (Fin n)} (hb2 : IsScalarRecoveryB2 a b τ C) :
-    IsSubsetRecoverableFromCompl C {i : Fin n | k ≤ i.1} := by
+    IsSubsetRecoverableFromCompl C {i : Fin n | k ≤ i.val} := by
   have ht := hb2 k (by omega) (by omega)
-  have hset : {i : Fin n | k ≤ i.1 ∧ i.1 < k + b} = {i : Fin n | k ≤ i.1} := by
-    ext i; have := i.2; simp only [Set.mem_ofPred_eq, and_iff_left_iff_imp]; intro _; omega
+  have hset : {i : Fin n | k ≤ i.val ∧ i.val < k + b} = {i : Fin n | k ≤ i.val} := by
+    ext i; have := i.isLt; simp only [Set.mem_ofPred_eq, and_iff_left_iff_imp]; intro _; omega
   rwa [hset] at ht
 
 section TailRecoverable
@@ -566,21 +575,21 @@ variable {F : Type*} [Field F] {k n : ℕ} {C : TauCeti.LinearCode F (Fin n)}
 
 private def firstCoordsProj (hkn : k ≤ n) (C : TauCeti.LinearCode F (Fin n)) :
     C →ₗ[F] (Fin k → F) where
-  toFun c i := c.1 (Fin.castLE hkn i)
+  toFun c i := c.val (Fin.castLE hkn i)
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
 private lemma injective_firstCoordsProj (hkn : k ≤ n)
-    (hrec : IsSubsetRecoverableFromCompl C {i : Fin n | k ≤ i.1}) :
+    (hrec : IsSubsetRecoverableFromCompl C {i : Fin n | k ≤ i.val}) :
     Function.Injective (firstCoordsProj hkn C) := by
   rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]; intro c hc
   rw [LinearMap.mem_ker] at hc; apply Subtype.ext
-  refine hrec.eq_zero c.2 fun i hi ↦ ?_
-  have hlt : i.1 < k := by simpa using hi
-  simpa [firstCoordsProj, Fin.castLE] using congr_fun hc ⟨i.1, hlt⟩
+  refine hrec.eq_zero c.property fun i hi ↦ ?_
+  have hlt : i.val < k := by simpa using hi
+  simpa [firstCoordsProj, Fin.castLE] using congr_fun hc ⟨i.val, hlt⟩
 
 private lemma bijective_firstCoordsProj (hkn : k ≤ n) (hdim : k ≤ Module.finrank F C)
-    (hrec : IsSubsetRecoverableFromCompl C {i : Fin n | k ≤ i.1}) :
+    (hrec : IsSubsetRecoverableFromCompl C {i : Fin n | k ≤ i.val}) :
     Function.Bijective (firstCoordsProj hkn C) := by
   have hinj := injective_firstCoordsProj hkn hrec
   refine ⟨hinj, ?_⟩; rw [← LinearMap.range_eq_top]; apply Submodule.eq_top_of_finrank_eq
@@ -593,7 +602,7 @@ private lemma bijective_firstCoordsProj (hkn : k ≤ n) (hdim : k ≤ Module.fin
 /-- Exact dimension `Module.finrank F C = k` when `k ≤ Module.finrank F C` and `{i | k ≤ i.1}` is
 recoverable from its complement. -/
 theorem finrank_eq_of_isSubsetRecoverableFromCompl (hkn : k ≤ n) (hdim : k ≤ Module.finrank F C)
-    (hrec : IsSubsetRecoverableFromCompl C {i : Fin n | k ≤ i.1}) : Module.finrank F C = k := by
+    (hrec : IsSubsetRecoverableFromCompl C {i : Fin n | k ≤ i.val}) : Module.finrank F C = k := by
   have hle : Module.finrank F C ≤ Module.finrank F (Fin k → F) :=
     (LinearMap.finrank_range_of_inj (injective_firstCoordsProj hkn hrec)).symm.trans_le
       (Submodule.finrank_le _)
@@ -602,30 +611,30 @@ theorem finrank_eq_of_isSubsetRecoverableFromCompl (hkn : k ≤ n) (hdim : k ≤
 
 /-- Linear isomorphism `C ≃ₗ[F] (Fin k → F)` projecting onto the first `k` coordinates. -/
 noncomputable def firstCoordsLinearEquiv (hkn : k ≤ n) (hdim : k ≤ Module.finrank F C)
-    (hrec : IsSubsetRecoverableFromCompl C {i : Fin n | k ≤ i.1}) : C ≃ₗ[F] (Fin k → F) :=
+    (hrec : IsSubsetRecoverableFromCompl C {i : Fin n | k ≤ i.val}) : C ≃ₗ[F] (Fin k → F) :=
   LinearEquiv.ofBijective (firstCoordsProj hkn C) (bijective_firstCoordsProj hkn hdim hrec)
 
 @[simp, grind =]
 theorem firstCoordsLinearEquiv_apply (hkn : k ≤ n) (hdim : k ≤ Module.finrank F C)
-    (hrec : IsSubsetRecoverableFromCompl C {i : Fin n | k ≤ i.1}) (c : C) (i : Fin k) :
-    firstCoordsLinearEquiv hkn hdim hrec c i = c.1 (Fin.castLE hkn i) := by rfl
+    (hrec : IsSubsetRecoverableFromCompl C {i : Fin n | k ≤ i.val}) (c : C) (i : Fin k) :
+    firstCoordsLinearEquiv hkn hdim hrec c i = c.val (Fin.castLE hkn i) := by rfl
 
 @[simp, grind =]
 theorem firstCoordsLinearEquiv_symm_apply_castLE (hkn : k ≤ n) (hdim : k ≤ Module.finrank F C)
-    (hrec : IsSubsetRecoverableFromCompl C {i : Fin n | k ≤ i.1}) (m : Fin k → F) (i : Fin k) :
+    (hrec : IsSubsetRecoverableFromCompl C {i : Fin n | k ≤ i.val}) (m : Fin k → F) (i : Fin k) :
     ((firstCoordsLinearEquiv hkn hdim hrec).symm m : Fin n → F) (Fin.castLE hkn i) = m i :=
   congr_fun ((firstCoordsLinearEquiv hkn hdim hrec).apply_symm_apply m) i
 
 /-- The first `k` coordinates `{i : Fin n | i.1 < k}` form an information set of `C`. -/
 theorem isInformationSet_lt_of_isSubsetRecoverableFromCompl (hkn : k ≤ n)
     (hdim : k ≤ Module.finrank F C)
-    (hrec : IsSubsetRecoverableFromCompl C {i : Fin n | k ≤ i.1}) :
-    TauCeti.IsInformationSet C {i : Fin n | i.1 < k} := by
+    (hrec : IsSubsetRecoverableFromCompl C {i : Fin n | k ≤ i.val}) :
+    TauCeti.IsInformationSet C {i : Fin n | i.val < k} := by
   rw [TauCeti.isInformationSet_def]
-  let e : {i : Fin n // i ∈ {i : Fin n | i.1 < k}} ≃ Fin k :=
-    ⟨fun i ↦ ⟨i.1.1, i.2⟩, fun j ↦ ⟨Fin.castLE hkn j, j.2⟩,
+  let e : {i : Fin n // i ∈ {i : Fin n | i.val < k}} ≃ Fin k :=
+    ⟨fun i ↦ ⟨i.val.val, i.property⟩, fun j ↦ ⟨Fin.castLE hkn j, j.isLt⟩,
       fun _ ↦ Subtype.ext (Fin.ext rfl), fun _ ↦ Fin.ext rfl⟩
-  have hcomp : (fun (c : C) (i : {i : Fin n // i ∈ {i : Fin n | i.1 < k}}) ↦ c.1 i.1) =
+  have hcomp : (fun (c : C) (i : {i : Fin n // i ∈ {i : Fin n | i.val < k}}) ↦ c.val i.val) =
       (fun (f : Fin k → F) i ↦ f (e i)) ∘ ⇑(firstCoordsLinearEquiv hkn hdim hrec) := by rfl
   rw [hcomp]
   exact (Equiv.piCongrLeft' (fun _ ↦ F) e).symm.bijective.comp
@@ -633,41 +642,41 @@ theorem isInformationSet_lt_of_isSubsetRecoverableFromCompl (hkn : k ≤ n)
 
 /-- Unique systematic `F`-linear scalar encoder `(Fin k → F) →ₗ[F] (Fin n → F)` into `C`. -/
 noncomputable def systematicScalarEncoder (hkn : k ≤ n) (hdim : k ≤ Module.finrank F C)
-    (hrec : IsSubsetRecoverableFromCompl C {i : Fin n | k ≤ i.1}) :
+    (hrec : IsSubsetRecoverableFromCompl C {i : Fin n | k ≤ i.val}) :
     (Fin k → F) →ₗ[F] (Fin n → F) :=
   C.subtype.comp (firstCoordsLinearEquiv hkn hdim hrec).symm.toLinearMap
 
 /-- Explicit unfolding equation for `systematicScalarEncoder`. -/
 theorem systematicScalarEncoder_def (hkn : k ≤ n) (hdim : k ≤ Module.finrank F C)
-    (hrec : IsSubsetRecoverableFromCompl C {i : Fin n | k ≤ i.1}) :
+    (hrec : IsSubsetRecoverableFromCompl C {i : Fin n | k ≤ i.val}) :
     systematicScalarEncoder hkn hdim hrec =
       C.subtype.comp (firstCoordsLinearEquiv hkn hdim hrec).symm.toLinearMap := by rfl
 
 /-- Every word encoded by `systematicScalarEncoder` belongs to `C`. -/
 @[simp]
 theorem systematicScalarEncoder_mem (hkn : k ≤ n) (hdim : k ≤ Module.finrank F C)
-    (hrec : IsSubsetRecoverableFromCompl C {i : Fin n | k ≤ i.1}) (m : Fin k → F) :
+    (hrec : IsSubsetRecoverableFromCompl C {i : Fin n | k ≤ i.val}) (m : Fin k → F) :
     systematicScalarEncoder hkn hdim hrec m ∈ C :=
-  ((firstCoordsLinearEquiv hkn hdim hrec).symm m).2
+  ((firstCoordsLinearEquiv hkn hdim hrec).symm m).property
 
 /-- `systematicScalarEncoder` fixes each of the first `k` coordinates `Fin.castLE hkn i`. -/
 @[simp, grind =]
 theorem systematicScalarEncoder_apply_castLE (hkn : k ≤ n) (hdim : k ≤ Module.finrank F C)
-    (hrec : IsSubsetRecoverableFromCompl C {i : Fin n | k ≤ i.1}) (m : Fin k → F) (i : Fin k) :
+    (hrec : IsSubsetRecoverableFromCompl C {i : Fin n | k ≤ i.val}) (m : Fin k → F) (i : Fin k) :
     systematicScalarEncoder hkn hdim hrec m (Fin.castLE hkn i) = m i :=
   firstCoordsLinearEquiv_symm_apply_castLE hkn hdim hrec m i
 
 /-- Evaluation of `systematicScalarEncoder` at any `j : Fin n` with `j.1 < k`. -/
 theorem systematicScalarEncoder_apply_lt (hkn : k ≤ n) (hdim : k ≤ Module.finrank F C)
-    (hrec : IsSubsetRecoverableFromCompl C {i : Fin n | k ≤ i.1}) (m : Fin k → F)
-    {j : Fin n} (hj : j.1 < k) :
-    systematicScalarEncoder hkn hdim hrec m j = m ⟨j.1, hj⟩ :=
-  systematicScalarEncoder_apply_castLE hkn hdim hrec m ⟨j.1, hj⟩
+    (hrec : IsSubsetRecoverableFromCompl C {i : Fin n | k ≤ i.val}) (m : Fin k → F)
+    {j : Fin n} (hj : j.val < k) :
+    systematicScalarEncoder hkn hdim hrec m j = m ⟨j.val, hj⟩ :=
+  systematicScalarEncoder_apply_castLE hkn hdim hrec m ⟨j.val, hj⟩
 
 /-- **Uniqueness of the systematic scalar encoder** among all maps `(Fin k → F) → (Fin n → F)` with
 range in `C` fixing the first `k` coordinates. -/
 theorem eq_systematicScalarEncoder_of_mem_of_castLE (hkn : k ≤ n) (hdim : k ≤ Module.finrank F C)
-    (hrec : IsSubsetRecoverableFromCompl C {i : Fin n | k ≤ i.1})
+    (hrec : IsSubsetRecoverableFromCompl C {i : Fin n | k ≤ i.val})
     {σ' : (Fin k → F) → (Fin n → F)} (hmem : ∀ m, σ' m ∈ C)
     (hsys : ∀ (m : Fin k → F) (i : Fin k), σ' m (Fin.castLE hkn i) = m i) :
     σ' = ⇑(systematicScalarEncoder hkn hdim hrec) := by
@@ -679,7 +688,7 @@ theorem eq_systematicScalarEncoder_of_mem_of_castLE (hkn : k ≤ n) (hdim : k �
 
 /-- Linear-map uniqueness of `systematicScalarEncoder`. -/
 theorem eq_systematicScalarEncoder_linearMap (hkn : k ≤ n) (hdim : k ≤ Module.finrank F C)
-    (hrec : IsSubsetRecoverableFromCompl C {i : Fin n | k ≤ i.1})
+    (hrec : IsSubsetRecoverableFromCompl C {i : Fin n | k ≤ i.val})
     {σ' : (Fin k → F) →ₗ[F] (Fin n → F)} (hmem : ∀ m, σ' m ∈ C)
     (hsys : ∀ (m : Fin k → F) (i : Fin k), σ' m (Fin.castLE hkn i) = m i) :
     σ' = systematicScalarEncoder hkn hdim hrec :=
@@ -699,7 +708,7 @@ theorem IsScalarRecoveryB2.finrank_eq {F : Type*} [Field F] {a b τ k n : ℕ}
 theorem IsScalarRecoveryB2.isInformationSet_lt {F : Type*} [Field F] {a b τ k n : ℕ}
     (hab : a ≤ b) (hbτ : b ≤ τ) (hn : n = τ + 1 + (b - a)) (hk : k = τ + 1 - a)
     {C : TauCeti.LinearCode F (Fin n)} (hdim : k ≤ Module.finrank F C)
-    (hb2 : IsScalarRecoveryB2 a b τ C) : TauCeti.IsInformationSet C {i : Fin n | i.1 < k} :=
+    (hb2 : IsScalarRecoveryB2 a b τ C) : TauCeti.IsInformationSet C {i : Fin n | i.val < k} :=
   isInformationSet_lt_of_isSubsetRecoverableFromCompl (by omega) hdim
     (hb2.isSubsetRecoverableFromCompl_ge hab hbτ hn hk)
 
@@ -711,30 +720,32 @@ section DiagonalEmbeddingBasic
 
 /-- The `d`-th diagonal message vector (`d : ℤ`) of `u`, guarded by `0 ≤ d + i.1`. -/
 def diagonalMsg {F : Type*} [Zero F] {k : ℕ} (d : ℤ) (u : ℕ → Fin k → F) : Fin k → F :=
-  fun i ↦ if 0 ≤ d + (i.1 : ℤ) then u (d + (i.1 : ℤ)).toNat i else 0
+  fun i ↦ if 0 ≤ d + (i.val : ℤ) then u (d + (i.val : ℤ)).toNat i else 0
 
 /-- Explicit unfolding equation for `diagonalMsg`. -/
 theorem diagonalMsg_def {F : Type*} [Zero F] {k : ℕ} (d : ℤ) (u : ℕ → Fin k → F) :
-    diagonalMsg d u = fun i ↦ if 0 ≤ d + (i.1 : ℤ) then u (d + (i.1 : ℤ)).toNat i else 0 := by rfl
+    diagonalMsg d u =
+      fun i ↦ if 0 ≤ d + (i.val : ℤ) then u (d + (i.val : ℤ)).toNat i else 0 := by rfl
 
 /-- Coordinate formula for `diagonalMsg`. -/
 theorem diagonalMsg_apply {F : Type*} [Zero F] {k : ℕ} (d : ℤ) (u : ℕ → Fin k → F) (i : Fin k) :
-    diagonalMsg d u i = if 0 ≤ d + (i.1 : ℤ) then u (d + (i.1 : ℤ)).toNat i else 0 := by rfl
+    diagonalMsg d u i = if 0 ≤ d + (i.val : ℤ) then u (d + (i.val : ℤ)).toNat i else 0 := by rfl
 
 @[simp, grind =]
 theorem diagonalMsg_apply_of_nonneg {F : Type*} [Zero F] {k : ℕ} {d : ℤ} (u : ℕ → Fin k → F)
-    {i : Fin k} (hd : 0 ≤ d + (i.1 : ℤ)) : diagonalMsg d u i = u (d + (i.1 : ℤ)).toNat i := by
+    {i : Fin k} (hd : 0 ≤ d + (i.val : ℤ)) : diagonalMsg d u i = u (d + (i.val : ℤ)).toNat i := by
   simp [diagonalMsg, hd]
 
 @[simp, grind =]
 theorem diagonalMsg_apply_of_lt {F : Type*} [Zero F] {k : ℕ} {d : ℤ} (u : ℕ → Fin k → F)
-    {i : Fin k} (hd : d + (i.1 : ℤ) < 0) : diagonalMsg d u i = 0 := by
+    {i : Fin k} (hd : d + (i.val : ℤ) < 0) : diagonalMsg d u i = 0 := by
   simp [diagonalMsg, not_le.mpr hd]
 
 @[simp]
 theorem diagonalMsg_natCast_apply {F : Type*} [Zero F] {k : ℕ} (t : ℕ) (u : ℕ → Fin k → F)
-    (i : Fin k) : diagonalMsg (t : ℤ) u i = u (t + i.1) i := by
-  rw [diagonalMsg_apply_of_nonneg u (by omega), show ((t : ℤ) + (i.1 : ℤ)).toNat = t + i.1 by omega]
+    (i : Fin k) : diagonalMsg (t : ℤ) u i = u (t + i.val) i := by
+  rw [diagonalMsg_apply_of_nonneg u (by omega),
+    show ((t : ℤ) + (i.val : ℤ)).toNat = t + i.val by omega]
 
 @[simp]
 theorem diagonalMsg_zero {F : Type*} [Zero F] {k : ℕ} (d : ℤ) :
@@ -788,21 +799,21 @@ theorem diagonalCodeword_apply (σ : (Fin k → F) →ₗ[F] (Fin n → F)) (d :
 `u t r ↦ σ (diagonalMsg ((t : ℤ) - (r.1 : ℤ)) u) r`. -/
 @[expose] def diagonalEmbed (σ : (Fin k → F) →ₗ[F] (Fin n → F)) :
     (ℕ → Fin k → F) →ₗ[F] (ℕ → Fin n → F) where
-  toFun u t r := σ (diagonalMsg ((t : ℤ) - (r.1 : ℤ)) u) r
+  toFun u t r := σ (diagonalMsg ((t : ℤ) - (r.val : ℤ)) u) r
   map_add' u₁ u₂ := by ext t r; simp
   map_smul' c u := by ext t r; simp
 
 /-- Explicit unfolding equation for `diagonalEmbed`. -/
 theorem diagonalEmbed_def (σ : (Fin k → F) →ₗ[F] (Fin n → F)) :
     diagonalEmbed σ =
-      { toFun := fun u t r ↦ σ (diagonalMsg ((t : ℤ) - (r.1 : ℤ)) u) r
+      { toFun := fun u t r ↦ σ (diagonalMsg ((t : ℤ) - (r.val : ℤ)) u) r
         map_add' := (diagonalEmbed σ).map_add'
         map_smul' := (diagonalEmbed σ).map_smul' } := by rfl
 
 @[simp, grind =]
 theorem diagonalEmbed_apply (σ : (Fin k → F) →ₗ[F] (Fin n → F)) (u : ℕ → Fin k → F)
     (t : ℕ) (r : Fin n) :
-    diagonalEmbed σ u t r = σ (diagonalMsg ((t : ℤ) - (r.1 : ℤ)) u) r := by rfl
+    diagonalEmbed σ u t r = σ (diagonalMsg ((t : ℤ) - (r.val : ℤ)) u) r := by rfl
 
 /-- Systematicity of `diagonalEmbed σ` when `σ` fixes the first `k` coordinates. -/
 theorem isSystematicPacketEncoder_diagonalEmbed {hkn : k ≤ n}
@@ -819,13 +830,14 @@ theorem isCausalPacketEncoder_diagonalEmbed {hkn : k ≤ n}
     (hsys : ∀ (m : Fin k → F) (i : Fin k), σ m (Fin.castLE hkn i) = m i) :
     IsCausalPacketEncoder (diagonalEmbed σ) := by
   rw [isCausalPacketEncoder_def]; intro t u₁ u₂ hu; ext r
-  by_cases hr : r.1 < k
-  · have hr_eq : r = Fin.castLE hkn ⟨r.1, hr⟩ := Fin.ext rfl
-    rw [hr_eq, isSystematicPacketEncoder_diagonalEmbed hsys t u₁ ⟨r.1, hr⟩,
-      isSystematicPacketEncoder_diagonalEmbed hsys t u₂ ⟨r.1, hr⟩, hu t le_rfl]
-  · have hmsg : diagonalMsg ((t : ℤ) - (r.1 : ℤ)) u₁ = diagonalMsg ((t : ℤ) - (r.1 : ℤ)) u₂ := by
-      ext i; have := i.2
-      by_cases hd : 0 ≤ (t : ℤ) - (r.1 : ℤ) + (i.1 : ℤ)
+  by_cases hr : r.val < k
+  · have hr_eq : r = Fin.castLE hkn ⟨r.val, hr⟩ := Fin.ext rfl
+    rw [hr_eq, isSystematicPacketEncoder_diagonalEmbed hsys t u₁ ⟨r.val, hr⟩,
+      isSystematicPacketEncoder_diagonalEmbed hsys t u₂ ⟨r.val, hr⟩, hu t le_rfl]
+  · have hmsg :
+        diagonalMsg ((t : ℤ) - (r.val : ℤ)) u₁ = diagonalMsg ((t : ℤ) - (r.val : ℤ)) u₂ := by
+      ext i; have := i.isLt
+      by_cases hd : 0 ≤ (t : ℤ) - (r.val : ℤ) + (i.val : ℤ)
       · rw [diagonalMsg_apply_of_nonneg u₁ hd, diagonalMsg_apply_of_nonneg u₂ hd, hu _ (by omega)]
       · simp [diagonalMsg, hd]
     rw [diagonalEmbed_apply, diagonalEmbed_apply, hmsg]
@@ -838,27 +850,28 @@ theorem diagonalCodeword_mem {C : Submodule F (Fin n → F)} {σ : (Fin k → F)
 /-- For `0 ≤ d + i.1`, coordinate `i` of `diagonalCodeword σ d u` equals
 `diagonalEmbed σ u (d + i.1).toNat i`. -/
 theorem diagonalCodeword_apply_eq_diagonalEmbed (σ : (Fin k → F) →ₗ[F] (Fin n → F)) (d : ℤ)
-    (u : ℕ → Fin k → F) {i : Fin n} (hd : 0 ≤ d + (i.1 : ℤ)) :
-    diagonalCodeword σ d u i = diagonalEmbed σ u (d + (i.1 : ℤ)).toNat i := by
+    (u : ℕ → Fin k → F) {i : Fin n} (hd : 0 ≤ d + (i.val : ℤ)) :
+    diagonalCodeword σ d u i = diagonalEmbed σ u (d + (i.val : ℤ)).toNat i := by
   simp only [diagonalCodeword_apply, diagonalEmbed_apply]
-  rw [show (((d + (i.1 : ℤ)).toNat : ℤ) - (i.1 : ℤ)) = d by omega]
+  rw [show (((d + (i.val : ℤ)).toNat : ℤ) - (i.val : ℤ)) = d by omega]
 
 /-- For systematic `σ` and `d + i.1 < 0`, `diagonalCodeword σ d u (Fin.castLE hkn i) = 0`. -/
 theorem diagonalCodeword_apply_castLE_of_lt {hkn : k ≤ n} {σ : (Fin k → F) →ₗ[F] (Fin n → F)}
     (hsys : ∀ (m : Fin k → F) (i : Fin k), σ m (Fin.castLE hkn i) = m i)
-    {d : ℤ} (u : ℕ → Fin k → F) {i : Fin k} (hd : d + (i.1 : ℤ) < 0) :
+    {d : ℤ} (u : ℕ → Fin k → F) {i : Fin k} (hd : d + (i.val : ℤ) < 0) :
     diagonalCodeword σ d u (Fin.castLE hkn i) = 0 := by
   rw [diagonalCodeword_apply, hsys, diagonalMsg_apply_of_lt u hd]
 
 /-- Along any diagonal starting at `t : ℕ`, `diagonalEmbed σ` emits `σ (diagonalMsg t u)`. -/
 theorem diagonalEmbed_add_val_eq (σ : (Fin k → F) →ₗ[F] (Fin n → F)) (u : ℕ → Fin k → F) (t : ℕ) :
-    (fun i : Fin n ↦ diagonalEmbed σ u (t + i.1) i) = σ (diagonalMsg (t : ℤ) u) := by
-  ext i; simp only [diagonalEmbed_apply]; rw [show (((t + i.1 : ℕ) : ℤ) - (i.1 : ℤ)) = t by omega]
+    (fun i : Fin n ↦ diagonalEmbed σ u (t + i.val) i) = σ (diagonalMsg (t : ℤ) u) := by
+  ext i; simp only [diagonalEmbed_apply]
+  rw [show (((t + i.val : ℕ) : ℤ) - (i.val : ℤ)) = t by omega]
 
 /-- Membership of the diagonal word `fun i : Fin n ↦ diagonalEmbed σ u (t + i.1) i` in `C`. -/
 theorem diagonalEmbed_add_val_mem {C : Submodule F (Fin n → F)} {σ : (Fin k → F) →ₗ[F] (Fin n → F)}
     (hmem : ∀ m, σ m ∈ C) (u : ℕ → Fin k → F) (t : ℕ) :
-    (fun i : Fin n ↦ diagonalEmbed σ u (t + i.1) i) ∈ C := by
+    (fun i : Fin n ↦ diagonalEmbed σ u (t + i.val) i) ∈ C := by
   rw [diagonalEmbed_add_val_eq σ u t]; exact hmem _
 
 end Semiring
@@ -869,8 +882,8 @@ section KrishnanShuklaKumar
 
 private lemma ncard_erasedDiag_le {n r t τ a : ℕ} {E : Set ℕ}
     (hcard : (E ∩ Set.Icc t (t + τ)).ncard ≤ a) {A : Set (Fin n)}
-    (hA : ∀ i ∈ A, r ≤ i.1 ∧ i.1 ≤ r + τ ∧ t + (i.1 - r) ∈ E) : A.ncard ≤ a := by
-  let φ : Fin n → ℕ := fun i ↦ t + (i.1 - r)
+    (hA : ∀ i ∈ A, r ≤ i.val ∧ i.val ≤ r + τ ∧ t + (i.val - r) ∈ E) : A.ncard ≤ a := by
+  let φ : Fin n → ℕ := fun i ↦ t + (i.val - r)
   have hφ_inj : Set.InjOn φ A := fun i₁ hi₁ i₂ hi₂ heq ↦ Fin.ext (by
     have := (hA i₁ hi₁).1; have := (hA i₂ hi₂).1; dsimp only [φ] at heq; omega)
   have hφ_sub : φ '' A ⊆ E ∩ Set.Icc t (t + τ) := by
@@ -907,66 +920,68 @@ theorem isStreamingCode_diagonalEmbed_of_isScalarStreamingRecoverable {F : Type*
     by_cases htE : t ∈ E
     · ext r
       let r' : Fin n := Fin.castLE hkn r
-      have hr'_val : r'.1 = r.1 := rfl
-      let d : ℤ := (t : ℤ) - (r.1 : ℤ)
+      have hr'_val : r'.val = r.val := rfl
+      let d : ℤ := (t : ℤ) - (r.val : ℤ)
       let c : Fin n → F := diagonalCodeword σ d u
       have hc_mem : c ∈ C := diagonalCodeword_mem hmem d u
       have hcr_eq : u t r = c r' := by
         have h1 := diagonalCodeword_apply_eq_diagonalEmbed σ d u (i := r')
           (by dsimp only [d, r', Fin.val_castLE]; omega)
-        rw [show (d + (r'.1 : ℤ)).toNat = t by dsimp only [d, r', Fin.val_castLE]; omega,
+        rw [show (d + (r'.val : ℤ)).toNat = t by dsimp only [d, r', Fin.val_castLE]; omega,
           hsys_pkt t u r] at h1
         exact h1.symm
       rw [Pi.zero_apply, hcr_eq]
-      have hc_lt : ∀ i : Fin n, i.1 < r.1 → c i = 0 := fun i hi_lt ↦ by
-        by_cases hd_i : 0 ≤ d + (i.1 : ℤ)
-        · have hs_lt : (d + (i.1 : ℤ)).toNat < t := by dsimp only [d] at hd_i ⊢; omega
+      have hc_lt : ∀ i : Fin n, i.val < r.val → c i = 0 := fun i hi_lt ↦ by
+        by_cases hd_i : 0 ≤ d + (i.val : ℤ)
+        · have hs_lt : (d + (i.val : ℤ)).toNat < t := by dsimp only [d] at hd_i ⊢; omega
           rw [show c i = diagonalCodeword σ d u i from rfl,
             diagonalCodeword_apply_eq_diagonalEmbed σ d u hd_i,
             (ih _ hs_lt (hs_lt.le.trans htT)).2, Pi.zero_apply]
         · push Not at hd_i
-          have hi_eq : i = Fin.castLE hkn ⟨i.1, hi_lt.trans r.2⟩ := Fin.ext rfl
+          have hi_eq : i = Fin.castLE hkn ⟨i.val, hi_lt.trans r.isLt⟩ := Fin.ext rfl
           rw [show c i = diagonalCodeword σ d u i from rfl, hi_eq]
           exact diagonalCodeword_apply_castLE_of_lt hsys u hd_i
-      have hc_obs : ∀ i : Fin n, r.1 ≤ i.1 → t + (i.1 - r.1) ≤ t + τ →
-          t + (i.1 - r.1) ∉ E → c i = 0 := fun i hri hle_τ hnotE ↦ by
+      have hc_obs : ∀ i : Fin n, r.val ≤ i.val → t + (i.val - r.val) ≤ t + τ →
+          t + (i.val - r.val) ∉ E → c i = 0 := fun i hri hle_τ hnotE ↦ by
         rw [show c i = diagonalCodeword σ d u i from rfl,
           diagonalCodeword_apply_eq_diagonalEmbed σ d u (by dsimp only [d]; omega),
-          show (d + (i.1 : ℤ)).toNat = t + (i.1 - r.1) by dsimp only [d]; omega,
-          hobs (t + (i.1 - r.1)) (by omega) hnotE, Pi.zero_apply]
+          show (d + (i.val : ℤ)).toNat = t + (i.val - r.val) by dsimp only [d]; omega,
+          hobs (t + (i.val - r.val)) (by omega) hnotE, Pi.zero_apply]
       rcases hE.burst_subset_Ico_of_mem htE with hburst | hcard
-      · by_cases hr_δ : r.1 < b - a
+      · by_cases hr_δ : r.val < b - a
         · refine (hC.b1 r' hr_δ).eq_zero hc_mem fun i hiS ↦ ?_
           rcases hiS with hi_lt | ⟨hi_ge, hi_le⟩
           · exact hc_lt i hi_lt
           · refine hc_obs i (by omega) (by omega) fun hmemE ↦ ?_
             rcases hburst ⟨hmemE, Nat.le_add_right t _, by omega⟩ with ⟨_, hlt_b⟩; omega
-        · have hb2 := hC.b2 r'.1 (by omega) (by have := r.2; omega)
+        · have hb2 := hC.b2 r'.val (by omega) (by have := r.isLt; omega)
           have hc0 : c = 0 := hb2.eq_zero hc_mem fun i hiA ↦ by
-            by_cases hi_lt : i.1 < r.1
+            by_cases hi_lt : i.val < r.val
             · exact hc_lt i hi_lt
-            · have hi_ge : r.1 + b ≤ i.1 := by simp only [Set.mem_ofPred_eq, hr'_val] at hiA; omega
-              have hle_τ : t + (i.1 - r.1) ≤ t + τ := by have := i.2; omega
+            · have hi_ge : r.val + b ≤ i.val := by
+                simp only [Set.mem_ofPred_eq, hr'_val] at hiA; omega
+              have hle_τ : t + (i.val - r.val) ≤ t + τ := by have := i.isLt; omega
               refine hc_obs i (by omega) hle_τ fun hmemE ↦ ?_
               rcases hburst ⟨hmemE, Nat.le_add_right t _, hle_τ⟩ with ⟨_, hlt_b⟩; omega
           rw [hc0, Pi.zero_apply]
-      · by_cases hr_δ : r.1 < b - a
-        · let A : Set (Fin n) := {i : Fin n | r.1 ≤ i.1 ∧ i.1 ≤ r.1 + τ ∧ t + (i.1 - r.1) ∈ E}
-          have hr'A : r' ∈ A := ⟨le_rfl, Nat.le_add_right r.1 τ, by simpa [r'] using htE⟩
+      · by_cases hr_δ : r.val < b - a
+        · let A : Set (Fin n) :=
+            {i : Fin n | r.val ≤ i.val ∧ i.val ≤ r.val + τ ∧ t + (i.val - r.val) ∈ E}
+          have hr'A : r' ∈ A := ⟨le_rfl, Nat.le_add_right r.val τ, by simpa [r'] using htE⟩
           have hA_card : A.ncard ≤ a := ncard_erasedDiag_le hcard fun _ hi ↦ hi
           refine (hC.r1 r' hr_δ A hr'A (fun _ hi ↦ ⟨hi.1, hi.2.1⟩) hA_card).eq_zero hc_mem ?_
           intro i ⟨hi_le, hi_notA⟩
-          by_cases hi_lt : i.1 < r.1
+          by_cases hi_lt : i.val < r.val
           · exact hc_lt i hi_lt
           · exact hc_obs i (by omega) (by omega) fun hE' ↦ hi_notA ⟨by omega, hi_le, hE'⟩
-        · let A : Set (Fin n) := {i : Fin n | r.1 ≤ i.1 ∧ t + (i.1 - r.1) ∈ E}
+        · let A : Set (Fin n) := {i : Fin n | r.val ≤ i.val ∧ t + (i.val - r.val) ∈ E}
           have hA_card : A.ncard ≤ a := ncard_erasedDiag_le hcard fun i hi ↦
-            ⟨hi.1, by have := i.2; omega, hi.2⟩
+            ⟨hi.1, by have := i.isLt; omega, hi.2⟩
           have hc0 : c = 0 := (hC.r2 A (fun i hi ↦ by have := hi.1; omega) hA_card).eq_zero
             hc_mem fun i hi_notA ↦ by
-              by_cases hi_lt : i.1 < r.1
+              by_cases hi_lt : i.val < r.val
               · exact hc_lt i hi_lt
-              · have := i.2
+              · have := i.isLt
                 exact hc_obs i (by omega) (by omega) fun hE' ↦ hi_notA ⟨by omega, hE'⟩
           rw [hc0, Pi.zero_apply]
     · have henc0 : diagonalEmbed σ u t = diagonalEmbed σ 0 t := by
@@ -1289,9 +1304,9 @@ theorem isScalarRecoveryR2_oneTwoTwoParityCheck (F : Type*) [Field F] :
   · exact isSubsetRecoverableFromCompl_empty _
   · rw [isSubsetRecoverableFromCompl_iff_ker]; intro c hc hcompl
     obtain ⟨hc2, hc3⟩ := mem_checkedBy_oneTwoTwoParityCheck_iff.mp hc
-    have hx_ge : 1 ≤ x.1 := hA x (Set.mem_singleton x)
+    have hx_ge : 1 ≤ x.val := hA x (Set.mem_singleton x)
     have hc0 : c 0 = 0 := hcompl 0 fun h0 ↦ by
-      have : (0 : Fin 4).1 = x.1 := congr_arg Fin.val (Set.mem_singleton_iff.mp h0); omega
+      have : (0 : Fin 4).val = x.val := congr_arg Fin.val (Set.mem_singleton_iff.mp h0); omega
     have hc2_zero : c 2 = 0 := by rw [hc2, hc0, neg_zero]
     have hx_cases : x = 1 ∨ x = 2 ∨ x = 3 := by fin_cases x <;> simp at hx_ge ⊢
     rcases hx_cases with rfl | rfl | rfl

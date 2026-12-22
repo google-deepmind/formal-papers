@@ -616,7 +616,7 @@ theorem ArtinSchreierCoker.exists_eq_smul_of_mem_adjoin (p : ℕ) [Fact p.Prime]
   · rcases IntermediateField.mem_bot.mp hmem with ⟨θk, rfl⟩
     have htop : k⟮algebraMap k L θk⟯ = ⊥ :=
       IntermediateField.adjoin_eq_bot_iff.mpr (Set.singleton_subset_iff.mpr ⟨θk, rfl⟩)
-    have hy_bot : (y : L) ∈ (⊥ : IntermediateField k L) := htop ▸ y.2
+    have hy_bot : (y : L) ∈ (⊥ : IntermediateField k L) := htop ▸ y.property
     rcases IntermediateField.mem_bot.mp hy_bot with ⟨zk, hzk⟩
     rw [show y = algebraMap k _ zk from Subtype.ext hzk.symm, ← map_pow, ← map_sub] at hy
     refine ⟨0, ?_⟩
@@ -777,23 +777,23 @@ private lemma notMem_of_linearIndependent_artinSchreierCokerMk (p : ℕ) [Fact p
     (Em : IntermediateField k Ω)
     (hspan_m : ∀ (b : k) (y : Em), y ^ p - y = algebraMap k Em b →
       Field.artinSchreierCokerMk k p b ∈ Submodule.span (ZMod p) (Set.range fun j : Fin m ↦
-        Field.artinSchreierCokerMk k p (a ⟨j.1, j.2.trans_le (Nat.le_of_succ_le hm)⟩))) :
+        Field.artinSchreierCokerMk k p (a ⟨j.val, j.isLt.trans_le (Nat.le_of_succ_le hm)⟩))) :
     θ ⟨m, hm⟩ ∉ Em := fun hmem ↦ by
   let idx_m : Fin n := ⟨m, hm⟩
   have hy : (⟨θ idx_m, hmem⟩ : Em) ^ p - ⟨θ idx_m, hmem⟩ = algebraMap k Em (a idx_m) := Subtype.ext
       (by simpa using (aeval_artinSchreier_eq_zero_iff p (a idx_m) (θ idx_m)).mp (hθ idx_m))
   obtain ⟨c, hc⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp (hspan_m (a idx_m) _ hy)
   let f : Fin n →₀ ZMod p :=
-    c.mapDomain (fun j : Fin m ↦ (⟨j.1, j.2.trans_le (Nat.le_of_succ_le hm)⟩ : Fin n)) -
+    c.mapDomain (fun j : Fin m ↦ (⟨j.val, j.isLt.trans_le (Nat.le_of_succ_le hm)⟩ : Fin n)) -
       Finsupp.single idx_m 1
   have hf0 : f = 0 := hli <| by
     simp only [f, map_sub, Finsupp.linearCombination_single, one_smul]
     rw [Finsupp.linearCombination_mapDomain]; exact sub_eq_zero.mpr hc
   have hf_idx : f idx_m = -1 := by
-    simp only [f, Finsupp.coe_sub, Pi.sub_apply, Finsupp.single_eq_same]
+    simp only [f, FunLike.coe_sub, Pi.sub_apply, Finsupp.single_eq_same]
     rw [Finsupp.mapDomain_of_notMem_range]
     · exact zero_sub 1
-    · rintro ⟨j, hj⟩; exact j.2.ne (congr_arg Fin.val hj)
+    · rintro ⟨j, hj⟩; exact j.isLt.ne (congr_arg Fin.val hj)
   exact one_ne_zero (neg_eq_zero.mp (hf_idx.symm.trans (by simp [hf0])))
 
 private lemma exists_sup_artinSchreier_step (p : ℕ) [Fact p.Prime] {k Ω : Type*} [Field k] [Field Ω]
@@ -801,20 +801,20 @@ private lemma exists_sup_artinSchreier_step (p : ℕ) [Fact p.Prime] {k Ω : Typ
     (hθ : ∀ i : Fin n, aeval (θ i) (artinSchreier p (a i)) = 0)
     (hli : LinearIndependent (ZMod p) (fun i : Fin n ↦ Field.artinSchreierCokerMk k p (a i)))
     (Em : IntermediateField k Ω) [FiniteDimensional k Em] [IsGalois k Em]
-    (hEm_eq : Em = ⨆ j : Fin m, k⟮θ ⟨j.1, j.2.trans_le (Nat.le_of_succ_le hm)⟩⟯)
+    (hEm_eq : Em = ⨆ j : Fin m, k⟮θ ⟨j.val, j.isLt.trans_le (Nat.le_of_succ_le hm)⟩⟯)
     (hdeg_m : Module.finrank k Em = p ^ m)
     (hgal_m : Nonempty (Gal(Em/k) ≃* (Fin m → Multiplicative (ZMod p))))
     (hspan_m : ∀ (b : k) (y : Em), y ^ p - y = algebraMap k Em b →
       Field.artinSchreierCokerMk k p b ∈ Submodule.span (ZMod p) (Set.range fun j : Fin m ↦
-        Field.artinSchreierCokerMk k p (a ⟨j.1, j.2.trans_le (Nat.le_of_succ_le hm)⟩))) :
+        Field.artinSchreierCokerMk k p (a ⟨j.val, j.isLt.trans_le (Nat.le_of_succ_le hm)⟩))) :
     ∃ (E_next : IntermediateField k Ω) (_ : FiniteDimensional k E_next) (_ : IsGalois k E_next),
-      E_next = (⨆ j : Fin (m + 1), k⟮θ ⟨j.1, j.2.trans_le hm⟩⟯) ∧
+      E_next = (⨆ j : Fin (m + 1), k⟮θ ⟨j.val, j.isLt.trans_le hm⟩⟯) ∧
         Module.finrank k E_next = p ^ (m + 1) ∧
         Nonempty (Gal(E_next/k) ≃* (Fin (m + 1) → Multiplicative (ZMod p))) ∧
         (∀ (b : k) (y : E_next), y ^ p - y = algebraMap k E_next b →
           Field.artinSchreierCokerMk k p b ∈
             Submodule.span (ZMod p) (Set.range fun j : Fin (m + 1) ↦
-            Field.artinSchreierCokerMk k p (a ⟨j.1, j.2.trans_le hm⟩))) := by
+            Field.artinSchreierCokerMk k p (a ⟨j.val, j.isLt.trans_le hm⟩))) := by
   obtain ⟨φm⟩ := hgal_m
   let idx_m : Fin n := ⟨m, hm⟩
   let Km : IntermediateField k Ω := k⟮θ idx_m⟯
@@ -839,7 +839,7 @@ private lemma exists_sup_artinSchreier_step (p : ℕ) [Fact p.Prime] {k Ω : Typ
     exact Subtype.ext ((aeval_artinSchreier_eq_zero_iff p (a idx_m) (θ idx_m)).mp (hθ idx_m))
   have hθ_not_bot_Em : θ_in_next ∉ (⊥ : IntermediateField Em E_next) := by
     rintro ⟨z, hz⟩; have hval : (z : Ω) = θ idx_m := congr_arg Subtype.val hz
-    exact hθ_not_Em (hval ▸ z.2)
+    exact hθ_not_Em (hval ▸ z.property)
   have htop_Em : (Em⟮θ_in_next⟯ : IntermediateField Em E_next) = ⊤ := eq_top_iff.mpr fun x _ ↦ by
     let Lsub : IntermediateField k Ω := (Em⟮θ_in_next⟯.restrictScalars k).map
       (IsScalarTower.toAlgHom k E_next Ω)
@@ -847,7 +847,7 @@ private lemma exists_sup_artinSchreier_step (p : ℕ) [Fact p.Prime] {k Ω : Typ
       ⟨⟨u, (le_sup_left : Em ≤ Em ⊔ Km) hu⟩, Em⟮θ_in_next⟯.algebraMap_mem ⟨u, hu⟩, rfl⟩
     have hKm : Km ≤ Lsub := IntermediateField.adjoin_le_iff.mpr <|
       Set.singleton_subset_iff.mpr ⟨θ_in_next, mem_adjoin_simple_self Em θ_in_next, rfl⟩
-    rcases (sup_le hEm hKm) x.2 with ⟨x', hx', hval⟩; exact (Subtype.ext hval : x' = x) ▸ hx'
+    rcases (sup_le hEm hKm) x.property with ⟨x', hx', hval⟩; exact (Subtype.ext hval : x' = x) ▸ hx'
   have : CharP Em p := charP_of_injective_algebraMap (algebraMap k Em).injective p
   have hdeg_rel : Module.finrank Em E_next = p :=
     IntermediateField.finrank_eq_of_aeval_artinSchreier_eq_zero_of_adjoin_eq_top p
@@ -909,12 +909,12 @@ theorem IntermediateField.exists_elementaryAbelian_artinSchreier_compositum
     exists_aeval_artinSchreier_eq_zero_of_isSepClosed Ω (Fact.out : p.Prime).one_lt (a i)
   suffices hmain : ∀ (m : ℕ) (hm : m ≤ n),
       ∃ (Em : IntermediateField k Ω) (_ : FiniteDimensional k Em) (_ : IsGalois k Em),
-        Em = (⨆ j : Fin m, k⟮θ ⟨j.1, j.2.trans_le hm⟩⟯) ∧
+        Em = (⨆ j : Fin m, k⟮θ ⟨j.val, j.isLt.trans_le hm⟩⟯) ∧
           Module.finrank k Em = p ^ m ∧
           Nonempty (Gal(Em/k) ≃* (Fin m → Multiplicative (ZMod p))) ∧
           (∀ (b : k) (y : Em), y ^ p - y = algebraMap k Em b →
             Field.artinSchreierCokerMk k p b ∈ Submodule.span (ZMod p) (Set.range fun j : Fin m ↦
-              Field.artinSchreierCokerMk k p (a ⟨j.1, j.2.trans_le hm⟩))) by
+              Field.artinSchreierCokerMk k p (a ⟨j.val, j.isLt.trans_le hm⟩))) by
     obtain ⟨E, hfd, hgal, hE_eq, hdeg, hphi, -⟩ := hmain n le_rfl
     exact ⟨θ, E, hfd, hgal, hθ, hE_eq, hdeg, hphi⟩
   intro m; induction m with
@@ -931,7 +931,7 @@ theorem IntermediateField.exists_elementaryAbelian_artinSchreier_compositum
          left_inv := fun _ ↦ Subsingleton.elim _ _
          right_inv := fun _ ↦ funext fun x ↦ Fin.elim0 x
          map_mul' := fun _ _ ↦ funext fun x ↦ Fin.elim0 x }⟩, fun b y hy ↦ ?_⟩
-    rcases IntermediateField.mem_bot.mp y.2 with ⟨x, hx⟩
+    rcases IntermediateField.mem_bot.mp y.property with ⟨x, hx⟩
     rw [show y = algebraMap k _ x from Subtype.ext hx.symm, ← map_pow, ← map_sub] at hy
     rw [(Field.artinSchreierCokerMk_eq_zero_iff p b).mpr
       ⟨x, (algebraMap k (⊥ : IntermediateField k Ω)).injective hy⟩]
@@ -948,7 +948,7 @@ theorem RatFunc.exists_elementaryAbelian_artinSchreier_compositum (p : ℕ) [Fac
     (n : ℕ) :
     ∃ (θ : Fin n → Ω) (E : IntermediateField (RatFunc F) Ω)
       (_ : FiniteDimensional (RatFunc F) E) (_ : IsGalois (RatFunc F) E),
-      (∀ i : Fin n, aeval (θ i) (artinSchreier p ((RatFunc.X : RatFunc F) ^ (i.1 * p + 1))) = 0) ∧
+      (∀ i : Fin n, aeval (θ i) (artinSchreier p ((RatFunc.X : RatFunc F) ^ (i.val * p + 1))) = 0) ∧
         E = (⨆ i : Fin n, (RatFunc F)⟮θ i⟯) ∧ Module.finrank (RatFunc F) E = p ^ n ∧
         Nonempty (Gal(E/(RatFunc F)) ≃* (Fin n → Multiplicative (ZMod p))) :=
   IntermediateField.exists_elementaryAbelian_artinSchreier_compositum (Ω := Ω) p <|

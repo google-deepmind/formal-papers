@@ -34,6 +34,11 @@ theorem under standard Lean axioms.
   `PatternPerm.exists_inflate_isSimplePerm_of_two_le`, `PatternPerm.inflate_simple_quotient_unique`,
   `PatternPerm.existsUnique_simple_quotient_of_two_le`,
   `PatternPerm.inflate_blocks_unique_of_four_le`, `PatternPerm.inflation_sharpness_witnesses`.
+
+## References
+
+* Kai Ting Keshia Yap, David Wehlau, Imed Zaguia, *Permutations Avoiding Certain
+  Partially-ordered Patterns*, arXiv:2101.12061 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

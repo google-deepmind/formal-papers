@@ -40,6 +40,11 @@ vectors in `ℝ^d` under standard Lean axioms:
   `Real.sqrt ((2 / Real.pi) * K.trace) ≤ ∫ ω, ‖Z ω‖ ∂P` for `Z ~ N(0, K)`.
 * `ProbabilityTheory.subgaussian_sampleCovariance_opNorm_bound`: non-asymptotic `L²` operator-norm
   concentration bound for the empirical covariance matrix of i.i.d. centered Gaussian vectors.
+
+## References
+
+* Ulysse Naepels, Paul Freulon, Victor M. Panaretos, *Graphical Modeling from Marginal
+  Information via Optimal Transport*, arXiv:2610.40070 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -535,7 +540,7 @@ private lemma log_nine_le_four : Real.log 9 ≤ 4 := by
   calc
     (9 : ℝ) ≤ (2 : ℝ) ^ 4 := by norm_num
     _ ≤ (Real.exp 1) ^ 4 := pow_le_pow_left₀ (by norm_num) he 4
-    _ = Real.exp 4 := by rw [← Real.exp_nat_mul]; norm_num
+    _ = Real.exp 4 := by rw [← Real.exp_natCast_mul]; norm_num
 
 private lemma isotropic_sampleCovariance_opNorm_bound {Ω : Type*} [MeasurableSpace Ω]
     {P : Measure Ω} {d n : ℕ} {Z : Fin n → Ω → EuclideanSpace ℝ (Fin d)}
@@ -659,7 +664,7 @@ private lemma isotropic_sampleCovariance_opNorm_bound {Ω : Type*} [MeasurableSp
           rw [← ENNReal.ofReal_mul (by positivity)]
           congr 1
           have h9 : (9 : ℝ) ^ d = Real.exp ((d : ℝ) * Real.log 9) := by
-            rw [Real.exp_nat_mul, Real.exp_log (by norm_num)]
+            rw [Real.exp_natCast_mul, Real.exp_log (by norm_num)]
           rw [h9]
           dsimp only [s]
           rw [show Real.exp ((d : ℝ) * Real.log 9) * (2 * Real.exp (-((d : ℝ) * Real.log 9 + u))) =

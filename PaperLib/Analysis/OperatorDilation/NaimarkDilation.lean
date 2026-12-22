@@ -51,6 +51,11 @@ an arbitrary measurable space `X` acting on a complex Hilbert space `H`:
   `OperatorDilation.PosOpValMeasure.exists_naimark_dilation`,
   `OperatorDilation.PosOpValMeasure.existsUnique_unitary_of_minimal_dilation`,
   `OperatorDilation.PosOpValMeasure.exists_naimark_dilation_witness`.
+
+## References
+
+* Palle E. T. Jorgensen, James Tian, *From Classical to Quantum: Polymorphisms in
+  Non-Commutative Probability*, arXiv:2407.11846 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -121,40 +126,44 @@ theorem naimarkIsometry_adjoint_comp_naimarkIsometry (Q : PosOpValMeasure X H) :
 
 private def naimarkSliceKernel (Q : PosOpValMeasure X H) (A : Set X) (hA : MeasurableSet A) :
     Matrix {B : Set X // MeasurableSet B} {B : Set X // MeasurableSet B} (H →L[ℂ] H) :=
-  Matrix.of fun B₁ B₂ ↦ Q.op (B₁.1 ∩ A ∩ B₂.1) ((B₁.2.inter hA).inter B₂.2)
+  Matrix.of fun B₁ B₂ ↦ Q.op (B₁.val ∩ A ∩ B₂.val) ((B₁.property.inter hA).inter B₂.property)
 
 private lemma posSemidef_naimarkSliceKernel (Q : PosOpValMeasure X H)
     (A : Set X) (hA : MeasurableSet A) :
     (Q.naimarkSliceKernel A hA).PosSemidef := by
   rw [posSemidef_iff_forall_fin]
   intro n B h
-  let B' : Fin n → {S : Set X // MeasurableSet S} := fun i ↦ ⟨(B i).1 ∩ A, (B i).2.inter hA⟩
+  let B' : Fin n → {S : Set X // MeasurableSet S} :=
+    fun i ↦ ⟨(B i).val ∩ A, (B i).property.inter hA⟩
   have hquad := (posSemidef_iff_forall_fin Q.interKernel).mp Q.posSemidef_interKernel n B' h
   refine hquad.trans_eq ?_
   refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
   simp only [B', interKernel_apply, naimarkSliceKernel, Matrix.of_apply]
   rw [Q.op_congr (by dsimp only [B']; ext x; simp only [Set.mem_inter_iff]; tauto)
-    ((B' i).2.inter (B' j).2) (((B i).2.inter hA).inter (B j).2)]
+    ((B' i).property.inter (B' j).property) (((B i).property.inter hA).inter (B j).property)]
 
 private lemma posSemidef_interKernel_sub_naimarkSliceKernel (Q : PosOpValMeasure X H)
     (A : Set X) (hA : MeasurableSet A) :
     (Q.interKernel - Q.naimarkSliceKernel A hA).PosSemidef := by
   rw [posSemidef_iff_forall_fin]
   intro n B h
-  let B' : Fin n → {S : Set X // MeasurableSet S} := fun i ↦ ⟨(B i).1 \ A, (B i).2.diff hA⟩
+  let B' : Fin n → {S : Set X // MeasurableSet S} :=
+    fun i ↦ ⟨(B i).val \ A, (B i).property.diff hA⟩
   have hquad := (posSemidef_iff_forall_fin Q.interKernel).mp Q.posSemidef_interKernel n B' h
   refine hquad.trans_eq ?_
   refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
   simp only [B', Matrix.sub_apply, interKernel_apply, naimarkSliceKernel, Matrix.of_apply]
-  have hsub : (B i).1 ∩ A ∩ (B j).1 ⊆ (B i).1 ∩ (B j).1 := fun x hx ↦ ⟨hx.1.1, hx.2⟩
-  rw [← Q.op_sdiff hsub (((B i).2.inter hA).inter (B j).2) ((B i).2.inter (B j).2)]
+  have hsub : (B i).val ∩ A ∩ (B j).val ⊆ (B i).val ∩ (B j).val := fun x hx ↦ ⟨hx.1.1, hx.2⟩
+  rw [← Q.op_sdiff hsub (((B i).property.inter hA).inter (B j).property)
+    ((B i).property.inter (B j).property)]
   have hset :
-      ((B i).1 \ A) ∩ ((B j).1 \ A) = ((B i).1 ∩ (B j).1) \ ((B i).1 ∩ A ∩ (B j).1) := by
+      ((B i).val \ A) ∩ ((B j).val \ A) =
+        ((B i).val ∩ (B j).val) \ ((B i).val ∩ A ∩ (B j).val) := by
     ext x
     simp only [Set.mem_inter_iff, Set.mem_sdiff]
     tauto
-  rw [Q.op_congr hset ((B' i).2.inter (B' j).2)
-    (((B i).2.inter (B j).2).diff (((B i).2.inter hA).inter (B j).2))]
+  rw [Q.op_congr hset ((B' i).property.inter (B' j).property)
+    (((B i).property.inter (B j).property).diff (((B i).property.inter hA).inter (B j).property))]
 
 private noncomputable def naimarkProjOp (Q : PosOpValMeasure X H)
     (A : Set X) (hA : MeasurableSet A) :
@@ -217,7 +226,7 @@ private lemma clm_eq_of_kernelFactor_eq {K : Type*} [NormedAddCommGroup K]
 private lemma naimarkProjOp_kernelFactor (Q : PosOpValMeasure X H)
     (A : Set X) (hA : MeasurableSet A) (B : {S : Set X // MeasurableSet S}) (h : H) :
     naimarkProjOp Q A hA (kernelFactor Q.posSemidef_interKernel B h) =
-      kernelFactor Q.posSemidef_interKernel ⟨A ∩ B.1, hA.inter B.2⟩ h := by
+      kernelFactor Q.posSemidef_interKernel ⟨A ∩ B.val, hA.inter B.property⟩ h := by
   refine eq_of_inner_kernelFactor_eq Q fun B₁ g ↦ ?_
   have hspec := (naimarkProjOp_spec Q A hA).2.2 B₁ B
   have h1 := DFunLike.congr_fun hspec h
@@ -225,8 +234,8 @@ private lemma naimarkProjOp_kernelFactor (Q : PosOpValMeasure X H)
   rw [← ContinuousLinearMap.adjoint_inner_right, h1,
     ← ContinuousLinearMap.adjoint_inner_right, ← ContinuousLinearMap.comp_apply,
     kernelFactor_adjoint_comp, interKernel_apply]
-  rw [Q.op_congr (Set.inter_assoc B₁.1 A B.1)
-    ((B₁.2.inter hA).inter B.2) (B₁.2.inter (hA.inter B.2))]
+  rw [Q.op_congr (Set.inter_assoc B₁.val A B.val)
+    ((B₁.property.inter hA).inter B.property) (B₁.property.inter (hA.inter B.property))]
 
 private lemma naimarkProjOp_congr (Q : PosOpValMeasure X H) {A₁ A₂ : Set X} (h : A₁ = A₂)
     (h₁ : MeasurableSet A₁) (h₂ : MeasurableSet A₂) :
@@ -237,8 +246,8 @@ private lemma naimarkProjOp_univ (Q : PosOpValMeasure X H) :
     naimarkProjOp Q Set.univ MeasurableSet.univ = ContinuousLinearMap.id ℂ Q.NaimarkSpace := by
   refine clm_eq_of_kernelFactor_eq Q fun B h ↦ ?_
   rw [naimarkProjOp_kernelFactor, ContinuousLinearMap.id_apply]
-  rw [show (⟨Set.univ ∩ B.1, MeasurableSet.univ.inter B.2⟩ :
-    {S : Set X // MeasurableSet S}) = B from Subtype.ext (Set.univ_inter B.1)]
+  rw [show (⟨Set.univ ∩ B.val, MeasurableSet.univ.inter B.property⟩ :
+    {S : Set X // MeasurableSet S}) = B from Subtype.ext (Set.univ_inter B.val)]
 
 private lemma naimarkProjOp_inter (Q : PosOpValMeasure X H)
     (A₁ A₂ : Set X) (hA₁ : MeasurableSet A₁) (hA₂ : MeasurableSet A₂) :
@@ -248,10 +257,10 @@ private lemma naimarkProjOp_inter (Q : PosOpValMeasure X H)
   change naimarkProjOp Q A₁ hA₁ (naimarkProjOp Q A₂ hA₂
     (kernelFactor Q.posSemidef_interKernel B h)) = _
   rw [naimarkProjOp_kernelFactor, naimarkProjOp_kernelFactor, naimarkProjOp_kernelFactor]
-  rw [show (⟨A₁ ∩ (A₂ ∩ B.1), hA₁.inter (hA₂.inter B.2)⟩ :
+  rw [show (⟨A₁ ∩ (A₂ ∩ B.val), hA₁.inter (hA₂.inter B.property)⟩ :
       {S : Set X // MeasurableSet S}) =
-    ⟨(A₁ ∩ A₂) ∩ B.1, (hA₁.inter hA₂).inter B.2⟩ from
-    Subtype.ext (Set.inter_assoc A₁ A₂ B.1).symm]
+    ⟨(A₁ ∩ A₂) ∩ B.val, (hA₁.inter hA₂).inter B.property⟩ from
+    Subtype.ext (Set.inter_assoc A₁ A₂ B.val).symm]
 
 private lemma naimarkProjOp_empty (Q : PosOpValMeasure X H) :
     naimarkProjOp Q ∅ MeasurableSet.empty = 0 := by
@@ -259,13 +268,14 @@ private lemma naimarkProjOp_empty (Q : PosOpValMeasure X H) :
   rw [naimarkProjOp_kernelFactor, _root_.zero_apply, ← norm_eq_zero]
   refine (sq_eq_zero_iff).mp ?_
   have hin :
-      ⟪kernelFactor Q.posSemidef_interKernel ⟨∅ ∩ B.1, MeasurableSet.empty.inter B.2⟩ h,
-        kernelFactor Q.posSemidef_interKernel ⟨∅ ∩ B.1, MeasurableSet.empty.inter B.2⟩ h⟫_ℂ =
-        0 := by
+      ⟪kernelFactor Q.posSemidef_interKernel ⟨∅ ∩ B.val, MeasurableSet.empty.inter B.property⟩ h,
+        kernelFactor Q.posSemidef_interKernel ⟨∅ ∩ B.val, MeasurableSet.empty.inter B.property⟩ h⟫_ℂ
+        = 0 := by
     rw [← ContinuousLinearMap.adjoint_inner_right, ← ContinuousLinearMap.comp_apply,
       kernelFactor_adjoint_comp, interKernel_apply]
-    have hempty : (∅ ∩ B.1) ∩ (∅ ∩ B.1) = ∅ := by simp
-    rw [Q.op_congr hempty ((MeasurableSet.empty.inter B.2).inter (MeasurableSet.empty.inter B.2))
+    have hempty : (∅ ∩ B.val) ∩ (∅ ∩ B.val) = ∅ := by simp
+    rw [Q.op_congr hempty
+        ((MeasurableSet.empty.inter B.property).inter (MeasurableSet.empty.inter B.property))
       MeasurableSet.empty, Q.op_empty, _root_.zero_apply, inner_zero_right]
   have hre := congrArg RCLike.re hin
   simpa only [norm_sq_eq_re_inner (𝕜 := ℂ), map_zero] using hre
@@ -334,8 +344,8 @@ private lemma hasSum_inner_naimarkProjOp_span (Q : PosOpValMeasure X H)
     induction hv using Submodule.span_induction with
     | mem _ hgen' =>
       rcases hgen' with ⟨B, η, rfl⟩
-      let g : ℕ → Set X := fun n ↦ f n ∩ (A.1 ∩ B.1)
-      have hg : ∀ n, MeasurableSet (g n) := fun n ↦ (hf n).inter (A.2.inter B.2)
+      let g : ℕ → Set X := fun n ↦ f n ∩ (A.val ∩ B.val)
+      have hg : ∀ n, MeasurableSet (g n) := fun n ↦ (hf n).inter (A.property.inter B.property)
       have hg_disj : Pairwise (Disjoint on g) :=
         hdisj.mono fun _ _ h ↦ h.mono Set.inter_subset_left Set.inter_subset_left
       have hsum := Q.hasSum_inner_op_of_pairwise_disjoint hg hg_disj ψ η
@@ -345,9 +355,9 @@ private lemma hasSum_inner_naimarkProjOp_span (Q : PosOpValMeasure X H)
             ⟪ψ, Q.op (g n) (hg n) η⟫_ℂ := fun n ↦ by
         rw [naimarkProjOp_kernelFactor, ← ContinuousLinearMap.adjoint_inner_right,
           ← ContinuousLinearMap.comp_apply, kernelFactor_adjoint_comp, interKernel_apply]
-        rw [Q.op_congr (Set.inter_left_comm A.1 (f n) B.1)
-          (A.2.inter ((hf n).inter B.2)) (hg n)]
-      have hU_eq : (⋃ n, g n) = (⋃ n, f n) ∩ (A.1 ∩ B.1) := (Set.iUnion_inter _ _).symm
+        rw [Q.op_congr (Set.inter_left_comm A.val (f n) B.val)
+          (A.property.inter ((hf n).inter B.property)) (hg n)]
+      have hU_eq : (⋃ n, g n) = (⋃ n, f n) ∩ (A.val ∩ B.val) := (Set.iUnion_inter _ _).symm
       have heq_lim :
           ⟪kernelFactor Q.posSemidef_interKernel A ψ,
             naimarkProjOp Q (⋃ n, f n) (MeasurableSet.iUnion hf)
@@ -355,8 +365,9 @@ private lemma hasSum_inner_naimarkProjOp_span (Q : PosOpValMeasure X H)
             ⟪ψ, Q.op (⋃ n, g n) (MeasurableSet.iUnion hg) η⟫_ℂ := by
         rw [naimarkProjOp_kernelFactor, ← ContinuousLinearMap.adjoint_inner_right,
           ← ContinuousLinearMap.comp_apply, kernelFactor_adjoint_comp, interKernel_apply]
-        rw [Q.op_congr ((Set.inter_left_comm A.1 (⋃ n, f n) B.1).trans hU_eq.symm)
-          (A.2.inter ((MeasurableSet.iUnion hf).inter B.2)) (MeasurableSet.iUnion hg)]
+        rw [Q.op_congr ((Set.inter_left_comm A.val (⋃ n, f n) B.val).trans hU_eq.symm)
+          (A.property.inter ((MeasurableSet.iUnion hf).inter B.property))
+          (MeasurableSet.iUnion hg)]
       rw [heq_lim]
       exact hsum.congr_fun heq_n
     | zero =>
@@ -542,7 +553,7 @@ private lemma naimarkPVM_proj_eq (Q : PosOpValMeasure X H) (A : Set X) (hA : Mea
 theorem naimarkPVM_proj_kernelFactor (Q : PosOpValMeasure X H)
     (A : Set X) (hA : MeasurableSet A) (B : {S : Set X // MeasurableSet S}) (h : H) :
     Q.naimarkPVM.proj A hA (kernelFactor Q.posSemidef_interKernel B h) =
-      kernelFactor Q.posSemidef_interKernel ⟨A ∩ B.1, hA.inter B.2⟩ h :=
+      kernelFactor Q.posSemidef_interKernel ⟨A ∩ B.val, hA.inter B.property⟩ h :=
   naimarkProjOp_kernelFactor Q A hA B h
 
 /-- Action of `Q.naimarkPVM` on the image of `Q.naimarkIsometry`. -/
@@ -591,9 +602,9 @@ theorem naimark_minimal (Q : PosOpValMeasure X H) :
     · rintro ⟨A, hA, h, rfl⟩
       exact ⟨⟨A ∩ Set.univ, hA.inter MeasurableSet.univ⟩, h, rfl⟩
     · rintro ⟨B, h, rfl⟩
-      refine ⟨B.1, B.2, h, ?_⟩
-      rw [show (⟨B.1 ∩ Set.univ, B.2.inter MeasurableSet.univ⟩ :
-        {S : Set X // MeasurableSet S}) = B from Subtype.ext (Set.inter_univ B.1)]
+      refine ⟨B.val, B.property, h, ?_⟩
+      rw [show (⟨B.val ∩ Set.univ, B.property.inter MeasurableSet.univ⟩ :
+        {S : Set X // MeasurableSet S}) = B from Subtype.ext (Set.inter_univ B.val)]
   rw [hset]
   exact kernelFactor_dense Q.posSemidef_interKernel
 
@@ -633,25 +644,27 @@ theorem existsUnique_unitary_of_minimal_dilation {K : Type*}
   let e₁ : (S × H →₀ ℂ) →ₗ[ℂ] Q.NaimarkSpace :=
     Finsupp.linearCombination ℂ fun p : S × H ↦ kernelFactor Q.posSemidef_interKernel p.1 p.2
   let e₂ : (S × H →₀ ℂ) →ₗ[ℂ] K :=
-    Finsupp.linearCombination ℂ fun p : S × H ↦ P.proj p.1.1 p.1.2 (V p.2)
+    Finsupp.linearCombination ℂ fun p : S × H ↦ P.proj p.1.val p.1.property (V p.2)
   have hinner_gen : ∀ p q : S × H,
-      ⟪P.proj p.1.1 p.1.2 (V p.2), P.proj q.1.1 q.1.2 (V q.2)⟫_ℂ =
+      ⟪P.proj p.1.val p.1.property (V p.2), P.proj q.1.val q.1.property (V q.2)⟫_ℂ =
         ⟪kernelFactor Q.posSemidef_interKernel p.1 p.2,
           kernelFactor Q.posSemidef_interKernel q.1 q.2⟫_ℂ := fun p q ↦ by
-    have hadj : (P.proj p.1.1 p.1.2).adjoint = P.proj p.1.1 p.1.2 :=
-      (P.isSelfAdjoint_proj p.1.1 p.1.2).adjoint_eq
-    calc ⟪P.proj p.1.1 p.1.2 (V p.2), P.proj q.1.1 q.1.2 (V q.2)⟫_ℂ
-        = ⟪V p.2, (P.proj p.1.1 p.1.2).adjoint (P.proj q.1.1 q.1.2 (V q.2))⟫_ℂ :=
+    have hadj : (P.proj p.1.val p.1.property).adjoint = P.proj p.1.val p.1.property :=
+      (P.isSelfAdjoint_proj p.1.val p.1.property).adjoint_eq
+    calc ⟪P.proj p.1.val p.1.property (V p.2), P.proj q.1.val q.1.property (V q.2)⟫_ℂ
+        = ⟪V p.2, (P.proj p.1.val p.1.property).adjoint
+            (P.proj q.1.val q.1.property (V q.2))⟫_ℂ :=
           (ContinuousLinearMap.adjoint_inner_right _ _ _).symm
-      _ = ⟪V p.2, (P.proj p.1.1 p.1.2 * P.proj q.1.1 q.1.2) (V q.2)⟫_ℂ := by
+      _ = ⟪V p.2, (P.proj p.1.val p.1.property * P.proj q.1.val q.1.property) (V q.2)⟫_ℂ := by
           rw [hadj]; rfl
-      _ = ⟪V p.2, P.proj (p.1.1 ∩ q.1.1) (p.1.2.inter q.1.2) (V q.2)⟫_ℂ := by
+      _ = ⟪V p.2, P.proj (p.1.val ∩ q.1.val) (p.1.property.inter q.1.property) (V q.2)⟫_ℂ := by
           rw [P.proj_inter]
       _ = ⟪p.2, (V.toContinuousLinearMap.adjoint ∘L
-            P.proj (p.1.1 ∩ q.1.1) (p.1.2.inter q.1.2) ∘L V.toContinuousLinearMap) q.2⟫_ℂ := by
+            P.proj (p.1.val ∩ q.1.val) (p.1.property.inter q.1.property) ∘L
+            V.toContinuousLinearMap) q.2⟫_ℂ := by
           simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.adjoint_inner_right,
             LinearIsometry.coe_toContinuousLinearMap]
-      _ = ⟪p.2, Q.op (p.1.1 ∩ q.1.1) (p.1.2.inter q.1.2) q.2⟫_ℂ := by
+      _ = ⟪p.2, Q.op (p.1.val ∩ q.1.val) (p.1.property.inter q.1.property) q.2⟫_ℂ := by
           rw [hdil]
       _ = ⟪kernelFactor Q.posSemidef_interKernel p.1 p.2,
             kernelFactor Q.posSemidef_interKernel q.1 q.2⟫_ℂ := by
@@ -717,8 +730,8 @@ theorem existsUnique_unitary_of_minimal_dilation {K : Type*}
       right_inv := hright
       norm_map' := hU_isom }
   have hU_gen : ∀ (B : S) (h : H),
-      U (kernelFactor Q.posSemidef_interKernel B h) = P.proj B.1 B.2 (V h) := fun B h ↦ by
-    change U_to (kernelFactor Q.posSemidef_interKernel B h) = P.proj B.1 B.2 (V h)
+      U (kernelFactor Q.posSemidef_interKernel B h) = P.proj B.val B.property (V h) := fun B h ↦ by
+    change U_to (kernelFactor Q.posSemidef_interKernel B h) = P.proj B.val B.property (V h)
     have h1 := hU_to_eq (Finsupp.single (B, h) (1 : ℂ))
     simpa only [e₁, e₂, Finsupp.linearCombination_single, one_smul] using h1
   have hUV :
@@ -735,8 +748,8 @@ theorem existsUnique_unitary_of_minimal_dilation {K : Type*}
     refine Q.clm_eq_of_kernelFactor_eq fun B h ↦ ?_
     simp only [ContinuousLinearMap.comp_apply, LinearIsometry.coe_toContinuousLinearMap,
       LinearIsometryEquiv.coe_toLinearIsometry]
-    rw [Q.naimarkPVM_proj_kernelFactor, hU_gen ⟨A ∩ B.1, hA.inter B.2⟩ h, hU_gen B h,
-      ← P.proj_inter A B.1 hA B.2]
+    rw [Q.naimarkPVM_proj_kernelFactor, hU_gen ⟨A ∩ B.val, hA.inter B.property⟩ h, hU_gen B h,
+      ← P.proj_inter A B.val hA B.property]
     rfl
   refine ⟨U, ⟨hUV, hUP⟩, fun U' ⟨hU'V, hU'P⟩ ↦ ?_⟩
   ext x
@@ -746,11 +759,11 @@ theorem existsUnique_unitary_of_minimal_dilation {K : Type*}
   simp only [LinearIsometry.coe_toContinuousLinearMap, LinearIsometryEquiv.coe_toLinearIsometry]
   have h2 : U' (Q.naimarkIsometry h) = V h := DFunLike.congr_fun hU'V h
   calc U' (kernelFactor Q.posSemidef_interKernel B h)
-      = U' (Q.naimarkPVM.proj B.1 B.2 (Q.naimarkIsometry h)) := by
+      = U' (Q.naimarkPVM.proj B.val B.property (Q.naimarkIsometry h)) := by
         rw [Q.naimarkPVM_proj_naimarkIsometry]
-    _ = P.proj B.1 B.2 (U' (Q.naimarkIsometry h)) :=
-        DFunLike.congr_fun (hU'P B.1 B.2) (Q.naimarkIsometry h)
-    _ = P.proj B.1 B.2 (V h) := by rw [h2]
+    _ = P.proj B.val B.property (U' (Q.naimarkIsometry h)) :=
+        DFunLike.congr_fun (hU'P B.val B.property) (Q.naimarkIsometry h)
+    _ = P.proj B.val B.property (V h) := by rw [h2]
     _ = U (kernelFactor Q.posSemidef_interKernel B h) :=
         (hU_gen B h).symm
 

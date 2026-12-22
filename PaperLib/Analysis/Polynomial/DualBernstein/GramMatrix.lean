@@ -27,6 +27,11 @@ establishes the factorization `Polynomial.bernsteinGramMatrix L = B * S * Bᵀ`.
   `Polynomial.isUnit_bernsteinMatrix_mul_hilbertMatrix_det`.
 * `Polynomial.bernsteinGramMatrix`, `Polynomial.bernsteinGramMatrix_apply`,
   `Polynomial.bernsteinGramMatrix_eq`.
+
+## References
+
+* Bart Jacobs, Dario Stein, *Overdrawing Urns using Categories of Signed Probabilities*,
+  arXiv:2312.12453 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

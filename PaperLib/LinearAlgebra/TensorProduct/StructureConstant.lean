@@ -308,9 +308,9 @@ theorem structureConstMul_apply {I : Type*} [Fintype I] (c : I → I → I → R
     (k : I) :
     structureConstMul c x y k = ∑ i : I, ∑ j : I, x i * y j * c i j k := by
   rw [structureConstMul, basisTableMul_apply,
-    Finsupp.sum_fintype x _ (fun _ ↦ by simp), Finsupp.finsetSum_apply]
+    Finsupp.sum_fintype x _ (fun _ ↦ by simp), sum_apply]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [Finsupp.sum_fintype y _ (fun _ ↦ by simp), Finsupp.finsetSum_apply]
+  rw [Finsupp.sum_fintype y _ (fun _ ↦ by simp), sum_apply]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   simp [mul_assoc]
 
@@ -632,7 +632,7 @@ theorem quadraticStructureConst_structureConstMul_gen (q : R) :
       q • Finsupp.single 0 1 := by
   ext k
   rw [structureConstMul_apply, Fin.sum_univ_two]
-  simp only [Fin.sum_univ_two, quadraticStructureConst_apply, Finsupp.coe_smul, Pi.smul_apply,
+  simp only [Fin.sum_univ_two, quadraticStructureConst_apply, FunLike.coe_smul, Pi.smul_apply,
     smul_eq_mul, Fin.isValue]
   have h01 : (Finsupp.single (1 : Fin 2) (1 : R)) 0 = 0 :=
     Finsupp.single_eq_of_ne (by decide)

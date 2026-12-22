@@ -175,13 +175,13 @@ lemma det_zero_corner_balanced {ι : Type*} [DecidableEq ι]
       (∀ a b : σ, lbl a ≠ lbl b → S (.inr a) (.inr b) = 0) →
       (∀ a : σ, lbl a ∈ T) →
       (S.submatrix Sum.inr Sum.inr).det =
-        ∏ t ∈ T, (S.submatrix (fun x : {a : σ // lbl a = t} ↦ Sum.inr x.1)
-          (fun x : {a : σ // lbl a = t} ↦ Sum.inr x.1)).det ∧
+        ∏ t ∈ T, (S.submatrix (fun x : {a : σ // lbl a = t} ↦ Sum.inr x.val)
+          (fun x : {a : σ // lbl a = t} ↦ Sum.inr x.val)).det ∧
       S.det = ∑ t ∈ T,
         (S.submatrix (Sum.map id (Subtype.val : {a : σ // lbl a = t} → σ))
           (Sum.map id (Subtype.val : {a : σ // lbl a = t} → σ))).det *
-        ∏ t' ∈ T.erase t, (S.submatrix (fun x : {a : σ // lbl a = t'} ↦ Sum.inr x.1)
-          (fun x : {a : σ // lbl a = t'} ↦ Sum.inr x.1)).det := by
+        ∏ t' ∈ T.erase t, (S.submatrix (fun x : {a : σ // lbl a = t'} ↦ Sum.inr x.val)
+          (fun x : {a : σ // lbl a = t'} ↦ Sum.inr x.val)).det := by
   induction T using Finset.induction_on with
   | empty =>
     intro σ _ _ S lbl h00 _ hT
@@ -204,17 +204,17 @@ lemma det_zero_corner_balanced {ι : Type*} [DecidableEq ι]
           else .inr ⟨a, (Finset.mem_insert.mp (hT a)).resolve_left h⟩
         left_inv := fun x ↦ by
           cases x with
-          | inl a => simp [a.2]
+          | inl a => simp [a.property]
           | inr b =>
-            have hne : lbl b.1 ≠ t₀ := fun h ↦ ht₀ (h ▸ b.2)
+            have hne : lbl b.val ≠ t₀ := fun h ↦ ht₀ (h ▸ b.property)
             simp [hne]
         right_inv := fun a ↦ by
           by_cases h : lbl a = t₀ <;> simp [h] }
     let eU : Unit ⊕ (α ⊕ β) ≃ Unit ⊕ σ := Equiv.sumCongr (Equiv.refl Unit) e
     let S' : Matrix (Unit ⊕ (α ⊕ β)) (Unit ⊕ (α ⊕ β)) ℤ := S.submatrix eU eU
     have hsplit := det_zero_corner_split S' (by simpa [S', eU] using h00)
-      (fun a b ↦ hblock a.1 b.1 (fun h ↦ ht₀ (a.2 ▸ h ▸ b.2)))
-      (fun b a ↦ hblock b.1 a.1 (fun h ↦ ht₀ (a.2 ▸ h.symm ▸ b.2)))
+      (fun a b ↦ hblock a.val b.val (fun h ↦ ht₀ (a.property ▸ h ▸ b.property)))
+      (fun b a ↦ hblock b.val a.val (fun h ↦ ht₀ (a.property ▸ h.symm ▸ b.property)))
     have hM_eq : (S'.submatrix Sum.inr Sum.inr).det = (S.submatrix Sum.inr Sum.inr).det := by
       have : S'.submatrix Sum.inr Sum.inr = (S.submatrix Sum.inr Sum.inr).submatrix e e := by
         ext x y; rfl
@@ -222,42 +222,42 @@ lemma det_zero_corner_balanced {ι : Type*} [DecidableEq ι]
     have hS_eq : S'.det = S.det := det_submatrix_equiv_self eU S
     let N_β : Matrix (Unit ⊕ β) (Unit ⊕ β) ℤ :=
       S'.submatrix (Sum.map id Sum.inr) (Sum.map id Sum.inr)
-    have hih := ih N_β (fun b : β ↦ lbl b.1) (by simpa [N_β, S', eU] using h00)
-      (fun a b hab ↦ hblock a.1 b.1 hab) (fun b ↦ b.2)
+    have hih := ih N_β (fun b : β ↦ lbl b.val) (by simpa [N_β, S', eU] using h00)
+      (fun a b hab ↦ hblock a.val b.val hab) (fun b ↦ b.property)
     have hM_sub : ∀ t ∈ T',
-        (N_β.submatrix (fun x : {b : β // lbl b.1 = t} ↦ Sum.inr x.1)
-          (fun x : {b : β // lbl b.1 = t} ↦ Sum.inr x.1)).det =
-        (S.submatrix (fun x : {a : σ // lbl a = t} ↦ Sum.inr x.1)
-          (fun x : {a : σ // lbl a = t} ↦ Sum.inr x.1)).det := by
+        (N_β.submatrix (fun x : {b : β // lbl b.val = t} ↦ Sum.inr x.val)
+          (fun x : {b : β // lbl b.val = t} ↦ Sum.inr x.val)).det =
+        (S.submatrix (fun x : {a : σ // lbl a = t} ↦ Sum.inr x.val)
+          (fun x : {a : σ // lbl a = t} ↦ Sum.inr x.val)).det := by
       intro t ht
-      let et : {b : β // lbl b.1 = t} ≃ {a : σ // lbl a = t} :=
-        ⟨fun x ↦ ⟨x.1.1, x.2⟩, fun y ↦ ⟨⟨y.1, y.2.symm ▸ ht⟩, y.2⟩,
+      let et : {b : β // lbl b.val = t} ≃ {a : σ // lbl a = t} :=
+        ⟨fun x ↦ ⟨x.val.val, x.property⟩, fun y ↦ ⟨⟨y.val, y.property.symm ▸ ht⟩, y.property⟩,
           fun x ↦ rfl, fun y ↦ rfl⟩
-      have hmat : N_β.submatrix (fun x : {b : β // lbl b.1 = t} ↦ Sum.inr x.1)
-            (fun x : {b : β // lbl b.1 = t} ↦ Sum.inr x.1) =
-          (S.submatrix (fun x : {a : σ // lbl a = t} ↦ Sum.inr x.1)
-            (fun x : {a : σ // lbl a = t} ↦ Sum.inr x.1)).submatrix et et := by
+      have hmat : N_β.submatrix (fun x : {b : β // lbl b.val = t} ↦ Sum.inr x.val)
+            (fun x : {b : β // lbl b.val = t} ↦ Sum.inr x.val) =
+          (S.submatrix (fun x : {a : σ // lbl a = t} ↦ Sum.inr x.val)
+            (fun x : {a : σ // lbl a = t} ↦ Sum.inr x.val)).submatrix et et := by
         ext x y; rfl
       rw [hmat, det_submatrix_equiv_self]
     have hN_sub : ∀ t ∈ T',
-        (N_β.submatrix (Sum.map id (Subtype.val : {b : β // lbl b.1 = t} → β))
-          (Sum.map id (Subtype.val : {b : β // lbl b.1 = t} → β))).det =
+        (N_β.submatrix (Sum.map id (Subtype.val : {b : β // lbl b.val = t} → β))
+          (Sum.map id (Subtype.val : {b : β // lbl b.val = t} → β))).det =
         (S.submatrix (Sum.map id (Subtype.val : {a : σ // lbl a = t} → σ))
           (Sum.map id (Subtype.val : {a : σ // lbl a = t} → σ))).det := by
       intro t ht
-      let et : {b : β // lbl b.1 = t} ≃ {a : σ // lbl a = t} :=
-        ⟨fun x ↦ ⟨x.1.1, x.2⟩, fun y ↦ ⟨⟨y.1, y.2.symm ▸ ht⟩, y.2⟩,
+      let et : {b : β // lbl b.val = t} ≃ {a : σ // lbl a = t} :=
+        ⟨fun x ↦ ⟨x.val.val, x.property⟩, fun y ↦ ⟨⟨y.val, y.property.symm ▸ ht⟩, y.property⟩,
           fun x ↦ rfl, fun y ↦ rfl⟩
-      have hmat : N_β.submatrix (Sum.map id (Subtype.val : {b : β // lbl b.1 = t} → β))
-            (Sum.map id (Subtype.val : {b : β // lbl b.1 = t} → β)) =
+      have hmat : N_β.submatrix (Sum.map id (Subtype.val : {b : β // lbl b.val = t} → β))
+            (Sum.map id (Subtype.val : {b : β // lbl b.val = t} → β)) =
           (S.submatrix (Sum.map id (Subtype.val : {a : σ // lbl a = t} → σ))
             (Sum.map id (Subtype.val : {a : σ // lbl a = t} → σ))).submatrix
             (Equiv.sumCongr (Equiv.refl Unit) et) (Equiv.sumCongr (Equiv.refl Unit) et) := by
         ext x y; cases x <;> cases y <;> rfl
       rw [hmat, det_submatrix_equiv_self]
     have hMβ_det : (S'.submatrix (Sum.inr ∘ Sum.inr) (Sum.inr ∘ Sum.inr)).det =
-        ∏ t ∈ T', (S.submatrix (fun x : {a : σ // lbl a = t} ↦ Sum.inr x.1)
-          (fun x : {a : σ // lbl a = t} ↦ Sum.inr x.1)).det := by
+        ∏ t ∈ T', (S.submatrix (fun x : {a : σ // lbl a = t} ↦ Sum.inr x.val)
+          (fun x : {a : σ // lbl a = t} ↦ Sum.inr x.val)).det := by
       have : S'.submatrix (Sum.inr ∘ Sum.inr) (Sum.inr ∘ Sum.inr) =
           N_β.submatrix Sum.inr Sum.inr := rfl
       rw [this, hih.1]
@@ -265,15 +265,15 @@ lemma det_zero_corner_balanced {ι : Type*} [DecidableEq ι]
     have hNβ_det : N_β.det = ∑ t ∈ T',
         (S.submatrix (Sum.map id (Subtype.val : {a : σ // lbl a = t} → σ))
           (Sum.map id (Subtype.val : {a : σ // lbl a = t} → σ))).det *
-        ∏ t' ∈ T'.erase t, (S.submatrix (fun x : {a : σ // lbl a = t'} ↦ Sum.inr x.1)
-          (fun x : {a : σ // lbl a = t'} ↦ Sum.inr x.1)).det := by
+        ∏ t' ∈ T'.erase t, (S.submatrix (fun x : {a : σ // lbl a = t'} ↦ Sum.inr x.val)
+          (fun x : {a : σ // lbl a = t'} ↦ Sum.inr x.val)).det := by
       rw [hih.2]
       refine Finset.sum_congr rfl fun t ht ↦ ?_
       rw [hN_sub t ht]
       congr 1
       exact Finset.prod_congr rfl fun t' ht' ↦ hM_sub t' (Finset.mem_of_mem_erase ht')
     have hMα_eq : S'.submatrix (Sum.inr ∘ Sum.inl) (Sum.inr ∘ Sum.inl) =
-        S.submatrix (fun x : α ↦ Sum.inr x.1) (fun x : α ↦ Sum.inr x.1) := rfl
+        S.submatrix (fun x : α ↦ Sum.inr x.val) (fun x : α ↦ Sum.inr x.val) := rfl
     have hNα_eq : S'.submatrix (Sum.map id Sum.inl) (Sum.map id Sum.inl) =
         S.submatrix (Sum.map id (Subtype.val : α → σ)) (Sum.map id (Subtype.val : α → σ)) := by
       ext x y; cases x <;> cases y <;> rfl
@@ -331,9 +331,9 @@ lemma det_zero_corner_imbalanced_mem_signRange {k : ℕ} {ι : Type*} [Decidable
                 else .inl (.inr ⟨a, h0, h1⟩)
               left_inv := fun x ↦ by
                 rcases x with (a | a) | a
-                · simp [a.2]
-                · simp [a.2.1, a.2.2]
-                · simp [hne.symm, a.2]
+                · simp [a.property]
+                · simp [a.property.1, a.property.2]
+                · simp [hne.symm, a.property]
               right_inv := fun a ↦ by
                 by_cases h0 : rL a = t₀
                 · simp [h0]
@@ -352,9 +352,9 @@ lemma det_zero_corner_imbalanced_mem_signRange {k : ℕ} {ι : Type*} [Decidable
                 else .inl (.inr ⟨b, h0, h1⟩)
               left_inv := fun x ↦ by
                 rcases x with (b | b) | b
-                · simp [b.2]
-                · simp [b.2.1, b.2.2]
-                · simp [hne.symm, b.2]
+                · simp [b.property]
+                · simp [b.property.1, b.property.2]
+                · simp [hne.symm, b.property]
               right_inv := fun b ↦ by
                 by_cases h0 : cL b = t₀
                 · simp [h0]
@@ -373,9 +373,9 @@ lemma det_zero_corner_imbalanced_mem_signRange {k : ℕ} {ι : Type*} [Decidable
     let eR : U ⊕ (V ⊕ W) ≃ Unit ⊕ Fin k :=
       { toFun := fun x ↦ match x with
           | .inl (.inl u) => .inl u
-          | .inl (.inr a) => .inr a.1
-          | .inr (.inl a) => .inr a.1
-          | .inr (.inr a) => .inr a.1
+          | .inl (.inr a) => .inr a.val
+          | .inr (.inl a) => .inr a.val
+          | .inr (.inr a) => .inr a.val
         invFun := fun x ↦ match x with
           | .inl u => .inl (.inl u)
           | .inr a =>
@@ -385,9 +385,9 @@ lemma det_zero_corner_imbalanced_mem_signRange {k : ℕ} {ι : Type*} [Decidable
         left_inv := fun x ↦ by
           rcases x with (u | a) | (a | a)
           · rfl
-          · simp [a.2]
-          · simp [a.2.1, a.2.2]
-          · simp [hne.symm, a.2]
+          · simp [a.property]
+          · simp [a.property.1, a.property.2]
+          · simp [hne.symm, a.property]
         right_inv := fun x ↦ by
           cases x with
           | inl u => rfl
@@ -399,10 +399,10 @@ lemma det_zero_corner_imbalanced_mem_signRange {k : ℕ} {ι : Type*} [Decidable
               · simp [h0, h1] }
     let eC0 : X ⊕ (Y ⊕ Z) ≃ Unit ⊕ Fin k :=
       { toFun := fun x ↦ match x with
-          | .inl b => .inr b.1
-          | .inr (.inl b) => .inr b.1
+          | .inl b => .inr b.val
+          | .inr (.inl b) => .inr b.val
           | .inr (.inr (.inl u)) => .inl u
-          | .inr (.inr (.inr b)) => .inr b.1
+          | .inr (.inr (.inr b)) => .inr b.val
         invFun := fun x ↦ match x with
           | .inl u => .inr (.inr (.inl u))
           | .inr b =>
@@ -411,10 +411,10 @@ lemma det_zero_corner_imbalanced_mem_signRange {k : ℕ} {ι : Type*} [Decidable
             else .inr (.inl ⟨b, h0, h1⟩)
         left_inv := fun x ↦ by
           rcases x with b | (b | (u | b))
-          · simp [b.2]
-          · simp [b.2.1, b.2.2]
+          · simp [b.property]
+          · simp [b.property.1, b.property.2]
           · rfl
-          · simp [hne.symm, b.2]
+          · simp [hne.symm, b.property]
         right_inv := fun x ↦ by
           cases x with
           | inl u => rfl
@@ -445,9 +445,9 @@ lemma det_zero_corner_imbalanced_mem_signRange {k : ℕ} {ι : Type*} [Decidable
       rcases x with u | (v | w) <;> rcases y with u' | vw'
       · rfl
       · rfl
-      · exact hblock v.1 (eUX u').1 (by rw [(eUX u').2]; exact v.2.1)
+      · exact hblock v.val (eUX u').val (by rw [(eUX u').property]; exact v.property.1)
       · rfl
-      · exact hblock w.1 (eUX u').1 (by rw [w.2, (eUX u').2]; exact hne.symm)
+      · exact hblock w.val (eUX u').val (by rw [w.property, (eUX u').property]; exact hne.symm)
       · rfl
     let T2 : Matrix (V ⊕ W) (V ⊕ W) ℤ := S'.submatrix Sum.inr Sum.inr
     have hT2_tri : T2 = fromBlocks
@@ -458,7 +458,7 @@ lemma det_zero_corner_imbalanced_mem_signRange {k : ℕ} {ι : Type*} [Decidable
       rcases x with v | w <;> rcases y with v' | w'
       · rfl
       · rfl
-      · exact hblock w.1 (eVY v').1 (by rw [w.2]; exact (eVY v').2.2.symm)
+      · exact hblock w.val (eVY v').val (by rw [w.property]; exact (eVY v').property.2.symm)
       · rfl
     have hdet_prod : S'.det =
         (S'.submatrix Sum.inl Sum.inl).det *
@@ -471,7 +471,7 @@ lemma det_zero_corner_imbalanced_mem_signRange {k : ℕ} {ι : Type*} [Decidable
       rw [← det_submatrix_equiv_self eU_fin]
       have hsub : (S'.submatrix Sum.inl Sum.inl).submatrix eU_fin eU_fin =
           (S.submatrix id Sum.inr).submatrix (fun i ↦ eR (.inl (eU_fin i)))
-            (fun j ↦ (eUX (eU_fin j)).1) := by
+            (fun j ↦ (eUX (eU_fin j)).val) := by
         ext i j; rfl
       rw [hsub]
       exact (isTotallyUnimodular_iff _).mp hColTU (Fintype.card U) _ _
@@ -479,8 +479,8 @@ lemma det_zero_corner_imbalanced_mem_signRange {k : ℕ} {ι : Type*} [Decidable
       let eV_fin : Fin (Fintype.card V) ≃ V := (Fintype.equivFin V).symm
       rw [← det_submatrix_equiv_self eV_fin]
       have hsub : (T2.submatrix Sum.inl Sum.inl).submatrix eV_fin eV_fin =
-          (S.submatrix Sum.inr id).submatrix (fun i ↦ (eV_fin i).1)
-            (fun j ↦ Sum.inr (eVY (eV_fin j)).1) := by
+          (S.submatrix Sum.inr id).submatrix (fun i ↦ (eV_fin i).val)
+            (fun j ↦ Sum.inr (eVY (eV_fin j)).val) := by
         ext i j; rfl
       rw [hsub]
       exact (isTotallyUnimodular_iff _).mp hRowTU (Fintype.card V) _ _
@@ -488,7 +488,7 @@ lemma det_zero_corner_imbalanced_mem_signRange {k : ℕ} {ι : Type*} [Decidable
       let eW_fin : Fin (Fintype.card W) ≃ W := (Fintype.equivFin W).symm
       rw [← det_submatrix_equiv_self eW_fin]
       have hsub : (T2.submatrix Sum.inr Sum.inr).submatrix eW_fin eW_fin =
-          (S.submatrix Sum.inr id).submatrix (fun i ↦ (eW_fin i).1)
+          (S.submatrix Sum.inr id).submatrix (fun i ↦ (eW_fin i).val)
             (fun j ↦ eC (.inr (.inr (eW_fin j)))) := by
         ext i j; rfl
       rw [hsub]

@@ -48,6 +48,9 @@ with concrete benchmark witnesses.
   $a^{P-1} \equiv 1 \pmod{P}$*, Amer. Math. Monthly **19** (1912), 22–27.
 - B. C. Kellner and J. Sondow, *On Carmichael and polygonal numbers, Bernoulli polynomials, and
   sums of base-$p$ digits*, Integers **21** (2021), #A52, 1–21.
+* Sridhar Tamilvanan, Subramani Muthukrishnan, *A new characterization for the Lucas-Carmichael
+  Integers and sums of base-$p$ digits*, arXiv:2311.08012 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section

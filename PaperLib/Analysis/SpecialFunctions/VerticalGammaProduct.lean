@@ -59,6 +59,11 @@ rational Pochhammer-shifted generalizations, proved under standard Lean axioms.
   `Real.not_integrable_normSq_Gamma_mul_I`,
   `Complex.not_integrable_Gamma_one_mul_Gamma_one_div_ascPochhammer`:
   special values and boundary non-integrability results.
+
+## References
+
+* Luc Vinet, Alexei Zhedanov, *Morse momentum wavefunctions and rational functions*,
+  arXiv:2606.24401 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -128,7 +133,7 @@ private lemma memLp_two_mellinMeasure_exp_neg {σ : ℝ} (hσ : 0 < σ) :
   dsimp only
   rw [norm_smul, Real.norm_of_nonneg (Real.rpow_nonneg ht.le _), norm_real,
     Real.norm_of_nonneg (Real.exp_pos _).le, mul_pow, ← Real.rpow_natCast _ 2,
-    ← Real.rpow_mul ht.le, ← Real.exp_nat_mul]
+    ← Real.rpow_mul ht.le, ← Real.exp_natCast_mul]
   congr 2 <;> ring
 
 private lemma mellin_exp_neg_shift_eq (a b : ℂ) (ha : 0 < a.re) (hb : 0 < b.re) (x : ℝ) :

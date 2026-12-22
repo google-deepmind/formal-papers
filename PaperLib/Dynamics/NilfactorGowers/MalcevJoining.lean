@@ -41,30 +41,30 @@ def joinQuotDim {d : ℕ} (deg : Fin d → ℕ) : ℕ :=
 /-- Degree assigned to each raw joining basis element. -/
 def joinRawDeg {d : ℕ} (deg : Fin d → ℕ) : JoinIdx deg → ℕ
   | Sum.inl r => deg r
-  | Sum.inr r => deg r.1 - 1
+  | Sum.inr r => deg r.val - 1
 
 /-- Original coordinate in `Fin d` underlying a raw joining basis element. -/
 def joinRawOrig {d : ℕ} {deg : Fin d → ℕ} : JoinIdx deg → Fin d
   | Sum.inl r => r
-  | Sum.inr r => r.1
+  | Sum.inr r => r.val
 
 /-- Strictly increasing integer key ordering `JoinIdx deg` lexicographically by
 `(joinRawDeg deg a, (joinRawOrig a).1, isDiag a)`. -/
 def joinKey {d : ℕ} (deg : Fin d → ℕ) : JoinIdx deg → ℕ
-  | Sum.inl r => deg r * (2 * d + 2) + 2 * r.1 + 1
-  | Sum.inr r => (deg r.1 - 1) * (2 * d + 2) + 2 * r.1
+  | Sum.inl r => deg r * (2 * d + 2) + 2 * r.val + 1
+  | Sum.inr r => (deg r.val - 1) * (2 * d + 2) + 2 * r.val
 
 @[simp] theorem joinRawDeg_inl {d : ℕ} (deg : Fin d → ℕ) (r : Fin d) :
     joinRawDeg deg (Sum.inl r) = deg r := rfl
 
 @[simp] theorem joinRawDeg_inr {d : ℕ} (deg : Fin d → ℕ) (r : {r : Fin d // 2 ≤ deg r}) :
-    joinRawDeg deg (Sum.inr r) = deg r.1 - 1 := rfl
+    joinRawDeg deg (Sum.inr r) = deg r.val - 1 := rfl
 
 @[simp] theorem joinRawOrig_inl {d : ℕ} {deg : Fin d → ℕ} (r : Fin d) :
     joinRawOrig (deg := deg) (Sum.inl r) = r := rfl
 
 @[simp] theorem joinRawOrig_inr {d : ℕ} {deg : Fin d → ℕ} (r : {r : Fin d // 2 ≤ deg r}) :
-    joinRawOrig (deg := deg) (Sum.inr r) = r.1 := rfl
+    joinRawOrig (deg := deg) (Sum.inr r) = r.val := rfl
 
 theorem joinKey_injective {d : ℕ} (deg : Fin d → ℕ) : Function.Injective (joinKey deg) := by
   intro a b hab
@@ -73,9 +73,9 @@ theorem joinKey_injective {d : ℕ} (deg : Fin d → ℕ) : Function.Injective (
     cases b with
     | inl r₂ =>
       simp only [joinKey] at hab
-      have h1 : r₁.1 < d := r₁.2
-      have h2 : r₂.1 < d := r₂.2
-      have hrem : (2 * r₁.1 + 1) % (2 * d + 2) = (2 * r₂.1 + 1) % (2 * d + 2) := by
+      have h1 : r₁.val < d := r₁.isLt
+      have h2 : r₂.val < d := r₂.isLt
+      have hrem : (2 * r₁.val + 1) % (2 * d + 2) = (2 * r₂.val + 1) % (2 * d + 2) := by
         have := congrArg (· % (2 * d + 2)) hab
         simpa [Nat.mul_add_mod, add_assoc] using this
       rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)] at hrem
@@ -85,7 +85,7 @@ theorem joinKey_injective {d : ℕ} (deg : Fin d → ℕ) : Function.Injective (
       have h2d (k : ℕ) : (k * (2 * d + 2)) % 2 = 0 := by
         rw [show 2 * d + 2 = 2 * (d + 1) by omega, ← mul_assoc, mul_comm k 2, mul_assoc]; omega
       have h1 := h2d (deg r₁)
-      have h2 := h2d (deg r₂.1 - 1)
+      have h2 := h2d (deg r₂.val - 1)
       omega
   | inr r₁ =>
     cases b with
@@ -93,14 +93,14 @@ theorem joinKey_injective {d : ℕ} (deg : Fin d → ℕ) : Function.Injective (
       simp only [joinKey] at hab
       have h2d (k : ℕ) : (k * (2 * d + 2)) % 2 = 0 := by
         rw [show 2 * d + 2 = 2 * (d + 1) by omega, ← mul_assoc, mul_comm k 2, mul_assoc]; omega
-      have h1 := h2d (deg r₁.1 - 1)
+      have h1 := h2d (deg r₁.val - 1)
       have h2 := h2d (deg r₂)
       omega
     | inr r₂ =>
       simp only [joinKey] at hab
-      have h1 : r₁.1.1 < d := r₁.1.2
-      have h2 : r₂.1.1 < d := r₂.1.2
-      have hrem : (2 * r₁.1.1) % (2 * d + 2) = (2 * r₂.1.1) % (2 * d + 2) := by
+      have h1 : r₁.val.val < d := r₁.val.isLt
+      have h2 : r₂.val.val < d := r₂.val.isLt
+      have hrem : (2 * r₁.val.val) % (2 * d + 2) = (2 * r₂.val.val) % (2 * d + 2) := by
         have := congrArg (· % (2 * d + 2)) hab
         simpa [Nat.mul_add_mod] using this
       rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)] at hrem
@@ -113,11 +113,11 @@ theorem joinRawDeg_le_of_joinKey_le {d : ℕ} {deg : Fin d → ℕ} {a b : JoinI
         joinKey deg x < (joinRawDeg deg x + 1) * (2 * d + 2) := by
     cases x with
     | inl r =>
-      have := r.2
+      have := r.isLt
       simp only [joinRawDeg, joinKey]
       constructor <;> nlinarith
     | inr r =>
-      have := r.1.2
+      have := r.val.isLt
       simp only [joinRawDeg, joinKey]
       constructor <;> nlinarith
   have ha := hb a
@@ -132,8 +132,8 @@ theorem joinKey_lt_of_joinRawDeg_lt {d : ℕ} {deg : Fin d → ℕ} {a b : JoinI
     (h : joinRawDeg deg a < joinRawDeg deg b) : joinKey deg a < joinKey deg b := by
   have ha : joinKey deg a < (joinRawDeg deg a + 1) * (2 * d + 2) := by
     cases a with
-    | inl r => have := r.2; simp only [joinRawDeg, joinKey]; nlinarith
-    | inr r => have := r.1.2; simp only [joinRawDeg, joinKey]; nlinarith
+    | inl r => have := r.isLt; simp only [joinRawDeg, joinKey]; nlinarith
+    | inr r => have := r.val.isLt; simp only [joinRawDeg, joinKey]; nlinarith
   have hb : joinRawDeg deg b * (2 * d + 2) ≤ joinKey deg b := by
     cases b with
     | inl r => simp only [joinRawDeg, joinKey]; omega
@@ -171,15 +171,15 @@ theorem joinKey_joinEquiv_le_iff {d : ℕ} {deg : Fin d → ℕ} (h2 : ∃ r : F
     rw [Finset.card_image_of_injective _ (joinKey_injective deg), Finset.card_univ,
       card_joinIdx_eq h2]
   have hval (x : Fin (joinQuotDim deg + 1)) :
-      joinKey deg (joinEquiv deg h2 x) = (s.orderIsoOfFin hcard x).1 := by
+      joinKey deg (joinEquiv deg h2 x) = (s.orderIsoOfFin hcard x).val := by
     let e2 : JoinIdx deg ≃ s :=
       (Equiv.ofInjective (joinKey deg) (joinKey_injective deg)).trans
         (Equiv.subtypeEquivRight fun y ↦ by simp [s])
-    have h2v (y : JoinIdx deg) : (e2 y).1 = joinKey deg y := rfl
+    have h2v (y : JoinIdx deg) : (e2 y).val = joinKey deg y := rfl
     have heq := e2.apply_symm_apply (s.orderIsoOfFin hcard x)
     calc joinKey deg (joinEquiv deg h2 x)
-      _ = (e2 (e2.symm (s.orderIsoOfFin hcard x))).1 := (h2v _).symm
-      _ = (s.orderIsoOfFin hcard x).1 := by rw [heq]
+      _ = (e2 (e2.symm (s.orderIsoOfFin hcard x))).val := (h2v _).symm
+      _ = (s.orderIsoOfFin hcard x).val := by rw [heq]
   rw [hval a, hval b]
   exact (s.orderIsoOfFin hcard).le_iff_le
 
@@ -193,9 +193,9 @@ def joinRawStruct {d : ℕ} (deg : Fin d → ℕ) (c : Fin d → Fin d → Fin d
     (a b k : JoinIdx deg) : ℝ :=
   match a, b, k with
   | Sum.inl i, Sum.inl j, Sum.inl r => c i j r
-  | Sum.inl i, Sum.inr j, Sum.inr r => c i j.1 r.1
-  | Sum.inr i, Sum.inl j, Sum.inr r => c i.1 j r.1
-  | Sum.inr i, Sum.inr j, Sum.inr r => c i.1 j.1 r.1
+  | Sum.inl i, Sum.inr j, Sum.inr r => c i j.val r.val
+  | Sum.inr i, Sum.inl j, Sum.inr r => c i.val j r.val
+  | Sum.inr i, Sum.inr j, Sum.inr r => c i.val j.val r.val
   | _, _, _ => 0
 
 theorem joinRawStruct_def {d : ℕ} (deg : Fin d → ℕ) (c : Fin d → Fin d → Fin d → ℝ)
@@ -203,9 +203,9 @@ theorem joinRawStruct_def {d : ℕ} (deg : Fin d → ℕ) (c : Fin d → Fin d �
     joinRawStruct deg c a b k =
       match a, b, k with
       | Sum.inl i, Sum.inl j, Sum.inl r => c i j r
-      | Sum.inl i, Sum.inr j, Sum.inr r => c i j.1 r.1
-      | Sum.inr i, Sum.inl j, Sum.inr r => c i.1 j r.1
-      | Sum.inr i, Sum.inr j, Sum.inr r => c i.1 j.1 r.1
+      | Sum.inl i, Sum.inr j, Sum.inr r => c i j.val r.val
+      | Sum.inr i, Sum.inl j, Sum.inr r => c i.val j r.val
+      | Sum.inr i, Sum.inr j, Sum.inr r => c i.val j.val r.val
       | _, _, _ => 0 := rfl
 
 /-- Ordered Lie-bracket structure constants on $G^\square$. -/
@@ -244,13 +244,13 @@ theorem joinEquiv_last_eq {d : ℕ} {deg : Fin d → ℕ} (hmono : Monotone deg)
       have hd : deg r ≤ deg r_last := hmono hr
       simp only [joinKey]
       have h1 : deg r * (2 * d + 2) ≤ deg r_last * (2 * d + 2) := Nat.mul_le_mul_right _ hd
-      have h2' : r.1 ≤ r_last.1 := hr
+      have h2' : r.val ≤ r_last.val := hr
       omega
     | inr r =>
-      have hr : r.1 ≤ r_last := hlast r.1
-      have hd : deg r.1 ≤ deg r_last := hmono hr
+      have hr : r.val ≤ r_last := hlast r.val
+      have hd : deg r.val ≤ deg r_last := hmono hr
       have hlt : joinRawDeg deg (Sum.inr r) < joinRawDeg deg (Sum.inl r_last) := by
-        have := r.2; simp only [joinRawDeg]; omega
+        have := r.property; simp only [joinRawDeg]; omega
       exact le_of_lt (joinKey_lt_of_joinRawDeg_lt hlt)
   have ha : Fin.last (joinQuotDim deg) = a_top := le_antisymm hge hle
   rw [ha]
@@ -276,8 +276,8 @@ theorem cJoin_graded {s d : ℕ} {Q : ℝ} {deg : Fin d → ℕ}
       | inl r => rw [ha, hb, hk] at hne; exact absurd rfl hne
       | inr r =>
         rw [ha, hb, hk] at hne
-        have hgr := hc.graded i j.1 r.1 hne
-        have := j.2; have := r.2; simp only [joinRawDeg]; omega
+        have hgr := hc.graded i j.val r.val hne
+        have := j.property; have := r.property; simp only [joinRawDeg]; omega
   | inr i =>
     cases hb : joinEquiv deg h2 b with
     | inl j =>
@@ -285,15 +285,15 @@ theorem cJoin_graded {s d : ℕ} {Q : ℝ} {deg : Fin d → ℕ}
       | inl r => rw [ha, hb, hk] at hne; exact absurd rfl hne
       | inr r =>
         rw [ha, hb, hk] at hne
-        have hgr := hc.graded i.1 j r.1 hne
-        have := i.2; have := r.2; simp only [joinRawDeg]; omega
+        have hgr := hc.graded i.val j r.val hne
+        have := i.property; have := r.property; simp only [joinRawDeg]; omega
     | inr j =>
       cases hk : joinEquiv deg h2 k with
       | inl r => rw [ha, hb, hk] at hne; exact absurd rfl hne
       | inr r =>
         rw [ha, hb, hk] at hne
-        have hgr := hc.graded i.1 j.1 r.1 hne
-        have := i.2; have := j.2; have := r.2; simp only [joinRawDeg]; omega
+        have hgr := hc.graded i.val j.val r.val hne
+        have := i.property; have := j.property; have := r.property; simp only [joinRawDeg]; omega
 
 theorem degJoin_bounds {s d : ℕ} {Q : ℝ} {deg : Fin d → ℕ}
     {c : Fin d → Fin d → Fin d → ℝ} (hc : IsCoordMalcev s d Q deg c)
@@ -303,8 +303,8 @@ theorem degJoin_bounds {s d : ℕ} {Q : ℝ} {deg : Fin d → ℕ}
   cases h : joinEquiv deg h2 a with
   | inl r => exact hc.2.2.2.2.1 r
   | inr r =>
-    have h1 := hc.2.2.2.2.1 r.1
-    have h2r := r.2
+    have h1 := hc.2.2.2.2.1 r.val
+    have h2r := r.property
     simp only [joinRawDeg]
     omega
 
@@ -419,7 +419,7 @@ theorem linJoinL_apply {d : ℕ} {A : Type*} [CommRing A] [Algebra ℝ A]
           exact ha ((joinEquiv deg h2).symm_apply_eq.mpr hq.symm).symm
         | inr r' =>
           intro heq
-          exact hr (heq ▸ r'.2)
+          exact hr (heq ▸ r'.property)
       simp [joinMatL, hne]
     · intro h; exact absurd (Finset.mem_univ _) h
 
@@ -437,9 +437,9 @@ theorem eq_of_linJoinL_linJoinR {d : ℕ} {A : Type*} [CommRing A] [Algebra ℝ 
     have := congrFun hR r
     simpa only [linJoinR_apply] using this
   | inr r =>
-    have hLr := congrFun hL r.1
-    have hRr := congrFun hR r.1
-    simp only [linJoinL_apply, linJoinR_apply, r.2, ↓reduceDIte] at hLr hRr
+    have hLr := congrFun hL r.val
+    have hRr := congrFun hR r.val
+    simp only [linJoinL_apply, linJoinR_apply, r.property, ↓reduceDIte] at hLr hRr
     rw [hRr] at hLr
     exact add_left_cancel hLr
 
@@ -474,8 +474,8 @@ private lemma joinMatL_hom {s d : ℕ} {Q : ℝ} {deg : Fin d → ℕ}
       · simp only [joinRawStruct, hr, ↓reduceDIte, zero_add]
         symm
         by_contra hne
-        have hgr := hc.graded i j.1 r hne
-        have := (hc.2.2.2.2.1 i).1; have := j.2; omega
+        have hgr := hc.graded i j.val r hne
+        have := (hc.2.2.2.2.1 i).1; have := j.property; omega
   | inr i =>
     cases hb : joinEquiv deg h2 b with
     | inl j =>
@@ -484,16 +484,16 @@ private lemma joinMatL_hom {s d : ℕ} {Q : ℝ} {deg : Fin d → ℕ}
       · simp only [joinRawStruct, hr, ↓reduceDIte, zero_add]
         symm
         by_contra hne
-        have hgr := hc.graded i.1 j r hne
-        have := (hc.2.2.2.2.1 j).1; have := i.2; omega
+        have hgr := hc.graded i.val j r hne
+        have := (hc.2.2.2.2.1 j).1; have := i.property; omega
     | inr j =>
       by_cases hr : 2 ≤ deg r
       · simp [joinRawStruct, hr]
       · simp only [joinRawStruct, hr, ↓reduceDIte, zero_add]
         symm
         by_contra hne
-        have hgr := hc.graded i.1 j.1 r hne
-        have := i.2; have := j.2; omega
+        have hgr := hc.graded i.val j.val r hne
+        have := i.property; have := j.property; omega
 
 private lemma joinMatR_hom {d : ℕ} {deg : Fin d → ℕ}
     {c : Fin d → Fin d → Fin d → ℝ}
@@ -705,7 +705,7 @@ private lemma malcevToExp_eq_bch_single_update {d : ℕ}
     {w : Fin d → ℝ} {a : Fin d} (hw : ∀ b : Fin d, b < a → w b = 0) :
     malcevToExp c w =
       bchCoord c (Pi.single a (w a)) (malcevToExp c (Function.update w a 0)) := by
-  have haux : ∀ m ≤ d, m > a.1 →
+  have haux : ∀ m ≤ d, m > a.val →
       malcevToExpAux c w m =
         bchCoord c (Pi.single a (w a)) (malcevToExpAux c (Function.update w a 0) m) := by
     intro m
@@ -716,12 +716,12 @@ private lemma malcevToExp_eq_bch_single_update {d : ℕ}
       have hmlt : m < d := hm
       rw [malcevToExpAux_succ, malcevToExpAux_succ]
       simp only [hmlt, ↓reduceDIte]
-      by_cases heq : m = a.1
+      by_cases heq : m = a.val
       · have hfin : (⟨m, hmlt⟩ : Fin d) = a := Fin.ext heq
         rw [hfin, Function.update_self, Pi.single_zero, bchCoord_zero_right hstrict]
         have hz1 : malcevToExpAux c w m = 0 := by
           have h0 := malcevToExpAux_congr_lt c (t₁ := w) (t₂ := 0) (m := m) fun i hi ↦
-            hw i (by change i.1 < a.1; omega)
+            hw i (by change i.val < a.val; omega)
           rw [h0]
           have : ∀ k, malcevToExpAux c (0 : Fin d → ℝ) k = 0 := fun k ↦ by
             induction k with
@@ -735,8 +735,8 @@ private lemma malcevToExp_eq_bch_single_update {d : ℕ}
         have hz2 : malcevToExpAux c (Function.update w a 0) m = 0 := by
           have h0 := malcevToExpAux_congr_lt c (t₁ := Function.update w a 0) (t₂ := 0) (m := m)
             fun i hi ↦ by
-              rw [Function.update_of_ne (Fin.ne_of_lt (by change i.1 < a.1; omega))]
-              exact hw i (by change i.1 < a.1; omega)
+              rw [Function.update_of_ne (Fin.ne_of_lt (by change i.val < a.val; omega))]
+              exact hw i (by change i.val < a.val; omega)
           rw [h0]
           have : ∀ k, malcevToExpAux c (0 : Fin d → ℝ) k = 0 := fun k ↦ by
             induction k with
@@ -748,10 +748,10 @@ private lemma malcevToExp_eq_bch_single_update {d : ℕ}
               · exact ihk
           exact this m
         rw [hz1, hz2, bchCoord_zero_left hstrict hskew, bchCoord_zero_right hstrict]
-      · have hgt' : m > a.1 := by omega
+      · have hgt' : m > a.val := by omega
         have hne : (⟨m, hmlt⟩ : Fin d) ≠ a := fun h ↦ heq (congrArg Fin.val h)
         rw [ih (Nat.le_of_lt hmlt) hgt', Function.update_of_ne hne, hassoc]
-  exact haux d le_rfl a.2
+  exact haux d le_rfl a.isLt
 
 private lemma malcevMul_single_update {d : ℕ}
     {c : Fin d → Fin d → Fin d → ℝ}
@@ -874,10 +874,10 @@ theorem exists_int_of_projL_projR_int {s d : ℕ} {Q : ℝ} {deg : Fin d → ℕ
   have hcJ := hc.join h2
   have hmono : Monotone deg := hc.2.2.2.2.2.1
   have hstep : ∀ k : ℕ, ∀ w' : Fin (joinQuotDim deg + 1) → ℝ,
-      (∀ b : Fin (joinQuotDim deg + 1), b.1 < k → w' b = 0) →
+      (∀ b : Fin (joinQuotDim deg + 1), b.val < k → w' b = 0) →
       (∃ zL : Fin d → ℤ, projL deg h2 c w' = fun r ↦ (zL r : ℝ)) →
       (∃ zR : Fin d → ℤ, projR deg h2 c w' = fun r ↦ (zR r : ℝ)) →
-      ∀ a : Fin (joinQuotDim deg + 1), k ≤ a.1 → ∃ z : ℤ, w' a = (z : ℝ) := by
+      ∀ a : Fin (joinQuotDim deg + 1), k ≤ a.val → ∃ z : ℤ, w' a = (z : ℝ) := by
     intro k
     induction hrem : (joinQuotDim deg + 1) - k generalizing k with
     | zero =>
@@ -914,7 +914,7 @@ theorem exists_int_of_projL_projR_int {s d : ℕ} {Q : ℝ} {deg : Fin d → ℕ
             refine hu_next_zero _ ?_
             rw [← joinKey_joinEquiv_le_iff h2, Equiv.apply_symm_apply, hq]
             have hdi : deg i ≤ deg r := hmono hi
-            have hi' : i.1 ≤ r.1 := hi
+            have hi' : i.val ≤ r.val := hi
             simp only [joinKey]
             have hmul : deg i * (2 * d + 2) ≤ deg r * (2 * d + 2) := Nat.mul_le_mul_right _ hdi
             omega
@@ -932,11 +932,11 @@ theorem exists_int_of_projL_projR_int {s d : ℕ} {Q : ℝ} {deg : Fin d → ℕ
                 (truncFin r (projR deg h2 c w_next)) r = 0 := by
               rw [malcevMul_congr_le hc.strict (t₂ := 0) (u₂ := 0)
                 (fun i hi ↦ by
-                  by_cases hilt : i.1 < r.1
+                  by_cases hilt : i.val < r.val
                   · rw [truncFin_apply_of_lt hilt, Pi.single_eq_of_ne (Fin.ne_of_lt hilt)]; rfl
                   · rw [truncFin_apply_of_le (not_lt.mp hilt)]; rfl)
                 (fun i hi ↦ by
-                  by_cases hilt : i.1 < r.1
+                  by_cases hilt : i.val < r.val
                   · rw [truncFin_apply_of_lt hilt, hprojR_zero i hi]; rfl
                   · rw [truncFin_apply_of_le (not_lt.mp hilt)]; rfl),
                 malcevMul_zero_right hc.strict]
@@ -948,8 +948,8 @@ theorem exists_int_of_projL_projR_int {s d : ℕ} {Q : ℝ} {deg : Fin d → ℕ
           obtain ⟨zR, hzR⟩ := hR'
           obtain ⟨zR_inv, hzR_inv⟩ := hlat.exists_inv zR
           obtain ⟨zΔ, hzΔ⟩ := hlat.exists_mul zL zR_inv
-          refine ⟨zΔ r.1, ?_⟩
-          have hlin_eq : ∀ i : Fin d, i ≤ r.1 →
+          refine ⟨zΔ r.val, ?_⟩
+          have hlin_eq : ∀ i : Fin d, i ≤ r.val →
               linJoinL deg h2 (malcevToExp (cJoin deg h2 c) w_next) i =
                 linJoinR deg h2 (malcevToExp (cJoin deg h2 c) w_next) i := by
             intro i hi
@@ -960,16 +960,16 @@ theorem exists_int_of_projL_projR_int {s d : ℕ} {Q : ℝ} {deg : Fin d → ℕ
                   ((joinEquiv deg h2).symm (Sum.inr ⟨i, h2i⟩)) = 0 := by
                 refine hu_next_zero _ ?_
                 rw [← joinKey_joinEquiv_le_iff h2, Equiv.apply_symm_apply, hq]
-                have hdi : deg i ≤ deg r.1 := hmono hi
-                have hi' : i.1 ≤ r.1.1 := hi
-                have := r.2
+                have hdi : deg i ≤ deg r.val := hmono hi
+                have hi' : i.val ≤ r.val.val := hi
+                have := r.property
                 simp only [joinKey]
-                have hmul : (deg i - 1) * (2 * d + 2) ≤ (deg r.1 - 1) * (2 * d + 2) :=
+                have hmul : (deg i - 1) * (2 * d + 2) ≤ (deg r.val - 1) * (2 * d + 2) :=
                   Nat.mul_le_mul_right _ (by omega)
                 omega
               rw [h0, add_zero]
             · simp only [h2i, ↓reduceDIte, add_zero]
-          have hΔ_next_zero : ∀ i : Fin d, i ≤ r.1 →
+          have hΔ_next_zero : ∀ i : Fin d, i ≤ r.val →
               malcevMul c (projL deg h2 c w_next) (malcevInv c (projR deg h2 c w_next)) i = 0 := by
             intro i hi
             rw [malcevMul_def, malcevInv_def, projL, projR,
@@ -987,27 +987,27 @@ theorem exists_int_of_projL_projR_int {s d : ℕ} {Q : ℝ} {deg : Fin d → ℕ
               rfl
             rw [expToMalcev_congr_le c (x₂ := 0) hbch0, expToMalcev_zero hc.strict]
             rfl
-          have hΔ_eq : malcevMul c (projL deg h2 c w') (malcevInv c (projR deg h2 c w')) r.1 =
+          have hΔ_eq : malcevMul c (projL deg h2 c w') (malcevInv c (projR deg h2 c w')) r.val =
               w' a₀ := by
             have hL_dec : projL deg h2 c w' =
-                malcevMul c (Pi.single r.1 (w' a₀)) (projL deg h2 c w_next) := by
+                malcevMul c (Pi.single r.val (w' a₀)) (projL deg h2 c w_next) := by
               nth_rw 1 [hdecomp]
               rw [projL_malcevMul hc h2, projL_single hc h2, hq]; rfl
             have hR_dec : projR deg h2 c w' = projR deg h2 c w_next := by
               rw [hdecomp, projR_malcevMul hc h2, projR_single hc h2, hq,
                 malcevMul_zero_left hc.strict hc.skew]
             rw [hL_dec, hR_dec, hc.malcevMul_assoc_real, malcevMul_eq_add_rem hc.strict,
-              Pi.single_eq_same, hΔ_next_zero r.1 le_rfl, add_zero]
-            have hrem0 : malcevMul c (truncFin r.1 (Pi.single r.1 (w' a₀)))
-                (truncFin r.1 (malcevMul c (projL deg h2 c w_next)
-                  (malcevInv c (projR deg h2 c w_next)))) r.1 = 0 := by
+              Pi.single_eq_same, hΔ_next_zero r.val le_rfl, add_zero]
+            have hrem0 : malcevMul c (truncFin r.val (Pi.single r.val (w' a₀)))
+                (truncFin r.val (malcevMul c (projL deg h2 c w_next)
+                  (malcevInv c (projR deg h2 c w_next)))) r.val = 0 := by
               rw [malcevMul_congr_le hc.strict (t₂ := 0) (u₂ := 0)
                 (fun i hi ↦ by
-                  by_cases hilt : i.1 < r.1.1
+                  by_cases hilt : i.val < r.val.val
                   · rw [truncFin_apply_of_lt hilt, Pi.single_eq_of_ne (Fin.ne_of_lt hilt)]; rfl
                   · rw [truncFin_apply_of_le (not_lt.mp hilt)]; rfl)
                 (fun i hi ↦ by
-                  by_cases hilt : i.1 < r.1.1
+                  by_cases hilt : i.val < r.val.val
                   · rw [truncFin_apply_of_lt hilt, hΔ_next_zero i hi]; rfl
                   · rw [truncFin_apply_of_le (not_lt.mp hilt)]; rfl),
                 malcevMul_zero_right hc.strict]
@@ -1045,7 +1045,7 @@ theorem exists_int_of_projL_projR_int {s d : ℕ} {Q : ℝ} {deg : Fin d → ℕ
             hzR, hzRn]
         have hrec := ih (k + 1) (by omega) w_next
           (fun b hb ↦ hw_next_zero b (Nat.lt_succ_iff.mp hb)) hLn hRn a
-          (by have : a.1 ≠ k := fun h ↦ ha_eq (Fin.ext h); omega)
+          (by have : a.val ≠ k := fun h ↦ ha_eq (Fin.ext h); omega)
         simpa only [w_next, Function.update_of_ne ha_eq] using hrec
   intro a
   exact hstep 0 w (fun _ h ↦ absurd h (Nat.not_lt_zero _)) hL hR a (Nat.zero_le _)
@@ -1080,7 +1080,7 @@ noncomputable def joinLift {d : ℕ} (deg : Fin d → ℕ) (h2 : ∃ r : Fin d, 
   expToMalcev (cJoin deg h2 c) fun a ↦
     match joinEquiv deg h2 a with
     | Sum.inl r => malcevToExp c y r
-    | Sum.inr r => malcevToExp c x r.1 - malcevToExp c y r.1
+    | Sum.inr r => malcevToExp c x r.val - malcevToExp c y r.val
 
 theorem joinLift_def {d : ℕ} (deg : Fin d → ℕ) (h2 : ∃ r : Fin d, 2 ≤ deg r)
     (c : Fin d → Fin d → Fin d → ℝ) (x y : Fin d → ℝ) :
@@ -1088,7 +1088,7 @@ theorem joinLift_def {d : ℕ} (deg : Fin d → ℕ) (h2 : ∃ r : Fin d, 2 ≤ 
       expToMalcev (cJoin deg h2 c) fun a ↦
         match joinEquiv deg h2 a with
         | Sum.inl r => malcevToExp c y r
-        | Sum.inr r => malcevToExp c x r.1 - malcevToExp c y r.1 := rfl
+        | Sum.inr r => malcevToExp c x r.val - malcevToExp c y r.val := rfl
 
 theorem projR_joinLift {s d : ℕ} {Q : ℝ} {deg : Fin d → ℕ}
     {c : Fin d → Fin d → Fin d → ℝ} (hc : IsCoordMalcev s d Q deg c)
@@ -1098,7 +1098,7 @@ theorem projR_joinLift {s d : ℕ} {Q : ℝ} {deg : Fin d → ℕ}
   have hlin : linJoinR deg h2 (fun a ↦
       match joinEquiv deg h2 a with
       | Sum.inl r => malcevToExp c y r
-      | Sum.inr r => malcevToExp c x r.1 - malcevToExp c y r.1) = malcevToExp c y := by
+      | Sum.inr r => malcevToExp c x r.val - malcevToExp c y r.val) = malcevToExp c y := by
     funext r
     rw [linJoinR_apply]
     simp
@@ -1113,7 +1113,7 @@ theorem projL_joinLift {s d : ℕ} {Q : ℝ} {deg : Fin d → ℕ}
   have hlin : linJoinL deg h2 (fun a ↦
       match joinEquiv deg h2 a with
       | Sum.inl r => malcevToExp c y r
-      | Sum.inr r => malcevToExp c x r.1 - malcevToExp c y r.1) = malcevToExp c x := by
+      | Sum.inr r => malcevToExp c x r.val - malcevToExp c y r.val) = malcevToExp c x := by
     funext r
     rw [linJoinL_apply]
     by_cases hr : 2 ≤ deg r
@@ -1134,25 +1134,25 @@ theorem degProfile_joinQuot_lt {s d : ℕ} {Q : ℝ} {deg : Fin d → ℕ}
   let j₀ : Fin s := ⟨s - deg r_last, by omega⟩
   have hlast_eq := joinEquiv_last_eq hmono hlast h2
   refine ⟨j₀, fun j hj ↦ ?_, ?_⟩
-  · have hgt : deg r_last < s - j.1 := by
-      have : j.1 < s - deg r_last := hj
+  · have hgt : deg r_last < s - j.val := by
+      have : j.val < s - deg r_last := hj
       omega
-    have h0 : ∀ r : Fin d, deg r ≠ s - j.1 := fun r ↦ by
+    have h0 : ∀ r : Fin d, deg r ≠ s - j.val := fun r ↦ by
       have hle : deg r ≤ deg r_last := hmono (hlast r)
       omega
-    have h0' : ∀ a : Fin (joinQuotDim deg), degQuot (degJoin deg h2) a ≠ s - j.1 := fun a ↦ by
+    have h0' : ∀ a : Fin (joinQuotDim deg), degQuot (degJoin deg h2) a ≠ s - j.val := fun a ↦ by
       simp only [degQuot_apply, degJoin_apply]
       cases hq : joinEquiv deg h2 a.castSucc with
       | inl r => exact h0 r
       | inr r =>
-        have hle : deg r.1 ≤ deg r_last := hmono (hlast r.1)
+        have hle : deg r.val ≤ deg r_last := hmono (hlast r.val)
         simp only [joinRawDeg]; omega
     have hc1 : degProfile s (degQuot (degJoin deg h2)) j = 0 :=
       Finset.card_eq_zero.mpr (Finset.filter_eq_empty_iff.mpr fun a _ ↦ h0' a)
     have hc2 : degProfile s deg j = 0 :=
       Finset.card_eq_zero.mpr (Finset.filter_eq_empty_iff.mpr fun r _ ↦ h0 r)
     rw [hc1, hc2]
-  · have hval : s - j₀.1 = deg r_last := by dsimp only [j₀]; omega
+  · have hval : s - j₀.val = deg r_last := by dsimp only [j₀]; omega
     simp only [degProfile_apply, hval]
     let f : Fin (joinQuotDim deg) → Fin d := fun a ↦ joinRawOrig (joinEquiv deg h2 a.castSucc)
     have hmem_inl : ∀ a : Fin (joinQuotDim deg),
@@ -1163,8 +1163,8 @@ theorem degProfile_joinQuot_lt {s d : ℕ} {Q : ℝ} {deg : Fin d → ℕ}
       cases hq : joinEquiv deg h2 a.castSucc with
       | inl r => simp [f, hq]
       | inr r =>
-        have hle : deg r.1 ≤ deg r_last := hmono (hlast r.1)
-        have := r.2
+        have hle : deg r.val ≤ deg r_last := hmono (hlast r.val)
+        have := r.property
         simp only [joinRawDeg, hq] at ha
         omega
     have hsub :

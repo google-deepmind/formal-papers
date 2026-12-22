@@ -8,6 +8,7 @@ import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.Normed.Module.FiniteDimension
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
@@ -64,6 +65,12 @@ spaces:
   `ODE.not_exists_isClassKInf_lower_bound_nonCoerciveLyapunov`,
   `ODE.exists_non_coercive_lyapunov_not_isInputToStateStable_fin_two`: active and sharpness
   witnesses on `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Anik Kumar Paul, Karthik Shenoy, Arun D. Mahindrakar, *Stochastic Recursive Inclusions under
+  Biased Perturbations: An Input-to-State Stability Perspective*, arXiv:2601.11462 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

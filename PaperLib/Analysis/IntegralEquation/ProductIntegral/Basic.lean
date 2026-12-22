@@ -66,6 +66,10 @@ jump-separation witnesses.
   61 (1947), 147–192, DOI `10.1090/s0002-9947-1947-0018719-6`.
 - J. S. Mac Nerney, *Integral equations and semigroups*, Illinois J. Math. 7 (1963), no. 1,
   DOI `10.1215/ijm/1255637489`.
+* Robert L. Strawderman, Benjamin R. Baer, *On the Role of Volterra Integral Equations in
+  Self-Consistent, Product-Limit, Inverse Probability of Censoring Weighted, and
+  Redistribution-to-the-Right Estimators for the Survival Function*, arXiv:2301.09020 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1254,7 +1258,7 @@ theorem hasProductIntegral_sum_finset (S : Finset ℝ) (f : ℝ → ℝ) {a b : 
     ((Classical.choose_spec (hcell_assign x hx)).2 i ⟨h1, h2⟩).symm
   let g : Fin P.n → ℝ := fun i ↦
     1 + ∑ x ∈ S.filter (fun x ↦ P.pts i.castSucc < x ∧ x ≤ P.pts i.succ), f x
-  let J : Finset (Fin P.n) := S_ab.attach.image fun p ↦ idx p.1 p.2
+  let J : Finset (Fin P.n) := S_ab.attach.image fun p ↦ idx p.val p.property
   have hother : ∀ i ∈ Finset.univ, i ∉ J → g i = 1 := by
     intro i _ hiJ
     dsimp only [g]

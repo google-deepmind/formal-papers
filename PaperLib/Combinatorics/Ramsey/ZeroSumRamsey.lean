@@ -44,6 +44,11 @@ in `ZMod p`.
   `SimpleGraph.not_isZeroSumRamsey_top_fin_two_zmod_two`.
 - `ZMod.mem_finset_sum_iff`, `ZMod.cauchy_davenport_sum_finset`,
   `ZMod.forall_mem_sum_of_cauchy_davenport`, `ZMod.sum_eq_univ_of_cauchy_davenport`.
+
+## References
+
+* Andrey Shapiro, *A linear upper bound on zero-sum Ramsey numbers of $d$-degenerate graphs in
+  $\mathbb{Z}_p$*, arXiv:2604.10864 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -125,9 +130,10 @@ theorem sum_mapEdgeSet_sup_of_disjoint {V W Γ : Type*} [AddCommMonoid Γ]
     · rintro (a | a) (b | b) hab
       · congr 1; exact Set.inclusion_injective (edgeSet_mono le_sup_left) hab
       · have hd := disjoint_edgeSet.mpr hdisj
-        exact False.elim (Set.disjoint_left.mp hd a.2 (Subtype.ext_iff.mp hab ▸ b.2))
+        exact False.elim (Set.disjoint_left.mp hd a.property (Subtype.ext_iff.mp hab ▸ b.property))
       · have hd := disjoint_edgeSet.mpr hdisj
-        exact False.elim (Set.disjoint_left.mp hd b.2 (Subtype.ext_iff.mp hab.symm ▸ a.2))
+        exact False.elim (Set.disjoint_left.mp hd b.property
+            (Subtype.ext_iff.mp hab.symm ▸ a.property))
       · congr 1; exact Set.inclusion_injective (edgeSet_mono le_sup_right) hab
     · rintro ⟨e, he⟩
       rw [edgeSet_sup] at he
@@ -206,7 +212,7 @@ theorem Copy.isZeroSumEmbedding_of_labelGraph {V W Γ : Type*} [AddCommMonoid Γ
           G →g (⊤ : SimpleGraph W)) e)) =
         ∑ _ : G.edgeSet, a := by
     refine Finset.sum_congr rfl fun ⟨e, he⟩ _ ↦ ?_
-    induction e using Sym2.inductionOn with | hf x y =>
+    induction e using Sym2.inductionOn with | mk x y =>
     obtain ⟨H, hca⟩ := (TopEdgeLabeling.labelGraph_adj (φ x) (φ y)).mp (φ.toHom.map_adj he)
     have hget : c.get (φ x) (φ y) H =
         c (Hom.mapEdgeSet (⟨φ.toEmbedding,

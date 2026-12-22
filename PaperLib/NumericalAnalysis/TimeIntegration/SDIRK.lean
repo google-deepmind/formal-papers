@@ -33,9 +33,15 @@ $A$-stability, and non-$L$-stability verification for the 2-stage 3rd-order Nør
   `crouzeixSdirk4Tableau_isAlgebraicallyStable`, `crouzeixSdirk4Tableau_stabilityFunction`,
   `crouzeixSdirk4Tableau_isAStable`, `not_crouzeixSdirk4Tableau_isLStable`,
   `crouzeixSdirk4Tableau_norm_stageOut_sub_le_of_dissipative`.
+
+## References
+
+* César Herrera, John Driscoll, Sigal Gottlieb, Zachary J. Grant, Tej Sai Kakumanu, et al.,
+  *Performance Evaluation of Stabilized Corrections for Mixed Precision Runge--Kutta Methods*,
+  arXiv:2607.10967 (2026) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped Topology Matrix
 
@@ -47,7 +53,7 @@ variable {s : ℕ}
 
 /-- A Butcher tableau `T` is singly diagonally implicit (`IsSDIRK`) if `T` is diagonally implicit
 (`a_{ij} = 0` for `i < j`) and all diagonal entries `a_{ii}` are equal. -/
-def IsSDIRK (T : ButcherTableau s) : Prop :=
+@[expose] def IsSDIRK (T : ButcherTableau s) : Prop :=
   T.IsDiagonallyImplicit ∧ ∀ i j : Fin s, T.matrix i i = T.matrix j j
 
 /-- Definitional equality unfolding `IsSDIRK`. -/
@@ -74,7 +80,7 @@ theorem not_isSDIRK_of_diag_ne {T : ButcherTableau s} {i j : Fin s}
 with the four quartic rooted-tree conditions `∑_i b_i c_i^3 = 1 / 4`,
 `∑_{i,j} b_i c_i a_{ij} c_j = 1 / 8`, `∑_{i,j} b_i a_{ij} c_j^2 = 1 / 12`, and
 `∑_{i,j,k} b_i a_{ij} a_{jk} c_k = 1 / 24`. -/
-def IsOrderFour (T : ButcherTableau s) : Prop :=
+@[expose] def IsOrderFour (T : ButcherTableau s) : Prop :=
   T.IsOrderThree ∧
     (∑ i : Fin s, T.weights i * T.nodes i ^ 3 = 1 / 4) ∧
     (∑ i : Fin s, ∑ j : Fin s, T.weights i * T.nodes i * T.matrix i j * T.nodes j = 1 / 8) ∧
@@ -132,8 +138,8 @@ theorem dirk3Tableau_isSDIRK : dirk3Tableau.IsSDIRK :=
 trapezoidal tableau with diagonal entries `0` and `1 / 2`). -/
 theorem exists_isDiagonallyImplicit_not_isSDIRK :
     ∃ T : ButcherTableau 2, T.IsDiagonallyImplicit ∧ ¬ T.IsSDIRK := by
-  refine ⟨⟨Matrix.of fun i j ↦ match i.1, j.1 with | 1, 0 => 1 / 2 | 1, 1 => 1 / 2 | _, _ => 0,
-    fun _ ↦ 1 / 2, fun i ↦ match i.1 with | 0 => 0 | _ => 1⟩, ?_, ?_⟩
+  refine ⟨⟨Matrix.of fun i j ↦ match i.val, j.val with | 1, 0 => 1 / 2 | 1, 1 => 1 / 2 | _, _ => 0,
+    fun _ ↦ 1 / 2, fun i ↦ match i.val with | 0 => 0 | _ => 1⟩, ?_, ?_⟩
   · rw [ButcherTableau.isDiagonallyImplicit_iff]
     intro i j hij
     fin_cases i <;> fin_cases j <;> simp_all
@@ -188,7 +194,8 @@ section NorsettSDIRK3
 noncomputable def norsettSdirk3Gamma : ℝ := (Real.sqrt 3 + 3) / 6
 
 /-- Definitional unfolding of `norsettSdirk3Gamma`. -/
-lemma norsettSdirk3Gamma_def : norsettSdirk3Gamma = (Real.sqrt 3 + 3) / 6 := rfl
+lemma norsettSdirk3Gamma_def : norsettSdirk3Gamma = (Real.sqrt 3 + 3) / 6 := by
+  unfold norsettSdirk3Gamma; rfl
 
 /-- Defining quadratic identity `6 γ^2 - 6 γ + 1 = 0` satisfied by `norsettSdirk3Gamma`. -/
 theorem norsettSdirk3Gamma_sq :
@@ -215,42 +222,50 @@ theorem norsettSdirk3Gamma_ne_zero : norsettSdirk3Gamma ≠ 0 := norsettSdirk3Ga
 /-- The 2-stage, 3rd-order $A$-stable Nørsett (1974) SDIRK Butcher tableau with parameter
 `γ = (√3 + 3) / 6`: `A = [[γ, 0], [1 - 2γ, γ]]`, `b = [1 / 2, 1 / 2]`, `c = [γ, 1 - γ]`. -/
 noncomputable def norsettSdirk3Tableau : ButcherTableau 2 where
-  matrix := Matrix.of fun i j ↦ match i.1, j.1 with
+  matrix := Matrix.of fun i j ↦ match i.val, j.val with
     | 0, 0 => norsettSdirk3Gamma
     | 1, 0 => 1 - 2 * norsettSdirk3Gamma
     | 1, 1 => norsettSdirk3Gamma
     | _, _ => 0
   weights := fun _ ↦ 1 / 2
-  nodes := fun i ↦ match i.1 with | 0 => norsettSdirk3Gamma | _ => 1 - norsettSdirk3Gamma
+  nodes := fun i ↦ match i.val with | 0 => norsettSdirk3Gamma | _ => 1 - norsettSdirk3Gamma
 
 /-- Definitional unfolding of `norsettSdirk3Tableau`. -/
 lemma norsettSdirk3Tableau_def : norsettSdirk3Tableau =
-    ⟨Matrix.of fun i j ↦ match i.1, j.1 with
+    ⟨Matrix.of fun i j ↦ match i.val, j.val with
         | 0, 0 => norsettSdirk3Gamma | 1, 0 => 1 - 2 * norsettSdirk3Gamma
         | 1, 1 => norsettSdirk3Gamma | _, _ => 0,
       fun _ ↦ 1 / 2,
-      fun i ↦ match i.1 with | 0 => norsettSdirk3Gamma | _ => 1 - norsettSdirk3Gamma⟩ := rfl
+      fun i ↦ match i.val with | 0 => norsettSdirk3Gamma | _ => 1 - norsettSdirk3Gamma⟩ := by
+  unfold norsettSdirk3Tableau; rfl
 
 @[simp, grind =] lemma norsettSdirk3Tableau_matrix_zero_zero :
-    norsettSdirk3Tableau.matrix 0 0 = norsettSdirk3Gamma := rfl
+    norsettSdirk3Tableau.matrix 0 0 = norsettSdirk3Gamma := by
+  rw [norsettSdirk3Tableau_def]; rfl
 
 @[simp, grind =] lemma norsettSdirk3Tableau_matrix_zero_one :
-    norsettSdirk3Tableau.matrix 0 1 = 0 := rfl
+    norsettSdirk3Tableau.matrix 0 1 = 0 := by
+  rw [norsettSdirk3Tableau_def]; rfl
 
 @[simp, grind =] lemma norsettSdirk3Tableau_matrix_one_zero :
-    norsettSdirk3Tableau.matrix 1 0 = 1 - 2 * norsettSdirk3Gamma := rfl
+    norsettSdirk3Tableau.matrix 1 0 = 1 - 2 * norsettSdirk3Gamma := by
+  rw [norsettSdirk3Tableau_def]; rfl
 
 @[simp, grind =] lemma norsettSdirk3Tableau_matrix_one_one :
-    norsettSdirk3Tableau.matrix 1 1 = norsettSdirk3Gamma := rfl
+    norsettSdirk3Tableau.matrix 1 1 = norsettSdirk3Gamma := by
+  rw [norsettSdirk3Tableau_def]; rfl
 
 @[simp, grind =] lemma norsettSdirk3Tableau_weights_apply (i : Fin 2) :
-    norsettSdirk3Tableau.weights i = 1 / 2 := rfl
+    norsettSdirk3Tableau.weights i = 1 / 2 := by
+  rw [norsettSdirk3Tableau_def]
 
 @[simp, grind =] lemma norsettSdirk3Tableau_nodes_zero :
-    norsettSdirk3Tableau.nodes 0 = norsettSdirk3Gamma := rfl
+    norsettSdirk3Tableau.nodes 0 = norsettSdirk3Gamma := by
+  rw [norsettSdirk3Tableau_def]; rfl
 
 @[simp, grind =] lemma norsettSdirk3Tableau_nodes_one :
-    norsettSdirk3Tableau.nodes 1 = 1 - norsettSdirk3Gamma := rfl
+    norsettSdirk3Tableau.nodes 1 = 1 - norsettSdirk3Gamma := by
+  rw [norsettSdirk3Tableau_def]; rfl
 
 /-- `norsettSdirk3Tableau` is node-consistent. -/
 theorem norsettSdirk3Tableau_isNodeConsistent : norsettSdirk3Tableau.IsNodeConsistent := by
@@ -438,7 +453,8 @@ noncomputable def crouzeixSdirk4Alpha : ℝ := 2 / Real.sqrt 3 * Real.cos (Real.
 
 /-- Definitional unfolding of `crouzeixSdirk4Alpha`. -/
 lemma crouzeixSdirk4Alpha_def :
-    crouzeixSdirk4Alpha = 2 / Real.sqrt 3 * Real.cos (Real.pi / 18) := rfl
+    crouzeixSdirk4Alpha = 2 / Real.sqrt 3 * Real.cos (Real.pi / 18) := by
+  unfold crouzeixSdirk4Alpha; rfl
 
 /-- Defining cubic polynomial identity `3 α³ - 3 α - 1 = 0` satisfied by `crouzeixSdirk4Alpha`. -/
 theorem crouzeixSdirk4Alpha_poly :
@@ -505,7 +521,8 @@ theorem crouzeixSdirk4Alpha_ne_zero : crouzeixSdirk4Alpha ≠ 0 := crouzeixSdirk
 noncomputable def crouzeixSdirk4Diag : ℝ := (1 + crouzeixSdirk4Alpha) / 2
 
 /-- Definitional unfolding of `crouzeixSdirk4Diag`. -/
-lemma crouzeixSdirk4Diag_def : crouzeixSdirk4Diag = (1 + crouzeixSdirk4Alpha) / 2 := rfl
+lemma crouzeixSdirk4Diag_def : crouzeixSdirk4Diag = (1 + crouzeixSdirk4Alpha) / 2 := by
+  unfold crouzeixSdirk4Diag; rfl
 
 /-- Strict lower bound `1 < crouzeixSdirk4Diag`. -/
 theorem one_lt_crouzeixSdirk4Diag : 1 < crouzeixSdirk4Diag := by
@@ -520,72 +537,88 @@ theorem crouzeixSdirk4Diag_ne_zero : crouzeixSdirk4Diag ≠ 0 := crouzeixSdirk4D
 /-- The 3-stage, 4th-order $A$-stable and algebraically stable Crouzeix (1979) SDIRK Butcher
 tableau with `α = (2 / √3) cos(π / 18)` and diagonal `(1 + α) / 2`. -/
 noncomputable def crouzeixSdirk4Tableau : ButcherTableau 3 where
-  matrix := Matrix.of fun i j ↦ match i.1, j.1 with
+  matrix := Matrix.of fun i j ↦ match i.val, j.val with
     | 0, 0 => crouzeixSdirk4Diag | 1, 0 => -crouzeixSdirk4Alpha / 2
     | 1, 1 => crouzeixSdirk4Diag | 2, 0 => 1 + crouzeixSdirk4Alpha
     | 2, 1 => -(1 + 2 * crouzeixSdirk4Alpha) | 2, 2 => crouzeixSdirk4Diag | _, _ => 0
-  weights := fun i ↦ match i.1 with
+  weights := fun i ↦ match i.val with
     | 0 => 1 / (6 * crouzeixSdirk4Alpha ^ 2) | 1 => 1 - 1 / (3 * crouzeixSdirk4Alpha ^ 2)
     | _ => 1 / (6 * crouzeixSdirk4Alpha ^ 2)
-  nodes := fun i ↦ match i.1 with
+  nodes := fun i ↦ match i.val with
     | 0 => crouzeixSdirk4Diag | 1 => 1 / 2 | _ => (1 - crouzeixSdirk4Alpha) / 2
 
 /-- Definitional unfolding of `crouzeixSdirk4Tableau`. -/
 lemma crouzeixSdirk4Tableau_def : crouzeixSdirk4Tableau =
-    ⟨Matrix.of fun i j ↦ match i.1, j.1 with
+    ⟨Matrix.of fun i j ↦ match i.val, j.val with
         | 0, 0 => crouzeixSdirk4Diag | 1, 0 => -crouzeixSdirk4Alpha / 2
         | 1, 1 => crouzeixSdirk4Diag | 2, 0 => 1 + crouzeixSdirk4Alpha
         | 2, 1 => -(1 + 2 * crouzeixSdirk4Alpha) | 2, 2 => crouzeixSdirk4Diag | _, _ => 0,
-      fun i ↦ match i.1 with
+      fun i ↦ match i.val with
         | 0 => 1 / (6 * crouzeixSdirk4Alpha ^ 2) | 1 => 1 - 1 / (3 * crouzeixSdirk4Alpha ^ 2)
         | _ => 1 / (6 * crouzeixSdirk4Alpha ^ 2),
-      fun i ↦ match i.1 with
-        | 0 => crouzeixSdirk4Diag | 1 => 1 / 2 | _ => (1 - crouzeixSdirk4Alpha) / 2⟩ := rfl
+      fun i ↦ match i.val with
+        | 0 => crouzeixSdirk4Diag | 1 => 1 / 2 | _ => (1 - crouzeixSdirk4Alpha) / 2⟩ := by
+  unfold crouzeixSdirk4Tableau; rfl
 
 @[simp, grind =] lemma crouzeixSdirk4Tableau_matrix_zero_zero :
-    crouzeixSdirk4Tableau.matrix 0 0 = crouzeixSdirk4Diag := rfl
+    crouzeixSdirk4Tableau.matrix 0 0 = crouzeixSdirk4Diag := by
+  rw [crouzeixSdirk4Tableau_def]; rfl
 
 @[simp, grind =] lemma crouzeixSdirk4Tableau_matrix_zero_one :
-    crouzeixSdirk4Tableau.matrix 0 1 = 0 := rfl
+    crouzeixSdirk4Tableau.matrix 0 1 = 0 := by
+  rw [crouzeixSdirk4Tableau_def]; rfl
 
 @[simp, grind =] lemma crouzeixSdirk4Tableau_matrix_zero_two :
-    crouzeixSdirk4Tableau.matrix 0 2 = 0 := rfl
+    crouzeixSdirk4Tableau.matrix 0 2 = 0 := by
+  rw [crouzeixSdirk4Tableau_def]; rfl
 
 @[simp, grind =] lemma crouzeixSdirk4Tableau_matrix_one_zero :
-    crouzeixSdirk4Tableau.matrix 1 0 = -crouzeixSdirk4Alpha / 2 := rfl
+    crouzeixSdirk4Tableau.matrix 1 0 = -crouzeixSdirk4Alpha / 2 := by
+  rw [crouzeixSdirk4Tableau_def]; rfl
 
 @[simp, grind =] lemma crouzeixSdirk4Tableau_matrix_one_one :
-    crouzeixSdirk4Tableau.matrix 1 1 = crouzeixSdirk4Diag := rfl
+    crouzeixSdirk4Tableau.matrix 1 1 = crouzeixSdirk4Diag := by
+  rw [crouzeixSdirk4Tableau_def]; rfl
 
 @[simp, grind =] lemma crouzeixSdirk4Tableau_matrix_one_two :
-    crouzeixSdirk4Tableau.matrix 1 2 = 0 := rfl
+    crouzeixSdirk4Tableau.matrix 1 2 = 0 := by
+  rw [crouzeixSdirk4Tableau_def]; rfl
 
 @[simp, grind =] lemma crouzeixSdirk4Tableau_matrix_two_zero :
-    crouzeixSdirk4Tableau.matrix 2 0 = 1 + crouzeixSdirk4Alpha := rfl
+    crouzeixSdirk4Tableau.matrix 2 0 = 1 + crouzeixSdirk4Alpha := by
+  rw [crouzeixSdirk4Tableau_def]; rfl
 
 @[simp, grind =] lemma crouzeixSdirk4Tableau_matrix_two_one :
-    crouzeixSdirk4Tableau.matrix 2 1 = -(1 + 2 * crouzeixSdirk4Alpha) := rfl
+    crouzeixSdirk4Tableau.matrix 2 1 = -(1 + 2 * crouzeixSdirk4Alpha) := by
+  rw [crouzeixSdirk4Tableau_def]; rfl
 
 @[simp, grind =] lemma crouzeixSdirk4Tableau_matrix_two_two :
-    crouzeixSdirk4Tableau.matrix 2 2 = crouzeixSdirk4Diag := rfl
+    crouzeixSdirk4Tableau.matrix 2 2 = crouzeixSdirk4Diag := by
+  rw [crouzeixSdirk4Tableau_def]; rfl
 
 @[simp, grind =] lemma crouzeixSdirk4Tableau_weights_zero :
-    crouzeixSdirk4Tableau.weights 0 = 1 / (6 * crouzeixSdirk4Alpha ^ 2) := rfl
+    crouzeixSdirk4Tableau.weights 0 = 1 / (6 * crouzeixSdirk4Alpha ^ 2) := by
+  rw [crouzeixSdirk4Tableau_def]; rfl
 
 @[simp, grind =] lemma crouzeixSdirk4Tableau_weights_one :
-    crouzeixSdirk4Tableau.weights 1 = 1 - 1 / (3 * crouzeixSdirk4Alpha ^ 2) := rfl
+    crouzeixSdirk4Tableau.weights 1 = 1 - 1 / (3 * crouzeixSdirk4Alpha ^ 2) := by
+  rw [crouzeixSdirk4Tableau_def]; rfl
 
 @[simp, grind =] lemma crouzeixSdirk4Tableau_weights_two :
-    crouzeixSdirk4Tableau.weights 2 = 1 / (6 * crouzeixSdirk4Alpha ^ 2) := rfl
+    crouzeixSdirk4Tableau.weights 2 = 1 / (6 * crouzeixSdirk4Alpha ^ 2) := by
+  rw [crouzeixSdirk4Tableau_def]; rfl
 
 @[simp, grind =] lemma crouzeixSdirk4Tableau_nodes_zero :
-    crouzeixSdirk4Tableau.nodes 0 = crouzeixSdirk4Diag := rfl
+    crouzeixSdirk4Tableau.nodes 0 = crouzeixSdirk4Diag := by
+  rw [crouzeixSdirk4Tableau_def]; rfl
 
 @[simp, grind =] lemma crouzeixSdirk4Tableau_nodes_one :
-    crouzeixSdirk4Tableau.nodes 1 = 1 / 2 := rfl
+    crouzeixSdirk4Tableau.nodes 1 = 1 / 2 := by
+  rw [crouzeixSdirk4Tableau_def]; rfl
 
 @[simp, grind =] lemma crouzeixSdirk4Tableau_nodes_two :
-    crouzeixSdirk4Tableau.nodes 2 = (1 - crouzeixSdirk4Alpha) / 2 := rfl
+    crouzeixSdirk4Tableau.nodes 2 = (1 - crouzeixSdirk4Alpha) / 2 := by
+  rw [crouzeixSdirk4Tableau_def]; rfl
 
 /-- `crouzeixSdirk4Tableau` is node-consistent. -/
 theorem crouzeixSdirk4Tableau_isNodeConsistent : crouzeixSdirk4Tableau.IsNodeConsistent := by
@@ -790,7 +823,7 @@ theorem crouzeixSdirk4Tableau_stabilityFunction {z : ℂ}
   have hd : d ≠ 0 := hz
   let n1 : ℂ := 1 - (1 + 2 * α) / 2 * z
   let n2 : ℂ := d ^ 2 + (1 + α) * z * d - (1 + 2 * α) * z * n1
-  let u : Fin 3 → ℂ := fun i ↦ match i.1 with | 0 => 1 / d | 1 => n1 / d ^ 2 | _ => n2 / d ^ 3
+  let u : Fin 3 → ℂ := fun i ↦ match i.val with | 0 => 1 / d | 1 => n1 / d ^ 2 | _ => n2 / d ^ 3
   have hPu : crouzeixSdirk4Tableau.stabilityPencil z *ᵥ u = 1 := by
     ext i
     fin_cases i <;>

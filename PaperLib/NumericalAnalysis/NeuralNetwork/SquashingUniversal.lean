@@ -33,6 +33,11 @@ with an arbitrary (possibly discontinuous) monotone squashing activation functio
   `NeuralNetwork.exists_singleHiddenLayerMulti_squashing_sum_kyFanEDist_lt`.
 - **Sharpness witness**:
   `NeuralNetwork.not_exists_const_squashing_approx_compact`.
+
+## References
+
+* Avneet Kaur, Kirsten Morris, *State estimator design using Jordan based long short-term memory
+  networks*, arXiv:2502.04518 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -88,10 +93,9 @@ theorem IsSquashingOn.not_isPolynomialFun {a b : ℝ} {σ : ℝ → ℝ} (hσ : 
   rintro ⟨p, hp⟩
   have hten : Tendsto (fun x : ℝ ↦ p.eval x) atTop (𝓝 b) :=
     hσ.2.2.2.congr fun x ↦ (hp x).symm
-  have hdeg : p.degree ≤ 0 := (Polynomial.tendsto_nhds_iff.mp hten).2
-  have hle_zero : p.natDegree = 0 := Polynomial.natDegree_eq_zero_iff_degree_le_zero.mpr hdeg
+  have hpC : p = Polynomial.C b := Polynomial.tendsto_atTop_nhds_iff.mp hten
   have hconst : ∀ x y : ℝ, σ x = σ y := fun x y ↦ by
-    rw [← hp x, ← hp y, Polynomial.eq_C_of_natDegree_eq_zero hle_zero]
+    rw [← hp x, ← hp y, hpC]
     simp
   have ha : σ 0 = a := tendsto_nhds_unique
     ((tendsto_const_nhds (x := σ 0)).congr fun x ↦ hconst 0 x) hσ.2.2.1

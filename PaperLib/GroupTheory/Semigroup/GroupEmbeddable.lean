@@ -68,6 +68,8 @@ group `Semigroup.EnvelopingGroup`. All results are proved under standard Lean ax
   **113** (1937), `doi:10.1007/bf01571659`.
 - S. I. Adjan, *Defining relations and algorithmic problems for groups and semigroups*, American
   Mathematical Society, Providence, RI (1967).
+* Thomas D. H. Coleman, Isaac K. Dilley, *Every group-embeddable monoid arises as the bimorphism
+  monoid of some graph*, arXiv:2401.02775 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -614,7 +616,7 @@ private lemma injective_pow_of_closure_singleton {M : Type u} [Monoid M] [Infini
     have hd_pos : 0 < d := by omega
     have hid : i + d = j := by omega
     have hperiod : g ^ (i + d) = g ^ i := by rw [hid, hij_eq]
-    have h_bdd : ∀ n : ℕ, ∃ k : Fin j, g ^ k.1 = g ^ n := by
+    have h_bdd : ∀ n : ℕ, ∃ k : Fin j, g ^ k.val = g ^ n := by
       intro n
       by_cases hni : n < i
       · exact ⟨⟨n, Nat.lt_trans hni hij⟩, rfl⟩
@@ -627,7 +629,7 @@ private lemma injective_pow_of_closure_singleton {M : Type u} [Monoid M] [Infini
         refine ⟨⟨i + r, by omega⟩, ?_⟩
         change g ^ (i + r) = g ^ n
         rw [hn_eq, pow_add_mul_eq_of_pow_add_eq hperiod r q]
-    have hsurj_fin : Function.Surjective (fun k : Fin j ↦ g ^ k.1) := by
+    have hsurj_fin : Function.Surjective (fun k : Fin j ↦ g ^ k.val) := by
       intro x
       obtain ⟨a, rfl⟩ := hsurj x
       exact h_bdd a.toAdd

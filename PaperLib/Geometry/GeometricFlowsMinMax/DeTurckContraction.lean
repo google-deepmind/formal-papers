@@ -36,7 +36,7 @@ variable {g₀ : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I
 
 omit [FiniteDimensional ℝ E] in
 private theorem norm_tensorX_val {T : ℝ} {hT : 0 < T} (w : A.TensorX hT) :
-    ‖w.1‖ = ‖w‖ := by
+    ‖w.val‖ = ‖w‖ := by
   rw [← dist_zero_right, ← dist_zero_right, Subtype.dist_eq]
   rfl
 
@@ -44,11 +44,11 @@ omit [FiniteDimensional ℝ E] in
 private theorem norm_tensorX_nonneg {T : ℝ} {hT : 0 < T} (w : A.TensorX hT) :
     0 ≤ ‖w‖ := by
   rw [← A.norm_tensorX_val w]
-  exact norm_nonneg w.1
+  exact norm_nonneg w.val
 
 omit [FiniteDimensional ℝ E] in
 private theorem norm_tensorY_val {T : ℝ} {hT : 0 < T} (y : A.TensorY hT) :
-    ‖y.1‖ = ‖y‖ := by
+    ‖y.val‖ = ‖y‖ := by
   rw [← dist_zero_right, ← dist_zero_right, Subtype.dist_eq]
   rfl
 
@@ -202,43 +202,43 @@ private theorem exists_Gext_uniform_bounds :
     have h1 : ‖A.ψHolder r‖ ≤ S9 :=
       Finset.single_le_sum (fun r' _ ↦ norm_nonneg (A.ψHolder r')) (Finset.mem_univ r)
     dsimp only [M0]; linarith
-  have hw_comp (s : Fin A.N) (a c : Fin A.n) : ‖w.1 s a c‖ ≤ 1 := by
-    have h1 : ‖w.1 s a c‖ ≤ ‖w.1‖ :=
-      ((norm_le_pi_norm (w.1 s a) c).trans (norm_le_pi_norm (w.1 s) a)).trans
-        (norm_le_pi_norm w.1 s)
+  have hw_comp (s : Fin A.N) (a c : Fin A.n) : ‖w.val s a c‖ ≤ 1 := by
+    have h1 : ‖w.val s a c‖ ≤ ‖w.val‖ :=
+      ((norm_le_pi_norm (w.val s a) c).trans (norm_le_pi_norm (w.val s) a)).trans
+        (norm_le_pi_norm w.val s)
     rw [A.norm_tensorX_val w] at h1
     exact h1.trans hw
   have hval_rec (a c : Fin A.n) :
-      ‖ParabolicC2HolderSpace.valueHolderL dtAlpha_le_one (A.recX hT w.1 r a c)‖ ≤
+      ‖ParabolicC2HolderSpace.valueHolderL dtAlpha_le_one (A.recX hT w.val r a c)‖ ≤
         24 * Cval * Nidx := by
-    have h1 := hCval hT w.1 r a c
+    have h1 := hCval hT w.val r a c
     have hsum : ∑ s : Fin A.N, ∑ a' : Fin A.n, ∑ c' : Fin A.n,
-          ‖ParabolicC2HolderSpace.valueHolderL dtAlpha_le_one (w.1 s a' c')‖ ≤ 24 * Nidx := by
+          ‖ParabolicC2HolderSpace.valueHolderL dtAlpha_le_one (w.val s a' c')‖ ≤ 24 * Nidx := by
       calc _ ≤ ∑ _s : Fin A.N, ∑ _a' : Fin A.n, ∑ _c' : Fin A.n, (24 : ℝ) :=
             Finset.sum_le_sum fun s _ ↦ Finset.sum_le_sum fun a' _ ↦
               Finset.sum_le_sum fun c' _ ↦ by
                 have h24 :=
                   ParabolicC2HolderSpace.norm_valueHolderL_add_norm_spatialFDerivHolderL_le_mul
-                    dtAlpha_le_one (w.1 s a' c')
+                    dtAlpha_le_one (w.val s a' c')
                 have hnn : 0 ≤ ‖ParabolicC2HolderSpace.spatialFDerivHolderL dtAlpha_le_one
-                    (w.1 s a' c')‖ := norm_nonneg _
+                    (w.val s a' c')‖ := norm_nonneg _
                 have hwc := hw_comp s a' c'
                 linarith
         _ = 24 * Nidx := by simp [Nidx, Finset.sum_const, nsmul_eq_mul]; ring
     exact h1.trans ((mul_le_mul_of_nonneg_left hsum hCval0).trans_eq (by ring))
   have hpd1_rec (m a c : Fin A.n) :
-      ‖pd1L hT m (A.recX hT w.1 r a c)‖ ≤ 24 * Cpd1 * Nidx := by
-    have h1 := hCpd1 hT w.1 r m a c
+      ‖pd1L hT m (A.recX hT w.val r a c)‖ ≤ 24 * Cpd1 * Nidx := by
+    have h1 := hCpd1 hT w.val r m a c
     have hsum : ∑ s : Fin A.N, ∑ a' : Fin A.n, ∑ c' : Fin A.n,
-          (‖ParabolicC2HolderSpace.valueHolderL dtAlpha_le_one (w.1 s a' c')‖ +
-            ‖ParabolicC2HolderSpace.spatialFDerivHolderL dtAlpha_le_one (w.1 s a' c')‖) ≤
+          (‖ParabolicC2HolderSpace.valueHolderL dtAlpha_le_one (w.val s a' c')‖ +
+            ‖ParabolicC2HolderSpace.spatialFDerivHolderL dtAlpha_le_one (w.val s a' c')‖) ≤
         24 * Nidx := by
       calc _ ≤ ∑ _s : Fin A.N, ∑ _a' : Fin A.n, ∑ _c' : Fin A.n, (24 : ℝ) :=
             Finset.sum_le_sum fun s _ ↦ Finset.sum_le_sum fun a' _ ↦
               Finset.sum_le_sum fun c' _ ↦ by
                 have h24 :=
                   ParabolicC2HolderSpace.norm_valueHolderL_add_norm_spatialFDerivHolderL_le_mul
-                    dtAlpha_le_one (w.1 s a' c')
+                    dtAlpha_le_one (w.val s a' c')
                 have hwc := hw_comp s a' c'
                 linarith
         _ = 24 * Nidx := by simp [Nidx, Finset.sum_const, nsmul_eq_mul]; ring
@@ -368,7 +368,7 @@ private theorem norm_Nop_zero_le {T : ℝ} (hT : 0 < T) (hTd : T ≤ A.tDet)
     Klow * (2 * B + Kinv * 2 * B)) + 1
   let lt := ParabolicC2HolderSpace.linearTime (E := EuclideanSpace ℝ (Fin A.n)) (α := dtAlpha) hT
   have h0w : (‖(0 : A.TensorX hT)‖ : ℝ) ≤ 1 := by simp
-  have hNop0 : (A.Nop hT hTd 0 h0w).1 =
+  have hNop0 : (A.Nop hT hTd 0 h0w).val =
       A.glueYRaw hT (fun r j k ↦ A.ψSlab hT r * (A.Nraw hT hTd 0 h0w r j k -
         A.N0AtZero hT r j k)) := by
     rw [A.Nop_val, ← A.glueYRaw_mul_ψSlab hT (A.Nraw hT hTd 0 h0w)]
@@ -380,7 +380,7 @@ private theorem norm_Nop_zero_le {T : ℝ} (hT : 0 < T) (hTd : T ≤ A.tDet)
   have hcomp0 (r : Fin A.N) (j k : Fin A.n) :
       ‖A.ψSlab hT r * (A.Nraw hT hTd 0 h0w r j k - A.N0AtZero hT r j k)‖ ≤ M0 * η := by
     have hBr := hB r
-    have hrec0 : ∀ a c, A.recX hT (0 : A.TensorX hT).1 r a c = 0 := fun a c ↦ by
+    have hrec0 : ∀ a c, A.recX hT (0 : A.TensorX hT).val r a c = 0 := fun a c ↦ by
       change A.recX hT 0 r a c = 0; simp
     have hG0diff (a c : Fin A.n) :
         ‖A.GextMat hT 0 r a c - A.G0CutMat hT r a c‖ ≤ 2 * B * η := by
@@ -538,9 +538,9 @@ private theorem norm_Nop_sub_le {T : ℝ} (hT : 0 < T) (hTd : T ≤ A.tDet)
       (ParabolicC2HolderSpace.linearTime (E := EuclideanSpace ℝ (Fin A.n)) (α := dtAlpha) hT)‖ ≤
       2 * η)
     (hrec_lo : ∀ (u : A.TensorX hT) (r : Fin A.N) (m a c : Fin A.n),
-      ‖ParabolicC2HolderSpace.valueHolderL dtAlpha_le_one (A.recX hT u.1 r a c)‖ ≤
+      ‖ParabolicC2HolderSpace.valueHolderL dtAlpha_le_one (A.recX hT u.val r a c)‖ ≤
           Kdiff * η * ‖u‖ ∧
-        ‖pd1L hT m (A.recX hT u.1 r a c)‖ ≤ Kdiff * η * ‖u‖)
+        ‖pd1L hT m (A.recX hT u.val r a c)‖ ≤ Kdiff * η * ‖u‖)
     (hKlip_le : ((Cglue + 1) * B * ((A.n : ℝ) ^ 2 *
         (((A.n : ℝ) ^ 2 * B ^ 2) * (2 * B + Kdiff) * Cpd2 +
           ((A.n : ℝ) ^ 2 * B ^ 2) * Kdiff * Cpd2 +
@@ -556,7 +556,7 @@ private theorem norm_Nop_sub_le {T : ℝ} (hT : 0 < T) (hTd : T ≤ A.tDet)
     ((A.n : ℝ) ^ 2 * (Kinv * (2 * B + Kdiff) * Cpd2 + Kinv * Kdiff * Cpd2 +
       Kinv * Kdiff * B) + Klow * (Kdiff + Kinv * Kdiff)) + 1
   let lt := ParabolicC2HolderSpace.linearTime (E := EuclideanSpace ℝ (Fin A.n)) (α := dtAlpha) hT
-  have hNop_diff : (A.Nop hT hTd w₁ hw₁ - A.Nop hT hTd w₂ hw₂).1 =
+  have hNop_diff : (A.Nop hT hTd w₁ hw₁ - A.Nop hT hTd w₂ hw₂).val =
       A.glueYRaw hT (fun r j k ↦ A.ψSlab hT r *
         (A.Nraw hT hTd w₁ hw₁ r j k - A.Nraw hT hTd w₂ hw₂ r j k)) := by
     rw [Submodule.coe_sub, A.Nop_val, A.Nop_val, ← map_sub, ← A.glueYRaw_mul_ψSlab hT]
@@ -574,11 +574,11 @@ private theorem norm_Nop_sub_le {T : ℝ} (hT : 0 < T) (hTd : T ≤ A.tDet)
         ‖A.GextMat hT w₁ r a c - A.GextMat hT w₂ r a c‖ ≤ Kdiff * η * ‖w₁ - w₂‖ := by
       have heq : A.GextMat hT w₁ r a c - A.GextMat hT w₂ r a c =
           ParabolicC2HolderSpace.valueHolderL dtAlpha_le_one
-            (A.recX hT (w₁ - w₂).1 r a c) := by
+            (A.recX hT (w₁ - w₂).val r a c) := by
         rw [A.GextMat_entry, A.GextMat_entry, A.Gext_def, A.Gext_def, map_add, map_add,
           add_sub_add_left_eq_sub, ← map_sub]
         congr 1
-        change A.recX hT w₁.1 r a c - A.recX hT w₂.1 r a c = A.recX hT (w₁.1 - w₂.1) r a c
+        change A.recX hT w₁.val r a c - A.recX hT w₂.val r a c = A.recX hT (w₁.val - w₂.val) r a c
         rw [map_sub]; rfl
       rw [heq]
       exact (hrec_lo (w₁ - w₂) r a a c).1
@@ -586,10 +586,10 @@ private theorem norm_Nop_sub_le {T : ℝ} (hT : 0 < T) (hTd : T ≤ A.tDet)
         ‖pd1L hT m (A.Gext hT w₁ r a c) - pd1L hT m (A.Gext hT w₂ r a c)‖ ≤
           Kdiff * η * ‖w₁ - w₂‖ := by
       have heq : pd1L hT m (A.Gext hT w₁ r a c) - pd1L hT m (A.Gext hT w₂ r a c) =
-          pd1L hT m (A.recX hT (w₁ - w₂).1 r a c) := by
+          pd1L hT m (A.recX hT (w₁ - w₂).val r a c) := by
         rw [A.Gext_def, A.Gext_def, map_add, map_add, add_sub_add_left_eq_sub, ← map_sub]
         congr 1
-        change A.recX hT w₁.1 r a c - A.recX hT w₂.1 r a c = A.recX hT (w₁.1 - w₂.1) r a c
+        change A.recX hT w₁.val r a c - A.recX hT w₂.val r a c = A.recX hT (w₁.val - w₂.val) r a c
         rw [map_sub]; rfl
       rw [heq]
       exact (hrec_lo (w₁ - w₂) r m a c).2
@@ -609,7 +609,7 @@ private theorem norm_Nop_sub_le {T : ℝ} (hT : 0 < T) (hTd : T ≤ A.tDet)
       have heq : A.GextMat hT w₁ r a c - A.G0CutMat hT r a c =
           ParabolicC2HolderSpace.valueHolderL dtAlpha_le_one lt *
             HolderSpace.compSlabSpaceL (A.H1CutHolder r a c) +
-          ParabolicC2HolderSpace.valueHolderL dtAlpha_le_one (A.recX hT w₁.1 r a c) := by
+          ParabolicC2HolderSpace.valueHolderL dtAlpha_le_one (A.recX hT w₁.val r a c) := by
         rw [A.GextMat_entry, A.G0CutMat_entry, A.Gext_def, A.Gbase_def, map_add, map_add,
           A.valueHolderL_linH1C2]
         abel
@@ -620,7 +620,7 @@ private theorem norm_Nop_sub_le {T : ℝ} (hT : 0 < T) (hTd : T ≤ A.tDet)
           ((HolderSpace.norm_compSlabSpaceL_apply_le_stationary _).trans
             (hB1r.2.2.2.2.2.2.2.2.2.1 a c))
           (norm_nonneg _) (by positivity)).trans_eq (by ring))
-      have h2 : ‖ParabolicC2HolderSpace.valueHolderL dtAlpha_le_one (A.recX hT w₁.1 r a c)‖ ≤
+      have h2 : ‖ParabolicC2HolderSpace.valueHolderL dtAlpha_le_one (A.recX hT w₁.val r a c)‖ ≤
           Kdiff * η :=
         (hrec_lo w₁ r a a c).1.trans
           ((mul_le_mul_of_nonneg_left hw₁ (by positivity)).trans_eq (mul_one _))
@@ -636,40 +636,40 @@ private theorem norm_Nop_sub_le {T : ℝ} (hT : 0 < T) (hTd : T ≤ A.tDet)
       simp only [Fintype.card_fin] at h
       exact h.trans_eq (by simp only [Kinv]; ring)
     have hpd2_diff (p q : Fin A.n) :
-        ‖pd2L hT p q (A.recX hT w₁.1 r j k) - pd2L hT p q (A.recX hT w₂.1 r j k)‖ ≤
+        ‖pd2L hT p q (A.recX hT w₁.val r j k) - pd2L hT p q (A.recX hT w₂.val r j k)‖ ≤
           Cpd2 * ‖w₁ - w₂‖ := by
-      have heq : pd2L hT p q (A.recX hT w₁.1 r j k) - pd2L hT p q (A.recX hT w₂.1 r j k) =
-          pd2L hT p q (A.recX hT (w₁ - w₂).1 r j k) := by
+      have heq : pd2L hT p q (A.recX hT w₁.val r j k) - pd2L hT p q (A.recX hT w₂.val r j k) =
+          pd2L hT p q (A.recX hT (w₁ - w₂).val r j k) := by
         rw [← map_sub]; congr 1
-        change A.recX hT w₁.1 r j k - A.recX hT w₂.1 r j k = A.recX hT (w₁.1 - w₂.1) r j k
+        change A.recX hT w₁.val r j k - A.recX hT w₂.val r j k = A.recX hT (w₁.val - w₂.val) r j k
         rw [map_sub]; rfl
       rw [heq, ← A.norm_tensorX_val (w₁ - w₂)]
-      exact hCpd2 (w₁ - w₂).1 r p q j k
-    have hpd2_w2 (p q : Fin A.n) : ‖pd2L hT p q (A.recX hT w₂.1 r j k)‖ ≤ Cpd2 := by
-      have h1 := hCpd2 w₂.1 r p q j k
+      exact hCpd2 (w₁ - w₂).val r p q j k
+    have hpd2_w2 (p q : Fin A.n) : ‖pd2L hT p q (A.recX hT w₂.val r j k)‖ ≤ Cpd2 := by
+      have h1 := hCpd2 w₂.val r p q j k
       rw [A.norm_tensorX_val w₂] at h1
       exact h1.trans ((mul_le_mul_of_nonneg_left hw₂ hCpd20).trans_eq (mul_one _))
     have ht1 : ‖A.ψSlab hT r *
         ((∑ p : Fin A.n, ∑ q : Fin A.n,
             (A.GextInv hT hTd hw₁ r p q - A.a0Slab hT r p q) *
-              pd2L hT p q (A.recX hT w₁.1 r j k)) -
+              pd2L hT p q (A.recX hT w₁.val r j k)) -
           (∑ p : Fin A.n, ∑ q : Fin A.n,
             (A.GextInv hT hTd hw₂ r p q - A.a0Slab hT r p q) *
-              pd2L hT p q (A.recX hT w₂.1 r j k)))‖ ≤
+              pd2L hT p q (A.recX hT w₂.val r j k)))‖ ≤
         B * (A.n : ℝ) ^ 2 * (Kinv * (2 * B + Kdiff) * Cpd2 + Kinv * Kdiff * Cpd2) *
           η * ‖w₁ - w₂‖ := by
       have hrewrite : A.ψSlab hT r *
           ((∑ p : Fin A.n, ∑ q : Fin A.n,
               (A.GextInv hT hTd hw₁ r p q - A.a0Slab hT r p q) *
-                pd2L hT p q (A.recX hT w₁.1 r j k)) -
+                pd2L hT p q (A.recX hT w₁.val r j k)) -
             (∑ p : Fin A.n, ∑ q : Fin A.n,
               (A.GextInv hT hTd hw₂ r p q - A.a0Slab hT r p q) *
-                pd2L hT p q (A.recX hT w₂.1 r j k))) =
+                pd2L hT p q (A.recX hT w₂.val r j k))) =
           ∑ p : Fin A.n, ∑ q : Fin A.n,
             (A.ψSlab hT r * (A.GextInv hT hTd hw₁ r p q - A.G0CutInv hT r p q) *
-                (pd2L hT p q (A.recX hT w₁.1 r j k) - pd2L hT p q (A.recX hT w₂.1 r j k)) +
+                (pd2L hT p q (A.recX hT w₁.val r j k) - pd2L hT p q (A.recX hT w₂.val r j k)) +
               A.ψSlab hT r * (A.GextInv hT hTd hw₁ r p q - A.GextInv hT hTd hw₂ r p q) *
-                pd2L hT p q (A.recX hT w₂.1 r j k)) := by
+                pd2L hT p q (A.recX hT w₂.val r j k)) := by
         rw [← Finset.sum_sub_distrib, Finset.mul_sum]
         refine Finset.sum_congr rfl fun p _ ↦ ?_
         rw [← Finset.sum_sub_distrib, Finset.mul_sum]
@@ -683,26 +683,26 @@ private theorem norm_Nop_sub_le {T : ℝ} (hT : 0 < T) (hTd : T ≤ A.tDet)
           rw [h0] at this; exact sub_eq_zero.1 this
         calc A.ψSlab hT r *
               ((A.GextInv hT hTd hw₁ r p q - A.a0Slab hT r p q) *
-                  pd2L hT p q (A.recX hT w₁.1 r j k) -
+                  pd2L hT p q (A.recX hT w₁.val r j k) -
                 (A.GextInv hT hTd hw₂ r p q - A.a0Slab hT r p q) *
-                  pd2L hT p q (A.recX hT w₂.1 r j k))
+                  pd2L hT p q (A.recX hT w₂.val r j k))
             = A.ψSlab hT r * (A.GextInv hT hTd hw₁ r p q - A.a0Slab hT r p q) *
-                (pd2L hT p q (A.recX hT w₁.1 r j k) - pd2L hT p q (A.recX hT w₂.1 r j k)) +
+                (pd2L hT p q (A.recX hT w₁.val r j k) - pd2L hT p q (A.recX hT w₂.val r j k)) +
               A.ψSlab hT r * (A.GextInv hT hTd hw₁ r p q - A.GextInv hT hTd hw₂ r p q) *
-                pd2L hT p q (A.recX hT w₂.1 r j k) := by ring
+                pd2L hT p q (A.recX hT w₂.val r j k) := by ring
           _ = _ := by rw [hsub]
       rw [hrewrite]
       calc _ ≤ ∑ p : Fin A.n, ∑ q : Fin A.n,
             ‖A.ψSlab hT r * (A.GextInv hT hTd hw₁ r p q - A.G0CutInv hT r p q) *
-                (pd2L hT p q (A.recX hT w₁.1 r j k) - pd2L hT p q (A.recX hT w₂.1 r j k)) +
+                (pd2L hT p q (A.recX hT w₁.val r j k) - pd2L hT p q (A.recX hT w₂.val r j k)) +
               A.ψSlab hT r * (A.GextInv hT hTd hw₁ r p q - A.GextInv hT hTd hw₂ r p q) *
-                pd2L hT p q (A.recX hT w₂.1 r j k)‖ :=
+                pd2L hT p q (A.recX hT w₂.val r j k)‖ :=
           (norm_sum_le _ _).trans (Finset.sum_le_sum fun _ _ ↦ norm_sum_le _ _)
         _ ≤ ∑ _p : Fin A.n, ∑ _q : Fin A.n,
             B * (Kinv * (2 * B + Kdiff) * Cpd2 + Kinv * Kdiff * Cpd2) * η * ‖w₁ - w₂‖ :=
           Finset.sum_le_sum fun p _ ↦ Finset.sum_le_sum fun q _ ↦ by
             have ha : ‖A.ψSlab hT r * (A.GextInv hT hTd hw₁ r p q - A.G0CutInv hT r p q) *
-                (pd2L hT p q (A.recX hT w₁.1 r j k) - pd2L hT p q (A.recX hT w₂.1 r j k))‖ ≤
+                (pd2L hT p q (A.recX hT w₁.val r j k) - pd2L hT p q (A.recX hT w₂.val r j k))‖ ≤
                 B * (Kinv * (2 * B + Kdiff) * η) * (Cpd2 * ‖w₁ - w₂‖) :=
               (norm_mul_le _ _).trans (mul_le_mul
                 ((norm_mul_le _ _).trans (mul_le_mul hB1r.2.2.2.2.2.2.2.2.2.2.2.2
@@ -710,7 +710,7 @@ private theorem norm_Nop_sub_le {T : ℝ} (hT : 0 < T) (hTd : T ≤ A.tDet)
                 (hpd2_diff p q) (norm_nonneg _) (by positivity))
             have hb : ‖A.ψSlab hT r *
                 (A.GextInv hT hTd hw₁ r p q - A.GextInv hT hTd hw₂ r p q) *
-                pd2L hT p q (A.recX hT w₂.1 r j k)‖ ≤
+                pd2L hT p q (A.recX hT w₂.val r j k)‖ ≤
                 B * (Kinv * Kdiff * η * ‖w₁ - w₂‖) * Cpd2 :=
               (norm_mul_le _ _).trans (mul_le_mul
                 ((norm_mul_le _ _).trans (mul_le_mul hB1r.2.2.2.2.2.2.2.2.2.2.2.2
@@ -781,10 +781,10 @@ private theorem norm_Nop_sub_le {T : ℝ} (hT : 0 < T) (hTd : T ≤ A.tDet)
     have hsplit : A.ψSlab hT r * (A.Nraw hT hTd w₁ hw₁ r j k - A.Nraw hT hTd w₂ hw₂ r j k) =
         A.ψSlab hT r * ((∑ p : Fin A.n, ∑ q : Fin A.n,
             (A.GextInv hT hTd hw₁ r p q - A.a0Slab hT r p q) *
-              pd2L hT p q (A.recX hT w₁.1 r j k)) -
+              pd2L hT p q (A.recX hT w₁.val r j k)) -
           (∑ p : Fin A.n, ∑ q : Fin A.n,
             (A.GextInv hT hTd hw₂ r p q - A.a0Slab hT r p q) *
-              pd2L hT p q (A.recX hT w₂.1 r j k))) +
+              pd2L hT p q (A.recX hT w₂.val r j k))) +
         A.ψSlab hT r * ((∑ p : Fin A.n, ∑ q : Fin A.n,
             A.GextInv hT hTd hw₁ r p q * pd2L hT p q (A.Gbase hT r j k)) -
           (∑ p : Fin A.n, ∑ q : Fin A.n,
@@ -865,7 +865,7 @@ theorem exists_small_time_Nop_bounds {ε : ℝ} (hε : 0 < ε) :
       (ParabolicC2HolderSpace.linearTime (E := EuclideanSpace ℝ (Fin A.n)) (α := dtAlpha) hT)‖ ≤
       2 * η := by
     let lt := ParabolicC2HolderSpace.linearTime (E := EuclideanSpace ℝ (Fin A.n)) (α := dtAlpha) hT
-    have h0 : lt.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ = 0 := by
+    have h0 : ParabolicC2HolderSpace.spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ lt = 0 := by
       ext z; simp [lt]
     have hlo := hδ hTδ lt h0
     have hnl : ‖lt‖ ≤ 2 := by dsimp only [lt]; exact norm_linearTime_le (n := A.n) hT hT_le1
@@ -877,23 +877,23 @@ theorem exists_small_time_Nop_bounds {ε : ℝ} (hε : 0 < ε) :
       _ ≤ η * 2 := mul_le_mul_of_nonneg_left hnl hη_pos.le
       _ = 2 * η := mul_comm _ _
   have hrec_lo (u : A.TensorX hT) (r : Fin A.N) (m a c : Fin A.n) :
-      ‖ParabolicC2HolderSpace.valueHolderL dtAlpha_le_one (A.recX hT u.1 r a c)‖ ≤
+      ‖ParabolicC2HolderSpace.valueHolderL dtAlpha_le_one (A.recX hT u.val r a c)‖ ≤
           Kdiff * η * ‖u‖ ∧
-        ‖pd1L hT m (A.recX hT u.1 r a c)‖ ≤ Kdiff * η * ‖u‖ := by
+        ‖pd1L hT m (A.recX hT u.val r a c)‖ ≤ Kdiff * η * ‖u‖ := by
     have hu_nn : 0 ≤ ‖u‖ := A.norm_tensorX_nonneg u
     have hcomp (s : Fin A.N) (a' c' : Fin A.n) :
-        ‖ParabolicC2HolderSpace.valueHolderL dtAlpha_le_one (u.1 s a' c')‖ +
-          ‖ParabolicC2HolderSpace.spatialFDerivHolderL dtAlpha_le_one (u.1 s a' c')‖ ≤
+        ‖ParabolicC2HolderSpace.valueHolderL dtAlpha_le_one (u.val s a' c')‖ +
+          ‖ParabolicC2HolderSpace.spatialFDerivHolderL dtAlpha_le_one (u.val s a' c')‖ ≤
         η * ‖u‖ := by
-      have hlo := hδ hTδ (u.1 s a' c') (DeTurckAtlas.TensorX.spatialTrace_zero A u s a' c')
-      have hle : ‖u.1 s a' c'‖ ≤ ‖u‖ := by
-        have h1 : ‖u.1 s a' c'‖ ≤ ‖u.1‖ :=
-          ((norm_le_pi_norm (u.1 s a') c').trans (norm_le_pi_norm (u.1 s) a')).trans
-            (norm_le_pi_norm u.1 s)
+      have hlo := hδ hTδ (u.val s a' c') (DeTurckAtlas.TensorX.spatialTrace_zero A u s a' c')
+      have hle : ‖u.val s a' c'‖ ≤ ‖u‖ := by
+        have h1 : ‖u.val s a' c'‖ ≤ ‖u.val‖ :=
+          ((norm_le_pi_norm (u.val s a') c').trans (norm_le_pi_norm (u.val s) a')).trans
+            (norm_le_pi_norm u.val s)
         rwa [A.norm_tensorX_val u] at h1
       exact hlo.trans (mul_le_mul_of_nonneg_left hle hη_pos.le)
     have hsum1 : ∑ s : Fin A.N, ∑ a' : Fin A.n, ∑ c' : Fin A.n,
-          ‖ParabolicC2HolderSpace.valueHolderL dtAlpha_le_one (u.1 s a' c')‖ ≤
+          ‖ParabolicC2HolderSpace.valueHolderL dtAlpha_le_one (u.val s a' c')‖ ≤
         Nidx * (η * ‖u‖) := by
       calc _ ≤ ∑ _s : Fin A.N, ∑ _a' : Fin A.n, ∑ _c' : Fin A.n, (η * ‖u‖) :=
             Finset.sum_le_sum fun s _ ↦ Finset.sum_le_sum fun a' _ ↦
@@ -901,8 +901,8 @@ theorem exists_small_time_Nop_bounds {ε : ℝ} (hε : 0 < ε) :
                 (le_add_of_nonneg_right (norm_nonneg _)).trans (hcomp s a' c')
         _ = Nidx * (η * ‖u‖) := by simp [Nidx, Finset.sum_const, nsmul_eq_mul]; ring
     have hsum2 : ∑ s : Fin A.N, ∑ a' : Fin A.n, ∑ c' : Fin A.n,
-          (‖ParabolicC2HolderSpace.valueHolderL dtAlpha_le_one (u.1 s a' c')‖ +
-            ‖ParabolicC2HolderSpace.spatialFDerivHolderL dtAlpha_le_one (u.1 s a' c')‖) ≤
+          (‖ParabolicC2HolderSpace.valueHolderL dtAlpha_le_one (u.val s a' c')‖ +
+            ‖ParabolicC2HolderSpace.spatialFDerivHolderL dtAlpha_le_one (u.val s a' c')‖) ≤
         Nidx * (η * ‖u‖) := by
       calc _ ≤ ∑ _s : Fin A.N, ∑ _a' : Fin A.n, ∑ _c' : Fin A.n, (η * ‖u‖) :=
             Finset.sum_le_sum fun s _ ↦ Finset.sum_le_sum fun a' _ ↦
@@ -916,12 +916,12 @@ theorem exists_small_time_Nop_bounds {ε : ℝ} (hε : 0 < ε) :
         (by positivity) (by positivity)
     constructor
     · calc _ ≤ Cval * (Nidx * (η * ‖u‖)) :=
-            (hCval hT u.1 r a c).trans (mul_le_mul_of_nonneg_left hsum1 hCval0)
+            (hCval hT u.val r a c).trans (mul_le_mul_of_nonneg_left hsum1 hCval0)
         _ = (Cval * Nidx) * (η * ‖u‖) := by ring
         _ ≤ Kdiff * (η * ‖u‖) := mul_le_mul_of_nonneg_right hCK1 (mul_nonneg hη_pos.le hu_nn)
         _ = Kdiff * η * ‖u‖ := by ring
     · calc _ ≤ Cpd1 * (Nidx * (η * ‖u‖)) :=
-            (hCpd1 hT u.1 r m a c).trans (mul_le_mul_of_nonneg_left hsum2 hCpd10)
+            (hCpd1 hT u.val r m a c).trans (mul_le_mul_of_nonneg_left hsum2 hCpd10)
         _ = (Cpd1 * Nidx) * (η * ‖u‖) := by ring
         _ ≤ Kdiff * (η * ‖u‖) := mul_le_mul_of_nonneg_right hCK2 (mul_nonneg hη_pos.le hu_nn)
         _ = Kdiff * η * ‖u‖ := by ring

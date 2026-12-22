@@ -72,6 +72,11 @@ multiagent systems over finite agent ensembles `ι` and real inner product space
   `PaperLib.Dynamics.IsDelayedAveragingOn.norm_sub_center_le`,
   `PaperLib.Dynamics.IsDelayedAveragingOn.norm_le`,
   `PaperLib.Dynamics.norm_sub_center_le_of_external_coupling`.
+
+## References
+
+* Chiara Cicolani, Badis Ouahab, Cristina Pignotti, *Opinion dynamics under common influencer
+  assumption or leadership control*, arXiv:2407.16901 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -26,6 +26,12 @@ oscillatory commutator and vector-valued non-stationary-phase IBP, and 2D witnes
   `intervalIntegral.norm_integral_nonstationary_phase_le`, `PaperLib.AdiabaticIBP.skewRotFinTwo`,
   `ContinuousLinearMap.adiabatic_ibp_offDiagonal_witness`,
   `ContinuousLinearMap.adiabatic_ibp_diagonal_counterexample_witness`.
+
+## References
+
+* Arthur Braida, Elie Bermot, Simon Apers, *Log-concavity and tunneling: adiabatic quantum
+  optimization for convex functions (with a spike)*, arXiv:2606.23614 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

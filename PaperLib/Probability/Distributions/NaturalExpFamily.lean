@@ -46,6 +46,12 @@ the natural-parameter prior on `(-∞, 0)` and `betaMeasure`.
   `ProbabilityTheory.integral_one_sub_exp_geomExpFamilyPriorDensity`: beta–geometric likelihood
   updating and the Jacobian bridge between natural-parameter priors on `(-∞, 0)` and
   `betaMeasure`.
+
+## References
+
+* Peter Verleijsdonk, Collin Drent, Stella Kapodistria, Willem van Jaarsveld, *Maintenance
+  Optimization for Asset Networks with Unknown Degradation Parameters*, arXiv:2410.18246 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -554,10 +560,10 @@ theorem isProbabilityMeasure_natExpFamilyPosterior {α : Type*} (ν : Measure �
       ((ν.withDensity (fun ϕ ↦ ENNReal.ofReal
         (g₀ ϕ * natExpFamilyConjugateFactor A a b ϕ))).weighted
         (fun ϕ ↦ (∏ i : Fin n, natExpFamilyDensity h T A ϕ (x i)).toNNReal)) := by
-  rw [natExpFamilyPosterior_weighted ν h T a b x hg₀_nonneg hg₀_meas hA_meas hh_pos]
-  refine Measure.isProbabilityMeasure_weighted ?_ ?_
-  · simpa [withDensity_apply _ MeasurableSet.univ] using hpos
-  · simpa [withDensity_apply _ MeasurableSet.univ] using hfin
+  rw [natExpFamilyPosterior_weighted ν h T a b x hg₀_nonneg hg₀_meas hA_meas hh_pos,
+    Measure.isProbabilityMeasure_weighted_iff]
+  exact ⟨by simpa [withDensity_apply _ MeasurableSet.univ] using hpos,
+    by simpa [withDensity_apply _ MeasurableSet.univ] using hfin⟩
 
 /-- Normalized `withDensity` form of `natExpFamilyPosterior_weighted`: for positive prior and
 posterior normalizing constants `H₀` and `H₁` such that the updated `withDensity` measure is a

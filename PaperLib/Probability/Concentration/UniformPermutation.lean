@@ -65,6 +65,9 @@ Azuma–Hoeffding tail inequalities for swap-Lipschitz real observables on finit
   2013, `doi:10.1093/acprof:oso/9780199535255.001.0001`.
 * D. P. Dubhashi and A. Panconesi, *Concentration of Measure for the Analysis of Randomized
   Algorithms*, Cambridge University Press, 2009, `doi:10.1017/cbo9780511581274`.
+* Andrzej Dudek, Jarosław Grytczuk, Andrzej Ruciński, *Largest bipartite sub-matchings of a
+  random ordered matching or a problem with socks*, arXiv:2402.02223 (2024) (source licensed
+  under CC BY 4.0).
 
 ## Tags
 

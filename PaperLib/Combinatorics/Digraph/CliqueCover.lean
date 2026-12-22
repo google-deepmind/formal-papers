@@ -38,7 +38,7 @@ Reusable Layer-3 foundations for directed clique covers, maximum acyclic induced
    `Digraph.iterativeCliqueCover`, the harmonic-style length bound
    `|(iterativeCliqueCover)| ≤ (∑ i ∈ Icc 1 n, (f i)⁻¹) * M`, the existential hereditary
    corollary in both multiplicative (`f n ≤ |C| * MAIS`) and loopless division (`f n / MAIS ≤ |C|`)
-   forms, the `(⊤ : Digraph Unit)` non-loopless `/ 0` guard witness, and exact invariants on
+   forms, the `(⊤: Digraph Unit)` non-loopless `/ 0` guard witness, and exact invariants on
    `Digraph.cycTournamentFinThree`.
 
 ## Main declarations
@@ -58,22 +58,22 @@ Reusable Layer-3 foundations for directed clique covers, maximum acyclic induced
   `Digraph.cliqueCoverNumber_cycTournamentFinThree`, `Digraph.mais_cycTournamentFinThree`
 
 -:
-  - `\label{def:digraph_clique_and_mais}`: `Digraph.IsClique`, `Digraph.cliqueNum`,
+  - `Digraph.IsClique`, `Digraph.cliqueNum`,
     `Digraph.mais`.
-  - `\label{prop:digraph_clique_mais_basic}`: Section 1 & Section 2 APIs, `mais_toDigraph`,
+  - Section 1 & Section 2 APIs, `mais_toDigraph`,
     `IsLoopless.one_le_mais`, `IsAcyclic.induce_insert_of_isSink`,
     `IsAcyclic.induce_insert_of_isSource`.
-  - `\label{def:digraph_clique_cover}`: `Digraph.IsCliquePartition`, `Digraph.IsCliqueCoverable`,
+  - `Digraph.IsCliquePartition`, `Digraph.IsCliqueCoverable`,
     `Digraph.cliqueCoverNumber`, `Digraph.DigraphClass`, `Digraph.IsDigraphClass`,
     `Digraph.IsHereditaryDigraphClass`.
-  - `\label{prop:digraph_clique_cover_sandwich}`: Section 3 & Section 4 APIs,
+  - Section 3 & Section 4 APIs,
     `Digraph.mais_le_cliqueCoverNumber`, `Digraph.IsOriented.cliqueCoverNumber_eq_natCard`.
-  - `\label{lem:digraph_iterative_clique_cover}` (also `lemma:IterativeCC` in
+  - (also `lemma:IterativeCC` in
     `arXiv:2408.08382`): `Digraph.peelCliqueCover`, `Digraph.iterativeCliqueCover`,
     `Digraph.iterativeCliqueCover_isCliqueCoverable`, `Digraph.iterativeCliqueCover_length_le`,
     `Digraph.cliqueCoverNumber_toNat_le_of_forall_clique_mul_mais`,
     `Digraph.cliqueCoverNumber_toNat_le_of_forall_clique_div_mais`.
-  - `\label{rem:digraph_clique_cover_witnesses}`:
+  -
     `Digraph.not_cliqueCoverNumber_le_of_not_isLoopless_top_unit`,
     `Digraph.cliqueNum_cycTournamentFinThree`, `Digraph.mais_cycTournamentFinThree`,
     `Digraph.cliqueCoverNumber_cycTournamentFinThree`.
@@ -273,7 +273,7 @@ theorem IsClique.ncard_le_cliqueNum [Finite V] {D : Digraph V} {C : Set V} (hC :
 theorem exists_finset_isClique_card_eq_cliqueNum (D : Digraph V) :
     ∃ s : Finset V, D.IsClique (s : Set V) ∧ s.card = D.cliqueNum := by
   obtain ⟨s, hs⟩ := D.toSimpleGraphStrict.exists_isNClique_cliqueNum
-  exact ⟨s, isClique_iff_toSimpleGraphStrict.mpr hs.1, hs.2⟩
+  exact ⟨s, isClique_iff_toSimpleGraphStrict.mpr hs.isClique, hs.card_eq⟩
 
 /-- The directed clique number never exceeds `Nat.card V` on a finite vertex type. -/
 theorem cliqueNum_le_natCard [Finite V] (D : Digraph V) : D.cliqueNum ≤ Nat.card V :=
@@ -329,10 +329,10 @@ private lemma map_isNClique_strict {A B : Type*} {G : Digraph A} {H : Digraph B}
     {n : ℕ} {s : Finset A} (hs : G.toSimpleGraphStrict.IsNClique n s) :
     H.toSimpleGraphStrict.IsNClique n (s.map ψ.toSimpleGraphStrict.toEquiv.toEmbedding) := by
   rw [SimpleGraph.isNClique_iff, Finset.card_map, Finset.coe_map]
-  refine ⟨fun x hx y hy hxy ↦ ?_, hs.2⟩
+  refine ⟨fun x hx y hy hxy ↦ ?_, hs.card_eq⟩
   rcases hx with ⟨a, ha, rfl⟩; rcases hy with ⟨b, hb, rfl⟩
   exact ψ.toSimpleGraphStrict.map_adj_iff.mpr
-    (hs.1 ha hb fun hab ↦ hxy (congrArg ψ.toSimpleGraphStrict hab))
+    (hs.isClique ha hb fun hab ↦ hxy (congrArg ψ.toSimpleGraphStrict hab))
 
 /-- Digraph isomorphisms preserve the directed clique number. -/
 theorem Iso.cliqueNum_eq {D : Digraph V} {E : Digraph W} (φ : D.Iso E) :
@@ -379,35 +379,35 @@ theorem IsAcyclic.induce_insert_of_isSink {D : Digraph V} {S : Set V} {u : V}
     (hS : (D.induce S).IsAcyclic) (hloop : ¬ D.Adj u u) (hout : ∀ v ∈ S, ¬ D.Adj u v) :
     (D.induce (insert u S)).IsAcyclic := by
   have no_out : ∀ {x y : (insert u S : Set V)},
-      TransGen (D.induce (insert u S)).Adj x y → x.1 ≠ u := by
+      TransGen (D.induce (insert u S)).Adj x y → x.val ≠ u := by
     intro x y hxy
     induction hxy with
     | @single b hadj =>
       intro hxu
-      have hadj0 : D.Adj x.1 b.1 := induce_adj.mp hadj
+      have hadj0 : D.Adj x.val b.val := induce_adj.mp hadj
       rw [hxu] at hadj0
-      rcases b.2 with hyu | hy
+      rcases b.property with hyu | hy
       · rw [hyu] at hadj0; exact hloop hadj0
-      · exact hout b.1 hy hadj0
+      · exact hout b.val hy hadj0
     | tail _ _ ih => exact ih
-  have lift_S : ∀ {x y : (insert u S : Set V)} (hx : x.1 ∈ S) (hy : y.1 ∈ S),
+  have lift_S : ∀ {x y : (insert u S : Set V)} (hx : x.val ∈ S) (hy : y.val ∈ S),
       TransGen (D.induce (insert u S)).Adj x y →
-        TransGen (D.induce S).Adj ⟨x.1, hx⟩ ⟨y.1, hy⟩ := by
+        TransGen (D.induce S).Adj ⟨x.val, hx⟩ ⟨y.val, hy⟩ := by
     intro x y hx hy hxy
     induction hxy with
     | single hadj =>
-      have hadj0 : D.Adj x.1 _ := induce_adj.mp hadj
+      have hadj0 : D.Adj x.val _ := induce_adj.mp hadj
       exact .single (induce_adj.mpr hadj0)
     | @tail b c _ hbc ih =>
-      have hb_ne : b.1 ≠ u := by
+      have hb_ne : b.val ≠ u := by
         intro hbu
-        have hadj0 : D.Adj b.1 c.1 := induce_adj.mp hbc
+        have hadj0 : D.Adj b.val c.val := induce_adj.mp hbc
         rw [hbu] at hadj0
-        rcases c.2 with hcu | hcS
+        rcases c.property with hcu | hcS
         · rw [hcu] at hadj0; exact hloop hadj0
-        · exact hout c.1 hcS hadj0
-      have hbS : b.1 ∈ S := b.2.resolve_left hb_ne
-      have hbc0 : D.Adj b.1 c.1 := induce_adj.mp hbc
+        · exact hout c.val hcS hadj0
+      have hbS : b.val ∈ S := b.property.resolve_left hb_ne
+      have hbc0 : D.Adj b.val c.val := induce_adj.mp hbc
       exact (ih hbS).tail (induce_adj.mpr hbc0)
   rw [isAcyclic_iff]
   rintro ⟨x, hx⟩ hxx
@@ -499,7 +499,7 @@ theorem mais_eq_natCard_iff_isAcyclic [Finite V] (D : Digraph V) :
       rw [hcard, h, Nat.card_eq_fintype_card])
     let e : D.Iso (D.induce (S : Set V)) :=
       { toFun := fun v ↦ ⟨v, hSuniv ▸ Finset.mem_univ v⟩
-        invFun := fun v ↦ v.1
+        invFun := fun v ↦ v.val
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl
         map_rel_iff' := by intro _ _; simp [induce_adj] }
@@ -559,11 +559,11 @@ theorem mais_induce_le [Finite V] (D : Digraph V) (S : Set V) :
   let T' : Finset V := T.map ⟨Subtype.val, Subtype.val_injective⟩
   have hT'_card : T'.card = (D.induce S).mais := by rw [Finset.card_map, hcard]
   let e : (D.induce S).induce (T : Set S) |>.Iso (D.induce (T' : Set V)) :=
-    { toFun := fun x ↦ ⟨x.1.1, by simp [T']⟩
-      invFun := fun y ↦ ⟨⟨y.1, by
-        obtain ⟨x, _, hx⟩ := Finset.mem_map.mp y.2; exact hx ▸ x.2⟩, by
-        obtain ⟨x, hx, hxy⟩ := Finset.mem_map.mp y.2
-        exact (Subtype.ext hxy : x = ⟨y.1, _⟩) ▸ hx⟩
+    { toFun := fun x ↦ ⟨x.val.val, by simp [T']⟩
+      invFun := fun y ↦ ⟨⟨y.val, by
+        obtain ⟨x, _, hx⟩ := Finset.mem_map.mp y.property; exact hx ▸ x.property⟩, by
+        obtain ⟨x, hx, hxy⟩ := Finset.mem_map.mp y.property
+        exact (Subtype.ext hxy : x = ⟨y.val, _⟩) ▸ hx⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_rel_iff' := by intro _ _; simp [induce_adj] }
@@ -596,7 +596,8 @@ theorem IsLoopless.one_le_mais [Finite V] [Nonempty V] {D : Digraph V} (hD : D.I
     1 ≤ D.mais := by
   obtain ⟨v⟩ := ‹Nonempty V›
   have : Subsingleton (({v} : Finset V) : Set V) := ⟨fun a b ↦ by
-    have ha := a.2; have hb := b.2; simp only [Finset.coe_singleton, Set.mem_singleton_iff] at ha hb
+    have ha := a.property; have hb :=
+        b.property; simp only [Finset.coe_singleton, Set.mem_singleton_iff] at ha hb
     exact Subtype.ext (ha.trans hb.symm)⟩
   have hacyc : (D.induce (({v} : Finset V) : Set V)).IsAcyclic :=
     isAcyclic_of_subsingleton_of_isLoopless (hD.induce _)
@@ -697,11 +698,11 @@ theorem exists_isCliquePartition_of_iUnion_eq_univ {D : Digraph V} {k : ℕ} (C 
   · refine Set.eq_univ_iff_forall.mpr fun v ↦ ?_
     have hex : ∃ i : Fin k, v ∈ C i := Set.mem_iUnion.mp (hcov ▸ Set.mem_univ v)
     have hex' : ∃ i : ℕ, ∃ hi : i < k, v ∈ C ⟨i, hi⟩ :=
-      let ⟨i, hi⟩ := hex; ⟨i.1, i.2, hi⟩
+      let ⟨i, hi⟩ := hex; ⟨i.val, i.isLt, hi⟩
     classical
     let i₀ : Fin k := ⟨Nat.find hex', (Nat.find_spec hex').1⟩
     have hi₀ : v ∈ C i₀ := (Nat.find_spec hex').2
-    have hmin : ∀ j : Fin k, j < i₀ → v ∉ C j := fun j hj hvj ↦ Nat.find_min hex' hj ⟨j.2, hvj⟩
+    have hmin : ∀ j : Fin k, j < i₀ → v ∉ C j := fun j hj hvj ↦ Nat.find_min hex' hj ⟨j.isLt, hvj⟩
     refine Set.mem_iUnion.mpr ⟨i₀, hi₀, fun hmem ↦ ?_⟩
     obtain ⟨j, hj, hvj⟩ := Set.mem_iUnion₂.mp hmem
     exact hmin j hj hvj
@@ -859,7 +860,7 @@ theorem cliqueCoverNumber_induce_le [Finite V] (D : Digraph V) (S : Set V) :
   obtain ⟨P, hcl, hdisj, huniv⟩ := hcov
   rw [← ENat.natCast_toNat D.cliqueCoverNumber_ne_top_of_finite,
     cliqueCoverNumber_le_iff_isCliqueCoverable]
-  refine ⟨fun i ↦ {x : S | x.1 ∈ P i}, fun i ↦ ?_, fun i j hij ↦ ?_, ?_⟩
+  refine ⟨fun i ↦ {x : S | x.val ∈ P i}, fun i ↦ ?_, fun i j hij ↦ ?_, ?_⟩
   · rw [isClique_induce_iff]
     exact (hcl i).subset (by rintro _ ⟨x, hx, rfl⟩; exact hx)
   · rw [Set.disjoint_left]
@@ -885,8 +886,8 @@ theorem cliqueCoverNumber_induce_union_le [Finite V] (D : Digraph V) (S T : Set 
     ← Nat.cast_add, cliqueCoverNumber_le_iff_isCliqueCoverable]
   let Q : Fin ((D.induce S).cliqueCoverNumber.toNat + (D.induce T).cliqueCoverNumber.toNat) →
       Set (S ∪ T : Set V) :=
-    Fin.addCases (fun i ↦ {x : (S ∪ T : Set V) | ∃ h : x.1 ∈ S, (⟨x.1, h⟩ : S) ∈ P₁ i})
-      (fun j ↦ {x : (S ∪ T : Set V) | ∃ h : x.1 ∈ T, (⟨x.1, h⟩ : T) ∈ P₂ j})
+    Fin.addCases (fun i ↦ {x : (S ∪ T : Set V) | ∃ h : x.val ∈ S, (⟨x.val, h⟩ : S) ∈ P₁ i})
+      (fun j ↦ {x : (S ∪ T : Set V) | ∃ h : x.val ∈ T, (⟨x.val, h⟩ : T) ∈ P₂ j})
   refine exists_isCliquePartition_of_iUnion_eq_univ Q (fun idx ↦ ?_) ?_
   · refine Fin.addCases (fun i ↦ ?_) (fun j ↦ ?_) idx
     · rw [isClique_induce_iff]
@@ -1264,7 +1265,7 @@ theorem cliqueCoverNumber_toNat_le_of_forall_clique_mul_mais
     obtain ⟨C₀, hC₀_cl, hC₀_ne, hC₀_size⟩ := hcl (D.induce (S : Set V)) (h𝒢.induce D S hD)
     let C : Finset V := C₀.map ⟨Subtype.val, Subtype.val_injective⟩
     refine ⟨C, hC₀_ne.map, fun _ hv ↦ by
-      obtain ⟨x, _, rfl⟩ := Finset.mem_map.mp hv; exact x.2, ?_, ?_⟩
+      obtain ⟨x, _, rfl⟩ := Finset.mem_map.mp hv; exact x.property, ?_, ?_⟩
     · rw [Finset.coe_map, Embedding.coeFn_mk, ← isClique_induce_iff]; exact hC₀_cl
     · have hcardS : Nat.card (S : Set V) = S.card := Nat.card_coe_set_eq _ |>.trans (by simp)
       have hcardC : C.card = C₀.card := Finset.card_map _
@@ -1312,7 +1313,7 @@ theorem cliqueCoverNumber_toNat_le_of_forall_clique_div_mais
   have hmais_pos : (0 : ℝ) < (H.mais : ℝ) := by exact_mod_cast hHloop.mais_pos
   have hf_mul : f (Nat.card W) ≤ (C.card : ℝ) * (H.mais : ℝ) := (div_le_iff₀ hmais_pos).mp hC_div
   have hC_ne : C.Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]; intro hC0
+    rw [← Finset.ne_empty_iff_nonempty]; intro hC0
     have hfp := hf_pos (Nat.card W) Nat.card_pos
     rw [hC0, Finset.card_empty, Nat.cast_zero, zero_mul] at hf_mul
     linarith
@@ -1365,7 +1366,7 @@ theorem mais_cycTournamentFinThree : cycTournamentFinThree.mais = 2 := by
       have hsub : ∀ {a b : (({0, 1} : Finset (Fin 3)) : Set (Fin 3))},
           TransGen (cycTournamentFinThree.induce
             (({0, 1} : Finset (Fin 3)) : Set (Fin 3))).Adj a b →
-            a.1 = 0 ∧ b.1 = 1 := by
+            a.val = 0 ∧ b.val = 1 := by
         intro a b hab
         induction hab with
         | @single b hadj =>

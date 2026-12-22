@@ -30,6 +30,11 @@ structural isomorphisms, coloring compositions, and independent-set factorizatio
 - `SimpleGraph.isIndepSet_orProd_iff`, `SimpleGraph.isIndepSet_prod_orProd`,
   `SimpleGraph.isIndepSet_pi_piOrProd`, `SimpleGraph.indepNum_orProd`,
   `SimpleGraph.cycleGraph_four_orProd_witness`.
+
+## References
+
+* Nicolas Charpenay, Maël le Treust, Aline Roumy, *Optimal Zero-Error Coding for Computing under
+  Pairwise Shared Side Information*, arXiv:2211.03649 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

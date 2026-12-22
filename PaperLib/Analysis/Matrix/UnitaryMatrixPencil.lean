@@ -38,6 +38,12 @@ centro-Hermitian real transform and simultaneous diagonalization of commuting UM
 - `Matrix.isDiag_conj_of_similarity_of_injective`: simultaneous diagonalization of commuting
   UMP pencil matrices sharing an invertible similarity basis under simple eigenvalues.
 - `Matrix.umpPencilMatrix_fin_two_witness`: concrete non-degenerate `2 × 1` UMP similarity witness.
+
+## References
+
+* Weidong Li, Haifan Yin, Ziao Qin, Yandi Cao, Merouane Debbah, *A Multi-Dimensional Matrix
+  Pencil-Based Channel Prediction Method for Massive MIMO with Mobility*, arXiv:2208.01935
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

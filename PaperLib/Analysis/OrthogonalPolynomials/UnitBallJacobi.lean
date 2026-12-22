@@ -3,6 +3,7 @@ module
 public import PaperLib.Analysis.OrthogonalPolynomials.UnitBall.Basic
 public import TauCeti.Analysis.MvPolynomial.Laplacian
 
+import Mathlib.Algebra.MvPolynomial.CommRing
 import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
@@ -31,6 +32,11 @@ and paraboloid lift theory from `PaperLib.Analysis.OrthogonalPolynomials.UnitBal
   `UnitBallJacobi.ballReprodKernel_eq_sum_orthonormalBasis`,
   `UnitBallJacobi.ballJacobi_zonal_integral_pos`, `UnitBallJacobi.ballJacobi_zonal_integral_zero`,
   `UnitBallJacobi.ballReprodKernel_eq_integral`, `UnitBallJacobi.ballReprodKernel_zero_eq`.
+
+## References
+
+* Yuan Xu, *Fourier orthogonal series on a paraboloid*, arXiv:2108.00247 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -241,12 +247,13 @@ private lemma inner_normSq_pow_mul_harmonic {d : ℕ} (hd : 1 ≤ d) {μ : ℝ} 
     rw [show ⇑(r • (θ : EuclideanSpace ℝ (Fin d))) = r • ⇑(θ : EuclideanSpace ℝ (Fin d)) from rfl,
       (MvPolynomial.mem_harmonicSubmodule_iff.mp hh).1.eval_smul,
       MvPolynomial.sphereEval_apply]
+    simp only [Algebra.algebraMap_self, RingHom.id_apply]
   have hpolar (r : ℝ) (θ : Metric.sphere (0 : EuclideanSpace ℝ (Fin d)) 1) : MvPolynomial.eval (r
       • (θ : EuclideanSpace ℝ (Fin d))) P₁ * MvPolynomial.eval (r • (θ : EuclideanSpace ℝ (Fin
       d))) P₂ * ballJacobiWeight d μ (r • (θ : EuclideanSpace ℝ (Fin d))) = (r ^ (2 * k₁ + 2 * k₂
       + l₁ + l₂) * (1 - r ^ 2) ^ (μ - 1 / 2)) * (MvPolynomial.sphereEval h₁ θ *
       MvPolynomial.sphereEval h₂ θ) := by
-    have hθ : ‖(θ : EuclideanSpace ℝ (Fin d))‖ = 1 := mem_sphere_zero_iff_norm.mp θ.2
+    have hθ : ‖(θ : EuclideanSpace ℝ (Fin d))‖ = 1 := mem_sphere_zero_iff_norm.mp θ.property
     have hnsq : MvPolynomial.eval (r • (θ : EuclideanSpace ℝ (Fin d)))
         (MvPolynomial.normSq (Fin d) ℝ) = r ^ 2 := by
       rw [MvPolynomial.eval_normSq, show (∑ i : Fin d,
@@ -462,7 +469,7 @@ theorem ballReprodKernelPoly_def (d : ℕ) (μ : ℝ) (n : ℕ) (y : EuclideanSp
 theorem ballReprodKernelPoly_mem (d : ℕ) (μ : ℝ) (n : ℕ) (y : EuclideanSpace ℝ (Fin d)) :
     ballReprodKernelPoly d μ n y ∈ ballOrthogonalSubmodule d μ n := by
   classical dsimp only [ballReprodKernelPoly]; split_ifs with hμ
-  · exact (reprodSubOfBasis hμ n _ y).2
+  · exact (reprodSubOfBasis hμ n _ y).property
   · exact Submodule.zero_mem _
 
 /-- Exact-degree reproducing kernel $P_n^\mu(x, y)$ of `ballOrthogonalSubmodule d μ n` on
@@ -520,7 +527,7 @@ theorem ballReprodKernel_eq_sum_orthonormalBasis {d : ℕ} {μ : ℝ} (hμ : -1 
           (((ballOrthogonalEquivLp hμ n).symm (b j) : ballOrthogonalSubmodule d μ n) :
             MvPolynomial (Fin d) ℝ) := by
   have hQ : (reprodSubOfBasis hμ n b y : MvPolynomial (Fin d) ℝ) = ballReprodKernelPoly d μ n y :=
-    eq_ballReprodKernelPoly_of_forall_integral hμ (reprodSubOfBasis hμ n b y).2
+    eq_ballReprodKernelPoly_of_forall_integral hμ (reprodSubOfBasis hμ n b y).property
       fun p hp ↦ integral_reprodSubOfBasis hμ n b hp y
   rw [ballReprodKernel_apply, ← hQ]; dsimp only [reprodSubOfBasis]
   rw [Submodule.coe_sum, map_sum]

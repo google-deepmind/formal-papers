@@ -45,6 +45,12 @@ concrete diagonal expansive dilation on `EuclideanSpace ℝ (Fin d)`.
 ## Formalization notes
 
 * None.
+
+## References
+
+* Mehvish Sultan, Amjad Hussain, Babar Sultan, Tariq Mahmood, *Atomic decomposition of
+  anisotropic Herz-Amalgam spaces and boundedness of sublinear operators*, arXiv:2607.01260
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

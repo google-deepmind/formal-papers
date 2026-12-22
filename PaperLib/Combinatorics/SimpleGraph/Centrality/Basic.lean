@@ -49,6 +49,8 @@ pairwise stable networks under degree centrality (`SimpleGraph.degreeCentrality`
   Theory 71 (1996), 44–74.
 
 This formalization relies only on standard Lean axioms.
+* Gabriel Istrate, Cosmin Bonchiş, *Being Central on the Cheap: Stability in Heterogeneous
+  Multiagent Centrality Games*, arXiv:2011.13163 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

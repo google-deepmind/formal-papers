@@ -76,6 +76,8 @@ Frobenius norm.
 - Jan C. Willems, "Dissipative dynamical systems part I: General theory" and "part II: Linear
   systems with quadratic supply rates", *Archive for Rational Mechanics and Analysis* **45**
   (1972), 321–351 and 352–393, `doi:10.1007/bf00276493`, `doi:10.1007/bf00276494`.
+* Florian Dörfler, Pietro Tesi, Claudio De Persis, *On the Certainty-Equivalence Approach to
+  Direct Data-Driven LQR Design*, arXiv:2109.06643 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -611,12 +613,8 @@ type is strictly positive. -/
 theorem PosDef.eigenvalues₀_last_pos {n : Type*} [Fintype n] [DecidableEq n] [Nonempty n]
     {Q : Matrix n n ℝ} (hQ : Q.PosDef) :
     0 < hQ.isHermitian.eigenvalues₀
-      ⟨Fintype.card n - 1, Nat.sub_lt Fintype.card_pos Nat.one_pos⟩ := by
-  let idx : Fin (Fintype.card n) :=
-    ⟨Fintype.card n - 1, Nat.sub_lt Fintype.card_pos Nat.one_pos⟩
-  let e := Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card n))
-  rw [← hQ.isHermitian.eigenvalues_apply_equivOfCardEq idx]
-  exact hQ.eigenvalues_pos (e idx)
+      ⟨Fintype.card n - 1, Nat.sub_lt Fintype.card_pos Nat.one_pos⟩ :=
+  hQ.isHermitian.posDef_iff_eigenvalues₀_pos.mp hQ _
 
 /-- For a positive-definite real matrix `Q` on a nonempty finite index type,
 `Q - λ_min(Q) • 1` is positive semidefinite. -/

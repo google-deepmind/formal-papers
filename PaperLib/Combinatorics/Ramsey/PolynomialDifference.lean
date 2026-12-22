@@ -406,7 +406,7 @@ section ImplicationsAndBaseCases
 theorem multiDegreePolyDHJConjecture_implies_polynomialDensityHalesJewettConjecture
     (h : MultiDegreePolyDHJConjecture) : PolynomialDensityHalesJewettConjecture := by
   intro k d hk hd
-  exact h k d hk hd (fun m ↦ m.1 + 1) (fun m ↦ Nat.succ_le_succ (Nat.zero_le m.1))
+  exact h k d hk hd (fun m ↦ m.val + 1) (fun m ↦ Nat.succ_le_succ (Nat.zero_le m.val))
 
 private def finsetMultiDegEquivFun (s : ℕ) (d : Fin s → ℕ) (n : ℕ) :
     Finset (MultiDegTuple s d n) ≃ (∀ i : Fin s, (Fin (d i) → Fin n) → Fin 2) where

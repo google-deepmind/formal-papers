@@ -353,8 +353,8 @@ private noncomputable def adamekCompatFunctor : (κ.ord.ToType)ᵒᵖ ⥤ Type v
     { φ : ((adamekChain H κ).obj j.unop).V ⟶ B.a //
       ((adamekChain H κ).obj j.unop).str ≫ H.map φ ≫ B.str = φ }
   map {j k} f := TypeCat.ofHom fun x ↦
-    ⟨((adamekChain H κ).map f.unop).f ≫ x.1, by
-      rw [Functor.map_comp, Category.assoc, ((adamekChain H κ).map f.unop).h_assoc, x.2]⟩
+    ⟨((adamekChain H κ).map f.unop).f ≫ x.val, by
+      rw [Functor.map_comp, Category.assoc, ((adamekChain H κ).map f.unop).h_assoc, x.property]⟩
   map_id _ := by ext x; simp
   map_comp _ _ := by ext x; simp
 
@@ -364,7 +364,7 @@ private noncomputable def adamekInductionData :
   { succ j _ x :=
       let eHom : ((adamekChain H κ).obj (Order.succ j)).V ⟶ H.obj ((adamekChain H κ).obj j).V :=
         (adamekChainObjSuccIso H κ j).hom.f
-      let φ : ((adamekChain H κ).obj j).V ⟶ B.a := x.1
+      let φ : ((adamekChain H κ).obj j).V ⟶ B.a := x.val
       ⟨eHom ≫ H.map φ ≫ B.str, by
         have hstr : ((adamekChain H κ).obj (Order.succ j)).str ≫ H.map eHom =
             eHom ≫ H.map ((adamekChain H κ).obj j).str :=
@@ -372,38 +372,39 @@ private noncomputable def adamekInductionData :
         change ((adamekChain H κ).obj (Order.succ j)).str ≫
             H.map (eHom ≫ H.map φ ≫ B.str) ≫ B.str = eHom ≫ H.map φ ≫ B.str
         rw [Functor.map_comp, ← Category.assoc, reassoc_of% hstr, ← Functor.map_comp,
-          Category.assoc, x.2]⟩
+          Category.assoc, x.property]⟩
     map_succ j _ x := by
       apply Subtype.ext
       let eHom : ((adamekChain H κ).obj (Order.succ j)).V ⟶ H.obj ((adamekChain H κ).obj j).V :=
         (adamekChainObjSuccIso H κ j).hom.f
       let eInv : H.obj ((adamekChain H κ).obj j).V ⟶ ((adamekChain H κ).obj (Order.succ j)).V :=
         (adamekChainObjSuccIso H κ j).inv.f
-      let φ : ((adamekChain H κ).obj j).V ⟶ B.a := x.1
+      let φ : ((adamekChain H κ).obj j).V ⟶ B.a := x.val
       change ((adamekChain H κ).map (homOfLE (Order.le_succ j))).f ≫ eHom ≫ H.map φ ≫ B.str = φ
       have hmap : ((adamekChain H κ).map (homOfLE (Order.le_succ j))).f =
           ((adamekChain H κ).obj j).str ≫ eInv := adamekChain_map_succ_f H κ j
       have hinv : eInv ≫ eHom = 𝟙 _ :=
         congr($(Iso.inv_hom_id (adamekChainObjSuccIso H κ j)).f)
-      rw [hmap, Category.assoc, reassoc_of% hinv, x.2]
+      rw [hmap, Category.assoc, reassoc_of% hinv, x.property]
     lift j hj s :=
       let hc := (adamekChain H κ ⋙ Coalgebra.forget H).isColimitOfIsWellOrderContinuous j hj
       let c : Cocone ((Set.principalSegIio j).monotone.functor ⋙
           (adamekChain H κ ⋙ Coalgebra.forget H)) :=
         { pt := B.a
           ι :=
-            { app i := (s.val (op i)).1
+            { app i := (s.val (op i)).val
               naturality i k f := by
                 have hprop := congrArg Subtype.val (s.property f.op)
-                change ((adamekChain H κ).map (homOfLE (leOfHom f))).f ≫ (s.val (op k)).1 =
-                  (s.val (op i)).1 ≫ 𝟙 B.a
+                change ((adamekChain H κ).map (homOfLE (leOfHom f))).f ≫ (s.val (op k)).val =
+                  (s.val (op i)).val ≫ 𝟙 B.a
                 rw [Category.comp_id]
                 exact hprop } }
       let d : ((adamekChain H κ).obj j).V ⟶ B.a := hc.desc c
       ⟨d, hc.hom_ext fun i ↦ by
-        let φi : ((adamekChain H κ).obj i.1).V ⟶ B.a := (s.val (op i)).1
-        have hφi : ((adamekChain H κ).obj i.1).str ≫ H.map φi ≫ B.str = φi := (s.val (op i)).2
-        have hle : i.1 ≤ j := le_of_lt i.2
+        let φi : ((adamekChain H κ).obj i.val).V ⟶ B.a := (s.val (op i)).val
+        have hφi : ((adamekChain H κ).obj i.val).str ≫ H.map φi ≫ B.str = φi :=
+            (s.val (op i)).property
+        have hle : i.val ≤ j := le_of_lt i.property
         change ((adamekChain H κ).map (homOfLE hle)).f ≫
             ((adamekChain H κ).obj j).str ≫ H.map d ≫ B.str =
           ((adamekChain H κ).map (homOfLE hle)).f ≫ d
@@ -450,11 +451,11 @@ private lemma adamekCompatSection_succ (j : κ.ord.ToType) :
 private noncomputable def adamekCompatCocone :
     Cocone (adamekChain H κ ⋙ Coalgebra.forget H) where
   pt := B.a
-  ι.app j := ((adamekCompatSection H κ B).val (op j)).1
+  ι.app j := ((adamekCompatSection H κ B).val (op j)).val
   ι.naturality j k f := by
     have hprop := congrArg Subtype.val ((adamekCompatSection H κ B).property f.op)
-    change ((adamekChain H κ).map f).f ≫ ((adamekCompatSection H κ B).val (op k)).1 =
-      ((adamekCompatSection H κ B).val (op j)).1 ≫ 𝟙 B.a
+    change ((adamekChain H κ).map f).f ≫ ((adamekCompatSection H κ B).val (op k)).val =
+      ((adamekCompatSection H κ B).val (op j)).val ≫ 𝟙 B.a
     rw [Category.comp_id]; exact hprop
 
 end InitialityData
@@ -567,14 +568,14 @@ lemma adamekInitialAlgebra_exists_hom (B : Algebra H) :
       eInv ≫ (colimit.ι (adamekChain H κ) (Order.succ j)).f :=
     map_ι_adamekInitialAlgebraStr H κ j
   have hfac_j : (colimit.ι (adamekChain H κ) j).f ≫ descF =
-      ((adamekCompatSection H κ B).val (op j)).1 :=
+      ((adamekCompatSection H κ B).val (op j)).val :=
     (adamekColimitIsColimitForget H κ).fac sB j
   have hfac_sj : (colimit.ι (adamekChain H κ) (Order.succ j)).f ≫ descF =
-      ((adamekCompatSection H κ B).val (op (Order.succ j))).1 :=
+      ((adamekCompatSection H κ B).val (op (Order.succ j))).val :=
     (adamekColimitIsColimitForget H κ).fac sB (Order.succ j)
   have hinv : eInv ≫ eHom = 𝟙 _ := congr($(Iso.inv_hom_id (adamekChainObjSuccIso H κ j)).f)
-  have hs : ((adamekCompatSection H κ B).val (op (Order.succ j))).1 =
-      eHom ≫ H.map ((adamekCompatSection H κ B).val (op j)).1 ≫ B.str :=
+  have hs : ((adamekCompatSection H κ B).val (op (Order.succ j))).val =
+      eHom ≫ H.map ((adamekCompatSection H κ B).val (op j)).val ≫ B.str :=
     congrArg Subtype.val (adamekCompatSection_succ H κ B j)
   change H.map (colimit.ι (adamekChain H κ) j).f ≫ H.map descF ≫ B.str =
     H.map (colimit.ι (adamekChain H κ) j).f ≫ adamekInitialAlgebraStr H κ ≫ descF
@@ -626,16 +627,16 @@ private lemma adamekInitialAlgebra_hom_eq_on_stage
   | isSuccLimit i hi ih =>
     let hc := (adamekChain H κ ⋙ Coalgebra.forget H).isColimitOfIsWellOrderContinuous i hi
     refine hc.hom_ext fun k ↦ ?_
-    have hle : k.1 ≤ i := le_of_lt k.2
+    have hle : k.val ≤ i := le_of_lt k.property
     let ff : (colimit (adamekChain H κ)).V ⟶ B.a := f.f
     let gf : (colimit (adamekChain H κ)).V ⟶ B.a := g.f
     have hw : ((adamekChain H κ).map (homOfLE hle)).f ≫ (colimit.ι (adamekChain H κ) i).f =
-        (colimit.ι (adamekChain H κ) k.1).f :=
+        (colimit.ι (adamekChain H κ) k.val).f :=
       congr($(colimit.w (adamekChain H κ) (homOfLE hle)).f)
     change ((adamekChain H κ).map (homOfLE hle)).f ≫ (colimit.ι (adamekChain H κ) i).f ≫ ff =
       ((adamekChain H κ).map (homOfLE hle)).f ≫ (colimit.ι (adamekChain H κ) i).f ≫ gf
     rw [reassoc_of% hw, reassoc_of% hw]
-    exact ih k.1 k.2
+    exact ih k.val k.property
 
 /-- **Adámek's Initial Algebra Theorem**: if `C` has `{w, w}`-colimits and `H : C ⥤ C` preserves
 `κ.ord.ToType`-colimits for a regular cardinal `κ : Cardinal.{w}`, then `adamekInitialAlgebra H κ`

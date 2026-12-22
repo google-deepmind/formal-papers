@@ -32,6 +32,11 @@ projection centred at `northPole3 = (0, 0, 1)` and `southPole3 = (0, 0, -1)`.
   `stereographic_southPole3_hopfSphereMap_apply_one`.
 * `TauCeti.ComplexProjectiveSpace.nontrivial_cpOne`, `basePoint_hopf_witness`,
   `single_one_hopf_witness`, `equatorial_hopfSphereMap_witness`.
+
+## References
+
+* A. I. Komech, E. A. Kopylova, *On single-frequency asymptotics for the Maxwell-Bloch
+  equations: pure states*, arXiv:2603.17888 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -124,59 +129,59 @@ theorem norm_hopfVec_sq (v : EuclideanSpace ℂ (Fin 2)) :
 /-- Classical Hopf map `S³ → S²` restricting `hopfVec` to the unit sphere of `ℂ²`. -/
 def hopfSphereMap (v : sphere (0 : EuclideanSpace ℂ (Fin 2)) 1) :
     sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 :=
-  ⟨hopfVec v.1, mem_sphere_zero_iff_norm.2 <| by
-    rw [norm_hopfVec, mem_sphere_zero_iff_norm.1 v.2, one_pow]⟩
+  ⟨hopfVec v.val, mem_sphere_zero_iff_norm.2 <| by
+    rw [norm_hopfVec, mem_sphere_zero_iff_norm.1 v.property, one_pow]⟩
 
 /-- Unfolding identity for `hopfSphereMap`. -/
 theorem hopfSphereMap_def (v : sphere (0 : EuclideanSpace ℂ (Fin 2)) 1) :
-    hopfSphereMap v = ⟨hopfVec v.1, mem_sphere_zero_iff_norm.2 <| by
-      rw [norm_hopfVec, mem_sphere_zero_iff_norm.1 v.2, one_pow]⟩ := (rfl)
+    hopfSphereMap v = ⟨hopfVec v.val, mem_sphere_zero_iff_norm.2 <| by
+      rw [norm_hopfVec, mem_sphere_zero_iff_norm.1 v.property, one_pow]⟩ := (rfl)
 
 @[simp, grind =] theorem coe_hopfSphereMap (v : sphere (0 : EuclideanSpace ℂ (Fin 2)) 1) :
-    (hopfSphereMap v : EuclideanSpace ℝ (Fin 3)) = hopfVec v.1 := (rfl)
+    (hopfSphereMap v : EuclideanSpace ℝ (Fin 3)) = hopfVec v.val := (rfl)
 
 /-- `hopfSphereMap` is invariant under the unit-circle action `S¹` on `S³`. -/
 @[simp, grind =]
 theorem hopfSphereMap_smul (c : sphere (0 : ℂ) 1) (v : sphere (0 : EuclideanSpace ℂ (Fin 2)) 1) :
     hopfSphereMap (c • v) = hopfSphereMap v := by
   ext1
-  change hopfVec ((c : ℂ) • v.1) = hopfVec v.1
-  rw [hopfVec_smul, mem_sphere_zero_iff_norm.1 c.2]; simp
+  change hopfVec ((c : ℂ) • v.val) = hopfVec v.val
+  rw [hopfVec_smul, mem_sphere_zero_iff_norm.1 c.property]; simp
 
 /-- The classical Hopf map `hopfSphereMap : S³ → S²` is continuous. -/
 @[fun_prop] theorem continuous_hopfSphereMap : Continuous hopfSphereMap :=
-  Continuous.subtype_mk (continuous_hopfVec.comp continuous_subtype_val) _
+  Continuous.subtype_mk (continuous_hopfVec.comp continuous_subtypeVal) _
 
 /-- The sphere Hopf map `hopfSphereMap : S³ → S²` is surjective, with an explicit section away
 from the north pole. -/
 theorem surjective_hopfSphereMap : Function.Surjective hopfSphereMap := by
   intro y
-  have hy_sq : y.1 0 ^ 2 + y.1 1 ^ 2 + y.1 2 ^ 2 = 1 := by
-    rw [← norm_sq_fin3, mem_sphere_zero_iff_norm.1 y.2, one_pow]
-  by_cases hy2 : y.1 2 = 1
-  · have hy0 : y.1 0 = 0 := by nlinarith [sq_nonneg (y.1 1)]
-    have hy1 : y.1 1 = 0 := by nlinarith [sq_nonneg (y.1 0)]
+  have hy_sq : y.val 0 ^ 2 + y.val 1 ^ 2 + y.val 2 ^ 2 = 1 := by
+    rw [← norm_sq_fin3, mem_sphere_zero_iff_norm.1 y.property, one_pow]
+  by_cases hy2 : y.val 2 = 1
+  · have hy0 : y.val 0 = 0 := by nlinarith [sq_nonneg (y.val 1)]
+    have hy1 : y.val 1 = 0 := by nlinarith [sq_nonneg (y.val 0)]
     refine ⟨⟨EuclideanSpace.single 1 1, by simp⟩, Subtype.ext <| PiLp.ext fun i ↦ ?_⟩
     fin_cases i <;> simp [hopfVec_def, hy0, hy1, hy2]
-  · have hy2_lt : y.1 2 < 1 :=
-      lt_of_le_of_ne (by nlinarith [sq_nonneg (y.1 0), sq_nonneg (y.1 1)]) hy2
-    have hpos : 0 < (1 - y.1 2) / 2 := by linarith
-    let r : ℝ := Real.sqrt ((1 - y.1 2) / 2)
+  · have hy2_lt : y.val 2 < 1 :=
+      lt_of_le_of_ne (by nlinarith [sq_nonneg (y.val 0), sq_nonneg (y.val 1)]) hy2
+    have hpos : 0 < (1 - y.val 2) / 2 := by linarith
+    let r : ℝ := Real.sqrt ((1 - y.val 2) / 2)
     have hr_pos : 0 < r := Real.sqrt_pos.2 hpos
-    have hr_sq : r ^ 2 = (1 - y.1 2) / 2 := Real.sq_sqrt hpos.le
-    let z₀ : ℂ := (r : ℂ); let z₁ : ℂ := ((y.1 0 : ℂ) + Complex.I * (y.1 1 : ℂ)) / (2 * z₀)
+    have hr_sq : r ^ 2 = (1 - y.val 2) / 2 := Real.sq_sqrt hpos.le
+    let z₀ : ℂ := (r : ℂ); let z₁ : ℂ := ((y.val 0 : ℂ) + Complex.I * (y.val 1 : ℂ)) / (2 * z₀)
     have hr_ne : (r : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hr_pos.ne'
-    have hz₀_norm : ‖z₀‖ ^ 2 = (1 - y.1 2) / 2 := by
+    have hz₀_norm : ‖z₀‖ ^ 2 = (1 - y.val 2) / 2 := by
       simp [z₀, Real.norm_of_nonneg hr_pos.le, hr_sq]
-    have hz₁_norm : ‖z₁‖ ^ 2 = (1 + y.1 2) / 2 := by
-      have hnum : ‖(y.1 0 : ℂ) + Complex.I * (y.1 1 : ℂ)‖ ^ 2 = y.1 0 ^ 2 + y.1 1 ^ 2 := by
+    have hz₁_norm : ‖z₁‖ ^ 2 = (1 + y.val 2) / 2 := by
+      have hnum : ‖(y.val 0 : ℂ) + Complex.I * (y.val 1 : ℂ)‖ ^ 2 = y.val 0 ^ 2 + y.val 1 ^ 2 := by
         rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply]; simp [sq]
       have hden : ‖(2 : ℂ) * z₀‖ ^ 2 = 4 * r ^ 2 := by
         rw [norm_mul, mul_pow, show ‖(2 : ℂ)‖ = 2 by norm_num,
           show ‖z₀‖ = r by simp [z₀, hr_pos.le]]; ring
-      have hne : 1 - y.1 2 ≠ 0 := by linarith
+      have hne : 1 - y.val 2 ≠ 0 := by linarith
       rw [norm_div, div_pow, hnum, hden, hr_sq,
-        show y.1 0 ^ 2 + y.1 1 ^ 2 = (1 - y.1 2) * (1 + y.1 2) by linarith]
+        show y.val 0 ^ 2 + y.val 1 ^ 2 = (1 - y.val 2) * (1 + y.val 2) by linarith]
       field_simp [hne]; norm_num
     let vVec : EuclideanSpace ℂ (Fin 2) := WithLp.toLp 2 ![z₀, z₁]
     have hv0 : vVec 0 = z₀ := rfl; have hv1 : vVec 1 = z₁ := rfl
@@ -184,13 +189,14 @@ theorem surjective_hopfSphereMap : Function.Surjective hopfSphereMap := by
       have hsq : ‖vVec‖ ^ 2 = 1 := by rw [norm_sq_fin2, hv0, hv1]; linarith [hz₀_norm, hz₁_norm]
       nlinarith [norm_nonneg vVec]
     have hprod : starRingEnd ℂ z₀ * z₁ =
-        ((y.1 0 / 2 : ℝ) : ℂ) + ((y.1 1 / 2 : ℝ) : ℂ) * Complex.I := by
+        ((y.val 0 / 2 : ℝ) : ℂ) + ((y.val 1 / 2 : ℝ) : ℂ) * Complex.I := by
       rw [Complex.conj_ofReal]; dsimp [z₀, z₁]; field_simp [hr_ne]; push_cast; ring
     refine ⟨⟨vVec, mem_sphere_zero_iff_norm.2 hv_norm⟩, Subtype.ext <| PiLp.ext fun i ↦ ?_⟩
     fin_cases i
-    · change hopfVec vVec 0 = y.1 0; rw [hopfVec_apply_zero, hv0, hv1, hprod]; simp; ring
-    · change hopfVec vVec 1 = y.1 1; rw [hopfVec_apply_one, hv0, hv1, hprod]; simp; ring
-    · change hopfVec vVec 2 = y.1 2; rw [hopfVec_apply_two, hv0, hv1]; linarith [hz₀_norm, hz₁_norm]
+    · change hopfVec vVec 0 = y.val 0; rw [hopfVec_apply_zero, hv0, hv1, hprod]; simp; ring
+    · change hopfVec vVec 1 = y.val 1; rw [hopfVec_apply_one, hv0, hv1, hprod]; simp; ring
+    · change hopfVec vVec 2 =
+      y.val 2; rw [hopfVec_apply_two, hv0, hv1]; linarith [hz₀_norm, hz₁_norm]
 
 /-- Complex horizontal combination
 `(hopfVec v 0 : ℂ) + I * hopfVec v 1 = 2 * starRingEnd ℂ (v 0) * v 1`. -/
@@ -201,16 +207,16 @@ theorem hopfVec_complex_add_mul_I (v : EuclideanSpace ℂ (Fin 2)) :
 
 /-- Vertical deficit `1 - hopfVec v.1 2` on `S³` equals `2 * ‖v.1 0‖ ^ 2`. -/
 theorem one_sub_hopfVec_two (v : sphere (0 : EuclideanSpace ℂ (Fin 2)) 1) :
-    1 - hopfVec v.1 2 = 2 * ‖v.1 0‖ ^ 2 := by
-  have hv1 : ‖v.1 0‖ ^ 2 + ‖v.1 1‖ ^ 2 = 1 := by
-    rw [← norm_sq_fin2, mem_sphere_zero_iff_norm.1 v.2, one_pow]
+    1 - hopfVec v.val 2 = 2 * ‖v.val 0‖ ^ 2 := by
+  have hv1 : ‖v.val 0‖ ^ 2 + ‖v.val 1‖ ^ 2 = 1 := by
+    rw [← norm_sq_fin2, mem_sphere_zero_iff_norm.1 v.property, one_pow]
   rw [hopfVec_apply_two]; linarith
 
 /-- Vertical sum `1 + hopfVec v.1 2` on `S³` equals `2 * ‖v.1 1‖ ^ 2`. -/
 theorem one_add_hopfVec_two (v : sphere (0 : EuclideanSpace ℂ (Fin 2)) 1) :
-    1 + hopfVec v.1 2 = 2 * ‖v.1 1‖ ^ 2 := by
-  have hv1 : ‖v.1 0‖ ^ 2 + ‖v.1 1‖ ^ 2 = 1 := by
-    rw [← norm_sq_fin2, mem_sphere_zero_iff_norm.1 v.2, one_pow]
+    1 + hopfVec v.val 2 = 2 * ‖v.val 1‖ ^ 2 := by
+  have hv1 : ‖v.val 0‖ ^ 2 + ‖v.val 1‖ ^ 2 = 1 := by
+    rw [← norm_sq_fin2, mem_sphere_zero_iff_norm.1 v.property, one_pow]
   rw [hopfVec_apply_two]; linarith
 
 end HopfSphereMap
@@ -247,7 +253,7 @@ theorem southPole3_eq_neg_northPole3 : southPole3 = -northPole3 := by
 
 /-- `northPole3` and `southPole3` are distinct points of `S²`. -/
 theorem northPole3_ne_southPole3 : northPole3 ≠ southPole3 := fun h ↦ by
-  have h2 := congrArg (fun x : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ↦ x.1 2) h; norm_num at h2
+  have h2 := congrArg (fun x : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ↦ x.val 2) h; norm_num at h2
 
 end Poles
 
@@ -270,41 +276,45 @@ same point of `CP¹`. -/
 theorem hopfSphereMap_eq_iff (v w : sphere (0 : EuclideanSpace ℂ (Fin 2)) 1) :
     hopfSphereMap v = hopfSphereMap w ↔ mk 1 v = mk 1 w := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · have hv1 : ‖v.1 0‖ ^ 2 + ‖v.1 1‖ ^ 2 = 1 := by
-      rw [← norm_sq_fin2, mem_sphere_zero_iff_norm.1 v.2, one_pow]
-    have hw1 : ‖w.1 0‖ ^ 2 + ‖w.1 1‖ ^ 2 = 1 := by
-      rw [← norm_sq_fin2, mem_sphere_zero_iff_norm.1 w.2, one_pow]
+  · have hv1 : ‖v.val 0‖ ^ 2 + ‖v.val 1‖ ^ 2 = 1 := by
+      rw [← norm_sq_fin2, mem_sphere_zero_iff_norm.1 v.property, one_pow]
+    have hw1 : ‖w.val 0‖ ^ 2 + ‖w.val 1‖ ^ 2 = 1 := by
+      rw [← norm_sq_fin2, mem_sphere_zero_iff_norm.1 w.property, one_pow]
     rw [Subtype.ext_iff, coe_hopfSphereMap, coe_hopfSphereMap, PiLp.ext_iff] at h
     have h0 := h 0; have h1 := h 1; have h2 := h 2
     simp only [hopfVec_apply_zero, hopfVec_apply_one, hopfVec_apply_two] at h0 h1 h2
-    have hcross : starRingEnd ℂ (v.1 0) * v.1 1 = starRingEnd ℂ (w.1 0) * w.1 1 :=
+    have hcross : starRingEnd ℂ (v.val 0) * v.val 1 = starRingEnd ℂ (w.val 0) * w.val 1 :=
       Complex.ext (by linarith) (by linarith)
-    have hnorm0_sq : ‖v.1 0‖ ^ 2 = ‖w.1 0‖ ^ 2 := by linarith
-    have hnorm0 : ‖v.1 0‖ = ‖w.1 0‖ := by nlinarith [norm_nonneg (v.1 0), norm_nonneg (w.1 0)]
-    have hnorm1 : ‖v.1 1‖ = ‖w.1 1‖ := by nlinarith [norm_nonneg (v.1 1), norm_nonneg (w.1 1)]
+    have hnorm0_sq : ‖v.val 0‖ ^ 2 = ‖w.val 0‖ ^ 2 := by linarith
+    have hnorm0 : ‖v.val 0‖ = ‖w.val 0‖ := by
+      nlinarith [norm_nonneg (v.val 0), norm_nonneg (w.val 0)]
+    have hnorm1 : ‖v.val 1‖ = ‖w.val 1‖ := by
+      nlinarith [norm_nonneg (v.val 1), norm_nonneg (w.val 1)]
     rw [mk_eq_mk_iff]
-    by_cases hv0 : v.1 0 = 0
-    · have hw0 : w.1 0 = 0 := norm_eq_zero.1 (by rw [← hnorm0, hv0, norm_zero])
-      have hv1_norm : ‖v.1 1‖ = 1 := by
-        have : ‖v.1 1‖ ^ 2 = 1 := by simpa [hv0] using hv1
-        nlinarith [norm_nonneg (v.1 1)]
-      have hw1_norm : ‖w.1 1‖ = 1 := by rwa [← hnorm1]
-      have hw1_ne : w.1 1 ≠ 0 := norm_ne_zero_iff.1 (by rw [hw1_norm]; exact one_ne_zero)
-      refine ⟨⟨v.1 1 / w.1 1, mem_sphere_zero_iff_norm.2 (by simp [hv1_norm, hw1_norm])⟩,
+    by_cases hv0 : v.val 0 = 0
+    · have hw0 : w.val 0 = 0 := norm_eq_zero.1 (by rw [← hnorm0, hv0, norm_zero])
+      have hv1_norm : ‖v.val 1‖ = 1 := by
+        have : ‖v.val 1‖ ^ 2 = 1 := by simpa [hv0] using hv1
+        nlinarith [norm_nonneg (v.val 1)]
+      have hw1_norm : ‖w.val 1‖ = 1 := by rwa [← hnorm1]
+      have hw1_ne : w.val 1 ≠ 0 := norm_ne_zero_iff.1 (by rw [hw1_norm]; exact one_ne_zero)
+      refine ⟨⟨v.val 1 / w.val 1, mem_sphere_zero_iff_norm.2 (by simp [hv1_norm, hw1_norm])⟩,
         Subtype.ext <| PiLp.ext fun i ↦ ?_⟩
       fin_cases i <;> simp [Sphere.coe_sphere_smul, hv0, hw0, div_mul_cancel₀ _ hw1_ne]
-    · have hw0 : w.1 0 ≠ 0 := norm_ne_zero_iff.1 (by rw [← hnorm0]; exact norm_ne_zero_iff.2 hv0)
-      refine ⟨⟨v.1 0 / w.1 0, mem_sphere_zero_iff_norm.2
+    · have hw0 : w.val 0 ≠ 0 := norm_ne_zero_iff.1 (by rw [← hnorm0]; exact norm_ne_zero_iff.2 hv0)
+      refine ⟨⟨v.val 0 / w.val 0, mem_sphere_zero_iff_norm.2
         (by simp [hnorm0, norm_ne_zero_iff.2 hw0])⟩, Subtype.ext <| PiLp.ext fun i ↦ ?_⟩
       fin_cases i
       · simp [Sphere.coe_sphere_smul, div_mul_cancel₀ _ hw0]
       · simp only [Sphere.coe_sphere_smul, PiLp.smul_apply, smul_eq_mul]
         apply mul_left_cancel₀ ((map_ne_zero (starRingEnd ℂ)).2 hv0)
-        calc starRingEnd ℂ (v.1 0) * (v.1 0 / w.1 0 * w.1 1)
-            = (starRingEnd ℂ (v.1 0) * v.1 0) / w.1 0 * w.1 1 := by ring
-          _ = ((‖w.1 0‖ ^ 2 : ℝ) : ℂ) / w.1 0 * w.1 1 := by rw [conj_mul_self_eq_norm_sq, hnorm0_sq]
-          _ = (starRingEnd ℂ (w.1 0) * w.1 0) / w.1 0 * w.1 1 := by rw [conj_mul_self_eq_norm_sq]
-          _ = starRingEnd ℂ (v.1 0) * v.1 1 := by rw [mul_div_cancel_right₀ _ hw0, hcross]
+        calc starRingEnd ℂ (v.val 0) * (v.val 0 / w.val 0 * w.val 1)
+            = (starRingEnd ℂ (v.val 0) * v.val 0) / w.val 0 * w.val 1 := by ring
+          _ = ((‖w.val 0‖ ^ 2 : ℝ) : ℂ) / w.val 0 * w.val 1 := by
+            rw [conj_mul_self_eq_norm_sq, hnorm0_sq]
+          _ = (starRingEnd ℂ (w.val 0) * w.val 0) / w.val 0 * w.val 1 := by
+            rw [conj_mul_self_eq_norm_sq]
+          _ = starRingEnd ℂ (v.val 0) * v.val 1 := by rw [mul_div_cancel_right₀ _ hw0, hcross]
   · obtain ⟨c, hc⟩ := (mk_eq_mk_iff 1 v w).1 h; rw [← hc, hopfSphereMap_smul]
 
 section Homeomorph
@@ -377,29 +387,29 @@ end Homeomorph
 section StereographicCompatibility
 
 private lemma mk_eq_single_one_iff (v : sphere (0 : EuclideanSpace ℂ (Fin 2)) 1) :
-    mk 1 v = mk 1 ⟨EuclideanSpace.single 1 1, by simp⟩ ↔ v.1 0 = 0 := by
+    mk 1 v = mk 1 ⟨EuclideanSpace.single 1 1, by simp⟩ ↔ v.val 0 = 0 := by
   rw [← cpOneHomeomorphSphere_eq_northPole_iff, cpOneHomeomorphSphere_mk]
-  have hv1 : ‖v.1 0‖ ^ 2 + ‖v.1 1‖ ^ 2 = 1 := by
-    rw [← norm_sq_fin2, mem_sphere_zero_iff_norm.1 v.2, one_pow]
+  have hv1 : ‖v.val 0‖ ^ 2 + ‖v.val 1‖ ^ 2 = 1 := by
+    rw [← norm_sq_fin2, mem_sphere_zero_iff_norm.1 v.property, one_pow]
   refine ⟨fun h ↦ ?_, fun hv0 ↦ ?_⟩
-  · have h2 := congrArg (fun x : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ↦ x.1 2) h
+  · have h2 := congrArg (fun x : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ↦ x.val 2) h
     simp only [coe_hopfSphereMap, hopfVec_apply_two, coe_northPole3, PiLp.single_apply,
       ↓reduceIte] at h2
     exact norm_eq_zero.1 (sq_eq_zero_iff.1 (by linarith))
-  · have hnorm1 : ‖v.1 1‖ ^ 2 = 1 := by simpa [hv0] using hv1
+  · have hnorm1 : ‖v.val 1‖ ^ 2 = 1 := by simpa [hv0] using hv1
     ext i; fin_cases i <;> simp [hopfVec_def, hv0, hnorm1]
 
 private lemma mk_eq_basePoint_iff (v : sphere (0 : EuclideanSpace ℂ (Fin 2)) 1) :
-    mk 1 v = basePoint 1 ↔ v.1 1 = 0 := by
+    mk 1 v = basePoint 1 ↔ v.val 1 = 0 := by
   rw [← cpOneHomeomorphSphere_eq_southPole_iff, cpOneHomeomorphSphere_mk]
-  have hv1 : ‖v.1 0‖ ^ 2 + ‖v.1 1‖ ^ 2 = 1 := by
-    rw [← norm_sq_fin2, mem_sphere_zero_iff_norm.1 v.2, one_pow]
+  have hv1 : ‖v.val 0‖ ^ 2 + ‖v.val 1‖ ^ 2 = 1 := by
+    rw [← norm_sq_fin2, mem_sphere_zero_iff_norm.1 v.property, one_pow]
   refine ⟨fun h ↦ ?_, fun hv1_zero ↦ ?_⟩
-  · have h2 := congrArg (fun x : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ↦ x.1 2) h
+  · have h2 := congrArg (fun x : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ↦ x.val 2) h
     simp only [coe_hopfSphereMap, hopfVec_apply_two, coe_southPole3, PiLp.single_apply,
       ↓reduceIte] at h2
     exact norm_eq_zero.1 (sq_eq_zero_iff.1 (by linarith))
-  · have hnorm0 : ‖v.1 0‖ ^ 2 = 1 := by simpa [hv1_zero] using hv1
+  · have hnorm0 : ‖v.val 0‖ ^ 2 = 1 := by simpa [hv1_zero] using hv1
     ext i; fin_cases i <;> simp [hopfVec_def, hv1_zero, hnorm0]
 
 private lemma re_add_mul_I_div (a b c : ℝ) :
@@ -429,10 +439,11 @@ theorem mem_affineOpen_one_iff_ne_southPole (p : ComplexProjectiveSpace 1) :
 /-- Complex stereographic projection from `northPole3` recovers `v 1 / v 0` away from `[e₁]`. -/
 theorem hopfVec_stereo_north_complex {v : sphere (0 : EuclideanSpace ℂ (Fin 2)) 1}
     (hv : mk 1 v ≠ mk 1 ⟨EuclideanSpace.single 1 1, by simp⟩) :
-    ((hopfVec v.1 0 : ℂ) + Complex.I * (hopfVec v.1 1 : ℂ)) / ((1 : ℂ) - (hopfVec v.1 2 : ℂ)) =
-      v.1 1 / v.1 0 := by
-  have hv0 : v.1 0 ≠ 0 := mt (mk_eq_single_one_iff v).2 hv
-  have hden : (1 : ℂ) - (hopfVec v.1 2 : ℂ) = 2 * (starRingEnd ℂ (v.1 0) * v.1 0) := by
+    ((hopfVec v.val 0 : ℂ) +
+      Complex.I * (hopfVec v.val 1 : ℂ)) / ((1 : ℂ) - (hopfVec v.val 2 : ℂ)) =
+      v.val 1 / v.val 0 := by
+  have hv0 : v.val 0 ≠ 0 := mt (mk_eq_single_one_iff v).2 hv
+  have hden : (1 : ℂ) - (hopfVec v.val 2 : ℂ) = 2 * (starRingEnd ℂ (v.val 0) * v.val 0) := by
     have hr := congrArg Complex.ofReal (one_sub_hopfVec_two v)
     push_cast at hr; rw [hr, conj_mul_self_eq_norm_sq]; push_cast; rfl
   rw [hopfVec_complex_add_mul_I, hden]; field_simp [hv0, (map_ne_zero (starRingEnd ℂ)).2 hv0]
@@ -440,18 +451,18 @@ theorem hopfVec_stereo_north_complex {v : sphere (0 : EuclideanSpace ℂ (Fin 2)
 /-- Real stereographic coordinate `0` from `northPole3` equals `(affineChart 0 (mk 1 v) 0).re`. -/
 theorem hopfVec_div_one_sub_two_re {v : sphere (0 : EuclideanSpace ℂ (Fin 2)) 1}
     (hv : mk 1 v ≠ mk 1 ⟨EuclideanSpace.single 1 1, by simp⟩) :
-    hopfVec v.1 0 / (1 - hopfVec v.1 2) = (affineChart 0 (mk 1 v) 0).re := by
+    hopfVec v.val 0 / (1 - hopfVec v.val 2) = (affineChart 0 (mk 1 v) 0).re := by
   have h := congrArg Complex.re (hopfVec_stereo_north_complex hv)
-  rw [show (1 : ℂ) - (hopfVec v.1 2 : ℂ) = ((1 - hopfVec v.1 2 : ℝ) : ℂ) by push_cast; rfl,
+  rw [show (1 : ℂ) - (hopfVec v.val 2 : ℂ) = ((1 - hopfVec v.val 2 : ℝ) : ℂ) by push_cast; rfl,
     re_add_mul_I_div] at h
   rw [affineChart_apply, ratio_mk]; exact h
 
 /-- Real stereographic coordinate `1` from `northPole3` equals `(affineChart 0 (mk 1 v) 0).im`. -/
 theorem hopfVec_div_one_sub_two_im {v : sphere (0 : EuclideanSpace ℂ (Fin 2)) 1}
     (hv : mk 1 v ≠ mk 1 ⟨EuclideanSpace.single 1 1, by simp⟩) :
-    hopfVec v.1 1 / (1 - hopfVec v.1 2) = (affineChart 0 (mk 1 v) 0).im := by
+    hopfVec v.val 1 / (1 - hopfVec v.val 2) = (affineChart 0 (mk 1 v) 0).im := by
   have h := congrArg Complex.im (hopfVec_stereo_north_complex hv)
-  rw [show (1 : ℂ) - (hopfVec v.1 2 : ℂ) = ((1 - hopfVec v.1 2 : ℝ) : ℂ) by push_cast; rfl,
+  rw [show (1 : ℂ) - (hopfVec v.val 2 : ℂ) = ((1 - hopfVec v.val 2 : ℝ) : ℂ) by push_cast; rfl,
     im_add_mul_I_div] at h
   rw [affineChart_apply, ratio_mk]; exact h
 
@@ -470,10 +481,11 @@ theorem cpOneHomeomorphSphere_stereo_north_complex {p : ComplexProjectiveSpace 1
 from `basePoint 1 = [e₀]`. -/
 theorem hopfVec_stereo_south_complex {v : sphere (0 : EuclideanSpace ℂ (Fin 2)) 1}
     (hv : mk 1 v ≠ basePoint 1) :
-    ((hopfVec v.1 0 : ℂ) + Complex.I * (hopfVec v.1 1 : ℂ)) / ((1 : ℂ) + (hopfVec v.1 2 : ℂ)) =
-      starRingEnd ℂ (v.1 0 / v.1 1) := by
-  have hv1 : v.1 1 ≠ 0 := mt (mk_eq_basePoint_iff v).2 hv
-  have hden : (1 : ℂ) + (hopfVec v.1 2 : ℂ) = 2 * (starRingEnd ℂ (v.1 1) * v.1 1) := by
+    ((hopfVec v.val 0 : ℂ) + Complex.I * (hopfVec v.val 1 : ℂ)) / ((1 : ℂ) +
+      (hopfVec v.val 2 : ℂ)) =
+      starRingEnd ℂ (v.val 0 / v.val 1) := by
+  have hv1 : v.val 1 ≠ 0 := mt (mk_eq_basePoint_iff v).2 hv
+  have hden : (1 : ℂ) + (hopfVec v.val 2 : ℂ) = 2 * (starRingEnd ℂ (v.val 1) * v.val 1) := by
     have hr := congrArg Complex.ofReal (one_add_hopfVec_two v)
     push_cast at hr; rw [hr, conj_mul_self_eq_norm_sq]; push_cast; rfl
   rw [hopfVec_complex_add_mul_I, hden, map_div₀]
@@ -482,9 +494,9 @@ theorem hopfVec_stereo_south_complex {v : sphere (0 : EuclideanSpace ℂ (Fin 2)
 /-- Real stereographic coordinate `0` from `southPole3` equals `(affineChart 1 (mk 1 v) 0).re`. -/
 theorem hopfVec_div_one_add_two_re {v : sphere (0 : EuclideanSpace ℂ (Fin 2)) 1}
     (hv : mk 1 v ≠ basePoint 1) :
-    hopfVec v.1 0 / (1 + hopfVec v.1 2) = (affineChart 1 (mk 1 v) 0).re := by
+    hopfVec v.val 0 / (1 + hopfVec v.val 2) = (affineChart 1 (mk 1 v) 0).re := by
   have h := congrArg Complex.re (hopfVec_stereo_south_complex hv)
-  rw [show (1 : ℂ) + (hopfVec v.1 2 : ℂ) = ((1 + hopfVec v.1 2 : ℝ) : ℂ) by push_cast; rfl,
+  rw [show (1 : ℂ) + (hopfVec v.val 2 : ℂ) = ((1 + hopfVec v.val 2 : ℝ) : ℂ) by push_cast; rfl,
     re_add_mul_I_div, Complex.conj_re] at h
   rw [affineChart_apply, ratio_mk]; exact h
 
@@ -492,9 +504,9 @@ theorem hopfVec_div_one_add_two_re {v : sphere (0 : EuclideanSpace ℂ (Fin 2)) 
 `-(affineChart 1 (mk 1 v) 0).im`. -/
 theorem hopfVec_div_one_add_two_im {v : sphere (0 : EuclideanSpace ℂ (Fin 2)) 1}
     (hv : mk 1 v ≠ basePoint 1) :
-    hopfVec v.1 1 / (1 + hopfVec v.1 2) = -(affineChart 1 (mk 1 v) 0).im := by
+    hopfVec v.val 1 / (1 + hopfVec v.val 2) = -(affineChart 1 (mk 1 v) 0).im := by
   have h := congrArg Complex.im (hopfVec_stereo_south_complex hv)
-  rw [show (1 : ℂ) + (hopfVec v.1 2 : ℂ) = ((1 + hopfVec v.1 2 : ℝ) : ℂ) by push_cast; rfl,
+  rw [show (1 : ℂ) + (hopfVec v.val 2 : ℂ) = ((1 + hopfVec v.val 2 : ℝ) : ℂ) by push_cast; rfl,
     im_add_mul_I_div, Complex.conj_im] at h
   rw [affineChart_apply, ratio_mk]; exact h
 
@@ -522,19 +534,19 @@ private lemma coe_orthogonalProjectionOnto_orthogonal_singleton
 
 private lemma stereographic_northPole3_vector (y : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :
     ((stereographic (norm_eq_of_mem_sphere northPole3) y : _) : EuclideanSpace ℝ (Fin 3)) =
-      WithLp.toLp 2 ![2 * y.1 0 / (1 - y.1 2), 2 * y.1 1 / (1 - y.1 2), 0] := by
+      WithLp.toLp 2 ![2 * y.val 0 / (1 - y.val 2), 2 * y.val 1 / (1 - y.val 2), 0] := by
   rw [stereographic_apply, Submodule.coe_smul_of_tower,
     coe_orthogonalProjectionOnto_orthogonal_singleton (norm_eq_of_mem_sphere northPole3)]
-  have hinner : inner ℝ (northPole3 : EuclideanSpace ℝ (Fin 3)) y.1 = y.1 2 := by
+  have hinner : inner ℝ (northPole3 : EuclideanSpace ℝ (Fin 3)) y.val = y.val 2 := by
     rw [coe_northPole3, EuclideanSpace.inner_single_left]; simp
   rw [hinner]; refine PiLp.ext fun i ↦ ?_; fin_cases i <;> simp [coe_northPole3, div_mul_eq_mul_div]
 
 private lemma stereographic_southPole3_vector (y : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :
     ((stereographic (norm_eq_of_mem_sphere southPole3) y : _) : EuclideanSpace ℝ (Fin 3)) =
-      WithLp.toLp 2 ![2 * y.1 0 / (1 + y.1 2), 2 * y.1 1 / (1 + y.1 2), 0] := by
+      WithLp.toLp 2 ![2 * y.val 0 / (1 + y.val 2), 2 * y.val 1 / (1 + y.val 2), 0] := by
   rw [stereographic_apply, Submodule.coe_smul_of_tower,
     coe_orthogonalProjectionOnto_orthogonal_singleton (norm_eq_of_mem_sphere southPole3)]
-  have hinner : inner ℝ (southPole3 : EuclideanSpace ℝ (Fin 3)) y.1 = -y.1 2 := by
+  have hinner : inner ℝ (southPole3 : EuclideanSpace ℝ (Fin 3)) y.val = -y.val 2 := by
     rw [coe_southPole3, EuclideanSpace.inner_single_left]; simp
   rw [hinner, sub_neg_eq_add]
   refine PiLp.ext fun i ↦ ?_; fin_cases i <;> simp [coe_southPole3, div_mul_eq_mul_div]
@@ -547,8 +559,8 @@ private lemma stereographic_northPole3_hopfSphereMap_eq
       WithLp.toLp 2 ![2 * (affineChart 0 (mk 1 v) 0).re,
         2 * (affineChart 0 (mk 1 v) 0).im, 0] := by
   rw [stereographic_northPole3_vector]
-  change WithLp.toLp 2 ![2 * hopfVec v.1 0 / (1 - hopfVec v.1 2),
-    2 * hopfVec v.1 1 / (1 - hopfVec v.1 2), 0] = _
+  change WithLp.toLp 2 ![2 * hopfVec v.val 0 / (1 - hopfVec v.val 2),
+    2 * hopfVec v.val 1 / (1 - hopfVec v.val 2), 0] = _
   simp_rw [mul_div_assoc, hopfVec_div_one_sub_two_re hv, hopfVec_div_one_sub_two_im hv]
 
 private lemma stereographic_southPole3_hopfSphereMap_eq
@@ -558,8 +570,8 @@ private lemma stereographic_southPole3_hopfSphereMap_eq
       WithLp.toLp 2 ![2 * (affineChart 1 (mk 1 v) 0).re,
         -2 * (affineChart 1 (mk 1 v) 0).im, 0] := by
   rw [stereographic_southPole3_vector]
-  change WithLp.toLp 2 ![2 * hopfVec v.1 0 / (1 + hopfVec v.1 2),
-    2 * hopfVec v.1 1 / (1 + hopfVec v.1 2), 0] = _
+  change WithLp.toLp 2 ![2 * hopfVec v.val 0 / (1 + hopfVec v.val 2),
+    2 * hopfVec v.val 1 / (1 + hopfVec v.val 2), 0] = _
   simp_rw [mul_div_assoc, hopfVec_div_one_add_two_re hv, hopfVec_div_one_add_two_im hv]; ring_nf
 
 theorem mem_stereographic_northPole3_source_iff (y : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :
@@ -661,7 +673,7 @@ theorem single_one_hopf_witness :
 /-- Concrete equatorial witness `[1/√2, I/√2]`. -/
 theorem equatorial_hopfSphereMap_witness :
     ∃ v : sphere (0 : EuclideanSpace ℂ (Fin 2)) 1,
-      v.1 0 = ((Real.sqrt 2 : ℝ)⁻¹ : ℂ) ∧ v.1 1 = Complex.I * ((Real.sqrt 2 : ℝ)⁻¹ : ℂ) ∧
+      v.val 0 = ((Real.sqrt 2 : ℝ)⁻¹ : ℂ) ∧ v.val 1 = Complex.I * ((Real.sqrt 2 : ℝ)⁻¹ : ℂ) ∧
       mk 1 v ≠ basePoint 1 ∧ mk 1 v ≠ mk 1 ⟨EuclideanSpace.single 1 1, by simp⟩ ∧
       mk 1 v ∈ affineOpen 0 ∧ mk 1 v ∈ affineOpen 1 ∧
       hopfSphereMap v = ⟨EuclideanSpace.single 1 1, by simp⟩ ∧
@@ -678,35 +690,35 @@ theorem equatorial_hopfSphereMap_witness :
   let v : sphere (0 : EuclideanSpace ℂ (Fin 2)) 1 := ⟨w, mem_sphere_zero_iff_norm.2 hw_norm⟩
   have hsqrt_ne : ((Real.sqrt 2 : ℝ) : ℂ) ≠ 0 :=
     Complex.ofReal_ne_zero.2 (Real.sqrt_pos.2 (by norm_num)).ne'
-  have hv0 : v.1 0 = ((Real.sqrt 2 : ℝ)⁻¹ : ℂ) := rfl
-  have hv1 : v.1 1 = Complex.I * ((Real.sqrt 2 : ℝ)⁻¹ : ℂ) := rfl
-  have hprod : starRingEnd ℂ (v.1 0) * v.1 1 = Complex.I / 2 := by
+  have hv0 : v.val 0 = ((Real.sqrt 2 : ℝ)⁻¹ : ℂ) := rfl
+  have hv1 : v.val 1 = Complex.I * ((Real.sqrt 2 : ℝ)⁻¹ : ℂ) := rfl
+  have hprod : starRingEnd ℂ (v.val 0) * v.val 1 = Complex.I / 2 := by
     simp only [hv0, hv1, map_inv₀, Complex.conj_ofReal]
     have hsq : ((Real.sqrt 2 : ℝ) : ℂ) ^ 2 = 2 := by
       rw [← Complex.ofReal_pow, Real.sq_sqrt (by norm_num)]; norm_cast
     field_simp [hsqrt_ne]; rw [hsq]
   have hhopf : hopfSphereMap v = ⟨EuclideanSpace.single 1 1, by simp⟩ := by
     ext i; fin_cases i
-    · change hopfVec v.1 0 = (EuclideanSpace.single (𝕜 := ℝ) 1 1 : EuclideanSpace ℝ (Fin 3)) 0
+    · change hopfVec v.val 0 = (EuclideanSpace.single (𝕜 := ℝ) 1 1 : EuclideanSpace ℝ (Fin 3)) 0
       rw [hopfVec_apply_zero, hprod]; simp
-    · change hopfVec v.1 1 = (EuclideanSpace.single (𝕜 := ℝ) 1 1 : EuclideanSpace ℝ (Fin 3)) 1
+    · change hopfVec v.val 1 = (EuclideanSpace.single (𝕜 := ℝ) 1 1 : EuclideanSpace ℝ (Fin 3)) 1
       rw [hopfVec_apply_one, hprod]; simp
-    · change hopfVec v.1 2 = (EuclideanSpace.single (𝕜 := ℝ) 1 1 : EuclideanSpace ℝ (Fin 3)) 2
+    · change hopfVec v.val 2 = (EuclideanSpace.single (𝕜 := ℝ) 1 1 : EuclideanSpace ℝ (Fin 3)) 2
       rw [hopfVec_apply_two, hv0, hv1]; simp
   have hne_base : mk 1 v ≠ basePoint 1 := by
     rw [ne_eq, ← cpOneHomeomorphSphere_eq_southPole_iff, cpOneHomeomorphSphere_mk, hhopf]
-    intro h; have h1 := congrArg (fun x : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ↦ x.1 1) h
+    intro h; have h1 := congrArg (fun x : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ↦ x.val 1) h
     norm_num at h1
   have hne_single : mk 1 v ≠ mk 1 ⟨EuclideanSpace.single 1 1, by simp⟩ := by
     rw [ne_eq, ← cpOneHomeomorphSphere_eq_northPole_iff, cpOneHomeomorphSphere_mk, hhopf]
-    intro h; have h1 := congrArg (fun x : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ↦ x.1 1) h
+    intro h; have h1 := congrArg (fun x : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ↦ x.val 1) h
     norm_num at h1
   have hinv : ((Real.sqrt 2 : ℝ)⁻¹ : ℂ) ≠ 0 := inv_ne_zero hsqrt_ne
   have hchart0 : affineChart 0 (mk 1 v) 0 = Complex.I := by
-    rw [affineChart_apply, ratio_mk]; change v.1 1 / v.1 0 = Complex.I
+    rw [affineChart_apply, ratio_mk]; change v.val 1 / v.val 0 = Complex.I
     rw [hv0, hv1, mul_div_cancel_right₀ _ hinv]
   have hchart1 : affineChart 1 (mk 1 v) 0 = -Complex.I := by
-    rw [affineChart_apply, ratio_mk]; change v.1 0 / v.1 1 = -Complex.I
+    rw [affineChart_apply, ratio_mk]; change v.val 0 / v.val 1 = -Complex.I
     rw [hv0, hv1]; field_simp [hinv]; simp
   have hstN : ((stereographic (norm_eq_of_mem_sphere northPole3) (hopfSphereMap v) : _) :
       EuclideanSpace ℝ (Fin 3)) = EuclideanSpace.single 1 2 := by

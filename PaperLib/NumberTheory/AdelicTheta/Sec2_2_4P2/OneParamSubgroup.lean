@@ -4,7 +4,10 @@ public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
 
 import Mathlib.Analysis.Calculus.Deriv.Pi
 import Mathlib.Analysis.Calculus.Deriv.Prod
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import TauCeti.Geometry.Lie.Exponential.Classification
+import TauCeti.Geometry.Lie.Exponential.Units.Compatibility
+import TauCeti.Geometry.Lie.Exponential.Units.Complex
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 
@@ -18,11 +21,12 @@ Every continuous homomorphism from `ℝ≥0ˣ` to `IdeleGroup (𝓞 F) F` is tri
 because `ℝ≥0ˣ` is connected (homeomorphic to `ℝ` via `exp`/`log`) while each finite completion
 `v.adicCompletion F` is a nonarchimedean local field and hence totally disconnected. At the
 archimedean places, composing with `InfiniteAdeleRing.homeomorphMixedSpace F` yields a family of
-continuous real/complex multiplicative homomorphisms; the interval-integral smoothing trick shows
-that every continuous homomorphism `(ℝ, +) → (𝕜, *)` (`𝕜 = ℝ` or `ℂ`) is an exponential
-`s ↦ exp (a * s)`. Consequently, `γ` is smooth on `(0, ∞)` in the Minkowski mixed space with a
-canonical Lie generator `oneParamGenerator γ`, and its idele norm is a pure power function
-`t ↦ t ^ normExponent γ`.
+continuous real/complex multiplicative homomorphisms; the Lie one-parameter subgroup classification
+(`existsUnique_eq_mulInvariantOneParameterSubgroup` and
+`TauCeti.existsUnique_eq_expUnitHom_complex`) shows that every continuous homomorphism
+`Multiplicative ℝ →ₜ* 𝕜ˣ` (`𝕜 = ℝ` or `ℂ`) is an exponential `s ↦ exp (a * s)`. Consequently,
+`γ` is smooth on `(0, ∞)` in the Minkowski mixed space with a canonical Lie generator
+`oneParamGenerator γ`, and its idele norm is a pure power function `t ↦ t ^ normExponent γ`.
 
 ## Main declarations
 
@@ -30,9 +34,6 @@ canonical Lie generator `oneParamGenerator γ`, and its idele norm is a pure pow
 * `TauCeti.GlobalNumberFields.posRealExpHomeomorph`: the homeomorphism `ℝ ≃ₜ ℝ≥0ˣ` given by
   `Real.exp` and `Real.log`.
 * `TauCeti.GlobalNumberFields.connectedSpace_nnrealUnits`: connectedness of `ℝ≥0ˣ`.
-* `TauCeti.GlobalNumberFields.exists_eq_exp_mul_of_continuous_add_mul_real`,
-  `TauCeti.GlobalNumberFields.exists_eq_exp_mul_of_continuous_add_mul_complex`: automatic
-  smoothness and exponential classification of continuous homomorphisms `(ℝ, +) → (𝕜, *)`.
 * `TauCeti.GlobalNumberFields.exists_eq_rpow_of_continuousMonoidHom_nnrealUnits`: every continuous
   endomorphism of `ℝ≥0ˣ` is a real power map.
 * `TauCeti.GlobalNumberFields.ideleFiniteCoord_oneParamSubgroup_eq_one`,
@@ -81,11 +82,11 @@ attribute [local instance] Classical.propDecidable
 
 /-- Construct a unit of `ℝ≥0` from a strictly positive real number `r`. -/
 def mkPos (r : ℝ) (hr : 0 < r) : ℝ≥0ˣ :=
-  Units.mk0 ⟨r, hr.le⟩ (by intro h; exact hr.ne' (congrArg Subtype.val h))
+  Units.mk0 ⟨r, hr.le⟩ (NNReal.mk_eq_zero.not.mpr hr.ne')
 
 /-- Definitional unfolding of `mkPos`. -/
 theorem mkPos_def (r : ℝ) (hr : 0 < r) :
-    mkPos r hr = Units.mk0 ⟨r, hr.le⟩ (by intro h; exact hr.ne' (congrArg Subtype.val h)) := by
+    mkPos r hr = Units.mk0 ⟨r, hr.le⟩ (NNReal.mk_eq_zero.not.mpr hr.ne') := by
   rfl
 
 /-- Coercing `mkPos r hr` to `ℝ` recovers `r`. -/
@@ -170,164 +171,43 @@ theorem coe_posRealExpHomeomorph (s : ℝ) :
 theorem connectedSpace_nnrealUnits : ConnectedSpace ℝ≥0ˣ :=
   posRealExpHomeomorph.connectedSpace_iff.mp inferInstance
 
-/-! ### Automatic smoothness and exponential classification -/
+/-! ### Exponential classification of continuous endomorphisms of `ℝ≥0ˣ` -/
 
-/-- Interval-integral smoothing for a continuous homomorphism `(ℝ, +) → (𝕜, *)` (`𝕜 = ℝ` or `ℂ`):
-every such map is differentiable everywhere with derivative proportional to itself. -/
-private lemma exists_hasDerivAt_mul_of_continuous_add_mul
-    {𝕜 : Type*} [RCLike 𝕜] {φ : ℝ → 𝕜} (h0 : φ 0 = 1)
-    (hmul : ∀ s t : ℝ, φ (s + t) = φ s * φ t) (hcont : Continuous φ) :
-    ∃ a : 𝕜, ∀ s : ℝ, HasDerivAt φ (a * φ s) s := by
-  -- Choose `δ > 0` such that `‖φ u - 1‖ ≤ 1 / 2` for `u ∈ [0, δ / 2]`.
-  have hnhds : Metric.closedBall (1 : 𝕜) (1 / 2 : ℝ) ∈ nhds (φ 0) := by
-    rw [h0]
-    exact Metric.closedBall_mem_nhds 1 (by norm_num)
-  obtain ⟨δ, hδpos, hδ⟩ := Metric.mem_nhds_iff.mp (hcont.continuousAt.preimage_mem_nhds hnhds)
-  set δ' : ℝ := δ / 2 with hδ'_def
-  have hδ'pos : 0 < δ' := half_pos hδpos
-  have hclose : ∀ u ∈ Set.Icc 0 δ', ‖φ u - 1‖ ≤ 1 / 2 := fun u hu ↦ by
-    have hu_ball : u ∈ Metric.ball (0 : ℝ) δ := by
-      rw [Metric.mem_ball, Real.dist_eq, sub_zero, abs_of_nonneg hu.1]
-      linarith [hu.2, hδ'_def]
-    have hmem := hδ hu_ball
-    simpa [Metric.mem_closedBall, dist_eq_norm] using hmem
-  -- The integral `C = ∫ u in 0..δ', φ u` is nonzero since `‖C - δ'‖ ≤ δ' / 2`.
-  set C : 𝕜 := ∫ u in (0 : ℝ)..δ', φ u
-  have hC_ne : C ≠ 0 := by
-    have hsub : C - (δ' : 𝕜) = ∫ u in (0 : ℝ)..δ', (φ u - (1 : 𝕜)) := by
-      rw [intervalIntegral.integral_sub (hcont.intervalIntegrable 0 δ')
-        (continuous_const.intervalIntegrable 0 δ'),
-        intervalIntegral.integral_const, sub_zero, RCLike.real_smul_eq_coe_mul, mul_one]
-    have hnorm : ‖C - (δ' : 𝕜)‖ ≤ (1 / 2 : ℝ) * |δ' - 0| := by
-      rw [hsub]
-      refine intervalIntegral.norm_integral_le_of_norm_le_const fun u hu ↦ ?_
-      rw [Set.uIoc_of_le hδ'pos.le] at hu
-      exact hclose u ⟨hu.1.le, hu.2⟩
-    intro hC0
-    rw [hC0, zero_sub, norm_neg, RCLike.norm_ofReal, abs_of_pos hδ'pos, sub_zero,
-      abs_of_pos hδ'pos] at hnorm
-    linarith
-  -- Key identity: `C * φ s = ∫ y in s..(s + δ'), φ y`.
-  have hshift (s : ℝ) : C * φ s = ∫ y in s..(s + δ'), φ y := by
-    have h1 : ∫ y in s..(s + δ'), φ y = ∫ u in (0 : ℝ)..δ', φ (u + s) := by
-      rw [intervalIntegral.integral_comp_add_right (f := φ) (a := 0) (b := δ') s, zero_add,
-        add_comm]
-    rw [h1]
-    have h2 : (fun u : ℝ ↦ φ (u + s)) = fun u ↦ φ u * φ s := funext fun u ↦ hmul u s
-    rw [h2, intervalIntegral.integral_mul_const]
-  -- Differentiate both sides with respect to `s`.
-  refine ⟨C⁻¹ * (φ δ' - 1), fun s ↦ ?_⟩
-  have hderiv_right : HasDerivAt (fun x : ℝ ↦ ∫ y in (0 : ℝ)..(x + δ'), φ y) (φ (s + δ')) s := by
-    have htop := intervalIntegral.integral_hasDerivAt_right
-      (hcont.intervalIntegrable 0 (s + δ'))
-      (hcont.stronglyMeasurableAtFilter _ _) hcont.continuousAt
-    simpa [Function.comp_def, one_smul] using htop.scomp s ((hasDerivAt_id s).add_const δ')
-  have hderiv_left : HasDerivAt (fun x : ℝ ↦ ∫ y in (0 : ℝ)..x, φ y) (φ s) s :=
-    intervalIntegral.integral_hasDerivAt_right
-      (hcont.intervalIntegrable 0 s)
-      (hcont.stronglyMeasurableAtFilter _ _) hcont.continuousAt
-  have hderiv_sub : HasDerivAt
-      (fun x : ℝ ↦ (∫ y in (0 : ℝ)..(x + δ'), φ y) - ∫ y in (0 : ℝ)..x, φ y)
-      (φ (s + δ') - φ s) s :=
-    hderiv_right.sub hderiv_left
-  have hEq : (fun x : ℝ ↦ C * φ x) =
-      fun x : ℝ ↦ (∫ y in (0 : ℝ)..(x + δ'), φ y) - ∫ y in (0 : ℝ)..x, φ y := by
-    funext x
-    rw [hshift x]
-    have hsplit := intervalIntegral.integral_add_adjacent_intervals
-      (hcont.intervalIntegrable (μ := MeasureTheory.volume) 0 x)
-      (hcont.intervalIntegrable (μ := MeasureTheory.volume) x (x + δ'))
-    exact eq_sub_of_add_eq' hsplit
-  rw [← hEq] at hderiv_sub
-  have hscaled := hderiv_sub.const_mul C⁻¹
-  have hsimp_fun : (fun x : ℝ ↦ C⁻¹ * (C * φ x)) = φ := by
-    funext x
-    rw [← mul_assoc, inv_mul_cancel₀ hC_ne, one_mul]
-  rw [hsimp_fun] at hscaled
-  convert hscaled using 1
-  rw [hmul s δ', mul_comm (φ s) (φ δ')]
-  ring
+/-- `posRealExpHomeomorph` as a continuous monoid homomorphism `Multiplicative ℝ →ₜ* ℝ≥0ˣ`. -/
+private def posRealExpMonoidHom : Multiplicative ℝ →ₜ* ℝ≥0ˣ where
+  toFun s := posRealExpHomeomorph (Multiplicative.toAdd s)
+  map_one' := by simp [posRealExpHomeomorph_apply]
+  map_mul' s u := by
+    refine Units.ext <| NNReal.eq ?_
+    simp [posRealExpHomeomorph_apply, Real.exp_add]
+  continuous_toFun := posRealExpHomeomorph.continuous.comp continuous_toAdd
 
-/-- Every continuous homomorphism `(ℝ, +) → (ℝ, *)` sending `0 ↦ 1` is an exponential
-`s ↦ Real.exp (a * s)`. -/
-theorem exists_eq_exp_mul_of_continuous_add_mul_real {φ : ℝ → ℝ}
-    (h0 : φ 0 = 1) (hmul : ∀ s t : ℝ, φ (s + t) = φ s * φ t) (hcont : Continuous φ) :
-    ∃ a : ℝ, ∀ s : ℝ, φ s = Real.exp (a * s) := by
-  obtain ⟨a, ha⟩ := exists_hasDerivAt_mul_of_continuous_add_mul h0 hmul hcont
-  refine ⟨a, fun s ↦ ?_⟩
-  let g : ℝ → ℝ := fun x ↦ φ x * Real.exp (-(a * x))
-  have hg_deriv (x : ℝ) : HasDerivAt g 0 x := by
-    have hlin : HasDerivAt (fun t : ℝ ↦ -(a * t)) (-a) x := by
-      have h1 : HasDerivAt (fun t : ℝ ↦ a * t) a x := by
-        simpa using (hasDerivAt_id x).const_mul a
-      exact h1.neg
-    have hexp : HasDerivAt (fun t : ℝ ↦ Real.exp (-(a * t))) (Real.exp (-(a * x)) * (-a)) x :=
-      hlin.exp
-    convert (ha x).mul hexp using 1
-    ring
-  have hg_const : g s = g 0 := is_const_of_deriv_eq_zero
-    (fun x ↦ (hg_deriv x).differentiableAt) (fun x ↦ (hg_deriv x).deriv) s 0
-  have hg0 : g 0 = 1 := by simp [g, h0]
-  have hgs : φ s * Real.exp (-(a * s)) = 1 := by simpa [g, hg0] using hg_const
-  calc
-    φ s = φ s * Real.exp (-(a * s)) * Real.exp (a * s) := by
-      rw [mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero, mul_one]
-    _ = 1 * Real.exp (a * s) := by rw [hgs]
-    _ = Real.exp (a * s) := one_mul _
-
-/-- Every continuous homomorphism `(ℝ, +) → (ℂ, *)` sending `0 ↦ 1` is an exponential
-`s ↦ Complex.exp (c * s)`. -/
-theorem exists_eq_exp_mul_of_continuous_add_mul_complex {φ : ℝ → ℂ}
-    (h0 : φ 0 = 1) (hmul : ∀ s t : ℝ, φ (s + t) = φ s * φ t) (hcont : Continuous φ) :
-    ∃ c : ℂ, ∀ s : ℝ, φ s = Complex.exp (c * s) := by
-  obtain ⟨c, hc⟩ := exists_hasDerivAt_mul_of_continuous_add_mul h0 hmul hcont
-  refine ⟨c, fun s ↦ ?_⟩
-  let g : ℝ → ℂ := fun x ↦ φ x * Complex.exp (-(c * (x : ℂ)))
-  have hg_deriv (x : ℝ) : HasDerivAt g 0 x := by
-    have hlin : HasDerivAt (fun t : ℝ ↦ -(c * (t : ℂ))) (-c) x := by
-      have hcast : HasDerivAt (fun t : ℝ ↦ (t : ℂ)) 1 x := Complex.ofRealCLM.hasDerivAt
-      have h1 : HasDerivAt (fun t : ℝ ↦ c * (t : ℂ)) c x := by
-        simpa using hcast.const_mul c
-      exact h1.neg
-    have hexp : HasDerivAt (fun t : ℝ ↦ Complex.exp (-(c * (t : ℂ))))
-        (Complex.exp (-(c * (x : ℂ))) * (-c)) x :=
-      hlin.cexp
-    convert (hc x).mul hexp using 1
-    ring
-  have hg_const : g s = g 0 := is_const_of_deriv_eq_zero
-    (fun x ↦ (hg_deriv x).differentiableAt) (fun x ↦ (hg_deriv x).deriv) s 0
-  have hg0 : g 0 = 1 := by simp [g, h0]
-  have hgs : φ s * Complex.exp (-(c * (s : ℂ))) = 1 := by simpa [g, hg0] using hg_const
-  calc
-    φ s = φ s * Complex.exp (-(c * (s : ℂ))) * Complex.exp (c * (s : ℂ)) := by
-      rw [mul_assoc, ← Complex.exp_add, neg_add_cancel, Complex.exp_zero, mul_one]
-    _ = 1 * Complex.exp (c * (s : ℂ)) := by rw [hgs]
-    _ = Complex.exp (c * (s : ℂ)) := one_mul _
+/-- Every continuous one-parameter subgroup `Multiplicative ℝ →ₜ* ℝˣ` equals `TauCeti.expUnitHom a`
+for some `a : ℝ`, specializing `TauCeti`'s Lie one-parameter subgroup classification. -/
+private lemma exists_eq_expUnitHom_real (φ : Multiplicative ℝ →ₜ* ℝˣ) :
+    ∃ a : ℝ, φ = TauCeti.expUnitHom a := by
+  obtain ⟨a, ha, -⟩ :=
+    existsUnique_eq_mulInvariantOneParameterSubgroup (I := modelWithCornersSelf ℝ ℝ) φ
+  exact ⟨a, ha.trans (mulInvariantOneParameterSubgroup_eq_expUnitHom (R := ℝ) a)⟩
 
 /-- Every continuous monoid endomorphism of `ℝ≥0ˣ` is a real power map `t ↦ t ^ c`. -/
 theorem exists_eq_rpow_of_continuousMonoidHom_nnrealUnits (χ : ℝ≥0ˣ →ₜ* ℝ≥0ˣ) :
     ∃ c : ℝ, ∀ t : ℝ≥0ˣ, ((χ t : ℝ≥0) : ℝ) = ((t : ℝ≥0) : ℝ) ^ c := by
-  let φ : ℝ → ℝ := fun s ↦ ((χ (posRealExpHomeomorph s) : ℝ≥0) : ℝ)
-  have h0 : φ 0 = 1 := by
-    simp [φ, posRealExpHomeomorph_apply, Real.exp_zero]
-  have hmul (s u : ℝ) : φ (s + u) = φ s * φ u := by
-    have hpos : posRealExpHomeomorph (s + u) =
-        posRealExpHomeomorph s * posRealExpHomeomorph u := by
-      rw [posRealExpHomeomorph_apply, posRealExpHomeomorph_apply, posRealExpHomeomorph_apply]
-      refine Units.ext <| NNReal.eq ?_
-      simp [coe_mkPos, Real.exp_add]
-    simp only [φ, hpos, map_mul, Units.val_mul, NNReal.coe_mul]
-  have hcont : Continuous φ :=
-    NNReal.continuous_coe.comp <| Units.continuous_val.comp <|
-      χ.continuous.comp posRealExpHomeomorph.continuous
-  obtain ⟨c, hc⟩ := exists_eq_exp_mul_of_continuous_add_mul_real h0 hmul hcont
+  let toRealUnits : ℝ≥0ˣ →ₜ* ℝˣ :=
+    { toMonoidHom := Units.map NNReal.toRealHom.toMonoidHom
+      continuous_toFun := Units.continuous_iff.mpr
+        ⟨NNReal.continuous_coe.comp Units.continuous_val,
+         NNReal.continuous_coe.comp Units.continuous_coe_inv⟩ }
+  obtain ⟨c, hc⟩ := exists_eq_expUnitHom_real ((toRealUnits.comp χ).comp posRealExpMonoidHom)
   refine ⟨c, fun t ↦ ?_⟩
+  have h := congrArg (fun f : Multiplicative ℝ →ₜ* ℝˣ ↦
+    (f (Multiplicative.ofAdd (Real.log ((t : ℝ≥0) : ℝ))) : ℝ)) hc
   have ht : posRealExpHomeomorph (Real.log ((t : ℝ≥0) : ℝ)) = t :=
     posRealExpHomeomorph.apply_symm_apply t
-  have h := hc (Real.log ((t : ℝ≥0) : ℝ))
-  dsimp only [φ] at h
+  rw [TauCeti.coe_expUnitHom_real] at h
+  change ((χ (posRealExpHomeomorph (Real.log ((t : ℝ≥0) : ℝ))) : ℝ≥0) : ℝ) = _ at h
   rw [ht] at h
-  rw [h, Real.rpow_def_of_pos (coe_nnrealUnits_pos t), mul_comm]
+  rw [h, Real.rpow_def_of_pos (coe_nnrealUnits_pos t)]
 
 /-! ### Triviality of finite-place components -/
 
@@ -471,36 +351,58 @@ theorem mixedOneParamCurve_mkPos (γ : ℝ≥0ˣ →ₜ* IdeleGroup (𝓞 F) F) 
 private lemma exists_real_exp_param (γ : ℝ≥0ˣ →ₜ* IdeleGroup (𝓞 F) F)
     (w : {w : InfinitePlace F // w.IsReal}) :
     ∃ a : ℝ, ∀ s : ℝ, (mixedOneParamVal γ (posRealExpHomeomorph s)).1 w = Real.exp (a * s) := by
-  refine exists_eq_exp_mul_of_continuous_add_mul_real ?_ ?_ ?_
-  · have h0 : posRealExpHomeomorph 0 = 1 := by simp [posRealExpHomeomorph_apply]
-    simp [h0]
-  · intro s u
-    have hadd : posRealExpHomeomorph (s + u) =
-        posRealExpHomeomorph s * posRealExpHomeomorph u := by
-      rw [posRealExpHomeomorph_apply, posRealExpHomeomorph_apply, posRealExpHomeomorph_apply]
-      refine Units.ext <| NNReal.eq ?_
-      simp [coe_mkPos, Real.exp_add]
-    rw [hadd, mixedOneParamVal_mul, Prod.fst_mul, Pi.mul_apply]
-  · exact (continuous_apply w).comp <|
-      continuous_fst.comp <| (continuous_mixedOneParamVal γ).comp posRealExpHomeomorph.continuous
+  let φ : Multiplicative ℝ →ₜ* ℝˣ :=
+    { toFun s :=
+        ⟨(mixedOneParamVal γ (posRealExpMonoidHom s)).1 w,
+         (mixedOneParamVal γ (posRealExpMonoidHom s⁻¹)).1 w,
+         by
+           rw [← Pi.mul_apply, ← Prod.fst_mul, ← mixedOneParamVal_mul, ← map_mul,
+             mul_inv_cancel, map_one, mixedOneParamVal_one, Prod.fst_one, Pi.one_apply],
+         by
+           rw [← Pi.mul_apply, ← Prod.fst_mul, ← mixedOneParamVal_mul, ← map_mul,
+             inv_mul_cancel, map_one, mixedOneParamVal_one, Prod.fst_one, Pi.one_apply]⟩
+      map_one' := Units.ext <| by simp
+      map_mul' s u := Units.ext <| by simp
+      continuous_toFun := Units.continuous_iff.mpr
+        ⟨(continuous_apply w).comp <| continuous_fst.comp <|
+            (continuous_mixedOneParamVal γ).comp posRealExpMonoidHom.continuous,
+         (continuous_apply w).comp <| continuous_fst.comp <|
+            (continuous_mixedOneParamVal γ).comp
+              (posRealExpMonoidHom.continuous.comp continuous_inv)⟩ }
+  obtain ⟨a, ha⟩ := exists_eq_expUnitHom_real φ
+  refine ⟨a, fun s ↦ ?_⟩
+  have h := congrArg (fun f : Multiplicative ℝ →ₜ* ℝˣ ↦ (f (Multiplicative.ofAdd s) : ℝ)) ha
+  rw [TauCeti.coe_expUnitHom_real, mul_comm] at h
+  exact h
 
 /-- Existence of a complex exponential parameter at each complex place `w`. -/
 private lemma exists_complex_exp_param (γ : ℝ≥0ˣ →ₜ* IdeleGroup (𝓞 F) F)
     (w : {w : InfinitePlace F // w.IsComplex}) :
     ∃ c : ℂ, ∀ s : ℝ,
       (mixedOneParamVal γ (posRealExpHomeomorph s)).2 w = Complex.exp (c * (s : ℂ)) := by
-  refine exists_eq_exp_mul_of_continuous_add_mul_complex ?_ ?_ ?_
-  · have h0 : posRealExpHomeomorph 0 = 1 := by simp [posRealExpHomeomorph_apply]
-    simp [h0]
-  · intro s u
-    have hadd : posRealExpHomeomorph (s + u) =
-        posRealExpHomeomorph s * posRealExpHomeomorph u := by
-      rw [posRealExpHomeomorph_apply, posRealExpHomeomorph_apply, posRealExpHomeomorph_apply]
-      refine Units.ext <| NNReal.eq ?_
-      simp [coe_mkPos, Real.exp_add]
-    rw [hadd, mixedOneParamVal_mul, Prod.snd_mul, Pi.mul_apply]
-  · exact (continuous_apply w).comp <|
-      continuous_snd.comp <| (continuous_mixedOneParamVal γ).comp posRealExpHomeomorph.continuous
+  let φ : Multiplicative ℝ →ₜ* ℂˣ :=
+    { toFun s :=
+        ⟨(mixedOneParamVal γ (posRealExpMonoidHom s)).2 w,
+         (mixedOneParamVal γ (posRealExpMonoidHom s⁻¹)).2 w,
+         by
+           rw [← Pi.mul_apply, ← Prod.snd_mul, ← mixedOneParamVal_mul, ← map_mul,
+             mul_inv_cancel, map_one, mixedOneParamVal_one, Prod.snd_one, Pi.one_apply],
+         by
+           rw [← Pi.mul_apply, ← Prod.snd_mul, ← mixedOneParamVal_mul, ← map_mul,
+             inv_mul_cancel, map_one, mixedOneParamVal_one, Prod.snd_one, Pi.one_apply]⟩
+      map_one' := Units.ext <| by simp
+      map_mul' s u := Units.ext <| by simp
+      continuous_toFun := Units.continuous_iff.mpr
+        ⟨(continuous_apply w).comp <| continuous_snd.comp <|
+            (continuous_mixedOneParamVal γ).comp posRealExpMonoidHom.continuous,
+         (continuous_apply w).comp <| continuous_snd.comp <|
+            (continuous_mixedOneParamVal γ).comp
+              (posRealExpMonoidHom.continuous.comp continuous_inv)⟩ }
+  obtain ⟨c, hc, -⟩ := TauCeti.existsUnique_eq_expUnitHom_complex φ
+  refine ⟨c, fun s ↦ ?_⟩
+  have h := congrArg (fun f : Multiplicative ℝ →ₜ* ℂˣ ↦ (f (Multiplicative.ofAdd s) : ℂ)) hc
+  rw [TauCeti.coe_expUnitHom_complex, mul_comm] at h
+  exact h
 
 /-- The Lie generator of a continuous one-parameter subgroup `γ : ℝ≥0ˣ →ₜ* IdeleGroup (𝓞 F) F`,
 an element of `mixedEmbedding.mixedSpace F` whose coordinates are the real and complex exponential
@@ -663,21 +565,21 @@ theorem coe_ideleNorm_oneParamSubgroup (γ : ℝ≥0ˣ →ₜ* IdeleGroup (𝓞 
     ← mixedOneParamVal_def, mixedEmbedding.norm_apply]
   rw [InfinitePlace.prod_eq_prod_mul_prod]
   have hreal : (∏ w : {w : InfinitePlace F // w.IsReal},
-      mixedEmbedding.normAtPlace w.1 (mixedOneParamVal γ t) ^ w.1.mult) =
+      mixedEmbedding.normAtPlace w.val (mixedOneParamVal γ t) ^ w.val.mult) =
       Real.exp ((∑ w : {w : InfinitePlace F // w.IsReal}, (oneParamGenerator γ).1 w) *
         Real.log ((t : ℝ≥0) : ℝ)) := by
     rw [Finset.sum_mul, Real.exp_sum]
     refine Finset.prod_congr rfl fun w _ ↦ ?_
-    rw [w.2.mult_eq_one, pow_one, mixedEmbedding.normAtPlace_apply_of_isReal w.2,
+    rw [w.property.mult_eq_one, pow_one, mixedEmbedding.normAtPlace_apply_of_isReal w.property,
       mixedOneParamVal_fst_eq_exp, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
   have hcmplx : (∏ w : {w : InfinitePlace F // w.IsComplex},
-      mixedEmbedding.normAtPlace w.1 (mixedOneParamVal γ t) ^ w.1.mult) =
+      mixedEmbedding.normAtPlace w.val (mixedOneParamVal γ t) ^ w.val.mult) =
       Real.exp ((2 * ∑ w : {w : InfinitePlace F // w.IsComplex}, ((oneParamGenerator γ).2 w).re) *
         Real.log ((t : ℝ≥0) : ℝ)) := by
     rw [Finset.mul_sum, Finset.sum_mul, Real.exp_sum]
     refine Finset.prod_congr rfl fun w _ ↦ ?_
-    rw [w.2.mult_eq_two, mixedEmbedding.normAtPlace_apply_of_isComplex w.2,
-      mixedOneParamVal_snd_eq_exp, Complex.norm_exp, ← Real.exp_nat_mul]
+    rw [w.property.mult_eq_two, mixedEmbedding.normAtPlace_apply_of_isComplex w.property,
+      mixedOneParamVal_snd_eq_exp, Complex.norm_exp, ← Real.exp_natCast_mul]
     congr 1
     simp only [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, mul_zero, sub_zero]
     ring

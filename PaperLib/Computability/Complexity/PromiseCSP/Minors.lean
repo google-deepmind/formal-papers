@@ -36,6 +36,12 @@ standard Lean axioms:
   `Computability.HasChainMinorSelector.of_hom`,
   `Computability.not_hasChainMinorSelector_zero_chain`,
   `Computability.not_hasChainMinorSelector_of_const_tuple`.
+
+## References
+
+* Tamio-Vesa Nakajima, Zephyr Verwimp, Marcin Wrochna, Stanislav Živný, *Complexity of
+  approximate conflict-free, linearly-ordered, and nonmonochromatic hypergraph colourings*,
+  arXiv:2501.12062 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -173,7 +179,7 @@ private def composeMinorAux {l : ℕ} {n : Fin (l + 1) → ℕ}
 def composeMinorChain {l : ℕ} {n : Fin (l + 1) → ℕ}
     (π : ∀ k : Fin l, Fin (n k.castSucc) → Fin (n k.succ))
     {i j : Fin (l + 1)} (hij : i ≤ j) (x : Fin (n i)) : Fin (n j) :=
-  composeMinorAux π i.1 i.2 j.1 j.2 hij x
+  composeMinorAux π i.val i.isLt j.val j.isLt hij x
 
 @[simp]
 lemma composeMinorChain_refl {l : ℕ} {n : Fin (l + 1) → ℕ}
@@ -227,7 +233,7 @@ theorem isMinor_composeMinorChain {A B : Type*} {l : ℕ} {n : Fin (l + 1) → �
     (hπ : ∀ k : Fin l, IsMinor (f k.castSucc) (π k) (f k.succ))
     {i j : Fin (l + 1)} (hij : i ≤ j) :
     IsMinor (f i) (composeMinorChain π hij) (f j) :=
-  isMinor_composeMinorAux hπ i.1 i.2 j.1 j.2 hij
+  isMinor_composeMinorAux hπ i.val i.isLt j.val j.isLt hij
 
 /-- Bounded-size selector condition on `Pol(𝒜, ℬ)` with chain bound `l` and size bound `k`:
 there exists `sel` assigning to each `f ∈ Pol(𝒜, ℬ)` a subset `sel(f) ⊆ Fin f.arity` of
@@ -305,8 +311,8 @@ theorem not_hasChainMinorSelector_zero_chain {A B : Type*} {r k : ℕ}
       fn := fun x ↦ h (x ⟨0, Nat.zero_lt_one⟩)
       isPoly := IsPolymorphism.proj_hom hh ⟨0, Nat.zero_lt_one⟩ }
   obtain ⟨i, j, hij, _⟩ := hchain (fun _ ↦ f₀) Fin.elim0 fun i ↦ Fin.elim0 i
-  have hi0 : i.1 = 0 := by omega
-  have hj0 : j.1 = 0 := by omega
+  have hi0 : i.val = 0 := by omega
+  have hj0 : j.val = 0 := by omega
   exact absurd (Fin.lt_def.mp hij) (by omega)
 
 /-- Sharpness obstruction: if `ℬ` contains a reflexive constant tuple `(b₀, ..., b₀) ∈ ℬ.rel`
@@ -340,12 +346,12 @@ theorem not_hasChainMinorSelector_of_const_tuple {A B : Type*} {r : ℕ}
   rcases j with ⟨jval, hj⟩
   cases jval with
   | zero =>
-    change i.1 < 0 at hij
+    change i.val < 0 at hij
     omega
   | succ m =>
     have hik : i ≤ (⟨m, by omega⟩ : Fin l).castSucc := by
-      change i.1 ≤ m
-      change i.1 < m + 1 at hij
+      change i.val ≤ m
+      change i.val < m + 1 at hij
       omega
     have heq : composeMinorChain (n := fun _ : Fin (l + 1) ↦ k + 1)
         (fun _ _ ↦ z₀) (le_of_lt hij) y = z₀ :=

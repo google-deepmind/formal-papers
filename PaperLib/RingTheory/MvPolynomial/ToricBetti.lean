@@ -62,6 +62,11 @@ Under cancellativity (`[IsCancelAdd M]`) and a positive grading `δ : M →+ ℕ
 - `ToricIdeal.cusp_isMinimalBinomialGenSet`, `ToricIdeal.cusp_isIndispensableMonomial_fst`,
   `ToricIdeal.cusp_isIndispensableMonomial_snd`, `ToricIdeal.cusp_isBettiDegree_iff`: concrete
   cusp witnesses in `MvPolynomial (Fin 2) ℚ`.
+
+## References
+
+* I. García-Marco, R. Tapia-Ramos, A. Vigneron-Tenorio, *A note on strong affine semigroups*,
+  arXiv:2606.28420 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -166,14 +171,14 @@ variable {ι M : Type*} [AddCommMonoid M]
 finite subset `F` of `fiber a m` is a face iff all vertices in `F` share a common positive
 coordinate `i : ι`. -/
 def fiberComplex (a : ι → M) (m : M) : PreAbstractSimplicialComplex (fiber a m) where
-  faces := {F : Finset (fiber a m) | F.Nonempty ∧ ∃ i : ι, ∀ u ∈ F, 1 ≤ u.1 i}
+  faces := {F : Finset (fiber a m) | F.Nonempty ∧ ∃ i : ι, ∀ u ∈ F, 1 ≤ u.val i}
   isRelLowerSet_faces := fun {_} ⟨hFne, i, hi⟩ ↦
     ⟨hFne, fun _ hGF hGne ↦ ⟨hGne, i, fun u hu ↦ hi u (hGF hu)⟩⟩
 
 /-- Definitional unfolding of `ToricIdeal.fiberComplex`. -/
 lemma fiberComplex_def (a : ι → M) (m : M) :
     fiberComplex a m =
-      { faces := {F : Finset (fiber a m) | F.Nonempty ∧ ∃ i : ι, ∀ u ∈ F, 1 ≤ u.1 i}
+      { faces := {F : Finset (fiber a m) | F.Nonempty ∧ ∃ i : ι, ∀ u ∈ F, 1 ≤ u.val i}
         isRelLowerSet_faces := fun {_} ⟨hFne, i, hi⟩ ↦
           ⟨hFne, fun _ hGF hGne ↦ ⟨hGne, i, fun u hu ↦ hi u (hGF hu)⟩⟩ } := by
   rw [fiberComplex]
@@ -181,7 +186,7 @@ lemma fiberComplex_def (a : ι → M) (m : M) :
 /-- Membership characterization for faces of `ToricIdeal.fiberComplex`. -/
 @[simp, grind =]
 lemma mem_fiberComplex_iff {a : ι → M} {m : M} {F : Finset (fiber a m)} :
-    F ∈ fiberComplex a m ↔ F.Nonempty ∧ ∃ i : ι, ∀ u ∈ F, 1 ≤ u.1 i := by
+    F ∈ fiberComplex a m ↔ F.Nonempty ∧ ∃ i : ι, ∀ u ∈ F, 1 ≤ u.val i := by
   rw [fiberComplex_def]
   rfl
 
@@ -192,8 +197,8 @@ def fiberAbstractComplex (a : ι → M) {m : M} (hm : m ≠ 0) :
   PreAbstractSimplicialComplex.toAbstractSimplicialComplex (fiber a m) (fiberComplex a m)
     fun v ↦ by
       refine mem_fiberComplex_iff.mpr ⟨Finset.singleton_nonempty v, ?_⟩
-      have hv0 : v.1 ≠ 0 := fun h0 ↦
-        hm (by simpa [h0] using (mem_fiber_iff.mp v.2).symm)
+      have hv0 : v.val ≠ 0 := fun h0 ↦
+        hm (by simpa [h0] using (mem_fiber_iff.mp v.property).symm)
       obtain ⟨i, hi⟩ := Finsupp.ne_iff.mp hv0
       exact ⟨i, fun u hu ↦ by rw [Finset.mem_singleton.mp hu]; exact Nat.pos_of_ne_zero hi⟩
 
@@ -203,8 +208,8 @@ lemma fiberAbstractComplex_def (a : ι → M) {m : M} (hm : m ≠ 0) :
       PreAbstractSimplicialComplex.toAbstractSimplicialComplex (fiber a m) (fiberComplex a m)
         fun v ↦ by
           refine mem_fiberComplex_iff.mpr ⟨Finset.singleton_nonempty v, ?_⟩
-          have hv0 : v.1 ≠ 0 := fun h0 ↦
-            hm (by simpa [h0] using (mem_fiber_iff.mp v.2).symm)
+          have hv0 : v.val ≠ 0 := fun h0 ↦
+            hm (by simpa [h0] using (mem_fiber_iff.mp v.property).symm)
           obtain ⟨i, hi⟩ := Finsupp.ne_iff.mp hv0
           exact ⟨i, fun u hu ↦ by
             rw [Finset.mem_singleton.mp hu]; exact Nat.pos_of_ne_zero hi⟩ := by
@@ -214,7 +219,7 @@ lemma fiberAbstractComplex_def (a : ι → M) {m : M} (hm : m ≠ 0) :
 @[simp, grind =]
 lemma mem_fiberAbstractComplex_iff {a : ι → M} {m : M} (hm : m ≠ 0)
     {F : Finset (fiber a m)} :
-    F ∈ fiberAbstractComplex a hm ↔ F.Nonempty ∧ ∃ i : ι, ∀ u ∈ F, 1 ≤ u.1 i := by
+    F ∈ fiberAbstractComplex a hm ↔ F.Nonempty ∧ ∃ i : ι, ∀ u ∈ F, 1 ≤ u.val i := by
   rw [fiberAbstractComplex_def]
   exact mem_fiberComplex_iff
 
@@ -230,7 +235,7 @@ theorem oneSkeleton_fiberAbstractComplex (a : ι → M) {m : M} (hm : m ≠ 0) :
 if `u.1 ≠ v.1` and their supports are not disjoint. -/
 theorem fiberComplex_oneSkeleton_adj_iff {a : ι → M} {m : M} {u v : fiber a m} :
     (fiberComplex a m).oneSkeleton.Adj u v ↔
-      u.1 ≠ v.1 ∧ ¬ Disjoint u.1.support v.1.support := by
+      u.val ≠ v.val ∧ ¬ Disjoint u.val.support v.val.support := by
   classical
   rw [PreAbstractSimplicialComplex.oneSkeleton_adj, mem_fiberComplex_iff]
   refine ⟨fun ⟨hne, _, i, hi⟩ ↦ ⟨Subtype.coe_ne_coe.mpr hne, ?_⟩, fun ⟨hne, hnd⟩ ↦ ?_⟩
@@ -250,7 +255,7 @@ theorem fiberComplex_oneSkeleton_adj_iff {a : ι → M} {m : M} {u v : fiber a m
 if `u.1 ≠ v.1` and they share a positive coordinate `i : ι`. -/
 theorem fiberComplex_oneSkeleton_adj_iff_exists {a : ι → M} {m : M} {u v : fiber a m} :
     (fiberComplex a m).oneSkeleton.Adj u v ↔
-      u.1 ≠ v.1 ∧ ∃ i : ι, 1 ≤ u.1 i ∧ 1 ≤ v.1 i := by
+      u.val ≠ v.val ∧ ∃ i : ι, 1 ≤ u.val i ∧ 1 ≤ v.val i := by
   rw [fiberComplex_oneSkeleton_adj_iff]
   refine and_congr_right fun _ ↦ ?_
   rw [Finset.not_disjoint_iff]
@@ -328,20 +333,20 @@ theorem mem_support_monomial_sub_monomial_iff {u v w : ι →₀ ℕ} {c₁ c₂
     (hc₁ : c₁ ≠ 0) (hc₂ : c₂ ≠ 0) (huv : u ≠ v) :
     w ∈ (monomial u c₁ - monomial v c₂).support ↔ w = u ∨ w = v := by
   classical
-  rw [mem_support_iff, MvPolynomial.coeff_sub, coeff_monomial, coeff_monomial]
-  by_cases hwu : u = w
+  rw [mem_support_iff, AddMonoidAlgebra.coeff_sub_apply, coeff_monomial, coeff_monomial]
+  by_cases hwu : w = u
   · subst hwu
     rw [ite_eq_left_iff.mpr fun h ↦ (h rfl).elim,
-      ite_eq_right_iff.mpr fun h ↦ (huv.symm h).elim, sub_zero]
+      ite_eq_right_iff.mpr fun h ↦ (huv h).elim, sub_zero]
     simp [hc₁]
-  · by_cases hwv : v = w
+  · by_cases hwv : w = v
     · subst hwv
       rw [ite_eq_right_iff.mpr fun h ↦ (hwu h).elim,
         ite_eq_left_iff.mpr fun h ↦ (h rfl).elim, zero_sub]
-      simp [hc₂, Ne.symm hwu]
+      simp [hc₂]
     · rw [ite_eq_right_iff.mpr fun h ↦ (hwu h).elim,
         ite_eq_right_iff.mpr fun h ↦ (hwv h).elim, sub_zero]
-      simp [Ne.symm hwu, Ne.symm hwv]
+      simp [hwu, hwv]
 
 end Binomials
 
@@ -621,9 +626,9 @@ private lemma filterExp_monomial {k ι : Type*} [CommRing k] (P : (ι →₀ ℕ
   classical
   ext v
   rw [coeff_filterExp]
-  by_cases huv : u = v
+  by_cases huv : v = u
   · subst huv
-    by_cases hP : P u <;> simp [hP]
+    by_cases hP : P v <;> simp [hP]
   · by_cases hP : P u <;> simp [hP, coeff_monomial, huv]
 
 private lemma filterExp_mul_homogeneous_binomial {k ι M : Type*} [CommRing k] [AddCommMonoid M]
@@ -654,21 +659,21 @@ private lemma adj_monomial_sub_mem_span_sdiff {k ι M : Type*} [Field k] [AddCom
     {Λ : Set (MvPolynomial ι k)} (hΛ : IsMinimalBinomialGenSet k a Λ)
     {f : MvPolynomial ι k} (hf : f ∈ Λ) {x y : fiber a (binomialDeg a f)}
     (hadj : (fiberComplex a (binomialDeg a f)).oneSkeleton.Adj x y) :
-    monomial x.1 (1 : k) - monomial y.1 1 ∈ Ideal.span (Λ \ {f}) := by
+    monomial x.val (1 : k) - monomial y.val 1 ∈ Ideal.span (Λ \ {f}) := by
   classical
   rw [isMinimalBinomialGenSet_iff] at hΛ
   obtain ⟨_, i, hxi, hyi⟩ := fiberComplex_oneSkeleton_adj_iff_exists.mp hadj
-  let x' := x.1 - Finsupp.single i 1
-  let y' := y.1 - Finsupp.single i 1
-  have hx_eq : x' + Finsupp.single i 1 = x.1 :=
+  let x' := x.val - Finsupp.single i 1
+  let y' := y.val - Finsupp.single i 1
+  have hx_eq : x' + Finsupp.single i 1 = x.val :=
     Finsupp.sub_add_single_one_cancel (Nat.ne_of_gt hxi)
-  have hy_eq : y' + Finsupp.single i 1 = y.1 :=
+  have hy_eq : y' + Finsupp.single i 1 = y.val :=
     Finsupp.sub_add_single_one_cancel (Nat.ne_of_gt hyi)
   have hAx : Finsupp.linearCombination ℕ a x' = Finsupp.linearCombination ℕ a y' := by
     have h1 := congrArg (Finsupp.linearCombination ℕ a) hx_eq
     have h2 := congrArg (Finsupp.linearCombination ℕ a) hy_eq
-    rw [map_add, mem_fiber_iff.mp x.2] at h1
-    rw [map_add, mem_fiber_iff.mp y.2] at h2
+    rw [map_add, mem_fiber_iff.mp x.property] at h1
+    rw [map_add, mem_fiber_iff.mp y.property] at h2
     exact add_right_cancel (h1.trans h2.symm)
   obtain ⟨c, hc_supp, hc_sum⟩ := Submodule.mem_span_set.mp
     (hΛ.2.1 ▸ TauCeti.monomial_sub_monomial_mem_toricIdeal hAx :
@@ -676,7 +681,8 @@ private lemma adj_monomial_sub_mem_span_sdiff {k ι M : Type*} [Field k] [AddCom
   let n := δ (binomialDeg a f)
   have hdx' : δ (Finsupp.linearCombination ℕ a x') < n := by
     have h1 := congrArg (fun u ↦ δ (Finsupp.linearCombination ℕ a u)) hx_eq
-    rw [map_add, map_add, mem_fiber_iff.mp x.2, Finsupp.linearCombination_single, one_smul] at h1
+    rw [map_add, map_add, mem_fiber_iff.mp x.property, Finsupp.linearCombination_single, one_smul]
+        at h1
     have hpos := hδ i; omega
   have hdy' : δ (Finsupp.linearCombination ℕ a y') < n := hAx ▸ hdx'
   have hfilt_lhs : filterExp (fun w ↦ δ (Finsupp.linearCombination ℕ a w) < n)
@@ -698,13 +704,14 @@ private lemma adj_monomial_sub_mem_span_sdiff {k ι M : Type*} [Field k] [AddCom
       have h0 : filterExp (fun w ↦ δ (Finsupp.linearCombination ℕ a w) + δ (binomialDeg a g) < n)
           (c g) = 0 := by
         ext w
-        rw [coeff_filterExp, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply,
+        rw [coeff_filterExp, AddMonoidAlgebra.coeff_zero, zero_apply,
           ite_eq_right_iff.mpr fun h ↦ by dsimp only [n] at h; omega]
       rw [h0, zero_mul]
       exact Ideal.zero_mem _
     · exact Ideal.mul_mem_left _ _ (Ideal.subset_span ⟨hgΛ, hgf⟩)
   rw [hfilt_lhs] at hfilt_rhs
-  have hmul : monomial x.1 (1 : k) - monomial y.1 1 = X i * (monomial x' 1 - monomial y' 1) := by
+  have hmul : monomial x.val (1 : k) - monomial y.val 1 =
+      X i * (monomial x' 1 - monomial y' 1) := by
     rw [X, mul_sub, monomial_mul_monomial, monomial_mul_monomial, one_mul,
       add_comm (Finsupp.single i 1) x', add_comm (Finsupp.single i 1) y', hx_eq, hy_eq]
   rw [hmul]
@@ -715,7 +722,7 @@ private lemma reachable_monomial_sub_mem_span_sdiff {k ι M : Type*} [Field k] [
     {Λ : Set (MvPolynomial ι k)} (hΛ : IsMinimalBinomialGenSet k a Λ)
     {f : MvPolynomial ι k} (hf : f ∈ Λ) {x y : fiber a (binomialDeg a f)}
     (hreach : (fiberComplex a (binomialDeg a f)).oneSkeleton.Reachable x y) :
-    monomial x.1 (1 : k) - monomial y.1 1 ∈ Ideal.span (Λ \ {f}) := by
+    monomial x.val (1 : k) - monomial y.val 1 ∈ Ideal.span (Λ \ {f}) := by
   obtain ⟨w⟩ := hreach
   induction w with
   | nil => simp
@@ -793,8 +800,8 @@ private lemma componentEval_mul_homogeneous_binomial {k ι M : Type*} [CommRing 
     have hadj : (fiberComplex a m).oneSkeleton.Adj ⟨w + u, hwu⟩ ⟨w + v, hwv⟩ := by
       refine fiberComplex_oneSkeleton_adj_iff_exists.mpr
         ⟨fun h ↦ huv (add_left_cancel h), i, ?_, ?_⟩
-      · have := Nat.pos_of_ne_zero hi; simp only [Finsupp.coe_add, Pi.add_apply]; omega
-      · have := Nat.pos_of_ne_zero hi; simp only [Finsupp.coe_add, Pi.add_apply]; omega
+      · have := Nat.pos_of_ne_zero hi; simp only [FunLike.coe_add, Pi.add_apply]; omega
+      · have := Nat.pos_of_ne_zero hi; simp only [FunLike.coe_add, Pi.add_apply]; omega
     have hcc : (fiberComplex a m).oneSkeleton.connectedComponentMk ⟨w + u, hwu⟩ =
         (fiberComplex a m).oneSkeleton.connectedComponentMk ⟨w + v, hwv⟩ :=
       SimpleGraph.ConnectedComponent.eq.mpr hadj.reachable
@@ -875,18 +882,19 @@ theorem mem_bettiDegrees_of_isMinimalBinomialGenSet_iff [IsCancelAdd M] {a : ι 
       hnconn { preconnected := hpre, nonempty := hne.to_subtype }
     simp only [SimpleGraph.Preconnected, not_forall] at hnot_pre
     obtain ⟨u, v, hnr⟩ := hnot_pre
-    have hmemI : monomial u.1 (1 : k) - monomial v.1 1 ∈ Ideal.span Λ :=
+    have hmemI : monomial u.val (1 : k) - monomial v.val 1 ∈ Ideal.span Λ :=
       hΛ'.2.1 ▸ TauCeti.monomial_sub_monomial_mem_toricIdeal
-        ((mem_fiber_iff.mp u.2).trans (mem_fiber_iff.mp v.2).symm)
+        ((mem_fiber_iff.mp u.property).trans (mem_fiber_iff.mp v.property).symm)
     obtain ⟨c, hc_supp, hc_sum⟩ := Submodule.mem_span_set.mp hmemI
     let C := (fiberComplex a m).oneSkeleton.connectedComponentMk u
-    have heval_lhs : componentEval a m C (monomial u.1 (1 : k) - monomial v.1 1) = 1 := by
-      rw [map_sub, componentEval_monomial_mem a C u.2, componentEval_monomial_mem a C v.2]
+    have heval_lhs : componentEval a m C (monomial u.val (1 : k) - monomial v.val 1) = 1 := by
+      rw [map_sub, componentEval_monomial_mem a C u.property, componentEval_monomial_mem a C
+          v.property]
       have hne_cc : (fiberComplex a m).oneSkeleton.connectedComponentMk v ≠ C := fun heq ↦
         hnr (SimpleGraph.ConnectedComponent.eq.mp heq.symm)
       rw [ite_eq_left_iff.mpr fun h ↦ (h rfl).elim,
         ite_eq_right_iff.mpr fun h ↦ (hne_cc h).elim, sub_zero]
-    have heval_rhs : componentEval a m C (monomial u.1 (1 : k) - monomial v.1 1) = 0 := by
+    have heval_rhs : componentEval a m C (monomial u.val (1 : k) - monomial v.val 1) = 0 := by
       rw [← hc_sum, Finsupp.sum, map_sum]
       refine Finset.sum_eq_zero fun g hg ↦ ?_
       have hgΛ : g ∈ Λ := hc_supp hg
@@ -1118,9 +1126,9 @@ private lemma indispensable_backward [Finite ι] {a : ι → M} (δ : M →+ ℕ
     (hΛ'.2.1 ▸ TauCeti.monomial_sub_monomial_mem_toricIdeal (mem_fiber_iff.mp hv).symm :
       monomial u (1 : k) - monomial v 1 ∈ Ideal.span Λ)
   have hcoeff1 : (monomial u (1 : k) - monomial v 1).coeff u = 1 := by
-    rw [MvPolynomial.coeff_sub, coeff_monomial, coeff_monomial,
+    rw [AddMonoidAlgebra.coeff_sub_apply, coeff_monomial, coeff_monomial,
       ite_eq_left_iff.mpr fun h ↦ (h rfl).elim,
-      ite_eq_right_iff.mpr fun h ↦ (hvu h).elim, sub_zero]
+      ite_eq_right_iff.mpr fun h ↦ (hvu h.symm).elim, sub_zero]
   have hcoeff_sum : (c.sum fun mi r ↦ r • mi).coeff u =
       ∑ f ∈ c.support, (c f * f).coeff u := by
     rw [Finsupp.sum, MvPolynomial.coeff_sum]; simp only [smul_eq_mul]
@@ -1140,8 +1148,8 @@ private lemma indispensable_backward [Finite ι] {a : ι → M} (δ : M →+ ℕ
   obtain ⟨w, _, hw_coeff⟩ := hex_w
   obtain ⟨u₁, v₁, d, hd, huv₁, hdeg₁, hf_eq⟩ :=
     eq_of_isBinomial_mem_toricIdeal (hΛ'.1 f hfΛ) (hΛ'.2.1 ▸ Ideal.subset_span hfΛ)
-  rw [hf_eq, mul_sub, monomial_mul_monomial, monomial_mul_monomial, MvPolynomial.coeff_sub,
-    coeff_monomial, coeff_monomial] at hw_coeff
+  rw [hf_eq, mul_sub, monomial_mul_monomial, monomial_mul_monomial,
+    AddMonoidAlgebra.coeff_sub_apply, coeff_monomial, coeff_monomial] at hw_coeff
   have hdis_zero : ∀ x y : ι →₀ ℕ,
       Finsupp.linearCombination ℕ a x = Finsupp.linearCombination ℕ a y →
       x ≠ y → w + x = u → w = 0 := by
@@ -1152,10 +1160,10 @@ private lemma indispensable_backward [Finite ι] {a : ι → M} (δ : M →+ ℕ
       rw [mem_fiber_iff, map_add, ← hxy, ← map_add, hwx]
     have hy_ne : w + y ≠ u := fun h ↦ hne (add_left_cancel (hwx.trans h.symm))
     have hiu : i ∈ u.support := by
-      rw [← hwx, Finsupp.mem_support_iff, Finsupp.coe_add, Pi.add_apply]
+      rw [← hwx, Finsupp.mem_support_iff, FunLike.coe_add, Pi.add_apply]
       have := Nat.pos_of_ne_zero hi; omega
     have hiy : i ∈ (w + y).support := by
-      rw [Finsupp.mem_support_iff, Finsupp.coe_add, Pi.add_apply]
+      rw [Finsupp.mem_support_iff, FunLike.coe_add, Pi.add_apply]
       have := Nat.pos_of_ne_zero hi; omega
     exact Finset.disjoint_left.mp (hdisj (w + y) hy_fib hy_ne) hiu hiy
   have hw0 : w = 0 := by
@@ -1163,8 +1171,8 @@ private lemma indispensable_backward [Finite ι] {a : ι → M} (δ : M →+ ℕ
     · exact hdis_zero u₁ v₁ hdeg₁ huv₁ hwu₁
     · by_cases hwv₁ : w + v₁ = u
       · exact hdis_zero v₁ u₁ hdeg₁.symm huv₁.symm hwv₁
-      · rw [ite_eq_right_iff.mpr fun h ↦ (hwu₁ h).elim,
-          ite_eq_right_iff.mpr fun h ↦ (hwv₁ h).elim, sub_zero] at hw_coeff
+      · rw [ite_eq_right_iff.mpr fun h ↦ (hwu₁ h.symm).elim,
+          ite_eq_right_iff.mpr fun h ↦ (hwv₁ h.symm).elim, sub_zero] at hw_coeff
         exact (hw_coeff rfl).elim
   subst hw0
   rw [zero_add, zero_add] at hw_coeff
@@ -1172,8 +1180,8 @@ private lemma indispensable_backward [Finite ι] {a : ι → M} (δ : M →+ ℕ
   rw [hf_eq, mem_support_monomial_sub_monomial_iff hd hd huv₁]
   by_contra hnot
   push Not at hnot
-  rw [ite_eq_right_iff.mpr fun h ↦ (hnot.1 h.symm).elim,
-    ite_eq_right_iff.mpr fun h ↦ (hnot.2 h.symm).elim, sub_zero] at hw_coeff
+  rw [ite_eq_right_iff.mpr fun h ↦ (hnot.1 h).elim,
+    ite_eq_right_iff.mpr fun h ↦ (hnot.2 h).elim, sub_zero] at hw_coeff
   exact hw_coeff rfl
 
 /-- **Charalambous–Katsabekis–Thoma theorem (2007).** Over a finite index set `ι` and a
@@ -1198,7 +1206,7 @@ theorem isIndispensableMonomial_iff_isolated_component [Finite ι] [IsCancelAdd 
       IsBettiDegree a (Finsupp.linearCombination ℕ a u) ∧
       ∀ v : fiber a (Finsupp.linearCombination ℕ a u),
         (fiberComplex a (Finsupp.linearCombination ℕ a u)).oneSkeleton.Reachable
-          ⟨u, rfl⟩ v → v.1 = u := by
+          ⟨u, rfl⟩ v → v.val = u := by
   rw [isIndispensableMonomial_iff δ hδ u, isBettiDegree_iff]
   set m := Finsupp.linearCombination ℕ a u with hm_def
   have hfin := finite_fiber δ hδ m
@@ -1206,16 +1214,16 @@ theorem isIndispensableMonomial_iff_isolated_component [Finite ι] [IsCancelAdd 
   · rintro ⟨hcard, hdisj⟩
     have hcard' : 2 ≤ (fiber a m).ncard := hm_def ▸ hcard
     have hiso : ∀ v : fiber a m,
-        (fiberComplex a m).oneSkeleton.Reachable ⟨u, rfl⟩ v → v.1 = u := by
+        (fiberComplex a m).oneSkeleton.Reachable ⟨u, rfl⟩ v → v.val = u := by
       intro v hreach
       obtain ⟨w⟩ := hreach
       cases w with
       | nil => rfl
       | @cons _ z _ hadj _ =>
         obtain ⟨hz_ne, hnd⟩ := fiberComplex_oneSkeleton_adj_iff.mp hadj
-        exact (hnd (hdisj z.1 z.2 hz_ne.symm)).elim
+        exact (hnd (hdisj z.val z.property hz_ne.symm)).elim
     obtain ⟨v₁, hv₁, v₂, hv₂, hv₁₂⟩ := (Set.one_lt_ncard hfin).mp (by omega)
-    have hv_ne : ∃ v : fiber a m, v.1 ≠ u := by
+    have hv_ne : ∃ v : fiber a m, v.val ≠ u := by
       by_cases hv₁u : v₁ = u
       · exact ⟨⟨v₂, hv₂⟩, fun h ↦ hv₁₂ (hv₁u.trans h.symm)⟩
       · exact ⟨⟨v₁, hv₁⟩, hv₁u⟩
@@ -1235,7 +1243,8 @@ theorem isIndispensableMonomial_iff_isolated_component [Finite ι] [IsCancelAdd 
       rw [not_subsingleton_iff_nontrivial] at hnot_sub
       obtain ⟨v₁, v₂, hv₁₂⟩ := hnot_sub
       change 2 ≤ (fiber a m).ncard
-      exact (Set.one_lt_ncard hfin).mpr ⟨v₁.1, v₁.2, v₂.1, v₂.2, Subtype.coe_ne_coe.mpr hv₁₂⟩
+      exact (Set.one_lt_ncard hfin).mpr ⟨v₁.val, v₁.property, v₂.val, v₂.property,
+          Subtype.coe_ne_coe.mpr hv₁₂⟩
     · by_contra hnd
       have hadj : (fiberComplex a m).oneSkeleton.Adj ⟨u, rfl⟩ ⟨v, hv⟩ :=
         fiberComplex_oneSkeleton_adj_iff.mpr ⟨hvu.symm, hnd⟩
@@ -1250,7 +1259,7 @@ section CuspWitness
 private lemma cusp_linearCombination (u : Fin 2 →₀ ℕ) :
     Finsupp.linearCombination ℕ (![2, 3] : Fin 2 → ℕ) u = 2 * u 0 + 3 * u 1 := by
   rw [Finsupp.linearCombination_apply, Finsupp.sum_fintype _ _ (fun _ ↦ by simp)]
-  simp [Fin.sum_univ_two, smul_eq_mul, mul_comm]
+  simp [Fin.sum_univ_two, mul_comm]
 
 private lemma cusp_fiber_six_eq :
     fiber (![2, 3] : Fin 2 → ℕ) 6 = {Finsupp.single 0 3, Finsupp.single 1 2} := by
@@ -1281,7 +1290,7 @@ theorem cusp_isMinimalBinomialGenSet :
     rw [cusp_linearCombination, cusp_linearCombination]; simp [u₀, u₁]
   have hf₀_ne : f₀ ≠ 0 := fun h0 ↦ by
     have hc := congrArg (fun p : MvPolynomial (Fin 2) ℚ ↦ p.coeff u₀) h0
-    simp [f₀, u₀, u₁, hu₀₁.symm] at hc
+    simp [f₀, hu₀₁] at hc
   have hspan : Ideal.span {f₀} = TauCeti.toricIdeal ℚ (![2, 3] : Fin 2 → ℕ) := by
     refine le_antisymm (Ideal.span_le.mpr (Set.singleton_subset_iff.mpr hf₀_mem)) ?_
     rw [TauCeti.toricIdeal_eq_span, Ideal.span_le]

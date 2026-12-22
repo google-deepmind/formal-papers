@@ -11,7 +11,6 @@ import Mathlib.Topology.Instances.RealVectorSpace
 
 /-!
 # Pointed Molecular Spaces and the Intrinsic Lipschitz-Free `p`-Norm
-
 This module constructs the pointed molecular vector space
 `PaperLib.NormedSpace.MolecularSpace p d o` associated to a pointed distance carrier `(M, d, o)`
 and exponent `p : ℝ` (`0 < p ≤ 1`), equips it with its intrinsic `p`-convex atomic infimum norm
@@ -91,7 +90,8 @@ hull theorem, and finite-subspace norm formula:
   DOI `10.1016/j.jfa.2019.108354`.
 * N. J. Kalton, N. T. Peck, and J. W. Roberts, *An F-space Sampler*, Cambridge Univ. Press, 1984,
   DOI `10.1017/cbo9780511662447`.
--/
+* Marek Cúth, Tomáš Raunig, *Canonical embedding of Lipschitz-free $p$-spaces*, arXiv:2311.02920
+  (2023) (CC BY 4.0). -/
 
 public section
 
@@ -243,8 +243,8 @@ theorem coeff_delta [DecidableEq M] (x y : M) :
   · by_cases hx : x = o
     · rw [hx, delta_root, coeff_zero]; simp [hy, Ne.symm hy]
     · classical
-      simp only [delta_of_ne hx, coeff_of_ne _ hy, hy, ↓reduceIte,
-        Finsupp.single_apply, Subtype.mk.injEq]
+      simp only [delta_of_ne hx, coeff_of_ne _ hy, hy, ↓reduceIte, Finsupp.single_apply,
+        Subtype.mk.injEq]; exact if_congr eq_comm rfl rfl
 
 /-- Normalized elementary molecule `m_{x, y} = (d x y)⁻¹ • (δ(x) - δ(y))` (`0` when `x = y`). -/
 noncomputable def atom (x y : M) : MolecularSpace p d o := by
@@ -285,12 +285,12 @@ theorem atom_mem_moleculeSet {x y : M} (hxy : x ≠ y) :
 sending `delta x ↦ f x - f o`. -/
 noncomputable def lift {Y : Type v} [AddCommGroup Y] [Module ℝ Y] (f : M → Y) :
     MolecularSpace p d o →ₗ[ℝ] Y :=
-  (Finsupp.linearCombination ℝ (fun u : {x : M // x ≠ o} ↦ f u.1 - f o)).comp
+  (Finsupp.linearCombination ℝ (fun u : {x : M // x ≠ o} ↦ f u.val - f o)).comp
     (toFinsuppLinearEquiv p d o).toLinearMap
 
 theorem lift_def {Y : Type v} [AddCommGroup Y] [Module ℝ Y] (f : M → Y) :
     lift (p := p) (d := d) (o := o) f =
-      (Finsupp.linearCombination ℝ (fun u : {x : M // x ≠ o} ↦ f u.1 - f o)).comp
+      (Finsupp.linearCombination ℝ (fun u : {x : M // x ≠ o} ↦ f u.val - f o)).comp
         (toFinsuppLinearEquiv p d o).toLinearMap := by rfl
 
 @[simp] theorem lift_delta {Y : Type v} [AddCommGroup Y] [Module ℝ Y] (f : M → Y) (x : M) :
@@ -324,27 +324,27 @@ theorem eval_atom (f : M → ℝ) {x y : M} (hxy : x ≠ y) :
     eval (p := p) (d := d) (o := o) f (atom x y) = (d x y)⁻¹ * (f x - f y) := by
   rw [eval_def]; simpa only [smul_eq_mul] using lift_atom (p := p) (d := d) (o := o) f hxy
 
-/-- Canonical algebraic basis `{delta u.1}_{u : {x : M // x ≠ o}}` of `MolecularSpace p d o`. -/
+/-- Canonical algebraic basis `{delta u.val}_{u : {x : M // x ≠ o}}` of `MolecularSpace p d o`. -/
 noncomputable def basisOfNe (p : ℝ) {M : Type u} (d : M → M → ℝ) (o : M) :
     Module.Basis {x : M // x ≠ o} ℝ (MolecularSpace p d o) :=
   (Finsupp.basisSingleOne).map (toFinsuppLinearEquiv p d o).symm
 
 @[simp] theorem basisOfNe_apply (u : {x : M // x ≠ o}) :
-    basisOfNe p d o u = delta u.1 := by simp [basisOfNe, delta_of_ne u.2]
+    basisOfNe p d o u = delta u.val := by simp [basisOfNe, delta_of_ne u.property]
 
 @[simp] theorem basisOfNe_repr_apply (μ : MolecularSpace p d o) (u : {x : M // x ≠ o}) :
-    (basisOfNe p d o).repr μ u = μ.coeff u.1 := by simp [basisOfNe, coeff_of_ne _ u.2]
+    (basisOfNe p d o).repr μ u = μ.coeff u.val := by simp [basisOfNe, coeff_of_ne _ u.property]
 
 /-- Decomposition of any molecular element over its finite coordinate support. -/
 theorem sum_toFinsupp_support_delta (μ : MolecularSpace p d o) :
-    ∑ u ∈ μ.toFinsupp.support, μ.toFinsupp u • delta u.1 = μ := by
+    ∑ u ∈ μ.toFinsupp.support, μ.toFinsupp u • delta u.val = μ := by
   ext v
   simp only [toFinsupp_sum, toFinsupp_smul]
   have hcongr :
-      ∑ u ∈ μ.toFinsupp.support, μ.toFinsupp u • (delta u.1 : MolecularSpace p d o).toFinsupp =
+      ∑ u ∈ μ.toFinsupp.support, μ.toFinsupp u • (delta u.val : MolecularSpace p d o).toFinsupp =
         μ.toFinsupp.sum Finsupp.single :=
     Finset.sum_congr rfl fun u _ ↦ by
-      rw [delta_of_ne u.2, toFinsupp_ofFinsupp, Finsupp.smul_single, smul_eq_mul, mul_one]
+      rw [delta_of_ne u.property, toFinsupp_ofFinsupp, Finsupp.smul_single, smul_eq_mul, mul_one]
   rw [hcongr, Finsupp.sum_single]
 
 /-- Functorial linear pushforward `map g : MolecularSpace p d o →ₗ[ℝ] MolecularSpace p dN oN`
@@ -382,16 +382,16 @@ theorem map_injective {N : Type v} {dN : N → N → ℝ} {oN : N} {g : M → N}
   refine LinearMap.ker_eq_bot.mp (eq_bot_iff.mpr fun μ hμ ↦ ?_)
   rw [LinearMap.mem_ker] at hμ
   ext u
-  rw [toFinsupp_zero, Finsupp.coe_zero, Pi.zero_apply]
-  have hgu_ne : g u.1 ≠ oN := fun h ↦ u.2 (hginj (h.trans hgo.symm))
-  have h0 : (map (p := p) (d := d) (o := o) (dN := dN) (oN := oN) g μ).coeff (g u.1) = 0 := by
+  rw [toFinsupp_zero, FunLike.coe_zero, Pi.zero_apply]
+  have hgu_ne : g u.val ≠ oN := fun h ↦ u.property (hginj (h.trans hgo.symm))
+  have h0 : (map (p := p) (d := d) (o := o) (dN := dN) (oN := oN) g μ).coeff (g u.val) = 0 := by
     rw [hμ, coeff_zero]
   rw [← μ.sum_toFinsupp_support_delta, map_sum, coeff_sum] at h0
   by_cases humem : u ∈ μ.toFinsupp.support
   · rw [← Finset.add_sum_erase _ _ humem, map_smul, map_delta_of_eq g hgo, coeff_smul,
       coeff_delta_self hgu_ne, mul_one,
       Finset.sum_eq_zero fun v hv ↦ by
-        have hgvu : g v.1 ≠ g u.1 := fun h ↦
+        have hgvu : g v.val ≠ g u.val := fun h ↦
           (Finset.mem_erase.mp hv).1 (Subtype.ext (hginj h))
         rw [map_smul, map_delta_of_eq g hgo, coeff_smul, coeff_delta]
         simp [hgu_ne, hgvu], add_zero] at h0
@@ -428,7 +428,7 @@ instance instFiniteDimensional [Finite M] : FiniteDimensional ℝ (MolecularSpac
 theorem finrank_eq_card_sub_one [Fintype M] :
     Module.finrank ℝ (MolecularSpace p d o) = Fintype.card M - 1 := by
   classical
-  let _ : Unique {x : M // x = o} := ⟨⟨⟨o, rfl⟩⟩, fun u ↦ Subtype.ext u.2⟩
+  let _ : Unique {x : M // x = o} := ⟨⟨⟨o, rfl⟩⟩, fun u ↦ Subtype.ext u.property⟩
   rw [Module.finrank_eq_card_basis (basisOfNe p d o), Fintype.card_subtype_compl,
     @Fintype.card_unique {x : M // x = o} _ _]
 
@@ -476,17 +476,17 @@ theorem normRpowSet_nonempty (hd : ∀ x : M, x ≠ o → d x o ≠ 0) (μ : Mol
   classical
   let S := μ.toFinsupp.support
   let e : Fin S.card ≃ S := S.equivFin.symm
-  refine ⟨_, S.card, fun i ↦ μ.toFinsupp (e i).1 * d (e i).1.1 o,
-    fun i ↦ (e i).1.1, fun _ ↦ o, fun i ↦ (e i).1.2, ?_, rfl⟩
+  refine ⟨_, S.card, fun i ↦ μ.toFinsupp (e i).val * d (e i).val.val o,
+    fun i ↦ (e i).val.val, fun _ ↦ o, fun i ↦ (e i).val.property, ?_, rfl⟩
   conv_lhs => rw [← μ.sum_toFinsupp_support_delta]
   refine Finset.sum_bij (fun (u : {x : M // x ≠ o}) (hu : u ∈ S) ↦ e.symm ⟨u, hu⟩)
     (fun _ _ ↦ Finset.mem_univ _)
     (fun _ _ _ _ h ↦ congrArg Subtype.val (e.symm.injective h))
-    (fun i _ ↦ ⟨(e i).1, (e i).2, e.symm_apply_apply i⟩)
+    (fun i _ ↦ ⟨(e i).val, (e i).property, e.symm_apply_apply i⟩)
     (fun u _ ↦ ?_)
   dsimp only
-  rw [e.apply_symm_apply, atom_of_ne u.2, delta_root, sub_zero, smul_smul,
-    mul_inv_cancel_right₀ (hd u.1 u.2)]
+  rw [e.apply_symm_apply, atom_of_ne u.property, delta_root, sub_zero, smul_smul,
+    mul_inv_cancel_right₀ (hd u.val u.property)]
 
 theorem normRpow_nonneg (μ : MolecularSpace p d o) : 0 ≤ μ.normRpow :=
   Real.sInf_nonneg fun _ ⟨_, c, _, _, _, _, hs⟩ ↦
@@ -635,8 +635,8 @@ theorem norm_lift_le {Y : Type v} [AddCommGroup Y] [Module ℝ Y] [Norm Y]
     have hrpow0 : ‖lift (p := p) (d := d) (o := o) f μ‖ ^ p ≤ 0 := by
       rw [← μ.sum_toFinsupp_support_delta, map_sum]
       refine (hYsub.norm_sum_rpow_le hY0 _ _).trans_eq (Finset.sum_eq_zero fun u _ ↦ ?_)
-      have hfu0 : ‖f u.1 - f o‖ = 0 :=
-        le_antisymm (by simpa using hf u.1 o) (hYsub.norm_nonneg _)
+      have hfu0 : ‖f u.val - f o‖ = 0 :=
+        le_antisymm (by simpa using hf u.val o) (hYsub.norm_nonneg _)
       rw [map_smul, lift_delta, hYsmul, hfu0, mul_zero, Real.zero_rpow hYsub.pos.ne']
     exact le_of_eq ((Real.rpow_eq_zero (hYsub.norm_nonneg _) hYsub.pos.ne').mp
       (le_antisymm hrpow0 (Real.rpow_nonneg (hYsub.norm_nonneg _) p)))
@@ -728,8 +728,8 @@ private lemma ordered_grid_interval_sum {a b : ℝ} (G : Finset ℝ) (haG : a �
     let m := G.card
     let g : Fin G.card ↪o ℝ := G.orderEmbOfFin rfl
     (∑ j : Fin (m - 1),
-      if min a b ≤ g ⟨j.1, by omega⟩ ∧ g ⟨j.1 + 1, by omega⟩ ≤ max a b then
-        g ⟨j.1 + 1, by omega⟩ - g ⟨j.1, by omega⟩
+      if min a b ≤ g ⟨j.val, by omega⟩ ∧ g ⟨j.val + 1, by omega⟩ ≤ max a b then
+        g ⟨j.val + 1, by omega⟩ - g ⟨j.val, by omega⟩
       else 0) = |a - b| := by
   intro m g
   have hrange : Set.range g = (G : Set ℝ) := G.range_orderEmbOfFin rfl
@@ -739,34 +739,34 @@ private lemma ordered_grid_interval_sum {a b : ℝ} (G : Finset ℝ) (haG : a �
     rw [hrange]; rcases max_choice a b with h | h <;> rwa [h]
   obtain ⟨k₁, hk₁⟩ := hmin_rng
   obtain ⟨k₂, hk₂⟩ := hmax_rng
-  have hk_le : k₁.1 ≤ k₂.1 := g.map_rel_iff.mp (by rw [hk₁, hk₂]; exact min_le_max)
+  have hk_le : k₁.val ≤ k₂.val := g.map_rel_iff.mp (by rw [hk₁, hk₂]; exact min_le_max)
   let h : ℕ → ℝ := fun k ↦ if hk : k < m then g ⟨k, hk⟩ else 0
   have hcond : ∀ j : Fin (m - 1),
-      (min a b ≤ g ⟨j.1, by omega⟩ ∧ g ⟨j.1 + 1, by omega⟩ ≤ max a b) ↔
-        (k₁.1 ≤ j.1 ∧ j.1 < k₂.1) := fun j ↦ by
+      (min a b ≤ g ⟨j.val, by omega⟩ ∧ g ⟨j.val + 1, by omega⟩ ≤ max a b) ↔
+        (k₁.val ≤ j.val ∧ j.val < k₂.val) := fun j ↦ by
     rw [← hk₁, ← hk₂, g.le_iff_le, g.le_iff_le]
-    change (k₁.1 ≤ j.1 ∧ j.1 + 1 ≤ k₂.1) ↔ (k₁.1 ≤ j.1 ∧ j.1 < k₂.1); omega
+    change (k₁.val ≤ j.val ∧ j.val + 1 ≤ k₂.val) ↔ (k₁.val ≤ j.val ∧ j.val < k₂.val); omega
   simp_rw [hcond]
   have hstep : ∑ j : Fin (m - 1),
-      (if k₁.1 ≤ j.1 ∧ j.1 < k₂.1 then g ⟨j.1 + 1, by omega⟩ - g ⟨j.1, by omega⟩ else 0) =
-      ∑ j : Fin (m - 1), (if k₁.1 ≤ j.1 ∧ j.1 < k₂.1 then h (j.1 + 1) - h j.1 else 0) :=
+      (if k₁.val ≤ j.val ∧ j.val < k₂.val then
+        g ⟨j.val + 1, by omega⟩ - g ⟨j.val, by omega⟩ else 0) =
+      ∑ j : Fin (m - 1), (if k₁.val ≤ j.val ∧ j.val < k₂.val then h (j.val + 1) - h j.val else 0) :=
     Finset.sum_congr rfl fun j _ ↦ by
-      simp [h, show j.1 + 1 < m by omega, show j.1 < m by omega]
+      simp [h, show j.val + 1 < m by omega, show j.val < m by omega]
   rw [hstep, Fin.sum_univ_eq_sum_range
-    (fun k ↦ if k₁.1 ≤ k ∧ k < k₂.1 then h (k + 1) - h k else 0) (m - 1),
+    (fun k ↦ if k₁.val ≤ k ∧ k < k₂.val then h (k + 1) - h k else 0) (m - 1),
     Finset.sum_ite, Finset.sum_const_zero, add_zero]
-  have hfilt : (Finset.range (m - 1)).filter (fun k ↦ k₁.1 ≤ k ∧ k < k₂.1) =
-      Finset.Ico k₁.1 k₂.1 := by
+  have hfilt : (Finset.range (m - 1)).filter (fun k ↦ k₁.val ≤ k ∧ k < k₂.val) =
+      Finset.Ico k₁.val k₂.val := by
     ext k; simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_Ico]
-    have hk₂_lt : k₂.1 < m := k₂.2; omega
+    have hk₂_lt : k₂.val < m := k₂.isLt; omega
   rw [hfilt, Finset.sum_Ico_eq_sum_range]
-  have hcongr : ∑ x ∈ Finset.range (k₂.1 - k₁.1), (h (k₁.1 + x + 1) - h (k₁.1 + x)) =
-      ∑ x ∈ Finset.range (k₂.1 - k₁.1), (h (k₁.1 + (x + 1)) - h (k₁.1 + x)) :=
+  have hcongr : ∑ x ∈ Finset.range (k₂.val - k₁.val), (h (k₁.val + x + 1) - h (k₁.val + x)) =
+      ∑ x ∈ Finset.range (k₂.val - k₁.val), (h (k₁.val + (x + 1)) - h (k₁.val + x)) :=
     Finset.sum_congr rfl fun x _ ↦ by rw [Nat.add_assoc]
-  rw [hcongr, Finset.sum_range_sub (fun r ↦ h (k₁.1 + r)) (k₂.1 - k₁.1),
-    show k₁.1 + (k₂.1 - k₁.1) = k₂.1 by omega, Nat.add_zero]
-  have hk₂m : k₂.1 < m := k₂.2
-  have hk₁m : k₁.1 < m := k₁.2
+  rw [hcongr, Finset.sum_range_sub (fun r ↦ h (k₁.val + r)) (k₂.val - k₁.val),
+    show k₁.val + (k₂.val - k₁.val) = k₂.val by omega, Nat.add_zero]
+  have hk₂m : k₂.val < m := k₂.isLt; have hk₁m : k₁.val < m := k₁.isLt
   simp only [h, hk₂m, hk₁m, ↓reduceDIte, hk₂, hk₁]
   rcases le_total a b with hab | hba
   · rw [max_eq_right hab, min_eq_left hab, abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr hab)]
@@ -847,14 +847,14 @@ theorem coeff_rpow_mul_le_normRpow_of_cut (hd : PaperLib.Metric.IsPMetric p d)
   let m := G.card
   let g : Fin G.card ↪o ℝ := G.orderEmbOfFin rfl
   have hrange : Set.range g = (G : Set ℝ) := G.range_orderEmbOfFin rfl
-  have hG_sum : ∑ j : Fin (m - 1), (g ⟨j.1 + 1, by omega⟩ - g ⟨j.1, by omega⟩) = R := by
+  have hG_sum : ∑ j : Fin (m - 1), (g ⟨j.val + 1, by omega⟩ - g ⟨j.val, by omega⟩) = R := by
     have h0R : (0 : ℝ) ≤ R := hR_pos.le
     have hstep : (∑ j : Fin (m - 1),
-        if min (0 : ℝ) R ≤ g ⟨j.1, by omega⟩ ∧ g ⟨j.1 + 1, by omega⟩ ≤ max (0 : ℝ) R then
-          g ⟨j.1 + 1, by omega⟩ - g ⟨j.1, by omega⟩
+        if min (0 : ℝ) R ≤ g ⟨j.val, by omega⟩ ∧ g ⟨j.val + 1, by omega⟩ ≤ max (0 : ℝ) R then
+          g ⟨j.val + 1, by omega⟩ - g ⟨j.val, by omega⟩
         else 0) = |(0 : ℝ) - R| := ordered_grid_interval_sum G h0G hRG
     have hcond0 : ∀ j : Fin (m - 1),
-        min (0 : ℝ) R ≤ g ⟨j.1, by omega⟩ ∧ g ⟨j.1 + 1, by omega⟩ ≤ max (0 : ℝ) R := fun j ↦ by
+        min (0 : ℝ) R ≤ g ⟨j.val, by omega⟩ ∧ g ⟨j.val + 1, by omega⟩ ≤ max (0 : ℝ) R := fun j ↦ by
       rw [min_eq_left h0R, max_eq_right h0R]
       exact ⟨(hG_sub _ (G.orderEmbOfFin_mem rfl _)).1, (hG_sub _ (G.orderEmbOfFin_mem rfl _)).2⟩
     simp only [hcond0, and_self, ↓reduceIte, zero_sub, abs_neg, abs_of_nonneg h0R] at hstep
@@ -863,13 +863,13 @@ theorem coeff_rpow_mul_le_normRpow_of_cut (hd : PaperLib.Metric.IsPMetric p d)
   have hw_nn : ∀ i : Fin n, 0 ≤ w i := fun i ↦
     mul_nonneg (abs_nonneg _) (inv_nonneg.mpr (hd.pos_of_ne (hxy i)).le)
   have hslice : ∀ j : Fin (m - 1),
-      g ⟨j.1, by omega⟩ < g ⟨j.1 + 1, by omega⟩ ∧
+      g ⟨j.val, by omega⟩ < g ⟨j.val + 1, by omega⟩ ∧
       |μ.coeff x₀| ≤ ∑ i : Fin n,
-        if min (f (x i)) (f (y i)) ≤ g ⟨j.1, by omega⟩ ∧
-            g ⟨j.1 + 1, by omega⟩ ≤ max (f (x i)) (f (y i)) then w i else 0 := fun j ↦ by
-    let t₀ : ℝ := g ⟨j.1, by omega⟩
-    let t₁ : ℝ := g ⟨j.1 + 1, by omega⟩
-    have ht_lt : t₀ < t₁ := g.strictMono (by change j.1 < j.1 + 1; omega)
+        if min (f (x i)) (f (y i)) ≤ g ⟨j.val, by omega⟩ ∧
+            g ⟨j.val + 1, by omega⟩ ≤ max (f (x i)) (f (y i)) then w i else 0 := fun j ↦ by
+    let t₀ : ℝ := g ⟨j.val, by omega⟩
+    let t₁ : ℝ := g ⟨j.val + 1, by omega⟩
+    have ht_lt : t₀ < t₁ := g.strictMono (by change j.val < j.val + 1; omega)
     refine ⟨ht_lt, ?_⟩
     have ht₀_nn : 0 ≤ t₀ := (hG_sub _ (G.orderEmbOfFin_mem rfl _)).1
     have ht₀_lt_R : t₀ < R := lt_of_lt_of_le ht_lt (hG_sub _ (G.orderEmbOfFin_mem rfl _)).2
@@ -886,20 +886,20 @@ theorem coeff_rpow_mul_le_normRpow_of_cut (hd : PaperLib.Metric.IsPMetric p d)
       · rw [← Finset.add_sum_erase _ _ hx₀_mem, map_smul, eval_delta, hφ_x₀, hφ_o, sub_zero,
           smul_eq_mul, mul_one, ← coeff_of_ne μ hx₀_ne_o,
           Finset.sum_eq_zero fun u hu ↦ by
-            have hu_ne : u.1 ≠ x₀ := fun h ↦ (Finset.mem_erase.mp hu).1 (Subtype.ext h)
-            rw [map_smul, eval_delta, hφ_o, sub_zero, smul_eq_mul, ← coeff_of_ne μ u.2]
-            by_cases huS : u.1 ∈ S
-            · rw [hφ_S u.1 huS, mul_zero]
-            · rw [hsupp u.1 huS hu_ne, zero_mul], add_zero]
+            have hu_ne : u.val ≠ x₀ := fun h ↦ (Finset.mem_erase.mp hu).1 (Subtype.ext h)
+            rw [map_smul, eval_delta, hφ_o, sub_zero, smul_eq_mul, ← coeff_of_ne μ u.property]
+            by_cases huS : u.val ∈ S
+            · rw [hφ_S u.val huS, mul_zero]
+            · rw [hsupp u.val huS hu_ne, zero_mul], add_zero]
       · rw [coeff_of_ne μ hx₀_ne_o, Finsupp.notMem_support_iff.mp hx₀_mem]
         refine Finset.sum_eq_zero fun u _ ↦ ?_
-        rw [map_smul, eval_delta, hφ_o, sub_zero, smul_eq_mul, ← coeff_of_ne μ u.2]
-        by_cases huS : u.1 ∈ S
-        · rw [hφ_S u.1 huS, mul_zero]
-        · have hu_ne : u.1 ≠ x₀ := fun h ↦ hx₀_mem (by
+        rw [map_smul, eval_delta, hφ_o, sub_zero, smul_eq_mul, ← coeff_of_ne μ u.property]
+        by_cases huS : u.val ∈ S
+        · rw [hφ_S u.val huS, mul_zero]
+        · have hu_ne : u.val ≠ x₀ := fun h ↦ hx₀_mem (by
             have heq : u = ⟨x₀, hx₀_ne_o⟩ := Subtype.ext h
             rwa [← heq])
-          rw [hsupp u.1 huS hu_ne, zero_mul]
+          rw [hsupp u.val huS hu_ne, zero_mul]
     rw [← heval_μ, hμ_eq, map_sum]
     refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
     rw [map_smul, eval_atom φ (hxy i), smul_eq_mul, ← mul_assoc, abs_mul, abs_mul,
@@ -909,9 +909,9 @@ theorem coeff_rpow_mul_le_normRpow_of_cut (hd : PaperLib.Metric.IsPMetric p d)
     have hno_between : ∀ v ∈ G, t₀ < v → t₁ ≤ v := fun v hv hlt ↦ by
       have hv_rng : v ∈ Set.range g := by rw [hrange]; exact hv
       obtain ⟨k, hk⟩ := hv_rng
-      have hjk : j.1 < k.1 := g.lt_iff_lt.mp (hk.symm ▸ hlt)
-      calc t₁ = g ⟨j.1 + 1, by omega⟩ := rfl
-        _ ≤ g k := g.monotone (by change j.1 + 1 ≤ k.1; omega)
+      have hjk : j.val < k.val := g.lt_iff_lt.mp (hk.symm ▸ hlt)
+      calc t₁ = g ⟨j.val + 1, by omega⟩ := rfl
+        _ ≤ g k := g.monotone (by change j.val + 1 ≤ k.val; omega)
         _ = v := hk
     split_ifs with hcross
     · exact mul_le_of_le_one_right (hw_nn i) (by dsimp only [φ]; split_ifs <;> norm_num)
@@ -927,14 +927,14 @@ theorem coeff_rpow_mul_le_normRpow_of_cut (hd : PaperLib.Metric.IsPMetric p d)
         · simp [h1, mt hsame.mpr h1]
       rw [hφ_eq, sub_self, abs_zero, mul_zero]
   let cross : Fin (m - 1) → Fin n → Prop := fun j i ↦
-    min (f (x i)) (f (y i)) ≤ g ⟨j.1, by omega⟩ ∧
-      g ⟨j.1 + 1, by omega⟩ ≤ max (f (x i)) (f (y i))
+    min (f (x i)) (f (y i)) ≤ g ⟨j.val, by omega⟩ ∧
+      g ⟨j.val + 1, by omega⟩ ≤ max (f (x i)) (f (y i))
   calc |μ.coeff x₀| ^ p * R
-      = ∑ j : Fin (m - 1), |μ.coeff x₀| ^ p * (g ⟨j.1 + 1, by omega⟩ - g ⟨j.1, by omega⟩) := by
+      = ∑ j : Fin (m - 1), |μ.coeff x₀| ^ p * (g ⟨j.val + 1, by omega⟩ - g ⟨j.val, by omega⟩) := by
           rw [← Finset.mul_sum, hG_sum]
     _ ≤ ∑ j : Fin (m - 1),
           (∑ i : Fin n, if cross j i then w i ^ p else 0) *
-            (g ⟨j.1 + 1, by omega⟩ - g ⟨j.1, by omega⟩) := by
+            (g ⟨j.val + 1, by omega⟩ - g ⟨j.val, by omega⟩) := by
           refine Finset.sum_le_sum fun j _ ↦ mul_le_mul_of_nonneg_right ?_
             (sub_nonneg.mpr (hslice j).1.le)
           calc |μ.coeff x₀| ^ p
@@ -950,9 +950,9 @@ theorem coeff_rpow_mul_le_normRpow_of_cut (hd : PaperLib.Metric.IsPMetric p d)
           simp_rw [Finset.sum_mul]; rw [Finset.sum_comm]
           refine Finset.sum_congr rfl fun i _ ↦ ?_
           have hpull : ∑ j : Fin (m - 1),
-              (if cross j i then w i ^ p else 0) * (g ⟨j.1 + 1, by omega⟩ - g ⟨j.1, by omega⟩) =
+              (if cross j i then w i ^ p else 0) * (g ⟨j.val + 1, by omega⟩ - g ⟨j.val, by omega⟩) =
               w i ^ p * ∑ j : Fin (m - 1),
-                if cross j i then g ⟨j.1 + 1, by omega⟩ - g ⟨j.1, by omega⟩ else 0 := by
+                if cross j i then g ⟨j.val + 1, by omega⟩ - g ⟨j.val, by omega⟩ else 0 := by
             rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun j _ ↦ by split_ifs <;> ring
           rw [hpull, ordered_grid_interval_sum G (hxG i) (hyG i)]
     _ ≤ ∑ i : Fin n, |c i| ^ p := by
@@ -1014,14 +1014,14 @@ theorem norm_eq_zero_iff (hd : PaperLib.Metric.IsPMetric p d) {μ : MolecularSpa
   obtain ⟨u₀, hu₀_mem⟩ := Finsupp.support_nonempty_iff.mpr fun h ↦ hne (ext h)
   let T : Finset M := insert o ((μ.toFinsupp.support.erase u₀).image Subtype.val)
   have hoT : o ∈ (T : Set M) := Finset.mem_coe.mpr (Finset.mem_insert_self o _)
-  have hu₀_not_T : u₀.1 ∉ (T : Set M) := by
+  have hu₀_not_T : u₀.val ∉ (T : Set M) := by
     intro hmem
     rcases Finset.mem_insert.mp (Finset.mem_coe.mp hmem) with h_eq | h_im
-    · exact u₀.2 h_eq
+    · exact u₀.property h_eq
     · rcases Finset.mem_image.mp h_im with ⟨v, hv_er, hval⟩
       exact (Finset.mem_erase.mp hv_er).1 (Subtype.ext hval)
   have hT_ne : T.Nonempty := ⟨o, Finset.mem_insert_self o _⟩
-  let r : ℝ := T.inf' hT_ne (d u₀.1)
+  let r : ℝ := T.inf' hT_ne (d u₀.val)
   have hr_pos : 0 < r := (Finset.lt_inf'_iff hT_ne).mpr fun y hy ↦
     hd.pos_of_ne fun h_eq ↦ hu₀_not_T (h_eq ▸ Finset.mem_coe.mpr hy)
   have hcut := coeff_rpow_mul_le_normRpow_of_cut hd hoT hu₀_not_T μ
@@ -1032,8 +1032,8 @@ theorem norm_eq_zero_iff (hd : PaperLib.Metric.IsPMetric p d) {μ : MolecularSpa
         exact hz (Finset.mem_coe.mpr (Finset.mem_insert_of_mem (Finset.mem_image_of_mem
           Subtype.val (Finset.mem_erase.mpr ⟨fun h ↦ hzu₀ (congrArg Subtype.val h),
             Finsupp.mem_support_iff.mpr hz_supp⟩)))))
-    hr_pos.le (fun y hy ↦ Finset.inf'_le (d u₀.1) (Finset.mem_coe.mp hy))
-  rw [hrpow0, coeff_of_ne μ u₀.2] at hcut
+    hr_pos.le (fun y hy ↦ Finset.inf'_le (d u₀.val) (Finset.mem_coe.mp hy))
+  rw [hrpow0, coeff_of_ne μ u₀.property] at hcut
   have hpos_lhs : 0 < |μ.toFinsupp u₀| ^ p * r ^ p :=
     mul_pos (Real.rpow_pos_of_pos (abs_pos.mpr (Finsupp.mem_support_iff.mp hu₀_mem)) p)
       (Real.rpow_pos_of_pos hr_pos p)
@@ -1057,12 +1057,12 @@ theorem isPBanachSpace_of_finite [Finite M] (hd : PaperLib.Metric.IsPMetric p d)
   intro seq hqc
   rw [isQuasiCauchy_iff] at hqc
   have hcoord_cauchy : ∀ u : {x : M // x ≠ o}, CauchySeq (fun n ↦ (seq n).toFinsupp u) := fun u ↦ by
-    let T : Finset M := Finset.univ.erase u.1
+    let T : Finset M := Finset.univ.erase u.val
     have hoT : o ∈ (T : Set M) :=
-      Finset.mem_coe.mpr (Finset.mem_erase.mpr ⟨Ne.symm u.2, Finset.mem_univ o⟩)
-    have hu_not_T : u.1 ∉ (T : Set M) := fun h ↦ (Finset.mem_erase.mp (Finset.mem_coe.mp h)).1 rfl
+      Finset.mem_coe.mpr (Finset.mem_erase.mpr ⟨Ne.symm u.property, Finset.mem_univ o⟩)
+    have hu_not_T : u.val ∉ (T : Set M) := fun h ↦ (Finset.mem_erase.mp (Finset.mem_coe.mp h)).1 rfl
     have hT_ne : T.Nonempty := ⟨o, Finset.mem_coe.mp hoT⟩
-    let r : ℝ := T.inf' hT_ne (d u.1)
+    let r : ℝ := T.inf' hT_ne (d u.val)
     have hr_pos : 0 < r := (Finset.lt_inf'_iff hT_ne).mpr fun y hy ↦
       hd.pos_of_ne (Finset.mem_erase.mp hy).1.symm
     rw [Metric.cauchySeq_iff]
@@ -1073,8 +1073,8 @@ theorem isPBanachSpace_of_finite [Finite M] (hd : PaperLib.Metric.IsPMetric p d)
     have hcut := coeff_rpow_mul_le_normRpow_of_cut hd hoT hu_not_T (seq m - seq k)
       (fun z hz hzu ↦ False.elim (hz (Finset.mem_coe.mpr
         (Finset.mem_erase.mpr ⟨hzu, Finset.mem_univ z⟩))))
-      hr_pos.le (fun y hy ↦ Finset.inf'_le (d u.1) (Finset.mem_coe.mp hy))
-    rw [← norm_rpow_eq_normRpow hd.pos, coeff_sub, coeff_of_ne _ u.2, coeff_of_ne _ u.2] at hcut
+      hr_pos.le (fun y hy ↦ Finset.inf'_le (d u.val) (Finset.mem_coe.mp hy))
+    simp only [← norm_rpow_eq_normRpow hd.pos, coeff_of_ne _ u.property] at hcut
     have hcomb : |(seq m).toFinsupp u - (seq k).toFinsupp u| ^ p * r ^ p < ε ^ p * r ^ p :=
       (hcut.trans_lt (Real.rpow_lt_rpow (norm_nonneg _) (hN m hm k hk) hd.pos)).trans_eq
         (Real.mul_rpow hε.le hr_pos.le)
@@ -1083,30 +1083,30 @@ theorem isPBanachSpace_of_finite [Finite M] (hd : PaperLib.Metric.IsPMetric p d)
     rwa [← Real.rpow_mul (abs_nonneg _), ← Real.rpow_mul hε.le,
       mul_one_div_cancel hd.pos.ne', Real.rpow_one, Real.rpow_one] at hpow
   let limCoord : {x : M // x ≠ o} → ℝ := fun u ↦ limUnder atTop (fun n ↦ (seq n).toFinsupp u)
-  let l : MolecularSpace p d o := ∑ u : {x : M // x ≠ o}, limCoord u • delta u.1
+  let l : MolecularSpace p d o := ∑ u : {x : M // x ≠ o}, limCoord u • delta u.val
   refine ⟨l, (quasiTendsto_iff_forall_lt norm_nonneg).mpr fun ε hε ↦ ?_⟩
   have hdiff_eq : ∀ n : ℕ,
       seq n - l =
-        ∑ u : {x : M // x ≠ o}, ((seq n).toFinsupp u - limCoord u) • delta u.1 := fun n ↦ by
-    have hseq_eq : seq n = ∑ u : {x : M // x ≠ o}, (seq n).toFinsupp u • delta u.1 := by
+        ∑ u : {x : M // x ≠ o}, ((seq n).toFinsupp u - limCoord u) • delta u.val := fun n ↦ by
+    have hseq_eq : seq n = ∑ u : {x : M // x ≠ o}, (seq n).toFinsupp u • delta u.val := by
       conv_lhs => rw [← (seq n).sum_toFinsupp_support_delta]
       exact Finset.sum_subset (Finset.subset_univ _) fun u _ hu ↦ by
         rw [Finsupp.notMem_support_iff.mp hu, zero_smul]
     conv_lhs => rw [hseq_eq]; dsimp only [l]; rw [← Finset.sum_sub_distrib]
     exact Finset.sum_congr rfl fun u _ ↦ by rw [sub_smul]
   have hrpow_tend : Tendsto (fun n ↦ ∑ u : {x : M // x ≠ o},
-      |(seq n).toFinsupp u - limCoord u| ^ p * d u.1 o ^ p) atTop (𝓝 0) := by
+      |(seq n).toFinsupp u - limCoord u| ^ p * d u.val o ^ p) atTop (𝓝 0) := by
     have hterm : ∀ u : {x : M // x ≠ o},
-        Tendsto (fun n ↦ |(seq n).toFinsupp u - limCoord u| ^ p * d u.1 o ^ p) atTop (𝓝 0) :=
+        Tendsto (fun n ↦ |(seq n).toFinsupp u - limCoord u| ^ p * d u.val o ^ p) atTop (𝓝 0) :=
       fun u ↦ by
         have hsub_tend : Tendsto (fun n ↦ |(seq n).toFinsupp u - limCoord u|) atTop (𝓝 0) := by
           simpa using tendsto_iff_norm_sub_tendsto_zero.mp (hcoord_cauchy u).tendsto_limUnder
         have hp_tend : Tendsto (fun n ↦ |(seq n).toFinsupp u - limCoord u| ^ p) atTop (𝓝 0) := by
           have hcomp := (Real.continuous_rpow_const hd.pos.le).continuousAt.tendsto.comp hsub_tend
           simpa [Function.comp_def, Real.zero_rpow hd.pos.ne'] using hcomp
-        simpa using hp_tend.mul_const (d u.1 o ^ p)
+        simpa using hp_tend.mul_const (d u.val o ^ p)
     have hsum_tend : ∀ s : Finset {x : M // x ≠ o},
-        Tendsto (fun n ↦ ∑ u ∈ s, |(seq n).toFinsupp u - limCoord u| ^ p * d u.1 o ^ p)
+        Tendsto (fun n ↦ ∑ u ∈ s, |(seq n).toFinsupp u - limCoord u| ^ p * d u.val o ^ p)
           atTop (𝓝 0) := by
       intro s; induction s using Finset.induction_on with
       | empty => simp
@@ -1115,18 +1115,18 @@ theorem isPBanachSpace_of_finite [Finite M] (hd : PaperLib.Metric.IsPMetric p d)
   obtain ⟨N, hN⟩ := (Metric.tendsto_atTop.mp hrpow_tend) (ε ^ p) (Real.rpow_pos_of_pos hε p)
   refine ⟨N, fun n hn ↦ ?_⟩
   have hsum_nn : 0 ≤ ∑ u : {x : M // x ≠ o},
-      |(seq n).toFinsupp u - limCoord u| ^ p * d u.1 o ^ p :=
+      |(seq n).toFinsupp u - limCoord u| ^ p * d u.val o ^ p :=
     Finset.sum_nonneg fun u _ ↦
-      mul_nonneg (Real.rpow_nonneg (abs_nonneg _) p) (Real.rpow_nonneg (hd.nonneg u.1 o) p)
+      mul_nonneg (Real.rpow_nonneg (abs_nonneg _) p) (Real.rpow_nonneg (hd.nonneg u.val o) p)
   have hN_lt : (∑ u : {x : M // x ≠ o},
-      |(seq n).toFinsupp u - limCoord u| ^ p * d u.1 o ^ p) < ε ^ p := by
+      |(seq n).toFinsupp u - limCoord u| ^ p * d u.val o ^ p) < ε ^ p := by
     have hdist := hN n hn; rwa [Real.dist_0_eq_abs, abs_of_nonneg hsum_nn] at hdist
   have hnorm_p : ‖seq n - l‖ ^ p ≤ ∑ u : {x : M // x ≠ o},
-      |(seq n).toFinsupp u - limCoord u| ^ p * d u.1 o ^ p := by
+      |(seq n).toFinsupp u - limCoord u| ^ p * d u.val o ^ p := by
     rw [hdiff_eq n]
     refine (hsub.norm_sum_rpow_le (norm_zero hd.pos) Finset.univ _).trans
       (Finset.sum_le_sum fun u _ ↦ ?_)
-    rw [hsmul, norm_delta hd, Real.mul_rpow (abs_nonneg _) (hd.nonneg u.1 o)]
+    rw [hsmul, norm_delta hd, Real.mul_rpow (abs_nonneg _) (hd.nonneg u.val o)]
   have hpow := Real.rpow_lt_rpow (Real.rpow_nonneg (norm_nonneg _) p) (hnorm_p.trans_lt hN_lt)
     (one_div_pos.mpr hd.pos)
   rwa [← Real.rpow_mul (norm_nonneg _), ← Real.rpow_mul hε.le,
@@ -1219,15 +1219,15 @@ theorem pConvexHull_moleculeSet_eq_closedUnitBall [Finite M] [Nontrivial M]
   have heq_image : ∀ w : MolecularSpace p d o,
       w ∈ PaperLib.Convex.pConvexHull p (moleculeSet p d o) ↔
         ∃ c : K → ℝ, (∀ u : K, |c u| ≤ 1) ∧ (∑ u : K, |c u| ^ p ≤ 1) ∧
-          ∑ u : K, c u • u.1 = w := fun w ↦ by
+          ∑ u : K, c u • u.val = w := fun w ↦ by
     rw [PaperLib.Convex.mem_pConvexHull_iff_abs_of_symmetric_nonempty hd.pos hd.le_one
       moleculeSet_nonempty (moleculeSet_symmetric hd.symm)]
     refine ⟨?_, ?_⟩
     · rintro ⟨F, c, hFK, hsum, rfl⟩
       have hsubK : F ⊆ K := Finset.coe_subset.mp (hK_coe.symm ▸ hFK)
-      let c' : K → ℝ := fun u ↦ if u.1 ∈ F then c u.1 else 0
+      let c' : K → ℝ := fun u ↦ if u.val ∈ F then c u.val else 0
       have hc'_sum : ∑ u : K, |c' u| ^ p = ∑ v ∈ F, |c v| ^ p := by
-        change ∑ x ∈ K.attach, |if x.1 ∈ F then c x.1 else 0| ^ p = _
+        change ∑ x ∈ K.attach, |if x.val ∈ F then c x.val else 0| ^ p = _
         rw [K.sum_attach (fun v ↦ |if v ∈ F then c v else 0| ^ p)]
         refine (Finset.sum_subset hsubK fun v _ hvF ↦ ?_).symm.trans
           (Finset.sum_congr rfl fun v hvF ↦ by simp [hvF])
@@ -1241,7 +1241,7 @@ theorem pConvexHull_moleculeSet_eq_closedUnitBall [Finite M] [Nontrivial M]
         rwa [← Real.rpow_mul (abs_nonneg (c' u)), mul_one_div_cancel hd.pos.ne',
           Real.rpow_one, Real.one_rpow] at hpow
       refine ⟨c', hc'_le1, hc'_sum.trans_le hsum, ?_⟩
-      change ∑ x ∈ K.attach, (if x.1 ∈ F then c x.1 else 0) • x.1 = _
+      change ∑ x ∈ K.attach, (if x.val ∈ F then c x.val else 0) • x.val = _
       rw [K.sum_attach (fun v ↦ (if v ∈ F then c v else 0) • v)]
       exact (Finset.sum_subset hsubK fun v _ hvF ↦ by simp [hvF]).symm.trans
         (Finset.sum_congr rfl fun v hvF ↦ by simp [hvF])
@@ -1249,9 +1249,9 @@ theorem pConvexHull_moleculeSet_eq_closedUnitBall [Finite M] [Nontrivial M]
       refine ⟨K, fun v ↦ if hv : v ∈ K then c ⟨v, hv⟩ else 0, hK_coe.le, ?_, ?_⟩
       · refine (le_of_eq ?_).trans hsum
         rw [← K.sum_attach (fun v ↦ |if hv : v ∈ K then c ⟨v, hv⟩ else 0| ^ p)]
-        exact Finset.sum_congr rfl fun u _ ↦ by simp [u.2]
+        exact Finset.sum_congr rfl fun u _ ↦ by simp [u.property]
       · rw [← K.sum_attach (fun v ↦ (if hv : v ∈ K then c ⟨v, hv⟩ else 0) • v)]
-        exact Finset.sum_congr rfl fun u _ ↦ by simp [u.2]
+        exact Finset.sum_congr rfl fun u _ ↦ by simp [u.property]
   let S_box : Set (K → ℝ) := {c : K → ℝ | ∀ u : K, c u ∈ Set.Icc (-1 : ℝ) 1}
   let S_p : Set (K → ℝ) := {c : K → ℝ | ∑ u : K, |c u| ^ p ≤ 1}
   have hbox_compact : IsCompact S_box := by
@@ -1262,9 +1262,9 @@ theorem pConvexHull_moleculeSet_eq_closedUnitBall [Finite M] [Nontrivial M]
     (continuous_sum_finset Finset.univ _ fun u _ ↦
       (Real.continuous_rpow_const hd.pos.le).comp (continuous_abs.comp (continuous_apply u)))
     continuous_const
-  let evalMap : (K → ℝ) → ({x : M // x ≠ o} → ℝ) := fun c v ↦ (∑ u : K, c u • u.1).toFinsupp v
+  let evalMap : (K → ℝ) → ({x : M // x ≠ o} → ℝ) := fun c v ↦ (∑ u : K, c u • u.val).toFinsupp v
   have hcont_eval : Continuous evalMap := continuous_pi fun v ↦ by
-    have heq : (fun c : K → ℝ ↦ evalMap c v) = fun c : K → ℝ ↦ ∑ u : K, c u * u.1.toFinsupp v := by
+    have heq : (fun c : K → ℝ ↦ evalMap c v) = fun c ↦ ∑ u : K, c u * u.val.toFinsupp v := by
       ext c; simp [evalMap]
     rw [heq]; exact continuous_sum_finset Finset.univ _ fun u _ ↦
       (continuous_apply u).mul continuous_const
@@ -1319,8 +1319,8 @@ theorem norm_eq_sInf_basis_moleculeSet [Finite M] [Nontrivial M]
 the pushforward of any molecular element on `N` to `M` has norm at most its intrinsic norm on `N`.
 -/
 theorem norm_map_subtype_le (hd : PaperLib.Metric.IsPMetric p d) {N : Set M} (hoN : o ∈ N)
-    (μ : MolecularSpace p (fun u v : N ↦ d u.1 v.1) ⟨o, hoN⟩) :
-    ‖map (p := p) (d := fun u v : N ↦ d u.1 v.1) (o := ⟨o, hoN⟩) (dN := d) (oN := o)
+    (μ : MolecularSpace p (fun u v : N ↦ d u.val v.val) ⟨o, hoN⟩) :
+    ‖map (p := p) (d := fun u v : N ↦ d u.val v.val) (o := ⟨o, hoN⟩) (dN := d) (oN := o)
       Subtype.val μ‖ ≤ ‖μ‖ := by
   simpa only [one_mul] using
     norm_map_le (hd.restrict N) hd zero_le_one (fun _ _ ↦ by simp) μ
@@ -1334,21 +1334,21 @@ theorem norm_sum_delta_eq_sInf_finset (hd : PaperLib.Metric.IsPMetric p d)
     {F : Finset M} (hoF : o ∈ F) (a : M → ℝ) :
     ‖∑ x ∈ F, a x • (delta x : MolecularSpace p d o)‖ =
       sInf {r : ℝ | ∃ (N : Finset M) (hFN : F ⊆ N),
-        r = ‖∑ x ∈ F.attach, a x.1 •
-          (delta (⟨x.1, hFN x.2⟩ : N) :
-            MolecularSpace p (fun u v : N ↦ d u.1 v.1) ⟨o, hFN hoF⟩)‖} := by
+        r = ‖∑ x ∈ F.attach, a x.val •
+          (delta (⟨x.val, hFN x.property⟩ : N) :
+            MolecularSpace p (fun u v : N ↦ d u.val v.val) ⟨o, hFN hoF⟩)‖} := by
   classical
   let μM : MolecularSpace p d o := ∑ x ∈ F, a x • delta x
   let S_fin : Set ℝ := {r : ℝ | ∃ (N : Finset M) (hFN : F ⊆ N),
-    r = ‖∑ x ∈ F.attach, a x.1 •
-      (delta (⟨x.1, hFN x.2⟩ : N) :
-        MolecularSpace p (fun u v : N ↦ d u.1 v.1) ⟨o, hFN hoF⟩)‖}
+    r = ‖∑ x ∈ F.attach, a x.val •
+      (delta (⟨x.val, hFN x.property⟩ : N) :
+        MolecularSpace p (fun u v : N ↦ d u.val v.val) ⟨o, hFN hoF⟩)‖}
   have hmap_eq : ∀ (N : Finset M) (hFN : F ⊆ N),
-      map (p := p) (d := fun u v : N ↦ d u.1 v.1) (o := ⟨o, hFN hoF⟩) (dN := d) (oN := o)
+      map (p := p) (d := fun u v : N ↦ d u.val v.val) (o := ⟨o, hFN hoF⟩) (dN := d) (oN := o)
         Subtype.val
-        (∑ x ∈ F.attach, a x.1 •
-          (delta (⟨x.1, hFN x.2⟩ : N) :
-            MolecularSpace p (fun u v : N ↦ d u.1 v.1) ⟨o, hFN hoF⟩)) = μM := fun N hFN ↦ by
+        (∑ x ∈ F.attach, a x.val •
+          (delta (⟨x.val, hFN x.property⟩ : N) :
+            MolecularSpace p (fun u v : N ↦ d u.val v.val) ⟨o, hFN hoF⟩)) = μM := fun N hFN ↦ by
     rw [map_sum]; dsimp only [μM]
     rw [← F.sum_attach (fun x ↦ a x • (delta x : MolecularSpace p d o))]
     exact Finset.sum_congr rfl fun x _ ↦ by rw [map_smul, map_delta_of_eq Subtype.val rfl]
@@ -1369,8 +1369,8 @@ theorem norm_sum_delta_eq_sInf_finset (hd : PaperLib.Metric.IsPMetric p d)
   let yN : Fin n → N := fun i ↦
     ⟨y i, Finset.mem_union_right _ (Finset.mem_image_of_mem y (Finset.mem_univ i))⟩
   have hxyN : ∀ i : Fin n, xN i ≠ yN i := fun i h ↦ hxy i (congrArg Subtype.val h)
-  let μN : MolecularSpace p (fun u v : N ↦ d u.1 v.1) ⟨o, hFN hoF⟩ :=
-    ∑ u ∈ F.attach, a u.1 • delta ⟨u.1, hFN u.2⟩
+  let μN : MolecularSpace p (fun u v : N ↦ d u.val v.val) ⟨o, hFN hoF⟩ :=
+    ∑ u ∈ F.attach, a u.val • delta ⟨u.val, hFN u.property⟩
   have hμN_rep : μN = ∑ i : Fin n, c i • atom (xN i) (yN i) := by
     apply map_injective (dN := d) (oN := o) Subtype.val_injective rfl
     rw [hmap_eq N hFN, hμ_rep, map_sum]
@@ -1390,9 +1390,9 @@ theorem norm_sum_delta_eq_sInf_finite_set (hd : PaperLib.Metric.IsPMetric p d)
     {F : Finset M} (hoF : o ∈ F) (a : M → ℝ) :
     ‖∑ x ∈ F, a x • (delta x : MolecularSpace p d o)‖ =
       sInf {r : ℝ | ∃ (N : Set M) (_ : N.Finite) (hFN : (F : Set M) ⊆ N),
-        r = ‖∑ x ∈ F.attach, a x.1 •
-          (delta (⟨x.1, hFN x.2⟩ : N) :
-            MolecularSpace p (fun u v : N ↦ d u.1 v.1) ⟨o, hFN hoF⟩)‖} := by
+        r = ‖∑ x ∈ F.attach, a x.val •
+          (delta (⟨x.val, hFN x.property⟩ : N) :
+            MolecularSpace p (fun u v : N ↦ d u.val v.val) ⟨o, hFN hoF⟩)‖} := by
   rw [norm_sum_delta_eq_sInf_finset hd hoF a]
   congr 1; ext r; refine ⟨?_, ?_⟩
   · rintro ⟨N, hFN, rfl⟩; exact ⟨(N : Set M), N.finite_toSet, Finset.coe_subset.mpr hFN, rfl⟩
@@ -1400,28 +1400,28 @@ theorem norm_sum_delta_eq_sInf_finite_set (hd : PaperLib.Metric.IsPMetric p d)
     let Nfin : Finset M := hNfin.toFinset
     have hFN' : F ⊆ Nfin := fun x hx ↦ hNfin.mem_toFinset.mpr (hFN hx)
     refine ⟨Nfin, hFN', ?_⟩
-    let e : N ≃ Nfin := ⟨fun u ↦ ⟨u.1, hNfin.mem_toFinset.mpr u.2⟩,
-      fun v ↦ ⟨v.1, hNfin.mem_toFinset.mp v.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
-    let μ₁ : MolecularSpace p (fun u v : N ↦ d u.1 v.1) ⟨o, hFN hoF⟩ :=
-      ∑ x ∈ F.attach, a x.1 • delta ⟨x.1, hFN x.2⟩
-    let μ₂ : MolecularSpace p (fun u v : Nfin ↦ d u.1 v.1) ⟨o, hFN' hoF⟩ :=
-      ∑ x ∈ F.attach, a x.1 • delta ⟨x.1, hFN' x.2⟩
-    have h1 : ‖map (p := p) (d := fun u v : N ↦ d u.1 v.1) (o := ⟨o, hFN hoF⟩)
-        (dN := fun u v : Nfin ↦ d u.1 v.1) (oN := ⟨o, hFN' hoF⟩) e μ₁‖ ≤ 1 * ‖μ₁‖ :=
+    let e : N ≃ Nfin := ⟨fun u ↦ ⟨u.val, hNfin.mem_toFinset.mpr u.property⟩,
+      fun v ↦ ⟨v.val, hNfin.mem_toFinset.mp v.property⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    let μ₁ : MolecularSpace p (fun u v : N ↦ d u.val v.val) ⟨o, hFN hoF⟩ :=
+      ∑ x ∈ F.attach, a x.val • delta ⟨x.val, hFN x.property⟩
+    let μ₂ : MolecularSpace p (fun u v : Nfin ↦ d u.val v.val) ⟨o, hFN' hoF⟩ :=
+      ∑ x ∈ F.attach, a x.val • delta ⟨x.val, hFN' x.property⟩
+    have h1 : ‖map (p := p) (d := fun u v : N ↦ d u.val v.val) (o := ⟨o, hFN hoF⟩)
+        (dN := fun u v : Nfin ↦ d u.val v.val) (oN := ⟨o, hFN' hoF⟩) e μ₁‖ ≤ 1 * ‖μ₁‖ :=
       norm_map_le (hd.restrict N) (hd.restrict (Nfin : Set M)) zero_le_one
         (fun _ _ ↦ by simp [e]) μ₁
-    have h2 : ‖map (p := p) (d := fun u v : Nfin ↦ d u.1 v.1) (o := ⟨o, hFN' hoF⟩)
-        (dN := fun u v : N ↦ d u.1 v.1) (oN := ⟨o, hFN hoF⟩) e.symm μ₂‖ ≤ 1 * ‖μ₂‖ :=
+    have h2 : ‖map (p := p) (d := fun u v : Nfin ↦ d u.val v.val) (o := ⟨o, hFN' hoF⟩)
+        (dN := fun u v : N ↦ d u.val v.val) (oN := ⟨o, hFN hoF⟩) e.symm μ₂‖ ≤ 1 * ‖μ₂‖ :=
       norm_map_le (hd.restrict (Nfin : Set M)) (hd.restrict N) zero_le_one
         (fun _ _ ↦ by simp [e]) μ₂
     have hmap1 :
-        map (p := p) (d := fun u v : N ↦ d u.1 v.1) (o := ⟨o, hFN hoF⟩)
-          (dN := fun u v : Nfin ↦ d u.1 v.1) (oN := ⟨o, hFN' hoF⟩) e μ₁ = μ₂ := by
+        map (p := p) (d := fun u v : N ↦ d u.val v.val) (o := ⟨o, hFN hoF⟩)
+          (dN := fun u v : Nfin ↦ d u.val v.val) (oN := ⟨o, hFN' hoF⟩) e μ₁ = μ₂ := by
       dsimp only [μ₁, μ₂]; rw [map_sum]
       exact Finset.sum_congr rfl fun x _ ↦ by rw [map_smul, map_delta_of_eq e rfl]; rfl
     have hmap2 :
-        map (p := p) (d := fun u v : Nfin ↦ d u.1 v.1) (o := ⟨o, hFN' hoF⟩)
-          (dN := fun u v : N ↦ d u.1 v.1) (oN := ⟨o, hFN hoF⟩) e.symm μ₂ = μ₁ := by
+        map (p := p) (d := fun u v : Nfin ↦ d u.val v.val) (o := ⟨o, hFN' hoF⟩)
+          (dN := fun u v : N ↦ d u.val v.val) (oN := ⟨o, hFN hoF⟩) e.symm μ₂ = μ₁ := by
       dsimp only [μ₁, μ₂]; rw [map_sum]
       exact Finset.sum_congr rfl fun x _ ↦ by rw [map_smul, map_delta_of_eq e.symm rfl]; rfl
     rw [hmap1, one_mul] at h1; rw [hmap2, one_mul] at h2; exact le_antisymm h2 h1
@@ -1450,7 +1450,7 @@ theorem norm_delta_sub_abs_rpow_inv {p : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1) (x y
 equals `pConvexHull p (moleculeSet p dist ⟨0, ...⟩)`. -/
 theorem isPBanachSpace_twoPoint {p : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1) :
     let P2 : Set ℝ := {(0 : ℝ), 1}
-    let d2 : P2 → P2 → ℝ := fun u v ↦ dist u.1 v.1
+    let d2 : P2 → P2 → ℝ := fun u v ↦ dist u.val v.val
     let o2 : P2 := ⟨0, Or.inl rfl⟩
     IsPBanachSpace (MolecularSpace p d2 o2) p ∧
       PaperLib.Convex.pConvexHull p (moleculeSet p d2 o2) =

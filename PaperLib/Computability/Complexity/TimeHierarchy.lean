@@ -335,8 +335,8 @@ private lemma exists_gapLevelClear {Φ : Code → ℕ →. ℕ} {r b : ℕ → �
   by_contra h
   push Not at h
   have hbad : ∀ k : Fin (x + 2), ∃ e : Fin (x + 1),
-      ∃ z ∈ Φ (ofNat Code e.1) x,
-        gapCand r b x k.1 < z ∧ z ≤ r (gapCand r b x k.1) := by
+      ∃ z ∈ Φ (ofNat Code e.val) x,
+        gapCand r b x k.val < z ∧ z ≤ r (gapCand r b x k.val) := by
     intro ⟨k, hk⟩
     have hnot : ¬ gapLevelClear Φ r b x k = true := by
       rw [Bool.not_eq_true]
@@ -352,7 +352,7 @@ private lemma exists_gapLevelClear {Φ : Code → ℕ →. ℕ} {r b : ℕ → �
   obtain ⟨z₂, hz₂, hk₂⟩ := hf k₂
   rw [hfk] at hz₁
   obtain rfl : z₁ = z₂ := Part.mem_unique hz₁ hz₂
-  rcases lt_trichotomy k₁.1 k₂.1 with hlt | heq | hgt
+  rcases lt_trichotomy k₁.val k₂.val with hlt | heq | hgt
   · exact gapCand_disjoint hr hlt hk₁ hk₂
   · exact hk_ne (Fin.ext heq)
   · exact gapCand_disjoint hr hgt hk₂ hk₁

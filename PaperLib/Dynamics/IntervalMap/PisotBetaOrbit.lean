@@ -44,6 +44,9 @@ partition. All proofs use standard Lean axioms.
   (1960), 401–416, `doi:10.1007/bf02020954`.
 - M. Lothaire, *Algebraic Combinatorics on Words*, Encyclopedia of Mathematics and its
   Applications **90**, Cambridge University Press, 2002, `doi:10.1017/cbo9781107326019`.
+* I. Dey, I. Cherkaoui, *Deterministic Johnson--Lindenstrauss Projections from Pisot
+  $β$-Transformations for Zero-Knowledge Private Routing*, arXiv:2608.13078 (2026) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 
@@ -129,7 +132,7 @@ private lemma norm_bound_affine_contraction {γ : ℂ} {M C : ℝ} (hγ : ‖γ�
 
 private lemma aeval_eq_sum_fin_of_natDegree_lt {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
     {p : R[X]} {r : ℕ} (hp : p.natDegree < r) (a : A) :
-    aeval a p = ∑ i : Fin r, algebraMap R A (p.coeff i.1) * a ^ i.1 := by
+    aeval a p = ∑ i : Fin r, algebraMap R A (p.coeff i.val) * a ^ i.val := by
   rw [Polynomial.aeval_eq_sum_range' hp,
     Fin.sum_univ_eq_sum_range (fun i ↦ algebraMap R A (p.coeff i) * a ^ i)]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -178,7 +181,7 @@ private lemma finite_range_of_isPisot_bounded_affine {β : ℝ} (hβ : TauCeti.I
   let R : ℕ → ℤ[X] := fun n ↦ f n %ₘ P
   have hR_deg : ∀ n, (R n).natDegree < r :=
     fun n ↦ Polynomial.natDegree_modByMonic_lt (f n) hP_monic hP_ne_one
-  let c : ℕ → Fin r → ℤ := fun n i ↦ (R n).coeff i.1
+  let c : ℕ → Fin r → ℤ := fun n i ↦ (R n).coeff i.val
   have hR_aeval_real : ∀ n, aeval β (R n) = (q : ℝ) * x n := fun n ↦ by
     have hdiv := Polynomial.modByMonic_add_div (f n) P
     have h := congrArg (aeval β) hdiv
@@ -261,12 +264,12 @@ private lemma finite_range_of_isPisot_bounded_affine {β : ℝ} (hβ : TauCeti.I
     rintro _ ⟨n, rfl⟩
     simp only [box, Finset.mem_coe, Fintype.mem_piFinset]
     exact hc_bound n
-  let evalCoeff : (Fin r → ℤ) → ℝ := fun u ↦ (∑ i : Fin r, (u i : ℝ) * β ^ i.1) / (q : ℝ)
+  let evalCoeff : (Fin r → ℤ) → ℝ := fun u ↦ (∑ i : Fin r, (u i : ℝ) * β ^ i.val) / (q : ℝ)
   refine (hc_fin.image evalCoeff).subset ?_
   rintro _ ⟨n, rfl⟩
   refine ⟨c n, ⟨n, rfl⟩, ?_⟩
   dsimp only [evalCoeff]
-  have hsum : ∑ i : Fin r, (c n i : ℝ) * β ^ i.1 = (q : ℝ) * x n := by
+  have hsum : ∑ i : Fin r, (c n i : ℝ) * β ^ i.val = (q : ℝ) * x n := by
     rw [← hR_aeval_real n, aeval_eq_sum_fin_of_natDegree_lt (hR_deg n)]
     simp only [c, eq_intCast]
   rw [hsum, mul_div_cancel_left₀ _ hq0.ne']

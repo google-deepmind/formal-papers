@@ -63,6 +63,8 @@ cancellation injectivity.
   (2002), 2035–2053, doi:10.1090/s0002-9947-02-02915-x.
 * G. Kudryavtseva and V. Mazorchuk, *On Kiselman's semigroup*, Yokohama Math. J. 55 (2009),
   21–46.
+* Luka Andrenšek, *Zero Cancellation and Equation Structure in Kiselman's Semigroup*,
+  arXiv:2604.22007 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -382,9 +384,9 @@ theorem finite_canonicalSubtype {α : Type u} [LinearOrder α] [Finite α] :
     ⟨FreeMonoid.ofList, fun _ _ h ↦ congr_arg FreeMonoid.toList h⟩
   let ft : Fintype {w : FreeMonoid α // IsCanonicalWord w} :=
     ⟨words.subtype IsCanonicalWord, fun w ↦ Finset.mem_subtype.mpr
-      (Finset.mem_map.mpr ⟨w.1.toList,
-        mem_listsLeLength Finset.mem_univ B w.1.toList (length_le_sum_two_pow_min w.2),
-        FreeMonoid.ofList_toList w.1⟩)⟩
+      (Finset.mem_map.mpr ⟨w.val.toList,
+        mem_listsLeLength Finset.mem_univ B w.val.toList (length_le_sum_two_pow_min w.property),
+        FreeMonoid.ofList_toList w.val⟩)⟩
   exact @Finite.of_fintype _ ft
 
 /-- `Fintype` instance on the subtype `{w : FreeMonoid α // IsCanonicalWord w}` of canonical words
@@ -412,11 +414,11 @@ section FinBounds
 private lemma card_filter_lt_fin {n : ℕ} (i : Fin n) :
     ((Finset.univ : Finset (Fin n)).filter (· < i)).card = (i : ℕ) := by
   let emb : Fin (i : ℕ) ↪ Fin n :=
-    ⟨fun k ↦ ⟨k.1, Nat.lt_trans k.2 i.2⟩, fun a b h ↦ Fin.ext (Fin.mk.inj h)⟩
+    ⟨fun k ↦ ⟨k.val, Nat.lt_trans k.isLt i.isLt⟩, fun a b h ↦ Fin.ext (Fin.mk.inj h)⟩
   have himg : (Finset.univ : Finset (Fin (i : ℕ))).map emb =
       (Finset.univ : Finset (Fin n)).filter (· < i) := by
     ext x; simp only [Finset.mem_map, Finset.mem_univ, true_and, Finset.mem_filter, emb, Fin.lt_def]
-    exact ⟨fun ⟨k, hkx⟩ ↦ hkx ▸ k.2, fun hx ↦ ⟨⟨x.1, hx⟩, rfl⟩⟩
+    exact ⟨fun ⟨k, hkx⟩ ↦ hkx ▸ k.isLt, fun hx ↦ ⟨⟨x.val, hx⟩, rfl⟩⟩
   rw [← himg, Finset.card_map, Finset.card_univ, Fintype.card_fin]
 
 private lemma card_filter_gt_fin {n : ℕ} (i : Fin n) :
@@ -492,7 +494,7 @@ theorem univ_fin_one : (Set.univ : Set (KiselmanMonoid (Fin 1))) = {1, of 0} := 
   have hne : (1 : KiselmanMonoid (Fin 1)) ≠ of 0 := fun h ↦ by
     have hc := congr_arg content h
     simp only [content_one, content_of] at hc
-    exact Finset.singleton_ne_empty (0 : Fin 1) hc.symm
+    exact (Finset.singleton_nonempty (0 : Fin 1)).ne_empty hc.symm
   rw [← Finset.card_univ, huniv]; simp [hne]
 
 /-- On `FreeMonoid (Fin 2)`, a word is canonical if and only if it has no repeated letters. -/
@@ -515,10 +517,10 @@ private lemma nodup_list_fin_two {L : List (Fin 2)} (hL : L.Nodup) :
     exacts [Or.inr (Or.inr (Or.inr (Or.inl rfl))), Or.inr (Or.inr (Or.inr (Or.inr rfl)))]
   · exfalso
     rcases List.nodup_cons.mp hL with ⟨hna, hL₁⟩; rcases List.nodup_cons.mp hL₁ with ⟨hnb, _⟩
-    have : a.1 ≠ b.1 := Fin.val_ne_of_ne fun h ↦ hna (List.mem_cons.mpr (Or.inl h))
-    have : a.1 ≠ c.1 :=
+    have : a.val ≠ b.val := Fin.val_ne_of_ne fun h ↦ hna (List.mem_cons.mpr (Or.inl h))
+    have : a.val ≠ c.val :=
       Fin.val_ne_of_ne fun h ↦ hna (List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inl h))))
-    have : b.1 ≠ c.1 := Fin.val_ne_of_ne fun h ↦ hnb (List.mem_cons.mpr (Or.inl h)); omega
+    have : b.val ≠ c.val := Fin.val_ne_of_ne fun h ↦ hnb (List.mem_cons.mpr (Or.inl h)); omega
 
 /-- Explicit enumeration `K_2 = {1, of 0, of 1, of 0 * of 1, of 1 * of 0}` of
 `KiselmanMonoid (Fin 2)`. -/

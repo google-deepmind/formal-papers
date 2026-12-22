@@ -67,6 +67,11 @@ Szilard, Yu, Zhuang, and Salomaa (1992, Theorem 3) on top of Mathlib's `RegularE
   `DFA.twoPairsStarDFA`, `Language.isRegular_kstar_two_pairs`,
   `Language.not_hasPolyGrowth_kstar_two_pairs`,
   `Language.not_exists_finset_starChain_kstar_two_pairs`.
+
+## References
+
+* Christoph Haase, Jakub Różycki, *On the Expressiveness of Büchi Arithmetic*, arXiv:2010.12892
+  (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1320,7 +1325,7 @@ theorem not_hasPolyGrowth_kstar_two_pairs :
   have henc_inj : Function.Injective enc := fun f₁ f₂ h ↦ by
     have hlist := flatMap_twoPairs_inj (by simp) h
     funext i
-    have hi := congrArg (fun l ↦ l[i.1]?) hlist
+    have hi := congrArg (fun l ↦ l[i.val]?) hlist
     simpa using hi
   have hfin : {w : List Bool | w.length = 2 * r ∧
       w ∈ ({[false, true], [true, false]} : Language Bool)∗}.Finite :=

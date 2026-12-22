@@ -1,6 +1,8 @@
 module
 
 public import PaperLib.MeasureTheory.Measure.FinitelyAdditiveMeasure.Basic
+public import PaperLib.MeasureTheory.Function.BoundedBorelMap
+public import PaperLib.MeasureTheory.Measure.FinitelyAdditive.Integral
 public import Mathlib.Analysis.Normed.Operator.LinearIsometry
 public import Mathlib.Analysis.Normed.Operator.NormedSpace
 public import Mathlib.MeasureTheory.Function.SimpleFunc
@@ -9,26 +11,25 @@ public import Mathlib.Probability.Kernel.Composition.MeasureComp
 public import Mathlib.Probability.Kernel.Defs
 public import TauCeti.MeasureTheory.Integral.AddContent
 
-import Mathlib.Analysis.Normed.Module.HahnBanach
-import Mathlib.Analysis.Normed.Operator.Extend
-import Mathlib.Probability.Kernel.MeasurableIntegral
-import TauCeti.Analysis.Normed.Order.PositiveLinearMap
-import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
-import TauCeti.MeasureTheory.Integral.Bind
+import PaperLib.MeasureTheory.Measure.FinitelyAdditive.MarkovKernel
 
 /-!
 # Bounded Measurable Functions, Dunford–Schwartz Duality, and Šidak's Existence Theorem
 
-Develops the Banach-algebra theory of bounded measurable real functions $B(X, \Sigma)$ on a
-measurable space $(X, \Sigma)$, charge integration against
-`PaperLib.MeasureTheory.BoundedAddContent X`, the Dunford–Schwartz isometric isomorphism
-$B^*(X, \Sigma) \cong \mathrm{ba}(X, \Sigma)$, dual Markov operators $(T, A = T^*)$ induced by a
-Markov transition kernel, countable-additivity preservation under $A$, and Šidak's existence
-theorem for $A$-invariant finitely additive probability measures via Hahn–Banach.
+Develops the Banach-algebra wrapper `PaperLib.MeasureTheory.BoundedMeasurableFun X` factored onto
+the canonical `_root_.MeasureTheory.BoundedBorelMap X ℝ`, charge integration
+(`BoundedAddContent.baIntegral`) and the Dunford–Schwartz isometric isomorphism
+`BoundedAddContent.rieszDualEquiv` factored onto `BoundedCharge.dualEquiv`, and the dual Markov
+operators (`markovFuncOp`, `markovContentOp`) and Šidak's invariant-probability existence theorem
+factored onto `PaperLib.MeasureTheory.FinitelyAdditiveSubMarkovKernel.ofKernel`.
 
 ## Main declarations
 
-- **Bounded measurable functions ($B(X, \Sigma)$)**: `PaperLib.MeasureTheory.BoundedMeasurableFun`,
+- **Bounded measurable functions ($B(X, \Sigma)$) and canonical bridge**:
+  `PaperLib.MeasureTheory.BoundedMeasurableFun`,
+  `PaperLib.MeasureTheory.BoundedMeasurableFun.toBoundedBorelMap`,
+  `PaperLib.MeasureTheory.BoundedMeasurableFun.ofBoundedBorelMap`,
+  `PaperLib.MeasureTheory.BoundedMeasurableFun.toBoundedBorelMapₗᵢ`,
   `PaperLib.MeasureTheory.BoundedMeasurableFun.instNormedAddCommGroup`,
   `PaperLib.MeasureTheory.BoundedMeasurableFun.instNormedSpace`,
   `PaperLib.MeasureTheory.BoundedMeasurableFun.instCompleteSpace`,
@@ -65,6 +66,8 @@ theorem for $A$-invariant finitely additive probability measures via Hahn–Bana
 - Z. Šidák, *Integral representations for transition probabilities of Markov chains with a general
   state space*, Czechoslovak Math. J. **12** (1962), 492–522,
   `doi:10.21136/cmj.1962.100535`.
+* Alexander I. Zhdanok, *General Markov Chains: Cycles of Finitely Additive Measures and
+  Classical Cycles of States*, arXiv:2012.04547 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -117,6 +120,36 @@ theorem exists_nonneg_bound (f : BoundedMeasurableFun X) :
   let ⟨C, hC⟩ := f.bounded'
   ⟨max C 0, le_max_right _ _, fun x ↦ (hC x).trans (le_max_left _ _)⟩
 
+/-- View a `BoundedMeasurableFun X` as a canonical `_root_.MeasureTheory.BoundedBorelMap X ℝ`. -/
+@[expose] def toBoundedBorelMap (f : BoundedMeasurableFun X) :
+    _root_.MeasureTheory.BoundedBorelMap X ℝ :=
+  _root_.MeasureTheory.BoundedBorelMap.ofFunction f.toFun f.measurable' f.exists_nonneg_bound
+
+/-- View a canonical `_root_.MeasureTheory.BoundedBorelMap X ℝ` as a `BoundedMeasurableFun X`. -/
+@[expose] def ofBoundedBorelMap (f : _root_.MeasureTheory.BoundedBorelMap X ℝ) :
+    BoundedMeasurableFun X :=
+  ⟨f, f.measurable, ⟨‖f‖, fun x ↦ f.abs_apply_le_norm x⟩⟩
+
+@[simp, grind =]
+theorem toBoundedBorelMap_apply (f : BoundedMeasurableFun X) (x : X) :
+    f.toBoundedBorelMap x = f x := by
+  rw [toBoundedBorelMap, _root_.MeasureTheory.BoundedBorelMap.ofFunction_apply]
+  rfl
+
+@[simp, grind =]
+theorem ofBoundedBorelMap_apply (f : _root_.MeasureTheory.BoundedBorelMap X ℝ) (x : X) :
+    ofBoundedBorelMap f x = f x := rfl
+
+@[simp]
+theorem ofBoundedBorelMap_toBoundedBorelMap (f : BoundedMeasurableFun X) :
+    ofBoundedBorelMap f.toBoundedBorelMap = f :=
+  ext fun x ↦ by simp
+
+@[simp]
+theorem toBoundedBorelMap_ofBoundedBorelMap (f : _root_.MeasureTheory.BoundedBorelMap X ℝ) :
+    (ofBoundedBorelMap f).toBoundedBorelMap = f :=
+  _root_.MeasureTheory.BoundedBorelMap.ext fun x ↦ by simp
+
 /-- Bundle a measurable function with a uniform bound as a `BoundedMeasurableFun X`. -/
 @[expose] def ofFun (f : X → ℝ) (hf : Measurable f) (hbdd : ∃ C : ℝ, ∀ x, |f x| ≤ C) :
     BoundedMeasurableFun X :=
@@ -137,17 +170,14 @@ theorem ofFun_apply (f : X → ℝ) (hf : Measurable f)
 theorem const_apply (c : ℝ) (x : X) : (const c : BoundedMeasurableFun X) x = c := rfl
 
 /-- Indicator function $\mathbf{1}_s$ of a measurable set `s` in `BoundedMeasurableFun X`. -/
-def indicator (s : Set X) (hs : MeasurableSet s) : BoundedMeasurableFun X where
-  toFun := s.indicator 1
-  measurable' := measurable_one.indicator hs
-  bounded' := ⟨1, fun x ↦ by
-    by_cases hx : x ∈ s <;> simp [hx]⟩
+def indicator (s : Set X) (hs : MeasurableSet s) : BoundedMeasurableFun X :=
+  ofBoundedBorelMap (PaperLib.MeasureTheory.BoundedBorelMap.indicator s hs)
 
 @[simp, grind =]
 theorem indicator_apply (s : Set X) (hs : MeasurableSet s) (x : X) :
     indicator s hs x = s.indicator 1 x := by
-  unfold indicator
-  rfl
+  rw [indicator, ofBoundedBorelMap_apply,
+    PaperLib.MeasureTheory.BoundedBorelMap.indicator_apply]
 
 theorem indicator_apply_of_mem {s : Set X} (hs : MeasurableSet s) {x : X} (hx : x ∈ s) :
     indicator s hs x = 1 := by
@@ -156,6 +186,18 @@ theorem indicator_apply_of_mem {s : Set X} (hs : MeasurableSet s) {x : X} (hx : 
 theorem indicator_apply_of_notMem {s : Set X} (hs : MeasurableSet s) {x : X} (hx : x ∉ s) :
     indicator s hs x = 0 := by
   simp [hx]
+
+@[simp]
+theorem toBoundedBorelMap_indicator (s : Set X) (hs : MeasurableSet s) :
+    (indicator s hs).toBoundedBorelMap =
+      PaperLib.MeasureTheory.BoundedBorelMap.indicator s hs := by
+  rw [indicator, toBoundedBorelMap_ofBoundedBorelMap]
+
+@[simp]
+theorem toBoundedBorelMap_const (c : ℝ) :
+    (const c : BoundedMeasurableFun X).toBoundedBorelMap =
+      _root_.MeasureTheory.BoundedBorelMap.const c :=
+  _root_.MeasureTheory.BoundedBorelMap.ext fun _ ↦ by simp
 
 end Basics
 
@@ -289,7 +331,7 @@ instance instCommRing : CommRing (BoundedMeasurableFun X) where
   npow_zero _ := ext fun _ ↦ pow_zero _
   npow_succ _ _ := ext fun _ ↦ pow_succ _ _
   natCast_zero := ext fun _ ↦ Nat.cast_zero
-  natCast_succ _ := ext fun _ ↦ Nat.cast_succ _
+  natCast_succ n := ext fun _ ↦ Nat.cast_succ n
   intCast_ofNat _ := ext fun _ ↦ Int.cast_natCast _
   intCast_negSucc _ := ext fun _ ↦ Int.cast_negSucc _
   mul_comm _ _ := ext fun _ ↦ mul_comm _ _
@@ -314,6 +356,36 @@ theorem algebraMap_eq_const (c : ℝ) :
 theorem const_eq_smul_one (c : ℝ) : (const c : BoundedMeasurableFun X) = c • 1 := by
   ext x
   simp
+
+@[simp]
+theorem toBoundedBorelMap_zero :
+    (0 : BoundedMeasurableFun X).toBoundedBorelMap = 0 :=
+  _root_.MeasureTheory.BoundedBorelMap.ext fun _ ↦ by simp
+
+@[simp]
+theorem toBoundedBorelMap_one :
+    (1 : BoundedMeasurableFun X).toBoundedBorelMap = 1 :=
+  _root_.MeasureTheory.BoundedBorelMap.ext fun _ ↦ by simp
+
+@[simp]
+theorem toBoundedBorelMap_add (f g : BoundedMeasurableFun X) :
+    (f + g).toBoundedBorelMap = f.toBoundedBorelMap + g.toBoundedBorelMap :=
+  _root_.MeasureTheory.BoundedBorelMap.ext fun _ ↦ by simp
+
+@[simp]
+theorem toBoundedBorelMap_neg (f : BoundedMeasurableFun X) :
+    (-f).toBoundedBorelMap = -f.toBoundedBorelMap :=
+  _root_.MeasureTheory.BoundedBorelMap.ext fun _ ↦ by simp
+
+@[simp]
+theorem toBoundedBorelMap_sub (f g : BoundedMeasurableFun X) :
+    (f - g).toBoundedBorelMap = f.toBoundedBorelMap - g.toBoundedBorelMap :=
+  _root_.MeasureTheory.BoundedBorelMap.ext fun _ ↦ by simp
+
+@[simp]
+theorem toBoundedBorelMap_smul (c : ℝ) (f : BoundedMeasurableFun X) :
+    (c • f).toBoundedBorelMap = c • f.toBoundedBorelMap :=
+  _root_.MeasureTheory.BoundedBorelMap.ext fun _ ↦ by simp
 
 @[simp, grind =]
 theorem finset_sum_apply {ι : Type*} (I : Finset ι) (f : ι → BoundedMeasurableFun X) (x : X) :
@@ -350,53 +422,50 @@ section NormedComplete
 
 variable {X : Type*} [MeasurableSpace X]
 
-private lemma bddAbove_range_abs (f : BoundedMeasurableFun X) :
-    BddAbove (Set.range fun x ↦ |f x|) :=
-  let ⟨C, hC⟩ := f.bounded
-  ⟨C, Set.forall_mem_range.2 hC⟩
-
 instance instNormedAddCommGroup : NormedAddCommGroup (BoundedMeasurableFun X) where
   toAddCommGroup := instCommRing.toAddCommGroup
-  norm f := ⨆ x, |f x|
-  dist f g := ⨆ x, |(-f + g) x|
-  dist_self f := le_antisymm
-    (Real.iSup_le (fun x ↦ by simp) le_rfl)
-    (Real.iSup_nonneg (fun x ↦ abs_nonneg _))
+  norm f := ‖f.toBoundedBorelMap‖
+  dist f g := ‖(-f + g).toBoundedBorelMap‖
+  dist_self f := by rw [neg_add_cancel, toBoundedBorelMap_zero, norm_zero]
   dist_comm f g := by
-    congr 1
-    ext x
-    simp only [add_apply, neg_apply]
-    rw [← abs_neg, neg_add, neg_neg, add_comm]
-  dist_triangle f g h := Real.iSup_le (fun x ↦ by
-    have htri : |(-f + h) x| ≤ |(-f + g) x| + |(-g + h) x| := by
-      have hid : (-f + h) x = (-f + g) x + (-g + h) x := by
-        simp only [add_apply, neg_apply]
-        ring
-      rw [hid]
-      exact abs_add_le _ _
-    exact htri.trans (add_le_add
-      (le_ciSup (bddAbove_range_abs (-f + g)) x)
-      (le_ciSup (bddAbove_range_abs (-g + h)) x)))
-    (add_nonneg (Real.iSup_nonneg fun _ ↦ abs_nonneg _)
-      (Real.iSup_nonneg fun _ ↦ abs_nonneg _))
+    rw [show -f + g = -(-g + f) by abel, toBoundedBorelMap_neg, norm_neg]
+  dist_triangle f g h := by
+    rw [show -f + h = (-f + g) + (-g + h) by abel, toBoundedBorelMap_add]
+    exact norm_add_le _ _
   dist_eq _ _ := rfl
   eq_of_dist_eq_zero {f g} h := by
+    have h0 : (-f + g).toBoundedBorelMap = 0 := norm_eq_zero.mp h
     refine ext fun x ↦ ?_
-    have hx : |(-f + g) x| ≤ 0 := h ▸ le_ciSup (bddAbove_range_abs (-f + g)) x
-    have h0 : -f x + g x = 0 := abs_nonpos_iff.mp hx
+    have hx := DFunLike.congr_fun h0 x
+    rw [toBoundedBorelMap_apply, add_apply, neg_apply,
+      _root_.MeasureTheory.BoundedBorelMap.zero_apply] at hx
     linarith
 
-theorem norm_def (f : BoundedMeasurableFun X) : ‖f‖ = ⨆ x, |f x| := rfl
+theorem norm_toBoundedBorelMap (f : BoundedMeasurableFun X) :
+    ‖f.toBoundedBorelMap‖ = ‖f‖ := rfl
+
+@[simp]
+theorem norm_ofBoundedBorelMap (f : _root_.MeasureTheory.BoundedBorelMap X ℝ) :
+    ‖ofBoundedBorelMap f‖ = ‖f‖ := by
+  rw [← norm_toBoundedBorelMap, toBoundedBorelMap_ofBoundedBorelMap]
+
+theorem norm_def (f : BoundedMeasurableFun X) : ‖f‖ = ⨆ x, |f x| := by
+  rw [← norm_toBoundedBorelMap, _root_.MeasureTheory.BoundedBorelMap.norm_eq_iSup_norm]
+  simp [Real.norm_eq_abs]
 
 theorem norm_eq_sSup (f : BoundedMeasurableFun X) :
-    ‖f‖ = sSup (Set.range fun x ↦ |f x|) := rfl
+    ‖f‖ = sSup (Set.range fun x ↦ |f x|) := by
+  rw [← norm_toBoundedBorelMap, _root_.MeasureTheory.BoundedBorelMap.norm_eq_sSup]
+  simp
 
-theorem abs_apply_le_norm (f : BoundedMeasurableFun X) (x : X) : |f x| ≤ ‖f‖ :=
-  le_ciSup (bddAbove_range_abs f) x
+theorem abs_apply_le_norm (f : BoundedMeasurableFun X) (x : X) : |f x| ≤ ‖f‖ := by
+  rw [← norm_toBoundedBorelMap, ← toBoundedBorelMap_apply]
+  exact f.toBoundedBorelMap.abs_apply_le_norm x
 
 theorem norm_le {f : BoundedMeasurableFun X} {C : ℝ} (hC : 0 ≤ C) :
-    ‖f‖ ≤ C ↔ ∀ x, |f x| ≤ C :=
-  ⟨fun h x ↦ (abs_apply_le_norm f x).trans h, fun h ↦ Real.iSup_le h hC⟩
+    ‖f‖ ≤ C ↔ ∀ x, |f x| ≤ C := by
+  rw [← norm_toBoundedBorelMap, _root_.MeasureTheory.BoundedBorelMap.norm_le hC]
+  simp_rw [toBoundedBorelMap_apply, Real.norm_eq_abs]
 
 instance instSubsingleton [IsEmpty X] : Subsingleton (BoundedMeasurableFun X) :=
   ⟨fun _ _ ↦ ext isEmptyElim⟩
@@ -407,66 +476,61 @@ theorem norm_eq_zero_of_empty [IsEmpty X] (f : BoundedMeasurableFun X) : ‖f‖
 theorem norm_const_le (c : ℝ) : ‖(const c : BoundedMeasurableFun X)‖ ≤ |c| :=
   (norm_le (abs_nonneg c)).2 fun _ ↦ le_rfl
 
-theorem norm_const [Nonempty X] (c : ℝ) : ‖(const c : BoundedMeasurableFun X)‖ = |c| :=
-  le_antisymm (norm_const_le c) <|
-    ‹Nonempty X›.elim fun x ↦ by simpa using (const c : BoundedMeasurableFun X).abs_apply_le_norm x
+theorem norm_const [Nonempty X] (c : ℝ) : ‖(const c : BoundedMeasurableFun X)‖ = |c| := by
+  rw [← norm_toBoundedBorelMap, toBoundedBorelMap_const,
+    _root_.MeasureTheory.BoundedBorelMap.norm_const, Real.norm_eq_abs]
 
-theorem norm_indicator_le_one (s : Set X) (hs : MeasurableSet s) : ‖indicator s hs‖ ≤ 1 :=
-  (norm_le zero_le_one).2 fun x ↦ by by_cases hx : x ∈ s <;> simp [hx]
+theorem norm_indicator_le_one (s : Set X) (hs : MeasurableSet s) : ‖indicator s hs‖ ≤ 1 := by
+  rw [← norm_toBoundedBorelMap, toBoundedBorelMap_indicator]
+  exact PaperLib.MeasureTheory.BoundedBorelMap.norm_indicator_le s hs
 
 theorem norm_indicator_eq_one {s : Set X} (hs : MeasurableSet s) (hne : s.Nonempty) :
-    ‖indicator s hs‖ = 1 :=
-  le_antisymm (norm_indicator_le_one s hs) <| by
-    obtain ⟨x, hx⟩ := hne
-    simpa [hx] using (indicator s hs).abs_apply_le_norm x
+    ‖indicator s hs‖ = 1 := by
+  rw [← norm_toBoundedBorelMap, toBoundedBorelMap_indicator]
+  exact PaperLib.MeasureTheory.BoundedBorelMap.norm_indicator_eq_one hs hne
 
 instance instNormedSpace : NormedSpace ℝ (BoundedMeasurableFun X) where
   toModule := Algebra.toModule
-  norm_smul_le c f := (norm_le (mul_nonneg (norm_nonneg c) (norm_nonneg f))).2 fun x ↦ by
-    rw [smul_apply, abs_mul, Real.norm_eq_abs]
-    exact mul_le_mul_of_nonneg_left (abs_apply_le_norm f x) (abs_nonneg c)
+  norm_smul_le c f := by
+    change ‖(c • f).toBoundedBorelMap‖ ≤ ‖c‖ * ‖f.toBoundedBorelMap‖
+    rw [toBoundedBorelMap_smul]
+    exact norm_smul_le c f.toBoundedBorelMap
+
+/-- Canonical linear isometric isomorphism
+`BoundedMeasurableFun X ≃ₗᵢ[ℝ] _root_.MeasureTheory.BoundedBorelMap X ℝ`. -/
+def toBoundedBorelMapₗᵢ :
+    BoundedMeasurableFun X ≃ₗᵢ[ℝ] _root_.MeasureTheory.BoundedBorelMap X ℝ where
+  toFun := toBoundedBorelMap
+  invFun := ofBoundedBorelMap
+  map_add' := toBoundedBorelMap_add
+  map_smul' := toBoundedBorelMap_smul
+  left_inv := ofBoundedBorelMap_toBoundedBorelMap
+  right_inv := toBoundedBorelMap_ofBoundedBorelMap
+  norm_map' := norm_toBoundedBorelMap
+
+@[simp, grind =]
+theorem toBoundedBorelMapₗᵢ_apply (f : BoundedMeasurableFun X) :
+    toBoundedBorelMapₗᵢ f = f.toBoundedBorelMap := by
+  rw [toBoundedBorelMapₗᵢ]; rfl
+
+@[simp, grind =]
+theorem toBoundedBorelMapₗᵢ_symm_apply (f : _root_.MeasureTheory.BoundedBorelMap X ℝ) :
+    toBoundedBorelMapₗᵢ.symm f = ofBoundedBorelMap f := by
+  rw [toBoundedBorelMapₗᵢ]; rfl
 
 theorem tendsto_iff_tendstoUniformly {ι : Type*} {F : ι → BoundedMeasurableFun X}
     {f : BoundedMeasurableFun X} {l : Filter ι} :
     Tendsto F l (𝓝 f) ↔ TendstoUniformly (fun i ↦ ⇑(F i)) f l := by
-  refine ⟨fun h ↦ Metric.tendstoUniformly_iff.2 fun ε hε ↦ ?_,
-    fun h ↦ Metric.tendsto_nhds.2 fun ε hε ↦ ?_⟩
-  · filter_upwards [Metric.tendsto_nhds.1 h ε hε] with i hi x
-    rw [dist_eq_norm] at hi
-    rw [dist_comm, Real.dist_eq]
-    exact ((F i - f).abs_apply_le_norm x).trans_lt hi
-  · filter_upwards [Metric.tendstoUniformly_iff.1 h (ε / 2) (half_pos hε)] with i hi
-    rw [dist_comm, dist_eq_norm]
-    refine ((norm_le (half_pos hε).le).2 fun x ↦ ?_).trans_lt (half_lt_self hε)
-    simpa [Real.dist_eq] using (hi x).le
+  rw [toBoundedBorelMapₗᵢ.isometry.tendsto_nhds_iff,
+    _root_.MeasureTheory.BoundedBorelMap.tendsto_iff_tendstoUniformly]
+  have hF : (fun i ↦ ⇑((toBoundedBorelMapₗᵢ ∘ F) i)) = fun i ↦ ⇑(F i) := by
+    funext i x; simp
+  have hf : ⇑(toBoundedBorelMapₗᵢ f) = ⇑f := by funext x; simp
+  rw [hF, hf]
 
 /-- $B(X, \Sigma)$ is a real Banach space under the supremum norm. -/
-instance instCompleteSpace : CompleteSpace (BoundedMeasurableFun X) := by
-  refine Metric.complete_of_cauchySeq_tendsto fun (f : ℕ → BoundedMeasurableFun X) hf ↦ ?_
-  rcases cauchySeq_iff_le_tendsto_0.1 hf with ⟨b, b0, b_bound, b_lim⟩
-  have fx_cau (x : X) : CauchySeq fun n ↦ f n x :=
-    cauchySeq_iff_le_tendsto_0.2 ⟨b, b0, fun n m N hn hm ↦ by
-      rw [Real.dist_eq]
-      exact ((f n - f m).abs_apply_le_norm x).trans (by
-        simpa [dist_eq_norm] using b_bound n m N hn hm), b_lim⟩
-  choose F hF using fun x ↦ cauchySeq_tendsto_of_complete (fx_cau x)
-  have hmeas : Measurable F :=
-    measurable_of_tendsto_metrizable (fun n ↦ (f n).measurable) (tendsto_pi_nhds.2 hF)
-  have fF_bdd (x : X) (N : ℕ) : |f N x - F x| ≤ b N := by
-    have hlim : Tendsto (fun n ↦ |f N x - f n x|) atTop (𝓝 |f N x - F x|) :=
-      ((tendsto_const_nhds.sub (hF x)).abs)
-    refine le_of_tendsto hlim (eventually_atTop.2 ⟨N, fun n hn ↦ ?_⟩)
-    exact ((f N - f n).abs_apply_le_norm x).trans (by
-      simpa [dist_eq_norm] using b_bound N n N le_rfl hn)
-  refine ⟨⟨F, hmeas, ⟨‖f 0‖ + b 0, fun x ↦ ?_⟩⟩, ?_⟩
-  · calc |F x| = |f 0 x - (f 0 x - F x)| := by ring_nf
-      _ ≤ |f 0 x| + |f 0 x - F x| := abs_sub _ _
-      _ ≤ ‖f 0‖ + b 0 := add_le_add ((f 0).abs_apply_le_norm x) (fF_bdd x 0)
-  · refine tendsto_iff_dist_tendsto_zero.2 (squeeze_zero (fun _ ↦ dist_nonneg) (fun N ↦ ?_) b_lim)
-    rw [dist_eq_norm]
-    refine (norm_le (b0 N)).2 fun x ↦ ?_
-    rw [sub_apply]
-    exact fF_bdd x N
+instance instCompleteSpace : CompleteSpace (BoundedMeasurableFun X) :=
+  toBoundedBorelMapₗᵢ.toIsometryEquiv.completeSpace_iff.mpr inferInstance
 
 end NormedComplete
 
@@ -481,6 +545,16 @@ theorem le_iff {f g : BoundedMeasurableFun X} : f ≤ g ↔ ∀ x, f x ≤ g x :
 
 theorem nonneg_iff {f : BoundedMeasurableFun X} : 0 ≤ f ↔ ∀ x, 0 ≤ f x := Iff.rfl
 
+@[simp]
+theorem toBoundedBorelMap_le_iff {f g : BoundedMeasurableFun X} :
+    f.toBoundedBorelMap ≤ g.toBoundedBorelMap ↔ f ≤ g := by
+  simp [_root_.MeasureTheory.BoundedBorelMap.le_iff, le_iff]
+
+@[simp]
+theorem toBoundedBorelMap_nonneg_iff {f : BoundedMeasurableFun X} :
+    0 ≤ f.toBoundedBorelMap ↔ 0 ≤ f := by
+  simp [_root_.MeasureTheory.BoundedBorelMap.nonneg_iff, nonneg_iff]
+
 instance instIsOrderedAddMonoid : IsOrderedAddMonoid (BoundedMeasurableFun X) where
   add_le_add_left _ _ h c x := add_le_add_left (h x) (c x)
 
@@ -490,23 +564,25 @@ instance instIsOrderedModule : IsOrderedModule ℝ (BoundedMeasurableFun X) wher
 
 /-- Every bounded measurable function is Bochner integrable against any finite measure. -/
 theorem integrable (f : BoundedMeasurableFun X) (ν : Measure X) [IsFiniteMeasure ν] :
-    Integrable f ν :=
-  Integrable.of_bound f.measurable.aestronglyMeasurable ‖f‖
-    (ae_of_all ν fun x ↦ by simpa [Real.norm_eq_abs] using f.abs_apply_le_norm x)
+    Integrable f ν := by
+  have hcoe : ⇑f.toBoundedBorelMap = ⇑f := funext (toBoundedBorelMap_apply f)
+  simpa [hcoe] using f.toBoundedBorelMap.integrable ν
 
 /-- Embed a real simple function into `BoundedMeasurableFun X`. -/
 def ofSimpleFunc : SimpleFunc X ℝ →ₗ[ℝ] BoundedMeasurableFun X where
-  toFun g :=
-    ⟨g, g.measurable, by
-      obtain ⟨M, hM⟩ := (g.map abs).exists_forall_le
-      exact ⟨M, hM⟩⟩
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
+  toFun g := ofBoundedBorelMap (PaperLib.MeasureTheory.SimpleFunc.toBoundedBorelMap g)
+  map_add' _ _ := ext fun _ ↦ by simp
+  map_smul' _ _ := ext fun _ ↦ by simp
 
 @[simp, grind =]
 theorem ofSimpleFunc_apply (g : SimpleFunc X ℝ) (x : X) : ofSimpleFunc g x = g x := by
-  unfold ofSimpleFunc
-  rfl
+  rw [ofSimpleFunc, LinearMap.coe_mk, AddHom.coe_mk, ofBoundedBorelMap_apply,
+    PaperLib.MeasureTheory.SimpleFunc.toBoundedBorelMap_apply]
+
+@[simp]
+theorem toBoundedBorelMap_ofSimpleFunc (g : SimpleFunc X ℝ) :
+    (ofSimpleFunc g).toBoundedBorelMap = PaperLib.MeasureTheory.SimpleFunc.toBoundedBorelMap g :=
+  _root_.MeasureTheory.BoundedBorelMap.ext fun _ ↦ by simp
 
 theorem ofSimpleFunc_piecewise_const_zero (s : Set X) (hs : MeasurableSet s) (c : ℝ) :
     ofSimpleFunc (SimpleFunc.piecewise s hs (SimpleFunc.const X c) (SimpleFunc.const X 0)) =
@@ -516,15 +592,13 @@ theorem ofSimpleFunc_piecewise_const_zero (s : Set X) (hs : MeasurableSet s) (c 
 
 /-- Simple functions are uniformly dense in $B(X, \Sigma)$. -/
 theorem denseRange_ofSimpleFunc : DenseRange (ofSimpleFunc (X := X)) := by
-  intro f
-  have h0 : (0 : ℝ) ∈ Metric.closedBall 0 ‖f‖ := Metric.mem_closedBall_self (norm_nonneg f)
-  have hunif := SimpleFunc.tendstoUniformly_approxOn f.measurable h0
-    (isCompact_closedBall (0 : ℝ) ‖f‖).totallyBounded fun x ↦
-      subset_closure (by simpa [Real.norm_eq_abs] using f.abs_apply_le_norm x)
-  have htend : Tendsto (fun n ↦ ofSimpleFunc
-      (SimpleFunc.approxOn f f.measurable (Metric.closedBall 0 ‖f‖) 0 h0 n)) atTop (𝓝 f) :=
-    tendsto_iff_tendstoUniformly.2 hunif
-  exact mem_closure_of_tendsto htend (Eventually.of_forall fun n ↦ Set.mem_range_self _)
+  have hcomp : (ofSimpleFunc (X := X) : SimpleFunc X ℝ → BoundedMeasurableFun X) =
+      toBoundedBorelMapₗᵢ.symm ∘ PaperLib.MeasureTheory.SimpleFunc.toBoundedBorelMapLM := by
+    funext g; ext x; simp
+  rw [hcomp]
+  exact toBoundedBorelMapₗᵢ.symm.surjective.denseRange.comp
+    PaperLib.MeasureTheory.SimpleFunc.denseRange_toBoundedBorelMapLM
+    toBoundedBorelMapₗᵢ.symm.continuous
 
 end OrderIntegrableSimple
 
@@ -540,64 +614,11 @@ section ChargeIntegral
 
 variable {X : Type*} [MeasurableSpace X]
 
-private lemma integralSimple_add_left (μ ν : BoundedAddContent X) (g : SimpleFunc X ℝ) :
-    (μ + ν).toAddContent.integralSimple isSetRing_measurableSet (fun _ hs ↦ hs) g =
-      μ.toAddContent.integralSimple isSetRing_measurableSet (fun _ hs ↦ hs) g +
-        ν.toAddContent.integralSimple isSetRing_measurableSet (fun _ hs ↦ hs) g := by
-  simp only [AddContent.integralSimple_apply]
-  rw [← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun c _ ↦ ?_
-  change (μ (g ⁻¹' {c}) + ν (g ⁻¹' {c})) * c = μ (g ⁻¹' {c}) * c + ν (g ⁻¹' {c}) * c
-  ring
-
-private lemma integralSimple_sub_left (μ ν : BoundedAddContent X) (g : SimpleFunc X ℝ) :
-    (μ - ν).toAddContent.integralSimple isSetRing_measurableSet (fun _ hs ↦ hs) g =
-      μ.toAddContent.integralSimple isSetRing_measurableSet (fun _ hs ↦ hs) g -
-        ν.toAddContent.integralSimple isSetRing_measurableSet (fun _ hs ↦ hs) g := by
-  simp only [AddContent.integralSimple_apply]
-  rw [← Finset.sum_sub_distrib]
-  refine Finset.sum_congr rfl fun c _ ↦ ?_
-  change (μ (g ⁻¹' {c}) - ν (g ⁻¹' {c})) * c = μ (g ⁻¹' {c}) * c - ν (g ⁻¹' {c}) * c
-  ring
-
-private lemma integralSimple_smul_left (c : ℝ) (μ : BoundedAddContent X) (g : SimpleFunc X ℝ) :
-    (c • μ).toAddContent.integralSimple isSetRing_measurableSet (fun _ hs ↦ hs) g =
-      c * μ.toAddContent.integralSimple isSetRing_measurableSet (fun _ hs ↦ hs) g := by
-  simp only [AddContent.integralSimple_apply, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun b _ ↦ ?_
-  change (c * μ (g ⁻¹' {b})) * b = c * (μ (g ⁻¹' {b}) * b)
-  ring
-
-private lemma norm_integralSimple_le (μ : BoundedAddContent X) (g : SimpleFunc X ℝ) :
-    ‖μ.toAddContent.integralSimple isSetRing_measurableSet (fun _ hs ↦ hs) g‖ ≤
-      ‖μ‖ * ‖ofSimpleFunc g‖ := by
-  have hpos := AddContent.abs_integralSimple_le isSetRing_measurableSet (fun _ hs ↦ hs)
-    (fun s hs ↦ μ.posPart_nonneg s hs)
-    (fun x ↦ (ofSimpleFunc g).abs_apply_le_norm x)
-  have hneg := AddContent.abs_integralSimple_le isSetRing_measurableSet (fun _ hs ↦ hs)
-    (fun s hs ↦ μ.negPart_nonneg s hs)
-    (fun x ↦ (ofSimpleFunc g).abs_apply_le_norm x)
-  have hsplit : μ.toAddContent.integralSimple isSetRing_measurableSet (fun _ hs ↦ hs) g =
-      μ.posPart.toAddContent.integralSimple isSetRing_measurableSet (fun _ hs ↦ hs) g -
-        μ.negPart.toAddContent.integralSimple isSetRing_measurableSet (fun _ hs ↦ hs) g := by
-    rw [← integralSimple_sub_left, posPart_sub_negPart]
-  rw [Real.norm_eq_abs, hsplit]
-  have hnorm : ‖μ‖ = μ.posPart Set.univ + μ.negPart Set.univ := by
-    rw [norm_def, totalVar_def, add_apply]
-  calc |μ.posPart.toAddContent.integralSimple isSetRing_measurableSet (fun _ hs ↦ hs) g -
-        μ.negPart.toAddContent.integralSimple isSetRing_measurableSet (fun _ hs ↦ hs) g|
-    _ ≤ |μ.posPart.toAddContent.integralSimple isSetRing_measurableSet (fun _ hs ↦ hs) g| +
-        |μ.negPart.toAddContent.integralSimple isSetRing_measurableSet (fun _ hs ↦ hs) g| :=
-        abs_sub _ _
-    _ ≤ ‖ofSimpleFunc g‖ * μ.posPart Set.univ + ‖ofSimpleFunc g‖ * μ.negPart Set.univ :=
-        add_le_add hpos hneg
-    _ = ‖μ‖ * ‖ofSimpleFunc g‖ := by rw [hnorm]; ring
-
 /-- Continuous linear functional on $B(X, \Sigma)$ given by Dunford–Schwartz integration against a
 bounded finitely additive signed measure $\mu \in \mathrm{ba}(X, \Sigma)$. -/
 def toDual (μ : BoundedAddContent X) : StrongDual ℝ (BoundedMeasurableFun X) :=
-  (μ.toAddContent.integralSimple isSetRing_measurableSet fun _ hs ↦ hs).extendOfNorm
-    BoundedMeasurableFun.ofSimpleFunc
+  μ.toBoundedCharge.toDualCLM.comp
+    BoundedMeasurableFun.toBoundedBorelMapₗᵢ.toLinearIsometry.toContinuousLinearMap
 
 /-- Charge (Dunford–Schwartz) integral $\int_X f \, d\mu$ of $f \in B(X, \Sigma)$ with respect to
 $\mu \in \mathrm{ba}(X, \Sigma)$. -/
@@ -610,21 +631,33 @@ theorem toDual_apply (μ : BoundedAddContent X) (f : BoundedMeasurableFun X) :
   unfold baIntegral
   rfl
 
+theorem baIntegral_eq_integral (μ : BoundedAddContent X) (f : BoundedMeasurableFun X) :
+    baIntegral μ f = μ.toBoundedCharge.integral f.toBoundedBorelMap := by
+  rw [baIntegral, toDual, ContinuousLinearMap.comp_apply,
+    LinearIsometry.coe_toContinuousLinearMap, LinearIsometryEquiv.coe_toLinearIsometry,
+    toBoundedBorelMapₗᵢ_apply, BoundedCharge.toDualCLM_apply]
+
 theorem baIntegral_ofSimpleFunc (μ : BoundedAddContent X) (g : SimpleFunc X ℝ) :
     baIntegral μ (ofSimpleFunc g) =
-      μ.toAddContent.integralSimple isSetRing_measurableSet (fun _ hs ↦ hs) g :=
-  LinearMap.extendOfNorm_eq denseRange_ofSimpleFunc ⟨‖μ‖, norm_integralSimple_le μ⟩ g
+      μ.toAddContent.integralSimple isSetRing_measurableSet (fun _ hs ↦ hs) g := by
+  rw [baIntegral_eq_integral, toBoundedBorelMap_ofSimpleFunc,
+    BoundedCharge.integral_toBoundedBorelMap]
+  simp only [AddContent.integralSimple_apply]
+  refine Finset.sum_congr rfl fun c _ ↦ ?_
+  rw [BoundedCharge.toAddContent_apply, toBoundedCharge_apply]
+  rfl
 
 theorem baIntegral_ofSimpleFunc_eq_sum (μ : BoundedAddContent X) (g : SimpleFunc X ℝ) :
     baIntegral μ (ofSimpleFunc g) = ∑ c ∈ g.range, μ (g ⁻¹' {c}) * c := by
-  rw [baIntegral_ofSimpleFunc, AddContent.integralSimple_apply]
+  rw [baIntegral_eq_integral, toBoundedBorelMap_ofSimpleFunc,
+    BoundedCharge.integral_toBoundedBorelMap_eq_sum]
   rfl
 
 /-- Total-variation bound $|\int_X f \, d\mu| \le \|\mu\| \|f\|_\infty$. -/
 theorem abs_baIntegral_le (μ : BoundedAddContent X) (f : BoundedMeasurableFun X) :
-    |baIntegral μ f| ≤ ‖μ‖ * ‖f‖ :=
-  LinearMap.norm_extendOfNorm_apply_le denseRange_ofSimpleFunc ‖μ‖
-    (norm_integralSimple_le μ) f
+    |baIntegral μ f| ≤ ‖μ‖ * ‖f‖ := by
+  rw [baIntegral_eq_integral, ← norm_toBoundedCharge, ← norm_toBoundedBorelMap]
+  exact μ.toBoundedCharge.abs_integral_le _
 
 theorem baIntegral_add_right (μ : BoundedAddContent X) (f g : BoundedMeasurableFun X) :
     baIntegral μ (f + g) = baIntegral μ f + baIntegral μ g :=
@@ -650,103 +683,63 @@ theorem baIntegral_zero_right (μ : BoundedAddContent X) :
 @[simp, grind =]
 theorem baIntegral_indicator (μ : BoundedAddContent X) {s : Set X} (hs : MeasurableSet s) :
     baIntegral μ (indicator s hs) = μ s := by
-  have h1 : indicator s hs =
-      ofSimpleFunc (SimpleFunc.piecewise s hs (SimpleFunc.const X 1) (SimpleFunc.const X 0)) := by
-    rw [ofSimpleFunc_piecewise_const_zero, one_smul]
-  rw [h1, baIntegral_ofSimpleFunc]
-  rw [AddContent.integralSimple_piecewise μ.toAddContent isSetRing_measurableSet
-    (fun _ hs ↦ hs) hs (1 : ℝ), one_mul]
+  rw [baIntegral_eq_integral, toBoundedBorelMap_indicator, BoundedCharge.integral_indicator]
   rfl
 
 @[simp, grind =]
 theorem baIntegral_const (μ : BoundedAddContent X) (c : ℝ) :
     baIntegral μ (const c) = c * μ Set.univ := by
-  rw [const_eq_smul_one, baIntegral_smul_right, ← BoundedMeasurableFun.indicator_univ,
-    baIntegral_indicator μ MeasurableSet.univ]
+  rw [baIntegral_eq_integral, toBoundedBorelMap_const, BoundedCharge.integral_const]
+  rfl
 
 @[simp, grind =]
 theorem baIntegral_one (μ : BoundedAddContent X) :
     baIntegral μ 1 = μ Set.univ := by
-  simpa using baIntegral_indicator μ MeasurableSet.univ
-
-private lemma clm_ext_ofSimpleFunc {φ ψ : StrongDual ℝ (BoundedMeasurableFun X)}
-    (h : ∀ g : SimpleFunc X ℝ, φ (ofSimpleFunc g) = ψ (ofSimpleFunc g)) :
-    φ = ψ :=
-  ContinuousLinearMap.ext fun f ↦
-    congrFun (denseRange_ofSimpleFunc.equalizer φ.continuous ψ.continuous (funext h)) f
+  rw [baIntegral_eq_integral, toBoundedBorelMap_one, BoundedCharge.integral_one]
+  rfl
 
 theorem baIntegral_add_left (μ ν : BoundedAddContent X) (f : BoundedMeasurableFun X) :
     baIntegral (μ + ν) f = baIntegral μ f + baIntegral ν f := by
-  have hclm : toDual (μ + ν) = toDual μ + toDual ν :=
-    clm_ext_ofSimpleFunc fun g ↦ by
-      simp only [_root_.add_apply, toDual_apply, baIntegral_ofSimpleFunc]
-      exact integralSimple_add_left μ ν g
-  exact DFunLike.congr_fun hclm f
+  simp only [baIntegral_eq_integral, toBoundedCharge_add, BoundedCharge.add_integral]
 
 theorem baIntegral_smul_left (c : ℝ) (μ : BoundedAddContent X) (f : BoundedMeasurableFun X) :
     baIntegral (c • μ) f = c * baIntegral μ f := by
-  have hclm : toDual (c • μ) = c • toDual μ :=
-    clm_ext_ofSimpleFunc fun g ↦ by
-      simp only [_root_.smul_apply, smul_eq_mul, toDual_apply, baIntegral_ofSimpleFunc]
-      exact integralSimple_smul_left c μ g
-  exact DFunLike.congr_fun hclm f
+  simp only [baIntegral_eq_integral, toBoundedCharge_smul, BoundedCharge.smul_integral]
 
 theorem baIntegral_sub_left (μ ν : BoundedAddContent X) (f : BoundedMeasurableFun X) :
     baIntegral (μ - ν) f = baIntegral μ f - baIntegral ν f := by
-  rw [sub_eq_add_neg, baIntegral_add_left, show -ν = (-1 : ℝ) • ν by rw [neg_one_smul],
-    baIntegral_smul_left]
-  ring
+  simp only [baIntegral_eq_integral, toBoundedCharge_sub, BoundedCharge.sub_integral]
 
 @[simp]
 theorem baIntegral_zero_left (f : BoundedMeasurableFun X) :
     baIntegral (0 : BoundedAddContent X) f = 0 := by
-  have h := baIntegral_smul_left 0 (0 : BoundedAddContent X) f
-  simpa using h
+  simp only [baIntegral_eq_integral, toBoundedCharge_zero, BoundedCharge.zero_integral]
 
 theorem baIntegral_nonneg {μ : BoundedAddContent X} (hμ : 0 ≤ μ)
     {f : BoundedMeasurableFun X} (hf : 0 ≤ f) :
     0 ≤ baIntegral μ f := by
-  have h1 : (toDual μ) 1 = ‖μ‖ := by
-    rw [toDual_apply, baIntegral_one, norm_eq_univ_of_nonneg hμ]
-  refine (toDual μ).toLinearMap.apply_nonneg_of_abs_apply_le_mul_norm (u := 1) (fun g ↦ ?_) ?_
-  · rw [ContinuousLinearMap.coe_coe, h1, toDual_apply]
-    exact abs_baIntegral_le μ g
-  · refine (norm_le (norm_nonneg f)).2 fun x ↦ ?_
-    have h0 : 0 ≤ f x := hf x
-    have hle : f x ≤ ‖f‖ := (le_abs_self _).trans (f.abs_apply_le_norm x)
-    have hval : (‖f‖ • (1 : BoundedMeasurableFun X) - f) x = ‖f‖ - f x := by simp
-    rw [hval, abs_of_nonneg (sub_nonneg.2 hle)]
-    linarith
+  rw [baIntegral_eq_integral]
+  exact BoundedCharge.integral_nonneg (toBoundedCharge_nonneg_iff.mpr hμ)
+    (toBoundedBorelMap_nonneg_iff.mpr hf)
 
 theorem baIntegral_mono {μ : BoundedAddContent X} (hμ : 0 ≤ μ)
     {f g : BoundedMeasurableFun X} (hfg : f ≤ g) :
     baIntegral μ f ≤ baIntegral μ g := by
-  rw [← sub_nonneg, ← baIntegral_sub_right]
-  exact baIntegral_nonneg hμ (sub_nonneg.2 hfg)
+  rw [baIntegral_eq_integral, baIntegral_eq_integral]
+  exact BoundedCharge.integral_mono (toBoundedCharge_nonneg_iff.mpr hμ)
+    (fun x ↦ by simpa using hfg x)
+
+private lemma toBoundedCharge_ofMeasure (ν : Measure X) [IsFiniteMeasure ν] :
+    (ofMeasure ν).toBoundedCharge = BoundedCharge.ofMeasure ν :=
+  BoundedCharge.ext fun s hs ↦ by
+    rw [toBoundedCharge_apply, ofMeasure_apply ν hs, BoundedCharge.ofMeasure_apply ν hs]
 
 /-- For a finite positive measure `ν`, charge integration against `ofMeasure ν` coincides with
 the Bochner integral. -/
 theorem baIntegral_ofMeasure (ν : Measure X) [IsFiniteMeasure ν] (f : BoundedMeasurableFun X) :
     baIntegral (ofMeasure ν) f = ∫ x, f x ∂ν := by
-  let Lν : StrongDual ℝ (BoundedMeasurableFun X) :=
-    LinearMap.mkContinuous
-      { toFun := fun g ↦ ∫ x, g x ∂ν
-        map_add' := fun g₁ g₂ ↦ integral_add (g₁.integrable ν) (g₂.integrable ν)
-        map_smul' := fun c g ↦ by simpa using integral_smul c (g : X → ℝ) }
-      (ν.real Set.univ) fun g ↦ by
-        calc ‖∫ x, g x ∂ν‖ ≤ ∫ x, ‖g x‖ ∂ν := norm_integral_le_integral_norm _
-          _ ≤ ∫ _, ‖g‖ ∂ν := integral_mono (g.integrable ν).norm (integrable_const ‖g‖)
-              fun x ↦ by simpa [Real.norm_eq_abs] using g.abs_apply_le_norm x
-          _ = ν.real Set.univ * ‖g‖ := by simp
-  have hclm : toDual (ofMeasure ν) = Lν :=
-    clm_ext_ofSimpleFunc fun g ↦ by
-      rw [toDual_apply, baIntegral_ofSimpleFunc_eq_sum]
-      change (∑ c ∈ g.range, ofMeasure ν (g ⁻¹' {c}) * c) = ∫ x, g x ∂ν
-      rw [← SimpleFunc.integral_eq_integral g ((ofSimpleFunc g).integrable ν),
-        SimpleFunc.integral_eq]
-      refine Finset.sum_congr rfl fun c _ ↦ ?_
-      rw [ofMeasure_apply ν (g.measurableSet_fiber c), smul_eq_mul]
-  exact DFunLike.congr_fun hclm f
+  rw [baIntegral_eq_integral, toBoundedCharge_ofMeasure, BoundedCharge.integral_ofMeasure]
+  exact integral_congr_ae (.of_forall fun x ↦ by simp)
 
 end ChargeIntegral
 
@@ -758,18 +751,17 @@ variable {X : Type*} [MeasurableSpace X]
 $\varphi \in B^*(X, \Sigma)$ by evaluating on measurable indicators
 $E \mapsto \varphi(\mathbf{1}_E)$. -/
 def ofDual (φ : StrongDual ℝ (BoundedMeasurableFun X)) : BoundedAddContent X :=
-  ofMeasurable (fun s hs ↦ φ (BoundedMeasurableFun.indicator s hs))
-    (by simp)
-    (fun s t hs ht hdisj ↦ by rw [indicator_union_of_disjoint hs ht hdisj, map_add])
-    ⟨‖φ‖, fun s hs ↦ (φ.le_opNorm (BoundedMeasurableFun.indicator s hs)).trans
-      (mul_le_of_le_one_right (norm_nonneg φ) (norm_indicator_le_one s hs))⟩
+  ofBoundedCharge (BoundedCharge.dualEquiv.symm
+    (φ.comp BoundedMeasurableFun.toBoundedBorelMapₗᵢ.symm.toLinearIsometry.toContinuousLinearMap))
 
 @[simp, grind =]
 theorem ofDual_apply (φ : StrongDual ℝ (BoundedMeasurableFun X))
     {s : Set X} (hs : MeasurableSet s) :
     ofDual φ s = φ (BoundedMeasurableFun.indicator s hs) := by
-  unfold ofDual
-  exact ofMeasurable_apply _ _ _ _ hs
+  rw [ofDual, ofBoundedCharge_apply, BoundedCharge.dualEquiv_symm_apply _ hs,
+    ContinuousLinearMap.comp_apply, LinearIsometry.coe_toContinuousLinearMap,
+    LinearIsometryEquiv.coe_toLinearIsometry, toBoundedBorelMapₗᵢ_symm_apply,
+    ← toBoundedBorelMap_indicator, ofBoundedBorelMap_toBoundedBorelMap]
 
 @[simp]
 theorem ofDual_toDual (μ : BoundedAddContent X) : ofDual (toDual μ) = μ := by
@@ -779,43 +771,25 @@ theorem ofDual_toDual (μ : BoundedAddContent X) : ofDual (toDual μ) = μ := by
 @[simp]
 theorem toDual_ofDual (φ : StrongDual ℝ (BoundedMeasurableFun X)) :
     toDual (ofDual φ) = φ := by
-  refine clm_ext_ofSimpleFunc fun g ↦ ?_
-  induction g using SimpleFunc.induction with
-  | @const c s hs =>
-    rw [ofSimpleFunc_piecewise_const_zero s hs c, map_smul, map_smul, toDual_apply,
-      baIntegral_indicator, ofDual_apply _ hs]
-  | @add f₁ f₂ _ hf₁ hf₂ =>
-    simp only [map_add, hf₁, hf₂]
+  ext f
+  rw [toDual_apply, baIntegral_eq_integral, ofDual, toBoundedCharge_ofBoundedCharge,
+    ← BoundedCharge.dualEquiv_apply, BoundedCharge.dualEquiv.apply_symm_apply,
+    ContinuousLinearMap.comp_apply, LinearIsometry.coe_toContinuousLinearMap,
+    LinearIsometryEquiv.coe_toLinearIsometry, toBoundedBorelMapₗᵢ_symm_apply,
+    ofBoundedBorelMap_toBoundedBorelMap]
 
 /-- Operator norm equality $\|\Phi(\mu)\|_{B^*} = \|\mu\|$ in the Dunford–Schwartz duality. -/
 theorem norm_toDual (μ : BoundedAddContent X) : ‖toDual μ‖ = ‖μ‖ := by
-  refine le_antisymm (ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg μ)
-    (abs_baIntegral_le μ)) ?_
-  have hsub : μ.posPart Set.univ - μ.negPart Set.univ = μ Set.univ :=
-    DFunLike.congr_fun (posPart_sub_negPart μ) Set.univ
-  have hnorm : ‖μ‖ = 2 * μ.posPart Set.univ - μ Set.univ := by
-    rw [norm_def, totalVar_def, add_apply]
-    linarith
-  have hbd : ∀ C : Set X, MeasurableSet C → μ C ≤ (‖toDual μ‖ + μ Set.univ) / 2 := by
-    intro C hC
-    let f : BoundedMeasurableFun X := indicator C hC - indicator Cᶜ hC.compl
-    have hf1 : ‖f‖ ≤ 1 := (norm_le zero_le_one).2 fun x ↦ by
-      by_cases hx : x ∈ C <;> simp [f, hx]
-    have hle : baIntegral μ f ≤ ‖toDual μ‖ := by
-      calc baIntegral μ f ≤ |baIntegral μ f| := le_abs_self _
-        _ ≤ ‖toDual μ‖ * ‖f‖ := (toDual μ).le_opNorm f
-        _ ≤ ‖toDual μ‖ * 1 := mul_le_mul_of_nonneg_left hf1 (norm_nonneg _)
-        _ = ‖toDual μ‖ := mul_one _
-    have hval : baIntegral μ f = 2 * μ C - μ Set.univ := by
-      rw [baIntegral_sub_right, baIntegral_indicator, baIntegral_indicator, μ.apply_compl hC]
-      ring
-    linarith
-  have hpos_ne : {r : ℝ | ∃ t, MeasurableSet t ∧ t ⊆ Set.univ ∧ r = μ t}.Nonempty :=
-    ⟨0, ∅, MeasurableSet.empty, empty_subset Set.univ, by simp⟩
-  have hpos_le : μ.posPart Set.univ ≤ (‖toDual μ‖ + μ Set.univ) / 2 := by
-    rw [posPart_apply μ MeasurableSet.univ]
-    exact csSup_le hpos_ne fun r ⟨t, ht, _, hr⟩ ↦ hr ▸ hbd t ht
-  linarith
+  refine le_antisymm (ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg μ) fun f ↦ ?_) ?_
+  · rw [Real.norm_eq_abs, toDual_apply]; exact abs_baIntegral_le μ f
+  · rw [← norm_toBoundedCharge, ← BoundedCharge.norm_toDualCLM]
+    refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun g ↦ ?_
+    calc ‖μ.toBoundedCharge.toDualCLM g‖
+      _ = ‖toDual μ (ofBoundedBorelMap g)‖ := by
+          rw [toDual_apply, baIntegral_eq_integral, toBoundedBorelMap_ofBoundedBorelMap,
+            BoundedCharge.toDualCLM_apply]
+      _ ≤ ‖toDual μ‖ * ‖ofBoundedBorelMap g‖ := (toDual μ).le_opNorm _
+      _ = ‖toDual μ‖ * ‖g‖ := by rw [norm_ofBoundedBorelMap]
 
 @[simp]
 theorem norm_ofDual (φ : StrongDual ℝ (BoundedMeasurableFun X)) : ‖ofDual φ‖ = ‖φ‖ := by
@@ -865,53 +839,41 @@ variable {X : Type*} [MeasurableSpace X]
 `κ`, defined by $(Tf)(x) = \int_X f(y)\,\kappa(x, dy)$. -/
 def markovFuncOp (κ : ProbabilityTheory.Kernel X X) [ProbabilityTheory.IsMarkovKernel κ] :
     BoundedMeasurableFun X →L[ℝ] BoundedMeasurableFun X :=
-  LinearMap.mkContinuous
-    { toFun := fun f ↦
-        ⟨fun x ↦ ∫ y, f y ∂(κ x),
-          (StronglyMeasurable.integral_kernel
-            (Measurable.stronglyMeasurable f.measurable)).measurable,
-          ⟨‖f‖, fun x ↦ by
-            calc |∫ y, f y ∂(κ x)|
-              _ = ‖∫ y, f y ∂(κ x)‖ := (Real.norm_eq_abs _).symm
-              _ ≤ ∫ y, ‖f y‖ ∂(κ x) := norm_integral_le_integral_norm _
-              _ ≤ ∫ _, ‖f‖ ∂(κ x) := integral_mono (f.integrable (κ x)).norm
-                  (integrable_const ‖f‖) fun y ↦ by
-                    simpa [Real.norm_eq_abs] using f.abs_apply_le_norm y
-              _ = ‖f‖ := by simp⟩⟩
-      map_add' := fun f g ↦ by
-        ext x
-        exact integral_add (f.integrable (κ x)) (g.integrable (κ x))
-      map_smul' := fun c f ↦ by
-        ext x
-        change ∫ y, (c • f) y ∂(κ x) = c * ∫ y, f y ∂(κ x)
-        exact integral_smul c (f : X → ℝ) }
-    1 fun f ↦ by
-      rw [one_mul]
-      refine (norm_le (norm_nonneg f)).2 fun x ↦ ?_
-      calc |∫ y, f y ∂(κ x)| = ‖∫ y, f y ∂(κ x)‖ := (Real.norm_eq_abs _).symm
-        _ ≤ ∫ y, ‖f y‖ ∂(κ x) := norm_integral_le_integral_norm _
-        _ ≤ ∫ _, ‖f‖ ∂(κ x) := integral_mono (f.integrable (κ x)).norm (integrable_const ‖f‖)
-            fun y ↦ by simpa [Real.norm_eq_abs] using f.abs_apply_le_norm y
-        _ = ‖f‖ := by simp
+  BoundedMeasurableFun.toBoundedBorelMapₗᵢ.symm.toLinearIsometry.toContinuousLinearMap.comp
+    ((FinitelyAdditiveSubMarkovKernel.ofKernel κ).funcOp.comp
+      BoundedMeasurableFun.toBoundedBorelMapₗᵢ.toLinearIsometry.toContinuousLinearMap)
+
+private lemma toBoundedBorelMap_markovFuncOp (κ : ProbabilityTheory.Kernel X X)
+    [ProbabilityTheory.IsMarkovKernel κ] (f : BoundedMeasurableFun X) :
+    (markovFuncOp κ f).toBoundedBorelMap =
+      (FinitelyAdditiveSubMarkovKernel.ofKernel κ).funcOp f.toBoundedBorelMap := by
+  rw [markovFuncOp, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
+    LinearIsometry.coe_toContinuousLinearMap, LinearIsometry.coe_toContinuousLinearMap,
+    LinearIsometryEquiv.coe_toLinearIsometry, LinearIsometryEquiv.coe_toLinearIsometry,
+    toBoundedBorelMapₗᵢ_symm_apply, toBoundedBorelMapₗᵢ_apply,
+    toBoundedBorelMap_ofBoundedBorelMap]
 
 @[simp, grind =]
 theorem markovFuncOp_apply (κ : ProbabilityTheory.Kernel X X) [ProbabilityTheory.IsMarkovKernel κ]
     (f : BoundedMeasurableFun X) (x : X) :
     markovFuncOp κ f x = ∫ y, f y ∂(κ x) := by
-  unfold markovFuncOp
-  rfl
+  rw [← toBoundedBorelMap_apply, toBoundedBorelMap_markovFuncOp,
+    FinitelyAdditiveSubMarkovKernel.funcOp_ofKernel_apply]
+  exact integral_congr_ae (.of_forall fun y ↦ by simp)
 
 theorem norm_markovFuncOp_le_one (κ : ProbabilityTheory.Kernel X X)
     [ProbabilityTheory.IsMarkovKernel κ] :
-    ‖markovFuncOp κ‖ ≤ 1 :=
-  LinearMap.mkContinuous_norm_le _ zero_le_one fun f ↦ by
-    rw [one_mul]
-    refine (norm_le (norm_nonneg f)).2 fun x ↦ ?_
-    calc |∫ y, f y ∂(κ x)| = ‖∫ y, f y ∂(κ x)‖ := (Real.norm_eq_abs _).symm
-      _ ≤ ∫ y, ‖f y‖ ∂(κ x) := norm_integral_le_integral_norm _
-      _ ≤ ∫ _, ‖f‖ ∂(κ x) := integral_mono (f.integrable (κ x)).norm (integrable_const ‖f‖)
-          fun y ↦ by simpa [Real.norm_eq_abs] using f.abs_apply_le_norm y
-      _ = ‖f‖ := by simp
+    ‖markovFuncOp κ‖ ≤ 1 := by
+  refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun f ↦ ?_
+  rw [one_mul, ← norm_toBoundedBorelMap]
+  calc ‖(markovFuncOp κ f).toBoundedBorelMap‖
+    _ = ‖(FinitelyAdditiveSubMarkovKernel.ofKernel κ).funcOp f.toBoundedBorelMap‖ := by
+        rw [toBoundedBorelMap_markovFuncOp]
+    _ ≤ ‖(FinitelyAdditiveSubMarkovKernel.ofKernel κ).funcOp‖ * ‖f.toBoundedBorelMap‖ :=
+        (FinitelyAdditiveSubMarkovKernel.ofKernel κ).funcOp.le_opNorm _
+    _ ≤ 1 * ‖f.toBoundedBorelMap‖ := mul_le_mul_of_nonneg_right
+        (FinitelyAdditiveSubMarkovKernel.norm_funcOp_le _) (norm_nonneg _)
+    _ = ‖f.toBoundedBorelMap‖ := one_mul _
 
 @[simp]
 theorem markovFuncOp_one (κ : ProbabilityTheory.Kernel X X) [ProbabilityTheory.IsMarkovKernel κ] :
@@ -934,56 +896,55 @@ theorem markovFuncOp_mono (κ : ProbabilityTheory.Kernel X X) [ProbabilityTheory
 theorem markovFuncOp_indicator (κ : ProbabilityTheory.Kernel X X)
     [ProbabilityTheory.IsMarkovKernel κ] {s : Set X} (hs : MeasurableSet s) (x : X) :
     markovFuncOp κ (BoundedMeasurableFun.indicator s hs) x = (κ x).real s := by
-  rw [markovFuncOp_apply]
-  change ∫ y, s.indicator (fun _ ↦ (1 : ℝ)) y ∂(κ x) = (κ x).real s
-  rw [integral_indicator hs, setIntegral_const, smul_eq_mul, mul_one, measureReal_def]
+  rw [← toBoundedBorelMap_apply, toBoundedBorelMap_markovFuncOp, toBoundedBorelMap_indicator,
+    FinitelyAdditiveSubMarkovKernel.funcOp_indicator,
+    FinitelyAdditiveSubMarkovKernel.toBoundedBorelMap_apply,
+    FinitelyAdditiveSubMarkovKernel.ofKernel_apply, BoundedCharge.ofMeasure_apply (κ x) hs]
 
 /-- Dual Markov operator $A = T^* : \mathrm{ba}(X, \Sigma) \to \mathrm{ba}(X, \Sigma)$
 associated to a Markov kernel `κ`, given on measurable sets by $(A\mu)(E) = \int_X \kappa(x, E)
 \, d\mu(x)$. -/
 def markovContentOp (κ : ProbabilityTheory.Kernel X X) [ProbabilityTheory.IsMarkovKernel κ] :
     BoundedAddContent X →L[ℝ] BoundedAddContent X :=
-  LinearMap.mkContinuous
-    { toFun := fun μ ↦ ofDual ((toDual μ).comp (markovFuncOp κ))
-      map_add' := fun μ ν ↦ by
-        ext s hs
-        simp only [ofDual_apply _ hs, ContinuousLinearMap.comp_apply, toDual_apply,
-          baIntegral_add_left, add_apply]
-      map_smul' := fun c μ ↦ by
-        ext s hs
-        simp only [ofDual_apply _ hs, ContinuousLinearMap.comp_apply, toDual_apply,
-          RingHom.id_apply, smul_apply]
-        exact baIntegral_smul_left c μ (markovFuncOp κ (BoundedMeasurableFun.indicator s hs)) }
-    1 fun μ ↦ by
-      rw [one_mul]
-      change ‖ofDual ((toDual μ).comp (markovFuncOp κ))‖ ≤ ‖μ‖
-      rw [norm_ofDual]
-      calc ‖(toDual μ).comp (markovFuncOp κ)‖
-        _ ≤ ‖toDual μ‖ * ‖markovFuncOp κ‖ := ContinuousLinearMap.opNorm_comp_le _ _
-        _ ≤ ‖μ‖ * 1 := by
-            rw [norm_toDual]
-            exact mul_le_mul_of_nonneg_left (norm_markovFuncOp_le_one κ) (norm_nonneg μ)
-        _ = ‖μ‖ := mul_one _
+  equivBoundedCharge.symm.toLinearIsometry.toContinuousLinearMap.comp
+    ((FinitelyAdditiveSubMarkovKernel.ofKernel κ).chargeOp.comp
+      equivBoundedCharge.toLinearIsometry.toContinuousLinearMap)
+
+private lemma toBoundedCharge_markovContentOp (κ : ProbabilityTheory.Kernel X X)
+    [ProbabilityTheory.IsMarkovKernel κ] (μ : BoundedAddContent X) :
+    (markovContentOp κ μ).toBoundedCharge =
+      (FinitelyAdditiveSubMarkovKernel.ofKernel κ).chargeOp μ.toBoundedCharge := by
+  rw [markovContentOp, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
+    LinearIsometry.coe_toContinuousLinearMap, LinearIsometry.coe_toContinuousLinearMap,
+    LinearIsometryEquiv.coe_toLinearIsometry, LinearIsometryEquiv.coe_toLinearIsometry,
+    equivBoundedCharge_symm_apply, equivBoundedCharge_apply, toBoundedCharge_ofBoundedCharge]
 
 @[simp, grind =]
 theorem markovContentOp_apply (κ : ProbabilityTheory.Kernel X X)
     [ProbabilityTheory.IsMarkovKernel κ] (μ : BoundedAddContent X)
     {s : Set X} (hs : MeasurableSet s) :
-    markovContentOp κ μ s = baIntegral μ (markovFuncOp κ (BoundedMeasurableFun.indicator s hs)) :=
-  ofDual_apply _ hs
+    markovContentOp κ μ s =
+      baIntegral μ (markovFuncOp κ (BoundedMeasurableFun.indicator s hs)) := by
+  rw [← toBoundedCharge_apply, toBoundedCharge_markovContentOp, baIntegral_eq_integral,
+    toBoundedBorelMap_markovFuncOp, toBoundedBorelMap_indicator,
+    FinitelyAdditiveSubMarkovKernel.chargeOp_apply _ _ hs,
+    FinitelyAdditiveSubMarkovKernel.funcOp_indicator]
 
 theorem markovContentOp_nonneg (κ : ProbabilityTheory.Kernel X X)
     [ProbabilityTheory.IsMarkovKernel κ] {μ : BoundedAddContent X} (hμ : 0 ≤ μ) :
-    0 ≤ markovContentOp κ μ := fun s hs ↦ by
-  rw [markovContentOp_apply κ μ hs]
-  refine baIntegral_nonneg hμ (markovFuncOp_nonneg κ fun x ↦ ?_)
-  by_cases hx : x ∈ s <;> simp [hx]
+    0 ≤ markovContentOp κ μ :=
+  toBoundedCharge_nonneg_iff.mp <| by
+    rw [toBoundedCharge_markovContentOp]
+    exact (FinitelyAdditiveSubMarkovKernel.ofKernel κ).chargeOp_nonneg
+      (toBoundedCharge_nonneg_iff.mpr hμ)
 
 theorem markovContentOp_apply_univ (κ : ProbabilityTheory.Kernel X X)
     [ProbabilityTheory.IsMarkovKernel κ] (μ : BoundedAddContent X) :
     markovContentOp κ μ Set.univ = μ Set.univ := by
-  rw [markovContentOp_apply κ μ MeasurableSet.univ, BoundedMeasurableFun.indicator_univ,
-    markovFuncOp_one, baIntegral_one]
+  rw [← toBoundedCharge_apply, toBoundedCharge_markovContentOp,
+    FinitelyAdditiveSubMarkovKernel.chargeOp_apply_univ_of_isMarkov
+      (FinitelyAdditiveSubMarkovKernel.ofKernel_isMarkov κ)]
+  rfl
 
 theorem norm_markovContentOp_of_nonneg (κ : ProbabilityTheory.Kernel X X)
     [ProbabilityTheory.IsMarkovKernel κ] {μ : BoundedAddContent X} (hμ : 0 ≤ μ) :
@@ -993,57 +954,29 @@ theorem norm_markovContentOp_of_nonneg (κ : ProbabilityTheory.Kernel X X)
 
 theorem norm_markovContentOp_le_one (κ : ProbabilityTheory.Kernel X X)
     [ProbabilityTheory.IsMarkovKernel κ] :
-    ‖markovContentOp κ‖ ≤ 1 :=
-  LinearMap.mkContinuous_norm_le _ zero_le_one fun μ ↦ by
-    rw [one_mul]
-    change ‖ofDual ((toDual μ).comp (markovFuncOp κ))‖ ≤ ‖μ‖
-    rw [norm_ofDual]
-    calc ‖(toDual μ).comp (markovFuncOp κ)‖
-      _ ≤ ‖toDual μ‖ * ‖markovFuncOp κ‖ := ContinuousLinearMap.opNorm_comp_le _ _
-      _ ≤ ‖μ‖ * 1 := by
-          rw [norm_toDual]
-          exact mul_le_mul_of_nonneg_left (norm_markovFuncOp_le_one κ) (norm_nonneg μ)
-      _ = ‖μ‖ := mul_one _
+    ‖markovContentOp κ‖ ≤ 1 := by
+  refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun μ ↦ ?_
+  rw [one_mul, ← norm_toBoundedCharge, ← norm_toBoundedCharge μ, toBoundedCharge_markovContentOp]
+  exact (FinitelyAdditiveSubMarkovKernel.ofKernel κ).norm_chargeOp_apply_le μ.toBoundedCharge
 
 /-- Duality identity $\int_X Tf \, d\mu = \int_X f \, d(A\mu)$. -/
 theorem baIntegral_markovFuncOp (κ : ProbabilityTheory.Kernel X X)
     [ProbabilityTheory.IsMarkovKernel κ] (μ : BoundedAddContent X)
     (f : BoundedMeasurableFun X) :
     baIntegral μ (markovFuncOp κ f) = baIntegral (markovContentOp κ μ) f := by
-  have hdual : toDual (markovContentOp κ μ) = (toDual μ).comp (markovFuncOp κ) :=
-    toDual_ofDual _
-  exact (DFunLike.congr_fun hdual f).symm
+  rw [baIntegral_eq_integral, baIntegral_eq_integral, toBoundedBorelMap_markovFuncOp,
+    toBoundedCharge_markovContentOp, FinitelyAdditiveSubMarkovKernel.chargeOp_integral]
 
 /-- On a finite measure $\nu$, the dual Markov operator agrees with the Giry-monad mixture
 `ν.bind κ`. -/
 theorem markovContentOp_ofMeasure (κ : ProbabilityTheory.Kernel X X)
     [ProbabilityTheory.IsMarkovKernel κ] (ν : Measure X) [IsFiniteMeasure ν] :
     markovContentOp κ (ofMeasure ν) = ofMeasure (ν.bind κ) := by
-  ext s hs
-  rw [markovContentOp_apply κ (ofMeasure ν) hs, baIntegral_ofMeasure ν,
-    ofMeasure_apply (ν.bind κ) hs]
-  simp_rw [markovFuncOp_indicator κ hs]
-  exact (Measure.bind_apply_real κ.aemeasurable hs
-    (ae_of_all ν fun x ↦ measure_ne_top (κ x) s)).symm
-
-private lemma isCountablyAdditive_markovContentOp_of_nonneg
-    (κ : ProbabilityTheory.Kernel X X) [ProbabilityTheory.IsMarkovKernel κ]
-    {μ : BoundedAddContent X} (hμ0 : 0 ≤ μ) (hμ : μ.IsCountablyAdditive) :
-    (markovContentOp κ μ).IsCountablyAdditive := by
-  let ν : Measure X := Measure.ofMeasurable (fun s _ ↦ ENNReal.ofReal (μ s)) (by simp)
-    fun f hf hdisj ↦ by
-      have hsum : HasSum (fun n ↦ μ (f n)) (μ (⋃ n, f n)) :=
-        (isCountablyAdditive_def μ).mp hμ f hf hdisj
-      rw [← hsum.tsum_eq,
-        ENNReal.ofReal_tsum_of_nonneg (fun n ↦ hμ0 (f n) (hf n)) hsum.summable]
-  have hfin : IsFiniteMeasure ν :=
-    ⟨by rw [Measure.ofMeasurable_apply _ MeasurableSet.univ]; exact ENNReal.ofReal_lt_top⟩
-  have hμν : ofMeasure ν = μ := by
-    ext s hs
-    rw [ofMeasure_apply ν hs, measureReal_def, Measure.ofMeasurable_apply s hs,
-      ENNReal.toReal_ofReal (hμ0 s hs)]
-  rw [← hμν, markovContentOp_ofMeasure κ ν]
-  exact isCountablyAdditive_ofMeasure (ν.bind κ)
+  ext s _
+  have h := FinitelyAdditiveSubMarkovKernel.chargeOp_ofKernel_ofMeasure κ ν
+  change (markovContentOp κ (ofMeasure ν)).toBoundedCharge s =
+    (ofMeasure (ν.bind κ)).toBoundedCharge s
+  rw [toBoundedCharge_markovContentOp, toBoundedCharge_ofMeasure, toBoundedCharge_ofMeasure, h]
 
 /-- The dual Markov operator preserves countable additivity: $A(\mathrm{ca}(X, \Sigma)) \subseteq
 \mathrm{ca}(X, \Sigma)$. -/
@@ -1051,13 +984,10 @@ theorem IsCountablyAdditive.markovContentOp (κ : ProbabilityTheory.Kernel X X)
     [ProbabilityTheory.IsMarkovKernel κ] {μ : BoundedAddContent X}
     (hμ : μ.IsCountablyAdditive) :
     (markovContentOp κ μ).IsCountablyAdditive := by
-  have hsplit : μ = μ.posPart - μ.negPart := (posPart_sub_negPart μ).symm
-  rw [hsplit, map_sub, ← mem_caSubmodule_iff]
-  exact (caSubmodule X).sub_mem
-    (mem_caSubmodule_iff.mpr
-      (isCountablyAdditive_markovContentOp_of_nonneg κ μ.posPart_nonneg hμ.posPart))
-    (mem_caSubmodule_iff.mpr
-      (isCountablyAdditive_markovContentOp_of_nonneg κ μ.negPart_nonneg hμ.negPart))
+  rw [← isCountablyAdditive_toBoundedCharge_iff, toBoundedCharge_markovContentOp]
+  exact FinitelyAdditiveSubMarkovKernel.isCountablyAdditive_chargeOp
+    (FinitelyAdditiveSubMarkovKernel.ofKernel_isCountablyAdditive κ)
+    (isCountablyAdditive_toBoundedCharge_iff.mpr hμ)
 
 /-- The set of $A$-invariant finitely additive probability measures for a Markov kernel `κ`. -/
 def markovProbInvariantSet (κ : ProbabilityTheory.Kernel X X)
@@ -1078,194 +1008,19 @@ theorem convex_markovProbInvariantSet (κ : ProbabilityTheory.Kernel X X)
   refine ⟨convex_probSimplex X hμ.1 hν.1 ha hb hab, ?_⟩
   rw [map_add, map_smul, map_smul, hμ.2, hν.2]
 
-private lemma norm_markovFuncOp_pow_le (κ : ProbabilityTheory.Kernel X X)
-    [ProbabilityTheory.IsMarkovKernel κ] (f : BoundedMeasurableFun X) :
-    ∀ k : ℕ, ‖((markovFuncOp κ) ^ k) f‖ ≤ ‖f‖
-  | 0 => le_rfl
-  | k + 1 => by
-      rw [pow_succ']
-      change ‖markovFuncOp κ (((markovFuncOp κ) ^ k) f)‖ ≤ ‖f‖
-      calc ‖markovFuncOp κ (((markovFuncOp κ) ^ k) f)‖
-        _ ≤ ‖markovFuncOp κ‖ * ‖((markovFuncOp κ) ^ k) f‖ :=
-            (markovFuncOp κ).le_opNorm _
-        _ ≤ 1 * ‖f‖ := mul_le_mul (norm_markovFuncOp_le_one κ)
-            (norm_markovFuncOp_pow_le κ f k) (norm_nonneg _) zero_le_one
-        _ = ‖f‖ := one_mul _
-
-private lemma markovFuncOp_pow_one (κ : ProbabilityTheory.Kernel X X)
-    [ProbabilityTheory.IsMarkovKernel κ] :
-    ∀ k : ℕ, ((markovFuncOp κ) ^ k) (1 : BoundedMeasurableFun X) = 1
-  | 0 => rfl
-  | k + 1 => by
-      rw [pow_succ']
-      change markovFuncOp κ (((markovFuncOp κ) ^ k) 1) = 1
-      rw [markovFuncOp_pow_one κ k, markovFuncOp_one]
-
-private lemma markovFuncOp_pow_sum_sub (κ : ProbabilityTheory.Kernel X X)
-    [ProbabilityTheory.IsMarkovKernel κ] (g : BoundedMeasurableFun X) (n : ℕ) :
-    ∑ k ∈ Finset.range n, ((markovFuncOp κ) ^ k) (g - markovFuncOp κ g) =
-      g - ((markovFuncOp κ) ^ n) g := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [Finset.sum_range_succ, ih, map_sub]
-    have hpow : ((markovFuncOp κ) ^ n) (markovFuncOp κ g) = ((markovFuncOp κ) ^ (n + 1)) g := by
-      rw [pow_succ]
-      rfl
-    rw [hpow]
-    abel
-
-private lemma abs_le_norm_smul_one_add_sub [Nonempty X] (κ : ProbabilityTheory.Kernel X X)
-    [ProbabilityTheory.IsMarkovKernel κ] (c : ℝ) (g : BoundedMeasurableFun X) :
-    |c| ≤ ‖c • (1 : BoundedMeasurableFun X) + (g - markovFuncOp κ g)‖ := by
-  let T := markovFuncOp κ
-  let h := c • (1 : BoundedMeasurableFun X) + (g - T g)
-  have hbd (n : ℕ) : ((n + 1 : ℕ) : ℝ) * |c| ≤ ((n + 1 : ℕ) : ℝ) * ‖h‖ + 2 * ‖g‖ := by
-    have hsum : ∑ k ∈ Finset.range (n + 1), (T ^ k) h =
-        (((n + 1 : ℕ) : ℝ) * c) • (1 : BoundedMeasurableFun X) + (g - (T ^ (n + 1)) g) := by
-      have hterm (k : ℕ) : (T ^ k) h = c • (1 : BoundedMeasurableFun X) + (T ^ k) (g - T g) := by
-        rw [map_add, map_smul, markovFuncOp_pow_one κ k]
-      simp_rw [hterm, Finset.sum_add_distrib, Finset.sum_const]
-      rw [Finset.card_range, ← Nat.cast_smul_eq_nsmul ℝ, smul_smul,
-        markovFuncOp_pow_sum_sub κ g (n + 1)]
-    have h1 : (((n + 1 : ℕ) : ℝ) * c) • (1 : BoundedMeasurableFun X) =
-        (∑ k ∈ Finset.range (n + 1), (T ^ k) h) - (g - (T ^ (n + 1)) g) := by
-      rw [hsum]; abel
-    have hnorm_sum : ‖∑ k ∈ Finset.range (n + 1), (T ^ k) h‖ ≤ ((n + 1 : ℕ) : ℝ) * ‖h‖ := by
-      calc ‖∑ k ∈ Finset.range (n + 1), (T ^ k) h‖
-        _ ≤ ∑ k ∈ Finset.range (n + 1), ‖(T ^ k) h‖ := norm_sum_le _ _
-        _ ≤ ∑ _ ∈ Finset.range (n + 1), ‖h‖ :=
-            Finset.sum_le_sum fun k _ ↦ norm_markovFuncOp_pow_le κ h k
-        _ = ((n + 1 : ℕ) : ℝ) * ‖h‖ := by simp
-    have hnorm_diff : ‖g - (T ^ (n + 1)) g‖ ≤ 2 * ‖g‖ := by
-      calc ‖g - (T ^ (n + 1)) g‖ ≤ ‖g‖ + ‖(T ^ (n + 1)) g‖ := norm_sub_le _ _
-        _ ≤ ‖g‖ + ‖g‖ := add_le_add_right (norm_markovFuncOp_pow_le κ g (n + 1)) _
-        _ = 2 * ‖g‖ := by ring
-    calc ((n + 1 : ℕ) : ℝ) * |c|
-      _ = |((n + 1 : ℕ) : ℝ) * c| := by
-          rw [abs_mul, abs_of_nonneg (Nat.cast_nonneg (α := ℝ) (n + 1))]
-      _ = ‖(((n + 1 : ℕ) : ℝ) * c) • (1 : BoundedMeasurableFun X)‖ := by
-          rw [← const_eq_smul_one, norm_const]
-      _ = ‖(∑ k ∈ Finset.range (n + 1), (T ^ k) h) - (g - (T ^ (n + 1)) g)‖ := by rw [h1]
-      _ ≤ ‖∑ k ∈ Finset.range (n + 1), (T ^ k) h‖ + ‖g - (T ^ (n + 1)) g‖ := norm_sub_le _ _
-      _ ≤ ((n + 1 : ℕ) : ℝ) * ‖h‖ + 2 * ‖g‖ := add_le_add hnorm_sum hnorm_diff
-  have hdiv (n : ℕ) : |c| ≤ ‖h‖ + (2 * ‖g‖) / ((n + 1 : ℕ) : ℝ) := by
-    have hn : (0 : ℝ) < ((n + 1 : ℕ) : ℝ) := by positivity
-    refine le_of_mul_le_mul_right ?_ hn
-    calc |c| * ((n + 1 : ℕ) : ℝ)
-      _ = ((n + 1 : ℕ) : ℝ) * |c| := mul_comm _ _
-      _ ≤ ((n + 1 : ℕ) : ℝ) * ‖h‖ + 2 * ‖g‖ := hbd n
-      _ = (‖h‖ + (2 * ‖g‖) / ((n + 1 : ℕ) : ℝ)) * ((n + 1 : ℕ) : ℝ) := by
-          field_simp [hn.ne']
-  have htend : Tendsto (fun n : ℕ ↦ ‖h‖ + (2 * ‖g‖) / ((n + 1 : ℕ) : ℝ)) atTop (𝓝 (‖h‖ + 0)) :=
-    tendsto_const_nhds.add
-      (tendsto_const_nhds.div_atTop
-        (tendsto_natCast_atTop_atTop.comp (tendsto_add_atTop_nat 1)))
-  rw [add_zero] at htend
-  exact ge_of_tendsto' htend hdiv
-
 /-- **Šidak's existence theorem**: every Markov transition kernel on a nonempty measurable space
 admits at least one invariant finitely additive probability measure. -/
 theorem nonempty_markovProbInvariantSet [Nonempty X] (κ : ProbabilityTheory.Kernel X X)
     [ProbabilityTheory.IsMarkovKernel κ] :
     (markovProbInvariantSet κ).Nonempty := by
-  let T := markovFuncOp κ
-  let p : Submodule ℝ (BoundedMeasurableFun X) :=
-    { carrier := {h | ∃ (c : ℝ) (g : BoundedMeasurableFun X), h = c • 1 + (g - T g)}
-      zero_mem' := ⟨0, 0, by simp⟩
-      add_mem' := by
-        rintro _ _ ⟨c₁, g₁, rfl⟩ ⟨c₂, g₂, rfl⟩
-        refine ⟨c₁ + c₂, g₁ + g₂, ?_⟩
-        rw [map_add, add_smul]
-        abel
-      smul_mem' := by
-        rintro a _ ⟨c, g, rfl⟩
-        refine ⟨a * c, a • g, ?_⟩
-        rw [map_smul, smul_add, smul_sub, smul_smul] }
-  have hcoeff_unique : ∀ {c₁ c₂ : ℝ} {g₁ g₂ : BoundedMeasurableFun X},
-      c₁ • (1 : BoundedMeasurableFun X) + (g₁ - T g₁) = c₂ • 1 + (g₂ - T g₂) → c₁ = c₂ := by
-    intro c₁ c₂ g₁ g₂ h
-    have hdiff : (c₁ - c₂) • (1 : BoundedMeasurableFun X) + ((g₁ - g₂) - T (g₁ - g₂)) = 0 := by
-      rw [map_sub, sub_smul]
-      linear_combination h
-    have h0 := abs_le_norm_smul_one_add_sub κ (c₁ - c₂) (g₁ - g₂)
-    rw [hdiff, norm_zero] at h0
-    exact sub_eq_zero.1 (abs_nonpos_iff.1 h0)
-  let coeff (h : p) : ℝ := h.property.choose
-  have hcoeff_eq (h : p) {c : ℝ} {g : BoundedMeasurableFun X}
-      (heq : (h : BoundedMeasurableFun X) = c • 1 + (g - T g)) :
-      coeff h = c :=
-    hcoeff_unique (h.property.choose_spec.choose_spec.symm.trans heq)
-  let ℓ₀_lin : p →ₗ[ℝ] ℝ :=
-    { toFun := coeff
-      map_add' := fun h₁ h₂ ↦ by
-        obtain ⟨c₁, g₁, hg₁⟩ := h₁.property
-        obtain ⟨c₂, g₂, hg₂⟩ := h₂.property
-        rw [hcoeff_eq h₁ hg₁, hcoeff_eq h₂ hg₂]
-        exact hcoeff_eq (h₁ + h₂) (c := c₁ + c₂) (g := g₁ + g₂) (by
-          rw [Submodule.coe_add, hg₁, hg₂, map_add, add_smul]
-          abel)
-      map_smul' := fun a h ↦ by
-        obtain ⟨c, g, hg⟩ := h.property
-        rw [hcoeff_eq h hg, RingHom.id_apply, smul_eq_mul]
-        exact hcoeff_eq (a • h) (by
-          have hTa : T (a • g) = a • T g := map_smul T a g
-          rw [Submodule.coe_smul, hg, hTa]
-          ext x
-          change a * (c * (1 : BoundedMeasurableFun X) x + (g x - T g x)) =
-            a * c * (1 : BoundedMeasurableFun X) x + (a * g x - a * T g x)
-          ring) }
-  let ℓ₀ : StrongDual ℝ p :=
-    LinearMap.mkContinuous ℓ₀_lin 1 fun h ↦ by
-      obtain ⟨c, g, hg⟩ := h.property
-      rw [one_mul, Real.norm_eq_abs]
-      change |coeff h| ≤ ‖h‖
-      rw [hcoeff_eq h hg]
-      calc |c| ≤ ‖c • (1 : BoundedMeasurableFun X) + (g - T g)‖ :=
-          abs_le_norm_smul_one_add_sub κ c g
-        _ = ‖(h : BoundedMeasurableFun X)‖ := by rw [hg]
-        _ = ‖h‖ := rfl
-  have hℓ₀_norm : ‖ℓ₀‖ ≤ 1 := LinearMap.mkContinuous_norm_le _ zero_le_one fun h ↦ by
-    obtain ⟨c, g, hg⟩ := h.property
-    rw [one_mul, Real.norm_eq_abs]
-    change |coeff h| ≤ ‖h‖
-    rw [hcoeff_eq h hg]
-    calc |c| ≤ ‖c • (1 : BoundedMeasurableFun X) + (g - T g)‖ :=
-        abs_le_norm_smul_one_add_sub κ c g
-      _ = ‖(h : BoundedMeasurableFun X)‖ := by rw [hg]
-      _ = ‖h‖ := rfl
-  obtain ⟨Λ, hΛ_ext, hΛ_norm⟩ := exists_extension_norm_eq p ℓ₀
-  have h1p : (1 : BoundedMeasurableFun X) ∈ p := ⟨1, 0, by simp⟩
-  have hΛ1 : Λ 1 = 1 := by
-    have h := hΛ_ext ⟨1, h1p⟩
-    change Λ 1 = ℓ₀ ⟨1, h1p⟩ at h
-    rw [h]
-    exact hcoeff_eq ⟨1, h1p⟩ (c := 1) (g := 0) (by simp)
-  have hΛ_inv (g : BoundedMeasurableFun X) : Λ (T g) = Λ g := by
-    have hgp : g - T g ∈ p := ⟨0, g, by simp⟩
-    have h := hΛ_ext ⟨g - T g, hgp⟩
-    change Λ (g - T g) = ℓ₀ ⟨g - T g, hgp⟩ at h
-    have h0 : ℓ₀ ⟨g - T g, hgp⟩ = 0 := hcoeff_eq ⟨g - T g, hgp⟩ (c := 0) (g := g) (by simp)
-    rw [h0, map_sub] at h
-    linarith
-  let μ : BoundedAddContent X := ofDual Λ
-  refine ⟨μ, mem_probSimplex_iff.mpr ⟨fun s hs ↦ ?_, ?_⟩, ?_⟩
-  · have hnorm_compl : ‖1 - BoundedMeasurableFun.indicator s hs‖ ≤ 1 := by
-      rw [← indicator_compl s hs]
-      exact norm_indicator_le_one sᶜ hs.compl
-    have hle : 1 - μ s ≤ 1 := by
-      calc 1 - μ s = Λ 1 - Λ (BoundedMeasurableFun.indicator s hs) := by rw [hΛ1, ofDual_apply _ hs]
-        _ = Λ (1 - BoundedMeasurableFun.indicator s hs) := (map_sub Λ _ _).symm
-        _ ≤ |Λ (1 - BoundedMeasurableFun.indicator s hs)| := le_abs_self _
-        _ ≤ ‖Λ‖ * ‖1 - BoundedMeasurableFun.indicator s hs‖ := Λ.le_opNorm _
-        _ ≤ 1 * 1 := mul_le_mul (hΛ_norm.le.trans hℓ₀_norm) hnorm_compl (norm_nonneg _) zero_le_one
-        _ = 1 := one_mul 1
-    change 0 ≤ μ s
-    linarith
-  · rw [ofDual_apply _ MeasurableSet.univ, BoundedMeasurableFun.indicator_univ, hΛ1]
-  · ext s hs
-    rw [markovContentOp_apply κ μ hs, ← toDual_apply, toDual_ofDual,
-      hΛ_inv (BoundedMeasurableFun.indicator s hs), ofDual_apply _ hs]
+  obtain ⟨μ, hμ0, hμ1, hμ_inv⟩ :=
+    FinitelyAdditiveSubMarkovKernel.exists_invariant_prob_charge
+      (FinitelyAdditiveSubMarkovKernel.ofKernel_isMarkov κ)
+  refine ⟨ofBoundedCharge μ, mem_probSimplex_iff.mpr ⟨ofBoundedCharge_nonneg_iff.mpr hμ0, hμ1⟩, ?_⟩
+  ext s _
+  change (markovContentOp κ (ofBoundedCharge μ)).toBoundedCharge s =
+    (ofBoundedCharge μ).toBoundedCharge s
+  rw [toBoundedCharge_markovContentOp, toBoundedCharge_ofBoundedCharge, hμ_inv]
 
 end MarkovOperators
 

@@ -44,9 +44,14 @@ polynomials $P \in \mathbb{C}[X]$ with $P(0) \neq 0$, validating
   `Polynomial.hasErdosTuranAngularBound_soundararajan`,
   `Polynomial.hasErdosTuranAngularBound_sixteen`,
   `Polynomial.abs_integral_zeroCountingMeasure_sub_unitCircleUniformMeasure_le_unconditional`.
+
+## References
+
+* Tamás Erdélyi, *On the oscillations of the modulus of Rudin-Shapiro polynomials around the
+  middle of their ranges*, arXiv:2210.04385 (2022) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -55,7 +60,8 @@ open MeasureTheory Filter Topology
 
 namespace Polynomial
 
-local instance : Fact (0 < 2 * Real.pi) := ⟨Real.two_pi_pos⟩
+private local instance instFactTwoPiPosErdosTuranDiscrepancy : Fact (0 < 2 * Real.pi) :=
+  ⟨Real.two_pi_pos⟩
 
 private lemma multiset_countP_mono_left {α : Type*} (s : Multiset α) (p q : α → Prop)
     [DecidablePred p] [DecidablePred q] (hpq : ∀ x ∈ s, p x → q x) :
@@ -111,6 +117,7 @@ private lemma multiset_countP_add_countP_not {α : Type*} (s : Multiset α) (p :
 /-- Number of roots $\alpha$ of $P$ (counted with multiplicity) whose canonical angle
 $\mathrm{angleTwoPi}(\alpha)$ satisfies $e^{i\,\mathrm{angleTwoPi}(\alpha)} = e^{it}$ for some
 $t \in [\alpha, \beta]$. -/
+@[expose]
 def rootCountInArc (P : ℂ[X]) (α β : ℝ) : ℕ :=
   @Multiset.countP ℂ
     (fun z ↦
@@ -127,6 +134,7 @@ theorem rootCountInArc_def (P : ℂ[X]) (α β : ℝ) :
 
 /-- Number of roots $\alpha$ of $P$ (counted with multiplicity) with
 $\mathrm{angleTwoPi}(\alpha) \in [\alpha, \beta]$. -/
+@[expose]
 def rootCountInInterval (P : ℂ[X]) (α β : ℝ) : ℕ :=
   @Multiset.countP ℂ (fun z ↦ angleTwoPi z ∈ Set.Icc α β) (Classical.decPred _) P.roots
 
@@ -263,7 +271,8 @@ private lemma rootCountInArc_le_sum_periodicTentMajorant (P : ℂ[X]) {δ α β 
 private lemma periodicTent_arc_fourierCoeff_norm_le {δ a b : ℝ} (hδ0 : 0 < δ)
     (hδpi : δ < Real.pi) (k : ℕ) :
     let c : ℤ → ℂ := fun n ↦
-      fourierCoeff (Real.periodicTentCMap δ) n * ∫ u in a..b, Complex.exp (-(n : ℂ) * u * Complex.I)
+      AddCircle.fourierCoeff (Real.periodicTentCMap δ) n * ∫ u in a..b, Complex.exp
+          (-(n : ℂ) * u * Complex.I)
     ‖c ((k + 1 : ℕ) : ℤ)‖ ≤
       (Real.sin (((k + 1 : ℕ) : ℝ) * δ / 2) / (((k + 1 : ℕ) : ℝ) * δ / 2)) ^ 2 /
         (Real.pi * ((k + 1 : ℕ) : ℝ)) ∧
@@ -314,7 +323,8 @@ private lemma periodicTent_arc_fourierCoeff_norm_le {δ a b : ℝ} (hδ0 : 0 < �
 private lemma hasSum_roots_periodicTentMajorant_fourier (P : ℂ[X]) {δ a b : ℝ}
     (hδ0 : 0 < δ) (hδpi : δ < Real.pi) :
     let c : ℤ → ℂ := fun n ↦
-      fourierCoeff (Real.periodicTentCMap δ) n * ∫ u in a..b, Complex.exp (-(n : ℂ) * u * Complex.I)
+      AddCircle.fourierCoeff (Real.periodicTentCMap δ) n * ∫ u in a..b, Complex.exp
+          (-(n : ℂ) * u * Complex.I)
     let S : ℤ → ℂ := fun n ↦
       (P.roots.map (fun z ↦ Complex.exp ((n : ℂ) * (angleTwoPi z : ℂ) * Complex.I))).sum
     HasSum (fun n : ℤ ↦ (c n * S n).re)
@@ -399,7 +409,8 @@ theorem rootCountInArc_sub_le {P : ℂ[X]} (h0 : P.coeff 0 ≠ 0) (hdeg : 1 ≤ 
   let b : ℝ := β + δ
   have hcount_le_sum := rootCountInArc_le_sum_periodicTentMajorant P hδ_pos hδ_lt_pi hαβ
   let c : ℤ → ℂ := fun n ↦
-    fourierCoeff (Real.periodicTentCMap δ) n * ∫ u in a..b, Complex.exp (-(n : ℂ) * u * Complex.I)
+    AddCircle.fourierCoeff (Real.periodicTentCMap δ) n * ∫ u in a..b, Complex.exp
+        (-(n : ℂ) * u * Complex.I)
   have hc_zero : c 0 = (((b - a) / (2 * Real.pi) : ℝ) : ℂ) := by
     dsimp [c]
     rw [Real.fourierCoeff_periodicTentCMap_zero hδ_pos hδ_lt_pi]

@@ -10,9 +10,12 @@ import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Distribution.TemperedDistribution.SmulLeft
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Sobolev.BesselPotential.Embedding
-import TauCeti.Analysis.Sobolev.BesselPotential.Rellich
+import TauCeti.Analysis.Sobolev.BesselPotential.Rellich.Basic
+import TauCeti.Analysis.Sobolev.BesselPotential.Rellich.Lp
 import TauCeti.Analysis.Sobolev.WeakDeriv.TemperedDistribution
-import TauCeti.MeasureTheory.Function.Lp.Multiplication
+import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
+import TauCeti.MeasureTheory.Function.Lp.Multiplication.Commutant
+import TauCeti.MeasureTheory.Function.Lp.Multiplication.Eigenspace
 import TauCeti.MeasureTheory.Function.Lp.Precomposition
 
 /-!
@@ -45,6 +48,11 @@ This module develops the linear operator calculus on the even real Bessel-potent
 * `BesselPotentialSpace.evenRealSchwartzMul`,
   `BesselPotentialSpace.isCompactOperator_evenRealInclusion_comp_evenRealSchwartzMul`:
   even real Schwartz multiplication and localized Rellich compactness.
+
+## References
+
+* Evgueni Dinvay, *Travelling waves in the Boussinesq type systems*, arXiv:2011.09543 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -62,7 +70,7 @@ private theorem qmp_neg' : QuasiMeasurePreserving (fun ξ : ℝ ↦ -ξ) volume 
 
 private theorem qmp_smul {c : ℝ} (hc : c ≠ 0) :
     QuasiMeasurePreserving (fun ξ : ℝ ↦ c • ξ) volume volume :=
-  QuasiMeasurePreserving.of_map_le_smul (measurable_const_smul c)
+  QuasiMeasurePreserving.of_map_le_smul (measurable_const_smul c).aemeasurable
     (Measure.map_addHaar_smul (volume : Measure ℝ) hc).le
 
 private theorem memLp_ofReal_top {a : ℝ → ℝ} (ha : MemLp a ∞ volume) :
@@ -150,17 +158,17 @@ private theorem map_volume_inv_smul {ε : ℝ} (hε : ε ≠ 0) :
 private def l2Dilation (s : ℝ) {ε : ℝ} (hε : ε ≠ 0) :
     Lp ℂ 2 (volume : Measure ℝ) →L[ℂ] Lp ℂ 2 (volume : Measure ℝ) :=
   (l2MulReal (dilation_weight_memLp s hε)).comp
-    (Lp.compOfMapLeSmul ℂ (measurable_const_smul ε⁻¹) ENNReal.ofReal_ne_top
+    (Lp.compOfMapLeSmul ℂ (measurable_const_smul ε⁻¹).aemeasurable ENNReal.ofReal_ne_top
       (map_volume_inv_smul hε))
 
 private theorem coeFn_l2Dilation (s : ℝ) {ε : ℝ} (hε : ε ≠ 0) (f : Lp ℂ 2 (volume : Measure ℝ)) :
     l2Dilation s hε f =ᵐ[volume]
       fun ξ : ℝ ↦ (((|ε|⁻¹ * ((1 + ξ ^ 2) ^ (s / 2) / (1 + (ξ / ε) ^ 2) ^ (s / 2)) : ℝ) : ℂ)) *
         f (ξ / ε) := by
-  set g := Lp.compOfMapLeSmul ℂ (measurable_const_smul ε⁻¹) ENNReal.ofReal_ne_top
+  set g := Lp.compOfMapLeSmul ℂ (measurable_const_smul ε⁻¹).aemeasurable ENNReal.ofReal_ne_top
     (map_volume_inv_smul hε) f
   filter_upwards [coeFn_l2MulReal (dilation_weight_memLp s hε) g,
-    Lp.coeFn_compOfMapLeSmul (𝕜 := ℂ) (measurable_const_smul ε⁻¹) ENNReal.ofReal_ne_top
+    Lp.coeFn_compOfMapLeSmul (𝕜 := ℂ) (measurable_const_smul ε⁻¹).aemeasurable ENNReal.ofReal_ne_top
       (map_volume_inv_smul hε) f] with ξ h1 h2
   change l2MulReal (dilation_weight_memLp s hε) g ξ = _
   rw [h1, h2]; simp [Function.comp_apply, div_eq_inv_mul]
@@ -208,7 +216,7 @@ private def evenRealDilationCLM (s : ℝ) {ε : ℝ} (hε : ε ≠ 0) :
             𝓕 (u : H^{s}(ℝ)).toLp (ξ / ε) :=
         (congrArg (fun g : Lp ℂ 2 (volume : Measure ℝ) ↦ (g : ℝ → ℂ)) hF') ▸
           coeFn_l2Dilation s hε (𝓕 (u : H^{s}(ℝ)).toLp)
-      have hu' := mem_evenRealSubmodule_iff.mp u.2
+      have hu' := mem_evenRealSubmodule_iff.mp u.property
       have hqmp := qmp_smul (inv_ne_zero hε)
       change (∀ᵐ ξ ∂volume, (𝓕 (((weightedFourierEquiv s).symm (l2Dilation s hε
           (weightedFourierEquiv s (u : H^{s}(ℝ))))).toLp) ξ).im = 0) ∧
@@ -229,22 +237,24 @@ private def evenRealDilationCLM (s : ℝ) {ε : ℝ} (hε : ε ≠ 0) :
 `(S_ε φ)(x) = φ(ε x)` on even real Schwartz functions, with inverse `S_{ε⁻¹}`. -/
 def evenRealDilation (s : ℝ) {ε : ℝ} (hε : ε ≠ 0) :
     EvenRealBesselSpace s ≃L[ℝ] EvenRealBesselSpace s :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (evenRealDilationCLM s hε) (evenRealDilationCLM s (inv_ne_zero hε))
-    (fun u ↦ by
-      apply Subtype.ext; apply (weightedFourierEquiv s).injective
-      change weightedFourierEquiv s ((weightedFourierEquiv s).symm (l2Dilation s (inv_ne_zero hε)
-        (weightedFourierEquiv s ((weightedFourierEquiv s).symm (l2Dilation s hε
-          (weightedFourierEquiv s u.1)))))) = _
-      rw [LinearIsometryEquiv.apply_symm_apply, LinearIsometryEquiv.apply_symm_apply,
-        l2Dilation_comp, l2Dilation_congr _ one_ne_zero (inv_mul_cancel₀ hε), l2Dilation_one])
-    (fun u ↦ by
+    (ContinuousLinearMap.ext fun u ↦ by
       apply Subtype.ext; apply (weightedFourierEquiv s).injective
       change weightedFourierEquiv s ((weightedFourierEquiv s).symm (l2Dilation s hε
         (weightedFourierEquiv s ((weightedFourierEquiv s).symm (l2Dilation s (inv_ne_zero hε)
-          (weightedFourierEquiv s u.1)))))) = _
+          (weightedFourierEquiv s u.val)))))) = _
       rw [LinearIsometryEquiv.apply_symm_apply, LinearIsometryEquiv.apply_symm_apply,
-        l2Dilation_comp, l2Dilation_congr _ one_ne_zero (mul_inv_cancel₀ hε), l2Dilation_one])
+        l2Dilation_comp, l2Dilation_congr _ one_ne_zero (mul_inv_cancel₀ hε), l2Dilation_one]
+      rfl)
+    (ContinuousLinearMap.ext fun u ↦ by
+      apply Subtype.ext; apply (weightedFourierEquiv s).injective
+      change weightedFourierEquiv s ((weightedFourierEquiv s).symm (l2Dilation s (inv_ne_zero hε)
+        (weightedFourierEquiv s ((weightedFourierEquiv s).symm (l2Dilation s hε
+          (weightedFourierEquiv s u.val)))))) = _
+      rw [LinearIsometryEquiv.apply_symm_apply, LinearIsometryEquiv.apply_symm_apply,
+        l2Dilation_comp, l2Dilation_congr _ one_ne_zero (inv_mul_cancel₀ hε), l2Dilation_one]
+      rfl)
 
 theorem weightedFourierEquiv_evenRealDilation (s : ℝ) {ε : ℝ} (hε : ε ≠ 0)
     (u : EvenRealBesselSpace s) :
@@ -266,7 +276,7 @@ theorem evenRealDilation_one (s : ℝ) (u : EvenRealBesselSpace s) :
     evenRealDilation s one_ne_zero u = u := by
   apply Subtype.ext; apply (weightedFourierEquiv s).injective
   have h : weightedFourierEquiv s (evenRealDilation s one_ne_zero u : H^{s}(ℝ)) =
-      l2Dilation s one_ne_zero (weightedFourierEquiv s u.1) :=
+      l2Dilation s one_ne_zero (weightedFourierEquiv s u.val) :=
     (weightedFourierEquiv s).apply_symm_apply _
   rw [h, l2Dilation_one]
 
@@ -276,13 +286,13 @@ theorem evenRealDilation_mul (s : ℝ) {ε₁ ε₂ : ℝ} (h₁ : ε₁ ≠ 0) 
       evenRealDilation s (mul_ne_zero h₁ h₂) u := by
   apply Subtype.ext; apply (weightedFourierEquiv s).injective
   have hL : weightedFourierEquiv s (evenRealDilation s h₁ (evenRealDilation s h₂ u) : H^{s}(ℝ)) =
-      l2Dilation s h₁ (l2Dilation s h₂ (weightedFourierEquiv s u.1)) := by
+      l2Dilation s h₁ (l2Dilation s h₂ (weightedFourierEquiv s u.val)) := by
     change weightedFourierEquiv s ((weightedFourierEquiv s).symm (l2Dilation s h₁
       (weightedFourierEquiv s ((weightedFourierEquiv s).symm (l2Dilation s h₂
-        (weightedFourierEquiv s u.1)))))) = _
+        (weightedFourierEquiv s u.val)))))) = _
     rw [LinearIsometryEquiv.apply_symm_apply, LinearIsometryEquiv.apply_symm_apply]
   have hR : weightedFourierEquiv s (evenRealDilation s (mul_ne_zero h₁ h₂) u : H^{s}(ℝ)) =
-      l2Dilation s (mul_ne_zero h₁ h₂) (weightedFourierEquiv s u.1) :=
+      l2Dilation s (mul_ne_zero h₁ h₂) (weightedFourierEquiv s u.val) :=
     (weightedFourierEquiv s).apply_symm_apply _
   rw [hL, hR, l2Dilation_comp]
 
@@ -294,9 +304,10 @@ theorem evenRealDilation_schwartz (s : ℝ) {ε : ℝ} (hε : ε ≠ 0)
         ⟨SchwartzMap.compCLMOfContinuousLinearEquiv ℂ
           (ContinuousLinearEquiv.smulLeft (Units.mk0 ε hε) : ℝ ≃L[ℝ] ℝ) (φ : 𝓢(ℝ, ℂ)),
           mem_evenRealSchwartzSubmodule_iff.mpr
-            ⟨fun x ↦ by simpa using (mem_evenRealSchwartzSubmodule_iff.mp φ.2).1 (ε * x),
+            ⟨fun x ↦ by simpa using (mem_evenRealSchwartzSubmodule_iff.mp φ.property).1 (ε * x),
               fun x ↦ by
-                simpa [mul_neg] using (mem_evenRealSchwartzSubmodule_iff.mp φ.2).2 (ε * x)⟩⟩ := by
+                simpa [mul_neg] using
+                  (mem_evenRealSchwartzSubmodule_iff.mp φ.property).2 (ε * x)⟩⟩ := by
   set ψ : 𝓢(ℝ, ℂ) := SchwartzMap.compCLMOfContinuousLinearEquiv ℂ
     (ContinuousLinearEquiv.smulLeft (Units.mk0 ε hε) : ℝ ≃L[ℝ] ℝ) (φ : 𝓢(ℝ, ℂ))
   have hFψ (ξ : ℝ) : 𝓕 ψ ξ = (|ε|⁻¹ : ℝ) • 𝓕 (φ : 𝓢(ℝ, ℂ)) (ξ / ε) := by
@@ -394,7 +405,7 @@ def evenRealMultiplier (s r : ℝ) {m : ℝ → ℝ}
             𝓕 (u : H^{s}(ℝ)).toLp ξ :=
         (congrArg (fun g : Lp ℂ 2 (volume : Measure ℝ) ↦ (g : ℝ → ℂ)) hF) ▸
           coeFn_l2MulReal hm (𝓕 (u : H^{s}(ℝ)).toLp)
-      have hu' := mem_evenRealSubmodule_iff.mp u.2
+      have hu' := mem_evenRealSubmodule_iff.mp u.property
       change (∀ᵐ ξ ∂volume, (𝓕 (((weightedFourierEquiv (s - r)).symm (l2MulReal hm
           (weightedFourierEquiv s (u : H^{s}(ℝ))))).toLp) ξ).im = 0) ∧
         (∀ᵐ ξ ∂volume, 𝓕 (((weightedFourierEquiv (s - r)).symm (l2MulReal hm
@@ -493,7 +504,7 @@ theorem evenRealMultiplier_smul (s r : ℝ) (c : ℝ) {m : ℝ → ℝ}
     evenRealMultiplier s r hcm hce = c • evenRealMultiplier s r hm he := by
   ext1 u; apply Subtype.ext; apply (weightedFourierEquiv (s - r)).injective; refine Lp.ext ?_
   have hsmul := Lp.coeFn_smul (c : ℂ) (𝓕 (evenRealMultiplier s r hm he u : H^{s - r}(ℝ)).toLp)
-  have hcoe : (c • evenRealMultiplier s r hm he u : EvenRealBesselSpace (s - r)).1.toLp =
+  have hcoe : (c • evenRealMultiplier s r hm he u : EvenRealBesselSpace (s - r)).val.toLp =
       (c : ℂ) • (evenRealMultiplier s r hm he u : H^{s - r}(ℝ)).toLp := rfl
   filter_upwards [weightedFourierEquiv_evenRealMultiplier s r hcm hce u,
     weightedFourierEquiv_evenRealMultiplier s r hm he u, hsmul] with ξ h1 h2 hs
@@ -667,39 +678,12 @@ private theorem physBesselSymbol_rpow_even (r : ℝ) :
 with Fourier symbol `(1 + 4π² ξ²)^{r/2}` and inverse `J_{\mathrm{phys}}^{-r}`. -/
 def physBesselEquiv (s r : ℝ) : EvenRealBesselSpace s ≃L[ℝ] EvenRealBesselSpace (s - r) :=
   let cpy := (evenRealCopy (by ring : (s - r) - (-r) = s)).toContinuousLinearEquiv
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (evenRealMultiplier s r (physBesselSymbol_rpow_memLp r) (physBesselSymbol_rpow_even r))
     (cpy.toContinuousLinearMap.comp
       (evenRealMultiplier (s - r) (-r) (physBesselSymbol_rpow_memLp (-r))
         (physBesselSymbol_rpow_even (-r))))
-    (fun u ↦ by
-      apply Subtype.ext; apply (weightedFourierEquiv s).injective; refine Lp.ext ?_
-      filter_upwards [weightedFourierEquiv_evenRealMultiplier (s - r) (-r)
-          (physBesselSymbol_rpow_memLp (-r)) (physBesselSymbol_rpow_even (-r))
-          (evenRealMultiplier s r (physBesselSymbol_rpow_memLp r)
-            (physBesselSymbol_rpow_even r) u),
-        weightedFourierEquiv_evenRealMultiplier s r
-          (physBesselSymbol_rpow_memLp r) (physBesselSymbol_rpow_even r) u] with ξ h1 h2
-      rw [weightedFourierEquiv_apply, weightedFourierEquiv_apply]
-      change (𝓕 (evenRealCopy (by ring : (s - r) - (-r) = s)
-        (evenRealMultiplier (s - r) (-r) (physBesselSymbol_rpow_memLp (-r))
-          (physBesselSymbol_rpow_even (-r))
-          (evenRealMultiplier s r (physBesselSymbol_rpow_memLp r)
-            (physBesselSymbol_rpow_even r) u)) : H^{s}(ℝ)).toLp) ξ = _
-      rw [coe_evenRealCopy, toLp_copy _ (by ring), h1, h2, ← mul_assoc]
-      have h1' : (1 + ξ ^ 2) ^ (- -r / 2) * (1 + ξ ^ 2) ^ (-r / 2) = 1 := by
-        rw [← Real.rpow_add (by positivity : (0 : ℝ) < 1 + ξ ^ 2),
-          show - -r / 2 + -r / 2 = 0 by ring, Real.rpow_zero]
-      have h2' : (physBesselSymbol ξ) ^ (-r) * (physBesselSymbol ξ) ^ r = 1 := by
-        rw [← Real.rpow_add (physBesselSymbol_pos ξ), neg_add_cancel, Real.rpow_zero]
-      have hprod : (((1 + ξ ^ 2) ^ (- -r / 2) * (physBesselSymbol ξ) ^ (-r) : ℝ) : ℂ) *
-          (((1 + ξ ^ 2) ^ (-r / 2) * (physBesselSymbol ξ) ^ r : ℝ) : ℂ) = 1 := by
-        rw [← Complex.ofReal_mul]
-        exact_mod_cast (show (1 + ξ ^ 2) ^ (- -r / 2) * (physBesselSymbol ξ) ^ (-r) *
-          ((1 + ξ ^ 2) ^ (-r / 2) * (physBesselSymbol ξ) ^ r) = 1 by
-          linear_combination ((physBesselSymbol ξ) ^ (-r) * (physBesselSymbol ξ) ^ r) * h1' + h2')
-      rw [hprod, one_mul])
-    (fun u ↦ by
+    (ContinuousLinearMap.ext fun u ↦ by
       apply Subtype.ext; apply (weightedFourierEquiv (s - r)).injective; refine Lp.ext ?_
       filter_upwards [weightedFourierEquiv_evenRealMultiplier s r
           (physBesselSymbol_rpow_memLp r) (physBesselSymbol_rpow_even r)
@@ -725,7 +709,34 @@ def physBesselEquiv (s r : ℝ) : EvenRealBesselSpace s ≃L[ℝ] EvenRealBessel
         exact_mod_cast (show (1 + ξ ^ 2) ^ (-r / 2) * (physBesselSymbol ξ) ^ r *
           ((1 + ξ ^ 2) ^ (- -r / 2) * (physBesselSymbol ξ) ^ (-r)) = 1 by
           linear_combination ((physBesselSymbol ξ) ^ r * (physBesselSymbol ξ) ^ (-r)) * h1' + h2')
-      rw [hprod, one_mul])
+      rw [hprod, one_mul]; rfl)
+    (ContinuousLinearMap.ext fun u ↦ by
+      apply Subtype.ext; apply (weightedFourierEquiv s).injective; refine Lp.ext ?_
+      filter_upwards [weightedFourierEquiv_evenRealMultiplier (s - r) (-r)
+          (physBesselSymbol_rpow_memLp (-r)) (physBesselSymbol_rpow_even (-r))
+          (evenRealMultiplier s r (physBesselSymbol_rpow_memLp r)
+            (physBesselSymbol_rpow_even r) u),
+        weightedFourierEquiv_evenRealMultiplier s r
+          (physBesselSymbol_rpow_memLp r) (physBesselSymbol_rpow_even r) u] with ξ h1 h2
+      rw [weightedFourierEquiv_apply, weightedFourierEquiv_apply]
+      change (𝓕 (evenRealCopy (by ring : (s - r) - (-r) = s)
+        (evenRealMultiplier (s - r) (-r) (physBesselSymbol_rpow_memLp (-r))
+          (physBesselSymbol_rpow_even (-r))
+          (evenRealMultiplier s r (physBesselSymbol_rpow_memLp r)
+            (physBesselSymbol_rpow_even r) u)) : H^{s}(ℝ)).toLp) ξ = _
+      rw [coe_evenRealCopy, toLp_copy _ (by ring), h1, h2, ← mul_assoc]
+      have h1' : (1 + ξ ^ 2) ^ (- -r / 2) * (1 + ξ ^ 2) ^ (-r / 2) = 1 := by
+        rw [← Real.rpow_add (by positivity : (0 : ℝ) < 1 + ξ ^ 2),
+          show - -r / 2 + -r / 2 = 0 by ring, Real.rpow_zero]
+      have h2' : (physBesselSymbol ξ) ^ (-r) * (physBesselSymbol ξ) ^ r = 1 := by
+        rw [← Real.rpow_add (physBesselSymbol_pos ξ), neg_add_cancel, Real.rpow_zero]
+      have hprod : (((1 + ξ ^ 2) ^ (- -r / 2) * (physBesselSymbol ξ) ^ (-r) : ℝ) : ℂ) *
+          (((1 + ξ ^ 2) ^ (-r / 2) * (physBesselSymbol ξ) ^ r : ℝ) : ℂ) = 1 := by
+        rw [← Complex.ofReal_mul]
+        exact_mod_cast (show (1 + ξ ^ 2) ^ (- -r / 2) * (physBesselSymbol ξ) ^ (-r) *
+          ((1 + ξ ^ 2) ^ (-r / 2) * (physBesselSymbol ξ) ^ r) = 1 by
+          linear_combination ((physBesselSymbol ξ) ^ (-r) * (physBesselSymbol ξ) ^ r) * h1' + h2')
+      rw [hprod, one_mul]; rfl)
 
 theorem weightedFourierEquiv_physBesselEquiv (s r : ℝ) (u : EvenRealBesselSpace s) :
     𝓕 ((physBesselEquiv s r u : H^{s - r}(ℝ)).toLp) =ᵐ[volume]
@@ -781,7 +792,7 @@ theorem physBesselEquiv_two_schwartz (s : ℝ) (φ : evenRealSchwartzSubmodule) 
               rw [h0]; exact fderiv_const_apply 0
             have := congrArg (fun L : ℝ →L[ℝ] ℝ ↦ L 1) (hd.symm.trans hd0)
             simpa [SchwartzMap.lineDerivOp_apply_eq_fderiv] using this
-          have hφ := mem_evenRealSchwartzSubmodule_iff.mp φ.2
+          have hφ := mem_evenRealSchwartzSubmodule_iff.mp φ.property
           have hre2 := hre_deriv (∂_{(1 : ℝ)} (φ : 𝓢(ℝ, ℂ))) (hre_deriv (φ : 𝓢(ℝ, ℂ)) hφ.1)
           have hodd1 (x : ℝ) : ∂_{(1 : ℝ)} (φ : 𝓢(ℝ, ℂ)) (-x) = -∂_{(1 : ℝ)} (φ : 𝓢(ℝ, ℂ)) x := by
             rw [hderiv, hderiv]
@@ -981,7 +992,7 @@ theorem smulLeftCLM_mem_evenRealSubmodule (s : ℝ) {ψ : 𝓢(ℝ, ℂ)}
   have hclosed : IsClosed {w : EvenRealBesselSpace s |
       BesselPotentialSpace.smulLeftCLM s ψ (w : H^{s}(ℝ)) ∈ evenRealSubmodule s} :=
     (isClosed_evenRealSubmodule s).preimage
-      ((BesselPotentialSpace.smulLeftCLM s ψ).continuous.comp continuous_subtype_val)
+      ((BesselPotentialSpace.smulLeftCLM s ψ).continuous.comp continuous_subtypeVal)
   exact (denseRange_evenRealSchwartzToSpace s).induction_on
     (p := fun w : EvenRealBesselSpace s ↦
       BesselPotentialSpace.smulLeftCLM s ψ (w : H^{s}(ℝ)) ∈ evenRealSubmodule s)
@@ -990,16 +1001,15 @@ theorem smulLeftCLM_mem_evenRealSubmodule (s : ℝ) {ψ : 𝓢(ℝ, ℂ)}
           (evenRealSchwartzToSpace s φ : H^{s}(ℝ)) =
           SchwartzMap.toBesselPotentialSpaceCLM s 2
             (SchwartzMap.smulLeftCLM ℂ (ψ : ℝ → ℂ) (φ : 𝓢(ℝ, ℂ))) :=
-        BesselPotentialSpace.ext (by
-          simp [TemperedDistribution.smulLeftCLM_toTemperedDistributionCLM_eq])
+        BesselPotentialSpace.ext (by simp)
       rw [heq]
       refine toBesselPotentialSpaceCLM_mem_evenRealSubmodule s (fun x ↦ ?_) (fun x ↦ ?_)
       · rw [SchwartzMap.smulLeftCLM_apply_apply ψ.hasTemperateGrowth, smul_eq_mul,
-          Complex.mul_im, hre x, (mem_evenRealSchwartzSubmodule_iff.mp φ.2).1 x,
+          Complex.mul_im, hre x, (mem_evenRealSchwartzSubmodule_iff.mp φ.property).1 x,
           mul_zero, zero_mul, add_zero]
       · rw [SchwartzMap.smulLeftCLM_apply_apply ψ.hasTemperateGrowth,
           SchwartzMap.smulLeftCLM_apply_apply ψ.hasTemperateGrowth, heven x,
-          (mem_evenRealSchwartzSubmodule_iff.mp φ.2).2 x]
+          (mem_evenRealSchwartzSubmodule_iff.mp φ.property).2 x]
 
 /-- Multiplication by an even real Schwartz function `ψ` as a continuous `ℝ`-linear endomorphism
 of `H_e^s(ℝ)`. -/
@@ -1009,7 +1019,7 @@ def evenRealSchwartzMul (s : ℝ) {ψ : 𝓢(ℝ, ℂ)}
   ContinuousLinearMap.codRestrict
     (((BesselPotentialSpace.smulLeftCLM s ψ).restrictScalars ℝ).comp
       (evenRealSubmodule s).subtypeL)
-    (evenRealSubmodule s) fun u ↦ smulLeftCLM_mem_evenRealSubmodule s hre heven u.2
+    (evenRealSubmodule s) fun u ↦ smulLeftCLM_mem_evenRealSubmodule s hre heven u.property
 
 @[simp]
 theorem coe_evenRealSchwartzMul (s : ℝ) {ψ : 𝓢(ℝ, ℂ)}
@@ -1038,7 +1048,7 @@ theorem evenRealToC0_evenRealSchwartzMul {s : ℝ} (hs : 1 / 2 < s) {ψ : 𝓢(�
   let T₂ := ((ψ x).re : ℝ) • ((c0EvalCLM x).comp (evenRealToC0 hs))
   refine congrArg (fun L : EvenRealBesselSpace s →L[ℝ] ℝ ↦ L u)
     (evenReal_continuousLinearMap_ext (T := T₁) (T' := T₂) fun φ ↦ ?_)
-  have hφ := mem_evenRealSchwartzSubmodule_iff.mp φ.2
+  have hφ := mem_evenRealSchwartzSubmodule_iff.mp φ.property
   set φψ : evenRealSchwartzSubmodule :=
     ⟨SchwartzMap.smulLeftCLM ℂ (ψ : ℝ → ℂ) (φ : 𝓢(ℝ, ℂ)),
       mem_evenRealSchwartzSubmodule_iff.mpr
@@ -1050,8 +1060,7 @@ theorem evenRealToC0_evenRealSchwartzMul {s : ℝ} (hs : 1 / 2 < s) {ψ : 𝓢(�
             SchwartzMap.smulLeftCLM_apply_apply ψ.hasTemperateGrowth, heven y, hφ.2 y]⟩⟩
   have hmul : evenRealSchwartzMul s hre heven (evenRealSchwartzToSpace s φ) =
       evenRealSchwartzToSpace s φψ :=
-    Subtype.ext (BesselPotentialSpace.ext (by
-      simp [φψ, TemperedDistribution.smulLeftCLM_toTemperedDistributionCLM_eq]))
+    Subtype.ext (BesselPotentialSpace.ext (by simp [φψ]))
   change evenRealToC0 hs (evenRealSchwartzMul s hre heven (evenRealSchwartzToSpace s φ)) x =
     (ψ x).re * evenRealToC0 hs (evenRealSchwartzToSpace s φ) x
   rw [hmul, evenRealToC0_schwartz, evenRealToC0_schwartz]

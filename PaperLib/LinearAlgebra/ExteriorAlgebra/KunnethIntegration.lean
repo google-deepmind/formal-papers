@@ -6,7 +6,6 @@ public import Mathlib.LinearAlgebra.ExteriorAlgebra.Basis
 public import Mathlib.LinearAlgebra.ExteriorAlgebra.Product
 public import Mathlib.RingTheory.Trace.Defs
 
-import PaperLib.LinearAlgebra.ExteriorAlgebra.EulerDerivation
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Basis
@@ -153,7 +152,7 @@ theorem IsDegreeTracePair.congr {M' N' : Type*} [AddCommMonoid M'] [AddCommMonoi
     {f : M →ₗ[R] N} {tr : N →ₗ[R] M} {d : ℕ} (h : IsDegreeTracePair f tr d) :
     IsDegreeTracePair (eN.toLinearMap ∘ₗ f ∘ₗ eM.symm.toLinearMap)
       (eM.toLinearMap ∘ₗ tr ∘ₗ eN.symm.toLinearMap) d := fun x ↦ by
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, eN.symm_apply_apply, h (eM.symm x),
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, eN.symm_apply_apply, h (eM.symm x),
     map_nsmul, eM.apply_symm_apply]
 
 end Semiring
@@ -667,8 +666,8 @@ theorem lieBracket_comm_of_mem_lieHomogeneousSubmodule {p q : ℕ}
   refine eq_zero_of_mem_lieHomogeneousSubmodule (B.flip β) (fun ω hω x ↦ ?_) hα
   refine eq_zero_of_mem_lieHomogeneousSubmodule (B (ω ⊗ₜ[R] x)) (fun η hη y ↦ ?_) hβ
   simp only [B, LinearMap.add_apply, LinearMap.smul_apply, LinearMap.flip_apply, lieBracket_tmul]
-  rw [mul_comm_of_mem_exteriorPower hω hη, ← TensorProduct.smul_tmul', ← lie_skew x y,
-    TensorProduct.tmul_neg, smul_neg, neg_add_cancel]
+  rw [TauCeti.ExteriorAlgebra.mul_eq_neg_one_pow_smul_mul_of_mem hω hη, mul_comm q p,
+    ← TensorProduct.smul_tmul', ← lie_skew x y, TensorProduct.tmul_neg, smul_neg, neg_add_cancel]
 
 /-- **Characteristic-free `2`-torsion of even self-brackets**: if `p` is even and `α` is
 homogeneous of degree `p`, then `2 • lieBracket α α = 0`. -/
@@ -719,20 +718,21 @@ theorem lieBracket_super_jacobi {p q r : ℕ}
     LinearMap.flip_apply, lieBracket_tmul]
   have h₂ : (-1 : R) ^ (p * q) • (((η * ζ) * ω) ⊗ₜ[R] ⁅⁅y, z⁆, x⁆) =
       ((-1 : R) ^ (p * r) • (ω * η * ζ)) ⊗ₜ[R] ⁅⁅y, z⁆, x⁆ := by
-    rw [mul_comm_of_mem_exteriorPower (SetLike.mul_mem_graded hη hζ) hω, ← mul_assoc ω η ζ,
-      ← TensorProduct.smul_tmul', smul_smul]
-    have hsign : (-1 : R) ^ (p * q) * (-1 : R) ^ ((q + r) * p) = (-1 : R) ^ (p * r) := by
+    rw [TauCeti.ExteriorAlgebra.mul_eq_neg_one_pow_smul_mul_of_mem (SetLike.mul_mem_graded hη hζ)
+        hω, ← mul_assoc ω η ζ, ← TensorProduct.smul_tmul', smul_smul]
+    have hsign : (-1 : R) ^ (p * q) * (-1 : R) ^ (p * (q + r)) = (-1 : R) ^ (p * r) := by
       rw [← pow_add]
-      have hexp : p * q + (q + r) * p = p * r + 2 * (p * q) := by ring
+      have hexp : p * q + p * (q + r) = p * r + 2 * (p * q) := by ring
       rw [hexp, pow_add, Even.neg_one_pow (even_two_mul _), mul_one]
     rw [hsign, TensorProduct.smul_tmul']
   have h₃ : (-1 : R) ^ (q * r) • (((ζ * ω) * η) ⊗ₜ[R] ⁅⁅z, x⁆, y⁆) =
       ((-1 : R) ^ (p * r) • (ω * η * ζ)) ⊗ₜ[R] ⁅⁅z, x⁆, y⁆ := by
-    rw [mul_assoc ζ ω η, mul_comm_of_mem_exteriorPower hζ (SetLike.mul_mem_graded hω hη),
+    rw [mul_assoc ζ ω η,
+      TauCeti.ExteriorAlgebra.mul_eq_neg_one_pow_smul_mul_of_mem hζ (SetLike.mul_mem_graded hω hη),
       ← TensorProduct.smul_tmul', smul_smul]
-    have hsign : (-1 : R) ^ (q * r) * (-1 : R) ^ (r * (p + q)) = (-1 : R) ^ (p * r) := by
+    have hsign : (-1 : R) ^ (q * r) * (-1 : R) ^ ((p + q) * r) = (-1 : R) ^ (p * r) := by
       rw [← pow_add]
-      have hexp : q * r + r * (p + q) = p * r + 2 * (q * r) := by ring
+      have hexp : q * r + (p + q) * r = p * r + 2 * (q * r) := by ring
       rw [hexp, pow_add, Even.neg_one_pow (even_two_mul _), mul_one]
     rw [hsign, TensorProduct.smul_tmul']
   rw [TensorProduct.smul_tmul' ((-1 : R) ^ (p * r)), h₂, h₃, ← TensorProduct.tmul_add,

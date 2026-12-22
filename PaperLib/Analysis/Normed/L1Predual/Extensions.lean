@@ -26,10 +26,10 @@ intersection property:
 
 ## Source correspondence
 
-* `\label{sec:l1predual_extensions}` — `PaperLib.Analysis.Normed.L1Predual`.
-* `\label{thm:bidual_ext_compact}` —
+* — `PaperLib.Analysis.Normed.L1Predual`.
+* —
   `PaperLib.Analysis.Normed.L1Predual.hasDoubleDualOperatorExtension_hasCompactOperatorExtension`.
-* `\label{thm:bidual_ext_four_ball}` —
+* —
   `hasDoubleDualOperatorExtension_hasFourBallIntersectionProperty`,
   `hasFiniteDimExtensionProperty_hasAlmostFourBallIntersectionProperty`.
 
@@ -39,6 +39,8 @@ intersection property:
   Theorem 6.1, DOI: `10.1090/memo/0048`.
 * H. E. Lacey, *The Isometric Theory of Classical Banach Spaces*, Grundlehren **208**,
   Springer (1974), Chapter 7, DOI: `10.1007/978-3-642-65762-7`.
+* Abraham Rueda Zoca, *A characterisation of $L_1$-preduals in terms of extending Lipschitz
+  maps*, arXiv:2104.06738 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -265,9 +267,9 @@ private lemma exists_finiteRank_proj_of_hasDoubleDualOperatorExtension
     (fun f _ ↦ ball_mem_nhds f hδpos)
   let N := s.card
   let eFin : Fin N ≃ s := (Fintype.equivFinOfCardEq (Fintype.card_coe s)).symm
-  let fcoord (k : Fin N) : StrongDual ℝ F := (eFin k).1
+  let fcoord (k : Fin N) : StrongDual ℝ F := (eFin k).val
   have hf_norm : ∀ k : Fin N, ‖fcoord k‖ ≤ 1 := fun k ↦
-    mem_closedBall_zero_iff.mp (hs_sub (eFin k).1 (eFin k).2)
+    mem_closedBall_zero_iff.mp (hs_sub (eFin k).val (eFin k).property)
   have hΦ_lower : ∀ x : F, (1 - δ) * ‖x‖ ≤
       ‖WithLp.toLp ∞ (fun k : Fin N ↦ fcoord k x)‖ := by
     intro x
@@ -351,7 +353,7 @@ private lemma exists_finiteRank_proj_of_hasDoubleDualOperatorExtension
   have hSbound : ∀ w : W₀, ‖Slin w‖ ≤ (1 - δ)⁻¹ * ‖w‖ := by
     intro w
     set x : F := eΦ.symm w
-    have hΦx : Φ x = w.1 := congrArg Subtype.val (eΦ.apply_symm_apply w)
+    have hΦx : Φ x = w.val := congrArg Subtype.val (eΦ.apply_symm_apply w)
     have hlow : (1 - δ) * ‖x‖ ≤ ‖w‖ := by
       have := hΦ_lower x
       rw [← hΦ_eq x] at this
@@ -443,9 +445,9 @@ private lemma exists_finiteRank_extension_of_hasDoubleDualOperatorExtension
     (fun f ↦ ball f δ) (fun f _ ↦ ball_mem_nhds f hδpos)
   let N := s.card
   let eFin : Fin N ≃ s := (Fintype.equivFinOfCardEq (Fintype.card_coe s)).symm
-  let fcoord (k : Fin N) : StrongDual ℝ F := (eFin k).1
+  let fcoord (k : Fin N) : StrongDual ℝ F := (eFin k).val
   have hf_norm : ∀ k : Fin N, ‖fcoord k‖ ≤ 1 := fun k ↦
-    mem_closedBall_zero_iff.mp (hs_sub (eFin k).1 (eFin k).2)
+    mem_closedBall_zero_iff.mp (hs_sub (eFin k).val (eFin k).property)
   have hΦ_lower : ∀ x : F, (1 - δ) * ‖x‖ ≤
       ‖WithLp.toLp ∞ (fun k : Fin N ↦ fcoord k x)‖ := by
     intro x
@@ -546,7 +548,7 @@ private lemma exists_finiteRank_extension_of_hasDoubleDualOperatorExtension
   have hS₀bound : ∀ w : W₀, ‖S₀lin w‖ ≤ (1 - δ)⁻¹ * ‖w‖ := by
     intro w
     set x : F := eΦ.symm w
-    have hΦx : Φ x = w.1 := congrArg Subtype.val (eΦ.apply_symm_apply w)
+    have hΦx : Φ x = w.val := congrArg Subtype.val (eΦ.apply_symm_apply w)
     have hlow : (1 - δ) * ‖x‖ ≤ ‖w‖ := by
       have := hΦ_lower x
       change (1 - δ) * ‖x‖ ≤ ‖(Φ x).down‖ at this
@@ -783,7 +785,7 @@ theorem hasDoubleDualOperatorExtension_hasCompactOperatorExtension
       FiniteDimensional.proper ℝ (LinearMap.range SN.toLinearMap)
     have hcompK : IsCompact ((Subtype.val : LinearMap.range SN.toLinearMap → X) ''
         closedBall (0 : LinearMap.range SN.toLinearMap) ‖SN‖) :=
-      (isCompact_closedBall (0 : LinearMap.range SN.toLinearMap) ‖SN‖).image continuous_subtype_val
+      (isCompact_closedBall (0 : LinearMap.range SN.toLinearMap) ‖SN‖).image continuous_subtypeVal
     refine hcompK.totallyBounded.subset ?_
     rintro _ ⟨z, hz, rfl⟩
     refine ⟨⟨SN z, ⟨z, rfl⟩⟩, ?_, rfl⟩
@@ -909,11 +911,11 @@ private lemma almost_n_ball_of_hasDoubleDualOperatorExtension
     Submodule.span_le.mpr (by rintro _ ⟨i, rfl⟩; exact ⟨x' i, rfl⟩)
   let T : W →L[ℝ] X :=
     (emb.equivRange.symm.toLinearIsometry.toContinuousLinearMap).comp
-      (W.subtypeL.codRestrict (LinearMap.range emb.toLinearMap) fun w ↦ hWsub w.2)
+      (W.subtypeL.codRestrict (LinearMap.range emb.toLinearMap) fun w ↦ hWsub w.property)
   have hTnorm : ‖T‖ ≤ 1 := by
     refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun w ↦ ?_
     rw [one_mul]
-    change ‖emb.equivRange.symm ⟨w.1, hWsub w.2⟩‖ ≤ ‖w‖
+    change ‖emb.equivRange.symm ⟨w.val, hWsub w.property⟩‖ ≤ ‖w‖
     rw [emb.equivRange.symm.norm_map]
     rfl
   let rmax : ℝ := Finset.univ.sup' Finset.univ_nonempty r
@@ -1020,32 +1022,32 @@ theorem hasDoubleDualOperatorExtension_hasFourBallIntersectionProperty
         mem_iInter.mp hz' (Fin.last 4)
   let build : ∀ k : ℕ, { z : X // ∀ i : Fin 4, dist z (x i) ≤ r i + (2 : ℝ)⁻¹ ^ (k + 1) } :=
     Nat.rec ⟨Classical.choose hstep0, Classical.choose_spec hstep0⟩ fun k prev ↦
-      ⟨Classical.choose (hstep k prev.1 prev.2),
-        (Classical.choose_spec (hstep k prev.1 prev.2)).1⟩
-  have hbuild_dist : ∀ k : ℕ, dist (build (k + 1)).1 (build k).1 ≤
+      ⟨Classical.choose (hstep k prev.val prev.property),
+        (Classical.choose_spec (hstep k prev.val prev.property)).1⟩
+  have hbuild_dist : ∀ k : ℕ, dist (build (k + 1)).val (build k).val ≤
       3 * ((2 : ℝ)⁻¹) ^ (k + 2) := by
     intro k
-    have h := (Classical.choose_spec (hstep k (build k).1 (build k).2)).2
-    calc dist (build (k + 1)).1 (build k).1
+    have h := (Classical.choose_spec (hstep k (build k).val (build k).property)).2
+    calc dist (build (k + 1)).val (build k).val
       _ ≤ (2 : ℝ)⁻¹ ^ (k + 1) + (2 : ℝ)⁻¹ ^ (k + 2) := h
       _ = 3 * ((2 : ℝ)⁻¹) ^ (k + 2) := by rw [pow_succ]; ring
-  have hcauchy : CauchySeq (fun k ↦ (build k).1) := by
+  have hcauchy : CauchySeq (fun k ↦ (build k).val) := by
     refine cauchySeq_of_le_geometric (2 : ℝ)⁻¹ (3 * (2 : ℝ)⁻¹ ^ 2) (by norm_num) fun k ↦ ?_
     rw [dist_comm]
-    calc dist (build (k + 1)).1 (build k).1
+    calc dist (build (k + 1)).val (build k).val
       _ ≤ 3 * ((2 : ℝ)⁻¹) ^ (k + 2) := hbuild_dist k
       _ = (3 * (2 : ℝ)⁻¹ ^ 2) * ((2 : ℝ)⁻¹) ^ k := by rw [pow_add]; ring
   obtain ⟨z, hz_lim⟩ := cauchySeq_tendsto_of_complete hcauchy
   refine ⟨z, mem_iInter.mpr fun i ↦ ?_⟩
   rw [mem_closedBall]
-  have h1 : Tendsto (fun k ↦ dist (build k).1 (x i)) atTop (𝓝 (dist z (x i))) :=
+  have h1 : Tendsto (fun k ↦ dist (build k).val (x i)) atTop (𝓝 (dist z (x i))) :=
     hz_lim.dist tendsto_const_nhds
   have h2 : Tendsto (fun k : ℕ ↦ r i + (2 : ℝ)⁻¹ ^ (k + 1)) atTop (𝓝 (r i + 0)) := by
     have h0 : Tendsto (fun k : ℕ ↦ ((2 : ℝ)⁻¹) ^ k) atTop (𝓝 0) :=
       tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)
     exact tendsto_const_nhds.add (h0.comp (tendsto_add_atTop_nat 1))
   rw [add_zero] at h2
-  exact le_of_tendsto_of_tendsto h1 h2 (Eventually.of_forall fun k ↦ (build k).2 i)
+  exact le_of_tendsto_of_tendsto h1 h2 (Eventually.of_forall fun k ↦ (build k).property i)
 
 /-- Lindenstrauss's low-dimensional finite extension property implies the almost 4-ball
 intersection property. -/
@@ -1127,12 +1129,12 @@ theorem hasFiniteDimExtensionProperty_hasAlmostFourBallIntersectionProperty
       rw [← eV.toLinearEquiv.finrank_eq, ← eW.toLinearEquiv.finrank_eq]; exact hV_rank
     let T : W' →L[ℝ] X :=
       (emb.equivRange.symm.toLinearIsometry.toContinuousLinearMap).comp
-        ((W.subtypeL.codRestrict (LinearMap.range emb.toLinearMap) fun w ↦ hWsub w.2).comp
+        ((W.subtypeL.codRestrict (LinearMap.range emb.toLinearMap) fun w ↦ hWsub w.property).comp
           eW.symm.toLinearIsometry.toContinuousLinearMap)
     have hTnorm : ‖T‖ ≤ 1 := by
       refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun w' ↦ ?_
       rw [one_mul]
-      change ‖emb.equivRange.symm ⟨(eW.symm w').1, hWsub (eW.symm w').2⟩‖ ≤ ‖w'‖
+      change ‖emb.equivRange.symm ⟨(eW.symm w').val, hWsub (eW.symm w').property⟩‖ ≤ ‖w'‖
       rw [emb.equivRange.symm.norm_map]
       exact (eW.symm.norm_map w').le
     let rmax : ℝ := Finset.univ.sup' Finset.univ_nonempty r

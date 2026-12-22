@@ -7,6 +7,7 @@ public import Mathlib.NumberTheory.NumberField.House
 public import TauCeti.NumberTheory.Transcendental.Baker.MDeriv
 
 import PaperLib.NumberTheory.Transcendental.ElementaryValues
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.Complex.Norm
 import Mathlib.RingTheory.Polynomial.Basic
@@ -85,6 +86,18 @@ def bakerTerm {R : Type*} [CommRing R] {m : ℕ}
   (∏ j : Fin m, ((v j.succ : R) + (v 0 : R) * β j) ^ σ j.succ) *
   (∏ i : Fin (m + 1), α i ^ (v i * l))
 
+/-- Explicit expansion of `Complex.bakerTerm`. -/
+theorem bakerTerm_eq {R : Type*} [CommRing R] {m : ℕ}
+    (α : Fin (m + 1) → R) (β₀ : R) (β : Fin m → R)
+    (σ : Fin (m + 1) → ℕ) (l a : ℕ) (v : Fin (m + 1) → ℕ) :
+    bakerTerm α β₀ β σ l a v =
+      (∑ k ∈ Finset.range (σ 0 + 1),
+        ((σ 0).choose k * a.descFactorial k : R) * (l : R) ^ (a - k) *
+          ((v 0 : R) * β₀) ^ (σ 0 - k)) *
+      (∏ j : Fin m, ((v j.succ : R) + (v 0 : R) * β j) ^ σ j.succ) *
+      (∏ i : Fin (m + 1), α i ^ (v i * l)) := by
+  simp only [bakerTerm]
+
 /-- Ring homomorphisms commute with `Complex.bakerTerm`. -/
 @[simp]
 theorem map_bakerTerm {R S : Type*} [CommRing R] [CommRing S] (φ : R →+* S) {m : ℕ}
@@ -112,6 +125,16 @@ def bakerVal {R : Type*} [CommRing R] {m L : ℕ}
     (σ : Fin (m + 1) → ℕ) (l : ℕ) : R :=
   ∑ u : Fin (L + 1) × (Fin (m + 1) → Fin (L + 1)),
     (p u : R) * bakerTerm α β₀ β σ l u.1 (fun i ↦ (u.2 i : ℕ))
+
+/-- Explicit finite-sum expansion of `Complex.bakerVal`. -/
+theorem bakerVal_eq {R : Type*} [CommRing R] {m L : ℕ}
+    (α : Fin (m + 1) → R) (β₀ : R) (β : Fin m → R)
+    (p : Fin (L + 1) × (Fin (m + 1) → Fin (L + 1)) → ℤ)
+    (σ : Fin (m + 1) → ℕ) (l : ℕ) :
+    bakerVal α β₀ β p σ l =
+      ∑ u : Fin (L + 1) × (Fin (m + 1) → Fin (L + 1)),
+        (p u : R) * bakerTerm α β₀ β σ l u.1 (fun i ↦ (u.2 i : ℕ)) := by
+  simp only [bakerVal]
 
 /-- Ring homomorphisms commute with `Complex.bakerVal`. -/
 @[simp]
@@ -262,7 +285,7 @@ theorem mDeriv_bakerAuxFun_diag_nat {m L : ℕ} {ℓ : Fin (m + 1) → ℂ} {β�
       ∏ i : Fin (m + 1), Complex.exp (ℓ i) ^ ((u.2 i : ℕ) * l) := by
     rw [Finset.sum_mul, Complex.exp_sum]
     refine Finset.prod_congr rfl fun i _ ↦ ?_
-    rw [← Complex.exp_nat_mul]
+    rw [← exp_natCast_mul]
     congr 1
     push_cast
     ring
@@ -849,24 +872,24 @@ theorem exists_baker_aux_coeffs {K : Type*} [Field K] [NumberField K] {m L k₀ 
     nlinarith [mul_nonneg (zero_le_one.trans h1) (zero_le_one.trans h2)]
   have hentry (row : αIdx) (col : βIdx) :
       IsIntegral ℤ ((c₀ : K) ^ Ns *
-        bakerTerm α β₀ β (fun i ↦ (row.1 i : ℕ)) (row.2.1 + 1) col.1 (fun i ↦ (col.2 i : ℕ))) ∧
+        bakerTerm α β₀ β (fun i ↦ (row.1 i : ℕ)) (row.2.val + 1) col.1 (fun i ↦ (col.2 i : ℕ))) ∧
       NumberField.house ((c₀ : K) ^ Ns *
-        bakerTerm α β₀ β (fun i ↦ (row.1 i : ℕ)) (row.2.1 + 1) col.1 (fun i ↦ (col.2 i : ℕ))) ≤
+        bakerTerm α β₀ β (fun i ↦ (row.1 i : ℕ)) (row.2.val + 1) col.1 (fun i ↦ (col.2 i : ℕ))) ≤
         A := by
     have hσsum : ∑ i : Fin (m + 1), (row.1 i : ℕ) ≤ (m + 1) * k₀ := by
       calc ∑ i : Fin (m + 1), (row.1 i : ℕ)
           ≤ ∑ _i : Fin (m + 1), k₀ := Finset.sum_le_sum fun i _ ↦ Nat.le_of_lt_succ (row.1 i).isLt
         _ = (m + 1) * k₀ := by simp
-    have hl_le : row.2.1 + 1 ≤ h := row.2.isLt
-    have hNle : ∑ i : Fin (m + 1), (row.1 i : ℕ) + (m + 1) * L * (row.2.1 + 1) ≤ Ns :=
+    have hl_le : row.2.val + 1 ≤ h := row.2.isLt
+    have hNle : ∑ i : Fin (m + 1), (row.1 i : ℕ) + (m + 1) * L * (row.2.val + 1) ≤ Ns :=
       Nat.add_le_add hσsum (Nat.mul_le_mul_left _ hl_le)
-    have hsub := hterm (fun i ↦ (row.1 i : ℕ)) (row.2.1 + 1) col.1 L Ns
+    have hsub := hterm (fun i ↦ (row.1 i : ℕ)) (row.2.val + 1) col.1 L Ns
       (fun i ↦ (col.2 i : ℕ)) hL (Nat.succ_pos _) (Nat.le_of_lt_succ col.1.isLt)
       (fun i ↦ Nat.le_of_lt_succ (col.2 i).isLt) hNle
     refine ⟨hsub.1, hsub.2.trans ?_⟩
     have h1 : (2 * L : ℝ) ^ (∑ i : Fin (m + 1), (row.1 i : ℕ)) ≤ (2 * L : ℝ) ^ ((m + 1) * k₀) :=
       pow_le_pow_right₀ (by linarith) hσsum
-    have h2 : ((row.2.1 + 1 : ℕ) : ℝ) ^ L ≤ (h : ℝ) ^ L :=
+    have h2 : ((row.2.val + 1 : ℕ) : ℝ) ^ L ≤ (h : ℝ) ^ L :=
       pow_le_pow_left₀ (by positivity) (by exact_mod_cast hl_le) L
     dsimp only [A]
     gcongr
@@ -894,8 +917,8 @@ theorem exists_baker_aux_coeffs {K : Type*} [Field K] [NumberField K] {m L k₀ 
         (c₀ : K) ^ Ns * bakerVal α β₀ β p σ l := by
       rw [bakerVal, Finset.mul_sum]
       refine Finset.sum_congr rfl fun u _ ↦ ?_
-      have hsub1 : row.2.1 + 1 = l := Nat.sub_add_cancel hl1
-      change (c₀ : K) ^ Ns * bakerTerm α β₀ β σ (row.2.1 + 1) u.1 (fun i ↦ (u.2 i : ℕ)) *
+      have hsub1 : row.2.val + 1 = l := Nat.sub_add_cancel hl1
+      change (c₀ : K) ^ Ns * bakerTerm α β₀ β σ (row.2.val + 1) u.1 (fun i ↦ (u.2 i : ℕ)) *
         (p u : K) = (c₀ : K) ^ Ns * ((p u : K) * bakerTerm α β₀ β σ l u.1 (fun i ↦ (u.2 i : ℕ)))
       rw [hsub1]
       ring
@@ -1269,7 +1292,7 @@ theorem bakerVal_eq_zero_contradiction {m L : ℕ} {ℓ : Fin (m + 1) → ℂ}
     intro v₁ v₂ heq
     have h1 : Complex.exp (∑ i : Fin (m + 1), ((v₁ i : ℕ) : ℂ) * ℓ i) =
         Complex.exp (∑ i : Fin (m + 1), ((v₂ i : ℕ) : ℂ) * ℓ i) := by
-      simpa only [Complex.exp_sum, Complex.exp_nat_mul] using heq
+      simpa only [Complex.exp_sum, exp_natCast_mul] using heq
     obtain ⟨k, hk⟩ := Complex.exp_eq_exp_iff_exists_int.mp h1
     exact ⟨k, sub_eq_iff_eq_add'.mpr hk⟩
   by_cases h2pi : (2 * (Real.pi : ℂ) * Complex.I) ∈ Submodule.span ℚ (Set.range ℓ)

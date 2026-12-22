@@ -37,6 +37,11 @@ that an aggregated Markov chain is generally not Markov (even time-inhomogeneous
   `aggregatedChainLaw_nonMarkovAmp_ne_inhomogMarkovLaw`,
   `aggregatedChainLaw_nonMarkovAmp_ne_markovChainLaw`, `not_isMarkovChain_nonMarkovAmp`:
   3-state counterexample proving that surjective many-to-one aggregations need not remain Markov.
+
+## References
+
+* Fangyuan Lin, *Applications of the Theory of Aggregated Markov Processes in Stochastic
+  Learning Theory*, arXiv:2311.01476 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -128,26 +133,27 @@ theorem aggregatedChainLaw_map_eval_zero (ν : Measure S_Z) (P : Kernel S_Z S_Z)
 $Y_k(\omega) = f(\omega(k))$ up to time $n$. -/
 def aggregatedFiltration (f : S_Z → S_Y) (hf : Measurable f) :
     Filtration ℕ (inferInstance : MeasurableSpace (ℕ → S_Z)) where
-  seq n := MeasurableSpace.comap (fun (ω : ℕ → S_Z) (i : Fin (n + 1)) ↦ f (ω i.1)) inferInstance
+  seq n := MeasurableSpace.comap (fun (ω : ℕ → S_Z) (i : Fin (n + 1)) ↦ f (ω i.val)) inferInstance
   mono' m n hmn := by
     dsimp only
-    have hcomp : (fun (ω : ℕ → S_Z) (i : Fin (m + 1)) ↦ f (ω i.1)) =
+    have hcomp : (fun (ω : ℕ → S_Z) (i : Fin (m + 1)) ↦ f (ω i.val)) =
         (fun (w : Fin (n + 1) → S_Y) (i : Fin (m + 1)) ↦
           w (Fin.castLE (Nat.add_le_add_right hmn 1) i)) ∘
-        fun (ω : ℕ → S_Z) (i : Fin (n + 1)) ↦ f (ω i.1) := rfl
+        fun (ω : ℕ → S_Z) (i : Fin (n + 1)) ↦ f (ω i.val) := rfl
     rw [hcomp]
     exact Measurable.comap_le
       ((by fun_prop : Measurable fun (w : Fin (n + 1) → S_Y) (i : Fin (m + 1)) ↦
         w (Fin.castLE (Nat.add_le_add_right hmn 1) i)).comp (comap_measurable _))
   le' n :=
-    Measurable.comap_le (Measurable.of_eval fun i : Fin (n + 1) ↦ hf.comp (measurable_pi_apply i.1))
+    Measurable.comap_le (Measurable.of_eval fun i : Fin (n +
+        1) ↦ hf.comp (measurable_pi_apply i.val))
 
 /-- At time $n$, `aggregatedFiltration f hf n` is the $\sigma$-algebra pulled back along the
 aggregated prefix map $\omega \mapsto (f(\omega(0)), \dots, f(\omega(n)))$. -/
 @[simp]
 theorem aggregatedFiltration_apply (f : S_Z → S_Y) (hf : Measurable f) (n : ℕ) :
     aggregatedFiltration f hf n =
-      MeasurableSpace.comap (fun (ω : ℕ → S_Z) (i : Fin (n + 1)) ↦ f (ω i.1)) inferInstance := by
+      MeasurableSpace.comap (fun (ω : ℕ → S_Z) (i : Fin (n + 1)) ↦ f (ω i.val)) inferInstance := by
   rfl
 
 /-- The aggregated history filtration `aggregatedFiltration f hf` is coarser than
@@ -156,9 +162,9 @@ theorem aggregatedFiltration_le_piLE (f : S_Z → S_Y) (hf : Measurable f) :
     aggregatedFiltration f hf ≤ Filtration.piLE := by
   intro n
   rw [aggregatedFiltration_apply, Filtration.piLE_eq_comap_prefix]
-  have hcomp : (fun (ω : ℕ → S_Z) (i : Fin (n + 1)) ↦ f (ω i.1)) =
+  have hcomp : (fun (ω : ℕ → S_Z) (i : Fin (n + 1)) ↦ f (ω i.val)) =
       (fun (w : Fin (n + 1) → S_Z) (i : Fin (n + 1)) ↦ f (w i)) ∘
-      fun (ω : ℕ → S_Z) (i : Fin (n + 1)) ↦ ω i.1 := rfl
+      fun (ω : ℕ → S_Z) (i : Fin (n + 1)) ↦ ω i.val := rfl
   rw [hcomp]
   exact Measurable.comap_le
     ((Measurable.of_eval fun i : Fin (n + 1) ↦ hf.comp (measurable_pi_apply i)).comp
@@ -278,9 +284,9 @@ theorem aggregatedFiltration_measurableEquiv_eq_piLE (e : S_Z ≃ᵐ S_Y) :
   refine Filtration.ext (funext fun n ↦ ?_)
   refine le_antisymm (aggregatedFiltration_le_piLE e e.measurable n) ?_
   rw [Filtration.piLE_eq_comap_prefix, aggregatedFiltration_apply]
-  have hcomp : (fun (ω : ℕ → S_Z) (i : Fin (n + 1)) ↦ ω i.1) =
+  have hcomp : (fun (ω : ℕ → S_Z) (i : Fin (n + 1)) ↦ ω i.val) =
       (fun (w : Fin (n + 1) → S_Y) (i : Fin (n + 1)) ↦ e.symm (w i)) ∘
-        fun (ω : ℕ → S_Z) (i : Fin (n + 1)) ↦ e (ω i.1) := by
+        fun (ω : ℕ → S_Z) (i : Fin (n + 1)) ↦ e (ω i.val) := by
     funext ω i; simp
   rw [hcomp]
   exact Measurable.comap_le
@@ -342,10 +348,10 @@ theorem aggregatedFiltration_measurableEmbedding_eq_piLE [Nonempty S_Z] {f : S_Z
   refine Filtration.ext (funext fun n ↦ ?_)
   refine le_antisymm (aggregatedFiltration_le_piLE f hf.measurable n) ?_
   rw [Filtration.piLE_eq_comap_prefix, aggregatedFiltration_apply]
-  have hcomp : (fun (ω : ℕ → S_Z) (i : Fin (n + 1)) ↦ ω i.1) =
+  have hcomp : (fun (ω : ℕ → S_Z) (i : Fin (n + 1)) ↦ ω i.val) =
       (fun (w : Fin (n + 1) → S_Y) (i : Fin (n + 1)) ↦ hf.invFun (w i)) ∘
-        fun (ω : ℕ → S_Z) (i : Fin (n + 1)) ↦ f (ω i.1) := by
-    funext ω i; exact (hf.leftInverse_invFun (ω i.1)).symm
+        fun (ω : ℕ → S_Z) (i : Fin (n + 1)) ↦ f (ω i.val) := by
+    funext ω i; exact (hf.leftInverse_invFun (ω i.val)).symm
   rw [hcomp]
   exact Measurable.comap_le
     ((measurable_pi_iff.2 fun i ↦ hf.measurable_invFun.comp (measurable_pi_apply i)).comp
@@ -429,13 +435,13 @@ theorem aggregatedChainLaw_nonMarkovAmp_ne_inhomogMarkovLaw :
       Set.indicator_of_notMem (mt Set.mem_singleton_iff.1 h)]
   have hpre_eq : ∀ w : Fin 3 → Bool,
       ((aggregatedChainLaw nonMarkovAmpInit nonMarkovAmpKernel nonMarkovAmpProj).map
-          fun y (i : Fin 3) ↦ y i.1) {w} =
-        (μ.map fun z (i : Fin 3) ↦ z i.1)
+          fun y (i : Fin 3) ↦ y i.val) {w} =
+        (μ.map fun z (i : Fin 3) ↦ z i.val)
           ((fun (u : Fin 3 → Fin 3) (i : Fin 3) ↦ nonMarkovAmpProj (u i)) ⁻¹' {w}) := by
     intro w
-    have hc : (fun (y : ℕ → Bool) (i : Fin 3) ↦ y i.1) ∘ aggregatedPath nonMarkovAmpProj =
+    have hc : (fun (y : ℕ → Bool) (i : Fin 3) ↦ y i.val) ∘ aggregatedPath nonMarkovAmpProj =
         (fun (u : Fin 3 → Fin 3) (i : Fin 3) ↦ nonMarkovAmpProj (u i)) ∘
-          fun (z : ℕ → Fin 3) (i : Fin 3) ↦ z i.1 := rfl
+          fun (z : ℕ → Fin 3) (i : Fin 3) ↦ z i.val := rfl
     rw [aggregatedChainLaw, Measure.map_map (by fun_prop)
       (measurable_aggregatedPath Measurable.of_discrete), hc,
       ← Measure.map_map (by fun_prop) (by fun_prop),
@@ -456,21 +462,21 @@ theorem aggregatedChainLaw_nonMarkovAmp_ne_inhomogMarkovLaw :
     rw [Set.mem_singleton_iff] at hu; subst hu
     ext i; fin_cases i <;> rfl
   have hmF : 1 / 2 ≤ ((inhomogMarkovLaw (nonMarkovAmpInit.map nonMarkovAmpProj) κ).map
-      fun y (i : Fin 3) ↦ y i.1) {wF} := by
+      fun y (i : Fin 3) ↦ y i.val) {wF} := by
     rw [← heq, hpre_eq wF]
     refine le_trans (le_of_eq ?_) (measure_mono hu₀)
     dsimp only [μ]
     rw [markovChainLaw_map_prefix_apply_singleton, Fin.prod_univ_two]
     simp [nonMarkovAmpInit, nonMarkovAmpKernel, Kernel.deterministic_apply, u₀]
   have hmTF : 1 / 2 ≤ ((inhomogMarkovLaw (nonMarkovAmpInit.map nonMarkovAmpProj) κ).map
-      fun y (i : Fin 3) ↦ y i.1) {wTF} := by
+      fun y (i : Fin 3) ↦ y i.val) {wTF} := by
     rw [← heq, hpre_eq wTF]
     refine le_trans (le_of_eq ?_) (measure_mono hu₂)
     dsimp only [μ]
     rw [markovChainLaw_map_prefix_apply_singleton, Fin.prod_univ_two]
     simp [nonMarkovAmpInit, nonMarkovAmpKernel, Kernel.deterministic_apply, u₂]
   have hmFT : ((aggregatedChainLaw nonMarkovAmpInit nonMarkovAmpKernel nonMarkovAmpProj).map
-      fun y (i : Fin 3) ↦ y i.1) {wFT} = 0 := by
+      fun y (i : Fin 3) ↦ y i.val) {wFT} = 0 := by
     rw [hpre_eq wFT]
     let π : (Fin 3 → Fin 3) → Fin 3 → Bool := fun u i ↦ nonMarkovAmpProj (u i)
     have hset : π ⁻¹' ({wFT} : Set (Fin 3 → Bool)) =
@@ -505,7 +511,7 @@ theorem aggregatedChainLaw_nonMarkovAmp_ne_inhomogMarkovLaw :
     | 2 =>
       rw [h0u] at h0; simp [nonMarkovAmpProj] at h0
   have hmFT' : ((inhomogMarkovLaw (nonMarkovAmpInit.map nonMarkovAmpProj) κ).map
-      fun y (i : Fin 3) ↦ y i.1) {wFT} = 0 := heq ▸ hmFT
+      fun y (i : Fin 3) ↦ y i.val) {wFT} = 0 := heq ▸ hmFT
   rw [inhomogMarkovLaw_map_prefix_apply_singleton, Fin.prod_univ_two] at hmF hmTF hmFT'
   have hνF : (nonMarkovAmpInit.map nonMarkovAmpProj) {false} = 1 / 2 := by
     rw [Measure.map_apply Measurable.of_discrete (measurableSet_singleton false)]

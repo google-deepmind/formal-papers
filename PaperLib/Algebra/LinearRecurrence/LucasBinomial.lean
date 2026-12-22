@@ -38,6 +38,11 @@ We provide:
 * `LinearRecurrence.lucasBinom`, `LinearRecurrence.lucasBinom_eq_lucasBinomRoots`,
   `LinearRecurrence.lucasBinom_succ_succ`, `LinearRecurrence.lucasBinom_succ_succ'`,
   `LinearRecurrence.lucasBinom_succ_mul_lucasU`.
+
+## References
+
+* Ronald Orozco López, *Lucas-Pantograph Type Exponential, Trigonometric, and Hyperbolic
+  Functions*, arXiv:2601.15272 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

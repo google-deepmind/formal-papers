@@ -1,7 +1,8 @@
 module
 
 public import PaperLib.Analysis.FixedPoint.KrasnoselskiiAveraging
-public import Mathlib.Analysis.Convex.Uniform
+public import Mathlib.Analysis.Convex.Uniform.Function
+public import Mathlib.Analysis.Convex.Uniform.Space
 public import Mathlib.Analysis.Normed.Lp.lpSpace
 
 import Mathlib.Analysis.InnerProductSpace.Convex
@@ -46,6 +47,11 @@ spaces:
   `IsStrictlyPseudocontractiveOn.exists_fixedPoint_tendsto_of_isDemicompactOn`,
   `IsStrictlyPseudocontractiveOn.exists_fixedPoint_tendsto_of_satisfiesConditionIOn`,
   `tendsto_krasnoselskiiAvg_neg_Icc`
+
+## References
+
+* Asrifa Sultana, *Weak convergence of the iterations for asymptotically $G$-nonexpansive maps
+  on Banach spaces with a graph*, arXiv:2202.12728 (2022) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

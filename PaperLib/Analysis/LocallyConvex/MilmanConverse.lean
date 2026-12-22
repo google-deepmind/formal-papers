@@ -18,6 +18,11 @@ compact, then every real extreme point of $\overline{\mathrm{conv}}(K)$ belongs 
 ## Main declarations
 
 * `IsCompact.extremePoints_closure_convexHull_subset`
+
+## References
+
+* Arpita Mal, *Min-max relations for tuples of operators in terms of component spaces*,
+  arXiv:2503.10128 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -167,7 +172,7 @@ theorem IsCompact.extremePoints_closure_convexHull_subset {K : Set E} (hK : IsCo
       IsOpen OV.1 ∧ (x : E) ∈ OV.1 ∧ IsClosed OV.2 ∧ Convex ℝ OV.2 ∧ OV.1 ⊆ OV.2 ∧ p ∉ OV.2 := by
     intro x
     obtain ⟨O, V, hO, hxO, hV, hVconv, hOV, hpV⟩ :=
-      exists_open_closed_convex_sep (fun hxp : (x : E) = p ↦ hpK (hxp ▸ x.2))
+      exists_open_closed_convex_sep (fun hxp : (x : E) = p ↦ hpK (hxp ▸ x.property))
     exact ⟨(O, V), hO, hxO, hV, hVconv, hOV, hpV⟩
   choose OV hOV using hsep
   obtain ⟨t, ht⟩ := hK.elim_finite_subcover (fun x : K ↦ (OV x).1) (fun x ↦ (hOV x).1)
@@ -187,8 +192,8 @@ theorem IsCompact.extremePoints_closure_convexHull_subset {K : Set E} (hK : IsCo
     intro x hx
     obtain ⟨y, hy⟩ := (Finset.mem_filter.mp hx).2
     exact ⟨y, subset_closure (subset_convexHull ℝ _ hy)⟩
-  have : ∀ x : s, Nonempty (C x.1) := fun x ↦ (hC_ne x.1 x.2).to_subtype
-  have : ∀ x : s, CompactSpace (C x.1) := fun x ↦ isCompact_iff_compactSpace.mp (hC_compact x.1)
+  have : ∀ x : s, Nonempty (C x.val) := fun x ↦ (hC_ne x.val x.property).to_subtype
+  have : ∀ x : s, CompactSpace (C x.val) := fun x ↦ isCompact_iff_compactSpace.mp (hC_compact x.val)
   let Δ : Set (s → ℝ) := {w | ∀ i, 0 ≤ w i} ∩ {w | ∑ i, w i = 1}
   have hΔ_compact : IsCompact Δ := by
     refine (isCompact_pi_infinite fun _ ↦ isCompact_Icc (a := (0 : ℝ)) (b := 1)).of_isClosed_subset
@@ -208,11 +213,11 @@ theorem IsCompact.extremePoints_closure_convexHull_subset {K : Set E} (hK : IsCo
       calc w i ≤ ∑ j : s, w j :=
             Finset.single_le_sum (fun j _ ↦ hw.1 j) (Finset.mem_univ i)
         _ = 1 := hw.2
-  let Φ : (s → ℝ) × (∀ i : s, C i.1) → E := fun q ↦ ∑ i : s, q.1 i • (q.2 i : E)
+  let Φ : (s → ℝ) × (∀ i : s, C i.val) → E := fun q ↦ ∑ i : s, q.1 i • (q.2 i : E)
   have hΦ_cont : Continuous Φ := continuous_finset_sum_local Finset.univ
-    (fun i (q : (s → ℝ) × (∀ i : s, C i.1)) ↦ q.1 i • (q.2 i : E))
+    (fun i (q : (s → ℝ) × (∀ i : s, C i.val)) ↦ q.1 i • (q.2 i : E))
     fun i _ ↦ (continuous_apply i |>.comp continuous_fst).smul
-      (continuous_subtype_val.comp (continuous_apply i |>.comp continuous_snd))
+      (continuous_subtypeVal.comp (continuous_apply i |>.comp continuous_snd))
   let M : Set E := Φ '' (Δ ×ˢ Set.univ)
   have hM_compact : IsCompact M := (hΔ_compact.prod isCompact_univ).image hΦ_cont
   have hM_conv : Convex ℝ M := by
@@ -226,7 +231,7 @@ theorem IsCompact.extremePoints_closure_convexHull_subset {K : Set E} (hK : IsCo
       linarith
     have hw_mem : w ∈ Δ :=
       ⟨fun i ↦ add_nonneg (mul_nonneg ha (hw₁.1 i)) (mul_nonneg hb (hw₂.1 i)), hw_sum1⟩
-    have hy_exists : ∀ i : s, ∃ z : C i.1, w i • (z : E) =
+    have hy_exists : ∀ i : s, ∃ z : C i.val, w i • (z : E) =
         (a * w₁ i) • (y₁ i : E) + (b * w₂ i) • (y₂ i : E) := by
       intro i
       by_cases hwi : w i = 0
@@ -243,7 +248,8 @@ theorem IsCompact.extremePoints_closure_convexHull_subset {K : Set E} (hK : IsCo
           dsimp [α, β, w]
           rw [← add_div, div_self hwi_pos.ne']
         refine ⟨⟨α • (y₁ i : E) + β • (y₂ i : E),
-          hC_conv i.1 (y₁ i).2 (y₂ i).2 (div_nonneg (mul_nonneg ha (hw₁.1 i)) hwi_pos.le)
+          hC_conv i.val (y₁ i).property (y₂ i).property (div_nonneg (mul_nonneg ha
+            (hw₁.1 i)) hwi_pos.le)
             (div_nonneg (mul_nonneg hb (hw₂.1 i)) hwi_pos.le) hαβ⟩, ?_⟩
         dsimp [α, β]
         rw [smul_add, smul_smul, smul_smul, mul_div_cancel₀ _ hwi_pos.ne',
@@ -262,9 +268,9 @@ theorem IsCompact.extremePoints_closure_convexHull_subset {K : Set E} (hK : IsCo
     have hw_mem : w ∈ Δ := by
       refine ⟨fun i ↦ ?_, by simp [w]⟩
       by_cases hi : i = i₀ <;> simp [w, hi]
-    let y : ∀ i : s, C i.1 := fun i ↦
+    let y : ∀ i : s, C i.val := fun i ↦
       if hi : i = i₀ then ⟨k, hi ▸ subset_closure (subset_convexHull ℝ _ hkV)⟩
-      else Classical.arbitrary (C i.1)
+      else Classical.arbitrary (C i.val)
     refine ⟨⟨w, y⟩, ⟨hw_mem, mem_univ y⟩, ?_⟩
     dsimp [Φ]
     rw [Finset.sum_eq_single i₀]
@@ -287,7 +293,7 @@ theorem IsCompact.extremePoints_closure_convexHull_subset {K : Set E} (hK : IsCo
   obtain ⟨i₀, hi₀, hwi₀_pos⟩ := hex_pos
   have hyi₀_eq : (y i₀ : E) = p :=
     eq_of_mem_extremePoints_of_sum_smul hBconv hp Finset.univ w (fun i ↦ (y i : E))
-      (fun i _ ↦ hw_mem.1 i) hw_mem.2 (fun i _ ↦ hC_sub_B i.1 (y i).2) hsum i₀ hi₀ hwi₀_pos
-  exact hp_not_C i₀.1 (hyi₀_eq ▸ (y i₀).2)
+      (fun i _ ↦ hw_mem.1 i) hw_mem.2 (fun i _ ↦ hC_sub_B i.val (y i).property) hsum i₀ hi₀ hwi₀_pos
+  exact hp_not_C i₀.val (hyi₀_eq ▸ (y i₀).property)
 
 end MilmanConverse

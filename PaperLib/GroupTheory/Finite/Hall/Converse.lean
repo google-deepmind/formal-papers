@@ -9,7 +9,7 @@ public import PaperLib.GroupTheory.Factorization.Basic
 public import PaperLib.GroupTheory.Finite.Hall.Solvable
 
 import Mathlib.GroupTheory.Sylow
-import PaperLib.GroupTheory.Solvable.DerivedLength
+import TauCeti.GroupTheory.Solvable.DerivedLength
 import TauCeti.RepresentationTheory.CharacterTable.Solvable
 
 /-!
@@ -54,6 +54,8 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   **80**, Springer, 1996, `doi:10.1007/978-1-4419-8594-1`.
 - K. Doerk and T. Hawkes, *Finite Soluble Groups*, Walter de Gruyter, 1992,
   `doi:10.1515/9783110870138`.
+* Baojun Li, Timur Nasybullov, Vyacheslav Zadvornov, *Comparison of addition and multiplication
+  in a skew brace*, arXiv:2511.22322 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -132,19 +134,19 @@ private lemma index_eq_pow_of_isHallPiSubgroup_compl {p : ℕ} (hp : p.Prime)
   by_cases hr : r.Prime
   · have hf := (isHallPiSubgroup_iff_factorization.mp hH) r hr
     have hadd := DFunLike.congr_fun hmul r
-    simp only [Finsupp.add_apply] at hadd
+    simp only [add_apply] at hadd
     by_cases hrp : r = p
     · subst hrp
       have hnot : r ∉ ({r}ᶜ : Set ℕ) := by simp
       rw [ite_eq_right_iff.mpr (fun h ↦ (hnot h).elim)] at hf
       rw [hf, zero_add] at hadd
-      rw [Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul,
+      rw [Nat.factorization_pow, smul_apply, smul_eq_mul,
         hp.factorization_self, mul_one, ← hadd]
     · have hmem : r ∈ ({p}ᶜ : Set ℕ) := hrp
       rw [ite_eq_left_iff.mpr (fun h ↦ (h hmem).elim)] at hf
       have hidx0 : H.index.factorization r = 0 := by omega
       have hndvd : ¬ r ∣ p := by rwa [Nat.prime_dvd_prime_iff_eq hr hp]
-      rw [hidx0, Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul,
+      rw [hidx0, Nat.factorization_pow, smul_apply, smul_eq_mul,
         Nat.factorization_eq_zero_of_not_dvd hndvd, mul_zero]
   · rw [Nat.factorization_eq_zero_of_not_prime _ hr,
       Nat.factorization_eq_zero_of_not_prime _ hr]
@@ -189,19 +191,16 @@ variable {G : Type*} [Group G] [Finite G]
 prime $q$. -/
 theorem IsSolvable.exists_normal_isPGroup_ne_bot [Group.IsSolvable G] [Nontrivial G] :
     ∃ (q : ℕ) (M : Subgroup G), q.Prime ∧ M.Normal ∧ M ≠ ⊥ ∧ IsPGroup q M := by
-  let d := Group.derivedLength G
-  have hd_pos : 0 < d := by
-    by_contra h0
-    have hd0 : d = 0 := Nat.eq_zero_of_not_pos h0
-    exact not_subsingleton G (Group.derivedLength_eq_zero_iff.mp hd0)
+  let d := TauCeti.derivedLength G
+  have hd_pos : 0 < d := TauCeti.derivedLength_pos_iff.mpr ⟨‹_›, ‹_›⟩
   let L : Subgroup G := Subgroup.derivedSeries G (d - 1)
-  have hL_ne : L ≠ ⊥ := Group.lt_derivedLength_iff.mp (Nat.sub_lt hd_pos Nat.one_pos)
+  have hL_ne : L ≠ ⊥ := TauCeti.lt_derivedLength_iff.mp (Nat.sub_lt hd_pos Nat.one_pos)
   have hL_char : L.Characteristic := Subgroup.derivedSeries_characteristic G (d - 1)
   have hL_comm_bot : ⁅L, L⁆ = ⊥ := by
     have hsucc : d - 1 + 1 = d := Nat.sub_add_cancel hd_pos
     change Subgroup.derivedSeries G (d - 1 + 1) = ⊥
     rw [hsucc]
-    exact Group.derivedSeries_derivedLength_eq_bot
+    exact TauCeti.derivedSeries_derivedLength
   have hL_comm : IsMulCommutative L := Subgroup.commutator_self_eq_bot_iff.mp hL_comm_bot
   have hL_nilp : Group.IsNilpotent L := inferInstance
   have hcardL : 1 < Nat.card L := L.one_lt_card_iff_ne_bot.mpr hL_ne
@@ -331,7 +330,7 @@ private lemma conj_smul_map_subtype_eq_of_normal {G : Type*} [Group G] {H₁ : S
     have hxH₁ : x ∈ H₁ := by
       have hconj_eq : h * (h⁻¹ * x * h) * h⁻¹ = x := by group
       rw [← hconj_eq, ← hm_eq]
-      exact H₁.mul_mem (H₁.mul_mem hh m.2) (H₁.inv_mem hh)
+      exact H₁.mul_mem (H₁.mul_mem hh m.property) (H₁.inv_mem hh)
     refine ⟨⟨x, hxH₁⟩, ?_, rfl⟩
     have hconj_m : (⟨h, hh⟩ : H₁) * m * (⟨h, hh⟩ : H₁)⁻¹ = ⟨x, hxH₁⟩ := by
       ext

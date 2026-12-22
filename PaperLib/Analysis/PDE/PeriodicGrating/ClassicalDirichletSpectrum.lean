@@ -29,6 +29,11 @@ any bounded open set `Ω ⊆ ℝ²` without boundary regularity assumptions:
 
 Foundational results proved under standard Lean axioms (`propext`, `Classical.choice`,
 `Quot.sound`).
+
+## References
+
+* Jue Wang, Yujie Wang, Lei Zhang, Enxi Zheng, *Near-field reconstruction of periodic structures
+  with superimposed illumination*, arXiv:2404.07763 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -96,8 +101,7 @@ private lemma weak_dirichlet_eigenvalue_of_real_component
   have hball_sub : Metric.ball p₀ ρ ⊆ (Ω : Set (EuclideanSpace ℝ (Fin 2))) :=
     (Metric.ball_subset_ball (min_le_left r s)).trans hr_sub
   have hu_val0 : TauCeti.W1p.value (u : TauCeti.W1p volume Ω 2) = 0 := by
-    rw [show (u : TauCeti.W1p volume Ω 2) = 0 from congrArg Subtype.val hu0,
-      ← TauCeti.W1p.valueL_apply, map_zero]
+    rw [show (u : TauCeti.W1p volume Ω 2) = 0 from congrArg Subtype.val hu0, map_zero]
   have hzero_ae : ∀ᵐ p ∂volume.restrict (Metric.ball p₀ ρ), w p = 0 := by
     have hae := ae_restrict_of_ae_restrict_of_subset hball_sub hu_ae
     have hval := ae_restrict_of_ae_restrict_of_subset hball_sub
@@ -219,7 +223,7 @@ theorem discreteTopology_isClassicalDirichletEigenvalue
       subst h
       exact ⟨⟨by linarith, by linarith⟩, fun hbad ↦ hbad.2 rfl⟩
   rw [← hpre]
-  exact hopen_U.preimage continuous_subtype_val
+  exact hopen_U.preimage continuous_subtypeVal
 
 /-- Every nondegenerate interval `[a, b]` (`a < b`) contains a wavenumber avoiding the classical
 Dirichlet spectrum of any bounded open planar domain `Ω ⊆ ℝ²`. -/

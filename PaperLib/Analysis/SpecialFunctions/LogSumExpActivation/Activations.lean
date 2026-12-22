@@ -99,54 +99,49 @@ private lemma exp_neg_two_lt_fifth : Real.exp (-2 : ℝ) < 1 / 5 := by
 
 /-! ### 1. Logistic Sigmoid -/
 
-/-- The logistic sigmoid function $\sigma(x) = (1 + e^{-x})^{-1}$. -/
-noncomputable def logisticSigmoid (x : ℝ) : ℝ := (1 + Real.exp (-x))⁻¹
+/-- The logistic sigmoid function $\sigma(x) = (1 + e^{-x})^{-1}$, defined via `Real.sigmoid`. -/
+noncomputable def logisticSigmoid (x : ℝ) : ℝ := Real.sigmoid x
 
 /-- Definitional formula for `logisticSigmoid`. -/
-theorem logisticSigmoid_def (x : ℝ) : logisticSigmoid x = (1 + Real.exp (-x))⁻¹ := by rfl
+theorem logisticSigmoid_def (x : ℝ) : logisticSigmoid x = (1 + Real.exp (-x))⁻¹ :=
+  Real.sigmoid_def x
 
 /-- `logisticSigmoid` coincides pointwise with `Real.sigmoid`. -/
 theorem logisticSigmoid_eq_sigmoid (x : ℝ) : logisticSigmoid x = Real.sigmoid x := by
-  rw [logisticSigmoid_def, Real.sigmoid_def]
-
-private lemma logisticSigmoid_eq_fun_sigmoid : logisticSigmoid = Real.sigmoid :=
-  funext logisticSigmoid_eq_sigmoid
+  rfl
 
 /-- The logistic sigmoid at $0$ equals $1/2$. -/
 @[simp, grind =]
-theorem logisticSigmoid_zero : logisticSigmoid 0 = 2⁻¹ := by
-  rw [logisticSigmoid_eq_sigmoid, Real.sigmoid_zero]
+theorem logisticSigmoid_zero : logisticSigmoid 0 = 2⁻¹ :=
+  Real.sigmoid_zero
 
 /-- The logistic sigmoid is strictly positive everywhere on $\mathbb{R}$. -/
-theorem logisticSigmoid_pos (x : ℝ) : 0 < logisticSigmoid x := by
-  rw [logisticSigmoid_eq_sigmoid]
-  exact Real.sigmoid_pos x
+theorem logisticSigmoid_pos (x : ℝ) : 0 < logisticSigmoid x :=
+  Real.sigmoid_pos x
 
 /-- The logistic sigmoid is nonnegative everywhere on $\mathbb{R}$. -/
 theorem logisticSigmoid_nonneg (x : ℝ) : 0 ≤ logisticSigmoid x :=
-  (logisticSigmoid_pos x).le
+  Real.sigmoid_nonneg x
 
 /-- The logistic sigmoid is strictly less than $1$ everywhere on $\mathbb{R}$. -/
-theorem logisticSigmoid_lt_one (x : ℝ) : logisticSigmoid x < 1 := by
-  rw [logisticSigmoid_eq_sigmoid]
-  exact Real.sigmoid_lt_one x
+theorem logisticSigmoid_lt_one (x : ℝ) : logisticSigmoid x < 1 :=
+  Real.sigmoid_lt_one x
 
 /-- The logistic sigmoid is bounded above by $1$ everywhere on $\mathbb{R}$. -/
 theorem logisticSigmoid_le_one (x : ℝ) : logisticSigmoid x ≤ 1 :=
-  (logisticSigmoid_lt_one x).le
+  Real.sigmoid_le_one x
 
 /-- The logistic sigmoid takes values in the open unit interval $(0, 1)$. -/
 theorem logisticSigmoid_mem_Ioo (x : ℝ) : logisticSigmoid x ∈ Set.Ioo 0 1 :=
   ⟨logisticSigmoid_pos x, logisticSigmoid_lt_one x⟩
 
 /-- The range of the logistic sigmoid is the open unit interval $(0, 1)$. -/
-theorem range_logisticSigmoid : Set.range logisticSigmoid = Set.Ioo 0 1 := by
-  rw [logisticSigmoid_eq_fun_sigmoid]
-  exact Real.range_sigmoid
+theorem range_logisticSigmoid : Set.range logisticSigmoid = Set.Ioo 0 1 :=
+  Real.range_sigmoid
 
 /-- Reflection symmetry $\sigma(-x) = 1 - \sigma(x)$. -/
-theorem logisticSigmoid_neg (x : ℝ) : logisticSigmoid (-x) = 1 - logisticSigmoid x := by
-  simp only [logisticSigmoid_eq_sigmoid, Real.sigmoid_neg]
+theorem logisticSigmoid_neg (x : ℝ) : logisticSigmoid (-x) = 1 - logisticSigmoid x :=
+  Real.sigmoid_neg x
 
 /-- Hyperbolic tangent representation $\sigma(x) = \frac{1 + \tanh(x / 2)}{2}$. -/
 theorem logisticSigmoid_eq_tanh (x : ℝ) :
@@ -174,33 +169,28 @@ theorem tanh_eq_two_mul_logisticSigmoid_sub_one (x : ℝ) :
   linarith
 
 /-- The logistic sigmoid is strictly increasing on $\mathbb{R}$. -/
-theorem strictMono_logisticSigmoid : StrictMono logisticSigmoid := by
-  rw [logisticSigmoid_eq_fun_sigmoid]
-  exact Real.sigmoid_strictMono
+theorem strictMono_logisticSigmoid : StrictMono logisticSigmoid :=
+  Real.sigmoid_strictMono
 
 /-- $\lim_{x \to +\infty} \sigma(x) = 1$. -/
 theorem tendsto_logisticSigmoid_atTop :
-    Filter.Tendsto logisticSigmoid Filter.atTop (nhds 1) := by
-  rw [logisticSigmoid_eq_fun_sigmoid]
-  exact Real.tendsto_sigmoid_atTop
+    Filter.Tendsto logisticSigmoid Filter.atTop (nhds 1) :=
+  Real.tendsto_sigmoid_atTop
 
 /-- $\lim_{x \to -\infty} \sigma(x) = 0$. -/
 theorem tendsto_logisticSigmoid_atBot :
-    Filter.Tendsto logisticSigmoid Filter.atBot (nhds 0) := by
-  rw [logisticSigmoid_eq_fun_sigmoid]
-  exact Real.tendsto_sigmoid_atBot
+    Filter.Tendsto logisticSigmoid Filter.atBot (nhds 0) :=
+  Real.tendsto_sigmoid_atBot
 
 /-- The logistic sigmoid is $C^n$ for every smoothness order
 $n \in \mathbb{N}\cup\{\infty,\omega\}$. -/
-theorem contDiff_logisticSigmoid {n : WithTop ℕ∞} : ContDiff ℝ n logisticSigmoid := by
-  rw [logisticSigmoid_eq_fun_sigmoid]
-  exact ContDiff.of_le contDiff_sigmoid le_top
+theorem contDiff_logisticSigmoid {n : WithTop ℕ∞} : ContDiff ℝ n logisticSigmoid :=
+  ContDiff.of_le contDiff_sigmoid le_top
 
 /-- First derivative of the logistic sigmoid: $\sigma'(x) = \sigma(x)(1 - \sigma(x))$. -/
 theorem hasDerivAt_logisticSigmoid (x : ℝ) :
-    HasDerivAt logisticSigmoid (logisticSigmoid x * (1 - logisticSigmoid x)) x := by
-  rw [logisticSigmoid_eq_fun_sigmoid]
-  exact Real.hasDerivAt_sigmoid x
+    HasDerivAt logisticSigmoid (logisticSigmoid x * (1 - logisticSigmoid x)) x :=
+  Real.hasDerivAt_sigmoid x
 
 /-- Pointwise formula for `deriv logisticSigmoid`. -/
 theorem deriv_logisticSigmoid (x : ℝ) :

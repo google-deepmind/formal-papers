@@ -33,6 +33,11 @@ without the Axiom of Foundation and in arbitrary, possibly $\omega$-nonstandard 
 * `FirstOrder.Language.IsGraphIsoFun`, `IsGraphIso`, `isGraphIso_refl`, `isGraphIso_symm`,
   `isGraphIso_trans`, `isGraphIso_descSubgraph`.
 * `FirstOrder.Language.BoundedFormula.isAPGB`, `eqDescSubgraphB`.
+
+## References
+
+* Daheng Ju, *A new kind of anti-foundation axioms*, arXiv:2608.21682 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -19,10 +19,13 @@ import Mathlib.MeasureTheory.Measure.Continuity
 import TauCeti.Analysis.Normed.Module.DoubleDual
 import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
 import TauCeti.Analysis.Normed.Module.WeakSpace.EberleinSmulian
-import TauCeti.MeasureTheory.Function.L1Space.Dual
+import TauCeti.MeasureTheory.Function.Lp.Dual
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Function.Lp.UniformConvex
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Dunford–Pettis Weak Compactness Theorem in `L¹(μ)`
@@ -58,6 +61,11 @@ For a sequence `(uₙ)` in `L¹(μ; ℝ)`:
   convergence in `Lp ℝ 1 μ`.
 * `MeasureTheory.Lp.isCompact_closure_toWeakSpace_range_iff`: the Dunford–Pettis theorem for
   sequences in `Lp ℝ 1 μ` on an arbitrary measure space.
+
+## References
+
+* Guy Foghem, *Banach-Saks Theorem for $L^1$ revisited*, arXiv:2311.07319 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -439,7 +447,8 @@ theorem tendsto_toWeakSpace_one_of_forall_setIntegral {α : Type u} [MeasurableS
   have hC_pos : 0 < C := by positivity
   obtain ⟨E₀, hE₀m, hE₀fin, hE₀_tail⟩ := hd_tight (ε / (4 * C)) (by positivity)
   have : IsFiniteMeasure (μ.restrict E₀) := isFiniteMeasure_restrict.2 hE₀fin.ne
-  obtain ⟨g, hg⟩ := exists_toDual_eq (φ.comp (zeroExtendL1CLM μ hE₀m))
+  obtain ⟨g, hg⟩ := toDual_surjective (𝕜 := ℝ) (μ := μ.restrict E₀) (p := ∞) (q := 1)
+    ENNReal.one_ne_top (φ.comp (zeroExtendL1CLM μ hE₀m))
   have hφ_rep (n : ℕ) : ‖φ (d n) - ∫ x in E₀, g x * d n x ∂μ‖ < ε / 4 := by
     have h1 : φ (zeroExtendL1CLM μ hE₀m (restrictL1 μ E₀ (d n))) = ∫ x in E₀, g x * d n x ∂μ := by
       have hcomp : φ (zeroExtendL1CLM μ hE₀m (restrictL1 μ E₀ (d n))) =
@@ -624,7 +633,7 @@ private theorem phillips_gliding_hump {c : ℕ → ℕ → ℝ}
     have h1 := hc_set {j}
     have h2 : ∀ n, ∑' i : ({j} : Set ℕ), c n i = c n j := fun n ↦
       (hasSum_single (⟨j, Set.mem_singleton j⟩ : ({j} : Set ℕ)) fun b hb ↦
-        absurd (Subtype.ext (Set.mem_singleton_iff.mp b.2)) hb).tsum_eq
+        absurd (Subtype.ext (Set.mem_singleton_iff.mp b.property)) hb).tsum_eq
     simp_rw [h2] at h1
     have h1_norm : Tendsto (fun n ↦ ‖c n j‖) atTop (nhds ‖(0 : ℝ)‖) := h1.norm
     have h0 : ‖(0 : ℝ)‖ = 0 := _root_.norm_zero
@@ -675,7 +684,7 @@ private theorem phillips_gliding_hump {c : ℕ → ℕ → ℝ}
   have hS_lower : ∀ k : ℕ, η / 2 < ‖∑' j : S, c (m k) j‖ := by
     intro k
     have heq : ∑' j : S, c (m k) j = ∑' r : ℕ, c (m k) (m r) :=
-      ((Equiv.ofInjective m hm_strict.injective).tsum_eq fun j : S ↦ c (m k) j.1).symm
+      ((Equiv.ofInjective m hm_strict.injective).tsum_eq fun j : S ↦ c (m k) j.val).symm
     have hsum_r : Summable (fun r : ℕ ↦ c (m k) (m r)) :=
       Summable.of_norm ((hc_sum (m k)).comp_injective hm_strict.injective)
     have hsplit : ∑' r : ℕ, c (m k) (m r) =
@@ -786,11 +795,11 @@ private theorem not_exists_pair_disjoint_setIntegral_ge {α : Type u} [Measurabl
       (fun _ ↦ norm_integral_le_integral_norm _)
       (hasSum_integral_iUnion hB'm hB'disj (integrable_coeFn (f n)).norm.integrableOn).summable
   have hc_set : ∀ S : Set ℕ, Tendsto (fun n ↦ ∑' j : S, c n j) atTop (nhds 0) := fun S ↦ by
-    have heq : ∀ n, ∑' j : S, c n j = ∫ x in ⋃ j : S, B' j.1, f n x ∂μ := fun n ↦
-      (hasSum_integral_iUnion (fun j : S ↦ hB'm j.1)
+    have heq : ∀ n, ∑' j : S, c n j = ∫ x in ⋃ j : S, B' j.val, f n x ∂μ := fun n ↦
+      (hasSum_integral_iUnion (fun j : S ↦ hB'm j.val)
         (fun a b hab ↦ hB'disj (Subtype.coe_ne_coe.mpr hab))
         (integrable_coeFn (f n)).integrableOn).tsum_eq
-    simp_rw [heq]; exact hf_set _ (MeasurableSet.iUnion fun j : S ↦ hB'm j.1)
+    simp_rw [heq]; exact hf_set _ (MeasurableSet.iUnion fun j : S ↦ hB'm j.val)
   obtain ⟨k, hk⟩ := ((phillips_gliding_hump hc_sum hc_set).norm.eventually
     (gt_mem_nhds (show ‖(0 : ℝ)‖ < ε / 2 by simp [hε]))).exists
   linarith [hB'ge k]
@@ -979,20 +988,20 @@ private theorem isL1Tight_of_isCompact_closure {α : Type u} [MeasurableSpace α
       measure_union_lt_top hEfin ((measure_mono sdiff_subset).trans_lt hHfin), by linarith⟩
   let State := {p : ℕ × Set α // MeasurableSet p.2 ∧ μ p.2 < ⊤}
   have hstep' : ∀ s : State, ∃ (n : ℕ) (B : Set α) (s' : State),
-      s.1.1 < n ∧ MeasurableSet B ∧ Disjoint B s.1.2 ∧ s'.1 = (n, s.1.2 ∪ B) ∧
+      s.val.1 < n ∧ MeasurableSet B ∧ Disjoint B s.val.2 ∧ s'.val = (n, s.val.2 ∪ B) ∧
       (3 / 4) * ε ≤ ∫ x in B, ‖u n x‖ ∂μ := fun s ↦ by
-    obtain ⟨n, B, hn, hBm, hdisj, hunion_fin, hmass⟩ := hstep s.1 s.2.1 s.2.2
-    exact ⟨n, B, ⟨(n, s.1.2 ∪ B), s.2.1.union hBm, hunion_fin⟩, hn, hBm, hdisj, rfl, hmass⟩
+    obtain ⟨n, B, hn, hBm, hdisj, hunion_fin, hmass⟩ := hstep s.val s.property.1 s.property.2
+    exact ⟨n, B, ⟨(n, s.val.2 ∪ B), s.property.1.union hBm, hunion_fin⟩, hn, hBm, hdisj, rfl, hmass⟩
   choose nxt B nxtS hnxt_gt hBm hBdisj hnxtS_eq hBmass using hstep'
   let st : ℕ → State := fun k ↦
     Nat.rec ⟨(0, ∅), MeasurableSet.empty, by simp⟩ (fun _ prev ↦ nxtS prev) k
-  have hst_set : ∀ k, (st (k + 1)).1.2 = (st k).1.2 ∪ B (st k) := fun k ↦ by
+  have hst_set : ∀ k, (st (k + 1)).val.2 = (st k).val.2 ∪ B (st k) := fun k ↦ by
     simp only [st, hnxtS_eq]
-  have hst_mono : Monotone (fun k ↦ (st k).1.2) := monotone_nat_of_le_succ fun k ↦ by
+  have hst_mono : Monotone (fun k ↦ (st k).val.2) := monotone_nat_of_le_succ fun k ↦ by
     rw [hst_set]; exact subset_union_left
   let idx : ℕ → ℕ := fun k ↦ nxt (st k)
   have hidx_strict : StrictMono idx := strictMono_nat_of_lt_succ fun k ↦ by
-    have heq : (st (k + 1)).1.1 = idx k := by simp only [st, idx, hnxtS_eq]
+    have heq : (st (k + 1)).val.1 = idx k := by simp only [st, idx, hnxtS_eq]
     simpa only [idx, heq] using hnxt_gt (st (k + 1))
   let setB : ℕ → Set α := fun k ↦ B (st k)
   have hsetBm : ∀ k, MeasurableSet (setB k) := fun k ↦ hBm (st k)
@@ -1001,7 +1010,7 @@ private theorem isL1Tight_of_isCompact_closure {α : Type u} [MeasurableSpace α
     wlog hlt : i < j generalizing i j
     · exact (this hne.symm (lt_of_le_of_ne (not_lt.mp hlt) hne.symm)).symm
     exact (hBdisj (st j)).symm.mono_left
-      ((by rw [hst_set]; exact subset_union_right : setB i ⊆ (st (i + 1)).1.2).trans
+      ((by rw [hst_set]; exact subset_union_right : setB i ⊆ (st (i + 1)).val.2).trans
         (hst_mono hlt))
   obtain ⟨v, φ, hφ_strict, hφ_lim⟩ :=
     (TauCeti.isCompact_closure_toWeakSpace_iff.mp hcomp) (fun k ↦ u (idx k))
@@ -1188,17 +1197,17 @@ private theorem exists_subseq_tendsto_toWeakSpace_of_ui_tight {α : Type u} [Mea
   let DiagState := Σ y : Lp ℝ 1 μ, {φ : ℕ → ℕ // StrictMono φ}
   obtain ⟨y₀, φ₀, hφ₀_strict, hφ₀_lim⟩ := hsubseq_m 0 id
   have hdiag_step : ∀ (m : ℕ) (s : DiagState),
-      ∃ s' : DiagState, ∃ ψ : ℕ → ℕ, StrictMono ψ ∧ s'.2.1 = s.2.1 ∘ ψ ∧
-        Tendsto (fun k ↦ toWeakSpace ℝ (Lp ℝ 1 μ) (T1 (m + 1) (s'.2.1 k))) atTop
+      ∃ s' : DiagState, ∃ ψ : ℕ → ℕ, StrictMono ψ ∧ s'.2.val = s.2.val ∘ ψ ∧
+        Tendsto (fun k ↦ toWeakSpace ℝ (Lp ℝ 1 μ) (T1 (m + 1) (s'.2.val k))) atTop
           (nhds (toWeakSpace ℝ (Lp ℝ 1 μ) s'.1)) := fun m s ↦ by
-    obtain ⟨y', ψ, hψ_strict, hy'_lim⟩ := hsubseq_m (m + 1) s.2.1
-    exact ⟨⟨y', ⟨s.2.1 ∘ ψ, s.2.2.comp hψ_strict⟩⟩, ψ, hψ_strict, rfl, hy'_lim⟩
+    obtain ⟨y', ψ, hψ_strict, hy'_lim⟩ := hsubseq_m (m + 1) s.2.val
+    exact ⟨⟨y', ⟨s.2.val ∘ ψ, s.2.property.comp hψ_strict⟩⟩, ψ, hψ_strict, rfl, hy'_lim⟩
   choose nxtD ψD hψD_strict hnxtD_eq hnxtD_lim using hdiag_step
   let dSt : ℕ → DiagState := fun m ↦
     Nat.rec ⟨y₀, ⟨φ₀, hφ₀_strict⟩⟩ (fun m prev ↦ nxtD m prev) m
-  let φ : ℕ → ℕ → ℕ := fun m ↦ (dSt m).2.1
+  let φ : ℕ → ℕ → ℕ := fun m ↦ (dSt m).2.val
   let y : ℕ → Lp ℝ 1 μ := fun m ↦ (dSt m).1
-  have hφ_strict : ∀ m, StrictMono (φ m) := fun m ↦ (dSt m).2.2
+  have hφ_strict : ∀ m, StrictMono (φ m) := fun m ↦ (dSt m).2.property
   have hy_lim : ∀ m, Tendsto (fun k ↦ toWeakSpace ℝ (Lp ℝ 1 μ) (T1 m (φ m k))) atTop
       (nhds (toWeakSpace ℝ (Lp ℝ 1 μ) (y m))) := fun m ↦ by
     cases m with

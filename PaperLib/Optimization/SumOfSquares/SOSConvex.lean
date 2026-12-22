@@ -485,9 +485,10 @@ private lemma betaIntegral_derivative_derivative (g : Polynomial (MvPolynomial �
 /-- The real Hankel matrix `M_{a, b} = ∫₀¹ (1 - t) t^(a + b) dt = 1 / ((a + b + 1)(a + b + 2))`
 is positive semidefinite for every dimension `N : ℕ`. -/
 private lemma posSemidef_betaHankel (N : ℕ) :
-    (Matrix.of fun a b : Fin N ↦ 1 / ((a.1 + b.1 + 1 : ℝ) * (a.1 + b.1 + 2 : ℝ))).PosSemidef := by
+    (Matrix.of fun a b : Fin N ↦
+      1 / ((a.val + b.val + 1 : ℝ) * (a.val + b.val + 2 : ℝ))).PosSemidef := by
   let M : Matrix (Fin N) (Fin N) ℝ :=
-    Matrix.of fun a b ↦ 1 / ((a.1 + b.1 + 1 : ℝ) * (a.1 + b.1 + 2 : ℝ))
+    Matrix.of fun a b ↦ 1 / ((a.val + b.val + 1 : ℝ) * (a.val + b.val + 2 : ℝ))
   have hH : M.IsHermitian := by
     rw [Matrix.isHermitian_iff_isSymm]
     refine Matrix.ext fun a b ↦ ?_
@@ -507,9 +508,9 @@ private lemma posSemidef_betaHankel (N : ℕ) :
     field_simp [h1, h2]
     ring
   have hquad : star v ⬝ᵥ (M *ᵥ v) =
-      ∫ t in (0 : ℝ)..1, (1 - t) * (∑ a : Fin N, v a * t ^ a.1) ^ 2 := by
-    have hexpand : (fun t : ℝ ↦ (1 - t) * (∑ a : Fin N, v a * t ^ a.1) ^ 2) =
-        fun t : ℝ ↦ ∑ a : Fin N, ∑ b : Fin N, (v a * v b) * ((1 - t) * t ^ (a.1 + b.1)) := by
+      ∫ t in (0 : ℝ)..1, (1 - t) * (∑ a : Fin N, v a * t ^ a.val) ^ 2 := by
+    have hexpand : (fun t : ℝ ↦ (1 - t) * (∑ a : Fin N, v a * t ^ a.val) ^ 2) =
+        fun t : ℝ ↦ ∑ a : Fin N, ∑ b : Fin N, (v a * v b) * ((1 - t) * t ^ (a.val + b.val)) := by
       ext t
       rw [sq, Finset.sum_mul, Finset.mul_sum]
       refine Finset.sum_congr rfl fun a _ ↦ ?_
@@ -522,12 +523,12 @@ private lemma posSemidef_betaHankel (N : ℕ) :
       refine Finset.sum_congr rfl fun a _ ↦ ?_
       rw [intervalIntegral.integral_finsetSum]
       · refine Finset.sum_congr rfl fun b _ ↦ ?_
-        rw [intervalIntegral.integral_const_mul, hint_pow (a.1 + b.1)]
+        rw [intervalIntegral.integral_const_mul, hint_pow (a.val + b.val)]
         push_cast
         ring
       · intro b _
         exact ((continuous_const.mul ((continuous_const.sub continuous_id).mul
-          (continuous_pow (a.1 + b.1)))).intervalIntegrable 0 1)
+          (continuous_pow (a.val + b.val)))).intervalIntegrable 0 1)
     · intro a _
       exact (Continuous.intervalIntegrable (by fun_prop) 0 1)
   rw [hquad]
@@ -540,11 +541,11 @@ private lemma isSumSq_betaIntegral_sq (w : Polynomial (MvPolynomial σ ℝ)) :
     IsSumSq (betaIntegral (w ^ 2)) := by
   classical
   let N : ℕ := w.natDegree + 1
-  have hw_eq : w = ∑ a : Fin N, Polynomial.monomial a.1 (w.coeff a.1) := by
+  have hw_eq : w = ∑ a : Fin N, Polynomial.monomial a.val (w.coeff a.val) := by
     rw [Fin.sum_univ_eq_sum_range (fun k ↦ Polynomial.monomial k (w.coeff k))]
     exact w.as_sum_range
   have hsq : w ^ 2 = ∑ a : Fin N, ∑ b : Fin N,
-      Polynomial.monomial (a.1 + b.1) (w.coeff a.1 * w.coeff b.1) := by
+      Polynomial.monomial (a.val + b.val) (w.coeff a.val * w.coeff b.val) := by
     conv_lhs => rw [sq, hw_eq]
     rw [Finset.sum_mul]
     refine Finset.sum_congr rfl fun a _ ↦ ?_
@@ -552,7 +553,7 @@ private lemma isSumSq_betaIntegral_sq (w : Polynomial (MvPolynomial σ ℝ)) :
     refine Finset.sum_congr rfl fun b _ ↦ ?_
     rw [Polynomial.monomial_mul_monomial]
   let M : Matrix (Fin N) (Fin N) ℝ :=
-    Matrix.of fun a b ↦ 1 / ((a.1 + b.1 + 1 : ℝ) * (a.1 + b.1 + 2 : ℝ))
+    Matrix.of fun a b ↦ 1 / ((a.val + b.val + 1 : ℝ) * (a.val + b.val + 2 : ℝ))
   have hM : M.PosSemidef := posSemidef_betaHankel N
   open scoped MatrixOrder in
   let R := CFC.sqrt M
@@ -562,7 +563,8 @@ private lemma isSumSq_betaIntegral_sq (w : Polynomial (MvPolynomial σ ℝ)) :
     simpa only [Matrix.conjTranspose_apply, star_trivial] using this
   have hRR : R * R = M := CFC.sqrt_mul_sqrt_self M hM.nonneg
   have hM_entry : ∀ a b : Fin N,
-      1 / (((a.1 + b.1 : ℕ) + 1 : ℝ) * ((a.1 + b.1 : ℕ) + 2 : ℝ)) = ∑ l : Fin N, R l a * R l b :=
+      1 / (((a.val + b.val : ℕ) + 1 : ℝ) * ((a.val + b.val : ℕ) + 2 : ℝ)) =
+        ∑ l : Fin N, R l a * R l b :=
     fun a b ↦ by
       have h := congrFun (congrFun hRR a) b
       simp only [M, Matrix.mul_apply, Matrix.of_apply] at h
@@ -571,28 +573,28 @@ private lemma isSumSq_betaIntegral_sq (w : Polynomial (MvPolynomial σ ℝ)) :
       refine Finset.sum_congr rfl fun l _ ↦ ?_
       rw [hR_symm a l]
   have hcalc : betaIntegral (w ^ 2) =
-      ∑ l : Fin N, (∑ a : Fin N, C (R l a) * w.coeff a.1) ^ 2 := by
+      ∑ l : Fin N, (∑ a : Fin N, C (R l a) * w.coeff a.val) ^ 2 := by
     rw [hsq, betaIntegral_sum]
     have h1 : ∑ a : Fin N, betaIntegral (∑ b : Fin N,
-          Polynomial.monomial (a.1 + b.1) (w.coeff a.1 * w.coeff b.1)) =
+          Polynomial.monomial (a.val + b.val) (w.coeff a.val * w.coeff b.val)) =
         ∑ a : Fin N, ∑ b : Fin N, ∑ l : Fin N,
-          C (R l a * R l b) * (w.coeff a.1 * w.coeff b.1) := by
+          C (R l a * R l b) * (w.coeff a.val * w.coeff b.val) := by
       refine Finset.sum_congr rfl fun a _ ↦ ?_
       rw [betaIntegral_sum]
       refine Finset.sum_congr rfl fun b _ ↦ ?_
       rw [betaIntegral_monomial, hM_entry a b, map_sum, Finset.sum_mul]
     rw [h1]
     have h2 : ∑ a : Fin N, ∑ b : Fin N, ∑ l : Fin N,
-          C (R l a * R l b) * (w.coeff a.1 * w.coeff b.1) =
+          C (R l a * R l b) * (w.coeff a.val * w.coeff b.val) =
         ∑ l : Fin N, ∑ a : Fin N, ∑ b : Fin N,
-          C (R l a * R l b) * (w.coeff a.1 * w.coeff b.1) := by
+          C (R l a * R l b) * (w.coeff a.val * w.coeff b.val) := by
       calc ∑ a : Fin N, ∑ b : Fin N, ∑ l : Fin N,
-            C (R l a * R l b) * (w.coeff a.1 * w.coeff b.1)
+            C (R l a * R l b) * (w.coeff a.val * w.coeff b.val)
           = ∑ a : Fin N, ∑ l : Fin N, ∑ b : Fin N,
-              C (R l a * R l b) * (w.coeff a.1 * w.coeff b.1) :=
+              C (R l a * R l b) * (w.coeff a.val * w.coeff b.val) :=
             Finset.sum_congr rfl fun a _ ↦ Finset.sum_comm
         _ = ∑ l : Fin N, ∑ a : Fin N, ∑ b : Fin N,
-              C (R l a * R l b) * (w.coeff a.1 * w.coeff b.1) := Finset.sum_comm
+              C (R l a * R l b) * (w.coeff a.val * w.coeff b.val) := Finset.sum_comm
     rw [h2]
     refine Finset.sum_congr rfl fun l _ ↦ ?_
     rw [sq, Finset.sum_mul]
@@ -1058,28 +1060,28 @@ variable {σ : Type*} [Fintype σ]
 
 /-- The Riesz linear functional `L_y : MvPolynomial σ ℝ →ₗ[ℝ] ℝ` associated to a truncated moment
 sequence `y : BoundedDegreeIndex σ (2 * d) → ℝ`, defined by
-`L_y(p) = ∑ α : BoundedDegreeIndex σ (2 * d), p.coeff α.1 * y α`. -/
+`L_y(p) = ∑ α : BoundedDegreeIndex σ (2 * d), p.coeff α.val * y α`. -/
 noncomputable def truncatedRieszMap (d : ℕ) (y : BoundedDegreeIndex σ (2 * d) → ℝ) :
     MvPolynomial σ ℝ →ₗ[ℝ] ℝ where
-  toFun p := ∑ α : BoundedDegreeIndex σ (2 * d), p.coeff α.1 * y α
+  toFun p := ∑ α : BoundedDegreeIndex σ (2 * d), p.coeff α.val * y α
   map_add' p q := by simp [add_mul, Finset.sum_add_distrib]
   map_smul' c p := by simp [Finset.mul_sum, mul_assoc]
 
 /-- Definitional formula for `Optimization.SumOfSquares.truncatedRieszMap`. -/
 theorem truncatedRieszMap_def (d : ℕ) (y : BoundedDegreeIndex σ (2 * d) → ℝ)
     (p : MvPolynomial σ ℝ) :
-    truncatedRieszMap d y p = ∑ α : BoundedDegreeIndex σ (2 * d), p.coeff α.1 * y α := rfl
+    truncatedRieszMap d y p = ∑ α : BoundedDegreeIndex σ (2 * d), p.coeff α.val * y α := rfl
 
 /-- Evaluation formula for `Optimization.SumOfSquares.truncatedRieszMap`. -/
 lemma truncatedRieszMap_apply (d : ℕ) (y : BoundedDegreeIndex σ (2 * d) → ℝ)
     (p : MvPolynomial σ ℝ) :
-    truncatedRieszMap d y p = ∑ α : BoundedDegreeIndex σ (2 * d), p.coeff α.1 * y α := rfl
+    truncatedRieszMap d y p = ∑ α : BoundedDegreeIndex σ (2 * d), p.coeff α.val * y α := rfl
 
 /-- Evaluating `truncatedRieszMap d y` on a monomial `X^α` with `α.degree ≤ 2 * d` recovers
 `y α`. -/
 @[simp] theorem truncatedRieszMap_monomial (d : ℕ) (y : BoundedDegreeIndex σ (2 * d) → ℝ)
     (α : BoundedDegreeIndex σ (2 * d)) :
-    truncatedRieszMap d y (monomial α.1 1) = y α := by
+    truncatedRieszMap d y (monomial α.val 1) = y α := by
   classical
   rw [truncatedRieszMap_apply]
   trans ∑ β : BoundedDegreeIndex σ (2 * d), if α = β then y β else 0
@@ -1087,7 +1089,7 @@ lemma truncatedRieszMap_apply (d : ℕ) (y : BoundedDegreeIndex σ (2 * d) → �
     rw [coeff_monomial]
     by_cases h : α = β
     · subst h; simp
-    · have hval : α.1 ≠ β.1 := fun heq ↦ h (Subtype.ext heq)
+    · have hval : β.val ≠ α.val := fun heq ↦ h (Subtype.ext heq.symm)
       simp [h, hval]
   · simp
 
@@ -1108,9 +1110,10 @@ theorem truncatedRieszMap_X {d : ℕ} (hd : 1 ≤ d) (y : BoundedDegreeIndex σ 
 theorem momentMatrix_truncatedRieszMap_apply (d : ℕ) (y : BoundedDegreeIndex σ (2 * d) → ℝ)
     (α β : BoundedDegreeIndex σ d) :
     momentMatrix d (truncatedRieszMap d y) α β =
-      y ⟨α.1 + β.1, by rw [map_add]; have := α.2; have := β.2; omega⟩ := by
+      y ⟨α.val + β.val, by rw [map_add]; have := α.property; have := β.property; omega⟩ := by
   rw [momentMatrix_apply]
-  exact truncatedRieszMap_monomial d y ⟨α.1 + β.1, by rw [map_add]; have := α.2; have := β.2; omega⟩
+  exact truncatedRieszMap_monomial d y
+    ⟨α.val + β.val, by rw [map_add]; have := α.property; have := β.property; omega⟩
 
 /-- **SOS-Convex Jensen Inequality for Truncated Moment Sequences**: if `p : MvPolynomial σ ℝ` is
 SOS-convex with `p.totalDegree ≤ 2 * d`, and `y : BoundedDegreeIndex σ (2 * d) → ℝ` satisfies

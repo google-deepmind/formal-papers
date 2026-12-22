@@ -1,7 +1,7 @@
 module
 
 public import PaperLib.Algebra.Order.Positivstellensatz
-public import PaperLib.Optimization.SumOfSquares.FlatTruncation
+public import PaperLib.Optimization.SumOfSquares.LasserreHierarchy
 
 import Mathlib.Topology.Algebra.MvPolynomial
 
@@ -20,14 +20,16 @@ within Lasserre's Moment–SOS hierarchy:
    criterion `IsArchimedeanIdealQM` implying compactness of `polyBasicSet`.
 2. **Degree-`2k` SOS and Moment relaxations**: `IsDegreeBoundedIdealQMMem`
    ($\mathrm{Ideal}(\mathcal{E})_{2k} + \mathrm{QM}(\mathcal{I})_{2k}$), localizing vector
-   `localizingVector` ($\mathcal{V}_h^{(2k)}[L]$), `IsMomentRelaxationFeasible`, order monotonicity
+   `localizingVector` ($\mathcal{V}_h^{(2k)}[L]$), `IsMomentRelaxationFeasible`, canonical bridge
+   `isMomentSDPRelaxFeasible_of_isMomentRelaxationFeasible`, order monotonicity
    `IsMomentRelaxationFeasible.mono`, point-evaluation feasibility
    `isMomentRelaxationFeasible_aeval`, and Moment–SOS weak duality
    `sosLowerBound_le_momentLowerBound`.
 3. **Curto–Fialkow / Nie flat-truncation minimizer extraction**:
-   `exists_optimal_atoms_of_isFlatMomentMatrix` (and its intermediate-order form at any `t ≤ k`)
-   extracting `r = (momentMatrix t L).rank` distinct global minimizers in `polyBasicSet` from a
-   flat moment functional.
+   `exists_optimal_atoms_of_isFlatMomentMatrix` (factored onto
+   `SemialgebraicPOP.exists_feasible_atoms_of_isFlatMomentMatrix`, plus its intermediate-order form
+   at any `t ≤ k`) extracting `r = (momentMatrix t L).rank` distinct global minimizers in
+   `polyBasicSet` from a flat moment functional.
 4. **Non-vacuity and sharpness**: concrete univariate interval Moment–SOS optimality certificate
    and sharpness showing non-compactness without the archimedean hypothesis.
 
@@ -42,12 +44,18 @@ within Lasserre's Moment–SOS hierarchy:
   `Optimization.SumOfSquares.localizingVector`,
   `Optimization.SumOfSquares.localizingVector_eq_zero_iff`,
   `Optimization.SumOfSquares.IsMomentRelaxationFeasible`,
+  `Optimization.SumOfSquares.isMomentSDPRelaxFeasible_of_isMomentRelaxationFeasible`,
   `Optimization.SumOfSquares.IsMomentRelaxationFeasible.mono`,
   `Optimization.SumOfSquares.sosLowerBound_le_momentLowerBound`.
 - `Optimization.SumOfSquares.exists_optimal_atoms_of_isFlatMomentMatrix`,
   `Optimization.SumOfSquares.exists_optimal_atoms_of_isFlatMomentMatrix_le`.
 - `Optimization.SumOfSquares.sos_moment_exact_bound_unit_interval`,
   `Optimization.SumOfSquares.not_isCompact_polyBasicSet_without_archimedean`.
+
+## References
+
+* Xiaomeng Hu, Jiawang Nie, *Polynomial Optimization Relaxations for Generalized Semi-Infinite
+  Programs*, arXiv:2303.14308 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -178,11 +186,11 @@ def IsDegreeBoundedIdealQMMem {σ : Type*} (k : ℕ) (eqs ineqs : Set (MvPolynom
     (l₂ : ℕ) (h₂ : Fin l₂ → ineqs) (σ₂ : Fin l₂ → MvPolynomial σ ℝ)
     (σ₀ : MvPolynomial σ ℝ),
     IsBoundedDegreeSOS k σ₀ ∧
-      (∀ a, (h₁ a).1.totalDegree ≤ 2 * k ∧
-        (r₁ a).totalDegree ≤ 2 * k - (h₁ a).1.totalDegree) ∧
-      (∀ b, (h₂ b).1.totalDegree ≤ 2 * k ∧
-        IsBoundedDegreeSOS (k - polyHalfDegree (h₂ b).1) (σ₂ b)) ∧
-      p = (∑ a, r₁ a * (h₁ a).1) + σ₀ + ∑ b, σ₂ b * (h₂ b).1
+      (∀ a, (h₁ a).val.totalDegree ≤ 2 * k ∧
+        (r₁ a).totalDegree ≤ 2 * k - (h₁ a).val.totalDegree) ∧
+      (∀ b, (h₂ b).val.totalDegree ≤ 2 * k ∧
+        IsBoundedDegreeSOS (k - polyHalfDegree (h₂ b).val) (σ₂ b)) ∧
+      p = (∑ a, r₁ a * (h₁ a).val) + σ₀ + ∑ b, σ₂ b * (h₂ b).val
 
 /-- Definitional unfolding of `Optimization.SumOfSquares.IsDegreeBoundedIdealQMMem`. -/
 theorem isDegreeBoundedIdealQMMem_def {σ : Type*} (k : ℕ) (eqs ineqs : Set (MvPolynomial σ ℝ))
@@ -192,11 +200,11 @@ theorem isDegreeBoundedIdealQMMem_def {σ : Type*} (k : ℕ) (eqs ineqs : Set (M
         (l₂ : ℕ) (h₂ : Fin l₂ → ineqs) (σ₂ : Fin l₂ → MvPolynomial σ ℝ)
         (σ₀ : MvPolynomial σ ℝ),
         IsBoundedDegreeSOS k σ₀ ∧
-          (∀ a, (h₁ a).1.totalDegree ≤ 2 * k ∧
-            (r₁ a).totalDegree ≤ 2 * k - (h₁ a).1.totalDegree) ∧
-          (∀ b, (h₂ b).1.totalDegree ≤ 2 * k ∧
-            IsBoundedDegreeSOS (k - polyHalfDegree (h₂ b).1) (σ₂ b)) ∧
-          p = (∑ a, r₁ a * (h₁ a).1) + σ₀ + ∑ b, σ₂ b * (h₂ b).1) := by
+          (∀ a, (h₁ a).val.totalDegree ≤ 2 * k ∧
+            (r₁ a).totalDegree ≤ 2 * k - (h₁ a).val.totalDegree) ∧
+          (∀ b, (h₂ b).val.totalDegree ≤ 2 * k ∧
+            IsBoundedDegreeSOS (k - polyHalfDegree (h₂ b).val) (σ₂ b)) ∧
+          p = (∑ a, r₁ a * (h₁ a).val) + σ₀ + ∑ b, σ₂ b * (h₂ b).val) := by
   rfl
 
 /-- Every degree-`2k` certificate belongs to `idealAddQuadraticModule eqs ineqs`. -/
@@ -206,14 +214,14 @@ theorem IsDegreeBoundedIdealQMMem.mem_idealAddQuadraticModule {σ : Type*} {k : 
     p ∈ idealAddQuadraticModule eqs ineqs := by
   rw [isDegreeBoundedIdealQMMem_def] at hp
   obtain ⟨l₁, h₁, r₁, l₂, h₂, σ₂, σ₀, hσ₀, _, hσ₂, rfl⟩ := hp
-  refine mem_idealAddQuadraticModule_iff.2 ⟨∑ a, r₁ a * (h₁ a).1, ?_, σ₀ + ∑ b, σ₂ b * (h₂ b).1,
+  refine mem_idealAddQuadraticModule_iff.2 ⟨∑ a, r₁ a * (h₁ a).val, ?_, σ₀ + ∑ b, σ₂ b * (h₂ b).val,
     ?_, by ring⟩
-  · exact Ideal.sum_mem _ fun a _ ↦ Ideal.mul_mem_left _ _ (Ideal.subset_span (h₁ a).2)
+  · exact Ideal.sum_mem _ fun a _ ↦ Ideal.mul_mem_left _ _ (Ideal.subset_span (h₁ a).property)
   · have hqm := AddSubmonoid.isQuadraticModule_quadraticModuleClosure ineqs
     refine (AddSubmonoid.quadraticModuleClosure ineqs).add_mem
       (hqm.mem_of_isSumSq hσ₀.isSumSq) (AddSubmonoid.sum_mem _ fun b _ ↦ ?_)
     exact hqm.isSumSq_mul_mem (hσ₂ b).2.isSumSq
-      (AddSubmonoid.subset_quadraticModuleClosure ineqs (h₂ b).2)
+      (AddSubmonoid.subset_quadraticModuleClosure ineqs (h₂ b).property)
 
 /-- Pointwise nonnegativity on `polyBasicSet eqs ineqs` from `IsDegreeBoundedIdealQMMem`. -/
 theorem eval_nonneg_of_isDegreeBoundedIdealQMMem {σ : Type*} {k : ℕ}
@@ -227,18 +235,18 @@ theorem eval_nonneg_of_isDegreeBoundedIdealQMMem {σ : Type*} {k : ℕ}
 functional `L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ`, indexed by monomials of degree `≤ 2k - deg(h)`. -/
 noncomputable def localizingVector {σ : Type*} (k : ℕ) (h : MvPolynomial σ ℝ)
     (L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ) : BoundedDegreeIndex σ (2 * k - h.totalDegree) → ℝ :=
-  fun α ↦ L (h * monomial α.1 1)
+  fun α ↦ L (h * monomial α.val 1)
 
 /-- Definitional unfolding of `Optimization.SumOfSquares.localizingVector`. -/
 theorem localizingVector_def {σ : Type*} (k : ℕ) (h : MvPolynomial σ ℝ)
     (L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ) :
-    localizingVector k h L = fun α ↦ L (h * monomial α.1 1) := by
+    localizingVector k h L = fun α ↦ L (h * monomial α.val 1) := by
   rfl
 
 @[simp, grind =]
 theorem localizingVector_apply {σ : Type*} (k : ℕ) (h : MvPolynomial σ ℝ)
     (L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ) (α : BoundedDegreeIndex σ (2 * k - h.totalDegree)) :
-    localizingVector k h L α = L (h * monomial α.1 1) := by
+    localizingVector k h L α = L (h * monomial α.val 1) := by
   rfl
 
 /-- `localizingVector k h L = 0` iff `L (h * q) = 0` for every polynomial `q` of total degree at
@@ -283,6 +291,31 @@ theorem isMomentRelaxationFeasible_iff {σ : Type*} {k : ℕ}
         (∀ g ∈ ineqs, g.totalDegree ≤ 2 * k →
           (localizingMatrix (k - polyHalfDegree g) g L).PosSemidef) := by
   rfl
+
+/-- Bridge embedding `IsMomentRelaxationFeasible k eqs ineqs L` into the canonical carrier
+`SemialgebraicPOP.IsMomentSDPRelaxFeasible` when every equality and inequality generator has
+`polyHalfDegree ≤ k`. -/
+theorem isMomentSDPRelaxFeasible_of_isMomentRelaxationFeasible {σ : Type*} {k : ℕ}
+    {eqs ineqs : Set (MvPolynomial σ ℝ)} {f : MvPolynomial σ ℝ}
+    {L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ} (hL : IsMomentRelaxationFeasible k eqs ineqs L)
+    (heqs_deg : ∀ h ∈ eqs, polyHalfDegree h ≤ k)
+    (hineqs_deg : ∀ g ∈ ineqs, polyHalfDegree g ≤ k) :
+    (SemialgebraicPOP.mk f (Subtype.val : eqs → MvPolynomial σ ℝ)
+      (Subtype.val : ineqs → MvPolynomial σ ℝ)).IsMomentSDPRelaxFeasible k L := by
+  obtain ⟨hL1, hM, hEqVan, hLocPSD⟩ := isMomentRelaxationFeasible_iff.1 hL
+  rw [SemialgebraicPOP.isMomentSDPRelaxFeasible_iff]
+  refine ⟨hL1, hM, fun j ↦ ?_, fun i q hq ↦ ?_⟩
+  · have hg_deg : j.val.totalDegree ≤ 2 * k :=
+      (totalDegree_le_two_mul_polyHalfDegree j.val).trans
+        (Nat.mul_le_mul_left 2 (hineqs_deg j.val j.property))
+    exact hLocPSD j.val j.property hg_deg
+  · have hh_half : i.val.totalDegree ≤ 2 * polyHalfDegree i.val :=
+      totalDegree_le_two_mul_polyHalfDegree i.val
+    have hh_deg : i.val.totalDegree ≤ 2 * k :=
+      hh_half.trans (Nat.mul_le_mul_left 2 (heqs_deg i.val i.property))
+    refine (localizingVector_eq_zero_iff.1 (hEqVan i.val i.property hh_deg)) q (hq.trans ?_)
+    dsimp only at hq ⊢
+    omega
 
 /-- Order monotonicity of moment relaxations: if `t ≤ k` and `L` is moment-feasible at order `k`,
 then `L` is moment-feasible at order `t`. -/
@@ -330,17 +363,17 @@ theorem sosLowerBound_le_momentLowerBound {σ : Type*} [Finite σ] {k : ℕ}
   obtain ⟨l₁, h₁, r₁, l₂, h₂, σ₂, σ₀, hσ₀, hr₁, hσ₂, hdecomp⟩ := hsos
   have hL_nonneg : 0 ≤ L (f - C γ) := by
     rw [hdecomp, map_add, map_add, map_sum, map_sum]
-    have hsum1 : ∑ a, L (r₁ a * (h₁ a).1) = 0 := by
+    have hsum1 : ∑ a, L (r₁ a * (h₁ a).val) = 0 := by
       refine Finset.sum_eq_zero fun a _ ↦ ?_
       rw [mul_comm]
       exact (localizingVector_eq_zero_iff.1
-        (hEqVan (h₁ a).1 (h₁ a).2 (hr₁ a).1)) (r₁ a) (hr₁ a).2
+        (hEqVan (h₁ a).val (h₁ a).property (hr₁ a).1)) (r₁ a) (hr₁ a).2
     have hsum0 : 0 ≤ L σ₀ := (posSemidef_momentMatrix_iff.mp hM) σ₀ hσ₀
-    have hsum2 : 0 ≤ ∑ b, L (σ₂ b * (h₂ b).1) := by
+    have hsum2 : 0 ≤ ∑ b, L (σ₂ b * (h₂ b).val) := by
       refine Finset.sum_nonneg fun b _ ↦ ?_
       rw [mul_comm]
       exact (posSemidef_localizingMatrix_iff.mp
-        (hLocPSD (h₂ b).1 (h₂ b).2 (hσ₂ b).1)) (σ₂ b) (hσ₂ b).2
+        (hLocPSD (h₂ b).val (h₂ b).property (hσ₂ b).1)) (σ₂ b) (hσ₂ b).2
     linarith
   have hLC : L (C γ) = γ := by
     rw [C_eq_smul_one, map_smul, hL1, smul_eq_mul, mul_one]
@@ -354,7 +387,7 @@ order `k` for `(eqs, ineqs)` and satisfies `IsFlatMomentMatrix k d₀ L` where `
 every generator in `eqs` and `ineqs` has `polyHalfDegree ≤ d₀`, then `L` decomposes as a strict
 convex combination of `r = (momentMatrix k L).rank` distinct atoms in `polyBasicSet eqs ineqs`, and
 whenever `L f ≤ eval x f` on `polyBasicSet eqs ineqs`, every atom globally minimizes `f`. -/
-theorem exists_optimal_atoms_of_isFlatMomentMatrix {σ : Type*} [Fintype σ] {k d₀ : ℕ}
+theorem exists_optimal_atoms_of_isFlatMomentMatrix {σ : Type*} [Finite σ] {k d₀ : ℕ}
     {eqs ineqs : Set (MvPolynomial σ ℝ)} {f : MvPolynomial σ ℝ}
     {L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ} (hL : IsMomentRelaxationFeasible k eqs ineqs L)
     (hflat : IsFlatMomentMatrix k d₀ L)
@@ -369,42 +402,27 @@ theorem exists_optimal_atoms_of_isFlatMomentMatrix {σ : Type*} [Fintype σ] {k 
       (∑ i, w i = 1) ∧
       (∀ i, pts i ∈ polyBasicSet eqs ineqs) ∧
       (∀ i, IsMinOn (fun x ↦ eval x f) (polyBasicSet eqs ineqs) (pts i)) := by
-  obtain ⟨hL1, hM, hEqVan, hLocPSD⟩ := isMomentRelaxationFeasible_iff.1 hL
-  obtain ⟨pts, w, interp, hpts_inj, hw_pos, hw_sum, _, hrep, hinterp_deg, hinterp_eval⟩ :=
-    exists_atomic_rep_of_isFlatMomentMatrix hM hflat
-  have hw_sum1 : ∑ i, w i = 1 := by rw [hw_sum, hL1]
-  have hpts_mem : ∀ i, pts i ∈ polyBasicSet eqs ineqs := fun i ↦ by
-    refine mem_polyBasicSet_iff.2 ⟨fun h hh ↦ ?_, fun g hg ↦ ?_⟩
-    · have hdh : polyHalfDegree h ≤ d₀ := heqs_deg h hh
-      have hh_deg : h.totalDegree ≤ 2 * polyHalfDegree h :=
-        totalDegree_le_two_mul_polyHalfDegree h
-      have h2k : h.totalDegree ≤ 2 * k :=
-        hh_deg.trans (Nat.mul_le_mul_left 2 (hdh.trans hflat.2.1))
-      have hvan_all : ∀ q : MvPolynomial σ ℝ,
-          q.totalDegree ≤ 2 * (k - polyHalfDegree h) → L (h * q) = 0 := fun q hq ↦ by
-        refine (localizingVector_eq_zero_iff.1 (hEqVan h hh h2k)) q (hq.trans ?_)
-        omega
-      exact eval_eq_zero_of_forall_mul_eq_zero hflat.2.1 hdh hh_deg hw_pos hrep
-        hinterp_deg hinterp_eval hvan_all i
-    · have hdg : polyHalfDegree g ≤ d₀ := hineqs_deg g hg
-      have hg_deg : g.totalDegree ≤ 2 * polyHalfDegree g :=
-        totalDegree_le_two_mul_polyHalfDegree g
-      have h2k : g.totalDegree ≤ 2 * k :=
-        hg_deg.trans (Nat.mul_le_mul_left 2 (hdg.trans hflat.2.1))
-      exact eval_nonneg_of_posSemidef_localizingMatrix hflat.2.1 hdg hg_deg hw_pos
-        hrep hinterp_deg hinterp_eval (hLocPSD g hg h2k) i
+  let P : SemialgebraicPOP σ eqs ineqs := ⟨f, Subtype.val, Subtype.val⟩
+  have hfeas : P.IsMomentSDPRelaxFeasible k L :=
+    isMomentSDPRelaxFeasible_of_isMomentRelaxationFeasible hL
+      (fun h hh ↦ (heqs_deg h hh).trans hflat.2.1)
+      (fun g hg ↦ (hineqs_deg g hg).trans hflat.2.1)
+  obtain ⟨pts, w, hpts_inj, hw_pos, hw_sum1, hrep, hpts_pop⟩ :=
+    P.exists_feasible_atoms_of_isFlatMomentMatrix hflat.2.1 le_rfl
+      (fun i ↦ heqs_deg i.val i.property) (fun j ↦ hineqs_deg j.val j.property) hfeas hflat
+  have hpts_mem : ∀ i, pts i ∈ polyBasicSet eqs ineqs := fun i ↦
+    let h := (SemialgebraicPOP.mem_popFeasibleSet_iff.mp (hpts_pop i))
+    mem_polyBasicSet_iff.mpr ⟨fun _ hh ↦ h.1 ⟨_, hh⟩, fun _ hg ↦ h.2 ⟨_, hg⟩⟩
   have hpts_min : ∀ i, IsMinOn (fun x ↦ eval x f) (polyBasicSet eqs ineqs) (pts i) := by
     have hLf_eq : L f = ∑ i, w i * eval (pts i) f := hrep f hf_deg
     have hle_all : ∀ i, eval (pts i) f ≤ L f := fun i ↦ by
       by_contra hlt
       push Not at hlt
-      have hstrict : L f < ∑ j, w j * eval (pts j) f := by
-        have hlt_j : ∀ j, w j * L f ≤ w j * eval (pts j) f := fun j ↦
-          mul_le_mul_of_nonneg_left (hopt (pts j) (hpts_mem j)) (hw_pos j).le
-        have hlt_i : w i * L f < w i * eval (pts i) f :=
-          mul_lt_mul_of_pos_left hlt (hw_pos i)
-        have hsum_lt := Finset.sum_lt_sum (fun j _ ↦ hlt_j j) ⟨i, Finset.mem_univ i, hlt_i⟩
-        rwa [← Finset.sum_mul, hw_sum1, one_mul] at hsum_lt
+      have hlt_j : ∀ j, w j * L f ≤ w j * eval (pts j) f := fun j ↦
+        mul_le_mul_of_nonneg_left (hopt (pts j) (hpts_mem j)) (hw_pos j).le
+      have hsum_lt := Finset.sum_lt_sum (fun j _ ↦ hlt_j j)
+        ⟨i, Finset.mem_univ i, mul_lt_mul_of_pos_left hlt (hw_pos i)⟩
+      rw [← Finset.sum_mul, hw_sum1, one_mul] at hsum_lt
       linarith
     exact fun i x hx ↦ (hle_all i).trans (hopt x hx)
   exact ⟨pts, w, hpts_inj, hw_pos, hw_sum1, hpts_mem, hpts_min⟩
@@ -413,7 +431,7 @@ theorem exists_optimal_atoms_of_isFlatMomentMatrix {σ : Type*} [Fintype σ] {k 
 flat at an intermediate order `t ≤ k` (`IsFlatMomentMatrix t d₀ L`) with `deg(f) ≤ 2t`, then `L`
 gives `r = (momentMatrix t L).rank` distinct global minimizers of `f` on
 `polyBasicSet eqs ineqs`. -/
-theorem exists_optimal_atoms_of_isFlatMomentMatrix_le {σ : Type*} [Fintype σ] {t k d₀ : ℕ}
+theorem exists_optimal_atoms_of_isFlatMomentMatrix_le {σ : Type*} [Finite σ] {t k d₀ : ℕ}
     (htk : t ≤ k) {eqs ineqs : Set (MvPolynomial σ ℝ)} {f : MvPolynomial σ ℝ}
     {L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ} (hL : IsMomentRelaxationFeasible k eqs ineqs L)
     (hflat : IsFlatMomentMatrix t d₀ L)

@@ -1,7 +1,7 @@
 module
 
 public import PaperLib.Dynamics.LinearDynamics.Chaos.Devaney
-public import PaperLib.Dynamics.LinearDynamics.FrequentHypercyclicity
+public import PaperLib.Dynamics.LinearDynamics.UpperDensity.Lower
 public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Topology.Algebra.Module.PerfectSpace
@@ -10,16 +10,16 @@ public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 import PaperLib.Dynamics.LinearDynamics.Chaos.Hypercyclicity
 
 /-!
-# Positive-Iterate Orbits, Conjugacy Invariances, and Hypercyclic Subspaces
+# Positive-Iterate Orbits, Frequent Hypercyclicity Basics, and Conjugacy Invariances
 
-This module develops positive-iterate orbit equivalence on perfect $T_1$ spaces
-(`Dynamics.dense_range_pow_succ_iff_isHypercyclicVector`,
+This module introduces frequent hypercyclicity (`Dynamics.IsFrequentlyHypercyclicVector`,
+`Dynamics.IsFrequentlyHypercyclic`), develops positive-iterate orbit equivalence on perfect $T_1$
+spaces (`Dynamics.dense_range_pow_succ_iff_isHypercyclicVector`,
 `Dynamics.exists_dense_range_pow_succ_iff_isHypercyclic`), CLM characterizations and conjugacy
-invariances for hypercyclicity, frequent hypercyclicity
-(`Dynamics.IsFrequentlyHypercyclicVector`, `Dynamics.IsFrequentlyHypercyclic`), Devaney chaos
-(`Dynamics.isDevaneyChaotic_clm_iff_isHypercyclic_and_dense_periodicPts`),
-and hypercyclic subspaces (`Dynamics.IsHypercyclicSubspace`, `Dynamics.HasHypercyclicSubspace`),
-together with topological and continuous linear conjugacy equivalences.
+invariances for hypercyclicity, frequent hypercyclicity, Devaney chaos
+(`Dynamics.isDevaneyChaotic_clm_iff_isHypercyclic_and_dense_periodicPts`), and hypercyclic
+subspaces (`Dynamics.IsHypercyclicSubspace`, `Dynamics.HasHypercyclicSubspace`), together with
+topological and continuous linear conjugacy equivalences.
 
 ## Main declarations
 
@@ -28,7 +28,13 @@ together with topological and continuous linear conjugacy equivalences.
   `Dynamics.exists_dense_range_pow_succ_iff_isHypercyclic`,
   `Dynamics.dense_range_pow_succ_iff_isHypercyclicVector_of_tvs`,
   `Dynamics.exists_dense_range_pow_succ_iff_isHypercyclic_of_tvs`.
-- `Dynamics.isFrequentlyHypercyclicVector_iff_pos_iterates`.
+- `Dynamics.IsFrequentlyHypercyclicVector`, `Dynamics.isFrequentlyHypercyclicVector_def`,
+  `Dynamics.isFrequentlyHypercyclicVector_iff`, `Dynamics.IsFrequentlyHypercyclic`,
+  `Dynamics.isFrequentlyHypercyclic_def`, `Dynamics.isFrequentlyHypercyclic_iff`,
+  `Dynamics.isFrequentlyHypercyclicVector_iff_liminf_prefixCard_succ`,
+  `Dynamics.IsFrequentlyHypercyclicVector.isHypercyclicVector`,
+  `Dynamics.IsFrequentlyHypercyclic.isHypercyclic`,
+  `Dynamics.isFrequentlyHypercyclicVector_iff_pos_iterates`.
 - `Dynamics.IsHypercyclicVector.map_conj`, `Dynamics.isHypercyclicVector_iff_of_conjugate`,
   `Dynamics.isHypercyclic_iff_of_conjugate`,
   `Dynamics.IsFrequentlyHypercyclicVector.map_conj`,
@@ -56,6 +62,11 @@ together with topological and continuous linear conjugacy equivalences.
   `Dynamics.hasHypercyclicSubspace_iff_of_conjugate`,
   `ContinuousLinearEquiv.hasHypercyclicSubspace_conj_iff`,
   `ContinuousLinearEquiv.hasHypercyclicSubspace_arrowCongr_iff`.
+
+## References
+
+* Antoni López-Martínez, *Frequently hypercyclic composition operators on the little Lipschitz
+  space of a rooted tree*, arXiv:2505.02397 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -157,6 +168,67 @@ section GeneralSemiring
 
 variable {𝕜 X Y : Type*} [Semiring 𝕜] [AddCommMonoid X] [AddCommMonoid Y]
   [Module 𝕜 X] [Module 𝕜 Y] [TopologicalSpace X] [TopologicalSpace Y]
+
+/-- A vector $x \in X$ in a topological module $X$ is frequently hypercyclic for
+$T : X \to_L[\mathbb{K}] X$ if for every nonempty open $U \subseteq X$, the return-time set
+$\{n \in \mathbb{N} \mid T^n x \in U\}$ has strictly positive lower natural density. -/
+@[expose] def IsFrequentlyHypercyclicVector (T : X →L[𝕜] X) (x : X) : Prop :=
+  ∀ U : Set X, IsOpen U → U.Nonempty → 0 < lowerNaturalDensity {n : ℕ | (T ^ n) x ∈ U}
+
+/-- Definitional equality for `Dynamics.IsFrequentlyHypercyclicVector`. -/
+lemma isFrequentlyHypercyclicVector_def (T : X →L[𝕜] X) (x : X) :
+    IsFrequentlyHypercyclicVector T x =
+      (∀ U : Set X, IsOpen U → U.Nonempty → 0 < lowerNaturalDensity {n : ℕ | (T ^ n) x ∈ U}) := rfl
+
+/-- Equivalence characterizing `Dynamics.IsFrequentlyHypercyclicVector`. -/
+@[simp, grind =]
+lemma isFrequentlyHypercyclicVector_iff {T : X →L[𝕜] X} {x : X} :
+    IsFrequentlyHypercyclicVector T x ↔
+      ∀ U : Set X, IsOpen U → U.Nonempty → 0 < lowerNaturalDensity {n : ℕ | (T ^ n) x ∈ U} :=
+  Iff.rfl
+
+/-- A continuous linear operator $T : X \to_L[\mathbb{K}] X$ on a topological module $X$ is
+frequently hypercyclic if it admits at least one frequently hypercyclic vector in $X$. -/
+@[expose]
+def IsFrequentlyHypercyclic (T : X →L[𝕜] X) : Prop :=
+  ∃ x : X, IsFrequentlyHypercyclicVector T x
+
+/-- Definitional equality for `Dynamics.IsFrequentlyHypercyclic`. -/
+lemma isFrequentlyHypercyclic_def (T : X →L[𝕜] X) :
+    IsFrequentlyHypercyclic T = (∃ x : X, IsFrequentlyHypercyclicVector T x) := rfl
+
+/-- Equivalence characterizing `Dynamics.IsFrequentlyHypercyclic`. -/
+@[simp, grind =]
+lemma isFrequentlyHypercyclic_iff {T : X →L[𝕜] X} :
+    IsFrequentlyHypercyclic T ↔ ∃ x : X, IsFrequentlyHypercyclicVector T x := Iff.rfl
+
+/-- Frequent hypercyclicity of a vector $x$ expressed directly via the lower limit of the
+zero-based prefix ratios $|\{0 \le n \le N \mid T^n x \in U\}| / (N + 1)$. -/
+theorem isFrequentlyHypercyclicVector_iff_liminf_prefixCard_succ (T : X →L[𝕜] X) (x : X) :
+    IsFrequentlyHypercyclicVector T x ↔
+      ∀ U : Set X, IsOpen U → U.Nonempty →
+        0 < Filter.liminf
+          (fun N : ℕ ↦ (prefixCard {n : ℕ | (T ^ n) x ∈ U} (N + 1) : ℝ) / ((N : ℝ) + 1))
+          Filter.atTop := by
+  have hshift (A : Set ℕ) : lowerNaturalDensity A =
+      Filter.liminf (fun N : ℕ ↦ (prefixCard A (N + 1) : ℝ) / ((N : ℝ) + 1)) Filter.atTop := by
+    rw [lowerNaturalDensity_eq_liminf_prefixCard,
+      ← Filter.liminf_nat_add (fun n : ℕ ↦ (prefixCard A n : ℝ) / (n : ℝ)) 1]
+    simp only [Nat.cast_add, Nat.cast_one]
+  simp_rw [isFrequentlyHypercyclicVector_iff, hshift]
+
+/-- Every frequently hypercyclic vector is a hypercyclic vector. -/
+theorem IsFrequentlyHypercyclicVector.isHypercyclicVector {T : X →L[𝕜] X} {x : X}
+    (hx : IsFrequentlyHypercyclicVector T x) : IsHypercyclicVector T x := by
+  rw [isHypercyclicVector_iff, dense_iff_inter_open]; intro U hU hUne
+  obtain ⟨n, hn⟩ := (infinite_of_lowerNaturalDensity_pos (hx U hU hUne)).nonempty
+  exact ⟨(T ^ n) x, hn, n, rfl⟩
+
+/-- Every frequently hypercyclic continuous linear operator is hypercyclic. -/
+theorem IsFrequentlyHypercyclic.isHypercyclic {T : X →L[𝕜] X} (hT : IsFrequentlyHypercyclic T) :
+    IsHypercyclic T :=
+  let ⟨x, hx⟩ := isFrequentlyHypercyclic_iff.mp hT
+  isHypercyclic_iff.mpr ⟨x, hx.isHypercyclicVector⟩
 
 /-- Restricting the visit-time set to positive iterates $n \ge 1$ yields an equivalent formulation
 of `Dynamics.IsFrequentlyHypercyclicVector`. -/

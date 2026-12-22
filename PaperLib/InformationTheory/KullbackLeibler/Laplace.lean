@@ -41,6 +41,12 @@ under standard Lean axioms.
   scale parameter when `m₁ ≠ m₂`.
 * `InformationTheory.exists_klDiv_laplaceMeasure_pos_and_zero`: non-vacuity witness exhibiting
   both strictly positive finite divergence (`m₁ ≠ m₂`) and zero divergence (`m₁ = m₂`).
+
+## References
+
+* Qihong Wu, Jinchuan Tang, Shuping Dang, Gaojie Chen, *Data Privacy and Utility Trade-Off Based
+  on Mutual Information Neural Estimator*, arXiv:2112.09651 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section

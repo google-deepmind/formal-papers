@@ -61,6 +61,12 @@ equilibrium characterization, Chapman--Enskog moment preservation, and concrete 
   `velDensity_twoBeamMixture`, `velMeanVelocity_twoBeamMixture`, `velTemperature_twoBeamMixture`,
   `velMoments_twoBeamMixture`, `bgkOperator_twoBeamMixture_ne_zero`,
   `bgkOperator_twoBeamMixture_zero_tau`, `velMoments_maxwellian_zero_temp`.
+
+## References
+
+* Tino Laidin, Thomas Rey, *A Parareal in time numerical method for the collisional Vlasov
+  equation in the hyperbolic scaling*, arXiv:2502.02704 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -1402,12 +1408,12 @@ theorem bgkOperator_twoBeamMixture_ne_zero : bgkOperator 3 1 1 twoBeamMixture �
     have h1 := Real.add_one_le_exp (1 / 4 : ℝ)
     have hpow : ((1 / 4 : ℝ) + 1) ^ 4 ≤ (Real.exp (1 / 4)) ^ 4 :=
       pow_le_pow_left₀ (by norm_num) h1 4
-    rw [← Real.exp_nat_mul] at hpow
+    rw [← Real.exp_natCast_mul] at hpow
     norm_num at hpow ⊢
     exact hpow
   have hexp_lt : Real.exp (-(1 / 2 : ℝ)) < (3 / 4 : ℝ) ^ (3 / 2 : ℝ) := by
     have hsq_lt : (Real.exp (-(1 / 2 : ℝ))) ^ 2 < ((3 / 4 : ℝ) ^ (3 / 2 : ℝ)) ^ 2 := by
-      rw [← Real.exp_nat_mul, ← Real.rpow_natCast ((3 / 4 : ℝ) ^ (3 / 2 : ℝ)) 2,
+      rw [← Real.exp_natCast_mul, ← Real.rpow_natCast ((3 / 4 : ℝ) ^ (3 / 2 : ℝ)) 2,
         ← Real.rpow_mul (by norm_num)]
       norm_num
       rw [Real.exp_neg]

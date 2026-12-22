@@ -47,6 +47,11 @@ ordered decompositions for finite subsets, and concrete witnesses:
   `Finset.existsUnique_ordered_intervals_of_boxingDim_eq`
 * `Set.boxingDim_evenInts_eq_top`, `Set.boxingDim_oddInts_eq_top`,
   `Set.boxingDim_three_witness`, `Set.boxingDim_two_witness`
+
+## References
+
+* Salvatore Tringali, Weihao Yan, *On power monoids and their automorphisms*, arXiv:2312.04439
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -319,22 +324,22 @@ theorem boxingDim_def (S : Set ℤ) :
 private lemma pad_cover {S : Set ℤ} {n k : ℕ} (hnk : n ≤ k) {I : Fin n → Set ℤ}
     (hI : ∀ i, (I i).OrdConnected) (hS : S = ⋃ i, I i) :
     ∃ J : Fin k → Set ℤ, (∀ j, (J j).OrdConnected) ∧ S = ⋃ j, J j := by
-  let J : Fin k → Set ℤ := fun j ↦ if h : j.1 < n then I ⟨j.1, h⟩ else ∅
+  let J : Fin k → Set ℤ := fun j ↦ if h : j.val < n then I ⟨j.val, h⟩ else ∅
   refine ⟨J, fun j ↦ ?_, ?_⟩
   · dsimp [J]
     split_ifs with h
-    · exact hI ⟨j.1, h⟩
+    · exact hI ⟨j.val, h⟩
     · exact ordConnected_empty
   · rw [hS]
     ext x
     simp only [Set.mem_iUnion, J]
     constructor
     · rintro ⟨i, hi⟩
-      refine ⟨⟨i.1, lt_of_lt_of_le i.2 hnk⟩, ?_⟩
-      simpa [i.2] using hi
+      refine ⟨⟨i.val, lt_of_lt_of_le i.isLt hnk⟩, ?_⟩
+      simpa [i.isLt] using hi
     · rintro ⟨j, hj⟩
       split_ifs at hj with h
-      · exact ⟨⟨j.1, h⟩, hj⟩
+      · exact ⟨⟨j.val, h⟩, hj⟩
       · exact False.elim hj
 
 /-- `S.boxingDim ≤ k` if and only if `S` can be covered by `k` order-convex subsets of `ℤ`. -/
@@ -374,14 +379,14 @@ theorem Finite.boxingDim_le {S : Set ℤ} (hS : S.Finite) :
     S.boxingDim ≤ (hS.toFinset.card : ℕ∞) := by
   rw [boxingDim_le_iff]
   let e := hS.toFinset.equivFin
-  refine ⟨fun i ↦ {(e.symm i).1}, fun _ ↦ ordConnected_singleton, ?_⟩
+  refine ⟨fun i ↦ {(e.symm i).val}, fun _ ↦ ordConnected_singleton, ?_⟩
   ext x
   simp only [Set.mem_iUnion, Set.mem_singleton_iff]
   constructor
   · intro hx
     exact ⟨e ⟨x, hS.mem_toFinset.mpr hx⟩, by simp⟩
   · rintro ⟨i, rfl⟩
-    exact hS.mem_toFinset.mp (e.symm i).2
+    exact hS.mem_toFinset.mp (e.symm i).property
 
 /-- The empty subset of `ℤ` has boxing dimension `0`. -/
 @[simp]
@@ -404,7 +409,7 @@ theorem boxingDim_eq_one_iff {S : Set ℤ} : S.boxingDim = 1 ↔ S.Nonempty ∧ 
   constructor
   · intro h
     have hne : S.Nonempty := by
-      rw [Set.nonempty_iff_ne_empty]
+      rw [← Set.ne_empty_iff_nonempty]
       intro hemp
       rw [hemp, boxingDim_empty] at h
       exact zero_ne_one h
@@ -442,28 +447,29 @@ theorem boxingDim_union_le (X Y : Set ℤ) : (X ∪ Y).boxingDim ≤ X.boxingDim
   obtain ⟨IX, hIX, hSX⟩ := boxingDim_le_iff.mp hm.symm.le
   obtain ⟨IY, hIY, hSY⟩ := boxingDim_le_iff.mp hn.symm.le
   rw [← Nat.cast_add, boxingDim_le_iff]
-  let J : Fin (m + n) → Set ℤ := fun i ↦ if h : i.1 < m then IX ⟨i.1, h⟩ else IY ⟨i.1 - m, by omega⟩
+  let J : Fin (m + n) → Set ℤ :=
+    fun i ↦ if h : i.val < m then IX ⟨i.val, h⟩ else IY ⟨i.val - m, by omega⟩
   refine ⟨J, fun i ↦ ?_, ?_⟩
   · dsimp [J]
     split_ifs with h
-    · exact hIX ⟨i.1, h⟩
-    · exact hIY ⟨i.1 - m, by omega⟩
+    · exact hIX ⟨i.val, h⟩
+    · exact hIY ⟨i.val - m, by omega⟩
   · rw [hSX, hSY]
     ext z
     simp only [Set.mem_union, Set.mem_iUnion, J]
     constructor
     · rintro (⟨i, hi⟩ | ⟨j, hj⟩)
-      · refine ⟨⟨i.1, by omega⟩, ?_⟩
-        simpa [i.2] using hi
-      · refine ⟨⟨m + j.1, by omega⟩, ?_⟩
+      · refine ⟨⟨i.val, by omega⟩, ?_⟩
+        simpa [i.isLt] using hi
+      · refine ⟨⟨m + j.val, by omega⟩, ?_⟩
         split_ifs with h
         · dsimp at h
           omega
         · simpa using hj
     · rintro ⟨i, hi⟩
       split_ifs at hi with h
-      · exact Or.inl ⟨⟨i.1, h⟩, hi⟩
-      · exact Or.inr ⟨⟨i.1 - m, by omega⟩, hi⟩
+      · exact Or.inl ⟨⟨i.val, h⟩, hi⟩
+      · exact Or.inr ⟨⟨i.val - m, by omega⟩, hi⟩
 
 /-- Subadditivity of boxing dimension under finite unions. -/
 theorem boxingDim_iUnion_le {ι : Type*} (s : Finset ι) (I : ι → Set ℤ) :
@@ -658,12 +664,12 @@ theorem boxingDim_eq_card_of_pairwise_isWellSeparated {S : Set ℤ} {ℱ : Finse
   apply le_antisymm
   · rw [boxingDim_le_iff]
     let e := ℱ.equivFin
-    refine ⟨fun i ↦ (e.symm i).1, fun i ↦ (hnon _ (e.symm i).2).2, ?_⟩
+    refine ⟨fun i ↦ (e.symm i).val, fun i ↦ (hnon _ (e.symm i).property).2, ?_⟩
     rw [hcov]
     ext x
     simp only [Set.mem_iUnion, exists_prop]
     exact ⟨fun ⟨J, hJ, hxJ⟩ ↦ ⟨e ⟨J, hJ⟩, by simpa using hxJ⟩,
-      fun ⟨i, hi⟩ ↦ ⟨(e.symm i).1, (e.symm i).2, hi⟩⟩
+      fun ⟨i, hi⟩ ↦ ⟨(e.symm i).val, (e.symm i).property, hi⟩⟩
   · by_contra hlt
     have hlt' : S.boxingDim < (ℱ.card : ℕ∞) := lt_of_not_ge hlt
     lift S.boxingDim to ℕ using (lt_trans hlt' (ENat.natCast_lt_top ℱ.card)).ne with m hm
@@ -671,8 +677,9 @@ theorem boxingDim_eq_card_of_pairwise_isWellSeparated {S : Set ℤ} {ℱ : Finse
       have h1 : (m : ℕ∞) < (ℱ.card : ℕ∞) := hm ▸ hlt'
       exact Nat.cast_lt.mp h1
     obtain ⟨I, hI_conn, hI_cov⟩ := boxingDim_le_iff.mp hm.symm.le
-    choose rep hrep using fun (J : ℱ) ↦ (hnon J.1 J.2).1
-    have hrep_S : ∀ J : ℱ, rep J ∈ S := fun J ↦ by rw [hcov]; exact Set.mem_biUnion J.2 (hrep J)
+    choose rep hrep using fun (J : ℱ) ↦ (hnon J.val J.property).1
+    have hrep_S : ∀ J : ℱ, rep J ∈ S :=
+      fun J ↦ by rw [hcov]; exact Set.mem_biUnion J.property (hrep J)
     choose idx hidx using fun J : ℱ ↦ Set.mem_iUnion.mp (hI_cov ▸ hrep_S J)
     have hidx_inj : Function.Injective idx := by
       intro J₁ J₂ heq
@@ -680,9 +687,9 @@ theorem boxingDim_eq_card_of_pairwise_isWellSeparated {S : Set ℤ} {ℱ : Finse
       have hsub : I (idx J₁) ⊆ S := fun z hz ↦ by rw [hI_cov]; exact Set.mem_iUnion.mpr ⟨_, hz⟩
       have hcomp : I (idx J₁) ⊆ S.intComponent (rep J₁) :=
         subset_intComponent_of_ordConnected (hI_conn _) hsub (hidx J₁)
-      have hrep2_J1 : rep J₂ ∈ J₁.1 := mem_of_mem_intComponent_wellSeparated hcov hsep J₁.2
+      have hrep2_J1 : rep J₂ ∈ J₁.val := mem_of_mem_intComponent_wellSeparated hcov hsep J₁.property
         (hrep J₁) (hcomp (heq ▸ hidx J₂))
-      have hdisj := (hsep J₁.2 J₂.2 (fun h ↦ hne (Subtype.ext h))).disjoint
+      have hdisj := (hsep J₁.property J₂.property (fun h ↦ hne (Subtype.ext h))).disjoint
       exact Set.disjoint_left.mp hdisj hrep2_J1 (hrep J₂)
     have hcard_le : Fintype.card ℱ ≤ Fintype.card (Fin m) :=
       Fintype.card_le_of_injective idx hidx_inj
@@ -703,7 +710,7 @@ theorem boxingDim_eq_coe_iff_existsUnique {S : Set ℤ} {k : ℕ} :
     obtain ⟨I, hI_conn, hI_cov⟩ := boxingDim_le_iff.mp hdim.le
     have hI_nonempty : ∀ i : Fin k, (I i).Nonempty := by
       intro i₀
-      rw [Set.nonempty_iff_ne_empty]
+      rw [← Set.ne_empty_iff_nonempty]
       intro hemp
       rcases k with _ | k'
       · exact i₀.elim0
@@ -837,11 +844,11 @@ namespace Finset
 /-- Existence of a finite order-convex cover for every `S : Finset ℤ`. -/
 theorem exists_ordConnected_cover (S : Finset ℤ) :
     ∃ n : ℕ, ∃ I : Fin n → Set ℤ, (∀ i, (I i).OrdConnected) ∧ (S : Set ℤ) = ⋃ i, I i :=
-  ⟨S.card, fun i ↦ {((S.equivFin.symm i).1 : ℤ)}, fun _ ↦ Set.ordConnected_singleton, by
+  ⟨S.card, fun i ↦ {((S.equivFin.symm i).val : ℤ)}, fun _ ↦ Set.ordConnected_singleton, by
     ext x
     simp only [Finset.mem_coe, Set.mem_iUnion, Set.mem_singleton_iff]
     exact ⟨fun hx ↦ ⟨S.equivFin ⟨x, hx⟩, by simp⟩,
-      fun ⟨i, hi⟩ ↦ hi ▸ (S.equivFin.symm i).2⟩⟩
+      fun ⟨i, hi⟩ ↦ hi ▸ (S.equivFin.symm i).property⟩⟩
 
 /-- The **boxing dimension** `S.boxingDim : ℕ` of a finite integer set `S : Finset ℤ`. -/
 noncomputable def boxingDim (S : Finset ℤ) : ℕ :=
@@ -941,27 +948,27 @@ private lemma strictMono_fin_le {n : ℕ} {f g : Fin n → ℤ} (hf : StrictMono
   intro i
   by_contra hlt
   have hgt : g i < f i := lt_of_not_ge hlt
-  have hmem : ∀ a : Fin (i.1 + 1), ∃ b : Fin n, f b = g ⟨a.1, by omega⟩ := by
+  have hmem : ∀ a : Fin (i.val + 1), ∃ b : Fin n, f b = g ⟨a.val, by omega⟩ := by
     intro a
-    have ha_mem : g ⟨a.1, by omega⟩ ∈ Finset.univ.image f :=
+    have ha_mem : g ⟨a.val, by omega⟩ ∈ Finset.univ.image f :=
       him.symm ▸ Finset.mem_image_of_mem g (Finset.mem_univ _)
     obtain ⟨b, -, hb⟩ := Finset.mem_image.mp ha_mem
     exact ⟨b, hb⟩
   choose b_of hb_eq using hmem
-  have hb_lt : ∀ a : Fin (i.1 + 1), (b_of a).1 < i.1 := by
+  have hb_lt : ∀ a : Fin (i.val + 1), (b_of a).val < i.val := by
     intro a
-    have hga_le : g ⟨a.1, by omega⟩ ≤ g i := hg.monotone (Fin.mk_le_mk.mpr (by omega))
+    have hga_le : g ⟨a.val, by omega⟩ ≤ g i := hg.monotone (Fin.mk_le_mk.mpr (by omega))
     have hfb_lt : f (b_of a) < f i := by rw [hb_eq a]; exact lt_of_le_of_lt hga_le hgt
     exact hf.lt_iff_lt.mp hfb_lt
-  let ψ : Fin (i.1 + 1) → Fin i.1 := fun a ↦ ⟨(b_of a).1, hb_lt a⟩
+  let ψ : Fin (i.val + 1) → Fin i.val := fun a ↦ ⟨(b_of a).val, hb_lt a⟩
   have hψ_inj : Function.Injective ψ := by
     intro a₁ a₂ h
-    have hval : (ψ a₁).1 = (ψ a₂).1 := congrArg Fin.val h
+    have hval : (ψ a₁).val = (ψ a₂).val := congrArg Fin.val h
     have hb_same : b_of a₁ = b_of a₂ := Fin.ext hval
-    have hg_same : g ⟨a₁.1, by omega⟩ = g ⟨a₂.1, by omega⟩ := by
+    have hg_same : g ⟨a₁.val, by omega⟩ = g ⟨a₂.val, by omega⟩ := by
       rw [← hb_eq a₁, ← hb_eq a₂, hb_same]
-    have ha_same : (⟨a₁.1, by omega⟩ : Fin n) = ⟨a₂.1, by omega⟩ := hg.injective hg_same
-    have hval2 : a₁.1 = a₂.1 := congrArg (Fin.val (n := n)) ha_same
+    have ha_same : (⟨a₁.val, by omega⟩ : Fin n) = ⟨a₂.val, by omega⟩ := hg.injective hg_same
+    have hval2 : a₁.val = a₂.val := congrArg (Fin.val (n := n)) ha_same
     exact Fin.ext hval2
   have hcard := Fintype.card_le_of_injective ψ hψ_inj
   simp only [Fintype.card_fin] at hcard
@@ -1003,19 +1010,19 @@ theorem existsUnique_ordered_intervals_of_boxingDim_eq {S : Finset ℤ} {r : ℕ
     have hm2 : lo_of J₁ h₁ ∈ J₂ :=
       (hIcc_of J₂ h₂).superset (by rw [heq]; exact Set.left_mem_Icc.mpr (hle_of J₂ h₂))
     exact Set.disjoint_left.mp hdisj hm1 hm2
-  let L : Finset ℤ := ℱ.attach.image fun p ↦ lo_of p.1 p.2
+  let L : Finset ℤ := ℱ.attach.image fun p ↦ lo_of p.val p.property
   have hL_card : L.card = r + 1 := by
-    have hinj : Function.Injective (fun p : ℱ ↦ lo_of p.1 p.2) :=
-      fun p₁ p₂ h ↦ Subtype.ext (hlo_inj p₁.2 p₂.2 h)
+    have hinj : Function.Injective (fun p : ℱ ↦ lo_of p.val p.property) :=
+      fun p₁ p₂ h ↦ Subtype.ext (hlo_inj p₁.property p₂.property h)
     rw [Finset.card_image_of_injective _ hinj, Finset.card_attach, hcard]
   let iso := L.orderIsoOfFin hL_card
-  have h_mem_L : ∀ i : Fin (r + 1), ∃ p : ℱ, lo_of p.1 p.2 = (iso i).1 := by
+  have h_mem_L : ∀ i : Fin (r + 1), ∃ p : ℱ, lo_of p.val p.property = (iso i).val := by
     intro i
-    obtain ⟨p, -, hEq⟩ := Finset.mem_image.mp (iso i).2
+    obtain ⟨p, -, hEq⟩ := Finset.mem_image.mp (iso i).property
     exact ⟨p, hEq⟩
   choose p_of hlo_eq using h_mem_L
-  let lo : Fin (r + 1) → ℤ := fun i ↦ (iso i).1
-  let hi : Fin (r + 1) → ℤ := fun i ↦ hi_of (p_of i).1 (p_of i).2
+  let lo : Fin (r + 1) → ℤ := fun i ↦ (iso i).val
+  let hi : Fin (r + 1) → ℤ := fun i ↦ hi_of (p_of i).val (p_of i).property
   have hlo_strict : StrictMono lo := fun _ _ hab ↦ iso.strictMono hab
   have hle : ∀ i : Fin (r + 1), lo i ≤ hi i := fun i ↦ by
     dsimp [lo, hi]
@@ -1024,17 +1031,17 @@ theorem existsUnique_ordered_intervals_of_boxingDim_eq {S : Finset ℤ} {r : ℕ
   have hsep_ord : ∀ i : Fin r, hi i.castSucc + 2 ≤ lo i.succ := by
     intro i
     have hlt : lo i.castSucc < lo i.succ := hlo_strict Fin.castSucc_lt_succ
-    have hne : (p_of i.castSucc).1 ≠ (p_of i.succ).1 := by
+    have hne : (p_of i.castSucc).val ≠ (p_of i.succ).val := by
       intro hEq
       have hp_eq : p_of i.castSucc = p_of i.succ := Subtype.ext hEq
       have hlo_same : lo i.castSucc = lo i.succ := by
         dsimp [lo]
         rw [← hlo_eq i.castSucc, ← hlo_eq i.succ, hp_eq]
       exact hlt.ne hlo_same
-    have hsep_i := hsep (Finset.mem_coe.mpr (p_of i.castSucc).2)
-      (Finset.mem_coe.mpr (p_of i.succ).2) hne
-    rw [hIcc_of (p_of i.castSucc).1 (p_of i.castSucc).2,
-      hIcc_of (p_of i.succ).1 (p_of i.succ).2, hlo_eq i.castSucc, hlo_eq i.succ,
+    have hsep_i := hsep (Finset.mem_coe.mpr (p_of i.castSucc).property)
+      (Finset.mem_coe.mpr (p_of i.succ).property) hne
+    rw [hIcc_of (p_of i.castSucc).val (p_of i.castSucc).property,
+      hIcc_of (p_of i.succ).val (p_of i.succ).property, hlo_eq i.castSucc, hlo_eq i.succ,
       Set.isWellSeparated_Icc_iff (hle i.castSucc) (hle i.succ)] at hsep_i
     rcases hsep_i with hgood | hbad
     · exact hgood
@@ -1051,48 +1058,48 @@ theorem existsUnique_ordered_intervals_of_boxingDim_eq {S : Finset ℤ} {r : ℕ
       have hlo_L : lo_of J hJ ∈ L := Finset.mem_image.mpr ⟨⟨J, hJ⟩, Finset.mem_attach _ _, rfl⟩
       let i := iso.symm ⟨lo_of J hJ, hlo_L⟩
       have hi_lo : lo i = lo_of J hJ := by simp [lo, i]
-      have hp_eq : (p_of i).1 = J := hlo_inj (p_of i).2 hJ ((hlo_eq i).trans hi_lo)
+      have hp_eq : (p_of i).val = J := hlo_inj (p_of i).property hJ ((hlo_eq i).trans hi_lo)
       refine ⟨i, ?_⟩
       have hIcc_same : Set.Icc (lo i) (hi i) = J := by
-        have h1 := hIcc_of (p_of i).1 (p_of i).2
+        have h1 := hIcc_of (p_of i).val (p_of i).property
         dsimp [lo, hi]
         rw [← hlo_eq i, ← h1]
         exact hp_eq
       exact hIcc_same.symm ▸ hxJ
     · rintro ⟨i, hxi⟩
-      refine ⟨(p_of i).1, (p_of i).2, ?_⟩
-      rw [hIcc_of (p_of i).1 (p_of i).2, hlo_eq i]
+      refine ⟨(p_of i).val, (p_of i).property, ?_⟩
+      rw [hIcc_of (p_of i).val (p_of i).property, hlo_eq i]
       exact hxi
   refine ⟨(lo, hi), ⟨hle, hsep_ord, hS_eq⟩, ?_⟩
   rintro ⟨lo', hi'⟩ ⟨hle', hsep', hS'⟩
   dsimp only at hle' hsep' hS'
   have hsep'_all : ∀ a b : Fin (r + 1), a < b → hi' a + 2 ≤ lo' b := by
     intro a b hab
-    have hstep : ∀ d : ℕ, ∀ x y : Fin (r + 1), y.1 = x.1 + 1 + d → hi' x + 2 ≤ lo' y := by
+    have hstep : ∀ d : ℕ, ∀ x y : Fin (r + 1), y.val = x.val + 1 + d → hi' x + 2 ≤ lo' y := by
       intro d
       induction d with
       | zero =>
         intro x y hxy
-        have hx_lt : x.1 < r := by have := y.isLt; omega
-        have h1 := hsep' ⟨x.1, hx_lt⟩
-        have hx_eq : (⟨x.1, hx_lt⟩ : Fin r).castSucc = x := Fin.ext rfl
-        have hy_eq : (⟨x.1, hx_lt⟩ : Fin r).succ = y := Fin.ext (by simpa using hxy.symm)
+        have hx_lt : x.val < r := by have := y.isLt; omega
+        have h1 := hsep' ⟨x.val, hx_lt⟩
+        have hx_eq : (⟨x.val, hx_lt⟩ : Fin r).castSucc = x := Fin.ext rfl
+        have hy_eq : (⟨x.val, hx_lt⟩ : Fin r).succ = y := Fin.ext (by simpa using hxy.symm)
         rw [hx_eq, hy_eq] at h1
         exact h1
       | succ d ih =>
         intro x y hxy
-        have hy_lt : y.1 < r + 1 := y.isLt
-        have hz_lt : x.1 + 1 + d < r := by omega
-        let z : Fin (r + 1) := ⟨x.1 + 1 + d, by omega⟩
+        have hy_lt : y.val < r + 1 := y.isLt
+        have hz_lt : x.val + 1 + d < r := by omega
+        let z : Fin (r + 1) := ⟨x.val + 1 + d, by omega⟩
         have h1 := ih x z rfl
-        have h2 := hsep' ⟨x.1 + 1 + d, hz_lt⟩
-        have hz_eq : (⟨x.1 + 1 + d, hz_lt⟩ : Fin r).castSucc = z := Fin.ext rfl
-        have hy_eq : (⟨x.1 + 1 + d, hz_lt⟩ : Fin r).succ = y :=
+        have h2 := hsep' ⟨x.val + 1 + d, hz_lt⟩
+        have hz_eq : (⟨x.val + 1 + d, hz_lt⟩ : Fin r).castSucc = z := Fin.ext rfl
+        have hy_eq : (⟨x.val + 1 + d, hz_lt⟩ : Fin r).succ = y :=
           Fin.ext (by dsimp; omega)
         rw [hz_eq, hy_eq] at h2
         have hle_z := hle' z
         omega
-    exact hstep (b.1 - a.1 - 1) a b (by omega)
+    exact hstep (b.val - a.val - 1) a b (by omega)
   have hlo'_strict : StrictMono lo' := Fin.strictMono_iff_lt_succ.mpr fun i ↦ by
     have h1 := hle' i.castSucc
     have h2 := hsep' i
@@ -1128,18 +1135,18 @@ theorem existsUnique_ordered_intervals_of_boxingDim_eq {S : Finset ℤ} {r : ℕ
       have hlo_L : lo_of J hJ ∈ L := Finset.mem_image.mpr ⟨⟨J, hJ⟩, Finset.mem_attach _ _, rfl⟩
       let i := iso.symm ⟨lo_of J hJ, hlo_L⟩
       have hi_lo : lo i = lo_of J hJ := by simp [lo, i]
-      have hp_eq : (p_of i).1 = J := hlo_inj (p_of i).2 hJ ((hlo_eq i).trans hi_lo)
+      have hp_eq : (p_of i).val = J := hlo_inj (p_of i).property hJ ((hlo_eq i).trans hi_lo)
       refine ⟨i, ?_⟩
-      have h1 := hIcc_of (p_of i).1 (p_of i).2
+      have h1 := hIcc_of (p_of i).val (p_of i).property
       dsimp [lo, hi]
       rw [← hlo_eq i, ← h1]
       exact hp_eq
     · rintro ⟨i, rfl⟩
-      have h1 := hIcc_of (p_of i).1 (p_of i).2
-      have h2 : Set.Icc (lo i) (hi i) = (p_of i).1 := by
+      have h1 := hIcc_of (p_of i).val (p_of i).property
+      have h2 : Set.Icc (lo i) (hi i) = (p_of i).val := by
         dsimp [lo, hi]
         rw [← hlo_eq i, ← h1]
-      exact h2 ▸ (p_of i).2
+      exact h2 ▸ (p_of i).property
   have himg_lo : Finset.univ.image lo' = Finset.univ.image lo := by
     have hmem : ∀ i, ∃ j, Set.Icc (lo' i) (hi' i) = Set.Icc (lo j) (hi j) := by
       intro i
@@ -1198,12 +1205,12 @@ theorem boxingDim_evenInts_eq_top : ({x : ℤ | Even x}).boxingDim = ⊤ := by
   have hpig : ∃ a b : ℕ, a < b ∧ f a = f b := by
     by_contra hno
     push Not at hno
-    have hinj : Function.Injective (fun k : Fin (n + 1) ↦ f k.1) := by
+    have hinj : Function.Injective (fun k : Fin (n + 1) ↦ f k.val) := by
       intro a b hab
-      rcases lt_trichotomy a.1 b.1 with h1 | h2 | h3
-      · exact False.elim ((hno a.1 b.1 h1) hab)
+      rcases lt_trichotomy a.val b.val with h1 | h2 | h3
+      · exact False.elim ((hno a.val b.val h1) hab)
       · exact Fin.ext h2
-      · exact False.elim ((hno b.1 a.1 h3) hab.symm)
+      · exact False.elim ((hno b.val a.val h3) hab.symm)
     have := Fintype.card_le_of_injective _ hinj
     simp at this
   obtain ⟨a, b, hab, heq⟩ := hpig

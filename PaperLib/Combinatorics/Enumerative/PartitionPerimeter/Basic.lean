@@ -37,6 +37,11 @@ their fundamental extremal, conjugation, and quadratic size properties:
   `Nat.Partition.card_parts_le_perimeter`, `Nat.Partition.perimeter_conjugate`,
   `Nat.Partition.perimeter_shapePartition`, `Nat.Partition.le_perimeter_sq`: partition perimeter
   formulas, conjugation invariance, and quadratic size bound.
+
+## References
+
+* Hunter Waldron, *A combinatorial proof of a partition perimeter inequality*, arXiv:2302.00645
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -53,7 +58,7 @@ private theorem cells_eq_empty_iff {μ : YoungDiagram} : μ.cells = ∅ ↔ μ =
 private theorem rowLen_zero_pos_of_ne_bot {μ : YoungDiagram} (hμ : μ ≠ ⊥) :
     0 < μ.rowLen 0 := by
   have hne : μ.cells.Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
+    rw [← Finset.ne_empty_iff_nonempty]
     exact mt cells_eq_empty_iff.mp hμ
   obtain ⟨⟨i, j⟩, hij⟩ := hne
   exact mem_iff_lt_rowLen.mp (μ.up_left_mem (Nat.zero_le i) (Nat.zero_le j) hij)
@@ -61,7 +66,7 @@ private theorem rowLen_zero_pos_of_ne_bot {μ : YoungDiagram} (hμ : μ ≠ ⊥)
 private theorem colLen_zero_pos_of_ne_bot {μ : YoungDiagram} (hμ : μ ≠ ⊥) :
     0 < μ.colLen 0 := by
   have hne : μ.cells.Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
+    rw [← Finset.ne_empty_iff_nonempty]
     exact mt cells_eq_empty_iff.mp hμ
   obtain ⟨⟨i, j⟩, hij⟩ := hne
   exact mem_iff_lt_colLen.mp (μ.up_left_mem (Nat.zero_le i) (Nat.zero_le j) hij)

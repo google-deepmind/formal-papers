@@ -6,6 +6,7 @@ public import Mathlib.GroupTheory.MonoidLocalization.UniqueFactorization
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.Algebra.Group.Irreducible.Defs
 
+import Mathlib.Algebra.GroupWithZero.Submonoid.Primal
 import PaperLib.RingTheory.UniqueFactorizationDomain.Retract
 import TauCeti.Algebra.MonoidAlgebra.Face
 import TauCeti.Algebra.MonoidAlgebra.Units
@@ -59,6 +60,19 @@ omitted even when localizing away from a single prime.
   `PaperLib.AddMonoidAlgebra.uniqueFactorizationMonoid_away_lexPosConeY`,
   `PaperLib.AddMonoidAlgebra.not_wfDvdMonoid_lexPosConeRat`,
   `PaperLib.AddMonoidAlgebra.not_uniqueFactorizationMonoid_lexPosConeRat`.
+
+## References
+
+* Ramos, A. F., de Queiroz, R. J. G. B., & de Oliveira, A. G. (2026), 'A Prime-Generated
+  Formalization of Nagata's Factoriality Theorem in Lean 4', arXiv:2604.05238 (directly
+  corresponding Lean 4 / Mathlib mechanization of Nagata's theorem and originating paper)
+* Matsumura, H. (1989), Commutative Ring Theory / Samuel, P. (1964), Lectures on Unique
+  Factorization Domains (standard monograph expositions of Nagata's criterion and non-ACCP
+  counterexamples)
+* Prior mechanization — Lean 4 / Mathlib: Ramos, de Queiroz, & de Oliveira (2026),
+  arXiv:2604.05238 (https://github.com/Arthur742Ramos/NagataFactoriality)
+* Related companion mechanization (arXiv:2604.05238):
+  https://www.isa-afp.org/entries/Localization_Ring.html.
 -/
 
 public section
@@ -526,18 +540,18 @@ private lemma exists_poly_of_support_nonneg {f : R[T;T⁻¹]}
   let p : R[X] := ∑ i ∈ f.coeff.support, _root_.Polynomial.monomial i.toNat (f.coeff i)
   have hp : _root_.Polynomial.toLaurent p = f := by
     ext k
-    rw [map_sum, _root_.AddMonoidAlgebra.coeff_sum, Finset.sum_apply']
+    rw [map_sum, _root_.AddMonoidAlgebra.coeff_sum, sum_apply]
     simp only [_root_.Polynomial.toLaurent_C_mul_T, ← single_eq_C_mul_T,
       _root_.AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
     by_cases hk : k ∈ f.coeff.support
     · rw [Finset.sum_eq_single k]
       · simp [Int.toNat_of_nonneg (hf k hk)]
-      · intro b hb hbk; simp [Int.toNat_of_nonneg (hf b hb), hbk]
+      · intro b hb hbk; simp [Int.toNat_of_nonneg (hf b hb), hbk.symm]
       · intro hnot; exact (hnot hk).elim
     · rw [Finset.sum_eq_zero, Finsupp.notMem_support_iff.mp hk]
       intro b hb
       have hbk : b ≠ k := fun h ↦ hk (h ▸ hb)
-      simp [Int.toNat_of_nonneg (hf b hb), hbk]
+      simp [Int.toNat_of_nonneg (hf b hb), hbk.symm]
   refine ⟨p, hp, ?_⟩
   have h0 := congrArg (fun q : R[T;T⁻¹] ↦ q.coeff (Nat.castEmbedding 0)) hp
   rw [coeff_toLaurent, Finsupp.mapDomain_apply_of_injective Nat.castEmbedding.injective] at h0
@@ -700,9 +714,9 @@ theorem uniqueFactorizationMonoid_finsupp_int_iff :
         let gneg : ι →₀ ℕ := (-g).mapRange Int.toNat (by simp)
         have hadd : g + natToIntFinsupp ι gneg = natToIntFinsupp ι gpos := by
           ext i
-          simp only [Finsupp.coe_add, Pi.add_apply, natToIntFinsupp,
+          simp only [FunLike.coe_add, Pi.add_apply, natToIntFinsupp,
             Finsupp.mapRange.addMonoidHom_apply, Finsupp.mapRange_apply, Nat.coe_castAddMonoidHom,
-            gpos, gneg, Finsupp.neg_apply]
+            gpos, gneg, neg_apply]
           omega
         refine ⟨⟨single gpos r, ⟨of R (ι →₀ ℕ) (Multiplicative.ofAdd gneg), _, rfl⟩⟩, ?_⟩
         simp [halg, of_apply, single_mul_single, hadd]
@@ -812,13 +826,13 @@ private lemma span_lexPosConeY_eq_faceIdeal :
   · rw [_root_.AddSubmonoid.faceIdeal_def, Ideal.span_le]
     rintro _ ⟨a, ha, rfl⟩
     rw [Set.mem_compl_iff, SetLike.mem_coe, _root_.AddSubmonoid.mem_bot] at ha
-    have hsub : (a.1.1, a.1.2 - 1) ∈ AddSubmonoid.lexPosCone := by
+    have hsub : (a.val.1, a.val.2 - 1) ∈ AddSubmonoid.lexPosCone := by
       have haP := AddSubmonoid.mem_lexPosCone_iff.mp a.property
-      have hne : ¬ (a.1.1 = 0 ∧ a.1.2 = 0) := fun ⟨h1, h2⟩ ↦ ha (Subtype.ext (Prod.ext h1 h2))
+      have hne : ¬ (a.val.1 = 0 ∧ a.val.2 = 0) := fun ⟨h1, h2⟩ ↦ ha (Subtype.ext (Prod.ext h1 h2))
       rw [AddSubmonoid.mem_lexPosCone_iff]
       omega
     rw [of'_apply, SetLike.mem_coe, Ideal.mem_span_singleton]
-    refine ⟨single ⟨(a.1.1, a.1.2 - 1), hsub⟩ 1, ?_⟩
+    refine ⟨single ⟨(a.val.1, a.val.2 - 1), hsub⟩ 1, ?_⟩
     rw [lexPosConeY_def, single_mul_single, one_mul]
     congr 1
     ext <;> simp
@@ -867,7 +881,7 @@ theorem prime_lexPosConeY : Prime lexPosConeY := by
     bot_addSaturated_lexPosCone
 
 private def lexPosConeToNatInt : AddSubmonoid.lexPosCone →+ ℕ × ℤ where
-  toFun p := (p.1.1.toNat, p.1.2)
+  toFun p := (p.val.1.toNat, p.val.2)
   map_zero' := rfl
   map_add' p q := by
     have hp := AddSubmonoid.mem_lexPosCone_iff.mp p.property
@@ -881,8 +895,8 @@ private lemma lexPosConeToNatInt_injective : Function.Injective lexPosConeToNatI
   intro p q h
   have hp := AddSubmonoid.mem_lexPosCone_iff.mp p.property
   have hq := AddSubmonoid.mem_lexPosCone_iff.mp q.property
-  have h1 : p.1.1.toNat = q.1.1.toNat := congrArg (Prod.fst : ℕ × ℤ → ℕ) h
-  have h2 : p.1.2 = q.1.2 := congrArg (Prod.snd : ℕ × ℤ → ℤ) h
+  have h1 : p.val.1.toNat = q.val.1.toNat := congrArg (Prod.fst : ℕ × ℤ → ℕ) h
+  have h2 : p.val.2 = q.val.2 := congrArg (Prod.snd : ℕ × ℤ → ℤ) h
   ext
   · omega
   · exact h2

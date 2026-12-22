@@ -259,7 +259,7 @@ private theorem exists_isRoot_mem_maximalIdeal_of_adjoin_local {R K : Type u} [C
   have hA_bot : (⊤ : Submodule R A) ≤ (⊥ : Subalgebra R A).toSubmodule :=
     Submodule.le_of_le_smul_of_le_jacobson Module.Finite.fg_top
       (ringJacobson_eq_maximalIdeal R).ge fun x _ ↦ by
-        have hy : x.1 ∈ Algebra.adjoin R {αK} := x.2
+        have hy : x.val ∈ Algebra.adjoin R {αK} := x.property
         rw [Algebra.adjoin_singleton_eq_range_aeval] at hy
         obtain ⟨p, hp⟩ := hy
         have hpx : aeval αA p = x := Subtype.ext (by simpa [aeval_def, eval₂_eq_sum_range] using hp)
@@ -362,7 +362,7 @@ theorem henselianLocalRing_of_forall_finite_isDomain_isLocalRing {R : Type u} [C
     have hcnt : 2 ≤ Multiset.count (0 : κB) (rtsB.map (residue B)) := by
       rw [ht, ht']; simp [hαB_res, hβ0]
     omega
-  let α : L := αB.1
+  let α : L := αB.val
   have hα_in_rts : α ∈ rts := hmap_rtsB ▸ Multiset.mem_map_of_mem B.val hαB_mem
   have hder_α : (f.map (algebraMap R L)).derivative.eval α ≠ 0 := fun h0 ↦ by
     have hB_der : (f.map (algebraMap R B)).derivative.eval αB = 0 := Subtype.val_injective <| by
@@ -414,8 +414,8 @@ theorem henselianLocalRing_of_forall_finite_isDomain_isLocalRing {R : Type u} [C
     let τ : L ≃ₐ[K] L := AlgEquiv.liftNormal σ L
     have hτR : ∀ (ψ : L →ₐ[K] L) (r : R), ψ (algebraMap R L r) = algebraMap R L r := fun ψ r ↦ by
       rw [IsScalarTower.algebraMap_apply R K L, AlgHom.commutes]
-    let τR : L ≃ₐ[R] L := AlgEquiv.ofRingEquiv (f := τ.toRingEquiv) (hτR τ.toAlgHom)
-    let τR_symm : L ≃ₐ[R] L := AlgEquiv.ofRingEquiv (f := τ.symm.toRingEquiv) (hτR τ.symm.toAlgHom)
+    let τR : L ≃ₐ[R] L := AlgEquiv.ofCommutes (e := τ.toRingEquiv) (hτR τ.toAlgHom)
+    let τR_symm : L ≃ₐ[R] L := AlgEquiv.ofCommutes (e := τ.symm.toRingEquiv) (hτR τ.symm.toAlgHom)
     have hB_le : B.map τR.toAlgHom ≤ B := by
       rw [AlgHom.map_adjoin, Algebra.adjoin_le_iff]
       rintro y ⟨z, hz, rfl⟩
@@ -427,18 +427,18 @@ theorem henselianLocalRing_of_forall_finite_isDomain_isLocalRing {R : Type u} [C
       exact Algebra.subset_adjoin (Multiset.mem_toFinset.mpr
         (hmap_root τ.symm.toAlgHom (Multiset.mem_toFinset.mp hz)))
     let τB : B ≃+* B :=
-      { toFun := fun x ↦ ⟨τ x.1, hB_le ⟨x.1, x.2, rfl⟩⟩
-        invFun := fun x ↦ ⟨τ.symm x.1, hB_le_symm ⟨x.1, x.2, rfl⟩⟩
-        left_inv := fun x ↦ Subtype.ext (τ.symm_apply_apply x.1)
-        right_inv := fun x ↦ Subtype.ext (τ.apply_symm_apply x.1)
-        map_mul' := fun x y ↦ Subtype.ext (map_mul τ x.1 y.1)
-        map_add' := fun x y ↦ Subtype.ext (map_add τ x.1 y.1) }
+      { toFun := fun x ↦ ⟨τ x.val, hB_le ⟨x.val, x.property, rfl⟩⟩
+        invFun := fun x ↦ ⟨τ.symm x.val, hB_le_symm ⟨x.val, x.property, rfl⟩⟩
+        left_inv := fun x ↦ Subtype.ext (τ.symm_apply_apply x.val)
+        right_inv := fun x ↦ Subtype.ext (τ.apply_symm_apply x.val)
+        map_mul' := fun x y ↦ Subtype.ext (map_mul τ x.val y.val)
+        map_add' := fun x y ↦ Subtype.ext (map_add τ x.val y.val) }
     have hτB_α_mem : τB αB ∈ maximalIdeal B := by
       have hα_max : αB ∈ maximalIdeal B := (residue_eq_zero_iff _).mp hαB_res
       rw [mem_maximalIdeal, mem_nonunits_iff] at hα_max ⊢
       exact fun hu ↦ hα_max (by simpa using hu.map τB.symm.toRingHom)
     have hτB_in_rtsB : τB αB ∈ rtsB := by
-      have hτ_in_rts : (τB αB).1 ∈ rts := hmap_root τ.toAlgHom hα_in_rts
+      have hτ_in_rts : (τB αB).val ∈ rts := hmap_root τ.toAlgHom hα_in_rts
       obtain ⟨βB, hβB, hβ_eq⟩ := Multiset.mem_map.mp (hmap_rtsB.symm ▸ hτ_in_rts)
       exact Subtype.ext hβ_eq ▸ hβB
     have hτB_eq : τB αB = αB :=
@@ -457,9 +457,9 @@ theorem henselianLocalRing_of_forall_finite_isDomain_isLocalRing {R : Type u} [C
   have hA_le_B : A.map (IsScalarTower.toAlgHom R K L) ≤ B := by
     rw [AlgHom.map_adjoin, Algebra.adjoin_le_iff]
     rintro y ⟨z, hz, rfl⟩
-    rw [Set.mem_singleton_iff.mp hz]; change algebraMap K L αK ∈ B; rw [hαK_L]; exact αB.2
+    rw [Set.mem_singleton_iff.mp hz]; change algebraMap K L αK ∈ B; rw [hαK_L]; exact αB.property
   let ιAB : A →ₐ[R] B := (IsScalarTower.toAlgHom R K L).comp A.val |>.codRestrict B
-    fun x ↦ hA_le_B ⟨x.1, x.2, rfl⟩
+    fun x ↦ hA_le_B ⟨x.val, x.property, rfl⟩
   let _ : Algebra A B := ιAB.toRingHom.toAlgebra
   have : Algebra.IsIntegral A B :=
     have : IsScalarTower R A B := IsScalarTower.of_algebraMap_eq' ιAB.comp_algebraMap.symm
@@ -511,7 +511,7 @@ theorem henselianLocalRing_tfae_of_isDomain (R : Type u) [CommRing R] [IsLocalRi
   tfae_have 5 → 6 := fun h f hf hirr ↦ h f (hf.isMonicIndecomposable_iff_irreducible.mpr hirr)
   tfae_have 6 → 1 := henselianLocalRing_of_forall_isLocalRing_adjoinRoot_irreducible
   tfae_have 1 → 7 := fun hR S _ _ _ _ ↦ by
-    let _ := hR; exact isLocalRing_of_isIntegral_of_isDomain R S
+    let _ := hR; exact TauCeti.isLocalRing_of_isDomain_of_isIntegral_of_henselianRing R S
   tfae_have 7 → 1 := henselianLocalRing_of_forall_finite_isDomain_isLocalRing
   tfae_finish
 

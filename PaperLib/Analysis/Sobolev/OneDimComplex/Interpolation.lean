@@ -27,6 +27,11 @@ on the complex Hilbert Sobolev scale `Sobolev.HkOpen1D`.
 * `Sobolev.exists_norm_hkOpen1D_le_lower_add_topDeriv`,
   `Sobolev.exists_norm_hkOpen1D_le_value_add_topDeriv`
 * `Sobolev.rpow_neg_half_le_of_gagliardo_bound`, `Sobolev.one_le_of_interpolation_bound`
+
+## References
+
+* Matteo Caggio, Filippo Dell'Oro, *Gevrey regularity for the Euler-Bernoulli beam equation with
+  localized structural damping*, arXiv:2212.07110 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -303,12 +308,14 @@ private lemma norm_sq_hkRepL_sub_le {a b : ℝ} (hab : a < b)
         2 * ∫ t in Set.Ioo a b, ‖hkValueL Ω 1 f t‖ * ‖hkIterDerivL Ω 1 1 le_rfl f t‖ := by
       rw [← hnorm_sub, ← hibp]; exact (norm_add_le _ _).trans (by linarith)
     linarith
-  have hFx : F x.1 = hkRepL hab le_rfl f x := by simp only [F, Set.projIcc_of_mem hab.le x.2]
-  have hFy : F y.1 = hkRepL hab le_rfl f y := by simp only [F, Set.projIcc_of_mem hab.le y.2]
+  have hFx : F x.val = hkRepL hab le_rfl f x := by
+      simp only [F, Set.projIcc_of_mem hab.le x.property]
+  have hFy : F y.val = hkRepL hab le_rfl f y := by
+      simp only [F, Set.projIcc_of_mem hab.le y.property]
   rw [← hFx, ← hFy]
-  rcases le_total x.1 y.1 with hxy | hyx
-  · linarith [(abs_le.mp (hdiff x.2.1 hxy y.2.2)).1]
-  · linarith [(abs_le.mp (hdiff y.2.1 hyx x.2.2)).2]
+  rcases le_total x.val y.val with hxy | hyx
+  · linarith [(abs_le.mp (hdiff x.property.1 hxy y.property.2)).1]
+  · linarith [(abs_le.mp (hdiff y.property.1 hyx x.property.2)).2]
 
 /-- Pointwise squared-norm Gagliardo--Nirenberg estimate on `[a, b]` for `f ∈ H¹((a, b); ℂ)`. -/
 theorem norm_sq_hkRepL_le_gagliardo {a b : ℝ} (hab : a < b)
@@ -838,14 +845,15 @@ private lemma norm_hkLowerOrderLeL_le {Ω : Opens ℝ} {j k : ℕ} (hjk : j ≤ 
   rw [norm_sq_hkOpen1D_eq_sum Ω j, norm_sq_hkOpen1D_eq_sum Ω k]
   have hsum := Finset.sum_le_sum_of_subset_of_nonneg
     (s := Finset.image (Fin.castLE (Nat.succ_le_succ hjk)) Finset.univ) (t := Finset.univ)
-    (f := fun i : Fin (k + 1) ↦ ‖hkIterDerivL Ω i.1 k (Nat.lt_succ_iff.mp i.2) f‖ ^ 2)
+    (f := fun i : Fin (k + 1) ↦ ‖hkIterDerivL Ω i.val k (Nat.lt_succ_iff.mp i.isLt) f‖ ^ 2)
     (Finset.subset_univ _) (fun _ _ _ ↦ sq_nonneg _)
   rw [Finset.sum_image (fun _ _ _ _ h ↦ Fin.castLE_injective _ h)] at hsum
   refine le_trans (le_of_eq (Finset.sum_congr rfl fun i _ ↦ ?_)) hsum
-  rw [show hkIterDerivL Ω i.1 j (Nat.lt_succ_iff.mp i.2) (hkLowerOrderLeL Ω j k hjk f) =
-      hkIterDerivL Ω (Fin.castLE (Nat.succ_le_succ hjk) i).1 k
-        (Nat.lt_succ_iff.mp (Fin.castLE (Nat.succ_le_succ hjk) i).2) f by
-    simpa only [Fin.val_castLE] using hkIterDerivL_hkLowerOrderLeL Ω (Nat.lt_succ_iff.mp i.2) hjk f]
+  rw [show hkIterDerivL Ω i.val j (Nat.lt_succ_iff.mp i.isLt) (hkLowerOrderLeL Ω j k hjk f) =
+      hkIterDerivL Ω (Fin.castLE (Nat.succ_le_succ hjk) i).val k
+        (Nat.lt_succ_iff.mp (Fin.castLE (Nat.succ_le_succ hjk) i).isLt) f by
+    simpa only [Fin.val_castLE] using hkIterDerivL_hkLowerOrderLeL Ω
+        (Nat.lt_succ_iff.mp i.isLt) hjk f]
 
 private lemma norm_hkLowerOrderLeL_zero {Ω : Opens ℝ} {m : ℕ} (f : HkOpen1D Ω m) :
     ‖hkLowerOrderLeL Ω 0 m (Nat.zero_le m) f‖ = ‖hkValueL Ω m f‖ := by
@@ -1039,10 +1047,10 @@ private lemma hasSum_norm_sq_hkRestrictL {ι : Type*} [Countable ι] {Ω : Opens
     (hae : (Ω : Set ℝ) =ᵐ[volume] ⋃ n, (U n : Set ℝ)) {r : ℕ} (f : HkOpen1D Ω r) :
     HasSum (fun n ↦ ‖hkRestrictL (hsub n) r f‖ ^ 2) (‖f‖ ^ 2) := by
   have hcomp : ∀ i : Fin (r + 1),
-      HasSum (fun n ↦ ‖hkIterDerivL (U n) i.1 r (Nat.lt_succ_iff.mp i.2)
+      HasSum (fun n ↦ ‖hkIterDerivL (U n) i.val r (Nat.lt_succ_iff.mp i.isLt)
           (hkRestrictL (hsub n) r f)‖ ^ 2)
-        (‖hkIterDerivL Ω i.1 r (Nat.lt_succ_iff.mp i.2) f‖ ^ 2) := fun i ↦ by
-    set g := hkIterDerivL Ω i.1 r (Nat.lt_succ_iff.mp i.2) f
+        (‖hkIterDerivL Ω i.val r (Nat.lt_succ_iff.mp i.isLt) f‖ ^ 2) := fun i ↦ by
+    set g := hkIterDerivL Ω i.val r (Nat.lt_succ_iff.mp i.isLt) f
     have hint_Ω : IntegrableOn (fun t ↦ ‖g t‖ ^ 2) (Ω : Set ℝ) volume :=
       (Lp.memLp g).norm.integrable_sq
     have hsum := hasSum_integral_iUnion (fun n ↦ (U n).isOpen.measurableSet) hdisj
@@ -1050,7 +1058,7 @@ private lemma hasSum_norm_sq_hkRestrictL {ι : Type*} [Countable ι] {Ω : Opens
     rw [setIntegral_congr_set hae.symm, Lp.integral_norm_sq_eq_norm_sq g] at hsum
     refine hsum.congr_fun fun n ↦ ?_
     rw [← Lp.integral_norm_sq_eq_norm_sq]; refine integral_congr_ae ?_
-    filter_upwards [hkIterDerivL_hkRestrictL_ae (hsub n) i.1 r (Nat.lt_succ_iff.mp i.2) f]
+    filter_upwards [hkIterDerivL_hkRestrictL_ae (hsub n) i.val r (Nat.lt_succ_iff.mp i.isLt) f]
       with t ht; rw [ht]
   have htot := hasSum_sum fun i (_ : i ∈ Finset.univ) ↦ hcomp i
   rw [← norm_sq_hkOpen1D_eq_sum Ω r f] at htot
@@ -1345,29 +1353,29 @@ private def wkpConstWithGrad {Ω : Opens ℝ} [IsFiniteMeasure ((volume : Measur
             W1p.gradient_const]; simp)⟩
   | k + 1 =>
     let p := wkpConstWithGrad (Ω := Ω) c k
-    let u := Wkp.mk k p.1 0 (by
-      rw [p.2.2.1]; exact (TauCeti.hasWeakFDerivOn_zero.congr_ae
+    let u := Wkp.mk k p.val 0 (by
+      rw [p.property.2.1]; exact (TauCeti.hasWeakFDerivOn_zero.congr_ae
         (Lp.coeFn_zero _ 2 _).symm).congr_ae_deriv (Lp.coeFn_zero _ 2 _).symm)
-    ⟨u, (Wkp.value_mk k p.1 0 _).trans p.2.1, Wkp.iteratedGradient_mk k p.1 0 _, by
-      rw [← p.2.2.2]; exact eq_of_sq_eq (norm_nonneg _) (norm_nonneg _) (by
+    ⟨u, (Wkp.value_mk k p.val 0 _).trans p.property.1, Wkp.iteratedGradient_mk k p.val 0 _, by
+      rw [← p.property.2.2]; exact eq_of_sq_eq (norm_nonneg _) (norm_nonneg _) (by
         rw [Wkp.norm_sq_eq_norm_lowerOrder_sq_add_norm_iteratedGradient_sq_succ k u,
           Wkp.lowerOrder_mk, Wkp.iteratedGradient_mk]; simp)⟩
 
 private def wkpConst {Ω : Opens ℝ} [IsFiniteMeasure ((volume : Measure ℝ).restrict Ω)]
     (c : ℝ) : (k : ℕ) → Wkp (volume : Measure ℝ) Ω 2 k
   | 0 => Lp.const 2 ((volume : Measure ℝ).restrict Ω) c
-  | k + 1 => (wkpConstWithGrad (Ω := Ω) c k).1
+  | k + 1 => (wkpConstWithGrad (Ω := Ω) c k).val
 
 private lemma value_wkpConst {Ω : Opens ℝ} [IsFiniteMeasure ((volume : Measure ℝ).restrict Ω)]
     (c : ℝ) : ∀ k : ℕ, Wkp.value k (wkpConst (Ω := Ω) c k) =
       Lp.const 2 ((volume : Measure ℝ).restrict Ω) c
   | 0 => Wkp.value_zero _
-  | k + 1 => (wkpConstWithGrad (Ω := Ω) c k).2.1
+  | k + 1 => (wkpConstWithGrad (Ω := Ω) c k).property.1
 
 private lemma norm_wkpConst {Ω : Opens ℝ} [IsFiniteMeasure ((volume : Measure ℝ).restrict Ω)]
     (c : ℝ) : ∀ k : ℕ, ‖wkpConst (Ω := Ω) c k‖ = ‖Lp.const 2 ((volume : Measure ℝ).restrict Ω) c‖
   | 0 => rfl
-  | k + 1 => (wkpConstWithGrad (Ω := Ω) c k).2.2.2
+  | k + 1 => (wkpConstWithGrad (Ω := Ω) c k).property.2.2
 
 private lemma wkpValue_zero {Ω : Opens ℝ} (k : ℕ) :
     Wkp.value k (0 : Wkp (volume : Measure ℝ) Ω 2 k) = 0 := by rw [← Wkp.valueL_apply, map_zero]

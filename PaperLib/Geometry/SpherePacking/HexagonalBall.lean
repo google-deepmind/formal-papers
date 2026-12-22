@@ -20,6 +20,11 @@ together with strict-inequality and equality witnesses.
   `EuclideanGeometry.harborth_attained_hexBallGraph`.
 - **Witnesses**: `EuclideanGeometry.exists_harborth_strict_lt`,
   `EuclideanGeometry.exists_harborth_equality`.
+
+## References
+
+* Cédric Lorand, *K5 and K3,3 are Toroidal Penny Graphs*, arXiv:2410.10673 (2024) (source
+  licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -61,10 +66,11 @@ theorem mem_hexBallCoords_iff {k : ℕ} {z : Fin 2 → ℤ} :
 
 /-- The radius-`k` hexagonal-ball penny graph on `hexBallCoords k`. -/
 def hexBallGraph (k : ℕ) : SimpleGraph (hexBallCoords k) where
-  Adj u v := (u.1 - v.1) 0 ^ 2 + (u.1 - v.1) 0 * (u.1 - v.1) 1 + (u.1 - v.1) 1 ^ 2 = 1
+  Adj u v := (u.val - v.val) 0 ^ 2 + (u.val - v.val) 0 * (u.val - v.val) 1 +
+      (u.val - v.val) 1 ^ 2 = 1
   symm.symm u v h := by
-    have h0 : (v.1 - u.1) 0 = -(u.1 - v.1) 0 := by simp
-    have h1 : (v.1 - u.1) 1 = -(u.1 - v.1) 1 := by simp
+    have h0 : (v.val - u.val) 0 = -(u.val - v.val) 0 := by simp
+    have h1 : (v.val - u.val) 1 = -(u.val - v.val) 1 := by simp
     rw [h0, h1]; linarith
   loopless.irrefl u h := by simp at h
 
@@ -72,7 +78,8 @@ def hexBallGraph (k : ℕ) : SimpleGraph (hexBallCoords k) where
 @[simp, grind =]
 theorem hexBallGraph_adj {k : ℕ} {u v : hexBallCoords k} :
     (hexBallGraph k).Adj u v ↔
-      (u.1 - v.1) 0 ^ 2 + (u.1 - v.1) 0 * (u.1 - v.1) 1 + (u.1 - v.1) 1 ^ 2 = 1 := Iff.rfl
+      (u.val - v.val) 0 ^ 2 + (u.val - v.val) 0 * (u.val - v.val) 1 + (u.val - v.val) 1 ^ 2 =
+          1 := Iff.rfl
 
 private theorem norm_sq_planarHexMatrix_ball (z : Fin 2 → ℤ) :
     ‖euclideanLatticePoint planarHexMatrix z‖ ^ 2 =
@@ -86,13 +93,13 @@ private theorem norm_sq_planarHexMatrix_ball (z : Fin 2 → ℤ) :
 /-- Every `hexBallGraph k` is a planar penny graph realized on `planarHexLattice`. -/
 theorem isPlanarPennyGraph_hexBallGraph (k : ℕ) : IsPlanarPennyGraph (hexBallGraph k) := by
   let f : hexBallCoords k → EuclideanSpace ℝ (Fin 2) := fun u ↦
-    euclideanLatticePoint planarHexMatrix u.1
+    euclideanLatticePoint planarHexMatrix u.val
   have hinj : Function.Injective f :=
     (euclideanLatticePoint_injective det_planarHexMatrix_ne_zero).comp Subtype.val_injective
   have hpack := isSpherePacking_planarHexLattice
   refine ⟨1, f, zero_lt_one, hinj, ?_, ?_⟩
   · intro u v huv
-    exact hpack.dist_le ⟨u.1, rfl⟩ ⟨v.1, rfl⟩ (hinj.ne huv)
+    exact hpack.dist_le ⟨u.val, rfl⟩ ⟨v.val, rfl⟩ (hinj.ne huv)
   · intro u v
     constructor
     · intro hadj
@@ -100,7 +107,8 @@ theorem isPlanarPennyGraph_hexBallGraph (k : ℕ) : IsPlanarPennyGraph (hexBallG
       have hsq : dist (f u) (f v) ^ 2 = 4 := by
         rw [dist_eq_norm, ← euclideanLatticePoint_sub, norm_sq_planarHexMatrix_ball]
         have hadj' :
-            ((u.1 - v.1) 0 ^ 2 + (u.1 - v.1) 0 * (u.1 - v.1) 1 + (u.1 - v.1) 1 ^ 2 : ℤ) = 1 :=
+            ((u.val - v.val) 0 ^ 2 + (u.val - v.val) 0 * (u.val - v.val) 1 +
+                (u.val - v.val) 1 ^ 2 : ℤ) = 1 :=
           hadj
         rw [hadj']; norm_num
       nlinarith [dist_nonneg (x := f u) (y := f v)]
@@ -108,8 +116,8 @@ theorem isPlanarPennyGraph_hexBallGraph (k : ℕ) : IsPlanarPennyGraph (hexBallG
       have hsq : dist (f u) (f v) ^ 2 = 4 := by rw [hd]; norm_num
       rw [dist_eq_norm, ← euclideanLatticePoint_sub, norm_sq_planarHexMatrix_ball] at hsq
       have h1 :
-          (((u.1 - v.1) 0 ^ 2 + (u.1 - v.1) 0 * (u.1 - v.1) 1 +
-            (u.1 - v.1) 1 ^ 2 : ℤ) : ℝ) = 1 := by
+          (((u.val - v.val) 0 ^ 2 + (u.val - v.val) 0 * (u.val - v.val) 1 +
+            (u.val - v.val) 1 ^ 2 : ℤ) : ℝ) = 1 := by
         linarith
       rw [hexBallGraph_adj]
       exact_mod_cast h1
@@ -305,12 +313,12 @@ theorem ncard_edgeSet_hexBallGraph (k : ℕ) :
       rw [mem_edgeFinset, mem_edgeSet, hexBallGraph_adj, hex_quad_eq_one_iff] at he
       have hsub : ∀ z ∈ ({![1, 0], ![-1, 0], ![0, 1], ![0, -1], ![1, -1], ![-1, 1]} :
           Finset (Fin 2 → ℤ)), z ∈ dirs ∨ -z ∈ dirs := by decide
-      rcases (by simpa [neg_sub] using hsub (u.1 - v.1) he) with huv | hvu
-      · refine ⟨(v.1, u.1 - v.1), Finset.mem_biUnion.mpr ⟨_, huv,
-          Finset.mem_image.mpr ⟨v.1, Finset.mem_filter.mpr ⟨v.2, by simp⟩, rfl⟩⟩, ?_⟩
+      rcases (by simpa [neg_sub] using hsub (u.val - v.val) he) with huv | hvu
+      · refine ⟨(v.val, u.val - v.val), Finset.mem_biUnion.mpr ⟨_, huv,
+          Finset.mem_image.mpr ⟨v.val, Finset.mem_filter.mpr ⟨v.property, by simp⟩, rfl⟩⟩, ?_⟩
         simp only [add_sub_cancel, Subtype.coe_eta]
-      · refine ⟨(u.1, v.1 - u.1), Finset.mem_biUnion.mpr ⟨_, hvu,
-          Finset.mem_image.mpr ⟨u.1, Finset.mem_filter.mpr ⟨u.2, by simp⟩, rfl⟩⟩, ?_⟩
+      · refine ⟨(u.val, v.val - u.val), Finset.mem_biUnion.mpr ⟨_, hvu,
+          Finset.mem_image.mpr ⟨u.val, Finset.mem_filter.mpr ⟨u.property, by simp⟩, rfl⟩⟩, ?_⟩
         simp only [add_sub_cancel, Subtype.coe_eta, Sym2.eq_swap]
   rw [← hbij, Finset.card_biUnion]
   · have hcard_img : ∀ d ∈ dirs,

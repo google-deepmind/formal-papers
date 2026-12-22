@@ -15,7 +15,8 @@ import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Fourier.RieszTransform.Basic
 import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.Basic
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Bilinear
 import TauCeti.MeasureTheory.Function.Lp.Duality
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
@@ -55,6 +56,11 @@ $$
 * `ConservationLaw.integral_planarWedge_smul_right_eq_zero`,
   `ConservationLaw.exists_smooth_compactSupport_planarWedge_pos`: collinear-vanishing and
   nondegenerate smooth compactly supported positive-pairing benchmarks.
+
+## References
+
+* Andrew Lorent, Guanying Peng, *Factorization for entropy production of the Eikonal equation
+  and regularity*, arXiv:2104.01467 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -437,7 +443,8 @@ private lemma im_inner_rieszTransform_ofReal_schwartz (v : E2) (φ ψ : 𝓢(E2,
       ∫ ξ : E2, star (rieszSymbol v ξ * 𝓕 Φ ξ) * 𝓕 Ψ ξ := by
     refine integral_congr_ae ?_
     filter_upwards [Lp.coeFn_lpSMul (r := 2) (rieszSymbolLp v) ((𝓕 Φ).toLp 2),
-      coeFn_rieszSymbolLp v, (𝓕 Φ).coeFn_toLp 2, (𝓕 Ψ).coeFn_toLp 2] with ξ h1 h2 h3 h4
+      coeFn_rieszSymbolLp v, (𝓕 Φ).coeFn_toLp (p := 2) two_ne_zero,
+      (𝓕 Ψ).coeFn_toLp (p := 2) two_ne_zero] with ξ h1 h2 h3 h4
     rw [h1, Pi.smul_apply', h2, h3, h4, smul_eq_mul, RCLike.inner_apply, Complex.star_def,
       mul_comm]
   rw [hcongr]
@@ -456,9 +463,10 @@ private lemma postcomp_ofRealCLM_toLp_eq (φ : 𝓢(E2, ℝ)) :
     (φ.postcompCLM Complex.ofRealCLM).toLp 2 (volume : Measure E2) =
       Complex.ofRealCLM.compLp (φ.toLp 2 (volume : Measure E2)) := by
   apply Lp.ext
-  filter_upwards [(φ.postcompCLM Complex.ofRealCLM).coeFn_toLp 2 volume,
-    Complex.ofRealCLM.coeFn_compLp (φ.toLp 2 volume), φ.coeFn_toLp 2 volume] with x h1 h2 h3
-  simp [h1, h2, h3]
+  filter_upwards [(φ.postcompCLM Complex.ofRealCLM).coeFn_toLp (p := 2) two_ne_zero volume,
+    Complex.ofRealCLM.coeFn_compLp (φ.toLp 2 volume),
+    φ.coeFn_toLp (p := 2) two_ne_zero volume] with x h1 h2 h3
+  rw [h1, h2, h3]; rfl
 
 private lemma im_inner_rieszTransform_ofRealLp (v : E2)
     (f g : Lp ℝ 2 (volume : Measure E2)) :
@@ -528,7 +536,7 @@ private lemma ofRealCLM_compLp_realRieszTransform (v : E2) (f : Lp ℝ 2 (volume
     filter_upwards [Complex.reCLM.coeFn_compLp
         (Complex.ofRealCLM.compLp (Complex.reCLM.compLp u)),
       Complex.ofRealCLM.coeFn_compLp (Complex.reCLM.compLp u)] with x h1 h2
-    simp [h1, h2]
+    rw [h1, h2]; simp
   change Complex.ofRealCLM.compLp (Complex.reCLM.compLp u) = u
   rw [hdecomp, huIm, hzero, smul_zero, add_zero, hId]
 
@@ -541,7 +549,7 @@ private lemma ofRealCLM_compLp_injective :
     apply Lp.ext
     filter_upwards [Complex.reCLM.coeFn_compLp (Complex.ofRealCLM.compLp f),
       Complex.ofRealCLM.coeFn_compLp f] with x h1 h2
-    simp [h1, h2]
+    rw [h1, h2]; simp
   rwa [hid, hid] at hre
 
 private lemma inner_realRieszTransform_left (v : E2) (f g : Lp ℝ 2 (volume : Measure E2)) :
@@ -667,7 +675,7 @@ private lemma integral_realRieszTransform_curl_eq (f : Lp ℝ 2 (volume : Measur
       have hd_eq : (∂_{v} Θ).toLp 2 (volume : Measure E2) =
           Complex.ofRealCLM.compLp (hd_mem.toLp _) := by
         apply Lp.ext
-        filter_upwards [(∂_{v} Θ).coeFn_toLp 2 volume,
+        filter_upwards [(∂_{v} Θ).coeFn_toLp (p := 2) two_ne_zero volume,
           Complex.ofRealCLM.coeFn_compLp (hd_mem.toLp _), hd_mem.coeFn_toLp] with x h1 h2 h3
         rw [h1, hdΘ, h2, Complex.ofRealCLM_apply, h3]
       rw [hd_eq, ← ofRealCLM_compLp_realRieszTransform, inner_ofRealCLM_compLp_eq, L2.inner_def]
@@ -679,7 +687,7 @@ private lemma integral_realRieszTransform_curl_eq (f : Lp ℝ 2 (volume : Measur
       L2.inner_def]
     refine integral_congr_ae ?_
     filter_upwards [Lp.coeFn_lpSMul (r := 2) (rieszSymbolLp w) (𝓕 F),
-      coeFn_rieszSymbolLp w, (𝓕 (∂_{v} Θ)).coeFn_toLp 2 volume] with ξ h1 h2 h3
+      coeFn_rieszSymbolLp w, (𝓕 (∂_{v} Θ)).coeFn_toLp (p := 2) two_ne_zero volume] with ξ h1 h2 h3
     rw [h1, Pi.smul_apply', h2, h3, SchwartzMap.fourier_lineDerivOp_apply,
       inner_smul_left, inner_smul_right, ← Complex.star_def, star_rieszSymbol, rieszSymbol_apply]
     simp only [← mul_assoc]
@@ -1009,7 +1017,7 @@ private lemma eLpNorm_rieszDiv_le_of_weakDivNegSobolev {p q : ℝ≥0∞} (hp : 
   set dF : Lp ℝ 2 (volume : Measure E2) :=
     realRieszTransform e0 (coordLp2 0 hF2) + realRieszTransform e1 (coordLp2 1 hF2)
   refine (Lp.aestronglyMeasurable dF).eLpNorm_le_of_forall_enorm_integral_inner_le
-    (𝕜 := ℝ) (q' := q) hp_top fun φ s hs hφs hφ_top ↦ ?_
+    (𝕜 := ℝ) (q' := q) fun φ s hs hφs hφ_top ↦ ?_
   have hφ2 : MemLp φ 2 volume := hφ_top.mono_exponent_of_measure_support_ne_top hφs hs le_top
   have hφq : MemLp φ q volume := hφ_top.mono_exponent_of_measure_support_ne_top hφs hs le_top
   set φ₂ : Lp ℝ 2 (volume : Measure E2) := hφ2.toLp φ
@@ -1021,9 +1029,11 @@ private lemma eLpNorm_rieszDiv_le_of_weakDivNegSobolev {p q : ℝ≥0∞} (hp : 
   have hg₁_le : eLpNorm g₁ q volume ≤ C_R * eLpNorm φ q volume := by
     simpa [e1, hφ₂_q] using hC_R e1 φ₂
   have hg₀_memq : MemLp g₀ q volume :=
-    memLp_iff.mpr (hg₀_le.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hφq.eLpNorm_lt_top))
+    (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans hq).ne').mpr
+      (hg₀_le.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hφq.eLpNorm_lt_top))
   have hg₁_memq : MemLp g₁ q volume :=
-    memLp_iff.mpr (hg₁_le.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hφq.eLpNorm_lt_top))
+    (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans hq).ne').mpr
+      (hg₁_le.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hφq.eLpNorm_lt_top))
   let β : ℕ → ContDiffBump (0 : E2) := fun n ↦
     ⟨1 / (2 * ((n + 1 : ℕ) : ℝ)), 1 / ((n + 1 : ℕ) : ℝ), by positivity,
       div_lt_div_of_pos_left zero_lt_one (by positivity)
@@ -1094,10 +1104,10 @@ private lemma eLpNorm_rieszDiv_le_of_weakDivNegSobolev {p q : ℝ≥0∞} (hp : 
       ((projL 1).comp_memLp' hF2) (Lp.memLp g₁)
   have hsum_eq : ∀ n : ℕ, ∫ x : E2, (F x 0 * G₀ n x + F x 1 * G₁ n x) =
       (∫ x : E2, (projL 0 ∘ F) x * G₀ n x) + ∫ x : E2, (projL 1 ∘ F) x * G₁ n x := fun n ↦ by
-    have hG₀_mem2 : MemLp (G₀ n) 2 volume := memLp_iff.mpr
+    have hG₀_mem2 : MemLp (G₀ n) 2 volume := (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).mpr
       ((eLpNorm_normed_convolution_le ENNReal.ofNat_ne_top (β n) (Lp.memLp g₀)).trans_lt
         (Lp.memLp g₀).eLpNorm_lt_top)
-    have hG₁_mem2 : MemLp (G₁ n) 2 volume := memLp_iff.mpr
+    have hG₁_mem2 : MemLp (G₁ n) 2 volume := (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).mpr
       ((eLpNorm_normed_convolution_le ENNReal.ofNat_ne_top (β n) (Lp.memLp g₁)).trans_lt
         (Lp.memLp g₁).eLpNorm_lt_top)
     exact integral_add (((projL 0).comp_memLp' hF2).integrable_mul hG₀_mem2)

@@ -5,12 +5,10 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import Cslib.Probability.PMF
 public import Mathlib.Analysis.Complex.ExponentialBounds
 public import PaperLib.InformationTheory.Coding.FoldableCode
+public import PaperLib.InformationTheory.Coding.TensorProximityGap
 
-import CslibFrontier.Probability.PMF.PolynomialAgreement
-import CslibFrontier.Probability.PMF.UniformBound
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
@@ -78,7 +76,6 @@ BaseFold, sumcheck, polynomial commitments, foldable codes, interactive oracle p
 -/
 
 open scoped BigOperators ENNReal
-open Cslib.Probability
 
 namespace PaperLib.Coding
 
@@ -523,7 +520,7 @@ private lemma real_exp_neg_eight_lt : Real.exp (-8) < (1 : ℝ) / 1000 := by
   have h8 : (1000 : ℝ) < Real.exp 8 := by
     have hp : ((5 : ℝ) / 2) ^ 8 < (Real.exp 1) ^ 8 :=
       pow_lt_pow_left₀ (by linarith [Real.exp_one_gt_d9]) (by norm_num) (by decide)
-    rw [← Real.exp_nat_mul] at hp; norm_num at hp; linarith
+    rw [← Real.exp_natCast_mul] at hp; norm_num at hp; linarith
   rw [Real.exp_neg, inv_lt_comm₀ (Real.exp_pos 8) (by norm_num)]; linarith
 
 private lemma quad_eval_agreement_le {F : Type u} [Field F] [Fintype F] [DecidableEq F]
@@ -567,7 +564,7 @@ private lemma baseFold_query_pass_prob_le {F : Type u} [Field F] [DecidableEq F]
     (hsum_ge : γ ≤ ∑ k : Fin μ,
       finRelHammingDist (Pi k (prefixVec (Nat.succ_le_of_lt k.isLt) β))
         (fc.foldCode ⟨μ - 1 - k.val, by omega⟩ (β k) (baseFoldPrevOracle πTop Pi β k))) :
-    (PMF.uniformOfFintype
+    (uniformPMF
       ((k : Fin μ) → Fin q → Fin (c * 2 ^ (μ - 1 - k.val)))).toOuterMeasure
       {J | ∀ (k : Fin μ) (t : Fin q),
         Pi k (prefixVec (Nat.succ_le_of_lt k.isLt) β) (J k t) =
@@ -633,7 +630,7 @@ private lemma baseFold_query_pass_prob_le {F : Type u} [Field F] [DecidableEq F]
       have hexp := Real.add_one_le_exp (-d k)
       refine ⟨pow_nonneg (by linarith) _, ?_⟩
       calc (1 - d k) ^ q ≤ (Real.exp (-d k)) ^ q := pow_le_pow_left₀ (by linarith) (by linarith) _
-        _ = Real.exp (-(q : ℝ) * d k) := by rw [← Real.exp_nat_mul]; ring_nf
+        _ = Real.exp (-(q : ℝ) * d k) := by rw [← Real.exp_natCast_mul]; ring_nf
     have hstep : ∀ s : Finset (Fin μ), (∏ k ∈ s, (1 - d k) ^ q) ≤
         ∏ k ∈ s, Real.exp (-(q : ℝ) * d k) := fun s ↦ by
       induction s using Finset.induction_on with
@@ -647,7 +644,7 @@ private lemma baseFold_query_pass_prob_le {F : Type u} [Field F] [DecidableEq F]
       _ = Real.exp (-(q : ℝ) * ∑ k : Fin μ, d k) := by rw [← Real.exp_sum, ← Finset.mul_sum]
       _ ≤ Real.exp (-(q : ℝ) * γ) := Real.exp_le_exp.mpr <| by
           have hq0 : (0 : ℝ) ≤ (q : ℝ) := Nat.cast_nonneg q; nlinarith
-  exact Cslib.Probability.PMF.toOuterMeasure_uniformOfFintype_le_of_dens_le _ passFinset
+  exact toOuterMeasure_uniformOfFintype_le_of_dens_le _ passFinset
     hsub hdens_le
 
 private lemma sigma_subtype_heq {α β : Type*} (Q : α → β → Prop) {x₁ x₂ : α} (hx : x₁ = x₂)
@@ -658,17 +655,17 @@ private lemma sigma_subtype_heq {α β : Type*} (Q : α → β → Prop) {x₁ x
 private lemma uniform_bad_round_prob_le {F : Type u} [Field F] [Fintype F]
     {μ : ℕ} (k : Fin μ) (P : (Fin k.val → F) → F → Prop) [∀ pre, DecidablePred (P pre)]
     (B : ℕ) (hB : ∀ pre : Fin k.val → F, (Finset.univ.filter fun α : F ↦ P pre α).card ≤ B) :
-    (PMF.uniformOfFintype (Fin μ → F)).toOuterMeasure
+    (uniformPMF (Fin μ → F)).toOuterMeasure
       {β | P (prefixVec (Nat.le_of_lt k.isLt) β) (β k)} ≤
       (B : ℝ≥0∞) / (Fintype.card F : ℝ≥0∞) := by
   classical
-  refine Cslib.Probability.PMF.toOuterMeasure_uniformOfFintype_le_div
+  refine toOuterMeasure_uniformOfFintype_le_div
     (Fintype.card_pos (α := F)) ?_
   let restEquiv : (Fin μ → F) ≃ F × ({j : Fin μ // j ≠ k} → F) :=
-    { toFun := fun β ↦ (β k, fun j ↦ β j.1)
+    { toFun := fun β ↦ (β k, fun j ↦ β j.val)
       invFun := fun p j ↦ if hj : j = k then p.1 else p.2 ⟨j, hj⟩
       left_inv := fun β ↦ by funext j; by_cases hj : j = k <;> simp [hj]
-      right_inv := fun ⟨a, f⟩ ↦ Prod.ext (by simp) (funext fun j ↦ by simp [j.2]) }
+      right_inv := fun ⟨a, f⟩ ↦ Prod.ext (by simp) (funext fun j ↦ by simp [j.property]) }
   have hcard_eq : (Finset.univ.filter fun β : Fin μ → F ↦
       P (prefixVec (Nat.le_of_lt k.isLt) β) (β k)).card =
       ∑ f : {j : Fin μ // j ≠ k} → F, (Finset.univ.filter fun α : F ↦
@@ -678,14 +675,14 @@ private lemma uniform_bad_round_prob_le {F : Type u} [Field F] [Fintype F]
         Fintype.card (Σ f : {j : Fin μ // j ≠ k} → F,
           {α : F // P (prefixVec (Nat.le_of_lt k.isLt) (restEquiv.symm (α, f))) α}) :=
       Fintype.card_congr
-        { toFun := fun ⟨β, hβ⟩ ↦ ⟨fun j ↦ β j.1, ⟨β k, by
-            have hinv : restEquiv.symm (β k, fun j ↦ β j.1) = β := restEquiv.left_inv β
+        { toFun := fun ⟨β, hβ⟩ ↦ ⟨fun j ↦ β j.val, ⟨β k, by
+            have hinv : restEquiv.symm (β k, fun j ↦ β j.val) = β := restEquiv.left_inv β
             simpa [hinv] using hβ⟩⟩
           invFun := fun ⟨f, ⟨α, hα⟩⟩ ↦ ⟨restEquiv.symm (α, f), by simpa [restEquiv] using hα⟩
           left_inv := fun ⟨β, _⟩ ↦ by ext j; by_cases hj : j = k <;> simp [restEquiv, hj]
           right_inv := fun ⟨f, ⟨α, hα⟩⟩ ↦ by
-            have hf : (fun j : {j : Fin μ // j ≠ k} ↦ restEquiv.symm (α, f) j.1) = f :=
-              funext fun j ↦ by simp [restEquiv, j.2]
+            have hf : (fun j : {j : Fin μ // j ≠ k} ↦ restEquiv.symm (α, f) j.val) = f :=
+              funext fun j ↦ by simp [restEquiv, j.property]
             exact Sigma.ext hf (sigma_subtype_heq
               (fun g a ↦ P (prefixVec (Nat.le_of_lt k.isLt) (restEquiv.symm (a, g))) a)
               hf (by simp [restEquiv]) _ hα) }
@@ -729,7 +726,7 @@ public theorem baseFold_soundness {F : Type u} [Field F] [Fintype F] [DecidableE
     (hfalse : γ < relHammingDistSet πTop (fc.codeSubmodule μ le_rfl : Set _) ∨
       ∃ mStar : Fin (2 ^ μ) → F,
         finRelHammingDist πTop (fc.encode μ le_rfl mStar) ≤ γ ∧ mleEval mStar z ≠ v) :
-    (PMF.uniformOfFintype
+    (uniformPMF
       ((Fin μ → F) × ((k : Fin μ) → Fin q →
         Fin (c * 2 ^ (μ - 1 - k.val))))).toOuterMeasure
       {p | baseFoldAccepts (Nat.pos_of_ne_zero (NeZero.ne c)) fc z v πTop H Pi p.1 p.2 = true} ≤
@@ -745,7 +742,7 @@ public theorem baseFold_soundness {F : Type u} [Field F] [Fintype F] [DecidableE
         (fc.codeSubmodule (μ - 1 - k.val) (by omega) : Set _) <
       min (relHammingDistSet (baseFoldPrevOracle πTop Pi β k)
             (fc.codeSubmodule ((μ - 1 - k.val) + 1) (by omega) : Set _)) γ
-  have hBadFold_prob : (PMF.uniformOfFintype (Fin μ → F)).toOuterMeasure {β | BadFold β} ≤
+  have hBadFold_prob : (uniformPMF (Fin μ → F)).toOuterMeasure {β | BadFold β} ≤
       ((μ + ⌊γ * ((c * 2 ^ μ : ℕ) : ℝ)⌋₊ : ℕ) : ℝ≥0∞) / (Fintype.card F : ℝ≥0∞) := by
     have hsub : {β : Fin μ → F | BadFold β} ⊆ ⋃ k : Fin μ, {β : Fin μ → F |
         relHammingDistSet
@@ -763,13 +760,13 @@ public theorem baseFold_soundness {F : Type u} [Field F] [Fintype F] [DecidableE
             (idx.cast (by congr 1; congr 1; dsimp only; omega)) := by
       intro k β; by_cases hk0 : k.val = 0 <;>
         simp only [baseFoldPrevOracle, hk0, ↓reduceDIte, prefixVec]; funext idx; rfl
-    have hunion : (PMF.uniformOfFintype (Fin μ → F)).toOuterMeasure {β | BadFold β} ≤
+    have hunion : (uniformPMF (Fin μ → F)).toOuterMeasure {β | BadFold β} ≤
         ∑ k : Fin μ, ((⌈γ * ((c * 2 ^ (μ - 1 - k.val) : ℕ) : ℝ)⌉₊ : ℝ≥0∞) /
             (Fintype.card F : ℝ≥0∞)) := by
-      calc (PMF.uniformOfFintype (Fin μ → F)).toOuterMeasure {β | BadFold β}
-          ≤ (PMF.uniformOfFintype (Fin μ → F)).toOuterMeasure (⋃ k : Fin μ, _) :=
+      calc (uniformPMF (Fin μ → F)).toOuterMeasure {β | BadFold β}
+          ≤ (uniformPMF (Fin μ → F)).toOuterMeasure (⋃ k : Fin μ, _) :=
             MeasureTheory.measure_mono hsub
-        _ ≤ ∑ k : Fin μ, (PMF.uniformOfFintype (Fin μ → F)).toOuterMeasure _ :=
+        _ ≤ ∑ k : Fin μ, (uniformPMF (Fin μ → F)).toOuterMeasure _ :=
             MeasureTheory.measure_iUnion_fintype_le _ _
         _ ≤ ∑ k : Fin μ, _ := Finset.sum_le_sum fun k _ ↦ by
             let prevOf (pre : Fin k.val → F) : Fin (c * 2 ^ ((μ - 1 - k.val) + 1)) → F :=
@@ -826,7 +823,7 @@ public theorem baseFold_soundness {F : Type u} [Field F] [Fintype F] [DecidableE
           _ = γ * ((c * 2 ^ μ : ℕ) : ℝ) + (μ : ℝ) := by push_cast; ring
       have hfl := Nat.le_floor hreal
       rwa [Nat.floor_add_natCast (by positivity), add_comm] at hfl
-    calc (PMF.uniformOfFintype (Fin μ → F)).toOuterMeasure {β | BadFold β}
+    calc (uniformPMF (Fin μ → F)).toOuterMeasure {β | BadFold β}
         ≤ ∑ k : Fin μ, ((⌈γ * ((c * 2 ^ (μ - 1 - k.val) : ℕ) : ℝ)⌉₊ : ℝ≥0∞) /
             (Fintype.card F : ℝ≥0∞)) := hunion
       _ = ((∑ k : Fin μ, ⌈γ * ((c * 2 ^ (μ - 1 - k.val) : ℕ) : ℝ)⌉₊ : ℕ) : ℝ≥0∞) /
@@ -951,7 +948,7 @@ public theorem baseFold_soundness {F : Type u} [Field F] [Fintype F] [DecidableE
     rw [hτ_k₀, (hτ_congr (by omega) (by omega) le_rfl).trans hτ_μ, sub_zero] at hfull
     exact hfull.trans (Finset.sum_le_univ_sum_of_nonneg fun k ↦ finRelHammingDist_nonneg _ _)
   rcases hfalse with hfarTop | ⟨mStar, hcloseTop, hvalNe⟩
-  · refine (Cslib.Probability.PMF.toOuterMeasure_uniformOfFintype_cond_le (Equiv.refl _)
+  · refine (toOuterMeasure_uniformOfFintype_cond_le (Equiv.refl _)
       (fun β ↦ ¬ BadFold β) (fun p ↦ baseFoldAccepts hc1 fc z v πTop H Pi p.1 p.2 = true)
       (p_top := ((μ + ⌊γ * ((c * 2 ^ μ : ℕ) : ℝ)⌋₊ : ℕ) : ℝ≥0∞) / (Fintype.card F : ℝ≥0∞))
       (p_bot := ENNReal.ofReal (Real.exp (-(q : ℝ) * γ))) ?_ ?_).trans ?_
@@ -984,7 +981,7 @@ public theorem baseFold_soundness {F : Type u} [Field F] [Fintype F] [DecidableE
             baseFoldClaim v H β k.val (Nat.le_of_lt k.isLt) ∧
         baseFoldClaim v H β (k.val + 1) (Nat.succ_le_of_lt k.isLt) =
           honestClaim (k.val + 1) (Nat.succ_le_of_lt k.isLt) β
-    have hBadSum_prob : (PMF.uniformOfFintype (Fin μ → F)).toOuterMeasure {β | BadSum β} ≤
+    have hBadSum_prob : (uniformPMF (Fin μ → F)).toOuterMeasure {β | BadSum β} ≤
         ((2 * μ : ℕ) : ℝ≥0∞) / (Fintype.card F : ℝ≥0∞) := by
       have hsub : {β : Fin μ → F | BadSum β} ⊆
           ⋃ k : Fin μ, {β : Fin μ → F |
@@ -1009,10 +1006,10 @@ public theorem baseFold_soundness {F : Type u} [Field F] [Fintype F] [DecidableE
           rw [hsumH, hhonSum]; exact hneC
         · have hhonNext := baseFoldClaim_honest_eq mStar z β (k.val + 1) (Nat.succ_le_of_lt k.isLt)
           simpa [baseFoldClaim, honestClaim] using hnextEq.trans hhonNext.symm
-      calc (PMF.uniformOfFintype (Fin μ → F)).toOuterMeasure {β | BadSum β}
-          ≤ (PMF.uniformOfFintype (Fin μ → F)).toOuterMeasure (⋃ k : Fin μ, _) :=
+      calc (uniformPMF (Fin μ → F)).toOuterMeasure {β | BadSum β}
+          ≤ (uniformPMF (Fin μ → F)).toOuterMeasure (⋃ k : Fin μ, _) :=
             MeasureTheory.measure_mono hsub
-        _ ≤ ∑ k : Fin μ, (PMF.uniformOfFintype (Fin μ → F)).toOuterMeasure _ :=
+        _ ≤ ∑ k : Fin μ, (uniformPMF (Fin μ → F)).toOuterMeasure _ :=
             MeasureTheory.measure_iUnion_fintype_le _ _
         _ ≤ ∑ _k : Fin μ, ((2 : ℕ) : ℝ≥0∞) / (Fintype.card F : ℝ≥0∞) := by
             refine Finset.sum_le_sum fun k _ ↦ uniform_bad_round_prob_le k (fun pre α ↦
@@ -1033,7 +1030,7 @@ public theorem baseFold_soundness {F : Type u} [Field F] [Fintype F] [DecidableE
         _ = ((2 * μ : ℕ) : ℝ≥0∞) / (Fintype.card F : ℝ≥0∞) := by
             simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
               ENNReal.div_eq_inv_mul, Nat.cast_mul]; ring
-    refine (Cslib.Probability.PMF.toOuterMeasure_uniformOfFintype_cond_le (Equiv.refl _)
+    refine (toOuterMeasure_uniformOfFintype_cond_le (Equiv.refl _)
       (fun β ↦ ¬ BadFold β ∧ ¬ BadSum β)
       (fun p ↦ baseFoldAccepts hc1 fc z v πTop H Pi p.1 p.2 = true)
       (p_top := ((3 * μ + ⌊γ * ((c * 2 ^ μ : ℕ) : ℝ)⌋₊ : ℕ) : ℝ≥0∞) /
@@ -1044,11 +1041,11 @@ public theorem baseFold_soundness {F : Type u} [Field F] [Fintype F] [DecidableE
         by_cases h1 : BadSum β
         · exact Set.mem_union_left _ h1
         · exact Set.mem_union_right _ (by by_contra hF; exact hβ ⟨hF, h1⟩)
-      calc (PMF.uniformOfFintype (Fin μ → F)).toOuterMeasure _
-          ≤ (PMF.uniformOfFintype (Fin μ → F)).toOuterMeasure
+      calc (uniformPMF (Fin μ → F)).toOuterMeasure _
+          ≤ (uniformPMF (Fin μ → F)).toOuterMeasure
               ({β | BadSum β} ∪ {β | BadFold β}) := MeasureTheory.measure_mono hsub
-        _ ≤ (PMF.uniformOfFintype (Fin μ → F)).toOuterMeasure {β | BadSum β} +
-            (PMF.uniformOfFintype (Fin μ → F)).toOuterMeasure {β | BadFold β} :=
+        _ ≤ (uniformPMF (Fin μ → F)).toOuterMeasure {β | BadSum β} +
+            (uniformPMF (Fin μ → F)).toOuterMeasure {β | BadFold β} :=
             MeasureTheory.measure_union_le _ _
         _ ≤ ((2 * μ : ℕ) : ℝ≥0∞) / (Fintype.card F : ℝ≥0∞) +
             ((μ + ⌊γ * ((c * 2 ^ μ : ℕ) : ℝ)⌋₊ : ℕ) : ℝ≥0∞) / (Fintype.card F : ℝ≥0∞) :=
@@ -1272,13 +1269,13 @@ public theorem baseFold_batch_soundness {F : Type u} [Field F] [Fintype F] [Deci
     (H : (Fin r → F) → (k : Fin μ) → (Fin k.val → F) → Fin 3 → F)
     (Pi : (Fin r → F) → (k : Fin μ) → (Fin (k.val + 1) → F) → Fin (c * 2 ^ (μ - 1 - k.val)) → F)
     (hfalse :
-      (∀ V ∈ Cslib.Code.interleavedLinear (Fin r) (fc.codeSubmodule μ le_rfl),
+      (∀ V ∈ interleavedLinear (Fin r) (fc.codeSubmodule μ le_rfl),
         ⌊γ * ((c * 2 ^ μ : ℕ) : ℝ)⌋₊ < hammingDist (fun j a ↦ πs a j) V) ∨
       ∃ mStar : Fin r → Fin (2 ^ μ) → F,
         hammingDist (fun j a ↦ πs a j) (fun j a ↦ fc.encode μ le_rfl (mStar a) j) ≤
           ⌊γ * ((c * 2 ^ μ : ℕ) : ℝ)⌋₊ ∧
         ∃ a : Fin r, mleEval (mStar a) z ≠ ys a) :
-    (PMF.uniformOfFintype
+    (uniformPMF
       ((Fin r → F) × (Fin μ → F) ×
         ((k : Fin μ) → Fin q → Fin (c * 2 ^ (μ - 1 - k.val))))).toOuterMeasure
       {p | baseFoldAccepts (Nat.pos_of_ne_zero (NeZero.ne c)) fc z (∑ a : Fin r, p.1 a * ys a)
@@ -1290,10 +1287,10 @@ public theorem baseFold_batch_soundness {F : Type u} [Field F] [Fintype F] [Deci
   let n := c * 2 ^ μ
   let e := ⌊γ * (n : ℝ)⌋₊
   have hn_pos : (0 : ℝ) < (n : ℝ) := by positivity
-  have hmin : 3 * (e : ℕ∞) < Cslib.Code.minDist (fc.codeSubmodule μ le_rfl : Set (Fin n → F)) := by
+  have hmin : 3 * (e : ℕ∞) < minDist (fc.codeSubmodule μ le_rfl : Set (Fin n → F)) := by
     have hlt : ((3 * e : ℕ) : ℕ∞) <
-        Cslib.Code.minDist (fc.codeSubmodule μ le_rfl : Set (Fin n → F)) := by
-      rw [Cslib.Code.natCast_lt_minDist_iff]
+        minDist (fc.codeSubmodule μ le_rfl : Set (Fin n → F)) := by
+      rw [natCast_lt_minDist_iff]
       intro x hx y hy hxy
       obtain ⟨mx, rfl⟩ := (fc.mem_codeSubmodule_iff μ le_rfl x).mp hx
       obtain ⟨my, rfl⟩ := (fc.mem_codeSubmodule_iff μ le_rfl y).mp hy
@@ -1312,10 +1309,10 @@ public theorem baseFold_batch_soundness {F : Type u} [Field F] [Fintype F] [Deci
   rcases hfalse with hfar | ⟨mStar, hclose, a₀, ha₀_ne⟩
   · let BadEta (η : Fin r → F) : Prop :=
       ∃ cw ∈ fc.codeSubmodule μ le_rfl, hammingDist (fun j ↦ ∑ a : Fin r, η a • πs a j) cw ≤ e
-    have hBadEta : (PMF.uniformOfFintype (Fin r → F)).toOuterMeasure {η | BadEta η} ≤
+    have hBadEta : (uniformPMF (Fin r → F)).toOuterMeasure {η | BadEta η} ≤
         ((e + 1 : ℕ) : ℝ≥0∞) / (Fintype.card F : ℝ≥0∞) :=
-      Cslib.Code.toOuterMeasure_sum_smul_close_le_of_three_mul_lt_minDist hmin hfar
-    refine (Cslib.Probability.PMF.toOuterMeasure_uniformOfFintype_cond_le (Equiv.refl _)
+      toOuterMeasure_sum_smul_close_le_of_three_mul_lt_minDist hmin hfar
+    refine (toOuterMeasure_uniformOfFintype_cond_le (Equiv.refl _)
       (fun η ↦ ¬ BadEta η) _ (p_top := ((e + 1 : ℕ) : ℝ≥0∞) / (Fintype.card F : ℝ≥0∞))
       (p_bot := ((3 * μ + e : ℕ) : ℝ≥0∞) / (Fintype.card F : ℝ≥0∞) +
         ENNReal.ofReal (Real.exp (-(q : ℝ) * γ))) ?_ ?_).trans ?_
@@ -1338,15 +1335,15 @@ public theorem baseFold_batch_soundness {F : Type u} [Field F] [Fintype F] [Deci
       exact add_le_add (ENNReal.div_le_div_right (Nat.cast_le.mpr (by dsimp [e, n]; omega)) _)
         le_rfl
   · let BadEta (η : Fin r → F) : Prop := ∑ a : Fin r, η a * (mleEval (mStar a) z - ys a) = 0
-    have hBadEta : (PMF.uniformOfFintype (Fin r → F)).toOuterMeasure {η | BadEta η} ≤
+    have hBadEta : (uniformPMF (Fin r → F)).toOuterMeasure {η | BadEta η} ≤
         ((1 : ℕ) : ℝ≥0∞) / (Fintype.card F : ℝ≥0∞) := by
-      refine Cslib.Probability.PMF.toOuterMeasure_uniformOfFintype_le_div
+      refine toOuterMeasure_uniformOfFintype_le_div
         (Fintype.card_pos (α := F)) ?_
       let restE : (Fin r → F) ≃ F × ({a : Fin r // a ≠ a₀} → F) :=
-        { toFun := fun η ↦ (η a₀, fun a ↦ η a.1)
+        { toFun := fun η ↦ (η a₀, fun a ↦ η a.val)
           invFun := fun p a ↦ if ha : a = a₀ then p.1 else p.2 ⟨a, ha⟩
           left_inv := fun η ↦ by funext a; by_cases ha : a = a₀ <;> simp [ha]
-          right_inv := fun ⟨x, f⟩ ↦ Prod.ext (by simp) (funext fun a ↦ by simp [a.2]) }
+          right_inv := fun ⟨x, f⟩ ↦ Prod.ext (by simp) (funext fun a ↦ by simp [a.property]) }
       have huniq : ∀ f : {a : Fin r // a ≠ a₀} → F,
           (Finset.univ.filter fun x : F ↦ BadEta (restE.symm (x, f))).card ≤ 1 := fun f ↦
         Finset.card_le_one.mpr fun x₁ hx₁ x₂ hx₂ ↦ by
@@ -1368,14 +1365,14 @@ public theorem baseFold_batch_soundness {F : Type u} [Field F] [Fintype F] [Deci
             Fintype.card (Σ f : {a : Fin r // a ≠ a₀} → F,
               {x : F // BadEta (restE.symm (x, f))}) :=
           Fintype.card_congr
-            { toFun := fun ⟨η, hη⟩ ↦ ⟨fun a ↦ η a.1, ⟨η a₀, by
-                have hinv : restE.symm (η a₀, fun a ↦ η a.1) = η := restE.left_inv η
+            { toFun := fun ⟨η, hη⟩ ↦ ⟨fun a ↦ η a.val, ⟨η a₀, by
+                have hinv : restE.symm (η a₀, fun a ↦ η a.val) = η := restE.left_inv η
                 simpa [hinv] using hη⟩⟩
               invFun := fun ⟨f, ⟨x, hx⟩⟩ ↦ ⟨restE.symm (x, f), hx⟩
               left_inv := fun ⟨η, _⟩ ↦ by ext a; by_cases ha : a = a₀ <;> simp [restE, ha]
               right_inv := fun ⟨f, ⟨x, hx⟩⟩ ↦ by
-                have hf : (fun a : {a : Fin r // a ≠ a₀} ↦ restE.symm (x, f) a.1) = f :=
-                  funext fun a ↦ by simp [restE, a.2]
+                have hf : (fun a : {a : Fin r // a ≠ a₀} ↦ restE.symm (x, f) a.val) = f :=
+                  funext fun a ↦ by simp [restE, a.property]
                 exact Sigma.ext hf (sigma_subtype_heq (fun g a ↦ BadEta (restE.symm (a, g)))
                   hf (by simp [restE]) _ hx) }
         rw [heq, Fintype.card_sigma]
@@ -1385,7 +1382,7 @@ public theorem baseFold_batch_soundness {F : Type u} [Field F] [Fintype F] [Deci
           _ = Fintype.card ({a : Fin r // a ≠ a₀} → F) := by simp
       rw [Fintype.card_congr restE, Fintype.card_prod, one_mul]
       exact Nat.mul_le_mul_left _ hcard_le
-    refine (Cslib.Probability.PMF.toOuterMeasure_uniformOfFintype_cond_le (Equiv.refl _)
+    refine (toOuterMeasure_uniformOfFintype_cond_le (Equiv.refl _)
       (fun η ↦ ¬ BadEta η) _ (p_top := ((1 : ℕ) : ℝ≥0∞) / (Fintype.card F : ℝ≥0∞))
       (p_bot := ((3 * μ + e : ℕ) : ℝ≥0∞) / (Fintype.card F : ℝ≥0∞) +
         ENNReal.ofReal (Real.exp (-(q : ℝ) * γ))) ?_ ?_).trans ?_
@@ -1402,7 +1399,7 @@ public theorem baseFold_batch_soundness {F : Type u} [Field F] [Fintype F] [Deci
         rw [hencComb]
         have hhd' : hammingDist (fun j ↦ ∑ a : Fin r, η a * πs a j)
             (fun j ↦ ∑ a : Fin r, η a * fc.encode μ le_rfl (mStar a) j) ≤ e := by
-          simpa only [smul_eq_mul] using (Cslib.Code.hammingDist_sum_smul_le η (fun j a ↦ πs a j)
+          simpa only [smul_eq_mul] using (hammingDist_sum_smul_le η (fun j a ↦ πs a j)
             (fun j a ↦ fc.encode μ le_rfl (mStar a) j)).trans hclose
         have hreal : (hammingDist (fun j ↦ ∑ a : Fin r, η a * πs a j)
             (fun j ↦ ∑ a : Fin r, η a * fc.encode μ le_rfl (mStar a) j) : ℝ) ≤ (e : ℝ) :=
@@ -1450,7 +1447,7 @@ public theorem baseFold_soundness_three_fourths {F : Type u} [Field F] [Fintype 
     (hfalse : (1 : ℝ) / 8 < relHammingDistSet πTop (fc.codeSubmodule μ le_rfl : Set _) ∨
       ∃ mStar : Fin (2 ^ μ) → F,
         finRelHammingDist πTop (fc.encode μ le_rfl mStar) ≤ (1 : ℝ) / 8 ∧ mleEval mStar z ≠ v) :
-    (PMF.uniformOfFintype
+    (uniformPMF
       ((Fin μ → F) × ((k : Fin μ) → Fin 64 → Fin (c * 2 ^ (μ - 1 - k.val))))).toOuterMeasure
       {p | baseFoldAccepts (by omega) fc z v πTop H Pi p.1 p.2 = true} ≤
       ((2 * μ + c * 2 ^ μ : ℕ) : ℝ≥0∞) / (Fintype.card F : ℝ≥0∞) +
@@ -1474,12 +1471,12 @@ public theorem baseFold_batch_soundness_three_fourths {F : Type u} [Field F] [Fi
     (H : (Fin r → F) → (k : Fin μ) → (Fin k.val → F) → Fin 3 → F)
     (Pi : (Fin r → F) → (k : Fin μ) → (Fin (k.val + 1) → F) → Fin (c * 2 ^ (μ - 1 - k.val)) → F)
     (hfalse :
-      (∀ V ∈ Cslib.Code.interleavedLinear (Fin r) (fc.codeSubmodule μ le_rfl),
+      (∀ V ∈ interleavedLinear (Fin r) (fc.codeSubmodule μ le_rfl),
         c * 2 ^ μ / 8 < hammingDist (fun j a ↦ πs a j) V) ∨
       ∃ mStar : Fin r → Fin (2 ^ μ) → F,
         hammingDist (fun j a ↦ πs a j) (fun j a ↦ fc.encode μ le_rfl (mStar a) j) ≤
           c * 2 ^ μ / 8 ∧ ∃ a : Fin r, mleEval (mStar a) z ≠ ys a) :
-    (PMF.uniformOfFintype
+    (uniformPMF
       ((Fin r → F) × (Fin μ → F) ×
         ((k : Fin μ) → Fin 64 → Fin (c * 2 ^ (μ - 1 - k.val))))).toOuterMeasure
       {p | baseFoldAccepts (by omega) fc z (∑ a : Fin r, p.1 a * ys a)

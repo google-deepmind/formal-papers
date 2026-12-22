@@ -63,6 +63,9 @@ All results are proved under standard Lean axioms.
   Fuzzy Sets and Systems (2000), doi:10.1016/s0165-0114(98)00185-7.
 - H. Huang, *Some properties of Skorokhod metric on fuzzy sets*,
   Fuzzy Sets and Systems (2021), doi:10.1016/j.fss.2021.04.004.
+* Illych Alvarez, Antoni López-Martínez, Alfred Peris, *Recurrence in collective dynamics: From
+  the hyperspace to fuzzy dynamical systems*, arXiv:2406.15826 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -202,7 +205,7 @@ with uniformly bounded log-slopes. -/
     TimeIsoLip ≃ {ξ : unitInterval ≃o unitInterval // ∃ M : ℝ, ∀ s t : unitInterval, s < t →
       |Real.log (((ξ t : ℝ) - (ξ s : ℝ)) / ((t : ℝ) - (s : ℝ)))| ≤ M} where
   toFun ξ := ⟨ξ.toOrderIso, ξ.exists_abs_log_slope_le⟩
-  invFun η := ⟨η.1, η.2⟩
+  invFun η := ⟨η.val, η.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -213,19 +216,19 @@ private instance : Nonempty {p : unitInterval × unitInterval // p.1 < p.2} :=
 `‖ξ‖° = sup_{s < t} |log ((ξ t - ξ s) / (t - s))|` on `TimeIsoLip`. -/
 @[expose] noncomputable def logSlopeNorm (ξ : TimeIsoLip) : ℝ :=
   ⨆ p : {p : unitInterval × unitInterval // p.1 < p.2},
-    |Real.log (((ξ p.1.2 : ℝ) - (ξ p.1.1 : ℝ)) / ((p.1.2 : ℝ) - (p.1.1 : ℝ)))|
+    |Real.log (((ξ p.val.2 : ℝ) - (ξ p.val.1 : ℝ)) / ((p.val.2 : ℝ) - (p.val.1 : ℝ)))|
 
 /-- Definitional unfolding of `TimeIsoLip.logSlopeNorm`. -/
 lemma logSlopeNorm_def (ξ : TimeIsoLip) :
     logSlopeNorm ξ = ⨆ p : {p : unitInterval × unitInterval // p.1 < p.2},
-      |Real.log (((ξ p.1.2 : ℝ) - (ξ p.1.1 : ℝ)) / ((p.1.2 : ℝ) - (p.1.1 : ℝ)))| := rfl
+      |Real.log (((ξ p.val.2 : ℝ) - (ξ p.val.1 : ℝ)) / ((p.val.2 : ℝ) - (p.val.1 : ℝ)))| := rfl
 
 /-- The set of log-slope magnitudes of `ξ : TimeIsoLip` is bounded above. -/
 lemma bddAbove_logSlopeNorm (ξ : TimeIsoLip) :
     BddAbove (Set.range fun p : {p : unitInterval × unitInterval // p.1 < p.2} ↦
-      |Real.log (((ξ p.1.2 : ℝ) - (ξ p.1.1 : ℝ)) / ((p.1.2 : ℝ) - (p.1.1 : ℝ)))|) := by
+      |Real.log (((ξ p.val.2 : ℝ) - (ξ p.val.1 : ℝ)) / ((p.val.2 : ℝ) - (p.val.1 : ℝ)))|) := by
   obtain ⟨M, hM⟩ := ξ.exists_abs_log_slope_le
-  exact ⟨M, fun _ ⟨p, hp⟩ ↦ hp ▸ hM p.1.1 p.1.2 p.2⟩
+  exact ⟨M, fun _ ⟨p, hp⟩ ↦ hp ▸ hM p.val.1 p.val.2 p.property⟩
 
 /-- `logSlopeNorm ξ` is nonnegative. -/
 lemma logSlopeNorm_nonneg (ξ : TimeIsoLip) : 0 ≤ logSlopeNorm ξ :=
@@ -308,7 +311,7 @@ lemma abs_sub_le_exp_logSlopeNorm_sub_one (ξ : TimeIsoLip) (t : unitInterval) :
     |(ξ t : ℝ) - (t : ℝ)| ≤ Real.exp (logSlopeNorm ξ) - 1 := by
   let M := Real.exp (logSlopeNorm ξ)
   have hM : 1 ≤ M := Real.one_le_exp (logSlopeNorm_nonneg ξ)
-  rcases eq_or_lt_of_le t.2.1 with ht0 | ht0
+  rcases eq_or_lt_of_le t.property.1 with ht0 | ht0
   · rw [show t = 0 from Subtype.ext ht0.symm, map_zero]
     simp only [Set.Icc.coe_zero, sub_self, abs_zero]; linarith
   · have hup : (ξ t : ℝ) ≤ M * (t : ℝ) := by
@@ -321,10 +324,10 @@ lemma abs_sub_le_exp_logSlopeNorm_sub_one (ξ : TimeIsoLip) (t : unitInterval) :
       rw [← mul_le_mul_iff_right₀ hp, mul_sub, mul_one, mul_inv_cancel₀ hp.ne']
       nlinarith [sq_nonneg (M - 1)]
     have hlg : M⁻¹ * (t : ℝ) ≤ (ξ t : ℝ) := by rwa [inv_mul_eq_div, div_le_iff₀' hp]
-    exact abs_sub_le_iff.mpr ⟨by nlinarith [t.2.2, sub_nonneg.mpr hM], by
+    exact abs_sub_le_iff.mpr ⟨by nlinarith [t.property.2, sub_nonneg.mpr hM], by
       calc (t : ℝ) - (ξ t : ℝ) ≤ (1 - M⁻¹) * (t : ℝ) := by linarith
         _ ≤ (1 - M⁻¹) * 1 :=
-          mul_le_mul_of_nonneg_left t.2.2 (sub_nonneg.mpr (inv_le_one_of_one_le₀ hM))
+          mul_le_mul_of_nonneg_left t.property.2 (sub_nonneg.mpr (inv_le_one_of_one_le₀ hM))
         _ ≤ M - 1 := by linarith⟩
 
 /-- Uniform deviation `timeIsoDist` is bounded by `exp (logSlopeNorm ξ) - 1`. -/
@@ -848,7 +851,7 @@ private lemma TimeIsoLip.exists_tendsto_of_bddAbove (f : ℕ → TimeIsoLip) {M 
         TimeIsoLip.logSlopeNorm μ ≤ M := by
   choose g hg using fun t : unitInterval ↦ cauchySeq_tendsto_of_complete (hcauchy t)
   have hg_mem (t : unitInterval) : g t ∈ unitInterval :=
-    isClosed_Icc.mem_of_tendsto (hg t) (Eventually.of_forall fun m ↦ (f m t).2)
+    isClosed_Icc.mem_of_tendsto (hg t) (Eventually.of_forall fun m ↦ (f m t).property)
   let μ0 : unitInterval → unitInterval := fun t ↦ ⟨g t, hg_mem t⟩
   have h_bds (a b : unitInterval) (hab : a ≤ b) :
       Real.exp (-M) * ((b : ℝ) - (a : ℝ)) ≤ (μ0 b : ℝ) - (μ0 a : ℝ) ∧
@@ -894,7 +897,7 @@ private lemma TimeIsoLip.exists_tendsto_of_bddAbove (f : ℕ → TimeIsoLip) {M 
   have h_surj : Function.Surjective μ0 := fun y ↦ by
     have hiv : (y : ℝ) ∈ Set.Icc ((μ0 0 : ℝ)) ((μ0 1 : ℝ)) := by simp [h0, h1]
     obtain ⟨x, _, hx⟩ := intermediate_value_Icc (zero_le_one : (0 : unitInterval) ≤ 1)
-      (continuous_subtype_val.comp h_cont).continuousOn hiv
+      (continuous_subtypeVal.comp h_cont).continuousOn hiv
     exact ⟨x, Subtype.ext hx⟩
   let ξ0 : unitInterval ≃o unitInterval :=
     ⟨Equiv.ofBijective μ0 ⟨h_strict.injective, h_surj⟩, h_strict.le_iff_le⟩
@@ -1030,7 +1033,7 @@ instance FuzzyBillingsleySpace.instCompleteSpace {X : Type*} [MetricSpace X] [Co
       have h_sub : Tendsto (fun m ↦ prodTail ξ n m t) atTop (𝓝 (μ n t)) :=
         tendsto_subtype_rng.mpr (hμ_tend n t)
       have h_cont : Continuous (fun α : unitInterval ↦ ((prodTail ξ 0 n α : ℝ))) :=
-        continuous_subtype_val.comp (orderIsoContinuous (prodTail ξ 0 n).toOrderIso)
+        continuous_subtypeVal.comp (orderIsoContinuous (prodTail ξ 0 n).toOrderIso)
       simpa only [Function.comp_def, TimeIsoLip.mul_apply] using
         (h_cont.continuousAt.tendsto.comp h_sub)
     have h_lhs : Tendsto (fun m ↦ (prodTail ξ 0 (n + m) t : ℝ)) atTop (𝓝 (μ 0 t : ℝ)) := by

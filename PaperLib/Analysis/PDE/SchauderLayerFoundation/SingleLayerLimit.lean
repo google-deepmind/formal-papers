@@ -99,7 +99,7 @@ private lemma abs_apply_le (μ : HS α Ω) (z : frontier Ω) : |μ z| ≤ ‖μ�
   simpa [Real.norm_eq_abs] using HolderSpace.norm_apply_le μ z
 
 private lemma abs_sub_le_holder (μ : HS α Ω) (z₁ z₂ : frontier Ω) :
-    |μ z₁ - μ z₂| ≤ ‖μ‖ * ‖z₁.1 - z₂.1‖ ^ (α : ℝ) := by
+    |μ z₁ - μ z₂| ≤ ‖μ‖ * ‖z₁.val - z₂.val‖ ^ (α : ℝ) := by
   have h := (HolderSpace.holderWith_nnnorm μ).dist_le z₁ z₂
   rwa [Real.dist_eq, Subtype.dist_eq, dist_eq_norm] at h
 
@@ -173,43 +173,43 @@ private lemma aem_inner_nrm_diff (hn : 3 ≤ n) (hΩ : Ck1 α Ω) (z v : Rn n) :
     aemC).prodMk aemC)
 
 private lemma term2_bd (μ : HS α Ω) (z : frontier Ω) (w : Rn n) {y : Rn n} (hy : y ∈ frontier Ω) :
-    |extFrontierFun Ω (fun u ↦ μ u) y - μ z| * ‖w‖ ≤ (‖μ‖ * ‖w‖) * ‖z.1 - y‖ ^ (α : ℝ) := by
-  rw [extFrontierFun_of_mem _ hy, norm_sub_rev z.1 y]
+    |extFrontierFun Ω (fun u ↦ μ u) y - μ z| * ‖w‖ ≤ (‖μ‖ * ‖w‖) * ‖z.val - y‖ ^ (α : ℝ) := by
+  rw [extFrontierFun_of_mem _ hy, norm_sub_rev z.val y]
   exact (mul_le_mul_of_nonneg_right (abs_sub_le_holder μ ⟨y, hy⟩ z) (norm_nonneg w)).trans_eq
     (by ring)
 
 private lemma term3_bd (hn : 3 ≤ n) {K_ν : ℝ≥0}
     (hK_ν : HolderOnWith K_ν α (c1OutwardNormal (by omega : 0 < n) Ω) (frontier Ω)) (z : frontier Ω)
     {y : Rn n} (hy : y ∈ frontier Ω) :
-    |(1 : ℝ)| * ‖c1OutwardNormal (by omega : 0 < n) Ω z.1 -
-      c1OutwardNormal (by omega : 0 < n) Ω y‖ ≤ (K_ν : ℝ) * ‖z.1 - y‖ ^ (α : ℝ) := by
-  rw [abs_one, one_mul, norm_sub_rev]; exact norm_sub_nrm_le hn hK_ν hy z.2
+    |(1 : ℝ)| * ‖c1OutwardNormal (by omega : 0 < n) Ω z.val -
+      c1OutwardNormal (by omega : 0 < n) Ω y‖ ≤ (K_ν : ℝ) * ‖z.val - y‖ ^ (α : ℝ) := by
+  rw [abs_one, one_mul, norm_sub_rev]; exact norm_sub_nrm_le hn hK_ν hy z.property
 
 private lemma term4_bd (hn : 3 ≤ n) (hΩ : Ck1 α Ω) {K_ν : ℝ≥0}
     (hK_ν : HolderOnWith K_ν α (c1OutwardNormal (by omega : 0 < n) Ω) (frontier Ω)) (z : frontier Ω)
     (v : Rn n) {y : Rn n} (hy : y ∈ frontier Ω) :
-    |1 - ⟪c1OutwardNormal (by omega : 0 < n) Ω y, c1OutwardNormal (by omega : 0 < n) Ω z.1⟫_ℝ| *
-      ‖v‖ ≤ ((K_ν : ℝ) * ‖v‖) * ‖z.1 - y‖ ^ (α : ℝ) :=
-  (mul_le_mul_of_nonneg_right (abs_one_sub_inner_nrm_le hn hΩ hK_ν hy z.2)
+    |1 - ⟪c1OutwardNormal (by omega : 0 < n) Ω y, c1OutwardNormal (by omega : 0 < n) Ω z.val⟫_ℝ| *
+      ‖v‖ ≤ ((K_ν : ℝ) * ‖v‖) * ‖z.val - y‖ ^ (α : ℝ) :=
+  (mul_le_mul_of_nonneg_right (abs_one_sub_inner_nrm_le hn hΩ hK_ν hy z.property)
     (norm_nonneg v)).trans_eq (by ring)
 
 private lemma term5_bd (hn : 3 ≤ n) (hΩ : Ck1 α Ω) {K_ν : ℝ≥0}
     (hK_ν : HolderOnWith K_ν α (c1OutwardNormal (by omega : 0 < n) Ω) (frontier Ω)) (z : frontier Ω)
     (v : Rn n) {y : Rn n} (hy : y ∈ frontier Ω) :
-    |⟪c1OutwardNormal (by omega : 0 < n) Ω y - c1OutwardNormal (by omega : 0 < n) Ω z.1, v⟫_ℝ| *
-      ‖c1OutwardNormal (by omega : 0 < n) Ω z.1‖ ≤ ((K_ν : ℝ) * ‖v‖) * ‖z.1 - y‖ ^ (α : ℝ) := by
-  rw [norm_c1OutwardNormal (isC1Domain_of_isBoundedCkHolderDomain hΩ) z.2, mul_one]
+    |⟪c1OutwardNormal (by omega : 0 < n) Ω y - c1OutwardNormal (by omega : 0 < n) Ω z.val, v⟫_ℝ| *
+      ‖c1OutwardNormal (by omega : 0 < n) Ω z.val‖ ≤ ((K_ν : ℝ) * ‖v‖) * ‖z.val - y‖ ^ (α : ℝ) := by
+  rw [norm_c1OutwardNormal (isC1Domain_of_isBoundedCkHolderDomain hΩ) z.property, mul_one]
   exact ((abs_real_inner_le_norm _ v).trans (mul_le_mul_of_nonneg_right
-    (norm_sub_nrm_le hn hK_ν hy z.2) (norm_nonneg v))).trans_eq (by ring)
+    (norm_sub_nrm_le hn hK_ν hy z.property) (norm_nonneg v))).trans_eq (by ring)
 
 private lemma inner_nrm_diff_le (hn : 3 ≤ n) {K_ν : ℝ≥0}
     (hK_ν : HolderOnWith K_ν α (c1OutwardNormal (by omega : 0 < n) Ω) (frontier Ω))
     (z₁ z₂ : frontier Ω) (w₀ : Rn n) :
-    |⟪w₀, c1OutwardNormal (by omega : 0 < n) Ω z₁.1⟫_ℝ -
-        ⟪w₀, c1OutwardNormal (by omega : 0 < n) Ω z₂.1⟫_ℝ| ≤
-      (K_ν : ℝ) * ‖w₀‖ * ‖z₁.1 - z₂.1‖ ^ (α : ℝ) := by
-  rw [← inner_sub_right]; have h := norm_sub_nrm_le hn hK_ν z₁.2 z₂.2
-  rw [norm_sub_rev z₂.1 z₁.1] at h
+    |⟪w₀, c1OutwardNormal (by omega : 0 < n) Ω z₁.val⟫_ℝ -
+        ⟪w₀, c1OutwardNormal (by omega : 0 < n) Ω z₂.val⟫_ℝ| ≤
+      (K_ν : ℝ) * ‖w₀‖ * ‖z₁.val - z₂.val‖ ^ (α : ℝ) := by
+  rw [← inner_sub_right]; have h := norm_sub_nrm_le hn hK_ν z₁.property z₂.property
+  rw [norm_sub_rev z₂.val z₁.val] at h
   exact (abs_real_inner_le_norm w₀ _).trans ((mul_le_mul_of_nonneg_left h (norm_nonneg w₀)).trans_eq
     (by ring))
 
@@ -217,19 +217,19 @@ private lemma mul_inner_nrm_diff_le (hn : 3 ≤ n) (hΩ : Ck1 α Ω) {K_ν : ℝ
     (hK_ν : HolderOnWith K_ν α (c1OutwardNormal (by omega : 0 < n) Ω) (frontier Ω)) (μ : HS α Ω)
     (z₁ z₂ : frontier Ω) (w₀ : Rn n) :
     let ν := c1OutwardNormal (by omega : 0 < n) Ω
-    |μ z₁ * ⟪w₀, ν z₁.1⟫_ℝ - μ z₂ * ⟪w₀, ν z₂.1⟫_ℝ| ≤
-      (1 + (K_ν : ℝ)) * ‖μ‖ * ‖w₀‖ * ‖z₁.1 - z₂.1‖ ^ (α : ℝ) := by
-  intro ν; have hc1 : |⟪w₀, ν z₁.1⟫_ℝ| ≤ ‖w₀‖ := (abs_real_inner_le_norm w₀ (ν z₁.1)).trans_eq
-    (by rw [norm_c1OutwardNormal (isC1Domain_of_isBoundedCkHolderDomain hΩ) z₁.2, mul_one])
-  rw [show μ z₁ * ⟪w₀, ν z₁.1⟫_ℝ - μ z₂ * ⟪w₀, ν z₂.1⟫_ℝ =
-    (μ z₁ - μ z₂) * ⟪w₀, ν z₁.1⟫_ℝ + μ z₂ * (⟪w₀, ν z₁.1⟫_ℝ - ⟪w₀, ν z₂.1⟫_ℝ) by ring]
+    |μ z₁ * ⟪w₀, ν z₁.val⟫_ℝ - μ z₂ * ⟪w₀, ν z₂.val⟫_ℝ| ≤
+      (1 + (K_ν : ℝ)) * ‖μ‖ * ‖w₀‖ * ‖z₁.val - z₂.val‖ ^ (α : ℝ) := by
+  intro ν; have hc1 : |⟪w₀, ν z₁.val⟫_ℝ| ≤ ‖w₀‖ := (abs_real_inner_le_norm w₀ (ν z₁.val)).trans_eq
+    (by rw [norm_c1OutwardNormal (isC1Domain_of_isBoundedCkHolderDomain hΩ) z₁.property, mul_one])
+  rw [show μ z₁ * ⟪w₀, ν z₁.val⟫_ℝ - μ z₂ * ⟪w₀, ν z₂.val⟫_ℝ =
+    (μ z₁ - μ z₂) * ⟪w₀, ν z₁.val⟫_ℝ + μ z₂ * (⟪w₀, ν z₁.val⟫_ℝ - ⟪w₀, ν z₂.val⟫_ℝ) by ring]
   exact ((abs_add_le _ _).trans (add_le_add ((abs_mul _ _).trans_le (mul_le_mul
     (abs_sub_le_holder μ z₁ z₂) hc1 (abs_nonneg _) (by positivity))) ((abs_mul _ _).trans_le
       (mul_le_mul (abs_apply_le μ z₂) (inner_nrm_diff_le hn hK_ν z₁ z₂ w₀) (abs_nonneg _)
         (norm_nonneg _))))).trans_eq (by ring)
 
 private lemma exists_closest_frontier (hΩ : Ck1 α Ω) (x : Rn n) :
-    ∃ z₀ : frontier Ω, ∀ y ∈ frontier Ω, ‖x - z₀.1‖ ≤ ‖x - y‖ := by
+    ∃ z₀ : frontier Ω, ∀ y ∈ frontier Ω, ‖x - z₀.val‖ ≤ ‖x - y‖ := by
   have hcpt :=
     hΩ.isBounded.isCompact_closure.of_isClosed_subset isClosed_frontier frontier_subset_closure
   have hne : (frontier Ω).Nonempty := by
@@ -336,17 +336,17 @@ private lemma abs_maueFour_diff_le_of_step (hn : 3 ≤ n) (hΩ : Ck1 α Ω) {K_�
     (hstep : ∀ (M₀ M_α : ℝ) {a : Rn n → ℝ} {v : Rn n → Rn n}, 0 ≤ M₀ → 0 ≤ M_α →
       AEStronglyMeasurable a (surfM Ω) → AEStronglyMeasurable v (surfM Ω) →
       (∀ᵐ y ∂(surfM Ω), |a y| * ‖v y‖ ≤ M₀) →
-      (∀ y ∈ frontier Ω, |a y| * ‖v y‖ ≤ M_α * ‖z₀.1 - y‖ ^ (α : ℝ)) →
+      (∀ y ∈ frontier Ω, |a y| * ‖v y‖ ≤ M_α * ‖z₀.val - y‖ ^ (α : ℝ)) →
       |∫ y, a y * F₁ y (v y) ∂(surfM Ω) - ∫ y, a y * F₂ y (v y) ∂(surfM Ω)| ≤ M_α * D) :
-    |maueFour hn Ω (extFrontierFun Ω fun w ↦ μ w) (μ z₀) z₀.1 w₀ F₁ -
-        maueFour hn Ω (extFrontierFun Ω fun w ↦ μ w) (μ z₀) z₀.1 w₀ F₂| ≤
+    |maueFour hn Ω (extFrontierFun Ω fun w ↦ μ w) (μ z₀) z₀.val w₀ F₁ -
+        maueFour hn Ω (extFrontierFun Ω fun w ↦ μ w) (μ z₀) z₀.val w₀ F₂| ≤
       (1 + 5 * (K_ν : ℝ)) * D * ‖μ‖ * ‖w₀‖ := by
   have hC1 := isC1Domain_of_isBoundedCkHolderDomain hΩ
   let ν := c1OutwardNormal (by omega : 0 < n) Ω
-  let σ := surfM Ω; let c := ⟪w₀, ν z₀.1⟫_ℝ; let wT := w₀ - c • ν z₀.1
+  let σ := surfM Ω; let c := ⟪w₀, ν z₀.val⟫_ℝ; let wT := w₀ - c • ν z₀.val
   let μ_ext := extFrontierFun Ω fun w ↦ μ w; have hν_m := aestronglyMeasurable_c1OutwardNormal hΩ
-  have hνz : ‖ν z₀.1‖ = 1 := norm_c1OutwardNormal hC1 z₀.2; have hμ₀ := abs_apply_le μ z₀
-  have hc_bd : |c| ≤ ‖w₀‖ := (abs_real_inner_le_norm w₀ (ν z₀.1)).trans_eq (by rw [hνz, mul_one])
+  have hνz : ‖ν z₀.val‖ = 1 := norm_c1OutwardNormal hC1 z₀.property; have hμ₀ := abs_apply_le μ z₀
+  have hc_bd : |c| ≤ ‖w₀‖ := (abs_real_inner_le_norm w₀ (ν z₀.val)).trans_eq (by rw [hνz, mul_one])
   have hwT_bd : ‖wT‖ ≤ 2 * ‖w₀‖ :=
     (norm_sub_le _ _).trans (by rw [norm_smul, Real.norm_eq_abs, hνz, mul_one]; linarith)
   have ht2 : |∫ y, F₁ y w₀ * (μ_ext y - μ z₀) ∂σ - ∫ y, F₂ y w₀ * (μ_ext y - μ z₀) ∂σ| ≤
@@ -357,9 +357,9 @@ private lemma abs_maueFour_diff_le_of_step (hn : 3 ≤ n) (hΩ : Ck1 α Ω) {K_�
         exact (mul_le_mul_of_nonneg_right ((abs_sub _ _).trans (add_le_add hy hμ₀))
           (norm_nonneg w₀)).trans_eq (by ring)) (fun _ hy ↦ term2_bd μ z₀ w₀ hy)
     simp_rw [mul_comm (F₁ _ w₀), mul_comm (F₂ _ w₀)]; exact hi.trans_eq (by ring)
-  have ht3 : |μ z₀ * c * ∫ y, F₁ y (ν z₀.1 - ν y) ∂σ -
-      μ z₀ * c * ∫ y, F₂ y (ν z₀.1 - ν y) ∂σ| ≤ (K_ν : ℝ) * D * ‖μ‖ * ‖w₀‖ := by
-    have hi := hstep 2 K_ν zero_le_two K_ν.coe_nonneg aemC (v := fun y ↦ ν z₀.1 - ν y)
+  have ht3 : |μ z₀ * c * ∫ y, F₁ y (ν z₀.val - ν y) ∂σ -
+      μ z₀ * c * ∫ y, F₂ y (ν z₀.val - ν y) ∂σ| ≤ (K_ν : ℝ) * D * ‖μ‖ * ‖w₀‖ := by
+    have hi := hstep 2 K_ν zero_le_two K_ν.coe_nonneg aemC (v := fun y ↦ ν z₀.val - ν y)
       (aemC.sub hν_m) (ae_surf fun y hy ↦ by
         rw [abs_one, one_mul]
         exact (norm_sub_le _ _).trans
@@ -370,19 +370,20 @@ private lemma abs_maueFour_diff_le_of_step (hn : 3 ≤ n) (hΩ : Ck1 α Ω) {K_�
       (by positivity)).trans_eq (by ring)
   have hmul_wT : ∀ {a : Rn n → ℝ} {v : Rn n → Rn n}, AEStronglyMeasurable a σ →
       AEStronglyMeasurable v σ → (∀ᵐ y ∂σ, |a y| * ‖v y‖ ≤ 2 * ‖wT‖) →
-      (∀ y ∈ frontier Ω, |a y| * ‖v y‖ ≤ (K_ν : ℝ) * ‖wT‖ * ‖z₀.1 - y‖ ^ (α : ℝ)) →
+      (∀ y ∈ frontier Ω, |a y| * ‖v y‖ ≤ (K_ν : ℝ) * ‖wT‖ * ‖z₀.val - y‖ ^ (α : ℝ)) →
       |μ z₀ * ∫ y, a y * F₁ y (v y) ∂σ - μ z₀ * ∫ y, a y * F₂ y (v y) ∂σ| ≤
         2 * (K_ν : ℝ) * D * ‖μ‖ * ‖w₀‖ := fun {a v} ha hv hb0 hb ↦ by
     have hi := hstep (2 * ‖wT‖) ((K_ν : ℝ) * ‖wT‖) (by positivity) (by positivity) ha hv hb0 hb
     rw [← mul_sub, abs_mul]; exact ((mul_le_mul hμ₀ hi (abs_nonneg _) (norm_nonneg _)).trans
       (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hwT_bd
         K_ν.coe_nonneg) hD) (norm_nonneg _))).trans_eq (by ring)
-  have ht4 := hmul_wT (aem_one_sub_inner_nrm hn hΩ z₀.1) aemC (ae_surf fun y hy ↦
+  have ht4 := hmul_wT (aem_one_sub_inner_nrm hn hΩ z₀.val) aemC (ae_surf fun y hy ↦
     mul_le_mul_of_nonneg_right ((abs_sub _ _).trans (by
-      have := abs_real_inner_le_norm (ν y) (ν z₀.1)
+      have := abs_real_inner_le_norm (ν y) (ν z₀.val)
       rw [show ‖ν y‖ = 1 from norm_c1OutwardNormal hC1 hy, hνz, mul_one, abs_one] at *; linarith))
       (norm_nonneg wT)) (fun _ hy ↦ term4_bd hn hΩ hK_ν z₀ wT hy)
-  have ht5 := hmul_wT (a := fun y ↦ ⟪ν y - ν z₀.1, wT⟫_ℝ) (aem_inner_nrm_diff hn hΩ z₀.1 wT) aemC
+  have ht5 := hmul_wT (a :=
+      fun y ↦ ⟪ν y - ν z₀.val, wT⟫_ℝ) (aem_inner_nrm_diff hn hΩ z₀.val wT) aemC
     (ae_surf fun y hy ↦ by
       rw [hνz, mul_one]
       exact (abs_real_inner_le_norm _ wT).trans (mul_le_mul_of_nonneg_right
@@ -405,32 +406,33 @@ variable {n : ℕ} {α : ℝ≥0} {Ω : Set (EuclideanSpace ℝ (Fin n))}
 private lemma term_int_of_holder (hn : 3 ≤ n) (hα₀ : 0 < (α : ℝ)) (hα₁ : (α : ℝ) < 1)
     (hΩ : Ck1 α Ω) (z₀ : frontier Ω) (M_α : ℝ) (hM_α : 0 ≤ M_α) {a : Rn n → ℝ} {v : Rn n → Rn n}
     (ha_m : AEStronglyMeasurable a (surfM Ω)) (hv_m : AEStronglyMeasurable v (surfM Ω))
-    (hbd : ∀ y ∈ frontier Ω, |a y| * ‖v y‖ ≤ M_α * ‖z₀.1 - y‖ ^ (α : ℝ)) :
-    Integrable (fun y ↦ a y * Df n (z₀.1 - y) (v y)) (surfM Ω) := by
+    (hbd : ∀ y ∈ frontier Ω, |a y| * ‖v y‖ ≤ M_α * ‖z₀.val - y‖ ^ (α : ℝ)) :
+    Integrable (fun y ↦ a y * Df n (z₀.val - y) (v y)) (surfM Ω) := by
   obtain ⟨C_g, _, hglob⟩ := glob_rpow hn hα₀ hα₁ hΩ
-  exact (int_abs_int_mul_fderiv_le hn hΩ z₀.1 C_g M_α hM_α (hglob z₀.1) ha_m hv_m (ae_surf hbd)).1
+  exact (int_abs_int_mul_fderiv_le hn hΩ z₀.val C_g M_α hM_α (hglob z₀.val) ha_m hv_m
+      (ae_surf hbd)).1
 
 private lemma term4_int (hn : 3 ≤ n) (hα₀ : 0 < (α : ℝ)) (hα₁ : (α : ℝ) < 1) (hΩ : Ck1 α Ω)
     (z₀ : frontier Ω) (v : Rn n) :
     Integrable (fun y ↦ (1 - ⟪c1OutwardNormal (by omega : 0 < n) Ω y,
-        c1OutwardNormal (by omega : 0 < n) Ω z₀.1⟫_ℝ) * Df n (z₀.1 - y) v) (surfM Ω) := by
+        c1OutwardNormal (by omega : 0 < n) Ω z₀.val⟫_ℝ) * Df n (z₀.val - y) v) (surfM Ω) := by
   obtain ⟨K_ν, hK_ν⟩ := holder_nrm hn hα₁ hΩ; exact term_int_of_holder hn hα₀ hα₁ hΩ z₀
-    ((K_ν : ℝ) * ‖v‖) (by positivity) (aem_one_sub_inner_nrm hn hΩ z₀.1) aemC
+    ((K_ν : ℝ) * ‖v‖) (by positivity) (aem_one_sub_inner_nrm hn hΩ z₀.val) aemC
     fun _ hy ↦ term4_bd hn hΩ hK_ν z₀ v hy
 
 private lemma term5_int (hn : 3 ≤ n) (hα₀ : 0 < (α : ℝ)) (hα₁ : (α : ℝ) < 1) (hΩ : Ck1 α Ω)
     (z₀ : frontier Ω) (v : Rn n) :
     Integrable (fun y ↦ ⟪c1OutwardNormal (by omega : 0 < n) Ω y -
-        c1OutwardNormal (by omega : 0 < n) Ω z₀.1, v⟫_ℝ *
-      Df n (z₀.1 - y) (c1OutwardNormal (by omega : 0 < n) Ω z₀.1)) (surfM Ω) := by
+        c1OutwardNormal (by omega : 0 < n) Ω z₀.val, v⟫_ℝ *
+      Df n (z₀.val - y) (c1OutwardNormal (by omega : 0 < n) Ω z₀.val)) (surfM Ω) := by
   obtain ⟨K_ν, hK_ν⟩ := holder_nrm hn hα₁ hΩ; exact term_int_of_holder hn hα₀ hα₁ hΩ z₀
-    ((K_ν : ℝ) * ‖v‖) (by positivity) (aem_inner_nrm_diff hn hΩ z₀.1 v) aemC
+    ((K_ν : ℝ) * ‖v‖) (by positivity) (aem_inner_nrm_diff hn hΩ z₀.val v) aemC
     fun _ hy ↦ term5_bd hn hΩ hK_ν z₀ v hy
 
 private def singleLayerGradLimFun (hn : 3 ≤ n) (cSide : ℝ) (μ : HS α Ω) (z₀ : frontier Ω)
     (w₀ : Rn n) : ℝ :=
-  -(μ z₀ * ⟪w₀, c1OutwardNormal (by omega : 0 < n) Ω z₀.1⟫_ℝ) * cSide +
-    maueFour hn Ω (extFrontierFun Ω fun w ↦ μ w) (μ z₀) z₀.1 w₀ (fun y ↦ Df n (z₀.1 - y))
+  -(μ z₀ * ⟪w₀, c1OutwardNormal (by omega : 0 < n) Ω z₀.val⟫_ℝ) * cSide +
+    maueFour hn Ω (extFrontierFun Ω fun w ↦ μ w) (μ z₀) z₀.val w₀ (fun y ↦ Df n (z₀.val - y))
 
 private lemma singleLayerGradLimFun_bound (hn : 3 ≤ n) (hα₀ : 0 < (α : ℝ)) (hα₁ : (α : ℝ) < 1)
     (hΩ : Ck1 α Ω) :
@@ -441,17 +443,17 @@ private lemma singleLayerGradLimFun_bound (hn : 3 ≤ n) (hα₀ : 0 < (α : ℝ
   obtain ⟨C_glob, hC_glob, hglob⟩ := glob_rpow hn hα₀ hα₁ hΩ
   let C := (1 + 5 * (K_ν : ℝ)) * (kConst n * C_glob) + 1
   refine ⟨C, by positivity, fun cSide μ z₀ w₀ ↦ ?_⟩
-  have hc_bd : |⟪w₀, c1OutwardNormal (by omega : 0 < n) Ω z₀.1⟫_ℝ| ≤ ‖w₀‖ :=
-    (abs_real_inner_le_norm _ _).trans_eq (by rw [norm_c1OutwardNormal hC1 z₀.2, mul_one])
-  have h1 : |-(μ z₀ * ⟪w₀, c1OutwardNormal (by omega : 0 < n) Ω z₀.1⟫_ℝ) * cSide| ≤
+  have hc_bd : |⟪w₀, c1OutwardNormal (by omega : 0 < n) Ω z₀.val⟫_ℝ| ≤ ‖w₀‖ :=
+    (abs_real_inner_le_norm _ _).trans_eq (by rw [norm_c1OutwardNormal hC1 z₀.property, mul_one])
+  have h1 : |-(μ z₀ * ⟪w₀, c1OutwardNormal (by omega : 0 < n) Ω z₀.val⟫_ℝ) * cSide| ≤
       |cSide| * ‖μ‖ * ‖w₀‖ := by
     rw [abs_mul, abs_neg, abs_mul]; exact (mul_le_mul (mul_le_mul (abs_apply_le μ z₀) hc_bd
       (abs_nonneg _) (norm_nonneg _)) le_rfl (abs_nonneg _) (by positivity)).trans_eq (by ring)
   have hrest := abs_maueFour_diff_le_of_step hn hΩ hK_ν μ z₀ w₀ (kConst n * C_glob) (by positivity)
-    (fun y ↦ Df n (z₀.1 - y)) (fun _ ↦ 0) fun _ M_α _ _ _ hM_α ha_m hv_m _ hbd ↦ by
+    (fun y ↦ Df n (z₀.val - y)) (fun _ ↦ 0) fun _ M_α _ _ _ hM_α ha_m hv_m _ hbd ↦ by
       simp only [zero_apply, mul_zero, integral_zero, sub_zero]; exact (int_abs_int_mul_fderiv_le hn
-        hΩ z₀.1 C_glob M_α hM_α (hglob z₀.1) ha_m hv_m (ae_surf hbd)).2.trans_eq (by ring)
-  have hz4 : maueFour hn Ω (extFrontierFun Ω fun w ↦ μ w) (μ z₀) z₀.1 w₀ (fun _ ↦ 0) = 0 := by
+        hΩ z₀.val C_glob M_α hM_α (hglob z₀.val) ha_m hv_m (ae_surf hbd)).2.trans_eq (by ring)
+  have hz4 : maueFour hn Ω (extFrontierFun Ω fun w ↦ μ w) (μ z₀) z₀.val w₀ (fun _ ↦ 0) = 0 := by
     simp [maueFour]
   rw [hz4, sub_zero] at hrest; dsimp only [singleLayerGradLimFun]
   have hle : (1 + 5 * (K_ν : ℝ)) * (kConst n * C_glob) ≤ C := by dsimp only [C]; linarith
@@ -472,12 +474,12 @@ def singleLayerGradLim {n : ℕ} {α : ℝ≥0} {Ω : Set (EuclideanSpace ℝ (F
     { toFun := singleLayerGradLimFun hn cSide μ z₀
       map_add' := fun w₁ w₂ ↦ by
         let ν := c1OutwardNormal (by omega : 0 < n) Ω
-        let wT₁ := w₁ - ⟪w₁, ν z₀.1⟫_ℝ • ν z₀.1; let wT₂ := w₂ - ⟪w₂, ν z₀.1⟫_ℝ • ν z₀.1
-        have hwT : (w₁ + w₂) - ⟪w₁ + w₂, ν z₀.1⟫_ℝ • ν z₀.1 = wT₁ + wT₂ := by
+        let wT₁ := w₁ - ⟪w₁, ν z₀.val⟫_ℝ • ν z₀.val; let wT₂ := w₂ - ⟪w₂, ν z₀.val⟫_ℝ • ν z₀.val
+        have hwT : (w₁ + w₂) - ⟪w₁ + w₂, ν z₀.val⟫_ℝ • ν z₀.val = wT₁ + wT₂ := by
           rw [inner_add_left]; dsimp only [wT₁, wT₂]; rw [add_smul]; abel
-        have ht2 : ∀ w, Integrable (fun y ↦ Df n (z₀.1 - y) w *
+        have ht2 : ∀ w, Integrable (fun y ↦ Df n (z₀.val - y) w *
             (extFrontierFun Ω (fun u ↦ μ u) y - μ z₀)) (surfM Ω) := fun w ↦ by
-          simp_rw [mul_comm (Df n (z₀.1 - _) w)]; exact term_int_of_holder hn hα₀ hα₁ hΩ z₀
+          simp_rw [mul_comm (Df n (z₀.val - _) w)]; exact term_int_of_holder hn hα₀ hα₁ hΩ z₀
             (‖μ‖ * ‖w‖) (by positivity) ((ae_extFrontier_bd μ).1.sub aemC) aemC
             fun _ hy ↦ term2_bd μ z₀ w hy
         change singleLayerGradLimFun hn cSide μ z₀ (w₁ + w₂) =
@@ -488,8 +490,8 @@ def singleLayerGradLim {n : ℕ} {α : ℝ≥0} {Ω : Set (EuclideanSpace ℝ (F
           integral_add (term5_int hn hα₀ hα₁ hΩ z₀ wT₁) (term5_int hn hα₀ hα₁ hΩ z₀ wT₂)]
         dsimp only [wT₁, wT₂, ν]; ring
       map_smul' := fun r w₀ ↦ by
-        let ν := c1OutwardNormal (by omega : 0 < n) Ω; let wT := w₀ - ⟪w₀, ν z₀.1⟫_ℝ • ν z₀.1
-        have hwT : r • w₀ - ⟪r • w₀, ν z₀.1⟫_ℝ • ν z₀.1 = r • wT := by
+        let ν := c1OutwardNormal (by omega : 0 < n) Ω; let wT := w₀ - ⟪w₀, ν z₀.val⟫_ℝ • ν z₀.val
+        have hwT : r • w₀ - ⟪r • w₀, ν z₀.val⟫_ℝ • ν z₀.val = r • wT := by
           rw [real_inner_smul_left]; dsimp only [wT]; rw [smul_sub, smul_smul]
         rw [RingHom.id_apply, smul_eq_mul]; change singleLayerGradLimFun hn cSide μ z₀ (r • w₀) =
           r * singleLayerGradLimFun hn cSide μ z₀ w₀
@@ -506,16 +508,16 @@ theorem singleLayerGradLim_apply {n : ℕ} {α : ℝ≥0} {Ω : Set (EuclideanSp
     (hΩ : IsBoundedCkHolderDomain 1 (α : ℝ) Ω) (cSide : ℝ)
     (μ : HolderSpace α (frontier Ω) ℝ) (z₀ : frontier Ω) (w₀ : EuclideanSpace ℝ (Fin n)) :
     let ν := c1OutwardNormal (by omega) Ω; let σ := euclideanSurfaceMeasure Ω
-    let c := ⟪w₀, ν z₀.1⟫_ℝ; let wT := w₀ - c • ν z₀.1;
+    let c := ⟪w₀, ν z₀.val⟫_ℝ; let wT := w₀ - c • ν z₀.val;
     singleLayerGradLim hn hα₀ hα₁ hΩ cSide μ z₀ w₀ =
       -(μ z₀ * c) * cSide +
-      ∫ y, fderiv ℝ (laplaceFundamentalSolution n) (z₀.1 - y) w₀ *
+      ∫ y, fderiv ℝ (laplaceFundamentalSolution n) (z₀.val - y) w₀ *
         (extFrontierFun Ω (fun w ↦ μ w) y - μ z₀) ∂σ +
-      μ z₀ * c * ∫ y, fderiv ℝ (laplaceFundamentalSolution n) (z₀.1 - y) (ν z₀.1 - ν y) ∂σ +
-      μ z₀ * ∫ y, (1 - ⟪ν y, ν z₀.1⟫_ℝ) *
-        fderiv ℝ (laplaceFundamentalSolution n) (z₀.1 - y) wT ∂σ +
-      μ z₀ * ∫ y, ⟪ν y - ν z₀.1, wT⟫_ℝ *
-        fderiv ℝ (laplaceFundamentalSolution n) (z₀.1 - y) (ν z₀.1) ∂σ := by
+      μ z₀ * c * ∫ y, fderiv ℝ (laplaceFundamentalSolution n) (z₀.val - y) (ν z₀.val - ν y) ∂σ +
+      μ z₀ * ∫ y, (1 - ⟪ν y, ν z₀.val⟫_ℝ) *
+        fderiv ℝ (laplaceFundamentalSolution n) (z₀.val - y) wT ∂σ +
+      μ z₀ * ∫ y, ⟪ν y - ν z₀.val, wT⟫_ℝ *
+        fderiv ℝ (laplaceFundamentalSolution n) (z₀.val - y) (ν z₀.val) ∂σ := by
   dsimp only [singleLayerGradLim]
   rw [LinearMap.mkContinuous_apply, LinearMap.coe_mk, AddHom.coe_mk]
   dsimp only [singleLayerGradLimFun, maueFour]; ring
@@ -534,38 +536,38 @@ theorem exists_norm_singleLayerGradLim_le {n : ℕ} {α : ℝ≥0}
 private lemma singleLayerGradLim_apply_normal_aux {n : ℕ} {α : ℝ≥0} {Ω : Set (Rn n)} (hn : 3 ≤ n)
     (hα₀ : 0 < (α : ℝ)) (hα₁ : (α : ℝ) < 1) (hΩ : Ck1 α Ω) (cSide : ℝ) (μ : HS α Ω)
     (z₀ : frontier Ω) :
-    singleLayerGradLim hn hα₀ hα₁ hΩ cSide μ z₀ (c1OutwardNormal (by omega) Ω z₀.1) =
+    singleLayerGradLim hn hα₀ hα₁ hΩ cSide μ z₀ (c1OutwardNormal (by omega) Ω z₀.val) =
       -(μ z₀) * cSide + (2 : ℝ)⁻¹ * μ z₀ +
-        doubleLayerAdjointBoundaryOp (by omega) Ω (extFrontierFun Ω fun w ↦ μ w) z₀.1 := by
+        doubleLayerAdjointBoundaryOp (by omega) Ω (extFrontierFun Ω fun w ↦ μ w) z₀.val := by
   let ν := c1OutwardNormal (by omega : 0 < n) Ω; let σ := surfM Ω
   let μ_ext := extFrontierFun Ω fun w ↦ μ w
-  have hνz := norm_c1OutwardNormal (isC1Domain_of_isBoundedCkHolderDomain hΩ) z₀.2
+  have hνz := norm_c1OutwardNormal (isC1Domain_of_isBoundedCkHolderDomain hΩ) z₀.property
   rw [singleLayerGradLim_apply,
-    show ⟪ν z₀.1, ν z₀.1⟫_ℝ = 1 by rw [real_inner_self_eq_norm_sq, hνz, one_pow],
-    show ν z₀.1 - (1 : ℝ) • ν z₀.1 = 0 by rw [one_smul, sub_self]]
+    show ⟪ν z₀.val, ν z₀.val⟫_ℝ = 1 by rw [real_inner_self_eq_norm_sq, hνz, one_pow],
+    show ν z₀.val - (1 : ℝ) • ν z₀.val = 0 by rw [one_smul, sub_self]]
   simp only [map_zero, mul_zero, inner_zero_right, zero_mul, integral_zero, add_zero, mul_one]
   have hint_adj := integrable_adjointDoubleLayerKernel_mul hn hα₀ hΩ (ae_extFrontier_bd μ).1
-    (ae_extFrontier_bd μ).2 z₀.2
-  have hint_const : Integrable (fun y ↦ Df n (z₀.1 - y) (ν z₀.1)) σ := by
+    (ae_extFrontier_bd μ).2 z₀.property
+  have hint_const : Integrable (fun y ↦ Df n (z₀.val - y) (ν z₀.val)) σ := by
     simpa only [mul_one] using integrable_adjointDoubleLayerKernel_mul hn hα₀ hΩ
-      (μ := fun _ ↦ (1 : ℝ)) (M := 1) aemC (Eventually.of_forall fun _ ↦ by norm_num) z₀.2
-  have hint_dl : Integrable (fun y ↦ Df n (z₀.1 - y) (ν y)) σ := by
+      (μ := fun _ ↦ (1 : ℝ)) (M := 1) aemC (Eventually.of_forall fun _ ↦ by norm_num) z₀.property
+  have hint_dl : Integrable (fun y ↦ Df n (z₀.val - y) (ν y)) σ := by
     simpa only [mul_one] using integrable_doubleLayerKernel_mul hn hα₀ hΩ (μ := fun _ ↦ (1 : ℝ))
-      (M := 1) aemC (Eventually.of_forall fun _ ↦ by norm_num) z₀.2
-  have h2 : ∫ y, Df n (z₀.1 - y) (ν z₀.1) * (μ_ext y - μ z₀) ∂σ =
-      doubleLayerAdjointBoundaryOp (by omega) Ω μ_ext z₀.1 -
-        μ z₀ * ∫ y, Df n (z₀.1 - y) (ν z₀.1) ∂σ := by
-    rw [doubleLayerAdjointBoundaryOp_def, show (fun y ↦ Df n (z₀.1 - y) (ν z₀.1) *
-        (μ_ext y - μ z₀)) = fun y ↦ Df n (z₀.1 - y) (ν z₀.1) * μ_ext y -
-        μ z₀ * Df n (z₀.1 - y) (ν z₀.1) from funext fun _ ↦ by ring,
+      (M := 1) aemC (Eventually.of_forall fun _ ↦ by norm_num) z₀.property
+  have h2 : ∫ y, Df n (z₀.val - y) (ν z₀.val) * (μ_ext y - μ z₀) ∂σ =
+      doubleLayerAdjointBoundaryOp (by omega) Ω μ_ext z₀.val -
+        μ z₀ * ∫ y, Df n (z₀.val - y) (ν z₀.val) ∂σ := by
+    rw [doubleLayerAdjointBoundaryOp_def, show (fun y ↦ Df n (z₀.val - y) (ν z₀.val) *
+        (μ_ext y - μ z₀)) = fun y ↦ Df n (z₀.val - y) (ν z₀.val) * μ_ext y -
+        μ z₀ * Df n (z₀.val - y) (ν z₀.val) from funext fun _ ↦ by ring,
       integral_sub hint_adj (hint_const.const_mul (μ z₀)), integral_const_mul]
-  have h3 : ∫ y, Df n (z₀.1 - y) (ν z₀.1 - ν y) ∂σ =
-      (∫ y, Df n (z₀.1 - y) (ν z₀.1) ∂σ) + (2 : ℝ)⁻¹ := by
+  have h3 : ∫ y, Df n (z₀.val - y) (ν z₀.val - ν y) ∂σ =
+      (∫ y, Df n (z₀.val - y) (ν z₀.val) ∂σ) + (2 : ℝ)⁻¹ := by
     simp_rw [map_sub]; rw [integral_sub hint_const hint_dl]
-    have hhalf := doubleLayerPotential_const_one_eq_half hn hα₀ hα₁ hΩ z₀.2
+    have hhalf := doubleLayerPotential_const_one_eq_half hn hα₀ hα₁ hΩ z₀.property
     rw [doubleLayerPotential_def] at hhalf
-    have hcongr : ∫ y, Df n (z₀.1 - y) (ν y) * extFrontierFun Ω (fun _ ↦ 1) y ∂σ =
-        ∫ y, Df n (z₀.1 - y) (ν y) ∂σ := integral_congr_ae (ae_surf fun y hy ↦ by
+    have hcongr : ∫ y, Df n (z₀.val - y) (ν y) * extFrontierFun Ω (fun _ ↦ 1) y ∂σ =
+        ∫ y, Df n (z₀.val - y) (ν y) ∂σ := integral_congr_ae (ae_surf fun y hy ↦ by
       dsimp only; rw [extFrontierFun_of_mem _ hy, mul_one])
     rw [hcongr] at hhalf; linarith
   rw [h2, h3]; ring
@@ -575,9 +577,9 @@ theorem singleLayerGradLim_apply_normal_interior {n : ℕ} {α : ℝ≥0}
     {Ω : Set (EuclideanSpace ℝ (Fin n))} (hn : 3 ≤ n) (hα₀ : 0 < (α : ℝ)) (hα₁ : (α : ℝ) < 1)
     (hΩ : IsBoundedCkHolderDomain 1 (α : ℝ) Ω) (μ : HolderSpace α (frontier Ω) ℝ)
     (z₀ : frontier Ω) :
-    singleLayerGradLim hn hα₀ hα₁ hΩ 1 μ z₀ (c1OutwardNormal (by omega) Ω z₀.1) =
+    singleLayerGradLim hn hα₀ hα₁ hΩ 1 μ z₀ (c1OutwardNormal (by omega) Ω z₀.val) =
       -(2 : ℝ)⁻¹ * μ z₀ +
-        doubleLayerAdjointBoundaryOp (by omega) Ω (extFrontierFun Ω fun w ↦ μ w) z₀.1 := by
+        doubleLayerAdjointBoundaryOp (by omega) Ω (extFrontierFun Ω fun w ↦ μ w) z₀.val := by
   rw [singleLayerGradLim_apply_normal_aux]; ring
 
 /-- Exterior negative-normal evaluation of `singleLayerGradLim` (`cSide = 0` along `-ν_Ω z₀`). -/
@@ -585,9 +587,9 @@ theorem singleLayerGradLim_apply_negNormal_exterior {n : ℕ} {α : ℝ≥0}
     {Ω : Set (EuclideanSpace ℝ (Fin n))} (hn : 3 ≤ n) (hα₀ : 0 < (α : ℝ)) (hα₁ : (α : ℝ) < 1)
     (hΩ : IsBoundedCkHolderDomain 1 (α : ℝ) Ω) (μ : HolderSpace α (frontier Ω) ℝ)
     (z₀ : frontier Ω) :
-    singleLayerGradLim hn hα₀ hα₁ hΩ 0 μ z₀ (-c1OutwardNormal (by omega) Ω z₀.1) =
+    singleLayerGradLim hn hα₀ hα₁ hΩ 0 μ z₀ (-c1OutwardNormal (by omega) Ω z₀.val) =
       -((2 : ℝ)⁻¹ * μ z₀ +
-        doubleLayerAdjointBoundaryOp (by omega) Ω (extFrontierFun Ω fun w ↦ μ w) z₀.1) := by
+        doubleLayerAdjointBoundaryOp (by omega) Ω (extFrontierFun Ω fun w ↦ μ w) z₀.val) := by
   rw [map_neg, singleLayerGradLim_apply_normal_aux]; ring
 
 end SingleLayerLimit
@@ -601,9 +603,9 @@ theorem exists_norm_fderiv_singleLayerPotential_sub_gradLim_le {n : ℕ} {α : �
     (hΩ : IsBoundedCkHolderDomain 1 (α : ℝ) Ω) :
     ∃ C : ℝ, 0 < C ∧ ∀ (cSide : ℝ) (μ : HolderSpace α (frontier Ω) ℝ)
       {x : EuclideanSpace ℝ (Fin n)}, ((x ∈ Ω ∧ cSide = 1) ∨ (x ∈ (closure Ω)ᶜ ∧ cSide = 0)) →
-      ∀ (z₀ : frontier Ω), (∀ y ∈ frontier Ω, ‖x - z₀.1‖ ≤ ‖x - y‖) →
+      ∀ (z₀ : frontier Ω), (∀ y ∈ frontier Ω, ‖x - z₀.val‖ ≤ ‖x - y‖) →
       ‖fderiv ℝ (singleLayerPotential Ω (extFrontierFun Ω fun w ↦ μ w)) x -
-        singleLayerGradLim hn hα₀ hα₁ hΩ cSide μ z₀‖ ≤ C * ‖μ‖ * ‖x - z₀.1‖ ^ (α : ℝ) := by
+        singleLayerGradLim hn hα₀ hα₁ hΩ cSide μ z₀‖ ≤ C * ‖μ‖ * ‖x - z₀.val‖ ^ (α : ℝ) := by
   have h3n : (3 : ℝ) ≤ n := Nat.cast_le.mpr hn; have hc := kConst_pos (by omega : 1 ≤ n)
   let σ := surfM Ω; obtain ⟨K_ν, hK_ν⟩ := holder_nrm hn hα₁ hΩ
   obtain ⟨C_df, hC_df, hdf⟩ := exists_norm_fderiv_laplaceFundamentalSolution_sub_le_of_two_mul_le hn
@@ -618,29 +620,29 @@ theorem exists_norm_fderiv_singleLayerPotential_sub_gradLim_le {n : ℕ} {α : �
   have hx_fr : x ∉ frontier Ω := by
     rcases hx with ⟨hxΩ, _⟩ | ⟨hxc, _⟩
     exacts [fun h ↦ (hΩ.isOpen.frontier_eq.symm ▸ h).2 hxΩ, fun h ↦ hxc (frontier_subset_closure h)]
-  let r := ‖x - z₀.1‖
-  have hr : 0 < r := norm_pos_iff.mpr (sub_ne_zero.mpr fun h ↦ hx_fr (h ▸ z₀.2))
-  have hsub : ball z₀.1 (2 * r) ⊆ ball x (3 * r) := fun y hy ↦ by
-    rw [mem_ball, dist_eq_norm] at hy ⊢; have := tri_nrm y z₀.1 x
-    rw [norm_sub_rev z₀.1 x] at this; dsimp only [r] at hy ⊢; linarith
+  let r := ‖x - z₀.val‖
+  have hr : 0 < r := norm_pos_iff.mpr (sub_ne_zero.mpr fun h ↦ hx_fr (h ▸ z₀.property))
+  have hsub : ball z₀.val (2 * r) ⊆ ball x (3 * r) := fun y hy ↦ by
+    rw [mem_ball, dist_eq_norm] at hy ⊢; have := tri_nrm y z₀.val x
+    rw [norm_sub_rev z₀.val x] at this; dsimp only [r] at hy ⊢; linarith
   have hball_x := hball_int x (by positivity : 0 < 3 * r)
-  have hball_z := hball_int z₀.1 (by positivity : 0 < 2 * r)
+  have hball_z := hball_int z₀.val (by positivity : 0 < 2 * r)
   rw [show (n : ℝ) - 1 - ((n : ℝ) - 1 - (α : ℝ)) = (α : ℝ) by ring] at hball_x hball_z
-  have h2pow : ∀ y ∈ frontier Ω, ‖z₀.1 - y‖ ^ (α : ℝ) ≤ (2 : ℝ) ^ (α : ℝ) * ‖x - y‖ ^ (α : ℝ) :=
+  have h2pow : ∀ y ∈ frontier Ω, ‖z₀.val - y‖ ^ (α : ℝ) ≤ (2 : ℝ) ^ (α : ℝ) * ‖x - y‖ ^ (α : ℝ) :=
     fun y hy ↦ (Real.rpow_le_rpow (norm_nonneg _) (by
-      have := tri_nrm z₀.1 x y; rw [norm_sub_rev z₀.1 x] at this; linarith [hz₀ y hy])
+      have := tri_nrm z₀.val x y; rw [norm_sub_rev z₀.val x] at this; linarith [hz₀ y hy])
       α.coe_nonneg).trans_eq (Real.mul_rpow two_pos.le (norm_nonneg _))
   refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun w₀ ↦ ?_
-  rw [sub_apply, Real.norm_eq_abs, singleLayerPotential_fderiv_maue_eq hn hΩ μ hx_fr z₀.2 w₀,
+  rw [sub_apply, Real.norm_eq_abs, singleLayerPotential_fderiv_maue_eq hn hΩ μ hx_fr z₀.property w₀,
     singleLayerGradLim_apply, show doubleLayerPotential (by omega : 0 < n) Ω
       (extFrontierFun Ω fun _ ↦ 1) x = cSide by
     rcases hx with ⟨hxΩ, rfl⟩ | ⟨hxc, rfl⟩
     exacts [doubleLayerPotential_const_one_eq_one hn hα₀ hα₁ hΩ hxΩ,
       doubleLayerPotential_const_one_eq_zero hn hα₀ hα₁ hΩ hxc]]
   have h4 := abs_maueFour_diff_le_of_step hn hΩ hK_ν μ z₀ w₀ (C_A * r ^ (α : ℝ)) (by positivity)
-    (fun y ↦ Df n (x - y)) (fun y ↦ Df n (z₀.1 - y)) fun M₀ M_α a v _ hM_α ha_m hv_m h0 hbd ↦ by
+    (fun y ↦ Df n (x - y)) (fun y ↦ Df n (z₀.val - y)) fun M₀ M_α a v _ hM_α ha_m hv_m h0 hbd ↦ by
       have hint_x := int_mul_fderiv_notMem hn hΩ hx_fr M₀ ha_m hv_m h0
-      have hint_z := (int_abs_int_mul_fderiv_le hn hΩ z₀.1 C_glob M_α hM_α (hglob_int z₀.1) ha_m
+      have hint_z := (int_abs_int_mul_fderiv_le hn hΩ z₀.val C_glob M_α hM_α (hglob_int z₀.val) ha_m
         hv_m (ae_surf hbd)).1
       have h1 := abs_setIntegral_mono_rpow
         (by positivity : 0 ≤ kConst n * ((2 : ℝ) ^ (α : ℝ) * M_α)) hsub hball_x.1 hball_x.2
@@ -650,26 +652,26 @@ theorem exists_norm_fderiv_singleLayerPotential_sub_gradLim_le {n : ℕ} {α : �
             ((mul_le_mul_of_nonneg_left (h2pow y hy) hM_α).trans_eq (by ring)))))
       have h2 := abs_setIntegral_mono_rpow (by positivity : 0 ≤ kConst n * M_α) Subset.rfl
         hball_z.1 hball_z.2 hint_z.integrableOn (ae_restrict_of_ae (ae_mul_fderiv_rpow_bd (α := α)
-          hn z₀.1 M_α (ae_ne_surf (by omega) hΩ.isBoundedLipschitzDomain z₀.1) (ae_surf hbd)))
+          hn z₀.val M_α (ae_ne_surf (by omega) hΩ.isBoundedLipschitzDomain z₀.val) (ae_surf hbd)))
       rw [Real.mul_rpow (by norm_num) hr.le] at h1; rw [Real.mul_rpow (by norm_num) hr.le] at h2
-      have hball_bd : |∫ y in ball z₀.1 (2 * r), (a y * Df n (x - y) (v y) -
-          a y * Df n (z₀.1 - y) (v y)) ∂σ| ≤ C_loc * ((3 : ℝ) ^ (α : ℝ) *
+      have hball_bd : |∫ y in ball z₀.val (2 * r), (a y * Df n (x - y) (v y) -
+          a y * Df n (z₀.val - y) (v y)) ∂σ| ≤ C_loc * ((3 : ℝ) ^ (α : ℝ) *
           (kConst n * ((2 : ℝ) ^ (α : ℝ) * M_α)) + (2 : ℝ) ^ (α : ℝ) * (kConst n * M_α)) *
           r ^ (α : ℝ) := by
         rw [integral_sub hint_x.integrableOn hint_z.integrableOn]
         exact ((abs_sub _ _).trans (add_le_add h1 h2)).trans_eq (by ring)
       have hdiff_bd := abs_setInt_compl_fderiv_diff_le hn hΩ r C_ext C_df M_α hr hM_α hC_df
-        (hext_int z₀.1 (by positivity : 0 < 2 * r)) hdf le_rfl (ae_surf hbd)
+        (hext_int z₀.val (by positivity : 0 < 2 * r)) hdf le_rfl (ae_surf hbd)
         ((hint_x.sub hint_z).integrableOn.congr_fun
           (fun _ _ ↦ by dsimp only [Pi.sub_apply]; ring) measurableSet_ball.compl)
-      have hcompl_eq : ∫ y in (ball z₀.1 (2 * r))ᶜ, (a y * Df n (x - y) (v y) -
-          a y * Df n (z₀.1 - y) (v y)) ∂σ = ∫ y in (ball z₀.1 (2 * r))ᶜ,
-          a y * (Df n (x - y) (v y) - Df n (z₀.1 - y) (v y)) ∂σ :=
+      have hcompl_eq : ∫ y in (ball z₀.val (2 * r))ᶜ, (a y * Df n (x - y) (v y) -
+          a y * Df n (z₀.val - y) (v y)) ∂σ = ∫ y in (ball z₀.val (2 * r))ᶜ,
+          a y * (Df n (x - y) (v y) - Df n (z₀.val - y) (v y)) ∂σ :=
         setIntegral_congr_fun measurableSet_ball.compl fun _ _ ↦ by ring
       rw [← integral_sub hint_x hint_z, show (fun y ↦ a y * Df n (x - y) (v y) -
-          a y * Df n (z₀.1 - y) (v y)) = (fun y ↦ a y * Df n (x - y) (v y)) -
-          (fun y ↦ a y * Df n (z₀.1 - y) (v y)) from rfl,
-        ← integral_add_compl (s := ball z₀.1 (2 * r)) measurableSet_ball (hint_x.sub hint_z)]
+          a y * Df n (z₀.val - y) (v y)) = (fun y ↦ a y * Df n (x - y) (v y)) -
+          (fun y ↦ a y * Df n (z₀.val - y) (v y)) from rfl,
+        ← integral_add_compl (s := ball z₀.val (2 * r)) measurableSet_ball (hint_x.sub hint_z)]
       simp only [Pi.sub_apply] at *; rw [hcompl_eq]
       exact (abs_add_le _ _).trans
         ((add_le_add hball_bd hdiff_bd).trans_eq (by dsimp only [C_A]; ring))
@@ -819,16 +821,16 @@ private lemma exists_step2_surface_diff (hn : 3 ≤ n) (hα₀ : 0 < (α : ℝ))
 private lemma exists_t2_holder_diff (hn : 3 ≤ n) (hα₀ : 0 < (α : ℝ)) (hα₁ : (α : ℝ) < 1)
     (hΩ : Ck1 α Ω) :
     ∃ C : ℝ, 0 < C ∧ ∀ (μ : HS α Ω) (z₁ z₂ : frontier Ω) (w₀ : Rn n),
-      |∫ y, Df n (z₁.1 - y) w₀ * (extFrontierFun Ω (fun w ↦ μ w) y - μ z₁) ∂(surfM Ω) -
-        ∫ y, Df n (z₂.1 - y) w₀ * (extFrontierFun Ω (fun w ↦ μ w) y - μ z₂) ∂(surfM Ω)| ≤
-        C * ‖μ‖ * ‖w₀‖ * ‖z₁.1 - z₂.1‖ ^ (α : ℝ) := by
+      |∫ y, Df n (z₁.val - y) w₀ * (extFrontierFun Ω (fun w ↦ μ w) y - μ z₁) ∂(surfM Ω) -
+        ∫ y, Df n (z₂.val - y) w₀ * (extFrontierFun Ω (fun w ↦ μ w) y - μ z₂) ∂(surfM Ω)| ≤
+        C * ‖μ‖ * ‖w₀‖ * ‖z₁.val - z₂.val‖ ^ (α : ℝ) := by
   obtain ⟨C_B, _, hstep2⟩ := exists_step2_surface_diff hn hα₀ hα₁ hΩ
   obtain ⟨C_R', hC_R', hriesz2⟩ := exists_norm_int_fderiv_compl_ball_two_le hn hα₀ hΩ
   refine ⟨C_B + C_R', by positivity, fun μ z₁ z₂ w₀ ↦ ?_⟩
   rcases eq_or_ne z₁ z₂ with rfl | hne
   · simp [Real.zero_rpow hα₀.ne']
-  have h12 : z₁.1 ≠ z₂.1 := mt Subtype.ext hne
-  let x₁ := z₁.1; let x₂ := z₂.1; let d := ‖x₁ - x₂‖; let σ := surfM Ω
+  have h12 : z₁.val ≠ z₂.val := mt Subtype.ext hne
+  let x₁ := z₁.val; let x₂ := z₂.val; let d := ‖x₁ - x₂‖; let σ := surfM Ω
   let μ_ext := extFrontierFun Ω fun w ↦ μ w
   have hd : 0 < d := norm_pos_iff.mpr (sub_ne_zero.mpr h12)
   have hint_f1 := (intOn_fderiv_compl_ball hn hΩ x₁ hd).mono_set (compl_two_mul_ball_sub x₁ x₂)
@@ -836,7 +838,7 @@ private lemma exists_t2_holder_diff (hn : 3 ≤ n) (hα₀ : 0 < (α : ℝ)) (h�
       (μ_ext y - μ z₂) * Df n (x₁ - y) w₀) ∂σ| ≤ (C_R' * ‖μ‖ * ‖w₀‖) * d ^ (α : ℝ) := by
     rw [setIntegral_congr_fun measurableSet_ball.compl (g := fun y ↦
         (μ z₂ - μ z₁) * Df n (x₁ - y) w₀) fun _ _ ↦ by ring]
-    exact (abs_mul_setInt_fderiv_le hint_f1 (hriesz2 z₁.2 hd le_rfl) (μ z₂ - μ z₁) w₀).trans
+    exact (abs_mul_setInt_fderiv_le hint_f1 (hriesz2 z₁.property hd le_rfl) (μ z₂ - μ z₁) w₀).trans
       (by rw [abs_sub_comm]; exact (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left
         (abs_sub_le_holder μ z₁ z₂) hC_R'.le) (norm_nonneg _)).trans_eq (by ring))
   have h1 := hstep2 h12 (‖μ‖ * ‖w₀‖) (C_R' * ‖μ‖ * ‖w₀‖) (by positivity)
@@ -851,9 +853,9 @@ private lemma exists_t3_holder_diff (hn : 3 ≤ n) (hα₀ : 0 < (α : ℝ)) (h�
     (hΩ : Ck1 α Ω) :
     ∃ C : ℝ, 0 < C ∧ ∀ (μ : HS α Ω) (z₁ z₂ : frontier Ω) (w₀ : Rn n),
       let ν := c1OutwardNormal (by omega : 0 < n) Ω; let σ := surfM Ω
-      |μ z₁ * ⟪w₀, ν z₁.1⟫_ℝ * ∫ y, Df n (z₁.1 - y) (ν z₁.1 - ν y) ∂σ -
-        μ z₂ * ⟪w₀, ν z₂.1⟫_ℝ * ∫ y, Df n (z₂.1 - y) (ν z₂.1 - ν y) ∂σ| ≤
-        C * ‖μ‖ * ‖w₀‖ * ‖z₁.1 - z₂.1‖ ^ (α : ℝ) := by
+      |μ z₁ * ⟪w₀, ν z₁.val⟫_ℝ * ∫ y, Df n (z₁.val - y) (ν z₁.val - ν y) ∂σ -
+        μ z₂ * ⟪w₀, ν z₂.val⟫_ℝ * ∫ y, Df n (z₂.val - y) (ν z₂.val - ν y) ∂σ| ≤
+        C * ‖μ‖ * ‖w₀‖ * ‖z₁.val - z₂.val‖ ^ (α : ℝ) := by
   have hc := kConst_pos (by omega : 1 ≤ n); have hC1 := isC1Domain_of_isBoundedCkHolderDomain hΩ
   obtain ⟨K_ν, hK_ν⟩ := holder_nrm hn hα₁ hΩ
   obtain ⟨C_B, _, hstep2⟩ := exists_step2_surface_diff hn hα₀ hα₁ hΩ
@@ -863,13 +865,14 @@ private lemma exists_t3_holder_diff (hn : 3 ≤ n) (hα₀ : 0 < (α : ℝ)) (h�
   refine ⟨C, by dsimp only [C]; positivity, fun μ z₁ z₂ w₀ ↦ ?_⟩
   rcases eq_or_ne z₁ z₂ with rfl | hne
   · simp [Real.zero_rpow hα₀.ne']
-  have h12 : z₁.1 ≠ z₂.1 := mt Subtype.ext hne; dsimp only
-  let x₁ := z₁.1; let x₂ := z₂.1; let d := ‖x₁ - x₂‖
+  have h12 : z₁.val ≠ z₂.val := mt Subtype.ext hne; dsimp only
+  let x₁ := z₁.val; let x₂ := z₂.val; let d := ‖x₁ - x₂‖
   let ν := c1OutwardNormal (by omega : 0 < n) Ω; let σ := surfM Ω
   have hd : 0 < d := norm_pos_iff.mpr (sub_ne_zero.mpr h12)
-  have hν_m := aestronglyMeasurable_c1OutwardNormal hΩ; have hν₁ := norm_c1OutwardNormal hC1 z₁.2
+  have hν_m := aestronglyMeasurable_c1OutwardNormal hΩ; have hν₁ :=
+      norm_c1OutwardNormal hC1 z₁.property
   have hν_diff : ‖ν x₁ - ν x₂‖ ≤ (K_ν : ℝ) * d ^ (α : ℝ) := by
-    simpa only [norm_sub_rev] using norm_sub_nrm_le hn hK_ν z₁.2 z₂.2
+    simpa only [norm_sub_rev] using norm_sub_nrm_le hn hK_ν z₁.property z₂.property
   have hc1_bd : |⟪w₀, ν x₁⟫_ℝ| ≤ ‖w₀‖ :=
     (abs_real_inner_le_norm w₀ (ν x₁)).trans_eq (by rw [hν₁, mul_one])
   have hint_f1 := (intOn_fderiv_compl_ball hn hΩ x₁ hd).mono_set (compl_two_mul_ball_sub x₁ x₂)
@@ -883,7 +886,7 @@ private lemma exists_t3_holder_diff (hn : 3 ≤ n) (hα₀ : 0 < (α : ℝ)) (h�
     rw [setIntegral_congr_fun measurableSet_ball.compl (g := fun y ↦
         (1 : ℝ) * Df n (x₁ - y) (ν x₁ - ν x₂)) fun y _ ↦ by
       dsimp only; rw [one_mul, one_mul, one_mul, ← map_sub]; congr 1; rw [sub_sub_sub_cancel_right]]
-    have h1 := abs_mul_setInt_fderiv_le hint_f1 (hriesz2 z₁.2 hd le_rfl) 1 (ν x₁ - ν x₂)
+    have h1 := abs_mul_setInt_fderiv_le hint_f1 (hriesz2 z₁.property hd le_rfl) 1 (ν x₁ - ν x₂)
     rw [abs_one, mul_one] at h1
     exact h1.trans ((mul_le_mul_of_nonneg_left hν_diff hC_R'.le).trans_eq (by ring))
   have hI_diff : |I₁ - I₂| ≤ (C_B * (K_ν : ℝ) + C_R' * (K_ν : ℝ)) * d ^ (α : ℝ) := by
@@ -911,9 +914,9 @@ private lemma exists_t3_holder_diff (hn : 3 ≤ n) (hα₀ : 0 < (α : ℝ)) (h�
 private lemma exists_t4_val_diff (hn : 3 ≤ n) (hα₀ : 0 < (α : ℝ)) (hα₁ : (α : ℝ) < 1)
     (hΩ : Ck1 α Ω) :
     let ν := c1OutwardNormal (by omega : 0 < n) Ω; let σ := surfM Ω
-    let T₄ : frontier Ω → Rn n → ℝ := fun z v ↦ ∫ y, (1 - ⟪ν y, ν z.1⟫_ℝ) * Df n (z.1 - y) v ∂σ
+    let T₄ : frontier Ω → Rn n → ℝ := fun z v ↦ ∫ y, (1 - ⟪ν y, ν z.val⟫_ℝ) * Df n (z.val - y) v ∂σ
     ∃ M C : ℝ, 0 < M ∧ 0 < C ∧ (∀ z v, |T₄ z v| ≤ M * ‖v‖) ∧
-      (∀ z₁ z₂ v, |T₄ z₁ v - T₄ z₂ v| ≤ C * ‖v‖ * ‖z₁.1 - z₂.1‖ ^ (α : ℝ)) := by
+      (∀ z₁ z₂ v, |T₄ z₁ v - T₄ z₂ v| ≤ C * ‖v‖ * ‖z₁.val - z₂.val‖ ^ (α : ℝ)) := by
   have hc := kConst_pos (by omega : 1 ≤ n); obtain ⟨K_ν, hK_ν⟩ := holder_nrm hn hα₁ hΩ
   obtain ⟨C_B, _, hstep2⟩ := exists_step2_surface_diff hn hα₀ hα₁ hΩ
   obtain ⟨C_R', hC_R', hriesz2⟩ := exists_norm_int_fderiv_compl_ball_two_le hn hα₀ hΩ
@@ -922,26 +925,26 @@ private lemma exists_t4_val_diff (hn : 3 ≤ n) (hα₀ : 0 < (α : ℝ)) (hα�
   let C := C_B * (K_ν : ℝ) + kConst n * (K_ν : ℝ) ^ 2 * C_glob + C_R' * (K_ν : ℝ) + 1
   refine ⟨M, C, by dsimp only [M]; positivity, by dsimp only [C]; positivity, fun z v ↦ ?_,
     fun z₁ z₂ v ↦ ?_⟩
-  · have h := (int_abs_int_mul_fderiv_le hn hΩ z.1 C_glob ((K_ν : ℝ) * ‖v‖) (by positivity)
-      (hglob_int z.1) (aem_one_sub_inner_nrm hn hΩ z.1) aemC
+  · have h := (int_abs_int_mul_fderiv_le hn hΩ z.val C_glob ((K_ν : ℝ) * ‖v‖) (by positivity)
+      (hglob_int z.val) (aem_one_sub_inner_nrm hn hΩ z.val) aemC
       (ae_surf fun _ hy ↦ term4_bd hn hΩ hK_ν z v hy)).2
     have hm : kConst n * (K_ν : ℝ) * C_glob ≤ M := by dsimp only [M]; linarith
     exact h.trans (by nlinarith [hm, norm_nonneg v])
   · rcases eq_or_ne z₁ z₂ with rfl | hne
     · simp [Real.zero_rpow hα₀.ne']
-    have h12 : z₁.1 ≠ z₂.1 := mt Subtype.ext hne; dsimp only
+    have h12 : z₁.val ≠ z₂.val := mt Subtype.ext hne; dsimp only
     let ν := c1OutwardNormal (by omega : 0 < n) Ω; let σ := surfM Ω
-    let x₁ := z₁.1; let x₂ := z₂.1; let d := ‖x₁ - x₂‖; let S := (ball x₂ (2 * d))ᶜ
+    let x₁ := z₁.val; let x₂ := z₂.val; let d := ‖x₁ - x₂‖; let S := (ball x₂ (2 * d))ᶜ
     have hd : 0 < d := norm_pos_iff.mpr (sub_ne_zero.mpr h12)
-    have hν₁ := norm_c1OutwardNormal (isC1Domain_of_isBoundedCkHolderDomain hΩ) z₁.2
+    have hν₁ := norm_c1OutwardNormal (isC1Domain_of_isBoundedCkHolderDomain hΩ) z₁.property
     have hν_diff : ‖ν x₁ - ν x₂‖ ≤ (K_ν : ℝ) * d ^ (α : ℝ) := by
-      simpa only [norm_sub_rev] using norm_sub_nrm_le hn hK_ν z₁.2 z₂.2
+      simpa only [norm_sub_rev] using norm_sub_nrm_le hn hK_ν z₁.property z₂.property
     have hint_f1 := (intOn_fderiv_compl_ball hn hΩ x₁ hd).mono_set (compl_two_mul_ball_sub x₁ x₂)
     have hp1 := intOn_setInt_mul_fderiv_le hn hΩ x₁ S C_glob
       ((K_ν : ℝ) * ((K_ν : ℝ) * d ^ (α : ℝ)) * ‖v‖) (by positivity) (hglob_int x₁)
       (aem_inner_nrm_diff hn hΩ x₁ (ν x₂ - ν x₁)) aemC (ae_restrict_of_ae (ae_surf fun y hy ↦
         (mul_le_mul_of_nonneg_right ((abs_real_inner_le_norm _ _).trans (mul_le_mul
-          (norm_sub_nrm_le hn hK_ν hy z₁.2) (by simpa only [norm_sub_rev] using hν_diff)
+          (norm_sub_nrm_le hn hK_ν hy z₁.property) (by simpa only [norm_sub_rev] using hν_diff)
           (norm_nonneg _) (by positivity))) (norm_nonneg v)).trans_eq (by ring)))
     have hp2_int : IntegrableOn (fun y ↦ ⟪ν x₁, ν x₂ - ν x₁⟫_ℝ * Df n (x₁ - y) v) S σ :=
       ((ContinuousLinearMap.apply ℝ ℝ v).integrable_comp hint_f1).const_mul _
@@ -949,7 +952,8 @@ private lemma exists_t4_val_diff (hn : 3 ≤ n) (hα₀ : 0 < (α : ℝ)) (hα�
       (abs_real_inner_le_norm _ _).trans (by rw [hν₁, one_mul, norm_sub_rev]; exact hν_diff)
     have hp2_bd : |∫ y in S, ⟪ν x₁, ν x₂ - ν x₁⟫_ℝ * Df n (x₁ - y) v ∂σ| ≤
         C_R' * (K_ν : ℝ) * ‖v‖ * d ^ (α : ℝ) :=
-      (abs_mul_setInt_fderiv_le hint_f1 (hriesz2 z₁.2 hd le_rfl) ⟪ν x₁, ν x₂ - ν x₁⟫_ℝ v).trans
+      (abs_mul_setInt_fderiv_le hint_f1 (hriesz2 z₁.property hd le_rfl) ⟪ν x₁, ν x₂ -
+          ν x₁⟫_ℝ v).trans
         ((mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hdot4 hC_R'.le)
           (norm_nonneg _)).trans_eq (by ring))
     have hrem_eq : ∀ y, (1 - ⟪ν y, ν x₁⟫_ℝ) * Df n (x₁ - y) v -
@@ -967,16 +971,16 @@ private lemma exists_t4_val_diff (hn : 3 ≤ n) (hα₀ : 0 < (α : ℝ)) (hα�
             (by dsimp only [d, x₁, x₂]; ring))
     have hcle : C_B * (K_ν : ℝ) + kConst n * (K_ν : ℝ) ^ 2 * C_glob + C_R' * (K_ν : ℝ) ≤ C := by
       dsimp only [C]; linarith
-    have hpow : 0 ≤ ‖v‖ * ‖z₁.1 - z₂.1‖ ^ (α : ℝ) := by positivity
+    have hpow : 0 ≤ ‖v‖ * ‖z₁.val - z₂.val‖ ^ (α : ℝ) := by positivity
     exact hs.trans (by nlinarith [hcle, hpow])
 
 private lemma exists_t5_val_diff (hn : 3 ≤ n) (hα₀ : 0 < (α : ℝ)) (hα₁ : (α : ℝ) < 1)
     (hΩ : Ck1 α Ω) :
     let ν := c1OutwardNormal (by omega : 0 < n) Ω; let σ := surfM Ω
     let T₅ : frontier Ω → Rn n → ℝ := fun z v ↦
-      ∫ y, ⟪ν y - ν z.1, v⟫_ℝ * Df n (z.1 - y) (ν z.1) ∂σ
+      ∫ y, ⟪ν y - ν z.val, v⟫_ℝ * Df n (z.val - y) (ν z.val) ∂σ
     ∃ M C : ℝ, 0 < M ∧ 0 < C ∧ (∀ z v, |T₅ z v| ≤ M * ‖v‖) ∧
-      (∀ z₁ z₂ v, |T₅ z₁ v - T₅ z₂ v| ≤ C * ‖v‖ * ‖z₁.1 - z₂.1‖ ^ (α : ℝ)) := by
+      (∀ z₁ z₂ v, |T₅ z₁ v - T₅ z₂ v| ≤ C * ‖v‖ * ‖z₁.val - z₂.val‖ ^ (α : ℝ)) := by
   have hc := kConst_pos (by omega : 1 ≤ n); obtain ⟨K_ν, hK_ν⟩ := holder_nrm hn hα₁ hΩ
   obtain ⟨C_B, _, hstep2⟩ := exists_step2_surface_diff hn hα₀ hα₁ hΩ
   obtain ⟨C_R', hC_R', hriesz2⟩ := exists_norm_int_fderiv_compl_ball_two_le hn hα₀ hΩ
@@ -986,20 +990,20 @@ private lemma exists_t5_val_diff (hn : 3 ≤ n) (hα₀ : 0 < (α : ℝ)) (hα�
     (2 : ℝ) ^ (α : ℝ) * kConst n * (K_ν : ℝ) ^ 2 * C_glob + 1
   refine ⟨M, C, by dsimp only [M]; positivity, by dsimp only [C]; positivity, fun z v ↦ ?_,
     fun z₁ z₂ v ↦ ?_⟩
-  · have h := (int_abs_int_mul_fderiv_le hn hΩ z.1 C_glob ((K_ν : ℝ) * ‖v‖) (by positivity)
-      (hglob_int z.1) (aem_inner_nrm_diff hn hΩ z.1 v) aemC
+  · have h := (int_abs_int_mul_fderiv_le hn hΩ z.val C_glob ((K_ν : ℝ) * ‖v‖) (by positivity)
+      (hglob_int z.val) (aem_inner_nrm_diff hn hΩ z.val v) aemC
       (ae_surf fun _ hy ↦ term5_bd hn hΩ hK_ν z v hy)).2
     have hm : kConst n * (K_ν : ℝ) * C_glob ≤ M := by dsimp only [M]; linarith
     exact h.trans (by nlinarith [hm, norm_nonneg v])
   · rcases eq_or_ne z₁ z₂ with rfl | hne
     · simp [Real.zero_rpow hα₀.ne']
-    have h12 : z₁.1 ≠ z₂.1 := mt Subtype.ext hne; dsimp only
+    have h12 : z₁.val ≠ z₂.val := mt Subtype.ext hne; dsimp only
     let ν := c1OutwardNormal (by omega : 0 < n) Ω; let σ := surfM Ω
-    let x₁ := z₁.1; let x₂ := z₂.1; let d := ‖x₁ - x₂‖; let S := (ball x₂ (2 * d))ᶜ
+    let x₁ := z₁.val; let x₂ := z₂.val; let d := ‖x₁ - x₂‖; let S := (ball x₂ (2 * d))ᶜ
     have hd : 0 < d := norm_pos_iff.mpr (sub_ne_zero.mpr h12)
-    have hν₁ := norm_c1OutwardNormal (isC1Domain_of_isBoundedCkHolderDomain hΩ) z₁.2
+    have hν₁ := norm_c1OutwardNormal (isC1Domain_of_isBoundedCkHolderDomain hΩ) z₁.property
     have hν_diff : ‖ν x₁ - ν x₂‖ ≤ (K_ν : ℝ) * d ^ (α : ℝ) := by
-      simpa only [norm_sub_rev] using norm_sub_nrm_le hn hK_ν z₁.2 z₂.2
+      simpa only [norm_sub_rev] using norm_sub_nrm_le hn hK_ν z₁.property z₂.property
     have hS_tri : ∀ y ∈ S, ‖x₂ - y‖ ≤ 2 * ‖x₁ - y‖ := fun y hy ↦ by
       rw [mem_compl_iff, mem_ball, not_lt, dist_eq_norm, norm_sub_rev] at hy
       have := tri_nrm x₂ x₁ y; rw [norm_sub_rev x₂ x₁] at this; linarith
@@ -1012,7 +1016,7 @@ private lemma exists_t5_val_diff (hn : 3 ≤ n) (hα₀ : 0 < (α : ℝ)) (hα�
     have hp1_bd : |∫ y in S, ⟪ν x₂ - ν x₁, v⟫_ℝ * Df n (x₁ - y) (ν x₁) ∂σ| ≤
         C_R' * (K_ν : ℝ) * ‖v‖ * d ^ (α : ℝ) := by
       have h :=
-        abs_mul_setInt_fderiv_le hint_f1 (hriesz2 z₁.2 hd le_rfl) ⟪ν x₂ - ν x₁, v⟫_ℝ (ν x₁)
+        abs_mul_setInt_fderiv_le hint_f1 (hriesz2 z₁.property hd le_rfl) ⟪ν x₂ - ν x₁, v⟫_ℝ (ν x₁)
       rw [hν₁, mul_one] at h; exact h.trans ((mul_le_mul_of_nonneg_left hdot5 hC_R'.le).trans_eq
         (by ring))
     have hp2 := intOn_setInt_mul_fderiv_le hn hΩ x₁ S C_glob
@@ -1023,7 +1027,8 @@ private lemma exists_t5_val_diff (hn : 3 ≤ n) (hα₀ : 0 < (α : ℝ)) (hα�
         have h2y := (Real.rpow_le_rpow (norm_nonneg _) (hS_tri y hyS) α.coe_nonneg).trans_eq
           (Real.mul_rpow two_pos.le (norm_nonneg _))
         exact (mul_le_mul ((abs_real_inner_le_norm _ v).trans (mul_le_mul_of_nonneg_right
-          ((norm_sub_nrm_le hn hK_ν hy z₂.2).trans (mul_le_mul_of_nonneg_left h2y K_ν.coe_nonneg))
+          ((norm_sub_nrm_le hn hK_ν hy z₂.property).trans
+              (mul_le_mul_of_nonneg_left h2y K_ν.coe_nonneg))
           (norm_nonneg v))) hν_diff (norm_nonneg _) (by positivity)).trans_eq (by ring))
     have hrem_eq : ∀ y, ⟪ν y - ν x₁, v⟫_ℝ * Df n (x₁ - y) (ν x₁) -
         ⟪ν y - ν x₂, v⟫_ℝ * Df n (x₁ - y) (ν x₂) =
@@ -1042,44 +1047,46 @@ private lemma exists_t5_val_diff (hn : 3 ≤ n) (hα₀ : 0 < (α : ℝ)) (hα�
             (by dsimp only [d, x₁, x₂]; ring))
     have hcle : C_B * (K_ν : ℝ) + C_R' * (K_ν : ℝ) +
         (2 : ℝ) ^ (α : ℝ) * kConst n * (K_ν : ℝ) ^ 2 * C_glob ≤ C := by dsimp only [C]; linarith
-    have hpow : 0 ≤ ‖v‖ * ‖z₁.1 - z₂.1‖ ^ (α : ℝ) := by positivity
+    have hpow : 0 ≤ ‖v‖ * ‖z₁.val - z₂.val‖ ^ (α : ℝ) := by positivity
     exact hs.trans (by nlinarith [hcle, hpow])
 
 private lemma exists_t4_5_mul_diff (hn : 3 ≤ n) (hα₀ : 0 < (α : ℝ)) (hα₁ : (α : ℝ) < 1)
     (hΩ : Ck1 α Ω) {M_T C_T : ℝ} (hM_T : 0 ≤ M_T) (hC_T : 0 ≤ C_T) (T : frontier Ω → Rn n → ℝ)
     (hT_bd : ∀ z v, |T z v| ≤ M_T * ‖v‖)
-    (hT_diff : ∀ z₁ z₂ v, |T z₁ v - T z₂ v| ≤ C_T * ‖v‖ * ‖z₁.1 - z₂.1‖ ^ (α : ℝ))
+    (hT_diff : ∀ z₁ z₂ v, |T z₁ v - T z₂ v| ≤ C_T * ‖v‖ * ‖z₁.val - z₂.val‖ ^ (α : ℝ))
     (hT_lin : ∀ z u₁ u₂, T z u₁ - T z u₂ = T z (u₁ - u₂)) :
     ∃ C : ℝ, 0 < C ∧ ∀ (μ : HS α Ω) (z₁ z₂ : frontier Ω) (w₀ : Rn n),
       let ν := c1OutwardNormal (by omega : 0 < n) Ω
-      |μ z₁ * T z₁ (w₀ - ⟪w₀, ν z₁.1⟫_ℝ • ν z₁.1) -
-        μ z₂ * T z₂ (w₀ - ⟪w₀, ν z₂.1⟫_ℝ • ν z₂.1)| ≤ C * ‖μ‖ * ‖w₀‖ * ‖z₁.1 - z₂.1‖ ^ (α : ℝ) := by
+      |μ z₁ * T z₁ (w₀ - ⟪w₀, ν z₁.val⟫_ℝ • ν z₁.val) -
+        μ z₂ * T z₂ (w₀ - ⟪w₀, ν z₂.val⟫_ℝ • ν z₂.val)| ≤
+            C * ‖μ‖ * ‖w₀‖ * ‖z₁.val - z₂.val‖ ^ (α : ℝ) := by
   have hC1 := isC1Domain_of_isBoundedCkHolderDomain hΩ; obtain ⟨K_ν, hK_ν⟩ := holder_nrm hn hα₁ hΩ
   let C := 2 * M_T + 2 * C_T + 2 * M_T * (K_ν : ℝ) + 1
   refine ⟨C, by positivity, fun μ z₁ z₂ w₀ ↦ ?_⟩
   rcases eq_or_ne z₁ z₂ with rfl | _hne
   · simp [Real.zero_rpow hα₀.ne']
-  dsimp only; let ν := c1OutwardNormal (by omega : 0 < n) Ω; let d := ‖z₁.1 - z₂.1‖
-  let wT₁ := w₀ - ⟪w₀, ν z₁.1⟫_ℝ • ν z₁.1; let wT₂ := w₀ - ⟪w₀, ν z₂.1⟫_ℝ • ν z₂.1
-  have hν₁ : ‖ν z₁.1‖ = 1 := norm_c1OutwardNormal hC1 z₁.2
-  have hν₂ : ‖ν z₂.1‖ = 1 := norm_c1OutwardNormal hC1 z₂.2
-  have hν_diff : ‖ν z₁.1 - ν z₂.1‖ ≤ (K_ν : ℝ) * d ^ (α : ℝ) := by
-    simpa only [norm_sub_rev] using norm_sub_nrm_le hn hK_ν z₁.2 z₂.2
-  have hc1_bd : |⟪w₀, ν z₁.1⟫_ℝ| ≤ ‖w₀‖ :=
-    (abs_real_inner_le_norm w₀ (ν z₁.1)).trans_eq (by rw [hν₁, mul_one])
-  have hc2_bd : |⟪w₀, ν z₂.1⟫_ℝ| ≤ ‖w₀‖ :=
-    (abs_real_inner_le_norm w₀ (ν z₂.1)).trans_eq (by rw [hν₂, mul_one])
+  dsimp only; let ν := c1OutwardNormal (by omega : 0 < n) Ω; let d := ‖z₁.val - z₂.val‖
+  let wT₁ := w₀ - ⟪w₀, ν z₁.val⟫_ℝ • ν z₁.val; let wT₂ := w₀ - ⟪w₀, ν z₂.val⟫_ℝ • ν z₂.val
+  have hν₁ : ‖ν z₁.val‖ = 1 := norm_c1OutwardNormal hC1 z₁.property
+  have hν₂ : ‖ν z₂.val‖ = 1 := norm_c1OutwardNormal hC1 z₂.property
+  have hν_diff : ‖ν z₁.val - ν z₂.val‖ ≤ (K_ν : ℝ) * d ^ (α : ℝ) := by
+    simpa only [norm_sub_rev] using norm_sub_nrm_le hn hK_ν z₁.property z₂.property
+  have hc1_bd : |⟪w₀, ν z₁.val⟫_ℝ| ≤ ‖w₀‖ :=
+    (abs_real_inner_le_norm w₀ (ν z₁.val)).trans_eq (by rw [hν₁, mul_one])
+  have hc2_bd : |⟪w₀, ν z₂.val⟫_ℝ| ≤ ‖w₀‖ :=
+    (abs_real_inner_le_norm w₀ (ν z₂.val)).trans_eq (by rw [hν₂, mul_one])
   have hc_diff := inner_nrm_diff_le hn hK_ν z₁ z₂ w₀
   have hwT1_bd : ‖wT₁‖ ≤ 2 * ‖w₀‖ :=
     (norm_sub_le _ _).trans (by rw [norm_smul, Real.norm_eq_abs, hν₁, mul_one]; linarith)
   have hwT2_bd : ‖wT₂‖ ≤ 2 * ‖w₀‖ :=
     (norm_sub_le _ _).trans (by rw [norm_smul, Real.norm_eq_abs, hν₂, mul_one]; linarith)
   have hwT_diff : ‖wT₁ - wT₂‖ ≤ 2 * (K_ν : ℝ) * ‖w₀‖ * d ^ (α : ℝ) := by
-    rw [show wT₁ - wT₂ = (⟪w₀, ν z₂.1⟫_ℝ - ⟪w₀, ν z₁.1⟫_ℝ) • ν z₂.1 +
-      ⟪w₀, ν z₁.1⟫_ℝ • (ν z₂.1 - ν z₁.1) by dsimp only [wT₁, wT₂]; rw [smul_sub, sub_smul]; abel]
+    rw [show wT₁ - wT₂ = (⟪w₀, ν z₂.val⟫_ℝ - ⟪w₀, ν z₁.val⟫_ℝ) • ν z₂.val +
+      ⟪w₀, ν z₁.val⟫_ℝ • (ν z₂.val -
+          ν z₁.val) by dsimp only [wT₁, wT₂]; rw [smul_sub, sub_smul]; abel]
     refine (norm_add_le _ _).trans ?_; rw [norm_smul, Real.norm_eq_abs, hν₂, mul_one,
-      abs_sub_comm, norm_smul, Real.norm_eq_abs, norm_sub_rev (ν z₂.1) (ν z₁.1)]
-    have h2 : |⟪w₀, ν z₁.1⟫_ℝ| * ‖ν z₁.1 - ν z₂.1‖ ≤ (K_ν : ℝ) * ‖w₀‖ * d ^ (α : ℝ) :=
+      abs_sub_comm, norm_smul, Real.norm_eq_abs, norm_sub_rev (ν z₂.val) (ν z₁.val)]
+    have h2 : |⟪w₀, ν z₁.val⟫_ℝ| * ‖ν z₁.val - ν z₂.val‖ ≤ (K_ν : ℝ) * ‖w₀‖ * d ^ (α : ℝ) :=
       (mul_le_mul hc1_bd hν_diff (norm_nonneg _) (norm_nonneg _)).trans_eq (by ring)
     linarith [hc_diff, h2]
   change |μ z₁ * T z₁ wT₁ - μ z₂ * T z₂ wT₂| ≤ _
@@ -1094,7 +1101,7 @@ private lemma exists_t4_5_mul_diff (hn : 3 ≤ n) (hα₀ : 0 < (α : ℝ)) (hα
   rw [← abs_mul] at h1 h2 h3
   have hsum := (abs_add_le _ _).trans (add_le_add ((abs_add_le _ _).trans (add_le_add h1 h2)) h3)
   have hle : 2 * M_T + 2 * C_T + 2 * M_T * (K_ν : ℝ) ≤ C := by dsimp only [C]; linarith
-  have hnn : 0 ≤ ‖μ‖ * ‖w₀‖ * ‖z₁.1 - z₂.1‖ ^ (α : ℝ) := by positivity
+  have hnn : 0 ≤ ‖μ‖ * ‖w₀‖ * ‖z₁.val - z₂.val‖ ^ (α : ℝ) := by positivity
   exact hsum.trans (by dsimp only [d] at hsum; nlinarith [hle, hnn])
 
 end
@@ -1106,7 +1113,7 @@ theorem exists_norm_singleLayerGradLim_sub_le {n : ℕ} {α : ℝ≥0}
     ∃ C : ℝ, 0 < C ∧ ∀ (cSide : ℝ) (μ : HolderSpace α (frontier Ω) ℝ) (z₁ z₂ : frontier Ω),
       ‖singleLayerGradLim hn hα₀ hα₁ hΩ cSide μ z₁ -
         singleLayerGradLim hn hα₀ hα₁ hΩ cSide μ z₂‖ ≤
-        (|cSide| + 1) * C * ‖μ‖ * ‖z₁.1 - z₂.1‖ ^ (α : ℝ) := by
+        (|cSide| + 1) * C * ‖μ‖ * ‖z₁.val - z₂.val‖ ^ (α : ℝ) := by
   obtain ⟨K_ν, hK_ν⟩ := holder_nrm hn hα₁ hΩ
   obtain ⟨C_2, _, ht2⟩ := exists_t2_holder_diff hn hα₀ hα₁ hΩ
   obtain ⟨C_3, _, ht3⟩ := exists_t3_holder_diff hn hα₀ hα₁ hΩ
@@ -1122,13 +1129,13 @@ theorem exists_norm_singleLayerGradLim_sub_le {n : ℕ} {α : ℝ≥0}
   refine ⟨C, by positivity, fun cSide μ z₁ z₂ ↦ ?_⟩
   rcases eq_or_ne z₁ z₂ with rfl | _hne
   · simp [Real.zero_rpow hα₀.ne']
-  let ν := c1OutwardNormal (by omega : 0 < n) Ω; let d := ‖z₁.1 - z₂.1‖
+  let ν := c1OutwardNormal (by omega : 0 < n) Ω; let d := ‖z₁.val - z₂.val‖
   refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun w₀ ↦ ?_
   rw [sub_apply, Real.norm_eq_abs, singleLayerGradLim_apply, singleLayerGradLim_apply]
-  have ht1 : |-(μ z₁ * ⟪w₀, ν z₁.1⟫_ℝ) * cSide - -(μ z₂ * ⟪w₀, ν z₂.1⟫_ℝ) * cSide| ≤
+  have ht1 : |-(μ z₁ * ⟪w₀, ν z₁.val⟫_ℝ) * cSide - -(μ z₂ * ⟪w₀, ν z₂.val⟫_ℝ) * cSide| ≤
       |cSide| * (1 + (K_ν : ℝ)) * ‖μ‖ * ‖w₀‖ * d ^ (α : ℝ) := by
-    rw [show -(μ z₁ * ⟪w₀, ν z₁.1⟫_ℝ) * cSide - -(μ z₂ * ⟪w₀, ν z₂.1⟫_ℝ) * cSide =
-      -(μ z₁ * ⟪w₀, ν z₁.1⟫_ℝ - μ z₂ * ⟪w₀, ν z₂.1⟫_ℝ) * cSide by ring, abs_mul, abs_neg]
+    rw [show -(μ z₁ * ⟪w₀, ν z₁.val⟫_ℝ) * cSide - -(μ z₂ * ⟪w₀, ν z₂.val⟫_ℝ) * cSide =
+      -(μ z₁ * ⟪w₀, ν z₁.val⟫_ℝ - μ z₂ * ⟪w₀, ν z₂.val⟫_ℝ) * cSide by ring, abs_mul, abs_neg]
     exact (mul_le_mul_of_nonneg_right (mul_inner_nrm_diff_le hn hΩ hK_ν μ z₁ z₂ w₀)
       (abs_nonneg _)).trans_eq (by ring)
   rw [show ∀ a₁ a₂ a₃ a₄ a₅ b₁ b₂ b₃ b₄ b₅ : ℝ, (a₁ + a₂ + a₃ + a₄ + a₅) -
@@ -1176,16 +1183,18 @@ theorem exists_norm_fderiv_singleLayerPotential_sub_le {n : ℕ} {α : ℝ≥0}
     rcases hU with ⟨hUΩ, rfl⟩ | ⟨hUΩ, rfl⟩; exacts [Or.inl ⟨hUΩ hx, rfl⟩, Or.inr ⟨hUΩ hx, rfl⟩]
   obtain ⟨z₁, hz₁⟩ := exists_closest_frontier hΩ x₁
   obtain ⟨z₂, hz₂⟩ := exists_closest_frontier hΩ x₂
-  by_cases hnear : min ‖x₁ - z₁.1‖ ‖x₂ - z₂.1‖ ≤ 4 * d
-  · have hbds : ‖x₁ - z₁.1‖ ≤ 5 * d ∧ ‖x₂ - z₂.1‖ ≤ 5 * d := by
-      rcases le_total ‖x₁ - z₁.1‖ ‖x₂ - z₂.1‖ with hm | hm
-      · rw [min_eq_left hm] at hnear; exact ⟨by linarith, (hz₂ z₁.1 z₁.2).trans ((tri_nrm x₂ x₁
-          z₁.1).trans (by rw [norm_sub_rev x₂ x₁]; dsimp only [d] at hnear ⊢; linarith))⟩
-      · rw [min_eq_right hm] at hnear; exact ⟨(hz₁ z₂.1 z₂.2).trans ((tri_nrm x₁ x₂ z₂.1).trans
+  by_cases hnear : min ‖x₁ - z₁.val‖ ‖x₂ - z₂.val‖ ≤ 4 * d
+  · have hbds : ‖x₁ - z₁.val‖ ≤ 5 * d ∧ ‖x₂ - z₂.val‖ ≤ 5 * d := by
+      rcases le_total ‖x₁ - z₁.val‖ ‖x₂ - z₂.val‖ with hm | hm
+      · rw [min_eq_left hm] at hnear; exact ⟨by linarith, (hz₂ z₁.val z₁.property).trans
+          ((tri_nrm x₂ x₁
+          z₁.val).trans (by rw [norm_sub_rev x₂ x₁]; dsimp only [d] at hnear ⊢; linarith))⟩
+      · rw [min_eq_right hm] at hnear; exact ⟨(hz₁ z₂.val z₂.property).trans
+          ((tri_nrm x₁ x₂ z₂.val).trans
           (by dsimp only [d] at hnear ⊢; linarith)), by linarith⟩
-    have hz12 : ‖z₁.1 - z₂.1‖ ≤ 11 * d := by
-      have h1 := tri_nrm z₁.1 x₁ z₂.1; rw [norm_sub_rev z₁.1 x₁] at h1
-      linarith [tri_nrm x₁ x₂ z₂.1, hbds.1, hbds.2]
+    have hz12 : ‖z₁.val - z₂.val‖ ≤ 11 * d := by
+      have h1 := tri_nrm z₁.val x₁ z₂.val; rw [norm_sub_rev z₁.val x₁] at h1
+      linarith [tri_nrm x₁ x₂ z₂.val, hbds.1, hbds.2]
     have hp := fun (k : ℝ) {s : ℝ} (hs₀ : 0 ≤ s) (hs : s ≤ k * d) (hk : 0 ≤ k) ↦
       (Real.rpow_le_rpow hs₀ hs α.coe_nonneg).trans_eq (Real.mul_rpow hk hd.le)
     have h1 := (hstep1 cSide μ (hside x₁ hx₁) z₁ hz₁).trans
@@ -1214,14 +1223,16 @@ theorem exists_norm_fderiv_singleLayerPotential_sub_le {n : ℕ} {α : ℝ≥0}
       rcases hside x hx with ⟨hxΩ, _⟩ | ⟨hxc, _⟩
       exacts [(hΩ.isOpen.frontier_eq.symm ▸ hfr).2 hxΩ, hxc (frontier_subset_closure hfr)]
     have h4d : ∀ y ∈ frontier Ω, 4 * d < ‖x₂ - y‖ := fun y hy ↦ lt_of_lt_of_le hnear.2 (hz₂ y hy)
-    have h3pow : ∀ y ∈ frontier Ω, ‖z₁.1 - y‖ ^ (α : ℝ) ≤ (3 : ℝ) ^ (α : ℝ) * ‖x₂ - y‖ ^ (α : ℝ) :=
+    have h3pow : ∀ y ∈ frontier Ω, ‖z₁.val - y‖ ^ (α : ℝ) ≤
+        (3 : ℝ) ^ (α : ℝ) * ‖x₂ - y‖ ^ (α : ℝ) :=
       fun y hy ↦ (Real.rpow_le_rpow (norm_nonneg _) (by
-        have h1 := tri_nrm z₁.1 x₁ y; rw [norm_sub_rev z₁.1 x₁] at h1
+        have h1 := tri_nrm z₁.val x₁ y; rw [norm_sub_rev z₁.val x₁] at h1
         linarith [tri_nrm x₁ x₂ y, hz₁ y hy, h4d y hy]) α.coe_nonneg).trans_eq
         (Real.mul_rpow (by norm_num) (norm_nonneg _))
     refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun w₀ ↦ ?_
-    rw [sub_apply, Real.norm_eq_abs, singleLayerPotential_fderiv_maue_eq hn hΩ μ (hx_fr x₁ hx₁) z₁.2
-      w₀, singleLayerPotential_fderiv_maue_eq hn hΩ μ (hx_fr x₂ hx₂) z₁.2 w₀]
+    rw [sub_apply, Real.norm_eq_abs, singleLayerPotential_fderiv_maue_eq hn hΩ μ
+        (hx_fr x₁ hx₁) z₁.property
+      w₀, singleLayerPotential_fderiv_maue_eq hn hΩ μ (hx_fr x₂ hx₂) z₁.property w₀]
     have hdl : ∀ x ∈ U, doubleLayerPotential (by omega : 0 < n) Ω (extFrontierFun Ω fun _ ↦ 1) x =
         cSide := fun x hx ↦ by
       rcases hside x hx with ⟨hxΩ, rfl⟩ | ⟨hxc, rfl⟩

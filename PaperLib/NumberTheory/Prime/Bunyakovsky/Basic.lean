@@ -83,6 +83,8 @@ Every declaration in this module uses only standard Lean axioms (zero `megatheor
 - K. Ireland and M. Rosen, *A Classical Introduction to Modern Number Theory*, 2nd ed.,
   Graduate Texts in Mathematics 84, Springer, New York, 1990.
   DOI: 10.1007/978-1-4757-2103-4.
+* Kalyan Chakraborty, Shubham Gupta, Azizul Hoque, *On a conjecture of Franušić and Jadrijević:
+  Counter-examples*, arXiv:2211.05010 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

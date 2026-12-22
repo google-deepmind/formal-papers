@@ -44,6 +44,11 @@ joint measurability, integrability, continuity of expectations, the exponential-
   `ProbabilityTheory.hasBernsteinSubordinatorLaw_unitPoissonProcess`,
   `ProbabilityTheory.not_ae_strictMonoOn_unitPoissonProcess`: concrete positive-drift and
   compound-Poisson sharpness witnesses.
+
+## References
+
+* Fabrizio Cinque, Enzo Orsingher, *Interacting point processes*, arXiv:2510.12531 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -676,7 +681,7 @@ theorem HasBernsteinSubordinatorLaw.ae_strictMonoOn {b : ℝ} {ν : Measure ℝ�
     have hle0 : P.real A ≤ 0 := ge_of_tendsto hlim_exp (.of_forall hbound)
     exact (measureReal_eq_zero_iff (measure_ne_top P A)).mp (le_antisymm hle0 measureReal_nonneg)
   have hnull_pq : ∀ pq : {pq : ℚ × ℚ // 0 ≤ pq.1 ∧ pq.1 < pq.2},
-      P {ω | H (pq.1.1 : ℝ) ω = H (pq.1.2 : ℝ) ω} = 0 := by
+      P {ω | H (pq.val.1 : ℝ) ω = H (pq.val.2 : ℝ) ω} = 0 := by
     rintro ⟨⟨p, q⟩, hp, hpq⟩
     have hp0 : (0 : ℝ) ≤ p := Rat.cast_nonneg.mpr hp
     have hle : (p : ℝ) ≤ q := Rat.cast_le.mpr hpq.le
@@ -694,7 +699,7 @@ theorem HasBernsteinSubordinatorLaw.ae_strictMonoOn {b : ℝ} {ν : Measure ℝ�
     exact hnull_r hr_pos
   have hsub : {ω | ¬ StrictMonoOn (fun x ↦ H x ω) (Ici 0)} ⊆
       ⋃ pq : {pq : ℚ × ℚ // 0 ≤ pq.1 ∧ pq.1 < pq.2},
-        {ω | H (pq.1.1 : ℝ) ω = H (pq.1.2 : ℝ) ω} := by
+        {ω | H (pq.val.1 : ℝ) ω = H (pq.val.2 : ℝ) ω} := by
     intro ω hω
     by_contra hnot
     simp only [mem_iUnion, mem_ofPred_eq, not_exists, Subtype.exists, Prod.exists] at hnot
@@ -820,7 +825,7 @@ theorem HasBernsteinSubordinatorLaw.integrable_inverseSubordinator {b : ℝ} {ν
           refine tsum_le_tsum fun n ↦ ?_
           have hle := hH.measure_gt_inverseSubordinator_le hne ht (Nat.cast_nonneg n) zero_le_one
           refine hle.trans_eq (congrArg ENNReal.ofReal ?_)
-          rw [one_mul, ← Real.exp_nat_mul, ← Real.exp_add]
+          rw [one_mul, ← Real.exp_natCast_mul, ← Real.exp_add]
           congr 1; ring
       _ < ∞ := by
           have hr_lt : Real.exp (-f1) < 1 := Real.exp_lt_one_iff.mpr (neg_lt_zero.mpr hf1)

@@ -65,6 +65,8 @@ right Pimsner–Popa quasi-basis for $C^*$-conditional expectations
 * B. Blackadar, *Operator Algebras*, Springer, 2006, DOI `10.1007/3-540-28517-2`.
 * N. P. Brown and N. Ozawa, *$C^*$-Algebras and Finite-Dimensional Approximations*,
   American Mathematical Society, 2008, DOI `10.1090/gsm/088`.
+* Indrajit Ghosh, Sumit Kumar, *A Complete Characterization of Cartan Inclusions of Finite
+  Dimensional $C^*$-algebras*, arXiv:2608.11711 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -354,7 +356,7 @@ private lemma exists_gnsProjMap_of_finiteDimensional {A : Type*}
   have hproj : ∀ (b : B) (x : A), τ (star (b : A) * (E x : A)) = τ (star (b : A) * x) := by
     intro b x
     have hperp : ⟪⟨x⟩ - P ⟨x⟩, (⟨(b : A)⟩ : GNSVec A)⟫_ℂ = 0 :=
-      Submodule.starProjection_inner_eq_zero (K := V) ⟨x⟩ ⟨(b : A)⟩ b.2
+      Submodule.starProjection_inner_eq_zero (K := V) ⟨x⟩ ⟨(b : A)⟩ b.property
     have hconj := congrArg (starRingEnd ℂ) hperp
     rw [map_zero, inner_conj_symm, inner_sub_right, sub_eq_zero] at hconj
     exact hconj.symm
@@ -623,11 +625,11 @@ private lemma exists_cornerOrthonormalBasis {A B : Type*}
           = E (ι e * (star (x : A) * y)) := (E.map_mul_left e _).symm
         _ = E (star ((x : A) * ι e) * y) := by
             rw [star_mul, ← map_star ι, he_star, mul_assoc]
-        _ = E (star (x : A) * y) := by rw [x.2]
+        _ = E (star (x : A) * y) := by rw [x.property]
     · calc E (star (x : A) * y) * e
           = E (star (x : A) * y * ι e) := (E.map_mul_right _ e).symm
         _ = E (star (x : A) * ((y : A) * ι e)) := by rw [mul_assoc]
-        _ = E (star (x : A) * y) := by rw [y.2]
+        _ = E (star (x : A) * y) := by rw [y.property]
   let core : InnerProductSpace.Core ℂ (GNSVec V) :=
     { inner := fun x y ↦ c (E (star (x.val : A) * y.val))
       conj_inner_symm := fun x y ↦ by
@@ -653,7 +655,7 @@ private lemma exists_cornerOrthonormalBasis {A B : Type*}
     (gnsVecLinearEquiv V).symm.finiteDimensional
   let d := Module.finrank ℂ (GNSVec V)
   let b := stdOrthonormalBasis ℂ (GNSVec V)
-  refine ⟨d, fun s ↦ ((b s).val : A), fun s ↦ (b s).val.2, fun y hy ↦ ?_⟩
+  refine ⟨d, fun s ↦ ((b s).val : A), fun s ↦ (b s).val.property, fun y hy ↦ ?_⟩
   let y' : GNSVec V := ⟨⟨y, hy⟩⟩
   have hrepr : ∑ s : Fin d, ⟪b s, y'⟫_ℂ • b s = y' := b.sum_repr' y'
   let toA : GNSVec V →ₗ[ℂ] A :=
@@ -668,7 +670,7 @@ private lemma exists_cornerOrthonormalBasis {A B : Type*}
         nth_rw 1 [he_corner (b s).val y'.val]
     _ = ∑ s : Fin d, ⟪b s, y'⟫_ℂ • ((b s).val : A) := by
         refine Finset.sum_congr rfl fun s _ ↦ ?_
-        rw [map_smul ι, mul_smul_comm, (b s).val.2]
+        rw [map_smul ι, mul_smul_comm, (b s).val.property]
         rfl
     _ = y := hval
 
@@ -874,10 +876,11 @@ $M_n(\mathbb{C})$ bundled as a `TauCeti.CStarConditionalExpectation` onto the sc
     map_one' := Subtype.ext (_root_.Matrix.isConditionalExpectation_bot_scalarExpectation n).map_one
     map_mul_left' := fun b X ↦
       Subtype.ext
-        ((_root_.Matrix.isConditionalExpectation_bot_scalarExpectation n).map_mul_left b.2 X)
+        ((_root_.Matrix.isConditionalExpectation_bot_scalarExpectation n).map_mul_left b.property X)
     map_mul_right' := fun X b ↦
       Subtype.ext
-        ((_root_.Matrix.isConditionalExpectation_bot_scalarExpectation n).map_mul_right X b.2) }
+        ((_root_.Matrix.isConditionalExpectation_bot_scalarExpectation n).map_mul_right X
+            b.property) }
 
 /-- Coercion of `PaperLib.Matrix.botScalarConditionalExpectation n X` equals
 `Matrix.scalarExpectation n X`. -/
@@ -947,14 +950,14 @@ theorem isRightQuasiBasis_botScalarConditionalExpectation (n : ℕ) [NeZero n] :
         (1 : _root_.Matrix (Fin 2) (Fin 2) ℂ) = 1
       simp)
     map_mul_left' := fun b X ↦ by
-      rcases _root_.StarSubalgebra.mem_bot.mp b.2 with ⟨c, hc⟩
+      rcases _root_.StarSubalgebra.mem_bot.mp b.property with ⟨c, hc⟩
       apply Subtype.ext
       change ((b : _root_.Matrix (Fin 2) (Fin 2) ℂ) * X) 0 0 • 1 =
         (b : _root_.Matrix (Fin 2) (Fin 2) ℂ) * (X 0 0 • 1)
       rw [← hc, Algebra.algebraMap_eq_smul_one]
       simp [smul_smul, mul_comm]
     map_mul_right' := fun X b ↦ by
-      rcases _root_.StarSubalgebra.mem_bot.mp b.2 with ⟨c, hc⟩
+      rcases _root_.StarSubalgebra.mem_bot.mp b.property with ⟨c, hc⟩
       apply Subtype.ext
       change (X * (b : _root_.Matrix (Fin 2) (Fin 2) ℂ)) 0 0 • 1 =
         (X 0 0 • 1) * (b : _root_.Matrix (Fin 2) (Fin 2) ℂ)

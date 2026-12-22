@@ -32,6 +32,11 @@ standard Lean axioms.
   vanishing and level inclusions.
 * `Equiv.Perm.card_filter_le_lt_add`, `Equiv.Perm.card_filter_gGap_dumont`,
   `Equiv.Perm.card_filter_dumont`: generalized and classical Dumont position-value identities.
+
+## References
+
+* Shao-Hua Liu, *New $r$-Euler--Mahonian statistics involving Denert's statistic*,
+  arXiv:2508.12717 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

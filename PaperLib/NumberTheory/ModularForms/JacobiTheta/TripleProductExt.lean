@@ -2,29 +2,20 @@ module
 
 public import PaperLib.NumberTheory.ModularForms.JacobiTheta.SimpleZero
 
-import TauCeti.NumberTheory.ModularForms.JacobiTheta.OneVariable
+import Mathlib.Analysis.Complex.UpperHalfPlane.Exp
+import Mathlib.Combinatorics.Enumerative.Pentagonal.EulerFunction
+import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Pair
+import TauCeti.Analysis.SpecialFunctions.JacobiTripleProduct
 import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
-# Jacobi's Triple Product Identity and Euler's Pentagonal Number Theorem
+# Jacobi Triple Product Extensions and Gauss's Triangular Series
 
-This module proves Jacobi's triple product identity on both the Poincaré upper half-plane
-($\mathrm{Im}\,\tau > 0$) and the punctured open unit disk ($\lVert q \rVert < 1$, $w \neq 0$),
-evaluating the proportionality constant from
-`PaperLib.NumberTheory.ModularForms.JacobiTheta.SimpleZero` via the Gauss--Jacobi quarter-period
-duplication argument and deriving Euler's analytic pentagonal number theorem, Gauss's triangular
-series identity, and the one-variable theta product.
-
-Given $\mathrm{Im}\,\tau > 0$, set $q = e^{2\pi i \tau}$ and $s = e^{\pi i \tau}$ ($s^2 = q$,
-$\lVert s \rVert < 1$). Shifting `exists_jacobiTheta₂_eq_mul_qTheta` by $(1 + \tau)/2$ expresses
-$\theta(z, \tau)$ (`jacobiTheta₂ z τ`) as a constant $M(\tau)$ (independent of $z$) times
-$\bigl(\prod_{n \ge 1} (1 - q^n)\bigr)\prod_{n \ge 1} (1 + s^{2n - 1} e^{2\pi i z})
-(1 + s^{2n - 1} e^{-2\pi i z})$. Evaluating both sides at $z = 1/4$, comparing parity-split theta
-series to obtain $\theta(1/4, \tau) = \theta(1/2, 4\tau)$, and matching infinite products via
-`TauCeti`'s $q$-Pochhammer splitting lemmas yields $M(\tau) = M(4\tau)$. Iterating $M(\tau) =
-M(4^k \tau)$ and passing to the cusp limit $k \to \infty$ ($\mathrm{Im}(4^k \tau) \to +\infty$)
-forces $M(\tau) = 1$. Complex-logarithm uniformization then lifts the identity to every
-$q, w \in \mathbb{C}$ with $\lVert q \rVert < 1$ and $w \neq 0$.
+This module derives product expansions and derivative formulas for Mathlib's two-variable Jacobi
+theta function $\theta(z, \tau)$ (`jacobiTheta₂`), quarter-period duplication identities,
+triangular-number and square-exponent unit-disk specializations of Jacobi's triple product
+(building on `TauCeti.hasSum_qTheta_mul_tprod_one_sub_pow` and Mathlib's `eulerFunction`), Gauss's
+triangular series identity, and concrete nonvanishing and boundary-divergence witnesses.
 
 ## Main declarations
 
@@ -34,31 +25,30 @@ $q, w \in \mathbb{C}$ with $\lVert q \rVert < 1$ and $w \neq 0$.
 - `JacobiTheta.jacobiTheta₂_one_fourth_eq`,
   `JacobiTheta.jacobiTheta₂_one_half_four_mul_ne_zero`: quarter-period series duplication
   $\theta(1/4, \tau) = \theta(1/2, 4\tau)$ and nonvanishing at $(1/2, 4\tau)$.
-- `JacobiTheta.jacobiTheta₂_eq_tprod`, `JacobiTheta.jacobiTheta_eq_tprod`,
-  `JacobiTheta.jacobiTheta₂_sub_one_add_div_two_eq_mul_qTheta`,
-  `JacobiTheta.jacobiTheta₂'_neg_one_add_div_two_eq`: exact infinite-product representations of
-  `jacobiTheta₂`, `jacobiTheta`, shifted `jacobiTheta₂` against `TauCeti.qTheta`, and Jacobi's
-  triple-cube derivative formula for `jacobiTheta₂'` at $-(1 + \tau)/2$.
+- `JacobiTheta.jacobiTheta₂_sub_one_add_div_two_eq_mul_qTheta`,
+  `JacobiTheta.jacobiTheta₂_eq_tprod`,
+  `JacobiTheta.jacobiTheta₂'_neg_one_add_div_two_eq`: shifted `TauCeti.qTheta` representation and
+  infinite-product expansion of `jacobiTheta₂`, and Jacobi's triple-cube derivative formula for
+  `jacobiTheta₂'` at $-(1 + \tau)/2$.
 - `Int.mul_sub_one_nonneg_and_dvd`, `Int.mul_add_one_nonneg_and_dvd`,
   `Int.pentagonal_add_nonneg_and_dvd`, `Int.pentagonal_sub_nonneg_and_dvd`: nonnegativity and
   evenness of $n(n \mp 1)$ and $n(3n \pm 1)$ on $\mathbb{Z}$.
-- `Complex.hasSum_qTheta_jacobi_triple_product`, `Complex.mul_qTheta_eq_tsum`,
-  `Complex.hasSum_triangular_jacobi_triple_product`,
+- `Complex.hasSum_triangular_jacobi_triple_product`,
   `Complex.tprod_triangular_jacobi_triple_product`,
   `Complex.hasSum_sq_jacobi_triple_product`, `Complex.tprod_sq_jacobi_triple_product`: unit-disk
-  Jacobi triple product identities in `TauCeti.qTheta`, symmetric triangular-number, and
-  square-exponent forms.
-- `Complex.hasSum_pentagonal_add`, `Complex.tprod_one_sub_pow_eq_tsum_pentagonal_add`,
-  `Complex.hasSum_pentagonal_sub`, `Complex.tprod_one_sub_pow_eq_tsum_pentagonal_sub`,
-  `Complex.hasSum_gauss_triangular`, `Complex.tprod_gauss_triangular`,
-  `Complex.hasSum_pow_sq_int`, `Complex.tsum_pow_sq_int_eq_tprod`: Euler's analytic pentagonal
-  number theorem, Gauss's triangular series identity, and the product expansion of
-  $\sum_{n \in \mathbb{Z}} q^{n^2}$ for $\lVert q \rVert < 1$.
+  Jacobi triple product specializations in symmetric triangular-number and square-exponent forms.
+- `Complex.hasSum_gauss_triangular`, `Complex.tprod_gauss_triangular`: Gauss's triangular series
+  identity for $\lVert q \rVert < 1$.
 - `JacobiTheta.jacobiTheta₂'_neg_one_add_I_div_two_eq`,
   `Complex.tsum_pentagonal_add_one_half_ne_zero`,
   `Complex.tsum_sq_jacobi_triple_product_one_half_one_third_ne_zero`,
   `Complex.not_summable_pentagonal_add_one`, `Complex.not_summable_gauss_triangular_one`: special
   evaluations, nonvanishing examples, and divergence at $q = 1$.
+
+## References
+
+* Tewodros Amdeberhan, George E. Andrews, Roberto Tauraso, *Further study on MacMahon-type sums
+  of divisors*, arXiv:2409.20400 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -182,7 +172,7 @@ theorem jacobiTheta₂_one_fourth_eq {τ : ℂ} (hτ : 0 < τ.im) :
   have hsplit : jacobiTheta₂ (1 / 4) τ =
       (∑' m : ℤ, jacobiTheta₂_term (2 * m) (1 / 4) τ) +
         ∑' m : ℤ, jacobiTheta₂_term (2 * m + 1) (1 / 4) τ := by
-    rw [jacobiTheta₂, TauCeti.tsum_int_eq_sum_fin_tsum hsum 2, Fin.sum_univ_two]
+    rw [jacobiTheta₂, hsum.tsum_int_eq_sum_fin_tsum 2, Fin.sum_univ_two]
     simp [mul_comm]
   have heven : (∑' m : ℤ, jacobiTheta₂_term (2 * m) (1 / 4) τ) =
       jacobiTheta₂ (1 / 2) (4 * τ) := by
@@ -232,21 +222,13 @@ theorem jacobiTheta₂_one_half_four_mul_ne_zero {τ : ℂ} (hτ : 0 < τ.im) :
   have h1mem : (1 : ℂ) ∈ L.lattice := by
     simpa [L, UpperHalfPlane.periodPair_ω₂] using L.ω₂_mem_lattice
   have hsub : 1 / 2 + (1 + 4 * τ) / 2 - 1 ∈ L.lattice := sub_mem hmem h1mem
-  have hdiv : (((1 : ℤ) : ℂ) * (⟨4 * τ, h4τ⟩ : UpperHalfPlane) + ((0 : ℤ) : ℂ)) / (2 : ℕ) ∈
-      L.lattice := by
+  have hdiv : (((1 : ℤ) : ℂ) * L.ω₁ + ((0 : ℤ) : ℂ) * L.ω₂) / (2 : ℕ) ∈ L.lattice := by
     convert hsub using 1
-    simp only [Int.cast_one, one_mul, Int.cast_zero, add_zero, Nat.cast_ofNat]
+    simp only [L, Int.cast_one, one_mul, Int.cast_zero, zero_mul, add_zero,
+      UpperHalfPlane.periodPair_ω₁, Nat.cast_ofNat]
     ring
-  have hzero :=
-    UpperHalfPlane.intCast_comp_eq_zero_of_div_mem_lattice_periodPair (N := 2)
-      (b := ![1, 0]) (z := ⟨4 * τ, h4τ⟩) hdiv
-  have h0 := congrFun hzero 0
-  simp at h0
-
-private def gaussJacobiConst (τ : ℂ) : ℂ :=
-  jacobiTheta₂ 0 τ /
-    ((∏' n : ℕ, (1 - cexp (2 * π * I * τ) ^ (n + 1))) *
-      (∏' n : ℕ, (1 + cexp (π * I * τ) ^ (2 * n + 1))) ^ 2)
+  have hzero := (L.div_mem_lattice_iff_intCast_eq_zero (N := 2) (m := 1) (n := 0)).mp hdiv
+  exact absurd hzero.1 (by decide)
 
 private lemma norm_exp_pi_I_mul_lt_one {τ : ℂ} (hτ : 0 < τ.im) :
     ‖cexp (π * I * τ)‖ < 1 := by
@@ -257,210 +239,42 @@ private lemma norm_exp_pi_I_mul_lt_one {τ : ℂ} (hτ : 0 < τ.im) :
   rw [Complex.norm_exp, him, Real.exp_lt_one_iff]
   nlinarith [Real.pi_pos]
 
-private lemma norm_exp_two_pi_I_mul_lt_one' {τ : ℂ} (hτ : 0 < τ.im) :
-    ‖cexp (2 * π * I * τ)‖ < 1 :=
-  UpperHalfPlane.norm_exp_two_pi_I_lt_one ⟨τ, hτ⟩
-
-private lemma tprod_one_add_exp_pi_I_odd_ne_zero {τ : ℂ} (hτ : 0 < τ.im) :
-    (∏' n : ℕ, (1 + cexp (π * I * τ) ^ (2 * n + 1))) ≠ 0 := by
-  have hs : ‖-cexp (π * I * τ)‖ < 1 := by
-    rw [norm_neg]
-    exact norm_exp_pi_I_mul_lt_one hτ
-  have hne := TauCeti.tprod_one_sub_pow_odd_ne_zero hs
-  refine (tprod_congr fun n ↦ ?_).symm.trans_ne hne
-  exact TauCeti.one_sub_neg_pow_odd (cexp (π * I * τ)) n
-
 private lemma exp_pi_I_mul_sq (τ : ℂ) : cexp (π * I * τ) ^ 2 = cexp (2 * π * I * τ) := by
-  rw [← Complex.exp_nat_mul]
+  rw [← exp_natCast_mul]
   congr 1; push_cast; ring
 
-private lemma jacobiTheta₂_sub_one_add_div_two_eq_gaussJacobiConst_mul_qTheta {τ : ℂ}
-    (hτ : 0 < τ.im) (z : ℂ) :
-    jacobiTheta₂ (z - (1 + τ) / 2) τ =
-      gaussJacobiConst τ * (∏' n : ℕ, (1 - cexp (2 * π * I * τ) ^ (n + 1))) *
-        TauCeti.qTheta (cexp (2 * π * I * τ)) (cexp (2 * π * I * z)) := by
-  obtain ⟨c, _, hprop⟩ := exists_jacobiTheta₂_eq_mul_qTheta hτ
-  set s : ℂ := cexp (π * I * τ)
-  set q : ℂ := cexp (2 * π * I * τ)
-  have hs : ‖s‖ < 1 := norm_exp_pi_I_mul_lt_one hτ
-  have hq : ‖q‖ < 1 := norm_exp_two_pi_I_mul_lt_one' hτ
-  have hsq : s ^ 2 = q := exp_pi_I_mul_sq τ
-  have h0 : jacobiTheta₂ 0 τ = c * (∏' n : ℕ, (1 + s ^ (2 * n + 1))) ^ 2 := by
-    have hw := hprop ((1 + τ) / 2)
-    rw [sub_self] at hw
-    have hexp : cexp (2 * π * I * ((1 + τ) / 2)) = -s * 1 := by
-      have : 2 * π * I * ((1 + τ) / 2) = π * I + π * I * τ := by ring
-      rw [this, Complex.exp_add, Complex.exp_pi_mul_I]
-      simp only [s]
-      ring
-    rw [hw, hexp, ← hsq, qTheta_sq_neg_mul hs 1]
-    simp only [inv_one, mul_one]
-    congr 1
-    have hm : Multipliable fun n : ℕ ↦ 1 + s ^ (2 * n + 1) :=
-      TauCeti.multipliable_one_add_pow_odd hs
-    rw [sq, ← hm.tprod_mul hm]
-  have hPne : (∏' n : ℕ, (1 - q ^ (n + 1))) ≠ 0 := TauCeti.tprod_one_sub_pow_ne_zero hq
-  have hSne : (∏' n : ℕ, (1 + s ^ (2 * n + 1))) ≠ 0 := tprod_one_add_exp_pi_I_odd_ne_zero hτ
-  have hc_eq : gaussJacobiConst τ * (∏' n : ℕ, (1 - q ^ (n + 1))) = c := by
-    simp only [gaussJacobiConst, h0]
-    change (c * (∏' n : ℕ, (1 + s ^ (2 * n + 1))) ^ 2) /
-        ((∏' n : ℕ, (1 - q ^ (n + 1))) * (∏' n : ℕ, (1 + s ^ (2 * n + 1))) ^ 2) *
-        (∏' n : ℕ, (1 - q ^ (n + 1))) = c
-    field_simp [hPne, hSne]
-  rw [hc_eq, hprop z]
-
-private lemma jacobiTheta₂_eq_gaussJacobiConst_mul {τ : ℂ} (hτ : 0 < τ.im) (z : ℂ) :
-    jacobiTheta₂ z τ =
-      gaussJacobiConst τ * (∏' n : ℕ, (1 - cexp (2 * π * I * τ) ^ (n + 1))) *
-        ∏' n : ℕ, (1 + cexp (π * I * τ) ^ (2 * n + 1) * cexp (2 * π * I * z)) *
-          (1 + cexp (π * I * τ) ^ (2 * n + 1) * (cexp (2 * π * I * z))⁻¹) := by
-  have hw := jacobiTheta₂_sub_one_add_div_two_eq_gaussJacobiConst_mul_qTheta hτ (z + (1 + τ) / 2)
-  rw [add_sub_cancel_right] at hw
-  set s : ℂ := cexp (π * I * τ)
-  have hs : ‖s‖ < 1 := norm_exp_pi_I_mul_lt_one hτ
-  have hsq : s ^ 2 = cexp (2 * π * I * τ) := exp_pi_I_mul_sq τ
-  have hexp : cexp (2 * π * I * (z + (1 + τ) / 2)) = -s * cexp (2 * π * I * z) := by
-    have : 2 * π * I * (z + (1 + τ) / 2) = π * I + π * I * τ + 2 * π * I * z := by ring
-    rw [this, Complex.exp_add, Complex.exp_add, Complex.exp_pi_mul_I]
-    simp only [s]
-    ring
-  rw [hw, hexp, ← hsq, qTheta_sq_neg_mul hs (cexp (2 * π * I * z)), hsq]
-
-private lemma gaussJacobiConst_eq_four_mul {τ : ℂ} (hτ : 0 < τ.im) :
-    gaussJacobiConst τ = gaussJacobiConst (4 * τ) := by
-  have h4τ : 0 < (4 * τ).im := by
-    have : (4 * τ).im = 4 * τ.im := by simp
-    linarith
-  set q : ℂ := cexp (2 * π * I * τ)
-  set s : ℂ := cexp (π * I * τ)
-  have hq : ‖q‖ < 1 := norm_exp_two_pi_I_mul_lt_one' hτ
-  have hsq : s ^ 2 = q := exp_pi_I_mul_sq τ
-  have hs4 : cexp (π * I * (4 * τ)) = q ^ 2 := by
-    simp only [q, ← Complex.exp_nat_mul]; congr 1; push_cast; ring
-  have hq4 : cexp (2 * π * I * (4 * τ)) = q ^ 4 := by
-    simp only [q, ← Complex.exp_nat_mul]; congr 1; push_cast; ring
-  have hexp4 : cexp (2 * π * I * (1 / 4 : ℂ)) = I := by
-    have : 2 * π * I * (1 / 4 : ℂ) = (π / 2 : ℝ) * I := by push_cast; ring
-    rw [this, Complex.exp_mul_I, ← ofReal_cos, ← ofReal_sin, Real.cos_pi_div_two,
-      Real.sin_pi_div_two]
-    simp
-  have hexp2 : cexp (2 * π * I * (1 / 2 : ℂ)) = -1 := by
-    have : 2 * π * I * (1 / 2 : ℂ) = π * I := by ring
-    rw [this, Complex.exp_pi_mul_I]
-  have hlhs := jacobiTheta₂_eq_gaussJacobiConst_mul hτ (1 / 4)
-  have hrhs := jacobiTheta₂_eq_gaussJacobiConst_mul h4τ (1 / 2)
-  have hprod_lhs :
-      (∏' n : ℕ, (1 + s ^ (2 * n + 1) * cexp (2 * π * I * (1 / 4 : ℂ))) *
-          (1 + s ^ (2 * n + 1) * (cexp (2 * π * I * (1 / 4 : ℂ)))⁻¹)) =
-        ∏' n : ℕ, (1 + q ^ (2 * n + 1)) := by
-    rw [hexp4, inv_I]
-    refine tprod_congr fun n ↦ ?_
-    calc (1 + s ^ (2 * n + 1) * I) * (1 + s ^ (2 * n + 1) * -I)
-        = 1 - (s ^ 2) ^ (2 * n + 1) * I ^ 2 := by ring
-      _ = 1 + q ^ (2 * n + 1) := by rw [hsq, I_sq]; ring
-  have hq2 : ‖q ^ 2‖ < 1 := TauCeti.norm_pow_lt_one hq two_ne_zero
-  have hprod_rhs :
-      (∏' n : ℕ, (1 + cexp (π * I * (4 * τ)) ^ (2 * n + 1) * cexp (2 * π * I * (1 / 2 : ℂ))) *
-          (1 + cexp (π * I * (4 * τ)) ^ (2 * n + 1) * (cexp (2 * π * I * (1 / 2 : ℂ)))⁻¹)) =
-        (∏' n : ℕ, (1 - q ^ (4 * n + 2))) ^ 2 := by
-    rw [hs4, hexp2, inv_neg, inv_one]
-    have hm : Multipliable fun n : ℕ ↦ 1 - q ^ (4 * n + 2) :=
-      (TauCeti.multipliable_one_sub_pow_odd hq2).congr fun n ↦ by ring
-    conv_rhs => rw [sq, ← hm.tprod_mul hm]
-    refine tprod_congr fun n ↦ ?_
-    ring
-  have h4pow : (∏' n : ℕ, (1 - cexp (2 * π * I * (4 * τ)) ^ (n + 1))) =
-      ∏' n : ℕ, (1 - q ^ (4 * (n + 1))) := by
-    rw [hq4]
-    exact tprod_congr fun n ↦ by ring
-  rw [hprod_lhs] at hlhs
-  rw [hprod_rhs, h4pow] at hrhs
-  set A : ℂ := (∏' n : ℕ, (1 - q ^ (4 * (n + 1)))) * (∏' n : ℕ, (1 - q ^ (4 * n + 2))) ^ 2
-  have hAB : (∏' n : ℕ, (1 - q ^ (n + 1))) * (∏' n : ℕ, (1 + q ^ (2 * n + 1))) = A :=
-    tprod_one_sub_pow_mul_tprod_one_add_pow_odd hq
-  have hmul_lhs : jacobiTheta₂ (1 / 4) τ = gaussJacobiConst τ * A := by
-    calc jacobiTheta₂ (1 / 4) τ
-        = gaussJacobiConst τ *
-            ((∏' n : ℕ, (1 - q ^ (n + 1))) * ∏' n : ℕ, (1 + q ^ (2 * n + 1))) := by
-          rw [hlhs, mul_assoc]
-      _ = gaussJacobiConst τ * A := by rw [hAB]
-  have hmul_rhs : jacobiTheta₂ (1 / 2) (4 * τ) = gaussJacobiConst (4 * τ) * A := by
-    rw [hrhs, mul_assoc]
-  have hAne : A ≠ 0 := by
-    intro hA0
-    rw [hA0, mul_zero] at hmul_rhs
-    exact jacobiTheta₂_one_half_four_mul_ne_zero hτ hmul_rhs
-  apply mul_right_cancel₀ hAne
-  rw [← hmul_lhs, ← hmul_rhs, jacobiTheta₂_one_fourth_eq hτ]
-
-private lemma gaussJacobiConst_pow_four_mul {τ : ℂ} (hτ : 0 < τ.im) (k : ℕ) :
-    gaussJacobiConst ((4 : ℂ) ^ k * τ) = gaussJacobiConst τ := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    have hk_im : 0 < ((4 : ℂ) ^ k * τ).im := by
-      have hcast : (4 : ℂ) ^ k = ((4 : ℝ) ^ k : ℝ) := by norm_cast
-      rw [hcast, im_ofReal_mul]
-      exact mul_pos (by positivity) hτ
-    have hstep := (gaussJacobiConst_eq_four_mul hk_im).symm
-    rwa [show (4 : ℂ) * ((4 : ℂ) ^ k * τ) = (4 : ℂ) ^ (k + 1) * τ by ring, ih] at hstep
-
-private lemma gaussJacobiConst_eq_one {τ : ℂ} (hτ : 0 < τ.im) : gaussJacobiConst τ = 1 := by
-  let τseq : ℕ → ℂ := fun k ↦ (4 : ℂ) ^ k * τ
-  have him_eq : ∀ k : ℕ, (τseq k).im = (4 : ℝ) ^ k * τ.im := fun k ↦ by
-    dsimp only [τseq]
-    have hcast : (4 : ℂ) ^ k = ((4 : ℝ) ^ k : ℝ) := by norm_cast
-    rw [hcast, im_ofReal_mul]
-  have him_top : Tendsto (fun k : ℕ ↦ (τseq k).im) atTop atTop := by
-    simp_rw [him_eq]
-    exact (tendsto_pow_atTop_atTop_of_one_lt (by norm_num : (1 : ℝ) < 4)).atTop_mul_const hτ
-  have hnum : Tendsto (fun k : ℕ ↦ jacobiTheta₂ 0 (τseq k)) atTop (𝓝 1) := by
-    simp_rw [← jacobiTheta_eq_jacobiTheta₂]
-    exact TauCeti.tendsto_jacobiTheta_comap_im_atTop.comp (tendsto_comap_iff.mpr him_top)
-  have hs_zero : Tendsto (fun k : ℕ ↦ cexp (π * I * τseq k)) atTop (𝓝 0) := by
-    rw [tendsto_zero_iff_norm_tendsto_zero]
-    have hnorm : ∀ k : ℕ, ‖cexp (π * I * τseq k)‖ = Real.exp (-π * (τseq k).im) := fun k ↦ by
-      have : (π * I * τseq k).re = -π * (τseq k).im := by
-        have hmul : π * I * τseq k = (π * τseq k) * I := by ring
-        rw [hmul, mul_I_re, im_ofReal_mul]
-        ring
-      rw [Complex.norm_exp, this]
-    simp_rw [hnorm]
-    exact Real.tendsto_exp_atBot.comp
-      (him_top.const_mul_atTop_of_neg (neg_neg_of_pos Real.pi_pos))
-  have hq_zero : Tendsto (fun k : ℕ ↦ cexp (2 * π * I * τseq k)) atTop (𝓝 0) := by
-    simp_rw [← exp_pi_I_mul_sq]
-    simpa using hs_zero.pow 2
-  have hP_one :
-      Tendsto (fun k : ℕ ↦ ∏' n : ℕ, (1 - cexp (2 * π * I * τseq k) ^ (n + 1)))
-        atTop (𝓝 1) := by
-    simpa using TauCeti.tendsto_tprod_one_sub_pow_mul hq_zero (w := fun _ ↦ (1 : ℂ))
-      (by simpa using hq_zero)
-  have hQ_one :
-      Tendsto (fun k : ℕ ↦ (∏' n : ℕ, (1 + cexp (π * I * τseq k) ^ (2 * n + 1))) ^ 2)
-        atTop (𝓝 1) := by
-    have hodd :
-        Tendsto (fun k : ℕ ↦ ∏' n : ℕ, (1 - (-cexp (π * I * τseq k)) ^ (2 * n + 1)))
-          atTop (𝓝 1) := by
-      have hcont := (TauCeti.hasDerivAt_tprod_one_sub_pow_odd (𝕜 := ℂ)).continuousAt.tendsto
-      have h0 : (∏' n : ℕ, (1 - (0 : ℂ) ^ (2 * n + 1))) = 1 := by simp
-      rw [h0] at hcont
-      exact hcont.comp (by simpa using hs_zero.neg)
-    have hcongr : ∀ k : ℕ,
-        (∏' n : ℕ, (1 - (-cexp (π * I * τseq k)) ^ (2 * n + 1))) =
-          ∏' n : ℕ, (1 + cexp (π * I * τseq k) ^ (2 * n + 1)) := fun k ↦
-      tprod_congr (TauCeti.one_sub_neg_pow_odd _)
-    simp_rw [← hcongr]
-    simpa using hodd.pow 2
-  have hlim : Tendsto (fun k : ℕ ↦ gaussJacobiConst (τseq k)) atTop (𝓝 1) := by
-    have hdiv := hnum.div (hP_one.mul hQ_one) (by norm_num : (1 : ℂ) * 1 ≠ 0)
-    simpa only [gaussJacobiConst, Pi.div_def, mul_one, div_one] using hdiv
-  have hconst : Tendsto (fun k : ℕ ↦ gaussJacobiConst (τseq k)) atTop (𝓝 (gaussJacobiConst τ)) := by
-    simp_rw [τseq, gaussJacobiConst_pow_four_mul hτ]
-    exact tendsto_const_nhds
-  exact tendsto_nhds_unique hconst hlim
-
 /-! ### Upper-Half-Plane Jacobi Triple Product Identities -/
+
+/-- Exact shifted `TauCeti.qTheta` identity for `jacobiTheta₂`: for $\mathrm{Im}\,\tau > 0$ and
+$z \in \mathbb{C}$,
+$\theta(z - (1 + \tau)/2, \tau) = \bigl(\prod_{n = 0}^\infty (1 - e^{2\pi i \tau (n + 1)})\bigr)
+\theta_q(e^{2\pi i z})$ where $q = e^{2\pi i \tau}$. -/
+theorem jacobiTheta₂_sub_one_add_div_two_eq_mul_qTheta {τ : ℂ} (hτ : 0 < τ.im) (z : ℂ) :
+    jacobiTheta₂ (z - (1 + τ) / 2) τ =
+      (∏' n : ℕ, (1 - cexp (2 * π * I * τ) ^ (n + 1))) *
+        TauCeti.qTheta (cexp (2 * π * I * τ)) (cexp (2 * π * I * z)) := by
+  have hq : ‖cexp (2 * π * I * τ)‖ < 1 := UpperHalfPlane.norm_exp_two_pi_I_lt_one ⟨τ, hτ⟩
+  have hjtp := TauCeti.hasSum_qTheta_mul_tprod_one_sub_pow hq (Complex.exp_ne_zero (2 * π * I * z))
+  have htheta := hasSum_jacobiTheta₂_term (z - (1 + τ) / 2) hτ
+  have hcongr :
+      (fun n : ℤ ↦ jacobiTheta₂_term n (z - (1 + τ) / 2) τ) =
+        fun n : ℤ ↦ (-1 : ℂ) ^ n * cexp (2 * π * I * τ) ^ (n * (n - 1) / 2) *
+          cexp (2 * π * I * z) ^ n := by
+    ext n
+    have hneg1 : (-1 : ℂ) = cexp (-(π * I)) := by
+      rw [Complex.exp_neg, Complex.exp_pi_mul_I, inv_neg, inv_one]
+    have hmul2 : ((n * (n - 1) / 2 : ℤ) : ℂ) * 2 = (n : ℂ) * ((n : ℂ) - 1) := by
+      have h2 := Int.mul_ediv_cancel' (Int.even_mul_pred_self n).two_dvd
+      have hcast : ((2 * (n * (n - 1) / 2) : ℤ) : ℂ) = ((n * (n - 1) : ℤ) : ℂ) :=
+        congrArg Int.cast h2
+      push_cast at hcast
+      linear_combination hcast
+    rw [jacobiTheta₂_term, hneg1, ← Complex.exp_intCast_mul, ← Complex.exp_intCast_mul,
+      ← Complex.exp_intCast_mul, ← Complex.exp_add, ← Complex.exp_add]
+    congr 1
+    linear_combination -π * I * τ * hmul2
+  rw [hcongr] at htheta
+  rw [htheta.unique hjtp, mul_comm]
 
 /-- **Jacobi's triple product formula for the two-variable Jacobi theta function**: for every
 $\tau \in \mathbb{C}$ with $\mathrm{Im}\,\tau > 0$ and every $z \in \mathbb{C}$,
@@ -473,35 +287,21 @@ theorem jacobiTheta₂_eq_tprod {τ : ℂ} (hτ : 0 < τ.im) (z : ℂ) :
         ∏' n : ℕ,
           (1 + cexp (π * I * τ * (2 * n + 1) + 2 * π * I * z)) *
             (1 + cexp (π * I * τ * (2 * n + 1) - 2 * π * I * z)) := by
-  rw [jacobiTheta₂_eq_gaussJacobiConst_mul hτ z, gaussJacobiConst_eq_one hτ, one_mul]
+  have hw := jacobiTheta₂_sub_one_add_div_two_eq_mul_qTheta hτ (z + (1 + τ) / 2)
+  rw [add_sub_cancel_right] at hw
+  set s : ℂ := cexp (π * I * τ)
+  have hs : ‖s‖ < 1 := norm_exp_pi_I_mul_lt_one hτ
+  have hsq : s ^ 2 = cexp (2 * π * I * τ) := exp_pi_I_mul_sq τ
+  have hexp : cexp (2 * π * I * (z + (1 + τ) / 2)) = -s * cexp (2 * π * I * z) := by
+    have : 2 * π * I * (z + (1 + τ) / 2) = π * I + π * I * τ + 2 * π * I * z := by ring
+    rw [this, Complex.exp_add, Complex.exp_add, Complex.exp_pi_mul_I]
+    simp only [s]
+    ring
+  rw [hw, hexp, ← hsq, qTheta_sq_neg_mul hs (cexp (2 * π * I * z)), hsq]
   congr 1
   refine tprod_congr fun n ↦ ?_
-  rw [← Complex.exp_neg, ← Complex.exp_nat_mul, ← Complex.exp_add, ← Complex.exp_add]
+  rw [← Complex.exp_neg, ← exp_natCast_mul, ← Complex.exp_add, ← Complex.exp_add]
   congr 2 <;> · congr 2; push_cast; ring
-
-/-- Infinite-product representation of the one-variable Jacobi theta function on the upper
-half-plane: for $\mathrm{Im}\,\tau > 0$,
-$\theta(\tau) = \bigl(\prod_{n = 0}^\infty (1 - e^{2\pi i \tau (n + 1)})\bigr)
-\prod_{n = 0}^\infty (1 + e^{\pi i \tau (2n + 1)})^2$. -/
-theorem jacobiTheta_eq_tprod {τ : ℂ} (hτ : 0 < τ.im) :
-    jacobiTheta τ =
-      (∏' n : ℕ, (1 - cexp (2 * π * I * τ) ^ (n + 1))) *
-        ∏' n : ℕ, (1 + cexp (π * I * τ * (2 * n + 1))) ^ 2 := by
-  rw [jacobiTheta_eq_jacobiTheta₂, jacobiTheta₂_eq_tprod hτ 0]
-  congr 1
-  refine tprod_congr fun n ↦ ?_
-  simp [sq]
-
-/-- Exact shifted `TauCeti.qTheta` identity for `jacobiTheta₂`: for $\mathrm{Im}\,\tau > 0$ and
-$z \in \mathbb{C}$,
-$\theta(z - (1 + \tau)/2, \tau) = \bigl(\prod_{n = 0}^\infty (1 - e^{2\pi i \tau (n + 1)})\bigr)
-\theta_q(e^{2\pi i z})$ where $q = e^{2\pi i \tau}$. -/
-theorem jacobiTheta₂_sub_one_add_div_two_eq_mul_qTheta {τ : ℂ} (hτ : 0 < τ.im) (z : ℂ) :
-    jacobiTheta₂ (z - (1 + τ) / 2) τ =
-      (∏' n : ℕ, (1 - cexp (2 * π * I * τ) ^ (n + 1))) *
-        TauCeti.qTheta (cexp (2 * π * I * τ)) (cexp (2 * π * I * z)) := by
-  rw [jacobiTheta₂_sub_one_add_div_two_eq_gaussJacobiConst_mul_qTheta hτ z,
-    gaussJacobiConst_eq_one hτ, one_mul]
 
 /-- **Jacobi's derivative formula** for the two-variable Jacobi theta function at its simple zero
 $-(1 + \tau)/2$: for $\mathrm{Im}\,\tau > 0$,
@@ -519,7 +319,8 @@ theorem jacobiTheta₂'_neg_one_add_div_two_eq {τ : ℂ} (hτ : 0 < τ.im) :
   have hrhs : HasDerivAt
       (fun z ↦ P * TauCeti.qTheta (cexp (2 * π * I * τ)) (cexp (2 * π * I * z)))
       (P * (-(2 * π * I) * P ^ 2)) 0 :=
-    (TauCeti.hasDerivAt_qTheta_exp_zero (norm_exp_two_pi_I_mul_lt_one' hτ)).const_mul P
+    (TauCeti.hasDerivAt_qTheta_exp_zero (UpperHalfPlane.norm_exp_two_pi_I_lt_one ⟨τ, hτ⟩)).const_mul
+      P
   have heq : jacobiTheta₂' (-(1 + τ) / 2) τ = P * (-(2 * π * I) * P ^ 2) :=
     hlhs.unique (hrhs.congr_of_eventuallyEq
       (Eventually.of_forall (jacobiTheta₂_sub_one_add_div_two_eq_mul_qTheta hτ)))
@@ -589,82 +390,6 @@ end Int
 
 namespace Complex
 
-/-- **Unit-disk Jacobi triple product (`HasSum` form for `TauCeti.qTheta`)**: for $q, w \in
-\mathbb{C}$ with $\lVert q \rVert < 1$ and $w \neq 0$,
-$\sum_{n \in \mathbb{Z}} (-1)^n q^{n(n - 1)/2} w^n =
-\bigl(\prod_{n = 0}^\infty (1 - q^{n + 1})\bigr)\,\theta_q(w)$. -/
-theorem hasSum_qTheta_jacobi_triple_product {q w : ℂ} (hq : ‖q‖ < 1) (hw : w ≠ 0) :
-    HasSum (fun n : ℤ ↦ (-1 : ℂ) ^ n * q ^ ((n * (n - 1)).toNat / 2) * w ^ n)
-      ((∏' n : ℕ, (1 - q ^ (n + 1))) * TauCeti.qTheta q w) := by
-  rcases eq_or_ne q 0 with rfl | hq0
-  · have hprod : (∏' n : ℕ, (1 - (0 : ℂ) ^ (n + 1))) * TauCeti.qTheta 0 w = 1 - w := by
-      simp [TauCeti.qTheta_def]
-    rw [hprod]
-    have hfin : ∀ n : ℤ, n ∉ ({0, 1} : Finset ℤ) →
-        (-1 : ℂ) ^ n * (0 : ℂ) ^ ((n * (n - 1)).toNat / 2) * w ^ n = 0 := by
-      intro n hn
-      simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hn
-      have hexp_ne : (n * (n - 1)).toNat / 2 ≠ 0 := by
-        intro h0
-        have hmul := (Int.mul_sub_one_nonneg_and_dvd n).2.2
-        rw [h0, Nat.cast_zero, mul_zero] at hmul
-        rcases mul_eq_zero.mp hmul.symm with rfl | h1
-        · exact hn.1 rfl
-        · exact hn.2 (sub_eq_zero.mp h1)
-      rw [zero_pow hexp_ne, mul_zero, zero_mul]
-    have hval : (1 - w : ℂ) =
-        ∑ n ∈ ({0, 1} : Finset ℤ), (-1 : ℂ) ^ n * (0 : ℂ) ^ ((n * (n - 1)).toNat / 2) * w ^ n := by
-      simp [sub_eq_add_neg]
-    rw [hval]
-    exact hasSum_sum_of_ne_finset_zero hfin
-  · have h2pi : (2 : ℂ) * π * I ≠ 0 := by simp [Real.pi_ne_zero, I_ne_zero]
-    set τ : ℂ := Complex.log q / (2 * π * I)
-    set z : ℂ := Complex.log w / (2 * π * I)
-    have hexpq : cexp (2 * π * I * τ) = q := by
-      have : 2 * π * I * τ = Complex.log q := by
-        simp only [τ]
-        field_simp [h2pi]
-      rw [this, Complex.exp_log hq0]
-    have hexpw : cexp (2 * π * I * z) = w := by
-      have : 2 * π * I * z = Complex.log w := by
-        simp only [z]
-        field_simp [h2pi]
-      rw [this, Complex.exp_log hw]
-    have hτ : 0 < τ.im := by
-      have hτ_eq : τ = ((-(1 / (2 * π)) : ℝ) : ℂ) * (Complex.log q * I) := by
-        simp only [τ]
-        push_cast
-        field_simp [Real.pi_ne_zero, I_ne_zero]
-        rw [I_sq]
-        ring
-      rw [hτ_eq, im_ofReal_mul, mul_I_im, Complex.log_re]
-      have hlog : Real.log ‖q‖ < 0 := Real.log_neg (norm_pos_iff.mpr hq0) hq
-      exact mul_pos_of_neg_of_neg (neg_neg_of_pos (by positivity)) hlog
-    have hsum := hasSum_jacobiTheta₂_term (z - (1 + τ) / 2) hτ
-    rw [JacobiTheta.jacobiTheta₂_sub_one_add_div_two_eq_mul_qTheta hτ z, hexpq, hexpw] at hsum
-    refine hsum.congr_fun fun n ↦ ?_
-    set tn : ℕ := (n * (n - 1)).toNat / 2
-    have htn : (2 : ℂ) * (tn : ℂ) = (n : ℂ) * ((n : ℂ) - 1) := by
-      exact_mod_cast (Int.mul_sub_one_nonneg_and_dvd n).2.2
-    have hexp_eq :
-        2 * π * I * (n : ℂ) * (z - (1 + τ) / 2) + π * I * (n : ℂ) ^ 2 * τ =
-          (n : ℂ) * (-(π * I)) + (tn : ℂ) * (2 * π * I * τ) + (n : ℂ) * (2 * π * I * z) := by
-      linear_combination π * I * τ * htn.symm
-    have hneg1 : cexp (-(π * I)) = -1 := by
-      rw [Complex.exp_neg, Complex.exp_pi_mul_I, inv_neg, inv_one]
-    simp only [jacobiTheta₂_term]
-    rw [hexp_eq, Complex.exp_add, Complex.exp_add, Complex.exp_int_mul, Complex.exp_nat_mul,
-      Complex.exp_int_mul, hneg1, hexpq, hexpw]
-
-/-- **Unit-disk Jacobi triple product (`tsum` form for `TauCeti.qTheta`)**: for $q, w \in
-\mathbb{C}$ with $\lVert q \rVert < 1$ and $w \neq 0$,
-$\bigl(\prod_{n = 0}^\infty (1 - q^{n + 1})\bigr)\,\theta_q(w) =
-\sum_{n \in \mathbb{Z}} (-1)^n q^{n(n - 1)/2} w^n$. -/
-theorem mul_qTheta_eq_tsum {q w : ℂ} (hq : ‖q‖ < 1) (hw : w ≠ 0) :
-    (∏' n : ℕ, (1 - q ^ (n + 1))) * TauCeti.qTheta q w =
-      ∑' n : ℤ, (-1 : ℂ) ^ n * q ^ ((n * (n - 1)).toNat / 2) * w ^ n :=
-  (hasSum_qTheta_jacobi_triple_product hq hw).tsum_eq.symm
-
 /-- **Symmetric triangular-number Jacobi triple product (`HasSum` form)**: for $q, z \in
 \mathbb{C}$ with $\lVert q \rVert < 1$ and $z \neq 0$,
 $\sum_{n \in \mathbb{Z}} q^{n(n + 1)/2} z^n =
@@ -676,9 +401,9 @@ theorem hasSum_triangular_jacobi_triple_product {q z : ℂ} (hq : ‖q‖ < 1) (
       ((1 + z⁻¹) * (∏' n : ℕ, (1 - q ^ (n + 1))) *
         (∏' n : ℕ, (1 + q ^ (n + 1) * z⁻¹)) * (∏' n : ℕ, (1 + q ^ (n + 1) * z))) := by
   have hw : -z⁻¹ ≠ 0 := neg_ne_zero.mpr (inv_ne_zero hz)
-  have h := (Equiv.neg ℤ).hasSum_iff.mpr (hasSum_qTheta_jacobi_triple_product hq hw)
+  have h := (Equiv.neg ℤ).hasSum_iff.mpr (TauCeti.hasSum_qTheta_mul_tprod_one_sub_pow hq hw)
   have hprod :
-      (∏' n : ℕ, (1 - q ^ (n + 1))) * TauCeti.qTheta q (-z⁻¹) =
+      TauCeti.qTheta q (-z⁻¹) * (∏' n : ℕ, (1 - q ^ (n + 1))) =
         (1 + z⁻¹) * (∏' n : ℕ, (1 - q ^ (n + 1))) *
           (∏' n : ℕ, (1 + q ^ (n + 1) * z⁻¹)) * (∏' n : ℕ, (1 + q ^ (n + 1) * z)) := by
     rw [TauCeti.qTheta_eq_mul_tprod_mul_tprod hq (-z⁻¹), inv_neg, inv_inv]
@@ -691,13 +416,14 @@ theorem hasSum_triangular_jacobi_triple_product {q z : ℂ} (hq : ‖q‖ < 1) (
   rw [hprod] at h
   refine h.congr_fun fun n ↦ ?_
   simp only [Function.comp_apply, Equiv.neg_apply]
-  have hexp : ((-n) * (-n - 1)).toNat / 2 = (n * (n + 1)).toNat / 2 := by
-    congr 2
-    ring
+  have hexp : (-n) * (-n - 1) / 2 = (((n * (n + 1)).toNat / 2 : ℕ) : ℤ) := by
+    have h1 := (Int.mul_add_one_nonneg_and_dvd n).2.2
+    have h2 : (-n) * (-n - 1) = n * (n + 1) := by ring
+    omega
   have hpow : (-1 : ℂ) ^ (-n) * (-z⁻¹) ^ (-n) = z ^ n := by
     rw [show (-z⁻¹ : ℂ) = (-1 : ℂ) * z⁻¹ by ring, mul_zpow, ← mul_assoc, ← mul_zpow,
       show (-1 : ℂ) * (-1 : ℂ) = 1 by ring, one_zpow, one_mul, inv_zpow', neg_neg]
-  rw [hexp]
+  rw [hexp, zpow_natCast]
   symm
   calc (-1 : ℂ) ^ (-n) * q ^ ((n * (n + 1)).toNat / 2) * (-z⁻¹) ^ (-n)
       = q ^ ((n * (n + 1)).toNat / 2) * ((-1 : ℂ) ^ (-n) * (-z⁻¹) ^ (-n)) := by ring
@@ -744,22 +470,25 @@ theorem hasSum_sq_jacobi_triple_product {q z : ℂ} (hq : ‖q‖ < 1) (hz : z �
     simpa using hasSum_single (0 : ℤ) h0
   · have hq2 : ‖q ^ 2‖ < 1 := TauCeti.norm_pow_lt_one hq two_ne_zero
     have hw : -q * z ≠ 0 := mul_ne_zero (neg_ne_zero.mpr hq0) hz
-    have h := hasSum_qTheta_jacobi_triple_product hq2 hw
+    have h := TauCeti.hasSum_qTheta_mul_tprod_one_sub_pow hq2 hw
     have hm1 : Multipliable fun n : ℕ ↦ 1 + q ^ (2 * n + 1) * z :=
       JacobiTheta.multipliable_one_add_pow_odd_mul hq z
     have hm2 : Multipliable fun n : ℕ ↦ 1 + q ^ (2 * n + 1) * z⁻¹ :=
       JacobiTheta.multipliable_one_add_pow_odd_mul hq z⁻¹
     have hprod :
-        (∏' n : ℕ, (1 - (q ^ 2) ^ (n + 1))) * TauCeti.qTheta (q ^ 2) (-q * z) =
+        TauCeti.qTheta (q ^ 2) (-q * z) * (∏' n : ℕ, (1 - (q ^ 2) ^ (n + 1))) =
           (∏' n : ℕ, (1 - q ^ (2 * (n + 1)))) *
             (∏' n : ℕ, (1 + q ^ (2 * n + 1) * z)) *
             (∏' n : ℕ, (1 + q ^ (2 * n + 1) * z⁻¹)) := by
-      rw [JacobiTheta.qTheta_sq_neg_mul hq z, hm1.tprod_mul hm2, ← mul_assoc]
+      rw [mul_comm, JacobiTheta.qTheta_sq_neg_mul hq z, hm1.tprod_mul hm2, ← mul_assoc]
       congr 2
       exact tprod_congr fun n ↦ by ring
     rw [hprod] at h
     refine h.congr_fun fun n ↦ ?_
     set tn : ℕ := (n * (n - 1)).toNat / 2
+    have htn_eq : n * (n - 1) / 2 = (tn : ℤ) := by
+      have h1 := (Int.mul_sub_one_nonneg_and_dvd n).2.2
+      omega
     have htn : (2 * tn : ℤ) + n = ((n ^ 2).toNat : ℤ) := by
       have h2 := (Int.mul_sub_one_nonneg_and_dvd n).2.2
       rw [Int.toNat_of_nonneg (sq_nonneg n)]
@@ -771,6 +500,7 @@ theorem hasSum_sq_jacobi_triple_product {q z : ℂ} (hq : ‖q‖ < 1) (hz : z �
       rw [← pow_mul, ← zpow_natCast q (2 * tn), ← zpow_add₀ hq0]
       push_cast
       rw [htn, zpow_natCast]
+    rw [htn_eq, zpow_natCast]
     symm
     calc (-1 : ℂ) ^ n * (q ^ 2) ^ tn * (-q * z) ^ n
         = (q ^ 2) ^ tn * ((-1 : ℂ) ^ n * (-q * z) ^ n) := by ring
@@ -789,72 +519,7 @@ theorem tprod_sq_jacobi_triple_product {q z : ℂ} (hq : ‖q‖ < 1) (hz : z �
       ∑' n : ℤ, q ^ (n ^ 2).toNat * z ^ n :=
   (hasSum_sq_jacobi_triple_product hq hz).tsum_eq.symm
 
-/-! ### Euler's Pentagonal Number Theorem, Gauss's Triangular Series, and $\theta_3(q)$ -/
-
-/-- **Euler's analytic pentagonal number theorem (`HasSum` form with $n(3n - 1)/2$)**: for every
-$q \in \mathbb{C}$ with $\lVert q \rVert < 1$,
-$\sum_{n \in \mathbb{Z}} (-1)^n q^{n(3n - 1)/2} = \prod_{n = 0}^\infty (1 - q^{n + 1})$. -/
-theorem hasSum_pentagonal_sub {q : ℂ} (hq : ‖q‖ < 1) :
-    HasSum (fun n : ℤ ↦ (-1 : ℂ) ^ n * q ^ ((n * (3 * n - 1)).toNat / 2))
-      (∏' n : ℕ, (1 - q ^ (n + 1))) := by
-  rcases eq_or_ne q 0 with rfl | hq0
-  · have hprod : (∏' n : ℕ, (1 - (0 : ℂ) ^ (n + 1))) = 1 := by simp
-    rw [hprod]
-    have h0 : ∀ n : ℤ, n ≠ 0 →
-        (-1 : ℂ) ^ n * (0 : ℂ) ^ ((n * (3 * n - 1)).toNat / 2) = 0 := fun n hn ↦ by
-      have hge : 2 ≤ n * (3 * n - 1) := by
-        rcases lt_or_gt_of_ne hn with h | h <;> nlinarith
-      have hne : (n * (3 * n - 1)).toNat / 2 ≠ 0 := by omega
-      rw [zero_pow hne, mul_zero]
-    simpa using hasSum_single (0 : ℤ) h0
-  · have hq3 : ‖q ^ 3‖ < 1 := TauCeti.norm_pow_lt_one hq (by norm_num)
-    have h := hasSum_qTheta_jacobi_triple_product hq3 hq0
-    rw [mul_comm, TauCeti.qTheta_pow_three_self_mul hq] at h
-    refine h.congr_fun fun n ↦ ?_
-    rw [mul_assoc]
-    congr 1
-    set tn : ℕ := (n * (n - 1)).toNat / 2
-    set pn : ℕ := (n * (3 * n - 1)).toNat / 2
-    have hexp : (3 * tn : ℤ) + n = (pn : ℤ) := by
-      have h1 := (Int.mul_sub_one_nonneg_and_dvd n).2.2
-      have h2 := (Int.pentagonal_sub_nonneg_and_dvd n).2.2
-      have h2eq : (2 : ℤ) * ((3 * tn : ℤ) + n) = (2 : ℤ) * (pn : ℤ) := by
-        linear_combination 3 * h1 - h2
-      omega
-    rw [← pow_mul, ← zpow_natCast q (3 * tn), ← zpow_add₀ hq0]
-    push_cast
-    rw [hexp, zpow_natCast]
-
-/-- **Euler's analytic pentagonal number theorem (`tsum` form with $n(3n - 1)/2$)**: for every
-$q \in \mathbb{C}$ with $\lVert q \rVert < 1$,
-$\prod_{n = 0}^\infty (1 - q^{n + 1}) = \sum_{n \in \mathbb{Z}} (-1)^n q^{n(3n - 1)/2}$. -/
-theorem tprod_one_sub_pow_eq_tsum_pentagonal_sub {q : ℂ} (hq : ‖q‖ < 1) :
-    ∏' n : ℕ, (1 - q ^ (n + 1)) =
-      ∑' n : ℤ, (-1 : ℂ) ^ n * q ^ ((n * (3 * n - 1)).toNat / 2) :=
-  (hasSum_pentagonal_sub hq).tsum_eq.symm
-
-/-- **Euler's analytic pentagonal number theorem (`HasSum` form with $n(3n + 1)/2$)**: for every
-$q \in \mathbb{C}$ with $\lVert q \rVert < 1$,
-$\sum_{n \in \mathbb{Z}} (-1)^n q^{n(3n + 1)/2} = \prod_{n = 0}^\infty (1 - q^{n + 1})$. -/
-theorem hasSum_pentagonal_add {q : ℂ} (hq : ‖q‖ < 1) :
-    HasSum (fun n : ℤ ↦ (-1 : ℂ) ^ n * q ^ ((n * (3 * n + 1)).toNat / 2))
-      (∏' n : ℕ, (1 - q ^ (n + 1))) := by
-  refine ((Equiv.neg ℤ).hasSum_iff.mpr (hasSum_pentagonal_sub hq)).congr_fun fun n ↦ ?_
-  simp only [Function.comp_apply, Equiv.neg_apply]
-  have hsign : (-1 : ℂ) ^ (-n) = (-1 : ℂ) ^ n := by
-    rw [zpow_neg, ← inv_zpow, inv_neg, inv_one]
-  have hexp : ((-n) * (3 * (-n) - 1)).toNat / 2 = (n * (3 * n + 1)).toNat / 2 := by
-    congr 2
-    ring
-  rw [hsign, hexp]
-
-/-- **Euler's analytic pentagonal number theorem (`tsum` form with $n(3n + 1)/2$)**: for every
-$q \in \mathbb{C}$ with $\lVert q \rVert < 1$,
-$\prod_{n = 0}^\infty (1 - q^{n + 1}) = \sum_{n \in \mathbb{Z}} (-1)^n q^{n(3n + 1)/2}$. -/
-theorem tprod_one_sub_pow_eq_tsum_pentagonal_add {q : ℂ} (hq : ‖q‖ < 1) :
-    ∏' n : ℕ, (1 - q ^ (n + 1)) =
-      ∑' n : ℤ, (-1 : ℂ) ^ n * q ^ ((n * (3 * n + 1)).toNat / 2) :=
-  (hasSum_pentagonal_add hq).tsum_eq.symm
+/-! ### Gauss's Triangular Series -/
 
 /-- **Gauss's triangular series identity (`HasSum` form)**: for every $q \in \mathbb{C}$ with
 $\lVert q \rVert < 1$,
@@ -907,32 +572,6 @@ theorem tprod_gauss_triangular {q : ℂ} (hq : ‖q‖ < 1) :
       ∑' n : ℕ, q ^ (n * (n + 1) / 2) :=
   (hasSum_gauss_triangular hq).tsum_eq.symm
 
-/-- **One-variable theta product (`HasSum` form)**: for every $q \in \mathbb{C}$ with
-$\lVert q \rVert < 1$,
-$\sum_{n \in \mathbb{Z}} q^{n^2} =
-\bigl(\prod_{n = 0}^\infty (1 - q^{2(n + 1)})\bigr)
-\bigl(\prod_{n = 0}^\infty (1 + q^{2n + 1})^2\bigr)$. -/
-theorem hasSum_pow_sq_int {q : ℂ} (hq : ‖q‖ < 1) :
-    HasSum (fun n : ℤ ↦ q ^ (n ^ 2).toNat)
-      ((∏' n : ℕ, (1 - q ^ (2 * (n + 1)))) * ∏' n : ℕ, (1 + q ^ (2 * n + 1)) ^ 2) := by
-  have h := hasSum_sq_jacobi_triple_product hq one_ne_zero
-  simp only [inv_one, mul_one, one_zpow] at h
-  have hm : Multipliable fun n : ℕ ↦ 1 + q ^ (2 * n + 1) :=
-    TauCeti.multipliable_one_add_pow_odd hq
-  rwa [mul_assoc, ← hm.tprod_mul hm, show (fun n : ℕ ↦ (1 + q ^ (2 * n + 1)) *
-    (1 + q ^ (2 * n + 1))) = fun n : ℕ ↦ (1 + q ^ (2 * n + 1)) ^ 2 from funext fun _ ↦ (sq _).symm]
-    at h
-
-/-- **One-variable theta product (`tsum` form)**: for every $q \in \mathbb{C}$ with
-$\lVert q \rVert < 1$,
-$\sum_{n \in \mathbb{Z}} q^{n^2} =
-\bigl(\prod_{n = 0}^\infty (1 - q^{2(n + 1)})\bigr)
-\bigl(\prod_{n = 0}^\infty (1 + q^{2n + 1})^2\bigr)$. -/
-theorem tsum_pow_sq_int_eq_tprod {q : ℂ} (hq : ‖q‖ < 1) :
-    ∑' n : ℤ, q ^ (n ^ 2).toNat =
-      (∏' n : ℕ, (1 - q ^ (2 * (n + 1)))) * ∏' n : ℕ, (1 + q ^ (2 * n + 1)) ^ 2 :=
-  (hasSum_pow_sq_int hq).tsum_eq
-
 end Complex
 
 /-! ### Special Values and Boundary Divergence -/
@@ -960,7 +599,20 @@ $\sum_{n \in \mathbb{Z}} (-1)^n (1/2)^{n(3n + 1)/2} \neq 0$. -/
 theorem tsum_pentagonal_add_one_half_ne_zero :
     (∑' n : ℤ, (-1 : ℂ) ^ n * (1 / 2 : ℂ) ^ ((n * (3 * n + 1)).toNat / 2)) ≠ 0 := by
   have hq : ‖(1 / 2 : ℂ)‖ < 1 := by norm_num
-  rw [← tprod_one_sub_pow_eq_tsum_pentagonal_add hq]
+  have heq : (∑' n : ℤ, (-1 : ℂ) ^ n * (1 / 2 : ℂ) ^ ((n * (3 * n + 1)).toNat / 2)) =
+      eulerFunction (1 / 2 : ℂ) := by
+    rw [eulerFunction_eq_tsum_pentagonal, ← (Equiv.neg ℤ).tsum_eq]
+    refine tsum_congr fun n ↦ ?_
+    simp only [Equiv.neg_apply, Int.cast_negOnePow, zpow_neg]
+    have hsign : ((-1 : ℂ) ^ n)⁻¹ = (-1 : ℂ) ^ n := by
+      rw [← inv_zpow, inv_neg, inv_one]
+    have hexp : (-n * (3 * -n + 1)).toNat / 2 = pentagonal n := by
+      have h1 := (Int.pentagonal_add_nonneg_and_dvd (-n)).2.2
+      have h2 := two_mul_natCast_pentagonal_neg (-n)
+      rw [neg_neg] at h2
+      omega
+    rw [hsign, hexp]
+  rw [heq, eulerFunction_eq_tprod hq]
   exact TauCeti.tprod_one_sub_pow_ne_zero hq
 
 /-- Nonvanishing of the square-exponent Jacobi triple product at $q = 1 / 2$ and $z = 1 / 3$:

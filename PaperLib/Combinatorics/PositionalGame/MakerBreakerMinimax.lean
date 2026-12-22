@@ -40,6 +40,11 @@ Maker and maximized by Breaker.
   `Combinatorics.terminalMbMinimaxPassVal_fin3`,
   `Combinatorics.exists_terminalMbMinimaxVal_false_lt_pass_fin3`: exact `Fin 3` evaluations and
   strict separation between standard and pass-once Breaker-starts minimax values.
+
+## References
+
+* Elliot Krop, Aryan Mittal, Michael C. Wigal, *The Cordiality Game and the Game Cordiality
+  Number*, arXiv:2403.18060 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -215,7 +220,7 @@ theorem terminalMbMinimaxPassFrom_le_iff (B : Finset X) (cost : Finset X → ℤ
     by_cases hEnd : B \ (A ∪ C) = ∅
     · rw [terminalMbMinimaxPassFrom_terminal B cost mt cp hEnd,
         terminalMakerWinsAnyPassFrom_terminal_iff hEnd, Set.mem_ofPred_eq]
-    · have hne : (B \ (A ∪ C)).Nonempty := Finset.nonempty_iff_ne_empty.mpr hEnd
+    · have hne : (B \ (A ∪ C)).Nonempty := Finset.ne_empty_iff_nonempty.mp hEnd
       cases mt
       · cases cp
         · rw [terminalMbMinimaxPassFrom_false_false_step B cost hne, Finset.sup'_le_iff,
@@ -249,7 +254,7 @@ theorem terminalMbMinimaxVal_le_iff (B : Finset X) (cost : Finset X → ℤ) (ma
     by_cases hEnd : B \ (A ∪ C) = ∅
     · rw [terminalMbMinimaxVal_terminal B cost mt hEnd,
         terminalMakerWinsFrom_terminal_iff hEnd, Set.mem_ofPred_eq]
-    · have hne : (B \ (A ∪ C)).Nonempty := Finset.nonempty_iff_ne_empty.mpr hEnd
+    · have hne : (B \ (A ∪ C)).Nonempty := Finset.ne_empty_iff_nonempty.mp hEnd
       cases mt
       · rw [terminalMbMinimaxVal_false_step B cost hne, Finset.sup'_le_iff,
           terminalMakerWinsFrom_false_step_iff hne]
@@ -274,7 +279,7 @@ theorem terminalMbMinimaxPassVal_le_iff (B : Finset X) (cost : Finset X → ℤ)
     terminalMbMinimaxPassVal B cost ≤ k ↔ SecondTerminalMakerWinsPass B {A | cost A ≤ k} := by
   by_cases hB : B = ∅
   · subst hB; simp
-  · have hne : B.Nonempty := Finset.nonempty_iff_ne_empty.mpr hB
+  · have hne : B.Nonempty := Finset.ne_empty_iff_nonempty.mp hB
     rw [terminalMbMinimaxPassVal_nonempty hne, Finset.sup'_le_iff,
       secondTerminalMakerWinsPass_nonempty_iff hne]
     exact forall₂_congr fun r _ ↦ terminalMbMinimaxPassFrom_le_iff B cost true true ∅ {r} k
@@ -427,7 +432,7 @@ theorem terminalMbMinimaxPassVal_fin3 :
         · exact TerminalMakerWinsAnyPassFrom.terminal hEnd
             (by simp only [Set.mem_ofPred_eq, fin3SepCost]; split_ifs <;> omega)
         · have hne : ((Finset.univ : Finset (Fin 3)) \ (A ∪ C)).Nonempty :=
-            Finset.nonempty_iff_ne_empty.mpr hEnd
+            Finset.ne_empty_iff_nonempty.mp hEnd
           cases mt
           · cases cp
             · exact TerminalMakerWinsAnyPassFrom.breakerNoPass hne fun x hx ↦ ih _

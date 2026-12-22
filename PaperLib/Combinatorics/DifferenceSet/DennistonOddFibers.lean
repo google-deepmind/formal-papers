@@ -46,6 +46,11 @@ quadratic extension of finite fields (`|F| = p ^ m`, `|E| = p ^ (2 * m)`):
   norm-fiber cone in `F × E` and symmetry properties.
 - `Finset.mem_oddDennistonFinset_iff_cyclotomic`, `Finset.card_oddDennistonFinset`:
   cyclotomic-coset product characterization and exact cardinality.
+
+## References
+
+* James A. Davis, Sophie Huczynska, Laura Johnson, John Polhill, *Denniston partial difference
+  sets exist in the odd prime case*, arXiv:2311.00512 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -494,23 +499,23 @@ theorem mem_oddDennistonFinset_iff_cyclotomic
     · rw [pow_succ, h0, mul_zero] at hr; exact hw.2.1 hr.symm
   have hω0 : Algebra.norm F α ≠ 0 := (norm_eq_zero_iff (F := F) (E := E) hE α).not.mpr hα0
   have hω_inj : ∀ k₁ k₂ : Fin (Fintype.card F - 1),
-      (Algebra.norm F α) ^ k₁.1 = (Algebra.norm F α) ^ k₂.1 → k₁ = k₂ := by
+      (Algebra.norm F α) ^ k₁.val = (Algebra.norm F α) ^ k₂.val → k₁ = k₂ := by
     have hlt_ord : ∀ a b : Fin (Fintype.card F - 1),
-        a.1 < b.1 → (Algebra.norm F α) ^ a.1 = (Algebra.norm F α) ^ b.1 → False := by
+        a.val < b.val → (Algebra.norm F α) ^ a.val = (Algebra.norm F α) ^ b.val → False := by
       intro a b hab hk
-      have hdiff : (Algebra.norm F α) ^ (b.1 - a.1) = 1 := by
-        apply mul_left_cancel₀ (pow_ne_zero a.1 hω0)
+      have hdiff : (Algebra.norm F α) ^ (b.val - a.val) = 1 := by
+        apply mul_left_cancel₀ (pow_ne_zero a.val hω0)
         rw [← pow_add, Nat.add_sub_cancel' hab.le, mul_one]; exact hk.symm
-      have hsurj : ∀ z : F, z ≠ 0 → ∃ r < b.1 - a.1, (Algebra.norm F α) ^ r = z := by
+      have hsurj : ∀ z : F, z ≠ 0 → ∃ r < b.val - a.val, (Algebra.norm F α) ^ r = z := by
         intro z hz
         obtain ⟨r, hr⟩ := hω_gen z hz
-        refine ⟨r % (b.1 - a.1), Nat.mod_lt r (Nat.sub_pos_of_lt hab), ?_⟩
+        refine ⟨r % (b.val - a.val), Nat.mod_lt r (Nat.sub_pos_of_lt hab), ?_⟩
         rw [← hr]
-        conv_rhs => rw [← Nat.div_add_mod r (b.1 - a.1)]
+        conv_rhs => rw [← Nat.div_add_mod r (b.val - a.val)]
         rw [pow_add, pow_mul, hdiff, one_pow, one_mul]
-      have hle_nz : #((univ : Finset F).erase 0) ≤ b.1 - a.1 := by
+      have hle_nz : #((univ : Finset F).erase 0) ≤ b.val - a.val := by
         have hsub : (univ : Finset F).erase 0 ⊆
-            (range (b.1 - a.1)).image (fun r ↦ (Algebra.norm F α) ^ r) := by
+            (range (b.val - a.val)).image (fun r ↦ (Algebra.norm F α) ^ r) := by
           intro z hz
           obtain ⟨r, hr, rfl⟩ := hsurj z (ne_of_mem_erase hz)
           exact mem_image_of_mem _ (mem_range.mpr hr)
@@ -518,7 +523,7 @@ theorem mem_oddDennistonFinset_iff_cyclotomic
       rw [card_erase_of_mem (mem_univ (0 : F)), card_univ] at hle_nz
       omega
     intro k₁ k₂ hk
-    rcases lt_trichotomy k₁.1 k₂.1 with h12 | h12 | h21
+    rcases lt_trichotomy k₁.val k₂.val with h12 | h12 | h21
     · exact (hlt_ord k₁ k₂ h12 hk).elim
     · exact Fin.ext h12
     · exact (hlt_ord k₂ k₁ h21 hk.symm).elim

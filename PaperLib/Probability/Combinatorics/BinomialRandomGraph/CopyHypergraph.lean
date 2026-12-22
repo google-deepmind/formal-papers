@@ -13,13 +13,15 @@ import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Data.Fintype.BigOperators
+import Mathlib.Data.Fintype.CardEmbedding
 import Mathlib.Data.Fintype.Perm
 import Mathlib.Data.Nat.Factorial.Basic
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
-import TauCeti.Combinatorics.SimpleGraph.Measurable
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Basic
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Realize
 
 /-!
 # Copy Multi-Hypergraphs, Co-Degree Bounds, and Disjoint-Event Tails in $G(n, p)$
@@ -81,6 +83,8 @@ All theorems are proved under standard Lean axioms (`propext`, `Classical.choice
   **184** (2016), no. 2, 367–454.
 - M. Schacht, *Extremal results for random discrete structures*, Ann. of Math. (2) **184** (2016),
   no. 2, 333–365.
+* Noga Alon, Michael Krivelevich, Wojciech Samotij, *Largest subgraph from a hereditary property
+  in a random graph*, arXiv:2210.12754 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -100,7 +104,7 @@ noncomputable def edgeFinsetNonDiag {V : Type*} [Fintype V] [DecidableEq V]
     (G : _root_.SimpleGraph V) : Finset {e : Sym2 V // ¬ e.IsDiag} := by
   classical
   exact G.edgeFinset.attach.image fun e ↦
-    ⟨e.1, G.not_isDiag_of_mem_edgeSet (G.mem_edgeFinset.mp e.2)⟩
+    ⟨e.val, G.not_isDiag_of_mem_edgeSet (G.mem_edgeFinset.mp e.property)⟩
 
 /-- Definitional unfolding of `PaperLib.SimpleGraph.edgeFinsetNonDiag`. -/
 theorem edgeFinsetNonDiag_def {V : Type*} [Fintype V] [DecidableEq V]
@@ -108,23 +112,23 @@ theorem edgeFinsetNonDiag_def {V : Type*} [Fintype V] [DecidableEq V]
     edgeFinsetNonDiag G = by
       classical
       exact G.edgeFinset.attach.image fun e ↦
-        ⟨e.1, G.not_isDiag_of_mem_edgeSet (G.mem_edgeFinset.mp e.2)⟩ := by
+        ⟨e.val, G.not_isDiag_of_mem_edgeSet (G.mem_edgeFinset.mp e.property)⟩ := by
   rfl
 
 /-- Membership characterization for `PaperLib.SimpleGraph.edgeFinsetNonDiag`. -/
 @[simp]
 theorem mem_edgeFinsetNonDiag_iff {V : Type*} [Fintype V] [DecidableEq V]
     (G : _root_.SimpleGraph V) (e : {e : Sym2 V // ¬ e.IsDiag}) :
-    e ∈ edgeFinsetNonDiag G ↔ e.1 ∈ G.edgeSet := by
+    e ∈ edgeFinsetNonDiag G ↔ e.val ∈ G.edgeSet := by
   classical
   rw [edgeFinsetNonDiag_def, Finset.mem_image]
   constructor
   · rintro ⟨⟨e', he'⟩, -, heq⟩
-    have hval : e' = e.1 := congrArg Subtype.val heq
+    have hval : e' = e.val := congrArg Subtype.val heq
     rw [← hval]
     exact G.mem_edgeFinset.mp he'
   · intro he
-    exact ⟨⟨e.1, G.mem_edgeFinset.mpr he⟩, Finset.mem_attach _ _, Subtype.ext rfl⟩
+    exact ⟨⟨e.val, G.mem_edgeFinset.mpr he⟩, Finset.mem_attach _ _, Subtype.ext rfl⟩
 
 /-- The cardinality of `edgeFinsetNonDiag G` equals `G.edgeSet.ncard`. -/
 theorem card_edgeFinsetNonDiag {V : Type*} [Fintype V] [DecidableEq V]
@@ -134,7 +138,7 @@ theorem card_edgeFinsetNonDiag {V : Type*} [Fintype V] [DecidableEq V]
   rw [edgeFinsetNonDiag_def, Finset.card_image_of_injective]
   · rw [Finset.card_attach, ← G.coe_edgeFinset, Set.ncard_coe_finset]
   · intro a b hab
-    have hval : a.1 = b.1 := congrArg (fun x : {e : Sym2 V // ¬ e.IsDiag} ↦ x.1) hab
+    have hval : a.val = b.val := congrArg (fun x : {e : Sym2 V // ¬ e.IsDiag} ↦ x.val) hab
     exact Subtype.ext hval
 
 /-- `edgeFinsetNonDiag` is monotone with respect to subgraph inclusion. -/
@@ -169,7 +173,7 @@ theorem edgeFinsetNonDiag_graphOfNonDiag {V : Type*} [Fintype V] [DecidableEq V]
     have : e' = e := Subtype.ext hval
     rwa [← this]
   · intro heS
-    exact ⟨⟨e, heS, rfl⟩, e.2⟩
+    exact ⟨⟨e, heS, rfl⟩, e.property⟩
 
 /-- The edge count `(graphOfNonDiag S).edgeSet.ncard` equals `S.card`. -/
 @[simp]
@@ -179,7 +183,7 @@ theorem ncard_edgeSet_graphOfNonDiag {V : Type*} (S : Finset {e : Sym2 V // ¬ e
     rw [graphOfNonDiag_def, _root_.SimpleGraph.edgeSet_fromEdgeSet]
     ext e
     simp only [Set.mem_sdiff, Set.mem_image, Finset.mem_coe]
-    exact ⟨fun h ↦ h.1, fun ⟨e', he', hval⟩ ↦ ⟨⟨e', he', hval⟩, hval ▸ e'.2⟩⟩
+    exact ⟨fun h ↦ h.1, fun ⟨e', he', hval⟩ ↦ ⟨⟨e', he', hval⟩, hval ▸ e'.property⟩⟩
   rw [heq, Set.ncard_image_of_injective _ Subtype.val_injective, Set.ncard_coe_finset]
 
 /-- The finset of non-diagonal pairs in `V` obtained by mapping the edges of `L` along an
@@ -188,8 +192,8 @@ noncomputable def copyEdgeFinset {W V : Type*} [Fintype W] [DecidableEq V]
     (L : _root_.SimpleGraph W) (f : W ↪ V) : Finset {e : Sym2 V // ¬ e.IsDiag} := by
   classical
   exact L.edgeFinset.attach.image fun e ↦
-    ⟨Sym2.map f e.1, by
-      have hnd : ¬ e.1.IsDiag := L.not_isDiag_of_mem_edgeSet (L.mem_edgeFinset.mp e.2)
+    ⟨Sym2.map f e.val, by
+      have hnd : ¬ e.val.IsDiag := L.not_isDiag_of_mem_edgeSet (L.mem_edgeFinset.mp e.property)
       rcases e with ⟨e', he'⟩
       induction e' using Sym2.ind with | _ u v =>
       simpa [f.injective.eq_iff] using hnd⟩
@@ -200,8 +204,8 @@ theorem copyEdgeFinset_def {W V : Type*} [Fintype W] [DecidableEq V]
     copyEdgeFinset L f = by
       classical
       exact L.edgeFinset.attach.image fun e ↦
-        ⟨Sym2.map f e.1, by
-          have hnd : ¬ e.1.IsDiag := L.not_isDiag_of_mem_edgeSet (L.mem_edgeFinset.mp e.2)
+        ⟨Sym2.map f e.val, by
+          have hnd : ¬ e.val.IsDiag := L.not_isDiag_of_mem_edgeSet (L.mem_edgeFinset.mp e.property)
           rcases e with ⟨e', he'⟩
           induction e' using Sym2.ind with | _ u v =>
           simpa [f.injective.eq_iff] using hnd⟩ := by
@@ -215,7 +219,7 @@ theorem card_copyEdgeFinset {W V : Type*} [Fintype W] [DecidableEq V]
   rw [copyEdgeFinset_def, Finset.card_image_of_injective]
   · rw [Finset.card_attach, ← L.coe_edgeFinset, Set.ncard_coe_finset]
   · intro a b hab
-    have hval : Sym2.map f a.1 = Sym2.map f b.1 := congrArg Subtype.val hab
+    have hval : Sym2.map f a.val = Sym2.map f b.val := congrArg Subtype.val hab
     exact Subtype.ext (Sym2.map.injective f.injective hval)
 
 /-- The `L.edgeSet.ncard`-uniform multi-hypergraph of all labelled potential copies of `L` in the
@@ -289,10 +293,10 @@ theorem card_inducedSubhypergraph_copyHypergraph {W V : Type*} [Fintype W] [Fint
   let e : {f : W ↪ V // f ∈ (Finset.univ : Finset (W ↪ V)).filter
       (fun f ↦ copyEdgeFinset L f ⊆ edgeFinsetNonDiag G)} ≃ _root_.SimpleGraph.Copy L G :=
     { toFun := fun f ↦
-        ⟨⟨f.1, fun {u v} huv ↦
-            (copyEdgeFinset_subset_edgeFinsetNonDiag_iff L G f.1).mp
-              (Finset.mem_filter.mp f.2).2 u v huv⟩,
-          f.1.injective⟩
+        ⟨⟨f.val, fun {u v} huv ↦
+            (copyEdgeFinset_subset_edgeFinsetNonDiag_iff L G f.val).mp
+              (Finset.mem_filter.mp f.property).2 u v huv⟩,
+          f.val.injective⟩
       invFun := fun c ↦
         ⟨⟨c.toHom, c.injective⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
           (copyEdgeFinset_subset_edgeFinsetNonDiag_iff L G ⟨c.toHom, c.injective⟩).mpr
@@ -352,7 +356,7 @@ private noncomputable def incidentVerts {W : Type*} [Fintype W]
 private noncomputable def incidentVertsNonDiag {V : Type*} [Fintype V]
     (s : Finset {e : Sym2 V // ¬ e.IsDiag}) : Finset V := by
   classical
-  exact Finset.univ.filter fun x ↦ ∃ e ∈ s, x ∈ e.1
+  exact Finset.univ.filter fun x ↦ ∃ e ∈ s, x ∈ e.val
 
 private noncomputable def subgraphOfEdgeSubset {W : Type*} [Fintype W]
     (L : _root_.SimpleGraph W) {E : Finset (Sym2 W)} (hE : (E : Set (Sym2 W)) ⊆ L.edgeSet) :
@@ -400,8 +404,8 @@ private lemma fiber_card_le_factorial_mul_pow {W V : Type*} [Fintype W] [Fintype
     (s : Finset {e : Sym2 V // ¬ e.IsDiag}) (E : Finset (Sym2 W))
     (F : Finset (W ↪ V))
     (hF : ∀ f ∈ F,
-      (∀ e' ∈ E, ∃ e ∈ s, Sym2.map f e' = e.1) ∧
-      (∀ e ∈ s, ∃ e' ∈ E, Sym2.map f e' = e.1)) :
+      (∀ e' ∈ E, ∃ e ∈ s, Sym2.map f e' = e.val) ∧
+      (∀ e ∈ s, ∃ e' ∈ E, Sym2.map f e' = e.val)) :
     F.card ≤
       (Fintype.card W).factorial *
         (Fintype.card V) ^ (Fintype.card W - (incidentVerts E).card) := by
@@ -435,14 +439,14 @@ private lemma fiber_card_le_factorial_mul_pow {W V : Type*} [Fintype W] [Fintype
         exact Finset.mem_image_of_mem f₀ huA
       exact (Finset.card_le_card hsub).trans Finset.card_image_le
     let Φ : F → (A ↪ B) × ((Finset.univ \ A : Finset W) → V) := fun f ↦
-      (⟨fun u ↦ ⟨f.1 u.1, hmap_into f.1 f.2 u.1 u.2⟩,
-        fun u₁ u₂ h ↦ Subtype.ext (f.1.injective (congrArg Subtype.val h))⟩,
-       fun u ↦ f.1 u.1)
+      (⟨fun u ↦ ⟨f.val u.val, hmap_into f.val f.property u.val u.property⟩,
+        fun u₁ u₂ h ↦ Subtype.ext (f.val.injective (congrArg Subtype.val h))⟩,
+       fun u ↦ f.val u.val)
     have hΦ_inj : Function.Injective Φ := by
       intro f₁ f₂ hΦ
       refine Subtype.ext (Function.Embedding.ext fun u ↦ ?_)
       by_cases hu : u ∈ A
-      · exact congrArg (fun p ↦ (p.1 ⟨u, hu⟩).1) hΦ
+      · exact congrArg (fun p ↦ (p.1 ⟨u, hu⟩).val) hΦ
       · exact congrArg (fun p ↦ p.2 ⟨u, Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, hu⟩⟩) hΦ
     have hF_le := Fintype.card_le_of_injective Φ hΦ_inj
     rw [Fintype.card_coe, Fintype.card_prod, Fintype.card_embedding_eq, Fintype.card_coe,
@@ -492,7 +496,7 @@ theorem coDegree_copyHypergraph_le {W V : Type*} [Fintype W] [Fintype V] [Decida
     rw [coDegree_def, copyHypergraph_def, Multiset.filter_map, Multiset.card_map]
     rfl
   let S_of : (W ↪ V) → Finset (Sym2 W) := fun f ↦
-    L.edgeFinset.filter fun e' ↦ ∃ e ∈ s, Sym2.map f e' = e.1
+    L.edgeFinset.filter fun e' ↦ ∃ e ∈ s, Sym2.map f e' = e.val
   have hS_maps : ∀ f ∈ (Finset.univ : Finset (W ↪ V)).filter (fun f ↦ s ⊆ copyEdgeFinset L f),
       S_of f ∈ L.edgeFinset.powersetCard ℓ := by
     intro f hf
@@ -509,7 +513,7 @@ theorem coDegree_copyHypergraph_le {W V : Type*} [Fintype W] [Fintype V] [Decida
         have he_copy := hsub hes
         rw [copyEdgeFinset_def, Finset.mem_image] at he_copy
         obtain ⟨⟨e', he'⟩, -, heq⟩ := he_copy
-        have hval : Sym2.map f e' = e.1 := congrArg Subtype.val heq
+        have hval : Sym2.map f e' = e.val := congrArg Subtype.val heq
         exact ⟨e', ⟨he', ⟨e, hes, hval⟩⟩, hval⟩
     have hcard_eq : (S_of f).card = s.card := by
       rw [← Finset.card_image_of_injective (S_of f) (Sym2.map.injective f.injective), himg,
@@ -540,7 +544,7 @@ theorem coDegree_copyHypergraph_le {W V : Type*} [Fintype W] [Fintype V] [Decida
         · have he_copy := hf.1 hes
           rw [copyEdgeFinset_def, Finset.mem_image] at he_copy
           obtain ⟨⟨e', he'⟩, -, heq⟩ := he_copy
-          have hval : Sym2.map f e' = e.1 := congrArg Subtype.val heq
+          have hval : Sym2.map f e' = e.val := congrArg Subtype.val heq
           refine ⟨e', ?_, hval⟩
           rw [← hf.2]
           exact Finset.mem_filter.mpr ⟨he', ⟨e, hes, hval⟩⟩)
@@ -688,11 +692,11 @@ theorem binomialRandom_real_subset_and_inter_ge_eq {V : Type*} [Fintype V] [Deci
   have hA_nd : ∀ e ∈ A_sym, ¬ e.IsDiag := by
     intro e he
     obtain ⟨e', -, rfl⟩ := Finset.mem_image.mp he
-    exact e'.2
+    exact e'.property
   have hB_nd : ∀ e ∈ B_sym, ¬ e.IsDiag := by
     intro e he
     obtain ⟨e', -, rfl⟩ := Finset.mem_image.mp he
-    exact e'.2
+    exact e'.property
   have hdisj_sym : Disjoint A_sym B_sym := by
     rw [Finset.disjoint_left]
     intro e heA heB
@@ -707,8 +711,8 @@ theorem binomialRandom_real_subset_and_inter_ge_eq {V : Type*} [Fintype V] [Deci
     intro G₁ G₂ hagree
     have hiff : G₁ ∈ E₁ ↔ G₂ ∈ E₁ := by
       simp only [E₁, Set.mem_ofPred_eq, Finset.subset_iff, mem_edgeFinsetNonDiag_iff]
-      exact ⟨fun h e heT ↦ (hagree e.1 (Finset.mem_image_of_mem _ heT)).mp (h heT),
-             fun h e heT ↦ (hagree e.1 (Finset.mem_image_of_mem _ heT)).mpr (h heT)⟩
+      exact ⟨fun h e heT ↦ (hagree e.val (Finset.mem_image_of_mem _ heT)).mp (h heT),
+             fun h e heT ↦ (hagree e.val (Finset.mem_image_of_mem _ heT)).mpr (h heT)⟩
     by_cases h1 : G₁ ∈ E₁
     · simp [h1, hiff.mp h1]
     · simp [h1, mt hiff.mpr h1]
@@ -720,8 +724,8 @@ theorem binomialRandom_real_subset_and_inter_ge_eq {V : Type*} [Fintype V] [Deci
     have hinter_eq : edgeFinsetNonDiag G₁ ∩ B = edgeFinsetNonDiag G₂ ∩ B := by
       ext e
       simp only [Finset.mem_inter, mem_edgeFinsetNonDiag_iff]
-      exact ⟨fun ⟨h1, hB⟩ ↦ ⟨(hagree e.1 (Finset.mem_image_of_mem _ hB)).mp h1, hB⟩,
-             fun ⟨h2, hB⟩ ↦ ⟨(hagree e.1 (Finset.mem_image_of_mem _ hB)).mpr h2, hB⟩⟩
+      exact ⟨fun ⟨h1, hB⟩ ↦ ⟨(hagree e.val (Finset.mem_image_of_mem _ hB)).mp h1, hB⟩,
+             fun ⟨h2, hB⟩ ↦ ⟨(hagree e.val (Finset.mem_image_of_mem _ hB)).mpr h2, hB⟩⟩
     have hiff : G₁ ∈ E₂ ↔ G₂ ∈ E₂ := by simp only [E₂, Set.mem_ofPred_eq, hinter_eq]
     by_cases h1 : G₁ ∈ E₂
     · simp [h1, hiff.mp h1]
@@ -734,11 +738,11 @@ theorem binomialRandom_real_subset_and_inter_ge_eq {V : Type*} [Fintype V] [Deci
     ext G
     simp only [E₁, Set.mem_ofPred_eq, Finset.subset_iff, mem_edgeFinsetNonDiag_iff,
       Finset.notMem_empty, IsEmpty.forall_iff, implies_true, and_true, A_sym, Finset.mem_image]
-    exact ⟨fun h _ ⟨e', he'T, hval⟩ ↦ hval ▸ h he'T, fun h e heT ↦ h e.1 ⟨e, heT, rfl⟩⟩
+    exact ⟨fun h _ ⟨e', he'T, hval⟩ ↦ hval ▸ h he'T, fun h e heT ↦ h e.val ⟨e, heT, rfl⟩⟩
   rw [hE1_cyl, measureReal_def, _root_.SimpleGraph.inhomogeneousRandomMeasure_cylinder (fun _ ↦ p)
     hA_nd (by simp) (Finset.disjoint_empty_right _), Finset.prod_empty, mul_one,
     Finset.prod_const, Finset.card_image_of_injective _ Subtype.val_injective,
-    ENNReal.toReal_ofReal (pow_nonneg p.2.1 _)]
+    ENNReal.toReal_ofReal (pow_nonneg p.property.1 _)]
 
 /-- **Joint subset-inclusion and Bernstein upper-tail bound under `G(V, p)`**: for disjoint finsets
 `T, B` of non-diagonal pairs, if `(p : ℝ) * B.card + t ≤ thresh`, `0 ≤ t`, and
@@ -754,11 +758,11 @@ theorem binomialRandom_real_subset_and_inter_ge_le_exp_bernstein {V : Type*} [Fi
       (p : ℝ) ^ T.card * Real.exp (-t ^ 2 / (2 * V_bound + 2 / 3 * t)) := by
   classical
   rw [binomialRandom_real_subset_and_inter_ge_eq p T B hdisj thresh]
-  refine mul_le_mul_of_nonneg_left ?_ (pow_nonneg p.2.1 _)
+  refine mul_le_mul_of_nonneg_left ?_ (pow_nonneg p.property.1 _)
   have hsum_eq : ∀ G : _root_.SimpleGraph V,
       ((edgeFinsetNonDiag G ∩ B).card : ℝ) =
-        ∑ e ∈ B, (1 : ℝ) * _root_.SimpleGraph.graphEdgeIndicator e.1 G := fun G ↦ by
-    have hfilt : edgeFinsetNonDiag G ∩ B = B.filter (fun e ↦ e.1 ∈ G.edgeSet) := by
+        ∑ e ∈ B, (1 : ℝ) * _root_.SimpleGraph.graphEdgeIndicator e.val G := fun G ↦ by
+    have hfilt : edgeFinsetNonDiag G ∩ B = B.filter (fun e ↦ e.val ∈ G.edgeSet) := by
       ext e; simp [and_comm]
     rw [hfilt, Finset.card_filter, Nat.cast_sum]
     refine Finset.sum_congr rfl fun e _ ↦ ?_
@@ -767,7 +771,7 @@ theorem binomialRandom_real_subset_and_inter_ge_le_exp_bernstein {V : Type*} [Fi
   have hsub : {G : _root_.SimpleGraph V | thresh ≤ ((edgeFinsetNonDiag G ∩ B).card : ℝ)} ⊆
       {G : _root_.SimpleGraph V |
         (p : ℝ) * (∑ _ ∈ B, (1 : ℝ)) + t ≤
-          ∑ e ∈ B, (1 : ℝ) * _root_.SimpleGraph.graphEdgeIndicator e.1 G} := by
+          ∑ e ∈ B, (1 : ℝ) * _root_.SimpleGraph.graphEdgeIndicator e.val G} := by
     intro G hG
     simp only [Set.mem_ofPred_eq, Finset.sum_const, nsmul_eq_mul, mul_one] at hG ⊢
     rw [← hsum_eq G]
@@ -779,7 +783,7 @@ theorem binomialRandom_real_subset_and_inter_ge_le_exp_bernstein {V : Type*} [Fi
   have hbern' :
       (_root_.SimpleGraph.binomialRandom V p).real {G : _root_.SimpleGraph V |
           (p : ℝ) * (∑ _ ∈ B, (1 : ℝ)) + t ≤
-            ∑ e ∈ B, (1 : ℝ) * _root_.SimpleGraph.graphEdgeIndicator e.1 G} ≤
+            ∑ e ∈ B, (1 : ℝ) * _root_.SimpleGraph.graphEdgeIndicator e.val G} ≤
         Real.exp (-t ^ 2 / (2 * V_bound + 2 / 3 * t)) := by
     simpa [mul_one] using hbern
   exact (measureReal_mono hsub (measure_ne_top _ _)).trans hbern'
@@ -885,7 +889,7 @@ private lemma choose_mul_pow_le_exp {N t : ℕ} {p α : ℝ}
         field_simp [ht_pos.ne', hfac_pos.ne']
       have heq2 : (X / (t : ℝ)) ^ t * Real.exp (t : ℝ) = (Real.exp 1 * X / (t : ℝ)) ^ t := by
         rw [show Real.exp (t : ℝ) = (Real.exp 1) ^ t by
-          rw [← Real.exp_nat_mul, mul_one], ← mul_pow]
+          rw [← Real.exp_natCast_mul, mul_one], ← mul_pow]
         congr 1
         ring
       rw [heq1, ← heq2]
@@ -899,7 +903,7 @@ private lemma choose_mul_pow_le_exp {N t : ℕ} {p α : ℝ}
         dsimp [u]; field_simp [ht_pos.ne', hX.ne']
       rw [harg]
       conv_lhs => rw [← Real.exp_log (div_pos (Real.exp_pos 1) hu0)]
-      rw [← Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul]
       congr 1
       dsimp [u]
       field_simp [hX.ne']
@@ -997,17 +1001,17 @@ private lemma labelledCopyCount_le_factorial_mul_copyCount {V W : Type*} [Fintyp
       U.filter fun c : _root_.SimpleGraph.Copy L G ↦ c.toSubgraph = c₀.toSubgraph
     rw [← Fintype.card_coe F, ← Fintype.card_perm]
     let e₀ : W ≃ Set.range c₀ := Equiv.ofInjective c₀ c₀.injective
-    have hrange : ∀ c : F, Set.range c.1 = Set.range c₀ := by
+    have hrange : ∀ c : F, Set.range c.val = Set.range c₀ := by
       intro c
-      have heq : c.1.toSubgraph = c₀.toSubgraph := (Finset.mem_filter.mp c.2).2
+      have heq : c.val.toSubgraph = c₀.toSubgraph := (Finset.mem_filter.mp c.property).2
       have hv := congrArg _root_.SimpleGraph.Subgraph.verts heq
       simpa [_root_.SimpleGraph.Copy.toSubgraph] using hv
     let Φ : F → Equiv.Perm W := fun c ↦
-      ((Equiv.ofInjective c.1 c.1.injective).trans
+      ((Equiv.ofInjective c.val c.val.injective).trans
         (Equiv.subtypeEquivRight fun y ↦ by rw [hrange c])).trans e₀.symm
     refine Fintype.card_le_of_injective Φ fun c₁ c₂ hΦ ↦
       Subtype.ext <| _root_.SimpleGraph.Copy.ext fun x ↦ ?_
-    have hx := congrArg (fun (π : Equiv.Perm W) ↦ (e₀ (π x)).1) hΦ
+    have hx := congrArg (fun (π : Equiv.Perm W) ↦ (e₀ (π x)).val) hΦ
     simpa [Φ, e₀] using hx
   calc
     #U = ∑ H ∈ U.image _root_.SimpleGraph.Copy.toSubgraph,
@@ -1109,7 +1113,7 @@ private lemma bad_event_prob_le_at_n {W : Type*} [Fintype W]
   have hX_pos : 0 < X := by linarith
   have hpn_pos : 0 < (pn : ℝ) := by
     by_contra hle
-    have hp0 : (pn : ℝ) = 0 := le_antisymm (not_lt.mp hle) pn.2.1
+    have hp0 : (pn : ℝ) = 0 := le_antisymm (not_lt.mp hle) pn.property.1
     have hX0 : X = 0 := by dsimp [X]; rw [hp0, zero_mul]
     linarith
   set τ := γ * (pn : ℝ)
@@ -1117,7 +1121,7 @@ private lemma bad_event_prob_le_at_n {W : Type*} [Fintype W]
   have hτ_le_one : τ ≤ 1 := by
     calc
       τ = γ * (pn : ℝ) := rfl
-      _ ≤ 1 * 1 := mul_le_mul hγ_le_one pn.2.2 pn.2.1 zero_le_one
+      _ ≤ 1 * 1 := mul_le_mul hγ_le_one pn.property.2 pn.property.1 zero_le_one
       _ = 1 := one_mul 1
   have hrpow_le_τ : (n : ℝ) ^ (-(1 / L.twoDensity)) ≤ τ := by
     have hrp_pos : 0 < (n : ℝ) ^ (1 / L.twoDensity) := Real.rpow_pos_of_pos hn_pos _
@@ -1239,7 +1243,7 @@ private lemma bad_event_prob_le_at_n {W : Type*} [Fintype W]
         _ ≤ (w.factorial : ℝ) * (δ * ((2 : ℝ) ^ w * (H.card : ℝ)) * (pn : ℝ) ^ r) :=
             mul_le_mul_of_nonneg_left
               (mul_le_mul_of_nonneg_right
-                (mul_le_mul_of_nonneg_left hnw_le_H hδ_pos.le) (pow_nonneg pn.2.1 r))
+                (mul_le_mul_of_nonneg_left hnw_le_H hδ_pos.le) (pow_nonneg pn.property.1 r))
               hfac_pos.le
         _ = δ_cont * τ ^ r * (H.card : ℝ) := by
             rw [hδ_eq]
@@ -1294,19 +1298,20 @@ private lemma bad_event_prob_le_at_n {W : Type*} [Fintype W]
     have hB_le_N : (pn : ℝ) * (B_set.card : ℝ) ≤ X := by
       have h1 : (B_set.card : ℝ) ≤ (n.choose 2 : ℝ) := by
         rw [← hV₀_card]; exact_mod_cast Finset.card_le_univ B_set
-      exact mul_le_mul_of_nonneg_left h1 pn.2.1
+      exact mul_le_mul_of_nonneg_left h1 pn.property.1
     set t := (ε' / 8) * X
     have ht_nn : 0 ≤ t := by positivity
     have hthresh : (pn : ℝ) * (B_set.card : ℝ) + t ≤ (π + 5 / 8 * ε') * X := by
       have h1 : (pn : ℝ) * (B_set.card : ℝ) ≤ (π + ε' / 2) * X := by
-        have := mul_le_mul_of_nonneg_left hB_card_le pn.2.1
+        have := mul_le_mul_of_nonneg_left hB_card_le pn.property.1
         have heq : (pn : ℝ) * ((π + ε' / 2) * (n.choose 2 : ℝ)) = (π + ε' / 2) * X := by
           dsimp [X]; ring
         linarith
       dsimp [t]; linarith
     have hbern := binomialRandom_real_subset_and_inter_ge_le_exp_bernstein pn T B_set
       Finset.disjoint_sdiff ht_nn hthresh hB_le_N
-    refine hbern.trans (mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr ?_) (pow_nonneg pn.2.1 _))
+    refine hbern.trans (mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr ?_)
+        (pow_nonneg pn.property.1 _))
     have hden_pos : 0 < 2 * X + 2 / 3 * t := by positivity
     have hden_le : 2 * X + 2 / 3 * t ≤ 3 * X := by dsimp [t]; nlinarith
     rw [neg_div, neg_le_neg_iff, le_div_iff₀ hden_pos]
@@ -1318,7 +1323,7 @@ private lemma bad_event_prob_le_at_n {W : Type*} [Fintype W]
   have hsum_F : ∑ T ∈ F_T, (pn : ℝ) ^ T.card ≤
       ((M : ℝ) + 1) * Real.exp (X * (α * Real.log (Real.exp 1 / α))) := by
     have hsf := sum_pow_card_le_exp_of_card_le (ι := V₀) (p := (pn : ℝ)) (α := α) (M := M)
-      pn.2.1 (by rwa [hV₀_card]) hα_pos hα_le_one (by rwa [hV₀_card])
+      pn.property.1 (by rwa [hV₀_card]) hα_pos hα_le_one (by rwa [hV₀_card])
     rw [hV₀_card] at hsf
     exact hsf
   have hM1_le : (M : ℝ) + 1 ≤ X + 1 := by
@@ -1441,7 +1446,7 @@ theorem tendsto_supersaturated_random_of_deterministic {W : Type*} [Fintype W]
           Real.rpow_le_rpow_of_exponent_le hn1 hexp_le
         _ = (n : ℝ) ^ 2 := Real.rpow_two (n : ℝ)
     have hsq4 : (n : ℝ) ^ 2 ≤ 4 * (n.choose 2 : ℝ) := sq_le_four_mul_choose_two hn2
-    have hpn_nn : 0 ≤ (p n : ℝ) := (p n).2.1
+    have hpn_nn : 0 ≤ (p n : ℝ) := (p n).property.1
     nlinarith [mul_le_mul_of_nonneg_left (hrpow_le.trans hsq4) hpn_nn]
   have hcompl_tendsto :
       Filter.Tendsto (fun n : ℕ ↦ (_root_.SimpleGraph.binomialRandom (Fin n) (p n)).real

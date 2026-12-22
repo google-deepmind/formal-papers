@@ -40,6 +40,11 @@ concrete positive and hypothesis-sharpness witnesses in `Set.Ici (0 : ℝ) →�
   `BoundedContinuousFunction.not_isCompact_closure_range_natConstSeq`: positive witness and
   sharpness counterexamples isolating equiconvergence at infinity, equicontinuity, and
   uniform boundedness.
+
+## References
+
+* Bharadwaj B V K, Pallav Kumar Baruah, *Oscillation criteria for higher order coupled systems*,
+  arXiv:2303.02914 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -208,14 +213,14 @@ theorem totallyBounded_of_isEquiconvergentAtTop {H : Set (Set.Ici T →ᵇ F)}
   have hB_cpt : IsCompact B := isCompact_univ_pi fun _ ↦ isCompact_closedBall y₀ R
   obtain ⟨centers, hcenters_fin, hcenters_tb⟩ :=
     Metric.totallyBounded_iff.mp hB_cpt.totallyBounded (ε / 5) hη
-  let sample : (Set.Ici T →ᵇ F) → (pts → F) := fun h p ↦ h p.1
+  let sample : (Set.Ici T →ᵇ F) → (pts → F) := fun h p ↦ h p.val
   let validCenters : Finset (pts → F) :=
     hcenters_fin.toFinset.filter fun c ↦ ∃ h ∈ H, dist (sample h) c < ε / 5
   let pickRep : (pts → F) → (Set.Ici T →ᵇ F) := fun c ↦
     if hc : ∃ h ∈ H, dist (sample h) c < ε / 5 then hc.choose else
       BoundedContinuousFunction.const (Set.Ici T) y₀
   refine ⟨validCenters.image pickRep, (validCenters.image pickRep).finite_toSet, fun h hh ↦ ?_⟩
-  have hsample_mem : sample h ∈ B := fun p _ ↦ Metric.mem_closedBall.mpr (hR h hh p.1)
+  have hsample_mem : sample h ∈ B := fun p _ ↦ Metric.mem_closedBall.mpr (hR h hh p.val)
   obtain ⟨c, hc_mem, hhc⟩ := mem_iUnion₂.mp (hcenters_tb hsample_mem)
   rw [Metric.mem_ball] at hhc
   have hc_exists : ∃ h' ∈ H, dist (sample h') c < ε / 5 := ⟨h, hh, hhc⟩
@@ -226,19 +231,19 @@ theorem totallyBounded_of_isEquiconvergentAtTop {H : Set (Set.Ici T →ᵇ F)}
   set g := pickRep c
   have hg_spec : g ∈ H ∧ dist (sample g) c < ε / 5 := by
     simpa [g, pickRep, hc_exists] using hc_exists.choose_spec
-  have hg_pt : ∀ p : pts, dist (h p.1) (g p.1) < 2 * (ε / 5) := fun p ↦ by
-    have hp1 : dist (h p.1) (c p) < ε / 5 :=
+  have hg_pt : ∀ p : pts, dist (h p.val) (g p.val) < 2 * (ε / 5) := fun p ↦ by
+    have hp1 : dist (h p.val) (c p) < ε / 5 :=
       (dist_le_pi_dist (sample h) c p).trans_lt hhc
-    have hp2 : dist (g p.1) (c p) < ε / 5 :=
+    have hp2 : dist (g p.val) (c p) < ε / 5 :=
       (dist_le_pi_dist (sample g) c p).trans_lt hg_spec.2
-    have htri : dist (h p.1) (g p.1) ≤ dist (h p.1) (c p) + dist (c p) (g p.1) :=
+    have htri : dist (h p.val) (g p.val) ≤ dist (h p.val) (c p) + dist (c p) (g p.val) :=
       dist_triangle _ _ _
-    rw [dist_comm (c p) (g p.1)] at htri
+    rw [dist_comm (c p) (g p.val)] at htri
     linarith
   refine lt_of_le_of_lt ((BoundedContinuousFunction.dist_le (by positivity)).2 fun t ↦ ?_)
     (by linarith : 4 * (ε / 5) < ε)
   by_cases ht : t ≤ T'
-  · have ht_mem : t ∈ K_init := ⟨t.2, ht⟩
+  · have ht_mem : t ∈ K_init := ⟨t.property, ht⟩
     obtain ⟨x, hx_s, htx⟩ := mem_iUnion₂.mp (hs_sub ht_mem)
     have hx_pts : x ∈ pts := Finset.mem_insert_of_mem hx_s
     have h1 : dist (h t) (h x) < ε / 5 := (hU x).2.2 t htx h hh
@@ -290,12 +295,12 @@ section Witnesses
 
 private noncomputable def invAddOneFun (c : ℝ) : Set.Ici (0 : ℝ) →ᵇ ℝ where
   toFun t := c / ((t : ℝ) + 1)
-  continuous_toFun := continuous_const.div (continuous_subtype_val.add continuous_const) fun t ↦ by
-    have ht0 : (0 : ℝ) ≤ (t : ℝ) := t.2
+  continuous_toFun := continuous_const.div (continuous_subtypeVal.add continuous_const) fun t ↦ by
+    have ht0 : (0 : ℝ) ≤ (t : ℝ) := t.property
     linarith
   map_bounded' := ⟨2 * |c|, fun s t ↦ by
-    have hs0 : (0 : ℝ) ≤ (s : ℝ) := s.2
-    have ht0 : (0 : ℝ) ≤ (t : ℝ) := t.2
+    have hs0 : (0 : ℝ) ≤ (s : ℝ) := s.property
+    have ht0 : (0 : ℝ) ≤ (t : ℝ) := t.property
     have hs : 1 ≤ (s : ℝ) + 1 := by linarith
     have ht : 1 ≤ (t : ℝ) + 1 := by linarith
     have hpos_s : 0 < (s : ℝ) + 1 := by linarith
@@ -332,8 +337,8 @@ theorem isCompact_closure_invAddOneFamily : IsCompact (closure invAddOneFamily) 
   refine isCompact_closure_of_isBounded_isEquiconvergentAtTop ?_ ?_ ?_
   · intro t
     refine Metric.equicontinuousAt_iff.mpr fun ε hε ↦ ⟨ε, hε, fun {s} hst ⟨_, c, hc, rfl⟩ ↦ ?_⟩
-    have ht0 : (0 : ℝ) ≤ (t : ℝ) := t.2
-    have hs0 : (0 : ℝ) ≤ (s : ℝ) := s.2
+    have ht0 : (0 : ℝ) ≤ (t : ℝ) := t.property
+    have hs0 : (0 : ℝ) ≤ (s : ℝ) := s.property
     have ht1 : 1 ≤ (t : ℝ) + 1 := by linarith
     have hs1 : 1 ≤ (s : ℝ) + 1 := by linarith
     have hpos_s : 0 < (s : ℝ) + 1 := by linarith
@@ -357,7 +362,7 @@ theorem isCompact_closure_invAddOneFamily : IsCompact (closure invAddOneFamily) 
   · refine isBounded_iff_forall_norm_le.mpr ⟨1, ?_⟩
     rintro _ ⟨c, hc, rfl⟩
     refine (BoundedContinuousFunction.norm_le zero_le_one).mpr fun t ↦ ?_
-    have ht0 : (0 : ℝ) ≤ (t : ℝ) := t.2
+    have ht0 : (0 : ℝ) ≤ (t : ℝ) := t.property
     have hc1 : |c| ≤ 1 := abs_le.mpr ⟨by linarith [hc.1], hc.2⟩
     have ht1 : 1 ≤ (t : ℝ) + 1 := by linarith
     have hpos_t : 0 < (t : ℝ) + 1 := by linarith
@@ -381,7 +386,7 @@ theorem isCompact_closure_invAddOneFamily : IsCompact (closure invAddOneFamily) 
         simpa [invAddOneFun, div_eq_mul_inv] using
           ((tendsto_const_nhds (x := c)).mul hinv).congr fun _ ↦ by simp
       subst hL0
-      have ht0 : (0 : ℝ) ≤ (t : ℝ) := t.2
+      have ht0 : (0 : ℝ) ≤ (t : ℝ) := t.property
       have hpos_t : 0 < (t : ℝ) + 1 := by linarith
       have hc1 : |c| ≤ 1 := abs_le.mpr ⟨by linarith [hc.1], hc.2⟩
       have htN : (N : ℝ) ≤ (t : ℝ) := ht
@@ -396,7 +401,7 @@ theorem isCompact_closure_invAddOneFamily : IsCompact (closure invAddOneFamily) 
 noncomputable def tentBumpSeq (n : ℕ) : Set.Ici (0 : ℝ) →ᵇ ℝ where
   toFun t := max 0 (1 - |(t : ℝ) - n|)
   continuous_toFun := continuous_const.max
-    (continuous_const.sub (continuous_subtype_val.sub continuous_const).abs)
+    (continuous_const.sub (continuous_subtypeVal.sub continuous_const).abs)
   map_bounded' := ⟨1, fun s t ↦ by
     have hs0 : 0 ≤ max 0 (1 - |(s : ℝ) - n|) := le_max_left _ _
     have hs1 : max 0 (1 - |(s : ℝ) - n|) ≤ 1 :=
@@ -468,13 +473,13 @@ theorem not_isCompact_closure_range_tentBumpSeq :
 noncomputable def oscDecaySeq (n : ℕ) : Set.Ici (0 : ℝ) →ᵇ ℝ where
   toFun t := Real.sin ((n : ℝ) * (t : ℝ)) / ((t : ℝ) + 1)
   continuous_toFun :=
-    (Real.continuous_sin.comp (continuous_const.mul continuous_subtype_val)).div
-      (continuous_subtype_val.add continuous_const) fun t ↦ by
-        have ht0 : (0 : ℝ) ≤ (t : ℝ) := t.2
+    (Real.continuous_sin.comp (continuous_const.mul continuous_subtypeVal)).div
+      (continuous_subtypeVal.add continuous_const) fun t ↦ by
+        have ht0 : (0 : ℝ) ≤ (t : ℝ) := t.property
         linarith
   map_bounded' := ⟨2, fun s t ↦ by
-    have hs0 : (0 : ℝ) ≤ (s : ℝ) := s.2
-    have ht0 : (0 : ℝ) ≤ (t : ℝ) := t.2
+    have hs0 : (0 : ℝ) ≤ (s : ℝ) := s.property
+    have ht0 : (0 : ℝ) ≤ (t : ℝ) := t.property
     have hpos_s : 0 < (s : ℝ) + 1 := by linarith
     have hpos_t : 0 < (t : ℝ) + 1 := by linarith
     have h1 : |Real.sin ((n : ℝ) * (s : ℝ)) / ((s : ℝ) + 1)| ≤ 1 := by
@@ -497,7 +502,7 @@ theorem not_isCompact_closure_range_oscDecaySeq :
     (∀ n, ‖oscDecaySeq n‖ ≤ 1) ∧ IsEquiconvergentAtTop (range oscDecaySeq) ∧
       ¬ IsCompact (closure (range oscDecaySeq)) := by
   refine ⟨fun n ↦ (BoundedContinuousFunction.norm_le zero_le_one).mpr fun t ↦ ?_, ⟨?_, ?_⟩, ?_⟩
-  · have ht0 : (0 : ℝ) ≤ (t : ℝ) := t.2
+  · have ht0 : (0 : ℝ) ≤ (t : ℝ) := t.property
     have hpos_t : 0 < (t : ℝ) + 1 := by linarith
     rw [oscDecaySeq_apply, Real.norm_eq_abs, abs_div, abs_of_pos hpos_t]
     exact (div_le_self (abs_nonneg _) (by linarith)).trans (Real.abs_sin_le_one _)
@@ -505,7 +510,7 @@ theorem not_isCompact_closure_range_oscDecaySeq :
     refine ⟨0, Metric.tendsto_atTop.mpr fun ε hε ↦ ?_⟩
     obtain ⟨N, hN⟩ := exists_nat_gt (1 / ε)
     refine ⟨⟨N, Nat.cast_nonneg N⟩, fun t ht ↦ ?_⟩
-    have ht0 : (0 : ℝ) ≤ (t : ℝ) := t.2
+    have ht0 : (0 : ℝ) ≤ (t : ℝ) := t.property
     have hpos_t : 0 < (t : ℝ) + 1 := by linarith
     have h1 : |Real.sin ((n : ℝ) * t) / ((t : ℝ) + 1)| ≤ 1 / ((t : ℝ) + 1) := by
       rw [abs_div, abs_of_pos hpos_t]
@@ -524,7 +529,7 @@ theorem not_isCompact_closure_range_oscDecaySeq :
     have hL0 : L = 0 := tendsto_nhds_unique hL <| Metric.tendsto_atTop.mpr fun δ hδ ↦ by
       obtain ⟨M, hM⟩ := exists_nat_gt (1 / δ)
       refine ⟨⟨M, Nat.cast_nonneg M⟩, fun s hs ↦ ?_⟩
-      have hs0 : (0 : ℝ) ≤ (s : ℝ) := s.2
+      have hs0 : (0 : ℝ) ≤ (s : ℝ) := s.property
       have hpos_s : 0 < (s : ℝ) + 1 := by linarith
       have hsM : (M : ℝ) ≤ s := hs
       have h1 : |Real.sin ((n : ℝ) * s) / ((s : ℝ) + 1)| ≤ 1 / ((s : ℝ) + 1) := by
@@ -537,7 +542,7 @@ theorem not_isCompact_closure_range_oscDecaySeq :
       rw [oscDecaySeq_apply, Real.dist_eq, sub_zero]
       exact h1.trans_lt h2
     subst hL0
-    have ht0 : (0 : ℝ) ≤ (t : ℝ) := t.2
+    have ht0 : (0 : ℝ) ≤ (t : ℝ) := t.property
     have hpos_t : 0 < (t : ℝ) + 1 := by linarith
     have h1 : |Real.sin ((n : ℝ) * t) / ((t : ℝ) + 1)| ≤ 1 / ((t : ℝ) + 1) := by
       rw [abs_div, abs_of_pos hpos_t]
@@ -587,7 +592,7 @@ theorem not_isCompact_closure_range_oscDecaySeq :
     have htk_lt_half : (tk : ℝ) < 1 / 2 := lt_of_lt_of_le htk_lt_min (min_le_right _ _)
     have hgt_abs : |g tk| < 1 / 4 := by
       have hdist_t : dist tk t₀ < δ := by
-        simpa [t₀, Subtype.dist_eq, Real.dist_eq, abs_of_nonneg tk.2] using htk_lt_δ
+        simpa [t₀, Subtype.dist_eq, Real.dist_eq, abs_of_nonneg tk.property] using htk_lt_δ
       simpa [hg0, Real.dist_eq] using hgd hdist_t
     have happrox : |oscDecaySeq (ψ k) tk - g tk| < 1 / 4 :=
       (BoundedContinuousFunction.dist_coe_le_dist (f := oscDecaySeq (ψ k)) (g := g) tk).trans_lt
@@ -599,7 +604,7 @@ theorem not_isCompact_closure_range_oscDecaySeq :
       rw [oscDecaySeq_apply, harg, Real.sin_pi_div_two]
     have hlower : 1 / 2 < oscDecaySeq (ψ k) tk := by
       rw [hval]
-      have htk0 : (0 : ℝ) ≤ (tk : ℝ) := tk.2
+      have htk0 : (0 : ℝ) ≤ (tk : ℝ) := tk.property
       have hden_pos : 0 < (tk : ℝ) + 1 := by linarith
       have hden_lt : (tk : ℝ) + 1 < 2 := by linarith
       rw [one_div, one_div, inv_lt_inv₀ (by norm_num) hden_pos]

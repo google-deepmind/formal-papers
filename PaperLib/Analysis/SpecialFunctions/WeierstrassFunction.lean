@@ -62,6 +62,8 @@ and establishes its fundamental real-analytic properties under standard Lean axi
 - G. H. Hardy, *Weierstrass's non-differentiable function*, Trans. Amer. Math. Soc. **17**
   (1916), 301–325.
 - W. Rudin, *Principles of Mathematical Analysis*, 3rd ed., Theorem 7.15.
+* Mohsen Soltanifar, *A Classification of Elements of Function Space
+  $F(\mathbb{R},\mathbb{R})$*, arXiv:2308.06297 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

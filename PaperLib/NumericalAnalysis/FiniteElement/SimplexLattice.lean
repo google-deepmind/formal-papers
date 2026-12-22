@@ -103,7 +103,7 @@ private lemma evalFunSubmodule_le_of_affineEquiv {τ : Type*} [Finite τ]
       (totalDegree_finsetSum_le fun j _ ↦
         (totalDegree_mul _ _).trans (by simpa [totalDegree_C] using hX j)))
   refine mem_evalFunSubmodule_iff.mpr
-    ⟨aeval fT p, aeval_mem_restrictTotalDegree hfT_deg hp, fun x ↦ ?_⟩
+    ⟨aeval fT p, aeval_mem_restrictTotalDegree p (fun i _ ↦ hfT_deg i) hp, fun x ↦ ?_⟩
   have hcoord : (fun i : σ ↦ eval (e₂ x) (fT i)) = e₁ x := by
     ext i
     have hT : T (e₂ x) = T 0 + T.linear (e₂ x) := by
@@ -345,7 +345,7 @@ theorem refAffineEquiv_apply_eq_barycentric {d : ℕ} (S : Affine.Simplex ℝ E 
 theorem refAffineEquiv_refSimplexNode {d k : ℕ} (S : Affine.Simplex ℝ E d)
     (hdim : Module.finrank ℝ E = d) (hk : 0 < k) (α : MvPolynomial.PrincipalLattice d k) :
     S.refAffineEquiv hdim (MvPolynomial.refSimplexNode α) = S.principalNode α := by
-  have hsum_cast : (∑ j : Fin d, (α.1 j : ℝ)) + (MvPolynomial.barycentricSlack α : ℝ) =
+  have hsum_cast : (∑ j : Fin d, (α.val j : ℝ)) + (MvPolynomial.barycentricSlack α : ℝ) =
       (k : ℝ) := by exact_mod_cast MvPolynomial.sum_add_barycentricSlack α
   have hlast : 1 - ∑ j : Fin d, MvPolynomial.refSimplexNode α j =
       principalWeights d k α (Fin.last d) := by
@@ -555,14 +555,14 @@ theorem principalNode_fin_one_of_pos {E : Type*} [AddCommGroup E] [Module ℝ E]
     (S : Affine.Simplex ℝ E 1) {k : ℕ} (hk : 0 < k) (α : MvPolynomial.PrincipalLattice 1 k) :
     S.principalNode α = S.points 0 +
       ((MvPolynomial.barycentricSlack α : ℝ) / (k : ℝ)) • (S.points 1 - S.points 0) := by
-  have hsum : (α.1 0 : ℝ) + (MvPolynomial.barycentricSlack α : ℝ) = (k : ℝ) := by
+  have hsum : (α.val 0 : ℝ) + (MvPolynomial.barycentricSlack α : ℝ) = (k : ℝ) := by
     exact_mod_cast (by simpa using MvPolynomial.sum_add_barycentricSlack α :
-      α.1 0 + MvPolynomial.barycentricSlack α = k)
+      α.val 0 + MvPolynomial.barycentricSlack α = k)
   rw [S.principalNode_eq_sum_smul α, Fin.sum_univ_two]
   change principalWeights 1 k α (Fin.castSucc 0) • S.points 0 +
       principalWeights 1 k α (Fin.last 1) • S.points 1 = _
   rw [principalWeights_castSucc_of_pos hk α 0, principalWeights_last_of_pos hk α,
-    show (α.1 0 : ℝ) / (k : ℝ) = 1 - (MvPolynomial.barycentricSlack α : ℝ) / (k : ℝ) by
+    show (α.val 0 : ℝ) / (k : ℝ) = 1 - (MvPolynomial.barycentricSlack α : ℝ) / (k : ℝ) by
       rw [one_sub_div (Nat.cast_ne_zero.mpr hk.ne'), ← hsum, add_sub_cancel_right],
     sub_smul, one_smul, smul_sub]
   abel
@@ -643,12 +643,12 @@ theorem exists_injective_collinear_not_unisolvent_polyFunSubmodule_euclidean_two
     ∃ x : Fin 3 → EuclideanSpace ℝ (Fin 2), Function.Injective x ∧ Collinear ℝ (Set.range x) ∧
       ¬ (polyFunSubmodule (EuclideanSpace ℝ (Fin 2)) 1).IsUnisolvent
           (fun i ↦ LinearMap.proj (x i)) := by
-  let x : Fin 3 → EuclideanSpace ℝ (Fin 2) := fun i ↦ EuclideanSpace.single 0 (i.1 : ℝ)
+  let x : Fin 3 → EuclideanSpace ℝ (Fin 2) := fun i ↦ EuclideanSpace.single 0 (i.val : ℝ)
   refine ⟨x, fun i₁ i₂ h ↦ Fin.ext <| by simpa [x, PiLp.single_apply] using
       (congrArg (fun u : EuclideanSpace ℝ (Fin 2) ↦ u 0) h), ?_, fun h ↦ ?_⟩
   · rw [collinear_iff_exists_forall_eq_smul_vadd]
     exact ⟨0, EuclideanSpace.single 0 (1 : ℝ), fun _ ⟨i, hi⟩ ↦
-      ⟨(i.1 : ℝ), by subst hi; ext j; fin_cases j <;> simp [x]⟩⟩
+      ⟨(i.val : ℝ), by subst hi; ext j; fin_cases j <;> simp [x]⟩⟩
   · let f : EuclideanSpace ℝ (Fin 2) → ℝ := fun u ↦ u 1
     have hf : f ∈ polyFunSubmodule (EuclideanSpace ℝ (Fin 2)) 1 :=
       (mem_polyFunSubmodule_euclidean_iff).mpr ⟨MvPolynomial.X 1,

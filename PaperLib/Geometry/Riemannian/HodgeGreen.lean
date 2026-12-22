@@ -10,6 +10,8 @@ public import PaperLib.Geometry.Riemannian.HodgeDecomposition
 
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Linear
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity
+import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Green
+import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Pairing
 import TauCeti.MeasureTheory.Measure.Haar.OfBasis
 
 /-! # Coclosed Forms, Global $L^2$-Inner Product, Hodge Projectors, and Hodge Green's Operator
@@ -22,10 +24,9 @@ two unconditional `@[megatheorem_corollary]` headline theorems via
 `TauCeti.hodgeDecomposition_sup_eq_top`, and (under standard Lean axioms) `Circle` witnesses.
 
 ## Main declarations
-- Under standard Lean axioms, coclosed forms, Laplacian commutation, and $L^2$-inner product:
+- Under standard Lean axioms, coclosed forms and $L^2$-inner product:
   `TauCeti.coclosedForms`,
-  `TauCeti.closedFormsHodgeStarEquivCoclosedForms`, `TauCeti.SmoothForm.mextDerivₗ_hodgeLaplacian`,
-  `TauCeti.SmoothForm.codifferential_hodgeLaplacian`, `TauCeti.SmoothForm.hodgeL2Inner`,
+  `TauCeti.closedFormsHodgeStarEquivCoclosedForms`, `TauCeti.SmoothForm.hodgeL2Inner`,
   `TauCeti.SmoothForm.hodgeL2Inner_comm`, `TauCeti.SmoothForm.hodgeL2Inner_hodgeStar`,
   `TauCeti.SmoothForm.hodgeL2Inner_self_nonneg`, `TauCeti.SmoothForm.hodgeL2Inner_self_eq_zero_iff`,
   `TauCeti.SmoothForm.hodgeL2Inner_self_pos`, `TauCeti.mem_harmonicForms_iff_closed_and_coclosed`,
@@ -84,15 +85,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   {m k l : ℕ}
 
-omit [FiniteDimensional ℝ E] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
-private theorem mextDerivₗ_mextDerivₗ_aux {j : ℕ} (α : SmoothForm I M ℝ j) :
-    mextDerivₗ I (j + 1) (mextDerivₗ I j α) = 0 :=
-  (mem_closedForms_iff_mextDerivₗ_eq_zero I _).1
-    (exactForms_le_closedForms I (j + 1) (by rw [exactForms_succ]; exact ⟨α, rfl⟩))
-
-/-! ### 1. Under standard Lean axioms, coclosed forms, Laplacian commutation, and global
-`L²`-inner product -/
+/-! ### 1. Under standard Lean axioms, coclosed forms and global `L²`-inner product -/
 
 /-- The coclosed `k`-forms on an oriented smooth Riemannian manifold of dimension `m = k + l`:
 all smooth `0`-forms in degree `0`, and `ker (d*)` in positive degree `k + 1`. -/
@@ -144,45 +137,17 @@ namespace SmoothForm
       (mem_closedForms_of_finrank_le I (by simpa [← hkl] using o.card_eq.symm.le) _) trivial
   · rw [mem_coclosedForms, codifferential_eq_zero_iff_hodgeStar_mem_closedForms o hkl α]
 
-/-- The exterior derivative `d` commutes with the Hodge Laplacian `Δ`. -/
-theorem mextDerivₗ_hodgeLaplacian (o : Manifold.Orientation I M (Fin m))
-    (hkl : k + (l + 1) = m) (hkl' : k + 1 + l = m) (α : SmoothForm I M ℝ k) :
-    mextDerivₗ I k (hodgeLaplacian o hkl α) = hodgeLaplacian o hkl' (mextDerivₗ I k α) := by
-  rcases k with _ | k' <;> rcases l with _ | l'
-  · rw [hodgeLaplacian_zero_add_one o hkl hkl', hodgeLaplacian_add_one_zero]
-  · rw [hodgeLaplacian_zero_add_one o hkl hkl', hodgeLaplacian_add_one_add_one o hkl' (by omega),
-      mextDerivₗ_mextDerivₗ_aux, map_zero]; exact (zero_add _).symm
-  · rw [hodgeLaplacian_add_one_add_one o hkl hkl', hodgeLaplacian_add_one_zero, map_add,
-      mextDerivₗ_mextDerivₗ_aux, add_zero]
-  · rw [hodgeLaplacian_add_one_add_one o hkl hkl', hodgeLaplacian_add_one_add_one o hkl' (by omega),
-      map_add, mextDerivₗ_mextDerivₗ_aux, mextDerivₗ_mextDerivₗ_aux, map_zero, add_zero, zero_add]
-
-/-- The codifferential `d*` commutes with the Hodge Laplacian `Δ`. -/
-theorem codifferential_hodgeLaplacian (o : Manifold.Orientation I M (Fin m))
-    (hkl : k + 1 + l = m) (hkl' : k + (l + 1) = m) (α : SmoothForm I M ℝ (k + 1)) :
-    codifferential o hkl (hodgeLaplacian o hkl α) =
-      hodgeLaplacian o hkl' (codifferential o hkl α) := by
-  rcases k with _ | k' <;> rcases l with _ | l'
-  · rw [hodgeLaplacian_add_one_zero, hodgeLaplacian_zero_add_one o hkl' hkl]
-  · rw [hodgeLaplacian_add_one_add_one o hkl (by omega), hodgeLaplacian_zero_add_one o hkl' hkl,
-      map_add, codifferential_codifferential, zero_add]
-  · rw [hodgeLaplacian_add_one_zero, hodgeLaplacian_add_one_add_one o hkl' hkl,
-      codifferential_codifferential, map_zero, add_zero]
-  · rw [hodgeLaplacian_add_one_add_one o hkl (by omega), hodgeLaplacian_add_one_add_one o hkl' hkl,
-      map_add, codifferential_codifferential, codifferential_codifferential, map_zero, zero_add,
-      add_zero]
-
 end SmoothForm
 
 /-- Bundled `ℝ`-linear isomorphism `Z^k(M) ≃ₗ[ℝ] Z*_l(M)` induced by the smooth Hodge star. -/
 def closedFormsHodgeStarEquivCoclosedForms (o : Manifold.Orientation I M (Fin m))
     (hkl : k + l = m) (hlk : l + k = m) : closedForms I M k ≃ₗ[ℝ] coclosedForms o hlk where
-  toFun α := ⟨SmoothForm.hodgeStar o hkl α.1,
-    (SmoothForm.hodgeStar_mem_coclosedForms_iff o hkl hlk α.1).2 α.2⟩
-  invFun β := ⟨(-1 : ℝ) ^ (k * l) • SmoothForm.hodgeStar o hlk β.1,
-    Submodule.smul_mem _ _ ((SmoothForm.hodgeStar_mem_closedForms_iff o hlk β.1).2 β.2)⟩
-  map_add' α₁ α₂ := Subtype.ext (map_add (SmoothForm.hodgeStar o hkl) α₁.1 α₂.1)
-  map_smul' c α := Subtype.ext (map_smul (SmoothForm.hodgeStar o hkl) c α.1)
+  toFun α := ⟨SmoothForm.hodgeStar o hkl α.val,
+    (SmoothForm.hodgeStar_mem_coclosedForms_iff o hkl hlk α.val).2 α.property⟩
+  invFun β := ⟨(-1 : ℝ) ^ (k * l) • SmoothForm.hodgeStar o hlk β.val,
+    Submodule.smul_mem _ _ ((SmoothForm.hodgeStar_mem_closedForms_iff o hlk β.val).2 β.property)⟩
+  map_add' α₁ α₂ := Subtype.ext (map_add (SmoothForm.hodgeStar o hkl) α₁.val α₂.val)
+  map_smul' c α := Subtype.ext (map_smul (SmoothForm.hodgeStar o hkl) c α.val)
   left_inv α := Subtype.ext <| by
     simp only [SmoothForm.hodgeStar_hodgeStar o hkl hlk, smul_smul, neg_one_pow_sq_eq_one_green,
       one_smul]
@@ -195,14 +160,14 @@ def closedFormsHodgeStarEquivCoclosedForms (o : Manifold.Orientation I M (Fin m)
     (o : Manifold.Orientation I M (Fin m)) (hkl : k + l = m) (hlk : l + k = m)
     (α : closedForms I M k) :
     (closedFormsHodgeStarEquivCoclosedForms o hkl hlk α : SmoothForm I M ℝ l) =
-      SmoothForm.hodgeStar o hkl α.1 := by rfl
+      SmoothForm.hodgeStar o hkl α.val := by rfl
 
 /-- Inverse underlying-form formula for `closedFormsHodgeStarEquivCoclosedForms`. -/
 @[simp, grind =] theorem coe_closedFormsHodgeStarEquivCoclosedForms_symm
     (o : Manifold.Orientation I M (Fin m)) (hkl : k + l = m) (hlk : l + k = m)
     (β : coclosedForms o hlk) :
     ((closedFormsHodgeStarEquivCoclosedForms o hkl hlk).symm β : SmoothForm I M ℝ k) =
-      (-1 : ℝ) ^ (k * l) • SmoothForm.hodgeStar o hlk β.1 := by rfl
+      (-1 : ℝ) ^ (k * l) • SmoothForm.hodgeStar o hlk β.val := by rfl
 
 section CompactInner
 
@@ -210,47 +175,33 @@ variable [CompactSpace M] (o : Manifold.Orientation I M (Fin m))
 
 namespace SmoothForm
 
-omit [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] [CompactSpace M] in
-private theorem integralTopForm_inner_smul_right (c : ℝ) (α β : SmoothForm I M ℝ k) :
-    integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k (α.1 x) ((c • β).1 x) •
-        TauCeti.riemannianVolumeForm o x) =
-      c * integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k (α.1 x) (β.1 x) •
-        TauCeti.riemannianVolumeForm o x) := by
-  rw [show (fun x ↦ alternatingFormInner (TangentSpace I x) k (α.1 x) ((c • β).1 x) •
-      TauCeti.riemannianVolumeForm o x) = c • (fun x ↦
-        alternatingFormInner (TangentSpace I x) k (α.1 x) (β.1 x) •
-          TauCeti.riemannianVolumeForm o x) by
-    funext x; rw [Submodule.coe_smul, Pi.smul_apply, map_smul, smul_eq_mul, mul_smul,
-      Pi.smul_apply], integralTopForm_smul]
-
 /-- The global `L²`-inner product of smooth `k`-forms on a compact oriented smooth Riemannian
 manifold of dimension `m = k + l`: `⟨α, β⟩_{L²} = ∫_M ⟨α, β⟩ vol_o = ∫_M α ∧ ⋆_o β`. -/
 def hodgeL2Inner (hkl : k + l = m) : SmoothForm I M ℝ k →ₗ[ℝ] SmoothForm I M ℝ k →ₗ[ℝ] ℝ where
   toFun α :=
     { toFun := fun β ↦ integralTopForm o (fun x ↦
-        alternatingFormInner (TangentSpace I x) k (α.1 x) (β.1 x) •
+        alternatingFormInner (TangentSpace I x) k (α.val x) (β.val x) •
           TauCeti.riemannianVolumeForm o x)
       map_add' := fun β₁ β₂ ↦ by
-        rw [RoughForm.integralTopForm_inner_smul_riemannianVolumeForm_comm o α.1 (β₁ + β₂).1,
+        rw [RoughForm.integralTopForm_inner_smul_riemannianVolumeForm_comm o α.val (β₁ + β₂).val,
           integralTopForm_inner_add_left o hkl β₁ β₂ α
             (.inr (by simp [compactlySupportedForms_eq_top])),
-          RoughForm.integralTopForm_inner_smul_riemannianVolumeForm_comm o β₁.1 α.1,
-          RoughForm.integralTopForm_inner_smul_riemannianVolumeForm_comm o β₂.1 α.1]
+          RoughForm.integralTopForm_inner_smul_riemannianVolumeForm_comm o β₁.val α.val,
+          RoughForm.integralTopForm_inner_smul_riemannianVolumeForm_comm o β₂.val α.val]
       map_smul' := fun c β ↦ by
-        simpa only [RingHom.id_apply, smul_eq_mul] using
-          integralTopForm_inner_smul_right o c α β }
+        simp only [RingHom.id_apply, smul_eq_mul]
+        rw [RoughForm.integralTopForm_inner_smul_riemannianVolumeForm_comm o α.val (c • β).val,
+          integralTopForm_inner_smul_left o c β α,
+          RoughForm.integralTopForm_inner_smul_riemannianVolumeForm_comm o β.val α.val] }
   map_add' := fun α₁ α₂ ↦ LinearMap.ext fun β ↦
     integralTopForm_inner_add_left o hkl α₁ α₂ β (.inr (by simp [compactlySupportedForms_eq_top]))
-  map_smul' := fun c α ↦ LinearMap.ext fun β ↦ by
-    change integralTopForm o _ = c * integralTopForm o _
-    rw [RoughForm.integralTopForm_inner_smul_riemannianVolumeForm_comm o (c • α).1 β.1,
-      integralTopForm_inner_smul_right o c β α,
-      RoughForm.integralTopForm_inner_smul_riemannianVolumeForm_comm o β.1 α.1]
+  map_smul' := fun c α ↦ LinearMap.ext fun β ↦
+    integralTopForm_inner_smul_left o c α β
 
 /-- Evaluation formula for `SmoothForm.hodgeL2Inner`. -/
 theorem hodgeL2Inner_apply (hkl : k + l = m) (α β : SmoothForm I M ℝ k) :
     hodgeL2Inner o hkl α β = integralTopForm o (fun x ↦
-      alternatingFormInner (TangentSpace I x) k (α.1 x) (β.1 x) •
+      alternatingFormInner (TangentSpace I x) k (α.val x) (β.val x) •
         TauCeti.riemannianVolumeForm o x) := by rfl
 
 /-- Wedge-star integral representation `⟨α, β⟩_{L²} = ∫_M α ∧ ⋆_o β`. -/
@@ -264,7 +215,7 @@ theorem hodgeL2Inner_eq_integralTopForm_wedge_hodgeStar (hkl : k + l = m)
 /-- Symmetry of the global `L²`-inner product: `⟨α, β⟩_{L²} = ⟨β, α⟩_{L²}`. -/
 theorem hodgeL2Inner_comm (hkl : k + l = m) (α β : SmoothForm I M ℝ k) :
     hodgeL2Inner o hkl α β = hodgeL2Inner o hkl β α :=
-  RoughForm.integralTopForm_inner_smul_riemannianVolumeForm_comm o α.1 β.1
+  RoughForm.integralTopForm_inner_smul_riemannianVolumeForm_comm o α.val β.val
 
 /-- The smooth Hodge star is a global `L²`-isometry: `⟨⋆_o α, ⋆_o β⟩_{L²} = ⟨α, β⟩_{L²}`. -/
 @[simp] theorem hodgeL2Inner_hodgeStar (hkl : k + l = m) (hlk : l + k = m)
@@ -278,7 +229,7 @@ theorem hodgeL2Inner_comm (hkl : k + l = m) (α β : SmoothForm I M ℝ k) :
 private theorem hodgeL2Inner_self_eq_sum_dim_zero (o0 : Manifold.Orientation I M (Fin 0))
     [Fintype M] (α : SmoothForm I M ℝ 0) :
     hodgeL2Inner o0 (Nat.zero_add 0) α α =
-      ∑ y : M, alternatingFormInner (TangentSpace I y) 0 (α.1 y) (α.1 y) := by
+      ∑ y : M, alternatingFormInner (TangentSpace I y) 0 (α.val y) (α.val y) := by
   classical
   have hmE : Module.finrank ℝ E = 0 := by simpa using o0.card_eq.symm
   have hsubE : Subsingleton E := Module.finrank_zero_iff.1 hmE
@@ -293,14 +244,14 @@ private theorem hodgeL2Inner_self_eq_sum_dim_zero (o0 : Manifold.Orientation I M
   have : BorelSpace E := ⟨rfl⟩
   rw [hodgeL2Inner_apply]
   let g : M → ℝ := fun x ↦
-    (alternatingFormInner (TangentSpace I x) 0 (α.1 x) (α.1 x) •
+    (alternatingFormInner (TangentSpace I x) 0 (α.val x) (α.val x) •
       TauCeti.riemannianVolumeForm o0 x) 0
   let f : M → RoughForm I M ℝ 0 := fun y ↦
     RoughForm.ofFunction I (fun z ↦ if z = y then g y else 0)
-  have hdecomp : (fun x ↦ alternatingFormInner (TangentSpace I x) 0 (α.1 x) (α.1 x) •
+  have hdecomp : (fun x ↦ alternatingFormInner (TangentSpace I x) 0 (α.val x) (α.val x) •
       TauCeti.riemannianVolumeForm o0 x) = ∑ y : M, f y := by
     funext x; ext v
-    rw [Finset.sum_apply, ContinuousAlternatingMap.sum_apply,
+    rw [Finset.sum_apply, sum_apply,
       Finset.sum_eq_single x
         (fun y _ hyx ↦ by simp [f, RoughForm.ofFunction_apply, Ne.symm hyx])
         (fun hx ↦ (hx (Finset.mem_univ x)).elim)]
@@ -341,14 +292,14 @@ private theorem hodgeL2Inner_self_eq_sum_dim_zero (o0 : Manifold.Orientation I M
   let _ := (Manifold.Orientation.mk l_lift).fact_finrank_tangentSpace y
   let c0 : Module.Basis (Fin 0) ℝ (TangentSpace I y) := b0
   have hsb := l_lift.signBasis_orientationAt b0 y
-  have hgy : g y = alternatingFormInner (TangentSpace I y) 0 (α.1 y) (α.1 y) *
+  have hgy : g y = alternatingFormInner (TangentSpace I y) 0 (α.val y) (α.val y) *
       (l_lift.orientationAt y).volumeForm c0 := by
     have hc0 : (0 : Fin 0 → TangentSpace I y) = c0 := Subsingleton.elim _ _
-    simp only [g, ContinuousAlternatingMap.smul_apply, smul_eq_mul,
+    simp only [g, smul_apply, smul_eq_mul,
       TauCeti.riemannianVolumeForm_apply, Manifold.Orientation.orientationAt_mk, hc0]
   have hprod : (Orientation.signBasis l_lift.modelOrientation b0 : ℝ) *
       ((l_lift.signAt y y : ℝ) * g y) =
-      alternatingFormInner (TangentSpace I y) 0 (α.1 y) (α.1 y) *
+      alternatingFormInner (TangentSpace I y) 0 (α.val y) (α.val y) *
         ((Orientation.signBasis (l_lift.orientationAt y) c0 : ℝ) *
           (l_lift.orientationAt y).volumeForm c0) := by
     have hsb' : (Orientation.signBasis (l_lift.orientationAt y) c0 : ℝ) =
@@ -385,7 +336,7 @@ theorem hodgeL2Inner_self_nonneg (hkl : k + l = m) (α : SmoothForm I M ℝ k) :
     rw [hodgeL2Inner_self_eq_sum_dim_zero o α]
     exact Finset.sum_nonneg fun y _ ↦ alternatingFormInner_self_nonneg _
   · have _ : NeZero m := ⟨hm⟩
-    exact RoughForm.integralTopForm_inner_self_smul_riemannianVolumeForm_nonneg o α.1
+    exact RoughForm.integralTopForm_inner_self_smul_riemannianVolumeForm_nonneg o α.val
 
 /-- Positive-definiteness of `SmoothForm.hodgeL2Inner` in arbitrary dimension `m = k + l`:
 `⟨α, α⟩_{L²} = 0 ↔ α = 0`. -/
@@ -551,7 +502,7 @@ section HodgeProjectors
 B*_k` to `Ω^k`. -/
 private def hodgeSumMapAux (hkl : k + l = m) :
     harmonicForms o hkl × exactForms I M k × coexactForms o hkl →ₗ[ℝ] SmoothForm I M ℝ k where
-  toFun p := p.1.1 + p.2.1.1 + p.2.2.1
+  toFun p := p.1.val + p.2.1.val + p.2.2.val
   map_add' _ _ := by simp only [Prod.fst_add, Prod.snd_add, Submodule.coe_add]; abel
   map_smul' _ _ := by
     simp only [Prod.smul_fst, Prod.smul_snd, Submodule.coe_smul, RingHom.id_apply, smul_add]
@@ -596,7 +547,7 @@ def hodgeDecompositionEquivOfSupEqTop :
 /-- Forward underlying-form formula for `hodgeDecompositionEquivOfSupEqTop`. -/
 @[simp] theorem hodgeDecompositionEquivOfSupEqTop_apply
     (p : harmonicForms o hkl × exactForms I M k × coexactForms o hkl) :
-    hodgeDecompositionEquivOfSupEqTop o hkl hd p = p.1.1 + p.2.1.1 + p.2.2.1 := by rfl
+    hodgeDecompositionEquivOfSupEqTop o hkl hd p = p.1.val + p.2.1.val + p.2.2.val := by rfl
 
 /-- Under standard Lean axioms, closed-form splitting `Z^k(M) = ℋ^k(M) ⊔ B^k(M)` from `ℋ^k ⊔ B^k ⊔
 B*_k = ⊤`. -/
@@ -621,15 +572,15 @@ def hodgeCoexactProj : SmoothForm I M ℝ k →ₗ[ℝ] SmoothForm I M ℝ k :=
 
 /-- Evaluation formula for `hodgeHarmonicProj`. -/
 theorem hodgeHarmonicProj_apply (α : SmoothForm I M ℝ k) : hodgeHarmonicProj o hkl hd α =
-    ((hodgeDecompositionEquivOfSupEqTop o hkl hd).symm α).1.1 := by rfl
+    ((hodgeDecompositionEquivOfSupEqTop o hkl hd).symm α).1.val := by rfl
 
 /-- Evaluation formula for `hodgeExactProj`. -/
 theorem hodgeExactProj_apply (α : SmoothForm I M ℝ k) : hodgeExactProj o hkl hd α =
-    ((hodgeDecompositionEquivOfSupEqTop o hkl hd).symm α).2.1.1 := by rfl
+    ((hodgeDecompositionEquivOfSupEqTop o hkl hd).symm α).2.1.val := by rfl
 
 /-- Evaluation formula for `hodgeCoexactProj`. -/
 theorem hodgeCoexactProj_apply (α : SmoothForm I M ℝ k) : hodgeCoexactProj o hkl hd α =
-    ((hodgeDecompositionEquivOfSupEqTop o hkl hd).symm α).2.2.1 := by rfl
+    ((hodgeDecompositionEquivOfSupEqTop o hkl hd).symm α).2.2.val := by rfl
 
 /-- Every smooth `k`-form decomposes as `H α + P_ex α + P_coex α = α`. -/
 theorem hodgeHarmonicProj_add_exact_add_coexact (α : SmoothForm I M ℝ k) :
@@ -639,17 +590,17 @@ theorem hodgeHarmonicProj_add_exact_add_coexact (α : SmoothForm I M ℝ k) :
 /-- The image of `hodgeHarmonicProj` lies in `harmonicForms o hkl`. -/
 theorem hodgeHarmonicProj_mem_harmonicForms (α : SmoothForm I M ℝ k) :
     hodgeHarmonicProj o hkl hd α ∈ harmonicForms o hkl :=
-  ((hodgeDecompositionEquivOfSupEqTop o hkl hd).symm α).1.2
+  ((hodgeDecompositionEquivOfSupEqTop o hkl hd).symm α).1.property
 
 /-- The image of `hodgeExactProj` lies in `exactForms I M k`. -/
 theorem hodgeExactProj_mem_exactForms (α : SmoothForm I M ℝ k) :
     hodgeExactProj o hkl hd α ∈ exactForms I M k :=
-  ((hodgeDecompositionEquivOfSupEqTop o hkl hd).symm α).2.1.2
+  ((hodgeDecompositionEquivOfSupEqTop o hkl hd).symm α).2.1.property
 
 /-- The image of `hodgeCoexactProj` lies in `coexactForms o hkl`. -/
 theorem hodgeCoexactProj_mem_coexactForms (α : SmoothForm I M ℝ k) :
     hodgeCoexactProj o hkl hd α ∈ coexactForms o hkl :=
-  ((hodgeDecompositionEquivOfSupEqTop o hkl hd).symm α).2.2.2
+  ((hodgeDecompositionEquivOfSupEqTop o hkl hd).symm α).2.2.property
 
 /-- The canonical projection `Ω^k(M) →ₗ[ℝ] B^k(M) ⊔ B*_k(M)` sending `α` to
 `P_ex α + P_coex α = α - H α`. -/
@@ -1066,7 +1017,8 @@ def hodgeLaplacianRangeEquiv (hkl : k + l = m) :
 /-- Underlying-form formula for `hodgeLaplacianRangeEquiv`. -/
 @[simp] theorem coe_hodgeLaplacianRangeEquiv (hkl : k + l = m)
     (α : ↥(exactForms I M k ⊔ coexactForms o hkl)) :
-    (hodgeLaplacianRangeEquiv o hd hkl α : SmoothForm I M ℝ k) = hodgeLaplacian o hkl α.1 := by rfl
+    (hodgeLaplacianRangeEquiv o hd hkl α : SmoothForm I M ℝ k) = hodgeLaplacian o hkl α.val := by
+        rfl
 
 /-- The canonical **Hodge Green's operator** `G : Ω^k(M) →ₗ[ℝ] Ω^k(M)`, vanishing on `ℋ^k(M)` and
 inverting `Δ` on `im Δ = B^k(M) ⊔ B*_k(M)`. -/
@@ -1078,7 +1030,7 @@ def hodgeGreenOperator (hkl : k + l = m) : SmoothForm I M ℝ k →ₗ[ℝ] Smoo
 theorem hodgeGreenOperator_mem_exactForms_sup_coexactForms (hkl : k + l = m)
     (α : SmoothForm I M ℝ k) :
     hodgeGreenOperator o hd hkl α ∈ exactForms I M k ⊔ coexactForms o hkl :=
-  ((hodgeLaplacianRangeEquiv o hd hkl).symm (hodgeNonharmonicProj o hkl (hd hkl) α)).2
+  ((hodgeLaplacianRangeEquiv o hd hkl).symm (hodgeNonharmonicProj o hkl (hd hkl) α)).property
 
 /-- `hodgeGreenOperator` vanishes on every harmonic `k`-form. -/
 theorem hodgeGreenOperator_of_mem_harmonicForms (hkl : k + l = m) {α : SmoothForm I M ℝ k}
@@ -1086,7 +1038,8 @@ theorem hodgeGreenOperator_of_mem_harmonicForms (hkl : k + l = m) {α : SmoothFo
   have h := hodgeProj_of_harm o hkl (hd hkl) hα
   have h0 : hodgeNonharmonicProj o hkl (hd hkl) α = 0 :=
     Subtype.ext (by rw [coe_hodgeNonharmonicProj, h.2.1, h.2.2, add_zero]; rfl)
-  simp only [hodgeGreenOperator, LinearMap.comp_apply, Submodule.coe_subtype, LinearEquiv.coe_coe,
+  simp only [hodgeGreenOperator, LinearMap.comp_apply, Submodule.coe_subtype,
+      LinearEquiv.coe_toLinearMap,
     h0, LinearEquiv.map_zero, ZeroMemClass.coe_zero]
 
 /-- The harmonic projection annihilates the range of `G`: `H (G α) = 0`. -/
@@ -1128,7 +1081,8 @@ theorem hodgeGreenOperator_hodgeLaplacian (hkl : k + l = m) (α : SmoothForm I M
           LinearMap.mem_range_self _ _), zero_add] at h1
     rw [coe_hodgeNonharmonicProj, coe_hodgeLaplacianRangeEquiv, h1,
       hodgeLaplacian_nonharmonicProj o hd hkl α]
-  simp only [hodgeGreenOperator, LinearMap.comp_apply, Submodule.coe_subtype, LinearEquiv.coe_coe,
+  simp only [hodgeGreenOperator, LinearMap.comp_apply, Submodule.coe_subtype,
+      LinearEquiv.coe_toLinearMap,
     hto, LinearEquiv.symm_apply_apply, coe_hodgeNonharmonicProj]
 
 /-- Left Green's decomposition: `G (Δ α) + H α = α`. -/
@@ -1240,7 +1194,7 @@ theorem mextDerivₗ_hodgeGreenOperator (hkl : k + (l + 1) = m) (hkl' : k + 1 + 
     (α : SmoothForm I M ℝ k) : mextDerivₗ I k (hodgeGreenOperator o hd hkl α) =
       hodgeGreenOperator o hd hkl' (mextDerivₗ I k α) :=
   comm_hodgeGreenOperator_of_comm_hodgeLaplacian o hd hkl hkl' (mextDerivₗ I k)
-    (mextDerivₗ_hodgeLaplacian o hkl hkl')
+    (fun β ↦ (hodgeLaplacian_mextDerivₗ o hkl' hkl β).symm)
     (fun _ ↦ LinearMap.mem_ker.1 <| ker_hodgeHarmonicProj o hkl' (hd hkl') ▸
       Submodule.mem_sup_left (by rw [exactForms_succ]; exact ⟨_, rfl⟩))
     (fun γ ↦ by rw [(mem_closedForms_iff_mextDerivₗ_eq_zero I _).1
@@ -1252,7 +1206,7 @@ theorem codifferential_hodgeGreenOperator (hkl : k + 1 + l = m) (hkl' : k + (l +
     (α : SmoothForm I M ℝ (k + 1)) : codifferential o hkl (hodgeGreenOperator o hd hkl α) =
       hodgeGreenOperator o hd hkl' (codifferential o hkl α) :=
   comm_hodgeGreenOperator_of_comm_hodgeLaplacian o hd hkl hkl' (codifferential o hkl)
-    (codifferential_hodgeLaplacian o hkl hkl')
+    (fun β ↦ (hodgeLaplacian_codifferential o hkl hkl' β).symm)
     (fun _ ↦ LinearMap.mem_ker.1 <| ker_hodgeHarmonicProj o hkl' (hd hkl') ▸
       Submodule.mem_sup_right ((mem_coexactForms_add_one o hkl' _).2 ⟨_, rfl⟩))
     (fun γ ↦ by rw [codifferential_eq_zero_of_mem_harmonicForms o hkl

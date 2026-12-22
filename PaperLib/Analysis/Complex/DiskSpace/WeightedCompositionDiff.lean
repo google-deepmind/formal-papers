@@ -7,7 +7,7 @@ module
 
 public import PaperLib.Analysis.Complex.DiskSpace.WeightedBergmanComposition
 public import PaperLib.Analysis.Complex.DiskSpace.WeightedBergmanProjection
-public import PaperLib.Analysis.OperatorTheory.ComplexSymmetric.RankOne
+public import PaperLib.Analysis.OperatorTheory.ComplexSymmetric.Conjugation
 
 import Mathlib.Analysis.Complex.Liouville
 import TauCeti.Analysis.Complex.Conformal.Area
@@ -51,9 +51,14 @@ and characterizes when $J W_{u_\alpha, \vartheta_\alpha}$ is an involutive conju
   `Complex.DiskWeightedBergmanSpace.weightedCompDiffOp_moebiusConjugation_reproducingKernel`:
   Zorboska's unitary weighted composition operators $W_{u_\alpha,\vartheta_\alpha}$ and the
   conjugations $J W_{u_\alpha,\vartheta_\alpha}$ together with their action on reproducing kernels.
+
+## References
+
+* Aakriti Sharma, *Complex symmetric generalized product type operators on weighted Bergman
+  spaces*, arXiv:2606.25633 (2026) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -71,7 +76,7 @@ section FlipConjugation
 
 /-- Standard flip conjugation $(J f)(z) = \overline{f(\bar{z})}$ on
 `DiskWeightedBergmanSpace 2 β`. -/
-def flipConjugation (β : ℝ) :
+@[expose] def flipConjugation (β : ℝ) :
     DiskWeightedBergmanSpace 2 β ≃ₗᵢ⋆[ℂ] DiskWeightedBergmanSpace 2 β :=
   @conjInvolution 2 β ⟨by norm_num⟩
 
@@ -113,7 +118,7 @@ section WeightedCompDiff
 
 /-- Raw pointwise expression $u(z) f^{(n)}(\vartheta(z))$ for a weighted composition-differentiation
 operator of order `n`. -/
-def weightedCompDiffFun (n : ℕ) (u ϑ f : ℂ → ℂ) : ℂ → ℂ :=
+@[expose] def weightedCompDiffFun (n : ℕ) (u ϑ f : ℂ → ℂ) : ℂ → ℂ :=
   fun z ↦ u z * iteratedDeriv n f (ϑ z)
 
 /-- Definitional expansion of `DiskWeightedBergmanSpace.weightedCompDiffFun`. -/
@@ -130,7 +135,7 @@ theorem weightedCompDiffFun_apply (n : ℕ) (u ϑ f : ℂ → ℂ) (z : ℂ) :
 /-- Boundedness predicate on `DiskWeightedBergmanSpace 2 β` for the weighted
 composition-differentiation operator $W_{u,\vartheta}^n(f) = u \cdot (f^{(n)} \circ \vartheta)$
 induced by a holomorphic weight `u` and a holomorphic self-map `ϑ` of `Metric.ball (0 : ℂ) 1`. -/
-def IsBoundedWeightedCompDiff (β : ℝ) (n : ℕ) (u ϑ : ℂ → ℂ) : Prop :=
+@[expose] def IsBoundedWeightedCompDiff (β : ℝ) (n : ℕ) (u ϑ : ℂ → ℂ) : Prop :=
   DifferentiableOn ℂ u (ball (0 : ℂ) 1) ∧
   DifferentiableOn ℂ ϑ (ball (0 : ℂ) 1) ∧
   MapsTo ϑ (ball (0 : ℂ) 1) (ball (0 : ℂ) 1) ∧
@@ -221,7 +226,7 @@ private lemma iteratedDeriv_smul_apply_of_mem {p α : ℝ}
 /-- The bounded weighted composition-differentiation operator
 $W_{u,\vartheta}^n : A_\beta^2(\mathbb{D}) \to A_\beta^2(\mathbb{D})$ given by
 $(W_{u,\vartheta}^n f)(z) = u(z) f^{(n)}(\vartheta(z))$ for $z \in \mathbb{D}$. -/
-def weightedCompDiffOp (β : ℝ) (n : ℕ) {u ϑ : ℂ → ℂ}
+@[expose] def weightedCompDiffOp (β : ℝ) (n : ℕ) {u ϑ : ℂ → ℂ}
     (hW : IsBoundedWeightedCompDiff β n u ϑ) :
     DiskWeightedBergmanSpace 2 β →L[ℂ] DiskWeightedBergmanSpace 2 β :=
   LinearMap.mkContinuous
@@ -478,17 +483,17 @@ theorem isBoundedWeightedCompDiff_of_const_symbol (β : ℝ) [Fact (-1 < β)] (n
     _ = ‖derivReproducingKernel β n w₀ hw₀‖ * ‖u_elt‖ * ‖f‖ := by ring
 
 /-- When $\vartheta(z) \equiv w_0 \in \mathbb{D}$ is constant, `weightedCompDiffOp` equals the
-rank-one operator `rankOneOp u_elt (derivReproducingKernel β n w₀ hw₀)`. -/
+rank-one operator `InnerProductSpace.rankOne ℂ u_elt (derivReproducingKernel β n w₀ hw₀)`. -/
 theorem weightedCompDiffOp_const_symbol_eq_rankOneOp {β : ℝ} [Fact (-1 < β)] {n : ℕ}
     {u : ℂ → ℂ} {w₀ : ℂ} (hw₀ : w₀ ∈ ball (0 : ℂ) 1)
     (hW : IsBoundedWeightedCompDiff β n u (fun _ ↦ w₀))
     (hu_mem : MemLp u (ENNReal.ofReal 2) (weightedDiskAreaMeasure β)) :
     weightedCompDiffOp β n hW =
-      ContinuousLinearMap.rankOneOp
+      _root_.InnerProductSpace.rankOne ℂ
         (mkOfDifferentiableOn 2 β u hW.differentiableOn_weight hu_mem)
         (derivReproducingKernel β n w₀ hw₀) := by
   ext f z hz
-  rw [weightedCompDiffOp_apply_of_mem β n hW f hz, ContinuousLinearMap.rankOneOp_apply,
+  rw [weightedCompDiffOp_apply_of_mem β n hW f hz, _root_.InnerProductSpace.rankOne_apply,
     smul_apply, mkOfDifferentiableOn_apply_of_mem 2 β _ _ _ hz,
     inner_derivReproducingKernel n hw₀ f, mul_comm]
 
@@ -501,7 +506,7 @@ section MoebiusConjugation
 /-- Weight function
 $u_{\alpha,\lambda}(z) = \lambda (1 - |\alpha|^2)^{(\beta + 2)/2}
 (1 - \bar{\alpha} z)^{-(\beta + 2)}$ for $\alpha \in \mathbb{D}$, $|\lambda| = 1$. -/
-def moebiusWeight (β : ℝ) (α lam z : ℂ) : ℂ :=
+@[expose] def moebiusWeight (β : ℝ) (α lam z : ℂ) : ℂ :=
   lam * (((1 - ‖α‖ ^ 2) ^ ((β + 2) / 2) : ℝ) : ℂ) * (1 - star α * z) ^ (-(β + 2 : ℂ))
 
 /-- Definitional expansion of `DiskWeightedBergmanSpace.moebiusWeight`. -/
@@ -513,7 +518,7 @@ theorem moebiusWeight_def (β : ℝ) (α lam z : ℂ) :
 /-- Möbius self-map symbol
 $\vartheta_{\alpha,\kappa}(z) = \kappa \frac{\alpha - z}{1 - \bar{\alpha} z}$ for
 $\alpha \in \mathbb{D}$, $|\kappa| = 1$. -/
-def moebiusSymbol (α kappa z : ℂ) : ℂ :=
+@[expose] def moebiusSymbol (α kappa z : ℂ) : ℂ :=
   kappa * ((α - z) / (1 - star α * z))
 
 /-- Definitional expansion of `DiskWeightedBergmanSpace.moebiusSymbol`. -/
@@ -822,7 +827,7 @@ theorem memLp_moebiusWeightedComp {β : ℝ} [Fact (-1 < β)] {α lam kappa : �
 
 /-- Isometric Möbius weighted composition map $W_{u_{\alpha,\lambda}, \vartheta_{\alpha,\kappa}}$
 on `DiskWeightedBergmanSpace 2 β`. -/
-def moebiusWeightedCompIsometry (β : ℝ) [Fact (-1 < β)]
+@[expose] def moebiusWeightedCompIsometry (β : ℝ) [Fact (-1 < β)]
     (α lam kappa : ℂ) (hα : α ∈ ball (0 : ℂ) 1) (hlam : ‖lam‖ = 1) (hkappa : ‖kappa‖ = 1) :
     DiskWeightedBergmanSpace 2 β →ₗᵢ[ℂ] DiskWeightedBergmanSpace 2 β where
   toFun f := mkOfDifferentiableOn 2 β
@@ -871,7 +876,7 @@ def moebiusWeightedCompIsometry (β : ℝ) [Fact (-1 < β)]
 /-- **Zorboska's unitary weighted composition operator**
 $W_{u_{\alpha,\lambda},\vartheta_{\alpha,\kappa}}$ on `DiskWeightedBergmanSpace 2 β` for
 `α ∈ Metric.ball (0 : ℂ) 1` and unimodular constants `‖lam‖ = 1`, `‖kappa‖ = 1`. -/
-def moebiusWeightedCompUnitary (β : ℝ) [Fact (-1 < β)] (α lam kappa : ℂ)
+@[expose] def moebiusWeightedCompUnitary (β : ℝ) [Fact (-1 < β)] (α lam kappa : ℂ)
     (hα : α ∈ ball (0 : ℂ) 1) (hlam : ‖lam‖ = 1) (hkappa : ‖kappa‖ = 1) :
     DiskWeightedBergmanSpace 2 β ≃ₗᵢ[ℂ] DiskWeightedBergmanSpace 2 β :=
   LinearIsometryEquiv.ofSurjective
@@ -1023,7 +1028,7 @@ theorem isBoundedWeightedCompDiff_moebiusWeightedComp (β : ℝ) [Fact (-1 < β)
 
 /-- The antiunitary operator $J W_{u_{\alpha,\lambda}, \vartheta_{\alpha,\kappa}}$ on
 `DiskWeightedBergmanSpace 2 β`. -/
-def moebiusConjugation (β : ℝ) [Fact (-1 < β)] (α lam kappa : ℂ)
+@[expose] def moebiusConjugation (β : ℝ) [Fact (-1 < β)] (α lam kappa : ℂ)
     (hα : α ∈ ball (0 : ℂ) 1) (hlam : ‖lam‖ = 1) (hkappa : ‖kappa‖ = 1) :
     DiskWeightedBergmanSpace 2 β ≃ₗᵢ⋆[ℂ] DiskWeightedBergmanSpace 2 β :=
   (moebiusWeightedCompUnitary β α lam kappa hα hlam hkappa).symm.symm.trans (flipConjugation β)

@@ -40,6 +40,11 @@ boundary mean curvature is the trace of the outward shape operator (`(n - 1) / r
   `TauCeti.PDE.boundaryMeanCurvature_annulus_inner`,
   `TauCeti.PDE.integral_boundaryMeanCurvature_annulus`,
   `TauCeti.PDE.integral_boundaryMeanCurvature_annulus_three`
+
+## References
+
+* Otis Chodosh, Ian Ruohoniemi, *On minimizers in the liquid drop model*, arXiv:2401.04822
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

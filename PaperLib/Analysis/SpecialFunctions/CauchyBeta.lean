@@ -63,6 +63,11 @@ Cauchy–Beta (Gindikin–Karpelevich) kernel:
   `Complex.not_integrable_one_add_I_mul_cpow_neg_half`,
   `Complex.integral_Ioo_cpow_two_mul_inv_sqrt_mul_cos_arcsin_one`: concrete non-vacuity and
   sharpness witnesses.
+
+## References
+
+* Zhuohui Zhang, *Intertwining Operator for $Sp(4,\mathbb{R})$ and Orthogonal Polynomials*,
+  arXiv:1909.01510 (2019) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -283,7 +288,7 @@ private lemma memLp_two_laplaceGammaProfile {α : ℝ} (hα : 1 / 2 < α) :
     rw [Set.indicator_of_mem hu, laplaceGammaProfile, Set.indicator_of_mem hu, norm_mul, norm_exp,
       norm_real, norm_real, Real.norm_of_nonneg (Real.rpow_nonneg hu0.le _),
       Real.norm_of_nonneg (mul_nonneg (Real.exp_nonneg _) (Real.rpow_nonneg hu0.le _)),
-      mul_pow, ← Real.exp_nat_mul, ← Real.rpow_natCast (u ^ (α - 1)) 2, ← Real.rpow_mul hu0.le]
+      mul_pow, ← Real.exp_natCast_mul, ← Real.rpow_natCast (u ^ (α - 1)) 2, ← Real.rpow_mul hu0.le]
     congr 2
     · simp
     · push_cast; ring

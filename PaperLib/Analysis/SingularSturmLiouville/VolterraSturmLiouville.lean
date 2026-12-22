@@ -34,6 +34,12 @@ fundamental-basis representations in terms of `fundC` and `fundS`.
   `SingularSturmLiouville.eq_linear_comb_fund_of_isVolterraSLSol`: conversion from Volterra
   solutions with real `q ∈ L²(0, l)` to Savchuk–Shkalikov Carathéodory pairs and `{fundC, fundS}`
   linear combinations.
+
+## References
+
+* Vladislav V. Kravchenko, L. Estefania Murcia-Lozano, Nikolaos Pallikarakis, *Neumann series of
+  Bessel functions in direct and inverse spherically symmetric transmission eigenvalue
+  problems*, arXiv:2507.16554 (2025) (source licensed under CC BY 4.0).
 -/
 
 open Complex Filter MeasureTheory Set Topology

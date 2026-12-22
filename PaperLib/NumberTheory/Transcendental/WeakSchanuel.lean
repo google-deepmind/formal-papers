@@ -7,7 +7,6 @@ module
 
 public import PaperLib.NumberTheory.Transcendental.ExponentialMatrix.Defs
 
-import Mathlib.Algebra.MvPolynomial.Monad
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.RingTheory.AlgebraicIndependent.AlgebraicClosure
 import PaperLib.NumberTheory.Transcendental.ExponentialMatrix.Basic
@@ -78,6 +77,8 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`).
   doi:10.1007/978-3-662-11569-5.
 - B. Zilber, *Pseudo-exponentiation on algebraically closed fields of characteristic zero*, Ann.
   Pure Appl. Logic 132 (2005), 67–95, doi:10.1016/j.apal.2004.07.001.
+* Tapas Chatterjee, Sonika Dhillon, *Special values of derivatives of certain $L$-functions*,
+  arXiv:2408.13737 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -187,7 +188,7 @@ private lemma linearCombination_of_linearIndependent_finite
   have hex : ∀ k : κ, ∃ w : ι → K, L w = Pi.single k 1 :=
     fun k ↦ hL_surj (Pi.single k 1)
   choose w hw using hex
-  -- Step 2: Pull back polynomial relations via `MvPolynomial.bind₁` and right-inverse polynomials.
+  -- Step 2: Pull back polynomial relations via `MvPolynomial.aeval` and right-inverse polynomials.
   let f : κ → MvPolynomial ι K := fun i ↦ ∑ j : ι, MvPolynomial.C (A i j) * MvPolynomial.X j
   let g : ι → MvPolynomial κ K := fun j ↦ ∑ k : κ, MvPolynomial.C (w k j) * MvPolynomial.X k
   have hgf : ∀ i : κ, MvPolynomial.aeval g (f i) = MvPolynomial.X i := fun i ↦ by
@@ -205,10 +206,10 @@ private lemma linearCombination_of_linearIndependent_finite
     simp [hw, Pi.single_apply]
   rw [algebraicIndependent_iff]
   intro P hP
-  let Q : MvPolynomial ι K := MvPolynomial.bind₁ f P
+  let Q : MvPolynomial ι K := MvPolynomial.aeval f P
   have hQ_eval : MvPolynomial.aeval y Q = 0 := by
     dsimp only [Q]
-    rw [MvPolynomial.aeval_bind₁]
+    rw [MvPolynomial.comp_aeval_apply]
     have hfy :
         (fun i ↦ MvPolynomial.aeval y (f i)) = fun i ↦ ∑ j, algebraMap K F (A i j) * y j := by
       ext i
@@ -217,8 +218,9 @@ private lemma linearCombination_of_linearIndependent_finite
   have hQ0 : Q = 0 := algebraicIndependent_iff.mp hy Q hQ_eval
   have hPg : MvPolynomial.aeval g Q = P := by
     dsimp only [Q]
-    rw [MvPolynomial.aeval_bind₁, show (fun i ↦ MvPolynomial.aeval g (f i)) = MvPolynomial.X from
-      funext hgf, MvPolynomial.aeval_X_left, AlgHom.id_apply]
+    rw [MvPolynomial.comp_aeval_apply,
+      show (fun i ↦ MvPolynomial.aeval g (f i)) = MvPolynomial.X from funext hgf,
+      MvPolynomial.aeval_X_left, AlgHom.id_apply]
   rw [hQ0, map_zero] at hPg
   exact hPg.symm
 
@@ -289,7 +291,7 @@ theorem IsWeakSchanuel.algebraicIndependent_rat {E : _root_.AddChar F F} (hE : I
     _root_.AlgebraicIndependent ℚ l := by
   refine algebraicIndependent_of_finite_type fun t ht ↦ ?_
   have : Finite t := ht.to_subtype
-  exact hE.algebraicIndependent_rat_finite (fun i ↦ hl i.1)
+  exact hE.algebraicIndependent_rat_finite (fun i ↦ hl i.val)
     (hli.comp Subtype.val Subtype.val_injective)
 
 /-- Arbitrary-index characterization of `PaperLib.AddChar.IsWeakSchanuel` over any universe. -/
@@ -414,7 +416,7 @@ theorem weakSchanuelConjecture_iff_principal_log :
           _root_.AlgebraicIndependent ℚ (fun i ↦ _root_.Complex.log (α i)) := by
   rw [weakSchanuelConjecture_iff_algebraicLogs]
   refine ⟨fun hW n α hα hli ↦ hW n (fun i ↦ _root_.Complex.log (α i))
-    (fun i ↦ TauCeti.log_mem_algebraicLogs (hα i).1) hli, fun hP n l hl hli ↦ ?_⟩
+    (fun i ↦ TauCeti.log_mem_algebraicLogs_iff.mpr (hα i).1) hli, fun hP n l hl hli ↦ ?_⟩
   -- Step 1: Express each `l i` in the `ℚ`-span of principal logs of algebraic numbers plus `π i`.
   have hex : ∀ i : Fin n, ∃ α : ℂ, (IsAlgebraic ℚ α ∧ α ≠ 0) ∧
       ∃ k : ℤ, l i = _root_.Complex.log α + k * (2 * Real.pi * _root_.Complex.I) := fun i ↦ by
@@ -498,7 +500,7 @@ theorem WeakSchanuelConjecture.algebraicIndependent_log (hW : WeakSchanuelConjec
     {ι : Type*} {α : ι → ℂ} (hα : ∀ i, IsAlgebraic ℚ (α i))
     (hli : LinearIndependent ℚ (fun i ↦ _root_.Complex.log (α i))) :
     _root_.AlgebraicIndependent ℚ (fun i ↦ _root_.Complex.log (α i)) :=
-  hW.algebraicIndependent_rat (fun i ↦ TauCeti.log_mem_algebraicLogs (hα i)) hli
+  hW.algebraicIndependent_rat (fun i ↦ TauCeti.log_mem_algebraicLogs_iff.mpr (hα i)) hli
 
 /-- Under `PaperLib.Complex.WeakSchanuelConjecture`, for every family of real algebraic numbers
 whose real logarithms `Real.log (x i)` are $\mathbb{Q}$-linearly independent, those real logarithms
@@ -512,7 +514,7 @@ theorem WeakSchanuelConjecture.algebraicIndependent_real_log (hW : WeakSchanuelC
   have hliC : LinearIndependent ℚ (fun i ↦ (Real.log (x i) : ℂ)) :=
     hli.map' j.toLinearMap (LinearMap.ker_eq_bot.mpr _root_.Complex.ofReal_injective)
   have hindC := hW.algebraicIndependent_rat
-    (fun i ↦ TauCeti.ofReal_log_mem_algebraicLogs (hx i)) hliC
+    (fun i ↦ TauCeti.ofReal_log_mem_algebraicLogs_iff.mpr (hx i)) hliC
   exact (hcomp ▸ hindC).of_comp j
 
 /-- Under `PaperLib.Complex.WeakSchanuelConjecture`, for every family of real algebraic numbers

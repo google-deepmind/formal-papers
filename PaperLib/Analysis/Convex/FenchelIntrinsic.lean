@@ -52,8 +52,10 @@ private lemma exists_linearMap_nonpos_of_zero_notMem_convex {E : Type*} [NormedA
   by_cases h0_span : (0 : E) ∈ affineSpan ℝ D
   · let V : Submodule ℝ E := (affineSpan ℝ D).direction
     let e : V ≃ₜ affineSpan ℝ D :=
-      { toFun v := ⟨(v : E), by simpa using AffineSubspace.vadd_mem_of_mem_direction v.2 h0_span⟩
-        invFun x := ⟨(x : E), by simpa using AffineSubspace.vsub_mem_direction x.2 h0_span⟩
+      { toFun v := ⟨(v : E), by
+          simpa using AffineSubspace.vadd_mem_of_mem_direction v.property h0_span⟩
+        invFun x := ⟨(x : E), by
+          simpa using AffineSubspace.vsub_mem_direction x.property h0_span⟩
         left_inv _ := Subtype.ext rfl
         right_inv _ := Subtype.ext rfl
         continuous_toFun := by fun_prop
@@ -248,7 +250,7 @@ private lemma intrinsicInterior_sep_alpha_pos {E : Type*} [NormedAddCommGroup E]
       simpa using hneg0
   have hV₀_ker : V₀ ≤ LinearMap.ker η := hV₀ ▸ Submodule.span_le.2 hdom_ker
   exact hη₀_ne <| LinearMap.ext fun v ↦ by
-    rw [← hη_apply v, LinearMap.mem_ker.1 (hV₀_ker v.2), LinearMap.zero_apply]
+    rw [← hη_apply v, LinearMap.mem_ker.1 (hV₀_ker v.property), LinearMap.zero_apply]
 
 private lemma fenchelConjugate_le_of_sep_C1 {E : Type*} [TopologicalSpace E] [AddCommGroup E]
     [Module ℝ E] {f : E → EReal} (hf_bot : ∀ x, f x ≠ ⊥) {x₀ : E} (V₀ : Submodule ℝ E)

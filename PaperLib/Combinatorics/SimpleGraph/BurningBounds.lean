@@ -60,9 +60,14 @@ graphs (`SimpleGraph V`):
   `SimpleGraph.IsUniversal.burningNumber_eq_two`,
   `SimpleGraph.exists_isUniversal_of_connected_isEmpty_p4_c4`,
   `SimpleGraph.IsThresholdGraph.burningNumber_le_two`, `SimpleGraph.IsThresholdGraph.isWellBurnable`
+
+## References
+
+* Jean Guillaume, Tyriana Williams, *A Structural Approach to Burning Number*, arXiv:2606.04178
+  (2026) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace SimpleGraph
 
@@ -113,7 +118,7 @@ variable {V W : Type*}
 
 /-- A finite simple graph `G : SimpleGraph V` is *well-burnable* if its burning number satisfies
 $\beta(G) \le \lceil \sqrt{|V|} \rceil_+$. -/
-def IsWellBurnable [Fintype V] (G : SimpleGraph V) : Prop :=
+@[expose] def IsWellBurnable [Fintype V] (G : SimpleGraph V) : Prop :=
   G.burningNumber ≤ ⌈Real.sqrt (Fintype.card V : ℝ)⌉₊
 
 /-- Definitional expansion of `SimpleGraph.IsWellBurnable`. -/
@@ -164,7 +169,7 @@ theorem isWellBurnable_pathGraph (n : ℕ) : (pathGraph n).IsWellBurnable := by
 
 /-- Fixed-order **Burning Number Conjecture** predicate: every connected simple graph on `Fin n`
 is well-burnable. -/
-def BurningNumberConjectureFor (n : ℕ) : Prop :=
+@[expose] def BurningNumberConjectureFor (n : ℕ) : Prop :=
   ∀ G : SimpleGraph (Fin n), G.Connected → G.IsWellBurnable
 
 /-- Definitional expansion of `SimpleGraph.BurningNumberConjectureFor`. -/
@@ -173,7 +178,7 @@ lemma burningNumberConjectureFor_def (n : ℕ) :
       (∀ G : SimpleGraph (Fin n), G.Connected → G.IsWellBurnable) := rfl
 
 /-- Logical characterization of `SimpleGraph.BurningNumberConjectureFor`. -/
-@[simp, grind =]
+@[grind =]
 theorem burningNumberConjectureFor_iff {n : ℕ} :
     BurningNumberConjectureFor n ↔ ∀ G : SimpleGraph (Fin n), G.Connected → G.IsWellBurnable :=
   Iff.rfl
@@ -185,7 +190,7 @@ theorem burningNumberConjectureFor_of_le_two {n : ℕ} (hn : n ≤ 2) :
 
 /-- **Bonato–Janssen–Roshanbin Burning Number Conjecture (2016)**: every finite connected simple
 graph `G` satisfies $\beta(G) \le \lceil\sqrt{|V(G)|}\rceil_+$. -/
-def BurningNumberConjecture : Prop :=
+@[expose] def BurningNumberConjecture : Prop :=
   ∀ n : ℕ, BurningNumberConjectureFor n
 
 /-- Definitional expansion of `SimpleGraph.BurningNumberConjecture`. -/

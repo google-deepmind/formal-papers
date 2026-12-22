@@ -37,6 +37,11 @@ marked star elements and star weights, specialization to `WithBotTop P₀`, and 
   `Order.markedStarElements_eq_empty_of_linearOrder`, `Order.markedStarElements_fin_five`,
   `Order.markedStarWeight_fin_five`, `Order.isMarkedStarElement_withBotTop_posetX_c`,
   `Order.markedStarWeight_withBotTop_posetX_c`, `Order.isMarkedStarElement_withBotTop_posetX_iff`
+
+## References
+
+* Ghislain Fourier, *On facet gaps of order and chain polytopes*, arXiv:2608.19989 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -54,29 +59,33 @@ satisfies `(a : P) < z.1 ≤ q.1`, `C` is a chain, and every `y : P` strictly be
 comparable to all elements of `C` lies in `C`. -/
 def IsMarkedSatChain (A : Set P) (q : {p : P // p ∉ A}) (a : A)
     (C : Finset {p : P // p ∉ A}) : Prop :=
-  (a : P) < q.1 ∧ q ∈ C ∧ (∀ z ∈ C, (a : P) < z.1 ∧ z.1 ≤ q.1) ∧
+  (a : P) < q.val ∧ q ∈ C ∧ (∀ z ∈ C, (a : P) < z.val ∧ z.val ≤ q.val) ∧
     IsChain (· ≤ ·) (C : Set {p : P // p ∉ A}) ∧
-    ∀ y : P, (a : P) < y → y < q.1 → (∀ z ∈ C, y ≤ z.1 ∨ z.1 ≤ y) → ∃ z ∈ C, z.1 = y
+    ∀ y : P, (a : P) < y → y < q.val → (∀ z ∈ C, y ≤ z.val ∨ z.val ≤ y) → ∃ z ∈ C, z.val = y
 
 /-- Definitional unfolding of `Order.IsMarkedSatChain`. -/
 theorem isMarkedSatChain_def (A : Set P) (q : {p : P // p ∉ A}) (a : A)
     (C : Finset {p : P // p ∉ A}) :
-    IsMarkedSatChain P A q a C = ((a : P) < q.1 ∧ q ∈ C ∧ (∀ z ∈ C, (a : P) < z.1 ∧ z.1 ≤ q.1) ∧
+    IsMarkedSatChain P A q a C =
+      ((a : P) < q.val ∧ q ∈ C ∧ (∀ z ∈ C, (a : P) < z.val ∧ z.val ≤ q.val) ∧
       IsChain (· ≤ ·) (C : Set {p : P // p ∉ A}) ∧
-      ∀ y : P, (a : P) < y → y < q.1 → (∀ z ∈ C, y ≤ z.1 ∨ z.1 ≤ y) → ∃ z ∈ C, z.1 = y) := by
+      ∀ y : P, (a : P) < y → y < q.val → (∀ z ∈ C, y ≤ z.val ∨ z.val ≤ y) →
+        ∃ z ∈ C, z.val = y) := by
   rfl
 variable {P}
 @[simp, grind =] lemma isMarkedSatChain_iff {A : Set P} {q : {p : P // p ∉ A}} {a : A}
     {C : Finset {p : P // p ∉ A}} :
-    IsMarkedSatChain P A q a C ↔ (a : P) < q.1 ∧ q ∈ C ∧ (∀ z ∈ C, (a : P) < z.1 ∧ z.1 ≤ q.1) ∧
+    IsMarkedSatChain P A q a C ↔
+      (a : P) < q.val ∧ q ∈ C ∧ (∀ z ∈ C, (a : P) < z.val ∧ z.val ≤ q.val) ∧
       IsChain (· ≤ ·) (C : Set {p : P // p ∉ A}) ∧
-      ∀ y : P, (a : P) < y → y < q.1 → (∀ z ∈ C, y ≤ z.1 ∨ z.1 ≤ y) → ∃ z ∈ C, z.1 = y := by
+      ∀ y : P, (a : P) < y → y < q.val → (∀ z ∈ C, y ≤ z.val ∨ z.val ≤ y) →
+        ∃ z ∈ C, z.val = y := by
   rfl
 
 namespace IsMarkedSatChain
 variable {A : Set P} {q : {p : P // p ∉ A}} {a : A} {C : Finset {p : P // p ∉ A}}
 /-- The anchor `a` of a marked saturated chain `(a, C)` ending at `q` lies strictly below `q`. -/
-theorem lt (h : IsMarkedSatChain P A q a C) : (a : P) < q.1 := h.1
+theorem lt (h : IsMarkedSatChain P A q a C) : (a : P) < q.val := h.1
 
 /-- The terminal point `q` of a marked saturated chain `(a, C)` belongs to `C`. -/
 theorem mem_self (h : IsMarkedSatChain P A q a C) : q ∈ C := h.2.1
@@ -86,7 +95,7 @@ theorem nonempty (h : IsMarkedSatChain P A q a C) : C.Nonempty := ⟨q, h.mem_se
 
 /-- Every `z ∈ C` in `(a, C)` ending at `q` satisfies `(a : P) < z.1 ≤ q.1`. -/
 theorem mem_bounds (h : IsMarkedSatChain P A q a C) {z : {p : P // p ∉ A}} (hz : z ∈ C) :
-    (a : P) < z.1 ∧ z.1 ≤ q.1 := h.2.2.1 z hz
+    (a : P) < z.val ∧ z.val ≤ q.val := h.2.2.1 z hz
 
 /-- The underlying finset `C` of a marked saturated chain is a chain. -/
 theorem isChain (h : IsMarkedSatChain P A q a C) :
@@ -94,8 +103,8 @@ theorem isChain (h : IsMarkedSatChain P A q a C) :
 
 /-- Under an admissible decomposition `(U₁, U₂)`, if `q.1 ∈ U₂` then `C ⊆ U₂`. -/
 theorem mem_u₂ (h : IsMarkedSatChain P A q a C) {U₁ U₂ : Set P}
-    (hadm : IsAdmissibleDecomposition P A U₁ U₂) (hq : q.1 ∈ U₂) :
-    ∀ z ∈ C, z.1 ∈ U₂ := fun z hz ↦ hadm.2.2 z.2 hq (h.mem_bounds hz).2
+    (hadm : IsAdmissibleDecomposition P A U₁ U₂) (hq : q.val ∈ U₂) :
+    ∀ z ∈ C, z.val ∈ U₂ := fun z hz ↦ hadm.2.2 z.property hq (h.mem_bounds hz).2
 end IsMarkedSatChain
 
 private lemma exists_max_of_chain_finset {Q : Type*} [PartialOrder Q] {K : Finset Q}
@@ -106,7 +115,7 @@ private lemma exists_max_of_chain_finset {Q : Type*} [PartialOrder Q] {K : Finse
 
 /-- A singleton `{q}` forms a marked saturated chain with anchor `a : A` iff `(a : P) ⋖ q.1`. -/
 theorem isMarkedSatChain_singleton_iff {A : Set P} {q : {p : P // p ∉ A}} {a : A} :
-    IsMarkedSatChain P A q a {q} ↔ (a : P) ⋖ q.1 := by
+    IsMarkedSatChain P A q a {q} ↔ (a : P) ⋖ q.val := by
   refine ⟨fun h ↦ ⟨h.lt, fun y hay hyq ↦ ?_⟩, fun haq ↦ ?_⟩
   · obtain ⟨z, hz, hzy⟩ := h.2.2.2.2 y hay hyq fun z hz ↦ by
       rw [Finset.mem_singleton.mp hz]; exact Or.inl hyq.le
@@ -119,7 +128,7 @@ theorem isMarkedSatChain_singleton_iff {A : Set P} {q : {p : P // p ∉ A}} {a :
 marked saturated chain `(a, insert q C')` ending at `q`. -/
 theorem isMarkedSatChain_insert_of_covBy [DecidableEq P] {A : Set P}
     {s q : {p : P // p ∉ A}} {a : A} {C' : Finset {p : P // p ∉ A}}
-    (hsq : s.1 ⋖ q.1) (hC' : IsMarkedSatChain P A s a C') :
+    (hsq : s.val ⋖ q.val) (hC' : IsMarkedSatChain P A s a C') :
     IsMarkedSatChain P A q a (insert q C') := by
   refine ⟨hC'.lt.trans hsq.lt, Finset.mem_insert_self q C', fun z hz ↦ ?_, ?_, ?_⟩
   · rcases Finset.mem_insert.mp hz with rfl | hz'
@@ -143,7 +152,7 @@ theorem isMarkedSatChain_erase_max [DecidableEq P] {A : Set P} {q : {p : P // p 
     {a : A} {C : Finset {p : P // p ∉ A}}
     (hC : IsMarkedSatChain P A q a C) (hne : C ≠ {q}) :
     (C.erase q).Nonempty ∧
-      ∃ s ∈ C.erase q, (∀ z ∈ C.erase q, z ≤ s) ∧ s.1 ⋖ q.1 ∧
+      ∃ s ∈ C.erase q, (∀ z ∈ C.erase q, z ≤ s) ∧ s.val ⋖ q.val ∧
         IsMarkedSatChain P A s a (C.erase q) := by
   have hne' : (C.erase q).Nonempty := by
     by_contra hemp; rw [Finset.not_nonempty_iff_eq_empty] at hemp
@@ -152,13 +161,13 @@ theorem isMarkedSatChain_erase_max [DecidableEq P] {A : Set P} {q : {p : P // p 
     hC.isChain.mono (Finset.erase_subset q C)
   obtain ⟨s, hsE, hle_s⟩ := exists_max_of_chain_finset hchain' hne'
   have hsC : s ∈ C := Finset.mem_of_mem_erase hsE
-  have hsq_lt : s.1 < q.1 := lt_of_le_of_ne (hC.mem_bounds hsC).2 fun heq ↦
+  have hsq_lt : s.val < q.val := lt_of_le_of_ne (hC.mem_bounds hsC).2 fun heq ↦
     Finset.ne_of_mem_erase hsE (Subtype.ext heq)
-  have hsq : s.1 ⋖ q.1 := ⟨hsq_lt, fun y hsy hyq ↦ by
+  have hsq : s.val ⋖ q.val := ⟨hsq_lt, fun y hsy hyq ↦ by
     obtain ⟨z, hzC, hzy⟩ := hC.2.2.2.2 y ((hC.mem_bounds hsC).1.trans hsy) hyq fun z hz ↦ by
       by_cases hzq : z = q
       exacts [Or.inl (hzq ▸ hyq.le),
-        Or.inr (le_trans (hle_s z (Finset.mem_erase.mpr ⟨hzq, hz⟩) : z.1 ≤ s.1) hsy.le)]
+        Or.inr (le_trans (hle_s z (Finset.mem_erase.mpr ⟨hzq, hz⟩) : z.val ≤ s.val) hsy.le)]
     exact hsy.not_ge (hzy ▸ hle_s z (Finset.mem_erase.mpr
       ⟨fun h ↦ hyq.ne (hzy.symm.trans (congrArg Subtype.val h)), hzC⟩))⟩
   refine ⟨hne', s, hsE, hle_s, hsq, (hC.mem_bounds hsC).1, hsE, fun z hz ↦
@@ -176,11 +185,11 @@ theorem exists_isMarkedSatChain_of_isMarkedPoset [Finite P] {A : Set P} {lam : A
   classical
   refine WellFoundedLT.induction
     (motive := fun u : {p : P // p ∉ A} ↦ ∃ a C, IsMarkedSatChain P A u a C) q fun u ih ↦ ?_
-  have hlt_ne : {p : P | p < u.1}.Nonempty := by
-    by_contra hemp; exact u.2 (hmark.1 u.1 fun z hzu ↦ (eq_or_lt_of_le hzu).elim
+  have hlt_ne : {p : P | p < u.val}.Nonempty := by
+    by_contra hemp; exact u.property (hmark.1 u.val fun z hzu ↦ (eq_or_lt_of_le hzu).elim
       (fun h ↦ le_of_eq h.symm) fun hlt ↦ False.elim (hemp ⟨z, hlt⟩))
-  obtain ⟨s, hs⟩ := (Finite.to_wellFoundedGT (α := P)).exists_maximal {p : P | p < u.1} hlt_ne
-  have hcov : s ⋖ u.1 := ⟨hs.prop, fun w hsw hwu ↦ hsw.not_ge (hs.le_of_ge hwu hsw.le)⟩
+  obtain ⟨s, hs⟩ := (Finite.to_wellFoundedGT (α := P)).exists_maximal {p : P | p < u.val} hlt_ne
+  have hcov : s ⋖ u.val := ⟨hs.prop, fun w hsw hwu ↦ hsw.not_ge (hs.le_of_ge hwu hsw.le)⟩
   by_cases hsA : s ∈ A
   · exact ⟨⟨s, hsA⟩, {u}, isMarkedSatChain_singleton_iff.mpr hcov⟩
   · obtain ⟨a, C', hC'⟩ := ih ⟨s, hsA⟩ hcov.lt
@@ -191,17 +200,17 @@ increasing covering sequence `a = z 0 ⋖ z 1 ⋖ ... ⋖ z (m + 1) = q` whose e
 biject with `C`. -/
 theorem IsMarkedSatChain.exists_covBy_seq {A : Set P} {q : {p : P // p ∉ A}} {a : A}
     {C : Finset {p : P // p ∉ A}} (h : IsMarkedSatChain P A q a C) :
-    ∃ (m : ℕ) (z : Fin (m + 2) → P), z 0 = a.1 ∧ z (Fin.last (m + 1)) = q.1 ∧
+    ∃ (m : ℕ) (z : Fin (m + 2) → P), z 0 = a.val ∧ z (Fin.last (m + 1)) = q.val ∧
       (∀ i : Fin (m + 1), z i.castSucc ⋖ z i.succ) ∧
-      (∀ i : Fin (m + 1), ∃ u ∈ C, u.1 = z i.succ) ∧
-      (∀ u ∈ C, ∃ i : Fin (m + 1), z i.succ = u.1) := by
+      (∀ i : Fin (m + 1), ∃ u ∈ C, u.val = z i.succ) ∧
+      (∀ u ∈ C, ∃ i : Fin (m + 1), z i.succ = u.val) := by
   classical
   suffices ∀ n : ℕ, ∀ {s : {p : P // p ∉ A}} {K : Finset {p : P // p ∉ A}},
       K.card = n → IsMarkedSatChain P A s a K →
-      ∃ (m : ℕ) (z : Fin (m + 2) → P), z 0 = a.1 ∧ z (Fin.last (m + 1)) = s.1 ∧
+      ∃ (m : ℕ) (z : Fin (m + 2) → P), z 0 = a.val ∧ z (Fin.last (m + 1)) = s.val ∧
         (∀ i : Fin (m + 1), z i.castSucc ⋖ z i.succ) ∧
-        (∀ i : Fin (m + 1), ∃ u ∈ K, u.1 = z i.succ) ∧
-        (∀ u ∈ K, ∃ i : Fin (m + 1), z i.succ = u.1) from this C.card rfl h
+        (∀ i : Fin (m + 1), ∃ u ∈ K, u.val = z i.succ) ∧
+        (∀ u ∈ K, ∃ i : Fin (m + 1), z i.succ = u.val) from this C.card rfl h
   intro n; induction n with
   | zero =>
     intro s K hn hK; rw [Finset.card_eq_zero.mp hn] at hK
@@ -209,17 +218,17 @@ theorem IsMarkedSatChain.exists_covBy_seq {A : Set P} {q : {p : P // p ∉ A}} {
   | succ n ih =>
     intro s K hn hK; by_cases hsing : K = {s}
     · subst hsing
-      refine ⟨0, fun i : Fin 2 ↦ if i = 0 then a.1 else s.1, rfl, rfl, ?_, ?_, ?_⟩
+      refine ⟨0, fun i : Fin 2 ↦ if i = 0 then a.val else s.val, rfl, rfl, ?_, ?_, ?_⟩
       · intro i; fin_cases i; exact isMarkedSatChain_singleton_iff.mp hK
       · intro i; fin_cases i; exact ⟨s, Finset.mem_singleton_self s, rfl⟩
       · intro u hu; rw [Finset.mem_singleton.mp hu]; exact ⟨0, rfl⟩
     · obtain ⟨_, t, _, _, hts, hKt⟩ := isMarkedSatChain_erase_max hK hsing
       have hcard : (K.erase s).card = n := by rw [Finset.card_erase_of_mem hK.mem_self, hn]; rfl
       obtain ⟨m', z', hz0, hzlast, hcov, hmemK, hKmem⟩ := ih hcard hKt
-      let z : Fin (m' + 3) → P := Fin.snoc (α := fun _ ↦ P) z' s.1
+      let z : Fin (m' + 3) → P := Fin.snoc (α := fun _ ↦ P) z' s.val
       have hzc : ∀ j : Fin (m' + 2), z j.castSucc = z' j :=
-        Fin.snoc_castSucc (α := fun _ ↦ P) s.1 z'
-      have hzl : z (Fin.last (m' + 2)) = s.1 := Fin.snoc_last (α := fun _ ↦ P) s.1 z'
+        Fin.snoc_castSucc (α := fun _ ↦ P) s.val z'
+      have hzl : z (Fin.last (m' + 2)) = s.val := Fin.snoc_last (α := fun _ ↦ P) s.val z'
       have hsl : (Fin.last (m' + 1)).succ = Fin.last (m' + 2) := rfl
       have hsc : ∀ j : Fin (m' + 1), j.castSucc.succ = j.succ.castSucc := fun _ ↦ rfl
       refine ⟨m' + 1, z, ?_, hzl, ?_, ?_, ?_⟩
@@ -260,27 +269,27 @@ theorem one_le_markedSatChainCount [Finite P] {A : Set P} {lam : A → ℝ}
   exact Nat.card_pos
 
 private lemma satChain_fiber_heq {Q : Type*} [PartialOrder Q] {A : Set Q} {q : {p : Q // p ∉ A}}
-    {s₁ s₂ : {s : {p : Q // p ∉ A} // s.1 ⋖ q.1}} (hs : s₁ = s₂) {a : A}
+    {s₁ s₂ : {s : {p : Q // p ∉ A} // s.val ⋖ q.val}} (hs : s₁ = s₂) {a : A}
     {C₁ C₂ : Finset {p : Q // p ∉ A}} (hC : C₁ = C₂)
-    {h₁ : IsMarkedSatChain Q A s₁.1 a C₁} {h₂ : IsMarkedSatChain Q A s₂.1 a C₂} :
+    {h₁ : IsMarkedSatChain Q A s₁.val a C₁} {h₂ : IsMarkedSatChain Q A s₂.val a C₂} :
     (⟨⟨a, C₁⟩, h₁⟩ :
-      {ac : A × Finset {p : Q // p ∉ A} // IsMarkedSatChain Q A s₁.1 ac.1 ac.2}) ≍
+      {ac : A × Finset {p : Q // p ∉ A} // IsMarkedSatChain Q A s₁.val ac.1 ac.2}) ≍
     (⟨⟨a, C₂⟩, h₂⟩ :
-      {ac : A × Finset {p : Q // p ∉ A} // IsMarkedSatChain Q A s₂.1 ac.1 ac.2}) := by
+      {ac : A × Finset {p : Q // p ∉ A} // IsMarkedSatChain Q A s₂.val ac.1 ac.2}) := by
   subst hs hC; rfl
 
 /-- Cover recursion for `Order.markedSatChainCount`: the number of marked saturated chains ending
 at `q` equals the number of marked lower covers of `q` plus the sum of `markedSatChainCount`
 over all unmarked lower covers of `q`. -/
 theorem markedSatChainCount_eq_sum_covBy [Finite P] (A : Set P) (q : {p : P // p ∉ A}) :
-    markedSatChainCount P A q = Nat.card {a : A // (a : P) ⋖ q.1} +
-      ∑ᶠ s : {s : {p : P // p ∉ A} // s.1 ⋖ q.1}, markedSatChainCount P A s := by
+    markedSatChainCount P A q = Nat.card {a : A // (a : P) ⋖ q.val} +
+      ∑ᶠ s : {s : {p : P // p ∉ A} // s.val ⋖ q.val}, markedSatChainCount P A s := by
   classical
   let LHS := {ac : A × Finset {p : P // p ∉ A} // IsMarkedSatChain P A q ac.1 ac.2}
-  let Base := {a : A // (a : P) ⋖ q.1}
-  let Cov := {s : {p : P // p ∉ A} // s.1 ⋖ q.1}
+  let Base := {a : A // (a : P) ⋖ q.val}
+  let Cov := {s : {p : P // p ∉ A} // s.val ⋖ q.val}
   let Fiber (s : Cov) :=
-    {ac : A × Finset {p : P // p ∉ A} // IsMarkedSatChain P A s.1 ac.1 ac.2}
+    {ac : A × Finset {p : P // p ∉ A} // IsMarkedSatChain P A s.val ac.1 ac.2}
   have he : Nonempty (LHS ≃ Base ⊕ Sigma Fiber) := ⟨{
     toFun := fun ⟨⟨a, C⟩, hC⟩ ↦
       if hsing : C = {q} then Sum.inl ⟨a, isMarkedSatChain_singleton_iff.mp (hsing ▸ hC)⟩
@@ -318,20 +327,20 @@ theorem markedSatChainCount_eq_sum_covBy [Finite P] (A : Set P) (q : {p : P // p
 
 /-- The number `markedUpperCoverCount P q` of upper covers `r : P` with `q.1 ⋖ r`. -/
 noncomputable def markedUpperCoverCount {A : Set P} (q : {p : P // p ∉ A}) : ℕ :=
-  Nat.card {r : P // q.1 ⋖ r}
+  Nat.card {r : P // q.val ⋖ r}
 
 /-- Definitional unfolding of `Order.markedUpperCoverCount`. -/
 theorem markedUpperCoverCount_def {A : Set P} (q : {p : P // p ∉ A}) :
-    markedUpperCoverCount P q = Nat.card {r : P // q.1 ⋖ r} := by rfl
+    markedUpperCoverCount P q = Nat.card {r : P // q.val ⋖ r} := by rfl
 
 /-- Every unmarked element of a finite marked poset has at least one upper cover. -/
 theorem one_le_markedUpperCoverCount [Finite P] {A : Set P} {lam : A → ℝ}
     (hmark : IsMarkedPoset P A lam) (q : {p : P // p ∉ A}) : 1 ≤ markedUpperCoverCount P q := by
-  have hgt_ne : {r : P | q.1 < r}.Nonempty := by
-    by_contra hemp; exact q.2 (hmark.2.1 q.1 fun z hqz ↦ (eq_or_lt_of_le hqz).elim
+  have hgt_ne : {r : P | q.val < r}.Nonempty := by
+    by_contra hemp; exact q.property (hmark.2.1 q.val fun z hqz ↦ (eq_or_lt_of_le hqz).elim
       (fun h ↦ le_of_eq h.symm) fun hlt ↦ False.elim (hemp ⟨z, hlt⟩))
-  obtain ⟨r, hr⟩ := (Finite.to_wellFoundedLT (α := P)).exists_minimal {r : P | q.1 < r} hgt_ne
-  have : Nonempty {r : P // q.1 ⋖ r} :=
+  obtain ⟨r, hr⟩ := (Finite.to_wellFoundedLT (α := P)).exists_minimal {r : P | q.val < r} hgt_ne
+  have : Nonempty {r : P // q.val ⋖ r} :=
     ⟨⟨r, hr.prop, fun _ hqw hwr ↦ hwr.not_ge (hr.le_of_le hqw hwr.le)⟩⟩
   exact Nat.card_pos
 
@@ -399,14 +408,14 @@ private lemma mem_icc_bot_of_isMaxChain {Q : Type*} [PartialOrder Q] [OrderBot Q
     {K : Set (Set.Icc (⊥ : Q) u)} (hK : IsMaxChain (· ≤ ·) K) :
     (⟨⊥, bot_le, bot_le⟩ : Set.Icc (⊥ : Q) u) ∈ K := by
   have hch : IsChain (· ≤ ·) (insert (⟨⊥, bot_le, bot_le⟩ : Set.Icc (⊥ : Q) u) K) :=
-    hK.1.insert fun x _ _ ↦ Or.inl (show (⊥ : Q) ≤ x.1 from x.2.1)
+    hK.1.insert fun x _ _ ↦ Or.inl (show (⊥ : Q) ≤ x.val from x.property.1)
   rw [hK.2 hch (Set.subset_insert _ _)]; exact Set.mem_insert _ _
 
 private lemma mem_icc_top_of_isMaxChain {Q : Type*} [PartialOrder Q] [OrderBot Q] {u : Q}
     {K : Set (Set.Icc (⊥ : Q) u)} (hK : IsMaxChain (· ≤ ·) K) :
     (⟨u, bot_le, le_rfl⟩ : Set.Icc (⊥ : Q) u) ∈ K := by
   have hch : IsChain (· ≤ ·) (insert (⟨u, bot_le, le_rfl⟩ : Set.Icc (⊥ : Q) u) K) :=
-    hK.1.insert fun x _ _ ↦ Or.inr (show x.1 ≤ u from x.2.2)
+    hK.1.insert fun x _ _ ↦ Or.inr (show x.val ≤ u from x.property.2)
   rw [hK.2 hch (Set.subset_insert _ _)]; exact Set.mem_insert _ _
 
 /-- Characterization of marked saturated chains on `(WithBotTop P₀, {⊥, ⊤})`: `a` must be `⊥`,
@@ -416,32 +425,32 @@ theorem isMarkedSatChain_withBotTop_iff (P₀ : Type*) [PartialOrder P₀]
     {q : {z : WithBotTop P₀ // z ∉ withBotTopMarkedSet P₀}} {a : withBotTopMarkedSet P₀}
     {C : Finset {z : WithBotTop P₀ // z ∉ withBotTopMarkedSet P₀}} :
     IsMarkedSatChain (WithBotTop P₀) (withBotTopMarkedSet P₀) q a C ↔
-      a.1 = ⊥ ∧ (∀ z ∈ C, z.1 ≤ q.1) ∧ IsMaxChain (· ≤ ·)
-        ({x : Set.Icc (⊥ : WithBotTop P₀) q.1 | x.1 = ⊥ ∨ ∃ z ∈ C, z.1 = x.1} :
-          Set (Set.Icc (⊥ : WithBotTop P₀) q.1)) := by
-  let I := Set.Icc (⊥ : WithBotTop P₀) q.1
-  let S : Set I := {x | x.1 = ⊥ ∨ ∃ z ∈ C, z.1 = x.1}
-  have mem_ne_bot : ∀ z : {z : WithBotTop P₀ // z ∉ withBotTopMarkedSet P₀}, z.1 ≠ ⊥ :=
-    fun z hz ↦ z.2 (mem_withBotTopMarkedSet.mpr (Or.inl hz))
+      a.val = ⊥ ∧ (∀ z ∈ C, z.val ≤ q.val) ∧ IsMaxChain (· ≤ ·)
+        ({x : Set.Icc (⊥ : WithBotTop P₀) q.val | x.val = ⊥ ∨ ∃ z ∈ C, z.val = x.val} :
+          Set (Set.Icc (⊥ : WithBotTop P₀) q.val)) := by
+  let I := Set.Icc (⊥ : WithBotTop P₀) q.val
+  let S : Set I := {x | x.val = ⊥ ∨ ∃ z ∈ C, z.val = x.val}
+  have mem_ne_bot : ∀ z : {z : WithBotTop P₀ // z ∉ withBotTopMarkedSet P₀}, z.val ≠ ⊥ :=
+    fun z hz ↦ z.property (mem_withBotTopMarkedSet.mpr (Or.inl hz))
   refine ⟨fun h ↦ ?_, fun ⟨ha, hCle, hmax⟩ ↦ ?_⟩
-  · have ha_bot : a.1 = ⊥ := (mem_withBotTopMarkedSet.mp a.2).elim id fun htop ↦
+  · have ha_bot : a.val = ⊥ := (mem_withBotTopMarkedSet.mp a.property).elim id fun htop ↦
       False.elim ((htop ▸ h.lt).not_ge le_top)
     have hS_chain : IsChain (· ≤ ·) S := by
       rintro x (hxbot | ⟨zx, hzx, hzxEq⟩) y (hybot | ⟨zy, hzy, hzyEq⟩) hne
-      exacts [Or.inl (show x.1 ≤ y.1 from hxbot.symm ▸ y.2.1),
-        Or.inl (show x.1 ≤ y.1 from hxbot.symm ▸ y.2.1),
-        Or.inr (show y.1 ≤ x.1 from hybot.symm ▸ x.2.1),
+      exacts [Or.inl (show x.val ≤ y.val from hxbot.symm ▸ y.property.1),
+        Or.inl (show x.val ≤ y.val from hxbot.symm ▸ y.property.1),
+        Or.inr (show y.val ≤ x.val from hybot.symm ▸ x.property.1),
         (h.isChain hzx hzy fun hxy ↦ hne (Subtype.ext
           (hzxEq.symm.trans ((congrArg Subtype.val hxy).trans hzyEq)))).imp
-          (fun hle ↦ show x.1 ≤ y.1 from hzxEq ▸ hzyEq ▸ hle)
-          (fun hle ↦ show y.1 ≤ x.1 from hzxEq ▸ hzyEq ▸ hle)]
+          (fun hle ↦ show x.val ≤ y.val from hzxEq ▸ hzyEq ▸ hle)
+          (fun hle ↦ show y.val ≤ x.val from hzxEq ▸ hzyEq ▸ hle)]
     refine ⟨ha_bot, fun z hz ↦ (h.mem_bounds hz).2, hS_chain, fun T hT hST ↦
       Set.Subset.antisymm hST fun ⟨y, hy⟩ hyT ↦ ?_⟩
     by_cases hybot : y = ⊥; · exact Or.inl hybot
-    by_cases hyq : y = q.1; · exact Or.inr ⟨q, h.mem_self, hyq.symm⟩
+    by_cases hyq : y = q.val; · exact Or.inr ⟨q, h.mem_self, hyq.symm⟩
     obtain ⟨z, hzC, hzy⟩ := h.2.2.2.2 y (ha_bot ▸ bot_lt_iff_ne_bot.mpr hybot)
       (lt_of_le_of_ne hy.2 hyq) fun z hz ↦ by
-        let z' : I := ⟨z.1, bot_le, (h.mem_bounds hz).2⟩
+        let z' : I := ⟨z.val, bot_le, (h.mem_bounds hz).2⟩
         by_cases hzeq : (⟨y, hy⟩ : I) = z'
         exacts [Or.inl (congrArg Subtype.val hzeq).le, hT hyT (hST (Or.inr ⟨z, hz, rfl⟩)) hzeq]
     exact Or.inr ⟨z, hzC, hzy⟩
@@ -451,12 +460,12 @@ theorem isMarkedSatChain_withBotTop_iff (P₀ : Type*) [PartialOrder P₀]
     refine ⟨ha ▸ bot_lt_iff_ne_bot.mpr (mem_ne_bot q), hqC,
       fun z hz ↦ ⟨ha ▸ bot_lt_iff_ne_bot.mpr (mem_ne_bot z), hCle z hz⟩,
       fun z₁ hz₁ z₂ hz₂ hne ↦ hmax.1 (Or.inr ⟨z₁, hz₁, rfl⟩ :
-        (⟨z₁.1, bot_le, hCle z₁ hz₁⟩ : I) ∈ S) (Or.inr ⟨z₂, hz₂, rfl⟩ :
-        (⟨z₂.1, bot_le, hCle z₂ hz₂⟩ : I) ∈ S) fun h ↦
-        hne (Subtype.ext (congrArg (fun x : I ↦ x.1) h)), fun y hay hyq hycomp ↦ ?_⟩
+        (⟨z₁.val, bot_le, hCle z₁ hz₁⟩ : I) ∈ S) (Or.inr ⟨z₂, hz₂, rfl⟩ :
+        (⟨z₂.val, bot_le, hCle z₂ hz₂⟩ : I) ∈ S) fun h ↦
+        hne (Subtype.ext (congrArg (fun x : I ↦ x.val) h)), fun y hay hyq hycomp ↦ ?_⟩
     let y' : I := ⟨y, bot_le, hyq.le⟩
     have hch : IsChain (· ≤ ·) (insert y' S) := hmax.1.insert fun x hx _ ↦ by
-      change y ≤ x.1 ∨ x.1 ≤ y
+      change y ≤ x.val ∨ x.val ≤ y
       rcases hx with hxbot | ⟨z, hzC, hzx⟩
       exacts [Or.inr (by rw [hxbot]; exact bot_le), by rw [← hzx]; exact hycomp z hzC]
     have hyS : y' ∈ S := by
@@ -476,21 +485,21 @@ theorem markedSatChainCount_withBotTop (P₀ : Type*) [PartialOrder P₀] (p : P
   let q : U := ⟨(p : WithBotTop P₀), coe_notMem_withBotTopMarkedSet p⟩
   let I := Set.Icc (⊥ : WithBotTop P₀) (p : WithBotTop P₀)
   let toI (z : U) : I :=
-    if hz : z.1 ≤ (p : WithBotTop P₀) then ⟨z.1, bot_le, hz⟩ else ⟨⊥, bot_le, bot_le⟩
-  let fromI (x : I) : U := if hx : x.1 ∈ withBotTopMarkedSet P₀ then q else ⟨x.1, hx⟩
-  have toI_eq : ∀ {z : U}, z.1 ≤ (p : WithBotTop P₀) → (toI z).1 = z.1 := fun hz ↦
+    if hz : z.val ≤ (p : WithBotTop P₀) then ⟨z.val, bot_le, hz⟩ else ⟨⊥, bot_le, bot_le⟩
+  let fromI (x : I) : U := if hx : x.val ∈ withBotTopMarkedSet P₀ then q else ⟨x.val, hx⟩
+  have toI_eq : ∀ {z : U}, z.val ≤ (p : WithBotTop P₀) → (toI z).val = z.val := fun hz ↦
     congrArg Subtype.val (dite_eq_left hz)
-  have fromI_eq : ∀ {x : I}, x.1 ≠ ⊥ → (fromI x).1 = x.1 := fun {x} hxbot ↦
+  have fromI_eq : ∀ {x : I}, x.val ≠ ⊥ → (fromI x).val = x.val := fun {x} hxbot ↦
     congrArg Subtype.val (dite_eq_right fun hx ↦
       (mem_withBotTopMarkedSet.mp hx).elim hxbot fun htop ↦
-        WithBotTop.not_top_le_coe p (htop ▸ x.2.2))
+        WithBotTop.not_top_le_coe p (htop ▸ x.property.2))
   have he : Nonempty ({ac : withBotTopMarkedSet P₀ × Finset U //
       IsMarkedSatChain (WithBotTop P₀) (withBotTopMarkedSet P₀) q ac.1 ac.2} ≃
       {K : Finset I // IsMaxChain (· ≤ ·) (K : Set I)}) := ⟨{
     toFun := fun ⟨⟨a, C⟩, hC⟩ ↦
       let hiff := (isMarkedSatChain_withBotTop_iff P₀).mp hC
       let K : Finset I := insert ⟨⊥, bot_le, bot_le⟩ (C.image toI)
-      have hKS : (K : Set I) = {x : I | x.1 = ⊥ ∨ ∃ z ∈ C, z.1 = x.1} := by
+      have hKS : (K : Set I) = {x : I | x.val = ⊥ ∨ ∃ z ∈ C, z.val = x.val} := by
         ext x
         simp only [K, Finset.mem_coe, Finset.mem_insert, Finset.mem_image, Set.mem_ofPred_eq]
         constructor
@@ -501,46 +510,46 @@ theorem markedSatChainCount_withBotTop (P₀ : Type*) [PartialOrder P₀] (p : P
             Or.inr ⟨z, hzC, Subtype.ext ((toI_eq (hiff.2.1 z hzC)).trans hzx)⟩]
       ⟨K, hKS ▸ hiff.2.2⟩
     invFun := fun ⟨K, hKmax⟩ ↦
-      let C : Finset U := (K.filter fun x : I ↦ x.1 ≠ ⊥).image fromI
-      have hSK : ({x : I | x.1 = ⊥ ∨ ∃ z ∈ C, z.1 = x.1} : Set I) = (K : Set I) := by
+      let C : Finset U := (K.filter fun x : I ↦ x.val ≠ ⊥).image fromI
+      have hSK : ({x : I | x.val = ⊥ ∨ ∃ z ∈ C, z.val = x.val} : Set I) = (K : Set I) := by
         ext x
         simp only [Set.mem_ofPred_eq, Finset.mem_coe, C, Finset.mem_image, Finset.mem_filter]
         constructor
         · rintro (hxbot | ⟨z, ⟨y, ⟨hyK, hyne⟩, rfl⟩, hzx⟩)
           · exact (Subtype.ext hxbot : x = ⟨⊥, bot_le, bot_le⟩) ▸ mem_icc_bot_of_isMaxChain hKmax
           · exact (Subtype.ext ((fromI_eq hyne).symm.trans hzx) : y = x) ▸ hyK
-        · intro hxK; by_cases hxbot : x.1 = ⊥
+        · intro hxK; by_cases hxbot : x.val = ⊥
           exacts [Or.inl hxbot, Or.inr ⟨fromI x, ⟨x, ⟨hxK, hxbot⟩, rfl⟩, fromI_eq hxbot⟩]
-      have hCle : ∀ z ∈ C, z.1 ≤ q.1 := by
+      have hCle : ∀ z ∈ C, z.val ≤ q.val := by
         rintro z hz; obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hz
-        rw [fromI_eq (Finset.mem_filter.mp hx).2]; exact x.2.2
+        rw [fromI_eq (Finset.mem_filter.mp hx).2]; exact x.property.2
       ⟨(⟨⊥, bot_mem_withBotTopMarkedSet P₀⟩, C),
         (isMarkedSatChain_withBotTop_iff P₀).mpr ⟨rfl, hCle, hSK ▸ hKmax⟩⟩
     left_inv := fun ⟨⟨a, C⟩, hC⟩ ↦ by
       have hiff := (isMarkedSatChain_withBotTop_iff P₀).mp hC
       refine Subtype.ext (Prod.ext (Subtype.ext hiff.1.symm) (Finset.ext fun z ↦ ?_))
-      have hzbot : z.1 ≠ ⊥ := fun h ↦ z.2 (mem_withBotTopMarkedSet.mpr (Or.inl h))
+      have hzbot : z.val ≠ ⊥ := fun h ↦ z.property (mem_withBotTopMarkedSet.mpr (Or.inl h))
       simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_insert]
       constructor
       · rintro ⟨x, ⟨rfl | ⟨w, hwC, rfl⟩, hxne⟩, hxz⟩
         · exact False.elim (hxne rfl)
-        · have hwx : (toI w).1 ≠ ⊥ := (toI_eq (hiff.2.1 w hwC)).symm ▸ fun h ↦
-            w.2 (mem_withBotTopMarkedSet.mpr (Or.inl h))
+        · have hwx : (toI w).val ≠ ⊥ := (toI_eq (hiff.2.1 w hwC)).symm ▸ fun h ↦
+            w.property (mem_withBotTopMarkedSet.mpr (Or.inl h))
           exact (Subtype.ext (by rw [← hxz, fromI_eq hwx, toI_eq (hiff.2.1 w hwC)]) : z = w) ▸ hwC
       · intro hzC
-        have hzx : (toI z).1 ≠ ⊥ := (toI_eq (hiff.2.1 z hzC)).symm ▸ hzbot
+        have hzx : (toI z).val ≠ ⊥ := (toI_eq (hiff.2.1 z hzC)).symm ▸ hzbot
         exact ⟨toI z, ⟨Or.inr ⟨z, hzC, rfl⟩, hzx⟩,
           Subtype.ext ((fromI_eq hzx).trans (toI_eq (hiff.2.1 z hzC)))⟩
     right_inv := fun ⟨K, hKmax⟩ ↦ by
       refine Subtype.ext (Finset.coe_inj.mp ?_); ext x
       simp only [Finset.mem_coe, Finset.mem_insert, Finset.mem_image, Finset.mem_filter]
-      refine ⟨?_, fun hxK ↦ if hxbot : x.1 = ⊥ then Or.inl (Subtype.ext hxbot)
+      refine ⟨?_, fun hxK ↦ if hxbot : x.val = ⊥ then Or.inl (Subtype.ext hxbot)
         else Or.inr ⟨fromI x, ⟨x, ⟨hxK, hxbot⟩, rfl⟩, Subtype.ext ((toI_eq
-          ((fromI_eq hxbot).symm ▸ x.2.2)).trans (fromI_eq hxbot))⟩⟩
+          ((fromI_eq hxbot).symm ▸ x.property.2)).trans (fromI_eq hxbot))⟩⟩
       rintro (rfl | ⟨z, ⟨y, ⟨hyK, hyne⟩, rfl⟩, hzx⟩)
       · exact Finset.mem_coe.mp (mem_icc_bot_of_isMaxChain hKmax)
       · exact (Subtype.ext (by
-          rw [← hzx, toI_eq ((fromI_eq hyne).symm ▸ y.2.2), fromI_eq hyne]) : y = x) ▸ hyK }⟩
+          rw [← hzx, toI_eq ((fromI_eq hyne).symm ▸ y.property.2), fromI_eq hyne]) : y = x) ▸ hyK }⟩
   obtain ⟨e⟩ := he
   exact (markedSatChainCount_def (WithBotTop P₀) (withBotTopMarkedSet P₀) q).trans
     (Nat.card_congr e)
@@ -566,7 +575,7 @@ private lemma nat_card_le_one_of_subsingleton {α : Type*} [Subsingleton α] : N
 /-- In any linear order, every unmarked element has at most one upper cover. -/
 theorem markedUpperCoverCount_le_one_of_linearOrder (P : Type*) [LinearOrder P]
     {A : Set P} (q : {p : P // p ∉ A}) : markedUpperCoverCount P q ≤ 1 := by
-  have : Subsingleton {r : P // q.1 ⋖ r} := ⟨fun ⟨r₁, hr₁⟩ ⟨r₂, hr₂⟩ ↦ Subtype.ext <|
+  have : Subsingleton {r : P // q.val ⋖ r} := ⟨fun ⟨r₁, hr₁⟩ ⟨r₂, hr₂⟩ ↦ Subtype.ext <|
     (le_total r₁ r₂).elim
       (fun h ↦ (eq_or_lt_of_le h).elim id fun hlt ↦ False.elim (hr₂.2 hr₁.lt hlt))
       (fun h ↦ (eq_or_lt_of_le h).elim Eq.symm fun hlt ↦ False.elim (hr₁.2 hr₂.lt hlt))⟩
@@ -635,10 +644,10 @@ private lemma posetX_satChainCount_c :
   let xB : I := ⟨(PosetX.b : WithBotTop PosetX), bot_le, WithBotTop.coe_le_coe.mpr (by decide)⟩
   let xC : I := ⟨(PosetX.c : WithBotTop PosetX), bot_le, le_rfl⟩
   have hI_cases : ∀ x : I, x = xBot ∨ x = xA ∨ x = xB ∨ x = xC := fun x ↦ by
-    rcases WithBotTop.eq_bot_or_eq_top_or_exists_coe x.1 with h | h | ⟨w, hw⟩
+    rcases WithBotTop.eq_bot_or_eq_top_or_exists_coe x.val with h | h | ⟨w, hw⟩
     · exact Or.inl (Subtype.ext h)
-    · exact False.elim (WithBotTop.not_top_le_coe PosetX.c (h ▸ x.2.2))
-    · have hwc : w ≤ PosetX.c := WithBotTop.coe_le_coe.mp (hw ▸ x.2.2)
+    · exact False.elim (WithBotTop.not_top_le_coe PosetX.c (h ▸ x.property.2))
+    · have hwc : w ≤ PosetX.c := WithBotTop.coe_le_coe.mp (hw ▸ x.property.2)
       cases w
       exacts [Or.inr (Or.inl (Subtype.ext hw)), Or.inr (Or.inr (Or.inl (Subtype.ext hw))),
         Or.inr (Or.inr (Or.inr (Subtype.ext hw))),
@@ -646,7 +655,7 @@ private lemma posetX_satChainCount_c :
   have hAB : ¬ (xA ≤ xB ∨ xB ≤ xA) := by
     rintro (h | h) <;> exact absurd (WithBotTop.coe_le_coe.mp h) (by decide)
   have hA_ne_B : xA ≠ xB := fun h ↦
-    absurd (WithBotTop.coe_injective (congrArg (fun x : I ↦ x.1) h)) (by decide)
+    absurd (WithBotTop.coe_injective (congrArg (fun x : I ↦ x.val) h)) (by decide)
   let Ka : Finset I := {xBot, xA, xC}; let Kb : Finset I := {xBot, xB, xC}
   have mk_max : ∀ {M O : I}, (∀ x, x = xBot ∨ x = M ∨ x = O ∨ x = xC) →
       xBot ≤ M → M ≤ xC → O ≠ M → ¬ (M ≤ O ∨ O ≤ M) →
@@ -680,7 +689,7 @@ private lemma posetX_satChainCount_c :
       by_contra hn; push Not at hn
       have hch : IsChain (· ≤ ·) (insert xA (K : Set I)) := hKmax.1.insert fun x hx _ ↦ by
         rcases hI_cases x with rfl | rfl | rfl | rfl
-        exacts [Or.inr (bot_le : (⊥ : WithBotTop PosetX) ≤ xA.1), False.elim (hn.1 hx),
+        exacts [Or.inr (bot_le : (⊥ : WithBotTop PosetX) ≤ xA.val), False.elim (hn.1 hx),
           False.elim (hn.2 hx), Or.inl (WithBotTop.coe_le_coe.mpr (by decide))]
       exact hn.1 <| by
         rw [← Finset.mem_coe, hKmax.2 hch (Set.subset_insert _ _)]
@@ -697,9 +706,9 @@ private lemma posetX_satChainCount_c :
   have hxA_not_Kb : xA ∉ Kb := by
     simp only [Kb, Finset.mem_insert, Finset.mem_singleton, not_or]
     refine ⟨?_, hA_ne_B, ?_⟩ <;> intro h <;>
-      exact absurd (congrArg (fun x : I ↦ x.1) h) (by decide)
+      exact absurd (congrArg (fun x : I ↦ x.val) h) (by decide)
   let e : {K : Finset I // IsMaxChain (· ≤ ·) (K : Set I)} ≃ Bool :=
-    { toFun := fun K ↦ decide (xA ∈ K.1)
+    { toFun := fun K ↦ decide (xA ∈ K.val)
       invFun := fun b ↦ if b then ⟨Ka, hKa_max⟩ else ⟨Kb, hKb_max⟩
       left_inv := fun ⟨K, hKmax⟩ ↦ Subtype.ext <| by
         rcases hclass K hKmax with rfl | rfl <;> simp [Ka, hxA_not_Kb]
@@ -726,11 +735,11 @@ private lemma posetX_not_star_min (p : PosetX) (hp : ∀ w : PosetX, w ≤ p →
     ⟨fun ⟨C₁, h₁⟩ ⟨C₂, h₂⟩ ↦ Subtype.ext <| Finset.ext fun x ↦ by
       have hall : ∀ C : Finset I, IsMaxChain (· ≤ ·) (C : Set I) → ∀ y : I, y ∈ C :=
         fun C hC y ↦ by
-          rcases WithBotTop.eq_bot_or_eq_top_or_exists_coe y.1 with hy | hy | ⟨w, hy⟩
+          rcases WithBotTop.eq_bot_or_eq_top_or_exists_coe y.val with hy | hy | ⟨w, hy⟩
           · exact (Subtype.ext hy : y = ⟨⊥, bot_le, bot_le⟩) ▸
               Finset.mem_coe.mp (mem_icc_bot_of_isMaxChain hC)
-          · exact False.elim (WithBotTop.not_top_le_coe p (hy ▸ y.2.2))
-          · have hwp : w = p := hp w (WithBotTop.coe_le_coe.mp (hy ▸ y.2.2))
+          · exact False.elim (WithBotTop.not_top_le_coe p (hy ▸ y.property.2))
+          · have hwp : w = p := hp w (WithBotTop.coe_le_coe.mp (hy ▸ y.property.2))
             exact (Subtype.ext (hy.trans (congrArg WithBotTop.coe hwp)) :
                 y = ⟨(p : WithBotTop PosetX), bot_le, le_rfl⟩) ▸
               Finset.mem_coe.mp (mem_icc_top_of_isMaxChain hC)
@@ -762,11 +771,11 @@ marked star element. -/
 theorem isMarkedStarElement_withBotTop_posetX_iff
     (q : {z : WithBotTop PosetX // z ∉ withBotTopMarkedSet PosetX}) :
     IsMarkedStarElement (WithBotTop PosetX) (withBotTopMarkedSet PosetX) q ↔
-      q.1 = (PosetX.c : WithBotTop PosetX) := by
+      q.val = (PosetX.c : WithBotTop PosetX) := by
   refine ⟨fun hq ↦ ?_, fun hqc ↦ ?_⟩
-  · rcases WithBotTop.eq_bot_or_eq_top_or_exists_coe q.1 with h | h | ⟨p, hp⟩
-    · exact False.elim (q.2 (mem_withBotTopMarkedSet.mpr (Or.inl h)))
-    · exact False.elim (q.2 (mem_withBotTopMarkedSet.mpr (Or.inr h)))
+  · rcases WithBotTop.eq_bot_or_eq_top_or_exists_coe q.val with h | h | ⟨p, hp⟩
+    · exact False.elim (q.property (mem_withBotTopMarkedSet.mpr (Or.inl h)))
+    · exact False.elim (q.property (mem_withBotTopMarkedSet.mpr (Or.inr h)))
     · have hq' : IsMarkedStarElement (WithBotTop PosetX) (withBotTopMarkedSet PosetX)
           ⟨(p : WithBotTop PosetX), coe_notMem_withBotTopMarkedSet p⟩ :=
         (show q = ⟨_, _⟩ from Subtype.ext hp) ▸ hq

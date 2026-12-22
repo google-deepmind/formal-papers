@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Lie.Functor
 
 import Mathlib.Algebra.Lie.CartanCriterion
 import Mathlib.Algebra.Lie.Semisimple.Basic
+import Mathlib.Analysis.Convex.Contractible
 import PaperLib.Geometry.Lie.SecondTheorem
 import TauCeti.Algebra.Lie.LeviDecomposition.Solvable
 import TauCeti.Algebra.Lie.Quotient
@@ -65,6 +66,8 @@ standard Lean axioms:
   Mathematics, Springer, New York, 2012, DOI: `10.1007/978-0-387-84794-8`, Chapters 9 and 11.
 - V. S. Varadarajan, *Lie Groups, Lie Algebras, and Their Representations*, Springer, New York,
   1984, DOI: `10.1007/978-1-4612-1126-6`, Chapter 3.
+* Oleg Aristov, *The structure of the linearizer of a connected complex Lie group*,
+  arXiv:2203.04145 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -124,8 +127,8 @@ private lemma t2Space_of_isCoveringMap {E X : Type*} [TopologicalSpace E] [Topol
       (isOpen_discrete {ib}).preimage (continuous_snd.comp Hcov.continuous)
     let Oa : Set E := Subtype.val '' Va
     let Ob : Set E := Subtype.val '' Vb
-    have hOa_open : IsOpen Oa := hpreU.isOpenMap_subtype_val Va hVa_open
-    have hOb_open : IsOpen Ob := hpreU.isOpenMap_subtype_val Vb hVb_open
+    have hOa_open : IsOpen Oa := hpreU.isOpenMap_subtypeVal Va hVa_open
+    have hOb_open : IsOpen Ob := hpreU.isOpenMap_subtypeVal Vb hVb_open
     refine ⟨Oa, Ob, hOa_open, hOb_open, ⟨⟨a, ha_pre⟩, rfl, rfl⟩, ⟨⟨b, hb_pre⟩, rfl, rfl⟩, ?_⟩
     rw [Set.disjoint_left]
     rintro z ⟨z₁, hz₁a, hz₁_eq⟩ ⟨z₂, hz₂b, hz₂_eq⟩

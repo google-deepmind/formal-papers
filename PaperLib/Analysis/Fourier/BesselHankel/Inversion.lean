@@ -71,6 +71,12 @@ critical-endpoint sharpness at `ν = -1 / 2`:
   `MeasureTheory.four_mul_integral_besselHankelTransform2_exp_neg_mul_sq`,
   `MeasureTheory.abel_recovery_exp_neg_mul_sq`,
   `MeasureTheory.not_integrableOn_abelCosineKernel_neg_half`.
+
+## References
+
+* Alexei Rybkin, Oleksandr Bobrovnikov, Noah Palmer, Daniel Abramowicz, Efim Pelinovsky,
+  *Separation of the initial conditions in the inverse problem for 1D non-linear tsunami wave
+  run-up theory*, arXiv:2502.07793 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -94,9 +100,9 @@ theorem eqOn_Ioi_of_ae_eq_besselMeasure1DSub {E : Type*} [TopologicalSpace E] [T
     Set.EqOn f₁ f₂ (Set.Ioi 0) := by
   have := isOpenPosMeasure_besselMeasure1DSub hα
   have hc₁ : Continuous fun x : PosHalfLine ↦ f₁ x.val :=
-    hf₁.comp_continuous continuous_subtype_val fun x ↦ x.prop
+    hf₁.comp_continuous continuous_subtypeVal fun x ↦ x.prop
   have hc₂ : Continuous fun x : PosHalfLine ↦ f₂ x.val :=
-    hf₂.comp_continuous continuous_subtype_val fun x ↦ x.prop
+    hf₂.comp_continuous continuous_subtypeVal fun x ↦ x.prop
   have hfun : (fun x : PosHalfLine ↦ f₁ x.val) = fun x : PosHalfLine ↦ f₂ x.val :=
     (hc₁.ae_eq_iff_eq (besselMeasure1DSub α) hc₂).mp hae
   intro x hx
@@ -179,7 +185,7 @@ theorem integrable_besselMeasure1DSub_iff_integrableOn {α : ℝ} {f : ℝ → �
     Integrable (fun x : PosHalfLine ↦ f x.val) (besselMeasure1DSub α) ↔
       IntegrableOn (fun x ↦ f x * ((x ^ α : ℝ) : ℂ)) (Set.Ioi 0) volume := by
   change Integrable (f ∘ Subtype.val) (besselMeasure1DSub α) ↔ _
-  rw [← (MeasurableEmbedding.subtype_coe measurableSet_Ioi).integrable_map_iff,
+  rw [← (MeasurableEmbedding.subtypeVal measurableSet_Ioi).integrable_map_iff,
     map_coe_besselMeasure1DSub α, besselMeasure1D_def,
     integrable_withDensity_iff_integrable_smul' (measurable_besselDensity1D' α)
       (ae_of_all _ fun x ↦ by split_ifs <;> simp [ENNReal.ofReal_lt_top])]

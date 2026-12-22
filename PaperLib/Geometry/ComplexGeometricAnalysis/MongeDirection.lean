@@ -9,7 +9,8 @@ public import PaperLib.Geometry.ComplexGeometricAnalysis.MongeLaplacian
 public import TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.Scaled
 
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
-import TauCeti.Analysis.Holder.JetBounds
+import TauCeti.Analysis.Holder.Jet.Bounds
+import TauCeti.Analysis.Holder.Jet.Basic
 
 /-!
 # Directional 2D Complex Laplacians, Scaled Schauder Wrapper, and Hölder Utilities
@@ -63,9 +64,22 @@ theorem exists_holderOnWith_iteratedFDeriv_two_closedBall_dim
         HolderOnWith (C * (r ^ (-(2 + (α : ℝ))) * Mu + K)).toNNReal α
           (iteratedFDeriv ℝ 2 u) (closedBall x₀ r) := by
   obtain ⟨m, rfl⟩ : ∃ m, d = m + 1 := ⟨d - 1, by omega⟩
-  exact
-    exists_holderOnWith_iteratedFDeriv_two_closedBall_of_sum_smul_fderiv_fderiv_of_mul_rpow_le
-      hα hα1 lam Lam M
+  obtain ⟨C, hC, hSch⟩ :=
+    exists_holderOnWith_iteratedFDeriv_two_closedBall_of_sum_smul_fderiv_fderiv_add_fderiv_add_mul
+      (n := m) hα hα1 lam Lam M
+  refine ⟨C, hC, fun {a x₀ r Ka Mu K u} hr hEll ha hKa hu hMu _ hK ↦ ?_⟩
+  have hK' : HolderOnWith K α
+      (fun x ↦ ∑ i, ∑ j, a x i j • fderiv ℝ (fderiv ℝ u) x
+        (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) +
+        fderiv ℝ u x (0 : EuclideanSpace ℝ (Fin (m + 1))) + (0 : ℝ) * u x)
+      (ball x₀ (2 * r)) := by
+    simp only [map_zero, zero_mul, add_zero]
+    exact hK
+  exact hSch (b := 0) (c := 0) (Kb := 0) (Mb := 0) (Kc := 0) (Mc := 0)
+    hr hEll ha hKa
+    (fun _ _ _ _ ↦ by simp) (fun _ _ ↦ by simp) (by simp) (by simp)
+    (fun _ _ _ _ ↦ by simp) (fun _ _ ↦ by simp) (by simp) (by simp)
+    hu hMu hK'
 
 /-- Lowering the Hölder exponent from `α₁` to `α₀ ≤ α₁` on a bounded set `s ⊆ closedBall 0 R`. -/
 theorem ay_holder_mono_exp {X Y : Type*} [PseudoMetricSpace X] [Zero X]

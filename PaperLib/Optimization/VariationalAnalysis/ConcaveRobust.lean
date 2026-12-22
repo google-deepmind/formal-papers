@@ -4,24 +4,25 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import PaperLib.Analysis.Convex.FenchelIntrinsic
+public import Mathlib.Analysis.Convex.Intrinsic
+public import PaperLib.Analysis.Convex.CompositionSubdiff
+public import PaperLib.Analysis.Variational.InfimalConvolution
 public import PaperLib.Optimization.VariationalAnalysis.InfimalConvolution
 
-import TauCeti.Analysis.Convex.EffectiveDomain
 import TauCeti.Analysis.Convex.Intrinsic
+import TauCeti.Analysis.Convex.Separation
 
 /-!
 # Partial Concave Conjugates and the Ben-Tal–den Hertog–Vial Robust Reformulation
 
 For a real-valued concave function `h : E → ℝ` on a convex domain `domA : Set E` and a bilinear
 pairing `B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ`, the partial concave conjugate is
-`h_*(v) := ⨅ y ∈ domA, ((B y v - h y : ℝ) : EReal)`. Applying finite-dimensional
-Fenchel–Rockafellar strong duality under relative-interior qualification
-(`Convex.fenchel_rockafellar_duality_intrinsicInterior`) to the indicator of an affine image
-`U = {u₀ + A ζ | ζ ∈ Z}` and the extended convex negative `-h + δ_domA` yields the exact
-Ben-Tal–den Hertog–Vial concave robust counterpart reformulation
-(`VariationalAnalysis.iSup_le_iff_exists_concaveConjugate_le`) and its coordinate matrix
-specialization (`VariationalAnalysis.pi_iSup_le_iff_exists_concaveConjugate_le`).
+`h_*(v) := ⨅ y ∈ domA, ((B y v - h y : ℝ) : EReal)`. Applying finite-dimensional relative-interior
+separation (`Convex.exists_strongDual_forall_le_and_exists_lt_of_notMem_intrinsicInterior`) to the
+epigraph-like product `U ×ˢ Set.Ici r` of an affine image `U = {u₀ + A ζ | ζ ∈ Z}` and the
+hypograph of `h` on `domA` yields the exact Ben-Tal–den Hertog–Vial concave robust counterpart
+reformulation (`VariationalAnalysis.iSup_le_iff_exists_concaveConjugate_le`) and its coordinate
+matrix specialization (`VariationalAnalysis.pi_iSup_le_iff_exists_concaveConjugate_le`).
 
 ## Main declarations
 
@@ -39,6 +40,11 @@ specialization (`VariationalAnalysis.pi_iSup_le_iff_exists_concaveConjugate_le`)
 * `VariationalAnalysis.exists_not_iSup_le_iff_without_intrinsicInterior_inter`: sharpness
   counterexample showing the relative-interior intersection condition is essential even when
   `u₀ ∈ intrinsicInterior ℝ U` and `U ⊆ domA`.
+
+## References
+
+* Dennis Adelhütte, Frauke Liers, *Gamma counterparts for robust nonlinear combinatorial and
+  discrete optimization*, arXiv:2304.01688 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -186,39 +192,29 @@ private lemma iSup_coe_add_iSup_biSup {ι : Type*} (r₀ : ℝ) (S : Set ι) (f 
     (r₀ : EReal) + ⨆ ζ ∈ S, (f ζ : EReal) = ⨆ ζ ∈ S, ((r₀ + f ζ : ℝ) : EReal) := by
   have hstep (u : ι → EReal) :
       (r₀ : EReal) + ⨆ ζ, u ζ = ⨆ ζ, ((r₀ : EReal) + u ζ) := by
-    have h := (EReal.iSup_sub_coe u (-r₀)).symm
-    simp only [EReal.coe_neg, sub_eq_add_neg, neg_neg] at h
-    simpa only [add_comm (r₀ : EReal)] using h
+    refine le_antisymm ?_ (iSup_le fun ζ ↦ add_le_add le_rfl (le_iSup u ζ))
+    rw [add_comm, ← EReal.le_sub_iff_add_le (Or.inl (EReal.coe_ne_bot r₀))
+      (Or.inl (EReal.coe_ne_top r₀))]
+    exact iSup_le fun ζ ↦ (EReal.le_sub_iff_add_le (Or.inl (EReal.coe_ne_bot r₀))
+      (Or.inl (EReal.coe_ne_top r₀))).2
+      (by rw [add_comm]; exact le_iSup (fun ξ ↦ (r₀ : EReal) + u ξ) ζ)
   rw [hstep]
   refine iSup_congr fun ζ ↦ ?_
   by_cases hζ : ζ ∈ S
   · simp [hζ, EReal.coe_add]
   · simp [hζ]
 
-private lemma fenchelConjugate_erealIndicator_affine {E F : Type*} [TopologicalSpace E]
+private lemma coe_add_iSup_affine {E F : Type*} [TopologicalSpace E]
     [AddCommGroup E] [Module ℝ E] [AddCommMonoid F] [Module ℝ F]
     (A : F →ₗ[ℝ] E) (Z : Set F) (u₀ : E) (ψ : StrongDual ℝ E) :
-    fenchelConjugate (topDualPairing ℝ E).flip (erealIndicator ((fun ζ ↦ u₀ + A ζ) '' Z)) ψ =
-      (ψ u₀ : EReal) + ⨆ ζ ∈ Z, (ψ (A ζ) : EReal) := by
-  rw [fenchelConjugate_apply]
-  have himg : (⨆ x, ((topDualPairing ℝ E).flip x ψ : EReal) -
-      erealIndicator ((fun ζ ↦ u₀ + A ζ) '' Z) x) =
+    (ψ u₀ : EReal) + ⨆ ζ ∈ Z, (ψ (A ζ) : EReal) =
       ⨆ u ∈ (fun ζ ↦ u₀ + A ζ) '' Z, (ψ u : EReal) := by
-    refine le_antisymm (iSup_le fun x ↦ ?_) (iSup₂_le fun u hu ↦ ?_)
-    · simp only [LinearMap.flip_apply, topDualPairing_apply]
-      by_cases hx : x ∈ (fun ζ ↦ u₀ + A ζ) '' Z
-      · rw [erealIndicator_of_mem hx, sub_zero]
-        exact le_biSup (fun u ↦ (ψ u : EReal)) hx
-      · rw [erealIndicator_of_notMem hx, EReal.sub_top]
-        exact bot_le
-    · refine le_iSup_of_le u ?_
-      simp [LinearMap.flip_apply, topDualPairing_apply, erealIndicator_of_mem hu]
-  rw [himg, iSup_coe_add_iSup_biSup]
-  refine le_antisymm (iSup₂_le fun u hu ↦ ?_) (iSup₂_le fun ζ hζ ↦ ?_)
+  rw [iSup_coe_add_iSup_biSup]
+  refine le_antisymm (iSup₂_le fun ζ hζ ↦ ?_) (iSup₂_le fun u hu ↦ ?_)
+  · refine le_iSup₂_of_le (u₀ + A ζ) ⟨ζ, hζ, rfl⟩ ?_
+    simp [map_add]
   · rcases hu with ⟨ζ, hζ, rfl⟩
     refine le_iSup₂_of_le ζ hζ ?_
-    simp [map_add]
-  · refine le_iSup₂_of_le (u₀ + A ζ) ⟨ζ, hζ, rfl⟩ ?_
     simp [map_add]
 
 /-- **Ben-Tal–den Hertog–Vial concave robust reformulation theorem (finite-dimensional
@@ -247,118 +243,195 @@ theorem iSup_le_iff_exists_concaveConjugate_le
   obtain ⟨x₀, hx₀_U_int, hx₀_dom_int⟩ := hri
   have hx₀_U : x₀ ∈ U := intrinsicInterior_subset hx₀_U_int
   have hx₀_dom : x₀ ∈ domA := intrinsicInterior_subset hx₀_dom_int
-  let f : E → EReal := erealIndicator U
-  let g : E → EReal := fun y ↦ ((-h y : ℝ) : EReal) + erealIndicator domA y
-  have hf_bot : ∀ x, f x ≠ ⊥ := erealIndicator_ne_bot U
-  have hg_bot (y : E) : g y ≠ ⊥ := by
-    by_cases hy : y ∈ domA <;> simp [g, hy, erealIndicator_of_mem, erealIndicator_of_notMem]
-  have hf_conv : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2} := by
+  constructor
+  · intro hsup
+    have hU_le : ∀ u ∈ U, h u ≤ r := fun u hu ↦
+      EReal.coe_le_coe_iff.1 ((le_biSup (fun x ↦ (h x : EReal)) hu).trans hsup)
     have hU_eq : U = u₀ +ᵥ (A '' Z) := by
       ext u
       simp only [U, mem_image, mem_vadd_set_iff_neg_vadd_mem, vadd_eq_add]
       refine exists_congr fun ζ ↦ and_congr_right fun _ ↦ ?_
       exact ⟨fun h ↦ by rw [← h, neg_add_cancel_left], fun h ↦ by rw [h, add_neg_cancel_left]⟩
     have hU_conv : Convex ℝ U := hU_eq ▸ (hZ.linear_image A).vadd u₀
-    exact convex_epigraph_erealIndicator_iff.2 hU_conv
-  have hg_conv : Convex ℝ {q : E × ℝ | g q.1 ≤ q.2} := by
-    classical
-    have hg_ite : g = fun y ↦ if y ∈ domA then ((-h y : ℝ) : EReal) else ⊤ := funext fun y ↦ by
-      by_cases hy : y ∈ domA
-      · simp [g, hy, erealIndicator_of_mem]
-      · simp [g, hy, erealIndicator_of_notMem]
-    rw [hg_ite]
-    exact convexOn_iff_convex_epigraph_ite.1 hh.neg
-  have hdom_f : {x : E | f x ≠ ⊤} = U := by
-    ext x; simp [f]
-  have hdom_g : {y : E | g y ≠ ⊤} = domA := by
-    ext y; by_cases hy : y ∈ domA <;>
-      simp [g, hy, erealIndicator_of_mem, erealIndicator_of_notMem]
-  have hinf_eq : (⨅ x : E, (f x + g x)) = -(⨆ u ∈ U, (h u : EReal)) := by
-    refine le_antisymm ?_ ?_
-    · rw [EReal.le_neg, iSup₂_le_iff]
-      intro u hu
-      rw [EReal.le_neg, ← EReal.coe_neg]
-      have hle := iInf_le (fun x ↦ f x + g x) u
-      have hxd : u ∈ domA := hU_sub hu
-      simpa only [f, g, hu, hxd, erealIndicator_of_mem, zero_add, add_zero] using hle
-    · rw [le_iInf_iff]
-      intro x
-      rw [EReal.neg_le]
-      by_cases hx : x ∈ U
-      · have hxd : x ∈ domA := hU_sub hx
-        simp only [f, g, hx, hxd, erealIndicator_of_mem, zero_add, add_zero, EReal.coe_neg,
-          neg_neg]
-        exact le_biSup (fun u ↦ (h u : EReal)) hx
-      · have hx_top : f x + g x = ⊤ := by
-          simp [f, hx, erealIndicator_of_notMem, EReal.top_add_of_ne_bot (hg_bot x)]
-        rw [hx_top, EReal.neg_top]
-        exact bot_le
-  have hf_conj (ψ : StrongDual ℝ E) :
-      fenchelConjugate (topDualPairing ℝ E).flip f ψ =
-        (ψ u₀ : EReal) + ⨆ ζ ∈ Z, (ψ (A ζ) : EReal) :=
-    fenchelConjugate_erealIndicator_affine A Z u₀ ψ
-  have hg_conj (ψ : StrongDual ℝ E) :
-      fenchelConjugate (topDualPairing ℝ E).flip g (-ψ) =
-        -concaveConjugate (topDualPairing ℝ E).flip h domA ψ :=
-    (neg_concaveConjugate_eq_fenchelConjugate (topDualPairing ℝ E).flip h domA ψ).symm
-  have hfx₀ : f x₀ ≠ ⊤ := by simp [f, hx₀_U]
-  have hgx₀ : g x₀ ≠ ⊤ := by simp [g, hx₀_dom, erealIndicator_of_mem]
-  have hadj (x : E) (φ : StrongDual ℝ E) :
-      (topDualPairing ℝ E).flip x ((LinearMap.id : StrongDual ℝ E →ₗ[ℝ] StrongDual ℝ E) φ) =
-        (topDualPairing ℝ E).flip ((LinearMap.id : E →ₗ[ℝ] E) x) φ := rfl
-  constructor
-  · intro hsup
-    have hsup_ne_bot : (⨆ u ∈ U, (h u : EReal)) ≠ ⊥ := fun hbot ↦ by
-      have hle : ((h x₀ : ℝ) : EReal) ≤ ⨆ u ∈ U, (h u : EReal) :=
-        le_biSup (fun u ↦ (h u : EReal)) hx₀_U
+    let A₁ : Set (E × ℝ) := U ×ˢ Set.Ici r
+    let A₂ : Set (E × ℝ) := {q : E × ℝ | q.1 ∈ domA ∧ q.2 ≤ h q.1}
+    let C : Set (E × ℝ) := A₁ - A₂
+    have hA₁_conv : Convex ℝ A₁ := hU_conv.prod (convex_Ici r)
+    have hA₂_conv : Convex ℝ A₂ := by
+      intro p hp q hq a b ha hb hab
+      refine ⟨hh.1 hp.1 hq.1 ha hb hab, ?_⟩
+      calc
+        (a • p + b • q).2 = a * p.2 + b * q.2 := by simp [smul_eq_mul]
+        _ ≤ a * h p.1 + b * h q.1 :=
+          add_le_add (mul_le_mul_of_nonneg_left hp.2 ha) (mul_le_mul_of_nonneg_left hq.2 hb)
+        _ ≤ h (a • p.1 + b • q.1) := hh.2 hp.1 hq.1 ha hb hab
+    have hC_conv : Convex ℝ C := hA₁_conv.sub hA₂_conv
+    have hC_nonempty : C.Nonempty :=
+      ⟨(x₀, r) - (x₀, h x₀), Set.sub_mem_sub ⟨hx₀_U, le_rfl⟩ ⟨hx₀_dom, le_rfl⟩⟩
+    have h0_not_int : (0 : E × ℝ) ∉ intrinsicInterior ℝ C := by
+      intro h0_int
+      have hdir : ((0 : E), (1 : ℝ)) ∈ (affineSpan ℝ C).direction := by
+        rw [direction_affineSpan]
+        have hp₀ : (x₀, r) - (x₀, h x₀) ∈ C :=
+          Set.sub_mem_sub ⟨hx₀_U, le_rfl⟩ ⟨hx₀_dom, le_rfl⟩
+        have hp₁ : (x₀, r + 1) - (x₀, h x₀) ∈ C :=
+          Set.sub_mem_sub ⟨hx₀_U, show r ≤ r + 1 by linarith⟩ ⟨hx₀_dom, le_rfl⟩
+        have hv : ((x₀, r + 1) - (x₀, h x₀)) -ᵥ ((x₀, r) - (x₀, h x₀)) =
+            ((0 : E), (1 : ℝ)) := by
+          ext <;> simp
+        exact hv ▸ vsub_mem_vectorSpan ℝ hp₁ hp₀
+      have hev := eventually_add_smul_mem_of_mem_intrinsicInterior h0_int hdir
+      obtain ⟨ε, hε_mem, hε_neg⟩ :=
+        ((hev.filter_mono nhdsWithin_le_nhds).and (self_mem_nhdsWithin (s := Iio 0))).exists
+      have hε_lt : ε < 0 := mem_Iio.1 hε_neg
+      have hmemC : ((0 : E), ε) ∈ C := by simpa using hε_mem
+      rcases Set.mem_sub.1 hmemC with ⟨p, hp, q, hq, hpq⟩
+      have hpq1 : p.1 - q.1 = 0 := congrArg Prod.fst hpq
+      have hpq2 : p.2 - q.2 = ε := congrArg Prod.snd hpq
+      have hpeq : p.1 = q.1 := sub_eq_zero.1 hpq1
+      have hle_r : h p.1 ≤ r := hU_le p.1 hp.1
+      have hq_le : q.2 ≤ h p.1 := hpeq ▸ hq.2
+      have hp_ge : r ≤ p.2 := hp.2
+      linarith
+    obtain ⟨L, hL_le, ⟨z₀, hz₀_C, hLz₀_lt⟩⟩ :=
+      Convex.exists_strongDual_forall_le_and_exists_lt_of_notMem_intrinsicInterior
+        hC_conv hC_nonempty h0_not_int
+    rw [map_zero] at hL_le hLz₀_lt
+    let ψ₀ : StrongDual ℝ E := L.comp (ContinuousLinearMap.inl ℝ E ℝ)
+    let μ : ℝ := L ((0 : E), (1 : ℝ))
+    have hL_decomp (x : E) (t : ℝ) : L (x, t) = ψ₀ x + μ * t := by
+      have hpair : (x, t) = (x, (0 : ℝ)) + t • ((0 : E), (1 : ℝ)) := by ext <;> simp
+      rw [hpair, map_add, map_smul, smul_eq_mul, mul_comm]
+      rfl
+    have hL_pair_le {p q : E × ℝ} (hp : p ∈ A₁) (hq : q ∈ A₂) : L p ≤ L q := by
+      have h := hL_le (p - q) (Set.sub_mem_sub hp hq)
+      rw [map_sub] at h
+      linarith
+    have hμ_nonpos : μ ≤ 0 := by
+      let t : ℝ := max 0 (h x₀ - r) + 1
+      have ht_pos : 0 < t := by positivity
+      have h1 : (x₀, r + t) ∈ A₁ := ⟨hx₀_U, show r ≤ r + t by linarith⟩
+      have h2 : (x₀, h x₀) ∈ A₂ := ⟨hx₀_dom, le_rfl⟩
+      have hle := hL_pair_le h1 h2
+      rw [hL_decomp, hL_decomp] at hle
+      have hdiff_pos : 0 < r + t - h x₀ := by
+        have : h x₀ - r ≤ max 0 (h x₀ - r) := le_max_right _ _
+        linarith
+      nlinarith
+    have hμ_ne_zero : μ ≠ 0 := by
+      intro hμ0
+      have hψ₀_le {u y : E} (hu : u ∈ U) (hy : y ∈ domA) : ψ₀ u ≤ ψ₀ y := by
+        have hle := hL_pair_le (p := (u, r)) (q := (y, h y)) ⟨hu, le_rfl⟩ ⟨hy, le_rfl⟩
+        simp only [hL_decomp, hμ0, zero_mul, add_zero] at hle
+        exact hle
+      have hψ₀_U {u : E} (hu : u ∈ U) : ψ₀ u = ψ₀ x₀ := by
+        refine le_antisymm (hψ₀_le hu hx₀_dom) ?_
+        have hdir : u - x₀ ∈ (affineSpan ℝ U).direction := by
+          rw [direction_affineSpan]
+          exact vsub_mem_vectorSpan ℝ hu hx₀_U
+        have hev := eventually_add_smul_mem_of_mem_intrinsicInterior hx₀_U_int hdir
+        obtain ⟨ε, hε_mem, hε_neg⟩ :=
+          ((hev.filter_mono nhdsWithin_le_nhds).and (self_mem_nhdsWithin (s := Iio 0))).exists
+        have hε_lt : ε < 0 := mem_Iio.1 hε_neg
+        have hle := hψ₀_le hε_mem hx₀_dom
+        rw [map_add, map_smul, map_sub, smul_eq_mul] at hle
+        nlinarith
+      have hψ₀_dom {y : E} (hy : y ∈ domA) : ψ₀ y = ψ₀ x₀ := by
+        refine le_antisymm ?_ (hψ₀_le hx₀_U hy)
+        have hdir : y - x₀ ∈ (affineSpan ℝ domA).direction := by
+          rw [direction_affineSpan]
+          exact vsub_mem_vectorSpan ℝ hy hx₀_dom
+        have hev := eventually_add_smul_mem_of_mem_intrinsicInterior hx₀_dom_int hdir
+        obtain ⟨ε, hε_mem, hε_neg⟩ :=
+          ((hev.filter_mono nhdsWithin_le_nhds).and (self_mem_nhdsWithin (s := Iio 0))).exists
+        have hε_lt : ε < 0 := mem_Iio.1 hε_neg
+        have hle := hψ₀_le hx₀_U hε_mem
+        rw [map_add, map_smul, map_sub, smul_eq_mul] at hle
+        nlinarith
+      rcases Set.mem_sub.1 hz₀_C with ⟨p, hp, q, hq, rfl⟩
+      rw [map_sub] at hLz₀_lt
+      simp only [hL_decomp, hμ0, zero_mul, add_zero, hψ₀_U hp.1, hψ₀_dom hq.1, sub_self] at hLz₀_lt
+      exact lt_irrefl 0 hLz₀_lt
+    have hμ_neg : μ < 0 := lt_of_le_of_ne hμ_nonpos hμ_ne_zero
+    have hnegμ_pos : 0 < -μ := neg_pos.2 hμ_neg
+    let ψ : StrongDual ℝ E := (-μ)⁻¹ • ψ₀
+    refine ⟨ψ, ?_⟩
+    rw [coe_add_iSup_affine A Z u₀ ψ]
+    have hsep {u y : E} (hu : u ∈ U) (hy : y ∈ domA) : ψ u ≤ ψ y - h y + r := by
+      have hle := hL_pair_le (p := (u, r)) (q := (y, h y)) ⟨hu, le_rfl⟩ ⟨hy, le_rfl⟩
+      rw [hL_decomp, hL_decomp] at hle
+      have hmul : (-μ)⁻¹ * (ψ₀ u + μ * r) ≤ (-μ)⁻¹ * (ψ₀ y + μ * h y) :=
+        mul_le_mul_of_nonneg_left hle (inv_nonneg.2 hnegμ_pos.le)
+      have hinv : (-μ)⁻¹ * μ = -1 := by
+        rw [inv_neg, neg_mul, inv_mul_cancel₀ hμ_ne_zero]
+      have hψ_apply (x : E) : ψ x = (-μ)⁻¹ * ψ₀ x := by simp [ψ]
+      rw [hψ_apply u, hψ_apply y]
+      have h1 : (-μ)⁻¹ * (ψ₀ u + μ * r) = (-μ)⁻¹ * ψ₀ u - r := by
+        rw [mul_add, ← mul_assoc, hinv]; ring
+      have h2 : (-μ)⁻¹ * (ψ₀ y + μ * h y) = (-μ)⁻¹ * ψ₀ y - h y := by
+        rw [mul_add, ← mul_assoc, hinv]; ring
+      linarith
+    set S : EReal := ⨆ u ∈ U, (ψ u : EReal)
+    set K : EReal := concaveConjugate (topDualPairing ℝ E).flip h domA ψ
+    have hS_ne_bot : S ≠ ⊥ := fun hbot ↦ by
+      have hle : (ψ x₀ : EReal) ≤ S := le_biSup (fun u ↦ (ψ u : EReal)) hx₀_U
       rw [hbot, le_bot_iff] at hle
       exact EReal.coe_ne_bot _ hle
-    have hsup_ne_top : (⨆ u ∈ U, (h u : EReal)) ≠ ⊤ := ne_top_of_le_ne_top (EReal.coe_ne_top r) hsup
-    have hμ_bot : (⨅ x : E, (f x + g x)) ≠ ⊥ := by
-      rw [hinf_eq, ne_eq, EReal.neg_eq_bot_iff]
-      exact hsup_ne_top
-    obtain ⟨_, ⟨ψ, hψf, hψg, hgap⟩, -⟩ :=
-      fenchel_rockafellar_duality_intrinsicInterior hf_conv hg_conv hf_bot hg_bot
-        (by simpa [hdom_f, hdom_g] using ⟨x₀, hx₀_U_int, hx₀_dom_int⟩) hμ_bot
-    refine ⟨ψ, ?_⟩
-    rw [← hf_conj ψ, sub_eq_add_neg, ← hg_conj ψ]
-    have hf_ne_bot := fenchelConjugate_ne_bot (topDualPairing ℝ E).flip hfx₀ ψ
-    have hg_ne_bot := fenchelConjugate_ne_bot (topDualPairing ℝ E).flip hgx₀ (-ψ)
-    rw [hinf_eq] at hgap
-    have hgap_neg : (⨆ u ∈ U, (h u : EReal)) =
-        fenchelConjugate (topDualPairing ℝ E).flip f ψ +
-          fenchelConjugate (topDualPairing ℝ E).flip g (-ψ) := by
-      rw [← EReal.coe_toReal hsup_ne_top hsup_ne_bot, ← EReal.coe_toReal hψf hf_ne_bot,
-        ← EReal.coe_toReal hψg hg_ne_bot] at hgap ⊢
-      rw [← EReal.coe_neg, ← EReal.coe_neg, ← EReal.coe_sub, EReal.coe_eq_coe_iff] at hgap
-      rw [← EReal.coe_add, EReal.coe_eq_coe_iff]
+    have hS_le_y {y : E} (hy : y ∈ domA) : S ≤ ((ψ y - h y + r : ℝ) : EReal) :=
+      iSup₂_le fun u hu ↦ EReal.coe_le_coe_iff.2 (hsep hu hy)
+    have hS_ne_top : S ≠ ⊤ :=
+      ne_top_of_le_ne_top (EReal.coe_ne_top _) (hS_le_y hx₀_dom)
+    have hK_ge : ((S.toReal - r : ℝ) : EReal) ≤ K := by
+      rw [le_concaveConjugate_iff]
+      intro y hy
+      simp only [LinearMap.flip_apply, topDualPairing_apply, EReal.coe_le_coe_iff]
+      have hle : (S.toReal : EReal) ≤ ((ψ y - h y + r : ℝ) : EReal) := by
+        rw [EReal.coe_toReal hS_ne_top hS_ne_bot]
+        exact hS_le_y hy
+      rw [EReal.coe_le_coe_iff] at hle
       linarith
-    exact hgap_neg ▸ hsup
+    have hK_ne_top : K ≠ ⊤ :=
+      concaveConjugate_ne_top_of_nonempty (topDualPairing ℝ E).flip h ⟨x₀, hx₀_dom⟩ ψ
+    have hK_ne_bot : K ≠ ⊥ := fun hbot ↦ by
+      rw [hbot, le_bot_iff] at hK_ge
+      exact EReal.coe_ne_bot _ hK_ge
+    rw [← EReal.coe_toReal hS_ne_top hS_ne_bot, ← EReal.coe_toReal hK_ne_top hK_ne_bot,
+      ← EReal.coe_sub, EReal.coe_le_coe_iff]
+    rw [← EReal.coe_toReal hK_ne_top hK_ne_bot, EReal.coe_le_coe_iff] at hK_ge
+    linarith
   · rintro ⟨ψ, hdual⟩
-    rw [← hf_conj ψ, sub_eq_add_neg, ← hg_conj ψ] at hdual
-    have hf_ne_bot := fenchelConjugate_ne_bot (topDualPairing ℝ E).flip hfx₀ ψ
-    have hg_ne_bot := fenchelConjugate_ne_bot (topDualPairing ℝ E).flip hgx₀ (-ψ)
-    have hψf : fenchelConjugate (topDualPairing ℝ E).flip f ψ ≠ ⊤ := fun htop ↦ by
-      rw [htop, EReal.top_add_of_ne_bot hg_ne_bot, top_le_iff] at hdual
+    rw [coe_add_iSup_affine A Z u₀ ψ] at hdual
+    set S : EReal := ⨆ u ∈ U, (ψ u : EReal)
+    set K : EReal := concaveConjugate (topDualPairing ℝ E).flip h domA ψ
+    have hS_ne_bot : S ≠ ⊥ := fun hbot ↦ by
+      have hle : (ψ x₀ : EReal) ≤ S := le_biSup (fun u ↦ (ψ u : EReal)) hx₀_U
+      rw [hbot, le_bot_iff] at hle
+      exact EReal.coe_ne_bot _ hle
+    have hK_ne_top : K ≠ ⊤ :=
+      concaveConjugate_ne_top_of_nonempty (topDualPairing ℝ E).flip h ⟨x₀, hx₀_dom⟩ ψ
+    have hS_ne_top : S ≠ ⊤ := fun htop ↦ by
+      have hnegK : -K ≠ ⊥ := fun h ↦ hK_ne_top (EReal.neg_eq_bot_iff.1 h)
+      rw [htop, sub_eq_add_neg, EReal.top_add_of_ne_bot hnegK, top_le_iff] at hdual
       exact EReal.coe_ne_top r hdual
-    have hψg : fenchelConjugate (topDualPairing ℝ E).flip g (-ψ) ≠ ⊤ := fun htop ↦ by
-      rw [htop, EReal.add_top_of_ne_bot hf_ne_bot, top_le_iff] at hdual
+    have hK_ne_bot : K ≠ ⊥ := fun hbot ↦ by
+      rw [hbot, sub_eq_add_neg, EReal.neg_bot, EReal.add_top_of_ne_bot hS_ne_bot,
+        top_le_iff] at hdual
       exact EReal.coe_ne_top r hdual
-    have hweak := weak_fenchel_duality_le_iInf (topDualPairing ℝ E).flip
-      (topDualPairing ℝ E).flip LinearMap.id LinearMap.id hadj hf_bot hg_bot hψf hψg
-    have hle_sum : (⨆ u ∈ U, (h u : EReal)) ≤
-        fenchelConjugate (topDualPairing ℝ E).flip f ψ +
-          fenchelConjugate (topDualPairing ℝ E).flip g (-ψ) := by
-      have hneg : -(⨅ x : E, (f x + g x)) ≤
-          -(-fenchelConjugate (topDualPairing ℝ E).flip f ψ -
-            fenchelConjugate (topDualPairing ℝ E).flip g (-ψ)) :=
-        EReal.neg_le_neg_iff.2 hweak
-      rw [hinf_eq, neg_neg] at hneg
-      refine hneg.trans_eq ?_
-      rw [← EReal.coe_toReal hψf hf_ne_bot, ← EReal.coe_toReal hψg hg_ne_bot]
-      norm_cast
-      ring
-    exact hle_sum.trans hdual
+    rw [← EReal.coe_toReal hS_ne_top hS_ne_bot, ← EReal.coe_toReal hK_ne_top hK_ne_bot,
+      ← EReal.coe_sub, EReal.coe_le_coe_iff] at hdual
+    refine iSup₂_le fun u hu ↦ EReal.coe_le_coe_iff.2 ?_
+    have hψu : ψ u ≤ S.toReal := by
+      have hle : (ψ u : EReal) ≤ (S.toReal : EReal) := by
+        rw [EReal.coe_toReal hS_ne_top hS_ne_bot]
+        exact le_biSup (fun x ↦ (ψ x : EReal)) hu
+      exact EReal.coe_le_coe_iff.1 hle
+    have hKu : K.toReal ≤ ψ u - h u := by
+      have hle : (K.toReal : EReal) ≤ ((ψ u - h u : ℝ) : EReal) := by
+        rw [EReal.coe_toReal hK_ne_top hK_ne_bot]
+        simpa [LinearMap.flip_apply, topDualPairing_apply] using
+          concaveConjugate_le (topDualPairing ℝ E).flip h (hU_sub hu) ψ
+      exact EReal.coe_le_coe_iff.1 hle
+    linarith
 
 private lemma piDotPairing_mulVec {ι κ : Type*} [Fintype ι] [Fintype κ]
     (A : Matrix ι κ ℝ) (v : ι → ℝ) (ζ : κ → ℝ) :

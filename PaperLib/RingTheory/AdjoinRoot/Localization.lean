@@ -1,8 +1,7 @@
 module
 
 public import Mathlib.RingTheory.AdjoinRoot
-
-import TauCeti.RingTheory.AdjoinRoot.Basic
+public import TauCeti.RingTheory.AdjoinRoot.Basic
 
 /-!
 # Quotients, Localizations, and Chinese Remainder Decompositions of `AdjoinRoot`
@@ -28,8 +27,8 @@ arbitrary commutative ring `R`:
 
 ## Main declarations
 
-* `AdjoinRoot.algHomOfDvd_mk`, `AdjoinRoot.algEquivOfEq_mk`: evaluation lemmas on `AdjoinRoot.mk`
-  for `AdjoinRoot.algHomOfDvd` and `AdjoinRoot.algEquivOfEq`.
+* `AdjoinRoot.algEquivOfEq_mk`: evaluation lemma on `AdjoinRoot.mk` for `AdjoinRoot.algEquivOfEq`
+  (complementing `AdjoinRoot.algHomOfDvd_mk` from `TauCeti.RingTheory.AdjoinRoot.Basic`).
 * `AdjoinRoot.quotMapAlgEquiv`, `AdjoinRoot.quotMapQuotientAlgEquiv`: extended-ideal quotient
   equivalences over `R` and `R ⧸ I`.
 * `AdjoinRoot.localizationAlgEquivR`, `AdjoinRoot.localizationAlgEquiv`,
@@ -59,12 +58,6 @@ namespace AdjoinRoot
 section Basic
 
 variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
-
-/-- `algHomOfDvd R f g hgf` maps the residue class `mk f p` to `mk g p`. -/
-@[simp, grind =]
-theorem algHomOfDvd_mk {f g : S[X]} (hgf : g ∣ f) (p : S[X]) :
-    algHomOfDvd R f g hgf (mk f p) = mk g p := by
-  rw [algHomOfDvd, coe_mapAlgHom, map_mk, AlgHom.id_toRingHom, Polynomial.map_id]
 
 /-- `algEquivOfEq R f g hfg` maps the residue class `mk f p` to `mk g p`. -/
 @[simp, grind =]
@@ -160,7 +153,7 @@ canonical `Ideal.Quotient.algebraQuotientMapQuotient` instance on the left-hand 
 noncomputable def quotMapQuotientAlgEquiv :
     ((AdjoinRoot f) ⧸ Ideal.map (of f) I) ≃ₐ[R ⧸ I]
       AdjoinRoot (f.map (Ideal.Quotient.mk I)) :=
-  AlgEquiv.ofRingEquiv (f := (quotMapAlgEquiv f I).toRingEquiv) fun x ↦ by
+  AlgEquiv.ofCommutes (e := (quotMapAlgEquiv f I).toRingEquiv) fun x ↦ by
     obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective x
     change quotEquivQuotMap f I (Ideal.Quotient.mk (Ideal.map (of f) I) (mk f (C r))) =
       mk (f.map (Ideal.Quotient.mk I)) (C (Ideal.Quotient.mk I r))
@@ -241,7 +234,7 @@ section Submonoid
 variable (M : Submonoid R) (S : Type*) [CommRing S] [Algebra R S] [IsLocalization M S] (f : R[X])
 
 private lemma isUnit_map_algebraMapSubmonoid (y : Algebra.algebraMapSubmonoid (AdjoinRoot f) M) :
-    IsUnit (map (algebraMap R S) f (f.map (algebraMap R S)) dvd_rfl y.1) := by
+    IsUnit (map (algebraMap R S) f (f.map (algebraMap R S)) dvd_rfl y.val) := by
   rcases y with ⟨_, m, hm, rfl⟩
   change IsUnit (map (algebraMap R S) f (f.map (algebraMap R S)) dvd_rfl (of f m))
   rw [map_of]
@@ -251,10 +244,10 @@ private lemma isUnit_algebraMap_localization
     (C : Type*) [CommRing C] [Algebra R C] [Algebra (AdjoinRoot f) C]
     [IsScalarTower R (AdjoinRoot f) C]
     [IsLocalization (Algebra.algebraMapSubmonoid (AdjoinRoot f) M) C] (m : M) :
-    IsUnit (algebraMap R C m.1) := by
+    IsUnit (algebraMap R C m.val) := by
   rw [IsScalarTower.algebraMap_apply R (AdjoinRoot f) C]
   exact IsLocalization.map_units C
-    (⟨algebraMap R (AdjoinRoot f) m.1, Algebra.mem_algebraMapSubmonoid_of_mem m⟩ :
+    (⟨algebraMap R (AdjoinRoot f) m.val, Algebra.mem_algebraMapSubmonoid_of_mem m⟩ :
       Algebra.algebraMapSubmonoid (AdjoinRoot f) M)
 
 private noncomputable def baseLocalizationAlgHom
@@ -395,17 +388,18 @@ variable [Algebra S C] [IsScalarTower R S C]
 /-- Upgrade of `AdjoinRoot.localizationAlgEquivR` to an `S`-algebra equivalence when `C` carries a
 compatible `S`-algebra structure (`[Algebra S C] [IsScalarTower R S C]`). -/
 noncomputable def localizationAlgEquiv : C ≃ₐ[S] AdjoinRoot (f.map (algebraMap R S)) :=
-  AlgEquiv.ofRingEquiv (f := (localizationAlgEquivR M S f C).toRingEquiv) fun s ↦ by
+  AlgEquiv.ofCommutes (e := (localizationAlgEquivR M S f C).toRingEquiv) fun s ↦ by
     obtain ⟨⟨r, m⟩, hrm⟩ := IsLocalization.surj M s
-    have hu : IsUnit (algebraMap S (AdjoinRoot (f.map (algebraMap R S))) (algebraMap R S m.1)) :=
+    have hu : IsUnit (algebraMap S (AdjoinRoot (f.map (algebraMap R S)))
+        (algebraMap R S m.val)) :=
       (IsLocalization.map_units S m).map _
     apply hu.mul_left_injective
     change (localizationAlgEquivR M S f C) (algebraMap S C s) *
-        algebraMap R (AdjoinRoot (f.map (algebraMap R S))) m.1 =
+        algebraMap R (AdjoinRoot (f.map (algebraMap R S))) m.val =
       algebraMap S (AdjoinRoot (f.map (algebraMap R S))) s *
-        algebraMap S (AdjoinRoot (f.map (algebraMap R S))) (algebraMap R S m.1)
-    rw [← (localizationAlgEquivR M S f C).commutes m.1, ← map_mul,
-      IsScalarTower.algebraMap_apply R S C m.1, ← map_mul, hrm,
+        algebraMap S (AdjoinRoot (f.map (algebraMap R S))) (algebraMap R S m.val)
+    rw [← (localizationAlgEquivR M S f C).commutes m.val, ← map_mul,
+      IsScalarTower.algebraMap_apply R S C m.val, ← map_mul, hrm,
       ← IsScalarTower.algebraMap_apply R S C r, (localizationAlgEquivR M S f C).commutes,
       ← map_mul, hrm, IsScalarTower.algebraMap_apply R S (AdjoinRoot (f.map (algebraMap R S)))]
 
@@ -476,7 +470,7 @@ theorem isLocalization_map :
   let _ := (map (algebraMap R S) f (f.map (algebraMap R S)) dvd_rfl).toAlgebra
   let C := Localization (Algebra.algebraMapSubmonoid (AdjoinRoot f) M)
   let e : C ≃ₐ[AdjoinRoot f] AdjoinRoot (f.map (algebraMap R S)) :=
-    AlgEquiv.ofRingEquiv (f := (localizationAlgEquivR M S f C).toRingEquiv) fun x ↦ by
+    AlgEquiv.ofCommutes (e := (localizationAlgEquivR M S f C).toRingEquiv) fun x ↦ by
       obtain ⟨g, rfl⟩ := mk_surjective x
       change localizationAlgEquivR M S f C (algebraMap (AdjoinRoot f) C (mk f g)) =
         map (algebraMap R S) f (f.map (algebraMap R S)) dvd_rfl (mk f g)
@@ -535,8 +529,8 @@ over any commutative ring `R`, `AdjoinRoot (f * g)` splits canonically as the `R
 `AdjoinRoot f × AdjoinRoot g`. -/
 noncomputable def mulCoprimeAlgEquiv {f g : R[X]} (h : IsCoprime f g) :
     AdjoinRoot (f * g) ≃ₐ[R] AdjoinRoot f × AdjoinRoot g :=
-  AlgEquiv.ofRingEquiv
-    (f := (Ideal.quotEquivOfEq (Ideal.span_singleton_mul_span_singleton f g).symm).trans <|
+  AlgEquiv.ofCommutes
+    (e := (Ideal.quotEquivOfEq (Ideal.span_singleton_mul_span_singleton f g).symm).trans <|
       Ideal.quotientMulEquivQuotientProd (Ideal.span {f}) (Ideal.span {g})
         ((Ideal.isCoprime_span_singleton_iff f g).mpr h))
     fun _ ↦ by ext <;> rfl
@@ -601,7 +595,7 @@ theorem mulCoprimeAlgEquiv_symm_mk_of_bezout {f g u v : R[X]} (h : IsCoprime f g
 principal ideal generated by `∏ i ∈ s, f i` equals the infimum `⨅ i : s, Ideal.span {f i.1}`. -/
 theorem span_finsetProd_eq_iInf_of_pairwise_isCoprime {ι : Type*} (s : Finset ι) (f : ι → R[X])
     (h : (s : Set ι).Pairwise (IsCoprime on f)) :
-    Ideal.span {∏ i ∈ s, f i} = ⨅ i : s, Ideal.span {f i.1} := by
+    Ideal.span {∏ i ∈ s, f i} = ⨅ i : s, Ideal.span {f i.val} := by
   rw [← Ideal.prod_span_singleton s f, Ideal.prod_eq_iInf_of_pairwise_isCoprime, iInf_subtype']
   exact fun _ hi _ hj hij ↦ (Ideal.isCoprime_span_singleton_iff _ _).mpr (h hi hj hij)
 
@@ -620,11 +614,11 @@ family `f : ι → R[X]` pairwise coprime on `s`, `AdjoinRoot (∏ i ∈ s, f i)
 noncomputable def finsetProdCoprimeAlgEquiv {ι : Type*} (s : Finset ι) (f : ι → R[X])
     (h : (s : Set ι).Pairwise (IsCoprime on f)) :
     AdjoinRoot (∏ i ∈ s, f i) ≃ₐ[R] ((i : s) → AdjoinRoot (f i)) :=
-  AlgEquiv.ofRingEquiv
-    (f := (Ideal.quotEquivOfEq (span_finsetProd_eq_iInf_of_pairwise_isCoprime s f h)).trans <|
-      Ideal.quotientInfRingEquivPiQuotient (fun i : s ↦ Ideal.span {f i.1})
+  AlgEquiv.ofCommutes
+    (e := (Ideal.quotEquivOfEq (span_finsetProd_eq_iInf_of_pairwise_isCoprime s f h)).trans <|
+      Ideal.quotientInfRingEquivPiQuotient (fun i : s ↦ Ideal.span {f i.val})
         fun i j hij ↦ (Ideal.isCoprime_span_singleton_iff _ _).mpr <|
-          h i.2 j.2 (Subtype.coe_ne_coe.mpr hij))
+          h i.property j.property (Subtype.coe_ne_coe.mpr hij))
     fun _ ↦ rfl
 
 /-- The `i`-th coordinate of `finsetProdCoprimeAlgEquiv s f h (mk (∏ j ∈ s, f j) p)` is
@@ -654,8 +648,8 @@ coprime family `f : ι → R[X]`, `AdjoinRoot (∏ i, f i)` is canonically `R`-a
 noncomputable def piCoprimeAlgEquiv {ι : Type*} [Fintype ι] {f : ι → R[X]}
     (h : Pairwise (IsCoprime on f)) :
     AdjoinRoot (∏ i, f i) ≃ₐ[R] (∀ i, AdjoinRoot (f i)) :=
-  AlgEquiv.ofRingEquiv
-    (f := (Ideal.quotEquivOfEq (span_prod_eq_iInf_of_pairwise_isCoprime f h)).trans <|
+  AlgEquiv.ofCommutes
+    (e := (Ideal.quotEquivOfEq (span_prod_eq_iInf_of_pairwise_isCoprime f h)).trans <|
       Ideal.quotientInfRingEquivPiQuotient (fun i ↦ Ideal.span {f i})
         fun _ _ hij ↦ (Ideal.isCoprime_span_singleton_iff _ _).mpr (h hij))
     fun _ ↦ rfl

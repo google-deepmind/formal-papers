@@ -446,7 +446,7 @@ private lemma sub_div_le_sum_Ioc_inv {a b : ℕ} (ha : 1 ≤ a) (hab : a ≤ b) 
 
 private lemma sum_Ioc_chain_le_harmonic {f : ℕ → ℕ} (hmono : ∀ t, f t ≤ f (t + 1))
     {T n : ℕ} (hf0 : 1 ≤ f 0) (hfT : f T ≤ n) :
-    ∑ t : Fin T, ∑ j ∈ Finset.Ioc (f t.1) (f (t.1 + 1)), (j : ℝ)⁻¹ ≤ (harmonic n : ℝ) := by
+    ∑ t : Fin T, ∑ j ∈ Finset.Ioc (f t.val) (f (t.val + 1)), (j : ℝ)⁻¹ ≤ (harmonic n : ℝ) := by
   have hprefix : ∀ k : ℕ, (∀ s, s ≤ k → f 0 ≤ f s) →
       ∑ t ∈ Finset.range k, ∑ j ∈ Finset.Ioc (f t) (f (t + 1)), (j : ℝ)⁻¹ =
         ∑ j ∈ Finset.Ioc (f 0) (f k), (j : ℝ)⁻¹ := by
@@ -498,10 +498,10 @@ theorem sum_clamped_sub_le {A B : ℝ} (hAB : A ≤ B) {δ : ℕ → ℝ}
 theorem card_filter_scale_interval_mul_le {M : ℕ} (hM : 1 ≤ M) {δ x d : ℝ}
     (hδ : 0 < δ) (hstep : δ / (M : ℝ) ≤ d / 4) :
     (((Finset.univ : Finset (Fin M)).filter fun m ↦
-        x ≤ (1 + (m.1 : ℝ) / M) * δ ∧ (1 + (m.1 : ℝ) / M) * δ < x + d).card : ℝ) *
+        x ≤ (1 + (m.val : ℝ) / M) * δ ∧ (1 + (m.val : ℝ) / M) * δ < x + d).card : ℝ) *
       (δ / (M : ℝ)) ≤ max 0 (min (x + 5 / 4 * d) (2 * δ) - max x δ) := by
   let S := (Finset.univ : Finset (Fin M)).filter fun m ↦
-    x ≤ (1 + (m.1 : ℝ) / M) * δ ∧ (1 + (m.1 : ℝ) / M) * δ < x + d
+    x ≤ (1 + (m.val : ℝ) / M) * δ ∧ (1 + (m.val : ℝ) / M) * δ < x + d
   by_cases hS : S.Nonempty
   · let m₁ := S.min' hS
     let m₂ := S.max' hS
@@ -509,41 +509,41 @@ theorem card_filter_scale_interval_mul_le {M : ℕ} (hM : 1 ≤ M) {δ x d : ℝ
     have hm₂_mem : m₂ ∈ S := Finset.max'_mem S hS
     have hm₁_spec := (Finset.mem_filter.mp hm₁_mem).2
     have hm₂_spec := (Finset.mem_filter.mp hm₂_mem).2
-    have hm₁₂ : m₁.1 ≤ m₂.1 := Fin.le_def.mp (Finset.min'_le S m₂ hm₂_mem)
-    have hcard_le : S.card ≤ m₂.1 + 1 - m₁.1 := by
-      have hsub : S.image Fin.val ⊆ Finset.Icc m₁.1 m₂.1 := fun k hk ↦ by
+    have hm₁₂ : m₁.val ≤ m₂.val := Fin.le_def.mp (Finset.min'_le S m₂ hm₂_mem)
+    have hcard_le : S.card ≤ m₂.val + 1 - m₁.val := by
+      have hsub : S.image Fin.val ⊆ Finset.Icc m₁.val m₂.val := fun k hk ↦ by
         rcases Finset.mem_image.mp hk with ⟨m, hm, rfl⟩
         exact Finset.mem_Icc.mpr ⟨Fin.le_def.mp (Finset.min'_le S m hm),
           Fin.le_def.mp (Finset.le_max' S m hm)⟩
       calc
         S.card = (S.image Fin.val).card := (Finset.card_image_of_injective S Fin.val_injective).symm
-        _ ≤ (Finset.Icc m₁.1 m₂.1).card := Finset.card_le_card hsub
-        _ = m₂.1 + 1 - m₁.1 := Nat.card_Icc _ _
+        _ ≤ (Finset.Icc m₁.val m₂.val).card := Finset.card_le_card hsub
+        _ = m₂.val + 1 - m₁.val := Nat.card_Icc _ _
     have hM_pos : (0 : ℝ) < M := by exact_mod_cast hM
-    have hlow : max x δ ≤ (1 + (m₁.1 : ℝ) / M) * δ := by
+    have hlow : max x δ ≤ (1 + (m₁.val : ℝ) / M) * δ := by
       refine max_le hm₁_spec.1 ?_
-      have hm1_nn : (0 : ℝ) ≤ (m₁.1 : ℝ) / M := by positivity
+      have hm1_nn : (0 : ℝ) ≤ (m₁.val : ℝ) / M := by positivity
       nlinarith
-    have hhigh_x : (1 + ((m₂.1 + 1 : ℕ) : ℝ) / M) * δ ≤ x + 5 / 4 * d := by
-      have heq : (1 + ((m₂.1 + 1 : ℕ) : ℝ) / M) * δ =
-          (1 + (m₂.1 : ℝ) / M) * δ + δ / (M : ℝ) := by
+    have hhigh_x : (1 + ((m₂.val + 1 : ℕ) : ℝ) / M) * δ ≤ x + 5 / 4 * d := by
+      have heq : (1 + ((m₂.val + 1 : ℕ) : ℝ) / M) * δ =
+          (1 + (m₂.val : ℝ) / M) * δ + δ / (M : ℝ) := by
         push_cast; rw [add_div, add_mul, add_mul]; ring
       rw [heq]; linarith [hm₂_spec.2, hstep]
-    have hhigh_δ : (1 + ((m₂.1 + 1 : ℕ) : ℝ) / M) * δ ≤ 2 * δ := by
-      have hm2_le : ((m₂.1 + 1 : ℕ) : ℝ) ≤ M := by exact_mod_cast m₂.isLt
-      have hdiv : ((m₂.1 + 1 : ℕ) : ℝ) / M ≤ 1 := (div_le_one hM_pos).mpr hm2_le
+    have hhigh_δ : (1 + ((m₂.val + 1 : ℕ) : ℝ) / M) * δ ≤ 2 * δ := by
+      have hm2_le : ((m₂.val + 1 : ℕ) : ℝ) ≤ M := by exact_mod_cast m₂.isLt
+      have hdiv : ((m₂.val + 1 : ℕ) : ℝ) / M ≤ 1 := (div_le_one hM_pos).mpr hm2_le
       nlinarith
-    have hdiff_eq : ((m₂.1 + 1 - m₁.1 : ℕ) : ℝ) * (δ / (M : ℝ)) =
-        (1 + ((m₂.1 + 1 : ℕ) : ℝ) / M) * δ - (1 + (m₁.1 : ℝ) / M) * δ := by
-      have hle' : m₁.1 ≤ m₂.1 + 1 := hm₁₂.trans (Nat.le_succ _)
+    have hdiff_eq : ((m₂.val + 1 - m₁.val : ℕ) : ℝ) * (δ / (M : ℝ)) =
+        (1 + ((m₂.val + 1 : ℕ) : ℝ) / M) * δ - (1 + (m₁.val : ℝ) / M) * δ := by
+      have hle' : m₁.val ≤ m₂.val + 1 := hm₁₂.trans (Nat.le_succ _)
       rw [Nat.cast_sub hle']; push_cast; ring
     have hle_diff : (S.card : ℝ) * (δ / (M : ℝ)) ≤
         min (x + 5 / 4 * d) (2 * δ) - max x δ := by
       calc
         (S.card : ℝ) * (δ / (M : ℝ))
-            ≤ ((m₂.1 + 1 - m₁.1 : ℕ) : ℝ) * (δ / (M : ℝ)) := by
+            ≤ ((m₂.val + 1 - m₁.val : ℕ) : ℝ) * (δ / (M : ℝ)) := by
               gcongr
-        _ = (1 + ((m₂.1 + 1 : ℕ) : ℝ) / M) * δ - (1 + (m₁.1 : ℝ) / M) * δ := hdiff_eq
+        _ = (1 + ((m₂.val + 1 : ℕ) : ℝ) / M) * δ - (1 + (m₁.val : ℝ) / M) * δ := hdiff_eq
         _ ≤ min (x + 5 / 4 * d) (2 * δ) - max x δ :=
               sub_le_sub (le_min hhigh_x hhigh_δ) hlow
     exact hle_diff.trans (le_max_right _ _)
@@ -577,7 +577,7 @@ noncomputable def numHopShifts (n : ℕ) (C ε : ℝ) : ℕ :=
 
 /-- Shifted geometric scale radius `(1 + m / M) * 2^{i - K}`. -/
 noncomputable def scaleRadius (K M i : ℕ) (m : Fin M) : ℝ :=
-  (1 + (m.1 : ℝ) / M) * (2 : ℝ) ^ ((i : ℤ) - K)
+  (1 + (m.val : ℝ) / M) * (2 : ℝ) ^ ((i : ℤ) - K)
 
 /-- Inner hop budget `(t + 1) * h` used for active survival and routing spokes. -/
 def smallHops (h t : ℕ) : ℕ :=
@@ -600,7 +600,7 @@ lemma numHopShifts_def (n : ℕ) (C ε : ℝ) :
     numHopShifts n C ε = Nat.ceil ((numScales n C : ℝ) * (Real.log n + 1) / ε) + 1 := rfl
 
 lemma scaleRadius_def (K M i : ℕ) (m : Fin M) :
-    scaleRadius K M i m = (1 + (m.1 : ℝ) / M) * (2 : ℝ) ^ ((i : ℤ) - K) := rfl
+    scaleRadius K M i m = (1 + (m.val : ℝ) / M) * (2 : ℝ) ^ ((i : ℤ) - K) := rfl
 
 lemma smallHops_def (h t : ℕ) : smallHops h t = (t + 1) * h := rfl
 
@@ -627,13 +627,13 @@ lemma one_le_numHopShifts (n : ℕ) (C ε : ℝ) : 1 ≤ numHopShifts n C ε := 
 lemma scaleRadius_pos (K : ℕ) {M : ℕ} (hM : 1 ≤ M) (i : ℕ) (m : Fin M) :
     0 < scaleRadius K M i m := by
   rw [scaleRadius_def]
-  have h1 : (0 : ℝ) < 1 + (m.1 : ℝ) / M := by positivity
+  have h1 : (0 : ℝ) < 1 + (m.val : ℝ) / M := by positivity
   have h2 : (0 : ℝ) < (2 : ℝ) ^ ((i : ℤ) - K) := by positivity
   exact mul_pos h1 h2
 
 lemma scaleRadius_nonneg (K M i : ℕ) (m : Fin M) : 0 ≤ scaleRadius K M i m := by
   rw [scaleRadius_def]
-  have h1 : (0 : ℝ) ≤ 1 + (m.1 : ℝ) / M := by positivity
+  have h1 : (0 : ℝ) ≤ 1 + (m.val : ℝ) / M := by positivity
   have h2 : (0 : ℝ) ≤ (2 : ℝ) ^ ((i : ℤ) - K) := by positivity
   exact mul_nonneg h1 h2
 
@@ -673,14 +673,14 @@ lemma scaleRadius_zero_lt_rpow_neg {n : ℕ} (hn : 2 ≤ n) {C : ℝ} (hC : 0 �
   have hinv : ((2 : ℝ) ^ K)⁻¹ < (4 * (n : ℝ) ^ C)⁻¹ := inv_strictAnti₀ (by positivity) h4
   have h2z : (2 : ℝ) ^ (((0 : ℕ) : ℤ) - K) = ((2 : ℝ) ^ K)⁻¹ := by
     simp [zpow_neg]
-  have hm_lt : 1 + (m.1 : ℝ) / M < 2 := by
-    have hmM : (m.1 : ℝ) / M < 1 :=
+  have hm_lt : 1 + (m.val : ℝ) / M < 2 := by
+    have hmM : (m.val : ℝ) / M < 1 :=
       (div_lt_one (by exact_mod_cast hM)).mpr (by exact_mod_cast m.isLt)
     linarith
   have hneg : (n : ℝ) ^ (-C) = ((n : ℝ) ^ C)⁻¹ := Real.rpow_neg (Nat.cast_nonneg n) C
   rw [scaleRadius_def, h2z, hneg]
   calc
-    (1 + (m.1 : ℝ) / M) * ((2 : ℝ) ^ K)⁻¹
+    (1 + (m.val : ℝ) / M) * ((2 : ℝ) ^ K)⁻¹
         < 2 * ((2 : ℝ) ^ K)⁻¹ := mul_lt_mul_of_pos_right hm_lt (by positivity)
     _ < 2 * (4 * (n : ℝ) ^ C)⁻¹ := mul_lt_mul_of_pos_left hinv (by norm_num)
     _ = 1 / 2 * ((n : ℝ) ^ C)⁻¹ := by ring
@@ -699,14 +699,14 @@ lemma rpow_lt_scaleRadius_top {n : ℕ} (hn : 2 ≤ n) {C : ℝ} (hC : 0 ≤ C)
   have h2z : (2 : ℝ) ^ (((2 * K : ℕ) : ℤ) - K) = (2 : ℝ) ^ K := by
     have hsub : ((2 * K : ℕ) : ℤ) - K = K := by omega
     rw [hsub, zpow_natCast]
-  have hm_ge : (1 : ℝ) ≤ 1 + (m.1 : ℝ) / M := by
-    have : (0 : ℝ) ≤ (m.1 : ℝ) / M := by positivity
+  have hm_ge : (1 : ℝ) ≤ 1 + (m.val : ℝ) / M := by
+    have : (0 : ℝ) ≤ (m.val : ℝ) / M := by positivity
     linarith
   rw [scaleRadius_def, h2z]
   calc
     (n : ℝ) ^ C < (2 : ℝ) ^ (K - 2) := hrp
     _ ≤ (2 : ℝ) ^ K := hpow_le
-    _ ≤ (1 + (m.1 : ℝ) / M) * (2 : ℝ) ^ K := le_mul_of_one_le_left (by positivity) hm_ge
+    _ ≤ (1 + (m.val : ℝ) / M) * (2 : ℝ) ^ K := le_mul_of_one_le_left (by positivity) hm_ge
 
 lemma scaleExp_le {n : ℕ} (hn : 2 ≤ n) {C : ℝ} (hC : 0 ≤ C) :
     (scaleExp n C : ℝ) ≤ (2 * C + 4) * Real.log ((n : ℝ) + 2) := by
@@ -932,20 +932,20 @@ lemma isClusterActive_iff (w : Sym2 V → ℝ)
 def survivingSet (w : Sym2 V → ℝ)
     (hw : ∀ ⦃x y : V⦄, (completeGraph V).Adj x y → 0 ≤ w s(x, y))
     (K M L h : ℕ) (π : V ≃ Fin (Fintype.card V)) (m : Fin M) (t : ℕ) : Set V :=
-  {u : V | ∀ i : Fin L, isClusterActive w hw K M h π m t i.1 u}
+  {u : V | ∀ i : Fin L, isClusterActive w hw K M h π m t i.val u}
 
 lemma survivingSet_def (w : Sym2 V → ℝ)
     (hw : ∀ ⦃x y : V⦄, (completeGraph V).Adj x y → 0 ≤ w s(x, y))
     (K M L h : ℕ) (π : V ≃ Fin (Fintype.card V)) (m : Fin M) (t : ℕ) :
     survivingSet w hw K M L h π m t =
-      {u : V | ∀ i : Fin L, isClusterActive w hw K M h π m t i.1 u} := rfl
+      {u : V | ∀ i : Fin L, isClusterActive w hw K M h π m t i.val u} := rfl
 
 @[simp, grind =]
 lemma mem_survivingSet_iff (w : Sym2 V → ℝ)
     (hw : ∀ ⦃x y : V⦄, (completeGraph V).Adj x y → 0 ≤ w s(x, y))
     (K M L h : ℕ) (π : V ≃ Fin (Fintype.card V)) (m : Fin M) (t : ℕ) (u : V) :
     u ∈ survivingSet w hw K M L h π m t ↔
-      ∀ i : Fin L, isClusterActive w hw K M h π m t i.1 u := Iff.rfl
+      ∀ i : Fin L, isClusterActive w hw K M h π m t i.val u := Iff.rfl
 
 lemma clusterCenter_root [Nonempty V] (w : Sym2 V → ℝ)
     (hw : ∀ ⦃x y : V⦄, (completeGraph V).Adj x y → 0 ≤ w s(x, y))
@@ -966,7 +966,7 @@ lemma root_mem_survivingSet [Nonempty V] (w : Sym2 V → ℝ)
     π.symm 0 ∈ survivingSet w hw K M L h π m t := by
   intro i
   rw [isClusterActive_iff, clusterCenter_root, completeHopDist_self hw]
-  exact scaleRadius_nonneg K M i.1 m
+  exact scaleRadius_nonneg K M i.val m
 
 lemma clusterCenter_zero [Nonempty V] {C : ℝ} {w : Sym2 V → ℝ}
     (hw_poly : (completeGraph V).HasPolyBoundedWeights C w)
@@ -1004,7 +1004,7 @@ theorem card_filter_not_isClusterActive_le [DecidableEq V]
     {w : Sym2 V → ℝ} (hw : ∀ ⦃x y : V⦄, (completeGraph V).Adj x y → 0 ≤ w s(x, y))
     (K M T h : ℕ) {hh : 1 ≤ h} (m : Fin M) (i : ℕ) (u : V) :
     (Nat.card {p : (V ≃ Fin (Fintype.card V)) × Fin T //
-      ¬ isClusterActive w hw K M h p.1 m p.2.1 i u} : ℝ) ≤
+      ¬ isClusterActive w hw K M h p.1 m p.2.val i u} : ℝ) ≤
       (harmonic (Fintype.card V) : ℝ) * Fintype.card (V ≃ Fin (Fintype.card V)) := by
   classical
   rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
@@ -1019,15 +1019,15 @@ theorem card_filter_not_isClusterActive_le [DecidableEq V]
   have hemb : ∀ t π, emb t π = (π, t) := fun _ _ ↦ rfl
   have hf_sum : ((Finset.univ : Finset ((V ≃ Fin (Fintype.card V)) × Fin T)).filter
         fun p : (V ≃ Fin (Fintype.card V)) × Fin T ↦
-          ¬ isClusterActive w hw K M h p.1 m p.2.1 i u).card =
+          ¬ isClusterActive w hw K M h p.1 m p.2.val i u).card =
       ∑ t : Fin T, ((Finset.univ : Finset (V ≃ Fin (Fintype.card V))).filter
-        fun π ↦ finArgmin π (A (t.1 + 1)) (hA_ne (t.1 + 1)) ∉ A t.1).card := by
+        fun π ↦ finArgmin π (A (t.val + 1)) (hA_ne (t.val + 1)) ∉ A t.val).card := by
     have heq_set : (Finset.univ : Finset ((V ≃ Fin (Fintype.card V)) × Fin T)).filter
           (fun p : (V ≃ Fin (Fintype.card V)) × Fin T ↦
-            ¬ isClusterActive w hw K M h p.1 m p.2.1 i u) =
+            ¬ isClusterActive w hw K M h p.1 m p.2.val i u) =
         (Finset.univ : Finset (Fin T)).biUnion fun t ↦
           ((Finset.univ : Finset (V ≃ Fin (Fintype.card V))).filter
-            fun π ↦ finArgmin π (A (t.1 + 1)) (hA_ne (t.1 + 1)) ∉ A t.1).map (emb t) := by
+            fun π ↦ finArgmin π (A (t.val + 1)) (hA_ne (t.val + 1)) ∉ A t.val).map (emb t) := by
       ext ⟨π, t⟩
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_biUnion,
         Finset.mem_map, hemb, Prod.ext_iff]
@@ -1041,7 +1041,7 @@ theorem card_filter_not_isClusterActive_le [DecidableEq V]
           mem_hopBall_iff] using hnot
     have hdisj : (Set.univ : Set (Fin T)).PairwiseDisjoint fun t ↦
         ((Finset.univ : Finset (V ≃ Fin (Fintype.card V))).filter
-          fun π ↦ finArgmin π (A (t.1 + 1)) (hA_ne (t.1 + 1)) ∉ A t.1).map (emb t) := by
+          fun π ↦ finArgmin π (A (t.val + 1)) (hA_ne (t.val + 1)) ∉ A t.val).map (emb t) := by
       intro t₁ _ t₂ _ hne
       dsimp only [Function.onFun]
       rw [Finset.disjoint_left]
@@ -1055,34 +1055,34 @@ theorem card_filter_not_isClusterActive_le [DecidableEq V]
     exact Finset.sum_congr rfl fun t _ ↦ Finset.card_map _
   have hterm : ∀ t : Fin T,
       (((Finset.univ : Finset (V ≃ Fin (Fintype.card V))).filter
-        fun π ↦ finArgmin π (A (t.1 + 1)) (hA_ne (t.1 + 1)) ∉ A t.1).card : ℝ) ≤
-      (∑ j ∈ Finset.Ioc (A t.1).card (A (t.1 + 1)).card, (j : ℝ)⁻¹) *
+        fun π ↦ finArgmin π (A (t.val + 1)) (hA_ne (t.val + 1)) ∉ A t.val).card : ℝ) ≤
+      (∑ j ∈ Finset.Ioc (A t.val).card (A (t.val + 1)).card, (j : ℝ)⁻¹) *
         Fintype.card (V ≃ Fin (Fintype.card V)) := fun t ↦ by
-    have hmul := card_filter_finArgmin_notMem_mul (hA_ne (t.1 + 1)) (hA_mono t.1)
-    have hmul_r : ((A (t.1 + 1)).card : ℝ) *
+    have hmul := card_filter_finArgmin_notMem_mul (hA_ne (t.val + 1)) (hA_mono t.val)
+    have hmul_r : ((A (t.val + 1)).card : ℝ) *
         (((Finset.univ : Finset (V ≃ Fin (Fintype.card V))).filter
-          fun π ↦ finArgmin π (A (t.1 + 1)) (hA_ne (t.1 + 1)) ∉ A t.1).card : ℝ) =
-        (((A (t.1 + 1)).card - (A t.1).card : ℕ) : ℝ) *
+          fun π ↦ finArgmin π (A (t.val + 1)) (hA_ne (t.val + 1)) ∉ A t.val).card : ℝ) =
+        (((A (t.val + 1)).card - (A t.val).card : ℕ) : ℝ) *
           Fintype.card (V ≃ Fin (Fintype.card V)) := by exact_mod_cast hmul
-    have hpos_b : (0 : ℝ) < (A (t.1 + 1)).card := by exact_mod_cast (hA_ne (t.1 + 1)).card_pos
+    have hpos_b : (0 : ℝ) < (A (t.val + 1)).card := by exact_mod_cast (hA_ne (t.val + 1)).card_pos
     have hdiv : (((Finset.univ : Finset (V ≃ Fin (Fintype.card V))).filter
-          fun π ↦ finArgmin π (A (t.1 + 1)) (hA_ne (t.1 + 1)) ∉ A t.1).card : ℝ) =
-        ((((A (t.1 + 1)).card - (A t.1).card : ℕ) : ℝ) / (A (t.1 + 1)).card) *
+          fun π ↦ finArgmin π (A (t.val + 1)) (hA_ne (t.val + 1)) ∉ A t.val).card : ℝ) =
+        ((((A (t.val + 1)).card - (A t.val).card : ℕ) : ℝ) / (A (t.val + 1)).card) *
           Fintype.card (V ≃ Fin (Fintype.card V)) := by
-      rw [← mul_div_right_comm, eq_div_iff hpos_b.ne', mul_comm _ ((A (t.1 + 1)).card : ℝ)]
+      rw [← mul_div_right_comm, eq_div_iff hpos_b.ne', mul_comm _ ((A (t.val + 1)).card : ℝ)]
       exact hmul_r
     rw [hdiv]
     refine mul_le_mul_of_nonneg_right
-      (sub_div_le_sum_Ioc_inv (hA_ne t.1).card_pos (Finset.card_le_card (hA_mono t.1)))
+      (sub_div_le_sum_Ioc_inv (hA_ne t.val).card_pos (Finset.card_le_card (hA_mono t.val)))
       (Nat.cast_nonneg _)
   rw [hf_sum, Nat.cast_sum]
   calc
     ∑ t : Fin T, (((Finset.univ : Finset (V ≃ Fin (Fintype.card V))).filter
-          fun π ↦ finArgmin π (A (t.1 + 1)) (hA_ne (t.1 + 1)) ∉ A t.1).card : ℝ)
-        ≤ ∑ t : Fin T, (∑ j ∈ Finset.Ioc (A t.1).card (A (t.1 + 1)).card, (j : ℝ)⁻¹) *
+          fun π ↦ finArgmin π (A (t.val + 1)) (hA_ne (t.val + 1)) ∉ A t.val).card : ℝ)
+        ≤ ∑ t : Fin T, (∑ j ∈ Finset.Ioc (A t.val).card (A (t.val + 1)).card, (j : ℝ)⁻¹) *
             Fintype.card (V ≃ Fin (Fintype.card V)) :=
           Finset.sum_le_sum fun t _ ↦ hterm t
-    _ = (∑ t : Fin T, ∑ j ∈ Finset.Ioc (A t.1).card (A (t.1 + 1)).card, (j : ℝ)⁻¹) *
+    _ = (∑ t : Fin T, ∑ j ∈ Finset.Ioc (A t.val).card (A (t.val + 1)).card, (j : ℝ)⁻¹) *
           Fintype.card (V ≃ Fin (Fintype.card V)) := by rw [Finset.sum_mul]
     _ ≤ (harmonic (Fintype.card V) : ℝ) * Fintype.card (V ≃ Fin (Fintype.card V)) := by
           refine mul_le_mul_of_nonneg_right ?_ (Nat.cast_nonneg _)
@@ -1100,7 +1100,7 @@ theorem card_filter_not_mem_survivingSet_le [Nonempty V] [DecidableEq V]
     let L := numScales n C
     let T := numHopShifts n C ε
     (Nat.card {ω : (V ≃ Fin n) × Fin M × Fin T //
-        u ∉ survivingSet w hw K M L h ω.1 ω.2.1 ω.2.2.1} : ℝ) ≤
+        u ∉ survivingSet w hw K M L h ω.1 ω.2.1 ω.2.2.val} : ℝ) ≤
       ε * Fintype.card ((V ≃ Fin n) × Fin M × Fin T) := by
   classical
   intro n K M L T
@@ -1111,12 +1111,12 @@ theorem card_filter_not_mem_survivingSet_le [Nonempty V] [DecidableEq V]
       exact Prod.ext h1 (Prod.ext_iff.mp h2).2⟩
   have hsub : (Finset.univ : Finset ((V ≃ Fin n) × Fin M × Fin T)).filter
       (fun ω : (V ≃ Fin n) × Fin M × Fin T ↦
-        u ∉ survivingSet w hw K M L h ω.1 ω.2.1 ω.2.2.1) ⊆
+        u ∉ survivingSet w hw K M L h ω.1 ω.2.1 ω.2.2.val) ⊆
       (Finset.univ : Finset (Fin L)).biUnion fun i ↦
         (Finset.univ : Finset (Fin M)).biUnion fun m ↦
           ((Finset.univ : Finset ((V ≃ Fin n) × Fin T)).filter
             fun p : (V ≃ Fin n) × Fin T ↦
-              ¬ isClusterActive w hw K M h p.1 m p.2.1 i.1 u).map (emb m) := by
+              ¬ isClusterActive w hw K M h p.1 m p.2.val i.val u).map (emb m) := by
     intro ⟨π, m, t⟩ hω
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, mem_survivingSet_iff, not_forall]
       at hω
@@ -1127,48 +1127,49 @@ theorem card_filter_not_mem_survivingSet_le [Nonempty V] [DecidableEq V]
   have hcard_le :
       (((Finset.univ : Finset ((V ≃ Fin n) × Fin M × Fin T)).filter
           fun ω : (V ≃ Fin n) × Fin M × Fin T ↦
-            u ∉ survivingSet w hw K M L h ω.1 ω.2.1 ω.2.2.1).card : ℝ) ≤
+            u ∉ survivingSet w hw K M L h ω.1 ω.2.1 ω.2.2.val).card : ℝ) ≤
         ∑ _i : Fin L, ∑ _m : Fin M,
           (harmonic n : ℝ) * Fintype.card (V ≃ Fin n) := by
     calc
       (((Finset.univ : Finset ((V ≃ Fin n) × Fin M × Fin T)).filter
             fun ω : (V ≃ Fin n) × Fin M × Fin T ↦
-              u ∉ survivingSet w hw K M L h ω.1 ω.2.1 ω.2.2.1).card : ℝ)
+              u ∉ survivingSet w hw K M L h ω.1 ω.2.1 ω.2.2.val).card : ℝ)
           ≤ (((Finset.univ : Finset (Fin L)).biUnion fun i ↦
               (Finset.univ : Finset (Fin M)).biUnion fun m ↦
                 ((Finset.univ : Finset ((V ≃ Fin n) × Fin T)).filter
                   fun p : (V ≃ Fin n) × Fin T ↦
-                    ¬ isClusterActive w hw K M h p.1 m p.2.1 i.1 u).map (emb m)).card : ℝ) := by
+                    ¬ isClusterActive w hw K M h p.1 m p.2.val i.val u).map (emb m)).card : ℝ) := by
             exact_mod_cast Finset.card_le_card hsub
       _ ≤ ∑ i : Fin L, (((Finset.univ : Finset (Fin M)).biUnion fun m ↦
               ((Finset.univ : Finset ((V ≃ Fin n) × Fin T)).filter
                 fun p : (V ≃ Fin n) × Fin T ↦
-                  ¬ isClusterActive w hw K M h p.1 m p.2.1 i.1 u).map (emb m)).card : ℝ) := by
+                  ¬ isClusterActive w hw K M h p.1 m p.2.val i.val u).map (emb m)).card : ℝ) := by
             exact_mod_cast Finset.card_biUnion_le
       _ ≤ ∑ i : Fin L, ∑ m : Fin M,
             (((Finset.univ : Finset ((V ≃ Fin n) × Fin T)).filter
               fun p : (V ≃ Fin n) × Fin T ↦
-                ¬ isClusterActive w hw K M h p.1 m p.2.1 i.1 u).card : ℝ) := by
+                ¬ isClusterActive w hw K M h p.1 m p.2.val i.val u).card : ℝ) := by
             refine Finset.sum_le_sum fun i _ ↦ ?_
             have hbi := Finset.card_biUnion_le (s := (Finset.univ : Finset (Fin M)))
               (t := fun m : Fin M ↦ ((Finset.univ : Finset ((V ≃ Fin n) × Fin T)).filter
                 fun p : (V ≃ Fin n) × Fin T ↦
-                  ¬ isClusterActive w hw K M h p.1 m p.2.1 i.1 u).map (emb m))
+                  ¬ isClusterActive w hw K M h p.1 m p.2.val i.val u).map (emb m))
             have hbi_r : (((Finset.univ : Finset (Fin M)).biUnion fun m : Fin M ↦
                 ((Finset.univ : Finset ((V ≃ Fin n) × Fin T)).filter
                   fun p : (V ≃ Fin n) × Fin T ↦
-                    ¬ isClusterActive w hw K M h p.1 m p.2.1 i.1 u).map (emb m)).card : ℝ) ≤
+                    ¬ isClusterActive w hw K M h p.1 m p.2.val i.val u).map (emb m)).card : ℝ) ≤
                 ∑ m : Fin M,
                   ((((Finset.univ : Finset ((V ≃ Fin n) × Fin T)).filter
                     fun p : (V ≃ Fin n) × Fin T ↦
-                      ¬ isClusterActive w hw K M h p.1 m p.2.1 i.1 u).map (emb m)).card : ℝ) := by
+                      ¬ isClusterActive w hw K M h p.1 m p.2.val i.val u).map
+                          (emb m)).card : ℝ) := by
               exact_mod_cast hbi
             refine hbi_r.trans_eq (Finset.sum_congr rfl fun m _ ↦ ?_)
             rw [Finset.card_map]
       _ ≤ ∑ _i : Fin L, ∑ _m : Fin M, (harmonic n : ℝ) * Fintype.card (V ≃ Fin n) :=
             Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun m _ ↦ by
               simpa [Nat.card_eq_fintype_card, Fintype.card_subtype] using
-                card_filter_not_isClusterActive_le hw K M T h (hh := hh) m i.1 u
+                card_filter_not_isClusterActive_le hw K M T h (hh := hh) m i.val u
   have hharm : (harmonic n : ℝ) ≤ Real.log n + 1 := by
     linarith [harmonic_le_one_add_log n]
   have hT_ge : (L : ℝ) * (Real.log n + 1) / ε ≤ T := by
@@ -1185,7 +1186,7 @@ theorem card_filter_not_mem_survivingSet_le [Nonempty V] [DecidableEq V]
   calc
     (((Finset.univ : Finset ((V ≃ Fin n) × Fin M × Fin T)).filter
           fun ω : (V ≃ Fin n) × Fin M × Fin T ↦
-            u ∉ survivingSet w hw K M L h ω.1 ω.2.1 ω.2.2.1).card : ℝ)
+            u ∉ survivingSet w hw K M L h ω.1 ω.2.1 ω.2.2.val).card : ℝ)
         ≤ ∑ _i : Fin L, ∑ _m : Fin M, (harmonic n : ℝ) * Fintype.card (V ≃ Fin n) := hcard_le
     _ = (L : ℝ) * (M : ℝ) * (harmonic n : ℝ) * Fintype.card (V ≃ Fin n) := by
           simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]; ring

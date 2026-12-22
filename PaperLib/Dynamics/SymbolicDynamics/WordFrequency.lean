@@ -35,6 +35,12 @@ shift-invariant specification-cycle frequency approximation lemma.
   `SymbolicDynamics.FullShift.Subshift.exists_spec_cycle_of_measurePreserving`: separation of
   distinct Borel probability measures on non-empty admissible cylinders and uniform-length
   specification-cycle approximation of shift-invariant cylinder measures.
+
+## References
+
+* Felipe García-Ramos, Gerardo González Robert, Mumtaz Hussain, *Transcendence and normality of
+  complex numbers via Hurwitz continued fractions*, arXiv:2310.20029 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -64,8 +70,8 @@ theorem hammingCount_def (u v : List A) : hammingCount u v =
 theorem hammingCount_eq_card_attach (u v : List A) : hammingCount u v = (by
     classical
     exact ((Finset.range (min u.length v.length)).attach.filter fun i ↦
-      u[i.1]'((Finset.mem_range.mp i.2).trans_le (min_le_left _ _)) ≠
-        v[i.1]'((Finset.mem_range.mp i.2).trans_le (min_le_right _ _))).card) := by
+      u[i.val]'((Finset.mem_range.mp i.property).trans_le (min_le_left _ _)) ≠
+        v[i.val]'((Finset.mem_range.mp i.property).trans_le (min_le_right _ _))).card) := by
   classical
   rw [hammingCount_def]
   refine Finset.card_bij (fun i _ ↦ ⟨i, (Finset.mem_filter.mp ‹_›).1⟩) (fun i hi ↦ ?_)
@@ -169,15 +175,15 @@ section Cylinders
 variable {A : Type*} [TopologicalSpace A]
 /-- The symbolic cylinder `[w]_X = {x : X | prefixWord x.1 w.length = w}` in `X : Subshift A ℕ`. -/
 def subshiftCylinder (X : Subshift A ℕ) (w : List A) : Set X :=
-  {x : X | prefixWord x.1 w.length = w}
+  {x : X | prefixWord x.val w.length = w}
 
 /-- Definitional expansion of `Subshift.subshiftCylinder`. -/
 theorem subshiftCylinder_def (X : Subshift A ℕ) (w : List A) :
-    X.subshiftCylinder w = {x : X | prefixWord x.1 w.length = w} := rfl
+    X.subshiftCylinder w = {x : X | prefixWord x.val w.length = w} := rfl
 
 /-- Membership in `X.subshiftCylinder w` holds iff `prefixWord x.1 w.length = w`. -/
 @[simp, grind =] theorem mem_subshiftCylinder_iff {X : Subshift A ℕ} {w : List A} {x : X} :
-    x ∈ X.subshiftCylinder w ↔ prefixWord x.1 w.length = w := Iff.rfl
+    x ∈ X.subshiftCylinder w ↔ prefixWord x.val w.length = w := Iff.rfl
 
 /-- `X.subshiftCylinder w` is the preimage of `PiNat.wordCylinder w` under `Subtype.val`. -/
 theorem subshiftCylinder_eq_preimage_wordCylinder (X : Subshift A ℕ) (w : List A) :
@@ -191,7 +197,7 @@ theorem subshiftCylinder_eq_preimage_wordCylinder (X : Subshift A ℕ) (w : List
 /-- `X.subshiftCylinder w` is nonempty iff `w ∈ prefixLanguage (X : Set (ℕ → A))`. -/
 theorem subshiftCylinder_nonempty_iff {X : Subshift A ℕ} {w : List A} :
     (X.subshiftCylinder w).Nonempty ↔ w ∈ prefixLanguage (X : Set (ℕ → A)) :=
-  ⟨fun ⟨x, hx⟩ ↦ ⟨x.1, x.2, hx⟩, fun ⟨y, hy, hw⟩ ↦ ⟨⟨y, hy⟩, hw⟩⟩
+  ⟨fun ⟨x, hx⟩ ↦ ⟨x.val, x.property, hx⟩, fun ⟨y, hy, hw⟩ ↦ ⟨⟨y, hy⟩, hw⟩⟩
 
 /-- `X.subshiftCylinder w` is empty iff `w ∉ prefixLanguage (X : Set (ℕ → A))`. -/
 theorem subshiftCylinder_eq_empty_iff {X : Subshift A ℕ} {w : List A} :
@@ -202,7 +208,7 @@ theorem subshiftCylinder_eq_empty_iff {X : Subshift A ℕ} {w : List A} :
 theorem isClopen_subshiftCylinder [DiscreteTopology A] (X : Subshift A ℕ) (w : List A) :
     IsClopen (X.subshiftCylinder w) :=
   subshiftCylinder_eq_preimage_wordCylinder X w ▸
-    (PiNat.isClopen_wordCylinder w).preimage continuous_subtype_val
+    (PiNat.isClopen_wordCylinder w).preimage continuous_subtypeVal
 
 /-- Over a discrete alphabet, every symbolic cylinder `[w]_X` is open in `X`. -/
 theorem isOpen_subshiftCylinder [DiscreteTopology A] (X : Subshift A ℕ) (w : List A) :
@@ -262,15 +268,15 @@ theorem disjoint_subshiftCylinder_of_length_eq {X : Subshift A ℕ} {u v : List 
 /-- Pairwise disjointness of symbolic cylinders indexed by `{w : List A // w.length = M}`. -/
 theorem pairwise_disjoint_subshiftCylinder_length (X : Subshift A ℕ) (M : ℕ) :
     Pairwise fun u v : {w : List A // w.length = M} ↦
-      Disjoint (X.subshiftCylinder u.1) (X.subshiftCylinder v.1) :=
-  fun u v huv ↦ X.disjoint_subshiftCylinder_of_length_eq (u.2.trans v.2.symm)
+      Disjoint (X.subshiftCylinder u.val) (X.subshiftCylinder v.val) :=
+  fun u v huv ↦ X.disjoint_subshiftCylinder_of_length_eq (u.property.trans v.property.symm)
     (Subtype.coe_ne_coe.mpr huv)
 
 /-- For every length `M : ℕ`, the cylinders `[w]_X` with `w.length = M` partition `X`. -/
 theorem iUnion_subshiftCylinder_length (X : Subshift A ℕ) (M : ℕ) :
-    (⋃ w : {w : List A // w.length = M}, X.subshiftCylinder w.1) = Set.univ := by
+    (⋃ w : {w : List A // w.length = M}, X.subshiftCylinder w.val) = Set.univ := by
   ext x; simp only [mem_iUnion, mem_subshiftCylinder_iff, mem_univ, iff_true]
-  exact ⟨⟨prefixWord x.1 M, length_prefixWord x.1 M⟩, by simp⟩
+  exact ⟨⟨prefixWord x.val M, length_prefixWord x.val M⟩, by simp⟩
 end Cylinders
 
 section RightFeebleSpecification
@@ -402,7 +408,7 @@ theorem exists_two_point_subshift_vacuous_without_nonempty :
   · let mX : MeasurableSpace X := borel X
     have hB : @BorelSpace X _ mX := ⟨rfl⟩
     have hT_meas : Measurable (X.restrictShift 1) := (X.continuous_restrictShift 1).measurable
-    have hne : x₀ ≠ x₁ := fun h ↦ Bool.false_ne_true (congrArg (fun z : X ↦ z.1 0) h)
+    have hne : x₀ ≠ x₁ := fun h ↦ Bool.false_ne_true (congrArg (fun z : X ↦ z.val 0) h)
     refine ⟨Measure.dirac x₀, Measure.dirac x₁, inferInstance, inferInstance,
       ⟨hT_meas, by rw [Measure.map_dirac' hT_meas]; rfl⟩,
       ⟨hT_meas, by rw [Measure.map_dirac' hT_meas]; rfl⟩, fun heq ↦ ?_⟩
@@ -411,7 +417,7 @@ theorem exists_two_point_subshift_vacuous_without_nonempty :
   · have hcyl : ({x₀} : Set X) = X.subshiftCylinder [false] := by
       ext z; simp only [mem_singleton_iff, Subshift.mem_subshiftCylinder_iff]
       refine ⟨fun h ↦ by subst h; rfl, fun hz ↦ Subtype.ext ?_⟩
-      have hzX : z.1 ∈ (X : Set (ℕ → Bool)) := z.2
+      have hzX : z.val ∈ (X : Set (ℕ → Bool)) := z.property
       rw [hull_two_const_carrier, mem_insert_iff, mem_singleton_iff] at hzX
       rcases hzX with h0 | h1; · exact h0
       have hget := (prefixWord_eq_iff.mp hz).2 0 (by simp); rw [h1] at hget; simp at hget
@@ -676,7 +682,7 @@ theorem abs_wordOccCountList_sub_le_mul_hammingCount {w v v' : List A}
     have hsdiff : S₁ \ S₂ ⊆ D.biUnion fun p ↦ Finset.Ico (p + 1 - w.length) (p + 1) := fun j hj ↦ by
       obtain ⟨hj₁, hj₂⟩ := Finset.mem_sdiff.mp hj
       obtain ⟨hjr, htake₁⟩ := Finset.mem_filter.mp hj₁; have hjK := Finset.mem_range.mp hjr
-      have hex_k : ∃ k : Fin w.length, u₁[j + k.1]? ≠ u₂[j + k.1]? := by
+      have hex_k : ∃ k : Fin w.length, u₁[j + k.val]? ≠ u₂[j + k.val]? := by
         by_contra hall; push Not at hall
         refine hj₂ (Finset.mem_filter.mpr ⟨hjr, (List.ext_getElem (by simp; omega) fun k hk₁ _ ↦ ?_
           : (u₁.drop j).take w.length = (u₂.drop j).take w.length).symm.trans htake₁⟩)
@@ -713,53 +719,54 @@ variable {A : Type*} [TopologicalSpace A]
 /-- The **quasi-regular set** `Q(X)` of points `x : X` where empirical word frequencies converge. -/
 def quasiRegularSet (X : Subshift A ℕ) : Set X :=
   {x : X | ∀ w ∈ prefixLanguage (X : Set (ℕ → A)),
-    ∃ r : ℝ, Tendsto (fun N : ℕ ↦ (wordOccCountSeq w x.1 N : ℝ) / (N : ℝ)) atTop (𝓝 r)}
+    ∃ r : ℝ, Tendsto (fun N : ℕ ↦ (wordOccCountSeq w x.val N : ℝ) / (N : ℝ)) atTop (𝓝 r)}
 
 /-- Definitional expansion of `Subshift.quasiRegularSet`. -/
 theorem quasiRegularSet_def (X : Subshift A ℕ) : X.quasiRegularSet =
     {x : X | ∀ w ∈ prefixLanguage (X : Set (ℕ → A)),
-      ∃ r : ℝ, Tendsto (fun N : ℕ ↦ (wordOccCountSeq w x.1 N : ℝ) / (N : ℝ)) atTop (𝓝 r)} := rfl
+      ∃ r : ℝ, Tendsto (fun N : ℕ ↦ (wordOccCountSeq w x.val N : ℝ) / (N : ℝ)) atTop (𝓝 r)} := rfl
 
 /-- Membership characterization for `Subshift.quasiRegularSet`. -/
 @[simp, grind =] theorem mem_quasiRegularSet_iff {X : Subshift A ℕ} {x : X} :
     x ∈ X.quasiRegularSet ↔ ∀ w ∈ prefixLanguage (X : Set (ℕ → A)),
-      ∃ r : ℝ, Tendsto (fun N : ℕ ↦ (wordOccCountSeq w x.1 N : ℝ) / (N : ℝ)) atTop (𝓝 r) := Iff.rfl
+      ∃ r : ℝ, Tendsto (fun N : ℕ ↦ (wordOccCountSeq w x.val N : ℝ) / (N : ℝ)) atTop (𝓝 r) :=
+          Iff.rfl
 
 /-- Unconditional all-words characterization of `X.quasiRegularSet`. -/
 theorem mem_quasiRegularSet_iff_forall_list {X : Subshift A ℕ} {x : X} :
     x ∈ X.quasiRegularSet ↔ ∀ w : List A,
-      ∃ r : ℝ, Tendsto (fun N : ℕ ↦ (wordOccCountSeq w x.1 N : ℝ) / (N : ℝ)) atTop (𝓝 r) := by
+      ∃ r : ℝ, Tendsto (fun N : ℕ ↦ (wordOccCountSeq w x.val N : ℝ) / (N : ℝ)) atTop (𝓝 r) := by
   refine ⟨fun hx w ↦ ?_, fun hx w _ ↦ hx w⟩
   by_cases hw : w ∈ prefixLanguage (X : Set (ℕ → A)); · exact hx w hw
   refine ⟨0, tendsto_const_nhds.congr' <| Filter.Eventually.of_forall fun N ↦ ?_⟩
-  have hzero : wordOccCountSeq w x.1 N = 0 := by
+  have hzero : wordOccCountSeq w x.val N = 0 := by
     classical
     rw [wordOccCountSeq_def, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-    exact fun j _ hjw ↦ hw ⟨shift j x.1, X.mapsTo j x.2, hjw⟩
+    exact fun j _ hjw ↦ hw ⟨shift j x.val, X.mapsTo j x.property, hjw⟩
   simp [hzero]
 
 /-- The set `G_ν` of **`ν`-generic points** of `X : Subshift A ℕ` with respect to `ν : Measure X`.
 -/
 def genericPoints (X : Subshift A ℕ) [MeasurableSpace X] (ν : Measure X) : Set X :=
-  {x : X | ∀ w : List A, Tendsto (fun N : ℕ ↦ (wordOccCountSeq w x.1 N : ℝ) / (N : ℝ)) atTop
+  {x : X | ∀ w : List A, Tendsto (fun N : ℕ ↦ (wordOccCountSeq w x.val N : ℝ) / (N : ℝ)) atTop
     (𝓝 (ν.real (X.subshiftCylinder w)))}
 
 /-- Definitional expansion of `Subshift.genericPoints`. -/
 theorem genericPoints_def (X : Subshift A ℕ) [MeasurableSpace X] (ν : Measure X) :
     X.genericPoints ν = {x : X | ∀ w : List A,
-      Tendsto (fun N : ℕ ↦ (wordOccCountSeq w x.1 N : ℝ) / (N : ℝ)) atTop
+      Tendsto (fun N : ℕ ↦ (wordOccCountSeq w x.val N : ℝ) / (N : ℝ)) atTop
         (𝓝 (ν.real (X.subshiftCylinder w)))} := rfl
 
 /-- Membership characterization for `X.genericPoints ν`. -/
 @[simp, grind =] theorem mem_genericPoints_iff {X : Subshift A ℕ} [MeasurableSpace X]
     {ν : Measure X} {x : X} : x ∈ X.genericPoints ν ↔ ∀ w : List A,
-      Tendsto (fun N : ℕ ↦ (wordOccCountSeq w x.1 N : ℝ) / (N : ℝ)) atTop
+      Tendsto (fun N : ℕ ↦ (wordOccCountSeq w x.val N : ℝ) / (N : ℝ)) atTop
         (𝓝 (ν.real (X.subshiftCylinder w))) := Iff.rfl
 
 /-- All-words membership characterization for `X.genericPoints ν`. -/
 theorem mem_genericPoints_iff_forall_list {X : Subshift A ℕ} [MeasurableSpace X]
     {ν : Measure X} {x : X} : x ∈ X.genericPoints ν ↔ ∀ w : List A,
-      Tendsto (fun N : ℕ ↦ (wordOccCountSeq w x.1 N : ℝ) / (N : ℝ)) atTop
+      Tendsto (fun N : ℕ ↦ (wordOccCountSeq w x.val N : ℝ) / (N : ℝ)) atTop
         (𝓝 (ν.real (X.subshiftCylinder w))) := Iff.rfl
 
 /-- Under `[IsProbabilityMeasure ν]`, `x ∈ X.genericPoints ν` holds iff empirical frequencies
@@ -767,7 +774,7 @@ converge to `ν.real [w]_X` for all non-empty admissible words `w ∈ prefixLang
 theorem mem_genericPoints_iff_forall_nonempty_admissible {X : Subshift A ℕ} [MeasurableSpace X]
     {ν : Measure X} [IsProbabilityMeasure ν] {x : X} :
     x ∈ X.genericPoints ν ↔ ∀ w ∈ prefixLanguage (X : Set (ℕ → A)), w ≠ [] →
-      Tendsto (fun N : ℕ ↦ (wordOccCountSeq w x.1 N : ℝ) / (N : ℝ)) atTop
+      Tendsto (fun N : ℕ ↦ (wordOccCountSeq w x.val N : ℝ) / (N : ℝ)) atTop
         (𝓝 (ν.real (X.subshiftCylinder w))) := by
   refine ⟨fun hx w _ _ ↦ hx w, fun hx w ↦ ?_⟩
   by_cases hw_nil : w = []
@@ -777,10 +784,10 @@ theorem mem_genericPoints_iff_forall_nonempty_admissible {X : Subshift A ℕ} [M
   · by_cases hw_mem : w ∈ prefixLanguage (X : Set (ℕ → A)); · exact hx w hw_mem hw_nil
     rw [subshiftCylinder_eq_empty_iff.mpr hw_mem, measureReal_empty]
     refine tendsto_const_nhds.congr' <| Filter.Eventually.of_forall fun N ↦ ?_
-    have hzero : wordOccCountSeq w x.1 N = 0 := by
+    have hzero : wordOccCountSeq w x.val N = 0 := by
       classical
       rw [wordOccCountSeq_def, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-      exact fun j _ hjw ↦ hw_mem ⟨shift j x.1, X.mapsTo j x.2, hjw⟩
+      exact fun j _ hjw ↦ hw_mem ⟨shift j x.val, X.mapsTo j x.property, hjw⟩
     simp [hzero]
 
 /-- Every `ν`-generic point is quasi-regular: `X.genericPoints ν ⊆ X.quasiRegularSet`. -/
@@ -790,10 +797,10 @@ theorem genericPoints_subset_quasiRegularSet (X : Subshift A ℕ) [MeasurableSpa
 
 /-- Over a discrete alphabet `A`, `x ↦ (wordOccCountSeq w x.1 N : ℝ) / (N : ℝ)` is continuous. -/
 theorem continuous_wordOccCountSeq_div [DiscreteTopology A] (X : Subshift A ℕ) (w : List A)
-    (N : ℕ) : Continuous (fun x : X ↦ (wordOccCountSeq w x.1 N : ℝ) / (N : ℝ)) := by
+    (N : ℕ) : Continuous (fun x : X ↦ (wordOccCountSeq w x.val N : ℝ) / (N : ℝ)) := by
   refine continuous_iff_continuousAt.mpr fun x ↦ ContinuousAt.congr_of_eventuallyEq
-    (continuousAt_const : ContinuousAt (fun _ : X ↦ (wordOccCountSeq w x.1 N : ℝ) / (N : ℝ)) x) ?_
-  filter_upwards [(X.isOpen_subshiftCylinder (prefixWord x.1 (N + w.length))).mem_nhds (by simp)]
+    (continuousAt_const : ContinuousAt (fun _ : X ↦ (wordOccCountSeq w x.val N : ℝ) / (N : ℝ)) x) ?_
+  filter_upwards [(X.isOpen_subshiftCylinder (prefixWord x.val (N + w.length))).mem_nhds (by simp)]
     with y hy
   rw [mem_subshiftCylinder_iff, length_prefixWord] at hy
   rw [wordOccCountSeq_eq_of_prefixWord_eq hy]
@@ -801,7 +808,7 @@ theorem continuous_wordOccCountSeq_div [DiscreteTopology A] (X : Subshift A ℕ)
 /-- Over a countable discrete alphabet `A`, `X.quasiRegularSet` is $\boldsymbol{\Pi}^0_3(X)$. -/
 theorem isBoldfacePi0_three_quasiRegularSet [DiscreteTopology A] [Countable A]
     (X : Subshift A ℕ) : PaperLib.Descriptive.IsBoldfacePi0 3 X.quasiRegularSet := by
-  let f : List A → ℕ → X → ℝ := fun w N x ↦ (wordOccCountSeq w x.1 N : ℝ) / (N : ℝ)
+  let f : List A → ℕ → X → ℝ := fun w N x ↦ (wordOccCountSeq w x.val N : ℝ) / (N : ℝ)
   have hf_cont : ∀ w N, Continuous (f w N) := fun w N ↦ X.continuous_wordOccCountSeq_div w N
   have hconv_iff : ∀ (w : List A) (x : X), (∃ r : ℝ, Tendsto (f w · x) atTop (𝓝 r)) ↔
       ∀ k : ℕ, ∃ M : ℕ, ∀ n m : ℕ, M ≤ n → M ≤ m → |f w n x - f w m x| ≤ 1 / ((k : ℝ) + 1) :=
@@ -844,7 +851,7 @@ theorem isBoldfacePi0_three_quasiRegularSet [DiscreteTopology A] [Countable A]
 theorem isBoldfacePi0_three_genericPoints [DiscreteTopology A] [Countable A]
     (X : Subshift A ℕ) [MeasurableSpace X] (ν : Measure X) :
     PaperLib.Descriptive.IsBoldfacePi0 3 (X.genericPoints ν) := by
-  let f : List A → ℕ → X → ℝ := fun w N x ↦ (wordOccCountSeq w x.1 N : ℝ) / (N : ℝ)
+  let f : List A → ℕ → X → ℝ := fun w N x ↦ (wordOccCountSeq w x.val N : ℝ) / (N : ℝ)
   have hf_cont : ∀ w N, Continuous (f w N) := fun w N ↦ X.continuous_wordOccCountSeq_div w N
   have htend_iff : ∀ (w : List A) (x : X),
       Tendsto (f w · x) atTop (𝓝 (ν.real (X.subshiftCylinder w))) ↔
@@ -946,10 +953,10 @@ private lemma restrictShift_iterate_nat {A : Type*} [TopologicalSpace A]
 private lemma hasSum_measureReal_subshiftCylinder_length {A : Type*} [TopologicalSpace A]
     [DiscreteTopology A] [Countable A] (X : Subshift A ℕ) [MeasurableSpace X] [BorelSpace X]
     (ρ : Measure X) [IsProbabilityMeasure ρ] (M : ℕ) :
-    HasSum (fun v : {v : List A // v.length = M} ↦ ρ.real (X.subshiftCylinder v.1)) 1 := by
-  have htsum : ∑' v : {v : List A // v.length = M}, ρ (X.subshiftCylinder v.1) = 1 := by
+    HasSum (fun v : {v : List A // v.length = M} ↦ ρ.real (X.subshiftCylinder v.val)) 1 := by
+  have htsum : ∑' v : {v : List A // v.length = M}, ρ (X.subshiftCylinder v.val) = 1 := by
     rw [← measure_iUnion (X.pairwise_disjoint_subshiftCylinder_length M)
-      (fun v ↦ X.measurableSet_subshiftCylinder v.1), X.iUnion_subshiftCylinder_length M,
+      (fun v ↦ X.measurableSet_subshiftCylinder v.val), X.iUnion_subshiftCylinder_length M,
       measure_univ]
   have htoReal := ENNReal.hasSum_toReal (htsum ▸ ENNReal.one_ne_top)
   rwa [← ENNReal.tsum_toReal_eq fun v ↦ measure_ne_top ρ _, htsum, ENNReal.toReal_one] at htoReal
@@ -959,42 +966,43 @@ private lemma abs_sum_measureReal_mul_wordOccCountList_sub_le {A : Type*} [Topol
     {ρ : Measure X} [IsProbabilityMeasure ρ] (hmp : MeasurePreserving (X.restrictShift 1) ρ ρ)
     {w : List A} (hw : w ≠ []) {M : ℕ} (hwM : w.length ≤ M)
     (S : Finset {v : List A // v.length = M}) {δ₁ : ℝ}
-    (hS_mass : 1 - δ₁ ≤ ∑ v ∈ S, ρ.real (X.subshiftCylinder v.1)) :
-    |(∑ v ∈ S, ρ.real (X.subshiftCylinder v.1) * (wordOccCountList w v.1 : ℝ)) -
+    (hS_mass : 1 - δ₁ ≤ ∑ v ∈ S, ρ.real (X.subshiftCylinder v.val)) :
+    |(∑ v ∈ S, ρ.real (X.subshiftCylinder v.val) * (wordOccCountList w v.val : ℝ)) -
         ((M + 1 - w.length : ℕ) : ℝ) * ρ.real (X.subshiftCylinder w)| ≤
       ((M + 1 - w.length : ℕ) : ℝ) * δ₁ := by
   classical
   have hw_pos : 1 ≤ w.length := List.length_pos_iff.mpr hw
-  let K : ℕ := M + 1 - w.length; let U : Set X := ⋃ v ∈ S, X.subshiftCylinder v.1
+  let K : ℕ := M + 1 - w.length; let U : Set X := ⋃ v ∈ S, X.subshiftCylinder v.val
   have hU_meas : MeasurableSet U :=
-    S.measurableSet_biUnion fun v _ ↦ X.measurableSet_subshiftCylinder v.1
+    S.measurableSet_biUnion fun v _ ↦ X.measurableSet_subshiftCylinder v.val
   have hcompl_le : ρ.real Uᶜ ≤ δ₁ := by
     rw [measureReal_compl hU_meas, probReal_univ, measureReal_biUnion_finset
       (fun u _ v _ huv ↦ (X.pairwise_disjoint_subshiftCylinder_length M) huv)
-      (fun v _ ↦ X.measurableSet_subshiftCylinder v.1)]; linarith
-  have hj_eq : ∀ j ∈ Finset.range K, ∑ v ∈ S, ρ.real (X.subshiftCylinder v.1) *
-      (if (v.1.drop j).take w.length = w then (1 : ℝ) else 0) =
+      (fun v _ ↦ X.measurableSet_subshiftCylinder v.val)]; linarith
+  have hj_eq : ∀ j ∈ Finset.range K, ∑ v ∈ S, ρ.real (X.subshiftCylinder v.val) *
+      (if (v.val.drop j).take w.length = w then (1 : ℝ) else 0) =
         ρ.real ((X.restrictShift j ⁻¹' X.subshiftCylinder w) ∩ U) := fun j hj ↦ by
     have hjM : j + w.length ≤ M := by have := Finset.mem_range.mp hj; omega
     have hinter : (X.restrictShift j ⁻¹' X.subshiftCylinder w) ∩ U =
-        ⋃ v ∈ S.filter (fun v ↦ (v.1.drop j).take w.length = w), X.subshiftCylinder v.1 := by
+        ⋃ v ∈ S.filter (fun v ↦ (v.val.drop j).take w.length = w), X.subshiftCylinder v.val := by
       ext x; simp only [U, mem_inter_iff, mem_preimage, mem_subshiftCylinder_iff, coe_restrictShift,
         mem_iUnion, Finset.mem_filter]
       exact ⟨fun ⟨hxw, v, hvS, hxv⟩ ↦ ⟨v, ⟨hvS,
-          (drop_take_eq_prefixWord_of_prefixWord_eq hxv (by rw [v.2]; exact hjM)).trans hxw⟩, hxv⟩,
+          (drop_take_eq_prefixWord_of_prefixWord_eq hxv
+              (by rw [v.property]; exact hjM)).trans hxw⟩, hxv⟩,
         fun ⟨v, ⟨hvS, htake⟩, hxv⟩ ↦ ⟨(drop_take_eq_prefixWord_of_prefixWord_eq hxv
-          (by rw [v.2]; exact hjM)).symm.trans htake, v, hvS, hxv⟩⟩
+          (by rw [v.property]; exact hjM)).symm.trans htake, v, hvS, hxv⟩⟩
     rw [hinter, measureReal_biUnion_finset
       (fun u _ v _ huv ↦ (X.pairwise_disjoint_subshiftCylinder_length M) huv)
-      (fun v _ ↦ X.measurableSet_subshiftCylinder v.1), Finset.sum_filter]
+      (fun v _ ↦ X.measurableSet_subshiftCylinder v.val), Finset.sum_filter]
     exact Finset.sum_congr rfl fun v _ ↦ by split_ifs <;> ring
-  have hsum_swap : ∑ v ∈ S, ρ.real (X.subshiftCylinder v.1) * (wordOccCountList w v.1 : ℝ) =
+  have hsum_swap : ∑ v ∈ S, ρ.real (X.subshiftCylinder v.val) * (wordOccCountList w v.val : ℝ) =
       ∑ j ∈ Finset.range K, ρ.real ((X.restrictShift j ⁻¹' X.subshiftCylinder w) ∩ U) := by
     trans ∑ v ∈ S, ∑ j ∈ Finset.range K,
-      ρ.real (X.subshiftCylinder v.1) * (if (v.1.drop j).take w.length = w then (1 : ℝ) else 0)
+      ρ.real (X.subshiftCylinder v.val) * (if (v.val.drop j).take w.length = w then (1 : ℝ) else 0)
     · refine Finset.sum_congr rfl fun v _ ↦ ?_
       rw [← Finset.mul_sum, wordOccCountList_eq_of_ne_nil hw]; congr 2
-      rw [v.2, Finset.card_filter, Nat.cast_sum]
+      rw [v.property, Finset.card_filter, Nat.cast_sum]
       exact Finset.sum_congr rfl fun j _ ↦ by split_ifs <;> simp
     · rw [Finset.sum_comm]; exact Finset.sum_congr rfl hj_eq
   have hj_inv : ∀ j : ℕ,
@@ -1133,30 +1141,30 @@ private lemma abs_weighted_avg_sub_measureReal_le {A : Type*} [TopologicalSpace 
     {δ₁ η : ℝ} (hδ₁_pos : 0 < δ₁) (hδ₁_le_eta : δ₁ ≤ η / 16)
     (hS_div_D_eta : (S.card : ℝ) / (D : ℝ) ≤ η / 32)
     (hW_div_M : (3 * (W_max : ℝ)) / (M : ℝ) ≤ η / 8)
-    (hS_mass : 1 - δ₁ ≤ ∑ v ∈ S, ρ.real (X.subshiftCylinder v.1))
-    (hc_le : ∀ v, (c v : ℝ) ≤ (D : ℝ) * ρ.real (X.subshiftCylinder v.1))
-    (hc_gt : ∀ v, (D : ℝ) * ρ.real (X.subshiftCylinder v.1) - 1 ≤ (c v : ℝ))
+    (hS_mass : 1 - δ₁ ≤ ∑ v ∈ S, ρ.real (X.subshiftCylinder v.val))
+    (hc_le : ∀ v, (c v : ℝ) ≤ (D : ℝ) * ρ.real (X.subshiftCylinder v.val))
+    (hc_gt : ∀ v, (D : ℝ) * ρ.real (X.subshiftCylinder v.val) - 1 ≤ (c v : ℝ))
     (hK_pos : 1 ≤ ∑ v ∈ S, c v) (hK_div_le_one : ((∑ v ∈ S, c v : ℕ) : ℝ) / (D : ℝ) ≤ 1)
     (hK_div_ge : 1 - δ₁ - (S.card : ℝ) / (D : ℝ) ≤ ((∑ v ∈ S, c v : ℕ) : ℝ) / (D : ℝ))
     {w : List A} (hw_ne : w ≠ []) (hw_le_W : w.length ≤ W_max) (hw_lt_M : w.length < M) :
-    |((∑ v ∈ S, c v * wordOccCountList w v.1 : ℕ) : ℝ) /
+    |((∑ v ∈ S, c v * wordOccCountList w v.val : ℕ) : ℝ) /
         (((∑ v ∈ S, c v : ℕ) : ℝ) * (M : ℝ)) - ρ.real (X.subshiftCylinder w)| ≤ η / 2 := by
   let K_blk : ℕ := ∑ v ∈ S, c v
-  let Sig : ℝ := ((∑ v ∈ S, c v * wordOccCountList w v.1 : ℕ) : ℝ)
-  let E_S : ℝ := ∑ v ∈ S, ρ.real (X.subshiftCylinder v.1) * (wordOccCountList w v.1 : ℝ)
+  let Sig : ℝ := ((∑ v ∈ S, c v * wordOccCountList w v.val : ℕ) : ℝ)
+  let E_S : ℝ := ∑ v ∈ S, ρ.real (X.subshiftCylinder v.val) * (wordOccCountList w v.val : ℝ)
   have hM_pos_real : (0 : ℝ) < (M : ℝ) := Nat.cast_pos.mpr hM_pos
   have hK_pos_real : (0 : ℝ) < (K_blk : ℝ) := Nat.cast_pos.mpr hK_pos
   have hKM_pos_real : (0 : ℝ) < (K_blk : ℝ) * (M : ℝ) := mul_pos hK_pos_real hM_pos_real
   have hSig_le_KM : Sig ≤ (K_blk : ℝ) * (M : ℝ) := by
-    have hnat : ∑ v ∈ S, c v * wordOccCountList w v.1 ≤ K_blk * M := by
+    have hnat : ∑ v ∈ S, c v * wordOccCountList w v.val ≤ K_blk * M := by
       rw [Finset.sum_mul]
       exact Finset.sum_le_sum fun v _ ↦
-        Nat.mul_le_mul_left (c v) ((wordOccCountList_le_length w v.1).trans v.2.le)
+        Nat.mul_le_mul_left (c v) ((wordOccCountList_le_length w v.val).trans v.property.le)
     simpa only [Sig, Nat.cast_mul] using (Nat.cast_le (α := ℝ)).mpr hnat
   have hSig_DM : |Sig / ((D : ℝ) * (M : ℝ)) - E_S / (M : ℝ)| ≤ (S.card : ℝ) / (D : ℝ) := by
     have hSig_div_D : |Sig / (D : ℝ) - E_S| ≤ (M : ℝ) * ((S.card : ℝ) / (D : ℝ)) := by
       have hrew : Sig / (D : ℝ) - E_S = ∑ v ∈ S, (((c v : ℝ) / (D : ℝ) -
-          ρ.real (X.subshiftCylinder v.1)) * (wordOccCountList w v.1 : ℝ)) := by
+          ρ.real (X.subshiftCylinder v.val)) * (wordOccCountList w v.val : ℝ)) := by
         simp only [Sig, E_S, Nat.cast_sum, Nat.cast_mul, div_eq_mul_inv, Finset.sum_mul,
           ← Finset.sum_sub_distrib]
         exact Finset.sum_congr rfl fun v _ ↦ by ring
@@ -1164,16 +1172,16 @@ private lemma abs_weighted_avg_sub_measureReal_le {A : Type*} [TopologicalSpace 
       refine (Finset.abs_sum_le_sum_abs _ _).trans <|
         (Finset.sum_le_sum (g := fun _ ↦ (1 / (D : ℝ)) * (M : ℝ)) fun v _ ↦ ?_).trans
           (by rw [Finset.sum_const, nsmul_eq_mul]; ring_nf; rfl)
-      rw [abs_mul, abs_of_nonneg (a := (wordOccCountList w v.1 : ℝ)) (Nat.cast_nonneg _)]
-      have hcv_abs : |(c v : ℝ) / (D : ℝ) - ρ.real (X.subshiftCylinder v.1)| ≤ 1 / (D : ℝ) := by
-        have hmul : |(c v : ℝ) - (D : ℝ) * ρ.real (X.subshiftCylinder v.1)| ≤ 1 :=
+      rw [abs_mul, abs_of_nonneg (a := (wordOccCountList w v.val : ℝ)) (Nat.cast_nonneg _)]
+      have hcv_abs : |(c v : ℝ) / (D : ℝ) - ρ.real (X.subshiftCylinder v.val)| ≤ 1 / (D : ℝ) := by
+        have hmul : |(c v : ℝ) - (D : ℝ) * ρ.real (X.subshiftCylinder v.val)| ≤ 1 :=
           abs_le.mpr ⟨by linarith [hc_gt v], by linarith [hc_le v]⟩
-        rw [← show ((c v : ℝ) - (D : ℝ) * ρ.real (X.subshiftCylinder v.1)) / (D : ℝ) =
-          (c v : ℝ) / (D : ℝ) - ρ.real (X.subshiftCylinder v.1) by field_simp [hD_pos.ne'],
+        rw [← show ((c v : ℝ) - (D : ℝ) * ρ.real (X.subshiftCylinder v.val)) / (D : ℝ) =
+          (c v : ℝ) / (D : ℝ) - ρ.real (X.subshiftCylinder v.val) by field_simp [hD_pos.ne'],
           abs_div, abs_of_pos hD_pos]
         exact div_le_div_of_nonneg_right hmul hD_pos.le
       exact mul_le_mul hcv_abs
-        (Nat.cast_le.mpr ((wordOccCountList_le_length w v.1).trans v.2.le))
+        (Nat.cast_le.mpr ((wordOccCountList_le_length w v.val).trans v.property.le))
         (Nat.cast_nonneg _) (by positivity)
     rwa [show Sig / ((D : ℝ) * (M : ℝ)) - E_S / (M : ℝ) = (Sig / (D : ℝ) - E_S) / (M : ℝ) by
       field_simp [hD_pos.ne', hM_pos_real.ne'], abs_div, abs_of_pos hM_pos_real,
@@ -1268,18 +1276,18 @@ theorem exists_spec_cycle_of_measurePreserving {A : Type*} [TopologicalSpace A]
   obtain ⟨S₀, hS₀_all⟩ := Filter.eventually_atTop.mp
     ((tendsto_order.mp (hasSum_measureReal_subshiftCylinder_length X ρ M)).1 (1 - δ₁) (by linarith))
   let S : Finset {v : List A // v.length = M} :=
-    S₀.filter fun v ↦ 0 < ρ.real (X.subshiftCylinder v.1)
-  have hS_mass_gt : 1 - δ₁ < ∑ v ∈ S, ρ.real (X.subshiftCylinder v.1) := by
-    have hzero : ∑ v ∈ S₀.filter (fun v ↦ ¬ 0 < ρ.real (X.subshiftCylinder v.1)),
-        ρ.real (X.subshiftCylinder v.1) = 0 := Finset.sum_eq_zero fun v hv ↦
+    S₀.filter fun v ↦ 0 < ρ.real (X.subshiftCylinder v.val)
+  have hS_mass_gt : 1 - δ₁ < ∑ v ∈ S, ρ.real (X.subshiftCylinder v.val) := by
+    have hzero : ∑ v ∈ S₀.filter (fun v ↦ ¬ 0 < ρ.real (X.subshiftCylinder v.val)),
+        ρ.real (X.subshiftCylinder v.val) = 0 := Finset.sum_eq_zero fun v hv ↦
       le_antisymm (not_lt.mp (Finset.mem_filter.mp hv).2) measureReal_nonneg
     linarith [hS₀_all S₀ le_rfl, Finset.sum_filter_add_sum_filter_not S₀
-      (fun v : {v : List A // v.length = M} ↦ 0 < ρ.real (X.subshiftCylinder v.1))
-      (fun v ↦ ρ.real (X.subshiftCylinder v.1))]
-  have hS_mass_le_one : ∑ v ∈ S, ρ.real (X.subshiftCylinder v.1) ≤ 1 := by
+      (fun v : {v : List A // v.length = M} ↦ 0 < ρ.real (X.subshiftCylinder v.val))
+      (fun v ↦ ρ.real (X.subshiftCylinder v.val))]
+  have hS_mass_le_one : ∑ v ∈ S, ρ.real (X.subshiftCylinder v.val) ≤ 1 := by
     rw [← measureReal_biUnion_finset
       (fun u _ v _ huv ↦ (X.pairwise_disjoint_subshiftCylinder_length M) huv)
-      (fun v _ ↦ X.measurableSet_subshiftCylinder v.1), ← probReal_univ (μ := ρ)]
+      (fun v _ ↦ X.measurableSet_subshiftCylinder v.val), ← probReal_univ (μ := ρ)]
     exact measureReal_mono (subset_univ _)
   obtain ⟨D₀, hD₀_gt⟩ := exists_nat_gt ((32 * (S.card : ℝ)) / η)
   let D : ℕ := max D₀ (4 * S.card) + 1
@@ -1294,11 +1302,11 @@ theorem exists_spec_cycle_of_measurePreserving {A : Type*} [TopologicalSpace A]
       hD₀_gt.trans (Nat.cast_lt.mpr (Nat.lt_succ_of_le (le_max_left _ _)))
     rw [div_lt_iff₀ hη] at hgt; rw [div_le_iff₀ hD_pos]; linarith
   let c : {v : List A // v.length = M} → ℕ := fun v ↦
-    Nat.floor ((D : ℝ) * ρ.real (X.subshiftCylinder v.1))
-  have hc_le : ∀ v, (c v : ℝ) ≤ (D : ℝ) * ρ.real (X.subshiftCylinder v.1) := fun v ↦
+    Nat.floor ((D : ℝ) * ρ.real (X.subshiftCylinder v.val))
+  have hc_le : ∀ v, (c v : ℝ) ≤ (D : ℝ) * ρ.real (X.subshiftCylinder v.val) := fun v ↦
     Nat.floor_le (mul_nonneg (Nat.cast_nonneg _) measureReal_nonneg)
-  have hc_gt : ∀ v, (D : ℝ) * ρ.real (X.subshiftCylinder v.1) - 1 ≤ (c v : ℝ) := fun v ↦ by
-    linarith [Nat.lt_floor_add_one ((D : ℝ) * ρ.real (X.subshiftCylinder v.1))]
+  have hc_gt : ∀ v, (D : ℝ) * ρ.real (X.subshiftCylinder v.val) - 1 ≤ (c v : ℝ) := fun v ↦ by
+    linarith [Nat.lt_floor_add_one ((D : ℝ) * ρ.real (X.subshiftCylinder v.val))]
   let K_blk : ℕ := ∑ v ∈ S, c v
   have hK_div_le_one : (K_blk : ℝ) / (D : ℝ) ≤ 1 := by
     rw [div_le_one hD_pos, show (K_blk : ℝ) = ∑ v ∈ S, (c v : ℝ) from Nat.cast_sum S c]
@@ -1318,7 +1326,7 @@ theorem exists_spec_cycle_of_measurePreserving {A : Type*} [TopologicalSpace A]
   have htoList_sum : ∀ g : {v : List A // v.length = M} → ℕ,
       (S.toList.map g).sum = ∑ v ∈ S, g v := fun g ↦ by
     rw [← Multiset.sum_coe, ← Multiset.map_coe, Finset.coe_toList]; rfl
-  let Vs : List (List A) := S.toList.flatMap fun v ↦ List.replicate (c v) v.1
+  let Vs : List (List A) := S.toList.flatMap fun v ↦ List.replicate (c v) v.val
   have hVs_len : Vs.length = K_blk := by
     simp only [Vs, List.length_flatMap, List.length_replicate]; exact htoList_sum c
   have hVs_mem : ∀ u_blk ∈ Vs, u_blk ∈ prefixLanguage (X : Set (ℕ → A)) ∧ u_blk.length = M := by
@@ -1326,12 +1334,12 @@ theorem exists_spec_cycle_of_measurePreserving {A : Type*} [TopologicalSpace A]
     rw [List.eq_of_mem_replicate hv_rep]
     exact ⟨X.subshiftCylinder_nonempty_iff.mp
       (nonempty_of_measureReal_ne_zero (Finset.mem_filter.mp (Finset.mem_toList.mp hv_list)).2.ne'),
-      v.2⟩
+      v.property⟩
   have hVs_occ : ∀ w : List A,
-      (Vs.map (wordOccCountList w)).sum = ∑ v ∈ S, c v * wordOccCountList w v.1 := fun w ↦ by
+      (Vs.map (wordOccCountList w)).sum = ∑ v ∈ S, c v * wordOccCountList w v.val := fun w ↦ by
     have hmap : ∀ L : List {v : List A // v.length = M},
-        (((L.flatMap fun v ↦ List.replicate (c v) v.1).map (wordOccCountList w)).sum) =
-          (L.map fun v ↦ c v * wordOccCountList w v.1).sum := fun L ↦ by
+        (((L.flatMap fun v ↦ List.replicate (c v) v.val).map (wordOccCountList w)).sum) =
+          (L.map fun v ↦ c v * wordOccCountList w v.val).sum := fun L ↦ by
       induction L with
       | nil => simp
       | cons v L ih =>
@@ -1349,12 +1357,12 @@ theorem exists_spec_cycle_of_measurePreserving {A : Type*} [TopologicalSpace A]
     push_cast; nlinarith [hB_le_real, min_le_left (1 / 2) (η / (8 * ((W_max : ℝ) + 2))),
       Nat.cast_pos (α := ℝ).mpr hK_pos, hM_pos_real])
   refine ⟨B, hB_ge_Lmin, hB_le_Lmax, huBG, fun w hwF ↦ ?_⟩
-  let Sig : ℝ := ((∑ v ∈ S, c v * wordOccCountList w v.1 : ℕ) : ℝ)
+  let Sig : ℝ := ((∑ v ∈ S, c v * wordOccCountList w v.val : ℕ) : ℝ)
   have hSig_le_KM : Sig ≤ (K_blk : ℝ) * (M : ℝ) := by
-    have hnat : ∑ v ∈ S, c v * wordOccCountList w v.1 ≤ K_blk * M := by
+    have hnat : ∑ v ∈ S, c v * wordOccCountList w v.val ≤ K_blk * M := by
       rw [Finset.sum_mul]
       exact Finset.sum_le_sum fun v _ ↦
-        Nat.mul_le_mul_left (c v) ((wordOccCountList_le_length w v.1).trans v.2.le)
+        Nat.mul_le_mul_left (c v) ((wordOccCountList_le_length w v.val).trans v.property.le)
     simpa only [Sig, Nat.cast_mul] using (Nat.cast_le (α := ℝ)).mpr hnat
   have herr₁ := abs_glued_freq_sub_weighted_avg_le hK_pos hM_pos (hw_le_W w hwF) hε_pos
     hW_div_M hε_bound hB_ge hB_le_real (Nat.cast_nonneg _) hSig_le_KM

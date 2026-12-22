@@ -4,7 +4,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
 
 import Mathlib.Topology.MetricSpace.Contracting
-import TauCeti.Analysis.ODE.Gronwall
+import TauCeti.Analysis.ODE.Gronwall.Integrable
 import TauCeti.MeasureTheory.Integral.Cosh
 
 /-!
@@ -113,9 +113,10 @@ theorem norm_sub_le_of_solvesAdditiveIntegralEqOn {T L δ_φ δ_w : ℝ} (hL : 0
   intro t₀ ht₀
   have hcont_diff : ContinuousOn (fun s ↦ ‖γ₁ s - γ₂ s‖) (Icc 0 T) :=
     (hγ₁.1.sub hγ₂.1).norm
-  refine (TauCeti.le_mul_exp_of_le_add_mul_integral (a := 0) (b := T)
-    (c := ‖x₁ - x₂‖ + δ_φ * T + δ_w) (K := L) hcont_diff hL (fun t ht ↦ ?_) t₀ ht₀).trans_eq ?_
-  · have hsubI : uIcc 0 t ⊆ Icc 0 T := by
+  have hle : ∀ t ∈ Icc 0 T,
+      ‖γ₁ t - γ₂ t‖ ≤ (‖x₁ - x₂‖ + δ_φ * T + δ_w) + L * ∫ s in (0 : ℝ)..t, ‖γ₁ s - γ₂ s‖ := by
+    intro t ht
+    have hsubI : uIcc 0 t ⊆ Icc 0 T := by
       rw [uIcc_of_le ht.1]
       exact Icc_subset_Icc_right ht.2
     have hi₁ : IntervalIntegrable (fun s ↦ φ₁ (γ₁ s)) volume 0 t :=
@@ -153,7 +154,10 @@ theorem norm_sub_le_of_solvesAdditiveIntegralEqOn {T L δ_φ δ_w : ℝ} (hL : 0
       norm_add₃_le
     have hdt : δ_φ * t ≤ δ_φ * T := mul_le_mul_of_nonneg_left ht.2 hδφ
     linarith [hw t ht]
-  · simp
+  refine (TauCeti.le_mul_exp_of_le_add_mul_integral (a := 0) (b := T)
+    (c := ‖x₁ - x₂‖ + δ_φ * T + δ_w) (K := L) hcont_diff.integrableOn_Icc hL
+    ((ae_restrict_iff' measurableSet_Icc).mpr (.of_forall hle)) ht₀ (hle t₀ ht₀)).trans_eq
+    (by simp)
 
 /-- Pathwise uniqueness on `[0, T]` for continuous solutions of `SolvesAdditiveIntegralEqOn` under
 a global Lipschitz condition on `φ₁`. -/
@@ -193,7 +197,7 @@ private def clampPath {E : Type*} [NormedAddCommGroup E] (R : ℝ) (hR : 0 ≤ R
 private lemma continuous_clampPath {E : Type*} [NormedAddCommGroup E] (R : ℝ) (hR : 0 ≤ R)
     {w : ℝ → E} (hw : Continuous w) :
     Continuous (clampPath R hR w) :=
-  (hw.comp (continuous_subtype_val.comp continuous_projIcc)).sub continuous_const
+  (hw.comp (continuous_subtypeVal.comp continuous_projIcc)).sub continuous_const
 
 private lemma clampPath_zero {E : Type*} [NormedAddCommGroup E] (R : ℝ) (hR : 0 ≤ R) (w : ℝ → E) :
     clampPath R hR w 0 = 0 := by
@@ -210,7 +214,7 @@ private lemma exists_bound_clampPath {E : Type*} [NormedAddCommGroup E] (R : ℝ
   obtain ⟨M, hM⟩ := (isCompact_Icc (a := -R) (b := R)).exists_bound_of_continuousOn
     (hw.sub continuous_const).continuousOn
   refine ⟨max M 0, le_max_right _ _, fun t ↦ (hM _ ?_).trans (le_max_left _ _)⟩
-  exact (projIcc (-R) R (by linarith) t).2
+  exact (projIcc (-R) R (by linarith) t).property
 
 end ClampHelpers
 
@@ -580,32 +584,37 @@ theorem norm_le_of_solvesAdditiveIntegralEqOn {T L M_w : ℝ} (hL : 0 ≤ L)
     linarith
   intro t₀ ht₀
   have hcont : ContinuousOn (fun s ↦ ‖γ s‖) (Icc 0 T) := hγ.1.norm
+  have hle : ∀ t ∈ Icc 0 T,
+      ‖γ t‖ ≤ (‖x‖ + ‖φ₁ 0‖ * T + M_w) + L * ∫ s in (0 : ℝ)..t, ‖γ s‖ := by
+    intro t ht
+    have hsubI : uIcc 0 t ⊆ Icc 0 T := by
+      rw [uIcc_of_le ht.1]
+      exact Icc_subset_Icc_right ht.2
+    have hn : IntervalIntegrable (fun s ↦ ‖γ s‖) volume 0 t :=
+      (hcont.mono hsubI).intervalIntegrable
+    have hinorm : IntervalIntegrable (fun s ↦ L * ‖γ s‖ + ‖φ₁ 0‖) volume 0 t :=
+      (hn.const_mul L).add intervalIntegrable_const
+    rw [hγ.2 t ht]
+    have hint_le : ‖∫ s in (0 : ℝ)..t, φ₁ (γ s)‖ ≤
+        L * (∫ s in (0 : ℝ)..t, ‖γ s‖) + ‖φ₁ 0‖ * t := by
+      calc ‖∫ s in (0 : ℝ)..t, φ₁ (γ s)‖
+          ≤ ∫ s in (0 : ℝ)..t, (L * ‖γ s‖ + ‖φ₁ 0‖) := by
+            refine intervalIntegral.norm_integral_le_of_norm_le ht.1 (.of_forall fun s _ ↦ ?_)
+              hinorm
+            exact hpert (γ s)
+        _ = L * (∫ s in (0 : ℝ)..t, ‖γ s‖) + ‖φ₁ 0‖ * t := by
+            rw [intervalIntegral.integral_add (hn.const_mul L) intervalIntegrable_const,
+              intervalIntegral.integral_const_mul, intervalIntegral.integral_const, smul_eq_mul]
+            ring
+    have htri : ‖x + (∫ s in (0 : ℝ)..t, φ₁ (γ s)) + (w t - w 0)‖ ≤
+        ‖x‖ + ‖∫ s in (0 : ℝ)..t, φ₁ (γ s)‖ + ‖w t - w 0‖ :=
+      norm_add₃_le
+    have h0t : ‖φ₁ 0‖ * t ≤ ‖φ₁ 0‖ * T := mul_le_mul_of_nonneg_left ht.2 (norm_nonneg _)
+    linarith [hw t ht]
   refine (TauCeti.le_mul_exp_of_le_add_mul_integral (a := 0) (b := T)
-    (c := ‖x‖ + ‖φ₁ 0‖ * T + M_w) (K := L) hcont hL (fun t ht ↦ ?_) t₀ ht₀).trans_eq (by simp)
-  have hsubI : uIcc 0 t ⊆ Icc 0 T := by
-    rw [uIcc_of_le ht.1]
-    exact Icc_subset_Icc_right ht.2
-  have hn : IntervalIntegrable (fun s ↦ ‖γ s‖) volume 0 t :=
-    (hcont.mono hsubI).intervalIntegrable
-  have hinorm : IntervalIntegrable (fun s ↦ L * ‖γ s‖ + ‖φ₁ 0‖) volume 0 t :=
-    (hn.const_mul L).add intervalIntegrable_const
-  rw [hγ.2 t ht]
-  have hint_le : ‖∫ s in (0 : ℝ)..t, φ₁ (γ s)‖ ≤
-      L * (∫ s in (0 : ℝ)..t, ‖γ s‖) + ‖φ₁ 0‖ * t := by
-    calc ‖∫ s in (0 : ℝ)..t, φ₁ (γ s)‖
-        ≤ ∫ s in (0 : ℝ)..t, (L * ‖γ s‖ + ‖φ₁ 0‖) := by
-          refine intervalIntegral.norm_integral_le_of_norm_le ht.1 (.of_forall fun s _ ↦ ?_)
-            hinorm
-          exact hpert (γ s)
-      _ = L * (∫ s in (0 : ℝ)..t, ‖γ s‖) + ‖φ₁ 0‖ * t := by
-          rw [intervalIntegral.integral_add (hn.const_mul L) intervalIntegrable_const,
-            intervalIntegral.integral_const_mul, intervalIntegral.integral_const, smul_eq_mul]
-          ring
-  have htri : ‖x + (∫ s in (0 : ℝ)..t, φ₁ (γ s)) + (w t - w 0)‖ ≤
-      ‖x‖ + ‖∫ s in (0 : ℝ)..t, φ₁ (γ s)‖ + ‖w t - w 0‖ :=
-    norm_add₃_le
-  have h0t : ‖φ₁ 0‖ * t ≤ ‖φ₁ 0‖ * T := mul_le_mul_of_nonneg_left ht.2 (norm_nonneg _)
-  linarith [hw t ht]
+    (c := ‖x‖ + ‖φ₁ 0‖ * T + M_w) (K := L) hcont.integrableOn_Icc hL
+    ((ae_restrict_iff' measurableSet_Icc).mpr (.of_forall hle)) ht₀ (hle t₀ ht₀)).trans_eq
+    (by simp)
 
 /-- Pathwise linear growth bound for `pathwiseFlow` at a single time `t ≥ 0` in terms of the
 running noise bound on `[0, t]`. -/

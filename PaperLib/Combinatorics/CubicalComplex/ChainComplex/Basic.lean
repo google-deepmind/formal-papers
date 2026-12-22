@@ -32,6 +32,11 @@ inclusion functoriality.
   augmentation isomorphisms when `im ∂_0 = ker ε`.
 - `CubicalComplex.chainInclusion`, `CubicalComplex.homologyMap`: functorial chain and homology maps
   induced by subcomplex inclusions `K ≤ L`.
+
+## References
+
+* Hehui Wu, Ningyuan Yang, *A Chain-Level Borsuk--Ulam Obstruction Proof of Norine's
+  Antipodal-Coloring Conjecture*, arXiv:2607.19276 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -166,7 +171,7 @@ theorem DimCell.isFiniteDim {K : CubicalComplex ι} {k : ℕ} (c : K.DimCell k) 
 def dimCellEquivSubtype (K : CubicalComplex ι) (k : ℕ) :
     K.DimCell k ≃ {c : Subcube ι // c ∈ K ∧ c.dim = k} where
   toFun c := ⟨c.subcube, c.mem, c.dim_eq⟩
-  invFun c := ⟨c.1, c.2.1, c.2.2⟩
+  invFun c := ⟨c.val, c.property.1, c.property.2⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -374,15 +379,16 @@ variable {ι : Type u} [LinearOrder ι]
 noncomputable def cubicalBoundaryCell (K : CubicalComplex ι) (R : Type v) [Ring R] {k : ℕ}
     (c : K.DimCell (k + 1)) : K.CubicalChain R k :=
   let S := c.isFiniteDim.freeFinset
-  ∑ i ∈ S.attach, ((-1 : ℤ) ^ coordPos S i.1) •
-    (Finsupp.single (facetDimCell c i.2 true) 1 - Finsupp.single (facetDimCell c i.2 false) 1)
+  ∑ i ∈ S.attach, ((-1 : ℤ) ^ coordPos S i.val) •
+    (Finsupp.single (facetDimCell c i.property true) 1 -
+        Finsupp.single (facetDimCell c i.property false) 1)
 
 /-- Definitional expansion of `CubicalComplex.cubicalBoundaryCell`. -/
 lemma cubicalBoundaryCell_def (K : CubicalComplex ι) (R : Type v) [Ring R] {k : ℕ}
     (c : K.DimCell (k + 1)) : K.cubicalBoundaryCell R c = ∑ i ∈ c.isFiniteDim.freeFinset.attach,
-      ((-1 : ℤ) ^ coordPos c.isFiniteDim.freeFinset i.1) •
-        (Finsupp.single (facetDimCell c i.2 true) 1 -
-          Finsupp.single (facetDimCell c i.2 false) 1) := rfl
+      ((-1 : ℤ) ^ coordPos c.isFiniteDim.freeFinset i.val) •
+        (Finsupp.single (facetDimCell c i.property true) 1 -
+          Finsupp.single (facetDimCell c i.property false) 1) := rfl
 
 /-- Signed cubical boundary operator `∂_k : C_{k + 1}(K; R) →ₗ[R] C_k(K; R)` extended `R`-linearly
 from basis `(k + 1)`-cells. -/
@@ -473,53 +479,55 @@ theorem cubicalBoundary_comp_cubicalBoundary (K : CubicalComplex ι) (R : Type v
     cubicalBoundary_single, one_smul]
   set S := c.isFiniteDim.freeFinset
   have hcell : K.cubicalBoundaryCell R c = ∑ i ∈ S.attach, ∑ b₁ : Bool,
-      (((-1 : ℤ) ^ coordPos S i.1 * boolSign b₁) • Finsupp.single (facetDimCell c i.2 b₁) 1) := by
+      (((-1 : ℤ) ^ coordPos S i.val * boolSign b₁) • Finsupp.single
+          (facetDimCell c i.property b₁) 1) := by
     rw [cubicalBoundaryCell_def]; refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [sub_single_eq_sum_bool (facetDimCell c i.2), Finset.smul_sum]
+    rw [sub_single_eq_sum_bool (facetDimCell c i.property), Finset.smul_sum]
     exact Finset.sum_congr rfl fun _ _ ↦ (mul_smul _ _ _).symm
   rw [hcell, map_sum]; simp only [map_sum, map_zsmul, cubicalBoundary_single, one_smul]
   let term (i j : {x // x ∈ S}) (b₁ b₂ : Bool) : K.CubicalChain R k :=
-    if hij : i.1 ≠ j.1 then
-      ((-1 : ℤ) ^ coordPos (S.erase i.1) j.1 * boolSign b₂) •
-        Finsupp.single (⟨((c : Subcube ι).facet i.1 b₁).facet j.1 b₂,
-          (codimTwo_mem_and_dim c i.2 j.2 hij b₁ b₂).1,
-          (codimTwo_mem_and_dim c i.2 j.2 hij b₁ b₂).2⟩ : K.DimCell k) (1 : R)
+    if hij : i.val ≠ j.val then
+      ((-1 : ℤ) ^ coordPos (S.erase i.val) j.val * boolSign b₂) •
+        Finsupp.single (⟨((c : Subcube ι).facet i.val b₁).facet j.val b₂,
+          (codimTwo_mem_and_dim c i.property j.property hij b₁ b₂).1,
+          (codimTwo_mem_and_dim c i.property j.property hij b₁ b₂).2⟩ : K.DimCell k) (1 : R)
     else 0
   have hinner (i : {x // x ∈ S}) (b₁ : Bool) :
-      K.cubicalBoundaryCell R (facetDimCell c i.2 b₁) =
+      K.cubicalBoundaryCell R (facetDimCell c i.property b₁) =
         ∑ j ∈ S.attach, ∑ b₂ : Bool, term i j b₁ b₂ := by
     rw [cubicalBoundaryCell_def]
-    set S' := (facetDimCell c i.2 b₁).isFiniteDim.freeFinset
-    have hff : S' = S.erase i.1 := freeFinset_facet c.isFiniteDim i.1 b₁
+    set S' := (facetDimCell c i.property b₁).isFiniteDim.freeFinset
+    have hff : S' = S.erase i.val := freeFinset_facet c.isFiniteDim i.val b₁
     symm
     have hfilt : (∑ j ∈ S.attach, ∑ b₂ : Bool, term i j b₁ b₂) =
-        ∑ j ∈ S.attach.filter (fun j ↦ i.1 ≠ j.1), ∑ b₂ : Bool, term i j b₁ b₂ := by
+        ∑ j ∈ S.attach.filter (fun j ↦ i.val ≠ j.val), ∑ b₂ : Bool, term i j b₁ b₂ := by
       rw [Finset.sum_filter]; refine Finset.sum_congr rfl fun j _ ↦ ?_
-      by_cases hij : i.1 ≠ j.1
+      by_cases hij : i.val ≠ j.val
       · rw [ite_eq_left hij]
       · simp_rw [term, dite_eq_right hij]; rw [ite_eq_right hij, Finset.sum_const_zero]
     rw [hfilt]
     refine Finset.sum_bij
-      (fun (y : {x // x ∈ S}) (hy : y ∈ S.attach.filter (fun j ↦ i.1 ≠ j.1)) ↦
-        (⟨y.1, by rw [hff]; exact Finset.mem_erase.mpr ⟨(Finset.mem_filter.mp hy).2.symm, y.2⟩⟩ :
+      (fun (y : {x // x ∈ S}) (hy : y ∈ S.attach.filter (fun j ↦ i.val ≠ j.val)) ↦
+        (⟨y.val, by rw [hff]; exact Finset.mem_erase.mpr ⟨(Finset.mem_filter.mp hy).2.symm,
+            y.property⟩⟩ :
           {x // x ∈ S'})) (fun _ _ ↦ Finset.mem_attach _ _)
-      (fun _ _ _ _ h ↦ Subtype.ext (congrArg (fun z : {x // x ∈ S'} ↦ z.1) h))
+      (fun _ _ _ _ h ↦ Subtype.ext (congrArg (fun z : {x // x ∈ S'} ↦ z.val) h))
       (fun (x : {x // x ∈ S'}) _ ↦
-        have hx : x.1 ∈ S.erase i.1 := by rw [← hff]; exact x.2
-        ⟨⟨x.1, (Finset.mem_erase.mp hx).2⟩,
+        have hx : x.val ∈ S.erase i.val := by rw [← hff]; exact x.property
+        ⟨⟨x.val, (Finset.mem_erase.mp hx).2⟩,
           Finset.mem_filter.mpr ⟨Finset.mem_attach _ _, (Finset.mem_erase.mp hx).1.symm⟩, rfl⟩)
       (fun y hy ↦ ?_)
-    have hij : i.1 ≠ y.1 := (Finset.mem_filter.mp hy).2
-    have hy' : y.1 ∈ S' := by rw [hff]; exact Finset.mem_erase.mpr ⟨hij.symm, y.2⟩
+    have hij : i.val ≠ y.val := (Finset.mem_filter.mp hy).2
+    have hy' : y.val ∈ S' := by rw [hff]; exact Finset.mem_erase.mpr ⟨hij.symm, y.property⟩
     dsimp only [term]
-    rw [congrArg (coordPos · y.1) hff,
-      sub_single_eq_sum_bool (facetDimCell (facetDimCell c i.2 b₁) hy'), Finset.smul_sum]
+    rw [congrArg (coordPos · y.val) hff,
+      sub_single_eq_sum_bool (facetDimCell (facetDimCell c i.property b₁) hy'), Finset.smul_sum]
     exact Finset.sum_congr rfl fun b₂ _ ↦ by rw [dite_eq_left hij, mul_smul]; rfl
   simp_rw [hinner, Finset.smul_sum]
   let U := S.attach ×ˢ (Finset.univ : Finset Bool)
   have hprod : (∑ i ∈ S.attach, ∑ b₁ : Bool, ∑ j ∈ S.attach, ∑ b₂ : Bool,
-      ((-1 : ℤ) ^ coordPos S i.1 * boolSign b₁) • term i j b₁ b₂) =
-      ∑ x ∈ U ×ˢ U, ((-1 : ℤ) ^ coordPos S x.1.1.1 * boolSign x.1.2) •
+      ((-1 : ℤ) ^ coordPos S i.val * boolSign b₁) • term i j b₁ b₂) =
+      ∑ x ∈ U ×ˢ U, ((-1 : ℤ) ^ coordPos S x.1.1.val * boolSign x.1.2) •
         term x.1.1 x.2.1 x.1.2 x.2.2 := by
     rw [Finset.sum_product, Finset.sum_product]
     exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by rw [Finset.sum_product]
@@ -528,27 +536,27 @@ theorem cubicalBoundary_comp_cubicalBoundary (K : CubicalComplex ι) (R : Type v
     (fun x hx ↦ Finset.mem_product.mpr ⟨(Finset.mem_product.mp hx).2, (Finset.mem_product.mp hx).1⟩)
     (fun ⟨_, _⟩ _ ↦ rfl)
   · rcases x with ⟨⟨i, b₁⟩, ⟨j, b₂⟩⟩; dsimp only [term]
-    by_cases hij : i.1 ≠ j.1
+    by_cases hij : i.val ≠ j.val
     · rw [dite_eq_left hij, dite_eq_left hij.symm, smul_smul, smul_smul,
-        show (⟨((c : Subcube ι).facet j.1 b₂).facet i.1 b₁,
-          (codimTwo_mem_and_dim c j.2 i.2 hij.symm b₂ b₁).1,
-          (codimTwo_mem_and_dim c j.2 i.2 hij.symm b₂ b₁).2⟩ : K.DimCell k) =
-          ⟨((c : Subcube ι).facet i.1 b₁).facet j.1 b₂,
-            (codimTwo_mem_and_dim c i.2 j.2 hij b₁ b₂).1,
-            (codimTwo_mem_and_dim c i.2 j.2 hij b₁ b₂).2⟩ from
+        show (⟨((c : Subcube ι).facet j.val b₂).facet i.val b₁,
+          (codimTwo_mem_and_dim c j.property i.property hij.symm b₂ b₁).1,
+          (codimTwo_mem_and_dim c j.property i.property hij.symm b₂ b₁).2⟩ : K.DimCell k) =
+          ⟨((c : Subcube ι).facet i.val b₁).facet j.val b₂,
+            (codimTwo_mem_and_dim c i.property j.property hij b₁ b₂).1,
+            (codimTwo_mem_and_dim c i.property j.property hij b₁ b₂).2⟩ from
           DimCell.ext (Subcube.facet_comm hij.symm b₂ b₁), ← add_smul]
       suffices hcoef :
-          ((-1 : ℤ) ^ coordPos S i.1 * boolSign b₁) *
-            ((-1 : ℤ) ^ coordPos (S.erase i.1) j.1 * boolSign b₂) +
-          ((-1 : ℤ) ^ coordPos S j.1 * boolSign b₂) *
-            ((-1 : ℤ) ^ coordPos (S.erase j.1) i.1 * boolSign b₁) = 0 by rw [hcoef, zero_smul]
+          ((-1 : ℤ) ^ coordPos S i.val * boolSign b₁) *
+            ((-1 : ℤ) ^ coordPos (S.erase i.val) j.val * boolSign b₂) +
+          ((-1 : ℤ) ^ coordPos S j.val * boolSign b₂) *
+            ((-1 : ℤ) ^ coordPos (S.erase j.val) i.val * boolSign b₁) = 0 by rw [hcoef, zero_smul]
       rcases lt_or_gt_of_ne hij with hlt | hgt
-      · rw [← coordPos_erase_lt i.2 hlt, coordPos_erase_gt S hlt, pow_add, pow_one]; ring
-      · rw [← coordPos_erase_lt j.2 hgt, coordPos_erase_gt S hgt, pow_add, pow_one]; ring
+      · rw [← coordPos_erase_lt i.property hlt, coordPos_erase_gt S hlt, pow_add, pow_one]; ring
+      · rw [← coordPos_erase_lt j.property hgt, coordPos_erase_gt S hgt, pow_add, pow_one]; ring
     · rw [dite_eq_right hij, dite_eq_right (fun h ↦ hij h.symm), smul_zero, smul_zero, add_zero]
   · rcases x with ⟨⟨i, b₁⟩, ⟨j, b₂⟩⟩; dsimp only [term] at hne hswap
-    by_cases hij : i.1 ≠ j.1
-    · exact hij (congrArg (fun p ↦ p.1.1.1) hswap).symm
+    by_cases hij : i.val ≠ j.val
+    · exact hij (congrArg (fun p ↦ p.1.1.val) hswap).symm
     · rw [dite_eq_right hij, smul_zero] at hne; exact (hne rfl).elim
 
 /-- Elementwise square-zero identity `∂_k (∂_{k + 1} z) = 0` for any `(k + 2)`-chain `z`. -/
@@ -583,16 +591,16 @@ theorem cubicalBoundary_comp_chainInclusion (R : Type v) [Ring R] {K L : Cubical
     ext a; exact (Subcube.mem_freeFinset_iff _).trans (Subcube.mem_freeFinset_iff _).symm
   refine Finset.sum_bij
     (fun (x : {a // a ∈ (dimCellInclusion hKL c).isFiniteDim.freeFinset}) _ ↦
-      (⟨x.1, (Subcube.mem_freeFinset_iff c.isFiniteDim).mpr
-        ((Subcube.mem_freeFinset_iff (dimCellInclusion hKL c).isFiniteDim).mp x.2)⟩ :
+      (⟨x.val, (Subcube.mem_freeFinset_iff c.isFiniteDim).mpr
+        ((Subcube.mem_freeFinset_iff (dimCellInclusion hKL c).isFiniteDim).mp x.property)⟩ :
           {a // a ∈ c.isFiniteDim.freeFinset}))
     (fun _ _ ↦ Finset.mem_attach _ _)
-    (fun _ _ _ _ h ↦ Subtype.ext (congrArg (fun z : {a // a ∈ c.isFiniteDim.freeFinset} ↦ z.1) h))
+    (fun _ _ _ _ h ↦ Subtype.ext (congrArg (fun z : {a // a ∈ c.isFiniteDim.freeFinset} ↦ z.val) h))
     (fun (y : {a // a ∈ c.isFiniteDim.freeFinset}) _ ↦
-      ⟨⟨y.1, (Subcube.mem_freeFinset_iff (dimCellInclusion hKL c).isFiniteDim).mpr
-        ((Subcube.mem_freeFinset_iff c.isFiniteDim).mp y.2)⟩, Finset.mem_attach _ _, rfl⟩)
+      ⟨⟨y.val, (Subcube.mem_freeFinset_iff (dimCellInclusion hKL c).isFiniteDim).mpr
+        ((Subcube.mem_freeFinset_iff c.isFiniteDim).mp y.property)⟩, Finset.mem_attach _ _, rfl⟩)
     (fun x _ ↦ ?_)
-  dsimp only; rw [congrArg (coordPos · x.1) hff]; rfl
+  dsimp only; rw [congrArg (coordPos · x.val) hff]; rfl
 
 /-- Elementwise commutation of `chainInclusion` with `cubicalBoundary`. -/
 theorem chainInclusion_cubicalBoundary (R : Type v) [Ring R] {K L : CubicalComplex ι}
@@ -605,15 +613,15 @@ theorem chainInclusion_cubicalBoundary (R : Type v) [Ring R] {K L : CubicalCompl
 noncomputable def homologyMap (R : Type v) [Ring R] {K L : CubicalComplex ι} (hKL : K ≤ L)
     (n : ℕ) : K.CubicalHomology R n →ₗ[R] L.CubicalHomology R n :=
   Submodule.mapQ _ _
-    { toFun := fun z ↦ ⟨chainInclusion R hKL n z.1, by
+    { toFun := fun z ↦ ⟨chainInclusion R hKL n z.val, by
         cases n with
         | zero => simp
         | succ m =>
-          change L.cubicalBoundary R m (chainInclusion R hKL (m + 1) z.1) = 0
-          have hz : K.cubicalBoundary R m z.1 = 0 := z.2
-          rw [← chainInclusion_cubicalBoundary R hKL m z.1, hz, map_zero]⟩
-      map_add' := fun x y ↦ Subtype.ext (map_add (chainInclusion R hKL n) x.1 y.1)
-      map_smul' := fun r x ↦ Subtype.ext (map_smul (chainInclusion R hKL n) r x.1) }
+          change L.cubicalBoundary R m (chainInclusion R hKL (m + 1) z.val) = 0
+          have hz : K.cubicalBoundary R m z.val = 0 := z.property
+          rw [← chainInclusion_cubicalBoundary R hKL m z.val, hz, map_zero]⟩
+      map_add' := fun x y ↦ Subtype.ext (map_add (chainInclusion R hKL n) x.val y.val)
+      map_smul' := fun r x ↦ Subtype.ext (map_smul (chainInclusion R hKL n) r x.val) }
     (by rintro ⟨z, hz⟩ ⟨w, rfl⟩
         exact ⟨chainInclusion R hKL (n + 1) w, (chainInclusion_cubicalBoundary R hKL n w).symm⟩)
 

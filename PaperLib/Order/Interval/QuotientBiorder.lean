@@ -36,6 +36,11 @@ All results are proved under standard Lean axioms.
   `Order.exists_ne_and_leftTraceEquiv_finThreeTwoBiorder`: trace characterizations of equality,
   concrete finite non-biorder witnesses on `Fin 2`, and a concrete biorder from `Fin 3` to `Fin 2`
   with non-singleton left-trace classes and nontrivial strict traces.
+
+## References
+
+* Asier Estevan Muguerza, *A new approach on distributed systems: orderings and
+  representability*, arXiv:2306.16888 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

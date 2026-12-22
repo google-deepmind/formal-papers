@@ -28,6 +28,11 @@ corollary and equality/strict-inequality witnesses.
   $|K + L| \ge (1 + 1/t) |K| + (1 + t) |L|$.
 - `ConvexBody.relative_bonnesen_unitBall_fin_two`, `ConvexBody.relative_bonnesen_strict_fin_two`:
   equality and strict-inequality witnesses on `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Dongmeng Xi, *A very short unified proof of Dar's conjecture and Log-Brunn--Minkowski in the
+  plane*, arXiv:2609.08495 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -164,7 +169,7 @@ private lemma innerParallel_eq_wulffPerturb
         {x : EuclideanSpace ℝ (Fin 2) |
           x +ᵥ (s • (L : Set (EuclideanSpace ℝ (Fin 2)))) ⊆
             (K : Set (EuclideanSpace ℝ (Fin 2)))}
-        (fun v : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ↦ -L.innerSupportFun v.1) δ := by
+        (fun v : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ↦ -L.innerSupportFun v.val) δ := by
   let E := EuclideanSpace ℝ (Fin 2)
   let Ks_set : Set E := {x | x +ᵥ (s • (L : Set E)) ⊆ (K : Set E)}
   have hKs_conv : Convex ℝ Ks_set := by
@@ -231,12 +236,12 @@ private lemma innerParallel_eq_wulffPerturb
   change (x +ᵥ (δ • (L : Set E)) ⊆ (Ks : Set E)) ↔ _
   have h_iff : (x +ᵥ (δ • (L : Set E)) ⊆ (Ks : Set E)) ↔
       ∀ v : Metric.sphere (0 : E) 1,
-        ⟪x, v.1⟫ + δ * L.innerSupportFun v.1 ≤ Ks.innerSupportFun v.1 := by
+        ⟪x, v.val⟫ + δ * L.innerSupportFun v.val ≤ Ks.innerSupportFun v.val := by
     constructor
     · intro hx v
-      obtain ⟨y, hy, hyEq⟩ := L.exists_mem_inner_eq_innerSupportFun v.1
+      obtain ⟨y, hy, hyEq⟩ := L.exists_mem_inner_eq_innerSupportFun v.val
       have hmem : x + δ • y ∈ (Ks : Set E) := hx (Set.mem_vadd_set.mpr ⟨δ • y, ⟨y, hy, rfl⟩, rfl⟩)
-      have hle := Ks.inner_le_innerSupportFun v.1 hmem
+      have hle := Ks.inner_le_innerSupportFun v.val hmem
       rw [inner_add_left, real_inner_smul_left, hyEq] at hle
       exact hle
     · intro hv z hz
@@ -245,11 +250,11 @@ private lemma innerParallel_eq_wulffPerturb
       rw [← Convex.wulffShape_innerSupportFun_eq Ks, Convex.mem_wulffShape_iff]
       intro v
       rw [vadd_eq_add, inner_add_left, real_inner_smul_left]
-      linarith [mul_le_mul_of_nonneg_left (L.inner_le_innerSupportFun v.1 hy) hδ, hv v]
+      linarith [mul_le_mul_of_nonneg_left (L.inner_le_innerSupportFun v.val hy) hδ, hv v]
   rw [h_iff]
   refine forall_congr' fun v ↦ ?_
-  have hsf : Convex.supportFun Ks_set v.1 = Ks.innerSupportFun v.1 :=
-    Convex.supportFun_eq_innerSupportFun Ks v.1
+  have hsf : Convex.supportFun Ks_set v.val = Ks.innerSupportFun v.val :=
+    Convex.supportFun_eq_innerSupportFun Ks v.val
   rw [hsf]; constructor <;> intro h <;> linarith
 
 private lemma relative_bonnesen_unit_inradius
@@ -314,7 +319,7 @@ private lemma relative_bonnesen_unit_inradius
   have hKset1_vol : (volume : Measure E).real (Kset 1) = 0 := by
     have hint_empty : interior (Kset 1) = ∅ := by
       by_contra hne
-      obtain ⟨x₁, hx₁⟩ := Set.nonempty_iff_ne_empty.mpr hne
+      obtain ⟨x₁, hx₁⟩ := Set.ne_empty_iff_nonempty.mp hne
       obtain ⟨δ, hδ, hball⟩ := Metric.mem_nhds_iff.mp (mem_interior_iff_mem_nhds.mp hx₁)
       obtain ⟨R, hR⟩ := L.isBounded.subset_closedBall (0 : E)
       let M : ℝ := max R 1
@@ -431,13 +436,13 @@ private lemma relative_bonnesen_unit_inradius
       exact interior_mono (hKset_ge_smul s ⟨hs.1, hs.2.le⟩) h0smul
     have hQ : Convex.IsStarBody (Metric.closedBall (0 : E) 1) :=
       Convex.isStarBody_closedBall zero_lt_one
-    have hf_cont : Continuous (fun v : Metric.sphere (0 : E) 1 ↦ L.innerSupportFun v.1) :=
+    have hf_cont : Continuous (fun v : Metric.sphere (0 : E) 1 ↦ L.innerSupportFun v.val) :=
       Convex.continuous_innerSupportFun_sphere L
     have hdim2 : (Module.finrank ℝ E : ℝ) = 2 := by
       simp [E]
     have hvol_deriv : ∀ (f : Metric.sphere (0 : E) 1 → ℝ), Continuous f →
         HasDerivAt (fun δ ↦ (volume : Measure E).real (Convex.wulffPerturb (Ks : Set E) f δ))
-          (2 * ∫ v, f v / Ks.innerSupportFun v.1 ∂
+          (2 * ∫ v, f v / Ks.innerSupportFun v.val ∂
             (Convex.dualCurvatureMeasure 2 Ks (Metric.closedBall (0 : E) 1))) 0 := by
       intro f hf
       have hd := Convex.hasDerivAt_dualMixedVolume_wulffPerturb Ks h0Ks hQ hf 2
@@ -452,9 +457,9 @@ private lemma relative_bonnesen_unit_inradius
         rw [← hdim2]
         exact Convex.dualMixedVolume_finrank_eq_volumeReal hsb _
       exact hd.congr_of_eventuallyEq hEq.symm
-    have hpos_deriv := hvol_deriv (fun v ↦ L.innerSupportFun v.1) hf_cont
+    have hpos_deriv := hvol_deriv (fun v ↦ L.innerSupportFun v.val) hf_cont
     have hadd_eq : ∀ δ : ℝ, 0 ≤ δ →
-        Convex.wulffPerturb (Ks : Set E) (fun v ↦ L.innerSupportFun v.1) δ =
+        Convex.wulffPerturb (Ks : Set E) (fun v ↦ L.innerSupportFun v.val) δ =
           ((Ks + δ • L : ConvexBody E) : Set E) := fun δ hδ ↦ by
       rw [← Convex.wulffShape_innerSupportFun_eq (Ks + δ • L), Convex.wulffPerturb_def]
       congr 1; ext v
@@ -462,7 +467,7 @@ private lemma relative_bonnesen_unit_inradius
         ConvexBody.innerSupportFun_smul hδ]
     have hadd_deriv : HasDerivWithinAt
         (fun δ ↦ (volume : Measure E).real (Convex.wulffPerturb (Ks : Set E)
-          (fun v ↦ L.innerSupportFun v.1) δ)) (2 * mixedVolume ![Ks, L]) (Ici 0) 0 := by
+          (fun v ↦ L.innerSupportFun v.val) δ)) (2 * mixedVolume ![Ks, L]) (Ici 0) 0 := by
       have hpoly_deriv : HasDerivAt
           (fun δ : ℝ ↦ (volume : Measure E).real (Ks : Set E) + 2 * δ * mixedVolume ![Ks, L] +
             δ ^ 2 * (volume : Measure E).real (L : Set E)) (2 * mixedVolume ![Ks, L]) 0 := by
@@ -478,13 +483,13 @@ private lemma relative_bonnesen_unit_inradius
       exact hpoly_deriv.hasDerivWithinAt.congr
         (fun δ hδ ↦ by rw [hadd_eq δ hδ, volumeReal_add_smul_fin_two Ks L hδ])
         (by rw [hadd_eq 0 le_rfl, volumeReal_add_smul_fin_two Ks L le_rfl])
-    have hint_eq : 2 * ∫ v, L.innerSupportFun v.1 / Ks.innerSupportFun v.1 ∂
+    have hint_eq : 2 * ∫ v, L.innerSupportFun v.val / Ks.innerSupportFun v.val ∂
         (Convex.dualCurvatureMeasure 2 Ks (Metric.closedBall (0 : E) 1)) =
         2 * mixedVolume ![Ks, L] :=
       (hpos_deriv.hasDerivWithinAt.derivWithin (uniqueDiffWithinAt_Ici 0)).symm.trans
         (hadd_deriv.derivWithin (uniqueDiffWithinAt_Ici 0))
-    have hneg_deriv := hvol_deriv (fun v ↦ -L.innerSupportFun v.1) hf_cont.neg
-    have hneg_val : 2 * ∫ v, (-L.innerSupportFun v.1) / Ks.innerSupportFun v.1 ∂
+    have hneg_deriv := hvol_deriv (fun v ↦ -L.innerSupportFun v.val) hf_cont.neg
+    have hneg_val : 2 * ∫ v, (-L.innerSupportFun v.val) / Ks.innerSupportFun v.val ∂
         (Convex.dualCurvatureMeasure 2 Ks (Metric.closedBall (0 : E) 1)) =
         -(2 * mixedVolume ![Ks, L]) := by
       simp_rw [neg_div, integral_neg, mul_neg, hint_eq]
@@ -732,17 +737,23 @@ theorem relative_bonnesen_add_fin_two
 /-- Equality witness for the planar relative Bonnesen inequality: on two copies of the unit disk
 $B^2 \subset \mathbb{R}^2$, $r(B^2, B^2) = R(B^2, B^2) = 1$ and equality holds at $t = 1$. -/
 theorem relative_bonnesen_unitBall_fin_two :
-    relativeInradius (unitBall 2) (unitBall 2) = 1 ∧
-      relativeOutradius (unitBall 2) (unitBall 2) = 1 ∧
-      (volume : Measure (EuclideanSpace ℝ (Fin 2))).real (unitBall 2 : Set _) / 1 +
-        1 * (volume : Measure (EuclideanSpace ℝ (Fin 2))).real (unitBall 2 : Set _) =
-        2 * mixedVolume ![unitBall 2, unitBall 2] := by
-  have hB : (interior (unitBall 2 : Set (EuclideanSpace ℝ (Fin 2)))).Nonempty :=
-    interior_unitBall_nonempty 2
+    relativeInradius (closedUnitBall (EuclideanSpace ℝ (Fin 2)))
+        (closedUnitBall (EuclideanSpace ℝ (Fin 2))) = 1 ∧
+      relativeOutradius (closedUnitBall (EuclideanSpace ℝ (Fin 2)))
+        (closedUnitBall (EuclideanSpace ℝ (Fin 2))) = 1 ∧
+      (volume : Measure (EuclideanSpace ℝ (Fin 2))).real
+          (closedUnitBall (EuclideanSpace ℝ (Fin 2)) : Set _) / 1 +
+        1 * (volume : Measure (EuclideanSpace ℝ (Fin 2))).real
+          (closedUnitBall (EuclideanSpace ℝ (Fin 2)) : Set _) =
+        2 * mixedVolume ![closedUnitBall (EuclideanSpace ℝ (Fin 2)),
+          closedUnitBall (EuclideanSpace ℝ (Fin 2))] := by
+  let B := closedUnitBall (EuclideanSpace ℝ (Fin 2))
+  have hB : (interior (B : Set (EuclideanSpace ℝ (Fin 2)))).Nonempty :=
+    interior_closedUnitBall_nonempty
   refine ⟨relativeInradius_self hB, relativeOutradius_self hB, ?_⟩
-  have hmv : mixedVolume ![unitBall 2, unitBall 2] =
-      (volume : Measure (EuclideanSpace ℝ (Fin 2))).real (unitBall 2 : Set _) := by
-    have := mixedVolume_const (n := 2) (by decide) (unitBall 2)
+  have hmv : mixedVolume ![B, B] =
+      (volume : Measure (EuclideanSpace ℝ (Fin 2))).real (B : Set _) := by
+    have := mixedVolume_const (n := 2) (by decide) B
     convert this using 1; congr 1; ext i; fin_cases i <;> rfl
   rw [hmv]; ring
 

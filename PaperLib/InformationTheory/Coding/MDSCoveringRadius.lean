@@ -60,6 +60,11 @@ codes over finite fields under standard Lean axioms (the general covering-radius
   `InformationTheory.MdsCoveringRadiusLowerBoundConjecture.coveringRadius_ge`,
   `InformationTheory.MdsCoveringRadiusLowerBoundConjecture.coveringRadius_dual_ge`: canonical open
   conjecture `Prop` and its universe-polymorphic/dual eliminators.
+
+## References
+
+* Noah Shutty, Mary Wootters, *Low-bandwidth recovery of linear functions of
+  Reed-Solomon-encoded data*, arXiv:2107.11847 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -153,18 +158,18 @@ theorem card_sub_finrank_add_one_le_card_field
     change 2 ≤ Module.finrank F (shorten C Tᶜ)
     omega
   obtain ⟨u, v, huv⟩ := exists_pair_linIndep_of_two_le hD_dim
-  let x₁ : ι → F := Function.extend (Subtype.val : ↥Tᶜ → ι) u.1 0
-  let x₂ : ι → F := Function.extend (Subtype.val : ↥Tᶜ → ι) v.1 0
-  have hx₁_mem : x₁ ∈ C := (mem_shorten_iff_extend_mem (C := C) (s := Tᶜ)).mp u.2
-  have hx₂_mem : x₂ ∈ C := (mem_shorten_iff_extend_mem (C := C) (s := Tᶜ)).mp v.2
+  let x₁ : ι → F := Function.extend (Subtype.val : ↥Tᶜ → ι) u.val 0
+  let x₂ : ι → F := Function.extend (Subtype.val : ↥Tᶜ → ι) v.val 0
+  have hx₁_mem : x₁ ∈ C := (mem_shorten_iff_extend_mem (C := C) (s := Tᶜ)).mp u.property
+  have hx₂_mem : x₂ ∈ C := (mem_shorten_iff_extend_mem (C := C) (s := Tᶜ)).mp v.property
   have hx₁_T : ∀ t ∈ T, x₁ t = 0 := fun t ht ↦
-    Function.extend_apply' (f := (Subtype.val : ↥Tᶜ → ι)) u.1 0 t
+    Function.extend_apply' (f := (Subtype.val : ↥Tᶜ → ι)) u.val 0 t
       (by rintro ⟨⟨z, hz⟩, rfl⟩; exact hz ht)
   have hx₂_T : ∀ t ∈ T, x₂ t = 0 := fun t ht ↦
-    Function.extend_apply' (f := (Subtype.val : ↥Tᶜ → ι)) v.1 0 t
+    Function.extend_apply' (f := (Subtype.val : ↥Tᶜ → ι)) v.val 0 t
       (by rintro ⟨⟨z, hz⟩, rfl⟩; exact hz ht)
   have hkill : ∀ (i j : ↥Tᶜ), i ≠ j → ∀ (a b : F), (a ≠ 0 ∨ b ≠ 0) →
-      a * x₁ i.1 + b * x₂ i.1 = 0 → a * x₁ j.1 + b * x₂ j.1 = 0 → False := by
+      a * x₁ i.val + b * x₂ i.val = 0 → a * x₁ j.val + b * x₂ j.val = 0 → False := by
     intro i j hij a b hab hi0 hj0
     let w : ι → F := a • x₁ + b • x₂
     have hw_mem : w ∈ C := C.add_mem (C.smul_mem a hx₁_mem) (C.smul_mem b hx₂_mem)
@@ -172,14 +177,14 @@ theorem card_sub_finrank_add_one_le_card_field
       intro hw0
       have huv0 : a • u + b • v = 0 := by
         ext ⟨z, hz⟩
-        have h1 : x₁ z = u.1 ⟨z, hz⟩ := Subtype.val_injective.extend_apply u.1 0 ⟨z, hz⟩
-        have h2 : x₂ z = v.1 ⟨z, hz⟩ := Subtype.val_injective.extend_apply v.1 0 ⟨z, hz⟩
+        have h1 : x₁ z = u.val ⟨z, hz⟩ := Subtype.val_injective.extend_apply u.val 0 ⟨z, hz⟩
+        have h2 : x₂ z = v.val ⟨z, hz⟩ := Subtype.val_injective.extend_apply v.val 0 ⟨z, hz⟩
         have hwz : w z = 0 := congrFun hw0 z
         simpa [w, h1, h2] using hwz
       obtain ⟨rfl, rfl⟩ := huv a b huv0
       rcases hab with h | h <;> exact h rfl
     have hgt := (isMDS_iff_forall_ncard_support_gt hMDS.ne_bot).mp hMDS w hw_mem hw_ne
-    let S : Set ι := insert i.1 (insert j.1 T)
+    let S : Set ι := insert i.val (insert j.val T)
     have hS_sub : Function.support w ⊆ Sᶜ := by
       intro z hz hmem
       apply hz
@@ -188,11 +193,11 @@ theorem card_sub_finrank_add_one_le_card_field
       · simpa [w] using hj0
       · simp [w, hx₁_T z hzT, hx₂_T z hzT]
     have hS_card : S.ncard = k := by
-      have hjT : j.1 ∉ T := j.2
-      have hiT : i.1 ∉ insert j.1 T := by
+      have hjT : j.val ∉ T := j.property
+      have hiT : i.val ∉ insert j.val T := by
         rintro (hij' | hiT)
         · exact hij (Subtype.ext hij')
-        · exact i.2 hiT
+        · exact i.property hiT
       rw [Set.ncard_insert_of_notMem hiT, Set.ncard_insert_of_notMem hjT, hT]
       omega
     have hsupp_le : (Function.support w).ncard ≤ n - k := by
@@ -201,21 +206,21 @@ theorem card_sub_finrank_add_one_le_card_field
       rw [Nat.card_eq_fintype_card, hS_card] at h2
       omega
     omega
-  let φ : ↥Tᶜ → Option F := fun i ↦ if x₁ i.1 = 0 then none else some (x₂ i.1 / x₁ i.1)
+  let φ : ↥Tᶜ → Option F := fun i ↦ if x₁ i.val = 0 then none else some (x₂ i.val / x₁ i.val)
   have hφ : Function.Injective φ := by
     intro i j hij
     by_contra hne
-    by_cases hi : x₁ i.1 = 0 <;> by_cases hj : x₁ j.1 = 0
+    by_cases hi : x₁ i.val = 0 <;> by_cases hj : x₁ j.val = 0
     · exact hkill i j hne 1 0 (Or.inl one_ne_zero) (by simp [hi]) (by simp [hj])
     · simp [φ, hi, hj] at hij
     · simp [φ, hi, hj] at hij
-    · have hdiv : x₂ i.1 / x₁ i.1 = x₂ j.1 / x₁ j.1 := by simpa [φ, hi, hj] using hij
-      set r := x₂ i.1 / x₁ i.1
-      have hir : -r * x₁ i.1 + 1 * x₂ i.1 = 0 := by
-        have hxi : x₂ i.1 = r * x₁ i.1 := (div_eq_iff hi).mp rfl
+    · have hdiv : x₂ i.val / x₁ i.val = x₂ j.val / x₁ j.val := by simpa [φ, hi, hj] using hij
+      set r := x₂ i.val / x₁ i.val
+      have hir : -r * x₁ i.val + 1 * x₂ i.val = 0 := by
+        have hxi : x₂ i.val = r * x₁ i.val := (div_eq_iff hi).mp rfl
         rw [hxi]; ring
-      have hjr : -r * x₁ j.1 + 1 * x₂ j.1 = 0 := by
-        have hxj : x₂ j.1 = r * x₁ j.1 := (div_eq_iff hj).mp hdiv.symm
+      have hjr : -r * x₁ j.val + 1 * x₂ j.val = 0 := by
+        have hxj : x₂ j.val = r * x₁ j.val := (div_eq_iff hj).mp hdiv.symm
         rw [hxj]; ring
       exact hkill i j hne (-r) 1 (Or.inr one_ne_zero) hir hjr
   let _ := Fintype.ofFinite ↥Tᶜ
@@ -328,7 +333,7 @@ theorem coveringRadius_ge_card_sub_finrank_sub_one_of_finrank_eq_two
     have hr_ne : r₀ ≠ r₁ := by simp [r₀, r₁, Fin.ext_iff]
     have hr_univ : ∀ r : Fin (Module.finrank F C), r = r₀ ∨ r = r₁ := by
       intro r
-      have hr2 : r.1 < 2 := hk2 ▸ r.2
+      have hr2 : r.val < 2 := hk2 ▸ r.isLt
       omega
     have hcol_ne_zero : ∀ j : ι, G r₀ j ≠ 0 ∨ G r₁ j ≠ 0 := by
       intro j
@@ -731,13 +736,13 @@ theorem MdsCoveringRadiusLowerBoundConjecture.coveringRadius_ge
   classical
   obtain ⟨p, _⟩ := CharP.exists F
   obtain ⟨d, hp, hcard⟩ := FiniteField.card F p
-  have hd0 : d.1 ≠ 0 := d.ne_zero
+  have hd0 : d.val ≠ 0 := d.ne_zero
   have _ : Fact p.Prime := ⟨hp⟩
-  let G := GaloisField p d.1
+  let G := GaloisField p d.val
   let _ : Fintype G := Fintype.ofFinite G
-  have hgal : Fintype.card G = p ^ d.1 := by
+  have hgal : Fintype.card G = p ^ d.val := by
     rw [Fintype.card_eq_nat_card]
-    exact GaloisField.card p d.1 hd0
+    exact GaloisField.card p d.val hd0
   let eF : F ≃+* G := FiniteField.ringEquivOfCardEq (hcard.trans hgal.symm)
   let eι : ι ≃ Fin (Fintype.card ι) := Fintype.equivFin ι
   let C' : LinearCode G (Fin (Fintype.card ι)) := transportLinearCode eF eι C
@@ -768,7 +773,7 @@ theorem MdsCoveringRadiusLowerBoundConjecture.coveringRadius_ge
     have hnat : Nat.card C = Nat.card C' := Nat.card_congr fc
     have hcardF : Nat.card F = Fintype.card F := Nat.card_eq_fintype_card
     have hcardG : Nat.card G = Fintype.card F :=
-      (GaloisField.card p d.1 hd0).trans hcard.symm
+      (GaloisField.card p d.val hd0).trans hcard.symm
     rw [Module.natCard_eq_pow_finrank (K := F) (V := C),
       Module.natCard_eq_pow_finrank (K := G) (V := C'), hcardF, hcardG] at hnat
     exact (Nat.pow_right_injective Fintype.one_lt_card hnat).symm

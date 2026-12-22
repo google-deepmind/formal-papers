@@ -1,12 +1,17 @@
 module
 
 public import PaperLib.Analysis.SpecialFunctions.SphericalHarmonics.SurfaceMeasure
+public import TauCeti.Analysis.MvPolynomial.Sphere
 public import TauCeti.RingTheory.MvPolynomial.Harmonic
 
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
-import TauCeti.Analysis.MvPolynomial.Sphere
-import TauCeti.RingTheory.MvPolynomial.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Expand
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.LinearForm
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.PDeriv
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.ProjectiveNullstellensatz
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Saturation
 
 /-!
 # Three-Dimensional Cartesian Solid Harmonics and Complex Spherical Harmonics
@@ -14,9 +19,9 @@ import TauCeti.RingTheory.MvPolynomial.Homogeneous
 Develops the three-dimensional Cartesian solid harmonic theory on $\mathbb{R}^3$ and
 $\mathbb{S}^2$: colatitude-azimuth parametrization (`SphericalHarmonic.polarPoint3D`,
 `SphericalHarmonic.colatSpherePoint`) and surface integration
-(`SphericalHarmonic.integral_unitSphere3D`), spaces of complex harmonic homogeneous polynomials
-(`SphericalHarmonic.complexHarmonicHomog3D`) and complex spherical harmonics
-(`SphericalHarmonic.complexSphericalHarmonicSubmodule3D`) with exact dimension $2\ell + 1$,
+(`SphericalHarmonic.integral_unitSphere3D`), exact dimension $2\ell + 1$ for three-dimensional
+complex harmonic homogeneous polynomials (`MvPolynomial.harmonicSubmodule (Fin 3) ℂ ℓ`) and
+complex spherical harmonics (`(MvPolynomial.harmonicSphereRestriction (Fin 3) ℓ).range`),
 explicit regular solid harmonic polynomials (`SphericalHarmonic.solidHarmonicPoly3D`) lifting
 $r^\ell Y_\ell^m(\theta, \varphi)$ to harmonic homogeneous polynomials in
 $\mathbb{C}[X_0, X_1, X_2]$, spherical restriction `SphericalHarmonic.sphereHarmonic3D`,
@@ -31,26 +36,28 @@ polynomial decomposition.
   `SphericalHarmonic.exists_colatSpherePoint_eq`.
 * `SphericalHarmonic.integral_unitSphere3D_general`, `SphericalHarmonic.integral_unitSphere3D`,
   `SphericalHarmonic.integral_unitSphere3D_real`.
-* `SphericalHarmonic.complexHarmonicHomog3D`, `SphericalHarmonic.sphereEval3DC`,
-  `SphericalHarmonic.complexSphericalHarmonicSubmodule3D`,
-  `SphericalHarmonic.complexHarmonicSphereEquiv3D`,
+* `SphericalHarmonic.exists_realHarmonic_decomp_complexHarmonicHomog3D`,
   `SphericalHarmonic.finrank_complexHarmonicHomog3D`,
   `SphericalHarmonic.finrank_complexSphericalHarmonicSubmodule3D`.
 * `SphericalHarmonic.solidZonal3D`, `SphericalHarmonic.solidHarmonicPoly3D`,
   `SphericalHarmonic.eval_solidHarmonicPoly3D_polarPoint3D`,
   `SphericalHarmonic.solidHarmonicPoly3D_mem_complexHarmonicHomog3D`,
   `SphericalHarmonic.sphereHarmonic3D`, `SphericalHarmonic.star_sphereHarmonic3D`,
-  `SphericalHarmonic.star_eval_solidHarmonicPoly3D`,
-  `SphericalHarmonic.exists_realHarmonic_decomp_complexHarmonicHomog3D`.
+  `SphericalHarmonic.star_eval_solidHarmonicPoly3D`.
 
 ## Source correspondence
 
 Extends `PaperLib.Analysis.SpecialFunctions.SphericalHarmonics.Harmonics` and
 `PaperLib.Analysis.SpecialFunctions.SphericalHarmonics.SurfaceMeasure` with explicit 3D
 Cartesian solid harmonic polynomial lifts and complex spherical harmonic spaces.
+
+## References
+
+* Henrik Garde, Markus Hirvensalo, *Linearised Calderón problem: Reconstruction of unbounded
+  perturbations in 3D*, arXiv:2403.16588 (2024) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -67,24 +74,30 @@ local notation "S2" => Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1
 /-- Spherical coordinate embedding $(r, \theta, \varphi) \mapsto
 (r \sin\theta \cos\varphi, r \sin\theta \sin\varphi, r \cos\theta)$ with colatitude $\theta$
 and azimuth $\varphi$. -/
+@[expose]
 def polarPoint3D (r θ φ : ℝ) : EuclideanSpace ℝ (Fin 3) :=
-  WithLp.toLp 2 ![r * Real.sin θ * Real.cos φ, r * Real.sin θ * Real.sin φ, r * Real.cos θ]
+  r • sphereParam φ (π / 2 - θ)
 
 lemma polarPoint3D_def (r θ φ : ℝ) : polarPoint3D r θ φ =
-    WithLp.toLp 2 ![r * Real.sin θ * Real.cos φ, r * Real.sin θ * Real.sin φ, r * Real.cos θ] :=
-  rfl
+    WithLp.toLp 2 ![r * Real.sin θ * Real.cos φ, r * Real.sin θ * Real.sin φ, r * Real.cos θ] := by
+  rw [polarPoint3D, sphereParam_colatitude]
+  ext i; fin_cases i <;> simp [mul_assoc]
 
 @[simp, grind =] lemma polarPoint3D_zero (r θ φ : ℝ) :
-    polarPoint3D r θ φ 0 = r * Real.sin θ * Real.cos φ := rfl
+    polarPoint3D r θ φ 0 = r * Real.sin θ * Real.cos φ := by
+  rw [polarPoint3D_def]; rfl
 
 @[simp, grind =] lemma polarPoint3D_one (r θ φ : ℝ) :
-    polarPoint3D r θ φ 1 = r * Real.sin θ * Real.sin φ := rfl
+    polarPoint3D r θ φ 1 = r * Real.sin θ * Real.sin φ := by
+  rw [polarPoint3D_def]; rfl
 
 @[simp, grind =] lemma polarPoint3D_two (r θ φ : ℝ) :
-    polarPoint3D r θ φ 2 = r * Real.cos θ := rfl
+    polarPoint3D r θ φ 2 = r * Real.cos θ := by
+  rw [polarPoint3D_def]; rfl
 
 /-- Unit-sphere colatitude-azimuth parametrization $(\theta, \varphi) \mapsto
 (\sin\theta \cos\varphi, \sin\theta \sin\varphi, \cos\theta) \in \mathbb{S}^2$. -/
+@[expose]
 def colatSpherePoint (θ φ : ℝ) : S2 := sphereParamSphere φ (π / 2 - θ)
 
 lemma colatSpherePoint_def (θ φ : ℝ) :
@@ -94,19 +107,17 @@ lemma colatSpherePoint_def (θ φ : ℝ) :
 @[simp, grind =]
 theorem coe_colatSpherePoint (θ φ : ℝ) :
     (colatSpherePoint θ φ : E3) = polarPoint3D 1 θ φ := by
-  rw [colatSpherePoint_def, coe_sphereParamSphere, sphereParam_colatitude]
-  ext i; fin_cases i <;> simp [polarPoint3D_def]
+  rw [colatSpherePoint_def, coe_sphereParamSphere, polarPoint3D, one_smul]
 
 /-- Radial scaling factorization `polarPoint3D r θ φ = r • colatSpherePoint θ φ`. -/
 theorem polarPoint3D_eq_smul_colatSpherePoint (r θ φ : ℝ) :
-    polarPoint3D r θ φ = r • (colatSpherePoint θ φ : E3) := by
-  rw [coe_colatSpherePoint]; ext i; fin_cases i <;> simp [polarPoint3D_def, mul_assoc]
+    polarPoint3D r θ φ = r • (colatSpherePoint θ φ : E3) := rfl
 
 /-- Every point of $\mathbb{S}^2$ admits colatitude $\theta \in [0, \pi]$ and azimuth
 $\varphi \in [-\pi, \pi]$. -/
 theorem exists_colatSpherePoint_eq (ω : S2) :
     ∃ θ ∈ Set.Icc (0 : ℝ) π, ∃ φ ∈ Set.Icc (-π) π, colatSpherePoint θ φ = ω := by
-  obtain ⟨φ, hφ, β, hβ, hsp⟩ := exists_sphereParam_eq ((mem_sphere_zero_iff_norm).mp ω.2)
+  obtain ⟨φ, hφ, β, hβ, hsp⟩ := exists_sphereParam_eq ((mem_sphere_zero_iff_norm).mp ω.property)
   refine ⟨π / 2 - β, ⟨by linarith [hβ.2], by linarith [hβ.1]⟩, φ, hφ, Subtype.ext ?_⟩
   rw [colatSpherePoint_def, coe_sphereParamSphere, sub_sub_cancel, hsp]
 
@@ -151,50 +162,6 @@ theorem integral_unitSphere3D_real {f : S2 → ℝ} (hf : Integrable f (volume :
 
 /-! ### Section 2: Complex harmonic homogeneous polynomials and spherical harmonics -/
 
-/-- Space $\mathcal{A}_\ell$ of complex harmonic homogeneous polynomials of degree $\ell$ in
-three variables. -/
-def complexHarmonicHomog3D (ℓ : ℕ) : Submodule ℂ (MvPolynomial (Fin 3) ℂ) :=
-  MvPolynomial.harmonicSubmodule (Fin 3) ℂ ℓ
-
-lemma complexHarmonicHomog3D_def (ℓ : ℕ) :
-    complexHarmonicHomog3D ℓ = MvPolynomial.harmonicSubmodule (Fin 3) ℂ ℓ := rfl
-
-/-- Membership characterization for `complexHarmonicHomog3D`. -/
-@[simp, grind =]
-theorem mem_complexHarmonicHomog3D_iff {ℓ : ℕ} {p : MvPolynomial (Fin 3) ℂ} :
-    p ∈ complexHarmonicHomog3D ℓ ↔
-      p.IsHomogeneous ℓ ∧ ∑ i : Fin 3, MvPolynomial.pderiv i (MvPolynomial.pderiv i p) = 0 := by
-  rw [complexHarmonicHomog3D_def, MvPolynomial.mem_harmonicSubmodule_iff,
-    MvPolynomial.laplacian_apply]
-
-/-- Restriction algebra homomorphism from `MvPolynomial (Fin 3) ℂ` to `C(S2, ℂ)`. -/
-def sphereEval3DC : MvPolynomial (Fin 3) ℂ →ₐ[ℂ] C(S2, ℂ) :=
-  MvPolynomial.aeval fun i : Fin 3 ↦
-    ⟨fun ω : S2 ↦ ((ω.1 i : ℝ) : ℂ),
-      Complex.continuous_ofReal.comp
-        ((PiLp.continuous_apply 2 (fun _ : Fin 3 ↦ ℝ) i).comp continuous_subtype_val)⟩
-
-/-- Pointwise evaluation of `sphereEval3DC`. -/
-@[simp, grind =]
-theorem sphereEval3DC_apply (p : MvPolynomial (Fin 3) ℂ) (ω : S2) :
-    sphereEval3DC p ω = MvPolynomial.eval (fun i ↦ ((ω.1 i : ℝ) : ℂ)) p := by
-  rw [sphereEval3DC, ← ContinuousMap.evalAlgHom_apply ℂ ℂ ω, MvPolynomial.comp_aeval_apply]
-  simp only [ContinuousMap.evalAlgHom_apply, ContinuousMap.coe_mk, MvPolynomial.aeval_eq_eval]
-
-/-- Space $\mathcal{H}_\ell$ of complex spherical harmonics of degree $\ell$ on $\mathbb{S}^2$. -/
-def complexSphericalHarmonicSubmodule3D (ℓ : ℕ) : Submodule ℂ C(S2, ℂ) :=
-  (complexHarmonicHomog3D ℓ).map sphereEval3DC.toLinearMap
-
-lemma complexSphericalHarmonicSubmodule3D_def (ℓ : ℕ) :
-    complexSphericalHarmonicSubmodule3D ℓ =
-      (complexHarmonicHomog3D ℓ).map sphereEval3DC.toLinearMap := rfl
-
-/-- Membership characterization for `complexSphericalHarmonicSubmodule3D`. -/
-@[simp, grind =]
-theorem mem_complexSphericalHarmonicSubmodule3D_iff {ℓ : ℕ} {g : C(S2, ℂ)} :
-    g ∈ complexSphericalHarmonicSubmodule3D ℓ ↔
-      ∃ p ∈ complexHarmonicHomog3D ℓ, sphereEval3DC p = g := Iff.rfl
-
 private def polyPart3D (f : ℂ → ℝ) (p : MvPolynomial (Fin 3) ℂ) : MvPolynomial (Fin 3) ℝ :=
   ∑ s ∈ p.support, MvPolynomial.monomial s (f (p.coeff s))
 
@@ -204,7 +171,7 @@ private lemma coeff_polyPart3D {f : ℂ → ℝ} (hf0 : f 0 = 0)
   classical
   simp only [polyPart3D, MvPolynomial.coeff_sum, MvPolynomial.coeff_monomial]
   by_cases hs : s ∈ p.support
-  · rw [Finset.sum_eq_single s (fun t _ hts ↦ ite_eq_right_iff.mpr fun h ↦ absurd h hts)
+  · rw [Finset.sum_eq_single s (fun t _ hts ↦ ite_eq_right_iff.mpr fun h ↦ absurd h.symm hts)
       (fun h ↦ absurd hs h), ite_eq_left_iff.mpr fun h ↦ absurd rfl h]
   · rw [Finset.sum_eq_zero (fun t ht ↦ ite_eq_right_iff.mpr fun h ↦ by
         subst h; exact absurd ht hs),
@@ -225,32 +192,18 @@ private lemma poly_eq_map_re_add_I_mul_im (p : MvPolynomial (Fin 3) ℂ) :
   refine Finset.sum_congr rfl fun s _ ↦ ?_
   rw [MvPolynomial.C_mul_monomial, Complex.coe_algebraMap]
   ext d
-  by_cases hd : s = d <;> simp [hd, Complex.ext_iff]
-
-private lemma eval_map_ofReal (q : MvPolynomial (Fin 3) ℝ) (x : Fin 3 → ℝ) :
-    MvPolynomial.eval (fun i ↦ (x i : ℂ)) (MvPolynomial.map (algebraMap ℝ ℂ) q) =
-      ((MvPolynomial.eval x q : ℝ) : ℂ) := by
-  induction q using MvPolynomial.induction_on with
-  | C a => simp
-  | add p q hp hq => simp [hp, hq]
-  | mul_X p i hp => simp [hp]
-
-private lemma eval_eq_re_add_I_mul_im (p : MvPolynomial (Fin 3) ℂ) (x : Fin 3 → ℝ) :
-    MvPolynomial.eval (fun i ↦ (x i : ℂ)) p =
-      ((MvPolynomial.eval x (polyPart3D Complex.re p) : ℝ) : ℂ) +
-        Complex.I * ((MvPolynomial.eval x (polyPart3D Complex.im p) : ℝ) : ℂ) := by
-  conv_lhs => rw [poly_eq_map_re_add_I_mul_im p]
-  simp only [map_add, map_mul, MvPolynomial.eval_C, eval_map_ofReal]
+  by_cases hd : d = s <;> simp [hd, Complex.ext_iff]
 
 /-- Every complex harmonic homogeneous polynomial splits into real and imaginary parts in
 `MvPolynomial.harmonicSubmodule (Fin 3) ℝ ℓ`. -/
 theorem exists_realHarmonic_decomp_complexHarmonicHomog3D {ℓ : ℕ}
-    {p : MvPolynomial (Fin 3) ℂ} (hp : p ∈ complexHarmonicHomog3D ℓ) :
+    {p : MvPolynomial (Fin 3) ℂ} (hp : p ∈ MvPolynomial.harmonicSubmodule (Fin 3) ℂ ℓ) :
     ∃ pRe ∈ MvPolynomial.harmonicSubmodule (Fin 3) ℝ ℓ,
       ∃ pIm ∈ MvPolynomial.harmonicSubmodule (Fin 3) ℝ ℓ,
         p = MvPolynomial.map (algebraMap ℝ ℂ) pRe +
           MvPolynomial.C Complex.I * MvPolynomial.map (algebraMap ℝ ℂ) pIm := by
-  obtain ⟨hdeg, hlap⟩ := mem_complexHarmonicHomog3D_iff.mp hp
+  obtain ⟨hdeg, hlap⟩ := MvPolynomial.mem_harmonicSubmodule_iff.mp hp
+  rw [MvPolynomial.laplacian_apply] at hlap
   have h1 : MvPolynomial.map (algebraMap ℝ ℂ)
         (MvPolynomial.laplacian (polyPart3D Complex.re p)) +
       MvPolynomial.C Complex.I * MvPolynomial.map (algebraMap ℝ ℂ)
@@ -278,52 +231,9 @@ theorem exists_realHarmonic_decomp_complexHarmonicHomog3D {ℓ : ℕ}
   · simpa using congrArg Complex.re hcoeff
   · simpa using congrArg Complex.im hcoeff
 
-/-- A complex homogeneous polynomial vanishing on $\mathbb{S}^2$ is identically zero. -/
-theorem eq_zero_of_sphereEval3DC_eq_zero {p : MvPolynomial (Fin 3) ℂ} {ℓ : ℕ}
-    (hp : p.IsHomogeneous ℓ) (h : sphereEval3DC p = 0) : p = 0 := by
-  have hre : MvPolynomial.sphereEval (polyPart3D Complex.re p) = 0 := by
-    ext ω; have hω := congrArg (fun f ↦ (f ω).re) h
-    rw [sphereEval3DC_apply, eval_eq_re_add_I_mul_im] at hω
-    simpa [MvPolynomial.sphereEval_apply] using hω
-  have him : MvPolynomial.sphereEval (polyPart3D Complex.im p) = 0 := by
-    ext ω; have hω := congrArg (fun f ↦ (f ω).im) h
-    rw [sphereEval3DC_apply, eval_eq_re_add_I_mul_im] at hω
-    simpa [MvPolynomial.sphereEval_apply] using hω
-  rw [poly_eq_map_re_add_I_mul_im p,
-    (polyPart3D_isHomogeneous Complex.zero_re hp).eq_zero_of_sphereEval_eq_zero hre,
-    (polyPart3D_isHomogeneous Complex.zero_im hp).eq_zero_of_sphereEval_eq_zero him,
-    map_zero, mul_zero, add_zero]
-
-/-- Linear equivalence between `complexHarmonicHomog3D ℓ` and
-`complexSphericalHarmonicSubmodule3D ℓ` via sphere restriction. -/
-def complexHarmonicSphereEquiv3D (ℓ : ℕ) :
-    complexHarmonicHomog3D ℓ ≃ₗ[ℂ] complexSphericalHarmonicSubmodule3D ℓ :=
-  LinearEquiv.ofBijective
-    ((sphereEval3DC.toLinearMap.comp (complexHarmonicHomog3D ℓ).subtype).codRestrict
-      (complexSphericalHarmonicSubmodule3D ℓ) fun p ↦ ⟨p.1, p.2, rfl⟩)
-    ⟨fun p q h ↦ Subtype.ext <| sub_eq_zero.mp <|
-      eq_zero_of_sphereEval3DC_eq_zero
-        ((mem_complexHarmonicHomog3D_iff.mp (Submodule.sub_mem _ p.2 q.2)).1)
-        (by have hv : sphereEval3DC p.1 = sphereEval3DC q.1 := congrArg Subtype.val h; simp [hv]),
-     fun ⟨_, p, hp, rfl⟩ ↦ ⟨⟨p, hp⟩, rfl⟩⟩
-
-/-- Sphere restriction intertwines `complexHarmonicSphereEquiv3D` with `sphereEval3DC`. -/
-@[simp, grind =]
-theorem complexHarmonicSphereEquiv3D_apply (ℓ : ℕ) (p : complexHarmonicHomog3D ℓ) :
-    ((complexHarmonicSphereEquiv3D ℓ p : complexSphericalHarmonicSubmodule3D ℓ) : C(S2, ℂ)) =
-      sphereEval3DC p.1 := rfl
-
-/-- Applying `sphereEval3DC` to the inverse of `complexHarmonicSphereEquiv3D` recovers `g`. -/
-@[simp, grind =]
-theorem sphereEval3DC_symm_complexHarmonicSphereEquiv3D {ℓ : ℕ}
-    (g : complexSphericalHarmonicSubmodule3D ℓ) :
-    sphereEval3DC ((complexHarmonicSphereEquiv3D ℓ).symm g).1 = g.1 :=
-  congrArg Subtype.val ((complexHarmonicSphereEquiv3D ℓ).apply_symm_apply g)
-
 /-- Dimension of $\mathcal{A}_\ell$: $\dim_{\mathbb{C}} \mathcal{A}_\ell = 2\ell + 1$. -/
 theorem finrank_complexHarmonicHomog3D (ℓ : ℕ) :
-    Module.finrank ℂ (complexHarmonicHomog3D ℓ) = 2 * ℓ + 1 := by
-  rw [complexHarmonicHomog3D_def]
+    Module.finrank ℂ (MvPolynomial.harmonicSubmodule (Fin 3) ℂ ℓ) = 2 * ℓ + 1 := by
   induction ℓ using Nat.strong_induction_on with
   | _ ℓ _ =>
     rcases ℓ with _ | _ | e
@@ -348,12 +258,14 @@ theorem finrank_complexHarmonicHomog3D (ℓ : ℕ) :
 
 /-- Dimension of $\mathcal{H}_\ell$: $\dim_{\mathbb{C}} \mathcal{H}_\ell = 2\ell + 1$. -/
 theorem finrank_complexSphericalHarmonicSubmodule3D (ℓ : ℕ) :
-    Module.finrank ℂ (complexSphericalHarmonicSubmodule3D ℓ) = 2 * ℓ + 1 := by
-  rw [← (complexHarmonicSphereEquiv3D ℓ).finrank_eq, finrank_complexHarmonicHomog3D]
+    Module.finrank ℂ (MvPolynomial.harmonicSphereRestriction (Fin 3) (R := ℂ) ℓ).range =
+      2 * ℓ + 1 := by
+  rw [MvPolynomial.finrank_range_harmonicSphereRestriction, finrank_complexHarmonicHomog3D]
 
 /-! ### Section 3: Explicit solid harmonics, evaluation bridge, harmonicity, and conjugation -/
 
 /-- Zonal Legendre homogenization factor in `solidHarmonicPoly3D`. -/
+@[expose]
 def solidZonal3D (ℓ k : ℕ) : MvPolynomial (Fin 3) ℂ :=
   ∑ j ∈ Finset.range (ℓ - k + 1),
     if (ℓ - k - j) % 2 = 0 then
@@ -371,6 +283,7 @@ lemma solidZonal3D_def (ℓ k : ℕ) :
 
 /-- Explicit regular solid harmonic polynomial lifting $r^\ell Y_\ell^m(\theta, \varphi)$ to
 $\mathbb{C}[X_0, X_1, X_2]$, returning $0$ for $|m| > \ell$. -/
+@[expose]
 def solidHarmonicPoly3D (ℓ : ℕ) (m : ℤ) : MvPolynomial (Fin 3) ℂ :=
   if |m| ≤ (ℓ : ℤ) then
     MvPolynomial.C
@@ -495,7 +408,7 @@ theorem eval_solidHarmonicPoly3D_polarPoint3D (ℓ : ℕ) (m : ℤ) (r : ℝ) {�
         rw [show (r : ℂ) * (Real.sin θ : ℂ) * (Real.cos φ : ℂ) +
               Complex.I * ((r : ℂ) * (Real.sin θ : ℂ) * (Real.sin φ : ℂ)) =
             (r : ℂ) * (Real.sin θ : ℂ) * ((Real.cos φ : ℂ) + Complex.I * (Real.sin φ : ℂ)) by
-          ring, hexp, mul_pow, mul_pow, ← Complex.exp_nat_mul]; congr 2; push_cast; ring
+          ring, hexp, mul_pow, mul_pow, ← Complex.exp_natCast_mul]; congr 2; push_cast; ring
       · obtain ⟨k, rfl⟩ : ∃ k : ℕ, m = -(k : ℤ) := ⟨(-m).toNat, by omega⟩
         rw [Int.natAbs_neg, Int.natAbs_natCast, ite_eq_right_iff.mpr fun h ↦ absurd h hm0.not_ge]
         have hexp : ((Real.cos φ : ℂ) - Complex.I * (Real.sin φ : ℂ)) =
@@ -506,7 +419,7 @@ theorem eval_solidHarmonicPoly3D_polarPoint3D (ℓ : ℕ) (m : ℤ) (r : ℝ) {�
         rw [show (r : ℂ) * (Real.sin θ : ℂ) * (Real.cos φ : ℂ) +
               -Complex.I * ((r : ℂ) * (Real.sin θ : ℂ) * (Real.sin φ : ℂ)) =
             (r : ℂ) * (Real.sin θ : ℂ) * ((Real.cos φ : ℂ) - Complex.I * (Real.sin φ : ℂ)) by
-          ring, hexp, mul_pow, mul_pow, ← Complex.exp_nat_mul]; congr 2; push_cast; ring
+          ring, hexp, mul_pow, mul_pow, ← Complex.exp_natCast_mul]; congr 2; push_cast; ring
     rw [map_mul, map_mul, MvPolynomial.eval_C, haz, eval_solidZonal3D_polarPoint3D hk,
       sphericalHarmonic_def, Real.assocLegendre_cos ℓ m hθ]
     have hrpow : (r : ℂ) ^ m.natAbs * (r : ℂ) ^ (ℓ - m.natAbs) = (r : ℂ) ^ ℓ := by
@@ -771,9 +684,9 @@ private lemma laplacian_az_sum_zonal_eq_zero (s : ℂ) (hs : s ^ 2 = -1) (k d : 
       Complex.ofReal_zero, map_zero, zero_mul, zero_mul]
   · simp
 
-/-- Every `solidHarmonicPoly3D ℓ m` belongs to `complexHarmonicHomog3D ℓ`. -/
+/-- Every `solidHarmonicPoly3D ℓ m` belongs to `MvPolynomial.harmonicSubmodule (Fin 3) ℂ ℓ`. -/
 theorem solidHarmonicPoly3D_mem_complexHarmonicHomog3D (ℓ : ℕ) (m : ℤ) :
-    solidHarmonicPoly3D ℓ m ∈ complexHarmonicHomog3D ℓ := by
+    solidHarmonicPoly3D ℓ m ∈ MvPolynomial.harmonicSubmodule (Fin 3) ℂ ℓ := by
   rw [solidHarmonicPoly3D_def]
   by_cases hm : |m| ≤ (ℓ : ℤ)
   · rw [ite_eq_left_iff.mpr fun h ↦ absurd hm h]
@@ -802,8 +715,8 @@ theorem solidHarmonicPoly3D_mem_complexHarmonicHomog3D (ℓ : ℕ) (m : ℤ) :
       have h1 := ((MvPolynomial.isHomogeneous_C (Fin 3)
         ((normFactor ℓ m * signC : ℝ) : ℂ)).mul (hZhom.pow m.natAbs)).mul hzhom
       rwa [show 0 + 1 * m.natAbs + d = ℓ by omega] at h1
-    refine mem_complexHarmonicHomog3D_iff.mpr ⟨hhom, ?_⟩
-    rw [← MvPolynomial.laplacian_apply, mul_assoc, ← MvPolynomial.smul_eq_C_mul,
+    refine MvPolynomial.mem_harmonicSubmodule_iff.mpr ⟨hhom, ?_⟩
+    rw [mul_assoc, ← MvPolynomial.smul_eq_C_mul,
       map_smul, ← smul_zero ((normFactor ℓ m * signC : ℝ) : ℂ)]
     congr 1
     have hz_eq : solidZonal3D ℓ m.natAbs = ∑ j ∈ Finset.range (d + 1), if (d - j) % 2 = 0 then
@@ -826,16 +739,20 @@ theorem solidHarmonicPoly3D_mem_complexHarmonicHomog3D (ℓ : ℕ) (m : ℤ) :
 
 /-- Continuous unit-sphere spherical harmonic $Y_\ell^m \in \mathcal{H}_\ell \subset
 C(\mathbb{S}^2, \mathbb{C})$ defined as the restriction of `solidHarmonicPoly3D ℓ m`. -/
+@[expose]
 def sphereHarmonic3D (ℓ : ℕ) (m : ℤ) : C(S2, ℂ) :=
-  sphereEval3DC (solidHarmonicPoly3D ℓ m)
+  MvPolynomial.sphereEval (solidHarmonicPoly3D ℓ m)
 
 lemma sphereHarmonic3D_def (ℓ : ℕ) (m : ℤ) :
-    sphereHarmonic3D ℓ m = sphereEval3DC (solidHarmonicPoly3D ℓ m) := rfl
+    sphereHarmonic3D ℓ m = MvPolynomial.sphereEval (solidHarmonicPoly3D ℓ m) := rfl
 
-/-- Every `sphereHarmonic3D ℓ m` belongs to `complexSphericalHarmonicSubmodule3D ℓ`. -/
+/-- Every `sphereHarmonic3D ℓ m` belongs to
+`(MvPolynomial.harmonicSphereRestriction (Fin 3) (R := ℂ) ℓ).range`. -/
 theorem sphereHarmonic3D_mem_complexSphericalHarmonicSubmodule3D (ℓ : ℕ) (m : ℤ) :
-    sphereHarmonic3D ℓ m ∈ complexSphericalHarmonicSubmodule3D ℓ :=
-  ⟨solidHarmonicPoly3D ℓ m, solidHarmonicPoly3D_mem_complexHarmonicHomog3D ℓ m, rfl⟩
+    sphereHarmonic3D ℓ m ∈
+      (MvPolynomial.harmonicSphereRestriction (Fin 3) (R := ℂ) ℓ).range :=
+  ⟨⟨solidHarmonicPoly3D ℓ m, solidHarmonicPoly3D_mem_complexHarmonicHomog3D ℓ m⟩,
+    MvPolynomial.harmonicSphereRestriction_coe ℓ _⟩
 
 /-- Spherical evaluation `sphereHarmonic3D ℓ m (colatSpherePoint θ φ) =
 sphericalHarmonic ℓ m φ θ` on `θ ∈ [0, π]`. -/
@@ -843,8 +760,8 @@ sphericalHarmonic ℓ m φ θ` on `θ ∈ [0, π]`. -/
 theorem sphereHarmonic3D_colatSpherePoint (ℓ : ℕ) (m : ℤ) {θ : ℝ}
     (hθ : θ ∈ Set.Icc (0 : ℝ) π) (φ : ℝ) :
     sphereHarmonic3D ℓ m (colatSpherePoint θ φ) = sphericalHarmonic ℓ m φ θ := by
-  rw [sphereHarmonic3D_def, sphereEval3DC_apply, coe_colatSpherePoint,
-    eval_solidHarmonicPoly3D_polarPoint3D ℓ m 1 hθ φ, Complex.ofReal_one, one_pow, one_mul]
+  rw [sphereHarmonic3D_def, MvPolynomial.sphereEval_apply, coe_colatSpherePoint]
+  simpa [Complex.coe_algebraMap] using eval_solidHarmonicPoly3D_polarPoint3D ℓ m 1 hθ φ
 
 /-- **Eq. (3.1)** conjugation symmetry on the unit sphere:
 $\overline{Y_\ell^m(\omega)} = (-1)^m Y_\ell^{-m}(\omega)$ for all $\omega \in \mathbb{S}^2$. -/
@@ -864,9 +781,11 @@ theorem star_eval_solidHarmonicPoly3D (ℓ : ℕ) (m : ℤ) (x : E3) :
     star (MvPolynomial.eval (fun i ↦ (x i : ℂ)) (solidHarmonicPoly3D ℓ m)) =
       (-1 : ℂ) ^ m * MvPolynomial.eval (fun i ↦ (x i : ℂ)) (solidHarmonicPoly3D ℓ (-m)) := by
   have hhom : (solidHarmonicPoly3D ℓ m).IsHomogeneous ℓ :=
-    (mem_complexHarmonicHomog3D_iff.mp (solidHarmonicPoly3D_mem_complexHarmonicHomog3D ℓ m)).1
+    (MvPolynomial.mem_harmonicSubmodule_iff.mp
+      (solidHarmonicPoly3D_mem_complexHarmonicHomog3D ℓ m)).1
   have hhom' : (solidHarmonicPoly3D ℓ (-m)).IsHomogeneous ℓ :=
-    (mem_complexHarmonicHomog3D_iff.mp (solidHarmonicPoly3D_mem_complexHarmonicHomog3D ℓ (-m))).1
+    (MvPolynomial.mem_harmonicSubmodule_iff.mp
+      (solidHarmonicPoly3D_mem_complexHarmonicHomog3D ℓ (-m))).1
   by_cases hx : x = 0
   · subst hx
     rcases Nat.eq_zero_or_pos ℓ with rfl | hℓ
@@ -888,14 +807,16 @@ theorem star_eval_solidHarmonicPoly3D (ℓ : ℕ) (m : ℤ) (x : E3) :
       rw [hz _ hhom, hz _ hhom', star_zero, mul_zero]
   · set ω : S2 := ⟨‖x‖⁻¹ • x, mem_sphere_zero_iff_norm.mpr (norm_smul_inv_norm hx)⟩
     have hnorm : ‖x‖ ≠ 0 := norm_ne_zero_iff.mpr hx
-    have hcoord : (fun i ↦ (x i : ℂ)) = (‖x‖ : ℂ) • fun i ↦ (ω.1 i : ℂ) := by
+    have hcoord : (fun i ↦ (x i : ℂ)) = (‖x‖ : ℂ) • fun i ↦ (ω.val i : ℂ) := by
       ext i
       simp only [ω, Pi.smul_apply, PiLp.smul_apply, smul_eq_mul, Complex.ofReal_mul, ← mul_assoc]
       rw [← Complex.ofReal_mul, mul_inv_cancel₀ hnorm, Complex.ofReal_one, one_mul]
-    rw [hcoord, hhom.eval_smul, hhom'.eval_smul,
-      ← sphereEval3DC_apply, ← sphereEval3DC_apply, ← sphereHarmonic3D_def, ← sphereHarmonic3D_def,
-      star_mul', ← Complex.ofReal_pow, Complex.star_def, Complex.conj_ofReal,
-      ← Complex.star_def, star_sphereHarmonic3D]
+    have heval (q : MvPolynomial (Fin 3) ℂ) :
+        MvPolynomial.eval (fun i ↦ (ω.val i : ℂ)) q = MvPolynomial.sphereEval q ω := by
+      rw [MvPolynomial.sphereEval_apply]; simp [Complex.coe_algebraMap]
+    rw [hcoord, hhom.eval_smul, hhom'.eval_smul, heval, heval, ← sphereHarmonic3D_def,
+      ← sphereHarmonic3D_def, star_mul', ← Complex.ofReal_pow, Complex.star_def,
+      Complex.conj_ofReal, ← Complex.star_def, star_sphereHarmonic3D]
     ring
 
 end SphericalHarmonic

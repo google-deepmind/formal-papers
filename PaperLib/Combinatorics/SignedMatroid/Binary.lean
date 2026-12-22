@@ -23,6 +23,11 @@ provides positive and negative concrete witnesses on `unif 2 3` (`U_{2,3}`) and 
 - `Matroid.Orientation.exists_benchmark_isBinary_and_not_isBinary_innerSum`: combined concrete
   witness separating `unif 2 3` (all circuit–cocircuit inner sums vanish) from `unif 2 4`
   (orthogonal circuit–cocircuit pair with nonzero inner sum).
+
+## References
+
+* Nathan Bowler, Attila Joó, *Circuit-partition of infinite matroids*, arXiv:2406.12811 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

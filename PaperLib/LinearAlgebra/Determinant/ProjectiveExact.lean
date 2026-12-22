@@ -10,16 +10,15 @@ import TauCeti.LinearAlgebra.Trace.Prod
 import TauCeti.RingTheory.Idempotents.Projective
 
 /-!
-# Exact Multiplicativity, Filtrations, and Dual Invariance of Projective Determinants
+# Exact Multiplicativity and Filtrations of Projective Determinants
 
 Over a commutative ring $R$ whose projective modules need not be free, Mathlib's basis-totalized
 determinant `LinearMap.det` defaults to $1$ on non-free modules and fails short-exact
 multiplicativity even on split product decompositions such as $R = \mathbb{Q} \times \mathbb{Q}$.
 Goldman's projective determinant `LinearMap.projectiveDet` and reversed characteristic polynomial
 `LinearMap.projectiveCharpolyRev` remove this obstruction completely: they are invariant under
-off-diagonal triangular couplings on $P_1 \times P_2$, factor multiplicatively across arbitrary
-intertwining short exact sequences and exhaustive finite filtrations of projective modules, and are
-preserved under algebraic transposition $f \mapsto f^*$.
+off-diagonal triangular couplings on $P_1 \times P_2$ and factor multiplicatively across arbitrary
+intertwining short exact sequences and exhaustive finite filtrations of projective modules.
 
 ## Main declarations
 
@@ -40,11 +39,10 @@ preserved under algebraic transposition $f \mapsto f^*$.
   `Module.End.IsFiltrationUnipotent.projectiveDet_eq_one`,
   `Module.End.IsFiltrationUnipotent.det_eq_one`: exhaustive finite filtration factorization and
   unipotent determinant rigidity over arbitrary commutative rings.
-* `LinearMap.projectiveDet_dualMap`, `LinearMap.projectiveCharpolyRev_dualMap`,
-  `LinearMap.ratProdScaleTwoThree`, `LinearMap.det_ratProdScaleTwoThree_ne_mul_restrict`,
+* `LinearMap.ratProdScaleTwoThree`, `LinearMap.det_ratProdScaleTwoThree_ne_mul_restrict`,
   `Module.End.det_intProdFlagShear_eq_one`, `Module.End.exists_filtration_unipotent_witnesses`:
-  algebraic dual invariance, non-free product separation on $\mathbb{Q} \times \mathbb{Q}$, and
-  universal `[Nontrivial]` filtration-unipotent versus non-unipotent witnesses.
+  non-free product separation on $\mathbb{Q} \times \mathbb{Q}$ and universal `[Nontrivial]`
+  filtration-unipotent versus non-unipotent witnesses.
 -/
 
 @[expose] public section
@@ -219,11 +217,11 @@ private lemma exists_conj_blockUpperTriEnd_of_exact {M N Q : Type*}
   have hsnd (m : M) : (E m).2 = π m := by simpa using congr($hπE m).symm
   let F : Module.End R (N × Q) := (E : M →ₗ[R] N × Q) ∘ₗ f ∘ₗ (E.symm : N × Q →ₗ[R] M)
   have hinl : F ∘ₗ inl R N Q = inl R N Q ∘ₗ fN := LinearMap.ext fun n ↦ E.symm.injective <| by
-    simp only [comp_apply, inl_apply, F, LinearEquiv.coe_coe, E.symm_apply_apply, hi_apply]
+    simp only [comp_apply, inl_apply, F, LinearEquiv.coe_toLinearMap, E.symm_apply_apply, hi_apply]
     exact congr($hN n)
   have hsnd' : snd R N Q ∘ₗ F = fQ ∘ₗ snd R N Q := LinearMap.ext fun x ↦ by
     have h₃ : π (f (E.symm x)) = fQ (π (E.symm x)) := congr($hQ (E.symm x))
-    simp only [comp_apply, snd_apply, F, LinearEquiv.coe_coe, hsnd, h₃]
+    simp only [comp_apply, snd_apply, F, LinearEquiv.coe_toLinearMap, hsnd, h₃]
     rw [← hsnd (E.symm x), E.apply_symm_apply]
   exact ⟨E, fst R N Q ∘ₗ F ∘ₗ inr R N Q,
     (eq_prodMap_add_inl_comp_snd F hinl hsnd').trans
@@ -333,8 +331,9 @@ private noncomputable def restrictInitSubmoduleEquiv {n : ℕ} {M : Type*}
     ((F i.succ.castSucc).comap (F (Fin.castSucc (Fin.last n))).subtype) ≃ₗ[R] F i.castSucc.succ :=
   have hle : F i.castSucc.succ ≤ F (Fin.castSucc (Fin.last n)) :=
     hF.monotone (Fin.succ_castSucc i ▸ Fin.castSucc_le_castSucc_iff.mpr (Fin.le_last i.succ))
-  { toFun := fun z ↦ ⟨z.1.1, mem_castSucc_succ_of_mem_succ_castSucc F i z.2⟩
-    invFun := fun y ↦ ⟨⟨y.1, hle y.2⟩, mem_succ_castSucc_of_mem_castSucc_succ F i y.2⟩
+  { toFun := fun z ↦ ⟨z.val.val, mem_castSucc_succ_of_mem_succ_castSucc F i z.property⟩
+    invFun := fun y ↦ ⟨⟨y.val, hle y.property⟩, mem_succ_castSucc_of_mem_castSucc_succ F i
+        y.property⟩
     left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl
     map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
 
@@ -353,7 +352,8 @@ private noncomputable def restrictInitStepEquiv {n : ℕ} {M : Type*} [AddCommGr
     (restrictInitSubmoduleEquiv hF i) <| by
       ext y
       exact ⟨fun ⟨_, hz, h⟩ ↦ h ▸ hz,
-        fun hy ↦ ⟨⟨⟨y.1, hle y.2⟩, mem_succ_castSucc_of_mem_castSucc_succ F i y.2⟩, hy, rfl⟩⟩
+        fun hy ↦ ⟨⟨⟨y.val, hle y.property⟩, mem_succ_castSucc_of_mem_castSucc_succ F i
+            y.property⟩, hy, rfl⟩⟩
 
 private lemma conj_restrictInitStepEquiv {n : ℕ} {M : Type*} [AddCommGroup M] [Module R M]
     {F : Fin (n + 2) → Submodule R M} (hF : IsExhaustiveFiltration F)
@@ -368,7 +368,8 @@ private lemma conj_restrictInitStepEquiv {n : ℕ} {M : Type*} [AddCommGroup M] 
   have hle : F i.castSucc.succ ≤ F (Fin.castSucc (Fin.last n)) :=
     hF.monotone (Fin.succ_castSucc i ▸ Fin.castSucc_le_castSucc_iff.mpr (Fin.le_last i.succ))
   have hsymm : (restrictInitStepEquiv hF i).symm (Submodule.Quotient.mk y) =
-      Submodule.Quotient.mk ⟨⟨y.1, hle y.2⟩, mem_succ_castSucc_of_mem_castSucc_succ F i y.2⟩ :=
+      Submodule.Quotient.mk ⟨⟨y.val, hle y.property⟩, mem_succ_castSucc_of_mem_castSucc_succ F i
+          y.property⟩ :=
     (restrictInitStepEquiv hF i).injective (by rw [LinearEquiv.apply_symm_apply]; rfl)
   change (restrictInitStepEquiv hF i)
     (filtrationStepEnd (f.restrict (hf (Fin.castSucc (Fin.last n)))) _
@@ -432,7 +433,7 @@ theorem IsFiltrationUnipotent.filtrationStepEnd_eq_one {n : ℕ}
     f.filtrationStepEnd F hpres i = 1 :=
   Submodule.quot_hom_ext _ _ _ fun y ↦ by
     rw [filtrationStepEnd_mk, _root_.one_apply_eq_self, Submodule.Quotient.eq]
-    exact hf i y.1 y.2
+    exact hf i y.val y.property
 
 end FiltrationPermanence
 
@@ -528,39 +529,9 @@ end FiltrationProjectiveDet
 
 end Module.End
 
-/-! ### 4. Algebraic dual invariance and non-free product separation -/
+/-! ### 4. Non-free product separation -/
 
 namespace LinearMap
-
-section DualProjective
-
-variable {R P : Type*} [CommRing R] [AddCommGroup P] [Module R P]
-  [Module.Finite R P] [Module.Projective R P]
-
-/-- **Algebraic dual invariance of Goldman's projective determinant.** -/
-@[simp]
-theorem projectiveDet_dualMap (f : Module.End R P) :
-    projectiveDet f.dualMap = projectiveDet f := by
-  obtain ⟨n, π, σ, -, -, h⟩ := Module.Finite.exists_comp_eq_id_of_projective R P
-  have hdual : σ.dualMap ∘ₗ π.dualMap = id := by ext φ v; simpa using congrArg φ (congr($h v))
-  have hsplit : π.dualMap ∘ₗ f.dualMap ∘ₗ σ.dualMap + (1 - π.dualMap ∘ₗ σ.dualMap) =
-      (σ ∘ₗ f ∘ₗ π + (1 - σ ∘ₗ π)).dualMap := by ext φ v; simp
-  rw [projectiveDet_eq_det_of_comp_eq_id σ.dualMap π.dualMap hdual, hsplit, det_dualMap,
-    ← projectiveDet_eq_det_of_comp_eq_id π σ h]
-
-/-- **Algebraic dual invariance of the projective reversed characteristic polynomial.** -/
-@[simp]
-theorem projectiveCharpolyRev_dualMap (f : Module.End R P) :
-    projectiveCharpolyRev f.dualMap = projectiveCharpolyRev f := by
-  obtain ⟨n, π, σ, -, -, h⟩ := Module.Finite.exists_comp_eq_id_of_projective R P
-  have hdual : σ.dualMap ∘ₗ π.dualMap = id := by ext φ v; simpa using congrArg φ (congr($h v))
-  let b := Pi.basisFun R (Fin n)
-  have hcomp : π.dualMap ∘ₗ f.dualMap ∘ₗ σ.dualMap = (σ ∘ₗ f ∘ₗ π).dualMap := by ext φ v; simp
-  rw [projectiveCharpolyRev_eq_charpolyRev_toMatrix b.dualBasis σ.dualMap π.dualMap hdual,
-    projectiveCharpolyRev_eq_charpolyRev_toMatrix b π σ h, hcomp, dualMap_def,
-    toMatrix_transpose, Matrix.charpolyRev_transpose]
-
-end DualProjective
 
 section NonFreeProductSeparation
 

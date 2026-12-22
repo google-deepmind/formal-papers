@@ -49,6 +49,11 @@ identities on canonical Mathlib matrix carriers:
   `isStaggeredSBPOperator_midpoint`, `isStaggeredSBPOperator_twoCell`,
   `not_isStaggeredSBPOperator_neg_eL`, `isCompatibleTransfer_oneToTwo`,
   `not_isCompatibleTransfer_oneToTwo_unweighted`, `incompatible_oneToTwo_sat_ne_zero`.
+
+## References
+
+* Longfei Gao, Omar Ghattas, David Keyes, *Nonuniform 3D finite difference elastic wave
+  simulation on staggered grids*, arXiv:2012.13863 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -43,6 +43,11 @@ regularity and normed-space directional-slice corollaries, and hypothesis-sharpn
   `not_exists_satisfiesArmijo_quad_of_one_le`, `not_exists_satisfiesArmijo_sq`,
   `exists_bddBelow_not_exists_satisfiesWeakWolfe_zero`,
   `satisfiesWeakWolfe_and_not_strongWolfe_sq_sub_one`.
+
+## References
+
+* Anugrah Jo Joshy, John T. Hwang, *OpenSQP: A Reconfigurable Open-Source SQP Algorithm in
+  Python for Nonlinear Optimization*, arXiv:2512.05392 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

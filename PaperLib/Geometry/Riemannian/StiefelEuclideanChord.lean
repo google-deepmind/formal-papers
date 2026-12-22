@@ -51,6 +51,9 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
 * Ralf Zimmermann and Knut Hüper, *Computing the Riemannian logarithm on the Stiefel manifold:
   metrics, methods, and performance*, SIAM J. Matrix Anal. Appl. **43** (2022), no. 2, 953–980,
   doi:10.1137/21m1425426.
+* Simon Mataigne, P.-A. Absil, Nina Miolane, *Bounds on geodesic distances on the Stiefel
+  manifold for a family of Riemannian metrics*, arXiv:2408.07072 (2024) (source licensed under
+  CC BY 4.0).
 
 ## Tags
 

@@ -17,7 +17,10 @@ import Mathlib.LinearAlgebra.QuadraticForm.Signature
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Existence
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
 import TauCeti.Geometry.Manifold.VectorField.Regularity
@@ -87,6 +90,11 @@ The argument proceeds in four steps:
   `PseudoRiemannian.ppWaveMetric5_ricciTensor_eq_zero`,
   `PseudoRiemannian.ppWaveMetric5_parallelVec5_isParallel`,
   `PseudoRiemannian.ppWaveMetric5_curvatureTensor_ne_zero`: 5D sharpness counterexample.
+
+## References
+
+* Sjors Heefer, *Berwald m-Kropina spaces of arbitrary signature: Metrizability and
+  Ricci-flatness*, arXiv:2407.00094 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -538,7 +546,7 @@ theorem IsMetricCompatible.apply_covariantDerivative_sharp_eq_hom
       cov.hom (CovariantDerivative.trivial (I := I) ℝ) b x u w := by
   have hinv : MDiffAt (fun y ↦ TotalSpace.mk' ((E →L[ℝ] ℝ) →L[ℝ] E)
       (E := fun z ↦ (TangentSpace I z →L[ℝ] ℝ) →L[ℝ] TangentSpace I z) y (g y).inverse) x :=
-    (g.contMDiff_inverse.mdifferentiable (by simp)) x
+    (g.isStrong.contMDiff_inverse.mdifferentiable (by simp)) x
   have hV : MDiffAt (T% (fun y ↦ g.sharp y (b y))) x := by
     have hcomp := hinv.clm_bundle_apply hb
     simpa only [g.inverse_apply] using hcomp

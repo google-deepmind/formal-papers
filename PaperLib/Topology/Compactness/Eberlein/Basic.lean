@@ -49,6 +49,12 @@ results hold under standard Lean axioms.
   `TopologicalSpace.not_seqCompactSpace_ultrafilter_nat`,
   `TopologicalSpace.aleph0_lt_topologicalWeight_ultrafilter_nat`,
   `TopologicalSpace.not_eberleinCompactSpace_ultrafilter_nat`
+
+## References
+
+* Oleksandr Maslyuchenko, Vadym Myronyk, Roman Ivasiuk, *Compact subspaces of the space of
+  separately continuous functions with the cross-uniform topology*, arXiv:2406.05705 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -142,10 +148,10 @@ theorem EberleinCompactSpace.of_isEmbedding_pointwiseContinuousMap
   have hZ₀_cpt : CompactSpace ↥Z₀ := isCompact_iff_compactSpace.mp (isCompact_range hψ_cont)
   let Φ : X → PointwiseContinuousMap ↥Z₀ ℝ := fun x ↦
     PointwiseContinuousMap.ofContinuousMap
-      ⟨fun g : ↥Z₀ ↦ g.1 x,
-        (PointwiseContinuousMap.continuous_eval_const x).comp continuous_subtype_val⟩
+      ⟨fun g : ↥Z₀ ↦ g.val x,
+        (PointwiseContinuousMap.continuous_eval_const x).comp continuous_subtypeVal⟩
   have hΦ_cont : Continuous Φ :=
-    PointwiseContinuousMap.continuous_iff_forall_eval.mpr fun g ↦ g.1.continuous
+    PointwiseContinuousMap.continuous_iff_forall_eval.mpr fun g ↦ g.val.continuous
   have hΦ_inj : Function.Injective Φ := by
     intro x₁ x₂ heq
     apply hφ.injective
@@ -194,12 +200,13 @@ theorem EberleinCompactSpace.of_isEmbedding_zeroAtInfty_pointwise
   let : TopologicalSpace T := ⊥
   have : DiscreteTopology T := discreteTopology_bot T
   let ι : {f : T → ℝ | Tendsto f cofinite (𝓝 0)} → PointwiseContinuousMap (OnePoint T) ℝ :=
-    fun f ↦ PointwiseContinuousMap.ofContinuousMap (OnePoint.continuousMapMkDiscrete f.1 0 f.2)
+    fun f ↦ PointwiseContinuousMap.ofContinuousMap
+        (OnePoint.continuousMapMkDiscrete f.val 0 f.property)
   have hι_cont : Continuous ι := by
     refine PointwiseContinuousMap.continuous_iff_forall_eval.mpr fun z ↦ ?_
     induction z using OnePoint.rec with
     | infty => exact continuous_const
-    | coe t => exact (continuous_apply t).comp continuous_subtype_val
+    | coe t => exact (continuous_apply t).comp continuous_subtypeVal
   have hι_inj : Function.Injective ι := by
     intro f g hfg
     ext t
@@ -384,10 +391,10 @@ theorem EberleinCompactSpace.of_metrizableSpace {X : Type u} [TopologicalSpace X
       rw [Nat.cofinite_eq_atTop]
       refine squeeze_zero_norm (a := fun n : ℕ ↦ (1 : ℝ) / ((n : ℝ) + 1)) (fun n ↦ ?_)
         tendsto_one_div_add_atTop_nhds_zero_nat
-      rw [Real.norm_eq_abs, abs_div, abs_of_nonneg (u n).2.1, abs_of_pos (by positivity)]
-      exact div_le_div_of_nonneg_right (u n).2.2 (by positivity)⟩
+      rw [Real.norm_eq_abs, abs_div, abs_of_nonneg (u n).property.1, abs_of_pos (by positivity)]
+      exact div_le_div_of_nonneg_right (u n).property.2 (by positivity)⟩
   have hψ_cont : Continuous ψ := Continuous.subtype_mk
-    (continuous_pi fun n ↦ (continuous_subtype_val.comp (continuous_apply n)).div_const _) _
+    (continuous_pi fun n ↦ (continuous_subtypeVal.comp (continuous_apply n)).div_const _) _
   have hψ_inj : Function.Injective ψ := by
     intro u v huv
     ext n

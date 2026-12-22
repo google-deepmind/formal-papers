@@ -50,6 +50,8 @@ nonvanishing on `InSmallN4Strip`.
   algebras*, Phys. Lett. B **210** (1988), 125--132.
 - V. G. Kac and M. Wakimoto, *Quantum reduction and representation theory of superconformal
   algebras*, Adv. Math. **185** (2004), 400--458.
+* Minoru Wakimoto, *On the characters of a certain series of N=4 superconformal modules*,
+  arXiv:2301.04028 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -119,7 +121,7 @@ theorem toFinsupp_bracket_gradingElem (x : SmallN4SCA K σ) (g : SmallN4Gen) :
       (∑ a ∈ s, f a) g = ∑ a ∈ s, f a g := fun s f ↦ by
     induction s using Finset.induction_on with
     | empty => rfl
-    | insert a s ha ih => rw [Finset.sum_insert ha, Finsupp.add_apply, ih, Finset.sum_insert ha]
+    | insert a s ha ih => rw [Finset.sum_insert ha, add_apply, ih, Finset.sum_insert ha]
   rw [htoF]
   conv_lhs => rw [x.eq_sum_gen, Finsupp.sum, map_sum, map_sum]
   rw [happ]
@@ -127,10 +129,10 @@ theorem toFinsupp_bracket_gradingElem (x : SmallN4SCA K σ) (g : SmallN4Gen) :
       toF (bracket (smallN4Grading K σ) (smallN4GradingElem K σ) (x.toFinsupp b • gen b)) g =
         if b = g then (adWeight σ g : K) * x.toFinsupp g else 0 := fun b _ ↦ by
     rw [map_smul, bracket_gradingElem_gen, smul_smul, map_smul, ← htoF]
-    simp only [toFinsupp_gen, Finsupp.single_apply, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul]
-    split_ifs with hbg
-    · subst hbg; ring
-    · simp
+    simp only [toFinsupp_gen, Finsupp.single_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
+    by_cases hbg : b = g
+    · subst hbg; simp only [↓reduceIte, mul_one]; ring
+    · simp only [hbg, Ne.symm hbg, ↓reduceIte, mul_zero]
   rw [Finset.sum_congr rfl hterm, Finset.sum_ite_eq']
   split_ifs with hg
   · rfl
@@ -159,7 +161,7 @@ private lemma proj_toFinsupp_apply (i : ZMod 2) (x : SmallN4SCA K σ) (g : Small
       if g.parity = i then x.toFinsupp g else 0 := by
   have hsum : (proj (smallN4Grading K σ) 0 x).toFinsupp g +
       (proj (smallN4Grading K σ) 1 x).toFinsupp g = x.toFinsupp g := by
-    rw [← Finsupp.add_apply, ← toFinsupp_add, proj_zero_add_proj_one]
+    rw [← add_apply, ← toFinsupp_add, proj_zero_add_proj_one]
   have h0 := mem_smallN4Grading_iff.mp (proj_mem (smallN4Grading K σ) 0 x) g
   have h1 := mem_smallN4Grading_iff.mp (proj_mem (smallN4Grading K σ) 1 x) g
   rcases eq_zero_or_eq_one i with rfl | rfl <;> rcases eq_zero_or_eq_one g.parity with hp | hp
@@ -185,7 +187,7 @@ private lemma adWeight_genBracket_support (g₁ g₂ g : SmallN4Gen)
   rw [koszulSign_zero_left, one_smul, bracket_gradingElem_gen, bracket_gradingElem_gen,
     map_smul, LinearMap.smul_apply, map_smul, ← add_smul] at hjac
   have hcoord := toFinsupp_bracket_gradingElem K σ z g
-  rw [hjac, toFinsupp_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul] at hcoord
+  rw [hjac, toFinsupp_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul] at hcoord
   have heq : ((adWeight σ g : K) - ((adWeight σ g₁ : K) + (adWeight σ g₂ : K))) *
       z.toFinsupp g = 0 := by linear_combination -hcoord
   have hcast : (adWeight σ g : K) = ((adWeight σ g₁ + adWeight σ g₂ : ℤ) : K) := by
@@ -261,8 +263,8 @@ theorem eq_comb_of_mem_smallN4H {x : SmallN4SCA K σ} (hx : x ∈ smallN4H K σ)
     x = x.toFinsupp .C • gen .C + x.toFinsupp (.L 0) • gen (.L 0) +
       x.toFinsupp (.J0 0) • gen (.J0 0) := by
   ext g
-  simp only [toFinsupp_add, toFinsupp_smul, toFinsupp_gen, Finsupp.add_apply,
-    Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul]
+  simp only [toFinsupp_add, toFinsupp_smul, toFinsupp_gen, add_apply,
+    FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
   by_cases hg : adWeight σ g = 0
   · rcases (adWeight_eq_zero_iff σ g).mp hg with rfl | rfl | rfl <;>
       classical simp
@@ -303,7 +305,7 @@ noncomputable def smallN4Triangular :
     · rw [Submodule.mem_bot]
       obtain ⟨h, hh, p, hp, rfl⟩ := Submodule.mem_sup.mp hB
       ext g
-      simp only [toFinsupp_add, toFinsupp_zero, Finsupp.add_apply, Finsupp.zero_apply]
+      simp only [toFinsupp_add, toFinsupp_zero, add_apply, zero_apply]
       by_cases hw : adWeight σ g < 0
       · rw [hh g (by omega), hp g (by omega), add_zero]
       · exact hN g hw
@@ -316,7 +318,7 @@ noncomputable def smallN4Triangular :
       have hPos : xPos ∈ smallN4NPos K σ := fun g hg ↦ by simp [xPos, hg]
       have hsum : x = xNeg + (xH + xPos) := by
         ext g
-        simp only [toFinsupp_add, Finsupp.add_apply, xNeg, xH, xPos, Finsupp.filter_apply]
+        simp only [toFinsupp_add, add_apply, xNeg, xH, xPos, Finsupp.filter_apply]
         rcases lt_trichotomy (adWeight σ g) 0 with hlt | heq | hgt
         · simp [hlt, show adWeight σ g ≠ 0 by omega, show ¬(0 < adWeight σ g) by omega]
         · simp [heq]
@@ -357,16 +359,16 @@ variable (K : Type*) (σ : SmallN4Sector) [Field K] [CharZero K]
 
 /-- Linear weight functional on `smallN4Triangular.H` sending `(C, L₀, J⁰₀) ↦ (c, h, s)`. -/
 def smallN4Weight (c h s : K) : ↥(smallN4Triangular K σ).H →ₗ[K] K where
-  toFun u := c * u.1.toFinsupp .C + h * u.1.toFinsupp (.L 0) + s * u.1.toFinsupp (.J0 0)
-  map_add' u v := by simp only [Submodule.coe_add, toFinsupp_add, Finsupp.add_apply]; ring
+  toFun u := c * u.val.toFinsupp .C + h * u.val.toFinsupp (.L 0) + s * u.val.toFinsupp (.J0 0)
+  map_add' u v := by simp only [Submodule.coe_add, toFinsupp_add, add_apply]; ring
   map_smul' r u := by
-    simp only [SetLike.val_smul, toFinsupp_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul,
+    simp only [SetLike.val_smul, toFinsupp_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
       RingHom.id_apply]
     ring
 
 theorem smallN4Weight_apply (c h s : K) (u : ↥(smallN4Triangular K σ).H) :
     smallN4Weight K σ c h s u =
-      c * u.1.toFinsupp .C + h * u.1.toFinsupp (.L 0) + s * u.1.toFinsupp (.J0 0) := (rfl)
+      c * u.val.toFinsupp .C + h * u.val.toFinsupp (.L 0) + s * u.val.toFinsupp (.J0 0) := (rfl)
 
 @[simp, grind =] theorem smallN4Weight_apply_C (c h s : K) :
     smallN4Weight K σ c h s ⟨gen .C, gen_C_mem_triangularH K σ⟩ = c := by
@@ -389,10 +391,10 @@ theorem eq_smallN4Weight (mu : ↥(smallN4Triangular K σ).H →ₗ[K] K) :
       (mu ⟨gen (.L 0), gen_L0_mem_triangularH K σ⟩)
       (mu ⟨gen (.J0 0), gen_J0_mem_triangularH K σ⟩) := by
   ext u
-  have hu : u = u.1.toFinsupp .C • ⟨gen .C, gen_C_mem_triangularH K σ⟩ +
-      u.1.toFinsupp (.L 0) • ⟨gen (.L 0), gen_L0_mem_triangularH K σ⟩ +
-      u.1.toFinsupp (.J0 0) • ⟨gen (.J0 0), gen_J0_mem_triangularH K σ⟩ :=
-    Subtype.ext (eq_comb_of_mem_smallN4H K σ u.2)
+  have hu : u = u.val.toFinsupp .C • ⟨gen .C, gen_C_mem_triangularH K σ⟩ +
+      u.val.toFinsupp (.L 0) • ⟨gen (.L 0), gen_L0_mem_triangularH K σ⟩ +
+      u.val.toFinsupp (.J0 0) • ⟨gen (.J0 0), gen_J0_mem_triangularH K σ⟩ :=
+    Subtype.ext (eq_comb_of_mem_smallN4H K σ u.property)
   conv_lhs => rw [hu]
   simp only [map_add, map_smul, smul_eq_mul, smallN4Weight_apply]
   ring
@@ -626,7 +628,7 @@ theorem smallN4Denom_T_transform (σ : SmallN4Sector) (sign : Bool) (τ z : ℂ)
       I * (η τ ^ 3 * jacobiTheta11 τ (2 * z)) := by
     rw [eta_add_one, jacobiTheta11_add_one, mul_pow]
     have hphase : cexp (π * I / 12) ^ 3 * cexp (π * I / 4) = I := by
-      rw [← Complex.exp_nat_mul, ← Complex.exp_add,
+      rw [← exp_natCast_mul, ← Complex.exp_add,
         show ((3 : ℕ) : ℂ) * (π * I / 12) + π * I / 4 = ((π / 2 : ℝ) : ℂ) * I by
           push_cast; ring,
         Complex.exp_mul_I]
@@ -636,7 +638,7 @@ theorem smallN4Denom_T_transform (σ : SmallN4Sector) (sign : Bool) (τ z : ℂ)
             ring
       _ = I * (η τ ^ 3 * jacobiTheta11 τ (2 * z)) := by rw [hphase]
   have hsq4 : cexp (π * I / 4) ^ 2 = I := by
-    rw [← Complex.exp_nat_mul,
+    rw [← exp_natCast_mul,
       show ((2 : ℕ) : ℂ) * (π * I / 4) = ((π / 2 : ℝ) : ℂ) * I by push_cast; ring,
       Complex.exp_mul_I]
     simp

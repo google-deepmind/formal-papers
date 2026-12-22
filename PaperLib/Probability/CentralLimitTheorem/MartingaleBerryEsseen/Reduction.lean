@@ -40,6 +40,11 @@ predictable quadratic variation martingale at an $L^4$ error cost.
 - `ProbabilityTheory.kolmogorovSmirnovDist_le_bolthausenSup_add_l4`: Stage 1 $L^4$ truncation and
   Rademacher-padding reduction bounding any $\varepsilon$-bounded martingale difference sum by
   `bolthausenSup ε` plus an explicit fifth-root quadratic-variation and maximal fourth-moment error.
+
+## References
+
+* Partha S. Dey, Jaya M. Manthripragada, *Limit Theorems for the Complete Feedback Card Guessing
+  Game*, arXiv:2610.17479 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -386,7 +391,7 @@ private lemma sum_integral_martingale_diff_pow_four_le {Ω₀ : Type*} {mΩ₀ :
     refine (memLp_of_ae_abs_le (C := B ^ 4) (stronglyMeasurable_fold_max m
       (fun j ω ↦ d j ω ^ 4) fun j hj ↦ ((hd_sm j hj).mono (ℱ₀.le (j + 1))).pow 4) ?_ 1).integrable
       le_rfl
-    filter_upwards [eventually_all.mpr fun j : Fin m ↦ hd_bdd j.1 j.2] with ω hω
+    filter_upwards [eventually_all.mpr fun j : Fin m ↦ hd_bdd j.val j.isLt] with ω hω
     rw [abs_of_nonneg (hDmax_nn ω)]
     exact fold_max_le_of_le (by positivity) fun j hj ↦
       (abs_pow_four (d j ω)).symm.trans_le (pow_le_pow_left₀ (abs_nonneg _) (hω ⟨j, hj⟩) 4)
@@ -394,7 +399,7 @@ private lemma sum_integral_martingale_diff_pow_four_le {Ω₀ : Type*} {mΩ₀ :
   have hQd_mem2 : MemLp Q_d 2 μ := by
     refine memLp_of_ae_abs_le (C := m * B ^ 2) (f := Q_d) (Finset.stronglyMeasurable_fun_sum _
       fun j hj ↦ ((hd_sm j (Finset.mem_range.mp hj)).mono (ℱ₀.le (j + 1))).pow 2) ?_ 2
-    filter_upwards [eventually_all.mpr fun j : Fin m ↦ hd_bdd j.1 j.2] with ω hω
+    filter_upwards [eventually_all.mpr fun j : Fin m ↦ hd_bdd j.val j.isLt] with ω hω
     rw [abs_of_nonneg (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)]
     refine (Finset.sum_le_sum (g := fun _ ↦ B ^ 2) fun j hj ↦ ?_).trans_eq (by simp)
     rw [← sq_abs]; exact pow_le_pow_left₀ (abs_nonneg _) (hω ⟨j, Finset.mem_range.mp hj⟩) 2
@@ -504,7 +509,7 @@ theorem integral_martingale_sum_pow_four_le {Ω₀ : Type*} {mΩ₀ : Measurable
     Finset.stronglyMeasurable_fun_sum _ fun j hj ↦
       (hd'_sm j).mono (ℱ₀.mono (Nat.succ_le_of_lt (Finset.mem_range.mp hj)))
   have hM_bdd (p : ℕ) : ∀ᵐ ω ∂μ, |M p ω| ≤ p * B := by
-    filter_upwards [eventually_all.mpr fun j : Fin p ↦ hd'_bdd j.1] with ω hω
+    filter_upwards [eventually_all.mpr fun j : Fin p ↦ hd'_bdd j.val] with ω hω
     exact (Finset.abs_sum_le_sum_abs _ _).trans ((Finset.sum_le_sum (g := fun _ ↦ B) fun j hj ↦
       hω ⟨j, Finset.mem_range.mp hj⟩).trans_eq (by simp))
   have hM_mem (p : ℕ) (r : ℝ≥0∞) := memLp_of_ae_abs_le ((hM_sm p).mono (ℱ₀.le p)) (hM_bdd p) r
@@ -586,7 +591,7 @@ theorem integral_martingale_sum_pow_four_le {Ω₀ : Type*} {mΩ₀ : Measurable
   have hN4_int : Integrable (fun ω ↦ N_star ω ^ 4) μ := by
     refine integrable_pow_four_of_memLp (memLp_of_ae_abs_le (C := m * B) (f := N_star)
       ((hN_sub.stronglyAdapted.partialSups m).mono (ℱ₀.le m)) ?_ 4)
-    filter_upwards [eventually_all.mpr fun j : Fin (m + 1) ↦ hM_bdd j.1] with ω hω
+    filter_upwards [eventually_all.mpr fun j : Fin (m + 1) ↦ hM_bdd j.val] with ω hω
     rw [hN_eq ω, abs_of_nonneg ((abs_nonneg (M 0 ω)).trans
       (le_partialSups_of_le (fun p ↦ |M p ω|) (Nat.zero_le m)))]
     exact partialSups_le (fun p ↦ |M p ω|) m (m * B) fun p hp ↦
@@ -731,12 +736,12 @@ theorem kolmogorovSmirnovDist_le_bolthausenSup {Ω₁ : Type*} {mΩ₁ : Measura
   let ν : Measure ↥S := μ₁.map Φ_sub
   have hν_prob : IsProbabilityMeasure ν :=
     (Measure.isProbabilityMeasure_map_iff hΦs_meas.aemeasurable).mpr inferInstance
-  let dS : ℕ → ↥S → ℝ := fun k x ↦ (x.1 k).1
-  let vS : ℕ → ↥S → ℝ := fun k x ↦ (x.1 k).2
+  let dS : ℕ → ↥S → ℝ := fun k x ↦ (x.val k).1
+  let vS : ℕ → ↥S → ℝ := fun k x ↦ (x.val k).2
   have hdS_meas (k : ℕ) : Measurable (dS k) :=
-    measurable_fst.comp ((measurable_pi_apply k).comp measurable_subtype_coe)
+    measurable_fst.comp ((measurable_pi_apply k).comp measurable_subtypeVal)
   have hvS_meas (k : ℕ) : Measurable (vS k) :=
-    measurable_snd.comp ((measurable_pi_apply k).comp measurable_subtype_coe)
+    measurable_snd.comp ((measurable_pi_apply k).comp measurable_subtypeVal)
   let 𝒢 : Filtration ℕ (inferInstance : MeasurableSpace ↥S) :=
     { seq := fun j ↦ (⨆ k < j, MeasurableSpace.comap (dS k) inferInstance) ⊔
         (⨆ k ≤ j, MeasurableSpace.comap (vS k) inferInstance)
@@ -780,23 +785,23 @@ theorem kolmogorovSmirnovDist_le_bolthausenSup {Ω₁ : Type*} {mΩ₁ : Measura
       ← setIntegral_condExp (ℱ₁.le j) hf1_int hA_pre]
     exact setIntegral_congr_ae (ℱ₁.le j _ hA_pre) (hce.symm.mono fun _ h _ ↦ h)
   have hcleanS : IsCleanUnitQVMartingale m ε ν 𝒢 dS vS :=
-    ⟨fun j _ ↦ hdS_sm j, fun j hj x ↦ (x.2.1 j hj).1, fun j hj ↦
+    ⟨fun j _ ↦ hdS_sm j, fun j hj x ↦ (x.property.1 j hj).1, fun j hj ↦
       hpush_ce j (hdS_meas j) (integrable_of_abs_le (μ := ν) (hdS_meas j).stronglyMeasurable
-        fun x ↦ (x.2.1 j hj).1) stronglyMeasurable_const (integrable_zero _ _ _)
+        fun x ↦ (x.property.1 j hj).1) stronglyMeasurable_const (integrable_zero _ _ _)
         (by ext ω; simp [dS, Φ_sub, Φ, hj]) rfl
         (integrable_of_abs_le (μ := μ₁) ((hd_sm j hj).mono (ℱ₁.le (j + 1))) (hd_bdd j hj))
         (hd_cond j hj),
-     fun j _ ↦ hvS_sm j, fun j hj x ↦ (x.2.1 j hj).2, fun j hj ↦
+     fun j _ ↦ hvS_sm j, fun j hj x ↦ (x.property.1 j hj).2, fun j hj ↦
       hpush_ce j ((hdS_meas j).pow_const 2) (integrable_of_abs_le (μ := ν)
         ((hdS_meas j).pow_const 2).stronglyMeasurable fun x ↦ by
           rw [abs_of_nonneg (sq_nonneg _), ← sq_abs]
-          exact pow_le_pow_left₀ (abs_nonneg _) (x.2.1 j hj).1 2)
+          exact pow_le_pow_left₀ (abs_nonneg _) (x.property.1 j hj).1 2)
         (hvS_sm j) (integrable_of_abs_le (μ := ν) (hvS_meas j).stronglyMeasurable fun x ↦ by
-          rw [abs_of_nonneg (x.2.1 j hj).2.1]; exact (x.2.1 j hj).2.2)
+          rw [abs_of_nonneg (x.property.1 j hj).2.1]; exact (x.property.1 j hj).2.2)
         (by ext ω; simp [dS, Φ_sub, Φ, hj]) (by ext ω; simp [vS, Φ_sub, Φ, hj])
         ((memLp_of_abs_le (μ := μ₁) ((hd_sm j hj).mono (ℱ₁.le (j + 1)))
           (hd_bdd j hj) 2).integrable_sq) (hv_cond j hj),
-     fun x ↦ x.2.2⟩
+     fun x ↦ x.property.2⟩
   have hmap_eq : ν.map (fun x : ↥S ↦ ∑ j ∈ Finset.range m, dS j x) =
       μ₁.map (fun ω ↦ ∑ j ∈ Finset.range m, d₁ j ω) := by
     rw [Measure.map_map (Finset.measurable_sum _ fun j _ ↦ hdS_meas j) hΦs_meas]
@@ -1150,7 +1155,7 @@ private lemma integrable_fold_max_pow_four {Ω₀ : Type*} [MeasurableSpace Ω�
     Integrable (fun ω ↦ (Finset.range m).fold max 0 (fun j ↦ g j ω ^ 4)) μ := by
   refine (memLp_of_ae_abs_le (C := B ^ 4) (stronglyMeasurable_fold_max m (fun j ω ↦ g j ω ^ 4)
     fun j hj ↦ (hsm j hj).pow 4) ?_ 1).integrable le_rfl
-  filter_upwards [eventually_all.mpr fun j : Fin m ↦ hb j.1 j.2] with ω hω
+  filter_upwards [eventually_all.mpr fun j : Fin m ↦ hb j.val j.isLt] with ω hω
   rw [abs_of_nonneg (fold_max_nonneg m _)]
   exact fold_max_le_of_le (by positivity) fun j hj ↦ by
     rw [show g j ω ^ 4 = (|g j ω| ^ 2) ^ 2 by rw [sq_abs]; ring, ← pow_mul]
@@ -1294,7 +1299,7 @@ theorem kolmogorovSmirnovDist_le_bolthausenSup_add_l4
       (fun p ↦ ((∑ j ∈ Finset.range m, ξ_tr j p.1) + W p) + (U_ex p.1 - W p)) := by
     have hsum_ae : (fun ω ↦ ∑ j ∈ Finset.range m, ξ j ω) =ᵐ[P]
         fun ω ↦ ∑ j ∈ Finset.range m, ξ₁ j ω := by
-      filter_upwards [eventually_all.mpr fun j : Fin m ↦ (hξ₁_ae j.1 j.2).symm] with ω hω
+      filter_upwards [eventually_all.mpr fun j : Fin m ↦ (hξ₁_ae j.val j.isLt).symm] with ω hω
       exact Finset.sum_congr rfl fun j hj ↦ hω ⟨j, Finset.mem_range.mp hj⟩
     rw [Measure.map_congr hsum_ae]
     nth_rw 1 [← (measurePreserving_fst (μ := P) (ν := radInfMeasure)).map_eq]
@@ -1344,7 +1349,7 @@ theorem kolmogorovSmirnovDist_le_bolthausenSup_add_l4
     exact integral_mono hp4_int_W.integral_prod_left (h1min_int.const_mul 3) fun ω ↦ by
       simpa [hvtr_sum ω] using hW_l4 ω
   have hpref_ae : pref m =ᵐ[P] fun ω ↦ ∑ j ∈ Finset.range m, P[fun ω' ↦ ξ j ω' ^ 2 | ℱ j] ω := by
-    filter_upwards [eventually_all.mpr fun j : Fin m ↦ hv₀_ae_orig j.1 j.2] with ω hω
+    filter_upwards [eventually_all.mpr fun j : Fin m ↦ hv₀_ae_orig j.val j.isLt] with ω hω
     exact Finset.sum_congr rfl fun j hj ↦ hω ⟨j, Finset.mem_range.mp hj⟩
   have hwex_sum_le (ω : Ω) : (∑ j ∈ Finset.range m, w_ex j ω) ^ 2 ≤ (pref m ω - 1) ^ 2 := by
     have hnn : 0 ≤ ∑ j ∈ Finset.range m, w_ex j ω :=
@@ -1366,7 +1371,7 @@ theorem kolmogorovSmirnovDist_le_bolthausenSup_add_l4
     refine integral_mono_ae (integrable_fold_max_pow_four m ε ξ_ex
         (fun j hj ↦ (hξex_sm j hj).mono (ℱ.le _)) (fun j hj ↦ .of_forall (hξex_bdd j hj)))
       (integrable_fold_max_pow_four m ε ξ (fun j hj ↦ (hξ_sm j hj).mono (ℱ.le _)) hξ_bdd) ?_
-    filter_upwards [eventually_all.mpr fun j : Fin m ↦ hξ₁_ae j.1 j.2] with ω hω
+    filter_upwards [eventually_all.mpr fun j : Fin m ↦ hξ₁_ae j.val j.isLt] with ω hω
     refine fold_max_le_of_le (fold_max_nonneg m _) fun j hj ↦
       (?_ : ξ_ex j ω ^ 4 ≤ ξ j ω ^ 4).trans (le_fold_max_of_lt hj (fun r ↦ ξ r ω ^ 4))
     dsimp only [ξ_ex]; rw [mul_pow, hω ⟨j, hj⟩]

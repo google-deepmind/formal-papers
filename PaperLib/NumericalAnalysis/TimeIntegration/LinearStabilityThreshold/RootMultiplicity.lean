@@ -71,6 +71,9 @@ Blanes–Casas–Murua root-multiplicity characterization and exact sharpness wi
 - S. Blanes, F. Casas, and A. Murua, linear stability threshold analysis for self-adjoint
   splitting and force-gradient integrators (universal bound $z_* \le z^*$, even-multiplicity
   Jordan-defect characterization of $z_*$, and double-Strang / force-gradient examples).
+* Kevin Schäfers, Jacob Finkenrath, Michael Günther, Francesco Knechtli, *Numerical stability of
+  force-gradient integrators and their Hessian-free variants in lattice QCD simulations*,
+  arXiv:2506.08813 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

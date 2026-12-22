@@ -31,6 +31,8 @@ associated extremal conjectures.
 - F. R. K. Chung, R. L. Graham, P. Frankl, and J. B. Shearer, *J. Combin. Theory Ser. A* **43**
   (1986), no. 1, 23–37; N. Alon and J. H. Spencer, *The Probabilistic Method*, 4th ed., Wiley,
   2016; D. Christofides, *Intersecting families of graphs*, 2012.
+* Paul Hamrick, Gary Hu, *Lower Bounds on Intersection Families for Certain Graphs*,
+  arXiv:2510.18064 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -277,7 +279,7 @@ private lemma bot_reachable_eq {V : Type*} {u v : V} (h : (⊥ : SimpleGraph V).
 @[simp] theorem isStarForest_bot {V : Type*} : (⊥ : SimpleGraph V).IsStarForest := by
   intro C; obtain ⟨v, hv⟩ := C.nonempty_supp; refine ⟨⟨v, hv⟩, ?_⟩
   have _ : Subsingleton C :=
-    ⟨fun x y ↦ Subtype.ext (bot_reachable_eq (C.reachable_of_mem_supp x.2 y.2))⟩
+    ⟨fun x y ↦ Subtype.ext (bot_reachable_eq (C.reachable_of_mem_supp x.property y.property))⟩
   ext x y; simp [Subsingleton.elim x y]
 
 /-- Every star graph `starGraph r` is a star-forest. -/
@@ -293,11 +295,12 @@ private lemma isStarForest_of_iso {V₁ V₂ : Type*} {G₁ : SimpleGraph V₁} 
   obtain ⟨r₁, hr₁⟩ := h₁ C₁
   let ψ : C₁.supp ≃ (φ.connectedComponentEquiv C₁).supp := C₁.isoEquivSupp φ
   have hC : φ.connectedComponentEquiv C₁ = C₂ := by simp [C₁]
-  let r₂ : C₂ := ⟨(ψ r₁).1, hC ▸ (ψ r₁).2⟩
+  let r₂ : C₂ := ⟨(ψ r₁).val, hC ▸ (ψ r₁).property⟩
   refine ⟨r₂, ?_⟩; ext x y
-  let x₁ : C₁ := ψ.symm ⟨x.1, hC.symm ▸ x.2⟩; let y₁ : C₁ := ψ.symm ⟨y.1, hC.symm ▸ y.2⟩
-  have hx : φ x₁.1 = x.1 := by simp [x₁, ψ, ConnectedComponent.isoEquivSupp]
-  have hy : φ y₁.1 = y.1 := by simp [y₁, ψ, ConnectedComponent.isoEquivSupp]
+  let x₁ : C₁ := ψ.symm ⟨x.val, hC.symm ▸ x.property⟩; let y₁ : C₁ :=
+      ψ.symm ⟨y.val, hC.symm ▸ y.property⟩
+  have hx : φ x₁.val = x.val := by simp [x₁, ψ, ConnectedComponent.isoEquivSupp]
+  have hy : φ y₁.val = y.val := by simp [y₁, ψ, ConnectedComponent.isoEquivSupp]
   have hadj : C₂.toSimpleGraph.Adj x y ↔ C₁.toSimpleGraph.Adj x₁ y₁ := by
     simp only [ConnectedComponent.toSimpleGraph, induce_adj, ← hx, ← hy, φ.map_adj_iff]
   have hxy : x₁ ≠ y₁ ↔ x ≠ y := by
@@ -454,7 +457,7 @@ theorem card_le_of_isSubgraphIntersecting_top_fin_three {V : Type*} [Fintype V]
   let E : Finset (Sym2 V) := (⊤ : SimpleGraph V).edgeFinset; let I := ↥E
   have hI_card : Fintype.card I = n.choose 2 := by
     rw [Fintype.card_coe, card_edgeFinset_top_eq_card_choose_two]
-  let enc : SimpleGraph V → (I → Bool) := fun F e ↦ decide (e.1 ∈ F.edgeSet)
+  let enc : SimpleGraph V → (I → Bool) := fun F e ↦ decide (e.val ∈ F.edgeSet)
   have henc_inj : Function.Injective enc := fun F₁ F₂ h ↦ by
     ext u v; by_cases huv : u = v
     · subst huv; simp
@@ -462,7 +465,7 @@ theorem card_le_of_isSubgraphIntersecting_top_fin_three {V : Type*} [Fintype V]
   let 𝒜 : Finset (I → Bool) := ℱ.image enc
   have h𝒜_card : #𝒜 = #ℱ := Finset.card_image_of_injective ℱ henc_inj
   let s : Finset (Finset V) := Finset.univ
-  let S : Finset V → Finset I := fun A ↦ Finset.univ.filter fun e : I ↦ monoCutEdge A e.1 = true
+  let S : Finset V → Finset I := fun A ↦ Finset.univ.filter fun e : I ↦ monoCutEdge A e.val = true
   have hcov_nat : ∀ e : I, #(s.filter fun A ↦ e ∈ S A) = 2 ^ (n - 1) := by
     rintro ⟨e, he⟩; induction e using Sym2.ind with | _ u v =>
     have huv : u ≠ v := by simpa [E] using he
@@ -620,7 +623,7 @@ private def christofidesFilteredSubsets : Finset (Finset (Sym2 (Fin 6))) :=
 
 private def christofidesFromEdgeSetEmb :
     {E // E ∈ christofidesFilteredSubsets} ↪ SimpleGraph (Fin 6) where
-  toFun E := fromEdgeSet (E.1 : Set (Sym2 (Fin 6)))
+  toFun E := fromEdgeSet (E.val : Set (Sym2 (Fin 6)))
   inj' E₁ E₂ h := by
     have hdiag : ∀ {E : Finset (Sym2 (Fin 6))}, E ∈ christofidesFilteredSubsets →
         ((E : Set (Sym2 (Fin 6))) \ Sym2.diagSet) = (E : Set (Sym2 (Fin 6))) := fun hE ↦ by
@@ -628,7 +631,7 @@ private def christofidesFromEdgeSetEmb :
       ext e; simp only [Set.mem_sdiff, Finset.mem_coe, and_iff_left_iff_imp]
       exact fun he ↦ not_isDiag_of_mem_edgeFinset (hsub he)
     have heq := congrArg edgeSet h
-    rw [edgeSet_fromEdgeSet, edgeSet_fromEdgeSet, hdiag E₁.2, hdiag E₂.2] at heq
+    rw [edgeSet_fromEdgeSet, edgeSet_fromEdgeSet, hdiag E₁.property, hdiag E₂.property] at heq
     exact Subtype.ext (Finset.coe_inj.mp heq)
 
 /-- The 17-element Christofides host family of subgraphs of `christofidesHostGraph`. -/

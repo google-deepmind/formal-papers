@@ -34,6 +34,10 @@ formulas for all Bernoulli polynomial moments `∫ x in 0..1, bernoulliFun m x *
   `Real.integral_bernoulliFun_mul_log_Gamma_two`,
   `Real.integral_bernoulliFun_mul_log_Gamma_odd`:
   Espinosa–Moll Bernoulli polynomial integrals of `log ∘ Gamma` on `[0, 1]`.
+
+## References
+
+* Óscar Ciaurri, *Fractional moments*, arXiv:2110.11643 (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

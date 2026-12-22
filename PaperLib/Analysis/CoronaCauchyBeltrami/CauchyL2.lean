@@ -63,8 +63,9 @@ theorem integrable_smoothCauchyKernel_lipschitz_mul {L₀ : ℝ≥0} {φ : ℝ �
     (continuous_smoothCauchyKernel hε).comp (hγ.sub continuous_const)
   have hK_mem : MemLp (fun y : ℝ ↦
       smoothCauchyKernel ε (lipschitzGraphPt φ y - lipschitzGraphPt φ x)) 2 volume := by
-    rw [MemLp, eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) (by norm_num)
-      hK_cont.aestronglyMeasurable]
+    rw [memLp_iff_eLpNorm_of_ne_zero (by norm_num),
+      eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) (by norm_num)
+        hK_cont.aestronglyMeasurable]
     have hfin : ∫⁻ y : ℝ,
         ‖smoothCauchyKernel ε (lipschitzGraphPt φ y - lipschitzGraphPt φ x)‖ₑ ^ (2 : ℝ) < ∞ := by
       simpa only [ENNReal.rpow_two] using
@@ -804,7 +805,7 @@ private lemma sum_paraproduct_haarMatrix_le {L₀ : ℝ≥0} {φ : ℝ → ℝ} 
             rw [norm_mul, mul_pow, ENNReal.ofReal_mul (sq_nonneg _), ENNReal.rpow_two,
               ENNReal.ofReal_pow (norm_nonneg _), ENNReal.ofReal_pow (norm_nonneg _),
               ofReal_norm, ofReal_norm]
-            exact mul_le_mul_right (pow_le_pow_left' (havg_le I) 2) _
+            exact mul_le_mul_right (pow_le_pow_left (havg_le I) 2) _
         _ ≤ ∑' I : ℤ × ℤ, lam (eqIdx.symm I) *
               (⨍⁻ y in TauCeti.dyadicCube (eqIdx.symm I).1 (eqIdx.symm I).2,
                 ‖g (e y)‖ₑ ∂volume) ^ (2 : ℝ) :=
@@ -1174,8 +1175,8 @@ private lemma eLpNorm_lipschitzCauchyOp_haarPoly_le {L₀ : ℝ≥0} {φ : ℝ �
       have hnorm : eLpNorm (fun x : ℝ ↦ starRingEnd ℂ (Tf x)) 2 volume = eLpNorm Tf 2 volume :=
         eLpNorm_congr_norm_ae hmeas hTf_mem.aestronglyMeasurable
           (Filter.Eventually.of_forall fun x ↦ Complex.norm_conj (Tf x))
-      rw [MemLp, hnorm]
-      exact hTf_mem
+      rw [memLp_iff_eLpNorm_of_ne_zero (by norm_num), hnorm]
+      exact hTf_mem.eLpNorm_lt_top
     obtain ⟨S', b', happrox⟩ := exists_finset_haarFun_eLpNorm_sub_le hconj_mem hδ
     set g : ℝ → ℂ := fun x ↦ ∑ J ∈ S', b' J * (haarFun J.1 J.2 x : ℂ)
     have hg_mem : MemLp g 2 volume := memLp_two_finset_haarFun S' b'
@@ -1434,7 +1435,8 @@ $f \in L^2(\mathbb{R})$. -/
 theorem memLp_two_lipschitzCauchyOp {L₀ : ℝ≥0} {φ : ℝ → ℝ} (hφ : LipschitzWith L₀ φ)
     {ε : ℝ} (hε : 0 < ε) {f : ℝ → ℂ} (hf : MemLp f 2 volume) :
     MemLp (lipschitzCauchyOp φ ε f) 2 volume :=
-  (eLpNorm_lipschitzCauchyOp_le hφ hε hf).trans_lt
-    (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hf)
+  (memLp_iff_eLpNorm_of_ne_zero (by norm_num)).2 <|
+    (eLpNorm_lipschitzCauchyOp_le hφ hε hf).trans_lt
+      (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hf.eLpNorm_lt_top)
 
 end Complex

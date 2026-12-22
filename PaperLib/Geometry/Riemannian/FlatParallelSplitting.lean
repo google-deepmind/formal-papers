@@ -18,6 +18,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Vec
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Dual
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
+import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 import TauCeti.Geometry.Manifold.VectorField.CoordinateFrame
 import TauCeti.LinearAlgebra.Multilinear.SectionalPolarization
 
@@ -57,6 +58,11 @@ functions on simply connected manifolds:
 - `TauCeti.Manifold.horizLineSubbundle`, `TauCeti.Manifold.isParallelSubbundle_horizLineSubbundle`,
   `TauCeti.Manifold.rotLineSubbundle`, `TauCeti.Manifold.not_isParallelSubbundle_rotLineSubbundle`:
   positive and negative Euclidean rank-1 subbundle witnesses.
+
+## References
+
+* Valter Borges, *Rigidity of bach-flat gradient schouten solitons*, arXiv:2103.12796 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -151,8 +157,8 @@ theorem IsParallelSubbundle.covariantDerivative_mem {D : ∀ x : M, Submodule �
   have hcov := (leviCivitaConnection I M).isCovariantDerivativeOnUniv
   rw [hcov.congr_of_eventuallyEq hX hsum_diff Filter.univ_mem hev]
   have hval := congrArg (fun L : TangentSpace I x →L[ℝ] TangentSpace I x ↦ L w)
-    (TauCeti.Manifold.covariantDerivative_sum (s := Finset.univ) (τ := fun i ↦ a i • V i)
-      hcov (mem_univ x) (fun i _ ↦ hterm_diff i))
+    (hcov.sum (s := Finset.univ) (τ := fun i ↦ a i • V i)
+      (fun i _ ↦ hterm_diff i) (mem_univ x))
   simp only [FunLike.coe_sum, Finset.sum_apply] at hval
   rw [hval]
   refine Submodule.sum_mem (D x) fun i _ ↦ ?_
@@ -264,17 +270,21 @@ theorem curvatureTensor_eq_zero_of_isParallelSubbundle_of_nullJacobi [T2Space M]
         (fun r a b ↦ by ext c d; simp [R₄, map_smul])
         (fun a b₁ b₂ ↦ by ext c d; simp [R₄, map_add])
         (fun r a b ↦ by ext c d; simp [R₄, map_smul])
-    have hTD0 : TD = 0 :=
-      LinearMap.eq_of_cyclic_eq_zero_of_linearIndependent (by norm_num)
-        (fun a b c d ↦ cov.riemannCurvatureTensor_antisymm_first x a.1 b.1 c.1 d.1)
+    have hTD0 : TD = 0 := by
+      ext a b c d
+      have h24 := LinearMap.twentyFour_nsmul_apply_eq_of_cyclic_eq_zero TD
+        (fun a b c d ↦ cov.riemannCurvatureTensor_antisymm_first x a.val b.val c.val d.val)
         (fun a b c d ↦ IsMetricCompatible.riemannCurvatureTensor_antisymm_last cov hcov
-          x a.1 b.1 c.1 d.1)
-        (fun a b c d ↦ cov.riemannCurvatureTensor_cyclic_eq_zero ht x a.1 b.1 c.1 d.1)
-        (fun _ _ _ _ ↦ by simp) (fun _ _ _ _ ↦ by simp) (fun _ _ _ _ ↦ by simp)
-        (fun a b _ ↦ by
-          change cov.riemannCurvatureTensor x a.1 b.1 b.1 a.1 = 0
-          rw [riemannCurvatureTensor_apply]
-          exact hnull x a.1 a.2 b.1)
+          x a.val b.val c.val d.val)
+        (fun a b c d ↦ cov.riemannCurvatureTensor_cyclic_eq_zero ht x a.val b.val c.val d.val)
+        a b c d
+      have hQ : ∀ p q : D x, TD p q q p = 0 := fun p q ↦ by
+        change cov.riemannCurvatureTensor x p.val q.val q.val p.val = 0
+        rw [riemannCurvatureTensor_apply]
+        exact hnull x p.val p.property q.val
+      simp only [hQ, sub_self, add_zero, nsmul_eq_mul, Nat.cast_ofNat] at h24
+      change TD a b c d = 0
+      linarith
     intro z₁ z₂ z₃ z₄ hz₁ hz₂ hz₃ hz₄
     exact congrArg (fun T ↦ T ⟨z₁, hz₁⟩ ⟨z₂, hz₂⟩ ⟨z₃, hz₃⟩ ⟨z₄, hz₄⟩) hTD0
   -- Step 4: decompose `u` and `w` orthogonally into `D x ⊕ (D x)ᗮ`.
@@ -391,9 +401,8 @@ private theorem IsParallelSectionOn.linearCombination {D : ∀ x : M, Submodule 
       (hU.mem_nhds hy)).mdifferentiableAt (by simp)
   have hcongr : (fun z ↦ ∑ k : Fin m, c k • E_f k z) = ∑ k : Fin m, c k • E_f k :=
     funext fun z ↦ (Finset.sum_apply z Finset.univ fun k ↦ c k • E_f k).symm
-  rw [hcongr, TauCeti.Manifold.covariantDerivative_sum (s := Finset.univ)
-    (τ := fun k ↦ c k • E_f k) (leviCivitaConnection I M).isCovariantDerivativeOnUniv (mem_univ y)
-    (fun k _ ↦ htd k)]
+  rw [hcongr, (leviCivitaConnection I M).isCovariantDerivativeOnUniv.sum (s := Finset.univ)
+    (τ := fun k ↦ c k • E_f k) (fun k _ ↦ htd k) (mem_univ y)]
   exact Finset.sum_eq_zero fun k _ ↦ ((hE k).const_smul (c k)).covariantDerivative_eq_zero y hy
 
 /-- The inner product of two local parallel sections has vanishing manifold differential. -/
@@ -421,7 +430,7 @@ private theorem IsParallelSectionOn.mfderiv_inner_eq_zero
   rw [FiberBundle.extend_apply_self, hS₁.covariantDerivative_eq_zero y hy,
     hS₂.covariantDerivative_eq_zero y hy] at hm
   simp only [zero_apply, inner_zero_left, inner_zero_right, add_zero,
-    mvfderiv_apply_eq_mfderiv_apply] at hm ⊢
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply] at hm ⊢
   exact hm
 
 /-- Two local parallel sections of `D` agree on an open subset of their overlap. -/
@@ -544,9 +553,9 @@ private theorem exists_local_parallel_orthonormal_frame [I.Boundaryless] [T2Spac
         (Finset.sum_apply y' Finset.univ fun i ↦ (fun y'' ↦ eLift (c (φc y'') i)) • V i).symm
     rw [hcongr]
     have hval := congrArg (fun L : TangentSpace I y →L[ℝ] TangentSpace I y ↦ L (tr.symm y u)) <|
-      TauCeti.Manifold.covariantDerivative_sum (s := Finset.univ)
-        (τ := fun i ↦ (fun y' ↦ eLift (c (φc y') i)) • V i) hcov (mem_univ y)
-        (fun i _ ↦ (hci_diff i).smul_section (hVd i))
+      hcov.sum (s := Finset.univ)
+        (τ := fun i ↦ (fun y' ↦ eLift (c (φc y') i)) • V i)
+        (fun i _ ↦ (hci_diff i).smul_section (hVd i)) (mem_univ y)
     simp only [FunLike.coe_sum, Finset.sum_apply] at hval
     rw [hval]
     have hleib : ∀ j : Fin m,
@@ -570,7 +579,7 @@ private theorem exists_local_parallel_orthonormal_frame [I.Boundaryless] [T2Spac
           rw [← TangentBundle.continuousLinearMapAt_trivializationAt (by simpa [φc] using hy_src),
             ← tr.symmL_apply (R := ℝ) hyb u]
           exact tr.continuousLinearMapAt_symmL hyb u
-        rw [mvfderiv_apply_eq_mfderiv_apply,
+        rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
           TauCeti.mfderiv_eq_fderiv_comp_mfderiv_extChartAt hy_src hcd]
         refine ((ContinuousLinearMap.comp_apply _ _ _).trans (congrArg _ htr_u)).trans ?_
         rw [hloc.fderiv_eq, hφy]
@@ -726,7 +735,7 @@ private theorem exists_local_parallel_orthonormal_frame [I.Boundaryless] [T2Spac
         rw [← TangentBundle.continuousLinearMapAt_trivializationAt (by simpa [φc] using hy_src),
           ← tr.symmL_apply (R := ℝ) hyb a]
         exact tr.continuousLinearMapAt_symmL hyb a
-      rw [mvfderiv_apply_eq_mfderiv_apply,
+      rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
         TauCeti.mfderiv_eq_fderiv_comp_mfderiv_extChartAt hy_src hg_diff]
       refine ((ContinuousLinearMap.comp_apply _ _ _).trans (congrArg _ htr_a)).trans ?_
       rw [hloc_g.fderiv_eq, hφy]
@@ -819,10 +828,10 @@ private theorem exists_local_parallel_orthonormal_frame [I.Boundaryless] [T2Spac
   have hinner_const : ∀ j k : Fin m, ⟪E_frame j y, E_frame k y⟫_ℝ = ⟪V j x₀, V k x₀⟫_ℝ := by
     intro j k
     obtain ⟨hdiff, hzero⟩ := (hE_par j).mfderiv_inner_eq_zero (hE_par k)
-    have hloc_const : IsLocallyConstant (fun z : U₀ ↦ ⟪E_frame j z.1, E_frame k z.1⟫_ℝ) := by
+    have hloc_const : IsLocallyConstant (fun z : U₀ ↦ ⟪E_frame j z.val, E_frame k z.val⟫_ℝ) := by
       rw [IsLocallyConstant.iff_eventually_eq]
       rintro ⟨z, hz⟩
-      exact continuous_subtype_val.continuousAt.preimage_mem_nhds
+      exact continuous_subtypeVal.continuousAt.preimage_mem_nhds
         (hdiff.eventuallyEq_const_of_mfderiv_eq_zero hU₀_open hzero hz)
     have : PreconnectedSpace U₀ := Subtype.preconnectedSpace isPreconnected_connectedComponentIn
     simpa [hEx₀] using hloc_const.apply_eq_of_preconnectedSpace ⟨y, hy⟩ ⟨x₀, hx₀U₀⟩
@@ -1088,12 +1097,14 @@ theorem exists_hessian_eq_zero_of_isParallelSubbundle_flat
     refine (eq_mgradient_iff.mpr fun v ↦ ?_).symm
     have hd_x := congrArg (fun a : RoughForm I M ℝ 1 ↦ a x ![v]) hdψ
     rw [mextDeriv_ofFunction_apply] at hd_x
+    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
     simpa [α, α_lin, ContinuousAlternatingMap.ofSubsingleton_apply_apply] using hd_x.symm
   refine ⟨φ, hφ_sm, fun x ↦ hgrad_eq ▸ hX_mem x, fun x ↦ hgrad_eq ▸ hX_norm x, fun x u v ↦ ?_⟩
   let _ : IsManifold I 2 M := IsManifold.of_le (n := ∞) (by simp)
   let _ : IsContMDiffRiemannianBundle I 1 E (fun z : M ↦ TangentSpace I z) :=
     IsContMDiffRiemannianBundle.of_le (n := ∞) (by simp)
-  rw [hessian_def, hgrad_eq, hX_par x, zero_apply, inner_zero_left]
+  rw [ModelWithCorners.hessian_eq_inner_leviCivitaConnection_mgradient, hgrad_eq, hX_par x,
+    zero_apply, inner_zero_left]
 
 end GlobalParallelGradient
 

@@ -60,6 +60,8 @@ The proofs combine:
   SIAM Review **56** (2014), 385–458, Theorem 5.1.
 * Walter Rudin, *Functional Analysis*, 2nd ed., McGraw-Hill, 1991.
 * Lloyd N. Trefethen, *Approximation Theory and Approximation Practice*, SIAM, 2013.
+* Andrew Horning, Adam R. Gerlach, *A family of high-order accurate contour integral methods for
+  strongly continuous semigroups*, arXiv:2408.07691 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 

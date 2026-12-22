@@ -34,6 +34,12 @@ Cauchy derivative preservation.
   `lindelofMu_of_finite_poles`, `hasVerticalStripGrowth_iteratedDeriv`,
   `exists_uniform_strip_bound_iteratedDeriv_lindelofMu`, `lindelofMu_iteratedDeriv_le`,
   `lindelofMu_const`, `lindelofMu_pow`, `lindelofMu_inv_sub_one`.
+
+## References
+
+* Adrian Barquero-Sanchez, Jack Heimrath, Bernd Sing, Nicolás Sirolli, Caylee Spivey, et al.,
+  *The distribution of $k$-free ideals in ray class groups*, arXiv:2608.13509 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -688,9 +694,11 @@ theorem norm_le_of_lower_half_strip {h : ℂ → ℂ} {σ₁ σ₂ T₀ M : ℝ}
     ⟨by simpa using hw.1, by simpa using hw.2.1, by simp only [conj_im]; linarith [hw.2.2]⟩
   have hd' : DiffContOnCl ℂ h' Uup :=
     ⟨fun w hw ↦ (differentiableAt_conj_conj_iff.mpr
-        (hd.1.differentiableAt (hUlo_open.mem_nhds (hmaps hw)))).differentiableWithinAt,
+        (hd.differentiableOn.differentiableAt (hUlo_open.mem_nhds
+          (hmaps hw)))).differentiableWithinAt,
       Complex.continuous_conj.comp_continuousOn
-        (hd.2.comp Complex.continuous_conj.continuousOn (hmaps.closure Complex.continuous_conj))⟩
+        (hd.continuousOn.comp Complex.continuous_conj.continuousOn
+          (hmaps.closure Complex.continuous_conj))⟩
   obtain ⟨A, B, hO⟩ := hg
   have hup := norm_le_of_upper_half_strip hσ hd' ⟨A, B, isBigO_conj_conj_exp_rpow hmaps hO⟩
     (fun w hre him ↦ by
@@ -919,7 +927,8 @@ private lemma exists_upper_strip_bound_of_boundary_orders {f : ℂ → ℂ} {σ�
       _ = C₀ * ((2 : ℝ) ^ Kexp * Real.exp E₀) * Real.exp (B' * ‖w‖ ^ A') := by
           dsimp [B']; rw [add_mul, Real.exp_add]; ring
   have hbot_cont : ContinuousOn (fun x : ℝ ↦ h ((x : ℂ) + (T₁ : ℂ) * I)) (Icc σ₁ σ₂) := by
-    refine hd_h.2.comp (continuous_ofReal.add continuous_const).continuousOn fun x hx ↦ ?_
+    refine hd_h.continuousOn.comp (continuous_ofReal.add continuous_const).continuousOn fun x hx ↦
+      ?_
     rw [show U₁ = Ioo σ₁ σ₂ ×ℂ Ioi T₁ from upperHalfStrip_eq_reProdIm σ₁ σ₂ T₁,
       closure_reProdIm, closure_Ioo hσ.ne, closure_Ioi]
     exact ⟨by simpa using hx, by simp⟩
@@ -1136,14 +1145,14 @@ theorem exists_uniform_strip_bound_lindelofMu {σ₁ σ₂ ε : ℝ} (hσ₁ : a
       rw [mul_div_cancel₀ _ hN_real.ne'] at h1; linarith
     have hsub_bd : ∀ i : Fin N,
         ∃ C : ℝ, 0 < C ∧ ∃ T₀ : ℝ, 1 ≤ T₀ ∧
-          ∀ σ ∈ Icc (x i.1) (x (i.1 + 1)), ∀ t : ℝ, T₀ ≤ |t| →
+          ∀ σ ∈ Icc (x i.val) (x (i.val + 1)), ∀ t : ℝ, T₀ ≤ |t| →
             ‖f ((σ : ℂ) + (t : ℂ) * I)‖ ≤ C * |t| ^ (lindelofMu f σ + ε) := fun i ↦ by
-      have hi1 : i.1 ≤ N := i.2.le; have hi2 : i.1 + 1 ≤ N := i.2
-      have hxi : a < x i.1 := lt_of_lt_of_le hσ₁ (hx_mem i.1 hi1).1
-      have hxip : a < x (i.1 + 1) := lt_of_lt_of_le hσ₁ (hx_mem (i.1 + 1) hi2).1
-      have hstep_eq : x (i.1 + 1) - x i.1 = step := by dsimp [x]; push_cast; ring
-      have hxlt : x i.1 < x (i.1 + 1) := by linarith
-      obtain ⟨Cp, _, ξp, _, Tp0, _, hbdp⟩ := hpoly (x i.1) (x (i.1 + 1)) hxi hxlt
+      have hi1 : i.val ≤ N := i.isLt.le; have hi2 : i.val + 1 ≤ N := i.isLt
+      have hxi : a < x i.val := lt_of_lt_of_le hσ₁ (hx_mem i.val hi1).1
+      have hxip : a < x (i.val + 1) := lt_of_lt_of_le hσ₁ (hx_mem (i.val + 1) hi2).1
+      have hstep_eq : x (i.val + 1) - x i.val = step := by dsimp [x]; push_cast; ring
+      have hxlt : x i.val < x (i.val + 1) := by linarith
+      obtain ⟨Cp, _, ξp, _, Tp0, _, hbdp⟩ := hpoly (x i.val) (x (i.val + 1)) hxi hxlt
       obtain ⟨Ci, hCi, Ti, hTi, hstrip⟩ := exists_uniform_strip_bound_of_boundary_orders
         (T_p := T_p + 1) hxlt (by linarith)
         (hdiff_f.mono fun z hz ↦ ⟨hxi.trans hz.1, by linarith [hz.2.2]⟩)
@@ -1155,18 +1164,18 @@ theorem exists_uniform_strip_bound_lindelofMu {σ₁ σ₂ ε : ℝ} (hσ₁ : a
           (hasVerticalLineOrder_of_strip_poly hpoly hxip))
       refine ⟨Ci, hCi, Ti, (le_max_left 1 (T_p + 1)).trans hTi, fun σ hσm t ht ↦ ?_⟩
       have hσ_Icc : σ ∈ Icc σ₁ σ₂ :=
-        ⟨(hx_mem i.1 hi1).1.trans hσm.1, hσm.2.trans (hx_mem (i.1 + 1) hi2).2⟩
-      have hmu1 : lindelofMu f (x i.1) ≤ lindelofMu f σ + ε / 2 := by
-        have h1 := hδ_uc (x i.1) (hx_mem i.1 hi1) σ hσ_Icc
+        ⟨(hx_mem i.val hi1).1.trans hσm.1, hσm.2.trans (hx_mem (i.val + 1) hi2).2⟩
+      have hmu1 : lindelofMu f (x i.val) ≤ lindelofMu f σ + ε / 2 := by
+        have h1 := hδ_uc (x i.val) (hx_mem i.val hi1) σ hσ_Icc
           (by rw [Real.dist_eq, abs_of_nonpos (by linarith [hσm.1])]; linarith [hσm.2])
         rw [Real.dist_eq] at h1; linarith [(abs_le.mp h1).2]
-      have hmu2 : lindelofMu f (x (i.1 + 1)) ≤ lindelofMu f σ + ε / 2 := by
-        have h1 := hδ_uc (x (i.1 + 1)) (hx_mem (i.1 + 1) hi2) σ hσ_Icc
+      have hmu2 : lindelofMu f (x (i.val + 1)) ≤ lindelofMu f σ + ε / 2 := by
+        have h1 := hδ_uc (x (i.val + 1)) (hx_mem (i.val + 1) hi2) σ hσ_Icc
           (by rw [Real.dist_eq, abs_of_nonneg (by linarith [hσm.2])]; linarith [hσm.1])
         rw [Real.dist_eq] at h1; linarith [(abs_le.mp h1).2]
       have hexp_le :
-          ((x (i.1 + 1) - σ) * (lindelofMu f (x i.1) + ε / 2) +
-            (σ - x i.1) * (lindelofMu f (x (i.1 + 1)) + ε / 2)) / (x (i.1 + 1) - x i.1) ≤
+          ((x (i.val + 1) - σ) * (lindelofMu f (x i.val) + ε / 2) +
+            (σ - x i.val) * (lindelofMu f (x (i.val + 1)) + ε / 2)) / (x (i.val + 1) - x i.val) ≤
           lindelofMu f σ + ε := by
         rw [div_le_iff₀ (sub_pos.mpr hxlt)]; nlinarith [hσm.1, hσm.2, hmu1, hmu2]
       exact (hstrip σ hσm t ht).trans (mul_le_mul_of_nonneg_left
@@ -1180,7 +1189,7 @@ theorem exists_uniform_strip_bound_lindelofMu {σ₁ σ₂ ε : ℝ} (hσ₁ : a
       fun σ hσm t ht ↦ ?_⟩
     let k : ℕ := min (N - 1) ⌊(σ - σ₁) / step⌋₊
     let i : Fin N := ⟨k, lt_of_le_of_lt (min_le_left _ _) (Nat.sub_lt hNpos zero_lt_one)⟩
-    have hσ_sub : σ ∈ Icc (x i.1) (x (i.1 + 1)) := by
+    have hσ_sub : σ ∈ Icc (x i.val) (x (i.val + 1)) := by
       have hq0 : 0 ≤ (σ - σ₁) / step := div_nonneg (sub_nonneg.mpr hσm.1) hstep_pos.le
       constructor
       · have h1 : (k : ℝ) * step ≤ σ - σ₁ := (le_div_iff₀ hstep_pos).mp

@@ -55,7 +55,11 @@ for Markov decision processes on canonical `Mathlib`, `TauCeti`, and `PaperLib` 
   `coe_phiDivergence_eq_finPhiDivergence`, `finPhiDivergence_nonneg`,
   `IsRectangularAmbiguitySet`, `phiAmbiguitySet`, `phiAmbiguitySet_klFun_eq_klKernelAmbiguitySet`,
   `rnKernelAmbiguitySet`, `klKernelAmbiguitySet`.
--/
+
+## References
+
+* Xinyi Ni, Lifeng Lai, *Robust Risk-Sensitive Reinforcement Learning with Conditional
+  Value-at-Risk*, arXiv:2405.01718 (2024) (CC BY 4.0). -/
 
 public section
 noncomputable section
@@ -240,7 +244,7 @@ instance instIsProbabilityMeasureInitTrajMeasure {S A : Type u} [MeasurableSpace
   | 0, u => (u ⟨0, Finset.mem_Iic.2 le_rfl⟩).1
   | t + 1, u =>
       (prefixToHistory t
-          (fun i ↦ u ⟨i.1, Finset.mem_Iic.2 ((Finset.mem_Iic.1 i.2).trans t.le_succ)⟩),
+          (fun i ↦ u ⟨i.val, Finset.mem_Iic.2 ((Finset.mem_Iic.1 i.property).trans t.le_succ)⟩),
         (u ⟨t, Finset.mem_Iic.2 (Nat.le_succ t)⟩).2, (u ⟨t + 1, Finset.mem_Iic.2 le_rfl⟩).1)
 
 @[simp] lemma lastState_prefixToHistory {S A : Type u} :
@@ -333,7 +337,7 @@ private lemma prefixToHistory_frestrictLe {S A : Type u} :
   | 0, _ => rfl
   | t + 1, ω => by
       have hsub : (fun i : Finset.Iic t ↦ Preorder.frestrictLe (t + 1) ω
-          ⟨i.1, Finset.mem_Iic.2 ((Finset.mem_Iic.1 i.2).trans t.le_succ)⟩) =
+          ⟨i.val, Finset.mem_Iic.2 ((Finset.mem_Iic.1 i.property).trans t.le_succ)⟩) =
           Preorder.frestrictLe t ω := rfl
       rw [prefixToHistory, hsub, prefixToHistory_frestrictLe t ω]; rfl
 
@@ -825,10 +829,10 @@ private lemma coe_fDivRecession_add_subgrad {φ : ℝ → ℝ}
   set a := InformationTheory.fDivSubgrad φ
   have hdiv_eq : ∀ t : Set.Ioi (1 : ℝ),
       (φ t - a * ((t : ℝ) - 1)) / ((t : ℝ) - 1) + a = (φ t - φ 1) / ((t : ℝ) - 1) :=
-    fun t ↦ by have hne1 := (sub_pos.mpr t.2).ne'; rw [hφ, sub_zero]; field_simp; ring
+    fun t ↦ by have hne1 := (sub_pos.mpr t.property).ne'; rw [hφ, sub_zero]; field_simp; ring
   have hdiv_nn : ∀ t : Set.Ioi (1 : ℝ), 0 ≤ (φ t - a * ((t : ℝ) - 1)) / ((t : ℝ) - 1) := fun t ↦
     div_nonneg (sub_nonneg.mpr (InformationTheory.fDivSubgrad_spec hconv hφ
-      (zero_lt_one.trans t.2))) (sub_pos.mpr t.2).le
+      (zero_lt_one.trans t.property))) (sub_pos.mpr t.property).le
   refine le_antisymm ?_ ?_
   · by_cases htop : InformationTheory.fDivAsymptoticSlope φ = ⊤
     · simp [htop]
@@ -1460,7 +1464,7 @@ example : phiDivergence (fun t : ℝ ↦ |t - 1| / 2) (PMF.pure false) (PMF.pure
     rw [InformationTheory.fDivAsymptoticSlope_def, show (fun t : Set.Ioi (1 : ℝ) ↦
         (((|(t : ℝ) - 1| / 2 - |1 - 1| / 2) / ((t : ℝ) - 1) : ℝ) : EReal)) =
           fun _ ↦ ((1 / 2 : ℝ) : EReal) from
-      funext fun t ↦ by have hp := sub_pos.mpr t.2; simp [abs_of_pos hp]; field_simp [hp.ne'],
+      funext fun t ↦ by have h := sub_pos.mpr t.property; simp [abs_of_pos h]; field_simp [h.ne'],
       ciSup_const]
   rw [phiDivergence_eq_ofReal_sum hconv (by simp)
     ((continuous_abs.comp (continuous_id.sub continuous_const)).div_const 2).continuousWithinAt

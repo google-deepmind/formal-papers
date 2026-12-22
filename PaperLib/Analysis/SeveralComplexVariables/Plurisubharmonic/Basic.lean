@@ -162,7 +162,7 @@ private lemma measurable_circle_deficit {u : V → EReal} {U : Set V}
   let γ : ℝ → U := fun θ ↦ ⟨z + circleMap 0 1 θ • v, hD (circleMap_mem_disc_image z v θ)⟩
   have hγ : Continuous γ := Continuous.subtype_mk (by fun_prop) _
   have hu_θ : UpperSemicontinuous fun θ : ℝ ↦ u (z + circleMap 0 1 θ • v) :=
-    (upperSemicontinuousOn_iff_restrict.2 hu).comp hγ
+    (upperSemicontinuous_restrict_iff.2 hu).comp hγ
   have hsub : LowerSemicontinuous fun θ : ℝ ↦ (M : EReal) - u (z + circleMap 0 1 θ • v) := by
     refine lowerSemicontinuous_iff_isClosed_preimage.2 fun y ↦ ?_
     have hpre : (fun θ : ℝ ↦ (M : EReal) - u (z + circleMap 0 1 θ • v)) ⁻¹' Iic y =

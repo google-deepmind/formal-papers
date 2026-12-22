@@ -3,7 +3,12 @@ module
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-public import TauCeti.Analysis.Convex.Subdifferential
+public import TauCeti.Analysis.Convex.Subdifferential.Basic
+public import TauCeti.Analysis.Convex.Subdifferential.InnerProduct
+public import TauCeti.Analysis.Convex.Subdifferential.Intrinsic
+public import TauCeti.Analysis.Convex.Subdifferential.MaxFormula
+public import TauCeti.Analysis.Convex.Subdifferential.Nonempty
+public import TauCeti.Analysis.Convex.Subdifferential.Quadratic
 
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Normed.Module.Convex
@@ -72,6 +77,11 @@ $\dot{\gamma}(t) \in -H(\gamma(t))$ on real normed and inner product spaces:
   `ODE.IsDiffInclusionLyapunovOn.antitone`,
   `ODE.isDiffInclusionLyapunovOn_of_integral_dissipation`: Lyapunov predicates and integral
   dissipation criterion.
+
+## References
+
+* Yurii Averboukh, *Control theory approach to continuous-time finite state mean field games*,
+  arXiv:2103.07493 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -23,6 +23,12 @@ on `EuclideanSpace ℝ (Fin d)`, under standard Lean axioms.
   `measurableSet_closedBox`, `closedBox_mono`, `dyadicBoxShell`, `dyadicBoxInterval`,
   `dyadicSubCube`, `wassersteinEDist_one_le_tsum_dyadicBoxShell`.
 * Product variance helpers: `integral_mul_sq_le_of_integrable`, `integral_pi_sum_sq_eq`.
+
+## References
+
+* Benjamin Bobbia, Matthias Picard, *Active Learning for Regression based on Wasserstein
+  distance and GroupSort Neural Networks*, arXiv:2403.15108 (2024) (source licensed under CC0
+  1.0).
 -/
 
 public section

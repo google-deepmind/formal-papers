@@ -61,6 +61,11 @@ This module extends `PaperLib.Analysis.PDE.ConservationLaw` and
   `TauCeti.PDE.deriv_burgersClassicalSol_sin_add_const_pi`,
   `TauCeti.PDE.tendsto_deriv_burgersClassicalSol_sin_add_const_pi_atBot`,
   `TauCeti.PDE.not_injective_charMap_sin_add_const`.
+
+## References
+
+* Chun Kit Hung, Shingyu Leung, *A Simple Embedding Method for Scalar Hyperbolic Conservation
+  Laws on Implicit Surfaces*, arXiv:2307.07151 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

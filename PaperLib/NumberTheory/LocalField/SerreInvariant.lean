@@ -68,6 +68,8 @@ classification theorem under standard Lean axioms:
   261, Ch. 5, ISBN 3-540-12546-9.
 * [J. W. S. Cassels, *Local Fields*][cassels1986local] (1986), London Mathematical Society Student
   Texts, Ch. 2–3, doi:10.1017/cbo9781139171885.
+* Patrick Erik Bradley, Ángel Morán Ledezma, *Hearing the Serre invariant of a compact $p$-adic
+  analytic manifold*, arXiv:2511.20631 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -352,10 +354,10 @@ theorem qAdicMod_zpow (z : ℤ)
 theorem qAdicMod_finset_sum {ι : Type*} (s : Finset ι) (f : ι → ℝ)
     (hf : ∀ i ∈ s, ∃ (a : ℤ) (b : ℕ), f i = (a : ℝ) / (Nat.card 𝓀[K] : ℝ) ^ b)
     (hsum : ∃ (a : ℤ) (b : ℕ), (∑ i ∈ s, f i) = (a : ℝ) / (Nat.card 𝓀[K] : ℝ) ^ b) :
-    qAdicMod K hsum = ∑ i ∈ s.attach, qAdicMod K (hf i.1 i.2) := by
+    qAdicMod K hsum = ∑ i ∈ s.attach, qAdicMod K (hf i.val i.property) := by
   classical
   have hq : (Nat.card 𝓀[K] : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'
-  choose a b hab using fun i : s ↦ hf i.1 i.2
+  choose a b hab using fun i : s ↦ hf i.val i.property
   let B : ℕ := s.attach.sup (fun i ↦ b i)
   have hB : ∀ i : s, b i ≤ B := fun i ↦ Finset.le_sup (Finset.mem_attach s i)
   let num : ℤ := ∑ i ∈ s.attach, a i * (Nat.card 𝓀[K] : ℤ) ^ (B - b i)
@@ -371,7 +373,7 @@ theorem qAdicMod_finset_sum {ι : Type*} (s : Finset ι) (f : ι → ℝ)
   rw [Int.cast_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [Int.cast_mul, Int.cast_pow, Int.cast_natCast, natCard_residueField_cast_zmod, one_pow,
-    mul_one, qAdicMod_eq_of_eq K (hf i.1 i.2) (a i) (b i) (hab i)]
+    mul_one, qAdicMod_eq_of_eq K (hf i.val i.property) (a i) (b i) (hab i)]
 
 /-- The canonical **Serre invariant** $i(X) \in \mathbb{Z}/(q - 1)\mathbb{Z}$ of a compact
 Hausdorff charted $n$-manifold `X` over `K`, defined via the number of pieces in a finite
@@ -452,7 +454,7 @@ private theorem qAdicMod_disjointPolydisc_eq [MeasurableSpace K] [BorelSpace K]
         subst h
         exact ⟨hw, hmem⟩
       rw [← himg]
-      exact (MeasurableEmbedding.subtype_coe (hsrc_meas i)).measurableSet_image.mpr
+      exact (MeasurableEmbedding.subtypeVal (hsrc_meas i)).measurableSet_image.mpr
         (hcont.measurable (isClopen_coordBall K n p.1 p.2).isOpen.measurableSet)
     have hpiece_disj : (S : Set ((Fin n → K) × ℤ)).PairwiseDisjoint piece := by
       intro p₁ hp₁ p₂ hp₂ hne
@@ -535,7 +537,7 @@ private theorem qAdicMod_disjointPolydisc_eq [MeasurableSpace K] [BorelSpace K]
       · lift (-exp) to ℕ using (by omega) with b hb
         exact ⟨1, b, by
           rw [show exp = -(b : ℤ) by omega, zpow_neg, zpow_natCast, Int.cast_one, one_div]⟩
-    choose ap bp hap using fun p : S ↦ hterm_rat p.1 p.2
+    choose ap bp hap using fun p : S ↦ hterm_rat p.val p.property
     let B : ℕ := S.attach.sup (fun p ↦ bp p)
     have hB_ge : ∀ p : S, bp p ≤ B := fun p ↦ Finset.le_sup (Finset.mem_attach S p)
     have hq : (Nat.card 𝓀[K] : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'
@@ -564,7 +566,7 @@ private theorem qAdicMod_disjointPolydisc_eq [MeasurableSpace K] [BorelSpace K]
         rw [qAdicMod_eq_of_eq K (hterm_rat p hp) a b hab,
           qAdicMod_eq_of_eq K hex' a b (hc ▸ hab)]
       rw [heq_mod, qAdicMod_zpow]
-    rw [Finset.sum_congr rfl fun p _ ↦ hpiece_one p.1 p.2, Finset.sum_const,
+    rw [Finset.sum_congr rfl fun p _ ↦ hpiece_one p.val p.property, Finset.sum_const,
       Finset.card_attach, nsmul_eq_mul, mul_one]
     exact card_modEq_one_of_coordBall_partition K n S 0 0 hS_disj hS_union
   have hpart_i : ∀ i : Fin r,
@@ -580,7 +582,7 @@ private theorem qAdicMod_disjointPolydisc_eq [MeasurableSpace K] [BorelSpace K]
   rw [qAdicMod_congr_eq K huniv_sum hx hx_sum,
     qAdicMod_finset_sum K Finset.univ (fun i ↦ μω.measure.real (src i))
       (fun i _ ↦ hpart_i i) hx_sum]
-  rw [Finset.sum_congr rfl fun i _ ↦ (hi_rat i.1).2 (hpart_i i.1), Finset.sum_const,
+  rw [Finset.sum_congr rfl fun i _ ↦ (hi_rat i.val).2 (hpart_i i.val), Finset.sum_const,
     Finset.card_attach, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one]
 
 /-- **Serre's 1965 theorem (form independence of total volume mod $q - 1$):** For any compact

@@ -17,6 +17,11 @@ for all $k \ge 2$:
   transfer on shift differences.
 - `CircleMethod.norm_sum_Ioc_stdExp_le_kth_deriv`: van der Corput's $k$-th derivative test
   ($k \ge 2$).
+
+## References
+
+* Ataleshvara Bhargava, *Mean Value Estimates for a Real-Exponent Analogue of Waring's Problem*,
+  arXiv:2608.18356 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -48,6 +48,11 @@ All results are proved unconditionally under standard Lean axioms.
 * `HigherOrderElliptic.exists_const_norm_weakMultiDeriv_halfSpaceConstResolvent_le`:
   scale-invariant derivative bounds `μ^{2m - |α|} ‖D^α R_μ f‖_{L^p} ≤ C ‖f‖_{L^p}` uniform in
   `μ > 0`, `|α| ≤ 2m`, and `f`.
+
+## References
+
+* Jakub Siemianowski, *Brezis--Kato Type Regularity Results for Higher Order Elliptic
+  Operators*, arXiv:2202.11408 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -102,6 +107,10 @@ private lemma norm_halfSpaceTestToSchwartz_toLp {d : ℕ} {p : ℝ≥0∞}
     (φ : 𝓓(halfSpaceOpen d, ℂ)) :
     ‖(halfSpaceTestToSchwartz φ).toLp p (volume : Measure (EuclideanSpace ℝ (Fin (d + 1))))‖ =
       ‖halfSpaceTestToLp d p φ‖ := by
+  by_cases hp : p = 0
+  · subst hp
+    rw [Lp.norm_def, Lp.norm_def, eLpNorm_exponent_zero (Lp.aestronglyMeasurable _),
+      eLpNorm_exponent_zero (Lp.aestronglyMeasurable _)]
   let Ω := halfSpaceOpen d
   have hzero : ∀ x ∉ (Ω : Set (EuclideanSpace ℝ (Fin (d + 1)))), φ x = 0 := fun x hx ↦
     image_eq_zero_of_notMem_tsupport fun hmem ↦ hx (φ.tsupport_subset hmem)
@@ -114,7 +123,7 @@ private lemma norm_halfSpaceTestToSchwartz_toLp {d : ℕ} {p : ℝ≥0∞}
       · simp [Set.indicator_of_notMem hx, halfSpaceTestToSchwartz_apply, hzero x hx]
     rw [hind, eLpNorm_indicator_eq_eLpNorm_restrict Ω.isOpen.measurableSet.nullMeasurableSet]
   rw [Lp.norm_def, Lp.norm_def,
-    eLpNorm_congr_ae (SchwartzMap.coeFn_toLp (halfSpaceTestToSchwartz φ) p volume),
+    eLpNorm_congr_ae (SchwartzMap.coeFn_toLp (halfSpaceTestToSchwartz φ) hp volume),
     eLpNorm_congr_ae (coeFn_halfSpaceTestToLp_ae φ), heq]
 
 private lemma denseRange_halfSpaceTestToLp {d : ℕ} {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp_top : p ≠ ⊤) :
@@ -123,7 +132,7 @@ private lemma denseRange_halfSpaceTestToLp {d : ℕ} {p : ℝ≥0∞} [Fact (1 �
   let ν := volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (d + 1))))
   let μ_sub : Measure Ω := volume.comap (Subtype.val : Ω → EuclideanSpace ℝ (Fin (d + 1)))
   have hme : MeasurableEmbedding (Subtype.val : Ω → EuclideanSpace ℝ (Fin (d + 1))) :=
-    MeasurableEmbedding.subtype_coe Ω.isOpen.measurableSet
+    MeasurableEmbedding.subtypeVal Ω.isOpen.measurableSet
   have hmp : MeasurePreserving (Subtype.val : Ω → EuclideanSpace ℝ (Fin (d + 1))) μ_sub ν := by
     refine ⟨hme.measurable, ?_⟩
     ext s hs
@@ -136,7 +145,7 @@ private lemma denseRange_halfSpaceTestToLp {d : ℕ} {p : ℝ≥0∞} [Fact (1 �
     refine ⟨fun K hK ↦ ?_⟩
     rw [Measure.comap_apply _ Subtype.val_injective (fun s hs ↦ hme.measurableSet_image.2 hs) _
       hK.measurableSet]
-    exact (hK.image continuous_subtype_val).measure_lt_top
+    exact (hK.image continuous_subtypeVal).measure_lt_top
   refine fun f ↦ Metric.mem_closure_iff.2 fun ε hε ↦ ?_
   have hdense := TestFunction.denseRange_toLp (n := (⊤ : ℕ∞)) (Ω := Ω) (F := ℂ) (p := p)
     (μ := μ_sub) hp_top
@@ -463,15 +472,16 @@ private lemma memLp_iteratedFDeriv_preResolventFun {d m : ℕ} (hm : 1 ≤ m)
       (volume.restrict (halfSpaceOpen d : Set (EuclideanSpace ℝ (Fin (d + 1))))) := by
   obtain ⟨C, hC_pos, hC⟩ :=
     exists_const_eLpNorm_coordMultiDeriv_preResolventFun_le hm hp1 hp_top c hc
-  exact (eLpNorm_iteratedFDeriv_preResolventFun_le hm hp1 c hc hμ hC_pos (hC hμ) φ hr).trans_lt
-    ENNReal.ofReal_lt_top
+  exact (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans hp1)).2 <|
+    (eLpNorm_iteratedFDeriv_preResolventFun_le hm hp1 c hc hμ hC_pos (hC hμ) φ hr).trans_lt
+      ENNReal.ofReal_lt_top
 
 private lemma exists_preResolventDirichlet {d m : ℕ} (hm : 1 ≤ m)
     {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp1 : 1 < p) (hp_top : p ≠ ⊤)
     (c : MultiIndex (d + 1) → ℂ) (hc : IsStronglyEllipticConst m c)
     {μ : ℝ} (hμ : 0 < μ) (φ : 𝓓(halfSpaceOpen d, ℂ)) :
     ∃ u : dirichletDomainSubmodule volume (halfSpaceOpen d) p m,
-      (ComplexWkp.toLp u.1 : EuclideanSpace ℝ (Fin (d + 1)) → ℂ) =ᵐ[
+      (ComplexWkp.toLp u.val : EuclideanSpace ℝ (Fin (d + 1)) → ℂ) =ᵐ[
         volume.restrict (halfSpaceOpen d : Set (EuclideanSpace ℝ (Fin (d + 1))))]
         preResolventFun hm c hc μ φ := by
   let Ω := halfSpaceOpen d
@@ -527,7 +537,7 @@ private lemma toLp_preResolventDirichletFun_ae {d m : ℕ} (hm : 1 ≤ m)
     {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp1 : 1 < p) (hp_top : p ≠ ⊤)
     (c : MultiIndex (d + 1) → ℂ) (hc : IsStronglyEllipticConst m c)
     {μ : ℝ} (hμ : 0 < μ) (φ : 𝓓(halfSpaceOpen d, ℂ)) :
-    (ComplexWkp.toLp (preResolventDirichletFun hm hp1 hp_top c hc hμ φ).1 :
+    (ComplexWkp.toLp (preResolventDirichletFun hm hp1 hp_top c hc hμ φ).val :
         EuclideanSpace ℝ (Fin (d + 1)) → ℂ) =ᵐ[
       volume.restrict (halfSpaceOpen d : Set (EuclideanSpace ℝ (Fin (d + 1))))]
       preResolventFun hm c hc μ φ :=
@@ -545,10 +555,10 @@ private def preResolventLinear {d m : ℕ} (hm : 1 ≤ m)
     apply Lp.ext
     have hadd_lp : (ComplexWkp.toLp
         ((preResolventDirichletFun hm hp1 hp_top c hc hμ φ₁ +
-          preResolventDirichletFun hm hp1 hp_top c hc hμ φ₂).1) : _ → ℂ) =ᵐ[
+          preResolventDirichletFun hm hp1 hp_top c hc hμ φ₂).val) : _ → ℂ) =ᵐ[
         volume.restrict (halfSpaceOpen d : Set (EuclideanSpace ℝ (Fin (d + 1))))]
-        (ComplexWkp.toLp (preResolventDirichletFun hm hp1 hp_top c hc hμ φ₁).1 : _ → ℂ) +
-        (ComplexWkp.toLp (preResolventDirichletFun hm hp1 hp_top c hc hμ φ₂).1 : _ → ℂ) := by
+        (ComplexWkp.toLp (preResolventDirichletFun hm hp1 hp_top c hc hμ φ₁).val : _ → ℂ) +
+        (ComplexWkp.toLp (preResolventDirichletFun hm hp1 hp_top c hc hμ φ₂).val : _ → ℂ) := by
       rw [Submodule.coe_add, map_add]
       exact Lp.coeFn_add _ _
     filter_upwards [toLp_preResolventDirichletFun_ae hm hp1 hp_top c hc hμ (φ₁ + φ₂),
@@ -566,9 +576,9 @@ private def preResolventLinear {d m : ℕ} (hm : 1 ≤ m)
     apply ComplexWkp.toLp_injective
     apply Lp.ext
     have hsmul_lp : (ComplexWkp.toLp
-        ((a • preResolventDirichletFun hm hp1 hp_top c hc hμ φ).1) : _ → ℂ) =ᵐ[
+        ((a • preResolventDirichletFun hm hp1 hp_top c hc hμ φ).val) : _ → ℂ) =ᵐ[
         volume.restrict (halfSpaceOpen d : Set (EuclideanSpace ℝ (Fin (d + 1))))]
-        a • (ComplexWkp.toLp (preResolventDirichletFun hm hp1 hp_top c hc hμ φ).1 : _ → ℂ) := by
+        a • (ComplexWkp.toLp (preResolventDirichletFun hm hp1 hp_top c hc hμ φ).val : _ → ℂ) := by
       rw [Submodule.coe_smul, map_smul]
       exact Lp.coeFn_smul _ _
     filter_upwards [toLp_preResolventDirichletFun_ae hm hp1 hp_top c hc hμ (a • φ),
@@ -645,9 +655,9 @@ private lemma exists_bound_preResolventLinear {d m : ℕ} (hm : 1 ≤ m)
     exists_const_eLpNorm_coordMultiDeriv_preResolventFun_le hm hp1 hp_top c hc
   refine ⟨2 * Real.sqrt 2 * ∑ r ∈ Finset.range (2 * m + 1),
     ((d + 1 : ℝ) ^ r) * (C / μ ^ (2 * m - r)), fun φ ↦ ?_⟩
-  change ‖(preResolventDirichletFun hm hp1 hp_top c hc hμ φ).1‖ ≤ _
+  change ‖(preResolventDirichletFun hm hp1 hp_top c hc hμ φ).val‖ ≤ _
   have h1 := complexWkp_norm_le_sum_eLpNorm_of_contDiffOn_hs
-    (preResolventDirichletFun hm hp1 hp_top c hc hμ φ).1
+    (preResolventDirichletFun hm hp1 hp_top c hc hμ φ).val
     (contDiffOn_preResolventFun hm c hc hμ φ (2 * m))
     (toLp_preResolventDirichletFun_ae hm hp1 hp_top c hc hμ φ)
     (fun r hr ↦ memLp_iteratedFDeriv_preResolventFun hm hp1 hp_top c hc hμ φ hr)
@@ -708,28 +718,28 @@ theorem exists_const_norm_weakMultiDeriv_halfSpaceConstResolvent_le {d m : ℕ} 
       (hα : MultiIndex.degree α ≤ 2 * m)
       (f : Lp ℂ p (volume.restrict (halfSpaceOpen d : Set (EuclideanSpace ℝ (Fin (d + 1)))))),
       μ ^ (2 * m - MultiIndex.degree α) *
-          ‖weakMultiDeriv α hα (halfSpaceConstResolvent hm hp1 hp_top c hc hμ f).1‖ ≤
+          ‖weakMultiDeriv α hα (halfSpaceConstResolvent hm hp1 hp_top c hc hμ f).val‖ ≤
         C * ‖f‖ := by
   obtain ⟨C, hC_pos, hC⟩ :=
     exists_const_eLpNorm_coordMultiDeriv_preResolventFun_le hm hp1 hp_top c hc
   refine ⟨C, hC_pos, fun {μ} hμ α hα f ↦ ?_⟩
   let R := halfSpaceConstResolvent hm hp1 hp_top c hc hμ
   let lhs : Lp ℂ p (volume.restrict (halfSpaceOpen d : Set (EuclideanSpace ℝ (Fin (d + 1))))) → ℝ :=
-    fun g ↦ μ ^ (2 * m - MultiIndex.degree α) * ‖weakMultiDeriv α hα (R g).1‖
+    fun g ↦ μ ^ (2 * m - MultiIndex.degree α) * ‖weakMultiDeriv α hα (R g).val‖
   let rhs : Lp ℂ p (volume.restrict (halfSpaceOpen d : Set (EuclideanSpace ℝ (Fin (d + 1))))) → ℝ :=
     fun g ↦ C * ‖g‖
   have hclosed : IsClosed {g | lhs g ≤ rhs g} :=
     isClosed_le
       (continuous_const.mul ((weakMultiDeriv α hα).continuous.comp
-        (continuous_subtype_val.comp R.continuous)).norm)
+        (continuous_subtypeVal.comp R.continuous)).norm)
       (continuous_const.mul continuous_norm)
   have hrange : Set.range (halfSpaceTestToLp d p) ⊆ {g | lhs g ≤ rhs g} := by
     rintro _ ⟨φ, rfl⟩
     change μ ^ (2 * m - MultiIndex.degree α) *
-        ‖weakMultiDeriv α hα (R (halfSpaceTestToLp d p φ)).1‖ ≤
+        ‖weakMultiDeriv α hα (R (halfSpaceTestToLp d p φ)).val‖ ≤
       C * ‖halfSpaceTestToLp d p φ‖
     rw [halfSpaceConstResolvent_testToLp]
-    let U := (preResolventLinear hm hp1 hp_top c hc hμ φ).1
+    let U := (preResolventLinear hm hp1 hp_top c hc hμ φ).val
     have hwd : (weakMultiDeriv α hα U : EuclideanSpace ℝ (Fin (d + 1)) → ℂ) =ᵐ[
         volume.restrict (halfSpaceOpen d : Set (EuclideanSpace ℝ (Fin (d + 1))))]
         coordMultiDeriv α (preResolventFun hm c hc μ φ) :=
@@ -755,7 +765,7 @@ private lemma sum_a_const_mul_coordMultiDeriv {d m : ℕ}
       a_const α = fun _ ↦ if MultiIndex.degree α = 2 * m then c α else 0)
     (f : EuclideanSpace ℝ (Fin (d + 1)) → ℂ) (y : EuclideanSpace ℝ (Fin (d + 1))) :
     ∑ α ∈ (multiIndicesLe (d + 1) (2 * m)).attach,
-        a_const α.1 y * coordMultiDeriv α.1 f y =
+        a_const α.val y * coordMultiDeriv α.val f y =
       ∑ α ∈ multiIndicesEq (d + 1) (2 * m), c α * coordMultiDeriv α f y := by
   rw [Finset.sum_attach (multiIndicesLe (d + 1) (2 * m))
     (fun α ↦ a_const α y * coordMultiDeriv α f y)]
@@ -777,8 +787,8 @@ private lemma wholeSpace_preResolventSchwartz_ode_ae {d m : ℕ} (hm : 1 ≤ m)
     (φ : 𝓓(halfSpaceOpen d, ℂ)) :
     ∀ᵐ y ∂(volume.restrict (halfSpaceOpen d : Set (EuclideanSpace ℝ (Fin (d + 1))))),
       (-1 : ℂ) ^ m * ∑ α ∈ (multiIndicesLe (d + 1) (2 * m)).attach,
-        a_const α.1 y *
-          coordMultiDeriv α.1 (preResolventSchwartz (m := m) c μ φ : _ → ℂ) y +
+        a_const α.val y *
+          coordMultiDeriv α.val (preResolventSchwartz (m := m) c μ φ : _ → ℂ) y +
         (μ : ℂ) ^ (2 * m) * preResolventSchwartz (m := m) c μ φ y = φ y := by
   let Ω := halfSpaceOpen d
   let Ωtop : Opens (EuclideanSpace ℝ (Fin (d + 1))) := ⊤
@@ -800,11 +810,11 @@ private lemma wholeSpace_preResolventSchwartz_ode_ae {d m : ℕ} (hm : 1 ≤ m)
   have hΩ_sub : (Ω : Set (EuclideanSpace ℝ (Fin (d + 1)))) ⊆
       (Ωtop : Set (EuclideanSpace ℝ (Fin (d + 1)))) := Set.subset_univ _
   have hV_deriv : ∀ᵐ y ∂ν, ∀ α : {α // α ∈ multiIndicesLe (d + 1) (2 * m)},
-      (weakMultiDeriv α.1 (mem_multiIndicesLe.1 α.2) V : _ → ℂ) y =
-        coordMultiDeriv α.1 (v : _ → ℂ) y :=
+      (weakMultiDeriv α.val (mem_multiIndicesLe.1 α.property) V : _ → ℂ) y =
+        coordMultiDeriv α.val (v : _ → ℂ) y :=
     ae_all_iff.2 fun α ↦
       ae_restrict_of_ae_restrict_of_subset hΩ_sub
-        (weakMultiDeriv_contDiff_compat α.1 (mem_multiIndicesLe.1 α.2) V
+        (weakMultiDeriv_contDiff_compat α.val (mem_multiIndicesLe.1 α.property) V
           ((v.smooth ((2 * m : ℕ) : ℕ∞)).contDiffOn) hV_ae)
   have h1 := ae_restrict_of_ae_restrict_of_subset hΩ_sub
     (Lp.coeFn_add (ellipticOpLpL Ωtop p m a_const ha_top V)
@@ -819,7 +829,7 @@ private lemma wholeSpace_preResolventSchwartz_ode_ae {d m : ℕ} (hm : 1 ≤ m)
     have hcoe : (φ_top : _ → ℂ) =ᵐ[νtop] (φ_S : _ → ℂ) := by
       have hs : ((φ_S.toLp p volume : Lp ℂ p volume) : _ → ℂ) =ᵐ[νtop] (φ_S : _ → ℂ) := by
         simpa only [νtop, Ωtop, Opens.coe_top, Measure.restrict_univ] using
-          SchwartzMap.coeFn_toLp φ_S p volume
+          SchwartzMap.coeFn_toLp φ_S (zero_lt_one.trans hp1).ne' volume
       filter_upwards [hs] with y hy; rw [coeFn_castLpₗᵢ, hy]
     exact (ae_restrict_of_ae_restrict_of_subset hΩ_sub hcoe).mono
       fun y hy ↦ by simpa [φ_S, halfSpaceTestToSchwartz_apply] using hy
@@ -834,23 +844,23 @@ private lemma weakMultiDeriv_preResolventDirichlet_ae {d m : ℕ} (hm : 1 ≤ m)
     (hc : IsStronglyEllipticConst m c) {μ : ℝ} (hμ : 0 < μ) (φ : 𝓓(halfSpaceOpen d, ℂ)) :
     ∀ᵐ y ∂(volume.restrict (halfSpaceOpen d : Set (EuclideanSpace ℝ (Fin (d + 1))))),
       ∀ α : {α // α ∈ multiIndicesLe (d + 1) (2 * m)},
-        (weakMultiDeriv α.1 (mem_multiIndicesLe.1 α.2)
-          (preResolventDirichletFun hm hp1 hp_top c hc hμ φ).1 : _ → ℂ) y =
-          coordMultiDeriv α.1 (preResolventSchwartz (m := m) c μ φ : _ → ℂ) y -
-            coordMultiDeriv α.1
+        (weakMultiDeriv α.val (mem_multiIndicesLe.1 α.property)
+          (preResolventDirichletFun hm hp1 hp_top c hc hμ φ).val : _ → ℂ) y =
+          coordMultiDeriv α.val (preResolventSchwartz (m := m) c μ φ : _ → ℂ) y -
+            coordMultiDeriv α.val
               (poissonCorrector hm (isStronglyEllipticOn_of_const hc) μ
                 (preResolventSchwartz (m := m) c μ φ)) y := by
   refine ae_all_iff.2 fun α ↦ ?_
-  filter_upwards [weakMultiDeriv_contDiff_compat α.1 (mem_multiIndicesLe.1 α.2)
-      (preResolventDirichletFun hm hp1 hp_top c hc hμ φ).1
+  filter_upwards [weakMultiDeriv_contDiff_compat α.val (mem_multiIndicesLe.1 α.property)
+      (preResolventDirichletFun hm hp1 hp_top c hc hμ φ).val
       (contDiffOn_preResolventFun hm c hc hμ φ (2 * m))
       (toLp_preResolventDirichletFun_ae hm hp1 hp_top c hc hμ φ),
     ae_restrict_mem (halfSpaceOpen d).isOpen.measurableSet] with y hy1 hy2
   rw [hy1]
-  exact coordMultiDeriv_sub α.1
-    (((preResolventSchwartz (m := m) c μ φ).smooth (MultiIndex.degree α.1)).contDiffAt)
+  exact coordMultiDeriv_sub α.val
+    (((preResolventSchwartz (m := m) c μ φ).smooth (MultiIndex.degree α.val)).contDiffAt)
     ((contDiffOn_poissonCorrector hm (isStronglyEllipticOn_of_const hc) hμ
-      (preResolventSchwartz (m := m) c μ φ) (MultiIndex.degree α.1)).contDiffAt
+      (preResolventSchwartz (m := m) c μ φ) (MultiIndex.degree α.val)).contDiffAt
       ((halfSpaceOpen d).isOpen.mem_nhds hy2))
 
 private lemma ellipticOpLpL_preResolventDirichlet_add_smul {d m : ℕ} (hm : 1 ≤ m)
@@ -864,13 +874,13 @@ private lemma ellipticOpLpL_preResolventDirichlet_add_smul {d m : ℕ} (hm : 1 �
         (volume.restrict (halfSpaceOpen d : Set (EuclideanSpace ℝ (Fin (d + 1))))))
     (φ : 𝓓(halfSpaceOpen d, ℂ)) :
     ellipticOpLpL (halfSpaceOpen d) p m a_const ha_const
-        (preResolventDirichletFun hm hp1 hp_top c hc hμ φ).1 +
+        (preResolventDirichletFun hm hp1 hp_top c hc hμ φ).val +
       ((μ : ℂ) ^ (2 * m)) •
-        ComplexWkp.toLp (preResolventDirichletFun hm hp1 hp_top c hc hμ φ).1 =
+        ComplexWkp.toLp (preResolventDirichletFun hm hp1 hp_top c hc hμ φ).val =
       halfSpaceTestToLp d p φ := by
   let Ω := halfSpaceOpen d
   let ν := volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (d + 1))))
-  let U := (preResolventDirichletFun hm hp1 hp_top c hc hμ φ).1
+  let U := (preResolventDirichletFun hm hp1 hp_top c hc hμ φ).val
   let v := preResolventSchwartz (m := m) c μ φ
   let w := poissonCorrector hm (isStronglyEllipticOn_of_const hc) μ v
   apply Lp.ext
@@ -888,24 +898,24 @@ private lemma ellipticOpLpL_preResolventDirichlet_add_smul {d m : ℕ} (hm : 1 �
     (halfSpaceTestToLp d p φ : _ → ℂ) y
   rw [ha, Pi.add_apply, hs, Pi.smul_apply, smul_eq_mul, hop, hto, hφ]
   have hsum : ∑ α ∈ (multiIndicesLe (d + 1) (2 * m)).attach,
-        a_const α.1 y * (weakMultiDeriv α.1 (mem_multiIndicesLe.1 α.2) U : _ → ℂ) y =
+        a_const α.val y * (weakMultiDeriv α.val (mem_multiIndicesLe.1 α.property) U : _ → ℂ) y =
       ∑ α ∈ (multiIndicesLe (d + 1) (2 * m)).attach,
-        a_const α.1 y * coordMultiDeriv α.1 (v : _ → ℂ) y -
+        a_const α.val y * coordMultiDeriv α.val (v : _ → ℂ) y -
       ∑ α ∈ (multiIndicesLe (d + 1) (2 * m)).attach,
-        a_const α.1 y * coordMultiDeriv α.1 w y := by
+        a_const α.val y * coordMultiDeriv α.val w y := by
     rw [← Finset.sum_sub_distrib]
     exact Finset.sum_congr rfl fun α _ ↦ by rw [hd α, mul_sub]
   have hw_ode : (-1 : ℂ) ^ m * ∑ α ∈ (multiIndicesLe (d + 1) (2 * m)).attach,
-        a_const α.1 y * coordMultiDeriv α.1 w y + (μ : ℂ) ^ (2 * m) * w y = 0 := by
+        a_const α.val y * coordMultiDeriv α.val w y + (μ : ℂ) ^ (2 * m) * w y = 0 := by
     rw [sum_a_const_mul_coordMultiDeriv c a_const ha_eq w y]
     exact poissonCorrector_ode_zero hm (isStronglyEllipticOn_of_const hc) hμ v hy
   have hsplit : (-1 : ℂ) ^ m * ∑ α ∈ (multiIndicesLe (d + 1) (2 * m)).attach,
-        a_const α.1 y * (weakMultiDeriv α.1 (mem_multiIndicesLe.1 α.2) U : _ → ℂ) y +
+        a_const α.val y * (weakMultiDeriv α.val (mem_multiIndicesLe.1 α.property) U : _ → ℂ) y +
       (μ : ℂ) ^ (2 * m) * preResolventFun hm c hc μ φ y =
       ((-1 : ℂ) ^ m * ∑ α ∈ (multiIndicesLe (d + 1) (2 * m)).attach,
-        a_const α.1 y * coordMultiDeriv α.1 (v : _ → ℂ) y + (μ : ℂ) ^ (2 * m) * v y) -
+        a_const α.val y * coordMultiDeriv α.val (v : _ → ℂ) y + (μ : ℂ) ^ (2 * m) * v y) -
       ((-1 : ℂ) ^ m * ∑ α ∈ (multiIndicesLe (d + 1) (2 * m)).attach,
-        a_const α.1 y * coordMultiDeriv α.1 w y + (μ : ℂ) ^ (2 * m) * w y) := by
+        a_const α.val y * coordMultiDeriv α.val w y + (μ : ℂ) ^ (2 * m) * w y) := by
     rw [hsum]; dsimp only [preResolventFun]; ring
   rw [hsplit, hv, hw_ode, sub_zero]
 
@@ -922,20 +932,20 @@ theorem ellipticOpLpL_halfSpaceConstResolvent_add_smul {d m : ℕ} (hm : 1 ≤ m
         (volume.restrict (halfSpaceOpen d : Set (EuclideanSpace ℝ (Fin (d + 1))))))
     (f : Lp ℂ p (volume.restrict (halfSpaceOpen d : Set (EuclideanSpace ℝ (Fin (d + 1)))))) :
     ellipticOpLpL (halfSpaceOpen d) p m a_const ha_const
-        (halfSpaceConstResolvent hm hp1 hp_top c hc hμ f).1 +
+        (halfSpaceConstResolvent hm hp1 hp_top c hc hμ f).val +
       ((μ : ℂ) ^ (2 * m)) •
-        ComplexWkp.toLp (halfSpaceConstResolvent hm hp1 hp_top c hc hμ f).1 = f := by
+        ComplexWkp.toLp (halfSpaceConstResolvent hm hp1 hp_top c hc hμ f).val = f := by
   let Ω := halfSpaceOpen d
   let ν := volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (d + 1))))
   let R := halfSpaceConstResolvent hm hp1 hp_top c hc hμ
   let T : Lp ℂ p ν → Lp ℂ p ν := fun g ↦
-    ellipticOpLpL Ω p m a_const ha_const (R g).1 +
-      ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp (R g).1
+    ellipticOpLpL Ω p m a_const ha_const (R g).val +
+      ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp (R g).val
   have hT_cont : Continuous T :=
     ((ellipticOpLpL Ω p m a_const ha_const).continuous.comp
-      (continuous_subtype_val.comp R.continuous)).add
+      (continuous_subtypeVal.comp R.continuous)).add
       ((continuous_const_smul ((μ : ℂ) ^ (2 * m))).comp
-        (ComplexWkp.toLp.continuous.comp (continuous_subtype_val.comp R.continuous)))
+        (ComplexWkp.toLp.continuous.comp (continuous_subtypeVal.comp R.continuous)))
   have htest : ∀ φ : 𝓓(Ω, ℂ), T (halfSpaceTestToLp d p φ) = halfSpaceTestToLp d p φ := fun φ ↦ by
     dsimp only [T, R]
     rw [halfSpaceConstResolvent_testToLp]
@@ -963,14 +973,14 @@ private lemma integral_toLp_mul_eq_zero_of_symm_sol {d m : ℕ}
         (volume.restrict (halfSpaceOpen d : Set (EuclideanSpace ℝ (Fin (d + 1))))))
     (μ : ℝ)
     (h : dirichletDomainSubmodule volume (halfSpaceOpen d) p m)
-    (hLh : ellipticOpLpL (halfSpaceOpen d) p m a_const ha_const h.1 +
-      ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp h.1 = 0)
+    (hLh : ellipticOpLpL (halfSpaceOpen d) p m a_const ha_const h.val +
+      ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp h.val = 0)
     (ϕ : dirichletDomainSubmodule volume (halfSpaceOpen d) q m)
     (f : Lp ℂ q (volume.restrict (halfSpaceOpen d : Set (EuclideanSpace ℝ (Fin (d + 1))))))
-    (hϕ_sol : ellipticOpLpL (halfSpaceOpen d) q m a_const ha_const ϕ.1 +
-      ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp ϕ.1 = f) :
+    (hϕ_sol : ellipticOpLpL (halfSpaceOpen d) q m a_const ha_const ϕ.val +
+      ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp ϕ.val = f) :
     ∫ x in (halfSpaceOpen d : Set (EuclideanSpace ℝ (Fin (d + 1)))),
-      (ComplexWkp.toLp h.1 : EuclideanSpace ℝ (Fin (d + 1)) → ℂ) x *
+      (ComplexWkp.toLp h.val : EuclideanSpace ℝ (Fin (d + 1)) → ℂ) x *
         (f : EuclideanSpace ℝ (Fin (d + 1)) → ℂ) x = 0 := by
   have hsymm := integral_ellipticOpLpL_dirichlet_halfSpace_symm (p := p) (q := q)
     c a_const ha_eq ha_const ha_const μ h ϕ
@@ -979,7 +989,7 @@ private lemma integral_toLp_mul_eq_zero_of_symm_sol {d m : ℕ}
       (halfSpaceOpen d : Set (EuclideanSpace ℝ (Fin (d + 1))))),
       ((0 : Lp ℂ p (volume.restrict
         (halfSpaceOpen d : Set (EuclideanSpace ℝ (Fin (d + 1)))))) : _ → ℂ) x *
-        (ComplexWkp.toLp ϕ.1 : _ → ℂ) x = 0 := by
+        (ComplexWkp.toLp ϕ.val : _ → ℂ) x = 0 := by
     filter_upwards [Lp.coeFn_zero ℂ p
       (volume.restrict (halfSpaceOpen d : Set (EuclideanSpace ℝ (Fin (d + 1)))))] with x hx
     rw [hx, Pi.zero_apply, zero_mul]
@@ -996,12 +1006,12 @@ private lemma integral_test_smul_toLp_eq_zero_of_ellipticOpLpL_eq_zero {d m : �
       MemLp (a_const α) ⊤
         (volume.restrict (halfSpaceOpen d : Set (EuclideanSpace ℝ (Fin (d + 1))))))
     (h : dirichletDomainSubmodule volume (halfSpaceOpen d) p m)
-    (hLh : ellipticOpLpL (halfSpaceOpen d) p m a_const ha_const h.1 +
-      ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp h.1 = 0)
+    (hLh : ellipticOpLpL (halfSpaceOpen d) p m a_const ha_const h.val +
+      ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp h.val = 0)
     (g : EuclideanSpace ℝ (Fin (d + 1)) → ℝ)
     (hg_cd : ContDiff ℝ ∞ g) (hg_cpt : HasCompactSupport g)
     (hg_supp : tsupport g ⊆ (halfSpaceOpen d : Set (EuclideanSpace ℝ (Fin (d + 1))))) :
-    ∫ x, g x • (ComplexWkp.toLp h.1 : EuclideanSpace ℝ (Fin (d + 1)) → ℂ) x = 0 := by
+    ∫ x, g x • (ComplexWkp.toLp h.val : EuclideanSpace ℝ (Fin (d + 1)) → ℂ) x = 0 := by
   let ψ_r : 𝓓(halfSpaceOpen d, ℝ) := ⟨g, hg_cd, hg_cpt, hg_supp⟩
   let ψ : 𝓓(halfSpaceOpen d, ℂ) := TestFunction.postcompCLM Complex.ofRealCLM ψ_r
   have hzero_set := integral_toLp_mul_eq_zero_of_symm_sol c a_const ha_eq ha_const μ h hLh
@@ -1009,9 +1019,9 @@ private lemma integral_test_smul_toLp_eq_zero_of_ellipticOpLpL_eq_zero {d m : �
     (halfSpaceTestToLp d q ψ)
     (ellipticOpLpL_halfSpaceConstResolvent_add_smul hm hq1 hq_top c hc hμ a_const ha_eq ha_const
       (halfSpaceTestToLp d q ψ))
-  have hset : ∫ x, g x • (ComplexWkp.toLp h.1 : _ → ℂ) x =
+  have hset : ∫ x, g x • (ComplexWkp.toLp h.val : _ → ℂ) x =
       ∫ x in (halfSpaceOpen d : Set (EuclideanSpace ℝ (Fin (d + 1)))),
-        (ComplexWkp.toLp h.1 : _ → ℂ) x * (halfSpaceTestToLp d q ψ : _ → ℂ) x := by
+        (ComplexWkp.toLp h.val : _ → ℂ) x * (halfSpaceTestToLp d q ψ : _ → ℂ) x := by
     rw [← setIntegral_eq_integral_of_forall_compl_eq_zero]
     · refine integral_congr_ae ((coeFn_halfSpaceTestToLp_ae (p := q) ψ).mono fun x hx ↦ ?_)
       dsimp only
@@ -1033,21 +1043,22 @@ theorem halfSpaceConstResolvent_ellipticOpLpL_add_smul {d m : ℕ} (hm : 1 ≤ m
         (volume.restrict (halfSpaceOpen d : Set (EuclideanSpace ℝ (Fin (d + 1))))))
     (u : dirichletDomainSubmodule volume (halfSpaceOpen d) p m) :
     halfSpaceConstResolvent hm hp1 hp_top c hc hμ
-        (ellipticOpLpL (halfSpaceOpen d) p m a_const ha_const u.1 +
-          ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp u.1) = u := by
+        (ellipticOpLpL (halfSpaceOpen d) p m a_const ha_const u.val +
+          ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp u.val) = u := by
   let L_p : ComplexWkp volume (halfSpaceOpen d) p (2 * m) →L[ℂ]
       Lp ℂ p (volume.restrict (halfSpaceOpen d : Set (EuclideanSpace ℝ (Fin (d + 1))))) :=
     ellipticOpLpL (halfSpaceOpen d) p m a_const ha_const + ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp
   let h : dirichletDomainSubmodule volume (halfSpaceOpen d) p m :=
-    u - halfSpaceConstResolvent hm hp1 hp_top c hc hμ (L_p u.1)
-  have hLh : ellipticOpLpL (halfSpaceOpen d) p m a_const ha_const h.1 +
-      ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp h.1 = 0 := by
-    change L_p h.1 = 0
-    have hsub : h.1 = u.1 - (halfSpaceConstResolvent hm hp1 hp_top c hc hμ (L_p u.1)).1 := rfl
+    u - halfSpaceConstResolvent hm hp1 hp_top c hc hμ (L_p u.val)
+  have hLh : ellipticOpLpL (halfSpaceOpen d) p m a_const ha_const h.val +
+      ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp h.val = 0 := by
+    change L_p h.val = 0
+    have hsub : h.val =
+        u.val - (halfSpaceConstResolvent hm hp1 hp_top c hc hμ (L_p u.val)).val := rfl
     rw [hsub, map_sub]
-    have hright : L_p (halfSpaceConstResolvent hm hp1 hp_top c hc hμ (L_p u.1)).1 = L_p u.1 :=
+    have hright : L_p (halfSpaceConstResolvent hm hp1 hp_top c hc hμ (L_p u.val)).val = L_p u.val :=
       ellipticOpLpL_halfSpaceConstResolvent_add_smul hm hp1 hp_top c hc hμ a_const ha_eq ha_const
-        (L_p u.1)
+        (L_p u.val)
     rw [hright, sub_self]
   have : p.HolderConjugate p.conjExponent := ENNReal.HolderConjugate.conjExponent hp1.le
   obtain ⟨hq1, hq_top⟩ := one_lt_conjExponent_and_ne_top_hs hp1 hp_top
@@ -1055,16 +1066,16 @@ theorem halfSpaceConstResolvent_ellipticOpLpL_add_smul {d m : ℕ} (hm : 1 ≤ m
   have hzero_test : ∀ g : EuclideanSpace ℝ (Fin (d + 1)) → ℝ,
       ContDiff ℝ ∞ g → HasCompactSupport g →
         tsupport g ⊆ (halfSpaceOpen d : Set (EuclideanSpace ℝ (Fin (d + 1)))) →
-        ∫ x, g x • (ComplexWkp.toLp h.1 : EuclideanSpace ℝ (Fin (d + 1)) → ℂ) x = 0 :=
+        ∫ x, g x • (ComplexWkp.toLp h.val : EuclideanSpace ℝ (Fin (d + 1)) → ℂ) x = 0 :=
     fun g hg_cd hg_cpt hg_supp ↦
       integral_test_smul_toLp_eq_zero_of_ellipticOpLpL_eq_zero hm hq1 hq_top c hc hμ a_const ha_eq
         ha_const h hLh g hg_cd hg_cpt hg_supp
-  have hloc : LocallyIntegrableOn (ComplexWkp.toLp h.1 : EuclideanSpace ℝ (Fin (d + 1)) → ℂ)
+  have hloc : LocallyIntegrableOn (ComplexWkp.toLp h.val : EuclideanSpace ℝ (Fin (d + 1)) → ℂ)
       (halfSpaceOpen d : Set (EuclideanSpace ℝ (Fin (d + 1)))) volume :=
-    Lp.locallyIntegrableOn (ComplexWkp.toLp h.1) (by exact_mod_cast hp1.le)
+    Lp.locallyIntegrableOn (ComplexWkp.toLp h.val) (by exact_mod_cast hp1.le)
   have hzero_ae : ∀ᵐ x ∂(volume.restrict
       (halfSpaceOpen d : Set (EuclideanSpace ℝ (Fin (d + 1))))),
-      (ComplexWkp.toLp h.1 : EuclideanSpace ℝ (Fin (d + 1)) → ℂ) x = 0 := by
+      (ComplexWkp.toLp h.val : EuclideanSpace ℝ (Fin (d + 1)) → ℂ) x = 0 := by
     rw [ae_restrict_iff' (halfSpaceOpen d).isOpen.measurableSet]
     exact (halfSpaceOpen d).isOpen.ae_eq_zero_of_integral_contDiff_smul_eq_zero hloc hzero_test
   have h_zero : h = 0 := by

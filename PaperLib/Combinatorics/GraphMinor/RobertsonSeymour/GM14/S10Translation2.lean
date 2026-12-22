@@ -153,14 +153,14 @@ theorem exists_boundary_drawing_of_ncard_le_three {K : Graph α β}
     refine ⟨Γ, Δ, hΔ, fun x hx => (hU hx).1, ?_⟩
     intro x hx
     let v := Γ.iso.vertexEquiv.symm ⟨x, hx⟩
-    have hv : v.1 ∈ N.Ω.bar := by
+    have hv : v.val ∈ N.Ω.bar := by
       rw [hΩ]
-      change v.1 ∈ {x | x ∈ L}
+      change v.val ∈ {x | x ∈ L}
       rw [hL]
-      exact v.2
-    have hsub := (hbd v.1 v.2).mpr hv
+      exact v.property
+    have hsub := (hbd v.val v.property).mpr hv
     apply hsub
-    refine ⟨v.2, ?_⟩
+    refine ⟨v.property, ?_⟩
     simp [v]
   · have hVe : V(K) = ∅ := not_nonempty_iff_eq_empty.mp hne
     have hEe : E(K) = ∅ := by
@@ -185,14 +185,14 @@ theorem exists_disc_drawing_of_ncard_le_three {K : Graph α β}
     (hXK : X ⊆ V(K)) (hX : X.ncard ≤ 3) {g : α → S} (hg : InjOn g X)
     (hgD : MapsTo g X (discBd D)) :
     ∃ Γ : GraphDrawing K S, Γ.drawing.U ⊆ D ∧ Γ.drawing.U ∩ discBd D = g '' X ∧
-      ∀ v : V(K), v.1 ∈ X → (Γ.iso.vertexEquiv v).1 = g v.1 := by
+      ∀ v : V(K), v.val ∈ X → (Γ.iso.vertexEquiv v).val = g v.val := by
   classical
   obtain ⟨Y, Δ, hΔ, hYU, hYV⟩ := exists_boundary_drawing_of_ncard_le_three hV hE hc
-  have hpt : ∀ v (hv : v ∈ V(K)), vertexPt Y v = (Y.iso.vertexEquiv ⟨v, hv⟩).1 := fun v hv => by
+  have hpt : ∀ v (hv : v ∈ V(K)), vertexPt Y v = (Y.iso.vertexEquiv ⟨v, hv⟩).val := fun v hv => by
     simp [vertexPt, hv]
   have hptV : ∀ v ∈ V(K), vertexPt Y v ∈ Y.drawing.V := fun v hv => by
     rw [hpt v hv]
-    exact (Y.iso.vertexEquiv ⟨v, hv⟩).2
+    exact (Y.iso.vertexEquiv ⟨v, hv⟩).property
   have hptinj : InjOn (vertexPt Y) V(K) := vertexPt_injOn Y
   let F : Set EuclideanPlane := vertexPt Y '' X
   have hXf : X.Finite := hV.subset hXK
@@ -252,8 +252,8 @@ theorem exists_disc_drawing_of_ncard_le_three {K : Graph α β}
     · rintro _ ⟨v, hv', rfl⟩
       refine ⟨⟨vertexPt Y v, ?_, hfF v hv'⟩, hgD hv'⟩
       exact Y.drawing.V_subset_U (hptV v (hXK hv'))
-  · rw [hv v, ← hpt v.1 v.2]
-    exact hfF v.1 hvX
+  · rw [hv v, ← hpt v.val v.property]
+    exact hfF v.val hvX
 
 /-- Suppose `H₁` is drawn in the closed disc `D`, is a subgraph `η(H₁)` of `K`, is rigid in `D`,
 and `V(K).ncard ≤ 3`. Then `K` has a drawing in `D` extending `H₁`, with the vertices of `X` at
@@ -268,7 +268,7 @@ theorem exists_piece_drawing_of_ncard_le_three {H₁ : Drawing S} {K : Graph α 
     (hrigid : ∀ F : Set S, F ⊆ D → IsOArc F → F ∩ H₁.U ⊆ H₁.V →
       (F ∩ H₁.V).ncard ≤ 2 → ∃ Δ' : Set S, Δ' ⊆ D ∧ IsDial H₁ F Δ') :
     ∃ Γ : GraphDrawing K S, Γ.drawing.U ⊆ D ∧ Γ.drawing.U ∩ subBd D = g '' X ∧
-      (∀ v : V(K), v.1 ∈ X → (Γ.iso.vertexEquiv v).1 = g v.1) ∧
+      (∀ v : V(K), v.val ∈ X → (Γ.iso.vertexEquiv v).val = g v.val) ∧
       (∀ v ∈ H₁.V, graphDrawingVertexSet Γ (η.vMap v) = {v}) ∧
       ∀ e ∈ H₁.E, graphDrawingEdgeSet Γ (η.eMap e) = e := by
   obtain ⟨Y, hYU, hYbd, hYg⟩ := exists_disc_drawing_of_ncard_le_three hV hE hc hD hXK hX hg
@@ -280,37 +280,37 @@ theorem exists_piece_drawing_of_ncard_le_three {H₁ : Drawing S} {K : Graph α 
   have hle := η.imageGraph_le
   have hmem : ∀ v ∈ H₁.V, η.vMap v ∈ V(K) := fun v hv =>
     hle.vertexSet_mono (η.bijOn_v.mapsTo hv)
-  have hφv : ∀ v : V(H₁.toGraph), (φ.vertexEquiv v).1 =
-      (Y.iso.vertexEquiv ⟨η.vMap v.1, hmem v.1 v.2⟩).1 := by
+  have hφv : ∀ v : V(H₁.toGraph), (φ.vertexEquiv v).val =
+      (Y.iso.vertexEquiv ⟨η.vMap v.val, hmem v.val v.property⟩).val := by
     intro v
-    have h1 : (φ.vertexEquiv v).1 = (Y₀.iso.vertexEquiv (ι.vertexEquiv v)).1 := rfl
+    have h1 : (φ.vertexEquiv v).val = (Y₀.iso.vertexEquiv (ι.vertexEquiv v)).val := rfl
     rw [h1, hY₀v]
     congr 3
     exact hιv v
-  have hφe : ∀ e : E(H₁.toGraph), (φ.edgeEquiv e).1 = graphDrawingEdgeSet Y (η.eMap e.1) := by
+  have hφe : ∀ e : E(H₁.toGraph), (φ.edgeEquiv e).val = graphDrawingEdgeSet Y (η.eMap e.val) := by
     intro e
-    have h1 : (φ.edgeEquiv e).1 = (Y₀.iso.edgeEquiv (ι.edgeEquiv e)).1 := rfl
-    have hm : η.eMap e.1 ∈ E(η.imageGraph) := η.bijOn_e.mapsTo e.2
+    have h1 : (φ.edgeEquiv e).val = (Y₀.iso.edgeEquiv (ι.edgeEquiv e)).val := rfl
+    have hm : η.eMap e.val ∈ E(η.imageGraph) := η.bijOn_e.mapsTo e.property
     rw [← hY₀e _ hm, graphDrawingEdgeSet_eq Y₀ hm, h1]
     congr 3
     exact Subtype.ext (hιe e)
   have hbar : ∀ v (hv : v ∈ H₁.V), v ∈ subBd D →
-      (Y.iso.vertexEquiv ⟨η.vMap v, hmem v hv⟩).1 = v := by
+      (Y.iso.vertexEquiv ⟨η.vMap v, hmem v hv⟩).val = v := by
     intro v hv hb
     have hX' := (hXH v hv).mp hb
     rw [hYg ⟨_, hmem v hv⟩ hX']
     exact hgH v hv hX'
   have hY₀V : ∀ x ∈ Y₀.drawing.V, ∃ (v : S) (hv : v ∈ H₁.V),
-      x = (Y.iso.vertexEquiv ⟨η.vMap v, hmem v hv⟩).1 := by
+      x = (Y.iso.vertexEquiv ⟨η.vMap v, hmem v hv⟩).val := by
     intro x hx
-    obtain ⟨v, hv, hw⟩ := η.bijOn_v.surjOn (Y₀.iso.vertexEquiv.symm ⟨x, hx⟩).2
+    obtain ⟨v, hv, hw⟩ := η.bijOn_v.surjOn (Y₀.iso.vertexEquiv.symm ⟨x, hx⟩).property
     refine ⟨v, hv, ?_⟩
     have h := hY₀v (Y₀.iso.vertexEquiv.symm ⟨x, hx⟩)
     rw [Equiv.apply_symm_apply] at h
     refine h.trans ?_
     congr 3
     exact hw.symm
-  have hYpt : ∀ a (ha : a ∈ X), (Y.iso.vertexEquiv ⟨a, hXK ha⟩).1 = g a := fun a ha => hYg _ ha
+  have hYpt : ∀ a (ha : a ∈ X), (Y.iso.vertexEquiv ⟨a, hXK ha⟩).val = g a := fun a ha => hYg _ ha
   have hH₂bd : Y₀.drawing.U ∩ subBd D ⊆ Y₀.drawing.V := by
     rintro x ⟨hxU, hxb⟩
     by_contra hxV
@@ -319,7 +319,7 @@ theorem exists_piece_drawing_of_ncard_le_three {H₁ : Drawing S} {K : Graph α 
     have hx' : x ∈ Y.drawing.U ∩ subBd D := ⟨hY₀U hxU, hxb⟩
     rw [hYbd] at hx'
     obtain ⟨a, ha, rfl⟩ := hx'
-    have hgaV : g a ∈ Y.drawing.V := hYpt a ha ▸ (Y.iso.vertexEquiv ⟨a, hXK ha⟩).2
+    have hgaV : g a ∈ Y.drawing.V := hYpt a ha ▸ (Y.iso.vertexEquiv ⟨a, hXK ha⟩).property
     exact (heY.2.1 hxe).2 hgaV
   have hbdV : H₁.V ∩ subBd D = Y₀.drawing.V ∩ subBd D := by
     ext x
@@ -327,11 +327,11 @@ theorem exists_piece_drawing_of_ncard_le_three {H₁ : Drawing S} {K : Graph α 
     · rintro ⟨hxV, hxb⟩
       have h1 := hφv ⟨x, hxV⟩
       rw [hbar x hxV hxb] at h1
-      exact ⟨h1 ▸ (φ.vertexEquiv ⟨x, hxV⟩).2, hxb⟩
+      exact ⟨h1 ▸ (φ.vertexEquiv ⟨x, hxV⟩).property, hxb⟩
     · rintro ⟨hxV, hxb⟩
       obtain ⟨v, hv, rfl⟩ := hY₀V x hxV
-      have hx' : (Y.iso.vertexEquiv ⟨η.vMap v, hmem v hv⟩).1 ∈ Y.drawing.U ∩ subBd D :=
-        ⟨Y.drawing.V_subset_U (Y.iso.vertexEquiv _).2, hxb⟩
+      have hx' : (Y.iso.vertexEquiv ⟨η.vMap v, hmem v hv⟩).val ∈ Y.drawing.U ∩ subBd D :=
+        ⟨Y.drawing.V_subset_U (Y.iso.vertexEquiv _).property, hxb⟩
       rw [hYbd] at hx'
       obtain ⟨a, ha, hax⟩ := hx'
       have hinj : (⟨a, hXK ha⟩ : V(K)) = ⟨η.vMap v, hmem v hv⟩ := by
@@ -342,9 +342,9 @@ theorem exists_piece_drawing_of_ncard_le_three {H₁ : Drawing S} {K : Graph α 
       have hvb : v ∈ subBd D := (hXH v hv).mpr (hav ▸ ha)
       rw [hbar v hv hvb]
       exact ⟨hv, hvb⟩
-  have hφbd : ∀ v : V(H₁.toGraph), v.1 ∈ subBd D → (φ.vertexEquiv v).1 = v.1 := fun v hb => by
+  have hφbd : ∀ v : V(H₁.toGraph), v.val ∈ subBd D → (φ.vertexEquiv v).val = v.val := fun v hb => by
     rw [hφv v]
-    exact hbar v.1 v.2 hb
+    exact hbar v.val v.property hb
   obtain ⟨ψ, hψD, hψv, hψe, -, -, -, hψbd⟩ := theorem_6_4_proof hD hbdD hH₁D (hY₀U.trans hYU) hH₁bd
     hH₂bd hbdV φ hφbd hrigid
   obtain ⟨x₀, -⟩ := hD.nonempty_discInt
@@ -454,7 +454,7 @@ theorem exists_extending_drawing_of_threeSegregation [ConnectedSpace S]
   have hmember : ∀ S₀ ∈ S_seg,
       ∃ Γ : GraphDrawing S₀.G S, Γ.drawing.U ⊆ α_disc S₀ ∧
         Γ.drawing.U ∩ subBd (α_disc S₀) = α_pt '' S₀.Ω.bar ∧
-        (∀ v : V(S₀.G), v.1 ∈ S₀.Ω.bar → (Γ.iso.vertexEquiv v).1 = α_pt v.1) ∧
+        (∀ v : V(S₀.G), v.val ∈ S₀.Ω.bar → (Γ.iso.vertexEquiv v).val = α_pt v.val) ∧
         (∀ v ∈ H.V, v ∈ α_disc S₀ → graphDrawingVertexSet Γ (η.vMap v) = {v}) ∧
         ∀ e ∈ H.E, e ⊆ α_disc S₀ → graphDrawingEdgeSet Γ (η.eMap e) = e := by
     intro S₀ hS₀
@@ -529,11 +529,11 @@ theorem exists_extending_drawing_of_threeSegregation [ConnectedSpace S]
       rwa [he] at this
   choose Γs h₁ _ h₃ h₄ h₅ using hmember
   have hpick : ∀ v : α, ∃ p : S, ∀ S₀ (h : S₀ ∈ S_seg) (hv : v ∈ V(S₀.G)),
-      ((Γs S₀ h).iso.vertexEquiv ⟨v, hv⟩).1 = p := by
+      ((Γs S₀ h).iso.vertexEquiv ⟨v, hv⟩).val = p := by
     intro v
     by_cases hv : ∃ S₀ ∈ S_seg, v ∈ V(S₀.G)
     · obtain ⟨S₀, h, hv₀⟩ := hv
-      refine ⟨((Γs S₀ h).iso.vertexEquiv ⟨v, hv₀⟩).1, fun S₁ h' hv₁ => ?_⟩
+      refine ⟨((Γs S₀ h).iso.vertexEquiv ⟨v, hv₀⟩).val, fun S₁ h' hv₁ => ?_⟩
       by_cases he : S₁ = S₀
       · subst he
         rfl
@@ -553,7 +553,7 @@ theorem exists_extending_drawing_of_threeSegregation [ConnectedSpace S]
   have hνU : ∀ S₀ (h : S₀ ∈ S_seg) (v : α), v ∈ V(S₀.G) → ν v ∈ (Γs S₀ h).drawing.U := by
     intro S₀ h v hv
     rw [← hν v S₀ h hv]
-    exact (Γs S₀ h).drawing.V_subset_U ((Γs S₀ h).iso.vertexEquiv ⟨v, hv⟩).2
+    exact (Γs S₀ h).drawing.V_subset_U ((Γs S₀ h).iso.vertexEquiv ⟨v, hv⟩).property
   have hinj₀ : ∀ S₀ (h : S₀ ∈ S_seg), InjOn ν V(S₀.G) := by
     intro S₀ h a ha b hb hab
     rw [← hν a S₀ h ha, ← hν b S₀ h hb] at hab
@@ -575,7 +575,7 @@ theorem exists_extending_drawing_of_threeSegregation [ConnectedSpace S]
         (by rw [← hab, ← hc, hbarν S₂ h₂' c hc₂])
       rw [e₁, e₂]
   obtain ⟨Γ, _, hv, he⟩ := exists_glued_drawing hs hinj Γs
-    (fun S₀ h v => hν v.1 S₀ h v.2)
+    (fun S₀ h v => hν v.val S₀ h v.property)
     (fun S₁ h₁' S₂ h₂' hne x hx => by
       have hp : x ∈ α_disc S₁ ∩ α_disc S₂ := ⟨h₁ S₁ h₁' hx.1, h₁ S₂ h₂' hx.2⟩
       obtain ⟨c, ⟨hc₁, hc₂⟩, rfl⟩ := harr.inter_discs S₁ h₁' S₂ h₂' hne hp
@@ -600,10 +600,10 @@ theorem exists_extending_drawing_of_threeSegregation [ConnectedSpace S]
   · intro v hv'
     have hvG : η.vMap v ∈ V(G) := η.imageGraph_le.vertexSet_mono (η.bijOn_v.mapsTo hv')
     have heq := (hv ⟨η.vMap v, hvG⟩).trans (hηv v hv')
-    exact heq ▸ (Γ.iso.vertexEquiv ⟨η.vMap v, hvG⟩).2
+    exact heq ▸ (Γ.iso.vertexEquiv ⟨η.vMap v, hvG⟩).property
   · intro e he'
     have heG : η.eMap e ∈ E(G) := η.imageGraph_le.edgeSet_mono (η.bijOn_e.mapsTo he')
     have heq := (graphDrawingEdgeSet_eq Γ heG).symm.trans (hηe e he')
-    exact heq ▸ (Γ.iso.edgeEquiv ⟨η.eMap e, heG⟩).2
+    exact heq ▸ (Γ.iso.edgeEquiv ⟨η.eMap e, heG⟩).property
 
 end PaperLib.GraphMinor.GM14

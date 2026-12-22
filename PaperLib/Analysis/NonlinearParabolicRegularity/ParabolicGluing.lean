@@ -65,10 +65,10 @@ private def glueFun {a b c : ℝ}
     (f₁ : slab (E := E) a b → G) (f₂ : slab (E := E) b c → G) :
     slab (E := E) a c → G := fun p ↦
   if h : (slabTime p : ℝ) ≤ b then
-    f₁ (slabMk (p : ParabolicSpaceTime E).space ⟨slabTime p, (slabTime p).2.1, h⟩)
+    f₁ (slabMk (p : ParabolicSpaceTime E).space ⟨slabTime p, (slabTime p).property.1, h⟩)
   else
     f₂ (slabMk (p : ParabolicSpaceTime E).space
-      ⟨slabTime p, le_of_not_ge h, (slabTime p).2.2⟩)
+      ⟨slabTime p, le_of_not_ge h, (slabTime p).property.2⟩)
 
 variable [NormedAddCommGroup G]
 
@@ -81,7 +81,7 @@ private lemma continuous_glue_time {a b c : ℝ} (hab : a < b) (hbc : b < c)
   let S₁ : Set (slab (E := E) a c) := {p | (slabTime p : ℝ) ≤ b}
   let S₂ : Set (slab (E := E) a c) := {p | b ≤ (slabTime p : ℝ)}
   have htime : Continuous fun p : slab (E := E) a c ↦ (slabTime p : ℝ) :=
-    continuous_subtype_val.comp continuous_slabTime
+    continuous_subtypeVal.comp continuous_slabTime
   have hS₁ : IsClosed S₁ := isClosed_le htime continuous_const
   have hS₂ : IsClosed S₂ := isClosed_le continuous_const htime
   have huniv : S₁ ∪ S₂ = univ := by
@@ -100,20 +100,21 @@ private lemma continuous_glue_time {a b c : ℝ} (hab : a < b) (hbc : b < c)
     simp only [S₁, mem_ofPred_eq] at hp
     simp only [glueFun, hp, ↓reduceDIte]
     exact congrArg f₁
-      (congrArg (slabMk _) (projIcc_of_mem hab.le ⟨(slabTime p).2.1, hp⟩).symm)
+      (congrArg (slabMk _) (projIcc_of_mem hab.le ⟨(slabTime p).property.1, hp⟩).symm)
   · refine hproj₂.continuousOn.congr fun p hp ↦ ?_
     simp only [S₂, mem_ofPred_eq] at hp
     by_cases hle : (slabTime p : ℝ) ≤ b
     · have heq : (slabTime p : ℝ) = b := le_antisymm hle hp
       simp only [glueFun, hle, ↓reduceDIte]
-      have h1 : (⟨(slabTime p : ℝ), (slabTime p).2.1, hle⟩ : Icc a b) =
+      have h1 : (⟨(slabTime p : ℝ), (slabTime p).property.1, hle⟩ : Icc a b) =
           ⟨b, right_mem_Icc.mpr hab.le⟩ := Subtype.ext heq
       have h2 : projIcc b c hbc.le (slabTime p : ℝ) = ⟨b, left_mem_Icc.mpr hbc.le⟩ := by
         rw [heq]; exact projIcc_of_mem hbc.le (left_mem_Icc.mpr hbc.le)
       rw [h1, h2, hb]
     · simp only [glueFun, hle, ↓reduceDIte]
       exact congrArg f₂
-        (congrArg (slabMk _) (projIcc_of_mem hbc.le ⟨le_of_not_ge hle, (slabTime p).2.2⟩).symm)
+        (congrArg (slabMk _) (projIcc_of_mem hbc.le ⟨le_of_not_ge hle,
+            (slabTime p).property.2⟩).symm)
 
 end FunAndContinuous
 
@@ -141,25 +142,25 @@ private lemma holderWith_glue {a b c : ℝ} (hab : a < b) (hbc : b < c)
     obtain ⟨x, t, rfl⟩ : ∃ x t, slabMk x t = p := ⟨_, _, slabMk_space_slabTime p⟩
     obtain ⟨y, s, rfl⟩ : ∃ y s, slabMk y s = q := ⟨_, _, slabMk_space_slabTime q⟩
     simp only [slabTime_slabMk] at hp hq
-    let p₁ : slab (E := E) a b := slabMk x ⟨t, t.2.1, hp⟩
+    let p₁ : slab (E := E) a b := slabMk x ⟨t, t.property.1, hp⟩
     let r₁ : slab (E := E) a b := slabMk x ⟨b, right_mem_Icc.mpr hab.le⟩
     let r₂ : slab (E := E) b c := slabMk x ⟨b, left_mem_Icc.mpr hbc.le⟩
-    let q₂ : slab (E := E) b c := slabMk y ⟨s, hq.le, s.2.2⟩
+    let q₂ : slab (E := E) b c := slabMk y ⟨s, hq.le, s.property.2⟩
     have hpr : edist p₁ r₁ ≤ edist (slabMk x t) (slabMk y s) := by
       rw [edist_slabMk, edist_slabMk, edist_self, zero_add]
-      have htb : edist (⟨(t : ℝ), t.2.1, hp⟩ : Icc a b) ⟨b, right_mem_Icc.mpr hab.le⟩ ≤
+      have htb : edist (⟨(t : ℝ), t.property.1, hp⟩ : Icc a b) ⟨b, right_mem_Icc.mpr hab.le⟩ ≤
           edist t s := by
         rw [Subtype.edist_eq, Subtype.edist_eq, edist_dist, edist_dist, Real.dist_eq, Real.dist_eq]
         refine ENNReal.ofReal_le_ofReal ?_
         rw [abs_of_nonpos (by linarith), abs_of_nonpos (by linarith)]; linarith
-      calc edist (⟨(t : ℝ), t.2.1, hp⟩ : Icc a b)
+      calc edist (⟨(t : ℝ), t.property.1, hp⟩ : Icc a b)
             ⟨b, right_mem_Icc.mpr hab.le⟩ ^ (1 / 2 : ℝ)
           ≤ edist t s ^ (1 / 2 : ℝ) := by gcongr
         _ ≤ edist x y + edist t s ^ (1 / 2 : ℝ) := le_add_self
     have hrq : edist r₂ q₂ ≤ edist (slabMk x t) (slabMk y s) := by
       rw [edist_slabMk, edist_slabMk]
       have hbs : edist (⟨b, left_mem_Icc.mpr hbc.le⟩ : Icc b c)
-          ⟨(s : ℝ), hq.le, s.2.2⟩ ≤ edist t s := by
+          ⟨(s : ℝ), hq.le, s.property.2⟩ ≤ edist t s := by
         rw [Subtype.edist_eq, Subtype.edist_eq, edist_dist, edist_dist, Real.dist_eq, Real.dist_eq]
         refine ENNReal.ofReal_le_ofReal ?_
         rw [abs_of_nonpos (by linarith), abs_of_nonpos (by linarith)]; linarith
@@ -184,8 +185,8 @@ private lemma holderWith_glue {a b c : ℝ} (hab : a < b) (hbc : b < c)
   · by_cases hq : (slabTime q : ℝ) ≤ b
     · dsimp only [glueFun]; simp only [hp, hq, ↓reduceDIte]
       have hdist : edist
-          (slabMk (p : ParabolicSpaceTime E).space ⟨slabTime p, (slabTime p).2.1, hp⟩)
-          (slabMk (q : ParabolicSpaceTime E).space ⟨slabTime q, (slabTime q).2.1, hq⟩)
+          (slabMk (p : ParabolicSpaceTime E).space ⟨slabTime p, (slabTime p).property.1, hp⟩)
+          (slabMk (q : ParabolicSpaceTime E).space ⟨slabTime q, (slabTime q).property.1, hq⟩)
           = edist p q := by
         conv_rhs => rw [← slabMk_space_slabTime p, ← slabMk_space_slabTime q]
         rw [edist_slabMk, edist_slabMk]
@@ -201,9 +202,9 @@ private lemma holderWith_glue {a b c : ℝ} (hab : a < b) (hbc : b < c)
     · dsimp only [glueFun]; simp only [hp, hq, ↓reduceDIte]
       have hdist : edist
           (slabMk (p : ParabolicSpaceTime E).space
-            ⟨slabTime p, le_of_not_ge hp, (slabTime p).2.2⟩)
+            ⟨slabTime p, le_of_not_ge hp, (slabTime p).property.2⟩)
           (slabMk (q : ParabolicSpaceTime E).space
-            ⟨slabTime q, le_of_not_ge hq, (slabTime q).2.2⟩)
+            ⟨slabTime q, le_of_not_ge hq, (slabTime q).property.2⟩)
           = edist p q := by
         conv_rhs => rw [← slabMk_space_slabTime p, ← slabMk_space_slabTime q]
         rw [edist_slabMk, edist_slabMk]
@@ -241,12 +242,12 @@ theorem glueHolder_apply_left {a b c : ℝ} (hab : a < b) (hbc : b < c)
     (hb : ∀ x : E, f₁ (slabMk x ⟨b, right_mem_Icc.mpr hab.le⟩) =
       f₂ (slabMk x ⟨b, left_mem_Icc.mpr hbc.le⟩))
     (x : E) (t : Icc a b) :
-    glueHolder hab hbc f₁ f₂ hb (slabMk x ⟨t, t.2.1, t.2.2.trans hbc.le⟩) =
+    glueHolder hab hbc f₁ f₂ hb (slabMk x ⟨t, t.property.1, t.property.2.trans hbc.le⟩) =
       f₁ (slabMk x t) := by
   dsimp only [glueHolder]
   refine (HolderSpace.ofBoundedContinuousFunction_apply _ _ _).trans ?_
-  change glueFun f₁ f₂ (slabMk x ⟨t, t.2.1, t.2.2.trans hbc.le⟩) = f₁ (slabMk x t)
-  simp [glueFun, slabTime_slabMk, t.2.2]
+  change glueFun f₁ f₂ (slabMk x ⟨t, t.property.1, t.property.2.trans hbc.le⟩) = f₁ (slabMk x t)
+  simp [glueFun, slabTime_slabMk, t.property.2]
 
 /-- Evaluating the glued Hölder map `glueHolder hab hbc f₁ f₂ hb` on the right subslab `[b, c]`
 recovers `f₂`. -/
@@ -255,17 +256,17 @@ theorem glueHolder_apply_right {a b c : ℝ} (hab : a < b) (hbc : b < c)
     (hb : ∀ x : E, f₁ (slabMk x ⟨b, right_mem_Icc.mpr hab.le⟩) =
       f₂ (slabMk x ⟨b, left_mem_Icc.mpr hbc.le⟩))
     (x : E) (t : Icc b c) :
-    glueHolder hab hbc f₁ f₂ hb (slabMk x ⟨t, hab.le.trans t.2.1, t.2.2⟩) =
+    glueHolder hab hbc f₁ f₂ hb (slabMk x ⟨t, hab.le.trans t.property.1, t.property.2⟩) =
       f₂ (slabMk x t) := by
   dsimp only [glueHolder]
   refine (HolderSpace.ofBoundedContinuousFunction_apply _ _ _).trans ?_
-  change glueFun f₁ f₂ (slabMk x ⟨t, hab.le.trans t.2.1, t.2.2⟩) = f₂ (slabMk x t)
+  change glueFun f₁ f₂ (slabMk x ⟨t, hab.le.trans t.property.1, t.property.2⟩) = f₂ (slabMk x t)
   dsimp only [glueFun]
   simp only [slabTime_slabMk, space_slabMk]
   by_cases hle : (t : ℝ) ≤ b
-  · have ht : (t : ℝ) = b := le_antisymm hle t.2.1
+  · have ht : (t : ℝ) = b := le_antisymm hle t.property.1
     simp only [hle, ↓reduceDIte]
-    have h1 : (⟨(t : ℝ), hab.le.trans t.2.1, hle⟩ : Icc a b) =
+    have h1 : (⟨(t : ℝ), hab.le.trans t.property.1, hle⟩ : Icc a b) =
         ⟨b, right_mem_Icc.mpr hab.le⟩ := Subtype.ext ht
     have h2 : t = ⟨b, left_mem_Icc.mpr hbc.le⟩ := Subtype.ext ht
     rw [h1, h2, hb x]
@@ -357,43 +358,43 @@ def glueParabolicC2 {a b c : ℝ} (hab : a < b) (hbc : b < c)
   refine ParabolicC2HolderSpace.mk v_bcf vx_bcf vxx_h vt_h ?_ ?_ ?_
   · intro t x
     by_cases ht : (t : ℝ) ≤ b
-    · have h1 : (fun y ↦ v_bcf (slabMk y t)) = fun y ↦ u₁ (slabMk y ⟨t, t.2.1, ht⟩) :=
+    · have h1 : (fun y ↦ v_bcf (slabMk y t)) = fun y ↦ u₁ (slabMk y ⟨t, t.property.1, ht⟩) :=
         funext fun y ↦ by
           change glueFun (valueL u₁) (valueL u₂) (slabMk y t) = _
           simp [glueFun, slabTime_slabMk, ht]
-      have h2 : vx_bcf (slabMk x t) = spatialFDerivL u₁ (slabMk x ⟨t, t.2.1, ht⟩) := by
+      have h2 : vx_bcf (slabMk x t) = spatialFDerivL u₁ (slabMk x ⟨t, t.property.1, ht⟩) := by
         change glueFun (spatialFDerivL u₁) (spatialFDerivL u₂) (slabMk x t) = _
         simp [glueFun, slabTime_slabMk, ht]
-      rw [h1, h2]; exact u₁.hasSpatialFDerivAt ⟨t, t.2.1, ht⟩ x
+      rw [h1, h2]; exact u₁.hasSpatialFDerivAt ⟨t, t.property.1, ht⟩ x
     · have h1 : (fun y ↦ v_bcf (slabMk y t)) =
-          fun y ↦ u₂ (slabMk y ⟨t, le_of_not_ge ht, t.2.2⟩) :=
+          fun y ↦ u₂ (slabMk y ⟨t, le_of_not_ge ht, t.property.2⟩) :=
         funext fun y ↦ by
           change glueFun (valueL u₁) (valueL u₂) (slabMk y t) = _
           simp [glueFun, slabTime_slabMk, ht]
       have h2 : vx_bcf (slabMk x t) =
-          spatialFDerivL u₂ (slabMk x ⟨t, le_of_not_ge ht, t.2.2⟩) := by
+          spatialFDerivL u₂ (slabMk x ⟨t, le_of_not_ge ht, t.property.2⟩) := by
         change glueFun (spatialFDerivL u₁) (spatialFDerivL u₂) (slabMk x t) = _
         simp [glueFun, slabTime_slabMk, ht]
-      rw [h1, h2]; exact u₂.hasSpatialFDerivAt ⟨t, le_of_not_ge ht, t.2.2⟩ x
+      rw [h1, h2]; exact u₂.hasSpatialFDerivAt ⟨t, le_of_not_ge ht, t.property.2⟩ x
   · intro t x
     by_cases ht : (t : ℝ) ≤ b
     · have h1 : (fun y ↦ vx_bcf (slabMk y t)) =
-          fun y ↦ spatialFDerivL u₁ (slabMk y ⟨t, t.2.1, ht⟩) :=
+          fun y ↦ spatialFDerivL u₁ (slabMk y ⟨t, t.property.1, ht⟩) :=
         funext fun y ↦ by
           change glueFun (spatialFDerivL u₁) (spatialFDerivL u₂) (slabMk y t) = _
           simp [glueFun, slabTime_slabMk, ht]
-      have h2 : vxx_h (slabMk x t) = spatialSecondFDerivL u₁ (slabMk x ⟨t, t.2.1, ht⟩) :=
-        glueHolder_apply_left hab hbc _ _ hfxx x ⟨t, t.2.1, ht⟩
-      rw [h1, h2]; exact u₁.hasSpatialSecondFDerivAt ⟨t, t.2.1, ht⟩ x
+      have h2 : vxx_h (slabMk x t) = spatialSecondFDerivL u₁ (slabMk x ⟨t, t.property.1, ht⟩) :=
+        glueHolder_apply_left hab hbc _ _ hfxx x ⟨t, t.property.1, ht⟩
+      rw [h1, h2]; exact u₁.hasSpatialSecondFDerivAt ⟨t, t.property.1, ht⟩ x
     · have h1 : (fun y ↦ vx_bcf (slabMk y t)) =
-          fun y ↦ spatialFDerivL u₂ (slabMk y ⟨t, le_of_not_ge ht, t.2.2⟩) :=
+          fun y ↦ spatialFDerivL u₂ (slabMk y ⟨t, le_of_not_ge ht, t.property.2⟩) :=
         funext fun y ↦ by
           change glueFun (spatialFDerivL u₁) (spatialFDerivL u₂) (slabMk y t) = _
           simp [glueFun, slabTime_slabMk, ht]
       have h2 : vxx_h (slabMk x t) =
-          spatialSecondFDerivL u₂ (slabMk x ⟨t, le_of_not_ge ht, t.2.2⟩) :=
-        glueHolder_apply_right hab hbc _ _ hfxx x ⟨t, le_of_not_ge ht, t.2.2⟩
-      rw [h1, h2]; exact u₂.hasSpatialSecondFDerivAt ⟨t, le_of_not_ge ht, t.2.2⟩ x
+          spatialSecondFDerivL u₂ (slabMk x ⟨t, le_of_not_ge ht, t.property.2⟩) :=
+        glueHolder_apply_right hab hbc _ _ hfxx x ⟨t, le_of_not_ge ht, t.property.2⟩
+      rw [h1, h2]; exact u₂.hasSpatialSecondFDerivAt ⟨t, le_of_not_ge ht, t.property.2⟩ x
   · intro x t
     have heq₁ : EqOn (timeExtension (hab.trans hbc).le v_bcf x) (timeExtension hab.le u₁ x)
         (Icc a b) := fun s hs ↦ by
@@ -415,13 +416,13 @@ def glueParabolicC2 {a b c : ℝ} (hab : a < b) (hbc : b < c)
         exact hval x
       · simp [hsb]
     rcases lt_trichotomy (t : ℝ) b with hlt | heq | hgt
-    · have h1 := (u₁.hasTimeDerivWithinAt x ⟨t, t.2.1, hlt.le⟩).congr heq₁
-        (heq₁ ⟨t.2.1, hlt.le⟩)
+    · have h1 := (u₁.hasTimeDerivWithinAt x ⟨t, t.property.1, hlt.le⟩).congr heq₁
+        (heq₁ ⟨t.property.1, hlt.le⟩)
       have hmem : Icc a b ∈ 𝓝[Icc a c] (t : ℝ) := by
         refine mem_nhdsWithin.mpr ⟨Iio b, isOpen_Iio, hlt, fun s hs ↦ ⟨hs.2.1, hs.1.le⟩⟩
       have h2 := h1.mono_of_mem_nhdsWithin hmem
-      have hdt_eq : vt_h (slabMk x t) = timeDerivL u₁ (slabMk x ⟨t, t.2.1, hlt.le⟩) :=
-        glueHolder_apply_left hab hbc _ _ hdt x ⟨t, t.2.1, hlt.le⟩
+      have hdt_eq : vt_h (slabMk x t) = timeDerivL u₁ (slabMk x ⟨t, t.property.1, hlt.le⟩) :=
+        glueHolder_apply_left hab hbc _ _ hdt x ⟨t, t.property.1, hlt.le⟩
       rwa [hdt_eq]
     · have ht_eq : t = ⟨b, hab.le, hbc.le⟩ := Subtype.ext heq
       rw [ht_eq]
@@ -437,13 +438,13 @@ def glueParabolicC2 {a b c : ℝ} (hab : a < b) (hbc : b < c)
       change HasDerivWithinAt (timeExtension (hab.trans hbc).le v_bcf x) _ (Icc a c) b
       rw [← Icc_union_Icc_eq_Icc hab.le hbc.le]
       exact h1.union h2
-    · have h1 := (u₂.hasTimeDerivWithinAt x ⟨t, hgt.le, t.2.2⟩).congr heq₂
-        (heq₂ ⟨hgt.le, t.2.2⟩)
+    · have h1 := (u₂.hasTimeDerivWithinAt x ⟨t, hgt.le, t.property.2⟩).congr heq₂
+        (heq₂ ⟨hgt.le, t.property.2⟩)
       have hmem : Icc b c ∈ 𝓝[Icc a c] (t : ℝ) := by
         refine mem_nhdsWithin.mpr ⟨Ioi b, isOpen_Ioi, hgt, fun s hs ↦ ⟨hs.1.le, hs.2.2⟩⟩
       have h2 := h1.mono_of_mem_nhdsWithin hmem
-      have hdt_eq : vt_h (slabMk x t) = timeDerivL u₂ (slabMk x ⟨t, hgt.le, t.2.2⟩) :=
-        glueHolder_apply_right hab hbc _ _ hdt x ⟨t, hgt.le, t.2.2⟩
+      have hdt_eq : vt_h (slabMk x t) = timeDerivL u₂ (slabMk x ⟨t, hgt.le, t.property.2⟩) :=
+        glueHolder_apply_right hab hbc _ _ hdt x ⟨t, hgt.le, t.property.2⟩
       rwa [hdt_eq]
 
 /-- Evaluating the glued `ParabolicC2HolderSpace` map `glueParabolicC2 hab hbc u₁ u₂ hval hdt` on
@@ -455,12 +456,12 @@ theorem glueParabolicC2_apply_left {a b c : ℝ} (hab : a < b) (hbc : b < c)
     (hdt : ∀ x : E, timeDerivL u₁ (slabMk x ⟨b, right_mem_Icc.mpr hab.le⟩) =
       timeDerivL u₂ (slabMk x ⟨b, left_mem_Icc.mpr hbc.le⟩))
     (x : E) (t : Icc a b) :
-    glueParabolicC2 hab hbc u₁ u₂ hval hdt (slabMk x ⟨t, t.2.1, t.2.2.trans hbc.le⟩) =
+    glueParabolicC2 hab hbc u₁ u₂ hval hdt (slabMk x ⟨t, t.property.1, t.property.2.trans hbc.le⟩) =
       u₁ (slabMk x t) := by
   dsimp only [glueParabolicC2]
   rw [← valueL_apply, valueL_mk]
-  change glueFun (valueL u₁) (valueL u₂) (slabMk x ⟨t, t.2.1, t.2.2.trans hbc.le⟩) = _
-  simp [glueFun, slabTime_slabMk, t.2.2]
+  change glueFun (valueL u₁) (valueL u₂) (slabMk x ⟨t, t.property.1, t.property.2.trans hbc.le⟩) = _
+  simp [glueFun, slabTime_slabMk, t.property.2]
 
 /-- Evaluating the glued `ParabolicC2HolderSpace` map `glueParabolicC2 hab hbc u₁ u₂ hval hdt` on
 the right subslab `[b, c]` recovers `u₂`. -/
@@ -471,17 +472,17 @@ theorem glueParabolicC2_apply_right {a b c : ℝ} (hab : a < b) (hbc : b < c)
     (hdt : ∀ x : E, timeDerivL u₁ (slabMk x ⟨b, right_mem_Icc.mpr hab.le⟩) =
       timeDerivL u₂ (slabMk x ⟨b, left_mem_Icc.mpr hbc.le⟩))
     (x : E) (t : Icc b c) :
-    glueParabolicC2 hab hbc u₁ u₂ hval hdt (slabMk x ⟨t, hab.le.trans t.2.1, t.2.2⟩) =
+    glueParabolicC2 hab hbc u₁ u₂ hval hdt (slabMk x ⟨t, hab.le.trans t.property.1, t.property.2⟩) =
       u₂ (slabMk x t) := by
   dsimp only [glueParabolicC2]
   rw [← valueL_apply, valueL_mk]
-  change glueFun (valueL u₁) (valueL u₂) (slabMk x ⟨t, hab.le.trans t.2.1, t.2.2⟩) = _
+  change glueFun (valueL u₁) (valueL u₂) (slabMk x ⟨t, hab.le.trans t.property.1, t.property.2⟩) = _
   dsimp only [glueFun]
   simp only [slabTime_slabMk, space_slabMk]
   by_cases hle : (t : ℝ) ≤ b
-  · have ht : (t : ℝ) = b := le_antisymm hle t.2.1
+  · have ht : (t : ℝ) = b := le_antisymm hle t.property.1
     simp only [hle, ↓reduceDIte, valueL_apply]
-    have h1 : (⟨(t : ℝ), hab.le.trans t.2.1, hle⟩ : Icc a b) =
+    have h1 : (⟨(t : ℝ), hab.le.trans t.property.1, hle⟩ : Icc a b) =
         ⟨b, right_mem_Icc.mpr hab.le⟩ := Subtype.ext ht
     have h2 : t = ⟨b, left_mem_Icc.mpr hbc.le⟩ := Subtype.ext ht
     rw [h1, h2, hval x]
@@ -502,11 +503,11 @@ theorem norm_glueParabolicC2_le {a b c : ℝ} (hab : a < b) (hbc : b < c)
       fun p ↦ ?_
     obtain ⟨x, t, rfl⟩ : ∃ x t, slabMk x t = p := ⟨_, _, slabMk_space_slabTime p⟩
     by_cases ht : (t : ℝ) ≤ b
-    · rw [valueL_apply, show w (slabMk x t) = u₁ (slabMk x ⟨t, t.2.1, ht⟩) from
-          glueParabolicC2_apply_left hab hbc u₁ u₂ hval hdt x ⟨t, t.2.1, ht⟩]
+    · rw [valueL_apply, show w (slabMk x t) = u₁ (slabMk x ⟨t, t.property.1, ht⟩) from
+          glueParabolicC2_apply_left hab hbc u₁ u₂ hval hdt x ⟨t, t.property.1, ht⟩]
       exact ((valueL u₁).norm_coe_le_norm _).trans (le_add_of_nonneg_right (norm_nonneg _))
-    · rw [valueL_apply, show w (slabMk x t) = u₂ (slabMk x ⟨t, le_of_not_ge ht, t.2.2⟩) from
-          glueParabolicC2_apply_right hab hbc u₁ u₂ hval hdt x ⟨t, le_of_not_ge ht, t.2.2⟩]
+    · rw [valueL_apply, show w (slabMk x t) = u₂ (slabMk x ⟨t, le_of_not_ge ht, t.property.2⟩) from
+          glueParabolicC2_apply_right hab hbc u₁ u₂ hval hdt x ⟨t, le_of_not_ge ht, t.property.2⟩]
       exact ((valueL u₂).norm_coe_le_norm _).trans (le_add_of_nonneg_left (norm_nonneg _))
   have h1 : ‖spatialFDerivL w‖ ≤ ‖spatialFDerivL u₁‖ + ‖spatialFDerivL u₂‖ := by
     dsimp only [w, glueParabolicC2]
@@ -663,7 +664,7 @@ theorem timeDerivL_constTimeParabolicC2 {a b : ℝ} (hab : a < b) (u₀ : CkHold
 @[simp, grind =]
 theorem spatialTrace_constTimeParabolicC2 {a b : ℝ} (hab : a < b) (u₀ : CkHolderSpace 2 α E F)
     (t : Icc a b) :
-    (constTimeParabolicC2 hab u₀).spatialTrace t = u₀ := by
+    spatialTraceL t (constTimeParabolicC2 hab u₀) = u₀ := by
   ext x; simp
 
 /-- Mean-value bound on `[a, b]` for parabolic maps with zero initial trace. -/
@@ -681,15 +682,15 @@ theorem norm_valueL_le_of_trace_zero {a b : ℝ} {hab : a < b}
       rw [u.derivWithin_eq x ⟨s, hs⟩]
       exact ((timeDerivL u).norm_apply_le _).trans u.norm_timeDerivL_le
   have hmvt := (convex_Icc a b).norm_image_sub_le_of_norm_derivWithin_le hdiff hbd
-    (left_mem_Icc.mpr hab.le) t.2
+    (left_mem_Icc.mpr hab.le) t.property
   have hte_t : timeExtension hab.le u x (t : ℝ) = u (slabMk x t) :=
     timeExtension_of_mem hab.le u x t
   have hte_a : timeExtension hab.le u x a = u (slabMk x ⟨a, left_mem_Icc.mpr hab.le⟩) :=
     timeExtension_of_mem hab.le u x ⟨a, left_mem_Icc.mpr hab.le⟩
   rw [hte_t, hte_a, hu0 x, sub_zero, Real.norm_eq_abs,
-    abs_of_nonneg (sub_nonneg.mpr t.2.1)] at hmvt
+    abs_of_nonneg (sub_nonneg.mpr t.property.1)] at hmvt
   calc ‖valueL u (slabMk x t)‖ ≤ ‖u‖ * ((t : ℝ) - a) := hmvt
-    _ ≤ ‖u‖ * (b - a) := mul_le_mul_of_nonneg_left (sub_le_sub_right t.2.2 a) (norm_nonneg u)
+    _ ≤ ‖u‖ * (b - a) := mul_le_mul_of_nonneg_left (sub_le_sub_right t.property.2 a) (norm_nonneg u)
     _ = (b - a) * ‖u‖ := mul_comm _ _
 
 /-- Short-time `O((b - a)^{1/4})` lower-order contraction bound for trace-zero maps in

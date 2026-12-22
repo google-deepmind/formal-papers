@@ -31,6 +31,12 @@ axioms.
   Rademacher distribution.
 - `ProbabilityTheory.rpow_integral_abs_sub_integral_one_const_two_sharp`: asymptotic sharpness of
   the constant `2` in the $L^p$ centering inequality at $p = 1$.
+
+## References
+
+* Hussam Al Daas, Grey Ballard, Laura Grigori, Mariana Martinez Aguilar, Arvind K. Saibaba, et
+  al., *Adaptive Randomized Tensor Train Rounding Using Khatri–Rao Products*, arXiv:2511.03598
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -237,7 +243,7 @@ private lemma eOrliczPsiNorm_inv_nat_le_of_lp_moment_le {d : ℕ} (hd : 1 ≤ d)
           have hexp_bd : ((k + 1 : ℕ) : ℝ) ^ (k + 1) / ((k + 1).factorial : ℝ) ≤
               (Real.exp 1) ^ (k + 1) :=
             (Real.pow_div_factorial_le_exp _ (by positivity) (k + 1)).trans_eq
-              (by rw [← Real.exp_nat_mul, mul_one])
+              (by rw [← exp_natCast_mul, mul_one])
           dsimp [den]
           rw [mul_pow 2 (Real.exp 1) (k + 1), div_le_iff₀ (by positivity), one_div_pow]
           exact ((div_le_iff₀ (by positivity)).mp hexp_bd).trans_eq (by field_simp)
@@ -364,7 +370,7 @@ theorem rpow_integral_abs_sub_integral_one_const_two_sharp {C : ℝ} (hC : C < 2
     refine ⟨?_⟩
     simp only [μ, add_apply, smul_apply, Measure.dirac_apply' _ MeasurableSet.univ,
       Set.indicator_univ, Pi.one_apply, smul_eq_mul, mul_one]
-    have hqr : qNN + rNN = 1 := Subtype.ext (by change q + (1 - q) = 1; ring)
+    have hqr : qNN + rNN = 1 := by ext; change q + (1 - q) = 1; ring
     rw [← ENNReal.coe_add, hqr, ENNReal.coe_one]
   have hint_dirac : ∀ (f : ℝ → ℝ) (a : ℝ) (c : ℝ≥0),
       Integrable f ((c : ℝ≥0∞) • Measure.dirac a) :=

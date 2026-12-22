@@ -35,6 +35,12 @@ corollas (`OrderedTree.IsLadder`, `OrderedTree.IsCorolla`, `OrderedTree.ladderTr
   `OrderedTree.ladderTree`, `OrderedTree.corollaTree`,
   `OrderedTree.filter_isLadder_planeTreesOfSize`, `OrderedTree.filter_isCorolla_planeTreesOfSize`,
   `OrderedTree.ladderTree_two_ne_corollaTree_two`.
+
+## References
+
+* Michael Borinsky, Gerald V. Dunne, Karen Yeats, *Tree-tubings and the combinatorics of
+  resurgent Dyson-Schwinger equations*, arXiv:2408.15883 (2024) (source licensed under CC BY
+  4.0).
 -/
 @[expose] public section
 namespace OrderedTree
@@ -655,11 +661,11 @@ def planeTreesOfSize : ℕ → Finset (OrderedTree Unit)
   | 1 => {node () []}
   | n + 2 =>
     (Finset.antidiagonal n).attach.biUnion fun ijh ↦
-      (planeTreesOfSize (ijh.1.1 + 1) ×ˢ planeTreesOfSize (ijh.1.2 + 1)).image
+      (planeTreesOfSize (ijh.val.1 + 1) ×ˢ planeTreesOfSize (ijh.val.2 + 1)).image
         fun p ↦ node () (p.1 :: p.2.children)
 decreasing_by
-  · simp_wf; have := Finset.mem_antidiagonal.mp ijh.2; omega
-  · simp_wf; have := Finset.mem_antidiagonal.mp ijh.2; omega
+  · simp_wf; have := Finset.mem_antidiagonal.mp ijh.property; omega
+  · simp_wf; have := Finset.mem_antidiagonal.mp ijh.property; omega
 
 @[simp, grind =] theorem planeTreesOfSize_zero : planeTreesOfSize 0 = ∅ := by rw [planeTreesOfSize]
 

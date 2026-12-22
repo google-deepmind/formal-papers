@@ -66,9 +66,15 @@ vertex-degree-function topological indices on finite simple graphs `G : SimpleGr
 - `SimpleGraph.vertexDegreeSumIndex_add_coindex_top_fin_three`,
   `SimpleGraph.forgottenCoindex_pathGraph_three`,
   `SimpleGraph.genMulSecondZagrebIndex_pathGraph_three`.
+
+## References
+
+* Abeer M. Albalahi, Igor Z. Milovanovic, Zahid Raza, Akbar Ali, Amjad E. Hamza, *On the
+  Vertex-Degree-Function Indices of Connected (n,m)-Graphs of Maximum Degree at Most Four*,
+  arXiv:2207.00353 (2022) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped Finset
 
@@ -81,6 +87,7 @@ section DegreeCounts
 variable {V W : Type*} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj]
 
 /-- The **degree-$r$ vertex count** $n_r(G) = |\{v \in V : \deg_G(v) = r\}|$. -/
+@[expose]
 def degreeCount (r : ℕ) : ℕ :=
   (Finset.univ.filter fun v ↦ G.degree v = r).card
 
@@ -238,6 +245,7 @@ section VertexDegreeFunction
 variable {V W : Type*} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj]
 
 /-- The **vertex-degree-function index** $H_f(G) = \sum_{v \in V} f(\deg_G(v))$. -/
+@[expose]
 def vertexDegreeFunctionIndex (f : ℕ → ℝ) : ℝ :=
   ∑ v : V, f (G.degree v)
 
@@ -306,6 +314,7 @@ theorem vertexDegreeFunctionIndex_eq_sum_Icc_degreeCount [Nontrivial V] (hconn :
     hconn.degreeCount_zero_eq_zero_of_nontrivial, Nat.cast_zero, zero_mul, zero_add]
 
 /-- The **vertex-degree sum index** $TI_f(G) = \sum_{\{u, v\} \in E(G)} (f(d_u) + f(d_v))$. -/
+@[expose]
 def vertexDegreeSumIndex (f : ℕ → ℝ) : ℝ :=
   ∑ e ∈ G.edgeFinset,
     Sym2.lift ⟨fun u v ↦ f (G.degree u) + f (G.degree v), fun _ _ ↦ add_comm _ _⟩ e
@@ -390,6 +399,7 @@ theorem vertexDegreeSumIndex_eq_sum_degree_mul (f : ℕ → ℝ) :
 
 /-- The **vertex-degree sum coindex** $\overline{TI}_f(G) = \sum_{\{u, v\} \in E(G^c)} (f(d_u) +
 f(d_v))$, summing over non-adjacent pairs of distinct vertices using `G`-degrees. -/
+@[expose]
 noncomputable def vertexDegreeCoindex (f : ℕ → ℝ) : ℝ :=
   let _ := Classical.decEq V
   ∑ e ∈ Gᶜ.edgeFinset,
@@ -454,6 +464,7 @@ section ClassicalSpecializations
 variable {V W : Type*} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj]
 
 /-- The **general zeroth-order Randić index** ${}^0\!R_\alpha(G) = \sum_{v \in V} d_v^\alpha$. -/
+@[expose]
 noncomputable def genZerothOrderRandicIndex (α : ℝ) : ℝ :=
   G.vertexDegreeFunctionIndex (fun d ↦ (d : ℝ) ^ α)
 
@@ -473,6 +484,7 @@ theorem Iso.genZerothOrderRandicIndex_eq [Fintype W] {G₁ : SimpleGraph V} {G�
 
 /-- The **general zeroth-order Randić coindex**
 ${}^0\!\overline{R}_\alpha(G) = \sum_{v \in V} (|V| - 1 - d_v) d_v^{\alpha - 1}$. -/
+@[expose]
 noncomputable def genZerothOrderRandicCoindex (α : ℝ) : ℝ :=
   G.vertexDegreeFunctionIndex
     (fun d ↦ ((Fintype.card V : ℝ) - 1 - (d : ℝ)) * (d : ℝ) ^ (α - 1))
@@ -493,6 +505,7 @@ theorem Iso.genZerothOrderRandicCoindex_eq [Fintype W] {G₁ : SimpleGraph V} {G
 
 /-- The **forgotten topological coindex** (or **Lanzhou index**)
 $\overline{F}(G) = \sum_{v \in V} (|V| - 1 - d_v) d_v^2$. -/
+@[expose]
 def forgottenCoindex : ℝ :=
   G.vertexDegreeFunctionIndex (fun d ↦ ((Fintype.card V : ℝ) - 1 - (d : ℝ)) * (d : ℝ) ^ 2)
 
@@ -522,6 +535,7 @@ theorem Iso.forgottenCoindex_eq [Fintype W] {G₁ : SimpleGraph V} {G₂ : Simpl
   exact e.vertexDegreeFunctionIndex_eq _
 
 /-- The **variable sum lodeg index** $SLI_a(G) = \sum_{v \in V} d_v (\ln d_v)^a$. -/
+@[expose]
 noncomputable def variableSumLodegIndex (a : ℝ) : ℝ :=
   G.vertexDegreeFunctionIndex (fun d ↦ (d : ℝ) * (Real.log (d : ℝ)) ^ a)
 
@@ -537,6 +551,7 @@ theorem Iso.variableSumLodegIndex_eq [Fintype W] {G₁ : SimpleGraph V} {G₂ : 
   e.vertexDegreeFunctionIndex_eq _
 
 /-- The **variable sum exdeg index** $SEI_a(G) = \sum_{v \in V} d_v a^{d_v}$. -/
+@[expose]
 noncomputable def variableSumExdegIndex (a : ℝ) : ℝ :=
   G.vertexDegreeFunctionIndex (fun d ↦ (d : ℝ) * a ^ (d : ℕ))
 
@@ -552,6 +567,7 @@ theorem Iso.variableSumExdegIndex_eq [Fintype W] {G₁ : SimpleGraph V} {G₂ : 
   e.vertexDegreeFunctionIndex_eq _
 
 /-- The **general multiplicative first Zagreb index** $\Pi_{1, a}(G) = \prod_{v \in V} d_v^a$. -/
+@[expose]
 noncomputable def genMulFirstZagrebIndex (a : ℝ) : ℝ :=
   ∏ v : V, (G.degree v : ℝ) ^ a
 
@@ -583,6 +599,7 @@ theorem Iso.genMulFirstZagrebIndex_eq [Fintype W] {G₁ : SimpleGraph V} {G₂ :
 
 /-- The **general multiplicative second Zagreb index**
 $\Pi_{2, a}(G) = \prod_{\{u, v\} \in E(G)} (d_u d_v)^a$. -/
+@[expose]
 noncomputable def genMulSecondZagrebIndex (a : ℝ) : ℝ :=
   ∏ e ∈ G.edgeFinset,
     Sym2.lift ⟨fun u v ↦ ((G.degree u : ℝ) * (G.degree v : ℝ)) ^ a,

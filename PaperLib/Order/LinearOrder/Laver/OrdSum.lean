@@ -107,17 +107,17 @@ private theorem finSumK_regular_inK {κ : Cardinal.{u}} (hκ : κ.IsRegular)
     exact (typein_lt_type _ _).trans_eq (type_toType _)
   · obtain ⟨e⟩ := toType_ord_tail hκ.aleph0_le v₀
     choose c hc using hC
-    refine InK.finSumK ⟨.node (.a κ) (Set.Ici v₀) (fun i ↦ c i.1), hκ, fun i ↦ C i.1,
-      fun i ↦ hc i.1, e.symm, e.symm.surjective, ?_, ?_⟩
+    refine InK.finSumK ⟨.node (.a κ) (Set.Ici v₀) (fun i ↦ c i.val), hκ, fun i ↦ C i.val,
+      fun i ↦ hc i.val, e.symm, e.symm.surjective, ?_, ?_⟩
     · intro x x₀
-      obtain ⟨y, hy, hle⟩ := hv₀ (e.symm x).1 (e.symm x).2 (e.symm x₀).1
-      have hyI : v₀ ≤ y := (e.symm x₀).2.trans hy
+      obtain ⟨y, hy, hle⟩ := hv₀ (e.symm x).val (e.symm x).property (e.symm x₀).val
+      have hyI : v₀ ≤ y := (e.symm x₀).property.trans hy
       refine ⟨e ⟨y, hyI⟩, ?_, ?_⟩
       · rw [← e.symm.le_iff_le, e.symm_apply_apply]
         exact hy
       · rw [e.symm_apply_apply]
         exact hle
-    · exact (sum_reindex e.symm (fun i : Set.Ici v₀ ↦ C i.1)).symm.lequiv
+    · exact (sum_reindex e.symm (fun i : Set.Ici v₀ ↦ C i.val)).symm.lequiv
 
 /-- The regular case `o = κ.ord` (Laver 4.7, Case 1, `λ` regular). -/
 private theorem finSumK_regular {κ : Cardinal.{u}} (hκ : κ.IsRegular)
@@ -144,19 +144,19 @@ private theorem finSumK_regular {κ : Cardinal.{u}} (hκ : κ.IsRegular)
   · refine FinSumK.of_lequiv ?_
       (sum_restrict_index B {x | l x ≠ []} (fun x hx ↦ hempty x (not_not.1 hx))).symm.lequiv
     refine FinSumK.of_lequiv ?_
-      (sum_lsum (fun x : {x | l x ≠ []} ↦ (l x.1).map RCode.real)).symm.lequiv
+      (sum_lsum (fun x : {x | l x ≠ []} ↦ (l x.val).map RCode.real)).symm.lequiv
     have hV := typeLT_sigma_fin_regular hκ {x | l x ≠ []} hW
-      (fun x : {x | l x ≠ []} ↦ ((l x.1).map RCode.real).length)
-      (fun x ↦ by rw [List.length_map]; exact List.length_pos_iff.2 x.2)
+      (fun x : {x | l x ≠ []} ↦ ((l x.val).map RCode.real).length)
+      (fun x ↦ by rw [List.length_map]; exact List.length_pos_iff.2 x.property)
     obtain ⟨e⟩ := wellOrder_iso_toType
-      (Σₗ x : {x | l x ≠ []}, ULift.{u} (Fin ((l x.1).map RCode.real).length))
+      (Σₗ x : {x | l x ≠ []}, ULift.{u} (Fin ((l x.val).map RCode.real).length))
     rw [hV] at e
     refine finSumK_of_reindex e.symm _ ?_
     refine finSumK_regular_inK hK hκ IH _ (fun v ↦ ?_)
     have hmem : ∀ (L : List (RCode.{u} Q)), ∀ Φ ∈ L.map RCode.real, InK Φ := by
       intro L Φ hΦ
       obtain ⟨T, -, rfl⟩ := List.mem_map.1 hΦ
-      exact ⟨T.1, T.realizes⟩
+      exact ⟨T.val, T.realizes⟩
     exact hmem _ _ (List.get_mem _ _)
 
 /-- Laver 4.7, Case 1, by induction on the order type. -/
@@ -172,7 +172,7 @@ private theorem finSumK_wellOrder_aux (o : Ordinal.{u}) :
   by_cases hmax : ∃ m : W, ∀ x, x ≤ m
   · obtain ⟨m, hm⟩ := hmax
     have : Subsingleton (Set.Ici m) :=
-      ⟨fun a b ↦ Subtype.ext (le_antisymm ((hm a).trans b.2) ((hm b).trans a.2))⟩
+      ⟨fun a b ↦ Subtype.ext (le_antisymm ((hm a).trans b.property) ((hm b).trans a.property))⟩
     refine (FinSumK.add ?_ ?_).of_lequiv (sum_split A m).symm.lequiv
     · refine IH' (Set.Iio m) ?_ _ (fun x ↦ hA x)
       rw [type_Iio_lt, ← hWo]

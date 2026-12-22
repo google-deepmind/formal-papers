@@ -5,7 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import PaperLib.Optimization.FirstOrder.ProjectedSubgradient
-public import PaperLib.Optimization.MonotoneOperator.MaximalMonotone
+public import PaperLib.Optimization.MonotoneOperator.SaddleSubdifferential
 public import Mathlib.Order.SaddlePoint
 
 import TauCeti.Analysis.Convex.Differentiability
@@ -21,10 +21,11 @@ separable convex-concave saddle characterizations on real Hilbert spaces, and sh
 Given `X ⊆ H₁`, `Y ⊆ H₂`, and a kernel `f : H₁ → H₂ → ℝ`, flipping the sign in the maximizing
 variable associates to `z = (x, y)` the product of constrained partial subdifferentials
 `Optimization.saddleSubdiffOn X Y f z = ∂_X(f(·, y))(x) × ∂_Y(-f(x, ·))(y)` inside
-`WithLp 2 (H₁ × H₂)`. Its zero set coincides with the feasible saddle points of `f` on `X × Y`,
-and four-point cancellation of the partial affine minorants makes `saddleSubdiffOn X Y f`
-monotone on `WithLp 2 (H₁ × H₂)` without requiring completeness of `H₁, H₂` or global
-convexity-concavity of `f`.
+`WithLp 2 (H₁ × H₂)`, factored onto `MonotoneOperator.saddleSubdiff` via the indicator-extended
+bifunction on `X × Y`. Its zero set coincides with the feasible saddle points of `f` on `X × Y`,
+and `MonotoneOperator.isSetMonotone_saddleSubdiff` makes `saddleSubdiffOn X Y f` monotone on
+`WithLp 2 (H₁ × H₂)` without requiring completeness of `H₁, H₂` or global convexity-concavity of
+`f`.
 
 ## Main declarations
 
@@ -56,11 +57,15 @@ convexity-concavity of `f`.
   `Optimization.isSaddlePointOn_univ_sub_iff_gradient_eq_zero`.
 - **Non-vacuity and sign-sharpness witnesses**:
   `Optimization.quadratic_bilinear_saddleSubdiffOn_eq_singleton`,
-  `Optimization.exists_nontrivial_saddleSubdiffOn_witness`,
   `Optimization.not_isSetMonotone_unnegated_bilinear_subdiff`.
+
+## References
+
+* Hui Ouyang, *Alternating Subgradient Methods for Convex-Concave Saddle-Point Problems*,
+  arXiv:2305.15653 (2023) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Set
 open scoped InnerProductSpace
@@ -120,33 +125,67 @@ variable {H₁ H₂ : Type*} [NormedAddCommGroup H₁] [InnerProductSpace ℝ H�
   [NormedAddCommGroup H₂] [InnerProductSpace ℝ H₂]
 
 /-- Constrained Rockafellar saddle subdifferential operator `T_{X, Y, f}` on the `L²`-product
-`WithLp 2 (H₁ × H₂)` of real inner product spaces `H₁` and `H₂`: `w ∈ saddleSubdiffOn X Y f z` iff
-`w.fst ∈ subdiffOn X (fun x ↦ f x z.snd) z.fst` and
+`WithLp 2 (H₁ × H₂)` of real inner product spaces `H₁` and `H₂`, factored onto
+`MonotoneOperator.saddleSubdiff` of the indicator-extended bifunction on `X × Y`:
+`w ∈ saddleSubdiffOn X Y f z` iff `w.fst ∈ subdiffOn X (fun x ↦ f x z.snd) z.fst` and
 `w.snd ∈ subdiffOn Y (fun y ↦ -f z.fst y) z.snd`. -/
-noncomputable def saddleSubdiffOn (X : Set H₁) (Y : Set H₂) (f : H₁ → H₂ → ℝ)
+@[expose] noncomputable def saddleSubdiffOn (X : Set H₁) (Y : Set H₂) (f : H₁ → H₂ → ℝ)
     (z : WithLp 2 (H₁ × H₂)) : Set (WithLp 2 (H₁ × H₂)) :=
-  { w | w.fst ∈ subdiffOn X (fun x ↦ f x z.snd) z.fst ∧
-    w.snd ∈ subdiffOn Y (fun y ↦ -f z.fst y) z.snd }
-
-/-- Definitional unfolding of `Optimization.saddleSubdiffOn`. -/
-theorem saddleSubdiffOn_def (X : Set H₁) (Y : Set H₂) (f : H₁ → H₂ → ℝ)
-    (z : WithLp 2 (H₁ × H₂)) :
-    saddleSubdiffOn X Y f z =
-      { w | w.fst ∈ subdiffOn X (fun x ↦ f x z.snd) z.fst ∧
-        w.snd ∈ subdiffOn Y (fun y ↦ -f z.fst y) z.snd } := rfl
+  open Classical in
+  MonotoneOperator.saddleSubdiff
+    (fun x y ↦ if x ∈ X then (if y ∈ Y then (f x y : EReal) else ⊥) else ⊤) z
 
 @[simp, grind =]
 theorem mem_saddleSubdiffOn_iff {X : Set H₁} {Y : Set H₂} {f : H₁ → H₂ → ℝ}
     {z w : WithLp 2 (H₁ × H₂)} :
     w ∈ saddleSubdiffOn X Y f z ↔
       w.fst ∈ subdiffOn X (fun x ↦ f x z.snd) z.fst ∧
-        w.snd ∈ subdiffOn Y (fun y ↦ -f z.fst y) z.snd := Iff.rfl
+        w.snd ∈ subdiffOn Y (fun y ↦ -f z.fst y) z.snd := by
+  classical
+  rw [saddleSubdiffOn, MonotoneOperator.mem_saddleSubdiff_iff]
+  change (w.fst ∈ TauCeti.subdifferential (innerₗ H₁)
+      (fun x ↦ if x ∈ X then (if z.snd ∈ Y then (f x z.snd : EReal) else ⊥) else ⊤) z.fst ∧
+    w.snd ∈ TauCeti.subdifferential (innerₗ H₂)
+      (fun y ↦ -(if z.fst ∈ X then (if y ∈ Y then (f z.fst y : EReal) else ⊥) else ⊤)) z.snd) ↔ _
+  by_cases hzx : z.fst ∈ X
+  · by_cases hzy : z.snd ∈ Y
+    · have h1 : (fun x ↦ if x ∈ X then (if z.snd ∈ Y then (f x z.snd : EReal) else ⊥) else ⊤) =
+          fun x ↦ if x ∈ X then (f x z.snd : EReal) else ⊤ := by
+        funext x; simp [hzy]
+      have h2 : (fun y ↦ -(if z.fst ∈ X then (if y ∈ Y then (f z.fst y : EReal) else ⊥) else ⊤)) =
+          fun y ↦ if y ∈ Y then ((-f z.fst y : ℝ) : EReal) else ⊤ := by
+        funext y; by_cases hy : y ∈ Y <;> simp [hzx, hy, ← EReal.coe_neg]
+      rw [h1, h2, subdiffOn_def, subdiffOn_def]
+    · constructor
+      · rintro ⟨_, hw2⟩
+        have hbot : (-(if z.fst ∈ X then (if z.snd ∈ Y then (f z.fst z.snd : EReal) else ⊥)
+            else ⊤)) = (⊤ : EReal) := by
+          simp [hzx, hzy]
+        exact absurd (TauCeti.ne_top_of_mem_subdifferential (innerₗ H₂) hw2) (by rw [hbot]; simp)
+      · rintro ⟨_, hw2⟩
+        exact absurd hw2 (by simp [subdiffOn_of_notMem hzy])
+  · constructor
+    · rintro ⟨hw1, _⟩
+      have htop : (if z.fst ∈ X then (if z.snd ∈ Y then (f z.fst z.snd : EReal) else ⊥)
+          else ⊤) = (⊤ : EReal) := by simp [hzx]
+      exact absurd (TauCeti.ne_top_of_mem_subdifferential (innerₗ H₁) hw1) (by rw [htop]; simp)
+    · rintro ⟨hw1, _⟩
+      exact absurd hw1 (by simp [subdiffOn_of_notMem hzx])
+
+/-- Definitional unfolding of `Optimization.saddleSubdiffOn`. -/
+theorem saddleSubdiffOn_def (X : Set H₁) (Y : Set H₂) (f : H₁ → H₂ → ℝ)
+    (z : WithLp 2 (H₁ × H₂)) :
+    saddleSubdiffOn X Y f z =
+      { w | w.fst ∈ subdiffOn X (fun x ↦ f x z.snd) z.fst ∧
+        w.snd ∈ subdiffOn Y (fun y ↦ -f z.fst y) z.snd } :=
+  Set.ext fun _ ↦ mem_saddleSubdiffOn_iff
 
 /-- Coordinatewise `WithLp.toLp 2` membership formula for `Optimization.saddleSubdiffOn`. -/
 theorem mem_saddleSubdiffOn_toLp_iff {X : Set H₁} {Y : Set H₂} {f : H₁ → H₂ → ℝ}
     {x g : H₁} {y h : H₂} :
     WithLp.toLp 2 (g, h) ∈ saddleSubdiffOn X Y f (WithLp.toLp 2 (x, y)) ↔
-      g ∈ subdiffOn X (fun x' ↦ f x' y) x ∧ h ∈ subdiffOn Y (fun y' ↦ -f x y') y := Iff.rfl
+      g ∈ subdiffOn X (fun x' ↦ f x' y) x ∧ h ∈ subdiffOn Y (fun y' ↦ -f x y') y :=
+  mem_saddleSubdiffOn_iff
 
 /-- Whenever `z.fst ∉ X`, `saddleSubdiffOn X Y f z` is empty. -/
 theorem saddleSubdiffOn_of_notMem_left {X : Set H₁} {Y : Set H₂} {f : H₁ → H₂ → ℝ}
@@ -168,15 +207,12 @@ theorem saddleSubdiffOn_univ (f : H₁ → H₂ → ℝ) (z : WithLp 2 (H₁ × 
 /-- At every point `z`, `saddleSubdiffOn X Y f z` is a convex subset of `WithLp 2 (H₁ × H₂)`. -/
 theorem convex_saddleSubdiffOn (X : Set H₁) (Y : Set H₂) (f : H₁ → H₂ → ℝ)
     (z : WithLp 2 (H₁ × H₂)) : Convex ℝ (saddleSubdiffOn X Y f z) :=
-  ((convex_subdiffOn X (fun x ↦ f x z.snd) z.fst).linear_preimage
-    (WithLp.fstₗ 2 ℝ H₁ H₂)).inter
-    ((convex_subdiffOn Y (fun y ↦ -f z.fst y) z.snd).linear_preimage (WithLp.sndₗ 2 ℝ H₁ H₂))
+  MonotoneOperator.convex_saddleSubdiff _ z
 
 /-- At every point `z`, `saddleSubdiffOn X Y f z` is norm-closed in `WithLp 2 (H₁ × H₂)`. -/
 theorem isClosed_saddleSubdiffOn (X : Set H₁) (Y : Set H₂) (f : H₁ → H₂ → ℝ)
     (z : WithLp 2 (H₁ × H₂)) : IsClosed (saddleSubdiffOn X Y f z) :=
-  ((isClosed_subdiffOn X (fun x ↦ f x z.snd) z.fst).preimage (WithLp.continuous_fst 2 H₁ H₂)).inter
-    ((isClosed_subdiffOn Y (fun y ↦ -f z.fst y) z.snd).preimage (WithLp.continuous_snd 2 H₁ H₂))
+  MonotoneOperator.isClosed_saddleSubdiff _ z
 
 /-- Constrained partial-subdifferential characterization of saddle points: for `x₀ ∈ X` and
 `y₀ ∈ Y`, `IsSaddlePointOn X Y f x₀ y₀` holds iff `0 ∈ ∂_X(f(·, y₀))(x₀)` and
@@ -197,7 +233,7 @@ theorem isSaddlePointOn_iff_zero_mem_saddleSubdiffOn {X : Set H₁} {Y : Set H�
     IsSaddlePointOn X Y f x₀ y₀ ↔
       (0 : WithLp 2 (H₁ × H₂)) ∈ saddleSubdiffOn X Y f (WithLp.toLp 2 (x₀, y₀)) := by
   rw [isSaddlePointOn_iff_zero_mem_subdiffOn hx₀ hy₀, mem_saddleSubdiffOn_iff]
-  rfl
+  simp only [WithLp.zero_fst, WithLp.zero_snd, WithLp.toLp_fst, WithLp.toLp_snd]
 
 /-- Five-way equivalence characterizing saddle points `(x₀, y₀) ∈ X × Y` of `f : H₁ → H₂ → ℝ` via
 the saddle inequality, two-sided slice optimality, nonpositive saddle gap, constrained partial
@@ -214,7 +250,9 @@ theorem isSaddlePointOn_tfae {X : Set H₁} {Y : Set H₂} {f : H₁ → H₂ �
   tfae_have 1 ↔ 2 := isSaddlePointOn_iff_forall_le_and_le hx₀ hy₀
   tfae_have 1 ↔ 3 := isSaddlePointOn_iff_forall_sub_nonpos
   tfae_have 1 ↔ 4 := isSaddlePointOn_iff_zero_mem_subdiffOn hx₀ hy₀
-  tfae_have 4 ↔ 5 := Iff.rfl
+  tfae_have 4 ↔ 5 := by
+    rw [mem_saddleSubdiffOn_iff]
+    simp only [WithLp.zero_fst, WithLp.zero_snd, WithLp.toLp_fst, WithLp.toLp_snd]
   tfae_finish
 
 /-- The zero set `MonotoneOperator.zeroSet (saddleSubdiffOn X Y f)` consists precisely of those
@@ -224,13 +262,46 @@ theorem zeroSet_saddleSubdiffOn (X : Set H₁) (Y : Set H₂) (f : H₁ → H₂
     MonotoneOperator.zeroSet (saddleSubdiffOn X Y f) =
       { z : WithLp 2 (H₁ × H₂) | z.fst ∈ X ∧ z.snd ∈ Y ∧ IsSaddlePointOn X Y f z.fst z.snd } := by
   ext z
-  rw [MonotoneOperator.mem_zeroSet_iff]
-  by_cases hzx : z.fst ∈ X
-  · by_cases hzy : z.snd ∈ Y
-    · simp only [Set.mem_ofPred, hzx, hzy, true_and]
-      exact (isSaddlePointOn_iff_zero_mem_subdiffOn hzx hzy).symm
-    · simp [saddleSubdiffOn_of_notMem_right hzy, hzy]
-  · simp [saddleSubdiffOn_of_notMem_left hzx, hzx]
+  rw [MonotoneOperator.mem_zeroSet_iff, mem_saddleSubdiffOn_iff, Set.mem_ofPred_eq]
+  rw [WithLp.zero_fst, WithLp.zero_snd]
+  constructor
+  · rintro ⟨hz1, hz2⟩
+    have hzx : z.fst ∈ X := by
+      by_contra h
+      rw [subdiffOn_of_notMem h] at hz1
+      exact hz1
+    have hzy : z.snd ∈ Y := by
+      by_contra h
+      rw [subdiffOn_of_notMem h] at hz2
+      exact hz2
+    exact ⟨hzx, hzy, (isSaddlePointOn_iff_zero_mem_subdiffOn hzx hzy).mpr ⟨hz1, hz2⟩⟩
+  · rintro ⟨hzx, hzy, hsp⟩
+    exact (isSaddlePointOn_iff_zero_mem_subdiffOn hzx hzy).mp hsp
+
+private lemma mem_saddleSubdiff_extend_of_mem {X : Set H₁} {Y : Set H₂} {f : H₁ → H₂ → ℝ}
+    {x g : H₁} {y h : H₂} (hx : x ∈ X) (hy : y ∈ Y)
+    (hg : g ∈ subdiffOn X (fun x' ↦ f x' y) x)
+    (hh : h ∈ subdiffOn Y (fun y' ↦ -f x y') y) :
+    open Classical in
+    WithLp.toLp 2 (g, h) ∈ MonotoneOperator.saddleSubdiff
+      (fun x' y' ↦ if x' ∈ X then (if y' ∈ Y then (f x' y' : EReal) else ⊥) else ⊤)
+      (WithLp.toLp 2 (x, y)) := by
+  classical
+  rw [MonotoneOperator.mem_saddleSubdiff_iff, TauCeti.mem_subdifferential_iff,
+    TauCeti.mem_subdifferential_iff]
+  have hgx := (mem_subdiffOn_iff hx).mp hg
+  have hhy := (mem_subdiffOn_iff hy).mp hh
+  refine ⟨⟨by simp [hx, hy], by simp [hx, hy], fun x' ↦ ?_⟩,
+    ⟨by simp [hx, hy], by simp [hx, hy], fun y' ↦ ?_⟩⟩
+  · by_cases hx' : x' ∈ X
+    · simp only [hx, hy, hx', ↓reduceIte, innerₗ_apply_apply, ← EReal.coe_add, EReal.coe_le_coe_iff]
+      simpa only [real_inner_comm] using hgx x' hx'
+    · simp [hx']
+  · by_cases hy' : y' ∈ Y
+    · simp only [hx, hy, hy', ↓reduceIte, innerₗ_apply_apply, ← EReal.coe_neg, ← EReal.coe_add,
+        EReal.coe_le_coe_iff]
+      simpa only [real_inner_comm] using hhy y' hy'
+    · simp [hx, hy']
 
 /-- Four-point cancellation monotonicity inequality for constrained saddle subgradients: if
 `(x₁, y₁), (x₂, y₂) ∈ X × Y` with `gᵢ ∈ ∂_X(f(·, yᵢ))(xᵢ)` and `hᵢ ∈ ∂_Y(-f(xᵢ, ·))(yᵢ)`, then
@@ -243,38 +314,18 @@ theorem inner_sub_nonneg_of_mem_subdiffOn_saddle {X : Set H₁} {Y : Set H₂} {
     (hg₂ : g₂ ∈ subdiffOn X (fun x ↦ f x y₂) x₂)
     (hh₂ : h₂ ∈ subdiffOn Y (fun y ↦ -f x₂ y) y₂) :
     0 ≤ ⟪x₁ - x₂, g₁ - g₂⟫_ℝ + ⟪y₁ - y₂, h₁ - h₂⟫_ℝ := by
-  have hg₁' := (mem_subdiffOn_iff hx₁).mp hg₁ x₂ hx₂
-  have hh₁' := (mem_subdiffOn_iff hy₁).mp hh₁ y₂ hy₂
-  have hg₂' := (mem_subdiffOn_iff hx₂).mp hg₂ x₁ hx₁
-  have hh₂' := (mem_subdiffOn_iff hy₂).mp hh₂ y₁ hy₁
-  have hgx : ⟪x₁ - x₂, g₁ - g₂⟫_ℝ = -⟪g₁, x₂ - x₁⟫_ℝ - ⟪g₂, x₁ - x₂⟫_ℝ := by
-    rw [inner_sub_right, real_inner_comm g₁ (x₁ - x₂), real_inner_comm g₂ (x₁ - x₂),
-      show x₂ - x₁ = -(x₁ - x₂) by abel, inner_neg_right]
-    ring
-  have hhy : ⟪y₁ - y₂, h₁ - h₂⟫_ℝ = -⟪h₁, y₂ - y₁⟫_ℝ - ⟪h₂, y₁ - y₂⟫_ℝ := by
-    rw [inner_sub_right, real_inner_comm h₁ (y₁ - y₂), real_inner_comm h₂ (y₁ - y₂),
-      show y₂ - y₁ = -(y₁ - y₂) by abel, inner_neg_right]
-    ring
-  linarith
+  have hmono := MonotoneOperator.isSetMonotone_saddleSubdiff _
+    (mem_saddleSubdiff_extend_of_mem hx₁ hy₁ hg₁ hh₁)
+    (mem_saddleSubdiff_extend_of_mem hx₂ hy₂ hg₂ hh₂)
+  simpa only [WithLp.prod_inner_apply, WithLp.ofLp_sub, WithLp.ofLp_toLp,
+    Prod.fst_sub, Prod.snd_sub] using hmono
 
 /-- **Rockafellar's saddle-subdifferential monotonicity theorem**: `saddleSubdiffOn X Y f` is a
 monotone set-valued operator on `WithLp 2 (H₁ × H₂)` (without requiring completeness of `H₁, H₂`
 or convexity-concavity assumptions on `f`). -/
 theorem isSetMonotone_saddleSubdiffOn (X : Set H₁) (Y : Set H₂) (f : H₁ → H₂ → ℝ) :
-    MonotoneOperator.IsSetMonotone (saddleSubdiffOn X Y f) := by
-  rw [MonotoneOperator.isSetMonotone_iff]
-  intro z₁ z₂ u₁ u₂ hu₁ hu₂
-  rw [mem_saddleSubdiffOn_iff] at hu₁ hu₂
-  have hx₁ : z₁.fst ∈ X := by
-    by_contra h; exact Set.notMem_empty _ (subdiffOn_of_notMem h ▸ hu₁.1)
-  have hy₁ : z₁.snd ∈ Y := by
-    by_contra h; exact Set.notMem_empty _ (subdiffOn_of_notMem h ▸ hu₁.2)
-  have hx₂ : z₂.fst ∈ X := by
-    by_contra h; exact Set.notMem_empty _ (subdiffOn_of_notMem h ▸ hu₂.1)
-  have hy₂ : z₂.snd ∈ Y := by
-    by_contra h; exact Set.notMem_empty _ (subdiffOn_of_notMem h ▸ hu₂.2)
-  rw [WithLp.prod_inner_apply]
-  exact inner_sub_nonneg_of_mem_subdiffOn_saddle hx₁ hy₁ hx₂ hy₂ hu₁.1 hu₁.2 hu₂.1 hu₂.2
+    MonotoneOperator.IsSetMonotone (saddleSubdiffOn X Y f) :=
+  MonotoneOperator.isSetMonotone_saddleSubdiff _
 
 /-- Coordinate variational inequality against a saddle point `(xStar, yStar) ∈ X × Y`: for any
 `(x, y) ∈ X × Y` with `g ∈ ∂_X(f(·, y))(x)` and `h ∈ ∂_Y(-f(x, ·))(y)`,
@@ -453,7 +504,7 @@ theorem quadratic_bilinear_saddleSubdiffOn_eq_singleton {H : Type*}
 inner product space `H`: `saddleSubdiffOn Set.univ Set.univ f` is monotone, has unique saddle
 point `MonotoneOperator.zeroSet (saddleSubdiffOn Set.univ Set.univ f) = {0}`, and admits a nonzero
 pair `(z, w)` in its graph with strictly positive inner product `0 < ⟪z, w⟫_ℝ`. -/
-theorem exists_nontrivial_saddleSubdiffOn_witness {H : Type*}
+private theorem exists_nontrivial_saddleSubdiffOn_witness {H : Type*}
     [NormedAddCommGroup H] [InnerProductSpace ℝ H] [Nontrivial H] :
     ∃ (f : H → H → ℝ) (z w : WithLp 2 (H × H)),
       MonotoneOperator.IsSetMonotone (saddleSubdiffOn Set.univ Set.univ f) ∧

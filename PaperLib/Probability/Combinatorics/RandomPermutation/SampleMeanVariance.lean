@@ -23,6 +23,12 @@ where $\sigma \in \mathrm{Perm}(\mathrm{Fin}\, n)$ is distributed according to
 - `Equiv.Perm.sum_prefixSampleMean`, `Equiv.Perm.integral_prefixSampleMean`.
 - `Equiv.Perm.integral_norm_prefixSampleMean_sub_sq`,
   `Equiv.Perm.integral_norm_prefixSampleMean_sub_sq_fin2_witness`.
+
+## References
+
+* Chen Fan, Christos Thrampoulidis, Mark Schmidt, *Fast Convergence of Random Reshuffling under
+  Over-Parameterization and the Polyak-\L ojasiewicz Condition*, arXiv:2304.00459 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

@@ -150,7 +150,7 @@ theorem tsum_pow_sq_div_factorial_sq_ge_le {r : ℝ} (hr : 0 ≤ r) (M : ℕ) :
     _ ≤ (Real.exp r * (r ^ M / (M.factorial : ℝ))) ^ 2 :=
         pow_le_pow_left₀ hsum_nn (tsum_pow_div_factorial_ge_le hr M) 2
     _ = Real.exp (2 * r) * r ^ (2 * M) / ((M.factorial : ℝ) ^ 2) := by
-        rw [mul_pow, div_pow, ← Real.exp_nat_mul, Nat.cast_ofNat, ← pow_mul, mul_comm M 2,
+        rw [mul_pow, div_pow, ← exp_natCast_mul, Nat.cast_ofNat, ← pow_mul, mul_comm M 2,
           mul_div_assoc]
 
 end Real
@@ -662,13 +662,6 @@ theorem posSemidef_gramExpPartial (Y : Matrix n p 𝕜) (S : Matrix p p 𝕜) (N
 /-- Every finite partial sum `gramExpPartial Y S N M` is Hermitian. -/
 theorem isHermitian_gramExpPartial (Y : Matrix n p 𝕜) (S : Matrix p p 𝕜) (N M : ℕ) :
     (gramExpPartial Y S N M).IsHermitian := (posSemidef_gramExpPartial Y S N M).isHermitian
-
-private theorem l2_opNorm_pow_le (S : Matrix p p 𝕜) (i : ℕ) :
-    open scoped Matrix.Norms.L2Operator in ‖S ^ i‖ ≤ ‖S‖ ^ i := by
-  open scoped Matrix.Norms.L2Operator in
-  cases i with
-  | zero => simpa only [pow_zero] using Matrix.l2_opNorm_one_le (n := p) (𝕜 := 𝕜)
-  | succ i => exact norm_pow_le' S (Nat.succ_pos i)
 
 /-- Euclidean `ℓ²` operator-norm bound on each individual Gram term:
 $\Vert \mathrm{gramExpTerm}(Y, S, i) \Vert_2 \le

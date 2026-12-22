@@ -46,6 +46,11 @@ Bertrand-postulate exponent optimality:
 - `Nat.not_dvd_add_one_of_dvd_sq_add_add_one`,
   `Nat.Perfect.greatestPrimeFactor_mul_secondGreatestPrimeFactor_pow_four_lt_four_mul_sq`,
   `Nat.Perfect.secondGreatestPrimeFactor_pow_five_lt_two_mul`.
+
+## References
+
+* Joshua Zelinsky, *The sum of the reciprocals of the prime divisors of an odd perfect or odd
+  primitive non-deficient number*, arXiv:2402.14234 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -127,15 +132,15 @@ private lemma factorization_eq_two_mul_of_eq_pow_mul_sq {n q e m r : ℕ}
       rwa [← primeFactors_eq_insert_of_eq_prime_pow_mul_sq hq hcop (by omega) hn]
     simpa [hrq] using mem_insert.mp hmem
   refine ⟨hr_m, ?_⟩
-  rw [hn, factorization_mul (pow_ne_zero e hq.ne_zero) (pow_ne_zero 2 hm0), Finsupp.add_apply,
+  rw [hn, factorization_mul (pow_ne_zero e hq.ne_zero) (pow_ne_zero 2 hm0), add_apply,
     hq.factorization_pow, Finsupp.single_eq_of_ne hrq, zero_add, factorization_pow,
-    Finsupp.smul_apply, smul_eq_mul]
+    smul_apply, smul_eq_mul]
 
 private lemma factorization_eq_exp_of_eq_pow_mul_sq {n q e m : ℕ}
     (hq : q.Prime) (hcop : q.Coprime m) (hn : n = q ^ e * m ^ 2) : n.factorization q = e := by
   have hm0 : m ≠ 0 := ne_zero_of_prime_of_coprime hq hcop
   have hnd : ¬ q ∣ m ^ 2 := fun hd ↦ hq.coprime_iff_not_dvd.mp hcop (hq.dvd_of_dvd_pow hd)
-  rw [hn, factorization_mul (pow_ne_zero e hq.ne_zero) (pow_ne_zero 2 hm0), Finsupp.add_apply,
+  rw [hn, factorization_mul (pow_ne_zero e hq.ne_zero) (pow_ne_zero 2 hm0), add_apply,
     hq.factorization_pow, Finsupp.single_eq_same, factorization_eq_zero_of_not_dvd hnd, add_zero]
 
 private lemma sq_add_add_one_dvd_sigma_one_sq {m r : ℕ} (hm0 : m ≠ 0) (hr : r.Prime)
@@ -145,7 +150,7 @@ private lemma sq_add_add_one_dvd_sigma_one_sq {m r : ℕ} (hm0 : m ≠ 0) (hr : 
     exact mem_primeFactors.mpr ⟨hr, (hr.dvd_iff_one_le_factorization hm0).mpr (by omega), hm0⟩
   have hdvd := sigma_one_prime_pow_factorization_dvd hr_m2
   have hfac2 : (m ^ 2).factorization r = 2 := by
-    rw [factorization_pow, Finsupp.smul_apply, smul_eq_mul, hfac]
+    rw [factorization_pow, smul_apply, smul_eq_mul, hfac]
   rwa [hfac2, sigma_one_prime_sq_eq hr] at hdvd
 
 private lemma prime_sq_mul_sq_add_add_one_dvd {n r : ℕ} (hp : n.Perfect) (ho : Odd n)
@@ -162,7 +167,7 @@ private lemma prime_sq_mul_sq_add_add_one_dvd {n r : ℕ} (hp : n.Perfect) (ho :
 
 private lemma factorization_sq_apply (m r : ℕ) :
     (m ^ 2).factorization r = 2 * m.factorization r := by
-  rw [factorization_pow, Finsupp.smul_apply, smul_eq_mul]
+  rw [factorization_pow, smul_apply, smul_eq_mul]
 
 end PrivateHelpers
 
@@ -602,7 +607,7 @@ theorem Perfect.sq_lt_three_mul_sq_of_odd_eq_prime_mul_sq {n q m : ℕ}
       show (p - 1) * (t * q) = (p - 1) * t * q by ring]
   have hfac_split : k.factorization p + h.factorization p = 2 * b := by
     have h1 := congr_arg (fun x : ℕ ↦ x.factorization p) hm2_eq
-    rw [factorization_sq_apply, factorization_mul hk_pos.ne' hh_pos.ne', Finsupp.add_apply] at h1
+    rw [factorization_sq_apply, factorization_mul hk_pos.ne' hh_pos.ne', add_apply] at h1
     omega
   set c := h.factorization p; have hc_le : c ≤ 2 * b := by omega
   have htk_le : t * p ^ (2 * b - c) ≤ k := Nat.le_of_dvd hk_pos
@@ -891,10 +896,10 @@ private lemma secondGreatest_case_both_ne {n pk r : ℕ} (hp : n.Perfect) (ho : 
   have hpkAB_dvd : pk * ((pk ^ 2 + pk + 1) * (r ^ 2 + r + 1)) ∣ n := by
     refine (Nat.factorization_le_iff_dvd (mul_ne_zero hpk_pr.ne_zero (mul_ne_zero hA_ne hB_ne))
       hp.2.ne').mp fun s ↦ ?_
-    rw [factorization_mul hpk_pr.ne_zero (mul_ne_zero hA_ne hB_ne), Finsupp.add_apply,
+    rw [factorization_mul hpk_pr.ne_zero (mul_ne_zero hA_ne hB_ne), add_apply,
       hpk_pr.factorization]
     by_cases hs : s = pk
-    · subst hs; rw [Finsupp.single_eq_same, factorization_mul hA_ne hB_ne, Finsupp.add_apply,
+    · subst hs; rw [Finsupp.single_eq_same, factorization_mul hA_ne hB_ne, add_apply,
         hA_fac, hfac_pk]; omega
     · rw [Finsupp.single_eq_of_ne hs, zero_add]
       exact (Nat.factorization_le_iff_dvd (mul_ne_zero hA_ne hB_ne) hp.2.ne').mpr hAB_dvd_n s
@@ -948,7 +953,7 @@ private lemma secondGreatest_case_pk_eq_q {n pk m r : ℕ} (hp : n.Perfect) (hq 
       (hq.coprime_iff_not_dvd.mpr hpk_dvd).symm.dvd_of_dvd_mul_right hsig_dvd
     have hfac_split : (σ 1 (m ^ 2) / pk).factorization r + ((pk + 1) / 2).factorization r = 2 := by
       have h1 := congr_arg (fun x : ℕ ↦ x.factorization r) hm2_eq
-      rw [hm2_fac, factorization_mul hk_pos.ne' hh_pos.ne', Finsupp.add_apply] at h1; omega
+      rw [hm2_fac, factorization_mul hk_pos.ne' hh_pos.ne', add_apply] at h1; omega
     set c := ((pk + 1) / 2).factorization r
     have hmul_le_k : r ^ (2 - c) * (r ^ 2 + r + 1) ≤ σ 1 (m ^ 2) / pk := Nat.le_of_dvd hk_pos
       ((hcop_r_sig.pow_left (2 - c)).mul_dvd_of_dvd_of_dvd

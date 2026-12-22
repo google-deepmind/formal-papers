@@ -30,6 +30,11 @@ and Yau twisting of ordinary algebras along algebra endomorphisms.
 - `HomAlgebra.ofNonUnitalAlg`, `HomAlgebra.yauTwist`, `HomAlgebra.ofNonUnitalAlgTwist`:
   untwisted Hom-algebras from ordinary non-unital algebras and Yau's twisting deformation
   $A_\alpha = (A, \alpha \circ \mu, \alpha)$ along an algebra endomorphism $\alpha$.
+
+## References
+
+* Sylvain Attan, *Bimodules over Hom-Jordan and Hom-alternative algebras*, arXiv:1804.00835
+  (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

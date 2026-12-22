@@ -44,6 +44,12 @@ designs on `(Finset.univ : Finset V).powersetCard k` and their binary Hamming-we
   `Configuration.isResolvable_roundRobin_fin_four_two`,
   `Configuration.not_isResolvable_powersetCard_two_fin_five`,
   `Configuration.isAlphaResolvable_powersetCard_two_fin_five`.
+
+## References
+
+* Seung-Hyun Nam, Hyun-Young Park, Si-Hyeon Lee, *Achieving the Exactly Optimal Privacy-Utility
+  Trade-Off With Low Communication Cost via Shared Randomness*, arXiv:2307.03962 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -52,20 +58,21 @@ namespace Configuration
 section ResolutionDefs
 
 private lemma natCard_subtype_finset_eq_card_filter {α : Type*} (C : Finset α) (q : α → Prop)
-    [DecidablePred q] : Nat.card {x : C // q x.1} = (C.filter q).card := by
+    [DecidablePred q] : Nat.card {x : C // q x.val} = (C.filter q).card := by
   rw [Nat.card_eq_fintype_card]
-  exact (Fintype.card_congr ⟨fun x ↦ ⟨x.1.1, Finset.mem_filter.mpr ⟨x.1.2, x.2⟩⟩,
-    fun y ↦ ⟨⟨y.1, (Finset.mem_filter.mp y.2).1⟩, (Finset.mem_filter.mp y.2).2⟩,
+  exact (Fintype.card_congr ⟨fun x ↦
+      ⟨x.val.val, Finset.mem_filter.mpr ⟨x.val.property, x.property⟩⟩,
+    fun y ↦ ⟨⟨y.val, (Finset.mem_filter.mp y.property).1⟩, (Finset.mem_filter.mp y.property).2⟩,
     fun _ ↦ rfl, fun _ ↦ rfl⟩).trans (Fintype.card_coe _)
 
 /-- A nonempty block set `C : Finset L` is an *`α`-resolution class* if `0 < α` and every point
 `p : P` lies on `α` blocks in `C`. -/
 def IsResolutionClass (P : Type*) {L : Type*} [Membership P L] (C : Finset L) (α : ℕ) : Prop :=
-  C.Nonempty ∧ 0 < α ∧ ∀ p : P, Nat.card {l : C // p ∈ l.1} = α
+  C.Nonempty ∧ 0 < α ∧ ∀ p : P, Nat.card {l : C // p ∈ l.val} = α
 
 /-- Definitional expansion of `Configuration.IsResolutionClass`. -/
 lemma isResolutionClass_def (P : Type*) {L : Type*} [Membership P L] (C : Finset L) (α : ℕ) :
-    IsResolutionClass P C α = (C.Nonempty ∧ 0 < α ∧ ∀ p : P, Nat.card {l : C // p ∈ l.1} = α) :=
+    IsResolutionClass P C α = (C.Nonempty ∧ 0 < α ∧ ∀ p : P, Nat.card {l : C // p ∈ l.val} = α) :=
   by rfl
 
 /-- A partition `R` of `Finset.univ : Finset L` is a *resolution* if every part `C ∈ R.parts` is
@@ -134,7 +141,7 @@ variable {P L : Type*} [Membership P L]
 
 /-- Logical characterization of `Configuration.IsResolutionClass`. -/
 @[simp, grind =] lemma isResolutionClass_iff {C : Finset L} {α : ℕ} :
-    IsResolutionClass P C α ↔ C.Nonempty ∧ 0 < α ∧ ∀ p : P, Nat.card {l : C // p ∈ l.1} = α :=
+    IsResolutionClass P C α ↔ C.Nonempty ∧ 0 < α ∧ ∀ p : P, Nat.card {l : C // p ∈ l.val} = α :=
   by exact Iff.rfl
 
 /-- Filter-cardinality characterization of `Configuration.IsResolutionClass`. -/
@@ -155,7 +162,7 @@ lemma IsResolutionClass.alpha_pos {C : Finset L} {α : ℕ} (hC : IsResolutionCl
 
 /-- Every point lies on `α` blocks of an `α`-resolution class `C`. -/
 lemma IsResolutionClass.card_eq {C : Finset L} {α : ℕ} (hC : IsResolutionClass P C α) (p : P) :
-    Nat.card {l : C // p ∈ l.1} = α := hC.2.2 p
+    Nat.card {l : C // p ∈ l.val} = α := hC.2.2 p
 
 /-- Filter-cardinality form of `IsResolutionClass.card_eq`. -/
 lemma IsResolutionClass.card_filter_eq {C : Finset L} {α : ℕ} (hC : IsResolutionClass P C α)
@@ -229,15 +236,16 @@ lemma isResolutionClass_map_iff (e : Iso P₁ L₁ P₂ L₂) {C : Finset L₁} 
     IsResolutionClass P₂ (C.map e.lineEquiv.toEmbedding) α ↔ IsResolutionClass P₁ C α := by
   rw [isResolutionClass_iff, isResolutionClass_iff, Finset.map_nonempty]
   refine and_congr_right fun _ ↦ and_congr_right fun _ ↦ ?_
-  have heq : ∀ p₁ : P₁, Nat.card {l : ↥(C.map e.lineEquiv.toEmbedding) // e.pointEquiv p₁ ∈ l.1} =
-      Nat.card {l : C // p₁ ∈ l.1} := fun p₁ ↦ Nat.card_congr
-    ⟨fun l ↦ ⟨⟨e.lineEquiv.symm l.1.1, by
-        obtain ⟨a, ha, hfa⟩ := Finset.mem_map.mp l.1.2
-        have : e.lineEquiv.symm l.1.1 = a := by simp [← hfa]
-        simpa [this] using ha⟩, e.pointEquiv_mem_iff.mp l.2⟩,
-      fun l ↦ ⟨⟨e.lineEquiv l.1.1, Finset.mem_map_of_mem _ l.1.2⟩, e.mem_iff.mpr l.2⟩,
-      fun l ↦ Subtype.ext (Subtype.ext (e.lineEquiv.apply_symm_apply l.1.1)),
-      fun l ↦ Subtype.ext (Subtype.ext (e.lineEquiv.symm_apply_apply l.1.1))⟩
+  have heq : ∀ p₁ : P₁, Nat.card {l : ↥(C.map e.lineEquiv.toEmbedding) // e.pointEquiv p₁ ∈ l.val} =
+      Nat.card {l : C // p₁ ∈ l.val} := fun p₁ ↦ Nat.card_congr
+    ⟨fun l ↦ ⟨⟨e.lineEquiv.symm l.val.val, by
+        obtain ⟨a, ha, hfa⟩ := Finset.mem_map.mp l.val.property
+        have : e.lineEquiv.symm l.val.val = a := by simp [← hfa]
+        simpa [this] using ha⟩, e.pointEquiv_mem_iff.mp l.property⟩,
+      fun l ↦ ⟨⟨e.lineEquiv l.val.val, Finset.mem_map_of_mem _ l.val.property⟩,
+        e.mem_iff.mpr l.property⟩,
+      fun l ↦ Subtype.ext (Subtype.ext (e.lineEquiv.apply_symm_apply l.val.val)),
+      fun l ↦ Subtype.ext (Subtype.ext (e.lineEquiv.symm_apply_apply l.val.val))⟩
   refine ⟨fun h p₁ ↦ (heq p₁).symm.trans (h (e.pointEquiv p₁)), fun h p₂ ↦ ?_⟩
   obtain ⟨p₁, rfl⟩ := e.pointEquiv.surjective p₂; exact (heq p₁).trans (h p₁)
 
@@ -330,16 +338,16 @@ variable {P L : Type*} [Membership P L]
 /-- Summing `Nat.card {l : C // p ∈ l.1}` over `C ∈ R.parts` yields `lineCount L p`. -/
 lemma sum_natCard_parts_eq_lineCount [Fintype L] [DecidableEq L]
     (R : Finpartition (Finset.univ : Finset L)) (p : P) :
-    ∑ C ∈ R.parts, Nat.card {l : C // p ∈ l.1} = lineCount L p := by
+    ∑ C ∈ R.parts, Nat.card {l : C // p ∈ l.val} = lineCount L p := by
   classical
-  let e : {l : L // p ∈ l} ≃ Σ C : R.parts, {l : C.1 // p ∈ l.1} :=
-    ⟨fun l ↦ ⟨⟨R.part l.1, R.part_mem.mpr (Finset.mem_univ l.1)⟩,
-        ⟨⟨l.1, R.mem_part (Finset.mem_univ l.1)⟩, l.2⟩⟩,
-      fun x ↦ ⟨x.2.1.1, x.2.2⟩, fun _ ↦ rfl,
+  let e : {l : L // p ∈ l} ≃ Σ C : R.parts, {l : C.val // p ∈ l.val} :=
+    ⟨fun l ↦ ⟨⟨R.part l.val, R.part_mem.mpr (Finset.mem_univ l.val)⟩,
+        ⟨⟨l.val, R.mem_part (Finset.mem_univ l.val)⟩, l.property⟩⟩,
+      fun x ↦ ⟨x.2.val.val, x.2.property⟩, fun _ ↦ rfl,
       fun ⟨⟨_, hC⟩, ⟨⟨l, hlC⟩, _⟩⟩ ↦ by have hp := R.part_eq_of_mem hC hlC; subst hp; rfl⟩
   rw [lineCount, Nat.card_eq_fintype_card, Fintype.card_congr e, Fintype.card_sigma]
   simp_rw [Nat.card_eq_fintype_card]
-  exact (Finset.sum_coe_sort R.parts (fun C ↦ Fintype.card {l : C // p ∈ l.1})).symm
+  exact (Finset.sum_coe_sort R.parts (fun C ↦ Fintype.card {l : C // p ∈ l.val})).symm
 
 /-- Total line count across the parts of a resolution equals `Fintype.card L`. -/
 theorem IsResolution.sum_card_parts_eq [Fintype L] [DecidableEq L]
@@ -399,16 +407,17 @@ theorem IsAlphaResolution.card_parts_mul_alpha_eq [Fintype L] [DecidableEq L] {r
 theorem IsResolutionClass.card_mul_eq_card_mul_alpha [Fintype P] {k α : ℕ} [IsLineRegular P L k]
     {C : Finset L} (hC : IsResolutionClass P C α) : k * C.card = Fintype.card P * α := by
   classical
-  have hcard := Fintype.card_congr (α := Σ l : C, {p : P // p ∈ l.1})
-    (β := Σ p : P, {l : C // p ∈ l.1})
-    ⟨fun x ↦ ⟨x.2.1, ⟨x.1, x.2.2⟩⟩, fun y ↦ ⟨y.2.1, ⟨y.1, y.2.2⟩⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+  have hcard := Fintype.card_congr (α := Σ l : C, {p : P // p ∈ l.val})
+    (β := Σ p : P, {l : C // p ∈ l.val})
+    ⟨fun x ↦ ⟨x.2.val, ⟨x.1, x.2.property⟩⟩, fun y ↦ ⟨y.2.val, ⟨y.1, y.2.property⟩⟩,
+      fun _ ↦ rfl, fun _ ↦ rfl⟩
   rw [Fintype.card_sigma, Fintype.card_sigma] at hcard
-  have hleft : ∑ l : C, Fintype.card {p : P // p ∈ l.1} = k * C.card := by
-    have hfib : ∀ l : C, Fintype.card {p : P // p ∈ l.1} = k := fun l ↦ by
+  have hleft : ∑ l : C, Fintype.card {p : P // p ∈ l.val} = k * C.card := by
+    have hfib : ∀ l : C, Fintype.card {p : P // p ∈ l.val} = k := fun l ↦ by
       rw [← Nat.card_eq_fintype_card, ← pointCount, IsLineRegular.pointCount_eq (P := P) (k := k)]
     simp_rw [hfib, Finset.sum_const, Finset.card_univ, Fintype.card_coe, smul_eq_mul, mul_comm]
-  have hright : ∑ p : P, Fintype.card {l : C // p ∈ l.1} = Fintype.card P * α := by
-    have hfib : ∀ p : P, Fintype.card {l : C // p ∈ l.1} = α := fun p ↦ by
+  have hright : ∑ p : P, Fintype.card {l : C // p ∈ l.val} = Fintype.card P * α := by
+    have hfib : ∀ p : P, Fintype.card {l : C // p ∈ l.val} = α := fun p ↦ by
       rw [← Nat.card_eq_fintype_card, hC.card_eq p]
     simp_rw [hfib, Finset.sum_const, Finset.card_univ, smul_eq_mul]
   exact hleft.symm.trans (hcard.trans hright)
@@ -501,7 +510,8 @@ variable {V : Type*} [Fintype V]
 theorem isLineRegular_powersetCard (k : ℕ) :
     Configuration.IsLineRegular V ↥((Finset.univ : Finset V).powersetCard k) k where
   finite_pointsOn _ := inferInstance
-  pointCount_eq s := (Finset.pointCount_blockSubtype _ s).trans (Finset.mem_powersetCard.mp s.2).2
+  pointCount_eq s :=
+    (Finset.pointCount_blockSubtype _ s).trans (Finset.mem_powersetCard.mp s.property).2
 
 /-- For `1 ≤ k`, `(V, ↥((Finset.univ : Finset V).powersetCard k))` is point-regular of degree
 `(Fintype.card V - 1).choose (k - 1)`. -/
@@ -563,7 +573,7 @@ theorem exists_alphaResolution_powersetCard [DecidableEq V] {k : ℕ} (hk₁ : 1
   let R : Finpartition (Finset.univ : Finset ↥B) :=
     Finpartition.ofExistsUnique (P.parts.image lift) (fun _ _ ↦ Finset.subset_univ _)
       (fun s _ ↦ by
-        obtain ⟨C, ⟨hC, hsC⟩, hCuniq⟩ := P.existsUnique_mem s.2
+        obtain ⟨C, ⟨hC, hsC⟩, hCuniq⟩ := P.existsUnique_mem s.property
         refine ⟨lift C, ⟨Finset.mem_image_of_mem lift hC, Finset.mem_preimage.mpr hsC⟩, ?_⟩
         rintro D ⟨hD, hsD⟩; obtain ⟨C', hC', rfl⟩ := Finset.mem_image.mp hD
         rw [hCuniq C' ⟨hC', Finset.mem_preimage.mp hsD⟩])
@@ -584,10 +594,12 @@ theorem exists_alphaResolution_powersetCard [DecidableEq V] {k : ℕ} (hk₁ : 1
     obtain ⟨C, hC, rfl⟩ := hD
     refine ⟨R.nonempty_of_mem_parts (Finset.mem_image_of_mem lift hC),
       Nat.div_pos (Nat.gcd_le_right v hk₁) (Nat.gcd_pos_of_pos_right v hk₁), fun p ↦ ?_⟩
-    have e : {l : ↥(lift C) // p ∈ l.1} ≃ ↥(C.filter fun s ↦ p ∈ s) :=
-      ⟨fun l ↦ ⟨l.1.1.1, Finset.mem_filter.mpr ⟨Finset.mem_preimage.mp l.1.2, l.2⟩⟩,
-        fun s ↦ ⟨⟨⟨s.1, P.le hC (Finset.mem_filter.mp s.2).1⟩,
-          Finset.mem_preimage.mpr (Finset.mem_filter.mp s.2).1⟩, (Finset.mem_filter.mp s.2).2⟩,
+    have e : {l : ↥(lift C) // p ∈ l.val} ≃ ↥(C.filter fun s ↦ p ∈ s) :=
+      ⟨fun l ↦ ⟨l.val.val.val,
+          Finset.mem_filter.mpr ⟨Finset.mem_preimage.mp l.val.property, l.property⟩⟩,
+        fun s ↦ ⟨⟨⟨s.val, P.le hC (Finset.mem_filter.mp s.property).1⟩,
+          Finset.mem_preimage.mpr (Finset.mem_filter.mp s.property).1⟩,
+          (Finset.mem_filter.mp s.property).2⟩,
         fun _ ↦ rfl, fun _ ↦ rfl⟩
     rw [Nat.card_eq_fintype_card, Fintype.card_congr e, Fintype.card_coe]
     exact (hpart_spec C hC).2 p
@@ -596,7 +608,7 @@ theorem exists_alphaResolution_powersetCard [DecidableEq V] {k : ℕ} (hk₁ : 1
   · intro D hD
     simp only [R, Finpartition.ofExistsUnique_parts, Finset.mem_image] at hD
     obtain ⟨C, hC, rfl⟩ := hD
-    have hcard : (lift C).card = C.card := Finset.card_bij (fun s _ ↦ s.1)
+    have hcard : (lift C).card = C.card := Finset.card_bij (fun s _ ↦ s.val)
       (fun _ hs ↦ Finset.mem_preimage.mp hs) (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun s hs ↦ ⟨⟨s, P.le hC hs⟩, Finset.mem_preimage.mpr hs, rfl⟩)
     exact hcard.trans (hpart_spec C hC).1
@@ -680,9 +692,10 @@ def hammingWeightVecEquivPowersetCard (V : Type*) [Fintype V] [DecidableEq V] (k
     HammingWeightVec V k ≃ ↥((Finset.univ : Finset V).powersetCard k) where
   toFun z := ⟨Finset.univ.filter fun x ↦ z.vec x = true,
     Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, z.card_eq⟩⟩
-  invFun s := ⟨fun x ↦ decide (x ∈ s.1), by
-    have hfilt : (Finset.univ.filter fun x : V ↦ decide (x ∈ s.1) = true) = s.1 := by ext x; simp
-    rw [hfilt]; exact (Finset.mem_powersetCard.mp s.2).2⟩
+  invFun s := ⟨fun x ↦ decide (x ∈ s.val), by
+    have hfilt : (Finset.univ.filter fun x : V ↦ decide (x ∈ s.val) = true) = s.val := by
+      ext x; simp
+    rw [hfilt]; exact (Finset.mem_powersetCard.mp s.property).2⟩
   left_inv z := by ext x; cases h : z.vec x <;> simp [h]
   right_inv s := by apply Subtype.ext; ext x; simp
 
@@ -690,14 +703,14 @@ def hammingWeightVecEquivPowersetCard (V : Type*) [Fintype V] [DecidableEq V] (k
 @[simp, grind =]
 lemma hammingWeightVecEquivPowersetCard_apply_val {V : Type*} [Fintype V] [DecidableEq V] {k : ℕ}
     (z : HammingWeightVec V k) :
-    (hammingWeightVecEquivPowersetCard V k z).1 = Finset.univ.filter (fun x ↦ z.vec x = true) :=
+    (hammingWeightVecEquivPowersetCard V k z).val = Finset.univ.filter (fun x ↦ z.vec x = true) :=
   by rfl
 
 /-- Coordinate evaluation of `(hammingWeightVecEquivPowersetCard V k).symm`. -/
 @[simp, grind =]
 lemma hammingWeightVecEquivPowersetCard_symm_vec {V : Type*} [Fintype V] [DecidableEq V] {k : ℕ}
     (s : ↥((Finset.univ : Finset V).powersetCard k)) (x : V) :
-    ((hammingWeightVecEquivPowersetCard V k).symm s).vec x = decide (x ∈ s.1) := by rfl
+    ((hammingWeightVecEquivPowersetCard V k).symm s).vec x = decide (x ∈ s.val) := by rfl
 
 /-- `Fintype` instance on `HammingWeightVec V k`. -/
 instance instFintypeHammingWeightVec (V : Type*) [Fintype V] [DecidableEq V] (k : ℕ) :
@@ -786,18 +799,19 @@ section OrbitResolution
 scoped instance instMulActionPowersetCard {G V : Type*} [Group G] [MulAction G V]
     [Fintype V] [DecidableEq V] (k : ℕ) :
     MulAction G ↥((Finset.univ : Finset V).powersetCard k) where
-  smul g s := ⟨s.1.image (g • ·), Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, by
+  smul g s := ⟨s.val.image (g • ·), Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, by
     rw [Finset.card_image_of_injective _ (MulAction.injective g),
-      (Finset.mem_powersetCard.mp s.2).2]⟩⟩
+      (Finset.mem_powersetCard.mp s.property).2]⟩⟩
   one_smul s := by
-    apply Subtype.ext; ext x; change x ∈ s.1.image ((1 : G) • ·) ↔ x ∈ s.1; simp
+    apply Subtype.ext; ext x; change x ∈ s.val.image ((1 : G) • ·) ↔ x ∈ s.val; simp
   mul_smul g₁ g₂ s := by
     apply Subtype.ext; ext x
-    change x ∈ s.1.image ((g₁ * g₂) • ·) ↔ x ∈ (s.1.image (g₂ • ·)).image (g₁ • ·); simp [mul_smul]
+    change x ∈ s.val.image ((g₁ * g₂) • ·) ↔ x ∈ (s.val.image (g₂ • ·)).image (g₁ • ·)
+    simp [mul_smul]
 
 private lemma val_smul_powersetCard {G V : Type*} [Group G] [MulAction G V] [Fintype V]
     [DecidableEq V] {k : ℕ} (g : G) (s : ↥((Finset.univ : Finset V).powersetCard k)) :
-    (g • s).1 = s.1.image (g • ·) := by rfl
+    (g • s).val = s.val.image (g • ·) := by rfl
 
 /-- Incidence preservation under `instMulActionPowersetCard`: `g • x ∈ g • s ↔ x ∈ s`. -/
 lemma smul_mem_smul_powersetCard_iff {G V : Type*} [Group G] [MulAction G V] [Fintype V]
@@ -870,9 +884,10 @@ lemma part_orbitResolution_eq_of_mem {G L : Type*} [Group G] [MulAction G L]
 private def orbitPartEquivOrbit {G L : Type*} [Group G] [MulAction G L] [Fintype L] [DecidableEq L]
     {C : Finset L} (hC : C ∈ (orbitResolution G (L := L)).parts) {s : L} (hs : s ∈ C) :
     ↥C ≃ MulAction.orbit G s :=
-  ⟨fun l ↦ ⟨l.1, mem_part_orbitResolution_iff.mp
-      ((part_orbitResolution_eq_of_mem hC hs).symm ▸ l.2)⟩,
-    fun l ↦ ⟨l.1, (part_orbitResolution_eq_of_mem hC hs) ▸ mem_part_orbitResolution_iff.mpr l.2⟩,
+  ⟨fun l ↦ ⟨l.val, mem_part_orbitResolution_iff.mp
+      ((part_orbitResolution_eq_of_mem hC hs).symm ▸ l.property)⟩,
+    fun l ↦ ⟨l.val,
+      (part_orbitResolution_eq_of_mem hC hs) ▸ mem_part_orbitResolution_iff.mpr l.property⟩,
     fun _ ↦ rfl, fun _ ↦ rfl⟩
 
 /-- Orbit-stabilizer product formula for an orbit part `C` containing `s`. -/
@@ -909,13 +924,13 @@ theorem orbitResolution_isResolution (G : Type*) {V L : Type*} [Group G] [MulAct
     rw [← hC_eq, mem_part_orbitResolution_iff] at hl ⊢
     obtain ⟨h, rfl⟩ := hl; exact ⟨g * h, mul_smul g h l₀⟩
   have hcard_eq : ∀ g : G, ∀ x : V,
-      Nat.card {l : C // x ∈ l.1} = Nat.card {l : C // g • x ∈ l.1} := fun g x ↦ Nat.card_congr
-    ⟨fun l ↦ ⟨⟨g • l.1.1, hsmul_mem g l.1.2⟩, (hsmul g x l.1.1).mpr l.2⟩,
-      fun l ↦ ⟨⟨g⁻¹ • l.1.1, hsmul_mem g⁻¹ l.1.2⟩, by
-        simpa [inv_smul_smul] using (hsmul g⁻¹ (g • x) l.1.1).mpr l.2⟩,
-      fun l ↦ Subtype.ext (Subtype.ext (inv_smul_smul g l.1.1)),
-      fun l ↦ Subtype.ext (Subtype.ext (smul_inv_smul g l.1.1))⟩
-  refine ⟨Nat.card {l : C // x₀ ∈ l.1}, (orbitResolution G).nonempty_of_mem_parts hC, ?_, ?_⟩
+      Nat.card {l : C // x ∈ l.val} = Nat.card {l : C // g • x ∈ l.val} := fun g x ↦ Nat.card_congr
+    ⟨fun l ↦ ⟨⟨g • l.val.val, hsmul_mem g l.val.property⟩, (hsmul g x l.val.val).mpr l.property⟩,
+      fun l ↦ ⟨⟨g⁻¹ • l.val.val, hsmul_mem g⁻¹ l.val.property⟩, by
+        simpa [inv_smul_smul] using (hsmul g⁻¹ (g • x) l.val.val).mpr l.property⟩,
+      fun l ↦ Subtype.ext (Subtype.ext (inv_smul_smul g l.val.val)),
+      fun l ↦ Subtype.ext (Subtype.ext (smul_inv_smul g l.val.val))⟩
+  refine ⟨Nat.card {l : C // x₀ ∈ l.val}, (orbitResolution G).nonempty_of_mem_parts hC, ?_, ?_⟩
   · classical
     rw [Nat.card_eq_fintype_card, Fintype.card_pos_iff]; exact ⟨⟨⟨l₀, hl₀⟩, hx₀⟩⟩
   · intro p; obtain ⟨g, rfl⟩ := MulAction.exists_smul_eq G x₀ p; exact (hcard_eq g x₀).symm
@@ -925,7 +940,7 @@ theorem orbitResolution_isResolution_powersetCard (G V : Type*) [Group G] [MulAc
     [MulAction.IsPretransitive G V] [Fintype V] [DecidableEq V] {k : ℕ} (hk : 1 ≤ k) :
     IsResolution V (orbitResolution G (L := ↥((Finset.univ : Finset V).powersetCard k))) :=
   orbitResolution_isResolution G smul_mem_smul_powersetCard_iff fun s ↦
-    Finset.card_pos.mp (by rw [(Finset.mem_powersetCard.mp s.2).2]; exact hk)
+    Finset.card_pos.mp (by rw [(Finset.mem_powersetCard.mp s.property).2]; exact hk)
 
 /-- Transitive actions on `V` witness `HasResolution` for `(V, powersetCard k)` (`1 ≤ k`). -/
 theorem orbitResolution_hasResolution_powersetCard (G V : Type*) [Group G] [MulAction G V]
@@ -984,7 +999,8 @@ theorem isTactical_replicatedPair (V : Type*) [Fintype V] (lam : ℕ) :
     classical
     let e : {l : Fin lam × ↥((Finset.univ : Finset V).powersetCard 2) // p ∈ l} ≃
         Fin lam × {s : ↥((Finset.univ : Finset V).powersetCard 2) // p ∈ s} :=
-      ⟨fun l ↦ ⟨l.1.1, ⟨l.1.2, l.2⟩⟩, fun x ↦ ⟨(x.1, x.2.1), x.2.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+      ⟨fun l ↦ ⟨l.val.1, ⟨l.val.2, l.property⟩⟩, fun x ↦ ⟨(x.1, x.2.val), x.2.property⟩,
+        fun _ ↦ rfl, fun _ ↦ rfl⟩
     rw [lineCount, Nat.card_congr e, Nat.card_prod, Nat.card_fin]
     have := Finset.isPointRegular_powersetCard (V := V) (k := 2) (by decide)
     rw [← lineCount, IsPointRegular.lineCount_eq
@@ -1006,14 +1022,15 @@ theorem isBlockDesign_replicatedPair (V : Type*) [Fintype V] (lam : ℕ) :
       ⟨{p₁, p₂}, Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, Finset.card_pair hne⟩⟩
     let e : {l : Fin lam × ↥((Finset.univ : Finset V).powersetCard 2) // p₁ ∈ l ∧ p₂ ∈ l} ≃
         Fin lam :=
-      ⟨fun l ↦ l.1.1, fun j ↦ ⟨(j, pblock), by simp [pblock]⟩, fun l ↦ by
+      ⟨fun l ↦ l.val.1, fun j ↦ ⟨(j, pblock), by simp [pblock]⟩, fun l ↦ by
         apply Subtype.ext; refine Prod.ext rfl (Subtype.ext ?_)
-        have hsub : {p₁, p₂} ⊆ l.1.2.1 := fun x hx ↦ by
+        have hsub : {p₁, p₂} ⊆ l.val.2.val := fun x hx ↦ by
           rcases Finset.mem_insert.mp hx with rfl | hx'
-          · exact l.2.1
-          · rcases Finset.mem_singleton.mp hx' with rfl; exact l.2.2
+          · exact l.property.1
+          · rcases Finset.mem_singleton.mp hx' with rfl; exact l.property.2
         exact Finset.eq_of_subset_of_card_le hsub
-          (by rw [(Finset.mem_powersetCard.mp l.1.2.2).2, Finset.card_pair hne]), fun _ ↦ rfl⟩
+          (by rw [(Finset.mem_powersetCard.mp l.val.2.property).2, Finset.card_pair hne]),
+        fun _ ↦ rfl⟩
     rw [pairLineCount_def, Nat.card_congr e, Nat.card_fin]
 
 /-- Total block count `b = lam * v * (v - 1) / 2` in the replicated pair-block configuration. -/
@@ -1028,13 +1045,13 @@ theorem card_replicatedPair (V : Type*) [Fintype V] (lam : ℕ) :
 /-- Set of `2`-element subsets of `V` realized as edges of a simple graph `H : SimpleGraph V`. -/
 noncomputable def factorClass {V : Type*} [Fintype V] [DecidableEq V] (H : SimpleGraph V) :
     Finset ↥((Finset.univ : Finset V).powersetCard 2) := by
-  classical exact Finset.univ.filter fun s ↦ ∃ a b : V, s.1 = {a, b} ∧ H.Adj a b
+  classical exact Finset.univ.filter fun s ↦ ∃ a b : V, s.val = {a, b} ∧ H.Adj a b
 
 /-- Membership characterization for `Configuration.factorClass H`. -/
 @[simp, grind =]
 lemma mem_factorClass_iff {V : Type*} [Fintype V] [DecidableEq V] {H : SimpleGraph V}
     {s : ↥((Finset.univ : Finset V).powersetCard 2)} :
-    s ∈ factorClass H ↔ ∃ a b : V, s.1 = {a, b} ∧ H.Adj a b := by
+    s ∈ factorClass H ↔ ∃ a b : V, s.val = {a, b} ∧ H.Adj a b := by
   classical
   simp [factorClass]
 
@@ -1058,7 +1075,7 @@ private lemma factorClass_isResolutionClass {V : Type*} [Fintype V] [DecidableEq
   refine Nat.card_eq_one_iff_exists.mpr ⟨⟨⟨sp, hsp⟩, Finset.mem_insert_self p {q}⟩, ?_⟩
   rintro ⟨⟨s, hs⟩, hps⟩; obtain ⟨a, b, hsab, hab⟩ := mem_factorClass_iff.mp hs
   have hpab : p = a ∨ p = b := by simpa [Finset.mem_blockSubtype_iff, hsab] using hps
-  have hseq : s.1 = {p, q} := by
+  have hseq : s.val = {p, q} := by
     rcases hpab with rfl | rfl
     · have hbq : b ∈ H.neighborSet p := hab
       rw [hq, Set.mem_singleton_iff] at hbq; rw [hsab, hbq]
@@ -1075,7 +1092,7 @@ noncomputable def finpartitionOfOneFactorization {V ι : Type*} [Fintype V] [Dec
   Finpartition.ofExistsUnique (Finset.univ.image fun i ↦ factorClass (H i))
     (fun _ _ ↦ Finset.subset_univ _)
     (fun s _ ↦ by
-      obtain ⟨a, b, hne, hsab⟩ := Finset.card_eq_two.mp (Finset.mem_powersetCard.mp s.2).2
+      obtain ⟨a, b, hne, hsab⟩ := Finset.card_eq_two.mp (Finset.mem_powersetCard.mp s.property).2
       have htop : (⊤ : SimpleGraph V).Adj a b := hne
       rw [← hH.iSup_eq, SimpleGraph.iSup_adj] at htop; obtain ⟨i, hi⟩ := htop
       refine ⟨factorClass (H i), ⟨Finset.mem_image_of_mem _ (Finset.mem_univ i),
@@ -1172,11 +1189,11 @@ theorem IsAlphaResolution.replicate {P B : Type*} [Membership P B] [Fintype B] [
     Finset.mem_image] at hD
   obtain ⟨j, C, hC, rfl⟩ := hD; have hCR₀ := hR₀ C hC
   refine ⟨Finset.map_nonempty.mpr hCR₀.nonempty, hCR₀.alpha_pos, fun p ↦ ?_⟩
-  have e : {l : ↥(C.map ⟨(j, ·), Prod.mk_right_injective j⟩) // p ∈ l.1} ≃ {b : C // p ∈ b.1} :=
-    ⟨fun l ↦ ⟨⟨l.1.1.2, by
-        obtain ⟨b, hb, hjb⟩ := Finset.mem_map.mp l.1.2
-        have : b = l.1.1.2 := congrArg Prod.snd hjb; rwa [← this]⟩, l.2⟩,
-      fun b ↦ ⟨⟨(j, b.1.1), Finset.mem_map.mpr ⟨b.1.1, b.1.2, rfl⟩⟩, b.2⟩,
+  have e : {l : ↥(C.map ⟨(j, ·), Prod.mk_right_injective j⟩) // p ∈ l.val} ≃ {b : C // p ∈ b.val} :=
+    ⟨fun l ↦ ⟨⟨l.val.val.2, by
+        obtain ⟨b, hb, hjb⟩ := Finset.mem_map.mp l.val.property
+        have : b = l.val.val.2 := congrArg Prod.snd hjb; rwa [← this]⟩, l.property⟩,
+      fun b ↦ ⟨⟨(j, b.val.val), Finset.mem_map.mpr ⟨b.val.val, b.val.property, rfl⟩⟩, b.property⟩,
       fun ⟨⟨⟨_, _⟩, hjb⟩, _⟩ ↦ by
         obtain ⟨_, -, hb'⟩ := Finset.mem_map.mp hjb
         have hj := (congrArg Prod.fst hb').symm; subst hj; rfl,
@@ -1215,12 +1232,12 @@ private def replicatedPairIsoOfEquiv {V W : Type*} [Fintype V] [Fintype W] (e : 
       W (Fin lam × ↥((Finset.univ : Finset W).powersetCard 2)) where
   pointEquiv := e
   lineEquiv := Equiv.prodCongr (Equiv.refl (Fin lam))
-    ⟨fun s ↦ ⟨s.1.map e.toEmbedding, Finset.mem_powersetCard.mpr
-        ⟨Finset.subset_univ _, by rw [Finset.card_map, (Finset.mem_powersetCard.mp s.2).2]⟩⟩,
-      fun s ↦ ⟨s.1.map e.symm.toEmbedding, Finset.mem_powersetCard.mpr
-        ⟨Finset.subset_univ _, by rw [Finset.card_map, (Finset.mem_powersetCard.mp s.2).2]⟩⟩,
+    ⟨fun s ↦ ⟨s.val.map e.toEmbedding, Finset.mem_powersetCard.mpr
+        ⟨Finset.subset_univ _, by rw [Finset.card_map, (Finset.mem_powersetCard.mp s.property).2]⟩⟩,
+      fun s ↦ ⟨s.val.map e.symm.toEmbedding, Finset.mem_powersetCard.mpr
+        ⟨Finset.subset_univ _, by rw [Finset.card_map, (Finset.mem_powersetCard.mp s.property).2]⟩⟩,
       fun s ↦ Subtype.ext (by ext x; simp), fun s ↦ Subtype.ext (by ext x; simp)⟩
-  mem_iff' {p l} := by change e p ∈ (l.2.1.map e.toEmbedding) ↔ p ∈ l.2.1; simp
+  mem_iff' {p l} := by change e p ∈ (l.2.val.map e.toEmbedding) ↔ p ∈ l.2.val; simp
 
 /-- Round-robin `1`-resolution of `(V, Fin lam × ↥((Finset.univ : Finset V).powersetCard 2))`
 for any finite `V` of even cardinality `2 ≤ Fintype.card V`. -/

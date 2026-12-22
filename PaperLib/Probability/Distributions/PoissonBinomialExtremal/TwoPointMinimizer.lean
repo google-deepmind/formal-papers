@@ -30,6 +30,9 @@ probability `S / (Fintype.card ι - s)`.
 
 * W. Hoeffding, "On the Distribution of the Number of Successes in Independent Trials",
   *The Annals of Mathematical Statistics* 27 (1956), 713–721, Theorem 2.
+* Jean-Daniel Bancal, Pavel Sekatski, *Simple Buehler-optimal confidence intervals on the
+  average success probability of independent Bernoulli trials*, arXiv:2212.12558v1 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -262,7 +265,7 @@ theorem exists_poissonBinomial_two_point_minimizer {ι : Type*} [Fintype ι]
   let M : Finset ι := Finset.univ.filter (fun l ↦ (p l : ℝ) ∈ Ioo (0 : ℝ) 1)
   have hpart : ∀ l : ι, l ∈ A ∨ l ∈ Z ∨ l ∈ M := by
     intro l
-    have hl := (p l).2
+    have hl := (p l).property
     simp only [A, Z, M, Finset.mem_filter, Finset.mem_univ, true_and, mem_Ioo]
     rcases eq_or_lt_of_le hl.1 with h0 | h0
     · exact Or.inr (Or.inl (Subtype.ext h0.symm))
@@ -290,7 +293,7 @@ theorem exists_poissonBinomial_two_point_minimizer {ι : Type*} [Fintype ι]
     have hsum_A : (A.card : ℝ) ≤ ∑ l, (p l : ℝ) := by
       rw [← hA_sum]
       exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ A)
-        fun l _ _ ↦ (p l).2.1
+        fun l _ _ ↦ (p l).property.1
     have hA_lt : (A.card : ℝ) < (k : ℝ) + 1 := by linarith
     have hA_lt' : A.card < k + 1 := by exact_mod_cast hA_lt
     omega
@@ -334,13 +337,13 @@ theorem exists_poissonBinomial_two_point_minimizer {ι : Type*} [Fintype ι]
     rw [hA_sum, hM_sum, hZ_sum, add_zero]
   have hA_empty : A = ∅ := by
     by_contra hAne
-    obtain ⟨i, hiA⟩ := Finset.nonempty_iff_ne_empty.mpr hAne
+    obtain ⟨i, hiA⟩ := Finset.ne_empty_iff_nonempty.mp hAne
     have hij : i ≠ j := fun heq ↦ Finset.disjoint_left.mp hdisjAM hiA (heq ▸ hjM)
     let ι' := {l : ι // l ≠ i ∧ l ≠ j}
-    let pRem : ι' → unitInterval := fun l ↦ p l.1
-    let A' : Finset ι' := Finset.univ.filter (fun l ↦ l.1 ∈ A.erase i)
-    let M' : Finset ι' := Finset.univ.filter (fun l ↦ l.1 ∈ M.erase j)
-    let Z' : Finset ι' := Finset.univ.filter (fun l ↦ l.1 ∈ Z)
+    let pRem : ι' → unitInterval := fun l ↦ p l.val
+    let A' : Finset ι' := Finset.univ.filter (fun l ↦ l.val ∈ A.erase i)
+    let M' : Finset ι' := Finset.univ.filter (fun l ↦ l.val ∈ M.erase j)
+    let Z' : Finset ι' := Finset.univ.filter (fun l ↦ l.val ∈ Z)
     have hAM' : Disjoint A' M' := Finset.disjoint_left.mpr fun l hlA hlM ↦ by
       simp only [A', M', Finset.mem_filter] at hlA hlM
       exact Finset.disjoint_left.mp hdisjAM (Finset.erase_subset _ _ hlA.2)
@@ -355,10 +358,10 @@ theorem exists_poissonBinomial_two_point_minimizer {ι : Type*} [Fintype ι]
       ext l
       simp only [A', M', Z', Finset.mem_univ, Finset.mem_union, Finset.mem_filter,
         Finset.mem_erase, true_and, true_iff]
-      rcases hpart l.1 with h | h | h
-      · exact Or.inl (Or.inl ⟨l.2.1, h⟩)
+      rcases hpart l.val with h | h | h
+      · exact Or.inl (Or.inl ⟨l.property.1, h⟩)
       · exact Or.inr h
-      · exact Or.inl (Or.inr ⟨l.2.2, h⟩)
+      · exact Or.inl (Or.inr ⟨l.property.2, h⟩)
     have hA'_card : A'.card = A.card - 1 := by
       rw [← Finset.card_image_of_injective A' Subtype.val_injective]
       have himg : A'.image Subtype.val = A.erase i := by
@@ -399,7 +402,7 @@ theorem exists_poissonBinomial_two_point_minimizer {ι : Type*} [Fintype ι]
       poissonBinomial_three_part_diff_neg A' M' Z' hAM' hAZ' hMZ' huniv' pRem r
         hr_mem.1 hr_mem.2
         (fun l hl ↦ (Finset.mem_filter.mp (Finset.erase_subset _ _ (Finset.mem_filter.mp hl).2)).2)
-        (fun l hl ↦ hpM l.1 (Finset.erase_subset _ _ (Finset.mem_filter.mp hl).2))
+        (fun l hl ↦ hpM l.val (Finset.erase_subset _ _ (Finset.mem_filter.mp hl).2))
         (fun l hl ↦ (Finset.mem_filter.mp (Finset.mem_filter.mp hl).2).2)
         hkA' hkM' hmean'
     set δ : ℝ := (1 - (r : ℝ)) / 2 with hδ

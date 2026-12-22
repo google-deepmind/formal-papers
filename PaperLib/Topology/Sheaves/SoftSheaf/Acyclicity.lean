@@ -5,8 +5,9 @@ public import PaperLib.Topology.Sheaves.SoftSheaf.Basic
 import Mathlib.CategoryTheory.Sites.EpiMono
 import Mathlib.Topology.ShrinkingLemma
 import TauCeti.CategoryTheory.Sites.SheafCohomology.LongExactSequence
-import TauCeti.Topology.Sheaves.Cohomology.Pullback
-import TauCeti.Topology.Sheaves.Godement
+import TauCeti.CategoryTheory.Sites.SheafCohomology.Pullback
+import TauCeti.Topology.Sheaves.Godement.Basic
+import TauCeti.Topology.Sheaves.Godement.Total
 
 /-!
 # Global-Section Exactness and Cohomological Acyclicity of Soft Sheaves
@@ -245,8 +246,8 @@ theorem IsSoft.surjective_app_top_of_shortExact
     let diff_W := T.g.hom.app (op W_raw) v_raw -
       T.X₃.presheaf.map (homOfLE (le_top : W_raw ≤ ⊤)).op s
     let W : Opens X :=
-      ⟨(W_raw : Set X) \ T.X₃.presheaf.sectionSupport W_raw diff_W,
-        T.X₃.presheaf.isOpen_diff_sectionSupport W_raw diff_W⟩
+      ⟨(W_raw : Set X) \ T.X₃.presheaf.sectionSupport diff_W,
+        T.X₃.presheaf.isOpen_diff_sectionSupport diff_W⟩
     have hWW_raw : W ≤ W_raw := Set.sdiff_subset
     have hCW : (C_m : Set X) ⊆ (W : Set X) := by
       intro x hxC
@@ -269,11 +270,11 @@ theorem IsSoft.surjective_app_top_of_shortExact
         dsimp only [v_W, diff_W]
         rw [map_sub, hom_naturality_apply T.g (homOfLE hWW_raw) v_raw,
           presheaf_map_le_comp_apply]
-      rw [hsub_eq, ← T.X₃.sectionSupport_eq_empty_iff,
-        T.X₃.presheaf.sectionSupport_map_le hWW_raw]
+      rw [hsub_eq, ← TopCat.Presheaf.sectionSupport_eq_empty_iff T.X₃,
+        T.X₃.presheaf.sectionSupport_map (homOfLE hWW_raw) diff_W]
       ext x
       simp only [Set.mem_inter_iff, Set.mem_empty_iff_false, iff_false, not_and]
-      exact fun hxs hxW ↦ hxW.2 hxs
+      exact fun hxW hxs ↦ hxW.2 hxs
     let WUb : Opens X := W ⊓ U b
     have hCF_sub : ((C_m ⊓ F_b : Closeds X) : Set X) ⊆ (WUb : Set X) :=
       fun x hx ↦ ⟨hCW hx.1, hv_cl b hx.2⟩
@@ -376,8 +377,8 @@ theorem IsSoft.surjective_app_top_of_shortExact
         T.X₃.presheaf.map (homOfLE (le_top : iSup pair_cov ≤ ⊤)).op s := by
       refine TopCat.Presheaf.section_ext T.X₃ (iSup pair_cov) _ _ fun x hx ↦ ?_
       obtain ⟨c, hxc⟩ := Opens.mem_iSup.mp hx
-      rw [← T.X₃.presheaf.germ_res_apply (Opens.leSupr pair_cov c) x hxc,
-        ← hom_naturality_apply T.g (Opens.leSupr pair_cov c) v_ext, hv_ext c,
+      rw [← T.X₃.presheaf.germ_res_apply (Opens.leISup pair_cov c) x hxc,
+        ← hom_naturality_apply T.g (Opens.leISup pair_cov c) v_ext, hv_ext c,
         T.X₃.presheaf.germ_res_apply (homOfLE le_top) x hx s]
       cases c
       · dsimp only [pair_cov, pair_sf, Bool.cond_false]
@@ -402,7 +403,7 @@ theorem IsSoft.surjective_app_top_of_shortExact
       refine ⟨Set.subset_insert b m.carrier, fun x hxC ↦ ?_⟩
       dsimp only [m']
       have hxW₁ : x ∈ W₁ := hCW₁ hxC
-      rw [← T.X₂.presheaf.germ_res_apply (Opens.leSupr pair_cov true) x hxW₁ v_ext,
+      rw [← T.X₂.presheaf.germ_res_apply (Opens.leISup pair_cov true) x hxW₁ v_ext,
         hv_ext true]
       dsimp only [pair_sf, v_W]
       rw [T.X₂.presheaf.germ_res_apply, T.X₂.presheaf.germ_res_apply,
@@ -576,7 +577,7 @@ namespace TopCat
 /-- Negative `[Nontrivial]` witness: on `ℝ`, the locally constant sheaf `ℤ_ℝ` is neither
 neighborhood-soft nor soft. -/
 theorem not_isNhdsSoft_locallyConstant_real_int :
-    ¬ (locallyConstantAbSheaf (TopCat.of ℝ) ℤ).IsNhdsSoft := by
+    ¬ (locallyConstantAddCommGrpSheaf (TopCat.of ℝ) ℤ).IsNhdsSoft := by
   intro hnhds
   let S : Closeds (TopCat.of ℝ) :=
     ⟨({0, 1} : Set ℝ), (isClosed_singleton (x := (0 : ℝ))).union isClosed_singleton⟩
@@ -586,23 +587,23 @@ theorem not_isNhdsSoft_locallyConstant_real_int :
     rintro x (rfl | rfl)
     · exact Or.inl (by norm_num)
     · exact Or.inr (by norm_num)
-  have hlc : IsLocallyConstant (fun y : U ↦ if (y.1 : ℝ) < (2 : ℝ)⁻¹ then (0 : ℤ) else 1) := by
+  have hlc : IsLocallyConstant (fun y : U ↦ if (y.val : ℝ) < (2 : ℝ)⁻¹ then (0 : ℤ) else 1) := by
     refine (IsLocallyConstant.iff_eventually_eq _).mpr fun y ↦ ?_
-    rcases y.2 with hy | hy
-    · have hy' : (y.1 : ℝ) < (2 : ℝ)⁻¹ := hy
-      have hopen : IsOpen {z : U | (z.1 : ℝ) < (2 : ℝ)⁻¹} :=
-        isOpen_Iio.preimage continuous_subtype_val
+    rcases y.property with hy | hy
+    · have hy' : (y.val : ℝ) < (2 : ℝ)⁻¹ := hy
+      have hopen : IsOpen {z : U | (z.val : ℝ) < (2 : ℝ)⁻¹} :=
+        isOpen_Iio.preimage continuous_subtypeVal
       filter_upwards [hopen.mem_nhds hy'] with z hz
-      simp [hy', show (z.1 : ℝ) < (2 : ℝ)⁻¹ from hz]
-    · have hopen : IsOpen {z : U | (2 : ℝ)⁻¹ < (z.1 : ℝ)} :=
-        isOpen_Ioi.preimage continuous_subtype_val
+      simp [hy', show (z.val : ℝ) < (2 : ℝ)⁻¹ from hz]
+    · have hopen : IsOpen {z : U | (2 : ℝ)⁻¹ < (z.val : ℝ)} :=
+        isOpen_Ioi.preimage continuous_subtypeVal
       filter_upwards [hopen.mem_nhds hy] with z hz
-      have hny : ¬ (y.1 : ℝ) < (2 : ℝ)⁻¹ := not_lt.mpr (le_of_lt hy)
-      have hnz : ¬ (z.1 : ℝ) < (2 : ℝ)⁻¹ := not_lt.mpr (le_of_lt hz)
+      have hny : ¬ (y.val : ℝ) < (2 : ℝ)⁻¹ := not_lt.mpr (le_of_lt hy)
+      have hnz : ¬ (z.val : ℝ) < (2 : ℝ)⁻¹ := not_lt.mpr (le_of_lt hz)
       simp [hny, hnz]
   let s_lc : LocallyConstant U ℤ :=
-    ⟨fun y : U ↦ if (y.1 : ℝ) < (2 : ℝ)⁻¹ then (0 : ℤ) else 1, hlc⟩
-  let s : (locallyConstantAbSheaf (TopCat.of ℝ) ℤ).presheaf.obj (op U) := s_lc
+    ⟨fun y : U ↦ if (y.val : ℝ) < (2 : ℝ)⁻¹ then (0 : ℤ) else 1, hlc⟩
+  let s : (locallyConstantAddCommGrpSheaf (TopCat.of ℝ) ℤ).presheaf.obj (op U) := s_lc
   obtain ⟨V, hSV, hVU, t, ht⟩ := hnhds.exists_nhds_eq S U hSU s
   let t' : LocallyConstant (⊤ : Opens (TopCat.of ℝ)) ℤ := t
   have ht_const : ∀ x y : (⊤ : Opens (TopCat.of ℝ)), t' x = t' y := by
@@ -622,7 +623,7 @@ theorem not_isNhdsSoft_locallyConstant_real_int :
 
 /-- Negative `[Nontrivial]` witness: on `ℝ`, the locally constant sheaf `ℤ_ℝ` is not soft. -/
 theorem not_isSoft_locallyConstant_real_int :
-    ¬ (locallyConstantAbSheaf (TopCat.of ℝ) ℤ).IsSoft :=
+    ¬ (locallyConstantAddCommGrpSheaf (TopCat.of ℝ) ℤ).IsSoft :=
   fun h ↦ not_isNhdsSoft_locallyConstant_real_int (@TopCat.Sheaf.IsSoft.isNhdsSoft _ _ h)
 
 end TopCat

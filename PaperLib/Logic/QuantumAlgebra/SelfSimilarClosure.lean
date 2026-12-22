@@ -85,9 +85,9 @@ lemma lMul_injOn_Iic (x : X) : Set.InjOn (lMul x) {y : X | y ≤ x} := by
 
 /-- In every L-algebra, the restriction of $\sigma_x$ to `{y : X | y ≤ x}` is injective. -/
 lemma lMul_Iic_injective (x : X) :
-    Function.Injective (fun y : {y : X | y ≤ x} ↦ lMul x y.1) := by
+    Function.Injective (fun y : {y : X | y ≤ x} ↦ lMul x y.val) := by
   intro y₁ y₂ h
-  exact Subtype.ext (lMul_injOn_Iic x y₁.2 y₂.2 h)
+  exact Subtype.ext (lMul_injOn_Iic x y₁.property y₂.property h)
 
 variable (X) in
 /-- An L-algebra $X$ is *self-similar* if for every $x \in X$, the restriction of left
@@ -95,17 +95,17 @@ multiplication $y \mapsto x \cdot y$ to $\downarrow x = \{y \in X \mid y \le x\}
 bijection onto $X$. -/
 class IsSelfSimilar : Prop where
   /-- Bijectivity of `lMul x` on `{y : X | y ≤ x}` for every `x : X`. -/
-  bijective_lMul_Iic (x : X) : Function.Bijective (fun y : {y : X | y ≤ x} ↦ lMul x y.1)
+  bijective_lMul_Iic (x : X) : Function.Bijective (fun y : {y : X | y ≤ x} ↦ lMul x y.val)
 
 /-- Characterization of `IsSelfSimilar X` as bijectivity of `lMul x` on `{y : X | y ≤ x}`. -/
 theorem isSelfSimilar_iff :
-    IsSelfSimilar X ↔ ∀ x : X, Function.Bijective (fun y : {y : X | y ≤ x} ↦ lMul x y.1) :=
+    IsSelfSimilar X ↔ ∀ x : X, Function.Bijective (fun y : {y : X | y ≤ x} ↦ lMul x y.val) :=
   ⟨fun ⟨h⟩ ↦ h, fun h ↦ ⟨h⟩⟩
 
 /-- An L-algebra is self-similar if and only if `lMul x` maps `{y : X | y ≤ x}` surjectively
 onto `X` for every `x`. -/
 theorem isSelfSimilar_iff_surjective :
-    IsSelfSimilar X ↔ ∀ x a : X, ∃ y : {y : X | y ≤ x}, lMul x y.1 = a := by
+    IsSelfSimilar X ↔ ∀ x a : X, ∃ y : {y : X | y ≤ x}, lMul x y.val = a := by
   refine isSelfSimilar_iff.trans ⟨fun h x a ↦ (h x).2 a, fun h x ↦ ⟨lMul_Iic_injective x, h x⟩⟩
 
 /-- Every finite self-similar L-algebra is a subsingleton (trivial). -/
@@ -113,12 +113,12 @@ theorem IsSelfSimilar.subsingleton_of_finite [Finite X] [IsSelfSimilar X] : Subs
   refine ⟨fun a b ↦ ?_⟩
   have htriv : ∀ x : X, x = 1 := by
     intro x
-    let e := _root_.Equiv.ofBijective (fun y : {y : X | y ≤ x} ↦ lMul x y.1)
+    let e := _root_.Equiv.ofBijective (fun y : {y : X | y ≤ x} ↦ lMul x y.val)
       (IsSelfSimilar.bijective_lMul_Iic x)
-    have hinj : Function.Injective (fun z : X ↦ (e.symm z).1) :=
+    have hinj : Function.Injective (fun z : X ↦ (e.symm z).val) :=
       Subtype.val_injective.comp e.symm.injective
     obtain ⟨z, hz⟩ := Finite.surjective_of_injective hinj (1 : X)
-    have h1x : (1 : X) ≤ x := hz ▸ (e.symm z).2
+    have h1x : (1 : X) ≤ x := hz ▸ (e.symm z).property
     exact eq_one_of_one_le h1x
   exact (htriv a).trans (htriv b).symm
 
@@ -134,7 +134,7 @@ theorem BoundedLAlgebra.subsingleton_of_isSelfSimilar {X : Type*} [BoundedLAlgeb
     intro x
     obtain ⟨y, hy⟩ := (LAlgebra.IsSelfSimilar.bijective_lMul_Iic (0 : X)).2 x
     dsimp only at hy
-    have hy0 : y.1 = 0 := LAlgebra.le_antisymm y.2 (BoundedLAlgebra.zero_le y.1)
+    have hy0 : y.val = 0 := LAlgebra.le_antisymm y.property (BoundedLAlgebra.zero_le y.val)
     rw [← hy, hy0, LAlgebra.lMul_self]
   exact (htriv a).trans (htriv b).symm
 
@@ -144,17 +144,17 @@ section SelfSimilarMonoid
 
 private noncomputable def selfSimilarMul {X : Type*} [LAlgebra X] [IsSelfSimilar X]
     (a b : X) : X :=
-  ((_root_.Equiv.ofBijective (fun y : {y : X | y ≤ b} ↦ lMul b y.1)
-    (IsSelfSimilar.bijective_lMul_Iic b)).symm a).1
+  ((_root_.Equiv.ofBijective (fun y : {y : X | y ≤ b} ↦ lMul b y.val)
+    (IsSelfSimilar.bijective_lMul_Iic b)).symm a).val
 
 private lemma selfSimilarMul_le_right {X : Type*} [LAlgebra X] [IsSelfSimilar X] (a b : X) :
     selfSimilarMul a b ≤ b :=
-  ((_root_.Equiv.ofBijective (fun y : {y : X | y ≤ b} ↦ lMul b y.1)
-    (IsSelfSimilar.bijective_lMul_Iic b)).symm a).2
+  ((_root_.Equiv.ofBijective (fun y : {y : X | y ≤ b} ↦ lMul b y.val)
+    (IsSelfSimilar.bijective_lMul_Iic b)).symm a).property
 
 private lemma lMul_selfSimilarMul_self {X : Type*} [LAlgebra X] [IsSelfSimilar X] (a b : X) :
     lMul b (selfSimilarMul a b) = a := by
-  let f : {y : X | y ≤ b} → X := fun y ↦ lMul b y.1
+  let f : {y : X | y ≤ b} → X := fun y ↦ lMul b y.val
   let e := _root_.Equiv.ofBijective f (IsSelfSimilar.bijective_lMul_Iic b)
   change f (e.symm a) = a
   rw [← _root_.Equiv.ofBijective_apply f (IsSelfSimilar.bijective_lMul_Iic b)]
@@ -361,7 +361,7 @@ private lemma listOf_eq_nil_iff {X : Type*} [One X] {x : X} : listOf X x = [] �
 
 private def wordAct_aux {X : Type*} [LAlgebra X]
     (u : List {y : X // y ≠ 1}) (z : X) : X :=
-  u.foldr (fun x acc ↦ lMul x.1 acc) z
+  u.foldr (fun x acc ↦ lMul x.val acc) z
 
 @[simp]
 private lemma wordAct_nil {X : Type*} [LAlgebra X] (z : X) :
@@ -370,7 +370,7 @@ private lemma wordAct_nil {X : Type*} [LAlgebra X] (z : X) :
 @[simp]
 private lemma wordAct_cons {X : Type*} [LAlgebra X] (x : {y : X // y ≠ 1})
     (xs : List {y : X // y ≠ 1}) (z : X) :
-    wordAct_aux (x :: xs) z = lMul x.1 (wordAct_aux xs z) := rfl
+    wordAct_aux (x :: xs) z = lMul x.val (wordAct_aux xs z) := rfl
 
 private lemma wordAct_append {X : Type*} [LAlgebra X] (u v : List {y : X // y ≠ 1}) (z : X) :
     wordAct_aux (u ++ v) z = wordAct_aux u (wordAct_aux v z) := List.foldr_append
@@ -385,7 +385,7 @@ private lemma wordAct_one {X : Type*} [LAlgebra X] (u : List {y : X // y ≠ 1})
 private noncomputable def listLetterAct {X : Type*} [LAlgebra X] (x : X) :
     List {y : X // y ≠ 1} → List {y : X // y ≠ 1}
   | [] => []
-  | y :: ys => listOf X (lMul (wordAct_aux ys x) y.1) ++ listLetterAct x ys
+  | y :: ys => listOf X (lMul (wordAct_aux ys x) y.val) ++ listLetterAct x ys
 
 @[simp]
 private lemma listLetterAct_nil {X : Type*} [LAlgebra X] (x : X) :
@@ -395,7 +395,7 @@ private lemma listLetterAct_one {X : Type*} [LAlgebra X] (v : List {y : X // y �
     listLetterAct (1 : X) v = v := by
   induction v with
   | nil => rfl
-  | cons y ys ih => simp [listLetterAct, wordAct_one, one_lMul, listOf_ne y.2, ih]
+  | cons y ys ih => simp [listLetterAct, wordAct_one, one_lMul, listOf_ne y.property, ih]
 
 private lemma listLetterAct_length_le {X : Type*} [LAlgebra X] (x : X)
     (v : List {y : X // y ≠ 1}) : (listLetterAct x v).length ≤ v.length := by
@@ -403,16 +403,16 @@ private lemma listLetterAct_length_le {X : Type*} [LAlgebra X] (x : X)
   | nil => simp
   | cons y ys ih =>
     simp only [listLetterAct, List.length_append, List.length_cons]
-    have hlen : (listOf X (lMul (wordAct_aux ys x) y.1)).length ≤ 1 := by
+    have hlen : (listOf X (lMul (wordAct_aux ys x) y.val)).length ≤ 1 := by
       classical
-      by_cases h : lMul (wordAct_aux ys x) y.1 = 1
+      by_cases h : lMul (wordAct_aux ys x) y.val = 1
       · simp [listOf, h]
       · simp [listOf_ne h]
     omega
 
 private noncomputable def listWordMul {X : Type*} [LAlgebra X]
     (u v : List {y : X // y ≠ 1}) : List {y : X // y ≠ 1} :=
-  u.foldr (fun x w ↦ listLetterAct x.1 w) v
+  u.foldr (fun x w ↦ listLetterAct x.val w) v
 
 @[simp]
 private lemma listWordMul_nil_left {X : Type*} [LAlgebra X] (v : List {y : X // y ≠ 1}) :
@@ -424,12 +424,12 @@ private lemma listWordMul_nil_right {X : Type*} [LAlgebra X] (u : List {y : X //
   induction u with
   | nil => rfl
   | cons x xs ih =>
-    change listLetterAct x.1 (listWordMul xs []) = []
+    change listLetterAct x.val (listWordMul xs []) = []
     rw [ih, listLetterAct_nil]
 
 private lemma listWordMul_cons {X : Type*} [LAlgebra X] (x : {y : X // y ≠ 1})
     (xs v : List {y : X // y ≠ 1}) :
-    listWordMul (x :: xs) v = listLetterAct x.1 (listWordMul xs v) := rfl
+    listWordMul (x :: xs) v = listLetterAct x.val (listWordMul xs v) := rfl
 
 private lemma listWordMul_append_left {X : Type*} [LAlgebra X]
     (u₁ u₂ v : List {y : X // y ≠ 1}) :
@@ -439,7 +439,7 @@ private lemma listWordMul_length_le {X : Type*} [LAlgebra X]
     (u v : List {y : X // y ≠ 1}) : (listWordMul u v).length ≤ v.length := by
   induction u with
   | nil => simp
-  | cons x xs ih => exact (listLetterAct_length_le x.1 _).trans ih
+  | cons x xs ih => exact (listLetterAct_length_le x.val _).trans ih
 
 private lemma listWordMul_listOf_left {X : Type*} [LAlgebra X] (x : X)
     (v : List {y : X // y ≠ 1}) : listWordMul (listOf X x) v = listLetterAct x v := by
@@ -478,7 +478,7 @@ private lemma listLetterAct_append {X : Type*} [LAlgebra X] (x : X)
     classical
     by_cases hz : wordAct_aux c x = 1
     · simp only [hz, wordAct_one, one_lMul, listOf_one, listWordMul_nil_left,
-        listOf_ne y.2, List.singleton_append]
+        listOf_ne y.property, List.singleton_append]
       rfl
     · simp only [listWordMul_listOf_left, listLetterAct, List.append_assoc]
 
@@ -495,10 +495,10 @@ private lemma listWordMul_append_right_aux {X : Type*} [LAlgebra X] :
     | cons z b' =>
       cases a' with
       | nil =>
-        have hx : [x] = listOf X x.1 := (listOf_ne x.2).symm
+        have hx : [x] = listOf X x.val := (listOf_ne x.property).symm
         rw [listWordMul_cons, listWordMul_nil_left, listLetterAct_append]
         rw [hx, listWordMul_listOf_right, listWordMul_listOf_left,
-          listWordMul_listOf_left (x := x.1)]
+          listWordMul_listOf_left (x := x.val)]
       | cons y a'' =>
         have h1 : (y :: a'').length + (z :: b').length + c.length < n := by
           subst hlen; simp
@@ -507,9 +507,9 @@ private lemma listWordMul_append_right_aux {X : Type*} [LAlgebra X] :
         have ih1 := ih _ h1 (y :: a'') (z :: b') c rfl
         have ih2 := ih _ h2 c [x] (y :: a'') rfl
         rw [listWordMul_cons, ih1, listLetterAct_append]
-        have hact : listOf X (wordAct_aux (listWordMul (y :: a'') c) x.1) =
+        have hact : listOf X (wordAct_aux (listWordMul (y :: a'') c) x.val) =
             listWordMul (listWordMul (y :: a'') c) [x] := by
-          rw [← listOf_ne x.2, listWordMul_listOf_right]
+          rw [← listOf_ne x.property, listWordMul_listOf_right]
         rw [hact, ← listWordMul_append_left]
         have hjoin : listWordMul (listWordMul (y :: a'') c) [x] ++ listWordMul c (y :: a'') =
             listWordMul c (x :: y :: a'') := ih2.symm
@@ -529,7 +529,7 @@ private lemma listWordMul_self {X : Type*} [LAlgebra X] (a : List {y : X // y �
     have hsplit : x :: xs = [x] ++ xs := rfl
     rw [hsplit, listWordMul_append_left, listWordMul_append_right, ih, listWordMul_nil_left,
       List.append_nil]
-    have hx : [x] = listOf X x.1 := (listOf_ne x.2).symm
+    have hx : [x] = listOf X x.val := (listOf_ne x.property).symm
     rw [hx, listWordMul_listOf]
     simp
 
@@ -583,12 +583,12 @@ private lemma listWordMul_cycloid_aux {X : Type*} [LAlgebra X] :
           | nil =>
             cases c' with
             | nil =>
-              have hx : [x] = listOf X x.1 := (listOf_ne x.2).symm
-              have hy : [y] = listOf X y.1 := (listOf_ne y.2).symm
-              have hz : [z] = listOf X z.1 := (listOf_ne z.2).symm
+              have hx : [x] = listOf X x.val := (listOf_ne x.property).symm
+              have hy : [y] = listOf X y.val := (listOf_ne y.property).symm
+              have hz : [z] = listOf X z.val := (listOf_ne z.property).symm
               rw [hx, hy, hz, listWordMul_listOf, listWordMul_listOf, listWordMul_listOf,
                 listWordMul_listOf, listWordMul_listOf, listWordMul_listOf,
-                LAlgebra.cycloid x.1 y.1 z.1]
+                LAlgebra.cycloid x.val y.val z.val]
             | cons w c'' =>
               have hxyc : [x].length + [y].length + (w :: c'').length < n := by
                 subst hlen; simp
@@ -861,8 +861,8 @@ theorem submonoid_closure_range_ofHom :
     | nil => rw [FreeMonoid.ofList_nil, map_one]; exact one_mem _
     | cons y ys ih =>
       rw [FreeMonoid.ofList_cons, map_mul]
-      refine mul_mem (Submonoid.subset_closure ⟨y.1, ?_⟩) ih
-      rw [ofHom_apply, wordOf_ne y.2]
+      refine mul_mem (Submonoid.subset_closure ⟨y.val, ?_⟩) ih
+      rw [ofHom_apply, wordOf_ne y.property]
   refine eq_top_iff.2 fun w _ ↦ ?_
   obtain ⟨u, rfl⟩ := ofWord_surjective w
   obtain ⟨l, rfl⟩ : ∃ l, FreeMonoid.ofList l = u := ⟨u.toList, FreeMonoid.ofList_toList u⟩
@@ -885,10 +885,10 @@ private lemma le_wordAct_of_kl {X : Type*} [KLAlgebra X]
 private lemma listWordMul_kl_singleton {X : Type*} [KLAlgebra X]
     (v : List {y : X // y ≠ 1}) (x : {y : X // y ≠ 1}) :
     listWordMul [x] (listWordMul v [x]) = [] := by
-  have hx : [x] = listOf X x.1 := (listOf_ne x.2).symm
+  have hx : [x] = listOf X x.val := (listOf_ne x.property).symm
   rw [hx, listWordMul_listOf_right, listWordMul_listOf]
-  have hle : lMul x.1 (wordAct_aux v x.1) = 1 :=
-    (le_iff_lMul_eq_one _ _).1 (le_wordAct_of_kl v x.1)
+  have hle : lMul x.val (wordAct_aux v x.val) = 1 :=
+    (le_iff_lMul_eq_one _ _).1 (le_wordAct_of_kl v x.val)
   rw [hle, listOf_one]
 
 private lemma listWordMul_kl {X : Type*} [KLAlgebra X] (u v : List {y : X // y ≠ 1}) :
@@ -928,7 +928,7 @@ open scoped QuantumAlgebra.SelfSimilar
 
 private noncomputable def wordLiftHom {X H : Type*} [LAlgebra X] [LAlgebra H] [IsSelfSimilar H]
     (f : Hom X H) : FreeMonoid {y : X // y ≠ 1} →* H :=
-  FreeMonoid.lift fun y ↦ f y.1
+  FreeMonoid.lift fun y ↦ f y.val
 
 private lemma wordLift_wordAct {X H : Type*} [LAlgebra X] [LAlgebra H] [IsSelfSimilar H]
     (f : Hom X H) (u : List {y : X // y ≠ 1}) (z : X) :
@@ -948,11 +948,11 @@ private lemma wordLift_letterAct {X H : Type*} [LAlgebra X] [LAlgebra H] [IsSelf
   | nil => simp [wordLiftHom]
   | cons y ys ih =>
     simp only [listLetterAct, FreeMonoid.ofList_append, map_mul, FreeMonoid.ofList_cons, ih]
-    have hy : wordLiftHom f (FreeMonoid.of y) = f y.1 := by simp [wordLiftHom]
-    have hof : wordLiftHom f (FreeMonoid.ofList (listOf X (lMul (wordAct_aux ys x) y.1))) =
-        lMul (f (wordAct_aux ys x)) (f y.1) := by
+    have hy : wordLiftHom f (FreeMonoid.of y) = f y.val := by simp [wordLiftHom]
+    have hof : wordLiftHom f (FreeMonoid.ofList (listOf X (lMul (wordAct_aux ys x) y.val))) =
+        lMul (f (wordAct_aux ys x)) (f y.val) := by
       classical
-      by_cases h : lMul (wordAct_aux ys x) y.1 = 1
+      by_cases h : lMul (wordAct_aux ys x) y.val = 1
       · simp only [listOf_one, h, FreeMonoid.ofList_nil, map_one, ← f.map_lMul, f.map_one]
       · simp only [listOf_ne h, FreeMonoid.ofList_singleton, wordLiftHom,
           FreeMonoid.lift_eval_of, f.map_lMul]
@@ -967,12 +967,12 @@ private lemma wordLift_wordMul {X H : Type*} [LAlgebra X] [LAlgebra H] [IsSelfSi
   | nil => simp [wordLiftHom]
   | cons y ys ih =>
     have hmul : wordMul (FreeMonoid.ofList (y :: ys)) (FreeMonoid.ofList lv) =
-        FreeMonoid.ofList (listLetterAct y.1 (wordMul (FreeMonoid.ofList ys)
+        FreeMonoid.ofList (listLetterAct y.val (wordMul (FreeMonoid.ofList ys)
           (FreeMonoid.ofList lv)).toList) := by
       ext1; simp [wordMul, listWordMul_cons]
     rw [hmul, ← FreeMonoid.ofList_toList (wordMul (FreeMonoid.ofList ys) (FreeMonoid.ofList lv)),
-      wordLift_letterAct f y.1, FreeMonoid.ofList_toList, ih, FreeMonoid.ofList_cons, map_mul]
-    have hy : wordLiftHom f (FreeMonoid.of y) = f y.1 := by simp [wordLiftHom]
+      wordLift_letterAct f y.val, FreeMonoid.ofList_toList, ih, FreeMonoid.ofList_cons, map_mul]
+    have hy : wordLiftHom f (FreeMonoid.of y) = f y.val := by simp [wordLiftHom]
     rw [hy, lMul_mul_assoc]
 
 /-- Universal property of `SelfSimilarClosure X`: any L-algebra homomorphism `f : Hom X H`
@@ -994,7 +994,7 @@ noncomputable def lift {X H : Type*} [LAlgebra X] [LAlgebra H] [IsSelfSimilar H]
 
 lemma lift_ofWord {X H : Type*} [LAlgebra X] [LAlgebra H] [IsSelfSimilar H]
     (f : Hom X H) (u : FreeMonoid {y : X // y ≠ 1}) :
-    lift f (ofWord u) = FreeMonoid.lift (fun y ↦ f y.1) u := by rfl
+    lift f (ofWord u) = FreeMonoid.lift (fun y ↦ f y.val) u := by rfl
 
 /-- The universal extension `SelfSimilarClosure.lift f` extends `f` along `ofHom`. -/
 @[simp]
@@ -1014,7 +1014,7 @@ theorem lift_mul {X H : Type*} [LAlgebra X] [LAlgebra H] [IsSelfSimilar H]
   obtain ⟨u, rfl⟩ := ofWord_surjective a
   obtain ⟨v, rfl⟩ := ofWord_surjective b
   rw [← map_mul, lift_ofWord, lift_ofWord, lift_ofWord]
-  exact (FreeMonoid.lift fun y ↦ f y.1).map_mul u v
+  exact (FreeMonoid.lift fun y ↦ f y.val).map_mul u v
 
 /-- Bundle `SelfSimilarClosure.lift f` as a `MonoidHom` into `(H, selfSimilarMonoid H)`. -/
 noncomputable def liftMonoidHom {X H : Type*} [LAlgebra X] [LAlgebra H] [IsSelfSimilar H]
@@ -1049,7 +1049,7 @@ theorem lift_unique {X H : Type*} [LAlgebra X] [LAlgebra H] [IsSelfSimilar H]
       (ofWord (FreeMonoid.ofList ys))
     have hfmul := IsSelfSimilar.hom_map_mul (lift f) (ofWord (FreeMonoid.of y))
       (ofWord (FreeMonoid.ofList ys))
-    rw [hmul, hgmul, hfmul, ← wordOf_ne y.2, ← ofHom_apply, hg y.1, lift_ofHom, ih]
+    rw [hmul, hgmul, hfmul, ← wordOf_ne y.property, ← ofHom_apply, hg y.val, lift_ofHom, ih]
 
 end WithSelfSimilarMonoid
 
@@ -1135,9 +1135,9 @@ private lemma closureLift_bijective {X Y : Type*} [LAlgebra X] [AY : LAlgebra Y]
         have hys1 : SelfSimilarClosure.lift ι
             (SelfSimilarClosure.ofWord (FreeMonoid.ofList ys)) = @One.one Y AY.toOne :=
           eq_one_of_one_le hleY
-        rw [ih hys1, mul_one, ← wordOf_ne y.2, ← SelfSimilarClosure.ofHom_apply,
+        rw [ih hys1, mul_one, ← wordOf_ne y.property, ← SelfSimilarClosure.ofHom_apply,
           SelfSimilarClosure.lift_ofHom] at hw
-        exact absurd (h.2.1 (hw.trans ι.map_one.symm)) y.2
+        exact absurd (h.2.1 (hw.trans ι.map_one.symm)) y.property
     intro a b hab
     have h1 : SelfSimilarClosure.lift ι (lMul a b) = @One.one Y AY.toOne := by
       rw [Hom.map_lMul, hab, lMul_self]; rfl
@@ -1233,7 +1233,7 @@ noncomputable instance LAlgebra.SelfSimilarClosure.instUniqueUnit :
       ext1
       cases l : u.toList with
       | nil => rfl
-      | cons y _ => exact absurd rfl y.2
+      | cons y _ => exact absurd rfl y.property
     rw [hu, map_one]
 
 /-- Canonical L-algebra isomorphism `SelfSimilarClosure Unit ≃ Unit`. -/

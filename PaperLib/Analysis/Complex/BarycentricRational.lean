@@ -75,6 +75,11 @@ the Schneider--Werner derivative formulas:
   `Complex.det_arrowheadMatrix_mul_sub_smul_eq_zero_iff`: generalized arrowhead eigenvalue pencil.
 * `Complex.hasDerivAt_barycentricEval_of_ne`, `Complex.hasDerivAt_barycentricEval_support`:
   Schneider--Werner barycentric derivative formulas.
+
+## References
+
+* Yuji Nakatsukasa, Lloyd N. Trefethen, *Applications of AAA rational approximation*,
+  arXiv:2510.16237 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

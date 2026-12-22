@@ -63,6 +63,11 @@ on `Fin 2` versus $[0, 1]$.
   `DenseGraphLimits.infinite_odd_cycle_and_not_areCospectral_top_two`,
   `DenseGraphLimits.areCospectral_and_not_unitary_conj_top_two`: concrete positive, negative,
   parity-sharpness, and kernel-isometry-sharpness witnesses.
+
+## References
+
+* Jan Hladký, Daniel Iľkovič, Jared León, Xichao Shu, *On cospectral graphons*, arXiv:2411.13229
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -178,25 +183,26 @@ section SpectralDetermination
 
 private theorem abs_tsum_specMult_tail_le {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     [IsFiniteMeasure μ] (K : SymmKernel Ω μ) {c : ℝ} (hc : 0 ≤ c) {k : ℕ} (hk : 2 ≤ k) :
-    |∑' r : {r : ℝ // |r| ≤ c}, (K.specMult r.1 : ℝ) * r.1 ^ k| ≤ l2sq μ K * c ^ (k - 2) := by
-  have hsum_sq : Summable (fun r : {r : ℝ // |r| ≤ c} ↦ (K.specMult r.1 : ℝ) * r.1 ^ 2) :=
+    |∑' r : {r : ℝ // |r| ≤ c}, (K.specMult r.val : ℝ) * r.val ^ k| ≤ l2sq μ K * c ^ (k - 2) := by
+  have hsum_sq : Summable (fun r : {r : ℝ // |r| ≤ c} ↦ (K.specMult r.val : ℝ) * r.val ^ 2) :=
     (K.summable_specMult_mul_pow le_rfl).subtype fun r : ℝ ↦ |r| ≤ c
   have hdom : Summable
-      (fun r : {r : ℝ // |r| ≤ c} ↦ ((K.specMult r.1 : ℝ) * r.1 ^ 2) * c ^ (k - 2)) :=
+      (fun r : {r : ℝ // |r| ≤ c} ↦ ((K.specMult r.val : ℝ) * r.val ^ 2) * c ^ (k - 2)) :=
     hsum_sq.mul_right _
   have hle : ∀ r : {r : ℝ // |r| ≤ c},
-      ‖(K.specMult r.1 : ℝ) * r.1 ^ k‖ ≤ ((K.specMult r.1 : ℝ) * r.1 ^ 2) * c ^ (k - 2) :=
+      ‖(K.specMult r.val : ℝ) * r.val ^ k‖ ≤ ((K.specMult r.val : ℝ) * r.val ^ 2) * c ^ (k - 2) :=
     fun r ↦ by
       rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (Nat.cast_nonneg _), abs_pow,
-        show |r.1| ^ k = r.1 ^ 2 * |r.1| ^ (k - 2) by
-          rw [← sq_abs r.1, ← pow_add, Nat.add_sub_cancel' hk], mul_assoc]
+        show |r.val| ^ k = r.val ^ 2 * |r.val| ^ (k - 2) by
+          rw [← sq_abs r.val, ← pow_add, Nat.add_sub_cancel' hk], mul_assoc]
       exact mul_le_mul_of_nonneg_left
-        (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (abs_nonneg _) r.2 (k - 2)) (sq_nonneg _))
+        (mul_le_mul_of_nonneg_left
+          (pow_le_pow_left₀ (abs_nonneg _) r.property (k - 2)) (sq_nonneg _))
         (Nat.cast_nonneg _)
-  have hsum_norm : Summable (fun r : {r : ℝ // |r| ≤ c} ↦ ‖(K.specMult r.1 : ℝ) * r.1 ^ k‖) :=
+  have hsum_norm : Summable (fun r : {r : ℝ // |r| ≤ c} ↦ ‖(K.specMult r.val : ℝ) * r.val ^ k‖) :=
     Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) hle hdom
-  have hsub_le : (∑' r : {r : ℝ // |r| ≤ c}, (K.specMult r.1 : ℝ) * r.1 ^ 2) ≤ l2sq μ K := by
-    change (∑' r : ↑({r : ℝ | |r| ≤ c} : Set ℝ), (K.specMult r.1 : ℝ) * r.1 ^ 2) ≤ l2sq μ K
+  have hsub_le : (∑' r : {r : ℝ // |r| ≤ c}, (K.specMult r.val : ℝ) * r.val ^ 2) ≤ l2sq μ K := by
+    change (∑' r : ↑({r : ℝ | |r| ≤ c} : Set ℝ), (K.specMult r.val : ℝ) * r.val ^ 2) ≤ l2sq μ K
     rw [tsum_subtype {r : ℝ | |r| ≤ c} (fun r : ℝ ↦ (K.specMult r : ℝ) * r ^ 2),
       K.l2sq_eq_tsum_specMult]
     exact ((K.summable_specMult_mul_pow le_rfl).indicator _).tsum_le_tsum
@@ -336,8 +342,8 @@ private theorem specMult_eq_of_infinite_odd_even_tsum_eq {Ω₁ Ω₂ : Type*}
     rw [K₁.tsum_specMult_mul_pow_eq_sum_add_tsum_abs_le hα₀_pos hk,
       K₂.tsum_specMult_mul_pow_eq_sum_add_tsum_abs_le hα₀_pos hk, hsum1, hsum2] at htsum
     have hsub_head : δ ν * ν ^ k + δ (-ν) * (-ν) ^ k =
-        (∑' r : {r : ℝ // |r| ≤ α₀}, (K₂.specMult r.1 : ℝ) * r.1 ^ k) -
-          ∑' r : {r : ℝ // |r| ≤ α₀}, (K₁.specMult r.1 : ℝ) * r.1 ^ k := by
+        (∑' r : {r : ℝ // |r| ≤ α₀}, (K₂.specMult r.val : ℝ) * r.val ^ k) -
+          ∑' r : {r : ℝ // |r| ≤ α₀}, (K₁.specMult r.val : ℝ) * r.val ^ k := by
       rw [← hdiff_F]
       have hlin : ∑ r ∈ F, δ r * r ^ k =
           (∑ r ∈ F, (K₁.specMult r : ℝ) * r ^ k) - ∑ r ∈ F, (K₂.specMult r : ℝ) * r ^ k := by
@@ -402,33 +408,33 @@ section UnitaryEquivalences
 
 private theorem exists_hilbertBasis_ker_orth {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     [IsFiniteMeasure μ] (K : SymmKernel Ω μ) {m : ℝ → ℕ} (hm : K.specMult = m) :
-    ∃ b : HilbertBasis (Σ r : {r : ℝ // m r ≠ 0}, Fin (m r.1)) ℝ
+    ∃ b : HilbertBasis (Σ r : {r : ℝ // m r ≠ 0}, Fin (m r.val)) ℝ
         (LinearMap.ker (K.integralCLM : Lp ℝ 2 μ →ₗ[ℝ] Lp ℝ 2 μ))ᗮ,
-      ∀ p : (Σ r : {r : ℝ // m r ≠ 0}, Fin (m r.1)),
-        K.integralCLM (b p : Lp ℝ 2 μ) = p.1.1 • (b p : Lp ℝ 2 μ) := by
+      ∀ p : (Σ r : {r : ℝ // m r ≠ 0}, Fin (m r.val)),
+        K.integralCLM (b p : Lp ℝ 2 μ) = p.fst.val • (b p : Lp ℝ 2 μ) := by
   set N := (LinearMap.ker (K.integralCLM : Lp ℝ 2 μ →ₗ[ℝ] Lp ℝ 2 μ))ᗮ
   let E : ℝ → Submodule ℝ (Lp ℝ 2 μ) :=
     fun r ↦ Module.End.eigenspace (K.integralCLM : Module.End ℝ (Lp ℝ 2 μ)) r
   have hmr : ∀ r : ℝ, K.specMult r = m r := congrFun hm
-  have hr_ne_zero : ∀ r : {r : ℝ // m r ≠ 0}, r.1 ≠ 0 := fun r hr0 ↦
-    r.2 (by rw [← hmr r.1, hr0, K.specMult_zero])
-  have hFD : ∀ r : {r : ℝ // m r ≠ 0}, FiniteDimensional ℝ (E r.1) := fun r ↦
+  have hr_ne_zero : ∀ r : {r : ℝ // m r ≠ 0}, r.val ≠ 0 := fun r hr0 ↦
+    r.property (by rw [← hmr r.val, hr0, K.specMult_zero])
+  have hFD : ∀ r : {r : ℝ // m r ≠ 0}, FiniteDimensional ℝ (E r.val) := fun r ↦
     K.finiteDimensional_eigenspace (hr_ne_zero r)
-  have hfinrank : ∀ r : {r : ℝ // m r ≠ 0}, Module.finrank ℝ (E r.1) = m r.1 := fun r ↦ by
-    rw [← hmr r.1, ← K.specMult_of_ne_zero (hr_ne_zero r)]
+  have hfinrank : ∀ r : {r : ℝ // m r ≠ 0}, Module.finrank ℝ (E r.val) = m r.val := fun r ↦ by
+    rw [← hmr r.val, ← K.specMult_of_ne_zero (hr_ne_zero r)]
   have hob : ∀ r : {r : ℝ // m r ≠ 0},
-      ∃ b : OrthonormalBasis (Fin (m r.1)) ℝ (E r.1), True := fun r ↦ by
-    have _ : FiniteDimensional ℝ (E r.1) := hFD r
-    exact ⟨(stdOrthonormalBasis ℝ (E r.1)).reindex (finCongr (hfinrank r)), trivial⟩
+      ∃ b : OrthonormalBasis (Fin (m r.val)) ℝ (E r.val), True := fun r ↦ by
+    have _ : FiniteDimensional ℝ (E r.val) := hFD r
+    exact ⟨(stdOrthonormalBasis ℝ (E r.val)).reindex (finCongr (hfinrank r)), trivial⟩
   choose ob _ using hob
-  have hmem_N : ∀ (r : {r : ℝ // m r ≠ 0}) (x : E r.1), (x : Lp ℝ 2 μ) ∈ N := fun r x ↦ by
-    have hx : K.integralCLM x.1 = r.1 • x.1 := Module.End.mem_eigenspace_iff.1 x.2
-    rw [show x.1 = r.1⁻¹ • K.integralCLM x.1 by rw [hx, inv_smul_smul₀ (hr_ne_zero r)]]
-    exact N.smul_mem _ (K.integralCLM_mem_ker_orthogonal x.1)
-  let v : (Σ r : {r : ℝ // m r ≠ 0}, Fin (m r.1)) → N :=
-    fun p ↦ ⟨(ob p.1 p.2 : Lp ℝ 2 μ), hmem_N p.1 (ob p.1 p.2)⟩
-  have hortho_fam : OrthogonalFamily ℝ (fun r : {r : ℝ // m r ≠ 0} ↦ E r.1)
-      (fun r ↦ (E r.1).subtypeₗᵢ) :=
+  have hmem_N : ∀ (r : {r : ℝ // m r ≠ 0}) (x : E r.val), (x : Lp ℝ 2 μ) ∈ N := fun r x ↦ by
+    have hx : K.integralCLM x.val = r.val • x.val := Module.End.mem_eigenspace_iff.1 x.property
+    rw [show x.val = r.val⁻¹ • K.integralCLM x.val by rw [hx, inv_smul_smul₀ (hr_ne_zero r)]]
+    exact N.smul_mem _ (K.integralCLM_mem_ker_orthogonal x.val)
+  let v : (Σ r : {r : ℝ // m r ≠ 0}, Fin (m r.val)) → N :=
+    fun p ↦ ⟨(ob p.fst p.snd : Lp ℝ 2 μ), hmem_N p.fst (ob p.fst p.snd)⟩
+  have hortho_fam : OrthogonalFamily ℝ (fun r : {r : ℝ // m r ≠ 0} ↦ E r.val)
+      (fun r ↦ (E r.val).subtypeₗᵢ) :=
     fun r₁ r₂ hr12 ↦ K.isSelfAdjoint_integralCLM.isSymmetric.orthogonalFamily_eigenspaces
       (Subtype.coe_ne_coe.2 hr12)
   have hv_ortho : Orthonormal ℝ v :=
@@ -438,25 +444,27 @@ private theorem exists_hilbertBasis_ker_orth {Ω : Type*} [MeasurableSpace Ω] {
     rw [Submodule.eq_bot_iff]
     intro y hy
     refine Subtype.ext ?_
-    have hy_all : y.1 ∈ (⨆ mu : ℝ, E mu)ᗮ := by
+    have hy_all : y.val ∈ (⨆ mu : ℝ, E mu)ᗮ := by
       rw [← Submodule.iInf_orthogonal]; simp only [Submodule.mem_iInf]
       intro mu; rw [Submodule.mem_orthogonal']; intro z hz
       rcases eq_or_ne mu 0 with rfl | hmu0
       · have hz_ker : z ∈ LinearMap.ker (K.integralCLM : Lp ℝ 2 μ →ₗ[ℝ] Lp ℝ 2 μ) := by
           simpa [E, Module.End.eigenspace_zero] using hz
-        exact inner_eq_zero_symm.1 ((Submodule.mem_orthogonal _ _).1 y.2 z hz_ker)
+        exact inner_eq_zero_symm.1 ((Submodule.mem_orthogonal _ _).1 y.property z hz_ker)
       · by_cases hmu_m : m mu = 0
         · have hbot : E mu = ⊥ :=
             (K.specMult_eq_zero_iff mu).1 ((hmr mu).trans hmu_m) |>.resolve_left hmu0
           rw [hbot, Submodule.mem_bot] at hz; rw [hz, inner_zero_right]
         · let r : {r : ℝ // m r ≠ 0} := ⟨mu, hmu_m⟩
-          have hz_sum : (⟨z, hz⟩ : E r.1) = ∑ j : Fin (m r.1), ((ob r).repr ⟨z, hz⟩ j) • ob r j :=
+          have hz_sum : (⟨z, hz⟩ : E r.val) =
+              ∑ j : Fin (m r.val), ((ob r).repr ⟨z, hz⟩ j) • ob r j :=
             ((ob r).sum_repr ⟨z, hz⟩).symm
-          have hz_val : z = ∑ j : Fin (m r.1), ((ob r).repr ⟨z, hz⟩ j) • (ob r j : Lp ℝ 2 μ) := by
+          have hz_val : z =
+              ∑ j : Fin (m r.val), ((ob r).repr ⟨z, hz⟩ j) • (ob r j : Lp ℝ 2 μ) := by
             simpa only [Submodule.coe_sum, Submodule.coe_smul] using congrArg Subtype.val hz_sum
           rw [hz_val, inner_sum]
           refine Finset.sum_eq_zero fun j _ ↦ ?_
-          have hj0 : ⟪y.1, (ob r j : Lp ℝ 2 μ)⟫_ℝ = 0 :=
+          have hj0 : ⟪y.val, (ob r j : Lp ℝ 2 μ)⟫_ℝ = 0 :=
             (Submodule.mem_orthogonal' _ y).1 hy (v ⟨r, j⟩) (Submodule.subset_span ⟨⟨r, j⟩, rfl⟩)
           rw [real_inner_smul_right, hj0, mul_zero]
     have hiSup_bot : (⨆ mu : ℝ, E mu)ᗮ = ⊥ :=
@@ -465,17 +473,17 @@ private theorem exists_hilbertBasis_ker_orth {Ω : Type*} [MeasurableSpace Ω] {
     rwa [hiSup_bot, Submodule.mem_bot] at hy_all
   refine ⟨HilbertBasis.mkOfOrthogonalEqBot hv_ortho hv_bot, fun p ↦ ?_⟩
   rw [HilbertBasis.coe_mkOfOrthogonalEqBot]
-  exact Module.End.mem_eigenspace_iff.1 (ob p.1 p.2).2
+  exact Module.End.mem_eigenspace_iff.1 (ob p.fst p.snd).property
 
 private def kerOrthCLM {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsFiniteMeasure μ]
     (K : SymmKernel Ω μ) :
     (LinearMap.ker (K.integralCLM : Lp ℝ 2 μ →ₗ[ℝ] Lp ℝ 2 μ))ᗮ →L[ℝ]
       (LinearMap.ker (K.integralCLM : Lp ℝ 2 μ →ₗ[ℝ] Lp ℝ 2 μ))ᗮ where
   toLinearMap :=
-    { toFun := fun v ↦ ⟨K.integralCLM v.1, K.integralCLM_mem_ker_orthogonal v.1⟩
-      map_add' := fun u v ↦ Subtype.ext (map_add K.integralCLM u.1 v.1)
-      map_smul' := fun c v ↦ Subtype.ext (map_smul K.integralCLM c v.1) }
-  cont := (K.integralCLM.continuous.comp continuous_subtype_val).subtype_mk _
+    { toFun := fun v ↦ ⟨K.integralCLM v.val, K.integralCLM_mem_ker_orthogonal v.val⟩
+      map_add' := fun u v ↦ Subtype.ext (map_add K.integralCLM u.val v.val)
+      map_smul' := fun c v ↦ Subtype.ext (map_smul K.integralCLM c v.val) }
+  cont := (K.integralCLM.continuous.comp continuous_subtypeVal).subtype_mk _
 
 variable {Ω₁ Ω₂ : Type*} [MeasurableSpace Ω₁] [MeasurableSpace Ω₂]
   {μ₁ : Measure Ω₁} {μ₂ : Measure Ω₂}
@@ -491,8 +499,8 @@ theorem exists_ker_orth_linearIsometryEquiv_of_specMult_eq
     ∃ T : (LinearMap.ker (W.toSymmKernel.integralCLM : Lp ℝ 2 μ₂ →ₗ[ℝ] Lp ℝ 2 μ₂))ᗮ ≃ₗᵢ[ℝ]
         (LinearMap.ker (U.toSymmKernel.integralCLM : Lp ℝ 2 μ₁ →ₗ[ℝ] Lp ℝ 2 μ₁))ᗮ,
       ∀ v : (LinearMap.ker (W.toSymmKernel.integralCLM : Lp ℝ 2 μ₂ →ₗ[ℝ] Lp ℝ 2 μ₂))ᗮ,
-        (T ⟨W.toSymmKernel.integralCLM v.1,
-            W.toSymmKernel.integralCLM_mem_ker_orthogonal v.1⟩ : Lp ℝ 2 μ₁) =
+        (T ⟨W.toSymmKernel.integralCLM v.val,
+            W.toSymmKernel.integralCLM_mem_ker_orthogonal v.val⟩ : Lp ℝ 2 μ₁) =
           U.toSymmKernel.integralCLM (T v : Lp ℝ 2 μ₁) := by
   classical
   let NW := (LinearMap.ker (W.toSymmKernel.integralCLM : Lp ℝ 2 μ₂ →ₗ[ℝ] Lp ℝ 2 μ₂))ᗮ
@@ -507,8 +515,8 @@ theorem exists_ker_orth_linearIsometryEquiv_of_specMult_eq
     refine ContinuousLinearMap.ext_on
       (Submodule.dense_iff_topologicalClosure_eq_top.2 bW.dense_span) ?_
     rintro _ ⟨p, rfl⟩
-    have hRWp : RW (bW p) = p.1.1 • bW p := Subtype.ext (hbW p)
-    have hRUp : RU (bU p) = p.1.1 • bU p := Subtype.ext (hbU p)
+    have hRWp : RW (bW p) = p.fst.val • bW p := Subtype.ext (hbW p)
+    have hRUp : RU (bU p) = p.fst.val • bU p := Subtype.ext (hbU p)
     change T (RW (bW p)) = RU (T (bW p))
     rw [hRWp, map_smul, hTb p, hRUp]
   exact ⟨T, fun v ↦ congrArg Subtype.val (DFunLike.congr_fun hconj_clm v)⟩
@@ -522,8 +530,8 @@ theorem specMult_eq_of_ker_orth_linearIsometryEquiv_conj
     (T : (LinearMap.ker (W.toSymmKernel.integralCLM : Lp ℝ 2 μ₂ →ₗ[ℝ] Lp ℝ 2 μ₂))ᗮ ≃ₗᵢ[ℝ]
       (LinearMap.ker (U.toSymmKernel.integralCLM : Lp ℝ 2 μ₁ →ₗ[ℝ] Lp ℝ 2 μ₁))ᗮ)
     (hconj : ∀ v : (LinearMap.ker (W.toSymmKernel.integralCLM : Lp ℝ 2 μ₂ →ₗ[ℝ] Lp ℝ 2 μ₂))ᗮ,
-      (T ⟨W.toSymmKernel.integralCLM v.1,
-          W.toSymmKernel.integralCLM_mem_ker_orthogonal v.1⟩ : Lp ℝ 2 μ₁) =
+      (T ⟨W.toSymmKernel.integralCLM v.val,
+          W.toSymmKernel.integralCLM_mem_ker_orthogonal v.val⟩ : Lp ℝ 2 μ₁) =
         U.toSymmKernel.integralCLM (T v : Lp ℝ 2 μ₁)) :
     U.toSymmKernel.specMult = W.toSymmKernel.specMult := by
   let NW := (LinearMap.ker (W.toSymmKernel.integralCLM : Lp ℝ 2 μ₂ →ₗ[ℝ] Lp ℝ 2 μ₂))ᗮ
@@ -571,8 +579,8 @@ theorem cospectral_tfae [IsProbabilityMeasure μ₁] [IsProbabilityMeasure μ₂
         U.toSymmKernel.specMult = W.toSymmKernel.specMult,
         ∃ T : (LinearMap.ker (W.toSymmKernel.integralCLM : Lp ℝ 2 μ₂ →ₗ[ℝ] Lp ℝ 2 μ₂))ᗮ ≃ₗᵢ[ℝ]
             (LinearMap.ker (U.toSymmKernel.integralCLM : Lp ℝ 2 μ₁ →ₗ[ℝ] Lp ℝ 2 μ₁))ᗮ,
-          ∀ v, (T ⟨W.toSymmKernel.integralCLM v.1,
-              W.toSymmKernel.integralCLM_mem_ker_orthogonal v.1⟩ : Lp ℝ 2 μ₁) =
+          ∀ v, (T ⟨W.toSymmKernel.integralCLM v.val,
+              W.toSymmKernel.integralCLM_mem_ker_orthogonal v.val⟩ : Lp ℝ 2 μ₁) =
             U.toSymmKernel.integralCLM (T v : Lp ℝ 2 μ₁)] := by
   tfae_have 2 → 1 := fun h k hk ↦ h.homDensity_cycleGraph_eq hk.le
   tfae_have 1 → 3 := fun h ↦
@@ -618,12 +626,12 @@ theorem AreCospectral.l2sq_eq [IsProbabilityMeasure μ₁] [IsProbabilityMeasure
 
 private theorem proj_add_eq {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
     (S : Submodule ℝ H) [S.HasOrthogonalProjection] (u : S) (v : Sᗮ) :
-    S.orthogonalProjectionOnto (u.1 + v.1) = u ∧
-      Sᗮ.orthogonalProjectionOnto (u.1 + v.1) = v :=
+    S.orthogonalProjectionOnto (u.val + v.val) = u ∧
+      Sᗮ.orthogonalProjectionOnto (u.val + v.val) = v :=
   ⟨by rw [map_add, Submodule.orthogonalProjectionOnto_mem_subspace_eq_self u,
-        Submodule.orthogonalProjectionOnto_eq_zero_iff.2 v.2, add_zero],
+        Submodule.orthogonalProjectionOnto_eq_zero_iff.2 v.property, add_zero],
     by rw [map_add,
-        Submodule.orthogonalProjectionOnto_eq_zero_iff.2 (S.le_orthogonal_orthogonal u.2),
+        Submodule.orthogonalProjectionOnto_eq_zero_iff.2 (S.le_orthogonal_orthogonal u.property),
         Submodule.orthogonalProjectionOnto_mem_subspace_eq_self v, zero_add]⟩
 
 private def glueOrthogonalLinearIsometryEquiv {H₁ H₂ : Type*}
@@ -660,8 +668,9 @@ private def glueOrthogonalLinearIsometryEquiv {H₁ H₂ : Type*}
       let p := S₂.orthogonalProjectionOnto x
       let q := S₂ᗮ.orthogonalProjectionOnto x
       have horth₁ : ⟪(e₁ p : H₁), (e₂ q : H₁)⟫_ℝ = 0 :=
-        (Submodule.mem_orthogonal _ _).1 (e₂ q).2 (e₁ p).1 (e₁ p).2
-      have horth₂ : ⟪(p : H₂), (q : H₂)⟫_ℝ = 0 := (Submodule.mem_orthogonal _ _).1 q.2 p.1 p.2
+        (Submodule.mem_orthogonal _ _).1 (e₂ q).property (e₁ p).val (e₁ p).property
+      have horth₂ : ⟪(p : H₂), (q : H₂)⟫_ℝ = 0 :=
+        (Submodule.mem_orthogonal _ _).1 q.property p.val p.property
       refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_
       calc ‖(e₁ p : H₁) + (e₂ q : H₁)‖ ^ 2
           = ‖(e₁ p : H₁)‖ ^ 2 + ‖(e₂ q : H₁)‖ ^ 2 := by
@@ -694,18 +703,19 @@ theorem areCospectral_of_unitary_conj [IsProbabilityMeasure μ₁] [IsProbabilit
     SymmKernel.specMult_eq_of_linearIsometryEquiv_conj U.toSymmKernel W.toSymmKernel T hconj
   let KW := LinearMap.ker (W.toSymmKernel.integralCLM : Lp ℝ 2 μ₂ →ₗ[ℝ] Lp ℝ 2 μ₂)
   let KU := LinearMap.ker (U.toSymmKernel.integralCLM : Lp ℝ 2 μ₁ →ₗ[ℝ] Lp ℝ 2 μ₁)
-  have hmem_U : ∀ x : KW, T x.1 ∈ KU := fun x ↦ LinearMap.mem_ker.2 <| by
-    simpa [LinearMap.mem_ker.1 x.2] using (DFunLike.congr_fun hconj x.1).symm
-  have hmem_W : ∀ y : KU, T.symm y.1 ∈ KW := fun y ↦ LinearMap.mem_ker.2 <| T.injective <| by
-    simpa [T.apply_symm_apply, LinearMap.mem_ker.1 y.2] using DFunLike.congr_fun hconj (T.symm y.1)
+  have hmem_U : ∀ x : KW, T x.val ∈ KU := fun x ↦ LinearMap.mem_ker.2 <| by
+    simpa [LinearMap.mem_ker.1 x.property] using (DFunLike.congr_fun hconj x.val).symm
+  have hmem_W : ∀ y : KU, T.symm y.val ∈ KW := fun y ↦ LinearMap.mem_ker.2 <| T.injective <| by
+    simpa [T.apply_symm_apply, LinearMap.mem_ker.1 y.property] using
+      DFunLike.congr_fun hconj (T.symm y.val)
   exact ⟨hspec, (areCospectral_iff_specMult_eq U W).2 hspec,
-    ⟨{ toFun := fun x ↦ ⟨T x.1, hmem_U x⟩
-       map_add' := fun x₁ x₂ ↦ Subtype.ext (T.map_add x₁.1 x₂.1)
-       map_smul' := fun c x ↦ Subtype.ext (T.map_smul c x.1)
-       invFun := fun y ↦ ⟨T.symm y.1, hmem_W y⟩
-       left_inv := fun x ↦ Subtype.ext (T.symm_apply_apply x.1)
-       right_inv := fun y ↦ Subtype.ext (T.apply_symm_apply y.1)
-       norm_map' := fun x ↦ T.norm_map x.1 }⟩⟩
+    ⟨{ toFun := fun x ↦ ⟨T x.val, hmem_U x⟩
+       map_add' := fun x₁ x₂ ↦ Subtype.ext (T.map_add x₁.val x₂.val)
+       map_smul' := fun c x ↦ Subtype.ext (T.map_smul c x.val)
+       invFun := fun y ↦ ⟨T.symm y.val, hmem_W y⟩
+       left_inv := fun x ↦ Subtype.ext (T.symm_apply_apply x.val)
+       right_inv := fun y ↦ Subtype.ext (T.apply_symm_apply y.val)
+       norm_map' := fun x ↦ T.norm_map x.val }⟩⟩
 
 /-- **Full-space unitary characterization of cospectrality under kernel isometry**: when
 $\ker T_W$ and $\ker T_U$ are linearly isometric, `AreCospectral U W` is equivalent to the existence
@@ -736,22 +746,22 @@ theorem cospectral_iff_unitary_conj_of_ker_iso [IsProbabilityMeasure μ₁] [IsP
   have hTW_ker : W.toSymmKernel.integralCLM (KW.starProjection x) = 0 :=
     LinearMap.mem_ker.1 (KW.starProjection_apply_mem x)
   let v : KWᗮ := KWᗮ.orthogonalProjectionOnto x
-  have hTW_x : W.toSymmKernel.integralCLM x = W.toSymmKernel.integralCLM v.1 := by
+  have hTW_x : W.toSymmKernel.integralCLM x = W.toSymmKernel.integralCLM v.val := by
     conv_lhs => rw [hx_eq, map_add, hTW_ker, zero_add]
     rfl
-  let w : KWᗮ := ⟨W.toSymmKernel.integralCLM v.1,
-    W.toSymmKernel.integralCLM_mem_ker_orthogonal v.1⟩
-  have hTw : T w.1 = (Torth w : Lp ℝ 2 μ₁) := by
-    change (Tker (KW.orthogonalProjectionOnto w.1) : Lp ℝ 2 μ₁) +
-      (Torth (KWᗮ.orthogonalProjectionOnto w.1) : Lp ℝ 2 μ₁) = (Torth w : Lp ℝ 2 μ₁)
-    rw [Submodule.orthogonalProjectionOnto_eq_zero_iff.2 w.2, map_zero, Submodule.coe_zero,
+  let w : KWᗮ := ⟨W.toSymmKernel.integralCLM v.val,
+    W.toSymmKernel.integralCLM_mem_ker_orthogonal v.val⟩
+  have hTw : T w.val = (Torth w : Lp ℝ 2 μ₁) := by
+    change (Tker (KW.orthogonalProjectionOnto w.val) : Lp ℝ 2 μ₁) +
+      (Torth (KWᗮ.orthogonalProjectionOnto w.val) : Lp ℝ 2 μ₁) = (Torth w : Lp ℝ 2 μ₁)
+    rw [Submodule.orthogonalProjectionOnto_eq_zero_iff.2 w.property, map_zero, Submodule.coe_zero,
       zero_add, Submodule.orthogonalProjectionOnto_mem_subspace_eq_self w]
   have hTx : T x = (Tker (KW.orthogonalProjectionOnto x) : Lp ℝ 2 μ₁) + (Torth v : Lp ℝ 2 μ₁) :=
     rfl
   have hTU_ker : U.toSymmKernel.integralCLM (Tker (KW.orthogonalProjectionOnto x) : Lp ℝ 2 μ₁) =
       0 :=
-    LinearMap.mem_ker.1 (Tker (KW.orthogonalProjectionOnto x)).2
-  rw [hTW_x, show W.toSymmKernel.integralCLM v.1 = w.1 from rfl, hTw, hTx, map_add, hTU_ker,
+    LinearMap.mem_ker.1 (Tker (KW.orthogonalProjectionOnto x)).property
+  rw [hTW_x, show W.toSymmKernel.integralCLM v.val = w.val from rfl, hTw, hTx, map_add, hTU_ker,
     zero_add]
   exact hTorth v
 
@@ -929,7 +939,7 @@ theorem areCospectral_and_not_unitary_conj_top_two :
       by_cases hy : y ∈ Set.Ico (0 : I) q2
       · have hcelly : TauCeti.unitInterval.cellIdx 2 y = 0 := by
           rw [TauCeti.unitInterval.cellIdx_eq_iff_of_succ_lt (by decide : 0 + 1 < 2)]
-          exact ⟨by norm_num; exact y.2.1, by simpa [← Subtype.coe_lt_coe, q2] using hy.2⟩
+          exact ⟨by norm_num; exact y.property.1, by simpa [← Subtype.coe_lt_coe, q2] using hy.2⟩
         simp only [W, Graphon.coe_toSymmKernel, finiteGraphGraphon_apply, hcelly, hcell0]
       · have hy1 : y ∉ Set.Ico (0 : I) q1 := fun h1 ↦
           hy ⟨h1.1, h1.2.trans_le (by change (1 / 4 : ℝ) ≤ 1 / 2; norm_num)⟩

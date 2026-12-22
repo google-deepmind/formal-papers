@@ -372,7 +372,7 @@ $H.\mathrm{subtype}^{-1}(K)$. -/
 theorem zero_mem_interior_preimage_subtype {V : Type*} [TopologicalSpace V] [AddCommGroup V]
     [Module ℝ V] (H : Submodule ℝ V) {K : ConvexBody V} (hK : (0 : V) ∈ interior (K : Set V)) :
     (0 : H) ∈ interior (H.subtype ⁻¹' (K : Set V)) :=
-  preimage_interior_subset_interior_preimage continuous_subtype_val hK
+  preimage_interior_subset_interior_preimage continuous_subtypeVal hK
 
 end CentralSection
 
@@ -444,7 +444,7 @@ private lemma image_coe_preimage_subtype (H : Submodule ℝ E) (S : Set E) :
     ((↑) : H → E) '' (H.subtype ⁻¹' S) = S ∩ (H : Set E) := by
   ext y
   simp only [mem_image, mem_preimage, Submodule.coe_subtype, mem_inter_iff, SetLike.mem_coe]
-  exact ⟨fun ⟨x, hx, hxy⟩ ↦ hxy ▸ ⟨hx, x.2⟩, fun ⟨hyS, hyH⟩ ↦ ⟨⟨y, hyH⟩, hyS, rfl⟩⟩
+  exact ⟨fun ⟨x, hx, hxy⟩ ↦ hxy ▸ ⟨hx, x.property⟩, fun ⟨hyS, hyH⟩ ↦ ⟨⟨y, hyH⟩, hyS, rfl⟩⟩
 
 /-- **Congruence Transfer Between Projections of Polars and Central Sections**: for any subspace
 $H$ admitting an orthogonal projection, origin-interior convex bodies $K, L$, and linear isometry
@@ -463,7 +463,7 @@ theorem orthogonalProjection_image_polarBody_eq_iff_section_image_eq (H : Submod
     ← InnerProductSpace.oneSidedPolar_image_linearIsometryEquiv φ]
   refine ⟨fun h ↦ ?_, fun h ↦ by rw [h]⟩
   have hbi := congrArg InnerProductSpace.oneSidedPolar h
-  have hA_cl : IsClosed (H.subtype ⁻¹' (K : Set E)) := K.isClosed.preimage continuous_subtype_val
+  have hA_cl : IsClosed (H.subtype ⁻¹' (K : Set E)) := K.isClosed.preimage continuous_subtypeVal
   have hA_conv : Convex ℝ (H.subtype ⁻¹' (K : Set E)) := K.convex.linear_preimage H.subtype
   have hφA_cl : IsClosed (φ '' (H.subtype ⁻¹' (K : Set E))) :=
     (φ.toHomeomorph.isClosed_image).mpr hA_cl
@@ -471,7 +471,7 @@ theorem orthogonalProjection_image_polarBody_eq_iff_section_image_eq (H : Submod
     hA_conv.linear_image φ.toLinearMap
   have h0φA : (0 : H) ∈ φ '' (H.subtype ⁻¹' (K : Set E)) :=
     ⟨0, interior_subset (zero_mem_interior_preimage_subtype H hK), map_zero φ⟩
-  have hB_cl : IsClosed (H.subtype ⁻¹' (L : Set E)) := L.isClosed.preimage continuous_subtype_val
+  have hB_cl : IsClosed (H.subtype ⁻¹' (L : Set E)) := L.isClosed.preimage continuous_subtypeVal
   have hB_conv : Convex ℝ (H.subtype ⁻¹' (L : Set E)) := L.convex.linear_preimage H.subtype
   have h0B : (0 : H) ∈ H.subtype ⁻¹' (L : Set E) :=
     interior_subset (zero_mem_interior_preimage_subtype H hL)
@@ -505,10 +505,10 @@ theorem starProjection_image_polarBody_eq_iff_inter_eq (H : Submodule ℝ E)
         H.starProjection '' (L.polarBody hL : Set E) ↔
       Φ '' ((K : Set E) ∩ (H : Set E)) = (L : Set E) ∩ (H : Set E) := by
   have hmem_fwd : ∀ x : H, Φ x ∈ H := fun x ↦ by
-    have hx : Φ x ∈ H.map Φ.toLinearMap := ⟨x.1, x.2, rfl⟩
+    have hx : Φ x ∈ H.map Φ.toLinearMap := ⟨x.val, x.property, rfl⟩
     rwa [hΦ] at hx
   have hmem_symm : ∀ y : H, Φ.symm y ∈ H := fun y ↦ by
-    have hy : (y : E) ∈ H.map Φ.toLinearMap := by rw [hΦ]; exact y.2
+    have hy : (y : E) ∈ H.map Φ.toLinearMap := by rw [hΦ]; exact y.property
     rcases hy with ⟨x, hx, hxy⟩
     have : Φ.symm y = x := by rw [← hxy]; exact Φ.symm_apply_apply x
     rwa [this]

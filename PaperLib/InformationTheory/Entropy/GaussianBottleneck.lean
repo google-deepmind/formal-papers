@@ -16,6 +16,11 @@ scale invariance for the Gaussian Information Bottleneck (Chechik, Globerson, Ti
 canonical spectral solver, Fiedler determinant global optimality, closed-form rate--information
 formulas, and two-dimensional witnesses reside in
 `PaperLib.InformationTheory.Entropy.GaussianBottleneckOptimality`.
+
+## References
+
+* Parinaz Farajiparvar, Ahmad Beirami, Matthew Nokleby, *Information Bottleneck Methods for
+  Distributed Learning*, arXiv:1810.11499 (2018) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -29,6 +29,12 @@ All results are proved directly under standard Lean axioms using elementary fini
 - `Computability.affineHashEval`, `Computability.affineHashEval_def`
 - `Computability.affineHashEval_uniform`, `Computability.affineHashEval_pairwise`
 - `Computability.valiantVazirani_isolation`, `Computability.valiantVazirani_isolation_exists`
+
+## References
+
+* Christian Ikenmeyer, Igor Pak, Greta Panova, *Positivity of the Symmetric Group Characters Is
+  as Hard as the Polynomial Time Hierarchy*, arXiv:2207.05423 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -141,19 +147,19 @@ theorem affineHashEval_pairwise (k m : ℕ) {w₁ w₂ : Fin m → Bool} (hne : 
       Fintype.card (Fin k → (Fin m → Bool) × Bool) := by
   obtain ⟨j₀, hj₀⟩ : ∃ j₀ : Fin m, w₁ j₀ ≠ w₂ j₀ := by
     by_contra hall; push Not at hall; exact hne (funext hall)
-  have hm : 1 ≤ m := Nat.zero_lt_of_lt j₀.2
+  have hm : 1 ≤ m := Nat.zero_lt_of_lt j₀.isLt
   have hcard : (Finset.univ.filter fun h : Fin k → (Fin m → Bool) × Bool ↦
       affineHashEval k m h w₁ = true ∧ affineHashEval k m h w₂ = true).card =
       Fintype.card (Fin k → ({j : Fin m // j ≠ j₀} → Bool)) := by
     rw [← Finset.card_univ]
-    refine Finset.card_bij (fun h _ i j ↦ (h i).1 j.1) (fun _ _ ↦ Finset.mem_univ _) ?_ ?_
+    refine Finset.card_bij (fun h _ i j ↦ (h i).1 j.val) (fun _ _ ↦ Finset.mem_univ _) ?_ ?_
     · intro h₁ hh₁ h₂ hh₂ heq
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, affineHashEval,
         decide_eq_true_eq] at hh₁ hh₂
       funext i
-      let r : {j : Fin m // j ≠ j₀} → Bool := fun j ↦ (h₁ i).1 j.1
+      let r : {j : Fin m // j ≠ j₀} → Bool := fun j ↦ (h₁ i).1 j.val
       have hrow : ∀ (h : Fin k → (Fin m → Bool) × Bool),
-          (∀ j : {j : Fin m // j ≠ j₀}, (h i).1 j.1 = r j) →
+          (∀ j : {j : Fin m // j ≠ j₀}, (h i).1 j.val = r j) →
           (h i).1 = extendCoord j₀ r ((h i).1 j₀) := fun h hr ↦ by
         funext j; by_cases hj : j = j₀
         · subst hj; simp [extendCoord]
@@ -183,7 +189,7 @@ theorem affineHashEval_pairwise (k m : ℕ) {w₁ w₂ : Fin m → Bool} (hne : 
         let d₁ := boolDot (extendCoord j₀ (R i) false) w₁
         let d₂ := boolDot (extendCoord j₀ (R i) false) w₂
         (extendCoord j₀ (R i) (xor d₁ d₂), if w₁ j₀ then d₂ else d₁)
-      refine ⟨h, ?_, funext fun i ↦ funext fun j ↦ by simp [h, extendCoord, j.2]⟩
+      refine ⟨h, ?_, funext fun i ↦ funext fun j ↦ by simp [h, extendCoord, j.property]⟩
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, affineHashEval, decide_eq_true_eq]
       constructor <;> intro i <;>
         (dsimp only [h]; rw [boolDot_extendCoord]

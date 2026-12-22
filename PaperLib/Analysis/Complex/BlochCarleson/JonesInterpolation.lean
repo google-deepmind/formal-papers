@@ -90,11 +90,11 @@ theorem IsUniformlySeparatedSeq.isWeaklySeparatedSeq {z : ℕ → ℂ}
   let j₀ : {j : ℕ // j ≠ n} := ⟨m, hmn⟩
   refine hle.trans ((le_of_tendsto hm.hasProd ?_).trans_eq
     (Finset.prod_singleton (fun j : {j : ℕ // j ≠ n} ↦
-      TauCeti.pseudoHyperbolicExpr (z j.1) (z n)) j₀))
+      TauCeti.pseudoHyperbolicExpr (z j.val) (z n)) j₀))
   filter_upwards [Filter.eventually_ge_atTop {j₀}] with s hs
   exact Finset.prod_le_prod_of_subset_of_le_one₀ hs
     (fun _ _ ↦ TauCeti.pseudoHyperbolicExpr_nonneg _ _)
-    (fun j _ _ ↦ (TauCeti.pseudoHyperbolicExpr_lt_one_of_mem_ball (hzb j.1) (hzb n)).le)
+    (fun j _ _ ↦ (TauCeti.pseudoHyperbolicExpr_lt_one_of_mem_ball (hzb j.val) (hzb n)).le)
 
 /-- Every weakly separated Carleson sequence is Blaschke uniformly separated
 (`IsUniformlySeparatedSeq`). -/
@@ -104,11 +104,11 @@ theorem IsWeaklySeparatedSeq.isUniformlySeparatedSeq_of_isCarlesonSeq {z : ℕ �
   obtain ⟨hzb, δ, hδ, hpair⟩ := hsep
   obtain ⟨M, hMc⟩ := hcarl
   refine ⟨hzb, Real.exp (-(M / δ)), Real.exp_pos _, fun k ↦ ?_⟩
-  let r : {j : ℕ // j ≠ k} → ℝ := fun j ↦ TauCeti.pseudoHyperbolicExpr (z j.1) (z k)
-  have hr_ge : ∀ j, δ ≤ r j := fun j ↦ hpair j.1 k j.2
+  let r : {j : ℕ // j ≠ k} → ℝ := fun j ↦ TauCeti.pseudoHyperbolicExpr (z j.val) (z k)
+  have hr_ge : ∀ j, δ ≤ r j := fun j ↦ hpair j.val k j.property
   have hr_pos : ∀ j, 0 < r j := fun j ↦ hδ.trans_le (hr_ge j)
   have hr_lt : ∀ j, r j < 1 := fun j ↦
-    TauCeti.pseudoHyperbolicExpr_lt_one_of_mem_ball (hzb j.1) (hzb k)
+    TauCeti.pseudoHyperbolicExpr_lt_one_of_mem_ball (hzb j.val) (hzb k)
   have hlog_nn : ∀ j, 0 ≤ -Real.log (r j) := fun j ↦
     neg_nonneg.mpr (Real.log_nonpos (hr_pos j).le (hr_lt j).le)
   have hlog_le : ∀ j, -Real.log (r j) ≤ (1 - r j ^ 2) / δ := fun j ↦ by
@@ -149,7 +149,7 @@ private lemma sum_mul_exp_neg_sum_filter_le :
   | n + 1, F, r, x, hcard, hx => by
     by_cases hFe : F = ∅
     · subst hFe; simp
-    · obtain ⟨m, hmF, hmin⟩ := F.exists_min_image r (Finset.nonempty_iff_ne_empty.mpr hFe)
+    · obtain ⟨m, hmF, hmin⟩ := F.exists_min_image r (Finset.ne_empty_iff_nonempty.mp hFe)
       let F₀ : Finset ℕ := {k ∈ F | r k ≤ r m}
       let F₁ : Finset ℕ := {k ∈ F | ¬ r k ≤ r m}
       have hcard₁ : F₁.card ≤ n := by
@@ -297,7 +297,7 @@ private lemma tendsto_subtype_range (P : ℕ → Prop) [DecidablePred P] :
       (Nat.lt_of_le_of_lt (Finset.le_sup (f := Subtype.val) hx) hN))⟩
 
 /-- **Sufficiency of Carleson's $H^\infty(\mathbb{D})$ interpolation criterion** via Peter Jones's
-explicit exponential-damping formula (`\label{thm:jones-interpolating-seq}`). -/
+explicit exponential-damping formula. -/
 theorem isHInftyInterpolatingSeq_of_weaklySeparated_of_carleson {z : ℕ → ℂ}
     (hsep : IsWeaklySeparatedSeq z) (hcarl : IsCarlesonSeq z) :
     IsHInftyInterpolatingSeq z := by
@@ -310,9 +310,9 @@ theorem isHInftyInterpolatingSeq_of_weaklySeparated_of_carleson {z : ℕ → ℂ
   have hB₀ : 0 ≤ B₀ := le_max_right B 0
   have hw_le : ∀ k : ℕ, ‖w k‖ ≤ B₀ := fun k ↦ (hB k).trans (le_max_left B 0)
   have hz_lt : ∀ k : ℕ, ‖z k‖ < 1 := fun k ↦ mem_ball_zero_iff.mp (hzb k)
-  let z_punc (k : ℕ) : {j : ℕ // j ≠ k} → ℂ := fun j ↦ z j.1
+  let z_punc (k : ℕ) : {j : ℕ // j ≠ k} → ℂ := fun j ↦ z j.val
   have hBl_punc : ∀ k : ℕ, IsBlaschkeSeq (z_punc k) := fun k ↦
-    ⟨fun j ↦ hzb j.1, hBl.2.comp_injective Subtype.val_injective⟩
+    ⟨fun j ↦ hzb j.val, hBl.2.comp_injective Subtype.val_injective⟩
   let B_fin (F : Finset ℕ) (k : ℕ) (ζ : ℂ) : ℂ :=
     ∏ j ∈ F.erase k, normalizedBlaschkeFactor (z j) ζ
   let E_fin (F : Finset ℕ) (k : ℕ) (ζ : ℂ) : ℂ :=
@@ -323,20 +323,20 @@ theorem isHInftyInterpolatingSeq_of_weaklySeparated_of_carleson {z : ℕ → ℂ
   let B_inf (k : ℕ) (ζ : ℂ) : ℂ := blaschkeSeqMap 1 (z_punc k) ζ
   let E_inf (k : ℕ) (ζ : ℂ) : ℂ :=
     Complex.exp (∑' j : {j : ℕ // ‖z k‖ ≤ ‖z j‖},
-      (jonesHerglotz (z j.1) (z k) - jonesHerglotz (z j.1) ζ))
+      (jonesHerglotz (z j.val) (z k) - jonesHerglotz (z j.val) ζ))
   let T_inf (k : ℕ) (ζ : ℂ) : ℂ :=
     w k * (B_inf k ζ / B_inf k (z k)) * jonesKernelSq (z k) ζ * E_inf k ζ
   let φ (ζ : ℂ) : ℂ := ∑' k : ℕ, T_inf k ζ
   have hprod_fin_ge : ∀ (k : ℕ) (s : Finset {j : ℕ // j ≠ k}),
-      δ_u ≤ ∏ j ∈ s, TauCeti.pseudoHyperbolicExpr (z j.1) (z k) := fun k s ↦ by
+      δ_u ≤ ∏ j ∈ s, TauCeti.pseudoHyperbolicExpr (z j.val) (z k) := fun k s ↦ by
     refine (hprod k).2.trans (le_of_tendsto (hprod k).1.hasProd ?_)
     filter_upwards [Filter.eventually_ge_atTop s] with t hst
     exact Finset.prod_le_prod_of_subset_of_le_one₀ hst
       (fun _ _ ↦ TauCeti.pseudoHyperbolicExpr_nonneg _ _)
-      (fun j _ _ ↦ (TauCeti.pseudoHyperbolicExpr_lt_one_of_mem_ball (hzb j.1) (hzb k)).le)
+      (fun j _ _ ↦ (TauCeti.pseudoHyperbolicExpr_lt_one_of_mem_ball (hzb j.val) (hzb k)).le)
   have hBfin_ge : ∀ (F : Finset ℕ) (k : ℕ), δ_u ≤ ‖B_fin F k (z k)‖ := fun F k ↦ by
     have heq : ‖B_fin F k (z k)‖ =
-        ∏ j ∈ F.subtype (· ≠ k), TauCeti.pseudoHyperbolicExpr (z j.1) (z k) := by
+        ∏ j ∈ F.subtype (· ≠ k), TauCeti.pseudoHyperbolicExpr (z j.val) (z k) := by
       rw [Finset.prod_subtype_eq_prod_filter (fun j ↦ TauCeti.pseudoHyperbolicExpr (z j) (z k)),
         Finset.filter_ne']
       dsimp [B_fin]; rw [Complex.norm_prod]
@@ -345,33 +345,34 @@ theorem isHInftyInterpolatingSeq_of_weaklySeparated_of_carleson {z : ℕ → ℂ
           TauCeti.pseudoHyperbolicExpr_comm]
     exact heq ▸ hprod_fin_ge k _
   have hBinf_mul : ∀ (k : ℕ) {ζ : ℂ}, ζ ∈ ball (0 : ℂ) 1 →
-      Multipliable (fun j : {j : ℕ // j ≠ k} ↦ normalizedBlaschkeFactor (z j.1) ζ) :=
+      Multipliable (fun j : {j : ℕ // j ≠ k} ↦ normalizedBlaschkeFactor (z j.val) ζ) :=
     fun k {ζ} hζ ↦ by
       let r : ℝ := ‖ζ‖
       have hr1 : r < 1 := mem_ball_zero_iff.mp hζ
       have hr0 : 0 ≤ r := norm_nonneg ζ
       have hsum : Summable (fun j : {j : ℕ // j ≠ k} ↦
-          ‖normalizedBlaschkeFactor (z j.1) ζ - 1‖) := by
+          ‖normalizedBlaschkeFactor (z j.val) ζ - 1‖) := by
         refine ((hBl_punc k).2.mul_left ((1 + r) / (1 - r))).of_norm_bounded_eventually ?_
         filter_upwards [(hBl_punc k).2.tendsto_cofinite_zero.eventually
           (gt_mem_nhds (by norm_num : (0 : ℝ) < 1 / 2))] with j hj
-        have hj0 : z j.1 ≠ 0 := fun h0 ↦ by simp [z_punc, h0] at hj; linarith
+        have hj0 : z j.val ≠ 0 := fun h0 ↦ by simp [z_punc, h0] at hj; linarith
         have hden := TauCeti.norm_one_sub_conj_mul_pos_of_norm_le_one_of_norm_lt_one hr1.le
-          (hz_lt j.1)
-        have hden_ge : 1 - r ≤ ‖1 - starRingEnd ℂ (z j.1) * ζ‖ := by
-          have h := norm_sub_norm_le (1 : ℂ) (starRingEnd ℂ (z j.1) * ζ)
+          (hz_lt j.val)
+        have hden_ge : 1 - r ≤ ‖1 - starRingEnd ℂ (z j.val) * ζ‖ := by
+          have h := norm_sub_norm_le (1 : ℂ) (starRingEnd ℂ (z j.val) * ζ)
           rw [norm_one, norm_mul, norm_conj] at h
-          nlinarith [hz_lt j.1, hr0, show ‖ζ‖ = r from rfl]
-        have hapos : 0 < ‖z j.1‖ := norm_pos_iff.mpr hj0
-        have hnum : ‖1 + (starRingEnd ℂ (z j.1) / (‖z j.1‖ : ℂ)) * ζ‖ ≤ 1 + r := by
+          nlinarith [hz_lt j.val, hr0, show ‖ζ‖ = r from rfl]
+        have hapos : 0 < ‖z j.val‖ := norm_pos_iff.mpr hj0
+        have hnum : ‖1 + (starRingEnd ℂ (z j.val) / (‖z j.val‖ : ℂ)) * ζ‖ ≤ 1 + r := by
           refine (norm_add_le 1 _).trans ?_
           rw [norm_one, norm_mul, norm_div, norm_conj, Complex.norm_of_nonneg hapos.le,
             div_self hapos.ne', one_mul]
         rw [Real.norm_of_nonneg (norm_nonneg _), norm_sub_rev,
           one_sub_normalizedBlaschkeFactor hj0 (norm_ne_zero_iff.mp hden.ne'),
-          norm_div, norm_mul, Complex.norm_of_nonneg (by linarith [hz_lt j.1])]
-        exact (div_le_div₀ (mul_nonneg (by linarith [hz_lt j.1]) (by linarith))
-          (mul_le_mul_of_nonneg_left hnum (by linarith [hz_lt j.1])) (by linarith) hden_ge).trans_eq
+          norm_div, norm_mul, Complex.norm_of_nonneg (by linarith [hz_lt j.val])]
+        exact (div_le_div₀ (mul_nonneg (by linarith [hz_lt j.val]) (by linarith))
+          (mul_le_mul_of_nonneg_left hnum (by linarith [hz_lt j.val]))
+              (by linarith) hden_ge).trans_eq
           (by dsimp [z_punc]; ring)
       simpa using multipliable_one_add_of_summable hsum
   have hBinf_ge : ∀ k : ℕ, δ_u ≤ ‖B_inf k (z k)‖ := fun k ↦ by
@@ -382,12 +383,12 @@ theorem isHInftyInterpolatingSeq_of_weaklySeparated_of_carleson {z : ℕ → ℂ
     exact (hprod_fin_ge k s).trans_eq (Finset.prod_congr rfl fun j _ ↦ by
       rw [norm_normalizedBlaschkeFactor_eq_pseudoHyperbolicExpr, TauCeti.pseudoHyperbolicExpr_comm])
   have hre_sum_le : ∀ (k : ℕ) (s : Finset {j : ℕ // ‖z k‖ ≤ ‖z j‖}),
-      ∑ j ∈ s, (jonesHerglotz (z j.1) (z k)).re ≤ 2 * M := fun k s ↦ by
+      ∑ j ∈ s, (jonesHerglotz (z j.val) (z k)).re ≤ 2 * M := fun k s ↦ by
     obtain ⟨hsum_k, htsum_k⟩ :=
       (isCarlesonSeqWith_iff_summable_tsum_le.mp hMc).2.2 (z k) (hzb k)
-    calc ∑ j ∈ s, (jonesHerglotz (z j.1) (z k)).re
-      _ ≤ ∑ j ∈ s, 2 * (1 - TauCeti.pseudoHyperbolicExpr (z k) (z j.1) ^ 2) :=
-        Finset.sum_le_sum fun j _ ↦ re_jonesHerglotz_le_of_norm_le (hz_lt j.1) j.2
+    calc ∑ j ∈ s, (jonesHerglotz (z j.val) (z k)).re
+      _ ≤ ∑ j ∈ s, 2 * (1 - TauCeti.pseudoHyperbolicExpr (z k) (z j.val) ^ 2) :=
+        Finset.sum_le_sum fun j _ ↦ re_jonesHerglotz_le_of_norm_le (hz_lt j.val) j.property
       _ = 2 * ∑ n ∈ s.map ⟨Subtype.val, Subtype.val_injective⟩,
             (1 - TauCeti.pseudoHyperbolicExpr (z k) (z n) ^ 2) := by
         rw [Finset.sum_map, Finset.mul_sum]; rfl
@@ -396,12 +397,12 @@ theorem isHInftyInterpolatingSeq_of_weaklySeparated_of_carleson {z : ℕ → ℂ
             (TauCeti.pseudoHyperbolicExpr_lt_one_of_mem_ball (hzb k) (hzb n)).le).trans htsum_k)
           zero_le_two
   have hsum_H : ∀ (k : ℕ) {ζ : ℂ}, ζ ∈ ball (0 : ℂ) 1 →
-      Summable (fun j : {j : ℕ // ‖z k‖ ≤ ‖z j‖} ↦ jonesHerglotz (z j.1) ζ) := fun k {ζ} hζ ↦ by
+      Summable (fun j : {j : ℕ // ‖z k‖ ≤ ‖z j‖} ↦ jonesHerglotz (z j.val) ζ) := fun k {ζ} hζ ↦ by
     have hcomp : Summable (fun j : {j : ℕ // ‖z k‖ ≤ ‖z j‖} ↦
-        4 / (1 - ‖ζ‖) * (1 - ‖z j.1‖)) :=
+        4 / (1 - ‖ζ‖) * (1 - ‖z j.val‖)) :=
       (hBl.2.comp_injective Subtype.val_injective).mul_left _
     exact hcomp.of_norm_bounded fun j ↦
-      (norm_jonesHerglotz_and_kernelSq_le (hz_lt j.1) (mem_ball_zero_iff.mp hζ)
+      (norm_jonesHerglotz_and_kernelSq_le (hz_lt j.val) (mem_ball_zero_iff.mp hζ)
         (mem_closedBall_zero_iff.mpr le_rfl)).1
   have hEfin_le : ∀ (F : Finset ℕ) (k : ℕ) (ζ : ℂ),
       ‖E_fin F k ζ‖ ≤ Real.exp (2 * M - ∑ j ∈ F with ‖z k‖ ≤ ‖z j‖, (jonesHerglotz (z j) ζ).re) :=
@@ -420,9 +421,9 @@ theorem isHInftyInterpolatingSeq_of_weaklySeparated_of_carleson {z : ℕ → ℂ
       have hsum_diff := (hsum_H k (hzb k)).sub (hsum_H k hζ)
       have hre_hasSum := Complex.reCLM.hasSum hsum_diff.hasSum
       refine le_of_tendsto hre_hasSum (Eventually.of_forall fun s ↦ ?_)
-      have hnn : 0 ≤ ∑ j ∈ s, (jonesHerglotz (z j.1) ζ).re :=
+      have hnn : 0 ≤ ∑ j ∈ s, (jonesHerglotz (z j.val) ζ).re :=
         Finset.sum_nonneg fun j _ ↦
-          re_jonesHerglotz_nonneg (hz_lt j.1) (mem_ball_zero_iff.mp hζ).le
+          re_jonesHerglotz_nonneg (hz_lt j.val) (mem_ball_zero_iff.mp hζ).le
       have hle := hre_sum_le k s
       simp only [Complex.reCLM_apply, Complex.sub_re, Finset.sum_sub_distrib]
       linarith
@@ -490,9 +491,9 @@ theorem isHInftyInterpolatingSeq_of_weaklySeparated_of_carleson {z : ℕ → ℂ
       dsimp [T_inf]
       rw [norm_mul, norm_mul, norm_mul, norm_div]
       have hB_le : ‖B_inf k ζ‖ ≤ 1 := by
-        rw [show B_inf k ζ = (blaschkeSeqHInfty 1 (hBl_punc k)).1 ⟨ζ, hζ_ball⟩ from rfl]
+        rw [show B_inf k ζ = (blaschkeSeqHInfty 1 (hBl_punc k)).val ⟨ζ, hζ_ball⟩ from rfl]
         exact (BoundedContinuousFunction.norm_coe_le_norm
-          (blaschkeSeqHInfty 1 (hBl_punc k)).1 ⟨ζ, hζ_ball⟩).trans
+          (blaschkeSeqHInfty 1 (hBl_punc k)).val ⟨ζ, hζ_ball⟩).trans
           (norm_blaschkeSeqHInfty_le_one 1 (hBl_punc k))
       have hdiv : ‖B_inf k ζ‖ / ‖B_inf k (z k)‖ ≤ 1 / δ_u :=
         div_le_div₀ zero_le_one hB_le hδ_u (hBinf_ge k)
@@ -508,7 +509,7 @@ theorem isHInftyInterpolatingSeq_of_weaklySeparated_of_carleson {z : ℕ → ℂ
   have hDiff_φ : DifferentiableOn ℂ φ (ball (0 : ℂ) 1) := by
     have hDiff_E : ∀ k : ℕ, DifferentiableOn ℂ (E_inf k) (ball (0 : ℂ) 1) := fun k ↦ by
       let f_term : {j : ℕ // ‖z k‖ ≤ ‖z j‖} → ℂ → ℂ :=
-        fun j ζ ↦ jonesHerglotz (z j.1) (z k) - jonesHerglotz (z j.1) ζ
+        fun j ζ ↦ jonesHerglotz (z j.val) (z k) - jonesHerglotz (z j.val) ζ
       have hloc : TendstoLocallyUniformlyOn
           (fun s ζ ↦ ∑ j ∈ s, f_term j ζ) (fun ζ ↦ ∑' j, f_term j ζ) atTop (ball (0 : ℂ) 1) := by
         rw [tendstoLocallyUniformlyOn_iff_forall_isCompact isOpen_ball]
@@ -516,7 +517,7 @@ theorem isHInftyInterpolatingSeq_of_weaklySeparated_of_carleson {z : ℕ → ℂ
         by_cases hKe : K = ∅
         · subst hKe; exact tendstoUniformlyOn_empty
         · obtain ⟨ζ₁, hζ₁, hmax⟩ := hK_comp.exists_isMaxOn
-            (Set.nonempty_iff_ne_empty.mpr hKe) continuous_norm.continuousOn
+            (Set.ne_empty_iff_nonempty.mp hKe) continuous_norm.continuousOn
           let r : ℝ := max ‖ζ₁‖ (‖z k‖)
           have hr1 : r < 1 := max_lt (mem_ball_zero_iff.mp (hK_sub hζ₁)) (hz_lt k)
           have hunif : TendstoUniformlyOn (fun s ζ ↦ ∑ j ∈ s, f_term j ζ)
@@ -524,9 +525,9 @@ theorem isHInftyInterpolatingSeq_of_weaklySeparated_of_carleson {z : ℕ → ℂ
             tendstoUniformlyOn_tsum
               (((hBl.2.comp_injective Subtype.val_injective).mul_left (8 / (1 - r))))
               fun j ζ hζ ↦ by
-                have h1 := (norm_jonesHerglotz_and_kernelSq_le (hz_lt j.1) hr1
+                have h1 := (norm_jonesHerglotz_and_kernelSq_le (hz_lt j.val) hr1
                   (mem_closedBall_zero_iff.mpr (le_max_right _ _))).1
-                have h2 := (norm_jonesHerglotz_and_kernelSq_le (hz_lt j.1) hr1 hζ).1
+                have h2 := (norm_jonesHerglotz_and_kernelSq_le (hz_lt j.val) hr1 hζ).1
                 exact (norm_sub_le _ _).trans ((add_le_add h1 h2).trans_eq
                   (by dsimp [Function.comp]; ring))
           exact hunif.mono fun ζ hζ ↦
@@ -534,7 +535,7 @@ theorem isHInftyInterpolatingSeq_of_weaklySeparated_of_carleson {z : ℕ → ℂ
       have hDiff_sum : DifferentiableOn ℂ (fun ζ ↦ ∑' j, f_term j ζ) (ball (0 : ℂ) 1) :=
         hloc.differentiableOn (Eventually.of_forall fun s ↦ DifferentiableOn.fun_sum fun j _ ζ hζ ↦
           ((differentiableAt_const _).sub
-            (differentiableAt_closedBall_blocks (hzb j.1)
+            (differentiableAt_closedBall_blocks (hzb j.val)
               (ball_subset_closedBall hζ)).2.1).differentiableWithinAt) isOpen_ball
       exact hDiff_sum.cexp
     have hloc_φ : TendstoLocallyUniformlyOn (fun s ζ ↦ ∑ k ∈ s, T_inf k ζ) φ atTop
@@ -544,7 +545,7 @@ theorem isHInftyInterpolatingSeq_of_weaklySeparated_of_carleson {z : ℕ → ℂ
       by_cases hKe : K = ∅
       · subst hKe; exact tendstoUniformlyOn_empty
       · obtain ⟨ζ₁, hζ₁, hmax⟩ := hK_comp.exists_isMaxOn
-          (Set.nonempty_iff_ne_empty.mpr hKe) continuous_norm.continuousOn
+          (Set.ne_empty_iff_nonempty.mp hKe) continuous_norm.continuousOn
         let r : ℝ := ‖ζ₁‖
         have hr1 : r < 1 := mem_ball_zero_iff.mp (hK_sub hζ₁)
         exact (tendstoUniformlyOn_tsum

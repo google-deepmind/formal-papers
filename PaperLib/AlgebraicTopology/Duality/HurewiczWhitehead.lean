@@ -299,22 +299,24 @@ variable {X : TopCat.{0}} [PathConnectedSpace X] (x : X)
 
 /-- **Poincaré–Hurewicz surjectivity**: on a path-connected topological space $X$, the degree-one
 Hurewicz homomorphism $h_1 \colon \pi_1(X, x) \to H_1(X; \mathbb{Z})$ is surjective. -/
-theorem hurewicz₁_surjective : Function.Surjective (hurewicz₁ X x) := by
+theorem hurewicz₁_surjective : Function.Surjective (hurewicz₁ ℤ X x) := by
   intro y
   obtain ⟨g, hg⟩ := Group.Abelianization.exists_eq_ofMul_of
-    ((hurewiczAddEquiv x).symm (Multiplicative.toAdd y))
+    ((hurewiczAddEquiv x (RingEquiv.refl ℤ)).symm (Multiplicative.toAdd y))
   refine ⟨g, Multiplicative.toAdd.injective ?_⟩
-  rw [← hurewiczAb_ofMul_of x g, ← hurewiczAddEquiv_apply, ← hg, AddEquiv.apply_symm_apply]
+  rw [← hurewiczAb_ofMul_of x g, ← hurewiczAddEquiv_apply x (RingEquiv.refl ℤ), ← hg,
+    AddEquiv.apply_symm_apply]
 
 /-- **Poincaré–Hurewicz commutator kernel theorem**: on a path-connected topological space $X$, the
 kernel of the degree-one Hurewicz homomorphism $h_1 \colon \pi_1(X, x) \to H_1(X; \mathbb{Z})$
 equals the commutator subgroup $[\pi_1(X, x), \pi_1(X, x)]$. -/
 theorem ker_hurewicz₁_eq_commutator :
-    (hurewicz₁ X x).ker = commutator (FundamentalGroup X x) := by
+    (hurewicz₁ ℤ X x).ker = commutator (FundamentalGroup X x) := by
   ext g
   rw [MonoidHom.mem_ker, ← Multiplicative.toAdd.injective.eq_iff, toAdd_one,
-    ← hurewiczAb_ofMul_of x g, ← hurewiczAddEquiv_apply,
-    map_eq_zero_iff (hurewiczAddEquiv x) (hurewiczAddEquiv x).injective,
+    ← hurewiczAb_ofMul_of x g, ← hurewiczAddEquiv_apply x (RingEquiv.refl ℤ),
+    map_eq_zero_iff (hurewiczAddEquiv x (RingEquiv.refl ℤ))
+      (hurewiczAddEquiv x (RingEquiv.refl ℤ)).injective,
     ← Additive.toMul.injective.eq_iff, toMul_zero, toMul_ofMul,
     Group.Abelianization.of_eq_one_iff]
 
@@ -324,7 +326,7 @@ perfect, i.e., $[\pi_1(X, x), \pi_1(X, x)] = \top$. -/
 theorem subsingleton_homology_one_iff_commutator_eq_top :
     Subsingleton (((TauCeti.singularChains ℤ).obj X).homology 1) ↔
       commutator (FundamentalGroup X x) = ⊤ := by
-  rw [← (hurewiczHomologyAddEquiv x).subsingleton_congr,
+  rw [← (hurewiczHomologyAddEquiv x (RingEquiv.refl ℤ)).subsingleton_congr,
     Additive.toMul.subsingleton_congr, subsingleton_iff_forall_eq (1 : Group.Abelianization _),
     Subgroup.eq_top_iff']
   constructor
@@ -472,7 +474,7 @@ def singularCohomologyFieldEquiv (hf : f.IsWeakHomotopyEquivalence)
     ?_ ?_
   · ext β
     apply ((TopCat.of X).singularCohomologyDualEquiv n).injective
-    simp only [LinearMap.comp_apply, LinearMap.id_apply, LinearEquiv.coe_coe]
+    simp only [LinearMap.comp_apply, LinearMap.id_apply, LinearEquiv.coe_toLinearMap]
     change (TopCat.of X).singularCohomologyDualEquiv n
         (TopCat.singularCohomologyMap (R := ModuleCat.of k k) (k := k)
           (M := ModuleCat.of k k) (TopCat.ofHom f) n _) = _
@@ -481,10 +483,10 @@ def singularCohomologyFieldEquiv (hf : f.IsWeakHomotopyEquivalence)
     have hx : eH.symm ((((singularHomologyFunctor (ModuleCat.{u} k) n).obj
         (ModuleCat.of k k)).map (TopCat.ofHom f)).hom x) = x :=
       eH.symm_apply_apply x
-    simp only [Module.Dual.transpose_apply, LinearMap.comp_apply, LinearEquiv.coe_coe, hx]
+    simp only [Module.Dual.transpose_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hx]
   · ext α
     apply ((TopCat.of Y).singularCohomologyDualEquiv n).injective
-    simp only [LinearMap.comp_apply, LinearMap.id_apply, LinearEquiv.coe_coe,
+    simp only [LinearMap.comp_apply, LinearMap.id_apply, LinearEquiv.coe_toLinearMap,
       LinearEquiv.apply_symm_apply]
     ext y
     change (Module.Dual.transpose eH.symm.toLinearMap
@@ -496,7 +498,7 @@ def singularCohomologyFieldEquiv (hf : f.IsWeakHomotopyEquivalence)
     have hy : (((singularHomologyFunctor (ModuleCat.{u} k) n).obj
         (ModuleCat.of k k)).map (TopCat.ofHom f)).hom (eH.symm y) = y :=
       eH.apply_symm_apply y
-    simp only [Module.Dual.transpose_apply, LinearMap.comp_apply, LinearEquiv.coe_coe, hy]
+    simp only [Module.Dual.transpose_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hy]
 
 /-- Definitional characterization of the forward linear map of
 `ContinuousMap.IsWeakHomotopyEquivalence.singularCohomologyFieldEquiv`. -/

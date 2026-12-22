@@ -568,20 +568,20 @@ end LieTypeIndex
 namespace ValidLieTypeIndex
 
 /-- Center-order divisor $z(d)$ of a valid Lie-type index $d$. -/
-def centerOrder (d : ValidLieTypeIndex) : ℕ := d.1.centerOrder
+def centerOrder (d : ValidLieTypeIndex) : ℕ := d.val.centerOrder
 
 /-- Definitional equality unfolding `TauCeti.ValidLieTypeIndex.centerOrder`. -/
-theorem centerOrder_def (d : ValidLieTypeIndex) : d.centerOrder = d.1.centerOrder := rfl
+theorem centerOrder_def (d : ValidLieTypeIndex) : d.centerOrder = d.val.centerOrder := rfl
 
 /-- Evaluation of `centerOrder` on a subtype witness `⟨d, hd⟩`. -/
 @[simp, grind =] theorem centerOrder_mk (d : LieTypeIndex) (hd : d.Valid) :
     ValidLieTypeIndex.centerOrder ⟨d, hd⟩ = d.centerOrder := rfl
 
 /-- Universal Chevalley order polynomial $U(d)$ of a valid Lie-type index $d$. -/
-def chevalleyOrder (d : ValidLieTypeIndex) : ℕ := d.1.chevalleyOrder
+def chevalleyOrder (d : ValidLieTypeIndex) : ℕ := d.val.chevalleyOrder
 
 /-- Definitional equality unfolding `TauCeti.ValidLieTypeIndex.chevalleyOrder`. -/
-theorem chevalleyOrder_def (d : ValidLieTypeIndex) : d.chevalleyOrder = d.1.chevalleyOrder := rfl
+theorem chevalleyOrder_def (d : ValidLieTypeIndex) : d.chevalleyOrder = d.val.chevalleyOrder := rfl
 
 /-- Evaluation of `chevalleyOrder` on a subtype witness `⟨d, hd⟩`. -/
 @[simp, grind =] theorem chevalleyOrder_mk (d : LieTypeIndex) (hd : d.Valid) :
@@ -599,7 +599,7 @@ theorem expectedOrder_def (d : ValidLieTypeIndex) :
     ValidLieTypeIndex.expectedOrder ⟨d, hd⟩ = d.chevalleyOrder / d.centerOrder := rfl
 
 /-- The center-order divisor $z(d)$ of every valid Lie-type index is strictly positive. -/
-theorem centerOrder_pos (d : ValidLieTypeIndex) : 0 < d.centerOrder := d.1.centerOrder_pos
+theorem centerOrder_pos (d : ValidLieTypeIndex) : 0 < d.centerOrder := d.val.centerOrder_pos
 
 private lemma sq_sub_one_eq (q : ℕ) : q ^ 2 - 1 = (q + 1) * (q - 1) := by
   simpa using Nat.sq_sub_sq q 1

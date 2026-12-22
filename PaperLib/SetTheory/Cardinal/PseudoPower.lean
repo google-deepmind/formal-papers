@@ -53,6 +53,11 @@ countable-subset poset `PaperLib.Order.CountableSubsetPoset` and the countable p
 - `Cardinal.lt_cof_countableSubsetPoset_of_cof_ord_eq_aleph0`,
   `Cardinal.succ_le_cof_countableSubsetPoset_of_cof_ord_eq_aleph0`
 - `Order.cof_fun_nat_finset_eq_max`, `Cardinal.cof_fun_nat_finset_eq_max`
+
+## References
+
+* Xuan Gong, Dekui Peng, *Cofinal types of topological groups*, arXiv:2605.25445 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -469,7 +474,7 @@ theorem pseudoPower_eq_zero_of_not_isSingular {lam : Cardinal.{u}} (h : ¬ lam.I
       have hmem := hlim μ hμ_lt
       rw [huniv] at hmem
       exact htcf.isProper.top_notMem hmem
-  rw [hempty, csSup_empty]
+  rw [hempty, sSup_empty]
   rfl
 
 private lemma lt_of_isTrueCofinality_witness {lam κ : Cardinal.{u}} (hlam : lam.IsSingular)
@@ -495,13 +500,13 @@ private lemma lt_of_isTrueCofinality_witness {lam κ : Cardinal.{u}} (hlam : lam
       exact ⟨u, fun y hy ↦ lt_of_not_ge fun hle ↦ hu ⟨y, hy, hle⟩⟩
     ⟨Classical.choose hex, fun x ↦ Classical.choose_spec hex (f x i) (Set.mem_range_self x)⟩
   let g : ∀ i, (a i).ord.ToType := fun i ↦
-    if h : κ < a i then (bound i h).1 else Ordinal.ToType.mk ⟨0, (ha i).1.ord_pos⟩
+    if h : κ < a i then (bound i h).val else Ordinal.ToType.mk ⟨0, (ha i).1.ord_pos⟩
   have hlt_g : ∀ x : κ.ord.ToType, J.IdealLt (f x) g := fun x ↦ by
     refine J.lower (fun i hi ↦ ?_) (hlim κ hκ_lt)
     by_contra hκ_le_i
     have hκ_gt : κ < a i := lt_of_not_ge hκ_le_i
-    have hgi : g i = (bound i hκ_gt).1 := by simp only [g, hκ_gt, ↓reduceDIte]
-    exact hi (hgi ▸ (bound i hκ_gt).2 x)
+    have hgi : g i = (bound i hκ_gt).val := by simp only [g, hκ_gt, ↓reduceDIte]
+    exact hi (hgi ▸ (bound i hκ_gt).property x)
   obtain ⟨x₀, hx₀⟩ := hf_cof g
   exact (hlt_g x₀).asymm hJ hx₀
 
@@ -542,7 +547,7 @@ private lemma exists_strictMono_cofinal_regular_of_linearOrder {Q : Type u}
   have hmk : #κ.ord.ToType = #S := by rw [mk_ord_toType, hScard]
   obtain ⟨e⟩ := Cardinal.eq.mp hmk
   let step : ∀ x : κ.ord.ToType, (∀ y < x, Q) → Q := fun x ih ↦
-    let A : Set Q := Set.range (fun y : Set.Iio x ↦ ih y.1 y.2)
+    let A : Set Q := Set.range (fun y : Set.Iio x ↦ ih y.val y.property)
     have hA_lt : #A < Order.cof Q := by
       calc #A ≤ #(Set.Iio x) := Cardinal.mk_range_le
         _ < #κ.ord.ToType := Cardinal.mk_Iio_lt x (by rw [mk_ord_toType, Ordinal.type_toType])
@@ -552,13 +557,13 @@ private lemma exists_strictMono_cofinal_regular_of_linearOrder {Q : Type u}
       rw [IsCofinal, not_forall] at hnc
       obtain ⟨u, hu⟩ := hnc
       exact ⟨u, fun z hz ↦ lt_of_not_ge fun hle ↦ hu ⟨z, hz, hle⟩⟩
-    Classical.choose (exists_gt (max (Classical.choose hex) (e x).1))
+    Classical.choose (exists_gt (max (Classical.choose hex) (e x).val))
   let q : κ.ord.ToType → Q := WellFounded.fix wellFounded_lt step
   have hq_spec : ∀ x : κ.ord.ToType,
-      (∀ y < x, q y < q x) ∧ (e x).1 < q x := by
+      (∀ y < x, q y < q x) ∧ (e x).val < q x := by
     intro x
     have hfix : q x = step x (fun y _ ↦ q y) := WellFounded.fix_eq wellFounded_lt step x
-    set A : Set Q := Set.range (fun y : Set.Iio x ↦ q y.1)
+    set A : Set Q := Set.range (fun y : Set.Iio x ↦ q y.val)
     have hA_lt : #A < Order.cof Q := by
       calc #A ≤ #(Set.Iio x) := Cardinal.mk_range_le
         _ < #κ.ord.ToType := Cardinal.mk_Iio_lt x (by rw [mk_ord_toType, Ordinal.type_toType])
@@ -568,9 +573,9 @@ private lemma exists_strictMono_cofinal_regular_of_linearOrder {Q : Type u}
       rw [IsCofinal, not_forall] at hnc
       obtain ⟨u, hu⟩ := hnc
       exact ⟨u, fun z hz ↦ lt_of_not_ge fun hle ↦ hu ⟨z, hz, hle⟩⟩
-    have hgt := Classical.choose_spec (exists_gt (max (Classical.choose hex) (e x).1))
+    have hgt := Classical.choose_spec (exists_gt (max (Classical.choose hex) (e x).val))
     have hstep : step x (fun y _ ↦ q y) =
-        Classical.choose (exists_gt (max (Classical.choose hex) (e x).1)) := rfl
+        Classical.choose (exists_gt (max (Classical.choose hex) (e x).val)) := rfl
     rw [← hstep, ← hfix] at hgt
     exact ⟨fun y hyx ↦ ((Classical.choose_spec hex) (q y) ⟨⟨y, hyx⟩, rfl⟩).trans
       ((le_max_left _ _).trans_lt hgt), (le_max_right _ _).trans_lt hgt⟩
@@ -578,7 +583,7 @@ private lemma exists_strictMono_cofinal_regular_of_linearOrder {Q : Type u}
   have hq_cof : IsCofinal (Set.range q) := fun z ↦ by
     obtain ⟨s, hs, hzs⟩ := hScof z
     let x := e.symm ⟨s, hs⟩
-    have hxs : (e x).1 = s := by simp [x]
+    have hxs : (e x).val = s := by simp [x]
     exact ⟨q x, Set.mem_range_self x, hzs.trans (hxs ▸ (hq_spec x).2.le)⟩
   have hκ_reg : κ.IsRegular := by
     refine ⟨Order.aleph0_le_cof, ?_⟩
@@ -663,13 +668,13 @@ theorem IsSingular.exists_isTrueCofinality {lam : Cardinal.{u}} (hlam : lam.IsSi
   obtain ⟨C, hCcof, hCcard⟩ := Order.exists_cof_eq lam.ord.ToType
   have hCmk : #C = θ := by rw [hCcard, Ordinal.cof_toType]
   let ι := C
-  let a : ι → Cardinal.{u} := fun c ↦ Order.succ (max ℵ₀ #(Set.Iio c.1))
+  let a : ι → Cardinal.{u} := fun c ↦ Order.succ (max ℵ₀ #(Set.Iio c.val))
   have ha : ∀ i : ι, (a i).IsRegular ∧ a i < lam := by
     intro i
-    have hinf : ℵ₀ ≤ max ℵ₀ #(Set.Iio i.1) := le_max_left _ _
-    have hlt_lam : max ℵ₀ #(Set.Iio i.1) < lam := max_lt
+    have hinf : ℵ₀ ≤ max ℵ₀ #(Set.Iio i.val) := le_max_left _ _
+    have hlt_lam : max ℵ₀ #(Set.Iio i.val) < lam := max_lt
       (hlam.aleph0_le.lt_of_ne fun h ↦ not_isSingular_aleph0 (h ▸ hlam))
-      ((Cardinal.mk_Iio_lt i.1 (by rw [mk_ord_toType, Ordinal.type_toType])).trans_eq
+      ((Cardinal.mk_Iio_lt i.val (by rw [mk_ord_toType, Ordinal.type_toType])).trans_eq
         (mk_ord_toType lam))
     exact ⟨isRegular_succ hinf, hlam.isSuccLimit.succ_lt hlt_lam⟩
   have hunb : ∀ μ < lam, ∃ i : ι, μ < a i := by
@@ -809,7 +814,7 @@ theorem card_le_cof_countableSubsetPoset_of_aleph0_lt {X : Type u} (hX : ℵ₀ 
   rw [Order.le_cof_iff]
   intro ℱ hℱ
   by_contra! hlt
-  have huniv : (Set.univ : Set X) = ⋃ C : ℱ, (C.1 : Set X) := by
+  have huniv : (Set.univ : Set X) = ⋃ C : ℱ, (C.val : Set X) := by
     ext x
     simp only [Set.mem_univ, Set.mem_iUnion, SetLike.mem_coe, Subtype.exists, true_iff]
     obtain ⟨C, hCmem, hxC⟩ :=
@@ -817,11 +822,11 @@ theorem card_le_cof_countableSubsetPoset_of_aleph0_lt {X : Type u} (hX : ℵ₀ 
     exact ⟨C, hCmem, hxC rfl⟩
   have hle : #X ≤ #ℱ * ℵ₀ := by
     calc #X = #(Set.univ : Set X) := mk_univ.symm
-      _ = #(⋃ C : ℱ, (C.1 : Set X)) := by rw [huniv]
-      _ ≤ Cardinal.sum (fun C : ℱ ↦ #(C.1 : Set X)) := Cardinal.mk_iUnion_le_sum_mk
-      _ ≤ #ℱ * ⨆ C : ℱ, #(C.1 : Set X) := Cardinal.sum_le_mk_mul_iSup _
+      _ = #(⋃ C : ℱ, (C.val : Set X)) := by rw [huniv]
+      _ ≤ Cardinal.sum (fun C : ℱ ↦ #(C.val : Set X)) := Cardinal.mk_iUnion_le_sum_mk
+      _ ≤ #ℱ * ⨆ C : ℱ, #(C.val : Set X) := Cardinal.sum_le_mk_mul_iSup _
       _ ≤ #ℱ * ℵ₀ := mul_le_mul_of_nonneg_left
-          (ciSup_le' fun C ↦ Cardinal.mk_le_aleph0_iff.mpr C.1.2.to_subtype) zero_le
+          (ciSup_le' fun C ↦ Cardinal.mk_le_aleph0_iff.mpr C.val.property.to_subtype) zero_le
   exact (hle.trans_lt (Cardinal.mul_lt_of_lt hX.le hlt hX)).false
 
 /-- Universal lower bound: for every uncountable cardinal $\tau > \aleph_0$,
@@ -856,7 +861,7 @@ private lemma cof_countableSubsetPoset_le_of_forall_Iio_le {τ : Cardinal.{u}}
     intro C
     have hlt : #(C : Set τ.ord.ToType) < Order.cof τ.ord.ToType := by
       rw [Ordinal.cof_toType]
-      exact (Cardinal.mk_le_aleph0_iff.mpr C.2.to_subtype).trans_lt hcof
+      exact (Cardinal.mk_le_aleph0_iff.mpr C.property.to_subtype).trans_lt hcof
     have hnc : ¬ IsCofinal (C : Set τ.ord.ToType) := fun hc ↦ hlt.not_ge (Order.cof_le hc)
     rw [IsCofinal, not_forall] at hnc
     obtain ⟨x, hx⟩ := hnc
@@ -864,7 +869,7 @@ private lemma cof_countableSubsetPoset_le_of_forall_Iio_le {τ : Cardinal.{u}}
       lt_of_not_ge fun hxa ↦ hx ⟨a, ha, hxa⟩
     let C' : PaperLib.Order.CountableSubsetPoset (Set.Iio x) :=
       PaperLib.Order.CountableSubsetPoset.ofCountable (Subtype.val ⁻¹' (C : Set τ.ord.ToType))
-        (C.2.preimage Subtype.val_injective)
+        (C.property.preimage Subtype.val_injective)
     obtain ⟨D, hDmem, hCD⟩ := hℱx_cof x C'
     refine ⟨PaperLib.Order.CountableSubsetPoset.map Subtype.val D,
       Set.mem_iUnion.mpr ⟨x, D, hDmem, rfl⟩, fun a ha ↦ ?_⟩
@@ -1014,17 +1019,18 @@ theorem lt_cof_countableSubsetPoset_of_cof_ord_eq_aleph0 {τ : Cardinal.{u}}
   let ℱn : ℕ → Set ℱ := fun n ↦ {C : ℱ | e C ≤ x n}
   have hℱn_card : ∀ n, #(ℱn n) ≤ μ n := fun n ↦ by
     rw [hμ_eq n]
-    refine Cardinal.mk_le_of_injective (f := fun C : ℱn n ↦ (⟨e C.1, C.2⟩ : Set.Iic (x n))) ?_
+    refine Cardinal.mk_le_of_injective (f :=
+        fun C : ℱn n ↦ (⟨e C.val, C.property⟩ : Set.Iic (x n))) ?_
     intro a b hab
     exact Subtype.ext (e.injective (Subtype.ext_iff.mp hab))
-  let U : ℕ → Set τ.ord.ToType := fun n ↦ ⋃ C : ℱn n, (C.1.1 : Set τ.ord.ToType)
+  let U : ℕ → Set τ.ord.ToType := fun n ↦ ⋃ C : ℱn n, (C.val.val : Set τ.ord.ToType)
   have hU_lt : ∀ n, #(U n) < τ := fun n ↦ by
     have hle : #(U n) ≤ #(ℱn n) * ℵ₀ := by
-      calc #(U n) ≤ Cardinal.sum (fun C : ℱn n ↦ #(C.1.1 : Set τ.ord.ToType)) :=
+      calc #(U n) ≤ Cardinal.sum (fun C : ℱn n ↦ #(C.val.val : Set τ.ord.ToType)) :=
             Cardinal.mk_iUnion_le_sum_mk
-        _ ≤ #(ℱn n) * ⨆ C : ℱn n, #(C.1.1 : Set τ.ord.ToType) := Cardinal.sum_le_mk_mul_iSup _
+        _ ≤ #(ℱn n) * ⨆ C : ℱn n, #(C.val.val : Set τ.ord.ToType) := Cardinal.sum_le_mk_mul_iSup _
         _ ≤ #(ℱn n) * ℵ₀ := mul_le_mul_of_nonneg_left
-            (ciSup_le' fun C ↦ Cardinal.mk_le_aleph0_iff.mpr C.1.1.2.to_subtype) zero_le
+            (ciSup_le' fun C ↦ Cardinal.mk_le_aleph0_iff.mpr C.val.val.property.to_subtype) zero_le
     exact hle.trans_lt (Cardinal.mul_lt_of_lt hτ.le ((hℱn_card n).trans_lt (hμ_lt n)) hτ)
   have hmiss : ∀ n, ∃ y : τ.ord.ToType, y ∉ U n := fun n ↦ by
     by_contra! hall
@@ -1069,7 +1075,7 @@ theorem tukeyGe_fun_nat_finset_countableSubsetPoset (X : Type*) :
   refine PaperLib.Order.tukeyGe_iff_exists_isTukeyQuotient.mpr
     ⟨φ, PaperLib.Order.isTukeyQuotient_iff_forall_exists_le.mpr fun C ↦ ?_⟩
   by_cases hne : (C : Set X).Nonempty
-  · obtain ⟨s, hs⟩ := C.2.exists_eq_range hne
+  · obtain ⟨s, hs⟩ := C.property.exists_eq_range hne
     refine ⟨fun n ↦ {s n}, fun f hf x hx ↦ ?_⟩
     have hmem : x ∈ Set.range s := hs.symm ▸ hx
     obtain ⟨n, rfl⟩ := hmem
@@ -1121,15 +1127,16 @@ theorem cof_fun_nat_finset_eq_max {X : Type u} (hX : ℵ₀ ≤ #X) :
   refine le_antisymm ?_ (max_le hlow1 hlow2)
   obtain ⟨ℱ, hℱ_cof, hℱ_card⟩ := Order.exists_cof_eq (PaperLib.Order.CountableSubsetPoset X)
   obtain ⟨𝒟, h𝒟_cof, h𝒟_card⟩ := Order.exists_cof_eq (ℕ → ℕ)
-  have he_spec : ∀ C : ℱ, ∃ e : ℕ → X, (C.1 : Set X).Nonempty → Set.range e = (C.1 : Set X) := by
+  have he_spec : ∀ C : ℱ, ∃ e : ℕ → X, (C.val : Set X).Nonempty →
+      Set.range e = (C.val : Set X) := by
     intro C
-    by_cases hne : (C.1 : Set X).Nonempty
-    · obtain ⟨e, he⟩ := C.1.2.exists_eq_range hne
+    by_cases hne : (C.val : Set X).Nonempty
+    · obtain ⟨e, he⟩ := C.val.property.exists_eq_range hne
       exact ⟨e, fun _ ↦ he.symm⟩
     · exact ⟨fun _ ↦ Classical.arbitrary X, fun h ↦ False.elim (hne h)⟩
   choose e he using he_spec
   let F : ℱ × ULift.{u} 𝒟 → (ℕ → Finset X) := fun p n ↦
-    if (p.1.1 : Set X).Nonempty then (Finset.range (p.2.down.1 n)).image (e p.1) else ∅
+    if (p.1.val : Set X).Nonempty then (Finset.range (p.2.down.val n)).image (e p.1) else ∅
   have hF_cof : IsCofinal (Set.range F) := by
     intro g
     let A : PaperLib.Order.CountableSubsetPoset X :=

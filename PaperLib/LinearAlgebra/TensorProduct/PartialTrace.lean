@@ -103,6 +103,9 @@ Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   ed., Cambridge University Press, 2010, ISBN `978-1-107-00217-3`.
 * R. Horodecki, P. Horodecki, M. Horodecki, and K. Horodecki, *Quantum entanglement*,
   Rev. Mod. Phys. **81** (2009), no. 2, 865–942, `doi:10.1103/revmodphys.81.865`.
+* Abrar Ahmed Naqash, Fardeen Ahmad Sofi, Mohammad Haris Khan, Sundus Abdi, *Solving a Nonlinear
+  Eigenvalue Equation in Quantum Information Theory: A Hybrid Approach to Entanglement
+  Quantification*, arXiv:2511.11300 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -140,7 +143,7 @@ private lemma partialTraceRightEval_apply_tmul (m : M) (g : N →ₗ[R] N) :
     partialTraceRightEval R M N (lTensorHomEquivHomLTensor R N M N (m ⊗ₜ[R] g)) =
       (_root_.LinearMap.trace R N g) • m := by
   rw [partialTraceRightEval]
-  simp only [_root_.LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe,
+  simp only [_root_.LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.symm_apply_apply, _root_.LinearMap.lTensor_tmul, TensorProduct.rid_tmul]
 
 /-- Coordinate-free right partial trace `Tr_N : End_R(M ⊗_R N) →ₗ[R] End_R(M)` over a finite
@@ -666,7 +669,7 @@ theorem isStarProjection_partialKetLeft_comp_partialBraLeft
 /-- Range characterization for `partialKetRight H₁ ξ`. -/
 theorem mem_range_partialKetRight_iff {ξ : H₂} {x : H₁ ⊗[ℂ] H₂} :
     x ∈ _root_.LinearMap.range (partialKetRight H₁ ξ).toLinearMap ↔ ∃ ψ : H₁, x = ψ ⊗ₜ[ℂ] ξ := by
-  simp [_root_.LinearMap.mem_range, eq_comm]
+  simp [eq_comm]
 
 /-- Range equality for `partialKetRight H₁ ξ ∘L partialBraRight H₁ ξ`. -/
 theorem range_partialKetRight_comp_partialBraRight (ξ : H₂) :
@@ -692,7 +695,7 @@ theorem mem_range_partialKetRight_comp_partialBraRight_iff {ξ : H₂} {x : H₁
 /-- Range characterization for `partialKetLeft H₂ ξ`. -/
 theorem mem_range_partialKetLeft_iff {ξ : H₁} {x : H₁ ⊗[ℂ] H₂} :
     x ∈ _root_.LinearMap.range (partialKetLeft H₂ ξ).toLinearMap ↔ ∃ ψ : H₂, x = ξ ⊗ₜ[ℂ] ψ := by
-  simp [_root_.LinearMap.mem_range, eq_comm]
+  simp [eq_comm]
 
 /-- Range equality for `partialKetLeft H₂ ξ ∘L partialBraLeft H₂ ξ`. -/
 theorem range_partialKetLeft_comp_partialBraLeft (ξ : H₁) :

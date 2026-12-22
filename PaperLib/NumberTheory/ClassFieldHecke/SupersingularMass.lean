@@ -152,10 +152,10 @@ public theorem frobeniusTrace_eq_zero_of_isSupersingular_odd {F : Type*} [Field 
     have hltp : (1 + U).degree < p := by omega
     have hndvd : ¬ p ∣ (1 + U).degree := Nat.not_dvd_of_pos_of_lt (Nat.pos_of_ne_zero hne) hltp
     have hval := congrArg (fun n : ℕ ↦ n.factorization p) hdeg_eq
-    rw [Nat.factorization_mul hne (pow_ne_zero _ hp.ne_zero), Finsupp.add_apply,
+    rw [Nat.factorization_mul hne (pow_ne_zero _ hp.ne_zero), add_apply,
       Nat.factorization_eq_zero_of_not_dvd hndvd, zero_add,
       Nat.Prime.factorization_pow hp, Finsupp.single_eq_same,
-      Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul] at hval
+      Nat.factorization_pow, smul_apply, smul_eq_mul] at hval
     omega
   rw [hzero, zero_mul] at hdeg_eq
   have habs : W.frobeniusTrace.natAbs = 0 := by
@@ -263,7 +263,7 @@ public theorem sum_two_div_autCard_ordinary_eq_of_two_or_three {F : Type*} [Fiel
   classical
   have hss_iff : ∀ c : IsoClass F, c.IsSupersingular p ↔ c.j = 0 := fun c ↦ by
     refine Quotient.inductionOn c fun E ↦ ?_
-    have := E.2
+    have := E.property
     rw [IsoClass.isSupersingular_mk, IsoClass.j_mk]
     rcases hp23 with rfl | rfl
     · exact isSupersingular_iff_j_eq_zero_of_char_two
@@ -398,14 +398,14 @@ public theorem card_frobeniusTrace_zero_of_char_two_odd {F : Type*} [Field F] [F
       rw [hΔ]; exact isUnit_one
   let E₀ : EllipticCurveF F := ⟨⟨0, 0, 1, 0, 0⟩, hEll001 0 0⟩
   -- `E₀` has Frobenius trace `0`.
-  have hE₀_tr : E₀.1.frobeniusTrace = 0 := by
+  have hE₀_tr : E₀.val.frobeniusTrace = 0 := by
     rw [WeierstrassCurve.frobeniusTrace_def, WeierstrassCurve.pointCount_def,
       Nat.card_eq_fintype_card, Nat.card_eq_fintype_card]
-    have hcard : Fintype.card {P : F × F // E₀.1.toAffine.Equation P.1 P.2} =
+    have hcard : Fintype.card {P : F × F // E₀.val.toAffine.Equation P.1 P.2} =
         Fintype.card F := by
       let e := Equiv.ofBijective _ hcb
       refine Fintype.card_congr
-        { toFun := fun P ↦ P.1.2
+        { toFun := fun P ↦ P.val.2
           invFun := fun y ↦ ⟨⟨e.symm (y ^ 2 + y), y⟩, by
             rw [WeierstrassCurve.Affine.equation_iff]
             have hsymm : (e.symm (y ^ 2 + y)) ^ 3 = y ^ 2 + y := e.apply_symm_apply _
@@ -496,7 +496,7 @@ public theorem card_frobeniusTrace_zero_of_char_two_odd {F : Type*} [Field F] [F
           _ = 2 ^ (2 * k + 3) * 2 ^ (2 * k + 1) := by ring
       exact Nat.eq_of_mul_eq_mul_right hqpos h1
     have hval := congrArg (fun n : ℕ ↦ n.factorization 2) ha2
-    rw [Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul,
+    rw [Nat.factorization_pow, smul_apply, smul_eq_mul,
       Nat.Prime.factorization_pow Nat.prime_two, Finsupp.single_eq_same] at hval
     omega
   -- Show that `1 ∉ Im(t ↦ t² + t)` and `Im(t ↦ t² + t)` has index `2`.
@@ -654,40 +654,40 @@ public theorem card_frobeniusTrace_zero_of_char_two_odd {F : Type*} [Field F] [F
     ext c
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
     refine Quotient.inductionOn c fun E ↦ ?_
-    have hEllE := E.2
+    have hEllE := E.property
     rw [IsoClass.frobeniusTrace_mk]
     constructor
     · intro htr
-      have hss : E.1.IsSupersingular 2 := by
+      have hss : E.val.IsSupersingular 2 := by
         rw [isSupersingular_iff_dvd_frobeniusTrace, htr]; exact dvd_zero 2
-      have hj : E.1.j = 0 := isSupersingular_iff_j_eq_zero_of_char_two.mp hss
-      have hc4 : E.1.c₄ = 0 := by
+      have hj : E.val.j = 0 := isSupersingular_iff_j_eq_zero_of_char_two.mp hss
+      have hc4 : E.val.c₄ = 0 := by
         rw [WeierstrassCurve.j, mul_eq_zero] at hj
         exact eq_zero_of_pow_eq_zero (hj.resolve_left (Units.ne_zero _))
-      have ha₁ : E.1.a₁ = 0 := by
-        have h : E.1.c₄ = E.1.a₁ ^ 4 := by
+      have ha₁ : E.val.a₁ = 0 := by
+        have h : E.val.c₄ = E.val.a₁ ^ 4 := by
           simp only [WeierstrassCurve.c₄, WeierstrassCurve.b₂, WeierstrassCurve.b₄]
-          linear_combination (4 * E.1.a₁ ^ 2 * E.1.a₂ + 8 * E.1.a₂ ^ 2 - 24 * E.1.a₄ -
-            12 * E.1.a₁ * E.1.a₃) * h2F
+          linear_combination (4 * E.val.a₁ ^ 2 * E.val.a₂ + 8 * E.val.a₂ ^ 2 - 24 * E.val.a₄ -
+            12 * E.val.a₁ * E.val.a₃) * h2F
         rw [h] at hc4
         exact eq_zero_of_pow_eq_zero hc4
-      have ha₃ : E.1.a₃ ≠ 0 := by
+      have ha₃ : E.val.a₃ ≠ 0 := by
         intro h0
-        have hΔ0 : E.1.Δ = 0 := by
+        have hΔ0 : E.val.Δ = 0 := by
           simp only [WeierstrassCurve.Δ, WeierstrassCurve.b₂, WeierstrassCurve.b₄,
             WeierstrassCurve.b₆, WeierstrassCurve.b₈, ha₁, h0]
-          linear_combination (-8 * E.1.a₂ ^ 2 * (4 * E.1.a₂ * E.1.a₆ - E.1.a₄ ^ 2) -
-            32 * E.1.a₄ ^ 3 - 216 * E.1.a₆ ^ 2 + 144 * E.1.a₂ * E.1.a₄ * E.1.a₆) * h2F
-        exact hEllE.1.ne_zero hΔ0
+          linear_combination (-8 * E.val.a₂ ^ 2 * (4 * E.val.a₂ * E.val.a₆ - E.val.a₄ ^ 2) -
+            32 * E.val.a₄ ^ 3 - 216 * E.val.a₆ ^ 2 + 144 * E.val.a₂ * E.val.a₄ * E.val.a₆) * h2F
+        exact hEllE.isUnit.ne_zero hΔ0
       -- Step 1: scale `a₃` to `1` via `u ^ 3 = a₃`.
-      obtain ⟨u0, hu0⟩ := hcb.2 E.1.a₃
+      obtain ⟨u0, hu0⟩ := hcb.2 E.val.a₃
       have hu0_ne : u0 ≠ 0 := fun h ↦ ha₃ (by simpa [h] using hu0.symm)
       let C₁ : VariableChange F := ⟨Units.mk0 u0 hu0_ne, 0, 0, 0⟩
-      let W₁ := C₁ • E.1
+      let W₁ := C₁ • E.val
       have hW₁a₁ : W₁.a₁ = 0 := by simp [W₁, C₁, variableChange_a₁, ha₁]
       have hW₁a₃ : W₁.a₃ = 1 := by
         simp only [W₁, C₁, variableChange_a₃, ha₁, add_zero, mul_zero]
-        change (u0⁻¹) ^ 3 * E.1.a₃ = 1
+        change (u0⁻¹) ^ 3 * E.val.a₃ = 1
         rw [← hu0, ← mul_pow, inv_mul_cancel₀ hu0_ne, one_pow]
       -- Step 2: kill `a₂` via `C₂ = ⟨1, W₁.a₂, 0, 0⟩`.
       let C₂ : VariableChange F := ⟨1, W₁.a₂, 0, 0⟩
@@ -736,7 +736,7 @@ public theorem card_frobeniusTrace_zero_of_char_two_odd {F : Type*} [Field F] [F
         · simp [W₄, C₄, variableChange_a₄, hW₃a₁, hW₃a₂, hW₃a₃]
         · simp only [W₄, C₄, variableChange_a₆, hW₃a₃, Units.val_one, inv_one]
           ring
-      have hiso4 : (C₄ * C₃ * C₂ * C₁) • E.1 = W₄ := by
+      have hiso4 : (C₄ * C₃ * C₂ * C₁) • E.val = W₄ := by
         simp only [mul_smul, W₄, W₃, W₂, W₁]
       have htr4 : W₄.frobeniusTrace = 0 := by
         rw [← hiso4, WeierstrassCurve.variableChange_frobeniusTrace, htr]
@@ -747,7 +747,7 @@ public theorem card_frobeniusTrace_zero_of_char_two_odd {F : Type*} [Field F] [F
             ⟨C₄ * C₃ * C₂ * C₁, hiso4.trans hW₄_eq⟩
         · rw [h40, h61] at hW₄_eq
           let C₅ : VariableChange F := ⟨1, 1, 1, 0⟩
-          have hC₅ : C₅ • W₄ = E₀.1 := by
+          have hC₅ : C₅ • W₄ = E₀.val := by
             rw [hW₄_eq]
             ext
             · simp [C₅, E₀, variableChange_a₁, h2F]
@@ -762,7 +762,7 @@ public theorem card_frobeniusTrace_zero_of_char_two_odd {F : Type*} [Field F] [F
         exact absurd htr4 (hE12_tr_ne _)
     · intro hEq
       obtain ⟨C, hC⟩ := Quotient.exact (s := isoSetoid (F := F)) hEq
-      rw [← WeierstrassCurve.variableChange_frobeniusTrace E.1 C, hC, hE₀_tr]
+      rw [← WeierstrassCurve.variableChange_frobeniusTrace E.val C, hC, hE₀_tr]
   rw [hset, Finset.card_singleton]
 
 /-- Over a finite field `F` with `|F| = 3 ^ (2k + 1)`, there are exactly **two** `F`-isomorphism
@@ -949,9 +949,9 @@ public theorem card_frobeniusTrace_zero_of_char_three_odd {F : Type*} [Field F] 
   have hE12_ne : c₁ ≠ c₂ := by
     intro hEq
     obtain ⟨C, hC⟩ := Quotient.exact (s := isoSetoid (F := F)) hEq
-    have : E₁.1.IsShortNF := ⟨rfl, rfl, rfl⟩
-    have : (C • E₁.1).IsShortNF := by rw [hC]; exact ⟨rfl, rfl, rfl⟩
-    have ha4 := WeierstrassCurve.variableChange_a₄_of_isShortNF E₁.1 C
+    have : E₁.val.IsShortNF := ⟨rfl, rfl, rfl⟩
+    have : (C • E₁.val).IsShortNF := by rw [hC]; exact ⟨rfl, rfl, rfl⟩
+    have ha4 := WeierstrassCurve.variableChange_a₄_of_isShortNF E₁.val C
       (isRegular_iff_ne_zero.mpr h2F)
     rw [hC] at ha4
     simp only [E₁, E₂, mul_one] at ha4
@@ -963,20 +963,20 @@ public theorem card_frobeniusTrace_zero_of_char_three_odd {F : Type*} [Field F] 
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
       Finset.mem_singleton]
     refine Quotient.inductionOn c fun E ↦ ?_
-    have hEllE := E.2
+    have hEllE := E.property
     rw [IsoClass.frobeniusTrace_mk]
     constructor
     · intro htr
-      have hss : E.1.IsSupersingular 3 := by
+      have hss : E.val.IsSupersingular 3 := by
         rw [isSupersingular_iff_dvd_frobeniusTrace, htr]; exact dvd_zero 3
-      have hj : E.1.j = 0 := isSupersingular_iff_j_eq_zero_of_char_three.mp hss
+      have hj : E.val.j = 0 := isSupersingular_iff_j_eq_zero_of_char_three.mp hss
       -- Complete the square to `a₁ = a₃ = 0`.
       let _ : Invertible (2 : F) := invertibleOfNonzero h2F
-      let C₁ := E.1.toCharNeTwoNF
-      let W₁ := C₁ • E.1
+      let C₁ := E.val.toCharNeTwoNF
+      let W₁ := C₁ • E.val
       have hW₁nf : W₁.IsCharNeTwoNF := inferInstance
-      have hW₁a₁ : W₁.a₁ = 0 := hW₁nf.1
-      have hW₁a₃ : W₁.a₃ = 0 := hW₁nf.2
+      have hW₁a₁ : W₁.a₁ = 0 := hW₁nf.a₁
+      have hW₁a₃ : W₁.a₃ = 0 := hW₁nf.a₃
       have hW₁j : W₁.j = 0 := by rw [WeierstrassCurve.variableChange_j, hj]
       have hW₁c4 : W₁.c₄ = 0 := by
         rw [WeierstrassCurve.j, mul_eq_zero] at hW₁j
@@ -995,7 +995,7 @@ public theorem card_frobeniusTrace_zero_of_char_three_odd {F : Type*} [Field F] 
             WeierstrassCurve.b₆, WeierstrassCurve.b₈, hW₁a₁, hW₁a₂, hW₁a₃, h0]
           linear_combination (-144 * W₁.a₆ ^ 2) * h3F
         have hEllW₁ : W₁.IsElliptic := inferInstance
-        exact hEllW₁.1.ne_zero hΔ0
+        exact hEllW₁.isUnit.ne_zero hΔ0
       -- Scale `a₄` to `1` or `-1`.
       obtain ⟨u, hu⟩ := hfourth W₁.a₄ hW₁a₄
       let C₂ : VariableChange F := ⟨u, 0, 0, 0⟩
@@ -1027,7 +1027,7 @@ public theorem card_frobeniusTrace_zero_of_char_three_odd {F : Type*} [Field F] 
           · exfalso; exact hneg1_nsq ⟨r₁ - r₂, by linear_combination -hsq⟩
         obtain ⟨r, hr⟩ := ((Finite.injective_iff_bijective.mp hinj).2) (-W₂.a₆)
         let C₃ : VariableChange F := ⟨1, r, 0, 0⟩
-        have hC₃ : C₃ • W₂ = E₁.1 := by
+        have hC₃ : C₃ • W₂ = E₁.val := by
           ext
           · simp [C₃, E₁, variableChange_a₁, hW₂a₁]
           · simp [C₃, E₁, variableChange_a₂, hW₂a₁, hW₂a₂, h3F]
@@ -1046,7 +1046,7 @@ public theorem card_frobeniusTrace_zero_of_char_three_odd {F : Type*} [Field F] 
         by_cases hroot : ∃ r : F, r ^ 3 - r + W₂.a₆ = 0
         · obtain ⟨r, hr⟩ := hroot
           let C₃ : VariableChange F := ⟨1, r, 0, 0⟩
-          have hC₃ : C₃ • W₂ = E₂.1 := by
+          have hC₃ : C₃ • W₂ = E₂.val := by
             ext
             · simp [C₃, E₂, variableChange_a₁, hW₂a₁]
             · simp [C₃, E₂, variableChange_a₂, hW₂a₁, hW₂a₂, h3F]
@@ -1063,7 +1063,7 @@ public theorem card_frobeniusTrace_zero_of_char_three_odd {F : Type*} [Field F] 
         · exfalso
           push Not at hroot
           have htr2 : W₂.frobeniusTrace = 0 := by
-            rw [show W₂ = (C₂ * C₁) • E.1 by simp [W₂, W₁, mul_smul],
+            rw [show W₂ = (C₂ * C₁) • E.val by simp [W₂, W₁, mul_smul],
               WeierstrassCurve.variableChange_frobeniusTrace, htr]
           rw [WeierstrassCurve.frobeniusTrace_def, WeierstrassCurve.pointCount_def,
             Nat.card_eq_fintype_card, Nat.card_eq_fintype_card] at htr2
@@ -1110,10 +1110,10 @@ public theorem card_frobeniusTrace_zero_of_char_three_odd {F : Type*} [Field F] 
           omega
     · rintro (hEq | hEq)
       · obtain ⟨C, hC⟩ := Quotient.exact (s := isoSetoid (F := F)) hEq
-        rw [← WeierstrassCurve.variableChange_frobeniusTrace E.1 C, hC]
+        rw [← WeierstrassCurve.variableChange_frobeniusTrace E.val C, hC]
         exact htr_odd_poly 1
       · obtain ⟨C, hC⟩ := Quotient.exact (s := isoSetoid (F := F)) hEq
-        rw [← WeierstrassCurve.variableChange_frobeniusTrace E.1 C, hC]
+        rw [← WeierstrassCurve.variableChange_frobeniusTrace E.val C, hC]
         exact htr_odd_poly (-1)
   rw [hset, Finset.card_pair hE12_ne]
 

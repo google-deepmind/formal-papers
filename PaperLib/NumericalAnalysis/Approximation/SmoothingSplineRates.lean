@@ -23,6 +23,12 @@ Rolle--Lagrange window estimates and $L^2$ Gagliardo--Nirenberg interpolation (`
 bound across all derivative orders $0 \le j \le m$ (`ragozin_error_bound`), and the exact
 stochastic bias--variance decomposition (`smoothingSpline_bias_variance_eq`,
 `smoothingSpline_variance_le_sum_basis`, `smoothingSpline_bias_variance`).
+
+## References
+
+* Parsa Moradi, Behrooz Tahmasebi, Mohammad Ali Maddah-Ali, *Coded Computing for Resilient
+  Distributed Computing: A Learning-Theoretic Framework*, arXiv:2406.00300 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -57,7 +63,7 @@ theorem distinctKnots_of_strictMono {m n : ℕ} {t : Fin n → ℝ} (hm_le : m �
 
 /-- Extended knot sequence `(a, t_0, …, t_{n-1}, b)` indexed by `Fin (n + 2)`. -/
 def extKnot {n : ℕ} (a b : ℝ) (t : Fin n → ℝ) (i : Fin (n + 2)) : ℝ :=
-  if _h0 : i.1 = 0 then a else if _hn1 : i.1 = n + 1 then b else t ⟨i.1 - 1, by omega⟩
+  if _h0 : i.val = 0 then a else if _hn1 : i.val = n + 1 then b else t ⟨i.val - 1, by omega⟩
 
 @[simp, grind =] theorem extKnot_zero {n : ℕ} (a b : ℝ) (t : Fin n → ℝ) :
     extKnot a b t 0 = a := rfl
@@ -66,9 +72,9 @@ def extKnot {n : ℕ} (a b : ℝ) (t : Fin n → ℝ) (i : Fin (n + 2)) : ℝ :=
     extKnot a b t ⟨n + 1, by omega⟩ = b := by simp [extKnot]
 
 @[simp, grind =] theorem extKnot_succ {n : ℕ} (a b : ℝ) (t : Fin n → ℝ) (i : Fin n) :
-    extKnot a b t ⟨i.1 + 1, by omega⟩ = t i := by
-  have h1 : (⟨i.1 + 1, by omega⟩ : Fin (n + 2)).1 ≠ 0 := by simp
-  have h2 : (⟨i.1 + 1, by omega⟩ : Fin (n + 2)).1 ≠ n + 1 := by simp; omega
+    extKnot a b t ⟨i.val + 1, by omega⟩ = t i := by
+  have h1 : (⟨i.val + 1, by omega⟩ : Fin (n + 2)).val ≠ 0 := by simp
+  have h2 : (⟨i.val + 1, by omega⟩ : Fin (n + 2)).val ≠ n + 1 := by simp; omega
   simp only [extKnot, h1, ↓reduceDIte, h2]
   exact congrArg t (Fin.ext (by simp))
 
@@ -118,19 +124,19 @@ for `2 ≤ n` (totalized to `0` when `n < 2`). -/
 def knotDeltaMin {n : ℕ} (t : Fin n → ℝ) : ℝ :=
   if h : 2 ≤ n then
     Finset.univ.inf' (Finset.univ_nonempty_iff.mpr ⟨⟨0, by omega⟩⟩)
-      (fun i : Fin (n - 1) ↦ t ⟨i.1 + 1, by omega⟩ - t ⟨i.1, by omega⟩)
+      (fun i : Fin (n - 1) ↦ t ⟨i.val + 1, by omega⟩ - t ⟨i.val, by omega⟩)
   else 0
 
 /-- Every consecutive interior knot gap is bounded below by `knotDeltaMin t` (`2 ≤ n`). -/
 theorem knotDeltaMin_le_gap {n : ℕ} (hn2 : 2 ≤ n) (t : Fin n → ℝ) (i : Fin (n - 1)) :
-    knotDeltaMin t ≤ t ⟨i.1 + 1, by omega⟩ - t ⟨i.1, by omega⟩ := by
+    knotDeltaMin t ≤ t ⟨i.val + 1, by omega⟩ - t ⟨i.val, by omega⟩ := by
   simp only [knotDeltaMin, hn2, ↓reduceDIte]; exact Finset.inf'_le _ (Finset.mem_univ i)
 
 /-- Every distinct pair `i < j` of monotone knots is separated by at least `knotDeltaMin t`. -/
 theorem knotDeltaMin_le_sub {n : ℕ} {t : Fin n → ℝ} (hn2 : 2 ≤ n) (hmono : Monotone t)
     {i j : Fin n} (hij : i < j) : knotDeltaMin t ≤ t j - t i := by
-  have hle : t ⟨i.1 + 1, by omega⟩ ≤ t j := hmono (Fin.mk_le_mk.mpr (by omega))
-  linarith [knotDeltaMin_le_gap hn2 t ⟨i.1, by omega⟩]
+  have hle : t ⟨i.val + 1, by omega⟩ ≤ t j := hmono (Fin.mk_le_mk.mpr (by omega))
+  linarith [knotDeltaMin_le_gap hn2 t ⟨i.val, by omega⟩]
 
 /-- Positivity of `knotDeltaMin t` for strictly increasing knots (`2 ≤ n`). -/
 theorem knotDeltaMin_pos {n : ℕ} {t : Fin n → ℝ} (hn2 : 2 ≤ n) (hmono : StrictMono t) :
@@ -152,11 +158,11 @@ theorem knotDeltaMin_le_knotDeltaMax {n : ℕ} {a b : ℝ} {t : Fin n → ℝ} (
 /-- Sum bound `(n - 1) * knotDeltaMin t ≤ b - a` when all knots lie in `[a, b]` (`2 ≤ n`). -/
 theorem mul_knotDeltaMin_le_sub {n : ℕ} {a b : ℝ} {t : Fin n → ℝ} (hn2 : 2 ≤ n)
     (ht : ∀ i, t i ∈ Icc a b) : ((n - 1 : ℕ) : ℝ) * knotDeltaMin t ≤ b - a := by
-  have htel := telescope_sub (n - 1) (fun j : Fin ((n - 1) + 1) ↦ t ⟨j.1, by omega⟩)
+  have htel := telescope_sub (n - 1) (fun j : Fin ((n - 1) + 1) ↦ t ⟨j.val, by omega⟩)
   calc ((n - 1 : ℕ) : ℝ) * knotDeltaMin t
       = ∑ _i : Fin (n - 1), knotDeltaMin t := by
         rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-    _ ≤ ∑ i : Fin (n - 1), (t ⟨i.1 + 1, by omega⟩ - t ⟨i.1, by omega⟩) :=
+    _ ≤ ∑ i : Fin (n - 1), (t ⟨i.val + 1, by omega⟩ - t ⟨i.val, by omega⟩) :=
         Finset.sum_le_sum fun i _ ↦ knotDeltaMin_le_gap hn2 t i
     _ = t ⟨n - 1, by omega⟩ - t ⟨0, by omega⟩ := htel
     _ ≤ b - a := by linarith [(ht ⟨n - 1, by omega⟩).2, (ht ⟨0, by omega⟩).1]
@@ -298,8 +304,9 @@ private lemma exists_strictMono_zeros_derivK {a b c d : ℝ} {m : ℕ} (hm : 1 �
   | succ k ih =>
     intro hk1; obtain ⟨z, hz_mono, hz_mem, hz_zero⟩ := ih (by omega)
     have hrolle : ∀ r : Fin (m - (k + 1)),
-        ∃ ξ ∈ Ioo (z ⟨r.1, by omega⟩) (z ⟨r.1 + 1, by omega⟩), w.derivK (k + 1) ξ = 0 := by
-      intro r; let r₀ : Fin (m - k) := ⟨r.1, by omega⟩; let r₁ : Fin (m - k) := ⟨r.1 + 1, by omega⟩
+        ∃ ξ ∈ Ioo (z ⟨r.val, by omega⟩) (z ⟨r.val + 1, by omega⟩), w.derivK (k + 1) ξ = 0 := by
+      intro r
+      let r₀ : Fin (m - k) := ⟨r.val, by omega⟩; let r₁ : Fin (m - k) := ⟨r.val + 1, by omega⟩
       have hlt : z r₀ < z r₁ := hz_mono (Fin.mk_lt_mk.mpr (by omega))
       have hsub : Icc (z r₀) (z r₁) ⊆ Icc a b :=
         (Icc_subset_Icc (hz_mem r₀).1 (hz_mem r₁).2).trans (Icc_subset_Icc hc hd)
@@ -308,12 +315,12 @@ private lemma exists_strictMono_zeros_derivK {a b c d : ℝ} {m : ℕ} (hm : 1 �
           (Ioo_subset_Ioo (hsub ⟨le_rfl, hlt.le⟩).1 (hsub ⟨hlt.le, le_rfl⟩).2 hx)
     refine ⟨fun r ↦ (hrolle r).choose, fun p q hpq ↦ ?_, fun r ↦ ?_,
       fun r ↦ (hrolle r).choose_spec.2⟩
-    · have hmid : z ⟨p.1 + 1, by omega⟩ ≤ z ⟨q.1, by omega⟩ :=
+    · have hmid : z ⟨p.val + 1, by omega⟩ ≤ z ⟨q.val, by omega⟩ :=
         hz_mono.monotone (Fin.mk_le_mk.mpr (by omega))
       linarith [(hrolle p).choose_spec.1.2, (hrolle q).choose_spec.1.1]
     · have hr := (hrolle r).choose_spec.1
-      exact ⟨(hz_mem ⟨r.1, by omega⟩).1.trans hr.1.le,
-        hr.2.le.trans (hz_mem ⟨r.1 + 1, by omega⟩).2⟩
+      exact ⟨(hz_mem ⟨r.val, by omega⟩).1.trans hr.1.le,
+        hr.2.le.trans (hz_mem ⟨r.val + 1, by omega⟩).2⟩
 
 /-- **Pointwise Rolle zero-bound on `IntervalHm`**: if `u` vanishes at `m` strictly increasing
 points in `[c, d] ⊆ [a, b]`, then
@@ -393,7 +400,7 @@ theorem window_eval_l2_le {a b c d δ : ℝ} {m : ℕ} (hm : 1 ≤ m)
     fun _ _ _ _ hpq ↦ hmono.injective (sub_left_inj.mp hpq)
   let P : ℝ[X] := Lagrange.interpolate Finset.univ sa (fun r ↦ u.eval (s r))
   let qPoly : IntervalHm a b m ℝ :=
-    IntervalHm.ofPoly a b (fun j : Fin m ↦ (j.1.factorial : ℝ) * P.coeff j.1)
+    IntervalHm.ofPoly a b (fun j : Fin m ↦ (j.val.factorial : ℝ) * P.coeff j.val)
   have hq_eval : ∀ x ∈ Icc a b, qPoly.eval x = P.eval (x - a) := fun x hx ↦ by
     rw [IntervalHm.ofPoly_eval hm _ hx]; rcases eq_or_ne P 0 with hP0 | hP0
     · simp [hP0]
@@ -402,7 +409,7 @@ theorem window_eval_l2_le {a b c d δ : ℝ} {m : ℕ} (hm : 1 ≤ m)
       rw [Polynomial.eval_eq_sum_range' ((Polynomial.natDegree_lt_iff_degree_lt hP0).mpr hP_deg),
         ← Fin.sum_univ_eq_sum_range]
       exact Finset.sum_congr rfl fun j _ ↦ by
-        have hfac : (j.1.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero j.1)
+        have hfac : (j.val.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero j.val)
         simp only [smul_eq_mul]; field_simp [hfac]
   let w : IntervalHm a b m ℝ := u - qPoly
   have hw_zero : ∀ r : Fin m, w.eval (s r) = 0 := fun r ↦ by
@@ -533,19 +540,19 @@ theorem global_eval_l2_le {a b : ℝ} {m n : ℕ} (hab : a < b) (hm : 1 ≤ m)
   have hd_min := knotDeltaMin_pos hn2 hmono; have hd_max := knotDeltaMax_pos hab t
   set Δmax := knotDeltaMax a b t; set Δmin := knotDeltaMin t
   let pIdx : Fin (n - m + 2) → Fin (n + 2) := fun j ↦
-    ⟨if j.1 = 0 then 0 else j.1 + m, by have hj := j.2; split_ifs <;> omega⟩
+    ⟨if j.val = 0 then 0 else j.val + m, by have hj := j.isLt; split_ifs <;> omega⟩
   let p : Fin (n - m + 2) → ℝ := fun j ↦ extKnot a b t (pIdx j)
   have hp_mono : Monotone p := fun i j hij ↦
-    hext_mono (Fin.mk_le_mk.mpr (by have : i.1 ≤ j.1 := hij; split_ifs <;> omega))
+    hext_mono (Fin.mk_le_mk.mpr (by have : i.val ≤ j.val := hij; split_ifs <;> omega))
   have hp0 : p 0 = a := by simp [p, pIdx]
   have hplast : p (Fin.last (n - m + 1)) = b := by
-    have hidx : (pIdx (Fin.last (n - m + 1))).1 = n + 1 := by simp [pIdx, Fin.last]; omega
+    have hidx : (pIdx (Fin.last (n - m + 1))).val = n + 1 := by simp [pIdx, Fin.last]; omega
     exact (congrArg (extKnot a b t) (Fin.ext hidx)).trans (extKnot_last a b t)
-  let c : Fin (n - m + 1) → ℝ := fun k ↦ extKnot a b t ⟨k.1, by have := k.2; omega⟩
-  let d : Fin (n - m + 1) → ℝ := fun k ↦ extKnot a b t ⟨k.1 + m + 1, by have := k.2; omega⟩
+  let c : Fin (n - m + 1) → ℝ := fun k ↦ extKnot a b t ⟨k.val, by have := k.isLt; omega⟩
+  let d : Fin (n - m + 1) → ℝ := fun k ↦ extKnot a b t ⟨k.val + m + 1, by have := k.isLt; omega⟩
   have hcd_lt : ∀ k : Fin (n - m + 1), c k < d k := fun k ↦ by
-    have hk : k.1 ≤ n - m := Nat.le_of_lt_succ k.2
-    let i0 : ℕ := if k.1 < n - 1 then k.1 else n - 2
+    have hk : k.val ≤ n - m := Nat.le_of_lt_succ k.isLt
+    let i0 : ℕ := if k.val < n - 1 then k.val else n - 2
     have hi0 : i0 + 1 < n := by dsimp [i0]; split_ifs <;> omega
     have h1 : c k ≤ t ⟨i0, by omega⟩ := by
       rw [← extKnot_succ a b t ⟨i0, by omega⟩]
@@ -555,8 +562,8 @@ theorem global_eval_l2_le {a b : ℝ} {m n : ℕ} (hab : a < b) (hm : 1 ≤ m)
       exact hext_mono (Fin.mk_le_mk.mpr (by dsimp [i0]; split_ifs <;> omega))
     exact lt_of_le_of_lt h1 (lt_of_lt_of_le (hmono (Fin.mk_lt_mk.mpr (by omega))) h2)
   have hcd_len : ∀ k : Fin (n - m + 1), d k - c k ≤ (m + 1 : ℝ) * Δmax := fun k ↦ by
-    have hk : k.1 ≤ n - m := Nat.le_of_lt_succ k.2
-    simpa [c, d, add_assoc] using extKnot_gap_telescope a b t k.1 (m + 1) (by omega)
+    have hk : k.val ≤ n - m := Nat.le_of_lt_succ k.isLt
+    simpa [c, d, add_assoc] using extKnot_gap_telescope a b t k.val (m + 1) (by omega)
   let g_eval : ℝ → ℝ := fun x ↦ (u.eval x) ^ 2
   let g_dm : ℝ → ℝ := fun x ↦ ((u.derivM : ℝ → ℝ) x) ^ 2
   have hg_dm_int : IntegrableOn g_dm (Ioo a b) volume := by
@@ -568,17 +575,17 @@ theorem global_eval_l2_le {a b : ℝ} {m n : ℕ} (hab : a < b) (hm : 1 ≤ m)
   set K_d : ℝ := 2 * (m : ℝ) * (m + 1 : ℝ) ^ (2 * m - 1) * (Δmax / Δmin) ^ (2 * (m - 1)) * Δmax
   set K_m : ℝ := 2 * (m + 1 : ℝ) ^ (2 * m) * Δmax ^ (2 * m)
   have hwin : ∀ k : Fin (n - m + 1), (∫ x in Ioo (p k.castSucc) (p k.succ), g_eval x) ≤
-      K_d * (∑ r : Fin m, (u.eval (t ⟨k.1 + r.1, by have := k.2; omega⟩)) ^ 2) +
+      K_d * (∑ r : Fin m, (u.eval (t ⟨k.val + r.val, by have := k.isLt; omega⟩)) ^ 2) +
         K_m * ∫ x in Ioo (c k) (d k), g_dm x := fun k ↦ by
-    have hk : k.1 ≤ n - m := Nat.le_of_lt_succ k.2
+    have hk : k.val ≤ n - m := Nat.le_of_lt_succ k.isLt
     have hca : a ≤ c k := hext_mono (Fin.zero_le _)
     have hdb : d k ≤ b := by
-      simpa using hext_mono (show (⟨k.1 + m + 1, by omega⟩ : Fin (n + 2)) ≤ ⟨n + 1, by omega⟩ from
+      simpa using hext_mono (show (⟨k.val + m + 1, by omega⟩ : Fin (n + 2)) ≤ ⟨n + 1, by omega⟩ from
         Fin.mk_le_mk.mpr (by omega))
     have hsub : Ioo (p k.castSucc) (p k.succ) ⊆ Ioo (c k) (d k) := Ioo_subset_Ioo
       (hext_mono (Fin.mk_le_mk.mpr (by dsimp [pIdx]; split_ifs <;> omega)))
       (hext_mono (Fin.mk_le_mk.mpr (by
-        dsimp [pIdx]; change (if k.1 + 1 = 0 then 0 else k.1 + 1 + m) ≤ k.1 + m + 1
+        dsimp [pIdx]; change (if k.val + 1 = 0 then 0 else k.val + 1 + m) ≤ k.val + m + 1
         split_ifs <;> omega)))
     have hI_le := setIntegral_mono_set
       ((ContinuousOn.integrableOn_Icc (μ := volume) ((u.continuousOn_eval hab.le).pow 2)).mono_set
@@ -609,9 +616,9 @@ theorem global_eval_l2_le {a b : ℝ} {m n : ℕ} (hab : a < b) (hm : 1 ≤ m)
       add_le_add (mul_le_mul_of_nonneg_right hd1 (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _))
         (mul_le_mul_of_nonneg_right hd2
           (setIntegral_nonneg measurableSet_Ioo fun _ _ ↦ sq_nonneg _))
-    rw [← extKnot_succ a b t ⟨k.1 + r.1, by omega⟩]
-    exact ⟨hext_mono (Fin.mk_le_mk.mpr (by change k.1 ≤ k.1 + r.1 + 1; omega)),
-      hext_mono (Fin.mk_le_mk.mpr (by change k.1 + r.1 + 1 ≤ k.1 + m + 1; omega))⟩
+    rw [← extKnot_succ a b t ⟨k.val + r.val, by omega⟩]
+    exact ⟨hext_mono (Fin.mk_le_mk.mpr (by change k.val ≤ k.val + r.val + 1; omega)),
+      hext_mono (Fin.mk_le_mk.mpr (by change k.val + r.val + 1 ≤ k.val + m + 1; omega))⟩
   have hLHS : derivL2Sq 0 u =
       ∑ k : Fin (n - m + 1), ∫ x in Ioo (p k.castSucc) (p k.succ), g_eval x := by
     rw [derivL2Sq_zero_eq hm]
@@ -620,23 +627,24 @@ theorem global_eval_l2_le {a b : ℝ} {m n : ℕ} (hab : a < b) (hm : 1 ≤ m)
         Ioo_subset_Icc_self)
     rw [hp0, hplast] at hsum; exact hsum.symm
   have hsum_data :
-      (∑ k : Fin (n - m + 1), ∑ r : Fin m, (u.eval (t ⟨k.1 + r.1, by have := k.2; omega⟩)) ^ 2) ≤
+      (∑ k : Fin (n - m + 1),
+        ∑ r : Fin m, (u.eval (t ⟨k.val + r.val, by have := k.isLt; omega⟩)) ^ 2) ≤
       (m : ℝ) * ∑ i : Fin n, (u.eval (t i)) ^ 2 := by
     rw [Finset.sum_comm]
     refine (Finset.sum_le_sum fun r _ ↦ ?_).trans_eq (by
       rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul])
-    let emb : Fin (n - m + 1) ↪ Fin n := ⟨fun k ↦ ⟨k.1 + r.1, by have := k.2; omega⟩,
+    let emb : Fin (n - m + 1) ↪ Fin n := ⟨fun k ↦ ⟨k.val + r.val, by have := k.isLt; omega⟩,
       fun _ _ h ↦ Fin.ext (by have := congrArg Fin.val h; dsimp at this; omega)⟩
-    rw [show (∑ k : Fin (n - m + 1), (u.eval (t ⟨k.1 + r.1, by have := k.2; omega⟩)) ^ 2) =
+    rw [show (∑ k : Fin (n - m + 1), (u.eval (t ⟨k.val + r.val, by have := k.isLt; omega⟩)) ^ 2) =
         ∑ i ∈ Finset.univ.map emb, (u.eval (t i)) ^ 2 by rw [Finset.sum_map]; rfl]
     exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) fun _ _ _ ↦ sq_nonneg _
   have hsum_dm : (∑ k : Fin (n - m + 1), ∫ x in Ioo (c k) (d k), g_dm x) ≤
       (m + 1 : ℝ) * derivL2Sq m u := by
     have hsplit : ∀ k : Fin (n - m + 1), (∫ x in Ioo (c k) (d k), g_dm x) =
-        ∑ q : Fin (m + 1), ∫ x in Ioo (extKnot a b t ⟨k.1 + q.1, by have := k.2; omega⟩)
-          (extKnot a b t ⟨k.1 + q.1 + 1, by have := k.2; omega⟩), g_dm x := fun k ↦ by
-      have hk : k.1 ≤ n - m := Nat.le_of_lt_succ k.2
-      let ek : Fin (m + 2) → ℝ := fun q ↦ extKnot a b t ⟨k.1 + q.1, by omega⟩
+        ∑ q : Fin (m + 1), ∫ x in Ioo (extKnot a b t ⟨k.val + q.val, by have := k.isLt; omega⟩)
+          (extKnot a b t ⟨k.val + q.val + 1, by have := k.isLt; omega⟩), g_dm x := fun k ↦ by
+      have hk : k.val ≤ n - m := Nat.le_of_lt_succ k.isLt
+      let ek : Fin (m + 2) → ℝ := fun q ↦ extKnot a b t ⟨k.val + q.val, by omega⟩
       have hl : ek (Fin.last (m + 1)) = d k :=
         congrArg (extKnot a b t) (Fin.ext (by simp [Fin.last]; omega))
       have h1 := sum_setIntegral_Ioo_adjacent (e := ek)
@@ -644,8 +652,9 @@ theorem global_eval_l2_le {a b : ℝ} {m n : ℕ} (hab : a < b) (hm : 1 ≤ m)
         (by
           change IntegrableOn g_dm (Ioo (c k) (ek (Fin.last (m + 1)))) volume; rw [hl]
           exact hg_dm_int.mono_set (Ioo_subset_Ioo (hext_mono (Fin.zero_le _)) (by
-            simpa using hext_mono (show (⟨k.1 + m + 1, by omega⟩ : Fin (n + 2)) ≤ ⟨n + 1, by omega⟩
-              from Fin.mk_le_mk.mpr (by omega)))))
+            simpa using hext_mono
+              (show (⟨k.val + m + 1, by omega⟩ : Fin (n + 2)) ≤ ⟨n + 1, by omega⟩
+                from Fin.mk_le_mk.mpr (by omega)))))
       rw [show ek 0 = c k from rfl, hl] at h1; exact h1.symm
     simp_rw [hsplit]; rw [Finset.sum_comm]
     have hfull : (∑ j : Fin (n + 1),
@@ -657,11 +666,11 @@ theorem global_eval_l2_le {a b : ℝ} {m n : ℕ} (hab : a < b) (hm : 1 ≤ m)
       rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]; push_cast; rfl
     refine (Finset.sum_le_sum fun q _ ↦ ?_).trans_eq hconst
     let emb : Fin (n - m + 1) ↪ Fin (n + 1) :=
-      ⟨fun k ↦ ⟨k.1 + q.1, by have := k.2; omega⟩,
+      ⟨fun k ↦ ⟨k.val + q.val, by have := k.isLt; omega⟩,
         fun _ _ h ↦ Fin.ext (by have := congrArg Fin.val h; dsimp at this; omega)⟩
     rw [← hfull, show (∑ k : Fin (n - m + 1),
-        ∫ x in Ioo (extKnot a b t ⟨k.1 + q.1, by have := k.2; omega⟩)
-          (extKnot a b t ⟨k.1 + q.1 + 1, by have := k.2; omega⟩), g_dm x) =
+        ∫ x in Ioo (extKnot a b t ⟨k.val + q.val, by have := k.isLt; omega⟩)
+          (extKnot a b t ⟨k.val + q.val + 1, by have := k.isLt; omega⟩), g_dm x) =
         ∑ j ∈ Finset.univ.map emb,
           ∫ x in Ioo (extKnot a b t j.castSucc) (extKnot a b t j.succ), g_dm x by
       rw [Finset.sum_map]; rfl]
@@ -670,10 +679,10 @@ theorem global_eval_l2_le {a b : ℝ} {m n : ℕ} (hab : a < b) (hm : 1 ≤ m)
   have hn_ne : (n : ℝ) ≠ 0 := by positivity
   rw [hLHS]
   calc _ ≤ ∑ k : Fin (n - m + 1),
-          (K_d * (∑ r : Fin m, (u.eval (t ⟨k.1 + r.1, by have := k.2; omega⟩)) ^ 2) +
+          (K_d * (∑ r : Fin m, (u.eval (t ⟨k.val + r.val, by have := k.isLt; omega⟩)) ^ 2) +
             K_m * ∫ x in Ioo (c k) (d k), g_dm x) := Finset.sum_le_sum fun k _ ↦ hwin k
     _ = K_d * (∑ k : Fin (n - m + 1),
-            ∑ r : Fin m, (u.eval (t ⟨k.1 + r.1, by have := k.2; omega⟩)) ^ 2) +
+            ∑ r : Fin m, (u.eval (t ⟨k.val + r.val, by have := k.isLt; omega⟩)) ^ 2) +
           K_m * ∑ k : Fin (n - m + 1), ∫ x in Ioo (c k) (d k), g_dm x := by
         rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum]
     _ ≤ K_d * ((m : ℝ) * ∑ i : Fin n, (u.eval (t i)) ^ 2) +

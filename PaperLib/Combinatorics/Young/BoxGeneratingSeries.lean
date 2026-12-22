@@ -20,7 +20,8 @@ and Euclidean division of row multiplicities modulo $t$ with row-periodic cell-s
 
 ## Main declarations
 
-- `YoungDiagram.BoxDiagram.sum_pow_card_eq_qBinom`, `YoungDiagram.intBoxEquivBoxDiagram`,
+- `YoungDiagram.BoxDiagram.sum_pow_card_eq_qBinom_of_semiring`,
+  `YoungDiagram.BoxDiagram.sum_pow_card_eq_qBinom`, `YoungDiagram.intBoxEquivBoxDiagram`,
   `YoungDiagram.instFiniteColLenLeAndRowLenLe`,
   `YoungDiagram.tsum_pow_card_colLen_le_and_rowLen_le`.
 - `PowerSeries.invQPochSeries`, `PowerSeries.powerSeriesMk_colLen_le_eq_invQPochSeries`,
@@ -40,6 +41,11 @@ and Euclidean division of row multiplicities modulo $t$ with row-periodic cell-s
   `YoungDiagram.card_eq_mul_card_add_card`,
   `YoungDiagram.sum_cells_joinParts_repeatRows_of_periodic`,
   `YoungDiagram.card_filter_cells_content_mod_joinParts_repeatRows`.
+
+## References
+
+* Alexander Berkovich, Aritram Dhar, *On partitions with bounded largest part and fixed integral
+  GBG-rank modulo primes*, arXiv:2312.15117 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -47,7 +53,8 @@ open scoped BigOperators Finset PowerSeries
 
 private def subtypeEquivOfIff {α : Type*} {p q : α → Prop} (h : ∀ x, p x ↔ q x) :
     {x : α // p x} ≃ {x : α // q x} :=
-  ⟨fun x ↦ ⟨x.1, (h x.1).mp x.2⟩, fun x ↦ ⟨x.1, (h x.1).mpr x.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+  ⟨fun x ↦ ⟨x.val, (h x.val).mp x.property⟩, fun x ↦ ⟨x.val,
+      (h x.val).mpr x.property⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
 
 /-! ### 1. Gaussian $q$-Binomial Box Enumeration and Integer-Indexed Box Sums -/
 
@@ -67,35 +74,36 @@ private theorem eq_bot_of_zero {n m : ℕ} (h : n = 0 ∨ m = 0) (μ : BoxDiagra
   · exact rowLen_zero_eq_zero_iff.mp (Nat.le_zero.mp (μ.rowLen_le 0))
 
 private def boxRowLeEquiv (n m : ℕ) :
-    {μ : BoxDiagram (n + 1) (m + 1) // μ.1.rowLen 0 ≤ m} ≃ BoxDiagram (n + 1) m :=
-  ⟨fun μ ↦ ⟨μ.1.1, fitsInBox_iff.mpr ⟨μ.1.colLen_zero_le, μ.2⟩⟩,
-   fun ν ↦ ⟨⟨ν.1, fitsInBox_iff.mpr ⟨ν.colLen_zero_le, (ν.rowLen_le 0).trans (Nat.le_succ m)⟩⟩,
+    {μ : BoxDiagram (n + 1) (m + 1) // μ.val.rowLen 0 ≤ m} ≃ BoxDiagram (n + 1) m :=
+  ⟨fun μ ↦ ⟨μ.val.val, fitsInBox_iff.mpr ⟨μ.val.colLen_zero_le, μ.property⟩⟩,
+   fun ν ↦ ⟨⟨ν.val, fitsInBox_iff.mpr ⟨ν.colLen_zero_le, (ν.rowLen_le 0).trans (Nat.le_succ m)⟩⟩,
      ν.rowLen_le 0⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
 
 private def boxTopRowMaxEquiv (n m : ℕ) :
-    {μ : BoxDiagram (n + 1) (m + 1) // ¬ μ.1.rowLen 0 ≤ m} ≃ BoxDiagram n (m + 1) where
-  toFun μ := ⟨μ.1.1.eraseFirstRow, fitsInBox_iff.mpr ⟨by
-    have := μ.1.colLen_zero_le; rw [colLen_eraseFirstRow]; omega, by
-    rw [rowLen_eraseFirstRow]; exact (μ.1.1.rowLen_anti 0 1 (Nat.zero_le 1)).trans
-      (μ.1.rowLen_le 0)⟩⟩
-  invFun ν := ⟨⟨ν.1.insertRow (m + 1), fitsInBox_iff.mpr ⟨by
+    {μ : BoxDiagram (n + 1) (m + 1) // ¬ μ.val.rowLen 0 ≤ m} ≃ BoxDiagram n (m + 1) where
+  toFun μ := ⟨μ.val.val.eraseFirstRow, fitsInBox_iff.mpr ⟨by
+    have := μ.val.colLen_zero_le; rw [colLen_eraseFirstRow]; omega, by
+    rw [rowLen_eraseFirstRow]; exact (μ.val.val.rowLen_anti 0 1 (Nat.zero_le 1)).trans
+      (μ.val.rowLen_le 0)⟩⟩
+  invFun ν := ⟨⟨ν.val.insertRow (m + 1), fitsInBox_iff.mpr ⟨by
     rw [colLen_insertRow, ite_eq_left (Nat.succ_pos m)]; exact Nat.succ_le_succ ν.colLen_zero_le,
     by rw [rowLen_insertRow_zero_of_le (ν.rowLen_le 0)]⟩⟩, by
-    change ¬ (ν.1.insertRow (m + 1)).rowLen 0 ≤ m
+    change ¬ (ν.val.insertRow (m + 1)).rowLen 0 ≤ m
     rw [rowLen_insertRow_zero_of_le (ν.rowLen_le 0)]; omega⟩
   left_inv μ := by
-    have htop : μ.1.1.rowLen 0 = m + 1 := by have := μ.1.rowLen_le 0; have := μ.2; omega
-    have hins := insertRow_eraseFirstRow μ.1.1; rw [htop] at hins
+    have htop : μ.val.val.rowLen 0 = m + 1 := by
+        have := μ.val.rowLen_le 0; have := μ.property; omega
+    have hins := insertRow_eraseFirstRow μ.val.val; rw [htop] at hins
     exact Subtype.ext (Subtype.ext hins)
   right_inv ν := Subtype.ext (eraseFirstRow_insertRow_of_rowLen_zero_le (ν.rowLen_le 0))
 
-/-- **Gaussian $q$-binomial box generating polynomial**: over any commutative ring `R`, summing
+/-- **Gaussian $q$-binomial box generating polynomial**: over any semiring `R`, summing
 `q ^ μ.1.card` over `BoxDiagram n m` (`μ.colLen 0 ≤ n` and `μ.rowLen 0 ≤ m`) yields
 `QAnalogue.qBinom q (m + n) n`. -/
-theorem sum_pow_card_eq_qBinom {R : Type*} [CommRing R] (q : R) (n m : ℕ) :
-    ∑ μ : BoxDiagram n m, q ^ μ.1.card = QAnalogue.qBinom q (m + n) n := by
+theorem sum_pow_card_eq_qBinom_of_semiring {R : Type*} [Semiring R] (q : R) (n m : ℕ) :
+    ∑ μ : BoxDiagram n m, q ^ μ.val.card = QAnalogue.qBinom q (m + n) n := by
   suffices ∀ s n m, m + n = s →
-      ∑ μ : BoxDiagram n m, q ^ μ.1.card = QAnalogue.qBinom q (m + n) n from this (m + n) n m rfl
+      ∑ μ : BoxDiagram n m, q ^ μ.val.card = QAnalogue.qBinom q (m + n) n from this (m + n) n m rfl
   intro s; induction s with
   | zero =>
     intro n m hs; obtain ⟨rfl, rfl⟩ : n = 0 ∧ m = 0 := ⟨by omega, by omega⟩
@@ -114,28 +122,38 @@ theorem sum_pow_card_eq_qBinom {R : Type*} [CommRing R] (q : R) (n m : ℕ) :
         (fun h ↦ absurd (Finset.mem_univ _) h)]; simp [YoungDiagram.card]
     classical
     have hsplit := (Fintype.sum_equiv
-      (Equiv.sumCompl (fun μ : BoxDiagram (n + 1) (m + 1) ↦ μ.1.rowLen 0 ≤ m))
-      (Sum.elim (fun μ : {μ : BoxDiagram (n + 1) (m + 1) // μ.1.rowLen 0 ≤ m} ↦ q ^ μ.1.1.card)
-        (fun μ : {μ : BoxDiagram (n + 1) (m + 1) // ¬ μ.1.rowLen 0 ≤ m} ↦ q ^ μ.1.1.card))
-      (fun μ : BoxDiagram (n + 1) (m + 1) ↦ q ^ μ.1.card)
+      (Equiv.sumCompl (fun μ : BoxDiagram (n + 1) (m + 1) ↦ μ.val.rowLen 0 ≤ m))
+      (Sum.elim (fun μ : {μ : BoxDiagram (n + 1) (m + 1) // μ.val.rowLen 0 ≤
+          m} ↦ q ^ μ.val.val.card)
+        (fun μ : {μ : BoxDiagram (n + 1) (m + 1) // ¬ μ.val.rowLen 0 ≤ m} ↦ q ^ μ.val.val.card))
+      (fun μ : BoxDiagram (n + 1) (m + 1) ↦ q ^ μ.val.card)
       (fun s ↦ by rcases s with _ | _ <;> rfl)).symm
     rw [hsplit, Fintype.sum_sum_type]
-    have hle : ∑ μ : {μ : BoxDiagram (n + 1) (m + 1) // μ.1.rowLen 0 ≤ m}, q ^ μ.1.1.card =
+    have hle : ∑ μ : {μ : BoxDiagram (n + 1) (m + 1) // μ.val.rowLen 0 ≤ m}, q ^ μ.val.val.card =
         QAnalogue.qBinom q (m + (n + 1)) (n + 1) := by
-      rw [Fintype.sum_equiv (boxRowLeEquiv n m) (fun μ ↦ q ^ μ.1.1.card) (fun ν ↦ q ^ ν.1.card)
+      rw [Fintype.sum_equiv (boxRowLeEquiv n m) (fun μ ↦ q ^ μ.val.val.card)
+          (fun ν ↦ q ^ ν.val.card)
         (fun _ ↦ rfl), ih (n + 1) m (by omega)]
-    have hgt : ∑ μ : {μ : BoxDiagram (n + 1) (m + 1) // ¬ μ.1.rowLen 0 ≤ m}, q ^ μ.1.1.card =
+    have hgt : ∑ μ : {μ : BoxDiagram (n + 1) (m + 1) // ¬ μ.val.rowLen 0 ≤ m}, q ^ μ.val.val.card =
         q ^ (m + 1) * QAnalogue.qBinom q (m + 1 + n) n := by
-      rw [Fintype.sum_equiv (boxTopRowMaxEquiv n m) (fun μ ↦ q ^ μ.1.1.card)
-        (fun ν ↦ q ^ (m + 1) * q ^ ν.1.card) (fun μ ↦ by
-          have htop : μ.1.1.rowLen 0 = m + 1 := by have := μ.1.rowLen_le 0; have := μ.2; omega
-          have hcard := card_eraseFirstRow_add_rowLen_zero μ.1.1
+      rw [Fintype.sum_equiv (boxTopRowMaxEquiv n m) (fun μ ↦ q ^ μ.val.val.card)
+        (fun ν ↦ q ^ (m + 1) * q ^ ν.val.card) (fun μ ↦ by
+          have htop : μ.val.val.rowLen 0 = m + 1 := by
+              have := μ.val.rowLen_le 0; have := μ.property; omega
+          have hcard := card_eraseFirstRow_add_rowLen_zero μ.val.val
           rw [htop, add_comm] at hcard; rw [← hcard, pow_add]; rfl),
         ← Finset.mul_sum, ih n (m + 1) (by omega)]
     dsimp only [Sum.elim_inl, Sum.elim_inr]
     rw [hle, hgt, show m + 1 + (n + 1) = (m + n + 1) + 1 by omega,
       QAnalogue.qBinom_succ_succ' q (m + n + 1) n, show m + (n + 1) = m + n + 1 by omega,
       show m + 1 + n = m + n + 1 by omega, show m + n + 1 - n = m + 1 by omega]
+
+/-- **Gaussian $q$-binomial box generating polynomial**: over any commutative ring `R`, summing
+`q ^ μ.1.card` over `BoxDiagram n m` (`μ.colLen 0 ≤ n` and `μ.rowLen 0 ≤ m`) yields
+`QAnalogue.qBinom q (m + n) n`. -/
+theorem sum_pow_card_eq_qBinom {R : Type*} [CommRing R] (q : R) (n m : ℕ) :
+    ∑ μ : BoxDiagram n m, q ^ μ.val.card = QAnalogue.qBinom q (m + n) n :=
+  sum_pow_card_eq_qBinom_of_semiring q n m
 
 end BoxDiagram
 
@@ -144,16 +162,17 @@ end BoxDiagram
 def intBoxEquivBoxDiagram {a b : ℤ} (ha : 0 ≤ a) (hb : 0 ≤ b) :
     {μ : YoungDiagram // (μ.colLen 0 : ℤ) ≤ b ∧ (μ.rowLen 0 : ℤ) ≤ a} ≃
       BoxDiagram b.toNat a.toNat :=
-  ⟨fun μ ↦ ⟨μ.1, fitsInBox_iff.mpr ⟨by have := μ.2.1; omega, by have := μ.2.2; omega⟩⟩,
-   fun ν ↦ ⟨ν.1, ⟨by have := ν.colLen_zero_le; omega, by have := ν.rowLen_le 0; omega⟩⟩,
+  ⟨fun μ ↦ ⟨μ.val, fitsInBox_iff.mpr
+      ⟨by have := μ.property.1; omega, by have := μ.property.2; omega⟩⟩,
+   fun ν ↦ ⟨ν.val, ⟨by have := ν.colLen_zero_le; omega, by have := ν.rowLen_le 0; omega⟩⟩,
    fun _ ↦ rfl, fun _ ↦ rfl⟩
 
 @[simp, grind =] theorem intBoxEquivBoxDiagram_apply_val {a b : ℤ} (ha : 0 ≤ a) (hb : 0 ≤ b)
     (μ : {μ : YoungDiagram // (μ.colLen 0 : ℤ) ≤ b ∧ (μ.rowLen 0 : ℤ) ≤ a}) :
-    (intBoxEquivBoxDiagram ha hb μ).1 = μ.1 := (rfl)
+    (intBoxEquivBoxDiagram ha hb μ).val = μ.val := (rfl)
 
 @[simp, grind =] theorem intBoxEquivBoxDiagram_symm_apply_val {a b : ℤ} (ha : 0 ≤ a) (hb : 0 ≤ b)
-    (ν : BoxDiagram b.toNat a.toNat) : ((intBoxEquivBoxDiagram ha hb).symm ν).1 = ν.1 := (rfl)
+    (ν : BoxDiagram b.toNat a.toNat) : ((intBoxEquivBoxDiagram ha hb).symm ν).val = ν.val := (rfl)
 
 /-- When `a < 0 ∨ b < 0`, no Young diagram satisfies `(μ.colLen 0 : ℤ) ≤ b` and
 `(μ.rowLen 0 : ℤ) ≤ a`. -/
@@ -175,7 +194,7 @@ topological commutative ring `R`, summing `q ^ μ.1.card` over Young diagrams wi
 `PaperLib.CylindricPartition.qBinomZ q (a + b) b`. -/
 theorem tsum_pow_card_colLen_le_and_rowLen_le {R : Type*} [CommRing R] [TopologicalSpace R]
     (q : R) (a b : ℤ) :
-    (∑' μ : {μ : YoungDiagram // (μ.colLen 0 : ℤ) ≤ b ∧ (μ.rowLen 0 : ℤ) ≤ a}, q ^ μ.1.card) =
+    (∑' μ : {μ : YoungDiagram // (μ.colLen 0 : ℤ) ≤ b ∧ (μ.rowLen 0 : ℤ) ≤ a}, q ^ μ.val.card) =
       PaperLib.CylindricPartition.qBinomZ q (a + b) b := by
   by_cases hab : 0 ≤ a ∧ 0 ≤ b
   · rw [← (intBoxEquivBoxDiagram hab.1 hab.2).symm.tsum_eq, tsum_fintype,
@@ -218,7 +237,7 @@ private theorem expand_invOfUnit_qPochhammer_X_self (R : Type*) [CommRing R] {d 
     (n : ℕ) : expand d (Nat.ne_of_gt hd) ((TauCeti.qPochhammer (X : R⟦X⟧) X n).invOfUnit 1) =
       (TauCeti.qPochhammer (X ^ d : R⟦X⟧) (X ^ d : R⟦X⟧) n).invOfUnit 1 := by
   have hc1 : constantCoeff (TauCeti.qPochhammer (X : R⟦X⟧) X n) = 1 := by
-    simpa using constantCoeff_qPochhammer_X_pow_self R le_rfl n
+    simp
   have hmul : expand d (Nat.ne_of_gt hd) ((TauCeti.qPochhammer (X : R⟦X⟧) X n).invOfUnit 1) *
       TauCeti.qPochhammer (X ^ d : R⟦X⟧) (X ^ d : R⟦X⟧) n = 1 := by
     rw [← expand_qPochhammer_X_self R hd n, ← map_mul, invOfUnit_mul _ 1 hc1, map_one]
@@ -295,26 +314,27 @@ private def rowLenSuccSplitEquiv (n k : ℕ) (hk : n + 1 ≤ k) :
     {μ : YoungDiagram // μ.rowLen 0 ≤ n + 1 ∧ μ.card = k} ≃
       {μ : YoungDiagram // μ.rowLen 0 ≤ n ∧ μ.card = k} ⊕
         {ν : YoungDiagram // ν.rowLen 0 ≤ n + 1 ∧ ν.card = k - (n + 1)} where
-  toFun μ := if h : μ.1.rowLen 0 ≤ n then Sum.inl ⟨μ.1, h, μ.2.2⟩
-    else Sum.inr ⟨μ.1.eraseFirstRow, by
+  toFun μ := if h : μ.val.rowLen 0 ≤ n then Sum.inl ⟨μ.val, h, μ.property.2⟩
+    else Sum.inr ⟨μ.val.eraseFirstRow, by
       rw [YoungDiagram.rowLen_eraseFirstRow]
-      exact (μ.1.rowLen_anti 0 1 (Nat.zero_le 1)).trans μ.2.1, by
-      have := μ.2.1; have := YoungDiagram.card_eraseFirstRow_add_rowLen_zero μ.1; omega⟩
+      exact (μ.val.rowLen_anti 0 1 (Nat.zero_le 1)).trans μ.property.1, by
+      have := μ.property.1; have := YoungDiagram.card_eraseFirstRow_add_rowLen_zero μ.val; omega⟩
   invFun s := match s with
-    | Sum.inl μ => ⟨μ.1, μ.2.1.trans (Nat.le_succ n), μ.2.2⟩
-    | Sum.inr ν => ⟨ν.1.insertRow (n + 1), by rw [YoungDiagram.rowLen_insertRow_zero_of_le ν.2.1],
-        by rw [YoungDiagram.card_insertRow, ν.2.2]; omega⟩
+    | Sum.inl μ => ⟨μ.val, μ.property.1.trans (Nat.le_succ n), μ.property.2⟩
+    | Sum.inr ν => ⟨ν.val.insertRow (n +
+        1), by rw [YoungDiagram.rowLen_insertRow_zero_of_le ν.property.1],
+        by rw [YoungDiagram.card_insertRow, ν.property.2]; omega⟩
   left_inv μ := by
     apply Subtype.ext; dsimp only; split_ifs with h; · rfl
-    have htop : μ.1.rowLen 0 = n + 1 := by have := μ.2.1; omega
-    have hins := YoungDiagram.insertRow_eraseFirstRow μ.1; rwa [htop] at hins
+    have htop : μ.val.rowLen 0 = n + 1 := by have := μ.property.1; omega
+    have hins := YoungDiagram.insertRow_eraseFirstRow μ.val; rwa [htop] at hins
   right_inv s := by
-    rcases s with μ | ν; · dsimp only; rw [dite_eq_left μ.2.1]
-    dsimp only; have hnot : ¬ (ν.1.insertRow (n + 1)).rowLen 0 ≤ n := by
-      rw [YoungDiagram.rowLen_insertRow_zero_of_le ν.2.1]; omega
+    rcases s with μ | ν; · dsimp only; rw [dite_eq_left μ.property.1]
+    dsimp only; have hnot : ¬ (ν.val.insertRow (n + 1)).rowLen 0 ≤ n := by
+      rw [YoungDiagram.rowLen_insertRow_zero_of_le ν.property.1]; omega
     rw [dite_eq_right hnot]
     exact congrArg Sum.inr (Subtype.ext (YoungDiagram.eraseFirstRow_insertRow_of_rowLen_zero_le
-      ν.2.1))
+      ν.property.1))
 
 private theorem powerSeriesMk_rowLen_le_nat_mul_qPochhammer_one (R : Type*) [CommRing R] (n : ℕ) :
     PowerSeries.mk (fun k ↦ (Nat.card {μ : YoungDiagram // μ.rowLen 0 ≤ n ∧ μ.card = k} : R)) *
@@ -325,7 +345,7 @@ private theorem powerSeriesMk_rowLen_le_nat_mul_qPochhammer_one (R : Type*) [Com
     by_cases hk : k = 0
     · subst hk; have : Unique {μ : YoungDiagram // μ.rowLen 0 ≤ 0 ∧ μ.card = 0} :=
         ⟨⟨⊥, by simp⟩, fun μ ↦ Subtype.ext (YoungDiagram.rowLen_zero_eq_zero_iff.mp
-          (Nat.le_zero.mp μ.2.1))⟩
+          (Nat.le_zero.mp μ.property.1))⟩
       rw [ite_eq_left rfl, Nat.card_unique, Nat.cast_one]
     · have : IsEmpty {μ : YoungDiagram // μ.rowLen 0 ≤ 0 ∧ μ.card = k} := ⟨fun ⟨_, h0, hk'⟩ ↦ hk
         (by rw [YoungDiagram.rowLen_zero_eq_zero_iff.mp (Nat.le_zero.mp h0)] at hk'
@@ -341,7 +361,7 @@ private theorem powerSeriesMk_rowLen_le_nat_mul_qPochhammer_one (R : Type*) [Com
         have hfin (m c : ℕ) : Finite {μ : YoungDiagram // μ.rowLen 0 ≤ m ∧ μ.card = c} := by
           have := finite_youngDiagram_card' c
           exact Finite.of_injective (fun x : {μ : YoungDiagram // μ.rowLen 0 ≤ m ∧ μ.card = c} ↦
-            (⟨x.1, x.2.2⟩ : {μ : YoungDiagram // μ.card = c}))
+            (⟨x.val, x.property.2⟩ : {μ : YoungDiagram // μ.card = c}))
             fun _ _ h ↦ by have hv := congrArg Subtype.val h; exact Subtype.ext hv
         split_ifs with hnk
         · rw [coeff_mk, Nat.card_congr (rowLenSuccSplitEquiv n k hnk),
@@ -362,7 +382,7 @@ theorem powerSeriesMk_rowLen_le_eq_invQPochSeries (R : Type*) [CommRing R] {d : 
       invQPochSeries R d hd B := by
   by_cases hB : 0 ≤ B
   · have hc1 : constantCoeff (TauCeti.qPochhammer (X : R⟦X⟧) X B.toNat) = 1 := by
-      simpa using constantCoeff_qPochhammer_X_pow_self R le_rfl B.toNat
+      simp
     have h1 : PowerSeries.mk
         (fun k ↦ (Nat.card {μ : YoungDiagram // μ.rowLen 0 ≤ B.toNat ∧ μ.card = k} : R)) =
         (TauCeti.qPochhammer (X : R⟦X⟧) X B.toNat).invOfUnit 1 := by
@@ -389,10 +409,10 @@ theorem powerSeriesMk_colLen_le_eq_invQPochSeries (R : Type*) [CommRing R] {d : 
   rw [← powerSeriesMk_rowLen_le_eq_invQPochSeries R hd B]
   ext k; simp only [coeff_mk]; split_ifs with hdk
   · congr 1; exact Nat.card_congr
-      (⟨fun μ ↦ ⟨μ.1.transpose, by simpa using μ.2.1, by simpa using μ.2.2⟩,
-        fun μ ↦ ⟨μ.1.transpose, by simpa using μ.2.1, by simpa using μ.2.2⟩,
-      fun μ ↦ Subtype.ext (YoungDiagram.transpose_transpose μ.1),
-      fun μ ↦ Subtype.ext (YoungDiagram.transpose_transpose μ.1)⟩ :
+      (⟨fun μ ↦ ⟨μ.val.transpose, by simpa using μ.property.1, by simpa using μ.property.2⟩,
+        fun μ ↦ ⟨μ.val.transpose, by simpa using μ.property.1, by simpa using μ.property.2⟩,
+      fun μ ↦ Subtype.ext (YoungDiagram.transpose_transpose μ.val),
+      fun μ ↦ Subtype.ext (YoungDiagram.transpose_transpose μ.val)⟩ :
       {μ : YoungDiagram // (μ.colLen 0 : ℤ) ≤ B ∧ μ.card = k / d} ≃
         {μ : YoungDiagram // (μ.rowLen 0 : ℤ) ≤ B ∧ μ.card = k / d})
   · rfl
@@ -440,14 +460,14 @@ theorem powerSeriesMk_colLen_le_and_rowLen_le_eq_qBinomZ (R : Type*) [CommRing R
       show (a + b).toNat = a.toNat + b.toNat by omega,
       ← YoungDiagram.BoxDiagram.sum_pow_card_eq_qBinom (X ^ d : R⟦X⟧) b.toNat a.toNat,
       ← powerSeriesMk_natCard_fiber_eq_sum_X_pow
-        (fun μ : YoungDiagram.BoxDiagram b.toNat a.toNat ↦ μ.1.card) hd]
+        (fun μ : YoungDiagram.BoxDiagram b.toNat a.toNat ↦ μ.val.card) hd]
     ext k; simp only [coeff_mk]; split_ifs with hdk
     · congr 1; exact Nat.card_congr
         (⟨fun ⟨μ, _, _, hc⟩ ↦ ⟨⟨μ, YoungDiagram.fitsInBox_iff.mpr ⟨by omega, by omega⟩⟩, hc⟩,
-          fun ⟨ν, hc⟩ ↦ ⟨ν.1, by have := ν.colLen_zero_le; omega, by have := ν.rowLen_le 0; omega,
+          fun ⟨ν, hc⟩ ↦ ⟨ν.val, by have := ν.colLen_zero_le; omega, by have := ν.rowLen_le 0; omega,
             hc⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩ :
           {μ : YoungDiagram // (μ.colLen 0 : ℤ) ≤ b ∧ (μ.rowLen 0 : ℤ) ≤ a ∧ μ.card = k / d} ≃
-            {ν : YoungDiagram.BoxDiagram b.toNat a.toNat // ν.1.card = k / d})
+            {ν : YoungDiagram.BoxDiagram b.toNat a.toNat // ν.val.card = k / d})
     · rfl
   · have hneg : a < 0 ∨ b < 0 := by omega
     have hrhs : PaperLib.CylindricPartition.qBinomZ (X ^ d : R⟦X⟧) (a + b) b = 0 :=
@@ -536,13 +556,14 @@ theorem tendsto_qBinomZ_self_atTop_invQPoch {q : ℂ} (hq : ‖q‖ < 1) (B : �
 
 private def transposeRowLeColLeEquiv (B : ℤ) :
     {μ : YoungDiagram // (μ.rowLen 0 : ℤ) ≤ B} ≃ {μ : YoungDiagram // (μ.colLen 0 : ℤ) ≤ B} :=
-  ⟨fun μ ↦ ⟨μ.1.transpose, by simpa using μ.2⟩, fun μ ↦ ⟨μ.1.transpose, by simpa using μ.2⟩,
-   fun μ ↦ Subtype.ext (transpose_transpose μ.1), fun μ ↦ Subtype.ext (transpose_transpose μ.1)⟩
+  ⟨fun μ ↦ ⟨μ.val.transpose, by simpa using μ.property⟩, fun μ ↦ ⟨μ.val.transpose, by simpa using
+      μ.property⟩,
+   fun μ ↦ Subtype.ext (transpose_transpose μ.val), fun μ ↦ Subtype.ext (transpose_transpose μ.val)⟩
 
 /-- Absolute summability of `q ^ μ.1.card` over Young diagrams with `(μ.colLen 0 : ℤ) ≤ B` for
 `q : ℂ` with `‖q‖ < 1`. -/
 theorem summable_norm_pow_card_colLen_le {q : ℂ} (hq : ‖q‖ < 1) (B : ℤ) :
-    Summable (fun μ : {μ : YoungDiagram // (μ.colLen 0 : ℤ) ≤ B} ↦ ‖q ^ μ.1.card‖) := by
+    Summable (fun μ : {μ : YoungDiagram // (μ.colLen 0 : ℤ) ≤ B} ↦ ‖q ^ μ.val.card‖) := by
   by_cases hB : 0 ≤ B
   · set n := B.toNat; set r : ℝ := ‖q‖; have hr0 : 0 ≤ r := norm_nonneg q
     have hr_ne : ∀ k : ℕ, 1 - r ^ (k + 1) ≠ 0 := fun k hk ↦ by
@@ -550,21 +571,21 @@ theorem summable_norm_pow_card_colLen_le {q : ℂ} (hq : ‖q‖ < 1) (B : ℤ) 
     have hpoch_pos : 0 < TauCeti.qPochhammer r r n := TauCeti.qPochhammer_pos hq hr0 hq.le n
     refine summable_of_sum_le (fun _ ↦ norm_nonneg _)
       (c := (TauCeti.qPochhammer r r n)⁻¹) fun s ↦ ?_
-    let M := s.sup fun μ ↦ μ.1.rowLen 0
+    let M := s.sup fun μ ↦ μ.val.rowLen 0
     let emb : {μ // μ ∈ s} → BoxDiagram n M := fun x ↦
-      ⟨x.1.1, fitsInBox_iff.mpr ⟨by have := x.1.2; omega,
-        Finset.le_sup (f := fun y ↦ y.1.rowLen 0) x.2⟩⟩
+      ⟨x.val.val, fitsInBox_iff.mpr ⟨by have := x.val.property; omega,
+        Finset.le_sup (f := fun y ↦ y.val.rowLen 0) x.property⟩⟩
     have hinj : Function.Injective emb := fun _ _ heq ↦ by
       have hv := congrArg Subtype.val heq; exact Subtype.ext (Subtype.ext hv)
-    have hsum_le : ∑ μ ∈ s, ‖q ^ μ.1.card‖ ≤ ∑ ν : BoxDiagram n M, r ^ ν.1.card := by
-      calc ∑ μ ∈ s, ‖q ^ μ.1.card‖
-          = ∑ x ∈ s.attach, (fun ν : BoxDiagram n M ↦ r ^ ν.1.card) (emb x) := by
+    have hsum_le : ∑ μ ∈ s, ‖q ^ μ.val.card‖ ≤ ∑ ν : BoxDiagram n M, r ^ ν.val.card := by
+      calc ∑ μ ∈ s, ‖q ^ μ.val.card‖
+          = ∑ x ∈ s.attach, (fun ν : BoxDiagram n M ↦ r ^ ν.val.card) (emb x) := by
             rw [← Finset.sum_attach]
             exact Finset.sum_congr rfl fun _ _ ↦ by simp [emb, norm_pow, r]
-        _ = ∑ ν ∈ s.attach.image emb, r ^ ν.1.card :=
-            (Finset.sum_image (f := fun ν : BoxDiagram n M ↦ r ^ ν.1.card)
+        _ = ∑ ν ∈ s.attach.image emb, r ^ ν.val.card :=
+            (Finset.sum_image (f := fun ν : BoxDiagram n M ↦ r ^ ν.val.card)
               (s := s.attach) hinj.injOn).symm
-        _ ≤ ∑ ν : BoxDiagram n M, r ^ ν.1.card :=
+        _ ≤ ∑ ν : BoxDiagram n M, r ^ ν.val.card :=
             Finset.sum_le_univ_sum_of_nonneg fun _ ↦ pow_nonneg hr0 _
     have hprod_le : ∀ k, 0 ≤ TauCeti.qPochhammer (r * r ^ M) r k ∧
         TauCeti.qPochhammer (r * r ^ M) r k ≤ 1 := fun k ↦ by
@@ -578,7 +599,7 @@ theorem summable_norm_pow_card_colLen_le {q : ℂ} (hq : ‖q‖ < 1) (B : ℤ) 
           mul_nonneg (mul_nonneg hr0 (pow_nonneg hr0 M)) (pow_nonneg hr0 k)
         exact ⟨mul_nonneg ih.1 (by linarith),
           (mul_le_of_le_one_right ih.1 (by linarith)).trans ih.2⟩
-    calc ∑ μ ∈ s, ‖q ^ μ.1.card‖
+    calc ∑ μ ∈ s, ‖q ^ μ.val.card‖
         ≤ QAnalogue.qBinom r (M + n) n := hsum_le.trans_eq (BoxDiagram.sum_pow_card_eq_qBinom r n M)
       _ = TauCeti.qPochhammer (r * r ^ M) r n * (TauCeti.qPochhammer r r n)⁻¹ :=
           qBinom_eq_qPochhammer_shift_mul_inv hr_ne M n
@@ -591,45 +612,45 @@ theorem summable_norm_pow_card_colLen_le {q : ℂ} (hq : ‖q‖ < 1) (B : ℤ) 
 /-- Summability of `q ^ μ.1.card` over Young diagrams with `(μ.colLen 0 : ℤ) ≤ B` for `q : ℂ`
 with `‖q‖ < 1`. -/
 theorem summable_pow_card_colLen_le {q : ℂ} (hq : ‖q‖ < 1) (B : ℤ) :
-    Summable (fun μ : {μ : YoungDiagram // (μ.colLen 0 : ℤ) ≤ B} ↦ q ^ μ.1.card) :=
+    Summable (fun μ : {μ : YoungDiagram // (μ.colLen 0 : ℤ) ≤ B} ↦ q ^ μ.val.card) :=
   (summable_norm_pow_card_colLen_le hq B).of_norm
 
 /-- Absolute summability of `q ^ μ.1.card` over Young diagrams with `(μ.rowLen 0 : ℤ) ≤ B` for
 `q : ℂ` with `‖q‖ < 1`. -/
 theorem summable_norm_pow_card_rowLen_le {q : ℂ} (hq : ‖q‖ < 1) (B : ℤ) :
-    Summable (fun μ : {μ : YoungDiagram // (μ.rowLen 0 : ℤ) ≤ B} ↦ ‖q ^ μ.1.card‖) :=
+    Summable (fun μ : {μ : YoungDiagram // (μ.rowLen 0 : ℤ) ≤ B} ↦ ‖q ^ μ.val.card‖) :=
   ((transposeRowLeColLeEquiv B).summable_iff.mpr
     (summable_norm_pow_card_colLen_le hq B)).congr fun _ ↦ by simp [transposeRowLeColLeEquiv]
 
 /-- Summability of `q ^ μ.1.card` over Young diagrams with `(μ.rowLen 0 : ℤ) ≤ B` for `q : ℂ`
 with `‖q‖ < 1`. -/
 theorem summable_pow_card_rowLen_le {q : ℂ} (hq : ‖q‖ < 1) (B : ℤ) :
-    Summable (fun μ : {μ : YoungDiagram // (μ.rowLen 0 : ℤ) ≤ B} ↦ q ^ μ.1.card) :=
+    Summable (fun μ : {μ : YoungDiagram // (μ.rowLen 0 : ℤ) ≤ B} ↦ q ^ μ.val.card) :=
   (summable_norm_pow_card_rowLen_le hq B).of_norm
 
 /-- **Complex analytic bounded-column series identity**: for `q : ℂ` with `‖q‖ < 1` and `B : ℤ`,
 `∑' μ : {μ // (μ.colLen 0 : ℤ) ≤ B}, q ^ μ.1.card = QSeries.A2Bailey.invQPoch q B`. -/
 theorem tsum_pow_card_colLen_le {q : ℂ} (hq : ‖q‖ < 1) (B : ℤ) :
-    (∑' μ : {μ : YoungDiagram // (μ.colLen 0 : ℤ) ≤ B}, q ^ μ.1.card) =
+    (∑' μ : {μ : YoungDiagram // (μ.colLen 0 : ℤ) ≤ B}, q ^ μ.val.card) =
       QSeries.A2Bailey.invQPoch q B := by
   by_cases hB : 0 ≤ B
   · classical
     set n := B.toNat; have hsum := (summable_pow_card_colLen_le hq B).hasSum
     let boxEmb (m : ℕ) : BoxDiagram n m ↪ {μ : YoungDiagram // (μ.colLen 0 : ℤ) ≤ B} :=
-      ⟨fun ν ↦ ⟨ν.1, by have := ν.colLen_zero_le; omega⟩,
+      ⟨fun ν ↦ ⟨ν.val, by have := ν.colLen_zero_le; omega⟩,
        fun _ _ h ↦ by have hv := congrArg Subtype.val h; exact Subtype.ext hv⟩
     let S (m : ℕ) : Finset {μ : YoungDiagram // (μ.colLen 0 : ℤ) ≤ B} := Finset.univ.map (boxEmb m)
     have hS_atTop : Filter.Tendsto S Filter.atTop Filter.atTop :=
       Filter.tendsto_atTop.mpr fun s ↦ Filter.eventually_atTop.mpr
-        ⟨s.sup fun μ ↦ μ.1.rowLen 0, fun m hm μ hμ ↦ Finset.mem_map.mpr
-          ⟨⟨μ.1, fitsInBox_iff.mpr ⟨by have := μ.2; omega,
-            (Finset.le_sup (f := fun x ↦ x.1.rowLen 0) hμ).trans hm⟩⟩, Finset.mem_univ _, rfl⟩⟩
-    have htend2 : Filter.Tendsto (fun m : ℕ ↦ ∑ μ ∈ S m, q ^ μ.1.card)
+        ⟨s.sup fun μ ↦ μ.val.rowLen 0, fun m hm μ hμ ↦ Finset.mem_map.mpr
+          ⟨⟨μ.val, fitsInBox_iff.mpr ⟨by have := μ.property; omega,
+            (Finset.le_sup (f := fun x ↦ x.val.rowLen 0) hμ).trans hm⟩⟩, Finset.mem_univ _, rfl⟩⟩
+    have htend2 : Filter.Tendsto (fun m : ℕ ↦ ∑ μ ∈ S m, q ^ μ.val.card)
         Filter.atTop (nhds (QSeries.A2Bailey.invQPoch q B)) := by
       rw [QSeries.A2Bailey.invQPoch_of_nonneg q hB]
       refine (tendsto_qBinom_atTop_inv_qPochhammer hq n).congr fun m ↦ ?_
       rw [← BoxDiagram.sum_pow_card_eq_qBinom q n m]
-      exact (Finset.sum_map Finset.univ (boxEmb m) (fun μ ↦ q ^ μ.1.card)).symm
+      exact (Finset.sum_map Finset.univ (boxEmb m) (fun μ ↦ q ^ μ.val.card)).symm
     exact tendsto_nhds_unique (hsum.comp hS_atTop) htend2
   · have : IsEmpty {μ : YoungDiagram // (μ.colLen 0 : ℤ) ≤ B} := ⟨fun ⟨_, h⟩ ↦ by omega⟩
     rw [tsum_empty, QSeries.A2Bailey.invQPoch_of_neg q (not_le.mp hB)]
@@ -637,10 +658,10 @@ theorem tsum_pow_card_colLen_le {q : ℂ} (hq : ‖q‖ < 1) (B : ℤ) :
 /-- **Complex analytic bounded-row series identity**: for `q : ℂ` with `‖q‖ < 1` and `B : ℤ`,
 `∑' μ : {μ // (μ.rowLen 0 : ℤ) ≤ B}, q ^ μ.1.card = QSeries.A2Bailey.invQPoch q B`. -/
 theorem tsum_pow_card_rowLen_le {q : ℂ} (hq : ‖q‖ < 1) (B : ℤ) :
-    (∑' μ : {μ : YoungDiagram // (μ.rowLen 0 : ℤ) ≤ B}, q ^ μ.1.card) =
+    (∑' μ : {μ : YoungDiagram // (μ.rowLen 0 : ℤ) ≤ B}, q ^ μ.val.card) =
       QSeries.A2Bailey.invQPoch q B := by
   rw [← tsum_pow_card_colLen_le hq B,
-    ← (transposeRowLeColLeEquiv B).tsum_eq (fun μ ↦ q ^ μ.1.card)]
+    ← (transposeRowLeColLeEquiv B).tsum_eq (fun μ ↦ q ^ μ.val.card)]
   exact tsum_congr fun _ ↦ by simp [transposeRowLeColLeEquiv]
 
 /-! ### 4. Sylvester's Self-Conjugate / Distinct-Odd-Part Bijection and `(-q; q^2)_L` -/
@@ -661,7 +682,7 @@ theorem transpose_eq_self_and_colLen_zero_le_iff_rowLen_zero_le {μ : YoungDiagr
 private theorem frobeniusTop_subset_range_of_selfConj {μ : YoungDiagram} {L : ℕ}
     (hconj : μ.transpose = μ) (hcol : μ.colLen 0 ≤ L) : μ.frobeniusTop ⊆ Finset.range L := by
   rcases eq_or_ne μ ⊥ with rfl | hne; · simp
-  have hA := Finset.nonempty_iff_ne_empty.mpr (mt frobeniusTop_eq_empty_iff.mp hne)
+  have hA := Finset.ne_empty_iff_nonempty.mp (mt frobeniusTop_eq_empty_iff.mp hne)
   have hbot := transpose_eq_self_iff_frobeniusTop_eq_frobeniusBot.mp hconj
   have hrec : ofFrobeniusSets μ.frobeniusTop μ.frobeniusTop rfl = μ := by
     simpa [← hbot] using ofFrobeniusSets_frobenius μ
@@ -680,22 +701,22 @@ rows correspond bijectively to subsets of `Finset.range L` via `μ ↦ μ.froben
 def selfConjBoundedEquivPowerset (L : ℕ) :
     {μ : YoungDiagram // μ.transpose = μ ∧ μ.colLen 0 ≤ L} ≃
       {A : Finset ℕ // A ∈ Finset.powerset (Finset.range L)} where
-  toFun μ := ⟨μ.1.frobeniusTop,
-    Finset.mem_powerset.mpr (frobeniusTop_subset_range_of_selfConj μ.2.1 μ.2.2)⟩
-  invFun A := ⟨ofFrobeniusSets A.1 A.1 rfl, ⟨ofFrobeniusSets_transpose A.1 A.1 rfl,
-    colLen_zero_ofFrobeniusSets_self_le (Finset.mem_powerset.mp A.2)⟩⟩
+  toFun μ := ⟨μ.val.frobeniusTop,
+    Finset.mem_powerset.mpr (frobeniusTop_subset_range_of_selfConj μ.property.1 μ.property.2)⟩
+  invFun A := ⟨ofFrobeniusSets A.val A.val rfl, ⟨ofFrobeniusSets_transpose A.val A.val rfl,
+    colLen_zero_ofFrobeniusSets_self_le (Finset.mem_powerset.mp A.property)⟩⟩
   left_inv μ := Subtype.ext <| by
-    have hbot := transpose_eq_self_iff_frobeniusTop_eq_frobeniusBot.mp μ.2.1
-    simpa [← hbot] using ofFrobeniusSets_frobenius μ.1
-  right_inv A := Subtype.ext (frobeniusTop_ofFrobeniusSets A.1 A.1 rfl)
+    have hbot := transpose_eq_self_iff_frobeniusTop_eq_frobeniusBot.mp μ.property.1
+    simpa [← hbot] using ofFrobeniusSets_frobenius μ.val
+  right_inv A := Subtype.ext (frobeniusTop_ofFrobeniusSets A.val A.val rfl)
 
 @[simp, grind =] theorem selfConjBoundedEquivPowerset_apply_val (L : ℕ)
     (μ : {μ : YoungDiagram // μ.transpose = μ ∧ μ.colLen 0 ≤ L}) :
-    (selfConjBoundedEquivPowerset L μ).1 = μ.1.frobeniusTop := (rfl)
+    (selfConjBoundedEquivPowerset L μ).val = μ.val.frobeniusTop := (rfl)
 
 @[simp, grind =] theorem selfConjBoundedEquivPowerset_symm_apply_val (L : ℕ)
     (A : {A : Finset ℕ // A ∈ Finset.powerset (Finset.range L)}) :
-    ((selfConjBoundedEquivPowerset L).symm A).1 = ofFrobeniusSets A.1 A.1 rfl := (rfl)
+    ((selfConjBoundedEquivPowerset L).symm A).val = ofFrobeniusSets A.val A.val rfl := (rfl)
 
 /-- Finite-type instance on `{μ : YoungDiagram // μ.transpose = μ ∧ μ.colLen 0 ≤ L}`. -/
 instance instFintypeSelfConjBounded (L : ℕ) :
@@ -705,8 +726,8 @@ instance instFintypeSelfConjBounded (L : ℕ) :
 /-- Principal diagonal hook-sum formula for self-conjugate Young diagrams:
 `μ.1.card = ∑ a ∈ (selfConjBoundedEquivPowerset L μ).1, (2 * a + 1)`. -/
 theorem card_eq_sum_odd (L : ℕ) (μ : {μ : YoungDiagram // μ.transpose = μ ∧ μ.colLen 0 ≤ L}) :
-    μ.1.card = ∑ a ∈ (selfConjBoundedEquivPowerset L μ).1, (2 * a + 1) := by
-  have hbot := transpose_eq_self_iff_frobeniusTop_eq_frobeniusBot.mp μ.2.1
+    μ.val.card = ∑ a ∈ (selfConjBoundedEquivPowerset L μ).val, (2 * a + 1) := by
+  have hbot := transpose_eq_self_iff_frobeniusTop_eq_frobeniusBot.mp μ.property.1
   rw [selfConjBoundedEquivPowerset_apply_val, card_eq_durfee_add_sum_top_bot, ← hbot,
     ← card_frobeniusTop, Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_const, smul_eq_mul,
     mul_one]
@@ -764,34 +785,38 @@ private theorem oddStrictOfFinset_oddHalfSet {ν : YoungDiagram} (hstrict : ν.I
     rw [rowLen_oddStrictOfFinset_of_lt _ hi', hbd ⟨i, hi'⟩]
     obtain ⟨k, hk⟩ := hodd i hi; dsimp only; omega
   · rw [oddStrictOfFinset, rowLen_ofRowLensFin_eq_zero_of_le _ _ (hcard ▸ Nat.not_lt.mp hi),
-      rowLen_eq_zero_of_colLen_le (Nat.not_lt.mp hi)]
+      rowLen_eq_zero_iff.mpr (Nat.not_lt.mp hi)]
 
 private def powersetRangeEquivOddDistinct (L : ℕ) :
     {A : Finset ℕ // A ∈ Finset.powerset (Finset.range L)} ≃
       {ν : YoungDiagram // ν.IsStrictPartition ∧
         ∀ i < ν.colLen 0, Odd (ν.rowLen i) ∧ (ν.rowLen i : ℤ) ≤ 2 * (L : ℤ) - 1} where
-  toFun A := ⟨oddStrictOfFinset A.1, by
+  toFun A := ⟨oddStrictOfFinset A.val, by
     rw [isStrictPartition_iff_strictAntiOn, colLen_zero_oddStrictOfFinset]; intro i hi j hj hij
-    rw [rowLen_oddStrictOfFinset_of_lt A.1 hi, rowLen_oddStrictOfFinset_of_lt A.1 hj]
+    rw [rowLen_oddStrictOfFinset_of_lt A.val hi, rowLen_oddStrictOfFinset_of_lt A.val hj]
     exact Nat.add_lt_add_right (Nat.mul_lt_mul_of_pos_left
-      (strictAnti_betaDescElem A.1 (Fin.mk_lt_mk.mpr hij)) Nat.two_pos) 1, fun i hi ↦ by
-      rw [colLen_zero_oddStrictOfFinset] at hi; rw [rowLen_oddStrictOfFinset_of_lt A.1 hi]
-      have hmem := Finset.mem_range.mp (Finset.mem_powerset.mp A.2 (betaDescElem_mem A.1 ⟨i, hi⟩))
-      exact ⟨⟨betaDescElem A.1 ⟨i, hi⟩, rfl⟩, by omega⟩⟩
-  invFun ν := ⟨oddHalfSet ν.1, Finset.mem_powerset.mpr fun a ha ↦ by
+      (strictAnti_betaDescElem A.val (Fin.mk_lt_mk.mpr hij)) Nat.two_pos) 1, fun i hi ↦ by
+      rw [colLen_zero_oddStrictOfFinset] at hi; rw [rowLen_oddStrictOfFinset_of_lt A.val hi]
+      have hmem := Finset.mem_range.mp (Finset.mem_powerset.mp A.property
+          (betaDescElem_mem A.val ⟨i, hi⟩))
+      exact ⟨⟨betaDescElem A.val ⟨i, hi⟩, rfl⟩, by omega⟩⟩
+  invFun ν := ⟨oddHalfSet ν.val, Finset.mem_powerset.mpr fun a ha ↦ by
     obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp ha
-    have ⟨⟨k, hk⟩, hle⟩ := ν.2.2 i (Finset.mem_range.mp hi); exact Finset.mem_range.mpr (by omega)⟩
+    have ⟨⟨k, hk⟩, hle⟩ :=
+        ν.property.2 i (Finset.mem_range.mp hi); exact Finset.mem_range.mpr (by omega)⟩
   left_inv A := Subtype.ext <| by
     ext a; simp only [oddHalfSet, colLen_zero_oddStrictOfFinset, Finset.mem_image, Finset.mem_range]
     refine ⟨fun ⟨i, hi, heq⟩ ↦ ?_, fun ha ↦ ?_⟩
-    · rw [← heq, rowLen_oddStrictOfFinset_of_lt A.1 hi,
-        show (2 * betaDescElem A.1 ⟨i, hi⟩ + 1) / 2 = betaDescElem A.1 ⟨i, hi⟩ by omega]
-      exact betaDescElem_mem A.1 ⟨i, hi⟩
-    · obtain ⟨k, rfl⟩ : a ∈ Set.range (A.1.orderEmbOfFin rfl) := by rwa [Finset.range_orderEmbOfFin]
+    · rw [← heq, rowLen_oddStrictOfFinset_of_lt A.val hi,
+        show (2 * betaDescElem A.val ⟨i, hi⟩ + 1) / 2 = betaDescElem A.val ⟨i, hi⟩ by omega]
+      exact betaDescElem_mem A.val ⟨i, hi⟩
+    · obtain ⟨k, rfl⟩ : a ∈ Set.range (A.val.orderEmbOfFin rfl) := by
+        rwa [Finset.range_orderEmbOfFin]
       refine ⟨(Fin.rev k).val, (Fin.rev k).isLt, ?_⟩
-      rw [rowLen_oddStrictOfFinset_of_lt A.1 (Fin.rev k).isLt]
+      rw [rowLen_oddStrictOfFinset_of_lt A.val (Fin.rev k).isLt]
       simp only [Fin.eta, betaDescElem_apply, Fin.rev_rev]; omega
-  right_inv ν := Subtype.ext (oddStrictOfFinset_oddHalfSet ν.2.1 fun i hi ↦ (ν.2.2 i hi).1)
+  right_inv ν := Subtype.ext (oddStrictOfFinset_oddHalfSet ν.property.1 fun i hi ↦
+      (ν.property.2 i hi).1)
 
 /-- **Sylvester's self-conjugate / distinct-odd-part bijection**: weight-preserving equivalence
 between self-conjugate Young diagrams with at most `L` rows and strict Young diagrams into odd parts
@@ -804,14 +829,14 @@ def selfConjBoundedEquivOddDistinct (L : ℕ) :
 
 @[simp, grind =] theorem card_selfConjBoundedEquivOddDistinct (L : ℕ)
     (μ : {μ : YoungDiagram // μ.transpose = μ ∧ μ.colLen 0 ≤ L}) :
-    (selfConjBoundedEquivOddDistinct L μ).1.card = μ.1.card := by
+    (selfConjBoundedEquivOddDistinct L μ).val.card = μ.val.card := by
   rw [selfConjBoundedEquivOddDistinct, Equiv.trans_apply, card_eq_sum_odd L μ]
   exact card_oddStrictOfFinset _
 
 @[simp, grind =] theorem card_selfConjBoundedEquivOddDistinct_symm (L : ℕ)
     (ν : {ν : YoungDiagram // ν.IsStrictPartition ∧
       ∀ i < ν.colLen 0, Odd (ν.rowLen i) ∧ (ν.rowLen i : ℤ) ≤ 2 * (L : ℤ) - 1}) :
-    ((selfConjBoundedEquivOddDistinct L).symm ν).1.card = ν.1.card := by
+    ((selfConjBoundedEquivOddDistinct L).symm ν).val.card = ν.val.card := by
   have h := card_selfConjBoundedEquivOddDistinct L ((selfConjBoundedEquivOddDistinct L).symm ν)
   rw [Equiv.apply_symm_apply] at h; exact h.symm
 
@@ -859,10 +884,10 @@ private theorem sum_powerset_range_pow_odd {R : Type*} [CommRing R] (q : R) (L :
 `q ^ μ.1.card` over self-conjugate Young diagrams with `μ.colLen 0 ≤ L` yields
 `TauCeti.qPochhammer (-q) (q ^ 2) L`. -/
 theorem sum_pow_card_selfConjBounded {R : Type*} [CommRing R] (q : R) (L : ℕ) :
-    ∑ μ : {μ : YoungDiagram // μ.transpose = μ ∧ μ.colLen 0 ≤ L}, q ^ μ.1.card =
+    ∑ μ : {μ : YoungDiagram // μ.transpose = μ ∧ μ.colLen 0 ≤ L}, q ^ μ.val.card =
       TauCeti.qPochhammer (-q) (q ^ 2) L := by
   rw [Fintype.sum_equiv (selfConjBoundedEquivPowerset L) _
-    (fun A ↦ q ^ (∑ a ∈ A.1, (2 * a + 1))) (fun μ ↦ by rw [card_eq_sum_odd]),
+    (fun A ↦ q ^ (∑ a ∈ A.val, (2 * a + 1))) (fun μ ↦ by rw [card_eq_sum_odd]),
     Finset.sum_coe_sort (Finset.powerset (Finset.range L)) (fun A ↦ q ^ (∑ a ∈ A, (2 * a + 1))),
     sum_powerset_range_pow_odd]
 
@@ -872,15 +897,16 @@ theorem sum_pow_card_selfConjBounded {R : Type*} [CommRing R] (q : R) (L : ℕ) 
 theorem sum_pow_card_oddDistinctBounded {R : Type*} [CommRing R] (q : R) (L : ℕ) :
     ∑ ν : {ν : YoungDiagram // ν.IsStrictPartition ∧
         ∀ i < ν.colLen 0, Odd (ν.rowLen i) ∧ (ν.rowLen i : ℤ) ≤ 2 * (L : ℤ) - 1},
-      q ^ ν.1.card = TauCeti.qPochhammer (-q) (q ^ 2) L := by
+      q ^ ν.val.card = TauCeti.qPochhammer (-q) (q ^ 2) L := by
   rw [← Fintype.sum_equiv (selfConjBoundedEquivOddDistinct L)
-    (fun μ ↦ q ^ μ.1.card) (fun ν ↦ q ^ ν.1.card) (fun _ ↦ by simp), sum_pow_card_selfConjBounded]
+    (fun μ ↦ q ^ μ.val.card) (fun ν ↦ q ^ ν.val.card)
+        (fun _ ↦ by simp), sum_pow_card_selfConjBounded]
 
 /-- Unconditional `tsum` form of Sylvester's self-conjugate generating polynomial over any
 topological commutative ring `R` (valid in particular for all `q : ℂ` with no norm bound). -/
 theorem tsum_pow_card_selfConjBounded {R : Type*} [CommRing R] [TopologicalSpace R]
     (q : R) (L : ℕ) :
-    (∑' μ : {μ : YoungDiagram // μ.transpose = μ ∧ μ.colLen 0 ≤ L}, q ^ μ.1.card) =
+    (∑' μ : {μ : YoungDiagram // μ.transpose = μ ∧ μ.colLen 0 ≤ L}, q ^ μ.val.card) =
       TauCeti.qPochhammer (-q) (q ^ 2) L := by
   rw [tsum_fintype, sum_pow_card_selfConjBounded]
 
@@ -898,13 +924,14 @@ theorem powerSeriesMk_selfConjBounded_eq_qPochhammer (R : Type*) [CommRing R] {d
   have hsq : (X ^ d : R⟦X⟧) ^ 2 = X ^ (2 * d) := by ring
   rw [← hsq, ← YoungDiagram.sum_pow_card_selfConjBounded (X ^ d : R⟦X⟧) L,
     ← powerSeriesMk_natCard_fiber_eq_sum_X_pow
-      (fun μ : {μ : YoungDiagram // μ.transpose = μ ∧ μ.colLen 0 ≤ L} ↦ μ.1.card) hd]
+      (fun μ : {μ : YoungDiagram // μ.transpose = μ ∧ μ.colLen 0 ≤ L} ↦ μ.val.card) hd]
   ext k; simp only [coeff_mk]; split_ifs with hdk
   · congr 1; exact Nat.card_congr
-      (⟨fun ⟨μ, h₁, h₂, h₃⟩ ↦ ⟨⟨μ, h₁, h₂⟩, h₃⟩, fun ⟨μ, h₃⟩ ↦ ⟨μ.1, μ.2.1, μ.2.2, h₃⟩,
+      (⟨fun ⟨μ, h₁, h₂, h₃⟩ ↦ ⟨⟨μ, h₁, h₂⟩, h₃⟩, fun ⟨μ, h₃⟩ ↦ ⟨μ.val, μ.property.1, μ.property.2,
+          h₃⟩,
         fun _ ↦ rfl, fun _ ↦ rfl⟩ :
         {μ : YoungDiagram // μ.transpose = μ ∧ μ.colLen 0 ≤ L ∧ μ.card = k / d} ≃
-          {μ : {μ : YoungDiagram // μ.transpose = μ ∧ μ.colLen 0 ≤ L} // μ.1.card = k / d})
+          {μ : {μ : YoungDiagram // μ.transpose = μ ∧ μ.colLen 0 ≤ L} // μ.val.card = k / d})
   · rfl
 
 end PowerSeries
@@ -936,7 +963,7 @@ theorem repeatRows_def (t : ℕ) (ν : YoungDiagram) : repeatRows t ν =
   · rw [ite_eq_right ht.ne']; by_cases hi : i < t * ν.colLen 0
     · exact rowLen_ofRowLensFin _ _ ⟨i, hi⟩
     · rw [rowLen_ofRowLensFin_eq_zero_of_le _ _ (Nat.not_lt.mp hi),
-        rowLen_eq_zero_of_colLen_le ((Nat.le_div_iff_mul_le ht).mpr
+        rowLen_eq_zero_iff.mpr ((Nat.le_div_iff_mul_le ht).mpr
           (by rw [mul_comm]; exact Nat.not_lt.mp hi))]
 
 /-- For `1 ≤ t`, the top row length of `repeatRows t ν` equals `ν.rowLen 0`. -/
@@ -1056,16 +1083,17 @@ instance instFiniteBoundedRowMult (t M : ℕ) :
     infer_instance
   · refine Finite.of_injective
       (fun μ₂ : {μ₂ : YoungDiagram // μ₂.rowLen 0 ≤ M ∧ μ₂.IsBoundedRowMult t} ↦
-        (⟨μ₂.1, fitsInBox_iff.mpr ⟨?_, μ₂.2.1⟩⟩ : BoxDiagram (M * t) M))
+        (⟨μ₂.val, fitsInBox_iff.mpr ⟨?_, μ₂.property.1⟩⟩ : BoxDiagram (M * t) M))
       (fun _ _ h ↦ by have hv := congrArg Subtype.val h; exact Subtype.ext hv)
-    have hsum := colLen_sub_colLen_add_eq_sum_rowMult μ₂.1 0 M
-    rw [zero_add, show μ₂.1.colLen M = 0 from Nat.eq_zero_of_not_pos fun hp ↦ (not_lt.mpr μ₂.2.1)
-      (mem_iff_lt_rowLen.mp (μ₂.1.up_left_mem (Nat.zero_le 0) le_rfl (mem_iff_lt_colLen.mpr hp))),
+    have hsum := colLen_sub_colLen_add_eq_sum_rowMult μ₂.val 0 M
+    rw [zero_add, show μ₂.val.colLen M =
+        0 from Nat.eq_zero_of_not_pos fun hp ↦ (not_lt.mpr μ₂.property.1)
+      (mem_iff_lt_rowLen.mp (μ₂.val.up_left_mem (Nat.zero_le 0) le_rfl (mem_iff_lt_colLen.mpr hp))),
       Nat.sub_zero] at hsum
     rw [hsum]
-    calc ∑ d ∈ Finset.Icc 1 M, μ₂.1.rowMult (0 + d)
+    calc ∑ d ∈ Finset.Icc 1 M, μ₂.val.rowMult (0 + d)
         ≤ ∑ _d ∈ Finset.Icc 1 M, t := Finset.sum_le_sum fun d hd ↦ by
-          rw [zero_add]; exact (μ₂.2.2 d (Finset.mem_Icc.mp hd).1).le
+          rw [zero_add]; exact (μ₂.property.2 d (Finset.mem_Icc.mp hd).1).le
       _ = M * t := by simp
 
 private def ofRowMultBounded : ℕ → (ℕ → ℕ) → YoungDiagram
@@ -1099,70 +1127,72 @@ def rowMultDivModEquiv (t : ℕ) (ht : 1 ≤ t) (M : ℕ) :
     {μ : YoungDiagram // μ.rowLen 0 ≤ M} ≃
       {ν : YoungDiagram // ν.rowLen 0 ≤ M} ×
         {μ₂ : YoungDiagram // μ₂.rowLen 0 ≤ M ∧ μ₂.IsBoundedRowMult t} where
-  toFun μ := (⟨ofRowMultBounded M (fun m ↦ μ.1.rowMult m / t), rowLen_zero_ofRowMultBounded_le M _⟩,
-    ⟨ofRowMultBounded M (fun m ↦ μ.1.rowMult m % t), rowLen_zero_ofRowMultBounded_le M _,
+  toFun μ := (⟨ofRowMultBounded M
+      (fun m ↦ μ.val.rowMult m / t), rowLen_zero_ofRowMultBounded_le M _⟩,
+    ⟨ofRowMultBounded M (fun m ↦ μ.val.rowMult m % t), rowLen_zero_ofRowMultBounded_le M _,
       fun m _ ↦ by rw [rowMult_ofRowMultBounded]; split_ifs; exacts [Nat.mod_lt _ ht, ht]⟩)
-  invFun p := ⟨joinParts (repeatRows t p.1.1) p.2.1,
+  invFun p := ⟨joinParts (repeatRows t p.1.val) p.2.val,
     rowLen_zero_le_iff_forall_rowMult_eq_zero.mpr fun m hm ↦ by
       rw [rowMult_joinParts, rowMult_repeatRows,
-        rowLen_zero_le_iff_forall_rowMult_eq_zero.mp p.1.2 m hm,
-        rowLen_zero_le_iff_forall_rowMult_eq_zero.mp p.2.2.1 m hm, mul_zero, add_zero]⟩
+        rowLen_zero_le_iff_forall_rowMult_eq_zero.mp p.1.property m hm,
+        rowLen_zero_le_iff_forall_rowMult_eq_zero.mp p.2.property.1 m hm, mul_zero, add_zero]⟩
   left_inv μ := Subtype.ext <| eq_iff_forall_rowMult.mpr fun k ↦ by
     simp only [rowMult_joinParts, rowMult_repeatRows, rowMult_ofRowMultBounded]
     by_cases hk0 : k = 0; · subst hk0; simp
     by_cases hkM : k ≤ M
     · rw [ite_eq_left ⟨by omega, hkM⟩, ite_eq_left ⟨by omega, hkM⟩]
-      exact Nat.div_add_mod (μ.1.rowMult k) t
+      exact Nat.div_add_mod (μ.val.rowMult k) t
     · rw [ite_eq_right (fun h ↦ hkM h.2), ite_eq_right (fun h ↦ hkM h.2), mul_zero, add_zero,
-        rowLen_zero_le_iff_forall_rowMult_eq_zero.mp μ.2 k (Nat.not_le.mp hkM)]
+        rowLen_zero_le_iff_forall_rowMult_eq_zero.mp μ.property k (Nat.not_le.mp hkM)]
   right_inv := fun ⟨ν, μ₂⟩ ↦ Prod.ext
     (Subtype.ext <| eq_iff_forall_rowMult.mpr fun k ↦ by
       simp only [rowMult_ofRowMultBounded, rowMult_joinParts, rowMult_repeatRows]
       by_cases hk : 1 ≤ k ∧ k ≤ M
-      · rw [ite_eq_left hk, Nat.mul_add_div ht, Nat.div_eq_of_lt (μ₂.2.2 k hk.1), add_zero]
+      · rw [ite_eq_left hk, Nat.mul_add_div ht, Nat.div_eq_of_lt (μ₂.property.2 k hk.1), add_zero]
       · rcases Nat.eq_zero_or_pos k with rfl | _; · simp
-        rw [ite_eq_right hk, rowLen_zero_le_iff_forall_rowMult_eq_zero.mp ν.2 k (by omega)])
+        rw [ite_eq_right hk, rowLen_zero_le_iff_forall_rowMult_eq_zero.mp ν.property k (by omega)])
     (Subtype.ext <| eq_iff_forall_rowMult.mpr fun k ↦ by
       simp only [rowMult_ofRowMultBounded, rowMult_joinParts, rowMult_repeatRows]
       by_cases hk : 1 ≤ k ∧ k ≤ M
-      · rw [ite_eq_left hk, Nat.mul_add_mod, Nat.mod_eq_of_lt (μ₂.2.2 k hk.1)]
+      · rw [ite_eq_left hk, Nat.mul_add_mod, Nat.mod_eq_of_lt (μ₂.property.2 k hk.1)]
       · rcases Nat.eq_zero_or_pos k with rfl | _; · simp
-        rw [ite_eq_right hk, rowLen_zero_le_iff_forall_rowMult_eq_zero.mp μ₂.2.1 k (by omega)])
+        rw [ite_eq_right hk, rowLen_zero_le_iff_forall_rowMult_eq_zero.mp μ₂.property.1 k
+            (by omega)])
 
 @[simp, grind =] theorem rowMultDivModEquiv_symm_apply_val (t : ℕ) (ht : 1 ≤ t) (M : ℕ)
     (p : {ν : YoungDiagram // ν.rowLen 0 ≤ M} ×
       {μ₂ : YoungDiagram // μ₂.rowLen 0 ≤ M ∧ μ₂.IsBoundedRowMult t}) :
-    ((rowMultDivModEquiv t ht M).symm p).1 = joinParts (repeatRows t p.1.1) p.2.1 := (rfl)
+    ((rowMultDivModEquiv t ht M).symm p).val = joinParts (repeatRows t p.1.val) p.2.val := (rfl)
 
 @[simp, grind =] theorem rowMult_fst_rowMultDivModEquiv (t : ℕ) (ht : 1 ≤ t) (M : ℕ)
     (μ : {μ : YoungDiagram // μ.rowLen 0 ≤ M}) (m : ℕ) :
-    (rowMultDivModEquiv t ht M μ).1.1.rowMult m = μ.1.rowMult m / t := by
-  change (ofRowMultBounded M (fun k ↦ μ.1.rowMult k / t)).rowMult m = _
+    (rowMultDivModEquiv t ht M μ).1.val.rowMult m = μ.val.rowMult m / t := by
+  change (ofRowMultBounded M (fun k ↦ μ.val.rowMult k / t)).rowMult m = _
   rw [rowMult_ofRowMultBounded]; split_ifs with hm; · rfl
   rcases Nat.eq_zero_or_pos m with rfl | hpos; · simp
-  rw [rowLen_zero_le_iff_forall_rowMult_eq_zero.mp μ.2 m (by omega), Nat.zero_div]
+  rw [rowLen_zero_le_iff_forall_rowMult_eq_zero.mp μ.property m (by omega), Nat.zero_div]
 
 @[simp, grind =] theorem rowMult_snd_rowMultDivModEquiv (t : ℕ) (ht : 1 ≤ t) (M : ℕ)
     (μ : {μ : YoungDiagram // μ.rowLen 0 ≤ M}) (m : ℕ) :
-    (rowMultDivModEquiv t ht M μ).2.1.rowMult m = μ.1.rowMult m % t := by
-  change (ofRowMultBounded M (fun k ↦ μ.1.rowMult k % t)).rowMult m = _
+    (rowMultDivModEquiv t ht M μ).2.val.rowMult m = μ.val.rowMult m % t := by
+  change (ofRowMultBounded M (fun k ↦ μ.val.rowMult k % t)).rowMult m = _
   rw [rowMult_ofRowMultBounded]; split_ifs with hm; · rfl
   rcases Nat.eq_zero_or_pos m with rfl | hpos; · simp
-  rw [rowLen_zero_le_iff_forall_rowMult_eq_zero.mp μ.2 m (by omega), Nat.zero_mod]
+  rw [rowLen_zero_le_iff_forall_rowMult_eq_zero.mp μ.property m (by omega), Nat.zero_mod]
 
 /-- Under `rowMultDivModEquiv t ht M`, `μ.1.card = t * ν.1.card + μ₂.1.card`. -/
 theorem card_eq_mul_card_add_card (t : ℕ) (ht : 1 ≤ t) (M : ℕ)
     (μ : {μ : YoungDiagram // μ.rowLen 0 ≤ M}) :
-    μ.1.card =
-      t * (rowMultDivModEquiv t ht M μ).1.1.card + (rowMultDivModEquiv t ht M μ).2.1.card := by
+    μ.val.card =
+      t * (rowMultDivModEquiv t ht M μ).1.val.card + (rowMultDivModEquiv t ht M μ).2.val.card := by
   conv_lhs => rw [← (rowMultDivModEquiv t ht M).symm_apply_apply μ]
   rw [rowMultDivModEquiv_symm_apply_val, card_joinParts, card_repeatRows]
 
 /-- Under `rowMultDivModEquiv t ht M`, `μ.1.rowMult m = t * ν.1.rowMult m + μ₂.1.rowMult m`. -/
 theorem rowMult_eq_mul_rowMult_add_rowMult (t : ℕ) (ht : 1 ≤ t) (M : ℕ)
     (μ : {μ : YoungDiagram // μ.rowLen 0 ≤ M}) (m : ℕ) :
-    μ.1.rowMult m = t * (rowMultDivModEquiv t ht M μ).1.1.rowMult m +
-      (rowMultDivModEquiv t ht M μ).2.1.rowMult m := by simp [Nat.div_add_mod]
+    μ.val.rowMult m = t * (rowMultDivModEquiv t ht M μ).1.val.rowMult m +
+      (rowMultDivModEquiv t ht M μ).2.val.rowMult m := by simp [Nat.div_add_mod]
 
 private theorem insertRow_eq_joinParts_horizontal (μ : YoungDiagram) (m : ℕ) :
     μ.insertRow m = joinParts (horizontal m) μ := by

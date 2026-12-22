@@ -39,6 +39,12 @@ Foundational tools of classical and difference Nevanlinna theory on `ℂ`:
   `ValueDistribution.characteristic_shift_sub_isSmallError`,
   `ValueDistribution.logCounting_top_shift_sub_isSmallError`,
   `ValueDistribution.logCounting_zero_shift_sub_isSmallError`
+
+## References
+
+* Rui-Chun Chen, Zhi-Tao Wen, *Difference "abc" theorem for entire functions and Difference
+  analogue of truncated version of Nevanlinna second main theorem*, arXiv:2405.06317 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

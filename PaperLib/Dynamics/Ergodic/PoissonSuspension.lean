@@ -9,7 +9,7 @@ public import PaperLib.Dynamics.Ergodic.FockMixing
 public import PaperLib.Dynamics.Ergodic.GroupSystem
 public import PaperLib.Dynamics.Ergodic.PoissonChaos
 public import Mathlib.Data.List.TFAE
-public import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreservingEquiv
+public import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 public import TauCeti.Probability.PointProcess.Poisson.Basic
 public import TauCeti.Probability.PointProcess.Poisson.Construction
 
@@ -29,9 +29,7 @@ for Poisson suspensions of measure-preserving group actions indexed by an arbitr
 ## Main declarations
 
 - Re-exported from `PaperLib.Dynamics.Ergodic.PoissonChaos`:
-  `MeasureTheory.isPoissonRandomMeasure_poissonLaw`,
   `MeasureTheory.measurePreserving_map_poissonLaw`, `MeasureTheory.map_comp_map_ae_eq_id`,
-  `MeasureTheory.constOneLp`, `MeasureTheory.constOneLp_coeFn`,
   `MeasureTheory.poissonFockEquiv`, `MeasureTheory.poissonFockEquiv_vacuum`,
   `MeasureTheory.poissonFockEquiv_indicatorConst`, `MeasureTheory.poissonFockEquiv_intertwines`.
 - `MeasureTheory.poissonProdFockEquiv`, `MeasureTheory.poissonProdFockEquiv_vacuum`,
@@ -46,6 +44,12 @@ for Poisson suspensions of measure-preserving group actions indexed by an arbitr
 - `MeasureTheory.exists_nontrivial_poissonSuspension_weaklyMixing`,
   `MeasureTheory.exists_nontrivial_poissonSuspension_not_ergodic`:
   `[Nontrivial]` separation witnesses.
+
+## References
+
+* Howard H. Yang, Ahmed Arafa, Tony Q. S. Quek, H. Vincent Poor, *Spatiotemporal Analysis for
+  Age of Information in Random Access Networks under Last-Come First-Serve with Replacement
+  Protocol*, arXiv:2109.08825 (2021) (source licensed under CC BY 4.0).
 -/
 
 noncomputable section
@@ -339,28 +343,28 @@ equivalent to `Lp ℂ 2 (ℓ.poissonLaw.prod ℓ.poissonLaw)`. -/
 public def poissonProdFockEquiv {L : Type*} [MeasurableSpace L] (ℓ : Measure L) [SigmaFinite ℓ] :
     SymmetricFock.SymFock (WithLp 2 (Lp ℂ 2 ℓ × Lp ℂ 2 ℓ)) ≃ₗᵢ[ℂ]
       Lp ℂ 2 (ℓ.poissonLaw.prod ℓ.poissonLaw) :=
-  (poissonProdFockEquivPair ℓ).1
+  (poissonProdFockEquivPair ℓ).val
 
 private lemma poissonProdFockEquiv_apply_partition {L : Type*} [MeasurableSpace L] (ℓ : Measure L)
     [SigmaFinite ℓ] (P Q : PoissonPartition L ℓ) :
     poissonProdFockEquiv ℓ (SymmetricFock.expVec (prodStepVec ℓ P Q)) = prodWickLp ℓ P Q :=
-  (poissonProdFockEquivPair ℓ).2 (P, Q)
+  (poissonProdFockEquivPair ℓ).property (P, Q)
 
 /-- `poissonProdFockEquiv` maps the vacuum vector `SymmetricFock.vacuum` to the constant function
-`constOneLp (ℓ.poissonLaw.prod ℓ.poissonLaw)`. -/
+`Lp.const 2 (ℓ.poissonLaw.prod ℓ.poissonLaw) (1 : ℂ)`. -/
 @[simp]
 public theorem poissonProdFockEquiv_vacuum {L : Type*} [MeasurableSpace L] (ℓ : Measure L)
     [SigmaFinite ℓ] :
     poissonProdFockEquiv ℓ SymmetricFock.vacuum =
-      constOneLp (ℓ.poissonLaw.prod ℓ.poissonLaw) := by
+      Lp.const 2 (ℓ.poissonLaw.prod ℓ.poissonLaw) (1 : ℂ) := by
   let P := PoissonPartition.empty L ℓ
   have hstep : prodStepVec ℓ P P = 0 := by
     apply (WithLp.equiv 2 (Lp ℂ 2 ℓ × Lp ℂ 2 ℓ)).injective
     ext1 <;> simp [prodStepVec, P]
-  have hwick : prodWickLp ℓ P P = constOneLp (ℓ.poissonLaw.prod ℓ.poissonLaw) := by
+  have hwick : prodWickLp ℓ P P = Lp.const 2 (ℓ.poissonLaw.prod ℓ.poissonLaw) (1 : ℂ) := by
     apply Lp.ext
     filter_upwards [prodWickLp_coeFn_ae ℓ P P,
-      constOneLp_coeFn (ℓ.poissonLaw.prod ℓ.poissonLaw)] with p h1 h2
+      Lp.coeFn_const 2 (ℓ.poissonLaw.prod ℓ.poissonLaw) (1 : ℂ)] with p h1 h2
     rw [h1, h2, prodWickFun, poissonWickFun_empty, poissonWickFun_empty, mul_one]; rfl
   rw [← SymmetricFock.expVec_zero_vec, ← hstep, poissonProdFockEquiv_apply_partition ℓ P P, hwick]
 
@@ -408,10 +412,9 @@ public theorem poissonProdFockEquiv_intertwines {L : Type*} [MeasurableSpace L] 
       (U.withLpProdCongr 2 U)).toContinuousLinearEquiv.toContinuousLinearMap
   let T₂ := U_prod.toContinuousLinearEquiv.toContinuousLinearMap.comp
     (poissonProdFockEquiv ℓ).toContinuousLinearEquiv.toContinuousLinearMap
-  refine eq_of_continuousLinear_eq_on_dense T₁ T₂
-    (fun p : PoissonPartition L ℓ × PoissonPartition L ℓ ↦
-      SymmetricFock.expVec (prodStepVec ℓ p.1 p.2))
-    (dense_span_expVec_prodStepVec ℓ) (fun ⟨P, Q⟩ ↦ ?_) Φ
+  refine DFunLike.congr_fun (ContinuousLinearMap.ext_on
+    (dense_span_expVec_prodStepVec ℓ) (f := T₁) (g := T₂) ?_) Φ
+  rintro _ ⟨⟨P, Q⟩, rfl⟩
   let P' := P.preimage hf₁; let Q' := Q.preimage hf₁
   change poissonProdFockEquiv ℓ
       (_root_.SymmetricFock.secondQuantUnitary (U.withLpProdCongr 2 U)
@@ -498,14 +501,14 @@ public theorem IsNullFamily.poissonSuspension_weaklyMixing_of_inv {Θ L : Type*}
       simpa [U, Lp.compMeasurePreservingₗᵢEquiv_apply] using hW_inv θ w hw
   obtain ⟨c, hc⟩ :=
     PaperLib.SymmetricFock.mem_span_vacuum_of_invariant_symFock_prod U hU_no_fin hΦ_inv
-  have hf_eq : f = c • constOneLp P := by
+  have hf_eq : f = c • Lp.const 2 P (1 : ℂ) := by
     rw [show f = poissonProdFockEquiv ℓ Φ from (LinearIsometryEquiv.apply_symm_apply _ _).symm,
       hc, map_smul, poissonProdFockEquiv_vacuum]
   have hae_ind : (fun p : Measure L × Measure L ↦ E.indicator (fun _ ↦ (1 : ℂ)) p) =ᵐ[P]
       fun _ ↦ c := by
     filter_upwards [indicatorConstLp_coeFn (E := ℂ) (p := 2) (hs := hE)
         (hμs := measure_ne_top P E) (c := (1 : ℂ)),
-      hf_eq ▸ Lp.coeFn_smul c (constOneLp P), constOneLp_coeFn P] with p hp1 hp2 hp3
+      hf_eq ▸ Lp.coeFn_smul c (Lp.const 2 P (1 : ℂ)), Lp.coeFn_const 2 P (1 : ℂ)] with p hp1 hp2 hp3
     rw [← hp1, hp2, Pi.smul_apply, hp3, Function.const_apply, smul_eq_mul, mul_one]
   by_cases hc0 : c = 0
   · left; rw [hc0] at hae_ind
@@ -540,7 +543,7 @@ public theorem IsFamilyErgodic.isNullFamily_of_poissonSuspension {Θ L : Type*} 
       rw [Set.mem_symmDiff, Set.mem_preimage]; by_cases h1 : T θ x ∈ A <;> simp_all
     change ((θm.map (T θ)) A = 0) ↔ (θm A = 0)
     rw [Measure.map_apply (hT θ).measurable hA, measure_congr hae_eq]
-  have hlaw := (isPoissonRandomMeasure_poissonLaw ℓ).hasLaw hA hAfin
+  have hlaw := (Measure.isPoissonRandomMeasure_poissonLaw ℓ).hasLaw hA hAfin
   have hprob : ℓ.poissonLaw E = ENNReal.ofReal (Real.exp (- (ℓ A).toNNReal)) := by
     have hmap0 : Measure.map (fun θm : Measure L ↦ θm A) ℓ.poissonLaw {0} = ℓ.poissonLaw E := by
       rw [show E = (fun θm : Measure L ↦ θm A) ⁻¹' {0} from rfl,
@@ -657,7 +660,7 @@ public theorem exists_nontrivial_poissonSuspension_weaklyMixing :
           _ ≤ Measure.count {x : ℤ | ¬ (x ∈ T g ⁻¹' A ↔ x ∈ A)} :=
               measure_mono (Set.singleton_subset_iff.mpr hmem)
           _ = 0 := hzero
-      exact one_ne_zero (le_zero_iff.mp h1)
+      exact one_ne_zero (nonpos_iff_eq_zero.mp h1)
   have hnontriv : Nontrivial (Measure ℤ) := ⟨⟨0, Measure.dirac 0, fun h ↦ by
     have h0 := congrArg (fun μ : Measure ℤ ↦ μ Set.univ) h; simp at h0⟩⟩
   exact ⟨Multiplicative ℤ, ℤ, inferInstance, inferInstance, Measure.count, inferInstance, T,

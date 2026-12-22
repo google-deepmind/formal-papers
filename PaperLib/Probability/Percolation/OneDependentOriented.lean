@@ -53,6 +53,11 @@ Boolean fields, building on `PaperLib.Probability.Coupling.OneDependentDominatio
 ## Formalization notes
 
 None.
+
+## References
+
+* A. M. B. Nascimento, *Multiple Phase Transitions for an Infinite System of Spiking Neurons*,
+  arXiv:2102.03416 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -454,7 +459,7 @@ def IsRowwiseOneDependentParity {Ω : Type*} [MeasurableSpace Ω] (μ : Measure 
   iIndepFun (fun k ω (m : ℤ) ↦ U (m, k) ω) μ ∧
   ∀ (k : ℕ) (m₀ : ℤ) (j : ℕ),
     IndepFun (U (m₀ + 2 * (j : ℤ), k))
-      (fun ω (i : Fin (j - 1)) ↦ U (m₀ + 2 * (i.1 : ℤ), k) ω) μ
+      (fun ω (i : Fin (j - 1)) ↦ U (m₀ + 2 * (i.val : ℤ), k) ω) μ
 
 /-- Definitional expansion of `IsRowwiseOneDependentParity`. -/
 theorem isRowwiseOneDependentParity_def {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω)
@@ -463,7 +468,7 @@ theorem isRowwiseOneDependentParity_def {Ω : Type*} [MeasurableSpace Ω] (μ : 
       iIndepFun (fun k ω (m : ℤ) ↦ U (m, k) ω) μ ∧
       ∀ (k : ℕ) (m₀ : ℤ) (j : ℕ),
         IndepFun (U (m₀ + 2 * (j : ℤ), k))
-          (fun ω (i : Fin (j - 1)) ↦ U (m₀ + 2 * (i.1 : ℤ), k) ω) μ :=
+          (fun ω (i : Fin (j - 1)) ↦ U (m₀ + 2 * (i.val : ℤ), k) ω) μ :=
   Iff.rfl
 
 /-- Characterization of `IsRowwiseOneDependentParity` matching the finite-prefix subtype condition
@@ -473,26 +478,26 @@ theorem isRowwiseOneDependentParity_iff_subtype {Ω : Type*} [MeasurableSpace Ω
     IsRowwiseOneDependentParity μ U ↔
       iIndepFun (fun k ω (m : ℤ) ↦ U (m, k) ω) μ ∧
       ∀ (k : ℕ) (m₀ : ℤ) (N : ℕ) (j : Fin (N + 1)),
-        IndepFun (U (m₀ + 2 * (j.1 : ℤ), k))
-          (fun ω (i : {i : Fin (N + 1) // i.1 + 1 < j.1}) ↦
-            U (m₀ + 2 * (i.1.1 : ℤ), k) ω) μ := by
+        IndepFun (U (m₀ + 2 * (j.val : ℤ), k))
+          (fun ω (i : {i : Fin (N + 1) // i.val + 1 < j.val}) ↦
+            U (m₀ + 2 * (i.val.val : ℤ), k) ω) μ := by
   refine and_congr_right fun _ ↦ ⟨fun h k m₀ N j ↦ ?_, fun h k m₀ j ↦ ?_⟩
-  · have hcomp : (fun ω (i : {i : Fin (N + 1) // i.1 + 1 < j.1}) ↦
-        U (m₀ + 2 * (i.1.1 : ℤ), k) ω) =
-        (fun (f : Fin (j.1 - 1) → Bool) (i : {i : Fin (N + 1) // i.1 + 1 < j.1}) ↦
-          f ⟨i.1.1, by have := i.2; omega⟩) ∘
-          (fun ω (i : Fin (j.1 - 1)) ↦ U (m₀ + 2 * (i.1 : ℤ), k) ω) := rfl
+  · have hcomp : (fun ω (i : {i : Fin (N + 1) // i.val + 1 < j.val}) ↦
+        U (m₀ + 2 * (i.val.val : ℤ), k) ω) =
+        (fun (f : Fin (j.val - 1) → Bool) (i : {i : Fin (N + 1) // i.val + 1 < j.val}) ↦
+          f ⟨i.val.val, by have := i.property; omega⟩) ∘
+          (fun ω (i : Fin (j.val - 1)) ↦ U (m₀ + 2 * (i.val : ℤ), k) ω) := rfl
     rw [hcomp]
-    exact (h k m₀ j.1).comp measurable_id (measurable_of_countable _)
+    exact (h k m₀ j.val).comp measurable_id (measurable_of_countable _)
   · have hj := h k m₀ j ⟨j, Nat.lt_succ_self j⟩
-    have hcomp : (fun ω (i : Fin (j - 1)) ↦ U (m₀ + 2 * (i.1 : ℤ), k) ω) =
-        (fun (f : {i : Fin (j + 1) // i.1 + 1 < j} → Bool) (i : Fin (j - 1)) ↦
-          f ⟨⟨i.1, Nat.lt_trans (Nat.lt_of_lt_of_le i.isLt (Nat.sub_le j 1))
+    have hcomp : (fun ω (i : Fin (j - 1)) ↦ U (m₀ + 2 * (i.val : ℤ), k) ω) =
+        (fun (f : {i : Fin (j + 1) // i.val + 1 < j} → Bool) (i : Fin (j - 1)) ↦
+          f ⟨⟨i.val, Nat.lt_trans (Nat.lt_of_lt_of_le i.isLt (Nat.sub_le j 1))
             (Nat.lt_succ_self j)⟩, by
-              have hi : i.1 < j - 1 := i.isLt
+              have hi : i.val < j - 1 := i.isLt
               exact Nat.lt_of_lt_of_le (Nat.add_lt_add_right hi 1) (by omega)⟩) ∘
-          (fun ω (i : {i : Fin (j + 1) // i.1 + 1 < j}) ↦
-            U (m₀ + 2 * (i.1.1 : ℤ), k) ω) := rfl
+          (fun ω (i : {i : Fin (j + 1) // i.val + 1 < j}) ↦
+            U (m₀ + 2 * (i.val.val : ℤ), k) ω) := rfl
     rw [hcomp]
     exact hj.comp measurable_id (measurable_of_countable _)
 
@@ -500,8 +505,8 @@ theorem isRowwiseOneDependentParity_iff_subtype {Ω : Type*} [MeasurableSpace Ω
 theorem IsRowwiseOneDependentParity.isOneDependentPrefix {Ω : Type*} [MeasurableSpace Ω]
     {μ : Measure Ω} {U : ℤ × ℕ → Ω → Bool} (hU : IsRowwiseOneDependentParity μ U)
     (k : ℕ) (m₀ : ℤ) (N : ℕ) :
-    IsOneDependentPrefix μ (fun (j : Fin (N + 1)) ω ↦ U (m₀ + 2 * (j.1 : ℤ), k) ω) :=
-  (isOneDependentPrefix_def _ _).mpr fun j ↦ hU.2 k m₀ j.1
+    IsOneDependentPrefix μ (fun (j : Fin (N + 1)) ω ↦ U (m₀ + 2 * (j.val : ℤ), k) ω) :=
+  (isOneDependentPrefix_def _ _).mpr fun j ↦ hU.2 k m₀ j.val
 
 /-- Finite parity cone $\{(m, k) \in \mathbb{Z} \times \mathbb{N} \mid \mathrm{Even}(m + k),\,
 k \le 2 n,\, |m| \le k\}$. -/
@@ -519,24 +524,24 @@ theorem mem_parityCone_iff {n : ℕ} {z : ℤ × ℕ} :
   Iff.rfl
 
 private def boxRowStart (n : ℕ) (k : Fin (2 * n + 1)) : ℤ :=
-  -(2 * (n : ℤ)) + ((k.1 % 2 : ℕ) : ℤ)
+  -(2 * (n : ℤ)) + ((k.val % 2 : ℕ) : ℤ)
 
 private def boxSite (n : ℕ) (k j : Fin (2 * n + 1)) : ℤ × ℕ :=
-  (boxRowStart n k + 2 * (j.1 : ℤ), k.1)
+  (boxRowStart n k + 2 * (j.val : ℤ), k.val)
 
 private lemma boxSite_injective (n : ℕ) :
     Function.Injective (fun p : Fin (2 * n + 1) × Fin (2 * n + 1) ↦ boxSite n p.1 p.2) := by
   intro ⟨k₁, j₁⟩ ⟨k₂, j₂⟩ h
   simp only [boxSite, Prod.mk.injEq] at h
   obtain rfl : k₁ = k₂ := Fin.ext h.2
-  have h1 : (j₁.1 : ℤ) = (j₂.1 : ℤ) := by linarith [h.1]
+  have h1 : (j₁.val : ℤ) = (j₂.val : ℤ) := by linarith [h.1]
   exact Prod.ext rfl (Fin.ext (Int.ofNat.inj h1))
 
 private lemma boxSite_rev_fst (n : ℕ) (k j : Fin (2 * n + 1)) :
-    boxSite n (Fin.rev k) j = ((boxSite n k j).1, 2 * n - k.1) := by
+    boxSite n (Fin.rev k) j = ((boxSite n k j).1, 2 * n - k.val) := by
   simp only [boxSite, boxRowStart, Fin.val_rev, Prod.mk.injEq]
-  have hk_le : k.1 ≤ 2 * n := by omega
-  have hmod : (2 * n + 1 - (k.1 + 1)) % 2 = k.1 % 2 := by omega
+  have hk_le : k.val ≤ 2 * n := by omega
+  have hmod : (2 * n + 1 - (k.val + 1)) % 2 = k.val % 2 := by omega
   exact ⟨by rw [hmod], by omega⟩
 
 private lemma exists_boxSite_of_parity_bound (n : ℕ) {m : ℤ} {k : ℕ}
@@ -604,22 +609,22 @@ private lemma extendBox_rev_apply (n : ℕ) (ξ : Fin (2 * n + 1) × Fin (2 * n 
     · rintro ⟨⟨k', j'⟩, h⟩
       refine ⟨(Fin.rev k', j'), ?_⟩
       rw [boxSite_rev_fst, h]
-      have hk'_le : k'.1 ≤ 2 * n := by omega
-      have hsnd : 2 * n - k = k'.1 := (Prod.mk.inj h).2.symm
+      have hk'_le : k'.val ≤ 2 * n := by omega
+      have hsnd : 2 * n - k = k'.val := (Prod.mk.inj h).2.symm
       exact Prod.ext rfl (by omega)
     · rintro ⟨⟨k', j'⟩, h⟩
       refine ⟨(Fin.rev k', j'), ?_⟩
       rw [boxSite_rev_fst, h]
-      have hk'_le : k'.1 ≤ 2 * n := by omega
-      have hsnd : k = k'.1 := (Prod.mk.inj h).2.symm
+      have hk'_le : k'.val ≤ 2 * n := by omega
+      have hsnd : k = k'.val := (Prod.mk.inj h).2.symm
       exact Prod.ext rfl (by omega)
   by_cases h1 : ∃ p : Fin (2 * n + 1) × Fin (2 * n + 1), boxSite n p.1 p.2 = (m, 2 * n - k)
   · have h2 := heq.mp h1
     rw [dite_eq_left h1, dite_eq_left h2]
     have hch : boxSite n (Fin.rev (Classical.choose h1).1) (Classical.choose h1).2 = (m, k) := by
       rw [boxSite_rev_fst, Classical.choose_spec h1]
-      have hk1_le : (Classical.choose h1).1.1 ≤ 2 * n := by omega
-      have hsnd : 2 * n - k = (Classical.choose h1).1.1 :=
+      have hk1_le : (Classical.choose h1).1.val ≤ 2 * n := by omega
+      have hsnd : 2 * n - k = (Classical.choose h1).1.val :=
         (Prod.mk.inj (Classical.choose_spec h1)).2.symm
       exact Prod.ext rfl (by omega)
     have hinv : (Fin.rev (Classical.choose h1).1, (Classical.choose h1).2) = Classical.choose h2 :=
@@ -662,13 +667,13 @@ private def embedFwd (n : ℕ) (p : Fin (2 * n + 1) × Fin (2 * n + 1)) : ℕ ×
   if |z.1| ≤ (z.2 : ℤ) then
     ((((z.2 : ℤ) + z.1) / 2).toNat, (((z.2 : ℤ) - z.1) / 2).toNat)
   else
-    (2 * n + 1 + p.1.1, p.2.1)
+    (2 * n + 1 + p.1.val, p.2.val)
 
 private lemma boxSite_parity (n : ℕ) (k j : Fin (2 * n + 1)) :
     Even ((boxSite n k j).1 + ((boxSite n k j).2 : ℤ)) := by
   simp only [boxSite, boxRowStart]
-  have hmod : ((k.1 : ℤ) - ((k.1 % 2 : ℕ) : ℤ)) % 2 = 0 := by omega
-  refine ⟨(j.1 : ℤ) - (n : ℤ) + ((k.1 : ℤ) + ((k.1 % 2 : ℕ) : ℤ)) / 2, ?_⟩
+  have hmod : ((k.val : ℤ) - ((k.val % 2 : ℕ) : ℤ)) % 2 = 0 := by omega
+  refine ⟨(j.val : ℤ) - (n : ℤ) + ((k.val : ℤ) + ((k.val % 2 : ℕ) : ℤ)) / 2, ?_⟩
   omega
 
 private lemma quadToParity_embedFwd_of_le (n : ℕ) (p : Fin (2 * n + 1) × Fin (2 * n + 1))
@@ -706,25 +711,25 @@ private lemma embedFwd_injective (n : ℕ) : Function.Injective (embedFwd n) := 
       have hq := congrArg Prod.snd (quadToParity_embedFwd_of_le n p₁ h1)
       have hq_snd : (quadToParity (embedFwd n p₁)).2 =
           (embedFwd n p₁).1 + (embedFwd n p₁).2 := rfl
-      have hbox_snd : (boxSite n p₁.1 p₁.2).2 = p₁.1.1 := rfl
-      have hlt : p₁.1.1 ≤ 2 * n := Nat.lt_succ_iff.mp p₁.1.isLt
+      have hbox_snd : (boxSite n p₁.1 p₁.2).2 = p₁.1.val := rfl
+      have hlt : p₁.1.val ≤ 2 * n := Nat.lt_succ_iff.mp p₁.1.isLt
       omega
     have hsum2 : 2 * n + 1 ≤ (embedFwd n p₂).1 + (embedFwd n p₂).2 := by
-      have hdef : embedFwd n p₂ = (2 * n + 1 + p₂.1.1, p₂.2.1) := by
+      have hdef : embedFwd n p₂ = (2 * n + 1 + p₂.1.val, p₂.2.val) := by
         dsimp only [embedFwd]; rw [ite_eq_right h2]
       rw [hdef]; omega
     have hsum_eq := congrArg (fun z : ℕ × ℕ ↦ z.1 + z.2) heq
     omega
   · have hsum1 : 2 * n + 1 ≤ (embedFwd n p₁).1 + (embedFwd n p₁).2 := by
-      have hdef : embedFwd n p₁ = (2 * n + 1 + p₁.1.1, p₁.2.1) := by
+      have hdef : embedFwd n p₁ = (2 * n + 1 + p₁.1.val, p₁.2.val) := by
         dsimp only [embedFwd]; rw [ite_eq_right h1]
       rw [hdef]; omega
     have hsum2 : (embedFwd n p₂).1 + (embedFwd n p₂).2 ≤ 2 * n := by
       have hq := congrArg Prod.snd (quadToParity_embedFwd_of_le n p₂ h2)
       have hq_snd : (quadToParity (embedFwd n p₂)).2 =
           (embedFwd n p₂).1 + (embedFwd n p₂).2 := rfl
-      have hbox_snd : (boxSite n p₂.1 p₂.2).2 = p₂.1.1 := rfl
-      have hlt : p₂.1.1 ≤ 2 * n := Nat.lt_succ_iff.mp p₂.1.isLt
+      have hbox_snd : (boxSite n p₂.1 p₂.2).2 = p₂.1.val := rfl
+      have hlt : p₂.1.val ≤ 2 * n := Nat.lt_succ_iff.mp p₂.1.isLt
       omega
     have hsum_eq := congrArg (fun z : ℕ × ℕ ↦ z.1 + z.2) heq
     omega
@@ -767,7 +772,7 @@ theorem exists_parityCone_bernoulliHomMeasure_coupling
     (n : ℕ) :
     ∃ W : (Ω × (Fin (2 * n + 1) → Fin (2 * n + 1) → ℝ)) → parityCone n → Bool,
       Measurable W ∧
-      (∀ p (z : parityCone n), W p z ≤ U z.1 p.1) ∧
+      (∀ p (z : parityCone n), W p z ≤ U z.val p.1) ∧
       HasLaw W (bernoulliHomMeasure (parityCone n) q)
         (μ.prod (Measure.pi fun _ : Fin (2 * n + 1) ↦
           Measure.pi fun _ : Fin (2 * n + 1) ↦ volume.restrict (Set.Icc (0 : ℝ) 1))) := by
@@ -778,25 +783,27 @@ theorem exists_parityCone_bernoulliHomMeasure_coupling
   have hX_meas : ∀ k j, Measurable (X k j) := fun k j ↦ hU_meas (boxSite n k j)
   have hX_rows : iIndepFun (fun k ω j ↦ X k j ω) μ := by
     have hcomp : (fun (k : Fin (2 * n + 1)) ω (j : Fin (2 * n + 1)) ↦ X k j ω) =
-        fun k ↦ (fun (f : ℤ → Bool) j ↦ f (boxRowStart n k + 2 * (j.1 : ℤ))) ∘
-          (fun ω (m : ℤ) ↦ U (m, k.1) ω) := rfl
+        fun k ↦ (fun (f : ℤ → Bool) j ↦ f (boxRowStart n k + 2 * (j.val : ℤ))) ∘
+          (fun ω (m : ℤ) ↦ U (m, k.val) ω) := rfl
     rw [hcomp]
     exact (hU_indep.1.precomp Fin.val_injective).comp _ fun k ↦
       Measurable.of_eval fun j ↦ measurable_pi_apply _
   have hX_row_indep : ∀ k, IsOneDependentPrefix μ (X k) := fun k ↦
-    hU_indep.isOneDependentPrefix k.1 (boxRowStart n k) (2 * n)
+    hU_indep.isOneDependentPrefix k.val (boxRowStart n k) (2 * n)
   obtain ⟨Y, hY_meas, hY_le, hY_law⟩ := exists_bernoulliHomMeasure_rowwise_coupling μ X hX_meas
     hX_rows hX_row_indep hq (fun _ _ ↦ hle _ _)
   let μ' := μ.prod (Measure.pi fun _ : Fin (2 * n + 1) ↦
     Measure.pi fun _ : Fin (2 * n + 1) ↦ volume.restrict (Set.Icc (0 : ℝ) 1))
   let toBox : parityCone n → Fin (2 * n + 1) × Fin (2 * n + 1) := fun z ↦
     Classical.choose (exists_boxSite_of_parity_bound n
-      (mem_parityCone_iff.mp z.2).1 (mem_parityCone_iff.mp z.2).2.1
-      (by have := (mem_parityCone_iff.mp z.2).2.2; have := (mem_parityCone_iff.mp z.2).2.1; omega))
-  have htoBox_spec : ∀ z : parityCone n, boxSite n (toBox z).1 (toBox z).2 = z.1 :=
+      (mem_parityCone_iff.mp z.property).1 (mem_parityCone_iff.mp z.property).2.1
+      (by have := (mem_parityCone_iff.mp z.property).2.2; have :=
+          (mem_parityCone_iff.mp z.property).2.1; omega))
+  have htoBox_spec : ∀ z : parityCone n, boxSite n (toBox z).1 (toBox z).2 = z.val :=
     fun z ↦ Classical.choose_spec (exists_boxSite_of_parity_bound n
-      (mem_parityCone_iff.mp z.2).1 (mem_parityCone_iff.mp z.2).2.1
-      (by have := (mem_parityCone_iff.mp z.2).2.2; have := (mem_parityCone_iff.mp z.2).2.1; omega))
+      (mem_parityCone_iff.mp z.property).1 (mem_parityCone_iff.mp z.property).2.1
+      (by have := (mem_parityCone_iff.mp z.property).2.2; have :=
+          (mem_parityCone_iff.mp z.property).2.1; omega))
   have htoBox_inj : Function.Injective toBox := by
     intro z₁ z₂ h
     ext1
@@ -807,7 +814,7 @@ theorem exists_parityCone_bernoulliHomMeasure_coupling
   let W : (Ω × (Fin (2 * n + 1) → Fin (2 * n + 1) → ℝ)) → parityCone n → Bool :=
     fun p z ↦ Y (toBox z).1 (toBox z).2 p
   have hW_meas : Measurable W := Measurable.of_eval fun z ↦ hY_meas (toBox z).1 (toBox z).2
-  have hW_le : ∀ p (z : parityCone n), W p z ≤ U z.1 p.1 := fun p z ↦ by
+  have hW_le : ∀ p (z : parityCone n), W p z ≤ U z.val p.1 := fun p z ↦ by
     simpa only [X, htoBox_spec z] using hY_le (toBox z).1 (toBox z).2 p
   let restr : (Fin (2 * n + 1) × Fin (2 * n + 1) → Bool) → parityCone n → Bool :=
     fun ξ z ↦ ξ (toBox z)
@@ -1065,13 +1072,13 @@ theorem parityReturnProb_ge_of_le
   have hX_meas : ∀ k j, Measurable (X k j) := fun k j ↦ hU_meas (boxSite n k j)
   have hX_rows : iIndepFun (fun k ω j ↦ X k j ω) μ := by
     have hcomp : (fun (k : Fin (2 * n + 1)) ω (j : Fin (2 * n + 1)) ↦ X k j ω) =
-        fun k ↦ (fun (f : ℤ → Bool) j ↦ f (boxRowStart n k + 2 * (j.1 : ℤ))) ∘
-          (fun ω (m : ℤ) ↦ U (m, k.1) ω) := rfl
+        fun k ↦ (fun (f : ℤ → Bool) j ↦ f (boxRowStart n k + 2 * (j.val : ℤ))) ∘
+          (fun ω (m : ℤ) ↦ U (m, k.val) ω) := rfl
     rw [hcomp]
     exact (hU_indep.1.precomp Fin.val_injective).comp _ fun k ↦
       Measurable.of_eval fun j ↦ measurable_pi_apply _
   have hdom := bernoulliHomMeasure_real_le_of_rowwise_isOneDependentPrefix μ X hX_meas hX_rows
-    (fun k ↦ hU_indep.isOneDependentPrefix k.1 (boxRowStart n k) (2 * n))
+    (fun k ↦ hU_indep.isOneDependentPrefix k.val (boxRowStart n k) (2 * n))
     hq (fun _ _ ↦ hle _ _) (hE_right_up.inter hE_rev_up) (hmE_right.inter hmE_rev)
   have hsub_ret : {ω | (fun p : B ↦ X p.1 p.2 ω) ∈ E_right ∩ E_rev} ⊆
       {ω | HasParityOpenPath (U · ω) (0, 0) (0, 2 * n)} := by
@@ -1161,7 +1168,7 @@ private lemma bernoulliHomMeasure_paired_false {ι : Type*} (p₀ : unitInterval
       rw [Set.mem_singleton_iff] at h
       exact ⟨congrFun h ⟨a, Set.mem_insert a {b}⟩, congrFun h ⟨b, Set.mem_insert_of_mem a rfl⟩⟩
   have hm : Measurable (S.domRestrict (π := fun _ : ι ↦ Bool)) :=
-    Measurable.of_eval fun i : ↥S ↦ measurable_pi_apply i.1
+    Measurable.of_eval fun i : ↥S ↦ measurable_pi_apply i.val
   rw [hpre, measureReal_def, ← Measure.map_apply hm (measurableSet_singleton c₀),
     bernoulliHomMeasure_def, map_domRestrict_bernoulliProdMeasure, ← measureReal_def,
     bernoulliProdMeasure_real_singleton]
@@ -1194,7 +1201,7 @@ private lemma bernoulliHomMeasure_triple_false {ι : Type*} (p₀ : unitInterval
         congrFun h ⟨b, Set.mem_insert_of_mem a (Set.mem_insert b {c})⟩,
         congrFun h ⟨c, Set.mem_insert_of_mem a (Set.mem_insert_of_mem b rfl)⟩⟩
   have hm : Measurable (S.domRestrict (π := fun _ : ι ↦ Bool)) :=
-    Measurable.of_eval fun i : ↥S ↦ measurable_pi_apply i.1
+    Measurable.of_eval fun i : ↥S ↦ measurable_pi_apply i.val
   rw [hpre, measureReal_def, ← Measure.map_apply hm (measurableSet_singleton c₀),
     bernoulliHomMeasure_def, map_domRestrict_bernoulliProdMeasure, ← measureReal_def,
     bernoulliProdMeasure_real_singleton]
@@ -1261,11 +1268,11 @@ theorem exists_nontrivial_rowwiseOneDependent_witness :
           (fun g : ({(k, m₀ + 2 * (j : ℤ)), (k, m₀ + 2 * (j : ℤ) + 1)} : Set (ℕ × ℤ)) → Bool ↦
             g ⟨(k, m₀ + 2 * (j : ℤ)), by simp⟩ || g ⟨(k, m₀ + 2 * (j : ℤ) + 1), by simp⟩) ∘
             ({(k, m₀ + 2 * (j : ℤ)), (k, m₀ + 2 * (j : ℤ) + 1)} : Set (ℕ × ℤ)).domRestrict := rfl
-      have hc2 : (fun ω (i : Fin (j - 1)) ↦ U (m₀ + 2 * (i.1 : ℤ), k) ω) =
+      have hc2 : (fun ω (i : Fin (j - 1)) ↦ U (m₀ + 2 * (i.val : ℤ), k) ω) =
           (fun (g : {z : ℕ × ℤ | z.1 = k ∧ z.2 < m₀ + 2 * ((j : ℤ) - 1)} → Bool)
             (i : Fin (j - 1)) ↦
-            g ⟨(k, m₀ + 2 * (i.1 : ℤ)), ⟨rfl, by have hi := i.isLt; omega⟩⟩ ||
-            g ⟨(k, m₀ + 2 * (i.1 : ℤ) + 1), ⟨rfl, by have hi := i.isLt; omega⟩⟩) ∘
+            g ⟨(k, m₀ + 2 * (i.val : ℤ)), ⟨rfl, by have hi := i.isLt; omega⟩⟩ ||
+            g ⟨(k, m₀ + 2 * (i.val : ℤ) + 1), ⟨rfl, by have hi := i.isLt; omega⟩⟩) ∘
             ({z : ℕ × ℤ | z.1 = k ∧ z.2 < m₀ + 2 * ((j : ℤ) - 1)} : Set (ℕ × ℤ)).domRestrict :=
         rfl
       rw [hc1, hc2]

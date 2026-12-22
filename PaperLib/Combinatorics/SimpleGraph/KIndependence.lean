@@ -67,6 +67,8 @@ number $\alpha_k(G)$, and the complementary deletion-degree minimax identity on 
 - J. A. Bondy and U. S. R. Murty, *Graph Theory*, Springer, 2007,
   `doi:10.1007/978-1-84628-970-5`.
 - R. Diestel, *Graph Theory*, Springer, 2017, `doi:10.1007/978-3-662-53622-3`.
+* Csilla Bujtás, Pakanun Dokyeesun, Sandi Klav zar, *Thresholds for the monochromatic clique
+  transversal game*, arXiv:2207.03203 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -187,7 +189,7 @@ lemma Iso.isKIndepSet_image_iff {G : SimpleGraph V} {H : SimpleGraph W} (e : G �
     exact h v hv
 
 private lemma image_neighborSet_induce (G : SimpleGraph V) (S : Set V) (v : S) :
-    Subtype.val '' (G.induce S).neighborSet v = G.neighborSet v.1 ∩ S := by
+    Subtype.val '' (G.induce S).neighborSet v = G.neighborSet v.val ∩ S := by
   ext w
   simp only [Set.mem_image, mem_neighborSet, induce_adj, Subtype.exists, exists_and_right,
     exists_eq_right, exists_prop, Set.mem_inter_iff]
@@ -199,14 +201,14 @@ theorem isKIndepSet_coe_iff_degree_induce_le (G : SimpleGraph V) [DecidableRel G
     {k : ℕ} {S : Set V} [Fintype S] :
     G.IsKIndepSet k S ↔ ∀ v : S, (G.induce S).degree v ≤ k := by
   have hdeg : ∀ v : S,
-      (G.neighborSet v.1 ∩ S).Finite ∧ (G.neighborSet v.1 ∩ S).ncard = (G.induce S).degree v :=
+      (G.neighborSet v.val ∩ S).Finite ∧ (G.neighborSet v.val ∩ S).ncard = (G.induce S).degree v :=
     fun v ↦ by
       have hfin : ((G.induce S).neighborSet v).Finite := Set.toFinite _
       rw [← image_neighborSet_induce G S v]
       exact ⟨hfin.image Subtype.val, by
         rw [Set.ncard_image_of_injective _ Subtype.val_injective, ncard_neighborSet]⟩
   refine ⟨fun h v ↦ ?_, fun h v hv ↦ ?_⟩
-  · exact (hdeg v).2 ▸ h.ncard_neighborSet_inter_le v.2
+  · exact (hdeg v).2 ▸ h.ncard_neighborSet_inter_le v.property
   · exact ⟨(hdeg ⟨v, hv⟩).1, (hdeg ⟨v, hv⟩).2.symm ▸ h ⟨v, hv⟩⟩
 
 /-- For a finite subset `S`, `S` is `k`-independent iff `G.induce S` has maximum degree at most
@@ -223,7 +225,7 @@ theorem isKIndepSet_finset_iff_degree_induce_le (G : SimpleGraph V) [DecidableRe
     {k : ℕ} {S : Finset V} :
     G.IsKIndepSet k (S : Set V) ↔ ∀ v : S, (G.induce (S : Set V)).degree v ≤ k :=
   (G.isKIndepSet_coe_iff_degree_induce_le (S := (S : Set V))).trans
-    ⟨fun h v ↦ h ⟨v.1, v.2⟩, fun h v ↦ h ⟨v.1, v.2⟩⟩
+    ⟨fun h v ↦ h ⟨v.val, v.property⟩, fun h v ↦ h ⟨v.val, v.property⟩⟩
 
 /-- Finset maximum-degree characterization of `k`-independence. -/
 theorem isKIndepSet_finset_iff_maxDegree_induce_le (G : SimpleGraph V) [DecidableRel G.Adj]

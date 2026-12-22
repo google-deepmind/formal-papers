@@ -44,6 +44,12 @@ monotonicity transfer, and perturbation bounds without measurable selection.
   `VariationalAnalysis.relaxedMonotone_clarkeSubdiff_integralFunctional`,
   `VariationalAnalysis.norm_sub_le_of_mem_clarkeSubdiff_integralFunctional_linear`,
   `VariationalAnalysis.norm_sub_le_of_mem_clarkeSubdiff_integralFunctional_const`.
+
+## References
+
+* Yun-hua Weng, Tao Chen, Nan-jing Huang, Donal O'Regan, *A new class of fractional impulsive
+  differential hemivariational inequalities with an application*, arXiv:2011.07789 (2020)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

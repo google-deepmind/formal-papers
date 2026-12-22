@@ -52,6 +52,11 @@ $l(r, s) \ge r s$:
 - `Set.isFinsetIPrStar_card_ge`, `Set.not_isFinsetIPrStar_card_ge_pred`,
   `Set.exists_isFinsetIPrStar_not_isFinsetIPrStar_inter`, `Set.not_isFinsetIPrStar_prod_pred`,
   `Set.prod_le_of_forall_isFinsetIPrStar_inter`.
+
+## References
+
+* Sayan Goswami, *Cartesian products of two $CR$ sets*, arXiv:2402.09053 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -63,12 +68,12 @@ open scoped Finset
 private def paddedPullback {α : Type*} [DecidableEq α] (l : ℕ) (H : Fin l → Finset α)
     (C : Set (Finset α)) : Set (Finset ℕ) :=
   {K : Finset ℕ | (∃ k ∈ K, l ≤ k) ∨
-    ((Finset.univ : Finset (Fin l)).filter (fun i ↦ i.1 ∈ K)).biUnion H ∈ C}
+    ((Finset.univ : Finset (Fin l)).filter (fun i ↦ i.val ∈ K)).biUnion H ∈ C}
 
 private lemma mem_paddedPullback_iff {α : Type*} [DecidableEq α] {l : ℕ}
     {H : Fin l → Finset α} {C : Set (Finset α)} {K : Finset ℕ} :
     K ∈ paddedPullback l H C ↔ (∃ k ∈ K, l ≤ k) ∨
-      ((Finset.univ : Finset (Fin l)).filter (fun i ↦ i.1 ∈ K)).biUnion H ∈ C :=
+      ((Finset.univ : Finset (Fin l)).filter (fun i ↦ i.val ∈ K)).biUnion H ∈ C :=
   Iff.rfl
 
 private lemma isFinsetIPrStar_paddedPullback {α : Type*} [LinearOrder α]
@@ -85,7 +90,7 @@ private lemma isFinsetIPrStar_paddedPullback {α : Type*} [LinearOrder α]
     exact ⟨G j, Or.inl ⟨k, hk, hkl⟩, Finset.mem_orderedFiniteUnionsFin_self G j⟩
   · push Not at hhi
     let G' : Fin m → Finset (Fin l) :=
-      fun j ↦ Finset.univ.filter (fun i : Fin l ↦ i.1 ∈ G j)
+      fun j ↦ Finset.univ.filter (fun i : Fin l ↦ i.val ∈ G j)
     have hG'_ne : ∀ j, (G' j).Nonempty := fun j ↦ by
       obtain ⟨k, hk⟩ := hG_ne j
       exact ⟨⟨k, hhi j k hk⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hk⟩⟩
@@ -93,7 +98,7 @@ private lemma isFinsetIPrStar_paddedPullback {α : Type*} [LinearOrder α]
         ∀ i₁ ∈ G' j₁, ∀ i₂ ∈ G' j₂, i₁ < i₂ := by
       intro j₁ j₂ hj i₁ hi₁ i₂ hi₂
       rw [Finset.mem_filter] at hi₁ hi₂
-      exact hG_ord j₁ j₂ hj i₁.1 hi₁.2 i₂.1 hi₂.2
+      exact hG_ord j₁ j₂ hj i₁.val hi₁.2 i₂.val hi₂.2
     let F : Fin m → Finset α := fun j ↦ (G' j).biUnion H
     have hF_ne : ∀ j, (F j).Nonempty := fun j ↦ by
       obtain ⟨i, hi⟩ := hG'_ne j
@@ -111,7 +116,7 @@ private lemma isFinsetIPrStar_paddedPullback {α : Type*} [LinearOrder α]
     let K : Finset ℕ := M.biUnion G
     have hK_mem : K ∈ Finset.orderedFiniteUnionsFin G :=
       (Finset.orderedFiniteUnionsFin_eq_biUnion G).symm ▸ ⟨M, hM_ne, rfl⟩
-    have hfilter : Finset.univ.filter (fun i : Fin l ↦ i.1 ∈ K) = J := by
+    have hfilter : Finset.univ.filter (fun i : Fin l ↦ i.val ∈ K) = J := by
       ext i
       rw [Finset.mem_filter, hMJ i]
       simp only [Finset.mem_univ, true_and]
@@ -207,7 +212,7 @@ theorem exists_isFinsetIPrStar_inter_nat (r s : ℕ+) :
     omega
   have hlA' := (mem_paddedPullback_iff.mp hlA).resolve_left hnot_hi
   have hlB' := (mem_paddedPullback_iff.mp hlB).resolve_left hnot_hi
-  let J : Finset (Fin (l + 1)) := Finset.univ.filter (fun i : Fin (l + 1) ↦ i.1 ∈ K)
+  let J : Finset (Fin (l + 1)) := Finset.univ.filter (fun i : Fin (l + 1) ↦ i.val ∈ K)
   have hJ_ne : J.Nonempty := by
     obtain ⟨k₀, hk₀⟩ := hK_ne
     have hk₀_lt : k₀ < l + 1 := Nat.lt_succ_of_le (le_trans (Finset.le_max' K k₀ hk₀) hlM')
@@ -238,8 +243,8 @@ theorem exists_isFinsetIPrStar_inter {α : Type*} [LinearOrder α] (r s : ℕ+) 
       (paddedPullback (l : ℕ) H A ∩ paddedPullback (l : ℕ) H B).IsFinsetIPrStar l :=
     hl (paddedPullback (l : ℕ) H A) (paddedPullback (l : ℕ) H B) hpullA hpullB
   rw [Set.isFinsetIPrStar_iff_forall_orderedFiniteUnionsFin] at hpullAB
-  let G₀ : Fin (l : ℕ) → Finset ℕ := fun i ↦ {i.1}
-  have hG₀_ne : ∀ i, (G₀ i).Nonempty := fun i ↦ Finset.singleton_nonempty i.1
+  let G₀ : Fin (l : ℕ) → Finset ℕ := fun i ↦ {i.val}
+  have hG₀_ne : ∀ i, (G₀ i).Nonempty := fun i ↦ Finset.singleton_nonempty i.val
   have hG₀_ord : ∀ i j : Fin (l : ℕ), i < j → ∀ x ∈ G₀ i, ∀ y ∈ G₀ j, x < y := by
     intro i j hij x hx y hy
     rw [Finset.mem_singleton.mp hx, Finset.mem_singleton.mp hy]
@@ -253,10 +258,10 @@ theorem exists_isFinsetIPrStar_inter {α : Type*} [LinearOrder α] (r s : ℕ+) 
     omega
   have hKA' := (mem_paddedPullback_iff.mp hKA).resolve_left hnot_hi
   have hKB' := (mem_paddedPullback_iff.mp hKB).resolve_left hnot_hi
-  let J : Finset (Fin (l : ℕ)) := Finset.univ.filter (fun i : Fin (l : ℕ) ↦ i.1 ∈ K)
+  let J : Finset (Fin (l : ℕ)) := Finset.univ.filter (fun i : Fin (l : ℕ) ↦ i.val ∈ K)
   have hJ_ne : J.Nonempty := by
     obtain ⟨i₀, hi₀⟩ := hM_ne
-    have hi₀K : i₀.1 ∈ K := (hMK i₀.1).mpr ⟨i₀, hi₀, Finset.mem_singleton_self i₀.1⟩
+    have hi₀K : i₀.val ∈ K := (hMK i₀.val).mpr ⟨i₀, hi₀, Finset.mem_singleton_self i₀.val⟩
     exact ⟨i₀, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hi₀K⟩⟩
   have hJ_fu : J.biUnion H ∈ Finset.orderedFiniteUnionsFin H :=
     (Finset.orderedFiniteUnionsFin_eq_biUnion H).symm ▸ ⟨J, hJ_ne, rfl⟩
@@ -278,21 +283,21 @@ namespace Finset
 
 /-- The `r`-tuple of consecutive singleton blocks `({1}, ..., {r})` in `Finset ℕ+`. -/
 def singletonSeq (r : ℕ) : Fin r → Finset ℕ+ :=
-  fun i ↦ {⟨i.1 + 1, Nat.succ_pos i.1⟩}
+  fun i ↦ {⟨i.val + 1, Nat.succ_pos i.val⟩}
 
 /-- Definitional equality for `Finset.singletonSeq`. -/
 theorem singletonSeq_def (r : ℕ) :
-    singletonSeq r = fun i : Fin r ↦ {⟨i.1 + 1, Nat.succ_pos i.1⟩} := rfl
+    singletonSeq r = fun i : Fin r ↦ {⟨i.val + 1, Nat.succ_pos i.val⟩} := rfl
 
 /-- The ordered finite unions of `Finset.singletonSeq r` form a finset `IP_r`-set in `Finset ℕ+`. -/
 theorem isFinsetIPrSet_orderedFiniteUnionsFin_singletonSeq (r : ℕ) :
     (orderedFiniteUnionsFin (singletonSeq r)).IsFinsetIPrSet r := by
   refine ⟨singletonSeq r, fun i ↦ Finset.singleton_nonempty _,
     fun i j hij x hx y hy ↦ ?_, Set.Subset.rfl⟩
-  have hx' : x = ⟨i.1 + 1, Nat.succ_pos i.1⟩ := Finset.mem_singleton.mp hx
-  have hy' : y = ⟨j.1 + 1, Nat.succ_pos j.1⟩ := Finset.mem_singleton.mp hy
+  have hx' : x = ⟨i.val + 1, Nat.succ_pos i.val⟩ := Finset.mem_singleton.mp hx
+  have hy' : y = ⟨j.val + 1, Nat.succ_pos j.val⟩ := Finset.mem_singleton.mp hy
   rw [hx', hy']
-  change i.1 + 1 < j.1 + 1
+  change i.val + 1 < j.val + 1
   omega
 
 /-- Membership characterization for `Finset.orderedFiniteUnionsFin (Finset.singletonSeq r)`: it
@@ -303,25 +308,25 @@ consists of all nonempty finite subsets of `{1, ..., r}`. -/
   rw [mem_orderedFiniteUnionsFin_iff]
   constructor
   · rintro ⟨K, ⟨i₀, hi₀⟩, hLK⟩
-    refine ⟨⟨⟨i₀.1 + 1, Nat.succ_pos i₀.1⟩,
+    refine ⟨⟨⟨i₀.val + 1, Nat.succ_pos i₀.val⟩,
       (hLK _).mpr ⟨i₀, hi₀, Finset.mem_singleton_self _⟩⟩, fun x hx ↦ ?_⟩
     obtain ⟨i, _, hxi⟩ := (hLK x).mp hx
-    have hx_eq : x = ⟨i.1 + 1, Nat.succ_pos i.1⟩ := Finset.mem_singleton.mp hxi
+    have hx_eq : x = ⟨i.val + 1, Nat.succ_pos i.val⟩ := Finset.mem_singleton.mp hxi
     rw [hx_eq]
-    exact i.2
+    exact i.isLt
   · rintro ⟨⟨x₀, hx₀⟩, hle⟩
     have hlt : ∀ x ∈ L, (x : ℕ) - 1 < r := fun x hx ↦ by
       have h1 : (x : ℕ) ≤ r := hle x hx
-      have h2 : 0 < (x : ℕ) := x.2
+      have h2 : 0 < (x : ℕ) := x.property
       omega
     have hmk : ∀ x : ℕ+, (⟨(x : ℕ) - 1 + 1, Nat.succ_pos ((x : ℕ) - 1)⟩ : ℕ+) = x := by
       intro x
       apply PNat.coe_inj.mp
       change (x : ℕ) - 1 + 1 = (x : ℕ)
-      have hx_pos : 0 < (x : ℕ) := x.2
+      have hx_pos : 0 < (x : ℕ) := x.property
       omega
     let K : Finset (Fin r) :=
-      Finset.univ.filter (fun i : Fin r ↦ (⟨i.1 + 1, Nat.succ_pos i.1⟩ : ℕ+) ∈ L)
+      Finset.univ.filter (fun i : Fin r ↦ (⟨i.val + 1, Nat.succ_pos i.val⟩ : ℕ+) ∈ L)
     refine ⟨K, ⟨⟨(x₀ : ℕ) - 1, hlt x₀ hx₀⟩,
       Finset.mem_filter.mpr ⟨Finset.mem_univ _, (hmk x₀).symm ▸ hx₀⟩⟩, fun x ↦ ?_⟩
     constructor
@@ -365,7 +370,7 @@ theorem orderedFiniteUnions_singletonInfSeq_eq :
       intro x
       apply PNat.coe_inj.mp
       change (x : ℕ) - 1 + 1 = (x : ℕ)
-      have hx_pos : 0 < (x : ℕ) := x.2
+      have hx_pos : 0 < (x : ℕ) := x.property
       omega
     refine ⟨L.image (fun x : ℕ+ ↦ (x : ℕ) - 1), hL.image _, fun x ↦ ?_⟩
     constructor
@@ -430,7 +435,7 @@ private lemma card_le_of_forall_coe_le {L : Finset ℕ+} {n : ℕ}
   have hsub : L.image (fun x : ℕ+ ↦ (x : ℕ)) ⊆ Finset.Icc 1 n := by
     intro m hm
     obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hm
-    exact Finset.mem_Icc.mpr ⟨x.2, hle x hx⟩
+    exact Finset.mem_Icc.mpr ⟨x.property, hle x hx⟩
   calc L.card
       = (L.image (fun x : ℕ+ ↦ (x : ℕ))).card :=
         (Finset.card_image_of_injective L PNat.coe_injective).symm
@@ -447,7 +452,7 @@ theorem isFinsetIPrStar_card_ge (r : ℕ+) :
   intro H hH_ne hH_ord
   let L : Finset ℕ+ := Finset.univ.biUnion H
   have huniv_ne : (Finset.univ : Finset (Fin (r : ℕ))).Nonempty :=
-    ⟨⟨0, r.2⟩, Finset.mem_univ _⟩
+    ⟨⟨0, r.property⟩, Finset.mem_univ _⟩
   have hL_fu : L ∈ Finset.orderedFiniteUnionsFin H :=
     (Finset.orderedFiniteUnionsFin_eq_biUnion H).symm ▸ ⟨Finset.univ, huniv_ne, rfl⟩
   have hcard : (r : ℕ) ≤ L.card := by
@@ -507,7 +512,7 @@ theorem exists_isFinsetIPrStar_not_isFinsetIPrStar_inter (r s : ℕ+) :
       refine card_le_of_forall_coe_le fun x hx ↦ ?_
       obtain ⟨j, _, hxj⟩ := Finset.mem_biUnion.mp hx
       exact hblock_le j x hxj
-    have hrs_pos : 0 < (r : ℕ) * (s : ℕ) := Nat.mul_pos r.2 s.2
+    have hrs_pos : 0 < (r : ℕ) * (s : ℕ) := Nat.mul_pos r.property s.property
     omega
   refine ⟨A, B, hA, hB, ?_⟩
   ext L
@@ -517,7 +522,7 @@ theorem exists_isFinsetIPrStar_not_isFinsetIPrStar_inter (r s : ℕ+) :
   have hnot_ge : ¬ ∃ x ∈ L, (r : ℕ) * (s : ℕ) ≤ (x : ℕ) := by
     rintro ⟨x, hx, hrx⟩
     have hx_le := hL_le x hx
-    have hrs_pos : 0 < (r : ℕ) * (s : ℕ) := Nat.mul_pos r.2 s.2
+    have hrs_pos : 0 < (r : ℕ) * (s : ℕ) := Nat.mul_pos r.property s.property
     omega
   have hcard_ge : (r : ℕ) ≤ L.card := hLA.resolve_left hnot_ge
   have hcard_lt : L.card < (r : ℕ) := hLB.resolve_left hnot_ge
@@ -544,7 +549,7 @@ theorem prod_le_of_forall_isFinsetIPrStar_inter {r s l : ℕ+}
     (r : ℕ) * (s : ℕ) ≤ (l : ℕ) := by
   by_contra! hlt
   have hrs : 2 ≤ (r : ℕ) * (s : ℕ) := by
-    have hl_pos : 0 < (l : ℕ) := l.2
+    have hl_pos : 0 < (l : ℕ) := l.property
     omega
   obtain ⟨A, B, hA, hB, hnot⟩ := not_isFinsetIPrStar_prod_pred hrs
   have hle : (l : ℕ) ≤ (r : ℕ) * (s : ℕ) - 1 := Nat.le_pred_of_lt hlt

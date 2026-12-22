@@ -1,9 +1,9 @@
 module
 
 public import PaperLib.Analysis.PDE.IntervalLaplacian.Derivatives
+public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Projection
 
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
-import TauCeti.Analysis.InnerProductSpace.Parseval
 
 /-!
 # Sobolev Equivalence, Elliptic Regularity, and Fourier Density for 1D Laplacians
@@ -27,8 +27,8 @@ $(a, b)$ ($a < b$):
      `mem_dirichletLaplacian1D_domain_and_eq_of_forall_inner_deriv`
      and $\mathrm{dom}(A_*)$ via
      `mem_neumannZeroMeanLaplacian1D_domain_and_eq_of_forall_inner_deriv`.
-   - Finite eigenmode truncations `fourierTrunc` in $\mathrm{dom}(A^p)$ and $\mathrm{dom}(A_*^p)$,
-     converging in both $L^2$ and half-power norms.
+   - Finite eigenmode truncations via `HilbertBasis.projection` in $\mathrm{dom}(A^p)$ and
+     $\mathrm{dom}(A_*^p)$, converging in both $L^2$ and half-power norms.
 4. **Concrete `(0, π)` witnesses**: ground-state derivatives and non-membership of $1$ in
    $\mathrm{dom}(A^{1/2})$.
 
@@ -44,11 +44,18 @@ $(a, b)$ ($a < b$):
   `IntervalLaplacian.norm_le_mul_norm_neumannZeroMeanDeriv1D`.
 * `IntervalLaplacian.mem_dirichletLaplacian1D_domain_and_eq_of_forall_inner_deriv`,
   `IntervalLaplacian.mem_neumannZeroMeanLaplacian1D_domain_and_eq_of_forall_inner_deriv`.
-* `IntervalLaplacian.fourierTrunc`, `IntervalLaplacian.sineFourierTrunc_mem_rpow_domain`,
+* `IntervalLaplacian.sineFourierTrunc_mem_rpow_domain`,
   `IntervalLaplacian.cosineFourierTrunc_mem_rpow_domain`,
   `IntervalLaplacian.tendsto_sineFourierTrunc_rpow_half`,
   `IntervalLaplacian.tendsto_cosineFourierTrunc_rpow_half`,
   `IntervalLaplacian.intervalLaplacian_deriv_zero_pi_witness`.
+
+## References
+
+* Fredy Maglorio Sobrado Suárez, Gilson Tumelero, Jackson Luchesi, Marieli Musial Tumelero,
+  Santos Richard Wieller Sanguino Bejarano, *Analyticity for Double Wall Carbon Nanotubes
+  Modeled as Timoshenko Beams with Kelvin-Voigt and Intermediate Damping*, arXiv:2510.09865
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -236,7 +243,7 @@ theorem dirichletDeriv1D_eq_toIntervalL2_deriv (a b : ℝ) (hab : a < b) {u : in
   let du := toIntervalZeroMeanL2 hab (deriv rep) hzm
   have hsum_du : Summable fun n : ℕ ↦
       ‖(intervalCosineZeroMeanBasis a b hab).repr du n‖ ^ 2 :=
-    ((intervalCosineZeroMeanBasis a b hab).hasSum_norm_sq_inner du).summable.congr
+    ((intervalCosineZeroMeanBasis a b hab).summable_norm_inner_sq du).congr
       fun n ↦ by rw [HilbertBasis.repr_apply_apply]
   have hu : u ∈ ((dirichletLaplacian1D a b hab).rpow
       (isSelfAdjoint_dirichletLaplacian1D a b hab)
@@ -272,7 +279,7 @@ theorem mem_rpow_half_dirichletLaplacian1D_domain_iff_isInH1ZeroInterval (a b : 
     obtain ⟨hrep1, hrep_deriv⟩ :=
       isInH1Interval_primitive_left hab (intervalL2_isInL2Interval (du : intervalL2 a b))
     have hrep0 : TauCeti.IsInH1ZeroInterval a b rep :=
-      (TauCeti.isInH1ZeroInterval_iff).2 ⟨hrep1, by simp [rep], du.2⟩
+      (TauCeti.isInH1ZeroInterval_iff).2 ⟨hrep1, by simp [rep], du.property⟩
     let w : intervalL2 a b := toIntervalL2 rep hrep1.isInL2Interval
     obtain ⟨hw_mem, hw_deriv⟩ :=
       dirichletDeriv1D_eq_toIntervalL2_deriv a b hab hrep0 (coeFn_toIntervalL2_ae _)
@@ -318,7 +325,7 @@ theorem neumannZeroMeanDeriv1D_eq_toIntervalL2_deriv (a b : ℝ) (hab : a < b)
   have hcoeff := deriv_rep_neumann_fourier_coeffs hab hrep hae
   let dv := toIntervalL2 (deriv rep) (TauCeti.isInL2Interval_iff.2 hrep.memLp_deriv)
   have hsum_dv : Summable fun n : ℕ ↦ ‖(intervalSineBasis a b hab).repr dv n‖ ^ 2 :=
-    ((intervalSineBasis a b hab).hasSum_norm_sq_inner dv).summable.congr
+    ((intervalSineBasis a b hab).summable_norm_inner_sq dv).congr
       fun n ↦ by rw [HilbertBasis.repr_apply_apply]
   have hv : v ∈ ((neumannZeroMeanLaplacian1D a b hab).rpow
       (isSelfAdjoint_neumannZeroMeanLaplacian1D a b hab)
@@ -481,7 +488,7 @@ theorem mem_dirichletLaplacian1D_domain_and_eq_of_forall_inner_deriv (a b : ℝ)
       ← sq, ← intervalEigenvalue_apply] at htest
     exact htest
   have hsum_f : Summable fun n : ℕ ↦ ‖⟪intervalSineBasis a b hab n, f⟫_ℂ‖ ^ 2 :=
-    (intervalSineBasis a b hab).hasSum_norm_sq_inner f |>.summable
+    (intervalSineBasis a b hab).summable_norm_inner_sq f
   have hu1 : (u : intervalL2 a b) ∈ ((dirichletLaplacian1D a b hab).rpow
       (isSelfAdjoint_dirichletLaplacian1D a b hab)
       (isNonnegative_dirichletLaplacian1D a b hab) 1).domain := by
@@ -543,7 +550,7 @@ theorem mem_neumannZeroMeanLaplacian1D_domain_and_eq_of_forall_inner_deriv (a b 
       ← sq, ← intervalEigenvalue_apply] at htest
     exact htest
   have hsum_g : Summable fun n : ℕ ↦ ‖⟪intervalCosineZeroMeanBasis a b hab n, g⟫_ℂ‖ ^ 2 :=
-    (intervalCosineZeroMeanBasis a b hab).hasSum_norm_sq_inner g |>.summable
+    (intervalCosineZeroMeanBasis a b hab).summable_norm_inner_sq g
   have hv1 : (v : intervalZeroMeanL2 a b hab) ∈ ((neumannZeroMeanLaplacian1D a b hab).rpow
       (isSelfAdjoint_neumannZeroMeanLaplacian1D a b hab)
       (isNonnegative_neumannZeroMeanLaplacian1D a b hab) 1).domain := by
@@ -565,93 +572,63 @@ theorem mem_neumannZeroMeanLaplacian1D_domain_and_eq_of_forall_inner_deriv (a b 
     (intervalCosineZeroMeanBasis a b hab).repr_apply_apply,
     (intervalCosineZeroMeanBasis a b hab).repr_apply_apply, hmode n]
 
-/-- Finite Fourier projection onto the first `N` modes of an orthonormal Hilbert basis `e`. -/
-def fourierTrunc {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-    (e : HilbertBasis ℕ ℂ H) (x : H) (N : ℕ) : H :=
-  ∑ n ∈ Finset.range N, e.repr x n • e n
-
-theorem fourierTrunc_def {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-    (e : HilbertBasis ℕ ℂ H) (x : H) (N : ℕ) :
-    fourierTrunc e x N = ∑ n ∈ Finset.range N, e.repr x n • e n := rfl
-
-private lemma inner_fourierTrunc {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-    (e : HilbertBasis ℕ ℂ H) (x : H) (N k : ℕ) :
-    ⟪e k, fourierTrunc e x N⟫_ℂ = if k < N then ⟪e k, x⟫_ℂ else 0 := by
-  rw [fourierTrunc_def, inner_sum]
-  have hterm (n : ℕ) :
-      ⟪e k, e.repr x n • e n⟫_ℂ = if n = k then ⟪e k, x⟫_ℂ else 0 := by
-    rw [inner_smul_right, (orthonormal_iff_ite.mp e.orthonormal) k n]
-    by_cases hnk : n = k
-    · subst hnk; simp [e.repr_apply_apply]
-    · simp [hnk, Ne.symm hnk]
-  simp_rw [hterm]
-  rw [Finset.sum_ite_eq']
-  simp only [Finset.mem_range]
-
-private lemma fourierTrunc_rpow_mem_domain {H : Type*} [NormedAddCommGroup H]
+private lemma projection_rpow_mem_domain {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℂ H] [CompleteSpace H] {B : H →ₗ.[ℂ] H} (hB : IsSelfAdjoint B)
     (hB_nn : B.IsNonnegative) (e : HilbertBasis ℕ ℂ H) {Λ : ℕ → ℝ}
     (he : ∀ n, ∃ h : e n ∈ B.domain, B ⟨e n, h⟩ = (Λ n : ℂ) • e n)
-    (p : ℝ) (x : H) (N : ℕ) :
-    fourierTrunc e x N ∈ (B.rpow hB hB_nn p).domain := by
-  rw [fourierTrunc_def]
+    (p : ℝ) (x : H) (s : Finset ℕ) :
+    e.projection s x ∈ (B.rpow hB hB_nn p).domain := by
+  rw [e.projection_eq_sum]
   exact Submodule.sum_mem _ fun n _ ↦ Submodule.smul_mem _ _
     (_root_.LinearPMap.rpow_eigenbasis_mem_domain hB hB_nn e he p n)
 
 /-- Finite sine Fourier truncations of `u` belong to every `dom(A^p)`. -/
 theorem sineFourierTrunc_mem_rpow_domain (a b : ℝ) (hab : a < b) (p : ℝ) (u : intervalL2 a b)
     (N : ℕ) :
-    fourierTrunc (intervalSineBasis a b hab) u N ∈
+    (intervalSineBasis a b hab).projection (Finset.range N) u ∈
       ((dirichletLaplacian1D a b hab).rpow
         (isSelfAdjoint_dirichletLaplacian1D a b hab)
         (isNonnegative_dirichletLaplacian1D a b hab) p).domain :=
-  fourierTrunc_rpow_mem_domain
+  projection_rpow_mem_domain
     (isSelfAdjoint_dirichletLaplacian1D a b hab)
     (isNonnegative_dirichletLaplacian1D a b hab)
-    (intervalSineBasis a b hab) (dirichlet_eigenbasis_spec a b hab) p u N
+    (intervalSineBasis a b hab) (dirichlet_eigenbasis_spec a b hab) p u (Finset.range N)
 
 /-- Finite cosine Fourier truncations of `v` belong to every `dom(A_*^p)`. -/
 theorem cosineFourierTrunc_mem_rpow_domain (a b : ℝ) (hab : a < b) (p : ℝ)
     (v : intervalZeroMeanL2 a b hab) (N : ℕ) :
-    fourierTrunc (intervalCosineZeroMeanBasis a b hab) v N ∈
+    (intervalCosineZeroMeanBasis a b hab).projection (Finset.range N) v ∈
       ((neumannZeroMeanLaplacian1D a b hab).rpow
         (isSelfAdjoint_neumannZeroMeanLaplacian1D a b hab)
         (isNonnegative_neumannZeroMeanLaplacian1D a b hab) p).domain :=
-  fourierTrunc_rpow_mem_domain
+  projection_rpow_mem_domain
     (isSelfAdjoint_neumannZeroMeanLaplacian1D a b hab)
     (isNonnegative_neumannZeroMeanLaplacian1D a b hab)
-    (intervalCosineZeroMeanBasis a b hab) (neumann_eigenbasis_spec a b hab) p v N
+    (intervalCosineZeroMeanBasis a b hab) (neumann_eigenbasis_spec a b hab) p v (Finset.range N)
 
-private lemma tendsto_fourierTrunc_rpow {H : Type*} [NormedAddCommGroup H]
+private lemma tendsto_projection_rpow {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℂ H] [CompleteSpace H] {B : H →ₗ.[ℂ] H} (hB : IsSelfAdjoint B)
     (hB_nn : B.IsNonnegative) (e : HilbertBasis ℕ ℂ H) {Λ : ℕ → ℝ}
     (he : ∀ n, ∃ h : e n ∈ B.domain, B ⟨e n, h⟩ = (Λ n : ℂ) • e n)
     (p : ℝ) (x : (B.rpow hB hB_nn p).domain) :
     Tendsto (fun N : ℕ ↦
-        B.rpow hB hB_nn p ⟨fourierTrunc e (x : H) N,
-          fourierTrunc_rpow_mem_domain hB hB_nn e he p (x : H) N⟩)
+        B.rpow hB hB_nn p ⟨e.projection (Finset.range N) (x : H),
+          projection_rpow_mem_domain hB hB_nn e he p (x : H) (Finset.range N)⟩)
       atTop (𝓝 (B.rpow hB hB_nn p x)) := by
   have he_map (N : ℕ) :
-      B.rpow hB hB_nn p ⟨fourierTrunc e (x : H) N,
-        fourierTrunc_rpow_mem_domain hB hB_nn e he p (x : H) N⟩ =
-      ∑ n ∈ Finset.range N,
-        e.repr (B.rpow hB hB_nn p x) n • e n := by
+      B.rpow hB hB_nn p ⟨e.projection (Finset.range N) (x : H),
+        projection_rpow_mem_domain hB hB_nn e he p (x : H) (Finset.range N)⟩ =
+      e.projection (Finset.range N) (B.rpow hB hB_nn p x) := by
     apply e.repr.injective
     ext k
-    rw [e.repr_apply_apply, _root_.LinearPMap.inner_eigenbasis_rpow_apply hB hB_nn e he,
-      inner_fourierTrunc, map_sum, lp.coeFn_sum, Finset.sum_apply]
-    have hterm (i : ℕ) :
-        (e.repr (e.repr (B.rpow hB hB_nn p x) i • e i) k) =
-          if i = k then ((Λ k ^ p : ℝ) : ℂ) * ⟪e k, (x : H)⟫_ℂ else 0 := by
-      rw [map_smul, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, e.repr_self, lp.single_apply,
-        Pi.single_apply, e.repr_apply_apply,
+    rw [e.repr_apply_apply, e.repr_apply_apply,
+      _root_.LinearPMap.inner_eigenbasis_rpow_apply hB hB_nn e he,
+      e.inner_projection_right, e.inner_projection_right]
+    by_cases hk : k ∈ (Finset.range N : Set ℕ)
+    · simp only [Set.indicator_of_mem hk,
         _root_.LinearPMap.inner_eigenbasis_rpow_apply hB hB_nn e he]
-      by_cases hik : i = k
-      · subst hik; simp
-      · simp [hik, Ne.symm hik]
-    simp_rw [hterm, Finset.sum_ite_eq', Finset.mem_range]
-    split_ifs <;> ring
-  simp_rw [he_map]
+    · simp only [Set.indicator_of_notMem hk, mul_zero]
+  simp_rw [he_map, e.projection_eq_sum, ← e.repr_apply_apply]
   exact (e.hasSum_repr (B.rpow hB hB_nn p x)).tendsto_sum_nat
 
 /-- For `u ∈ dom(A^{1/2})`, finite sine Fourier truncations converge to `u` both in `L²` and in
@@ -660,20 +637,24 @@ theorem tendsto_sineFourierTrunc_rpow_half (a b : ℝ) (hab : a < b)
     (u : ((dirichletLaplacian1D a b hab).rpow
       (isSelfAdjoint_dirichletLaplacian1D a b hab)
       (isNonnegative_dirichletLaplacian1D a b hab) (1 / 2)).domain) :
-    Tendsto (fun N : ℕ ↦ fourierTrunc (intervalSineBasis a b hab) (u : intervalL2 a b) N)
+    Tendsto (fun N : ℕ ↦
+          (intervalSineBasis a b hab).projection (Finset.range N) (u : intervalL2 a b))
         atTop (𝓝 (u : intervalL2 a b)) ∧
       Tendsto (fun N : ℕ ↦
           (dirichletLaplacian1D a b hab).rpow
             (isSelfAdjoint_dirichletLaplacian1D a b hab)
             (isNonnegative_dirichletLaplacian1D a b hab) (1 / 2)
-            ⟨fourierTrunc (intervalSineBasis a b hab) (u : intervalL2 a b) N,
+            ⟨(intervalSineBasis a b hab).projection (Finset.range N) (u : intervalL2 a b),
               sineFourierTrunc_mem_rpow_domain a b hab (1 / 2) (u : intervalL2 a b) N⟩)
         atTop
         (𝓝 ((dirichletLaplacian1D a b hab).rpow
           (isSelfAdjoint_dirichletLaplacian1D a b hab)
           (isNonnegative_dirichletLaplacian1D a b hab) (1 / 2) u)) :=
-  ⟨((intervalSineBasis a b hab).hasSum_repr (u : intervalL2 a b)).tendsto_sum_nat,
-    tendsto_fourierTrunc_rpow
+  ⟨by
+    simp_rw [(intervalSineBasis a b hab).projection_eq_sum,
+      ← (intervalSineBasis a b hab).repr_apply_apply]
+    exact ((intervalSineBasis a b hab).hasSum_repr (u : intervalL2 a b)).tendsto_sum_nat,
+    tendsto_projection_rpow
       (isSelfAdjoint_dirichletLaplacian1D a b hab)
       (isNonnegative_dirichletLaplacian1D a b hab)
       (intervalSineBasis a b hab) (dirichlet_eigenbasis_spec a b hab) (1 / 2) u⟩
@@ -685,23 +666,27 @@ theorem tendsto_cosineFourierTrunc_rpow_half (a b : ℝ) (hab : a < b)
       (isSelfAdjoint_neumannZeroMeanLaplacian1D a b hab)
       (isNonnegative_neumannZeroMeanLaplacian1D a b hab) (1 / 2)).domain) :
     Tendsto (fun N : ℕ ↦
-          fourierTrunc (intervalCosineZeroMeanBasis a b hab) (v : intervalZeroMeanL2 a b hab) N)
+          (intervalCosineZeroMeanBasis a b hab).projection (Finset.range N)
+            (v : intervalZeroMeanL2 a b hab))
         atTop (𝓝 (v : intervalZeroMeanL2 a b hab)) ∧
       Tendsto (fun N : ℕ ↦
           (neumannZeroMeanLaplacian1D a b hab).rpow
             (isSelfAdjoint_neumannZeroMeanLaplacian1D a b hab)
             (isNonnegative_neumannZeroMeanLaplacian1D a b hab) (1 / 2)
-            ⟨fourierTrunc (intervalCosineZeroMeanBasis a b hab)
-                (v : intervalZeroMeanL2 a b hab) N,
+            ⟨(intervalCosineZeroMeanBasis a b hab).projection (Finset.range N)
+                (v : intervalZeroMeanL2 a b hab),
               cosineFourierTrunc_mem_rpow_domain a b hab (1 / 2)
                 (v : intervalZeroMeanL2 a b hab) N⟩)
         atTop
         (𝓝 ((neumannZeroMeanLaplacian1D a b hab).rpow
           (isSelfAdjoint_neumannZeroMeanLaplacian1D a b hab)
           (isNonnegative_neumannZeroMeanLaplacian1D a b hab) (1 / 2) v)) :=
-  ⟨((intervalCosineZeroMeanBasis a b hab).hasSum_repr
+  ⟨by
+    simp_rw [(intervalCosineZeroMeanBasis a b hab).projection_eq_sum,
+      ← (intervalCosineZeroMeanBasis a b hab).repr_apply_apply]
+    exact ((intervalCosineZeroMeanBasis a b hab).hasSum_repr
       (v : intervalZeroMeanL2 a b hab)).tendsto_sum_nat,
-    tendsto_fourierTrunc_rpow
+    tendsto_projection_rpow
       (isSelfAdjoint_neumannZeroMeanLaplacian1D a b hab)
       (isNonnegative_neumannZeroMeanLaplacian1D a b hab)
       (intervalCosineZeroMeanBasis a b hab) (neumann_eigenbasis_spec a b hab) (1 / 2) v⟩

@@ -152,9 +152,9 @@ theorem toLinearEquiv_def {j : V →ₛₗ[starRingEnd R] V} (hj : IsQuaternioni
 /-- Restricting a `starRingEnd R`-semilinear map `j` to a `j`-invariant submodule `U`. -/
 @[expose] def restrictSubmodule (j : V →ₛₗ[starRingEnd R] V) (U : Submodule R V)
     (hU : ∀ u ∈ U, j u ∈ U) : U →ₛₗ[starRingEnd R] U where
-  toFun u := ⟨j u.1, hU u.1 u.2⟩
-  map_add' u w := Subtype.ext (map_add j u.1 w.1)
-  map_smul' c u := Subtype.ext (map_smulₛₗ j c u.1)
+  toFun u := ⟨j u.val, hU u.val u.property⟩
+  map_add' u w := Subtype.ext (map_add j u.val w.val)
+  map_smul' c u := Subtype.ext (map_smulₛₗ j c u.val)
 
 /-- Coercion of `restrictSubmodule j U hU u` to `V` equals `j u`. -/
 @[simp, grind =]
@@ -165,7 +165,7 @@ theorem coe_restrictSubmodule_apply (j : V →ₛₗ[starRingEnd R] V) (U : Subm
 quaternionic map on `U`. -/
 theorem restrict {j : V →ₛₗ[starRingEnd R] V} (hj : IsQuaternionicMap j) {U : Submodule R V}
     (hU : ∀ u ∈ U, j u ∈ U) : IsQuaternionicMap (restrictSubmodule j U hU) :=
-  fun u ↦ Subtype.ext (hj.apply_apply u.1)
+  fun u ↦ Subtype.ext (hj.apply_apply u.val)
 
 /-- Transporting a quaternionic map along an `R`-linear equivalence `e : V ≃ₗ[R] W` yields a
 quaternionic map on `W`. -/
@@ -411,8 +411,8 @@ theorem finrank_ne_one_of_invariant {j : V →ₛₗ[starRingEnd ℂ] V} (hj : I
     {U : Submodule ℂ V} (hU : ∀ u ∈ U, j u ∈ U) : Module.finrank ℂ U ≠ 1 := by
   intro h1
   obtain ⟨u, hu0, hspan⟩ := finrank_eq_one_iff'.mp h1
-  obtain ⟨c, hc⟩ := hspan ⟨j u.1, hU u.1 u.2⟩
-  have hcu : j u.1 = c • u.1 := by simpa using congrArg Subtype.val hc.symm
+  obtain ⟨c, hc⟩ := hspan ⟨j u.val, hU u.val u.property⟩
+  have hcu : j u.val = c • u.val := by simpa using congrArg Subtype.val hc.symm
   exact hu0 (Subtype.ext ((hj.apply_eq_smul_iff c).mp hcu))
 
 end IsQuaternionicMap
@@ -637,13 +637,14 @@ theorem pow_sub_smul_apply_map {j : V →ₛₗ[starRingEnd ℂ] V} {f : Module.
 @[expose] def eigenspaceEquiv {j : V →ₛₗ[starRingEnd ℂ] V} (hj : IsQuaternionicMap j)
     {f : Module.End ℂ V} (hfj : ∀ v, f (j v) = j (f v)) (μ : ℂ) :
     Module.End.eigenspace f μ ≃ₛₗ[starRingEnd ℂ] Module.End.eigenspace f (starRingEnd ℂ μ) where
-  toFun v := ⟨j v.1, by
-    rw [Module.End.mem_eigenspace_iff, hfj, Module.End.mem_eigenspace_iff.mp v.2, map_smulₛₗ]⟩
-  invFun w := ⟨-j w.1, by
-    rw [Module.End.mem_eigenspace_iff, map_neg, hfj, Module.End.mem_eigenspace_iff.mp w.2,
+  toFun v := ⟨j v.val, by
+    rw [Module.End.mem_eigenspace_iff, hfj, Module.End.mem_eigenspace_iff.mp v.property,
+      map_smulₛₗ]⟩
+  invFun w := ⟨-j w.val, by
+    rw [Module.End.mem_eigenspace_iff, map_neg, hfj, Module.End.mem_eigenspace_iff.mp w.property,
       map_smulₛₗ, Complex.conj_conj, smul_neg]⟩
-  map_add' u v := Subtype.ext (map_add j u.1 v.1)
-  map_smul' c v := Subtype.ext (map_smulₛₗ j c v.1)
+  map_add' u v := Subtype.ext (map_add j u.val v.val)
+  map_smul' c v := Subtype.ext (map_smulₛₗ j c v.val)
   left_inv v := Subtype.ext (by simp [hj.apply_apply])
   right_inv w := Subtype.ext (by simp [hj.apply_apply])
 
@@ -664,18 +665,18 @@ onto `f.maxGenEigenspace (starRingEnd ℂ μ)` with inverse `-j`. -/
 @[expose] def maxGenEigenspaceEquiv {j : V →ₛₗ[starRingEnd ℂ] V} (hj : IsQuaternionicMap j)
     {f : Module.End ℂ V} (hfj : ∀ v, f (j v) = j (f v)) (μ : ℂ) :
     f.maxGenEigenspace μ ≃ₛₗ[starRingEnd ℂ] f.maxGenEigenspace (starRingEnd ℂ μ) where
-  toFun v := ⟨j v.1, by
-    obtain ⟨k, hk⟩ := (f.mem_maxGenEigenspace μ v.1).mp v.2
+  toFun v := ⟨j v.val, by
+    obtain ⟨k, hk⟩ := (f.mem_maxGenEigenspace μ v.val).mp v.property
     exact (f.mem_maxGenEigenspace _ _).mpr ⟨k, by
-      rw [pow_sub_smul_apply_map hfj μ k v.1, hk, map_zero]⟩⟩
-  invFun w := ⟨-j w.1, by
-    obtain ⟨k, hk⟩ := (f.mem_maxGenEigenspace (starRingEnd ℂ μ) w.1).mp w.2
+      rw [pow_sub_smul_apply_map hfj μ k v.val, hk, map_zero]⟩⟩
+  invFun w := ⟨-j w.val, by
+    obtain ⟨k, hk⟩ := (f.mem_maxGenEigenspace (starRingEnd ℂ μ) w.val).mp w.property
     refine (f.mem_maxGenEigenspace _ _).mpr ⟨k, ?_⟩
-    have hpow := pow_sub_smul_apply_map hfj (starRingEnd ℂ μ) k w.1
+    have hpow := pow_sub_smul_apply_map hfj (starRingEnd ℂ μ) k w.val
     rw [Complex.conj_conj] at hpow
     rw [map_neg, hpow, hk, map_zero, neg_zero]⟩
-  map_add' u v := Subtype.ext (map_add j u.1 v.1)
-  map_smul' c v := Subtype.ext (map_smulₛₗ j c v.1)
+  map_add' u v := Subtype.ext (map_add j u.val v.val)
+  map_smul' c v := Subtype.ext (map_smulₛₗ j c v.val)
   left_inv v := Subtype.ext (by simp [hj.apply_apply])
   right_inv w := Subtype.ext (by simp [hj.apply_apply])
 

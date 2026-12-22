@@ -74,8 +74,8 @@ omit [CompleteSpace X] in
 /-- Iterated resolvent Remainder bound on `{ω : ℝ | 1 ≤ |ω|}`:
 `‖R(iω, A) ∘ R(0, A)^n - (-iω)⁻ⁿ • R(iω, A)‖ ≤ D_n`. -/
 private lemma norm_resolvent_imag_comp_pow_sub_le {S : StronglyContinuousSemigroup X}
-    (hS : S.IsComplexLinear) (h0 : (0 : ℂ) ∈ (S.complexGenerator hS).resolventSet)
-    (h_imag : ∀ ω : ℝ, (ω : ℂ) * I ∈ (S.complexGenerator hS).resolventSet) (n : ℕ) :
+    (hS : S.IsComplexLinear) (h0 : (0 : ℂ) ∈ (S.complexGenerator hS).continuousResolventSet)
+    (h_imag : ∀ ω : ℝ, (ω : ℂ) * I ∈ (S.complexGenerator hS).continuousResolventSet) (n : ℕ) :
     ∃ Dn > 0, ∀ {ω : ℝ}, 1 ≤ |ω| →
       ‖LinearPMap.resolvent (S.complexGenerator hS) ((ω : ℂ) * I) ∘L
           (LinearPMap.resolvent (S.complexGenerator hS) 0 ^ n) -
@@ -92,7 +92,7 @@ private lemma norm_resolvent_imag_comp_pow_sub_le {S : StronglyContinuousSemigro
     refine ⟨‖R0 ^ (m + 1)‖ + Dm, by positivity, fun {ω} hω1 ↦ ?_⟩
     set z : ℂ := (ω : ℂ) * I
     have hω_pos : 0 < |ω| := lt_of_lt_of_le zero_lt_one hω1
-    have hz_mem : z ∈ A.resolventSet := h_imag ω
+    have hz_mem : z ∈ A.continuousResolventSet := h_imag ω
     have hz_norm : ‖z‖ = |ω| := by simp [z]
     have hz_ne : z ≠ 0 := fun h ↦ by rw [h, norm_zero] at hz_norm; linarith
     have hid := LinearPMap.resolvent_sub_resolvent hz_mem h0
@@ -127,13 +127,13 @@ if `S` is a uniformly bounded complex-linear semigroup on a complex Banach space
 such that `‖R(iω, A) ∘L S.negPow hS β‖ ≤ B` for every `ω ∈ ℝ`. -/
 theorem norm_resolvent_imag_comp_negPow_le {S : StronglyContinuousSemigroup X}
     (hS : S.IsComplexLinear) {M K β : ℝ} (hb : S.HasGrowthBound 0 M) (hβ : 0 ≤ β)
-    (h_imag : ∀ ω : ℝ, (ω : ℂ) * I ∈ (S.complexGenerator hS).resolventSet)
+    (h_imag : ∀ ω : ℝ, (ω : ℂ) * I ∈ (S.complexGenerator hS).continuousResolventSet)
     (hup : ∀ ω : ℝ,
       ‖LinearPMap.resolvent (S.complexGenerator hS) ((ω : ℂ) * I)‖ ≤ K * (1 + |ω|) ^ β) :
     ∃ B > 0, ∀ ω : ℝ,
       ‖LinearPMap.resolvent (S.complexGenerator hS) ((ω : ℂ) * I) ∘L S.negPow hS β‖ ≤ B := by
   set A := S.complexGenerator hS
-  have h0 : (0 : ℂ) ∈ A.resolventSet := by simpa using h_imag 0
+  have h0 : (0 : ℂ) ∈ A.continuousResolventSet := by simpa using h_imag 0
   set K₁ : ℝ := max K 1
   have hK₁_pos : 0 < K₁ := lt_of_lt_of_le zero_lt_one (le_max_right K 1)
   have hup₁ : ∀ ω : ℝ, ‖A.resolvent ((ω : ℂ) * I)‖ ≤ K₁ * (1 + |ω|) ^ β := fun ω ↦
@@ -221,7 +221,7 @@ section BorichevTomilov
 private lemma cutoff_bochner_resolvent_eq {X : Type*} [NormedAddCommGroup X]
     [NormedSpace ℂ X] [CompleteSpace X] {S : StronglyContinuousSemigroup X}
     (hS : S.IsComplexLinear) {T : ℝ} (hT : 0 < T) {ω : ℝ}
-    (hω : (ω : ℂ) * I ∈ (S.complexGenerator hS).resolventSet)
+    (hω : (ω : ℂ) * I ∈ (S.complexGenerator hS).continuousResolventSet)
     (x : (S.complexGenerator hS).domain) :
     ∫ t in (0 : ℝ)..T,
         Complex.exp (-((ω : ℂ) * I * (t : ℂ))) • ((t * (T - t)) • S.realOperator t (x : X)) =
@@ -336,13 +336,13 @@ private lemma cutoff_bochner_resolvent_eq {X : Type*} [NormedAddCommGroup X]
 private lemma norm_realOperator_negPow_le_inv_time {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℂ H] [CompleteSpace H] {S : StronglyContinuousSemigroup H}
     (hS : S.IsComplexLinear) {M B β : ℝ} (hb : S.HasGrowthBound 0 M) (hB : 0 < B)
-    (h_imag : ∀ ω : ℝ, (ω : ℂ) * I ∈ (S.complexGenerator hS).resolventSet)
+    (h_imag : ∀ ω : ℝ, (ω : ℂ) * I ∈ (S.complexGenerator hS).continuousResolventSet)
     (hcomp_bound : ∀ ω : ℝ,
       ‖LinearPMap.resolvent (S.complexGenerator hS) ((ω : ℂ) * I) ∘L S.negPow hS β‖ ≤ B) :
     ∃ C₁ > 0, ∀ {s : ℝ}, 0 ≤ s → ∀ y : H,
       ‖S.realOperator s (S.negPow hS β y)‖ ≤ C₁ * (1 + s) ^ (-(1 : ℝ)) * ‖y‖ := by
   set A := S.complexGenerator hS
-  have h0 : (0 : ℂ) ∈ A.resolventSet := by simpa using h_imag 0
+  have h0 : (0 : ℂ) ∈ A.continuousResolventSet := by simpa using h_imag 0
   have hM1 : 1 ≤ M := hb.one_le
   have hM_pos : 0 < M := zero_lt_one.trans_le hM1
   set J := S.negPow hS β
@@ -647,13 +647,13 @@ for all `ω ∈ ℝ`, then `S` is polynomially stable of order `α`. -/
 theorem isPolynomiallyStableOfOrder_of_resolvent_poly_imag {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℂ H] [CompleteSpace H] {S : StronglyContinuousSemigroup H}
     (hS : S.IsComplexLinear) {M K α : ℝ} (hb : S.HasGrowthBound 0 M) (hα : 0 < α)
-    (h_imag : ∀ ω : ℝ, (ω : ℂ) * I ∈ (S.complexGenerator hS).resolventSet)
+    (h_imag : ∀ ω : ℝ, (ω : ℂ) * I ∈ (S.complexGenerator hS).continuousResolventSet)
     (hup : ∀ ω : ℝ,
       ‖LinearPMap.resolvent (S.complexGenerator hS) ((ω : ℂ) * I)‖ ≤
         K * (1 + |ω|) ^ (1 / α)) :
     S.IsPolynomiallyStableOfOrder α := by
   set A := S.complexGenerator hS
-  have h0 : (0 : ℂ) ∈ A.resolventSet := by simpa using h_imag 0
+  have h0 : (0 : ℂ) ∈ A.continuousResolventSet := by simpa using h_imag 0
   have hM_pos : 0 < M := zero_lt_one.trans_le hb.one_le
   rw [isPolynomiallyStableOfOrder_iff_resolvent_zero hS h0 α]
   refine ⟨⟨M, hb⟩, hα, ?_⟩
@@ -768,7 +768,7 @@ theorem isPolynomiallyStableOfOrder_iff_resolvent_poly_imag {H : Type*} [NormedA
     [InnerProductSpace ℂ H] [CompleteSpace H] {S : StronglyContinuousSemigroup H}
     (hS : S.IsComplexLinear) {M α : ℝ} (hb : S.HasGrowthBound 0 M) (hα : 0 < α) :
     S.IsPolynomiallyStableOfOrder α ↔
-      (∀ ω : ℝ, (ω : ℂ) * I ∈ (S.complexGenerator hS).resolventSet) ∧
+      (∀ ω : ℝ, (ω : ℂ) * I ∈ (S.complexGenerator hS).continuousResolventSet) ∧
         ∃ K : ℝ, ∀ ω : ℝ,
           ‖LinearPMap.resolvent (S.complexGenerator hS) ((ω : ℂ) * I)‖ ≤
             K * (1 + |ω|) ^ (1 / α) :=
@@ -784,7 +784,7 @@ theorem isPolynomiallyStableOfOrder_iff_limsup_poly_resolvent_imag {H : Type*}
     {S : StronglyContinuousSemigroup H} (hS : S.IsComplexLinear) {M α : ℝ}
     (hb : S.HasGrowthBound 0 M) (hα : 0 < α) :
     S.IsPolynomiallyStableOfOrder α ↔
-      (∀ ω : ℝ, (ω : ℂ) * I ∈ (S.complexGenerator hS).resolventSet) ∧
+      (∀ ω : ℝ, (ω : ℂ) * I ∈ (S.complexGenerator hS).continuousResolventSet) ∧
         limsup (fun ω : ℝ ↦
           ENNReal.ofReal (|ω| ^ (-(1 / α)) *
             ‖LinearPMap.resolvent (S.complexGenerator hS) ((ω : ℂ) * I)‖))

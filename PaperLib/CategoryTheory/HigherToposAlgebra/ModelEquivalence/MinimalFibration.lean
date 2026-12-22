@@ -31,94 +31,7 @@ namespace SSet
 
 open modelCategoryQuillen
 
-/-! ### 1. Right-Unit Helpers for `Δ[0]` and Pushout-Product Horn Lifting -/
-
-/-- Canonical isomorphism `Z ⊗ Δ[0] ≅ Z` with `hom = fst Z Δ[0]`. -/
-@[expose] noncomputable def isoProdDeltaZero (Z : SSet.{u}) : Z ⊗ Δ[0] ≅ Z where
-  hom := fst Z Δ[0]
-  inv := CartesianMonoidalCategory.lift (𝟙 Z) (stdSimplex.isTerminalObj₀.from Z)
-  hom_inv_id := by
-    apply CartesianMonoidalCategory.hom_ext
-    · simp
-    · exact stdSimplex.isTerminalObj₀.hom_ext _ _
-  inv_hom_id := by simp
-
-@[simp]
-lemma isoProdDeltaZero_hom (Z : SSet.{u}) : (isoProdDeltaZero Z).hom = fst Z Δ[0] := rfl
-
-lemma ι₀_eq_isoProdDeltaZero_inv_δ₁ (Z : SSet.{u}) :
-    (ι₀ : Z ⟶ Z ⊗ Δ[1]) = (isoProdDeltaZero Z).inv ≫ Z ◁ stdSimplex.δ (1 : Fin 2) := by
-  apply CartesianMonoidalCategory.hom_ext
-  · simp [ι₀, isoProdDeltaZero]
-  · ext Δ z
-    apply stdSimplex.objEquiv.injective
-    apply SimplexCategory.Hom.ext
-    apply OrderHom.ext
-    funext k
-    rfl
-
-lemma ι₁_eq_isoProdDeltaZero_inv_δ₀ (Z : SSet.{u}) :
-    (ι₁ : Z ⟶ Z ⊗ Δ[1]) = (isoProdDeltaZero Z).inv ≫ Z ◁ stdSimplex.δ (0 : Fin 2) := by
-  apply CartesianMonoidalCategory.hom_ext
-  · simp [ι₁, isoProdDeltaZero]
-  · ext Δ z
-    apply stdSimplex.objEquiv.injective
-    apply SimplexCategory.Hom.ext
-    apply OrderHom.ext
-    funext k
-    rfl
-
-/-- Canonical isomorphism `Δ[0] ≅ Λ[1, 0]` (vertex `0`). -/
-noncomputable def isoHornOneZero : (Δ[0] : SSet.{u}) ≅ (Λ[1, 0] : SSet.{u}) where
-  hom := horn.ι 0 1 (by decide)
-  inv := stdSimplex.isTerminalObj₀.from _
-  hom_inv_id := stdSimplex.isTerminalObj₀.hom_ext _ _
-  inv_hom_id := by
-    rw [← cancel_mono Λ[1, 0].ι, Category.assoc, Category.id_comp, horn.ι_ι]
-    ext Δ ⟨x, hx⟩
-    apply stdSimplex.objEquiv.injective
-    apply SimplexCategory.Hom.ext
-    apply OrderHom.ext
-    funext k
-    have hmem : (stdSimplex.objEquiv x).toOrderHom k ≠ 1 := by
-      intro h1
-      rw [mem_horn_iff] at hx
-      apply hx
-      rw [Set.eq_univ_iff_forall]
-      intro j
-      fin_cases j
-      · exact Or.inr rfl
-      · exact Or.inl ⟨k, h1⟩
-    change (0 : Fin 2) = (stdSimplex.objEquiv x).toOrderHom k
-    match hval : (stdSimplex.objEquiv x).toOrderHom k with
-    | ⟨0, _⟩ => rfl
-    | ⟨1, _⟩ => exact absurd hval hmem
-
-/-- Canonical isomorphism `Δ[0] ≅ Λ[1, 1]` (vertex `1`). -/
-noncomputable def isoHornOneOne : (Δ[0] : SSet.{u}) ≅ (Λ[1, 1] : SSet.{u}) where
-  hom := horn.ι 1 0 (by decide)
-  inv := stdSimplex.isTerminalObj₀.from _
-  hom_inv_id := stdSimplex.isTerminalObj₀.hom_ext _ _
-  inv_hom_id := by
-    rw [← cancel_mono Λ[1, 1].ι, Category.assoc, Category.id_comp, horn.ι_ι]
-    ext Δ ⟨x, hx⟩
-    apply stdSimplex.objEquiv.injective
-    apply SimplexCategory.Hom.ext
-    apply OrderHom.ext
-    funext k
-    have hmem : (stdSimplex.objEquiv x).toOrderHom k ≠ 0 := by
-      intro h0
-      rw [mem_horn_iff] at hx
-      apply hx
-      rw [Set.eq_univ_iff_forall]
-      intro j
-      fin_cases j
-      · exact Or.inl ⟨k, h0⟩
-      · exact Or.inr rfl
-    change (1 : Fin 2) = (stdSimplex.objEquiv x).toOrderHom k
-    match hval : (stdSimplex.objEquiv x).toOrderHom k with
-    | ⟨0, _⟩ => exact absurd hval hmem
-    | ⟨1, _⟩ => rfl
+/-! ### 1. Pushout-Product Horn Lifting and Fiberwise Homotopy Equivalence -/
 
 /-- Lifting helper for the pushout-product of a monomorphism `i : A ⟶ B` with a horn inclusion
 `Λ[m + 1, k].ι` against a Kan fibration `p : E ⟶ X`. -/
@@ -159,12 +72,12 @@ lemma fiberwiseRelBoundaryHomotopic_symm_trans {E B : SSet.{u}} {p : E ⟶ B} [F
   have hpo : IsPushout ((Δ[n] : SSet.{u}) ◁ stdSimplex.δ (1 : Fin 2))
       ((Δ[n] : SSet.{u}) ◁ stdSimplex.δ (1 : Fin 2))
       ((Δ[n] : SSet.{u}) ◁ horn₂₀.ι₀₁) ((Δ[n] : SSet.{u}) ◁ horn₂₀.ι₀₂) :=
-    horn₂₀.isPushout.map (tensorLeft Δ[n])
+    horn₂₀.isPushout.map (tensorLeft (Δ[n] : SSet.{u}))
   have hcompat₀ : (Δ[n] : SSet.{u}) ◁ stdSimplex.δ (1 : Fin 2) ≫ H₁ =
       (Δ[n] : SSet.{u}) ◁ stdSimplex.δ (1 : Fin 2) ≫ H₂ := by
-    rw [← cancel_epi (isoProdDeltaZero (Δ[n] : SSet.{u})).inv,
-      ← Category.assoc, ← ι₀_eq_isoProdDeltaZero_inv_δ₁,
-      ← Category.assoc, ← ι₀_eq_isoProdDeltaZero_inv_δ₁, h₁₀, h₂₀]
+    rw [← cancel_epi (fstStdSimplexZeroIso (Δ[n] : SSet.{u})).inv,
+      fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_one_assoc,
+      fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_one_assoc, h₁₀, h₂₀]
   let f₁ : (Δ[n] : SSet.{u}) ⊗ Λ[2, 0] ⟶ E := hpo.desc H₁ H₂ hcompat₀
   let f₂ : (∂Δ[n] : SSet.{u}) ⊗ Δ[2] ⟶ E := fst _ _ ≫ ∂Δ[n].ι ≫ σ
   have hcompat : (∂Δ[n].ι ▷ (Λ[2, 0] : SSet.{u})) ≫ f₁ =
@@ -187,7 +100,7 @@ lemma fiberwiseRelBoundaryHomotopic_symm_trans {E B : SSet.{u}} {p : E ⟶ B} [F
     simp [f₂, b, whiskerRight_fst_assoc]
   obtain ⟨L, hL₁, hL₂, hLp⟩ := lift_pushoutProduct_horn ∂Δ[n].ι (0 : Fin 3) f₁ f₂ hcompat b hb₁ hb₂
   refine ⟨Δ[n] ◁ stdSimplex.δ (0 : Fin 3) ≫ L, ?_, ?_, ?_, ?_⟩
-  · rw [ι₀_eq_isoProdDeltaZero_inv_δ₁, Category.assoc, ← whiskerLeft_comp_assoc]
+  · rw [← fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_one_assoc, ← whiskerLeft_comp_assoc]
     have hδ : stdSimplex.δ (1 : Fin 2) ≫ stdSimplex.δ (0 : Fin 3) =
         stdSimplex.δ (0 : Fin 2) ≫ horn₂₀.ι₀₁ ≫ Λ[2, 0].ι := by
       rw [horn.ι_ι]
@@ -198,8 +111,8 @@ lemma fiberwiseRelBoundaryHomotopic_symm_trans {E B : SSet.{u}} {p : E ⟶ B} [F
       rw [← Functor.map_comp, ← Functor.map_comp]
       exact congrArg SSet.stdSimplex.map (by decide)
     rw [hδ, whiskerLeft_comp_assoc, whiskerLeft_comp_assoc, hL₁, hpo.inl_desc,
-      ← Category.assoc, ← ι₁_eq_isoProdDeltaZero_inv_δ₀, h₁₁]
-  · rw [ι₁_eq_isoProdDeltaZero_inv_δ₀, Category.assoc, ← whiskerLeft_comp_assoc]
+      fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_zero_assoc, h₁₁]
+  · rw [← fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_zero_assoc, ← whiskerLeft_comp_assoc]
     have hδ : stdSimplex.δ (0 : Fin 2) ≫ stdSimplex.δ (0 : Fin 3) =
         stdSimplex.δ (0 : Fin 2) ≫ horn₂₀.ι₀₂ ≫ Λ[2, 0].ι := by
       rw [horn.ι_ι]
@@ -210,7 +123,7 @@ lemma fiberwiseRelBoundaryHomotopic_symm_trans {E B : SSet.{u}} {p : E ⟶ B} [F
       rw [← Functor.map_comp, ← Functor.map_comp]
       exact congrArg SSet.stdSimplex.map (by decide)
     rw [hδ, whiskerLeft_comp_assoc, whiskerLeft_comp_assoc, hL₁, hpo.inr_desc,
-      ← Category.assoc, ← ι₁_eq_isoProdDeltaZero_inv_δ₀, h₂₁]
+      fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_zero_assoc, h₂₁]
   · rw [← whisker_exchange_assoc, hL₂]
     simp [f₂, hbd₁]
   · rw [Category.assoc, hLp]
@@ -247,9 +160,9 @@ lemma fiberwiseHomotopy_trans_rel {E B : SSet.{u}} {p : E ⟶ B} [Fibration p]
     horn₂₁.isPushout.map (tensorLeft (Δ[n] : SSet.{u}))
   have hcompat₁ : (Δ[n] : SSet.{u}) ◁ stdSimplex.δ (0 : Fin 2) ≫ K₁ =
       (Δ[n] : SSet.{u}) ◁ stdSimplex.δ (1 : Fin 2) ≫ K₂ := by
-    rw [← cancel_epi (isoProdDeltaZero (Δ[n] : SSet.{u})).inv,
-      ← Category.assoc, ← ι₁_eq_isoProdDeltaZero_inv_δ₀,
-      ← Category.assoc, ← ι₀_eq_isoProdDeltaZero_inv_δ₁, hK₁₁, hK₂₀]
+    rw [← cancel_epi (fstStdSimplexZeroIso (Δ[n] : SSet.{u})).inv,
+      fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_zero_assoc,
+      fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_one_assoc, hK₁₁, hK₂₀]
   let f₁ : (Δ[n] : SSet.{u}) ⊗ Λ[2, 1] ⟶ E := hpo.desc K₁ K₂ hcompat₁
   let f₂ : (∂Δ[n] : SSet.{u}) ⊗ Δ[2] ⟶ E :=
     (∂Δ[n] : SSet.{u}) ◁ stdSimplex.σ (1 : Fin 2) ≫ ∂Δ[n].ι ▷ Δ[1] ≫ K₁
@@ -286,9 +199,9 @@ lemma fiberwiseHomotopy_trans_rel {E B : SSet.{u}} {p : E ⟶ B} [Fibration p]
         exact congrArg SSet.stdSimplex.map (by decide)
       rw [Category.assoc, hδσ, whiskerLeft_comp_assoc, whisker_exchange_assoc]
       have hι₁ : (Δ[n] : SSet.{u}) ◁ stdSimplex.δ (0 : Fin 2) ≫ K₁ = fst _ _ ≫ σ' := by
-        rw [← cancel_epi (isoProdDeltaZero (Δ[n] : SSet.{u})).inv,
-          ← Category.assoc, ← ι₁_eq_isoProdDeltaZero_inv_δ₀, hK₁₁]
-        simp [isoProdDeltaZero]
+        rw [← cancel_epi (fstStdSimplexZeroIso (Δ[n] : SSet.{u})).inv,
+          fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_zero_assoc, hK₁₁]
+        simp
       rw [hι₁, whiskerRight_fst_assoc, whiskerLeft_fst_assoc]
   have hp_eq : σ' ≫ p = σ ≫ p := by
     rw [← hK₁₁, Category.assoc, hK₁p, ι₁_fst_assoc]
@@ -302,7 +215,7 @@ lemma fiberwiseHomotopy_trans_rel {E B : SSet.{u}} {p : E ⟶ B} [Fibration p]
       whiskerRight_fst_assoc]
   obtain ⟨L, hL₁, hL₂, hLp⟩ := lift_pushoutProduct_horn ∂Δ[n].ι (1 : Fin 3) f₁ f₂ hcompat b hb₁ hb₂
   refine ⟨Δ[n] ◁ stdSimplex.δ (1 : Fin 3) ≫ L, ?_, ?_, ?_, ?_⟩
-  · rw [ι₀_eq_isoProdDeltaZero_inv_δ₁, Category.assoc, ← whiskerLeft_comp_assoc]
+  · rw [← fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_one_assoc, ← whiskerLeft_comp_assoc]
     have hδ : stdSimplex.δ (1 : Fin 2) ≫ stdSimplex.δ (1 : Fin 3) =
         stdSimplex.δ (1 : Fin 2) ≫ horn₂₁.ι₀₁ ≫ Λ[2, 1].ι := by
       rw [horn.ι_ι]
@@ -313,8 +226,8 @@ lemma fiberwiseHomotopy_trans_rel {E B : SSet.{u}} {p : E ⟶ B} [Fibration p]
       rw [← Functor.map_comp, ← Functor.map_comp]
       exact congrArg SSet.stdSimplex.map (by decide)
     rw [hδ, whiskerLeft_comp_assoc, whiskerLeft_comp_assoc, hL₁, hpo.inl_desc,
-      ← Category.assoc, ← ι₀_eq_isoProdDeltaZero_inv_δ₁, hK₁₀]
-  · rw [ι₁_eq_isoProdDeltaZero_inv_δ₀, Category.assoc, ← whiskerLeft_comp_assoc]
+      fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_one_assoc, hK₁₀]
+  · rw [← fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_zero_assoc, ← whiskerLeft_comp_assoc]
     have hδ : stdSimplex.δ (0 : Fin 2) ≫ stdSimplex.δ (1 : Fin 3) =
         stdSimplex.δ (0 : Fin 2) ≫ horn₂₁.ι₁₂ ≫ Λ[2, 1].ι := by
       rw [horn.ι_ι]
@@ -325,7 +238,7 @@ lemma fiberwiseHomotopy_trans_rel {E B : SSet.{u}} {p : E ⟶ B} [Fibration p]
       rw [← Functor.map_comp, ← Functor.map_comp]
       exact congrArg SSet.stdSimplex.map (by decide)
     rw [hδ, whiskerLeft_comp_assoc, whiskerLeft_comp_assoc, hL₁, hpo.inr_desc,
-      ← Category.assoc, ← ι₁_eq_isoProdDeltaZero_inv_δ₀, hK₂₁]
+      fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_zero_assoc, hK₂₁]
   · rw [← whisker_exchange_assoc, hL₂]
     dsimp [f₂]
     rw [← whiskerLeft_comp_assoc]
@@ -371,13 +284,13 @@ lemma eq_of_degenerate_of_δ_eq {E : SSet.{u}} {n : ℕ} {i j : Fin (n + 1)}
       have hb'_succ : b'.succ = b := Fin.succ_pred _ _
       have ha_le_b' : a ≤ b'.castSucc := by
         rw [Fin.le_def, Fin.val_castSucc, Fin.val_pred]
-        have : a.1 < b.1 := hlt
+        have : a.val < b.val := hlt
         omega
       let a' : Fin (m + 1) := a.castPred (Fin.ne_last_of_lt hlt)
       have ha'_cast : a'.castSucc = a := Fin.castSucc_castPred _ _
       have ha'_le_b' : a' ≤ b' := by
         rw [Fin.le_def, Fin.coe_castPred, Fin.val_pred]
-        have : a.1 < b.1 := hlt
+        have : a.val < b.val := hlt
         omega
       have h1 : E.δ a.castSucc (E.σ b y) = E.σ b' (E.δ a y) := by
         have hid := SimplicialObject.δ_comp_σ_of_le (X := E) (i := a) (j := b') ha_le_b'
@@ -441,7 +354,7 @@ private def subcomplexOfδσ {E : SSet.{u}} (S : (n : ℕ) → Set (E _⦋n⦌))
 `∂Δ[n]`. -/
 private def fiberwiseSubtypeSetoid {E B : SSet.{u}} (p : E ⟶ B) [Fibration p]
     {n : ℕ} (T : Set (E _⦋n⦌)) : Setoid T where
-  r x y := FiberwiseRelBoundaryHomotopic p (yonedaEquiv.symm x.1) (yonedaEquiv.symm y.1)
+  r x y := FiberwiseRelBoundaryHomotopic p (yonedaEquiv.symm x.val) (yonedaEquiv.symm y.val)
   iseqv :=
     ⟨fun _ ↦ FiberwiseRelBoundaryHomotopic.refl p _,
       fun h ↦ fibRelBdry_symm h,
@@ -456,7 +369,7 @@ private noncomputable def selectReps {E B : SSet.{u}} (p : E ⟶ B) [Fibration p
   {x | ∃ hx : x ∈ T,
     x ∈ D ∨
     (¬ ∃ y, y ∈ D ∧ FiberwiseRelBoundaryHomotopic p (yonedaEquiv.symm x) (yonedaEquiv.symm y)) ∧
-      x = (@Quotient.out _ s (@Quotient.mk _ s ⟨x, hx⟩)).1}
+      x = (@Quotient.out _ s (@Quotient.mk _ s ⟨x, hx⟩)).val}
 
 private lemma selectReps_subset {E B : SSet.{u}} (p : E ⟶ B) [Fibration p]
     {n : ℕ} {T D : Set (E _⦋n⦌)} : selectReps p T D ⊆ T := fun _ ⟨hx, _⟩ ↦ hx
@@ -477,13 +390,13 @@ private lemma exists_mem_selectReps_homotopic {E B : SSet.{u}} (p : E ⟶ B) [Fi
     exact ⟨y, ⟨hDT hyD, Or.inl hyD⟩, hxy⟩
   · let s := fiberwiseSubtypeSetoid p T
     let q : T := @Quotient.out _ s (@Quotient.mk _ s ⟨x, hx⟩)
-    have hxq : FiberwiseRelBoundaryHomotopic p (yonedaEquiv.symm x) (yonedaEquiv.symm q.1) :=
+    have hxq : FiberwiseRelBoundaryHomotopic p (yonedaEquiv.symm x) (yonedaEquiv.symm q.val) :=
       @Quotient.exact _ s ⟨x, hx⟩ q (@Quotient.out_eq _ s (@Quotient.mk _ s ⟨x, hx⟩)).symm
     have hqnot : ¬ ∃ y, y ∈ D ∧
-        FiberwiseRelBoundaryHomotopic p (yonedaEquiv.symm q.1) (yonedaEquiv.symm y) := by
+        FiberwiseRelBoundaryHomotopic p (yonedaEquiv.symm q.val) (yonedaEquiv.symm y) := by
       rintro ⟨y, hyD, hqy⟩
       exact h ⟨y, hyD, fibRelBdry_trans hxq hqy⟩
-    refine ⟨q.1, ⟨q.2, Or.inr ⟨hqnot, ?_⟩⟩, hxq⟩
+    refine ⟨q.val, ⟨q.property, Or.inr ⟨hqnot, ?_⟩⟩, hxq⟩
     have hqmk : @Quotient.mk _ s q = @Quotient.mk _ s ⟨x, hx⟩ :=
       @Quotient.out_eq _ s (@Quotient.mk _ s ⟨x, hx⟩)
     exact congrArg Subtype.val (congrArg (@Quotient.out _ s) hqmk.symm)
@@ -580,7 +493,7 @@ private lemma minimalSet_closed_δ_σ {E B : SSet.{u}} (p : E ⟶ B) [Fibration 
         have hi'_succ : i'.succ = i := Fin.succ_pred _ _
         have hid := SimplicialObject.δ_comp_σ_of_le (X := E) (i := j') (j := i') (by
           rw [Fin.le_def, Fin.val_castSucc, Fin.val_pred]
-          have : j'.1 < i.1 := hlt'
+          have : j'.val < i.val := hlt'
           omega)
         rw [hi'_succ] at hid
         have heq : E.δ j'.castSucc (E.σ i u) = E.σ i' (E.δ j' u) := by
@@ -679,13 +592,13 @@ private lemma eq_of_minimalSubcomplex_homotopic {E B : SSet.{u}} (p : E ⟶ B) [
     σ = τ := by
   apply yonedaEquiv.injective
   apply Subtype.ext
-  have h' : FiberwiseRelBoundaryHomotopic p (yonedaEquiv.symm (yonedaEquiv σ).1)
-      (yonedaEquiv.symm (yonedaEquiv τ).1) := by
-    have hσ : yonedaEquiv.symm (yonedaEquiv σ).1 = σ ≫ (minimalSubcomplex p).ι := by
+  have h' : FiberwiseRelBoundaryHomotopic p (yonedaEquiv.symm (yonedaEquiv σ).val)
+      (yonedaEquiv.symm (yonedaEquiv τ).val) := by
+    have hσ : yonedaEquiv.symm (yonedaEquiv σ).val = σ ≫ (minimalSubcomplex p).ι := by
       apply yonedaEquiv.injective
       rw [Equiv.apply_symm_apply, yonedaEquiv_comp]
       rfl
-    have hτ : yonedaEquiv.symm (yonedaEquiv τ).1 = τ ≫ (minimalSubcomplex p).ι := by
+    have hτ : yonedaEquiv.symm (yonedaEquiv τ).val = τ ≫ (minimalSubcomplex p).ι := by
       apply yonedaEquiv.injective
       rw [Equiv.apply_symm_apply, yonedaEquiv_comp]
       rfl
@@ -693,11 +606,11 @@ private lemma eq_of_minimalSubcomplex_homotopic {E B : SSet.{u}} (p : E ⟶ B) [
   cases n with
   | zero =>
     exact eq_of_mem_selectReps_of_homotopic p (D := ∅) (fun _ hx ↦ hx.elim)
-      (yonedaEquiv σ).2 (yonedaEquiv τ).2 h'
+      (yonedaEquiv σ).property (yonedaEquiv τ).property h'
   | succ m =>
     exact eq_of_mem_selectReps_of_homotopic p (D := minimalDeg (minimalSet p m))
       (fun _ hx _ hy hxy ↦ minimalDeg_unique p _ hx hy hxy)
-      (yonedaEquiv σ).2 (yonedaEquiv τ).2 h'
+      (yonedaEquiv σ).property (yonedaEquiv τ).property h'
 
 /-! ### 5. Skeletal Strong Fiberwise Deformation Retraction onto `minimalSubcomplex p` -/
 
@@ -757,7 +670,8 @@ private noncomputable def stageDeformSucc {E B : SSet.{u}} (p : E ⟶ B) [Fibrat
         Subcomplex.range (ι₁ ≫ K) ≤ M ∧
         ∂Δ[n].ι ▷ Δ[1] ≫ K = (cell.ιSigmaBoundary ≫ t_n) ▷ Δ[1] ≫ d.H ∧
         K ≫ p = fst _ _ ≫ cell.map ≫ p := by
-    have he₀_ι : isoHornOneZero.hom ≫ Λ[1, 0].ι = stdSimplex.δ (1 : Fin 2) :=
+    have : IsIso (horn.ι.{u} (0 : Fin 2) 1 (by decide)) := horn.isIso_ι_one 0 1 (by decide)
+    have he₀_ι : horn.ι.{u} (0 : Fin 2) 1 (by decide) ≫ Λ[1, 0].ι = stdSimplex.δ (1 : Fin 2) :=
       horn.ι_ι 0 1 (by decide)
     let f₁ : (Δ[n] : SSet.{u}) ⊗ (Λ[1, 0] : SSet.{u}) ⟶ E :=
       fst _ _ ≫ cell.map
@@ -767,15 +681,14 @@ private noncomputable def stageDeformSucc {E B : SSet.{u}} (p : E ⟶ B) [Fibrat
       simp [t_n]
     have hcompat : ∂Δ[n].ι ▷ (Λ[1, 0] : SSet.{u}) ≫ f₁ =
         (∂Δ[n] : SSet.{u}) ◁ Λ[1, 0].ι ≫ f₂ := by
-      rw [← cancel_epi ((∂Δ[n] : SSet.{u}) ◁ isoHornOneZero.hom), whisker_exchange_assoc,
-        ← whiskerLeft_comp_assoc, he₀_ι,
-        ← cancel_epi (isoProdDeltaZero (∂Δ[n] : SSet.{u})).inv,
-        ← Category.assoc (isoProdDeltaZero _).inv (_ ◁ stdSimplex.δ _),
-        ← ι₀_eq_isoProdDeltaZero_inv_δ₁]
+      rw [← cancel_epi ((∂Δ[n] : SSet.{u}) ◁ horn.ι (0 : Fin 2) 1 (by decide)),
+        whisker_exchange_assoc, ← whiskerLeft_comp_assoc, he₀_ι,
+        ← cancel_epi (fstStdSimplexZeroIso (∂Δ[n] : SSet.{u})).inv,
+        fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_one_assoc]
       dsimp [f₁, f₂]
       rw [whiskerLeft_fst_assoc, whiskerRight_fst_assoc,
-        ← Category.assoc (isoProdDeltaZero _).inv, ← isoProdDeltaZero_hom,
-        (isoProdDeltaZero _).inv_hom_id, Category.id_comp,
+        ← Category.assoc (fstStdSimplexZeroIso _).inv, ← fstStdSimplexZeroIso_hom,
+        (fstStdSimplexZeroIso _).inv_hom_id, Category.id_comp,
         ι₀_comp_assoc, d.h₀, Category.assoc]
       exact hcell_bd.symm
     let b : (Δ[n] : SSet.{u}) ⊗ Δ[1] ⟶ B := fst _ _ ≫ cell.map ≫ p
@@ -789,11 +702,11 @@ private noncomputable def stageDeformSucc {E B : SSet.{u}} (p : E ⟶ B) [Fibrat
     obtain ⟨K₁, hK₁₁, hK₁₂, hK₁p⟩ :=
       lift_pushoutProduct_horn ∂Δ[n].ι (0 : Fin 2) f₁ f₂ hcompat b hb₁ hb₂
     have hK₁₀ : ι₀ ≫ K₁ = cell.map := by
-      rw [ι₀_eq_isoProdDeltaZero_inv_δ₁, ← he₀_ι, whiskerLeft_comp, Category.assoc,
-        Category.assoc, hK₁₁]
+      rw [← fstStdSimplexZeroIso_inv_whiskerLeft_stdSimplex_δ_one_assoc,
+        ← he₀_ι, whiskerLeft_comp_assoc, hK₁₁]
       dsimp [f₁]
-      rw [whiskerLeft_fst_assoc, ← Category.assoc, ← isoProdDeltaZero_hom,
-        (isoProdDeltaZero _).inv_hom_id, Category.id_comp]
+      rw [whiskerLeft_fst_assoc, ← Category.assoc, ← fstStdSimplexZeroIso_hom,
+        (fstStdSimplexZeroIso _).inv_hom_id, Category.id_comp]
     have hbd_M : Subcomplex.range (∂Δ[n].ι ≫ ι₁ ≫ K₁) ≤ M := by
       rw [← ι₁_comp_assoc, hK₁₂]
       dsimp [f₂]

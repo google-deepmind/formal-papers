@@ -56,6 +56,12 @@ of positive dimension `1 ≤ finrank ℝ E`.
   principle.
 
 All results are proved under standard Lean axioms.
+
+## References
+
+* Luis J. Alias, Josue Melendez, Matias Navarro, Didier A. Solis, *Codimension two spacelike
+  submanifolds into null hypersurfaces of generalized Robertson-Walker spacetimes*,
+  arXiv:2508.13852 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -802,7 +808,8 @@ theorem lintegral_exhaustionHeatKernel_eq_one_iff_resolvent_eq_inv (hdim : 1 ≤
       push Not at hno
       have hS_sub : Ioo t₀ (t₀ + 1) ⊆ Ioi (0 : ℝ) := fun t ht ↦ lt_trans ht₀ ht.1
       have hS_null : volume.restrict (Ioi (0 : ℝ)) (Ioo t₀ (t₀ + 1)) = 0 :=
-        measure_mono_null (fun t ht ↦ hno t ht) (by simpa only [ae_iff] using hae_one)
+        measure_mono_null (fun t ht ↦ hno t ht)
+          (by simpa only [MeasureTheory.ae_iff] using hae_one)
       rw [Measure.restrict_apply measurableSet_Ioo, inter_eq_self_of_subset_left hS_sub,
         Real.volume_Ioo] at hS_null
       have h1 : ENNReal.ofReal (t₀ + 1 - t₀) = 1 := by norm_num

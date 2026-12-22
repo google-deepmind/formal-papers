@@ -29,6 +29,11 @@ function `q`.
 * `Complex.unimodular_inter_X_two_mul_X_eq_empty`,
   `Complex.unimodular_inter_pow_two_pow_three`: concrete examples exhibiting both branches of the
   dichotomy (empty intersection and infinite unit-circle intersection via Blaschke quotients).
+
+## References
+
+* Tuen-Wai Ng, Xiao Yao, *Rationality of meromorphic functions between real algebraic sets in
+  the plane*, arXiv:2204.06753 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -853,7 +858,7 @@ private lemma exists_realPoly_of_associated_hermitian {H : MvPolynomial (Fin 2) 
     ext m
     rw [MvPolynomial.coeff_map, Complex.ofRealHom_eq_coe]
     have hcoeff_P : P.coeff m = (R_C.coeff m).re := by
-      simp only [P, MvPolynomial.coeff_sum, MvPolynomial.coeff_monomial, Finset.sum_ite_eq',
+      simp only [P, MvPolynomial.coeff_sum, MvPolynomial.coeff_monomial, Finset.sum_ite_eq,
         MvPolynomial.mem_support_iff]
       split_ifs with hm
       · rfl
@@ -1247,8 +1252,8 @@ private lemma exists_blaschke_factorization_of_infinite_inter {p₁ p₂ : RatFu
     exists_rational_schwarz_on_image hq_deg hp₁_comp hp₂_comp hq_eq' hΓ_inf hΓ
   obtain ⟨_, _, a, b, c, d, hdet, _, hW_inf⟩ :=
     exists_mobius_mapsTo_unitCircle_of_rational_schwarz hΔ_inf hΔ_S
-  set m : RatFunc ℂ := RatFunc.mobiusOf a b c d
-  set m_inv : RatFunc ℂ := RatFunc.mobiusOf d (-b) (-c) a
+  set m : RatFunc ℂ := TauCeti.RatFunc.mobiusOf a b c d
+  set m_inv : RatFunc ℂ := TauCeti.RatFunc.mobiusOf d (-b) (-c) a
   set q' : RatFunc ℂ := RatFunc.ratComp m q
   have hm_deg : RatFunc.ratDegree m ≠ 0 := by
     rw [RatFunc.ratDegree_mobiusOf hdet]; exact one_ne_zero

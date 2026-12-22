@@ -8,6 +8,7 @@ module
 public import PaperLib.Analysis.HigherOrderElliptic.EllipticOperator
 public import Mathlib.MeasureTheory.Integral.CircleIntegral
 
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Complex.Polynomial.Basic
 
@@ -32,6 +33,11 @@ upper half-plane. Everything is proved unconditionally under standard Lean axiom
   `HigherOrderElliptic.exists_lower_bound_halfSpaceSymbolPoly_on_circle`,
   `HigherOrderElliptic.card_upperRoots_halfSpaceSymbolPoly`:
   fixed upper-half-plane circle contour and exact root count `m` in the upper half-plane.
+
+## References
+
+* Jakub Siemianowski, *Brezis--Kato Type Regularity Results for Higher Order Elliptic
+  Operators*, arXiv:2202.11408 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

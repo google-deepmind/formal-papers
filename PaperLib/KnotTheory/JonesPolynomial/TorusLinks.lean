@@ -7,13 +7,13 @@ public import PaperLib.KnotTheory.JonesPolynomial.ConnectedSum
 
 This module computes closed-form Jones polynomials, closure component counts, mirror and
 amphicheirality properties, and Markov-inequivalence classifications for the family of two-strand
-braids `β₂(m) = (1, σ₀^m)` (`m : ℤ`) as well as the classical Hopf links, trefoils, granny and
+braids `β₂(m) = (1, σ₀^m)` (`m: ℤ`) as well as the classical Hopf links, trefoils, granny and
 square knots, figure-eight knot, and Borromean rings.
 
 ## Main declarations
 
 - `TauCeti.MarkovBraid.twoStrand`: two-strand Markov braid `(1, σ₀^m)` with integer crossing
-  exponent `m : ℤ`, together with `MarkovBraid.twoStrand_def`,
+  exponent `m: ℤ`, together with `MarkovBraid.twoStrand_def`,
   `MarkovBraid.predStrands_twoStrand`, `MarkovBraid.braid_twoStrand`,
   `MarkovBraid.mirror_twoStrand`, `MarkovBraid.reverse_twoStrand`,
   `MarkovBraid.jonesPolynomial_twoStrand_neg`, `MarkovBraid.componentCount_twoStrand`,
@@ -41,10 +41,10 @@ square knots, figure-eight knot, and Borromean rings.
 
 ## Source correspondence
 
-- `\label{sec:torus_links_and_classical_braids}`: `TauCeti.MarkovBraid.twoStrand`,
+- `TauCeti.MarkovBraid.twoStrand`,
   `TauCeti.MarkovBraid.grannyKnot`, `TauCeti.MarkovBraid.squareKnot`,
   `TauCeti.MarkovBraid.figureEightBraid`, `TauCeti.MarkovBraid.borromeanBraid`.
-- `\label{thm:two_strand_torus_links}`: `TauCeti.MarkovBraid.twoStrand`,
+- `TauCeti.MarkovBraid.twoStrand`,
   `TauCeti.MarkovBraid.twoStrand_def`, `TauCeti.MarkovBraid.mirror_twoStrand`,
   `TauCeti.MarkovBraid.reverse_twoStrand`, `TauCeti.MarkovBraid.jonesPolynomial_twoStrand_neg`,
   `TauCeti.MarkovBraid.componentCount_twoStrand`,
@@ -65,7 +65,7 @@ square knots, figure-eight knot, and Borromean rings.
   `TauCeti.MarkovBraid.not_markovEquiv_twoStrand_odd_neg`,
   `TauCeti.MarkovBraid.not_isAmphicheiral_twoStrand_odd`,
   `TauCeti.MarkovBraid.not_markovEquiv_twoStrand_odd_unknot`.
-- `\label{prop:classical_knots_and_links_braid_values}`:
+-
   `TauCeti.MarkovBraid.jonesPolynomial_twoStrand_two`,
   `TauCeti.MarkovBraid.jonesPolynomial_twoStrand_neg_two`,
   `TauCeti.MarkovBraid.not_markovEquiv_hopf_mirror`, `TauCeti.MarkovBraid.not_isAmphicheiral_hopf`,
@@ -92,6 +92,11 @@ square knots, figure-eight knot, and Borromean rings.
   `TauCeti.MarkovBraid.isAmphicheiral_borromeanBraid`,
   `TauCeti.MarkovBraid.jonesPolynomial_borromeanBraid`,
   `TauCeti.MarkovBraid.not_markovEquiv_borromeanBraid_three_unlink`.
+
+## References
+
+* Anwesh Ray, *On the distribution of Alexander polynomials in certain families of closed
+  braids*, arXiv:2212.10689 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -108,24 +113,24 @@ open BraidGroup LaurentPolynomial
 
 private lemma T_mul_T (a b : ℤ) : (T a : ℤ[T;T⁻¹]) * T b = T (a + b) := (T_add a b).symm
 
-private lemma coeff_T_eq (a d : ℤ) : (T a : ℤ[T;T⁻¹]).coeff d = if a = d then 1 else 0 :=
+private lemma coeff_T_eq (a d : ℤ) : (T a : ℤ[T;T⁻¹]).coeff d = if d = a then 1 else 0 :=
   T_apply d a
 
-private lemma coeff_one_eq (d : ℤ) : (1 : ℤ[T;T⁻¹]).coeff d = if 0 = d then 1 else 0 := by
+private lemma coeff_one_eq (d : ℤ) : (1 : ℤ[T;T⁻¹]).coeff d = if d = 0 then 1 else 0 := by
   rw [← T_zero, T_apply]
 
 private lemma coeff_add_eq (f g : ℤ[T;T⁻¹]) (d : ℤ) : (f + g).coeff d = f.coeff d + g.coeff d := by
-  rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply]
+  rw [AddMonoidAlgebra.coeff_add, add_apply]
 
 private lemma coeff_sub_eq (f g : ℤ[T;T⁻¹]) (d : ℤ) : (f - g).coeff d = f.coeff d - g.coeff d := by
-  rw [AddMonoidAlgebra.coeff_sub, Finsupp.sub_apply]
+  rw [AddMonoidAlgebra.coeff_sub, sub_apply]
 
 private lemma coeff_neg_eq (f : ℤ[T;T⁻¹]) (d : ℤ) : (-f).coeff d = -f.coeff d := by
-  rw [AddMonoidAlgebra.coeff_neg, Finsupp.neg_apply]
+  rw [AddMonoidAlgebra.coeff_neg, neg_apply]
 
 private lemma coeff_sum_eq {ι : Type*} (s : Finset ι) (f : ι → ℤ[T;T⁻¹]) (d : ℤ) :
     (∑ x ∈ s, f x).coeff d = ∑ x ∈ s, (f x).coeff d := by
-  rw [AddMonoidAlgebra.coeff_sum, Finset.sum_apply']
+  rw [AddMonoidAlgebra.coeff_sum, sum_apply]
 
 private lemma coeff_invert_eq (f : ℤ[T;T⁻¹]) (d : ℤ) :
     (LaurentPolynomial.invert f).coeff d = f.coeff (-d) := by

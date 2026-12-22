@@ -39,7 +39,7 @@ abbrev WavIdx : Type := {e : ℕ × ℕ // e.2 < scaleLen e.1}
 
 /-- Explicit bijection `WavIdx ≃ ℕ` sending `(j, k) ↦ scaleStart j + k`. -/
 def wavIdxEquivNat : WavIdx ≃ ℕ where
-  toFun e := scaleStart e.1.1 + e.1.2
+  toFun e := scaleStart e.val.1 + e.val.2
   invFun n := ⟨(scaleOfNat n, n - scaleStart (scaleOfNat n)), by
     dsimp only
     have h1 := scaleStart_le_of_scaleOfNat n
@@ -65,20 +65,20 @@ def wavIdxEquivNat : WavIdx ≃ ℕ where
 
 /-- Real Fourier coefficient `wavCoeff e n = bell j n * dctCos j k n` of the `e`-th wavelet. -/
 noncomputable def wavCoeff (e : WavIdx) (n : ℕ) : ℝ :=
-  bell e.1.1 n * dctCos e.1.1 e.1.2 n
+  bell e.val.1 n * dctCos e.val.1 e.val.2 n
 
 /-- Analytic polynomial wavelet `w_e(z) = ∑_{n ∈ wavSupp j} wavCoeff e n * z ^ n`. -/
 noncomputable def wavPoly (e : WavIdx) (z : ℂ) : ℂ :=
-  ∑ n ∈ wavSupp e.1.1, (wavCoeff e n : ℂ) * z ^ n
+  ∑ n ∈ wavSupp e.val.1, (wavCoeff e n : ℂ) * z ^ n
 
 theorem wavPoly_def (e : WavIdx) (z : ℂ) :
-    wavPoly e z = ∑ n ∈ wavSupp e.1.1, (wavCoeff e n : ℂ) * z ^ n := rfl
+    wavPoly e z = ∑ n ∈ wavSupp e.val.1, (wavCoeff e n : ℂ) * z ^ n := rfl
 
 /-- Finite set of wavelets at scale `j`. -/
 def wavIdxOfScale (j : ℕ) : Finset WavIdx :=
   (Finset.range (scaleLen j)).attach.map
-    ⟨fun k ↦ ⟨(j, k.1), Finset.mem_range.mp k.2⟩,
-      fun a b h ↦ Subtype.ext (by simpa using congrArg (fun x : WavIdx ↦ x.1.2) h)⟩
+    ⟨fun k ↦ ⟨(j, k.val), Finset.mem_range.mp k.property⟩,
+      fun a b h ↦ Subtype.ext (by simpa using congrArg (fun x : WavIdx ↦ x.val.2) h)⟩
 
 /-- Finite set of all wavelets whose frequency support can contain mode `m`. -/
 def wavIdxOfMode (m : ℕ) : Finset WavIdx :=
@@ -86,24 +86,24 @@ def wavIdxOfMode (m : ℕ) : Finset WavIdx :=
 
 @[simp]
 theorem mem_wavIdxOfScale_iff (j : ℕ) (e : WavIdx) :
-    e ∈ wavIdxOfScale j ↔ e.1.1 = j := by
+    e ∈ wavIdxOfScale j ↔ e.val.1 = j := by
   simp only [wavIdxOfScale, Finset.mem_map, Finset.mem_attach, true_and, Subtype.exists]
   constructor
   · rintro ⟨k, _, rfl⟩; rfl
   · intro hj
-    refine ⟨e.1.2, Finset.mem_range.mpr (hj ▸ e.2), ?_⟩
+    refine ⟨e.val.2, Finset.mem_range.mpr (hj ▸ e.property), ?_⟩
     apply Subtype.ext; ext
     · exact hj.symm
     · rfl
 
 theorem sum_wavIdxOfScale {α : Type*} [AddCommMonoid α] (j : ℕ) (f : WavIdx → α) :
     ∑ e ∈ wavIdxOfScale j, f e =
-      ∑ k ∈ (Finset.range (scaleLen j)).attach, f ⟨(j, k.1), Finset.mem_range.mp k.2⟩ := by
+      ∑ k ∈ (Finset.range (scaleLen j)).attach, f ⟨(j, k.val), Finset.mem_range.mp k.property⟩ := by
   unfold wavIdxOfScale
   rw [Finset.sum_map]
   rfl
 
-theorem wavCoeff_eq_zero_of_notMem {e : WavIdx} {n : ℕ} (hn : n ∉ wavSupp e.1.1) :
+theorem wavCoeff_eq_zero_of_notMem {e : WavIdx} {n : ℕ} (hn : n ∉ wavSupp e.val.1) :
     wavCoeff e n = 0 := by
   rw [wavCoeff, bell_eq_zero_of_notMem hn, zero_mul]
 
@@ -113,7 +113,7 @@ theorem wavCoeff_eq_zero_of_notMem_mode {e : WavIdx} {m : ℕ} (he : e ∉ wavId
   intro hm
   apply he
   simp only [wavIdxOfMode, Finset.mem_biUnion, Finset.mem_range, mem_wavIdxOfScale_iff]
-  refine ⟨e.1.1, ?_, rfl⟩
+  refine ⟨e.val.1, ?_, rfl⟩
   by_contra hge
   exact notMem_wavSupp_of_lt (not_lt.mp hge) (lt_scaleStart_succ_of_scaleOfNat m) hm
 
@@ -373,13 +373,13 @@ private lemma sum_wavCoeff_adj_scale (r k k' : ℕ) :
 
 /-- Exact discrete orthonormality of wavelet coefficients on `ℕ`. -/
 theorem sum_wavCoeff_mul_wavCoeff (e e' : WavIdx) :
-    ∑ n ∈ wavSupp e.1.1 ∪ wavSupp e'.1.1, wavCoeff e n * wavCoeff e' n =
+    ∑ n ∈ wavSupp e.val.1 ∪ wavSupp e'.val.1, wavCoeff e n * wavCoeff e' n =
       if e = e' then 1 else 0 := by
   rcases e with ⟨⟨j, k⟩, hk⟩
   rcases e' with ⟨⟨j', k'⟩, hk'⟩
   rcases lt_trichotomy j j' with hlt | rfl | hgt
   · have hne : (⟨(j, k), hk⟩ : WavIdx) ≠ ⟨(j', k'), hk'⟩ := fun h ↦
-      hlt.ne (congrArg (fun x : WavIdx ↦ x.1.1) h)
+      hlt.ne (congrArg (fun x : WavIdx ↦ x.val.1) h)
     simp only [hne, ↓reduceIte]
     by_cases h1 : j' = j + 1
     · subst h1
@@ -391,7 +391,7 @@ theorem sum_wavCoeff_mul_wavCoeff (e e' : WavIdx) :
             (bell j n * bell j' n) * (dctCos j k n * dctCos j' k' n) := by
           simp [wavCoeff]; ring
         _ = 0 := by rw [h0, zero_mul]
-  · simp only [Finset.union_idempotent]
+  · simp only [Finset.union_self]
     have hsum := sum_wavCoeff_same_scale j k k' hk hk'
     have hcongr : ∑ n ∈ wavSupp j,
         wavCoeff ⟨(j, k), hk⟩ n * wavCoeff ⟨(j, k'), hk'⟩ n =
@@ -400,10 +400,10 @@ theorem sum_wavCoeff_mul_wavCoeff (e e' : WavIdx) :
     by_cases hkk : k = k'
     · subst hkk; simp
     · have hne : (⟨(j, k), hk⟩ : WavIdx) ≠ ⟨(j, k'), hk'⟩ := fun h ↦
-        hkk (congrArg (fun x : WavIdx ↦ x.1.2) h)
+        hkk (congrArg (fun x : WavIdx ↦ x.val.2) h)
       simp [hkk, hne]
   · have hne : (⟨(j, k), hk⟩ : WavIdx) ≠ ⟨(j', k'), hk'⟩ := fun h ↦
-      hgt.ne' (congrArg (fun x : WavIdx ↦ x.1.1) h)
+      hgt.ne' (congrArg (fun x : WavIdx ↦ x.val.1) h)
     simp only [hne, ↓reduceIte]
     by_cases h1 : j = j' + 1
     · subst h1
@@ -428,13 +428,15 @@ theorem sum_wavCoeff_mul_wavCoeff (e e' : WavIdx) :
 theorem integral_circleChar_pow_mul_conj (m n : ℕ) :
     ∫ θ : AddCircle (1 : ℝ), circleChar θ ^ m * starRingEnd ℂ (circleChar θ ^ n)
       ∂unitCircleMeasure = if m = n then 1 else 0 := by
-  have horth := (orthonormal_iff_ite.mp (@orthonormal_fourier 1 ⟨zero_lt_one⟩)) (n : ℤ) (m : ℤ)
+  have horth := (orthonormal_iff_ite.mp (@AddCircle.orthonormal_fourier 1 ⟨zero_lt_one⟩)) (n : ℤ)
+      (m : ℤ)
   rw [ContinuousMap.inner_toLp (@AddCircle.haarAddCircle 1 ⟨zero_lt_one⟩)
-    (fourier (T := 1) (n : ℤ)) (fourier (T := 1) (m : ℤ))] at horth
+    (AddCircle.fourier (T := 1) (n : ℤ)) (AddCircle.fourier (T := 1) (m : ℤ))] at horth
   have hcongr : (∫ θ : AddCircle (1 : ℝ), circleChar θ ^ m * starRingEnd ℂ (circleChar θ ^ n)
       ∂unitCircleMeasure) =
       ∫ θ : AddCircle (1 : ℝ),
-        fourier (T := 1) (m : ℤ) θ * starRingEnd ℂ (fourier (T := 1) (n : ℤ) θ)
+        AddCircle.fourier (T := 1) (m : ℤ) θ *
+          starRingEnd ℂ (AddCircle.fourier (T := 1) (n : ℤ) θ)
           ∂(@AddCircle.haarAddCircle 1 ⟨zero_lt_one⟩) := by
     rw [unitCircleMeasure_def]
     refine integral_congr_ae (Eventually.of_forall fun θ ↦ ?_)
@@ -451,7 +453,7 @@ theorem integral_wavPoly_mul_conj (e e' : WavIdx) :
       ∂unitCircleMeasure = if e = e' then 1 else 0 := by
   have hexpand : ∀ θ : AddCircle (1 : ℝ),
       wavPoly e (circleChar θ) * starRingEnd ℂ (wavPoly e' (circleChar θ)) =
-        ∑ m ∈ wavSupp e.1.1, ∑ n ∈ wavSupp e'.1.1,
+        ∑ m ∈ wavSupp e.val.1, ∑ n ∈ wavSupp e'.val.1,
           ((wavCoeff e m * wavCoeff e' n : ℝ) : ℂ) *
             (circleChar θ ^ m * starRingEnd ℂ (circleChar θ ^ n)) := fun θ ↦ by
     unfold wavPoly
@@ -465,16 +467,16 @@ theorem integral_wavPoly_mul_conj (e e' : WavIdx) :
   rw [integral_finsetSum _ fun m _ ↦
     Continuous.integrable_of_hasCompactSupport
       (by have := continuous_circleChar; fun_prop) (HasCompactSupport.of_compactSpace _)]
-  have hinner : ∀ m ∈ wavSupp e.1.1,
-      (∫ θ : AddCircle (1 : ℝ), ∑ n ∈ wavSupp e'.1.1,
+  have hinner : ∀ m ∈ wavSupp e.val.1,
+      (∫ θ : AddCircle (1 : ℝ), ∑ n ∈ wavSupp e'.val.1,
         ((wavCoeff e m * wavCoeff e' n : ℝ) : ℂ) *
           (circleChar θ ^ m * starRingEnd ℂ (circleChar θ ^ n)) ∂unitCircleMeasure) =
-      if m ∈ wavSupp e'.1.1 then ((wavCoeff e m * wavCoeff e' m : ℝ) : ℂ) else 0 := by
+      if m ∈ wavSupp e'.val.1 then ((wavCoeff e m * wavCoeff e' m : ℝ) : ℂ) else 0 := by
     intro m _
     rw [integral_finsetSum _ fun n _ ↦
       Continuous.integrable_of_hasCompactSupport
         (by have := continuous_circleChar; fun_prop) (HasCompactSupport.of_compactSpace _)]
-    have hterm : ∀ n ∈ wavSupp e'.1.1,
+    have hterm : ∀ n ∈ wavSupp e'.val.1,
         (∫ θ : AddCircle (1 : ℝ), ((wavCoeff e m * wavCoeff e' n : ℝ) : ℂ) *
           (circleChar θ ^ m * starRingEnd ℂ (circleChar θ ^ n)) ∂unitCircleMeasure) =
         if m = n then ((wavCoeff e m * wavCoeff e' m : ℝ) : ℂ) else 0 := by
@@ -484,7 +486,7 @@ theorem integral_wavPoly_mul_conj (e e' : WavIdx) :
       · subst h; simp
       · simp
     rw [Finset.sum_congr rfl hterm]
-    by_cases hm' : m ∈ wavSupp e'.1.1
+    by_cases hm' : m ∈ wavSupp e'.val.1
     · simp only [hm', ↓reduceIte]
       rw [Finset.sum_eq_single m (fun n _ hne ↦ by simp [Ne.symm hne])
         (fun hnot ↦ absurd hm' hnot)]
@@ -494,10 +496,10 @@ theorem integral_wavPoly_mul_conj (e e' : WavIdx) :
       have hne : m ≠ n := fun h ↦ hm' (h ▸ hn)
       simp [hne]
   rw [Finset.sum_congr rfl hinner]
-  have hsub : wavSupp e.1.1 ⊆ wavSupp e.1.1 ∪ wavSupp e'.1.1 := Finset.subset_union_left
-  have heq : ∑ m ∈ wavSupp e.1.1,
-      (if m ∈ wavSupp e'.1.1 then ((wavCoeff e m * wavCoeff e' m : ℝ) : ℂ) else 0) =
-      ∑ m ∈ wavSupp e.1.1 ∪ wavSupp e'.1.1, ((wavCoeff e m * wavCoeff e' m : ℝ) : ℂ) := by
+  have hsub : wavSupp e.val.1 ⊆ wavSupp e.val.1 ∪ wavSupp e'.val.1 := Finset.subset_union_left
+  have heq : ∑ m ∈ wavSupp e.val.1,
+      (if m ∈ wavSupp e'.val.1 then ((wavCoeff e m * wavCoeff e' m : ℝ) : ℂ) else 0) =
+      ∑ m ∈ wavSupp e.val.1 ∪ wavSupp e'.val.1, ((wavCoeff e m * wavCoeff e' m : ℝ) : ℂ) := by
     rw [← Finset.sum_subset hsub]
     · refine Finset.sum_congr rfl fun m _ ↦ ?_
       split_ifs with hm'
@@ -699,10 +701,10 @@ theorem sum_wavCoeff_mode_mul (m n : ℕ) :
           ∑ k ∈ Finset.range (scaleLen j), dctCos j k m * dctCos j k n := fun j ↦ by
     rw [sum_wavIdxOfScale]
     have h1 : ∑ k ∈ (Finset.range (scaleLen j)).attach,
-        wavCoeff ⟨(j, k.1), Finset.mem_range.mp k.2⟩ m *
-          wavCoeff ⟨(j, k.1), Finset.mem_range.mp k.2⟩ n =
+        wavCoeff ⟨(j, k.val), Finset.mem_range.mp k.property⟩ m *
+          wavCoeff ⟨(j, k.val), Finset.mem_range.mp k.property⟩ n =
         ∑ k ∈ (Finset.range (scaleLen j)).attach,
-          bell j m * bell j n * (dctCos j k.1 m * dctCos j k.1 n) :=
+          bell j m * bell j n * (dctCos j k.val m * dctCos j k.val n) :=
       Finset.sum_congr rfl fun k _ ↦ by simp [wavCoeff]; ring
     rw [h1, ← Finset.mul_sum, Finset.sum_attach (Finset.range (scaleLen j))
       (fun k ↦ dctCos j k m * dctCos j k n)]
@@ -796,7 +798,7 @@ theorem sum_wavCoeff_mode_mul (m n : ℕ) :
 theorem monomial_eq_sum_wavPoly (m : ℕ) (z : ℂ) :
     z ^ m = ∑ e ∈ wavIdxOfMode m, (wavCoeff e m : ℂ) * wavPoly e z := by
   set M := scaleStart (scaleOfNat m + 2) + scaleOverlap (scaleOfNat m + 2)
-  have hsub : ∀ e ∈ wavIdxOfMode m, wavSupp e.1.1 ⊆ Finset.range M := by
+  have hsub : ∀ e ∈ wavIdxOfMode m, wavSupp e.val.1 ⊆ Finset.range M := by
     intro e he n hn
     simp only [wavIdxOfMode, Finset.mem_biUnion, Finset.mem_range, mem_wavIdxOfScale_iff] at he
     rcases he with ⟨j, hj, hje⟩
@@ -845,19 +847,19 @@ section SpatialDecayAndIntervals
 /-- Spatial center `x_e = (k + 1/2) / (2 L_j) ∈ (0, 1/2)` of the wavelet `e = (j, k)` on the
 unit circle `AddCircle (1 : ℝ)`. -/
 noncomputable def wavCenter (e : WavIdx) : ℝ :=
-  ((e.1.2 : ℝ) + 1 / 2) / (2 * (scaleLen e.1.1 : ℝ))
+  ((e.val.2 : ℝ) + 1 / 2) / (2 * (scaleLen e.val.1 : ℝ))
 
 theorem wavCenter_def (e : WavIdx) :
-    wavCenter e = ((e.1.2 : ℝ) + 1 / 2) / (2 * (scaleLen e.1.1 : ℝ)) := rfl
+    wavCenter e = ((e.val.2 : ℝ) + 1 / 2) / (2 * (scaleLen e.val.1 : ℝ)) := rfl
 
 /-- Arbitrary-order rapid spatial decay of the analytic wavelet polynomials `wavPoly e` around
 the symmetric pair of centers `±wavCenter e` on `AddCircle (1 : ℝ)`. -/
 theorem exists_wavPoly_decay (M : ℕ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (e : WavIdx) (θ : AddCircle (1 : ℝ)),
       ‖wavPoly e (circleChar θ)‖ ≤
-        C * Real.sqrt (scaleLen e.1.1 : ℝ) *
-          (1 / (1 + (scaleLen e.1.1 : ℝ) * ‖θ - (wavCenter e : AddCircle (1 : ℝ))‖) ^ M +
-           1 / (1 + (scaleLen e.1.1 : ℝ) * ‖θ + (wavCenter e : AddCircle (1 : ℝ))‖) ^ M) := by
+        C * Real.sqrt (scaleLen e.val.1 : ℝ) *
+          (1 / (1 + (scaleLen e.val.1 : ℝ) * ‖θ - (wavCenter e : AddCircle (1 : ℝ))‖) ^ M +
+           1 / (1 + (scaleLen e.val.1 : ℝ) * ‖θ + (wavCenter e : AddCircle (1 : ℝ))‖) ^ M) := by
   obtain ⟨Cb, hCb_nn, hCb⟩ := exists_bell_sum_decay M
   set C : ℝ := max Cb (5 * (3 : ℝ) ^ M)
   refine ⟨C, le_trans hCb_nn (le_max_left _ _), fun e θ ↦ ?_⟩
@@ -945,13 +947,13 @@ theorem exists_wavPoly_decay (M : ℕ) :
         have h1 : cPlus * circleChar (x : AddCircle (1 : ℝ)) ^ n =
             Complex.exp (((2 * Real.pi * x * (n : ℝ) + φ0 : ℝ) : ℂ) * Complex.I) := by
           dsimp [cPlus]
-          rw [circleChar_coe_real, ← Complex.exp_nat_mul, ← Complex.exp_add]
+          rw [circleChar_coe_real, ← Complex.exp_natCast_mul, ← Complex.exp_add]
           congr 1; push_cast; ring
         have h2 : cMinus * circleChar (-(x : AddCircle (1 : ℝ))) ^ n =
             Complex.exp (-((2 * Real.pi * x * (n : ℝ) + φ0 : ℝ) : ℂ) * Complex.I) := by
           dsimp [cMinus]
           have hneg : (-(x : AddCircle (1 : ℝ))) = ((-x : ℝ) : AddCircle (1 : ℝ)) := rfl
-          rw [hneg, circleChar_coe_real, ← Complex.exp_nat_mul, ← Complex.exp_add]
+          rw [hneg, circleChar_coe_real, ← Complex.exp_natCast_mul, ← Complex.exp_add]
           congr 1; push_cast; ring
         rw [h1, h2]
       rw [show (((n : ℕ) : ℤ) : ℝ) = (n : ℝ) by norm_cast, harg,
@@ -1007,11 +1009,12 @@ theorem exists_wavPoly_decay (M : ℕ) :
 
 /-- Dyadic interval `I_e = [k / L_j, (k + 1) / L_j) ⊆ [0, 1)` associated to `e = (j, k)`. -/
 noncomputable def wavInterval (e : WavIdx) : Set ℝ :=
-  Set.Ico ((e.1.2 : ℝ) / (scaleLen e.1.1 : ℝ)) (((e.1.2 : ℝ) + 1) / (scaleLen e.1.1 : ℝ))
+  Set.Ico ((e.val.2 : ℝ) / (scaleLen e.val.1 : ℝ)) (((e.val.2 : ℝ) + 1) / (scaleLen e.val.1 : ℝ))
 
 theorem wavInterval_def (e : WavIdx) :
     wavInterval e =
-      Set.Ico ((e.1.2 : ℝ) / (scaleLen e.1.1 : ℝ)) (((e.1.2 : ℝ) + 1) / (scaleLen e.1.1 : ℝ)) :=
+      Set.Ico ((e.val.2 : ℝ) / (scaleLen e.val.1 : ℝ)) (((e.val.2 : ℝ) +
+          1) / (scaleLen e.val.1 : ℝ)) :=
   rfl
 
 theorem measurableSet_wavInterval (e : WavIdx) : MeasurableSet (wavInterval e) :=
@@ -1019,23 +1022,23 @@ theorem measurableSet_wavInterval (e : WavIdx) : MeasurableSet (wavInterval e) :
 
 theorem wavInterval_subset_Ico (e : WavIdx) : wavInterval e ⊆ Set.Ico (0 : ℝ) 1 := by
   intro t ht
-  have hL : (0 : ℝ) < (scaleLen e.1.1 : ℝ) := Nat.cast_pos.mpr (scaleLen_pos _)
-  have hk : ((e.1.2 : ℝ) + 1) ≤ (scaleLen e.1.1 : ℝ) := by
-    exact_mod_cast (e.2 : e.1.2 + 1 ≤ scaleLen e.1.1)
+  have hL : (0 : ℝ) < (scaleLen e.val.1 : ℝ) := Nat.cast_pos.mpr (scaleLen_pos _)
+  have hk : ((e.val.2 : ℝ) + 1) ≤ (scaleLen e.val.1 : ℝ) := by
+    exact_mod_cast (e.property : e.val.2 + 1 ≤ scaleLen e.val.1)
   refine ⟨le_trans (by positivity) ht.1, lt_of_lt_of_le ht.2 ?_⟩
   exact (div_le_one hL).mpr hk
 
 theorem volume_wavInterval (e : WavIdx) :
-    MeasureTheory.volume (wavInterval e) = ENNReal.ofReal (1 / (scaleLen e.1.1 : ℝ)) := by
+    MeasureTheory.volume (wavInterval e) = ENNReal.ofReal (1 / (scaleLen e.val.1 : ℝ)) := by
   unfold wavInterval
   rw [Real.volume_Ico]
   congr 1
-  have hL : (scaleLen e.1.1 : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (scaleLen_pos _).ne'
+  have hL : (scaleLen e.val.1 : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (scaleLen_pos _).ne'
   field_simp [hL]
   ring
 
 theorem volume_wavInterval_toReal (e : WavIdx) :
-    (MeasureTheory.volume (wavInterval e)).toReal = 1 / (scaleLen e.1.1 : ℝ) := by
+    (MeasureTheory.volume (wavInterval e)).toReal = 1 / (scaleLen e.val.1 : ℝ) := by
   rw [volume_wavInterval, ENNReal.toReal_ofReal (by positivity)]
 
 /-- Exact dyadic dichotomy: any two intervals `wavInterval e` and `wavInterval e'` are either
@@ -1083,12 +1086,12 @@ theorem wavInterval_dyadic_dichotomy (e e' : WavIdx) :
           exact div_le_div_of_nonneg_right
             (by exact_mod_cast (by omega : k' + 1 ≤ (k + 1) * r)) h2s'_pos.le
   unfold wavInterval
-  rw [scaleLen_eq_two_pow e.1.1, scaleLen_eq_two_pow e'.1.1]
-  rcases le_total (scalePow e.1.1) (scalePow e'.1.1) with hle | hle
-  · rcases haux (scalePow e.1.1) (scalePow e'.1.1) e.1.2 e'.1.2 hle with h | h
+  rw [scaleLen_eq_two_pow e.val.1, scaleLen_eq_two_pow e'.val.1]
+  rcases le_total (scalePow e.val.1) (scalePow e'.val.1) with hle | hle
+  · rcases haux (scalePow e.val.1) (scalePow e'.val.1) e.val.2 e'.val.2 hle with h | h
     · exact Or.inl h
     · exact Or.inr (Or.inr h)
-  · rcases haux (scalePow e'.1.1) (scalePow e.1.1) e'.1.2 e.1.2 hle with h | h
+  · rcases haux (scalePow e'.val.1) (scalePow e.val.1) e'.val.2 e.val.2 hle with h | h
     · exact Or.inl h.symm
     · exact Or.inr (Or.inl h)
 

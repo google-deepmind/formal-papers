@@ -10,8 +10,9 @@ This module develops foundational structural properties of the fixed subgroup
 `TauCeti.fixedSubgroup F` of a group endomorphism `F : G →* G`, extending
 `TauCeti.GroupTheory.FixedSubgroup` with fixed-point-free characterizations, inner and outer
 automorphism symmetries, Euclidean greatest-common-divisor intersection laws for iterates of
-injective endomorphisms, functorial restriction along intertwining homomorphisms and commuting
-endomorphisms, and canonical group isomorphisms on binary and indexed products.
+injective endomorphisms, injectivity and preimage properties for intertwining homomorphisms,
+restriction of commuting endomorphisms and automorphisms, and canonical group isomorphisms on
+binary and indexed products.
 
 ## Main declarations
 - `TauCeti.coe_fixedSubgroup_eq_fixedPoints`: the underlying set of `fixedSubgroup F` is
@@ -45,9 +46,8 @@ endomorphisms, and canonical group isomorphisms on binary and indexed products.
   bijective.
 - `TauCeti.fixedSubgroup_pow_eq_of_pow_eq_one_of_coprime`: if `F ^ r = 1` and `k.Coprime r`, then
   `fixedSubgroup (F ^ k) = fixedSubgroup F` for all `k, r : ℕ`.
-- `MonoidHom.fixedSubgroupMap`: functorial restriction of an intertwining homomorphism `ψ : G →* G'`
-  to `↥(fixedSubgroup F) →* ↥(fixedSubgroup F')`, with `ker_fixedSubgroupMap` and
-  `injective_fixedSubgroupMap_iff`.
+- `MonoidHom.injective_fixedSubgroupMap_iff`: injectivity characterization of
+  `MonoidHom.fixedSubgroupMap` via disjointness of `ψ.ker` and `fixedSubgroup F`.
 - `MonoidHom.comap_fixedSubgroup_of_injective`: preimage identity
   `(fixedSubgroup F').comap ψ = fixedSubgroup F` for an injective intertwiner `ψ`.
 - `MonoidHom.restrictFixedSubgroup`: endomorphism restriction
@@ -99,7 +99,7 @@ theorem subsingleton_fixedSubgroup_iff_fixedPointFree {F : G →* G} :
     Subsingleton ↥(fixedSubgroup F) ↔ MonoidHom.FixedPointFree F := by
   rw [← fixedSubgroup_eq_bot_iff_fixedPointFree, Subgroup.eq_bot_iff_forall]
   exact ⟨fun h x hx ↦ congrArg Subtype.val (h.elim ⟨x, hx⟩ 1),
-    fun h ↦ ⟨fun x y ↦ Subtype.ext ((h x x.2).trans (h y y.2).symm)⟩⟩
+    fun h ↦ ⟨fun x y ↦ Subtype.ext ((h x x.property).trans (h y y.property).symm)⟩⟩
 
 end Basic
 
@@ -314,57 +314,7 @@ open TauCeti
 
 section Intertwining
 
-variable {G G' G'' : Type*} [Group G] [Group G'] [Group G'']
-
-/-- The group homomorphism `↥(fixedSubgroup F) →* ↥(fixedSubgroup F')` obtained by restricting a
-homomorphism `ψ : G →* G'` intertwining `F` with `F'`. -/
-def fixedSubgroupMap (ψ : G →* G') {F : G →* G} {F' : G' →* G'}
-    (hψ : ψ.comp F = F'.comp ψ) : ↥(fixedSubgroup F) →* ↥(fixedSubgroup F') :=
-  (ψ.domRestrict (fixedSubgroup F)).codRestrict (fixedSubgroup F') fun x ↦
-    map_fixedSubgroup_le ψ hψ ⟨x, x.2, rfl⟩
-
-/-- Structural unfolding equation for `MonoidHom.fixedSubgroupMap`. -/
-theorem fixedSubgroupMap_def (ψ : G →* G') {F : G →* G} {F' : G' →* G'}
-    (hψ : ψ.comp F = F'.comp ψ) :
-    ψ.fixedSubgroupMap hψ =
-      (ψ.domRestrict (fixedSubgroup F)).codRestrict (fixedSubgroup F') fun x ↦
-        map_fixedSubgroup_le ψ hψ ⟨x, x.2, rfl⟩ := by
-  rfl
-
-/-- `ψ.fixedSubgroupMap hψ` acts as `ψ` on underlying elements. -/
-@[simp, grind =]
-theorem coe_fixedSubgroupMap_apply (ψ : G →* G') {F : G →* G} {F' : G' →* G'}
-    (hψ : ψ.comp F = F'.comp ψ) (x : ↥(fixedSubgroup F)) :
-    (ψ.fixedSubgroupMap hψ x : G') = ψ (x : G) := by
-  rfl
-
-/-- Restricting the identity homomorphism `MonoidHom.id G` to `fixedSubgroup F` yields the
-identity homomorphism on `↥(fixedSubgroup F)`. -/
-@[simp]
-theorem fixedSubgroupMap_id {F : G →* G}
-    (h : (MonoidHom.id G).comp F = F.comp (MonoidHom.id G)) :
-    (MonoidHom.id G).fixedSubgroupMap h = MonoidHom.id ↥(fixedSubgroup F) := by
-  ext x
-  rfl
-
-/-- Functoriality of `MonoidHom.fixedSubgroupMap` with respect to composition of intertwining
-homomorphisms. -/
-theorem fixedSubgroupMap_comp {F : G →* G} {F' : G' →* G'} {F'' : G'' →* G''}
-    (χ : G' →* G'') (hχ : χ.comp F' = F''.comp χ)
-    (ψ : G →* G') (hψ : ψ.comp F = F'.comp ψ) :
-    (χ.fixedSubgroupMap hχ).comp (ψ.fixedSubgroupMap hψ) =
-      (χ.comp ψ).fixedSubgroupMap (by rw [comp_assoc, hψ, ← comp_assoc, hχ, comp_assoc]) := by
-  ext x
-  rfl
-
-/-- The kernel of `ψ.fixedSubgroupMap hψ` is the preimage `ψ.ker.subgroupOf (fixedSubgroup F)` of
-`ψ.ker` in `fixedSubgroup F`. -/
-theorem ker_fixedSubgroupMap (ψ : G →* G') {F : G →* G} {F' : G' →* G'}
-    (hψ : ψ.comp F = F'.comp ψ) :
-    (ψ.fixedSubgroupMap hψ).ker = ψ.ker.subgroupOf (fixedSubgroup F) := by
-  ext x
-  simp only [mem_ker, Subgroup.mem_subgroupOf, Subtype.ext_iff, Subgroup.coe_one,
-    coe_fixedSubgroupMap_apply]
+variable {G G' : Type*} [Group G] [Group G']
 
 /-- The restricted homomorphism `ψ.fixedSubgroupMap hψ` is injective if and only if `ψ.ker` and
 `fixedSubgroup F` are disjoint. -/
@@ -398,8 +348,8 @@ theorem restrictFixedSubgroup_def (E F : G →* G) (hEF : E.comp F = F.comp E) :
 @[simp, grind =]
 theorem coe_restrictFixedSubgroup_apply (E F : G →* G) (hEF : E.comp F = F.comp E)
     (x : ↥(fixedSubgroup F)) :
-    (E.restrictFixedSubgroup F hEF x : G) = E (x : G) := by
-  rfl
+    (E.restrictFixedSubgroup F hEF x : G) = E (x : G) :=
+  coe_fixedSubgroupMap_apply E hEF x
 
 /-- The fixed subgroup of `E.restrictFixedSubgroup F hEF`, mapped into the ambient group `G`,
 equals `fixedSubgroup F ⊓ fixedSubgroup E`. -/
@@ -536,8 +486,8 @@ theorem fixedSubgroup_piMap (F : ∀ i, G i →* G i) :
 product of fixed subgroups `∀ i, ↥(fixedSubgroup (F i))`. -/
 def fixedSubgroupPiMapMulEquiv (F : ∀ i, G i →* G i) :
     ↥(fixedSubgroup (MonoidHom.piMap F)) ≃* ∀ i, ↥(fixedSubgroup (F i)) where
-  toFun x i := ⟨(x : ∀ i, G i) i, mem_fixedSubgroup_piMap_iff.mp x.2 i⟩
-  invFun y := ⟨fun i ↦ (y i : G i), mem_fixedSubgroup_piMap_iff.mpr fun i ↦ (y i).2⟩
+  toFun x i := ⟨(x : ∀ i, G i) i, mem_fixedSubgroup_piMap_iff.mp x.property i⟩
+  invFun y := ⟨fun i ↦ (y i : G i), mem_fixedSubgroup_piMap_iff.mpr fun i ↦ (y i).property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_mul' _ _ := rfl
@@ -545,9 +495,9 @@ def fixedSubgroupPiMapMulEquiv (F : ∀ i, G i →* G i) :
 /-- Structural unfolding equation for `MonoidHom.fixedSubgroupPiMapMulEquiv`. -/
 theorem fixedSubgroupPiMapMulEquiv_def (F : ∀ i, G i →* G i) :
     MonoidHom.fixedSubgroupPiMapMulEquiv F =
-      { toFun := fun x i ↦ ⟨(x : ∀ i, G i) i, mem_fixedSubgroup_piMap_iff.mp x.2 i⟩
+      { toFun := fun x i ↦ ⟨(x : ∀ i, G i) i, mem_fixedSubgroup_piMap_iff.mp x.property i⟩
         invFun := fun y ↦ ⟨fun i ↦ (y i : G i),
-          mem_fixedSubgroup_piMap_iff.mpr fun i ↦ (y i).2⟩
+          mem_fixedSubgroup_piMap_iff.mpr fun i ↦ (y i).property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl
         map_mul' := fun _ _ ↦ rfl } := by

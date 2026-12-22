@@ -54,6 +54,12 @@ lifting, independent multi-client averaging, and sharpness and class-separation 
   `stronglyMeasurable_uncurry_rademacherDither`, `integral_norm_rademacherDither_sub_sq`,
   `isAbsoluteCompressor_rademacherDither`, `not_isAbsoluteCompressor_of_lt`,
   `exists_nontrivial_absoluteCompressor_witness`.
+
+## References
+
+* Yuan Gao, Anton Rodomanov, Jeremy Rack, Sebastian U. Stich, *Accelerated Distributed
+  Optimization with Compression and Error Feedback*, arXiv:2503.08427 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -120,14 +120,14 @@ private lemma ringKrullDim_quotient_inf {R : Type*} [CommRing R] (I J : Ideal R)
     (ringKrullDim_le_of_surjective _ (Ideal.Quotient.factor_surjective inf_le_left))
     (ringKrullDim_le_of_surjective _ (Ideal.Quotient.factor_surjective inf_le_right)))
   rw [ringKrullDim_quotient]; refine iSup_le fun l ↦ ?_
-  rcases (l 0).1.isPrime.inf_le.mp (l 0).2 with hI | hJ
+  rcases (l 0).val.isPrime.inf_le.mp (l 0).property with hI | hJ
   · rw [ringKrullDim_quotient I]
     let l' : LTSeries {p : PrimeSpectrum R | I ≤ p.asIdeal} :=
-      ⟨l.length, fun k ↦ ⟨(l k).1, hI.trans (l.monotone (Fin.zero_le k))⟩, fun k ↦ l.step k⟩
+      ⟨l.length, fun k ↦ ⟨(l k).val, hI.trans (l.monotone (Fin.zero_le k))⟩, fun k ↦ l.step k⟩
     exact le_trans (Order.LTSeries.length_le_krullDim l') (le_max_left _ _)
   · rw [ringKrullDim_quotient J]
     let l' : LTSeries {p : PrimeSpectrum R | J ≤ p.asIdeal} :=
-      ⟨l.length, fun k ↦ ⟨(l k).1, hJ.trans (l.monotone (Fin.zero_le k))⟩, fun k ↦ l.step k⟩
+      ⟨l.length, fun k ↦ ⟨(l k).val, hJ.trans (l.monotone (Fin.zero_le k))⟩, fun k ↦ l.step k⟩
     exact le_trans (Order.LTSeries.length_le_krullDim l') (le_max_right _ _)
 
 private lemma ringKrullDim_le_of_injective_of_finiteType {K A B : Type*} [Field K]
@@ -334,7 +334,7 @@ theorem affineDim_submodule [Infinite K] [Finite ι] (W : Submodule K (ι → K)
       simp
     · rintro ⟨_, ⟨x, rfl⟩, rfl⟩
       change (b₁.equivFun.symm x : ι → K) + (b₂.equivFun.symm 0 : ι → K) ∈ W
-      rw [map_zero, ZeroMemClass.coe_zero, add_zero]; exact (b₁.equivFun.symm x).2
+      rw [map_zero, ZeroMemClass.coe_zero, add_zero]; exact (b₁.equivFun.symm x).property
   rw [hW_eq, affineDim_image_linearEquiv e Z]
   let π : MvPolynomial (Fin (Module.finrank K W) ⊕ Fin (Module.finrank K W')) K →ₐ[K]
       MvPolynomial (Fin (Module.finrank K W)) K :=
@@ -561,7 +561,7 @@ theorem affineDim_add_submodule_le [Finite ι] (S : Set (ι → K)) (W : Submodu
     ext z; constructor
     · rintro ⟨x, hxS, rfl⟩
       exact ⟨x ∘ Sum.inl, hxS, ∑ j : Fin d, x (Sum.inr j) • (b j : ι → K),
-        Submodule.sum_mem W fun j _ ↦ W.smul_mem _ (b j).2, rfl⟩
+        Submodule.sum_mem W fun j _ ↦ W.smul_mem _ (b j).property, rfl⟩
     · rintro ⟨s, hs, w, hw, rfl⟩
       let c : Fin d → K := b.equivFun ⟨w, hw⟩
       refine ⟨Sum.elim s c, by simpa [P, Function.comp_def] using hs, ?_⟩

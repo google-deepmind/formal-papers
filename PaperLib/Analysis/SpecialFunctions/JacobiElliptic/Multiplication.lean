@@ -4,9 +4,11 @@ public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.Analysis.Real.Sqrt
 public import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Basic
 
+import Mathlib.Analysis.Calculus.Deriv.Inv
+import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
-import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Addition
 
 /-!
 # Multiplication Formulas for Real Jacobi Elliptic Cosine
@@ -41,6 +43,11 @@ Specializing to `n = 2` and `n = 3` yields the explicit double-angle formula for
   `Real.jacobiCn_three_mul_den_pos_of_sq_eq_half`, `Real.jacobiCn_three_mul_of_sq_eq_half`,
   `Real.jacobiCn_three_mul_lemniscatic_den_pos`, `Real.jacobiCn_three_mul_lemniscatic`:
   explicit lemniscatic double- and triple-angle formulas for `k ^ 2 = 1 / 2` and `k = 1 / √2`.
+
+## References
+
+* A. M. Escobar-Ruiz, R. Azuaje, *Nonlinear Lissajous orbits and particular superintegrability*,
+  arXiv:2606.25145 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -179,6 +186,193 @@ theorem jacobiCnMulDen_one (k : ℝ) : jacobiCnMulDen k 1 = 1 := by
 theorem jacobiSnDnMulNum_one (k : ℝ) : jacobiSnDnMulNum k 1 = 1 := by
   rw [show (1 : ℕ) = 0 + 1 from rfl, jacobiSnDnMulNum_succ]
   simp
+
+/-! ### Local real Jacobi elliptic addition formulas -/
+
+private lemma one_sub_sq_mul_jacobiSn_sq_mul_jacobiSn_sq_pos {k : ℝ} (hk : k ^ 2 < 1) (u v : ℝ) :
+    0 < 1 - k ^ 2 * jacobiSn k u ^ 2 * jacobiSn k v ^ 2 := by
+  have hu : jacobiSn k u ^ 2 ≤ 1 := by
+    nlinarith [jacobiSn_sq_add_jacobiCn_sq k u, sq_nonneg (jacobiCn k u)]
+  have hv : jacobiSn k v ^ 2 ≤ 1 := by
+    nlinarith [jacobiSn_sq_add_jacobiCn_sq k v, sq_nonneg (jacobiCn k v)]
+  have hprod : jacobiSn k u ^ 2 * jacobiSn k v ^ 2 ≤ 1 := by
+    nlinarith [sq_nonneg (jacobiSn k u), sq_nonneg (jacobiSn k v)]
+  nlinarith [sq_nonneg k]
+
+private lemma hasDerivAt_jacobiAddDenom {k : ℝ} (hk : k ^ 2 < 1) (s t : ℝ) :
+    HasDerivAt (fun x ↦ 1 - k ^ 2 * jacobiSn k x ^ 2 * jacobiSn k (s - x) ^ 2)
+      (-2 * k ^ 2 * jacobiSn k t * jacobiSn k (s - t) *
+        (jacobiSn k (s - t) * jacobiCn k t * jacobiDn k t -
+          jacobiSn k t * jacobiCn k (s - t) * jacobiDn k (s - t))) t := by
+  have hsub : HasDerivAt (fun x ↦ s - x) (-1) t := by
+    simpa using (hasDerivAt_id t).const_sub s
+  have hs1 := hasDerivAt_jacobiSn hk t
+  have hs2 := (hasDerivAt_jacobiSn hk (s - t)).comp t hsub
+  have h := (((hs1.pow 2).const_mul (k ^ 2)).fun_mul (hs2.pow 2)).const_sub 1
+  refine h.congr_deriv ?_
+  simp only [Pi.pow_apply, Function.comp_apply, Nat.cast_ofNat]
+  ring
+
+private lemma jacobiSn_add {k : ℝ} (hk : k ^ 2 < 1) (u v : ℝ) :
+    jacobiSn k (u + v) =
+      (jacobiSn k u * jacobiCn k v * jacobiDn k v +
+        jacobiSn k v * jacobiCn k u * jacobiDn k u) /
+        (1 - k ^ 2 * jacobiSn k u ^ 2 * jacobiSn k v ^ 2) := by
+  set s := u + v
+  let F : ℝ → ℝ := fun x ↦
+    (jacobiSn k x * jacobiCn k (s - x) * jacobiDn k (s - x) +
+      jacobiSn k (s - x) * jacobiCn k x * jacobiDn k x) /
+      (1 - k ^ 2 * jacobiSn k x ^ 2 * jacobiSn k (s - x) ^ 2)
+  have hF : ∀ t, HasDerivAt F 0 t := fun t ↦ by
+    have hsub : HasDerivAt (fun x ↦ s - x) (-1) t := by
+      simpa using (hasDerivAt_id t).const_sub s
+    have hs1 := hasDerivAt_jacobiSn hk t
+    have hc1 := hasDerivAt_jacobiCn hk t
+    have hd1 := hasDerivAt_jacobiDn hk t
+    have hs2 := (hasDerivAt_jacobiSn hk (s - t)).comp t hsub
+    have hc2 := (hasDerivAt_jacobiCn hk (s - t)).comp t hsub
+    have hd2 := (hasDerivAt_jacobiDn hk (s - t)).comp t hsub
+    have hN := ((hs1.fun_mul hc2).fun_mul hd2).fun_add ((hs2.fun_mul hc1).fun_mul hd1)
+    have hD := hasDerivAt_jacobiAddDenom hk s t
+    have hDne := (one_sub_sq_mul_jacobiSn_sq_mul_jacobiSn_sq_pos hk t (s - t)).ne'
+    refine (hN.fun_div hD hDne).congr_deriv ?_
+    rw [div_eq_zero_iff]
+    left
+    simp only [Function.comp_apply]
+    have hsc1 : jacobiCn k t ^ 2 = 1 - jacobiSn k t ^ 2 := by
+      linarith [jacobiSn_sq_add_jacobiCn_sq k t]
+    have hsc2 : jacobiCn k (s - t) ^ 2 = 1 - jacobiSn k (s - t) ^ 2 := by
+      linarith [jacobiSn_sq_add_jacobiCn_sq k (s - t)]
+    have hdn1 := jacobiDn_sq hk.le t
+    have hdn2 := jacobiDn_sq hk.le (s - t)
+    set s1 := jacobiSn k t; set c1 := jacobiCn k t; set d1 := jacobiDn k t
+    set s2 := jacobiSn k (s - t); set c2 := jacobiCn k (s - t); set d2 := jacobiDn k (s - t)
+    have h1 : s1 ^ 2 * c2 ^ 2 * d2 ^ 2 - s2 ^ 2 * c1 ^ 2 * d1 ^ 2 =
+        (s1 ^ 2 - s2 ^ 2) * (1 - k ^ 2 * s1 ^ 2 * s2 ^ 2) := by
+      rw [hsc1, hsc2, hdn1, hdn2]; ring
+    have h2 : d2 ^ 2 - d1 ^ 2 + k ^ 2 * (c2 ^ 2 - c1 ^ 2) = 2 * k ^ 2 * (s1 ^ 2 - s2 ^ 2) := by
+      rw [hsc1, hsc2, hdn1, hdn2]; ring
+    linear_combination
+      s1 * s2 * (1 - k ^ 2 * s1 ^ 2 * s2 ^ 2) * h2 - 2 * k ^ 2 * s1 * s2 * h1
+  have hconst := is_const_of_deriv_eq_zero (fun t ↦ (hF t).differentiableAt) (fun t ↦ (hF t).deriv)
+  have heq := hconst 0 u
+  have h0 : F 0 = jacobiSn k (u + v) := by
+    simp [F, s]
+  have hu : F u =
+      (jacobiSn k u * jacobiCn k v * jacobiDn k v +
+        jacobiSn k v * jacobiCn k u * jacobiDn k u) /
+        (1 - k ^ 2 * jacobiSn k u ^ 2 * jacobiSn k v ^ 2) := by
+    simp [F, s]
+  rw [← h0, heq, hu]
+
+private lemma jacobiCn_add {k : ℝ} (hk : k ^ 2 < 1) (u v : ℝ) :
+    jacobiCn k (u + v) =
+      (jacobiCn k u * jacobiCn k v -
+        jacobiSn k u * jacobiDn k u * jacobiSn k v * jacobiDn k v) /
+        (1 - k ^ 2 * jacobiSn k u ^ 2 * jacobiSn k v ^ 2) := by
+  set s := u + v
+  let G : ℝ → ℝ := fun x ↦
+    (jacobiCn k x * jacobiCn k (s - x) -
+      jacobiSn k x * jacobiDn k x * jacobiSn k (s - x) * jacobiDn k (s - x)) /
+      (1 - k ^ 2 * jacobiSn k x ^ 2 * jacobiSn k (s - x) ^ 2)
+  have hG : ∀ t, HasDerivAt G 0 t := fun t ↦ by
+    have hsub : HasDerivAt (fun x ↦ s - x) (-1) t := by
+      simpa using (hasDerivAt_id t).const_sub s
+    have hs1 := hasDerivAt_jacobiSn hk t
+    have hc1 := hasDerivAt_jacobiCn hk t
+    have hd1 := hasDerivAt_jacobiDn hk t
+    have hs2 := (hasDerivAt_jacobiSn hk (s - t)).comp t hsub
+    have hc2 := (hasDerivAt_jacobiCn hk (s - t)).comp t hsub
+    have hd2 := (hasDerivAt_jacobiDn hk (s - t)).comp t hsub
+    have hN := (hc1.fun_mul hc2).fun_sub (((hs1.fun_mul hd1).fun_mul hs2).fun_mul hd2)
+    have hD := hasDerivAt_jacobiAddDenom hk s t
+    have hDne := (one_sub_sq_mul_jacobiSn_sq_mul_jacobiSn_sq_pos hk t (s - t)).ne'
+    refine (hN.fun_div hD hDne).congr_deriv ?_
+    rw [div_eq_zero_iff]
+    left
+    simp only [Function.comp_apply]
+    have hsc1 : jacobiCn k t ^ 2 = 1 - jacobiSn k t ^ 2 := by
+      linarith [jacobiSn_sq_add_jacobiCn_sq k t]
+    have hsc2 : jacobiCn k (s - t) ^ 2 = 1 - jacobiSn k (s - t) ^ 2 := by
+      linarith [jacobiSn_sq_add_jacobiCn_sq k (s - t)]
+    have hdn1 := jacobiDn_sq hk.le t
+    have hdn2 := jacobiDn_sq hk.le (s - t)
+    set s1 := jacobiSn k t; set c1 := jacobiCn k t; set d1 := jacobiDn k t
+    set s2 := jacobiSn k (s - t); set c2 := jacobiCn k (s - t); set d2 := jacobiDn k (s - t)
+    have h1 : c2 ^ 2 + s2 ^ 2 * d1 ^ 2 = 1 - k ^ 2 * s1 ^ 2 * s2 ^ 2 := by
+      rw [hsc2, hdn1]; ring
+    have h2 : c1 ^ 2 + s1 ^ 2 * d2 ^ 2 = 1 - k ^ 2 * s1 ^ 2 * s2 ^ 2 := by
+      rw [hsc1, hdn2]; ring
+    linear_combination
+      -s2 * c1 * d2 * (1 - k ^ 2 * s1 ^ 2 * s2 ^ 2) * hdn1 +
+        s1 * c2 * d1 * (1 - k ^ 2 * s1 ^ 2 * s2 ^ 2) * hdn2 -
+        2 * k ^ 2 * s1 ^ 2 * s2 * c1 * d2 * h1 +
+        2 * k ^ 2 * s1 * s2 ^ 2 * c2 * d1 * h2
+  have hconst := is_const_of_deriv_eq_zero (fun t ↦ (hG t).differentiableAt) (fun t ↦ (hG t).deriv)
+  have heq := hconst 0 u
+  have h0 : G 0 = jacobiCn k (u + v) := by
+    simp [G, s]
+  have hu : G u =
+      (jacobiCn k u * jacobiCn k v -
+        jacobiSn k u * jacobiDn k u * jacobiSn k v * jacobiDn k v) /
+        (1 - k ^ 2 * jacobiSn k u ^ 2 * jacobiSn k v ^ 2) := by
+    simp [G, s]
+  rw [← h0, heq, hu]
+
+private lemma jacobiDn_add {k : ℝ} (hk : k ^ 2 < 1) (u v : ℝ) :
+    jacobiDn k (u + v) =
+      (jacobiDn k u * jacobiDn k v -
+        k ^ 2 * jacobiSn k u * jacobiCn k u * jacobiSn k v * jacobiCn k v) /
+        (1 - k ^ 2 * jacobiSn k u ^ 2 * jacobiSn k v ^ 2) := by
+  set s := u + v
+  let H : ℝ → ℝ := fun x ↦
+    (jacobiDn k x * jacobiDn k (s - x) -
+      k ^ 2 * jacobiSn k x * jacobiCn k x * jacobiSn k (s - x) * jacobiCn k (s - x)) /
+      (1 - k ^ 2 * jacobiSn k x ^ 2 * jacobiSn k (s - x) ^ 2)
+  have hH : ∀ t, HasDerivAt H 0 t := fun t ↦ by
+    have hsub : HasDerivAt (fun x ↦ s - x) (-1) t := by
+      simpa using (hasDerivAt_id t).const_sub s
+    have hs1 := hasDerivAt_jacobiSn hk t
+    have hc1 := hasDerivAt_jacobiCn hk t
+    have hd1 := hasDerivAt_jacobiDn hk t
+    have hs2 := (hasDerivAt_jacobiSn hk (s - t)).comp t hsub
+    have hc2 := (hasDerivAt_jacobiCn hk (s - t)).comp t hsub
+    have hd2 := (hasDerivAt_jacobiDn hk (s - t)).comp t hsub
+    have hN :=
+      (hd1.fun_mul hd2).fun_sub ((((hs1.const_mul (k ^ 2)).fun_mul hc1).fun_mul hs2).fun_mul hc2)
+    have hD := hasDerivAt_jacobiAddDenom hk s t
+    have hDne := (one_sub_sq_mul_jacobiSn_sq_mul_jacobiSn_sq_pos hk t (s - t)).ne'
+    refine (hN.fun_div hD hDne).congr_deriv ?_
+    rw [div_eq_zero_iff]
+    left
+    simp only [Function.comp_apply]
+    have hsc1 : jacobiCn k t ^ 2 = 1 - jacobiSn k t ^ 2 := by
+      linarith [jacobiSn_sq_add_jacobiCn_sq k t]
+    have hsc2 : jacobiCn k (s - t) ^ 2 = 1 - jacobiSn k (s - t) ^ 2 := by
+      linarith [jacobiSn_sq_add_jacobiCn_sq k (s - t)]
+    have hdn1 := jacobiDn_sq hk.le t
+    have hdn2 := jacobiDn_sq hk.le (s - t)
+    set s1 := jacobiSn k t; set c1 := jacobiCn k t; set d1 := jacobiDn k t
+    set s2 := jacobiSn k (s - t); set c2 := jacobiCn k (s - t); set d2 := jacobiDn k (s - t)
+    have h1 : d2 ^ 2 + k ^ 2 * s2 ^ 2 * c1 ^ 2 = 1 - k ^ 2 * s1 ^ 2 * s2 ^ 2 := by
+      rw [hdn2, hsc1]; ring
+    have h2 : d1 ^ 2 + k ^ 2 * s1 ^ 2 * c2 ^ 2 = 1 - k ^ 2 * s1 ^ 2 * s2 ^ 2 := by
+      rw [hdn1, hsc2]; ring
+    linear_combination
+      -k ^ 2 * s2 * c2 * d1 * (1 - k ^ 2 * s1 ^ 2 * s2 ^ 2) * hsc1 +
+        k ^ 2 * s1 * c1 * d2 * (1 - k ^ 2 * s1 ^ 2 * s2 ^ 2) * hsc2 -
+        2 * k ^ 2 * s1 ^ 2 * s2 * c2 * d1 * h1 +
+        2 * k ^ 2 * s1 * s2 ^ 2 * c1 * d2 * h2
+  have hconst := is_const_of_deriv_eq_zero (fun t ↦ (hH t).differentiableAt) (fun t ↦ (hH t).deriv)
+  have heq := hconst 0 u
+  have h0 : H 0 = jacobiDn k (u + v) := by
+    simp [H, s]
+  have hu : H u =
+      (jacobiDn k u * jacobiDn k v -
+        k ^ 2 * jacobiSn k u * jacobiCn k u * jacobiSn k v * jacobiCn k v) /
+        (1 - k ^ 2 * jacobiSn k u ^ 2 * jacobiSn k v ^ 2) := by
+    simp [H, s]
+  rw [← h0, heq, hu]
 
 /-! ### Positivity and general natural-number multiplication theorem -/
 

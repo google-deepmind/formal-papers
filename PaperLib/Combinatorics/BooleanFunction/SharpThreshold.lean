@@ -1,7 +1,6 @@
 module
 
 public import PaperLib.Combinatorics.BooleanFunction.ProductMeasure
-public import PaperLib.Meta.Megatheorem
 
 import PaperLib.Combinatorics.BooleanFunction.FriedgutJunta
 import PaperLib.Combinatorics.BooleanFunction.GlobalHypercontractivity
@@ -17,7 +16,7 @@ formula relating additive
 and multiplicative threshold windows to total influence, (under standard Lean axioms) base-case
 witnesses and
 hypothesis-sharpness counterexamples, the canonical Friedgut–Bourgain sharp-threshold witness
-megatheorem, and Friedgut's $p$-biased junta theorem with its monotone-junta and threshold-width
+theorem, and Friedgut's $p$-biased junta theorem with its monotone-junta and threshold-width
 corollaries.
 
 ## Main declarations
@@ -43,7 +42,7 @@ corollaries.
   `BooleanFunction.friedgut_coarse_width_exists_monotone_junta`
 -/
 
-@[expose] public section
+public section
 noncomputable section
 
 namespace BooleanFunction
@@ -443,7 +442,7 @@ theorem friedgut_junta_unweighted_influence_necessary (K : ℕ) {ε : ℝ} (hε 
         symmDiff (hittingFamily (Finset.univ : Finset (Fin n))) 𝒢 := fun A ⟨hDisj, hNe⟩ ↦ by
       have hNotG : A ∉ 𝒢 := by
         rw [h𝒢 (B := ∅) fun x hxJ ↦ by simp [Finset.disjoint_right.mp hDisj hxJ]]; exact hE
-      obtain ⟨x, hxA⟩ := Finset.nonempty_iff_ne_empty.mpr (Set.mem_singleton_iff.not.mp hNe)
+      obtain ⟨x, hxA⟩ := Finset.ne_empty_iff_nonempty.mp (Set.mem_singleton_iff.not.mp hNe)
       exact Or.inl ⟨⟨x, Finset.mem_univ x, hxA⟩, hNotG⟩
     have hUnion : (𝒮 \ {(∅ : Finset (Fin n))}) ∪ {(∅ : Finset (Fin n))} = 𝒮 := by
       ext A; by_cases hA : A = ∅ <;> simp [𝒮, hA]
@@ -468,7 +467,7 @@ theorem friedgut_junta_unweighted_influence_necessary (K : ℕ) {ε : ℝ} (hε 
     linarith [pBiasedMeasure_mono hpIcc hSub]
 
 /-- The odd-cardinality parity family $\{A \subseteq \mathrm{Fin}\ n \mid |A| \text{ is odd}\}$. -/
-def parityFamily (n : ℕ) : Set (Finset (Fin n)) := {A | Odd A.card}
+@[expose] def parityFamily (n : ℕ) : Set (Finset (Fin n)) := {A | Odd A.card}
 
 /-- Definitional unfolding of `BooleanFunction.parityFamily`. -/
 lemma parityFamily_def (n : ℕ) : parityFamily n = {A | Odd A.card} := rfl
@@ -542,7 +541,7 @@ theorem friedgut_pBiased_junta_influence_bound_necessary {n : ℕ}
 
 end SharpnessCounterexamples
 
-/-! ### Canonical Sharp-Threshold and $p$-Biased Junta Megatheorems -/
+/-! ### Canonical Sharp-Threshold and $p$-Biased Junta Theorems -/
 
 /-- **Friedgut–Bourgain Sharp-Threshold Witness Theorem** (Bourgain, Appendix to Friedgut 1999):
 for every $C > 0$ and $\tau \in (0, 1/2]$, there exist $k \in \mathbb{N}$ and $\delta > 0$ such

@@ -50,6 +50,11 @@ $N = (2M + 1)^2$ subcube centers inside `centeredCube 2` ($[-1, 1]^2$):
 - `NumberTheory.Discrepancy.integral_abs_halfSpaceDiscrepancy_two_le`
 - `NumberTheory.Discrepancy.exists_halfSpaceDiscrepancy_two_bound`
 - `NumberTheory.Discrepancy.sSup_integral_abs_halfSpaceDiscrepancy_two_le`
+
+## References
+
+* Jonathan Niles-Weed, Jacob Shkrob, *Nearly sharp comparison results for sliced and max-sliced
+  Wasserstein distances*, arXiv:2608.13374 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -111,9 +116,9 @@ theorem planarGeomMajorant_le {L : ℝ} (hL : 0 ≤ L) (m : ℕ) (α : ℝ) :
   exact div_le_self hL (le_add_of_nonneg_right (mul_nonneg hL (abs_nonneg _)))
 
 private lemma fourier_coe_add_aux (m : ℤ) (x y : ℝ) :
-    fourier m (((x + y : ℝ)) : UnitAddCircle) =
-      fourier m (x : UnitAddCircle) * fourier m (y : UnitAddCircle) := by
-  rw [fourier_coe_apply, fourier_coe_apply, fourier_coe_apply, ← Complex.exp_add]
+    AddCircle.fourier m (((x + y : ℝ)) : UnitAddCircle) =
+      AddCircle.fourier m (x : UnitAddCircle) * AddCircle.fourier m (y : UnitAddCircle) := by
+  simp only [AddCircle.fourier_coe_apply, ← Complex.exp_add]
   congr 1; push_cast; ring
 
 private lemma abs_sin_pi_ge_two_dist_round (y : ℝ) :
@@ -141,16 +146,16 @@ private lemma abs_sin_pi_ge_two_dist_round (y : ℝ) :
 private lemma norm_sum_fourier_Icc_le_two_mul_planarGeomMajorant {L : ℝ} (hL : 0 < L)
     {a b : ℤ} (hcard : ((Finset.Icc a b).card : ℝ) ≤ L)
     (m : ℤ) (x0 α : ℝ) :
-    ‖∑ k ∈ Finset.Icc a b, fourier m (((x0 - α * (k : ℝ) : ℝ)) : UnitAddCircle)‖ ≤
+    ‖∑ k ∈ Finset.Icc a b, AddCircle.fourier m (((x0 - α * (k : ℝ) : ℝ)) : UnitAddCircle)‖ ≤
       2 * planarGeomMajorant L m.natAbs α := by
   have htriv : ‖∑ k ∈ Finset.Icc a b,
-      fourier m (((x0 - α * (k : ℝ) : ℝ)) : UnitAddCircle)‖ ≤ L := by
-    calc ‖∑ k ∈ Finset.Icc a b, fourier m (((x0 - α * (k : ℝ) : ℝ)) : UnitAddCircle)‖
+      AddCircle.fourier m (((x0 - α * (k : ℝ) : ℝ)) : UnitAddCircle)‖ ≤ L := by
+    calc ‖∑ k ∈ Finset.Icc a b, AddCircle.fourier m (((x0 - α * (k : ℝ) : ℝ)) : UnitAddCircle)‖
         ≤ ∑ k ∈ Finset.Icc a b,
-            ‖fourier m (((x0 - α * (k : ℝ) : ℝ)) : UnitAddCircle)‖ := norm_sum_le _ _
+            ‖AddCircle.fourier m (((x0 - α * (k : ℝ) : ℝ)) : UnitAddCircle)‖ := norm_sum_le _ _
       _ = ((Finset.Icc a b).card : ℝ) := by
           have hn : ∀ k : ℤ,
-              ‖fourier m (((x0 - α * (k : ℝ) : ℝ)) : UnitAddCircle)‖ = 1 :=
+              ‖AddCircle.fourier m (((x0 - α * (k : ℝ) : ℝ)) : UnitAddCircle)‖ = 1 :=
             fun _ ↦ Circle.norm_coe _
           simp only [hn, Finset.sum_const, nsmul_eq_mul, mul_one]
       _ ≤ L := hcard
@@ -177,7 +182,7 @@ private lemma norm_sum_fourier_Icc_le_two_mul_planarGeomMajorant {L : ℝ} (hL :
   rw [planarGeomMajorant_def]
   change _ ≤ 2 * (L / (1 + L * δ_m))
   by_cases hsmall : L * δ_m ≤ 1
-  · calc ‖∑ k ∈ Finset.Icc a b, fourier m (((x0 - α * (k : ℝ) : ℝ)) : UnitAddCircle)‖
+  · calc ‖∑ k ∈ Finset.Icc a b, AddCircle.fourier m (((x0 - α * (k : ℝ) : ℝ)) : UnitAddCircle)‖
         ≤ L := htriv
       _ ≤ 2 * (L / (1 + L * δ_m)) := by
           have hden_pos : 0 < 1 + L * δ_m := by positivity
@@ -190,10 +195,10 @@ private lemma norm_sum_fourier_Icc_le_two_mul_planarGeomMajorant {L : ℝ} (hL :
       positivity
     · set N : ℕ := (b - a).toNat + 1
       have hbij : ∑ k ∈ Finset.Icc a b,
-          fourier m (((x0 - α * (k : ℝ) : ℝ)) : UnitAddCircle) =
+          AddCircle.fourier m (((x0 - α * (k : ℝ) : ℝ)) : UnitAddCircle) =
           ∑ j ∈ Finset.range N,
-            fourier m (((x0 - α * (a : ℝ) : ℝ)) : UnitAddCircle) *
-              (fourier m (((-α : ℝ)) : UnitAddCircle)) ^ j := by
+            AddCircle.fourier m (((x0 - α * (a : ℝ) : ℝ)) : UnitAddCircle) *
+              (AddCircle.fourier m (((-α : ℝ)) : UnitAddCircle)) ^ j := by
         symm
         refine Finset.sum_bij (fun j _ ↦ a + (j : ℤ))
           (fun j hj ↦ by rw [Finset.mem_range] at hj; rw [Finset.mem_Icc]; omega)
@@ -202,27 +207,27 @@ private lemma norm_sum_fourier_Icc_le_two_mul_planarGeomMajorant {L : ℝ} (hL :
             rw [Finset.mem_Icc] at hk
             exact ⟨(k - a).toNat, by rw [Finset.mem_range]; omega, by omega⟩)
           fun j _ ↦ ?_
-        have hexp_pow : ∀ n : ℕ, (fourier m (((-α : ℝ)) : UnitAddCircle)) ^ n =
-            fourier m (((-(α * (n : ℝ)) : ℝ)) : UnitAddCircle) := by
+        have hexp_pow : ∀ n : ℕ, (AddCircle.fourier m (((-α : ℝ)) : UnitAddCircle)) ^ n =
+            AddCircle.fourier m (((-(α * (n : ℝ)) : ℝ)) : UnitAddCircle) := by
           intro n
           induction n with
           | zero =>
             rw [pow_zero, Nat.cast_zero, mul_zero, neg_zero]
-            exact (fourier_eval_zero m).symm
+            exact (AddCircle.fourier_eval_zero m).symm
           | succ n ih =>
             rw [pow_succ, ih, ← fourier_coe_add_aux]
             congr 1; push_cast; ring_nf
         rw [hexp_pow j, ← fourier_coe_add_aux]
         congr 1; push_cast; ring_nf
       rw [hbij, ← Finset.mul_sum, norm_mul]
-      have hfn1 : ‖fourier m (((x0 - α * (a : ℝ) : ℝ)) : UnitAddCircle)‖ = 1 :=
+      have hfn1 : ‖AddCircle.fourier m (((x0 - α * (a : ℝ) : ℝ)) : UnitAddCircle)‖ = 1 :=
         Circle.norm_coe _
       rw [hfn1, one_mul]
-      set r : ℂ := fourier m (((-α : ℝ)) : UnitAddCircle)
+      set r : ℂ := AddCircle.fourier m (((-α : ℝ)) : UnitAddCircle)
       have hr_norm_sub : ‖r - 1‖ ≥ 4 * δ_m := by
         have hr_eq : r = Complex.exp (I * ((-2 * π * ((m : ℝ) * α) : ℝ) : ℂ)) := by
-          change fourier m (((-α : ℝ)) : UnitAddCircle) = _
-          rw [fourier_coe_apply]
+          change AddCircle.fourier m (((-α : ℝ)) : UnitAddCircle) = _
+          rw [AddCircle.fourier_coe_apply]
           congr 1; push_cast; ring
         rw [hr_eq, Complex.norm_exp_I_mul_ofReal_sub_one, Real.norm_eq_abs, abs_mul,
           abs_of_pos two_pos]
@@ -354,22 +359,23 @@ private lemma filter_active_eq_Icc (M : ℕ) {α : ℝ} (hα : 0 < α) (y0 L : �
   tauto
 
 private lemma abs_tsum_fourier_Icc_le_pnat {δ : ℝ} (hδ : 0 < δ)
-    (hsum_fc : Summable (fourierCoeff (doubleBoxCircle hδ)))
+    (hsum_fc : Summable (AddCircle.fourierCoeff (doubleBoxCircle hδ)))
     {a b : ℤ} {x0 α : ℝ} {B : ℕ → ℝ} (hB_sum : Summable (fun n : ℕ+ ↦ B n))
     (hterm : ∀ m : ℤ, m ≠ 0 →
-      ‖fourierCoeff (doubleBoxCircle hδ) m *
-        ∑ k ∈ Finset.Icc a b, fourier m (((x0 - α * (k : ℝ) : ℝ)) : UnitAddCircle)‖ ≤ B m.natAbs)
-    (hz : fourierCoeff (doubleBoxCircle hδ) 0 = 0) :
+      ‖AddCircle.fourierCoeff (doubleBoxCircle hδ) m *
+        ∑ k ∈ Finset.Icc a b, AddCircle.fourier m (((x0 - α * (k : ℝ) : ℝ)) : UnitAddCircle)‖ ≤
+          B m.natAbs)
+    (hz : AddCircle.fourierCoeff (doubleBoxCircle hδ) 0 = 0) :
     |∑ k ∈ Finset.Icc a b, doubleBoxSawtooth δ (x0 - α * (k : ℝ))| ≤ 2 * ∑' n : ℕ+, B n := by
-  have hpt (k : ℤ) : HasSum (fun m : ℤ ↦ fourierCoeff (doubleBoxCircle hδ) m *
-      fourier m (((x0 - α * (k : ℝ) : ℝ)) : UnitAddCircle))
+  have hpt (k : ℤ) : HasSum (fun m : ℤ ↦ AddCircle.fourierCoeff (doubleBoxCircle hδ) m *
+      AddCircle.fourier m (((x0 - α * (k : ℝ) : ℝ)) : UnitAddCircle))
       ((doubleBoxSawtooth δ (x0 - α * (k : ℝ)) : ℂ)) := by
-    have hp := has_pointwise_sum_fourier_series_of_summable hsum_fc
+    have hp := AddCircle.hasSum_fourier_series_apply_of_summable hsum_fc
       (((x0 - α * (k : ℝ) : ℝ)) : UnitAddCircle)
     simpa only [smul_eq_mul, doubleBoxCircle_coe] using hp
   have hsum_Icc : HasSum (fun m : ℤ ↦ ∑ k ∈ Finset.Icc a b,
-      fourierCoeff (doubleBoxCircle hδ) m *
-        fourier m (((x0 - α * (k : ℝ) : ℝ)) : UnitAddCircle))
+      AddCircle.fourierCoeff (doubleBoxCircle hδ) m *
+        AddCircle.fourier m (((x0 - α * (k : ℝ) : ℝ)) : UnitAddCircle))
       (∑ k ∈ Finset.Icc a b, (doubleBoxSawtooth δ (x0 - α * (k : ℝ)) : ℂ)) := by
     classical
     refine Finset.Icc a b |>.induction_on (by simp) fun k s hk ih ↦ ?_
@@ -390,16 +396,16 @@ private lemma abs_tsum_fourier_Icc_le_pnat {δ : ℝ} (hδ : 0 < δ)
       rw [heq, ite_eq_right_iff.mpr (fun h ↦ absurd h (by omega)), Int.natAbs_natCast]
     exact ⟨hnat, hnat.congr fun n ↦ (hB_even n).symm⟩
   have hterm_all (m : ℤ) :
-      ‖∑ k ∈ Finset.Icc a b, fourierCoeff (doubleBoxCircle hδ) m *
-        fourier m (((x0 - α * (k : ℝ) : ℝ)) : UnitAddCircle)‖ ≤ B_int m := by
+      ‖∑ k ∈ Finset.Icc a b, AddCircle.fourierCoeff (doubleBoxCircle hδ) m *
+        AddCircle.fourier m (((x0 - α * (k : ℝ) : ℝ)) : UnitAddCircle)‖ ≤ B_int m := by
     rw [← Finset.mul_sum]
     dsimp [B_int]
     split_ifs with hm
     · subst hm; simp [hz]
     · exact hterm m hm
   have hts : Summable fun m : ℤ ↦
-      ‖∑ k ∈ Finset.Icc a b, fourierCoeff (doubleBoxCircle hδ) m *
-        fourier m (((x0 - α * (k : ℝ) : ℝ)) : UnitAddCircle)‖ :=
+      ‖∑ k ∈ Finset.Icc a b, AddCircle.fourierCoeff (doubleBoxCircle hδ) m *
+        AddCircle.fourier m (((x0 - α * (k : ℝ) : ℝ)) : UnitAddCircle)‖ :=
     hB_int_sum.of_nonneg_of_le (fun _ ↦ norm_nonneg _) hterm_all
   have hsplit : ∑' m : ℤ, B_int m = 2 * ∑' n : ℕ+, B n := by
     have hs := tsum_int_eq_zero_add_two_mul_tsum_pnat hB_even hB_int_sum
@@ -440,20 +446,23 @@ private lemma abs_sum_doubleBoxSawtooth_le {L : ℝ} (hL : 1 ≤ L)
     rw [hm2]
     field_simp [hL_pos.ne', Real.pi_ne_zero]
     norm_num
-  have hfc' : 2 * ‖fourierCoeff (doubleBoxCircle hδ) m‖ ≤ fourierDecayWeight L m.natAbs := by
+  have hfc' : 2 * ‖AddCircle.fourierCoeff (doubleBoxCircle hδ) m‖ ≤
+      fourierDecayWeight L m.natAbs := by
     rw [fourierDecayWeight_def]
-    calc 2 * ‖fourierCoeff (doubleBoxCircle hδ) m‖
+    calc 2 * ‖AddCircle.fourierCoeff (doubleBoxCircle hδ) m‖
         ≤ 2 * ((1 / (2 * π * |(m : ℝ)|)) *
             min 1 (1 / (4 * π ^ 2 * (m : ℝ) ^ 2 * δ ^ 2))) :=
           mul_le_mul_of_nonneg_left hfc zero_le_two
       _ = (1 / (π * (m.natAbs : ℝ))) * min 1 (L ^ 2 / (π ^ 2 * (m.natAbs : ℝ) ^ 2)) := by
           rw [habs_eq, hsq_eq]
           ring
-  calc ‖fourierCoeff (doubleBoxCircle hδ) m‖ *
-          ‖∑ k ∈ Finset.Icc a b, fourier m (((x0 - α * (k : ℝ) : ℝ)) : UnitAddCircle)‖
-      ≤ ‖fourierCoeff (doubleBoxCircle hδ) m‖ * (2 * planarGeomMajorant L m.natAbs α) :=
+  calc ‖AddCircle.fourierCoeff (doubleBoxCircle hδ) m‖ *
+          ‖∑ k ∈ Finset.Icc a b, AddCircle.fourier m (((x0 - α * (k : ℝ) : ℝ)) : UnitAddCircle)‖
+      ≤ ‖AddCircle.fourierCoeff (doubleBoxCircle hδ) m‖ *
+          (2 * planarGeomMajorant L m.natAbs α) :=
         mul_le_mul_of_nonneg_left hgeom (norm_nonneg _)
-    _ = (2 * ‖fourierCoeff (doubleBoxCircle hδ) m‖) * planarGeomMajorant L m.natAbs α := by ring
+    _ = (2 * ‖AddCircle.fourierCoeff (doubleBoxCircle hδ) m‖) *
+          planarGeomMajorant L m.natAbs α := by ring
     _ ≤ fourierDecayWeight L m.natAbs * planarGeomMajorant L m.natAbs α :=
         mul_le_mul_of_nonneg_right hfc' (planarGeomMajorant_nonneg hL_pos.le _ _)
 

@@ -39,6 +39,11 @@ at the boundary parameters $\Lambda \in \{0, 1\}$, under standard Lean axioms.
   `ConservationLaw.existsUnique_chordTangent_one_left`: boundary degeneration of one chord-tangency
   branch and unique survival of the complementary interior branch at $\Lambda = 0$ and
   $\Lambda = 1$.
+
+## References
+
+* A. C. Alvarez, J. Bruining, D. Marchesin, *Nonlinear wave interactions in geochemical
+  modeling*, arXiv:2207.05625 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

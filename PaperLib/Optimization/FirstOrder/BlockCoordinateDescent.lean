@@ -51,6 +51,11 @@ Proposition 6):
   cluster point of a cyclic block coordinate descent sequence on a compact convex product set.
 - `Optimization.BlockCoordinateDescent.exists_globalMinimizer_of_cyclicBCD`: existence of at least
   one cluster-point global minimizer from any cyclic block coordinate descent sequence.
+
+## References
+
+* Hoi-To Wai, Wing-Kin Ma, *A Decentralized Method for Joint Admission Control and Beamforming
+  in Coordinated Multicell Downlink*, arXiv:1211.4665 (2012) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -203,13 +208,13 @@ private lemma intermediate_coord_eq_of_le [DecidableEq ι] {m : ℕ} {e : Fin m 
     {z : ℕ → Fin (m + 1) → ∀ i, E i}
     (hstep : ∀ k (s : Fin m), ∃ y,
       z k s.succ = Function.update (z k s.castSucc) (e s) y)
-    (k : ℕ) {j : Fin (m + 1)} {s : Fin m} (hjs : j.1 ≤ s.1) :
+    (k : ℕ) {j : Fin (m + 1)} {s : Fin m} (hjs : j.val ≤ s.val) :
     z k j (e s) = z k 0 (e s) := by
   induction j using Fin.induction with
   | zero => rfl
   | succ j ih =>
     obtain ⟨y, hzu⟩ := hstep k j
-    have hj_lt : j.1 < s.1 := Nat.lt_of_succ_le hjs
+    have hj_lt : j.val < s.val := Nat.lt_of_succ_le hjs
     have hne : e s ≠ e j := e.injective.ne (Fin.ne_of_lt hj_lt).symm
     rw [hzu, Function.update_of_ne hne]
     exact ih hj_lt.le
@@ -233,7 +238,7 @@ private lemma exists_joint_subseq_pi [∀ i, TopologicalSpace (E i)]
         StrictMono ψ ∧
         zbar 0 = xLim ∧
         (∀ j, zbar j ∈ Set.pi Set.univ X) ∧
-        (∀ j : Fin (m + 1), j.1 < r → Tendsto (fun n ↦ z (ψ n) j) atTop (𝓝 (zbar j))) := by
+        (∀ j : Fin (m + 1), j.val < r → Tendsto (fun n ↦ z (ψ n) j) atTop (𝓝 (zbar j))) := by
     intro r
     induction r with
     | zero =>
@@ -267,13 +272,13 @@ private lemma exists_joint_subseq_pi [∀ i, TopologicalSpace (E i)]
           by_cases hji : j = idx
           · subst hji
             simpa [Function.comp_def] using hw_conv
-          · have hjr : j.1 < r := by
-              have : j.1 ≠ r := fun h ↦ hji (Fin.ext h)
+          · have hjr : j.val < r := by
+              have : j.val ≠ r := fun h ↦ hji (Fin.ext h)
               omega
             rw [Function.update_of_ne hji]
             exact (hconv₁ j hjr).comp hα.tendsto_atTop
   obtain ⟨ψ, zbar, hψ, hzbar0, hzbar_mem, hzbar_conv⟩ := hex (m + 1) le_rfl
-  exact ⟨ψ, zbar, hψ, hzbar0, hzbar_mem, fun j ↦ hzbar_conv j j.2⟩
+  exact ⟨ψ, zbar, hψ, hzbar0, hzbar_mem, fun j ↦ hzbar_conv j j.isLt⟩
 
 namespace BlockCoordinateDescent
 

@@ -27,6 +27,11 @@ axioms via Halász's Riesz-product method over empty dyadic boxes:
   `NumberTheory.Discrepancy.schmidt_lower_bound_measureRectDiscrepancy_two`:
   closed-box and measure-discrepancy versions of Schmidt's lower bound valid for all point
   configurations in $\mathbb{R}^2$.
+
+## References
+
+* Balázs Maga, *On the approximation of permutons*, arXiv:2605.02298 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -145,13 +150,13 @@ private lemma tendsto_closedBox_discrepancy_axisBox {d N : ℕ} (P : Fin N → F
     have hex : ∀ k ∈ S, ∃ m : ℕ, P k ∈ B m := fun k hk ↦
       Set.mem_iUnion.mp (hUnion.symm ▸ (Finset.mem_filter.mp hk).2)
     choose m_pt hm_pt using hex
-    let M₀ : ℕ := S.attach.sup fun k ↦ m_pt k.1 k.2
+    let M₀ : ℕ := S.attach.sup fun k ↦ m_pt k.val k.property
     refine Filter.eventually_atTop.mpr ⟨M₀, fun m hm ↦ ?_⟩
     rw [pointCount_eq_card_filter]
     congr 1; ext k; simp only [Finset.mem_filter, Finset.mem_univ, true_and]
     refine ⟨fun h ↦ hB_sub m h, fun h ↦ ?_⟩
     have hkS : k ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_univ k, h⟩
-    have hle : m_pt k hkS ≤ M₀ := Finset.le_sup (f := fun x : {x // x ∈ S} ↦ m_pt x.1 x.2)
+    have hle : m_pt k hkS ≤ M₀ := Finset.le_sup (f := fun x : {x // x ∈ S} ↦ m_pt x.val x.property)
       (Finset.mem_attach S ⟨k, hkS⟩)
     exact hB_mono (hle.trans hm) (hm_pt k hkS)
   have hcnt_tendsto : Filter.Tendsto
@@ -708,7 +713,7 @@ theorem schmidt_lower_bound_linfStarDiscrepancy_two_explicit {N : ℕ} (hN : 1 �
     have hA_packet (A : Finset ℕ) (hA : A ∈ S) :
         ∃ hAne : A.Nonempty, IsEmptyBoxHaarSum P ![A.max' hAne, r + 1 - A.min' hAne]
           (fun y ↦ ∏ k ∈ A, rieszFactor P r k y) := by
-      have hne : A.Nonempty := Finset.nonempty_iff_ne_empty.mpr (Finset.ne_of_mem_erase hA)
+      have hne : A.Nonempty := Finset.ne_empty_iff_nonempty.mp (Finset.ne_of_mem_erase hA)
       have hsub : ∀ k ∈ A, k ∈ Finset.Icc 1 r :=
         Finset.mem_powerset.mp (Finset.mem_of_mem_erase hA)
       exact ⟨hne, isEmptyBoxHaarSum_prod_rieszFactor P A hne hsub⟩
@@ -808,7 +813,7 @@ theorem schmidt_lower_bound_linfStarDiscrepancy_two_explicit {N : ℕ} (hN : 1 �
       ext A; simp only [S₁, S₂, Finset.mem_union, Finset.mem_filter]
       refine ⟨fun hA ↦ ?_, fun h ↦ h.elim And.left And.left⟩
       have hpos : 1 ≤ A.card := Finset.one_le_card.mpr
-        (Finset.nonempty_iff_ne_empty.mpr (Finset.ne_of_mem_erase hA))
+        (Finset.ne_empty_iff_nonempty.mp (Finset.ne_of_mem_erase hA))
       by_cases h1 : A.card = 1
       · exact Or.inl ⟨hA, h1⟩
       · exact Or.inr ⟨hA, by omega⟩
@@ -828,7 +833,7 @@ theorem schmidt_lower_bound_linfStarDiscrepancy_two_explicit {N : ℕ} (hN : 1 �
         · obtain ⟨k, rfl⟩ := Finset.card_eq_one.mp hcard
           exact ⟨k, hsub (Finset.mem_singleton_self k), rfl⟩
         · subst hEq
-          exact ⟨⟨Finset.singleton_ne_empty k, Finset.singleton_subset_iff.mpr hk⟩,
+          exact ⟨⟨(Finset.singleton_nonempty k).ne_empty, Finset.singleton_subset_iff.mpr hk⟩,
             Finset.card_singleton k⟩
       rw [hS₁_eq, Finset.sum_image fun _ _ _ _ h ↦ Finset.singleton_injective h]
       have hterm_ge : ∀ k ∈ Finset.Icc 1 r,
@@ -924,7 +929,7 @@ theorem schmidt_lower_bound_linfStarDiscrepancy_two_explicit {N : ℕ} (hN : 1 �
           Finset.mem_powerset, Finset.mem_biUnion, Finset.mem_Icc, Finset.mem_map,
           Finset.mem_Ioc]
         refine ⟨fun ⟨⟨hne, hsub⟩, hcard⟩ ↦ ?_, fun ⟨⟨a, b⟩, hp, hsub, hAne, hmin, hmax⟩ ↦ ?_⟩
-        · have hAne : A.Nonempty := Finset.nonempty_iff_ne_empty.mpr hne
+        · have hAne : A.Nonempty := Finset.ne_empty_iff_nonempty.mp hne
           set a := A.min' hAne; set b := A.max' hAne
           have ha_mem := hsub (Finset.min'_mem A hAne)
           have hb_mem := hsub (Finset.max'_mem A hAne)

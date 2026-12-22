@@ -85,6 +85,11 @@ stability classes:
   `Matrix.IsSchurPencil.exists_norm_inv_le`, `Matrix.IsCoSchurPencil.exists_norm_inv_le`:
   uniform Frobenius-norm resolvent bounds.
 * `Matrix.exists_pencil_fin2_witnesses`: concrete `Fin 2` positive and negative witnesses.
+
+## References
+
+* Xiaodong Cheng, Tudor C. Ionescu, *Time-Domain Moment Matching for Second-Order Systems
+  [Extended Version]*, arXiv:2305.01254 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

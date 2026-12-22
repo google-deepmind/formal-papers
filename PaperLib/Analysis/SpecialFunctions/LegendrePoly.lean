@@ -2,10 +2,7 @@ module
 
 public import PaperLib.Analysis.SpecialFunctions.SphericalHarmonics.Legendre
 public import Mathlib.Analysis.Calculus.Deriv.Basic
-public import Mathlib.Analysis.SpecialFunctions.Log.Basic
-public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
-public import Mathlib.Topology.Algebra.InfiniteSum.Basic
 
 import PaperLib.Analysis.Approximation.LegendreProjection
 import Mathlib.Analysis.Calculus.Deriv.Add
@@ -13,13 +10,10 @@ import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Calculus.Deriv.Pow
-import Mathlib.Analysis.PSeries
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 
 /-!
-# Analytic Bounds, Energy Inequality, and Critical $\ell^{-4}$ Series for Legendre Polynomials
+# Analytic Bounds and Energy Inequality for Legendre Polynomials
 
 Builds on the canonical real Legendre polynomials `Polynomial.legendre` ($P_\ell \in \mathbb{R}[X]$)
 from `PaperLib.Analysis.SpecialFunctions.SphericalHarmonics.Legendre` and the uniform bound
@@ -27,8 +21,7 @@ from `PaperLib.Analysis.SpecialFunctions.SphericalHarmonics.Legendre` and the un
 `Polynomial.derivative_legendre_succ_two_sub` from
 `PaperLib.Analysis.Approximation.LegendreProjection` to establish pointwise real-variable
 calculus identities, the Sturm--Liouville energy bound on $[-1, 1]$, strict interior and
-higher-derivative bounds, trigonometric small-angle bounds for $1 - P_\ell(\cos \theta)$, and
-two-sided $\Theta(\theta^2 |\ln \theta|)$ asymptotics for critical $\ell^{-4}$ Legendre series.
+higher-derivative bounds, and trigonometric small-angle bounds for $1 - P_\ell(\cos \theta)$.
 
 ## Main declarations
 
@@ -45,10 +38,19 @@ two-sided $\Theta(\theta^2 |\ln \theta|)$ asymptotics for critical $\ell^{-4}$ L
   `Polynomial.one_sub_legendre_cos_le`, `Polynomial.one_sub_legendre_cos_ge`: trigonometric
   nonnegativity, strict positivity on $(0, \pi)$, and two-sided quadratic small-angle bounds for
   $1 - P_\ell(\cos \theta)$.
-* `Polynomial.summable_legendre_crit_series`, `Polynomial.exists_legendre_crit_series_asymp`,
-  `Polynomial.exists_legendre_crit_series_asymp_unit`: summability, critical
-  $\Theta(\theta^2 |\ln \theta|)$ asymptotic bounds, and unit-weight non-vacuity witness for
-  $\ell^{-4}$ Legendre series.
+
+## References
+
+* G. Szegő, *Orthogonal Polynomials*, Amer. Math. Soc. Colloq. Publ. 23, 1939,
+  DOI `10.1090/coll/023`.
+* G. E. Andrews, R. Askey, and R. Roy, *Special Functions*, Cambridge Univ. Press, 1999,
+  DOI `10.1017/cbo9781107325937`.
+* P. Deift, *Orthogonal Polynomials and Random Matrices: A Riemann-Hilbert Approach*, Amer. Math.
+  Soc., 2000, DOI `10.1090/cln/003`.
+* W. Gautschi, *Orthogonal Polynomials: Computation and Approximation*, Oxford Univ. Press, 2004,
+  DOI `10.1093/oso/9780198506720.001.0001`.
+* Marco Carfagnini, *A note on small probabilities for spherical random fields at a critical
+  regime*, arXiv:2508.08562 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -639,429 +641,5 @@ theorem one_sub_legendre_cos_ge {ℓ : ℕ} {θ : ℝ} (hℓθ : (ℓ : ℝ) * |
           _ ≤ 1 * (k ^ 2 * θ ^ 2) := mul_le_mul_of_nonneg_right hkt_sq (by positivity)
           _ = k ^ 2 * θ ^ 2 := one_mul _
       nlinarith
-
-/-! ### Critical $\ell^{-4}$ Legendre series two-sided asymptotic bound -/
-
-private lemma summable_nat_add_one_rpow_neg_three :
-    Summable (fun ℓ : ℕ ↦ ((ℓ + 1 : ℕ) : ℝ) ^ (-3 : ℝ)) := by
-  have h1 : Summable (fun n : ℕ ↦ ((n : ℝ) ^ (3 : ℝ))⁻¹) :=
-    Real.summable_nat_rpow_inv.mpr (by norm_num)
-  have h2 : Summable (fun n : ℕ ↦ (n : ℝ) ^ (-3 : ℝ)) := by
-    refine h1.congr fun n ↦ ?_
-    rw [Real.rpow_neg (Nat.cast_nonneg n), show (3 : ℝ) = ((3 : ℕ) : ℝ) by norm_num,
-      Real.rpow_natCast]
-  exact (summable_nat_add_iff 1).mpr h2
-
-private lemma legendre_crit_term_nonneg {C : ℕ → ℝ} {c : ℝ} (hc : 1 ≤ c)
-    (hC_lo : ∀ ℓ : ℕ, c⁻¹ * ((ℓ + 1 : ℕ) : ℝ) ^ (-4 : ℝ) ≤ C (ℓ + 1))
-    (ℓ : ℕ) (θ : ℝ) :
-    0 ≤ C (ℓ + 1) * ((2 * ((ℓ + 1 : ℕ) : ℝ) + 1) / (2 * Real.pi)) *
-      (1 - (legendre (ℓ + 1)).eval (Real.cos θ)) := by
-  have hc_pos : 0 < c := by linarith
-  have hk_pos : (0 : ℝ) < ((ℓ + 1 : ℕ) : ℝ) := by positivity
-  have hC_nn : 0 ≤ C (ℓ + 1) :=
-    le_trans (mul_nonneg (inv_nonneg.mpr hc_pos.le) (Real.rpow_nonneg hk_pos.le _)) (hC_lo ℓ)
-  have hfac_nn : 0 ≤ (2 * ((ℓ + 1 : ℕ) : ℝ) + 1) / (2 * Real.pi) := by positivity
-  exact mul_nonneg (mul_nonneg hC_nn hfac_nn) (one_sub_legendre_cos_nonneg (ℓ + 1) θ)
-
-private lemma legendre_crit_term_le_rpow {C : ℕ → ℝ} {c : ℝ} (hc : 1 ≤ c)
-    (hC_hi : ∀ ℓ : ℕ, C (ℓ + 1) ≤ c * ((ℓ + 1 : ℕ) : ℝ) ^ (-4 : ℝ))
-    (ℓ : ℕ) (θ : ℝ) :
-    C (ℓ + 1) * ((2 * ((ℓ + 1 : ℕ) : ℝ) + 1) / (2 * Real.pi)) *
-      (1 - (legendre (ℓ + 1)).eval (Real.cos θ)) ≤
-      2 * c * ((ℓ + 1 : ℕ) : ℝ) ^ (-3 : ℝ) := by
-  have hk_ge : (1 : ℝ) ≤ ((ℓ + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_pos ℓ
-  set k : ℝ := ((ℓ + 1 : ℕ) : ℝ)
-  have hk_pos : 0 < k := by linarith
-  have hc_pos : 0 < c := by linarith
-  have hC_nn : 0 ≤ c * k ^ (-4 : ℝ) := mul_nonneg hc_pos.le (Real.rpow_nonneg hk_pos.le _)
-  have hfac_le : (2 * k + 1) / (2 * Real.pi) ≤ k := by
-    have hpi : 2 ≤ Real.pi := Real.two_le_pi
-    have hnum : 2 * k + 1 ≤ 3 * k := by linarith
-    have hden : 3 ≤ 2 * Real.pi := by linarith
-    calc (2 * k + 1) / (2 * Real.pi)
-        ≤ (3 * k) / 3 := div_le_div₀ (by positivity) hnum (by norm_num) hden
-      _ = k := by ring
-  have hP_le : 1 - (legendre (ℓ + 1)).eval (Real.cos θ) ≤ 2 := by
-    have habs := abs_legendre_eval_le_one (ℓ + 1) ⟨Real.neg_one_le_cos θ, Real.cos_le_one θ⟩
-    linarith [neg_abs_le ((legendre (ℓ + 1)).eval (Real.cos θ))]
-  have hprod1 : C (ℓ + 1) * ((2 * k + 1) / (2 * Real.pi)) ≤ c * k ^ (-3 : ℝ) := by
-    calc C (ℓ + 1) * ((2 * k + 1) / (2 * Real.pi))
-        ≤ (c * k ^ (-4 : ℝ)) * k :=
-          mul_le_mul (hC_hi ℓ) hfac_le (by positivity) hC_nn
-      _ = c * (k ^ (-4 : ℝ) * k ^ (1 : ℝ)) := by rw [Real.rpow_one]; ring
-      _ = c * k ^ (-3 : ℝ) := by rw [← Real.rpow_add hk_pos]; norm_num
-  have hprod1_nn : 0 ≤ c * k ^ (-3 : ℝ) := mul_nonneg hc_pos.le (Real.rpow_nonneg hk_pos.le _)
-  calc C (ℓ + 1) * ((2 * k + 1) / (2 * Real.pi)) * (1 - (legendre (ℓ + 1)).eval (Real.cos θ))
-      ≤ (c * k ^ (-3 : ℝ)) * 2 :=
-        mul_le_mul hprod1 hP_le (one_sub_legendre_cos_nonneg (ℓ + 1) θ) hprod1_nn
-    _ = 2 * c * k ^ (-3 : ℝ) := by ring
-
-/-- Summability of the critical $\ell^{-4}$ Legendre series
-$\sum_{\ell = 1}^\infty C_\ell \frac{2\ell + 1}{2\pi} (1 - P_\ell(\cos \theta))$ for all
-$\theta \in \mathbb{R}$. -/
-theorem summable_legendre_crit_series {C : ℕ → ℝ} {c : ℝ} (hc : 1 ≤ c)
-    (hC_lo : ∀ ℓ : ℕ, c⁻¹ * ((ℓ + 1 : ℕ) : ℝ) ^ (-4 : ℝ) ≤ C (ℓ + 1))
-    (hC_hi : ∀ ℓ : ℕ, C (ℓ + 1) ≤ c * ((ℓ + 1 : ℕ) : ℝ) ^ (-4 : ℝ))
-    (θ : ℝ) :
-    Summable (fun ℓ : ℕ ↦ C (ℓ + 1) * ((2 * ((ℓ + 1 : ℕ) : ℝ) + 1) / (2 * Real.pi)) *
-      (1 - (legendre (ℓ + 1)).eval (Real.cos θ))) := by
-  refine Summable.of_nonneg_of_le
-    (fun ℓ ↦ legendre_crit_term_nonneg hc hC_lo ℓ θ)
-    (fun ℓ ↦ legendre_crit_term_le_rpow hc hC_hi ℓ θ)
-    (summable_nat_add_one_rpow_neg_three.const_smul (2 * c))
-
-private lemma harmonic_sum_ge_log (N : ℕ) :
-    Real.log ((N : ℝ) + 1) ≤ ∑ ℓ ∈ Finset.range N, (((ℓ + 1 : ℕ) : ℝ))⁻¹ := by
-  induction N with
-  | zero => simp
-  | succ n ih =>
-      rw [Finset.sum_range_succ]
-      have hn1 : (0 : ℝ) < (n : ℝ) + 1 := by positivity
-      have hn2 : (0 : ℝ) < (n : ℝ) + 2 := by positivity
-      have hlog : Real.log ((n : ℝ) + 2) - Real.log ((n : ℝ) + 1) ≤ (((n + 1 : ℕ) : ℝ))⁻¹ := by
-        rw [← Real.log_div hn2.ne' hn1.ne']
-        have hstep := Real.log_le_sub_one_of_pos (div_pos hn2 hn1)
-        have heq : ((n : ℝ) + 2) / ((n : ℝ) + 1) - 1 = (((n + 1 : ℕ) : ℝ))⁻¹ := by
-          push_cast
-          field_simp [hn1.ne']
-          ring
-        linarith
-      have hcast : (((n + 1 : ℕ) : ℝ) + 1) = (n : ℝ) + 2 := by push_cast; ring
-      rw [hcast]
-      linarith
-
-private lemma harmonic_sum_le_one_add_log {N : ℕ} (hN : 1 ≤ N) :
-    ∑ ℓ ∈ Finset.range N, (((ℓ + 1 : ℕ) : ℝ))⁻¹ ≤ 1 + Real.log (N : ℝ) := by
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : N ≠ 0)
-  induction m with
-  | zero => simp
-  | succ k ih =>
-      rw [Finset.sum_range_succ]
-      have hk1 : (0 : ℝ) < (k : ℝ) + 1 := by positivity
-      have hk2 : (0 : ℝ) < (k : ℝ) + 2 := by positivity
-      have hlog : (((k + 1 + 1 : ℕ) : ℝ))⁻¹ ≤
-          Real.log ((k : ℝ) + 2) - Real.log ((k : ℝ) + 1) := by
-        have hstep := Real.log_le_sub_one_of_pos (div_pos hk1 hk2)
-        rw [Real.log_div hk1.ne' hk2.ne'] at hstep
-        have heq : 1 - ((k : ℝ) + 1) / ((k : ℝ) + 2) = (((k + 1 + 1 : ℕ) : ℝ))⁻¹ := by
-          push_cast
-          field_simp [hk2.ne']
-          ring
-        linarith
-      have ih' : ∑ ℓ ∈ Finset.range (k + 1), (((ℓ + 1 : ℕ) : ℝ))⁻¹ ≤
-          1 + Real.log ((k : ℝ) + 1) := by
-        have h0 := ih (Nat.succ_pos k)
-        have hcast1 : (((k + 1 : ℕ) : ℝ)) = (k : ℝ) + 1 := by push_cast; ring
-        rwa [hcast1] at h0
-      have hcast2 : (((k + 1 + 1 : ℕ) : ℝ)) = (k : ℝ) + 2 := by push_cast; ring
-      rw [hcast2] at hlog ⊢
-      linarith
-
-private lemma tsum_nat_add_rpow_neg_three_le {N : ℕ} (hN : 3 ≤ N) :
-    (∑' m : ℕ, ((N + 1 + m : ℕ) : ℝ) ^ (-3 : ℝ)) ≤ (N : ℝ) ^ (-2 : ℝ) := by
-  let f : ℕ → ℝ :=
-    fun m : ℕ ↦ ((N + m : ℕ) : ℝ) ^ (-2 : ℝ) - ((N + 1 + m : ℕ) : ℝ) ^ (-2 : ℝ)
-  have hf_nn : ∀ m : ℕ, 0 ≤ f m := by
-    intro m
-    simp only [f, sub_nonneg]
-    have h1 : (0 : ℝ) < (N + m : ℕ) := by
-      have : 1 ≤ N + m := by omega
-      exact_mod_cast this
-    have hle : ((N + m : ℕ) : ℝ) ≤ ((N + 1 + m : ℕ) : ℝ) := by
-      exact_mod_cast (by omega : N + m ≤ N + 1 + m)
-    exact Real.rpow_le_rpow_of_nonpos h1 hle (by norm_num)
-  have htend :
-      Tendsto (fun M : ℕ ↦ ∑ m ∈ Finset.range M, f m) atTop (𝓝 ((N : ℝ) ^ (-2 : ℝ))) := by
-    have htel : ∀ M : ℕ, ∑ m ∈ Finset.range M, f m =
-        (N : ℝ) ^ (-2 : ℝ) - ((N + M : ℕ) : ℝ) ^ (-2 : ℝ) := by
-      intro M
-      have h := Finset.sum_range_sub' (fun m : ℕ ↦ ((N + m : ℕ) : ℝ) ^ (-2 : ℝ)) M
-      simpa [f, Nat.add_assoc, Nat.add_left_comm, Nat.add_comm] using h
-    simp_rw [htel]
-    have hlim : Tendsto (fun M : ℕ ↦ ((N + M : ℕ) : ℝ) ^ (-2 : ℝ)) atTop (𝓝 0) := by
-      have h1 : Tendsto (fun M : ℕ ↦ ((N + M : ℕ) : ℝ)⁻¹) atTop (𝓝 0) := by
-        have hadd : Tendsto (fun M : ℕ ↦ (N : ℝ) + (M : ℝ)) atTop atTop :=
-          tendsto_atTop_add_const_left atTop (N : ℝ) tendsto_natCast_atTop_atTop
-        have hcomp := tendsto_inv_atTop_zero.comp hadd
-        refine hcomp.congr fun M ↦ ?_
-        simp [Nat.cast_add]
-      have h2 := h1.pow 2
-      rw [zero_pow (by norm_num)] at h2
-      refine h2.congr fun M ↦ ?_
-      rw [Real.rpow_neg (Nat.cast_nonneg _), inv_pow]
-      norm_num
-    simpa using tendsto_const_nhds.sub hlim
-  have hsum_f : HasSum f ((N : ℝ) ^ (-2 : ℝ)) :=
-    (hasSum_iff_tendsto_nat_of_nonneg hf_nn _).mpr htend
-  have hle_pt : ∀ m : ℕ, ((N + 1 + m : ℕ) : ℝ) ^ (-3 : ℝ) ≤ f m := by
-    intro m
-    have ha : (3 : ℝ) ≤ ((N + m : ℕ) : ℝ) := by
-      have : 3 ≤ N + m := by omega
-      exact_mod_cast this
-    set a : ℝ := ((N + m : ℕ) : ℝ)
-    set b : ℝ := ((N + 1 + m : ℕ) : ℝ)
-    have hb : b = a + 1 := by
-      simp only [a, b]
-      push_cast
-      ring
-    have ha_pos : 0 < a := by linarith
-    have hb_pos : 0 < b := by linarith
-    have h1 : b ^ (-3 : ℝ) = (b ^ 3)⁻¹ := by
-      rw [Real.rpow_neg hb_pos.le]; norm_num
-    have h2 : a ^ (-2 : ℝ) = (a ^ 2)⁻¹ := by
-      rw [Real.rpow_neg ha_pos.le]; norm_num
-    have h3 : b ^ (-2 : ℝ) = (b ^ 2)⁻¹ := by
-      rw [Real.rpow_neg hb_pos.le]; norm_num
-    simp only [f]
-    rw [h1, h2, h3, hb]
-    have hden1 : 0 < a ^ 2 := sq_pos_of_pos ha_pos
-    have hden2 : 0 < (a + 1) ^ 2 := by positivity
-    have hnum_pos : 0 < (a + 1) ^ 2 - a ^ 2 := by nlinarith
-    rw [inv_sub_inv hden1.ne' hden2.ne',
-      inv_le_comm₀ (by positivity) (div_pos hnum_pos (mul_pos hden1 hden2)), inv_div,
-      div_le_iff₀ hnum_pos]
-    nlinarith [sq_nonneg a]
-  have hsumm : Summable (fun m : ℕ ↦ ((N + 1 + m : ℕ) : ℝ) ^ (-3 : ℝ)) :=
-    ((summable_nat_add_iff N).mpr summable_nat_add_one_rpow_neg_three).congr fun m ↦ by
-      congr 2; omega
-  calc (∑' m : ℕ, ((N + 1 + m : ℕ) : ℝ) ^ (-3 : ℝ))
-      ≤ ∑' m : ℕ, f m := hsumm.tsum_le_tsum hle_pt hsum_f.summable
-    _ = (N : ℝ) ^ (-2 : ℝ) := hsum_f.tsum_eq
-
-/-- Two-sided $\Theta(\theta^2 |\ln \theta|)$ asymptotic bound as $\theta \to 0^+$ for critical
-$\ell^{-4}$ Legendre series: if $c \ge 1$ and $c^{-1} \ell^{-4} \le C_\ell \le c \ell^{-4}$ for
-all $\ell \ge 1$, then there exist $D \ge 1$ and $\theta_0 \in (0, 1)$ such that for all
-$\theta \in (0, \theta_0]$,
-$D^{-1} \theta^2 |\ln \theta| \le \sum_{\ell = 1}^\infty C_\ell \frac{2\ell + 1}{2\pi}
-(1 - P_\ell(\cos \theta)) \le D \theta^2 |\ln \theta|$. -/
-theorem exists_legendre_crit_series_asymp {C : ℕ → ℝ} {c : ℝ} (hc : 1 ≤ c)
-    (hC_lo : ∀ ℓ : ℕ, c⁻¹ * ((ℓ + 1 : ℕ) : ℝ) ^ (-4 : ℝ) ≤ C (ℓ + 1))
-    (hC_hi : ∀ ℓ : ℕ, C (ℓ + 1) ≤ c * ((ℓ + 1 : ℕ) : ℝ) ^ (-4 : ℝ)) :
-    ∃ D ≥ 1, ∃ θ₀ ∈ Ioo (0 : ℝ) 1, ∀ θ ∈ Ioc (0 : ℝ) θ₀,
-      D⁻¹ * (θ ^ 2 * |Real.log θ|) ≤
-        (∑' ℓ : ℕ, C (ℓ + 1) * ((2 * ((ℓ + 1 : ℕ) : ℝ) + 1) / (2 * Real.pi)) *
-          (1 - (legendre (ℓ + 1)).eval (Real.cos θ))) ∧
-      (∑' ℓ : ℕ, C (ℓ + 1) * ((2 * ((ℓ + 1 : ℕ) : ℝ) + 1) / (2 * Real.pi)) *
-          (1 - (legendre (ℓ + 1)).eval (Real.cos θ))) ≤
-        D * (θ ^ 2 * |Real.log θ|) := by
-  have hpi : 2 ≤ Real.pi := Real.two_le_pi
-  have hc_pos : 0 < c := by linarith
-  refine ⟨16 * Real.pi * c, by nlinarith, Real.exp (-4), ⟨Real.exp_pos (-4), ?_⟩, ?_⟩
-  · rw [Real.exp_lt_one_iff]
-    norm_num
-  · intro θ hθ
-    have hθ0 : 0 < θ := hθ.1
-    have hθ_le : θ ≤ Real.exp (-4) := hθ.2
-    have hlog_le : Real.log θ ≤ -4 := by
-      have h := Real.log_le_log hθ0 hθ_le
-      rwa [Real.log_exp] at h
-    have habs_log : |Real.log θ| = -Real.log θ := abs_of_neg (by linarith)
-    have hlog_ge4 : 4 ≤ |Real.log θ| := by linarith
-    have hexp4_gt : (16 : ℝ) ≤ Real.exp 4 := by
-      have he : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp (1 : ℝ)]
-      calc (16 : ℝ) = 2 ^ 4 := by norm_num
-        _ ≤ Real.exp 1 ^ 4 := pow_le_pow_left₀ (by norm_num) he 4
-        _ = Real.exp 4 := by rw [← Real.exp_nat_mul]; norm_num
-    have hθ_inv_ge : 16 ≤ θ⁻¹ := by
-      have h1 : Real.exp 4 ≤ θ⁻¹ := by
-        rw [Real.exp_neg] at hθ_le
-        simpa using (inv_le_inv₀ (by positivity) hθ0).mpr hθ_le
-      linarith
-    set N : ℕ := ⌊θ⁻¹⌋₊
-    have hN_le : (N : ℝ) ≤ θ⁻¹ := Nat.floor_le (inv_nonneg.mpr hθ0.le)
-    have hlt_N1 : θ⁻¹ < (N : ℝ) + 1 := Nat.lt_floor_add_one θ⁻¹
-    have hN_ge16 : 16 ≤ N := Nat.le_floor hθ_inv_ge
-    have hN_pos : 1 ≤ N := by omega
-    have hN_ge3 : 3 ≤ N := by omega
-    have hsumm := summable_legendre_crit_series hc hC_lo hC_hi θ
-    set term : ℕ → ℝ := fun ℓ : ℕ ↦ C (ℓ + 1) *
-      ((2 * ((ℓ + 1 : ℕ) : ℝ) + 1) / (2 * Real.pi)) *
-      (1 - (legendre (ℓ + 1)).eval (Real.cos θ))
-    constructor
-    · -- Lower bound via partial sum over ℓ < N
-      have hpartial_le : ∑ ℓ ∈ Finset.range N, term ℓ ≤ ∑' ℓ : ℕ, term ℓ :=
-        hsumm.sum_le_tsum (Finset.range N) fun ℓ _ ↦ legendre_crit_term_nonneg hc hC_lo ℓ θ
-      have hterm_ge : ∀ ℓ ∈ Finset.range N,
-          (θ ^ 2 / (16 * Real.pi * c)) * (((ℓ + 1 : ℕ) : ℝ))⁻¹ ≤ term ℓ := by
-        intro ℓ hℓ
-        rw [Finset.mem_range] at hℓ
-        have hk_ge : (1 : ℝ) ≤ ((ℓ + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_pos ℓ
-        have hk_le_N : ((ℓ + 1 : ℕ) : ℝ) ≤ (N : ℝ) := by
-          have : ℓ + 1 ≤ N := by omega
-          exact_mod_cast this
-        set k : ℝ := ((ℓ + 1 : ℕ) : ℝ)
-        have hk_pos : 0 < k := by linarith
-        have hkθ : k * |θ| ≤ 1 := by
-          rw [abs_of_pos hθ0]
-          calc k * θ ≤ (N : ℝ) * θ := mul_le_mul_of_nonneg_right hk_le_N hθ0.le
-            _ ≤ θ⁻¹ * θ := mul_le_mul_of_nonneg_right hN_le hθ0.le
-            _ = 1 := inv_mul_cancel₀ hθ0.ne'
-        have hP_ge : (1 / 16 : ℝ) * k ^ 2 * θ ^ 2 ≤
-            1 - (legendre (ℓ + 1)).eval (Real.cos θ) :=
-          one_sub_legendre_cos_ge hkθ
-        have hfac_ge : k / Real.pi ≤ (2 * k + 1) / (2 * Real.pi) := by
-          rw [div_le_div_iff₀ (by positivity) (by positivity)]
-          linarith
-        have hC_ge : c⁻¹ * k ^ (-4 : ℝ) ≤ C (ℓ + 1) := hC_lo ℓ
-        have hC_ge_nn : 0 ≤ c⁻¹ * k ^ (-4 : ℝ) :=
-          mul_nonneg (inv_nonneg.mpr hc_pos.le) (Real.rpow_nonneg hk_pos.le _)
-        have hC_nn : 0 ≤ C (ℓ + 1) := le_trans hC_ge_nn hC_ge
-        have hprod1 : (c⁻¹ * k ^ (-4 : ℝ)) * (k / Real.pi) ≤
-            C (ℓ + 1) * ((2 * k + 1) / (2 * Real.pi)) :=
-          mul_le_mul hC_ge hfac_ge (by positivity) hC_nn
-        have hprod2 : ((c⁻¹ * k ^ (-4 : ℝ)) * (k / Real.pi)) * ((1 / 16 : ℝ) * k ^ 2 * θ ^ 2) ≤
-            term ℓ :=
-          mul_le_mul hprod1 hP_ge (by positivity) (by positivity)
-        have hpow_eq : k ^ (-4 : ℝ) * k * k ^ 2 = k⁻¹ := by
-          calc k ^ (-4 : ℝ) * k * k ^ 2
-              = k ^ (-4 : ℝ) * k ^ (1 : ℝ) * k ^ (2 : ℝ) := by
-                rw [Real.rpow_one]
-                norm_num
-            _ = k ^ ((-4 : ℝ) + 1 + 2) := by rw [Real.rpow_add hk_pos, Real.rpow_add hk_pos]
-            _ = k ^ (-1 : ℝ) := by norm_num
-            _ = k⁻¹ := Real.rpow_neg_one k
-        have halg : (c⁻¹ * k ^ (-4 : ℝ)) * (k / Real.pi) * ((1 / 16 : ℝ) * k ^ 2 * θ ^ 2) =
-            (θ ^ 2 / (16 * Real.pi * c)) * k⁻¹ := by
-          calc (c⁻¹ * k ^ (-4 : ℝ)) * (k / Real.pi) * ((1 / 16 : ℝ) * k ^ 2 * θ ^ 2)
-              = (θ ^ 2 / (16 * Real.pi * c)) * (k ^ (-4 : ℝ) * k * k ^ 2) := by ring
-            _ = (θ ^ 2 / (16 * Real.pi * c)) * k⁻¹ := by rw [hpow_eq]
-        linarith
-      have hsum_ge : (θ ^ 2 / (16 * Real.pi * c)) *
-          ∑ ℓ ∈ Finset.range N, (((ℓ + 1 : ℕ) : ℝ))⁻¹ ≤ ∑ ℓ ∈ Finset.range N, term ℓ := by
-        rw [Finset.mul_sum]
-        exact Finset.sum_le_sum hterm_ge
-      have hlog_N1 : |Real.log θ| ≤ Real.log ((N : ℝ) + 1) := by
-        rw [habs_log, ← Real.log_inv]
-        exact Real.log_le_log (inv_pos.mpr hθ0) hlt_N1.le
-      have hharm := le_trans hlog_N1 (harmonic_sum_ge_log N)
-      have hconst_nn : 0 ≤ θ ^ 2 / (16 * Real.pi * c) := by positivity
-      calc (16 * Real.pi * c)⁻¹ * (θ ^ 2 * |Real.log θ|)
-          = (θ ^ 2 / (16 * Real.pi * c)) * |Real.log θ| := by ring
-        _ ≤ (θ ^ 2 / (16 * Real.pi * c)) *
-              ∑ ℓ ∈ Finset.range N, (((ℓ + 1 : ℕ) : ℝ))⁻¹ :=
-            mul_le_mul_of_nonneg_left hharm hconst_nn
-        _ ≤ ∑ ℓ ∈ Finset.range N, term ℓ := hsum_ge
-        _ ≤ ∑' ℓ : ℕ, term ℓ := hpartial_le
-    · -- Upper bound: split at N into head (ℓ < N) and tail (ℓ ≥ N)
-      rw [← hsumm.sum_add_tsum_nat_add N]
-      have hhead_term : ∀ ℓ ∈ Finset.range N,
-          term ℓ ≤ 2 * c * θ ^ 2 * (((ℓ + 1 : ℕ) : ℝ))⁻¹ := by
-        intro ℓ hℓ
-        rw [Finset.mem_range] at hℓ
-        have hk_ge : (1 : ℝ) ≤ ((ℓ + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_pos ℓ
-        have hk_le_N : ((ℓ + 1 : ℕ) : ℝ) ≤ (N : ℝ) := by
-          have : ℓ + 1 ≤ N := by omega
-          exact_mod_cast this
-        set k : ℝ := ((ℓ + 1 : ℕ) : ℝ)
-        have hk_pos : 0 < k := by linarith
-        have hkθ : k * θ ≤ 1 := by
-          calc k * θ ≤ (N : ℝ) * θ := mul_le_mul_of_nonneg_right hk_le_N hθ0.le
-            _ ≤ θ⁻¹ * θ := mul_le_mul_of_nonneg_right hN_le hθ0.le
-            _ = 1 := inv_mul_cancel₀ hθ0.ne'
-        have hkθ_sq : k ^ 2 * θ ^ 2 ≤ 1 := by
-          calc k ^ 2 * θ ^ 2 = (k * θ) ^ 2 := by ring
-            _ ≤ 1 ^ 2 := by nlinarith [mul_nonneg hk_pos.le hθ0.le]
-            _ = 1 := one_pow 2
-        have hP_le : 1 - (legendre (ℓ + 1)).eval (Real.cos θ) ≤ 2 * k ^ 2 * θ ^ 2 := by
-          have h1 : 1 - (legendre (ℓ + 1)).eval (Real.cos θ) ≤
-              k ^ 2 * θ ^ 2 + k ^ 4 * θ ^ 4 :=
-            one_sub_legendre_cos_le (ℓ + 1) θ
-          have h4 : k ^ 4 * θ ^ 4 ≤ k ^ 2 * θ ^ 2 := by
-            calc k ^ 4 * θ ^ 4 = (k ^ 2 * θ ^ 2) * (k ^ 2 * θ ^ 2) := by ring
-              _ ≤ 1 * (k ^ 2 * θ ^ 2) := mul_le_mul_of_nonneg_right hkθ_sq (by positivity)
-              _ = k ^ 2 * θ ^ 2 := one_mul _
-          linarith
-        have hfac_le : (2 * k + 1) / (2 * Real.pi) ≤ k := by
-          have hnum : 2 * k + 1 ≤ 3 * k := by linarith
-          have hden : 3 ≤ 2 * Real.pi := by linarith
-          calc (2 * k + 1) / (2 * Real.pi)
-              ≤ (3 * k) / 3 := div_le_div₀ (by positivity) hnum (by norm_num) hden
-            _ = k := by ring
-        have hC_nn : 0 ≤ c * k ^ (-4 : ℝ) := mul_nonneg hc_pos.le (Real.rpow_nonneg hk_pos.le _)
-        have hprod1 : C (ℓ + 1) * ((2 * k + 1) / (2 * Real.pi)) ≤ c * k ^ (-3 : ℝ) := by
-          calc C (ℓ + 1) * ((2 * k + 1) / (2 * Real.pi))
-              ≤ (c * k ^ (-4 : ℝ)) * k := mul_le_mul (hC_hi ℓ) hfac_le (by positivity) hC_nn
-            _ = c * (k ^ (-4 : ℝ) * k ^ (1 : ℝ)) := by rw [Real.rpow_one]; ring
-            _ = c * k ^ (-3 : ℝ) := by rw [← Real.rpow_add hk_pos]; norm_num
-        have hprod1_nn : 0 ≤ c * k ^ (-3 : ℝ) := mul_nonneg hc_pos.le (Real.rpow_nonneg hk_pos.le _)
-        have hpow_eq : k ^ (-3 : ℝ) * k ^ 2 = k⁻¹ := by
-          calc k ^ (-3 : ℝ) * k ^ 2
-              = k ^ (-3 : ℝ) * k ^ (2 : ℝ) := by norm_num
-            _ = k ^ ((-3 : ℝ) + 2) := by rw [Real.rpow_add hk_pos]
-            _ = k ^ (-1 : ℝ) := by norm_num
-            _ = k⁻¹ := Real.rpow_neg_one k
-        calc term ℓ
-            ≤ (c * k ^ (-3 : ℝ)) * (2 * k ^ 2 * θ ^ 2) :=
-              mul_le_mul hprod1 hP_le (one_sub_legendre_cos_nonneg (ℓ + 1) θ) hprod1_nn
-          _ = 2 * c * θ ^ 2 * (k ^ (-3 : ℝ) * k ^ 2) := by ring
-          _ = 2 * c * θ ^ 2 * k⁻¹ := by rw [hpow_eq]
-      have hhead_le : ∑ ℓ ∈ Finset.range N, term ℓ ≤ 4 * c * (θ ^ 2 * |Real.log θ|) := by
-        have hsum1 : ∑ ℓ ∈ Finset.range N, term ℓ ≤
-            2 * c * θ ^ 2 * ∑ ℓ ∈ Finset.range N, (((ℓ + 1 : ℕ) : ℝ))⁻¹ := by
-          rw [Finset.mul_sum]
-          exact Finset.sum_le_sum hhead_term
-        have hlogN : Real.log (N : ℝ) ≤ |Real.log θ| := by
-          rw [habs_log, ← Real.log_inv]
-          exact Real.log_le_log (by positivity) hN_le
-        have hharm := le_trans (harmonic_sum_le_one_add_log hN_pos)
-          (by linarith : 1 + Real.log (N : ℝ) ≤ 2 * |Real.log θ|)
-        have hconst_nn : 0 ≤ 2 * c * θ ^ 2 := by positivity
-        nlinarith [mul_le_mul_of_nonneg_left hharm hconst_nn]
-      have htail_summ : Summable (fun m : ℕ ↦ term (m + N)) :=
-        (summable_nat_add_iff N).mpr hsumm
-      have htail_rhs_summ :
-          Summable (fun m : ℕ ↦ 2 * c * ((N + 1 + m : ℕ) : ℝ) ^ (-3 : ℝ)) := by
-        have h :=
-          ((summable_nat_add_iff N).mpr summable_nat_add_one_rpow_neg_three).const_smul (2 * c)
-        refine h.congr fun m ↦ ?_
-        simp only [smul_eq_mul]
-        have hidx : m + N + 1 = N + 1 + m := by omega
-        rw [hidx]
-      have htail_le : ∑' m : ℕ, term (m + N) ≤ 8 * c * (θ ^ 2 * |Real.log θ|) := by
-        have h1 : ∑' m : ℕ, term (m + N) ≤
-            ∑' m : ℕ, 2 * c * ((N + 1 + m : ℕ) : ℝ) ^ (-3 : ℝ) := by
-          refine htail_summ.tsum_le_tsum (fun m ↦ ?_) htail_rhs_summ
-          have h := legendre_crit_term_le_rpow hc hC_hi (m + N) θ
-          have hidx : m + N + 1 = N + 1 + m := by omega
-          dsimp only [term]
-          simpa only [hidx] using h
-        rw [tsum_mul_left] at h1
-        have h2 := tsum_nat_add_rpow_neg_three_le hN_ge3
-        have hN_inv : (N : ℝ)⁻¹ ≤ 2 * θ := by
-          have hN_gt : θ⁻¹ / 2 ≤ (N : ℝ) := by linarith
-          rw [inv_le_comm₀ (by positivity) (by positivity)]
-          have : (2 * θ)⁻¹ = θ⁻¹ / 2 := by ring
-          linarith
-        have hN_rpow : (N : ℝ) ^ (-2 : ℝ) ≤ 4 * θ ^ 2 := by
-          rw [Real.rpow_neg (by positivity), show (2 : ℝ) = ((2 : ℕ) : ℝ) by norm_num,
-            Real.rpow_natCast, ← inv_pow]
-          nlinarith [inv_nonneg.mpr (by positivity : (0 : ℝ) ≤ (N : ℝ))]
-        have htail_raw : ∑' m : ℕ, term (m + N) ≤ 8 * c * θ ^ 2 := by
-          nlinarith [mul_le_mul_of_nonneg_left h2 (by positivity : 0 ≤ 2 * c)]
-        have h1_le : 1 ≤ |Real.log θ| := by linarith
-        have hlog_mul : θ ^ 2 ≤ θ ^ 2 * |Real.log θ| := by
-          nlinarith [sq_nonneg θ]
-        nlinarith [sq_nonneg θ]
-      have hD_ge : 12 * c ≤ 16 * Real.pi * c := by nlinarith
-      have h1_le : 1 ≤ |Real.log θ| := by linarith
-      have hlog_mul : θ ^ 2 ≤ θ ^ 2 * |Real.log θ| := by
-        nlinarith [sq_nonneg θ]
-      nlinarith [sq_nonneg θ]
-
-/-- Non-vacuity witness instantiating `Polynomial.exists_legendre_crit_series_asymp` with the
-canonical critical coefficient $C(\ell) = \ell^{-4}$ ($c = 1$). -/
-theorem exists_legendre_crit_series_asymp_unit :
-    ∃ D ≥ 1, ∃ θ₀ ∈ Ioo (0 : ℝ) 1, ∀ θ ∈ Ioc (0 : ℝ) θ₀,
-      D⁻¹ * (θ ^ 2 * |Real.log θ|) ≤
-        (∑' ℓ : ℕ, ((ℓ + 1 : ℕ) : ℝ) ^ (-4 : ℝ) *
-          ((2 * ((ℓ + 1 : ℕ) : ℝ) + 1) / (2 * Real.pi)) *
-          (1 - (legendre (ℓ + 1)).eval (Real.cos θ))) ∧
-      (∑' ℓ : ℕ, ((ℓ + 1 : ℕ) : ℝ) ^ (-4 : ℝ) *
-          ((2 * ((ℓ + 1 : ℕ) : ℝ) + 1) / (2 * Real.pi)) *
-          (1 - (legendre (ℓ + 1)).eval (Real.cos θ))) ≤
-        D * (θ ^ 2 * |Real.log θ|) :=
-  exists_legendre_crit_series_asymp (C := fun k : ℕ ↦ (k : ℝ) ^ (-4 : ℝ)) (c := 1) le_rfl
-    (fun _ ↦ by simp) (fun _ ↦ by simp)
 
 end Polynomial

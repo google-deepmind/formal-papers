@@ -52,6 +52,8 @@ are proved unconditionally under standard Lean axioms (`propext`, `Classical.cho
   585–610, `doi:10.1007/s00605-021-01598-6`, `arXiv:2102.07722`.
 * M. Lothaire, *Algebraic Combinatorics on Words*, Cambridge University Press, 2002,
   `doi:10.1017/cbo9781107326019`.
+* Zuzana Masáková, Edita Pelantová, *Periodicity and pure periodicity in alternate base
+  systems*, arXiv:2402.01367 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 

@@ -282,7 +282,7 @@ private lemma sq_sum_Icc_diag_eq_genHarmonic (p : ℕ) (s : ℝ) :
     (∑ k : Icc 1 p, (((k : ℕ) : ℝ) ^ (-s)) ^ 2) = genHarmonic p (2 * s) := by
   rw [genHarmonic_def, ← sum_coe_sort (Icc 1 p)]
   refine sum_congr rfl fun k _ ↦ ?_
-  rw [sq, ← Real.rpow_add (Nat.cast_pos.mpr (mem_Icc.mp k.2).1)]; ring_nf
+  rw [sq, ← Real.rpow_add (Nat.cast_pos.mpr (mem_Icc.mp k.property).1)]; ring_nf
 
 /-- Off-diagonal square decomposition
 $H_{p,s}^2 = H_{p,2s} + \sum_{k=1}^p \sum_{j \in \{1, \dots, p\} \setminus \{k\}} (k j)^{-s}$. -/

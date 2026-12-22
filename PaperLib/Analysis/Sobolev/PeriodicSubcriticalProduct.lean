@@ -28,6 +28,11 @@ subcritical bilinear Sobolev multiplication estimate on a `d`-dimensional rectan
   `‖mulSubcritical hs0 hsd u v‖ ≤ subcriticalMulConst L s * ‖u‖ * ‖v‖`.
 * `PeriodicBox.exists_norm_mulSubcritical_le`: existential bound
   `∃ C > 0, ∀ u v, ‖mulSubcritical hs0 hsd u v‖ ≤ C * ‖u‖ * ‖v‖`.
+
+## References
+
+* Sergey E. Mikhailov, *Periodic Solutions in $\mathbb R^n$ for Stationary Anisotropic Stokes
+  and Navier-Stokes Systems*, arXiv:2111.04170 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -52,6 +52,12 @@ momentum collision-invariant subspace $\mathrm{span}\{\mathcal{M}, (v - c)\mathc
   `hasDerivAt_maxwellianProj1D_vel`, `hasDerivAt_maxwellianProj1D_param`.
 - **Non-vacuity and sharpness witnesses**: `maxwellian1D_unit_witness`,
   `maxwellian1D_shifted_witness`, `maxwellianProj1D_microProfile_witness`.
+
+## References
+
+* Zeyu Liu, Fabrice Deluzet, Chang Yang, *An Asymptotic-Preserving Scheme for Plasma Simulation
+  in Quasi-Neutral and Low-Mach-Number Regimes with Kinetic Upgrades*, arXiv:2608.07197 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

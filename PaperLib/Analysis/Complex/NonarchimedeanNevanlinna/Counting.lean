@@ -39,6 +39,11 @@ normed field `K`.
   `PaperLib.NonarchimedeanNevanlinna.targetValenceLE`,
   `PaperLib.NonarchimedeanNevanlinna.targetZeroSet`: truncated valence functions and sharing sets
   $\overline{E}(a, k, f)$.
+
+## References
+
+* Ta Thi Hoai An, Nguyen Viet Phuong, *Non-Archimedean second main theorem sharing small
+  functions*, arXiv:2111.08917 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

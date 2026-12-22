@@ -74,6 +74,9 @@ exponential-starlike logarithmic coefficient conjecture
   exponential function and the lemniscate of Bernoulli*, Revista de la Real Academia de Ciencias
   Exactas, Físicas y Naturales. Serie A. Matemáticas 113(1) (2017), 233–253,
   `doi:10.1007/s13398-017-0466-8`.
+* Sujoy Majumder, Nabadwip Sarkar, Molla Basir Ahamed, *On Coefficient problems for classes
+  $\mathcal{S}_e^{\ast}$ and $\mathcal{C}_e$*, arXiv:2511.03218 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

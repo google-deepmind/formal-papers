@@ -606,12 +606,6 @@ theorem koksmaUDegree_eq_one_iff (ξ : ℝ) :
   rw [koksmaUDegree_eq_iff le_rfl]
   exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, fun k hk1 hklt ↦ by omega⟩⟩
 
-/-- Mahler's exponent in degree `1` is `⊤` if and only if `ξ` is a Liouville number. -/
-theorem mahlerExponent_one_eq_top_iff (ξ : ℝ) :
-    mahlerExponent 1 ξ = ⊤ ↔ Liouville ξ := by
-  rw [← irrationalityExponent_eq_top_iff, ← mahlerExponent_one_add_one, ENNReal.add_eq_top]
-  simp
-
 /-- Koksma's exponent in degree `1` is `⊤` if and only if `ξ` is a Liouville number. -/
 theorem algebraicApproximationExponent_one_eq_top_iff (ξ : ℝ) :
     algebraicApproximationExponent 1 ξ = ⊤ ↔ Liouville ξ := by

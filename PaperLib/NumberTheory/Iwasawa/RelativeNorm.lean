@@ -444,7 +444,9 @@ theorem levelCoordinate_omegaSeries_eq_zero (n : ℕ) :
 
 /-- The kernel of the level-`n` Iwasawa coordinate `π_n` is the principal ideal `(ω_{p, n})`. -/
 theorem ker_levelCoordinate_eq_span_omegaSeries (n : ℕ) :
-    RingHom.ker (TauCeti.Iwasawa.levelCoordinate hp n) = Ideal.span {omegaSeries p O n} := by
+    RingHom.ker (TauCeti.Iwasawa.levelCoordinate hp n :
+      O⟦X⟧ →+* MonoidAlgebra O (Multiplicative (ZMod (p ^ n)))) =
+      Ideal.span {omegaSeries p O n} := by
   rw [TauCeti.Iwasawa.ker_levelCoordinate hp n, omegaSeries_eq_one_add_X_pow_sub_one]
 
 /-- A formal power series `F ∈ O⟦X⟧` vanishes under `π_n` if and only if `ω_{p, n}` divides `F`. -/
@@ -507,7 +509,7 @@ theorem not_isDistinguishedAt_bot_nuPoly_three_zero_one :
   have hdeg : 0 < (nuPoly 3 ℤ 0 1).natDegree := by
     rw [natDegree_nuPoly 3 ℤ (Nat.zero_le 1)]
     norm_num
-  have hmem : (nuPoly 3 ℤ 0 1).coeff 0 ∈ (⊥ : Ideal ℤ) := hD.1.mem hdeg
+  have hmem : (nuPoly 3 ℤ 0 1).coeff 0 ∈ (⊥ : Ideal ℤ) := hD.toIsWeaklyEisensteinAt.mem hdeg
   rw [coeff_zero_nuPoly, Ideal.mem_bot] at hmem
   norm_num at hmem
 

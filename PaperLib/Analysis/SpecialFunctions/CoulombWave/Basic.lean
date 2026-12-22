@@ -60,6 +60,11 @@ Riccati–Hankel specialization $h^\pm_{k + 3/2}(z) = u^\pm_{k + 3/2}(0, z)$:
   `Complex.deriv_coulombWave`, `Complex.coulombWavePlus_ode`, `Complex.coulombWaveMinus_ode`,
   `Complex.coulombWavePlus_rescaled_ode`, `Complex.coulombWaveMinus_rescaled_ode`,
   `Complex.riccatiHankelHalfPlus_ode`, `Complex.riccatiHankelHalfMinus_ode`.
+
+## References
+
+* S. L. Yakovlev, *Wave function asymptotics for scattering of three-particles with Coulomb
+  interaction*, arXiv:2206.07374 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

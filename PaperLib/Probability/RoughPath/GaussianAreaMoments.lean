@@ -30,6 +30,12 @@ $1 / 3 < H \le 1 / 2$ on $[0, \infty)$ under standard Lean axioms:
 3. **Wiener chaos, off-diagonal dyadic $L^2(P)$ Cauchy convergence, and Chasles additivity**
    (`RoughPath.inProcessWienerChaos_dyadicAnchoredStratMatrix`,
    `RoughPath.offDiag_dyadicStrat_L2_convergence`, `RoughPath.offDiag_unanchored_L2_chasles`).
+
+## References
+
+* Zhongmin Qian, Xingcheng Xu, *Lévy Area Analysis and Parameter Estimation for fOU Processes
+  via Non-Geometric Rough Path Theory*, arXiv:1803.11039 (2018) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -168,7 +174,9 @@ theorem isGaussianRoughProcess_iff {Ω : Type*} [MeasurableSpace Ω] {d : ℕ} {
             ∀ s ∈ Icc 0 T, ∀ t ∈ Icc 0 T, s ≤ t → twoDimPVar (1 / (2 * H))
               (fun uv : ℝ × ℝ ↦ ∫ ω, X uv.1 ω i * X uv.2 ω i ∂P) s t s t ^ (1 / (2 * H)) ≤
               C * (t - s))) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5, h.6, h.7, h.8⟩, fun h ↦ ⟨h.1, h.2.1, h.2.2.1,
+  ⟨fun h ↦ ⟨h.one_third_lt, h.le_one_half, h.isGaussianProcess, h.measurable_eval,
+      h.continuous_paths, h.integral_eval, h.integral_mul_offDiag, h.local_var_bound⟩, fun h ↦
+          ⟨h.1, h.2.1, h.2.2.1,
     h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2.1, h.2.2.2.2.2.2.1, h.2.2.2.2.2.2.2⟩⟩
 
 /-- Any `IsGaussianRoughProcess` lives on a probability space `(Ω, P)`. -/
@@ -272,7 +280,9 @@ theorem isGaussianRoughPathLift_iff {Ω : Type*} [MeasurableSpace Ω] {d : ℕ} 
         Tendsto (fun N ↦ dyadicTwoDimFullTrapSum (fun uv : ℝ × ℝ ↦ ∫ ω, X uv.1 ω i * X uv.2 ω i ∂P)
           (fun uv : ℝ × ℝ ↦ ∫ ω, X uv.1 ω j * X uv.2 ω j ∂P) s t N) atTop
           (𝓝 (∫ ω, (X s ω i * (X t ω j - X s ω j) + 𝕏 (s, t) ω i j) ^ 2 ∂P))) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5, h.6, h.7, h.8, h.9, h.10, h.11⟩,
+  ⟨fun h ↦ ⟨h.measurable_eval, h.isChen, h.isGeometric, h.diag_eq, h.continuous_eval,
+      h.holder_on_Icc, h.isPRoughPathOn, h.tendsto_dyadic_L2, h.inWienerChaos_two,
+          h.integral_eval, h.integral_unanchored_offDiag_sq⟩,
     fun h ↦ ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2.1, h.2.2.2.2.2.2.1,
       h.2.2.2.2.2.2.2.1, h.2.2.2.2.2.2.2.2.1, h.2.2.2.2.2.2.2.2.2.1,
       h.2.2.2.2.2.2.2.2.2.2⟩⟩
@@ -1365,13 +1375,13 @@ theorem offDiag_unanchored_L2_chasles {Ω : Type*} [MeasurableSpace Ω] {d : ℕ
             (.of_forall fun _ ↦ by simp only [Fine, Finset.sum_apply])
         have hFine_toLp : ∀ N : ℕ, (hFine_mem N).toLp (Fine N) =
             ∑ p ∈ (Finset.range m).attach,
-              (uTrap_memLp hX.isGaussianProcess (a p.1) (b p.1) i j N).toLp _ := fun N ↦ by
+              (uTrap_memLp hX.isGaussianProcess (a p.val) (b p.val) i j N).toLp _ := fun N ↦ by
           apply Lp.ext
           let fLp := fun p : Finset.range m ↦
-            (uTrap_memLp hX.isGaussianProcess (a p.1) (b p.1) i j N).toLp _
+            (uTrap_memLp hX.isGaussianProcess (a p.val) (b p.val) i j N).toLp _
           have h2 : (fun ω ↦ ∑ p ∈ (Finset.range m).attach, (fLp p : Ω → ℝ) ω) =ᵐ[P] Fine N := by
             filter_upwards [(ae_ball_iff (Finset.range m).attach.countable_toSet).mpr fun p _ ↦
-              (uTrap_memLp hX.isGaussianProcess (a p.1) (b p.1) i j N).coeFn_toLp] with ω hω
+              (uTrap_memLp hX.isGaussianProcess (a p.val) (b p.val) i j N).coeFn_toLp] with ω hω
             simp only [Fine, fLp, Finset.sum_congr rfl fun p hp ↦ hω p hp]
             exact Finset.sum_attach (Finset.range m) fun p ↦ uTrapFn (X · ω) (a p) (b p) N i j
           exact (hFine_mem N).coeFn_toLp.trans
@@ -1380,7 +1390,7 @@ theorem offDiag_unanchored_L2_chasles {Ω : Type*} [MeasurableSpace Ω] {d : ℕ
             (𝓝 (∑ p ∈ Finset.range m, ULp (a p) (b p) i j)) := by
           simp_rw [hFine_toLp, ← Finset.sum_attach (Finset.range m) (fun p ↦ ULp (a p) (b p) i j)]
           refine tendsto_finsetSum _ fun p _ ↦ hULp_tend (by dsimp only [a]; positivity) ?_ hij
-          have hp1 : (p.1 : ℝ) ≤ (p.1 + 1 : ℕ) := by exact_mod_cast Nat.le_succ p.1
+          have hp1 : (p.val : ℝ) ≤ (p.val + 1 : ℕ) := by exact_mod_cast Nat.le_succ p.val
           dsimp only [a, b]; nlinarith [hδ₀]
         obtain ⟨B_m, _, hsub_bd⟩ := offDiag_trap_subdiv_dist_le hX hs hδ₀ hm0 hij
         have hFine_tend₂ : Tendsto (fun N ↦ (hFine_mem N).toLp (Fine N)) atTop

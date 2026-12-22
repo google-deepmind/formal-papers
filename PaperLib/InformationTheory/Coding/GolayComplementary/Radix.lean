@@ -46,6 +46,9 @@ complementary sets.
   DOI: `10.1017/CBO9780511805967`.
 * Florence J. MacWilliams and Neil J. A. Sloane, *The Theory of Error-Correcting Codes*,
   North-Holland, 1977, ISBN `0-444-85193-3`, DOI: `10.1016/S0924-6509(08)X7030-8`.
+* Abhishek Roy, Sudhan Majhi, Subhabrata Paul, *Systematic Construction of Golay Complementary
+  Sets of Arbitrary Lengths and Alphabet Sizes*, arXiv:2405.01421 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -60,18 +63,18 @@ section PAryDigits
 with `α`-th coordinate `((i / p ^ α.1 : ℕ) : ZMod p)`. -/
 @[expose]
 def pAryDigits (p m i : ℕ) : Fin m → ZMod p :=
-  fun α ↦ ((i / p ^ α.1 : ℕ) : ZMod p)
+  fun α ↦ ((i / p ^ α.val : ℕ) : ZMod p)
 
 /-- Definitional equation for `PaperLib.InformationTheory.GolayComplementary.pAryDigits`. -/
 theorem pAryDigits_def (p m i : ℕ) :
-    pAryDigits p m i = fun α : Fin m ↦ ((i / p ^ α.1 : ℕ) : ZMod p) :=
+    pAryDigits p m i = fun α : Fin m ↦ ((i / p ^ α.val : ℕ) : ZMod p) :=
   rfl
 
 /-- Pointwise evaluation formula for
 `PaperLib.InformationTheory.GolayComplementary.pAryDigits`. -/
 @[simp, grind =]
 theorem pAryDigits_apply (p m i : ℕ) (α : Fin m) :
-    pAryDigits p m i α = ((i / p ^ α.1 : ℕ) : ZMod p) :=
+    pAryDigits p m i α = ((i / p ^ α.val : ℕ) : ZMod p) :=
   rfl
 
 /-- The radix-`p` digit vector of `0` vanishes identically. -/
@@ -82,7 +85,7 @@ theorem pAryDigits_zero (p m : ℕ) : pAryDigits p m 0 = 0 := by
 
 /-- Canonical natural-number representative of the `α`-th radix-`p` digit of `i`. -/
 theorem val_pAryDigits (p m i : ℕ) (α : Fin m) :
-    (pAryDigits p m i α).val = i / p ^ α.1 % p := by
+    (pAryDigits p m i α).val = i / p ^ α.val % p := by
   simp [ZMod.val_natCast]
 
 /-- Least-significant coordinate `0 : Fin (m + 1)` of `pAryDigits p (m + 1) i`. -/
@@ -136,18 +139,18 @@ section OfPAryDigits
 `x : Fin m → ZMod p`. -/
 @[expose]
 def ofPAryDigits (p : ℕ) {m : ℕ} (x : Fin m → ZMod p) : ℕ :=
-  ∑ α : Fin m, (x α).val * p ^ α.1
+  ∑ α : Fin m, (x α).val * p ^ α.val
 
 /-- Definitional equation for `PaperLib.InformationTheory.GolayComplementary.ofPAryDigits`. -/
 theorem ofPAryDigits_def (p : ℕ) {m : ℕ} (x : Fin m → ZMod p) :
-    ofPAryDigits p x = ∑ α : Fin m, (x α).val * p ^ α.1 :=
+    ofPAryDigits p x = ∑ α : Fin m, (x α).val * p ^ α.val :=
   rfl
 
 /-- Pointwise evaluation formula for
 `PaperLib.InformationTheory.GolayComplementary.ofPAryDigits`. -/
 @[simp, grind =]
 theorem ofPAryDigits_apply (p : ℕ) {m : ℕ} (x : Fin m → ZMod p) :
-    ofPAryDigits p x = ∑ α : Fin m, (x α).val * p ^ α.1 :=
+    ofPAryDigits p x = ∑ α : Fin m, (x α).val * p ^ α.val :=
   rfl
 
 /-- The all-zero digit vector evaluates to `0`. -/
@@ -258,7 +261,7 @@ section PerturbationsAndBounds
 variable {p m : ℕ}
 
 private lemma ofPAryDigits_lt_pow_of_eq_zero (hp : 0 < p) {k : ℕ} {y : Fin m → ZMod p}
-    (hy : ∀ α : Fin m, k ≤ α.1 → y α = 0) :
+    (hy : ∀ α : Fin m, k ≤ α.val → y α = 0) :
     ofPAryDigits p y < p ^ k := by
   induction m generalizing k with
   | zero =>
@@ -273,7 +276,7 @@ private lemma ofPAryDigits_lt_pow_of_eq_zero (hp : 0 < p) {k : ℕ} {y : Fin m �
     · exact lt_of_lt_of_le (ofPAryDigits_lt_pow hp y) (Nat.pow_le_pow_right hp hmk)
 
 private lemma eq_zero_of_ofPAryDigits_lt_pow (hp : 0 < p) {k : ℕ} {z : Fin m → ZMod p}
-    (hz : ofPAryDigits p z < p ^ k) (α : Fin m) (hα : k ≤ α.1) :
+    (hz : ofPAryDigits p z < p ^ k) (α : Fin m) (hα : k ≤ α.val) :
     z α = 0 := by
   have : NeZero p := ⟨hp.ne'⟩
   by_contra hne
@@ -282,36 +285,36 @@ private lemma eq_zero_of_ofPAryDigits_lt_pow (hp : 0 < p) {k : ℕ} {z : Fin m �
     have hval0 : (z α).val = 0 := Nat.eq_zero_of_not_pos hzero
     apply hne
     rw [← ZMod.natCast_zmod_val (z α), hval0, Nat.cast_zero]
-  have hterm : p ^ k ≤ (z α).val * p ^ α.1 := by
+  have hterm : p ^ k ≤ (z α).val * p ^ α.val := by
     calc p ^ k
         = 1 * p ^ k := (one_mul _).symm
-      _ ≤ (z α).val * p ^ α.1 :=
+      _ ≤ (z α).val * p ^ α.val :=
         Nat.mul_le_mul hval_pos (Nat.pow_le_pow_right hp hα)
-  have hsum : (z α).val * p ^ α.1 ≤ ofPAryDigits p z := by
+  have hsum : (z α).val * p ^ α.val ≤ ofPAryDigits p z := by
     rw [ofPAryDigits_apply]
-    exact Finset.single_le_sum (f := fun β : Fin m ↦ (z β).val * p ^ β.1)
+    exact Finset.single_le_sum (f := fun β : Fin m ↦ (z β).val * p ^ β.val)
       (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ α)
   exact absurd (lt_of_le_of_lt (le_trans hterm hsum) hz) (lt_irrefl _)
 
 /-- Updating coordinate `r : Fin m` of `x` to `d` shifts `ofPAryDigits p x` by
 `d.val * p ^ r.1 - (x r).val * p ^ r.1`. -/
 theorem ofPAryDigits_update (hp : 0 < p) (x : Fin m → ZMod p) (r : Fin m) (d : ZMod p) :
-    ofPAryDigits p (Function.update x r d) + (x r).val * p ^ r.1 =
-      ofPAryDigits p x + d.val * p ^ r.1 := by
+    ofPAryDigits p (Function.update x r d) + (x r).val * p ^ r.val =
+      ofPAryDigits p x + d.val * p ^ r.val := by
   have : NeZero p := ⟨hp.ne'⟩
   have hmod : (x r).val % p = (x r).val := Nat.mod_eq_of_lt (ZMod.val_lt (x r))
   rw [ofPAryDigits_apply, ofPAryDigits_apply]
   have hsplit₁ :
-      (∑ α : Fin m, (Function.update x r d α).val * p ^ α.1) =
-        d.val * p ^ r.1 + ∑ α ∈ Finset.univ.erase r, (x α).val * p ^ α.1 := by
+      (∑ α : Fin m, (Function.update x r d α).val * p ^ α.val) =
+        d.val * p ^ r.val + ∑ α ∈ Finset.univ.erase r, (x α).val * p ^ α.val := by
     rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ r), Function.update_self]
     congr 1
     refine Finset.sum_congr rfl fun α hα ↦ ?_
     rw [Function.update_of_ne (Finset.ne_of_mem_erase hα)]
   have hsplit₂ :
-      (∑ α : Fin m, (x α).val * p ^ α.1) =
-        (x r).val * p ^ r.1 + ∑ α ∈ Finset.univ.erase r, (x α).val * p ^ α.1 :=
-    (Finset.add_sum_erase Finset.univ (fun α : Fin m ↦ (x α).val * p ^ α.1)
+      (∑ α : Fin m, (x α).val * p ^ α.val) =
+        (x r).val * p ^ r.val + ∑ α ∈ Finset.univ.erase r, (x α).val * p ^ α.val :=
+    (Finset.add_sum_erase Finset.univ (fun α : Fin m ↦ (x α).val * p ^ α.val)
       (Finset.mem_univ r)).symm
   rw [hsplit₁, hsplit₂, ← hmod]
   ring
@@ -379,10 +382,10 @@ in their most-significant digit and in all coordinates `< k`, then their common 
 digit has representative strictly below `(d (Fin.last m)).val`. -/
 theorem last_digit_lt_of_digits_eq_below (hp : 0 < p) {L k i j : ℕ}
     {d : Fin (m + 1) → ZMod p} (hLd : L - 1 = ofPAryDigits p d)
-    (hdk : ∀ α : Fin m, k ≤ α.1 → d α.castSucc = 0)
+    (hdk : ∀ α : Fin m, k ≤ α.val → d α.castSucc = 0)
     (hij : i < j) (hjL : j < L)
     (hlast : pAryDigits p (m + 1) i (Fin.last m) = pAryDigits p (m + 1) j (Fin.last m))
-    (hbelow : ∀ α : Fin m, α.1 < k →
+    (hbelow : ∀ α : Fin m, α.val < k →
       pAryDigits p (m + 1) i α.castSucc = pAryDigits p (m + 1) j α.castSucc) :
     (pAryDigits p (m + 1) i (Fin.last m)).val < (d (Fin.last m)).val := by
   have hd_lt : ofPAryDigits p d < p ^ (m + 1) := ofPAryDigits_lt_pow hp d
@@ -426,7 +429,7 @@ theorem last_digit_lt_of_digits_eq_below (hp : 0 < p) {L k i j : ℕ}
     have hxj_pow : ofPAryDigits p xj < p ^ k := lt_of_le_of_lt hxj_le hdm_lt
     have hxy_eq : xi = xj := by
       ext α
-      rcases lt_or_ge α.1 k with hlt | hge
+      rcases lt_or_ge α.val k with hlt | hge
       · exact hbelow α hlt
       · rw [eq_zero_of_ofPAryDigits_lt_pow hp hxi_pow α hge,
           eq_zero_of_ofPAryDigits_lt_pow hp hxj_pow α hge]
@@ -459,10 +462,10 @@ example :
 
 example :
     let d : Fin 3 → ZMod 3 := ![0, 0, 2]
-    19 - 1 = ofPAryDigits 3 d ∧ (∀ α : Fin 2, 1 ≤ α.1 → d α.castSucc = 0) ∧
+    19 - 1 = ofPAryDigits 3 d ∧ (∀ α : Fin 2, 1 ≤ α.val → d α.castSucc = 0) ∧
       9 < 12 ∧ 12 < 19 ∧
       pAryDigits 3 3 9 (Fin.last 2) = pAryDigits 3 3 12 (Fin.last 2) ∧
-      (∀ α : Fin 2, α.1 < 1 → pAryDigits 3 3 9 α.castSucc = pAryDigits 3 3 12 α.castSucc) ∧
+      (∀ α : Fin 2, α.val < 1 → pAryDigits 3 3 9 α.castSucc = pAryDigits 3 3 12 α.castSucc) ∧
       (pAryDigits 3 3 9 (Fin.last 2)).val < (d (Fin.last 2)).val := by
   decide
 

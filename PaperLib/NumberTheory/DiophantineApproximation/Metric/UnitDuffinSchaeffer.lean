@@ -75,6 +75,12 @@ counterexamples on $[0, 1]$:
 - Duffin, R. J. and Schaeffer, A. C. (1941), *Khintchine's problem in metric Diophantine
   approximation*, Duke Math. J. 8, 243–255; Gallagher, P. X. (1961), *Approximation by reduced
   fractions*, J. Math. Soc. Japan 13, 342–345.
+
+## References
+
+* Valeria Banica, Daniel Eceizabarrena, Andrea R. Nahmod, Luis Vega, *Multifractality and
+  intermittency in the limit evolution of polygonal vortex filaments*, arXiv:2309.08114 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -660,7 +666,7 @@ private lemma volume_unitLevel_inter_le {ψ : ℕ → ℝ} {q₁ q₂ : ℕ}
   rcases eq_or_ne Pairs ∅ with hPairs | hPairs_ne
   · rw [hPairs, Finset.card_empty, Nat.cast_zero, zero_mul] at hvol_le
     exact hvol_le.trans (by positivity)
-  · obtain ⟨ab₀, hab₀⟩ := Finset.nonempty_iff_ne_empty.mpr hPairs_ne
+  · obtain ⟨ab₀, hab₀⟩ := Finset.ne_empty_iff_nonempty.mp hPairs_ne
     have hBnd_pos : 0 < Bnd := lt_of_le_of_lt (abs_nonneg _) (hk_props ab₀ hab₀).2
     let K : ℕ := Nat.floor Bnd
     let Target : Finset (ℤ × ℕ) := (Finset.Icc (-(K : ℤ)) K).erase 0 ×ˢ Finset.range d

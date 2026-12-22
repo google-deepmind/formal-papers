@@ -16,6 +16,7 @@ import Mathlib.Analysis.Complex.ValueDistribution.SecondMainTheorem
 import Mathlib.Analysis.Convex.Contractible
 import Mathlib.Analysis.Meromorphic.NormalForm
 import Mathlib.Analysis.Meromorphic.Order
+import Mathlib.Analysis.Meromorphic.RCLike
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Analysis.Complex.BorelCaratheodory
@@ -72,6 +73,11 @@ This module develops four interconnected foundational results in classical Nevan
 
 Classical Nevanlinna theory (Hayman, *Meromorphic Functions*, Oxford, 1964; Yang–Yi, *Uniqueness
 Theory of Meromorphic Functions*, Kluwer, 2003; Lahiri–Dewan, *Kodai Math. J.* 26 (2003), 95–100);
+
+## References
+
+* Goutam Haldar, *Value distribution and uniqueness for q-difference of meromorphic functions
+  Sharing Two Sets*, arXiv:2103.03630 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

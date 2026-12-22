@@ -489,10 +489,10 @@ theorem existsUnique_fixedPoint_closedBall_of_power_bound {Φ : E → E} {p A B 
   have hcontract : ContractingWith K (hmaps.restrict Φ s s) := by
     refine ⟨hK_lt, LipschitzWith.of_dist_le_mul fun u v ↦ ?_⟩
     have hu : ‖(u : E)‖ ≤ R := by
-      have hmem : (u : E) ∈ Metric.closedBall (0 : E) R := u.2
+      have hmem : (u : E) ∈ Metric.closedBall (0 : E) R := u.property
       rwa [Metric.mem_closedBall, dist_zero_right] at hmem
     have hv : ‖(v : E)‖ ≤ R := by
-      have hmem : (v : E) ∈ Metric.closedBall (0 : E) R := v.2
+      have hmem : (v : E) ∈ Metric.closedBall (0 : E) R := v.property
       rwa [Metric.mem_closedBall, dist_zero_right] at hmem
     have hu_pow : ‖(u : E)‖ ^ (p - 1) ≤ R ^ (p - 1) :=
       Real.rpow_le_rpow (norm_nonneg _) hu hp1_nonneg
@@ -502,7 +502,7 @@ theorem existsUnique_fixedPoint_closedBall_of_power_bound {Φ : E → E} {p A B 
     rw [dist_eq_norm, dist_eq_norm]
     calc
       ‖Φ u - Φ v‖ ≤ p * B * ‖(u : E) - v‖ * (‖(u : E)‖ ^ (p - 1) + ‖(v : E)‖ ^ (p - 1)) :=
-        h_lip u u.2 v v.2
+        h_lip u u.property v v.property
       _ ≤ p * B * ‖(u : E) - v‖ * (R ^ (p - 1) + R ^ (p - 1)) :=
         mul_le_mul_of_nonneg_left (add_le_add hu_pow hv_pow)
           (mul_nonneg (mul_nonneg hp_pos.le hB) (norm_nonneg _))

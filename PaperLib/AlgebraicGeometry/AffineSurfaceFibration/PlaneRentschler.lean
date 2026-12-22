@@ -2,11 +2,10 @@ module
 
 public import PaperLib.AlgebraicGeometry.AffineSurfaceFibration.PlaneAutomorphism
 public import PaperLib.AlgebraicGeometry.AffineSurfaceFibration.Triangular
-public import TauCeti.RingTheory.Derivation.TaylorExp
+public import TauCeti.RingTheory.Derivation.Flow
 
 import Mathlib.Data.Matrix.Basic
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Group
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
@@ -56,30 +55,6 @@ private lemma algEquiv_C (σ : MvPolynomial (Fin 2) F ≃ₐ[F] MvPolynomial (Fi
     σ (C r) = C r := by
   rw [← algebraMap_eq, σ.commutes, algebraMap_eq]
 
-/-- If `p.totalDegree < q.totalDegree`, then `(p + q).totalDegree = q.totalDegree`. -/
-lemma totalDegree_add_eq_right_of_lt {p q : MvPolynomial (Fin 2) F}
-    (hlt : p.totalDegree < q.totalDegree) :
-    (p + q).totalDegree = q.totalDegree := by
-  refine le_antisymm (le_trans (totalDegree_add p q) (max_le (le_of_lt hlt) le_rfl)) ?_
-  by_contra hlt'
-  push Not at hlt'
-  have hq : q = (p + q) + (-p) := by ring
-  have hle : q.totalDegree ≤ max (p + q).totalDegree (-p).totalDegree := by
-    conv_lhs => rw [hq]
-    exact totalDegree_add (p + q) (-p)
-  have hneg : (-p).totalDegree ≤ p.totalDegree := by
-    unfold totalDegree
-    refine Finset.sup_le fun d hd ↦ ?_
-    exact le_totalDegree (by simpa [mem_support_iff] using hd)
-  have := max_lt hlt' (lt_of_le_of_lt hneg hlt)
-  omega
-
-/-- If `q.totalDegree < p.totalDegree`, then `(p + q).totalDegree = p.totalDegree`. -/
-private lemma totalDegree_add_eq_left_of_lt {p q : MvPolynomial (Fin 2) F}
-    (hlt : q.totalDegree < p.totalDegree) :
-    (p + q).totalDegree = p.totalDegree := by
-  rw [add_comm]; exact totalDegree_add_eq_right_of_lt hlt
-
 /-- Multiplying by a nonzero scalar preserves total degree. -/
 lemma totalDegree_C_mul_of_ne_zero {u : F} (hu : u ≠ 0) (g : MvPolynomial (Fin 2) F) :
     (C u * g).totalDegree = g.totalDegree := by
@@ -94,7 +69,7 @@ total degree. -/
 lemma totalDegree_C_mul_add_C {u c : F} (hu : u ≠ 0) {g : MvPolynomial (Fin 2) F}
     (hg : 1 ≤ g.totalDegree) :
     (C u * g + C c).totalDegree = g.totalDegree := by
-  rw [totalDegree_add_eq_left_of_lt, totalDegree_C_mul_of_ne_zero hu]
+  rw [totalDegree_add_eq_left_of_totalDegree_lt, totalDegree_C_mul_of_ne_zero hu]
   rw [totalDegree_C, totalDegree_C_mul_of_ne_zero hu]; omega
 
 /-- Ping-pong step for right multiplication by an element of `jonquieresSubgroup F \ A`. -/
@@ -127,7 +102,7 @@ lemma ping_pong_J {σ τ : MvPolynomial (Fin 2) F ≃ₐ[F] MvPolynomial (Fin 2)
       Nat.mul_le_mul_right _ hP2
     omega
   have hdeg0 : ((σ * τ) (X 0)).totalDegree = P.natDegree * (σ (X 1)).totalDegree := by
-    rw [hσ0, totalDegree_add_eq_right_of_lt hdeg_lt, hdegP]
+    rw [hσ0, totalDegree_add_eq_right_of_totalDegree_lt hdeg_lt, hdegP]
   refine ⟨?_, hdeg1⟩
   rw [hdeg0]
   exact Nat.mul_le_mul_right _ hP2
@@ -162,7 +137,7 @@ lemma ping_pong_A {σ α : MvPolynomial (Fin 2) F ≃ₐ[F] MvPolynomial (Fin 2)
     · exact le_trans (totalDegree_mul _ _) (by rw [totalDegree_C, zero_add])
     · exact le_trans (totalDegree_mul _ _) (by rw [totalDegree_C, zero_add]; exact le_of_lt hσ)
     · rw [totalDegree_C]; exact Nat.zero_le _
-  · rw [hσ1, totalDegree_add_eq_left_of_lt, totalDegree_C_mul_of_ne_zero ha10]
+  · rw [hσ1, totalDegree_add_eq_left_of_totalDegree_lt, totalDegree_C_mul_of_ne_zero ha10]
     rw [totalDegree_C_mul_of_ne_zero ha10]
     refine lt_of_le_of_lt (totalDegree_add _ _) (max_lt ?_ ?_)
     · exact lt_of_le_of_lt (totalDegree_mul _ _) (by rw [totalDegree_C, zero_add]; exact hσ)
@@ -638,27 +613,54 @@ end PingPongWords
 
 section Exponential
 
-variable {F : Type*} [Field F] [CharZero F]
+@[simp]
+lemma taylorExpAtEquiv_zero {R A : Type*} [CommRing R] [CommRing A] [Algebra ℚ A] [Algebra R A]
+    {D : Derivation R A A} (hD : ∀ a : A, ∃ n : ℕ, (⇑D)^[n] a = 0) :
+    D.taylorExpAtEquiv hD 0 = 1 := by
+  ext a
+  rw [Derivation.taylorExpAtEquiv_apply, Derivation.taylorExpAt_zero]
+  rfl
 
-omit [CharZero F] in
-/-- Iterates of a scalar multiple of a derivation scale as powers of the scalar. -/
-lemma iterate_smul_derivation_apply {A : Type*} [CommRing A] [Algebra F A]
-    (D : Derivation F A A) (t : F) (n : ℕ) (a : A) :
-    (⇑(t • D))^[n] a = t ^ n • (⇑D)^[n] a := by
-  induction n with
+/-- One-parameter group law:
+`D.taylorExpAtEquiv hD (s + t) = D.taylorExpAtEquiv hD s * D.taylorExpAtEquiv hD t`. -/
+lemma taylorExpAtEquiv_add {R A : Type*} [CommRing R] [CommRing A] [Algebra ℚ A] [Algebra R A]
+    {D : Derivation R A A} (hD : ∀ a : A, ∃ n : ℕ, (⇑D)^[n] a = 0) (s t : R) :
+    D.taylorExpAtEquiv hD (s + t) = D.taylorExpAtEquiv hD s * D.taylorExpAtEquiv hD t := by
+  ext a
+  rw [AlgEquiv.mul_apply, Derivation.taylorExpAtEquiv_apply, Derivation.taylorExpAtEquiv_apply,
+    Derivation.taylorExpAtEquiv_apply, Derivation.taylorExpAt_add, AlgHom.comp_apply]
+
+/-- Natural powers of `D.taylorExpAtEquiv hD t` equal `D.taylorExpAtEquiv hD (m * t)`. -/
+lemma taylorExpAtEquiv_pow {R A : Type*} [CommRing R] [CommRing A] [Algebra ℚ A] [Algebra R A]
+    {D : Derivation R A A} (hD : ∀ a : A, ∃ n : ℕ, (⇑D)^[n] a = 0) (t : R) (m : ℕ) :
+    D.taylorExpAtEquiv hD t ^ m = D.taylorExpAtEquiv hD ((m : R) * t) := by
+  induction m with
   | zero => simp
-  | succ n ih =>
-    rw [Function.iterate_succ_apply', Function.iterate_succ_apply', ih]
-    change t • D (t ^ n • (⇑D)^[n] a) = _
-    rw [D.map_smul, smul_smul, pow_succ']
+  | succ m ih =>
+    rw [pow_succ', ih, ← taylorExpAtEquiv_add, Nat.cast_succ, add_mul, one_mul, add_comm]
 
-omit [CharZero F] in
-/-- Scaling a locally nilpotent derivation preserves local nilpotency. -/
-lemma isLocallyNilpotent_smul {A : Type*} [CommRing A] [Algebra F A]
-    {D : Derivation F A A} (hD : D.IsLocallyNilpotent) (t : F) :
-    (t • D).IsLocallyNilpotent := fun a ↦ by
-  obtain ⟨n, hn⟩ := hD a
-  exact ⟨n, by rw [iterate_smul_derivation_apply, hn, smul_zero]⟩
+/-- Conjugating a derivation conjugates its exponential automorphism. -/
+lemma taylorExpAtEquiv_conjAlgEquiv {R A : Type*} [CommRing R] [CommRing A] [Algebra ℚ A]
+    [Algebra R A] {D : Derivation R A A} (hD : ∀ a : A, ∃ n : ℕ, (⇑D)^[n] a = 0)
+    (σ : A ≃ₐ[R] A) (t : R) :
+    (D.conjAlgEquiv σ).taylorExpAtEquiv
+        (fun a ↦ (D.isLocallyNilpotent_conjAlgEquiv_iff σ).mpr hD a) t =
+      σ * D.taylorExpAtEquiv hD t * σ⁻¹ := by
+  ext a
+  rw [AlgEquiv.mul_apply, AlgEquiv.mul_apply, Derivation.taylorExpAtEquiv_apply,
+    Derivation.taylorExpAtEquiv_apply, Derivation.taylorExpAt_eq_taylorExp_smul,
+    Derivation.taylorExpAt_eq_taylorExp_smul]
+  have hinv : (σ⁻¹ : A ≃ₐ[R] A) a = σ.symm a := rfl
+  rw [hinv]
+  symm
+  simpa [σ.apply_symm_apply] using
+    Derivation.map_taylorExp (t • D) (D.exists_iterate_smul_eq_zero hD t)
+      (t • D.conjAlgEquiv σ)
+      ((D.conjAlgEquiv σ).exists_iterate_smul_eq_zero
+        (fun b ↦ (D.isLocallyNilpotent_conjAlgEquiv_iff σ).mpr hD b) t)
+      σ (fun x ↦ by simp [Derivation.conjAlgEquiv_apply]) (σ.symm a)
+
+variable {F : Type*} [Field F] [CharZero F]
 
 private lemma rat_inv_factorial_smul (i : ℕ) (p : MvPolynomial (Fin 2) F) :
     (i ! : ℚ)⁻¹ • p = C ((i ! : F)⁻¹) * p := by
@@ -680,190 +682,36 @@ private lemma iterate_eq_zero_of_le_aux {D : Derivation F (MvPolynomial (Fin 2) 
   | zero => rfl
   | succ k ih => rw [Function.iterate_succ_apply', ih, map_zero]
 
-private lemma taylorExp_neg_smul_eq_symm
-    (D : Derivation F (MvPolynomial (Fin 2) F) (MvPolynomial (Fin 2) F))
-    (hD : D.IsLocallyNilpotent) (t : F) (g : MvPolynomial (Fin 2) F) :
-    (((-t) • D).taylorExp (fun a ↦ isLocallyNilpotent_smul hD (-t) a)) g =
-      (Module.End.locallyNilpotentExp (t • D).toLinearMap
-        (fun b ↦ (isLocallyNilpotent_smul hD t b).imp fun _ hn ↦ by
-          rwa [_root_.pow_apply_eq_iterate, Derivation.coeFn_coe])).symm g := by
-  rw [Derivation.taylorExp_apply_eq_locallyNilpotentExp]
-  have hneg : ((-t) • D).toLinearMap = -(t • D).toLinearMap := by ext x; simp [neg_smul]
-  rw [Module.End.locallyNilpotentExp_symm (f := (t • D).toLinearMap)]
-  obtain ⟨n, hn⟩ := isLocallyNilpotent_smul hD (-t) g
-  have hn1 : (((-t) • D).toLinearMap ^ n) g = 0 := by
-    rwa [_root_.pow_apply_eq_iterate, Derivation.coeFn_coe]
-  have hn2 : ((-(t • D).toLinearMap) ^ n) g = 0 := by rwa [← hneg]
-  rw [Module.End.locallyNilpotentExp_apply_eq_sum _ _ hn1,
-    Module.End.locallyNilpotentExp_apply_eq_sum _ _ hn2]
-  simp only [hneg]
-
-/-- The one-parameter exponential automorphism `exp(t • D) ∈ Aut_F(F[X_0, X_1])` of a locally
-nilpotent derivation `D`. -/
-noncomputable def expAut
-    (D : Derivation F (MvPolynomial (Fin 2) F) (MvPolynomial (Fin 2) F))
-    (hD : D.IsLocallyNilpotent) (t : F) :
-    MvPolynomial (Fin 2) F ≃ₐ[F] MvPolynomial (Fin 2) F :=
-  AlgEquiv.ofAlgHom
-    ((t • D).taylorExp (fun a ↦ isLocallyNilpotent_smul hD t a))
-    (((-t) • D).taylorExp (fun a ↦ isLocallyNilpotent_smul hD (-t) a))
-    (by
-      apply AlgHom.ext; intro f
-      change ((t • D).taylorExp _) (((-t) • D).taylorExp _ f) = f
-      rw [taylorExp_neg_smul_eq_symm D hD t, Derivation.taylorExp_apply_eq_locallyNilpotentExp,
-        LinearEquiv.apply_symm_apply])
-    (by
-      apply AlgHom.ext; intro f
-      change (((-t) • D).taylorExp _) ((t • D).taylorExp _ f) = f
-      rw [taylorExp_neg_smul_eq_symm D hD t, Derivation.taylorExp_apply_eq_locallyNilpotentExp,
-        LinearEquiv.symm_apply_apply])
-
-/-- Finite expansion of `expAut D hD t f` whenever `(⇑D)^[n] f = 0`. -/
-lemma expAut_apply_eq_sum
+private lemma taylorExpAtEquiv_apply_eq_sum_C
     {D : Derivation F (MvPolynomial (Fin 2) F) (MvPolynomial (Fin 2) F)}
-    (hD : D.IsLocallyNilpotent) (t : F) {f : MvPolynomial (Fin 2) F} {n : ℕ}
+    (hD : ∀ a, ∃ n, (⇑D)^[n] a = 0) (t : F) {f : MvPolynomial (Fin 2) F} {n : ℕ}
     (hn : (⇑D)^[n] f = 0) :
-    expAut D hD t f =
+    D.taylorExpAtEquiv hD t f =
       ∑ i ∈ Finset.range n, C ((i ! : F)⁻¹ * t ^ i) * (⇑D)^[i] f := by
-  change Derivation.taylorExp (t • D) (fun a ↦ isLocallyNilpotent_smul hD t a) f = _
-  rw [Derivation.taylorExp_apply_eq_sum (t • D) (fun a ↦ isLocallyNilpotent_smul hD t a)
-    (n := n) (by rw [iterate_smul_derivation_apply, hn, smul_zero])]
+  rw [Derivation.taylorExpAtEquiv_apply, Derivation.taylorExpAt_apply_eq_sum D hD t hn]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [iterate_smul_derivation_apply, rat_inv_factorial_smul, Algebra.smul_def, algebraMap_eq,
-    ← mul_assoc, ← C_mul]
+  rw [rat_inv_factorial_smul, Algebra.smul_def, algebraMap_eq, ← mul_assoc, ← C_mul]
 
-@[simp]
-lemma expAut_zero
+/-- For a fixed polynomial `f`, the total degree of `D.taylorExpAtEquiv hD t f` is uniformly
+bounded in `t`. -/
+lemma exists_totalDegree_taylorExpAtEquiv_le
     {D : Derivation F (MvPolynomial (Fin 2) F) (MvPolynomial (Fin 2) F)}
-    (hD : D.IsLocallyNilpotent) :
-    expAut D hD 0 = 1 := by
-  apply AlgEquiv.ext
-  intro f
-  obtain ⟨n, hn⟩ := hD f
-  have hn1 : (⇑D)^[n + 1] f = 0 := iterate_eq_zero_of_le_aux (Nat.le_succ n) hn
-  rw [expAut_apply_eq_sum hD 0 hn1, Finset.sum_range_succ']
-  have hsum : ∑ k ∈ Finset.range n, C (((k + 1)! : F)⁻¹ * (0 : F) ^ (k + 1)) *
-      (⇑D)^[k + 1] f = 0 :=
-    Finset.sum_eq_zero fun k _ ↦ by simp [zero_pow (Nat.succ_ne_zero k)]
-  rw [hsum, zero_add]
-  simp
-
-/-- One-parameter group law: `expAut D hD (s + t) = expAut D hD s * expAut D hD t`. -/
-lemma expAut_add
-    {D : Derivation F (MvPolynomial (Fin 2) F) (MvPolynomial (Fin 2) F)}
-    (hD : D.IsLocallyNilpotent) (s t : F) :
-    expAut D hD (s + t) = expAut D hD s * expAut D hD t := by
-  apply AlgEquiv.ext
-  intro f
-  obtain ⟨n, hn⟩ := hD f
-  have hiter_zero : ∀ j : ℕ, (⇑D)^[n] ((⇑D)^[j] f) = 0 := fun j ↦ by
-    rw [← Function.iterate_add_apply, Nat.add_comm, Function.iterate_add_apply, hn]
-    exact iterate_eq_zero_of_le_aux (Nat.zero_le j) rfl
-  change expAut D hD (s + t) f = expAut D hD s (expAut D hD t f)
-  rw [expAut_apply_eq_sum hD (s + t) hn, expAut_apply_eq_sum hD t hn, map_sum]
-  have hrhs : ∑ j ∈ Finset.range n, expAut D hD s (C ((j ! : F)⁻¹ * t ^ j) * (⇑D)^[j] f) =
-      ∑ p ∈ Finset.range n ×ˢ Finset.range n,
-        C ((p.1 ! : F)⁻¹ * (p.2 ! : F)⁻¹ * s ^ p.1 * t ^ p.2) * (⇑D)^[p.1 + p.2] f := by
-    rw [Finset.sum_product_right]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [map_mul, algEquiv_C,
-      expAut_apply_eq_sum hD s (hiter_zero j), Finset.mul_sum]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [← Function.iterate_add_apply, ← mul_assoc, ← C_mul]
-    congr 2; ring
-  rw [hrhs]
-  set S := (Finset.range n ×ˢ Finset.range n).filter (fun p ↦ p.1 + p.2 < n)
-  have hfilt : ∑ p ∈ Finset.range n ×ˢ Finset.range n,
-      C ((p.1 ! : F)⁻¹ * (p.2 ! : F)⁻¹ * s ^ p.1 * t ^ p.2) * (⇑D)^[p.1 + p.2] f =
-      ∑ p ∈ S, C ((p.1 ! : F)⁻¹ * (p.2 ! : F)⁻¹ * s ^ p.1 * t ^ p.2) *
-        (⇑D)^[p.1 + p.2] f := by
-    symm
-    refine Finset.sum_subset (Finset.filter_subset _ _) fun p _ hpnot ↦ ?_
-    have hge : n ≤ p.1 + p.2 := by
-      simp only [S, Finset.mem_filter, not_and, not_lt] at hpnot
-      exact hpnot (by assumption)
-    rw [iterate_eq_zero_of_le_aux hge hn, mul_zero]
-  rw [hfilt]
-  have hmaps : ∀ p ∈ S, p.1 + p.2 ∈ Finset.range n := fun p hp ↦
-    Finset.mem_range.mpr (Finset.mem_filter.mp hp).2
-  rw [← Finset.sum_fiberwise_of_maps_to hmaps]
-  refine Finset.sum_congr rfl fun k hk ↦ ?_
-  have hk_lt : k < n := Finset.mem_range.mp hk
-  have hfib : S.filter (fun p ↦ p.1 + p.2 = k) = Finset.antidiagonal k := by
-    ext ⟨i, j⟩
-    simp only [S, Finset.mem_filter, Finset.mem_product, Finset.mem_range, Finset.mem_antidiagonal]
-    omega
-  rw [hfib]
-  have hcoeff_sum :
-      ∑ ij ∈ Finset.antidiagonal k,
-          C ((ij.1 ! : F)⁻¹ * (ij.2 ! : F)⁻¹ * s ^ ij.1 * t ^ ij.2) * (⇑D)^[ij.1 + ij.2] f =
-        C (∑ ij ∈ Finset.antidiagonal k,
-          (ij.1 ! : F)⁻¹ * (ij.2 ! : F)⁻¹ * s ^ ij.1 * t ^ ij.2) * (⇑D)^[k] f := by
-    rw [map_sum, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun ij hij ↦ ?_
-    rw [Finset.mem_antidiagonal.mp hij]
-  rw [hcoeff_sum]
-  congr 2
-  rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-    (fun i j ↦ (i ! : F)⁻¹ * (j ! : F)⁻¹ * s ^ i * t ^ j) k, add_pow, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i hi ↦ ?_
-  have hik : i ≤ k := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
-  have hch : (k.choose i : F) * (i ! : F) * ((k - i)! : F) = (k ! : F) := by
-    exact_mod_cast Nat.choose_mul_factorial_mul_factorial hik
-  have hi0 : (i ! : F) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero i)
-  have hki0 : ((k - i)! : F) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero (k - i))
-  have hk0 : (k ! : F) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero k)
-  field_simp
-  linear_combination s ^ i * t ^ (k - i) * hch
-
-/-- Natural powers of `expAut D hD t` equal `expAut D hD (m * t)`. -/
-lemma expAut_pow
-    {D : Derivation F (MvPolynomial (Fin 2) F) (MvPolynomial (Fin 2) F)}
-    (hD : D.IsLocallyNilpotent) (t : F) (m : ℕ) :
-    expAut D hD t ^ m = expAut D hD ((m : F) * t) := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    rw [pow_succ', ih, ← expAut_add, Nat.cast_succ]
-    congr 1; ring
-
-/-- Conjugating a derivation conjugates its exponential automorphism. -/
-lemma expAut_conjAlgEquiv
-    {D : Derivation F (MvPolynomial (Fin 2) F) (MvPolynomial (Fin 2) F)}
-    (hD : D.IsLocallyNilpotent)
-    (σ : MvPolynomial (Fin 2) F ≃ₐ[F] MvPolynomial (Fin 2) F) (t : F) :
-    expAut (D.conjAlgEquiv σ) ((D.isLocallyNilpotent_conjAlgEquiv_iff σ).mpr hD) t =
-      σ * expAut D hD t * σ⁻¹ := by
-  apply AlgEquiv.ext
-  intro f
-  obtain ⟨n, hn⟩ := hD (σ.symm f)
-  have hn' : (⇑(D.conjAlgEquiv σ))^[n] f = 0 := by
-    rw [Derivation.iterate_conjAlgEquiv_apply, hn, map_zero]
-  change expAut (D.conjAlgEquiv σ) _ t f = σ (expAut D hD t (σ.symm f))
-  rw [expAut_apply_eq_sum _ t hn', expAut_apply_eq_sum hD t hn, map_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [Derivation.iterate_conjAlgEquiv_apply, map_mul σ, algEquiv_C]
-
-/-- For a fixed polynomial `f`, the total degree of `expAut D hD t f` is uniformly bounded
-in `t`. -/
-lemma exists_totalDegree_expAut_le
-    {D : Derivation F (MvPolynomial (Fin 2) F) (MvPolynomial (Fin 2) F)}
-    (hD : D.IsLocallyNilpotent) (f : MvPolynomial (Fin 2) F) :
-    ∃ M : ℕ, ∀ t : F, (expAut D hD t f).totalDegree ≤ M := by
+    (hD : ∀ a, ∃ n, (⇑D)^[n] a = 0) (f : MvPolynomial (Fin 2) F) :
+    ∃ M : ℕ, ∀ t : F, (D.taylorExpAtEquiv hD t f).totalDegree ≤ M := by
   obtain ⟨n, hn⟩ := hD f
   refine ⟨(Finset.range n).sup (fun i ↦ ((⇑D)^[i] f).totalDegree), fun t ↦ ?_⟩
-  rw [expAut_apply_eq_sum hD t hn]
+  rw [taylorExpAtEquiv_apply_eq_sum_C hD t hn]
   refine totalDegree_finsetSum_le fun i hi ↦ ?_
   refine le_trans (totalDegree_mul _ _) ?_
   rw [totalDegree_C, zero_add]
   exact Finset.le_sup (f := fun i ↦ ((⇑D)^[i] f).totalDegree) hi
 
-/-- If a monomial coefficient of `expAut D hD (m : F) f` vanishes for every `m : ℕ`, then the
-corresponding coefficient of `D f` vanishes. -/
-lemma coeff_eq_zero_of_forall_nat_expAut_coeff_eq_zero
+/-- If a monomial coefficient of `D.taylorExpAtEquiv hD (m : F) f` vanishes for every `m : ℕ`,
+then the corresponding coefficient of `D f` vanishes. -/
+lemma coeff_eq_zero_of_forall_nat_taylorExpAtEquiv_coeff_eq_zero
     {D : Derivation F (MvPolynomial (Fin 2) F) (MvPolynomial (Fin 2) F)}
-    (hD : D.IsLocallyNilpotent) {f : MvPolynomial (Fin 2) F} {d : Fin 2 →₀ ℕ}
-    (h0 : ∀ m : ℕ, (expAut D hD (m : F) f).coeff d = 0) :
+    (hD : ∀ a, ∃ n, (⇑D)^[n] a = 0) {f : MvPolynomial (Fin 2) F} {d : Fin 2 →₀ ℕ}
+    (h0 : ∀ m : ℕ, (D.taylorExpAtEquiv hD (m : F) f).coeff d = 0) :
     (D f).coeff d = 0 := by
   classical
   obtain ⟨n, hn⟩ := hD f
@@ -874,8 +722,8 @@ lemma coeff_eq_zero_of_forall_nat_expAut_coeff_eq_zero
     Polynomial.C ((i ! : F)⁻¹ * ((⇑D)^[i] f).coeff d) * Polynomial.X ^ i
   have hroot : ∀ m : ℕ, P.IsRoot (m : F) := fun m ↦ by
     rw [Polynomial.IsRoot.def]
-    have hev : P.eval (m : F) = (expAut D hD (m : F) f).coeff d := by
-      rw [expAut_apply_eq_sum hD (m : F) hN, coeff_sum]
+    have hev : P.eval (m : F) = (D.taylorExpAtEquiv hD (m : F) f).coeff d := by
+      rw [taylorExpAtEquiv_apply_eq_sum_C hD (m : F) hN, coeff_sum]
       change (Polynomial.evalRingHom (m : F)) P = _
       rw [map_sum]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -974,7 +822,7 @@ private lemma exists_aeval_X_one_of_coeff_zero {f : MvPolynomial (Fin 2) F}
     obtain ⟨P₁, rfl⟩ := hp; obtain ⟨P₂, rfl⟩ := hq
     exact ⟨P₁ * P₂, (map_mul _ P₁ P₂).symm⟩
 
-private lemma zero_ne_single_one (i : Fin 2) : (0 : Fin 2 →₀ ℕ) ≠ Finsupp.single i 1 := by
+private lemma single_one_ne_zero (i : Fin 2) : Finsupp.single i 1 ≠ (0 : Fin 2 →₀ ℕ) := by
   intro h; simpa using congrArg (fun f : Fin 2 →₀ ℕ ↦ f i) h
 
 private lemma single_zero_ne_single_one :
@@ -1006,9 +854,9 @@ private lemma rentschler_of_jonquieres_form
     obtain ⟨k, hk⟩ := hE (X 1)
     obtain ⟨c, hc⟩ := hiter1 k
     have hcoeff : ((⇑E)^[k] (X 1)).coeff (Finsupp.single 1 1) = 0 := by
-      rw [hk, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
-    rw [hc, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_C_mul, coeff_X, coeff_C] at hcoeff
-    simp only [zero_ne_single_one, ↓reduceIte, mul_one, add_zero] at hcoeff
+      rw [hk, AddMonoidAlgebra.coeff_zero, zero_apply]
+    rw [hc, AddMonoidAlgebra.coeff_add, add_apply, coeff_C_mul, coeff_X, coeff_C] at hcoeff
+    simp only [single_one_ne_zero, ↓reduceIte, mul_one, add_zero] at hcoeff
     exact eq_zero_of_pow_eq_zero hcoeff
   have hE1' : E (X 1) = C b := by rw [hE1, ha1, C_0, zero_mul, zero_add]
   -- Step 2: local nilpotency on `X 0` forces `a₀ = 0`.
@@ -1033,8 +881,8 @@ private lemma rentschler_of_jonquieres_form
     obtain ⟨k, hk⟩ := hE (X 0)
     obtain ⟨R, hR⟩ := hiter0 k
     have hcoeff : ((⇑E)^[k] (X 0)).coeff (Finsupp.single 0 1) = 0 := by
-      rw [hk, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
-    rw [hR, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_C_mul, coeff_X,
+      rw [hk, AddMonoidAlgebra.coeff_zero, zero_apply]
+    rw [hR, AddMonoidAlgebra.coeff_add, add_apply, coeff_C_mul, coeff_X,
       coeff_aeval_X_one_eq_zero_of_ne_zero R (by simp)] at hcoeff
     simp only [↓reduceIte, mul_one, add_zero] at hcoeff
     exact eq_zero_of_pow_eq_zero hcoeff
@@ -1071,14 +919,16 @@ private lemma rentschler_of_jonquieres_form
         rw [elementaryAut_apply_X_of_ne _ _ _ (by decide : (1 : Fin 2) ≠ 0)]
       rw [hfix]; ring
     fin_cases i
-    · change sw (τ₁ (E (τ₁.symm (sw.symm (X 0))))) =
-        Polynomial.aeval (X 1) (Polynomial.C b) * pderiv (0 : Fin 2) (X 0)
+    · dsimp only
+      rw [show (⟨0, by decide⟩ : Fin 2) = 0 from rfl, Derivation.conjAlgEquiv_apply,
+        AlgEquiv.trans_apply, AlgEquiv.symm_trans_apply, smul_apply, smul_eq_mul]
       have hsw0 : sw.symm (X 0) = X 1 := by
         dsimp only [sw]; rw [swapAut_symm, swapAut_X_left]
       rw [hsw0, hτ1_symm1, hE1', algEquiv_C, algEquiv_C,
         Polynomial.aeval_C, algebraMap_eq, pderiv_X_self, mul_one]
-    · change sw (τ₁ (E (τ₁.symm (sw.symm (X 1))))) =
-        Polynomial.aeval (X 1) (Polynomial.C b) * pderiv (0 : Fin 2) (X 1)
+    · dsimp only
+      rw [show (⟨1, by decide⟩ : Fin 2) = 1 from rfl, Derivation.conjAlgEquiv_apply,
+        AlgEquiv.trans_apply, AlgEquiv.symm_trans_apply, smul_apply, smul_eq_mul]
       have hsw1 : sw.symm (X 1) = X 0 := by
         dsimp only [sw]; rw [swapAut_symm, swapAut_X_right]
       rw [hsw1, hτ1_symm0, map_sub, hE0', Derivation.map_aeval, hR, hE1', smul_eq_mul,
@@ -1148,14 +998,14 @@ private lemma rentschler_of_affine_form
       intro u v w hlin
       constructor
       · have hc := congrArg (fun p : MvPolynomial (Fin 2) F ↦ p.coeff (Finsupp.single 0 1)) hlin
-        simp only [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_C_mul, coeff_X, coeff_C,
-          AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply, single_zero_ne_single_one.symm,
-          zero_ne_single_one, ↓reduceIte, mul_one, mul_zero, add_zero] at hc
+        simp only [AddMonoidAlgebra.coeff_add, add_apply, coeff_C_mul, coeff_X, coeff_C,
+          AddMonoidAlgebra.coeff_zero, zero_apply, single_zero_ne_single_one,
+          single_one_ne_zero, ↓reduceIte, mul_one, mul_zero, add_zero] at hc
         exact hc
       · have hc := congrArg (fun p : MvPolynomial (Fin 2) F ↦ p.coeff (Finsupp.single 1 1)) hlin
-        simp only [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_C_mul, coeff_X, coeff_C,
-          AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply, single_zero_ne_single_one,
-          zero_ne_single_one, ↓reduceIte, mul_one, mul_zero, add_zero, zero_add] at hc
+        simp only [AddMonoidAlgebra.coeff_add, add_apply, coeff_C_mul, coeff_X, coeff_C,
+          AddMonoidAlgebra.coeff_zero, zero_apply, single_zero_ne_single_one.symm,
+          single_one_ne_zero, ↓reduceIte, mul_one, mul_zero, add_zero, zero_add] at hc
         exact hc
     have hrow0 := extract _ _ _ (hMN0.symm.trans hN0)
     have hrow1 := extract _ _ _ (hMN1.symm.trans hN1)
@@ -1236,8 +1086,9 @@ private lemma rentschler_of_affine_form
   -- `E' (X 1)` is a constant `C (r₀ * c₀ + r₁ * c₁)`.
   have hE'1 : E' (X 1) = C (0 : F) * X 1 + C (r₀ * c₀ + r₁ * c₁) := by
     rw [C_0, zero_mul, zero_add]
-    change α.symm (E (α (X 1))) = C (r₀ * c₀ + r₁ * c₁)
-    rw [mkAffineAut_X_one, C_0, add_zero, map_add, derivation_C_mul, derivation_C_mul, hE0, hE1]
+    dsimp only [E']
+    rw [Derivation.conjAlgEquiv_apply, AlgEquiv.symm_symm,
+      mkAffineAut_X_one, C_0, add_zero, map_add, derivation_C_mul, derivation_C_mul, hE0, hE1]
     have hcalc : C r₀ * (C a₀₀ * X (0 : Fin 2) + C a₀₁ * X 1 + C c₀) +
         C r₁ * (C a₁₀ * X 0 + C a₁₁ * X 1 + C c₁) = C (r₀ * c₀ + r₁ * c₁) := by
       have h0' : (C (r₀ * a₀₀ + r₁ * a₁₀) : MvPolynomial (Fin 2) F) = 0 := hr0 ▸ C_0
@@ -1247,7 +1098,8 @@ private lemma rentschler_of_affine_form
     rw [hcalc, algEquiv_C]
   -- `E' (X 0)` still has total degree `≤ 1`, so `E'` is in Jonquières form!
   have hE'0_deg : (E' (X 0)).totalDegree ≤ 1 := by
-    change (α.symm (E (α (X 0)))).totalDegree ≤ 1
+    dsimp only [E']
+    rw [Derivation.conjAlgEquiv_apply, AlgEquiv.symm_symm]
     have hα_symm_A : α.symm ∈ affineSubgroup (Fin 2) F :=
       (affineSubgroup (Fin 2) F).inv_mem (mkAffineAut_mem_affineSubgroup _ _ _ _ _ _ _)
     obtain ⟨hs0, hs1⟩ := (mem_affineSubgroup_iff_totalDegree_le_one α.symm).mp hα_symm_A
@@ -1283,59 +1135,64 @@ theorem exists_conjAlgEquiv_eq_aeval_smul_pderiv_zero
     ∃ (σ : MvPolynomial (Fin 2) F ≃ₐ[F] MvPolynomial (Fin 2) F) (P : F[X]),
       D.conjAlgEquiv σ =
         Polynomial.aeval (X (1 : Fin 2) : MvPolynomial (Fin 2) F) P • MvPolynomial.pderiv 0 := by
-  -- Apply the automorphism dichotomy to `expAut D hD 1`.
-  rcases exists_conj_mem_or_exp_growth (expAut D hD 1) with ⟨σ, hmem⟩ | ⟨σ, hexp⟩
+  have hD' : ∀ a, ∃ n, (⇑D)^[n] a = 0 := hD
+  -- Apply the automorphism dichotomy to `D.taylorExpAtEquiv hD' 1`.
+  rcases exists_conj_mem_or_exp_growth (D.taylorExpAtEquiv hD' 1) with ⟨σ, hmem⟩ | ⟨σ, hexp⟩
   · let E := D.conjAlgEquiv σ
     have hE : E.IsLocallyNilpotent := (D.isLocallyNilpotent_conjAlgEquiv_iff σ).mpr hD
-    have hexp1 : expAut E hE 1 = σ * expAut D hD 1 * σ⁻¹ := expAut_conjAlgEquiv hD σ 1
-    have hnat : ∀ m : ℕ, expAut E hE (m : F) = (expAut E hE 1) ^ m := fun m ↦ by
-      rw [expAut_pow, mul_one]
+    have hE' : ∀ a, ∃ n, (⇑E)^[n] a = 0 := hE
+    have hexp1 : E.taylorExpAtEquiv hE' 1 = σ * D.taylorExpAtEquiv hD' 1 * σ⁻¹ :=
+      taylorExpAtEquiv_conjAlgEquiv hD' σ 1
+    have hnat : ∀ m : ℕ, E.taylorExpAtEquiv hE' (m : F) = (E.taylorExpAtEquiv hE' 1) ^ m :=
+      fun m ↦ by rw [taylorExpAtEquiv_pow, mul_one]
     rcases hmem with hA | hJ
-    · -- Case A: `expAut E hE m ∈ affineSubgroup (Fin 2) F` for all `m : ℕ`.
+    · -- Case A: `E.taylorExpAtEquiv hE' m ∈ affineSubgroup (Fin 2) F` for all `m : ℕ`.
       rw [← hexp1] at hA
       have hdeg_le : ∀ i : Fin 2, (E (X i)).totalDegree ≤ 1 := fun i ↦ by
         unfold totalDegree
         refine Finset.sup_le fun d hd ↦ ?_
         by_contra hgt
         push Not at hgt
-        have hzero : ∀ m : ℕ, (expAut E hE (m : F) (X i)).coeff d = 0 := fun m ↦ by
-          have hmA : expAut E hE (m : F) ∈ affineSubgroup (Fin 2) F := by
+        have hzero : ∀ m : ℕ, (E.taylorExpAtEquiv hE' (m : F) (X i)).coeff d = 0 := fun m ↦ by
+          have hmA : E.taylorExpAtEquiv hE' (m : F) ∈ affineSubgroup (Fin 2) F := by
             rw [hnat]; exact (affineSubgroup (Fin 2) F).pow_mem hA m
           obtain ⟨h0, h1⟩ := (mem_affineSubgroup_iff_totalDegree_le_one _).mp hmA
-          have hle1 : (expAut E hE (m : F) (X i)).totalDegree ≤ 1 := by
+          have hle1 : (E.taylorExpAtEquiv hE' (m : F) (X i)).totalDegree ≤ 1 := by
             fin_cases i <;> assumption
           by_contra hne
           have hd_le := le_totalDegree (mem_support_iff.mpr hne)
           omega
-        exact (mem_support_iff.mp hd) (coeff_eq_zero_of_forall_nat_expAut_coeff_eq_zero hE hzero)
+        exact (mem_support_iff.mp hd)
+          (coeff_eq_zero_of_forall_nat_taylorExpAtEquiv_coeff_eq_zero hE' hzero)
       obtain ⟨τ, P, hτ⟩ := rentschler_of_affine_form hE (hdeg_le 0) (hdeg_le 1)
       exact ⟨σ.trans τ, P, by rw [Derivation.conjAlgEquiv_trans]; exact hτ⟩
-    · -- Case J: `expAut E hE m ∈ jonquieresSubgroup F` for all `m : ℕ`.
+    · -- Case J: `E.taylorExpAtEquiv hE' m ∈ jonquieresSubgroup F` for all `m : ℕ`.
       rw [← hexp1] at hJ
       have hE1_deg : (E (X 1)).totalDegree ≤ 1 := by
         unfold totalDegree
         refine Finset.sup_le fun d hd ↦ ?_
         by_contra hgt
         push Not at hgt
-        have hzero : ∀ m : ℕ, (expAut E hE (m : F) (X 1)).coeff d = 0 := fun m ↦ by
-          have hmJ : expAut E hE (m : F) ∈ jonquieresSubgroup F := by
+        have hzero : ∀ m : ℕ, (E.taylorExpAtEquiv hE' (m : F) (X 1)).coeff d = 0 := fun m ↦ by
+          have hmJ : E.taylorExpAtEquiv hE' (m : F) ∈ jonquieresSubgroup F := by
             rw [hnat]; exact (jonquieresSubgroup F).pow_mem hJ m
           rcases hmJ with ⟨_, b, c, _, _, h1⟩
-          have hle1 : (expAut E hE (m : F) (X 1)).totalDegree ≤ 1 := by
+          have hle1 : (E.taylorExpAtEquiv hE' (m : F) (X 1)).totalDegree ≤ 1 := by
             rw [h1]
             exact le_trans (totalDegree_add _ _)
               (max_le (le_trans (totalDegree_mul _ _) (by simp [totalDegree_X])) (by simp))
           by_contra hne
           have hd_le := le_totalDegree (mem_support_iff.mpr hne)
           omega
-        exact (mem_support_iff.mp hd) (coeff_eq_zero_of_forall_nat_expAut_coeff_eq_zero hE hzero)
+        exact (mem_support_iff.mp hd)
+          (coeff_eq_zero_of_forall_nat_taylorExpAtEquiv_coeff_eq_zero hE' hzero)
       have hE1_x0 : (E (X 1)).coeff (Finsupp.single 0 1) = 0 := by
-        refine coeff_eq_zero_of_forall_nat_expAut_coeff_eq_zero hE fun m ↦ ?_
-        have hmJ : expAut E hE (m : F) ∈ jonquieresSubgroup F := by
+        refine coeff_eq_zero_of_forall_nat_taylorExpAtEquiv_coeff_eq_zero hE' fun m ↦ ?_
+        have hmJ : E.taylorExpAtEquiv hE' (m : F) ∈ jonquieresSubgroup F := by
           rw [hnat]; exact (jonquieresSubgroup F).pow_mem hJ m
         rcases hmJ with ⟨_, b, c, _, _, h1⟩
-        rw [h1, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_C_mul, coeff_X, coeff_C]
-        simp only [single_zero_ne_single_one.symm, zero_ne_single_one, ↓reduceIte,
+        rw [h1, AddMonoidAlgebra.coeff_add, add_apply, coeff_C_mul, coeff_X, coeff_C]
+        simp only [single_zero_ne_single_one, single_one_ne_zero, ↓reduceIte,
           mul_zero, add_zero]
       have hE1 : E (X 1) =
           C ((E (X 1)).coeff (Finsupp.single 1 1)) * X 1 + C ((E (X 1)).coeff 0) := by
@@ -1349,30 +1206,29 @@ theorem exists_conjAlgEquiv_eq_aeval_smul_pderiv_zero
         · subst hd
           simp [a₀]
         · have hsub : (E (X 0) - C a₀ * X (0 : Fin 2)).coeff d =
-              (E (X 0)).coeff d - (C a₀ * X (0 : Fin 2)).coeff d := Finsupp.sub_apply _ _ d
+              (E (X 0)).coeff d - (C a₀ * X (0 : Fin 2)).coeff d := sub_apply _ _ d
           rw [hsub, coeff_C_mul, coeff_X]
-          have hne : Finsupp.single (0 : Fin 2) 1 ≠ d := Ne.symm hd
-          simp only [hne, ↓reduceIte, mul_zero, sub_zero]
-          refine coeff_eq_zero_of_forall_nat_expAut_coeff_eq_zero hE fun m ↦ ?_
-          have hmJ : expAut E hE (m : F) ∈ jonquieresSubgroup F := by
+          simp only [hd, ↓reduceIte, mul_zero, sub_zero]
+          refine coeff_eq_zero_of_forall_nat_taylorExpAtEquiv_coeff_eq_zero hE' fun m ↦ ?_
+          have hmJ : E.taylorExpAtEquiv hE' (m : F) ∈ jonquieresSubgroup F := by
             rw [hnat]; exact (jonquieresSubgroup F).pow_mem hJ m
           rcases hmJ with ⟨a, _, _, P, h0, _⟩
-          rw [h0, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_C_mul, coeff_X,
+          rw [h0, AddMonoidAlgebra.coeff_add, add_apply, coeff_C_mul, coeff_X,
             coeff_aeval_X_one_eq_zero_of_ne_zero P hd0]
-          simp only [hne, ↓reduceIte, mul_zero, add_zero]
+          simp only [hd, ↓reduceIte, mul_zero, add_zero]
       obtain ⟨Q, hQ⟩ := exists_aeval_X_one_of_coeff_zero hE0_rem
       have hE0 : E (X 0) = C a₀ * X 0 + Polynomial.aeval (X 1) Q := by
         rw [← hQ]; ring
       obtain ⟨τ, P, hτ⟩ := rentschler_of_jonquieres_form hE hE0 hE1
       exact ⟨σ.trans τ, P, by rw [Derivation.conjAlgEquiv_trans]; exact hτ⟩
-  · -- Exponential degree growth contradicts the uniform bound on `expAut (D.conjAlgEquiv σ) _ t`.
+  · -- Exponential degree growth contradicts the uniform bound on `E.taylorExpAtEquiv`.
     exfalso
     let E := D.conjAlgEquiv σ
-    have hE : E.IsLocallyNilpotent := (D.isLocallyNilpotent_conjAlgEquiv_iff σ).mpr hD
-    obtain ⟨M, hM⟩ := exists_totalDegree_expAut_le hE (X 0)
+    have hE' : ∀ a, ∃ n, (⇑E)^[n] a = 0 := (D.isLocallyNilpotent_conjAlgEquiv_iff σ).mpr hD
+    obtain ⟨M, hM⟩ := exists_totalDegree_taylorExpAtEquiv_le hE' (X 0)
     have hpow : ∀ n : ℕ,
-        (σ * expAut D hD 1 * σ⁻¹) ^ n = expAut E hE (n : F) := fun n ↦ by
-      rw [← expAut_conjAlgEquiv hD σ 1, expAut_pow, mul_one]
+        (σ * D.taylorExpAtEquiv hD' 1 * σ⁻¹) ^ n = E.taylorExpAtEquiv hE' (n : F) := fun n ↦ by
+      rw [← taylorExpAtEquiv_conjAlgEquiv hD' σ 1, taylorExpAtEquiv_pow, mul_one]
     have hle : 2 ^ (M + 1) ≤ M := by
       have h1 := hexp (M + 1)
       rw [hpow (M + 1)] at h1

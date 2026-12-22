@@ -38,6 +38,12 @@ degeneracy (`HasTreedepthLe.isSubgraphDegenerate_sub_one`, `degeneracy_le_treede
   `SimpleGraph.HasTreedepthLe.isDegenerate`,
   `SimpleGraph.HasTreedepthLe.card_edgeFinset_le_sub_one_mul`,
   `SimpleGraph.HasTreedepthLe.card_edgeFinset_le`, `SimpleGraph.degeneracy_le_treedepth`
+
+## References
+
+* Samuel Humeau, Mamadou Moustapha Kanté, Daniel Mock, Timothé Picavet, Alexandre Vigny,
+  *Testing H-freeness on sparse graphs, the case of bounded expansion*, arXiv:2511.10230 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -663,7 +669,7 @@ private lemma treeOrderParent_spec [Fintype V] (T : TreeOrder V) {v : V} (hv : �
       ∀ u ∈ T.ancestors v, T.level u ≤ T.level (treeOrderParent T v) := by
   classical
   have hne : (T.ancestors v).Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
+    rw [← Finset.ne_empty_iff_nonempty]
     intro h0
     apply hv
     rw [← T.level_eq_zero_iff_isRoot, TreeOrder.level_def, h0, Finset.card_empty]

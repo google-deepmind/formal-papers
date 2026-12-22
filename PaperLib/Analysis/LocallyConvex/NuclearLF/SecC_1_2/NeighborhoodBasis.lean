@@ -10,21 +10,16 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 /-!
 # Neighborhood Bases of Zero in Topological and Locally Convex Vector Spaces
 
-This file develops balanced and balanced-convex neighborhood bases of the origin in real and complex
-topological vector spaces (without requiring `ComplexOrder`), together with two sharpness
+This file develops balanced-convex neighborhood bases of the origin in real and complex
+locally convex vector spaces (without requiring `ComplexOrder`), together with two sharpness
 counterexamples: a balanced double cone in $\mathbb{R}^2$ whose interior is not balanced, and the
 Hausdorff metrizable non-locally-convex sequence space $\ell^{1/2}_c(\mathbb{K})$ of finitely
 supported sequences with the $L^{1/2}$-type metric $d(x, y) = \sum_n \|x_n - y_n\|^{1/2}$.
 
 ## Main declarations
 
-- `Balanced.interior_of_mem_nhds`: the interior of a balanced neighborhood of `0` is balanced.
 - `Balanced.convexHull_real`: the real convex hull of a `𝕜`-balanced set is `𝕜`-balanced for
   `[RCLike 𝕜]` (without `ComplexOrder`).
-- `nhds_zero_hasBasis_closed_balanced`: closed balanced neighborhoods form a basis of `𝓝 0` in any
-  topological vector space over a nontrivially normed field.
-- `nhds_zero_hasBasis_open_balanced`: open balanced neighborhoods containing `0` form a basis of
-  `𝓝 0`.
 - `nhds_zero_hasBasis_balanced_convex`: `𝕜`-balanced `ℝ`-convex neighborhoods form a basis of `𝓝 0`
   in any locally convex space over `[RCLike 𝕜]`.
 - `nhds_zero_hasBasis_closed_balanced_convex`: closed `𝕜`-balanced `ℝ`-convex neighborhoods form a
@@ -33,7 +28,7 @@ supported sequences with the $L^{1/2}$-type metric $d(x, y) = \sum_n \|x_n - y_n
   `0` form a basis of `𝓝 0`.
 - `balanced_doubleCone_not_balanced_interior`: on `EuclideanSpace ℝ (Fin 2)`, the double cone
   $\{v \mid |v_1| \le |v_0|\}$ is balanced while its interior is not balanced, showing the necessity
-  of `A ∈ 𝓝 0` in `Balanced.interior_of_mem_nhds`.
+  of `0 ∈ interior A` in `Balanced.interior`.
 - `LpHalfSeq`, `LpHalfSeq.single`, `LpHalfSeq.instMetricSpace`, `LpHalfSeq.dist_eq`,
   `LpHalfSeq.dist_eq_sum_of_subset`, `LpHalfSeq.dist_add_right`, `LpHalfSeq.dist_add_left`,
   `LpHalfSeq.dist_neg_neg`, `LpHalfSeq.dist_eq_dist_sub_zero`, `LpHalfSeq.dist_zero_right`,
@@ -49,17 +44,11 @@ supported sequences with the $L^{1/2}$-type metric $d(x, y) = \sum_n \|x_n - y_n
 open Filter Set Topology
 open scoped Pointwise BigOperators
 
-/-! ### Balanced interiors and real convex hulls -/
+/-! ### Balanced real convex hulls -/
 
 section BalancedProperties
 
 variable {𝕜 E : Type*}
-
-/-- The interior of a balanced neighborhood of the origin is balanced. -/
-theorem Balanced.interior_of_mem_nhds [NormedField 𝕜] [AddCommGroup E] [Module 𝕜 E]
-    [TopologicalSpace E] [ContinuousSMul 𝕜 E] {A : Set E}
-    (hA : Balanced 𝕜 A) (hA₀ : A ∈ 𝓝 (0 : E)) : Balanced 𝕜 (interior A) :=
-  hA.interior (mem_interior_iff_mem_nhds.mpr hA₀)
 
 /-- Over `[RCLike 𝕜]`, the `ℝ`-convex hull of a `𝕜`-balanced set is again `𝕜`-balanced. -/
 theorem Balanced.convexHull_real [RCLike 𝕜] [AddCommGroup E] [Module 𝕜 E] [Module ℝ E]
@@ -72,33 +61,6 @@ theorem Balanced.convexHull_real [RCLike 𝕜] [AddCommGroup E] [Module 𝕜 E] 
   exact convexHull_mono (hA a ha)
 
 end BalancedProperties
-
-/-! ### Balanced neighborhood bases of zero -/
-
-section BalancedBases
-
-variable (𝕜 E : Type*) [NontriviallyNormedField 𝕜] [AddCommGroup E] [Module 𝕜 E]
-  [TopologicalSpace E] [ContinuousSMul 𝕜 E]
-
-/-- In a regular topological vector space (in particular, any topological vector space with
-`[IsTopologicalAddGroup E]`) over a nontrivially normed field, closed balanced neighborhoods of `0`
-form a neighborhood basis of `0`. -/
-theorem nhds_zero_hasBasis_closed_balanced [RegularSpace E] :
-    (𝓝 (0 : E)).HasBasis (fun s : Set E ↦ s ∈ 𝓝 0 ∧ IsClosed s ∧ Balanced 𝕜 s) id :=
-  nhds_basis_closed_balanced 𝕜 E
-
-/-- In a topological vector space over a nontrivially normed field, open balanced sets containing
-`0` form a neighborhood basis of `0`. -/
-theorem nhds_zero_hasBasis_open_balanced :
-    (𝓝 (0 : E)).HasBasis (fun s : Set E ↦ (0 : E) ∈ s ∧ IsOpen s ∧ Balanced 𝕜 s) id :=
-  (nhds_basis_balanced 𝕜 E).to_hasBasis
-    (fun s hs ↦ ⟨interior s,
-      ⟨mem_interior_iff_mem_nhds.mpr hs.1, isOpen_interior,
-        hs.2.interior_of_mem_nhds hs.1⟩,
-      interior_subset⟩)
-    (fun s hs ↦ ⟨s, ⟨hs.2.1.mem_nhds hs.1, hs.2.2⟩, Subset.rfl⟩)
-
-end BalancedBases
 
 /-! ### Balanced convex neighborhood bases of zero over `RCLike` fields -/
 
@@ -140,7 +102,7 @@ theorem nhds_zero_hasBasis_open_balanced_convex :
   exact (nhds_zero_hasBasis_balanced_convex 𝕜 E).to_hasBasis
     (fun s hs ↦ ⟨interior s,
       ⟨mem_interior_iff_mem_nhds.mpr hs.1, isOpen_interior,
-        hs.2.1.interior_of_mem_nhds hs.1, hs.2.2.interior⟩,
+        hs.2.1.interior (mem_interior_iff_mem_nhds.mpr hs.1), hs.2.2.interior⟩,
       interior_subset⟩)
     (fun s hs ↦ ⟨s, ⟨hs.2.1.mem_nhds hs.1, hs.2.2.1, hs.2.2.2⟩, Subset.rfl⟩)
 
@@ -150,7 +112,7 @@ end BalancedConvexBases
 
 /-- On `EuclideanSpace ℝ (Fin 2)`, the closed double cone `{v | |v 1| ≤ |v 0|}` is balanced,
 whereas its interior is nonempty and omits `0`, hence is not balanced. This shows that the
-hypothesis `A ∈ 𝓝 0` in `Balanced.interior_of_mem_nhds` cannot be dropped. -/
+hypothesis `0 ∈ interior A` in `Balanced.interior` cannot be dropped. -/
 theorem balanced_doubleCone_not_balanced_interior :
     Balanced ℝ {v : EuclideanSpace ℝ (Fin 2) | |v 1| ≤ |v 0|} ∧
     ¬ Balanced ℝ (interior {v : EuclideanSpace ℝ (Fin 2) | |v 1| ≤ |v 0|}) := by
@@ -266,7 +228,7 @@ noncomputable instance instAddCommGroup [AddCommGroup 𝕜] : AddCommGroup (LpHa
   zsmul_succ' n x := by ext n; simp [add_smul]
   zsmul_neg' n x := by
     ext m
-    simp only [toFinsupp_smul, toFinsupp_neg, Finsupp.smul_apply, Finsupp.neg_apply,
+    simp only [toFinsupp_smul, toFinsupp_neg, smul_apply, neg_apply,
       Int.negSucc_eq, neg_smul, neg_inj]
     exact_mod_cast (natCast_zsmul (x.toFinsupp m) (n + 1)).symm
   neg_add_cancel x := by ext n; simp
@@ -341,7 +303,7 @@ private lemma sum_sqrt_norm_sub_eq_of_subset (x y : LpHalfSeq 𝕜) {s : Finset 
     ∑ n ∈ (x.toFinsupp - y.toFinsupp).support, Real.sqrt ‖x.toFinsupp n - y.toFinsupp n‖ =
       ∑ n ∈ s, Real.sqrt ‖x.toFinsupp n - y.toFinsupp n‖ := by
   refine Finset.sum_subset hs fun n _ hn ↦ ?_
-  rw [Finsupp.notMem_support_iff, Finsupp.sub_apply] at hn
+  rw [Finsupp.notMem_support_iff, sub_apply] at hn
   simp [hn]
 
 /-- The $L^{1/2}$-type translation-invariant metric on `LpHalfSeq 𝕜`, given by
@@ -378,7 +340,7 @@ noncomputable instance instMetricSpace : MetricSpace (LpHalfSeq 𝕜) where
     ext n
     by_contra hne
     have hmem : n ∈ (x.toFinsupp - y.toFinsupp).support := by
-      rw [Finsupp.mem_support_iff, Finsupp.sub_apply]
+      rw [Finsupp.mem_support_iff, sub_apply]
       exact sub_ne_zero.mpr hne
     have hnorm : ‖x.toFinsupp n - y.toFinsupp n‖ = 0 := by
       have := hzero n hmem
@@ -427,13 +389,13 @@ theorem dist_smul (a : 𝕜) (x y : LpHalfSeq 𝕜) :
   let s : Finset ℕ := (x.toFinsupp - y.toFinsupp).support
   have hsub : ((a • x).toFinsupp - (a • y).toFinsupp).support ⊆ s := by
     intro n hn
-    rw [Finsupp.mem_support_iff, Finsupp.sub_apply, toFinsupp_smul, toFinsupp_smul,
-      Finsupp.smul_apply, Finsupp.smul_apply, smul_eq_mul, smul_eq_mul, ← mul_sub] at hn
-    rw [Finsupp.mem_support_iff, Finsupp.sub_apply]
+    rw [Finsupp.mem_support_iff, sub_apply, toFinsupp_smul, toFinsupp_smul,
+      smul_apply, smul_apply, smul_eq_mul, smul_eq_mul, ← mul_sub] at hn
+    rw [Finsupp.mem_support_iff, sub_apply]
     exact right_ne_zero_of_mul hn
   rw [dist_eq_sum_of_subset (a • x) (a • y) hsub, dist_eq, Finset.mul_sum]
   refine Finset.sum_congr rfl fun n _ ↦ ?_
-  simp only [toFinsupp_smul, Finsupp.smul_apply, smul_eq_mul, ← mul_sub, norm_mul,
+  simp only [toFinsupp_smul, smul_apply, smul_eq_mul, ← mul_sub, norm_mul,
     Real.sqrt_mul (norm_nonneg a)]
 
 /-- Scaling by `a : 𝕜` multiplies the distance to `0` in `LpHalfSeq 𝕜` by `Real.sqrt ‖a‖`. -/
@@ -446,8 +408,8 @@ theorem dist_single_zero (n : ℕ) (a : 𝕜) : dist (single n a) 0 = Real.sqrt 
   rw [dist_eq_sum_of_subset (single n a) 0 (s := {n})]
   · simp
   · intro m hm
-    rw [Finsupp.mem_support_iff, Finsupp.sub_apply, toFinsupp_single, toFinsupp_zero,
-      Finsupp.zero_apply, sub_zero] at hm
+    rw [Finsupp.mem_support_iff, sub_apply, toFinsupp_single, toFinsupp_zero,
+      zero_apply, sub_zero] at hm
     simp only [Finset.mem_singleton]
     by_contra hmn
     exact hm (Finsupp.single_eq_of_ne hmn)
@@ -535,23 +497,13 @@ theorem not_locallyConvexSpace (𝕜 : Type*) [RCLike 𝕜] :
     intro n
     have hsum_eval : S.toFinsupp n = ∑ k ∈ Finset.range N, (x k).toFinsupp n := by
       rw [toFinsupp_sum]
-      exact map_sum (Finsupp.applyAddHom n) (fun k ↦ (x k).toFinsupp) (Finset.range N)
+      exact map_sum (FunLike.evalAddMonoidHom (ℕ →₀ 𝕜) n)
+        (fun k ↦ (x k).toFinsupp) (Finset.range N)
     rw [hsum_eval]
-    simp only [x, toFinsupp_smul, toFinsupp_single, Finsupp.smul_apply, smul_eq_mul,
-      Finsupp.single_apply, mul_ite, mul_one, mul_zero]
-    split_ifs with hn
-    · rw [Finset.sum_eq_single n]
-      · simp
-      · intro k _ hkn
-        simp [hkn]
-      · intro h
-        exact absurd hn h
-    · refine Finset.sum_eq_zero fun k hk ↦ ?_
-      have hkn : k ≠ n := fun h ↦ hn (h ▸ hk)
-      simp [hkn]
+    simp [x, Finsupp.single_apply]
   have hS_supp : (S.toFinsupp - (0 : LpHalfSeq 𝕜).toFinsupp).support ⊆ Finset.range N := by
     intro n hn
-    rw [Finsupp.mem_support_iff, Finsupp.sub_apply, toFinsupp_zero, Finsupp.zero_apply,
+    rw [Finsupp.mem_support_iff, sub_apply, toFinsupp_zero, zero_apply,
       sub_zero, hS_apply] at hn
     by_contra hnot
     simp [hnot] at hn

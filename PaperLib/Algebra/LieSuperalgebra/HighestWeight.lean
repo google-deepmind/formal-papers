@@ -39,6 +39,11 @@ rings and characteristic-zero fields:
   `LieSuperalgebra.superVermaMk`, `LieSuperalgebra.superVermaGenerator`,
   `LieSuperalgebra.superVermaLift`,
   `LieSuperalgebra.existsUnique_lieSupermoduleHom_of_isHighestWeight`.
+
+## References
+
+* Minoru Wakimoto, *On the characters of a certain series of N=4 superconformal modules*,
+  arXiv:2301.04028 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -102,7 +107,7 @@ structure IsLieSuperSubmodule (N : Submodule R M) : Prop where
 @[simp, grind =] theorem isLieSuperSubmodule_iff {N : Submodule R M} :
     IsLieSuperSubmodule ℒ ℳ N ↔
       IsGradedSubmodule ℳ N ∧ ∀ x : L, ∀ m ∈ N, GradedLieSupermodule.act ℒ ℳ x m ∈ N :=
-  ⟨fun h ↦ ⟨h.1, h.2⟩, fun ⟨h1, h2⟩ ↦ ⟨h1, h2⟩⟩
+  ⟨fun h ↦ ⟨h.graded, h.act_mem⟩, fun ⟨h1, h2⟩ ↦ ⟨h1, h2⟩⟩
 
 /-- Both `⊥` and `⊤` are graded Lie super-submodules. -/
 theorem isLieSuperSubmodule_bot : IsLieSuperSubmodule ℒ ℳ ⊥ :=
@@ -117,9 +122,9 @@ theorem isLieSuperSubmodule_sSup {S : Set (Submodule R M)}
     (hS : ∀ N ∈ S, IsLieSuperSubmodule ℒ ℳ N) : IsLieSuperSubmodule ℒ ℳ (sSup S) := by
   refine ⟨fun i ↦ ?_, fun x ↦ ?_⟩
   · change sSup S ≤ (sSup S).comap (proj ℳ i)
-    exact sSup_le fun N hN m hm ↦ Submodule.mem_comap.mpr (le_sSup hN ((hS N hN).1 i m hm))
+    exact sSup_le fun N hN m hm ↦ Submodule.mem_comap.mpr (le_sSup hN ((hS N hN).graded i m hm))
   · change sSup S ≤ (sSup S).comap (GradedLieSupermodule.act ℒ ℳ x)
-    exact sSup_le fun N hN m hm ↦ Submodule.mem_comap.mpr (le_sSup hN ((hS N hN).2 x m hm))
+    exact sSup_le fun N hN m hm ↦ Submodule.mem_comap.mpr (le_sSup hN ((hS N hN).act_mem x m hm))
 
 /-- The smallest graded submodule containing `N`, namely `N.map (proj ℳ 0) ⊔ N.map (proj ℳ 1)`. -/
 def gradedHull (N : Submodule R M) : Submodule R M :=
@@ -223,7 +228,7 @@ class GradedLieSupermodule.IsIrreducible : Prop where
 theorem GradedLieSupermodule.isIrreducible_iff :
     GradedLieSupermodule.IsIrreducible R ℒ ℳ ↔
       Nontrivial M ∧ ∀ N : Submodule R M, IsLieSuperSubmodule ℒ ℳ N → N = ⊥ ∨ N = ⊤ :=
-  ⟨fun h ↦ ⟨h.1, h.2⟩, fun ⟨h1, h2⟩ ↦ ⟨h1, h2⟩⟩
+  ⟨fun h ↦ ⟨h.nontrivial, h.eq_bot_or_eq_top⟩, fun ⟨h1, h2⟩ ↦ ⟨h1, h2⟩⟩
 
 end IrreducibleClass
 
@@ -254,7 +259,7 @@ def quotientLieSupermodule [DirectSum.Decomposition ℳ] [GradedLieSupermodule R
     { toFun := fun x ↦ N.liftQ (N.mkQ.comp (GradedLieSupermodule.act ℒ ℳ x)) fun m hm ↦ by
         simp only [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.mkQ_apply,
           Submodule.Quotient.mk_eq_zero]
-        exact hN.2 x m hm
+        exact hN.act_mem x m hm
       map_add' := fun x y ↦ LinearMap.ext fun q ↦ by
         obtain ⟨m, rfl⟩ := Submodule.Quotient.mk_surjective N q; simp
       map_smul' := fun r x ↦ LinearMap.ext fun q ↦ by
@@ -326,7 +331,7 @@ instance instDecompositionShiftGrading [DirectSum.Decomposition ℳ] (p₀ : ZMo
     (DirectSum.linearMap_ext R fun i ↦ LinearMap.ext fun y ↦ by
       simp only [p, LinearMap.comp_apply, DirectSum.coeLinearMap_lof, LinearMap.add_apply,
         LinearMap.id_apply]
-      have hy : (y : M) ∈ ℳ (i - p₀) := y.2
+      have hy : (y : M) ∈ ℳ (i - p₀) := y.property
       rcases eq_zero_or_eq_one p₀ with rfl | rfl <;> rcases eq_zero_or_eq_one i with rfl | rfl
       · have h0 : p 0 (y : M) = y := Subtype.ext (proj_of_mem_same ℳ hy)
         have h1 : p 1 (y : M) = 0 :=
@@ -360,7 +365,7 @@ instance instDecompositionParityShift [DirectSum.Decomposition ℳ] :
     (DirectSum.linearMap_ext R fun i ↦ LinearMap.ext fun y ↦ by
       simp only [p, LinearMap.comp_apply, DirectSum.coeLinearMap_lof, LinearMap.add_apply,
         LinearMap.id_apply]
-      have hy : (y : M) ∈ ℳ (i + 1) := y.2
+      have hy : (y : M) ∈ ℳ (i + 1) := y.property
       rcases eq_zero_or_eq_one i with rfl | rfl
       · have h0 : p 0 (y : M) = y := Subtype.ext (proj_of_mem_same ℳ hy)
         have h1 : p 1 (y : M) = 0 :=
@@ -500,9 +505,9 @@ theorem isLieSuperSubmodule_range (f : LieSupermoduleHom ℒ ℳ 𝒩) :
 theorem isLieSuperSubmodule_map (f : LieSupermoduleHom ℒ ℳ 𝒩) {P : Submodule R M}
     (hP : IsLieSuperSubmodule ℒ ℳ P) :
     IsLieSuperSubmodule ℒ 𝒩 (P.map f.toLinearMap) :=
-  ⟨fun i _ ⟨m, hm, hfm⟩ ↦ ⟨proj ℳ i m, hP.1 i m hm, by
+  ⟨fun i _ ⟨m, hm, hfm⟩ ↦ ⟨proj ℳ i m, hP.graded i m hm, by
      change f (proj ℳ i m) = proj 𝒩 i _; rw [f.map_proj, ← hfm]; rfl⟩,
-   fun x _ ⟨m, hm, hfm⟩ ↦ ⟨GradedLieSupermodule.act ℒ ℳ x m, hP.2 x m hm, by
+   fun x _ ⟨m, hm, hfm⟩ ↦ ⟨GradedLieSupermodule.act ℒ ℳ x m, hP.act_mem x m hm, by
      change f (GradedLieSupermodule.act ℒ ℳ x m) = _; rw [f.map_act, ← hfm]; rfl⟩⟩
 
 end LieSupermoduleHom
@@ -638,7 +643,7 @@ theorem envelopingAct_mem_grading {i j : ZMod 2} {u : EnvelopingSuperalgebra R �
       | cons z t ih =>
         simp only [List.map_cons, List.prod_cons, List.sum_cons, map_mul, mul_apply_eq_comp,
           envelopingAct_ι, add_assoc]
-        exact GradedLieSupermodule.act_mem_grading z.2.2 ih
+        exact GradedLieSupermodule.act_mem_grading z.2.property ih
     exact hl ▸ hlist l
   | zero => simp
   | add _ _ _ _ ha hb => simp only [map_add, LinearMap.add_apply]; exact add_mem ha hb
@@ -840,7 +845,7 @@ private lemma isCompl_H_nPos_in_borel :
     codisjoint_iff_le_sup.mpr fun z _ ↦ ?_⟩
   · have hz : (z : L) ∈ D.H ⊓ D.nPos := ⟨hzH, hzN⟩
     rwa [D.H_inf_nPos, Submodule.mem_bot] at hz
-  · obtain ⟨h, hh, n, hn, hhn⟩ := Submodule.mem_sup.mp (show (z : L) ∈ D.H ⊔ D.nPos from z.2)
+  · obtain ⟨h, hh, n, hn, hhn⟩ := Submodule.mem_sup.mp (show (z : L) ∈ D.H ⊔ D.nPos from z.property)
     exact Submodule.mem_sup.mpr ⟨⟨h, D.mem_borelSubmodule_of_H hh⟩, hh,
       ⟨n, D.mem_borelSubmodule_of_nPos hn⟩, hn, Subtype.ext hhn⟩
 
@@ -849,14 +854,15 @@ vanishing on `nPos`, on odd elements, and on `[B⁺, B⁺]`. -/
 noncomputable def borelChar (lam : ↥D.H →ₗ[R] R) : ↥D.borelSubmodule →ₗ[R] R :=
   let projH := Submodule.projectionOnto _ _ D.isCompl_H_nPos_in_borel
   let toH : ↥(D.H.comap D.borelSubmodule.subtype) →ₗ[R] ↥D.H :=
-    { toFun := fun z ↦ ⟨(z : L), z.2⟩, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
+    { toFun := fun z ↦ ⟨(z : L), z.property⟩, map_add' := fun _ _ ↦ rfl, map_smul' :=
+        fun _ _ ↦ rfl }
   lam.comp (toH.comp projH)
 
 @[simp, grind =] theorem borelChar_apply_H (lam : ↥D.H →ₗ[R] R) (h : ↥D.H) :
-    D.borelChar lam ⟨(h : L), D.mem_borelSubmodule_of_H h.2⟩ = lam h := by
+    D.borelChar lam ⟨(h : L), D.mem_borelSubmodule_of_H h.property⟩ = lam h := by
   dsimp only [borelChar, LinearMap.comp_apply]
   rw [Submodule.projectionOnto_apply_left D.isCompl_H_nPos_in_borel
-    ⟨⟨(h : L), D.mem_borelSubmodule_of_H h.2⟩, h.2⟩]; rfl
+    ⟨⟨(h : L), D.mem_borelSubmodule_of_H h.property⟩, h.property⟩]; rfl
 
 @[simp, grind =] theorem borelChar_apply_nPos (lam : ↥D.H →ₗ[R] R) {n : L} (hn : n ∈ D.nPos) :
     D.borelChar lam ⟨n, D.mem_borelSubmodule_of_nPos hn⟩ = 0 := by
@@ -866,7 +872,7 @@ noncomputable def borelChar (lam : ↥D.H →ₗ[R] R) : ↥D.borelSubmodule →
 
 theorem borelChar_eq_zero_of_mem_one (lam : ↥D.H →ₗ[R] R) (z : ↥D.borelSubmodule)
     (hz1 : (z : L) ∈ ℒ 1) : D.borelChar lam z = 0 := by
-  obtain ⟨h, hh, n, hn, hhn⟩ := Submodule.mem_sup.mp (show (z : L) ∈ D.H ⊔ D.nPos from z.2)
+  obtain ⟨h, hh, n, hn, hhn⟩ := Submodule.mem_sup.mp (show (z : L) ∈ D.H ⊔ D.nPos from z.property)
   have h1 : (z : L) = proj ℒ 1 n := by
     calc (z : L) = proj ℒ 1 (z : L) := (proj_of_mem_same ℒ hz1).symm
       _ = proj ℒ 1 h + proj ℒ 1 n := by rw [← hhn, map_add]
@@ -877,8 +883,8 @@ theorem borelChar_eq_zero_of_mem_one (lam : ↥D.H →ₗ[R] R) (z : ↥D.borelS
   rw [hsub, D.borelChar_apply_nPos lam hzN]
 
 theorem borelChar_bracket (lam : ↥D.H →ₗ[R] R) (z₁ z₂ : ↥D.borelSubmodule) :
-    D.borelChar lam ⟨bracket ℒ (z₁ : L) (z₂ : L), D.borel_sub _ z₁.2 _ z₂.2⟩ = 0 :=
-  D.borelChar_apply_nPos lam (D.borel_bracket_mem_nPos z₁.2 z₂.2)
+    D.borelChar lam ⟨bracket ℒ (z₁ : L) (z₂ : L), D.borel_sub _ z₁.property _ z₂.property⟩ = 0 :=
+  D.borelChar_apply_nPos lam (D.borel_bracket_mem_nPos z₁.property z₂.property)
 
 end SuperTriangularDecomposition
 
@@ -912,7 +918,7 @@ structure IsHighestWeightSuperVector (D : SuperTriangularDecomposition K L ℒ)
     IsHighestWeightSuperVector D ℳ lam p₀ v ↔
       v ≠ 0 ∧ v ∈ ℳ p₀ ∧ (∀ h : ↥D.H, GradedLieSupermodule.act ℒ ℳ (h : L) v = lam h • v) ∧
         ∀ n ∈ D.nPos, GradedLieSupermodule.act ℒ ℳ n v = 0 :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4⟩, fun ⟨h1, h2, h3, h4⟩ ↦ ⟨h1, h2, h3, h4⟩⟩
+  ⟨fun h ↦ ⟨h.ne_zero, h.mem_grading, h.act_H, h.act_nPos⟩, fun ⟨h1, h2, h3, h4⟩ ↦ ⟨h1, h2, h3, h4⟩⟩
 
 theorem IsHighestWeightSuperVector.map {D : SuperTriangularDecomposition K L ℒ}
     {M N : Type*} [AddCommGroup M] [Module K M] [AddCommGroup N] [Module K N]
@@ -1083,7 +1089,7 @@ theorem isHighestWeightSuperVector_superVermaGenerator (lam : ↥D.H →ₗ[K] K
     fun h ↦ ?_, fun n hn ↦ ?_⟩
   · rw [superVermaGenerator_def, superVerma_act_mk, mul_one]
     have hm := envelopingι_sub_algebraMap_mem_inducedCharacterLeftIdeal K ℒ
-      D.borelSubmodule (D.borelChar lam) ⟨(h : L), D.mem_borelSubmodule_of_H h.2⟩
+      D.borelSubmodule (D.borelChar lam) ⟨(h : L), D.mem_borelSubmodule_of_H h.property⟩
     rw [D.borelChar_apply_H] at hm
     change superVermaMk D lam p₀ (envelopingι K ℒ (h : L)) =
       lam h • superVermaMk D lam p₀ 1
@@ -1113,7 +1119,8 @@ noncomputable def superVermaLift {M : Type*} [AddCommGroup M] [Module K M]
     induction hs using Submodule.span_induction with
     | mem _ hy =>
       obtain ⟨b, rfl⟩ := hy
-      obtain ⟨h, hh, n, hn, hhn⟩ := Submodule.mem_sup.mp (show (b : L) ∈ D.H ⊔ D.nPos from b.2)
+      obtain ⟨h, hh, n, hn, hhn⟩ :=
+          Submodule.mem_sup.mp (show (b : L) ∈ D.H ⊔ D.nPos from b.property)
       have hchar : D.borelChar lam b = lam ⟨h, hh⟩ := by
         rw [show b = ⟨h, D.mem_borelSubmodule_of_H hh⟩ +
             ⟨n, D.mem_borelSubmodule_of_nPos hn⟩ from Subtype.ext hhn.symm,

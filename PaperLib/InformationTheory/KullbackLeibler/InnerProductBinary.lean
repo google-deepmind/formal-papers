@@ -45,6 +45,8 @@ with two applications of the Cauchy–Schwarz inequality to the integrand.
   DOI: `10.1561/9781933019543`.
 * T. M. Cover and J. A. Thomas, *Elements of Information Theory*, 2nd ed., Wiley-Interscience,
   2006. DOI: `10.1002/047174882x`, ISBN `978-0-471-24195-9`.
+* Jun Chen, Shun Watanabe, Lei Yu, *On The Most Discriminative Boolean Functions for Correlated
+  Sources*, arXiv:2607.28162 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 

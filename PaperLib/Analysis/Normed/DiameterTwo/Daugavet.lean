@@ -36,6 +36,8 @@ and hence the local diameter-two property (`HasLD2P`).
   DOI `10.1007/978-1-4612-0603-3`.
 * T. Hytönen, J. van Neerven, M. Veraar, and L. W. Weis, *Analysis in Banach Spaces*, Springer,
   2016, DOI `10.1007/978-3-319-48520-1`.
+* Jaan Kristjan Kaasik, *A note on attaining diameter two properties in Lipschitz-free spaces*,
+  arXiv:2604.05569 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

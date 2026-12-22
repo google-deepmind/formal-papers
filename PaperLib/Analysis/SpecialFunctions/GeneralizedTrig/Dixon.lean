@@ -27,6 +27,11 @@ $R'(t) = -S(t)^2$.
   `GeneralizedTrig.cosPQ_three_halves_three_rpow_half_two_mul`,
   `GeneralizedTrig.sinPQ_three_halves_three_two_mul_coxForm`: double-angle formulas for
   $\sin_{3/2,3}(2u)$ and $\cos_{3/2,3}(2u)^{1/2}$ on $[0, \pi_{3/2,3}/4)$.
+
+## References
+
+* Hiroki Miyakawa, Shingo Takeuchi, *Applications of a duality between generalized trigonometric
+  and hyperbolic functions*, arXiv:2011.06834 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

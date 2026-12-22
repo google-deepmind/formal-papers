@@ -4,7 +4,6 @@ public import PaperLib.Analysis.OperatorSpace.LindbladGenerator
 public import PaperLib.InformationTheory.QuantumChannel.Channel
 public import TauCeti.LinearAlgebra.Matrix.Trace.Partial
 
-import PaperLib.InformationTheory.QuantumEntropy.Multipartite
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.ConjSqrt
 import Mathlib.Data.EReal.Operations
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
@@ -13,6 +12,7 @@ import TauCeti.Analysis.Matrix.FunctionalCalculus
 import TauCeti.Analysis.Matrix.Kronecker
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Data.EReal.Operations
+import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
 /-!
@@ -45,6 +45,11 @@ entropy subadditivity, together with a strict channel-contraction witness.
   `Matrix.IsDensityMatrix.relativeEntropy_partialTrace_kronecker`,
   `Matrix.IsDensityMatrix.vonNeumannEntropy_eq_partialTraceRight_add_partialTraceLeft_iff`,
   `QuantumInformation.exists_quantumChannel_replace_relativeEntropy_lt`.
+
+## References
+
+* John E. Gough, Nina H. Amini, *An Exact Formula for Quantum Entropy Production along Quantum
+  Trajectories*, arXiv:2407.06378 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -155,6 +160,84 @@ private lemma kronecker_isometry {𝕜 m₁ m₂ n₁ n₂ : Type*} [CommSemirin
     [Fintype m₁] [DecidableEq m₂] [Fintype n₁] [DecidableEq n₂] {U : Matrix m₁ m₂ 𝕜}
     {V : Matrix n₁ n₂ 𝕜} (hU : Uᴴ * U = 1) (hV : Vᴴ * V = 1) : (U ⊗ₖ V)ᴴ * (U ⊗ₖ V) = 1 := by
   rw [conjTranspose_kronecker, ← mul_kronecker_mul, hU, hV, one_kronecker_one]
+
+private lemma submatrix_prodComm_kronecker {R m n : Type*} [CommMagma R]
+    (A : Matrix m m R) (B : Matrix n n R) :
+    (A ⊗ₖ B).submatrix (Equiv.prodComm n m) (Equiv.prodComm n m) = B ⊗ₖ A := by
+  ext ⟨i, j⟩ ⟨k, l⟩; simp [kroneckerMap_apply, mul_comm]
+
+section SupportCompression
+variable {n 𝕜 : Type*} [Fintype n] [DecidableEq n] [RCLike 𝕜]
+
+private abbrev SupportIdx {γ : Matrix n n 𝕜} (hγ : γ.PosSemidef) : Type _ :=
+  { k : n // 0 < hγ.isHermitian.eigenvalues k }
+
+private def supportIsometry {γ : Matrix n n 𝕜} (hγ : γ.PosSemidef) :
+    Matrix n (SupportIdx hγ) 𝕜 :=
+  of fun a k ↦ (hγ.isHermitian.eigenvectorUnitary : Matrix n n 𝕜) a k.val
+
+private def supportState {γ : Matrix n n 𝕜} (hγ : γ.PosSemidef) :
+    Matrix (SupportIdx hγ) (SupportIdx hγ) 𝕜 :=
+  (supportIsometry hγ)ᴴ * γ * supportIsometry hγ
+
+private lemma conjTranspose_mul_supportIsometry {γ : Matrix n n 𝕜} (hγ : γ.PosSemidef) :
+    (supportIsometry hγ)ᴴ * supportIsometry hγ = 1 := by
+  ext k₁ k₂; simpa [supportIsometry, Matrix.mul_apply, Matrix.one_apply, Subtype.ext_iff] using
+    congr_fun₂ (Unitary.coe_star_mul_self hγ.isHermitian.eigenvectorUnitary) k₁.val k₂.val
+
+private lemma supportState_eq_diagonal {γ : Matrix n n 𝕜} (hγ : γ.PosSemidef) :
+    supportState hγ = diagonal fun k ↦ (hγ.isHermitian.eigenvalues k.val : 𝕜) := by
+  have hdiag := hγ.isHermitian.conjStarAlgAut_star_eigenvectorUnitary
+  rw [Unitary.conjStarAlgAut_star_apply] at hdiag; ext k₁ k₂
+  have h1 := congr_fun₂ hdiag k₁.val k₂.val
+  change ((star (hγ.isHermitian.eigenvectorUnitary : Matrix n n 𝕜) * γ) *
+    (hγ.isHermitian.eigenvectorUnitary : Matrix n n 𝕜)) k₁.val k₂.val = _ at h1
+  simp_rw [Matrix.mul_apply] at h1; simp_rw [supportState, Matrix.mul_apply]
+  simpa [conjTranspose_apply, supportIsometry, diagonal_apply, Function.comp_apply,
+    Subtype.ext_iff] using h1
+
+private lemma posDef_supportState {γ : Matrix n n 𝕜} (hγ : γ.PosSemidef) :
+    (supportState hγ).PosDef := by
+  rw [supportState_eq_diagonal, posDef_diagonal_iff]
+  exact fun k ↦ RCLike.ofReal_pos.mpr k.property
+
+private lemma supportIsometry_conj_supportState {γ : Matrix n n 𝕜} (hγ : γ.PosSemidef) :
+    supportIsometry hγ * supportState hγ * (supportIsometry hγ)ᴴ = γ := by
+  rw [supportState_eq_diagonal]; ext a b
+  rw [hγ.isHermitian.apply_eq_sum_eigenvalues a b, Matrix.mul_apply,
+    ← Fintype.sum_subtype_add_sum_subtype (fun k : n ↦ 0 < hγ.isHermitian.eigenvalues k)]
+  simp only [mul_diagonal, supportIsometry, of_apply, conjTranspose_apply]
+  rw [Finset.sum_eq_zero fun (k : { k : n // ¬ 0 < hγ.isHermitian.eigenvalues k }) _ ↦ by
+    simp [le_antisymm (not_lt.mp k.property) (hγ.eigenvalues_nonneg k.val)], add_zero]
+  exact Finset.sum_congr rfl fun k _ ↦ by ring
+
+private lemma trace_supportState {γ : Matrix n n 𝕜} (hγ : γ.PosSemidef) :
+    (supportState hγ).trace = γ.trace := by
+  conv_rhs => rw [← supportIsometry_conj_supportState hγ]
+  rw [trace_mul_cycle, conjTranspose_mul_supportIsometry, Matrix.one_mul]
+
+private lemma posSemidef_one_sub_supportIsometry_mul_conjTranspose {γ : Matrix n n 𝕜}
+    (hγ : γ.PosSemidef) :
+    ((1 : Matrix n n 𝕜) - supportIsometry hγ * (supportIsometry hγ)ᴴ).PosSemidef := by
+  let P : Matrix n n 𝕜 := supportIsometry hγ * (supportIsometry hγ)ᴴ
+  have hPidem : P * P = P := by
+    simp only [P, Matrix.mul_assoc]; rw [← Matrix.mul_assoc (supportIsometry hγ)ᴴ,
+      conjTranspose_mul_supportIsometry, Matrix.one_mul]
+  rw [show (1 : Matrix n n 𝕜) - P = ((1 : Matrix n n 𝕜) - P)ᴴ * ((1 : Matrix n n 𝕜) - P) by
+    rw [conjTranspose_sub, conjTranspose_one, show Pᴴ = P by simp [P, conjTranspose_mul],
+      sub_mul, mul_sub, mul_sub]
+    simp only [Matrix.one_mul, Matrix.mul_one, hPidem, sub_self, sub_zero]]
+  exact posSemidef_conjTranspose_mul_self _
+
+private lemma one_sub_supportIsometry_mul_conjTranspose_mul {γ : Matrix n n 𝕜}
+    (hγ : γ.PosSemidef) :
+    ((1 : Matrix n n 𝕜) - supportIsometry hγ * (supportIsometry hγ)ᴴ) * γ = 0 := by
+  conv_lhs => rhs; rw [← supportIsometry_conj_supportState hγ]
+  rw [sub_mul, Matrix.one_mul, Matrix.mul_assoc, Matrix.mul_assoc,
+    ← Matrix.mul_assoc _ (supportIsometry hγ), conjTranspose_mul_supportIsometry,
+    Matrix.one_mul, ← Matrix.mul_assoc, sub_self]
+
+end SupportCompression
 
 section DecidableKronecker
 variable {𝕜 m n : Type*} [RCLike 𝕜] [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
@@ -284,11 +367,10 @@ theorem PosSemidef.relativeEntropy_kronecker_right_of_isDensityMatrix {ρ σ : M
       obtain ⟨k₁, hk₁⟩ := Function.ne_iff.mp hτe_ne
       have hw_ker : (fun p : m × SupportIdx hτ.posSemidef ↦ v p.1 * e₀ p.2) ∈
           LinearMap.ker (σ ⊗ₖ τ₀).mulVecLin := by
-        rw [LinearMap.mem_ker, mulVecLin_apply,
-          PaperLib.LinearAlgebra.Matrix.kronecker_mulVec_mul]
+        rw [LinearMap.mem_ker, mulVecLin_apply, kronecker_mulVec_mul]
         ext p; simp [hv]
       have hρw := LinearMap.mem_ker.mp (hle hw_ker)
-      rw [mulVecLin_apply, PaperLib.LinearAlgebra.Matrix.kronecker_mulVec_mul] at hρw
+      rw [mulVecLin_apply, kronecker_mulVec_mul] at hρw
       ext i; exact (mul_eq_zero.mp (congrFun hρw (i, k₁))).resolve_right hk₁
     rw [relativeEntropy_of_not_ker_le hnot, relativeEntropy_of_not_ker_le hker]
 

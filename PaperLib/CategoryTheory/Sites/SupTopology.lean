@@ -86,6 +86,8 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
   Theory*][MM92] (1992), Springer, Appendix, §4, Corollary 3, and Chapters III and VI.
 * [P. T. Johnstone, *Sketches of an Elephant: A Topos Theory Compendium*][Elephant] (2002),
   Oxford University Press, Vol. 1, Section C2.2.
+* Michel Viana Smykalla, Hugo Luiz Mariano, *Relating forcing relations*, arXiv:2605.26896
+  (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -216,7 +218,7 @@ theorem subtypeNeBotInclusion_def (B : Type u) [BooleanAlgebra B] :
 /-- Object action of `subtypeNeBotInclusion`. -/
 @[simp, grind =]
 theorem subtypeNeBotInclusion_obj (B : Type u) [BooleanAlgebra B] (b : {b : B // b ≠ ⊥}) :
-    (subtypeNeBotInclusion B).obj b = b.1 :=
+    (subtypeNeBotInclusion B).obj b = b.val :=
   rfl
 
 /-- `subtypeNeBotInclusion B` is full because `{b : B // b ≠ ⊥}` carries the induced order. -/
@@ -253,22 +255,22 @@ theorem functorPushforward_subtypeNeBotInclusion_mem_iff {B : Type u} [CompleteB
   rw [mem_supTopology_iff, dense_covering]
   constructor
   · intro hsup q hqb
-    have hq_eq : q.1 = q.1 ⊓ sSup {y : B | ∃ hy : y ≤ (subtypeNeBotInclusion B).obj b,
+    have hq_eq : q.val = q.val ⊓ sSup {y : B | ∃ hy : y ≤ (subtypeNeBotInclusion B).obj b,
         S.functorPushforward (subtypeNeBotInclusion B) (homOfLE hy)} := by
       rw [hsup]
-      exact (inf_of_le_left (hqb.le : q.1 ≤ (subtypeNeBotInclusion B).obj b)).symm
+      exact (inf_of_le_left (hqb.le : q.val ≤ (subtypeNeBotInclusion B).obj b)).symm
     rw [inf_sSup_eq] at hq_eq
     have hex : ∃ y, ∃ hy : y ≤ (subtypeNeBotInclusion B).obj b,
         ∃ _ : S.functorPushforward (subtypeNeBotInclusion B) (homOfLE hy),
-        q.1 ⊓ y ≠ ⊥ := by
+        q.val ⊓ y ≠ ⊥ := by
       by_contra! hall
       have hbot : (⨆ y ∈ {y : B | ∃ hy : y ≤ (subtypeNeBotInclusion B).obj b,
-          S.functorPushforward (subtypeNeBotInclusion B) (homOfLE hy)}, q.1 ⊓ y) = ⊥ :=
+          S.functorPushforward (subtypeNeBotInclusion B) (homOfLE hy)}, q.val ⊓ y) = ⊥ :=
         iSup₂_eq_bot.mpr fun y ⟨hy, hSy⟩ ↦ hall y hy hSy
-      exact q.2 (hq_eq.trans hbot)
+      exact q.property (hq_eq.trans hbot)
     obtain ⟨y, _, ⟨c, g, f, hSg, _⟩, hne⟩ := hex
-    have hqc : q.1 ⊓ y ≤ c.1 := inf_le_right.trans f.le
-    let r : {b : B // b ≠ ⊥} := ⟨q.1 ⊓ y, hne⟩
+    have hqc : q.val ⊓ y ≤ c.val := inf_le_right.trans f.le
+    let r : {b : B // b ≠ ⊥} := ⟨q.val ⊓ y, hne⟩
     have hrq : r ≤ q := inf_le_left
     have hrc : r ≤ c := hqc
     refine ⟨r, homOfLE hrq, ?_⟩
@@ -283,12 +285,12 @@ theorem functorPushforward_subtypeNeBotInclusion_mem_iff {B : Type u} [CompleteB
     let p : {b : B // b ≠ ⊥} := ⟨(subtypeNeBotInclusion B).obj b \ x, hpne⟩
     have hpb : p ≤ b := sdiff_le
     obtain ⟨c, hcp, hSc⟩ := hdense (homOfLE hpb)
-    have hcb : c.1 ≤ (subtypeNeBotInclusion B).obj b := hcp.le.trans hpb
-    have hcx : c.1 ≤ x :=
+    have hcb : c.val ≤ (subtypeNeBotInclusion B).obj b := hcp.le.trans hpb
+    have hcx : c.val ≤ x :=
       le_sSup ⟨hcb, ⟨c, homOfLE hcb, 𝟙 ((subtypeNeBotInclusion B).obj c), hSc, rfl⟩⟩
-    have hc_sdiff : c.1 ≤ (subtypeNeBotInclusion B).obj b \ x := hcp.le
-    have hc_compl : c.1 ≤ xᶜ := hc_sdiff.trans (sdiff_eq.le.trans inf_le_right)
-    exact c.2 (le_bot_iff.mp ((le_inf hc_compl hcx).trans_eq (compl_inf_self x)))
+    have hc_sdiff : c.val ≤ (subtypeNeBotInclusion B).obj b \ x := hcp.le
+    have hc_compl : c.val ≤ xᶜ := hc_sdiff.trans (sdiff_eq.le.trans inf_le_right)
+    exact c.property (le_bot_iff.mp ((le_inf hc_compl hcx).trans_eq (compl_inf_self x)))
 
 /-- For any complete Boolean algebra `B`, `subtypeNeBotInclusion B : {b : B // b ≠ ⊥} ⥤ B` exhibits
 `({b : B // b ≠ ⊥}, dense)` as a dense subsite of `(B, supTopology B)`. -/

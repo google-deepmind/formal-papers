@@ -57,6 +57,12 @@ about `a` onto `[2 * a - b, b]` and Parseval's identity for Fourier derivatives:
 * `PDE.interval_neumann_poincare_eq_witness`
 * `PDE.interval_neumann_poincare_wirtinger_eq_witness`
 * `PDE.interval_neumann_poincare_without_mean_zero_counterexample`
+
+## References
+
+* Subrata Dey, S Ghorai, Malay Banerjee, *Analytical detection of stationary and dynamic
+  patterns in a prey-predator model with reproductive Allee effect in prey growth*,
+  arXiv:2302.02582 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -241,8 +247,8 @@ private lemma memLp_and_integral_sq_of_reflection {a b : ℝ} (hab : a < b) {f :
   rw [← intervalIntegral.integral_add_adjacent_intervals hintL hintR, hleft, hright, two_mul]
 
 private lemma fourier_add_fourier_reflect {a b : ℝ} (hab : a < b) (n : ℤ) (y : ℝ) :
-    fourier (-n) (y : AddCircle (b - (2 * a - b))) +
-        fourier (-n) ((2 * a - y : ℝ) : AddCircle (b - (2 * a - b))) =
+    AddCircle.fourier (-n) (y : AddCircle (b - (2 * a - b))) +
+        AddCircle.fourier (-n) ((2 * a - y : ℝ) : AddCircle (b - (2 * a - b))) =
       2 * exp (-(π * I * n * a / (b - a))) * (Real.cos (n * π * (y - a) / (b - a)) : ℂ) := by
   have hba : (b : ℂ) - a ≠ 0 := sub_ne_zero.2 (by exact_mod_cast hab.ne')
   set C : ℂ := -(π * I * n * a / (b - a))
@@ -251,7 +257,7 @@ private lemma fourier_add_fourier_reflect {a b : ℝ} (hab : a < b) (n : ℤ) (y
       exp (C + -Y * I) + exp (C + Y * I) := by
     rw [exp_add, exp_add]
     ring
-  rw [fourier_coe_apply, fourier_coe_apply, ofReal_cos, cos, hrhs]
+  rw [AddCircle.fourier_coe_apply, AddCircle.fourier_coe_apply, ofReal_cos, cos, hrhs]
   congr 2 <;>
   · simp only [C, Y]
     push_cast
@@ -305,7 +311,7 @@ private lemma fourierCoeffOn_evenExtension_eq_zero_of_le {a b : ℝ} (hab : a < 
     {u : ℝ → ℝ} (hu : MemLp u 2 (volume.restrict (Ioc a b)))
     (hcos : ∀ j ≤ N, ∫ x in a..b, u x * Real.cos (j * π * (x - a) / (b - a)) = 0)
     {n : ℤ} (hn : n.natAbs ≤ N) :
-    fourierCoeffOn (by linarith : 2 * a - b < b) (evenExtension a u) n = 0 := by
+    AddCircle.fourierCoeffOn (by linarith : 2 * a - b < b) (evenExtension a u) n = 0 := by
   have hcos_n : ∫ x in a..b, u x * Real.cos (n * π * (x - a) / (b - a)) = 0 := by
     set m : ℕ := n.natAbs
     have hm_le : m ≤ N := hn
@@ -326,13 +332,13 @@ private lemma fourierCoeffOn_evenExtension_eq_zero_of_le {a b : ℝ} (hab : a < 
         ring
       simp_rw [harg, Real.cos_neg]
       exact hcos m hm_le
-  rw [fourierCoeffOn_eq_integral]
+  rw [AddCircle.fourierCoeffOn_eq_integral]
   simp only [smul_eq_mul]
   rw [integral_mul_evenExtension hab hu
-    (F := fun x : ℝ ↦ fourier (-n) (x : AddCircle (b - (2 * a - b))))
-    ((fourier (-n)).continuous.comp (AddCircle.continuous_mk' _))]
-  have hpt : ∀ y : ℝ, (fourier (-n) (y : AddCircle (b - (2 * a - b))) +
-      fourier (-n) ((2 * a - y : ℝ) : AddCircle (b - (2 * a - b)))) * (u y : ℂ) =
+    (F := fun x : ℝ ↦ AddCircle.fourier (-n) (x : AddCircle (b - (2 * a - b))))
+    ((AddCircle.fourier (-n)).continuous.comp (AddCircle.continuous_mk' _))]
+  have hpt : ∀ y : ℝ, (AddCircle.fourier (-n) (y : AddCircle (b - (2 * a - b))) +
+      AddCircle.fourier (-n) ((2 * a - y : ℝ) : AddCircle (b - (2 * a - b)))) * (u y : ℂ) =
         2 * exp (-(π * I * n * a / (b - a))) *
           ((u y * Real.cos (n * π * (y - a) / (b - a)) : ℝ) : ℂ) := fun y ↦ by
     rw [fourier_add_fourier_reflect hab n y, ofReal_mul]
@@ -380,11 +386,11 @@ theorem interval_neumann_poincare_of_forall_cos_eq_zero {a b : ℝ} (hab : a < b
   obtain ⟨hg'_L2, hg'_sq⟩ := memLp_and_integral_sq_of_reflection hab hu'_L2 (s := (-1 : ℂ))
     (by simp) (fun x hx ↦ oddRefl_of_lt hx)
     (fun x hx ↦ by simpa using oddRefl_of_le hx)
-  set c : ℤ → ℂ := fourierCoeffOn h2ab g
+  set c : ℤ → ℂ := AddCircle.fourierCoeffOn h2ab g
   set K : ℝ := ((b - a) / ((N + 1) * π)) ^ 2
   have hP : HasSum (fun n : ℤ ↦ ‖c n‖ ^ 2)
       ((b - (2 * a - b))⁻¹ * ∫ x in (2 * a - b)..b, ‖g x‖ ^ 2) := by
-    simpa only [smul_eq_mul] using hasSum_sq_fourierCoeffOn h2ab hg_L2
+    simpa only [smul_eq_mul] using AddCircle.hasSum_sq_fourierCoeffOn h2ab hg_L2
   have hE : HasSum (fun n : ℤ ↦
         K * ((2 * π * (n : ℝ) / (b - (2 * a - b))) ^ 2 * ‖c n‖ ^ 2))
       (K * ((b - (2 * a - b))⁻¹ * ∫ x in (2 * a - b)..b, ‖g' x‖ ^ 2)) :=

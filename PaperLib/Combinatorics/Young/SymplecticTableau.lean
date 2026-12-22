@@ -47,9 +47,14 @@ This module develops the foundational combinatorics of King symplectic semistand
 - `SymplecticTableau.canonicalEvenSymplectic`, `SymplecticTableau.canonicalOddSymplecticCol`,
   `SymplecticTableau.nonempty_symplectic_iff`: canonical constructions, nonemptiness iff
   $\mu.\mathrm{colLen}(0) \le n$, and nontrivial witnesses at $n = 2, t = 2$.
+
+## References
+
+* Olga Azenhas, *The inverse reduction map of a symplectic column by decreasing the rank by
+  one*, arXiv:2607.25976 (2026) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace SymplecticTableau
 
@@ -57,7 +62,7 @@ namespace SymplecticTableau
 
 /-- The 1-indexed **parity-swapping involution** on $\mathbb{Z}$: maps even $2q$ to $2q - 1$
 and odd $2q - 1$ to $2q$. -/
-def paritySwapInt (x : ℤ) : ℤ :=
+@[expose] def paritySwapInt (x : ℤ) : ℤ :=
   if Even x then x - 1 else x + 1
 
 /-- Definitional formula for `SymplecticTableau.paritySwapInt`. -/
@@ -99,7 +104,7 @@ theorem paritySwapInt_injective : Function.Injective paritySwapInt :=
   paritySwapInt_involutive.injective
 
 /-- The 0-indexed **parity-swapping involution** on $\mathbb{N}$: exchanges $2q$ and $2q + 1$. -/
-def paritySwap (x : ℕ) : ℕ :=
+@[expose] def paritySwap (x : ℕ) : ℕ :=
   if Even x then x + 1 else x - 1
 
 /-- Definitional formula for `SymplecticTableau.paritySwap`. -/
@@ -173,8 +178,8 @@ theorem paritySwap_involutive : Function.Involutive paritySwap := paritySwap_par
 theorem paritySwap_injective : Function.Injective paritySwap := paritySwap_involutive.injective
 
 /-- The restricted **parity-swapping involution** on `Fin (2 * n)`. -/
-def paritySwapFin {n : ℕ} (x : Fin (2 * n)) : Fin (2 * n) :=
-  ⟨paritySwap x.1, (paritySwap_lt_two_mul_iff x.1 n).mpr x.2⟩
+@[expose] def paritySwapFin {n : ℕ} (x : Fin (2 * n)) : Fin (2 * n) :=
+  ⟨paritySwap x.val, (paritySwap_lt_two_mul_iff x.val n).mpr x.isLt⟩
 
 /-- Numeric value of `paritySwapFin`. -/
 @[simp, grind =]
@@ -184,11 +189,11 @@ theorem val_paritySwapFin {n : ℕ} (x : Fin (2 * n)) :
 /-- `paritySwapFin` is an involution on `Fin (2 * n)`. -/
 @[simp, grind =]
 theorem paritySwapFin_paritySwapFin {n : ℕ} (x : Fin (2 * n)) :
-    paritySwapFin (paritySwapFin x) = x := Fin.ext (paritySwap_paritySwap x.1)
+    paritySwapFin (paritySwapFin x) = x := Fin.ext (paritySwap_paritySwap x.val)
 
 /-- `paritySwapFin` has no fixed points on `Fin (2 * n)`. -/
 theorem paritySwapFin_ne {n : ℕ} (x : Fin (2 * n)) : paritySwapFin x ≠ x := fun h ↦
-  paritySwap_ne x.1 (congrArg Fin.val h)
+  paritySwap_ne x.val (congrArg Fin.val h)
 
 /-- `paritySwapFin` is involutive on `Fin (2 * n)`. -/
 theorem paritySwapFin_involutive (n : ℕ) : Function.Involutive (@paritySwapFin n) :=
@@ -207,28 +212,28 @@ open TauCeti (BoundedSSYT)
 /-- King's **symplectic tableau condition** (0-indexed): a semistandard tableau
 $T \in \mathrm{BoundedSSYT}(2n, \mu)$ is symplectic if every entry in its first column satisfies
 $T(i, 0) \ge 2i$ for all $i < \mu.\mathrm{colLen}(0)$. -/
-def IsSymplectic {n : ℕ} {μ : YoungDiagram} (T : BoundedSSYT (2 * n) μ) : Prop :=
-  ∀ i < μ.colLen 0, 2 * i ≤ T.1 i 0
+@[expose] def IsSymplectic {n : ℕ} {μ : YoungDiagram} (T : BoundedSSYT (2 * n) μ) : Prop :=
+  ∀ i < μ.colLen 0, 2 * i ≤ T.val i 0
 
 /-- Definitional formula for `SymplecticTableau.IsSymplectic`. -/
 theorem isSymplectic_def {n : ℕ} {μ : YoungDiagram} (T : BoundedSSYT (2 * n) μ) :
-    IsSymplectic T ↔ ∀ i < μ.colLen 0, 2 * i ≤ T.1 i 0 := Iff.rfl
+    IsSymplectic T ↔ ∀ i < μ.colLen 0, 2 * i ≤ T.val i 0 := Iff.rfl
 
 /-- Characterization of `SymplecticTableau.IsSymplectic`. -/
-@[simp, grind =]
+@[grind =]
 theorem isSymplectic_iff {n : ℕ} {μ : YoungDiagram} {T : BoundedSSYT (2 * n) μ} :
-    IsSymplectic T ↔ ∀ i < μ.colLen 0, 2 * i ≤ T.1 i 0 := Iff.rfl
+    IsSymplectic T ↔ ∀ i < μ.colLen 0, 2 * i ≤ T.val i 0 := Iff.rfl
 
 /-- Decidability of `SymplecticTableau.IsSymplectic`. -/
 instance instDecidableIsSymplectic {n : ℕ} {μ : YoungDiagram} (T : BoundedSSYT (2 * n) μ) :
     Decidable (IsSymplectic T) :=
-  decidable_of_iff (∀ i ∈ Finset.range (μ.colLen 0), 2 * i ≤ T.1 i 0) (by
+  decidable_of_iff (∀ i ∈ Finset.range (μ.colLen 0), 2 * i ≤ T.val i 0) (by
     simp only [Finset.mem_range, isSymplectic_iff])
 
 /-- 1-indexed King symplectic characterization: `IsSymplectic T` holds if and only if for every
 1-based row $1 \le k \le \mu.\mathrm{colLen}(0)$, $T(k - 1, 0) + 1 \ge 2k - 1$. -/
 theorem isSymplectic_iff_oneIndexed {n : ℕ} {μ : YoungDiagram} (T : BoundedSSYT (2 * n) μ) :
-    IsSymplectic T ↔ ∀ k, 1 ≤ k → k ≤ μ.colLen 0 → 2 * k - 1 ≤ T.1 (k - 1) 0 + 1 := by
+    IsSymplectic T ↔ ∀ k, 1 ≤ k → k ≤ μ.colLen 0 → 2 * k - 1 ≤ T.val (k - 1) 0 + 1 := by
   rw [isSymplectic_iff]
   constructor
   · intro hT k hk1 hk2; have hi := hT (k - 1) (by omega); omega
@@ -239,9 +244,9 @@ theorem isSymplectic_iff_oneIndexed {n : ℕ} {μ : YoungDiagram} (T : BoundedSS
 /-- In a King symplectic tableau, every cell `(i, j) ∈ μ` has entry at least `2 * i`. -/
 theorem two_mul_le_entry_of_isSymplectic {n : ℕ} {μ : YoungDiagram}
     {T : BoundedSSYT (2 * n) μ} (hT : IsSymplectic T) {i j : ℕ} (hij : (i, j) ∈ μ) :
-    2 * i ≤ T.1 i j :=
+    2 * i ≤ T.val i j :=
   (isSymplectic_iff.mp hT i (YoungDiagram.lt_colLen_zero_of_mem hij)).trans
-    (T.1.row_weak_of_le (Nat.zero_le j) hij)
+    (T.val.row_weak_of_le (Nat.zero_le j) hij)
 
 /-- A King symplectic tableau in the alphabet `{0, …, 2 * n - 1}` has at most `n` rows. -/
 theorem colLen_le_of_isSymplectic {n : ℕ} {μ : YoungDiagram}
@@ -255,7 +260,7 @@ theorem colLen_le_of_isSymplectic {n : ℕ} {μ : YoungDiagram}
 entry satisfies $t \le (T(t - 1, 0) + 2) / 2$. -/
 theorem two_mul_pred_le_last_of_isSymplectic {n t : ℕ}
     {T : BoundedSSYT (2 * n) (YoungDiagram.vertical t)} (ht : 0 < t) (hT : IsSymplectic T) :
-    t ≤ n ∧ t ≤ (T.1 (t - 1) 0 + 2) / 2 := by
+    t ≤ n ∧ t ≤ (T.val (t - 1) 0 + 2) / 2 := by
   have hcol : t ≤ n := by
     simpa [YoungDiagram.colLen_vertical_zero] using colLen_le_of_isSymplectic hT
   have hlast := isSymplectic_iff.mp hT (t - 1) (by rw [YoungDiagram.colLen_vertical_zero]; omega)
@@ -265,17 +270,17 @@ theorem two_mul_pred_le_last_of_isSymplectic {n t : ℕ}
 row index $i$, necessarily with $1 \le i < \mu.\mathrm{colLen}(0)$. -/
 theorem existsUnique_min_not_isSymplectic {n : ℕ} {μ : YoungDiagram}
     (T : BoundedSSYT (2 * n) μ) (hnot : ¬ IsSymplectic T) :
-    ∃! i, 1 ≤ i ∧ i < μ.colLen 0 ∧ T.1 i 0 < 2 * i ∧ ∀ r < i, 2 * r ≤ T.1 r 0 := by
+    ∃! i, 1 ≤ i ∧ i < μ.colLen 0 ∧ T.val i 0 < 2 * i ∧ ∀ r < i, 2 * r ≤ T.val r 0 := by
   classical
-  have hex : ∃ j, j < μ.colLen 0 ∧ T.1 j 0 < 2 * j := by
+  have hex : ∃ j, j < μ.colLen 0 ∧ T.val j 0 < 2 * j := by
     rw [isSymplectic_iff] at hnot; push Not at hnot; exact hnot
   let i := Nat.find hex
-  have hi_spec : i < μ.colLen 0 ∧ T.1 i 0 < 2 * i := Nat.find_spec hex
+  have hi_spec : i < μ.colLen 0 ∧ T.val i 0 < 2 * i := Nat.find_spec hex
   have hi_pos : 1 ≤ i := by
     rcases Nat.eq_zero_or_pos i with h0 | hpos
     · exfalso; have := hi_spec.2; omega
     · exact hpos
-  have hprev : ∀ r < i, 2 * r ≤ T.1 r 0 := by
+  have hprev : ∀ r < i, 2 * r ≤ T.val r 0 := by
     intro r hr; by_contra! hlt
     exact Nat.find_min hex hr ⟨hr.trans hi_spec.1, hlt⟩
   refine ⟨i, ⟨hi_pos, hi_spec.1, hi_spec.2, hprev⟩, ?_⟩
@@ -288,26 +293,26 @@ theorem existsUnique_min_not_isSymplectic {n : ℕ} {μ : YoungDiagram}
 /-- At the minimal violation row $i$ of a non-symplectic tableau, necessarily $i < 2n$, the prior
 entry equals $2i - 2$, and the violating entry equals $2i - 1$. -/
 theorem minViolation_eq {n : ℕ} {μ : YoungDiagram} (T : BoundedSSYT (2 * n) μ)
-    {i : ℕ} (hi1 : 1 ≤ i) (hi2 : i < μ.colLen 0) (hviol : T.1 i 0 < 2 * i)
-    (hprev : 2 * (i - 1) ≤ T.1 (i - 1) 0) :
-    i < 2 * n ∧ T.1 (i - 1) 0 = 2 * i - 2 ∧ T.1 i 0 = 2 * i - 1 := by
+    {i : ℕ} (hi1 : 1 ≤ i) (hi2 : i < μ.colLen 0) (hviol : T.val i 0 < 2 * i)
+    (hprev : 2 * (i - 1) ≤ T.val (i - 1) 0) :
+    i < 2 * n ∧ T.val (i - 1) 0 = 2 * i - 2 ∧ T.val i 0 = 2 * i - 1 := by
   have hmem : (i, 0) ∈ μ := YoungDiagram.mem_iff_lt_colLen.mpr hi2
-  have hle_i : i ≤ T.1 i 0 := SemistandardYoungTableau.le_entry T.1 hmem
-  have hlt_2n : T.1 i 0 < 2 * n := T.entry_lt hmem
-  have hstrict : T.1 (i - 1) 0 < T.1 i 0 := T.1.col_strict (by omega) hmem
+  have hle_i : i ≤ T.val i 0 := SemistandardYoungTableau.le_entry T.val hmem
+  have hlt_2n : T.val i 0 < 2 * n := T.entry_lt hmem
+  have hstrict : T.val (i - 1) 0 < T.val i 0 := T.val.col_strict (by omega) hmem
   refine ⟨hlt_2n.trans_le' hle_i, ?_, ?_⟩ <;> omega
 
 /-- If no two adjacent entries in column $0$ form a consecutive parity pair $(2q, 2q + 1)$, then
 $T$ is King symplectic. -/
 theorem isSymplectic_of_no_consecutive_parityPair {n : ℕ} {μ : YoungDiagram}
     (T : BoundedSSYT (2 * n) μ)
-    (h : ∀ i, i + 1 < μ.colLen 0 → ¬ (Even (T.1 i 0) ∧ T.1 (i + 1) 0 = T.1 i 0 + 1)) :
+    (h : ∀ i, i + 1 < μ.colLen 0 → ¬ (Even (T.val i 0) ∧ T.val (i + 1) 0 = T.val i 0 + 1)) :
     IsSymplectic T := by
   by_contra hnot
   obtain ⟨i, ⟨hi1, hi2, hviol, hprev⟩, _⟩ := existsUnique_min_not_isSymplectic T hnot
   obtain ⟨_, h1, h2⟩ := minViolation_eq T hi1 hi2 hviol (hprev (i - 1) (by omega))
-  have hev : Even (T.1 (i - 1) 0) := ⟨i - 1, by omega⟩
-  have hsucc : T.1 (i - 1 + 1) 0 = T.1 (i - 1) 0 + 1 := by
+  have hev : Even (T.val (i - 1) 0) := ⟨i - 1, by omega⟩
+  have hsucc : T.val (i - 1 + 1) 0 = T.val (i - 1) 0 + 1 := by
     have heq : i - 1 + 1 = i := by omega
     rw [heq]; omega
   exact h (i - 1) (by omega) ⟨hev, hsucc⟩
@@ -328,7 +333,7 @@ theorem isSymplectic_vertical_one {n : ℕ}
 `(0, 1)`. -/
 theorem isSymplectic_vertical_two_iff {n : ℕ}
     (T : BoundedSSYT (2 * n) (YoungDiagram.vertical 2)) :
-    IsSymplectic T ↔ ¬ (T.1 0 0 = 0 ∧ T.1 1 0 = 1) := by
+    IsSymplectic T ↔ ¬ (T.val 0 0 = 0 ∧ T.val 1 0 = 1) := by
   rw [isSymplectic_iff]
   constructor
   · intro hT ⟨_, h1⟩
@@ -337,10 +342,10 @@ theorem isSymplectic_vertical_two_iff {n : ℕ}
     rw [YoungDiagram.colLen_vertical_zero] at hi
     rcases i with _ | _ | i
     · simp
-    · change 2 * 1 ≤ T.1 1 0
+    · change 2 * 1 ≤ T.val 1 0
       by_contra! hlt
-      have hstrict : T.1 0 0 < T.1 1 0 :=
-        T.1.col_strict (by omega) (YoungDiagram.mem_vertical.mpr ⟨by omega, rfl⟩)
+      have hstrict : T.val 0 0 < T.val 1 0 :=
+        T.val.col_strict (by omega) (YoungDiagram.mem_vertical.mpr ⟨by omega, rfl⟩)
       exact hnot ⟨by omega, by omega⟩
     · omega
 
@@ -352,7 +357,7 @@ namespace TauCeti.BoundedSSYT
 
 /-- Restricting a bounded semistandard tableau `T` to its first column gives a single-column
 bounded tableau of shape `YoungDiagram.vertical (μ.colLen 0)`. -/
-def firstCol {m : ℕ} {μ : YoungDiagram} (T : BoundedSSYT m μ) :
+@[expose] def firstCol {m : ℕ} {μ : YoungDiagram} (T : BoundedSSYT m μ) :
     BoundedSSYT m (YoungDiagram.vertical (μ.colLen 0)) :=
   BoundedSSYT.ofColFinset (by rw [YoungDiagram.rowLen_vertical]; split_ifs <;> omega) T.colFinset
     (by rw [T.card_colFinset, YoungDiagram.colLen_vertical_zero])
@@ -360,13 +365,13 @@ def firstCol {m : ℕ} {μ : YoungDiagram} (T : BoundedSSYT m μ) :
 /-- Entry formula for `TauCeti.BoundedSSYT.firstCol`. -/
 @[simp, grind =]
 theorem firstCol_apply {m : ℕ} {μ : YoungDiagram} (T : BoundedSSYT m μ) (i j : ℕ) :
-    T.firstCol.1 i j = if i < μ.colLen 0 ∧ j = 0 then T.1 i 0 else 0 := by
+    T.firstCol.val i j = if i < μ.colLen 0 ∧ j = 0 then T.val i 0 else 0 := by
   rw [firstCol, BoundedSSYT.ofColFinset_apply]
   simp only [YoungDiagram.colLen_vertical_zero]
   split_ifs with h
   · obtain ⟨hi, _⟩ := h
     let f : Fin ((YoungDiagram.vertical (μ.colLen 0)).colLen 0) → Fin m := fun k ↦
-      T.colEntry ⟨k.1, by simpa [YoungDiagram.colLen_vertical_zero] using k.2⟩
+      T.colEntry ⟨k.val, by simpa [YoungDiagram.colLen_vertical_zero] using k.isLt⟩
     have hf_mem : ∀ k, f k ∈ T.colFinset := fun k ↦ T.mem_colFinset.mpr ⟨_, rfl⟩
     have hf_mono : StrictMono f := fun a b hab ↦ T.colEntry_strictMono hab
     have huniq := Finset.orderEmbOfFin_unique (s := T.colFinset)
@@ -378,7 +383,7 @@ theorem firstCol_apply {m : ℕ} {μ : YoungDiagram} (T : BoundedSSYT m μ) (i j
 
 /-- Column $0$ of a single-column tableau `T` is strictly increasing on `{0, …, l - 1}`. -/
 theorem strictMono_colZero {m l : ℕ} (T : BoundedSSYT m (YoungDiagram.vertical l))
-    {i j : ℕ} (hij : i < j) (hj : j < l) : T.1 i 0 < T.1 j 0 := by
+    {i j : ℕ} (hij : i < j) (hj : j < l) : T.val i 0 < T.val j 0 := by
   have hi : i < (YoungDiagram.vertical l).colLen 0 := by
     rw [YoungDiagram.colLen_vertical_zero]; omega
   have hj' : j < (YoungDiagram.vertical l).colLen 0 := by
@@ -396,17 +401,18 @@ open TauCeti (BoundedSSYT)
 
 /-- The finite set of $\mathbb{N}$-entries appearing in column $0$ of a single-column bounded
 tableau, wrapping `TauCeti.BoundedSSYT.colFinset`. -/
-def toColFinset {m l : ℕ} (T : BoundedSSYT m (YoungDiagram.vertical l)) : Finset ℕ :=
+@[expose] def toColFinset {m l : ℕ} (T : BoundedSSYT m (YoungDiagram.vertical l)) : Finset ℕ :=
   T.colFinset.image Fin.val
 
 /-- Membership in `SymplecticTableau.toColFinset T`. -/
 @[simp, grind =]
 theorem mem_toColFinset {m l : ℕ} (T : BoundedSSYT m (YoungDiagram.vertical l)) {x : ℕ} :
-    x ∈ toColFinset T ↔ ∃ i < l, T.1 i 0 = x := by
+    x ∈ toColFinset T ↔ ∃ i < l, T.val i 0 = x := by
   simp only [toColFinset, Finset.mem_image, BoundedSSYT.mem_colFinset]
   constructor
   · rintro ⟨_, ⟨i, rfl⟩, rfl⟩
-    exact ⟨i.1, by simpa [YoungDiagram.colLen_vertical_zero] using i.2, (T.colEntry_val i).symm⟩
+    exact ⟨i.val, by simpa [YoungDiagram.colLen_vertical_zero] using i.isLt,
+        (T.colEntry_val i).symm⟩
   · rintro ⟨i, hi, rfl⟩
     let k : Fin ((YoungDiagram.vertical l).colLen 0) :=
       ⟨i, by simpa [YoungDiagram.colLen_vertical_zero] using hi⟩
@@ -415,7 +421,7 @@ theorem mem_toColFinset {m l : ℕ} (T : BoundedSSYT m (YoungDiagram.vertical l)
 /-- Every entry of `toColFinset T` lies in `{0, …, m - 1}`. -/
 theorem toColFinset_subset_range {m l : ℕ} (T : BoundedSSYT m (YoungDiagram.vertical l)) :
     toColFinset T ⊆ Finset.range m :=
-  Finset.image_subset_iff.mpr fun y _ ↦ Finset.mem_range.mpr y.2
+  Finset.image_subset_iff.mpr fun y _ ↦ Finset.mem_range.mpr y.isLt
 
 /-- The cardinality of `toColFinset T` equals the column height `l`. -/
 @[simp, grind =]
@@ -428,15 +434,15 @@ theorem card_toColFinset {m l : ℕ} (T : BoundedSSYT m (YoungDiagram.vertical l
 @[simp, grind =]
 theorem orderEmbOfFin_toColFinset {m l : ℕ} (T : BoundedSSYT m (YoungDiagram.vertical l))
     (i : Fin l) :
-    (toColFinset T).orderEmbOfFin (card_toColFinset T) i = T.1 i 0 := by
+    (toColFinset T).orderEmbOfFin (card_toColFinset T) i = T.val i 0 := by
   have huniq := Finset.orderEmbOfFin_unique (card_toColFinset T)
-    (f := fun k : Fin l ↦ T.1 k 0) (fun k ↦ (mem_toColFinset T).mpr ⟨k.1, k.2, rfl⟩)
-    (fun a b hab ↦ T.strictMono_colZero hab b.2)
+    (f := fun k : Fin l ↦ T.val k 0) (fun k ↦ (mem_toColFinset T).mpr ⟨k.val, k.isLt, rfl⟩)
+    (fun a b hab ↦ T.strictMono_colZero hab b.isLt)
   exact (congrFun huniq i).symm
 
 /-- The list of column-$0$ entries of a single-column bounded tableau `T`. -/
-def toColList {m l : ℕ} (T : BoundedSSYT m (YoungDiagram.vertical l)) : List ℕ :=
-  List.ofFn (fun i : Fin l ↦ T.1 i 0)
+@[expose] def toColList {m l : ℕ} (T : BoundedSSYT m (YoungDiagram.vertical l)) : List ℕ :=
+  List.ofFn (fun i : Fin l ↦ T.val i 0)
 
 /-- `toColList T` equals the ascending sort of `toColFinset T`. -/
 theorem toColList_eq_sort {m l : ℕ} (T : BoundedSSYT m (YoungDiagram.vertical l)) :
@@ -445,8 +451,8 @@ theorem toColList_eq_sort {m l : ℕ} (T : BoundedSSYT m (YoungDiagram.vertical 
     simp [toColList, card_toColFinset]
   refine List.ext_getElem hlen fun i hi1 hi2 ↦ ?_
   have hil : i < l := by simpa [toColList] using hi1
-  have h1 : (toColList T)[i] = T.1 i 0 := by simp [toColList]
-  have h2 : ((toColFinset T).sort (· ≤ ·))[i] = T.1 i 0 := by
+  have h1 : (toColList T)[i] = T.val i 0 := by simp [toColList]
+  have h2 : ((toColFinset T).sort (· ≤ ·))[i] = T.val i 0 := by
     rw [← orderEmbOfFin_toColFinset T ⟨i, hil⟩, Finset.orderEmbOfFin_apply]; rfl
   exact h1.trans h2.symm
 
@@ -467,7 +473,7 @@ theorem isSymplectic_iff_firstCol {n : ℕ} {μ : YoungDiagram}
 /-- A finite subset $s \subseteq \mathbb{N}$ is **symplectic**
 (`SymplecticTableau.IsSymplecticFinset`) if its $i$-th smallest element (0-indexed) is at least
 $2i$ for every $i < |s|$. -/
-def IsSymplecticFinset (s : Finset ℕ) : Prop :=
+@[expose] def IsSymplecticFinset (s : Finset ℕ) : Prop :=
   ∀ i (hi : i < s.card), 2 * i ≤ s.orderEmbOfFin rfl ⟨i, hi⟩
 
 /-- Definitional formula for `SymplecticTableau.IsSymplecticFinset`. -/
@@ -475,13 +481,13 @@ theorem isSymplecticFinset_def (s : Finset ℕ) :
     IsSymplecticFinset s ↔ ∀ i (hi : i < s.card), 2 * i ≤ s.orderEmbOfFin rfl ⟨i, hi⟩ := Iff.rfl
 
 /-- Characterization of `SymplecticTableau.IsSymplecticFinset`. -/
-@[simp, grind =]
+@[grind =]
 theorem isSymplecticFinset_iff {s : Finset ℕ} :
     IsSymplecticFinset s ↔ ∀ i (hi : i < s.card), 2 * i ≤ s.orderEmbOfFin rfl ⟨i, hi⟩ := Iff.rfl
 
 /-- Decidability of `SymplecticTableau.IsSymplecticFinset`. -/
 instance instDecidableIsSymplecticFinset (s : Finset ℕ) : Decidable (IsSymplecticFinset s) :=
-  decidable_of_iff (∀ i : Fin s.card, 2 * i.1 ≤ s.orderEmbOfFin rfl i) (by
+  decidable_of_iff (∀ i : Fin s.card, 2 * i.val ≤ s.orderEmbOfFin rfl i) (by
     simp only [isSymplecticFinset_iff, Fin.forall_iff])
 
 /-- The empty finset is symplectic. -/
@@ -518,30 +524,30 @@ private theorem orderEmbOfFin_le_of_subset {s' s : Finset ℕ} (hsub : s' ⊆ s)
   have hcard : i < s.card := lt_of_lt_of_le hi (Finset.card_le_card hsub)
   let g := s.orderIsoOfFin rfl
   let f : Fin (i + 1) → Fin i := fun r ↦
-    let hr : r.1 < s'.card := lt_of_lt_of_le r.2 (Nat.succ_le_of_lt hi)
-    let y : s := ⟨s'.orderEmbOfFin rfl ⟨r.1, hr⟩, hsub (Finset.orderEmbOfFin_mem _ _ _)⟩
+    let hr : r.val < s'.card := lt_of_lt_of_le r.isLt (Nat.succ_le_of_lt hi)
+    let y : s := ⟨s'.orderEmbOfFin rfl ⟨r.val, hr⟩, hsub (Finset.orderEmbOfFin_mem _ _ _)⟩
     have hy : g.symm y < ⟨i, hcard⟩ := by
       rw [← g.lt_iff_lt, g.apply_symm_apply, ← Subtype.coe_lt_coe,
         Finset.coe_orderIsoOfFin_apply]
       have hmono := (s'.orderEmbOfFin rfl).monotone
-        (Fin.mk_le_mk.mpr (Nat.le_of_lt_succ r.2) : (⟨r.1, hr⟩ : Fin s'.card) ≤ ⟨i, hi⟩)
+        (Fin.mk_le_mk.mpr (Nat.le_of_lt_succ r.isLt) : (⟨r.val, hr⟩ : Fin s'.card) ≤ ⟨i, hi⟩)
       exact hmono.trans_lt hlt
-    ⟨(g.symm y).1, hy⟩
+    ⟨(g.symm y).val, hy⟩
   have hfinj : Function.Injective f := by
     intro a b hab
-    have ha : a.1 < s'.card := lt_of_lt_of_le a.2 (Nat.succ_le_of_lt hi)
-    have hb : b.1 < s'.card := lt_of_lt_of_le b.2 (Nat.succ_le_of_lt hi)
-    have hval : (f a).1 = (f b).1 := congrArg Fin.val hab
-    have h1 : g.symm ⟨s'.orderEmbOfFin rfl ⟨a.1, ha⟩,
+    have ha : a.val < s'.card := lt_of_lt_of_le a.isLt (Nat.succ_le_of_lt hi)
+    have hb : b.val < s'.card := lt_of_lt_of_le b.isLt (Nat.succ_le_of_lt hi)
+    have hval : (f a).val = (f b).val := congrArg Fin.val hab
+    have h1 : g.symm ⟨s'.orderEmbOfFin rfl ⟨a.val, ha⟩,
         hsub (Finset.orderEmbOfFin_mem _ _ _)⟩ =
-        g.symm ⟨s'.orderEmbOfFin rfl ⟨b.1, hb⟩,
+        g.symm ⟨s'.orderEmbOfFin rfl ⟨b.val, hb⟩,
         hsub (Finset.orderEmbOfFin_mem _ _ _)⟩ :=
       Fin.ext hval
-    have h2 : s'.orderEmbOfFin rfl ⟨a.1, ha⟩ = s'.orderEmbOfFin rfl ⟨b.1, hb⟩ :=
+    have h2 : s'.orderEmbOfFin rfl ⟨a.val, ha⟩ = s'.orderEmbOfFin rfl ⟨b.val, hb⟩ :=
       congrArg (Subtype.val : ↥s → ℕ) (g.symm.injective h1)
-    have h3 : (⟨a.1, ha⟩ : Fin s'.card) = ⟨b.1, hb⟩ :=
+    have h3 : (⟨a.val, ha⟩ : Fin s'.card) = ⟨b.val, hb⟩ :=
       (s'.orderEmbOfFin rfl).injective h2
-    have hval3 : a.1 = b.1 := congrArg (Fin.val : Fin s'.card → ℕ) h3
+    have hval3 : a.val = b.val := congrArg (Fin.val : Fin s'.card → ℕ) h3
     exact Fin.ext hval3
   have hle := Fintype.card_le_of_injective f hfinj
   simp only [Fintype.card_fin] at hle; omega
@@ -553,8 +559,8 @@ theorem isSymplecticFinset_subset {s' s : Finset ℕ} (hsub : s' ⊆ s)
 
 /-- Constructs a single-column bounded tableau of shape `YoungDiagram.vertical l` from an
 $l$-element subset `s ⊆ Finset.range m`, wrapping `TauCeti.BoundedSSYT.ofColFinset`. -/
-def ofColFinset {m l : ℕ} (s : Finset ℕ) (hs : s ⊆ Finset.range m) (hc : s.card = l) :
-    TauCeti.BoundedSSYT m (YoungDiagram.vertical l) :=
+@[expose] def ofColFinset {m l : ℕ} (s : Finset ℕ) (hs : s ⊆ Finset.range m)
+    (hc : s.card = l) : TauCeti.BoundedSSYT m (YoungDiagram.vertical l) :=
   TauCeti.BoundedSSYT.ofColFinset (by rw [YoungDiagram.rowLen_vertical]; split_ifs <;> omega)
     (s.attachFin fun _ hx ↦ Finset.mem_range.mp (hs hx))
     (by rw [Finset.card_attachFin, hc, YoungDiagram.colLen_vertical_zero])
@@ -563,13 +569,13 @@ def ofColFinset {m l : ℕ} (s : Finset ℕ) (hs : s ⊆ Finset.range m) (hc : s
 @[simp, grind =]
 theorem ofColFinset_apply {m l : ℕ} (s : Finset ℕ) (hs : s ⊆ Finset.range m)
     (hc : s.card = l) (i j : ℕ) :
-    (ofColFinset s hs hc).1 i j =
+    (ofColFinset s hs hc).val i j =
       if h : i < l ∧ j = 0 then s.orderEmbOfFin hc ⟨i, h.1⟩ else 0 := by
   rw [ofColFinset, TauCeti.BoundedSSYT.ofColFinset_apply]
   simp only [YoungDiagram.colLen_vertical_zero]
   split_ifs with hij
   · let f : Fin ((YoungDiagram.vertical l).colLen 0) → Fin m := fun k ↦
-      ⟨s.orderEmbOfFin hc ⟨k.1, by simpa [YoungDiagram.colLen_vertical_zero] using k.2⟩,
+      ⟨s.orderEmbOfFin hc ⟨k.val, by simpa [YoungDiagram.colLen_vertical_zero] using k.isLt⟩,
         Finset.mem_range.mp (hs (Finset.orderEmbOfFin_mem s hc _))⟩
     have hf_mem : ∀ k, f k ∈ s.attachFin fun _ hx ↦ Finset.mem_range.mp (hs hx) := fun k ↦
       (Finset.mem_attachFin _).mpr (Finset.orderEmbOfFin_mem s hc _)
@@ -592,17 +598,17 @@ theorem toColFinset_ofColFinset {m l : ℕ} (s : Finset ℕ) (hs : s ⊆ Finset.
 /-- Canonical bijection between single-column bounded tableaux
 `TauCeti.BoundedSSYT m (YoungDiagram.vertical l)` and $l$-element subsets of
 `Finset.range m`, built by composing `TauCeti.BoundedSSYT.colFinsetEquiv`. -/
-def colFinsetEquiv (m l : ℕ) :
+@[expose] def colFinsetEquiv (m l : ℕ) :
     TauCeti.BoundedSSYT m (YoungDiagram.vertical l) ≃
       {s : Finset ℕ // s ⊆ Finset.range m ∧ s.card = l} :=
   (TauCeti.BoundedSSYT.colFinsetEquiv (N := m) (μ := YoungDiagram.vertical l)
     (by rw [YoungDiagram.rowLen_vertical]; split_ifs <;> omega)).trans
-    { toFun := fun s ↦ ⟨s.1.image Fin.val,
-        Finset.image_subset_iff.mpr fun y _ ↦ Finset.mem_range.mpr y.2,
-        by rw [Finset.card_image_of_injective _ Fin.val_injective, s.2,
+    { toFun := fun s ↦ ⟨s.val.image Fin.val,
+        Finset.image_subset_iff.mpr fun y _ ↦ Finset.mem_range.mpr y.isLt,
+        by rw [Finset.card_image_of_injective _ Fin.val_injective, s.property,
           YoungDiagram.colLen_vertical_zero]⟩
-      invFun := fun s ↦ ⟨s.1.attachFin fun _ hx ↦ Finset.mem_range.mp (s.2.1 hx),
-        by rw [Finset.card_attachFin, s.2.2, YoungDiagram.colLen_vertical_zero]⟩
+      invFun := fun s ↦ ⟨s.val.attachFin fun _ hx ↦ Finset.mem_range.mp (s.property.1 hx),
+        by rw [Finset.card_attachFin, s.property.2, YoungDiagram.colLen_vertical_zero]⟩
       left_inv := fun s ↦ Subtype.ext <| by
         ext ⟨x, hx⟩
         simp only [Finset.mem_attachFin, Finset.mem_image]
@@ -613,14 +619,14 @@ def colFinsetEquiv (m l : ℕ) :
 @[simp, grind =]
 theorem colFinsetEquiv_apply (m l : ℕ)
     (T : TauCeti.BoundedSSYT m (YoungDiagram.vertical l)) :
-    (colFinsetEquiv m l T).1 = toColFinset T := by
+    (colFinsetEquiv m l T).val = toColFinset T := by
   simp [colFinsetEquiv, toColFinset]
 
 /-- Inverse evaluation of `SymplecticTableau.colFinsetEquiv`. -/
 @[simp, grind =]
 theorem colFinsetEquiv_symm_apply (m l : ℕ)
     (s : {s : Finset ℕ // s ⊆ Finset.range m ∧ s.card = l}) :
-    (colFinsetEquiv m l).symm s = ofColFinset s.1 s.2.1 s.2.2 := by
+    (colFinsetEquiv m l).symm s = ofColFinset s.val s.property.1 s.property.2 := by
   simp [colFinsetEquiv, ofColFinset]
 
 /-- `SymplecticTableau.toColFinset` is injective on `BoundedSSYT m (YoungDiagram.vertical l)`. -/
@@ -652,7 +658,7 @@ theorem isSymplectic_ofColFinset_iff {n l : ℕ} (s : Finset ℕ)
   simp only [YoungDiagram.colLen_vertical_zero]
   constructor <;> intro h i hi
   · simpa [ofColFinset_apply, hi] using h i hi
-  · have h' : (ofColFinset s hs rfl).1 i 0 = s.orderEmbOfFin rfl ⟨i, hi⟩ := by
+  · have h' : (ofColFinset s hs rfl).val i 0 = s.orderEmbOfFin rfl ⟨i, hi⟩ := by
       simp [ofColFinset_apply, hi]
     rw [h']
     exact h i hi
@@ -676,7 +682,7 @@ theorem isSymplectic_of_subCol {n l : ℕ}
 
 /-- The single-column bounded tableau of height $m - 1$ omitting the letter $x < m$ from the
 alphabet $\{0, \dots, m - 1\}$. -/
-def colComplement {m : ℕ} (x : ℕ) (hx : x < m) :
+@[expose] def colComplement {m : ℕ} (x : ℕ) (hx : x < m) :
     TauCeti.BoundedSSYT m (YoungDiagram.vertical (m - 1)) :=
   ofColFinset ((Finset.range m).erase x) (Finset.erase_subset x (Finset.range m)) (by
     rw [Finset.card_erase_of_mem (Finset.mem_range.mpr hx), Finset.card_range])
@@ -697,7 +703,7 @@ theorem toColFinset_colComplement_eq {m : ℕ}
 
 /-- The canonical even-letter King symplectic tableau of shape $\mu$ on `{0, …, 2 * n - 1}`,
 placing `2 * i` in every cell `(i, j) ∈ μ` whenever `μ.colLen 0 ≤ n`. -/
-def canonicalEvenSymplectic (n : ℕ) (μ : YoungDiagram) (hμ : μ.colLen 0 ≤ n) :
+@[expose] def canonicalEvenSymplectic (n : ℕ) (μ : YoungDiagram) (hμ : μ.colLen 0 ≤ n) :
     TauCeti.BoundedSSYT (2 * n) μ where
   val :=
     { entry i j := if (i, j) ∈ μ then 2 * i else 0
@@ -720,7 +726,7 @@ def canonicalEvenSymplectic (n : ℕ) (μ : YoungDiagram) (hμ : μ.colLen 0 ≤
 @[simp, grind =]
 theorem canonicalEvenSymplectic_apply (n : ℕ) (μ : YoungDiagram) (hμ : μ.colLen 0 ≤ n)
     (i j : ℕ) :
-    (canonicalEvenSymplectic n μ hμ).1 i j = if (i, j) ∈ μ then 2 * i else 0 := rfl
+    (canonicalEvenSymplectic n μ hμ).val i j = if (i, j) ∈ μ then 2 * i else 0 := rfl
 
 /-- `canonicalEvenSymplectic n μ hμ` is always King symplectic. -/
 theorem isSymplectic_canonicalEvenSymplectic (n : ℕ) (μ : YoungDiagram) (hμ : μ.colLen 0 ≤ n) :
@@ -731,7 +737,7 @@ theorem isSymplectic_canonicalEvenSymplectic (n : ℕ) (μ : YoungDiagram) (hμ 
 
 /-- The canonical odd-letter King symplectic single-column tableau of height $t \le n$ on
 `{0, …, 2 * n - 1}`, placing `2 * i + 1` in row `i < t`. -/
-def canonicalOddSymplecticCol (n t : ℕ) (ht : t ≤ n) :
+@[expose] def canonicalOddSymplecticCol (n t : ℕ) (ht : t ≤ n) :
     TauCeti.BoundedSSYT (2 * n) (YoungDiagram.vertical t) :=
   ofColFinset ((Finset.range t).image fun i ↦ 2 * i + 1)
     (Finset.image_subset_iff.mpr fun i hi ↦
@@ -741,14 +747,14 @@ def canonicalOddSymplecticCol (n t : ℕ) (ht : t ≤ n) :
 /-- Entry formula for `SymplecticTableau.canonicalOddSymplecticCol`. -/
 @[simp, grind =]
 theorem canonicalOddSymplecticCol_apply (n t : ℕ) (ht : t ≤ n) (i j : ℕ) :
-    (canonicalOddSymplecticCol n t ht).1 i j = if i < t ∧ j = 0 then 2 * i + 1 else 0 := by
+    (canonicalOddSymplecticCol n t ht).val i j = if i < t ∧ j = 0 then 2 * i + 1 else 0 := by
   rw [canonicalOddSymplecticCol, ofColFinset_apply]
   split_ifs with hij
   · have huniq := Finset.orderEmbOfFin_unique
       (s := (Finset.range t).image fun k ↦ 2 * k + 1)
       (by rw [Finset.card_image_of_injective _ (fun _ _ h ↦ by omega), Finset.card_range])
-      (f := fun k : Fin t ↦ 2 * k.1 + 1)
-      (fun k ↦ Finset.mem_image.mpr ⟨k.1, Finset.mem_range.mpr k.2, rfl⟩)
+      (f := fun k : Fin t ↦ 2 * k.val + 1)
+      (fun k ↦ Finset.mem_image.mpr ⟨k.val, Finset.mem_range.mpr k.isLt, rfl⟩)
       (fun a b hab ↦ by dsimp only; omega)
     exact (congrFun huniq ⟨i, hij.1⟩).symm
   · rfl
@@ -765,13 +771,13 @@ theorem isSymplectic_canonicalOddSymplecticCol (n t : ℕ) (ht : t ≤ n) :
 its first column has height at most $n$. -/
 theorem nonempty_symplectic_iff {n : ℕ} {μ : YoungDiagram} :
     Nonempty {T : TauCeti.BoundedSSYT (2 * n) μ // IsSymplectic T} ↔ μ.colLen 0 ≤ n :=
-  ⟨fun h ↦ h.elim fun x ↦ colLen_le_of_isSymplectic x.2,
+  ⟨fun h ↦ h.elim fun x ↦ colLen_le_of_isSymplectic x.property,
     fun hμ ↦ ⟨⟨canonicalEvenSymplectic n μ hμ, isSymplectic_canonicalEvenSymplectic n μ hμ⟩⟩⟩
 
 /-! ### Part 4: Concrete nontrivial positive and negative witnesses (`n = 2`, `t = 2`) -/
 
 /-- Explicit even symplectic single-column witness `{0, 2}` for `n = 2, t = 2`. -/
-def witnessSymplecticEven : TauCeti.BoundedSSYT (2 * 2) (YoungDiagram.vertical 2) :=
+@[expose] def witnessSymplecticEven : TauCeti.BoundedSSYT (2 * 2) (YoungDiagram.vertical 2) :=
   ofColFinset {0, 2} (by decide) (by decide)
 
 /-- The column witness `{0, 2}` is King symplectic. -/
@@ -779,7 +785,7 @@ theorem isSymplectic_witnessSymplecticEven : IsSymplectic witnessSymplecticEven 
   rw [witnessSymplecticEven, isSymplectic_ofColFinset_iff, isSymplecticFinset_pair_iff (by decide)]
 
 /-- Explicit odd symplectic single-column witness `{1, 3}` for `n = 2, t = 2`. -/
-def witnessSymplecticOdd : TauCeti.BoundedSSYT (2 * 2) (YoungDiagram.vertical 2) :=
+@[expose] def witnessSymplecticOdd : TauCeti.BoundedSSYT (2 * 2) (YoungDiagram.vertical 2) :=
   ofColFinset {1, 3} (by decide) (by decide)
 
 /-- The column witness `{1, 3}` is King symplectic. -/
@@ -788,7 +794,7 @@ theorem isSymplectic_witnessSymplecticOdd : IsSymplectic witnessSymplecticOdd :=
   decide
 
 /-- Explicit non-symplectic single-column witness `{0, 1}` for `n = 2, t = 2`. -/
-def witnessNonSymplectic : TauCeti.BoundedSSYT (2 * 2) (YoungDiagram.vertical 2) :=
+@[expose] def witnessNonSymplectic : TauCeti.BoundedSSYT (2 * 2) (YoungDiagram.vertical 2) :=
   ofColFinset {0, 1} (by decide) (by decide)
 
 /-- The column witness `{0, 1}` is not King symplectic. -/
@@ -806,13 +812,11 @@ theorem witnessSymplecticEven_ne_witnessNonSymplectic :
   have : (2 : ℕ) ∈ ({0, 1} : Finset ℕ) := hs ▸ (by decide : (2 : ℕ) ∈ ({0, 2} : Finset ℕ))
   revert this; decide
 
-/-- There exists a King symplectic tableau in `BoundedSSYT (2 * 2) (YoungDiagram.vertical 2)`. -/
-theorem exists_isSymplectic_witness :
+private theorem exists_isSymplectic_witness :
     ∃ T : TauCeti.BoundedSSYT (2 * 2) (YoungDiagram.vertical 2), IsSymplectic T :=
   ⟨witnessSymplecticEven, isSymplectic_witnessSymplecticEven⟩
 
-/-- There exists a non-symplectic tableau in `BoundedSSYT (2 * 2) (YoungDiagram.vertical 2)`. -/
-theorem exists_not_isSymplectic_witness :
+private theorem exists_not_isSymplectic_witness :
     ∃ T : TauCeti.BoundedSSYT (2 * 2) (YoungDiagram.vertical 2), ¬ IsSymplectic T :=
   ⟨witnessNonSymplectic, not_isSymplectic_witnessNonSymplectic⟩
 

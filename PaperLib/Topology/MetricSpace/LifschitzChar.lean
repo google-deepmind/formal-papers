@@ -47,6 +47,11 @@ and closed unit balls in normed spaces.
 - `Metric.lifschitzChar_closedBall_le`, `Metric.lifschitzChar_closedBall_lp_one_eq_one`:
   closed-unit-ball monotonicity $\kappa(\overline{B}(0, 1)) \le \kappa(E)$ and evaluation
   $\kappa(\overline{B}_{\ell^1}(0, 1)) = 1$.
+
+## References
+
+* Rafael Espínola, Maria Japón, Daniel Souza, *Orbital Lipschitzian mappings and semigroup
+  actions on metric spaces*, arXiv:2306.14303 (2023) (source licensed under CC BY 4.0).
 -/
 
 open Set
@@ -383,35 +388,35 @@ public theorem lifschitzChar_Icc_zero_one : lifschitzChar (Set.Icc (0 : ℝ) 1) 
     refine ⟨μ, hμ, α, hα, fun x y r hr hxy ↦ ?_⟩
     let R₁ : ℝ := (1 + μ) * r
     let R₂ : ℝ := k * (1 + μ) * r
-    let a' : ℝ := max (0 : ℝ) (max (x.1 - R₁) (y.1 - R₂))
-    let b' : ℝ := min (1 : ℝ) (min (x.1 + R₁) (y.1 + R₂))
+    let a' : ℝ := max (0 : ℝ) (max (x.val - R₁) (y.val - R₂))
+    let b' : ℝ := min (1 : ℝ) (min (x.val + R₁) (y.val + R₂))
     by_cases hab' : a' ≤ b'
     · have hzmem : (a' + b') / 2 ∈ Set.Icc (0 : ℝ) 1 :=
-        ⟨by linarith [le_max_left (0 : ℝ) (max (x.1 - R₁) (y.1 - R₂))],
-          by linarith [min_le_left (1 : ℝ) (min (x.1 + R₁) (y.1 + R₂))]⟩
+        ⟨by linarith [le_max_left (0 : ℝ) (max (x.val - R₁) (y.val - R₂))],
+          by linarith [min_le_left (1 : ℝ) (min (x.val + R₁) (y.val + R₂))]⟩
       refine ⟨⟨(a' + b') / 2, hzmem⟩, fun w hw ↦ Metric.mem_closedBall.mpr ?_⟩
-      have hw1 : |w.1 - x.1| ≤ R₁ := by simpa [Subtype.dist_eq, Real.dist_eq] using hw.1
-      have hw2 : |w.1 - y.1| ≤ R₂ := by simpa [Subtype.dist_eq, Real.dist_eq] using hw.2
-      have haw : a' ≤ w.1 := max_le w.2.1
+      have hw1 : |w.val - x.val| ≤ R₁ := by simpa [Subtype.dist_eq, Real.dist_eq] using hw.1
+      have hw2 : |w.val - y.val| ≤ R₂ := by simpa [Subtype.dist_eq, Real.dist_eq] using hw.2
+      have haw : a' ≤ w.val := max_le w.property.1
         (max_le (by linarith [(abs_le.mp hw1).1]) (by linarith [(abs_le.mp hw2).1]))
-      have hwb : w.1 ≤ b' := le_min w.2.2
+      have hwb : w.val ≤ b' := le_min w.property.2
         (le_min (by linarith [(abs_le.mp hw1).2]) (by linarith [(abs_le.mp hw2).2]))
       have hmid := real_interval_mid_bound
         (le_max_right (0 : ℝ) _) (min_le_right (1 : ℝ) _) haw hwb
-      have hxy' : (1 - μ) * r ≤ |x.1 - y.1| := by
+      have hxy' : (1 - μ) * r ≤ |x.val - y.val| := by
         simpa [Subtype.dist_eq, Real.dist_eq] using hxy
-      have hr12 : (R₁ + R₂ - |x.1 - y.1|) / 2 ≤ α * r := by
-        have h1 : R₁ + R₂ - |x.1 - y.1| ≤ (k + (k + 2) * μ) * r := by
+      have hr12 : (R₁ + R₂ - |x.val - y.val|) / 2 ≤ α * r := by
+        have h1 : R₁ + R₂ - |x.val - y.val| ≤ (k + (k + 2) * μ) * r := by
           dsimp only [R₁, R₂]
           linarith
         linarith [mul_le_mul_of_nonneg_right hbound hr.le]
       simpa [Subtype.dist_eq, Real.dist_eq] using hmid.trans hr12
     · refine ⟨x, fun w hw ↦ False.elim (hab' ?_)⟩
-      have hw1 : |w.1 - x.1| ≤ R₁ := by simpa [Subtype.dist_eq, Real.dist_eq] using hw.1
-      have hw2 : |w.1 - y.1| ≤ R₂ := by simpa [Subtype.dist_eq, Real.dist_eq] using hw.2
-      have haw : a' ≤ w.1 := max_le w.2.1
+      have hw1 : |w.val - x.val| ≤ R₁ := by simpa [Subtype.dist_eq, Real.dist_eq] using hw.1
+      have hw2 : |w.val - y.val| ≤ R₂ := by simpa [Subtype.dist_eq, Real.dist_eq] using hw.2
+      have haw : a' ≤ w.val := max_le w.property.1
         (max_le (by linarith [(abs_le.mp hw1).1]) (by linarith [(abs_le.mp hw2).1]))
-      have hwb : w.1 ≤ b' := le_min w.2.2
+      have hwb : w.val ≤ b' := le_min w.property.2
         (le_min (by linarith [(abs_le.mp hw1).2]) (by linarith [(abs_le.mp hw2).2]))
       exact haw.trans hwb
 
@@ -697,7 +702,7 @@ public theorem lifschitzChar_lp_top_eq_one : lifschitzChar (lp (fun _ : ℕ ↦ 
     intro a b ha hb
     rw [dist_eq_norm]
     refine lp.norm_le_of_forall_le zero_le_one fun j ↦ ?_
-    rw [lp.coeFn_sub, Pi.sub_apply, lp.coeFn_single, lp.coeFn_single]
+    rw [FunLike.coe_sub, Pi.sub_apply, lp.coeFn_single, lp.coeFn_single]
     exact pi_two_coord_norm_le_one 0 1 (by decide) a b ha hb j
   have hsame : ∀ i : ℕ,
       dist (lp.single (E := fun _ : ℕ ↦ ℝ) ⊤ i 1)
@@ -772,7 +777,7 @@ public theorem lifschitzChar_closedBall_le (E : Type*) [NormedAddCommGroup E] [N
       rw [hT_dist, ← mul_div_assoc]
       exact div_le_div_of_nonneg_right hxy hS_pos.le
     obtain ⟨z', hz'⟩ := hreg ⟨T x, hx_mem⟩ ⟨T y, hy_mem⟩ (r / S) hr'_pos hxy'
-    refine ⟨x + S • z'.1, fun w hw ↦ Metric.mem_closedBall.mpr ?_⟩
+    refine ⟨x + S • z'.val, fun w hw ↦ Metric.mem_closedBall.mpr ?_⟩
     have hw_mem : T w ∈ Metric.closedBall (0 : E) 1 := by
       rw [Metric.mem_closedBall, dist_zero_right]
       have hw0 : T w = T w - T x := by simp [T]
@@ -788,16 +793,16 @@ public theorem lifschitzChar_closedBall_le (E : Type*) [NormedAddCommGroup E] [N
       · change dist (T w) (T y) ≤ k * (1 + μ) * (r / S)
         rw [hT_dist, show k * (1 + μ) * (r / S) = k * (1 + μ) * r / S by ring]
         exact div_le_div_of_nonneg_right hw.2 hS_pos.le
-    have hTz' : dist (T w) z'.1 ≤ α * (r / S) := hz' hw_in
-    have hwz : dist w (x + S • z'.1) = S * dist (T w) z'.1 := by
+    have hTz' : dist (T w) z'.val ≤ α * (r / S) := hz' hw_in
+    have hwz : dist w (x + S • z'.val) = S * dist (T w) z'.val := by
       rw [dist_eq_norm, dist_eq_norm]
-      have hsub : w - (x + S • z'.1) = S • (T w - z'.1) := by
+      have hsub : w - (x + S • z'.val) = S • (T w - z'.val) := by
         dsimp [T]
         rw [smul_sub, smul_smul, mul_one_div_cancel hS_pos.ne', one_smul]
         abel
       rw [hsub, norm_smul, Real.norm_of_nonneg hS_pos.le]
     rw [hwz]
-    calc S * dist (T w) z'.1 ≤ S * (α * (r / S)) := mul_le_mul_of_nonneg_left hTz' hS_pos.le
+    calc S * dist (T w) z'.val ≤ S * (α * (r / S)) := mul_le_mul_of_nonneg_left hTz' hS_pos.le
       _ = α * r := by field_simp [hS_pos.ne']
   · rw [Set.not_nonempty_iff_eq_empty] at hnonempty
     rw [hnonempty]

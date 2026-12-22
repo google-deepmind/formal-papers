@@ -59,6 +59,12 @@ and the truncated smooth floor approximation `Real.smoothFloor`:
   `Real.smoothFloor_int_not_mem_range_int_of_exp_le`: non-integrality theorems.
 * `Real.smoothFloor_succ_const_and_int`, `Real.exists_tau_smoothFloor_zero_three_eq_one`:
   sharpness counterexamples for interval length and exponential threshold.
+
+## References
+
+* P. -Y. Bouchet, C. Audet, L. Bourdin, *A derivative-free approach to optimal control problems
+  with piecewise constant Mayer cost function*, arXiv:2112.00413 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

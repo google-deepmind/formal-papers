@@ -50,6 +50,11 @@ Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
   `ProbabilityTheory.isStationaryNashEquilibrium_iff_bellman`.
 * `ProbabilityTheory.exists_stationaryNashEquilibrium`,
   `ProbabilityTheory.exists_nontrivial_stationaryNashEquilibrium`.
+
+## References
+
+* Ath. Kehagias, G. Gkyzis, A. Karakoulakis, A. Kyprianidis, *A Game Theoretic Analysis of the
+  Three-Gambler Ruin Game*, arXiv:2406.07878 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

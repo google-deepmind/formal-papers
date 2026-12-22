@@ -7,7 +7,10 @@ module
 public import PaperLib.Combinatorics.SpectralGraph.SpectralRadius
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 
-import TauCeti.Combinatorics.SimpleGraph.PathGraph
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.Counting
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.LapSpectrum
 
 /-!
 # Collatz–Sinogowitz Spectral Radius Minimality of Paths

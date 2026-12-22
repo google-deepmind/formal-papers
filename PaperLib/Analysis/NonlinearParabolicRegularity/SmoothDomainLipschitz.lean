@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Analysis.NonlinearParabolicRegularity.SmoothDomain
+public import PaperLib.Analysis.NonlinearParabolicRegularity.SmoothDomainCharts
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Basic
 public import TauCeti.Analysis.Sobolev.W1p.Restriction
 
@@ -55,64 +56,27 @@ namespace TauCeti.PDE
 /-! ### Coordinate splitting and Householder reflection -/
 
 /-- Linear isometry equivalence splitting off the first coordinate of `EuclideanSpace ℝ (Fin N)`
-for `1 ≤ N`. -/
+for `1 ≤ N`. Factors through `euclidSplitEquivOfOneLe`. -/
+@[expose]
 def splitFirstCoordEquiv {N : ℕ} (hN : 1 ≤ N) :
-    EuclideanSpace ℝ (Fin N) ≃ₗᵢ[ℝ] WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (N - 1))) where
-  toFun x := WithLp.toLp 2 (x ⟨0, hN⟩, WithLp.toLp 2 fun i : Fin (N - 1) ↦ x ⟨i.1 + 1, by omega⟩)
-  map_add' x y := by
-    apply WithLp.ofLp_injective 2
-    ext
-    · rfl
-    · rfl
-  map_smul' c x := by
-    apply WithLp.ofLp_injective 2
-    ext
-    · rfl
-    · rfl
-  invFun p := WithLp.toLp 2 fun j : Fin N ↦
-    if hj : j.1 = 0 then p.fst else p.snd ⟨j.1 - 1, by omega⟩
-  left_inv x := by
-    ext j
-    by_cases hj : j.1 = 0
-    · simp only [hj, ↓reduceDIte]
-      exact congrArg x (Fin.ext hj.symm)
-    · simp only [hj, ↓reduceDIte]
-      have hidx : j.1 - 1 + 1 = j.1 := by omega
-      exact congrArg x (Fin.ext hidx)
-  right_inv p := by
-    apply WithLp.ofLp_injective 2
-    ext
-    · simp
-    · simp
-  norm_map' x := by
-    change ‖WithLp.toLp 2 (x ⟨0, hN⟩,
-      WithLp.toLp 2 fun i : Fin (N - 1) ↦ x ⟨i.1 + 1, by omega⟩)‖ = ‖x‖
-    have hsq : ‖WithLp.toLp 2 (x ⟨0, hN⟩,
-        WithLp.toLp 2 fun i : Fin (N - 1) ↦ x ⟨i.1 + 1, by omega⟩)‖ ^ 2 = ‖x‖ ^ 2 := by
-      rw [WithLp.prod_norm_sq_eq_of_L2, EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq]
-      simp only [Real.norm_eq_abs, sq_abs]
-      rcases N with _ | M
-      · omega
-      · rw [Fin.sum_univ_succ]
-        rfl
-    nlinarith [norm_nonneg x, norm_nonneg (WithLp.toLp 2 (x ⟨0, hN⟩,
-      WithLp.toLp 2 fun i : Fin (N - 1) ↦ x ⟨i.1 + 1, by omega⟩))]
+    EuclideanSpace ℝ (Fin N) ≃ₗᵢ[ℝ] WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (N - 1))) :=
+  euclidSplitEquivOfOneLe hN
 
 /-- Applying `splitFirstCoordEquiv` splits off the `0`-th coordinate from the remaining
 `N - 1` coordinates. -/
 @[simp]
 theorem splitFirstCoordEquiv_apply {N : ℕ} (hN : 1 ≤ N) (x : EuclideanSpace ℝ (Fin N)) :
     splitFirstCoordEquiv hN x =
-      WithLp.toLp 2 (x ⟨0, hN⟩, WithLp.toLp 2 fun i : Fin (N - 1) ↦ x ⟨i.1 + 1, by omega⟩) := by
-  rfl
+      WithLp.toLp 2 (x ⟨0, hN⟩, WithLp.toLp 2 fun i : Fin (N - 1) ↦ x ⟨i.val + 1, by omega⟩) :=
+  euclidSplitEquivOfOneLe_apply hN x
 
 /-- Coordinate evaluation of `(splitFirstCoordEquiv hN).symm`. -/
 @[simp]
 theorem splitFirstCoordEquiv_symm_apply {N : ℕ} (hN : 1 ≤ N)
     (p : WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (N - 1)))) (j : Fin N) :
     (splitFirstCoordEquiv hN).symm p j =
-      if hj : j.1 = 0 then p.fst else p.snd ⟨j.1 - 1, by omega⟩ := by
-  rfl
+      if hj : j.val = 0 then p.fst else p.snd ⟨j.val - 1, by omega⟩ :=
+  euclidSplitEquivOfOneLe_symm_apply hN p j
 
 /-- Householder reflection in a real inner product space sending one unit vector `u` to a distinct
 unit vector `v`. -/
@@ -611,9 +575,7 @@ private lemma exists_clamped_extension {N : ℕ} (hN : 1 ≤ N)
   let w : TauCeti.W1p volume (⊤ : Opens E) 2 := u - p₁ + p₂
   have hneg_ae : (TauCeti.W1p.value (-u) : E → ℝ) =ᵐ[volume.restrict ((⊤ : Opens E) : Set E)]
       fun x ↦ -(TauCeti.W1p.value u x) := by
-    have hEq : TauCeti.W1p.value (-u) = -(TauCeti.W1p.value u) := by
-      simp only [← TauCeti.W1p.valueL_apply, map_neg]
-    rw [hEq]
+    rw [map_neg]
     exact Lp.coeFn_neg (TauCeti.W1p.value u)
   have hp₂_ae : (TauCeti.W1p.value p₂ : E → ℝ) =ᵐ[volume.restrict ((⊤ : Opens E) : Set E)]
       fun x ↦ max (-TauCeti.W1p.value u x - M) 0 := by
@@ -624,7 +586,7 @@ private lemma exists_clamped_extension {N : ℕ} (hN : 1 ≤ N)
       fun x ↦ max (-M) (min M (TauCeti.W1p.value u x)) := by
     have hval_eq : TauCeti.W1p.value w =
         TauCeti.W1p.value u - TauCeti.W1p.value p₁ + TauCeti.W1p.value p₂ := by
-      simp only [w, ← TauCeti.W1p.valueL_apply, map_add, map_sub]
+      simp only [w, map_add, map_sub]
     rw [hval_eq]
     filter_upwards [
       Lp.coeFn_add (TauCeti.W1p.value u - TauCeti.W1p.value p₁) (TauCeti.W1p.value p₂),
@@ -868,15 +830,13 @@ theorem exists_seq_contDiff_bounded_tendsto_W1p {N : ℕ} (hN : 1 ≤ N)
       (TauCeti.W1p.tendsto_normedBumpL two_ne_top_ennreal hφ_rOut w')
   choose Φ hΦ using fun n ↦
     TauCeti.W1p.normedBumpL_mem_range_of_ae_eq_zero two_ne_top_ennreal (φ n) hK hw'_supp
-  have hval_conv : Tendsto (fun n ↦ TauCeti.W1p.value (u_Ω n)) atTop (𝓝 (TauCeti.W1p.value v)) := by
-    simpa [Function.comp_def, TauCeti.W1p.valueL_apply] using
-      TauCeti.W1p.valueL.continuous.tendsto v |>.comp hconv_Ω
+  have hval_conv : Tendsto (fun n ↦ TauCeti.W1p.value (u_Ω n)) atTop (𝓝 (TauCeti.W1p.value v)) :=
+    (TauCeti.W1p.value.continuous.tendsto v).comp hconv_Ω
   obtain ⟨ns, hns, hae_val⟩ :=
     (tendstoInMeasure_of_tendsto_Lp hval_conv).exists_seq_tendsto_ae
   have hgrad_conv :
-      Tendsto (fun j ↦ TauCeti.W1p.gradient (u_Ω (ns j))) atTop (𝓝 (TauCeti.W1p.gradient v)) := by
-    simpa [Function.comp_def, TauCeti.W1p.gradientL_apply] using
-      (TauCeti.W1p.gradientL.continuous.tendsto v |>.comp hconv_Ω).comp hns.tendsto_atTop
+      Tendsto (fun j ↦ TauCeti.W1p.gradient (u_Ω (ns j))) atTop (𝓝 (TauCeti.W1p.gradient v)) :=
+    ((TauCeti.W1p.gradient.continuous.tendsto v).comp hconv_Ω).comp hns.tendsto_atTop
   have h1le : (1 : WithTop ℕ∞) ≤ (∞ : WithTop ℕ∞) := by exact_mod_cast (le_top : (1 : ℕ∞) ≤ ⊤)
   refine ⟨fun j ↦ (Φ (ns j) : E → ℝ),
     fun j ↦ (Φ (ns j)).contDiff.of_le h1le,

@@ -1,11 +1,12 @@
 module
 
 public import Mathlib.Analysis.Matrix.Order
+public import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
 
 import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
-import TauCeti.LinearAlgebra.Matrix.SchurComplement
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.Basic
 
 /-!
 # Analytic Theory of the Hadamard Product: Kronecker Norms, Schur Multipliers, and Oppenheim
@@ -17,8 +18,10 @@ isometric diagonal selection $A \odot B = J_m^* (A \otimes B) J_n$, Euclidean ro
 envelopes $r_{\max}(A)$ and $c_{\max}(A)$, Loewner monotonicity and Hermitian–PSD diagonal
 sandwiches, rectangular Kronecker spectral multiplicativity
 $\|A \otimes B\|_{2 \to 2} = \|A\|_{2 \to 2}\|B\|_{2 \to 2}$, Schur's operator, Frobenius,
-envelope, and PSD multiplier bounds (with all-ones separation), and Oppenheim's, Hadamard's, and
-Schur's PSD determinant inequalities (with strict $2 \times 2$ separation $9 < 12 < 15$).
+envelope, and PSD multiplier bounds (with all-ones separation), and Oppenheim's and Schur's PSD
+determinant inequalities (building on Hadamard's determinant inequality from
+`TauCeti.Analysis.InnerProductSpace.Gram.Hadamard`), with strict $2 \times 2$ separation
+($9 < 12 < 15$).
 
 ## Main declarations
 
@@ -30,22 +33,22 @@ Schur's PSD determinant inequalities (with strict $2 \times 2$ separation $9 < 1
   `Matrix.l2_opNorm_hadamard_le_maxRowEuclideanNorm_mul_maxColEuclideanNorm`,
   `Matrix.PosSemidef.l2_opNorm_hadamard_le_sSup_re_diag_mul`,
   `Matrix.PosSemidef.l2_opNorm_hadamard_le_of_diag_eq_one`,
-  `Matrix.PosSemidef.det_mul_prod_diag_le_det_hadamard`, `Matrix.PosSemidef.det_le_prod_diag`,
+  `Matrix.PosSemidef.det_mul_prod_diag_le_det_hadamard`,
   `Matrix.PosSemidef.det_mul_det_le_det_hadamard`, `Matrix.oppenheimSeparationMatrix`.
 
 ## Source correspondence
 
-- `\label{def:an-matrix-hadamard-rowcol}`: `Matrix.diagSelect`, `Matrix.maxRowEuclideanNorm`,
+- `Matrix.diagSelect`, `Matrix.maxRowEuclideanNorm`,
   `Matrix.maxRowEuclideanNorm_eq_sSup`, `Matrix.maxColEuclideanNorm`,
   `Matrix.maxColEuclideanNorm_eq_sSup`.
-- `\label{prop:an-matrix-kronecker-hadamard-order}`: `Matrix.transpose_diagSelect_mul_self`,
+- `Matrix.transpose_diagSelect_mul_self`,
   `Matrix.conjTranspose_diagSelect_mul_self`, `Matrix.l2_opNorm_diagSelect_le_one`,
   `Matrix.l2_opNorm_diagSelect`, `Matrix.hadamard_eq_transpose_diagSelect_mul_kronecker_mul`,
   `Matrix.hadamard_eq_conjTranspose_diagSelect_mul_kronecker_mul`,
   `Matrix.hadamard_eq_submatrix_kronecker`, `Matrix.hadamard_nonneg`,
   `Matrix.hadamard_mono_of_nonneg`, `Matrix.PosSemidef.smul_diagonal_diag_le_hadamard`,
   `Matrix.PosSemidef.hadamard_le_smul_diagonal_diag`, `Matrix.l2_opNorm_kronecker`.
-- `\label{thm:an-matrix-schur-multiplier}`: `Matrix.l2_opNorm_hadamard_le`,
+- `Matrix.l2_opNorm_hadamard_le`,
   `Matrix.sum_norm_sq_hadamard_le_l2_opNorm_sq_mul`,
   `Matrix.sqrt_sum_norm_sq_hadamard_le_l2_opNorm_mul`,
   `Matrix.frobenius_norm_hadamard_le_opNorm_toEuclideanLin_mul`,
@@ -57,9 +60,8 @@ Schur's PSD determinant inequalities (with strict $2 \times 2$ separation $9 < 1
   `Matrix.PosSemidef.l2_opNorm_hadamard_le_of_diag_eq_one`, `Matrix.posSemidef_of_one`,
   `Matrix.of_one_apply_diag`, `Matrix.l2_opNorm_of_one`,
   `Matrix.l2_opNorm_hadamard_of_one_one_lt_mul`.
-- `\label{thm:an-matrix-oppenheim}`: `Matrix.PosSemidef.det_mul_prod_diag_le_det_hadamard`,
+- `Matrix.PosSemidef.det_mul_prod_diag_le_det_hadamard`,
   `Matrix.PosSemidef.re_det_mul_prod_re_diag_le_re_det_hadamard`,
-  `Matrix.PosSemidef.det_le_prod_diag`, `Matrix.PosSemidef.re_det_le_prod_re_diag`,
   `Matrix.PosSemidef.det_mul_det_le_det_mul_prod_diag`,
   `Matrix.PosSemidef.det_mul_det_le_det_hadamard`,
   `Matrix.PosSemidef.re_det_mul_re_det_le_re_det_hadamard`, `Matrix.oppenheimSeparationMatrix`,
@@ -402,53 +404,6 @@ private lemma norm_toEuclideanLin_le_of_norm_inner_le {𝕜 m n : Type*} [RCLike
         abs_of_nonneg (sq_nonneg _)]
     exact le_of_mul_le_mul_right (hself ▸ h x) hx_pos
 
-private lemma l2_opNorm_kronecker_one_le {𝕜 m n k : Type*} [RCLike 𝕜]
-    [Fintype m] [Fintype n] [DecidableEq n] [Fintype k] [DecidableEq k] (A : Matrix m n 𝕜) :
-    ‖A ⊗ₖ (1 : Matrix k k 𝕜)‖ ≤ ‖A‖ := by
-  refine l2_opNorm_le_of_forall (norm_nonneg A) fun z ↦ ?_
-  refine (sq_le_sq₀ (norm_nonneg _) (by positivity)).mp ?_
-  rw [EuclideanSpace.norm_sq_eq]
-  have hslice (p : m × k) : ((A ⊗ₖ (1 : Matrix k k 𝕜)).toEuclideanLin z).ofLp p =
-      (A.toEuclideanLin (WithLp.toLp 2 fun j : n ↦ z.ofLp (j, p.2))).ofLp p.1 := by
-    simp only [toLpLin_apply, mulVec, dotProduct, kroneckerMap_apply,
-      ← Finset.univ_product_univ, Finset.sum_product]
-    refine Finset.sum_congr rfl fun j _ ↦ (Finset.sum_eq_single p.2 ?_ ?_).trans (by simp)
-    · intro r _ hr; simp [hr.symm]
-    · exact fun h ↦ absurd (Finset.mem_univ _) h
-  simp_rw [hslice]
-  rw [← Finset.univ_product_univ, Finset.sum_product_right]
-  simp_rw [← EuclideanSpace.norm_sq_eq]
-  calc
-    ∑ r : k, ‖A.toEuclideanLin (WithLp.toLp 2 fun j : n ↦ z.ofLp (j, r))‖ ^ 2
-      ≤ ∑ r : k, (‖A‖ * ‖(WithLp.toLp 2 fun j : n ↦ z.ofLp (j, r) : EuclideanSpace 𝕜 n)‖) ^ 2 :=
-        Finset.sum_le_sum fun r _ ↦
-          pow_le_pow_left₀ (norm_nonneg _) (norm_toEuclideanLin_le_l2_opNorm A _) 2
-    _ = (‖A‖ * ‖z‖) ^ 2 := by
-        rw [mul_pow, EuclideanSpace.norm_sq_eq, ← Finset.univ_product_univ,
-          Finset.sum_product_right]
-        simp_rw [mul_pow, ← Finset.mul_sum, EuclideanSpace.norm_sq_eq]
-
-private lemma l2_opNorm_one_kronecker_le {𝕜 n k l : Type*} [RCLike 𝕜]
-    [Fintype n] [DecidableEq n] [Fintype k] [Fintype l] [DecidableEq l] (B : Matrix k l 𝕜) :
-    ‖(1 : Matrix n n 𝕜) ⊗ₖ B‖ ≤ ‖B‖ := by
-  let e₁ : k × n ≃ n × k := Equiv.prodComm k n
-  let e₂ : l × n ≃ n × l := Equiv.prodComm l n
-  refine l2_opNorm_le_of_forall (norm_nonneg B) fun z ↦ ?_
-  let z' : EuclideanSpace 𝕜 (l × n) := WithLp.toLp 2 (z.ofLp ∘ e₂)
-  have hz' : ‖z'‖ = ‖z‖ := (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp <| by
-    rw [EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq]
-    exact e₂.sum_comp fun p ↦ ‖z.ofLp p‖ ^ 2
-  have hact : ‖((1 : Matrix n n 𝕜) ⊗ₖ B).toEuclideanLin z‖ =
-      ‖(B ⊗ₖ (1 : Matrix n n 𝕜)).toEuclideanLin z'‖ := by
-    refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp ?_
-    rw [EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq, ← e₁.sum_comp]
-    refine Finset.sum_congr rfl fun p _ ↦ congrArg (fun u ↦ ‖u‖ ^ 2) ?_
-    simp only [toLpLin_apply, mulVec, dotProduct]
-    rw [← e₂.sum_comp]
-    exact Finset.sum_congr rfl fun q _ ↦ by simp [e₁, e₂, z', Matrix.one_apply, mul_comm]
-  exact hact.trans_le ((norm_toEuclideanLin_le_l2_opNorm _ z').trans
-    (hz' ▸ mul_le_mul_of_nonneg_right (l2_opNorm_kronecker_one_le B) (norm_nonneg z')))
-
 /-- The diagonal selection matrix `diagSelect 𝕜 I` is a Euclidean contraction (`‖J_I‖ ≤ 1`),
 including when `I` is empty. -/
 theorem l2_opNorm_diagSelect_le_one (𝕜 I : Type*) [RCLike 𝕜] [Fintype I] [DecidableEq I] :
@@ -473,51 +428,46 @@ theorem l2_opNorm_kronecker {𝕜 m n k l : Type*} [RCLike 𝕜] [Fintype m] [Fi
     [DecidableEq n] [Fintype k] [Fintype l] [DecidableEq l] (A : Matrix m n 𝕜) (B : Matrix k l 𝕜) :
     ‖A ⊗ₖ B‖ = ‖A‖ * ‖B‖ := by
   classical
-  refine le_antisymm ?_ ?_
-  · rw [show A ⊗ₖ B = (A ⊗ₖ (1 : Matrix k k 𝕜)) * ((1 : Matrix n n 𝕜) ⊗ₖ B) by
-      rw [← mul_kronecker_mul, Matrix.mul_one, Matrix.one_mul]]
-    exact (l2_opNorm_mul _ _).trans
-      (mul_le_mul (l2_opNorm_kronecker_one_le A) (l2_opNorm_one_kronecker_le B)
-        (norm_nonneg _) (norm_nonneg _))
-  · rcases isEmpty_or_nonempty n with hn | hn
-    · rw [Subsingleton.elim A 0, norm_zero, zero_mul]; exact norm_nonneg _
-    rcases isEmpty_or_nonempty l with hl | hl
-    · rw [Subsingleton.elim B 0, norm_zero, mul_zero]; exact norm_nonneg _
-    obtain ⟨u, hu1, -, huA⟩ := exists_unit_eigenvector_conjTranspose_mul_self A
-    obtain ⟨v, hv1, -, hvB⟩ := exists_unit_eigenvector_conjTranspose_mul_self B
-    let w : EuclideanSpace 𝕜 (n × l) := WithLp.toLp 2 fun q ↦ u.ofLp q.1 * v.ofLp q.2
-    have hw1 : ‖w‖ = 1 := by
-      have hw_sq : ‖w‖ ^ 2 = 1 := by
-        rw [EuclideanSpace.norm_sq_eq, ← Finset.univ_product_univ, Finset.sum_product]
-        calc
-          ∑ j : n, ∑ s : l, ‖w.ofLp (j, s)‖ ^ 2
-            = ∑ j : n, ∑ s : l, ‖u.ofLp j‖ ^ 2 * ‖v.ofLp s‖ ^ 2 :=
-              Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun s _ ↦ by
-                change ‖u.ofLp j * v.ofLp s‖ ^ 2 = _; rw [norm_mul, mul_pow]
-          _ = (∑ j : n, ‖u.ofLp j‖ ^ 2) * ∑ s : l, ‖v.ofLp s‖ ^ 2 := by
-              simp_rw [← Finset.mul_sum, ← Finset.sum_mul]
-          _ = 1 := by
-              rw [← EuclideanSpace.norm_sq_eq, ← EuclideanSpace.norm_sq_eq, hu1, hv1]; norm_num
-      exact (sq_eq_one_iff.mp hw_sq).resolve_right (by linarith [norm_nonneg w])
-    have hact (p : m × k) : ((A ⊗ₖ B).toEuclideanLin w).ofLp p =
-        (A.toEuclideanLin u).ofLp p.1 * (B.toEuclideanLin v).ofLp p.2 := by
-      simp only [toLpLin_apply, mulVec, dotProduct, kroneckerMap_apply, WithLp.ofLp_toLp, w,
-        ← Finset.univ_product_univ, Finset.sum_product]
-      rw [Finset.sum_mul]
-      refine Finset.sum_congr rfl fun j _ ↦ ?_
-      rw [Finset.mul_sum]
-      exact Finset.sum_congr rfl fun s _ ↦ by ring
-    have hABw : ‖(A ⊗ₖ B).toEuclideanLin w‖ = ‖A‖ * ‖B‖ := by
-      refine (sq_eq_sq₀ (norm_nonneg _) (by positivity)).mp ?_
+  refine le_antisymm (l2_opNorm_kronecker_le A B) ?_
+  rcases isEmpty_or_nonempty n with hn | hn
+  · rw [Subsingleton.elim A 0, norm_zero, zero_mul]; exact norm_nonneg _
+  rcases isEmpty_or_nonempty l with hl | hl
+  · rw [Subsingleton.elim B 0, norm_zero, mul_zero]; exact norm_nonneg _
+  obtain ⟨u, hu1, -, huA⟩ := exists_unit_eigenvector_conjTranspose_mul_self A
+  obtain ⟨v, hv1, -, hvB⟩ := exists_unit_eigenvector_conjTranspose_mul_self B
+  let w : EuclideanSpace 𝕜 (n × l) := WithLp.toLp 2 fun q ↦ u.ofLp q.1 * v.ofLp q.2
+  have hw1 : ‖w‖ = 1 := by
+    have hw_sq : ‖w‖ ^ 2 = 1 := by
       rw [EuclideanSpace.norm_sq_eq, ← Finset.univ_product_univ, Finset.sum_product]
       calc
-        ∑ i : m, ∑ r : k, ‖((A ⊗ₖ B).toEuclideanLin w).ofLp (i, r)‖ ^ 2
-          = (∑ i : m, ‖(A.toEuclideanLin u).ofLp i‖ ^ 2) *
-              ∑ r : k, ‖(B.toEuclideanLin v).ofLp r‖ ^ 2 := by
-            simp_rw [hact, norm_mul, mul_pow, ← Finset.mul_sum, ← Finset.sum_mul]
-        _ = (‖A‖ * ‖B‖) ^ 2 := by
-            rw [← EuclideanSpace.norm_sq_eq, ← EuclideanSpace.norm_sq_eq, huA, hvB, mul_pow]
-    simpa only [hABw, hw1, mul_one] using norm_toEuclideanLin_le_l2_opNorm (A ⊗ₖ B) w
+        ∑ j : n, ∑ s : l, ‖w.ofLp (j, s)‖ ^ 2
+          = ∑ j : n, ∑ s : l, ‖u.ofLp j‖ ^ 2 * ‖v.ofLp s‖ ^ 2 :=
+            Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun s _ ↦ by
+              change ‖u.ofLp j * v.ofLp s‖ ^ 2 = _; rw [norm_mul, mul_pow]
+        _ = (∑ j : n, ‖u.ofLp j‖ ^ 2) * ∑ s : l, ‖v.ofLp s‖ ^ 2 := by
+            simp_rw [← Finset.mul_sum, ← Finset.sum_mul]
+        _ = 1 := by
+            rw [← EuclideanSpace.norm_sq_eq, ← EuclideanSpace.norm_sq_eq, hu1, hv1]; norm_num
+    exact (sq_eq_one_iff.mp hw_sq).resolve_right (by linarith [norm_nonneg w])
+  have hact (p : m × k) : ((A ⊗ₖ B).toEuclideanLin w).ofLp p =
+      (A.toEuclideanLin u).ofLp p.1 * (B.toEuclideanLin v).ofLp p.2 := by
+    simp only [toLpLin_apply, mulVec, dotProduct, kroneckerMap_apply, WithLp.ofLp_toLp, w,
+      ← Finset.univ_product_univ, Finset.sum_product]
+    rw [Finset.sum_mul]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [Finset.mul_sum]
+    exact Finset.sum_congr rfl fun s _ ↦ by ring
+  have hABw : ‖(A ⊗ₖ B).toEuclideanLin w‖ = ‖A‖ * ‖B‖ := by
+    refine (sq_eq_sq₀ (norm_nonneg _) (by positivity)).mp ?_
+    rw [EuclideanSpace.norm_sq_eq, ← Finset.univ_product_univ, Finset.sum_product]
+    calc
+      ∑ i : m, ∑ r : k, ‖((A ⊗ₖ B).toEuclideanLin w).ofLp (i, r)‖ ^ 2
+        = (∑ i : m, ‖(A.toEuclideanLin u).ofLp i‖ ^ 2) *
+            ∑ r : k, ‖(B.toEuclideanLin v).ofLp r‖ ^ 2 := by
+          simp_rw [hact, norm_mul, mul_pow, ← Finset.mul_sum, ← Finset.sum_mul]
+      _ = (‖A‖ * ‖B‖) ^ 2 := by
+          rw [← EuclideanSpace.norm_sq_eq, ← EuclideanSpace.norm_sq_eq, huA, hvB, mul_pow]
+  simpa only [hABw, hw1, mul_one] using norm_toEuclideanLin_le_l2_opNorm (A ⊗ₖ B) w
 
 /-- Spectral submultiplicativity of the Hadamard product on rectangular matrices:
 $\|A \odot B\|_{2 \to 2} \le \|A\|_{2 \to 2}\|B\|_{2 \to 2}$. -/
@@ -920,20 +870,6 @@ theorem PosSemidef.re_det_mul_prod_re_diag_le_re_det_hadamard {A B : Matrix n n 
   have h := RCLike.re_le_re (hA.det_mul_prod_diag_le_det_hadamard hB)
   rwa [← hA.isHermitian.ofReal_re_det, prod_diag_eq_ofReal_prod_re hB, ← RCLike.ofReal_mul,
     RCLike.ofReal_re] at h
-
-/-- **Hadamard's determinant inequality** for positive-semidefinite matrices:
-$\det(A) \le \prod_{i \in n} A_{ii}$. -/
-theorem PosSemidef.det_le_prod_diag {A : Matrix n n 𝕜} (hA : A.PosSemidef) :
-    A.det ≤ ∏ i : n, A i i := by
-  simpa only [Matrix.one_apply_eq, Finset.prod_const_one, mul_one, hadamard_one, det_diagonal,
-    diag_apply] using hA.det_mul_prod_diag_le_det_hadamard PosSemidef.one
-
-/-- Real-part formulation of **Hadamard's determinant inequality**: for $A \ge 0$,
-$\mathrm{Re}(\det A) \le \prod_{i \in n} \mathrm{Re}(A_{ii})$. -/
-theorem PosSemidef.re_det_le_prod_re_diag {A : Matrix n n 𝕜} (hA : A.PosSemidef) :
-    RCLike.re A.det ≤ ∏ i : n, RCLike.re (A i i) := by
-  have h := RCLike.re_le_re hA.det_le_prod_diag
-  rwa [prod_diag_eq_ofReal_prod_re hA, RCLike.ofReal_re] at h
 
 /-- Intermediate bound $\det(A)\det(B) \le \det(A) \prod_{i \in n} B_{ii}$ for $A, B \ge 0$. -/
 theorem PosSemidef.det_mul_det_le_det_mul_prod_diag {A B : Matrix n n 𝕜}

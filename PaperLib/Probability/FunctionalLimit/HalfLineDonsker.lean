@@ -38,6 +38,11 @@ with active non-vacuity and sharpness witnesses:
   `ProbabilityTheory.tendstoInDistribution_cadlagFloorLinearDriftPath_of_iid`
 * `ProbabilityTheory.exists_halfLine_iid_donsker_witness`,
   `ProbabilityTheory.exists_halfLine_donsker_nonconvergence_witness`
+
+## References
+
+* Nicolas Curien, *Erd\"os-R\'enyi Poissonized*, arXiv:2211.01828 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -235,13 +240,13 @@ private lemma scaleUnitIntervalToRay_donskerWalk_sub_cadlagFloorSumPath_le
       _ = a * (t : ℝ) := by field_simp [hm_pos.ne']
   have hku_gt : a * (t : ℝ) - 1 < (k : ℝ) * (u : ℝ) := by
     have hk_gt : (m : ℝ) * a - 1 < (k : ℝ) := sub_lt_iff_lt_add.mpr (Nat.lt_floor_add_one _)
-    rcases eq_or_lt_of_le u.2.1 with hu0 | hu_pos
+    rcases eq_or_lt_of_le u.property.1 with hu0 | hu_pos
     · have ht0 : (t : ℝ) = 0 := (div_eq_zero_iff.mp hu0.symm).resolve_right hm_pos.ne'
       simp [ht0, ← hu0]
     · have h2 : a * (t : ℝ) - (u : ℝ) = ((m : ℝ) * a - 1) * (u : ℝ) := by
         change a * (t : ℝ) - (t : ℝ) / (m : ℝ) = ((m : ℝ) * a - 1) * ((t : ℝ) / (m : ℝ))
         field_simp [hm_pos.ne']
-      linarith [u.2.2, mul_lt_mul_of_pos_right hk_gt hu_pos]
+      linarith [u.property.2, mul_lt_mul_of_pos_right hk_gt hu_pos]
   have hq_le_r : q ≤ r := Nat.floor_mono hku_le
   have hr_le_q1 : r ≤ q + 1 := by
     by_contra! hgt
@@ -252,7 +257,8 @@ private lemma scaleUnitIntervalToRay_donskerWalk_sub_cadlagFloorSumPath_le
     push_cast at h1 h3; linarith
   let supBd : ℝ := (((Finset.range (k + 2)).sup fun j ↦ ‖x j - μ‖₊ : ℝ≥0) : ℝ)
   have hq_lt : q < k + 2 :=
-    (Nat.floor_le_of_le (mul_le_of_le_one_right (Nat.cast_nonneg k) u.2.2)).trans_lt (by omega)
+    (Nat.floor_le_of_le (mul_le_of_le_one_right (Nat.cast_nonneg k) u.property.2)).trans_lt
+        (by omega)
   have hrem : |brokenLine k (fun j ↦ x j - μ) u - ∑ j ∈ Finset.range q, (x j - μ)| ≤ supBd := by
     have h0 := norm_brokenLine_sub_sum_range_le k (fun j ↦ x j - μ) u; rw [Real.norm_eq_abs] at h0
     exact h0.trans (NNReal.coe_le_coe.mpr (Finset.le_sup (f := fun j ↦ ‖x j - μ‖₊)
@@ -622,7 +628,8 @@ theorem exists_halfLine_donsker_nonconvergence_witness :
           exact measure_union_le _ _
         _ = 2 * gaussianReal 0 1 (Set.Iic 0) := by rw [← hsym, two_mul]
     have hpos_iic : 0 < gaussianReal 0 1 (Set.Iic 0) := by
-      by_contra! hle; rw [le_zero_iff.mp hle, mul_zero] at h2; exact one_ne_zero (le_zero_iff.mp h2)
+      by_contra! hle; rw [nonpos_iff_eq_zero.mp hle, mul_zero] at h2; exact one_ne_zero
+          (nonpos_iff_eq_zero.mp h2)
     exact hpos_iic.trans_le (measure_mono (Set.Iic_subset_Iio.mpr zero_lt_one))
   have hB1_law :
       stdWienerInfinitePi.map (fun ω ↦ (SkorokhodSpace.ofContinuous ∘ gluedWienerPath) ω 1) =

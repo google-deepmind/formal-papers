@@ -15,6 +15,11 @@ Builds Hayman's $H$-admissibility theory directly on
 `PaperLib.Combinatorics.Analytic.SaddlePoint` (`PowerSeries.tiltedMean`, `PowerSeries.tiltedVar`,
 `PowerSeries.HasNonnegCoeffs`, `PowerSeries.OnOpenDisc`, `PowerSeries.evalAt`,
 `PowerSeries.radius`).
+
+## References
+
+* Konstantinos Panagiotou, Leon Ramzews, *Cluster Statistics in Expansive Combinatorial
+  Structures*, arXiv:2208.00925 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -169,7 +174,8 @@ theorem coeff_eq_polar_integral_complex {f : ℝ⟦X⟧} {R₀ r : ℝ} (hf : f.
         rwa [norm_mul_cexp_I_mul hr0.le θ]
       refine ((hf.hasSum_evalAt hnorm).mul_right
         (Complex.exp (-(n : ℂ) * Complex.I * θ))).congr_fun fun k ↦ ?_
-      dsimp only [F]; rw [Algebra.smul_def, Complex.coe_algebraMap, mul_pow, ← Complex.exp_nat_mul]
+      dsimp only [F]; rw [Algebra.smul_def, Complex.coe_algebraMap, mul_pow, ←
+          Complex.exp_natCast_mul]
       rw [show Complex.exp (((k : ℂ) - (n : ℂ)) * Complex.I * (θ : ℂ)) =
         Complex.exp ((k : ℂ) * (Complex.I * (θ : ℂ))) *
           Complex.exp (-(n : ℂ) * Complex.I * (θ : ℂ)) by rw [← Complex.exp_add]; congr 1; ring]

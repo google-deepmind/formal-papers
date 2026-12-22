@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.GroupTheory.Semigroup.ZeroDivisor
 public import PaperLib.NumberTheory.PseudoCographsPolar.PolarGraph
 public import PaperLib.NumberTheory.PseudoCographsPolar.PseudoCograph
 public import PaperLib.RingTheory.Artinian.PolynomialZeroDivisor
@@ -10,15 +11,16 @@ public import Mathlib.Data.Nat.Totient
 
 This module develops the structural, polar, cograph, and pseudo-cograph theory of zero-divisor
 graphs `SimpleGraph.zeroDivisorGraph M` on `Ring.nonZeroZeroDivisors M` for commutative monoids
-with zero `M` and integer residue rings `ZMod n`, covering functoriality, proper-divisor gcd
-strata of size `φ(n / d)` (`ZMod.zeroDivisorStratum`), four-divisor and four-quotient `P₄`
-obstructions, prime-power valuation threshold structure, semiprime bipartite isomorphisms
-`Γ(ℤ/(pq)ℤ) ≃g K_{q-1, p-1}`, and `ZMod (p ^ 2 * q)` monopolarity and `2 ∈ {p, q}` pseudo-cograph
-dichotomy.
+with zero `M` (factored onto `Semigroup.zeroDivisorGraph`) and integer residue rings `ZMod n`,
+covering functoriality, proper-divisor gcd strata of size `φ(n / d)` (`ZMod.zeroDivisorStratum`),
+four-divisor and four-quotient `P₄` obstructions, prime-power valuation threshold structure,
+semiprime bipartite isomorphisms `Γ(ℤ/(pq)ℤ) ≃g K_{q-1, p-1}`, and `ZMod (p ^ 2 * q)`
+monopolarity and `2 ∈ {p, q}` pseudo-cograph dichotomy.
 
 ## Main declarations
 
-* `SimpleGraph.zeroDivisorGraph`, `MulEquiv.zeroDivisorGraphIso`, `RingEquiv.zeroDivisorGraphIso`,
+* `SimpleGraph.zeroDivisorGraph`, `SimpleGraph.semigroupZeroDivisorGraphIsoRing`,
+  `MulEquiv.zeroDivisorGraphIso`, `RingEquiv.zeroDivisorGraphIso`,
   `Ring.isEmpty_nonZeroZeroDivisors_iff_noZeroDivisors`, `ZMod.zeroDivisorStratum`,
   `ZMod.card_zeroDivisorStratum`, `ZMod.zeroDivisorGraph_adj_iff_dvd_mul`,
   `ZMod.card_zeroDivisorStratum_eq_one_iff`, `ZMod.zeroDivisorStratum_half_eq_singleton`.
@@ -32,7 +34,7 @@ dichotomy.
   `SimpleGraph.zeroDivisorGraph_zmod_sq_mul_prime_isPseudoCograph_iff`.
 -/
 
-@[expose] public section
+public section
 
 /-! ### 1. Zero-Divisor Graph, Domain Triviality, and Functoriality -/
 
@@ -52,32 +54,53 @@ end Ring
 
 namespace SimpleGraph
 
-/-- The zero-divisor graph `Γ(M)` on `Ring.nonZeroZeroDivisors M` (`x ~ y ↔ x ≠ y ∧ x * y = 0`). -/
-def zeroDivisorGraph (M : Type*) [CommMonoidWithZero M] :
-    SimpleGraph (Ring.nonZeroZeroDivisors M) where
-  Adj x y := x ≠ y ∧ x.1 * y.1 = 0
-  symm := ⟨fun x y ⟨hne, hmul⟩ ↦ ⟨hne.symm, mul_comm y.1 x.1 ▸ hmul⟩⟩
-  loopless := ⟨fun _ ⟨hne, _⟩ ↦ hne rfl⟩
+/-- The zero-divisor graph `Γ(M)` on `Ring.nonZeroZeroDivisors M`
+(`x ~ y ↔ x ≠ y ∧ x * y = 0`), factored onto `Semigroup.zeroDivisorGraph M`. -/
+@[expose] def zeroDivisorGraph (M : Type*) [CommMonoidWithZero M] :
+    SimpleGraph (Ring.nonZeroZeroDivisors M) :=
+  Semigroup.zeroDivisorGraph M
 
 /-- Definitional characterization of adjacency in `SimpleGraph.zeroDivisorGraph`. -/
 theorem zeroDivisorGraph_def (M : Type*) [CommMonoidWithZero M]
     (x y : Ring.nonZeroZeroDivisors M) :
-    (zeroDivisorGraph M).Adj x y = (x ≠ y ∧ x.1 * y.1 = 0) := rfl
+    (zeroDivisorGraph M).Adj x y = (x ≠ y ∧ x.val * y.val = 0) := rfl
 
 /-- Logical characterization of adjacency in `SimpleGraph.zeroDivisorGraph`. -/
 @[simp, grind =] theorem zeroDivisorGraph_adj {M : Type*} [CommMonoidWithZero M]
     {x y : Ring.nonZeroZeroDivisors M} :
-    (zeroDivisorGraph M).Adj x y ↔ x ≠ y ∧ x.1 * y.1 = 0 := Iff.rfl
+    (zeroDivisorGraph M).Adj x y ↔ x ≠ y ∧ x.val * y.val = 0 := Iff.rfl
 
 /-- Adjacency in `SimpleGraph.zeroDivisorGraph M` in terms of underlying elements of `M`. -/
 theorem zeroDivisorGraph_adj_iff_val_ne {M : Type*} [CommMonoidWithZero M]
     {x y : Ring.nonZeroZeroDivisors M} :
-    (zeroDivisorGraph M).Adj x y ↔ x.1 ≠ y.1 ∧ x.1 * y.1 = 0 := by
-  rw [zeroDivisorGraph_adj, ne_eq, Subtype.ext_iff]
+    (zeroDivisorGraph M).Adj x y ↔ x.val ≠ y.val ∧ x.val * y.val = 0 :=
+  Semigroup.zeroDivisorGraph_adj_iff_val_ne
 
 /-- Decidability of adjacency in `SimpleGraph.zeroDivisorGraph M` for `[DecidableEq M]`. -/
-instance instDecidableRelZeroDivisorGraphAdj (M : Type*) [CommMonoidWithZero M] [DecidableEq M] :
-    DecidableRel (zeroDivisorGraph M).Adj := fun _ _ ↦ inferInstanceAs <| Decidable (_ ∧ _)
+instance instDecidableRelZeroDivisorGraphAdj (M : Type*) [CommMonoidWithZero M]
+    [DecidableEq M] :
+    DecidableRel (zeroDivisorGraph M).Adj :=
+  Semigroup.instDecidableRelZeroDivisorGraphAdj M
+
+/-- Canonical compatibility isomorphism identifying `Semigroup.zeroDivisorGraph M` with
+`SimpleGraph.zeroDivisorGraph M` whenever `M` is a `[CommMonoidWithZero M]`. -/
+@[expose] def semigroupZeroDivisorGraphIsoRing (M : Type*) [CommMonoidWithZero M] :
+    Semigroup.zeroDivisorGraph M ≃g SimpleGraph.zeroDivisorGraph M :=
+  SimpleGraph.Iso.refl
+
+/-- Evaluation of `SimpleGraph.semigroupZeroDivisorGraphIsoRing`. -/
+@[simp]
+theorem semigroupZeroDivisorGraphIsoRing_apply (M : Type*) [CommMonoidWithZero M]
+    (x : Semigroup.nonZeroZeroDivisors M) :
+    (semigroupZeroDivisorGraphIsoRing M x).val = x.val :=
+  rfl
+
+/-- Inverse evaluation of `SimpleGraph.semigroupZeroDivisorGraphIsoRing`. -/
+@[simp]
+theorem semigroupZeroDivisorGraphIsoRing_symm_apply (M : Type*) [CommMonoidWithZero M]
+    (y : Ring.nonZeroZeroDivisors M) :
+    ((semigroupZeroDivisorGraphIsoRing M).symm y).val = y.val :=
+  rfl
 
 /-- Whenever `M` has no nonzero zero divisors, `SimpleGraph.zeroDivisorGraph M` is a cograph. -/
 theorem zeroDivisorGraph_isCograph_of_noZeroDivisors (M : Type*) [CommMonoidWithZero M]
@@ -91,37 +114,34 @@ namespace MulEquiv
 variable {M N P : Type*} [CommMonoidWithZero M] [CommMonoidWithZero N] [CommMonoidWithZero P]
 
 /-- A multiplicative equivalence `e : M ≃* N` induces an isomorphism of zero-divisor graphs. -/
-def zeroDivisorGraphIso (e : M ≃* N) :
-    SimpleGraph.zeroDivisorGraph M ≃g SimpleGraph.zeroDivisorGraph N where
-  toFun x := ⟨e x.1, e.mem_nonZeroZeroDivisors_iff.mpr x.2⟩
-  invFun y := ⟨e.symm y.1, e.symm.mem_nonZeroZeroDivisors_iff.mpr y.2⟩
-  left_inv x := Subtype.ext (e.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (e.apply_symm_apply y.1)
-  map_rel_iff' {x y} := by
-    change (SimpleGraph.zeroDivisorGraph N).Adj ⟨e x.1, _⟩ ⟨e y.1, _⟩ ↔ _
-    rw [SimpleGraph.zeroDivisorGraph_adj_iff_val_ne, SimpleGraph.zeroDivisorGraph_adj_iff_val_ne,
-      ← map_mul, e.injective.ne_iff, _root_.map_eq_zero_iff e e.injective]
+@[expose] def zeroDivisorGraphIso (e : M ≃* N) :
+    SimpleGraph.zeroDivisorGraph M ≃g SimpleGraph.zeroDivisorGraph N :=
+  e.semigroupZeroDivisorGraphIso
 
 /-- Evaluation of `MulEquiv.zeroDivisorGraphIso` on a nonzero zero divisor. -/
 @[simp] theorem zeroDivisorGraphIso_apply (e : M ≃* N) (x : Ring.nonZeroZeroDivisors M) :
-    e.zeroDivisorGraphIso x = ⟨e x.1, e.mem_nonZeroZeroDivisors_iff.mpr x.2⟩ := rfl
+    e.zeroDivisorGraphIso x = ⟨e x.val, e.mem_nonZeroZeroDivisors_iff.mpr x.property⟩ := rfl
 
 /-- Inverse evaluation of `MulEquiv.zeroDivisorGraphIso` on a nonzero zero divisor. -/
 @[simp] theorem zeroDivisorGraphIso_symm_apply (e : M ≃* N) (y : Ring.nonZeroZeroDivisors N) :
-    e.zeroDivisorGraphIso.symm y = ⟨e.symm y.1, e.symm.mem_nonZeroZeroDivisors_iff.mpr y.2⟩ := rfl
+    e.zeroDivisorGraphIso.symm y =
+      ⟨e.symm y.val, e.symm.mem_nonZeroZeroDivisors_iff.mpr y.property⟩ := rfl
 
 /-- The identity multiplicative equivalence induces the identity zero-divisor graph isomorphism. -/
 @[simp] theorem zeroDivisorGraphIso_refl :
-    (MulEquiv.refl M).zeroDivisorGraphIso = SimpleGraph.Iso.refl := by ext; rfl
+    (MulEquiv.refl M).zeroDivisorGraphIso = SimpleGraph.Iso.refl :=
+  MulEquiv.semigroupZeroDivisorGraphIso_refl
 
 /-- The inverse of `e.zeroDivisorGraphIso` agrees with `e.symm.zeroDivisorGraphIso`. -/
 theorem zeroDivisorGraphIso_symm (e : M ≃* N) :
-    e.zeroDivisorGraphIso.symm = e.symm.zeroDivisorGraphIso := by ext; rfl
+    e.zeroDivisorGraphIso.symm = e.symm.zeroDivisorGraphIso :=
+  e.semigroupZeroDivisorGraphIso_symm
 
 /-- `MulEquiv.zeroDivisorGraphIso` respects composition of multiplicative equivalences. -/
 theorem zeroDivisorGraphIso_trans (e₁ : M ≃* N) (e₂ : N ≃* P) :
-    (e₁.trans e₂).zeroDivisorGraphIso = e₁.zeroDivisorGraphIso.trans e₂.zeroDivisorGraphIso := by
-  ext; rfl
+    (e₁.trans e₂).zeroDivisorGraphIso =
+      e₁.zeroDivisorGraphIso.trans e₂.zeroDivisorGraphIso :=
+  e₁.semigroupZeroDivisorGraphIso_trans e₂
 
 end MulEquiv
 
@@ -130,18 +150,19 @@ namespace RingEquiv
 variable {R S : Type*} [CommSemiring R] [CommSemiring S]
 
 /-- A ring equivalence `e : R ≃+* S` induces an isomorphism of zero-divisor graphs. -/
-def zeroDivisorGraphIso (e : R ≃+* S) :
+@[expose] def zeroDivisorGraphIso (e : R ≃+* S) :
     SimpleGraph.zeroDivisorGraph R ≃g SimpleGraph.zeroDivisorGraph S :=
   e.toMulEquiv.zeroDivisorGraphIso
 
 /-- Evaluation of `RingEquiv.zeroDivisorGraphIso` on a nonzero zero divisor. -/
 @[simp] theorem zeroDivisorGraphIso_apply (e : R ≃+* S) (x : Ring.nonZeroZeroDivisors R) :
-    e.zeroDivisorGraphIso x = ⟨e x.1, e.toMulEquiv.mem_nonZeroZeroDivisors_iff.mpr x.2⟩ := rfl
+    e.zeroDivisorGraphIso x =
+        ⟨e x.val, e.toMulEquiv.mem_nonZeroZeroDivisors_iff.mpr x.property⟩ := rfl
 
 /-- Inverse evaluation of `RingEquiv.zeroDivisorGraphIso` on a nonzero zero divisor. -/
 @[simp] theorem zeroDivisorGraphIso_symm_apply (e : R ≃+* S) (y : Ring.nonZeroZeroDivisors S) :
     e.zeroDivisorGraphIso.symm y =
-      ⟨e.symm y.1, e.symm.toMulEquiv.mem_nonZeroZeroDivisors_iff.mpr y.2⟩ := rfl
+      ⟨e.symm y.val, e.symm.toMulEquiv.mem_nonZeroZeroDivisors_iff.mpr y.property⟩ := rfl
 
 end RingEquiv
 
@@ -151,26 +172,27 @@ namespace ZMod
 
 /-- The `d`-stratum `S_d = {x ∈ Z(ℤ/nℤ)^* | gcd(x.val, n) = d}` of nonzero zero divisors of
 `ZMod n`. -/
-@[nolint unusedArguments]
+@[expose, nolint unusedArguments]
 def zeroDivisorStratum (n : ℕ) [NeZero n] (d : ℕ) : Set (Ring.nonZeroZeroDivisors (ZMod n)) :=
-  {x | Nat.gcd x.1.val n = d}
+  {x | Nat.gcd x.val.val n = d}
 
 /-- Definitional equality for `ZMod.zeroDivisorStratum`. -/
 theorem zeroDivisorStratum_def (n : ℕ) [NeZero n] (d : ℕ) :
-    ZMod.zeroDivisorStratum n d = {x | Nat.gcd x.1.val n = d} := rfl
+    ZMod.zeroDivisorStratum n d = {x | Nat.gcd x.val.val n = d} := rfl
 
 variable {n : ℕ} [NeZero n] {d d' : ℕ}
 
 /-- Membership characterization for `ZMod.zeroDivisorStratum`. -/
 @[simp, grind =] theorem mem_zeroDivisorStratum_iff {x : Ring.nonZeroZeroDivisors (ZMod n)} :
-    x ∈ ZMod.zeroDivisorStratum n d ↔ Nat.gcd x.1.val n = d := Iff.rfl
+    x ∈ ZMod.zeroDivisorStratum n d ↔ Nat.gcd x.val.val n = d := Iff.rfl
 
-/-- Distinct nonzero zero divisors `x ≠ y` in `ZMod n` are adjacent iff `n ∣ x.1.val * y.1.val`. -/
+/-- Distinct nonzero zero divisors `x ≠ y` in `ZMod n` are adjacent iff
+`n ∣ x.1.val * y.1.val`. -/
 theorem zeroDivisorGraph_adj_iff_dvd_val_mul {x y : Ring.nonZeroZeroDivisors (ZMod n)}
     (hxy : x ≠ y) :
-    (SimpleGraph.zeroDivisorGraph (ZMod n)).Adj x y ↔ n ∣ x.1.val * y.1.val := by
+    (SimpleGraph.zeroDivisorGraph (ZMod n)).Adj x y ↔ n ∣ x.val.val * y.val.val := by
   rw [SimpleGraph.zeroDivisorGraph_adj, and_iff_right hxy]
-  have hcast : x.1 * y.1 = ((x.1.val * y.1.val : ℕ) : ZMod n) := by
+  have hcast : x.val * y.val = ((x.val.val * y.val.val : ℕ) : ZMod n) := by
     push_cast; rw [ZMod.natCast_zmod_val, ZMod.natCast_zmod_val]
   rw [hcast, ZMod.natCast_eq_zero_iff]
 
@@ -202,15 +224,16 @@ theorem mem_nonZeroZeroDivisors_iff_gcd {x : ZMod n} :
 /-- For every `x : Ring.nonZeroZeroDivisors (ZMod n)`, `Nat.gcd x.1.val n` is a proper divisor of
 `n`. -/
 theorem mem_proper_divisors_of_zeroDivisor (x : Ring.nonZeroZeroDivisors (ZMod n)) :
-    Nat.gcd x.1.val n ∣ n ∧ 1 < Nat.gcd x.1.val n ∧ Nat.gcd x.1.val n < n :=
-  ⟨Nat.gcd_dvd_right x.1.val n, mem_nonZeroZeroDivisors_iff_gcd.mp x.2⟩
+    Nat.gcd x.val.val n ∣ n ∧ 1 < Nat.gcd x.val.val n ∧ Nat.gcd x.val.val n < n :=
+  ⟨Nat.gcd_dvd_right x.val.val n, mem_nonZeroZeroDivisors_iff_gcd.mp x.property⟩
 
 /-- Proper-divisor strata `ZMod.zeroDivisorStratum n d` cover all nonzero zero divisors. -/
 theorem biUnion_zeroDivisorStratum_eq_univ :
-    (⋃ d ∈ {d : ℕ | d ∣ n ∧ 1 < d ∧ d < n}, ZMod.zeroDivisorStratum n d) = Set.univ := by
+    (⋃ d ∈ {d : ℕ | d ∣ n ∧ 1 < d ∧ d < n}, ZMod.zeroDivisorStratum n d) =
+      Set.univ := by
   ext x; simp only [Set.mem_iUnion, Set.mem_ofPred_eq, mem_zeroDivisorStratum_iff, Set.mem_univ,
     iff_true]
-  exact ⟨Nat.gcd x.1.val n, mem_proper_divisors_of_zeroDivisor x, rfl⟩
+  exact ⟨Nat.gcd x.val.val n, mem_proper_divisors_of_zeroDivisor x, rfl⟩
 
 /-- Distinct divisors define disjoint strata in `Ring.nonZeroZeroDivisors (ZMod n)`. -/
 theorem disjoint_zeroDivisorStratum_of_ne (hne : d ≠ d') :
@@ -240,34 +263,37 @@ private lemma gcd_mul_eq_of_dvd_coprime {a g k : ℕ} (hg : g ∣ a) (hcop : k.C
     _ = g := by rw [Nat.gcd_mul_left, hcop.gcd_eq_one, mul_one]
 
 private def zeroDivisorStratumEquivCoprime (hd : d ∣ n) (hd1 : 1 < d) (hdn : d < n) :
-    ZMod.zeroDivisorStratum n d ≃ {u : ℕ // u ∈ (Finset.range (n / d)).filter (n / d).Coprime} where
-  toFun x := ⟨x.1.1.val / d, by
-    have hlt : x.1.1.val < d * (n / d) := by rw [Nat.mul_div_cancel' hd]; exact ZMod.val_lt x.1.1
+    ZMod.zeroDivisorStratum n d ≃
+      {u : ℕ // u ∈ (Finset.range (n / d)).filter (n / d).Coprime} where
+  toFun x := ⟨x.val.val.val / d, by
+    have hlt : x.val.val.val < d * (n / d) := by
+        rw [Nat.mul_div_cancel' hd]; exact ZMod.val_lt x.val.val
     exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (Nat.div_lt_of_lt_mul hlt),
-      (x.2 ▸ Nat.coprime_div_gcd_div_gcd (x.2.symm ▸ (by omega : 0 < d))).symm⟩⟩
-  invFun u := ⟨⟨((d * u.1 : ℕ) : ZMod n), by
-    obtain ⟨hr, hc⟩ := Finset.mem_filter.mp u.2
+      (x.property ▸ Nat.coprime_div_gcd_div_gcd (x.property.symm ▸ (by omega : 0 < d))).symm⟩⟩
+  invFun u := ⟨⟨((d * u.val : ℕ) : ZMod n), by
+    obtain ⟨hr, hc⟩ := Finset.mem_filter.mp u.property
     have hlt := (Nat.mul_lt_mul_of_pos_left (Finset.mem_range.mp hr) (by omega)).trans_eq
       (Nat.mul_div_cancel' hd)
     rw [mem_nonZeroZeroDivisors_iff_gcd, ZMod.val_natCast_of_lt hlt,
       gcd_mul_eq_of_dvd_coprime hd hc.symm]
     exact ⟨hd1, hdn⟩⟩, by
-    obtain ⟨hr, hc⟩ := Finset.mem_filter.mp u.2
+    obtain ⟨hr, hc⟩ := Finset.mem_filter.mp u.property
     have hlt := (Nat.mul_lt_mul_of_pos_left (Finset.mem_range.mp hr) (by omega)).trans_eq
       (Nat.mul_div_cancel' hd)
     rw [mem_zeroDivisorStratum_iff, ZMod.val_natCast_of_lt hlt,
       gcd_mul_eq_of_dvd_coprime hd hc.symm]⟩
   left_inv x := by
     ext1; ext1
-    have hd_val : d ∣ x.1.1.val := by have h := Nat.gcd_dvd_left x.1.1.val n; rwa [x.2] at h
-    change ((d * (x.1.1.val / d) : ℕ) : ZMod n) = x.1.1
+    have hd_val : d ∣ x.val.val.val := by
+        have h := Nat.gcd_dvd_left x.val.val.val n; rwa [x.property] at h
+    change ((d * (x.val.val.val / d) : ℕ) : ZMod n) = x.val.val
     rw [Nat.mul_div_cancel' hd_val, ZMod.natCast_zmod_val]
   right_inv u := by
-    ext1; obtain ⟨hr, _⟩ := Finset.mem_filter.mp u.2
+    ext1; obtain ⟨hr, _⟩ := Finset.mem_filter.mp u.property
     have hlt := (Nat.mul_lt_mul_of_pos_left (Finset.mem_range.mp hr) (by omega)).trans_eq
       (Nat.mul_div_cancel' hd)
-    change ((d * u.1 : ℕ) : ZMod n).val / d = u.1
-    rw [ZMod.val_natCast_of_lt hlt, Nat.mul_div_right u.1 (by omega)]
+    change ((d * u.val : ℕ) : ZMod n).val / d = u.val
+    rw [ZMod.val_natCast_of_lt hlt, Nat.mul_div_right u.val (by omega)]
 
 /-- For a proper divisor `d` of `n`, `Nat.card (ZMod.zeroDivisorStratum n d) = (n / d).totient`. -/
 theorem card_zeroDivisorStratum (hd : d ∣ n) (hd1 : 1 < d) (hdn : d < n) :
@@ -275,33 +301,34 @@ theorem card_zeroDivisorStratum (hd : d ∣ n) (hd1 : 1 < d) (hdn : d < n) :
   rw [Nat.card_congr (zeroDivisorStratumEquivCoprime hd hd1 hdn), Nat.card_eq_fintype_card,
     Fintype.card_coe, ← Nat.totient_eq_card_coprime]
 
-/-- **Twin adjacency on proper-divisor strata**: distinct `x ∈ S_d` and `y ∈ S_{d'}` are adjacent
-in `SimpleGraph.zeroDivisorGraph (ZMod n)` iff `n ∣ d * d'`. -/
+/-- **Twin adjacency on proper-divisor strata**: distinct `x ∈ S_d` and `y ∈ S_{d'}` are
+adjacent in `SimpleGraph.zeroDivisorGraph (ZMod n)` iff `n ∣ d * d'`. -/
 theorem zeroDivisorGraph_adj_iff_dvd_mul {x y : Ring.nonZeroZeroDivisors (ZMod n)}
-    (hx : x ∈ ZMod.zeroDivisorStratum n d) (hy : y ∈ ZMod.zeroDivisorStratum n d') (hxy : x ≠ y) :
+    (hx : x ∈ ZMod.zeroDivisorStratum n d) (hy : y ∈ ZMod.zeroDivisorStratum n d')
+    (hxy : x ≠ y) :
     (SimpleGraph.zeroDivisorGraph (ZMod n)).Adj x y ↔ n ∣ d * d' := by
   rw [zeroDivisorGraph_adj_iff_dvd_val_mul hxy]
   have hn_pos : 0 < n := NeZero.pos n
-  have hd_eq : Nat.gcd x.1.val n = d := hx; have hd'_eq : Nat.gcd y.1.val n = d' := hy
+  have hd_eq : Nat.gcd x.val.val n = d := hx; have hd'_eq : Nat.gcd y.val.val n = d' := hy
   refine ⟨fun hdvd ↦ ?_, fun hdvd ↦ dvd_trans hdvd
     (mul_dvd_mul (hd_eq ▸ Nat.gcd_dvd_left _ _) (hd'_eq ▸ Nat.gcd_dvd_left _ _))⟩
-  have hd_pos : 0 < d := hd_eq ▸ Nat.gcd_pos_of_pos_right x.1.val hn_pos
-  have hd'_pos : 0 < d' := hd'_eq ▸ Nat.gcd_pos_of_pos_right y.1.val hn_pos
-  have hd_n : d ∣ n := hd_eq ▸ Nat.gcd_dvd_right x.1.val n
-  have hd'_n : d' ∣ n := hd'_eq ▸ Nat.gcd_dvd_right y.1.val n
-  have hd_x : d ∣ x.1.val := hd_eq ▸ Nat.gcd_dvd_left x.1.val n
-  have hd'_y : d' ∣ y.1.val := hd'_eq ▸ Nat.gcd_dvd_left y.1.val n
-  have h1 : d * (n / d) ∣ d * (y.1.val * (x.1.val / d)) := by
+  have hd_pos : 0 < d := hd_eq ▸ Nat.gcd_pos_of_pos_right x.val.val hn_pos
+  have hd'_pos : 0 < d' := hd'_eq ▸ Nat.gcd_pos_of_pos_right y.val.val hn_pos
+  have hd_n : d ∣ n := hd_eq ▸ Nat.gcd_dvd_right x.val.val n
+  have hd'_n : d' ∣ n := hd'_eq ▸ Nat.gcd_dvd_right y.val.val n
+  have hd_x : d ∣ x.val.val := hd_eq ▸ Nat.gcd_dvd_left x.val.val n
+  have hd'_y : d' ∣ y.val.val := hd'_eq ▸ Nat.gcd_dvd_left y.val.val n
+  have h1 : d * (n / d) ∣ d * (y.val.val * (x.val.val / d)) := by
     calc d * (n / d) = n := Nat.mul_div_cancel' hd_n
-      _ ∣ x.1.val * y.1.val := hdvd
-      _ = d * (y.1.val * (x.1.val / d)) := by nth_rw 1 [← Nat.mul_div_cancel' hd_x]; ring
-  have h3 : n / d ∣ y.1.val :=
+      _ ∣ x.val.val * y.val.val := hdvd
+      _ = d * (y.val.val * (x.val.val / d)) := by nth_rw 1 [← Nat.mul_div_cancel' hd_x]; ring
+  have h3 : n / d ∣ y.val.val :=
     (hd_eq ▸ Nat.coprime_div_gcd_div_gcd (hd_eq.symm ▸ hd_pos)).symm.dvd_of_dvd_mul_right
       ((Nat.mul_dvd_mul_iff_left hd_pos).mp h1)
-  have h4 : d' * (n / d') ∣ d' * (d * (y.1.val / d')) := by
+  have h4 : d' * (n / d') ∣ d' * (d * (y.val.val / d')) := by
     calc d' * (n / d') = d * (n / d) := by rw [Nat.mul_div_cancel' hd'_n, Nat.mul_div_cancel' hd_n]
-      _ ∣ d * y.1.val := mul_dvd_mul_left d h3
-      _ = d' * (d * (y.1.val / d')) := by nth_rw 1 [← Nat.mul_div_cancel' hd'_y]; ring
+      _ ∣ d * y.val.val := mul_dvd_mul_left d h3
+      _ = d' * (d * (y.val.val / d')) := by nth_rw 1 [← Nat.mul_div_cancel' hd'_y]; ring
   have h6 : n / d' ∣ d :=
     (hd'_eq ▸ Nat.coprime_div_gcd_div_gcd (hd'_eq.symm ▸ hd'_pos)).symm.dvd_of_dvd_mul_right
       ((Nat.mul_dvd_mul_iff_left hd'_pos).mp h4)
@@ -352,12 +379,14 @@ theorem zeroDivisorStratum_half_eq_singleton (h2 : 2 ∣ n) (hn : 2 < n) :
   refine ⟨fun hgcd ↦ ?_, fun hx ↦ by
     rw [hx, ZMod.val_natCast_of_lt (Nat.div_lt_self (by omega) (by omega)),
       Nat.gcd_eq_left (Nat.div_dvd_of_dvd h2)]⟩
-  obtain ⟨k, hk⟩ : n / 2 ∣ x.1.val := by have h := Nat.gcd_dvd_left x.1.val n; rwa [hgcd] at h
-  have hpos : 0 < x.1.val := Nat.pos_of_ne_zero fun h ↦ x.2.1 ((ZMod.val_eq_zero x.1).mp h)
-  have hlt : x.1.val < (n / 2) * 2 := by rw [mul_comm, Nat.mul_div_cancel' h2]; exact ZMod.val_lt _
+  obtain ⟨k, hk⟩ : n / 2 ∣ x.val.val := by have h := Nat.gcd_dvd_left x.val.val n; rwa [hgcd] at h
+  have hpos : 0 < x.val.val :=
+      Nat.pos_of_ne_zero fun h ↦ x.property.1 ((ZMod.val_eq_zero x.val).mp h)
+  have hlt : x.val.val < (n / 2) * 2 := by
+      rw [mul_comm, Nat.mul_div_cancel' h2]; exact ZMod.val_lt _
   have hk_pos : 0 < k := Nat.pos_of_ne_zero fun hk0 ↦ by rw [hk0, mul_zero] at hk; omega
   have hk_lt : k < 2 := lt_of_mul_lt_mul_left (hk ▸ hlt) (Nat.zero_le _)
-  rw [← ZMod.natCast_zmod_val x.1, hk, (by omega : k = 1), mul_one]
+  rw [← ZMod.natCast_zmod_val x.val, hk, (by omega : k = 1), mul_one]
 
 end ZMod
 
@@ -367,11 +396,14 @@ private lemma isInducedP4_of_four_strata {n d₁ d₂ d₃ d₄ : ℕ} [NeZero n
     (h12 : n ∣ d₁ * d₂) (h23 : n ∣ d₂ * d₃) (h34 : n ∣ d₃ * d₄)
     (hn13 : ¬ n ∣ d₁ * d₃) (hn24 : ¬ n ∣ d₂ * d₄) (hn14 : ¬ n ∣ d₁ * d₄)
     {x₁ x₂ x₃ x₄ : Ring.nonZeroZeroDivisors (ZMod n)}
-    (hx₁ : x₁ ∈ ZMod.zeroDivisorStratum n d₁) (hx₂ : x₂ ∈ ZMod.zeroDivisorStratum n d₂)
-    (hx₃ : x₃ ∈ ZMod.zeroDivisorStratum n d₃) (hx₄ : x₄ ∈ ZMod.zeroDivisorStratum n d₄) :
+    (hx₁ : x₁ ∈ ZMod.zeroDivisorStratum n d₁)
+    (hx₂ : x₂ ∈ ZMod.zeroDivisorStratum n d₂)
+    (hx₃ : x₃ ∈ ZMod.zeroDivisorStratum n d₃)
+    (hx₄ : x₄ ∈ ZMod.zeroDivisorStratum n d₄) :
     (zeroDivisorGraph (ZMod n)).IsInducedP4 x₁ x₂ x₃ x₄ := by
   have hne : ∀ {a b : ℕ} {u v : Ring.nonZeroZeroDivisors (ZMod n)},
-      a ≠ b → u ∈ ZMod.zeroDivisorStratum n a → v ∈ ZMod.zeroDivisorStratum n b → u ≠ v :=
+      a ≠ b → u ∈ ZMod.zeroDivisorStratum n a →
+        v ∈ ZMod.zeroDivisorStratum n b → u ≠ v :=
     fun hab hu hv huv ↦ hab (hu.symm.trans (huv ▸ hv))
   rw [isInducedP4_iff]
   have hd12 : d₁ ≠ d₂ := fun h ↦ hn13 (h ▸ h23)
@@ -388,7 +420,8 @@ private lemma isInducedP4_of_four_strata {n d₁ d₂ d₃ d₄ : ℕ} [NeZero n
     mt (ZMod.zeroDivisorGraph_adj_iff_dvd_mul hx₁ hx₄ (hne hd14 hx₁ hx₄)).mp hn14⟩
 
 /-- **Four-divisor obstruction to cographs**: proper divisors `d₁, d₂, d₃, d₄` of `n` with
-`n ∣ d₁ * d₂, d₂ * d₃, d₃ * d₄` and `¬ n ∣ d₁ * d₃, d₂ * d₄, d₁ * d₄` rule out `IsCograph`. -/
+`n ∣ d₁ * d₂`, `n ∣ d₂ * d₃`, `n ∣ d₃ * d₄` and `¬ n ∣ d₁ * d₃`, `¬ n ∣ d₂ * d₄`, `¬ n ∣ d₁ * d₄`
+rule out `IsCograph`. -/
 theorem not_zeroDivisorGraph_zmod_isCograph_of_four_divisors {n d₁ d₂ d₃ d₄ : ℕ}
     (hd₁ : d₁ ∣ n) (hd₁_gt : 1 < d₁) (hd₁_lt : d₁ < n)
     (hd₂ : d₂ ∣ n) (hd₂_gt : 1 < d₂) (hd₂_lt : d₂ < n)
@@ -424,9 +457,9 @@ private lemma exists_mem_stratum_ne_of_div_ne_two {n d : ℕ} [NeZero n]
       ZMod.natCast_mem_zeroDivisorStratum hd hd_gt hd_lt,
       fun h ↦ hv (h ▸ ZMod.natCast_mem_zeroDivisorStratum hd hd_gt hd_lt)⟩
 
-/-- **Four-divisor obstruction to pseudo-cographs**: proper divisors `d₁, d₂, d₃, d₄` of `n` with
-`n / dᵢ ≠ 2` and `n ∣ d₁ * d₂, d₂ * d₃, d₃ * d₄`, `¬ n ∣ d₁ * d₃, d₂ * d₄, d₁ * d₄` rule out
-`IsPseudoCograph`. -/
+/-- **Four-divisor obstruction to pseudo-cographs**: proper divisors `d₁, d₂, d₃, d₄` of `n`
+with `n / dᵢ ≠ 2`, `n ∣ d₁ * d₂`, `n ∣ d₂ * d₃`, `n ∣ d₃ * d₄`,
+`¬ n ∣ d₁ * d₃`, `¬ n ∣ d₂ * d₄`, and `¬ n ∣ d₁ * d₄` rule out `IsPseudoCograph`. -/
 theorem not_zeroDivisorGraph_zmod_isPseudoCograph_of_four_divisors {n d₁ d₂ d₃ d₄ : ℕ}
     (hd₁ : d₁ ∣ n) (hd₁_gt : 1 < d₁) (hd₁_lt : d₁ < n)
     (hd₂ : d₂ ∣ n) (hd₂_gt : 1 < d₂) (hd₂_lt : d₂ < n)
@@ -434,24 +467,29 @@ theorem not_zeroDivisorGraph_zmod_isPseudoCograph_of_four_divisors {n d₁ d₂ 
     (hd₄ : d₄ ∣ n) (hd₄_gt : 1 < d₄) (hd₄_lt : d₄ < n)
     (h12 : n ∣ d₁ * d₂) (h23 : n ∣ d₂ * d₃) (h34 : n ∣ d₃ * d₄)
     (hn13 : ¬ n ∣ d₁ * d₃) (hn24 : ¬ n ∣ d₂ * d₄) (hn14 : ¬ n ∣ d₁ * d₄)
-    (hq₁ : n / d₁ ≠ 2) (hq₂ : n / d₂ ≠ 2) (hq₃ : n / d₃ ≠ 2) (hq₄ : n / d₄ ≠ 2) :
+    (hq₁ : n / d₁ ≠ 2) (hq₂ : n / d₂ ≠ 2)
+    (hq₃ : n / d₃ ≠ 2) (hq₄ : n / d₄ ≠ 2) :
     ¬ (zeroDivisorGraph (ZMod n)).IsPseudoCograph := by
   have : NeZero n := ⟨by omega⟩
   rw [isPseudoCograph_iff_isCograph_or_exists_piercing]
   rintro (hcog | ⟨v, hv⟩)
   · exact not_zeroDivisorGraph_zmod_isCograph_of_four_divisors
-      hd₁ hd₁_gt hd₁_lt hd₂ hd₂_gt hd₂_lt hd₃ hd₃_gt hd₃_lt hd₄ hd₄_gt hd₄_lt
-      h12 h23 h34 hn13 hn24 hn14 hcog
-  · obtain ⟨x₁, hx₁, hne₁⟩ := exists_mem_stratum_ne_of_div_ne_two hd₁ hd₁_gt hd₁_lt hq₁ v
-    obtain ⟨x₂, hx₂, hne₂⟩ := exists_mem_stratum_ne_of_div_ne_two hd₂ hd₂_gt hd₂_lt hq₂ v
-    obtain ⟨x₃, hx₃, hne₃⟩ := exists_mem_stratum_ne_of_div_ne_two hd₃ hd₃_gt hd₃_lt hq₃ v
-    obtain ⟨x₄, hx₄, hne₄⟩ := exists_mem_stratum_ne_of_div_ne_two hd₄ hd₄_gt hd₄_lt hq₄ v
+      hd₁ hd₁_gt hd₁_lt hd₂ hd₂_gt hd₂_lt hd₃ hd₃_gt
+      hd₃_lt hd₄ hd₄_gt hd₄_lt h12 h23 h34 hn13 hn24 hn14 hcog
+  · obtain ⟨x₁, hx₁, hne₁⟩ :=
+      exists_mem_stratum_ne_of_div_ne_two hd₁ hd₁_gt hd₁_lt hq₁ v
+    obtain ⟨x₂, hx₂, hne₂⟩ :=
+      exists_mem_stratum_ne_of_div_ne_two hd₂ hd₂_gt hd₂_lt hq₂ v
+    obtain ⟨x₃, hx₃, hne₃⟩ :=
+      exists_mem_stratum_ne_of_div_ne_two hd₃ hd₃_gt hd₃_lt hq₃ v
+    obtain ⟨x₄, hx₄, hne₄⟩ :=
+      exists_mem_stratum_ne_of_div_ne_two hd₄ hd₄_gt hd₄_lt hq₄ v
     rcases hv (isInducedP4_of_four_strata h12 h23 h34 hn13 hn24 hn14 hx₁ hx₂ hx₃ hx₄) with
       rfl | rfl | rfl | rfl <;> contradiction
 
-/-- The divisor quotient graph on an index type `ι` with labels `d : ι → ℕ` relative to modulus
-`n : ℕ`: distinct indices `i ≠ j` are adjacent iff `n ∣ d i * d j`. -/
-def divisorQuotientGraph (n : ℕ) {ι : Type*} (d : ι → ℕ) : SimpleGraph ι where
+/-- The divisor quotient graph on an index type `ι` with labels `d : ι → ℕ` relative to
+modulus `n : ℕ`: distinct indices `i ≠ j` are adjacent iff `n ∣ d i * d j`. -/
+@[expose] def divisorQuotientGraph (n : ℕ) {ι : Type*} (d : ι → ℕ) : SimpleGraph ι where
   Adj i j := i ≠ j ∧ n ∣ d i * d j
   symm := ⟨fun _ _ ⟨hne, hdvd⟩ ↦ ⟨hne.symm, mul_comm (d _) (d _) ▸ hdvd⟩⟩
   loopless := ⟨fun _ ⟨hne, _⟩ ↦ hne rfl⟩
@@ -461,7 +499,8 @@ theorem divisorQuotientGraph_def (n : ℕ) {ι : Type*} (d : ι → ℕ) (i j : 
     (divisorQuotientGraph n d).Adj i j = (i ≠ j ∧ n ∣ d i * d j) := rfl
 
 /-- Logical characterization of adjacency in `SimpleGraph.divisorQuotientGraph`. -/
-@[simp, grind =] theorem divisorQuotientGraph_adj {n : ℕ} {ι : Type*} {d : ι → ℕ} {i j : ι} :
+@[simp, grind =] theorem divisorQuotientGraph_adj {n : ℕ} {ι : Type*} {d : ι → ℕ}
+    {i j : ι} :
     (divisorQuotientGraph n d).Adj i j ↔ i ≠ j ∧ n ∣ d i * d j := Iff.rfl
 
 /-- If every vertex of `zeroDivisorGraph (ZMod n)` other than `v₀` lies in a divisor stratum
@@ -471,19 +510,21 @@ theorem induce_compl_singleton_isCograph_of_divisorQuotient {n : ℕ} {ι : Type
     (v₀ : Ring.nonZeroZeroDivisors (ZMod n)) (d : ι → ℕ)
     (hH : (divisorQuotientGraph n d).IsCograph)
     (hcov : ∀ w : ({v₀}ᶜ : Set (Ring.nonZeroZeroDivisors (ZMod n))),
-      ∃ i : ι, Nat.gcd w.1.1.val n = d i) :
+      ∃ i : ι, Nat.gcd w.val.val.val n = d i) :
     ((zeroDivisorGraph (ZMod n)).induce {v₀}ᶜ).IsCograph := by
   let f : ({v₀}ᶜ : Set (Ring.nonZeroZeroDivisors (ZMod n))) → ι :=
     fun w ↦ Classical.choose (hcov w)
-  have hf : ∀ w, w.1 ∈ ZMod.zeroDivisorStratum n (d (f w)) := fun w ↦ Classical.choose_spec (hcov w)
+  have hf : ∀ w, w.val ∈ ZMod.zeroDivisorStratum n (d (f w)) :=
+    fun w ↦ Classical.choose_spec (hcov w)
   refine isCograph_of_adj_iff_rel f (fun i ↦ n ∣ d i * d i) hH fun {u v} huv ↦ ?_
-  change (zeroDivisorGraph (ZMod n)).Adj u.1 v.1 ↔ _
+  change (zeroDivisorGraph (ZMod n)).Adj u.val v.val ↔ _
   rw [ZMod.zeroDivisorGraph_adj_iff_dvd_mul (hf u) (hf v) (Subtype.coe_ne_coe.mpr huv)]
   by_cases hfu : f u = f v <;> simp [hfu]
 
-/-- Quotient-divisor obstruction criterion: if four quotients `3 ≤ A₁, A₂, A₃, A₄` of `n ≠ 0`
-satisfy `A₁ * A₂ ∣ n`, `A₂ * A₃ ∣ n`, `A₃ * A₄ ∣ n` and `¬ A₁ * A₃ ∣ n`, `¬ A₂ * A₄ ∣ n`,
-`¬ A₁ * A₄ ∣ n`, then `SimpleGraph.zeroDivisorGraph (ZMod n)` is not a pseudo-cograph. -/
+/-- Quotient-divisor obstruction criterion: if four quotients `3 ≤ A₁, A₂, A₃, A₄` of
+`n ≠ 0` satisfy `A₁ * A₂ ∣ n`, `A₂ * A₃ ∣ n`, `A₃ * A₄ ∣ n`,
+`¬ A₁ * A₃ ∣ n`, `¬ A₂ * A₄ ∣ n`, and `¬ A₁ * A₄ ∣ n`, then
+`SimpleGraph.zeroDivisorGraph (ZMod n)` is not a pseudo-cograph. -/
 theorem not_zeroDivisorGraph_zmod_isPseudoCograph_of_four_quotients {n A₁ A₂ A₃ A₄ : ℕ}
     (hn0 : n ≠ 0)
     (hA₁_ge : 3 ≤ A₁) (hA₂_ge : 3 ≤ A₂) (hA₃_ge : 3 ≤ A₃) (hA₄_ge : 3 ≤ A₄)
@@ -506,11 +547,12 @@ theorem not_zeroDivisorGraph_zmod_isPseudoCograph_of_four_quotients {n A₁ A₂
     refine ⟨fun h ↦ (Nat.mul_dvd_mul_iff_left hn_pos).mp (hid ▸ mul_dvd_mul_right h (A * B)),
       fun h ↦ (Nat.mul_dvd_mul_iff_right (mul_pos hAp hBp)).mp ?_⟩
     rw [hid, mul_comm n (A * B)]; exact mul_dvd_mul_right h n
-  have hdiv : ∀ {A : ℕ}, 3 ≤ A → A < n → A ∣ n → n / (n / A) ≠ 2 := fun {A} _ hAlt hAn ↦ by
-    have hq : n / (n / A) = A := by
-      conv_lhs => arg 1; rw [← Nat.div_mul_cancel hAn]
-      exact Nat.mul_div_right A (Nat.div_pos (le_of_lt hAlt) (by omega))
-    omega
+  have hdiv : ∀ {A : ℕ}, 3 ≤ A → A < n → A ∣ n → n / (n / A) ≠ 2 :=
+    fun {A} _ hAlt hAn ↦ by
+      have hq : n / (n / A) = A := by
+        conv_lhs => arg 1; rw [← Nat.div_mul_cancel hAn]
+        exact Nat.mul_div_right A (Nat.div_pos (le_of_lt hAlt) (by omega))
+      omega
   have hgt : ∀ {A : ℕ}, A ∣ n → A < n → 1 < n / A :=
     fun hAn hAlt ↦ (Nat.lt_div_iff_mul_lt' hAn 1).mpr (by omega)
   have hlt : ∀ {A : ℕ}, 3 ≤ A → n / A < n := fun _ ↦ Nat.div_lt_self hn_pos (by omega)
@@ -535,21 +577,22 @@ iff `k ≤ x.1.val.factorization p + y.1.val.factorization p`. -/
 theorem zeroDivisorGraph_zmod_prime_pow_adj_iff_le_add {p k : ℕ} (hp : p.Prime)
     [NeZero (p ^ k)] {x y : Ring.nonZeroZeroDivisors (ZMod (p ^ k))} (hxy : x ≠ y) :
     (zeroDivisorGraph (ZMod (p ^ k))).Adj x y ↔
-      k ≤ x.1.val.factorization p + y.1.val.factorization p := by
-  have hx0 : x.1.val ≠ 0 := fun h ↦ x.2.1 ((ZMod.val_eq_zero x.1).mp h)
-  have hy0 : y.1.val ≠ 0 := fun h ↦ y.2.1 ((ZMod.val_eq_zero y.1).mp h)
+      k ≤ x.val.val.factorization p + y.val.val.factorization p := by
+  have hx0 : x.val.val ≠ 0 := fun h ↦ x.property.1 ((ZMod.val_eq_zero x.val).mp h)
+  have hy0 : y.val.val ≠ 0 := fun h ↦ y.property.1 ((ZMod.val_eq_zero y.val).mp h)
   rw [ZMod.zeroDivisorGraph_adj_iff_dvd_val_mul hxy,
     hp.pow_dvd_iff_le_factorization (mul_ne_zero hx0 hy0), Nat.factorization_mul hx0 hy0,
-    Finsupp.add_apply]
+    add_apply]
 
 /-- For every prime `p` and `k : ℕ`, `SimpleGraph.zeroDivisorGraph (ZMod (p ^ k))` is split. -/
 theorem zeroDivisorGraph_zmod_prime_pow_isSplitGraph {p : ℕ} (hp : p.Prime) (k : ℕ) :
     (zeroDivisorGraph (ZMod (p ^ k))).IsSplitGraph := by
   have : NeZero (p ^ k) := ⟨pow_ne_zero k hp.ne_zero⟩
-  exact isSplitGraph_of_adj_iff_le_add (fun x ↦ x.1.val.factorization p) k
+  exact isSplitGraph_of_adj_iff_le_add (fun x ↦ x.val.val.factorization p) k
     fun _ _ hxy ↦ zeroDivisorGraph_zmod_prime_pow_adj_iff_le_add hp hxy
 
-/-- For every prime `p` and `k : ℕ`, `SimpleGraph.zeroDivisorGraph (ZMod (p ^ k))` is monopolar. -/
+/-- For every prime `p` and `k : ℕ`, `SimpleGraph.zeroDivisorGraph (ZMod (p ^ k))` is
+monopolar. -/
 theorem zeroDivisorGraph_zmod_prime_pow_isMonopolar {p : ℕ} (hp : p.Prime) (k : ℕ) :
     (zeroDivisorGraph (ZMod (p ^ k))).IsMonopolar :=
   (zeroDivisorGraph_zmod_prime_pow_isSplitGraph hp k).isMonopolar
@@ -559,11 +602,12 @@ theorem zeroDivisorGraph_zmod_prime_pow_isPolar {p : ℕ} (hp : p.Prime) (k : �
     (zeroDivisorGraph (ZMod (p ^ k))).IsPolar :=
   (zeroDivisorGraph_zmod_prime_pow_isSplitGraph hp k).isPolar
 
-/-- For every prime `p` and `k : ℕ`, `SimpleGraph.zeroDivisorGraph (ZMod (p ^ k))` is a cograph. -/
+/-- For every prime `p` and `k : ℕ`, `SimpleGraph.zeroDivisorGraph (ZMod (p ^ k))` is a
+cograph. -/
 theorem zeroDivisorGraph_zmod_prime_pow_isCograph {p : ℕ} (hp : p.Prime) (k : ℕ) :
     (zeroDivisorGraph (ZMod (p ^ k))).IsCograph := by
   have : NeZero (p ^ k) := ⟨pow_ne_zero k hp.ne_zero⟩
-  exact isCograph_of_adj_iff_le_add (fun x ↦ x.1.val.factorization p) k
+  exact isCograph_of_adj_iff_le_add (fun x ↦ x.val.val.factorization p) k
     fun _ _ hxy ↦ zeroDivisorGraph_zmod_prime_pow_adj_iff_le_add hp hxy
 
 private lemma eq_prime_or_prime_of_proper_dvd_mul {p q d : ℕ} (hp : p.Prime) (hq : q.Prime)
@@ -589,24 +633,25 @@ private lemma semiprime_mul_mem {n p q k : ℕ} (hp : p.Prime) (hq : q.Prime) (h
   exact ⟨hp.one_lt, (Nat.lt_mul_iff_one_lt_right hp.pos).mpr hq.one_lt⟩
 
 private lemma semiprime_dvd_right_of_not_dvd {p q : ℕ} (hp : p.Prime) (hq : q.Prime)
-    {x : Ring.nonZeroZeroDivisors (ZMod (p * q))} (hpx : ¬ p ∣ x.1.val) : q ∣ x.1.val := by
+    {x : Ring.nonZeroZeroDivisors (ZMod (p * q))} (hpx : ¬ p ∣ x.val.val) : q ∣ x.val.val := by
   have : NeZero (p * q) := ⟨mul_ne_zero hp.ne_zero hq.ne_zero⟩
   obtain ⟨hd, hd1, hdlt⟩ := ZMod.mem_proper_divisors_of_zeroDivisor x
-  have hg := Nat.gcd_dvd_left x.1.val (p * q)
+  have hg := Nat.gcd_dvd_left x.val.val (p * q)
   rcases eq_prime_or_prime_of_proper_dvd_mul hp hq hd hd1 hdlt with h | h
   · rw [h] at hg; exact absurd hg hpx
   · rwa [h] at hg
 
 private lemma semiprime_not_adj_same {n p q : ℕ} (hp : p.Prime) (hq : q.Prime) (hpq : p ≠ q)
     (hn : n = p * q) {x y : Ring.nonZeroZeroDivisors (ZMod n)} {a b : ℕ}
-    (hx : x.1 = ((p * a : ℕ) : ZMod n)) (hy : y.1 = ((p * b : ℕ) : ZMod n))
+    (hx : x.val = ((p * a : ℕ) : ZMod n)) (hy : y.val = ((p * b : ℕ) : ZMod n))
     (ha0 : 0 < a) (ha : a < q) (hb0 : 0 < b) (hb : b < q) :
     ¬ (zeroDivisorGraph (ZMod n)).Adj x y := fun hadj ↦ by
   subst hn; have : NeZero (p * q) := ⟨mul_ne_zero hp.ne_zero hq.ne_zero⟩
   have hdvd := (ZMod.zeroDivisorGraph_adj_iff_dvd_val_mul hadj.ne).mp hadj
   rw [hx, hy, ZMod.val_natCast_of_lt (Nat.mul_lt_mul_of_pos_left ha hp.pos),
     ZMod.val_natCast_of_lt (Nat.mul_lt_mul_of_pos_left hb hp.pos)] at hdvd
-  have hq_p : q ∣ a * b * p := (Nat.mul_dvd_mul_iff_left hp.pos).mp (by convert hdvd using 1; ring)
+  have hq_p : q ∣ a * b * p :=
+    (Nat.mul_dvd_mul_iff_left hp.pos).mp (by convert hdvd using 1; ring)
   rcases hq.dvd_mul.mp (((Nat.coprime_primes hq hp).mpr hpq.symm).dvd_of_dvd_mul_right hq_p) with
     h | h
   · exact Nat.not_dvd_of_pos_of_lt ha0 ha h
@@ -614,11 +659,12 @@ private lemma semiprime_not_adj_same {n p q : ℕ} (hp : p.Prime) (hq : q.Prime)
 
 private lemma semiprime_adj_cross {p q : ℕ} (hp : p.Prime) (hq : q.Prime) (hpq : p ≠ q)
     {x y : Ring.nonZeroZeroDivisors (ZMod (p * q))} {a b : ℕ}
-    (hx : x.1 = ((p * a : ℕ) : ZMod (p * q))) (hy : y.1 = ((q * b : ℕ) : ZMod (p * q)))
+    (hx : x.val = ((p * a : ℕ) : ZMod (p * q))) (hy : y.val = ((q * b : ℕ) : ZMod (p * q)))
     (ha : a < q) (hb0 : 0 < b) (hb : b < p) :
     (zeroDivisorGraph (ZMod (p * q))).Adj x y := by
   rw [zeroDivisorGraph_adj_iff_val_ne, hx, hy]
-  refine ⟨fun heq ↦ ?_, by rw [← Nat.cast_mul, ZMod.natCast_eq_zero_iff]; exact ⟨a * b, by ring⟩⟩
+  refine ⟨fun heq ↦ ?_,
+    by rw [← Nat.cast_mul, ZMod.natCast_eq_zero_iff]; exact ⟨a * b, by ring⟩⟩
   have hval := congrArg ZMod.val heq
   rw [ZMod.val_natCast_of_lt (Nat.mul_lt_mul_of_pos_left ha hp.pos),
     ZMod.val_natCast_of_lt (mul_comm q p ▸ Nat.mul_lt_mul_of_pos_left hb hq.pos)] at hval
@@ -626,7 +672,8 @@ private lemma semiprime_adj_cross {p q : ℕ} (hp : p.Prime) (hq : q.Prime) (hpq
     (((Nat.coprime_primes hp hq).mpr hpq).dvd_of_dvd_mul_left ⟨a, hval.symm⟩)
 
 /-- Explicit graph isomorphism `Γ(ℤ/(pq)ℤ) ≃g K_{q-1, p-1}` for distinct primes `p ≠ q`. -/
-def zeroDivisorGraphSemiprimeIso {p q : ℕ} (hp : p.Prime) (hq : q.Prime) (hpq : p ≠ q) :
+@[expose] def zeroDivisorGraphSemiprimeIso {p q : ℕ} (hp : p.Prime) (hq : q.Prime)
+    (hpq : p ≠ q) :
     zeroDivisorGraph (ZMod (p * q)) ≃g completeBipartiteGraph (Fin (q - 1)) (Fin (p - 1)) :=
   Iso.symm
     { toFun := fun
@@ -634,21 +681,25 @@ def zeroDivisorGraphSemiprimeIso {p q : ℕ} (hp : p.Prime) (hq : q.Prime) (hpq 
             by exact semiprime_mul_mem hp hq rfl (by omega) (by have := hq.two_le; omega)⟩
         | .inr j => ⟨((q * (j.val + 1) : ℕ) : ZMod (p * q)),
             by
-              exact semiprime_mul_mem hq hp (mul_comm p q) (by omega) (by have := hp.two_le; omega)⟩
+              exact semiprime_mul_mem hq hp (mul_comm p q) (by omega)
+                (by have := hp.two_le; omega)⟩
       invFun := fun x ↦
-        if hpx : p ∣ x.1.val then
-          .inl ⟨x.1.val / p - 1, by
+        if hpx : p ∣ x.val.val then
+          .inl ⟨x.val.val / p - 1, by
             have : NeZero (p * q) := ⟨mul_ne_zero hp.ne_zero hq.ne_zero⟩
-            have hx0 : 0 < x.1.val := Nat.pos_of_ne_zero fun h ↦ x.2.1 ((ZMod.val_eq_zero _).mp h)
+            have hx0 : 0 < x.val.val :=
+                Nat.pos_of_ne_zero fun h ↦ x.property.1 ((ZMod.val_eq_zero _).mp h)
             have := Nat.div_pos (Nat.le_of_dvd hx0 hpx) hp.pos
-            have := Nat.div_lt_of_lt_mul (ZMod.val_lt x.1); omega⟩
+            have := Nat.div_lt_of_lt_mul (ZMod.val_lt x.val); omega⟩
         else
-          .inr ⟨x.1.val / q - 1, by
+          .inr ⟨x.val.val / q - 1, by
             have : NeZero (p * q) := ⟨mul_ne_zero hp.ne_zero hq.ne_zero⟩
-            have hx0 : 0 < x.1.val := Nat.pos_of_ne_zero fun h ↦ x.2.1 ((ZMod.val_eq_zero _).mp h)
+            have hx0 : 0 < x.val.val :=
+                Nat.pos_of_ne_zero fun h ↦ x.property.1 ((ZMod.val_eq_zero _).mp h)
             have hqx := semiprime_dvd_right_of_not_dvd hp hq hpx
             have := Nat.div_pos (Nat.le_of_dvd hx0 hqx) hq.pos
-            have := Nat.div_lt_of_lt_mul (show x.1.val < q * p from mul_comm p q ▸ ZMod.val_lt x.1)
+            have := Nat.div_lt_of_lt_mul
+              (show x.val.val < q * p from mul_comm p q ▸ ZMod.val_lt x.val)
             omega⟩
       left_inv := fun s ↦ by
         rcases s with i | j
@@ -672,15 +723,16 @@ def zeroDivisorGraphSemiprimeIso {p q : ℕ} (hp : p.Prime) (hq : q.Prime) (hpq 
           rw [ZMod.val_natCast_of_lt hlt, Nat.mul_div_right _ hq.pos]; omega
       right_inv := fun x ↦ by
         have : NeZero (p * q) := ⟨mul_ne_zero hp.ne_zero hq.ne_zero⟩
-        have hx0 : 0 < x.1.val := Nat.pos_of_ne_zero fun h ↦ x.2.1 ((ZMod.val_eq_zero _).mp h)
-        by_cases hpx : p ∣ x.1.val
+        have hx0 : 0 < x.val.val :=
+            Nat.pos_of_ne_zero fun h ↦ x.property.1 ((ZMod.val_eq_zero _).mp h)
+        by_cases hpx : p ∣ x.val.val
         · simp only [hpx, ↓reduceDIte]; ext1
-          change ((p * (x.1.val / p - 1 + 1) : ℕ) : ZMod (p * q)) = x.1
+          change ((p * (x.val.val / p - 1 + 1) : ℕ) : ZMod (p * q)) = x.val
           rw [Nat.sub_add_cancel (Nat.div_pos (Nat.le_of_dvd hx0 hpx) hp.pos),
             Nat.mul_div_cancel' hpx, ZMod.natCast_zmod_val]
         · have hqx := semiprime_dvd_right_of_not_dvd hp hq hpx
           simp only [hpx, ↓reduceDIte]; ext1
-          change ((q * (x.1.val / q - 1 + 1) : ℕ) : ZMod (p * q)) = x.1
+          change ((q * (x.val.val / q - 1 + 1) : ℕ) : ZMod (p * q)) = x.val
           rw [Nat.sub_add_cancel (Nat.div_pos (Nat.le_of_dvd hx0 hqx) hq.pos),
             Nat.mul_div_cancel' hqx, ZMod.natCast_zmod_val]
       map_rel_iff' := fun {s t} ↦ by
@@ -692,8 +744,9 @@ def zeroDivisorGraphSemiprimeIso {p q : ℕ} (hp : p.Prime) (hq : q.Prime) (hpq 
             (by have := hq.two_le; omega) (by omega) (by have := hp.two_le; omega)⟩
         · exact ⟨fun _ ↦ by simp, fun _ ↦ (semiprime_adj_cross hp hq hpq rfl rfl
             (by have := hq.two_le; omega) (by omega) (by have := hp.two_le; omega)).symm⟩
-        · exact ⟨fun h ↦ False.elim (semiprime_not_adj_same hq hp hpq.symm (mul_comm p q) rfl rfl
-            (by omega) (by have := hp.two_le; omega) (by omega) (by have := hp.two_le; omega) h),
+        · exact ⟨fun h ↦ False.elim (semiprime_not_adj_same hq hp hpq.symm (mul_comm p q)
+            rfl rfl (by omega) (by have := hp.two_le; omega) (by omega)
+            (by have := hp.two_le; omega) h),
             fun h ↦ False.elim (by simp at h)⟩ }
 
 /-- Inverse evaluation of `zeroDivisorGraphSemiprimeIso` on a left-part vertex `Sum.inl i`. -/
@@ -710,17 +763,19 @@ def zeroDivisorGraphSemiprimeIso {p q : ℕ} (hp : p.Prime) (hq : q.Prime) (hpq 
 
 /-- Forward evaluation of `zeroDivisorGraphSemiprimeIso` on a `p`-multiple zero divisor. -/
 @[simp] theorem zeroDivisorGraphSemiprimeIso_apply_of_dvd {p q : ℕ} (hp : p.Prime) (hq : q.Prime)
-    (hpq : p ≠ q) {x : Ring.nonZeroZeroDivisors (ZMod (p * q))} (hpx : p ∣ x.1.val) :
-    (zeroDivisorGraphSemiprimeIso hp hq hpq x).map Fin.val Fin.val = Sum.inl (x.1.val / p - 1) := by
-  change (if h : p ∣ x.1.val then Sum.inl _ else Sum.inr _).map Fin.val Fin.val = _
+    (hpq : p ≠ q) {x : Ring.nonZeroZeroDivisors (ZMod (p * q))} (hpx : p ∣ x.val.val) :
+    (zeroDivisorGraphSemiprimeIso hp hq hpq x).map Fin.val Fin.val =
+        Sum.inl (x.val.val / p - 1) := by
+  change (if h : p ∣ x.val.val then Sum.inl _ else Sum.inr _).map Fin.val Fin.val = _
   simp [hpx]
 
 /-- Forward evaluation of `zeroDivisorGraphSemiprimeIso` on a zero divisor not divisible by `p`. -/
 @[simp] theorem zeroDivisorGraphSemiprimeIso_apply_of_not_dvd {p q : ℕ} (hp : p.Prime)
     (hq : q.Prime) (hpq : p ≠ q) {x : Ring.nonZeroZeroDivisors (ZMod (p * q))}
-    (hpx : ¬ p ∣ x.1.val) :
-    (zeroDivisorGraphSemiprimeIso hp hq hpq x).map Fin.val Fin.val = Sum.inr (x.1.val / q - 1) := by
-  change (if h : p ∣ x.1.val then Sum.inl _ else Sum.inr _).map Fin.val Fin.val = _
+    (hpx : ¬ p ∣ x.val.val) :
+    (zeroDivisorGraphSemiprimeIso hp hq hpq x).map Fin.val Fin.val =
+        Sum.inr (x.val.val / q - 1) := by
+  change (if h : p ∣ x.val.val then Sum.inl _ else Sum.inr _).map Fin.val Fin.val = _
   simp [hpx]
 
 /-- For distinct primes `p ≠ q`, `SimpleGraph.zeroDivisorGraph (ZMod (p * q))` is bipartite. -/
@@ -772,12 +827,13 @@ private lemma mem_proper_divisors_sq_mul_prime {p q d : ℕ} (hp : p.Prime) (hq 
     · exact Or.inl (pow_one p)
     · exact Or.inr (Or.inl rfl)
 
-/-- For distinct primes `p ≠ q`, `SimpleGraph.zeroDivisorGraph (ZMod (p ^ 2 * q))` is monopolar. -/
+/-- For distinct primes `p ≠ q`, `SimpleGraph.zeroDivisorGraph (ZMod (p ^ 2 * q))` is monopolar.
+-/
 theorem zeroDivisorGraph_zmod_sq_mul_prime_isMonopolar {p q : ℕ} (hp : p.Prime) (hq : q.Prime)
     (hpq : p ≠ q) : (zeroDivisorGraph (ZMod (p ^ 2 * q))).IsMonopolar := by
   have : NeZero (p ^ 2 * q) := ⟨mul_ne_zero (pow_ne_zero 2 hp.ne_zero) hq.ne_zero⟩
   have hcop_pq : p.Coprime q := (Nat.coprime_primes hp hq).mpr hpq
-  let A : Set (Ring.nonZeroZeroDivisors (ZMod (p ^ 2 * q))) := {x | ¬ q ∣ x.1.val}
+  let A : Set (Ring.nonZeroZeroDivisors (ZMod (p ^ 2 * q))) := {x | ¬ q ∣ x.val.val}
   refine isMonopolar_iff.mpr ⟨A, fun x hx y hy hxy hadj ↦
     (hq.dvd_mul.mp (dvd_trans (dvd_mul_left q _)
       ((ZMod.zeroDivisorGraph_adj_iff_dvd_val_mul hxy).mp hadj))).elim hx hy,
@@ -785,15 +841,16 @@ theorem zeroDivisorGraph_zmod_sq_mul_prime_isMonopolar {p q : ℕ} (hp : p.Prime
   rintro ⟨u, hu⟩ ⟨v, hv⟩ ⟨w, hw⟩ huv hvw huw
   simp only [Set.mem_compl_iff, Set.mem_ofPred_eq, not_not, A] at hu hv hw
   have hadj_p : ∀ {x y : Ring.nonZeroZeroDivisors (ZMod (p ^ 2 * q))},
-      q ∣ x.1.val → (zeroDivisorGraph (ZMod (p ^ 2 * q))).Adj x y → p ∣ y.1.val :=
+      q ∣ x.val.val → (zeroDivisorGraph (ZMod (p ^ 2 * q))).Adj x y → p ∣ y.val.val :=
     fun {x y} hqx hadj ↦ by
       by_contra hnpy
-      have hx0 : 0 < x.1.val := Nat.pos_of_ne_zero fun h ↦ x.2.1 ((ZMod.val_eq_zero x.1).mp h)
-      have hp2_x : p ^ 2 ∣ x.1.val :=
+      have hx0 : 0 < x.val.val :=
+          Nat.pos_of_ne_zero fun h ↦ x.property.1 ((ZMod.val_eq_zero x.val).mp h)
+      have hp2_x : p ^ 2 ∣ x.val.val :=
         ((hp.coprime_iff_not_dvd.mpr hnpy).pow_left 2).dvd_of_dvd_mul_right
           (dvd_trans (dvd_mul_right (p ^ 2) q)
             ((ZMod.zeroDivisorGraph_adj_iff_dvd_val_mul hadj.ne).mp hadj))
-      exact not_le_of_gt (ZMod.val_lt x.1)
+      exact not_le_of_gt (ZMod.val_lt x.val)
         (Nat.le_of_dvd hx0 ((hcop_pq.pow_left 2).mul_dvd_of_dvd_of_dvd hp2_x hqx))
   change (zeroDivisorGraph (ZMod (p ^ 2 * q))).Adj u w
   exact (ZMod.zeroDivisorGraph_adj_iff_dvd_val_mul (Subtype.coe_ne_coe.mpr huw)).mpr
@@ -818,8 +875,10 @@ private lemma sq_mul_prime_four_divisors_props {p q : ℕ} (hp : p.Prime) (hq : 
   have hp_sq : 4 ≤ p ^ 2 := by rw [sq]; nlinarith
   have hlt_pq : p * q < p ^ 2 * q := by
     rw [sq, mul_assoc]; exact (Nat.lt_mul_iff_one_lt_left (mul_pos hp.pos hq.pos)).mpr hp.one_lt
-  refine ⟨⟨dvd_mul_left q _, hq.one_lt, by nlinarith⟩, ⟨dvd_mul_right _ q, by omega, by nlinarith⟩,
-    ⟨⟨p, by ring⟩, by nlinarith, hlt_pq⟩, ⟨⟨p * q, by ring⟩, hp.one_lt, by nlinarith⟩,
+  refine ⟨⟨dvd_mul_left q _, hq.one_lt, by nlinarith⟩,
+    ⟨dvd_mul_right _ q, by omega, by nlinarith⟩,
+    ⟨⟨p, by ring⟩, by nlinarith, hlt_pq⟩,
+    ⟨⟨p * q, by ring⟩, hp.one_lt, by nlinarith⟩,
     ⟨⟨1, by ring⟩, ⟨p, by ring⟩, ⟨1, by ring⟩⟩,
     ⟨fun h ↦ hpq ((hq.eq_one_or_self_of_dvd p ((Nat.mul_dvd_mul_iff_left
       (mul_pos hp.pos hq.pos)).mp (by convert h using 1 <;> ring))).resolve_left hp.ne_one),
@@ -845,9 +904,9 @@ private lemma isPseudoCograph_of_even_three_strata {n : ℕ} [NeZero n] (h2 : 2 
   refine IsPseudoCograph.of_induce_compl_singleton
     (induce_compl_singleton_isCograph_of_divisorQuotient v₀ d
       (isCograph_of_ncard_le_three (by simp)) fun w ↦ ?_)
-  obtain ⟨hd, hd1, hdlt⟩ := ZMod.mem_proper_divisors_of_zeroDivisor w.1
-  refine hcov hd hd1 hdlt fun heq ↦ w.2 (Set.mem_singleton_iff.mpr ?_)
-  have hw : w.1 ∈ ZMod.zeroDivisorStratum n (n / 2) := heq
+  obtain ⟨hd, hd1, hdlt⟩ := ZMod.mem_proper_divisors_of_zeroDivisor w.val
+  refine hcov hd hd1 hdlt fun heq ↦ w.property (Set.mem_singleton_iff.mpr ?_)
+  have hw : w.val ∈ ZMod.zeroDivisorStratum n (n / 2) := heq
   rwa [ZMod.zeroDivisorStratum_half_eq_singleton h2 hn, Set.mem_singleton_iff] at hw
 
 /-- For distinct primes `p ≠ q`, `SimpleGraph.zeroDivisorGraph (ZMod (p ^ 2 * q))` is a
@@ -904,13 +963,15 @@ theorem zeroDivisorGraph_zmod_six_isPolar : (zeroDivisorGraph (ZMod 6)).IsPolar 
 /-- Nontrivial edge/non-edge witness on `ZMod 6`. -/
 theorem exists_adj_and_not_adj_zeroDivisorGraph_zmod_six :
     (∃ u v : Ring.nonZeroZeroDivisors (ZMod 6), (zeroDivisorGraph (ZMod 6)).Adj u v) ∧
-    (∃ u v : Ring.nonZeroZeroDivisors (ZMod 6), u ≠ v ∧ ¬ (zeroDivisorGraph (ZMod 6)).Adj u v) := by
+    (∃ u v : Ring.nonZeroZeroDivisors (ZMod 6),
+      u ≠ v ∧ ¬ (zeroDivisorGraph (ZMod 6)).Adj u v) := by
   let v2 : Ring.nonZeroZeroDivisors (ZMod 6) :=
     ⟨2, ZMod.natCast_mem_nonZeroZeroDivisors (d := 2) ⟨3, rfl⟩ (by decide) (by decide)⟩
   let v3 : Ring.nonZeroZeroDivisors (ZMod 6) :=
     ⟨3, ZMod.natCast_mem_nonZeroZeroDivisors (d := 3) ⟨2, rfl⟩ (by decide) (by decide)⟩
   let v4 : Ring.nonZeroZeroDivisors (ZMod 6) :=
-    ⟨4, by rw [Ring.mem_nonZeroZeroDivisors_iff]; exact ⟨by decide, 3, by decide, by decide⟩⟩
+    ⟨4, by rw [Ring.mem_nonZeroZeroDivisors_iff]
+           exact ⟨by decide, 3, by decide, by decide⟩⟩
   exact ⟨⟨v2, v3, by rw [zeroDivisorGraph_adj_iff_val_ne]; exact ⟨by decide, by decide⟩⟩,
     ⟨v2, v4, fun h ↦ absurd (congrArg Subtype.val h) (by decide),
       by rw [zeroDivisorGraph_adj_iff_val_ne]; decide⟩⟩

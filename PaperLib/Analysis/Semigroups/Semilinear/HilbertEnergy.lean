@@ -8,7 +8,7 @@ import PaperLib.Analysis.Semigroups.Approximation
 import PaperLib.Analysis.Semigroups.Semilinear.MildWellPosedness
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Exponential
-import TauCeti.Analysis.ODE.Gronwall
+import TauCeti.Analysis.ODE.Gronwall.Integrable
 import TauCeti.Analysis.Semigroups.Generator.ExponentialShift
 import TauCeti.LinearAlgebra.LinearPMap.Basic
 
@@ -42,6 +42,12 @@ on a real Hilbert space `H`:
 5. **Sharpness examples**
    (`SemilinearEvolution.dissipative_mildSolution_witness_neg_sqrt`,
    `SemilinearEvolution.shifted_decay_sharpness_witness`).
+
+## References
+
+* Yevgeniia Yevgenieva, Alexander Zuyev, Peter Benner, *Stability and decay rate estimates for a
+  nonlinear dispersed flow reactor model with boundary control*, arXiv:2411.11550 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -297,7 +303,7 @@ theorem norm_duhamel_sq_le (S : ContractionSemigroup H) {T : ℝ} (hT : 0 ≤ T)
   intro t ht
   let ftilde : ℝ → H := fun s ↦ f (Set.projIcc 0 T hT s)
   have hftilde_cont : Continuous ftilde :=
-    hf.comp_continuous (continuous_subtype_val.comp continuous_projIcc)
+    hf.comp_continuous (continuous_subtypeVal.comp continuous_projIcc)
       fun s ↦ (Set.projIcc 0 T hT s).property
   have hdu_eq : ∀ r ∈ Set.Icc 0 T,
       S.toStronglyContinuousSemigroup.duhamelFlow ftilde x r =
@@ -335,10 +341,10 @@ theorem norm_duhamel_sub_sq_le (S : ContractionSemigroup H) {T : ℝ} (hT : 0 �
   let ftilde : ℝ → H := fun s ↦ f (Set.projIcc 0 T hT s)
   let gtilde : ℝ → H := fun s ↦ g (Set.projIcc 0 T hT s)
   have hftilde_cont : Continuous ftilde :=
-    hf.comp_continuous (continuous_subtype_val.comp continuous_projIcc)
+    hf.comp_continuous (continuous_subtypeVal.comp continuous_projIcc)
       fun s ↦ (Set.projIcc 0 T hT s).property
   have hgtilde_cont : Continuous gtilde :=
-    hg.comp_continuous (continuous_subtype_val.comp continuous_projIcc)
+    hg.comp_continuous (continuous_subtypeVal.comp continuous_projIcc)
       fun s ↦ (Set.projIcc 0 T hT s).property
   have hsub_eq : ∀ r ∈ Set.Icc 0 T,
       S.toStronglyContinuousSemigroup.duhamelFlow (ftilde - gtilde) (x - y) r =
@@ -639,7 +645,7 @@ theorem existsUnique_semilinearMildSolution_of_dissipative_approx (S : Contracti
           (Set.Icc 0 T) := by
         refine (hfn_cont n).comp (continuousOn_id.prodMk ?_) fun s hs ↦ ⟨hs, Set.mem_univ _⟩
         exact (u.continuous.comp (Continuous.subtype_mk
-          (continuous_subtype_val.comp continuous_projIcc) _)).continuousOn
+          (continuous_subtypeVal.comp continuous_projIcc) _)).continuousOn
       exact hcont.aestronglyMeasurable measurableSet_Icc
     have hzero : IntegrableOn (fun s ↦ fn n s 0) (Set.Icc 0 T) volume := by
       have hcont0 : ContinuousOn (fun s ↦ fn n s 0) (Set.Icc 0 T) :=
@@ -655,7 +661,7 @@ theorem existsUnique_semilinearMildSolution_of_dissipative_approx (S : Contracti
     (hfn_cont n).comp (continuousOn_id.prodMk (huSeq n).continuousOn)
       fun s hs ↦ ⟨hs, Set.mem_univ _⟩
   let uMap : ℕ → C(Set.Icc 0 T, H) := fun n ↦
-    ⟨fun t ↦ uSeq n t.1, continuousOn_iff_continuous_domRestrict.mp (huSeq n).continuousOn⟩
+    ⟨fun t ↦ uSeq n t.val, continuousOn_iff_continuous_domRestrict.mp (huSeq n).continuousOn⟩
   have hdist_le : ∀ m k : ℕ,
       dist (uMap m) (uMap k) ≤ Real.sqrt (T * Real.exp T) * (ε m + ε k) := by
     intro m k
@@ -726,15 +732,15 @@ theorem existsUnique_semilinearMildSolution_of_dissipative_approx (S : Contracti
       have hrt : r * δ ^ 2 ≤ T * δ ^ 2 := mul_le_mul_of_nonneg_right hr.2 (sq_nonneg δ)
       change φ r ≤ _
       linarith
-    have hgron := TauCeti.le_mul_exp_of_le_add_mul_integral hφ_cont zero_le_one hgr_le t.1
-      t.property
-    have hexp_le : Real.exp (1 * (t.1 - 0)) ≤ Real.exp T := by
+    have hgron := TauCeti.le_mul_exp_of_le_add_mul_integral hφ_cont.integrableOn_Icc zero_le_one
+      ((ae_restrict_mem measurableSet_Icc).mono hgr_le) t.property (hgr_le t.val t.property)
+    have hexp_le : Real.exp (1 * (t.val - 0)) ≤ Real.exp T := by
       rw [sub_zero, one_mul]
       exact Real.exp_le_exp.mpr t.property.2
     have hsq : ‖(uMap m - uMap k) t‖ ^ 2 ≤ (Real.sqrt (T * Real.exp T) * δ) ^ 2 := by
       calc ‖(uMap m - uMap k) t‖ ^ 2
-          = φ t.1 := rfl
-        _ ≤ T * δ ^ 2 * Real.exp (1 * (t.1 - 0)) := hgron
+          = φ t.val := rfl
+        _ ≤ T * δ ^ 2 * Real.exp (1 * (t.val - 0)) := hgron
         _ ≤ T * δ ^ 2 * Real.exp T :=
             mul_le_mul_of_nonneg_left hexp_le (mul_nonneg hT (sq_nonneg δ))
         _ = (T * Real.exp T) * δ ^ 2 := by ring
@@ -764,7 +770,7 @@ theorem existsUnique_semilinearMildSolution_of_dissipative_approx (S : Contracti
   let uStar : ℝ → H := fun t ↦ uStarMap ⟨Set.projIcc 0 T hT t, (Set.projIcc 0 T hT t).property⟩
   have huStar_cont : ContinuousOn uStar (Set.Icc 0 T) :=
     (uStarMap.continuous.comp
-      (Continuous.subtype_mk (continuous_subtype_val.comp continuous_projIcc) _)).continuousOn
+      (Continuous.subtype_mk (continuous_subtypeVal.comp continuous_projIcc) _)).continuousOn
   have huStar_eq_coe : ∀ (s : ℝ) (hs : s ∈ Set.Icc 0 T), uStar s = uStarMap ⟨s, hs⟩ :=
     fun s hs ↦ by
     dsimp only [uStar]

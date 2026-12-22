@@ -67,6 +67,11 @@ separation witnesses:
   `TopologicalSpace.deltaTopology_threeRayTopology_eq`,
   `TopologicalSpace.deltaTopology_lt_thetaTopology_threeRay`,
   `TopologicalSpace.exists_strict_chain_deltaTopology_thetaTopology`: separation witnesses.
+
+## References
+
+* Murad Özkoç, Büşra Köstel, *On the Topology $\tau_R^{\diamond}$ of Primal Topological Spaces*,
+  arXiv:2402.08572 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

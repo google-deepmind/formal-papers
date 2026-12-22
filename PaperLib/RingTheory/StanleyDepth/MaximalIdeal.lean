@@ -24,18 +24,34 @@ $\mathfrak{m} = (x_i : i \in \sigma) \subseteq K[x_i : i \in \sigma]$.
 - `MvPolynomial.IsExponentConePartition.decompStanleyDepth_le_half_card_of_ne_zero`,
   `MvPolynomial.IsIntervalPartition.card_le_half_card_of_nonempty`,
   `MvPolynomial.stanleyDepth_coordVarIdeal_univ_le_half_card`,
+  `MvPolynomial.stanleyDepth_coordVarIdeal_univ_le`,
   `MvPolynomial.stanleyDepth_coordVarIdeal_univ_eq`,
+  `MvPolynomial.le_stanleyDepth_coordVarIdeal_univ_three_split`,
+  `MvPolynomial.two_le_stanleyDepth_coordVarIdeal_univ_of_three_le`,
   `MvPolynomial.stanleyDepth_coordVarIdeal_univ_le_prod_self`: quadratic pigeonhole upper bound,
-  optimality, exact evaluation $\mathrm{sdepth}(\mathfrak{m}) = \lceil |\sigma| / 2 \rceil$, and
-  comparison $\mathrm{sdepth}(\mathfrak{m}) \le \mathrm{sdepth}(S \oplus \mathfrak{m})$.
+  optimality, exact evaluation $\mathrm{sdepth}(\mathfrak{m}) = \lceil |\sigma| / 2 \rceil$,
+  three-block cyclic and threshold lower bounds, and comparison
+  $\mathrm{sdepth}(\mathfrak{m}) \le \mathrm{sdepth}(S \oplus \mathfrak{m})$.
 - `MvPolynomial.exists_isIntervalPartition_fin_three_nonempty_and_not`,
   `MvPolynomial.stanleyDepth_coordVarIdeal_univ_fin_three_rat`,
   `MvPolynomial.stanleyDepth_coordVarIdeal_univ_fin_four_rat`,
-  `MvPolynomial.stanleyDepth_coordVarIdeal_univ_empty_rat`: concrete `Fin 3`, `Fin 4`, and `Empty`
-  benchmark witnesses.
+  `MvPolynomial.stanleyDepth_coordVarIdeal_univ_fin_nine`,
+  `MvPolynomial.stanleyDepth_coordVarIdeal_univ_empty_rat`: concrete `Fin 3`, `Fin 4`, `Fin 9`,
+  and `Empty` benchmark witnesses.
+
+## References
+
+- C. Biró, D. M. Howard, M. T. Keller, W. T. Trotter, and S. J. Young, *Interval partitions and
+  Stanley depth*, J. Combin. Theory Ser. A **117** (2010), 475–482.
+- J. Herzog, *A Survey on Stanley Depth*, in *Monomial Ideals, Computations and Applications*,
+  Lecture Notes in Math. **2083**, Springer (2013), 3–45.
+- J. Herzog and T. Hibi, *Monomial Ideals*, Graduate Texts in Mathematics **260**, Springer (2010).
+- D. Popescu, *Stanley depth of multigraded modules*, J. Algebra **321** (2009), 2782–2797.
+* Adrian Popescu, *An algorithm to compute the Hilbert depth*, arXiv:1307.6084 (2013) (source
+  licensed under CC-PDDC).
 -/
 
-@[expose] public section
+public section
 
 open DirectSum
 
@@ -281,17 +297,17 @@ private lemma exists_partition_zmod_odd (k : ℕ) :
         ∀ i : Fin r, k + 1 ≤ (v i).card := by
   let I := {C : Finset (ZMod (2 * k + 1)) // IsCyclicIndep k C}
   let e : I ≃ Fin (Fintype.card I) := Fintype.equivFin I
-  refine ⟨Fintype.card I, fun i ↦ oddBot (e.symm i).1, fun i ↦ oddTop (e.symm i).1, ?_,
-    fun i ↦ le_card_oddTop (e.symm i).2⟩
+  refine ⟨Fintype.card I, fun i ↦ oddBot (e.symm i).val, fun i ↦ oddTop (e.symm i).val, ?_,
+    fun i ↦ le_card_oddTop (e.symm i).property⟩
   rw [isIntervalPartition_iff]
   refine ⟨fun i ↦ ⟨oddBot_subset_oddTop _, fun S hAS _ ↦
-    (oddBot_nonempty (e.symm i).2).mono hAS⟩, fun S hS ↦ ?_⟩
+    (oddBot_nonempty (e.symm i).property).mono hAS⟩, fun S hS ↦ ?_⟩
   obtain ⟨C, hC, hCS⟩ := exists_odd_cyclicIndep hS
   refine ⟨e ⟨C, hC⟩, ?_, fun j hj ↦ ?_⟩
   · simpa using hCS
-  · have h1 := (interval_odd_iff (e.symm j).2 S).mp hj
+  · have h1 := (interval_odd_iff (e.symm j).property S).mp hj
     have h2 := (interval_odd_iff hC S).mp hCS
-    have heq : (e.symm j).1 = C :=
+    have heq : (e.symm j).val = C :=
       Finset.Subset.antisymm (odd_interval_subset_of_both h1 h2)
         (odd_interval_subset_of_both h2 h1)
     have hsub : e.symm j = ⟨C, hC⟩ := Subtype.ext heq
@@ -328,15 +344,15 @@ private lemma exists_partition_restrict_option {τ : Type*} {m r' : ℕ}
         (h2 (Finset.mem_map_of_mem ⟨Option.some, Option.some_injective τ⟩ hx))
   let J := {j : Fin r' // (none : Option τ) ∉ u' j}
   let eJ : J ≃ Fin (Fintype.card J) := Fintype.equivFin J
-  refine ⟨Fintype.card J, fun i ↦ pull (u' (eJ.symm i).1), fun i ↦ pull (v' (eJ.symm i).1),
+  refine ⟨Fintype.card J, fun i ↦ pull (u' (eJ.symm i).val), fun i ↦ pull (v' (eJ.symm i).val),
     ?_, fun i ↦ ?_⟩
   · rw [isIntervalPartition_iff]
     refine ⟨fun i ↦ ⟨fun x hx ↦ Finset.mem_preimage.mpr ((hP'.1 _).1 (Finset.mem_preimage.mp hx)),
       fun S h1 _ ↦ ?_⟩, fun S hS ↦ ?_⟩
-    · have hu'_ne : (u' (eJ.symm i).1).Nonempty := hP'.left_mem (eJ.symm i).1
+    · have hu'_ne : (u' (eJ.symm i).val).Nonempty := hP'.left_mem (eJ.symm i).val
       obtain ⟨y, hy⟩ := hu'_ne
       cases y with
-      | none => exact absurd hy (eJ.symm i).2
+      | none => exact absurd hy (eJ.symm i).property
       | some x => exact ⟨x, h1 (Finset.mem_preimage.mpr hy)⟩
     · have hpush_ne : (push S).Nonempty := hS.map
       obtain ⟨j, hj, hj_uniq⟩ := hP'.2 (push S) hpush_ne
@@ -346,12 +362,12 @@ private lemma exists_partition_restrict_option {τ : Type*} {m r' : ℕ}
         simp [push] at hmem_push
       refine ⟨eJ ⟨j, hnone_not⟩, ?_, fun i hi ↦ ?_⟩
       · simpa using (hmem_pull_iff hnone_not S).mpr hj
-      · have hj' : (eJ.symm i).1 = j :=
-          hj_uniq (eJ.symm i).1 ((hmem_pull_iff (eJ.symm i).2 S).mp hi)
+      · have hj' : (eJ.symm i).val = j :=
+          hj_uniq (eJ.symm i).val ((hmem_pull_iff (eJ.symm i).property S).mp hi)
         have hsub : eJ.symm i = ⟨j, hnone_not⟩ := Subtype.ext hj'
         exact eJ.symm.injective (by simpa using hsub)
   · dsimp only
-    have hsub : v' (eJ.symm i).1 ⊆ insert none (push (pull (v' (eJ.symm i).1))) := by
+    have hsub : v' (eJ.symm i).val ⊆ insert none (push (pull (v' (eJ.symm i).val))) := by
       intro y hy
       cases y with
       | none => exact Finset.mem_insert_self none _
@@ -359,13 +375,13 @@ private lemma exists_partition_restrict_option {τ : Type*} {m r' : ℕ}
         exact Finset.mem_insert_of_mem
           (Finset.mem_map_of_mem ⟨Option.some, Option.some_injective τ⟩
             (Finset.mem_preimage.mpr hy))
-    have hle1 : (v' (eJ.symm i).1).card ≤
-        (insert none (push (pull (v' (eJ.symm i).1)))).card := Finset.card_le_card hsub
-    have hle2 : (insert none (push (pull (v' (eJ.symm i).1)))).card ≤
-        (push (pull (v' (eJ.symm i).1))).card + 1 := Finset.card_insert_le none _
-    have hmap_card : (push (pull (v' (eJ.symm i).1))).card =
-        (pull (v' (eJ.symm i).1)).card := Finset.card_map _
-    have hj_card := hcard' (eJ.symm i).1
+    have hle1 : (v' (eJ.symm i).val).card ≤
+        (insert none (push (pull (v' (eJ.symm i).val)))).card := Finset.card_le_card hsub
+    have hle2 : (insert none (push (pull (v' (eJ.symm i).val)))).card ≤
+        (push (pull (v' (eJ.symm i).val))).card + 1 := Finset.card_insert_le none _
+    have hmap_card : (push (pull (v' (eJ.symm i).val))).card =
+        (pull (v' (eJ.symm i).val)).card := Finset.card_map _
+    have hj_card := hcard' (eJ.symm i).val
     omega
 
 private lemma exists_partition_nonempty_transport {σ₁ σ₂ : Type*} (e : σ₁ ≃ σ₂) {m r : ℕ}
@@ -491,9 +507,9 @@ theorem IsExponentConePartition.decompStanleyDepth_le_half_card_of_ne_zero {σ :
             rw [finsetExp_apply, ite_eq_right (Finset.notMem_singleton.mpr hwx)] at hle_w ⊢
             omega
         have hpair_cone : ∀ (x : σ) (y : ↥(Z (idx x) \ {x})),
-            MemExponentCone (α (idx x)) (Z (idx x)) (finsetExp {x, y.1}) := by
+            MemExponentCone (α (idx x)) (Z (idx x)) (finsetExp {x, y.val}) := by
           intro x y
-          obtain ⟨hyZ, _⟩ := Finset.mem_sdiff.mp y.2
+          obtain ⟨hyZ, _⟩ := Finset.mem_sdiff.mp y.property
           rw [hα_eq x, memExponentCone_iff, finsetExp_le_iff, support_finsetExp]
           refine ⟨fun w hw ↦ ?_, fun k hlt ↦ ?_⟩
           · rw [Finset.mem_coe, Finset.mem_singleton.mp hw]
@@ -503,27 +519,27 @@ theorem IsExponentConePartition.decompStanleyDepth_le_half_card_of_ne_zero {σ :
               rw [finsetExp_apply, ite_eq_left (Finset.mem_singleton_self k),
                 finsetExp_apply, ite_eq_left (Finset.mem_insert_self k _)] at hlt
               exact absurd hlt (lt_irrefl _)
-            · by_cases hky : k = y.1
+            · by_cases hky : k = y.val
               · exact hky ▸ hyZ
-              · have hk_not : k ∉ ({x, y.1} : Finset σ) := by simp [hkx, hky]
+              · have hk_not : k ∉ ({x, y.val} : Finset σ) := by simp [hkx, hky]
                 rw [finsetExp_apply, ite_eq_right (Finset.notMem_singleton.mpr hkx),
                   finsetExp_apply, ite_eq_right hk_not] at hlt
                 exact absurd hlt (lt_irrefl _)
         let pairMap : (Σ x : σ, ↥(Z (idx x) \ {x})) → {T : Finset σ // T.card = 2} :=
           fun p ↦
-            ⟨{p.1, p.2.1},
+            ⟨{p.1, p.2.val},
               Finset.card_pair
-                (Finset.notMem_singleton.mp (Finset.mem_sdiff.mp p.2.2).2).symm⟩
+                (Finset.notMem_singleton.mp (Finset.mem_sdiff.mp p.2.property).2).symm⟩
         have hpair_inj : Function.Injective pairMap := by
           rintro ⟨x₁, y₁⟩ ⟨x₂, y₂⟩ hp
-          have hset : ({x₁, y₁.1} : Finset σ) = {x₂, y₂.1} := congrArg Subtype.val hp
-          have hγ_ne : finsetExp ({x₁, y₁.1} : Finset σ) ≠ 0 := by
+          have hset : ({x₁, y₁.val} : Finset σ) = {x₂, y₂.val} := congrArg Subtype.val hp
+          have hγ_ne : finsetExp ({x₁, y₁.val} : Finset σ) ≠ 0 := by
             rw [← Finsupp.support_nonempty_iff, support_finsetExp]
             exact ⟨x₁, Finset.mem_insert_self _ _⟩
           have hc₁ := hpair_cone x₁ y₁
           have hc₂ : MemExponentCone (α (idx x₂)) (Z (idx x₂))
-              (finsetExp {x₁, y₁.1}) := hset.symm ▸ hpair_cone x₂ y₂
-          obtain ⟨_, _, huniq⟩ := hP.2 (finsetExp {x₁, y₁.1}) hγ_ne
+              (finsetExp {x₁, y₁.val}) := hset.symm ▸ hpair_cone x₂ y₂
+          obtain ⟨_, _, huniq⟩ := hP.2 (finsetExp {x₁, y₁.val}) hγ_ne
           have hidx_eq : idx x₁ = idx x₂ := (huniq _ hc₁).trans (huniq _ hc₂).symm
           have hα₁₂ : finsetExp ({x₁} : Finset σ) = finsetExp {x₂} := by
             rw [← hα_eq x₁, hidx_eq, hα_eq x₂]
@@ -531,19 +547,20 @@ theorem IsExponentConePartition.decompStanleyDepth_le_half_card_of_ne_zero {σ :
             simpa only [support_finsetExp] using congrArg Finsupp.support hα₁₂
           have hx_eq : x₁ = x₂ := Finset.singleton_injective hsupp
           subst hx_eq
-          have hy₁_ne : y₁.1 ≠ x₁ := Finset.notMem_singleton.mp (Finset.mem_sdiff.mp y₁.2).2
-          have hy₁_mem : y₁.1 ∈ ({x₁, y₂.1} : Finset σ) := by
+          have hy₁_ne : y₁.val ≠ x₁ :=
+              Finset.notMem_singleton.mp (Finset.mem_sdiff.mp y₁.property).2
+          have hy₁_mem : y₁.val ∈ ({x₁, y₂.val} : Finset σ) := by
             rw [← hset]
             exact Finset.mem_insert_of_mem (Finset.mem_singleton_self _)
-          have hy_eq : y₁.1 = y₂.1 := by
+          have hy_eq : y₁.val = y₂.val := by
             rcases Finset.mem_insert.mp hy₁_mem with h_eq | hmem
             · exact absurd h_eq hy₁_ne
             · exact Finset.mem_singleton.mp hmem
           exact congrArg (Sigma.mk x₁) (Subtype.ext hy_eq)
         let ePow : {T : Finset σ // T.card = 2} ≃
             ↥((Finset.univ : Finset σ).powersetCard 2) :=
-          { toFun := fun T ↦ ⟨T.1, Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, T.2⟩⟩
-            invFun := fun T ↦ ⟨T.1, (Finset.mem_powersetCard.mp T.2).2⟩
+          { toFun := fun T ↦ ⟨T.val, Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, T.property⟩⟩
+            invFun := fun T ↦ ⟨T.val, (Finset.mem_powersetCard.mp T.property).2⟩
             left_inv := fun ⟨_, _⟩ ↦ rfl
             right_inv := fun ⟨_, _⟩ ↦ rfl }
         have hdom_le_cod :
@@ -618,7 +635,7 @@ theorem monomial_one_mem_coordVarIdeal_univ_iff {R σ : Type*} [CommRing R] [Non
   split_ifs with h0
   · subst h0
     simp
-  · exact ⟨fun _ ↦ h0, fun _ ↦ rfl⟩
+  · exact ⟨fun _ ↦ Ne.symm h0, fun _ ↦ rfl⟩
 
 /-- Upper bound $\mathrm{sdepth}(\mathfrak{m}) \le \lceil |\sigma| / 2 \rceil$ for the homogeneous
 maximal ideal `coordVarIdeal K Set.univ` over a field `K` on a finite nonempty variable set `σ`. -/
@@ -637,6 +654,16 @@ theorem stanleyDepth_coordVarIdeal_univ_le_half_card {K σ : Type*} [Field K] [F
     exact monomial_one_mem_coordVarIdeal_univ_iff
   rw [hset] at hP
   exact hP.decompStanleyDepth_le_half_card_of_ne_zero
+
+/-- Upper bound `sdepth(m) ≤ ⌈|σ| / 2⌉ = (Nat.card σ + 1) / 2` for the homogeneous maximal ideal
+`m = coordVarIdeal K Set.univ` on any nonempty finite variable type `σ`. -/
+theorem stanleyDepth_coordVarIdeal_univ_le {K σ : Type*} [Field K] [Finite σ] [Nonempty σ] :
+    stanleyDepth (submoduleMultigradedPiece (multigradedPiece K σ)
+        (coordVarIdeal K (Set.univ : Set σ) : Submodule (MvPolynomial σ K) (MvPolynomial σ K))) ≤
+      ((Nat.card σ + 1) / 2 : ℕ) := by
+  cases nonempty_fintype σ
+  rw [Nat.card_eq_fintype_card]
+  exact stanleyDepth_coordVarIdeal_univ_le_half_card
 
 /-- **Stanley depth of the homogeneous maximal ideal.** Over a field `K` and a finite nonempty
 variable set `σ`, the homogeneous maximal ideal `coordVarIdeal K Set.univ` has Stanley depth
@@ -660,6 +687,58 @@ theorem stanleyDepth_coordVarIdeal_univ_eq {K σ : Type*} [Field K] [Fintype σ]
   have hle_decomp : (((Fintype.card σ + 1) / 2 : ℕ) : ℕ∞) ≤ decompStanleyDepth v :=
     le_decompStanleyDepth_iff.mpr fun i ↦ Nat.cast_le.mpr (hcard i)
   exact hle_decomp.trans (hcone.le_stanleyDepth_ideal (isMonomialIdeal_coordVarIdeal K Set.univ))
+
+/-- Three-block cyclic lower bound on `stanleyDepth` of `coordVarIdeal K Set.univ`: partitioning `σ`
+into three nonempty blocks `S₀, S₁, S₂` yields
+`min (sdepth m_{S₀} + |S₂|) (sdepth m_{S₁} + |S₀|) (sdepth m_{S₂} + |S₁|)
+  (sdepth m_{S₀} + sdepth m_{S₁} + sdepth m_{S₂}) ≤ sdepth m_σ`. -/
+theorem le_stanleyDepth_coordVarIdeal_univ_three_split {K σ : Type*} [Field K] [Finite σ]
+    (S₀ S₁ S₂ : Set σ) (h₀₁ : Disjoint S₀ S₁) (h₀₂ : Disjoint S₀ S₂) (h₁₂ : Disjoint S₁ S₂)
+    (huniv : S₀ ∪ S₁ ∪ S₂ = Set.univ) (h₀ : S₀.Nonempty) (h₁ : S₁.Nonempty) (h₂ : S₂.Nonempty) :
+    let m := fun τ : Set σ ↦ stanleyDepth (submoduleMultigradedPiece (multigradedPiece K ↥τ)
+      (coordVarIdeal K (Set.univ : Set ↥τ) : Submodule (MvPolynomial ↥τ K) (MvPolynomial ↥τ K)))
+    (m S₀ + (Nat.card ↥S₂ : ℕ∞)) ⊓ (m S₁ + (Nat.card ↥S₀ : ℕ∞)) ⊓
+      (m S₂ + (Nat.card ↥S₁ : ℕ∞)) ⊓ (m S₀ + m S₁ + m S₂) ≤
+      stanleyDepth (submoduleMultigradedPiece (multigradedPiece K σ)
+        (coordVarIdeal K (Set.univ : Set σ) :
+          Submodule (MvPolynomial σ K) (MvPolynomial σ K))) := by
+  classical
+  cases nonempty_fintype σ
+  have _ : Nonempty ↥S₀ := h₀.to_subtype
+  have _ : Nonempty ↥S₁ := h₁.to_subtype
+  have _ : Nonempty ↥S₂ := h₂.to_subtype
+  have _ : Nonempty σ := ⟨h₀.some⟩
+  have hsum : Nat.card ↥S₀ + Nat.card ↥S₁ + Nat.card ↥S₂ = Nat.card σ := by
+    simp only [Nat.card_eq_fintype_card]
+    rw [← Set.toFinset_card S₀, ← Set.toFinset_card S₁, ← Set.toFinset_card S₂,
+      ← Finset.card_union_of_disjoint (Set.disjoint_toFinset.mpr h₀₁),
+      ← Finset.card_union_of_disjoint
+        (Finset.disjoint_union_left.mpr
+          ⟨Set.disjoint_toFinset.mpr h₀₂, Set.disjoint_toFinset.mpr h₁₂⟩)]
+    have hfin : S₀.toFinset ∪ S₁.toFinset ∪ S₂.toFinset = Finset.univ := by
+      ext x
+      simp only [Finset.mem_union, Set.mem_toFinset, Finset.mem_univ, iff_true]
+      simpa only [Set.mem_union] using (huniv ▸ Set.mem_univ x : x ∈ S₀ ∪ S₁ ∪ S₂)
+    rw [hfin, Finset.card_univ]
+  intro m
+  refine inf_le_left.trans ?_
+  dsimp only [m]
+  rw [stanleyDepth_coordVarIdeal_univ_eq, stanleyDepth_coordVarIdeal_univ_eq,
+    stanleyDepth_coordVarIdeal_univ_eq, stanleyDepth_coordVarIdeal_univ_eq]
+  simp only [← Nat.card_eq_fintype_card, inf_le_iff, ← Nat.cast_add, Nat.cast_le]
+  omega
+
+/-- On any finite variable type `σ` with `3 ≤ Nat.card σ`, the homogeneous maximal ideal
+`coordVarIdeal K Set.univ` has Stanley depth at least `2`. -/
+theorem two_le_stanleyDepth_coordVarIdeal_univ_of_three_le {K σ : Type*} [Field K] [Finite σ]
+    (hcard : 3 ≤ Nat.card σ) :
+    2 ≤ stanleyDepth (submoduleMultigradedPiece (multigradedPiece K σ)
+      (coordVarIdeal K (Set.univ : Set σ) : Submodule (MvPolynomial σ K) (MvPolynomial σ K))) := by
+  cases nonempty_fintype σ
+  rw [Nat.card_eq_fintype_card] at hcard
+  have _ : Nonempty σ := Fintype.card_pos_iff.mp (by omega)
+  rw [stanleyDepth_coordVarIdeal_univ_eq]
+  exact_mod_cast (by omega : 2 ≤ (Fintype.card σ + 1) / 2)
 
 /-- Short exact sequence comparison $\mathrm{sdepth}(\mathfrak{m}) \le
 \mathrm{sdepth}(S \oplus \mathfrak{m})$ on a finite nonempty variable set `σ`. -/
@@ -721,6 +800,14 @@ theorem stanleyDepth_coordVarIdeal_univ_fin_four_rat :
     stanleyDepth
       (submoduleMultigradedPiece (multigradedPiece ℚ (Fin 4))
         (coordVarIdeal ℚ (Set.univ : Set (Fin 4)))) = 2 := by
+  rw [stanleyDepth_coordVarIdeal_univ_eq]
+  norm_num
+
+/-- Over any field, the homogeneous maximal ideal in `9` variables has Stanley depth `5`. -/
+theorem stanleyDepth_coordVarIdeal_univ_fin_nine {K : Type*} [Field K] :
+    stanleyDepth (submoduleMultigradedPiece (multigradedPiece K (Fin 9))
+        (coordVarIdeal K (Set.univ : Set (Fin 9)) :
+          Submodule (MvPolynomial (Fin 9) K) (MvPolynomial (Fin 9) K))) = 5 := by
   rw [stanleyDepth_coordVarIdeal_univ_eq]
   norm_num
 

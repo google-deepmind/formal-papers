@@ -70,6 +70,11 @@ curve bound, and positive and negative witnesses on $\mathbb{R}$:
   `PaperLib.Metric.not_local_to_global_seminorm_union_Ioo`,
   `PaperLib.Metric.not_hasGehringMartioCurveBound_union_Ioo`: positive and negative witnesses on
   $\mathbb{R}$.
+
+## References
+
+* Marijan Markovic, *A condition equivalent to the Hölder continuity of harmonic functions on
+  unbounded Lipschitz domains*, arXiv:2507.14511 (2025) (source licensed under CC BY 4.0).
 -/
 
 namespace PaperLib.Metric

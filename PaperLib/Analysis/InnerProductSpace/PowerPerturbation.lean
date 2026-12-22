@@ -35,6 +35,11 @@ of `CFC.rpow` and positive resolvent estimates.
 * Non-vacuity and sharpness witnesses on `EuclideanSpace ℝ (Fin 2)`:
   `ContinuousLinearMap.witness_rpow_perturbation_finTwo`,
   `ContinuousLinearMap.not_lipschitz_rpow_half_finTwo`.
+
+## References
+
+* Gilles Germain, *The general regularisation scheme applied to conditional density estimation*,
+  arXiv:2605.09717 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -226,7 +231,7 @@ private lemma rpow_eq_const_mul_integral_cfcₙ_rpowIntegrand₀₁ {r : ℝ} (h
   have hqspec_nonneg : quasispectrum ℝ A ⊆ Ici 0 := fun z hz ↦
     quasispectrum_nonneg_of_nonneg A hA z hz
   have hmaxr_nonneg : 0 ≤ maxr :=
-    le_csSup_of_le (b := 0) (quasispectrum.isCompact A).bddAbove
+    le_csSup_of_le (b := 0) (quasispectrum.isCompact ℝ A).bddAbove
       (quasispectrum.zero_mem ℝ A) le_rfl
   let bound : ℝ → ℝ := fun t ↦ ‖Real.rpowIntegrand₀₁ r t maxr‖
   have hf : ContinuousOn (Function.uncurry (Real.rpowIntegrand₀₁ r))
@@ -241,7 +246,7 @@ private lemma rpow_eq_const_mul_integral_cfcₙ_rpowIntegrand₀₁ {r : ℝ} (h
     rw [Real.norm_of_nonneg (Real.rpowIntegrand₀₁_nonneg hr.1 ht.le hz0),
       Real.norm_of_nonneg (Real.rpowIntegrand₀₁_nonneg hr.1 ht.le hmaxr_nonneg)]
     exact Real.rpowIntegrand₀₁_monotoneOn hr ht.le hz0 hmaxr_nonneg
-      (le_csSup (quasispectrum.isCompact A).bddAbove hz)
+      (le_csSup (quasispectrum.isCompact ℝ A).bddAbove hz)
   have hbound_fin_vol : HasFiniteIntegral bound (volume.restrict (Ioi (0 : ℝ))) := by
     rw [hasFiniteIntegral_norm_iff]
     exact (Real.integrableOn_rpowIntegrand₀₁_Ioi hr hmaxr_nonneg).2
@@ -484,7 +489,7 @@ private lemma rpow_eq_const_mul_integral_cfcₙ_rpowIntegrand₁₂ {p : ℝ} (h
   have hqspec_nonneg : quasispectrum ℝ A ⊆ Ici 0 := fun z hz ↦
     quasispectrum_nonneg_of_nonneg A hA z hz
   have hmaxr_nonneg : 0 ≤ maxr :=
-    le_csSup_of_le (b := 0) (quasispectrum.isCompact A).bddAbove
+    le_csSup_of_le (b := 0) (quasispectrum.isCompact ℝ A).bddAbove
       (quasispectrum.zero_mem ℝ A) le_rfl
   let bound : ℝ → ℝ := fun t ↦ ‖Real.rpowIntegrand₁₂ p t maxr‖
   have hf : ContinuousOn (Function.uncurry (Real.rpowIntegrand₁₂ p))
@@ -499,7 +504,7 @@ private lemma rpow_eq_const_mul_integral_cfcₙ_rpowIntegrand₁₂ {p : ℝ} (h
     rw [Real.norm_of_nonneg (Real.rpowIntegrand₁₂_nonneg hp.1 ht.le hz0),
       Real.norm_of_nonneg (Real.rpowIntegrand₁₂_nonneg hp.1 ht.le hmaxr_nonneg)]
     exact Real.monotoneOn_rpowIntegrand₁₂ hp ht hz0 hmaxr_nonneg
-      (le_csSup (quasispectrum.isCompact A).bddAbove hz)
+      (le_csSup (quasispectrum.isCompact ℝ A).bddAbove hz)
   have hbound_fin_vol : HasFiniteIntegral bound (volume.restrict (Ioi (0 : ℝ))) := by
     rw [hasFiniteIntegral_norm_iff]
     exact (Real.integrableOn_rpowIntegrand₁₂ hp hmaxr_nonneg).2

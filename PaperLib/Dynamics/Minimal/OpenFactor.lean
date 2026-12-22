@@ -63,6 +63,11 @@ Hausdorff spaces, saturated sets, and $d$-step topological characteristic factor
   `Dynamics.not_isStepTopologicalCharFactor_zmodTwoAddRight`, `Topology.clampHalf`,
   `Topology.not_isAlmostOneToOne_clampHalf`, `Topology.not_isOpenMap_clampHalf`,
   `Topology.not_continuous_nonemptyCompactFiberMap_clampHalf`.
+
+## References
+
+* Jiahao Qiu, *Polynomial orbits in totally minimal systems*, arXiv:2202.08782 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -442,25 +447,25 @@ variable {X : Type*} [TopologicalSpace X]
 /-- The $d$-step diagonal skew homeomorphism on $X^{\mathrm{Fin}\,d}$ mapping
 $(v_0, \dots, v_{d-1})$ to $(T(v_0), T^2(v_1), \dots, T^d(v_{d-1}))$. -/
 def skewTupleHomeomorph (T : X ≃ₜ X) (d : ℕ) : (Fin d → X) ≃ₜ (Fin d → X) where
-  toFun v i := (T ^ (i.1 + 1)) (v i)
-  invFun v i := ((T ^ (i.1 + 1)).symm) (v i)
-  left_inv v := funext fun i ↦ (T ^ (i.1 + 1)).symm_apply_apply (v i)
-  right_inv v := funext fun i ↦ (T ^ (i.1 + 1)).apply_symm_apply (v i)
-  continuous_toFun := continuous_pi fun i ↦ (T ^ (i.1 + 1)).continuous.comp (continuous_apply i)
+  toFun v i := (T ^ (i.val + 1)) (v i)
+  invFun v i := ((T ^ (i.val + 1)).symm) (v i)
+  left_inv v := funext fun i ↦ (T ^ (i.val + 1)).symm_apply_apply (v i)
+  right_inv v := funext fun i ↦ (T ^ (i.val + 1)).apply_symm_apply (v i)
+  continuous_toFun := continuous_pi fun i ↦ (T ^ (i.val + 1)).continuous.comp (continuous_apply i)
   continuous_invFun :=
-    continuous_pi fun i ↦ (T ^ (i.1 + 1)).symm.continuous.comp (continuous_apply i)
+    continuous_pi fun i ↦ (T ^ (i.val + 1)).symm.continuous.comp (continuous_apply i)
 
 /-- Coordinate evaluation of `Homeomorph.skewTupleHomeomorph`. -/
 @[simp, grind =]
 lemma skewTupleHomeomorph_apply (T : X ≃ₜ X) (d : ℕ) (v : Fin d → X) (i : Fin d) :
-    T.skewTupleHomeomorph d v i = (T ^ (i.1 + 1)) (v i) :=
+    T.skewTupleHomeomorph d v i = (T ^ (i.val + 1)) (v i) :=
   rfl
 
 /-- Coordinate evaluation of integer powers of `Homeomorph.skewTupleHomeomorph`:
 $((T_{\mathrm{skew}})^n v)_i = T^{n(i+1)}(v_i)$. -/
 @[simp, grind =]
 lemma skewTupleHomeomorph_zpow_apply (T : X ≃ₜ X) (d : ℕ) (n : ℤ) (v : Fin d → X) (i : Fin d) :
-    ((T.skewTupleHomeomorph d) ^ n) v i = (T ^ (n * (i.1 + 1))) (v i) := by
+    ((T.skewTupleHomeomorph d) ^ n) v i = (T ^ (n * (i.val + 1))) (v i) := by
   induction n using Int.induction_on with
   | zero => simp
   | succ m ih =>
@@ -471,11 +476,11 @@ lemma skewTupleHomeomorph_zpow_apply (T : X ≃ₜ X) (d : ℕ) (n : ℤ) (v : F
     ring
   | pred m ih =>
     have hstep : ((T.skewTupleHomeomorph d) ^ (-(m : ℤ) - 1)) v i =
-        ((T ^ (i.1 + 1)).symm) (((T.skewTupleHomeomorph d) ^ (-(m : ℤ))) v i) := by
+        ((T ^ (i.val + 1)).symm) (((T.skewTupleHomeomorph d) ^ (-(m : ℤ))) v i) := by
       rw [sub_eq_add_neg, add_comm (-(m : ℤ)) (-1), zpow_add, zpow_neg_one, Homeomorph.mul_apply]
       rfl
     rw [hstep, ih]
-    change ((T ^ (i.1 + 1))⁻¹) ((T ^ (-(m : ℤ) * (i.1 + 1))) (v i)) = _
+    change ((T ^ (i.val + 1))⁻¹) ((T ^ (-(m : ℤ) * (i.val + 1))) (v i)) = _
     rw [← zpow_natCast T, ← zpow_neg, ← Homeomorph.mul_apply, ← zpow_add]
     congr 2
     push_cast
@@ -549,7 +554,7 @@ theorem IsStepTopologicalCharFactor.exists_nonempty_iInter_of_isOpenMap
     (hopen : IsOpenMap π) (hchar : IsStepTopologicalCharFactor T_X T_Y π d)
     {V₀ : Set X} (hV₀ : IsOpen V₀) {V : Fin d → Set X} (hV : ∀ i, IsOpen (V i))
     (hne : (π '' V₀ ∩ ⋂ i, π '' V i).Nonempty) :
-    ∃ n : ℤ, (V₀ ∩ ⋂ i, (T_X ^ (n * (i.1 + 1))) ⁻¹' V i).Nonempty := by
+    ∃ n : ℤ, (V₀ ∩ ⋂ i, (T_X ^ (n * (i.val + 1))) ⁻¹' V i).Nonempty := by
   rcases hchar with ⟨hcont, _, _, Ω, hΩ_dense, _, hΩ_sat⟩
   let U : Set X := V₀ ∩ π ⁻¹' (⋂ i, π '' V i)
   have hUo : IsOpen U :=
@@ -685,9 +690,9 @@ theorem not_isStepTopologicalCharFactor_zmodTwoAddRight :
     change (y + 1) + 1 = y
     revert y
     decide
-  have hpow : T ^ (n * (((1 : Fin 2).1 : ℤ) + 1)) = 1 := by
-    rw [show (((1 : Fin 2).1 : ℤ) + 1) = 2 by decide, mul_comm, zpow_mul, hsq, one_zpow]
-  have hfix : (T ^ (n * (((1 : Fin 2).1 : ℤ) + 1))) x = x := by
+  have hpow : T ^ (n * (((1 : Fin 2).val : ℤ) + 1)) = 1 := by
+    rw [show (((1 : Fin 2).val : ℤ) + 1) = 2 by decide, mul_comm, zpow_mul, hsq, one_zpow]
+  have hfix : (T ^ (n * (((1 : Fin 2).val : ℤ) + 1))) x = x := by
     simpa using congrArg (fun f : ZMod 2 ≃ₜ ZMod 2 ↦ f x) hpow
   have hw1 : w 1 = x + 1 := by simp [w]
   exact (by decide : ∀ y : ZMod 2, y ≠ y + 1) x (hfix.symm.trans (h1.trans hw1))
@@ -698,7 +703,7 @@ namespace Topology
 
 /-- Clamping `unitInterval` ($[0, 1]$) onto $[0, 1/2]$ via $x \mapsto \min(x, 1/2)$. -/
 noncomputable def clampHalf (x : unitInterval) : Set.Icc (0 : ℝ) (1 / 2) :=
-  ⟨min (x : ℝ) (1 / 2), le_min x.2.1 (by norm_num), min_le_right _ _⟩
+  ⟨min (x : ℝ) (1 / 2), le_min x.property.1 (by norm_num), min_le_right _ _⟩
 
 /-- Underlying real value of `Topology.clampHalf`. -/
 @[simp, norm_cast, grind =]
@@ -707,12 +712,13 @@ lemma coe_clampHalf (x : unitInterval) : (clampHalf x : ℝ) = min (x : ℝ) (1 
 
 /-- `Topology.clampHalf` is continuous. -/
 theorem continuous_clampHalf : Continuous clampHalf :=
-  (continuous_subtype_val.min continuous_const).subtype_mk _
+  (continuous_subtypeVal.min continuous_const).subtype_mk _
 
 /-- `Topology.clampHalf` is surjective onto $[0, 1/2]$. -/
 theorem surjective_clampHalf : Function.Surjective clampHalf := by
   intro y
-  exact ⟨⟨y.1, y.2.1, y.2.2.trans (by norm_num)⟩, Subtype.ext (min_eq_left y.2.2)⟩
+  exact ⟨⟨y.val, y.property.1, y.property.2.trans (by norm_num)⟩, Subtype.ext
+      (min_eq_left y.property.2)⟩
 
 /-- The identity map on any topological space is almost one-to-one. -/
 theorem isAlmostOneToOne_id {X : Type*} [TopologicalSpace X] : IsAlmostOneToOne (id : X → X) :=
@@ -729,7 +735,7 @@ every dense subset intersects the open set $(1/2, 1]$ on which `clampHalf` is co
 theorem not_isAlmostOneToOne_clampHalf : ¬ IsAlmostOneToOne clampHalf := by
   rintro ⟨_, _, Ω, hΩ_dense, _, hΩ_fib⟩
   let U : Set unitInterval := {x : unitInterval | (1 / 2 : ℝ) < (x : ℝ)}
-  have hUo : IsOpen U := isOpen_lt continuous_const continuous_subtype_val
+  have hUo : IsOpen U := isOpen_lt continuous_const continuous_subtypeVal
   have hUne : U.Nonempty := ⟨1, show (1 / 2 : ℝ) < (1 : ℝ) by norm_num⟩
   obtain ⟨x, hxU, hxΩ⟩ := hΩ_dense.inter_open_nonempty U hUo hUne
   have hx_val : clampHalf x = ⟨1 / 2, by norm_num, le_rfl⟩ :=
@@ -753,7 +759,7 @@ singleton $\{1/2\}$). -/
 theorem not_isOpenMap_clampHalf : ¬ IsOpenMap clampHalf := by
   intro hopen
   let U : Set unitInterval := {x : unitInterval | (1 / 2 : ℝ) < (x : ℝ)}
-  have hUo : IsOpen U := isOpen_lt continuous_const continuous_subtype_val
+  have hUo : IsOpen U := isOpen_lt continuous_const continuous_subtypeVal
   have himg : clampHalf '' U = {⟨(1 / 2 : ℝ), by norm_num, le_rfl⟩} := by
     ext y
     constructor

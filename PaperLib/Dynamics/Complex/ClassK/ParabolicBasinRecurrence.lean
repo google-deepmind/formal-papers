@@ -210,7 +210,7 @@ private lemma eq_one_of_pow_eq_one_of_close {ν : ℕ} (hν : 1 ≤ ν) :
   have hζ_ne : ζ ≠ 0 := slitPlane_ne_zero hslit
   have hexp_log : Complex.exp (Complex.log ζ) = ζ := Complex.exp_log hζ_ne
   have hexp_one : Complex.exp ((ν : ℂ) * Complex.log ζ) = 1 := by
-    rw [Complex.exp_nat_mul, hexp_log, hpow]
+    rw [exp_natCast_mul, hexp_log, hpow]
   obtain ⟨k, hk⟩ := Complex.exp_eq_one_iff.mp hexp_one
   have hk_norm : (ν : ℝ) * ‖Complex.log ζ‖ = |(k : ℝ)| * (2 * π) := by
     have h1 := congrArg norm hk
@@ -402,15 +402,17 @@ theorem conservative_innerRadialMap_of_isParabolicBasin
       have h := DifferentiableOn.invFunOn hφ'_diff Metric.isOpen_ball hφ'_bij.injOn
       rwa [hφ'_bij.image_eq] at h
     let e : ↥(Metric.ball (0 : ℂ) 1) ≃ₜ ↥U' :=
-      { toFun := fun w ↦ ⟨φ' w.1, hφ'_bij.mapsTo w.2⟩
-        invFun := fun z ↦ ⟨Function.invFunOn φ' (Metric.ball 0 1) z.1,
-          hφ'_bij.surjOn.mapsTo_invFunOn z.2⟩
-        left_inv := fun w ↦ Subtype.ext (hφ'_bij.injOn.leftInvOn_invFunOn w.2)
-        right_inv := fun z ↦ Subtype.ext (hφ'_bij.surjOn.rightInvOn_invFunOn z.2)
+      { toFun := fun w ↦ ⟨φ' w.val, hφ'_bij.mapsTo w.property⟩
+        invFun := fun z ↦ ⟨Function.invFunOn φ' (Metric.ball 0 1) z.val,
+          hφ'_bij.surjOn.mapsTo_invFunOn z.property⟩
+        left_inv := fun w ↦ Subtype.ext (hφ'_bij.injOn.leftInvOn_invFunOn w.property)
+        right_inv := fun z ↦ Subtype.ext (hφ'_bij.surjOn.rightInvOn_invFunOn z.property)
         continuous_toFun :=
-          (hφ'_diff.continuousOn.comp_continuous continuous_subtype_val fun w ↦ w.2).subtype_mk _
+          (hφ'_diff.continuousOn.comp_continuous continuous_subtypeVal fun w ↦
+              w.property).subtype_mk _
         continuous_invFun :=
-          (hinv_diff.continuousOn.comp_continuous continuous_subtype_val fun z ↦ z.2).subtype_mk _ }
+          (hinv_diff.continuousOn.comp_continuous continuous_subtypeVal fun z ↦
+              z.property).subtype_mk _ }
     have : SimplyConnectedSpace ↥(Metric.ball (0 : ℂ) 1) :=
       (convex_ball (0 : ℂ) 1).isSimplyConnected ⟨0, Metric.mem_ball_self one_pos⟩
     exact e.symm.toHomotopyEquiv.simplyConnectedSpace
@@ -723,7 +725,7 @@ theorem conservative_innerRadialMap_of_isParabolicBasin
   have hu₀_pow : (-(ν : ℂ) * a) * u₀ ^ ν = 1 := by
     have hpow : u₀ ^ ν = (-((ν : ℂ) * a))⁻¹ := by
       dsimp only [u₀]
-      rw [← Complex.exp_nat_mul, ← mul_assoc, mul_inv_cancel₀ hν_ne, one_mul,
+      rw [← exp_natCast_mul, ← mul_assoc, mul_inv_cancel₀ hν_ne, one_mul,
         Complex.exp_log (inv_ne_zero hνa_ne)]
     rw [neg_mul, hpow, mul_inv_cancel₀ hνa_ne]
   have hu₀_ne : u₀ ≠ 0 := Complex.exp_ne_zero _
@@ -821,7 +823,7 @@ theorem conservative_innerRadialMap_of_isParabolicBasin
   let ω_n : ℕ → ℂ := fun n ↦ w₀_n n * Complex.exp (((ν : ℂ)⁻¹) * Complex.log (W_n n))
   have hω_pow : ∀ n : ℕ, ω_n n ^ ν = 1 := fun n ↦ by
     dsimp only [ω_n]
-    rw [mul_pow, ← Complex.exp_nat_mul, ← mul_assoc, mul_inv_cancel₀ hν_ne, one_mul,
+    rw [mul_pow, ← exp_natCast_mul, ← mul_assoc, mul_inv_cancel₀ hν_ne, one_mul,
       Complex.exp_log (inv_ne_zero (pow_ne_zero ν (hw₀_ne n)))]
     exact mul_inv_cancel₀ (pow_ne_zero ν (hw₀_ne n))
   have hω_ratio : Tendsto (fun n : ℕ ↦ ω_n (n + 1) / ω_n n) atTop (𝓝 (1 : ℂ)) := by
@@ -971,7 +973,7 @@ theorem conservative_innerRadialMap_of_isParabolicBasin
         congr 1
         field_simp [hνr]
         ring
-      rw [hnorm_w, ← Real.exp_nat_mul]
+      rw [hnorm_w, ← Real.exp_natCast_mul]
       have hexp : (ν : ℝ) * (-((ν : ℝ)⁻¹) * Real.log ‖W‖) = -Real.log ‖W‖ := by
         field_simp [hνr]
       rw [hexp, Real.exp_neg, Real.exp_log hW_pos]
@@ -984,7 +986,7 @@ theorem conservative_innerRadialMap_of_isParabolicBasin
     have hW_slit : W ∈ slitPlane := wideSector_subset_slitPlane hR₀_pos hW
     have hW_ne : W ≠ 0 := slitPlane_ne_zero hW_slit
     dsimp only [wFun]
-    rw [← Complex.exp_nat_mul, ← mul_assoc, mul_neg, mul_inv_cancel₀ hν_ne, neg_one_mul,
+    rw [← exp_natCast_mul, ← mul_assoc, mul_neg, mul_inv_cancel₀ hν_ne, neg_one_mul,
       Complex.exp_neg, Complex.exp_log hW_ne]
   have hwFun_ne : ∀ W : ℂ, wFun W ≠ 0 := fun _ ↦ Complex.exp_ne_zero _
   let stepW : ℂ → ℂ := fun W ↦ (wFun W ^ ν * q_u (wFun W) ^ ν)⁻¹
@@ -1044,7 +1046,7 @@ theorem conservative_innerRadialMap_of_isParabolicBasin
       have hexp_eq : Complex.exp (Complex.log W - (ν : ℂ) * Complex.log (q_u (wFun W))) =
           stepW W := by
         dsimp only [stepW]
-        rw [hwFun_pow hW, Complex.exp_sub, Complex.exp_nat_mul, Complex.exp_log hW_ne,
+        rw [hwFun_pow hW, Complex.exp_sub, exp_natCast_mul, Complex.exp_log hW_ne,
           Complex.exp_log hq_ne]
         field_simp [hW_ne, pow_ne_zero ν hq_ne]
       have him_arg : |W.arg| < 2 * π / 3 := abs_arg_lt_two_pi_div_three_of_mem_wideSector hR₀_pos hW

@@ -54,6 +54,11 @@ real integer-order periodic Hilbert Sobolev space `AddCircle.Sobolev T m` (`[Fac
   `AddCircle.Sobolev.derivCLM_mulCLM`, `AddCircle.Sobolev.mulL2CLM`,
   `AddCircle.Sobolev.toLp_mulL2CLM_ae`, `AddCircle.Sobolev.mulL2CLM_inclusion_right`,
   `AddCircle.Sobolev.shift_mulL2CLM`.
+
+## References
+
+* Masashi Aiki, Mitsuo Higaki, *Lyapunov Unstable Motion Bifurcating from a Circular Vortex
+  Filament*, arXiv:2604.15655 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1248,7 +1253,7 @@ theorem derivCLM_mulCLM (T : ℝ) [Fact (0 < T)] {m : ℕ} (hm : 1 ≤ m)
         fun y : ℝ ↦
           toContinuousMap T (by omega) u (y : AddCircle T) *
             toContinuousMap T (by omega) v (y : AddCircle T) from by ext y; simp] at hLHS
-  simpa only [map_add, ContinuousMap.add_apply, toContinuousMap_mulCLM_apply,
+  simpa only [map_add, add_apply, toContinuousMap_mulCLM_apply,
     toContinuousMap_inclusion] using hLHS.unique hRHS
 
 private def mulL2Fun (T : ℝ) [Fact (0 < T)] (u : Sobolev T 1) (v : Sobolev T 0) :

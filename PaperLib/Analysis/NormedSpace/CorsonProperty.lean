@@ -56,6 +56,9 @@ closed unit ball, and examples and counterexamples on `ℝ`, `Fin n → ℝ`, an
   1–15.
 * R. Pol, *On a question of H. H. Corson and some related problems*, Fund. Math. **109** (1980),
   143–154.
+* Gonzalo Martínez-Cervantes, Alejandro Poveda, *On the property (C) of Corson and other
+  sequential properties of Banach Spaces*, arXiv:2303.02122 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -108,8 +111,8 @@ theorem HasCorsonProperty.exists_countable_biInter_eq_empty
   have hrange : ⋂₀ Set.range F = ∅ := by rwa [sInter_range]
   obtain ⟨𝒢, h𝒢sub, h𝒢count, h𝒢emp⟩ := hE (Set.range F)
     (by rintro _ ⟨i, rfl⟩; exact hF i) hrange
-  let idx : 𝒢 → ι := fun G ↦ (h𝒢sub G.2).choose
-  have hidx (G : 𝒢) : F (idx G) = G.1 := (h𝒢sub G.2).choose_spec
+  let idx : 𝒢 → ι := fun G ↦ (h𝒢sub G.property).choose
+  have hidx (G : 𝒢) : F (idx G) = G.val := (h𝒢sub G.property).choose_spec
   have : Countable 𝒢 := h𝒢count.to_subtype
   refine ⟨Set.range idx, countable_range idx, ?_⟩
   rw [biInter_range]
@@ -125,10 +128,11 @@ theorem hasCorsonProperty_iff_iInter
       ∀ (ι : Type u) (F : ι → Set E), (∀ i, IsClosed (F i) ∧ Convex ℝ (F i)) →
         (⋂ i, F i) = ∅ → ∃ s : Set ι, s.Countable ∧ (⋂ i ∈ s, F i) = ∅ := by
   refine ⟨fun hE ι F hF hemp ↦ hE.exists_countable_biInter_eq_empty hF hemp, fun h ℱ hℱ hemp ↦ ?_⟩
-  obtain ⟨s, hscount, hsemp⟩ := h ℱ Subtype.val (fun F ↦ hℱ F.1 F.2) (by rwa [← sInter_eq_iInter])
+  obtain ⟨s, hscount, hsemp⟩ :=
+      h ℱ Subtype.val (fun F ↦ hℱ F.val F.property) (by rwa [← sInter_eq_iInter])
   refine ⟨Subtype.val '' s, ?_, hscount.image _, ?_⟩
   · rintro _ ⟨F, -, rfl⟩
-    exact F.2
+    exact F.property
   · rwa [sInter_image]
 
 /-- Corson's property `(C)` is preserved along a real continuous linear equivalence. -/
@@ -341,7 +345,7 @@ private lemma exists_countable_subset_convexHull_subset_closure
   let Idx := Σ m : ℕ, (Fin (m + 1) → ℕ) ×
     {q : Fin (m + 1) → ℚ // (∀ i, 0 ≤ q i) ∧ ∑ i, q i = 1}
   let combo : Idx → WeakDual ℝ E := fun p ↦
-    ∑ i : Fin (p.1 + 1), (p.2.2.1 i : ℝ) • u (p.2.1 i)
+    ∑ i : Fin (p.1 + 1), (p.2.2.val i : ℝ) • u (p.2.1 i)
   refine ⟨Set.range combo, ?_, countable_range combo, ?_⟩
   · rintro _ ⟨⟨m, idx, q, hq₀, hq₁⟩, rfl⟩
     refine mem_convexHull_of_exists_fintype (fun i ↦ (q i : ℝ)) (fun i ↦ u (idx i))
@@ -361,20 +365,20 @@ private lemma exists_countable_subset_convexHull_subset_closure
     let eFin : Fin (m + 1) ≃ t := (Finset.equivFinOfCardEq hm.symm).symm
     rw [Finset.mem_convexHull'] at hzt
     obtain ⟨w₀, hw₀_nonneg, hw₀_sum, rfl⟩ := hzt
-    let w : Fin (m + 1) → ℝ := fun i ↦ w₀ (eFin i).1
-    have hw_nonneg : ∀ i, 0 ≤ w i := fun i ↦ hw₀_nonneg (eFin i).1 (eFin i).2
+    let w : Fin (m + 1) → ℝ := fun i ↦ w₀ (eFin i).val
+    have hw_nonneg : ∀ i, 0 ≤ w i := fun i ↦ hw₀_nonneg (eFin i).val (eFin i).property
     have hw_sum : ∑ i, w i = 1 := by
-      calc ∑ i, w i = ∑ x : t, w₀ x.1 := Equiv.sum_comp eFin (fun x : t ↦ w₀ x.1)
+      calc ∑ i, w i = ∑ x : t, w₀ x.val := Equiv.sum_comp eFin (fun x : t ↦ w₀ x.val)
         _ = ∑ y ∈ t, w₀ y := Finset.sum_coe_sort t w₀
         _ = 1 := hw₀_sum
-    have hidx_ex : ∀ i : Fin (m + 1), ∃ k : ℕ, u k = (eFin i).1 :=
-      fun i ↦ htsub (eFin i).2
+    have hidx_ex : ∀ i : Fin (m + 1), ∃ k : ℕ, u k = (eFin i).val :=
+      fun i ↦ htsub (eFin i).property
     choose idx hidx using hidx_ex
     have hz_eq : ∑ y ∈ t, w₀ y • y = ∑ i : Fin (m + 1), w i • u (idx i) := by
       calc ∑ y ∈ t, w₀ y • y
-          = ∑ x : t, w₀ x.1 • x.1 := (Finset.sum_coe_sort t (fun y ↦ w₀ y • y)).symm
-        _ = ∑ i : Fin (m + 1), w₀ (eFin i).1 • (eFin i).1 :=
-            (Equiv.sum_comp eFin (fun x : t ↦ w₀ x.1 • x.1)).symm
+          = ∑ x : t, w₀ x.val • x.val := (Finset.sum_coe_sort t (fun y ↦ w₀ y • y)).symm
+        _ = ∑ i : Fin (m + 1), w₀ (eFin i).val • (eFin i).val :=
+            (Equiv.sum_comp eFin (fun x : t ↦ w₀ x.val • x.val)).symm
         _ = ∑ i : Fin (m + 1), w i • u (idx i) := by simp [w, hidx]
     rw [hz_eq]
     let zStrong : StrongDual ℝ E :=
@@ -468,10 +472,10 @@ theorem HasCorsonProperty.exists_countable_subset_closure_dualClosedBall
           rw [← map_sub, add_sub_cancel_left]
       _ ≤ ‖WeakDual.toStrongDual (f₀ + g)‖ + ‖WeakDual.toStrongDual f₀‖ := norm_sub_le _ _
       _ ≤ 2 := by linarith
-  let H₀ : C' → Set E := fun g ↦ {x : E | 1 ≤ g.1 x}
+  let H₀ : C' → Set E := fun g ↦ {x : E | 1 ≤ g.val x}
   have hH₀ : ∀ g : C', IsClosed (H₀ g) ∧ Convex ℝ (H₀ g) := by
     intro g
-    refine ⟨isClosed_le continuous_const (WeakDual.toStrongDual g.1).continuous, ?_⟩
+    refine ⟨isClosed_le continuous_const (WeakDual.toStrongDual g.val).continuous, ?_⟩
     intro x hx y hy a b ha hb hab
     simp only [H₀, mem_ofPred_eq] at hx hy ⊢
     rw [map_add, map_smul, map_smul, smul_eq_mul, smul_eq_mul]
@@ -481,7 +485,8 @@ theorem HasCorsonProperty.exists_countable_subset_closure_dualClosedBall
     simp only [H₀, mem_iInter, mem_ofPred_eq, mem_empty_iff_false, iff_false]
     intro hx
     let U : Set (WeakDual ℝ E) := {g : WeakDual ℝ E | g x < 1}
-    have hUopen : IsOpen U := isOpen_lt (WeakDual.eval_continuous x) continuous_const
+    have hUopen : IsOpen U :=
+      isOpen_lt (WeakDual.continuous_eval continuous_id x) continuous_const
     have h0U : (0 : WeakDual ℝ E) ∈ U := by
       change (0 : ℝ) < 1
       norm_num
@@ -491,7 +496,7 @@ theorem HasCorsonProperty.exists_countable_subset_closure_dualClosedBall
   let D₁ : Set (WeakDual ℝ E) := Subtype.val '' s
   have hD₁sub : D₁ ⊆ C' := by
     rintro _ ⟨g, -, rfl⟩
-    exact g.2
+    exact g.property
   have hD₁count : D₁.Countable := hscount.image _
   have hD₁ne : D₁.Nonempty := by
     by_contra hD₁emp
@@ -511,8 +516,8 @@ theorem HasCorsonProperty.exists_countable_subset_closure_dualClosedBall
     have hx_mem : x ∈ ⋂ g ∈ s, H₀ g := by
       rw [mem_iInter₂]
       intro g hgs
-      have hgK : g.1 ∈ K := subset_closure (subset_convexHull ℝ D₁ ⟨g, hgs, rfl⟩)
-      have hlu : u < g.1 x₀ := by simpa [hx₀] using hlK g.1 hgK
+      have hgK : g.val ∈ K := subset_closure (subset_convexHull ℝ D₁ ⟨g, hgs, rfl⟩)
+      have hlu : u < g.val x₀ := by simpa [hx₀] using hlK g.val hgK
       simp only [H₀, mem_ofPred_eq, x, map_smul, smul_eq_mul]
       rw [← div_eq_inv_mul, one_le_div hu_pos]
       exact hlu.le
@@ -563,13 +568,13 @@ private noncomputable def weakDualProdRealEquiv
           change f 0 + s * (1 : ℝ) = s
           simp) }
   continuous_toFun := by
-    refine Continuous.prodMk ?_ (WeakDual.eval_continuous ((0 : E), (1 : ℝ)))
-    exact WeakBilin.continuous_of_continuous_eval _ fun x ↦
-      WeakDual.eval_continuous (x, (0 : ℝ))
+    refine Continuous.prodMk ?_ (WeakDual.continuous_eval continuous_id ((0 : E), (1 : ℝ)))
+    exact WeakDual.continuous_of_continuous_eval fun x ↦
+      WeakDual.continuous_eval continuous_id (x, (0 : ℝ))
   continuous_invFun := by
-    refine WeakBilin.continuous_of_continuous_eval _ fun ⟨x, t⟩ ↦ ?_
+    refine WeakDual.continuous_of_continuous_eval fun ⟨x, t⟩ ↦ ?_
     change Continuous fun p : WeakDual ℝ E × ℝ ↦ p.1 x + p.2 * t
-    exact ((WeakDual.eval_continuous x).comp continuous_fst).add
+    exact (WeakDual.continuous_eval continuous_fst x).add
       (continuous_snd.mul continuous_const)
 
 /-- Product countable-closure lemma on `WeakDual ℝ E × ℝ` over the unit ball of `WeakDual ℝ E`. -/
@@ -603,8 +608,8 @@ private lemma exists_countable_subset_closure_prod_real
       (hU.prod isOpen_Ioo) ⟨hf₀U, hs₀J⟩
     exact ⟨p.1, hpU, ⟨p, ⟨hpC, trivial, hpJ⟩, rfl⟩⟩
   choose A hAK hAcount hf₀A using fun n ↦ hPol (K n) (hKb n) (hKconv n) f₀ (hf₀K n)
-  have hlift_ex : ∀ (n : ℕ) (a : A n), ∃ p : WeakDual ℝ E × ℝ, p ∈ S n ∧ p.1 = a.1 :=
-    fun n a ↦ hAK n a.2
+  have hlift_ex : ∀ (n : ℕ) (a : A n), ∃ p : WeakDual ℝ E × ℝ, p ∈ S n ∧ p.1 = a.val :=
+    fun n a ↦ hAK n a.property
   choose lift hliftS hlift1 using hlift_ex
   refine ⟨⋃ n : ℕ, Set.range (lift n), ?_, ?_, ?_⟩
   · refine iUnion_subset fun n ↦ ?_
@@ -735,24 +740,26 @@ theorem hasCorsonProperty_iff_dualClosedBall_countable_closure
   push Not at hno
   let SubF := {𝒢 : Set (Set E) // 𝒢 ⊆ ℱ ∧ 𝒢.Countable}
   let M_of : SubF → Set (WeakDual ℝ (E × ℝ)) :=
-    fun 𝒢 ↦ {φ : WeakDual ℝ (E × ℝ) | ∀ x ∈ ⋂₀ 𝒢.1, φ (x, 1) ≤ 0}
+    fun 𝒢 ↦ {φ : WeakDual ℝ (E × ℝ) | ∀ x ∈ ⋂₀ 𝒢.val, φ (x, 1) ≤ 0}
   let M : Set (WeakDual ℝ (E × ℝ)) := ⋃ 𝒢 : SubF, M_of 𝒢
-  have hM_mono : ∀ {𝒢₁ 𝒢₂ : SubF}, 𝒢₁.1 ⊆ 𝒢₂.1 → M_of 𝒢₁ ⊆ M_of 𝒢₂ :=
+  have hM_mono : ∀ {𝒢₁ 𝒢₂ : SubF}, 𝒢₁.val ⊆ 𝒢₂.val → M_of 𝒢₁ ⊆ M_of 𝒢₂ :=
     fun hsub φ hφ x hx ↦ hφ x (sInter_subset_sInter hsub hx)
   have hM_closed_slice : ∀ 𝒢 : SubF, IsClosed (M_of 𝒢) := by
     intro 𝒢
-    have heq : M_of 𝒢 = ⋂ x ∈ ⋂₀ 𝒢.1, {φ : WeakDual ℝ (E × ℝ) | φ (x, 1) ≤ 0} := by
+    have heq : M_of 𝒢 = ⋂ x ∈ ⋂₀ 𝒢.val, {φ : WeakDual ℝ (E × ℝ) | φ (x, 1) ≤ 0} := by
       ext φ
       simp [M_of]
     rw [heq]
     exact isClosed_biInter fun x _ ↦
-      isClosed_le (WeakDual.eval_continuous (x, (1 : ℝ))) continuous_const
+      isClosed_le (WeakDual.continuous_eval continuous_id (x, (1 : ℝ))) continuous_const
   have hM_conv : Convex ℝ M := by
     intro φ₁ hφ₁ φ₂ hφ₂ a b ha hb _
     rw [mem_iUnion] at hφ₁ hφ₂ ⊢
     obtain ⟨𝒢₁, hφ₁⟩ := hφ₁
     obtain ⟨𝒢₂, hφ₂⟩ := hφ₂
-    let 𝒢₁₂ : SubF := ⟨𝒢₁.1 ∪ 𝒢₂.1, union_subset 𝒢₁.2.1 𝒢₂.2.1, 𝒢₁.2.2.union 𝒢₂.2.2⟩
+    let 𝒢₁₂ : SubF :=
+        ⟨𝒢₁.val ∪ 𝒢₂.val, union_subset 𝒢₁.property.1 𝒢₂.property.1, 𝒢₁.property.2.union
+            𝒢₂.property.2⟩
     refine ⟨𝒢₁₂, fun x hx ↦ ?_⟩
     have h₁ : φ₁ (x, 1) ≤ 0 := hM_mono subset_union_left hφ₁ x hx
     have h₂ : φ₂ (x, 1) ≤ 0 := hM_mono subset_union_right hφ₂ x hx
@@ -760,15 +767,15 @@ theorem hasCorsonProperty_iff_dualClosedBall_countable_closure
     nlinarith
   have hM_count : ∀ D ⊆ M, D.Countable → closure D ⊆ M := by
     intro D hDM hDcount
-    have hex : ∀ d : D, ∃ 𝒢 : SubF, d.1 ∈ M_of 𝒢 := fun d ↦ mem_iUnion.1 (hDM d.2)
+    have hex : ∀ d : D, ∃ 𝒢 : SubF, d.val ∈ M_of 𝒢 := fun d ↦ mem_iUnion.1 (hDM d.property)
     choose gF hgF using hex
     have : Countable D := hDcount.to_subtype
     let 𝒢star : SubF :=
-      ⟨⋃ d : D, (gF d).1, iUnion_subset fun d ↦ (gF d).2.1,
-        countable_iUnion fun d ↦ (gF d).2.2⟩
+      ⟨⋃ d : D, (gF d).val, iUnion_subset fun d ↦ (gF d).property.1,
+        countable_iUnion fun d ↦ (gF d).property.2⟩
     have hD_sub : D ⊆ M_of 𝒢star := by
       intro φ hφ
-      exact hM_mono (subset_iUnion (fun d : D ↦ (gF d).1) ⟨φ, hφ⟩) (hgF ⟨φ, hφ⟩)
+      exact hM_mono (subset_iUnion (fun d : D ↦ (gF d).val) ⟨φ, hφ⟩) (hgF ⟨φ, hφ⟩)
     exact (closure_minimal hD_sub (hM_closed_slice 𝒢star)).trans (subset_iUnion M_of 𝒢star)
   have hM_closed : IsClosed M :=
     isClosed_weakDual_prod_of_countable_closure hPol hM_conv hM_count
@@ -776,7 +783,7 @@ theorem hasCorsonProperty_iff_dualClosedBall_countable_closure
   have hφ₀_notMem : φ₀ ∉ M := by
     rw [mem_iUnion]
     rintro ⟨𝒢, h𝒢⟩
-    obtain ⟨x, hx⟩ := hno 𝒢.1 𝒢.2.1 𝒢.2.2
+    obtain ⟨x, hx⟩ := hno 𝒢.val 𝒢.property.1 𝒢.property.2
     have hle : φ₀ (x, 1) ≤ 0 := h𝒢 x hx
     have heq : φ₀ (x, 1) = 1 := rfl
     linarith
@@ -860,7 +867,7 @@ theorem hasCorsonProperty_of_isCountablyTight_dualClosedBall
   obtain ⟨DB, hDBsub, hDBcount, hf₀DB⟩ := hB.exists_countable_subset_closure hf₀_sub
   refine ⟨Subtype.val '' DB, ?_, hDBcount.image _, ?_⟩
   · exact (image_mono hDBsub).trans himg.subset
-  · have hmem := image_closure_subset_closure_image continuous_subtype_val
+  · have hmem := image_closure_subset_closure_image continuous_subtypeVal
       (mem_image_of_mem Subtype.val hf₀DB)
     simpa using hmem
 

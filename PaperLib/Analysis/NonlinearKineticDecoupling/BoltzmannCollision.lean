@@ -53,8 +53,8 @@ $H$-theorem entropy production inequality.
 
 ## Source correspondence
 
-- `\label{def:w2m014-boltzmann-kernel}` (with `\label{eq:w2m014-elastic-collision}`,
-  `\label{eq:w2m014-diperna-lions-cutoff}`): `MeasureTheory.puncturedUnitBall`,
+- (with
+ ): `MeasureTheory.puncturedUnitBall`,
   `MeasureTheory.sphereSurfaceMeasure`, `MeasureTheory.elasticPostVel`,
   `MeasureTheory.elasticPostVelStar`, `MeasureTheory.elasticCollisionLinearMap`,
   `MeasureTheory.elasticCollisionEquiv`, `MeasureTheory.boltzmannAngularIntegral`,
@@ -63,13 +63,18 @@ $H$-theorem entropy production inequality.
   `MeasureTheory.boltzmannLossInnerIntegrand`, `MeasureTheory.boltzmannLossOp`,
   `MeasureTheory.boltzmannCollisionOp`, `MeasureTheory.dipernaLionsCutoff`,
   `MeasureTheory.IsAdmissibleRenormalizer`.
-- `\label{lem:w2m014-collisional-invariants-darroz}` (with `\label{eq:w2m014-weak-boltzmann-sym}`):
+- (with ):
   `MeasureTheory.integral_boltzmannCollisionOp_mul_eq`, `_mul_const`, `_mul_coord`, `_mul_norm_sq`,
   `MeasureTheory.neg_integral_boltzmannCollisionOp_mul_log_eq`, `_mul_log_nonpos`,
   `MeasureTheory.integral_boltzmannCollisionOp_schwartz_mul_eq`, `_schwartz_mul_const`,
   `_schwartz_mul_coord`, `_schwartz_mul_norm_sq`, `_schwartz_mul_log_nonpos`,
   `MeasureTheory.boltzmannEntropyDissipation_nonneg`,
   `MeasureTheory.boltzmannEntropyDissipation_eq_zero_iff`.
+
+## References
+
+* Thomas Borsoni, Marzia Bisi, Maria Groppi, *A general framework for the kinetic modeling of
+  polyatomic gases*, arXiv:2107.11432 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -478,7 +483,7 @@ theorem isBoltzmannCollisionKernel_constBoltzmannKernel (d : ℕ) :
 theorem exists_isBoltzmannCollisionKernel :
     ∃ B : {B : EuclideanSpace ℝ (Fin 3) → EuclideanSpace ℝ (Fin 3) → ℝ //
         boltzmannAngularIntegral B 0 ≠ 0},
-      IsBoltzmannCollisionKernel B.1 := by
+      IsBoltzmannCollisionKernel B.val := by
   refine ⟨⟨constBoltzmannKernel 3, ?_⟩, isBoltzmannCollisionKernel_constBoltzmannKernel 3⟩
   simp only [boltzmannAngularIntegral_apply, constBoltzmannKernel_apply, integral_const,
     smul_eq_mul, mul_one, Measure.real_def]
@@ -609,7 +614,7 @@ theorem isAdmissibleRenormalizer_dipernaLionsCutoff {δ : ℝ} (hδ : 0 < δ) :
 
 /-- Non-vacuity witness: there exists a nontrivial admissible renormalizer. -/
 theorem exists_isAdmissibleRenormalizer :
-    ∃ β : {β : ℝ → ℝ // β 1 ≠ 0}, IsAdmissibleRenormalizer β.1 :=
+    ∃ β : {β : ℝ → ℝ // β 1 ≠ 0}, IsAdmissibleRenormalizer β.val :=
   ⟨⟨dipernaLionsCutoff 1, by norm_num [dipernaLionsCutoff]⟩,
     isAdmissibleRenormalizer_dipernaLionsCutoff zero_lt_one⟩
 

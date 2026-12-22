@@ -59,6 +59,11 @@ regular-projective objects `IsRegularProjective` and Schreier classes `Primitive
   `PaperLib.UniversalAlgebra.PrimitiveClass.isSchreier_top`,
   `PaperLib.UniversalAlgebra.PrimitiveClass.isSchreier_bot_pointed`,
   `PaperLib.UniversalAlgebra.not_isSchreier_constantUnaryClass`.
+
+## References
+
+* Walter D. Neumann, *Non-isomorphism of categories of algebras*, arXiv:1808.06242 (2018)
+  (source licensed under CC0 1.0).
 -/
 
 public section
@@ -737,7 +742,7 @@ noncomputable def regularEpiOfSurjective {A B : V.ModelCat} (f : A ⟶ B)
   let K_obj : V.ModelCat := ⟨K, (A.models.prod A.models).subalgebra K⟩
   let p₁ : K_obj ⟶ A := ConcreteCategory.ofHom (AlgHom.fst.comp K.subtypeHom)
   let p₂ : K_obj ⟶ A := ConcreteCategory.ofHom (AlgHom.snd.comp K.subtypeHom)
-  have hw : p₁ ≫ f = p₂ ≫ f := ext fun x ↦ x.2
+  have hw : p₁ ≫ f = p₂ ≫ f := ext fun x ↦ x.property
   refine { W := K_obj, left := p₁, right := p₂, w := hw, isColimit := ?_ }
   refine Cofork.IsColimit.mk (Cofork.ofπ f hw)
     (fun s ↦ by
@@ -768,7 +773,7 @@ theorem surjective_of_regularEpi {A B : V.ModelCat} {f : A ⟶ B} (hf : RegularE
     rw [Category.assoc, Category.assoc, hqι, hf.w]
   obtain ⟨r, hr⟩ := hf.desc' q hcoeq
   have hrι : r ≫ ι = 𝟙 B := (cancel_epi f).mp <| by rw [← Category.assoc, hr, hqι, Category.comp_id]
-  intro b; have hb : (r b).1 = b := ConcreteCategory.congr_hom hrι b; exact hb ▸ (r b).2
+  intro b; have hb : (r b).val = b := ConcreteCategory.congr_hom hrι b; exact hb ▸ (r b).property
 
 /-- `IsRegularEpi f` holds in `V.ModelCat` if and only if `f` is surjective. -/
 theorem isRegularEpi_iff_surjective {A B : V.ModelCat} (f : A ⟶ B) :
@@ -979,12 +984,12 @@ theorem isSchreier_top (Δ : OpSignature.{u, u}) : (PrimitiveClass.top Δ).IsSch
     ⟨e ⁻¹' S, fun i α hα ↦ by
       change e (InfinitaryAlgebra.op i α) ∈ S; rw [e.map_op]; exact S.op_mem hα⟩
   let eS : AlgEquiv Δ S₀ ((PrimitiveClass.top Δ).ofSubalgebra S) :=
-    { toFun := fun x ↦ ⟨e x.1, x.2⟩
-      invFun := fun y ↦ ⟨e.symm y.1, by
-        change e (e.symm y.1) ∈ S; rw [e.apply_symm_apply]; exact y.2⟩
-      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.1)
-      map_op' := fun i α ↦ Subtype.ext (e.map_op i (fun k ↦ (α k).1)) }
+    { toFun := fun x ↦ ⟨e x.val, x.property⟩
+      invFun := fun y ↦ ⟨e.symm y.val, by
+        change e (e.symm y.val) ∈ S; rw [e.apply_symm_apply]; exact y.property⟩
+      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.val)
+      map_op' := fun i α ↦ Subtype.ext (e.map_op i (fun k ↦ (α k).val)) }
   let Y : Type u := S₀.FreeGenerators
   let eTerm := ModelCat.equivOfIso (topFreeAlgIsoTerm Δ Y)
   exact ⟨Y, ⟨(ModelCat.isoOfEquiv ((eTerm.trans S₀.equivTermFreeGenerators).trans eS)).symm⟩⟩

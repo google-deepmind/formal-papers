@@ -43,6 +43,11 @@ All results are proved under standard Lean axioms.
 - `TopologicalSpace.exists_nontrivial_cantorBundle_trivialization_witness`: non-degenerate Cantor
   bundle witness on $(\mathbb{N} \to \mathrm{Bool}) \times (\mathbb{N} \to \mathrm{Bool})$ with
   distinct non-isolated fibers.
+
+## References
+
+* E. Shchepin, V. Valov, *On homogeneity of Cantor cubes*, arXiv:2109.07214 (2021) (source
+  licensed under CC0 1.0).
 -/
 
 public section
@@ -64,23 +69,23 @@ private lemma isClopen_image_of_compact_t2_isOpenMap {K Z : Type*}
 private lemma exists_fiberwise_clopen_cantor_split {Z : Type*}
     [TopologicalSpace Z] [CompactSpace Z] [T2Space Z]
     {K : Set (Z × (ℕ → Bool))} (hKc : IsClosed K)
-    (hopen : IsOpenMap (fun p : K ↦ p.1.1))
+    (hopen : IsOpenMap (fun p : K ↦ p.val.1))
     (hno_iso : ∀ z : Z, ∀ c : {c : ℕ → Bool // (z, c) ∈ K},
       ¬ IsOpen ({c} : Set {c : ℕ → Bool // (z, c) ∈ K}))
     {U : Set K} (hU : IsClopen U)
-    (hU_surj : ∀ z : Z, ∃ p : K, p ∈ U ∧ p.1.1 = z) :
+    (hU_surj : ∀ z : Z, ∃ p : K, p ∈ U ∧ p.val.1 = z) :
     ∃ V₀ V₁ : Set K,
       IsClopen V₀ ∧ IsClopen V₁ ∧ Disjoint V₀ V₁ ∧ V₀ ∪ V₁ = U ∧
-      (∀ z : Z, ∃ p : K, p ∈ V₀ ∧ p.1.1 = z) ∧
-      (∀ z : Z, ∃ p : K, p ∈ V₁ ∧ p.1.1 = z) := by
+      (∀ z : Z, ∃ p : K, p ∈ V₀ ∧ p.val.1 = z) ∧
+      (∀ z : Z, ∃ p : K, p ∈ V₁ ∧ p.val.1 = z) := by
   classical
   have _ : CompactSpace K := isCompact_iff_compactSpace.mp hKc.isCompact
-  let π : K → Z := fun p ↦ p.1.1
-  have hπc : Continuous π := continuous_fst.comp continuous_subtype_val
-  let A_set (m : ℕ) (b : Bool) : Set K := U ∩ {p : K | p.1.2 m = b}
+  let π : K → Z := fun p ↦ p.val.1
+  have hπc : Continuous π := continuous_fst.comp continuous_subtypeVal
+  let A_set (m : ℕ) (b : Bool) : Set K := U ∩ {p : K | p.val.2 m = b}
   have hA_clopen (m : ℕ) (b : Bool) : IsClopen (A_set m b) :=
     hU.inter ((isClopen_discrete ({b} : Set Bool)).preimage
-      ((continuous_apply m).comp (continuous_snd.comp continuous_subtype_val)))
+      ((continuous_apply m).comp (continuous_snd.comp continuous_subtypeVal)))
   let O_set (m : ℕ) : Set Z := (π '' A_set m false) ∩ (π '' A_set m true)
   have hO_clopen (m : ℕ) : IsClopen (O_set m) :=
     (isClopen_image_of_compact_t2_isOpenMap hπc hopen (hA_clopen m false)).inter
@@ -100,7 +105,7 @@ private lemma exists_fiberwise_clopen_cantor_split {Z : Type*}
       by_contra hall
       push Not at hall
       apply hc₀_not_open
-      let emb : {c : ℕ → Bool // (z', c) ∈ K} → K := fun c ↦ ⟨(z', c.1), c.2⟩
+      let emb : {c : ℕ → Bool // (z', c) ∈ K} → K := fun c ↦ ⟨(z', c.val), c.property⟩
       have hemb_cont : Continuous emb := by fun_prop
       have hU_fib_open : IsOpen (emb ⁻¹' U) := hU.isOpen.preimage hemb_cont
       have hU_fib_eq : emb ⁻¹' U = {⟨c₀, hc₀K⟩} := by
@@ -164,7 +169,7 @@ private lemma exists_fiberwise_clopen_cantor_split {Z : Type*}
         (iUnion₂_subset fun m _ ↦ inter_subset_right.trans inter_subset_left)
     · intro p hpU
       obtain ⟨m, hmt, hpW⟩ := mem_iUnion₂.mp (hW_cov ▸ mem_univ (π p))
-      cases hpm : p.1.2 m
+      cases hpm : p.val.2 m
       · exact Or.inl (mem_iUnion₂.mpr ⟨m, hmt, hpW, hpU, hpm⟩)
       · exact Or.inr (mem_iUnion₂.mpr ⟨m, hmt, hpW, hpU, hpm⟩)
   · intro z
@@ -181,31 +186,31 @@ private lemma exists_fiberwise_clopen_cantor_split {Z : Type*}
 private lemma exists_fiberwise_clopen_cantor_lock_step {Z : Type*}
     [TopologicalSpace Z] [CompactSpace Z] [T2Space Z]
     {K : Set (Z × (ℕ → Bool))} (hKc : IsClosed K)
-    (hopen : IsOpenMap (fun p : K ↦ p.1.1))
+    (hopen : IsOpenMap (fun p : K ↦ p.val.1))
     (hno_iso : ∀ z : Z, ∀ c : {c : ℕ → Bool // (z, c) ∈ K},
       ¬ IsOpen ({c} : Set {c : ℕ → Bool // (z, c) ∈ K}))
     (n : ℕ) {U : Set K} (hU : IsClopen U)
-    (hU_surj : ∀ z : Z, ∃ p : K, p ∈ U ∧ p.1.1 = z) :
+    (hU_surj : ∀ z : Z, ∃ p : K, p ∈ U ∧ p.val.1 = z) :
     ∃ U₀ U₁ : Set K,
       IsClopen U₀ ∧ IsClopen U₁ ∧ Disjoint U₀ U₁ ∧ U₀ ∪ U₁ = U ∧
-      (∀ z : Z, ∃ p : K, p ∈ U₀ ∧ p.1.1 = z) ∧
-      (∀ z : Z, ∃ p : K, p ∈ U₁ ∧ p.1.1 = z) ∧
-      (∀ p ∈ U₀, ∀ q ∈ U₀, p.1.1 = q.1.1 → p.1.2 n = q.1.2 n) ∧
-      (∀ p ∈ U₁, ∀ q ∈ U₁, p.1.1 = q.1.1 → p.1.2 n = q.1.2 n) := by
+      (∀ z : Z, ∃ p : K, p ∈ U₀ ∧ p.val.1 = z) ∧
+      (∀ z : Z, ∃ p : K, p ∈ U₁ ∧ p.val.1 = z) ∧
+      (∀ p ∈ U₀, ∀ q ∈ U₀, p.val.1 = q.val.1 → p.val.2 n = q.val.2 n) ∧
+      (∀ p ∈ U₁, ∀ q ∈ U₁, p.val.1 = q.val.1 → p.val.2 n = q.val.2 n) := by
   classical
   have _ : CompactSpace K := isCompact_iff_compactSpace.mp hKc.isCompact
-  let π : K → Z := fun p ↦ p.1.1
-  have hπc : Continuous π := continuous_fst.comp continuous_subtype_val
+  let π : K → Z := fun p ↦ p.val.1
+  have hπc : Continuous π := continuous_fst.comp continuous_subtypeVal
   obtain ⟨V₀, V₁, hV₀, hV₁, hVdisj, hVeq, hV₀_surj, hV₁_surj⟩ :=
     exists_fiberwise_clopen_cantor_split hKc hopen hno_iso hU hU_surj
-  let A0 : Set K := U ∩ {p : K | p.1.2 n = false}
-  let A1 : Set K := U ∩ {p : K | p.1.2 n = true}
+  let A0 : Set K := U ∩ {p : K | p.val.2 n = false}
+  let A1 : Set K := U ∩ {p : K | p.val.2 n = true}
   have hA0_clopen : IsClopen A0 := hU.inter
     ((isClopen_discrete ({false} : Set Bool)).preimage
-      ((continuous_apply n).comp (continuous_snd.comp continuous_subtype_val)))
+      ((continuous_apply n).comp (continuous_snd.comp continuous_subtypeVal)))
   have hA1_clopen : IsClopen A1 := hU.inter
     ((isClopen_discrete ({true} : Set Bool)).preimage
-      ((continuous_apply n).comp (continuous_snd.comp continuous_subtype_val)))
+      ((continuous_apply n).comp (continuous_snd.comp continuous_subtypeVal)))
   let O0 : Set Z := π '' A0
   let O1 : Set Z := π '' A1
   have hO0_clopen : IsClopen O0 :=
@@ -225,7 +230,7 @@ private lemma exists_fiberwise_clopen_cantor_lock_step {Z : Type*}
   have hZ_cov : Z_same ∪ Z_both = univ := by
     refine eq_univ_of_forall fun z ↦ ?_
     obtain ⟨p, hpU, hpz⟩ := hU_surj z
-    cases hpn : p.1.2 n
+    cases hpn : p.val.2 n
     · have hz0 : z ∈ O0 := ⟨p, ⟨hpU, hpn⟩, hpz⟩
       by_cases hz1 : z ∈ O1
       · exact Or.inr ⟨hz0, hz1⟩
@@ -235,24 +240,24 @@ private lemma exists_fiberwise_clopen_cantor_lock_step {Z : Type*}
       · exact Or.inr ⟨hz0, hz1⟩
       · exact Or.inl (Or.inr ⟨hz1, hz0⟩)
   have hsame_lock :
-      ∀ p ∈ U, ∀ q ∈ U, π p ∈ Z_same → π p = π q → p.1.2 n = q.1.2 n := by
+      ∀ p ∈ U, ∀ q ∈ U, π p ∈ Z_same → π p = π q → p.val.2 n = q.val.2 n := by
     intro p hpU q hqU hzs hpq
     rcases hzs with ⟨_, hnot1⟩ | ⟨_, hnot0⟩
-    · have hpn : p.1.2 n = false := by
-        cases hp_val : p.1.2 n
+    · have hpn : p.val.2 n = false := by
+        cases hp_val : p.val.2 n
         · rfl
         · exact False.elim (hnot1 ⟨p, ⟨hpU, hp_val⟩, rfl⟩)
-      have hqn : q.1.2 n = false := by
-        cases hq_val : q.1.2 n
+      have hqn : q.val.2 n = false := by
+        cases hq_val : q.val.2 n
         · rfl
         · exact False.elim (hnot1 ⟨q, ⟨hqU, hq_val⟩, hpq.symm⟩)
       exact hpn.trans hqn.symm
-    · have hpn : p.1.2 n = true := by
-        cases hp_val : p.1.2 n
+    · have hpn : p.val.2 n = true := by
+        cases hp_val : p.val.2 n
         · exact False.elim (hnot0 ⟨p, ⟨hpU, hp_val⟩, rfl⟩)
         · rfl
-      have hqn : q.1.2 n = true := by
-        cases hq_val : q.1.2 n
+      have hqn : q.val.2 n = true := by
+        cases hq_val : q.val.2 n
         · exact False.elim (hnot0 ⟨q, ⟨hqU, hq_val⟩, hpq.symm⟩)
         · rfl
       exact hpn.trans hqn.symm
@@ -285,7 +290,7 @@ private lemma exists_fiberwise_clopen_cantor_lock_step {Z : Type*}
       · rcases (hVeq ▸ hpU) with hpV₀ | hpV₁
         · exact Or.inl (Or.inl ⟨hzs, hpV₀⟩)
         · exact Or.inr (Or.inl ⟨hzs, hpV₁⟩)
-      · cases hpn : p.1.2 n
+      · cases hpn : p.val.2 n
         · exact Or.inl (Or.inr ⟨hzb, hpU, hpn⟩)
         · exact Or.inr (Or.inr ⟨hzb, hpU, hpn⟩)
   · intro z
@@ -331,9 +336,9 @@ private structure ClopenBundleLevel (Z : Type*) [TopologicalSpace Z]
   hclopen : ∀ w, IsClopen (cell w)
   hdisj : Pairwise (Disjoint on cell)
   hcov : (⋃ w, cell w) = univ
-  hsurj : ∀ w z, ∃ p : K, p ∈ cell w ∧ p.1.1 = z
+  hsurj : ∀ w z, ∃ p : K, p ∈ cell w ∧ p.val.1 = z
   hlock : ∀ (i : ℕ), i < n → ∀ (w : Fin n → Bool),
-    ∀ p ∈ cell w, ∀ q ∈ cell w, p.1.1 = q.1.1 → p.1.2 i = q.1.2 i
+    ∀ p ∈ cell w, ∀ q ∈ cell w, p.val.1 = q.val.1 → p.val.2 i = q.val.2 i
 
 private def initWord {n : ℕ} (w : Fin (n + 1) → Bool) : Fin n → Bool :=
   fun i ↦ w i.castSucc
@@ -341,7 +346,7 @@ private def initWord {n : ℕ} (w : Fin (n + 1) → Bool) : Fin n → Bool :=
 private noncomputable def clopenBundleNext {Z : Type*}
     [TopologicalSpace Z] [CompactSpace Z] [T2Space Z]
     {K : Set (Z × (ℕ → Bool))} (hKc : IsClosed K)
-    (hopen : IsOpenMap (fun p : K ↦ p.1.1))
+    (hopen : IsOpenMap (fun p : K ↦ p.val.1))
     (hno_iso : ∀ z : Z, ∀ c : {c : ℕ → Bool // (z, c) ∈ K},
       ¬ IsOpen ({c} : Set {c : ℕ → Bool // (z, c) ∈ K}))
     {n : ℕ} (L : ClopenBundleLevel Z K n) :
@@ -436,7 +441,7 @@ private noncomputable def clopenBundleNext {Z : Type*}
 private lemma clopenBundleNext_subset {Z : Type*}
     [TopologicalSpace Z] [CompactSpace Z] [T2Space Z]
     {K : Set (Z × (ℕ → Bool))} (hKc : IsClosed K)
-    (hopen : IsOpenMap (fun p : K ↦ p.1.1))
+    (hopen : IsOpenMap (fun p : K ↦ p.val.1))
     (hno_iso : ∀ z : Z, ∀ c : {c : ℕ → Bool // (z, c) ∈ K},
       ¬ IsOpen ({c} : Set {c : ℕ → Bool // (z, c) ∈ K}))
     {n : ℕ} (L : ClopenBundleLevel Z K n) (w : Fin (n + 1) → Bool) :
@@ -456,7 +461,7 @@ private lemma clopenBundleNext_subset {Z : Type*}
 private noncomputable def clopenBundleTree {Z : Type*}
     [TopologicalSpace Z] [CompactSpace Z] [T2Space Z]
     {K : Set (Z × (ℕ → Bool))} (hKc : IsClosed K)
-    (hopen : IsOpenMap (fun p : K ↦ p.1.1))
+    (hopen : IsOpenMap (fun p : K ↦ p.val.1))
     (hsurj₀ : ∀ z : Z, ∃ c : ℕ → Bool, (z, c) ∈ K)
     (hno_iso : ∀ z : Z, ∀ c : {c : ℕ → Bool // (z, c) ∈ K},
       ¬ IsOpen ({c} : Set {c : ℕ → Bool // (z, c) ∈ K})) :
@@ -476,7 +481,7 @@ private noncomputable def clopenBundleTree {Z : Type*}
 private lemma clopenBundleTree_succ_subset {Z : Type*}
     [TopologicalSpace Z] [CompactSpace Z] [T2Space Z]
     {K : Set (Z × (ℕ → Bool))} (hKc : IsClosed K)
-    (hopen : IsOpenMap (fun p : K ↦ p.1.1))
+    (hopen : IsOpenMap (fun p : K ↦ p.val.1))
     (hsurj₀ : ∀ z : Z, ∃ c : ℕ → Bool, (z, c) ∈ K)
     (hno_iso : ∀ z : Z, ∀ c : {c : ℕ → Bool // (z, c) ∈ K},
       ¬ IsOpen ({c} : Set {c : ℕ → Bool // (z, c) ∈ K}))
@@ -494,11 +499,11 @@ satisfying $(F p).1 = p.1.1$ for all $p \in K$. -/
 theorem exists_fiberwise_cantorBundle_trivialization {Z : Type*}
     [TopologicalSpace Z] [CompactSpace Z] [T2Space Z]
     {K : Set (Z × (ℕ → Bool))} (hKc : IsClosed K)
-    (hopen : IsOpenMap (fun p : K ↦ p.1.1))
+    (hopen : IsOpenMap (fun p : K ↦ p.val.1))
     (hsurj₀ : ∀ z : Z, ∃ c : ℕ → Bool, (z, c) ∈ K)
     (hno_iso : ∀ z : Z, ∀ c : {c : ℕ → Bool // (z, c) ∈ K},
       ¬ IsOpen ({c} : Set {c : ℕ → Bool // (z, c) ∈ K})) :
-    ∃ F : K ≃ₜ (Z × (ℕ → Bool)), ∀ p : K, (F p).1 = p.1.1 := by
+    ∃ F : K ≃ₜ (Z × (ℕ → Bool)), ∀ p : K, (F p).1 = p.val.1 := by
   classical
   have _ : CompactSpace K := isCompact_iff_compactSpace.mp hKc.isCompact
   let T := clopenBundleTree hKc hopen hsurj₀ hno_iso
@@ -527,21 +532,21 @@ theorem exists_fiberwise_cantorBundle_trivialization {Z : Type*}
     (hwordAt_eq_of_mem (clopenBundleTree_succ_subset hKc hopen hsurj₀ hno_iso n
       (wordAt (n + 1) p) (hwordAt_mem (n + 1) p))).symm
   have hwordAt_le {m n : ℕ} (hle : m ≤ n) (p : K) (i : Fin m) :
-      wordAt n p ⟨i.1, i.2.trans_le hle⟩ = wordAt m p i := by
+      wordAt n p ⟨i.val, i.isLt.trans_le hle⟩ = wordAt m p i := by
     induction hle with
     | refl => rfl
     | @step k hmk ih =>
-      have h1 := congr_fun (hwordAt_compat k p) ⟨i.1, i.2.trans_le hmk⟩
+      have h1 := congr_fun (hwordAt_compat k p) ⟨i.val, i.isLt.trans_le hmk⟩
       exact h1.trans ih
   let bitMap (p : K) (n : ℕ) : Bool := wordAt (n + 1) p (Fin.last n)
   have hbitMap_cont : Continuous bitMap :=
     continuous_pi fun n ↦ (continuous_apply (Fin.last n)).comp (hwordAt_cont (n + 1))
   have hwordAt_eq_bitMap (n : ℕ) (p : K) (i : Fin n) :
-      wordAt n p i = bitMap p i.1 :=
-    hwordAt_le i.2 p (Fin.last i.1)
-  let fwd : K → Z × (ℕ → Bool) := fun p ↦ (p.1.1, bitMap p)
+      wordAt n p i = bitMap p i.val :=
+    hwordAt_le i.isLt p (Fin.last i.val)
+  let fwd : K → Z × (ℕ → Bool) := fun p ↦ (p.val.1, bitMap p)
   have hfwd_cont : Continuous fwd :=
-    (continuous_fst.comp continuous_subtype_val).prodMk hbitMap_cont
+    (continuous_fst.comp continuous_subtypeVal).prodMk hbitMap_cont
   have hfwd_inj : Function.Injective fwd := by
     intro p q hpq
     obtain ⟨hz_eq, hbit_eq⟩ := Prod.mk.inj hpq
@@ -559,22 +564,22 @@ theorem exists_fiberwise_cantorBundle_trivialization {Z : Type*}
   have hfwd_surj : Function.Surjective fwd := by
     rintro ⟨z, s⟩
     let F_seq (n : ℕ) : Set K :=
-      {p : K | p.1.1 = z} ∩ (T n).cell (fun i : Fin n ↦ s i.1)
+      {p : K | p.val.1 = z} ∩ (T n).cell (fun i : Fin n ↦ s i.val)
     have hF_closed (n : ℕ) : IsClosed (F_seq n) :=
-      (isClosed_singleton.preimage (continuous_fst.comp continuous_subtype_val)).inter
+      (isClosed_singleton.preimage (continuous_fst.comp continuous_subtypeVal)).inter
         ((T n).hclopen _).isClosed
     have hF_ne (n : ℕ) : (F_seq n).Nonempty := by
-      obtain ⟨p, hp_cell, hpz⟩ := (T n).hsurj (fun i : Fin n ↦ s i.1) z
+      obtain ⟨p, hp_cell, hpz⟩ := (T n).hsurj (fun i : Fin n ↦ s i.val) z
       exact ⟨p, hpz, hp_cell⟩
     have hF_anti : Antitone F_seq := by
       refine antitone_nat_of_succ_le fun n p ⟨hpz, hp_succ⟩ ↦ ⟨hpz, ?_⟩
       exact clopenBundleTree_succ_subset hKc hopen hsurj₀ hno_iso n
-        (fun i : Fin (n + 1) ↦ s i.1) hp_succ
+        (fun i : Fin (n + 1) ↦ s i.val) hp_succ
     obtain ⟨p, hp_all⟩ :=
       IsCompact.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed
         F_seq (fun n ↦ hF_anti (Nat.le_succ n)) hF_ne (hF_closed 0).isCompact hF_closed
     refine ⟨p, Prod.ext (mem_iInter.mp hp_all 0).1 (funext fun n ↦ ?_)⟩
-    have hp_n1 : p ∈ (T (n + 1)).cell (fun i : Fin (n + 1) ↦ s i.1) :=
+    have hp_n1 : p ∈ (T (n + 1)).cell (fun i : Fin (n + 1) ↦ s i.val) :=
       (mem_iInter.mp hp_all (n + 1)).2
     have hw_eq := hwordAt_eq_of_mem hp_n1
     exact congr_fun hw_eq (Fin.last n)
@@ -591,19 +596,19 @@ theorem exists_fiberwise_cantorBundle_trivialization_of_homeomorph {Z C : Type*}
     [TopologicalSpace Z] [CompactSpace Z] [T2Space Z]
     [TopologicalSpace C] (heC : Nonempty (C ≃ₜ (ℕ → Bool)))
     {K : Set (Z × C)} (hKc : IsClosed K)
-    (hopen : IsOpenMap (fun p : K ↦ p.1.1))
+    (hopen : IsOpenMap (fun p : K ↦ p.val.1))
     (hsurj₀ : ∀ z : Z, ∃ c : C, (z, c) ∈ K)
     (hno_iso : ∀ z : Z, ∀ c : {c : C // (z, c) ∈ K},
       ¬ IsOpen ({c} : Set {c : C // (z, c) ∈ K})) :
-    ∃ F : K ≃ₜ (Z × C), ∀ p : K, (F p).1 = p.1.1 := by
+    ∃ F : K ≃ₜ (Z × C), ∀ p : K, (F p).1 = p.val.1 := by
   obtain ⟨e⟩ := heC
   let eZC : (Z × C) ≃ₜ (Z × (ℕ → Bool)) := (Homeomorph.refl Z).prodCongr e
   let K' : Set (Z × (ℕ → Bool)) := eZC '' K
   have hK'c : IsClosed K' := eZC.isClosed_image.mpr hKc
   let eK : K ≃ₜ K' := eZC.image K
-  have hK'open : IsOpenMap (fun p : K' ↦ p.1.1) := by
-    have hcomp : (fun p : K' ↦ p.1.1) = (fun q : K ↦ q.1.1) ∘ eK.symm := funext fun p ↦
-      (congrArg Prod.fst (eZC.apply_symm_apply p.1)).symm
+  have hK'open : IsOpenMap (fun p : K' ↦ p.val.1) := by
+    have hcomp : (fun p : K' ↦ p.val.1) = (fun q : K ↦ q.val.1) ∘ eK.symm := funext fun p ↦
+      (congrArg Prod.fst (eZC.apply_symm_apply p.val)).symm
     rw [hcomp]
     exact hopen.comp eK.symm.isOpenMap
   have hK'surj : ∀ z : Z, ∃ c : ℕ → Bool, (z, c) ∈ K' := fun z ↦ by
@@ -612,20 +617,20 @@ theorem exists_fiberwise_cantorBundle_trivialization_of_homeomorph {Z C : Type*}
   have hK'no_iso : ∀ z : Z, ∀ c : {c : ℕ → Bool // (z, c) ∈ K'},
       ¬ IsOpen ({c} : Set {c : ℕ → Bool // (z, c) ∈ K'}) := by
     intro z ⟨c, hcK'⟩ hiso
-    have hcz_mem (c' : {c' : ℕ → Bool // (z, c') ∈ K'}) : (z, e.symm c'.1) ∈ K := by
-      obtain ⟨⟨z', d⟩, hdK, hpair⟩ := c'.2
+    have hcz_mem (c' : {c' : ℕ → Bool // (z, c') ∈ K'}) : (z, e.symm c'.val) ∈ K := by
+      obtain ⟨⟨z', d⟩, hdK, hpair⟩ := c'.property
       have hz' : z' = z := (Prod.mk.inj hpair).1
-      have hdc' : e d = c'.1 := (Prod.mk.inj hpair).2
+      have hdc' : e d = c'.val := (Prod.mk.inj hpair).2
       rw [← hdc', e.symm_apply_apply]
       exact hz' ▸ hdK
     have hcz : (z, e.symm c) ∈ K := hcz_mem ⟨c, hcK'⟩
     let fibMap : {c' : C // (z, c') ∈ K} ≃ₜ {c' : ℕ → Bool // (z, c') ∈ K'} :=
-      { toFun := fun c' ↦ ⟨e c'.1, (z, c'.1), c'.2, rfl⟩
-        invFun := fun c' ↦ ⟨e.symm c'.1, hcz_mem c'⟩
-        left_inv := fun c' ↦ Subtype.ext (e.symm_apply_apply c'.1)
-        right_inv := fun c' ↦ Subtype.ext (e.apply_symm_apply c'.1)
-        continuous_toFun := (e.continuous.comp continuous_subtype_val).subtype_mk _
-        continuous_invFun := (e.symm.continuous.comp continuous_subtype_val).subtype_mk hcz_mem }
+      { toFun := fun c' ↦ ⟨e c'.val, (z, c'.val), c'.property, rfl⟩
+        invFun := fun c' ↦ ⟨e.symm c'.val, hcz_mem c'⟩
+        left_inv := fun c' ↦ Subtype.ext (e.symm_apply_apply c'.val)
+        right_inv := fun c' ↦ Subtype.ext (e.apply_symm_apply c'.val)
+        continuous_toFun := (e.continuous.comp continuous_subtypeVal).subtype_mk _
+        continuous_invFun := (e.symm.continuous.comp continuous_subtypeVal).subtype_mk hcz_mem }
     have hiso' : IsOpen ({⟨e.symm c, hcz⟩} : Set {c' : C // (z, c') ∈ K}) := by
       have himg : fibMap.symm '' ({⟨c, hcK'⟩} : Set {c' : ℕ → Bool // (z, c') ∈ K'}) =
           {⟨e.symm c, hcz⟩} := by
@@ -637,7 +642,7 @@ theorem exists_fiberwise_cantorBundle_trivialization_of_homeomorph {Z C : Type*}
   obtain ⟨F', hF'⟩ :=
     exists_fiberwise_cantorBundle_trivialization hK'c hK'open hK'surj hK'no_iso
   refine ⟨(eK.trans F').trans eZC.symm, fun p ↦ ?_⟩
-  change (eZC.symm (F' (eK p))).1 = p.1.1
+  change (eZC.symm (F' (eK p))).1 = p.val.1
   exact hF' (eK p)
 
 /-- **Bundle-map form of parametric Cantor-bundle trivialization**: let $X$ be a compact space and
@@ -664,8 +669,8 @@ theorem exists_fiberwise_cantorBundle_trivialization_of_map {X Z : Type*}
   let K : Set (Z × (ℕ → Bool)) := range e
   have hKc : IsClosed K := he_emb.isClosed_range
   let eXK : X ≃ₜ K := he_emb.isEmbedding.toHomeomorph
-  have hKopen : IsOpenMap (fun p : K ↦ p.1.1) := by
-    have hcomp : (fun p : K ↦ p.1.1) = π ∘ eXK.symm := funext fun p ↦
+  have hKopen : IsOpenMap (fun p : K ↦ p.val.1) := by
+    have hcomp : (fun p : K ↦ p.val.1) = π ∘ eXK.symm := funext fun p ↦
       (Prod.mk.inj (congrArg Subtype.val (eXK.apply_symm_apply p))).1.symm
     rw [hcomp]
     exact hπo.comp eXK.symm.isOpenMap
@@ -678,25 +683,26 @@ theorem exists_fiberwise_cantorBundle_trivialization_of_map {X Z : Type*}
     have hxz : π x = z := (Prod.mk.inj hx).1
     have hgcx : g x = c := (Prod.mk.inj hx).2
     let fibMap : {y : X // π y = z} ≃ₜ {d : ℕ → Bool // (z, d) ∈ K} :=
-      { toFun := fun y ↦ ⟨g y.1, y.1, Prod.ext y.2 rfl⟩
+      { toFun := fun y ↦ ⟨g y.val, y.val, Prod.ext y.property rfl⟩
         invFun := fun d ↦
-          let y := d.2.choose
-          ⟨y, (Prod.mk.inj d.2.choose_spec).1⟩
+          let y := d.property.choose
+          ⟨y, (Prod.mk.inj d.property.choose_spec).1⟩
         left_inv := fun y ↦ by
           apply Subtype.ext
           have hspec :=
-            (⟨y.1, Prod.ext y.2 rfl⟩ : ∃ x' : X, (π x', g x') = (z, g y.1)).choose_spec
-          exact hg_inj _ y.1 ((Prod.mk.inj hspec).1.trans y.2.symm) (Prod.mk.inj hspec).2
-        right_inv := fun d ↦ Subtype.ext (Prod.mk.inj d.2.choose_spec).2
-        continuous_toFun := (hgc.comp continuous_subtype_val).subtype_mk _
+            (⟨y.val, Prod.ext y.property rfl⟩ : ∃ x' : X, (π x', g x') = (z, g y.val)).choose_spec
+          exact hg_inj _ y.val ((Prod.mk.inj hspec).1.trans y.property.symm) (Prod.mk.inj hspec).2
+        right_inv := fun d ↦ Subtype.ext (Prod.mk.inj d.property.choose_spec).2
+        continuous_toFun := (hgc.comp continuous_subtypeVal).subtype_mk _
         continuous_invFun := by
           have hfib_cont :
-              Continuous (fun d : {d : ℕ → Bool // (z, d) ∈ K} ↦ eXK.symm ⟨(z, d.1), d.2⟩) :=
-            eXK.symm.continuous.comp ((continuous_const.prodMk continuous_subtype_val).subtype_mk _)
+              Continuous (fun d : {d : ℕ →
+                Bool // (z, d) ∈ K} ↦ eXK.symm ⟨(z, d.val), d.property⟩) :=
+            eXK.symm.continuous.comp ((continuous_const.prodMk continuous_subtypeVal).subtype_mk _)
           refine Continuous.subtype_mk (hfib_cont.congr fun d ↦ ?_) _
           apply eXK.injective
           rw [eXK.apply_symm_apply]
-          exact Subtype.ext d.2.choose_spec.symm }
+          exact Subtype.ext d.property.choose_spec.symm }
     have hiso' : IsOpen ({⟨x, hxz⟩} : Set {y : X // π y = z}) := by
       have himg : fibMap.symm '' ({⟨c, x, hx⟩} : Set {d : ℕ → Bool // (z, d) ∈ K}) =
           {⟨x, hxz⟩} := by
@@ -723,11 +729,11 @@ theorem exists_nontrivial_cantorBundle_trivialization_witness :
     ∃ K : Set (Z × (ℕ → Bool)),
       K.Nonempty ∧ K ≠ univ ∧
       (∃ z₁ z₂ : Z, ∃ c : ℕ → Bool, (z₁, c) ∈ K ∧ (z₂, c) ∉ K) ∧
-      IsClosed K ∧ IsOpenMap (fun p : K ↦ p.1.1) ∧
+      IsClosed K ∧ IsOpenMap (fun p : K ↦ p.val.1) ∧
       (∀ z : Z, ∃ c : ℕ → Bool, (z, c) ∈ K) ∧
       (∀ z : Z, ∀ c : {c : ℕ → Bool // (z, c) ∈ K},
         ¬ IsOpen ({c} : Set {c : ℕ → Bool // (z, c) ∈ K})) ∧
-      ∃ F : K ≃ₜ (Z × (ℕ → Bool)), ∀ p : K, (F p).1 = p.1.1 := by
+      ∃ F : K ≃ₜ (Z × (ℕ → Bool)), ∀ p : K, (F p).1 = p.val.1 := by
   let Z := ℕ → Bool
   let K : Set (Z × (ℕ → Bool)) := {p | p.1 0 = true → p.2 0 = true}
   have hK_eq : K =
@@ -750,8 +756,8 @@ theorem exists_nontrivial_cantorBundle_trivialization_witness :
   have hK_fib_diff : ∃ z₁ z₂ : Z, ∃ c : ℕ → Bool, (z₁, c) ∈ K ∧ (z₂, c) ∉ K :=
     ⟨fun _ ↦ false, fun _ ↦ true, fun _ ↦ false,
       fun h ↦ False.elim (Bool.false_ne_true h), fun h ↦ Bool.false_ne_true (h rfl)⟩
-  have hK_open : IsOpenMap (fun p : K ↦ p.1.1) := by
-    have hcomp : (fun p : K ↦ p.1.1) = Prod.fst ∘ (Subtype.val : K → Z × (ℕ → Bool)) := rfl
+  have hK_open : IsOpenMap (fun p : K ↦ p.val.1) := by
+    have hcomp : (fun p : K ↦ p.val.1) = Prod.fst ∘ (Subtype.val : K → Z × (ℕ → Bool)) := rfl
     rw [hcomp]
     exact isOpenMap_fst.comp hK_clopen.isOpen.isOpenEmbedding_subtypeVal.isOpenMap
   have hK_surj : ∀ z : Z, ∃ c : ℕ → Bool, (z, c) ∈ K := fun _ ↦

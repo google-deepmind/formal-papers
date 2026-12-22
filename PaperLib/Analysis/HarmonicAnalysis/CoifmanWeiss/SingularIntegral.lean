@@ -355,7 +355,7 @@ theorem mul_measure_lt_qMaximalFunction_le {E : Type*} [ENorm E] [TopologicalSpa
   have hmono : Monotone S := fun _ _ hle _ ⟨y, r, hr, hrN, hx, hl⟩ ↦
     ⟨y, r, hr, hrN.trans (by exact_mod_cast hle), hx, hl⟩
   rw [hS, hmono.measure_iUnion, ENNReal.mul_iSup]; refine iSup_le fun N ↦ ?_
-  choose y r hr_pos hr_le hx_mem havg using fun (i : S N) ↦ i.2
+  choose y r hr_pos hr_le hx_mem havg using fun (i : S N) ↦ i.property
   obtain ⟨J, hJ_disj, hJ_cov⟩ := vitali_quasiMetric h.isQuasiMetric y r hr_pos ⟨N, hr_le⟩
   have : Countable J := (hJ_disj.countable_of_isOpen (fun i _ ↦ h.isOpen_qball (y i) (r i))
     (fun i _ ↦ ⟨y i, mem_qball_self h.isQuasiMetric (hr_pos i)⟩)).to_subtype
@@ -373,7 +373,7 @@ theorem mul_measure_lt_qMaximalFunction_le {E : Type*} [ENorm E] [TopologicalSpa
           (by ring)).trans (mul_le_mul_right (ENNReal.mul_lt_of_lt_div hlt).le _)
     _ ≤ ENNReal.ofReal C_V * ∫⁻ z, ‖f z‖ₑ ∂μ := by
       rw [ENNReal.tsum_mul_left, ← lintegral_iUnion (fun j : J ↦ (h.isOpen_qball _ _).measurableSet)
-        (fun j₁ j₂ hne ↦ hJ_disj j₁.2 j₂.2 (Subtype.coe_injective.ne hne))]
+        (fun j₁ j₂ hne ↦ hJ_disj j₁.property j₂.property (Subtype.coe_injective.ne hne))]
       exact mul_le_mul_right (setLIntegral_le_lintegral _ _) _
 /-- Everywhere pointwise domination `‖f x‖ₑ ≤ qMaximalFunction d μ f x` for continuous `f`, without
 invoking Lebesgue differentiation. -/
@@ -637,12 +637,13 @@ private lemma exists_whitney_cz_partition (h : IsDoublingQuasiMetricMeasure d K 
     {Ω : Set X} (hΩ_open : IsOpen Ω) (hΩc_ne : Ωᶜ.Nonempty) {x₀ : X} {R_Ω : ℝ}
     (hΩ_bdd : ∀ x ∈ Ω, d x₀ x ≤ R_Ω) :
     ∃ (J : Set Ω) (_ : Countable J) (r' : Ω → ℝ) (φ : J → ℕ) (Eset : J → Set X),
-      Function.Injective φ ∧ Pairwise (Function.onFun Disjoint fun i : J ↦ qball d i.1.1 (r' i.1)) ∧
-      (∀ i : J, 0 < r' i.1) ∧ (∀ i : J, MeasurableSet (Eset i)) ∧
-      (∀ i : J, qball d i.1.1 (r' i.1) ⊆ Eset i) ∧
-      (∀ i : J, Eset i ⊆ qball d i.1.1 ((3 * K ^ 2 + 2 * K) * r' i.1)) ∧
+      Function.Injective φ ∧
+        Pairwise (Function.onFun Disjoint fun i : J ↦ qball d i.val.val (r' i.val)) ∧
+      (∀ i : J, 0 < r' i.val) ∧ (∀ i : J, MeasurableSet (Eset i)) ∧
+      (∀ i : J, qball d i.val.val (r' i.val) ⊆ Eset i) ∧
+      (∀ i : J, Eset i ⊆ qball d i.val.val ((3 * K ^ 2 + 2 * K) * r' i.val)) ∧
       Pairwise (Function.onFun Disjoint Eset) ∧ (⋃ i : J, Eset i) = Ω ∧
-      (∀ i : J, ∃ z ∈ Ωᶜ, z ∈ qball d i.1.1 (4 * (3 * K ^ 2 + 2 * K) * r' i.1)) := by
+      (∀ i : J, ∃ z ∈ Ωᶜ, z ∈ qball d i.val.val (4 * (3 * K ^ 2 + 2 * K) * r' i.val)) := by
   set M_V : ℝ := 3 * K ^ 2 + 2 * K
   have hMV_ge : 1 ≤ M_V := by dsimp [M_V]; nlinarith [h.isQuasiMetric.one_le]
   obtain ⟨z₀, hz₀⟩ := hΩc_ne; let ρ (x : X) : ℝ := sInf ((fun z ↦ d x z) '' Ωᶜ)
@@ -652,33 +653,36 @@ private lemma exists_whitney_cz_partition (h : IsDoublingQuasiMetricMeasure d K 
     let ⟨r₁, hr₁, hsub⟩ := h.exists_qball_subset_of_mem_nhds (hΩ_open.mem_nhds hx)
     hr₁.trans_le (le_csInf ⟨d x z₀, z₀, hz₀, rfl⟩ fun _ ⟨z, hz, heq⟩ ↦
       heq ▸ by_contra fun hlt ↦ hz (hsub (not_le.mp hlt)))
-  let r' (x : Ω) : ℝ := ρ x.1 / (2 * M_V)
-  have hr'_pos : ∀ x : Ω, 0 < r' x := fun x ↦ div_pos (hρ_pos x.1 x.2) (by positivity)
-  obtain ⟨J, hJ_disj, hJ_cov⟩ := vitali_quasiMetric h.isQuasiMetric (fun x : Ω ↦ x.1) r' hr'_pos
+  let r' (x : Ω) : ℝ := ρ x.val / (2 * M_V)
+  have hr'_pos : ∀ x : Ω, 0 < r' x := fun x ↦ div_pos (hρ_pos x.val x.property) (by positivity)
+  obtain ⟨J, hJ_disj, hJ_cov⟩ := vitali_quasiMetric h.isQuasiMetric (fun x : Ω ↦ x.val) r' hr'_pos
     ⟨K * (R_Ω + d x₀ z₀) / (2 * M_V), fun x ↦ div_le_div_of_nonneg_right
-      ((csInf_le (hρ_bdd x.1) ⟨z₀, hz₀, rfl⟩).trans <|
-        (by simpa [h.isQuasiMetric.symm x.1 x₀] using h.isQuasiMetric.triangle x.1 x₀ z₀ :
-          d x.1 z₀ ≤ K * (d x₀ x.1 + d x₀ z₀)).trans
-          (mul_le_mul_of_nonneg_left (add_le_add_left (hΩ_bdd x.1 x.2) _) h.isQuasiMetric.pos_K.le))
+      ((csInf_le (hρ_bdd x.val) ⟨z₀, hz₀, rfl⟩).trans <|
+        (by simpa [h.isQuasiMetric.symm x.val x₀] using h.isQuasiMetric.triangle x.val x₀ z₀ :
+          d x.val z₀ ≤ K * (d x₀ x.val + d x₀ z₀)).trans
+          (mul_le_mul_of_nonneg_left (add_le_add_left
+            (hΩ_bdd x.val x.property) _) h.isQuasiMetric.pos_K.le))
       (by positivity)⟩
-  have : Countable J := (hJ_disj.countable_of_isOpen (fun i _ ↦ h.isOpen_qball i.1 (r' i))
-    (fun i _ ↦ ⟨i.1, mem_qball_self h.isQuasiMetric (hr'_pos i)⟩)).to_subtype
+  have : Countable J := (hJ_disj.countable_of_isOpen (fun i _ ↦ h.isOpen_qball i.val (r' i))
+    (fun i _ ↦ ⟨i.val, mem_qball_self h.isQuasiMetric (hr'_pos i)⟩)).to_subtype
   obtain ⟨φ, hφ⟩ := Countable.exists_injective_nat J
-  let B' (i : J) := qball d i.1.1 (r' i.1); let Bball (i : J) := qball d i.1.1 (M_V * r' i.1)
+  let B' (i : J) := qball d i.val.val (r' i.val); let Bball (i : J) :=
+    qball d i.val.val (M_V * r' i.val)
   have hB_sub_Ω : ∀ i : J, Bball i ⊆ Ω := fun i y hy ↦ by_contra fun hyc ↦
-    (csInf_le (hρ_bdd i.1.1) ⟨y, hyc, rfl⟩).not_gt <| qball_mono (by
+    (csInf_le (hρ_bdd i.val.val) ⟨y, hyc, rfl⟩).not_gt <| qball_mono (by
       dsimp [r']; have : M_V ≠ 0 := (zero_lt_one.trans_le hMV_ge).ne'
-      have : M_V * (ρ i.1.1 / (2 * M_V)) = ρ i.1.1 / 2 := by field_simp
-      linarith [hρ_pos i.1.1 i.1.2]) hy
+      have : M_V * (ρ i.val.val / (2 * M_V)) = ρ i.val.val / 2 := by field_simp
+      linarith [hρ_pos i.val.val i.val.property]) hy
   have hB_cov_Ω : ⋃ i : J, Bball i = Ω := Subset.antisymm (iUnion_subset hB_sub_Ω) fun x hx ↦
     let ⟨j, hj, hxj⟩ := mem_iUnion₂.mp (hJ_cov (mem_iUnion.mpr
       ⟨⟨x, hx⟩, mem_qball_self h.isQuasiMetric (hr'_pos ⟨x, hx⟩)⟩))
     mem_iUnion.mpr ⟨⟨j, hj⟩, hxj⟩
   let Eset (i : J) := B' i ∪ ((Bball i \ ⋃ k : J, B' k) \ ⋃ (k : J) (_ : φ k < φ i), Bball k)
   have hE_sub : ∀ i : J, Eset i ⊆ Bball i := fun i ↦ union_subset
-    (qball_mono (le_mul_of_one_le_left (hr'_pos i.1).le hMV_ge)) (sdiff_subset.trans sdiff_subset)
-  refine ⟨J, this, r', φ, Eset, hφ, fun i j hij ↦ hJ_disj i.2 j.2 (Subtype.coe_injective.ne hij),
-    fun i ↦ hr'_pos i.1, fun _ ↦ (h.isOpen_qball _ _).measurableSet.union
+    (qball_mono (le_mul_of_one_le_left (hr'_pos i.val).le hMV_ge)) (sdiff_subset.trans sdiff_subset)
+  refine ⟨J, this, r', φ, Eset, hφ,
+    fun i j hij ↦ hJ_disj i.property j.property (Subtype.coe_injective.ne hij),
+    fun i ↦ hr'_pos i.val, fun _ ↦ (h.isOpen_qball _ _).measurableSet.union
       (((h.isOpen_qball _ _).measurableSet.diff (MeasurableSet.iUnion fun _ ↦
         (h.isOpen_qball _ _).measurableSet)).diff (MeasurableSet.iUnion fun _ ↦
           MeasurableSet.iUnion fun _ ↦ (h.isOpen_qball _ _).measurableSet)),
@@ -687,7 +691,8 @@ private lemma exists_whitney_cz_partition (h : IsDoublingQuasiMetricMeasure d K 
     fun i ↦ ?_⟩
   · rcases hxi with hxi' | ⟨⟨hxiB, hxi_not⟩, hxi_lt⟩ <;>
       rcases hxj with hxj' | ⟨⟨hxjB, hxj_not⟩, hxj_lt⟩
-    · exact Set.disjoint_left.mp (hJ_disj i.2 j.2 (Subtype.coe_injective.ne hij)) hxi' hxj'
+    · exact Set.disjoint_left.mp (hJ_disj i.property j.property
+        (Subtype.coe_injective.ne hij)) hxi' hxj'
     · exact hxj_not (mem_iUnion.mpr ⟨i, hxi'⟩)
     · exact hxi_not (mem_iUnion.mpr ⟨j, hxj'⟩)
     · exact (lt_or_gt_of_ne (hφ.ne hij)).elim (fun hlt ↦ hxj_lt (mem_iUnion₂.mpr ⟨i, hlt, hxiB⟩))
@@ -700,10 +705,10 @@ private lemma exists_whitney_cz_partition (h : IsDoublingQuasiMetricMeasure d K 
       obtain ⟨i, hφi, hxi⟩ := Nat.find_spec hex
       refine mem_iUnion.mpr ⟨i, Or.inr ⟨⟨hxi, by simpa only [mem_iUnion] using hB'x⟩, fun hm ↦ ?_⟩⟩
       obtain ⟨k, hlt, hxk⟩ := mem_iUnion₂.mp hm; exact Nat.find_min hex (hφi ▸ hlt) ⟨k, rfl, hxk⟩
-  · have h4 : 4 * M_V * r' i.1 = 2 * ρ i.1.1 := by
+  · have h4 : 4 * M_V * r' i.val = 2 * ρ i.val.val := by
       dsimp [r']; have : M_V ≠ 0 := (zero_lt_one.trans_le hMV_ge).ne'; field_simp; ring
-    obtain ⟨_, ⟨z, hz, rfl⟩, hdz⟩ := (csInf_lt_iff (hρ_bdd i.1.1)
-      ⟨d i.1.1 z₀, z₀, hz₀, rfl⟩).mp (lt_two_mul_self (hρ_pos i.1.1 i.1.2))
+    obtain ⟨_, ⟨z, hz, rfl⟩, hdz⟩ := (csInf_lt_iff (hρ_bdd i.val.val)
+      ⟨d i.val.val z₀, z₀, hz₀, rfl⟩).mp (lt_two_mul_self (hρ_pos i.val.val i.val.property))
     exact ⟨z, hz, h4.symm ▸ hdz⟩
 private theorem weakOneOne_of_continuous_compactSupport (h : IsDoublingQuasiMetricMeasure d K μ C_d)
     (hK : HasOffSupportKernel d μ α T K_op) (hH : SatisfiesQuasiHormander d μ α B K_op)
@@ -749,12 +754,12 @@ private theorem weakOneOne_of_continuous_compactSupport (h : IsDoublingQuasiMetr
   obtain ⟨J, _, r', φ, Eset, hφ, hdisj_B', hr'_pos, hE_meas, hB'_sub_E, hE_sub_B, hE_disj,
     hE_union, hex_compl⟩ :=
     exists_whitney_cz_partition h hΩ_open (nonempty_compl.mpr hΩ_univ) hΩ_bdd
-  let rB (i : J) := M_V * r' i.1
+  let rB (i : J) := M_V * r' i.val
   have hrB_pos : ∀ i : J, 0 < rB i := fun i ↦ mul_pos (by linarith) (hr'_pos i)
   have hE_pos : ∀ i : J, 0 < μ (Eset i) :=
-    fun i ↦ (h.measure_qball_pos i.1.1 (hr'_pos i)).trans_le (measure_mono (hB'_sub_E i))
+    fun i ↦ (h.measure_qball_pos i.val.val (hr'_pos i)).trans_le (measure_mono (hB'_sub_E i))
   have hE_lt_top : ∀ i : J, μ (Eset i) < ⊤ :=
-    fun i ↦ (measure_mono (hE_sub_B i)).trans_lt (h.measure_qball_lt_top i.1.1 (hrB_pos i))
+    fun i ↦ (measure_mono (hE_sub_B i)).trans_lt (h.measure_qball_lt_top i.val.val (hrB_pos i))
   let m (i : J) : E := (μ (Eset i)).toReal⁻¹ • ∫ y in Eset i, f y ∂μ
   have hm_enorm_le : ∀ i : J, μ (Eset i) * ‖m i‖ₑ ≤ ∫⁻ y in Eset i, ‖f y‖ₑ ∂μ := fun i ↦
     (show μ (Eset i) * ‖m i‖ₑ = ‖∫ y in Eset i, f y ∂μ‖ₑ by
@@ -765,17 +770,17 @@ private theorem weakOneOne_of_continuous_compactSupport (h : IsDoublingQuasiMetr
         ENNReal.ofReal_one, one_mul]).le.trans (eNorm_integral_le_lintegral_eNorm _)
   have hm_bound : ∀ i : J, ‖m i‖ₑ ≤ ENNReal.ofReal (C_4M * α_CZ) := fun i ↦ by
     obtain ⟨z, hzΩc, hzq⟩ := hex_compl i
-    have h4 : 4 * M_V * r' i.1 = 4 * rB i := by dsimp [rB]; ring
+    have h4 : 4 * M_V * r' i.val = 4 * rB i := by dsimp [rB]; ring
     have havg := (setLAverage_le_qMaximalFunction f (by linarith [hrB_pos i]) (h4 ▸ hzq)).trans
       (not_lt.mp hzΩc)
     rw [setLAverage_eq] at havg
     have hmul := (ENNReal.div_le_iff_le_mul (.inr ENNReal.ofReal_ne_top)
-      (.inl (h.measure_qball_lt_top i.1.1 (by linarith [hrB_pos i])).ne)).mp havg
+      (.inl (h.measure_qball_lt_top i.val.val (by linarith [hrB_pos i])).ne)).mp havg
     refine (ENNReal.mul_le_mul_iff_right (hE_pos i).ne' (hE_lt_top i).ne).mp
       (((hm_enorm_le i).trans (lintegral_mono_set
         ((hE_sub_B i).trans (qball_mono (by linarith [hrB_pos i]))))).trans (hmul.trans ?_))
     rw [← h4]
-    refine (mul_le_mul_right (h.measure_qball_mul_le i.1.1 (hr'_pos i) (4 * M_V)) _).trans ?_
+    refine (mul_le_mul_right (h.measure_qball_mul_le i.val.val (hr'_pos i) (4 * M_V)) _).trans ?_
     rw [← mul_assoc, ← ENNReal.ofReal_mul hα_pos.le, mul_comm α_CZ C_4M, mul_comm (μ _)]
     exact mul_le_mul_right (measure_mono (hB'_sub_E i)) _
   let F_fin (N : ℕ) : Finset J :=
@@ -835,11 +840,10 @@ private theorem weakOneOne_of_continuous_compactSupport (h : IsDoublingQuasiMetr
         exact ((enorm_le_qMaximalFunction_of_continuous h hf_cont x).trans (not_lt.mp hx)).trans
           (ENNReal.ofReal_le_ofReal (le_mul_of_one_le_left hα_pos.le hC4M_ge))).trans_eq
       (lintegral_const_mul' _ _ ENNReal.ofReal_ne_top)).trans (mul_le_mul_right hg_L1 _)
-  have hg2 : MemLp g 2 μ := memLp_iff.mpr <| by
-    rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) (by norm_num)
-      hg_meas.aestronglyMeasurable, ENNReal.toReal_ofNat]
-    exact ENNReal.rpow_lt_top_of_nonneg (by norm_num)
-      (ne_top_of_le_ne_top (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hf1.2.ne) hg_L2)
+  have hg2 : MemLp g 2 μ := (memLp_iff_lintegral_rpow_eNorm_lt_top (by norm_num) (by norm_num)
+    hg_meas.aestronglyMeasurable).mpr <| by
+    rw [ENNReal.toReal_ofNat]
+    exact hg_L2.trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hf1.2)
   have hgood_weak : ENNReal.ofReal t * μ {x | ENNReal.ofReal (t / 2) < ‖(T (hg2.toLp g)) x‖ₑ} ≤
       ENNReal.ofReal (4 * C_4M * (‖T‖ + B)) * ∫⁻ x, ‖f x‖ₑ ∂μ := by
     have hg_Lp : ∫⁻ x, ‖(hg2.toLp g) x‖ₑ ^ (2 : ℝ) ∂μ ≤
@@ -892,16 +896,16 @@ private theorem weakOneOne_of_continuous_compactSupport (h : IsDoublingQuasiMetr
           simp [b, hg_E i x hxi]⟩)
       · exact tendsto_const_nhds.congr' (eventually_atTop.mpr ⟨0, fun N _ ↦ by
           dsimp only; rw [hsum_0 (fun j y ↦ f y - m j) hx N]; simp [b, hg_compl x hx]⟩)
-  let Ωstar : Set X := ⋃ i : J, qball d i.1.1 (α * rB i)
+  let Ωstar : Set X := ⋃ i : J, qball d i.val.val (α * rB i)
   have hΩstar_weak : ENNReal.ofReal t * μ Ωstar ≤
       ENNReal.ofReal (C_αM * C_V * (‖T‖ + B)) * ∫⁻ x, ‖f x‖ₑ ∂μ := by
     have hμstar : μ Ωstar ≤ ENNReal.ofReal C_αM * μ Ω :=
-      calc μ Ωstar ≤ ∑' i : J, μ (qball d i.1.1 (α * rB i)) := measure_iUnion_le _
-        _ ≤ ∑' i : J, ENNReal.ofReal C_αM * μ (qball d i.1.1 (r' i.1)) :=
+      calc μ Ωstar ≤ ∑' i : J, μ (qball d i.val.val (α * rB i)) := measure_iUnion_le _
+        _ ≤ ∑' i : J, ENNReal.ofReal C_αM * μ (qball d i.val.val (r' i.val)) :=
           _root_.tsum_le_tsum fun i ↦ by
-            rw [show α * rB i = (α * M_V) * r' i.1 by dsimp [rB]; ring]
-            exact h.measure_qball_mul_le i.1.1 (hr'_pos i) (α * M_V)
-        _ = ENNReal.ofReal C_αM * μ (⋃ i : J, qball d i.1.1 (r' i.1)) := by
+            rw [show α * rB i = (α * M_V) * r' i.val by dsimp [rB]; ring]
+            exact h.measure_qball_mul_le i.val.val (hr'_pos i) (α * M_V)
+        _ = ENNReal.ofReal C_αM * μ (⋃ i : J, qball d i.val.val (r' i.val)) := by
           rw [ENNReal.tsum_mul_left,
             measure_iUnion hdisj_B' fun _ ↦ (h.isOpen_qball _ _).measurableSet]
         _ ≤ ENNReal.ofReal C_αM * μ Ω := mul_le_mul_right (measure_mono
@@ -926,9 +930,10 @@ private theorem weakOneOne_of_continuous_compactSupport (h : IsDoublingQuasiMetr
             (lintegral_tsum fun _ ↦ (Lp.aestronglyMeasurable _).eNorm.restrict)
         _ ≤ ∑' i : J, ENNReal.ofReal (2 * B) * ∫⁻ y in Eset i, ‖f y‖ₑ ∂μ :=
           _root_.tsum_le_tsum fun i ↦ by
-            have hsub_i : Ωstarᶜ ⊆ {x | α * rB i ≤ d x i.1.1} := fun x hx ↦ by
-              have hn : x ∉ qball d i.1.1 (α * rB i) := fun hm ↦ hx (mem_iUnion.mpr ⟨i, hm⟩)
-              simpa only [mem_ofPred_eq, mem_qball, h.isQuasiMetric.symm x i.1.1, not_lt] using hn
+            have hsub_i : Ωstarᶜ ⊆ {x | α * rB i ≤ d x i.val.val} := fun x hx ↦ by
+              have hn : x ∉ qball d i.val.val (α * rB i) := fun hm ↦ hx (mem_iUnion.mpr ⟨i, hm⟩)
+              simpa only [mem_ofPred_eq, mem_qball, h.isQuasiMetric.symm x i.val.val,
+                not_lt] using hn
             have hmean_i : ∫ y, bi i y ∂μ = 0 := by
               rw [integral_indicator (hE_meas i), integral_sub hf1.integrableOn
                 (integrableOn_const (hE_lt_top i).ne), setIntegral_const, Measure.real, smul_smul,
@@ -1326,9 +1331,8 @@ theorem eLpNorm_le_of_adjoint_quasiHormander {X E F : Type*} [TopologicalSpace X
     (Real.holderConjugate_iff.mpr ⟨by linarith, by dsimp [q]; field_simp; ring⟩).ennrealOfReal
   simpa only [ContinuousLinearMap.adjoint.norm_map T,
     show 2 - 2 / q = 2 / p by dsimp [q]; field_simp; ring] using
-    ContinuousLinearMap.eLpNorm_le_of_eLpNorm_adjoint_le (𝕜 := ℂ)
-      (p := ENNReal.ofReal p) (p' := ENNReal.ofReal q) (q := ENNReal.ofReal p)
-      (q' := ENNReal.ofReal q) T ENNReal.ofReal_ne_top
+    ContinuousLinearMap.eLpNorm_le_of_eLpNorm_adjoint_le (𝕜 := ℂ) (p := ENNReal.ofReal p)
+      (p' := ENNReal.ofReal q) (q := ENNReal.ofReal p) (q' := ENNReal.ofReal q) T
       (fun g ↦ eLpNorm_le_of_quasiHormander h hK_adj hH_adj hq1 hq2 g) f
 end MarcinkiewiczAndDuality
 end
@@ -1346,56 +1350,53 @@ private def lpTwoInterSubmodule (μ : Measure X) (p : ℝ≥0∞) :
 variable {μ : Measure X} {p : ℝ≥0∞} [Fact (1 ≤ p)] {C : ℝ}
 private lemma denseRange_lpTwoInterSubmodule (hp_top : p ≠ ∞) :
     DenseRange (lpTwoInterSubmodule (E := E) μ p).subtype := by
-  rw [Submodule.coe_subtype, denseRange_subtype_val]
+  rw [Submodule.coe_subtype, denseRange_subtypeVal]
   exact (Lp.simpleFunc.dense (E := E) hp_top).mono fun f hf ↦
-    ((SimpleFunc.memLp_iff (by norm_num : (2 : ℝ≥0∞) ≠ 0) (by norm_num)).mpr
-      ((SimpleFunc.memLp_iff (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' hp_top).mp
+    ((SimpleFunc.memLp_iff (by norm_num : (2 : ℝ≥0∞) ≠ ∞)).mpr
+      ((SimpleFunc.memLp_iff hp_top).mp
         (Lp.simpleFunc.memLp (⟨f, hf⟩ : Lp.simpleFunc E p μ)))).ae_eq
       (Lp.simpleFunc.toSimpleFunc_eq_toFun ⟨f, hf⟩)
 private noncomputable def restrictToLpTwoInter (T : Lp E 2 μ →L[ℂ] Lp F 2 μ)
     (hT : ∀ f : Lp E 2 μ, eLpNorm (T f) p μ ≤ ENNReal.ofReal C * eLpNorm f p μ) :
     lpTwoInterSubmodule (E := E) μ p →ₗ[ℂ] Lp F p μ :=
-  let hmem : ∀ f : lpTwoInterSubmodule (E := E) μ p, MemLp (T (f.2.toLp f.1)) p μ := fun f ↦
-    memLp_iff.mpr ((hT (f.2.toLp f.1)).trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top (by
-      rw [eLpNorm_congr_ae f.2.coeFn_toLp]; exact Lp.eLpNorm_lt_top f.1)))
-  { toFun := fun f ↦ (hmem f).toLp (T (f.2.toLp f.1))
+  let hmem : ∀ f : lpTwoInterSubmodule (E := E) μ p, MemLp (T (f.property.toLp f.val)) p μ :=
+    fun f ↦ (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne').mpr
+      ((hT (f.property.toLp f.val)).trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top
+        (by rw [eLpNorm_congr_ae f.property.coeFn_toLp]; exact Lp.eLpNorm_lt_top f.val)))
+  { toFun := fun f ↦ (hmem f).toLp (T (f.property.toLp f.val))
     map_add' := fun f g ↦ Lp.ext <| by
-      have hadd : (f + g).2.toLp (f + g).1 = f.2.toLp f.1 + g.2.toLp g.1 := Lp.ext <| by
-        filter_upwards [(f + g).2.coeFn_toLp, Lp.coeFn_add (f : Lp E p μ) g,
-          Lp.coeFn_add (f.2.toLp f.1) (g.2.toLp g.1), f.2.coeFn_toLp, g.2.coeFn_toLp] with
-          x h1 h2 h3 h4 h5
+      have hadd : (f + g).property.toLp (f + g).val =
+          f.property.toLp f.val + g.property.toLp g.val := Lp.ext <| by
+        filter_upwards [(f + g).property.coeFn_toLp, Lp.coeFn_add (f : Lp E p μ) g,
+          Lp.coeFn_add (f.property.toLp f.val) (g.property.toLp g.val), f.property.coeFn_toLp,
+          g.property.coeFn_toLp] with x h1 h2 h3 h4 h5
         rw [h1, Submodule.coe_add, h2, h3, Pi.add_apply, Pi.add_apply, h4, h5]
       filter_upwards [(hmem (f + g)).coeFn_toLp, Lp.coeFn_add ((hmem f).toLp _) ((hmem g).toLp _),
         (hmem f).coeFn_toLp, (hmem g).coeFn_toLp,
-        Lp.coeFn_add (T (f.2.toLp f.1)) (T (g.2.toLp g.1))] with x h1 h2 h3 h4 h5
+        Lp.coeFn_add (T (f.property.toLp f.val)) (T (g.property.toLp g.val))] with x h1 h2 h3 h4 h5
       rw [h1, hadd, map_add, h5, h2, Pi.add_apply, Pi.add_apply, h3, h4]
     map_smul' := fun c f ↦ Lp.ext <| by
-      have hsm : (c • f).2.toLp (c • f).1 = c • f.2.toLp f.1 := Lp.ext <| by
-        filter_upwards [(c • f).2.coeFn_toLp, Lp.coeFn_smul c (f : Lp E p μ),
-          Lp.coeFn_smul c (f.2.toLp f.1), f.2.coeFn_toLp] with x h1 h2 h3 h4
+      have hsm : (c • f).property.toLp (c • f).val = c • f.property.toLp f.val := Lp.ext <| by
+        filter_upwards [(c • f).property.coeFn_toLp, Lp.coeFn_smul c (f : Lp E p μ),
+          Lp.coeFn_smul c (f.property.toLp f.val), f.property.coeFn_toLp] with x h1 h2 h3 h4
         rw [h1, Submodule.coe_smul, h2, h3, Pi.smul_apply, Pi.smul_apply, h4]
       filter_upwards [(hmem (c • f)).coeFn_toLp, Lp.coeFn_smul c ((hmem f).toLp _),
-        (hmem f).coeFn_toLp, Lp.coeFn_smul c (T (f.2.toLp f.1))] with x h1 h2 h3 h4
-      simpa only [RingHom.id_apply] using
-        (by rw [h1, hsm, map_smul, h4, h2, Pi.smul_apply, Pi.smul_apply, h3] :
-          ((hmem (c • f)).toLp (T ((c • f).2.toLp (c • f).1)) : X → F) x =
-            (c • (hmem f).toLp (T (f.2.toLp f.1)) : Lp F p μ) x) }
-omit [Fact (1 ≤ p)] in
+        (hmem f).coeFn_toLp, Lp.coeFn_smul c (T (f.property.toLp f.val))] with x h1 h2 h3 h4
+      rw [RingHom.id_apply, h1, hsm, map_smul, h4, h2, Pi.smul_apply, Pi.smul_apply, h3] }
 private lemma restrictToLpTwoInter_ae (T : Lp E 2 μ →L[ℂ] Lp F 2 μ)
     (hT : ∀ f : Lp E 2 μ, eLpNorm (T f) p μ ≤ ENNReal.ofReal C * eLpNorm f p μ)
     (f : lpTwoInterSubmodule (E := E) μ p) :
-    (restrictToLpTwoInter T hT f : X → F) =ᵐ[μ] T (f.2.toLp f.1) := by
+    (restrictToLpTwoInter T hT f : X → F) =ᵐ[μ] T (f.property.toLp f.val) := by
   dsimp [restrictToLpTwoInter]; exact MemLp.coeFn_toLp _
-omit [Fact (1 ≤ p)] in
 private lemma norm_restrictToLpTwoInter_le (hC : 0 ≤ C) (T : Lp E 2 μ →L[ℂ] Lp F 2 μ)
     (hT : ∀ f : Lp E 2 μ, eLpNorm (T f) p μ ≤ ENNReal.ofReal C * eLpNorm f p μ)
     (f : lpTwoInterSubmodule (E := E) μ p) :
     ‖restrictToLpTwoInter T hT f‖ ≤ C * ‖(lpTwoInterSubmodule (E := E) μ p).subtype f‖ := by
   rw [Lp.norm_def, Lp.norm_def, Submodule.coe_subtype]
-  have hle : eLpNorm (restrictToLpTwoInter T hT f) p μ ≤ ENNReal.ofReal C * eLpNorm f.1 p μ := by
+  have hle : eLpNorm (restrictToLpTwoInter T hT f) p μ ≤ ENNReal.ofReal C * eLpNorm f.val p μ := by
     rw [eLpNorm_congr_ae (restrictToLpTwoInter_ae T hT f)]
-    exact (hT (f.2.toLp f.1)).trans_eq (by rw [eLpNorm_congr_ae f.2.coeFn_toLp])
-  exact (ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (Lp.eLpNorm_ne_top f.1))
+    exact (hT (f.property.toLp f.val)).trans_eq (by rw [eLpNorm_congr_ae f.property.coeFn_toLp])
+  exact (ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (Lp.eLpNorm_ne_top f.val))
     hle).trans_eq (by rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal hC])
 variable [CompleteSpace F]
 /-- **Unique continuous linear extension of `T : Lp E 2 μ →L[ℂ] Lp F 2 μ` to
@@ -1455,9 +1456,7 @@ theorem satisfiesQuasiHormander_zero_real :
     SatisfiesQuasiHormander (dist : ℝ → ℝ → ℝ) (volume : Measure ℝ) 2 0
       (fun _ _ ↦ (0 : ℂ →L[ℂ] ℂ)) :=
   ⟨by norm_num, le_rfl, fun _ ↦ aemeasurable_const, fun _ _ _ _ _ ↦ by
-    have h0 : (fun _ : ℝ ↦ ‖(0 : ℂ →L[ℂ] ℂ) - 0‖ₑ) = fun _ ↦ 0 :=
-      funext fun _ ↦ by rw [sub_self, ← ofReal_norm, norm_zero, ENNReal.ofReal_zero]
-    rw [h0, lintegral_zero, ENNReal.ofReal_zero]⟩
+    simp [ENNReal.ofReal_zero]⟩
 /-- Negative witness on `ℝ`: the zero function fails `IsQuasiMetric`. -/
 theorem not_isQuasiMetric_zero_real : ¬ IsQuasiMetric (fun (_ _ : ℝ) ↦ (0 : ℝ)) 1 := fun h ↦ by
   have : (0 : ℝ) = 1 := (h.eq_zero_iff 0 1).mp rfl; norm_num at this

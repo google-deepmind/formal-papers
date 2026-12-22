@@ -69,19 +69,19 @@ namespace TopologicalSpace
 /-- The open interior $\mathring{\mathbb{A}} = (\mathbb{R} / \mathbb{Z}) \times (0, 1)$ of the
 compact model annulus `CompactAnnulus`. -/
 def annulusInterior : Set CompactAnnulus :=
-  Set.univ ×ˢ {s : Set.Icc (0 : ℝ) 1 | 0 < s.1 ∧ s.1 < 1}
+  Set.univ ×ˢ {s : Set.Icc (0 : ℝ) 1 | 0 < s.val ∧ s.val < 1}
 
 /-- Definitional unfolding of `annulusInterior`. -/
 theorem annulusInterior_def :
-    annulusInterior = Set.univ ×ˢ {s : Set.Icc (0 : ℝ) 1 | 0 < s.1 ∧ s.1 < 1} := by rfl
+    annulusInterior = Set.univ ×ˢ {s : Set.Icc (0 : ℝ) 1 | 0 < s.val ∧ s.val < 1} := by rfl
 
 /-- Membership criterion for `annulusInterior` on `CompactAnnulus`. -/
 @[simp, grind =] theorem mem_annulusInterior_iff (p : CompactAnnulus) :
-    p ∈ annulusInterior ↔ 0 < p.2.1 ∧ p.2.1 < 1 := by simp [annulusInterior_def]
+    p ∈ annulusInterior ↔ 0 < p.2.val ∧ p.2.val < 1 := by simp [annulusInterior_def]
 
 /-- Set-comprehension characterization of `annulusInterior`. -/
 theorem annulusInterior_eq_setOf :
-    annulusInterior = {p : CompactAnnulus | 0 < p.2.1 ∧ p.2.1 < 1} :=
+    annulusInterior = {p : CompactAnnulus | 0 < p.2.val ∧ p.2.val < 1} :=
   Set.ext mem_annulusInterior_iff
 
 /-- `annulusInterior` is the exact complement of `annulusBoundary` in `CompactAnnulus`. -/
@@ -91,7 +91,7 @@ theorem annulusInterior_eq_compl_annulusBoundary : annulusInterior = annulusBoun
   dsimp only
   refine ⟨fun ⟨h0, h1⟩ hbd ↦ by rcases hbd with hs0 | hs1 <;> linarith, fun hnot ↦ ?_⟩
   push Not at hnot
-  exact ⟨lt_of_le_of_ne s.2.1 (Ne.symm hnot.1), lt_of_le_of_ne s.2.2 hnot.2⟩
+  exact ⟨lt_of_le_of_ne s.property.1 (Ne.symm hnot.1), lt_of_le_of_ne s.property.2 hnot.2⟩
 
 /-- `annulusBoundary` is the exact complement of `annulusInterior` in `CompactAnnulus`. -/
 theorem annulusBoundary_eq_compl_annulusInterior : annulusBoundary = annulusInteriorᶜ := by
@@ -449,9 +449,9 @@ theorem mappingClassDehnTwistHom_ofAdd (hι : IsAnnularCollar A ι) (k : ℤ) :
 /-! ### 2. Conjugation Transport and Disjoint-Collar Commutativity -/
 
 /-- Postcomposing an admissible annular collar `ι` in `(X, A)` with `h : X ≃ₜ Y` yields an
-admissible annular collar `(h : C(X, Y)).comp ι` in `(Y, h '' A)`. -/
+admissible annular collar `h.toContinuousMap.comp ι` in `(Y, h '' A)`. -/
 theorem comp_homeomorph (hι : IsAnnularCollar A ι) (h : X ≃ₜ Y) :
-    IsAnnularCollar (h '' A) ((h : C(X, Y)).comp ι) := by
+    IsAnnularCollar (h '' A) (h.toContinuousMap.comp ι) := by
   refine ⟨h.isClosedEmbedding.comp hι.isClosedEmbedding, ?_, ?_⟩
   · change IsOpen (((h : X → Y) ∘ ι) '' annulusInterior)
     rw [Set.image_comp]; exact h.isOpenMap _ hι.isOpen_image_annulusInterior
@@ -466,10 +466,10 @@ transport along any homeomorphism `h : X ≃ₜ Y`. -/
       (hι.comp_homeomorph h).twistHomeomorph k := by
   ext y
   rw [Homeomorph.homeoCongr_apply_apply]
-  by_cases hy : y ∈ Set.range ((h : C(X, Y)).comp ι)
+  by_cases hy : y ∈ Set.range (h.toContinuousMap.comp ι)
   · obtain ⟨p, rfl⟩ := hy
     change h (hι.twistHomeomorph k (h.symm (h (ι p)))) =
-      (hι.comp_homeomorph h).twistHomeomorph k (((h : C(X, Y)).comp ι) p)
+      (hι.comp_homeomorph h).twistHomeomorph k ((h.toContinuousMap.comp ι) p)
     rw [h.symm_apply_apply, twistHomeomorph_apply_collar, twistHomeomorph_apply_collar]; rfl
   · rw [twistHomeomorph_apply_of_notMem_range _ _ hy]
     have hxy : h.symm y ∉ Set.range ι := fun ⟨p, hp⟩ ↦
@@ -510,11 +510,12 @@ theorem congr_comp_mappingClassDehnTwistHom (hι : IsAnnularCollar A ι) (h : X 
 /-- Postcomposing an admissible annular collar `ι` in `(X, A)` with `g : fixingSubgroup (X ≃ₜ X) A`
 yields an admissible annular collar in `(X, A)`. -/
 theorem comp_fixingSubgroup (hι : IsAnnularCollar A ι) (g : fixingSubgroup (X ≃ₜ X) A) :
-    IsAnnularCollar A (((g : X ≃ₜ X) : C(X, X)).comp ι) := by
+    IsAnnularCollar A ((g : X ≃ₜ X).toContinuousMap.comp ι) := by
   have himg : (g : X ≃ₜ X) '' A = A := by
     ext x
-    refine ⟨fun ⟨a, ha, hax⟩ ↦ ?_, fun hx ↦ ⟨x, hx, (mem_fixingSubgroup_iff (X ≃ₜ X)).mp g.2 x hx⟩⟩
-    have hga : (g : X ≃ₜ X) a = a := (mem_fixingSubgroup_iff (X ≃ₜ X)).mp g.2 a ha
+    refine ⟨fun ⟨a, ha, hax⟩ ↦ ?_, fun hx ↦ ⟨x, hx, (mem_fixingSubgroup_iff
+        (X ≃ₜ X)).mp g.property x hx⟩⟩
+    have hga : (g : X ≃ₜ X) a = a := (mem_fixingSubgroup_iff (X ≃ₜ X)).mp g.property a ha
     rwa [← hax, hga]
   simpa only [himg] using hι.comp_homeomorph (g : X ≃ₜ X)
 

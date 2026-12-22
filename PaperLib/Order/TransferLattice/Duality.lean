@@ -47,6 +47,12 @@ characterization, concrete computations on `Fin 3`, and the sharpness counterexa
   `Order.not_hasFactorization_unitIntervalTransfer`: sharpness counterexample on `unitInterval`
   demonstrating that without `[Finite P]`, factorization and bijectivity/involutivity of `dualMap`
   fail.
+
+## References
+
+* Evan E. Franchere, Kyle Ormsby, Angélica M Osorno, Weihang Qin, Riley Waugh, *Self-duality of
+  the lattice of transfer systems via weak factorization systems*, arXiv:2102.04415 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

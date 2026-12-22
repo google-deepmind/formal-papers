@@ -56,6 +56,12 @@ tail bounds for Page's discrete-time cumulative sum (CUSUM) sequential change-po
   `ProbabilityTheory.measureReal_cusumProcess_ge_le_exp_neg`,
   `ProbabilityTheory.measureReal_cusumProcess_ge_inter_lt_le_exp_neg_mul`,
   `ProbabilityTheory.exists_nontrivial_headCusum_renewal_and_survival`.
+
+## References
+
+* Wuxia Chen, Sean Moushegian, Vahid Tarokh, Taposh Banerjee, *Score-Based Quickest Change
+  Detection and Fault Identification for Multi-Stream Signals*, arXiv:2511.03967 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -88,9 +94,9 @@ private lemma stoppedValue_eq_of_coe (u : ℕ → Ω → ℝ) {τ : Ω → WithT
 
 private lemma sInf_image_one_le_eq_hittingAfter (u : ℕ → Ω → ℝ) (S : Set ℝ) (ω : Ω) :
     sInf ((Nat.cast : ℕ → WithTop ℕ) '' {n : ℕ | 1 ≤ n ∧ u n ω ∈ S}) =
-      hittingAfter u S 1 ω := by
+      Function.hittingAfter (u · ω) S 1 := by
   classical
-  rw [hittingAfter_def]; dsimp only
+  rw [Function.hittingAfter_def]
   split_ifs with h
   · refine le_antisymm (natCast_eq_some_loc _ ▸
       sInf_le (Set.mem_image_of_mem (Nat.cast : ℕ → WithTop ℕ) (Nat.sInf_mem h))) (le_sInf ?_)
@@ -186,22 +192,24 @@ theorem headCusumStoppingTime_def (Z : ℕ → Ω → ℝ) (x b : ℝ) (ω : Ω)
     headCusumStoppingTime Z x b ω =
       sInf ((Nat.cast : ℕ → WithTop ℕ) '' {n : ℕ | 1 ≤ n ∧ b ≤ headCusumProcess Z x n ω}) := by rfl
 
-/-- `headCusumStoppingTime Z x b` equals `hittingAfter (headCusumProcess Z x) (Set.Ici b) 1`. -/
+/-- `headCusumStoppingTime Z x b` equals
+`fun ω ↦ Function.hittingAfter (headCusumProcess Z x · ω) (Set.Ici b) 1`. -/
 theorem headCusumStoppingTime_eq_hittingAfter (Z : ℕ → Ω → ℝ) (x b : ℝ) :
-    headCusumStoppingTime Z x b = hittingAfter (headCusumProcess Z x) (Set.Ici b) 1 :=
+    headCusumStoppingTime Z x b =
+      fun ω ↦ Function.hittingAfter (headCusumProcess Z x · ω) (Set.Ici b) 1 :=
   funext (sInf_image_one_le_eq_hittingAfter (headCusumProcess Z x) (Set.Ici b))
 
 /-- `headCusumStoppingTime Z x b ω ≤ n` iff `W_k^{(x)}(ω) ≥ b` for some `1 ≤ k ≤ n`. -/
 theorem headCusumStoppingTime_le_iff {Z : ℕ → Ω → ℝ} {x b : ℝ} {n : ℕ} {ω : Ω} :
     headCusumStoppingTime Z x b ω ≤ (n : WithTop ℕ) ↔
       ∃ k, 1 ≤ k ∧ k ≤ n ∧ b ≤ headCusumProcess Z x k ω := by
-  rw [headCusumStoppingTime_eq_hittingAfter, natCast_eq_some_loc, hittingAfter_le_iff]
+  rw [headCusumStoppingTime_eq_hittingAfter, natCast_eq_some_loc, Function.hittingAfter_le_iff]
   simp [and_assoc]
 
 /-- `headCusumStoppingTime Z x b ω = ⊤` iff `W_n^{(x)}(ω) < b` for all `1 ≤ n`. -/
 theorem headCusumStoppingTime_eq_top_iff {Z : ℕ → Ω → ℝ} {x b : ℝ} {ω : Ω} :
     headCusumStoppingTime Z x b ω = ⊤ ↔ ∀ n, 1 ≤ n → headCusumProcess Z x n ω < b := by
-  rw [headCusumStoppingTime_eq_hittingAfter, hittingAfter_eq_top_iff]; simp
+  rw [headCusumStoppingTime_eq_hittingAfter, Function.hittingAfter_eq_top_iff]; simp
 
 /-- `headCusumStoppingTime` is everywhere at least `1`. -/
 theorem one_le_headCusumStoppingTime (Z : ℕ → Ω → ℝ) (x b : ℝ) (ω : Ω) :
@@ -220,14 +228,15 @@ theorem isStoppingTime_headCusumStoppingTime {m0 : MeasurableSpace Ω} {ℱ : Fi
 theorem stoppedValue_headCusumProcess_ge_of_ne_top {Z : ℕ → Ω → ℝ} {x b : ℝ} {ω : Ω}
     (hne : headCusumStoppingTime Z x b ω ≠ ⊤) :
     b ≤ stoppedValue (headCusumProcess Z x) (headCusumStoppingTime Z x b) ω := by
-  rw [headCusumStoppingTime_eq_hittingAfter] at hne ⊢; exact hittingAfter_mem_set_of_ne_top hne
+  rw [headCusumStoppingTime_eq_hittingAfter] at hne ⊢
+  exact Function.hittingAfter_mem_of_ne_top hne
 
 /-- For `1 ≤ k` with `(k : WithTop ℕ) < headCusumStoppingTime Z x b ω`, `W_k^{(x)}(ω) < b`. -/
 theorem headCusumProcess_lt_of_lt_headCusumStoppingTime {Z : ℕ → Ω → ℝ} {x b : ℝ} {k : ℕ} {ω : Ω}
     (hk1 : 1 ≤ k) (hk : (k : WithTop ℕ) < headCusumStoppingTime Z x b ω) :
     headCusumProcess Z x k ω < b := by
   rw [headCusumStoppingTime_eq_hittingAfter, natCast_eq_some_loc] at hk
-  exact not_le.mp (notMem_of_lt_hittingAfter hk hk1)
+  exact not_le.mp (Function.notMem_of_lt_hittingAfter hk1 hk)
 
 /-- For `0 < b`, `headCusumStoppingTime Z 0 b` coincides with `cusumStoppingTime Z b`. -/
 theorem headCusumStoppingTime_zero_headStart_eq_cusumStoppingTime {b : ℝ} (hb : 0 < b)
@@ -323,23 +332,24 @@ theorem twoSidedExitTime_def (Z : ℕ → Ω → ℝ) (x b : ℝ) (ω : Ω) :
   rfl
 
 /-- `twoSidedExitTime Z x b` equals
-`hittingAfter (partialSumProcess Z) (Set.Iic (-x) ∪ Set.Ici (b - x)) 1`. -/
+`fun ω ↦ Function.hittingAfter (partialSumProcess Z · ω) (Set.Iic (-x) ∪ Set.Ici (b - x)) 1`. -/
 theorem twoSidedExitTime_eq_hittingAfter (Z : ℕ → Ω → ℝ) (x b : ℝ) :
     twoSidedExitTime Z x b =
-      hittingAfter (partialSumProcess Z) (Set.Iic (-x) ∪ Set.Ici (b - x)) 1 :=
+      fun ω ↦ Function.hittingAfter (partialSumProcess Z · ω) (Set.Iic (-x) ∪ Set.Ici (b - x)) 1 :=
   funext (sInf_image_one_le_eq_hittingAfter (partialSumProcess Z) (Set.Iic (-x) ∪ Set.Ici (b - x)))
 
 /-- `twoSidedExitTime Z x b ω ≤ n` iff `partialSumProcess Z` exits `(-x, b - x)` by time `n`. -/
 theorem twoSidedExitTime_le_iff {Z : ℕ → Ω → ℝ} {x b : ℝ} {n : ℕ} {ω : Ω} :
     twoSidedExitTime Z x b ω ≤ (n : WithTop ℕ) ↔
       ∃ k, 1 ≤ k ∧ k ≤ n ∧ (partialSumProcess Z k ω ≤ -x ∨ b - x ≤ partialSumProcess Z k ω) := by
-  rw [twoSidedExitTime_eq_hittingAfter, natCast_eq_some_loc, hittingAfter_le_iff]; simp [and_assoc]
+  rw [twoSidedExitTime_eq_hittingAfter, natCast_eq_some_loc, Function.hittingAfter_le_iff]
+  simp [and_assoc]
 
 /-- `twoSidedExitTime Z x b ω = ⊤` iff `-x < S_n(ω) < b - x` for all `1 ≤ n`. -/
 theorem twoSidedExitTime_eq_top_iff {Z : ℕ → Ω → ℝ} {x b : ℝ} {ω : Ω} :
     twoSidedExitTime Z x b ω = ⊤ ↔
       ∀ n, 1 ≤ n → -x < partialSumProcess Z n ω ∧ partialSumProcess Z n ω < b - x := by
-  rw [twoSidedExitTime_eq_hittingAfter, hittingAfter_eq_top_iff]
+  rw [twoSidedExitTime_eq_hittingAfter, Function.hittingAfter_eq_top_iff]
   simp only [mem_union, mem_Iic, mem_Ici, not_or, not_le]
 
 /-- `twoSidedExitTime` is everywhere at least `1`. -/
@@ -377,7 +387,7 @@ theorem twoSidedExitTime_le_headCusumStoppingTime (Z : ℕ → Ω → ℝ) (x b 
     have hj_lt : (j : WithTop ℕ) < twoSidedExitTime Z x b ω :=
       (WithTop.coe_le_coe.mpr hjn).trans_lt hlt
     rw [twoSidedExitTime_eq_hittingAfter, natCast_eq_some_loc] at hj_lt
-    have hnot := notMem_of_lt_hittingAfter hj_lt hj1
+    have hnot := Function.notMem_of_lt_hittingAfter hj1 hj_lt
     simpa only [mem_union, mem_Iic, mem_Ici, not_or, not_le] using hnot
   have heq := headCusumProcess_eq_add_partialSum_of_gt_neg (fun j hj1 hjn ↦ (hall j hj1 hjn).1)
   linarith [(hall n hn1 le_rfl).2]
@@ -401,7 +411,7 @@ theorem headCusumStoppingTime_eq_of_twoSidedExitTime_eq {Z : ℕ → Ω → ℝ}
       rw [hσ, natCast_eq_some_loc j, natCast_eq_some_loc k]
       exact WithTop.coe_lt_coe.mpr (by omega)
     rw [twoSidedExitTime_eq_hittingAfter, natCast_eq_some_loc] at hj_lt
-    have hnot := notMem_of_lt_hittingAfter hj_lt hj1
+    have hnot := Function.notMem_of_lt_hittingAfter hj1 hj_lt
     simpa only [mem_union, mem_Iic, mem_Ici, not_or, not_le] using hnot
   have hWk_sub := headCusumProcess_eq_add_partialSum_of_gt_neg fun j hj1 hjk ↦ (hprev j hj1 hjk).1
   have hk_eq : k - 1 + 1 = k := Nat.sub_add_cancel hk1
@@ -411,7 +421,8 @@ theorem headCusumStoppingTime_eq_of_twoSidedExitTime_eq {Z : ℕ → Ω → ℝ}
     have hne : twoSidedExitTime Z x b ω ≠ ⊤ := by simp [hσ]
     have hm : stoppedValue (partialSumProcess Z) (twoSidedExitTime Z x b) ω ∈
         Set.Iic (-x) ∪ Set.Ici (b - x) := by
-      rw [twoSidedExitTime_eq_hittingAfter] at hne ⊢; exact hittingAfter_mem_set_of_ne_top hne
+      rw [twoSidedExitTime_eq_hittingAfter] at hne ⊢
+      exact Function.hittingAfter_mem_of_ne_top hne
     rwa [stoppedValue_eq_of_coe (partialSumProcess Z) hσ] at hm
   refine ⟨fun hup ↦ le_antisymm ?_ (hσ ▸ twoSidedExitTime_le_headCusumStoppingTime Z x b ω),
     fun hlt ↦ ?_⟩
@@ -609,7 +620,7 @@ theorem lintegral_headCusumStoppingTime_ne_top (hZ : ∀ k, Measurable (Z k))
       · calc P {ω | (((m + 1) * K : ℕ) : WithTop ℕ) ≤ headCusumStoppingTime Z 0 B ω}
             ≤ P (F m) := measure_mono (hsub m)
           _ = (1 - (P {ω | ε ≤ Z 0 ω}) ^ K) ^ m := (hF_ind m).2
-          _ ≤ r ^ m := pow_le_pow_left' (le_max_left _ _) m
+          _ ≤ r ^ m := pow_le_pow_left (le_max_left _ _) m
           _ = 1 * r ^ m := (one_mul _).symm
           _ ≤ (2 * r) * r ^ m := by
               refine mul_le_mul_of_nonneg_right ?_ zero_le
@@ -799,7 +810,7 @@ theorem lintegral_twoSidedExitTime_ne_top_of_neg_integral (hZ : ∀ k, Measurabl
       · have hr_lt : (r : WithTop ℕ) < twoSidedExitTime Z x b ω :=
           (WithTop.coe_lt_coe.mpr (Nat.lt_succ_self r)).trans_le (hm.le.trans (min_le_left _ _))
         rw [twoSidedExitTime_eq_hittingAfter, natCast_eq_some_loc] at hr_lt
-        have hnot := notMem_of_lt_hittingAfter hr_lt hr_pos
+        have hnot := Function.notMem_of_lt_hittingAfter hr_pos hr_lt
         simp only [mem_union, mem_Iic, mem_Ici, not_or, not_le] at hnot
         have hsum_le : partialSumProcess YK r ω ≤ -partialSumProcess Z r ω := by
           have hneg : -partialSumProcess Z r ω = partialSumProcess Y r ω := by
@@ -840,7 +851,8 @@ theorem measureReal_stoppedValue_twoSidedExitTime_lt_eq_le (hZ : ∀ k, Measurab
   refine ⟨fun hlt ↦ ?_, fun hle ↦ by linarith⟩
   have hm : stoppedValue (partialSumProcess Z) (twoSidedExitTime Z x b) ω ∈
       Set.Iic (-x) ∪ Set.Ici (b - x) := by
-    rw [twoSidedExitTime_eq_hittingAfter] at hω ⊢; exact hittingAfter_mem_set_of_ne_top hω
+    rw [twoSidedExitTime_eq_hittingAfter] at hω ⊢
+    exact Function.hittingAfter_mem_of_ne_top hω
   rcases hm with hm | hm
   · exact hm
   · exact absurd ( hm : b - x ≤ _ ) hlt.not_ge

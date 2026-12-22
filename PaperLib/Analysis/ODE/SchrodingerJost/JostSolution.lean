@@ -37,6 +37,11 @@ Lean axioms.
   `ODE.IsFaddeevPotential.tendsto_deriv_jostLeft_mul_exp_atBot`.
 - ODE solutions: `ODE.IsFaddeevPotential.isSchrodingerSol_jostRight`,
   `ODE.IsFaddeevPotential.isSchrodingerSol_jostLeft`.
+
+## References
+
+* Vladislav V. Kravchenko, *Spectral parameter power series for Zakharov-Shabat direct and
+  inverse scattering problems*, arXiv:2505.02169 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

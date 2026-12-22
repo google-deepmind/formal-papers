@@ -12,7 +12,6 @@ import TauCeti.Probability.Distributions.Geometric.Basic
 
 /-!
 # Birth–Death Generators, `p`-Energies, and Herbst Poisson Tails
-
 This module develops the birth–death generator `PaperLib.ProbabilityTheory.birthDeathGenerator`,
 its `L²(μ)` domain `PaperLib.ProbabilityTheory.InBirthDeathGeneratorDomain`, summation by parts
 `PaperLib.ProbabilityTheory.birthDeathDirichletForm_eq_neg_integral_mul_generator`, the birth–death
@@ -58,7 +57,11 @@ explicit positive and separation examples.
   `PaperLib.ProbabilityTheory.not_satisfiesBirthDeathPLogSobolev_geometricMeasure`,
   `PaperLib.ProbabilityTheory.not_satisfiesBirthDeathPLogSobolev_telescopingNatMeasure`:
   explicit positive and separation examples.
--/
+
+## References
+
+* Bartłomiej Polaczyk, *$P$-log-Sobolev inequalities on $\mathbb{N}$*, arXiv:2309.01263 (2023)
+  (CC BY 4.0). -/
 
 public section
 

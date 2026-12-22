@@ -2,7 +2,7 @@ module
 
 public import PaperLib.Topology.Algebra.Group.ComfortRoss
 
-import Mathlib.Algebra.Module.Injective
+import Mathlib.Algebra.Category.Grp.Injective
 
 /-!
 # The Bohr Topology on Abelian Groups
@@ -52,6 +52,12 @@ with finite products, and zero-dimensionality (total separatedness) of bounded-e
   zero-dimensionality and total separatedness of bounded-exponent Bohr groups.
 * Concrete positive and negative witnesses on `ℤ`, `ZMod 2`, `UnitAddCircle`, `ℝ`, and
   `ℕ → ZMod 2`.
+
+## References
+
+* María V. Ferrer, Salvador Hernández-Muñoz, Luis Javier Hernández-Paricio, *Weak split
+  extensions of topological Abelian groups*, arXiv:2606.08069 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -64,19 +70,6 @@ open Filter Function Set Topology
 
 namespace AddCommGroup
 
-private theorem baer_unitAddCircle : Module.Baer ℤ UnitAddCircle := fun I g ↦ by
-  rcases IsPrincipalIdealRing.principal I with ⟨m, rfl⟩
-  obtain rfl | h0 := eq_or_ne m 0
-  · refine ⟨0, fun n hn ↦ ?_⟩
-    rw [Submodule.span_zero_singleton] at hn
-    subst hn
-    exact (map_zero g).symm
-  let gₘ := g ⟨m, Submodule.subset_span (Set.mem_singleton _)⟩
-  refine ⟨LinearMap.toSpanSingleton ℤ UnitAddCircle (DivisibleBy.div gₘ m), fun n hn ↦ ?_⟩
-  rcases Submodule.mem_span_singleton.mp hn with ⟨n, rfl⟩
-  rw [map_zsmul, LinearMap.toSpanSingleton_apply, DivisibleBy.div_cancel gₘ h0, ← map_zsmul g,
-    SetLike.mk_smul_mk]
-
 /-- **Character extension along an injective homomorphism**: because $\mathbb{R}/\mathbb{Z}$ is a
 divisible abelian group (hence an injective $\mathbb{Z}$-module by Baer's criterion), every
 homomorphism $\chi : G \to \mathbb{R}/\mathbb{Z}$ extends along any injective homomorphism
@@ -85,7 +78,7 @@ $\psi \circ f = \chi$. -/
 theorem exists_addMonoidHom_unitAddCircle_comp_eq {G H : Type*} [AddCommGroup G] [AddCommGroup H]
     {f : G →+ H} (hf : Injective f) (χ : G →+ UnitAddCircle) :
     ∃ ψ : H →+ UnitAddCircle, ψ.comp f = χ :=
-  baer_unitAddCircle.extension_property_addMonoidHom f hf χ
+  (Module.Baer.of_isDivisibleBy UnitAddCircle).extension_property_addMonoidHom f hf χ
 
 private lemma unitAddCircle_coe_ne_zero_of_pos_of_lt_one {r : ℝ} (h0 : 0 < r) (h1 : r < 1) :
     (r : UnitAddCircle) ≠ 0 := by
@@ -629,9 +622,9 @@ theorem isClosedEmbedding_map_of_injective {f : G →+ H} (hf : Injective f) :
 `H.map (toBohr : G →+ Bohr G)` with its subspace topology from `Bohr G`. -/
 def addSubgroupContinuousAddEquiv (H : AddSubgroup G) :
     Bohr H ≃ₜ+ H.map (toBohr (G := G) : G →+ Bohr G) where
-  toFun x := ⟨toBohr (ofBohr x).1, ⟨(ofBohr x).1, (ofBohr x).2, rfl⟩⟩
-  invFun y := toBohr ⟨ofBohr y.1, by
-    rcases y.2 with ⟨g, hg, hgy⟩
+  toFun x := ⟨toBohr (ofBohr x).val, ⟨(ofBohr x).val, (ofBohr x).property, rfl⟩⟩
+  invFun y := toBohr ⟨ofBohr y.val, by
+    rcases y.property with ⟨g, hg, hgy⟩
     simpa [← hgy] using hg⟩
   left_inv x := by ext; rfl
   right_inv y := by ext; rfl
@@ -640,16 +633,16 @@ def addSubgroupContinuousAddEquiv (H : AddSubgroup G) :
   continuous_invFun := by
     have hind : IsInducing (map H.subtype) := isInducing_map_of_injective H.subtype_injective
     rw [hind.continuous_iff]
-    exact continuous_subtype_val
+    exact continuous_subtypeVal
 
 @[simp, grind =]
 theorem addSubgroupContinuousAddEquiv_apply (H : AddSubgroup G) (x : Bohr H) :
-    (addSubgroupContinuousAddEquiv H x : Bohr G) = toBohr (ofBohr x).1 := rfl
+    (addSubgroupContinuousAddEquiv H x : Bohr G) = toBohr (ofBohr x).val := rfl
 
 @[simp, grind =]
 theorem addSubgroupContinuousAddEquiv_symm_apply (H : AddSubgroup G)
     (y : H.map (toBohr (G := G) : G →+ Bohr G)) :
-    ((ofBohr ((addSubgroupContinuousAddEquiv H).symm y) : H) : G) = ofBohr y.1 := rfl
+    ((ofBohr ((addSubgroupContinuousAddEquiv H).symm y) : H) : G) = ofBohr y.val := rfl
 
 end SubgroupsAndEmbeddings
 

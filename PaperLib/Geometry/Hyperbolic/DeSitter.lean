@@ -14,6 +14,11 @@ import Mathlib.Analysis.InnerProductSpace.Dual
 Coordinate-free de Sitter geometry over any real inner product space `E`, Euclidean spherical
 projection and Lorentzian polar duality on `ℝ × E`, general $C^1$ closed-cell pasting on real
 normed spaces, and explicit positive/negative witnesses in `ℝ × EuclideanSpace ℝ (Fin 3)`.
+
+## References
+
+* Roman Prosanov, *Dual metrics on the boundary of strictly polyhedral hyperbolic 3-manifolds*,
+  arXiv:2203.16971 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -719,7 +724,7 @@ theorem hyperboloidHalfSpace_eq_iff_eq {u v : ℝ × E}
   have h0 : ((1 : ℝ), (0 : E)) ∈ hyperboloid E := by
     rw [mem_hyperboloid, minkowskiNormSq_def]; simp
   let q : hyperboloid E := geodesicProj hu ⟨(1, 0), h0⟩
-  have hq_fc : (q : ℝ × E) ∈ futureCone E := hyperboloid_subset_futureCone q.2
+  have hq_fc : (q : ℝ × E) ∈ futureCone E := hyperboloid_subset_futureCone q.property
   have hqu : lorentzForm (q : ℝ × E) u = 0 :=
     mem_hyperboloidGeodesic.mp (geodesicProj_mem_hyperboloidGeodesic hu _)
   have hsmall : ∀ z : ℝ × E, ∃ ε : ℝ, 0 < ε ∧ (q : ℝ × E) + ε • z ∈ futureCone E := fun z ↦ by

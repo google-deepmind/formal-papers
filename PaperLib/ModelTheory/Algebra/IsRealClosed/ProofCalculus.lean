@@ -109,7 +109,7 @@ theorem computablePolySum_succ (n m : ℕ) :
 private lemma realize_computablePolySum {R : Type*} [CommRing R]
     [FirstOrder.Ring.CompatibleRing R] {n : ℕ} (v : Fin (n + 1) → R) :
     ∀ (m : ℕ) (_ : m ≤ n), (computablePolySum n m).realize (Sum.elim Empty.elim v) =
-      ∑ i : Fin m, v ⟨i.1, Nat.lt_of_lt_of_le i.isLt (by omega)⟩ * v (Fin.last n) ^ (i : ℕ)
+      ∑ i : Fin m, v ⟨i.val, Nat.lt_of_lt_of_le i.isLt (by omega)⟩ * v (Fin.last n) ^ (i : ℕ)
   | 0, _ => by simp
   | m + 1, hm => by
     rw [computablePolySum]; split_ifs with h
@@ -132,7 +132,7 @@ private lemma realize_computableMonicPolyTerm_eq {R : Type*} [CommRing R] [Nontr
     [FirstOrder.Ring.CompatibleRing R] {n : ℕ} (v : Fin (n + 1) → R) :
     (computableMonicPolyTerm n).realize (Sum.elim Empty.elim v) =
       (((Polynomial.monicEquivDegreeLT n).trans
-        (Polynomial.degreeLTEquiv R n).toEquiv).symm (v ∘ Fin.castSucc)).1.eval
+        (Polynomial.degreeLTEquiv R n).toEquiv).symm (v ∘ Fin.castSucc)).val.eval
           (v (Fin.last n)) := by
   rw [← FirstOrder.Field.lift_genericMonicPoly]
   simp [computableMonicPolyTerm, FirstOrder.Field.genericMonicPoly,
@@ -156,7 +156,7 @@ theorem rcfOddMonicSentence_def (k : ℕ) :
 theorem realize_rcfOddMonicSentence_iff {R : Type*} [Field R] [FirstOrder.Ring.CompatibleRing R]
     [Language.order.Structure R] (k : ℕ) :
     R ⊨ rcfOddMonicSentence k ↔
-      ∀ p : {p : R[X] // p.Monic ∧ p.natDegree = 2 * k + 1}, ∃ x : R, p.1.eval x = 0 := by
+      ∀ p : {p : R[X] // p.Monic ∧ p.natDegree = 2 * k + 1}, ∃ x : R, p.val.eval x = 0 := by
   rw [rcfOddMonicSentence, LHom.realize_onSentence,
     Equiv.forall_congr_left ((Polynomial.monicEquivDegreeLT (2 * k + 1)).trans
       (Polynomial.degreeLTEquiv R (2 * k + 1)).toEquiv)]
@@ -540,7 +540,7 @@ private def decTermFunc {k : ℕ} (n fCode : ℕ)
     (ys : List ((Language.ring.sum Language.order).Term (Empty ⊕ Fin k))) :
     Option ((Language.ring.sum Language.order).Term (Empty ⊕ Fin k)) :=
   if hlen : ys.length = n then
-    (decodeRCFFunc n fCode).map fun f ↦ Term.func f fun i ↦ ys[i.1]'(by omega)
+    (decodeRCFFunc n fCode).map fun f ↦ Term.func f fun i ↦ ys[i.val]'(by omega)
   else none
 
 /-- Computable decoder `ℕ → Option ((Language.ring.sum Language.order).Term (Empty ⊕ Fin k))`
@@ -580,7 +580,7 @@ theorem decodeRCFTerm_def (k c : ℕ) :
         let argsCode := body.unpair.2.unpair.2
         ((Denumerable.ofNat (List ℕ) argsCode).mapM (decodeRCFTerm k)).bind fun ys ↦
           if hlen : ys.length = n then
-            (decodeRCFFunc n fCode).map fun f ↦ Term.func f fun i ↦ ys[i.1]'(by omega)
+            (decodeRCFFunc n fCode).map fun f ↦ Term.func f fun i ↦ ys[i.val]'(by omega)
           else none
       else none := by
   conv_lhs => rw [decodeRCFTerm]
@@ -628,37 +628,42 @@ theorem encodeTerm_eq_of_decodeRCFTerm {k : ℕ} :
   | ind c ih =>
     intro t hdec
     rw [decodeRCFTerm] at hdec
-    split_ifs at hdec with htag0 hmod hlt htag1
-    · simp only [Option.some.injEq] at hdec; subst hdec
+    by_cases htag0 : c.unpair.1 = 0
+    · simp only [htag0, ↓reduceDIte] at hdec
+      split_ifs at hdec with hmod hlt
+      simp only [Option.some.injEq] at hdec; subst hdec
       have hbody : 2 * (c.unpair.2 / 2) + 1 = c.unpair.2 := by omega
       change Nat.pair 0 (2 * (c.unpair.2 / 2) + 1) = c
       rw [hbody, ← htag0, Nat.pair_unpair]
-    · simp only [Option.bind_eq_some_iff] at hdec
-      rcases hdec with ⟨ys, hys, hfdec⟩
-      rw [decTermFunc] at hfdec
-      split_ifs at hfdec with hlen
-      simp only [Option.map_eq_some_iff] at hfdec
-      rcases hfdec with ⟨f, hf, rfl⟩
-      obtain ⟨hlenl, hsound⟩ := seqFinList_sound _ _ _ _ _ hys
-      have hargs : (List.ofFn fun i : Fin c.unpair.2.unpair.1 ↦
-          encodeTerm (ys[i.1]'(by omega))) =
-          Denumerable.ofNat (List ℕ) c.unpair.2.unpair.2.unpair.2 := by
-        refine List.ext_getElem (by rw [List.length_ofFn, ← hlen, hlenl]) fun j hj₁ hj₂ ↦ ?_
-        rw [List.getElem_ofFn]
-        obtain ⟨hx, hdecj⟩ := hsound j hj₂
-        exact ih _ hx hdecj
-      rw [encodeTerm_func, encodeFunc_eq_of_decodeRCFFunc hf, hargs, Denumerable.encode_ofNat,
-        funcCode_def, Nat.pair_unpair, Nat.pair_unpair, ← htag1, Nat.pair_unpair]
+    · simp only [htag0, ↓reduceDIte] at hdec
+      by_cases htag1 : c.unpair.1 = 1
+      · simp only [htag1, ↓reduceDIte, Option.bind_eq_some_iff] at hdec
+        rcases hdec with ⟨ys, hys, hfdec⟩
+        rw [decTermFunc] at hfdec
+        split_ifs at hfdec with hlen
+        simp only [Option.map_eq_some_iff] at hfdec
+        rcases hfdec with ⟨f, hf, rfl⟩
+        obtain ⟨hlenl, hsound⟩ := seqFinList_sound _ _ _ _ _ hys
+        have hargs : (List.ofFn fun i : Fin c.unpair.2.unpair.1 ↦
+            encodeTerm (ys[i.val]'(by omega))) =
+            Denumerable.ofNat (List ℕ) c.unpair.2.unpair.2.unpair.2 := by
+          refine List.ext_getElem (by rw [List.length_ofFn, ← hlen, hlenl]) fun j hj₁ hj₂ ↦ ?_
+          rw [List.getElem_ofFn]
+          obtain ⟨hx, hdecj⟩ := hsound j hj₂
+          exact ih _ hx hdecj
+        rw [encodeTerm_func, encodeFunc_eq_of_decodeRCFFunc hf, hargs, Denumerable.encode_ofNat,
+          funcCode_def, Nat.pair_unpair, Nat.pair_unpair, ← htag1, Nat.pair_unpair]
+      · simp only [htag1, ↓reduceDIte, reduceCtorEq] at hdec
 
 private def decodeTermTuple (n m argsCode : ℕ) :
     Option (Fin m → (Language.ring.sum Language.order).Term (Empty ⊕ Fin n)) :=
   (seqOptionList (decodeRCFTerm n) (Denumerable.ofNat (List ℕ) argsCode)).bind fun ys ↦
-    if hlen : ys.length = m then some fun i ↦ ys[i.1]'(by omega) else none
+    if hlen : ys.length = m then some fun i ↦ ys[i.val]'(by omega) else none
 
 private lemma decodeTermTuple_eq_mapM (n m argsCode : ℕ) :
     decodeTermTuple n m argsCode =
       ((Denumerable.ofNat (List ℕ) argsCode).mapM (decodeRCFTerm n)).bind fun ys ↦
-        if hlen : ys.length = m then some fun i ↦ ys[i.1]'(by omega) else none := by
+        if hlen : ys.length = m then some fun i ↦ ys[i.val]'(by omega) else none := by
   rw [decodeTermTuple, seqOptionList_eq_mapM]
 
 private lemma decodeTermTuple_encode {n m : ℕ}
@@ -679,7 +684,7 @@ private lemma encode_eq_of_decodeTermTuple {n m argsCode : ℕ}
   split_ifs at hts with hlen
   simp only [Option.some.injEq] at hts; subst hts
   obtain ⟨hlenl, hsound⟩ := seqOptionList_sound _ _ _ hys
-  have hl : (List.ofFn fun i : Fin m ↦ encodeTerm (ys[i.1]'(by omega))) =
+  have hl : (List.ofFn fun i : Fin m ↦ encodeTerm (ys[i.val]'(by omega))) =
       Denumerable.ofNat (List ℕ) argsCode := by
     refine List.ext_getElem (by simp; omega) fun j hj₁ hj₂ ↦ ?_
     rw [List.getElem_ofFn]
@@ -729,7 +734,7 @@ theorem decodeRCFFormula_def (k c : ℕ) :
           (((Denumerable.ofNat (List ℕ) body.unpair.2.unpair.2).mapM
               (decodeRCFTerm k)).bind fun ys ↦
             if hlen : ys.length = body.unpair.1 then
-              some fun i ↦ ys[i.1]'(by omega)
+              some fun i ↦ ys[i.val]'(by omega)
             else none).map (BoundedFormula.rel R)
       | 3 =>
         if body.unpair.1 < c then
@@ -1007,10 +1012,10 @@ theorem decodeRCFDer_def (c : ℕ) :
         let a2 := b2.unpair.2.unpair.2.unpair.2
         (decodeRCFFunc m fCode).bind fun f ↦
           (((Denumerable.ofNat (List ℕ) a1).mapM (decodeRCFTerm n)).bind fun ys ↦
-            if hlen : ys.length = m then some fun i ↦ ys[i.1]'(by omega) else none).bind
+            if hlen : ys.length = m then some fun i ↦ ys[i.val]'(by omega) else none).bind
               fun ts₁ ↦
             (((Denumerable.ofNat (List ℕ) a2).mapM (decodeRCFTerm n)).bind fun ys ↦
-              if hlen : ys.length = m then some fun i ↦ ys[i.1]'(by omega) else none).map
+              if hlen : ys.length = m then some fun i ↦ ys[i.val]'(by omega) else none).map
               (.funcCong n m f ts₁)
       | 12 =>
         let m := b2.unpair.1
@@ -1019,10 +1024,10 @@ theorem decodeRCFDer_def (c : ℕ) :
         let a2 := b2.unpair.2.unpair.2.unpair.2
         (decodeRCFRel m rCode).bind fun R ↦
           (((Denumerable.ofNat (List ℕ) a1).mapM (decodeRCFTerm n)).bind fun ys ↦
-            if hlen : ys.length = m then some fun i ↦ ys[i.1]'(by omega) else none).bind
+            if hlen : ys.length = m then some fun i ↦ ys[i.val]'(by omega) else none).bind
               fun ts₁ ↦
             (((Denumerable.ofNat (List ℕ) a2).mapM (decodeRCFTerm n)).bind fun ys ↦
-              if hlen : ys.length = m then some fun i ↦ ys[i.1]'(by omega) else none).map
+              if hlen : ys.length = m then some fun i ↦ ys[i.val]'(by omega) else none).map
               (.relCong n m R ts₁)
       | 13 =>
         if b.unpair.1 < c then

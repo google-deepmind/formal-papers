@@ -72,6 +72,9 @@ as feasible points of the trivial-normalized cut-generating program (CGP):
   DOI `10.1287/mnsc.1050.0382`.
 - G. Cornuéjols, *Valid inequalities for mixed integer linear programs*, *Math. Program.*
   **112** (2008), 3--44, DOI `10.1007/s10107-006-0086-0`.
+* Gabriele Dragotto, Stefan Clarke, Jaime Fernández Fisac, Bartolomeo Stellato, *Differentiable
+  Cutting-plane Layers for Mixed-integer Linear Optimization*, arXiv:2311.03350 (2023) (source
+  licensed under CC0 1.0).
 -/
 
 public section

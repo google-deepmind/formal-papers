@@ -59,6 +59,11 @@ Hajaiej–Han–Hua:
 - `DiscreteSobolev.rpow_mul_prod_intSpiralRank_le_of_isLatticeSchwarzSymm`,
   `DiscreteSobolev.summable_prod_intSpiralRank_rpow`,
   `DiscreteSobolev.exists_subseq_tendsto_tsum_rpow_of_isLatticeSchwarzSymm`
+
+## References
+
+* Chao Ji, Kai Sheng, *Sharp Born--Infeld Sobolev inequality and extremal functions on the
+  lattice graph $\mathbb Z^N$*, arXiv:2609.18142 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -474,7 +479,7 @@ lemma fiberRearr_nonneg {N : ℕ} (i : Fin N) (u : (Fin N → ℤ) → ℝ) (x :
 private def fiberSplitEquiv {N : ℕ} (i : Fin N) :
     (Fin N → ℤ) ≃ ({y : Fin N → ℤ // y i = 0} × ℤ) where
   toFun x := (⟨Function.update x i 0, Function.update_self i 0 x⟩, x i)
-  invFun p := Function.update p.1.1 i p.2
+  invFun p := Function.update p.1.val i p.2
   left_inv x := by ext j; by_cases hj : j = i <;> simp [hj]
   right_inv p := by
     rcases p with ⟨⟨y, hy⟩, k⟩; ext j
@@ -543,35 +548,36 @@ theorem ncard_setOf_lt_fiberRearr {N : ℕ} (i : Fin N) {u : (Fin N → ℤ) →
   let Sfib := U.image fun x ↦ x i
   have hcard_eq (g : (Fin N → ℤ) → ℝ) (hg : ∀ x, t < g x → x ∈ U) :
       {x : Fin N → ℤ | t < g x}.ncard =
-        ∑ y ∈ Sbase, {k : ℤ | t < g (Function.update y.1 i k)}.ncard := by
+        ∑ y ∈ Sbase, {k : ℤ | t < g (Function.update y.val i k)}.ncard := by
     have hfin_g : {x : Fin N → ℤ | t < g x}.Finite := U.finite_toSet.subset fun x hx ↦ hg x hx
     rw [← hfin_g.coe_toFinset, Set.ncard_coe_finset]
     have heq1 : hfin_g.toFinset.card =
-        ((Sbase ×ˢ Sfib).filter fun p ↦ t < g (Function.update p.1.1 i p.2)).card :=
+        ((Sbase ×ˢ Sfib).filter fun p ↦ t < g (Function.update p.1.val i p.2)).card :=
       Finset.card_bij (fun x _ ↦ fiberSplitEquiv i x)
         (fun x hx ↦ Finset.mem_filter.2 ⟨Finset.mem_product.2
           ⟨Finset.mem_image_of_mem _ (hg x (hfin_g.mem_toFinset.1 hx)),
             Finset.mem_image_of_mem _ (hg x (hfin_g.mem_toFinset.1 hx))⟩,
           by simpa [fiberSplitEquiv] using hfin_g.mem_toFinset.1 hx⟩)
         (fun _ _ _ _ h ↦ (fiberSplitEquiv i).injective h)
-        (fun ⟨y, k⟩ hp ↦ ⟨Function.update y.1 i k, hfin_g.mem_toFinset.2 (Finset.mem_filter.1 hp).2,
+        (fun ⟨y, k⟩ hp ↦ ⟨Function.update y.val i k,
+          hfin_g.mem_toFinset.2 (Finset.mem_filter.1 hp).2,
           (fiberSplitEquiv i).right_inv (y, k)⟩)
     rw [heq1, Finset.card_filter, Finset.sum_product]
     refine Finset.sum_congr rfl fun y _ ↦ ?_
-    have hfin_k : {k : ℤ | t < g (Function.update y.1 i k)}.Finite :=
-      hfin_g.preimage (update_injOn y.1 i _)
+    have hfin_k : {k : ℤ | t < g (Function.update y.val i k)}.Finite :=
+      hfin_g.preimage (update_injOn y.val i _)
     dsimp only; rw [← hfin_k.coe_toFinset, Set.ncard_coe_finset, ← Finset.card_filter]
     congr 1; ext k
     simp only [Finset.mem_filter, hfin_k.mem_toFinset, Set.mem_ofPred_eq, and_iff_right_iff_imp]
-    intro hk; exact Finset.mem_image.2 ⟨Function.update y.1 i k, hg _ hk, by simp⟩
+    intro hk; exact Finset.mem_image.2 ⟨Function.update y.val i k, hg _ hk, by simp⟩
   rw [hcard_eq (fiberRearr i u) fun x hx ↦ Finset.mem_union_right _ (hfin_f.mem_toFinset.2 hx),
     hcard_eq u fun x hx ↦ Finset.mem_union_left _ (hfin_u.mem_toFinset.2 hx)]
   refine Finset.sum_congr rfl fun y _ ↦ ?_
-  have hfib : ∀ k, fiberRearr i u (Function.update y.1 i k) =
-      intSchwarzRearr (fun m ↦ u (Function.update y.1 i m)) k := fun k ↦ by
+  have hfib : ∀ k, fiberRearr i u (Function.update y.val i k) =
+      intSchwarzRearr (fun m ↦ u (Function.update y.val i m)) k := fun k ↦ by
     rw [fiberRearr_def, Function.update_self]; congr 1; ext m; rw [Function.update_idem]
   simp_rw [hfib]
-  exact ncard_setOf_lt_intSchwarzRearr (fun _ hs ↦ finite_fiber_setOf_lt hu i y.1 hs) ht
+  exact ncard_setOf_lt_intSchwarzRearr (fun _ hs ↦ finite_fiber_setOf_lt hu i y.val hs) ht
 
 private lemma fiberRearr_axis_antitone {N : ℕ} (i : Fin N) {u : (Fin N → ℤ) → ℝ}
     (hu : IsDiscreteRearrangeable u) (x : Fin N → ℤ) {a b : ℤ}
@@ -762,42 +768,42 @@ private lemma ncard_setOf_eq_latticeSchwarzRearr {N : ℕ} {u : (Fin N → ℤ) 
 private lemma exists_equiv_pos_latticeSchwarzRearr {N : ℕ} {u : (Fin N → ℤ) → ℝ}
     (hu : IsDiscreteRearrangeable u) :
     ∃ e : {x : Fin N → ℤ // 0 < u x} ≃ {y : Fin N → ℤ // 0 < latticeSchwarzRearr N u y},
-      ∀ x, latticeSchwarzRearr N u (e x).1 = u x.1 := by
+      ∀ x, latticeSchwarzRearr N u (e x).val = u x.val := by
   classical
   have hu_star := isDiscreteRearrangeable_latticeSchwarzRearr hu
   have hex_c (c : {r : ℝ // 0 < r}) :
-      Nonempty ({x : Fin N → ℤ // u x = c.1} ≃
-        {y : Fin N → ℤ // latticeSchwarzRearr N u y = c.1}) := by
-    have hfin1 : {x : Fin N → ℤ | u x = c.1}.Finite :=
-      (hu.finite_setOf_lt (half_pos c.2)).subset fun x (hx : u x = c.1) ↦
-        (half_lt_self c.2).trans_eq hx.symm
-    have hfin2 : {y : Fin N → ℤ | latticeSchwarzRearr N u y = c.1}.Finite :=
-      (hu_star.finite_setOf_lt (half_pos c.2)).subset
-        fun y (hy : latticeSchwarzRearr N u y = c.1) ↦ (half_lt_self c.2).trans_eq hy.symm
-    have : Finite {x : Fin N → ℤ // u x = c.1} := hfin1.to_subtype
-    have : Finite {y : Fin N → ℤ // latticeSchwarzRearr N u y = c.1} := hfin2.to_subtype
+      Nonempty ({x : Fin N → ℤ // u x = c.val} ≃
+        {y : Fin N → ℤ // latticeSchwarzRearr N u y = c.val}) := by
+    have hfin1 : {x : Fin N → ℤ | u x = c.val}.Finite :=
+      (hu.finite_setOf_lt (half_pos c.property)).subset fun x (hx : u x = c.val) ↦
+        (half_lt_self c.property).trans_eq hx.symm
+    have hfin2 : {y : Fin N → ℤ | latticeSchwarzRearr N u y = c.val}.Finite :=
+      (hu_star.finite_setOf_lt (half_pos c.property)).subset
+        fun y (hy : latticeSchwarzRearr N u y = c.val) ↦ (half_lt_self c.property).trans_eq hy.symm
+    have : Finite {x : Fin N → ℤ // u x = c.val} := hfin1.to_subtype
+    have : Finite {y : Fin N → ℤ // latticeSchwarzRearr N u y = c.val} := hfin2.to_subtype
     refine Finite.card_eq.mp ?_
-    calc Nat.card {x : Fin N → ℤ // u x = c.1}
-        = Nat.card ({x : Fin N → ℤ | u x = c.1} : Set (Fin N → ℤ)) := rfl
-      _ = {x : Fin N → ℤ | u x = c.1}.ncard := Nat.card_coe_set_eq _
-      _ = {y : Fin N → ℤ | latticeSchwarzRearr N u y = c.1}.ncard :=
-          (ncard_setOf_eq_latticeSchwarzRearr hu c.2).symm
-      _ = Nat.card ({y : Fin N → ℤ | latticeSchwarzRearr N u y = c.1} : Set (Fin N → ℤ)) :=
+    calc Nat.card {x : Fin N → ℤ // u x = c.val}
+        = Nat.card ({x : Fin N → ℤ | u x = c.val} : Set (Fin N → ℤ)) := rfl
+      _ = {x : Fin N → ℤ | u x = c.val}.ncard := Nat.card_coe_set_eq _
+      _ = {y : Fin N → ℤ | latticeSchwarzRearr N u y = c.val}.ncard :=
+          (ncard_setOf_eq_latticeSchwarzRearr hu c.property).symm
+      _ = Nat.card ({y : Fin N → ℤ | latticeSchwarzRearr N u y = c.val} : Set (Fin N → ℤ)) :=
           (Nat.card_coe_set_eq _).symm
-      _ = Nat.card {y : Fin N → ℤ // latticeSchwarzRearr N u y = c.1} := rfl
-  let e1 : {x : Fin N → ℤ // 0 < u x} ≃ Σ c : {r : ℝ // 0 < r}, {x // u x = c.1} :=
-    { toFun := fun x ↦ ⟨⟨u x.1, x.2⟩, ⟨x.1, rfl⟩⟩
-      invFun := fun p ↦ ⟨p.2.1, p.2.2.symm ▸ p.1.2⟩
+      _ = Nat.card {y : Fin N → ℤ // latticeSchwarzRearr N u y = c.val} := rfl
+  let e1 : {x : Fin N → ℤ // 0 < u x} ≃ Σ c : {r : ℝ // 0 < r}, {x // u x = c.val} :=
+    { toFun := fun x ↦ ⟨⟨u x.val, x.property⟩, ⟨x.val, rfl⟩⟩
+      invFun := fun p ↦ ⟨p.2.val, p.2.property.symm ▸ p.1.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := by rintro ⟨⟨c, hc⟩, ⟨x, hxc⟩⟩; dsimp at hxc; subst hxc; rfl }
-  let e2 : (Σ c : {r : ℝ // 0 < r}, {y // latticeSchwarzRearr N u y = c.1}) ≃
+  let e2 : (Σ c : {r : ℝ // 0 < r}, {y // latticeSchwarzRearr N u y = c.val}) ≃
       {y : Fin N → ℤ // 0 < latticeSchwarzRearr N u y} :=
-    { toFun := fun p ↦ ⟨p.2.1, p.2.2.symm ▸ p.1.2⟩
-      invFun := fun y ↦ ⟨⟨latticeSchwarzRearr N u y.1, y.2⟩, ⟨y.1, rfl⟩⟩
+    { toFun := fun p ↦ ⟨p.2.val, p.2.property.symm ▸ p.1.property⟩
+      invFun := fun y ↦ ⟨⟨latticeSchwarzRearr N u y.val, y.property⟩, ⟨y.val, rfl⟩⟩
       left_inv := by rintro ⟨⟨c, hc⟩, ⟨y, hyc⟩⟩; dsimp at hyc; subst hyc; rfl
       right_inv := fun _ ↦ rfl }
   exact ⟨(e1.trans (Equiv.sigmaCongrRight fun c ↦ Classical.choice (hex_c c))).trans e2,
-    fun x ↦ ((Classical.choice (hex_c ⟨u x.1, x.2⟩)) ⟨x.1, rfl⟩).2⟩
+    fun x ↦ ((Classical.choice (hex_c ⟨u x.val, x.property⟩)) ⟨x.val, rfl⟩).property⟩
 
 /-- Equimeasurability of `DiscreteSobolev.latticeSchwarzRearr` for real series: for any `Φ : ℝ → ℝ`
 with `Φ 0 = 0`, `∑' x, Φ (latticeSchwarzRearr N u x) = ∑' x, Φ (u x)`. -/
@@ -806,11 +812,11 @@ theorem tsum_comp_latticeSchwarzRearr {N : ℕ} {u : (Fin N → ℤ) → ℝ}
     ∑' x : Fin N → ℤ, Φ (latticeSchwarzRearr N u x) = ∑' x : Fin N → ℤ, Φ (u x) := by
   obtain ⟨e, he⟩ := exists_equiv_pos_latticeSchwarzRearr hu
   have hu_star := isDiscreteRearrangeable_latticeSchwarzRearr hu
-  have h1 : ∑' x : Fin N → ℤ, Φ (u x) = ∑' x : {x // 0 < u x}, Φ (u x.1) :=
+  have h1 : ∑' x : Fin N → ℤ, Φ (u x) = ∑' x : {x // 0 < u x}, Φ (u x.val) :=
     (tsum_subtype_eq_of_support_subset (s := {x | 0 < u x}) fun x hx ↦ by
       by_contra hn; exact hx (by simp [le_antisymm (not_lt.1 hn) (hu.nonneg x), hΦ₀])).symm
   have h2 : ∑' y : Fin N → ℤ, Φ (latticeSchwarzRearr N u y) =
-      ∑' y : {y // 0 < latticeSchwarzRearr N u y}, Φ (latticeSchwarzRearr N u y.1) :=
+      ∑' y : {y // 0 < latticeSchwarzRearr N u y}, Φ (latticeSchwarzRearr N u y.val) :=
     (tsum_subtype_eq_of_support_subset (s := {y | 0 < latticeSchwarzRearr N u y}) fun y hy ↦ by
       by_contra hn; exact hy (by simp [le_antisymm (not_lt.1 hn) (hu_star.nonneg y), hΦ₀])).symm
   rw [h2, h1, ← e.tsum_eq]; simp_rw [he]
@@ -862,7 +868,7 @@ lemma isLatticeSchwarzSymm_def {N : ℕ} (u : (Fin N → ℤ) → ℝ) :
     IsLatticeSchwarzSymm u ↔ IsDiscreteRearrangeable u ∧ latticeSchwarzRearr N u = u := Iff.rfl
 
 private lemma latticeSchwarzStep_axis_antitone {N m : ℕ} {u : (Fin N → ℤ) → ℝ}
-    (hu : IsDiscreteRearrangeable u) (i : Fin N) (hi : i.1 < m)
+    (hu : IsDiscreteRearrangeable u) (i : Fin N) (hi : i.val < m)
     (x : Fin N → ℤ) {a b : ℤ} (hab : intSpiralRank a ≤ intSpiralRank b) :
     latticeSchwarzStep N u m (Function.update x i b) ≤
       latticeSchwarzStep N u m (Function.update x i a) := by
@@ -870,7 +876,7 @@ private lemma latticeSchwarzStep_axis_antitone {N m : ℕ} {u : (Fin N → ℤ) 
   | zero => omega
   | succ m ih =>
     rw [latticeSchwarzStep_succ]; split_ifs with hm
-    · by_cases him : i.1 = m
+    · by_cases him : i.val = m
       · obtain rfl : i = ⟨m, hm⟩ := Fin.ext him
         exact fiberRearr_axis_antitone ⟨m, hm⟩ (isDiscreteRearrangeable_latticeSchwarzStep hu) x hab
       · exact fiberRearr_preserves_axis_antitone (fun h ↦ him (congrArg Fin.val h))
@@ -888,7 +894,7 @@ theorem isLatticeSchwarzSymm_iff_forall_axis_antitone {N : ℕ} {u : (Fin N → 
             u (Function.update x i b) ≤ u (Function.update x i a) := by
   constructor
   · rintro ⟨hu, heq⟩; refine ⟨hu, fun i x a b hab ↦ ?_⟩
-    rw [← heq, latticeSchwarzRearr_def]; exact latticeSchwarzStep_axis_antitone hu i i.2 x hab
+    rw [← heq, latticeSchwarzRearr_def]; exact latticeSchwarzStep_axis_antitone hu i i.isLt x hab
   · rintro ⟨hu, hanti⟩; refine ⟨hu, ?_⟩
     have haux (m : ℕ) : latticeSchwarzStep N u m = u := by
       induction m with
@@ -906,7 +912,7 @@ theorem isLatticeSchwarzSymm_latticeSchwarzRearr {N : ℕ} {u : (Fin N → ℤ) 
     (hu : IsDiscreteRearrangeable u) : IsLatticeSchwarzSymm (latticeSchwarzRearr N u) := by
   rw [isLatticeSchwarzSymm_iff_forall_axis_antitone]
   exact ⟨isDiscreteRearrangeable_latticeSchwarzRearr hu,
-    fun i x _ _ hab ↦ latticeSchwarzStep_axis_antitone hu i i.2 x hab⟩
+    fun i x _ _ hab ↦ latticeSchwarzStep_axis_antitone hu i i.isLt x hab⟩
 
 /-- Pointwise limit closure of `DiscreteSobolev.IsLatticeSchwarzSymm` (Hajaiej–Han–Hua Prop. 4.15).
 -/
@@ -949,7 +955,7 @@ private lemma le_of_forall_intSpiralRank_le {N : ℕ} {u : (Fin N → ℤ) → �
     (hu : IsLatticeSchwarzSymm u) {x y : Fin N → ℤ}
     (hle : ∀ i : Fin N, intSpiralRank (y i) ≤ intSpiralRank (x i)) : u x ≤ u y := by
   have hanti := (isLatticeSchwarzSymm_iff_forall_axis_antitone.1 hu).2
-  let blend : ℕ → Fin N → ℤ := fun m i ↦ if i.1 < m then y i else x i
+  let blend : ℕ → Fin N → ℤ := fun m i ↦ if i.val < m then y i else x i
   have hstep (m : ℕ) : u (blend m) ≤ u (blend (m + 1)) := by
     by_cases hm : m < N
     · let i0 : Fin N := ⟨m, hm⟩
@@ -958,15 +964,15 @@ private lemma le_of_forall_intSpiralRank_le {N : ℕ} {u : (Fin N → ℤ) → �
       have h2 : blend (m + 1) = Function.update (blend m) i0 (y i0) := by
         ext j; by_cases hj : j = i0
         · subst hj; simp [blend, i0]
-        · have hjne : j.1 ≠ m := fun h ↦ hj (Fin.ext h)
-          simp [blend, hj, show j.1 < m + 1 ↔ j.1 < m by omega]
+        · have hjne : j.val ≠ m := fun h ↦ hj (Fin.ext h)
+          simp [blend, hj, show j.val < m + 1 ↔ j.val < m by omega]
       rw [h1, h2]; exact hanti i0 (blend m) (y i0) (x i0) (hle i0)
     · exact le_of_eq (congrArg u (funext fun j ↦ by
-        have hj1 : j.1 < m := lt_of_lt_of_le j.2 (Nat.le_of_not_lt hm)
+        have hj1 : j.val < m := lt_of_lt_of_le j.isLt (Nat.le_of_not_lt hm)
         simp [blend, hj1, Nat.lt_succ_of_lt hj1]))
   have hmono (m : ℕ) : u (blend 0) ≤ u (blend m) := by
     induction m with | zero => exact le_rfl | succ m ih => exact ih.trans (hstep m)
-  simpa [blend, (funext fun j ↦ ite_eq_left_iff.mpr fun h ↦ absurd j.2 h : blend N = y)]
+  simpa [blend, (funext fun j ↦ ite_eq_left_iff.mpr fun h ↦ absurd j.isLt h : blend N = y)]
     using hmono N
 
 /-- Box pointwise decay bound: for `DiscreteSobolev.IsLatticeSchwarzSymm u` with
@@ -1081,9 +1087,9 @@ theorem exists_subseq_tendsto_tsum_rpow_of_isLatticeSchwarzSymm {N : ℕ}
   have hcpt : CompactSpace (Set.Icc (0 : ℝ) M) := isCompact_iff_compactSpace.1 isCompact_Icc
   obtain ⟨v_sub, φ, hφ_mono, hφ_lim⟩ :=
     CompactSpace.tendsto_subseq (fun n x ↦ (⟨u n x, hu_le_M n x⟩ : Set.Icc (0 : ℝ) M))
-  let v : (Fin N → ℤ) → ℝ := fun x ↦ (v_sub x).1
+  let v : (Fin N → ℤ) → ℝ := fun x ↦ (v_sub x).val
   have hv_lim : ∀ x : Fin N → ℤ, Tendsto (fun k ↦ u (φ k) x) atTop (𝓝 (v x)) := fun x ↦
-    continuous_subtype_val.continuousAt.tendsto.comp ((tendsto_pi_nhds.1 hφ_lim) x)
+    continuous_subtypeVal.continuousAt.tendsto.comp ((tendsto_pi_nhds.1 hφ_lim) x)
   have hv_sum_le (s : Finset (Fin N → ℤ)) : ∑ x ∈ s, |v x| ^ p ≤ C := by
     have htend := tendsto_finsetSum s fun x _ ↦
       (continuous_abs.rpow_const fun _ ↦ Or.inr hp.le).continuousAt.tendsto.comp (hv_lim x)
@@ -1091,7 +1097,7 @@ theorem exists_subseq_tendsto_tsum_rpow_of_isLatticeSchwarzSymm {N : ℕ}
       fun x _ ↦ Real.rpow_nonneg (abs_nonneg _) p).trans (hu_bd (φ k)))
   have hv_summ := summable_of_sum_le (fun _ ↦ Real.rpow_nonneg (abs_nonneg _) p) hv_sum_le
   have hv_tsum_le := hv_summ.tsum_le_of_sum_le hv_sum_le
-  have hv_nonneg : ∀ x, 0 ≤ v x := fun x ↦ (v_sub x).2.1
+  have hv_nonneg : ∀ x, 0 ≤ v x := fun x ↦ (v_sub x).property.1
   have hv_symm : IsLatticeSchwarzSymm v := isLatticeSchwarzSymm_of_tendsto_pointwise
     (fun k ↦ hu_symm (φ k)) hv_lim (IsDiscreteRearrangeable.of_summable_rpow hp hv_nonneg hv_summ).2
   let q : ℝ := α / p; have hq : 1 < q := (one_lt_div hp).2 hpα; have hα0 : 0 < α := hp.trans hpα

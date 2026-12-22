@@ -40,6 +40,11 @@ bridges characterizing finitary positive existential formulas inside $\Sigma_1$ 
   `FirstOrder.Language.BoundedFormulaInf.exists_lt_omega_one_isLevySigma_equivTo`: the
   infinitary Borel / Lévy hierarchy generated from embedded finitary quantifier-free formulas,
   inclusions from `IsSigma`/`IsPi`, two-way De Morgan duality, and exhaustiveness below $\omega_1$.
+
+## References
+
+* Matthew Harrison-Trainor, Miles Kretschmer, *Infinitary Logic Has No Expressive Efficiency
+  Over Finitary Logic*, arXiv:2209.05615 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

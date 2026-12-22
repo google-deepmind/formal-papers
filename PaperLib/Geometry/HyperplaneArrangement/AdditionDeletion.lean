@@ -51,7 +51,6 @@ private abbrev Der (K : Type*) [Field K] (n : ℕ) :=
 private abbrev Arr (K : Type*) [Field K] (n : ℕ) := Finset (ℙ K (Dual K (Fin n → K)))
 
 /-! ### 1. Adapted coordinates and the Ziegler–Terao restriction map -/
-
 section AdaptedCoords
 variable (K : Type*) [Field K]
 
@@ -67,15 +66,15 @@ def projZeroHyperplane (n : ℕ) : ℙ K (Dual K (Fin (n + 1) → K)) :=
   hyperplane_mk (projZero_ne_zero K n)
 /-- Linear equivalence identifying `{x 0 = 0} ≤ (Fin (n + 1) → K)` with `Fin n → K`. -/
 def tailHyperplaneEquiv (n : ℕ) : ↥(hyperplane (projZeroHyperplane K n)) ≃ₗ[K] (Fin n → K) where
-  toFun v := Fin.tail v.1
+  toFun v := Fin.tail v.val
   invFun w := ⟨Fin.cons 0 w, by rw [hyperplane_projZeroHyperplane]; simp⟩
   map_add' _ _ := rfl; map_smul' _ _ := rfl; right_inv _ := rfl
   left_inv v := Subtype.ext <| funext fun i ↦ Fin.cases
-    (by simpa using (by simpa [hyperplane_projZeroHyperplane] using v.2 : v.1 0 = 0).symm)
+    (by simpa using (by simpa [hyperplane_projZeroHyperplane] using v.property : v.val 0 = 0).symm)
     (fun _ ↦ by simp [Fin.tail]) i
 @[simp, grind =] theorem tailHyperplaneEquiv_apply (n : ℕ)
     (v : ↥(hyperplane (projZeroHyperplane K n))) :
-    tailHyperplaneEquiv K n v = Fin.tail v.1 := by rfl
+    tailHyperplaneEquiv K n v = Fin.tail v.val := by rfl
 @[simp, grind =] theorem tailHyperplaneEquiv_symm_apply (n : ℕ) (w : Fin n → K) :
     ((tailHyperplaneEquiv K n).symm w : Fin (n + 1) → K) = Fin.cons 0 w := by rfl
 /-- Coordinate realization in `Fin n → K` of restricting `B` to `projZeroHyperplane K n`. -/
@@ -455,11 +454,11 @@ private lemma homog_span_coeffs {σ : Type*} [Fintype σ] {A : Finset (ℙ K (Du
   by_cases h : d j ≤ k <;> simp [h]
 private lemma sum_subtype_filter {ι M : Type*} [Fintype ι] [AddCommMonoid M]
     (p : ι → Prop) [DecidablePred p] (f : ι → M) :
-    ∑ i ∈ Finset.univ.filter p, f i = ∑ x : {i : ι // p i}, f x.1 :=
+    ∑ i ∈ Finset.univ.filter p, f i = ∑ x : {i : ι // p i}, f x.val :=
   Finset.sum_subtype (Finset.univ.filter p) (by simp) f
 private lemma sum_eq_sum_subtype {ι M : Type*} [Fintype ι] [AddCommMonoid M]
     (p : ι → Prop) [DecidablePred p] (f : ι → M) (h0 : ∀ i, ¬ p i → f i = 0) :
-    ∑ i, f i = ∑ x : {i : ι // p i}, f x.1 := by
+    ∑ i, f i = ∑ x : {i : ι // p i}, f x.val := by
   rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.filter p))
     (fun i _ hi ↦ h0 i fun h ↦ hi (Finset.mem_filter.mpr ⟨Finset.mem_univ i, h⟩)),
     sum_subtype_filter]
@@ -548,15 +547,15 @@ private lemma isFreeCoord_of_erase_of_restrictCoordZero {n d : ℕ}
     have hcard : Fintype.card T < Fintype.card S := by
       have h1 := card_subtype_of_multiset_eq hmult (· ≤ d); simp only [le_refl, ↓reduceIte] at h1
       change Fintype.card {i // deg'' i ≤ d} < Fintype.card {j // deg j ≤ d}; omega
-    have hg0 : ∀ j : S, evalZeroAlgHom (θ j.1 (X 0)) = 0 := fun j ↦ by
-      rw [hg_eq]; rcases lt_or_eq_of_le j.2 with h | h <;> simp [hg_zero, hall, h]
+    have hg0 : ∀ j : S, evalZeroAlgHom (θ j.val (X 0)) = 0 := fun j ↦ by
+      rw [hg_eq]; rcases lt_or_eq_of_le j.property with h | h <;> simp [hg_zero, hall, h]
     choose c hc_eq hc_zero _ using fun j : S ↦ homog_span_coeffs hφd hspan''
       (restrictDeriv_mem_logDerSubmodule hH0
-        (mem_logDerSubmodule_of_erase_of_evalZero_eq_zero (hθd j.1).1 (hg0 j)))
-      (isHomogeneousDeriv_restrictDeriv (hθd j.1).2)
+        (mem_logDerSubmodule_of_erase_of_evalZero_eq_zero (hθd j.val).1 (hg0 j)))
+      (isHomogeneousDeriv_restrictDeriv (hθd j.val).2)
     let K' := FractionRing (Poly K n); let ι := algebraMap (Poly K n) K'
     obtain ⟨x, hx, j₁, hj₁⟩ := Fintype.not_linearIndependent_iff.mp (show
-      ¬ LinearIndependent K' (fun (j : S) (i : T) ↦ ι (c j i.1)) from fun hli ↦ by
+      ¬ LinearIndependent K' (fun (j : S) (i : T) ↦ ι (c j i.val)) from fun hli ↦ by
         have hle := hli.fintype_card_le_finrank; rw [Module.finrank_pi] at hle; omega)
     let y : Fin (n + 1) → K' := fun j ↦ if h : deg j ≤ d then x ⟨j, h⟩ else 0
     let M := (saitoMatrix θ).map evalZeroAlgHom.toRingHom; let N := M.map ι
@@ -565,16 +564,16 @@ private lemma isFreeCoord_of_erase_of_restrictCoordZero {n d : ℕ}
         sum_eq_sum_subtype (fun j : Fin (n + 1) ↦ deg j ≤ d) _ fun j hj ↦ by simp [y, hj]]
       refine Fin.cases (Finset.sum_eq_zero fun j _ ↦ by simp [N, M, saitoMatrix_apply, hg0 j])
         (fun k ↦ ?_) r
-      calc ∑ j : S, N k.succ j.1 * y j.1
-          = ∑ j : S, x j * ∑ i : T, ι (c j i.1) * ι (φ i.1 (X k)) :=
+      calc ∑ j : S, N k.succ j.val * y j.val
+          = ∑ j : S, x j * ∑ i : T, ι (c j i.val) * ι (φ i.val (X k)) :=
             Finset.sum_congr rfl fun j _ ↦ by
-              simp only [y, j.2, ↓reduceDIte, N, M, Matrix.map_apply, saitoMatrix_apply]
-              rw [mul_comm]; congr 1; change ι (evalZeroAlgHom (θ j.1 (X k.succ))) = _
+              simp only [y, j.property, ↓reduceDIte, N, M, Matrix.map_apply, saitoMatrix_apply]
+              rw [mul_comm]; congr 1; change ι (evalZeroAlgHom (θ j.val (X k.succ))) = _
               rw [← restrictDeriv_X, ← hc_eq j, deriv_sum_apply, map_sum, sum_eq_sum_subtype
                 (fun i : Fin n ↦ deg'' i ≤ d) _ fun i hi ↦ by
-                  have := j.2; simp [hc_zero j i (by omega)]]
+                  have := j.property; simp [hc_zero j i (by omega)]]
               exact Finset.sum_congr rfl fun _ _ ↦ by simp [map_mul]
-        _ = ∑ i : T, (∑ j : S, x j * ι (c j i.1)) * ι (φ i.1 (X k)) := by
+        _ = ∑ i : T, (∑ j : S, x j * ι (c j i.val)) * ι (φ i.val (X k)) := by
             simp_rw [Finset.mul_sum, ← mul_assoc]; rw [Finset.sum_comm]
             exact Finset.sum_congr rfl fun _ _ ↦ (Finset.sum_mul ..).symm
         _ = 0 := Finset.sum_eq_zero fun i _ ↦ by
@@ -585,7 +584,7 @@ private lemma isFreeCoord_of_erase_of_restrictCoordZero {n d : ℕ}
       obtain ⟨Ni, hNi⟩ := ((Matrix.isUnit_iff_isUnit_det N).mpr (Ne.isUnit hdet0)).exists_left_inv
       have h1 := congrArg Ni.mulVec hNy
       rw [Matrix.mulVec_mulVec, hNi, Matrix.one_mulVec, Matrix.mulVec_zero] at h1
-      simpa [y, j₁.2] using congrFun h1 j₁.1
+      simpa [y, j₁.property] using congrFun h1 j₁.val
     have h1 : Associated (evalZeroAlgHom.toRingHom (saitoMatrix θ).det)
         (evalZeroAlgHom (definingPoly B')) := hdet'.map evalZeroAlgHom.toRingHom.toMonoidHom
     rw [← ringHom_map_det_eq evalZeroAlgHom.toRingHom (saitoMatrix θ), hQ'_eq] at h1
@@ -668,7 +667,8 @@ private lemma isFreeCoord_erase_of_restrictCoordZero {n d : ℕ}
     (restrictDeriv_mem_logDerSubmodule hH0 (hθd j).1) (isHomogeneousDeriv_restrictDeriv (hθd j).2)
   choose Mk hMk using fun (k : ℕ) (i : {i : Fin n // deg'' i = k})
       (j : {j : Fin (n + 1) // deg j = k}) ↦
-    exists_C_of_isHomogeneous_zero (by simpa [i.2, j.2] using hA_hom j.1 i.1 (by omega))
+    exists_C_of_isHomogeneous_zero
+      (by simpa [i.property, j.property] using hA_hom j.val i.val (by omega))
   let Lift (k : ℕ) (i : Fin n) : Prop := ∃ b : Fin (n + 1) → Poly K n,
     ∑ j, b j • restrictDeriv (θ j) = φ i ∧ ∀ j, k < deg j → b j = 0
   have hstep : ∀ (k : ℕ) (c : {j : Fin (n + 1) // deg j = k} → K),
@@ -676,13 +676,15 @@ private lemma isFreeCoord_erase_of_restrictCoordZero {n d : ℕ}
         (∀ j, k ≤ deg j → p j = 0) ∧
         ∑ j, ((if h : deg j = k then (C (c ⟨j, h⟩) : Poly K n) else 0) - p j) •
           restrictDeriv (θ j) = ∑ i : {i : Fin n // deg'' i = k},
-            (C (Matrix.mulVecLin (Matrix.of (Mk k)) c i) : Poly K n) • φ i.1 := fun k c hlt ↦ by
-    let f : Fin n → Poly K n := fun i ↦ ∑ j : {j : Fin (n + 1) // deg j = k}, C (c j) * A j.1 i
-    choose B' hB'_eq hB'_zero using fun i : {i : Fin n // deg'' i < k} ↦ hlt i.1 i.2
-    refine ⟨fun j ↦ ∑ i : {i : Fin n // deg'' i < k}, f i.1 * B' i j, fun j hge ↦
-      Finset.sum_eq_zero fun i _ ↦ by rw [hB'_zero i j (by have := i.2; omega), mul_zero], ?_⟩
+            (C (Matrix.mulVecLin (Matrix.of (Mk k)) c i) : Poly K n) • φ i.val := fun k c hlt ↦ by
+    let f : Fin n → Poly K n := fun i ↦
+      ∑ j : {j : Fin (n + 1) // deg j = k}, C (c j) * A j.val i
+    choose B' hB'_eq hB'_zero using fun i : {i : Fin n // deg'' i < k} ↦ hlt i.val i.property
+    refine ⟨fun j ↦ ∑ i : {i : Fin n // deg'' i < k}, f i.val * B' i j, fun j hge ↦
+      Finset.sum_eq_zero fun i _ ↦ by
+        rw [hB'_zero i j (by have := i.property; omega), mul_zero], ?_⟩
     rw [Finset.sum_congr rfl fun _ _ ↦ sub_smul .., Finset.sum_sub_distrib,
-      show ∑ j, (∑ i : {i : Fin n // deg'' i < k}, f i.1 * B' i j) • restrictDeriv (θ j) =
+      show ∑ j, (∑ i : {i : Fin n // deg'' i < k}, f i.val * B' i j) • restrictDeriv (θ j) =
           ∑ i ∈ Finset.univ.filter fun i : Fin n ↦ deg'' i < k, f i • φ i by
         simp_rw [Finset.sum_smul, mul_smul]
         rw [Finset.sum_comm, sum_subtype_filter (fun i : Fin n ↦ deg'' i < k)]
@@ -690,8 +692,8 @@ private lemma isFreeCoord_erase_of_restrictCoordZero {n d : ℕ}
       show ∑ j : Fin (n + 1), (if h : deg j = k then (C (c ⟨j, h⟩) : Poly K n) else 0) •
           restrictDeriv (θ j) = ∑ i : Fin n, f i • φ i by
         rw [sum_eq_sum_subtype (fun j : Fin (n + 1) ↦ deg j = k) _ fun j hj ↦ by simp [hj],
-          Finset.sum_congr rfl fun j _ ↦ show _ = ∑ i : Fin n, (C (c j) * A j.1 i) • φ i by
-            simp only [j.2, ↓reduceDIte, ← hA_eq j.1, Finset.smul_sum]
+          Finset.sum_congr rfl fun j _ ↦ show _ = ∑ i : Fin n, (C (c j) * A j.val i) • φ i by
+            simp only [j.property, ↓reduceDIte, ← hA_eq j.val, Finset.smul_sum]
             exact Finset.sum_congr rfl fun _ _ ↦ smul_smul .., Finset.sum_comm]
         exact Finset.sum_congr rfl fun _ _ ↦ (Finset.sum_smul ..).symm,
       ← Finset.sum_sdiff (Finset.subset_univ (Finset.univ.filter fun i : Fin n ↦ deg'' i < k)),
@@ -701,15 +703,15 @@ private lemma isFreeCoord_erase_of_restrictCoordZero {n d : ℕ}
           Finset.disjoint_filter.mpr fun _ _ h1 h2 ↦ by omega⟩) (fun i hi hni ↦ by
         have hgt : k < deg'' i := by simp at hi hni; omega
         rw [show f i = 0 from Finset.sum_eq_zero fun j _ ↦ by
-          rw [hA_zero j.1 i (by have := j.2; omega), mul_zero], zero_smul]),
+          rw [hA_zero j.val i (by have := j.property; omega), mul_zero], zero_smul]),
       sum_subtype_filter (fun i : Fin n ↦ deg'' i = k)]
-    exact Finset.sum_congr rfl fun i _ ↦ congrArg (· • φ i.1) <| by
+    exact Finset.sum_congr rfl fun i _ ↦ congrArg (· • φ i.val) <| by
       simp_rw [f, hMk k i, ← map_mul, ← map_sum, mul_comm (c _)]; rfl
   have hη_of_ker : ∀ (k : ℕ) (c : {j : Fin (n + 1) // deg j = k} → K)
       (p : Fin (n + 1) → Poly K n), (∀ j, k ≤ deg j → p j = 0) →
       ∑ j, ((if h : deg j = k then (C (c ⟨j, h⟩) : Poly K n) else 0) - p j) •
         restrictDeriv (θ j) = 0 →
-      ∃ qf : Fin (n + 1) → Poly K (n + 1), (∀ j : {j // deg j = k}, qf j.1 = C (c j)) ∧
+      ∃ qf : Fin (n + 1) → Poly K (n + 1), (∀ j : {j // deg j = k}, qf j.val = C (c j)) ∧
         let η := ∑ j, qf j • θ j
         η ∈ logDerSubmodule B ∧ IsHomogeneousDeriv η k ∧ restrictDeriv η = 0 :=
     fun k c p hp0 hker ↦ by
@@ -733,7 +735,7 @@ private lemma isFreeCoord_erase_of_restrictCoordZero {n d : ℕ}
         · simp [heq, hlt, hlt.le, ph, map_neg]
         · simp [heq, hlt, show ¬ deg j ≤ k by omega, ph]
     refine ⟨fun j ↦ (if h : deg j = k then C (c ⟨j, h⟩) else 0) - MvPolynomial.rename Fin.succ
-        (ph j), fun j ↦ by simp [j.2, ph], Submodule.sum_mem _ fun j _ ↦
+        (ph j), fun j ↦ by simp [j.property, ph], Submodule.sum_mem _ fun j _ ↦
         Submodule.smul_mem _ _ (hθd j).1, isHomogeneousDeriv_iff.mpr fun r ↦ by
         rw [deriv_sum_apply]; refine MvPolynomial.IsHomogeneous.sum _ _ _ fun j _ ↦ ?_
         by_cases heq : deg j = k
@@ -742,8 +744,7 @@ private lemma isFreeCoord_erase_of_restrictCoordZero {n d : ℕ}
           exact heq ▸ (isHomogeneousDeriv_iff.mp (hθd j).2 r).C_mul (c ⟨j, heq⟩)
         · by_cases hlt : deg j < k
           · simp only [heq, ↓reduceDIte, zero_sub, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
-              neg_mul, ph, hlt, ↓reduceIte]
-            exact (Nat.sub_add_cancel hlt.le ▸
+              neg_mul, ph, hlt, ↓reduceIte]; exact (Nat.sub_add_cancel hlt.le ▸
               (MvPolynomial.homogeneousComponent_isHomogeneous _ _).rename_isHomogeneous.mul
                 (isHomogeneousDeriv_iff.mp (hθd j).2 r)).neg
           · simp only [heq, ↓reduceDIte, ph, hlt, ↓reduceIte, map_zero, sub_self, zero_smul,
@@ -778,7 +779,7 @@ private lemma isFreeCoord_erase_of_restrictCoordZero {n d : ℕ}
             show ∑ j : Fin (n + 1), (X (0 : Fin (n + 1)) * s j) • θ j = ∑ j, qf j • θ j by
               rw [hη_X0, ← hs, Finset.smul_sum]
               exact Finset.sum_congr rfl fun _ _ ↦ (smul_smul ..).symm, sub_self]
-        funext j; have hj := Fintype.linearIndependent_iff.mp hli _ hzero j.1
+        funext j; have hj := Fintype.linearIndependent_iff.mp hli _ hzero j.val
         rw [hqf j, sub_eq_zero] at hj
         exact MvPolynomial.C_injective (Fin (n + 1)) K (by simpa using congrArg evalZeroAlgHom hj)
       have hsurj := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank (by
@@ -801,26 +802,28 @@ private lemma isFreeCoord_erase_of_restrictCoordZero {n d : ℕ}
   obtain ⟨p, hp0, hpeq⟩ := hstep (d + 1) c fun i hi ↦ hlift (deg'' i) (by omega) i rfl
   obtain ⟨qf, hqf, hηB, hη_hom, hη_ker⟩ := hη_of_ker (d + 1) c p hp0 (by rw [hpeq, hc]; simp)
   obtain ⟨ξ₀, hξ₀B', hη_X0⟩ := (restrictDeriv_eq_zero_iff_exists_X_zero_smul hH0 hηB).mp hη_ker
-  let θ' := Function.update θ j₀.1 ξ₀; let deg' := Function.update deg j₀.1 d
+  let θ' := Function.update θ j₀.val ξ₀; let deg' := Function.update deg j₀.val d
   have hθ'd : ∀ j, θ' j ∈ logDerSubmodule B' ∧ IsHomogeneousDeriv (θ' j) (deg' j) := fun j ↦
-    if hj : j = j₀.1 then by subst hj; simp only [θ', deg', Function.update_self]
-                             exact ⟨hξ₀B', isHomogeneousDeriv_of_X_zero_smul hη_hom hη_X0⟩
+    if hj : j = j₀.val then by
+      subst hj; simp only [θ', deg', Function.update_self]
+      exact ⟨hξ₀B', isHomogeneousDeriv_of_X_zero_smul hη_hom hη_X0⟩
     else by simp only [θ', deg', Function.update_of_ne hj]
             exact ⟨logDerSubmodule_antitone (Finset.erase_subset _ B) (hθd j).1, (hθd j).2⟩
   have hdet' : Associated (saitoMatrix θ').det (definingPoly B') :=
     associated_cancel_left (MvPolynomial.X_ne_zero (0 : Fin (n + 1))) <| by
-      have h1 := det_saitoMatrix_updateCol_sum θ j₀.1 qf
-      have h3 := Matrix.det_updateCol_smul (saitoMatrix θ') j₀.1 (X 0) (saitoMatrix θ' · j₀.1)
+      have h1 := det_saitoMatrix_updateCol_sum θ j₀.val qf
+      have h3 := Matrix.det_updateCol_smul (saitoMatrix θ') j₀.val (X 0) (saitoMatrix θ' · j₀.val)
       rw [Matrix.updateCol_eq_self] at h3
-      rw [hqf j₀, show saitoMatrix (Function.update θ j₀.1 (∑ j, qf j • θ j)) =
-          (saitoMatrix θ').updateCol j₀.1 ((X 0 : Poly K (n + 1)) • (saitoMatrix θ' · j₀.1)) from
-        Matrix.ext fun r k ↦ if hk : k = j₀.1 then by subst hk; simp [θ', hη_X0, saitoMatrix_apply]
-          else by simp [θ', hk, saitoMatrix_apply], h3] at h1
+      rw [hqf j₀, show saitoMatrix (Function.update θ j₀.val (∑ j, qf j • θ j)) =
+          (saitoMatrix θ').updateCol j₀.val ((X 0 : Poly K (n + 1)) • (saitoMatrix θ' · j₀.val))
+          from Matrix.ext fun r k ↦
+            if hk : k = j₀.val then by subst hk; simp [θ', hη_X0, saitoMatrix_apply]
+            else by simp [θ', hk, saitoMatrix_apply], h3] at h1
       rw [h1]; exact associated_C_mul_left hj₀_ne
         (hdet.trans (associated_definingPoly_X_zero_mul_erase hH0))
   refine ⟨(isFreeCoord_def _).mpr ⟨θ', deg', hθ'd, hdet'⟩, ?_⟩
   rw [coordExponents_eq_of_saito hθ'd hdet']; exact add_right_cancel (b := {d + 1}) <| by
-    rw [multiset_map_update_add deg j₀.1 (d + 1) d j₀.2,
+    rw [multiset_map_update_add deg j₀.val (d + 1) d j₀.property,
       ← coordExponents_eq_of_saito hθd hdet, hE]; abel
 private lemma isFreeCoord_restrictCoordZero_of_erase {n : ℕ}
     [DecidableEq (ℙ K (Dual K (Fin (n + 1) → K)))] {B : Arr K (n + 1)}
@@ -1131,8 +1134,7 @@ theorem not_isFreeCentral_of_finrank_three_card_restrict (hdim : finrank K V = 3
     (hne : (restrictCentral A H).Nonempty) (ha : (restrictCentral A H).card ≠ a + 1)
     (hb : (restrictCentral A H).card ≠ b + 1) : ¬ IsFreeCentral A := by
   have hdimH : finrank K (hyperplane H) = 2 := by have := finrank_eq_hyperplane_add_one H; omega
-  have hpos := Finset.card_pos.mpr hne
-  exact not_isFreeCentral_of_exponents_eq_three hH hA' hE'
+  have hpos := Finset.card_pos.mpr hne; exact not_isFreeCentral_of_exponents_eq_three hH hA' hE'
     (exponents_of_finrank_eq_two hdimH hne) (by omega) (by omega)
 end AddDelThms
 end AdditionDeletion
@@ -1231,8 +1233,8 @@ private lemma mem_prodCentral_empty_iff (A₁ : Finset (ℙ K (Dual K V₁)))
   simp [mem_prodCentral_iff]
 private def inlHyperplaneEquiv (H : ℙ K (Dual K V₁)) :
     ↥(hyperplane (inlDual (V₂ := V₂) H)) ≃ₗ[K] ↥(hyperplane H) × V₂ where
-  toFun v := (⟨v.1.1, by simpa [hyperplane_inlDual] using v.2⟩, v.1.2)
-  invFun p := ⟨(p.1.1, p.2), by simp [hyperplane_inlDual]⟩
+  toFun v := (⟨v.val.1, by simpa [hyperplane_inlDual] using v.property⟩, v.val.2)
+  invFun p := ⟨(p.1.val, p.2), by simp [hyperplane_inlDual]⟩
   map_add' _ _ := rfl; map_smul' _ _ := rfl; left_inv _ := rfl; right_inv _ := rfl
 private lemma mapCentral_inlHyperplaneEquiv (A : Finset (ℙ K (Dual K V₁))) (H : ℙ K (Dual K V₁)) :
     mapCentral (inlHyperplaneEquiv (V₂ := V₂) H)
@@ -1264,8 +1266,7 @@ private lemma isInductivelyFree_of_mapCentral_eq_prodCentral_empty
       IsInductivelyFree A₁ := by
   induction hB with
   | empty =>
-    intro V₁ V₂ _ _ _ _ _ _ e A₁ hEq
-    suffices A₁ = ∅ by rw [this]; exact .empty
+    intro V₁ V₂ _ _ _ _ _ _ e A₁ hEq; suffices A₁ = ∅ by rw [this]; exact .empty
     exact Finset.eq_empty_iff_forall_notMem.mpr fun H₁ hH₁ ↦ by
       have : inlDual (V₂ := V₂) H₁ ∈ mapCentral e (∅ : Finset _) :=
         hEq.symm ▸ (mem_prodCentral_empty_iff A₁ _).mpr ⟨H₁, hH₁, rfl⟩; simp at this
@@ -1312,8 +1313,7 @@ theorem isInductivelyFree_prodCentral_empty_iff {V₁ : Type v₁} {V₂ : Type 
         (by rw [mapCentral_inlHyperplaneEquiv]; exact ih'')) ?_
     · rw [mem_prodCentral_empty_iff, mem_prodCentral_empty_iff]
       exact ⟨fun ⟨L, hL, hLJ⟩ ↦ ⟨⟨L, ((hA' L).mp hL).1, hLJ⟩,
-          fun h ↦ ((hA' L).mp hL).2 (inlDual_injective (hLJ.trans h))⟩,
-        fun ⟨⟨L, hL, hLJ⟩, hne⟩ ↦
+          fun h ↦ ((hA' L).mp hL).2 (inlDual_injective (hLJ.trans h))⟩, fun ⟨⟨L, hL, hLJ⟩, hne⟩ ↦
           ⟨L, (hA' L).mpr ⟨hL, fun h ↦ hne (hLJ.symm.trans (h ▸ rfl))⟩, hLJ⟩⟩
     · rw [← exponents_mapCentral (inlHyperplaneEquiv (V₂ := V₂) H), mapCentral_inlHyperplaneEquiv,
         exponents_prodCentral hIF''.isFreeCentral isFreeCentral_empty,
@@ -1339,14 +1339,14 @@ private lemma exists_equiv_prod_restrict_of_not_center_le [DecidableEq (ℙ K (D
     { toFun := fun v ↦ (⟨v - (H.rep v / H.rep v₀) • v₀, by
         rw [mem_hyperplane_iff_rep, map_sub, map_smul, smul_eq_mul,
           div_mul_cancel₀ _ hrep0, sub_self]⟩, H.rep v / H.rep v₀)
-      invFun := fun p ↦ p.1.1 + p.2 • v₀
+      invFun := fun p ↦ p.1.val + p.2 • v₀
       map_add' := fun _ _ ↦ Prod.ext (Subtype.ext (by simp [add_div, add_smul]; abel))
         (by simp [add_div])
       map_smul' := fun _ _ ↦ Prod.ext (Subtype.ext (by simp [mul_div_assoc, mul_smul, smul_sub]))
         (by simp [mul_div_assoc])
       left_inv := fun _ ↦ by simp
       right_inv := fun p ↦
-        have hp : H.rep p.1.1 = 0 := mem_hyperplane_iff_rep.mp p.1.2
+        have hp : H.rep p.1.val = 0 := mem_hyperplane_iff_rep.mp p.1.property
         Prod.ext (Subtype.ext (by simp [hp, mul_div_cancel_right₀ _ hrep0]))
           (by simp [hp, mul_div_cancel_right₀ _ hrep0]) }
   have hhyp : ∀ {J : ℙ K (Dual K V)} (hJ : J ∈ A₀) (hne : J ≠ H),
@@ -1356,7 +1356,7 @@ private lemma exists_equiv_prod_restrict_of_not_center_le [DecidableEq (ℙ K (D
         hyperplane_restrictPoint, Submodule.mem_prod, Submodule.mem_top, and_true,
         Submodule.mem_comap, Submodule.coe_subtype]
       have hvJ := Submodule.smul_mem (hyperplane J) p.2 (center_le_hyperplane hJ hv₀c)
-      change p.1.1 + p.2 • v₀ ∈ hyperplane J ↔ p.1.1 ∈ hyperplane J
+      change p.1.val + p.2 • v₀ ∈ hyperplane J ↔ p.1.val ∈ hyperplane J
       exact ⟨fun h ↦ by simpa using (hyperplane J).sub_mem h hvJ,
         fun h ↦ (hyperplane J).add_mem h hvJ⟩
   refine ⟨e, ?_⟩; ext K'; rw [mem_mapCentral_iff_exists, mem_prodCentral_empty_iff]; constructor
@@ -1413,7 +1413,7 @@ private lemma isInductivelyFree_and_exponents_of_filtration {r : ℕ}
           exact ⟨H₃, Finset.mem_insert_of_mem hH₃, fun h ↦ (Finset.mem_sdiff.mp hH).2 (h ▸ hH₃),
             (eq_of_le_hyperplane fun w hw ↦ by
               rw [hyperplane_restrictPoint, Submodule.mem_comap, Submodule.coe_subtype] at hw ⊢
-              exact hle₃ ⟨w.2, hw⟩).symm⟩
+              exact hle₃ ⟨w.property, hw⟩).symm⟩
       · rintro ⟨J, hJins, hne, rfl⟩; exact ⟨J, Finset.mem_insert_of_mem (Finset.mem_union_left T
           ((Finset.mem_insert.mp hJins).resolve_left hne)), hne, rfl⟩
     have hstepT : ∀ T ⊆ S, IsInductivelyFree (A₀ ∪ T) ∧ exponents (A₀ ∪ T) = E₀ + {T.card} := by
@@ -1477,7 +1477,7 @@ theorem isFreeCentral_braidCentral (ℓ : ℕ) : IsFreeCentral (braidCentral K �
   (isInductivelyFree_braidCentral K ℓ).isFreeCentral
 /-- Explicit exponents of `braidCentral K (n + 1)`: `{0, 1, 2, ..., n}`. -/
 theorem exponents_braidCentral (n : ℕ) :
-    exponents (braidCentral K (n + 1)) = {0} + Finset.univ.val.map fun k : Fin n ↦ k.1 + 1 := by
+    exponents (braidCentral K (n + 1)) = {0} + Finset.univ.val.map fun k : Fin n ↦ k.val + 1 := by
   classical
   have hF := isSupersolvableFiltration_braidFiltration K n
   have hc : finrank K (center (braidCentral K (n + 1))) = 1 := by

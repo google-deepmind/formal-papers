@@ -33,6 +33,11 @@ polynomials (`TauCeti.diagramSchurPoly`) and elementary symmetric polynomials
   `MvPolynomial.jacobiUpsDet`, `MvPolynomial.jacobiPsiCoeff`, `MvPolynomial.jacobiUpsCoeff`,
   `MvPolynomial.diagramSchurPoly_eq_sum_multivariateJacobi`,
   `MvPolynomial.multivariateJacobi_eq_sum_diagramSchurPoly`.
+
+## References
+
+* Bhargavi Jonnadula, Jonathan P. Keating, Francesco Mezzadri, *On the moments of characteristic
+  polynomials*, arXiv:2106.11743 (2021) (source licensed under CC BY 4.0).
 -/
 
 open Finset MvPolynomial TauCeti
@@ -193,7 +198,7 @@ private theorem det_betaNumber_block_reduce {F : ℤ → ℚ} (hF_neg : ∀ d < 
     · have hj_val : (e (Sum.inr j₂) : ℕ) = c + j₂ := by simp [e]
       have hk_val : (e (Sum.inl k₁) : ℕ) = k₁ := by simp [e]
       have hμ0 : μ.rowLen (c + j₂) = 0 := by
-        rw [← hj_val]; exact YoungDiagram.rowLen_eq_zero_of_colLen_le (by omega)
+        rw [← hj_val]; exact YoungDiagram.rowLen_eq_zero_iff.mpr (by omega)
       have hnot : (μ.rowLen (e (Sum.inr j₂)) : ℤ) - ν.rowLen (e (Sum.inl k₁)) -
           (e (Sum.inr j₂) : ℕ) + (e (Sum.inl k₁) : ℕ) < 0 := by
         rw [hj_val, hk_val, hμ0]
@@ -205,10 +210,10 @@ private theorem det_betaNumber_block_reduce {F : ℤ → ℚ} (hF_neg : ∀ d < 
     · have hj_val : (e (Sum.inr j₂) : ℕ) = c + j₂ := by simp [e]
       have hk_val : (e (Sum.inr k₂) : ℕ) = c + k₂ := by simp [e]
       have hμ0 : μ.rowLen (c + j₂) = 0 := by
-        rw [← hj_val]; exact YoungDiagram.rowLen_eq_zero_of_colLen_le (by omega)
+        rw [← hj_val]; exact YoungDiagram.rowLen_eq_zero_iff.mpr (by omega)
       have hν0 : ν.rowLen (c + k₂) = 0 := by
         rw [← hk_val]; exact Nat.eq_zero_of_le_zero ((YoungDiagram.rowLen_le_of_le hle _).trans
-          (YoungDiagram.rowLen_eq_zero_of_colLen_le (by omega)).le)
+          (YoungDiagram.rowLen_eq_zero_iff.mpr (by omega)).le)
       simp only [M, Matrix.submatrix_apply, Matrix.of_apply, Matrix.fromBlocks_apply₂₂]
       rw [hj_val, hk_val, hμ0, hν0]; congr 1; push_cast; ring
   change M.det = _

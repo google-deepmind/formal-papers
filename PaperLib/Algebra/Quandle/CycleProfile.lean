@@ -35,6 +35,11 @@ be Latin.
 ## Formalization notes
 
 None.
+
+## References
+
+* António Lages, Pedro Lopes, *On a Conjecture by Hayashi on Finite Connected Quandles*,
+  arXiv:2405.11660 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -155,14 +160,14 @@ def equivRightTrans (X : Type*) :
       fun i j ↦ @Rack.rightTrans_act X q.toRack i j,
       fun i ↦ @Quandle.rightTrans_self X q i⟩
   invFun R :=
-    { act := fun i j ↦ R.1 i j
+    { act := fun i j ↦ R.val i j
       self_distrib := fun {i j k} ↦ by
-        have h := DFunLike.congr_fun (R.2.1 i j) (R.1 i k)
+        have h := DFunLike.congr_fun (R.property.1 i j) (R.val i k)
         simpa [Equiv.Perm.mul_apply] using h.symm
-      invAct := fun i j ↦ (R.1 i).symm j
-      left_inv := fun i j ↦ (R.1 i).symm_apply_apply j
-      right_inv := fun i j ↦ (R.1 i).apply_symm_apply j
-      fix := fun {i} ↦ R.2.2 i }
+      invAct := fun i j ↦ (R.val i).symm j
+      left_inv := fun i j ↦ (R.val i).symm_apply_apply j
+      right_inv := fun i j ↦ (R.val i).apply_symm_apply j
+      fix := fun {i} ↦ R.property.2 i }
   left_inv q := ext_act rfl
   right_inv R := Subtype.ext <| funext fun i ↦ Equiv.Perm.ext fun j ↦ rfl
 
@@ -244,12 +249,12 @@ theorem orbitsFinset_card_multiset_eq_parts (σ : Perm α) :
   rw [hsplit, Finset.disjUnion_val, Multiset.map_add]
   congr 1
   · have himg : σ.orbitsFinset.filter (fun O ↦ 2 ≤ O.card) =
-        σ.cycleFactorsFinset.image Perm.support := by
+        σ.cycleFactorsFinset.image supportFinset := by
       ext O
       simp only [Finset.mem_filter, mem_orbitsFinset, Finset.mem_image]
       constructor
       · rintro ⟨⟨x, rfl⟩, hcard⟩
-        have hx : x ∈ σ.support := by
+        have hx : x ∈ σ.supportFinset := by
           by_contra hx
           rw [permOrbit_eq_singleton_of_notMem_support hx, Finset.card_singleton] at hcard
           exact absurd hcard (by decide)
@@ -257,42 +262,42 @@ theorem orbitsFinset_card_multiset_eq_parts (σ : Perm α) :
           (permOrbit_eq_support_cycleOf hx).symm⟩
       · rintro ⟨c, hc, rfl⟩
         obtain ⟨hc_cyc, _⟩ := mem_cycleFactorsFinset_iff.mp hc
-        obtain ⟨x, hx⟩ := hc_cyc.nonempty_support
+        obtain ⟨x, hx⟩ := hc_cyc.nonempty_supportFinset
         have hcx : c = σ.cycleOf x := σ.cycle_is_cycleOf hx hc
-        have hx_supp : x ∈ σ.support :=
+        have hx_supp : x ∈ σ.supportFinset :=
           σ.cycleOf_mem_cycleFactorsFinset_iff.mp (hcx ▸ hc)
         rw [hcx, ← permOrbit_eq_support_cycleOf hx_supp]
         refine ⟨⟨x, rfl⟩, ?_⟩
         rw [permOrbit_eq_support_cycleOf hx_supp, ← hcx]
-        exact hc_cyc.two_le_card_support
+        exact hc_cyc.two_le_card_supportFinset
     rw [himg, Finset.image_val, Multiset.dedup_eq_self.mpr ?_, Multiset.map_map]
     rw [Multiset.nodup_map_iff_inj_on σ.cycleFactorsFinset.nodup]
     intro c₁ hc₁ c₂ hc₂ hsup
     obtain ⟨hc₁_cyc, _⟩ := mem_cycleFactorsFinset_iff.mp hc₁
-    obtain ⟨x, hx⟩ := hc₁_cyc.nonempty_support
+    obtain ⟨x, hx⟩ := hc₁_cyc.nonempty_supportFinset
     exact (σ.cycle_is_cycleOf hx hc₁).trans (σ.cycle_is_cycleOf (hsup ▸ hx) hc₂).symm
   · have hfix : σ.orbitsFinset.filter (fun O ↦ ¬ 2 ≤ O.card) =
-        (Finset.univ \ σ.support).image singleton := by
+        (Finset.univ \ σ.supportFinset).image singleton := by
       ext O
       simp only [Finset.mem_filter, mem_orbitsFinset, Finset.mem_image, Finset.mem_sdiff,
         Finset.mem_univ, true_and]
       constructor
       · rintro ⟨⟨x, rfl⟩, hcard⟩
-        have hx : x ∉ σ.support := fun h ↦
+        have hx : x ∉ σ.supportFinset := fun h ↦
           hcard ((permOrbit_eq_support_cycleOf h).symm ▸
-            (isCycle_cycleOf _ (mem_support.mp h)).two_le_card_support)
+            (isCycle_cycleOf _ (mem_supportFinset_iff.mp h)).two_le_card_supportFinset)
         exact ⟨x, hx, (permOrbit_eq_singleton_of_notMem_support hx).symm⟩
       · rintro ⟨x, hx, rfl⟩
         exact ⟨⟨x, permOrbit_eq_singleton_of_notMem_support hx⟩, by simp⟩
     rw [hfix, Finset.image_val, Multiset.dedup_eq_self.mpr ?_, Multiset.map_map]
-    · have hconst : ((Finset.univ \ σ.support).val.map (Finset.card ∘ singleton)) =
-          (Finset.univ \ σ.support).val.map (fun _ ↦ 1) := by
+    · have hconst : ((Finset.univ \ σ.supportFinset).val.map (Finset.card ∘ singleton)) =
+          (Finset.univ \ σ.supportFinset).val.map (fun _ ↦ 1) := by
         apply Multiset.map_congr rfl
         intro x _
         simp
       rw [hconst, Multiset.map_const', Finset.card_val,
-        Finset.card_sdiff_of_subset (Finset.subset_univ σ.support), Finset.card_univ]
-    · rw [Multiset.nodup_map_iff_inj_on (Finset.univ \ σ.support).nodup]
+        Finset.card_sdiff_of_subset (Finset.subset_univ σ.supportFinset), Finset.card_univ]
+    · rw [Multiset.nodup_map_iff_inj_on (Finset.univ \ σ.supportFinset).nodup]
       intro x _ y _ hxy
       exact Finset.singleton_injective hxy
 
@@ -385,10 +390,10 @@ theorem IsConnected.rightTrans_isConj {Q : Type*} [Quandle Q]
     (hconn : IsConnected Q) (x y : Q) :
     IsConj (rightTrans x) (rightTrans y) := by
   obtain ⟨g, hg⟩ := (isConnected_iff.mp hconn).2 x y
-  change g.1 x = y at hg
+  change g.val x = y at hg
   rw [isConj_iff]
-  refine ⟨g.1.toEquiv, ?_⟩
-  rw [conj_rightTrans g.1 x, hg]
+  refine ⟨g.val.toEquiv, ?_⟩
+  rw [conj_rightTrans g.val x, hg]
 
 end Rack
 
@@ -429,8 +434,8 @@ theorem IsConnected.injectivityPattern_leftTrans_eq
     Function.injectivityPattern (Shelf.leftTrans x) =
       Function.injectivityPattern (Shelf.leftTrans y) := by
   obtain ⟨g, hg⟩ := (isConnected_iff.mp hconn).2 x y
-  change g.1 x = y at hg
-  have hconj := Shelf.conj_leftTrans g.1 x
+  change g.val x = y at hg
+  have hconj := Shelf.conj_leftTrans g.val x
   rw [hg] at hconj
   rw [hconj, Function.injectivityPattern_conj]
 
@@ -529,7 +534,7 @@ theorem isHayashi_iff (hconn : Rack.IsConnected Q) :
   rw [isHayashi_def, List.getLast_eq_getElem]
   constructor
   · intro h i
-    exact h _ (List.getElem_mem i.2)
+    exact h _ (List.getElem_mem i.isLt)
   · intro h ℓ hℓ
     obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hℓ
     exact h ⟨i, hi⟩
@@ -791,23 +796,23 @@ private lemma stabilizer_commute_of_strictMono {Q : Type*} [Quandle Q] [Fintype 
     (x : Q) (g₁ g₂ : MulAction.stabilizer (Rack.innerAutSubgroup Q) x) :
     g₁ * g₂ = g₂ * g₁ := by
   have hcomm_rt : ∀ g ∈ MulAction.stabilizer (Rack.innerAutSubgroup Q) x,
-      g.1.toEquiv * Rack.rightTrans x = Rack.rightTrans x * g.1.toEquiv := by
+      g.val.toEquiv * Rack.rightTrans x = Rack.rightTrans x * g.val.toEquiv := by
     intro g hg
     rw [MulAction.mem_stabilizer_iff] at hg
-    change g.1 x = x at hg
-    have hconj := Rack.conj_rightTrans g.1 x
+    change g.val x = x at hg
+    have hconj := Rack.conj_rightTrans g.val x
     rw [hg] at hconj
-    calc g.1.toEquiv * Rack.rightTrans x
-        = (g.1.toEquiv * Rack.rightTrans x * g.1.toEquiv⁻¹) * g.1.toEquiv := by group
-      _ = Rack.rightTrans x * g.1.toEquiv := by rw [hconj]
+    calc g.val.toEquiv * Rack.rightTrans x
+        = (g.val.toEquiv * Rack.rightTrans x * g.val.toEquiv⁻¹) * g.val.toEquiv := by group
+      _ = Rack.rightTrans x * g.val.toEquiv := by rw [hconj]
   have hstrict_x : (Rack.rightTrans x).cycleLengths.SortedLT := by
     rwa [← Quandle.pointCycleLengths_def, Quandle.pointCycleLengths_eq_profile hconn x]
-  let α₁ : Q ≃◃ Q := g₁.1.1
-  let α₂ : Q ≃◃ Q := g₂.1.1
+  let α₁ : Q ≃◃ Q := g₁.val.val
+  let α₂ : Q ≃◃ Q := g₂.val.val
   have hcomm₁ : α₁.toEquiv * Rack.rightTrans x = Rack.rightTrans x * α₁.toEquiv :=
-    hcomm_rt g₁.1 g₁.2
+    hcomm_rt g₁.val g₁.property
   have hcomm₂ : α₂.toEquiv * Rack.rightTrans x = Rack.rightTrans x * α₂.toEquiv :=
-    hcomm_rt g₂.1 g₂.2
+    hcomm_rt g₂.val g₂.property
   ext y
   change (α₁.toEquiv * α₂.toEquiv) y = (α₂.toEquiv * α₁.toEquiv) y
   have horb₁ :
@@ -896,7 +901,7 @@ theorem isLatin_of_strictMono_profile {Q : Type*} [Quandle Q] [Fintype Q] [Decid
     rw [Finset.mem_coe, Equiv.Perm.mem_permOrbit, MulAction.mem_orbit_iff]
     constructor
     · rintro ⟨⟨h, hh⟩, rfl⟩
-      let β : Q ≃◃ Q := h.1
+      let β : Q ≃◃ Q := h.val
       have hcomm_rt : β.toEquiv * Rack.rightTrans x₀ =
           Rack.rightTrans x₀ * β.toEquiv := by
         rw [MulAction.mem_stabilizer_iff] at hh
@@ -956,7 +961,7 @@ theorem isLatin_of_strictMono_profile {Q : Type*} [Quandle Q] [Fintype Q] [Decid
       change y₁ ◃ x₀ = y₂ ◃ x₀ at hy
       rw [Rack.innerAut_apply, hy]
       exact Rack.left_inv y₂ x₀
-    have hy_eq : Rack.innerAut y₁ = Rack.innerAut y₂ * h.1 := by
+    have hy_eq : Rack.innerAut y₁ = Rack.innerAut y₂ * h.val := by
       change Rack.innerAut y₁ = Rack.innerAut y₂ * ((Rack.innerAut y₂)⁻¹ * Rack.innerAut y₁)
       simp only [← mul_assoc, mul_inv_cancel, one_mul]
     have hstab_H : MulAction.stabilizer H y₁ = MulAction.stabilizer H y₂ := by
@@ -985,19 +990,19 @@ theorem isLatin_of_strictMono_profile {Q : Type*} [Quandle Q] [Fintype Q] [Decid
           calc u * Rack.innerAut y * u⁻¹
               = Rack.innerAut y * u * u⁻¹ := by rw [← hcomm]
             _ = Rack.innerAut y := by simp only [mul_assoc, mul_inv_cancel, mul_one]
-      change k.1.1 y₁ = y₁ ↔ k.1.1 y₂ = y₂
-      rw [hfix_inn y₁ k.1.1, hfix_inn y₂ k.1.1]
-      have hcomm_hk : h.1 * k.1.1 = k.1.1 * h.1 :=
-        congrArg (fun g : G ↦ g.1) (congrArg Subtype.val (hH_comm ⟨h, hh⟩ k))
-      have hconj_eq : Rack.innerAut y₁ * k.1.1 * (Rack.innerAut y₁)⁻¹ =
-          Rack.innerAut y₂ * k.1.1 * (Rack.innerAut y₂)⁻¹ := by
+      change k.val.val y₁ = y₁ ↔ k.val.val y₂ = y₂
+      rw [hfix_inn y₁ k.val.val, hfix_inn y₂ k.val.val]
+      have hcomm_hk : h.val * k.val.val = k.val.val * h.val :=
+        congrArg (fun g : G ↦ g.val) (congrArg Subtype.val (hH_comm ⟨h, hh⟩ k))
+      have hconj_eq : Rack.innerAut y₁ * k.val.val * (Rack.innerAut y₁)⁻¹ =
+          Rack.innerAut y₂ * k.val.val * (Rack.innerAut y₂)⁻¹ := by
         rw [hy_eq, mul_inv_rev]
-        calc (Rack.innerAut y₂ * h.1) * k.1.1 * (h.1⁻¹ * (Rack.innerAut y₂)⁻¹)
-            = Rack.innerAut y₂ * ((h.1 * k.1.1) * h.1⁻¹) * (Rack.innerAut y₂)⁻¹ := by
+        calc (Rack.innerAut y₂ * h.val) * k.val.val * (h.val⁻¹ * (Rack.innerAut y₂)⁻¹)
+            = Rack.innerAut y₂ * ((h.val * k.val.val) * h.val⁻¹) * (Rack.innerAut y₂)⁻¹ := by
                 simp only [mul_assoc]
-          _ = Rack.innerAut y₂ * ((k.1.1 * h.1) * h.1⁻¹) * (Rack.innerAut y₂)⁻¹ := by
+          _ = Rack.innerAut y₂ * ((k.val.val * h.val) * h.val⁻¹) * (Rack.innerAut y₂)⁻¹ := by
                 rw [hcomm_hk]
-          _ = Rack.innerAut y₂ * k.1.1 * (Rack.innerAut y₂)⁻¹ := by
+          _ = Rack.innerAut y₂ * k.val.val * (Rack.innerAut y₂)⁻¹ := by
                 simp only [mul_assoc, mul_inv_cancel, mul_one]
       rw [hconj_eq]
     have horb_card : Nat.card (MulAction.orbit H y₁) = Nat.card (MulAction.orbit H y₂) := by
@@ -1024,9 +1029,9 @@ theorem isLatin_of_strictMono_profile {Q : Type*} [Quandle Q] [Fintype Q] [Decid
       change (Rack.rightTrans x₀).SameCycle u v ↔ v ∈ MulAction.orbit H u
       rw [← Equiv.Perm.mem_permOrbit, ← Finset.mem_coe, ← horb_eq u]
     have hk_act : ∀ (k : H) (u : Q), (k • u) ◃ x₀ = k • (u ◃ x₀) := fun k u ↦ by
-      change (k.1.1 u) ◃ x₀ = k.1.1 (u ◃ x₀)
-      have hkx : k.1.1 x₀ = x₀ := k.2
-      rw [k.1.1.map_act, hkx]
+      change (k.val.val u) ◃ x₀ = k.val.val (u ◃ x₀)
+      have hkx : k.val.val x₀ = x₀ := k.property
+      rw [k.val.val.map_act, hkx]
     let fbar : Quotient S → Quotient S := Quotient.map (fun y : Q ↦ y ◃ x₀) fun y₁ y₂ hy ↦ by
       change S.r y₁ y₂ at hy
       change S.r (y₁ ◃ x₀) (y₂ ◃ x₀)
@@ -1058,13 +1063,13 @@ theorem isLatin_of_strictMono_profile {Q : Type*} [Quandle Q] [Fintype Q] [Decid
     exact ⟨Finite.injective_iff_surjective.mpr hsurj, hsurj⟩
   intro x
   obtain ⟨g, hg⟩ := (Rack.isConnected_iff.mp hconn).2 x₀ x
-  change g.1 x₀ = x at hg
-  have hcomp : (fun y : Q ↦ y ◃ x) = g.1 ∘ (fun y : Q ↦ y ◃ x₀) ∘ g.1.symm := by
+  change g.val x₀ = x at hg
+  have hcomp : (fun y : Q ↦ y ◃ x) = g.val ∘ (fun y : Q ↦ y ◃ x₀) ∘ g.val.symm := by
     ext y
-    change y ◃ x = g.1 (g.1.symm y ◃ x₀)
-    rw [← hg, g.1.map_act, g.1.apply_symm_apply]
+    change y ◃ x = g.val (g.val.symm y ◃ x₀)
+    rw [← hg, g.val.map_act, g.val.apply_symm_apply]
   rw [hcomp]
-  exact g.1.bijective.comp (hbij₀.comp g.1.symm.bijective)
+  exact g.val.bijective.comp (hbij₀.comp g.val.symm.bijective)
 
 end StrictMonoLatin
 

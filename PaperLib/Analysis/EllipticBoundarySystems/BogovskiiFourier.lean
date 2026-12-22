@@ -70,8 +70,8 @@ private lemma integral_norm_sq_fourier_eq (φ : 𝓢(EuclideanSpace ℝ (Fin d),
     rw [SchwartzMap.norm_fourier_toL2_eq]
   rw [← Lp.integral_norm_sq_eq_norm_sq, ← Lp.integral_norm_sq_eq_norm_sq] at h1
   refine (integral_congr_ae ?_).symm.trans (h1.trans (integral_congr_ae ?_))
-  · filter_upwards [(𝓕 φ).coeFn_toLp 2 volume] with ξ hξ; rw [hξ]
-  · filter_upwards [φ.coeFn_toLp 2 volume] with x hx; rw [hx]
+  · filter_upwards [(𝓕 φ).coeFn_toLp (p := 2) (by norm_num) volume] with ξ hξ; rw [hξ]
+  · filter_upwards [φ.coeFn_toLp (p := 2) (by norm_num) volume] with x hx; rw [hx]
 
 private lemma sum_prod_sq_inner_single (j : ℕ) (ξ : EuclideanSpace ℝ (Fin d)) :
     ∑ r : Fin j → Fin d, ∏ l : Fin j, ⟪ξ, EuclideanSpace.single (r l) (1 : ℝ)⟫_ℝ ^ 2 =

@@ -66,6 +66,11 @@ evaluates the cumulants of Gaussian and Rademacher laws.
   `ProbabilityTheory.cumulant_id_rademacherMeasure_four`,
   `ProbabilityTheory.cumulant_id_rademacherMeasure_four_ne_zero`: Gaussian cumulant vanishing in
   orders $n \ge 3$ and non-Gaussian Rademacher separation at fourth order ($\kappa_4 = -2 \ne 0$).
+
+## References
+
+* Marcus Michelen, Julian Sahasrabudhe, *Anti-concentration of random variables from zero-free
+  regions*, arXiv:2102.07699 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -377,6 +382,7 @@ theorem cumulant_sub_const_of_two_le (hX : 0 ∈ interior (integrableExpSet X μ
     cumulant (fun ω ↦ X ω - c) n μ = cumulant X n μ := by
   simpa only [sub_eq_add_neg] using cumulant_add_const_of_two_le hX (-c) hn
 
+omit [IsProbabilityMeasure μ] in
 /-- For a mutually independent family $(X_i)_{i \in \iota}$ on a probability space and a finite
 index set $s$, if $0 \in \mathrm{int}(\mathcal{D}_{X_i,\mu})$ for every $i \in s$, then
 $0 \in \mathrm{int}(\mathcal{D}_{\sum_{i \in s} X_i,\mu})$ without any extra measurability
@@ -384,15 +390,12 @@ assumption outside $s$. -/
 theorem iIndepFun.zero_mem_interior_integrableExpSet_sum {X : ι → Ω → ℝ} {s : Finset ι}
     (h_indep : iIndepFun X μ) (hX : ∀ i ∈ s, 0 ∈ interior (integrableExpSet (X i) μ)) :
     0 ∈ interior (integrableExpSet (∑ i ∈ s, X i) μ) := by
-  have h_meas : ∀ i ∈ s, AEMeasurable (X i) μ :=
-    fun i hi ↦ aemeasurable_of_mem_interior_integrableExpSet (hX i hi)
   have hopen : IsOpen (⋂ i ∈ s, interior (integrableExpSet (X i) μ)) :=
     s.finite_toSet.isOpen_biInter fun _ _ ↦ isOpen_interior
   refine interior_maximal (fun t ht ↦ ?_) hopen (Set.mem_iInter₂.mpr hX)
   simp only [Set.mem_iInter] at ht
   simp only [integrableExpSet, Set.mem_ofPred_eq, Finset.sum_apply]
-  exact h_indep.integrable_exp_mul_sum_of_aemeasurable h_meas fun i hi ↦
-    interior_subset (ht i hi)
+  exact h_indep.integrable_exp_mul_fun_sum fun i hi ↦ interior_subset (ht i hi)
 
 /-- **Additivity of cumulants for finite mutually independent sums**: if $(X_i)_{i \in \iota}$ is
 mutually independent under a probability measure $\mu$ and

@@ -51,6 +51,12 @@ proved under standard Lean axioms.
   `YangBaxter.RightBrace.exists_nontrivial_isSimple`,
   `YangBaxter.RightBrace.exists_nontrivial_not_isSimple`: concrete finite and infinite separation
   witnesses.
+
+## References
+
+* Pravin Bhandari, Miguel Córdoba, Jamie Henderson, Scott Warrander, *On the extraordinary
+  construction of cycle sets by Wolfgang Rump*, arXiv:2106.05149 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -65,20 +71,20 @@ variable (A) in
 private def socleSeriesSub : ℕ → {I : Subgroup A // IsIdeal I}
   | 0 => ⟨⊥, instIsIdealBot⟩
   | n + 1 =>
-    let p := socleSeriesSub n; let _ := p.2
-    ⟨(socle (A ⧸ IsRightIdeal.toAddSubgroup p.1)).comap (Quotient.mk p.1).toMonoidHom,
-      IsIdeal.comap (Quotient.mk p.1) (socle _)⟩
+    let p := socleSeriesSub n; let _ := p.property
+    ⟨(socle (A ⧸ IsRightIdeal.toAddSubgroup p.val)).comap (Quotient.mk p.val).toMonoidHom,
+      IsIdeal.comap (Quotient.mk p.val) (socle _)⟩
 
 variable (A) in
 /-- The **ascending socle series** $(\mathrm{Soc}_n(A))_{n \in \mathbb{N}}$ of a right brace $A$,
 with $\mathrm{Soc}_0(A) = \bot$ and $\mathrm{Soc}_{n+1}(A) = \pi_n^{-1}(\mathrm{socle}(A /
 \mathrm{Soc}_n(A))) = \{x \in A \mid \forall a \in A,\, \mathrm{ringMul}(a, x) \in
 \mathrm{Soc}_n(A)\}$. -/
-def socleSeries (n : ℕ) : Subgroup A := (socleSeriesSub A n).1
+def socleSeries (n : ℕ) : Subgroup A := (socleSeriesSub A n).val
 
 /-- Every term `RightBrace.socleSeries` $A$ $n$ is an ideal of $A$. -/
 instance instIsIdealSocleSeries (n : ℕ) : IsIdeal (socleSeries A n) := by
-  exact (socleSeriesSub A n).2
+  exact (socleSeriesSub A n).property
 
 /-- Base step of `RightBrace.socleSeries`: $\mathrm{Soc}_0(A) = \bot$. -/
 @[simp, grind =] theorem socleSeries_zero : socleSeries A 0 = ⊥ := by rfl
@@ -521,11 +527,11 @@ private theorem strictUpperTri3Rat_triple_mul_eq_zero
   simp only [Matrix.mul_apply, Finset.mul_sum]
   refine Finset.sum_eq_zero fun k _ ↦ Finset.sum_eq_zero fun l _ ↦ ?_
   by_cases hki : k ≤ i
-  · have hA : MA i k = 0 := A.2 i k hki; simp [hA]
+  · have hA : MA i k = 0 := A.property i k hki; simp [hA]
   · by_cases hlk : l ≤ k
-    · have hB : MB k l = 0 := B.2 k l hlk; simp [hB]
+    · have hB : MB k l = 0 := B.property k l hlk; simp [hB]
     · have hjl : j ≤ l := by omega
-      have hC : MC l j = 0 := C.2 l j hjl; simp [hC]
+      have hC : MC l j = 0 := C.property l j hjl; simp [hC]
 
 /-- On `PaperLib.YangBaxter.AdjointBrace PaperLib.NonUnitalRing.strictUpperTri3Rat`,
 `socleSeries ... 2 = ⊤` and `3 = ⊤`. -/

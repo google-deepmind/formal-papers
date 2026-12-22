@@ -1,38 +1,38 @@
 module
 
-public import PaperLib.Analysis.AnalyticOMinimality.RealExpansion
+public import PaperLib.Analysis.AnalyticOMinimality.DenefDriesTheory
 
 import Mathlib.Analysis.Analytic.Constructions
 
 /-!
 # Restricted-Analytic Division and Root Function Families
 
-Defines the Denef–van den Dries function families `Real.anDivFamily` (restricted real-analytic
-functions plus restricted division `Real.wResDivFun`) and `Real.anDivRootFamily` (adding
-totalized inverse `Real.wInvFun` and `k`-th roots `Real.nthRootUnaryFun`), together with
-closure lemmas for `IsTermFun` and `IsQFDefinableIn` and affine rescaling of functions analytic
-on compact boxes (`FirstOrder.Language.IsTermFun.exists_eqOn_compactBox_of_analyticOnNhd`).
+Compatibility API and closure toolkit on top of `DenefDriesTheory`'s canonical Denef–van den Dries
+function families `Real.anDivFamily` (restricted real-analytic functions plus restricted division)
+and `Real.anDivRootFamily` (adding totalized inverse and `k`-th roots), together with closure
+lemmas for `IsTermFun` and `IsQFDefinableIn` and affine rescaling of functions analytic on compact
+boxes (`FirstOrder.Language.IsTermFun.exists_eqOn_compactBox_of_analyticOnNhd`).
 
 ## Main declarations
 
-- `Real.wResDivFun`, `Real.wResDivFam`, `Real.anDivFamily`,
-  `Real.wInvFun`, `Real.nthRootUnaryFun`, `Real.invRootFamily`, `Real.anDivRootFamily`.
+- Compatibility aliases `Real.wResDivFun`, `Real.wResDivFam`, `Real.wInvFun` (factored onto
+  `Real.restrictedDivFun`, `Real.restrictedDivFamily`, `Real.invUnaryFun`), and re-exported
+  canonical families `Real.anDivFamily`, `Real.nthRootUnaryFun`, `Real.invRootFamily`,
+  `Real.anDivRootFamily`.
 - `FirstOrder.Language.IsTermFun.mono`, `.neg`, `.sub`, `.pow`, `.sum`, `.comp`,
   `.exists_eqOn_compactBox_of_analyticOnNhd`.
 - `FirstOrder.Language.IsQFDefinableIn.mono`, `.comp`, `.neLocus`, `.biUnion`, `.biInter`,
   `.iUnion`, `.iInter`, `.compactBox`, `.unitCube`.
 -/
 
-@[expose] public section
+public section
 
 namespace Real
 
-/-! ### 1. Restricted Division, Inverse, and Root Function Families -/
+/-! ### 1. Compatibility Aliases and Family Lemmas -/
 
-/-- Restricted division on `Fin 2 → ℝ`: `x 0 / x 1` when `|x 0| ≤ |x 1|` and `x 1 ≠ 0`,
-and `0` otherwise. -/
-noncomputable def wResDivFun (x : Fin 2 → ℝ) : ℝ :=
-  if |x 0| ≤ |x 1| ∧ x 1 ≠ 0 then x 0 / x 1 else 0
+/-- Compatibility alias for canonical restricted division `Real.restrictedDivFun`. -/
+@[expose] noncomputable def wResDivFun : (Fin 2 → ℝ) → ℝ := restrictedDivFun
 
 lemma wResDivFun_def :
     wResDivFun = fun x : Fin 2 → ℝ ↦
@@ -47,21 +47,14 @@ lemma restrictedDivFun_of_le_ne {x : Fin 2 → ℝ} (hle : |x 0| ≤ |x 1|) (hne
 lemma wResDivFun_of_not {x : Fin 2 → ℝ} (h : ¬(|x 0| ≤ |x 1| ∧ x 1 ≠ 0)) :
     wResDivFun x = 0 := by simp [h]
 
-/-- The arity-graded family containing only `Real.wResDivFun` in arity `2`. -/
-noncomputable def wResDivFam : Real.FunctionFamily
-  | 2 => {wResDivFun}
-  | _ => ∅
+/-- Compatibility alias for canonical `Real.restrictedDivFamily`. -/
+@[expose] noncomputable def wResDivFam : Real.FunctionFamily := restrictedDivFamily
 
 lemma restrictedDivFamily_def :
     wResDivFam = fun | 2 => {wResDivFun} | _ => ∅ := rfl
 
 lemma restrictedDivFun_mem_restrictedDivFamily :
     wResDivFun ∈ wResDivFam 2 := rfl
-
-/-- The Denef–van den Dries function family `ℱ_{an, D}`: restricted real-analytic functions
-together with restricted division. -/
-noncomputable def anDivFamily : Real.FunctionFamily :=
-  restrictedAnalyticFamily.union wResDivFam
 
 lemma anDivFamily_def :
     anDivFamily = restrictedAnalyticFamily.union wResDivFam := rfl
@@ -76,44 +69,22 @@ lemma restrictedAnalyticFamily_subset_anDivFamily (n : ℕ) :
 lemma restrictedDivFun_mem_anDivFamily :
     wResDivFun ∈ anDivFamily 2 := Or.inr restrictedDivFun_mem_restrictedDivFamily
 
-/-- Totalized unary reciprocal on `Fin 1 → ℝ`: `(x 0)⁻¹` when `x 0 ≠ 0` and `0` else. -/
-noncomputable def wInvFun (x : Fin 1 → ℝ) : ℝ :=
-  if x 0 ≠ 0 then (x 0)⁻¹ else 0
+/-- Compatibility alias for canonical totalized unary reciprocal `Real.invUnaryFun`. -/
+@[expose] noncomputable def wInvFun : (Fin 1 → ℝ) → ℝ := invUnaryFun
 
 lemma wInvFun_def :
-    wInvFun = fun x : Fin 1 → ℝ ↦ if x 0 ≠ 0 then (x 0)⁻¹ else 0 := rfl
+    wInvFun = fun x : Fin 1 → ℝ ↦ if x 0 ≠ 0 then (x 0)⁻¹ else 0 := by
+  ext x; by_cases hx : x 0 = 0 <;> simp [wInvFun, hx]
 
 @[simp, grind =] lemma wInvFun_apply (x : Fin 1 → ℝ) :
-    wInvFun x = if x 0 ≠ 0 then (x 0)⁻¹ else 0 := rfl
+    wInvFun x = if x 0 ≠ 0 then (x 0)⁻¹ else 0 := by
+  by_cases hx : x 0 = 0 <;> simp [wInvFun, hx]
 
 lemma invUnaryFun_of_ne_zero {x : Fin 1 → ℝ} (hx : x 0 ≠ 0) :
     wInvFun x = (x 0)⁻¹ := by simp [hx]
 
 lemma invUnaryFun_of_zero {x : Fin 1 → ℝ} (hx : x 0 = 0) :
     wInvFun x = 0 := by simp [hx]
-
-/-- Totalized unary `k`-th root on `Fin 1 → ℝ`: `(x 0)^(1 / k)` for `x 0 > 0` and `0` else. -/
-noncomputable def nthRootUnaryFun (k : ℕ) (x : Fin 1 → ℝ) : ℝ :=
-  if 0 < x 0 then (x 0) ^ ((k : ℝ)⁻¹) else 0
-
-lemma nthRootUnaryFun_def (k : ℕ) :
-    nthRootUnaryFun k =
-      fun x : Fin 1 → ℝ ↦ if 0 < x 0 then (x 0) ^ ((k : ℝ)⁻¹) else 0 := rfl
-
-@[simp, grind =] lemma nthRootUnaryFun_apply (k : ℕ) (x : Fin 1 → ℝ) :
-    nthRootUnaryFun k x = if 0 < x 0 then (x 0) ^ ((k : ℝ)⁻¹) else 0 := rfl
-
-lemma nthRootUnaryFun_of_pos (k : ℕ) {x : Fin 1 → ℝ} (hx : 0 < x 0) :
-    nthRootUnaryFun k x = (x 0) ^ ((k : ℝ)⁻¹) := by simp [hx]
-
-lemma nthRootUnaryFun_of_nonpos (k : ℕ) {x : Fin 1 → ℝ} (hx : x 0 ≤ 0) :
-    nthRootUnaryFun k x = 0 := by simp [not_lt.mpr hx]
-
-/-- The arity-graded family containing `Real.wInvFun` and `Real.nthRootUnaryFun k` (`k ≥ 1`)
-in arity `1`. -/
-noncomputable def invRootFamily : Real.FunctionFamily
-  | 1 => {wInvFun} ∪ {f | ∃ k : ℕ, 1 ≤ k ∧ f = nthRootUnaryFun k}
-  | _ => ∅
 
 lemma invRootFamily_def :
     invRootFamily = fun
@@ -124,10 +95,6 @@ lemma invUnaryFun_mem_invRootFamily : wInvFun ∈ invRootFamily 1 := Or.inl rfl
 
 lemma nthRootUnaryFun_mem_invRootFamily {k : ℕ} (hk : 1 ≤ k) :
     nthRootUnaryFun k ∈ invRootFamily 1 := Or.inr ⟨k, hk, rfl⟩
-
-/-- The expanded analytic language `ℱ^* = ℱ_{an, D, inv, (·)^{1/k}}`. -/
-noncomputable def anDivRootFamily : Real.FunctionFamily :=
-  anDivFamily.union invRootFamily
 
 lemma anDivRootFamily_def :
     anDivRootFamily = anDivFamily.union invRootFamily := rfl

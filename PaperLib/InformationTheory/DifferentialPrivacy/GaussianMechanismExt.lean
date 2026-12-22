@@ -55,6 +55,12 @@ analytical calibration of Balle and Wang (2018):
   `InformationTheory.boolCountQuery`,
   `InformationTheory.not_isDifferentiallyPrivate_boolCountQuery_zero`,
   `InformationTheory.not_isDifferentiallyPrivate_boolCountQuery_small_sigma`
+
+## References
+
+* Jan Reiter Sørensen, Heidi Søgaard Christensen, Rasmus Rask Kragh Jørgensen, Martin Bøgsted,
+  *Bounds on the Posterior-to-Prior Ratios for Inclusion Belief under Bounded Differential
+  Privacy*, arXiv:2608.30473 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

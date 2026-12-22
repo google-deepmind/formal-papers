@@ -6,7 +6,8 @@ public import TauCeti.AlgebraicTopology.FundamentalGroup.Product
 public import TauCeti.AlgebraicTopology.UniversalCover.Circle.FundamentalGroup
 public import TauCeti.LowDimTopology.DehnSurgery.SeifertFraming
 public import TauCeti.LowDimTopology.SolidTorusNeighborhood.Link.Exterior
-public import TauCeti.Topology.Homotopy.HomotopyEquiv
+public import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
+public import TauCeti.Topology.Homotopy.HomotopyEquiv.PathComponent
 
 /-!
 # Concentric Torus Shell, Homotopy Type, and Preferred Framing of the Hopf Link
@@ -73,6 +74,8 @@ All results hold under standard Lean axioms.
 - Dale Rolfsen, *Knots and Links*, Mathematics Lecture Series **7**, Publish or Perish, Berkeley,
   CA, 1976, ISBN `0-914098-16-0`.
 - Allen Hatcher, *Algebraic Topology*, Cambridge University Press, 2002, ISBN `0-521-79540-0`.
+* Velibor Bojković, Jovana Nikolić, Mladen Zekić, *A note on rational surgeries on a Hopf link*,
+  arXiv:2410.13014 (2024) (source licensed under CC0 1.0).
 
 ## Tags
 
@@ -100,7 +103,7 @@ private abbrev hopfToComplexProd (x : sphere (0 : EuclideanSpace ℝ (Fin 4)) 1)
 private theorem hopfToComplexProd_norm_sq (x : sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) :
     ‖(hopfToComplexProd x).fst‖ ^ 2 + ‖(hopfToComplexProd x).snd‖ ^ 2 = 1 := by
   rw [← WithLp.prod_norm_sq_eq_of_L2, (complexProdToEuclideanFour.symm).norm_map,
-    mem_sphere_zero_iff_norm.mp x.2, one_pow]
+    mem_sphere_zero_iff_norm.mp x.property, one_pow]
 
 private theorem mem_linkExterior_hopfSolidTorus_iff
     {x : sphere (0 : EuclideanSpace ℝ (Fin 4)) 1} :
@@ -201,18 +204,18 @@ private theorem shellToTorusInv_shellSphereMap (u : Circle × Circle) {s : ℝ}
       smul_smul, hr2, one_smul]
 
 private theorem continuous_shellInvOn {S : Set (sphere (0 : EuclideanSpace ℝ (Fin 4)) 1)}
-    {J : Set ℝ} (h₀ : ∀ x : S, 0 < ‖(hopfToComplexProd x.1).snd‖ ^ 2)
-    (h₁ : ∀ x : S, ‖(hopfToComplexProd x.1).snd‖ ^ 2 < 1)
-    (hJ : ∀ x : S, ‖(hopfToComplexProd x.1).snd‖ ^ 2 ∈ J) :
-    Continuous (fun x : S ↦ (shellToTorusInv x.1 (h₀ x) (h₁ x),
-      (⟨‖(hopfToComplexProd x.1).snd‖ ^ 2, hJ x⟩ : J))) := by
+    {J : Set ℝ} (h₀ : ∀ x : S, 0 < ‖(hopfToComplexProd x.val).snd‖ ^ 2)
+    (h₁ : ∀ x : S, ‖(hopfToComplexProd x.val).snd‖ ^ 2 < 1)
+    (hJ : ∀ x : S, ‖(hopfToComplexProd x.val).snd‖ ^ 2 ∈ J) :
+    Continuous (fun x : S ↦ (shellToTorusInv x.val (h₀ x) (h₁ x),
+      (⟨‖(hopfToComplexProd x.val).snd‖ ^ 2, hJ x⟩ : J))) := by
   have hcx : Continuous fun x : S ↦ WithLp.prodContinuousLinearEquiv 2 ℝ ℂ ℂ
-      (hopfToComplexProd x.1) := by fun_prop
-  have hf1 : Continuous fun x : S ↦ (hopfToComplexProd x.1).fst := continuous_fst.comp hcx
-  have hf2 : Continuous fun x : S ↦ (hopfToComplexProd x.1).snd := continuous_snd.comp hcx
-  have hne1 : ∀ x : S, ‖(hopfToComplexProd x.1).fst‖ ≠ 0 :=
+      (hopfToComplexProd x.val) := by fun_prop
+  have hf1 : Continuous fun x : S ↦ (hopfToComplexProd x.val).fst := continuous_fst.comp hcx
+  have hf2 : Continuous fun x : S ↦ (hopfToComplexProd x.val).snd := continuous_snd.comp hcx
+  have hne1 : ∀ x : S, ‖(hopfToComplexProd x.val).fst‖ ≠ 0 :=
     fun x ↦ (norm_fst_pos_of_norm_snd_sq_lt_one (h₁ x)).ne'
-  have hne2 : ∀ x : S, ‖(hopfToComplexProd x.1).snd‖ ≠ 0 :=
+  have hne2 : ∀ x : S, ‖(hopfToComplexProd x.val).snd‖ ≠ 0 :=
     fun x ↦ (norm_snd_pos_of_pos_norm_snd_sq (h₀ x)).ne'
   exact (((hf1.norm.inv₀ hne1).smul hf1).subtype_mk _ |>.prodMk
     (((hf2.norm.inv₀ hne2).smul hf2).subtype_mk _)).prodMk ((hf2.norm.pow 2).subtype_mk _)
@@ -224,28 +227,28 @@ def hopfShellHomeomorph :
     (Circle × Circle) × Icc (1 / 5 : ℝ) (4 / 5) ≃ₜ linkExterior hopfSolidTorus where
   toFun p :=
     ⟨⟨shellSphereMap p.1 p.2,
-        shellSphereMap_mem_sphere (by linarith [p.2.2.1]) (by linarith [p.2.2.2])⟩,
+        shellSphereMap_mem_sphere (by linarith [p.2.property.1]) (by linarith [p.2.property.2])⟩,
       mem_linkExterior_hopfSolidTorus_iff.mpr <| by
-        rw [snd_norm_sq_shellSphereMap (by linarith [p.2.2.1])]; exact p.2.2⟩
+        rw [snd_norm_sq_shellSphereMap (by linarith [p.2.property.1])]; exact p.2.property⟩
   invFun x :=
-    have hx := mem_linkExterior_hopfSolidTorus_iff.mp x.2
-    (shellToTorusInv x.1 (by linarith [hx.1]) (by linarith [hx.2]),
-      ⟨‖(hopfToComplexProd x.1).snd‖ ^ 2, hx⟩)
+    have hx := mem_linkExterior_hopfSolidTorus_iff.mp x.property
+    (shellToTorusInv x.val (by linarith [hx.1]) (by linarith [hx.2]),
+      ⟨‖(hopfToComplexProd x.val).snd‖ ^ 2, hx⟩)
   left_inv p := Prod.ext (shellToTorusInv_shellSphereMap p.1
-      (by linarith [p.2.2.1]) (by linarith [p.2.2.2]))
-    (Subtype.ext (snd_norm_sq_shellSphereMap (by linarith [p.2.2.1])))
+      (by linarith [p.2.property.1]) (by linarith [p.2.property.2]))
+    (Subtype.ext (snd_norm_sq_shellSphereMap (by linarith [p.2.property.1])))
   right_inv x := by
-    have hx := mem_linkExterior_hopfSolidTorus_iff.mp x.2
+    have hx := mem_linkExterior_hopfSolidTorus_iff.mp x.property
     exact Subtype.ext (Subtype.ext (shellSphereMap_shellToTorusInv (by linarith [hx.1])
       (by linarith [hx.2])))
   continuous_toFun :=
     ((continuous_shellSphereMap.comp
-      (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd))).subtype_mk _).subtype_mk
+      (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd))).subtype_mk _).subtype_mk
       _
   continuous_invFun := continuous_shellInvOn
-    (fun x ↦ by linarith [(mem_linkExterior_hopfSolidTorus_iff.mp x.2).1])
-    (fun x ↦ by linarith [(mem_linkExterior_hopfSolidTorus_iff.mp x.2).2])
-    (fun x ↦ mem_linkExterior_hopfSolidTorus_iff.mp x.2)
+    (fun x ↦ by linarith [(mem_linkExterior_hopfSolidTorus_iff.mp x.property).1])
+    (fun x ↦ by linarith [(mem_linkExterior_hopfSolidTorus_iff.mp x.property).2])
+    (fun x ↦ mem_linkExterior_hopfSolidTorus_iff.mp x.property)
 
 /-- Evaluating `PaperLib.LowDimTopology.hopfShellHomeomorph` in `ℂ²` coordinates. -/
 @[simp]
@@ -298,9 +301,9 @@ theorem hopfShellHomeomorph_boundary_zero (a b : Circle) :
   ext1; ext1; apply complexProdToEuclideanFour.symm.injective
   have h45 : √(1 - 1 / 5 : ℝ) = (√5 / 2)⁻¹ := by
     rw [show (1 : ℝ) - 1 / 5 = 4 / 5 by norm_num, sqrt_four_fifths_eq]
-  change hopfToComplexProd (hopfShellHomeomorph ((b, a), ⟨1 / 5, by norm_num, by norm_num⟩)).1 =
+  change hopfToComplexProd (hopfShellHomeomorph ((b, a), ⟨1 / 5, by norm_num, by norm_num⟩)).val =
     hopfToComplexProd
-      (isSolidTorusLinkNeighborhood_hopfSolidTorus.exteriorBoundaryInclusion 0 (a, b)).1
+      (isSolidTorusLinkNeighborhood_hopfSolidTorus.exteriorBoundaryInclusion 0 (a, b)).val
   rw [hopfToComplexProd, coe_hopfShellHomeomorph_apply, LinearIsometryEquiv.symm_apply_apply,
     hopfToComplexProd,
     isSolidTorusLinkNeighborhood_hopfSolidTorus.coe_exteriorBoundaryInclusion_apply,
@@ -316,9 +319,9 @@ theorem hopfShellHomeomorph_boundary_one (a b : Circle) :
   ext1; ext1; apply complexProdToEuclideanFour.symm.injective
   have h15 : √(1 - 4 / 5 : ℝ) = (√5 / 2)⁻¹ * (2⁻¹ : ℝ) := by
     rw [show (1 : ℝ) - 4 / 5 = 1 / 5 by norm_num, sqrt_one_fifth_eq]
-  change hopfToComplexProd (hopfShellHomeomorph ((a, b), ⟨4 / 5, by norm_num, by norm_num⟩)).1 =
+  change hopfToComplexProd (hopfShellHomeomorph ((a, b), ⟨4 / 5, by norm_num, by norm_num⟩)).val =
     hopfToComplexProd
-      (isSolidTorusLinkNeighborhood_hopfSolidTorus.exteriorBoundaryInclusion 1 (a, b)).1
+      (isSolidTorusLinkNeighborhood_hopfSolidTorus.exteriorBoundaryInclusion 1 (a, b)).val
   rw [hopfToComplexProd, coe_hopfShellHomeomorph_apply, LinearIsometryEquiv.symm_apply_apply,
     hopfToComplexProd,
     isSolidTorusLinkNeighborhood_hopfSolidTorus.coe_exteriorBoundaryInclusion_apply,
@@ -384,25 +387,25 @@ private theorem mem_compl_range_hopfLink_iff {x : sphere (0 : EuclideanSpace ℝ
 def hopfComplementHomeomorph :
     (Circle × Circle) × Ioo (0 : ℝ) 1 ≃ₜ ↥(hopfLink.rangeᶜ) where
   toFun p :=
-    ⟨⟨shellSphereMap p.1 p.2, shellSphereMap_mem_sphere p.2.2.1.le p.2.2.2.le⟩,
+    ⟨⟨shellSphereMap p.1 p.2, shellSphereMap_mem_sphere p.2.property.1.le p.2.property.2.le⟩,
       mem_compl_range_hopfLink_iff.mpr <| by
-        rw [snd_norm_sq_shellSphereMap p.2.2.1.le]; exact p.2.2⟩
+        rw [snd_norm_sq_shellSphereMap p.2.property.1.le]; exact p.2.property⟩
   invFun x :=
-    have hx := mem_compl_range_hopfLink_iff.mp x.2
-    (shellToTorusInv x.1 hx.1 hx.2, ⟨‖(hopfToComplexProd x.1).snd‖ ^ 2, hx⟩)
-  left_inv p := Prod.ext (shellToTorusInv_shellSphereMap p.1 p.2.2.1 p.2.2.2)
-    (Subtype.ext (snd_norm_sq_shellSphereMap p.2.2.1.le))
+    have hx := mem_compl_range_hopfLink_iff.mp x.property
+    (shellToTorusInv x.val hx.1 hx.2, ⟨‖(hopfToComplexProd x.val).snd‖ ^ 2, hx⟩)
+  left_inv p := Prod.ext (shellToTorusInv_shellSphereMap p.1 p.2.property.1 p.2.property.2)
+    (Subtype.ext (snd_norm_sq_shellSphereMap p.2.property.1.le))
   right_inv x := by
-    have hx := mem_compl_range_hopfLink_iff.mp x.2
+    have hx := mem_compl_range_hopfLink_iff.mp x.property
     exact Subtype.ext (Subtype.ext (shellSphereMap_shellToTorusInv hx.1 hx.2))
   continuous_toFun :=
     ((continuous_shellSphereMap.comp
-      (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd))).subtype_mk _).subtype_mk
+      (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd))).subtype_mk _).subtype_mk
       _
   continuous_invFun := continuous_shellInvOn
-    (fun x ↦ (mem_compl_range_hopfLink_iff.mp x.2).1)
-    (fun x ↦ (mem_compl_range_hopfLink_iff.mp x.2).2)
-    (fun x ↦ mem_compl_range_hopfLink_iff.mp x.2)
+    (fun x ↦ (mem_compl_range_hopfLink_iff.mp x.property).1)
+    (fun x ↦ (mem_compl_range_hopfLink_iff.mp x.property).2)
+    (fun x ↦ mem_compl_range_hopfLink_iff.mp x.property)
 
 /-- Evaluating `PaperLib.LowDimTopology.hopfComplementHomeomorph` in `ℂ²` coordinates. -/
 @[simp]
@@ -456,7 +459,7 @@ private def hopfIntervalRetract :
   toFun p := (p.1, clampIccToIoo p.2)
   continuous_toFun := continuous_fst.prodMk
     ((continuous_const.min
-      (continuous_const.max (continuous_subtype_val.comp continuous_snd))).subtype_mk _)
+      (continuous_const.max (continuous_subtypeVal.comp continuous_snd))).subtype_mk _)
 
 /-- Radial retraction from the Hopf link complement onto `linkExterior hopfSolidTorus`. -/
 def hopfComplementRetract : C(↥(hopfLink.rangeᶜ), linkExterior hopfSolidTorus) :=
@@ -477,12 +480,12 @@ private theorem hopfComplementHomeomorph_symm_inclusion (x : linkExterior hopfSo
     hopfComplementHomeomorph.symm
         (ContinuousMap.inclusion linkExterior_hopfSolidTorus_subset_compl_range x) =
       ((hopfShellHomeomorph.symm x).1, ⟨((hopfShellHomeomorph.symm x).2 : ℝ),
-        by linarith [(hopfShellHomeomorph.symm x).2.2.1],
-        by linarith [(hopfShellHomeomorph.symm x).2.2.2]⟩) := by
+        by linarith [(hopfShellHomeomorph.symm x).2.property.1],
+        by linarith [(hopfShellHomeomorph.symm x).2.property.2]⟩) := by
   rw [Homeomorph.symm_apply_eq]; ext1; ext1
-  have hx := congrArg (fun y : linkExterior hopfSolidTorus ↦ (y.1 : EuclideanSpace ℝ (Fin 4)))
+  have hx := congrArg (fun y : linkExterior hopfSolidTorus ↦ (y.val : EuclideanSpace ℝ (Fin 4)))
     (hopfShellHomeomorph.apply_symm_apply x)
-  change (x.1 : EuclideanSpace ℝ (Fin 4)) = _
+  change (x.val : EuclideanSpace ℝ (Fin 4)) = _
   rw [← hx, coe_hopfShellHomeomorph_apply, coe_hopfComplementHomeomorph_apply]
 
 /-- `PaperLib.LowDimTopology.hopfComplementRetract` fixes `linkExterior hopfSolidTorus`
@@ -495,9 +498,9 @@ theorem hopfComplementRetract_inclusion (x : linkExterior hopfSolidTorus) :
     (ContinuousMap.inclusion linkExterior_hopfSolidTorus_subset_compl_range x))) = x
   rw [hopfComplementHomeomorph_symm_inclusion]
   have hcl : clampIccToIoo ⟨((hopfShellHomeomorph.symm x).2 : ℝ),
-      by linarith [(hopfShellHomeomorph.symm x).2.2.1],
-      by linarith [(hopfShellHomeomorph.symm x).2.2.2]⟩ = (hopfShellHomeomorph.symm x).2 :=
-    Subtype.ext (clampIccToIoo_of_mem (hopfShellHomeomorph.symm x).2.2)
+      by linarith [(hopfShellHomeomorph.symm x).2.property.1],
+      by linarith [(hopfShellHomeomorph.symm x).2.property.2]⟩ = (hopfShellHomeomorph.symm x).2 :=
+    Subtype.ext (clampIccToIoo_of_mem (hopfShellHomeomorph.symm x).2.property)
   change hopfShellHomeomorph ((hopfShellHomeomorph.symm x).1, clampIccToIoo _) = x
   rw [hcl, Prod.mk.eta, Homeomorph.apply_symm_apply]
 
@@ -506,8 +509,8 @@ private def interpIccToIoo (t : unitInterval) (s : Ioo (0 : ℝ) 1) : Ioo (0 : �
   let s₁ : ℝ := s
   have ht₀ : 0 ≤ (t : ℝ) := unitInterval.nonneg t
   have ht₁ : (t : ℝ) ≤ 1 := unitInterval.le_one t
-  have hm_lo : 0 < min s₀ s₁ := lt_min (by linarith [(clampIccToIoo s).2.1]) s.2.1
-  have hM_hi : max s₀ s₁ < 1 := max_lt (by linarith [(clampIccToIoo s).2.2]) s.2.2
+  have hm_lo : 0 < min s₀ s₁ := lt_min (by linarith [(clampIccToIoo s).property.1]) s.property.1
+  have hM_hi : max s₀ s₁ < 1 := max_lt (by linarith [(clampIccToIoo s).property.2]) s.property.2
   ⟨(1 - (t : ℝ)) * s₀ + (t : ℝ) * s₁,
     by nlinarith [min_le_left s₀ s₁, min_le_right s₀ s₁, sub_nonneg.mpr ht₁],
     by nlinarith [le_max_left s₀ s₁, le_max_right s₀ s₁, sub_nonneg.mpr ht₁]⟩
@@ -537,27 +540,27 @@ def hopfComplementRetractHomotopy :
   continuous_toFun := by
     have hcont_p := hopfComplementHomeomorph.symm.continuous.comp
       (continuous_snd (X := unitInterval) (Y := ↥(hopfLink.rangeᶜ)))
-    have hcont_s1 := continuous_subtype_val.comp (continuous_snd.comp hcont_p)
+    have hcont_s1 := continuous_subtypeVal.comp (continuous_snd.comp hcont_p)
     have hcont_s0 : Continuous fun q : unitInterval × ↥(hopfLink.rangeᶜ) ↦
         (clampIccToIoo (hopfComplementHomeomorph.symm q.2).2 : ℝ) :=
       continuous_const.min (continuous_const.max hcont_s1)
     have hcont_t : Continuous fun q : unitInterval × ↥(hopfLink.rangeᶜ) ↦ (q.1 : ℝ) :=
-      continuous_subtype_val.comp continuous_fst
+      continuous_subtypeVal.comp continuous_fst
     exact hopfComplementHomeomorph.continuous.comp ((continuous_fst.comp hcont_p).prodMk
       ((((continuous_const.sub hcont_t).mul hcont_s0).add (hcont_t.mul hcont_s1)).subtype_mk _))
   map_zero_left x := by
     ext1; ext1
     change ((hopfComplementHomeomorph ((hopfComplementHomeomorph.symm x).1,
-        interpIccToIoo 0 (hopfComplementHomeomorph.symm x).2)).1 : EuclideanSpace ℝ (Fin 4)) =
+        interpIccToIoo 0 (hopfComplementHomeomorph.symm x).2)).val : EuclideanSpace ℝ (Fin 4)) =
       ((hopfShellHomeomorph ((hopfComplementHomeomorph.symm x).1,
-        clampIccToIoo (hopfComplementHomeomorph.symm x).2)).1 : EuclideanSpace ℝ (Fin 4))
+        clampIccToIoo (hopfComplementHomeomorph.symm x).2)).val : EuclideanSpace ℝ (Fin 4))
     rw [coe_hopfComplementHomeomorph_apply, coe_hopfShellHomeomorph_apply, interpIccToIoo_zero]
   map_one_left x := by
     change hopfComplementHomeomorph ((hopfComplementHomeomorph.symm x).1,
       interpIccToIoo 1 (hopfComplementHomeomorph.symm x).2) = x
     rw [interpIccToIoo_one, Prod.mk.eta, Homeomorph.apply_symm_apply]
   prop' t x hx := by
-    let y : linkExterior hopfSolidTorus := ⟨x.1, hx⟩
+    let y : linkExterior hopfSolidTorus := ⟨x.val, hx⟩
     have hx_eq : x = ContinuousMap.inclusion linkExterior_hopfSolidTorus_subset_compl_range y := rfl
     rw [hx_eq, ContinuousMap.comp_apply, hopfComplementRetract_inclusion]
     have hy_mem : ((hopfComplementHomeomorph.symm x).2 : ℝ) ∈ Icc (1 / 5 : ℝ) (4 / 5) :=
@@ -693,12 +696,12 @@ private def hopfZeroExtInvMap (p : SolidTorus) : EuclideanSpace ℝ (Fin 4) :=
 private theorem continuous_hopfZeroExtInvMap : Continuous hopfZeroExtInvMap := by
   have hc : Continuous fun p : SolidTorus ↦ (√(1 + 4 * ‖(p.1 : ℂ)‖ ^ 2))⁻¹ :=
     (((continuous_const (y := (1 : ℝ))).add ((continuous_const (y := (4 : ℝ))).mul
-      (((continuous_subtype_val.comp continuous_fst).norm).pow 2))).sqrt).inv₀
+      (((continuous_subtypeVal.comp continuous_fst).norm).pow 2))).sqrt).inv₀
       fun p ↦ (Real.sqrt_pos.mpr (by dsimp; positivity)).ne'
   have hp1 : Continuous fun p : SolidTorus ↦ (2 : ℝ) • (p.1 : ℂ) :=
-    (continuous_const (y := (2 : ℝ))).smul (continuous_subtype_val.comp continuous_fst)
+    (continuous_const (y := (2 : ℝ))).smul (continuous_subtypeVal.comp continuous_fst)
   have hp2 : Continuous fun p : SolidTorus ↦ (p.2 : ℂ) :=
-    continuous_subtype_val.comp continuous_snd
+    continuous_subtypeVal.comp continuous_snd
   exact complexProdToEuclideanFour.continuous.comp
     ((WithLp.prodContinuousLinearEquiv 2 ℝ ℂ ℂ).symm.continuous.comp
       ((hc.smul hp1).prodMk (hc.smul hp2)))
@@ -716,7 +719,7 @@ private theorem hopfZeroExtInvMap_mem_knotExterior (p : SolidTorus) :
     (⟨hopfZeroExtInvMap p, hopfZeroExtInvMap_mem_sphere p⟩ :
         sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) ∈ knotExterior (Φ := hopfSolidTorus 0) := by
   rw [knotExterior_hopfSolidTorus_zero, mem_ofPred_eq]
-  have hp : ‖(p.1 : ℂ)‖ ≤ 1 := mem_closedBall_zero_iff.mp p.1.2
+  have hp : ‖(p.1 : ℂ)‖ ≤ 1 := mem_closedBall_zero_iff.mp p.1.property
   have hsq : ‖(p.1 : ℂ)‖ ^ 2 ≤ 1 := by nlinarith [norm_nonneg (p.1 : ℂ)]
   have hpos : 0 < 1 + 4 * ‖(p.1 : ℂ)‖ ^ 2 := by positivity
   simp only [hopfZeroExtInvMap, LinearIsometryEquiv.symm_apply_apply, WithLp.toLp_snd,
@@ -724,22 +727,22 @@ private theorem hopfZeroExtInvMap_mem_knotExterior (p : SolidTorus) :
   rw [one_div, inv_le_inv₀ (by norm_num) hpos]; linarith
 
 private theorem snd_norm_sq_ge_of_mem_knotExterior_zero
-    (x : knotExterior (Φ := hopfSolidTorus 0)) : 1 / 5 ≤ ‖(hopfToComplexProd x.1).snd‖ ^ 2 := by
-  have hx' := mem_knotExterior.mp x.2
+    (x : knotExterior (Φ := hopfSolidTorus 0)) : 1 / 5 ≤ ‖(hopfToComplexProd x.val).snd‖ ^ 2 := by
+  have hx' := mem_knotExterior.mp x.property
   rwa [image_hopfSolidTorus_zero, mem_ofPred_eq, not_lt] at hx'
 
 private theorem norm_fst_le_two_norm_snd_of_mem_knotExterior_zero
     (x : knotExterior (Φ := hopfSolidTorus 0)) :
-    ‖(hopfToComplexProd x.1).fst‖ ≤ 2 * ‖(hopfToComplexProd x.1).snd‖ := by
+    ‖(hopfToComplexProd x.val).fst‖ ≤ 2 * ‖(hopfToComplexProd x.val).snd‖ := by
   have hx := snd_norm_sq_ge_of_mem_knotExterior_zero x
-  have hxsq := hopfToComplexProd_norm_sq x.1
-  have hsq : ‖(hopfToComplexProd x.1).fst‖ ^ 2 ≤ (2 * ‖(hopfToComplexProd x.1).snd‖) ^ 2 := by
+  have hxsq := hopfToComplexProd_norm_sq x.val
+  have hsq : ‖(hopfToComplexProd x.val).fst‖ ^ 2 ≤ (2 * ‖(hopfToComplexProd x.val).snd‖) ^ 2 := by
     nlinarith
-  nlinarith [norm_nonneg (hopfToComplexProd x.1).fst, norm_nonneg (hopfToComplexProd x.1).snd,
+  nlinarith [norm_nonneg (hopfToComplexProd x.val).fst, norm_nonneg (hopfToComplexProd x.val).snd,
     hsq]
 
 private theorem norm_snd_pos_of_mem_knotExterior_zero
-    (x : knotExterior (Φ := hopfSolidTorus 0)) : 0 < ‖(hopfToComplexProd x.1).snd‖ :=
+    (x : knotExterior (Φ := hopfSolidTorus 0)) : 0 < ‖(hopfToComplexProd x.val).snd‖ :=
   norm_snd_pos_of_pos_norm_snd_sq (by linarith [snd_norm_sq_ge_of_mem_knotExterior_zero x])
 
 /-- Homeomorphism identifying `knotExterior (Φ := hopfSolidTorus 0)` with `SolidTorus` via
@@ -749,35 +752,36 @@ def hopfZeroExteriorSolidTorusHomeomorph :
   toFun x :=
     let hsnd := norm_snd_pos_of_mem_knotExterior_zero x
     let hle := norm_fst_le_two_norm_snd_of_mem_knotExterior_zero x
-    (⟨(2⁻¹ : ℝ) • (‖(hopfToComplexProd x.1).snd‖⁻¹ • (hopfToComplexProd x.1).fst),
+    (⟨(2⁻¹ : ℝ) • (‖(hopfToComplexProd x.val).snd‖⁻¹ • (hopfToComplexProd x.val).fst),
       mem_closedBall_zero_iff.mpr <| by
         simp only [norm_smul, Real.norm_of_nonneg (by positivity : (0 : ℝ) ≤ 2⁻¹), norm_inv,
           norm_norm]
-        have hpos2 : 0 < 2 * ‖(hopfToComplexProd x.1).snd‖ := by positivity
+        have hpos2 : 0 < 2 * ‖(hopfToComplexProd x.val).snd‖ := by positivity
         rw [← mul_assoc, ← mul_inv, inv_mul_le_one₀ hpos2]
         exact hle⟩,
-      ⟨‖(hopfToComplexProd x.1).snd‖⁻¹ • (hopfToComplexProd x.1).snd,
+      ⟨‖(hopfToComplexProd x.val).snd‖⁻¹ • (hopfToComplexProd x.val).snd,
         mem_sphere_zero_iff_norm.mpr (norm_smul_inv_norm (norm_pos_iff.mp hsnd))⟩)
   invFun p := ⟨⟨hopfZeroExtInvMap p, hopfZeroExtInvMap_mem_sphere p⟩,
     hopfZeroExtInvMap_mem_knotExterior p⟩
   left_inv x := by
     have hsnd := norm_snd_pos_of_mem_knotExterior_zero x
-    have hxsq := hopfToComplexProd_norm_sq x.1
+    have hxsq := hopfToComplexProd_norm_sq x.val
     ext1; ext1; apply complexProdToEuclideanFour.symm.injective
-    change complexProdToEuclideanFour.symm (hopfZeroExtInvMap _) = hopfToComplexProd x.1
+    change complexProdToEuclideanFour.symm (hopfZeroExtInvMap _) = hopfToComplexProd x.val
     rw [hopfZeroExtInvMap, LinearIsometryEquiv.symm_apply_apply]
-    have h2w : (2 : ℝ) • ((2⁻¹ : ℝ) • (‖(hopfToComplexProd x.1).snd‖⁻¹ •
-        (hopfToComplexProd x.1).fst)) =
-        ‖(hopfToComplexProd x.1).snd‖⁻¹ • (hopfToComplexProd x.1).fst := by
+    have h2w : (2 : ℝ) • ((2⁻¹ : ℝ) • (‖(hopfToComplexProd x.val).snd‖⁻¹ •
+        (hopfToComplexProd x.val).fst)) =
+        ‖(hopfToComplexProd x.val).snd‖⁻¹ • (hopfToComplexProd x.val).fst := by
       rw [smul_smul]; norm_num
-    have hrt : (√(1 + 4 * ‖(2⁻¹ : ℝ) • (‖(hopfToComplexProd x.1).snd‖⁻¹ •
-        (hopfToComplexProd x.1).fst)‖ ^ 2))⁻¹ = ‖(hopfToComplexProd x.1).snd‖ := by
-      have h4 : 4 * ‖(2⁻¹ : ℝ) • (‖(hopfToComplexProd x.1).snd‖⁻¹ •
-          (hopfToComplexProd x.1).fst)‖ ^ 2 =
-          ‖(hopfToComplexProd x.1).fst‖ ^ 2 / ‖(hopfToComplexProd x.1).snd‖ ^ 2 := by
+    have hrt : (√(1 + 4 * ‖(2⁻¹ : ℝ) • (‖(hopfToComplexProd x.val).snd‖⁻¹ •
+        (hopfToComplexProd x.val).fst)‖ ^ 2))⁻¹ = ‖(hopfToComplexProd x.val).snd‖ := by
+      have h4 : 4 * ‖(2⁻¹ : ℝ) • (‖(hopfToComplexProd x.val).snd‖⁻¹ •
+          (hopfToComplexProd x.val).fst)‖ ^ 2 =
+          ‖(hopfToComplexProd x.val).fst‖ ^ 2 / ‖(hopfToComplexProd x.val).snd‖ ^ 2 := by
         simp only [norm_smul, Real.norm_of_nonneg (by positivity : (0 : ℝ) ≤ 2⁻¹), norm_inv,
           norm_norm]; field_simp [hsnd.ne']; ring
-      rw [h4, one_add_div (pow_ne_zero 2 hsnd.ne'), add_comm _ (‖(hopfToComplexProd x.1).fst‖ ^ 2),
+      rw [h4, one_add_div (pow_ne_zero 2 hsnd.ne'), add_comm _
+          (‖(hopfToComplexProd x.val).fst‖ ^ 2),
         hxsq, Real.sqrt_div (by positivity), Real.sqrt_one, Real.sqrt_sq hsnd.le, one_div, inv_inv]
     apply WithLp.ofLp_injective 2
     refine Prod.ext ?_ ?_ <;> dsimp only [WithLp.ofLp_toLp]
@@ -805,10 +809,10 @@ def hopfZeroExteriorSolidTorusHomeomorph :
         WithLp.toLp_snd, smul_smul, mul_inv_cancel₀ hpos.ne', one_smul]
   continuous_toFun := by
     have hcx : Continuous fun x : knotExterior (Φ := hopfSolidTorus 0) ↦
-        WithLp.prodContinuousLinearEquiv 2 ℝ ℂ ℂ (hopfToComplexProd x.1) := by fun_prop
+        WithLp.prodContinuousLinearEquiv 2 ℝ ℂ ℂ (hopfToComplexProd x.val) := by fun_prop
     have hf1 := continuous_fst.comp hcx
     have hf2 := continuous_snd.comp hcx
-    have hne2 : ∀ x : knotExterior (Φ := hopfSolidTorus 0), ‖(hopfToComplexProd x.1).snd‖ ≠ 0 :=
+    have hne2 : ∀ x : knotExterior (Φ := hopfSolidTorus 0), ‖(hopfToComplexProd x.val).snd‖ ≠ 0 :=
       fun x ↦ (norm_snd_pos_of_mem_knotExterior_zero x).ne'
     exact (((continuous_const (y := (2⁻¹ : ℝ))).smul
       ((hf2.norm.inv₀ hne2).smul hf1)).subtype_mk _).prodMk
@@ -921,7 +925,7 @@ variable
 private theorem hopfZeroExteriorSolidTorusHomeomorph_symm_notMem_range (p : SolidTorus) :
     (hopfZeroExteriorSolidTorusHomeomorph.symm p :
       sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) ∉ range ⇑(hopfLink 0) :=
-  fun hp ↦ (mem_knotExterior.mp (hopfZeroExteriorSolidTorusHomeomorph.symm p).2)
+  fun hp ↦ (mem_knotExterior.mp (hopfZeroExteriorSolidTorusHomeomorph.symm p).property)
     ((isSolidTorusLinkNeighborhood_hopfSolidTorus.neighborhood 0).range_subset_image hp)
 
 private def hopfZeroExteriorMeridianDisc :
@@ -951,7 +955,7 @@ private theorem boundaryHomologyMap_hopfSolidTorus_zero_basis_one :
     hopfZeroExteriorMeridianDisc
   rw [loopClass_eq_of_apply_eq _ (hopfDiskBoundaryLoop.map hopfZeroExteriorMeridianDisc.continuous)
       fun t ↦ ?_,
-    (loopClass_eq_iff _ _).2 (pathChain_sub_mem_boundaries₁_of_homotopy hdisc.some),
+    (loopClass_eq_iff _ _).2 (pathChain_sub_mem_boundaries₁_of_homotopy ℤ hdisc.some),
     loopClass_eq_of_apply_eq ((Path.refl _).map hopfZeroExteriorMeridianDisc.continuous)
       (Path.refl _) fun _ ↦ rfl,
     loopClass_refl, AddEquiv.map_zero]
@@ -967,18 +971,18 @@ private theorem boundaryHomologyMap_hopfSolidTorus_zero_basis_one :
 
 private def hopfSwapComplementMap :
     C(↥(range ⇑(hopfLink 0))ᶜ, ↥(range ⇑(hopfLink 1))ᶜ) where
-  toFun x := ⟨hopfSwapLinearIsometry.unitSphereIsometryEquiv x.1, fun ⟨z, hz⟩ ↦ x.2 ⟨z, by
+  toFun x := ⟨hopfSwapLinearIsometry.unitSphereIsometryEquiv x.val, fun ⟨z, hz⟩ ↦ x.property ⟨z, by
     have hswap := congrArg hopfSwapLinearIsometry.unitSphereIsometryEquiv hz
     rw [hopfLink_one] at hswap
     have h1 : hopfSwapLinearIsometry.unitSphereIsometryEquiv (hopfSecondCircle z) = unknot z :=
       congrFun hopfSwapLinearIsometry_comp_hopfSecondCircle z
     have h2 : hopfSwapLinearIsometry.unitSphereIsometryEquiv
-        (hopfSwapLinearIsometry.unitSphereIsometryEquiv x.1) = x.1 := by
+        (hopfSwapLinearIsometry.unitSphereIsometryEquiv x.val) = x.val := by
       ext1; ext i; fin_cases i <;> simp
     rw [h1, h2, ← hopfLink_zero] at hswap; exact hswap⟩⟩
   continuous_toFun :=
     (hopfSwapLinearIsometry.unitSphereIsometryEquiv.continuous.comp
-      continuous_subtype_val).subtype_mk _
+      continuous_subtypeVal).subtype_mk _
 
 private theorem boundaryHomologyMap_hopfSolidTorus_one_basis_one :
     (isSolidTorusLinkNeighborhood_hopfSolidTorus.neighborhood 1).boundaryHomologyMap
@@ -989,7 +993,7 @@ private theorem boundaryHomologyMap_hopfSolidTorus_one_basis_one :
     (isSolidTorusLinkNeighborhood_hopfSolidTorus.neighborhood 1)
     (ContinuousMap.id Circle) hopfSwapComplementMap (fun x q hx ↦ ?_)
     boundaryHomologyMap_hopfSolidTorus_zero_basis_one
-  change (hopfSwapLinearIsometry.unitSphereIsometryEquiv x.1 :
+  change (hopfSwapLinearIsometry.unitSphereIsometryEquiv x.val :
       sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) = hopfSolidTorus 1 (SolidTorus.boundaryInclusion q)
   rw [hx]
   exact congrFun hopfSwapLinearIsometry_comp_hopfSolidTorus_zero (SolidTorus.boundaryInclusion q)

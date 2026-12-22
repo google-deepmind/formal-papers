@@ -52,6 +52,9 @@ axioms.
   215–225. DOI: 10.1145/321879.321884.
 * T. H. Cormen, C. E. Leiserson, R. L. Rivest, C. Stein, *Introduction to Algorithms*, 3rd ed.,
   MIT Press, 2009. ISBN: 978-0-262-03384-8.
+* Lhouari Nourine, Simon Vilmin, *Hierarchical decompositions of implicational bases for the
+  enumeration of meet-irreducible elements*, arXiv:2202.05536 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

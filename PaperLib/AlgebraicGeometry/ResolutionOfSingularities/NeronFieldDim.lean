@@ -51,10 +51,10 @@ theorem finiteDimensional_of_fg_of_isAlgebraic {k κ : Type u} [Field k] [Field 
   classical
   obtain ⟨S, hS⟩ := hK
   let S_K : Finset K := S.attach.image fun x ↦
-    ⟨x.1, hS ▸ IntermediateField.subset_adjoin k (S : Set κ) x.2⟩
+    ⟨x.val, hS ▸ IntermediateField.subset_adjoin k (S : Set κ) x.property⟩
   have htop : IntermediateField.adjoin M (S_K : Set K) = ⊤ := by
     refine le_antisymm le_top fun x _ ↦ ?_
-    have hx_in : (x : κ) ∈ IntermediateField.adjoin k (S : Set κ) := hS ▸ x.2
+    have hx_in : (x : κ) ∈ IntermediateField.adjoin k (S : Set κ) := hS ▸ x.property
     let E_κ : IntermediateField k κ :=
       ((IntermediateField.adjoin M (S_K : Set K)).restrictScalars k).map K.val
     have hle : IntermediateField.adjoin k (S : Set κ) ≤ E_κ := by
@@ -187,7 +187,7 @@ private lemma finrank_adjoin_transcendental_eq {K : Type u} [Field K] (p : ℕ) 
   have hCharM : CharP M p := (M.subtype.charP_iff_charP p).mpr inferInstance
   let n := Module.finrank E M
   let b : Module.Basis (Fin n) E M := Module.finBasis E M
-  let v : Fin n → Mz := fun i ↦ ⟨(b i : K), Subfield.subset_closure (Or.inl (b i).2)⟩
+  let v : Fin n → Mz := fun i ↦ ⟨(b i : K), Subfield.subset_closure (Or.inl (b i).property)⟩
   have hEz_inj : Function.Injective (Polynomial.aeval (R := E) z) := by
     intro P Q hPQ
     have hM : Polynomial.aeval (R := M) z (P.map (Subfield.inclusion hEM)) =
@@ -205,7 +205,7 @@ private lemma finrank_adjoin_transcendental_eq {K : Type u} [Field K] (p : ℕ) 
     intro c hc
     have hfrac : ∀ i : Fin n, ∃ P Q : E[X], Q ≠ 0 ∧
         (c i : K) * Polynomial.aeval z Q = Polynomial.aeval z P :=
-      fun i ↦ mem_closure_insert_iff_poly_quot E z hEz_inj (c i : K) (c i).2
+      fun i ↦ mem_closure_insert_iff_poly_quot E z hEz_inj (c i : K) (c i).property
     choose P Q hQ hPQ using hfrac
     let Qall : E[X] := ∏ j : Fin n, Q j
     have hQall_ne : Qall ≠ 0 := Finset.prod_ne_zero_iff.mpr fun j _ ↦ hQ j
@@ -259,7 +259,7 @@ private lemma finrank_adjoin_transcendental_eq {K : Type u} [Field K] (p : ℕ) 
   -- `v` spans `Mz` over `Ez`.
   have hspan : Submodule.span Ez (Set.range v) = ⊤ := by
     refine le_antisymm le_top fun x _ ↦ ?_
-    obtain ⟨P, Q, hQ, hPQ⟩ := mem_closure_insert_iff_poly_quot M z hz (x : K) x.2
+    obtain ⟨P, Q, hQ, hPQ⟩ := mem_closure_insert_iff_poly_quot M z hz (x : K) x.property
     -- `Q ^ p` has all coefficients in `E`, so `aeval z (Q ^ p) ∈ Ez` and is nonzero.
     have hQp_E : Polynomial.aeval (R := M) z (Q ^ p) ∈ Ez := by
       rw [Polynomial.aeval_def, Polynomial.eval₂_eq_sum_range]
@@ -282,7 +282,7 @@ private lemma finrank_adjoin_transcendental_eq {K : Type u} [Field K] (p : ℕ) 
         refine E.sum_mem fun j _ ↦ ?_
         rw [Polynomial.coeff_monomial, Finsupp.single_apply]
         split_ifs
-        · exact hpow (Q.coeff j : K) (Q.coeff j).2
+        · exact hpow (Q.coeff j : K) (Q.coeff j).property
         · exact E.zero_mem
       exact Subfield.subset_closure (Or.inl hcm)
     have hQp_ne : Polynomial.aeval (R := M) z (Q ^ p) ≠ 0 := by
@@ -293,17 +293,19 @@ private lemma finrank_adjoin_transcendental_eq {K : Type u} [Field K] (p : ℕ) 
     have haeval_span : ∀ H : M[X],
         (⟨Polynomial.aeval (R := M) z H, by
           rw [Polynomial.aeval_def, Polynomial.eval₂_eq_sum_range]
-          exact Mz.sum_mem fun m _ ↦ Mz.mul_mem (Subfield.subset_closure (Or.inl (H.coeff m).2))
+          exact Mz.sum_mem fun m _ ↦ Mz.mul_mem (Subfield.subset_closure (Or.inl
+              (H.coeff m).property))
             (Mz.pow_mem (Subfield.subset_closure (Or.inr rfl)) m)⟩ : Mz) ∈
           Submodule.span Ez (Set.range v) := by
       intro H
       have hH_eq : (⟨Polynomial.aeval (R := M) z H, by
           rw [Polynomial.aeval_def, Polynomial.eval₂_eq_sum_range]
-          exact Mz.sum_mem fun m _ ↦ Mz.mul_mem (Subfield.subset_closure (Or.inl (H.coeff m).2))
+          exact Mz.sum_mem fun m _ ↦ Mz.mul_mem (Subfield.subset_closure (Or.inl
+              (H.coeff m).property))
             (Mz.pow_mem (Subfield.subset_closure (Or.inr rfl)) m)⟩ : Mz) =
           ∑ m ∈ H.support, ∑ i : Fin n,
             (⟨((b.repr (H.coeff m) i : E) : K) * z ^ m,
-              Ez.mul_mem (Subfield.subset_closure (Or.inl (b.repr (H.coeff m) i).2))
+              Ez.mul_mem (Subfield.subset_closure (Or.inl (b.repr (H.coeff m) i).property))
                 (Ez.pow_mem (Subfield.subset_closure (Or.inr rfl)) m)⟩ : Ez) • v i := by
         apply Subtype.ext
         change Polynomial.aeval (R := M) z H = Mz.subtype (∑ m ∈ H.support, ∑ i : Fin n, _ • v i)
@@ -326,7 +328,7 @@ private lemma finrank_adjoin_transcendental_eq {K : Type u} [Field K] (p : ℕ) 
     have hx_eq : x = invQp • (⟨Polynomial.aeval (R := M) z (P * Q ^ (p - 1)), by
         rw [Polynomial.aeval_def, Polynomial.eval₂_eq_sum_range]
         exact Mz.sum_mem fun m _ ↦ Mz.mul_mem
-          (Subfield.subset_closure (Or.inl ((P * Q ^ (p - 1)).coeff m).2))
+          (Subfield.subset_closure (Or.inl ((P * Q ^ (p - 1)).coeff m).property))
           (Mz.pow_mem (Subfield.subset_closure (Or.inr rfl)) m)⟩ : Mz) := by
       apply Subtype.ext
       change (x : K) = (Polynomial.aeval (R := M) z (Q ^ p))⁻¹ *
@@ -356,7 +358,7 @@ theorem finrank_adjoin_over_pow_base {K : Type u} [Field K] (p : ℕ) [Fact p.Pr
     let M : Subfield K := Subfield.closure ((K₀ : Set K) ∪ (Y : Set K))
     let EM : Subfield K := Subfield.closure ((fun x : M ↦ (x : K) ^ p) '' Set.univ ∪ (E₀ : Set K))
     let hle : EM ≤ M := Subfield.closure_le.mpr (Set.union_subset
-      (by rintro _ ⟨x, -, rfl⟩; exact M.pow_mem x.2 p)
+      (by rintro _ ⟨x, -, rfl⟩; exact M.pow_mem x.property p)
       (fun x hx ↦ Subfield.subset_closure (Or.inl (hEK hx))))
     let : Algebra EM M := (Subfield.inclusion hle).toAlgebra
     Module.finrank EM M = Module.finrank E₀ K₀ * p ^ Y.card := by
@@ -373,20 +375,20 @@ theorem finrank_adjoin_over_pow_base {K : Type u} [Field K] (p : ℕ) [Fact p.Pr
       refine le_antisymm (Subfield.closure_le.mpr (Set.union_subset ?_ le_rfl))
         (fun x hx ↦ Subfield.subset_closure (Or.inr hx))
       rintro _ ⟨x, -, rfl⟩
-      exact hpow₀ x.1 (hM_eq ▸ x.2)
+      exact hpow₀ x.val (hM_eq ▸ x.property)
     have hfin : Module.finrank EM M = Module.finrank E₀ K₀ :=
       finrank_subfield_congr hEM_eq hM_eq hle hEK
     simpa using hfin
   | @insert y Y' hy_not ih =>
     intro M EM hle _
     have hY' : AlgebraicIndependent K₀ ((↑) : Y' → K) :=
-      hY.comp (fun x : Y' ↦ (⟨x.1, Finset.mem_insert_of_mem x.2⟩ : ↥(insert y Y')))
+      hY.comp (fun x : Y' ↦ (⟨x.val, Finset.mem_insert_of_mem x.property⟩ : ↥(insert y Y')))
         (fun _ _ h ↦ Subtype.ext (congrArg (Subtype.val : ↥(insert y Y') → K) h))
     let M' : Subfield K := Subfield.closure ((K₀ : Set K) ∪ (Y' : Set K))
     let EM' : Subfield K :=
       Subfield.closure ((fun x : M' ↦ (x : K) ^ p) '' Set.univ ∪ (E₀ : Set K))
     have hle' : EM' ≤ M' := Subfield.closure_le.mpr (Set.union_subset
-      (by rintro _ ⟨x, -, rfl⟩; exact M'.pow_mem x.2 p)
+      (by rintro _ ⟨x, -, rfl⟩; exact M'.pow_mem x.property p)
       (fun x hx ↦ Subfield.subset_closure (Or.inl (hEK hx))))
     let : Algebra EM' M' := (Subfield.inclusion hle').toAlgebra
     have hih : Module.finrank EM' M' = Module.finrank E₀ K₀ * p ^ Y'.card := ih hY'
@@ -438,35 +440,35 @@ theorem finrank_adjoin_over_pow_base {K : Type u} [Field K] (p : ℕ) [Fact p.Pr
           (fun c hc ↦ ⟨MvPolynomial.C ⟨c, hc⟩, 1, one_ne_zero, by simp [eY']; rfl⟩)
           (fun u hu ↦ ⟨MvPolynomial.X ⟨u, hu⟩, 1, one_ne_zero, by simp [eY']⟩))
         intro w
-        exact hle_f w.2
-      choose f_c g_c hg_c hfg_c using fun m : R.support ↦ hM'_frac (R.coeff m.1)
+        exact hle_f w.property
+      choose f_c g_c hg_c hfg_c using fun m : R.support ↦ hM'_frac (R.coeff m.val)
       let eIns : Option Y' ≃ ↥(insert y Y') :=
         { toFun := fun o ↦ match o with
             | none => ⟨y, Finset.mem_insert_self y Y'⟩
-            | some u => ⟨u.1, Finset.mem_insert_of_mem u.2⟩
-          invFun := fun u ↦ if hu : u.1 = y then none
-            else some ⟨u.1, (Finset.mem_insert.mp u.2).resolve_left hu⟩
+            | some u => ⟨u.val, Finset.mem_insert_of_mem u.property⟩
+          invFun := fun u ↦ if hu : u.val = y then none
+            else some ⟨u.val, (Finset.mem_insert.mp u.property).resolve_left hu⟩
           left_inv := fun o ↦ by
             cases o with
             | none => simp
             | some u =>
-              have hne : u.1 ≠ y := fun h ↦ hy_not (h ▸ u.2)
+              have hne : u.val ≠ y := fun h ↦ hy_not (h ▸ u.property)
               simp [hne]
           right_inv := fun u ↦ by
-            by_cases hu : u.1 = y
+            by_cases hu : u.val = y
             · simp only [hu, ↓reduceDIte]; exact Subtype.ext hu.symm
             · simp only [hu, ↓reduceDIte] }
       let incl : MvPolynomial Y' K₀ →ₐ[K₀] MvPolynomial ↥(insert y Y') K₀ :=
-        MvPolynomial.rename fun u : Y' ↦ ⟨u.1, Finset.mem_insert_of_mem u.2⟩
+        MvPolynomial.rename fun u : Y' ↦ ⟨u.val, Finset.mem_insert_of_mem u.property⟩
       let Y_X : MvPolynomial ↥(insert y Y') K₀ := MvPolynomial.X ⟨y, Finset.mem_insert_self y Y'⟩
       let Q_mv : MvPolynomial ↥(insert y Y') K₀ :=
         ∑ m : R.support,
-          incl (f_c m * ∏ j ∈ Finset.univ.erase m, g_c j) * Y_X ^ m.1
+          incl (f_c m * ∏ j ∈ Finset.univ.erase m, g_c j) * Y_X ^ m.val
       have hQ_eval : MvPolynomial.aeval (fun u : ↥(insert y Y') ↦ (u : K)) Q_mv = 0 := by
         rw [map_sum]
         have hterm : ∀ m : R.support, MvPolynomial.aeval (fun u : ↥(insert y Y') ↦ (u : K))
-            (incl (f_c m * ∏ j ∈ Finset.univ.erase m, g_c j) * Y_X ^ m.1) =
-            (∏ j : R.support, eY' (g_c j)) * ((R.coeff m.1 : K) * y ^ m.1) := fun m ↦ by
+            (incl (f_c m * ∏ j ∈ Finset.univ.erase m, g_c j) * Y_X ^ m.val) =
+            (∏ j : R.support, eY' (g_c j)) * ((R.coeff m.val : K) * y ^ m.val) := fun m ↦ by
           rw [map_mul, map_pow, MvPolynomial.aeval_X]
           have hcomp : MvPolynomial.aeval (fun u : ↥(insert y Y') ↦ (u : K))
               (incl (f_c m * ∏ j ∈ Finset.univ.erase m, g_c j)) =
@@ -480,7 +482,7 @@ theorem finrank_adjoin_over_pow_base {K : Type u} [Field K] (p : ℕ) [Fact p.Pr
           rw [hprod]
           ring
         simp_rw [hterm, ← Finset.mul_sum]
-        have hR0 : ∑ m : R.support, (R.coeff m.1 : K) * y ^ m.1 = 0 := by
+        have hR0 : ∑ m : R.support, (R.coeff m.val : K) * y ^ m.val = 0 := by
           rw [Finset.sum_coe_sort R.support (fun m ↦ (R.coeff m : K) * y ^ m)]
           rw [Polynomial.aeval_def, Polynomial.eval₂_eq_sum, Polynomial.sum_def] at hR
           exact hR
@@ -501,13 +503,13 @@ theorem finrank_adjoin_over_pow_base {K : Type u} [Field K] (p : ℕ) [Fact p.Pr
           rw [map_mul, MvPolynomial.rename_X, map_mul, hp,
             MvPolynomial.optionEquivLeft_X_some, ← map_mul]
       have hφ_term : ∀ m : R.support, φ (incl (f_c m * ∏ j ∈ Finset.univ.erase m, g_c j) *
-          Y_X ^ m.1) = Polynomial.C (f_c m * ∏ j ∈ Finset.univ.erase m, g_c j) *
-            Polynomial.X ^ m.1 := fun m ↦ by
+          Y_X ^ m.val) = Polynomial.C (f_c m * ∏ j ∈ Finset.univ.erase m, g_c j) *
+            Polynomial.X ^ m.val := fun m ↦ by
         rw [map_mul, map_pow]
         congr 1
         · dsimp only [φ, incl, AlgEquiv.trans_apply]
           rw [MvPolynomial.renameEquiv_apply, MvPolynomial.rename_rename]
-          have heq : (eIns.symm ∘ fun u : Y' ↦ (⟨u.1, Finset.mem_insert_of_mem u.2⟩ :
+          have heq : (eIns.symm ∘ fun u : Y' ↦ (⟨u.val, Finset.mem_insert_of_mem u.property⟩ :
               ↥(insert y Y'))) = Option.some := by
             funext u
             exact eIns.left_inv (some u)
@@ -524,7 +526,8 @@ theorem finrank_adjoin_over_pow_base {K : Type u} [Field K] (p : ℕ) [Fact p.Pr
       have hcoeff0 := congrArg (Polynomial.lcoeff (MvPolynomial Y' K₀) m₀) hφ0
       rw [map_sum, map_zero] at hcoeff0
       have hsingle : ∑ m : R.support,
-          (Polynomial.C (f_c m * ∏ j ∈ Finset.univ.erase m, g_c j) * Polynomial.X ^ m.1).coeff m₀ =
+          (Polynomial.C (f_c m * ∏ j ∈ Finset.univ.erase m, g_c j) * Polynomial.X ^ m.val).coeff
+              m₀ =
           f_c ⟨m₀, hm₀⟩ * ∏ j ∈ Finset.univ.erase ⟨m₀, hm₀⟩, g_c j := by
         rw [Finset.sum_eq_single ⟨m₀, hm₀⟩]
         · rw [Polynomial.C_mul_X_pow_eq_monomial, Polynomial.coeff_monomial_same]
@@ -535,7 +538,7 @@ theorem finrank_adjoin_over_pow_base {K : Type u} [Field K] (p : ℕ) [Fact p.Pr
           exact absurd (Finset.mem_univ _) h
       change ∑ m : R.support,
           (Polynomial.C (f_c m * ∏ j ∈ Finset.univ.erase m, g_c j) *
-            Polynomial.X ^ m.1).coeff m₀ = 0 at hcoeff0
+            Polynomial.X ^ m.val).coeff m₀ = 0 at hcoeff0
       rw [hsingle] at hcoeff0
       have hf0 : f_c ⟨m₀, hm₀⟩ = 0 := (mul_eq_zero.mp hcoeff0).resolve_right
         (Finset.prod_ne_zero_iff.mpr fun j _ ↦ hg_c j)
@@ -594,15 +597,15 @@ theorem finrank_adjoin_over_pow_base {K : Type u} [Field K] (p : ℕ) [Fact p.Pr
             rw [Set.mem_singleton_iff.mp hw]
             change y ^ p ∈ Subfield.closure ((EM' : Set K) ∪ {y ^ p})
             exact Subfield.subset_closure (Or.inr rfl)
-        exact hM_le x.2
+        exact hM_le x.property
       · refine Subfield.closure_le.mpr (Set.union_subset ?_ ?_)
         · refine Subfield.closure_le.mpr (Set.union_subset ?_
             (fun x hx ↦ Subfield.subset_closure (Or.inr hx)))
           rintro _ ⟨x, -, rfl⟩
           have hxM : (x : K) ∈ M :=
             (Subfield.closure_mono (Set.union_subset_union_right _
-              (Finset.coe_subset.mpr (Finset.subset_insert y Y')))) x.2
-          exact Subfield.subset_closure (Or.inl ⟨⟨x.1, hxM⟩, trivial, rfl⟩)
+              (Finset.coe_subset.mpr (Finset.subset_insert y Y')))) x.property
+          exact Subfield.subset_closure (Or.inl ⟨⟨x.val, hxM⟩, trivial, rfl⟩)
         · intro w hw
           rw [Set.mem_singleton_iff.mp hw]
           exact Subfield.subset_closure (Or.inl
@@ -680,13 +683,13 @@ theorem finrank_adjoin_over_pow_base {K : Type u} [Field K] (p : ℕ) [Fact p.Pr
           · intro w hw
             rw [Set.mem_singleton_iff.mp hw]
             exact ⟨yM, IntermediateField.subset_adjoin M'yp_sub {yM} rfl, rfl⟩
-        obtain ⟨z, hz_mem, hzx⟩ := hM_le_adj x.2
+        obtain ⟨z, hz_mem, hzx⟩ := hM_le_adj x.property
         have : z = x := Subtype.ext hzx
         exact this ▸ hz_mem
       -- Transfer finrank from `IntermediateField.adjoin M'yp_sub {yM}` to `M` over `M'yp`.
       let eSub : M'yp ≃+* M'yp_sub :=
-        { toFun := fun a ↦ ⟨⟨a.1, hM'yp_le_M a.2⟩, a.2⟩
-          invFun := fun a ↦ ⟨a.1.1, a.2⟩
+        { toFun := fun a ↦ ⟨⟨a.val, hM'yp_le_M a.property⟩, a.property⟩
+          invFun := fun a ↦ ⟨a.val.val, a.property⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl
           map_mul' := fun _ _ ↦ rfl
@@ -695,7 +698,7 @@ theorem finrank_adjoin_over_pow_base {K : Type u} [Field K] (p : ℕ) [Fact p.Pr
           (IntermediateField.adjoin M'yp_sub ({yM} : Set M)) :=
         FiniteDimensional.of_finrank_pos (by rw [h1]; exact hp.pos)
       let eTop : ↥(IntermediateField.adjoin M'yp_sub ({yM} : Set M)) ≃ M :=
-        { toFun := fun a ↦ a.1
+        { toFun := fun a ↦ a.val
           invFun := fun a ↦ ⟨a, htop_adjoin.symm ▸ trivial⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
@@ -718,14 +721,14 @@ theorem inv_mem_of_finite_mul_closed {F K : Type u} [Field F] [Field K] [Algebra
   by_cases hx0 : x = 0
   · rw [hx0, inv_zero]; exact V.zero_mem
   · let Lx : V →ₗ[F] V :=
-      { toFun := fun v ↦ ⟨x * v.1, hmul x hx v.1 v.2⟩
-        map_add' := fun v₁ v₂ ↦ Subtype.ext (mul_add x v₁.1 v₂.1)
-        map_smul' := fun r v ↦ Subtype.ext (mul_smul_comm r x v.1) }
+      { toFun := fun v ↦ ⟨x * v.val, hmul x hx v.val v.property⟩
+        map_add' := fun v₁ v₂ ↦ Subtype.ext (mul_add x v₁.val v₂.val)
+        map_smul' := fun r v ↦ Subtype.ext (mul_smul_comm r x v.val) }
     have hLx_inj : Function.Injective Lx := fun v₁ v₂ h ↦ Subtype.ext
       (mul_left_cancel₀ hx0 (congrArg Subtype.val h))
     obtain ⟨v, hv⟩ := (LinearMap.surjective_of_injective hLx_inj) ⟨1, h1⟩
-    have hv_eq : v.1 = x⁻¹ := eq_inv_of_mul_eq_one_right (congrArg Subtype.val hv)
-    exact hv_eq ▸ v.2
+    have hv_eq : v.val = x⁻¹ := eq_inv_of_mul_eq_one_right (congrArg Subtype.val hv)
+    exact hv_eq ▸ v.property
 
 /-- If products of pairs of spanning vectors lie in their `F`-span, then the `F`-span is closed
 under multiplication. -/
@@ -760,11 +763,11 @@ private lemma finrank_adjoinPow_frobenius_li {k κ : Type u} [Field k] [Field κ
       Subfield.closure ((fun x : M ↦ (x : K) ^ p) '' Set.univ ∪ algebraMap k K '' Λ₀)
     let FK : Subfield K := adjoinPow p K (algebraMap k K '' Λ₀)
     let hFM_le_FK : FM ≤ FK := Subfield.closure_le.mpr (Set.union_subset
-      (by rintro _ ⟨x, -, rfl⟩; exact pow_mem_adjoinPow _ x.1)
+      (by rintro _ ⟨x, -, rfl⟩; exact pow_mem_adjoinPow _ x.val)
       (fun x hx ↦ subset_adjoinPow _ hx))
     let : Algebra FM FK := (Subfield.inclusion hFM_le_FK).toAlgebra
     LinearIndependent FM (fun i : Fin n ↦ (⟨(bPow i : K), by
-      obtain ⟨z, hz⟩ := (bPow i).2; rw [← hz]; exact pow_mem_adjoinPow _ z⟩ : FK)) := by
+      obtain ⟨z, hz⟩ := (bPow i).property; rw [← hz]; exact pow_mem_adjoinPow _ z⟩ : FK)) := by
   classical
   have hp : p.Prime := Fact.out
   intro FM FK hFM_le_FK _
@@ -773,7 +776,7 @@ private lemma finrank_adjoinPow_frobenius_li {k κ : Type u} [Field k] [Field κ
   have hMpow_le_Kpow : Mpow ≤ Kpow := by rintro _ ⟨x, -, rfl⟩; exact ⟨x, rfl⟩
   let : Algebra Mpow Kpow := (Subfield.inclusion hMpow_le_Kpow).toAlgebra
   let eFK : Fin n → FK := fun i ↦ ⟨(bPow i : K), by
-    obtain ⟨z, hz⟩ := (bPow i).2; rw [← hz]; exact pow_mem_adjoinPow _ z⟩
+    obtain ⟨z, hz⟩ := (bPow i).property; rw [← hz]; exact pow_mem_adjoinPow _ z⟩
   rw [Fintype.linearIndependent_iff]
   intro c hc
   have hFM_fin : ∀ z : FM, ∃ U : Finset K, (U : Set K) ⊆ algebraMap k K '' Λ₀ ∧
@@ -802,12 +805,12 @@ private lemma finrank_adjoinPow_frobenius_li {k κ : Type u} [Field k] [Field κ
     have hle : FM ≤ S_fin := Subfield.closure_le.mpr (Set.union_subset
       (by
         rintro _ ⟨x, -, rfl⟩
-        exact ⟨∅, by simp, Subfield.subset_closure (Or.inl ⟨x.1, x.2, rfl⟩)⟩)
+        exact ⟨∅, by simp, Subfield.subset_closure (Or.inl ⟨x.val, x.property, rfl⟩)⟩)
       (by
         rintro y hy
         exact ⟨{y}, by simpa using Set.singleton_subset_iff.mpr hy,
           Subfield.subset_closure (Or.inr (Finset.mem_coe.mpr (Finset.mem_singleton_self y)))⟩))
-    intro z; exact hle z.2
+    intro z; exact hle z.property
   choose U_i hU_i_sub hU_i_mem using fun i ↦ hFM_fin (c i)
   let U : Finset K := Finset.univ.biUnion U_i
   have hU_sub : (U : Set K) ⊆ algebraMap k K '' Λ₀ := by
@@ -815,31 +818,31 @@ private lemma finrank_adjoinPow_frobenius_li {k κ : Type u} [Field k] [Field κ
     obtain ⟨i, -, hxi⟩ := Finset.mem_biUnion.mp (Finset.mem_coe.mp hx)
     exact hU_i_sub i hxi
   have hU_span : ∀ w ∈ Subfield.closure ((Mpow : Set K) ∪ (U : Set K)),
-      ∃ d : (U → Fin p) → Mpow, w = ∑ α : U → Fin p, (d α : K) * ∏ u : U, (u : K) ^ (α u).1 := by
+      ∃ d : (U → Fin p) → Mpow, w = ∑ α : U → Fin p, (d α : K) * ∏ u : U, (u : K) ^ (α u).val := by
     let V : Submodule Mpow K := Submodule.span Mpow
-      (Set.range fun α : U → Fin p ↦ ∏ u : U, (u : K) ^ (α u).1)
+      (Set.range fun α : U → Fin p ↦ ∏ u : U, (u : K) ^ (α u).val)
     have hV_fin : Module.Finite Mpow V := Module.Finite.span_of_finite Mpow (Set.finite_range _)
     have hV_one : (1 : K) ∈ V := by
-      have h0 : (1 : K) = ∏ u : U, (u : K) ^ ((fun _ : U ↦ (⟨0, hp.pos⟩ : Fin p)) u).1 := by simp
+      have h0 : (1 : K) = ∏ u : U, (u : K) ^ ((fun _ : U ↦ (⟨0, hp.pos⟩ : Fin p)) u).val := by simp
       rw [h0]; exact Submodule.subset_span ⟨_, rfl⟩
     have hV_mul_mon : ∀ (α β : U → Fin p),
-        (∏ u : U, (u : K) ^ (α u).1) * (∏ u : U, (u : K) ^ (β u).1) ∈ V := fun α β ↦ by
+        (∏ u : U, (u : K) ^ (α u).val) * (∏ u : U, (u : K) ^ (β u).val) ∈ V := fun α β ↦ by
       rw [← Finset.prod_mul_distrib]
-      have hsplit : ∀ u : U, (u : K) ^ (α u).1 * (u : K) ^ (β u).1 =
-          ((u : K) ^ p) ^ (((α u).1 + (β u).1) / p) *
-            (u : K) ^ (((α u).1 + (β u).1) % p) := fun u ↦ by
+      have hsplit : ∀ u : U, (u : K) ^ (α u).val * (u : K) ^ (β u).val =
+          ((u : K) ^ p) ^ (((α u).val + (β u).val) / p) *
+            (u : K) ^ (((α u).val + (β u).val) % p) := fun u ↦ by
         rw [← pow_add, ← pow_mul, ← pow_add, Nat.div_add_mod]
       simp_rw [hsplit, Finset.prod_mul_distrib]
-      have hMp_mem : ∏ u : U, ((u : K) ^ p) ^ (((α u).1 + (β u).1) / p) ∈ Mpow :=
-        Mpow.prod_mem fun u _ ↦ Mpow.pow_mem ⟨u.1, hΛ₀_sub_M (hU_sub u.2), rfl⟩ _
-      let γ : U → Fin p := fun u ↦ ⟨((α u).1 + (β u).1) % p, Nat.mod_lt _ hp.pos⟩
-      change (⟨_, hMp_mem⟩ : Mpow) • (∏ u : U, (u : K) ^ (γ u).1) ∈ V
+      have hMp_mem : ∏ u : U, ((u : K) ^ p) ^ (((α u).val + (β u).val) / p) ∈ Mpow :=
+        Mpow.prod_mem fun u _ ↦ Mpow.pow_mem ⟨u.val, hΛ₀_sub_M (hU_sub u.property), rfl⟩ _
+      let γ : U → Fin p := fun u ↦ ⟨((α u).val + (β u).val) % p, Nat.mod_lt _ hp.pos⟩
+      change (⟨_, hMp_mem⟩ : Mpow) • (∏ u : U, (u : K) ^ (γ u).val) ∈ V
       exact Submodule.smul_mem V _ (Submodule.subset_span ⟨γ, rfl⟩)
     have hV_mul : ∀ x ∈ V, ∀ y ∈ V, x * y ∈ V := by
       intro x hx
       refine Submodule.span_induction (p := fun x _ ↦ ∀ y ∈ V, x * y ∈ V) ?_ ?_ ?_ ?_ hx
       · rintro _ ⟨α, rfl⟩ y hy
-        refine Submodule.span_induction (p := fun y _ ↦ (∏ u : U, (u : K) ^ (α u).1) * y ∈ V)
+        refine Submodule.span_induction (p := fun y _ ↦ (∏ u : U, (u : K) ^ (α u).val) * y ∈ V)
           ?_ ?_ ?_ ?_ hy
         · rintro _ ⟨β, rfl⟩; exact hV_mul_mon α β
         · rw [mul_zero]; exact V.zero_mem
@@ -868,12 +871,12 @@ private lemma finrank_adjoinPow_frobenius_li {k κ : Type u} [Field k] [Field κ
           rw [ha_eq]
           exact Submodule.smul_mem V ⟨a, ha⟩ hV_one)
         (fun u hu ↦ by
-          let α : U → Fin p := fun v ↦ if v.1 = u then ⟨1, hp.one_lt⟩ else ⟨0, hp.pos⟩
-          have hu_eq : u = ∏ v : U, (v : K) ^ (α v).1 := by
+          let α : U → Fin p := fun v ↦ if v.val = u then ⟨1, hp.one_lt⟩ else ⟨0, hp.pos⟩
+          have hu_eq : u = ∏ v : U, (v : K) ^ (α v).val := by
             rw [Finset.prod_eq_single ⟨u, hu⟩]
             · simp [α]
             · intro v _ hne
-              have h1 : v.1 ≠ u := fun h ↦ hne (Subtype.ext h)
+              have h1 : v.val ≠ u := fun h ↦ hne (Subtype.ext h)
               simp [α, h1]
             · intro h; exact absurd (Finset.mem_univ _) h
           rw [hu_eq]; exact Submodule.subset_span ⟨α, rfl⟩))
@@ -892,22 +895,22 @@ private lemma finrank_adjoinPow_frobenius_li {k κ : Type u} [Field k] [Field κ
     obtain ⟨a, ha, hau⟩ := hU_sub hu
     exact ⟨a, ha, by rw [← hau]; rfl⟩
   let eU : ↥U ≃ ↥Uκ :=
-    { toFun := fun u ↦ ⟨(u.1 : κ), Finset.mem_image.mpr ⟨u.1, u.2, rfl⟩⟩
-      invFun := fun y ↦ ⟨(Finset.mem_image.mp y.2).choose,
-        (Finset.mem_image.mp y.2).choose_spec.1⟩
+    { toFun := fun u ↦ ⟨(u.val : κ), Finset.mem_image.mpr ⟨u.val, u.property, rfl⟩⟩
+      invFun := fun y ↦ ⟨(Finset.mem_image.mp y.property).choose,
+        (Finset.mem_image.mp y.property).choose_spec.1⟩
       left_inv := fun u ↦ Subtype.ext (K.val.injective
-        (Finset.mem_image.mp (Finset.mem_image.mpr ⟨u.1, u.2, rfl⟩)).choose_spec.2)
-      right_inv := fun y ↦ Subtype.ext (Finset.mem_image.mp y.2).choose_spec.2 }
+        (Finset.mem_image.mp (Finset.mem_image.mpr ⟨u.val, u.property, rfl⟩)).choose_spec.2)
+      right_inv := fun y ↦ Subtype.ext (Finset.mem_image.mp y.property).choose_spec.2 }
   let eα : (U → Fin p) ≃ (Uκ → Fin p) := Equiv.arrowCongr eU (Equiv.refl _)
   have hsum_κ : ∑ α : Uκ → Fin p,
       ((∑ i : Fin n, (d_i i (eα.symm α) : K) * (bPow i : K) : K) : κ) *
-        ∏ y : Uκ, (y : κ) ^ (α y).1 = 0 := by
+        ∏ y : Uκ, (y : κ) ^ (α y).val = 0 := by
     have hcK : ∑ i : Fin n, (c i : K) * (bPow i : K) = 0 := by
       have h0 : FK.subtype (∑ i : Fin n, c i • eFK i) = 0 := by rw [hc, map_zero]
       rw [map_sum] at h0
       exact h0
     have hK0 : ∑ α : U → Fin p, (∑ i : Fin n, (d_i i α : K) * (bPow i : K)) *
-        ∏ u : U, (u : K) ^ (α u).1 = 0 := by
+        ∏ u : U, (u : K) ^ (α u).val = 0 := by
       simp_rw [Finset.sum_mul]
       rw [Finset.sum_comm, ← hcK]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -929,11 +932,11 @@ private lemma finrank_adjoinPow_frobenius_li {k κ : Type u} [Field k] [Field κ
   have hmem_frob : ∀ α : Uκ → Fin p, ∃ z : κ,
       z ^ p = ((∑ i : Fin n, (d_i i (eα.symm α) : K) * (bPow i : K) : K) : κ) := fun α ↦ by
     have hKp : (∑ i : Fin n, (d_i i (eα.symm α) : K) * (bPow i : K)) ∈ Kpow :=
-      Kpow.sum_mem fun i _ ↦ Kpow.mul_mem (hMpow_le_Kpow (d_i i _).2) (bPow i).2
+      Kpow.sum_mem fun i _ ↦ Kpow.mul_mem (hMpow_le_Kpow (d_i i _).property) (bPow i).property
     obtain ⟨z, hz⟩ := hKp
     exact ⟨(z : κ), by rw [← hz, frobenius_def]; exact (map_pow K.val z p).symm⟩
   choose z_of hz_of using hmem_frob
-  have hsum_κ' : ∑ α : Uκ → Fin p, (z_of α) ^ p * ∏ y : Uκ, (y : κ) ^ (α y).1 = 0 := by
+  have hsum_κ' : ∑ α : Uκ → Fin p, (z_of α) ^ p * ∏ y : Uκ, (y : κ) ^ (α y).val = 0 := by
     simpa [hz_of] using hsum_κ
   have hall0 := pMonomial_linearIndependent_over_frobenius (p := p) hUκ_pi hsum_κ'
   intro i
@@ -963,26 +966,26 @@ private lemma finrank_adjoinPow_frobenius_span {K : Type u} [Field K]
       Subfield.closure ((fun x : M ↦ (x : K) ^ p) '' Set.univ ∪ S)
     let FK : Subfield K := adjoinPow p K S
     let hFM_le_FK : FM ≤ FK := Subfield.closure_le.mpr (Set.union_subset
-      (by rintro _ ⟨x, -, rfl⟩; exact pow_mem_adjoinPow _ x.1)
+      (by rintro _ ⟨x, -, rfl⟩; exact pow_mem_adjoinPow _ x.val)
       (fun x hx ↦ subset_adjoinPow _ hx))
     let : Algebra FM FK := (Subfield.inclusion hFM_le_FK).toAlgebra
     Submodule.span FM (Set.range (fun i : Fin n ↦ (⟨(bPow i : K), by
-      obtain ⟨z, hz⟩ := (bPow i).2; rw [← hz]; exact pow_mem_adjoinPow _ z⟩ : FK))) = ⊤ := by
+      obtain ⟨z, hz⟩ := (bPow i).property; rw [← hz]; exact pow_mem_adjoinPow _ z⟩ : FK))) = ⊤ := by
   classical
   intro FM FK hFM_le_FK _
   let : Algebra (Subfield.map (frobenius K p) M) (frobenius K p).fieldRange :=
     (Subfield.inclusion (by rintro _ ⟨x, -, rfl⟩; exact ⟨x, rfl⟩)).toAlgebra
   let eFK : Fin n → FK := fun i ↦ ⟨(bPow i : K), by
-    obtain ⟨z, hz⟩ := (bPow i).2; rw [← hz]; exact pow_mem_adjoinPow _ z⟩
+    obtain ⟨z, hz⟩ := (bPow i).property; rw [← hz]; exact pow_mem_adjoinPow _ z⟩
   let V : Submodule FM FK := Submodule.span FM (Set.range eFK)
   have hV_fin : Module.Finite FM V := Module.Finite.span_of_finite FM (Set.finite_range _)
   have hKpow_sub : ∀ z : (frobenius K p).fieldRange, (⟨(z : K), by
-      obtain ⟨a, ha⟩ := z.2; rw [← ha]; exact pow_mem_adjoinPow _ a⟩ : FK) ∈ V := by
+      obtain ⟨a, ha⟩ := z.property; rw [← ha]; exact pow_mem_adjoinPow _ a⟩ : FK) ∈ V := by
     intro z
     have hz_eq : (⟨(z : K), by
-        obtain ⟨a, ha⟩ := z.2; rw [← ha]; exact pow_mem_adjoinPow _ a⟩ : FK) =
+        obtain ⟨a, ha⟩ := z.property; rw [← ha]; exact pow_mem_adjoinPow _ a⟩ : FK) =
         ∑ i : Fin n, (⟨(bPow.repr z i : K), by
-          obtain ⟨a, ha, ha_eq⟩ := (bPow.repr z i).2
+          obtain ⟨a, ha, ha_eq⟩ := (bPow.repr z i).property
           rw [← ha_eq]
           exact Subfield.subset_closure (Or.inl ⟨⟨a, ha⟩, trivial, rfl⟩)⟩ : FM) • eFK i := by
       apply Subtype.ext
@@ -997,13 +1000,13 @@ private lemma finrank_adjoinPow_frobenius_span {K : Type u} [Field K]
     exact Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
   have hV_one : (1 : FK) ∈ V := by
     have h1_eq : (1 : FK) = ⟨((1 : (frobenius K p).fieldRange) : K), by
-        obtain ⟨a, ha⟩ := (1 : (frobenius K p).fieldRange).2
+        obtain ⟨a, ha⟩ := (1 : (frobenius K p).fieldRange).property
         rw [← ha]; exact pow_mem_adjoinPow _ a⟩ := Subtype.ext rfl
     rw [h1_eq]; exact hKpow_sub 1
   have hV_mul : ∀ x ∈ V, ∀ y ∈ V, x * y ∈ V :=
     span_mul_closed eFK fun i j ↦ by
       have hm : eFK i * eFK j = ⟨((bPow i * bPow j : (frobenius K p).fieldRange) : K), by
-          obtain ⟨a, ha⟩ := (bPow i * bPow j).2
+          obtain ⟨a, ha⟩ := (bPow i * bPow j).property
           rw [← ha]; exact pow_mem_adjoinPow _ a⟩ := Subtype.ext rfl
       rw [hm]; exact hKpow_sub (bPow i * bPow j)
   let SF : Subfield K :=
@@ -1025,7 +1028,7 @@ private lemma finrank_adjoinPow_frobenius_span {K : Type u} [Field K]
         apply Subtype.ext; change y = y * 1; rw [mul_one]
       rw [this]
       exact Submodule.smul_mem V _ hV_one⟩⟩
-  exact le_antisymm le_top fun x _ ↦ (hFK_le x.2).2
+  exact le_antisymm le_top fun x _ ↦ (hFK_le x.property).2
 
 private lemma finrank_adjoinPow_frobenius {k κ : Type u} [Field k] [Field κ] [Algebra k κ]
     (p : ℕ) [Fact p.Prime] [CharP k p] [CharP κ p]
@@ -1036,7 +1039,7 @@ private lemma finrank_adjoinPow_frobenius {k κ : Type u} [Field k] [Field κ] [
       Subfield.closure ((fun x : M ↦ (x : K) ^ p) '' Set.univ ∪ algebraMap k K '' Λ₀)
     let FK : Subfield K := adjoinPow p K (algebraMap k K '' Λ₀)
     let hFM_le_FK : FM ≤ FK := Subfield.closure_le.mpr (Set.union_subset
-      (by rintro _ ⟨x, -, rfl⟩; exact pow_mem_adjoinPow _ x.1)
+      (by rintro _ ⟨x, -, rfl⟩; exact pow_mem_adjoinPow _ x.val)
       (fun x hx ↦ subset_adjoinPow _ hx))
     let : Algebra FM FK := (Subfield.inclusion hFM_le_FK).toAlgebra
     Module.finrank FM FK = Module.finrank M K := by
@@ -1049,24 +1052,25 @@ private lemma finrank_adjoinPow_frobenius {k κ : Type u} [Field k] [Field κ] [
   let : Algebra Mpow Kpow := (Subfield.inclusion hMpow_le_Kpow).toAlgebra
   have hfin_pow : Module.finrank Mpow Kpow = Module.finrank M K := by
     let eMp : M ≃+* Mpow :=
-      { toFun := fun x ↦ ⟨x.1 ^ p, ⟨x.1, x.2, rfl⟩⟩
-        invFun := fun y ↦ ⟨y.2.choose, y.2.choose_spec.1⟩
+      { toFun := fun x ↦ ⟨x.val ^ p, ⟨x.val, x.property, rfl⟩⟩
+        invFun := fun y ↦ ⟨y.property.choose, y.property.choose_spec.1⟩
         left_inv := fun x ↦ Subtype.ext ((frobenius_inj K p) (by
-          change (Exists.choose _ : K) ^ p = x.1 ^ p
-          exact (Exists.choose_spec (⟨x.1, x.2, rfl⟩ : ∃ a ∈ M, frobenius K p a = x.1 ^ p)).2))
-        right_inv := fun y ↦ Subtype.ext y.2.choose_spec.2
-        map_mul' := fun x y ↦ Subtype.ext (mul_pow x.1 y.1 p)
-        map_add' := fun x y ↦ Subtype.ext (add_pow_char x.1 y.1 p) }
+          change (Exists.choose _ : K) ^ p = x.val ^ p
+          exact (Exists.choose_spec (⟨x.val, x.property, rfl⟩ : ∃ a ∈ M, frobenius K p a =
+              x.val ^ p)).2))
+        right_inv := fun y ↦ Subtype.ext y.property.choose_spec.2
+        map_mul' := fun x y ↦ Subtype.ext (mul_pow x.val y.val p)
+        map_add' := fun x y ↦ Subtype.ext (add_pow_char x.val y.val p) }
     let eKp : K ≃ Kpow :=
       { toFun := fun x ↦ ⟨x ^ p, ⟨x, rfl⟩⟩
-        invFun := fun y ↦ y.2.choose
+        invFun := fun y ↦ y.property.choose
         left_inv := fun x ↦ (frobenius_inj K p) (by
           change (Exists.choose _ : K) ^ p = x ^ p
           exact Exists.choose_spec (⟨x, rfl⟩ : ∃ a : K, frobenius K p a = x ^ p))
-        right_inv := fun y ↦ Subtype.ext y.2.choose_spec }
+        right_inv := fun y ↦ Subtype.ext y.property.choose_spec }
     exact (finrank_eq_of_semilinearEquiv eMp eKp
       (fun x y ↦ Subtype.ext (add_pow_char x y p))
-      (fun r x ↦ Subtype.ext (mul_pow r.1 x p))).symm
+      (fun r x ↦ Subtype.ext (mul_pow r.val x p))).symm
   have hfin_Kpow_inst : FiniteDimensional Mpow Kpow :=
     FiniteDimensional.of_finrank_pos (by rw [hfin_pow]; exact Module.finrank_pos)
   let n := Module.finrank M K
@@ -1112,13 +1116,13 @@ theorem finrank_adjoinPow_eq {k κ : Type u} [Field k] [Field κ] [Algebra k κ]
   let E₀ : Subfield K := Subfield.closure ((fun x : K₀ ↦ (x : K) ^ p) '' Set.univ ∪
     algebraMap k K '' Λ₀)
   have hEK : E₀ ≤ K₀ := Subfield.closure_le.mpr (Set.union_subset
-    (by rintro _ ⟨x, -, rfl⟩; exact K₀.pow_mem x.2 p)
+    (by rintro _ ⟨x, -, rfl⟩; exact K₀.pow_mem x.property p)
     (by rintro _ ⟨a, -, rfl⟩; exact ⟨a, rfl⟩))
   let : Algebra E₀ K₀ := (Subfield.inclusion hEK).toAlgebra
   -- Show `[K₀ : E₀] = p ^ D` via the `p`-monomial basis in `t`.
   have hfin_K₀ : Module.finrank E₀ K₀ = p ^ D := by
     let v : (Fin D → Fin p) → K₀ := fun γ ↦
-      ⟨∏ j : Fin D, algebraMap k K (t j) ^ (γ j).1,
+      ⟨∏ j : Fin D, algebraMap k K (t j) ^ (γ j).val,
         K₀.prod_mem fun j _ ↦ K₀.pow_mem ⟨t j, rfl⟩ _⟩
     have hli : LinearIndependent E₀ v := by
       rw [Fintype.linearIndependent_iff]
@@ -1134,7 +1138,7 @@ theorem finrank_adjoinPow_eq {k κ : Type u} [Field k] [Field κ] [Algebra k κ]
             rintro _ ⟨a, ha, rfl⟩
             exact ⟨a, subset_adjoinPow Λ₀ ha, rfl⟩))
         intro z
-        exact hle z.2
+        exact hle z.property
       choose a ha_mem ha_eq using fun γ ↦ hE₀_img (c γ)
       choose U_of hU_sub hU_mem using fun γ ↦ mem_adjoinPow_iff_exists_finset.mp (ha_mem γ)
       let U : Finset k := Finset.univ.biUnion U_of
@@ -1151,20 +1155,21 @@ theorem finrank_adjoinPow_eq {k κ : Type u} [Field k] [Field κ] [Algebra k κ]
         obtain ⟨j, -, rfl⟩ := Finset.mem_image.mp hxT
         exact Set.disjoint_left.mp hdisj (hU_sub' hxU) ⟨j, rfl⟩
       let eUT : ↥(U ∪ T) ≃ ↥U ⊕ Fin D :=
-        { toFun := fun w ↦ if hw : w.1 ∈ U then Sum.inl ⟨w.1, hw⟩
-            else Sum.inr (Finset.mem_image.mp ((Finset.mem_union.mp w.2).resolve_left hw)).choose
+        { toFun := fun w ↦ if hw : w.val ∈ U then Sum.inl ⟨w.val, hw⟩
+            else Sum.inr (Finset.mem_image.mp
+                ((Finset.mem_union.mp w.property).resolve_left hw)).choose
           invFun := fun s ↦ match s with
-            | Sum.inl u => ⟨u.1, Finset.mem_union_left _ u.2⟩
+            | Sum.inl u => ⟨u.val, Finset.mem_union_left _ u.property⟩
             | Sum.inr j => ⟨t j, Finset.mem_union_right _ (htT j)⟩
           left_inv := fun w ↦ by
-            by_cases hw : w.1 ∈ U
+            by_cases hw : w.val ∈ U
             · simp [hw]
             · simp only [hw, ↓reduceDIte]
               exact Subtype.ext (Finset.mem_image.mp
-                ((Finset.mem_union.mp w.2).resolve_left hw)).choose_spec.2
+                ((Finset.mem_union.mp w.property).resolve_left hw)).choose_spec.2
           right_inv := fun s ↦ by
             cases s with
-            | inl u => simp [u.2]
+            | inl u => simp [u.property]
             | inr j =>
               have hnot : t j ∉ U := fun h ↦ Finset.disjoint_left.mp hdisj_UT h (htT j)
               simp only [hnot, ↓reduceDIte]
@@ -1176,7 +1181,7 @@ theorem finrank_adjoinPow_eq {k κ : Type u} [Field k] [Field κ] [Algebra k κ]
         rcases Finset.mem_union.mp (Finset.mem_coe.mp hx) with h1 | h2
         · exact Or.inl (hU_sub' h1)
         · obtain ⟨j, -, rfl⟩ := Finset.mem_image.mp h2; exact Or.inr ⟨j, rfl⟩
-      have hsum_k : ∑ γ : Fin D → Fin p, a γ * ∏ j : Fin D, t j ^ (γ j).1 = 0 := by
+      have hsum_k : ∑ γ : Fin D → Fin p, a γ * ∏ j : Fin D, t j ^ (γ j).val = 0 := by
         apply (algebraMap k K).injective
         rw [map_zero, map_sum]
         have hcK : ∑ γ : Fin D → Fin p, (c γ : K) * (v γ : K) = 0 := by
@@ -1188,15 +1193,15 @@ theorem finrank_adjoinPow_eq {k κ : Type u} [Field k] [Field κ] [Algebra k κ]
         rw [map_mul, ha_eq γ, map_prod]
         simp [v]
       have hsum_UT : ∑ δ : ↥(U ∪ T) → Fin p,
-          (d_of (ePair δ).2 (ePair δ).1) ^ p * ∏ w : ↥(U ∪ T), (w : k) ^ (δ w).1 = 0 := by
+          (d_of (ePair δ).2 (ePair δ).1) ^ p * ∏ w : ↥(U ∪ T), (w : k) ^ (δ w).val = 0 := by
         rw [← Equiv.sum_comp ePair.symm, Fintype.sum_prod_type, Finset.sum_comm]
         rw [← hsum_k]
         refine Finset.sum_congr rfl fun γ _ ↦ ?_
         rw [hd_eq γ, Finset.sum_mul]
         refine Finset.sum_congr rfl fun α _ ↦ ?_
         simp only [Equiv.apply_symm_apply]
-        have hprod : ∏ w : ↥(U ∪ T), (w : k) ^ (ePair.symm (α, γ) w).1 =
-            (∏ u : U, (u : k) ^ (α u).1) * (∏ j : Fin D, t j ^ (γ j).1) := by
+        have hprod : ∏ w : ↥(U ∪ T), (w : k) ^ (ePair.symm (α, γ) w).val =
+            (∏ u : U, (u : k) ^ (α u).val) * (∏ j : Fin D, t j ^ (γ j).val) := by
           rw [← Equiv.prod_comp eUT.symm, Fintype.prod_sum_type]
           congr 1
           · refine Finset.prod_congr rfl fun u _ ↦ ?_
@@ -1210,7 +1215,7 @@ theorem finrank_adjoinPow_eq {k κ : Type u} [Field k] [Field κ] [Algebra k κ]
       intro γ
       apply Subtype.ext
       rw [← ha_eq γ, hd_eq γ]
-      have ha0 : ∑ α : U → Fin p, d_of γ α ^ p * ∏ u : U, (u : k) ^ (α u).1 = 0 := by
+      have ha0 : ∑ α : U → Fin p, d_of γ α ^ p * ∏ u : U, (u : k) ^ (α u).val = 0 := by
         refine Finset.sum_eq_zero fun α _ ↦ ?_
         have h0 := hall0 (ePair.symm (α, γ))
         simp only [Equiv.apply_symm_apply] at h0
@@ -1234,20 +1239,21 @@ theorem finrank_adjoinPow_eq {k κ : Type u} [Field k] [Field κ] [Algebra k κ]
         obtain ⟨j, -, rfl⟩ := Finset.mem_image.mp haT
         exact Set.disjoint_left.mp hdisj (hU_sub haU) ⟨j, rfl⟩
       let eUT : ↥(U ∪ T) ≃ ↥U ⊕ Fin D :=
-        { toFun := fun w ↦ if hw : w.1 ∈ U then Sum.inl ⟨w.1, hw⟩
-            else Sum.inr (Finset.mem_image.mp ((Finset.mem_union.mp w.2).resolve_left hw)).choose
+        { toFun := fun w ↦ if hw : w.val ∈ U then Sum.inl ⟨w.val, hw⟩
+            else Sum.inr (Finset.mem_image.mp
+                ((Finset.mem_union.mp w.property).resolve_left hw)).choose
           invFun := fun s ↦ match s with
-            | Sum.inl u => ⟨u.1, Finset.mem_union_left _ u.2⟩
+            | Sum.inl u => ⟨u.val, Finset.mem_union_left _ u.property⟩
             | Sum.inr j => ⟨t j, Finset.mem_union_right _ (htT j)⟩
           left_inv := fun w ↦ by
-            by_cases hw : w.1 ∈ U
+            by_cases hw : w.val ∈ U
             · simp [hw]
             · simp only [hw, ↓reduceDIte]
               exact Subtype.ext (Finset.mem_image.mp
-                ((Finset.mem_union.mp w.2).resolve_left hw)).choose_spec.2
+                ((Finset.mem_union.mp w.property).resolve_left hw)).choose_spec.2
           right_inv := fun s ↦ by
             cases s with
-            | inl u => simp [u.2]
+            | inl u => simp [u.property]
             | inr j =>
               have hnot : t j ∉ U := fun h ↦ Finset.disjoint_left.mp hdisj_UT h (htT j)
               simp only [hnot, ↓reduceDIte]
@@ -1257,24 +1263,26 @@ theorem finrank_adjoinPow_eq {k κ : Type u} [Field k] [Field κ] [Algebra k κ]
         (Equiv.arrowCongr eUT (Equiv.refl _)).trans (Equiv.sumArrowEquivProdArrow _ _ _)
       have hrepr : (⟨algebraMap k K x, ⟨x, rfl⟩⟩ : K₀) = ∑ γ : Fin D → Fin p,
           (⟨∑ α : U → Fin p, algebraMap k K (c_coef (ePair.symm (α, γ))) ^ p *
-            ∏ u : U, algebraMap k K u.1 ^ (α u).1,
+            ∏ u : U, algebraMap k K u.val ^ (α u).val,
             E₀.sum_mem fun α _ ↦ E₀.mul_mem
               (Subfield.subset_closure (Or.inl ⟨⟨_, ⟨_, rfl⟩⟩, trivial, rfl⟩))
               (E₀.prod_mem fun u _ ↦ E₀.pow_mem
-                (Subfield.subset_closure (Or.inr ⟨u.1, hU_sub u.2, rfl⟩)) _)⟩ : E₀) • v γ := by
+                (Subfield.subset_closure
+                    (Or.inr ⟨u.val, hU_sub u.property, rfl⟩)) _)⟩ : E₀) • v γ := by
         apply Subtype.ext
         change algebraMap k K x = K₀.subtype (∑ γ : Fin D → Fin p, _ • v γ)
         rw [hc_eq, map_sum, map_sum, ← Equiv.sum_comp ePair.symm, Fintype.sum_prod_type,
           Finset.sum_comm]
         refine Finset.sum_congr rfl fun γ _ ↦ ?_
         change ∑ α : U → Fin p, algebraMap k K
-            (c_coef (ePair.symm (α, γ)) ^ p * ∏ w : ↥(U ∪ T), (w : k) ^ (ePair.symm (α, γ) w).1) =
+            (c_coef (ePair.symm (α, γ)) ^ p * ∏ w : ↥(U ∪ T), (w : k) ^ (ePair.symm (α, γ) w).val) =
           (∑ α : U → Fin p, algebraMap k K (c_coef (ePair.symm (α, γ))) ^ p *
-            ∏ u : U, algebraMap k K u.1 ^ (α u).1) * ∏ j : Fin D, algebraMap k K (t j) ^ (γ j).1
+            ∏ u : U, algebraMap k K u.val ^ (α u).val) * ∏ j : Fin D, algebraMap k K (t j) ^
+                (γ j).val
         rw [Finset.sum_mul]
         refine Finset.sum_congr rfl fun α _ ↦ ?_
-        have hprod : ∏ w : ↥(U ∪ T), (w : k) ^ (ePair.symm (α, γ) w).1 =
-            (∏ u : U, (u : k) ^ (α u).1) * (∏ j : Fin D, t j ^ (γ j).1) := by
+        have hprod : ∏ w : ↥(U ∪ T), (w : k) ^ (ePair.symm (α, γ) w).val =
+            (∏ u : U, (u : k) ^ (α u).val) * (∏ j : Fin D, t j ^ (γ j).val) := by
           rw [← Equiv.prod_comp eUT.symm, Fintype.prod_sum_type]
           congr 1
           · refine Finset.prod_congr rfl fun u _ ↦ ?_
@@ -1328,13 +1336,13 @@ theorem finrank_adjoinPow_eq {k κ : Type u} [Field k] [Field κ] [Algebra k κ]
           (by
             rintro _ ⟨x, -, rfl⟩
             exact Subfield.subset_closure (Or.inl
-              ⟨⟨x.1, Subfield.subset_closure (Or.inl x.2)⟩, trivial, rfl⟩))
+              ⟨⟨x.val, Subfield.subset_closure (Or.inl x.property)⟩, trivial, rfl⟩))
           (fun x hx ↦ Subfield.subset_closure (Or.inr hx))))))
   have hFM_le_M : FM ≤ M := Subfield.closure_le.mpr (Set.union_subset
-    (by rintro _ ⟨x, -, rfl⟩; exact M.pow_mem x.2 p)
+    (by rintro _ ⟨x, -, rfl⟩; exact M.pow_mem x.property p)
     (by rintro _ ⟨a, -, rfl⟩; exact Subfield.subset_closure (Or.inl ⟨a, rfl⟩)))
   have hFM_le_FK : FM ≤ FK := Subfield.closure_le.mpr (Set.union_subset
-    (by rintro _ ⟨x, -, rfl⟩; exact pow_mem_adjoinPow _ x.1)
+    (by rintro _ ⟨x, -, rfl⟩; exact pow_mem_adjoinPow _ x.val)
     (fun x hx ↦ subset_adjoinPow _ hx))
   let : Algebra FM M := (Subfield.inclusion hFM_le_M).toAlgebra
   let : Algebra FM FK := (Subfield.inclusion hFM_le_FK).toAlgebra
@@ -1354,7 +1362,7 @@ theorem finrank_adjoinPow_eq {k κ : Type u} [Field k] [Field κ] [Algebra k κ]
       let M_int : IntermediateField k K :=
         { M with algebraMap_mem' := fun r ↦ Subfield.subset_closure (Or.inl ⟨r, rfl⟩) }
       have hle : M_if ≤ M_int := IntermediateField.adjoin_le_iff.mpr (by
-        rintro _ ⟨y, rfl⟩; exact Subfield.subset_closure (Or.inr y.2))
+        rintro _ ⟨y, rfl⟩; exact Subfield.subset_closure (Or.inr y.property))
       exact hle hx
     · refine Subfield.closure_le.mpr (Set.union_subset ?_ fun y hy ↦
         IntermediateField.subset_adjoin k _ ⟨⟨y, hy⟩, rfl⟩)
@@ -1364,8 +1372,8 @@ theorem finrank_adjoinPow_eq {k κ : Type u} [Field k] [Field κ] [Algebra k κ]
   have hFin_M_if : Module.Finite M_if K := finiteDimensional_of_fg_of_isAlgebraic K hK_fg M_if
   have hFin_M : FiniteDimensional M K := by
     let eM : M_if ≃+* M :=
-      { toFun := fun a ↦ ⟨a.1, (SetLike.ext_iff.mp hM_if_eq a.1).mp a.2⟩
-        invFun := fun a ↦ ⟨a.1, (SetLike.ext_iff.mp hM_if_eq a.1).mpr a.2⟩
+      { toFun := fun a ↦ ⟨a.val, (SetLike.ext_iff.mp hM_if_eq a.val).mp a.property⟩
+        invFun := fun a ↦ ⟨a.val, (SetLike.ext_iff.mp hM_if_eq a.val).mpr a.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl
         map_mul' := fun _ _ ↦ rfl

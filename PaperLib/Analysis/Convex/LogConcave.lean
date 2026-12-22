@@ -70,24 +70,30 @@ This module develops the theory of logarithmically concave real-valued functions
 Read against Following Boyd and Vandenberghe, *Convex Optimization*
 (Cambridge University Press, 2004), Section 3.5:
 
-* `\label{def:convex-log-concave}`: `Convex.LogConcaveOn`, `Convex.logConcaveOn_def`,
+* `Convex.LogConcaveOn`, `Convex.logConcaveOn_def`,
   `Convex.logConcaveOn_iff`, `Convex.LogConcaveOn.convex`, `Convex.LogConcaveOn.pos`,
   `Convex.LogConcaveOn.nonneg`, `Convex.LogConcaveOn.apply_ge`.
-* `\label{prop:convex-log-concave-basic}`: `Convex.LogConcaveOn.congr`,
+* `Convex.LogConcaveOn.congr`,
   `Convex.LogConcaveOn.subset`, `Convex.LogConcaveOn.apply_one_sub_smul_add_smul_ge`,
   `Convex.LogConcaveOn.apply_one_sub_mul_add_mul_ge`, `Convex.LogConcaveOn.concaveOn_log`,
   `Convex.ConcaveOn.logConcaveOn_of_log`, `Convex.logConcaveOn_iff_concaveOn_log`,
   `Convex.LogConcaveOn.logConvexOn_inv`, `Convex.LogConvexOn.logConcaveOn_inv`.
-* `\label{thm:convex-log-concave-closure}`: `Convex.logConcaveOn_const`,
+* `Convex.logConcaveOn_const`,
   `Convex.LogConcaveOn.const_mul`, `Convex.LogConcaveOn.smul`, `Convex.LogConcaveOn.mul`,
   `Convex.LogConcaveOn.prod`, `Convex.LogConcaveOn.div_of_logConvexOn`,
   `Convex.LogConcaveOn.rpow`, `Convex.LogConcaveOn.pow`,
   `Convex.LogConcaveOn.comp_linearMap`, `Convex.LogConcaveOn.comp_affineMap`,
   `Convex.LogConcaveOn.harmonicMean`.
-* `\label{thm:convex-log-concave-deriv2}`: `Convex.logConcaveOn_of_hasDerivAt`,
+* `Convex.logConcaveOn_of_hasDerivAt`,
   `Convex.logConcaveOn_of_deriv2_nonpos`, `Convex.logConcaveOn_iff_deriv2_nonpos`,
   `Convex.logConvexOn_of_hasDerivAt`, `Convex.logConvexOn_of_deriv2_nonneg`,
   `Convex.logConvexOn_iff_deriv2_nonneg`.
+
+## References
+
+* Ajay Thampi, Soung Chang Liew, Simon Armour, Zhong Fan, Lizhao You, et al., *Physical-layer
+  Network Coding in Two-Way Heterogeneous Cellular Networks with Power Imbalance*,
+  arXiv:1412.4474 (2014) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section

@@ -127,7 +127,7 @@ theorem HasPathwiseDerivativeAt.unique {M : Set (Measure 𝒳)} {ψ : Measure �
     change semiparametricTangentSpace M P ≤ S; rw [semiparametricTangentSpace_def]
     exact Submodule.topologicalClosure_minimal _ (Submodule.span_le.mpr h_tan) hS
   refine ContinuousLinearMap.ext fun v ↦ ?_
-  obtain ⟨u, huK, huv⟩ := hT_le v.2
+  obtain ⟨u, huK, huv⟩ := hT_le v.property
   have rfl_uv : u = v := Subtype.ext huv
   exact sub_eq_zero.mp (rfl_uv ▸ huK : A₁ v - A₂ v = 0)
 
@@ -205,7 +205,8 @@ theorem HasPathwiseDerivativeAt.mono {M₁ M₂ : Set (Measure 𝒳)} {ψ : Meas
     (h : HasPathwiseDerivativeAt M₂ ψ P A) (hsub : M₁ ⊆ M₂) :
     HasPathwiseDerivativeAt M₁ ψ P
       (A.comp ((semiparametricTangentSpace M₁ P).subtypeL.codRestrict
-        (semiparametricTangentSpace M₂ P) fun x ↦ semiparametricTangentSpace_mono hsub x.2)) :=
+        (semiparametricTangentSpace M₂ P) fun x ↦ semiparametricTangentSpace_mono hsub
+            x.property)) :=
   fun P_path g hg ↦ h P_path g (hg.mono hsub)
 
 /-- If $M_1 \subseteq M_2$ and `ψ` is pathwise differentiable at $P$ relative to $M_2$, then
@@ -338,7 +339,7 @@ theorem IsPathwiseDifferentiableAt.existsUnique_isCanonicalGradientAt
   let D : I → Lp ℝ 2 P := fun i ↦ (d i : Lp ℝ 2 P)
   have hD_op : gradientOperator P T D = ψ_dot := by
     ext g i; rw [gradientOperator_apply_apply]; exact InnerProductSpace.toDual_symm_apply (E := T)
-  have hD_can : IsCanonicalGradientAt M ψ P D := ⟨fun i ↦ (d i).2, hD_op ▸ hψ_dot⟩
+  have hD_can : IsCanonicalGradientAt M ψ P D := ⟨fun i ↦ (d i).property, hD_op ▸ hψ_dot⟩
   exact ⟨D, hD_can, fun D' hD' ↦ funext fun i ↦
     (hD'.eq_starProjection_of_isGradientAt hD_can.isGradientAt i).trans
       (hD_can.eq_starProjection_of_isGradientAt hD_can.isGradientAt i).symm⟩

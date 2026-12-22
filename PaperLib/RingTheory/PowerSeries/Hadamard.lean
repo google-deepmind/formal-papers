@@ -53,6 +53,11 @@ domain or field).
   `PowerSeries.IsRational.hadamard`: closure of linear-recurrence solutions, C-finite sequences,
   and rational power series under the Hadamard product, alongside concrete integer witnesses
   (`PowerSeries.hadamard_geom_int`, `PowerSeries.hadamard_not_eq_mul_int`).
+
+## References
+
+* Helmut Prodinger, *Pell-Padovan tetranacci numbers and their Hadamard product with classical
+  sequences*, arXiv:2603.03365 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -447,7 +452,7 @@ theorem IsRational.hadamard_of_coeff_zero_ne_zero [IsDomain R] {f g : R⟦X⟧}
   have hPmap : P.map ι = Polynomial.C (ι c) * PK := by
     ext i
     rw [Polynomial.coeff_map, Polynomial.coeff_C_mul, Polynomial.finsetSum_coeff]
-    simp only [Polynomial.coeff_monomial_apply, Finset.sum_ite_eq', Finset.mem_range]
+    simp only [Polynomial.coeff_monomial_apply, Finset.sum_ite_eq, Finset.mem_range]
     split_ifs with hi
     · exact hpCoeff i
     · have h0 : PK.coeff i = 0 := Polynomial.coeff_eq_zero_of_natDegree_lt (not_lt.mp hi)
@@ -455,7 +460,7 @@ theorem IsRational.hadamard_of_coeff_zero_ne_zero [IsDomain R] {f g : R⟦X⟧}
   have hQmap : Q.map ι = Polynomial.C (ι c) * QK := by
     ext i
     rw [Polynomial.coeff_map, Polynomial.coeff_C_mul, Polynomial.finsetSum_coeff]
-    simp only [Polynomial.coeff_monomial_apply, Finset.sum_ite_eq', Finset.mem_range]
+    simp only [Polynomial.coeff_monomial_apply, Finset.sum_ite_eq, Finset.mem_range]
     split_ifs with hi
     · exact hqCoeff i
     · have h0 : QK.coeff i = 0 := Polynomial.coeff_eq_zero_of_natDegree_lt (not_lt.mp hi)

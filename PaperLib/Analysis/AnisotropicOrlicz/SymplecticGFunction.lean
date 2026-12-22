@@ -57,6 +57,12 @@ witnesses.
   `MeasureTheory.gConj_norm_sq`, `MeasureTheory.realGConj_norm_sq`,
   `MeasureTheory.isSemiSymplecticGFunction_norm_sq`,
   `MeasureTheory.not_isSymplecticGFunction_two_mul_half_norm_sq`.
+
+## References
+
+* Stefania M. Demaria, Fernando D. Mazzone, *Existence of periodic solutions for Hamiltonian
+  inclusion systems using Clarke duality*, arXiv:2608.19289 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 open Bornology Filter Metric Set Topology
@@ -807,7 +813,7 @@ theorem isSymplecticGFunction_blockDiag {n : ℕ} {C : Matrix (Fin n) (Fin n) �
         simpa using hC.dotProduct_mulVec_pos h1
       linarith
   refine (isSymplecticGFunction_quadratic_iff hM_posDef).2 ?_
-  exact SymplecticGroup.fromBlocks_diagonal_mem (by rw [hCsymm.eq, hCCinv])
+  exact SymplecticGroup.fromBlocks_diagonal_mem_iff.2 (by rw [hCsymm.eq, hCCinv])
 
 /-- Separable phase-space potential `(q, p) ↦ φ q + realGConj φ p` on
 `EuclideanSpace ℝ (Fin n ⊕ Fin n)` built from a finite-valued $G$-function
@@ -931,10 +937,12 @@ theorem isSymplecticGFunction_prod_add_realGConj {n : ℕ} {φ : EuclideanSpace 
     simp only [sepSymplecticG_apply]
     linarith
   · rw [Metric.cobounded_eq_cocompact] at hsup hψ_sup
-    obtain ⟨q₀, hq₀⟩ := TauCeti.exists_fenchelConjugate_eq_of_superlinear hφ.continuous hsup
-      (EuclideanSpace.sumEquivProd u).2
-    obtain ⟨p₀, hp₀⟩ := TauCeti.exists_fenchelConjugate_eq_of_superlinear hψ.continuous hψ_sup
-      (-(EuclideanSpace.sumEquivProd u).1)
+    obtain ⟨q₀, hq₀⟩ :=
+      hφ.continuous.lowerSemicontinuous.exists_fenchelConjugate_eq_of_superlinear hsup
+        (EuclideanSpace.sumEquivProd u).2
+    obtain ⟨p₀, hp₀⟩ :=
+      hψ.continuous.lowerSemicontinuous.exists_fenchelConjugate_eq_of_superlinear hψ_sup
+        (-(EuclideanSpace.sumEquivProd u).1)
     set x₀ : EuclideanSpace ℝ (Fin n ⊕ Fin n) := EuclideanSpace.sumEquivProd.symm (q₀, p₀)
     have hsub := TauCeti.sub_le_fenchelConjugate (innerₗ _)
       (fun x ↦ (sepSymplecticG φ x : EReal)) x₀ (symplecticJ n u)

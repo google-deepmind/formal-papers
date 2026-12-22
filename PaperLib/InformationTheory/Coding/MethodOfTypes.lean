@@ -31,6 +31,11 @@ cardinality bounds, and the Csiszár–Körner type covering lemma on finite alp
 - I. Csiszár and J. Körner, *Information Theory: Coding Theorems for Discrete Memoryless
   Systems*, 2nd ed., Cambridge University Press, 2011, Chapter 2 (Lemmas 2.2, 2.5, 2.6) and
   Chapter 9 (Type Covering Lemma, Lemma 9.1).
+
+## References
+
+* Daisuke Takeuchi, Shun Watanabe, *Tight Exponential Strong Converse for Source Coding Problem
+  With Encoded Side Information*, arXiv:2209.10275 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -483,41 +488,41 @@ private lemma exists_perm_comp_eq_of_mem_typeClassFinset {Y : Type*} [Fintype Y]
     exact_mod_cast (mem_typeClassFinset_iff.mp hy₂ y).trans (mem_typeClassFinset_iff.mp hy₁ y).symm
   let e := fun y : Y ↦ Finset.equivOfCardEq (hcard y)
   let σ : Equiv.Perm (Fin n) :=
-    { toFun := fun i ↦ (e (y₂ i) ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, rfl⟩⟩).1
-      invFun := fun j ↦ ((e (y₁ j)).symm ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_univ j, rfl⟩⟩).1
+    { toFun := fun i ↦ (e (y₂ i) ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, rfl⟩⟩).val
+      invFun := fun j ↦ ((e (y₁ j)).symm ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_univ j, rfl⟩⟩).val
       left_inv := fun i ↦ by
         let z := e (y₂ i) ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, rfl⟩⟩
-        have hy_eq : y₁ z.1 = y₂ i := (Finset.mem_filter.mp z.2).2
+        have hy_eq : y₁ z.val = y₂ i := (Finset.mem_filter.mp z.property).2
         have happ : ∀ (y₁' y₂' : Y) (hy : y₁' = y₂')
-            (hj : z.1 ∈ Finset.univ.filter fun j : Fin n ↦ y₁ j = y₁')
+            (hj : z.val ∈ Finset.univ.filter fun j : Fin n ↦ y₁ j = y₁')
             (a : ↥(Finset.univ.filter fun i : Fin n ↦ y₂ i = y₂')),
-            (⟨z.1, by simpa [hy] using hj⟩ :
+            (⟨z.val, by simpa [hy] using hj⟩ :
               ↥(Finset.univ.filter fun j : Fin n ↦ y₁ j = y₂')) = e y₂' a →
-            ((e y₁').symm ⟨z.1, hj⟩).1 = a.1 := by
+            ((e y₁').symm ⟨z.val, hj⟩).val = a.val := by
           rintro y₁' _ rfl hj a h
           rw [h, Equiv.symm_apply_apply]
         exact happ _ (y₂ i) hy_eq
-          (Finset.mem_filter.mpr ⟨Finset.mem_univ z.1, rfl⟩)
+          (Finset.mem_filter.mpr ⟨Finset.mem_univ z.val, rfl⟩)
           ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, rfl⟩⟩
           (Subtype.ext rfl)
       right_inv := fun j ↦ by
         let z := (e (y₁ j)).symm ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_univ j, rfl⟩⟩
-        have hy_eq : y₂ z.1 = y₁ j := (Finset.mem_filter.mp z.2).2
+        have hy_eq : y₂ z.val = y₁ j := (Finset.mem_filter.mp z.property).2
         have happ : ∀ (y₁' y₂' : Y) (hy : y₁' = y₂')
-            (hi : z.1 ∈ Finset.univ.filter fun i : Fin n ↦ y₂ i = y₂')
+            (hi : z.val ∈ Finset.univ.filter fun i : Fin n ↦ y₂ i = y₂')
             (w : ↥(Finset.univ.filter fun j : Fin n ↦ y₁ j = y₁')),
-            (⟨z.1, by simpa [hy] using hi⟩ :
+            (⟨z.val, by simpa [hy] using hi⟩ :
               ↥(Finset.univ.filter fun i : Fin n ↦ y₂ i = y₁')) = (e y₁').symm w →
-            (e y₂' ⟨z.1, hi⟩).1 = w.1 := by
+            (e y₂' ⟨z.val, hi⟩).val = w.val := by
           rintro y₁' _ rfl hi w h
           rw [h, Equiv.apply_symm_apply]
         exact happ (y₁ j) _ hy_eq.symm
-          (Finset.mem_filter.mpr ⟨Finset.mem_univ z.1, rfl⟩)
+          (Finset.mem_filter.mpr ⟨Finset.mem_univ z.val, rfl⟩)
           ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_univ j, rfl⟩⟩
           (Subtype.ext rfl) }
   refine ⟨σ, funext fun i ↦ ?_⟩
   let z := e (y₂ i) ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, rfl⟩⟩
-  exact (Finset.mem_filter.mp z.2).2.symm
+  exact (Finset.mem_filter.mp z.property).2.symm
 
 /-- Conditional type class cardinality is invariant across all sequences `y` in the marginal
 type class `typeClassFinset n (PUY.map Prod.snd)`. -/

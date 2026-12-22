@@ -39,6 +39,11 @@ modular convergence, modular Cauchy sequences and completeness, the Fatou proper
   `k ≤ τ`.
 * `FunctionModular.normModular`: canonical convex modular `u ↦ ENNReal.ofReal ‖u‖` on any normed
   `𝕜`-space.
+
+## References
+
+* Abderrahman Baza, Mohamed Rossafi, *On the stability of radical functional equation in modular
+  space*, arXiv:2408.10225 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -523,25 +528,26 @@ theorem space_eq_top_of_ne_top (ρ : FunctionModular 𝕜 Y) [ρ.IsConvex] (hfin
 /-- Restriction of a function modular `ρ : FunctionModular 𝕜 Y` to its modular vector space
 `ρ.space`. -/
 def restrictSpace (ρ : FunctionModular 𝕜 Y) : FunctionModular 𝕜 ρ.space where
-  toFun u := ρ u.1
-  map_eq_zero_iff' u := (ρ.map_eq_zero_iff u.1).trans Submodule.coe_eq_zero
-  map_smul_of_norm_eq_one' hα u := ρ.map_smul_of_norm_eq_one hα u.1
-  map_smul_add_le' ha hb hab u v := ρ.map_smul_add_le ha hb hab u.1 v.1
+  toFun u := ρ u.val
+  map_eq_zero_iff' u := (ρ.map_eq_zero_iff u.val).trans Submodule.coe_eq_zero
+  map_smul_of_norm_eq_one' hα u := ρ.map_smul_of_norm_eq_one hα u.val
+  map_smul_add_le' ha hb hab u v := ρ.map_smul_add_le ha hb hab u.val v.val
 
 /-- Definitional unfolding of `FunctionModular.restrictSpace`. -/
-theorem restrictSpace_def (ρ : FunctionModular 𝕜 Y) (u : ρ.space) : ρ.restrictSpace u = ρ u.1 := rfl
+theorem restrictSpace_def (ρ : FunctionModular 𝕜 Y) (u : ρ.space) : ρ.restrictSpace u = ρ u.val :=
+    rfl
 
 @[simp, grind =] theorem restrictSpace_apply (ρ : FunctionModular 𝕜 Y) (u : ρ.space) :
-    ρ.restrictSpace u = ρ u.1 := rfl
+    ρ.restrictSpace u = ρ u.val := rfl
 
 /-- Convexity of `ρ` is inherited by `ρ.restrictSpace`. -/
 instance instIsConvexRestrictSpace (ρ : FunctionModular 𝕜 Y) [ρ.IsConvex] :
     ρ.restrictSpace.IsConvex where
-  map_smul_add_le_convex ha hb hab u v := ρ.map_smul_add_le_convex ha hb hab u.1 v.1
+  map_smul_add_le_convex ha hb hab u v := ρ.map_smul_add_le_convex ha hb hab u.val v.val
 
 /-- The modular vector space of `ρ.restrictSpace` is the whole space `⊤`. -/
 @[simp] theorem space_restrictSpace (ρ : FunctionModular 𝕜 Y) : ρ.restrictSpace.space = ⊤ :=
-  eq_top_iff.2 fun u _ ↦ ρ.restrictSpace.mem_space_iff.2 u.2
+  eq_top_iff.2 fun u _ ↦ ρ.restrictSpace.mem_space_iff.2 u.property
 
 end ModularSpace
 
@@ -687,10 +693,10 @@ theorem isCompleteSpace_iff_subtype (ρ : FunctionModular 𝕜 Y) :
       ∃ x : ρ.space, ρ.restrictSpace.Tendsto u Filter.atTop x := by
   rw [isCompleteSpace_def, isComplete_iff]
   refine ⟨fun h u hu ↦ ?_, fun h u hu hc ↦ ?_⟩
-  · rcases h (fun n ↦ (u n : Y)) (fun n ↦ (u n).2) hu with ⟨x, hx, hlim⟩
+  · rcases h (fun n ↦ (u n : Y)) (fun n ↦ (u n).property) hu with ⟨x, hx, hlim⟩
     exact ⟨⟨x, hx⟩, hlim⟩
   · rcases h (fun n ↦ ⟨u n, hu n⟩) hc with ⟨x, hlim⟩
-    exact ⟨x.1, x.2, hlim⟩
+    exact ⟨x.val, x.property, hlim⟩
 
 /-- `ρ.restrictSpace` is a complete modular space if and only if `ρ` is `IsCompleteSpace`. -/
 theorem isCompleteSpace_restrictSpace_iff (ρ : FunctionModular 𝕜 Y) :
@@ -740,7 +746,7 @@ theorem HasGlobalFatou.hasFatouProperty {ρ : FunctionModular 𝕜 Y} (h : ρ.Ha
 theorem hasGlobalFatou_restrictSpace_iff (ρ : FunctionModular 𝕜 Y) :
     ρ.restrictSpace.HasGlobalFatou ↔ ρ.HasFatouProperty :=
   ⟨fun h u x hu hx ht ↦ h (fun n ↦ ⟨u n, hu n⟩) ⟨x, hx⟩ ht,
-    fun h u x ht ↦ h (fun n ↦ (u n : Y)) (x : Y) (fun n ↦ (u n).2) x.2 ht⟩
+    fun h u x ht ↦ h (fun n ↦ (u n : Y)) (x : Y) (fun n ↦ (u n).property) x.property ht⟩
 
 /-- `ρ.restrictSpace` satisfies `HasFatouProperty` if and only if `ρ` satisfies
 `HasFatouProperty`. -/
@@ -790,7 +796,7 @@ theorem HasDeltaK.smul_le {ρ : FunctionModular 𝕜 Y} {k τ : ℝ} (h : ρ.Has
 theorem hasDeltaK_restrictSpace_iff (ρ : FunctionModular 𝕜 Y) {k τ : ℝ} :
     ρ.restrictSpace.HasDeltaK k τ ↔ ρ.HasDeltaK k τ := by
   rw [hasDeltaK_iff, hasDeltaK_iff, ρ.space_restrictSpace]
-  exact and_congr_right' ⟨fun h u hu ↦ h ⟨u, hu⟩ trivial, fun h u _ ↦ h u.1 u.2⟩
+  exact and_congr_right' ⟨fun h u hu ↦ h ⟨u, hu⟩ trivial, fun h u _ ↦ h u.val u.property⟩
 
 /-- Iterated `k^n` modular growth bound under `HasDeltaK k τ`. -/
 theorem hasDeltaK_pow_smul_le {ρ : FunctionModular 𝕜 Y} {k τ : ℝ} (h : ρ.HasDeltaK k τ)
@@ -869,7 +875,7 @@ nontrivial modular space `[Nontrivial ρ.space]`. -/
 theorem hasDeltaK_le_of_nontrivial (ρ : FunctionModular 𝕜 Y) [ρ.IsConvex] [Nontrivial ρ.space]
     {k τ : ℝ} (hk : 1 < k) (hΔ : ρ.HasDeltaK k τ) : k ≤ τ := by
   obtain ⟨u, hu⟩ := exists_ne (0 : ρ.space)
-  exact ρ.hasDeltaK_le hk hΔ ⟨u.1, u.2, Submodule.coe_eq_zero.not.2 hu⟩
+  exact ρ.hasDeltaK_le hk hΔ ⟨u.val, u.property, Submodule.coe_eq_zero.not.2 hu⟩
 
 /-- Sharpness lower bound `2 ≤ τ` for convex modulars satisfying `HasDelta2 τ` when `ρ.space`
 contains a nonzero element. -/

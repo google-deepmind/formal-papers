@@ -212,20 +212,20 @@ theorem exists_tubularRetraction [FiniteDimensional ℝ E]
       retract_fiber := fun _ h ↦ h.2.elim }⟩
   -- Step 1: local tubular retraction around each `x₀ ∈ K₀` by the `C^r` implicit function theorem
   have hloc : ∀ x₀ : K₀, ∃ (s : ℝ) (π_loc : E → E), 0 < s ∧
-      ball x₀.1 s ⊆ S.W ∧
-      ContDiffOn ℝ r π_loc (ball x₀.1 s) ∧
-      (∀ y ∈ ball x₀.1 s, π_loc y ∈ M₀ ∩ S.W ∧ S.Pc (π_loc y) (y - π_loc y) = 0) ∧
-      (∀ y ∈ ball x₀.1 s, ∀ x ∈ M₀ ∩ ball x₀.1 s, S.Pc x (y - x) = 0 → π_loc y = x) := by
+      ball x₀.val s ⊆ S.W ∧
+      ContDiffOn ℝ r π_loc (ball x₀.val s) ∧
+      (∀ y ∈ ball x₀.val s, π_loc y ∈ M₀ ∩ S.W ∧ S.Pc (π_loc y) (y - π_loc y) = 0) ∧
+      (∀ y ∈ ball x₀.val s, ∀ x ∈ M₀ ∩ ball x₀.val s, S.Pc x (y - x) = 0 → π_loc y = x) := by
     intro x₀
-    have hx₀M : x₀.1 ∈ M₀ := hK₀M x₀.2
-    have hx₀W : x₀.1 ∈ S.W := S.K₀_subset_W x₀.2
-    obtain ⟨c⟩ := hM₀.2.2 x₀.1 hx₀M
+    have hx₀M : x₀.val ∈ M₀ := hK₀M x₀.property
+    have hx₀W : x₀.val ∈ S.W := S.K₀_subset_W x₀.property
+    obtain ⟨c⟩ := hM₀.2.2 x₀.val hx₀M
     let D := Fin d → ℝ
-    let Q₀ : E →L[ℝ] E := S.Pc x₀.1
-    let P₀ : E →L[ℝ] E := S.exactPc x₀.1
-    have hQ₀_idem : IsIdempotentElem Q₀ := S.idem_Pc x₀.1 hx₀W
-    have hP₀_idem : IsIdempotentElem P₀ := S.exact_Pc_idem x₀.1 x₀.2
-    have hcl : ‖Q₀ - P₀‖ * (2 * ‖P₀‖ + 1) < 1 / 2 := S.exact_Pc_invertible x₀.1 x₀.2
+    let Q₀ : E →L[ℝ] E := S.Pc x₀.val
+    let P₀ : E →L[ℝ] E := S.exactPc x₀.val
+    have hQ₀_idem : IsIdempotentElem Q₀ := S.idem_Pc x₀.val hx₀W
+    have hP₀_idem : IsIdempotentElem P₀ := S.exact_Pc_idem x₀.val x₀.property
+    have hcl : ‖Q₀ - P₀‖ * (2 * ‖P₀‖ + 1) < 1 / 2 := S.exact_Pc_invertible x₀.val x₀.property
     have hdiff_lt : ‖Q₀ - P₀‖ < 1 / 2 := by
       have : (1 : ℝ) ≤ 2 * ‖P₀‖ + 1 := by linarith [norm_nonneg P₀]
       nlinarith [norm_nonneg (Q₀ - P₀)]
@@ -240,7 +240,7 @@ theorem exists_tubularRetraction [FiniteDimensional ℝ E]
     have hφ_inj : Function.Injective (fderiv ℝ c.φ 0) := c.injective_fderiv_φ hr1
     have hφ_range :
         LinearMap.range (fderiv ℝ c.φ 0).toLinearMap = LinearMap.range P₀.toLinearMap := by
-      rw [← c.geomTangentSubspace_eq_range_fderiv_φ hr1, S.exact_Pc_range x₀.1 x₀.2]
+      rw [← c.geomTangentSubspace_eq_range_fderiv_φ hr1, S.exact_Pc_range x₀.val x₀.property]
     let L₀ : D →L[ℝ] R₀ := proj₀.comp (fderiv ℝ c.φ 0)
     have hL₀_inj : Function.Injective L₀ := by
       intro u₁ u₂ hu
@@ -307,7 +307,7 @@ theorem exists_tubularRetraction [FiniteDimensional ℝ E]
     have h0U_u : (0 : D) ∈ U_u := ⟨c.zero_mem_U, by simpa [c.φ_zero] using hx₀W⟩
     let Dom : Set (E × D) := univ ×ˢ U_u
     have hDom_open : IsOpen Dom := isOpen_univ.prod hU_u_open
-    have hpt_Dom : (x₀.1, (0 : D)) ∈ Dom := ⟨mem_univ _, h0U_u⟩
+    have hpt_Dom : (x₀.val, (0 : D)) ∈ Dom := ⟨mem_univ _, h0U_u⟩
     have hr_top : ((r : ℕ∞) : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) :=
       WithTop.coe_le_coe.mpr le_top
     have hG_cd : ContDiffOn ℝ r G Dom := by
@@ -318,8 +318,8 @@ theorem exists_tubularRetraction [FiniteDimensional ℝ E]
       have hdiff_cd : ContDiffOn ℝ r (fun p : E × D ↦ p.1 - c.φ p.2) Dom :=
         contDiffOn_fst.sub hφ_cd
       exact proj₀.contDiff.contDiffOn.comp (hPc_cd.clm_apply hdiff_cd) fun _ _ ↦ mem_univ _
-    have hG0 : G (x₀.1, 0) = 0 := by simp [G, c.φ_zero]
-    have hD₂G : fderiv ℝ G (x₀.1, (0 : D)) ∘L ContinuousLinearMap.inr ℝ E D = -L₀ := by
+    have hG0 : G (x₀.val, 0) = 0 := by simp [G, c.φ_zero]
+    have hD₂G : fderiv ℝ G (x₀.val, (0 : D)) ∘L ContinuousLinearMap.inr ℝ E D = -L₀ := by
       have hr0 : (r : WithTop ℕ∞) ≠ 0 := by positivity
       have hφ_at : HasFDerivAt c.φ (fderiv ℝ c.φ 0) 0 :=
         ((c.contDiffOn_φ.contDiffAt (c.isOpen_U.mem_nhds c.zero_mem_U)).differentiableAt
@@ -331,31 +331,32 @@ theorem exists_tubularRetraction [FiniteDimensional ℝ E]
       have hPcφ_at : HasFDerivAt (fun u : D ↦ S.Pc (c.φ u))
           (fderiv ℝ (fun u : D ↦ S.Pc (c.φ u)) 0) 0 :=
         (hPcφ_cd.differentiableAt hr0).hasFDerivAt
-      have hsub_at : HasFDerivAt (fun u : D ↦ x₀.1 - c.φ u) (-fderiv ℝ c.φ 0) 0 := by
-        simpa [sub_eq_add_neg] using (hφ_at.neg).const_add x₀.1
-      have happ_at : HasFDerivAt (fun u : D ↦ S.Pc (c.φ u) (x₀.1 - c.φ u))
+      have hsub_at : HasFDerivAt (fun u : D ↦ x₀.val - c.φ u) (-fderiv ℝ c.φ 0) 0 := by
+        simpa [sub_eq_add_neg] using (hφ_at.neg).const_add x₀.val
+      have happ_at : HasFDerivAt (fun u : D ↦ S.Pc (c.φ u) (x₀.val - c.φ u))
           (-(Q₀ ∘L fderiv ℝ c.φ 0)) 0 := by
         have h := hPcφ_at.clm_apply hsub_at
         convert h using 1
         apply ContinuousLinearMap.ext; intro u
         simp [Q₀, c.φ_zero]
-      have hcomp_at : HasFDerivAt (fun u : D ↦ G (x₀.1, u)) (-L₀) 0 := by
-        have h : HasFDerivAt (fun u : D ↦ G (x₀.1, u))
+      have hcomp_at : HasFDerivAt (fun u : D ↦ G (x₀.val, u)) (-L₀) 0 := by
+        have h : HasFDerivAt (fun u : D ↦ G (x₀.val, u))
             (proj₀ ∘L (-(Q₀ ∘L fderiv ℝ c.φ 0))) 0 := proj₀.hasFDerivAt.comp 0 happ_at
         convert h using 1
         apply ContinuousLinearMap.ext; intro u
         apply Subtype.ext
         change -(Q₀ (fderiv ℝ c.φ 0 u)) = Q₀ (-(Q₀ (fderiv ℝ c.φ 0 u)))
         rw [map_neg, ← mul_apply_eq_comp, hQ₀_idem.eq]
-      have h2 : HasFDerivAt (fun u : D ↦ G (x₀.1, u))
-          (fderiv ℝ G (x₀.1, (0 : D)) ∘L ContinuousLinearMap.inr ℝ E D) 0 := by
+      have h2 : HasFDerivAt (fun u : D ↦ G (x₀.val, u))
+          (fderiv ℝ G (x₀.val, (0 : D)) ∘L ContinuousLinearMap.inr ℝ E D) 0 := by
         have hd :=
           ((hG_cd.contDiffAt (hDom_open.mem_nhds hpt_Dom)).differentiableAt hr0).hasFDerivAt
-        have hinr : HasFDerivAt (fun u : D ↦ (x₀.1, u)) (ContinuousLinearMap.inr ℝ E D) 0 :=
-          (hasFDerivAt_const x₀.1 (0 : D)).prodMk (hasFDerivAt_id (0 : D))
+        have hinr : HasFDerivAt (fun u : D ↦ (x₀.val, u)) (ContinuousLinearMap.inr ℝ E D) 0 :=
+          (hasFDerivAt_const x₀.val (0 : D)).prodMk (hasFDerivAt_id (0 : D))
         exact hd.comp 0 hinr
       exact h2.unique hcomp_at
-    have hD₂G_inv : (fderiv ℝ G (x₀.1, (0 : D)) ∘L ContinuousLinearMap.inr ℝ E D).IsInvertible := by
+    have hD₂G_inv : (fderiv ℝ G (x₀.val,
+        (0 : D)) ∘L ContinuousLinearMap.inr ℝ E D).IsInvertible := by
       rw [hD₂G]
       let eL : D ≃ₗ[ℝ] R₀ := LinearEquiv.ofBijective L₀.toLinearMap hL₀_bij
       let e : D ≃L[ℝ] R₀ := eL.toContinuousLinearEquiv
@@ -369,31 +370,31 @@ theorem exists_tubularRetraction [FiniteDimensional ℝ E]
           rw [neg_apply, neg_apply, map_neg, neg_neg]
           exact eL.symm_apply_apply u)
     have hrne0 : (r : WithTop ℕ∞) ≠ 0 := by exact_mod_cast (show r ≠ 0 by omega)
-    have hG_at : ContDiffAt ℝ r G (x₀.1, (0 : D)) := hG_cd.contDiffAt (hDom_open.mem_nhds hpt_Dom)
+    have hG_at : ContDiffAt ℝ r G (x₀.val, (0 : D)) := hG_cd.contDiffAt (hDom_open.mem_nhds hpt_Dom)
     let u_loc : E → D := hG_at.implicitFunction hrne0 hD₂G_inv
-    have hu_at : ContDiffAt ℝ r u_loc x₀.1 := hG_at.contDiffAt_implicitFunction hrne0 hD₂G_inv
+    have hu_at : ContDiffAt ℝ r u_loc x₀.val := hG_at.contDiffAt_implicitFunction hrne0 hD₂G_inv
     obtain ⟨V₀, hV₀_mem, hu_cd_V₀⟩ := hu_at.contDiffOn (m := (r : WithTop ℕ∞)) le_rfl (by simp)
     obtain ⟨V₀', hV₀'_sub, hV₀'_open, hx₀V₀'⟩ := _root_.mem_nhds_iff.mp hV₀_mem
     have hu_cd : ContDiffOn ℝ r u_loc V₀' := hu_cd_V₀.mono hV₀'_sub
-    have hu0 : u_loc x₀.1 = 0 := hG_at.implicitFunction_apply_self hrne0 hD₂G_inv
-    have hu_cont : ContinuousAt u_loc x₀.1 :=
+    have hu0 : u_loc x₀.val = 0 := hG_at.implicitFunction_apply_self hrne0 hD₂G_inv
+    have hu_cont : ContinuousAt u_loc x₀.val :=
       hu_cd.continuousOn.continuousAt (hV₀'_open.mem_nhds hx₀V₀')
-    have hu_eq : ∀ᶠ y in 𝓝 x₀.1, G (y, u_loc y) = 0 := by
+    have hu_eq : ∀ᶠ y in 𝓝 x₀.val, G (y, u_loc y) = 0 := by
       simpa [hG0] using hG_at.eventually_apply_implicitFunction hrne0 hD₂G_inv
-    have hu_iff : ∀ᶠ p : E × D in 𝓝 (x₀.1, (0 : D)), G p = 0 ↔ p.2 = u_loc p.1 := by
+    have hu_iff : ∀ᶠ p : E × D in 𝓝 (x₀.val, (0 : D)), G p = 0 ↔ p.2 = u_loc p.1 := by
       filter_upwards [hG_at.eventually_apply_eq_iff_implicitFunction hrne0 hD₂G_inv] with p hp
       simpa [hG0, eq_comm] using hp
     -- Near `x₀`, `‖S.Pc x - Q₀‖ < 1 / 2`, so `proj₀` is injective on `range (S.Pc x)`
-    have hPc_half : ∀ᶠ x in 𝓝 x₀.1, x ∈ S.W ∧ ‖S.Pc x - Q₀‖ < 1 / 2 := by
-      have hcont : ContinuousAt S.Pc x₀.1 :=
+    have hPc_half : ∀ᶠ x in 𝓝 x₀.val, x ∈ S.W ∧ ‖S.Pc x - Q₀‖ < 1 / 2 := by
+      have hcont : ContinuousAt S.Pc x₀.val :=
         S.contDiff_Pc.continuousOn.continuousAt (S.isOpen_W.mem_nhds hx₀W)
-      have h0 : ‖S.Pc x₀.1 - Q₀‖ < 1 / 2 := by rw [sub_self, norm_zero]; norm_num
+      have h0 : ‖S.Pc x₀.val - Q₀‖ < 1 / 2 := by rw [sub_self, norm_zero]; norm_num
       filter_upwards [S.isOpen_W.mem_nhds hx₀W,
         (hcont.sub continuousAt_const).norm.eventually (gt_mem_nhds h0)] with x hxW hxlt
       exact ⟨hxW, hxlt⟩
     have hφ_cont : ContinuousAt c.φ 0 :=
       c.contDiffOn_φ.continuousOn.continuousAt (c.isOpen_U.mem_nhds c.zero_mem_U)
-    have hψ_cont : ContinuousAt c.ψ x₀.1 :=
+    have hψ_cont : ContinuousAt c.ψ x₀.val :=
       c.contDiffOn_ψ.continuousOn.continuousAt (c.isOpen_W.mem_nhds c.center_mem_W)
     obtain ⟨δ_iff, hδ_iff, hiff_ball⟩ := Metric.eventually_nhds_iff.mp hu_iff
     have hφ_W : ∀ᶠ u in 𝓝 (0 : D), u ∈ U_u ∧ c.φ u ∈ S.W ∧ ‖S.Pc (c.φ u) - Q₀‖ < 1 / 2 := by
@@ -401,14 +402,14 @@ theorem exists_tubularRetraction [FiniteDimensional ℝ E]
       have h2 : ∀ᶠ u in 𝓝 (0 : D), c.φ u ∈ S.W ∧ ‖S.Pc (c.φ u) - Q₀‖ < 1 / 2 :=
         hφ_cont.eventually (by rw [c.φ_zero]; exact hPc_half)
       exact h1.and h2
-    have hy_ev : ∀ᶠ y in 𝓝 x₀.1,
+    have hy_ev : ∀ᶠ y in 𝓝 x₀.val,
         y ∈ V₀' ∧ y ∈ S.W ∧ y ∈ c.W ∧
         dist (c.ψ y) 0 < δ_iff ∧
         u_loc y ∈ U_u ∧ c.φ (u_loc y) ∈ S.W ∧ ‖S.Pc (c.φ (u_loc y)) - Q₀‖ < 1 / 2 ∧
         G (y, u_loc y) = 0 := by
-      have h1 : ∀ᶠ y in 𝓝 x₀.1, dist (c.ψ y) 0 < δ_iff :=
+      have h1 : ∀ᶠ y in 𝓝 x₀.val, dist (c.ψ y) 0 < δ_iff :=
         hψ_cont.eventually (by rw [c.ψ_center]; exact Metric.ball_mem_nhds (0 : D) hδ_iff)
-      have h2 : ∀ᶠ y in 𝓝 x₀.1, u_loc y ∈ U_u ∧ c.φ (u_loc y) ∈ S.W ∧
+      have h2 : ∀ᶠ y in 𝓝 x₀.val, u_loc y ∈ U_u ∧ c.φ (u_loc y) ∈ S.W ∧
           ‖S.Pc (c.φ (u_loc y)) - Q₀‖ < 1 / 2 :=
         hu_cont.eventually (by rw [hu0]; exact hφ_W)
       filter_upwards [hV₀'_open.mem_nhds hx₀V₀', S.isOpen_W.mem_nhds hx₀W,
@@ -417,7 +418,7 @@ theorem exists_tubularRetraction [FiniteDimensional ℝ E]
     obtain ⟨s₀, hs₀, hs₀_sub⟩ := Metric.eventually_nhds_iff.mp hy_ev
     let s : ℝ := min s₀ δ_iff
     have hs_pos : 0 < s := lt_min hs₀ hδ_iff
-    have hs_prop : ∀ y ∈ ball x₀.1 s,
+    have hs_prop : ∀ y ∈ ball x₀.val s,
         y ∈ V₀' ∧ y ∈ S.W ∧ y ∈ c.W ∧
         dist (c.ψ y) 0 < δ_iff ∧
         u_loc y ∈ U_u ∧ c.φ (u_loc y) ∈ S.W ∧ ‖S.Pc (c.φ (u_loc y)) - Q₀‖ < 1 / 2 ∧
@@ -448,7 +449,7 @@ theorem exists_tubularRetraction [FiniteDimensional ℝ E]
     · intro y hy x ⟨hxM, hxs⟩ hPcx
       have hxcW : x ∈ c.W := (hs_prop x hxs).2.2.1
       have hψ_lt : dist (c.ψ x) 0 < δ_iff := (hs_prop x hxs).2.2.2.1
-      have hdist_p : dist (y, c.ψ x) (x₀.1, (0 : D)) < δ_iff :=
+      have hdist_p : dist (y, c.ψ x) (x₀.val, (0 : D)) < δ_iff :=
         max_lt (lt_of_lt_of_le hy (min_le_right _ _)) hψ_lt
       have hG_yx : G (y, c.ψ x) = 0 := by
         apply Subtype.ext
@@ -460,7 +461,7 @@ theorem exists_tubularRetraction [FiniteDimensional ℝ E]
   choose sx πx hsx_pos hsx_W hπx_cd hπx_prop hπx_uniq using hloc
   -- Step 2: finite cover of compact `K₀` by `ball x (sx x / 4)` and global gluing
   obtain ⟨I, hI_cov⟩ := hK₀.elim_finite_subcover
-    (fun x : K₀ ↦ ball x.1 (sx x / 4)) (fun _ ↦ isOpen_ball)
+    (fun x : K₀ ↦ ball x.val (sx x / 4)) (fun _ ↦ isOpen_ball)
     (fun x hx ↦ mem_iUnion.mpr ⟨⟨x, hx⟩, mem_ball_self (by linarith [hsx_pos ⟨x, hx⟩])⟩)
   have hI_ne : I.Nonempty := by
     obtain ⟨x, hx⟩ := hK₀ne
@@ -468,22 +469,22 @@ theorem exists_tubularRetraction [FiniteDimensional ℝ E]
     exact ⟨i, hi⟩
   let s_min : ℝ := I.inf' hI_ne (fun i ↦ sx i / 4)
   have hs_min : 0 < s_min := (Finset.lt_inf'_iff hI_ne).mpr fun i _ ↦ by linarith [hsx_pos i]
-  let Vi : K₀ → Set E := fun i ↦ ball i.1 (sx i / 2) ∩ {y : E | dist (πx i y) y < s_min}
+  let Vi : K₀ → Set E := fun i ↦ ball i.val (sx i / 2) ∩ {y : E | dist (πx i y) y < s_min}
   have hVi_open : ∀ i : K₀, IsOpen (Vi i) := fun i ↦ by
-    have hcont : ContinuousOn (fun y : E ↦ dist (πx i y) y) (ball i.1 (sx i / 2)) :=
+    have hcont : ContinuousOn (fun y : E ↦ dist (πx i y) y) (ball i.val (sx i / 2)) :=
       continuous_dist.comp_continuousOn
         (((hπx_cd i).continuousOn.mono
           (ball_subset_ball (by linarith [hsx_pos i]))).prodMk continuousOn_id)
     exact hcont.isOpen_inter_preimage isOpen_ball isOpen_Iio
   have hoverlap : ∀ i ∈ I, ∀ j ∈ I, ∀ y ∈ Vi i ∩ Vi j, πx i y = πx j y := by
     intro i hi j _ y ⟨hyi, hyj⟩
-    have hy_bi : y ∈ ball i.1 (sx i) := lt_trans hyi.1 (half_lt_self (hsx_pos i))
-    have hy_bj : y ∈ ball j.1 (sx j) := lt_trans hyj.1 (half_lt_self (hsx_pos j))
+    have hy_bi : y ∈ ball i.val (sx i) := lt_trans hyi.1 (half_lt_self (hsx_pos i))
+    have hy_bj : y ∈ ball j.val (sx j) := lt_trans hyj.1 (half_lt_self (hsx_pos j))
     have hπj_prop := hπx_prop j y hy_bj
-    have hπj_bi : πx j y ∈ ball i.1 (sx i) := by
+    have hπj_bi : πx j y ∈ ball i.val (sx i) := by
       have hle : s_min ≤ sx i / 4 := Finset.inf'_le (fun k ↦ sx k / 4) hi
       calc
-        dist (πx j y) i.1 ≤ dist (πx j y) y + dist y i.1 := dist_triangle _ _ _
+        dist (πx j y) i.val ≤ dist (πx j y) y + dist y i.val := dist_triangle _ _ _
         _ < s_min + sx i / 2 := add_lt_add hyj.2 hyi.1
         _ ≤ sx i / 4 + sx i / 2 := by linarith
         _ < sx i := by linarith [hsx_pos i]
@@ -519,20 +520,20 @@ theorem exists_tubularRetraction [FiniteDimensional ℝ E]
     intro x ⟨hxM, hxV⟩
     obtain ⟨i, hi, hxi⟩ := mem_iUnion₂.mp hxV
     rw [hπ_eq_i i hi x hxi]
-    have hx_bi : x ∈ ball i.1 (sx i) := lt_trans hxi.1 (half_lt_self (hsx_pos i))
+    have hx_bi : x ∈ ball i.val (sx i) := lt_trans hxi.1 (half_lt_self (hsx_pos i))
     exact hπx_uniq i x hx_bi x ⟨hxM, hx_bi⟩ (by simp)
   -- Shrink `V_raw` to `V := V_raw ∩ π ⁻¹' V_raw` so `π '' V ⊆ M₀ ∩ V`
   let V : Set E := V_raw ∩ π ⁻¹' V_raw
   have hV_open : IsOpen V := hπ_cd_raw.continuousOn.isOpen_inter_preimage hV_raw_open hV_raw_open
-  let U₀ : Set E := V ∩ ⋃ i ∈ I, ball i.1 (sx i / 4)
+  let U₀ : Set E := V ∩ ⋃ i ∈ I, ball i.val (sx i / 4)
   have hU₀_open : IsOpen U₀ := hV_open.inter (isOpen_biUnion fun _ _ ↦ isOpen_ball)
   let δ : ℝ := s_min / 2
   have hδ_pos : 0 < δ := half_pos hs_min
   have hK₀_Vraw : K₀ ⊆ V_raw := by
     intro x hx
     obtain ⟨i, hi, hxi⟩ := mem_iUnion₂.mp (hI_cov hx)
-    have hxi2 : x ∈ ball i.1 (sx i / 2) := ball_subset_ball (by linarith [hsx_pos i]) hxi
-    have hx_bi : x ∈ ball i.1 (sx i) := ball_subset_ball (by linarith [hsx_pos i]) hxi2
+    have hxi2 : x ∈ ball i.val (sx i / 2) := ball_subset_ball (by linarith [hsx_pos i]) hxi
+    have hx_bi : x ∈ ball i.val (sx i) := ball_subset_ball (by linarith [hsx_pos i]) hxi2
     have hπx_id : πx i x = x := hπx_uniq i x hx_bi x ⟨hK₀M hx, hx_bi⟩ (by simp)
     exact mem_iUnion₂.mpr ⟨i, hi, hxi2, by
       change dist (πx i x) x < s_min
@@ -565,15 +566,15 @@ theorem exists_tubularRetraction [FiniteDimensional ℝ E]
     retract_fiber := fun x ⟨hxM, hxU⟩ v hvPc hvnorm ↦ by
       obtain ⟨i, hi, hxi⟩ := mem_iUnion₂.mp hxU.2
       have hle : s_min ≤ sx i / 4 := Finset.inf'_le (fun k ↦ sx k / 4) hi
-      have hxv_b2 : x + v ∈ ball i.1 (sx i / 2) := by
-        change dist (x + v) i.1 < sx i / 2
+      have hxv_b2 : x + v ∈ ball i.val (sx i / 2) := by
+        change dist (x + v) i.val < sx i / 2
         calc
-          dist (x + v) i.1 ≤ dist (x + v) x + dist x i.1 := dist_triangle _ _ _
-          _ = ‖v‖ + dist x i.1 := by rw [dist_eq_norm, add_sub_cancel_left]
+          dist (x + v) i.val ≤ dist (x + v) x + dist x i.val := dist_triangle _ _ _
+          _ = ‖v‖ + dist x i.val := by rw [dist_eq_norm, add_sub_cancel_left]
           _ < δ + sx i / 4 := add_lt_add hvnorm hxi
           _ ≤ sx i / 2 := by dsimp [δ]; linarith
-      have hxv_bi : x + v ∈ ball i.1 (sx i) := ball_subset_ball (by linarith [hsx_pos i]) hxv_b2
-      have hx_bi : x ∈ ball i.1 (sx i) := ball_subset_ball (by linarith [hsx_pos i]) hxi
+      have hxv_bi : x + v ∈ ball i.val (sx i) := ball_subset_ball (by linarith [hsx_pos i]) hxv_b2
+      have hx_bi : x ∈ ball i.val (sx i) := ball_subset_ball (by linarith [hsx_pos i]) hxi
       have hπi_xv : πx i (x + v) = x :=
         hπx_uniq i (x + v) hxv_bi x ⟨hxM, hx_bi⟩ (by simpa [add_sub_cancel_left] using hvPc)
       have hxv_Vi : x + v ∈ Vi i := by

@@ -35,7 +35,7 @@ theorem lineWithEnds_image_of_injOn
   obtain ⟨p, hp0, hp1⟩ := hL
   let q : unitInterval → T := fun t => f (p t).val
   have hqc : Continuous q := hf.comp_continuous
-    (continuous_subtype_val.comp p.continuous) (fun t => (p t).property)
+    (continuous_subtypeVal.comp p.continuous) (fun t => (p t).property)
   have hqi : Function.Injective q := by
     intro s t hst
     exact p.injective (Subtype.ext (hinj (p s).property (p t).property hst))

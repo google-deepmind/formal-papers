@@ -3,7 +3,6 @@ module
 public import PaperLib.NumberTheory.ClassFieldHecke.HeckeIntegral
 public import PaperLib.NumberTheory.RiemannHypothesis.Dedekind
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
-public import Mathlib.NumberTheory.LSeries.RiemannZeta
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Trivial
 public import TauCeti.NumberTheory.LFunctions.DedekindZeta.Basic
 
@@ -15,29 +14,28 @@ import Mathlib.NumberTheory.LSeries.Dirichlet
 import TauCeti.Analysis.Complex.FiniteOrder
 import TauCeti.Analysis.Complex.PhragmenLindelof.VerticalStrip
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Basic
+import TauCeti.NumberTheory.ArithmeticDirichletSeries.Estimates
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.EulerProduct.Basic
 import TauCeti.NumberTheory.ArithmeticFunction.DivisorBounds
-import TauCeti.NumberTheory.LSeries.CompletedRiemannZeta
+import TauCeti.NumberTheory.LFunctions.DedekindZeta.Completed
 import TauCeti.NumberTheory.NumberField.ResidueDegree
 
 /-!
 # Dedekind Zeta Expansions at `s = 0` and `s = 1`, Coefficient Bounds, and Vertical-Strip Decay
 
-Building on Hecke's continuation (`PaperLib.NumberTheory.ClassFieldHecke.HeckeIntegral`) and
-the completed Dedekind $\xi$-function (`PaperLib.NumberTheory.RiemannHypothesis.Dedekind`),
-this module resolves the apparent singularity at $s = 0$ of the archimedean inverse factor for an
-arbitrary number field $K$ and proves five analytic results under standard Lean axioms:
+Building on `TauCeti.NumberTheory.LFunctions.DedekindZeta`, Hecke's continuation
+(`PaperLib.NumberTheory.ClassFieldHecke.HeckeIntegral`), and the completed Dedekind $\xi$-function
+(`PaperLib.NumberTheory.RiemannHypothesis.Dedekind`), this module proves analytic expansions,
+coefficient bounds, and vertical-strip decay for an arbitrary number field $K$:
 
 * `NumberField.analyticOnNhd_dedekindZetaC_compl_singleton`,
-  `NumberField.dedekindZetaC_eq_dedekindZetaCont_of_ne`,
-  `NumberField.dedekindZetaC_rat_eq_riemannZeta`: holomorphy of `dedekindZetaC K` on `ℂ \ {1}`,
-  agreement with `Hecke.dedekindZetaCont K` off `{0, 1}`, and `dedekindZetaC ℚ = riemannZeta`.
+  `NumberField.dedekindZetaC_eq_dedekindZetaCont_of_ne`: holomorphy of `dedekindZetaC K` on
+  `ℂ \ {1}` and agreement with `Hecke.dedekindZetaCont K` off `{0, 1}`.
 * `NumberField.tendsto_sub_one_mul_dedekindZetaC_nhdsNE_one`,
   `NumberField.exists_eq_add_isBigO_sub_one_mul_dedekindZetaC`: complex residue limit and Laurent
   expansion of `(s - 1) * dedekindZetaC K s` at `s = 1`.
-* `NumberField.tendsto_dedekindZetaC_div_pow_nhdsNE_zero`,
-  `NumberField.isBigO_dedekindZetaC_div_pow_nhdsNE_zero`: class number formula and Taylor
-  expansion of `dedekindZetaC K s / s ^ (r₁ + r₂ - 1)` at `s = 0`.
+* `NumberField.isBigO_dedekindZetaC_div_pow_nhdsNE_zero`: two-term Taylor expansion of
+  `dedekindZetaC K s / s ^ (r₁ + r₂ - 1)` at `s = 0`.
 * `NumberField.dedekindZetaCoeff_isBigO_rpow`: `dedekindZetaCoeff K n = O(n ^ ε)` for `ε > 0`.
 * `NumberField.exists_norm_dedekindXi_le_exp_neg_mul`: vertical-strip exponential decay of
   `dedekindXi K` at any rate `δ < π * [K : ℚ] / 4`.
@@ -47,6 +45,9 @@ arbitrary number field $K$ and proves five analytic results under standard Lean 
 * J. Neukirch, *Algebraic Number Theory*, Springer (1999), Chapter VII, §5, Corollary 5.11.
 * E. Hecke, *Nachr. Königl. Ges. Wiss. Göttingen* (1917), 299–318.
 * K. Chandrasekharan and R. Narasimhan, *Math. Ann.* 152 (1963), 30–64, Lemma 9.
+* Diksha Rani Bansal, Bibekananda Maji, *An extension of Ramanujan-Guinand identity for the
+  Dedekind zeta function and a new formula for $ζ_\mathbb{F}(2)$ and $ζ_\mathbb{F}(2m+1)$*,
+  arXiv:2608.07094 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -104,27 +105,16 @@ private lemma analyticAt_sub_taylor_two_isBigO {f : ℂ → ℂ} {c : ℂ} (hf :
     ((hf.dslope c).dslope c).continuousAt.norm.isBoundedUnder_le.isBigO_const one_ne_zero
   simpa only [hident, one_mul] using hbound.mul (isBigO_refl (fun s : ℂ ↦ (s - c) ^ 2) (𝓝 c))
 
-private lemma iteratedDeriv_pow_zero :
-    ∀ i m : ℕ, iteratedDeriv i (fun s : ℂ ↦ s ^ m) 0 = if i = m then (m.factorial : ℂ) else 0
-  | 0, 0 | 0, _ + 1 => by simp
-  | _ + 1, 0 => by simp [iteratedDeriv_succ']
-  | i + 1, m + 1 => by
-      have hd : deriv (fun s : ℂ ↦ s ^ (m + 1)) = fun s : ℂ ↦ ((m + 1 : ℕ) : ℂ) * s ^ m :=
-        funext fun s ↦ by simp
-      rw [iteratedDeriv_succ', hd, iteratedDeriv_const_mul_field, iteratedDeriv_pow_zero i m]
-      by_cases h : i = m <;> simp [h, Nat.factorial_succ]
-
 private lemma iteratedDeriv_pow_mul_zero {m : ℕ} {H : ℂ → ℂ} (hH : AnalyticAt ℂ H 0) :
     iteratedDeriv (m + 1) (fun s : ℂ ↦ s ^ m * H s) 0 =
       ((m + 1).factorial : ℂ) * deriv H 0 := by
   have hf : ContDiffAt ℂ (m + 1) (fun s : ℂ ↦ s ^ m) 0 := contDiffAt_id.pow m
-  change iteratedDeriv (m + 1) ((fun s : ℂ ↦ s ^ m) * H) 0 = _
-  rw [iteratedDeriv_mul hf (hH.contDiffAt.of_le le_top), Finset.sum_eq_single m]
-  · rw [iteratedDeriv_pow_zero m m, ite_eq_left_iff.mpr fun h ↦ absurd rfl h,
-      Nat.choose_succ_self_right, Nat.add_sub_cancel_left, iteratedDeriv_one]
+  rw [iteratedDeriv_fun_mul hf (hH.contDiffAt.of_le le_top), Finset.sum_eq_single m]
+  · rw [iteratedDeriv_fun_pow_zero, ite_eq_left rfl, Nat.choose_succ_self_right,
+      Nat.add_sub_cancel_left, iteratedDeriv_one]
     push_cast; rw [Nat.factorial_succ]; push_cast; ring
   · intro i _ him
-    rw [iteratedDeriv_pow_zero i m, ite_eq_right_iff.mpr fun h ↦ absurd h him, mul_zero, zero_mul]
+    rw [iteratedDeriv_fun_pow_zero, ite_eq_right him, Nat.cast_zero, mul_zero, zero_mul]
   · intro hm; exact absurd (Finset.mem_range.mpr (Nat.lt_succ_of_le (Nat.le_succ m))) hm
 
 private lemma rpow_mul_exp_neg_le_const {P η : ℝ} (hη : 0 < η) :
@@ -137,7 +127,7 @@ private lemma rpow_mul_exp_neg_le_const {P η : ℝ} (hη : 0 < η) :
     (le_add_of_nonneg_right zero_le_one).trans (Real.add_one_le_exp _)
   have hpow : (η / (N : ℝ)) ^ N * x ^ N ≤ Real.exp (η * x) :=
     ((mul_pow _ _ _).symm.le.trans (pow_le_pow_left₀ (by positivity) hstep N)).trans_eq
-      (by rw [← Real.exp_nat_mul]; congr 1; field_simp [hN_pos.ne'])
+      (by rw [← Real.exp_natCast_mul]; congr 1; field_simp [hN_pos.ne'])
   have hxP : x ^ P ≤ x ^ N := by
     rw [← Real.rpow_natCast]; exact Real.rpow_le_rpow_of_exponent_le hx hPN
   have hηN_pos : 0 < (η / (N : ℝ)) ^ N := by positivity
@@ -153,17 +143,84 @@ section GeneralNumberField
 
 variable (K : Type*) [Field K] [NumberField K]
 
+/-! ### Part 2: Holomorphy and Agreement with Hecke's Continuation -/
+
+/-- The continued Dedekind zeta function `TauCeti.LFunctions.dedekindZetaC K` is complex-analytic
+on the punctured plane `ℂ \ {1}`. -/
+theorem analyticOnNhd_dedekindZetaC_compl_singleton :
+    AnalyticOnNhd ℂ (TauCeti.LFunctions.dedekindZetaC K) ({1}ᶜ) := fun _ hs ↦
+  TauCeti.LFunctions.analyticAt_dedekindZetaC K (mem_compl_singleton_iff.mp hs)
+
+/-- Away from `s = 0` and `s = 1`, `TauCeti.LFunctions.dedekindZetaC K` agrees pointwise with
+Hecke's archimedean continuation `NumberField.Hecke.dedekindZetaCont K`. -/
+theorem dedekindZetaC_eq_dedekindZetaCont_of_ne {s : ℂ} (hs0 : s ≠ 0) (hs1 : s ≠ 1) :
+    TauCeti.LFunctions.dedekindZetaC K s = Hecke.dedekindZetaCont K s := by
+  have hcont_eq : Hecke.dedekindZetaCont K = fun z ↦
+      TauCeti.LFunctions.invDedekindZetaCompletionFactor K z *
+        Hecke.completedDedekindZeta K z := by
+    ext z
+    rw [Hecke.dedekindZetaCont_def, TauCeti.LFunctions.invDedekindZetaCompletionFactor_def,
+      ← Int.cast_natCast (R := ℝ), ← Int.abs_eq_natAbs, Complex.ofReal_intCast]
+  have han_comp : AnalyticAt ℂ (Hecke.completedDedekindZeta K) s := by
+    have hfun : Hecke.completedDedekindZeta K = fun z : ℂ ↦
+        Hecke.completedDedekindZeta₀ K z - (2 * zetaKernelConst K : ℂ) / z +
+          (2 * zetaKernelConst K : ℂ) / (z - 1) :=
+      funext Hecke.completedDedekindZeta_eq_add_poles
+    rw [hfun]
+    exact (((Hecke.differentiable_completedDedekindZeta₀.analyticAt s).sub
+      (analyticAt_const.div analyticAt_id hs0)).add
+      (analyticAt_const.div (analyticAt_id.sub analyticAt_const) (sub_ne_zero.mpr hs1)))
+  have han_cont : AnalyticAt ℂ (Hecke.dedekindZetaCont K) s := by
+    rw [hcont_eq]
+    exact (TauCeti.LFunctions.analyticAt_invDedekindZetaCompletionFactor K s).mul han_comp
+  refine eq_of_meromorphic_of_eqOn_halfPlane (σ := 1)
+    (TauCeti.LFunctions.meromorphic_dedekindZetaC K)
+    Hecke.meromorphic_dedekindZetaCont
+    (fun z hz ↦ ?_) (TauCeti.LFunctions.analyticAt_dedekindZetaC K hs1) han_cont
+  rw [TauCeti.LFunctions.dedekindZetaC_eq_dedekindZeta K hz,
+    Hecke.dedekindZetaCont_eq_dedekindZeta_of_one_lt_re hz]
+
+/-! ### Part 3: Complex Laurent Expansion at `s = 1` -/
+
+/-- Complex residue limit at `s = 1`: `(s - 1) * dedekindZetaC K s → dedekindZeta_residue K`
+as `s → 1` within `ℂ \ {1}`. -/
+theorem tendsto_sub_one_mul_dedekindZetaC_nhdsNE_one :
+    Filter.Tendsto (fun s : ℂ ↦ (s - 1) * TauCeti.LFunctions.dedekindZetaC K s)
+      (nhdsWithin 1 ({1}ᶜ)) (nhds (dedekindZeta_residue K : ℂ)) :=
+  TauCeti.LFunctions.tendsto_sub_one_mul_dedekindZetaC K
+
+/-- Two-term complex Laurent expansion at `s = 1`: there exists `γK : ℂ` such that
+`(s - 1) * dedekindZetaC K s = dedekindZeta_residue K + γK * (s - 1) + O((s - 1) ^ 2)`
+as `s → 1` in `ℂ \ {1}`. -/
+theorem exists_eq_add_isBigO_sub_one_mul_dedekindZetaC :
+    ∃ γK : ℂ, (fun s : ℂ ↦ (s - 1) * TauCeti.LFunctions.dedekindZetaC K s -
+      ((dedekindZeta_residue K : ℂ) + γK * (s - 1))) =O[nhdsWithin 1 ({1}ᶜ)]
+      (fun s : ℂ ↦ (s - 1) ^ 2) := by
+  have hev : (fun s : ℂ ↦ (s - 1) * dedekindZetaC K s) =ᶠ[𝓝[≠] (1 : ℂ)]
+      dedekindZetaMulSubOne K := by
+    have hopen : IsOpen {s : ℂ | 0 < s.re} := isOpen_lt continuous_const Complex.continuous_re
+    filter_upwards [nhdsWithin_le_nhds (hopen.mem_nhds (by norm_num : (0 : ℝ) < (1 : ℂ).re)),
+      self_mem_nhdsWithin] with s (hs0 : 0 < s.re) (hs1 : s ≠ 1)
+    rw [dedekindZetaC_eq_dedekindZetaCont hs0 hs1,
+      ← dedekindZetaMulSubOne_eq_mul (fun h ↦ by subst h; norm_num at hs0) hs1]
+  have han := analyticOnNhd_dedekindZetaMulSubOne (K := K) 1 (by norm_num)
+  have hO := (analyticAt_sub_taylor_two_isBigO han).mono (nhdsWithin_le_nhds (s := {1}ᶜ))
+  rw [dedekindZetaMulSubOne_one] at hO
+  exact ⟨deriv (dedekindZetaMulSubOne K) 1, hO.congr' (hev.symm.sub .rfl) .rfl⟩
+
+/-! ### Part 4: Two-Term Taylor Expansion at `s = 0` -/
+
 private lemma one_le_nrRealPlaces_add_nrComplexPlaces :
     1 ≤ nrRealPlaces K + nrComplexPlaces K := by
   have := card_add_two_mul_card_eq_rank K; have := Module.finrank_pos (R := ℚ) (M := K); omega
 
 private def archQuotient (s : ℂ) : ℂ :=
-  (((discr K).natAbs : ℝ) : ℂ) ^ (-s / 2) *
+  ((|discr K| : ℤ) : ℂ) ^ (-s / 2) *
     invGammaℝDivId s ^ nrRealPlaces K * invGammaℂDivId s ^ nrComplexPlaces K
 
 private lemma differentiable_archQuotient : Differentiable ℂ (archQuotient K) := fun s ↦ by
-  have hD0 : (((discr K).natAbs : ℝ) : ℂ) ≠ 0 :=
-    Complex.ofReal_ne_zero.mpr (Nat.cast_pos.mpr (Int.natAbs_pos.mpr (discr_ne_zero K))).ne'
+  have hD0 : ((|discr K| : ℤ) : ℂ) ≠ 0 :=
+    Int.cast_ne_zero.mpr (abs_ne_zero.mpr (discr_ne_zero K))
   exact (((differentiableAt_id.neg.div_const 2).const_cpow (Or.inl hD0)).mul
     ((differentiable_invGammaℝDivId s).pow _)).mul ((differentiable_invGammaℂDivId s).pow _)
 
@@ -173,166 +230,10 @@ private lemma archQuotient_zero :
 
 private lemma pow_mul_archQuotient_eq {s : ℂ} (hs : s ≠ 0) :
     s ^ (nrRealPlaces K + nrComplexPlaces K) * archQuotient K s =
-      (((discr K).natAbs : ℝ) : ℂ) ^ (-s / 2) *
+      ((|discr K| : ℤ) : ℂ) ^ (-s / 2) *
         (Gammaℝ s)⁻¹ ^ nrRealPlaces K * (Gammaℂ s)⁻¹ ^ nrComplexPlaces K := by
   rw [archQuotient, pow_add, ← mul_invGammaℝDivId_eq hs, ← mul_invGammaℂDivId_eq hs,
     mul_pow, mul_pow]; ring
-
-private def dedekindZetaCofactor (s : ℂ) : ℂ :=
-  archQuotient K s * (s * completedDedekindZeta₀ K s - (2 * zetaKernelConst K : ℂ) +
-    (2 * zetaKernelConst K : ℂ) * s / (s - 1))
-
-private def dedekindZetaReg (s : ℂ) : ℂ :=
-  s ^ (nrRealPlaces K + nrComplexPlaces K - 1) * dedekindZetaCofactor K s
-
-private lemma analyticOnNhd_dedekindZetaCofactor :
-    AnalyticOnNhd ℂ (dedekindZetaCofactor K) ({1}ᶜ) := by
-  refine DifferentiableOn.analyticOnNhd (fun s hs ↦ ?_) isOpen_compl_singleton
-  have hs1 : s - 1 ≠ 0 := sub_ne_zero.mpr (mem_compl_singleton_iff.mp hs)
-  refine DifferentiableAt.differentiableWithinAt ((differentiable_archQuotient K s).mul ?_)
-  exact (((differentiableAt_id.mul (differentiable_completedDedekindZeta₀ s)).sub
-    (differentiableAt_const _)).add
-      (((differentiableAt_const _).mul differentiableAt_id).div
-        (differentiableAt_id.sub (differentiableAt_const 1)) hs1))
-
-private lemma analyticOnNhd_dedekindZetaReg :
-    AnalyticOnNhd ℂ (dedekindZetaReg K) ({1}ᶜ) := fun s hs ↦
-  (analyticAt_id.pow _).mul (analyticOnNhd_dedekindZetaCofactor K s hs)
-
-private lemma meromorphic_dedekindZetaReg : Meromorphic (dedekindZetaReg K) := fun s ↦
-  ((analyticAt_id.pow _).meromorphicAt).mul
-    ((((differentiable_archQuotient K).analyticAt s).meromorphicAt).mul
-      ((((analyticAt_id.mul (differentiable_completedDedekindZeta₀.analyticAt s)).sub
-        analyticAt_const).meromorphicAt).add
-          (((analyticAt_const.mul analyticAt_id).meromorphicAt).div
-            ((analyticAt_id.sub analyticAt_const).meromorphicAt))))
-
-private lemma dedekindZetaReg_eq_dedekindZetaCont {s : ℂ} (hs0 : s ≠ 0) (hs1 : s ≠ 1) :
-    dedekindZetaReg K s = dedekindZetaCont K s := by
-  have hr : nrRealPlaces K + nrComplexPlaces K - 1 + 1 = nrRealPlaces K + nrComplexPlaces K :=
-    Nat.sub_add_cancel (one_le_nrRealPlaces_add_nrComplexPlaces K)
-  have hpoles : s * completedDedekindZeta₀ K s - (2 * zetaKernelConst K : ℂ) +
-      (2 * zetaKernelConst K : ℂ) * s / (s - 1) = s * completedDedekindZeta K s := by
-    rw [completedDedekindZeta_eq_add_poles]; field_simp [hs0, sub_ne_zero.mpr hs1]
-  calc dedekindZetaReg K s
-      = (s ^ (nrRealPlaces K + nrComplexPlaces K - 1 + 1) * archQuotient K s) *
-          completedDedekindZeta K s := by
-        rw [dedekindZetaReg, dedekindZetaCofactor, hpoles, pow_succ]; ring
-    _ = dedekindZetaCont K s := by
-        rw [hr, pow_mul_archQuotient_eq K hs0, dedekindZetaCont_def]
-
-private lemma dedekindZetaC_eq_dedekindZetaReg {s : ℂ} (hs1 : s ≠ 1) :
-    dedekindZetaC K s = dedekindZetaReg K s := by
-  rw [dedekindZetaC_def]
-  refine meromorphicContinuation_apply (meromorphic_dedekindZetaReg K)
-    ((analyticOnNhd_dedekindZetaReg K).mono fun z hz ↦
-      mem_compl_singleton_iff.mpr fun h ↦ by subst h; norm_num at hz)
-    (fun z hz ↦ ?_) (analyticOnNhd_dedekindZetaReg K s (mem_compl_singleton_iff.mpr hs1))
-  rw [dedekindZetaReg_eq_dedekindZetaCont K (fun h ↦ by subst h; norm_num at hz)
-    (fun h ↦ by subst h; norm_num at hz), dedekindZetaCont_eq_dedekindZeta_of_one_lt_re hz]
-
-/-- The continued Dedekind zeta function `TauCeti.LFunctions.dedekindZetaC K` is complex-analytic
-on the punctured plane `ℂ \ {1}`. -/
-theorem analyticOnNhd_dedekindZetaC_compl_singleton :
-    AnalyticOnNhd ℂ (TauCeti.LFunctions.dedekindZetaC K) ({1}ᶜ) :=
-  (analyticOnNhd_dedekindZetaReg K).congr isOpen_compl_singleton fun _ hs ↦
-    (dedekindZetaC_eq_dedekindZetaReg K (mem_compl_singleton_iff.mp hs)).symm
-
-/-- Away from `s = 0` and `s = 1`, `TauCeti.LFunctions.dedekindZetaC K` agrees pointwise with
-Hecke's archimedean continuation `NumberField.Hecke.dedekindZetaCont K`. -/
-theorem dedekindZetaC_eq_dedekindZetaCont_of_ne {s : ℂ} (hs0 : s ≠ 0) (hs1 : s ≠ 1) :
-    TauCeti.LFunctions.dedekindZetaC K s = Hecke.dedekindZetaCont K s := by
-  rw [dedekindZetaC_eq_dedekindZetaReg K hs1, dedekindZetaReg_eq_dedekindZetaCont K hs0 hs1]
-
-/-! ### Part 2: Complex Laurent Expansion at `s = 1` -/
-
-private lemma mul_dedekindZetaC_eventuallyEq_nhdsNE_one :
-    (fun s : ℂ ↦ (s - 1) * dedekindZetaC K s) =ᶠ[𝓝[≠] (1 : ℂ)] dedekindZetaMulSubOne K := by
-  have hopen : IsOpen {s : ℂ | 0 < s.re} := isOpen_lt continuous_const Complex.continuous_re
-  filter_upwards [nhdsWithin_le_nhds (hopen.mem_nhds (by norm_num : (0 : ℝ) < (1 : ℂ).re)),
-    self_mem_nhdsWithin] with s (hs0 : 0 < s.re) (hs1 : s ≠ 1)
-  rw [dedekindZetaC_eq_dedekindZetaCont hs0 hs1,
-    ← dedekindZetaMulSubOne_eq_mul (fun h ↦ by subst h; norm_num at hs0) hs1]
-
-/-- Complex residue limit at `s = 1`: `(s - 1) * dedekindZetaC K s → dedekindZeta_residue K`
-as `s → 1` within `ℂ \ {1}`. -/
-theorem tendsto_sub_one_mul_dedekindZetaC_nhdsNE_one :
-    Filter.Tendsto (fun s : ℂ ↦ (s - 1) * TauCeti.LFunctions.dedekindZetaC K s)
-      (nhdsWithin 1 ({1}ᶜ)) (nhds (dedekindZeta_residue K : ℂ)) := by
-  have hcont := (analyticOnNhd_dedekindZetaMulSubOne (K := K) 1 (by norm_num)).continuousAt
-  refine Tendsto.congr' (mul_dedekindZetaC_eventuallyEq_nhdsNE_one K).symm ?_
-  simpa only [dedekindZetaMulSubOne_one] using hcont.continuousWithinAt.tendsto
-
-/-- Two-term complex Laurent expansion at `s = 1`: there exists `γK : ℂ` such that
-`(s - 1) * dedekindZetaC K s = dedekindZeta_residue K + γK * (s - 1) + O((s - 1) ^ 2)`
-as `s → 1` in `ℂ \ {1}`. -/
-theorem exists_eq_add_isBigO_sub_one_mul_dedekindZetaC :
-    ∃ γK : ℂ, (fun s : ℂ ↦ (s - 1) * TauCeti.LFunctions.dedekindZetaC K s -
-      ((dedekindZeta_residue K : ℂ) + γK * (s - 1))) =O[nhdsWithin 1 ({1}ᶜ)]
-      (fun s : ℂ ↦ (s - 1) ^ 2) := by
-  have han := analyticOnNhd_dedekindZetaMulSubOne (K := K) 1 (by norm_num)
-  have hO := (analyticAt_sub_taylor_two_isBigO han).mono (nhdsWithin_le_nhds (s := {1}ᶜ))
-  rw [dedekindZetaMulSubOne_one] at hO
-  exact ⟨deriv (dedekindZetaMulSubOne K) 1,
-    hO.congr' ((mul_dedekindZetaC_eventuallyEq_nhdsNE_one K).symm.sub .rfl) .rfl⟩
-
-/-! ### Part 3: Analytic Class Number Formula and Taylor Expansion at `s = 0` -/
-
-private lemma dedekindZetaCofactor_zero :
-    dedekindZetaCofactor K 0 =
-      -((Units.regulator K * (classNumber K : ℝ) / (torsionOrder K : ℝ) : ℝ) : ℂ) := by
-  set r := nrRealPlaces K + nrComplexPlaces K
-  set cK : ℝ := Units.regulator K * (classNumber K : ℝ) / (torsionOrder K : ℝ)
-  have hD : (0 : ℝ) < ((discr K).natAbs : ℝ) :=
-    Nat.cast_pos.mpr (Int.natAbs_pos.mpr (discr_ne_zero K))
-  have hF0 : 2 * zetaKernelConst K = (2 : ℝ) ^ r * cK := by
-    have hrel := two_mul_zetaKernelConst_mul_pi_pow (K := K)
-    have habs : |(discr K : ℝ)| = ((discr K).natAbs : ℝ) := by
-      rw [← Int.cast_abs, Int.abs_eq_natAbs, Int.cast_natCast]
-    rw [dedekindZeta_residue_def, habs, mul_pow] at hrel
-    refine mul_right_cancel₀ (pow_ne_zero _ Real.pi_ne_zero) (hrel.trans ?_)
-    dsimp [r, cK]; rw [pow_add]; field_simp [(Real.sqrt_pos.mpr hD).ne']
-  rw [dedekindZetaCofactor, archQuotient_zero]
-  simp only [zero_mul, zero_sub, mul_zero, zero_div, add_zero]
-  have hF0_C : (2 * zetaKernelConst K : ℂ) = (2 : ℂ) ^ r * (cK : ℂ) := by exact_mod_cast hF0
-  have htwo : (1 / 2 : ℂ) ^ r * (2 : ℂ) ^ r = 1 := by rw [← mul_pow]; norm_num
-  linear_combination -(cK : ℂ) * htwo - (1 / 2 : ℂ) ^ r * hF0_C
-
-private lemma deriv_dedekindZetaCofactor_zero :
-    deriv (dedekindZetaCofactor K) 0 =
-      iteratedDeriv (nrRealPlaces K + nrComplexPlaces K) (dedekindZetaC K) 0 /
-        ((nrRealPlaces K + nrComplexPlaces K).factorial : ℂ) := by
-  set m := nrRealPlaces K + nrComplexPlaces K - 1
-  have hr : m + 1 = nrRealPlaces K + nrComplexPlaces K :=
-    Nat.sub_add_cancel (one_le_nrRealPlaces_add_nrComplexPlaces K)
-  have han := analyticOnNhd_dedekindZetaCofactor K 0 (mem_compl_singleton_iff.mpr zero_ne_one)
-  have hev : dedekindZetaC K =ᶠ[𝓝 (0 : ℂ)] fun s : ℂ ↦ s ^ m * dedekindZetaCofactor K s := by
-    filter_upwards [isOpen_compl_singleton.mem_nhds
-      (mem_compl_singleton_iff.mpr (zero_ne_one : (0 : ℂ) ≠ 1))] with s hs
-    exact dedekindZetaC_eq_dedekindZetaReg K (mem_compl_singleton_iff.mp hs)
-  rw [← hr, (hev.iteratedDeriv (m + 1)).eq_of_nhds, iteratedDeriv_pow_mul_zero han,
-    mul_div_cancel_left₀ _ (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _))]
-
-private lemma div_pow_dedekindZetaC_eventuallyEq_nhdsNE_zero :
-    (fun s : ℂ ↦ dedekindZetaC K s /
-      s ^ (nrRealPlaces K + nrComplexPlaces K - 1)) =ᶠ[𝓝[≠] (0 : ℂ)] dedekindZetaCofactor K := by
-  filter_upwards [nhdsWithin_le_nhds (isOpen_compl_singleton.mem_nhds
-    (mem_compl_singleton_iff.mpr (zero_ne_one : (0 : ℂ) ≠ 1))), self_mem_nhdsWithin]
-    with s hs1 (hs0 : s ≠ 0)
-  rw [dedekindZetaC_eq_dedekindZetaReg K (mem_compl_singleton_iff.mp hs1), dedekindZetaReg,
-    mul_div_cancel_left₀ _ (pow_ne_zero _ hs0)]
-
-/-- **Analytic class number formula at `s = 0`**: as `s → 0` within `ℂ \ {0}`,
-`dedekindZetaC K s / s ^ (r₁ + r₂ - 1) → -(R_K * h_K / w_K)`. -/
-theorem tendsto_dedekindZetaC_div_pow_nhdsNE_zero :
-    Filter.Tendsto
-      (fun s : ℂ ↦ TauCeti.LFunctions.dedekindZetaC K s /
-        s ^ (InfinitePlace.nrRealPlaces K + InfinitePlace.nrComplexPlaces K - 1))
-      (nhdsWithin 0 ({0}ᶜ))
-      (nhds (-((Units.regulator K * (classNumber K : ℝ) / (torsionOrder K : ℝ) : ℝ) : ℂ))) := by
-  have han := analyticOnNhd_dedekindZetaCofactor K 0 (mem_compl_singleton_iff.mpr zero_ne_one)
-  refine (Tendsto.congr' (div_pow_dedekindZetaC_eventuallyEq_nhdsNE_zero K).symm ?_)
-  simpa only [dedekindZetaCofactor_zero] using han.continuousAt.continuousWithinAt.tendsto
 
 /-- **Two-term Taylor expansion at `s = 0`**: up to `O(s ^ 2)` as `s → 0` in `ℂ \ {0}`,
 `dedekindZetaC K s / s ^ (r₁ + r₂ - 1)` equals `-(R_K * h_K / w_K)` plus
@@ -345,12 +246,81 @@ theorem isBigO_dedekindZetaC_div_pow_nhdsNE_zero :
           (TauCeti.LFunctions.dedekindZetaC K) 0 /
           ((InfinitePlace.nrRealPlaces K + InfinitePlace.nrComplexPlaces K).factorial : ℂ)) *
           s)) =O[nhdsWithin 0 ({0}ᶜ)] (fun s : ℂ ↦ s ^ 2) := by
-  have han := analyticOnNhd_dedekindZetaCofactor K 0 (mem_compl_singleton_iff.mpr zero_ne_one)
-  have hO := (analyticAt_sub_taylor_two_isBigO han).mono (nhdsWithin_le_nhds (s := {0}ᶜ))
-  simp only [sub_zero, dedekindZetaCofactor_zero, deriv_dedekindZetaCofactor_zero] at hO
-  exact hO.congr' ((div_pow_dedekindZetaC_eventuallyEq_nhdsNE_zero K).symm.sub .rfl) .rfl
+  set r := nrRealPlaces K + nrComplexPlaces K
+  set m := r - 1
+  have hr : m + 1 = r := Nat.sub_add_cancel (one_le_nrRealPlaces_add_nrComplexPlaces K)
+  let F : ℂ → ℂ := toMeromorphicNFOn
+    (fun z ↦ z * (z - 1) * TauCeti.LFunctions.completedDedekindZeta K z) univ
+  let H : ℂ → ℂ := fun s ↦ archQuotient K s * (F s / (s - 1))
+  have hF_diff : Differentiable ℂ F :=
+    TauCeti.LFunctions.differentiable_toMeromorphicNFOn_mul_completedDedekindZeta K
+  have hH_an : AnalyticAt ℂ H 0 :=
+    ((differentiable_archQuotient K).analyticAt 0).mul
+      ((hF_diff.analyticAt 0).div (analyticAt_id.sub analyticAt_const) (by norm_num))
+  have hH_eq : ∀ {s : ℂ}, s ≠ 0 → s ≠ 1 → dedekindZetaC K s = s ^ m * H s := fun {s} hs0 hs1 ↦ by
+    have hF_s : F s / (s - 1) = s * TauCeti.LFunctions.completedDedekindZeta K s := by
+      dsimp only [F]
+      rw [TauCeti.LFunctions.toMeromorphicNFOn_mul_completedDedekindZeta_eq K hs0 hs1,
+        mul_right_comm, mul_div_cancel_right₀ _ (sub_ne_zero.mpr hs1)]
+    rw [TauCeti.LFunctions.dedekindZetaC_eq_mul_completedDedekindZeta K hs0 hs1,
+      ← pow_mul_archQuotient_eq K hs0, show nrRealPlaces K + nrComplexPlaces K = r from rfl,
+      ← hr, pow_succ]
+    dsimp only [H]
+    rw [hF_s]
+    ring
+  have hev_ne : dedekindZetaC K =ᶠ[𝓝[≠] (0 : ℂ)] fun s : ℂ ↦ s ^ m * H s := by
+    filter_upwards [nhdsWithin_le_nhds (isOpen_compl_singleton.mem_nhds
+      (mem_compl_singleton_iff.mpr (zero_ne_one : (0 : ℂ) ≠ 1))), self_mem_nhdsWithin]
+      with s hs1 (hs0 : s ≠ 0)
+    exact hH_eq hs0 (mem_compl_singleton_iff.mp hs1)
+  have hev_zero : dedekindZetaC K 0 = (0 : ℂ) ^ m * H 0 := by
+    have h1 : Tendsto (dedekindZetaC K) (𝓝[≠] 0) (𝓝 (dedekindZetaC K 0)) :=
+      (TauCeti.LFunctions.analyticAt_dedekindZetaC K zero_ne_one).continuousAt.continuousWithinAt
+    have h2 : Tendsto (fun s : ℂ ↦ s ^ m * H s) (𝓝[≠] 0) (𝓝 ((0 : ℂ) ^ m * H 0)) :=
+      ((analyticAt_id.pow m).mul hH_an).continuousAt.continuousWithinAt
+    exact tendsto_nhds_unique h1 (h2.congr' hev_ne.symm)
+  have hev : dedekindZetaC K =ᶠ[𝓝 (0 : ℂ)] fun s : ℂ ↦ s ^ m * H s := by
+    filter_upwards [isOpen_compl_singleton.mem_nhds
+      (mem_compl_singleton_iff.mpr (zero_ne_one : (0 : ℂ) ≠ 1))] with s hs1
+    by_cases hs0 : s = 0
+    · subst hs0; exact hev_zero
+    · exact hH_eq hs0 (mem_compl_singleton_iff.mp hs1)
+  have hev_div : (fun s : ℂ ↦ dedekindZetaC K s / s ^ m) =ᶠ[𝓝[≠] (0 : ℂ)] H := by
+    filter_upwards [hev_ne, self_mem_nhdsWithin] with s hs (hs0 : s ≠ 0)
+    rw [hs, mul_div_cancel_left₀ _ (pow_ne_zero m hs0)]
+  have hF0 : F 0 / (0 - 1 : ℂ) =
+      -(((2 : ℝ) ^ r * (classNumber K : ℝ) * Units.regulator K /
+        (torsionOrder K : ℝ) : ℝ) : ℂ) := by
+    have h1 : Tendsto (fun s : ℂ ↦ F s / (s - 1)) (𝓝[≠] 0) (𝓝 (F 0 / (0 - 1))) :=
+      ((hF_diff.analyticAt 0).div (analyticAt_id.sub analyticAt_const)
+        (by norm_num)).continuousAt.continuousWithinAt
+    have h2 := TauCeti.LFunctions.tendsto_mul_completedDedekindZeta_zero K
+    have heqF : (fun s : ℂ ↦ F s / (s - 1)) =ᶠ[𝓝[≠] (0 : ℂ)]
+        fun s : ℂ ↦ s * TauCeti.LFunctions.completedDedekindZeta K s := by
+      filter_upwards [nhdsWithin_le_nhds (isOpen_compl_singleton.mem_nhds
+        (mem_compl_singleton_iff.mpr (zero_ne_one : (0 : ℂ) ≠ 1))), self_mem_nhdsWithin]
+        with s hs1 (hs0 : s ≠ 0)
+      dsimp only [F]
+      rw [TauCeti.LFunctions.toMeromorphicNFOn_mul_completedDedekindZeta_eq K hs0
+        (mem_compl_singleton_iff.mp hs1), mul_right_comm,
+        mul_div_cancel_right₀ _ (sub_ne_zero.mpr (mem_compl_singleton_iff.mp hs1))]
+    exact tendsto_nhds_unique h1 (h2.congr' heqF.symm)
+  have hH0 : H 0 =
+      -((Units.regulator K * (classNumber K : ℝ) / (torsionOrder K : ℝ) : ℝ) : ℂ) := by
+    dsimp only [H]
+    rw [archQuotient_zero, hF0]
+    push_cast
+    have htwo : (1 / 2 : ℂ) ^ r * (2 : ℂ) ^ r = 1 := by rw [← mul_pow]; norm_num
+    linear_combination -((Units.regulator K : ℂ) * (classNumber K : ℂ) / (torsionOrder K : ℂ)) *
+      htwo
+  have hderiv : deriv H 0 = iteratedDeriv r (dedekindZetaC K) 0 / (r.factorial : ℂ) := by
+    rw [← hr, (hev.iteratedDeriv (m + 1)).eq_of_nhds, iteratedDeriv_pow_mul_zero hH_an,
+      mul_div_cancel_left₀ _ (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _))]
+  have hO := (analyticAt_sub_taylor_two_isBigO hH_an).mono (nhdsWithin_le_nhds (s := {0}ᶜ))
+  simp only [sub_zero, hH0, hderiv] at hO
+  exact hO.congr' (hev_div.symm.sub .rfl) .rfl
 
-/-! ### Part 4: Subpolynomial Bound `dedekindZetaCoeff K n = O(n ^ ε)` -/
+/-! ### Part 5: Subpolynomial Bound `dedekindZetaCoeff K n = O(n ^ ε)` -/
 
 private lemma norm_localArithmeticFactor_one_le (P : HeightOneSpectrum (𝓞 K)) (m : ℕ) :
     ‖IdealArithmeticFunction.localArithmeticFactor (1 : IdealArithmeticFunction K) P m‖ ≤ 1 := by
@@ -456,7 +426,7 @@ theorem dedekindZetaCoeff_isBigO_rpow {ε : ℝ} (hε : 0 < ε) :
         rw [mul_pow, ← Real.rpow_natCast ((n : ℝ) ^ _), ← Real.rpow_mul hn_nn,
           div_mul_cancel₀ _ hd_pos.ne']
 
-/-! ### Part 5: Exponential Vertical-Strip Decay of `dedekindXi K` -/
+/-! ### Part 6: Exponential Vertical-Strip Decay of `dedekindXi K` -/
 
 private lemma norm_dedekindZeta_le_tsum_two {s : ℂ} (hs : 2 ≤ s.re) :
     ‖dedekindZeta K s‖ ≤
@@ -532,8 +502,8 @@ private lemma exists_norm_dedekindXi_line_le {B δ₀ : ℝ} (hB : 2 ≤ B)
     have hpow_stirling : ∀ {g a c α : ℝ}, 0 ≤ g → g ≤ a * |t| ^ c * Real.exp (-α * |t|) →
         ∀ r : ℕ, g ^ r ≤ a ^ r * |t| ^ ((r : ℝ) * c) * Real.exp (-(r : ℝ) * α * |t|) :=
       fun hg h r ↦ (pow_le_pow_left₀ hg h r).trans_eq (by
-        rw [mul_pow, mul_pow, ← Real.rpow_mul_natCast ht_pos.le, ← Real.exp_nat_mul]
-        congr 1 <;> [congr 1; congr 1] <;> ring)
+        rw [mul_pow, mul_pow, ← Real.rpow_mul_natCast ht_pos.le, ← Real.exp_natCast_mul]
+        congr 1 <;> [congr 2; congr 1] <;> ring)
     have hGR_norm : ‖Gammaℝ s‖ ≤ (Real.pi ^ (-B / 2) * cR) *
         |t| ^ (B / 2 - 1 / 2) * Real.exp (-(Real.pi / 4) * |t|) := by
       have hs2 : s / 2 = ((B / 2 : ℝ) : ℂ) + ((t / 2 : ℝ) : ℂ) * I := by simp [s]; ring
@@ -646,23 +616,5 @@ theorem exists_norm_dedekindXi_le_exp_neg_mul {a b δ : ℝ}
     (Real.exp_le_exp.mpr (by nlinarith [le_max_left δ 0, abs_nonneg s.im])) hC₀_pos.le)
 
 end GeneralNumberField
-
-/-- For the rational field `ℚ`, `TauCeti.LFunctions.dedekindZetaC ℚ` agrees with `riemannZeta` on
-all of `ℂ \ {1}`. -/
-theorem dedekindZetaC_rat_eq_riemannZeta {s : ℂ} (hs1 : s ≠ 1) :
-    TauCeti.LFunctions.dedekindZetaC ℚ s = riemannZeta s := by
-  have hs1' := mem_compl_singleton_iff.mpr hs1
-  have hmero : Meromorphic (dedekindZetaC ℚ) := fun z ↦
-    (meromorphicNFOn_dedekindZetaC ℚ).meromorphicOn z (mem_univ z)
-  have han_riem : AnalyticOnNhd ℂ riemannZeta ({1}ᶜ) := DifferentiableOn.analyticOnNhd
-    (fun _ hz ↦ (differentiableAt_riemannZeta
-      (mem_compl_singleton_iff.mp hz)).differentiableWithinAt) isOpen_compl_singleton
-  refine eq_of_meromorphic_of_eqOn_halfPlane (σ := 1) hmero meromorphic_riemannZeta
-    (fun z hz ↦ ?_) (analyticOnNhd_dedekindZetaC_compl_singleton ℚ s hs1') (han_riem s hs1')
-  rw [dedekindZetaC_eq_dedekindZetaCont (zero_lt_one.trans hz)
-      (fun h ↦ by subst h; norm_num at hz),
-    dedekindZetaCont_eq_dedekindZeta_of_one_lt_re hz, dedekindZeta_eq_LSeries_dedekindZetaCoeff,
-    ← LSeries_one_eq_riemannZeta hz]
-  congr 1; ext n; simp [dedekindZetaCoeff_rat]
 
 end NumberField

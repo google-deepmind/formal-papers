@@ -59,15 +59,15 @@ theorem exists_mkOfNe (p : Symm2 S) : ∃ (x y : S) (h : x ≠ y), p = mkOfNe h 
 
 /-- Pushforward `Symm2 S₁ → Symm2 S₂` along an injective map `f : S₁ → S₂`. -/
 def map {f : S₁ → S₂} (hf : Function.Injective f) (p : Symm2 S₁) : Symm2 S₂ :=
-  ⟨Sym2.map f p.1, fun hd ↦ p.2 ((Sym2.isDiag_map (hf := hf)).mp hd)⟩
+  ⟨Sym2.map f p.val, fun hd ↦ p.property ((Sym2.isDiag_map (hf := hf)).mp hd)⟩
 
 /-- Definitional equality for `Symm2.map`. -/
 lemma map_def {f : S₁ → S₂} (hf : Function.Injective f) (p : Symm2 S₁) :
-    map hf p = ⟨Sym2.map f p.1, fun hd ↦ p.2 ((Sym2.isDiag_map (hf := hf)).mp hd)⟩ := rfl
+    map hf p = ⟨Sym2.map f p.val, fun hd ↦ p.property ((Sym2.isDiag_map (hf := hf)).mp hd)⟩ := rfl
 
 /-- Coercion of `Symm2.map hf p` to `Sym2 S₂` equals `Sym2.map f p.1`. -/
 @[simp, grind =] lemma coe_map {f : S₁ → S₂} (hf : Function.Injective f) (p : Symm2 S₁) :
-    (map hf p : Sym2 S₂) = Sym2.map f p.1 := rfl
+    (map hf p : Sym2 S₂) = Sym2.map f p.val := rfl
 
 /-- Action of `Symm2.map hf` on an explicit unordered pair `mkOfNe hxy`. -/
 @[simp, grind =] theorem map_mkOfNe {f : S₁ → S₂} (hf : Function.Injective f) {x y : S₁}
@@ -109,7 +109,7 @@ lemma mapEquiv_def (e : S₁ ≃ S₂) : mapEquiv e =
 /-- For any injective continuous map `f : S₁ → S₂`, `Symm2.map hf` is continuous. -/
 theorem continuous_map [TopologicalSpace S₁] [TopologicalSpace S₂] {f : S₁ → S₂}
     (hf : Function.Injective f) (hcont : Continuous f) : Continuous (map hf) :=
-  ((PaperLib.Sym2.continuous_map hcont).comp continuous_subtype_val).subtype_mk _
+  ((PaperLib.Sym2.continuous_map hcont).comp continuous_subtypeVal).subtype_mk _
 
 /-- Homeomorphism `Symm2 S₁ ≃ₜ Symm2 S₂` induced by a homeomorphism `h : S₁ ≃ₜ S₂`. -/
 def mapHomeomorph [TopologicalSpace S₁] [TopologicalSpace S₂] (h : S₁ ≃ₜ S₂) :
@@ -155,14 +155,14 @@ theorem image_closure_map [TopologicalSpace S₁] [TopologicalSpace S₂] (h : S
 attribute [local instance] instSMul
 /-- Coercion of `g • p` to `Sym2 S` equals `Sym2.map (g • ·) p.1`. -/
 @[simp, grind =] theorem coe_smul [Group G] [MulAction G S] (g : G) (p : Symm2 S) :
-    ((g • p : Symm2 S) : Sym2 S) = Sym2.map (g • ·) p.1 := rfl
+    ((g • p : Symm2 S) : Sym2 S) = Sym2.map (g • ·) p.val := rfl
 
 /-- Diagonal group action of `G` on `Symm2 S` induced by `MulAction G S`. -/
 @[instance_reducible] def instMulAction [Group G] [MulAction G S] : MulAction G (Symm2 S) where
   one_smul p := Subtype.ext (by simp only [coe_smul, one_smul, Sym2.map_id', id_eq])
   mul_smul g₁ g₂ p := Subtype.ext <| by
     rw [coe_smul, coe_smul, coe_smul, Sym2.map_map]
-    exact congrArg (Sym2.map · p.1) (funext (mul_smul g₁ g₂))
+    exact congrArg (Sym2.map · p.val) (funext (mul_smul g₁ g₂))
 attribute [local instance] instMulAction
 /-- Diagonal group action on an explicit pair `Symm2.mkOfNe hxy`. -/
 @[simp, grind =] theorem smul_mkOfNe [Group G] [MulAction G S] (g : G) {x y : S} (hxy : x ≠ y) :
@@ -226,7 +226,7 @@ theorem IsInvariantLamination.image_map {f : S₁ → S₂} (hf : Function.Injec
     (hΞ : IsInvariantLamination G Ξ) : IsInvariantLamination G (Symm2.map hf '' Ξ) := by
   rintro g _ ⟨p, hp, rfl⟩; refine ⟨g • p, hΞ g hp, Subtype.ext ?_⟩
   rw [coe_map, coe_smul, coe_smul, coe_map, Sym2.map_map, Sym2.map_map]
-  exact congrArg (Sym2.map · p.1) (funext (hequiv g))
+  exact congrArg (Sym2.map · p.val) (funext (hequiv g))
 end InvariantLaminations
 
 /-- Symmetric subset `𝒰(U, V) ⊆ Symm2 S` of unordered pairs meeting `U` and `V` in either order. -/
@@ -249,7 +249,7 @@ lemma pairOpen_def (U V : Set S) :
 /-- If `U` and `V` are open in `S`, then `Symm2.pairOpen U V` is open in `Symm2 S`. -/
 theorem isOpen_pairOpen [TopologicalSpace S] {U V : Set S} (hU : IsOpen U) (hV : IsOpen V) :
     IsOpen (pairOpen U V) :=
-  (PaperLib.Sym2.isOpenMap_mk _ ((hU.prod hV).union (hV.prod hU))).preimage continuous_subtype_val
+  (PaperLib.Sym2.isOpenMap_mk _ ((hU.prod hV).union (hV.prod hU))).preimage continuous_subtypeVal
 end Symm2
 
 namespace Order.Circular

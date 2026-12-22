@@ -45,9 +45,14 @@ standard Lean axioms.
   establishing both the universal lower bound `1 - δ` and the tie-free upper bound
   `1 - δ + 1 / (L + 1)`, together with propagation of almost-sure tie-freeness from `L ≥ 2`
   calibration variables to all `L + 1` exchangeable variables.
-- `ProbabilityTheory.exists_exchangeable_empiricalQuantile_witness`,
-  `ProbabilityTheory.exists_bernoulli_tie_exceeds_upper_bound`: non-degenerate sharpness and
-  benchmark witnesses under standard Lean axioms.
+- `ProbabilityTheory.exists_bernoulli_tie_exceeds_upper_bound`: $L = 1$ tie-sharpness witness
+  under standard Lean axioms.
+
+## References
+
+* Yiqi Zhao, Xinyi Yu, Matteo Sesia, Jyotirmoy V. Deshmukh, Lars Lindemann, *Conformal
+  Predictive Programming for Chance Constrained Optimization*, arXiv:2402.07407 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -437,7 +442,7 @@ private lemma orderStatistic_swap_zero_succ_eq_succAbove {L : ℕ} (k : Fin L)
   have hcomp : (fun i : Fin L ↦ v (Equiv.swap 0 j i.succ)) = (v ∘ j.succAbove) ∘ π := by
     ext i
     simp only [Function.comp_apply, π, Equiv.trans_apply]
-    have hval : (e₂ (e₂.symm (e₁ i))).1 = (e₁ i).1 := by rw [e₂.apply_symm_apply]
+    have hval : (e₂ (e₂.symm (e₁ i))).val = (e₁ i).val := by rw [e₂.apply_symm_apply]
     exact congrArg v hval.symm
   rw [hcomp, TauCeti.orderStatistic_comp_perm]
 
@@ -705,7 +710,7 @@ private lemma exists_perm_extending_inj {n m : ℕ} (k l : Fin m → Fin n)
     if hx : x ∈ Finset.univ.map ek then
       l (Classical.choose (Finset.mem_map.mp hx))
     else
-      (ec ⟨x, Finset.mem_sdiff.mpr ⟨Finset.mem_univ x, hx⟩⟩).1
+      (ec ⟨x, Finset.mem_sdiff.mpr ⟨Finset.mem_univ x, hx⟩⟩).val
   have hfinj : Function.Injective f := by
     intro x y hxy
     dsimp only [f] at hxy
@@ -713,11 +718,11 @@ private lemma exists_perm_extending_inj {n m : ℕ} (k l : Fin m → Fin n)
     · have hxk := (Classical.choose_spec (Finset.mem_map.mp hx)).2
       have hyk := (Classical.choose_spec (Finset.mem_map.mp hy)).2
       exact hxk.symm.trans ((congrArg k (hl hxy)).trans hyk)
-    · have hmem : (ec ⟨y, Finset.mem_sdiff.mpr ⟨Finset.mem_univ y, hy⟩⟩).1 ∈ sl := (ec _).2
+    · have hmem : (ec ⟨y, Finset.mem_sdiff.mpr ⟨Finset.mem_univ y, hy⟩⟩).val ∈ sl := (ec _).property
       rw [← hxy] at hmem
       exact False.elim ((Finset.mem_sdiff.mp hmem).2
         (Finset.mem_map.mpr ⟨_, Finset.mem_univ _, rfl⟩))
-    · have hmem : (ec ⟨x, Finset.mem_sdiff.mpr ⟨Finset.mem_univ x, hx⟩⟩).1 ∈ sl := (ec _).2
+    · have hmem : (ec ⟨x, Finset.mem_sdiff.mpr ⟨Finset.mem_univ x, hx⟩⟩).val ∈ sl := (ec _).property
       rw [hxy] at hmem
       exact False.elim ((Finset.mem_sdiff.mp hmem).2
         (Finset.mem_map.mpr ⟨_, Finset.mem_univ _, rfl⟩))
@@ -751,7 +756,7 @@ private lemma map_uniformOn_univ_equiv {Ω : Type*} [MeasurableSpace Ω]
 (parameterized over `Fin 6` with the uniform probability law): the coordinate projections
 `R i ω = (σ_ω i : ℝ)` form a tie-free exchangeable triple satisfying both bounds of the conformal
 quantile lemma at `L = 2` and `δ = 1 / 2`. -/
-theorem exists_exchangeable_empiricalQuantile_witness :
+private theorem exists_exchangeable_empiricalQuantile_witness :
     ∃ (Ω : Type) (_ : Nontrivial Ω) (_ : MeasurableSpace Ω) (P : Measure Ω)
       (_ : IsProbabilityMeasure P) (R : Fin 3 → Ω → ℝ),
       TauCeti.Probability.ExchangeableFamily P R ∧

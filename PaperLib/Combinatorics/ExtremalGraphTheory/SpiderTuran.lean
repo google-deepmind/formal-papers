@@ -41,6 +41,12 @@ axioms:
   `⊤ : SimpleGraph (Fin (2 * t + 1))` for every `t : ℕ`.
 - `SimpleGraph.card_edgeFinset_top_fin_two_mul`: exact edge count `t * (2 * t - 1)` of
   `⊤ : SimpleGraph (Fin (2 * t))`.
+
+## References
+
+* Xiamiao Zhao, Xin Cheng, Cheng Chi, Ervin Győri, Casey Tompkins, et al., *The Turán number of
+  the Cartesian product of a star and an edge*, arXiv:2604.11366 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -71,7 +77,7 @@ private lemma card_edgeFinset_eq_of_iso {V W : Type*} [Fintype V] [Fintype W]
   classical
   rw [edgeFinset_card, edgeFinset_card]
   refine Fintype.card_congr
-    ⟨fun x ↦ ⟨Sym2.map e x.1, ?_⟩, fun y ↦ ⟨Sym2.map e.symm y.1, ?_⟩, ?_, ?_⟩
+    ⟨fun x ↦ ⟨Sym2.map e x.val, ?_⟩, fun y ↦ ⟨Sym2.map e.symm y.val, ?_⟩, ?_, ?_⟩
   · rcases x with ⟨z, hz⟩
     induction z using Sym2.ind with
     | _ a b => exact (e.map_adj_iff).mpr hz
@@ -89,15 +95,16 @@ private lemma card_edgeFinset_eq_of_iso {V W : Type*} [Fintype V] [Fintype W]
 
 private lemma card_edgeFinset_induce_erase {V : Type*} [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] (S : Finset V) (w : S) :
-    (G.induce (S.erase w.1 : Set V)).edgeFinset.card =
+    (G.induce (S.erase w.val : Set V)).edgeFinset.card =
       (G.induce (S : Set V)).edgeFinset.card - (G.induce (S : Set V)).degree w := by
   classical
   let G' : SimpleGraph S := G.induce (S : Set V)
-  let e : G.induce (S.erase w.1 : Set V) ≃g G'.induce ({w}ᶜ : Set S) :=
+  let e : G.induce (S.erase w.val : Set V) ≃g G'.induce ({w}ᶜ : Set S) :=
     { toFun := fun x ↦
-        ⟨⟨x.1, (Finset.mem_erase.mp x.2).2⟩,
-          fun h ↦ (Finset.mem_erase.mp x.2).1 (congrArg Subtype.val h)⟩
-      invFun := fun y ↦ ⟨y.1.1, Finset.mem_erase.mpr ⟨fun h ↦ y.2 (Subtype.ext h), y.1.2⟩⟩
+        ⟨⟨x.val, (Finset.mem_erase.mp x.property).2⟩,
+          fun h ↦ (Finset.mem_erase.mp x.property).1 (congrArg Subtype.val h)⟩
+      invFun := fun y ↦
+        ⟨y.val.val, Finset.mem_erase.mpr ⟨fun h ↦ y.property (Subtype.ext h), y.val.property⟩⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_rel_iff' := Iff.rfl }
@@ -183,23 +190,23 @@ private lemma extract_disjoint_edges_of_isMatchOn {S : Type*}
       Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hx)
     have ha₀_not_T' : a₀ ∉ T' := by rcases ha₀_vw with rfl | rfl <;> simp [T']
     have hb₀_not_T' : b₀ ∉ T' := by rcases hb₀_vw with rfl | rfl <;> simp [T']
-    let a : Fin (k + 1) → S := fun i ↦ if hi : i.1 = 0 then a₀ else a' ⟨i.1 - 1, by omega⟩
-    let b : Fin (k + 1) → S := fun i ↦ if hi : i.1 = 0 then b₀ else b' ⟨i.1 - 1, by omega⟩
+    let a : Fin (k + 1) → S := fun i ↦ if hi : i.val = 0 then a₀ else a' ⟨i.val - 1, by omega⟩
+    let b : Fin (k + 1) → S := fun i ↦ if hi : i.val = 0 then b₀ else b' ⟨i.val - 1, by omega⟩
     refine ⟨a, b, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · intro i; by_cases hi : i.1 = 0 <;> simp only [a, hi, ↓reduceDIte]
+    · intro i; by_cases hi : i.val = 0 <;> simp only [a, hi, ↓reduceDIte]
       · exact ha₀T
       · exact hT'_sub (ha'T _)
-    · intro i; by_cases hi : i.1 = 0 <;> simp only [b, hi, ↓reduceDIte]
+    · intro i; by_cases hi : i.val = 0 <;> simp only [b, hi, ↓reduceDIte]
       · exact hb₀T
       · exact hT'_sub (hb'T _)
-    · intro i; by_cases hi : i.1 = 0 <;> simp only [a, hi, ↓reduceDIte]
+    · intro i; by_cases hi : i.val = 0 <;> simp only [a, hi, ↓reduceDIte]
       · exact ha₀N
       · exact ha'N _
-    · intro i; by_cases hi : i.1 = 0 <;> simp only [a, b, hi, ↓reduceDIte]
+    · intro i; by_cases hi : i.val = 0 <;> simp only [a, b, hi, ↓reduceDIte]
       · exact ha₀b₀
       · exact hadj' _
     · intro i j hij
-      by_cases hi : i.1 = 0 <;> by_cases hj : j.1 = 0 <;>
+      by_cases hi : i.val = 0 <;> by_cases hj : j.val = 0 <;>
         simp only [a, hi, hj, ↓reduceDIte] at hij
       · exact Fin.ext (by omega)
       · exact False.elim (ha₀_not_T' (hij ▸ ha'T _))
@@ -207,7 +214,7 @@ private lemma extract_disjoint_edges_of_isMatchOn {S : Type*}
       · have hsub := Fin.ext_iff.mp (hinj_a' hij)
         exact Fin.ext (by dsimp only at hsub; omega)
     · intro i j hij
-      by_cases hi : i.1 = 0 <;> by_cases hj : j.1 = 0 <;>
+      by_cases hi : i.val = 0 <;> by_cases hj : j.val = 0 <;>
         simp only [b, hi, hj, ↓reduceDIte] at hij
       · exact Fin.ext (by omega)
       · exact False.elim (hb₀_not_T' (hij ▸ hb'T _))
@@ -215,7 +222,7 @@ private lemma extract_disjoint_edges_of_isMatchOn {S : Type*}
       · have hsub := Fin.ext_iff.mp (hinj_b' hij)
         exact Fin.ext (by dsimp only at hsub; omega)
     · intro i j hij
-      by_cases hi : i.1 = 0 <;> by_cases hj : j.1 = 0 <;>
+      by_cases hi : i.val = 0 <;> by_cases hj : j.val = 0 <;>
         simp only [a, b, hi, hj, ↓reduceDIte] at hij
       · exact H.ne_of_adj ha₀b₀ hij
       · exact ha₀_not_T' (hij ▸ hb'T _)
@@ -272,8 +279,8 @@ theorem card_edgeFinset_le_mul_card_of_free_spiderGraph_two {V : Type*} [Fintype
     have hdeg_min : ∀ w : S, t + 1 ≤ G'.degree w := fun w ↦ by
       by_contra hw
       push Not at hw
-      let T : Finset V := S.erase w.1
-      have hT_card : T.card + 1 = S.card := Finset.card_erase_add_one w.2
+      let T : Finset V := S.erase w.val
+      have hT_card : T.card + 1 = S.card := Finset.card_erase_add_one w.property
       have hT_not : T ∉ F := fun hTF ↦ by
         have := hS_min T hTF; omega
       have hT_le : (G.induce (T : Set V)).edgeFinset.card ≤ t * T.card := by
@@ -491,7 +498,7 @@ theorem not_free_spiderGraph_two_completeGraph (t : ℕ) :
   rw [not_free]
   let f : Option (Σ _ : Fin t, Fin 2) → Fin (2 * t + 1)
     | none => ⟨0, by omega⟩
-    | some ⟨i, j⟩ => ⟨1 + (2 * i.1 + j.1), by omega⟩
+    | some ⟨i, j⟩ => ⟨1 + (2 * i.val + j.val), by omega⟩
   have hf_inj : Function.Injective f := by
     rintro (none | ⟨i₁, j₁⟩) (none | ⟨i₂, j₂⟩) h
     · rfl

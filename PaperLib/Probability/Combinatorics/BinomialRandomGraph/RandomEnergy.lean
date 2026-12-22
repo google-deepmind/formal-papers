@@ -56,6 +56,11 @@ almost all finite simple graphs are non-hypoenergetic under standard Lean axioms
   `SimpleGraph.isHypoenergetic_bot_fin_two`,
   `SimpleGraph.isNonHypoenergetic_top_fin_two`,
   `SimpleGraph.not_isHypoenergetic_top_fin_two`.
+
+## References
+
+* Alexander Guterman, Shib Sankar Saha, *Characterizing uniform hypergraphs via Seidel matrix
+  and Seidel energy*, arXiv:2606.17817 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -222,7 +227,8 @@ theorem tendsto_integral_abs_energy_div_rpow_sub_binomialRandom (p : unitInterva
       atTop (𝓝 0) := by
   set c : ℝ := (8 / (3 * Real.pi)) * Real.sqrt ((p : ℝ) * (1 - (p : ℝ)))
   have hc_nonneg : 0 ≤ c := by
-    have hprod : 0 ≤ (p : ℝ) * (1 - (p : ℝ)) := mul_nonneg p.2.1 (sub_nonneg.mpr p.2.2)
+    have hprod : 0 ≤ (p : ℝ) * (1 - (p : ℝ)) :=
+        mul_nonneg p.property.1 (sub_nonneg.mpr p.property.2)
     have hpi : 0 < Real.pi := Real.pi_pos
     positivity
   let f (n : ℕ) (G : SimpleGraph (Fin n)) : ℝ :=

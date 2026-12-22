@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Topology.BMetricSpace.Rectangular
 public import PaperLib.Topology.MetricSpace.RectangularMetricSpace.Basic
 
 import Mathlib.Analysis.SpecificLimits.Basic
@@ -49,6 +50,8 @@ fixed-point theorems).
 - Z. Mustafa, V. Parvaneh, M. M. M. Jaradat, and Z. Kadelburg, *Extended Rectangular b-Metric
   Spaces and Some Fixed Point Theorems for Contractive Mappings*, Symmetry (2019),
   doi:10.3390/sym11040594.
+* Mohamed Rossafi, Abdelkarim Kari, *Fixed point theorems in controlled rectangular metric
+  spaces*, arXiv:2201.05691 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -68,9 +71,8 @@ variable {X : Type*}
 $s \ge 1$ if $d$ is nonnegative, separates points, is symmetric, and satisfies
 $d(x, y) \le s \bigl(d(x, w) + d(w, z) + d(z, y)\bigr)$ for all $x, y \in X$ and distinct
 $w, z \in X \setminus \{x, y\}$. -/
-@[expose] def IsRectangularBMetric (s : ℝ) (d : X → X → ℝ) : Prop :=
-  1 ≤ s ∧ (∀ x y, 0 ≤ d x y) ∧ (∀ x y, d x y = 0 ↔ x = y) ∧ (∀ x y, d x y = d y x) ∧
-    ∀ x y w z, w ≠ x → w ≠ y → z ≠ x → z ≠ y → w ≠ z → d x y ≤ s * (d x w + d w z + d z y)
+abbrev IsRectangularBMetric (s : ℝ) (d : X → X → ℝ) : Prop :=
+  RectangularBMetric.IsRectangularBMetric s d
 
 lemma isRectangularBMetric_def (s : ℝ) (d : X → X → ℝ) :
     IsRectangularBMetric s d =
@@ -209,27 +211,28 @@ theorem isExtendedRectangularBMetric_of_ne {θ : X → X → ℝ} {d : X → X �
 section Projections
 
 lemma IsRectangularBMetric.one_le {s : ℝ} {d : X → X → ℝ} (hd : IsRectangularBMetric s d) :
-    1 ≤ s := hd.1
+    1 ≤ s := RectangularBMetric.IsRectangularBMetric.one_le hd
 
 lemma IsRectangularBMetric.nonneg {s : ℝ} {d : X → X → ℝ} (hd : IsRectangularBMetric s d)
-    (x y : X) : 0 ≤ d x y := hd.2.1 x y
+    (x y : X) : 0 ≤ d x y := RectangularBMetric.IsRectangularBMetric.nonneg hd x y
 
 lemma IsRectangularBMetric.eq_zero_iff {s : ℝ} {d : X → X → ℝ} (hd : IsRectangularBMetric s d)
-    {x y : X} : d x y = 0 ↔ x = y := hd.2.2.1 x y
+    {x y : X} : d x y = 0 ↔ x = y := RectangularBMetric.IsRectangularBMetric.eq_zero_iff hd
 
 lemma IsRectangularBMetric.self {s : ℝ} {d : X → X → ℝ} (hd : IsRectangularBMetric s d) (x : X) :
-    d x x = 0 := hd.eq_zero_iff.mpr rfl
+    d x x = 0 := RectangularBMetric.IsRectangularBMetric.self hd x
 
 lemma IsRectangularBMetric.pos_of_ne {s : ℝ} {d : X → X → ℝ} (hd : IsRectangularBMetric s d)
     {x y : X} (hxy : x ≠ y) : 0 < d x y :=
-  lt_of_le_of_ne (hd.nonneg x y) (Ne.symm (mt hd.eq_zero_iff.mp hxy))
+  RectangularBMetric.IsRectangularBMetric.pos_of_ne hd hxy
 
 lemma IsRectangularBMetric.symm {s : ℝ} {d : X → X → ℝ} (hd : IsRectangularBMetric s d)
-    (x y : X) : d x y = d y x := hd.2.2.2.1 x y
+    (x y : X) : d x y = d y x := RectangularBMetric.IsRectangularBMetric.symm hd x y
 
 lemma IsRectangularBMetric.rect {s : ℝ} {d : X → X → ℝ} (hd : IsRectangularBMetric s d)
     {x y w z : X} (hwx : w ≠ x) (hwy : w ≠ y) (hzx : z ≠ x) (hzy : z ≠ y) (hwz : w ≠ z) :
-    d x y ≤ s * (d x w + d w z + d z y) := hd.2.2.2.2 x y w z hwx hwy hzx hzy hwz
+    d x y ≤ s * (d x w + d w z + d z y) :=
+  RectangularBMetric.IsRectangularBMetric.quadrilateral hd hwx hwy hzx hzy hwz
 
 lemma IsExtendedRectangularBMetric.one_le {θ : X → X → ℝ} {d : X → X → ℝ}
     (hd : IsExtendedRectangularBMetric θ d) (x y : X) : 1 ≤ θ x y := hd.1 x y
@@ -397,7 +400,7 @@ theorem IsControlledRectangularMetric.comp_injective {Y : Type*} {α : X → X �
 rectangular metric on $Y$. -/
 theorem IsControlledRectangularMetric.restrict {α : X → X → ℝ} {d : X → X → ℝ}
     (hd : IsControlledRectangularMetric α d) (Y : Set X) :
-    IsControlledRectangularMetric (fun x y : Y ↦ α x.1 y.1) (fun x y : Y ↦ d x.1 y.1) :=
+    IsControlledRectangularMetric (fun x y : Y ↦ α x.val y.val) (fun x y : Y ↦ d x.val y.val) :=
   hd.comp_injective Subtype.val_injective
 
 /-- Scaling a controlled rectangular metric by a positive constant $c > 0$ yields a controlled
@@ -446,7 +449,7 @@ private lemma eventually_const_of_isCauchySeq_of_finite_aux [Finite X] {d : X �
     (hpos : ∀ {x y : X}, x ≠ y → 0 < d x y) {u : ℕ → X} (hu : IsCauchySeq d u) :
     ∃ a : X, ∀ᶠ n in atTop, u n = a := by
   rcases exists_frequently_eq_of_finite_aux u with ⟨a, ha⟩
-  have hall : ∀ x : {x : X // x ≠ a}, ∀ᶠ n in atTop, u n ≠ x.1 := fun ⟨x, hxa⟩ ↦ by
+  have hall : ∀ x : {x : X // x ≠ a}, ∀ᶠ n in atTop, u n ≠ x.val := fun ⟨x, hxa⟩ ↦ by
     rcases hu (d a x) (hpos hxa.symm) with ⟨N, hN⟩
     rcases (frequently_atTop.mp ha) N with ⟨m, hm, hum⟩
     refine eventually_atTop.mpr ⟨N, fun n hn hun ↦ ?_⟩
@@ -496,7 +499,7 @@ equal to $a$. -/
 theorem IsControlledRectangularMetric.eventually_eq_of_convergesTo_of_finite [Finite X]
     {α : X → X → ℝ} {d : X → X → ℝ} (hd : IsControlledRectangularMetric α d) {u : ℕ → X} {a : X}
     (hu : ConvergesTo d u a) : ∀ᶠ n in atTop, u n = a := by
-  have hall : ∀ x : {x : X // x ≠ a}, ∀ᶠ n in atTop, u n ≠ x.1 := fun ⟨x, hxa⟩ ↦ by
+  have hall : ∀ x : {x : X // x ≠ a}, ∀ᶠ n in atTop, u n ≠ x.val := fun ⟨x, hxa⟩ ↦ by
     rcases (hd.convergesTo_iff_eps.mp hu) (d x a) (hd.pos_of_ne hxa) with ⟨N, hN⟩
     exact eventually_atTop.mpr ⟨N, fun n hn hun ↦ lt_irrefl _ (hun ▸ hN n hn)⟩
   exact (eventually_all.mpr hall).mono fun n hn ↦ by_contra fun hne ↦ hn ⟨u n, hne⟩ rfl
@@ -612,18 +615,18 @@ theorem tendstoOffDiag_const (L : ℝ) : TendstoOffDiag (fun _ _ ↦ L) L :=
 /-- Guarded formulation of $\lim_{i \to \infty} \sup_{m \ge 1} g(i, m) < C$: eventually the slice
 $m \mapsto g(i, m)$ ($m \ge 1$) is bounded above and its supremum converges to some $L < C$. -/
 @[expose] def HasLimSupGeOneLt (g : ℕ → ℕ → ℝ) (C : ℝ) : Prop :=
-  (∀ᶠ i in atTop, BddAbove (Set.range fun m : {m : ℕ // 1 ≤ m} ↦ g i m.1)) ∧
-    ∃ L < C, Tendsto (fun i ↦ ⨆ m : {m : ℕ // 1 ≤ m}, g i m.1) atTop (nhds L)
+  (∀ᶠ i in atTop, BddAbove (Set.range fun m : {m : ℕ // 1 ≤ m} ↦ g i m.val)) ∧
+    ∃ L < C, Tendsto (fun i ↦ ⨆ m : {m : ℕ // 1 ≤ m}, g i m.val) atTop (nhds L)
 
 lemma hasLimSupGeOneLt_def (g : ℕ → ℕ → ℝ) (C : ℝ) :
     HasLimSupGeOneLt g C =
-      ((∀ᶠ i in atTop, BddAbove (Set.range fun m : {m : ℕ // 1 ≤ m} ↦ g i m.1)) ∧
-        ∃ L < C, Tendsto (fun i ↦ ⨆ m : {m : ℕ // 1 ≤ m}, g i m.1) atTop (nhds L)) := rfl
+      ((∀ᶠ i in atTop, BddAbove (Set.range fun m : {m : ℕ // 1 ≤ m} ↦ g i m.val)) ∧
+        ∃ L < C, Tendsto (fun i ↦ ⨆ m : {m : ℕ // 1 ≤ m}, g i m.val) atTop (nhds L)) := rfl
 
 @[grind =] lemma hasLimSupGeOneLt_iff {g : ℕ → ℕ → ℝ} {C : ℝ} :
     HasLimSupGeOneLt g C ↔
-      (∀ᶠ i in atTop, BddAbove (Set.range fun m : {m : ℕ // 1 ≤ m} ↦ g i m.1)) ∧
-        ∃ L < C, Tendsto (fun i ↦ ⨆ m : {m : ℕ // 1 ≤ m}, g i m.1) atTop (nhds L) := Iff.rfl
+      (∀ᶠ i in atTop, BddAbove (Set.range fun m : {m : ℕ // 1 ≤ m} ↦ g i m.val)) ∧
+        ∃ L < C, Tendsto (fun i ↦ ⨆ m : {m : ℕ // 1 ≤ m}, g i m.val) atTop (nhds L) := Iff.rfl
 
 /-- Guarded formulation of $\sup_{m \ge 1} \lim_{i \to \infty} g(i, m) < C$: there exists $B < C$
 such that for every $m \ge 1$, the limit $\lim_{i \to \infty} g(i, m)$ exists and is at most
@@ -644,12 +647,13 @@ $L(m) = \lim_{i \to \infty} g(i, m)$. -/
 theorem HasSupLimGeOneLt.bddAbove_and_iSup_lt {g : ℕ → ℕ → ℝ} {C : ℝ}
     (h : HasSupLimGeOneLt g C) {L : ℕ → ℝ}
     (hL : ∀ m ≥ 1, Tendsto (fun i ↦ g i m) atTop (nhds (L m))) :
-    BddAbove (Set.range fun m : {m : ℕ // 1 ≤ m} ↦ L m.1) ∧
-      (⨆ m : {m : ℕ // 1 ≤ m}, L m.1) < C := by
+    BddAbove (Set.range fun m : {m : ℕ // 1 ≤ m} ↦ L m.val) ∧
+      (⨆ m : {m : ℕ // 1 ≤ m}, L m.val) < C := by
   rcases h with ⟨B, hBC, hcol⟩
-  have hle : ∀ m : {m : ℕ // 1 ≤ m}, L m.1 ≤ B := fun ⟨m, hm⟩ ↦ by
+  have hle : ∀ m : {m : ℕ // 1 ≤ m}, L m.val ≤ B := fun ⟨m, hm⟩ ↦ by
     rcases hcol m hm with ⟨L', hL'B, hL'⟩
     exact (tendsto_nhds_unique (hL m hm) hL').symm ▸ hL'B
+  have : Nonempty {m : ℕ // 1 ≤ m} := ⟨⟨1, le_rfl⟩⟩
   exact ⟨⟨B, fun _ ⟨m, hm⟩ ↦ hm ▸ hle m⟩, (ciSup_le hle).trans_lt hBC⟩
 
 end Asymptotics

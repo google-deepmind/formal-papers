@@ -12,6 +12,11 @@ This module proves `PaperLib.exists_finset_universal_shiftedInitial`: every Laur
 submodule `M ⊆ (ℝ[x₁^{±1}, …, x_k^{±1}])^n` admits a finite subset `B₀ ⊆ M` whose shifted
 initial forms `tupleShiftedInitialForm v s '' B₀` generate `shiftedInitialSubmodule v s M`
 simultaneously for all directions `v : Fin k → ℝ` and all coordinate shifts `s : Fin n → ℝ`.
+
+## References
+
+* Ruiwen Dong, *Termination of linear loops under commutative updates*, arXiv:2302.01003 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -71,7 +76,7 @@ theorem exists_finset_universal_shiftedInitial
         rw [heq]; exact Ideal.subset_span ⟨f, hf, rfl⟩
       · have heq : bihomogPart d e (xHomog (toZLinear f)) = 0 := by
           ext β
-          rw [coeff_bihomogPart, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+          rw [coeff_bihomogPart, AddMonoidAlgebra.coeff_zero, zero_apply]
           by_cases hβ : β ∈ (xHomog (toZLinear f)).support
           · have hβD := hD β hβ
             have hne : ¬ (txDeg β = d ∧ zDeg β = e) := fun h ↦
@@ -190,7 +195,7 @@ theorem exists_finset_universal_shiftedInitial
           obtain ⟨β, hβ, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero ha
           rw [dehomog_monomial, MvPolynomial.coeff_monomial] at hne
           split_ifs at hne with hEq
-          · rw [← hEq]
+          · rw [hEq]
             have hβ1 : zDeg β = 1 := by
               rw [MvPolynomial.mem_support_iff, coeff_zDegPart] at hβ
               split_ifs at hβ with h
@@ -254,7 +259,7 @@ theorem exists_finset_universal_shiftedInitial
         obtain ⟨β, hβ, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero ha
         rw [dehomog_monomial, MvPolynomial.coeff_monomial] at hne
         split_ifs at hne with hEq
-        · rw [← hEq]
+        · rw [hEq]
           rw [MvPolynomial.mem_support_iff, coeff_zDegPart] at hβ
           split_ifs at hβ with h
           · simpa [zDeg_def] using h
@@ -305,7 +310,7 @@ theorem exists_finset_universal_shiftedInitial
             have := congr_arg (fun p ↦ p.coeff β₀) h0
             rw [coeff_bihomogPart] at this
             simp only [and_self, ↓reduceIte, AddMonoidAlgebra.coeff_zero,
-              Finsupp.zero_apply] at this
+              zero_apply] at this
             exact MvPolynomial.mem_support_iff.mp hβ₀ this
           refine m.toSyn.injective (le_antisymm ?_ ?_)
           · exact m.le_degree ((mem_support_bihomogPart _ _ u _).mp (m.degree_mem_support hb_ne)).1
@@ -421,21 +426,21 @@ theorem exists_finset_universal_shiftedInitial
         obtain ⟨β, hβ, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero ha
         rw [dehomog_monomial, MvPolynomial.coeff_monomial] at hne
         split_ifs at hne with hEq
-        · rw [← hEq]; simpa [zDeg_def] using (hR β hβ).2
+        · rw [hEq]; simpa [zDeg_def] using (hR β hβ).2
         · exact (hne rfl).elim
       have hfrom_eq : (fromZLinear (dehomog k n R) i).coeff m = (dehomog k n R).coeff a₀ := by
         have := congr_arg (fun p ↦ p.coeff a₀) (toZLinear_fromZLinear hR_lin)
         rw [coeff_toZLinear] at this
         have ha₀_z : ∀ i' : Fin n, a₀ (Sum.inr i') = if i' = i then 1 else 0 := by
           intro i'
-          simp only [a₀, Finsupp.add_apply]
+          simp only [a₀, add_apply]
           rw [Finsupp.mapDomain_of_notMem_range m (Sum.inr i')
             (by rintro ⟨j, hj⟩; cases hj), zero_add]
-          simp only [Finsupp.single_apply, Sum.inr.injEq, eq_comm]
+          simp only [Finsupp.single_apply, Sum.inr.injEq]
         have ha₀_x : (Finsupp.equivFunOnFinite.symm fun j : Fin k ↦ a₀ (Sum.inl j)) = m := by
           ext j
-          simp only [a₀, Finsupp.coe_equivFunOnFinite_symm, Finsupp.add_apply,
-            Finsupp.single_apply, Sum.inr_ne_inl, ↓reduceIte, add_zero]
+          simp only [a₀, Finsupp.coe_equivFunOnFinite_symm, add_apply,
+            Finsupp.single_apply, Sum.inl_ne_inr, ↓reduceIte, add_zero]
           exact Finsupp.mapDomain_apply_of_injective Sum.inl_injective m j
         rw [Finset.sum_eq_single i] at this
         · simpa [ha₀_z, ha₀_x] using this
@@ -462,19 +467,19 @@ theorem exists_finset_universal_shiftedInitial
           ext x
           cases x with
           | inl j =>
-            simp only [Finsupp.coe_equivFunOnFinite_symm, β₀, Finsupp.add_apply,
+            simp only [Finsupp.coe_equivFunOnFinite_symm, β₀, add_apply,
               Finsupp.single_apply,
-              show (Sum.inl none : Option (Fin k) ⊕ Fin n) ≠ Sum.inl (some j) by simp,
+              show (Sum.inl (some j) : Option (Fin k) ⊕ Fin n) ≠ Sum.inl none by simp,
               ↓reduceIte, zero_add]
             exact Finsupp.mapDomain_apply_of_injective hinj a₀ (Sum.inl j)
           | inr i' =>
-            simp only [Finsupp.coe_equivFunOnFinite_symm, β₀, Finsupp.add_apply,
-              Finsupp.single_apply, Sum.inl_ne_inr, ↓reduceIte, zero_add]
+            simp only [Finsupp.coe_equivFunOnFinite_symm, β₀, add_apply,
+              Finsupp.single_apply, Sum.inr_ne_inl, ↓reduceIte, zero_add]
             exact Finsupp.mapDomain_apply_of_injective hinj a₀ (Sum.inr i')
         by_cases hβ₀_mem : β₀ ∈ R.support
         · rw [Finset.sum_eq_single β₀]
           · rw [dehomog_monomial, MvPolynomial.coeff_monomial]
-            exact ite_eq_left_iff.mpr fun h ↦ (h hβ₀_proj).elim
+            exact ite_eq_left_iff.mpr fun h ↦ (h hβ₀_proj.symm).elim
           · intro β hβ hne
             rw [dehomog_monomial, MvPolynomial.coeff_monomial]
             have hne_p : (Finsupp.equivFunOnFinite.symm fun x : Fin k ⊕ Fin n ↦
@@ -492,13 +497,13 @@ theorem exists_finset_universal_shiftedInitial
                   have hβ_x : ∀ j : Fin k, β (Sum.inl (some j)) = m j := by
                     intro j
                     have := congr_arg (fun f : Fin k ⊕ Fin n →₀ ℕ ↦ f (Sum.inl j)) hEq
-                    simp only [Finsupp.coe_equivFunOnFinite_symm, a₀, Finsupp.add_apply,
-                      Finsupp.single_apply, Sum.inr_ne_inl, ↓reduceIte, add_zero] at this
+                    simp only [Finsupp.coe_equivFunOnFinite_symm, a₀, add_apply,
+                      Finsupp.single_apply, Sum.inl_ne_inr, ↓reduceIte, add_zero] at this
                     rwa [Finsupp.mapDomain_apply_of_injective Sum.inl_injective] at this
                   have h0_map : (Finsupp.mapDomain (Sum.map some id) a₀) (Sum.inl none) = 0 :=
                     Finsupp.mapDomain_of_notMem_range _ _
                       (by rintro ⟨y, hy⟩; cases y <;> simp at hy)
-                  simp only [β₀, Finsupp.add_apply, Finsupp.single_eq_same, h0_map, add_zero]
+                  simp only [β₀, add_apply, Finsupp.single_eq_same, h0_map, add_zero]
                   simp only [txDeg_def, hβ_x] at htx_β
                   omega
                 | some j =>
@@ -511,7 +516,7 @@ theorem exists_finset_universal_shiftedInitial
                 have h2 :=
                   congr_arg (fun f : Fin k ⊕ Fin n →₀ ℕ ↦ f (Sum.inr i')) hβ₀_proj
                 simpa using h1.trans h2.symm
-            exact ite_eq_right_iff.mpr fun h ↦ (hne_p h).elim
+            exact ite_eq_right_iff.mpr fun h ↦ (hne_p h.symm).elim
           · intro hnot; exact (hnot hβ₀_mem).elim
         · rw [MvPolynomial.notMem_support_iff.mp hβ₀_mem]
           refine Finset.sum_eq_zero fun β hβ ↦ ?_
@@ -531,13 +536,13 @@ theorem exists_finset_universal_shiftedInitial
                   have hβ_x : ∀ j : Fin k, β (Sum.inl (some j)) = m j := by
                     intro j
                     have := congr_arg (fun f : Fin k ⊕ Fin n →₀ ℕ ↦ f (Sum.inl j)) hEq
-                    simp only [Finsupp.coe_equivFunOnFinite_symm, a₀, Finsupp.add_apply,
-                      Finsupp.single_apply, Sum.inr_ne_inl, ↓reduceIte, add_zero] at this
+                    simp only [Finsupp.coe_equivFunOnFinite_symm, a₀, add_apply,
+                      Finsupp.single_apply, Sum.inl_ne_inr, ↓reduceIte, add_zero] at this
                     rwa [Finsupp.mapDomain_apply_of_injective Sum.inl_injective] at this
                   have h0_map : (Finsupp.mapDomain (Sum.map some id) a₀) (Sum.inl none) = 0 :=
                     Finsupp.mapDomain_of_notMem_range _ _
                       (by rintro ⟨y, hy⟩; cases y <;> simp at hy)
-                  simp only [β₀, Finsupp.add_apply, Finsupp.single_eq_same, h0_map, add_zero]
+                  simp only [β₀, add_apply, Finsupp.single_eq_same, h0_map, add_zero]
                   simp only [txDeg_def, hβ_x] at htx_β
                   omega
                 | some j =>
@@ -551,7 +556,7 @@ theorem exists_finset_universal_shiftedInitial
                   congr_arg (fun f : Fin k ⊕ Fin n →₀ ℕ ↦ f (Sum.inr i')) hβ₀_proj
                 simpa using h1.trans h2.symm
             exact hβ₀_mem (hβα ▸ hβ)
-          exact ite_eq_right_iff.mpr fun h ↦ (hne_p h).elim
+          exact ite_eq_right_iff.mpr fun h ↦ (hne_p h.symm).elim
       · simp only [hmD, ↓reduceIte]
         refine Finset.sum_eq_zero fun β hβ ↦ ?_
         rw [dehomog_monomial, MvPolynomial.coeff_monomial]
@@ -564,12 +569,12 @@ theorem exists_finset_universal_shiftedInitial
           have hβ_x : ∀ j : Fin k, β (Sum.inl (some j)) = m j := by
             intro j
             have := congr_arg (fun f : Fin k ⊕ Fin n →₀ ℕ ↦ f (Sum.inl j)) hEq
-            simp only [Finsupp.coe_equivFunOnFinite_symm, a₀, Finsupp.add_apply,
-              Finsupp.single_apply, Sum.inr_ne_inl, ↓reduceIte, add_zero] at this
+            simp only [Finsupp.coe_equivFunOnFinite_symm, a₀, add_apply,
+              Finsupp.single_apply, Sum.inl_ne_inr, ↓reduceIte, add_zero] at this
             rwa [Finsupp.mapDomain_apply_of_injective Sum.inl_injective] at this
           simp only [txDeg_def, hβ_x] at htx_β
           exact hmD (by omega)
-        exact ite_eq_right_iff.mpr fun h ↦ (hne_p h).elim
+        exact ite_eq_right_iff.mpr fun h ↦ (hne_p h.symm).elim
     -- Now compare degrees and coefficients of both sides!
     by_cases hb0 : b = 0
     · subst hb0
@@ -606,31 +611,31 @@ theorem exists_finset_universal_shiftedInitial
                 intro i'
                 have hinj : Function.Injective (Sum.map (@some (Fin k)) (@id (Fin n))) :=
                   Sum.map_injective.mpr ⟨Option.some_injective _, Function.injective_id⟩
-                simp only [β₀, Finsupp.add_apply, Finsupp.single_apply, Sum.inl_ne_inr,
+                simp only [β₀, add_apply, Finsupp.single_apply, Sum.inr_ne_inl,
                   ↓reduceIte, zero_add]
                 change (Finsupp.mapDomain (Sum.map some id)
                   (Finsupp.mapDomain Sum.inl m + Finsupp.single (Sum.inr i) 1))
                   (Sum.map some id (Sum.inr i')) = _
-                rw [Finsupp.mapDomain_apply_of_injective hinj, Finsupp.add_apply,
+                rw [Finsupp.mapDomain_apply_of_injective hinj, add_apply,
                   Finsupp.mapDomain_of_notMem_range m (Sum.inr i')
                     (by rintro ⟨j, hj⟩; cases hj),
                   zero_add]
-                simp only [Finsupp.single_apply, Sum.inr.injEq, eq_comm]
+                simp only [Finsupp.single_apply, Sum.inr.injEq]
               have hβ₀_x :
                   (Finsupp.equivFunOnFinite.symm
                     fun j : Fin k ↦ β₀ (Sum.inl (some j))) = m := by
                 ext j
                 have hinj : Function.Injective (Sum.map (@some (Fin k)) (@id (Fin n))) :=
                   Sum.map_injective.mpr ⟨Option.some_injective _, Function.injective_id⟩
-                simp only [β₀, Finsupp.coe_equivFunOnFinite_symm, Finsupp.add_apply,
+                simp only [β₀, Finsupp.coe_equivFunOnFinite_symm, add_apply,
                   Finsupp.single_apply,
-                  show (Sum.inl none : Option (Fin k) ⊕ Fin n) ≠ Sum.inl (some j) by simp,
+                  show (Sum.inl (some j) : Option (Fin k) ⊕ Fin n) ≠ Sum.inl none by simp,
                   ↓reduceIte, zero_add]
                 change (Finsupp.mapDomain (Sum.map some id)
                   (Finsupp.mapDomain Sum.inl m + Finsupp.single (Sum.inr i) 1))
                   (Sum.map some id (Sum.inl j)) = _
                 rw [Finsupp.mapDomain_apply_of_injective hinj]
-                simp only [Finsupp.add_apply, Finsupp.single_apply, Sum.inr_ne_inl,
+                simp only [add_apply, Finsupp.single_apply, Sum.inl_ne_inr,
                   ↓reduceIte, add_zero]
                 exact Finsupp.mapDomain_apply_of_injective Sum.inl_injective m j
               have hwt := hwt_formula β₀ (hb β₀ hβ₀_supp).1 i hβ₀_z
@@ -691,34 +696,34 @@ theorem exists_finset_universal_shiftedInitial
                     (Sum.inl none) = 0 :=
                   Finsupp.mapDomain_of_notMem_range _ _
                     (by rintro ⟨y, hy⟩; cases y <;> simp at hy)
-                simp only [Finsupp.add_apply, Finsupp.single_eq_same, h0_map, add_zero]
+                simp only [add_apply, Finsupp.single_eq_same, h0_map, add_zero]
                 have htx := hβ_bi.1
                 simp only [txDeg_def] at htx
                 have hm_sum : (∑ j : Fin k, m j) = ∑ j : Fin k, β (Sum.inl (some j)) :=
                   Finset.sum_congr rfl fun j _ ↦ by simp [m]
                 omega
               | some j =>
-                simp only [Finsupp.add_apply, Finsupp.single_apply,
-                  show (Sum.inl none : Option (Fin k) ⊕ Fin n) ≠ Sum.inl (some j) by simp,
+                simp only [add_apply, Finsupp.single_apply,
+                  show (Sum.inl (some j) : Option (Fin k) ⊕ Fin n) ≠ Sum.inl none by simp,
                   ↓reduceIte, zero_add]
                 change (Finsupp.mapDomain (Sum.map some id)
                   (Finsupp.mapDomain Sum.inl m + Finsupp.single (Sum.inr i) 1))
                   (Sum.map some id (Sum.inl j)) = _
                 rw [Finsupp.mapDomain_apply_of_injective hinj]
-                simp only [Finsupp.add_apply, Finsupp.single_apply, Sum.inr_ne_inl, ↓reduceIte,
+                simp only [add_apply, Finsupp.single_apply, Sum.inl_ne_inr, ↓reduceIte,
                   add_zero]
                 rw [Finsupp.mapDomain_apply_of_injective Sum.inl_injective m j]
                 simp [m]
             | inr i' =>
-              simp only [Finsupp.add_apply, Finsupp.single_apply, Sum.inl_ne_inr, ↓reduceIte,
+              simp only [add_apply, Finsupp.single_apply, Sum.inr_ne_inl, ↓reduceIte,
                 zero_add]
               change (Finsupp.mapDomain (Sum.map some id)
                 (Finsupp.mapDomain Sum.inl m + Finsupp.single (Sum.inr i) 1))
                 (Sum.map some id (Sum.inr i')) = β (Sum.inr i')
-              rw [Finsupp.mapDomain_apply_of_injective hinj, Finsupp.add_apply,
+              rw [Finsupp.mapDomain_apply_of_injective hinj, add_apply,
                 Finsupp.mapDomain_of_notMem_range m (Sum.inr i') (by rintro ⟨j, hj⟩; cases hj),
                 zero_add, hi i']
-              simp only [Finsupp.single_apply, Sum.inr.injEq, eq_comm]
+              simp only [Finsupp.single_apply, Sum.inr.injEq]
           refine ⟨i, natToIntExp k m, ?_, ?_⟩
           · rw [Finsupp.mem_support_iff, polyToLaurentTuple_apply, coeff_polyToLaurent,
               hcoeff_dehom b hb i m]
@@ -748,7 +753,7 @@ theorem exists_finset_universal_shiftedInitial
                 (Finsupp.mapDomain Sum.inl m + Finsupp.single (Sum.inr i) 1))
                 (Sum.inl none) = 0 :=
               Finsupp.mapDomain_of_notMem_range _ _ (by rintro ⟨y, hy⟩; cases y <;> simp at hy)
-            simp only [txDeg_def, β₀, Finsupp.add_apply, Finsupp.single_eq_same, h0, add_zero]
+            simp only [txDeg_def, β₀, add_apply, Finsupp.single_eq_same, h0, add_zero]
             have hsum : ∀ j : Fin k,
                 (Finsupp.single (Sum.inl none : Option (Fin k) ⊕ Fin n)
                   (D - ∑ j' : Fin k, m j')) (Sum.inl (some j)) +
@@ -757,13 +762,13 @@ theorem exists_finset_universal_shiftedInitial
                   (Sum.inl (some j)) = m j := by
               intro j
               simp only [Finsupp.single_apply,
-                show (Sum.inl none : Option (Fin k) ⊕ Fin n) ≠ Sum.inl (some j) by simp,
+                show (Sum.inl (some j) : Option (Fin k) ⊕ Fin n) ≠ Sum.inl none by simp,
                 ↓reduceIte, zero_add]
               change (Finsupp.mapDomain (Sum.map some id)
                 (Finsupp.mapDomain Sum.inl m + Finsupp.single (Sum.inr i) 1))
                 (Sum.map some id (Sum.inl j)) = _
               rw [Finsupp.mapDomain_apply_of_injective hinj]
-              simp only [Finsupp.add_apply, Finsupp.single_apply, Sum.inr_ne_inl,
+              simp only [add_apply, Finsupp.single_apply, Sum.inl_ne_inr,
                 ↓reduceIte, add_zero]
               exact Finsupp.mapDomain_apply_of_injective Sum.inl_injective m j
             simp only [hsum]; omega
@@ -771,29 +776,29 @@ theorem exists_finset_universal_shiftedInitial
             intro i'
             have hinj : Function.Injective (Sum.map (@some (Fin k)) (@id (Fin n))) :=
               Sum.map_injective.mpr ⟨Option.some_injective _, Function.injective_id⟩
-            simp only [β₀, Finsupp.add_apply, Finsupp.single_apply, Sum.inl_ne_inr,
+            simp only [β₀, add_apply, Finsupp.single_apply, Sum.inr_ne_inl,
               ↓reduceIte, zero_add]
             change (Finsupp.mapDomain (Sum.map some id)
               (Finsupp.mapDomain Sum.inl m + Finsupp.single (Sum.inr i) 1))
               (Sum.map some id (Sum.inr i')) = _
-            rw [Finsupp.mapDomain_apply_of_injective hinj, Finsupp.add_apply,
+            rw [Finsupp.mapDomain_apply_of_injective hinj, add_apply,
               Finsupp.mapDomain_of_notMem_range m (Sum.inr i') (by rintro ⟨j, hj⟩; cases hj),
               zero_add]
-            simp only [Finsupp.single_apply, Sum.inr.injEq, eq_comm]
+            simp only [Finsupp.single_apply, Sum.inr.injEq]
           have hβ₀_x :
               (Finsupp.equivFunOnFinite.symm fun j : Fin k ↦ β₀ (Sum.inl (some j))) = m := by
             ext j
             have hinj : Function.Injective (Sum.map (@some (Fin k)) (@id (Fin n))) :=
               Sum.map_injective.mpr ⟨Option.some_injective _, Function.injective_id⟩
-            simp only [β₀, Finsupp.coe_equivFunOnFinite_symm, Finsupp.add_apply,
+            simp only [β₀, Finsupp.coe_equivFunOnFinite_symm, add_apply,
               Finsupp.single_apply,
-              show (Sum.inl none : Option (Fin k) ⊕ Fin n) ≠ Sum.inl (some j) by simp,
+              show (Sum.inl (some j) : Option (Fin k) ⊕ Fin n) ≠ Sum.inl none by simp,
               ↓reduceIte, zero_add]
             change (Finsupp.mapDomain (Sum.map some id)
               (Finsupp.mapDomain Sum.inl m + Finsupp.single (Sum.inr i) 1))
               (Sum.map some id (Sum.inl j)) = _
             rw [Finsupp.mapDomain_apply_of_injective hinj]
-            simp only [Finsupp.add_apply, Finsupp.single_apply, Sum.inr_ne_inl,
+            simp only [add_apply, Finsupp.single_apply, Sum.inl_ne_inr,
               ↓reduceIte, add_zero]
             exact Finsupp.mapDomain_apply_of_injective Sum.inl_injective m j
           have hwt := hwt_formula β₀ hβ₀_tx i hβ₀_z
@@ -934,7 +939,7 @@ theorem exists_finset_universal_shiftedInitial
         obtain ⟨β, hβ, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero ha
         rw [dehomog_monomial, MvPolynomial.coeff_monomial] at hne
         split_ifs at hne with hEq
-        · rw [← hEq]; simpa [zDeg_def, heb1] using hin_z β hβ
+        · rw [hEq]; simpa [zDeg_def, heb1] using hin_z β hβ
         · exact (hne rfl).elim
       rw [map_mul, dehomog_eq_rename_dehomogZZero hQ0, ← toZLinear_fromZLinear hR1,
         toZLinear_smul, fromZLinear_toZLinear]
@@ -958,7 +963,7 @@ theorem exists_finset_universal_shiftedInitial
     obtain ⟨β, hβ, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero ha
     rw [dehomog_monomial, MvPolynomial.coeff_monomial] at hne
     split_ifs at hne with hEq
-    · rw [← hEq]
+    · rw [hEq]
       rw [MvPolynomial.mem_support_iff, coeff_zDegPart] at hβ
       split_ifs at hβ with h
       · simpa [zDeg_def] using h

@@ -74,8 +74,8 @@ theorem approxTensorCorrelations_subset_commutingOperatorCorrelations
   choose H hng hips hcs E F ξ hE hF hcomm hξ hu_eq using fun n ↦
     finiteTensorCorrelations_subset_commutingOperatorCorrelations X Y A B (hu_mem n)
   let Hsum : Type := lp (fun n : ℕ ↦ H n) 2
-  have hE_norm (x : X) (a : A) (n : ℕ) : ‖E n x a‖ ≤ 1 := ((hE n).1 x a).norm_le _
-  have hF_norm (y : Y) (b : B) (n : ℕ) : ‖F n y b‖ ≤ 1 := ((hF n).1 y b).norm_le _
+  have hE_norm (x : X) (a : A) (n : ℕ) : ‖E n x a‖ ≤ 1 := ((hE n).1 x a).norm_le
+  have hF_norm (y : Y) (b : B) (n : ℕ) : ‖F n y b‖ ≤ 1 := ((hF n).1 y b).norm_le
   let Esum : X → A → Hsum →L[ℂ] Hsum :=
     fun x a ↦ lp.mapCLM 2 (fun n ↦ E n x a) zero_le_one (hE_norm x a)
   let Fsum : Y → B → Hsum →L[ℂ] Hsum :=
@@ -118,7 +118,7 @@ theorem approxTensorCorrelations_subset_commutingOperatorCorrelations
   have hlp_sum {ι : Type} (s : Finset ι) (g : ι → Hsum) (n : ℕ) :
       (∑ i ∈ s, g i) n = ∑ i ∈ s, g i n :=
     Finset.induction_on s (by simp) fun a t hat ih ↦ by
-      rw [Finset.sum_insert hat, Finset.sum_insert hat, lp.coeFn_add, Pi.add_apply, ih]
+      rw [Finset.sum_insert hat, Finset.sum_insert hat, FunLike.coe_add, Pi.add_apply, ih]
   have hmap_pvm {Z C : Type} [Fintype C] (P : (n : ℕ) → Z → C → H n →L[ℂ] H n)
       (hP : ∀ n, IsCompletePVMSystem (H n) (P n)) (hPn : ∀ z c n, ‖P n z c‖ ≤ 1) :
       IsCompletePVMSystem Hsum (fun z c ↦ lp.mapCLM 2 (fun n ↦ P n z c) zero_le_one (hPn z c)) := by
@@ -569,12 +569,12 @@ private lemma exists_finDim_povm_of_density {d : ℕ} {X Y A B : Type*}
   have hd'_pos : 1 ≤ d' := by
     have : Nonempty S_pos := hS_ne.to_subtype; exact Fintype.card_pos
   let e_pos : Fin d' ≃ S_pos := (Fintype.equivFin S_pos).symm
-  let v : Fin d' → Espace d := fun i ↦ b (e_pos i).1
-  let ν : Fin d' → ℝ := fun i ↦ μ (e_pos i).1
-  have hν_pos (i : Fin d') : 0 < ν i := (Finset.mem_filter.mp (e_pos i).2).2
+  let v : Fin d' → Espace d := fun i ↦ b (e_pos i).val
+  let ν : Fin d' → ℝ := fun i ↦ μ (e_pos i).val
+  have hν_pos (i : Fin d') : 0 < ν i := (Finset.mem_filter.mp (e_pos i).property).2
   have hν_sum : ∑ i : Fin d', ν i = 1 := by
     calc ∑ i : Fin d', ν i = ∑ k ∈ S_pos, μ k :=
-          (Fintype.sum_equiv e_pos _ (fun s : S_pos ↦ μ s.1) fun _ ↦ rfl).trans
+          (Fintype.sum_equiv e_pos _ (fun s : S_pos ↦ μ s.val) fun _ ↦ rfl).trans
             (Finset.sum_coe_sort S_pos μ)
       _ = ∑ k : Fin d, μ k := Finset.sum_subset (Finset.subset_univ _) fun k _ hk ↦ by
           have : ¬ 0 < μ k := fun hpos ↦ hk (Finset.mem_filter.mpr ⟨Finset.mem_univ k, hpos⟩)
@@ -604,7 +604,7 @@ private lemma exists_finDim_povm_of_density {d : ℕ} {X Y A B : Type*}
       ∑ j : Fin d', ⟪v j, F_tilde y b_o (v i)⟫_ℂ • v j = F_tilde y b_o (v i) := by
     calc ∑ j : Fin d', ⟪v j, F_tilde y b_o (v i)⟫_ℂ • v j
       _ = ∑ k ∈ S_pos, ⟪b k, F_tilde y b_o (v i)⟫_ℂ • b k :=
-          (Fintype.sum_equiv e_pos _ (fun s : S_pos ↦ ⟪b s.1, F_tilde y b_o (v i)⟫_ℂ • b s.1)
+          (Fintype.sum_equiv e_pos _ (fun s : S_pos ↦ ⟪b s.val, F_tilde y b_o (v i)⟫_ℂ • b s.val)
             (fun _ ↦ rfl)).trans
             (Finset.sum_coe_sort S_pos fun k ↦ ⟪b k, F_tilde y b_o (v i)⟫_ℂ • b k)
       _ = ∑ k : Fin d, ⟪b k, F_tilde y b_o (v i)⟫_ℂ • b k :=
@@ -616,13 +616,13 @@ private lemma exists_finDim_povm_of_density {d : ℕ} {X Y A B : Type*}
   obtain ⟨A', B', η, hA'_nn, hA'_sum, hB'_nn, hB'_sum, hη, hcorr⟩ :=
     exists_finDim_povm_of_support A_op hA_nn hA_sum ρ_tilde F_tilde hF_nn hF_sum v
       (b.orthonormal.comp _ (Subtype.val_injective.comp e_pos.injective)) ν hν_pos hν_sum
-      (fun i ↦ hρ_eig (e_pos i).1) hF_span
+      (fun i ↦ hρ_eig (e_pos i).val) hF_span
   refine ⟨d', hd'_pos, A', B', η, hA'_nn, hA'_sum, hB'_nn, hB'_sum, hη, fun x y a b_o ↦ ?_⟩
   rw [hcorr x y a b_o, trace_eq_sum_onb b]; congr 1
   calc ∑ j : Fin d', ⟪v j, (A_op x a * F_tilde y b_o) (v j)⟫_ℂ
     _ = ∑ k ∈ S_pos, ⟪b k, (A_op x a * F_tilde y b_o) (b k)⟫_ℂ :=
         (Fintype.sum_equiv e_pos _
-          (fun s : S_pos ↦ ⟪b s.1, (A_op x a * F_tilde y b_o) (b s.1)⟫_ℂ) fun _ ↦ rfl).trans
+          (fun s : S_pos ↦ ⟪b s.val, (A_op x a * F_tilde y b_o) (b s.val)⟫_ℂ) fun _ ↦ rfl).trans
           (Finset.sum_coe_sort S_pos fun k ↦ ⟪b k, (A_op x a * F_tilde y b_o) (b k)⟫_ℂ)
     _ = ∑ k : Fin d, ⟪b k, (A_op x a * F_tilde y b_o) (b k)⟫_ℂ :=
         Finset.sum_subset (Finset.subset_univ _) fun k _ hk ↦ by
@@ -664,8 +664,8 @@ private lemma exists_unitary_extending_isometries {d : ℕ} {H' : Type*}
       · rcases s₁ with i₁ | j₁ <;> rcases s₂ with i₂ | j₂
         · simp only [f, Sum.elim_inl, T.inner_map_map]
           exact he_orth.2 fun h ↦ hne (congrArg Sum.inl h)
-        · exact (Submodule.mem_orthogonal _ _).mp (p j₂).2 (T (e i₁)) ⟨e i₁, rfl⟩
-        · exact (Submodule.mem_orthogonal' _ _).mp (p j₁).2 (T (e i₂)) ⟨e i₂, rfl⟩
+        · exact (Submodule.mem_orthogonal _ _).mp (p j₂).property (T (e i₁)) ⟨e i₁, rfl⟩
+        · exact (Submodule.mem_orthogonal' _ _).mp (p j₁).property (T (e i₂)) ⟨e i₂, rfl⟩
         · exact p.orthonormal.2 fun h ↦ hne (congrArg Sum.inr h)
     have hbot : (Submodule.span ℂ (Set.range f))ᗮ = ⊥ := by
       rw [Submodule.eq_bot_iff]; intro x hx
@@ -1145,7 +1145,7 @@ theorem tsirelsonProblem_of_kirchbergQWEPConjecture (hQWEP : KirchbergQWEPConjec
       have hA₁_le : A₁ ≤ C_yb :=
         StarSubalgebra.topologicalClosure_minimal
           (StarAlgebra.adjoin_le (by rintro _ ⟨⟨x, a⟩, rfl⟩; exact hcomm_EF x y a b)) hC_closed
-      exact hA₁_le (q d).2
+      exact hA₁_le (q d).property
     have hviol : c < ∑ x : X, ∑ y : Y, ∑ a : A, ∑ b : B,
         W x y a b * (⟪ξ, (π_D (d_lift x a) * F y b) ξ⟫_ℂ).re := by
       simpa only [hπ_d, pvmCorrelationTable_apply] using hW_gt

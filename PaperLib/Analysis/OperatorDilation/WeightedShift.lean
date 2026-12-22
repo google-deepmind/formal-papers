@@ -67,6 +67,11 @@ Buchała's polynomial realization theorem for $m$-isometric weighted shifts:
   `OperatorDilation.exists_fwdDiff_eq_zero_not_isMIsometric_weightedShift`.
 * `OperatorDilation.exists_weightedShift_of_polynomial`,
   `OperatorDilation.exists_strictMIsometric_polynomial_shift`.
+
+## References
+
+* Michał Buchała, *Every expansive $ m $-concave operator has $ m $-isometric dilation*,
+  arXiv:2507.07252 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -443,9 +448,9 @@ theorem betaOp_weightedShift_apply (w : ℕ → H →L[𝕜] H)
     (hw : BddAbove (Set.range fun n : ℕ ↦ ‖w n‖)) (m : ℕ)
     (f : lp (fun _ : ℕ ↦ H) 2) (j : ℕ) :
     ((weightedShift w hw).betaOp m f) j = shiftDiagBlock w m j (f j) := by
-  rw [betaOp_eq_sum, sum_apply, lp.coeFn_sum, Finset.sum_apply, shiftDiagBlock_def, sum_apply]
+  rw [betaOp_eq_sum, sum_apply, FunLike.coe_sum, Finset.sum_apply, shiftDiagBlock_def, sum_apply]
   refine Finset.sum_congr rfl fun r _ ↦ ?_
-  rw [smul_apply, lp.coeFn_smul, Pi.smul_apply, pow_adjoint_comp_pow_weightedShift_apply,
+  rw [smul_apply, FunLike.coe_smul, Pi.smul_apply, pow_adjoint_comp_pow_weightedShift_apply,
     smul_apply]
 
 /-- Conjugation of `shiftDiagBlock w m j` by `partialWeightProd w j` equals the `m`-th forward
@@ -536,7 +541,7 @@ theorem isMIsometric_weightedShift_iff_denseRange {w : ℕ → H →L[𝕜] H}
           simpa [comp_apply] using congrArg (fun A ↦ A x) hcomp)
   refine isMIsometric_iff.mpr ⟨hm, ?_⟩
   ext f j
-  rw [betaOp_weightedShift_apply, hdiag, zero_apply, zero_apply, lp.coeFn_zero, Pi.zero_apply]
+  rw [betaOp_weightedShift_apply, hdiag, zero_apply, zero_apply, FunLike.coe_zero, Pi.zero_apply]
 
 /-- Polynomial criterion for `m`-isometric weighted shifts on a finite-dimensional Hilbert space. -/
 theorem isMIsometric_weightedShift_iff_finiteDimensional [FiniteDimensional 𝕜 H]

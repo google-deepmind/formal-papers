@@ -6,6 +6,7 @@ public import PaperLib.RingTheory.OreLocalization.IdealExtension
 public import PaperLib.RingTheory.OreLocalization.SemiprimeGoldie
 
 import Mathlib.Algebra.EuclideanDomain.Int
+import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
 import Mathlib.RingTheory.Artinian.Module
 import Mathlib.RingTheory.PrincipalIdealDomain
 import Mathlib.RingTheory.SimpleModule.WedderburnArtin
@@ -62,6 +63,11 @@ This module establishes:
   `OreLocalization.IsLeftAssIdeal.isGreatest_largestAssocLeftOreSubmonoid`,
   `OreLocalization.LargestAssocLeftQuotientRing`,
   `OreLocalization.largestAssocLeftQuotientRingEquiv`.
+
+## References
+
+* Volodymur Bavula, *The minimal primes of localizations of rings*, arXiv:2312.17299 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -150,7 +156,7 @@ theorem largestLeftOreSubmonoid_satisfiesLeftOre :
   · intro x hx r
     rcases Set.mem_iUnion₂.mp hx with ⟨S, hS, hxS⟩
     obtain ⟨r', s', heq⟩ := (satisfiesLeftOre_iff.mp hS.2) r ⟨x, hxS⟩
-    exact ⟨r', ⟨s'.1, le_sSup hS s'.2⟩, heq⟩
+    exact ⟨r', ⟨s'.val, le_sSup hS s'.property⟩, heq⟩
   · intro r
     exact ⟨r, 1, by simp⟩
   · intro s₁ s₂ _ _ ih₁ ih₂ r
@@ -180,7 +186,7 @@ theorem isUnitSubmonoid_le_largestLeftOreSubmonoid :
     exact ((IsUnit.mem_submonoid_iff u).mp hu).mem_nonZeroDivisors
   · rw [satisfiesLeftOre_iff]
     intro a s
-    obtain ⟨u, hu⟩ := (IsUnit.mem_submonoid_iff s.1).mp s.2
+    obtain ⟨u, hu⟩ := (IsUnit.mem_submonoid_iff s.val).mp s.property
     refine ⟨a * ↑u⁻¹, 1, ?_⟩
     simp [← hu, mul_assoc]
 
@@ -199,16 +205,16 @@ theorem largestRightOreSubmonoid_op :
     refine ⟨fun x hx ↦ ?_, fun a s ↦ ?_⟩
     · rw [← MulOpposite.op_unop x, mem_nonZeroDivisors_mulOpposite_iff]
       exact hreg (Submonoid.mem_unop.mpr (by simp [hx]))
-    · obtain ⟨a', s', heq⟩ := hore a.unop ⟨s.1.unop, Submonoid.mem_unop.mpr (by simp)⟩
-      exact ⟨MulOpposite.op a', ⟨MulOpposite.op s'.1, Submonoid.mem_unop.mp s'.2⟩,
+    · obtain ⟨a', s', heq⟩ := hore a.unop ⟨s.val.unop, Submonoid.mem_unop.mpr (by simp)⟩
+      exact ⟨MulOpposite.op a', ⟨MulOpposite.op s'.val, Submonoid.mem_unop.mp s'.property⟩,
         MulOpposite.unop_injective (by simpa using heq)⟩
   · rintro ⟨hreg, hore⟩
     refine ⟨fun x hx ↦ ?_, fun a s ↦ ?_⟩
     · rw [← mem_nonZeroDivisors_mulOpposite_iff]
       exact hreg (Submonoid.mem_unop.mp hx)
     · obtain ⟨a', s', heq⟩ := hore (MulOpposite.op a)
-        ⟨MulOpposite.op s.1, Submonoid.mem_unop.mp s.2⟩
-      exact ⟨a'.unop, ⟨s'.1.unop, Submonoid.mem_unop.mpr (by simp)⟩,
+        ⟨MulOpposite.op s.val, Submonoid.mem_unop.mp s.property⟩
+      exact ⟨a'.unop, ⟨s'.val.unop, Submonoid.mem_unop.mpr (by simp)⟩,
         by simpa using congr_arg MulOpposite.unop heq⟩
 
 /-- Every regular right Ore submonoid of $R$ is contained in `largestRightOreSubmonoid R`. -/
@@ -227,15 +233,15 @@ theorem largestRightOreSubmonoid_satisfiesRightOre :
     SatisfiesRightOre (largestRightOreSubmonoid R) := by
   rw [satisfiesRightOre_iff]
   intro a s
-  have hs_op : MulOpposite.op s.1 ∈ largestLeftOreSubmonoid Rᵐᵒᵖ := by
+  have hs_op : MulOpposite.op s.val ∈ largestLeftOreSubmonoid Rᵐᵒᵖ := by
     rw [← largestRightOreSubmonoid_op]
-    exact s.2
+    exact s.property
   obtain ⟨a', s', heq⟩ := (satisfiesLeftOre_iff.mp largestLeftOreSubmonoid_satisfiesLeftOre)
-    (MulOpposite.op a) ⟨MulOpposite.op s.1, hs_op⟩
-  have hs'_mem : s'.1.unop ∈ largestRightOreSubmonoid R := by
+    (MulOpposite.op a) ⟨MulOpposite.op s.val, hs_op⟩
+  have hs'_mem : s'.val.unop ∈ largestRightOreSubmonoid R := by
     rw [← Submonoid.mem_op, largestRightOreSubmonoid_op]
-    exact s'.2
-  exact ⟨a'.unop, ⟨s'.1.unop, hs'_mem⟩, by simpa using congr_arg MulOpposite.unop heq⟩
+    exact s'.property
+  exact ⟨a'.unop, ⟨s'.val.unop, hs'_mem⟩, by simpa using congr_arg MulOpposite.unop heq⟩
 
 /-- Every regular two-sided Ore submonoid of $R$ is contained in
 `largestTwoSidedOreSubmonoid R`. -/
@@ -274,7 +280,7 @@ theorem largestTwoSidedOreSubmonoid_satisfiesLeftOre :
   · intro x hx r
     rcases Set.mem_iUnion₂.mp hx with ⟨S, hS, hxS⟩
     obtain ⟨r', s', heq⟩ := (satisfiesLeftOre_iff.mp hS.2.1) r ⟨x, hxS⟩
-    exact ⟨r', ⟨s'.1, le_sSup hS s'.2⟩, heq⟩
+    exact ⟨r', ⟨s'.val, le_sSup hS s'.property⟩, heq⟩
   · intro s₁ s₂ _ _ ih₁ ih₂ r
     obtain ⟨r₁, t₁, h₁⟩ := ih₂ r
     obtain ⟨r₂, t₂, h₂⟩ := ih₁ r₁
@@ -301,23 +307,23 @@ theorem largestTwoSidedOreSubmonoid_op :
     refine ⟨fun x hx ↦ ?_, fun a s ↦ ?_, fun a s ↦ ?_⟩
     · rw [← MulOpposite.op_unop x, mem_nonZeroDivisors_mulOpposite_iff]
       exact hreg (Submonoid.mem_unop.mpr (by simp [hx]))
-    · obtain ⟨a', s', heq⟩ := hr a.unop ⟨s.1.unop, Submonoid.mem_unop.mpr (by simp)⟩
-      exact ⟨MulOpposite.op a', ⟨MulOpposite.op s'.1, Submonoid.mem_unop.mp s'.2⟩,
+    · obtain ⟨a', s', heq⟩ := hr a.unop ⟨s.val.unop, Submonoid.mem_unop.mpr (by simp)⟩
+      exact ⟨MulOpposite.op a', ⟨MulOpposite.op s'.val, Submonoid.mem_unop.mp s'.property⟩,
         MulOpposite.unop_injective (by simpa using heq)⟩
-    · obtain ⟨a', s', heq⟩ := hl a.unop ⟨s.1.unop, Submonoid.mem_unop.mpr (by simp)⟩
-      exact ⟨MulOpposite.op a', ⟨MulOpposite.op s'.1, Submonoid.mem_unop.mp s'.2⟩,
+    · obtain ⟨a', s', heq⟩ := hl a.unop ⟨s.val.unop, Submonoid.mem_unop.mpr (by simp)⟩
+      exact ⟨MulOpposite.op a', ⟨MulOpposite.op s'.val, Submonoid.mem_unop.mp s'.property⟩,
         MulOpposite.unop_injective (by simpa using heq)⟩
   · rintro ⟨hreg, hl, hr⟩
     refine ⟨fun x hx ↦ ?_, fun a s ↦ ?_, fun a s ↦ ?_⟩
     · rw [← mem_nonZeroDivisors_mulOpposite_iff]
       exact hreg (Submonoid.mem_unop.mp hx)
     · obtain ⟨a', s', heq⟩ := hr (MulOpposite.op a)
-        ⟨MulOpposite.op s.1, Submonoid.mem_unop.mp s.2⟩
-      exact ⟨a'.unop, ⟨s'.1.unop, Submonoid.mem_unop.mpr (by simp)⟩,
+        ⟨MulOpposite.op s.val, Submonoid.mem_unop.mp s.property⟩
+      exact ⟨a'.unop, ⟨s'.val.unop, Submonoid.mem_unop.mpr (by simp)⟩,
         by simpa using congr_arg MulOpposite.unop heq⟩
     · obtain ⟨a', s', heq⟩ := hl (MulOpposite.op a)
-        ⟨MulOpposite.op s.1, Submonoid.mem_unop.mp s.2⟩
-      exact ⟨a'.unop, ⟨s'.1.unop, Submonoid.mem_unop.mpr (by simp)⟩,
+        ⟨MulOpposite.op s.val, Submonoid.mem_unop.mp s.property⟩
+      exact ⟨a'.unop, ⟨s'.val.unop, Submonoid.mem_unop.mpr (by simp)⟩,
         by simpa using congr_arg MulOpposite.unop heq⟩
 
 /-- `largestTwoSidedOreSubmonoid R` satisfies the right Ore condition in $R$. -/
@@ -325,15 +331,15 @@ theorem largestTwoSidedOreSubmonoid_satisfiesRightOre :
     SatisfiesRightOre (largestTwoSidedOreSubmonoid R) := by
   rw [satisfiesRightOre_iff]
   intro a s
-  have hs_op : MulOpposite.op s.1 ∈ largestTwoSidedOreSubmonoid Rᵐᵒᵖ := by
+  have hs_op : MulOpposite.op s.val ∈ largestTwoSidedOreSubmonoid Rᵐᵒᵖ := by
     rw [← largestTwoSidedOreSubmonoid_op]
-    exact s.2
+    exact s.property
   obtain ⟨a', s', heq⟩ := (satisfiesLeftOre_iff.mp largestTwoSidedOreSubmonoid_satisfiesLeftOre)
-    (MulOpposite.op a) ⟨MulOpposite.op s.1, hs_op⟩
-  have hs'_mem : s'.1.unop ∈ largestTwoSidedOreSubmonoid R := by
+    (MulOpposite.op a) ⟨MulOpposite.op s.val, hs_op⟩
+  have hs'_mem : s'.val.unop ∈ largestTwoSidedOreSubmonoid R := by
     rw [← Submonoid.mem_op, largestTwoSidedOreSubmonoid_op]
-    exact s'.2
-  exact ⟨a'.unop, ⟨s'.1.unop, hs'_mem⟩, by simpa using congr_arg MulOpposite.unop heq⟩
+    exact s'.property
+  exact ⟨a'.unop, ⟨s'.val.unop, hs'_mem⟩, by simpa using congr_arg MulOpposite.unop heq⟩
 
 /-- Canonical `OreLocalization.OreSet` instance on `largestTwoSidedOreSubmonoid R`. -/
 noncomputable instance instOreSetLargestTwoSidedOreSubmonoid :
@@ -487,9 +493,9 @@ theorem isRightOreLocalization_largestRightQuotientRingHom :
   have hh := isLeftOreLocalization_largestLeftQuotientRingHom (R := Rᵐᵒᵖ)
   refine ⟨fun a b hab ↦ ?_, fun s ↦ ?_, fun q ↦ ?_⟩
   · exact MulOpposite.op_injective (hh.injective (MulOpposite.op_injective hab))
-  · have hs_op : MulOpposite.op s.1 ∈ largestLeftOreSubmonoid Rᵐᵒᵖ := by
-      rw [← largestRightOreSubmonoid_op]; exact s.2
-    obtain ⟨u, hu⟩ := hh.isUnit ⟨MulOpposite.op s.1, hs_op⟩
+  · have hs_op : MulOpposite.op s.val ∈ largestLeftOreSubmonoid Rᵐᵒᵖ := by
+      rw [← largestRightOreSubmonoid_op]; exact s.property
+    obtain ⟨u, hu⟩ := hh.isUnit ⟨MulOpposite.op s.val, hs_op⟩
     refine ⟨⟨MulOpposite.op (u : LargestLeftQuotientRing Rᵐᵒᵖ),
         MulOpposite.op (↑u⁻¹ : LargestLeftQuotientRing Rᵐᵒᵖ),
         MulOpposite.unop_injective (by simp [← MulOpposite.op_mul]),
@@ -497,9 +503,9 @@ theorem isRightOreLocalization_largestRightQuotientRingHom :
     exact MulOpposite.unop_injective
       (by simpa [largestRightQuotientRingHom_apply, largestLeftQuotientRingHom_def] using hu)
   · obtain ⟨a, s, heq⟩ := hh.exists_mul_eq q.unop
-    have hs : s.1.unop ∈ largestRightOreSubmonoid R := by
-      rw [← Submonoid.mem_op, largestRightOreSubmonoid_op]; exact s.2
-    refine ⟨a.unop, ⟨s.1.unop, hs⟩, MulOpposite.unop_injective ?_⟩
+    have hs : s.val.unop ∈ largestRightOreSubmonoid R := by
+      rw [← Submonoid.mem_op, largestRightOreSubmonoid_op]; exact s.property
+    refine ⟨a.unop, ⟨s.val.unop, hs⟩, MulOpposite.unop_injective ?_⟩
     simpa [largestRightQuotientRingHom_apply, largestLeftQuotientRingHom_def] using heq
 
 /-- The canonical ring homomorphism $R \to+* Q_r(R)$ is injective. -/
@@ -590,23 +596,23 @@ theorem largestLeftOreSubmonoid_largestLeftQuotientRing :
   have hU_ore : SatisfiesLeftOre U := by
     rw [satisfiesLeftOre_iff]
     intro r u
-    have huT : σ u.1 ∈ T := u.2
+    have huT : σ u.val ∈ T := u.property
     obtain ⟨q', t', hqt⟩ := (satisfiesLeftOre_iff.mp largestLeftOreSubmonoid_satisfiesLeftOre)
-      (σ r) ⟨σ u.1, huT⟩
-    obtain ⟨s, c, hc⟩ := hh.exists_common_left_denom ![t'.1, q']
-    have hc0 : σ s * t'.1 = σ (c 0) := hc 0
+      (σ r) ⟨σ u.val, huT⟩
+    obtain ⟨s, c, hc⟩ := hh.exists_common_left_denom ![t'.val, q']
+    have hc0 : σ s * t'.val = σ (c 0) := hc 0
     have hc1 : σ s * q' = σ (c 1) := hc 1
     have hc0_mem : c 0 ∈ U := by
       change σ (c 0) ∈ T
       rw [← hc0]
       exact T.mul_mem (isUnitSubmonoid_le_largestLeftOreSubmonoid
-        ((IsUnit.mem_submonoid_iff _).mpr (hh.isUnit s))) t'.2
+        ((IsUnit.mem_submonoid_iff _).mpr (hh.isUnit s))) t'.property
     refine ⟨c 1, ⟨c 0, hc0_mem⟩, hh.injective ?_⟩
-    calc σ (c 0 * r) = (σ s * t'.1) * σ r := by rw [map_mul, ← hc0]
-      _ = σ s * (t'.1 * σ r) := mul_assoc _ _ _
-      _ = σ s * (q' * σ u.1) := by rw [hqt]
-      _ = (σ s * q') * σ u.1 := (mul_assoc _ _ _).symm
-      _ = σ (c 1 * u.1) := by rw [hc1, map_mul]
+    calc σ (c 0 * r) = (σ s * t'.val) * σ r := by rw [map_mul, ← hc0]
+      _ = σ s * (t'.val * σ r) := mul_assoc _ _ _
+      _ = σ s * (q' * σ u.val) := by rw [hqt]
+      _ = (σ s * q') * σ u.val := (mul_assoc _ _ _).symm
+      _ = σ (c 1 * u.val) := by rw [hc1, map_mul]
   have hU_le : U ≤ largestLeftOreSubmonoid R :=
     le_largestLeftOreSubmonoid_of_isRegular_and_leftOre hU_reg hU_ore
   intro q hq
@@ -645,12 +651,12 @@ theorem isUnit_largestLeftQuotientRingHom_iff {r : R} :
   have hV_ore : SatisfiesLeftOre V := by
     rw [satisfiesLeftOre_iff]
     intro a v
-    obtain ⟨uv, huv⟩ := (IsUnit.mem_submonoid_iff _).mp v.2
+    obtain ⟨uv, huv⟩ := (IsUnit.mem_submonoid_iff _).mp v.property
     obtain ⟨a', s', hmul⟩ := hh.exists_mul_eq (σ a * ↑uv⁻¹)
-    refine ⟨a', ⟨s'.1, (IsUnit.mem_submonoid_iff _).mpr (hh.isUnit s')⟩, hh.injective ?_⟩
-    have hv_eq : (uv : LargestLeftQuotientRing R) = σ v.1 := huv
+    refine ⟨a', ⟨s'.val, (IsUnit.mem_submonoid_iff _).mpr (hh.isUnit s')⟩, hh.injective ?_⟩
+    have hv_eq : (uv : LargestLeftQuotientRing R) = σ v.val := huv
     have h1 := congr_arg (· * (uv : LargestLeftQuotientRing R)) hmul
-    rw [mul_assoc (σ s'.1), mul_assoc (σ a), Units.inv_mul, mul_one, hv_eq,
+    rw [mul_assoc (σ s'.val), mul_assoc (σ a), Units.inv_mul, mul_one, hv_eq,
       ← map_mul, ← map_mul] at h1
     exact h1
   exact le_largestLeftOreSubmonoid_of_isRegular_and_leftOre hV_reg hV_ore
@@ -728,9 +734,9 @@ noncomputable def largestLeftQuotientRingIdempotentEquiv :
       (largestLeftOreSubmonoid (LargestLeftQuotientRing R))
       (RingHom.id (LargestLeftQuotientRing R)) := by
     refine ⟨Function.injective_id, fun s ↦ ?_, fun q ↦ ⟨q, 1, by simp⟩⟩
-    have hs : s.1 ∈ IsUnit.submonoid (LargestLeftQuotientRing R) := by
+    have hs : s.val ∈ IsUnit.submonoid (LargestLeftQuotientRing R) := by
       rw [← largestLeftOreSubmonoid_largestLeftQuotientRing]
-      exact s.2
+      exact s.property
     exact (IsUnit.mem_submonoid_iff _).mp hs
   exact hid.ringEquiv
 
@@ -788,7 +794,7 @@ private lemma satisfiesLeftOre_and_semisimple_of_essential_iff
     rw [satisfiesLeftOre_iff]
     intro a s
     have hspan : TauCeti.IsEssential (Ideal.span {(s : R)}) :=
-      (hess (Ideal.span {(s : R)})).mpr ⟨s.1, Ideal.mem_span_singleton_self s.1, s.2⟩
+      (hess (Ideal.span {(s : R)})).mpr ⟨s.val, Ideal.mem_span_singleton_self s.val, s.property⟩
     obtain ⟨c, hc_mem, hc0⟩ :=
       (hess (Submodule.comap (LinearMap.mulRight R a) (Ideal.span {(s : R)}))).mp
         (hspan.comap (LinearMap.mulRight R a))
@@ -1022,23 +1028,23 @@ theorem IsLeftAssIdeal.isLeftDenominatorSet_largestAssocLeftOreSubmonoid
   have hore : SatisfiesLeftOre (largestAssocLeftOreSubmonoid I) := by
     rw [satisfiesLeftOre_iff]
     intro r s
-    have hs_mem : TwoSidedIdeal.Quotient.mk I s.1 ∈ largestLeftOreSubmonoid (R ⧸ I) :=
-      mem_largestAssocLeftOreSubmonoid_iff.mp s.2
+    have hs_mem : TwoSidedIdeal.Quotient.mk I s.val ∈ largestLeftOreSubmonoid (R ⧸ I) :=
+      mem_largestAssocLeftOreSubmonoid_iff.mp s.property
     obtain ⟨q', t', hqt⟩ :=
       (satisfiesLeftOre_iff.mp (largestLeftOreSubmonoid_satisfiesLeftOre (R := R ⧸ I)))
-        (TwoSidedIdeal.Quotient.mk I r) ⟨TwoSidedIdeal.Quotient.mk I s.1, hs_mem⟩
+        (TwoSidedIdeal.Quotient.mk I r) ⟨TwoSidedIdeal.Quotient.mk I s.val, hs_mem⟩
     obtain ⟨r₁, rfl⟩ := TwoSidedIdeal.Quotient.mk_surjective I q'
-    obtain ⟨t₁, ht₁_eq⟩ := TwoSidedIdeal.Quotient.mk_surjective I t'.1
+    obtain ⟨t₁, ht₁_eq⟩ := TwoSidedIdeal.Quotient.mk_surjective I t'.val
     have ht₁_mem : t₁ ∈ largestAssocLeftOreSubmonoid I := by
       rw [mem_largestAssocLeftOreSubmonoid_iff, ht₁_eq]
-      exact t'.2
-    have hdiff_I : t₁ * r - r₁ * s.1 ∈ I := by
+      exact t'.property
+    have hdiff_I : t₁ * r - r₁ * s.val ∈ I := by
       rw [← TwoSidedIdeal.Quotient.eq_zero_iff_mem, map_sub, map_mul, map_mul, ht₁_eq]
       exact sub_eq_zero.mpr hqt
     obtain ⟨u, huS₀, hu0⟩ := hI_mem _ hdiff_I
     refine ⟨u * r₁, ⟨u * t₁, (largestAssocLeftOreSubmonoid I).mul_mem (hle huS₀) ht₁_mem⟩, ?_⟩
-    have hsub0 : u * t₁ * r - u * r₁ * s.1 = 0 := by
-      calc u * t₁ * r - u * r₁ * s.1 = u * (t₁ * r - r₁ * s.1) := by
+    have hsub0 : u * t₁ * r - u * r₁ * s.val = 0 := by
+      calc u * t₁ * r - u * r₁ * s.val = u * (t₁ * r - r₁ * s.val) := by
             rw [mul_sub, mul_assoc, mul_assoc]
         _ = 0 := hu0
     exact sub_eq_zero.mp hsub0
@@ -1126,12 +1132,12 @@ private lemma isLeftOreLocalization_comp_quotEquiv {I : TwoSidedIdeal R}
     rw [mem_largestAssocLeftOreSubmonoid_iff, hmk_eq]
     exact mem_largestAssocLeftOreSubmonoid_iff.mp hs
   exact isLeftOreLocalization_iff.mpr ⟨hhQ.injective.comp e_quot.injective,
-    fun s ↦ hhQ.isUnit ⟨e_quot s.1, (hmap_S s.1).mp s.2⟩,
+    fun s ↦ hhQ.isUnit ⟨e_quot s.val, (hmap_S s.val).mp s.property⟩,
     fun q ↦ by
       obtain ⟨b, t, hbt⟩ := hhQ.exists_mul_eq q
-      refine ⟨e_quot.symm b, ⟨e_quot.symm t.1,
-        (hmap_S _).mpr (by rw [e_quot.apply_symm_apply]; exact t.2)⟩, ?_⟩
-      change largestLeftQuotientRingHom (e_quot (e_quot.symm t.1)) * q =
+      refine ⟨e_quot.symm b, ⟨e_quot.symm t.val,
+        (hmap_S _).mpr (by rw [e_quot.apply_symm_apply]; exact t.property)⟩, ?_⟩
+      change largestLeftQuotientRingHom (e_quot (e_quot.symm t.val)) * q =
         largestLeftQuotientRingHom (e_quot (e_quot.symm b))
       rwa [e_quot.apply_symm_apply, e_quot.apply_symm_apply]⟩
 

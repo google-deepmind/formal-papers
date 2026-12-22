@@ -36,6 +36,11 @@ Huang–Chang–Yeh (2010) strong-product zero forcing upper bound.
   `zeroForcingNumber_mul_le_natCard_mul_add`, `zeroForcingNumber_strongProd_add_mul_le`,
   `zeroForcingNumber_strongProd_le`, `intCast_zeroForcingNumber_strongProd_le`,
   `zGrundyDominationNumber_mul_le_strongProd`.
+
+## References
+
+* Rebekah Herrman, Stephen G. Z. Smith, *A Proof of the Grundy domination strong product
+  conjecture*, arXiv:2212.04565 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -55,7 +60,7 @@ private lemma mapSet_univ_prod_range {N₁ : V → Set V} {N₂ : W → Set W} {
     (e : V(Hypergraph.mk Set.univ (Set.range N) (fun _ _ ↦ Set.subset_univ _)) ≃
       V((Hypergraph.mk Set.univ (Set.range N₁) (fun _ _ ↦ Set.subset_univ _)).prod
         (Hypergraph.mk Set.univ (Set.range N₂) (fun _ _ ↦ Set.subset_univ _))))
-    (he : ∀ x, (e x).1 = x.1) :
+    (he : ∀ x, (e x).val = x.val) :
     Hypergraph.mapSet e '' Set.range N =
       E((Hypergraph.mk Set.univ (Set.range N₁) (fun _ _ ↦ Set.subset_univ _)).prod
         (Hypergraph.mk Set.univ (Set.range N₂) (fun _ _ ↦ Set.subset_univ _))) := by
@@ -77,22 +82,22 @@ private lemma grundyCoveringNumber_range_eq [Finite V] (N : V → Set V) (IsSeq 
   refine le_antisymm ((H.grundyCoveringNumber_le_iff Set.finite_univ).mpr fun S hS ↦ ?_)
     ((hle _).mpr fun S hS ↦ ?_)
   · let T : List V := List.ofFn fun i : Fin S.length ↦
-      Classical.choose (hS.1 S[i] (List.getElem_mem i.2))
+      Classical.choose (hS.1 S[i] (List.getElem_mem i.isLt))
     have hTlen : T.length = S.length := List.length_ofFn
     have hTget : ∀ (k : ℕ) (hk : k < S.length), N (T[k]'(hTlen.symm ▸ hk)) = S[k] := fun k hk ↦ by
       simpa [T] using Classical.choose_spec (hS.1 S[k] (List.getElem_mem hk))
     refine hTlen ▸ hmem T ((hseq T).mpr fun i ↦ ?_)
-    have hi : i.1 < S.length := hTlen ▸ i.2; obtain ⟨w, hw⟩ := hS.2 ⟨i.1, hi⟩
-    obtain ⟨hwi, -, hall⟩ := (H.mem_grundyEdgeFootprint_iff S ⟨i.1, hi⟩ w).mp hw
-    exact ⟨w, by simpa [Fin.getElem_fin, hTget i.1 hi] using hwi, fun j hj ↦ by
-      simpa [Fin.getElem_fin, hTget j.1 (lt_trans hj hi)] using hall ⟨j.1, lt_trans hj hi⟩ hj⟩
+    have hi : i.val < S.length := hTlen ▸ i.isLt; obtain ⟨w, hw⟩ := hS.2 ⟨i.val, hi⟩
+    obtain ⟨hwi, -, hall⟩ := (H.mem_grundyEdgeFootprint_iff S ⟨i.val, hi⟩ w).mp hw
+    exact ⟨w, by simpa [Fin.getElem_fin, hTget i.val hi] using hwi, fun j hj ↦ by
+      simpa [Fin.getElem_fin, hTget j.val (lt_trans hj hi)] using hall ⟨j.val, lt_trans hj hi⟩ hj⟩
   · have hT : H.IsGrundyEdgeSeq (S.map N) :=
       ⟨fun _ he ↦ let ⟨v, _, hv⟩ := List.mem_map.mp he; ⟨v, hv⟩, fun i ↦ by
-        have hi : i.1 < S.length := by simpa using i.2
-        obtain ⟨w, hwi, hall⟩ := (hseq S).mp hS ⟨i.1, hi⟩
+        have hi : i.val < S.length := by simpa using i.isLt
+        obtain ⟨w, hwi, hall⟩ := (hseq S).mp hS ⟨i.val, hi⟩
         exact ⟨w, (H.mem_grundyEdgeFootprint_iff (S.map N) i w).mpr
           ⟨by simpa [Fin.getElem_fin] using hwi, trivial, fun j hj ↦ by
-            simpa [Fin.getElem_fin] using hall ⟨j.1, lt_trans hj hi⟩ hj⟩⟩⟩
+            simpa [Fin.getElem_fin] using hall ⟨j.val, lt_trans hj hi⟩ hj⟩⟩⟩
     simpa using hT.length_le_grundyCoveringNumber Set.finite_univ
 
 /-- The **closed neighborhood hypergraph** $\mathcal{N}[G]$ of `G`: vertex set `Set.univ` and
@@ -126,12 +131,12 @@ $\mathcal{N}[G \boxtimes H] \cong \mathcal{N}[G] \times \mathcal{N}[H]$. -/
 def closedNeighborhoodHypergraphStrongProdIso (G : SimpleGraph V) (H : SimpleGraph W) :
     (G ⊠ H).closedNeighborhoodHypergraph.Iso
       (G.closedNeighborhoodHypergraph.prod H.closedNeighborhoodHypergraph) where
-  toEquiv := ⟨fun x ↦ ⟨x.1, trivial, trivial⟩, fun y ↦ ⟨y.1, trivial⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+  toEquiv := ⟨fun x ↦ ⟨x.val, trivial, trivial⟩, fun y ↦ ⟨y.val, trivial⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
   map_edgeSet' := by exact mapSet_univ_prod_range (G.closedNeighborSet_strongProd H) _ (fun _ ↦ rfl)
 
 lemma closedNeighborhoodHypergraphStrongProdIso_toEquiv_apply (G : SimpleGraph V)
     (H : SimpleGraph W) (x : V((G ⊠ H).closedNeighborhoodHypergraph)) :
-    ((G.closedNeighborhoodHypergraphStrongProdIso H).toEquiv x).1 = x.1 := rfl
+    ((G.closedNeighborhoodHypergraphStrongProdIso H).toEquiv x).val = x.val := rfl
 
 /-- For every finite simple graph `G`, $\rho_{\mathrm{gr}}(\mathcal{N}[G]) =
 \gamma_{\mathrm{gr}}(G)$. -/
@@ -160,12 +165,12 @@ $\mathcal{N}(G \times H) \cong \mathcal{N}(G) \times \mathcal{N}(H)$. -/
 def openNeighborhoodHypergraphTensorProdIso (G : SimpleGraph V) (H : SimpleGraph W) :
     (G.tensorProd H).openNeighborhoodHypergraph.Iso
       (G.openNeighborhoodHypergraph.prod H.openNeighborhoodHypergraph) where
-  toEquiv := ⟨fun x ↦ ⟨x.1, trivial, trivial⟩, fun y ↦ ⟨y.1, trivial⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+  toEquiv := ⟨fun x ↦ ⟨x.val, trivial, trivial⟩, fun y ↦ ⟨y.val, trivial⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
   map_edgeSet' := by exact mapSet_univ_prod_range (G.neighborSet_tensorProd H) _ (fun _ ↦ rfl)
 
 lemma openNeighborhoodHypergraphTensorProdIso_toEquiv_apply (G : SimpleGraph V)
     (H : SimpleGraph W) (x : V((G.tensorProd H).openNeighborhoodHypergraph)) :
-    ((G.openNeighborhoodHypergraphTensorProdIso H).toEquiv x).1 = x.1 := rfl
+    ((G.openNeighborhoodHypergraphTensorProdIso H).toEquiv x).val = x.val := rfl
 
 /-- For every finite simple graph `G`, $\rho_{\mathrm{gr}}(\mathcal{N}(G)) =
 \gamma_{\mathrm{gr}}^t(G)$. -/
@@ -223,24 +228,24 @@ private lemma coBipartiteDouble_prefix_isTotalGrundySeq {G : SimpleGraph V}
     (hUlen : U.length = p) (hU : ∀ (k : ℕ) (hk : k < p),
       S[k]'(lt_of_lt_of_le hk hp) = Sum.inl (U[k]'(hUlen.symm ▸ hk))) :
     G.IsTotalGrundySeq U := fun i ↦ by
-  have hi : i.1 < p := hUlen ▸ i.2
-  by_cases hi0 : i.1 = 0
+  have hi : i.val < p := hUlen ▸ i.isLt
+  by_cases hi0 : i.val = 0
   · obtain ⟨w, hw⟩ := hG U[i]
     exact ⟨w, (G.mem_totalGrundyFootprint_iff U i w).mpr
-      ⟨hw, fun j hj ↦ by have : j.1 < i.1 := hj; omega⟩⟩
-  · have hiS : i.1 < S.length := lt_of_lt_of_le hi hp
+      ⟨hw, fun j hj ↦ by have : j.val < i.val := hj; omega⟩⟩
+  · have hiS : i.val < S.length := lt_of_lt_of_le hi hp
     have h0p : 0 < p := lt_of_le_of_lt (Nat.zero_le _) hi
-    obtain ⟨x, hx⟩ := hS ⟨i.1, hiS⟩
-    have hxi := (G.coBipartiteDouble.mem_grundyFootprint_iff S ⟨i.1, hiS⟩ x).mp hx
+    obtain ⟨x, hx⟩ := hS ⟨i.val, hiS⟩
+    have hxi := (G.coBipartiteDouble.mem_grundyFootprint_iff S ⟨i.val, hiS⟩ x).mp hx
     rcases x with v | y
     · have hnot := hxi.2 ⟨0, lt_of_lt_of_le h0p hp⟩ (Fin.mk_lt_mk.mpr (Nat.pos_of_ne_zero hi0))
       rw [Fin.getElem_fin, hU 0 h0p] at hnot
       exact absurd (mem_closedNeighborSet_coBipartiteDouble_inl_inl _ v) hnot
     · refine ⟨y, (G.mem_totalGrundyFootprint_iff U i y).mpr ⟨?_, fun j hj hmem ↦ ?_⟩⟩
-      · simpa [Fin.getElem_fin, hU i.1 hi, mem_closedNeighborSet_coBipartiteDouble_inl_inr]
+      · simpa [Fin.getElem_fin, hU i.val hi, mem_closedNeighborSet_coBipartiteDouble_inl_inr]
           using hxi.1
-      · have hnot := hxi.2 ⟨j.1, lt_of_lt_of_le (lt_trans hj hi) hp⟩ hj
-        rw [Fin.getElem_fin, hU j.1 (lt_trans hj hi)] at hnot
+      · have hnot := hxi.2 ⟨j.val, lt_of_lt_of_le (lt_trans hj hi) hp⟩ hj
+        rw [Fin.getElem_fin, hU j.val (lt_trans hj hi)] at hnot
         exact hnot ((mem_closedNeighborSet_coBipartiteDouble_inl_inr _ y).mpr hmem)
 
 private lemma coBipartiteDouble_grundySeq_inl_length_le [Finite V] {G : SimpleGraph V}
@@ -248,7 +253,7 @@ private lemma coBipartiteDouble_grundySeq_inl_length_le [Finite V] {G : SimpleGr
     (hS : G.coBipartiteDouble.IsGrundySeq S) (hne : 0 < S.length) (h0 : ∃ u₀ : V, S[0] = .inl u₀) :
     S.length ≤ G.totalGrundyDominationNumber := by
   classical
-  have hcoverL : ∀ (i : Fin S.length), 0 < i.1 →
+  have hcoverL : ∀ (i : Fin S.length), 0 < i.val →
       ∀ v : V, Sum.inl v ∉ G.coBipartiteDouble.grundyFootprint S i := fun i hi v hv ↦ by
     obtain ⟨u₀, hu₀⟩ := h0
     have hnot := ((G.coBipartiteDouble.mem_grundyFootprint_iff S i _).mp hv).2
@@ -260,43 +265,46 @@ private lemma coBipartiteDouble_grundySeq_inl_length_le [Finite V] {G : SimpleGr
     have hA : A.Nonempty := let ⟨i, hw⟩ := hhasR; ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hw⟩⟩
     let p : Fin S.length := A.min' hA
     obtain ⟨wp, hwp⟩ := (Finset.mem_filter.mp (A.min'_mem hA)).2
-    have hp_pos : 0 < p.1 := (Nat.eq_zero_or_pos p.1).elim (fun hp0 ↦ by
+    have hp_pos : 0 < p.val := (Nat.eq_zero_or_pos p.val).elim (fun hp0 ↦ by
       obtain ⟨u₀, hu₀⟩ := h0; have : S[p] = .inl u₀ := by simpa [Fin.getElem_fin, hp0] using hu₀
       rw [hwp] at this; exact absurd this (by simp)) id
-    have hlen : S.length = p.1 + 1 := by
-      by_contra hne_len; have hp1 : p.1 + 1 < S.length := Nat.lt_of_le_of_ne p.2 (Ne.symm hne_len)
-      obtain ⟨v | v, hx⟩ := hS ⟨p.1 + 1, hp1⟩
-      · exact hcoverL ⟨p.1 + 1, hp1⟩ (Nat.succ_pos _) v hx
-      · have hnotp := ((G.coBipartiteDouble.mem_grundyFootprint_iff S ⟨p.1 + 1, hp1⟩ _).mp hx).2
-          p (Fin.mk_lt_mk.mpr (Nat.lt_succ_self p.1))
+    have hlen : S.length = p.val + 1 := by
+      by_contra hne_len; have hp1 : p.val + 1 < S.length :=
+          Nat.lt_of_le_of_ne p.isLt (Ne.symm hne_len)
+      obtain ⟨v | v, hx⟩ := hS ⟨p.val + 1, hp1⟩
+      · exact hcoverL ⟨p.val + 1, hp1⟩ (Nat.succ_pos _) v hx
+      · have hnotp := ((G.coBipartiteDouble.mem_grundyFootprint_iff S ⟨p.val + 1, hp1⟩ _).mp hx).2
+          p (Fin.mk_lt_mk.mpr (Nat.lt_succ_self p.val))
         rw [hwp] at hnotp; exact hnotp (mem_closedNeighborSet_coBipartiteDouble_inr_inr wp v)
-    have hlt_p : ∀ i : Fin p.1, ∃ u : V, S[i.1]'(lt_trans i.2 p.2) = Sum.inl u := fun i ↦ by
-      cases hSi : S[i.1]'(lt_trans i.2 p.2) with
+    have hlt_p : ∀ i : Fin p.val, ∃ u : V, S[i.val]'(lt_trans i.isLt p.isLt) = Sum.inl u :=
+        fun i ↦ by
+      cases hSi : S[i.val]'(lt_trans i.isLt p.isLt) with
       | inl u => exact ⟨u, rfl⟩
-      | inr w => exact absurd (A.min'_le ⟨i.1, lt_trans i.2 p.2⟩
-          (Finset.mem_filter.mpr ⟨Finset.mem_univ _, w, hSi⟩)) (not_le_of_gt (Fin.mk_lt_mk.mpr i.2))
-    let U : List V := List.ofFn fun i : Fin p.1 ↦ Classical.choose (hlt_p i)
-    have hUlen : U.length = p.1 := List.length_ofFn
-    have hUget : ∀ (k : ℕ) (hk : k < p.1),
-        S[k]'(lt_trans hk p.2) = Sum.inl (U[k]'(hUlen.symm ▸ hk)) := fun k hk ↦ by
+      | inr w => exact absurd (A.min'_le ⟨i.val, lt_trans i.isLt p.isLt⟩
+          (Finset.mem_filter.mpr ⟨Finset.mem_univ _, w, hSi⟩)) (not_le_of_gt
+              (Fin.mk_lt_mk.mpr i.isLt))
+    let U : List V := List.ofFn fun i : Fin p.val ↦ Classical.choose (hlt_p i)
+    have hUlen : U.length = p.val := List.length_ofFn
+    have hUget : ∀ (k : ℕ) (hk : k < p.val),
+        S[k]'(lt_trans hk p.isLt) = Sum.inl (U[k]'(hUlen.symm ▸ hk)) := fun k hk ↦ by
       simpa [U] using Classical.choose_spec (hlt_p ⟨k, hk⟩)
     obtain ⟨v | z, hxp⟩ := hS p
     · exact absurd hxp (hcoverL p hp_pos v)
     · obtain ⟨vz, hvz⟩ := hG z
       have hU_ext : G.IsTotalGrundySeq (U ++ [vz]) := (G.isTotalGrundySeq_concat_iff U vz).mpr
-        ⟨coBipartiteDouble_prefix_isTotalGrundySeq hG hS p.2.le U hUlen hUget,
+        ⟨coBipartiteDouble_prefix_isTotalGrundySeq hG hS p.isLt.le U hUlen hUget,
           ⟨z, hvz.symm, fun hmem ↦ by
             obtain ⟨_, huU, huz⟩ := (G.mem_setNeighborSet _ _).mp hmem
             obtain ⟨j, hjU, rfl⟩ := List.getElem_of_mem huU
-            have hjp : j < p.1 := hUlen ▸ hjU
+            have hjp : j < p.val := hUlen ▸ hjU
             have hnot := ((G.coBipartiteDouble.mem_grundyFootprint_iff S p _).mp hxp).2
-              ⟨j, lt_trans hjp p.2⟩ (Fin.mk_lt_mk.mpr hjp)
+              ⟨j, lt_trans hjp p.isLt⟩ (Fin.mk_lt_mk.mpr hjp)
             rw [Fin.getElem_fin, hUget j hjp] at hnot
             exact hnot ((mem_closedNeighborSet_coBipartiteDouble_inl_inr _ z).mpr huz)⟩⟩
       exact (by simp [hUlen, hlen] : (U ++ [vz]).length = S.length) ▸
         hU_ext.length_le_totalGrundyDominationNumber
   · push Not at hhasR
-    have hall : ∀ i : Fin S.length, ∃ u : V, S[i.1] = Sum.inl u := fun i ↦ by
+    have hall : ∀ i : Fin S.length, ∃ u : V, S[i.val] = Sum.inl u := fun i ↦ by
       cases hSi : S[i] with | inl u => exact ⟨u, rfl⟩ | inr w => exact absurd hSi (hhasR i w)
     let U : List V := List.ofFn fun i : Fin S.length ↦ Classical.choose (hall i)
     have hUlen : U.length = S.length := List.length_ofFn
@@ -330,12 +338,12 @@ theorem coBipartiteDouble_grundyDominationNumber_eq [Finite V] (G : SimpleGraph 
   refine le_antisymm (G.coBipartiteDouble_grundyDominationNumber_le hG)
     ((G.totalGrundyDominationNumber_le_iff _).mpr fun S hS ↦ ?_)
   have hmap : G.coBipartiteDouble.IsGrundySeq (S.map Sum.inl) := fun i ↦ by
-    have hi : i.1 < S.length := by simpa using i.2
-    obtain ⟨w, hw⟩ := hS ⟨i.1, hi⟩
-    obtain ⟨hwi, hall⟩ := (G.mem_totalGrundyFootprint_iff S ⟨i.1, hi⟩ w).mp hw
+    have hi : i.val < S.length := by simpa using i.isLt
+    obtain ⟨w, hw⟩ := hS ⟨i.val, hi⟩
+    obtain ⟨hwi, hall⟩ := (G.mem_totalGrundyFootprint_iff S ⟨i.val, hi⟩ w).mp hw
     refine ⟨Sum.inr w, (G.coBipartiteDouble.mem_grundyFootprint_iff (S.map Sum.inl) i _).mpr
       ⟨by simpa [Fin.getElem_fin, mem_closedNeighborSet_coBipartiteDouble_inl_inr] using hwi,
-        fun j hj hmem ↦ hall ⟨j.1, lt_trans hj hi⟩ hj (by
+        fun j hj hmem ↦ hall ⟨j.val, lt_trans hj hi⟩ hj (by
           simpa [Fin.getElem_fin, mem_closedNeighborSet_coBipartiteDouble_inl_inr] using hmem)⟩⟩
   simpa using hmap.length_le_grundyDominationNumber
 
@@ -348,9 +356,9 @@ theorem totalGrundyDominationNumber_tensorProd_le_coBipartiteDouble_strongProd
   refine ((G.tensorProd H).totalGrundyDominationNumber_le_iff _).mpr fun S hS ↦ ?_
   let f : V × W → (V ⊕ V) × (W ⊕ W) := fun p ↦ (Sum.inl p.1, Sum.inl p.2)
   have hmap : (G.coBipartiteDouble ⊠ H.coBipartiteDouble).IsGrundySeq (S.map f) := fun i ↦ by
-    have hi : i.1 < S.length := by simpa using i.2
-    obtain ⟨⟨u', w'⟩, h⟩ := hS ⟨i.1, hi⟩
-    obtain ⟨h1, h2⟩ := ((G.tensorProd H).mem_totalGrundyFootprint_iff S ⟨i.1, hi⟩ (u', w')).mp h
+    have hi : i.val < S.length := by simpa using i.isLt
+    obtain ⟨⟨u', w'⟩, h⟩ := hS ⟨i.val, hi⟩
+    obtain ⟨h1, h2⟩ := ((G.tensorProd H).mem_totalGrundyFootprint_iff S ⟨i.val, hi⟩ (u', w')).mp h
     rw [mem_neighborSet, tensorProd_adj] at h1
     refine ⟨(Sum.inr u', Sum.inr w'),
       ((G.coBipartiteDouble ⊠ H.coBipartiteDouble).mem_grundyFootprint_iff (S.map f) i _).mpr
@@ -359,7 +367,7 @@ theorem totalGrundyDominationNumber_tensorProd_le_coBipartiteDouble_strongProd
               (mem_closedNeighborSet_coBipartiteDouble_inl_inr _ _).mpr h1.2⟩,
           fun j hj hmem ↦ by
             rw [Fin.getElem_fin, List.getElem_map, closedNeighborSet_strongProd] at hmem
-            exact h2 ⟨j.1, lt_trans hj hi⟩ hj (by simpa [mem_neighborSet, tensorProd_adj] using
+            exact h2 ⟨j.val, lt_trans hj hi⟩ hj (by simpa [mem_neighborSet, tensorProd_adj] using
               ⟨(mem_closedNeighborSet_coBipartiteDouble_inl_inr _ _).mp hmem.1,
                (mem_closedNeighborSet_coBipartiteDouble_inl_inr _ _).mp hmem.2⟩)⟩⟩
   simpa using hmap.length_le_grundyDominationNumber
@@ -411,13 +419,14 @@ theorem dual_finite_vertexSet {H : Hypergraph V} (hV : V(H).Finite) : V(H.dual).
 /-- The dual of an edge-covering hypergraph has nonempty hyperedges. -/
 theorem hasNonemptyEdges_dual {H : Hypergraph V} (hcov : H.IsEdgeCovering) :
     H.dual.HasNonemptyEdges := fun _ ⟨v, hv⟩ ↦
-  let ⟨e, he, hve⟩ := (isEdgeCovering_iff_forall_mem H).mp hcov v.1 v.2; hv ▸ ⟨⟨e, he⟩, hve⟩
+  let ⟨e, he, hve⟩ :=
+      (isEdgeCovering_iff_forall_mem H).mp hcov v.val v.property; hv ▸ ⟨⟨e, he⟩, hve⟩
 
 /-- The dual of a hypergraph with nonempty hyperedges is edge-covering. -/
 theorem isEdgeCovering_dual {H : Hypergraph V} (hne : H.HasNonemptyEdges) :
     H.dual.IsEdgeCovering :=
-  (isEdgeCovering_iff_forall_mem _).mpr fun e _ ↦ let ⟨v, hve⟩ := hne e.1 e.2
-    ⟨{f : E(H) | v ∈ (f : Set V)}, ⟨⟨v, H.mem_vertexSet_of_mem_edgeSet e.2 hve⟩, rfl⟩, hve⟩
+  (isEdgeCovering_iff_forall_mem _).mpr fun e _ ↦ let ⟨v, hve⟩ := hne e.val e.property
+    ⟨{f : E(H) | v ∈ (f : Set V)}, ⟨⟨v, H.mem_vertexSet_of_mem_edgeSet e.property hve⟩, rfl⟩, hve⟩
 
 /-- **Transpose symmetry of hypergraph Grundy covering**: for every hypergraph `H` with finite
 vertex set, $\rho_{\mathrm{gr}}(\mathcal{H}^*) = \rho_{\mathrm{gr}}(\mathcal{H})$. -/
@@ -429,31 +438,31 @@ theorem grundyCoveringNumber_dual {H : Hypergraph V} (hV : V(H).Finite) :
     intro S hS
     choose e he using fun i : Fin S.length ↦ hS.2 i
     choose v hv using fun i : Fin S.length ↦
-      (mem_dual_edgeSet_iff H).mp (hS.1 S[i] (List.getElem_mem i.2))
+      (mem_dual_edgeSet_iff H).mp (hS.1 S[i] (List.getElem_mem i.isLt))
     let T : List (Set V) :=
-      List.ofFn fun i : Fin S.length ↦ (e ⟨S.length - 1 - i.1, by omega⟩ : Set V)
+      List.ofFn fun i : Fin S.length ↦ (e ⟨S.length - 1 - i.val, by omega⟩ : Set V)
     have hTget : ∀ (m : ℕ) (hm : m < T.length),
         T[m] = (e ⟨S.length - 1 - m, by simp [T] at hm; omega⟩ : Set V) := fun m hm ↦ by
       simp [T]
     have hT : H.IsGrundyEdgeSeq T := by
       refine ⟨fun f hf ↦ ?_, fun i ↦ ?_⟩
       · obtain ⟨m, hm, rfl⟩ := List.getElem_of_mem hf
-        rw [hTget m hm]; exact (e _).2
-      · have hi : i.1 < S.length := by simpa [T] using i.2
-        let idx : Fin S.length := ⟨S.length - 1 - i.1, by omega⟩
+        rw [hTget m hm]; exact (e _).property
+      · have hi : i.val < S.length := by simpa [T] using i.isLt
+        let idx : Fin S.length := ⟨S.length - 1 - i.val, by omega⟩
         refine ⟨(v idx : V), (mem_grundyEdgeFootprint_iff H T i (v idx : V)).mpr
-          ⟨?_, (v idx).2, fun j hj hmem ↦ ?_⟩⟩
+          ⟨?_, (v idx).property, fun j hj hmem ↦ ?_⟩⟩
         · have hmem' : e idx ∈ S[idx] :=
             ((mem_grundyEdgeFootprint_iff H.dual S idx (e idx)).mp (he idx)).1
           rw [← hv idx] at hmem'
-          simpa [Fin.getElem_fin, hTget i.1 i.2] using hmem'
-        · have hj' : j.1 < S.length := by simpa [T] using j.2
-          let jdx : Fin S.length := ⟨S.length - 1 - j.1, by omega⟩
-          have hlt : idx < jdx := Fin.mk_lt_mk.mpr (by have : j.1 < i.1 := hj; omega)
+          simpa [Fin.getElem_fin, hTget i.val i.isLt] using hmem'
+        · have hj' : j.val < S.length := by simpa [T] using j.isLt
+          let jdx : Fin S.length := ⟨S.length - 1 - j.val, by omega⟩
+          have hlt : idx < jdx := Fin.mk_lt_mk.mpr (by have : j.val < i.val := hj; omega)
           have hnot :=
             ((mem_grundyEdgeFootprint_iff H.dual S jdx (e jdx)).mp (he jdx)).2.2 idx hlt
           rw [← hv idx] at hnot
-          rw [Fin.getElem_fin, hTget j.1 j.2] at hmem
+          rw [Fin.getElem_fin, hTget j.val j.isLt] at hmem
           exact hnot hmem
     simpa [T] using hT.length_le_grundyCoveringNumber hV
   · rw [grundyCoveringNumber_le_iff hV]
@@ -461,7 +470,7 @@ theorem grundyCoveringNumber_dual {H : Hypergraph V} (hV : V(H).Finite) :
     choose w hw using fun i : Fin S.length ↦ hS.2 i
     let T : List (Set E(H)) :=
       List.ofFn fun i : Fin S.length ↦
-        {e : E(H) | w ⟨S.length - 1 - i.1, by omega⟩ ∈ (e : Set V)}
+        {e : E(H) | w ⟨S.length - 1 - i.val, by omega⟩ ∈ (e : Set V)}
     have hTget : ∀ (m : ℕ) (hm : m < T.length),
         T[m] = {e : E(H) | w ⟨S.length - 1 - m, by simp [T] at hm; omega⟩ ∈ (e : Set V)} :=
       fun m hm ↦ by simp [T]
@@ -472,17 +481,17 @@ theorem grundyCoveringNumber_dual {H : Hypergraph V} (hV : V(H).Finite) :
         let idx : Fin S.length := ⟨S.length - 1 - m, by omega⟩
         rw [hTget m hm]
         exact ⟨⟨w idx, ((mem_grundyEdgeFootprint_iff H S idx (w idx)).mp (hw idx)).2.1⟩, rfl⟩
-      · have hi : i.1 < S.length := by simpa [T] using i.2
-        let idx : Fin S.length := ⟨S.length - 1 - i.1, by omega⟩
-        let eidx : E(H) := ⟨S[idx], hS.1 S[idx] (List.getElem_mem idx.2)⟩
+      · have hi : i.val < S.length := by simpa [T] using i.isLt
+        let idx : Fin S.length := ⟨S.length - 1 - i.val, by omega⟩
+        let eidx : E(H) := ⟨S[idx], hS.1 S[idx] (List.getElem_mem idx.isLt)⟩
         refine ⟨eidx, (mem_grundyEdgeFootprint_iff H.dual T i eidx).mpr
           ⟨?_, trivial, fun j hj hmem ↦ ?_⟩⟩
-        · rw [Fin.getElem_fin, hTget i.1 i.2]
+        · rw [Fin.getElem_fin, hTget i.val i.isLt]
           exact ((mem_grundyEdgeFootprint_iff H S idx (w idx)).mp (hw idx)).1
-        · have hj' : j.1 < S.length := by simpa [T] using j.2
-          let jdx : Fin S.length := ⟨S.length - 1 - j.1, by omega⟩
-          have hlt : idx < jdx := Fin.mk_lt_mk.mpr (by have : j.1 < i.1 := hj; omega)
-          rw [Fin.getElem_fin, hTget j.1 j.2] at hmem
+        · have hj' : j.val < S.length := by simpa [T] using j.isLt
+          let jdx : Fin S.length := ⟨S.length - 1 - j.val, by omega⟩
+          have hlt : idx < jdx := Fin.mk_lt_mk.mpr (by have : j.val < i.val := hj; omega)
+          rw [Fin.getElem_fin, hTget j.val j.isLt] at hmem
           exact ((mem_grundyEdgeFootprint_iff H S jdx (w jdx)).mp (hw jdx)).2.2 idx hlt hmem
     simpa [T] using hT.length_le_grundyCoveringNumber hV'
 
@@ -549,9 +558,9 @@ private lemma totalGrundyDominationNumber_bipartite_eq {A C : Type*} [Finite A] 
   · obtain ⟨TA, hTA, hTA_len⟩ := HA.exists_isGrundyEdgeSeq_length_eq Set.finite_univ
     obtain ⟨TC, hTC, hTC_len⟩ := HC.exists_isGrundyEdgeSeq_length_eq Set.finite_univ
     let LA : List A := List.ofFn fun i : Fin TA.length ↦
-      Classical.choose (hTA.1 TA[i] (List.getElem_mem i.2))
+      Classical.choose (hTA.1 TA[i] (List.getElem_mem i.isLt))
     let LC : List C := List.ofFn fun i : Fin TC.length ↦
-      Classical.choose (hTC.1 TC[i] (List.getElem_mem i.2))
+      Classical.choose (hTC.1 TC[i] (List.getElem_mem i.isLt))
     have hLAlen : LA.length = TA.length := List.length_ofFn
     have hLClen : LC.length = TC.length := List.length_ofFn
     have hLA : ∀ (k : ℕ) (hk : k < TA.length), {c | R (LA[k]'(hLAlen.symm ▸ hk)) c} = TA[k] :=
@@ -567,30 +576,32 @@ private lemma totalGrundyDominationNumber_bipartite_eq {A C : Type*} [Finite A] 
         (hkS : k < S.length), S[k] = Sum.inr (LC[k - TA.length]'(hLClen.symm ▸ hk₂)) :=
       fun k hk₁ _ _ ↦ by simp [S, List.getElem_append_right (hmapL.symm ▸ hk₁), hmapL]
     have hS : G.IsTotalGrundySeq S := fun i ↦ by
-      by_cases hi : i.1 < TA.length
-      · obtain ⟨c, hc⟩ := hTA.2 ⟨i.1, hi⟩
-        obtain ⟨hci, -, hall⟩ := (HA.mem_grundyEdgeFootprint_iff TA ⟨i.1, hi⟩ c).mp hc
+      by_cases hi : i.val < TA.length
+      · obtain ⟨c, hc⟩ := hTA.2 ⟨i.val, hi⟩
+        obtain ⟨hci, -, hall⟩ := (HA.mem_grundyEdgeFootprint_iff TA ⟨i.val, hi⟩ c).mp hc
         exact ⟨Sum.inr c, (G.mem_totalGrundyFootprint_iff S i _).mpr
-          ⟨by rw [Fin.getElem_fin, hSL i.1 hi i.2, SimpleGraph.mem_neighborSet, hLR]
-              simpa [← hLA i.1 hi] using hci,
+          ⟨by rw [Fin.getElem_fin, hSL i.val hi i.isLt, SimpleGraph.mem_neighborSet, hLR]
+              simpa [← hLA i.val hi] using hci,
            fun j hj ↦ by
-              rw [Fin.getElem_fin, hSL j.1 (lt_trans hj hi) j.2, SimpleGraph.mem_neighborSet, hLR]
-              simpa [← hLA j.1 (lt_trans hj hi)] using hall ⟨j.1, lt_trans hj hi⟩ hj⟩⟩
-      · have hk : i.1 - TA.length < TC.length := by
-          have : i.1 < TA.length + TC.length := by simpa [S, hLAlen, hLClen] using i.2
+              rw [Fin.getElem_fin, hSL j.val
+                  (lt_trans hj hi) j.isLt, SimpleGraph.mem_neighborSet, hLR]
+              simpa [← hLA j.val (lt_trans hj hi)] using hall ⟨j.val, lt_trans hj hi⟩ hj⟩⟩
+      · have hk : i.val - TA.length < TC.length := by
+          have : i.val < TA.length + TC.length := by simpa [S, hLAlen, hLClen] using i.isLt
           omega
-        obtain ⟨a, ha⟩ := hTC.2 ⟨i.1 - TA.length, hk⟩
-        obtain ⟨hai, -, hall⟩ := (HC.mem_grundyEdgeFootprint_iff TC ⟨i.1 - TA.length, hk⟩ a).mp ha
+        obtain ⟨a, ha⟩ := hTC.2 ⟨i.val - TA.length, hk⟩
+        obtain ⟨hai, -, hall⟩ := (HC.mem_grundyEdgeFootprint_iff TC ⟨i.val - TA.length, hk⟩ a).mp ha
         refine ⟨Sum.inl a, (G.mem_totalGrundyFootprint_iff S i _).mpr ⟨?_, fun j hj ↦ ?_⟩⟩
-        · rw [Fin.getElem_fin, hSR i.1 (Nat.le_of_not_lt hi) hk i.2, SimpleGraph.mem_neighborSet,
-            hRL]; simpa [← hLC (i.1 - TA.length) hk] using hai
-        · by_cases hjL : j.1 < TA.length
-          · rw [Fin.getElem_fin, hSL j.1 hjL j.2, SimpleGraph.mem_neighborSet]; exact hLL _ a
-          · have hkj : j.1 - TA.length < i.1 - TA.length := by have : j.1 < i.1 := hj; omega
-            rw [Fin.getElem_fin, hSR j.1 (Nat.le_of_not_lt hjL) (lt_trans hkj hk) j.2,
+        · rw [Fin.getElem_fin, hSR i.val
+            (Nat.le_of_not_lt hi) hk i.isLt, SimpleGraph.mem_neighborSet,
+            hRL]; simpa [← hLC (i.val - TA.length) hk] using hai
+        · by_cases hjL : j.val < TA.length
+          · rw [Fin.getElem_fin, hSL j.val hjL j.isLt, SimpleGraph.mem_neighborSet]; exact hLL _ a
+          · have hkj : j.val - TA.length < i.val - TA.length := by have : j.val < i.val := hj; omega
+            rw [Fin.getElem_fin, hSR j.val (Nat.le_of_not_lt hjL) (lt_trans hkj hk) j.isLt,
               SimpleGraph.mem_neighborSet, hRL]
-            simpa [← hLC (j.1 - TA.length) (lt_trans hkj hk)] using
-              hall ⟨j.1 - TA.length, lt_trans hkj hk⟩ (Fin.mk_lt_mk.mpr hkj)
+            simpa [← hLC (j.val - TA.length) (lt_trans hkj hk)] using
+              hall ⟨j.val - TA.length, lt_trans hkj hk⟩ (Fin.mk_lt_mk.mpr hkj)
     exact (by simp [S, hLAlen, hLClen, hTA_len, hTC_len] :
       S.length = HA.grundyCoveringNumber + HC.grundyCoveringNumber) ▸
       hS.length_le_totalGrundyDominationNumber
@@ -616,7 +627,7 @@ theorem totalGrundyDominationNumber_leviGraph {H : Hypergraph V} (hV : V(H).Fini
     ⟨eqV, by
       ext f; simp only [Set.mem_image, HC, Set.mem_range]
       exact ⟨fun ⟨_, ⟨e, he⟩, hf⟩ ↦
-          hf ▸ he ▸ (hmap (H.subset_vertexSet_of_mem_edgeSet e.2)).symm ▸ e.2,
+          hf ▸ he ▸ (hmap (H.subset_vertexSet_of_mem_edgeSet e.property)).symm ▸ e.property,
         fun hf ↦ ⟨_, ⟨⟨f, hf⟩, rfl⟩, hmap (H.subset_vertexSet_of_mem_edgeSet hf)⟩⟩⟩
   rw [φ.grundyCoveringNumber_eq, add_comm]; rfl
 
@@ -637,8 +648,8 @@ private lemma grundyCoveringNumber_prod_setSystem {α₁ α₂ β₁ β₂ : Typ
     Set.range fun p : ι₁ × ι₂ ↦ {q : β₁ × β₂ | R₁ p.1 q.1 ∧ R₂ p.2 q.2},
     fun _ _ ↦ Set.subset_univ _⟩
   let eqV : V(K) ≃ V(H₁.prod H₂) :=
-    ⟨fun x ↦ ⟨((e₁ x.1.1 : α₁), (e₂ x.1.2 : α₂)), (e₁ x.1.1).2, (e₂ x.1.2).2⟩,
-      fun y ↦ ⟨(e₁.symm ⟨y.1.1, y.2.1⟩, e₂.symm ⟨y.1.2, y.2.2⟩), trivial⟩,
+    ⟨fun x ↦ ⟨((e₁ x.val.1 : α₁), (e₂ x.val.2 : α₂)), (e₁ x.val.1).property, (e₂ x.val.2).property⟩,
+      fun y ↦ ⟨(e₁.symm ⟨y.val.1, y.property.1⟩, e₂.symm ⟨y.val.2, y.property.2⟩), trivial⟩,
       fun ⟨⟨_, _⟩, _⟩ ↦ Subtype.ext <| Prod.ext (by simp) (by simp),
       fun ⟨⟨a₁, a₂⟩, ha₁, ha₂⟩ ↦ Subtype.ext <| Prod.ext
         (congrArg Subtype.val (e₁.apply_symm_apply ⟨a₁, ha₁⟩))
@@ -665,7 +676,7 @@ private lemma edgeSet_eq_range_subtype (H : Hypergraph V) :
     ext x; exact ⟨fun ⟨_, hv, h⟩ ↦ h ▸ hv, fun hx ↦ ⟨⟨x, he hx⟩, hx, rfl⟩⟩
   ext f; simp only [Set.mem_range]
   exact ⟨fun hf ↦ ⟨⟨f, hf⟩, hset (H.subset_vertexSet_of_mem_edgeSet hf)⟩,
-    fun ⟨e, he⟩ ↦ he ▸ (hset (H.subset_vertexSet_of_mem_edgeSet e.2)).symm ▸ e.2⟩
+    fun ⟨e, he⟩ ↦ he ▸ (hset (H.subset_vertexSet_of_mem_edgeSet e.property)).symm ▸ e.property⟩
 
 private lemma dual_edgeSet_eq_range_equiv (H : Hypergraph V) :
     E(H.dual) = Set.range fun v : V(H) ↦
@@ -963,15 +974,15 @@ theorem isZeroForcingSet_strongProd_union_prod [Finite V] [Finite W]
     L₁.flatMap fun p₁ ↦ L₂.map fun p₂ ↦ ((p₁.1, p₂.1), (p₁.2, p₂.2))
   have hLlen : L.length = L₁.length * L₂.length := length_flatMap_map L₁ L₂ _
   have hforce : (G ⊠ H).IsForcingSeq B L := fun k ↦ by
-    have hk_mul : k.1 < L₁.length * L₂.length := hLlen ▸ k.2
+    have hk_mul : k.val < L₁.length * L₂.length := hLlen ▸ k.isLt
     have hpos : 0 < L₂.length := Nat.pos_of_ne_zero fun h0 ↦ by simp [h0] at hk_mul
-    let i : ℕ := k.1 / L₂.length; let j : ℕ := k.1 % L₂.length
+    let i : ℕ := k.val / L₂.length; let j : ℕ := k.val % L₂.length
     have hi : i < L₁.length := Nat.div_lt_of_lt_mul (Nat.mul_comm L₁.length L₂.length ▸ hk_mul)
     have hj : j < L₂.length := Nat.mod_lt _ hpos
-    have hk_eq : i * L₂.length + j = k.1 := by
-      have := Nat.div_add_mod k.1 L₂.length; rw [mul_comm]; exact this
+    have hk_eq : i * L₂.length + j = k.val := by
+      have := Nat.div_add_mod k.val L₂.length; rw [mul_comm]; exact this
     rw [show L[k] = ((L₁[i].1, L₂[j].1), (L₁[i].2, L₂[j].2)) by
-      simpa [Fin.getElem_fin] using getElem_flatMap_map L₁ L₂ _ k.1 k.2 hi hj]
+      simpa [Fin.getElem_fin] using getElem_flatMap_map L₁ L₂ _ k.val k.isLt hi hj]
     have hzf₁ := hL₁ ⟨i, hi⟩; have hzf₂ := hL₂ ⟨j, hj⟩; dsimp only at hzf₁ hzf₂ ⊢
     refine ⟨?_, ?_, strongProd_adj_iff_three_cases.mpr (.inr (.inr ⟨hzf₁.2.2.1, hzf₂.2.2.1⟩)), ?_⟩
     · by_cases hgB : L₁[i].1 ∈ B_G
@@ -981,14 +992,14 @@ theorem isZeroForcingSet_strongProd_union_prod [Finite V] [Finite W]
         · obtain ⟨p₁, hp₁, hgp₁⟩ := List.mem_map.mp (hzf₁.1.resolve_left hgB)
           obtain ⟨i₀, hi₀, rfl⟩ := List.mem_take_iff_getElem.mp hp₁
           obtain ⟨j₀, hj₀, hhp₂⟩ := exists_getElem_snd_of_univ huniv₂ hhB
-          exact Or.inr ((mem_take_prodForcing_iff k.1 _).mpr
+          exact Or.inr ((mem_take_prodForcing_iff k.val _).mpr
             ⟨i₀, lt_of_lt_of_le hi₀ (min_le_right _ _), j₀, hj₀,
               (mul_add_lt_mul (lt_of_lt_of_le hi₀ (min_le_left _ _)) hj₀).trans_le (by omega),
               hgp₁, hhp₂⟩)
     · rintro ((⟨huB, -⟩ | ⟨-, hwB⟩) | htake)
       · exact hzf₁.2.1 (Or.inl huB)
       · exact hzf₂.2.1 (Or.inl hwB)
-      · obtain ⟨i₀, hi₀, j₀, hj₀, hlt, h1, h2⟩ := (mem_take_prodForcing_iff k.1 _).mp htake
+      · obtain ⟨i₀, hi₀, j₀, hj₀, hlt, h1, h2⟩ := (mem_take_prodForcing_iff k.val _).mp htake
         rw [eq_of_nodup_map_snd hnodup₁ hi₀ hi h1, eq_of_nodup_map_snd hnodup₂ hj₀ hj h2] at hlt
         omega
     · rintro ⟨x, y⟩ hadj hnot
@@ -996,9 +1007,9 @@ theorem isZeroForcingSet_strongProd_union_prod [Finite V] [Finite W]
       have hyB : y ∉ B_H := fun h ↦ hnot (Or.inl (Or.inr ⟨trivial, h⟩))
       obtain ⟨i', hi', hxp₁⟩ := exists_getElem_snd_of_univ huniv₁ hxB
       obtain ⟨j', hj', hyp₂⟩ := exists_getElem_snd_of_univ huniv₂ hyB
-      have hk_le : k.1 ≤ i' * L₂.length + j' := by
+      have hk_le : k.val ≤ i' * L₂.length + j' := by
         by_contra hlt; push Not at hlt
-        exact hnot (Or.inr ((mem_take_prodForcing_iff k.1 (x, y)).mpr
+        exact hnot (Or.inr ((mem_take_prodForcing_iff k.val (x, y)).mpr
           ⟨i', hi', j', hj', hlt, hxp₁, hyp₂⟩))
       have hi_le : i ≤ i' := by
         by_contra hlt; push Not at hlt

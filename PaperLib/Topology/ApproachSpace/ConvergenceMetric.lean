@@ -41,6 +41,11 @@ and exhibits explicit separation witnesses separating `ConvergenceApproachSpace`
   `Topology.ConvergenceApproachSpace.halfStepPreApFin3`,
   `Topology.ConvergenceApproachSpace.exists_isPreApproachSpace_not_isApproachSpace`: separation
   witnesses on `ℤ`, `ℕ`, and `Fin 3`.
+
+## References
+
+* Frédéric Mynard, *On (pre)-approach spaces within convergence approach spaces*,
+  arXiv:2506.10951 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

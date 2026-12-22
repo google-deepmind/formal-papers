@@ -44,6 +44,11 @@ ordering theorem on canonical `SimpleGraph` carriers under standard Lean axioms:
   `SimpleGraph.not_hasGammaSubmatrix_of_isDoublyLexical`,
   `SimpleGraph.isChordalBipartite_of_not_hasGammaSubmatrix`,
   `SimpleGraph.isChordalBipartite_iff_exists_not_hasGammaSubmatrix`
+
+## References
+
+* Ákos Dúcz, Anna Gujgiczer, *Domination and packing in graphs*, arXiv:2602.18402 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -87,17 +92,6 @@ theorem IsChordalBipartite.not_isChordless (hG : G.IsChordalBipartite) {u : V} {
     (hc : c.IsCycle) (hlen : 6 ≤ c.length) : ¬ c.IsChordless :=
   hG.2 hc hlen
 
-private lemma isChordless_map_iff (f : G ↪g H) {u v : V} {p : G.Walk u v} :
-    (p.map f.toHom).IsChordless ↔ p.IsChordless := by
-  simp only [Walk.isChordless_iff_forall_mem_edges, Walk.support_map, Walk.edges_map, List.mem_map]
-  refine ⟨fun h x y hx hy hadj ↦ ?_, ?_⟩
-  · obtain ⟨e, he, heq⟩ := h ⟨x, hx, rfl⟩ ⟨y, hy, rfl⟩ (f.map_adj_iff.2 hadj)
-    induction e with | h a b =>
-    have hab : s(a, b) = s(x, y) := Sym2.map.injective f.injective heq
-    exact hab ▸ he
-  · rintro h _ _ ⟨x, hx, rfl⟩ ⟨y, hy, rfl⟩ hadj
-    exact ⟨s(x, y), h hx hy (f.map_adj_iff.1 hadj), rfl⟩
-
 /-- Pulling back along an induced graph embedding `G ↪g H` preserves chordal bipartiteness. -/
 theorem Embedding.isChordalBipartite (f : G ↪g H) (hH : H.IsChordalBipartite) :
     G.IsChordalBipartite := by
@@ -105,7 +99,7 @@ theorem Embedding.isChordalBipartite (f : G ↪g H) (hH : H.IsChordalBipartite) 
   refine ⟨⟨c.comp f.toHom⟩, fun u p hp hlen hpcl ↦ ?_⟩
   have hp' : (p.map f.toHom).IsCycle := hp.map f.injective
   have hlen' : 6 ≤ (p.map f.toHom).length := by simpa using hlen
-  exact hcyc hp' hlen' ((isChordless_map_iff f).2 hpcl)
+  exact hcyc hp' hlen' ((Walk.isChordless_map_iff).2 hpcl)
 
 /-- Chordal bipartiteness is hereditary: every induced subgraph `G.induce S` of a chordal bipartite
 graph `G` is chordal bipartite. -/
@@ -127,34 +121,10 @@ theorem IsAcyclic.isChordalBipartite (hG : G.IsAcyclic) : G.IsChordalBipartite :
 theorem isChordalBipartite_bot : (⊥ : SimpleGraph V).IsChordalBipartite :=
   isAcyclic_bot.isChordalBipartite
 
-private lemma cycleGraph_mem_edges_add_one (n : ℕ) (x : Fin (n + 3)) :
-    s(x, x + 1) ∈ (cycleGraph.cycle n).edges := by
-  rw [Walk.mk_mem_edges_iff_exists]
-  have hget (k : ℕ) (hk : k ≤ n + 3) :
-      ((cycleGraph.cycle n).getVert k).val = (n + 3 - k) % (n + 3) := by
-    rw [cycleGraph.getVert_cycle hk]
-  have h1 : (1 : Fin (n + 3)).val = 1 := by simp
-  by_cases hxlast : x.val = n + 2
-  · refine ⟨0, by simp, Sym2.eq_iff.2 (.inr ⟨?_, ?_⟩)⟩ <;> apply Fin.ext
-    · rw [hget 0 (by omega), Fin.val_add, hxlast, h1, show n + 2 + 1 = n + 3 by omega]; rfl
-    · rw [hget 1 (by omega), hxlast, show n + 3 - 1 = n + 2 by omega, Nat.mod_eq_of_lt (by omega)]
-  · refine ⟨n + 2 - x.val, by simp; omega, Sym2.eq_iff.2 (.inr ⟨?_, ?_⟩)⟩ <;> apply Fin.ext
-    · rw [hget _ (by omega), Fin.val_add, h1, show n + 3 - (n + 2 - x.val) = x.val + 1 by omega]
-    · rw [hget _ (by omega), show n + 3 - (n + 2 - x.val + 1) = x.val by omega,
-        Nat.mod_eq_of_lt x.isLt]
-
-private lemma cycleGraph_cycle_isChordless (n : ℕ) : (cycleGraph.cycle n).IsChordless := by
-  rw [Walk.isChordless_iff_forall_mem_edges]
-  intro u v _ _ hadj
-  rcases TauCeti.eq_add_one_or_eq_add_one_of_cycleGraph_adj hadj with rfl | rfl
-  · exact cycleGraph_mem_edges_add_one n u
-  · rw [Sym2.eq_swap]
-    exact cycleGraph_mem_edges_add_one n v
-
 private def embeddingCycleGraphOfIsChordless {u : V} {c : G.Walk u u}
     (hc : c.IsCycle) (hcl : c.IsChordless) : cycleGraph c.length ↪g G where
   toFun i := c.getVert i.val
-  inj' _ _ hij := Fin.ext <| hc.getVert_injOn' (by simp; omega) (by simp; omega) hij
+  inj' i j hij := Fin.ext <| hc.getVert_injOn' i.isLt j.isLt hij
   map_rel_iff' {i j} := by
     have h3 : 3 ≤ c.length := hc.three_le_length
     have key {a b : Fin c.length} (hab : (b - a).val = 1) : G.Adj (c.getVert a) (c.getVert b) := by
@@ -169,14 +139,15 @@ private def embeddingCycleGraphOfIsChordless {u : V} {c : G.Walk u u}
       (hcl.mem_edges (c.getVert_mem_support i.val) (c.getVert_mem_support j.val) hadj)
     have step {a b : Fin c.length} (ha : c.getVert k = c.getVert a.val)
         (hb : c.getVert (k + 1) = c.getVert b.val) : (b - a).val = 1 := by
-      have hka : k = a.val := hc.getVert_injOn' (by simp; omega) (by simp; omega) ha
+      have hka : k = a.val := hc.getVert_injOn' hk a.isLt ha
       rw [hka] at hb
       by_cases hlast : a.val + 1 = c.length
       · rw [hlast, c.getVert_length] at hb
-        have hb0 : 0 = b.val := hc.getVert_injOn' (by simp) (by simp; omega)
-          (c.getVert_zero.trans hb)
+        have hb0 : 0 = b.val :=
+          hc.getVert_injOn' (Set.mem_Iio.mpr (by omega)) b.isLt (c.getVert_zero.trans hb)
         rw [Fin.coe_sub_iff_lt.mpr (Fin.lt_def.mpr (by omega))]; omega
-      · have hb1 : a.val + 1 = b.val := hc.getVert_injOn' (by simp; omega) (by simp; omega) hb
+      · have hb1 : a.val + 1 = b.val :=
+          hc.getVert_injOn' (Set.mem_Iio.mpr (lt_of_le_of_ne a.isLt hlast)) b.isLt hb
         rw [Fin.sub_val_of_le (Fin.le_def.mpr (by omega))]; omega
     exact cycleGraph_adj'.mpr ((Sym2.eq_iff.mp heq).elim
       (fun ⟨hi, hj⟩ ↦ .inr (step hi hj)) (fun ⟨hj, hi⟩ ↦ .inl (step hj hi)))
@@ -192,7 +163,7 @@ theorem isChordalBipartite_iff_forall_isEmpty_cycleGraph_embedding :
     have hc : ((cycleGraph.cycle k).map f.toHom).IsCycle :=
       cycleGraph.isCycle_cycle.map f.injective
     have hlen : 6 ≤ ((cycleGraph.cycle k).map f.toHom).length := by simpa using hm
-    exact h hc hlen ((isChordless_map_iff f).2 (cycleGraph_cycle_isChordless k))
+    exact h hc hlen ((Walk.isChordless_map_iff).2 cycleGraph.isEulerian_cycle.isChordless)
   · exact (h c.length hlen).false (embeddingCycleGraphOfIsChordless hc hcl)
 
 /-- Every complete bipartite graph `completeBipartiteGraph V W` is chordal bipartite. -/
@@ -306,7 +277,7 @@ theorem IsDoublyLexical.transpose {m n : ℕ} {M : Fin m → Fin n → Bool}
   ⟨hM.2, hM.1⟩
 
 private def dlexCellWeight (m n : ℕ) (i : Fin m) (j : Fin n) : ℕ :=
-  (m + n + 2) ^ ((i.1 + 1) * (j.1 + 1))
+  (m + n + 2) ^ ((i.val + 1) * (j.val + 1))
 
 private def dlexMatrixWeight {m n : ℕ} (M : Fin m → Fin n → Bool) : ℕ :=
   ∑ i : Fin m, ∑ j : Fin n, if M i j then dlexCellWeight m n i j else 0
@@ -316,7 +287,7 @@ private lemma dlexMatrixWeight_transpose {m n : ℕ} (M : Fin m → Fin n → Bo
   rw [dlexMatrixWeight, dlexMatrixWeight, Finset.sum_comm]
   refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
   have hbase : n + m + 2 = m + n + 2 := by omega
-  have hexp : (j.1 + 1) * (i.1 + 1) = (i.1 + 1) * (j.1 + 1) := Nat.mul_comm _ _
+  have hexp : (j.val + 1) * (i.val + 1) = (i.val + 1) * (j.val + 1) := Nat.mul_comm _ _
   simp only [dlexCellWeight, hbase, hexp]
 
 private lemma dlexCellWeight_dom {m n : ℕ} {i₁ i₂ : Fin m} (hi : i₁ < i₂) (j₀ : Fin n) :
@@ -324,25 +295,25 @@ private lemma dlexCellWeight_dom {m n : ℕ} {i₁ i₂ : Fin m} (hi : i₁ < i�
       ∑ j ∈ Finset.univ.filter (· < j₀), dlexCellWeight m n i₂ j <
         dlexCellWeight m n i₂ j₀ := by
   set B : ℕ := m + n + 2
-  set E : ℕ := (i₂.1 + 1) * (j₀.1 + 1)
+  set E : ℕ := (i₂.val + 1) * (j₀.val + 1)
   have hB : 0 < B := by omega
   have hE : 1 ≤ E := Nat.mul_pos (Nat.succ_pos _) (Nat.succ_pos _)
-  have hi_le : (i₁.1 + 1) * (j₀.1 + 1) ≤ E - 1 := by
-    have hlt : i₁.1 + 1 ≤ i₂.1 := hi
-    have hmul : (i₁.1 + 1) * (j₀.1 + 1) + (j₀.1 + 1) ≤ E := by
-      calc (i₁.1 + 1) * (j₀.1 + 1) + (j₀.1 + 1)
-          = (i₁.1 + 1 + 1) * (j₀.1 + 1) := (Nat.succ_mul (i₁.1 + 1) (j₀.1 + 1)).symm
-        _ ≤ (i₂.1 + 1) * (j₀.1 + 1) := Nat.mul_le_mul_right _ (Nat.succ_le_succ hlt)
+  have hi_le : (i₁.val + 1) * (j₀.val + 1) ≤ E - 1 := by
+    have hlt : i₁.val + 1 ≤ i₂.val := hi
+    have hmul : (i₁.val + 1) * (j₀.val + 1) + (j₀.val + 1) ≤ E := by
+      calc (i₁.val + 1) * (j₀.val + 1) + (j₀.val + 1)
+          = (i₁.val + 1 + 1) * (j₀.val + 1) := (Nat.succ_mul (i₁.val + 1) (j₀.val + 1)).symm
+        _ ≤ (i₂.val + 1) * (j₀.val + 1) := Nat.mul_le_mul_right _ (Nat.succ_le_succ hlt)
     omega
   have hw1 : dlexCellWeight m n i₁ j₀ ≤ B ^ (E - 1) :=
     Nat.pow_le_pow_right hB hi_le
   have hw_lt : ∀ j ∈ Finset.univ.filter (· < j₀), dlexCellWeight m n i₂ j ≤ B ^ (E - 1) := by
     intro j hj
-    have hjlt : j.1 + 1 ≤ j₀.1 := (Finset.mem_filter.mp hj).2
-    have hmul : (i₂.1 + 1) * (j.1 + 1) + (i₂.1 + 1) ≤ E := by
-      calc (i₂.1 + 1) * (j.1 + 1) + (i₂.1 + 1)
-          = (i₂.1 + 1) * (j.1 + 1 + 1) := (Nat.mul_succ (i₂.1 + 1) (j.1 + 1)).symm
-        _ ≤ (i₂.1 + 1) * (j₀.1 + 1) := Nat.mul_le_mul_left _ (Nat.succ_le_succ hjlt)
+    have hjlt : j.val + 1 ≤ j₀.val := (Finset.mem_filter.mp hj).2
+    have hmul : (i₂.val + 1) * (j.val + 1) + (i₂.val + 1) ≤ E := by
+      calc (i₂.val + 1) * (j.val + 1) + (i₂.val + 1)
+          = (i₂.val + 1) * (j.val + 1 + 1) := (Nat.mul_succ (i₂.val + 1) (j.val + 1)).symm
+        _ ≤ (i₂.val + 1) * (j₀.val + 1) := Nat.mul_le_mul_left _ (Nat.succ_le_succ hjlt)
     exact Nat.pow_le_pow_right hB (by omega)
   have hcard : (Finset.univ.filter (· < j₀)).card ≤ n :=
     (Finset.card_le_univ _).trans (by simp)
@@ -413,7 +384,8 @@ private lemma row_colex_of_row_swap_max {m n : ℕ} {M : Fin m → Fin n → Boo
       rw [split_col M j, split_col M' j]
       simp only [M', σ, Equiv.swap_apply_left, Equiv.swap_apply_right, hrest j]
       have hw_le : dlexCellWeight m n i₁ j ≤ dlexCellWeight m n i₂ j :=
-        Nat.pow_le_pow_right (by omega) (Nat.mul_le_mul_right _ (by omega : i₁.1 + 1 ≤ i₂.1 + 1))
+        Nat.pow_le_pow_right (by omega) (Nat.mul_le_mul_right _ (by omega : i₁.val + 1 ≤
+            i₂.val + 1))
       cases M i₁ j <;> cases M i₂ j <;> simp <;> omega
     let Lt : Finset (Fin n) := Finset.univ.filter (· < j₀)
     let Gt : Finset (Fin n) := Finset.univ.filter (j₀ < ·)
@@ -491,12 +463,12 @@ private structure IsPartialStaircase {m n : ℕ} (M : Fin m → Fin n → Bool) 
 
 private lemma IsPartialStaircase.val_ge {m n : ℕ} {M : Fin m → Fin n → Bool} {t : ℕ}
     {a : ℕ → Fin m} {b : ℕ → Fin n} (h : IsPartialStaircase M t a b) :
-    ∀ s ≤ t, s ≤ (a s).1 := by
+    ∀ s ≤ t, s ≤ (a s).val := by
   intro s hs
   induction s with
   | zero => omega
   | succ s ih =>
-    have hlt : (a s).1 < (a (s + 1)).1 := h.a_mono s (by omega)
+    have hlt : (a s).val < (a (s + 1)).val := h.a_mono s (by omega)
     have hprev := ih (by omega)
     omega
 
@@ -579,7 +551,8 @@ private lemma exists_staircase_of_isDoublyLexical_of_hasGammaSubmatrix {m n : �
       2 ≤ k ∧ StrictMono a ∧ StrictMono b ∧
         ∀ p q : Fin (k + 1),
           (M (a p) (b q) = true ↔
-            (p.1 = 0 ∧ q.1 = 0) ∨ (p.1 = k ∧ q.1 = k) ∨ q.1 = p.1 + 1 ∨ p.1 = q.1 + 1) := by
+            (p.val = 0 ∧ q.val = 0) ∨ (p.val = k ∧
+                q.val = k) ∨ q.val = p.val + 1 ∨ p.val = q.val + 1) := by
   obtain ⟨i₁, i₂, j₁, j₂, hi, hj, h11, h12, h21, h22⟩ := hΓ
   let a₁ : ℕ → Fin m := fun s ↦ if s = 0 then i₁ else i₂
   let b₁ : ℕ → Fin n := fun s ↦ if s = 0 then j₁ else j₂
@@ -656,47 +629,47 @@ private lemma exists_staircase_of_isDoublyLexical_of_hasGammaSubmatrix {m n : �
       rw [show q + 2 - 2 = q by omega, show q + 2 - 1 = q + 1 by omega] at heq
       rw [heq]
       exact ih p (q + 1) (by omega) hpk
-  refine ⟨k, fun p ↦ a p.1, fun q ↦ b q.1, hk2,
+  refine ⟨k, fun p ↦ a p.val, fun q ↦ b q.val, hk2,
     fun p q hpq ↦ ha_strict hpq (by omega),
     fun p q hpq ↦ hb_strict hpq (by omega), fun p q ↦ ?_⟩
   dsimp only
-  have hp_le : p.1 ≤ k := by omega
-  have hq_le : q.1 ≤ k := by omega
-  by_cases hpq2 : p.1 + 2 ≤ q.1
-  · rw [hupper (q.1 - (p.1 + 2)) p.1 q.1 (by omega) hq_le]
+  have hp_le : p.val ≤ k := by omega
+  have hq_le : q.val ≤ k := by omega
+  by_cases hpq2 : p.val + 2 ≤ q.val
+  · rw [hupper (q.val - (p.val + 2)) p.val q.val (by omega) hq_le]
     simp; omega
-  · by_cases hqp2 : q.1 + 2 ≤ p.1
-    · rw [hlower (p.1 - (q.1 + 2)) p.1 q.1 (by omega) hp_le]
+  · by_cases hqp2 : q.val + 2 ≤ p.val
+    · rw [hlower (p.val - (q.val + 2)) p.val q.val (by omega) hp_le]
       simp; omega
-    · by_cases hq_succ : q.1 = p.1 + 1
-      · have hm_t : M (a p.1) (b q.1) = true := by
+    · by_cases hq_succ : q.val = p.val + 1
+      · have hm_t : M (a p.val) (b q.val) = true := by
           rw [hq_succ]
-          rcases Nat.eq_zero_or_pos p.1 with hp0 | hp_pos
+          rcases Nat.eq_zero_or_pos p.val with hp0 | hp_pos
           · rw [hp0]; exact hk.m01
-          · have hrow := (hk.row_step (p.1 + 1) (by omega) (by omega)).2.1
+          · have hrow := (hk.row_step (p.val + 1) (by omega) (by omega)).2.1
             rwa [Nat.add_sub_cancel] at hrow
         rw [hm_t]; simp [hq_succ]
-      · by_cases hp_succ : p.1 = q.1 + 1
-        · have hm_t : M (a p.1) (b q.1) = true := by
+      · by_cases hp_succ : p.val = q.val + 1
+        · have hm_t : M (a p.val) (b q.val) = true := by
             rw [hp_succ]
-            rcases Nat.eq_zero_or_pos q.1 with hq0 | hq_pos
+            rcases Nat.eq_zero_or_pos q.val with hq0 | hq_pos
             · rw [hq0]; exact hk.m10
-            · have hcol := (hk.col_step (q.1 + 1) (by omega) (by omega)).2.1
+            · have hcol := (hk.col_step (q.val + 1) (by omega) (by omega)).2.1
               rwa [Nat.add_sub_cancel] at hcol
           rw [hm_t]; simp [hp_succ]
-        · have hpq_eq : p.1 = q.1 := by omega
+        · have hpq_eq : p.val = q.val := by omega
           rw [← hpq_eq]
-          by_cases hp0 : p.1 = 0
+          by_cases hp0 : p.val = 0
           · rw [hp0, hk.m00]; simp
-          · by_cases hpk : p.1 = k
+          · by_cases hpk : p.val = k
             · rw [hpk, hkk]; simp
-            · rw [hk.diag_false p.1 (by omega) (by omega)]
+            · rw [hk.diag_false p.val (by omega) (by omega)]
               simp only [Bool.false_eq_true, false_iff]; omega
 
 private def staircaseIdx (k : ℕ) (r : Fin (2 * (k + 1))) : Fin (k + 1) :=
-  if h0 : r.1 = 0 then ⟨0, by omega⟩
-  else if h1 : r.1 ≤ k + 1 then ⟨r.1 - 1, by omega⟩
-  else ⟨2 * (k + 1) - r.1, by omega⟩
+  if h0 : r.val = 0 then ⟨0, by omega⟩
+  else if h1 : r.val ≤ k + 1 then ⟨r.val - 1, by omega⟩
+  else ⟨2 * (k + 1) - r.val, by omega⟩
 
 private lemma staircase_cycleGraph_embedding {V : Type*} {G : SimpleGraph V} {m n k : ℕ}
     (hk2 : 2 ≤ k) {eR : Fin m → V} {eC : Fin n → V}
@@ -708,12 +681,12 @@ private lemma staircase_cycleGraph_embedding {V : Type*} {G : SimpleGraph V} {m 
     (ha : StrictMono a) (hb : StrictMono b)
     (hentries : ∀ p q : Fin (k + 1),
       M (a p) (b q) = true ↔
-        (p.1 = 0 ∧ q.1 = 0) ∨ (p.1 = k ∧ q.1 = k) ∨ q.1 = p.1 + 1 ∨ p.1 = q.1 + 1) :
+        (p.val = 0 ∧ q.val = 0) ∨ (p.val = k ∧ q.val = k) ∨ q.val = p.val + 1 ∨ p.val = q.val + 1) :
     Nonempty (cycleGraph (2 * (k + 1)) ↪g G) := by
   let toV : Fin (2 * (k + 1)) → V := fun r ↦
-    if r.1 % 2 = 0 then eR (a (staircaseIdx k r)) else eC (b (staircaseIdx k r))
-  have idx_inj : ∀ r₁ r₂ : Fin (2 * (k + 1)), r₁.1 % 2 = r₂.1 % 2 →
-      (staircaseIdx k r₁).1 = (staircaseIdx k r₂).1 → r₁ = r₂ := by
+    if r.val % 2 = 0 then eR (a (staircaseIdx k r)) else eC (b (staircaseIdx k r))
+  have idx_inj : ∀ r₁ r₂ : Fin (2 * (k + 1)), r₁.val % 2 = r₂.val % 2 →
+      (staircaseIdx k r₁).val = (staircaseIdx k r₂).val → r₁ = r₂ := by
     intro r₁ r₂ hpar hidx
     apply Fin.ext
     have hr1 := r₁.isLt; have hr2 := r₂.isLt
@@ -721,71 +694,71 @@ private lemma staircase_cycleGraph_embedding {V : Type*} {G : SimpleGraph V} {m 
     split_ifs at hidx <;> simp only at hidx <;> omega
   have htoV_inj : Function.Injective toV := by
     intro r₁ r₂ heq
-    by_cases hpar : r₁.1 % 2 = r₂.1 % 2
-    · by_cases heven : r₁.1 % 2 = 0
-      · have heven2 : r₂.1 % 2 = 0 := hpar ▸ heven
+    by_cases hpar : r₁.val % 2 = r₂.val % 2
+    · by_cases heven : r₁.val % 2 = 0
+      · have heven2 : r₂.val % 2 = 0 := hpar ▸ heven
         simp only [toV, heven, heven2, ↓reduceIte] at heq
         exact idx_inj r₁ r₂ hpar (congrArg Fin.val (ha.injective (heR heq)))
-      · have hodd2 : r₂.1 % 2 ≠ 0 := hpar ▸ heven
+      · have hodd2 : r₂.val % 2 ≠ 0 := hpar ▸ heven
         simp only [toV, heven, hodd2, ↓reduceIte] at heq
         exact idx_inj r₁ r₂ hpar (congrArg Fin.val (hb.injective (heC heq)))
     · exfalso
-      by_cases heven : r₁.1 % 2 = 0
-      · have hodd2 : r₂.1 % 2 ≠ 0 := fun h ↦ hpar (heven.trans h.symm)
+      by_cases heven : r₁.val % 2 = 0
+      · have hodd2 : r₂.val % 2 ≠ 0 := fun h ↦ hpar (heven.trans h.symm)
         simp only [toV, heven, hodd2, ↓reduceIte] at heq
         exact Set.disjoint_left.mp hdisj ⟨_, rfl⟩ ⟨_, heq.symm⟩
-      · have heven2 : r₂.1 % 2 = 0 := by omega
+      · have heven2 : r₂.val % 2 = 0 := by omega
         simp only [toV, heven, heven2, ↓reduceIte] at heq
         exact Set.disjoint_left.mp hdisj ⟨_, rfl⟩ ⟨_, heq⟩
-  have adj_even_odd : ∀ r₁ r₂ : Fin (2 * (k + 1)), r₁.1 % 2 = 0 → r₂.1 % 2 = 1 →
+  have adj_even_odd : ∀ r₁ r₂ : Fin (2 * (k + 1)), r₁.val % 2 = 0 → r₂.val % 2 = 1 →
       (G.Adj (toV r₁) (toV r₂) ↔ (cycleGraph (2 * (k + 1))).Adj r₁ r₂) := by
     intro r₁ r₂ hev hod
-    have hod' : r₂.1 % 2 ≠ 0 := by omega
+    have hod' : r₂.val % 2 ≠ 0 := by omega
     simp only [toV, hev, hod', ↓reduceIte]
     rw [← hM, hentries]
     have hr1 := r₁.isLt; have hr2 := r₂.isLt
     have hcg : (cycleGraph (2 * (k + 1))).Adj r₁ r₂ ↔
-        r₂.1 = r₁.1 + 1 ∨ r₁.1 = r₂.1 + 1 ∨ (r₁.1 = 0 ∧ r₂.1 = 2 * k + 1) := by
+        r₂.val = r₁.val + 1 ∨ r₁.val = r₂.val + 1 ∨ (r₁.val = 0 ∧ r₂.val = 2 * k + 1) := by
       rw [cycleGraph_adj']
-      have hsub1 : (r₁ - r₂).1 = 1 ↔ r₁.1 = r₂.1 + 1 ∨ (r₁.1 = 0 ∧ r₂.1 = 2 * k + 1) := by
-        rcases Nat.lt_or_ge r₁.1 r₂.1 with hlt | hge
+      have hsub1 : (r₁ - r₂).val = 1 ↔ r₁.val = r₂.val + 1 ∨ (r₁.val = 0 ∧ r₂.val = 2 * k + 1) := by
+        rcases Nat.lt_or_ge r₁.val r₂.val with hlt | hge
         · rw [Fin.coe_sub_iff_lt.mpr (Fin.lt_def.mpr hlt)]; omega
         · rw [Fin.sub_val_of_le (Fin.le_def.mpr hge)]; omega
-      have hsub2 : (r₂ - r₁).1 = 1 ↔ r₂.1 = r₁.1 + 1 := by
-        rcases Nat.lt_or_ge r₂.1 r₁.1 with hlt | hge
+      have hsub2 : (r₂ - r₁).val = 1 ↔ r₂.val = r₁.val + 1 := by
+        rcases Nat.lt_or_ge r₂.val r₁.val with hlt | hge
         · rw [Fin.coe_sub_iff_lt.mpr (Fin.lt_def.mpr hlt)]; omega
         · rw [Fin.sub_val_of_le (Fin.le_def.mpr hge)]; omega
       rw [hsub1, hsub2]; tauto
-    have hidx_val : ∀ r : Fin (2 * (k + 1)), (staircaseIdx k r).1 =
-        if r.1 = 0 then 0 else if r.1 ≤ k + 1 then r.1 - 1 else 2 * (k + 1) - r.1 := by
+    have hidx_val : ∀ r : Fin (2 * (k + 1)), (staircaseIdx k r).val =
+        if r.val = 0 then 0 else if r.val ≤ k + 1 then r.val - 1 else 2 * (k + 1) - r.val := by
       intro r; simp only [staircaseIdx]; split_ifs <;> rfl
     rw [hcg, hidx_val r₁, hidx_val r₂]
     split_ifs <;> (try simp only [or_false, false_or, true_and, and_true]) <;> omega
   refine ⟨{ toFun := toV, inj' := htoV_inj, map_rel_iff' := ?_ }⟩
   intro r₁ r₂
   have hr1 := r₁.isLt; have hr2 := r₂.isLt
-  by_cases hpar : r₁.1 % 2 = r₂.1 % 2
+  by_cases hpar : r₁.val % 2 = r₂.val % 2
   · have hnG : ¬ G.Adj (toV r₁) (toV r₂) := by
       intro hadj
       have hne_v : toV r₁ ≠ toV r₂ := hadj.ne
-      by_cases hev : r₁.1 % 2 = 0
-      · have hev2 : r₂.1 % 2 = 0 := hpar ▸ hev
+      by_cases hev : r₁.val % 2 = 0
+      · have hev2 : r₂.val % 2 = 0 := hpar ▸ hev
         simp only [toV, hev, hev2, ↓reduceIte] at hadj hne_v
         exact hindR ⟨_, rfl⟩ ⟨_, rfl⟩ hne_v hadj
-      · have hod2 : r₂.1 % 2 ≠ 0 := hpar ▸ hev
+      · have hod2 : r₂.val % 2 ≠ 0 := hpar ▸ hev
         simp only [toV, hev, hod2, ↓reduceIte] at hadj hne_v
         exact hindC ⟨_, rfl⟩ ⟨_, rfl⟩ hne_v hadj
     have hnC : ¬ (cycleGraph (2 * (k + 1))).Adj r₁ r₂ := by
       intro hadj
       rcases cycleGraph_adj'.mp hadj with h1 | h2
-      · rcases Nat.lt_or_ge r₁.1 r₂.1 with hlt | hge
+      · rcases Nat.lt_or_ge r₁.val r₂.val with hlt | hge
         · rw [Fin.coe_sub_iff_lt.mpr (Fin.lt_def.mpr hlt)] at h1; omega
         · rw [Fin.sub_val_of_le (Fin.le_def.mpr hge)] at h1; omega
-      · rcases Nat.lt_or_ge r₂.1 r₁.1 with hlt | hge
+      · rcases Nat.lt_or_ge r₂.val r₁.val with hlt | hge
         · rw [Fin.coe_sub_iff_lt.mpr (Fin.lt_def.mpr hlt)] at h2; omega
         · rw [Fin.sub_val_of_le (Fin.le_def.mpr hge)] at h2; omega
     exact ⟨fun h ↦ (hnG h).elim, fun h ↦ (hnC h).elim⟩
-  · by_cases hev : r₁.1 % 2 = 0
+  · by_cases hev : r₁.val % 2 = 0
     · exact adj_even_odd r₁ r₂ hev (by omega)
     · rw [adj_comm G, adj_comm (cycleGraph (2 * (k + 1)))]
       exact adj_even_odd r₂ r₁ (by omega) (by omega)
@@ -809,7 +782,7 @@ theorem exists_cycle_of_isDoublyLexical_of_hasGammaSubmatrix {V : Type*} {G : Si
   let c := (cycleGraph.cycle d).map f'.toHom
   have hlen : c.length = d + 3 := by simp [c]
   exact ⟨_, c, cycleGraph.isCycle_cycle.map f'.injective, by omega,
-    ⟨k + 1, by omega⟩, (isChordless_map_iff f').2 (cycleGraph_cycle_isChordless d)⟩
+    ⟨k + 1, by omega⟩, (Walk.isChordless_map_iff).2 cycleGraph.isEulerian_cycle.isChordless⟩
 
 /-- In a chordal bipartite graph `G`, every doubly lexical biadjacency matrix `M` with respect to
 disjoint independent vertex sets is $\Gamma$-free. -/
@@ -831,13 +804,13 @@ bipartite. -/
 theorem isChordalBipartite_of_not_hasGammaSubmatrix {V : Type*} {G : SimpleGraph V}
     {S T : Set V} (hbip : G.IsBipartiteWith S T) (hcov : S ∪ T = Set.univ)
     {m n : ℕ} (eR : Fin m ≃ S) (eC : Fin n ≃ T) {M : Fin m → Fin n → Bool}
-    (hM : ∀ i j, M i j = true ↔ G.Adj (eR i).1 (eC j).1) (hnoΓ : ¬ HasGammaSubmatrix M) :
+    (hM : ∀ i j, M i j = true ↔ G.Adj (eR i).val (eC j).val) (hnoΓ : ¬ HasGammaSubmatrix M) :
     G.IsChordalBipartite := by
   classical
   rw [isChordalBipartite_iff_forall_isEmpty_cycleGraph_embedding]
   refine ⟨hbip.isBipartite, fun L hL ↦ ⟨fun f ↦ hnoΓ ?_⟩⟩
   obtain ⟨d, rfl⟩ : ∃ d, L = d + 6 := ⟨L - 6, by omega⟩
-  let sh (x : Fin (d + 6)) (t : ℕ) : Fin (d + 6) := ⟨(x.1 + t) % (d + 6), Nat.mod_lt _ (by omega)⟩
+  let sh (x : Fin (d + 6)) (t : ℕ) : Fin (d + 6) := ⟨(x.val + t) % (d + 6), Nat.mod_lt _ (by omega)⟩
   have sh_adj (x : Fin (d + 6)) : (cycleGraph (d + 6)).Adj x (sh x 1) := by
     have heq : sh x 1 = x + 1 := by
       ext; simp [sh, Fin.val_add, Nat.mod_eq_of_lt (by omega : 1 < d + 6)]
@@ -852,9 +825,9 @@ theorem isChordalBipartite_of_not_hasGammaSubmatrix {V : Type*} {G : SimpleGraph
     have hval := congrArg Fin.val heq
     dsimp only [sh] at hval
     have hx := x.isLt
-    by_cases hlt : x.1 + t < d + 6
+    by_cases hlt : x.val + t < d + 6
     · rw [Nat.mod_eq_of_lt hlt] at hval; omega
-    · rw [show x.1 + t = (d + 6) + (x.1 + t - (d + 6)) by omega, Nat.add_mod_left,
+    · rw [show x.val + t = (d + 6) + (x.val + t - (d + 6)) by omega, Nat.add_mod_left,
         Nat.mod_eq_of_lt (by omega)] at hval
       omega
   have sh_not_adj (x : Fin (d + 6)) {t : ℕ} (ht1 : 2 ≤ t) (ht2 : t ≤ d + 4) :
@@ -879,11 +852,11 @@ theorem isChordalBipartite_of_not_hasGammaSubmatrix {V : Type*} {G : SimpleGraph
   let Aset : Finset (Fin (d + 6)) := Finset.univ.filter fun r ↦ f r ∈ S
   obtain ⟨r_wit, hr_wit⟩ := hexS
   have hAne : Aset.Nonempty := ⟨r_wit, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hr_wit⟩⟩
-  let rowOf : Fin (d + 6) → ℕ := fun r ↦ if hr : f r ∈ S then (eR.symm ⟨f r, hr⟩).1 else m
+  let rowOf : Fin (d + 6) → ℕ := fun r ↦ if hr : f r ∈ S then (eR.symm ⟨f r, hr⟩).val else m
   obtain ⟨r, hrA, hr_min⟩ := Aset.exists_min_image rowOf hAne
   have hrS : f r ∈ S := (Finset.mem_filter.mp hrA).2
   let i₀ : Fin m := eR.symm ⟨f r, hrS⟩
-  have heR_i₀ : (eR i₀).1 = f r := congrArg Subtype.val (eR.apply_symm_apply ⟨f r, hrS⟩)
+  have heR_i₀ : (eR i₀).val = f r := congrArg Subtype.val (eR.apply_symm_apply ⟨f r, hrS⟩)
   let u_prev : Fin (d + 6) := sh r (d + 5)
   let u_next : Fin (d + 6) := sh r 1
   have hadj_next : (cycleGraph (d + 6)).Adj r u_next := sh_adj r
@@ -905,7 +878,7 @@ theorem isChordalBipartite_of_not_hasGammaSubmatrix {V : Type*} {G : SimpleGraph
   have hne_jab : ja ≠ jb := by
     intro h
     have heC_eq : f u_prev = f u_next := by
-      have hsub := congrArg (fun x ↦ (eC x).1) h
+      have hsub := congrArg (fun x ↦ (eC x).val) h
       simpa [ja, jb] using hsub
     exact hne_pn (f.injective heC_eq)
   have build_gamma {u₁ u₂ w : Fin (d + 6)} (hu₁T : f u₁ ∈ T) (hu₂T : f u₂ ∈ T)
@@ -918,13 +891,13 @@ theorem isChordalBipartite_of_not_hasGammaSubmatrix {V : Type*} {G : SimpleGraph
     have hi_le : i₀ ≤ i₂ := by
       have hmin := hr_min w (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hwS⟩)
       simpa [rowOf, hrS, hwS, i₀, i₂] using hmin
-    have heR_i₂ : (eR i₂).1 = f w := congrArg Subtype.val (eR.apply_symm_apply _)
+    have heR_i₂ : (eR i₂).val = f w := congrArg Subtype.val (eR.apply_symm_apply _)
     have hi_ne : i₀ ≠ i₂ := fun h ↦
-      hwr (f.injective (heR_i₂.symm.trans ((congrArg (fun x ↦ (eR x).1) h.symm).trans heR_i₀)))
+      hwr (f.injective (heR_i₂.symm.trans ((congrArg (fun x ↦ (eR x).val) h.symm).trans heR_i₀)))
     let j₁ : Fin n := eC.symm ⟨f u₁, hu₁T⟩
     let j₂ : Fin n := eC.symm ⟨f u₂, hu₂T⟩
-    have heC_j₁ : (eC j₁).1 = f u₁ := congrArg Subtype.val (eC.apply_symm_apply _)
-    have heC_j₂ : (eC j₂).1 = f u₂ := congrArg Subtype.val (eC.apply_symm_apply _)
+    have heC_j₁ : (eC j₁).val = f u₁ := congrArg Subtype.val (eC.apply_symm_apply _)
+    have heC_j₂ : (eC j₂).val = f u₂ := congrArg Subtype.val (eC.apply_symm_apply _)
     refine ⟨i₀, i₂, j₁, j₂, lt_of_le_of_ne hi_le hi_ne, hjlt, ?_, ?_, ?_, ?_⟩
     · rw [hM, heR_i₀, heC_j₁]; exact f.map_adj_iff.2 hadj1
     · rw [hM, heR_i₀, heC_j₂]; exact f.map_adj_iff.2 hadj2
@@ -960,7 +933,7 @@ theorem isChordalBipartite_iff_exists_not_hasGammaSubmatrix {V : Type*} [Finite 
     G.IsChordalBipartite ↔
       ∃ (S T : Set V) (_ : G.IsBipartiteWith S T) (_ : S ∪ T = Set.univ)
         (m n : ℕ) (eR : Fin m ≃ S) (eC : Fin n ≃ T) (M : Fin m → Fin n → Bool),
-          (∀ i j, M i j = true ↔ G.Adj (eR i).1 (eC j).1) ∧ ¬ HasGammaSubmatrix M := by
+          (∀ i j, M i j = true ↔ G.Adj (eR i).val (eC j).val) ∧ ¬ HasGammaSubmatrix M := by
   classical
   let _ : Fintype V := Fintype.ofFinite V
   refine ⟨fun hG ↦ ?_, fun ⟨S, T, hbip, hcov, m, n, eR, eC, M, hM, hnoΓ⟩ ↦
@@ -986,19 +959,19 @@ theorem isChordalBipartite_iff_exists_not_hasGammaSubmatrix {V : Type*} [Finite 
         · exact .inl ⟨hv0, hw1⟩
         · exact .inr ⟨hv1, hw0⟩
         · exfalso; exact hne (hv1.trans hw1.symm) }
-  let A : S → T → Bool := fun x y ↦ decide (G.Adj x.1 y.1)
+  let A : S → T → Bool := fun x y ↦ decide (G.Adj x.val y.val)
   obtain ⟨eR, eC, hDL⟩ := exists_isDoublyLexical_reindex A
   let M : Fin (Fintype.card S) → Fin (Fintype.card T) → Bool := fun i j ↦ A (eR i) (eC j)
-  have hM : ∀ i j, M i j = true ↔ G.Adj (eR i).1 (eC j).1 := fun _ _ ↦ decide_eq_true_iff
-  have heR_inj : Function.Injective (fun i ↦ (eR i).1) := Subtype.val_injective.comp eR.injective
-  have heC_inj : Function.Injective (fun j ↦ (eC j).1) := Subtype.val_injective.comp eC.injective
-  have hrangeR : Set.range (fun i ↦ (eR i).1) ⊆ S := by rintro _ ⟨i, rfl⟩; exact (eR i).2
-  have hrangeC : Set.range (fun j ↦ (eC j).1) ⊆ T := by rintro _ ⟨j, rfl⟩; exact (eC j).2
-  have hdisj : Disjoint (Set.range fun i ↦ (eR i).1) (Set.range fun j ↦ (eC j).1) :=
+  have hM : ∀ i j, M i j = true ↔ G.Adj (eR i).val (eC j).val := fun _ _ ↦ decide_eq_true_iff
+  have heR_inj : Function.Injective (fun i ↦ (eR i).val) := Subtype.val_injective.comp eR.injective
+  have heC_inj : Function.Injective (fun j ↦ (eC j).val) := Subtype.val_injective.comp eC.injective
+  have hrangeR : Set.range (fun i ↦ (eR i).val) ⊆ S := by rintro _ ⟨i, rfl⟩; exact (eR i).property
+  have hrangeC : Set.range (fun j ↦ (eC j).val) ⊆ T := by rintro _ ⟨j, rfl⟩; exact (eC j).property
+  have hdisj : Disjoint (Set.range fun i ↦ (eR i).val) (Set.range fun j ↦ (eC j).val) :=
     hbip.disjoint.mono hrangeR hrangeC
-  have hindR : G.IsIndepSet (Set.range fun i ↦ (eR i).1) := fun x hx y hy _ hadj ↦
+  have hindR : G.IsIndepSet (Set.range fun i ↦ (eR i).val) := fun x hx y hy _ hadj ↦
     Set.disjoint_left.mp hbip.disjoint (hrangeR hy) (hbip.mem_of_mem_adj (hrangeR hx) hadj)
-  have hindC : G.IsIndepSet (Set.range fun j ↦ (eC j).1) := fun x hx y hy _ hadj ↦
+  have hindC : G.IsIndepSet (Set.range fun j ↦ (eC j).val) := fun x hx y hy _ hadj ↦
     Set.disjoint_left.mp hbip.symm.disjoint (hrangeC hy)
       (hbip.symm.mem_of_mem_adj (hrangeC hx) hadj)
   exact ⟨S, T, hbip, hcov, _, _, eR, eC, M, hM,

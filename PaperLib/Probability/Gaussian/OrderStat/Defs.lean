@@ -26,6 +26,12 @@ finite-family decreasing order statistics `Statistics.descOrderStat` on `ι → 
    the fraction `ω_j(x)` of maximizing `k`-subsets containing `j`, summing to `k`, satisfying the
    exact piecewise binomial-ratio formula `tieInclusionWeight_eq`, slice monotonicity
    `monotone_tieInclusionWeight_slice`, and measurability.
+
+## References
+
+* Damian Kozbur, *Dimension-Free Anticoncentration Bounds for Gaussian Order Statistics with
+  Discussion of Applications to Multiple Testing*, arXiv:2107.10766 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

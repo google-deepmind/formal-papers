@@ -47,6 +47,11 @@ weight `Equiv.Perm.derangedMatrixWeight` (and its integer extension `derangedMat
   `Equiv.Perm.zeroDiagContingencyMatrices_three_one_zero_empty`,
   `Equiv.Perm.derangedMatrixWeightInt_neg_witness`: concrete `Fin 3` non-vacuity and sharpness
   witnesses.
+
+## References
+
+* Felipe Gonçalves, *A component-wise inequality for permutation matches*, arXiv:2609.31979
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -129,7 +134,7 @@ theorem twoVarWeight_eq_sum_choose (M N a b : ℕ) :
         (MvPolynomial.C (N.choose p) *
           (MvPolynomial.X 0 ^ p * MvPolynomial.X 1 ^ p))).coeff
         (Finsupp.single (0 : Fin 2) a + Finsupp.single 1 b) =
-        if u + p = a ∧ v + p = b then
+        if a = u + p ∧ b = v + p then
           N.choose p * M.choose u * M.choose v else 0 := by
     intro u v p
     have hpow :
@@ -158,7 +163,7 @@ theorem twoVarWeight_eq_sum_choose (M N a b : ℕ) :
   simp_rw [hterm]
   have hinner : ∀ p : ℕ,
       (∑ u ∈ Finset.range (M + 1), ∑ v ∈ Finset.range (M + 1),
-        if u + p = a ∧ v + p = b then
+        if a = u + p ∧ b = v + p then
           N.choose p * M.choose u * M.choose v else 0) =
         if p ≤ min a b then
           N.choose p * M.choose (a - p) * M.choose (b - p) else 0 := by
@@ -169,7 +174,7 @@ theorem twoVarWeight_eq_sum_choose (M N a b : ℕ) :
       rw [ite_eq_left hp]
       have hvsum : ∀ u : ℕ,
           (∑ v ∈ Finset.range (M + 1),
-            if u + p = a ∧ v + p = b then
+            if a = u + p ∧ b = v + p then
               N.choose p * M.choose u * M.choose v else 0) =
             if u = a - p then
               N.choose p * M.choose (a - p) * M.choose (b - p) else 0 := by
@@ -315,7 +320,7 @@ theorem twoVarWeight_eq_sum_diag (M N a b : ℕ) :
   simp_rw [MvPolynomial.coeff_sum, MvPolynomial.coeff_monomial, finsupp_single01_eq_iff]
   have hinner : ∀ k ∈ Finset.range (M + 1),
       (∑ j ∈ Finset.range (k + 1), ∑ t ∈ Finset.range (N + M - k + 1),
-        if j + t = a ∧ (k - j) + t = b then
+        if a = j + t ∧ b = (k - j) + t then
           M.choose k * (N + M - k).choose t * k.choose j else 0) =
         ∑ t ∈ Finset.range (min a b + 1),
           if t ≤ N + M - k ∧ k = a + b - 2 * t then
@@ -324,7 +329,7 @@ theorem twoVarWeight_eq_sum_diag (M N a b : ℕ) :
     rw [Finset.sum_comm]
     have hsub : ∀ t ∈ Finset.range (N + M - k + 1),
         (∑ j ∈ Finset.range (k + 1),
-          if j + t = a ∧ (k - j) + t = b then
+          if a = j + t ∧ b = (k - j) + t then
             M.choose k * (N + M - k).choose t * k.choose j else 0) =
           if t ≤ min a b ∧ k = a + b - 2 * t then
             M.choose k * (N + M - k).choose t * k.choose (a - t) else 0 := by

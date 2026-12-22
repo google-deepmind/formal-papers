@@ -41,6 +41,11 @@ six-dimensional paraboloid additive energy bound.
   in terms of `Finset.addEnergy`.
 * `FiniteFieldRestriction.addEnergy_paraboloid_six_le`: the six-dimensional paraboloid additive
   energy bound over any finite field of odd characteristic.
+
+## References
+
+* Mark Lewko, *A bilinear approach to the finite field restriction problem, II*,
+  arXiv:2606.22882 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -72,7 +77,7 @@ private lemma exists_primitive_addChar_complex (F : Type*) [Field F] [Finite F] 
     ∃ e : AddChar F ℂ, e.IsPrimitive := by
   let p := ringChar F
   have hp : Fact p.Prime := ⟨CharP.char_is_prime F p⟩
-  have hne : NeZero p := ⟨hp.1.ne_zero⟩
+  have hne : NeZero p := ⟨hp.out.ne_zero⟩
   let _ : Algebra (ZMod p) F := ZMod.algebra F p
   let ψ : AddChar F ℂ :=
     (ZMod.stdAddChar (N := p)).compAddMonoidHom (Algebra.trace (ZMod p) F).toAddMonoidHom
@@ -556,27 +561,29 @@ theorem ffConv_sliceEmbed_eq_of_snd_ne [Field F] [Fintype F] [DecidableEq F]
 private def sliceChangeOfVarsEquiv [Field F] (hF : ringChar F ≠ 2) (m : ℕ) :
     ((Fin m → F) × {t : F // t ≠ 0}) ≃ ((Fin m → F) × {s : F // s ≠ 0}) where
   toFun p :=
-    ((2 * p.2.1)⁻¹ • p.1,
-      ⟨-(4 * p.2.1)⁻¹, neg_ne_zero.mpr (inv_ne_zero (mul_ne_zero (four_ne_zero hF) p.2.2))⟩)
+    ((2 * p.2.val)⁻¹ • p.1,
+      ⟨-(4 * p.2.val)⁻¹,
+        neg_ne_zero.mpr (inv_ne_zero (mul_ne_zero (four_ne_zero hF) p.2.property))⟩)
   invFun q :=
-    ((-(2 * q.2.1)⁻¹) • q.1,
-      ⟨-(4 * q.2.1)⁻¹, neg_ne_zero.mpr (inv_ne_zero (mul_ne_zero (four_ne_zero hF) q.2.2))⟩)
+    ((-(2 * q.2.val)⁻¹) • q.1,
+      ⟨-(4 * q.2.val)⁻¹,
+        neg_ne_zero.mpr (inv_ne_zero (mul_ne_zero (four_ne_zero hF) q.2.property))⟩)
   left_inv p := by
     have h2 : (2 : F) ≠ 0 := Ring.two_ne_zero hF
     have h4 : (4 : F) ≠ 0 := four_ne_zero hF
-    have ht : p.2.1 ≠ 0 := p.2.2
+    have ht : p.2.val ≠ 0 := p.2.property
     ext i
     · simp only [Pi.smul_apply, smul_eq_mul]
-      have hsc : -(2 * -(4 * p.2.1)⁻¹)⁻¹ * (2 * p.2.1)⁻¹ = 1 := by field_simp [h2, h4, ht]; ring
+      have hsc : -(2 * -(4 * p.2.val)⁻¹)⁻¹ * (2 * p.2.val)⁻¹ = 1 := by field_simp [h2, h4, ht]; ring
       rw [← mul_assoc, hsc, one_mul]
     · simp only; field_simp [h2, h4, ht]
   right_inv q := by
     have h2 : (2 : F) ≠ 0 := Ring.two_ne_zero hF
     have h4 : (4 : F) ≠ 0 := four_ne_zero hF
-    have hs : q.2.1 ≠ 0 := q.2.2
+    have hs : q.2.val ≠ 0 := q.2.property
     ext i
     · simp only [Pi.smul_apply, smul_eq_mul]
-      have hsc : (2 * -(4 * q.2.1)⁻¹)⁻¹ * -(2 * q.2.1)⁻¹ = 1 := by field_simp [h2, h4, hs]; ring
+      have hsc : (2 * -(4 * q.2.val)⁻¹)⁻¹ * -(2 * q.2.val)⁻¹ = 1 := by field_simp [h2, h4, hs]; ring
       rw [← mul_assoc, hsc, one_mul]
     · simp only; field_simp [h2, h4, hs]
 
@@ -597,19 +604,20 @@ theorem ffLpNorm_four_ffConv_sliceEmbed_le [Field F] [Fintype F] [DecidableEq F]
     congr 1; push_cast; ring
   rw [hqpow]
   have hnorm_ne : ∀ (u : Fin m → F) (t : {t : F // t ≠ 0}),
-      ‖ffConv (sliceEmbed z g) (paraboloidKernel e) (u, t.1 + z)‖ ^ 4 =
+      ‖ffConv (sliceEmbed z g) (paraboloidKernel e) (u, t.val + z)‖ ^ 4 =
         (Fintype.card F : ℝ) ^ (2 * m) *
           ‖paraboloidExt e (paraboloidSliceLift g)
             ((sliceChangeOfVarsEquiv hF m (u, t)).1,
-             (sliceChangeOfVarsEquiv hF m (u, t)).2.1)‖ ^ 4 := fun u t ↦ by
-    rw [ffConv_sliceEmbed_eq_of_snd_ne hF e z g (by simpa using t.2),
-      show (u, t.1 + z).2 - z = t.1 by simp, norm_mul, norm_mul, norm_pow,
-      norm_quadGaussSum_eq_sqrt_card hF he t.2, norm_addChar_eq_one, mul_one, mul_pow, ← pow_mul,
+             (sliceChangeOfVarsEquiv hF m (u, t)).2.val)‖ ^ 4 := fun u t ↦ by
+    rw [ffConv_sliceEmbed_eq_of_snd_ne hF e z g (by simpa using t.property),
+      show (u, t.val + z).2 - z = t.val by simp, norm_mul, norm_mul, norm_pow,
+      norm_quadGaussSum_eq_sqrt_card hF he t.property, norm_addChar_eq_one, mul_one, mul_pow,
+        ← pow_mul,
       show m * 4 = 2 * (2 * m) by ring, pow_mul, Real.sq_sqrt hcard_pos.le]; rfl
   have hshift :
       ∑ x : (Fin m → F) × F, ‖ffConv (sliceEmbed z g) (paraboloidKernel e) x‖ ^ 4 =
         ∑ p : (Fin m → F) × {t : F // t ≠ 0},
-          ‖ffConv (sliceEmbed z g) (paraboloidKernel e) (p.1, p.2.1 + z)‖ ^ 4 := by
+          ‖ffConv (sliceEmbed z g) (paraboloidKernel e) (p.1, p.2.val + z)‖ ^ 4 := by
     rw [Fintype.sum_prod_type, Fintype.sum_prod_type]
     refine Finset.sum_congr rfl fun u _ ↦ ?_
     rw [Fintype.sum_equiv (Equiv.addRight (-z)) _
@@ -619,20 +627,21 @@ theorem ffLpNorm_four_ffConv_sliceEmbed_le [Field F] [Fintype F] [DecidableEq F]
       zero_add]
     exact Finset.sum_bij (fun t ht ↦ ⟨t, (Finset.mem_erase.mp ht).1⟩)
       (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-      (fun b _ ↦ ⟨b.1, Finset.mem_erase.mpr ⟨b.2, Finset.mem_univ _⟩, rfl⟩) (fun _ _ ↦ rfl)
+      (fun b _ ↦ ⟨b.val, Finset.mem_erase.mpr ⟨b.property, Finset.mem_univ _⟩, rfl⟩) (fun _ _ ↦ rfl)
   rw [hshift]
   simp_rw [hnorm_ne, ← Finset.mul_sum]
   rw [Fintype.sum_equiv (sliceChangeOfVarsEquiv hF m) _
-    (fun q ↦ ‖paraboloidExt e (paraboloidSliceLift g) (q.1, q.2.1)‖ ^ 4) (fun _ ↦ rfl)]
+    (fun q ↦ ‖paraboloidExt e (paraboloidSliceLift g) (q.1, q.2.val)‖ ^ 4) (fun _ ↦ rfl)]
   refine mul_le_mul_of_nonneg_left ?_ (pow_nonneg hcard_pos.le _)
   rw [Fintype.sum_prod_type, Fintype.sum_prod_type]
   refine Finset.sum_le_sum fun u _ ↦ ?_
   have hsub_sum :
-      ∑ s : {s : F // s ≠ 0}, ‖paraboloidExt e (paraboloidSliceLift g) (u, s.1)‖ ^ 4 =
+      ∑ s : {s : F // s ≠ 0}, ‖paraboloidExt e (paraboloidSliceLift g) (u, s.val)‖ ^ 4 =
         ∑ s ∈ Finset.univ.erase (0 : F), ‖paraboloidExt e (paraboloidSliceLift g) (u, s)‖ ^ 4 :=
     (Finset.sum_bij (fun s hs ↦ ⟨s, (Finset.mem_erase.mp hs).1⟩)
       (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-      (fun b _ ↦ ⟨b.1, Finset.mem_erase.mpr ⟨b.2, Finset.mem_univ _⟩, rfl⟩) (fun _ _ ↦ rfl)).symm
+      (fun b _ ↦ ⟨b.val, Finset.mem_erase.mpr ⟨b.property, Finset.mem_univ _⟩,
+        rfl⟩) (fun _ _ ↦ rfl)).symm
   rw [hsub_sum]
   exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.erase_subset _ _)
     fun _ _ _ ↦ pow_nonneg (norm_nonneg _) 4

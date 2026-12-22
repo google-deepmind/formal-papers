@@ -27,6 +27,11 @@ closure extensions across `T ⊆ S ⊆ closure T` and non-vacuity / unboundednes
 * `ProbabilityTheory.exists_holderModification_of_not_isClosed_isBounded`,
   `ProbabilityTheory.not_holderWith_sq_univ`,
   `ProbabilityTheory.exists_isKolmogorovProcess_univ_not_exists_holderModification`.
+
+## References
+
+* Balázs Bárány, Michał Rams, *Smoothness of random self-similar measures on the line and the
+  existence of interior points*, arXiv:2412.06008 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -40,7 +45,7 @@ private lemma isometry_inclusion {α : Type*} [PseudoEMetricSpace α] {T S : Set
 private lemma denseRange_inclusion_of_subset_closure {α : Type*} [PseudoMetricSpace α]
     {T S : Set α} (hTS : T ⊆ S) (hS : S ⊆ closure T) : DenseRange (Set.inclusion hTS) := by
   intro x; rw [Metric.mem_closure_iff]; intro ε hε
-  obtain ⟨y, hyT, hxy⟩ := Metric.mem_closure_iff.mp (hS x.2) ε hε
+  obtain ⟨y, hyT, hxy⟩ := Metric.mem_closure_iff.mp (hS x.property) ε hε
   exact ⟨⟨y, hTS hyT⟩, ⟨⟨y, hyT⟩, rfl⟩, hxy⟩
 
 /-- **Unique continuous and Hölder-preserving extension across `T ⊆ S ⊆ closure T`**: any
@@ -51,14 +56,14 @@ theorem HolderWith.existsUnique_extend_of_subset_closure
     {α E : Type*} [PseudoMetricSpace α] [MetricSpace E] [CompleteSpace E] {T S : Set α}
     (hTS : T ⊆ S) (hS : S ⊆ closure T) {K γ : ℝ≥0} {f : T → E} (hf : HolderWith K γ f)
     (hγ : 0 < (γ : ℝ)) :
-    ∃ g : S → E, Continuous g ∧ (∀ t : T, g ⟨t.1, hTS t.2⟩ = f t) ∧ HolderWith K γ g ∧
-      ∀ g' : S → E, Continuous g' → (∀ t : T, g' ⟨t.1, hTS t.2⟩ = f t) → g' = g := by
+    ∃ g : S → E, Continuous g ∧ (∀ t : T, g ⟨t.val, hTS t.property⟩ = f t) ∧ HolderWith K γ g ∧
+      ∀ g' : S → E, Continuous g' → (∀ t : T, g' ⟨t.val, hTS t.property⟩ = f t) → g' = g := by
   have hi : IsUniformInducing (Set.inclusion hTS) := (isometry_inclusion hTS).isUniformInducing
   have hd : DenseRange (Set.inclusion hTS) := denseRange_inclusion_of_subset_closure hTS hS
   have hu : UniformContinuous f := hf.uniformContinuous (NNReal.coe_pos.mp hγ)
   let g : S → E := (hi.isDenseInducing hd).extend f
   have hg_cont : Continuous g := (uniformContinuous_uniformly_extend hi hd hu).continuous
-  have hg_ext : ∀ t : T, g ⟨t.1, hTS t.2⟩ = f t := uniformly_extend_of_ind hi hd hu
+  have hg_ext : ∀ t : T, g ⟨t.val, hTS t.property⟩ = f t := uniformly_extend_of_ind hi hd hu
   have hg_hold : HolderWith K γ g := fun x y ↦ by
     let F : Set (S × S) :=
       {q : S × S | edist (g q.1) (g q.2) ≤ (K : ℝ≥0∞) * edist q.1 q.2 ^ (γ : ℝ)}
@@ -67,8 +72,8 @@ theorem HolderWith.existsUnique_extend_of_subset_closure
         (ENNReal.continuous_rpow_const.comp continuous_edist))
     have hsub : range (Prod.map (Set.inclusion hTS) (Set.inclusion hTS)) ⊆ F := by
       rintro _ ⟨⟨t₁, t₂⟩, rfl⟩
-      change edist (g ⟨t₁.1, hTS t₁.2⟩) (g ⟨t₂.1, hTS t₂.2⟩) ≤
-        (K : ℝ≥0∞) * edist (⟨t₁.1, hTS t₁.2⟩ : S) ⟨t₂.1, hTS t₂.2⟩ ^ (γ : ℝ)
+      change edist (g ⟨t₁.val, hTS t₁.property⟩) (g ⟨t₂.val, hTS t₂.property⟩) ≤
+        (K : ℝ≥0∞) * edist (⟨t₁.val, hTS t₁.property⟩ : S) ⟨t₂.val, hTS t₂.property⟩ ^ (γ : ℝ)
       rw [hg_ext t₁, hg_ext t₂]; exact hf t₁ t₂
     exact hclosed.closure_subset_iff.mpr hsub ((hd.prodMap hd).closure_eq.symm ▸ mem_univ (x, y))
   exact ⟨g, hg_cont, hg_ext, hg_hold, fun g' hg'_cont hg'_ext ↦
@@ -79,9 +84,9 @@ in `T` and `S ⊆ closure T`, there exists `k : S → ℕ → ℕ` with `d (k x 
 theorem exists_seq_tendsto_inclusion_of_subset_closure {α : Type*} [PseudoMetricSpace α]
     {T S : Set α} (hTS : T ⊆ S) (hS : S ⊆ closure T) {d : ℕ → T} (hd : DenseRange d) :
     ∃ k : S → ℕ → ℕ, ∀ x : S,
-      Tendsto (fun n : ℕ ↦ (⟨(d (k x n)).1, hTS (d (k x n)).2⟩ : S)) atTop (𝓝 x) := by
+      Tendsto (fun n : ℕ ↦ (⟨(d (k x n)).val, hTS (d (k x n)).property⟩ : S)) atTop (𝓝 x) := by
   classical
-  let dS : ℕ → S := fun i ↦ ⟨(d i).1, hTS (d i).2⟩
+  let dS : ℕ → S := fun i ↦ ⟨(d i).val, hTS (d i).property⟩
   have hdS : DenseRange dS :=
     (denseRange_inclusion_of_subset_closure hTS hS).comp hd (isometry_inclusion hTS).continuous
   have hex (x : S) (n : ℕ) : ∃ i : ℕ, dist (dS i) x < ((n : ℝ) + 1)⁻¹ := by
@@ -107,15 +112,15 @@ theorem exists_measurable_holderWith_extend_of_denseRange
     {Y : T → Ω → E} (hmeas : ∀ i : ℕ, Measurable (Y (d i)))
     (hhold : ∀ ω : Ω, ∃ γ : ℝ≥0, 0 < (γ : ℝ) ∧ ∃ K : ℝ≥0, HolderWith K γ (fun t : T ↦ Y t ω)) :
     ∃ Y_ext : S → Ω → E, (∀ x : S, Measurable (Y_ext x)) ∧
-      (∀ (t : T) (ω : Ω), Y_ext ⟨t.1, hTS t.2⟩ ω = Y t ω) ∧
+      (∀ (t : T) (ω : Ω), Y_ext ⟨t.val, hTS t.property⟩ ω = Y t ω) ∧
       (∀ ω : Ω, Continuous (fun x : S ↦ Y_ext x ω)) ∧
       (∀ (ω : Ω) (K γ : ℝ≥0), 0 < (γ : ℝ) → HolderWith K γ (fun t : T ↦ Y t ω) →
         HolderWith K γ (fun x : S ↦ Y_ext x ω)) ∧
       ∀ Z : S → Ω → E, (∀ ω : Ω, Continuous (fun x : S ↦ Z x ω)) →
-        (∀ (t : T) (ω : Ω), Z ⟨t.1, hTS t.2⟩ ω = Y t ω) → Z = Y_ext := by
+        (∀ (t : T) (ω : Ω), Z ⟨t.val, hTS t.property⟩ ω = Y t ω) → Z = Y_ext := by
   classical
-  have hex_ω (ω : Ω) : ∃ g : S → E, Continuous g ∧ (∀ t : T, g ⟨t.1, hTS t.2⟩ = Y t ω) ∧
-      ∀ g' : S → E, Continuous g' → (∀ t : T, g' ⟨t.1, hTS t.2⟩ = Y t ω) → g' = g :=
+  have hex_ω (ω : Ω) : ∃ g : S → E, Continuous g ∧ (∀ t : T, g ⟨t.val, hTS t.property⟩ = Y t ω) ∧
+      ∀ g' : S → E, Continuous g' → (∀ t : T, g' ⟨t.val, hTS t.property⟩ = Y t ω) → g' = g :=
     let ⟨_, hγ, _, hK⟩ := hhold ω
     let ⟨g, hg_c, hg_e, _, hg_u⟩ := hK.existsUnique_extend_of_subset_closure hTS hS hγ
     ⟨g, hg_c, hg_e, hg_u⟩
@@ -143,15 +148,15 @@ theorem exists_measurable_holderWith_extend_of_subset_closure
     (hmeas : ∀ t : T, Measurable (Y t))
     (hhold : ∀ ω : Ω, ∃ γ : ℝ≥0, 0 < (γ : ℝ) ∧ ∃ K : ℝ≥0, HolderWith K γ (fun t : T ↦ Y t ω)) :
     ∃ Y_ext : S → Ω → E, (∀ x : S, Measurable (Y_ext x)) ∧
-      (∀ (t : T) (ω : Ω), Y_ext ⟨t.1, hTS t.2⟩ ω = Y t ω) ∧
+      (∀ (t : T) (ω : Ω), Y_ext ⟨t.val, hTS t.property⟩ ω = Y t ω) ∧
       (∀ ω : Ω, Continuous (fun x : S ↦ Y_ext x ω)) ∧
       (∀ (ω : Ω) (K γ : ℝ≥0), 0 < (γ : ℝ) → HolderWith K γ (fun t : T ↦ Y t ω) →
         HolderWith K γ (fun x : S ↦ Y_ext x ω)) ∧
       ∀ Z : S → Ω → E, (∀ ω : Ω, Continuous (fun x : S ↦ Z x ω)) →
-        (∀ (t : T) (ω : Ω), Z ⟨t.1, hTS t.2⟩ ω = Y t ω) → Z = Y_ext := by
+        (∀ (t : T) (ω : Ω), Z ⟨t.val, hTS t.property⟩ ω = Y t ω) → Z = Y_ext := by
   rcases T.eq_empty_or_nonempty with rfl | hTne
-  · have : IsEmpty S := ⟨fun x ↦ by simpa [closure_empty] using hS x.2⟩
-    exact ⟨fun x ↦ isEmptyElim x, fun x ↦ isEmptyElim x, fun t ↦ t.2.elim,
+  · have : IsEmpty S := ⟨fun x ↦ by simpa [closure_empty] using hS x.property⟩
+    exact ⟨fun x ↦ isEmptyElim x, fun x ↦ isEmptyElim x, fun t ↦ t.property.elim,
       fun _ ↦ continuous_of_discreteTopology, fun _ _ _ _ _ ↦ HolderWith.of_isEmpty,
       fun _ _ _ ↦ funext fun x ↦ isEmptyElim x⟩
   · have : Nonempty T := hTne.to_subtype
@@ -190,9 +195,11 @@ private lemma exists_edist_le_of_isBounded {S : Set ℝ} (hS : Bornology.IsBound
   obtain ⟨R, hR⟩ := hS.subset_closedBall (0 : ℝ)
   refine ⟨(2 * max 0 R).toNNReal, fun x y ↦ ?_⟩
   have hx : |(x : ℝ)| ≤ max 0 R :=
-    (by simpa using Metric.mem_closedBall.mp (hR x.2) : |(x : ℝ)| ≤ R).trans (le_max_right 0 R)
+    (by simpa using Metric.mem_closedBall.mp (hR x.property) : |(x : ℝ)| ≤
+      R).trans (le_max_right 0 R)
   have hy : |(y : ℝ)| ≤ max 0 R :=
-    (by simpa using Metric.mem_closedBall.mp (hR y.2) : |(y : ℝ)| ≤ R).trans (le_max_right 0 R)
+    (by simpa using Metric.mem_closedBall.mp (hR y.property) : |(y : ℝ)| ≤
+      R).trans (le_max_right 0 R)
   have hd : dist x y ≤ ((2 * max 0 R).toNNReal : ℝ) := by
     rw [Real.coe_toNNReal _ (by positivity), Subtype.dist_eq, Real.dist_eq, abs_le]
     exact ⟨by linarith [(abs_le.mp hx).1, (abs_le.mp hy).2],
@@ -345,7 +352,7 @@ private lemma subsetProjCell_active_and_mem {T : Set ℝ} {a L : ℝ} {d : ℕ �
     exact ⟨(mul_lt_mul_of_pos_right (by dsimp [subsetProjCell]; linarith) (by positivity)).trans_eq
       hident, hident.symm.trans_lt (mul_lt_mul_of_pos_right hfl_lt (by positivity))⟩
   have hcont : Continuous (subsetNormCoord (T := T) a L) :=
-    (continuous_subtype_val.sub continuous_const).div_const L
+    (continuous_subtypeVal.sub continuous_const).div_const L
   obtain ⟨_, hyV, m, rfl⟩ := mem_closure_iff.mp (hd t) _ (isOpen_Ioo.preimage hcont) htV
   exact ⟨⟨hlt, m, hyV⟩, htV⟩
 
@@ -363,21 +370,21 @@ private lemma dist_subsetProjNet_le {T : Set ℝ} {a L : ℝ} {d : ℕ → T} (h
   rw [dist_eq_mul_subsetNormCoord hL]
   exact (mul_le_mul_of_nonneg_left habs hL.le).trans_eq (by ring)
 
-private def edgeDstLevel (n : ℕ) (c : Fin 3) : ℕ := if c.1 = 0 then n else n + 1
+private def edgeDstLevel (n : ℕ) (c : Fin 3) : ℕ := if c.val = 0 then n else n + 1
 
-private def edgeDstCell (k : ℕ) (c : Fin 3) : ℕ := if c.1 = 0 then k + 1 else 2 * k + (c.1 - 1)
+private def edgeDstCell (k : ℕ) (c : Fin 3) : ℕ := if c.val = 0 then k + 1 else 2 * k + (c.val - 1)
 
 private def subsetEdgeActive {T : Set ℝ} (a L : ℝ) (d : ℕ → T) (n : ℕ)
     (e : Fin 3 × Fin (2 ^ n)) : Prop :=
-  subsetActivePred a L d n e.2.1 ∧
-    subsetActivePred a L d (edgeDstLevel n e.1) (edgeDstCell e.2.1 e.1)
+  subsetActivePred a L d n e.2.val ∧
+    subsetActivePred a L d (edgeDstLevel n e.1) (edgeDstCell e.2.val e.1)
 
 private noncomputable def subsetEdgeSrc {T : Set ℝ} (a L : ℝ) (d : ℕ → T) (n : ℕ)
-    (e : Fin 3 × Fin (2 ^ n)) : T := subsetCellRep a L d n e.2.1
+    (e : Fin 3 × Fin (2 ^ n)) : T := subsetCellRep a L d n e.2.val
 
 private noncomputable def subsetEdgeDst {T : Set ℝ} (a L : ℝ) (d : ℕ → T) (n : ℕ)
     (e : Fin 3 × Fin (2 ^ n)) : T :=
-  subsetCellRep a L d (edgeDstLevel n e.1) (edgeDstCell e.2.1 e.1)
+  subsetCellRep a L d (edgeDstLevel n e.1) (edgeDstCell e.2.val e.1)
 
 private lemma dist_subsetEdge_le {T : Set ℝ} {a L : ℝ} {d : ℕ → T} (hL : 0 < L)
     {n : ℕ} {e : Fin 3 × Fin (2 ^ n)} (hact : subsetEdgeActive a L d n e) :
@@ -516,14 +523,14 @@ private lemma tendsto_and_holderWith_of_mem_subsetGoodSet
           (2 : ℝ) ^ ((n : ℝ) * β) ≤ coarse n := by
         dsimp [subsetEdgeSrc, subsetEdgeDst, edgeDstLevel, edgeDstCell, coarse]
         refine (Finset.single_le_sum (f := fun k ↦ dist (Z (subsetCellRep a L d n k) ω)
-            (Z (subsetCellRep a L d (if e.1.1 = 0 then n else n + 1)
-              (if e.1.1 = 0 then k + 1 else 2 * k + (e.1.1 - 1))) ω) * (2 : ℝ) ^ ((n : ℝ) * β))
-          (fun _ _ ↦ by positivity) (Finset.mem_range.mpr e.2.2)).trans
+            (Z (subsetCellRep a L d (if e.1.val = 0 then n else n + 1)
+              (if e.1.val = 0 then k + 1 else 2 * k + (e.1.val - 1))) ω) * (2 : ℝ) ^ ((n : ℝ) * β))
+          (fun _ _ ↦ by positivity) (Finset.mem_range.mpr e.2.isLt)).trans
           (Finset.single_le_sum (f := fun c ↦ ∑ k ∈ Finset.range (2 ^ n),
               dist (Z (subsetCellRep a L d n k) ω)
                 (Z (subsetCellRep a L d (if c = 0 then n else n + 1)
                   (if c = 0 then k + 1 else 2 * k + (c - 1))) ω) * (2 : ℝ) ^ ((n : ℝ) * β))
-            (fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ by positivity) (Finset.mem_range.mpr e.1.2))
+            (fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ by positivity) (Finset.mem_range.mpr e.1.isLt))
       have hs1 := Finset.single_le_sum (fun m _ ↦ hcoarse_nn m)
         (Finset.mem_range.mpr (lt_of_not_ge hn))
       have hle : dist (Z (subsetEdgeSrc a L d n e) ω) (Z (subsetEdgeDst a L d n e) ω) *
@@ -617,7 +624,7 @@ theorem IsAEKolmogorovProcess.exists_measurable_holderModification_of_isBounded
         ∃ K : ℝ≥0, HolderWith K γ (fun t : T ↦ Y t ω) := by
   classical
   rcases T.eq_empty_or_nonempty with rfl | hTne
-  · exact ⟨fun t ↦ t.2.elim, fun t ↦ t.2.elim, fun t ↦ t.2.elim,
+  · exact ⟨fun t ↦ t.property.elim, fun t ↦ t.property.elim, fun t ↦ t.property.elim,
       fun _ ↦ continuous_of_discreteTopology, fun _ _ _ ↦ ⟨0, HolderWith.of_isEmpty⟩⟩
   rcases isEmpty_or_nonempty Ω with hΩ | hΩ
   · exact ⟨X, fun _ _ _ ↦ Subsingleton.measurableSet, IsModification.refl P X,
@@ -632,7 +639,7 @@ theorem IsAEKolmogorovProcess.exists_measurable_holderModification_of_isBounded
   have hL : 0 < L := by dsimp [L, R₀]; linarith [le_max_left (0 : ℝ) R_raw]
   have hbounds (t : T) : 0 < subsetNormCoord a L t ∧ subsetNormCoord a L t < 1 := by
     have ht : |(t : ℝ)| ≤ R₀ :=
-      (by simpa using Metric.mem_closedBall.mp (hR_raw t.2) : |(t : ℝ)| ≤ R_raw).trans
+      (by simpa using Metric.mem_closedBall.mp (hR_raw t.property) : |(t : ℝ)| ≤ R_raw).trans
         (le_max_right 0 R_raw)
     exact ⟨div_pos (by dsimp [a]; linarith [(abs_le.mp ht).1]) hL,
       (div_lt_one hL).mpr (by dsimp [a, L]; linarith [(abs_le.mp ht).2])⟩
@@ -791,7 +798,7 @@ theorem exists_holderModification_closure_of_isBounded_integral
     (hint : ∀ a b : T, Integrable (fun ω ↦ |X a ω - X b ω| ^ p) P)
     (hbound : ∀ a b : T, ∫ ω, |X a ω - X b ω| ^ p ∂P ≤ C * |(a : ℝ) - (b : ℝ)| ^ α) :
     ∃ Y_ext : S → Ω → ℝ, (∀ x : S, Measurable (Y_ext x)) ∧
-      (∀ t : T, P {ω | X t ω = Y_ext ⟨t.1, hTS t.2⟩ ω} = 1) ∧
+      (∀ t : T, P {ω | X t ω = Y_ext ⟨t.val, hTS t.property⟩ ω} = 1) ∧
       (∀ ω : Ω, Continuous (fun x : S ↦ Y_ext x ω)) ∧
       ∀ (ω : Ω) (γ : ℝ≥0), (γ : ℝ) < (α - 1) / p →
         ∃ K : ℝ≥0, HolderWith K γ (fun x : S ↦ Y_ext x ω) := by
@@ -844,7 +851,8 @@ theorem exists_holderModification_of_not_isClosed_isBounded :
     have hsub : |X a ω - X b ω| ≤ 1 := by
       dsimp [X]; rw [← mul_sub, abs_mul, abs_of_nonneg hω.1]
       have : |(a : ℝ) - (b : ℝ)| ≤ 1 :=
-        abs_le.mpr ⟨by linarith [a.2.1.1, b.2.1.2], by linarith [a.2.1.2, b.2.1.1]⟩
+        abs_le.mpr ⟨by linarith [a.property.1.1, b.property.1.2], by linarith [a.property.1.2,
+          b.property.1.1]⟩
       nlinarith [hω.2, abs_nonneg ((a : ℝ) - (b : ℝ))]
     nlinarith [abs_nonneg (X a ω - X b ω)]
   have hbound (a b : T) :

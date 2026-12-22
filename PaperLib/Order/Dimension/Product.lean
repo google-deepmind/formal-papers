@@ -64,6 +64,11 @@ standard examples, and chain-product absorbency:
   `Order.posetAbsorbency_eq_zero_of_boundedOrder`,
   `Order.two_le_posetAbsorbency_standardExample`, `Order.posetAbsorbency_standardExample_two`:
   chain-product absorbency and its behavior on bounded posets and standard examples.
+
+## References
+
+* George M. Bergman, *Further thoughts on dimensions of posets*, arXiv:2607.13385 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -195,10 +200,10 @@ private lemma posetDim_le_card_filter_not_realizer {P Q : Type*} [PartialOrder P
   let S : Finset (Fin d) := Finset.univ.filter fun r ↦ ¬ L r (tP, bQ) (bP, tQ)
   have hcomap : IsRealizer (fun r : Fin d ↦ fun x y : P ↦ L r (x, bQ) (y, bQ)) :=
     hL.comap (prodLeftOrderEmbedding bQ)
-  let M : S → P → P → Prop := fun r x y ↦ L r.1 (x, bQ) (y, bQ)
+  let M : S → P → P → Prop := fun r x y ↦ L r.val (x, bQ) (y, bQ)
   have hM : IsRealizer M := by
-    refine IsRealizer.of_forall_isLinearOrder (fun r ↦ hcomap.isLinearOrder r.1) fun x y ↦ ?_
-    refine ⟨fun hxy r ↦ hcomap.le_of_le r.1 hxy, fun hall ↦ ?_⟩
+    refine IsRealizer.of_forall_isLinearOrder (fun r ↦ hcomap.isLinearOrder r.val) fun x y ↦ ?_
+    refine ⟨fun hxy r ↦ hcomap.le_of_le r.val hxy, fun hall ↦ ?_⟩
     by_contra hxy
     have hnot : ¬ ((x, bQ) : P × Q) ≤ (y, tQ) := fun h ↦ hxy h.1
     obtain ⟨r, -, hr_not⟩ := hL.exists_swap_of_not_le hnot
@@ -800,18 +805,18 @@ theorem AbsorbsChainArity.antitone {P : Type*} [PartialOrder P] [Finite P]
     exact le_rfl
   let pad : (∀ i : Fin k₁, Fin (m i)) → (∀ j : Fin k₂, Fin (m' j)) := fun f j ↦
     if hj : (j : ℕ) < k₁ then
-      ⟨(f ⟨j, hj⟩).1, by simpa only [m', hj, ↓reduceDIte] using (f ⟨j, hj⟩).2⟩
+      ⟨(f ⟨j, hj⟩).val, by simpa only [m', hj, ↓reduceDIte] using (f ⟨j, hj⟩).isLt⟩
     else ⟨0, by simp [m', hj]⟩
   let unpad : (∀ j : Fin k₂, Fin (m' j)) → (∀ i : Fin k₁, Fin (m i)) := fun g i ↦
-    ⟨(g ⟨i.1, lt_of_lt_of_le i.2 h⟩).1, by
-      simpa only [m', i.2, ↓reduceDIte] using (g ⟨i.1, lt_of_lt_of_le i.2 h⟩).2⟩
+    ⟨(g ⟨i.val, lt_of_lt_of_le i.isLt h⟩).val, by
+      simpa only [m', i.isLt, ↓reduceDIte] using (g ⟨i.val, lt_of_lt_of_le i.isLt h⟩).isLt⟩
   let eqv : (P × ∀ i : Fin k₁, Fin (m i)) ≃ (P × ∀ j : Fin k₂, Fin (m' j)) :=
     { toFun := fun pf ↦ (pf.1, pad pf.2), invFun := fun pg ↦ (pg.1, unpad pg.2)
-      left_inv := fun pf ↦ Prod.ext rfl (funext fun i ↦ Fin.ext (by simp [pad, unpad, i.2]))
+      left_inv := fun pf ↦ Prod.ext rfl (funext fun i ↦ Fin.ext (by simp [pad, unpad, i.isLt]))
       right_inv := fun pg ↦ Prod.ext rfl (funext fun j ↦ Fin.ext (by
         by_cases hj : (j : ℕ) < k₁
         · simp [pad, unpad, hj]
-        · have hj' : (pg.2 j).1 < 1 := by simpa only [m', hj, ↓reduceDIte] using (pg.2 j).2
+        · have hj' : (pg.2 j).val < 1 := by simpa only [m', hj, ↓reduceDIte] using (pg.2 j).isLt
           simp only [pad, hj, ↓reduceDIte]; omega)) }
   let e : (P × ∀ i : Fin k₁, Fin (m i)) ≃o (P × ∀ j : Fin k₂, Fin (m' j)) :=
     eqv.toOrderIso
@@ -821,7 +826,7 @@ theorem AbsorbsChainArity.antitone {P : Type*} [PartialOrder P] [Finite P]
         · simp [eqv, pad, hj]⟩)
       (fun a b hab ↦ ⟨hab.1, fun i ↦ by
         simpa only [eqv, Equiv.coe_fn_symm_mk, unpad, Fin.le_def] using
-          hab.2 ⟨i.1, lt_of_lt_of_le i.2 h⟩⟩)
+          hab.2 ⟨i.val, lt_of_lt_of_le i.isLt h⟩⟩)
   exact e.posetDim_eq.trans (hk₂ m' hm')
 
 /-- Upper bound on absorbed chain arities: if a finite nonempty partial order $P$ absorbs $k$

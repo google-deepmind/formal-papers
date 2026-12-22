@@ -60,6 +60,11 @@ prescribed base-`b` digit under standard Lean axioms:
   `Nat.dvd_two_of_omitsDigit_three_one`, `Nat.setOf_prime_omitsDigit_three_one_eq_singleton`,
   `Nat.finite_primes_omitsDigit_three_one`, `Nat.setOf_prime_omitsAllCoprimeDecimalDigits_eq`,
   `Nat.finite_primes_omitsAllCoprimeDecimalDigits`.
+
+## References
+
+* Kannan Soundararajan, *The work of James Maynard*, arXiv:2207.03463 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

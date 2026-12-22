@@ -74,6 +74,12 @@ under standard Lean axioms.
 - `Matrix.rotationalSignNonNormalFin2`, `Matrix.rotationalSignImagAxisFin2`: explicit non-normal
   $2 \times 2$ witness with non-diagonal sign matrix $\neq \pm I$ and imaginary-axis singularity
   sharpness witness at $\theta = \pi / 4$.
+
+## References
+
+* Marius Apetrii, Emilian Bulgariu, Ionel-Dumitrel Ghiba, Hassam Khan, Patrizio Neff,
+  *Propagation of Love waves in linear elastic isotropic Cosserat materials*, arXiv:2505.11103
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -595,15 +601,15 @@ theorem rotationalSignIntegral_eq_one_of_re_pos {E : Matrix m m ℂ}
     ((Real.continuous_cos.comp continuous_snd).smul (hEs_cont.comp continuous_fst)).add
       ((continuous_const.mul (Complex.continuous_ofReal.comp
         (Real.continuous_sin.comp continuous_snd))).smul continuous_const)
-  have hAinv_sub : Continuous (fun q : Icc (0 : ℝ) 1 × ℝ ↦ (homotopyDenom E q.1.1 q.2)⁻¹) :=
+  have hAinv_sub : Continuous (fun q : Icc (0 : ℝ) 1 × ℝ ↦ (homotopyDenom E q.1.val q.2)⁻¹) :=
     continuous_iff_continuousAt.mpr fun q ↦
       continuousAt_matrix_inv_of_isUnit
-        (hA_cont.comp (continuous_subtype_val.prodMap continuous_id)).continuousAt
+        (hA_cont.comp (continuous_subtypeVal.prodMap continuous_id)).continuousAt
         (isUnit_cos_add_I_sin_smul_of_re_ne_zero
-          (fun ν hν ↦ (re_pos_of_mem_spectrum_linearHomotopy hE q.1.2 ν hν).ne') q.2)
+          (fun ν hν ↦ (re_pos_of_mem_spectrum_linearHomotopy hE q.1.property ν hν).ne') q.2)
   have hF_sub : Continuous
-      (Function.uncurry fun (q : Icc (0 : ℝ) 1) (θ : ℝ) ↦ homotopyResolvent E q.1 θ) :=
-    hAinv_sub.mul (hB_cont.comp (continuous_subtype_val.prodMap continuous_id))
+      (Function.uncurry fun (q : Icc (0 : ℝ) 1) (θ : ℝ) ↦ homotopyResolvent E q.val θ) :=
+    hAinv_sub.mul (hB_cont.comp (continuous_subtypeVal.prodMap continuous_id))
   have hΦ_contOn : ContinuousOn (homotopyIntegral E) (Icc 0 1) :=
     continuousOn_iff_continuous_domRestrict.mpr
       (intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' hF_sub 0 Real.pi)

@@ -78,6 +78,8 @@ and Hoeffding's lemma for the $2\pi/m$-periodic slice mean.
 * Elizabeth S. Meckes (2019), *The Random Matrix Theory of the Classical Compact Groups*,
   Cambridge Tracts in Mathematics 218, Cambridge University Press, Theorem 5.17, p. 159,
   doi:10.1017/9781108303453.
+* Shima Bab Hadiashar, Ashwin Nayak, *On the Entanglement Cost of One-Shot Compression*,
+  arXiv:1905.02110 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -189,7 +191,7 @@ private lemma continuous_unitary_conj_entry (A : Matrix ι ι ℂ) (a b : ι) :
   have hcont : Continuous (fun U : Matrix.unitaryGroup ι ℂ ↦
       (U : Matrix ι ι ℂ) * A * (U : Matrix ι ι ℂ)ᴴ) := by
     have h1 : Continuous (fun U : Matrix.unitaryGroup ι ℂ ↦ (U : Matrix ι ι ℂ)) :=
-      continuous_subtype_val
+      continuous_subtypeVal
     have h2 : Continuous (fun U : Matrix.unitaryGroup ι ℂ ↦ (U : Matrix ι ι ℂ)ᴴ) :=
       continuous_star.comp h1
     exact (h1.mul continuous_const).mul h2
@@ -409,7 +411,7 @@ theorem haar_expectation_conj_apply [Nonempty ι]
         ∑ i : ι, ((U : Matrix ι ι ℂ) * A * (U : Matrix ι ι ℂ)ᴴ) i i = A.trace := by
       intro U
       have hUU : (U : Matrix ι ι ℂ)ᴴ * (U : Matrix ι ι ℂ) = 1 := by
-        simpa [Matrix.star_eq_conjTranspose] using (Matrix.mem_unitaryGroup_iff').mp U.2
+        simpa [Matrix.star_eq_conjTranspose] using (Matrix.mem_unitaryGroup_iff').mp U.property
       change ((U : Matrix ι ι ℂ) * A * (U : Matrix ι ι ℂ)ᴴ).trace = A.trace
       rw [Matrix.trace_mul_cycle, hUU, Matrix.one_mul]
     simp_rw [hpt]
@@ -512,7 +514,7 @@ private theorem sharpness_non_haar_fails
     exact (Complex.abs_re_le_norm _).trans (abs_entry_le_frobeniusNorm _ i₀ i₀)
   · have hcont_f : Continuous f :=
       Complex.continuous_re.comp ((continuous_apply i₀).comp
-        ((continuous_apply i₀).comp continuous_subtype_val))
+        ((continuous_apply i₀).comp continuous_subtypeVal))
     have hI : Integrable f ((1 / 2 : ℝ≥0∞) • Measure.dirac uPos) := by
       have : IsFiniteMeasure ((1 / 2 : ℝ≥0∞) • Measure.dirac uPos) :=
         ⟨by simp [smul_eq_mul]⟩
@@ -602,7 +604,7 @@ private lemma frobeniusNorm_unitary {m : ℕ} (U : Matrix.unitaryGroup (Fin m) �
     frobeniusNorm (U : Matrix (Fin m) (Fin m) ℂ) = Real.sqrt (m : ℝ) := by
   rw [frobeniusNorm_eq_sqrt_trace_conjTranspose_mul]
   have hUU : (U : Matrix (Fin m) (Fin m) ℂ)ᴴ * (U : Matrix (Fin m) (Fin m) ℂ) = 1 := by
-    simpa [Matrix.star_eq_conjTranspose] using (Matrix.mem_unitaryGroup_iff').mp U.2
+    simpa [Matrix.star_eq_conjTranspose] using (Matrix.mem_unitaryGroup_iff').mp U.property
   rw [hUU, Matrix.trace_one, Fintype.card_fin, Complex.natCast_re]
 
 private lemma continuous_sum_local {X ι : Type*} [TopologicalSpace X] (s : Finset ι)
@@ -628,7 +630,7 @@ private lemma continuous_of_frobenius_lip {ι : Type*} [Fintype ι] [DecidableEq
   have hcont_entry : ∀ i j : ι, Continuous (fun V : Matrix.unitaryGroup ι ℂ ↦
       ‖((V : Matrix ι ι ℂ) - (U : Matrix ι ι ℂ)) i j‖ ^ 2) := fun i j ↦ by
     have h1 : Continuous (fun V : Matrix.unitaryGroup ι ℂ ↦ (V : Matrix ι ι ℂ) i j) :=
-      (continuous_apply j).comp ((continuous_apply i).comp continuous_subtype_val)
+      (continuous_apply j).comp ((continuous_apply i).comp continuous_subtypeVal)
     exact (h1.sub continuous_const).norm.pow 2
   have hcont_sum : Continuous (fun V : Matrix.unitaryGroup ι ℂ ↦
       ∑ i : ι, ∑ j : ι, ‖((V : Matrix ι ι ℂ) - (U : Matrix ι ι ℂ)) i j‖ ^ 2) :=
@@ -680,7 +682,7 @@ private lemma unitaryHaar_mgf_le_fin {m : ℕ} (hm : 0 < m)
     rw [Matrix.mem_unitaryGroup_iff, Matrix.star_eq_conjTranspose, Matrix.conjTranspose_smul,
       Matrix.smul_mul, Matrix.mul_smul, smul_smul]
     have hVV : (V : Matrix (Fin m) (Fin m) ℂ) * (V : Matrix (Fin m) (Fin m) ℂ)ᴴ = 1 := by
-      simpa [Matrix.star_eq_conjTranspose] using (Matrix.mem_unitaryGroup_iff).mp V.2.1
+      simpa [Matrix.star_eq_conjTranspose] using (Matrix.mem_unitaryGroup_iff).mp V.property.1
     have hnorm : Complex.exp ((θ : ℂ) * Complex.I) * star (Complex.exp ((θ : ℂ) * Complex.I)) =
         1 := by
       rw [Complex.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq,
@@ -694,7 +696,7 @@ private lemma unitaryHaar_mgf_le_fin {m : ℕ} (hm : 0 < m)
     refine Continuous.subtype_mk ?_ _
     exact (Complex.continuous_exp.comp
       ((Complex.continuous_ofReal.comp continuous_fst).mul continuous_const)).smul
-      (continuous_subtype_val.comp continuous_snd)
+      (continuous_subtypeVal.comp continuous_snd)
   have hΦ_meas : Measurable Φ := hΦ_cont.measurable
   have hmap_eq : Measure.map Φ (ν.prod μ_SU) = η := by
     have hleft : (Measure.map Φ (ν.prod μ_SU)).IsMulLeftInvariant := by
@@ -866,7 +868,7 @@ private lemma unitaryHaar_mgf_le_fin {m : ℕ} (hm : 0 < m)
               congr 1
               have hV_sq : ∑ i : Fin m, ∑ j : Fin m, ‖(V : Matrix (Fin m) (Fin m) ℂ) i j‖ ^ 2 =
                   (m : ℝ) := by
-                have hVf := frobeniusNorm_unitary ⟨V.1, V.2.1⟩
+                have hVf := frobeniusNorm_unitary ⟨V.val, V.property.1⟩
                 unfold frobeniusNorm at hVf
                 have hsq := congrArg (· ^ 2) hVf
                 rw [Real.sq_sqrt (Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦
@@ -910,7 +912,7 @@ private lemma unitaryHaar_mgf_le_fin {m : ℕ} (hm : 0 < m)
       · change (ζ • (1 : Matrix (Fin m) (Fin m) ℂ)).det = 1
         rw [Matrix.det_smul, Fintype.card_fin, Matrix.det_one, mul_one]
         dsimp only [ζ]
-        rw [← Complex.exp_nat_mul]
+        rw [← Complex.exp_natCast_mul]
         have hexp_eq : (m : ℂ) * (((2 * Real.pi / (m : ℝ) : ℝ) : ℂ) * Complex.I) =
             2 * Real.pi * Complex.I := by
           push_cast
@@ -1135,7 +1137,7 @@ theorem unitaryHaar_mgf_le {ι : Type*} [Fintype ι] [DecidableEq ι] [Nonempty 
     intro U
     rw [Matrix.mem_unitaryGroup_iff, Matrix.star_eq_conjTranspose]
     have hUU : (U : Matrix ι ι ℂ) * (U : Matrix ι ι ℂ)ᴴ = 1 := by
-      simpa [Matrix.star_eq_conjTranspose] using (Matrix.mem_unitaryGroup_iff).mp U.2
+      simpa [Matrix.star_eq_conjTranspose] using (Matrix.mem_unitaryGroup_iff).mp U.property
     have hct : (Matrix.reindex e e (U : Matrix ι ι ℂ))ᴴ =
         Matrix.reindex e e (U : Matrix ι ι ℂ)ᴴ := by
       ext i j; simp [Matrix.conjTranspose_apply, Matrix.reindex_apply]
@@ -1147,7 +1149,7 @@ theorem unitaryHaar_mgf_le {ι : Type*} [Fintype ι] [DecidableEq ι] [Nonempty 
     intro V
     rw [Matrix.mem_unitaryGroup_iff, Matrix.star_eq_conjTranspose]
     have hVV : (V : Matrix (Fin m) (Fin m) ℂ) * (V : Matrix (Fin m) (Fin m) ℂ)ᴴ = 1 := by
-      simpa [Matrix.star_eq_conjTranspose] using (Matrix.mem_unitaryGroup_iff).mp V.2
+      simpa [Matrix.star_eq_conjTranspose] using (Matrix.mem_unitaryGroup_iff).mp V.property
     have hct : (Matrix.reindex e.symm e.symm (V : Matrix (Fin m) (Fin m) ℂ))ᴴ =
         Matrix.reindex e.symm e.symm (V : Matrix (Fin m) (Fin m) ℂ)ᴴ := by
       ext i j; simp [Matrix.conjTranspose_apply, Matrix.reindex_apply]
@@ -1169,7 +1171,7 @@ theorem unitaryHaar_mgf_le {ι : Type*} [Fintype ι] [DecidableEq ι] [Nonempty 
     refine Continuous.subtype_mk ?_ _
     refine continuous_pi fun i ↦ continuous_pi fun j ↦ ?_
     exact (continuous_apply (e.symm j)).comp ((continuous_apply (e.symm i)).comp
-      continuous_subtype_val)
+      continuous_subtypeVal)
   let _ : MeasurableSpace (Matrix.unitaryGroup (Fin m) ℂ) := borel _
   have _ : BorelSpace (Matrix.unitaryGroup (Fin m) ℂ) := ⟨rfl⟩
   have hΨ_meas : Measurable Ψ := hΨ_cont.measurable

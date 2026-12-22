@@ -81,6 +81,12 @@ product and Hilbert spaces, building on `NonsmoothOptimization.IsWeaklyConvexOn`
   `NonsmoothOptimization.hasGradientAt_integral_of_bound`
 - `NonsmoothOptimization.neg_half_norm_sq_doubly_weaklyConvexOn`,
   `NonsmoothOptimization.abs_coord0_isWeaklyConvexOn_Ici_not_differentiableAt`
+
+## References
+
+* Hassaan Hashmi, Spyridon Pougkakiotis, Dionysios S. Kalogerias, *Model-Free Learning of
+  Two-Stage Beamformers for Passive IRS-Aided Network Design*, arXiv:2304.11464 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -191,7 +197,7 @@ theorem IsWeaklyConcaveOn.of_hessian_norm_le {E : Type*} [NormedAddCommGroup E]
 
 /-- Rewrites `sSup (g '' K)` as `⨆ w : K, g w.1`. -/
 theorem sSup_image_eq_iSup_subtype {α : Type*} (K : Set α) (g : α → ℝ) :
-    sSup (g '' K) = ⨆ w : K, g w.1 :=
+    sSup (g '' K) = ⨆ w : K, g w.val :=
   congrArg sSup (Set.image_eq_range g K)
 
 /-- Pointwise `sSup` over a nonempty index set `K` preserves uniform weak convexity on `C`. -/
@@ -202,7 +208,7 @@ theorem isWeaklyConvexOn_sSup_of_uniform {α E : Type*} [NormedAddCommGroup E]
     IsWeaklyConvexOn ρ C (fun x ↦ sSup ((fun w ↦ Φ w x) '' K)) := by
   have : Nonempty K := hK.to_subtype
   simp_rw [sSup_image_eq_iSup_subtype]
-  exact IsWeaklyConvexOn.iSup hC (fun w ↦ hΦ w.1 w.2) fun x hx ↦ by
+  exact IsWeaklyConvexOn.iSup hC (fun w ↦ hΦ w.val w.property) fun x hx ↦ by
     simpa only [Set.image_eq_range] using hbd x hx
 
 /-- Uniform weak convexity on a compact convex set `C ⊆ U` for a compact family of `C²`

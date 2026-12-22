@@ -75,6 +75,11 @@ single-valued positive transitivity (`Dynamics.IsPositivelyTransitive`) and posi
   `SetValuedMap.isDevaneyChaotic_of_isDevaneyChaotic_shift`,
   `SetValuedMap.isDevaneyChaotic_of_isMetricDevaneyChaotic_shift`: Banks's theorem and Devaney
   descent.
+
+## References
+
+* Yingcui Zhao, Lidong Wang, Nan Wang, *Devaney Chaos on a Set-valued Map and Its Inverse
+  Limit*, arXiv:2210.13719 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -811,10 +816,10 @@ theorem not_isSensitive_shift_of_forall_isOrbit_isPeriodicOrbit
   have hx₀_fix : ∀ y ∈ Metric.ball x₀ r, (shift F)^[M] y = y := fun y hy ↦
     interior_subset (hr_ball hy)
   intro ⟨δ, hδ, hsens⟩
-  have hcont : ∀ k : Fin M, ContinuousAt ((shift F)^[k.1]) x₀ := fun k ↦
-    ((continuous_shift F).iterate k.1).continuousAt
+  have hcont : ∀ k : Fin M, ContinuousAt ((shift F)^[k.val]) x₀ := fun k ↦
+    ((continuous_shift F).iterate k.val).continuousAt
   have hball_k : ∀ k : Fin M, ∃ ε > (0 : ℝ),
-      ∀ y ∈ Metric.ball x₀ ε, dist ((shift F)^[k.1] x₀) ((shift F)^[k.1] y) < δ := fun k ↦ by
+      ∀ y ∈ Metric.ball x₀ ε, dist ((shift F)^[k.val] x₀) ((shift F)^[k.val] y) < δ := fun k ↦ by
     obtain ⟨ε, hε, hk⟩ := Metric.continuousAt_iff.mp (hcont k) δ hδ
     exact ⟨ε, hε, fun y hy ↦ by rw [dist_comm]; exact hk hy⟩
   classical
@@ -836,10 +841,10 @@ theorem not_isSensitive_shift_of_forall_isOrbit_isPeriodicOrbit
     induction q with
     | zero => simp
     | succ q ih => rw [Nat.succ_mul, Function.iterate_add_apply, hz, ih]
-  have hx₀_per : (shift F)^[n] x₀ = (shift F)^[k.1] x₀ := by
+  have hx₀_per : (shift F)^[n] x₀ = (shift F)^[k.val] x₀ := by
     conv_lhs => rw [← Nat.mod_add_div n M, Nat.mul_comm, Function.iterate_add_apply,
       hpow_fix x₀ (hx₀_fix x₀ (Metric.mem_ball_self hr_pos)) (n / M)]
-  have hy_per : (shift F)^[n] y = (shift F)^[k.1] y := by
+  have hy_per : (shift F)^[n] y = (shift F)^[k.val] y := by
     conv_lhs => rw [← Nat.mod_add_div n M, Nat.mul_comm, Function.iterate_add_apply,
       hpow_fix y (hx₀_fix y hy_r) (n / M)]
   rw [hx₀_per, hy_per] at hdist
@@ -855,9 +860,9 @@ section BanksTheorem
 
 private lemma isOpen_iInter_preimage_iterate {X : Type*} [MetricSpace X] {F : X → Set X}
     (hF_lsc : LowerHemicontinuous F) (q : ℕ → X) (n : ℕ) {δ : ℝ} :
-    IsOpen (⋂ i : Fin (n + 1), SetValuedMap.preimage (iterate F i.1) (Metric.ball (q i.1) δ)) :=
+    IsOpen (⋂ i : Fin (n + 1), SetValuedMap.preimage (iterate F i.val) (Metric.ball (q i.val) δ)) :=
   isOpen_iInter_of_finite fun i ↦
-    isOpen_preimage_iterate hF_lsc i.1 Metric.isOpen_ball
+    isOpen_preimage_iterate hF_lsc i.val Metric.isOpen_ball
 
 private lemma isSensitive_case_disjoint {X : Type*} [MetricSpace X] {F : X → Set X}
     (hF_ne : ∀ x : X, (F x).Nonempty)
@@ -902,12 +907,12 @@ private lemma isSensitive_case_disjoint {X : Type*} [MetricSpace X] {F : X → S
     obtain ⟨p, hp0, n, hn_pos, hstep_p, hper_p⟩ := mem_periodicPts_iff.mp hp₀_per
     have hp_with : IsPeriodicOrbitWith F n p := ⟨hn_pos, hstep_p, hper_p⟩
     let U : Set X := ⋂ i : Fin (n + 1),
-      SetValuedMap.preimage (iterate F i.1) (Metric.ball (q i.1) δ)
+      SetValuedMap.preimage (iterate F i.val) (Metric.ball (q i.val) δ)
     have hU_open : IsOpen U := isOpen_iInter_preimage_iterate hF_lsc q n
     have hq_orb : IsOrbit F (q 0) q := ⟨rfl, hq.2.1⟩
     have hU_ne : U.Nonempty := ⟨q 0, Set.mem_iInter.mpr fun i ↦
       SetValuedMap.mem_preimage_iff.mpr
-        ⟨q i.1, hq_orb.apply_mem_iterate i.1, Metric.mem_ball_self hδ⟩⟩
+        ⟨q i.val, hq_orb.apply_mem_iterate i.val, Metric.mem_ball_self hδ⟩⟩
     obtain ⟨k, hk_pos, y, hy_ball, t₀, ht₀_orb, ht₀_U⟩ :=
       htr (Metric.ball x ε') U Metric.isOpen_ball ⟨x, Metric.mem_ball_self hε'⟩ hU_open hU_ne
     let j : ℕ := k / n + 1

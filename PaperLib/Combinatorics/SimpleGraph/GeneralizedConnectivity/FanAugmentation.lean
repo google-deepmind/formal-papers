@@ -24,6 +24,11 @@ vertex-disjoint fans in finite $k$-vertex-connected simple graphs, using standar
 - Concrete witnesses (`SimpleGraph.exists_fan_extend_top_fin_four` on $K_4$ and
   `SimpleGraph.exists_fan_insert_diamond_reroute` on the diamond graph $K_4 - e$, where augmenting
   a blocking $2$-edge path strictly requires symmetric-difference rerouting).
+
+## References
+
+* Jing Wang, Zuozheng Zhang, Yuanqiu Huang, *The generalized 3-connectivity of burnt pancake
+  graphs and godan graphs*, arXiv:2211.05619 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -464,7 +469,7 @@ private def walkSplitArcs {V : Type*} [DecidableEq V] {G : SimpleGraph V} {z t :
 
 private def fanSplitArcs {V : Type*} [DecidableEq V] {G : SimpleGraph V}
     (z : V) (T : Finset V) (P : ∀ t ∈ T, G.Walk z t) : Finset ((V × Bool) × (V × Bool)) :=
-  T.attach.biUnion fun t ↦ walkSplitArcs (P t.1 t.2)
+  T.attach.biUnion fun t ↦ walkSplitArcs (P t.val t.property)
 
 private abbrev SplitArcInv {V : Type*} [DecidableEq V] (G : SimpleGraph V) (z : V) (U : Finset V)
     (S : Finset ((V × Bool) × (V × Bool))) : Prop :=
@@ -674,16 +679,17 @@ private lemma fanSplitArcs_excess (hzU : z ∉ U) (hTU : T ⊆ U) {P : ∀ t ∈
         simp [hin, hvT]
   · rcases eq_or_ne v z with rfl | hvz
     · have hout : outDeg (fanSplitArcs v T P) (v, true) = T.card := by
-        have hex : ∀ t : {t // t ∈ T}, ∃! w : V, (v, w) ∈ walkDirEdges (P t.1 t.2) :=
-          fun t ↦ exists_unique_walkDirEdges_succ (P t.1 t.2) (hP_path t.1 t.2) v
-            (Walk.start_mem_support _) (fun hEq ↦ hzU (hEq ▸ hTU t.2))
+        have hex : ∀ t : {t // t ∈ T}, ∃! w : V, (v, w) ∈ walkDirEdges (P t.val t.property) :=
+          fun t ↦ exists_unique_walkDirEdges_succ (P t.val t.property) (hP_path t.val t.property) v
+            (Walk.start_mem_support _) (fun hEq ↦ hzU (hEq ▸ hTU t.property))
         let f : {t // t ∈ T} → V × Bool := fun t ↦ ((hex t).choose, false)
         have hf_spec := fun t : {t // t ∈ T} ↦ (hex t).choose_spec.1
         have hf_inj : Function.Injective f := fun t₁ t₂ hEq ↦ by
           have hw : (hex t₁).choose = (hex t₂).choose := (Prod.mk.inj hEq).1
           by_contra hne
-          exact mem_walkDirEdges_snd_ne_start (P t₁.1 t₁.2) (hP_path t₁.1 t₁.2) (hf_spec t₁)
-            (hP_disj t₁.1 t₁.2 t₂.1 t₂.2 (fun hv ↦ hne (Subtype.ext hv)) _
+          exact mem_walkDirEdges_snd_ne_start (P t₁.val t₁.property) (hP_path t₁.val t₁.property)
+            (hf_spec t₁)
+            (hP_disj t₁.val t₁.property t₂.val t₂.property (fun hv ↦ hne (Subtype.ext hv)) _
               (mem_walkDirEdges_snd_mem_support _ (hf_spec t₁))
               (hw ▸ mem_walkDirEdges_snd_mem_support _ (hf_spec t₂)))
         have hflt : (Finset.univ.filter fun y : V × Bool ↦ ((v, true), y) ∈ fanSplitArcs v T P) =

@@ -7,13 +7,43 @@ import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 /-!
 # Pointwise Higher-Order Fréchet Differentiability and Peano's Taylor Theorem
 
-Pointwise $k$-times Fréchet differentiability `IteratedDifferentiableAt` on real normed spaces,
+Pointwise $k$-times Fréchet differentiability `IteratedFDerivDifferentiableAt` over an arbitrary
+nontrivially normed field $\mathbb{k}$ and its real specialization `IteratedDifferentiableAt`,
 symmetry of iterated Fréchet derivatives without $C^k$ continuity, and Peano's vector-valued
 Taylor theorem (`peanoTaylorPoly` and `IteratedDifferentiableAt.taylor_isLittleO`).
 
 ## Main declarations
 
+* `PaperLib.PeanoTaylor.IteratedFDerivDifferentiableAt`,
+  `PaperLib.PeanoTaylor.iteratedFDerivDifferentiableAt_def`,
+  `PaperLib.PeanoTaylor.iteratedFDerivDifferentiableAt_zero`,
+  `PaperLib.PeanoTaylor.iteratedFDerivDifferentiableAt_one`,
+  `PaperLib.PeanoTaylor.iteratedFDerivDifferentiableAt_two_iff`,
+  `PaperLib.PeanoTaylor.iteratedFDerivDifferentiableAt_three_iff`,
+  `PaperLib.PeanoTaylor.iteratedFDerivDifferentiableAt_succ_iff`,
+  `PaperLib.PeanoTaylor.IteratedFDerivDifferentiableAt.of_le`,
+  `PaperLib.PeanoTaylor.IteratedFDerivDifferentiableAt.eventually_iteratedFDerivDifferentiableAt`,
+  `PaperLib.PeanoTaylor.IteratedFDerivDifferentiableAt.differentiableAt_iteratedFDeriv`,
+  `PaperLib.PeanoTaylor.IteratedFDerivDifferentiableAt.differentiableAt`,
+  `PaperLib.PeanoTaylor.IteratedFDerivDifferentiableAt.continuousAt`,
+  `PaperLib.PeanoTaylor.IteratedFDerivDifferentiableAt.differentiableAt_fderiv`,
+  `PaperLib.PeanoTaylor.IteratedFDerivDifferentiableAt.differentiableAt_fderiv_two`,
+  `PaperLib.PeanoTaylor.IteratedFDerivDifferentiableAt.eventually_differentiableAt`,
+  `PaperLib.PeanoTaylor.IteratedFDerivDifferentiableAt.fderiv`,
+  `PaperLib.PeanoTaylor.iteratedFDerivDifferentiableAt_succ_iff_fderiv`,
+  `PaperLib.PeanoTaylor.ContDiffAt.iteratedFDerivDifferentiableAt`,
+  `PaperLib.PeanoTaylor.IteratedFDerivDifferentiableAt.congr_of_eventuallyEq`,
+  `PaperLib.PeanoTaylor.eventuallyEq_iteratedFDerivDifferentiableAt_iff`,
+  `PaperLib.PeanoTaylor.iteratedFDerivDifferentiableAt_const`,
+  `PaperLib.PeanoTaylor.IteratedFDerivDifferentiableAt.add`,
+  `PaperLib.PeanoTaylor.IteratedFDerivDifferentiableAt.iteratedFDeriv_add`,
+  `PaperLib.PeanoTaylor.IteratedFDerivDifferentiableAt.neg`,
+  `PaperLib.PeanoTaylor.IteratedFDerivDifferentiableAt.sub`,
+  `PaperLib.PeanoTaylor.IteratedFDerivDifferentiableAt.iteratedFDeriv_sub`,
+  `PaperLib.PeanoTaylor.IteratedFDerivDifferentiableAt.const_smul`,
+  `PaperLib.PeanoTaylor.IteratedFDerivDifferentiableAt.continuousLinearMap_comp`.
 * `PaperLib.PeanoTaylor.IteratedDifferentiableAt`,
+  `PaperLib.PeanoTaylor.iteratedDifferentiableAt_iff_iteratedFDerivDifferentiableAt`,
   `PaperLib.PeanoTaylor.iteratedDifferentiableAt_def`,
   `PaperLib.PeanoTaylor.iteratedDifferentiableAt_zero`,
   `PaperLib.PeanoTaylor.iteratedDifferentiableAt_one`,
@@ -22,6 +52,7 @@ Taylor theorem (`peanoTaylorPoly` and `IteratedDifferentiableAt.taylor_isLittleO
   `PaperLib.PeanoTaylor.iteratedDifferentiableAt_succ_iff`,
   `PaperLib.PeanoTaylor.IteratedDifferentiableAt.of_le`,
   `PaperLib.PeanoTaylor.IteratedDifferentiableAt.differentiableAt`,
+  `PaperLib.PeanoTaylor.IteratedDifferentiableAt.continuousAt`,
   `PaperLib.PeanoTaylor.IteratedDifferentiableAt.differentiableAt_iteratedFDeriv`,
   `PaperLib.PeanoTaylor.IteratedDifferentiableAt.eventually_iteratedDifferentiableAt`,
   `PaperLib.PeanoTaylor.IteratedDifferentiableAt.differentiableAt_fderiv`,
@@ -30,6 +61,7 @@ Taylor theorem (`peanoTaylorPoly` and `IteratedDifferentiableAt.taylor_isLittleO
   `PaperLib.PeanoTaylor.IteratedDifferentiableAt.fderiv`,
   `PaperLib.PeanoTaylor.iteratedDifferentiableAt_succ_iff_fderiv`,
   `PaperLib.PeanoTaylor.ContDiffAt.iteratedDifferentiableAt`,
+  `PaperLib.PeanoTaylor.IteratedDifferentiableAt.congr_of_eventuallyEq`,
   `PaperLib.PeanoTaylor.iteratedDifferentiableAt_const`,
   `PaperLib.PeanoTaylor.IteratedDifferentiableAt.add`,
   `PaperLib.PeanoTaylor.IteratedDifferentiableAt.iteratedFDeriv_add`,
@@ -62,6 +94,8 @@ Taylor theorem (`peanoTaylorPoly` and `IteratedDifferentiableAt.taylor_isLittleO
 * H. W. Oliver, *The exact Peano derivative*,
   Trans. Amer. Math. Soc. **76** (1954), no. 3, 444–456,
   `doi:10.1090/s0002-9947-1954-0062207-1`.
+* Valentin V. Gorokhovik, *High order tangent vectors to sets with applications to constrained
+  optimization problems*, arXiv:2208.05235 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -75,88 +109,91 @@ open scoped ContDiff Nat
 
 /-! ### 1. Pointwise $k$-times Fréchet differentiability -/
 
-section IteratedDifferentiableAt
+section IteratedFDerivDifferentiableAt
 
-variable {E F G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
+variable (𝕜 : Type*) [NontriviallyNormedField 𝕜]
+variable {E F G : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedAddCommGroup G] [NormedSpace 𝕜 G]
 
-/-- Pointwise `k`-times Fréchet differentiability of `f : E → F` at `x : E`:
-for `k = 0` it holds trivially; for `k + 1` it requires `IteratedDifferentiableAt k f` on a
-neighborhood of `x` together with Fréchet differentiability of `iteratedFDeriv ℝ k f` at `x`. -/
-def IteratedDifferentiableAt (k : ℕ) (f : E → F) (x : E) : Prop :=
-  match k with
-  | 0 => True
-  | k + 1 =>
-    (∀ᶠ y in 𝓝 x, IteratedDifferentiableAt k f y) ∧
-      DifferentiableAt ℝ (iteratedFDeriv ℝ k f) x
+/-- Pointwise `k`-times `𝕜`-Fréchet differentiability of `f : E → F` at `x : E`:
+for `k = 0` it holds unconditionally; for `k + 1` it requires
+`IteratedFDerivDifferentiableAt 𝕜 k f` on a neighborhood of `x` together with `𝕜`-Fréchet
+differentiability of `iteratedFDeriv 𝕜 k f` at `x`. -/
+def IteratedFDerivDifferentiableAt : ℕ → (E → F) → E → Prop
+  | 0, _, _ => True
+  | k + 1, f, x =>
+    (∀ᶠ y in 𝓝 x, IteratedFDerivDifferentiableAt k f y) ∧
+      DifferentiableAt 𝕜 (iteratedFDeriv 𝕜 k f) x
 
-/-- Definitional characterization of `IteratedDifferentiableAt`. -/
-theorem iteratedDifferentiableAt_def (k : ℕ) (f : E → F) (x : E) :
-    IteratedDifferentiableAt k f x ↔
+/-- Definitional characterization of `IteratedFDerivDifferentiableAt`. -/
+theorem iteratedFDerivDifferentiableAt_def (k : ℕ) (f : E → F) (x : E) :
+    IteratedFDerivDifferentiableAt 𝕜 k f x ↔
       match k with
       | 0 => True
       | k + 1 =>
-        (∀ᶠ y in 𝓝 x, IteratedDifferentiableAt k f y) ∧
-          DifferentiableAt ℝ (iteratedFDeriv ℝ k f) x := by
+        (∀ᶠ y in 𝓝 x, IteratedFDerivDifferentiableAt 𝕜 k f y) ∧
+          DifferentiableAt 𝕜 (iteratedFDeriv 𝕜 k f) x := by
   cases k <;> rfl
 
 /-- Zero-order pointwise differentiability holds unconditionally. -/
 @[simp]
-theorem iteratedDifferentiableAt_zero (f : E → F) (x : E) :
-    IteratedDifferentiableAt 0 f x := trivial
+theorem iteratedFDerivDifferentiableAt_zero (f : E → F) (x : E) :
+    IteratedFDerivDifferentiableAt 𝕜 0 f x := trivial
 
-/-- Recursive characterization of `IteratedDifferentiableAt (k + 1)`. -/
-theorem iteratedDifferentiableAt_succ_iff (k : ℕ) (f : E → F) (x : E) :
-    IteratedDifferentiableAt (k + 1) f x ↔
-      (∀ᶠ y in 𝓝 x, IteratedDifferentiableAt k f y) ∧
-        DifferentiableAt ℝ (iteratedFDeriv ℝ k f) x := Iff.rfl
+/-- Recursive characterization of `IteratedFDerivDifferentiableAt 𝕜 (k + 1)`. -/
+theorem iteratedFDerivDifferentiableAt_succ_iff (k : ℕ) (f : E → F) (x : E) :
+    IteratedFDerivDifferentiableAt 𝕜 (k + 1) f x ↔
+      (∀ᶠ y in 𝓝 x, IteratedFDerivDifferentiableAt 𝕜 k f y) ∧
+        DifferentiableAt 𝕜 (iteratedFDeriv 𝕜 k f) x := Iff.rfl
 
-private theorem iteratedFDeriv_one_eq_comp (f : E → F) :
-    iteratedFDeriv ℝ 1 f =
-      (continuousMultilinearCurryFin1 ℝ E F).symm ∘ fderiv ℝ f := by
+variable {𝕜}
+
+private theorem iteratedFDeriv_one_eq_comp_field (f : E → F) :
+    iteratedFDeriv 𝕜 1 f =
+      (continuousMultilinearCurryFin1 𝕜 E F).symm ∘ fderiv 𝕜 f := by
   ext y m
   simp [iteratedFDeriv_one_apply]
 
-private theorem iteratedFDeriv_two_eq_comp (f : E → F) :
-    iteratedFDeriv ℝ 2 f =
-      ((continuousMultilinearCurryRightEquiv' ℝ 1 E F).trans
-        (continuousMultilinearCurryFin1 ℝ E (E →L[ℝ] F))).symm ∘
-        fderiv ℝ (fderiv ℝ f) := by
+private theorem iteratedFDeriv_two_eq_comp_field (f : E → F) :
+    iteratedFDeriv 𝕜 2 f =
+      ((continuousMultilinearCurryRightEquiv' 𝕜 1 E F).trans
+        (continuousMultilinearCurryFin1 𝕜 E (E →L[𝕜] F))).symm ∘
+        fderiv 𝕜 (fderiv 𝕜 f) := by
   ext y m
   simp [iteratedFDeriv_two_apply, Fin.init]
 
-/-- First-order pointwise differentiability coincides with `DifferentiableAt ℝ f x`. -/
+/-- First-order pointwise differentiability coincides with `DifferentiableAt 𝕜 f x`. -/
 @[simp]
-theorem iteratedDifferentiableAt_one (f : E → F) (x : E) :
-    IteratedDifferentiableAt 1 f x ↔ DifferentiableAt ℝ f x := by
-  rw [iteratedDifferentiableAt_succ_iff, iteratedFDeriv_zero_eq_comp,
-    (continuousMultilinearCurryFin0 ℝ E F).symm.comp_differentiableAt_iff]
+theorem iteratedFDerivDifferentiableAt_one (f : E → F) (x : E) :
+    IteratedFDerivDifferentiableAt 𝕜 1 f x ↔ DifferentiableAt 𝕜 f x := by
+  rw [iteratedFDerivDifferentiableAt_succ_iff, iteratedFDeriv_zero_eq_comp,
+    (continuousMultilinearCurryFin0 𝕜 E F).symm.comp_differentiableAt_iff]
   simp
 
-/-- Second-order pointwise differentiability in terms of `fderiv ℝ f`. -/
-theorem iteratedDifferentiableAt_two_iff (f : E → F) (x : E) :
-    IteratedDifferentiableAt 2 f x ↔
-      (∀ᶠ y in 𝓝 x, DifferentiableAt ℝ f y) ∧ DifferentiableAt ℝ (fderiv ℝ f) x := by
-  rw [iteratedDifferentiableAt_succ_iff]
-  simp_rw [iteratedDifferentiableAt_one, iteratedFDeriv_one_eq_comp,
-    (continuousMultilinearCurryFin1 ℝ E F).symm.comp_differentiableAt_iff]
+/-- Second-order pointwise differentiability in terms of `fderiv 𝕜 f`. -/
+theorem iteratedFDerivDifferentiableAt_two_iff (f : E → F) (x : E) :
+    IteratedFDerivDifferentiableAt 𝕜 2 f x ↔
+      (∀ᶠ y in 𝓝 x, DifferentiableAt 𝕜 f y) ∧ DifferentiableAt 𝕜 (fderiv 𝕜 f) x := by
+  rw [iteratedFDerivDifferentiableAt_succ_iff]
+  simp_rw [iteratedFDerivDifferentiableAt_one, iteratedFDeriv_one_eq_comp_field,
+    (continuousMultilinearCurryFin1 𝕜 E F).symm.comp_differentiableAt_iff]
 
-/-- Third-order pointwise differentiability in terms of nested `fderiv`. -/
-theorem iteratedDifferentiableAt_three_iff (f : E → F) (x : E) :
-    IteratedDifferentiableAt 3 f x ↔
-      (∀ᶠ y in 𝓝 x, DifferentiableAt ℝ f y) ∧
-        (∀ᶠ y in 𝓝 x, DifferentiableAt ℝ (fderiv ℝ f) y) ∧
-          DifferentiableAt ℝ (fderiv ℝ (fderiv ℝ f)) x := by
-  rw [iteratedDifferentiableAt_succ_iff]
-  simp_rw [iteratedDifferentiableAt_two_iff, eventually_and, iteratedFDeriv_two_eq_comp,
-    LinearIsometryEquiv.comp_differentiableAt_iff]
+/-- Third-order pointwise differentiability in terms of nested `fderiv 𝕜`. -/
+theorem iteratedFDerivDifferentiableAt_three_iff (f : E → F) (x : E) :
+    IteratedFDerivDifferentiableAt 𝕜 3 f x ↔
+      (∀ᶠ y in 𝓝 x, DifferentiableAt 𝕜 f y) ∧
+        (∀ᶠ y in 𝓝 x, DifferentiableAt 𝕜 (fderiv 𝕜 f) y) ∧
+          DifferentiableAt 𝕜 (fderiv 𝕜 (fderiv 𝕜 f)) x := by
+  rw [iteratedFDerivDifferentiableAt_succ_iff]
+  simp_rw [iteratedFDerivDifferentiableAt_two_iff, eventually_and,
+    iteratedFDeriv_two_eq_comp_field, LinearIsometryEquiv.comp_differentiableAt_iff]
   refine ⟨fun ⟨⟨h1, h2⟩, h3⟩ ↦ ⟨h1.self_of_nhds, h2, h3⟩, fun ⟨h1, h2, h3⟩ ↦ ⟨⟨?_, h2⟩, h3⟩⟩
   exact eventually_eventually_nhds.mpr h1
 
-/-- Monotonicity of `IteratedDifferentiableAt` in the differentiability order `m ≤ k`. -/
-theorem IteratedDifferentiableAt.of_le {m k : ℕ} {f : E → F} {x : E}
-    (hf : IteratedDifferentiableAt k f x) (hmk : m ≤ k) :
-    IteratedDifferentiableAt m f x := by
+/-- Monotonicity of `IteratedFDerivDifferentiableAt` in the differentiability order `m ≤ k`. -/
+theorem IteratedFDerivDifferentiableAt.of_le {m k : ℕ} {f : E → F} {x : E}
+    (hf : IteratedFDerivDifferentiableAt 𝕜 k f x) (hmk : m ≤ k) :
+    IteratedFDerivDifferentiableAt 𝕜 m f x := by
   induction k with
   | zero =>
     obtain rfl : m = 0 := Nat.le_zero.mp hmk
@@ -164,138 +201,176 @@ theorem IteratedDifferentiableAt.of_le {m k : ℕ} {f : E → F} {x : E}
   | succ k ih =>
     rcases Nat.eq_or_lt_of_le hmk with rfl | hlt
     · exact hf
-    · exact ih ((iteratedDifferentiableAt_succ_iff k f x).mp hf).1.self_of_nhds
+    · exact ih ((iteratedFDerivDifferentiableAt_succ_iff 𝕜 k f x).mp hf).1.self_of_nhds
         (Nat.le_of_lt_succ hlt)
 
 /-- Strict lower-order pointwise differentiability holds on a neighborhood of `x`. -/
-theorem IteratedDifferentiableAt.eventually_iteratedDifferentiableAt {j k : ℕ} {f : E → F} {x : E}
-    (hf : IteratedDifferentiableAt k f x) (hjk : j < k) :
-    ∀ᶠ y in 𝓝 x, IteratedDifferentiableAt j f y :=
-  ((iteratedDifferentiableAt_succ_iff j f x).mp (hf.of_le hjk)).1
+theorem IteratedFDerivDifferentiableAt.eventually_iteratedFDerivDifferentiableAt
+    {j k : ℕ} {f : E → F} {x : E}
+    (hf : IteratedFDerivDifferentiableAt 𝕜 k f x) (hjk : j < k) :
+    ∀ᶠ y in 𝓝 x, IteratedFDerivDifferentiableAt 𝕜 j f y :=
+  ((iteratedFDerivDifferentiableAt_succ_iff 𝕜 j f x).mp (hf.of_le hjk)).1
 
 /-- Every `j`-th iterated Fréchet derivative with `j < k` is differentiable at `x`. -/
-theorem IteratedDifferentiableAt.differentiableAt_iteratedFDeriv {j k : ℕ} {f : E → F} {x : E}
-    (hf : IteratedDifferentiableAt k f x) (hjk : j < k) :
-    DifferentiableAt ℝ (iteratedFDeriv ℝ j f) x :=
-  ((iteratedDifferentiableAt_succ_iff j f x).mp (hf.of_le hjk)).2
+theorem IteratedFDerivDifferentiableAt.differentiableAt_iteratedFDeriv
+    {j k : ℕ} {f : E → F} {x : E}
+    (hf : IteratedFDerivDifferentiableAt 𝕜 k f x) (hjk : j < k) :
+    DifferentiableAt 𝕜 (iteratedFDeriv 𝕜 j f) x :=
+  ((iteratedFDerivDifferentiableAt_succ_iff 𝕜 j f x).mp (hf.of_le hjk)).2
 
-/-- If `1 ≤ k`, `IteratedDifferentiableAt k f x` implies `DifferentiableAt ℝ f x`. -/
-theorem IteratedDifferentiableAt.differentiableAt {k : ℕ} {f : E → F} {x : E}
-    (hf : IteratedDifferentiableAt k f x) (hk : 1 ≤ k) : DifferentiableAt ℝ f x :=
-  (iteratedDifferentiableAt_one f x).mp (hf.of_le hk)
+/-- If `1 ≤ k`, `IteratedFDerivDifferentiableAt 𝕜 k f x` implies `DifferentiableAt 𝕜 f x`. -/
+theorem IteratedFDerivDifferentiableAt.differentiableAt {k : ℕ} {f : E → F} {x : E}
+    (hf : IteratedFDerivDifferentiableAt 𝕜 k f x) (hk : 1 ≤ k) : DifferentiableAt 𝕜 f x :=
+  (iteratedFDerivDifferentiableAt_one f x).mp (hf.of_le hk)
 
-/-- If `2 ≤ k`, `fderiv ℝ f` is differentiable at `x`. -/
-theorem IteratedDifferentiableAt.differentiableAt_fderiv {k : ℕ} {f : E → F} {x : E}
-    (hf : IteratedDifferentiableAt k f x) (hk : 2 ≤ k) :
-    DifferentiableAt ℝ (fderiv ℝ f) x :=
-  ((iteratedDifferentiableAt_two_iff f x).mp (hf.of_le hk)).2
+/-- If `1 ≤ k`, `IteratedFDerivDifferentiableAt 𝕜 k f x` implies `ContinuousAt f x`. -/
+theorem IteratedFDerivDifferentiableAt.continuousAt {k : ℕ} {f : E → F} {x : E}
+    (hf : IteratedFDerivDifferentiableAt 𝕜 k f x) (hk : 1 ≤ k) : ContinuousAt f x :=
+  (hf.differentiableAt hk).continuousAt
 
-/-- If `3 ≤ k`, `fderiv ℝ (fderiv ℝ f)` is differentiable at `x`. -/
-theorem IteratedDifferentiableAt.differentiableAt_fderiv_two {k : ℕ} {f : E → F} {x : E}
-    (hf : IteratedDifferentiableAt k f x) (hk : 3 ≤ k) :
-    DifferentiableAt ℝ (fderiv ℝ (fderiv ℝ f)) x :=
-  ((iteratedDifferentiableAt_three_iff f x).mp (hf.of_le hk)).2.2
+/-- If `2 ≤ k`, `fderiv 𝕜 f` is differentiable at `x`. -/
+theorem IteratedFDerivDifferentiableAt.differentiableAt_fderiv {k : ℕ} {f : E → F} {x : E}
+    (hf : IteratedFDerivDifferentiableAt 𝕜 k f x) (hk : 2 ≤ k) :
+    DifferentiableAt 𝕜 (fderiv 𝕜 f) x :=
+  ((iteratedFDerivDifferentiableAt_two_iff f x).mp (hf.of_le hk)).2
+
+/-- If `3 ≤ k`, `fderiv 𝕜 (fderiv 𝕜 f)` is differentiable at `x`. -/
+theorem IteratedFDerivDifferentiableAt.differentiableAt_fderiv_two {k : ℕ} {f : E → F} {x : E}
+    (hf : IteratedFDerivDifferentiableAt 𝕜 k f x) (hk : 3 ≤ k) :
+    DifferentiableAt 𝕜 (fderiv 𝕜 (fderiv 𝕜 f)) x :=
+  ((iteratedFDerivDifferentiableAt_three_iff f x).mp (hf.of_le hk)).2.2
 
 /-- If `2 ≤ k`, `f` is differentiable on a neighborhood of `x`. -/
-theorem IteratedDifferentiableAt.eventually_differentiableAt {k : ℕ} {f : E → F} {x : E}
-    (hf : IteratedDifferentiableAt k f x) (hk : 2 ≤ k) :
-    ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ f y :=
-  ((iteratedDifferentiableAt_two_iff f x).mp (hf.of_le hk)).1
+theorem IteratedFDerivDifferentiableAt.eventually_differentiableAt {k : ℕ} {f : E → F} {x : E}
+    (hf : IteratedFDerivDifferentiableAt 𝕜 k f x) (hk : 2 ≤ k) :
+    ∀ᶠ y in 𝓝 x, DifferentiableAt 𝕜 f y :=
+  ((iteratedFDerivDifferentiableAt_two_iff f x).mp (hf.of_le hk)).1
 
-private theorem differentiableAt_iteratedFDeriv_succ_iff (k : ℕ) (f : E → F) (x : E) :
-    DifferentiableAt ℝ (iteratedFDeriv ℝ (k + 1) f) x ↔
-      DifferentiableAt ℝ (iteratedFDeriv ℝ k (fderiv ℝ f)) x := by
-  have heq : iteratedFDeriv ℝ (k + 1) f =
-      (continuousMultilinearCurryRightEquiv' ℝ k E F).symm ∘ iteratedFDeriv ℝ k (fderiv ℝ f) :=
-    funext fun y ↦ iteratedFDeriv_succ_eq_comp_right
+private theorem differentiableAt_iteratedFDeriv_succ_iff_field (k : ℕ) (f : E → F) (x : E) :
+    DifferentiableAt 𝕜 (iteratedFDeriv 𝕜 (k + 1) f) x ↔
+      DifferentiableAt 𝕜 (iteratedFDeriv 𝕜 k (fderiv 𝕜 f)) x := by
+  have heq : iteratedFDeriv 𝕜 (k + 1) f =
+      (continuousMultilinearCurryRightEquiv' 𝕜 k E F).symm ∘ iteratedFDeriv 𝕜 k (fderiv 𝕜 f) :=
+    funext fun _ ↦ iteratedFDeriv_succ_eq_comp_right
   rw [heq, LinearIsometryEquiv.comp_differentiableAt_iff]
 
-/-- Inductive equivalence reducing `IteratedDifferentiableAt (k + 1) f x` to neighborhood
-differentiability of `f` and `IteratedDifferentiableAt k (fderiv ℝ f) x`, for `1 ≤ k`. -/
-theorem iteratedDifferentiableAt_succ_iff_fderiv {k : ℕ} (hk : 1 ≤ k) (f : E → F) (x : E) :
-    IteratedDifferentiableAt (k + 1) f x ↔
-      (∀ᶠ y in 𝓝 x, DifferentiableAt ℝ f y) ∧
-        IteratedDifferentiableAt k (fderiv ℝ f) x := by
+/-- Inductive equivalence reducing `IteratedFDerivDifferentiableAt 𝕜 (k + 1) f x` to neighborhood
+differentiability of `f` and `IteratedFDerivDifferentiableAt 𝕜 k (fderiv 𝕜 f) x`, for `1 ≤ k`. -/
+theorem iteratedFDerivDifferentiableAt_succ_iff_fderiv {k : ℕ} (hk : 1 ≤ k) (f : E → F) (x : E) :
+    IteratedFDerivDifferentiableAt 𝕜 (k + 1) f x ↔
+      (∀ᶠ y in 𝓝 x, DifferentiableAt 𝕜 f y) ∧
+        IteratedFDerivDifferentiableAt 𝕜 k (fderiv 𝕜 f) x := by
   induction k, hk using Nat.le_induction generalizing x with
   | base =>
-    rw [iteratedDifferentiableAt_two_iff, iteratedDifferentiableAt_one]
+    rw [iteratedFDerivDifferentiableAt_two_iff, iteratedFDerivDifferentiableAt_one]
   | succ m hm ih =>
-    rw [iteratedDifferentiableAt_succ_iff, iteratedDifferentiableAt_succ_iff]
-    simp_rw [ih, eventually_and, differentiableAt_iteratedFDeriv_succ_iff]
+    rw [iteratedFDerivDifferentiableAt_succ_iff, iteratedFDerivDifferentiableAt_succ_iff]
+    simp_rw [ih, eventually_and, differentiableAt_iteratedFDeriv_succ_iff_field]
     refine ⟨fun ⟨⟨h1, h2⟩, h3⟩ ↦ ⟨h1.self_of_nhds, h2, h3⟩, fun ⟨h1, h2, h3⟩ ↦ ⟨⟨?_, h2⟩, h3⟩⟩
     exact eventually_eventually_nhds.mpr h1
 
-/-- Transferring `IteratedDifferentiableAt k f x` (`1 ≤ k`) to `fderiv ℝ f` of order `k - 1`. -/
-theorem IteratedDifferentiableAt.fderiv {k : ℕ} {f : E → F} {x : E}
-    (hf : IteratedDifferentiableAt k f x) (hk : 1 ≤ k) :
-    IteratedDifferentiableAt (k - 1) (fderiv ℝ f) x := by
+/-- Transferring `IteratedFDerivDifferentiableAt 𝕜 k f x` (`1 ≤ k`) to `fderiv 𝕜 f` of order
+`k - 1`. -/
+theorem IteratedFDerivDifferentiableAt.fderiv {k : ℕ} {f : E → F} {x : E}
+    (hf : IteratedFDerivDifferentiableAt 𝕜 k f x) (hk : 1 ≤ k) :
+    IteratedFDerivDifferentiableAt 𝕜 (k - 1) (fderiv 𝕜 f) x := by
   rcases eq_or_lt_of_le hk with rfl | hlt
-  · exact iteratedDifferentiableAt_zero _ _
+  · exact iteratedFDerivDifferentiableAt_zero 𝕜 _ _
   · obtain ⟨m, hm⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : k - 1 ≠ 0)
     have hkm : k = m + 1 + 1 := by omega
     rw [hm]
     rw [hkm] at hf
-    exact ((iteratedDifferentiableAt_succ_iff_fderiv (Nat.succ_pos m) f x).mp hf).2
+    exact ((iteratedFDerivDifferentiableAt_succ_iff_fderiv (Nat.succ_pos m) f x).mp hf).2
 
-private theorem contDiffAt_nat_iteratedDifferentiableAt :
-    ∀ (k : ℕ) {f : E → F} {x : E}, ContDiffAt ℝ k f x → IteratedDifferentiableAt k f x
-  | 0, _, _, _ => iteratedDifferentiableAt_zero _ _
+private theorem contDiffAt_nat_iteratedFDerivDifferentiableAt :
+    ∀ (k : ℕ) {f : E → F} {x : E},
+      ContDiffAt 𝕜 k f x → IteratedFDerivDifferentiableAt 𝕜 k f x
+  | 0, _, _, _ => iteratedFDerivDifferentiableAt_zero 𝕜 _ _
   | k + 1, f, x, hf => by
-    rw [iteratedDifferentiableAt_succ_iff]
+    rw [iteratedFDerivDifferentiableAt_succ_iff]
     refine ⟨?_, hf.differentiableAt_iteratedFDeriv (by exact_mod_cast Nat.lt_succ_self k)⟩
     exact (hf.eventually (by simp)).mono fun y hy ↦
-      contDiffAt_nat_iteratedDifferentiableAt k (hy.of_le (by exact_mod_cast Nat.le_succ k))
+      contDiffAt_nat_iteratedFDerivDifferentiableAt k
+        (hy.of_le (by exact_mod_cast Nat.le_succ k))
 
-/-- Every `ContDiffAt ℝ n f x` function with `(k : ℕ∞ω) ≤ n` satisfies
-`IteratedDifferentiableAt k f x`. -/
-theorem ContDiffAt.iteratedDifferentiableAt {n : ℕ∞ω} {k : ℕ} {f : E → F} {x : E}
-    (hf : ContDiffAt ℝ n f x) (hk : (k : ℕ∞ω) ≤ n) :
-    IteratedDifferentiableAt k f x :=
-  contDiffAt_nat_iteratedDifferentiableAt k (hf.of_le hk)
+/-- Every `ContDiffAt 𝕜 n f x` function with `(k : ℕ∞ω) ≤ n` satisfies
+`IteratedFDerivDifferentiableAt 𝕜 k f x`. -/
+theorem ContDiffAt.iteratedFDerivDifferentiableAt {n : ℕ∞ω} {k : ℕ} {f : E → F} {x : E}
+    (hf : ContDiffAt 𝕜 n f x) (hk : (k : ℕ∞ω) ≤ n) :
+    IteratedFDerivDifferentiableAt 𝕜 k f x :=
+  contDiffAt_nat_iteratedFDerivDifferentiableAt k (hf.of_le hk)
 
-/-- Constant functions are `IteratedDifferentiableAt k` for all `k`. -/
-theorem iteratedDifferentiableAt_const (k : ℕ) (c : F) (x : E) :
-    IteratedDifferentiableAt k (fun _ : E ↦ c) x := by
+private theorem eventuallyEq_iteratedFDeriv {f g : E → F} {x : E}
+    (hfg : g =ᶠ[𝓝 x] f) : ∀ k : ℕ, iteratedFDeriv 𝕜 k g =ᶠ[𝓝 x] iteratedFDeriv 𝕜 k f
+  | 0 => hfg.mono fun y hy ↦ by ext m; simp [hy]
+  | k + 1 =>
+    (eventuallyEq_iteratedFDeriv hfg k).fderiv.mono fun y hy ↦ by
+      ext v
+      rw [iteratedFDeriv_succ_apply_left, iteratedFDeriv_succ_apply_left, hy]
+
+/-- Germ invariance of `IteratedFDerivDifferentiableAt` under equality on a neighborhood of `x`.
+-/
+theorem IteratedFDerivDifferentiableAt.congr_of_eventuallyEq {k : ℕ} {f g : E → F} {x : E}
+    (hf : IteratedFDerivDifferentiableAt 𝕜 k f x) (hfg : g =ᶠ[𝓝 x] f) :
+    IteratedFDerivDifferentiableAt 𝕜 k g x := by
   induction k generalizing x with
-  | zero => exact iteratedDifferentiableAt_zero _ _
+  | zero => exact iteratedFDerivDifferentiableAt_zero 𝕜 _ _
   | succ k ih =>
-    rw [iteratedDifferentiableAt_succ_iff]
+    rw [iteratedFDerivDifferentiableAt_succ_iff] at hf ⊢
+    refine ⟨?_, hf.2.congr_of_eventuallyEq (eventuallyEq_iteratedFDeriv (𝕜 := 𝕜) hfg k)⟩
+    filter_upwards [hf.1, hfg.eventually_nhds] with y hy hgy
+    exact ih hy hgy
+
+/-- Two maps agreeing on a neighborhood of `x` have equivalent `k`-th order pointwise Fréchet
+differentiability at `x`. -/
+theorem eventuallyEq_iteratedFDerivDifferentiableAt_iff {k : ℕ} {f g : E → F} {x : E}
+    (hfg : f =ᶠ[𝓝 x] g) :
+    IteratedFDerivDifferentiableAt 𝕜 k f x ↔ IteratedFDerivDifferentiableAt 𝕜 k g x :=
+  ⟨fun h ↦ h.congr_of_eventuallyEq hfg.symm, fun h ↦ h.congr_of_eventuallyEq hfg⟩
+
+/-- Constant functions are `IteratedFDerivDifferentiableAt 𝕜 k` for all `k`. -/
+theorem iteratedFDerivDifferentiableAt_const (k : ℕ) (c : F) (x : E) :
+    IteratedFDerivDifferentiableAt 𝕜 k (fun _ : E ↦ c) x := by
+  induction k generalizing x with
+  | zero => exact iteratedFDerivDifferentiableAt_zero 𝕜 _ _
+  | succ k ih =>
+    rw [iteratedFDerivDifferentiableAt_succ_iff]
     refine ⟨Eventually.of_forall fun y ↦ ih y, ?_⟩
     cases k with
     | zero =>
       rw [iteratedFDeriv_zero_eq_comp]
       exact (differentiableAt_const _ :
-        DifferentiableAt ℝ (fun _ : E ↦ (continuousMultilinearCurryFin0 ℝ E F).symm c) x)
+        DifferentiableAt 𝕜 (fun _ : E ↦ (continuousMultilinearCurryFin0 𝕜 E F).symm c) x)
     | succ m =>
-      have hconst : iteratedFDeriv ℝ (m + 1) (fun _ : E ↦ c) = 0 :=
+      have hconst : iteratedFDeriv 𝕜 (m + 1) (fun _ : E ↦ c) = 0 :=
         iteratedFDeriv_succ_const m c
       rw [hconst]
       exact differentiableAt_const _
 
-private theorem iteratedDifferentiableAt_add_and_eq :
+private theorem iteratedFDerivDifferentiableAt_add_and_eq :
     ∀ (k : ℕ) {f g : E → F} {x : E},
-      IteratedDifferentiableAt k f x → IteratedDifferentiableAt k g x →
-        IteratedDifferentiableAt k (fun y ↦ f y + g y) x ∧
-          iteratedFDeriv ℝ k (fun y ↦ f y + g y) x =
-            iteratedFDeriv ℝ k f x + iteratedFDeriv ℝ k g x := by
+      IteratedFDerivDifferentiableAt 𝕜 k f x → IteratedFDerivDifferentiableAt 𝕜 k g x →
+        IteratedFDerivDifferentiableAt 𝕜 k (fun y ↦ f y + g y) x ∧
+          iteratedFDeriv 𝕜 k (fun y ↦ f y + g y) x =
+            iteratedFDeriv 𝕜 k f x + iteratedFDeriv 𝕜 k g x := by
   intro k
   induction k with
   | zero =>
     intro f g x _ _
-    refine ⟨iteratedDifferentiableAt_zero _ _, ?_⟩
+    refine ⟨iteratedFDerivDifferentiableAt_zero 𝕜 _ _, ?_⟩
     ext m
     simp
   | succ k ih =>
     intro f g x hf hg
-    have hf_ev := ((iteratedDifferentiableAt_succ_iff k f x).mp hf).1
-    have hg_ev := ((iteratedDifferentiableAt_succ_iff k g x).mp hg).1
-    have hf_d := ((iteratedDifferentiableAt_succ_iff k f x).mp hf).2
-    have hg_d := ((iteratedDifferentiableAt_succ_iff k g x).mp hg).2
-    have hev : iteratedFDeriv ℝ k (fun y ↦ f y + g y) =ᶠ[𝓝 x]
-        fun y ↦ iteratedFDeriv ℝ k f y + iteratedFDeriv ℝ k g y := by
+    have hf_ev := ((iteratedFDerivDifferentiableAt_succ_iff 𝕜 k f x).mp hf).1
+    have hg_ev := ((iteratedFDerivDifferentiableAt_succ_iff 𝕜 k g x).mp hg).1
+    have hf_d := ((iteratedFDerivDifferentiableAt_succ_iff 𝕜 k f x).mp hf).2
+    have hg_d := ((iteratedFDerivDifferentiableAt_succ_iff 𝕜 k g x).mp hg).2
+    have hev : iteratedFDeriv 𝕜 k (fun y ↦ f y + g y) =ᶠ[𝓝 x]
+        fun y ↦ iteratedFDeriv 𝕜 k f y + iteratedFDeriv 𝕜 k g y := by
       filter_upwards [hf_ev, hg_ev] with y hfy hgy
       exact (ih hfy hgy).2
-    have hdiff_k : DifferentiableAt ℝ (iteratedFDeriv ℝ k (fun y ↦ f y + g y)) x :=
+    have hdiff_k : DifferentiableAt 𝕜 (iteratedFDeriv 𝕜 k (fun y ↦ f y + g y)) x :=
       (hf_d.add hg_d).congr_of_eventuallyEq hev
     refine ⟨⟨?_, hdiff_k⟩, ?_⟩
     · filter_upwards [hf_ev, hg_ev] with y hfy hgy
@@ -305,100 +380,306 @@ private theorem iteratedDifferentiableAt_add_and_eq :
         add_apply, add_apply]
       rfl
 
-/-- Closure of `IteratedDifferentiableAt k` under pointwise addition. -/
-theorem IteratedDifferentiableAt.add {k : ℕ} {f g : E → F} {x : E}
-    (hf : IteratedDifferentiableAt k f x) (hg : IteratedDifferentiableAt k g x) :
-    IteratedDifferentiableAt k (fun y ↦ f y + g y) x :=
-  (iteratedDifferentiableAt_add_and_eq k hf hg).1
+/-- Closure of `IteratedFDerivDifferentiableAt 𝕜 k` under pointwise addition. -/
+theorem IteratedFDerivDifferentiableAt.add {k : ℕ} {f g : E → F} {x : E}
+    (hf : IteratedFDerivDifferentiableAt 𝕜 k f x)
+    (hg : IteratedFDerivDifferentiableAt 𝕜 k g x) :
+    IteratedFDerivDifferentiableAt 𝕜 k (fun y ↦ f y + g y) x :=
+  (iteratedFDerivDifferentiableAt_add_and_eq k hf hg).1
 
-/-- Additivity of `iteratedFDeriv ℝ k` under `IteratedDifferentiableAt k`. -/
-theorem IteratedDifferentiableAt.iteratedFDeriv_add {k : ℕ} {f g : E → F} {x : E}
-    (hf : IteratedDifferentiableAt k f x) (hg : IteratedDifferentiableAt k g x) :
-    iteratedFDeriv ℝ k (fun y ↦ f y + g y) x = iteratedFDeriv ℝ k f x + iteratedFDeriv ℝ k g x :=
-  (iteratedDifferentiableAt_add_and_eq k hf hg).2
+/-- Additivity of `iteratedFDeriv 𝕜 k` under `IteratedFDerivDifferentiableAt 𝕜 k`. -/
+theorem IteratedFDerivDifferentiableAt.iteratedFDeriv_add {k : ℕ} {f g : E → F} {x : E}
+    (hf : IteratedFDerivDifferentiableAt 𝕜 k f x)
+    (hg : IteratedFDerivDifferentiableAt 𝕜 k g x) :
+    iteratedFDeriv 𝕜 k (fun y ↦ f y + g y) x =
+      iteratedFDeriv 𝕜 k f x + iteratedFDeriv 𝕜 k g x :=
+  (iteratedFDerivDifferentiableAt_add_and_eq k hf hg).2
 
-/-- Closure of `IteratedDifferentiableAt k` under pointwise negation. -/
-theorem IteratedDifferentiableAt.neg {k : ℕ} {f : E → F} {x : E}
-    (hf : IteratedDifferentiableAt k f x) :
-    IteratedDifferentiableAt k (fun y ↦ -f y) x := by
+/-- Closure of `IteratedFDerivDifferentiableAt 𝕜 k` under pointwise negation. -/
+theorem IteratedFDerivDifferentiableAt.neg {k : ℕ} {f : E → F} {x : E}
+    (hf : IteratedFDerivDifferentiableAt 𝕜 k f x) :
+    IteratedFDerivDifferentiableAt 𝕜 k (fun y ↦ -f y) x := by
   induction k generalizing x with
-  | zero => exact iteratedDifferentiableAt_zero _ _
+  | zero => exact iteratedFDerivDifferentiableAt_zero 𝕜 _ _
   | succ k ih =>
-    rw [iteratedDifferentiableAt_succ_iff] at hf ⊢
+    rw [iteratedFDerivDifferentiableAt_succ_iff] at hf ⊢
     refine ⟨hf.1.mono fun y hy ↦ ih hy, ?_⟩
-    rw [show iteratedFDeriv ℝ k (fun y ↦ -f y) = -iteratedFDeriv ℝ k f from iteratedFDeriv_neg]
+    rw [show iteratedFDeriv 𝕜 k (fun y ↦ -f y) = -iteratedFDeriv 𝕜 k f from iteratedFDeriv_neg]
     exact hf.2.neg
 
-/-- Closure of `IteratedDifferentiableAt k` under pointwise subtraction. -/
-theorem IteratedDifferentiableAt.sub {k : ℕ} {f g : E → F} {x : E}
-    (hf : IteratedDifferentiableAt k f x) (hg : IteratedDifferentiableAt k g x) :
-    IteratedDifferentiableAt k (fun y ↦ f y - g y) x := by
+/-- Closure of `IteratedFDerivDifferentiableAt 𝕜 k` under pointwise subtraction. -/
+theorem IteratedFDerivDifferentiableAt.sub {k : ℕ} {f g : E → F} {x : E}
+    (hf : IteratedFDerivDifferentiableAt 𝕜 k f x)
+    (hg : IteratedFDerivDifferentiableAt 𝕜 k g x) :
+    IteratedFDerivDifferentiableAt 𝕜 k (fun y ↦ f y - g y) x := by
   simpa only [sub_eq_add_neg] using hf.add hg.neg
 
-/-- Subtractivity of `iteratedFDeriv ℝ k` under `IteratedDifferentiableAt k`. -/
-theorem IteratedDifferentiableAt.iteratedFDeriv_sub {k : ℕ} {f g : E → F} {x : E}
-    (hf : IteratedDifferentiableAt k f x) (hg : IteratedDifferentiableAt k g x) :
-    iteratedFDeriv ℝ k (fun y ↦ f y - g y) x = iteratedFDeriv ℝ k f x - iteratedFDeriv ℝ k g x := by
+/-- Subtractivity of `iteratedFDeriv 𝕜 k` under `IteratedFDerivDifferentiableAt 𝕜 k`. -/
+theorem IteratedFDerivDifferentiableAt.iteratedFDeriv_sub {k : ℕ} {f g : E → F} {x : E}
+    (hf : IteratedFDerivDifferentiableAt 𝕜 k f x)
+    (hg : IteratedFDerivDifferentiableAt 𝕜 k g x) :
+    iteratedFDeriv 𝕜 k (fun y ↦ f y - g y) x =
+      iteratedFDeriv 𝕜 k f x - iteratedFDeriv 𝕜 k g x := by
   rw [show (fun y ↦ f y - g y) = fun y ↦ f y + (-g y) from funext fun _ ↦ sub_eq_add_neg _ _,
-    hf.iteratedFDeriv_add hg.neg, show iteratedFDeriv ℝ k (fun y ↦ -g y) x =
-      -iteratedFDeriv ℝ k g x from iteratedFDeriv_neg_apply, sub_eq_add_neg]
+    hf.iteratedFDeriv_add hg.neg, show iteratedFDeriv 𝕜 k (fun y ↦ -g y) x =
+      -iteratedFDeriv 𝕜 k g x from iteratedFDeriv_neg_apply, sub_eq_add_neg]
 
-private theorem iteratedFDeriv_const_smul_eq (c : ℝ) (k : ℕ) (f : E → F) :
-    iteratedFDeriv ℝ k (fun y ↦ c • f y) = c • iteratedFDeriv ℝ k f := by
+private theorem iteratedFDerivDifferentiableAt_const_smul_and_eq
+    {R : Type*} [Monoid R] [DistribMulAction R F] [SMulCommClass 𝕜 R F]
+    [ContinuousConstSMul R F] (c : R) :
+    ∀ (k : ℕ) {f : E → F} {x : E},
+      IteratedFDerivDifferentiableAt 𝕜 k f x →
+        IteratedFDerivDifferentiableAt 𝕜 k (fun y ↦ c • f y) x ∧
+          iteratedFDeriv 𝕜 k (fun y ↦ c • f y) x = c • iteratedFDeriv 𝕜 k f x := by
+  intro k
   induction k with
   | zero =>
-    ext x m
+    intro f x _
+    refine ⟨iteratedFDerivDifferentiableAt_zero 𝕜 _ _, ?_⟩
+    ext m
     simp
   | succ k ih =>
-    ext x m
-    rw [iteratedFDeriv_succ_apply_left, ih, fderiv_const_smul_field]
-    rfl
+    intro f x hf
+    have hf_ev := ((iteratedFDerivDifferentiableAt_succ_iff 𝕜 k f x).mp hf).1
+    have hf_d := ((iteratedFDerivDifferentiableAt_succ_iff 𝕜 k f x).mp hf).2
+    have hev : iteratedFDeriv 𝕜 k (fun y ↦ c • f y) =ᶠ[𝓝 x]
+        fun y ↦ c • iteratedFDeriv 𝕜 k f y :=
+      hf_ev.mono fun y hy ↦ (ih hy).2
+    have hdiff_k : DifferentiableAt 𝕜 (iteratedFDeriv 𝕜 k (fun y ↦ c • f y)) x :=
+      (hf_d.const_smul c).congr_of_eventuallyEq hev
+    refine ⟨⟨hf_ev.mono fun y hy ↦ (ih hy).1, hdiff_k⟩, ?_⟩
+    ext m
+    have hfd : fderiv 𝕜 (fun y ↦ c • iteratedFDeriv 𝕜 k f y) x =
+        c • fderiv 𝕜 (iteratedFDeriv 𝕜 k f) x :=
+      fderiv_const_smul hf_d c
+    rw [iteratedFDeriv_succ_apply_left, hev.fderiv_eq, hfd,
+      smul_apply, smul_apply, smul_apply, iteratedFDeriv_succ_apply_left]
 
-/-- Closure of `IteratedDifferentiableAt k` under scalar multiplication. -/
-theorem IteratedDifferentiableAt.const_smul {k : ℕ} {f : E → F} {x : E}
-    (hf : IteratedDifferentiableAt k f x) (c : ℝ) :
-    IteratedDifferentiableAt k (fun y ↦ c • f y) x := by
-  induction k generalizing x with
-  | zero => exact iteratedDifferentiableAt_zero _ _
-  | succ k ih =>
-    rw [iteratedDifferentiableAt_succ_iff] at hf ⊢
-    refine ⟨hf.1.mono fun y hy ↦ ih hy, ?_⟩
-    rw [iteratedFDeriv_const_smul_eq]
-    exact hf.2.const_smul c
+/-- Closure of `IteratedFDerivDifferentiableAt 𝕜 k` under continuous `𝕜`-commuting scalar
+multiplication. -/
+theorem IteratedFDerivDifferentiableAt.const_smul
+    {R : Type*} [Monoid R] [DistribMulAction R F] [SMulCommClass 𝕜 R F] [ContinuousConstSMul R F]
+    {k : ℕ} {f : E → F} {x : E} (hf : IteratedFDerivDifferentiableAt 𝕜 k f x) (c : R) :
+    IteratedFDerivDifferentiableAt 𝕜 k (fun y ↦ c • f y) x :=
+  (iteratedFDerivDifferentiableAt_const_smul_and_eq c k hf).1
 
-/-- Closure of `IteratedDifferentiableAt k` under post-composition by a continuous linear map. -/
-theorem IteratedDifferentiableAt.continuousLinearMap_comp {k : ℕ} {f : E → F} {x : E}
-    (g : F →L[ℝ] G) (hf : IteratedDifferentiableAt k f x) :
-    IteratedDifferentiableAt k (fun y ↦ g (f y)) x := by
-  suffices h : ∀ (m : ℕ) {y : E}, IteratedDifferentiableAt m f y →
-      IteratedDifferentiableAt m (fun z ↦ g (f z)) y ∧
-        iteratedFDeriv ℝ m (fun z ↦ g (f z)) y =
-          g.compContinuousMultilinearMap (iteratedFDeriv ℝ m f y) from
+/-- Closure of `IteratedFDerivDifferentiableAt 𝕜 k` under post-composition by a continuous linear
+map. -/
+theorem IteratedFDerivDifferentiableAt.continuousLinearMap_comp {k : ℕ} {f : E → F} {x : E}
+    (g : F →L[𝕜] G) (hf : IteratedFDerivDifferentiableAt 𝕜 k f x) :
+    IteratedFDerivDifferentiableAt 𝕜 k (fun y ↦ g (f y)) x := by
+  suffices h : ∀ (m : ℕ) {y : E}, IteratedFDerivDifferentiableAt 𝕜 m f y →
+      IteratedFDerivDifferentiableAt 𝕜 m (fun z ↦ g (f z)) y ∧
+        iteratedFDeriv 𝕜 m (fun z ↦ g (f z)) y =
+          g.compContinuousMultilinearMap (iteratedFDeriv 𝕜 m f y) from
     (h k hf).1
   intro m
   induction m with
   | zero =>
     intro y _
-    refine ⟨iteratedDifferentiableAt_zero _ _, ?_⟩
+    refine ⟨iteratedFDerivDifferentiableAt_zero 𝕜 _ _, ?_⟩
     ext v
     simp
   | succ m ih =>
     intro y hy
-    rw [iteratedDifferentiableAt_succ_iff] at hy
-    let L := ContinuousLinearMap.compContinuousMultilinearMapL ℝ (fun _ : Fin m ↦ E) F G g
-    have hev : iteratedFDeriv ℝ m (fun z ↦ g (f z)) =ᶠ[𝓝 y]
-        fun z ↦ L (iteratedFDeriv ℝ m f z) :=
+    rw [iteratedFDerivDifferentiableAt_succ_iff] at hy
+    let L := ContinuousLinearMap.compContinuousMultilinearMapL 𝕜 (fun _ : Fin m ↦ E) F G g
+    have hev : iteratedFDeriv 𝕜 m (fun z ↦ g (f z)) =ᶠ[𝓝 y]
+        fun z ↦ L (iteratedFDeriv 𝕜 m f z) :=
       hy.1.mono fun z hz ↦ (ih hz).2
-    have hcomp : DifferentiableAt ℝ (fun z ↦ L (iteratedFDeriv ℝ m f z)) y :=
+    have hcomp : DifferentiableAt 𝕜 (fun z ↦ L (iteratedFDeriv 𝕜 m f z)) y :=
       L.differentiableAt.comp y hy.2
     refine ⟨⟨hy.1.mono fun z hz ↦ (ih hz).1, hcomp.congr_of_eventuallyEq hev⟩, ?_⟩
     ext v
-    have hfderiv : _root_.fderiv ℝ (iteratedFDeriv ℝ m fun z ↦ g (f z)) y =
-        L ∘L _root_.fderiv ℝ (iteratedFDeriv ℝ m f) y := by
+    have hfderiv : _root_.fderiv 𝕜 (iteratedFDeriv 𝕜 m fun z ↦ g (f z)) y =
+        L ∘L _root_.fderiv 𝕜 (iteratedFDeriv 𝕜 m f) y := by
       rw [hev.fderiv_eq]
       exact (L.hasFDerivAt.comp y hy.2.hasFDerivAt).fderiv
     rw [iteratedFDeriv_succ_apply_left, hfderiv]
     rfl
+
+end IteratedFDerivDifferentiableAt
+
+section IteratedDifferentiableAt
+
+variable {E F G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
+
+/-- Pointwise `k`-times Fréchet differentiability of `f : E → F` at `x : E` over `ℝ`,
+defined as the real specialization `IteratedFDerivDifferentiableAt ℝ k f x`. -/
+def IteratedDifferentiableAt (k : ℕ) (f : E → F) (x : E) : Prop :=
+  IteratedFDerivDifferentiableAt ℝ k f x
+
+/-- Equivalence between `IteratedDifferentiableAt` and `IteratedFDerivDifferentiableAt ℝ`. -/
+theorem iteratedDifferentiableAt_iff_iteratedFDerivDifferentiableAt
+    (k : ℕ) (f : E → F) (x : E) :
+    IteratedDifferentiableAt k f x ↔ IteratedFDerivDifferentiableAt ℝ k f x :=
+  Iff.rfl
+
+/-- Definitional characterization of `IteratedDifferentiableAt`. -/
+theorem iteratedDifferentiableAt_def (k : ℕ) (f : E → F) (x : E) :
+    IteratedDifferentiableAt k f x ↔
+      match k with
+      | 0 => True
+      | k + 1 =>
+        (∀ᶠ y in 𝓝 x, IteratedDifferentiableAt k f y) ∧
+          DifferentiableAt ℝ (iteratedFDeriv ℝ k f) x := by
+  cases k with
+  | zero => exact iff_of_true (iteratedFDerivDifferentiableAt_zero ℝ f x) trivial
+  | succ k => exact iteratedFDerivDifferentiableAt_succ_iff ℝ k f x
+
+/-- Zero-order pointwise differentiability holds unconditionally. -/
+@[simp]
+theorem iteratedDifferentiableAt_zero (f : E → F) (x : E) :
+    IteratedDifferentiableAt 0 f x :=
+  iteratedFDerivDifferentiableAt_zero ℝ f x
+
+/-- Recursive characterization of `IteratedDifferentiableAt (k + 1)`. -/
+theorem iteratedDifferentiableAt_succ_iff (k : ℕ) (f : E → F) (x : E) :
+    IteratedDifferentiableAt (k + 1) f x ↔
+      (∀ᶠ y in 𝓝 x, IteratedDifferentiableAt k f y) ∧
+        DifferentiableAt ℝ (iteratedFDeriv ℝ k f) x :=
+  iteratedFDerivDifferentiableAt_succ_iff ℝ k f x
+
+/-- First-order pointwise differentiability coincides with `DifferentiableAt ℝ f x`. -/
+@[simp]
+theorem iteratedDifferentiableAt_one (f : E → F) (x : E) :
+    IteratedDifferentiableAt 1 f x ↔ DifferentiableAt ℝ f x :=
+  iteratedFDerivDifferentiableAt_one f x
+
+/-- Second-order pointwise differentiability in terms of `fderiv ℝ f`. -/
+theorem iteratedDifferentiableAt_two_iff (f : E → F) (x : E) :
+    IteratedDifferentiableAt 2 f x ↔
+      (∀ᶠ y in 𝓝 x, DifferentiableAt ℝ f y) ∧ DifferentiableAt ℝ (fderiv ℝ f) x :=
+  iteratedFDerivDifferentiableAt_two_iff f x
+
+/-- Third-order pointwise differentiability in terms of nested `fderiv`. -/
+theorem iteratedDifferentiableAt_three_iff (f : E → F) (x : E) :
+    IteratedDifferentiableAt 3 f x ↔
+      (∀ᶠ y in 𝓝 x, DifferentiableAt ℝ f y) ∧
+        (∀ᶠ y in 𝓝 x, DifferentiableAt ℝ (fderiv ℝ f) y) ∧
+          DifferentiableAt ℝ (fderiv ℝ (fderiv ℝ f)) x :=
+  iteratedFDerivDifferentiableAt_three_iff f x
+
+/-- Monotonicity of `IteratedDifferentiableAt` in the differentiability order `m ≤ k`. -/
+theorem IteratedDifferentiableAt.of_le {m k : ℕ} {f : E → F} {x : E}
+    (hf : IteratedDifferentiableAt k f x) (hmk : m ≤ k) :
+    IteratedDifferentiableAt m f x :=
+  IteratedFDerivDifferentiableAt.of_le hf hmk
+
+/-- Strict lower-order pointwise differentiability holds on a neighborhood of `x`. -/
+theorem IteratedDifferentiableAt.eventually_iteratedDifferentiableAt {j k : ℕ} {f : E → F} {x : E}
+    (hf : IteratedDifferentiableAt k f x) (hjk : j < k) :
+    ∀ᶠ y in 𝓝 x, IteratedDifferentiableAt j f y :=
+  IteratedFDerivDifferentiableAt.eventually_iteratedFDerivDifferentiableAt hf hjk
+
+/-- Every `j`-th iterated Fréchet derivative with `j < k` is differentiable at `x`. -/
+theorem IteratedDifferentiableAt.differentiableAt_iteratedFDeriv {j k : ℕ} {f : E → F} {x : E}
+    (hf : IteratedDifferentiableAt k f x) (hjk : j < k) :
+    DifferentiableAt ℝ (iteratedFDeriv ℝ j f) x :=
+  IteratedFDerivDifferentiableAt.differentiableAt_iteratedFDeriv hf hjk
+
+/-- If `1 ≤ k`, `IteratedDifferentiableAt k f x` implies `DifferentiableAt ℝ f x`. -/
+theorem IteratedDifferentiableAt.differentiableAt {k : ℕ} {f : E → F} {x : E}
+    (hf : IteratedDifferentiableAt k f x) (hk : 1 ≤ k) : DifferentiableAt ℝ f x :=
+  IteratedFDerivDifferentiableAt.differentiableAt hf hk
+
+/-- If `1 ≤ k`, `IteratedDifferentiableAt k f x` implies `ContinuousAt f x`. -/
+theorem IteratedDifferentiableAt.continuousAt {k : ℕ} {f : E → F} {x : E}
+    (hf : IteratedDifferentiableAt k f x) (hk : 1 ≤ k) : ContinuousAt f x :=
+  IteratedFDerivDifferentiableAt.continuousAt hf hk
+
+/-- If `2 ≤ k`, `fderiv ℝ f` is differentiable at `x`. -/
+theorem IteratedDifferentiableAt.differentiableAt_fderiv {k : ℕ} {f : E → F} {x : E}
+    (hf : IteratedDifferentiableAt k f x) (hk : 2 ≤ k) :
+    DifferentiableAt ℝ (fderiv ℝ f) x :=
+  IteratedFDerivDifferentiableAt.differentiableAt_fderiv hf hk
+
+/-- If `3 ≤ k`, `fderiv ℝ (fderiv ℝ f)` is differentiable at `x`. -/
+theorem IteratedDifferentiableAt.differentiableAt_fderiv_two {k : ℕ} {f : E → F} {x : E}
+    (hf : IteratedDifferentiableAt k f x) (hk : 3 ≤ k) :
+    DifferentiableAt ℝ (fderiv ℝ (fderiv ℝ f)) x :=
+  IteratedFDerivDifferentiableAt.differentiableAt_fderiv_two hf hk
+
+/-- If `2 ≤ k`, `f` is differentiable on a neighborhood of `x`. -/
+theorem IteratedDifferentiableAt.eventually_differentiableAt {k : ℕ} {f : E → F} {x : E}
+    (hf : IteratedDifferentiableAt k f x) (hk : 2 ≤ k) :
+    ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ f y :=
+  IteratedFDerivDifferentiableAt.eventually_differentiableAt hf hk
+
+/-- Inductive equivalence reducing `IteratedDifferentiableAt (k + 1) f x` to neighborhood
+differentiability of `f` and `IteratedDifferentiableAt k (fderiv ℝ f) x`, for `1 ≤ k`. -/
+theorem iteratedDifferentiableAt_succ_iff_fderiv {k : ℕ} (hk : 1 ≤ k) (f : E → F) (x : E) :
+    IteratedDifferentiableAt (k + 1) f x ↔
+      (∀ᶠ y in 𝓝 x, DifferentiableAt ℝ f y) ∧
+        IteratedDifferentiableAt k (fderiv ℝ f) x :=
+  iteratedFDerivDifferentiableAt_succ_iff_fderiv hk f x
+
+/-- Transferring `IteratedDifferentiableAt k f x` (`1 ≤ k`) to `fderiv ℝ f` of order `k - 1`. -/
+theorem IteratedDifferentiableAt.fderiv {k : ℕ} {f : E → F} {x : E}
+    (hf : IteratedDifferentiableAt k f x) (hk : 1 ≤ k) :
+    IteratedDifferentiableAt (k - 1) (fderiv ℝ f) x :=
+  IteratedFDerivDifferentiableAt.fderiv hf hk
+
+/-- Every `ContDiffAt ℝ n f x` function with `(k : ℕ∞ω) ≤ n` satisfies
+`IteratedDifferentiableAt k f x`. -/
+theorem ContDiffAt.iteratedDifferentiableAt {n : ℕ∞ω} {k : ℕ} {f : E → F} {x : E}
+    (hf : ContDiffAt ℝ n f x) (hk : (k : ℕ∞ω) ≤ n) :
+    IteratedDifferentiableAt k f x :=
+  ContDiffAt.iteratedFDerivDifferentiableAt hf hk
+
+/-- Germ invariance of `IteratedDifferentiableAt` under equality on a neighborhood of `x`. -/
+theorem IteratedDifferentiableAt.congr_of_eventuallyEq {k : ℕ} {f g : E → F} {x : E}
+    (hf : IteratedDifferentiableAt k f x) (hfg : g =ᶠ[𝓝 x] f) :
+    IteratedDifferentiableAt k g x :=
+  IteratedFDerivDifferentiableAt.congr_of_eventuallyEq hf hfg
+
+/-- Constant functions are `IteratedDifferentiableAt k` for all `k`. -/
+theorem iteratedDifferentiableAt_const (k : ℕ) (c : F) (x : E) :
+    IteratedDifferentiableAt k (fun _ : E ↦ c) x :=
+  iteratedFDerivDifferentiableAt_const k c x
+
+/-- Closure of `IteratedDifferentiableAt k` under pointwise addition. -/
+theorem IteratedDifferentiableAt.add {k : ℕ} {f g : E → F} {x : E}
+    (hf : IteratedDifferentiableAt k f x) (hg : IteratedDifferentiableAt k g x) :
+    IteratedDifferentiableAt k (fun y ↦ f y + g y) x :=
+  IteratedFDerivDifferentiableAt.add hf hg
+
+/-- Additivity of `iteratedFDeriv ℝ k` under `IteratedDifferentiableAt k`. -/
+theorem IteratedDifferentiableAt.iteratedFDeriv_add {k : ℕ} {f g : E → F} {x : E}
+    (hf : IteratedDifferentiableAt k f x) (hg : IteratedDifferentiableAt k g x) :
+    iteratedFDeriv ℝ k (fun y ↦ f y + g y) x = iteratedFDeriv ℝ k f x + iteratedFDeriv ℝ k g x :=
+  IteratedFDerivDifferentiableAt.iteratedFDeriv_add hf hg
+
+/-- Closure of `IteratedDifferentiableAt k` under pointwise negation. -/
+theorem IteratedDifferentiableAt.neg {k : ℕ} {f : E → F} {x : E}
+    (hf : IteratedDifferentiableAt k f x) :
+    IteratedDifferentiableAt k (fun y ↦ -f y) x :=
+  IteratedFDerivDifferentiableAt.neg hf
+
+/-- Closure of `IteratedDifferentiableAt k` under pointwise subtraction. -/
+theorem IteratedDifferentiableAt.sub {k : ℕ} {f g : E → F} {x : E}
+    (hf : IteratedDifferentiableAt k f x) (hg : IteratedDifferentiableAt k g x) :
+    IteratedDifferentiableAt k (fun y ↦ f y - g y) x :=
+  IteratedFDerivDifferentiableAt.sub hf hg
+
+/-- Subtractivity of `iteratedFDeriv ℝ k` under `IteratedDifferentiableAt k`. -/
+theorem IteratedDifferentiableAt.iteratedFDeriv_sub {k : ℕ} {f g : E → F} {x : E}
+    (hf : IteratedDifferentiableAt k f x) (hg : IteratedDifferentiableAt k g x) :
+    iteratedFDeriv ℝ k (fun y ↦ f y - g y) x = iteratedFDeriv ℝ k f x - iteratedFDeriv ℝ k g x :=
+  IteratedFDerivDifferentiableAt.iteratedFDeriv_sub hf hg
+
+/-- Closure of `IteratedDifferentiableAt k` under scalar multiplication. -/
+theorem IteratedDifferentiableAt.const_smul {k : ℕ} {f : E → F} {x : E}
+    (hf : IteratedDifferentiableAt k f x) (c : ℝ) :
+    IteratedDifferentiableAt k (fun y ↦ c • f y) x :=
+  IteratedFDerivDifferentiableAt.const_smul hf c
+
+/-- Closure of `IteratedDifferentiableAt k` under post-composition by a continuous linear map. -/
+theorem IteratedDifferentiableAt.continuousLinearMap_comp {k : ℕ} {f : E → F} {x : E}
+    (g : F →L[ℝ] G) (hf : IteratedDifferentiableAt k f x) :
+    IteratedDifferentiableAt k (fun y ↦ g (f y)) x :=
+  IteratedFDerivDifferentiableAt.continuousLinearMap_comp g hf
 
 end IteratedDifferentiableAt
 

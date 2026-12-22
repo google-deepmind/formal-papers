@@ -36,6 +36,11 @@ strengths `2` and `3`, proved via linear independence of centered contrast and W
 - `IsStrengthOA.rao_bound_three_binary`,
   `IsStrengthOA.card_cols_le_div_two_of_three_binary`, `ExistsOA.rao_bound_three_binary`,
   `OrthogonalArray.evenParityOAFinEight`, `OrthogonalArray.isStrengthOA_evenParityOAFinEight`.
+
+## References
+
+* Fahim Rahim, Nicholas J. Cavenagh, *Row-column factorial designs with strength at least 2*,
+  arXiv:2207.02397 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -272,13 +277,13 @@ def raoBinaryVec (e : α ≃ Fin 2) (c₀ : C) (A : R → C → α) :
     Unit ⊕ C ⊕ {c : C // c ≠ c₀} → R → K
   | Sum.inl (), _ => 1
   | Sum.inr (Sum.inl c), i => binaryChar K e A c i
-  | Sum.inr (Sum.inr c), i => binaryChar K e A c₀ i * binaryChar K e A c.1 i
+  | Sum.inr (Sum.inr c), i => binaryChar K e A c₀ i * binaryChar K e A c.val i
 
 lemma raoBinaryVec_def (e : α ≃ Fin 2) (c₀ : C) (A : R → C → α)
     (b : Unit ⊕ C ⊕ {c : C // c ≠ c₀}) (i : R) :
     raoBinaryVec K e c₀ A b i = match b with
       | Sum.inl () => 1 | Sum.inr (Sum.inl c) => binaryChar K e A c i
-      | Sum.inr (Sum.inr c) => binaryChar K e A c₀ i * binaryChar K e A c.1 i := by
+      | Sum.inr (Sum.inr c) => binaryChar K e A c₀ i * binaryChar K e A c.val i := by
   rcases b with ⟨⟩ | c | c <;> rfl
 
 @[simp, grind =] lemma raoBinaryVec_inl (e : α ≃ Fin 2) (c₀ : C) (A : R → C → α)
@@ -290,7 +295,7 @@ lemma raoBinaryVec_def (e : α ≃ Fin 2) (c₀ : C) (A : R → C → α)
 @[simp, grind =] lemma raoBinaryVec_inr_inr (e : α ≃ Fin 2) (c₀ : C) (A : R → C → α)
     (c : {c : C // c ≠ c₀}) (i : R) :
     raoBinaryVec K e c₀ A (Sum.inr (Sum.inr c)) i =
-      binaryChar K e A c₀ i * binaryChar K e A c.1 i := rfl
+      binaryChar K e A c₀ i * binaryChar K e A c.val i := rfl
 end BinaryCharRing
 
 section RaoBinaryVecCommRing
@@ -391,7 +396,7 @@ theorem sum_raoBinaryVec_mul_eq_zero {A : R → C → α} (hA : IsStrengthOA 3 A
   have hA2 : IsStrengthOA 2 A := hA.mono (by decide)
   have mixed : ∀ (c' : C) (c : {c : C // c ≠ c₀}),
       ∑ i : R, OrthogonalArray.binaryChar K e A c' i *
-        (OrthogonalArray.binaryChar K e A c₀ i * OrthogonalArray.binaryChar K e A c.1 i) = 0 := by
+        (OrthogonalArray.binaryChar K e A c₀ i * OrthogonalArray.binaryChar K e A c.val i) = 0 := by
     intro c' ⟨c, hc⟩
     by_cases hc₀ : c' = c₀
     · subst hc₀
@@ -410,18 +415,18 @@ theorem sum_raoBinaryVec_mul_eq_zero {A : R → C → α} (hA : IsStrengthOA 3 A
   rcases b₁ with ⟨⟩ | c₁ | c₁ <;> rcases b₂ with ⟨⟩ | c₂ | c₂
   · exact (hne rfl).elim
   · simpa using hA1.sum_binaryChar_eq_zero K e c₂
-  · simpa using hA2.sum_binaryChar_mul_eq_zero K e c₂.2.symm
+  · simpa using hA2.sum_binaryChar_mul_eq_zero K e c₂.property.symm
   · simpa using hA1.sum_binaryChar_eq_zero K e c₁
   · exact hA2.sum_binaryChar_mul_eq_zero K e (fun h ↦ hne (by rw [h]))
   · exact mixed c₁ c₂
-  · simpa using hA2.sum_binaryChar_mul_eq_zero K e c₁.2.symm
+  · simpa using hA2.sum_binaryChar_mul_eq_zero K e c₁.property.symm
   · simp_rw [mul_comm (OrthogonalArray.raoBinaryVec K e c₀ A (Sum.inr (Sum.inr c₁)) _)]
     exact mixed c₂ c₁
-  · have hc : c₁.1 ≠ c₂.1 := fun h ↦ hne (by rw [Subtype.ext h])
+  · have hc : c₁.val ≠ c₂.val := fun h ↦ hne (by rw [Subtype.ext h])
     have hcancel : ∀ i : R,
-        (OrthogonalArray.binaryChar K e A c₀ i * OrthogonalArray.binaryChar K e A c₁.1 i) *
-          (OrthogonalArray.binaryChar K e A c₀ i * OrthogonalArray.binaryChar K e A c₂.1 i) =
-        OrthogonalArray.binaryChar K e A c₁.1 i * OrthogonalArray.binaryChar K e A c₂.1 i :=
+        (OrthogonalArray.binaryChar K e A c₀ i * OrthogonalArray.binaryChar K e A c₁.val i) *
+          (OrthogonalArray.binaryChar K e A c₀ i * OrthogonalArray.binaryChar K e A c₂.val i) =
+        OrthogonalArray.binaryChar K e A c₁.val i * OrthogonalArray.binaryChar K e A c₂.val i :=
       fun _ ↦ by rw [mul_mul_mul_comm, OrthogonalArray.binaryChar_mul_self, one_mul]
     simp_rw [OrthogonalArray.raoBinaryVec_inr_inr, hcancel]
     exact hA2.sum_binaryChar_mul_eq_zero K e hc
@@ -555,22 +560,22 @@ theorem isStrengthOA_evenParityOAFinEight : IsStrengthOA 3 evenParityOAFinEight 
     have hx₀_c₀ : x₀ (τ none) = -∑ j : Fin 3, w j := by simp [x₀]
     rw [hx₀_c₀]; simp [hτ_some, hx₀_e]
   have htr := subtupleFiberCount_comp_row_equiv
-    (fun (x : {x : Fin 4 → Fin 2 // ∑ c : Fin 4, x c = 0}) c ↦ x.1 c) σ e w
+    (fun (x : {x : Fin 4 → Fin 2 // ∑ c : Fin 4, x c = 0}) c ↦ x.val c) σ e w
   change subtupleFiberCount evenParityOAFinEight e w * Fintype.card (Fin 2) ^ 3 =
     Fintype.card (Fin 8)
-  have hEq : (fun i c ↦ (σ i).1 c) = evenParityOAFinEight := rfl
+  have hEq : (fun i c ↦ (σ i).val c) = evenParityOAFinEight := rfl
   rw [← hEq, htr, subtupleFiberCount_def]
   have hne_fib : Nonempty {x : {x : Fin 4 → Fin 2 // ∑ c : Fin 4, x c = 0} //
-      ∀ j : Fin 3, x.1 (e j) = w j} := ⟨⟨⟨x₀, hx₀_sum⟩, hx₀_e⟩⟩
+      ∀ j : Fin 3, x.val (e j) = w j} := ⟨⟨⟨x₀, hx₀_sum⟩, hx₀_e⟩⟩
   have hsub_fib : Subsingleton {x : {x : Fin 4 → Fin 2 // ∑ c : Fin 4, x c = 0} //
-      ∀ j : Fin 3, x.1 (e j) = w j} := ⟨by
+      ∀ j : Fin 3, x.val (e j) = w j} := ⟨by
     rintro ⟨y₁, hw₁⟩ ⟨y₂, hw₂⟩
     refine Subtype.ext (Subtype.ext (funext fun c ↦ ?_))
     obtain ⟨o, rfl⟩ := τ.surjective c
     cases o with
     | some j => rw [hτ_some, hw₁ j, hw₂ j]
     | none =>
-      have hy₁ := y₁.2; have hy₂ := y₂.2
+      have hy₁ := y₁.property; have hy₂ := y₂.property
       rw [← Equiv.sum_comp τ, Fintype.sum_option] at hy₁ hy₂
       rw [Finset.sum_congr rfl fun j _ ↦ by rw [hτ_some, hw₁ j]] at hy₁
       rw [Finset.sum_congr rfl fun j _ ↦ by rw [hτ_some, hw₂ j]] at hy₂

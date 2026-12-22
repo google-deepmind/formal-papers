@@ -166,7 +166,7 @@ theorem isGeodesicList_mem_ball_two_mul {x₀ x y : V} {R : ℕ} (hconn : G.Conn
 
 theorem isGeodesicList_map_smul (H : Subgroup (G ≃g G)) (h : H) (x y : V) (p : List V) :
     IsGeodesicList G (h • x) (h • y) (p.map fun v ↦ h • v) ↔ IsGeodesicList G x y p := by
-  have hdist : G.dist (h • x) (h • y) = G.dist x y := h.1.dist_eq x y
+  have hdist : G.dist (h • x) (h • y) = G.dist x y := h.val.dist_eq x y
   have hhead : Option.map (fun v ↦ h • v) p.head? = some (h • x) ↔ p.head? = some x := by
     cases p.head? <;> simp [(MulAction.injective h).eq_iff]
   have hlast : Option.map (fun v ↦ h • v) p.getLast? = some (h • y) ↔ p.getLast? = some y := by
@@ -180,7 +180,7 @@ theorem isGeodesicList_map_smul (H : Subgroup (G ≃g G)) (h : H) (x y : V) (p :
     · intro i hi
       have h1 := hadj i (by simpa [List.length_map] using hi)
       simp only [List.getElem_map] at h1
-      exact h.1.map_rel_iff.mp h1
+      exact h.val.map_rel_iff.mp h1
   · rintro ⟨hlen, hh, hl, hadj⟩
     refine ⟨?_, ?_, ?_, ?_⟩
     · simp [List.length_map, hdist, hlen]
@@ -189,19 +189,19 @@ theorem isGeodesicList_map_smul (H : Subgroup (G ≃g G)) (h : H) (x y : V) (p :
     · intro i hi
       have hi' : i + 1 < p.length := by simpa [List.length_map] using hi
       simp only [List.getElem_map]
-      exact h.1.map_rel_iff.mpr (hadj i hi')
+      exact h.val.map_rel_iff.mpr (hadj i hi')
 
 theorem finite_isGeodesicList {Δ : ℕ} (hΔ : G.HasBoundedDegree Δ) (hconn : G.Connected)
     (x y : V) : {p : List V | IsGeodesicList G x y p}.Finite := by
   let B := ballFinset hΔ (G.dist x y) x
   let f : {p : List V // IsGeodesicList G x y p} → (Fin (G.dist x y + 1) → B) :=
-    fun p i ↦ ⟨p.1[i.1]'(by rw [p.2.1]; exact i.2),
-      (mem_ballFinset hΔ).mpr (isGeodesicList_mem_ball p.2 hconn (List.getElem_mem _))⟩
+    fun p i ↦ ⟨p.val[i.val]'(by rw [p.property.1]; exact i.isLt),
+      (mem_ballFinset hΔ).mpr (isGeodesicList_mem_ball p.property hconn (List.getElem_mem _))⟩
   have hinj : Function.Injective f := by
     intro p q hpq
     apply Subtype.ext
-    refine List.ext_getElem (by rw [p.2.1, q.2.1]) fun i hi1 _ ↦ ?_
-    have hi : i < G.dist x y + 1 := by rw [← p.2.1]; exact hi1
+    refine List.ext_getElem (by rw [p.property.1, q.property.1]) fun i hi1 _ ↦ ?_
+    have hi : i < G.dist x y + 1 := by rw [← p.property.1]; exact hi1
     exact congrArg Subtype.val (congrFun hpq ⟨i, hi⟩)
   exact Set.finite_coe_iff.mp (Finite.of_injective f hinj)
 
@@ -292,11 +292,11 @@ theorem poincare_vertexMetricBall_of_isUnimodular {Δ : ℕ} (hΔ : G.HasBounded
         _ ≤ R + R := add_le_add hdx hdy
         _ = 2 * R := by omega
     have htele : f y - f x =
-        ∑ i : Fin m, (f (p[i.1 + 1]'(by rw [hlen]; exact Nat.add_lt_add_right i.2 1)) -
-          f (p[i.1]'(by rw [hlen]; omega))) := by
+        ∑ i : Fin m, (f (p[i.val + 1]'(by rw [hlen]; exact Nat.add_lt_add_right i.isLt 1)) -
+          f (p[i.val]'(by rw [hlen]; omega))) := by
       have hsub : ∀ k (hk : k < p.length),
           f (p[k]'hk) - f (p[0]'(by omega)) =
-            ∑ i : Fin k, (f (p[i.1 + 1]'(by omega)) - f (p[i.1]'(by omega))) := by
+            ∑ i : Fin k, (f (p[i.val + 1]'(by omega)) - f (p[i.val]'(by omega))) := by
         intro k
         induction k with
         | zero => intro _; simp
@@ -319,42 +319,42 @@ theorem poincare_vertexMetricBall_of_isUnimodular {Δ : ℕ} (hΔ : G.HasBounded
       have hsubm := hsub m (by rw [hlen]; omega)
       rwa [hx0, hym] at hsubm
     have hcs : (f x - f y) ^ 2 ≤ (m : ℝ) *
-        ∑ i : Fin m, (f (p[i.1]'(by rw [hlen]; omega)) -
-          f (p[i.1 + 1]'(by rw [hlen]; exact Nat.add_lt_add_right i.2 1))) ^ 2 := by
+        ∑ i : Fin m, (f (p[i.val]'(by rw [hlen]; omega)) -
+          f (p[i.val + 1]'(by rw [hlen]; exact Nat.add_lt_add_right i.isLt 1))) ^ 2 := by
       have hsq : (f x - f y) ^ 2 = (f y - f x) ^ 2 := by ring
       rw [hsq, htele]
       have h1 := sq_sum_le_card_mul_sum_sq (s := (Finset.univ : Finset (Fin m)))
-        (f := fun i : Fin m ↦ f (p[i.1 + 1]'(by rw [hlen]; exact Nat.add_lt_add_right i.2 1)) -
-          f (p[i.1]'(by rw [hlen]; omega)))
+        (f := fun i : Fin m ↦ f (p[i.val + 1]'(by rw [hlen]; exact Nat.add_lt_add_right i.isLt 1)) -
+          f (p[i.val]'(by rw [hlen]; omega)))
       simp only [Finset.card_univ, Fintype.card_fin] at h1
       refine h1.trans (le_of_eq ?_)
       congr 1
       refine Finset.sum_congr rfl fun _ _ ↦ by ring
     have hsum_step :
-        ∑ i : Fin m, (f (p[i.1]'(by rw [hlen]; omega)) -
-          f (p[i.1 + 1]'(by rw [hlen]; exact Nat.add_lt_add_right i.2 1))) ^ 2 ≤
+        ∑ i : Fin m, (f (p[i.val]'(by rw [hlen]; omega)) -
+          f (p[i.val + 1]'(by rw [hlen]; exact Nat.add_lt_add_right i.isLt 1))) ^ 2 ≤
         ∑ u ∈ B2R, if u ∈ p then E u else 0 := by
-      let emb : Fin m → V := fun i ↦ p[i.1]'(by rw [hlen]; omega)
+      let emb : Fin m → V := fun i ↦ p[i.val]'(by rw [hlen]; omega)
       have hinj : Function.Injective emb := by
         intro i j hij
         apply Fin.ext
-        have hi := isGeodesicList_dist_left hconn hp (i := i.1) (by rw [hlen]; omega)
-        have hj := isGeodesicList_dist_left hconn hp (i := j.1) (by rw [hlen]; omega)
-        have h' : p[i.1]'(by rw [hlen]; omega) = p[j.1]'(by rw [hlen]; omega) := hij
+        have hi := isGeodesicList_dist_left hconn hp (i := i.val) (by rw [hlen]; omega)
+        have hj := isGeodesicList_dist_left hconn hp (i := j.val) (by rw [hlen]; omega)
+        have h' : p[i.val]'(by rw [hlen]; omega) = p[j.val]'(by rw [hlen]; omega) := hij
         rw [h'] at hi
         exact hi.symm.trans hj
       have hterm : ∀ i : Fin m,
-          (f (p[i.1]'(by rw [hlen]; omega)) -
-            f (p[i.1 + 1]'(by rw [hlen]; exact Nat.add_lt_add_right i.2 1))) ^ 2 ≤
+          (f (p[i.val]'(by rw [hlen]; omega)) -
+            f (p[i.val + 1]'(by rw [hlen]; exact Nat.add_lt_add_right i.isLt 1))) ^ 2 ≤
           if emb i ∈ p then E (emb i) else 0 := by
         intro i
         have hmem : emb i ∈ p := List.getElem_mem _
         simp only [hmem, ↓reduceIte]
-        have hv_mem : p[i.1 + 1]'(by rw [hlen]; exact Nat.add_lt_add_right i.2 1) ∈
+        have hv_mem : p[i.val + 1]'(by rw [hlen]; exact Nat.add_lt_add_right i.isLt 1) ∈
             B2R.filter (G.Adj (emb i)) := by
           rw [Finset.mem_filter, mem_ballFinset]
           exact ⟨isGeodesicList_mem_ball_two_mul hconn hx hy hp (List.getElem_mem _),
-            hp.2.2.2 i.1 (by rw [hlen]; exact Nat.add_lt_add_right i.2 1)⟩
+            hp.2.2.2 i.val (by rw [hlen]; exact Nat.add_lt_add_right i.isLt 1)⟩
         exact Finset.single_le_sum (f := fun v ↦ (f (emb i) - f v) ^ 2)
           (fun _ _ ↦ sq_nonneg _) hv_mem
       have hsub : (Finset.univ : Finset (Fin m)).image emb ⊆ B2R := by
@@ -362,8 +362,8 @@ theorem poincare_vertexMetricBall_of_isUnimodular {Δ : ℕ} (hΔ : G.HasBounded
         rcases Finset.mem_image.mp hu with ⟨i, _, rfl⟩
         exact (mem_ballFinset hΔ).mpr
           (isGeodesicList_mem_ball_two_mul hconn hx hy hp (List.getElem_mem _))
-      calc ∑ i : Fin m, (f (p[i.1]'(by rw [hlen]; omega)) -
-              f (p[i.1 + 1]'(by rw [hlen]; exact Nat.add_lt_add_right i.2 1))) ^ 2
+      calc ∑ i : Fin m, (f (p[i.val]'(by rw [hlen]; omega)) -
+              f (p[i.val + 1]'(by rw [hlen]; exact Nat.add_lt_add_right i.isLt 1))) ^ 2
           ≤ ∑ i : Fin m, if emb i ∈ p then E (emb i) else 0 :=
             Finset.sum_le_sum fun i _ ↦ hterm i
         _ = ∑ u ∈ (Finset.univ : Finset (Fin m)).image emb, if u ∈ p then E u else 0 := by
@@ -375,8 +375,8 @@ theorem poincare_vertexMetricBall_of_isUnimodular {Δ : ℕ} (hΔ : G.HasBounded
             · exact le_rfl
     have hmR : (m : ℝ) ≤ (2 * R : ℝ) := by exact_mod_cast hm_le
     calc (f x - f y) ^ 2
-        ≤ (m : ℝ) * ∑ i : Fin m, (f (p[i.1]'(by rw [hlen]; omega)) -
-            f (p[i.1 + 1]'(by rw [hlen]; exact Nat.add_lt_add_right i.2 1))) ^ 2 := hcs
+        ≤ (m : ℝ) * ∑ i : Fin m, (f (p[i.val]'(by rw [hlen]; omega)) -
+            f (p[i.val + 1]'(by rw [hlen]; exact Nat.add_lt_add_right i.isLt 1))) ^ 2 := hcs
       _ ≤ (2 * R : ℝ) * ∑ u ∈ B2R, if u ∈ p then E u else 0 :=
           mul_le_mul hmR hsum_step
             (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _) (by positivity)

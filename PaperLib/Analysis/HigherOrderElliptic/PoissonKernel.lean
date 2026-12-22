@@ -7,6 +7,7 @@ module
 
 public import PaperLib.Analysis.HigherOrderElliptic.HalfSpaceFactor
 
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Complex.Polynomial.Basic
@@ -35,6 +36,11 @@ Everything is proved unconditionally under standard Lean axioms.
   `HigherOrderElliptic.iteratedDeriv_poissonKernelSymbol_zero`,
   `HigherOrderElliptic.norm_iteratedDeriv_poissonKernelSymbol_le`:
   scaled Poisson kernel symbols and their ODE, trace, and exponential-decay properties.
+
+## References
+
+* Jakub Siemianowski, *Brezis--Kato Type Regularity Results for Higher Order Elliptic
+  Operators*, arXiv:2202.11408 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -606,7 +612,7 @@ theorem poissonKernelSymbol_ode {d m : ℕ} (hm : 1 ≤ m) {c : MultiIndex (d + 
       Complex.exp (Complex.I * ((t * ρ : ℝ) : ℂ) * z) *
       (dualPoly m c η μh j).eval z * Qminus.eval z) :=
     (((differentiable_const _).mul ((differentiable_const _ |>.mul differentiable_id).cexp)).mul
-      (dualPoly m c η μh j).differentiable).mul Qminus.differentiable
+      (Polynomial.differentiable (dualPoly m c η μh j))).mul (Polynomial.differentiable Qminus)
   rw [hentire.differentiableOn.diffContOnCl.circleIntegral_eq_zero hR.le, mul_zero]
 
 /-- Boundary values at `t = 0`: `∂_t^ℓ P_j(ξ', μ, 0) = δ_{ℓ j}` for all `0 ≤ ℓ < m`. -/

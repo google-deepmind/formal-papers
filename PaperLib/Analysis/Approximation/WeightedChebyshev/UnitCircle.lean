@@ -851,7 +851,7 @@ theorem isWeightedChebyshev_one_Icc_monicChebyshevT (n : ℕ) :
       dsimp [x]
       refine neg_lt_neg (Real.cos_lt_cos_of_nonneg_of_le_pi (by positivity) ?_ ?_)
       · refine div_le_of_le_mul₀ (by positivity) Real.pi_pos.le ?_
-        have hj_le : (j : ℝ) ≤ (n : ℝ) := by exact_mod_cast (by omega : j.1 ≤ n)
+        have hj_le : (j : ℝ) ≤ (n : ℝ) := by exact_mod_cast (by omega : j.val ≤ n)
         nlinarith [Real.pi_pos]
       · exact div_lt_div_of_pos_right
           (mul_lt_mul_of_pos_right (Nat.cast_lt.mpr hij) Real.pi_pos) (by positivity)
@@ -868,7 +868,7 @@ theorem isWeightedChebyshev_one_Icc_monicChebyshevT (n : ℕ) :
       (Polynomial.Chebyshev.monic_monicChebyshevT ℝ n)
       (Polynomial.Chebyshev.natDegree_monicChebyshevT ℝ n) hx_mono hx_Icc hx_nonneg hs_mem
       fun k ↦ ?_
-    have hk_le : (k : ℕ) ≤ n := Nat.lt_succ_iff.mp k.2
+    have hk_le : (k : ℕ) ≤ n := Nat.lt_succ_iff.mp k.isLt
     have hcos_eq : x k = Real.cos (((n - k : ℕ) : ℝ) * Real.pi / (n : ℝ)) := by
       have harg : (((n - k : ℕ) : ℝ) * Real.pi / (n : ℝ)) =
           Real.pi - (k : ℝ) * Real.pi / (n : ℝ) := by

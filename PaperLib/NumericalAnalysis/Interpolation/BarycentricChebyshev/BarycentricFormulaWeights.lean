@@ -48,6 +48,12 @@ $T_{n+1}$), and Chebyshev nodes of the second kind (extrema of $T_n$, Salzer's f
   `NumericalAnalysis.BarycentricChebyshev.chebyshevSecondWeight`, and
   `NumericalAnalysis.BarycentricChebyshev.barycentricWeight_chebyshevSecond_salzer`: Salzer's
   closed-form weights $(-1)^j \delta_j$ for Chebyshev second-kind extrema.
+
+## References
+
+* Patrice Koehl, Stephan Tillmann, *An Edge-Based Formulation for the Exact Computation of
+  High-Order Zernike Moments of 2D Shapes and Images*, arXiv:2607.11158 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

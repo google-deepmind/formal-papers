@@ -94,7 +94,7 @@ private lemma mem_support_map_iff {V W : Type*} {G : SimpleGraph V} {H : SimpleG
 private lemma walk_map_toSimpleGraph_hom_avoid {V : Type*} {G : SimpleGraph V}
     {C : G.ConnectedComponent} {X : Set V} {r r' : C}
     (hp : ∃ p : C.toSimpleGraph.Walk r r', ∀ x ∈ p.support, x ∉ Subtype.val ⁻¹' X) :
-    ∃ q : G.Walk r.1 r'.1, ∀ w ∈ q.support, w ∉ X := by
+    ∃ q : G.Walk r.val r'.val, ∀ w ∈ q.support, w ∉ X := by
   rcases hp with ⟨p, hp⟩
   refine ⟨p.map C.toSimpleGraph_hom, fun w hw ↦ ?_⟩
   rcases (mem_support_map_iff C.toSimpleGraph_hom p w).mp hw with ⟨x, hx, rfl⟩
@@ -109,8 +109,8 @@ private lemma vertexCopWinFrom_connectedComponent {V : Type*} {G : SimpleGraph V
   | @drop X X' r rem hsub hX' _ ih =>
     refine .drop (Set.preimage_mono hsub) (preimage_val_finite_and_ncard_le C hX')
       fun r' hr' hp ↦ ?_
-    have hr'X' : r'.1 ∉ X' := hr'
-    exact ih r'.1 hr'X' (walk_map_toSimpleGraph_hom_avoid hp) hr'X' r'.2
+    have hr'X' : r'.val ∉ X' := hr'
+    exact ih r'.val hr'X' (walk_map_toSimpleGraph_hom_avoid hp) hr'X' r'.property
   | @place X v r rem hfin hcard _ ih =>
     by_cases hvC : v ∈ C
     · have hins : insert (⟨v, hvC⟩ : C) (Subtype.val ⁻¹' X) = Subtype.val ⁻¹' insert v X := by
@@ -120,18 +120,18 @@ private lemma vertexCopWinFrom_connectedComponent {V : Type*} {G : SimpleGraph V
         (by rw [hins]; exact (preimage_val_finite_and_ncard_le C ⟨hfin, hcard⟩).1)
         (by rw [hins]; exact (preimage_val_finite_and_ncard_le C ⟨hfin, hcard⟩).2)
         fun r' hr' hp ↦ ?_
-      have hr'ins : r'.1 ∉ insert v X := by
+      have hr'ins : r'.val ∉ insert v X := by
         intro hmem
         apply hr'
         rw [hins]
         exact hmem
-      have hstep := ih r'.1 hr'ins (walk_map_toSimpleGraph_hom_avoid hp) hr'ins r'.2
+      have hstep := ih r'.val hr'ins (walk_map_toSimpleGraph_hom_avoid hp) hr'ins r'.property
       rwa [← hins] at hstep
     · have hpre_eq : (Subtype.val ⁻¹' insert v X : Set C) = (Subtype.val ⁻¹' X : Set C) := by
         ext x
         simp only [Set.mem_preimage, Set.mem_insert_iff, or_iff_right_iff_imp]
         rintro rfl
-        exact absurd x.2 hvC
+        exact absurd x.property hvC
       have hr_not_ins : r ∉ insert v X := fun hmem ↦ hmem.elim (fun hrv ↦ hvC (hrv ▸ hrC)) hrX
       have hstep := ih r hr_not_ins ⟨.nil, by simp [hrX]⟩ hr_not_ins hrC
       rw [hpre_eq] at hstep
@@ -146,13 +146,13 @@ private lemma monVertexCopWinFrom_connectedComponent {V : Type*} {G : SimpleGrap
   | @drop X X' r rem hsub hX' hmono _ ih =>
     refine .drop (Set.preimage_mono hsub) (preimage_val_finite_and_ncard_le C hX')
       (fun r' hr' hp ↦ ?_) (fun r' hr' hp ↦ ?_)
-    · have hr'X' : r'.1 ∉ X' := hr'
-      obtain ⟨q, hq⟩ := hmono r'.1 hr'X' (walk_map_toSimpleGraph_hom_avoid hp)
+    · have hr'X' : r'.val ∉ X' := hr'
+      obtain ⟨q, hq⟩ := hmono r'.val hr'X' (walk_map_toSimpleGraph_hom_avoid hp)
       obtain ⟨hv, qC, hqC⟩ := exists_walk_toSimpleGraph_of_walk C hrC q
       refine ⟨qC, fun x hx hmem ↦ ?_⟩
-      exact hq x.1 (hqC x hx) hmem
-    · have hr'X' : r'.1 ∉ X' := hr'
-      exact ih r'.1 hr'X' (walk_map_toSimpleGraph_hom_avoid hp) hr'X' r'.2
+      exact hq x.val (hqC x hx) hmem
+    · have hr'X' : r'.val ∉ X' := hr'
+      exact ih r'.val hr'X' (walk_map_toSimpleGraph_hom_avoid hp) hr'X' r'.property
   | @place X v r rem hfin hcard _ ih =>
     by_cases hvC : v ∈ C
     · have hins : insert (⟨v, hvC⟩ : C) (Subtype.val ⁻¹' X) = Subtype.val ⁻¹' insert v X := by
@@ -162,18 +162,18 @@ private lemma monVertexCopWinFrom_connectedComponent {V : Type*} {G : SimpleGrap
         (by rw [hins]; exact (preimage_val_finite_and_ncard_le C ⟨hfin, hcard⟩).1)
         (by rw [hins]; exact (preimage_val_finite_and_ncard_le C ⟨hfin, hcard⟩).2)
         fun r' hr' hp ↦ ?_
-      have hr'ins : r'.1 ∉ insert v X := by
+      have hr'ins : r'.val ∉ insert v X := by
         intro hmem
         apply hr'
         rw [hins]
         exact hmem
-      have hstep := ih r'.1 hr'ins (walk_map_toSimpleGraph_hom_avoid hp) hr'ins r'.2
+      have hstep := ih r'.val hr'ins (walk_map_toSimpleGraph_hom_avoid hp) hr'ins r'.property
       rwa [← hins] at hstep
     · have hpre_eq : (Subtype.val ⁻¹' insert v X : Set C) = (Subtype.val ⁻¹' X : Set C) := by
         ext x
         simp only [Set.mem_preimage, Set.mem_insert_iff, or_iff_right_iff_imp]
         rintro rfl
-        exact absurd x.2 hvC
+        exact absurd x.property hvC
       have hr_not_ins : r ∉ insert v X := fun hmem ↦ hmem.elim (fun hrv ↦ hvC (hrv ▸ hrC)) hrX
       have hstep := ih r hr_not_ins ⟨.nil, by simp [hrX]⟩ hr_not_ins hrC
       rw [hpre_eq] at hstep
@@ -182,67 +182,67 @@ private lemma monVertexCopWinFrom_connectedComponent {V : Type*} {G : SimpleGrap
 private lemma vertexCopWinFrom_of_connectedComponent {V : Type*} {G : SimpleGraph V}
     {C : G.ConnectedComponent} {k : ℕ} {Y : Set C} {r : C} {rem : ℕ}
     (h : C.toSimpleGraph.VertexCopWinFrom k Y r rem) :
-    G.VertexCopWinFrom k (Subtype.val '' Y) r.1 rem := by
+    G.VertexCopWinFrom k (Subtype.val '' Y) r.val rem := by
   induction h with
   | @drop Y Y' r rem hsub hY' _ ih =>
     refine .drop (Set.image_mono hsub)
       ⟨hY'.1.image Subtype.val, (Set.ncard_image_le hY'.1).trans hY'.2⟩
       fun r' hr' ⟨p, hp⟩ ↦ ?_
-    obtain ⟨hr'C, q, hq⟩ := exists_walk_toSimpleGraph_of_walk C r.2 p
+    obtain ⟨hr'C, q, hq⟩ := exists_walk_toSimpleGraph_of_walk C r.property p
     have hr'Y' : (⟨r', hr'C⟩ : C) ∉ Y' := fun hmem ↦ hr' ⟨⟨r', hr'C⟩, hmem, rfl⟩
-    have hq_avoid : ∀ x ∈ q.support, x ∉ Y' := fun x hx hmem ↦ hp x.1 (hq x hx) ⟨x, hmem, rfl⟩
+    have hq_avoid : ∀ x ∈ q.support, x ∉ Y' := fun x hx hmem ↦ hp x.val (hq x hx) ⟨x, hmem, rfl⟩
     exact ih ⟨r', hr'C⟩ hr'Y' ⟨q, hq_avoid⟩
   | @place Y v r rem hfin hcard _ ih =>
-    have hins : insert v.1 (Subtype.val '' Y) = Subtype.val '' insert v Y :=
+    have hins : insert v.val (Subtype.val '' Y) = Subtype.val '' insert v Y :=
       Set.image_insert_eq.symm
-    refine .place v.1 (by rw [hins]; exact hfin.image Subtype.val)
+    refine .place v.val (by rw [hins]; exact hfin.image Subtype.val)
       (by rw [hins]; exact (Set.ncard_image_le hfin).trans hcard) fun r' hr' ⟨p, hp⟩ ↦ ?_
-    obtain ⟨hr'C, q, hq⟩ := exists_walk_toSimpleGraph_of_walk C r.2 p
+    obtain ⟨hr'C, q, hq⟩ := exists_walk_toSimpleGraph_of_walk C r.property p
     have hr'Y : (⟨r', hr'C⟩ : C) ∉ insert v Y := by
       intro hmem
       apply hr'
       rw [hins]
       exact ⟨⟨r', hr'C⟩, hmem, rfl⟩
-    have hq_avoid : ∀ x ∈ q.support, x ∉ Y := fun x hx hmem ↦ hp x.1 (hq x hx) ⟨x, hmem, rfl⟩
+    have hq_avoid : ∀ x ∈ q.support, x ∉ Y := fun x hx hmem ↦ hp x.val (hq x hx) ⟨x, hmem, rfl⟩
     have hstep := ih ⟨r', hr'C⟩ hr'Y ⟨q, hq_avoid⟩
     rwa [← hins] at hstep
 
 private lemma monVertexCopWinFrom_of_connectedComponent {V : Type*} {G : SimpleGraph V}
     {C : G.ConnectedComponent} {k : ℕ} {Y : Set C} {r : C} {rem : ℕ}
     (h : C.toSimpleGraph.MonVertexCopWinFrom k Y r rem) :
-    G.MonVertexCopWinFrom k (Subtype.val '' Y) r.1 rem := by
+    G.MonVertexCopWinFrom k (Subtype.val '' Y) r.val rem := by
   induction h with
   | @drop Y Y' r rem hsub hY' hmono _ ih =>
     refine .drop (Set.image_mono hsub)
       ⟨hY'.1.image Subtype.val, (Set.ncard_image_le hY'.1).trans hY'.2⟩
       (fun r' hr' ⟨p, hp⟩ ↦ ?_) (fun r' hr' ⟨p, hp⟩ ↦ ?_)
-    · obtain ⟨hr'C, q, hq⟩ := exists_walk_toSimpleGraph_of_walk C r.2 p
+    · obtain ⟨hr'C, q, hq⟩ := exists_walk_toSimpleGraph_of_walk C r.property p
       have hr'Y' : (⟨r', hr'C⟩ : C) ∉ Y' := fun hmem ↦ hr' ⟨⟨r', hr'C⟩, hmem, rfl⟩
       have hq_avoid : ∀ x ∈ q.support, x ∉ Y' :=
-        fun x hx hmem ↦ hp x.1 (hq x hx) ⟨x, hmem, rfl⟩
+        fun x hx hmem ↦ hp x.val (hq x hx) ⟨x, hmem, rfl⟩
       obtain ⟨qC, hqC⟩ := hmono ⟨r', hr'C⟩ hr'Y' ⟨q, hq_avoid⟩
       refine ⟨qC.map C.toSimpleGraph_hom, fun w hw hmem ↦ ?_⟩
       rcases (mem_support_map_iff C.toSimpleGraph_hom qC w).mp hw with ⟨x, hx, rfl⟩
       rcases hmem with ⟨y, hy, hyx⟩
       have hy_eq : y = x := Subtype.val_injective hyx
       exact hqC x hx (hy_eq ▸ hy)
-    · obtain ⟨hr'C, q, hq⟩ := exists_walk_toSimpleGraph_of_walk C r.2 p
+    · obtain ⟨hr'C, q, hq⟩ := exists_walk_toSimpleGraph_of_walk C r.property p
       have hr'Y' : (⟨r', hr'C⟩ : C) ∉ Y' := fun hmem ↦ hr' ⟨⟨r', hr'C⟩, hmem, rfl⟩
       have hq_avoid : ∀ x ∈ q.support, x ∉ Y' :=
-        fun x hx hmem ↦ hp x.1 (hq x hx) ⟨x, hmem, rfl⟩
+        fun x hx hmem ↦ hp x.val (hq x hx) ⟨x, hmem, rfl⟩
       exact ih ⟨r', hr'C⟩ hr'Y' ⟨q, hq_avoid⟩
   | @place Y v r rem hfin hcard _ ih =>
-    have hins : insert v.1 (Subtype.val '' Y) = Subtype.val '' insert v Y :=
+    have hins : insert v.val (Subtype.val '' Y) = Subtype.val '' insert v Y :=
       Set.image_insert_eq.symm
-    refine .place v.1 (by rw [hins]; exact hfin.image Subtype.val)
+    refine .place v.val (by rw [hins]; exact hfin.image Subtype.val)
       (by rw [hins]; exact (Set.ncard_image_le hfin).trans hcard) fun r' hr' ⟨p, hp⟩ ↦ ?_
-    obtain ⟨hr'C, q, hq⟩ := exists_walk_toSimpleGraph_of_walk C r.2 p
+    obtain ⟨hr'C, q, hq⟩ := exists_walk_toSimpleGraph_of_walk C r.property p
     have hr'Y : (⟨r', hr'C⟩ : C) ∉ insert v Y := by
       intro hmem
       apply hr'
       rw [hins]
       exact ⟨⟨r', hr'C⟩, hmem, rfl⟩
-    have hq_avoid : ∀ x ∈ q.support, x ∉ Y := fun x hx hmem ↦ hp x.1 (hq x hx) ⟨x, hmem, rfl⟩
+    have hq_avoid : ∀ x ∈ q.support, x ∉ Y := fun x hx hmem ↦ hp x.val (hq x hx) ⟨x, hmem, rfl⟩
     have hstep := ih ⟨r', hr'C⟩ hr'Y ⟨q, hq_avoid⟩
     rwa [← hins] at hstep
 
@@ -253,7 +253,7 @@ theorem IsVertexPlacementCopWin.connectedComponent {V : Type*} {G : SimpleGraph 
     C.toSimpleGraph.IsVertexPlacementCopWin k q := by
   rw [isVertexPlacementCopWin_iff] at h ⊢
   intro r
-  have hstep := vertexCopWinFrom_connectedComponent C (h r.1) (Set.notMem_empty r.1) r.2
+  have hstep := vertexCopWinFrom_connectedComponent C (h r.val) (Set.notMem_empty r.val) r.property
   simpa using hstep
 
 /-- A simple graph `G` is `(k, q)`-cop-win in the non-monotone vertex-robber placement game if and
@@ -278,7 +278,8 @@ theorem IsMonVertexPlacementCopWin.connectedComponent {V : Type*} {G : SimpleGra
     C.toSimpleGraph.IsMonVertexPlacementCopWin k q := by
   rw [isMonVertexPlacementCopWin_iff] at h ⊢
   intro r
-  have hstep := monVertexCopWinFrom_connectedComponent C (h r.1) (Set.notMem_empty r.1) r.2
+  have hstep := monVertexCopWinFrom_connectedComponent C (h r.val)
+      (Set.notMem_empty r.val) r.property
   simpa using hstep
 
 /-- A simple graph `G` is monotone `(k, q)`-cop-win if and only if every connected component
@@ -483,10 +484,10 @@ private lemma odd_avoidComp_walk {V U₀ : Type*} [Finite V] {A' : SimpleGraph V
 
 private lemma walk_avoid_of_induce_walk {V : Type*} {G : SimpleGraph V} {Y : Set V}
     {u v : ↥Yᶜ} (q : (G.induce Yᶜ).Walk u v) :
-    ∃ p : G.Walk u.1 v.1, ∀ w ∈ p.support, w ∉ Y := by
+    ∃ p : G.Walk u.val v.val, ∀ w ∈ p.support, w ∉ Y := by
   refine ⟨q.map (Embedding.induce Yᶜ).toHom, fun w hw ↦ ?_⟩
   rcases (mem_support_map_iff (Embedding.induce Yᶜ).toHom q w).mp hw with ⟨x, _, rfl⟩
-  exact x.2
+  exact x.property
 
 private lemma exists_odd_avoidComp {V U₀ : Type*} [Finite V] {A' : SimpleGraph V}
     {F₀ : SimpleGraph U₀} {φ : A' →g F₀} {W : Set V}
@@ -497,7 +498,7 @@ private lemma exists_odd_avoidComp {V U₀ : Type*} [Finite V] {A' : SimpleGraph
   classical
   let _ : Fintype ↥Yᶜ := Fintype.ofFinite _
   let T := (S ∩ W) ∩ φ ⁻¹' {r'_F}
-  let S_sub : Finset ↥Yᶜ := Finset.univ.filter fun u : ↥Yᶜ ↦ u.1 ∈ T
+  let S_sub : Finset ↥Yᶜ := Finset.univ.filter fun u : ↥Yᶜ ↦ u.val ∈ T
   have himage : (Subtype.val '' (S_sub : Set ↥Yᶜ)) = T := by
     ext a
     constructor
@@ -530,29 +531,29 @@ private lemma exists_odd_avoidComp {V U₀ : Type*} [Finite V] {A' : SimpleGraph
     exact zero_ne_one hsum1
   rcases hex with ⟨C, hCmem, hCodd⟩
   obtain ⟨u₀, hu₀_mem, rfl⟩ := Finset.mem_image.mp hCmem
-  have hu₀T : u₀.1 ∈ T := (Finset.mem_filter.mp hu₀_mem).2
-  refine ⟨u₀.1, hu₀T.1.1, u₀.2, ?_⟩
+  have hu₀T : u₀.val ∈ T := (Finset.mem_filter.mp hu₀_mem).2
+  refine ⟨u₀.val, hu₀T.1.1, u₀.property, ?_⟩
   let F_sub := S_sub.filter fun u ↦
     (A'.induce Yᶜ).connectedComponentMk u = (A'.induce Yᶜ).connectedComponentMk u₀
   have hF_image : (Subtype.val '' (F_sub : Set ↥Yᶜ)) =
-    (avoidComp A' Y u₀.1 ∩ W) ∩ φ ⁻¹' {r'_F} := by
+    (avoidComp A' Y u₀.val ∩ W) ∩ φ ⁻¹' {r'_F} := by
     ext a
     constructor
     · rintro ⟨u, hu, rfl⟩
       rw [Finset.mem_coe, Finset.mem_filter] at hu
-      have huT : u.1 ∈ T := (Finset.mem_filter.mp hu.1).2
+      have huT : u.val ∈ T := (Finset.mem_filter.mp hu.1).2
       have hreach : (A'.induce Yᶜ).Reachable u₀ u := ConnectedComponent.exact hu.2.symm
       obtain ⟨q⟩ := hreach
-      exact ⟨⟨walk_avoid_of_induce_walk q |>.elim fun p hp ↦ ⟨u.2, p, hp⟩, huT.1.2⟩, huT.2⟩
+      exact ⟨⟨walk_avoid_of_induce_walk q |>.elim fun p hp ↦ ⟨u.property, p, hp⟩, huT.1.2⟩, huT.2⟩
     · rintro ⟨⟨⟨haY, p, hp⟩, haW⟩, hφa⟩
-      have haS : a ∈ S := hclosed u₀.1 hu₀T.1.1 a ⟨haY, p, hp⟩
+      have haS : a ∈ S := hclosed u₀.val hu₀T.1.1 a ⟨haY, p, hp⟩
       have hcomp : (A'.induce Yᶜ).connectedComponentMk ⟨a, haY⟩ =
           (A'.induce Yᶜ).connectedComponentMk u₀ :=
         (ConnectedComponent.sound ⟨p.induce Yᶜ (fun w hw ↦ hp w hw)⟩).symm
       refine ⟨⟨a, haY⟩, ?_, rfl⟩
       rw [Finset.mem_coe, Finset.mem_filter]
       exact ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, ⟨⟨haS, haW⟩, hφa⟩⟩, hcomp⟩
-  have hF_card : ((avoidComp A' Y u₀.1 ∩ W) ∩ φ ⁻¹' {r'_F}).ncard = F_sub.card := by
+  have hF_card : ((avoidComp A' Y u₀.val ∩ W) ∩ φ ⁻¹' {r'_F}).ncard = F_sub.card := by
     rw [← hF_image, Set.ncard_image_of_injective _ Subtype.val_injective, Set.ncard_coe_finset]
   rw [hF_card, odd_iff_zmod2_natCast_eq_one]
   exact zmod2_eq_one_of_ne_zero hCodd

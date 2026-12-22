@@ -44,6 +44,9 @@ with respect to tripartitions (following Liu–Mubayi–Reiher 2023):
   **3** (1983), 341–349.
 - X. Liu, D. Mubayi, and C. Reiher, *A unified approach to hypergraph stability*, J. Combin.
   Theory Ser. B **158** (2023), 36–62.
+* Jianfeng Hou, Heng Li, Xizhi Liu, Long-Tu Yuan, Yixiao Zhang, *A step towards a general
+  density Corr\'{a}di--Hajnal Theorem*, arXiv:2302.09849 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -83,7 +86,7 @@ theorem singleTuranNumber_eq_extremalNumber {r : ℕ} {V : Type*} [Fintype V]
       have hemp : {m : ℕ | ∃ H : UniformHypergraph r (Fin n), ¬ F.Embeds H ∧ #H.edges = m} = ∅ := by
         ext m; simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false, not_exists,
           not_and]; exact fun H hH ↦ absurd ⟨H, hH⟩ hne
-      rw [hemp, csSup_empty, Nat.bot_eq_zero]
+      rw [hemp, sSup_empty, Nat.bot_eq_zero]
     rw [h1, h2]
 
 /-- The single-hypergraph Turán density `singleTuranDensity F` coincides with
@@ -372,36 +375,36 @@ theorem isIso_balancedTripartite3_of_isTripartite3_card_edges_eq {n : ℕ}
      Finset.disjoint_left.mpr fun _ h1 h2 ↦ by simp only [P, mem_filter] at h1 h2; omega,
      Finset.disjoint_left.mpr fun _ h1 h2 ↦ by simp only [P, mem_filter] at h1 h2; omega⟩
   let toFun : Fin n → Fin n := fun x ↦
-    if hxA : x ∈ A then (eA ⟨x, hxA⟩).1 else if hxB : x ∈ B then (eB ⟨x, hxB⟩).1
+    if hxA : x ∈ A then (eA ⟨x, hxA⟩).val else if hxB : x ∈ B then (eB ⟨x, hxB⟩).val
     else (eC ⟨x, by
-      have hx : x ∈ A ∪ B ∪ C := huABC.symm ▸ mem_univ x; simp only [mem_union] at hx; tauto⟩).1
+      have hx : x ∈ A ∪ B ∪ C := huABC.symm ▸ mem_univ x; simp only [mem_union] at hx; tauto⟩).val
   let invFun : Fin n → Fin n := fun y ↦
-    if hy2 : y ∈ P 2 then (eA.symm ⟨y, hy2⟩).1 else if hy1 : y ∈ P 1 then (eB.symm ⟨y, hy1⟩).1
-    else (eC.symm ⟨y, by simp only [P, mem_filter, mem_univ, true_and] at hy2 hy1 ⊢; omega⟩).1
+    if hy2 : y ∈ P 2 then (eA.symm ⟨y, hy2⟩).val else if hy1 : y ∈ P 1 then (eB.symm ⟨y, hy1⟩).val
+    else (eC.symm ⟨y, by simp only [P, mem_filter, mem_univ, true_and] at hy2 hy1 ⊢; omega⟩).val
   have hleft : Function.LeftInverse invFun toFun := fun x ↦ by
     dsimp only [toFun, invFun]; by_cases hxA : x ∈ A
-    · simp only [hxA, ↓reduceDIte, (eA ⟨x, hxA⟩).2]
+    · simp only [hxA, ↓reduceDIte, (eA ⟨x, hxA⟩).property]
       exact congrArg Subtype.val (eA.symm_apply_apply ⟨x, hxA⟩)
     by_cases hxB : x ∈ B
-    · have hm := (eB ⟨x, hxB⟩).2
+    · have hm := (eB ⟨x, hxB⟩).property
       simp only [hxA, hxB, ↓reduceDIte, Finset.disjoint_right.mp hPd.1 hm, hm]
       exact congrArg Subtype.val (eB.symm_apply_apply ⟨x, hxB⟩)
     have hxC : x ∈ C := by
       have hx : x ∈ A ∪ B ∪ C := huABC.symm ▸ mem_univ x; simp only [mem_union] at hx; tauto
-    have hm := (eC ⟨x, hxC⟩).2
+    have hm := (eC ⟨x, hxC⟩).property
     simp only [hxA, hxB, ↓reduceDIte, Finset.disjoint_right.mp hPd.2.1 hm,
       Finset.disjoint_right.mp hPd.2.2 hm]
     exact congrArg Subtype.val (eC.symm_apply_apply ⟨x, hxC⟩)
   have hright : Function.RightInverse invFun toFun := fun y ↦ by
     dsimp only [toFun, invFun]; by_cases hy2 : y ∈ P 2
-    · simp only [hy2, ↓reduceDIte, (eA.symm ⟨y, hy2⟩).2]
+    · simp only [hy2, ↓reduceDIte, (eA.symm ⟨y, hy2⟩).property]
       exact congrArg Subtype.val (eA.apply_symm_apply ⟨y, hy2⟩)
     by_cases hy1 : y ∈ P 1
-    · have hm := (eB.symm ⟨y, hy1⟩).2
+    · have hm := (eB.symm ⟨y, hy1⟩).property
       simp only [hy2, hy1, ↓reduceDIte, Finset.disjoint_right.mp dAB hm, hm]
       exact congrArg Subtype.val (eB.apply_symm_apply ⟨y, hy1⟩)
     have hy0 : y ∈ P 0 := by simp only [P, mem_filter, mem_univ, true_and] at hy2 hy1 ⊢; omega
-    have hm := (eC.symm ⟨y, hy0⟩).2
+    have hm := (eC.symm ⟨y, hy0⟩).property
     simp only [hy2, hy1, ↓reduceDIte, Finset.disjoint_right.mp dAC hm,
       Finset.disjoint_right.mp dBC hm]
     exact congrArg Subtype.val (eC.apply_symm_apply ⟨y, hy0⟩)
@@ -411,7 +414,7 @@ theorem isIso_balancedTripartite3_of_isTripartite3_card_edges_eq {n : ℕ}
     have hx_univ : x ∈ A ∪ B ∪ C := huABC.symm ▸ mem_univ x
     simp only [mem_union] at hx_univ; rcases hx_univ with (hxA | hxB) | hxC
     · have hm : φ x ∈ P 2 := by
-        change toFun x ∈ P 2; simp only [toFun, hxA, ↓reduceDIte]; exact (eA ⟨x, hxA⟩).2
+        change toFun x ∈ P 2; simp only [toFun, hxA, ↓reduceDIte]; exact (eA ⟨x, hxA⟩).property
       exact ⟨⟨fun _ ↦ hm, fun _ ↦ hxA⟩,
         ⟨fun h ↦ absurd h (Finset.disjoint_left.mp dAB hxA),
          fun h ↦ absurd h (Finset.disjoint_left.mp hPd.1 hm)⟩,
@@ -419,14 +422,16 @@ theorem isIso_balancedTripartite3_of_isTripartite3_card_edges_eq {n : ℕ}
          fun h ↦ absurd h (Finset.disjoint_left.mp hPd.2.1 hm)⟩⟩
     · have hnotA := Finset.disjoint_right.mp dAB hxB
       have hm : φ x ∈ P 1 := by
-        change toFun x ∈ P 1; simp only [toFun, hnotA, hxB, ↓reduceDIte]; exact (eB ⟨x, hxB⟩).2
+        change toFun x ∈ P 1; simp only [toFun, hnotA, hxB, ↓reduceDIte]; exact
+            (eB ⟨x, hxB⟩).property
       exact ⟨⟨fun h ↦ absurd h hnotA, fun h ↦ absurd h (Finset.disjoint_right.mp hPd.1 hm)⟩,
         ⟨fun _ ↦ hm, fun _ ↦ hxB⟩,
         ⟨fun h ↦ absurd h (Finset.disjoint_left.mp dBC hxB),
          fun h ↦ absurd h (Finset.disjoint_left.mp hPd.2.2 hm)⟩⟩
     · have hnotA := Finset.disjoint_right.mp dAC hxC; have hnotB := Finset.disjoint_right.mp dBC hxC
       have hm : φ x ∈ P 0 := by
-        change toFun x ∈ P 0; simp only [toFun, hnotA, hnotB, ↓reduceDIte]; exact (eC ⟨x, hxC⟩).2
+        change toFun x ∈ P 0; simp only [toFun, hnotA, hnotB, ↓reduceDIte]; exact
+            (eC ⟨x, hxC⟩).property
       exact ⟨⟨fun h ↦ absurd h hnotA, fun h ↦ absurd h (Finset.disjoint_right.mp hPd.2.1 hm)⟩,
         ⟨fun h ↦ absurd h hnotB, fun h ↦ absurd h (Finset.disjoint_right.mp hPd.2.2 hm)⟩,
         ⟨fun _ ↦ hm, fun _ ↦ hxC⟩⟩

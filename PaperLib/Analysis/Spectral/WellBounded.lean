@@ -8,7 +8,8 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import TauCeti.Analysis.LocallyConvex.StrongOperatorTopology
+import TauCeti.Analysis.LocallyConvex.StrongOperatorTopology.Basic
+import TauCeti.Analysis.LocallyConvex.StrongOperatorTopology.RankOneNet
 
 /-!
 # Well-Bounded Operators, Spectral Families, and Type (B) Operators
@@ -78,6 +79,8 @@ All proofs use standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`
   Math. Soc. (3) **22** (1971), 339–358.
 * H. R. Dowson, *Spectral Theory of Linear Operators*, London Mathematical Society Monographs,
   vol. 12, Academic Press, 1978, Chapters 15–17.
+* Alan Stoneham, *Constructing Well-bounded Operators not of type (B) on a Class of Inductive
+  Limits*, arXiv:2208.08633 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

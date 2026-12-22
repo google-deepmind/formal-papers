@@ -44,6 +44,11 @@ infinite half-period $\pi_{r,q} / 2$.
   `GeneralizedTrig.sinhPQ_one_two`, `GeneralizedTrig.coshPQ_one_two`,
   `GeneralizedTrig.sinPQ_div_lt_one`: classical hyperbolic and circular specializations and the
   elementary bound $\sin_{p,q}(x) < x$.
+
+## References
+
+* Hiroki Miyakawa, Shingo Takeuchi, *Applications of a duality between generalized trigonometric
+  and hyperbolic functions*, arXiv:2011.06834 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -478,9 +483,9 @@ theorem continuousOn_sinhPQ_abs_lt {p q : ℝ} (hq : 0 < q) (hp : q / (q + 1) < 
         (piPQFinite (dualParam p q) q / 2) :=
       { toFun := fun y ↦ ⟨arsinhPQ p q y,
           by rw [← hset]; exact (bijOn_arsinhPQ hq hp).mapsTo (mem_univ y)⟩
-        invFun := fun x ↦ sinhPQ p q x.1
+        invFun := fun x ↦ sinhPQ p q x.val
         left_inv := fun y ↦ sinhPQ_arsinhPQ hq hp y
-        right_inv := fun x ↦ Subtype.ext <| arsinhPQ_sinhPQ_of_abs_lt hq hp (hset.ge x.2)
+        right_inv := fun x ↦ Subtype.ext <| arsinhPQ_sinhPQ_of_abs_lt hq hp (hset.ge x.property)
         map_rel_iff' := (strictMono_arsinhPQ p hq).le_iff_le }
     rw [continuousOn_iff_continuous_domRestrict]
     exact iso.toHomeomorph.symm.continuous

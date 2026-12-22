@@ -34,6 +34,12 @@ Theory (under standard Lean axioms) of the hyperbolic Sombor weight
 3. **Global comparisons, rigidity, and witnesses**: $DSO \le CDSO \le \sqrt{2}|E| \le HSO$,
    `SimpleGraph.IsComponentRegular` and connected `SimpleGraph.IsRegular` rigidity, and concrete
    finite witnesses on $K_3$, $P_3$, $\overline{K}_3$, and $K_2 \sqcup K_3$.
+
+## References
+
+* Abeer M. Albalahi, Shibsankar Das, Akbar Ali, Jayjit Barman, Amjad E. Hamza, *On the
+  Hyperbolic Sombor Index and Its Counterpart*, arXiv:2510.24809 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

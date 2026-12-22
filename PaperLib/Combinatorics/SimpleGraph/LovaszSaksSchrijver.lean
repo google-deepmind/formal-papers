@@ -42,6 +42,8 @@ everywhere.
 * L. Lovász, M. Saks, and A. Schrijver, *A correction: "Orthogonal representations and connectivity
   of graphs"*, Linear Algebra Appl. 313 (2000), 101–105, Theorem 1.
   doi:10.1016/S0024-3795(00)00107-5
+* Huanyi Zhou, *Asymptotic Rank of Weighted Graph Tensors via Completely Positive Bounds*,
+  arXiv:2610.34273 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -74,11 +76,11 @@ private theorem orthogonal_sup_eq_inf {d : ℕ}
 
 private theorem finrank_span_list_le {V : Type*} {d : ℕ}
     (done : List V) (u : V → EuclideanSpace ℝ (Fin d)) :
-    Module.finrank ℝ (Submodule.span ℝ (Set.range fun w : {w : V // w ∈ done} ↦ u w.1)) ≤
+    Module.finrank ℝ (Submodule.span ℝ (Set.range fun w : {w : V // w ∈ done} ↦ u w.val)) ≤
       done.length := by
   classical
   set F : Finset (EuclideanSpace ℝ (Fin d)) := (done.map u).toFinset
-  have hrange : (Set.range fun w : {w : V // w ∈ done} ↦ u w.1) = (F : Set _) := by
+  have hrange : (Set.range fun w : {w : V // w ∈ done} ↦ u w.val) = (F : Set _) := by
     ext y
     simp only [Set.mem_range, Subtype.exists, Finset.mem_coe, F, List.mem_toFinset, List.mem_map]
     exact ⟨by rintro ⟨w, hw, rfl⟩; exact ⟨w, hw, rfl⟩,
@@ -350,9 +352,9 @@ private theorem AEOrthoRep.base_linearIndependent {V : Type*} [DecidableEq V]
     {done todo : List V} (hdisj : ∀ w ∈ done, w ∉ todo) (hnodup : todo.Nodup)
     (hlen : done.length + todo.length ≤ d)
     {u : V → EuclideanSpace ℝ (Fin d)}
-    (hli_done : LinearIndependent ℝ (fun w : {w : V // w ∈ done} ↦ u w.1)) :
+    (hli_done : LinearIndependent ℝ (fun w : {w : V // w ∈ done} ↦ u w.val)) :
     AEOrthoRep G d done todo u fun w ↦
-      LinearIndependent ℝ (fun z : {z : V // z ∈ todo ++ done} ↦ w z.1) := by
+      LinearIndependent ℝ (fun z : {z : V // z ∈ todo ++ done} ↦ w z.val) := by
   classical
   induction todo generalizing done u with
   | nil => simpa [AEOrthoRep] using hli_done
@@ -361,7 +363,7 @@ private theorem AEOrthoRep.base_linearIndependent {V : Type*} [DecidableEq V]
     set W : Submodule ℝ (EuclideanSpace ℝ (Fin d)) :=
       (Submodule.span ℝ {y | y ∈ (done.filter fun w ↦ !decide (G.Adj w v)).map u})ᗮ
     set S_done : Submodule ℝ (EuclideanSpace ℝ (Fin d)) :=
-      Submodule.span ℝ (Set.range fun w : {w : V // w ∈ done} ↦ u w.1)
+      Submodule.span ℝ (Set.range fun w : {w : V // w ∈ done} ↦ u w.val)
     have hnot_le : ¬ W ≤ S_done := by
       intro hle
       have hsub : Submodule.span ℝ
@@ -406,27 +408,27 @@ private theorem AEOrthoRep.base_linearIndependent {V : Type*} [DecidableEq V]
       · exact hnodup.1
       · exact fun hr ↦ hdisj w hw' (List.mem_cons_of_mem v hr)
     have hli' : LinearIndependent ℝ
-        (fun w : {w : V // w ∈ v :: done} ↦ Function.update u v (W.starProjection x) w.1) := by
+        (fun w : {w : V // w ∈ v :: done} ↦ Function.update u v (W.starProjection x) w.val) := by
       rw [linearIndependent_iff']
       intro s g hg z hz
-      have hcoeff_v : ∀ z₀ ∈ s, z₀.1 = v → g z₀ = 0 := by
+      have hcoeff_v : ∀ z₀ ∈ s, z₀.val = v → g z₀ = 0 := by
         intro z₀ hz₀ hz₀v
         by_contra hg0
         have hsum_in : ∑ y ∈ s.erase z₀,
-            g y • Function.update u v (W.starProjection x) y.1 ∈ S_done := by
+            g y • Function.update u v (W.starProjection x) y.val ∈ S_done := by
           refine Submodule.sum_mem _ fun y hy ↦ Submodule.smul_mem _ _ ?_
-          have hyv : y.1 ≠ v := fun h ↦
+          have hyv : y.val ≠ v := fun h ↦
             (Finset.ne_of_mem_erase hy) (Subtype.ext (h.trans hz₀v.symm))
-          have hy_done : y.1 ∈ done := (List.mem_cons.mp y.2).resolve_left hyv
+          have hy_done : y.val ∈ done := (List.mem_cons.mp y.property).resolve_left hyv
           rw [Function.update_of_ne hyv]
-          exact Submodule.subset_span ⟨⟨y.1, hy_done⟩, rfl⟩
+          exact Submodule.subset_span ⟨⟨y.val, hy_done⟩, rfl⟩
         have hsplit := Finset.add_sum_erase s
-          (fun y ↦ g y • Function.update u v (W.starProjection x) y.1) hz₀
+          (fun y ↦ g y • Function.update u v (W.starProjection x) y.val) hz₀
         rw [hg] at hsplit
         have hgz : g z₀ • W.starProjection x ∈ S_done := by
           have heq : g z₀ • W.starProjection x =
-              -(∑ y ∈ s.erase z₀, g y • Function.update u v (W.starProjection x) y.1) := by
-            have h1 : Function.update u v (W.starProjection x) z₀.1 = W.starProjection x := by
+              -(∑ y ∈ s.erase z₀, g y • Function.update u v (W.starProjection x) y.val) := by
+            have h1 : Function.update u v (W.starProjection x) z₀.val = W.starProjection x := by
               rw [hz₀v, Function.update_self]
             rw [h1] at hsplit
             exact eq_neg_of_add_eq_zero_left hsplit
@@ -434,22 +436,22 @@ private theorem AEOrthoRep.base_linearIndependent {V : Type*} [DecidableEq V]
         have hw_in : W.starProjection x ∈ S_done := by
           simpa [inv_smul_smul₀ hg0] using Submodule.smul_mem S_done (g z₀)⁻¹ hgz
         exact hx hw_in
-      by_cases hzv : z.1 = v
+      by_cases hzv : z.val = v
       · exact hcoeff_v z hz hzv
-      · have hz_done : z.1 ∈ done := (List.mem_cons.mp z.2).resolve_left hzv
-        let pNe : {w : V // w ∈ v :: done} → Prop := fun y ↦ y.1 ≠ v
+      · have hz_done : z.val ∈ done := (List.mem_cons.mp z.property).resolve_left hzv
+        let pNe : {w : V // w ∈ v :: done} → Prop := fun y ↦ y.val ≠ v
         let sFilt : Finset {w : V // w ∈ v :: done} := s.filter pNe
         let s' : Finset {w : V // w ∈ done} :=
           sFilt.attach.image fun y ↦
-            ⟨y.1.1, (List.mem_cons.mp y.1.2).resolve_left
-              ((Finset.mem_filter (s := s) (p := pNe)).mp y.2).2⟩
-        let g' : {w : V // w ∈ done} → ℝ := fun w ↦ g ⟨w.1, List.mem_cons_of_mem v w.2⟩
-        have hg'_sum : ∑ y ∈ s', g' y • u y.1 = 0 := by
+            ⟨y.val.val, (List.mem_cons.mp y.val.property).resolve_left
+              ((Finset.mem_filter (s := s) (p := pNe)).mp y.property).2⟩
+        let g' : {w : V // w ∈ done} → ℝ := fun w ↦ g ⟨w.val, List.mem_cons_of_mem v w.property⟩
+        have hg'_sum : ∑ y ∈ s', g' y • u y.val = 0 := by
           rw [← hg, ← Finset.sum_filter_add_sum_filter_not s pNe]
           have hv0 : ∑ y ∈ s.filter (fun y ↦ ¬ pNe y),
-              g y • Function.update u v (W.starProjection x) y.1 = 0 :=
+              g y • Function.update u v (W.starProjection x) y.val = 0 :=
             Finset.sum_eq_zero fun y hy ↦ by
-              have hyv : y.1 = v := not_not.mp (Finset.mem_filter.mp hy).2
+              have hyv : y.val = v := not_not.mp (Finset.mem_filter.mp hy).2
               rw [hcoeff_v y (Finset.mem_filter.mp hy).1 hyv, zero_smul]
           rw [hv0, add_zero]
           dsimp only [s']
@@ -459,13 +461,13 @@ private theorem AEOrthoRep.base_linearIndependent {V : Type*} [DecidableEq V]
           change ∑ y ∈ sFilt.attach, _ = ∑ y ∈ sFilt, _
           rw [← Finset.sum_attach sFilt]
           refine Finset.sum_congr rfl fun y _ ↦ ?_
-          have hyv : y.1.1 ≠ v := ((Finset.mem_filter (s := s) (p := pNe)).mp y.2).2
+          have hyv : y.val.val ≠ v := ((Finset.mem_filter (s := s) (p := pNe)).mp y.property).2
           rw [Function.update_of_ne hyv]
-        have hz_mem : (⟨z.1, hz_done⟩ : {w : V // w ∈ done}) ∈ s' :=
+        have hz_mem : (⟨z.val, hz_done⟩ : {w : V // w ∈ done}) ∈ s' :=
           Finset.mem_image.mpr
             ⟨⟨z, (Finset.mem_filter (s := s) (p := pNe)).mpr ⟨hz, hzv⟩⟩,
               Finset.mem_attach sFilt _, rfl⟩
-        exact (linearIndependent_iff'.mp hli_done) s' g' hg'_sum ⟨z.1, hz_done⟩ hz_mem
+        exact (linearIndependent_iff'.mp hli_done) s' g' hg'_sum ⟨z.val, hz_done⟩ hz_mem
     refine (ih hdisj' hnodup.2 (by simp only [List.length_cons] at hlen ⊢; omega) hli').mono
       fun w hw ↦ ?_
     let eqv : {z : V // z ∈ v :: rest ++ done} ≃ {z : V // z ∈ rest ++ v :: done} :=
@@ -487,7 +489,7 @@ private theorem AEOrthoRep.swap_nonadj_of_finrank {V : Type*} [DecidableEq V]
     (Submodule.span ℝ {y | y ∈ (done.filter fun w ↦ !decide (G.Adj w b)).map u})ᗮ
   have hinter : 2 ≤ Module.finrank ℝ (U_a ⊓ U_b : Submodule ℝ (EuclideanSpace ℝ (Fin d))) := by
     let S_all : Submodule ℝ (EuclideanSpace ℝ (Fin d)) :=
-      Submodule.span ℝ (Set.range fun w : {w : V // w ∈ done} ↦ u w.1)
+      Submodule.span ℝ (Set.range fun w : {w : V // w ∈ done} ↦ u w.val)
     have hle_a : Submodule.span ℝ
         {y | y ∈ (done.filter fun w ↦ !decide (G.Adj w a)).map u} ≤ S_all := by
       rw [Submodule.span_le]
@@ -628,14 +630,14 @@ private theorem AEOrthoRep.perm_base {V : Type*} [DecidableEq V]
 private theorem isOpen_linearIndependent_fin {V : Type*} {d : ℕ}
     (T : Finset V) (hT : T.card = d) :
     IsOpen {u : V → EuclideanSpace ℝ (Fin d) |
-      LinearIndependent ℝ (fun v : T ↦ fun j : Fin d ↦ u v.1 j)} := by
+      LinearIndependent ℝ (fun v : T ↦ fun j : Fin d ↦ u v.val j)} := by
   let e : T ≃ Fin d := Fintype.equivFinOfCardEq (by rw [Fintype.card_coe, hT])
   let detFn : (V → EuclideanSpace ℝ (Fin d)) → ℝ := fun u ↦
-    (Matrix.of fun r s : Fin d ↦ u (e.symm r).1 s).det
+    (Matrix.of fun r s : Fin d ↦ u (e.symm r).val s).det
   have hcont : Continuous detFn := by
     have hsum : ∀ (s : Finset (Equiv.Perm (Fin d))),
         Continuous fun u : V → EuclideanSpace ℝ (Fin d) ↦
-          ∑ σ ∈ s, (Equiv.Perm.sign σ : ℝ) * ∏ i : Fin d, u (e.symm (σ i)).1 i := by
+          ∑ σ ∈ s, (Equiv.Perm.sign σ : ℝ) * ∏ i : Fin d, u (e.symm (σ i)).val i := by
       intro s
       induction s using Finset.induction_on with
       | empty => simpa using continuous_const
@@ -643,39 +645,39 @@ private theorem isOpen_linearIndependent_fin {V : Type*} {d : ℕ}
         simp_rw [Finset.sum_insert hσ]
         have hprod : ∀ (t : Finset (Fin d)),
             Continuous fun u : V → EuclideanSpace ℝ (Fin d) ↦
-              ∏ i ∈ t, u (e.symm (σ i)).1 i := by
+              ∏ i ∈ t, u (e.symm (σ i)).val i := by
           intro t
           induction t using Finset.induction_on with
           | empty => simpa using continuous_const
           | @insert i t hi iht =>
             simp_rw [Finset.prod_insert hi]
             have hcoord : Continuous fun u : V → EuclideanSpace ℝ (Fin d) ↦
-                u (e.symm (σ i)).1 i :=
+                u (e.symm (σ i)).val i :=
               (PiLp.continuous_apply 2 (fun _ : Fin d ↦ ℝ) i).comp
-                (continuous_apply (e.symm (σ i)).1)
+                (continuous_apply (e.symm (σ i)).val)
             exact hcoord.mul iht
         exact (continuous_const.mul (hprod Finset.univ)).add ih
     simpa only [detFn, Matrix.det_apply', Matrix.of_apply, zsmul_eq_mul] using hsum Finset.univ
   have heq : {u : V → EuclideanSpace ℝ (Fin d) |
-      LinearIndependent ℝ (fun v : T ↦ fun j : Fin d ↦ u v.1 j)} = detFn ⁻¹' {0}ᶜ := by
+      LinearIndependent ℝ (fun v : T ↦ fun j : Fin d ↦ u v.val j)} = detFn ⁻¹' {0}ᶜ := by
     ext u
     simp only [Set.mem_ofPred_eq, Set.mem_preimage, Set.mem_compl_iff, Set.mem_singleton_iff]
-    let M : Matrix (Fin d) (Fin d) ℝ := Matrix.of fun r s : Fin d ↦ u (e.symm r).1 s
-    change LinearIndependent ℝ (fun v : T ↦ fun j : Fin d ↦ u v.1 j) ↔ M.det ≠ 0
+    let M : Matrix (Fin d) (Fin d) ℝ := Matrix.of fun r s : Fin d ↦ u (e.symm r).val s
+    change LinearIndependent ℝ (fun v : T ↦ fun j : Fin d ↦ u v.val j) ↔ M.det ≠ 0
     rw [← Matrix.det_transpose M]
     constructor
     · intro hli hdet0
       obtain ⟨w, hw_ne, hw0⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr hdet0
-      have hlin0 : ∑ r : Fin d, w r • (fun j : Fin d ↦ u (e.symm r).1 j) = 0 := by
+      have hlin0 : ∑ r : Fin d, w r • (fun j : Fin d ↦ u (e.symm r).val j) = 0 := by
         funext j
         have hj := congrFun hw0 j
         simpa [Matrix.mulVec, dotProduct, M, mul_comm] using hj
-      have hli_d : LinearIndependent ℝ (fun r : Fin d ↦ fun j : Fin d ↦ u (e.symm r).1 j) :=
+      have hli_d : LinearIndependent ℝ (fun r : Fin d ↦ fun j : Fin d ↦ u (e.symm r).val j) :=
         hli.comp e.symm e.symm.injective
       have hw_all := (linearIndependent_iff'.mp hli_d) Finset.univ w hlin0
       exact hw_ne (funext fun r ↦ hw_all r (Finset.mem_univ r))
     · intro hdet_ne
-      have hli_d : LinearIndependent ℝ (fun r : Fin d ↦ fun j : Fin d ↦ u (e.symm r).1 j) := by
+      have hli_d : LinearIndependent ℝ (fun r : Fin d ↦ fun j : Fin d ↦ u (e.symm r).val j) := by
         rw [linearIndependent_iff']
         intro s g hg r hr
         let w : Fin d → ℝ := fun i ↦ if i ∈ s then g i else 0
@@ -736,32 +738,32 @@ private theorem AEOrthoRep.induce_avoid {V : Type*} [DecidableEq V]
     {G : _root_.SimpleGraph V} [DecidableRel G.Adj] {d : ℕ} {v : V}
     (done todo : List {w : V // w ≠ v}) (u : V → EuclideanSpace ℝ (Fin d))
     (Q : ({w : V // w ≠ v} → EuclideanSpace ℝ (Fin d)) → Prop) :
-    AEOrthoRep G d (done.map Subtype.val) (todo.map Subtype.val) u (fun w ↦ Q (fun z ↦ w z.1)) ↔
-      AEOrthoRep (G.induce {w : V | w ≠ v}) d done todo (fun z ↦ u z.1) Q := by
+    AEOrthoRep G d (done.map Subtype.val) (todo.map Subtype.val) u (fun w ↦ Q (fun z ↦ w z.val)) ↔
+      AEOrthoRep (G.induce {w : V | w ≠ v}) d done todo (fun z ↦ u z.val) Q := by
   induction todo generalizing done u with
   | nil => rfl
   | cons a rest ih =>
     simp only [List.map_cons, AEOrthoRep]
     refine Filter.eventually_congr (.of_forall fun x ↦ ?_)
     set p := gramSchmidtProj
-      ((done.filter fun w ↦ !decide ((G.induce {w : V | w ≠ v}).Adj w a)).map (fun z ↦ u z.1)) x
+      ((done.filter fun w ↦ !decide ((G.induce {w : V | w ≠ v}).Adj w a)).map (fun z ↦ u z.val)) x
     have hproj :
-        gramSchmidtProj (((done.map Subtype.val).filter fun w ↦ !decide (G.Adj w a.1)).map u) x =
+        gramSchmidtProj (((done.map Subtype.val).filter fun w ↦ !decide (G.Adj w a.val)).map u) x =
         p := by
       dsimp only [p]
       congr 1
       rw [List.filter_map, List.map_map]
       rfl
     rw [hproj]
-    have hupd : (fun z : {w : V // w ≠ v} ↦ Function.update u a.1 p z.1) =
-        Function.update (fun z : {w : V // w ≠ v} ↦ u z.1) a p := by
+    have hupd : (fun z : {w : V // w ≠ v} ↦ Function.update u a.val p z.val) =
+        Function.update (fun z : {w : V // w ≠ v} ↦ u z.val) a p := by
       funext z
       by_cases hza : z = a
       · subst hza; simp
-      · have hne : z.1 ≠ a.1 := fun h ↦ hza (Subtype.ext h)
+      · have hne : z.val ≠ a.val := fun h ↦ hza (Subtype.ext h)
         simp [Function.update_of_ne hza, Function.update_of_ne hne]
     rw [← List.map_cons]
-    have hih := ih (a :: done) (Function.update u a.1 p)
+    have hih := ih (a :: done) (Function.update u a.val p)
     convert hih using 2
     exact hupd.symm
 
@@ -789,7 +791,7 @@ private theorem isVertexConnected_induce_compl_singleton {V : Type*} [Finite V]
     have hs'_card : s'.encard < ((k + 1 : ℕ) : ℕ∞) := by
       have hv_not : v ∉ Subtype.val '' s := by
         rintro ⟨w, _, hw⟩
-        exact w.2 hw
+        exact w.property hw
       rw [Set.encard_insert_of_notMem hv_not, Subtype.val_injective.encard_image s]
       cases hsc : s.encard with
       | top => rw [hsc] at hs; simp at hs
@@ -797,33 +799,33 @@ private theorem isVertexConnected_induce_compl_singleton {V : Type*} [Finite V]
         rw [hsc] at hs
         norm_cast at hs ⊢
         omega
-    have ha' : a.1 ∉ s' := by
+    have ha' : a.val ∉ s' := by
       rintro (h | ⟨w, hw, hw_eq⟩)
-      · exact a.2 h
+      · exact a.property h
       · exact ha (Subtype.ext hw_eq ▸ hw)
-    have hb' : b.1 ∉ s' := by
+    have hb' : b.val ∉ s' := by
       rintro (h | ⟨w, hw, hw_eq⟩)
-      · exact b.2 h
+      · exact b.property h
       · exact hb (Subtype.ext hw_eq ▸ hw)
-    obtain ⟨p⟩ := hconn.2 hs'_card ⟨a.1, ha'⟩ ⟨b.1, hb'⟩
+    obtain ⟨p⟩ := hconn.2 hs'_card ⟨a.val, ha'⟩ ⟨b.val, hb'⟩
     have hlift : ∀ {x y : {z : V // z ∉ s'}} (w : (G.induce s'ᶜ).Walk x y),
-        have hx1 : x.1 ≠ v := fun h ↦ x.2 (h ▸ Set.mem_insert v _)
-        have hy1 : y.1 ≠ v := fun h ↦ y.2 (h ▸ Set.mem_insert v _)
-        have hx2 : (⟨x.1, hx1⟩ : {z : V // z ≠ v}) ∉ s := fun hm ↦
-          x.2 (Set.mem_insert_of_mem v ⟨_, hm, rfl⟩)
-        have hy2 : (⟨y.1, hy1⟩ : {z : V // z ≠ v}) ∉ s := fun hm ↦
-          y.2 (Set.mem_insert_of_mem v ⟨_, hm, rfl⟩)
+        have hx1 : x.val ≠ v := fun h ↦ x.property (h ▸ Set.mem_insert v _)
+        have hy1 : y.val ≠ v := fun h ↦ y.property (h ▸ Set.mem_insert v _)
+        have hx2 : (⟨x.val, hx1⟩ : {z : V // z ≠ v}) ∉ s := fun hm ↦
+          x.property (Set.mem_insert_of_mem v ⟨_, hm, rfl⟩)
+        have hy2 : (⟨y.val, hy1⟩ : {z : V // z ≠ v}) ∉ s := fun hm ↦
+          y.property (Set.mem_insert_of_mem v ⟨_, hm, rfl⟩)
         ((G.induce {z : V | z ≠ v}).induce sᶜ).Reachable
-          ⟨⟨x.1, hx1⟩, hx2⟩ ⟨⟨y.1, hy1⟩, hy2⟩ := by
+          ⟨⟨x.val, hx1⟩, hx2⟩ ⟨⟨y.val, hy1⟩, hy2⟩ := by
       intro x y w
       induction w with
       | nil => exact .rfl
       | @cons x z y hadj w' ih =>
         have hadj' : ((G.induce {u : V | u ≠ v}).induce sᶜ).Adj
-            ⟨⟨x.1, fun h ↦ x.2 (h ▸ Set.mem_insert v _)⟩,
-              fun hm ↦ x.2 (Set.mem_insert_of_mem v ⟨_, hm, rfl⟩)⟩
-            ⟨⟨z.1, fun h ↦ z.2 (h ▸ Set.mem_insert v _)⟩,
-              fun hm ↦ z.2 (Set.mem_insert_of_mem v ⟨_, hm, rfl⟩)⟩ := hadj
+            ⟨⟨x.val, fun h ↦ x.property (h ▸ Set.mem_insert v _)⟩,
+              fun hm ↦ x.property (Set.mem_insert_of_mem v ⟨_, hm, rfl⟩)⟩
+            ⟨⟨z.val, fun h ↦ z.property (h ▸ Set.mem_insert v _)⟩,
+              fun hm ↦ z.property (Set.mem_insert_of_mem v ⟨_, hm, rfl⟩)⟩ := hadj
         exact hadj'.reachable.trans ih
     exact hlift p
 
@@ -864,7 +866,7 @@ private theorem lss_induction {d : ℕ} (hd1 : 1 ≤ d) :
       (u := 0) (fun _ h ↦ by cases h) hnd (fun _ h ↦ by cases h)
     have hli := AEOrthoRep.base_linearIndependent (G := G) (d := d) (done := []) (todo := l)
       (u := 0) (fun _ h ↦ by cases h) hnd (by simp [hlen])
-      (linearIndependent_iff'.mpr fun _ _ _ v _ ↦ by cases v.2)
+      (linearIndependent_iff'.mpr fun _ _ _ v _ ↦ by cases v.property)
     have hmem_l : ∀ x : Fin (d + 0), x ∈ l := fun x ↦ by
       have hsub : l.toFinset = Finset.univ :=
         Finset.eq_univ_of_card _ (by rw [List.toFinset_card_of_nodup hnd, hlen, Fintype.card_fin])
@@ -876,9 +878,9 @@ private theorem lss_induction {d : ℕ} (hd1 : 1 ≤ d) :
     · intro S _
       let eL : EuclideanSpace ℝ (Fin d) ≃ₗ[ℝ] (Fin d → ℝ) := WithLp.linearEquiv 2 ℝ (Fin d → ℝ)
       have hli_fn : LinearIndependent ℝ
-          (fun z : {z : Fin (d + 0) // z ∈ l ++ []} ↦ fun j : Fin d ↦ u z.1 j) :=
+          (fun z : {z : Fin (d + 0) // z ∈ l ++ []} ↦ fun j : Fin d ↦ u z.val j) :=
         hu_li.map' eL.toLinearMap eL.ker
-      let emb : S → {z : Fin (d + 0) // z ∈ l ++ []} := fun v ↦ ⟨v.1, by simp [hmem_l v.1]⟩
+      let emb : S → {z : Fin (d + 0) // z ∈ l ++ []} := fun v ↦ ⟨v.val, by simp [hmem_l v.val]⟩
       have hemb : Function.Injective emb := fun a b h ↦ Subtype.ext (Subtype.mk.inj h)
       exact hli_fn.comp emb hemb
   | succ k ih =>
@@ -915,7 +917,7 @@ private theorem lss_induction {d : ℕ} (hd1 : 1 ≤ d) :
         · exact h1
         · exact absurd (List.mem_singleton.mp h2) hw
       let nonNbrV : List {w : Fin (d + (k + 1)) // w ≠ v} :=
-        (Finset.univ.filter fun w : {w : Fin (d + (k + 1)) // w ≠ v} ↦ ¬ G.Adj w.1 v).toList
+        (Finset.univ.filter fun w : {w : Fin (d + (k + 1)) // w ≠ v} ↦ ¬ G.Adj w.val v).toList
       let Q_sub : Set ({w : Fin (d + (k + 1)) // w ≠ v} → EuclideanSpace ℝ (Fin d)) :=
         {u_sub | ∀ᵐ x : EuclideanSpace ℝ (Fin d) ∂volume,
           (fun w : Fin (d + (k + 1)) ↦
@@ -943,23 +945,23 @@ private theorem lss_induction {d : ℕ} (hd1 : 1 ≤ d) :
               AEOrthoRep (G.induce {w | w ≠ v}) d [] m_sub 0 (· ∈ Q_sub)) := by
         intro m hm_not hm_all
         let m_sub : List {w : Fin (d + (k + 1)) // w ≠ v} :=
-          m.attach.map fun x ↦ ⟨x.1, fun h ↦ hm_not (h ▸ x.2)⟩
+          m.attach.map fun x ↦ ⟨x.val, fun h ↦ hm_not (h ▸ x.property)⟩
         have hmap : m_sub.map Subtype.val = m := by
           dsimp only [m_sub]; rw [List.map_map]; simp [Function.comp_def]
         refine ⟨m_sub, hmap, ?_⟩
         rw [AEOrthoRep.append]
         have hstep :
             AEOrthoRep G d [] m 0 (fun w ↦ AEOrthoRep G d (m.reverse ++ []) [v] w (· ∈ P)) ↔
-            AEOrthoRep G d [] m 0 (fun w ↦ (fun z : {z // z ≠ v} ↦ w z.1) ∈ Q_sub) := by
+            AEOrthoRep G d [] m 0 (fun w ↦ (fun z : {z // z ≠ v} ↦ w z.val) ∈ Q_sub) := by
           refine ⟨fun h ↦ h.mono fun w hw ↦ ?_, fun h ↦ h.mono fun w hw ↦ ?_⟩
           all_goals
             have hproj : ∀ x : EuclideanSpace ℝ (Fin d),
                 gramSchmidtProj (((m.reverse ++ []).filter fun z ↦ !decide (G.Adj z v)).map w) x =
-                gramSchmidtProj (nonNbrV.map fun z : {z // z ≠ v} ↦ w z.1) x := fun x ↦ by
+                gramSchmidtProj (nonNbrV.map fun z : {z // z ≠ v} ↦ w z.val) x := fun x ↦ by
               rw [gramSchmidtProj_eq_starProjection, gramSchmidtProj_eq_starProjection]
               have hset :
                   {y | y ∈ ((m.reverse ++ []).filter fun z ↦ !decide (G.Adj z v)).map w} =
-                  {y | y ∈ nonNbrV.map fun z : {z // z ≠ v} ↦ w z.1} := by
+                  {y | y ∈ nonNbrV.map fun z : {z // z ≠ v} ↦ w z.val} := by
                 ext y
                 simp only [Set.mem_ofPred_eq, List.mem_map, List.mem_filter, List.append_nil,
                   List.mem_reverse, Bool.not_eq_true', decide_eq_false_iff_not, nonNbrV,
@@ -967,13 +969,13 @@ private theorem lss_induction {d : ℕ} (hd1 : 1 ≤ d) :
                 exact ⟨by rintro ⟨z, ⟨hz, hna⟩, rfl⟩
                           exact ⟨⟨z, fun h ↦ hm_not (h ▸ hz)⟩, hna, rfl⟩,
                   by rintro ⟨z, hna, rfl⟩
-                     exact ⟨z.1, ⟨hm_all z.1 z.2, hna⟩, rfl⟩⟩
+                     exact ⟨z.val, ⟨hm_all z.val z.property, hna⟩, rfl⟩⟩
               rw [hset]
             have hupd_eq : ∀ x : EuclideanSpace ℝ (Fin d),
                 Function.update w v
-                  (gramSchmidtProj (nonNbrV.map fun z : {z // z ≠ v} ↦ w z.1) x) =
+                  (gramSchmidtProj (nonNbrV.map fun z : {z // z ≠ v} ↦ w z.val) x) =
                 (fun z ↦ if hz : z = v then
-                  gramSchmidtProj (nonNbrV.map fun z : {z // z ≠ v} ↦ w z.1) x else w z) :=
+                  gramSchmidtProj (nonNbrV.map fun z : {z // z ≠ v} ↦ w z.val) x else w z) :=
               fun x ↦ by funext z; by_cases hz : z = v <;> simp [hz]
             simp only [AEOrthoRep, Q_sub, Set.mem_ofPred_eq, hproj, hupd_eq] at hw ⊢
             exact hw
@@ -1120,7 +1122,7 @@ private theorem lss_induction {d : ℕ} (hd1 : 1 ≤ d) :
       exact List.mem_toFinset.mp (hsub ▸ Finset.mem_univ x)
     have hT_one : ∀ T : Finset (Fin (d + (k + 1))), T.card = d →
         AEOrthoRep G d [] l 0 fun u ↦
-          LinearIndependent ℝ (fun z : T ↦ fun j : Fin d ↦ u z.1 j) := by
+          LinearIndependent ℝ (fun z : T ↦ fun j : Fin d ↦ u z.val j) := by
       intro T hT
       obtain ⟨v, hv_not⟩ : ∃ v : Fin (d + (k + 1)), v ∉ T := by
         by_contra hall; push Not at hall
@@ -1130,11 +1132,11 @@ private theorem lss_induction {d : ℕ} (hd1 : 1 ≤ d) :
         omega
       obtain ⟨m, hm_nd, hm_len⟩ := hlist_end v
       have hmeas_T : MeasurableSet {u : Fin (d + (k + 1)) → EuclideanSpace ℝ (Fin d) |
-          LinearIndependent ℝ (fun z : T ↦ fun j : Fin d ↦ u z.1 j)} :=
+          LinearIndependent ℝ (fun z : T ↦ fun j : Fin d ↦ u z.val j)} :=
         (isOpen_linearIndependent_fin T hT).measurableSet
       change AEOrthoRep G d [] l 0
         (· ∈ {u : Fin (d + (k + 1)) → EuclideanSpace ℝ (Fin d) |
-          LinearIndependent ℝ (fun z : T ↦ fun j : Fin d ↦ u z.1 j)})
+          LinearIndependent ℝ (fun z : T ↦ fun j : Fin d ↦ u z.val j)})
       rw [hfull_eq l (m ++ [v]) hnd hm_nd hlen (by simp [hm_len]; omega) hmeas_T, AEOrthoRep.append]
       have hcard_sub : Fintype.card {w : Fin (d + (k + 1)) // w ≠ v} = d + k := by
         classical
@@ -1157,7 +1159,7 @@ private theorem lss_induction {d : ℕ} (hd1 : 1 ≤ d) :
         rw [List.nodup_append] at hm_nd
         exact fun hm ↦ hm_nd.2.2 v hm v (List.mem_singleton_self v) rfl
       let m_sub : List {w : Fin (d + (k + 1)) // w ≠ v} :=
-        m.attach.map fun x ↦ ⟨x.1, fun h ↦ hv_not_m (h ▸ x.2)⟩
+        m.attach.map fun x ↦ ⟨x.val, fun h ↦ hv_not_m (h ▸ x.property)⟩
       have hm_map : m_sub.map Subtype.val = m := by
         dsimp only [m_sub]; rw [List.map_map]; simp [Function.comp_def]
       have hnd_m_iso : (m_sub.map iso).Nodup :=
@@ -1168,28 +1170,28 @@ private theorem lss_induction {d : ℕ} (hd1 : 1 ≤ d) :
         rw [List.length_map, ← List.length_map Subtype.val, hm_map, hm_len]
       have hgp' := (ih G' hconn').2 (m_sub.map iso) hnd_m_iso hl_m_iso
       let T' : Finset (Fin (d + k)) :=
-        T.attach.image fun x ↦ eqv ⟨x.1, fun h ↦ hv_not (h ▸ x.2)⟩
+        T.attach.image fun x ↦ eqv ⟨x.val, fun h ↦ hv_not (h ▸ x.property)⟩
       have hT'_card : T'.card ≤ d := by
         calc T'.card ≤ T.attach.card := Finset.card_image_le
           _ = T.card := Finset.card_attach
           _ = d := hT
       have hgp_sub : AEOrthoRep (G.induce {w | w ≠ v}) d [] m_sub 0 fun u_sub ↦
           LinearIndependent ℝ (fun z : T ↦ fun j : Fin d ↦
-            u_sub ⟨z.1, fun h ↦ hv_not (h ▸ z.2)⟩ j) := by
+            u_sub ⟨z.val, fun h ↦ hv_not (h ▸ z.property)⟩ j) := by
         have htr := (AEOrthoRep.equiv iso [] m_sub 0
           (fun u_fin ↦ IsGeneralPositionOrthogonalRep G' ℝ (fun x j ↦ u_fin x j))).mp hgp'
         refine htr.mono fun u_sub hu_gp ↦ ?_
         have hli' := hu_gp.generalPosition T' hT'_card
         let emb : T → T' := fun z ↦
-          ⟨eqv ⟨z.1, fun h ↦ hv_not (h ▸ z.2)⟩,
-            Finset.mem_image.mpr ⟨⟨z.1, z.2⟩, Finset.mem_attach _ _, rfl⟩⟩
+          ⟨eqv ⟨z.val, fun h ↦ hv_not (h ▸ z.property)⟩,
+            Finset.mem_image.mpr ⟨⟨z.val, z.property⟩, Finset.mem_attach _ _, rfl⟩⟩
         have hemb : Function.Injective emb := fun a b h ↦ by
           have h1 := eqv.injective (Subtype.mk.inj h)
           exact Subtype.ext (Subtype.mk.inj h1)
         have hcomp := hli'.comp emb hemb
         simpa [Function.comp_def, emb, iso] using hcomp
       have hgp_m : AEOrthoRep G d [] m 0 fun u ↦
-          LinearIndependent ℝ (fun z : T ↦ fun j : Fin d ↦ u z.1 j) := by
+          LinearIndependent ℝ (fun z : T ↦ fun j : Fin d ↦ u z.val j) := by
         rw [← hm_map]
         exact (AEOrthoRep.induce_avoid (G := G) (d := d) (v := v) [] m_sub 0 _).mpr hgp_sub
       refine hgp_m.mono fun u hu ↦ Filter.Eventually.of_forall fun x ↦ ?_
@@ -1197,16 +1199,16 @@ private theorem lss_induction {d : ℕ} (hd1 : 1 ≤ d) :
       have heq_fn : (fun z : T ↦ fun j : Fin d ↦
           Function.update u v
             (gramSchmidtProj (((m.reverse ++ []).filter fun w ↦ !decide (G.Adj w v)).map u) x)
-            z.1 j) = (fun z : T ↦ fun j : Fin d ↦ u z.1 j) := by
+            z.val j) = (fun z : T ↦ fun j : Fin d ↦ u z.val j) := by
         funext z j
-        have hzv : z.1 ≠ v := fun h ↦ hv_not (h ▸ z.2)
+        have hzv : z.val ≠ v := fun h ↦ hv_not (h ▸ z.property)
         rw [Function.update_of_ne hzv]
       rw [heq_fn]
       exact hu
     have hT_all : ∀ s : Finset (Finset (Fin (d + (k + 1)))),
         (∀ T ∈ s, T.card = d) →
         AEOrthoRep G d [] l 0 fun u ↦
-          ∀ T ∈ s, LinearIndependent ℝ (fun z : T ↦ fun j : Fin d ↦ u z.1 j) := by
+          ∀ T ∈ s, LinearIndependent ℝ (fun z : T ↦ fun j : Fin d ↦ u z.val j) := by
       intro s
       induction s using Finset.induction_on with
       | empty =>
@@ -1229,7 +1231,7 @@ private theorem lss_induction {d : ℕ} (hd1 : 1 ≤ d) :
       obtain ⟨T, hST, hT_card⟩ :=
         Finset.exists_superset_card_eq hS (by rw [Fintype.card_fin]; omega)
       have hliT := hu_d T (Finset.mem_filter.mpr ⟨Finset.mem_univ T, hT_card⟩)
-      let emb : S → T := fun z ↦ ⟨z.1, hST z.2⟩
+      let emb : S → T := fun z ↦ ⟨z.val, hST z.property⟩
       exact hliT.comp emb (fun a b h ↦ Subtype.ext (Subtype.mk.inj h))
 
 end ProofHelpers
@@ -1264,7 +1266,7 @@ theorem lovasz_saks_schrijver_orthogonal_rep {V : Type u} [Fintype V]
   · let S' : Finset (Fin (d + k)) := S.image e
     have hS'_card : S'.card ≤ d := (Finset.card_image_le).trans hS
     have hli' := hu.generalPosition S' hS'_card
-    let emb : S → S' := fun v ↦ ⟨e v.1, Finset.mem_image_of_mem e v.2⟩
+    let emb : S → S' := fun v ↦ ⟨e v.val, Finset.mem_image_of_mem e v.property⟩
     have hemb : Function.Injective emb := fun a b h ↦ Subtype.ext (e.injective (Subtype.mk.inj h))
     exact hli'.comp emb hemb
 

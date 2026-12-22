@@ -45,6 +45,9 @@ another.
 * K. Shen and W. Yu, "Fractional Programming for Communication Systems—Part I: Power Control and
   Beamforming," *IEEE Transactions on Signal Processing*, vol. 66, no. 10, pp. 2616–2630, 2018,
   Theorem 1.
+* Yunlong Cai, Ming-Min Zhao, Kaidi Xu, Rui Zhang, *Intelligent Reflecting Surface Aided
+  Full-Duplex Communication: Passive Beamforming and Deployment Design*, arXiv:2012.07218 (2020)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

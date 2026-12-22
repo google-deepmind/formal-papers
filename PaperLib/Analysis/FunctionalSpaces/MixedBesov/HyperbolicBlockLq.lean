@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
+import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 
 /-!
 # Periodic Littlewood–Paley Hyperbolic-Block $L_q$ Estimates
@@ -505,7 +506,7 @@ theorem not_temlyakov_le_of_q_lt_p {C : ℝ} (hC : 0 < C) :
       (Filter.Eventually.of_forall fun x ↦ (mFourier k0).norm_coe_le_norm x)
   refine ⟨f, hf_mem, ?_⟩
   have hnorm_pt (x : UnitAddTorus (Fin 1)) : ‖f x‖ = 1 := by
-    simp [f, mFourier, fourier_apply, Circle.norm_coe]
+    simp [f, mFourier, AddCircle.fourier_apply, Circle.norm_coe]
   have h_eLp_mFourier (p : ℝ) (hp : 0 < p) : eLpNorm f (ENNReal.ofReal p) volume = 1 := by
     rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.mpr hp).ne'
       ENNReal.ofReal_ne_top (mFourier k0).continuous.aestronglyMeasurable]

@@ -31,6 +31,11 @@ positive-rate impossibility converses, proved under standard Lean axioms.
 - `InformationTheory.relayAvgBlockError_eq_of_dest_map_const`,
   `InformationTheory.not_isAchievableRelayAvgRate_of_source_indep`,
   `InformationTheory.not_isAchievableRelayAvgRate_of_dest_indep`.
+
+## References
+
+* Jonathan Ponniah, *Compress-Forward Schemes for General Networks*, arXiv:2209.10017 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -101,7 +106,7 @@ theorem relayNodes_nonempty (d : ℕ) (hd : 3 ≤ d := by omega) : (relayNodes d
 /-- The cardinality of `relayNodes d` is `d - 2` whenever `3 ≤ d`. -/
 theorem card_relayNodes (d : ℕ) (hd : 3 ≤ d := by omega) : (relayNodes d).card = d - 2 := by
   have heq : relayNodes d = (Finset.Ioo 0 (d - 1)).attach.image fun k ↦
-      ⟨k.1, by have := (Finset.mem_Ioo.mp k.2).2; omega⟩ := by
+      ⟨k.val, by have := (Finset.mem_Ioo.mp k.property).2; omega⟩ := by
     ext i
     simp only [mem_relayNodes_iff, Finset.mem_image, Finset.mem_attach, true_and, Subtype.exists,
       Finset.mem_Ioo, Fin.ext_iff]
@@ -119,7 +124,7 @@ structure RelayNetworkBlockCode {d : ℕ} (hd : 3 ≤ d) (X Y : Fin d → Type*)
   /-- Source block encoder mapping each message and time index to `X (sourceNode d hd)`. -/
   encSource : Fin M → Fin N → X (sourceNode d hd)
   /-- Strictly causal relay encoder at `i ∈ relayNodes d` and time `t : Fin N`. -/
-  encRelay : ∀ (i : relayNodes d) (t : Fin N), (Fin t.val → Y i.1) → X i.1
+  encRelay : ∀ (i : relayNodes d) (t : Fin N), (Fin t.val → Y i.val) → X i.val
   /-- Destination block decoder mapping `Fin N → Y (destNode d hd)` to `Fin M`. -/
   decoder : (Fin N → Y (destNode d hd)) → Fin M
 
@@ -187,8 +192,8 @@ private def relayTrajectoryPrefix : (k : ℕ) → k ≤ N → PMF (Fin k → ∀
 private lemma relayTrajectoryPrefix_apply :
     ∀ (k : ℕ) (hk : k ≤ N) (y : Fin k → ∀ i : Fin d, Y i),
       relayTrajectoryPrefix hd W C m k hk y = ∏ t : Fin k,
-        W (relayStepInput hd C m ⟨t.1, t.2.trans_le hk⟩
-          (fun s : Fin t.val ↦ y ⟨s.1, s.2.trans t.2⟩)) (y t)
+        W (relayStepInput hd C m ⟨t.val, t.isLt.trans_le hk⟩
+          (fun s : Fin t.val ↦ y ⟨s.val, s.isLt.trans t.isLt⟩)) (y t)
   | 0, _, y => by
     classical
     obtain rfl : y = Fin.elim0 := Subsingleton.elim _ _; simp [relayTrajectoryPrefix]
@@ -203,7 +208,7 @@ def relayTrajectoryPMF : PMF (Fin N → ∀ i : Fin d, Y i) := relayTrajectoryPr
 /-- Exact causal product factorization of `relayTrajectoryPMF` at output trajectory `y`. -/
 @[simp] theorem relayTrajectoryPMF_apply (y : Fin N → ∀ i : Fin d, Y i) :
     relayTrajectoryPMF hd W C m y = ∏ t : Fin N,
-      W (relayStepInput hd C m t (fun s : Fin t.val ↦ y ⟨s.1, s.2.trans t.2⟩)) (y t) :=
+      W (relayStepInput hd C m t (fun s : Fin t.val ↦ y ⟨s.val, s.isLt.trans t.isLt⟩)) (y t) :=
   relayTrajectoryPrefix_apply hd W C m N le_rfl y
 end TrajectoryPMF
 
@@ -398,7 +403,7 @@ end AchievableRateAPI
 section ZeroRate
 variable {d : ℕ} (hd : 3 ≤ d) {X Y : Fin d → Type*} [∀ i, Fintype (Y i)]
   [Unique (X (destNode d hd))] [Nonempty (X (sourceNode d hd))]
-  [∀ i : relayNodes d, Nonempty (X i.1)]
+  [∀ i : relayNodes d, Nonempty (X i.val)]
   (W : DiscreteChannel (∀ i : Fin d, X i) (∀ i : Fin d, Y i))
 /-- Zero rate `R = 0` is achievable under maximum error on nonempty source and relay alphabets. -/
 theorem isAchievableRelayMaxRate_zero : IsAchievableRelayMaxRate hd W 0 := by
@@ -463,7 +468,7 @@ theorem exists_expurgated_relayBlockCode {d N k M' : ℕ} (hd : 3 ≤ d) {X Y : 
     nlinarith [relayAvgBlockError_nonneg hd W C]
   obtain ⟨S, hSG, hScard⟩ := Finset.exists_subset_card_eq hG_card
   let e : Fin k ≃ ↥S := (S.equivFinOfCardEq hScard).symm
-  let ι : Fin k → Fin M' := fun j ↦ (e j).1
+  let ι : Fin k → Fin M' := fun j ↦ (e j).val
   have hι_inj : Function.Injective ι := fun j₁ j₂ h ↦ e.injective (Subtype.ext h)
   let C' : RelayNetworkBlockCode hd X Y N k :=
     { encSource := fun j ↦ C.encSource (ι j), encRelay := C.encRelay
@@ -472,7 +477,7 @@ theorem exists_expurgated_relayBlockCode {d N k M' : ℕ} (hd : 3 ≤ d) {X Y : 
   have htraj : relayTrajectoryPMF hd W C' j = relayTrajectoryPMF hd W C (ι j) := by
     ext y; simp only [relayTrajectoryPMF_apply]; rfl
   refine (?_ : relayCodeWordError hd W C' j ≤ relayCodeWordError hd W C (ι j)).trans
-    ((Finset.mem_filter.mp (hSG (e j).2)).2)
+    ((Finset.mem_filter.mp (hSG (e j).property)).2)
   rw [relayCodeWordError_def, relayCodeWordError_def, htraj]
   refine Finset.sum_le_sum fun y _ ↦ ?_
   split_ifs with h1 h2
@@ -488,7 +493,7 @@ theorem exists_expurgated_relayBlockCode {d N k M' : ℕ} (hd : 3 ≤ d) {X Y : 
 under maximum block error via Markov half-codebook expurgation. -/
 theorem IsAchievableRelayAvgRate.isAchievableRelayMaxRate_of_lt {d : ℕ} {hd : 3 ≤ d}
     {X Y : Fin d → Type*} [∀ i, Fintype (Y i)] [Unique (X (destNode d hd))]
-    [Nonempty (X (sourceNode d hd))] [∀ i : relayNodes d, Nonempty (X i.1)]
+    [Nonempty (X (sourceNode d hd))] [∀ i : relayNodes d, Nonempty (X i.val)]
     {W : DiscreteChannel (∀ i : Fin d, X i) (∀ i : Fin d, Y i)} {R R' : ℝ}
     (h : IsAchievableRelayAvgRate hd W R') (hR0 : 0 ≤ R) (hRR' : R < R') :
     IsAchievableRelayMaxRate hd W R := by
@@ -548,7 +553,7 @@ end Expurgation
 
 section ConstRelayDefs
 variable {d : ℕ} (hd : 3 ≤ d) {X Y : Fin d → Type*} [Unique (X (destNode d hd))]
-  (xRelay : ∀ i : relayNodes d, X i.1)
+  (xRelay : ∀ i : relayNodes d, X i.val)
   (W : DiscreteChannel (∀ i : Fin d, X i) (∀ i : Fin d, Y i))
 /-- Point-to-point discrete channel from `X (sourceNode d hd)` to `Y (destNode d hd)` induced by
 holding every relay node `i ∈ relayNodes d` at fixed input symbol `xRelay i`. -/
@@ -598,7 +603,7 @@ private lemma map_pi_coord {ι α β : Type*} [Fintype ι] [Finite α] (μ : ι 
 `0 ≤ R < infoCapacity (constRelayChannel hd xRelay W)`. -/
 theorem isAchievableRelayMaxRate_of_constRelay_lt_infoCapacity {d : ℕ} (hd : 3 ≤ d)
     {X Y : Fin d → Type*} [Fintype (X (sourceNode d hd))] [Nonempty (X (sourceNode d hd))]
-    [∀ i, Fintype (Y i)] [Unique (X (destNode d hd))] (xRelay : ∀ i : relayNodes d, X i.1)
+    [∀ i, Fintype (Y i)] [Unique (X (destNode d hd))] (xRelay : ∀ i : relayNodes d, X i.val)
     {W : DiscreteChannel (∀ i : Fin d, X i) (∀ i : Fin d, Y i)} {R : ℝ}
     (hR0 : 0 ≤ R) (hR : R < infoCapacity (constRelayChannel hd xRelay W)) :
     IsAchievableRelayMaxRate hd W R := by

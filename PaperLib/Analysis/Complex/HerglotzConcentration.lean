@@ -6,13 +6,16 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Analysis.Complex.PositiveRealPart
-public import TauCeti.Analysis.Complex.Herglotz
+public import TauCeti.Analysis.Complex.Herglotz.Basic
+public import TauCeti.Analysis.Complex.Herglotz.WeakConvergence
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.Topology.UniformSpace.UniformConvergence
 
 import PaperLib.Analysis.Bochner.CaratheodoryToeplitz
 import Mathlib.Analysis.Analytic.Uniqueness
+import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Analysis.Complex.Schwarz
 import Mathlib.Analysis.Convex.Contractible
@@ -60,6 +63,8 @@ disc fixing the origin with unimodular boundary values on an open arc `U ⊆ Cir
   Sächs. Akad. Wiss. Leipzig **63** (1911), 501–511.
 * W. Rudin, *Real and Complex Analysis*, 3rd ed., McGraw–Hill, 1987, Chapter 11.
 * C. Pommerenke, *Boundary Behaviour of Conformal Maps*, Springer, 1992, Chapters 1–3.
+* Paata Ivanisvili, *The Hayman--Wu constant is $π^2$*, arXiv:2608.12844 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -106,7 +111,7 @@ theorem measureReal_ball_le_of_eq_herglotzTransform_add
   have h1r : 0 < 1 - r := sub_pos.mpr hr₁
   have hcont : Continuous fun z : Circle ↦ (1 - ‖w‖ ^ 2) / ‖(z : ℂ) - w‖ ^ 2 := by
     refine Continuous.div continuous_const
-      ((continuous_subtype_val.sub continuous_const).norm.pow 2)
+      ((continuous_subtypeVal.sub continuous_const).norm.pow 2)
       fun z ↦ pow_ne_zero 2 (norm_ne_zero_iff.mpr (sub_ne_zero.mpr fun hzw ↦ ?_))
     have hnorm := congrArg norm hzw; rw [Circle.norm_coe, hw_norm] at hnorm; exact hr₁.ne' hnorm
   have hint : Integrable (fun z : Circle ↦ (1 - ‖w‖ ^ 2) / ‖(z : ℂ) - w‖ ^ 2) μ :=
@@ -223,7 +228,7 @@ theorem measure_exp_image_Icc_eq_zero_of_continuousOn
     μ (Circle.exp '' Icc α β) = 0 := by
   let φ : ℝ × ℝ → ℂ := fun p ↦ (p.1 : ℂ) * (Circle.exp p.2 : ℂ)
   have hφ_cont : Continuous φ := (Complex.continuous_ofReal.comp continuous_fst).mul
-    (continuous_subtype_val.comp (Circle.exp.continuous.comp continuous_snd))
+    (continuous_subtypeVal.comp (Circle.exp.continuous.comp continuous_snd))
   have huc := ((isCompact_Icc.prod isCompact_Icc).image hφ_cont).uniformContinuousOn_of_continuous
     hu_cont
   rw [Metric.uniformContinuousOn_iff] at huc
@@ -451,7 +456,7 @@ theorem norm_deriv_herglotzTransform_le_of_measure_eq_zero
 
 private lemma isOpen_compl_coe_image_compl {U : Set Circle} (hU : IsOpen U) :
     IsOpen (((↑) : Circle → ℂ) '' Uᶜ)ᶜ :=
-  ((isClosed_compl_iff.mpr hU).isCompact.image continuous_subtype_val).isClosed.isOpen_compl
+  ((isClosed_compl_iff.mpr hU).isCompact.image continuous_subtypeVal).isClosed.isOpen_compl
 
 /-- **Off-support holomorphicity of the Herglotz transform.** If `U ⊆ Circle` is open and
 `μ U = 0`, then `μ.herglotzTransform` is complex differentiable on `ℂ \ ((↑) '' Uᶜ)`. -/
@@ -504,7 +509,7 @@ private lemma ball_union_coe_image_subset_compl_coe_image_compl (U : Set Circle)
     ball (0 : ℂ) 1 ∪ (((↑) : Circle → ℂ) '' U) ⊆ (((↑) : Circle → ℂ) '' Uᶜ)ᶜ := by
   rintro w (hw | ⟨ζ, hζ, rfl⟩) ⟨ξ, hξ, heq⟩
   · have hnorm : ‖(ξ : ℂ)‖ = ‖w‖ := congrArg norm heq
-    rw [show ‖(ξ : ℂ)‖ = 1 from mem_sphere_zero_iff_norm.1 ξ.2] at hnorm
+    rw [show ‖(ξ : ℂ)‖ = 1 from mem_sphere_zero_iff_norm.1 ξ.property] at hnorm
     exact (mem_ball_zero_iff.mp hw).ne hnorm.symm
   · exact hξ (Circle.coe_injective heq ▸ hζ)
 
@@ -666,7 +671,7 @@ theorem exists_herglotzMeasure_of_unimodular_arc
     have hnebot : (𝓝[ball (0 : ℂ) 1] (ζ : ℂ)).NeBot := by
       rw [← mem_closure_iff_nhdsWithin_neBot, closure_ball (0 : ℂ) one_ne_zero,
         mem_closedBall_zero_iff]
-      exact (mem_sphere_zero_iff_norm.1 ζ.2).le
+      exact (mem_sphere_zero_iff_norm.1 ζ.property).le
     exact tendsto_nhds_unique' hnebot hlhs_cont ((hrhs_cont.tendsto.mono_left
       nhdsWithin_le_nhds).congr' (eventually_nhdsWithin_of_forall fun z hz ↦ (hball_eq z hz).symm))
 
@@ -1370,7 +1375,7 @@ theorem slitSelfMap_univalent_witness {a : ℝ} (ha : 0 < a) :
         ((hasDerivAt_id' (0 : ℂ)).const_sub 1) (by norm_num) using 1; norm_num
     have hs_in_d : HasDerivAt (fun w ↦ 1 + (a : ℂ) ^ 2 * u w ^ 2) (4 * (a : ℂ) ^ 2) 0 := by
       convert (hasDerivAt_const (0 : ℂ) (1 : ℂ)).add ((hu_d.pow 2).const_mul ((a : ℂ) ^ 2))
-        using 1; simp [hu0]; ring
+        using 1; simp; ring
     have hs_d : HasDerivAt s
         (((2 : ℂ)⁻¹) * ((1 + (a : ℂ) ^ 2) ^ ((2 : ℂ)⁻¹ - 1)) * (4 * (a : ℂ) ^ 2)) 0 := by
       simpa [s, hu0] using hs_in_d.cpow_const (c := (2 : ℂ)⁻¹) h1a_slit
@@ -1428,7 +1433,7 @@ theorem slitSelfMap_univalent_witness {a : ℝ} (ha : 0 < a) :
       simp [hxi_re]
     rw [slitSelfMap_apply]; change ‖(xi (ζ : ℂ) - 1) / (xi (ζ : ℂ) + 1)‖ = 1
     rw [norm_div, hnorm_eq, div_self (norm_ne_zero_iff.mpr hζ.2)]
-  refine ⟨U, W, hW_open.preimage continuous_subtype_val, hW_open, hm1_U, fun h1 ↦ h1.1.1 (by simp),
+  refine ⟨U, W, hW_open.preimage continuous_subtypeVal, hW_open, hm1_U, fun h1 ↦ h1.1.1 (by simp),
     hUW, hg_diff, hg_inj, hg_maps, hg0, hd0, by rw [hd0, Complex.ofReal_re]; positivity,
     by rw [hd0, Complex.ofReal_im], hunimod⟩
 

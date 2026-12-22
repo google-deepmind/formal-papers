@@ -505,7 +505,7 @@ private lemma harmonicOnNhd_integral_laplace_sub {n : ℕ} {σ : Measure (Rn n)}
   have hint_z : Integrable (fun y ↦ F'' z y) σ :=
     Integrable.of_bound (hF''_m z hz) B₂ (hbd.mono fun y hy ↦ (hy z hz).2.2)
   rw [TauCeti.laplacian_eq_traceL, hev.fderiv_eq, (hu'_fd z hz).fderiv, Pi.zero_apply,
-    TauCeti.traceL_apply]
+    ContinuousLinearMap.traceL_apply]
   have hint_i1 : ∀ i, Integrable (fun y ↦ (F'' z y) (stdOrthonormalBasis ℝ (Rn n) i)) σ := fun i ↦
     (ContinuousLinearMap.apply ℝ (Rn n →L[ℝ] ℝ) (stdOrthonormalBasis ℝ (Rn n) i)).integrable_comp
       hint_z
@@ -525,7 +525,7 @@ private lemma harmonicOnNhd_integral_laplace_sub {n : ℕ} {σ : Measure (Rn n)}
   rw [← integral_finsetSum Finset.univ fun i _ ↦ hint_i i]
   refine integral_eq_zero_of_ae (hS_ae.mono fun y hy ↦ ?_)
   dsimp only
-  simp_rw [← TauCeti.traceL_apply]
+  simp_rw [← ContinuousLinearMap.traceL_apply]
   have hfd : (fun w ↦ fderiv ℝ (laplaceFundamentalSolution n) (w - p y)) =
       fderiv ℝ (fun w ↦ laplaceFundamentalSolution n (w - p y)) :=
     funext fun w ↦ (fderiv_comp_sub _).symm
@@ -793,30 +793,33 @@ private def holderSpaceOfContDiffOne {E F : Type*} [NormedAddCommGroup E] [Norme
     HolderSpace α K F := by
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK
   refine TauCeti.HolderSpace.ofBoundedContinuousFunction (BoundedContinuousFunction.mkOfCompact
-    ⟨fun z : K ↦ f z.1, hf.continuous.comp continuous_subtype_val⟩) ?_
+    ⟨fun z : K ↦ f z.val, hf.continuous.comp continuous_subtypeVal⟩) ?_
   by_cases hne : K.Nonempty
   · obtain ⟨R, hR⟩ := hK.isBounded.subset_closedBall (0 : E); have hR0 : 0 ≤ R :=
       let ⟨x, hx⟩ := hne; (norm_nonneg x).trans (mem_closedBall_zero_iff.mp (hR hx))
     obtain ⟨x₁, _, hx₁⟩ := (isCompact_closedBall (0 : E) R).exists_isMaxOn
       (let ⟨x, hx⟩ := hne; ⟨x, hR hx⟩) (hf.continuous_fderiv one_ne_zero).norm.continuousOn
     let L : ℝ≥0 := ⟨‖fderiv ℝ f x₁‖, norm_nonneg _⟩; let D : ℝ≥0 := ⟨2 * R, by positivity⟩
-    have hlip : LipschitzWith L (fun z : K ↦ f z.1) := LipschitzWith.of_dist_le_mul fun z₁ z₂ ↦ by
-      rw [Subtype.dist_eq, dist_eq_norm, dist_eq_norm]
-      exact (convex_closedBall (0 : E) R).norm_image_sub_le_of_norm_fderiv_le
-        (fun z _ ↦ hf.differentiable one_ne_zero z) (fun _ hz ↦ hx₁ hz) (hR z₂.2) (hR z₁.2)
+    have hlip : LipschitzWith L (fun z : K ↦ f z.val) :=
+      LipschitzWith.of_dist_le_mul fun z₁ z₂ ↦ by
+        rw [Subtype.dist_eq, dist_eq_norm, dist_eq_norm]
+        exact (convex_closedBall (0 : E) R).norm_image_sub_le_of_norm_fderiv_le
+          (fun z _ ↦ hf.differentiable one_ne_zero z) (fun _ hz ↦ hx₁ hz)
+          (hR z₂.property) (hR z₁.property)
     have hdiam : ∀ z₁ z₂ : K, edist z₁ z₂ ≤ D := fun z₁ z₂ ↦ by
       rw [Subtype.edist_eq, edist_dist, dist_eq_norm, ← ENNReal.ofReal_coe_nnreal]
-      refine ENNReal.ofReal_le_ofReal ?_; change ‖z₁.1 - z₂.1‖ ≤ 2 * R
-      exact (norm_sub_le z₁.1 z₂.1).trans
-        (by linarith [mem_closedBall_zero_iff.mp (hR z₁.2), mem_closedBall_zero_iff.mp (hR z₂.2)])
+      refine ENNReal.ofReal_le_ofReal ?_; change ‖z₁.val - z₂.val‖ ≤ 2 * R
+      exact (norm_sub_le z₁.val z₂.val).trans (by
+        linarith [mem_closedBall_zero_iff.mp (hR z₁.property),
+          mem_closedBall_zero_iff.mp (hR z₂.property)])
     exact (hlip.holderWith.of_le hdiam (NNReal.coe_le_coe.mp hα)).memHolder
-  · have : IsEmpty K := ⟨fun z ↦ hne ⟨z.1, z.2⟩⟩
+  · have : IsEmpty K := ⟨fun z ↦ hne ⟨z.val, z.property⟩⟩
     exact (HolderWith.of_isEmpty (C := 0) (r := α)).memHolder
 
 private lemma holderSpaceOfContDiffOne_apply {E F : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [FiniteDimensional ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] {α : ℝ≥0}
     (hα : (α : ℝ) ≤ 1) {K : Set E} (hK : IsCompact K) {f : E → F} (hf : ContDiff ℝ 1 f)
-    (z : K) : holderSpaceOfContDiffOne hα hK hf z = f z.1 := by
+    (z : K) : holderSpaceOfContDiffOne hα hK hf z = f z.val := by
   rw [holderSpaceOfContDiffOne, TauCeti.HolderSpace.ofBoundedContinuousFunction_apply]; rfl
 
 private def boundaryC1HolderOfContDiffTwo {n : ℕ} {α : ℝ≥0} {Ω : Set (Rn n)}
@@ -838,15 +841,15 @@ private def boundaryC1HolderOfContDiffTwo {n : ℕ} {α : ℝ≥0} {Ω : Set (Rn
         c1OutwardNormalHolder_apply hα hΩ x, innerSL_apply_apply ℝ, holderSpaceOfContDiffOne_apply,
         inner_sub_left, real_inner_smul_left]
       rw [real_inner_self_eq_norm_sq, norm_c1OutwardNormal
-        (isC1Domain_of_isBoundedCkHolderDomain hΩ) x.2]; ring)
+        (isC1Domain_of_isBoundedCkHolderDomain hΩ) x.property]; ring)
     (fun x ↦ holderSpaceOfContDiffOne_apply hα hfr (hg.of_le (by norm_num)) x) (fun x ↦ by
-      have hfd := (hg.differentiable (by norm_num : (2 : WithTop ℕ∞) ≠ 0) x.1).hasFDerivAt
-      have heq : innerSL ℝ (gradient g x.1) = fderiv ℝ g x.1 := by
+      have hfd := (hg.differentiable (by norm_num : (2 : WithTop ℕ∞) ≠ 0) x.val).hasFDerivAt
+      have heq : innerSL ℝ (gradient g x.val) = fderiv ℝ g x.val := by
         ext v; rw [innerSL_apply_apply ℝ, inner_gradient_left]
       have hsub := (heq ▸ hfd.congr_fderiv hfd.fderiv.symm).hasFDerivWithinAt.sub
-        ((hasFDerivWithinAt_const_inner_c1OutwardNormal hΩ x.2).const_smul (dotH x))
-      have hL_eq : innerSL ℝ (gradient g x.1) - dotH x • innerSL ℝ (c1OutwardNormal
-            (lt_of_lt_of_le Nat.zero_lt_two hΩ.two_le_dim) Ω x.1) = innerSL ℝ (gradH x) := by
+        ((hasFDerivWithinAt_const_inner_c1OutwardNormal hΩ x.property).const_smul (dotH x))
+      have hL_eq : innerSL ℝ (gradient g x.val) - dotH x • innerSL ℝ (c1OutwardNormal
+            (lt_of_lt_of_le Nat.zero_lt_two hΩ.two_le_dim) Ω x.val) = innerSL ℝ (gradH x) := by
         ext v; simp [gradH, dotH, νH, gradAmb, c1OutwardNormalHolder_apply hα hΩ x,
           innerSL_apply_apply ℝ, holderSpaceOfContDiffOne_apply]
       rw [hL_eq] at hsub
@@ -1003,7 +1006,7 @@ private lemma measurePreserving_lie_ball3 (e : Rn 3 ≃ₗᵢ[ℝ] Rn 3) :
 for the boundary coordinate density `μ(z) = z 0`. -/
 theorem fderiv_singleLayerPotential_ball3_coord_zero {α : ℝ≥0} (hα₁ : (α : ℝ) ≤ 1)
     (μ : TauCeti.HolderSpace α (frontier (Metric.ball (0 : EuclideanSpace ℝ (Fin 3)) 1)) ℝ)
-    (hμ : ∀ z : frontier (Metric.ball (0 : EuclideanSpace ℝ (Fin 3)) 1), μ z = z.1 0) :
+    (hμ : ∀ z : frontier (Metric.ball (0 : EuclideanSpace ℝ (Fin 3)) 1), μ z = z.val 0) :
     fderiv ℝ (HolderPotential.singleLayerPotential
         (Metric.ball (0 : EuclideanSpace ℝ (Fin 3)) 1)
         (HolderPotential.extFrontierFun _ fun w ↦ μ w)) 0 (EuclideanSpace.single 0 (1 : ℝ)) =
@@ -1072,7 +1075,7 @@ example :
     ∃ (μ : HolderSpace α (frontier B) ℝ) (he₀ : e₀ ∈ frontier B),
       let μ_ext := extFrontierFun B fun w ↦ μ w; let ν := c1OutwardNormal (by omega : 0 < 3) B
       let σ := euclideanSurfaceMeasure B; let c := ⟪e₀, ν e₀⟫_ℝ; let wT := e₀ - c • ν e₀
-      (∀ z : frontier B, μ z = z.1 0) ∧ μ_ext ≠ 0 ∧ Continuous (singleLayerPotential B μ_ext) ∧
+      (∀ z : frontier B, μ z = z.val 0) ∧ μ_ext ≠ 0 ∧ Continuous (singleLayerPotential B μ_ext) ∧
       HarmonicOnNhd (singleLayerPotential B μ_ext) (frontier B)ᶜ ∧
       IsHarmonicAtInfinity (singleLayerPotential B μ_ext) ∧
       fderiv ℝ (singleLayerPotential B μ_ext) 0 e₀ = -(1 / 3 : ℝ) ∧
@@ -1100,7 +1103,7 @@ example :
   have hcd : ContDiff ℝ 1 (fun x : Rn 3 ↦ x 0) :=
     (EuclideanSpace.proj (𝕜 := ℝ) (ι := Fin 3) 0).contDiff
   let μ := holderSpaceOfContDiffOne hα₁.le hfr_cpt hcd
-  have hμ_apply : ∀ z : frontier B, μ z = z.1 0 :=
+  have hμ_apply : ∀ z : frontier B, μ z = z.val 0 :=
     fun z ↦ holderSpaceOfContDiffOne_apply hα₁.le hfr_cpt hcd z
   let μ_ext := extFrontierFun B fun w ↦ μ w
   have hμ_ne : μ_ext ≠ 0 := fun h0 ↦ by

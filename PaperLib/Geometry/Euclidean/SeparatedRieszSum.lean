@@ -48,6 +48,9 @@ consequently an `O(|S|)` bound on the total discrete Riesz `s`-energy `E_s(S)`.
   doi:10.1007/978-0-387-84808-0.
 * L. Fejes Tóth, *Über die dichteste Kugellagerung*, Mathematische Zeitschrift 48 (1943),
   676–684, doi:10.1007/BF01180035.
+* Michael T. M. Emmerich, Ksenia Pereverdieva, André Deutz, *On the Complexity of Minimum Riesz
+  s-Energy Subset Selection in Euclidean and Ultrametric Spaces*, arXiv:2605.04715 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

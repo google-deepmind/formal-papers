@@ -43,6 +43,8 @@ either complete (`G = ⊤`), admits a nontrivial proper module `H` whose complem
 ## References
 
 - C. T. Hoàng and N. Khouzam, *On brittle graphs*, J. Graph Theory **12** (1988), 391–404.
+* Manoj Belavadi, Chinh T. Hoang, *Structural description of (bull, house)-free graphs*,
+  arXiv:2604.27594 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -588,8 +590,8 @@ private lemma exists_compl_adj_distinguish {G : SimpleGraph V} {H : Set V}
     (hzu : G.Adj z u) (hzv : ¬ G.Adj z v) :
     ∃ h₁ ∈ H, ∃ h₂ ∈ H, h₁ ≠ h₂ ∧ ¬ G.Adj h₁ h₂ ∧ G.Adj z h₁ ∧ ¬ G.Adj z h₂ := by
   obtain ⟨p⟩ := hconn.preconnected ⟨u, hu⟩ ⟨v, hv⟩
-  obtain ⟨a, b, hab, hza, hzb⟩ := exists_adj_step_of_walk (P := fun x : H ↦ G.Adj z x.1) p hzu hzv
-  exact ⟨a.1, a.2, b.1, b.2, hab.1, hab.2, hza, hzb⟩
+  obtain ⟨a, b, hab, hza, hzb⟩ := exists_adj_step_of_walk (P := fun x : H ↦ G.Adj z x.val) p hzu hzv
+  exact ⟨a.val, a.property, b.val, b.property, hab.1, hab.2, hza, hzb⟩
 
 private lemma connected_compl_induce_insert {G : SimpleGraph V} {A : Set V} {z a₀ : V}
     (hconn : (Gᶜ.induce A).Connected) (hzA : z ∉ A) (ha₀ : a₀ ∈ A) (hnadj : ¬ G.Adj z a₀) :
@@ -597,7 +599,7 @@ private lemma connected_compl_induce_insert {G : SimpleGraph V} {A : Set V} {z a
   have hadj_za : (Gᶜ.induce (insert z A)).Adj ⟨z, Set.mem_insert z A⟩
       ⟨a₀, Set.mem_insert_of_mem z ha₀⟩ := ⟨fun h : z = a₀ ↦ hzA (h ▸ ha₀), hnadj⟩
   let hom : Gᶜ.induce A →g Gᶜ.induce (insert z A) :=
-    ⟨fun u ↦ ⟨u.1, Set.mem_insert_of_mem z u.2⟩, fun h ↦ h⟩
+    ⟨fun u ↦ ⟨u.val, Set.mem_insert_of_mem z u.property⟩, fun h ↦ h⟩
   rw [connected_iff]
   refine ⟨fun u v ↦ ?_, ⟨⟨z, Set.mem_insert z A⟩⟩⟩
   suffices ∀ w : ↥(insert z A), (Gᶜ.induce (insert z A)).Reachable ⟨z, Set.mem_insert z A⟩ w from
@@ -617,8 +619,8 @@ private lemma connected_compl_induce_union_insert {G : SimpleGraph V} {A B : Set
     ⟨fun h : k₀ = a₀ ↦ hkA (h ▸ ha₀), hna⟩
   have hadjB : (Gᶜ.induce T).Adj ⟨k₀, hkT⟩ ⟨b₀, Or.inl (Or.inr hb₀)⟩ :=
     ⟨fun h : k₀ = b₀ ↦ hkB (h ▸ hb₀), hnb⟩
-  let homA : Gᶜ.induce A →g Gᶜ.induce T := ⟨fun u ↦ ⟨u.1, Or.inl (Or.inl u.2)⟩, fun h ↦ h⟩
-  let homB : Gᶜ.induce B →g Gᶜ.induce T := ⟨fun u ↦ ⟨u.1, Or.inl (Or.inr u.2)⟩, fun h ↦ h⟩
+  let homA : Gᶜ.induce A →g Gᶜ.induce T := ⟨fun u ↦ ⟨u.val, Or.inl (Or.inl u.property)⟩, fun h ↦ h⟩
+  let homB : Gᶜ.induce B →g Gᶜ.induce T := ⟨fun u ↦ ⟨u.val, Or.inl (Or.inr u.property)⟩, fun h ↦ h⟩
   rw [connected_iff]
   refine ⟨fun u v ↦ ?_, ⟨⟨k₀, hkT⟩⟩⟩
   suffices ∀ w : T, (Gᶜ.induce T).Reachable ⟨k₀, hkT⟩ w from (this u).symm.trans (this v)
@@ -1070,11 +1072,12 @@ theorem IsHHDFree.exists_isClique_boundary_of_maximal_coConnected_pair
     exact not_adj_of_mem_compIn_of_notMem (G := Gᶜ) hu₀ hh hs.1 hs.2
       ⟨fun heq ↦ hs.2 (heq ▸ hh), hnadj⟩
   have hH_A_or_U : H ⊆ A ∨ H ⊆ partU G A B := by
-    have walk_in_A {x y : S} (p : (Gᶜ.induce S).Walk x y) : x.1 ∈ A → y.1 ∈ A := by
+    have walk_in_A {x y : S} (p : (Gᶜ.induce S).Walk x y) : x.val ∈ A → y.val ∈ A := by
       induction p with
       | nil => exact id
       | @cons a b _ hab _ ih =>
-        exact fun haA ↦ ih ((hS_sub b.2).resolve_right fun hbU ↦ hab.2 (hbU.2.1 a.1 haA).symm)
+        exact fun haA ↦ ih ((hS_sub b.property).resolve_right fun hbU ↦ hab.2
+            (hbU.2.1 a.val haA).symm)
     rcases hS_sub hu₀ with hu₀A | hu₀U
     · exact Or.inl fun s ⟨_, hr⟩ ↦ by obtain ⟨p⟩ := hr; exact walk_in_A p hu₀A
     · refine Or.inr fun s ⟨hsS, hr⟩ ↦ (hS_sub hsS).resolve_left fun hsA ↦ ?_
@@ -1118,7 +1121,7 @@ private lemma connected_compl_induce_image {G : SimpleGraph V} {W : Set V} {M : 
   let e : M ≃ ↥(Subtype.val '' M) := Equiv.Set.image Subtype.val M Subtype.val_injective
   let iso : (G.induce W)ᶜ.induce M ≃g Gᶜ.induce (Subtype.val '' M) :=
     { toEquiv := e
-      map_rel_iff' := fun {a b} ↦ by simp [e, compl_adj] }
+      map_rel_iff' := fun {a b} ↦ by simp [e, compl_adj, Subtype.coe_inj] }
   exact iso.connected_iff.mp hconn
 
 private lemma not_connected_compl_of_isClique {G : SimpleGraph V} {M₀ : Set V}
@@ -1127,7 +1130,7 @@ private lemma not_connected_compl_of_isClique {G : SimpleGraph V} {M₀ : Set V}
   obtain ⟨p⟩ := hconn.preconnected ⟨u, hu⟩ ⟨v, hv⟩
   cases p with
   | nil => exact huv rfl
-  | @cons _ w _ hadj _ => exact hadj.2 (hcl hu w.2 hadj.1)
+  | @cons _ w _ hadj _ => exact hadj.2 (hcl hu w.property hadj.1)
 
 private lemma exists_compl_neighbor_of_connected {G : SimpleGraph V} {M₀ : Set V}
     (hconn : (Gᶜ.induce M₀).Connected) (hnt : M₀.Nontrivial) {b₁ : V} (hb₁ : b₁ ∈ M₀) :
@@ -1136,15 +1139,15 @@ private lemma exists_compl_neighbor_of_connected {G : SimpleGraph V} {M₀ : Set
   obtain ⟨p⟩ := hconn.preconnected ⟨b₁, hb₁⟩ ⟨y, hy⟩
   cases p with
   | nil => exact (hyb rfl).elim
-  | @cons _ w _ hadj _ => exact ⟨w.1, w.2, Ne.symm hadj.1, hadj.2⟩
+  | @cons _ w _ hadj _ => exact ⟨w.val, w.property, Ne.symm hadj.1, hadj.2⟩
 
 private lemma exists_edge_across_of_connected {G : SimpleGraph V} {K M₀ : Set V}
     (hconn : (G.induce K).Connected) {u v : V} (huK : u ∈ K) (huM : u ∈ M₀)
     (hvK : v ∈ K) (hvM : v ∉ M₀) :
     ∃ k₁ ∈ K ∩ M₀, ∃ k₂ ∈ K \ M₀, G.Adj k₂ k₁ := by
   obtain ⟨p⟩ := hconn.preconnected ⟨u, huK⟩ ⟨v, hvK⟩
-  obtain ⟨a, b, hab, haM, hbM⟩ := exists_adj_step_of_walk (P := fun x : K ↦ x.1 ∈ M₀) p huM hvM
-  exact ⟨a.1, ⟨a.2, haM⟩, b.1, ⟨b.2, hbM⟩, hab.symm⟩
+  obtain ⟨a, b, hab, haM, hbM⟩ := exists_adj_step_of_walk (P := fun x : K ↦ x.val ∈ M₀) p huM hvM
+  exact ⟨a.val, ⟨a.property, haM⟩, b.val, ⟨b.property, hbM⟩, hab.symm⟩
 
 private lemma no_coConnected_module_induce_union {G : SimpleGraph V}
     (hNoMod : ∀ H : Set V, G.IsModule H → H.Nontrivial → H ≠ Set.univ →
@@ -1166,9 +1169,9 @@ private lemma no_coConnected_module_induce_union {G : SimpleGraph V}
   let M₀ : Set V := Subtype.val '' M
   obtain ⟨mx, hmx, my, hmy, hmxy⟩ := hM_nt
   have hM₀_nt : M₀.Nontrivial :=
-    ⟨mx.1, ⟨mx, hmx, rfl⟩, my.1, ⟨my, hmy, rfl⟩, Subtype.coe_ne_coe.mpr hmxy⟩
+    ⟨mx.val, ⟨mx, hmx, rfl⟩, my.val, ⟨my, hmy, rfl⟩, Subtype.coe_ne_coe.mpr hmxy⟩
   have hM₀_conn : (Gᶜ.induce M₀).Connected := connected_compl_induce_image hM_conn
-  have hM₀_sub_W : M₀ ⊆ W := by rintro _ ⟨x, _, rfl⟩; exact x.2
+  have hM₀_sub_W : M₀ ⊆ W := by rintro _ ⟨x, _, rfl⟩; exact x.property
   have hM_adj {w m₁ m₂ : V} (hwW : w ∈ W) (hwM : w ∉ M₀) (hm₁ : m₁ ∈ M₀) (hm₂ : m₂ ∈ M₀) :
       G.Adj w m₁ ↔ G.Adj w m₂ := by
     obtain ⟨x₁, hx₁, rfl⟩ := hm₁; obtain ⟨x₂, hx₂, rfl⟩ := hm₂
@@ -1271,8 +1274,8 @@ private lemma exists_simplicial_in_component {G : SimpleGraph V} [Finite V]
   by_cases hS₀_emp : S₀ = ∅
   · have lift_K {k : V} (hk : k ∈ K) (hs : (G.induce K).IsSimplicial ⟨k, hk⟩) : G.IsSimplicial k :=
       lift_simp hk fun x hx y hy hxy ↦
-        hs (x := ⟨x.1, x.2.resolve_right (by simp [hS₀_emp])⟩) hx
-           (y := ⟨y.1, y.2.resolve_right (by simp [hS₀_emp])⟩) hy
+        hs (x := ⟨x.val, x.property.resolve_right (by simp [hS₀_emp])⟩) hx
+           (y := ⟨y.val, y.property.resolve_right (by simp [hS₀_emp])⟩) hy
            (fun h ↦ hxy (Subtype.ext (Subtype.mk.inj h)))
     have hK_mod : G.IsModule K := isModule_iff_forall_or_forall_not.mpr fun z hzK ↦ by
       by_cases hzS : z ∈ S
@@ -1287,12 +1290,12 @@ private lemma exists_simplicial_in_component {G : SimpleGraph V} [Finite V]
     · let M₀ : Set V := Subtype.val '' M
       obtain ⟨mx, hmx, my, hmy, hmxy⟩ := hM_nt
       have hM₀_nt : M₀.Nontrivial :=
-        ⟨mx.1, ⟨mx, hmx, rfl⟩, my.1, ⟨my, hmy, rfl⟩, Subtype.coe_ne_coe.mpr hmxy⟩
+        ⟨mx.val, ⟨mx, hmx, rfl⟩, my.val, ⟨my, hmy, rfl⟩, Subtype.coe_ne_coe.mpr hmxy⟩
       have hM₀_mod : G.IsModule M₀ := (hK_mod.isModule_image_iff_induce M).mpr hM_mod
       have hM₀_univ : M₀ ≠ Set.univ := fun hu ↦ by
         obtain ⟨⟨x, hxK⟩, _, hxb⟩ := hu ▸ Set.mem_univ b₁; exact hb₁_notK (hxb ▸ hxK)
       exact (hNoMod M₀ hM₀_mod hM₀_nt hM₀_univ (connected_compl_induce_image hM_conn)).elim
-    · exact ⟨u.1, u.2, lift_K u.2 hu_simp⟩
+    · exact ⟨u.val, u.property, lift_K u.property hu_simp⟩
   · let W : Set V := K ∪ S₀ ∪ {b₁}
     have hb₂_notW : b₂ ∉ W := by
       rintro ((hb₂K | hb₂S₀) | hb₂_eq)
@@ -1309,24 +1312,26 @@ private lemma exists_simplicial_in_component {G : SimpleGraph V} [Finite V]
     · exact (hW_ne_top htop).elim
     · exact (no_coConnected_module_induce_union hNoMod hK_conn hb₁ hb₁_notK hanti_KB hS_cl
         hB_comp_S hM_mod hM_nt hM_ne_univ hM_conn).elim
-    · have restrict_simp {w : W} (hwK : w.1 ∈ K) (hws : (G.induce W).IsSimplicial w) :
-          G.IsSimplicial w.1 :=
+    · have restrict_simp {w : W} (hwK : w.val ∈ K) (hws : (G.induce W).IsSimplicial w) :
+          G.IsSimplicial w.val :=
         lift_simp hwK fun x hx y hy hxy ↦
-          hws (x := ⟨x.1, Or.inl x.2⟩) hx (y := ⟨y.1, Or.inl y.2⟩) hy
+          hws (x := ⟨x.val, Or.inl x.property⟩) hx (y := ⟨y.val, Or.inl y.property⟩) hy
             (fun h ↦ hxy (Subtype.ext (Subtype.mk.inj h)))
-      by_cases huK : u.1 ∈ K
-      · exact ⟨u.1, huK, restrict_simp huK hu_s⟩
-      · by_cases hvK : v.1 ∈ K
-        · exact ⟨v.1, hvK, restrict_simp hvK hv_s⟩
+      by_cases huK : u.val ∈ K
+      · exact ⟨u.val, huK, restrict_simp huK hu_s⟩
+      · by_cases hvK : v.val ∈ K
+        · exact ⟨v.val, hvK, restrict_simp hvK hv_s⟩
         · exfalso; apply hnadj_uv
-          have hu' : u.1 ∈ S₀ ∪ {b₁} := u.2.elim (fun h ↦ Or.inl (h.resolve_left huK)) Or.inr
-          have hv' : v.1 ∈ S₀ ∪ {b₁} := v.2.elim (fun h ↦ Or.inl (h.resolve_left hvK)) Or.inr
-          have hne_val : u.1 ≠ v.1 := Subtype.coe_ne_coe.mpr huv
-          change G.Adj u.1 v.1
+          have hu' : u.val ∈ S₀ ∪ {b₁} :=
+              u.property.elim (fun h ↦ Or.inl (h.resolve_left huK)) Or.inr
+          have hv' : v.val ∈ S₀ ∪ {b₁} :=
+              v.property.elim (fun h ↦ Or.inl (h.resolve_left hvK)) Or.inr
+          have hne_val : u.val ≠ v.val := Subtype.coe_ne_coe.mpr huv
+          change G.Adj u.val v.val
           rcases hu' with huS₀ | hu1 <;> rcases hv' with hvS₀ | hv1
           · exact hS_cl huS₀.1 hvS₀.1 hne_val
-          · rw [Set.mem_singleton_iff.mp hv1]; exact (hB_comp_S b₁ hb₁ u.1 huS₀.1).symm
-          · rw [Set.mem_singleton_iff.mp hu1]; exact hB_comp_S b₁ hb₁ v.1 hvS₀.1
+          · rw [Set.mem_singleton_iff.mp hv1]; exact (hB_comp_S b₁ hb₁ u.val huS₀.1).symm
+          · rw [Set.mem_singleton_iff.mp hu1]; exact hB_comp_S b₁ hb₁ v.val hvS₀.1
           · exact (hne_val ((Set.mem_singleton_iff.mp hu1).trans
               (Set.mem_singleton_iff.mp hv1).symm)).elim
 
@@ -1372,7 +1377,9 @@ private lemma hoang_khouzam_aux :
       Finset.univ.filter fun p ↦ IsGood (p.1 : Set V) (p.2 : Set V)
     obtain ⟨⟨FA, FB⟩, hFAB_mem, hFAB_max⟩ := goodFin.exists_max_image (fun p ↦ p.1.card + p.2.card)
       ⟨({f 0, f 2}, {f 1, f 3}), Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-        by simpa [IsGood] using ⟨hA₀.1, hB₀.1, hA₀.2, hB₀.2, hAB₀⟩⟩⟩
+        by
+          simp only [IsGood, Finset.coe_insert, Finset.coe_singleton]
+          exact ⟨hA₀.1, hB₀.1, hA₀.2, hB₀.2, hAB₀⟩⟩⟩
     let A : Set V := FA; let B : Set V := FB
     have hGoodAB : IsGood A B := (Finset.mem_filter.mp hFAB_mem).2
     have hmaxAB {A' B' : Set V} (hg : IsGood A' B') :

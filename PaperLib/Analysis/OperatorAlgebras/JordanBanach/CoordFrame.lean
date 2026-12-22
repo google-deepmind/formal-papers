@@ -442,24 +442,25 @@ section Frame
 
 variable {M : Type*} [JBAlgebra M] (fr : CoordFrame M)
 
-theorem min_of (f : ↥fr.F) : IsMinimalProj f.1 := fr.hF_min f.1 f.2
+theorem min_of (f : ↥fr.F) : IsMinimalProj f.val := fr.hF_min f.val f.property
 
-theorem idem_of (f : ↥fr.F) : f.1 * f.1 = f.1 := (fr.min_of f).1
+theorem idem_of (f : ↥fr.F) : f.val * f.val = f.val := (fr.min_of f).1
 
-theorem orth_of {f g : ↥fr.F} (hfg : f ≠ g) : f.1 * g.1 = 0 :=
-  fr.hF_orth f.1 f.2 g.1 g.2 (fun h ↦ hfg (Subtype.ext h))
+theorem orth_of {f g : ↥fr.F} (hfg : f ≠ g) : f.val * g.val = 0 :=
+  fr.hF_orth f.val f.property g.val g.property (fun h ↦ hfg (Subtype.ext h))
 
 /-- Peirce orthogonality: an element in `M_{1/2}(f) ∩ M_{1/2}(g)` (`f ≠ g`) is annihilated by any
 third orthogonal projection `h ∈ F`. -/
 theorem mul_eq_zero_of_peirceHalf_pair {f g h : ↥fr.F} (hfg : f ≠ g) (hfh : f ≠ h) (hgh : g ≠ h)
-    {w : M} (hfw : f.1 * w = (1 / 2 : ℝ) • w) (hgw : g.1 * w = (1 / 2 : ℝ) • w) :
-    h.1 * w = 0 := by
-  have hfg_idem : (f.1 + g.1) * (f.1 + g.1) = f.1 + g.1 := by
+    {w : M} (hfw : f.val * w = (1 / 2 : ℝ) • w) (hgw : g.val * w = (1 / 2 : ℝ) • w) :
+    h.val * w = 0 := by
+  have hfg_idem : (f.val + g.val) * (f.val + g.val) = f.val + g.val := by
     rw [add_mul, mul_add, mul_add, fr.idem_of f, fr.idem_of g, fr.orth_of hfg,
-      mul_comm g.1 f.1, fr.orth_of hfg, add_zero, zero_add]
-  have hw1 : (f.1 + g.1) * w = w := by rw [add_mul, hfw, hgw]; module
-  have hh0 : h.1 * (f.1 + g.1) = 0 := by
-    rw [mul_add, mul_comm h.1 f.1, fr.orth_of hfh, mul_comm h.1 g.1, fr.orth_of hgh, add_zero]
+      mul_comm g.val f.val, fr.orth_of hfg, add_zero, zero_add]
+  have hw1 : (f.val + g.val) * w = w := by rw [add_mul, hfw, hgw]; module
+  have hh0 : h.val * (f.val + g.val) = 0 := by
+    rw [mul_add, mul_comm h.val f.val, fr.orth_of hfh, mul_comm h.val g.val, fr.orth_of hgh,
+        add_zero]
   exact mul_eq_zero_of_orthog_proj_mem hfg_idem hh0 hw1
 
 /-- If `v ∈ M_{1/2}(f) ∩ M_{1/2}(g)` satisfies `v * v = f + g` for orthogonal projections `f, g`,
@@ -494,33 +495,33 @@ theorem symm_mul_mul_of_peirceHalf {f g v w : M}
 `w ∈ M_{1/2}(g) ∩ M_{1/2}(h)` for pairwise distinct `f, g, h ∈ F`, then the exchange symmetry
 `t = (1 - f - g) + v` acts on `w` by `U_t w = 2 • (v * w) ∈ M_{1/2}(f) ∩ M_{1/2}(h)`. -/
 theorem exchangeSymm_action_peirceHalf {f g h : ↥fr.F} (hfg : f ≠ g) (hfh : f ≠ h) (hgh : g ≠ h)
-    {v w : M} (hfv : f.1 * v = (1 / 2 : ℝ) • v) (hgv : g.1 * v = (1 / 2 : ℝ) • v)
-    (hvv : v * v = f.1 + g.1)
-    (hgw : g.1 * w = (1 / 2 : ℝ) • w) (hhw : h.1 * w = (1 / 2 : ℝ) • w) :
-    CommJordan.quadOp ℝ ((1 - f.1 - g.1) + v) w = (2 : ℝ) • (v * w) ∧
-    f.1 * ((2 : ℝ) • (v * w)) = (1 / 2 : ℝ) • ((2 : ℝ) • (v * w)) ∧
-    h.1 * ((2 : ℝ) • (v * w)) = (1 / 2 : ℝ) • ((2 : ℝ) • (v * w)) := by
-  have hfw : f.1 * w = 0 := fr.mul_eq_zero_of_peirceHalf_pair hgh hfg.symm hfh.symm hgw hhw
-  have hhv : h.1 * v = 0 := fr.mul_eq_zero_of_peirceHalf_pair hfg hfh hgh hfv hgv
-  have hvw_f : f.1 * (v * w) = (1 / 2 : ℝ) • (v * w) := by
+    {v w : M} (hfv : f.val * v = (1 / 2 : ℝ) • v) (hgv : g.val * v = (1 / 2 : ℝ) • v)
+    (hvv : v * v = f.val + g.val)
+    (hgw : g.val * w = (1 / 2 : ℝ) • w) (hhw : h.val * w = (1 / 2 : ℝ) • w) :
+    CommJordan.quadOp ℝ ((1 - f.val - g.val) + v) w = (2 : ℝ) • (v * w) ∧
+    f.val * ((2 : ℝ) • (v * w)) = (1 / 2 : ℝ) • ((2 : ℝ) • (v * w)) ∧
+    h.val * ((2 : ℝ) • (v * w)) = (1 / 2 : ℝ) • ((2 : ℝ) • (v * w)) := by
+  have hfw : f.val * w = 0 := fr.mul_eq_zero_of_peirceHalf_pair hgh hfg.symm hfh.symm hgw hhw
+  have hhv : h.val * v = 0 := fr.mul_eq_zero_of_peirceHalf_pair hfg hfh hgh hfv hgv
+  have hvw_f : f.val * (v * w) = (1 / 2 : ℝ) • (v * w) := by
     have := CommJordan.mul_mem_peirceHalf_of_mem_peirceZero ℝ (fr.idem_of f)
       ((CommJordan.mem_peirceHalf_iff ℝ).mpr (by simpa [invOf_eq_inv] using hfv))
       ((CommJordan.mem_peirceZero_iff ℝ).mpr hfw)
     simpa [invOf_eq_inv] using (CommJordan.mem_peirceHalf_iff ℝ).mp this
-  have hvw_h : h.1 * (v * w) = (1 / 2 : ℝ) • (v * w) := by
+  have hvw_h : h.val * (v * w) = (1 / 2 : ℝ) • (v * w) := by
     rw [mul_comm v w]
     have := CommJordan.mul_mem_peirceHalf_of_mem_peirceZero ℝ (fr.idem_of h)
       ((CommJordan.mem_peirceHalf_iff ℝ).mpr (by simpa [invOf_eq_inv] using hhw))
       ((CommJordan.mem_peirceZero_iff ℝ).mpr hhv)
     simpa [invOf_eq_inv] using (CommJordan.mem_peirceHalf_iff ℝ).mp this
-  have hvw_g : g.1 * (v * w) = 0 :=
+  have hvw_g : g.val * (v * w) = 0 :=
     fr.mul_eq_zero_of_peirceHalf_pair hfh hfg hgh.symm hvw_f hvw_h
   have hvv_w : v * (v * w) = (1 / 4 : ℝ) • w :=
     symm_mul_mul_of_peirceHalf (fr.idem_of f) (fr.idem_of g) (fr.orth_of hfg) hfv hgv hvv
       (by rw [add_mul, hfw, hgw, zero_add])
   obtain ⟨htt, _, _, _, _⟩ :=
     exchangeSymm_props (fr.idem_of f) (fr.idem_of g) (fr.orth_of hfg) hfv hgv hvv
-  set t := (1 - f.1 - g.1) + v
+  set t := (1 - f.val - g.val) + v
   have htw : t * w = (1 / 2 : ℝ) • w + v * w := by
     dsimp only [t]; rw [add_mul, sub_mul, sub_mul, one_mul, hfw, hgw]; module
   have ht_vw : t * (v * w) = (1 / 2 : ℝ) • (v * w) + (1 / 4 : ℝ) • w := by
@@ -532,16 +533,18 @@ theorem exchangeSymm_action_peirceHalf {f g h : ↥fr.F} (hfg : f ≠ g) (hfh : 
 /-- Chosen base partial symmetry between `e₀` and `f` (zero if `f = e₀`). -/
 def baseSymm (f : ↥fr.F) : M :=
   @dite _ (f = fr.e₀) (Classical.propDecidable _) (fun _ ↦ 0)
-    (fun h ↦ (fr.hF_conn fr.e₀.1 fr.e₀.2 f.1 f.2 (fun heq ↦ h (Subtype.ext heq.symm))).choose)
+    (fun h ↦ (fr.hF_conn fr.e₀.val fr.e₀.property f.val f.property (fun heq ↦ h
+        (Subtype.ext heq.symm))).choose)
 
 theorem baseSymm_e0 : fr.baseSymm fr.e₀ = 0 := by simp [baseSymm]
 
 theorem baseSymm_props {f : ↥fr.F} (hf : f ≠ fr.e₀) :
-    fr.e₀.1 * fr.baseSymm f = (1 / 2 : ℝ) • fr.baseSymm f ∧
-    f.1 * fr.baseSymm f = (1 / 2 : ℝ) • fr.baseSymm f ∧
-    fr.baseSymm f * fr.baseSymm f = fr.e₀.1 + f.1 := by
+    fr.e₀.val * fr.baseSymm f = (1 / 2 : ℝ) • fr.baseSymm f ∧
+    f.val * fr.baseSymm f = (1 / 2 : ℝ) • fr.baseSymm f ∧
+    fr.baseSymm f * fr.baseSymm f = fr.e₀.val + f.val := by
   simp only [baseSymm, hf, ↓reduceDIte]
-  exact (fr.hF_conn fr.e₀.1 fr.e₀.2 f.1 f.2 (fun heq ↦ hf (Subtype.ext heq.symm))).choose_spec
+  exact (fr.hF_conn fr.e₀.val fr.e₀.property f.val f.property (fun heq ↦ hf
+      (Subtype.ext heq.symm))).choose_spec
 
 /-- Compatible partial-symmetry frame `s_{f, g}` across all pairs `(f, g) : ↥F × ↥F`. -/
 def symmFrame (f g : ↥fr.F) : M :=
@@ -576,9 +579,9 @@ theorem symmFrame_of_ne {f g : ↥fr.F} (hfg : f ≠ g) (hf0 : f ≠ fr.e₀) (h
   simp [symmFrame, hfg, hf0, hg0]
 
 theorem symmFrame_props {f g : ↥fr.F} (hfg : f ≠ g) :
-    f.1 * fr.symmFrame f g = (1 / 2 : ℝ) • fr.symmFrame f g ∧
-    g.1 * fr.symmFrame f g = (1 / 2 : ℝ) • fr.symmFrame f g ∧
-    fr.symmFrame f g * fr.symmFrame f g = f.1 + g.1 := by
+    f.val * fr.symmFrame f g = (1 / 2 : ℝ) • fr.symmFrame f g ∧
+    g.val * fr.symmFrame f g = (1 / 2 : ℝ) • fr.symmFrame f g ∧
+    fr.symmFrame f g * fr.symmFrame f g = f.val + g.val := by
   by_cases hf0 : f = fr.e₀
   · subst hf0; rw [fr.symmFrame_e0_left hfg.symm]; exact fr.baseSymm_props hfg.symm
   · by_cases hg0 : g = fr.e₀
@@ -593,10 +596,10 @@ theorem symmFrame_props {f g : ↥fr.F} (hfg : f ≠ g) :
       obtain ⟨htt, _, hte0, _, htx⟩ :=
         exchangeSymm_props (fr.idem_of g) (fr.idem_of fr.e₀) (fr.orth_of hg0)
           hgg he0g (by rwa [add_comm])
-      have htf : CommJordan.quadOp ℝ ((1 - g.1 - fr.e₀.1) + fr.baseSymm g) f.1 = f.1 :=
-        htx f.1 (fr.orth_of hfg.symm) (fr.orth_of (Ne.symm hf0))
+      have htf : CommJordan.quadOp ℝ ((1 - g.val - fr.e₀.val) + fr.baseSymm g) f.val = f.val :=
+        htx f.val (fr.orth_of hfg.symm) (fr.orth_of (Ne.symm hf0))
       have hsq : ((2 : ℝ) • (fr.baseSymm f * fr.baseSymm g)) *
-          ((2 : ℝ) • (fr.baseSymm f * fr.baseSymm g)) = f.1 + g.1 := by
+          ((2 : ℝ) • (fr.baseSymm f * fr.baseSymm g)) = f.val + g.val := by
         rw [mul_comm (fr.baseSymm f) (fr.baseSymm g), ← hUt, ← quadOp_symm_mul_self htt,
           hssf, map_add, hte0, htf, add_comm]
       rw [mul_comm (fr.baseSymm g) (fr.baseSymm f)] at h1 h2
@@ -616,7 +619,7 @@ theorem two_smul_symmFrame_mul {f g h : ↥fr.F} (hfg : f ≠ g) (hgh : g ≠ h)
         fr.symmFrame_e0_left hfh.symm, mul_smul_comm, smul_smul]
       obtain ⟨h1, h2, h3⟩ := fr.baseSymm_props hg0
       obtain ⟨h4, h5, _⟩ := fr.baseSymm_props hfh.symm
-      have hgh0 : g.1 * fr.baseSymm h = 0 :=
+      have hgh0 : g.val * fr.baseSymm h = 0 :=
         fr.mul_eq_zero_of_peirceHalf_pair hfh (Ne.symm hg0) hgh.symm h4 h5
       have h4' := symm_mul_mul_of_peirceHalf (fr.idem_of fr.e₀) (fr.idem_of g) (fr.orth_of hfg)
         h1 h2 h3 (by rw [add_mul, h4, hgh0, add_zero])
@@ -628,7 +631,7 @@ theorem two_smul_symmFrame_mul {f g h : ↥fr.F} (hfg : f ≠ g) (hgh : g ≠ h)
           mul_comm _ (fr.baseSymm g), smul_smul]
         obtain ⟨h1, h2, h3⟩ := fr.baseSymm_props hg0
         obtain ⟨h4, h5, _⟩ := fr.baseSymm_props hf0
-        have hgf0 : g.1 * fr.baseSymm f = 0 :=
+        have hgf0 : g.val * fr.baseSymm f = 0 :=
           fr.mul_eq_zero_of_peirceHalf_pair (Ne.symm hf0) (Ne.symm hg0) hfg h4 h5
         have h4' := symm_mul_mul_of_peirceHalf (fr.idem_of fr.e₀) (fr.idem_of g)
           (fr.orth_of (Ne.symm hg0)) h1 h2 h3 (by rw [add_mul, h4, hgf0, add_zero])
@@ -637,7 +640,7 @@ theorem two_smul_symmFrame_mul {f g h : ↥fr.F} (hfg : f ≠ g) (hgh : g ≠ h)
         obtain ⟨htt, _, _, _, htx⟩ :=
           exchangeSymm_props (fr.idem_of g) (fr.idem_of fr.e₀) (fr.orth_of hg0)
             hgg he0g (by rwa [add_comm])
-        set t := (1 - g.1 - fr.e₀.1) + fr.baseSymm g
+        set t := (1 - g.val - fr.e₀.val) + fr.baseSymm g
         have hUt_f : CommJordan.quadOp ℝ t (fr.baseSymm f) = fr.symmFrame f g := by
           obtain ⟨h1, h2, _⟩ := fr.baseSymm_props hf0
           have hact := (fr.exchangeSymm_action_peirceHalf hg0 hfg.symm (Ne.symm hf0)
@@ -657,7 +660,7 @@ theorem two_smul_symmFrame_mul {f g h : ↥fr.F} (hfg : f ≠ g) (hgh : g ≠ h)
 
 /-- Global exchange symmetry `swapSymm a b` swapping `a` and `b` and fixing all other `c ∈ F`. -/
 def swapSymm (a b : ↥fr.F) : M :=
-  @ite _ (a = b) (Classical.propDecidable _) 1 ((1 - a.1 - b.1) + fr.symmFrame a b)
+  @ite _ (a = b) (Classical.propDecidable _) 1 ((1 - a.val - b.val) + fr.symmFrame a b)
 
 /-- Quadratic exchange automorphism `swapQuad a b := U_{swapSymm a b}`. -/
 def swapQuad (a b : ↥fr.F) : M →ₗ[ℝ] M :=
@@ -667,7 +670,7 @@ theorem swapQuad_apply (a b : ↥fr.F) (x : M) :
     fr.swapQuad a b x = CommJordan.quadOp ℝ (fr.swapSymm a b) x := by rfl
 
 theorem swapSymm_of_ne {a b : ↥fr.F} (hab : a ≠ b) :
-    fr.swapSymm a b = (1 - a.1 - b.1) + fr.symmFrame a b := by
+    fr.swapSymm a b = (1 - a.val - b.val) + fr.symmFrame a b := by
   dsimp only [swapSymm]; simp only [hab, ↓reduceIte]
 
 theorem swapSymm_self (a : ↥fr.F) : fr.swapSymm a a = 1 := by
@@ -678,7 +681,7 @@ theorem swapSymm_comm (a b : ↥fr.F) : fr.swapSymm a b = fr.swapSymm b a := by
   by_cases h : a = b
   · subst h; simp
   · simp only [h, Ne.symm h, ↓reduceIte]
-    rw [fr.symmFrame_comm, sub_sub, add_comm a.1 b.1, ← sub_sub]
+    rw [fr.symmFrame_comm, sub_sub, add_comm a.val b.val, ← sub_sub]
 
 theorem swapSymm_sq (a b : ↥fr.F) : fr.swapSymm a b * fr.swapSymm a b = 1 := by
   dsimp only [swapSymm]
@@ -707,7 +710,7 @@ theorem swapQuad_mul (a b : ↥fr.F) (x y : M) :
 theorem swapQuad_one (a b : ↥fr.F) : fr.swapQuad a b 1 = 1 := by
   dsimp only [swapQuad]; rw [quadOp_one_apply, fr.swapSymm_sq]
 
-theorem swapQuad_fix_of_orth {a b : ↥fr.F} {x : M} (hax : a.1 * x = 0) (hbx : b.1 * x = 0) :
+theorem swapQuad_fix_of_orth {a b : ↥fr.F} {x : M} (hax : a.val * x = 0) (hbx : b.val * x = 0) :
     fr.swapQuad a b x = x := by
   by_cases hab : a = b
   · subst hab; exact fr.swapQuad_self a x
@@ -733,7 +736,7 @@ theorem listQuad_append (L₁ L₂ : List (↥fr.F × ↥fr.F)) (x : M) :
 
 variable [DecidableEq ↥fr.F]
 
-theorem swapQuad_proj (a b c : ↥fr.F) : fr.swapQuad a b c.1 = (Equiv.swap a b c).1 := by
+theorem swapQuad_proj (a b c : ↥fr.F) : fr.swapQuad a b c.val = (Equiv.swap a b c).val := by
   by_cases hab : a = b
   · subst hab; simp [fr.swapQuad_self]
   · dsimp only [swapQuad, swapSymm]; simp only [hab, ↓reduceIte]
@@ -745,7 +748,7 @@ theorem swapQuad_proj (a b c : ↥fr.F) : fr.swapQuad a b c.1 = (Equiv.swap a b 
     · by_cases hcb : c = b
       · subst c; simp [htb]
       · rw [Equiv.swap_apply_of_ne_of_ne hca hcb]
-        exact htx c.1 (fr.orth_of (Ne.symm hca)) (fr.orth_of (Ne.symm hcb))
+        exact htx c.val (fr.orth_of (Ne.symm hca)) (fr.orth_of (Ne.symm hcb))
 
 theorem swapQuad_symmFrame (a b c d : ↥fr.F) :
     fr.swapQuad a b (fr.symmFrame c d) =
@@ -766,7 +769,7 @@ theorem swapQuad_symmFrame (a b c d : ↥fr.F) :
           obtain ⟨h4, h5, _⟩ := fr.symmFrame_props hcd
           have hact := (fr.exchangeSymm_action_peirceHalf (Ne.symm hab) (Ne.symm hdb) hcd
             h2 h1 (by rwa [add_comm]) h4 h5).1
-          rw [sub_sub, add_comm b.1 a.1, ← sub_sub] at hact
+          rw [sub_sub, add_comm b.val a.val, ← sub_sub] at hact
           rw [hact, fr.symmFrame_comm a b,
             fr.two_smul_symmFrame_mul (Ne.symm hab) hcd (Ne.symm hdb)]
       · by_cases hcb : c = b
@@ -786,7 +789,7 @@ theorem swapQuad_symmFrame (a b c d : ↥fr.F) :
             obtain ⟨h4, h5, _⟩ := fr.symmFrame_props (Ne.symm hca)
             have hact := (fr.exchangeSymm_action_peirceHalf (Ne.symm hab) (Ne.symm hcb)
               (Ne.symm hca) h2 h1 (by rwa [add_comm]) h4 h5).1
-            rw [sub_sub, add_comm b.1 a.1, ← sub_sub] at hact
+            rw [sub_sub, add_comm b.val a.val, ← sub_sub] at hact
             rw [hact, fr.symmFrame_comm a b,
               fr.two_smul_symmFrame_mul (Ne.symm hab) (Ne.symm hca) (Ne.symm hcb)]
           · by_cases hdb : d = b
@@ -1014,7 +1017,7 @@ theorem bubble_avoids (a : ↥fr.F) (S : Set ↥fr.F) (L : List (↥fr.F × ↥f
 `e₁`, then the corresponding product of exchange automorphisms fixes every `u ∈ M_{e₀, e₁}`. -/
 theorem listQuad_eq_of_fix_e0_e1 {L : List (↥fr.F × ↥fr.F)}
     (h0 : fr.permList L fr.e₀ = fr.e₀) (h1 : fr.permList L fr.e₁ = fr.e₁)
-    {u : M} (hu0 : fr.e₀.1 * u = (1 / 2 : ℝ) • u) (hu1 : fr.e₁.1 * u = (1 / 2 : ℝ) • u) :
+    {u : M} (hu0 : fr.e₀.val * u = (1 / 2 : ℝ) • u) (hu1 : fr.e₁.val * u = (1 / 2 : ℝ) • u) :
     fr.listQuad L u = u := by
   have hstep1 : ∃ L₁, fr.avoids fr.e₀ L₁ ∧ fr.permList L₁ = fr.permList L ∧
       ∀ x, fr.listQuad L₁ x = fr.listQuad L x := by
@@ -1079,26 +1082,26 @@ theorem norm_transport (f g : ↥fr.F) (x : M) : ‖fr.transport f g x‖ = ‖x
     norm_quadOp_symm (fr.swapSymm_sq _ _), norm_quadOp_symm (fr.swapSymm_sq _ _)]
 
 theorem transport_mem_e0_e1 {f g : ↥fr.F} (hfg : f ≠ g) {w : M}
-    (hfw : f.1 * w = (1 / 2 : ℝ) • w) (hgw : g.1 * w = (1 / 2 : ℝ) • w) :
-    fr.e₀.1 * fr.transport f g w = (1 / 2 : ℝ) • fr.transport f g w ∧
-    fr.e₁.1 * fr.transport f g w = (1 / 2 : ℝ) • fr.transport f g w := by
+    (hfw : f.val * w = (1 / 2 : ℝ) • w) (hgw : g.val * w = (1 / 2 : ℝ) • w) :
+    fr.e₀.val * fr.transport f g w = (1 / 2 : ℝ) • fr.transport f g w ∧
+    fr.e₁.val * fr.transport f g w = (1 / 2 : ℝ) • fr.transport f g w := by
   set g' := Equiv.swap f fr.e₀ g
   have hg'0 : g' ≠ fr.e₀ := fun h ↦ hfg (by
     have := congrArg (Equiv.swap f fr.e₀) h
     simpa [g'] using this.symm)
-  have h1 : fr.e₀.1 * fr.swapQuad f fr.e₀ w = (1 / 2 : ℝ) • fr.swapQuad f fr.e₀ w := by
-    have := fr.swapQuad_mul f fr.e₀ f.1 w
+  have h1 : fr.e₀.val * fr.swapQuad f fr.e₀ w = (1 / 2 : ℝ) • fr.swapQuad f fr.e₀ w := by
+    have := fr.swapQuad_mul f fr.e₀ f.val w
     rw [fr.swapQuad_proj, Equiv.swap_apply_left, hfw, map_smul] at this
     exact this.symm
-  have h2 : g'.1 * fr.swapQuad f fr.e₀ w = (1 / 2 : ℝ) • fr.swapQuad f fr.e₀ w := by
-    have := fr.swapQuad_mul f fr.e₀ g.1 w
+  have h2 : g'.val * fr.swapQuad f fr.e₀ w = (1 / 2 : ℝ) • fr.swapQuad f fr.e₀ w := by
+    have := fr.swapQuad_mul f fr.e₀ g.val w
     rw [fr.swapQuad_proj, hgw, map_smul] at this
     exact this.symm
   refine ⟨?_, ?_⟩
-  · have := fr.swapQuad_mul g' fr.e₁ fr.e₀.1 (fr.swapQuad f fr.e₀ w)
+  · have := fr.swapQuad_mul g' fr.e₁ fr.e₀.val (fr.swapQuad f fr.e₀ w)
     rw [fr.swapQuad_proj, Equiv.swap_apply_of_ne_of_ne hg'0.symm fr.h01, h1, map_smul] at this
     exact this.symm
-  · have := fr.swapQuad_mul g' fr.e₁ g'.1 (fr.swapQuad f fr.e₀ w)
+  · have := fr.swapQuad_mul g' fr.e₁ g'.val (fr.swapQuad f fr.e₀ w)
     rw [fr.swapQuad_proj, Equiv.swap_apply_left, h2, map_smul] at this
     exact this.symm
 
@@ -1115,7 +1118,7 @@ theorem transport_e2_e1 (w : M) : fr.transport fr.e₂ fr.e₁ w = fr.swapQuad f
   rw [Equiv.swap_apply_of_ne_of_ne fr.h12 fr.h01.symm, fr.swapQuad_self, fr.swapQuad_comm]
 
 theorem transport_equivariant (p q : ↥fr.F) {f g : ↥fr.F} (hfg : f ≠ g) {w : M}
-    (hfw : f.1 * w = (1 / 2 : ℝ) • w) (hgw : g.1 * w = (1 / 2 : ℝ) • w) :
+    (hfw : f.val * w = (1 / 2 : ℝ) • w) (hgw : g.val * w = (1 / 2 : ℝ) • w) :
     fr.transport (Equiv.swap p q f) (Equiv.swap p q g) (fr.swapQuad p q w) =
       fr.transport f g w := by
   set τ := Equiv.swap p q
@@ -1139,7 +1142,7 @@ theorem transport_equivariant (p q : ↥fr.F) {f g : ↥fr.F} (hfg : f ≠ g) {w
   exact hfix
 
 theorem transport_swap_eq_swapQuad_e0_e1 {f g : ↥fr.F} (hfg : f ≠ g) {w : M}
-    (hfw : f.1 * w = (1 / 2 : ℝ) • w) (hgw : g.1 * w = (1 / 2 : ℝ) • w) :
+    (hfw : f.val * w = (1 / 2 : ℝ) • w) (hgw : g.val * w = (1 / 2 : ℝ) • w) :
     fr.transport g f w = fr.swapQuad fr.e₀ fr.e₁ (fr.transport f g w) := by
   set L : List (↥fr.F × ↥fr.F) :=
     [(fr.e₀, fr.e₁), (Equiv.swap g fr.e₀ f, fr.e₁), (g, fr.e₀),

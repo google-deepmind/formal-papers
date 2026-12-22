@@ -64,6 +64,9 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   doi:10.1017/cbo9781139856065.
 * M. Marden (1949), *Geometry of Polynomials*, American Mathematical Society,
   doi:10.1090/surv/003.
+* Théophile Dolmaire, Eleni Hübner-Rosenau, *One-dimensional inelastic collapse of four
+  particles: asymmetric collision sequences and spherical billiard reduction*, arXiv:2411.10324
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

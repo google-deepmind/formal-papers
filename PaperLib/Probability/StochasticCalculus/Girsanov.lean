@@ -54,6 +54,11 @@ motion `(ℱ, W, P)` over any finite horizon `T : ℝ≥0`:
 * `IsFilteredPreBrownianReal.isFilteredPreBrownianReal_girsanovDrift_of_bdd_on_Ioc`
 * `TauCeti.Probability.IsFilteredPreBrownianReal.isFilteredPreBrownianReal_girsanovDrift_of_novikov`
 * `ProbabilityTheory.exists_gluedWiener_girsanov_witness`
+
+## References
+
+* Long Li, Bruno Deremble, Noé Lahaye, Etienne Mémin, *Stochastic data-driven parameterization
+  of unresolved mesoscale eddies*, arXiv:2207.12281 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -121,7 +126,8 @@ theorem ae_continuous_girsanovDrift {ℱ : Filtration ℝ≥0 mΩ} {P : Measure 
     ∀ᵐ ω ∂P, Continuous (fun t ↦ girsanovDrift W H T t ω) := by
   have h1_loc : LocallyBrownianIntegrable ℱ P (1 : ℝ≥0 → Ω → ℝ) :=
     ⟨stronglyMeasurable_const, .of_forall fun _ S ↦ by
-      rw [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def]
+      rw [show (0 : ℝ) = (0 : ℝ≥0).toReal from rfl,
+        Measure.comap_coe_nnreal_restrict_Ioc _ 0 S, ← timeMeasure_def]
       exact memLp_const 1⟩
   filter_upwards [hc, ae_continuous_itoCovariation hH h1_loc] with ω hWω hIω
   have hIeq (t : ℝ≥0) : ∫ s in Ioc 0 (min t T), H s ω ∂nnvolume =
@@ -252,7 +258,7 @@ private lemma lintegral_sq_norm_girsanovComplexExp_le {Ω : Type*} {mΩ : Measur
       ENNReal.ofReal (Real.exp (θ ^ 2 * (t : ℝ)) * (hW.stochasticExp H t ω) ^ 2) := by
     have hZnn : 0 ≤ hW.stochasticExp H t ω := (hW.stochasticExp_pos H t ω).le
     rw [ENNReal.rpow_two, ← eNorm_pow, eNorm_eq_nnNorm, ← ENNReal.ofReal_coe_nnreal,
-      coe_nnNorm, norm_pow, norm_girsanovComplexExp hZnn, mul_pow, ← Real.exp_nat_mul]
+      coe_nnNorm, norm_pow, norm_girsanovComplexExp hZnn, mul_pow, ← Real.exp_natCast_mul]
     congr 1
     rw [show ((2 : ℕ) : ℝ) * (1 / 2 * θ ^ 2 * (t : ℝ)) = θ ^ 2 * (t : ℝ) by push_cast; ring]
   calc ∫⁻ ω, ‖girsanovComplexExp W H (hW.stochasticExp H) θ t ω‖ₑ ^ (2 : ℝ) ∂P
@@ -278,7 +284,8 @@ private lemma tendstoInMeasure_integral_Ioc_of_tendsto_eLpNorm {Ω : Type*} {mΩ
       (fun ω ↦ ∫ s in Ioc 0 t, H s ω ∂nnvolume) := by
   have h1_loc : LocallyBrownianIntegrable ℱ P (1 : ℝ≥0 → Ω → ℝ) :=
     ⟨stronglyMeasurable_const, .of_forall fun _ S ↦ by
-      rw [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def]; exact memLp_const 1⟩
+      rw [show (0 : ℝ) = (0 : ℝ≥0).toReal from rfl,
+        Measure.comap_coe_nnreal_restrict_Ioc _ 0 S, ← timeMeasure_def]; exact memLp_const 1⟩
   have hL1_prod : Tendsto (fun m ↦ eLpNorm (Function.uncurry (Hm m) - Function.uncurry H) 1
       ((timeMeasure t).prod P)) atTop (𝓝 0) := by
     have hfin : ((timeMeasure t).prod P) univ ≠ ∞ := measure_ne_top _ _
@@ -595,7 +602,8 @@ private lemma setIntegral_girsanovComplexExp_simpleHolding {Ω : Type*} {mΩ : M
               tsub_zero, ENNReal.coe_toReal, mul_comm]
     have hL2 := lintegral_sq_norm_girsanovComplexExp_le hW hc hH_bi.locallyBrownianIntegrable hqv θ
     have hmem : MemLp (girsanovComplexExp W H (hW.stochasticExp H) θ u) 2 P := by
-      rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal (OfNat.ofNat_ne_zero 2)
+      rw [memLp_iff_eLpNorm_of_ne_zero (OfNat.ofNat_ne_zero 2),
+        eLpNorm_eq_lintegral_rpow_eNorm_toReal (OfNat.ofNat_ne_zero 2)
         ENNReal.ofNat_ne_top
         (girsanovComplexExp_aestronglyMeasurable hW hH_bi.locallyBrownianIntegrable θ u),
         ENNReal.toReal_ofNat]
@@ -919,7 +927,8 @@ private lemma setIntegral_levyComplexExp_girsanovDrift_mul_min {Ω : Type*} {mΩ
   have hHt : LocallyBrownianIntegrable ℱ P Ht := hH.ite_le (isStoppingTime_const ℱ T)
   have h1_loc : LocallyBrownianIntegrable ℱ P (1 : ℝ≥0 → Ω → ℝ) :=
     ⟨stronglyMeasurable_const, .of_forall fun _ S ↦ by
-      rw [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def]; exact memLp_const 1⟩
+      rw [show (0 : ℝ) = (0 : ℝ≥0).toReal from rfl,
+        Measure.comap_coe_nnreal_restrict_Ioc _ 0 S, ← timeMeasure_def]; exact memLp_const 1⟩
   have hdrift_Ht (u : ℝ≥0) : ∀ᵐ ω ∂P,
       ∫ r in Ioc 0 u, Ht r ω ∂nnvolume = ∫ r in Ioc 0 (min u T), H r ω ∂nnvolume := by
     filter_upwards [hH.ae_integrableOn_mul h1_loc] with ω hω
@@ -1103,7 +1112,7 @@ theorem isFilteredPreBrownianReal_girsanovDrift (hW : IsFilteredPreBrownianReal 
     filter_upwards [hpull, hcond_Z] with ω hp hcZ _
     dsimp only [B, ContinuousLinearMap.flip_apply, ContinuousLinearMap.lsmul_apply] at hp
     rw [hp, hcZ, Complex.real_smul, mul_comm]
-  refine ⟨hlevy_sm, fun s t hst ↦ ?_⟩
+  refine ⟨hlevy_sm, fun {s t} hst ↦ ?_⟩
   refine (ae_eq_condExp_of_forall_setIntegral_eq (ℱ.le s) (hlevy_int_Q t)
     (fun A _ _ ↦ (hlevy_int_Q s).integrableOn) (fun A hA _ ↦ ?_)
     (hlevy_sm s).aestronglyMeasurable).symm

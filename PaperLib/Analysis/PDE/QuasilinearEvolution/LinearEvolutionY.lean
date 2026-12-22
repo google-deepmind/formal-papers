@@ -8,7 +8,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Topology.Algebra.Order.Floor
 import Mathlib.Topology.ContinuousMap.Compact
 import Mathlib.Topology.MetricSpace.Contracting
-import TauCeti.Analysis.ODE.Gronwall
+import TauCeti.Analysis.ODE.Gronwall.Integrable
 
 /-!
 # Nonautonomous Linear Evolution Family on `Y` via Volterra Fixed Point and Steklov Limits
@@ -35,6 +35,12 @@ comparison identities on `X`. All declarations are proved under standard Lean ax
   `PaperLib.QuasilinearEvolution.katoLinearEvoX_sub_self_eq_integral_right`,
   `PaperLib.QuasilinearEvolution.katoLinearEvoX_sub_katoLinearEvoX_apply_eq_integral`: limit
   left/right integral representations and two-curve difference integral formula.
+
+## References
+
+* Nilay Duruk Mutlubas, Igor Leite Freire, *Existence and uniqueness of periodic pseudospherical
+  surfaces emanating from Cauchy problems*, arXiv:2309.06291 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -461,35 +467,36 @@ variable {X Y : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X] [Complet
   (hv_cont : ContinuousOn (ι ∘ v) (Set.Icc 0 T))
 
 private def clampTri {T : ℝ} (p : katoTriangle T) (r : ℝ) : katoTriangle T :=
-  ⟨(max p.1.2 (min p.1.1 r), p.1.2),
-    ⟨p.2.1, le_max_left _ _, max_le (p.2.2.1.trans p.2.2.2) ((min_le_left _ _).trans p.2.2.2)⟩⟩
+  ⟨(max p.val.2 (min p.val.1 r), p.val.2),
+    ⟨p.property.1, le_max_left _ _,
+      max_le (p.property.2.1.trans p.property.2.2) ((min_le_left _ _).trans p.property.2.2)⟩⟩
 
 private lemma clampTri_eq_of_mem {T : ℝ} {p : katoTriangle T} {r : ℝ}
-    (hr : r ∈ Set.Icc p.1.2 p.1.1) : (clampTri p r).1 = (r, p.1.2) := by
+    (hr : r ∈ Set.Icc p.val.2 p.val.1) : (clampTri p r).val = (r, p.val.2) := by
   simp only [clampTri, min_eq_right hr.2, max_eq_right hr.1]
 
 include hι_inj hι_dense d hT hv_ball hv_cont
 
 private lemma norm_volterraIntegrand_le (w : C(katoTriangle T, X)) {M_w : ℝ}
     (hMw : ∀ q : katoTriangle T, ‖w q‖ ≤ M_w) (p : katoTriangle T) {r : ℝ} (hr : r ∈ Set.Ioc 0 T) :
-    ‖katoLinearEvoX hι_inj hι_dense d hT hv_ball hv_cont p.1.1 r (B (v r) (w (clampTri p r)))‖ ≤
+    ‖katoLinearEvoX hι_inj hι_dense d hT hv_ball hv_cont p.val.1 r (B (v r) (w (clampTri p r)))‖ ≤
       Real.exp (d.ω * T) * d.boundB * M_w :=
-  ((katoLinearEvoX hι_inj hι_dense d hT hv_ball hv_cont p.1.1 r).le_opNorm _).trans
-    ((mul_le_mul (norm_katoLinearEvoX_le_exp_omega_T hι_inj hι_dense d hT hv_ball hv_cont p.2.2.2
-      hr.1.le) (((B (v r)).le_opNorm _).trans (mul_le_mul (d.B_norm_le (v r) (hv_ball r
-      (Set.Ioc_subset_Icc_self hr))) (hMw _) (norm_nonneg _) d.boundB_nonneg))
+  ((katoLinearEvoX hι_inj hι_dense d hT hv_ball hv_cont p.val.1 r).le_opNorm _).trans
+    ((mul_le_mul (norm_katoLinearEvoX_le_exp_omega_T hι_inj hι_dense d hT hv_ball hv_cont
+      p.property.2.2 hr.1.le) (((B (v r)).le_opNorm _).trans (mul_le_mul (d.B_norm_le (v r)
+      (hv_ball r (Set.Ioc_subset_Icc_self hr))) (hMw _) (norm_nonneg _) d.boundB_nonneg))
       (by positivity) (Real.exp_nonneg _)).trans_eq (by ring))
 
 private lemma integrableOn_volterraIntegrand (w : C(katoTriangle T, X)) (p : katoTriangle T) :
-    IntegrableOn (fun r ↦ katoLinearEvoX hι_inj hι_dense d hT hv_ball hv_cont p.1.1 r
+    IntegrableOn (fun r ↦ katoLinearEvoX hι_inj hι_dense d hT hv_ball hv_cont p.val.1 r
         (B (v r) (w (clampTri p r)))) (Set.Ioc 0 T) volume := by
   have hw_cont : Continuous (fun r ↦ w (clampTri p r)) :=
     w.continuous.comp (Continuous.subtype_mk
       ((continuous_const.max (continuous_const.min continuous_id)).prodMk continuous_const) _)
   have h_asm := aestronglyMeasurable_strongCont_apply measurableSet_Ioc
-    (fun r ↦ katoLinearEvoX hι_inj hι_dense d hT hv_ball hv_cont p.1.1 r)
+    (fun r ↦ katoLinearEvoX hι_inj hι_dense d hT hv_ball hv_cont p.val.1 r)
     (fun x ↦ (continuousOn_katoLinearEvoX_Icc hι_inj hι_dense d hT hv_ball hv_cont
-      (p.2.1.trans p.2.2.1) p.2.2.2 x).mono Set.Ioc_subset_Icc_self)
+      (p.property.1.trans p.property.2.1) p.property.2.2 x).mono Set.Ioc_subset_Icc_self)
     (isBoundedBilinearMap_apply.continuous.comp_aestronglyMeasurable
       ((aestronglyMeasurable_B_v hι_inj d hv_ball hv_cont).prodMk hw_cont.aestronglyMeasurable))
   obtain ⟨M_w, hMw⟩ := isCompact_univ.exists_bound_of_continuousOn w.continuous.continuousOn
@@ -500,103 +507,103 @@ private lemma integrableOn_volterraIntegrand (w : C(katoTriangle T, X)) (p : kat
     (fun q ↦ (hMw q (Set.mem_univ q)).trans (le_max_left _ _)) p hr
 
 private lemma continuous_katoVolterraInt (w : C(katoTriangle T, X)) :
-    Continuous (fun p : katoTriangle T ↦ ∫ r in Set.Ioc p.1.2 p.1.1,
-      katoLinearEvoX hι_inj hι_dense d hT hv_ball hv_cont p.1.1 r (B (v r) (w (clampTri p r))))
+    Continuous (fun p : katoTriangle T ↦ ∫ r in Set.Ioc p.val.2 p.val.1,
+      katoLinearEvoX hι_inj hι_dense d hT hv_ball hv_cont p.val.1 r (B (v r) (w (clampTri p r))))
         := by
   let U := katoLinearEvoX hι_inj hι_dense d hT hv_ball hv_cont
   let F : katoTriangle T → ℝ → X := fun p r ↦
-    (Set.Ioc p.1.2 p.1.1).indicator (fun r ↦ U p.1.1 r (B (v r) (w (clampTri p r)))) r
-  rw [show (fun p : katoTriangle T ↦ ∫ r in Set.Ioc p.1.2 p.1.1,
-      U p.1.1 r (B (v r) (w (clampTri p r)))) = fun p ↦ ∫ r in Set.Ioc 0 T, F p r from
+    (Set.Ioc p.val.2 p.val.1).indicator (fun r ↦ U p.val.1 r (B (v r) (w (clampTri p r)))) r
+  rw [show (fun p : katoTriangle T ↦ ∫ r in Set.Ioc p.val.2 p.val.1,
+      U p.val.1 r (B (v r) (w (clampTri p r)))) = fun p ↦ ∫ r in Set.Ioc 0 T, F p r from
     funext fun p ↦ by rw [MeasureTheory.setIntegral_indicator measurableSet_Ioc,
-      Set.inter_eq_right.mpr (Set.Ioc_subset_Ioc p.2.1 p.2.2.2)]]
+      Set.inter_eq_right.mpr (Set.Ioc_subset_Ioc p.property.1 p.property.2.2)]]
   rw [continuous_iff_continuousAt]; intro p₀
   obtain ⟨M_w, hMw⟩ := isCompact_univ.exists_bound_of_continuousOn w.continuous.continuousOn
   let bound : ℝ := Real.exp (d.ω * T) * d.boundB * max M_w 0
-  have hnot_mem : ∀ᵐ r ∂(volume.restrict (Set.Ioc 0 T)), r ∉ ({p₀.1.2, p₀.1.1} : Set ℝ) :=
+  have hnot_mem : ∀ᵐ r ∂(volume.restrict (Set.Ioc 0 T)), r ∉ ({p₀.val.2, p₀.val.1} : Set ℝ) :=
     ae_restrict_of_ae (compl_mem_ae_iff.mpr ((Set.toFinite _).measure_zero volume))
   refine MeasureTheory.tendsto_integral_filter_of_dominated_convergence (fun _ ↦ bound)
     (Eventually.of_forall fun p ↦ (integrableOn_volterraIntegrand hι_inj hι_dense d hT hv_ball
       hv_cont w p).aestronglyMeasurable.indicator measurableSet_Ioc)
     (Eventually.of_forall fun p ↦ ?_) (integrableOn_const (hs := measure_Ioc_lt_top.ne)) ?_
   · filter_upwards [ae_restrict_mem measurableSet_Ioc] with r hr
-    dsimp only [F]; by_cases hmem : r ∈ Set.Ioc p.1.2 p.1.1
+    dsimp only [F]; by_cases hmem : r ∈ Set.Ioc p.val.2 p.val.1
     · rw [Set.indicator_of_mem hmem]
       exact norm_volterraIntegrand_le hι_inj hι_dense d hT hv_ball hv_cont w
         (fun q ↦ (hMw q (Set.mem_univ q)).trans (le_max_left _ _)) p hr
     · rw [Set.indicator_of_notMem hmem, norm_zero]; have := d.boundB_nonneg; positivity
   · filter_upwards [ae_restrict_mem measurableSet_Ioc, hnot_mem] with r hr hr_ne
     rcases lt_or_gt_of_ne (fun h ↦ hr_ne (Or.inl h)) with hlt1 | hgt1
-    · have hev : ∀ᶠ p in 𝓝 p₀, r < p.1.2 :=
-        (isOpen_lt continuous_const (continuous_snd.comp continuous_subtype_val)).mem_nhds hlt1
+    · have hev : ∀ᶠ p in 𝓝 p₀, r < p.val.2 :=
+        (isOpen_lt continuous_const (continuous_snd.comp continuous_subtypeVal)).mem_nhds hlt1
       have hF0 : F p₀ r = 0 := by
         dsimp only [F]
-        exact Set.indicator_of_notMem (s := Set.Ioc p₀.1.2 p₀.1.1)
+        exact Set.indicator_of_notMem (s := Set.Ioc p₀.val.2 p₀.val.1)
           (fun h ↦ not_lt_of_ge h.1.le hlt1) _
       rw [hF0]; exact tendsto_const_nhds.congr' (hev.mono fun p hp ↦ by
         dsimp only [F]
-        exact (Set.indicator_of_notMem (s := Set.Ioc p.1.2 p.1.1)
+        exact (Set.indicator_of_notMem (s := Set.Ioc p.val.2 p.val.1)
           (fun h ↦ not_lt_of_ge h.1.le hp) _).symm)
     · rcases lt_or_gt_of_ne (fun h ↦ hr_ne (Or.inr h)) with hlt2 | hgt2
-      · have hev_open : IsOpen {p : katoTriangle T | p.1.2 < r ∧ r < p.1.1} :=
-          (isOpen_lt (continuous_snd.comp continuous_subtype_val) continuous_const).inter
-            (isOpen_lt continuous_const (continuous_fst.comp continuous_subtype_val))
-        have hev : ∀ᶠ p in 𝓝 p₀, p.1.2 < r ∧ r < p.1.1 := hev_open.mem_nhds ⟨hgt1, hlt2⟩
-        have hF0 : F p₀ r = U p₀.1.1 r (B (v r) (w (clampTri p₀ r))) := by
+      · have hev_open : IsOpen {p : katoTriangle T | p.val.2 < r ∧ r < p.val.1} :=
+          (isOpen_lt (continuous_snd.comp continuous_subtypeVal) continuous_const).inter
+            (isOpen_lt continuous_const (continuous_fst.comp continuous_subtypeVal))
+        have hev : ∀ᶠ p in 𝓝 p₀, p.val.2 < r ∧ r < p.val.1 := hev_open.mem_nhds ⟨hgt1, hlt2⟩
+        have hF0 : F p₀ r = U p₀.val.1 r (B (v r) (w (clampTri p₀ r))) := by
           dsimp only [F]
-          exact Set.indicator_of_mem (s := Set.Ioc p₀.1.2 p₀.1.1) ⟨hgt1, hlt2.le⟩ _
+          exact Set.indicator_of_mem (s := Set.Ioc p₀.val.2 p₀.val.1) ⟨hgt1, hlt2.le⟩ _
         rw [hF0]
         let z := B (v r) (w (clampTri p₀ r))
         have hclamp_cont : Continuous (fun p : katoTriangle T ↦ clampTri p r) :=
-          Continuous.subtype_mk (((continuous_snd.comp continuous_subtype_val).max
-            ((continuous_fst.comp continuous_subtype_val).min continuous_const)).prodMk
-            (continuous_snd.comp continuous_subtype_val)) _
+          Continuous.subtype_mk (((continuous_snd.comp continuous_subtypeVal).max
+            ((continuous_fst.comp continuous_subtypeVal).min continuous_const)).prodMk
+            (continuous_snd.comp continuous_subtypeVal)) _
         have hz_lim : Tendsto (fun p : katoTriangle T ↦ B (v r) (w (clampTri p r))) (𝓝 p₀)
             (𝓝 z) := ((B (v r)).continuous.comp (w.continuous.comp hclamp_cont)).tendsto p₀
-        have hU_lim : Tendsto (fun p : katoTriangle T ↦ U p.1.1 r z) (𝓝 p₀)
-            (𝓝 (U p₀.1.1 r z)) := by
+        have hU_lim : Tendsto (fun p : katoTriangle T ↦ U p.val.1 r z) (𝓝 p₀)
+            (𝓝 (U p₀.val.1 r z)) := by
           have hc := (continuousOn_katoLinearEvoX_apply hι_inj hι_dense d hT hv_ball hv_cont z).comp
-            ((continuous_fst.comp continuous_subtype_val).prodMk continuous_const).continuousOn
-            (s := {p : katoTriangle T | p.1.2 < r ∧ r < p.1.1})
-            (fun p hp ↦ ⟨p.2.1.trans hp.1.le, hp.2.le, p.2.2.2⟩)
+            ((continuous_fst.comp continuous_subtypeVal).prodMk continuous_const).continuousOn
+            (s := {p : katoTriangle T | p.val.2 < r ∧ r < p.val.1})
+            (fun p hp ↦ ⟨p.property.1.trans hp.1.le, hp.2.le, p.property.2.2⟩)
           exact (nhdsWithin_eq_nhds.mpr hev) ▸ hc.continuousWithinAt ⟨hgt1, hlt2⟩
         have hdiff_lim : Tendsto (fun p : katoTriangle T ↦
-            U p.1.1 r (B (v r) (w (clampTri p r)) - z)) (𝓝 p₀) (𝓝 0) := by
-          refine squeeze_zero_norm (fun p ↦ ((U p.1.1 r).le_opNorm _).trans
+            U p.val.1 r (B (v r) (w (clampTri p r)) - z)) (𝓝 p₀) (𝓝 0) := by
+          refine squeeze_zero_norm (fun p ↦ ((U p.val.1 r).le_opNorm _).trans
             (mul_le_mul_of_nonneg_right (norm_katoLinearEvoX_le_exp_omega_T hι_inj hι_dense d hT
-              hv_ball hv_cont p.2.2.2 hr.1.le) (norm_nonneg _))) ?_
+              hv_ball hv_cont p.property.2.2 hr.1.le) (norm_nonneg _))) ?_
           simpa only [mul_zero] using (tendsto_zero_iff_norm_tendsto_zero.mp
             (tendsto_sub_nhds_zero_iff.mpr hz_lim)).const_mul (Real.exp (d.ω * T))
         have hsum := hdiff_lim.add hU_lim; rw [zero_add] at hsum
         refine hsum.congr' (hev.mono fun p hp ↦ ?_)
         dsimp only [F]
-        rw [Set.indicator_of_mem (s := Set.Ioc p.1.2 p.1.1) ⟨hp.1, hp.2.le⟩, map_sub,
+        rw [Set.indicator_of_mem (s := Set.Ioc p.val.2 p.val.1) ⟨hp.1, hp.2.le⟩, map_sub,
           sub_add_cancel]
-      · have hev : ∀ᶠ p in 𝓝 p₀, p.1.1 < r :=
-          (isOpen_lt (continuous_fst.comp continuous_subtype_val) continuous_const).mem_nhds hgt2
+      · have hev : ∀ᶠ p in 𝓝 p₀, p.val.1 < r :=
+          (isOpen_lt (continuous_fst.comp continuous_subtypeVal) continuous_const).mem_nhds hgt2
         have hF0 : F p₀ r = 0 := by
           dsimp only [F]
-          exact Set.indicator_of_notMem (s := Set.Ioc p₀.1.2 p₀.1.1)
+          exact Set.indicator_of_notMem (s := Set.Ioc p₀.val.2 p₀.val.1)
             (fun h ↦ not_lt_of_ge h.2 hgt2) _
         rw [hF0]; exact tendsto_const_nhds.congr' (hev.mono fun p hp ↦ by
           dsimp only [F]
-          exact (Set.indicator_of_notMem (s := Set.Ioc p.1.2 p.1.1)
+          exact (Set.indicator_of_notMem (s := Set.Ioc p.val.2 p.val.1)
             (fun h ↦ not_lt_of_ge h.2 hp) _).symm)
 
 private def katoVolterraMap (x : X) (w : C(katoTriangle T, X)) : C(katoTriangle T, X) where
-  toFun p := katoLinearEvoX hι_inj hι_dense d hT hv_ball hv_cont p.1.1 p.1.2 x -
-    ∫ r in Set.Ioc p.1.2 p.1.1,
-      katoLinearEvoX hι_inj hι_dense d hT hv_ball hv_cont p.1.1 r (B (v r) (w (clampTri p r)))
+  toFun p := katoLinearEvoX hι_inj hι_dense d hT hv_ball hv_cont p.val.1 p.val.2 x -
+    ∫ r in Set.Ioc p.val.2 p.val.1,
+      katoLinearEvoX hι_inj hι_dense d hT hv_ball hv_cont p.val.1 r (B (v r) (w (clampTri p r)))
   continuous_toFun :=
     ((continuousOn_katoLinearEvoX_apply hι_inj hι_dense d hT hv_ball hv_cont x).comp_continuous
-      continuous_subtype_val fun p ↦ p.2).sub
+      continuous_subtypeVal fun p ↦ p.property).sub
       (continuous_katoVolterraInt hι_inj hι_dense d hT hv_ball hv_cont w)
 
 private lemma katoVolterraMap_iterate_bound (x : X) :
     ∀ (k : ℕ) (w₁ w₂ : C(katoTriangle T, X)) (p : katoTriangle T),
       ‖((katoVolterraMap hι_inj hι_dense d hT hv_ball hv_cont x)^[k] w₁) p -
           ((katoVolterraMap hι_inj hι_dense d hT hv_ball hv_cont x)^[k] w₂) p‖ ≤
-        (Real.exp (d.ω * T) * d.boundB) ^ k * (p.1.1 - p.1.2) ^ k / (k.factorial : ℝ) *
+        (Real.exp (d.ω * T) * d.boundB) ^ k * (p.val.1 - p.val.2) ^ k / (k.factorial : ℝ) *
           dist w₁ w₂ := by
   let Φ := katoVolterraMap hι_inj hι_dense d hT hv_ball hv_cont x
   let C : ℝ := Real.exp (d.ω * T) * d.boundB
@@ -611,15 +618,17 @@ private lemma katoVolterraMap_iterate_bound (x : X) :
     rw [Function.iterate_succ_apply', Function.iterate_succ_apply']
     let g₁ := Φ^[k] w₁; let g₂ := Φ^[k] w₂
     let U := katoLinearEvoX hι_inj hι_dense d hT hv_ball hv_cont
-    have hsub : Set.Ioc p.1.2 p.1.1 ⊆ Set.Ioc 0 T := Set.Ioc_subset_Ioc p.2.1 p.2.2.2
+    have hsub : Set.Ioc p.val.2 p.val.1 ⊆ Set.Ioc 0 T :=
+      Set.Ioc_subset_Ioc p.property.1 p.property.2.2
     have hdiff : (Φ g₁) p - (Φ g₂) p =
-        (∫ r in Set.Ioc p.1.2 p.1.1, U p.1.1 r (B (v r) (g₂ (clampTri p r)))) -
-          ∫ r in Set.Ioc p.1.2 p.1.1, U p.1.1 r (B (v r) (g₁ (clampTri p r))) := by
-      change (U p.1.1 p.1.2 x - _) - (U p.1.1 p.1.2 x - _) = _; rw [sub_sub_sub_cancel_left]
+        (∫ r in Set.Ioc p.val.2 p.val.1, U p.val.1 r (B (v r) (g₂ (clampTri p r)))) -
+          ∫ r in Set.Ioc p.val.2 p.val.1, U p.val.1 r (B (v r) (g₁ (clampTri p r))) := by
+      change (U p.val.1 p.val.2 x - _) - (U p.val.1 p.val.2 x - _) = _
+      rw [sub_sub_sub_cancel_left]
     have hrhs_int : IntegrableOn (fun r ↦ C ^ (k + 1) * dist w₁ w₂ *
-        ((r - p.1.2) ^ k / (k.factorial : ℝ))) (Set.Ioc p.1.2 p.1.1) volume :=
+        ((r - p.val.2) ^ k / (k.factorial : ℝ))) (Set.Ioc p.val.2 p.val.1) volume :=
       (by fun_prop : Continuous fun r ↦ C ^ (k + 1) * dist w₁ w₂ *
-        ((r - p.1.2) ^ k / (k.factorial : ℝ))).integrableOn_Icc.mono_set Set.Ioc_subset_Icc_self
+        ((r - p.val.2) ^ k / (k.factorial : ℝ))).integrableOn_Icc.mono_set Set.Ioc_subset_Icc_self
     have hmono := norm_integral_sub_le measurableSet_Ioc
       ((integrableOn_volterraIntegrand hι_inj hι_dense d hT hv_ball hv_cont g₂ p).mono_set hsub)
       ((integrableOn_volterraIntegrand hι_inj hι_dense d hT hv_ball hv_cont g₁ p).mono_set hsub)
@@ -627,22 +636,22 @@ private lemma katoVolterraMap_iterate_bound (x : X) :
         have h_ih := ih w₁ w₂ (clampTri p r)
         rw [clampTri_eq_of_mem ⟨hr.1.le, hr.2⟩, norm_sub_rev] at h_ih
         rw [← _root_.map_sub, ← _root_.map_sub]
-        calc ‖U p.1.1 r (B (v r) (g₂ (clampTri p r) - g₁ (clampTri p r)))‖
-            ≤ ‖U p.1.1 r‖ * (‖B (v r)‖ * ‖g₂ (clampTri p r) - g₁ (clampTri p r)‖) :=
-              ((U p.1.1 r).le_opNorm _).trans
+        calc ‖U p.val.1 r (B (v r) (g₂ (clampTri p r) - g₁ (clampTri p r)))‖
+            ≤ ‖U p.val.1 r‖ * (‖B (v r)‖ * ‖g₂ (clampTri p r) - g₁ (clampTri p r)‖) :=
+              ((U p.val.1 r).le_opNorm _).trans
                 (mul_le_mul_of_nonneg_left ((B (v r)).le_opNorm _) (norm_nonneg _))
-          _ ≤ Real.exp (d.ω * T) * (d.boundB * (C ^ k * (r - p.1.2) ^ k / (k.factorial : ℝ) *
+          _ ≤ Real.exp (d.ω * T) * (d.boundB * (C ^ k * (r - p.val.2) ^ k / (k.factorial : ℝ) *
                 dist w₁ w₂)) :=
               mul_le_mul (norm_katoLinearEvoX_le_exp_omega_T hι_inj hι_dense d hT hv_ball hv_cont
-                p.2.2.2 (p.2.1.trans hr.1.le)) (mul_le_mul (d.B_norm_le (v r) (hv_ball r
-                (Set.Ioc_subset_Icc_self (hsub hr)))) h_ih (norm_nonneg _) d.boundB_nonneg)
-                (by positivity) (Real.exp_nonneg _)
-          _ = C ^ (k + 1) * dist w₁ w₂ * ((r - p.1.2) ^ k / (k.factorial : ℝ)) := by
+                p.property.2.2 (p.property.1.trans hr.1.le)) (mul_le_mul (d.B_norm_le (v r)
+                (hv_ball r (Set.Ioc_subset_Icc_self (hsub hr)))) h_ih (norm_nonneg _)
+                d.boundB_nonneg) (by positivity) (Real.exp_nonneg _)
+          _ = C ^ (k + 1) * dist w₁ w₂ * ((r - p.val.2) ^ k / (k.factorial : ℝ)) := by
               simp only [C, pow_succ']; ring
     rw [hdiff]
     refine hmono.trans ?_
-    rw [integral_const_mul, ← intervalIntegral.integral_of_le p.2.2.1,
-      intervalIntegral_sub_pow_div_factorial p.1.2 p.1.1 k]
+    rw [integral_const_mul, ← intervalIntegral.integral_of_le p.property.2.1,
+      intervalIntegral_sub_pow_div_factorial p.val.2 p.val.1 k]
     exact le_of_eq (by ring)
 
 private lemma exists_unique_katoVolterraW (x : X) :
@@ -655,11 +664,11 @@ private lemma exists_unique_katoVolterraW (x : X) :
     rw [ContinuousMap.dist_le (by positivity)]
     intro p; rw [dist_eq_norm]
     refine (katoVolterraMap_iterate_bound hι_inj hι_dense d hT hv_ball hv_cont x k w₁ w₂ p).trans ?_
-    have hpow : (p.1.1 - p.1.2) ^ k ≤ T ^ k :=
-      pow_le_pow_left₀ (sub_nonneg.mpr p.2.2.1) (by linarith [p.2.1, p.2.2.2]) k
-    calc (Real.exp (d.ω * T) * d.boundB) ^ k * (p.1.1 - p.1.2) ^ k / (k.factorial : ℝ) *
-          dist w₁ w₂
-        ≤ C ^ k * T ^ k / (k.factorial : ℝ) * dist w₁ w₂ := by dsimp [C]; gcongr
+    have hpow : (p.val.1 - p.val.2) ^ k ≤ T ^ k :=
+      pow_le_pow_left₀ (sub_nonneg.mpr p.property.2.1)
+        (by linarith [p.property.1, p.property.2.2]) k
+    calc C ^ k * (p.val.1 - p.val.2) ^ k / (k.factorial : ℝ) * dist w₁ w₂
+        ≤ C ^ k * T ^ k / (k.factorial : ℝ) * dist w₁ w₂ := by gcongr
       _ = (C * T) ^ k / (k.factorial : ℝ) * dist w₁ w₂ := by simp only [C, mul_pow]
   obtain ⟨k, hk⟩ := ((FloorSemiring.tendsto_pow_div_factorial_atTop (C * T)).eventually
     (gt_mem_nhds zero_lt_one)).exists
@@ -677,12 +686,13 @@ def katoVolterraW (x : X) : C(katoTriangle T, X) :=
 /-- Fixed-point integral equation satisfied by `katoVolterraW`. -/
 theorem katoVolterraW_eq (x : X) (p : katoTriangle T) :
     katoVolterraW hι_inj hι_dense d hT hv_ball hv_cont x p =
-      katoLinearEvoX hι_inj hι_dense d hT hv_ball hv_cont p.1.1 p.1.2 x -
-        ∫ r in Set.Ioc p.1.2 p.1.1,
-          katoLinearEvoX hι_inj hι_dense d hT hv_ball hv_cont p.1.1 r
+      katoLinearEvoX hι_inj hι_dense d hT hv_ball hv_cont p.val.1 p.val.2 x -
+        ∫ r in Set.Ioc p.val.2 p.val.1,
+          katoLinearEvoX hι_inj hι_dense d hT hv_ball hv_cont p.val.1 r
             (B (v r) (katoVolterraW hι_inj hι_dense d hT hv_ball hv_cont x
-              ⟨(max p.1.2 (min p.1.1 r), p.1.2), p.2.1, le_max_left _ _,
-                max_le (p.2.2.1.trans p.2.2.2) ((min_le_left _ _).trans p.2.2.2)⟩)) :=
+              ⟨(max p.val.2 (min p.val.1 r), p.val.2), p.property.1, le_max_left _ _,
+                max_le (p.property.2.1.trans p.property.2.2)
+                  ((min_le_left _ _).trans p.property.2.2)⟩)) :=
   congrArg (fun f : C(katoTriangle T, X) ↦ f p)
     (exists_unique_katoVolterraW hι_inj hι_dense d hT hv_ball hv_cont x).choose_spec.1.symm
 
@@ -690,11 +700,12 @@ theorem katoVolterraW_eq (x : X) (p : katoTriangle T) :
 Volterra–Duhamel equation. -/
 theorem eq_katoVolterraW_of_eq {x : X} {w : C(katoTriangle T, X)}
     (hw : ∀ p : katoTriangle T, w p =
-      katoLinearEvoX hι_inj hι_dense d hT hv_ball hv_cont p.1.1 p.1.2 x -
-        ∫ r in Set.Ioc p.1.2 p.1.1,
-          katoLinearEvoX hι_inj hι_dense d hT hv_ball hv_cont p.1.1 r
-            (B (v r) (w ⟨(max p.1.2 (min p.1.1 r), p.1.2), p.2.1, le_max_left _ _,
-              max_le (p.2.2.1.trans p.2.2.2) ((min_le_left _ _).trans p.2.2.2)⟩))) :
+      katoLinearEvoX hι_inj hι_dense d hT hv_ball hv_cont p.val.1 p.val.2 x -
+        ∫ r in Set.Ioc p.val.2 p.val.1,
+          katoLinearEvoX hι_inj hι_dense d hT hv_ball hv_cont p.val.1 r
+            (B (v r) (w ⟨(max p.val.2 (min p.val.1 r), p.val.2), p.property.1, le_max_left _ _,
+              max_le (p.property.2.1.trans p.property.2.2)
+                ((min_le_left _ _).trans p.property.2.2)⟩))) :
     w = katoVolterraW hι_inj hι_dense d hT hv_ball hv_cont x :=
   (exists_unique_katoVolterraW hι_inj hι_dense d hT hv_ball hv_cont x).choose_spec.2 w
     (ContinuousMap.ext fun p ↦ (hw p).symm)
@@ -875,7 +886,8 @@ theorem tendstoUniformlyOn_S_stepEvoY_katoVolterraW {s : ℝ} (hs : 0 ≤ s) (hs
     exact (norm_sub_le _ _).trans (by linarith [hbd', hnorm₂, hnorm₃', hinit])
   have hlt : φ t < ε := by
     calc φ t ≤ ε' * Real.exp (C_B * (t - s)) :=
-          TauCeti.le_mul_exp_of_le_add_mul_integral hφ_cont hCB_nn hφ_gron t ht
+          TauCeti.le_mul_exp_of_le_add_mul_integral hφ_cont.integrableOn_Icc hCB_nn
+            (ae_restrict_of_forall_mem measurableSet_Icc hφ_gron) ht (hφ_gron t ht)
       _ ≤ ε' * Real.exp (C_B * T) := mul_le_mul_of_nonneg_left
           (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left (by linarith [ht.1, ht.2]) hCB_nn))
           hε'.le
@@ -887,9 +899,9 @@ theorem tendstoUniformlyOn_S_stepEvoY_katoVolterraW {s : ℝ} (hs : 0 ≤ s) (hs
 ⟨(t, s), _⟩‖` to `0` as `N → ∞` for every `0 ≤ s ≤ T` and `y : Y`. -/
 theorem tendsto_S_stepEvoY_katoVolterraW {s : ℝ} (hs : 0 ≤ s) (hsT : s ≤ T) (y : Y) :
     Tendsto (fun N : ℕ ↦ ⨆ t : Set.Icc s T,
-        ‖S (stepEvoY (steklovStepSemigroupY hι_inj d hT hv_ball hv_cont N) T N t.1 s y) -
+        ‖S (stepEvoY (steklovStepSemigroupY hι_inj d hT hv_ball hv_cont N) T N t.val s y) -
           katoVolterraW hι_inj hι_dense d hT hv_ball hv_cont (S y)
-            ⟨(t.1, s), hs, t.2.1, t.2.2⟩‖) Filter.atTop (𝓝 0) := by
+            ⟨(t.val, s), hs, t.property.1, t.property.2⟩‖) Filter.atTop (𝓝 0) := by
   rw [Metric.tendsto_atTop]; intro ε hε
   obtain ⟨N₀, hN₀⟩ := Filter.eventually_atTop.mp (Metric.tendstoUniformlyOn_iff.mp
     (tendstoUniformlyOn_S_stepEvoY_katoVolterraW hι_inj hι_dense d hT hv_ball hv_cont hs hsT y)
@@ -897,12 +909,12 @@ theorem tendsto_S_stepEvoY_katoVolterraW {s : ℝ} (hs : 0 ≤ s) (hsT : s ≤ T
   refine ⟨N₀, fun N hN ↦ ?_⟩
   have hne : Nonempty (Set.Icc s T) := ⟨⟨s, le_rfl, hsT⟩⟩
   have hpt : ∀ t : Set.Icc s T,
-      ‖S (stepEvoY (steklovStepSemigroupY hι_inj d hT hv_ball hv_cont N) T N t.1 s y) -
+      ‖S (stepEvoY (steklovStepSemigroupY hι_inj d hT hv_ball hv_cont N) T N t.val s y) -
         katoVolterraW hι_inj hι_dense d hT hv_ball hv_cont (S y)
-          ⟨(t.1, s), hs, t.2.1, t.2.2⟩‖ ≤ ε / 2 := fun t ↦ by
-    have h1 := hN₀ N hN t.1 t.2
+          ⟨(t.val, s), hs, t.property.1, t.property.2⟩‖ ≤ ε / 2 := fun t ↦ by
+    have h1 := hN₀ N hN t.val t.property
     rw [dist_eq_norm, norm_sub_rev] at h1
-    simpa only [min_eq_right t.2.2, max_eq_right t.2.1] using h1.le
+    simpa only [min_eq_right t.property.2, max_eq_right t.property.1] using h1.le
   rw [Real.dist_eq, sub_zero, abs_of_nonneg (Real.iSup_nonneg fun _ ↦ norm_nonneg _)]
   linarith [ciSup_le hpt]
 
@@ -1110,7 +1122,7 @@ theorem continuousOn_katoLinearEvoY_apply (y : Y) :
   rw [continuousOn_iff_continuous_domRestrict]
   exact (S.symm.continuous.comp
     (katoVolterraW hι_inj hι_dense d hT hv_ball hv_cont (S y)).continuous).congr fun p ↦
-    (katoLinearEvoY_apply_of_mem hι_inj hι_dense d hT hv_ball hv_cont p.2 y).symm
+    (katoLinearEvoY_apply_of_mem hι_inj hι_dense d hT hv_ball hv_cont p.property y).symm
 
 /-- Global Duhamel identity for `S (katoLinearEvoY ... t s y)` on `0 ≤ s ≤ t ≤ T`. -/
 theorem S_katoLinearEvoY_apply_eq_duhamel {s t : ℝ} (hs : 0 ≤ s) (hst : s ≤ t) (ht : t ≤ T)

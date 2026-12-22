@@ -5,7 +5,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Paths
 public import Mathlib.Data.Set.Card
 
 import Mathlib.Combinatorics.SimpleGraph.Hasse
-import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # Main Eigenvalues, 2-Walk Linearity, and Internal Paths of Simple Graphs
@@ -40,6 +40,11 @@ reusing `SimpleGraph.neighborDegreeSum` and `SimpleGraph.adjEigenvalues`.
   `isTwoWalkLinearWith_pathGraph_three`, `isTwoWalkLinear_pathGraph_three`,
   `ncard_mainEigenvalues_pathGraph_three`, `ncard_mainEigenvalues_completeGraph_fin_three`,
   `not_isTwoWalkLinear_completeGraph_fin_three`.
+
+## References
+
+* Xiaoxia Fan, Yanfeng Luo, *Tricyclic graphs with exactly two main eigenvalues*,
+  arXiv:1012.0963 (2010) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -168,7 +173,7 @@ theorem mainEigenvalues_eq_empty_iff (G : SimpleGraph V) [DecidableRel G.Adj] :
 /-- Every finite simple graph on a nonempty vertex type has at least one main eigenvalue. -/
 theorem nonempty_mainEigenvalues [Nonempty V] (G : SimpleGraph V) [DecidableRel G.Adj] :
     G.mainEigenvalues.Nonempty :=
-  Set.nonempty_iff_ne_empty.mpr (mt G.mainEigenvalues_eq_empty_iff.mp (not_isEmpty_of_nonempty V))
+  Set.ne_empty_iff_nonempty.mp (mt G.mainEigenvalues_eq_empty_iff.mp (not_isEmpty_of_nonempty V))
 
 private lemma isMainEigenvalue_of_iso {W : Type*} [Fintype W] {G : SimpleGraph V}
     {H : SimpleGraph W} [DecidableRel G.Adj] [DecidableRel H.Adj]

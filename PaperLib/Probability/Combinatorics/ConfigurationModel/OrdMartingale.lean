@@ -60,17 +60,18 @@ private theorem card_equiv_at {α β : Type*} [Fintype α] [Fintype β]
   have hB' : Fintype.card B' = k - 1 := by
     rw [Fintype.card_subtype_compl, Fintype.card_subtype_eq, hβ]
   let toRest : {g : α ≃ β // g a₀ = b₀} → (A' ≃ B') := fun ⟨g, hg⟩ ↦
-    ⟨fun a ↦ ⟨g a.1, fun h ↦ a.2 (g.injective (h.trans hg.symm))⟩,
-      fun b ↦ ⟨g.symm b.1, fun h ↦ b.2 ((g.apply_symm_apply b.1).symm.trans (h ▸ hg))⟩,
-      fun a ↦ Subtype.ext (g.symm_apply_apply a.1), fun b ↦ Subtype.ext (g.apply_symm_apply b.1)⟩
+    ⟨fun a ↦ ⟨g a.val, fun h ↦ a.property (g.injective (h.trans hg.symm))⟩,
+      fun b ↦ ⟨g.symm b.val, fun h ↦ b.property ((g.apply_symm_apply b.val).symm.trans (h ▸ hg))⟩,
+      fun a ↦ Subtype.ext (g.symm_apply_apply a.val),
+      fun b ↦ Subtype.ext (g.apply_symm_apply b.val)⟩
   let ofRest : (A' ≃ B') → {g : α ≃ β // g a₀ = b₀} := fun h ↦
-    let f : α → β := fun a ↦ if ha : a = a₀ then b₀ else (h ⟨a, ha⟩).1
+    let f : α → β := fun a ↦ if ha : a = a₀ then b₀ else (h ⟨a, ha⟩).val
     have hinj : Function.Injective f := fun x y hxy ↦ by
       dsimp only [f] at hxy
       by_cases hx : x = a₀ <;> by_cases hy : y = a₀ <;> simp only [hx, hy, ↓reduceDIte] at hxy
       · exact hx.trans hy.symm
-      · exact ((h ⟨y, hy⟩).2 hxy.symm).elim
-      · exact ((h ⟨x, hx⟩).2 hxy).elim
+      · exact ((h ⟨y, hy⟩).property hxy.symm).elim
+      · exact ((h ⟨x, hx⟩).property hxy).elim
       · exact congrArg Subtype.val (h.injective (Subtype.ext hxy))
     ⟨Equiv.ofBijective f
         ((Fintype.bijective_iff_injective_and_card f).mpr ⟨hinj, hα.trans hβ.symm⟩),
@@ -80,8 +81,8 @@ private theorem card_equiv_at {α β : Type*} [Fintype α] [Fintype β]
       change (if ha : a = a₀ then b₀ else g a) = g a
       split_ifs with ha <;> [exact ha ▸ hg.symm; rfl]),
     fun h ↦ Equiv.ext fun a ↦ Subtype.ext (by
-      change (if ha : a.1 = a₀ then b₀ else (h ⟨a.1, ha⟩).1) = (h a).1
-      simp only [a.2, ↓reduceDIte, Subtype.coe_eta])⟩
+      change (if ha : a.val = a₀ then b₀ else (h ⟨a.val, ha⟩).val) = (h a).val
+      simp only [a.property, ↓reduceDIte, Subtype.coe_eta])⟩
   rw [Fintype.card_congr heq, Fintype.card_congr (Equiv.equivCongr (Fintype.equivFinOfCardEq hA')
     (Fintype.equivFinOfCardEq hB')), Fintype.card_perm, Fintype.card_fin]
 
@@ -108,9 +109,9 @@ private theorem sum_equiv_indicator {α β : Type*} [Fintype α] [Fintype β]
     rw [hfac, Nat.cast_mul]; field_simp
   exact hlhs.trans hrhs.symm
 
-private theorem card_fin_ge' (N r : ℕ) : Fintype.card {x : Fin N // r ≤ x.1} = N - r := by
-  rw [Fintype.card_subtype, Finset.card_bij (t := Ico r N) (fun x _ ↦ x.1)
-    (fun x hx ↦ mem_Ico.mpr ⟨(mem_filter.mp hx).2, x.2⟩) (fun _ _ _ _ h ↦ Fin.ext h)
+private theorem card_fin_ge' (N r : ℕ) : Fintype.card {x : Fin N // r ≤ x.val} = N - r := by
+  rw [Fintype.card_subtype, Finset.card_bij (t := Ico r N) (fun x _ ↦ x.val)
+    (fun x hx ↦ mem_Ico.mpr ⟨(mem_filter.mp hx).2, x.isLt⟩) (fun _ _ _ _ h ↦ Fin.ext h)
     (fun b hb ↦ ⟨⟨b, (mem_Ico.mp hb).2⟩, mem_filter.mpr ⟨mem_univ _, (mem_Ico.mp hb).1⟩, rfl⟩),
     Nat.card_Ico]
 
@@ -120,59 +121,64 @@ first `r` entries of `ord` and every stub in `S ord` has rank at least `r`, then
 theorem ordMean_prefix_indicator {V : Type*} [Fintype V] [DecidableEq V] {d : V → ℕ} {m : ℕ}
     (hm : degreeSequenceSum d = 2 * m) {r : ℕ} (hr : r < 2 * m)
     (G : StubOrder d m → ℝ) (S : StubOrder d m → Finset (Stub d))
-    (hG : ∀ ord₁ ord₂, (∀ i : Fin (2 * m), i.1 < r → ord₁ i = ord₂ i) → G ord₁ = G ord₂)
-    (hS : ∀ ord₁ ord₂, (∀ i : Fin (2 * m), i.1 < r → ord₁ i = ord₂ i) → S ord₁ = S ord₂)
-    (hS_ge : ∀ ord, ∀ s ∈ S ord, r ≤ (ord.symm s).1) :
+    (hG : ∀ ord₁ ord₂, (∀ i : Fin (2 * m), i.val < r → ord₁ i = ord₂ i) → G ord₁ = G ord₂)
+    (hS : ∀ ord₁ ord₂, (∀ i : Fin (2 * m), i.val < r → ord₁ i = ord₂ i) → S ord₁ = S ord₂)
+    (hS_ge : ∀ ord, ∀ s ∈ S ord, r ≤ (ord.symm s).val) :
     ordMean (fun ord ↦ G ord * (if ord ⟨r, hr⟩ ∈ S ord then (1 : ℝ) else 0)) =
       ordMean (fun ord ↦ G ord * ((#(S ord) : ℝ) / ((2 * m - r : ℕ) : ℝ))) := by
   classical
   rw [ordMean_def, ordMean_def]; congr 1
   have hcardStub : Fintype.card (Stub d) = 2 * m := by rw [card_stub, hm]
-  let Pref := Fin r ↪ Stub d; let Idx := {i : Fin (2 * m) // r ≤ i.1}
+  let Pref := Fin r ↪ Stub d; let Idx := {i : Fin (2 * m) // r ≤ i.val}
   let Rem (f : Pref) := {s : Stub d // ∀ j : Fin r, f j ≠ s}; let Tail (f : Pref) := Idx ≃ Rem f
   let toSigma : StubOrder d m → Σ f : Pref, Tail f := fun ord ↦
-    ⟨⟨fun j ↦ ord ⟨j.1, j.2.trans hr⟩, fun _ _ h ↦ Fin.ext (by
+    ⟨⟨fun j ↦ ord ⟨j.val, j.isLt.trans hr⟩, fun _ _ h ↦ Fin.ext (by
         have := congrArg Fin.val (ord.injective h); simpa using this)⟩,
-      ⟨fun i ↦ ⟨ord i.1, fun j h ↦ by
+      ⟨fun i ↦ ⟨ord i.val, fun j h ↦ by
           have := congrArg Fin.val (ord.injective h); dsimp at this; omega⟩,
-        fun s ↦ ⟨ord.symm s.1, by
+        fun s ↦ ⟨ord.symm s.val, by
           by_contra hlt; push Not at hlt
-          exact s.2 ⟨(ord.symm s.1).1, hlt⟩
-            (show ord ⟨(ord.symm s.1).1, _⟩ = s.1 by rw [Fin.eta, ord.apply_symm_apply])⟩,
-        fun i ↦ Subtype.ext (ord.symm_apply_apply i.1),
-        fun s ↦ Subtype.ext (ord.apply_symm_apply s.1)⟩⟩
+          exact s.property ⟨(ord.symm s.val).val, hlt⟩
+            (show ord ⟨(ord.symm s.val).val, _⟩ = s.val by
+              rw [Fin.eta, ord.apply_symm_apply])⟩,
+        fun i ↦ Subtype.ext (ord.symm_apply_apply i.val),
+        fun s ↦ Subtype.ext (ord.apply_symm_apply s.val)⟩⟩
   let ofSigma : (Σ f : Pref, Tail f) → StubOrder d m := fun ⟨f, g⟩ ↦
     let toF : Fin (2 * m) → Stub d := fun i ↦
-      if hi : i.1 < r then f ⟨i.1, hi⟩ else (g ⟨i, Nat.not_lt.mp hi⟩).1
+      if hi : i.val < r then f ⟨i.val, hi⟩ else (g ⟨i, Nat.not_lt.mp hi⟩).val
     have hinj : Function.Injective toF := fun i₁ i₂ h ↦ by
       dsimp only [toF] at h
-      by_cases h1 : i₁.1 < r <;> by_cases h2 : i₂.1 < r <;> simp only [h1, h2, ↓reduceDIte] at h
+      by_cases h1 : i₁.val < r <;> by_cases h2 : i₂.val < r <;>
+        simp only [h1, h2, ↓reduceDIte] at h
       · exact Fin.ext (congrArg (Fin.val : Fin r → ℕ) (f.injective h))
-      · exact ((g ⟨i₂, Nat.not_lt.mp h2⟩).2 ⟨i₁.1, h1⟩ h).elim
-      · exact ((g ⟨i₁, Nat.not_lt.mp h1⟩).2 ⟨i₂.1, h2⟩ h.symm).elim
+      · exact ((g ⟨i₂, Nat.not_lt.mp h2⟩).property ⟨i₁.val, h1⟩ h).elim
+      · exact ((g ⟨i₁, Nat.not_lt.mp h1⟩).property ⟨i₂.val, h2⟩ h.symm).elim
       · exact congrArg Subtype.val (g.injective (Subtype.ext h))
     Equiv.ofBijective toF ((Fintype.bijective_iff_injective_and_card toF).mpr
       ⟨hinj, by rw [Fintype.card_fin, hcardStub]⟩)
   let hequiv : StubOrder d m ≃ Σ f : Pref, Tail f := ⟨toSigma, ofSigma,
     fun ord ↦ Equiv.ext fun i ↦ by
-      change (if hi : i.1 < r then ord ⟨i.1, hi.trans hr⟩ else ord i) = ord i; split_ifs <;> rfl,
+      change (if hi : i.val < r then ord ⟨i.val, hi.trans hr⟩ else ord i) = ord i
+      split_ifs <;> rfl,
     fun ⟨f, g⟩ ↦ by
       have hfst : (toSigma (ofSigma ⟨f, g⟩)).1 = f := by
         apply Function.Embedding.ext; intro j
-        change (if hi : j.1 < r then f ⟨j.1, hi⟩ else _) = f j
-        simp only [j.2, ↓reduceDIte, Fin.eta]
+        change (if hi : j.val < r then f ⟨j.val, hi⟩ else _) = f j
+        simp only [j.isLt, ↓reduceDIte, Fin.eta]
       have hsnd : ∀ (f₁ f₂ : Pref) (h : f₁ = f₂) (g₁ : Tail f₁) (g₂ : Tail f₂),
-          (∀ i, (g₁ i).1 = (g₂ i).1) → HEq g₁ g₂ := by
+          (∀ i, (g₁ i).val = (g₂ i).val) → HEq g₁ g₂ := by
         rintro _ _ rfl _ _ h; exact heq_of_eq (Equiv.ext fun i ↦ Subtype.ext (h i))
       refine Sigma.ext hfst (hsnd _ _ hfst _ _ fun i ↦ ?_)
-      change (if hi : i.1.1 < r then f ⟨i.1.1, hi⟩ else (g ⟨i.1, Nat.not_lt.mp hi⟩).1) = (g i).1
-      simp only [Nat.not_lt.mpr i.2, ↓reduceDIte, Subtype.coe_eta]⟩
-  have hof_lt : ∀ (f : Pref) (g : Tail f) (i : Fin (2 * m)) (hi : i.1 < r),
-      ofSigma ⟨f, g⟩ i = f ⟨i.1, hi⟩ := fun f g i hi ↦ by
-    change (if h : i.1 < r then f ⟨i.1, h⟩ else _) = f ⟨i.1, hi⟩; simp only [hi, ↓reduceDIte]
-  have hof_r : ∀ (f : Pref) (g : Tail f), ofSigma ⟨f, g⟩ ⟨r, hr⟩ = (g ⟨⟨r, hr⟩, le_rfl⟩).1 :=
+      change (if hi : i.val.val < r then f ⟨i.val.val, hi⟩
+        else (g ⟨i.val, Nat.not_lt.mp hi⟩).val) = (g i).val
+      simp only [Nat.not_lt.mpr i.property, ↓reduceDIte, Subtype.coe_eta]⟩
+  have hof_lt : ∀ (f : Pref) (g : Tail f) (i : Fin (2 * m)) (hi : i.val < r),
+      ofSigma ⟨f, g⟩ i = f ⟨i.val, hi⟩ := fun f g i hi ↦ by
+    change (if h : i.val < r then f ⟨i.val, h⟩ else _) = f ⟨i.val, hi⟩
+    simp only [hi, ↓reduceDIte]
+  have hof_r : ∀ (f : Pref) (g : Tail f), ofSigma ⟨f, g⟩ ⟨r, hr⟩ = (g ⟨⟨r, hr⟩, le_rfl⟩).val :=
     fun f g ↦ by
-      change (if h : r < r then f ⟨r, h⟩ else (g ⟨⟨r, hr⟩, Nat.not_lt.mp h⟩).1) = _
+      change (if h : r < r then f ⟨r, h⟩ else (g ⟨⟨r, hr⟩, Nat.not_lt.mp h⟩).val) = _
       simp only [lt_irrefl, ↓reduceDIte]
   rw [← Fintype.sum_equiv hequiv.symm
       (fun x ↦ G (ofSigma x) * (if ofSigma x ⟨r, hr⟩ ∈ S (ofSigma x) then (1 : ℝ) else 0)) _
@@ -189,21 +195,21 @@ theorem ordMean_prefix_indicator {V : Type*} [Fintype V] [DecidableEq V] {d : V 
       Fintype.card_subtype_compl, Fintype.card_coe, hcardStub,
       card_image_of_injective _ f.injective, card_univ, Fintype.card_fin]
   let g₀ : Tail f := Fintype.equivOfCardEq (hcIdx.trans hcRem.symm); let ord₀ := ofSigma ⟨f, g₀⟩
-  have hagree : ∀ g : Tail f, ∀ i : Fin (2 * m), i.1 < r → ofSigma ⟨f, g⟩ i = ord₀ i :=
+  have hagree : ∀ g : Tail f, ∀ i : Fin (2 * m), i.val < r → ofSigma ⟨f, g⟩ i = ord₀ i :=
     fun g i hi ↦ by rw [hof_lt f g i hi, hof_lt f g₀ i hi]
-  let T : Finset (Rem f) := univ.filter fun s : Rem f ↦ s.1 ∈ S ord₀
-  have hTcard : #T = #(S ord₀) := Finset.card_bij (fun s _ ↦ s.1)
+  let T : Finset (Rem f) := univ.filter fun s : Rem f ↦ s.val ∈ S ord₀
+  have hTcard : #T = #(S ord₀) := Finset.card_bij (fun s _ ↦ s.val)
     (fun _ hs ↦ (mem_filter.mp hs).2) (fun _ _ _ _ h ↦ Subtype.ext h) fun s hs ↦
       ⟨⟨s, fun j hj ↦ by
         have hge := hS_ge ord₀ s hs
         rw [ord₀.injective (by
-          rw [ord₀.apply_symm_apply, hof_lt f g₀ ⟨j.1, j.2.trans hr⟩ j.2, hj] :
-          ord₀ (ord₀.symm s) = ord₀ ⟨j.1, j.2.trans hr⟩)] at hge
-        exact absurd hge (Nat.not_le_of_lt j.2)⟩,
+          rw [ord₀.apply_symm_apply, hof_lt f g₀ ⟨j.val, j.isLt.trans hr⟩ j.isLt, hj] :
+          ord₀ (ord₀.symm s) = ord₀ ⟨j.val, j.isLt.trans hr⟩)] at hge
+        exact absurd hge (Nat.not_le_of_lt j.isLt)⟩,
       mem_filter.mpr ⟨mem_univ _, hs⟩, rfl⟩
   simp_rw [fun g : Tail f ↦ hG _ _ (hagree g), fun g : Tail f ↦ hS _ _ (hagree g), hof_r,
     ← mul_sum]; congr 1
-  simp_rw [show ∀ g : Tail f, (g ⟨⟨r, hr⟩, le_rfl⟩).1 ∈ S ord₀ ↔ g ⟨⟨r, hr⟩, le_rfl⟩ ∈ T from
+  simp_rw [show ∀ g : Tail f, (g ⟨⟨r, hr⟩, le_rfl⟩).val ∈ S ord₀ ↔ g ⟨⟨r, hr⟩, le_rfl⟩ ∈ T from
     fun g ↦ by simp only [T, mem_filter, mem_univ, true_and], ← hTcard]
   exact sum_equiv_indicator (by omega : 0 < 2 * m - r) hcIdx hcRem ⟨⟨r, hr⟩, le_rfl⟩ T
 
@@ -267,10 +273,10 @@ noncomputable def livingMartingale (v₀ : V) (ord : StubOrder d m) (r : ℕ) : 
 
 /-- `livingMartingale v₀ · r` depends only on the first `r` entries of `ord`. -/
 theorem livingMartingale_prefix_dep (v₀ : V) (ord₁ ord₂ : StubOrder d m) {r : ℕ}
-    (h : ∀ i : Fin (2 * m), i.1 < r → ord₁ i = ord₂ i) :
+    (h : ∀ i : Fin (2 * m), i.val < r → ord₁ i = ord₂ i) :
     livingMartingale v₀ ord₁ r = livingMartingale v₀ ord₂ r := by
   rcases le_or_gt (2 * m) r with hr | hr
-  · rw [show ord₁ = ord₂ from Equiv.ext fun i ↦ h i (lt_of_lt_of_le i.2 hr)]
+  · rw [show ord₁ = ord₂ from Equiv.ext fun i ↦ h i (lt_of_lt_of_le i.isLt hr)]
   · have hrun : ∀ k ≤ r, runExplore d v₀ ord₁ k = runExplore d v₀ ord₂ k := fun k hk ↦
       runExplore_congr_prefix v₀ ord₁ ord₂ fun i hi ↦ h i (lt_of_lt_of_le hi hk)
     have hmin : min r (stopLiving v₀ ord₁) = min r (stopLiving v₀ ord₂) := by
@@ -334,21 +340,21 @@ theorem livingMartingale_step_eq (v₀ : V) (ord : StubOrder d m) {u : ℕ} (hu 
 to every function depending only on the first `u` entries of `ord`. -/
 theorem ordMean_livingMartingale_step (hm : degreeSequenceSum d = 2 * m) (v₀ : V) {u : ℕ}
     (hu : u + 2 < 2 * m) (G : StubOrder d m → ℝ)
-    (hG : ∀ ord₁ ord₂, (∀ i : Fin (2 * m), i.1 < u → ord₁ i = ord₂ i) → G ord₁ = G ord₂) :
+    (hG : ∀ ord₁ ord₂, (∀ i : Fin (2 * m), i.val < u → ord₁ i = ord₂ i) → G ord₁ = G ord₂) :
     ordMean (fun ord ↦ G ord * (livingMartingale v₀ ord (u + 1) - livingMartingale v₀ ord u)) =
       0 := by
   let c : ℝ := 2 / (((2 * m - u - 1 : ℕ) : ℝ) * ((2 * m - u - 2 : ℕ) : ℝ))
   let G' : StubOrder d m → ℝ := fun ord ↦ if u < stopLiving v₀ ord then G ord * c else 0
   let S : StubOrder d m → Finset (Stub d) := fun ord ↦ (runExplore d v₀ ord u).living
-  have hG' : ∀ ord₁ ord₂, (∀ i : Fin (2 * m), i.1 < u → ord₁ i = ord₂ i) → G' ord₁ = G' ord₂ :=
+  have hG' : ∀ ord₁ ord₂, (∀ i : Fin (2 * m), i.val < u → ord₁ i = ord₂ i) → G' ord₁ = G' ord₂ :=
     fun ord₁ ord₂ h ↦ by
       have hiff : u < stopLiving v₀ ord₁ ↔ u < stopLiving v₀ ord₂ := by
         rw [lt_stopLiving_iff v₀ ord₁ (by omega), lt_stopLiving_iff v₀ ord₂ (by omega),
           runExplore_congr_prefix v₀ ord₁ ord₂ h]
       dsimp only [G']; rw [hG ord₁ ord₂ h]; simp only [hiff]
-  have hS : ∀ ord₁ ord₂, (∀ i : Fin (2 * m), i.1 < u → ord₁ i = ord₂ i) → S ord₁ = S ord₂ :=
+  have hS : ∀ ord₁ ord₂, (∀ i : Fin (2 * m), i.val < u → ord₁ i = ord₂ i) → S ord₁ = S ord₂ :=
     fun ord₁ ord₂ h ↦ by dsimp only [S]; rw [runExplore_congr_prefix v₀ ord₁ ord₂ h]
-  have hS_ge : ∀ ord, ∀ s ∈ S ord, u ≤ (ord.symm s).1 := fun ord s hs ↦
+  have hS_ge : ∀ ord, ∀ s ∈ S ord, u ≤ (ord.symm s).val := fun ord s hs ↦
     (runExplore_invariants hm v₀ ord (by omega : u ≤ 2 * m)).2.2.1 s hs
   rw [show (fun ord : StubOrder d m ↦
         G ord * (livingMartingale v₀ ord (u + 1) - livingMartingale v₀ ord u)) =
@@ -374,7 +380,7 @@ private theorem card_living_le_sub (v₀ : V) (ord : StubOrder d m) {u : ℕ} (h
     #(runExplore d v₀ ord u).living ≤ 2 * m - u := by
   have hI := runExplore_invariants (degreeSequenceSum_of_stubOrder ord) v₀ ord hu
   have hsub : (runExplore d v₀ ord u).living.image ord.symm ⊆
-      univ.filter (fun x : Fin (2 * m) ↦ u ≤ x.1) := fun x hx ↦ by
+      univ.filter (fun x : Fin (2 * m) ↦ u ≤ x.val) := fun x hx ↦ by
     obtain ⟨s, hs, rfl⟩ := mem_image.mp hx; exact mem_filter.mpr ⟨mem_univ _, hI.2.2.1 s hs⟩
   exact ((card_image_of_injective _ ord.symm.injective).symm.trans_le (card_le_card hsub)).trans_eq
     (by rw [← Fintype.card_subtype, card_fin_ge'])
@@ -409,11 +415,11 @@ private theorem ordMean_livingMartingale_sq_diff (hm : degreeSequenceSum d = 2 *
   | zero =>
     simp_rw [sub_self, zero_pow (by norm_num : 2 ≠ 0)]; rw [ordMean_const hm, sum_range_zero]
   | succ r ih =>
-    have hG : ∀ ord₁ ord₂ : StubOrder d m, (∀ i : Fin (2 * m), i.1 < r → ord₁ i = ord₂ i) →
+    have hG : ∀ ord₁ ord₂ : StubOrder d m, (∀ i : Fin (2 * m), i.val < r → ord₁ i = ord₂ i) →
         2 * (livingMartingale v₀ ord₁ r - livingMartingale v₀ ord₁ 0) =
           2 * (livingMartingale v₀ ord₂ r - livingMartingale v₀ ord₂ 0) := fun ord₁ ord₂ h ↦ by
       rw [livingMartingale_prefix_dep v₀ ord₁ ord₂ h,
-        livingMartingale_prefix_dep v₀ ord₁ ord₂ (fun i hi ↦ absurd hi (Nat.not_lt_zero i.1))]
+        livingMartingale_prefix_dep v₀ ord₁ ord₂ (fun i hi ↦ absurd hi (Nat.not_lt_zero i.val))]
     rw [show (fun ord : StubOrder d m ↦
           (livingMartingale v₀ ord (r + 1) - livingMartingale v₀ ord 0) ^ 2) =
         fun ord ↦ (livingMartingale v₀ ord r - livingMartingale v₀ ord 0) ^ 2 +

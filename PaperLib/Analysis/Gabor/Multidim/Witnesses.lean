@@ -104,12 +104,12 @@ private lemma orthonormal_gaborSetSystemLp_indicator_unitCubeIco_of_partition
           ↥T × ↥(Set.range (zLatticeVec (d := d)))) ≠
           ⟨⟨t₁, ht₂⟩, ⟨zLatticeVec k₂, k₂, rfl⟩⟩ := fun heq ↦
         hk (zLatticeVec_injective d
-          (congrArg (fun p : ↥T × ↥(Set.range zLatticeVec) ↦ p.2.1) heq))
+          (congrArg (fun p : ↥T × ↥(Set.range zLatticeVec) ↦ p.2.val) heq))
       simp [hk, hne]
   · have hne : (⟨⟨t₁, ht₁⟩, ⟨zLatticeVec k₁, k₁, rfl⟩⟩ :
         ↥T × ↥(Set.range (zLatticeVec (d := d)))) ≠
         ⟨⟨t₂, ht₂⟩, ⟨zLatticeVec k₂, k₂, rfl⟩⟩ := fun heq ↦
-      ht (congrArg (fun p : ↥T × ↥(Set.range zLatticeVec) ↦ p.1.1) heq)
+      ht (congrArg (fun p : ↥T × ↥(Set.range zLatticeVec) ↦ p.1.val) heq)
     simp only [hne, ↓reduceIte]
     refine integral_eq_zero_of_ae (.of_forall fun x ↦ ?_)
     simp only [euclidTimeFreqShiftFun_apply, g, Set.indicator_apply]
@@ -172,7 +172,7 @@ private lemma setIntegral_norm_sq_eq_zero_of_orthogonal_unitCubeIco
     rw [hfac, mul_eq_zero, star_eq_zero] at h0
     exact h0.resolve_left (expBasisFun_ne_zero _ _)
   have hft0 : ft = 0 := (unitCubeIcoExpHilbertBasis d).repr.injective (by
-    ext k; rw [HilbertBasis.repr_apply_apply, map_zero, lp.coeFn_zero, Pi.zero_apply,
+    ext k; rw [HilbertBasis.repr_apply_apply, map_zero, FunLike.coe_zero, Pi.zero_apply,
       hft_orth k])
   have hsq : ∫ u in unitCubeIco d, ‖f (t + u)‖ ^ 2 ∂volume = 0 := by
     have hae0 : (fun u ↦ f (t + u)) =ᵐ[volume.restrict (unitCubeIco d)] 0 :=
@@ -204,24 +204,24 @@ private lemma isGaborOrthonormalBasis_indicator_unitCubeIco_of_partition
     exact Submodule.inner_right_of_mem_orthogonal hmem hf
   have htile0 : ∀ t ∈ T, ∫ x in t +ᵥ unitCubeIco d, ‖f x‖ ^ 2 ∂volume = 0 := fun t ht ↦
     setIntegral_norm_sq_eq_zero_of_orthogonal_unitCubeIco hg t (hinner0 t ht)
-  have hdisj : Pairwise (Function.onFun Disjoint fun t : ↥T ↦ t.1 +ᵥ unitCubeIco d) := by
+  have hdisj : Pairwise (Function.onFun Disjoint fun t : ↥T ↦ t.val +ᵥ unitCubeIco d) := by
     intro t₁ t₂ hne
     rw [Function.onFun, Set.disjoint_left]
     intro x hx1 hx2
     simp only [Set.mem_vadd_set_iff_neg_vadd_mem, vadd_eq_add, neg_add_eq_sub] at hx1 hx2
-    exact hne (Subtype.ext ((hpart x).unique ⟨t₁.2, hx1⟩ ⟨t₂.2, hx2⟩))
-  have hcov : (⋃ t : ↥T, t.1 +ᵥ unitCubeIco d) = Set.univ := by
+    exact hne (Subtype.ext ((hpart x).unique ⟨t₁.property, hx1⟩ ⟨t₂.property, hx2⟩))
+  have hcov : (⋃ t : ↥T, t.val +ᵥ unitCubeIco d) = Set.univ := by
     ext x; refine ⟨fun _ ↦ trivial, fun _ ↦ ?_⟩
     obtain ⟨t, ⟨ht, hxt⟩, _⟩ := hpart x
     exact Set.mem_iUnion.mpr ⟨⟨t, ht⟩, by
       simpa [Set.mem_vadd_set_iff_neg_vadd_mem, vadd_eq_add, neg_add_eq_sub] using hxt⟩
   have : Countable ↥T := hT.to_subtype
-  have hsum := hasSum_integral_iUnion (fun t : ↥T ↦ (measurableSet_unitCubeIco d).const_vadd t.1)
+  have hsum := hasSum_integral_iUnion (fun t : ↥T ↦ (measurableSet_unitCubeIco d).const_vadd t.val)
     hdisj (Lp.memLp f).norm.integrable_sq.integrableOn
   rw [hcov, Measure.restrict_univ] at hsum
   have hzero : ∫ x : EuclideanSpace ℝ (Fin d), ‖f x‖ ^ 2 ∂volume = 0 := by
-    have hz : HasSum (fun t : ↥T ↦ ∫ x in t.1 +ᵥ unitCubeIco d, ‖f x‖ ^ 2 ∂volume) 0 := by
-      simpa only [fun t : ↥T ↦ htile0 t.1 t.2] using hasSum_zero
+    have hz : HasSum (fun t : ↥T ↦ ∫ x in t.val +ᵥ unitCubeIco d, ‖f x‖ ^ 2 ∂volume) 0 := by
+      simpa only [fun t : ↥T ↦ htile0 t.val t.property] using hasSum_zero
     exact hsum.unique hz
   have hnorm : ‖f‖ ^ 2 = 0 := by
     have h := congrArg (RCLike.re (K := ℂ)) (L2.inner_def (f := f) (g := f))

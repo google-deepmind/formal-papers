@@ -33,6 +33,12 @@ extraction `((Bᵀ ⊙ₖᵣ Aᵀ)ᵀ *ᵥ X.vec) = Matrix.diag (A * X * Bᵀ)`,
 * `Matrix.kronecker_transpose_eq_khatriRao`: identification of a Kronecker product `Aᵀ ⊗ₖ Bᵀ`
   with a Khatri–Rao product over product column indices.
 * `Matrix.khatriRao_witness_fin_two`: concrete `Fin 2` non-vacuity and non-commutativity witness.
+
+## References
+
+* Brij Nandan Tripathi, Hanumant Singh Shekhawat, Seip Weiland, *Tensor-based empirical
+  interpolation method and its application in model reduction*, arXiv:2410.21770 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

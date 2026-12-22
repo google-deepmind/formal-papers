@@ -65,6 +65,11 @@ Klavžar, *Handbook of Product Graphs*, 2nd ed., CRC Press, 2011):
   `Digraph.edist_strongProd`, `Digraph.edist_piStrongProd`, `Digraph.edist_strongPow`
 - `Digraph.fin_two_toSimpleGraphInclusive_strongProd_lt_and_edist`,
   `Digraph.fin_three_cycle_strongProd_antidiagonal_edist`
+
+## References
+
+* Shiquan Ren, *Topological persistence of configuration spaces and independence complexes for
+  digraphs*, arXiv:2504.15126 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

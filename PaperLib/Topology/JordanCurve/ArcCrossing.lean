@@ -65,6 +65,11 @@ converse for planar Jordan curves:
   `TauCeti.exists_curveSeparates_sphere`,
   `TauCeti.exists_pairwise_ne_not_curveSeparates_sphere`,
   `TauCeti.exists_curveSeparates_crosscut_witness`.
+
+## References
+
+* Jing An, Christopher Henderson, Lenya Ryzhik, *Pushed, pulled and pushmi-pullyu fronts of the
+  Burgers-FKPP equation*, arXiv:2108.07861 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -624,8 +629,8 @@ private lemma exists_disc_cardinal_homeomorph {u₁ u₂ v₁ v₂ : Circle}
     refine ⟨fun a b hab ↦ ?_, fun y ↦ ?_⟩
     · let xa := AddCircle.equivIco (2 * Real.pi) 0 a
       let xb := AddCircle.equivIco (2 * Real.pi) 0 b
-      have hxa : (xa : ℝ) ∈ Ico 0 (2 * Real.pi) := by simpa using xa.2
-      have hxb : (xb : ℝ) ∈ Ico 0 (2 * Real.pi) := by simpa using xb.2
+      have hxa : (xa : ℝ) ∈ Ico 0 (2 * Real.pi) := by simpa using xa.property
+      have hxb : (xb : ℝ) ∈ Ico 0 (2 * Real.pi) := by simpa using xb.property
       have ha_coe := AddCircle.coe_equivIco (p := 2 * Real.pi) (a := 0) (y := a)
       have hb_coe := AddCircle.coe_equivIco (p := 2 * Real.pi) (a := 0) (y := b)
       have ha_eq : ψ_add a = Circle.exp (φ xa) := by
@@ -722,8 +727,9 @@ private lemma exists_eq_unit_disc_of_circleSeparates {u₁ u₂ v₁ v₂ : Circ
 private lemma curveSeparates_sphere_iff_circleSeparates (u₁ u₂ v₁ v₂ : Circle) :
     CurveSeparates (sphere (0 : ℂ) 1) (u₁ : ℂ) (u₂ : ℂ) (v₁ : ℂ) (v₂ : ℂ) ↔
       Circle.Separates u₁ u₂ v₁ v₂ := by
-  have heq := curveSeparates_iff_circleSeparates Circle.homeomorphSphere.symm u₁.2 u₂.2 v₁.2 v₂.2
-  have hsymm (z : Circle) : Circle.homeomorphSphere.symm ⟨(z : ℂ), z.2⟩ = z := by ext; simp
+  have heq := curveSeparates_iff_circleSeparates Circle.homeomorphSphere.symm u₁.property
+      u₂.property v₁.property v₂.property
+  have hsymm (z : Circle) : Circle.homeomorphSphere.symm ⟨(z : ℂ), z.property⟩ = z := by ext; simp
   rwa [hsymm u₁, hsymm u₂, hsymm v₁, hsymm v₂] at heq
 
 private lemma circleSeparates_of_schoenflies {C : Set ℂ} {a b c d : ℂ} {e : ℂ ≃ₜ ℂ}
@@ -990,17 +996,17 @@ theorem IsJordanCurve.exists_disjoint_path_of_not_curveSeparates {C : Set ℂ} {
       · exact exists_disjoint_disc_paths_of_cyclic hc₁ hc₂
       · obtain ⟨γ₀, δ₀, hγi, hδi, hγb, hδb, hdisj⟩ := exists_disjoint_disc_paths_of_cyclic
           (hc₁.trans hc₂.rotate.rotate).rotate.rotate (hc₂.trans hc₁.rotate.rotate).rotate.rotate
-        exact ⟨γ₀.symm, δ₀.symm, (Path.injective_symm_iff _).mpr hγi,
-          (Path.injective_symm_iff _).mpr hδi, (symm_Ioo γ₀).trans hγb,
+        exact ⟨γ₀.symm, δ₀.symm, Path.injective_symm_iff.mpr hγi,
+          Path.injective_symm_iff.mpr hδi, (symm_Ioo γ₀).trans hγb,
           (symm_Ioo δ₀).trans hδb, by simpa only [Path.symm_range] using hdisj⟩
     · rcases Circle.separates_iff.mp h2 with ⟨hc₁, hc₂⟩ | ⟨hc₁, hc₂⟩
       · obtain ⟨γ₀, δ₀, hγi, hδi, hγb, hδb, hdisj⟩ :=
           exists_disjoint_disc_paths_of_cyclic hc₁ hc₂
-        exact ⟨γ₀, δ₀.symm, hγi, (Path.injective_symm_iff _).mpr hδi, hγb,
+        exact ⟨γ₀, δ₀.symm, hγi, Path.injective_symm_iff.mpr hδi, hγb,
           (symm_Ioo δ₀).trans hδb, by simpa only [Path.symm_range] using hdisj⟩
       · obtain ⟨γ₀, δ₀, hγi, hδi, hγb, hδb, hdisj⟩ := exists_disjoint_disc_paths_of_cyclic
           (hc₁.trans hc₂.rotate.rotate).rotate.rotate (hc₂.trans hc₁.rotate.rotate).rotate.rotate
-        exact ⟨γ₀.symm, δ₀, (Path.injective_symm_iff _).mpr hγi, hδi,
+        exact ⟨γ₀.symm, δ₀, Path.injective_symm_iff.mpr hγi, hδi,
           (symm_Ioo γ₀).trans hγb, hδb, by simpa only [Path.symm_range] using hdisj⟩
   obtain ⟨γ₀, δ₀, hγi, hδi, hγb, hδb, hdisj₀⟩ := hdisc
   let γ : Path a b := (γ₀.map e.continuous).cast (by simp [u₁]) (by simp [u₂])

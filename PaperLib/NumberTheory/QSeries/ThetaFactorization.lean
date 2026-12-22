@@ -42,6 +42,11 @@ root representatives lie in pairwise distinct $q^{\mathbb{Z}}$-orbits.
 * `QSeries.hasDerivAt_prod_qTheta_ne_zero`: when the root representatives $\{z_k\}$ lie in
   pairwise distinct $q^{\mathbb{Z}}$-orbits, the theta product has nonzero complex derivative
   (simple zero) at $z_j$.
+
+## References
+
+* Sergey Sergeev, *Bethe Ansatz and Rogers-Ramanujan-type identities*, arXiv:2303.17729 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -830,7 +835,7 @@ theorem exists_eq_const_mul_prod_qTheta {f : ℂ → ℂ} (hf : AnalyticOnNhd �
   have hqTheta_V_iff : ∀ x ∈ V, ∀ i : Fin N, TauCeti.qTheta q (x / z₀ i) = 0 ↔ x = z₀ i := by
     intro x hx i
     have hx0 : x ≠ 0 := hV0 hx
-    rw [TauCeti.qTheta_eq_zero_iff hq1 (div_ne_zero hx0 (hz₀_ne i))]
+    rw [TauCeti.qTheta_eq_zero_iff hq1 hq0]
     constructor
     · rintro ⟨m, hm⟩
       have hxm : x = q ^ m * z₀ i := by
@@ -1216,7 +1221,7 @@ theorem exists_eq_const_mul_prod_qTheta {f : ℂ → ℂ} (hf : AnalyticOnNhd �
           exact h1
       have hqθ0 : TauCeti.qTheta q ((q ^ m * z₀ i) / z₀ i) = 0 := by
         rw [mul_div_cancel_right₀ _ (hz₀_ne i)]
-        exact (TauCeti.qTheta_eq_zero_iff hq1 (zpow_ne_zero _ hq0)).mpr ⟨m, rfl⟩
+        exact (TauCeti.qTheta_eq_zero_iff hq1 hq0).mpr ⟨m, rfl⟩
       rw [hx_eq, hfm_all m, Finset.prod_eq_zero (Finset.mem_univ i) hqθ0, mul_zero]
     · push Not at horbit
       let k : ℤ := m_of x hx
@@ -1412,8 +1417,12 @@ theorem hasDerivAt_prod_qTheta_ne_zero {q w : ℂ} (hq1 : ‖q‖ < 1)
         exact Finset.prod_insert ha
     exact hprod_diff (Finset.univ.erase j)
   have hPrest_ne : P_rest w ≠ 0 := Finset.prod_ne_zero_iff.mpr fun i hi h0 ↦ by
-    obtain ⟨k, hk⟩ := (TauCeti.qTheta_eq_zero_iff hq1 (div_ne_zero hw0 (hz_ne i))).mp h0
-    exact hsep i (Finset.ne_of_mem_erase hi) k ((div_eq_iff (hz_ne i)).mp hk)
+    by_cases hq0 : q = 0
+    · subst hq0
+      rw [TauCeti.qTheta_zero_left, sub_eq_zero, eq_comm, div_eq_one_iff_eq (hz_ne i)] at h0
+      exact hsep i (Finset.ne_of_mem_erase hi) 0 (by simpa using h0)
+    · obtain ⟨k, hk⟩ := (TauCeti.qTheta_eq_zero_iff hq1 hq0).mp h0
+      exact hsep i (Finset.ne_of_mem_erase hi) k ((div_eq_iff (hz_ne i)).mp hk)
   have h0_val : TauCeti.qTheta q (w / z j) = 0 := by
     rw [hw_eq, div_self (hz_ne j), TauCeti.qTheta_one]
   refine ⟨((-(∏' n : ℕ, (1 - q ^ (n + 1))) ^ 2) * (z j)⁻¹) * P_rest w,

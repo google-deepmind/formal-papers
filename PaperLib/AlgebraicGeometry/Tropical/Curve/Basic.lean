@@ -40,6 +40,11 @@ witnesses.
    `TropicalCurve.RatFunc.instAlgebraMaxTropical`, `TropicalCurve.RatFunc.evalFinite`,
    `TropicalCurve.RatFunc.ext_finite`.
 3. Concrete witnesses `unitSegmentCurve` and `realLineCurve`.
+
+## References
+
+* JuAe Song, *Congruences on tropical rational function semifields and tropical curves*,
+  arXiv:2305.04204 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -208,8 +213,8 @@ private lemma isOpen_rayTailSet (Γ : TropicalCurve V BEdge Ray) (r : Ray) {R : 
       by_cases hyr : y ∈ Γ.graph.openRaySet r
       · obtain ⟨s, rfl⟩ := (Γ.graph.mem_openRaySet_iff r).mp hyr
         rw [← Γ.graph.rayMap_coe_Ioi r s,
-          Γ.graph.dist_rayMap_eq_abs_sub r ht0.le s.2.le] at hy
-        exact ⟨s.1, by linarith [(abs_lt.mp hy).1],
+          Γ.graph.dist_rayMap_eq_abs_sub r ht0.le s.property.le] at hy
+        exact ⟨s.val, by linarith [(abs_lt.mp hy).1],
           congrArg ExtPoint.finite (Γ.graph.rayMap_coe_Ioi r s).symm⟩
       · have hle := Γ.graph.le_dist_ray_of_notMem_openRaySet r ⟨t, ht0⟩ hyr
         rw [← Γ.graph.rayMap_of_pos r ht0] at hle
@@ -326,16 +331,16 @@ instance compactSpace_extPoint (Γ : TropicalCurve V BEdge Ray) : CompactSpace �
       obtain ⟨i, hit, hi⟩ := Set.mem_iUnion₂.mp (ht hxK)
       exact Set.mem_iUnion₂.mpr ⟨i, Finset.mem_union_left _ hit, hi⟩
     | ray r u =>
-      by_cases hu : u.1 ≤ RRay r
+      by_cases hu : u.val ≤ RRay r
       · have hxK : ExtPoint.finite (.ray r u) ∈ ExtPoint.finite '' K :=
-          ⟨.ray r u, Or.inr (Set.mem_iUnion.mpr ⟨r, u.1, ⟨u.2.le, hu⟩,
+          ⟨.ray r u, Or.inr (Set.mem_iUnion.mpr ⟨r, u.val, ⟨u.property.le, hu⟩,
             Γ.graph.rayMap_coe_Ioi r u⟩), rfl⟩
         obtain ⟨i, hit, hi⟩ := Set.mem_iUnion₂.mp (ht hxK)
         exact Set.mem_iUnion₂.mpr ⟨i, Finset.mem_union_left _ hit, hi⟩
       · refine Set.mem_iUnion₂.mpr ⟨iRay r, Finset.mem_union_right _
           ((Set.Finite.mem_toFinset _).mpr ⟨r, rfl⟩), ?_⟩
         rw [← Γ.graph.rayMap_coe_Ioi r u]
-        exact htail r u.1 (lt_of_not_ge hu)
+        exact htail r u.val (lt_of_not_ge hu)
 
 private lemma joined_of_segWalk (Γ : TropicalCurve V BEdge Ray) :
     ∀ {x y : Γ.graph.Point}, Γ.graph.SegWalk x y → Joined x y

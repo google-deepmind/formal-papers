@@ -235,10 +235,10 @@ noncomputable def unitIsoEquivNonvanishingSection (M : X.Modules)
     [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X M] :
     (SheafOfModules.unit X.ringCatSheaf ≅ M) ≃ {s : Γ(M, ⊤) // M.nonvanishingLocus s = ⊤} where
   toFun ψ := ⟨M.unitHomEquivTop ψ.hom, nonvanishingLocus_unitHomEquivTop_hom ψ⟩
-  invFun s := @asIso _ _ _ _ (M.unitHomEquivTop.symm s.1)
-    ((isIso_unitHomEquivTop_symm_iff M s.1).mpr s.2)
+  invFun s := @asIso _ _ _ _ (M.unitHomEquivTop.symm s.val)
+    ((isIso_unitHomEquivTop_symm_iff M s.val).mpr s.property)
   left_inv ψ := Iso.ext (Equiv.symm_apply_apply _ ψ.hom)
-  right_inv s := Subtype.ext (Equiv.apply_symm_apply _ s.1)
+  right_inv s := Subtype.ext (Equiv.apply_symm_apply _ s.val)
 
 /-- Definitional unfolding of `unitIsoEquivNonvanishingSection M ψ` as the subtype pairing
 `M.unitHomEquivTop ψ.hom` with its proof of nonvanishing on `⊤`. -/
@@ -260,7 +260,7 @@ theorem unitIsoEquivNonvanishingSection_def (M : X.Modules)
 @[simp, grind =] theorem unitIsoEquivNonvanishingSection_symm_apply_hom {M : X.Modules}
     [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X M]
     (s : {s : Γ(M, ⊤) // M.nonvanishingLocus s = ⊤}) :
-    (M.unitIsoEquivNonvanishingSection.symm s).hom = M.unitHomEquivTop.symm s.1 := by rfl
+    (M.unitIsoEquivNonvanishingSection.symm s).hom = M.unitHomEquivTop.symm s.val := by rfl
 
 /-- Evaluating an isomorphism `α : M ≅ 𝒪_X` on global sections produces a `Γ(X, ⊤)`-linear
 equivalence `Γ(M, ⊤) ≃ₗ[Γ(X, ⊤)] Γ(X, ⊤)`. -/
@@ -475,17 +475,6 @@ theorem picardAddFunctor_map_apply {X Y : Scheme.{u}} (f : Y ⟶ X)
   congrArg Additive.ofMul (LineBundleClass.pullbackHom_apply f (Additive.toMul a))
 
 /-! ### Pullback and tensor-product laws for nonvanishing loci -/
-
-namespace SheafOfModules
-
-/-- The monoidal tensor product `M ⊗ N` of two invertible sheaves of `𝒪_X`-modules is invertible. -/
-instance isInvertible_tensorObj {X : Scheme.{u}} (M N : X.Modules)
-    [hM : isInvertible X M] [hN : isInvertible X N] :
-    isInvertible X (M ⊗ N) :=
-  (isInvertible X).prop_of_iso (InvertibleSheaf.tensorProductObjIso ⟨M, hM⟩ ⟨N, hN⟩)
-    (InvertibleSheaf.tensorProduct ⟨M, hM⟩ ⟨N, hN⟩).property
-
-end SheafOfModules
 
 end TauCeti.AlgebraicGeometry
 

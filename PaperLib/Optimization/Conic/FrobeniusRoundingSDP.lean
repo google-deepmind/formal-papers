@@ -41,6 +41,8 @@ axioms.
   no. 6, 1115–1145, doi:10.1145/227683.227684.
 * E. Räty, B. Sudakov, and I. Tomon, *Positive discrepancy, MaxCut, and eigenvalues of graphs*,
   Trans. Amer. Math. Soc. 379 (2026), 2111–2140.
+* Leyou Xu, Bo Zhou, *Positive discrepancy of graphs far from Turán graphs*, arXiv:2610.02681
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -145,15 +147,19 @@ private lemma expectedHyperplaneQubo_le_of_forall {ι κ : Type*} [Fintype ι] [
     (hcut : ∀ σ : ι → ℝ, (∀ i, σ i = 1 ∨ σ i = -1) → σ ⬝ᵥ (W *ᵥ σ) ≤ B) :
     expectedHyperplaneQubo W V ≤ B := by
   rw [expectedHyperplaneQubo_def]
-  have hmeas : Measurable (fun r : κ → ℝ ↦
-      dotProduct (hyperplaneRound V r) (W *ᵥ hyperplaneRound V r)) := by
-    simp only [dotProduct, Matrix.mulVec]
-    exact Finset.measurable_sum _ fun i _ ↦
-      (measurable_hyperplaneRound_eval V i).mul
-        (Finset.measurable_sum _ fun j _ ↦
-          measurable_const.mul (measurable_hyperplaneRound_eval V j))
-  have hint : Integrable (fun r : κ → ℝ ↦
-      dotProduct (hyperplaneRound V r) (W *ᵥ hyperplaneRound V r)) (stdGaussianPi κ) := by
+  have hmeas : Measurable (fun r : EuclideanSpace ℝ κ ↦
+      dotProduct (hyperplaneRound V r.ofLp) (W *ᵥ hyperplaneRound V r.ofLp)) := by
+    have hm : Measurable (fun r : κ → ℝ ↦
+        dotProduct (hyperplaneRound V r) (W *ᵥ hyperplaneRound V r)) := by
+      simp only [dotProduct, Matrix.mulVec]
+      exact Finset.measurable_sum _ fun i _ ↦
+        (measurable_hyperplaneRound_eval V i).mul
+          (Finset.measurable_sum _ fun j _ ↦
+            measurable_const.mul (measurable_hyperplaneRound_eval V j))
+    exact hm.comp (PiLp.continuous_ofLp 2 _).measurable
+  have hint : Integrable (fun r : EuclideanSpace ℝ κ ↦
+      dotProduct (hyperplaneRound V r.ofLp) (W *ᵥ hyperplaneRound V r.ofLp))
+      (ProbabilityTheory.stdGaussian (EuclideanSpace ℝ κ)) := by
     refine Integrable.of_bound hmeas.aestronglyMeasurable (∑ i : ι, ∑ j : ι, |W i j|) ?_
     refine ae_of_all _ fun r ↦ ?_
     rw [Real.norm_eq_abs]
@@ -161,16 +167,19 @@ private lemma expectedHyperplaneQubo_le_of_forall {ι κ : Type*} [Fintype ι] [
     refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
     refine Finset.sum_le_sum fun i _ ↦ (Finset.abs_sum_le_sum_abs _ _).trans ?_
     refine Finset.sum_le_sum fun j _ ↦ ?_
-    have h1 : |hyperplaneRound V r i| = 1 := by
+    have h1 : |hyperplaneRound V r.ofLp i| = 1 := by
       rw [hyperplaneRound_apply]; exact abs_hyperplaneSign _
-    have h2 : |hyperplaneRound V r j| = 1 := by
+    have h2 : |hyperplaneRound V r.ofLp j| = 1 := by
       rw [hyperplaneRound_apply]; exact abs_hyperplaneSign _
     rw [abs_mul, abs_mul, h1, h2]; simp
-  have hpt : ∀ r : κ → ℝ, dotProduct (hyperplaneRound V r) (W *ᵥ hyperplaneRound V r) ≤ B :=
-    fun r ↦ hcut (hyperplaneRound V r) fun i ↦ by
+  have hpt : ∀ r : EuclideanSpace ℝ κ,
+      dotProduct (hyperplaneRound V r.ofLp) (W *ᵥ hyperplaneRound V r.ofLp) ≤ B :=
+    fun r ↦ hcut (hyperplaneRound V r.ofLp) fun i ↦ by
       rw [hyperplaneRound_apply]; exact hyperplaneSign_mem_pair _
-  calc ∫ r, dotProduct (hyperplaneRound V r) (W *ᵥ hyperplaneRound V r) ∂(stdGaussianPi κ)
-      ≤ ∫ _, B ∂(stdGaussianPi κ) :=
+  calc ∫ r : EuclideanSpace ℝ κ,
+        dotProduct (hyperplaneRound V r.ofLp) (W *ᵥ hyperplaneRound V r.ofLp)
+        ∂(ProbabilityTheory.stdGaussian (EuclideanSpace ℝ κ))
+      ≤ ∫ _, B ∂(ProbabilityTheory.stdGaussian (EuclideanSpace ℝ κ)) :=
           integral_mono hint (integrable_const B) hpt
     _ = B := by simp
 

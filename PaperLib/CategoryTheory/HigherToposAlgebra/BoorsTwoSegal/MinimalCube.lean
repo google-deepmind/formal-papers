@@ -74,7 +74,7 @@ private lemma mem_horn_one_vertex (k : Fin 2) :
       stdSimplex.obj₀Equiv.symm k := by
     simpa [const_app] using
       minimal_hom_app_eq h ((horn.ι k j hj).app _ (stdSimplex.obj₀Equiv.symm 0))
-  exact hx ▸ ((horn.ι k j hj).app _ (stdSimplex.obj₀Equiv.symm 0)).2
+  exact hx ▸ ((horn.ι k j hj).app _ (stdSimplex.obj₀Equiv.symm 0)).property
 
 private lemma mem_horn_one_iff {m : SimplexCategoryᵒᵖ} (k : Fin 2) (s : (Δ[1] : SSet.{u}).obj m) :
     s ∈ (Λ[1, k] : (Δ[1] : SSet.{u}).Subcomplex).obj m ↔
@@ -112,7 +112,7 @@ lemma exists_lift_unionProd_hornOne {X E B : SSet.{u}} (p : E ⟶ B) [Fibration 
     ext m ⟨a, ⟨s, hs⟩⟩
     have hs_eq : s = (const (stdSimplex.obj₀Equiv.{u}.symm e)).app m a :=
       minimal_stdSimplex_ext_asOrderHom ((mem_horn_one_iff e s).1 hs)
-    change f.app m a.1 = g.app m (a, s)
+    change f.app m a.val = g.app m (a, s)
     rw [hs_eq]
     fin_cases e
     · exact (minimal_hom_app_eq hcompat a).symm
@@ -170,13 +170,13 @@ lemma exists_cube_join {X E B : SSet.{u}} (p : E ⟶ B) [Fibration p]
   let f₀ : X ⟶ E := (if e = 0 then ι₀ else ι₁) ≫ H₀
   have hψ_nat : ∀ {m k : SimplexCategoryᵒᵖ} (φ : m ⟶ k)
       (ut : (X ⊗ (T : SSet.{u})).obj m),
-      (let u := ut.1; let s := ut.2.1.1; let t := ut.2.1.2
+      (let u := ut.1; let s := ut.2.val.1; let t := ut.2.val.2
        let u' := X.map φ u; let s' := (Δ[1] : SSet.{u}).map φ s;
        let t' := (Δ[1] : SSet.{u}).map φ t
        (if ∀ j, stdSimplex.asOrderHom t' j = e then f₀.app k u'
         else if stdSimplex.asOrderHom s' 0 = 0 then H₀.app k (u', t')
         else H₁.app k (u', t'))) =
-      E.map φ (let u := ut.1; let s := ut.2.1.1; let t := ut.2.1.2
+      E.map φ (let u := ut.1; let s := ut.2.val.1; let t := ut.2.val.2
         if ∀ j, stdSimplex.asOrderHom t j = e then f₀.app m u
         else if stdSimplex.asOrderHom s 0 = 0 then H₀.app m (u, t)
         else H₁.app m (u, t)) := by
@@ -239,12 +239,12 @@ lemma exists_cube_join {X E B : SSet.{u}} (p : E ⟶ B) [Fibration p]
     (α_ (A : SSet.{u}) Δ[1] Δ[1]).inv ≫ ((fst (A : SSet.{u}) Δ[1] ≫ A.ι) ▷ Δ[1]) ≫ H₀
   have hcompat : (A.ι ▷ (T : SSet.{u})) ≫ ψ = ((A : SSet.{u}) ◁ T.ι) ≫ χ := by
     ext m ⟨a, ⟨⟨s, t⟩, _⟩⟩
-    change (if ∀ j, stdSimplex.asOrderHom t j = e then f₀.app m a.1
-      else if stdSimplex.asOrderHom s 0 = 0 then H₀.app m (a.1, t)
-      else H₁.app m (a.1, t)) = H₀.app m (a.1, t)
+    change (if ∀ j, stdSimplex.asOrderHom t j = e then f₀.app m a.val
+      else if stdSimplex.asOrderHom s 0 = 0 then H₀.app m (a.val, t)
+      else H₁.app m (a.val, t)) = H₀.app m (a.val, t)
     by_cases hte : ∀ j, stdSimplex.asOrderHom t j = e
     · rw [minimal_ite_true_of hte]
-      have ht_eq : t = (const (stdSimplex.obj₀Equiv.{u}.symm e)).app m a.1 :=
+      have ht_eq : t = (const (stdSimplex.obj₀Equiv.{u}.symm e)).app m a.val :=
         minimal_stdSimplex_ext_asOrderHom hte
       rw [ht_eq]
       fin_cases e <;> rfl
@@ -279,7 +279,7 @@ lemma exists_cube_join {X E B : SSet.{u}} (p : E ⟶ B) [Fibration p]
         · exact minimal_hom_app_eq hH₁_base (u, t)
     · rw [hpushS.inr_desc_assoc, Subcomplex.unionProd.ι₂_ι_assoc]
       ext m ⟨a, ⟨s, t⟩⟩
-      exact minimal_hom_app_eq hH₀_base (a.1, t)
+      exact minimal_hom_app_eq hH₀_base (a.val, t)
   have := hS p (mem_fibrations p)
   let M : X ⊗ (Δ[1] ⊗ Δ[1]) ⟶ E := sq.lift
   let e' : Fin 2 := if e = 0 then 1 else 0
@@ -336,19 +336,19 @@ lemma exists_cube_join {X E B : SSet.{u}} (p : E ⟶ B) [Fibration p]
   · ext m ⟨a, s⟩
     let p : (Δ[1] ⊗ Δ[1] : SSet.{u}).obj m :=
       (s, (const (stdSimplex.obj₀Equiv.{u}.symm e')).app m s)
-    have hmemS : (a.1, p) ∈ S.obj m :=
-      (Subcomplex.mem_unionProd_iff A T (a.1, p)).2 (Or.inr a.2)
-    have h1 : M.app m (a.1, p) = φ.app m ⟨(a.1, p), hmemS⟩ :=
-      minimal_hom_app_eq sq.fac_left (⟨(a.1, p), hmemS⟩ : (S : SSet.{u}).obj m)
-    have h2 : φ.app m ⟨(a.1, p), hmemS⟩ = χ.app m (a, p) :=
+    have hmemS : (a.val, p) ∈ S.obj m :=
+      (Subcomplex.mem_unionProd_iff A T (a.val, p)).2 (Or.inr a.property)
+    have h1 : M.app m (a.val, p) = φ.app m ⟨(a.val, p), hmemS⟩ :=
+      minimal_hom_app_eq sq.fac_left (⟨(a.val, p), hmemS⟩ : (S : SSet.{u}).obj m)
+    have h2 : φ.app m ⟨(a.val, p), hmemS⟩ = χ.app m (a, p) :=
       minimal_hom_app_eq (hpushS.inr_desc ψ χ hcompat) (a, p)
     have hconst : (const (stdSimplex.obj₀Equiv.{u}.symm e')).app m s =
         (const (stdSimplex.obj₀Equiv.{u}.symm e')).app m a :=
       minimal_stdSimplex_ext_asOrderHom fun _ ↦ rfl
-    have hval : M.app m (a.1, p) =
-        H₀.app m (a.1, (const (stdSimplex.obj₀Equiv.{u}.symm e')).app m a) := by
+    have hval : M.app m (a.val, p) =
+        H₀.app m (a.val, (const (stdSimplex.obj₀Equiv.{u}.symm e')).app m a) := by
       rw [h1, h2]
-      change H₀.app m (a.1, (const (stdSimplex.obj₀Equiv.{u}.symm e')).app m s) = _
+      change H₀.app m (a.val, (const (stdSimplex.obj₀Equiv.{u}.symm e')).app m s) = _
       rw [hconst]
     fin_cases e
     · exact hval

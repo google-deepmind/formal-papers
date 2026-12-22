@@ -34,6 +34,12 @@ sharpness witnesses for combinatorial spheres, combinatorial balls, and cohomolo
   `AbstractSimplicialComplex.witness_cycleGraph_four_not_describe_combSphere`,
   `AbstractSimplicialComplex.witness_hasCohomDimLE_punit_and_sphere_one`:
   positive and sharpness witnesses.
+
+## References
+
+* Jean-Francois Lafont, Barry Minemyer, Gangotryi Sorcar, Matthew Stover, Joseph Wells, *High
+  dimensional hyperbolic Coxeter groups that virtually fiber*, arXiv:2502.12906 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -268,8 +274,8 @@ private lemma openSimplicialNeighborhood_union_eq_univ {ι : Type*}
     exact Z.barycentricSubdivisionRealizationHomeomorph.apply_symm_apply y
   obtain ⟨τ, hτ⟩ := (TauCeti.PreAbstractSimplicialComplex.mem_barycentricSubdivision_iff.mp
     (support_mem _ x)).1
-  have hpos : 0 < x.1 τ := Realization.pos_of_mem_support _ x hτ
-  rcases (show τ.1 ∈ A ⊔ B from hAB.symm ▸ τ.2) with hA | hB
+  have hpos : 0 < x.val τ := Realization.pos_of_mem_support _ x hτ
+  rcases (show τ.val ∈ A ⊔ B from hAB.symm ▸ τ.property) with hA | hB
   · exact Or.inl (hy ▸ (Z.barycentricSubdivisionRealizationMap_mem_openSimplicialNeighborhood_iff
       A x).mpr ((mem_openStarRealizationSet _ _).mpr ⟨τ, hA, hpos⟩))
   · exact Or.inr (hy ▸ (Z.barycentricSubdivisionRealizationMap_mem_openSimplicialNeighborhood_iff
@@ -285,18 +291,18 @@ private lemma openSimplicialNeighborhood_inter {ι : Type*}
     ⟨σ₁, ⟨hσ₁, (Finset.ext fun v ↦ (h1 v).trans (h2 v).symm) ▸ hσ₂⟩, h1⟩,
     fun ⟨σ, ⟨hA, hB⟩, h⟩ ↦ ⟨⟨σ, hA, h⟩, ⟨σ, hB, h⟩⟩⟩
 
-private def openSimplicialNeighborhoodHomotopyEquiv {ι : Type*}
+private def openSimplicialNeighborhoodHomotopyEquiv {ι : Type*} [DecidableEq ι]
     (Z : AbstractSimplicialComplex ι) {P : PreAbstractSimplicialComplex ι}
     (hPZ : P ≤ Z.toPreAbstractSimplicialComplex) :
     ContinuousMap.HomotopyEquiv P.Realization (Z.openSimplicialNeighborhood P) :=
-  (P.topRealizationHomeomorph hPZ).toHomotopyEquiv.trans {
+  (P.ambientHomeomorph P.le_top hPZ).toHomotopyEquiv.trans {
     toFun := ContinuousMap.inclusion (Z.setOf_support_mem_subset_openSimplicialNeighborhood P)
     invFun := Z.openSimplicialNeighborhoodRetraction P
     left_inv := ⟨(ContinuousMap.Homotopy.refl _).cast rfl (ContinuousMap.ext fun y ↦
       Z.openSimplicialNeighborhoodRetraction_inclusion P y)⟩
     right_inv := ⟨(Z.openSimplicialNeighborhoodDeformation P).toHomotopy.symm⟩ }
 
-private lemma inclusion_homotopic_openSimplicialNeighborhood {ι : Type u}
+private lemma inclusion_homotopic_openSimplicialNeighborhood {ι : Type u} [DecidableEq ι]
     (Z : AbstractSimplicialComplex ι) {A B : PreAbstractSimplicialComplex ι}
     (hAZ : A ≤ Z.toPreAbstractSimplicialComplex)
     (hCZ : A ⊓ B ≤ Z.toPreAbstractSimplicialComplex) :
@@ -308,13 +314,13 @@ private lemma inclusion_homotopic_openSimplicialNeighborhood {ι : Type u}
           Z.openSimplicialNeighborhood A)).comp (eUC.trans eInter.symm).toFun)
       (eUA.toFun.comp (PreAbstractSimplicialComplex.inclusion (inf_le_left : A ⊓ B ≤ A))) := by
   refine ⟨(ContinuousMap.Homotopy.refl _).cast rfl (ContinuousMap.ext fun x ↦ ?_)⟩
-  apply Subtype.ext; apply Subtype.ext; apply Finsupp.ext; intro v
+  apply Subtype.ext; apply Subtype.ext
   dsimp only [openSimplicialNeighborhoodHomotopyEquiv, ContinuousMap.HomotopyEquiv.trans,
     Homeomorph.toHomotopyEquiv, ContinuousMap.comp_apply, ContinuousMap.coe_mk,
     Homeomorph.setCongr_symm_apply]
-  exact (congrFun ((A ⊓ B).topRealizationHomeomorph_val hCZ x) v).trans
-    (congrFun (A.topRealizationHomeomorph_val hAZ
-      (PreAbstractSimplicialComplex.inclusion inf_le_left x)) v).symm
+  exact ((A ⊓ B).ambientHomeomorph_val (A ⊓ B).le_top hCZ x).trans
+    (A.ambientHomeomorph_val A.le_top hAZ
+      (PreAbstractSimplicialComplex.inclusion inf_le_left x)).symm
 
 private lemma homotopic_conj_symm {X₁ X₂ Y₁ Y₂ : Type*} [TopologicalSpace X₁]
     [TopologicalSpace X₂] [TopologicalSpace Y₁] [TopologicalSpace Y₂]
@@ -355,6 +361,7 @@ theorem hasCohomDimLE_gluing_of_contractible {ι ι' : Type u}
     (hZ : (TopCat.of (Realization Z)).HasCohomDimLE (n - 1))
     (hB' : (TopCat.of B'.Realization).HasCohomDimLE (n - 1)) :
     (TopCat.of (Realization Z')).HasCohomDimLE (n - 1) := by
+  classical
   have hAZ : A ≤ Z.toPreAbstractSimplicialComplex := hAB ▸ le_sup_left
   have hBZ : B ≤ Z.toPreAbstractSimplicialComplex := hAB ▸ le_sup_right
   have hAZ' : A' ≤ Z'.toPreAbstractSimplicialComplex := hAB' ▸ le_sup_left

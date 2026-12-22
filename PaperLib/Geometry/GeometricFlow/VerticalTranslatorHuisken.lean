@@ -38,6 +38,9 @@ axioms.
 
 * G. Huisken, *Asymptotic behavior for singularities of the mean curvature flow*, J. Differential
   Geom. **31** (1990), no. 1, 285–299.
+* John Man Shun Ma, Yuan Shyong Ooi, Juncheol Pyo, *Rigidity results for mean curvature flow
+  graphical translators moving in non-graphical direction*, arXiv:2210.03707 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -801,12 +804,12 @@ private lemma exists_radialCutoff_deriv_bound :
   rcases lt_or_ge ‖x‖ R with hxR | _
   · have hlt := (div_lt_one (sq_pos_of_pos hR)).mpr
       (pow_lt_pow_left₀ hxR (norm_nonneg x) two_ne_zero)
-    rw [Real.smoothTransition.deriv_of_one_lt (by linarith), zero_mul, abs_zero]; positivity
+    rw [Real.smoothTransition.deriv_of_one_le (by linarith), zero_mul, abs_zero]; positivity
   · rcases lt_or_ge (√2 * R) ‖x‖ with hxr | hxr
     · have h1 := pow_lt_pow_left₀ hxr (by positivity) two_ne_zero
       rw [mul_pow, Real.sq_sqrt (by norm_num)] at h1
       have harg : 2 - ‖x‖ ^ 2 / R ^ 2 < 0 := by linarith [(lt_div_iff₀ (sq_pos_of_pos hR)).mpr h1]
-      rw [Real.smoothTransition.deriv_of_neg harg, zero_mul, abs_zero]; positivity
+      rw [Real.smoothTransition.deriv_of_nonpos harg.le, zero_mul, abs_zero]; positivity
     · have hinner : |⟪x, EuclideanSpace.single i (1 : ℝ)⟫_ℝ| ≤ √2 * R :=
         (abs_real_inner_le_norm x (EuclideanSpace.single i (1 : ℝ))).trans (by simpa using hxr)
       have hdM : |deriv Real.smoothTransition (2 - ‖x‖ ^ 2 / R ^ 2)| ≤ M := by

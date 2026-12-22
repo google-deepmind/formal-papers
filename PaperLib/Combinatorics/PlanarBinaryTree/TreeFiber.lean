@@ -30,6 +30,11 @@ cardinality recursion, and fiber partition of `Equiv.Perm (Fin n)` over
   `BinaryTree.sum_treesOfNumNodesEq_treeFiber`: permutation fibers of trees, canonical
   product-with-shuffle equivalences, disjointness, binomial fiber counts, and degree-`n` fiber
   partitions.
+
+## References
+
+* João N. Esteves, *A Quantization of the Loday-Ronco Hopf Algebra*, arXiv:2109.09680 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -189,7 +194,7 @@ noncomputable def maxSplitEquiv (m : ℕ) :
   invFun s :=
     insertMaxAt s.1
       ((finCongr (Nat.add_sub_of_le (Fin.is_le s.1))).permCongr
-        (s.2.2.2.1 * concatPerm s.2.1 s.2.2.1))
+        (s.2.2.2.val * concatPerm s.2.1 s.2.2.1))
   left_inv σ := by
     dsimp only [maxSplitAt]
     set p := σ⁻¹ (Fin.last m)
@@ -226,7 +231,7 @@ theorem maxSplitEquiv_symm_apply {m : ℕ}
     (maxSplitEquiv m).symm s =
       insertMaxAt s.1
         ((finCongr (Nat.add_sub_of_le (Fin.is_le s.1))).permCongr
-          (s.2.2.2.1 * concatPerm s.2.1 s.2.2.1)) := by rfl
+          (s.2.2.2.val * concatPerm s.2.1 s.2.2.1)) := by rfl
 
 /-- The Loday--Ronco surjection from `Equiv.Perm (Fin n)` to planar binary trees
 `BinaryTree Unit`, defined recursively by splitting at the maximum value `Fin.last m`. -/
@@ -563,18 +568,18 @@ private noncomputable def treeFiberNodeToFun (l r : BinaryTree Unit)
     (σ : ↥(treeFiber (l △ r))) :
     ↥(treeFiber l) × ↥(treeFiber r) × ↥(shufflesFinset l.numNodes r.numNodes) :=
   let m := l.numNodes + r.numNodes
-  let s := maxSplitEquiv m σ.1
+  let s := maxSplitEquiv m σ.val
   have ht : s.2.1.permToTree △ s.2.2.1.permToTree = l △ r :=
-    (permToTree_succ (m := m) σ.1).symm.trans (mem_treeFiber.mp σ.2)
+    (permToTree_succ (m := m) σ.val).symm.trans (mem_treeFiber.mp σ.property)
   have hl : s.2.1.permToTree = l := (BinaryTree.node.injEq _ _ _ _ _ _).mp ht |>.2.1
   have hr : s.2.2.1.permToTree = r := (BinaryTree.node.injEq _ _ _ _ _ _).mp ht |>.2.2
   have hp : s.1.val = l.numNodes := (numNodes_permToTree s.2.1).symm.trans (congrArg numNodes hl)
   have hq : m - s.1.val = r.numNodes := by omega
   (⟨(finCongr hp).permCongr s.2.1, mem_treeFiber.mpr (by simpa using hl)⟩,
    ⟨(finCongr hq).permCongr s.2.2.1, mem_treeFiber.mpr (by simpa using hr)⟩,
-   ⟨(finCongr (by omega : s.1.val + (m - s.1.val) = m)).permCongr s.2.2.2.1,
+   ⟨(finCongr (by omega : s.1.val + (m - s.1.val) = m)).permCongr s.2.2.2.val,
     mem_shufflesFinset.mpr
-      (isShufflePerm_permCongr hp hq _ (mem_shufflesFinset.mp s.2.2.2.2))⟩)
+      (isShufflePerm_permCongr hp hq _ (mem_shufflesFinset.mp s.2.2.2.property))⟩)
 
 private lemma treeFiberJoinMap_of_maxSplit {l r : BinaryTree Unit}
     (σ : Equiv.Perm (Fin (l.numNodes + r.numNodes + 1))) (hσ : σ.permToTree = l △ r) :
@@ -587,12 +592,12 @@ private lemma treeFiberJoinMap_of_maxSplit {l r : BinaryTree Unit}
       (numNodes_permToTree s.2.1).symm.trans (congrArg numNodes hl)
     have hq : m - s.1.val = r.numNodes := by omega
     treeFiberJoinMap l r ((finCongr hp).permCongr s.2.1) ((finCongr hq).permCongr s.2.2.1)
-      ((finCongr (by omega : s.1.val + (m - s.1.val) = m)).permCongr s.2.2.2.1) = σ := by
+      ((finCongr (by omega : s.1.val + (m - s.1.val) = m)).permCongr s.2.2.2.val) = σ := by
   intro m s ht hl hp hq
   have hp0 : s.1 = ⟨l.numNodes, Nat.lt_succ_of_le (Nat.le_add_right _ _)⟩ := Fin.ext hp
   have hs_eq : insertMaxAt s.1
       ((finCongr (Nat.add_sub_of_le (Fin.is_le s.1))).permCongr
-        (s.2.2.2.1 * concatPerm s.2.1 s.2.2.1)) = σ := (maxSplitEquiv m).left_inv σ
+        (s.2.2.2.val * concatPerm s.2.1 s.2.2.1)) = σ := (maxSplitEquiv m).left_inv σ
   have haux : ∀ (q : Fin (m + 1))
       (hq0 : q = ⟨l.numNodes, Nat.lt_succ_of_le (Nat.le_add_right _ _)⟩)
       (a : Equiv.Perm (Fin q.val)) (b : Equiv.Perm (Fin (m - q.val)))
@@ -606,7 +611,7 @@ private lemma treeFiberJoinMap_of_maxSplit {l r : BinaryTree Unit}
     rintro q rfl a b c ha hb hc
     dsimp only [treeFiberJoinMap]; congr 1
     rw [← permCongr_concatPerm ha hb hc, ← Equiv.permCongr_mul]
-  exact (haux s.1 hp0 s.2.1 s.2.2.1 s.2.2.2.1 hp hq _).trans hs_eq
+  exact (haux s.1 hp0 s.2.1 s.2.2.1 s.2.2.2.val hp hq _).trans hs_eq
 
 /-- Canonical bijection between `treeFiber (l △ r)` and
 `treeFiber l × treeFiber r × shufflesFinset l.numNodes r.numNodes`. -/
@@ -615,24 +620,24 @@ noncomputable def treeFiberNodeEquiv (l r : BinaryTree Unit) :
       ↥(treeFiber l) × ↥(treeFiber r) × ↥(shufflesFinset l.numNodes r.numNodes) where
   toFun := treeFiberNodeToFun l r
   invFun z :=
-    ⟨treeFiberJoinMap l r z.1.1 z.2.1.1 z.2.2.1, mem_treeFiber.mpr <| by
-      rw [permToTree_treeFiberJoinMap (mem_shufflesFinset.mp z.2.2.2),
-        mem_treeFiber.mp z.1.2, mem_treeFiber.mp z.2.1.2]⟩
+    ⟨treeFiberJoinMap l r z.1.val z.2.1.val z.2.2.val, mem_treeFiber.mpr <| by
+      rw [permToTree_treeFiberJoinMap (mem_shufflesFinset.mp z.2.2.property),
+        mem_treeFiber.mp z.1.property, mem_treeFiber.mp z.2.1.property]⟩
   left_inv σ := Subtype.ext <| by
     dsimp only [treeFiberNodeToFun]
-    exact treeFiberJoinMap_of_maxSplit σ.1 (mem_treeFiber.mp σ.2)
+    exact treeFiberJoinMap_of_maxSplit σ.val (mem_treeFiber.mp σ.property)
   right_inv z := by
     rcases z with ⟨⟨ρ, hρ⟩, ⟨τ, hτ⟩, ⟨w, hw⟩⟩
     let σ' : ↥(treeFiber (l △ r)) :=
       ⟨treeFiberJoinMap l r ρ τ w, mem_treeFiber.mpr <| by
         rw [permToTree_treeFiberJoinMap (mem_shufflesFinset.mp hw),
           mem_treeFiber.mp hρ, mem_treeFiber.mp hτ]⟩
-    have hleft : treeFiberJoinMap l r (treeFiberNodeToFun l r σ').1.1
-        (treeFiberNodeToFun l r σ').2.1.1 (treeFiberNodeToFun l r σ').2.2.1 =
+    have hleft : treeFiberJoinMap l r (treeFiberNodeToFun l r σ').1.val
+        (treeFiberNodeToFun l r σ').2.1.val (treeFiberNodeToFun l r σ').2.2.val =
         treeFiberJoinMap l r ρ τ w := by
       dsimp only [treeFiberNodeToFun]
-      exact treeFiberJoinMap_of_maxSplit σ'.1 (mem_treeFiber.mp σ'.2)
-    obtain ⟨h1, h2, h3⟩ := treeFiberJoinMap_inj (treeFiberNodeToFun l r σ').2.2.2 hw hleft
+      exact treeFiberJoinMap_of_maxSplit σ'.val (mem_treeFiber.mp σ'.property)
+    obtain ⟨h1, h2, h3⟩ := treeFiberJoinMap_inj (treeFiberNodeToFun l r σ').2.2.property hw hleft
     exact Prod.ext (Subtype.ext h1) (Prod.ext (Subtype.ext h2) (Subtype.ext h3))
 
 /-- Explicit inverse formula for `BinaryTree.treeFiberNodeEquiv`. -/
@@ -640,7 +645,7 @@ theorem treeFiberNodeEquiv_symm_apply (l r : BinaryTree Unit)
     (z : ↥(treeFiber l) × ↥(treeFiber r) × ↥(shufflesFinset l.numNodes r.numNodes)) :
     ((treeFiberNodeEquiv l r).symm z : Equiv.Perm (Fin (l △ r).numNodes)) =
       insertMaxAt ⟨l.numNodes, Nat.lt_succ_of_le (Nat.le_add_right _ _)⟩
-        (z.2.2.1 * concatPerm z.1.1 z.2.1.1) := by rfl
+        (z.2.2.val * concatPerm z.1.val z.2.1.val) := by rfl
 
 /-- Characterization of membership in `treeFiber (l △ r)` via `treeFiber l`, `treeFiber r`, and
 `(l.numNodes, r.numNodes)`-shuffles. -/
@@ -653,7 +658,7 @@ theorem mem_treeFiber_node_iff {l r : BinaryTree Unit}
   constructor
   · intro hσ
     let z := treeFiberNodeEquiv l r ⟨σ, hσ⟩
-    refine ⟨z.1.1, z.1.2, z.2.1.1, z.2.1.2, z.2.2.1, z.2.2.2, ?_⟩
+    refine ⟨z.1.val, z.1.property, z.2.1.val, z.2.1.property, z.2.2.val, z.2.2.property, ?_⟩
     have hinv := congrArg Subtype.val ((treeFiberNodeEquiv l r).symm_apply_apply ⟨σ, hσ⟩)
     rw [treeFiberNodeEquiv_symm_apply] at hinv
     exact hinv.symm
@@ -685,17 +690,17 @@ theorem sum_treeFiber_node {M : Type*} [AddCommMonoid M] (l r : BinaryTree Unit)
       f (treeFiberJoinMap l r ρ τ w)
   rw [← (treeFiber (l △ r)).sum_attach f, ← Finset.univ_eq_attach]
   rw [Fintype.sum_equiv (treeFiberNodeEquiv l r) _
-    (fun z ↦ f (treeFiberJoinMap l r z.1.1 z.2.1.1 z.2.2.1)) (fun σ ↦ by
+    (fun z ↦ f (treeFiberJoinMap l r z.1.val z.2.1.val z.2.2.val)) (fun σ ↦ by
       have h := (treeFiberNodeEquiv l r).left_inv σ
-      exact congrArg (fun x : ↥(treeFiber (l △ r)) ↦ f x.1) h.symm)]
+      exact congrArg (fun x : ↥(treeFiber (l △ r)) ↦ f x.val) h.symm)]
   simp only [Fintype.sum_prod_type, Finset.univ_eq_attach]
   rw [Finset.sum_attach (treeFiber l) fun ρ ↦
     ∑ τ ∈ (treeFiber r).attach, ∑ w ∈ (shufflesFinset l.numNodes r.numNodes).attach,
-      f (treeFiberJoinMap l r ρ τ.1 w.1)]
+      f (treeFiberJoinMap l r ρ τ.val w.val)]
   refine Finset.sum_congr rfl fun ρ _ ↦ ?_
   rw [Finset.sum_attach (treeFiber r) fun τ ↦
     ∑ w ∈ (shufflesFinset l.numNodes r.numNodes).attach,
-      f (treeFiberJoinMap l r ρ τ w.1)]
+      f (treeFiberJoinMap l r ρ τ w.val)]
   refine Finset.sum_congr rfl fun τ _ ↦ ?_
   exact Finset.sum_attach (shufflesFinset l.numNodes r.numNodes) fun w ↦
     f (treeFiberJoinMap l r ρ τ w)
@@ -704,7 +709,8 @@ theorem sum_treeFiber_node {M : Type*} [AddCommMonoid M] (l r : BinaryTree Unit)
 theorem treesOfNumNodesEq_biUnion_treeFiber (n : ℕ) :
     (Finset.univ : Finset (Equiv.Perm (Fin n))) =
       (treesOfNumNodesEq n).attach.biUnion fun t ↦
-        (treeFiber t.1).map (finCongr (mem_treesOfNumNodesEq.mp t.2)).permCongr.toEmbedding := by
+        (treeFiber t.val).map (finCongr
+          (mem_treesOfNumNodesEq.mp t.property)).permCongr.toEmbedding := by
   ext σ
   simp only [Finset.mem_univ, Finset.mem_biUnion, Finset.mem_attach, true_and, Finset.mem_map,
     mem_treeFiber, true_iff]
@@ -718,8 +724,8 @@ theorem treesOfNumNodesEq_biUnion_treeFiber (n : ℕ) :
 theorem sum_treesOfNumNodesEq_treeFiber {M : Type*} [AddCommMonoid M] (n : ℕ)
     (f : Equiv.Perm (Fin n) → M) :
     ∑ σ : Equiv.Perm (Fin n), f σ =
-      ∑ t ∈ (treesOfNumNodesEq n).attach, ∑ σ ∈ treeFiber t.1,
-        f ((finCongr (mem_treesOfNumNodesEq.mp t.2)).permCongr σ) := by
+      ∑ t ∈ (treesOfNumNodesEq n).attach, ∑ σ ∈ treeFiber t.val,
+        f ((finCongr (mem_treesOfNumNodesEq.mp t.property)).permCongr σ) := by
   conv_lhs => rw [treesOfNumNodesEq_biUnion_treeFiber n]
   rw [Finset.sum_biUnion]
   · refine Finset.sum_congr rfl fun t _ ↦ Finset.sum_map _ _ _
@@ -727,8 +733,8 @@ theorem sum_treesOfNumNodesEq_treeFiber {M : Type*} [AddCommMonoid M] (n : ℕ)
     refine Finset.disjoint_left.mpr fun σ h₁ h₂ ↦ ?_
     obtain ⟨σ₁, hσ₁, rfl⟩ := Finset.mem_map.mp h₁
     obtain ⟨σ₂, hσ₂, heq⟩ := Finset.mem_map.mp h₂
-    have ht1 : σ₁.permToTree = t₁.1 := mem_treeFiber.mp hσ₁
-    have ht2 : σ₂.permToTree = t₂.1 := mem_treeFiber.mp hσ₂
+    have ht1 : σ₁.permToTree = t₁.val := mem_treeFiber.mp hσ₁
+    have ht2 : σ₂.permToTree = t₂.val := mem_treeFiber.mp hσ₂
     have heq' := congrArg permToTree heq
     simp only [Equiv.coe_toEmbedding] at heq'
     rw [permToTree_permCongr_finCongr, permToTree_permCongr_finCongr, ht1, ht2] at heq'

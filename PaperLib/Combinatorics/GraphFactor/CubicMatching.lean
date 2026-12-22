@@ -53,6 +53,11 @@ and `SimpleGraph.Subgraph.IsPerfectMatching` carriers via Tutte's $1$-factor the
   `SimpleGraph.exists_isPerfectMatching_of_bridgeless_of_ncard`.
 - `SimpleGraph.exists_isPerfectMatching_avoiding_two_top_fin_four`,
   `SimpleGraph.not_exists_isPerfectMatching_deleteEdges_three_top_fin_four`.
+
+## References
+
+* Moharram N. Iradmusa, *Counterexamples to a conjecture on matching Kneser graphs*,
+  arXiv:2107.04998 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -114,8 +119,8 @@ private lemma cut_darts_odd_of_cubic_odd [Fintype V] [DecidableEq V] {G : Simple
         exact Prod.ext (congrArg Subtype.val (congrArg Prod.fst hpq))
           (congrArg Subtype.val (congrArg Prod.snd hpq))
       · intro q hq
-        refine ⟨(q.1.1, q.2.1), Finset.mem_filter.mpr
-          ⟨Finset.mem_product.mpr ⟨q.1.2, q.2.2⟩, (Finset.mem_filter.mp hq).2⟩, ?_⟩
+        refine ⟨(q.1.val, q.2.val), Finset.mem_filter.mpr
+          ⟨Finset.mem_product.mpr ⟨q.1.property, q.2.property⟩, (Finset.mem_filter.mp hq).2⟩, ?_⟩
         ext <;> rfl
     rw [heq]
     exact even_two_mul _
@@ -239,7 +244,7 @@ private lemma not_isTutteViolator_deleteEdges_two [Fintype V]
   have hcomp_not_U : ∀ c : H.ConnectedComponent, ∀ v ∈ compVerts c, v ∉ U := by
     intro c v hv
     obtain ⟨w, -, rfl⟩ := Finset.mem_image.mp hv
-    exact w.2.2
+    exact w.property.2
   have hcomp_disj : Pairwise fun c₁ c₂ : H.ConnectedComponent ↦
       Disjoint (compVerts c₁) (compVerts c₂) := by
     intro c₁ c₂ hne
@@ -251,9 +256,9 @@ private lemma not_isTutteViolator_deleteEdges_two [Fintype V]
     exact hne (ConnectedComponent.eq_of_common_vertex (Set.mem_toFinset.mp hw₁)
       (hweq ▸ Set.mem_toFinset.mp hw₂))
   let dartSet (c : H.oddComponents) : Finset (V × V) :=
-    ((compVerts c.1 ×ˢ (compVerts c.1)ᶜ).filter fun p : V × V ↦ G.Adj p.1 p.2)
+    ((compVerts c.val ×ˢ (compVerts c.val)ᶜ).filter fun p : V × V ↦ G.Adj p.1 p.2)
   have hdart_lb : ∀ c : H.oddComponents, 3 ≤ (dartSet c).card := fun c ↦
-    three_le_cut_darts_of_bridgeless_cubic hreg hbr (by rw [hcomp_card c.1]; exact c.2)
+    three_le_cut_darts_of_bridgeless_cubic hreg hbr (by rw [hcomp_card c.val]; exact c.property)
   let totalDarts : Finset (H.oddComponents × (V × V)) :=
     Finset.univ.sigma dartSet |>.map ⟨fun x ↦ (x.1, x.2), fun a b h ↦ by
       cases a; cases b; simp only [Prod.mk.injEq] at h; rcases h with ⟨rfl, rfl⟩; rfl⟩
@@ -281,8 +286,8 @@ private lemma not_isTutteViolator_deleteEdges_two [Fintype V]
     have hx' := Finset.mem_filter.mp hx
     obtain ⟨hprod, hadj⟩ := Finset.mem_filter.mp (hmem_dart _ hx'.1)
     obtain ⟨huC, hvCc⟩ := Finset.mem_product.mp hprod
-    have hvC : v ∉ compVerts c.1 := Finset.mem_compl.mp hvCc
-    have huU : u ∉ U := hcomp_not_U c.1 u huC
+    have hvC : v ∉ compVerts c.val := Finset.mem_compl.mp hvCc
+    have huU : u ∉ U := hcomp_not_U c.val u huC
     by_contra hvU
     have hadj_G' : G'.Adj u v := by
       refine deleteEdges_adj.mpr ⟨hadj, ?_⟩
@@ -295,9 +300,9 @@ private lemma not_isTutteViolator_deleteEdges_two [Fintype V]
       Subgraph.deleteVerts_adj.mpr ⟨Set.mem_univ u, huU, Set.mem_univ v, hvU, hadj_G'⟩
     obtain ⟨w, hw_supp, hw_eq⟩ := Finset.mem_image.mp huC
     have hw_eq' : w = uH := Subtype.ext hw_eq
-    have huH_supp : uH ∈ c.1.supp := hw_eq' ▸ Set.mem_toFinset.mp hw_supp
-    have hvH_supp : vH ∈ c.1.supp :=
-      ((c.1.mem_supp_congr_adj hadj_H).mp huH_supp)
+    have huH_supp : uH ∈ c.val.supp := hw_eq' ▸ Set.mem_toFinset.mp hw_supp
+    have hvH_supp : vH ∈ c.val.supp :=
+      ((c.val.mem_supp_congr_adj hadj_H).mp huH_supp)
     exact hvC (Finset.mem_image.mpr ⟨vH, Set.mem_toFinset.mpr hvH_supp, rfl⟩)
   have hcaseA_ub : caseA.card ≤ 3 * U.ncard := by
     let targetA := Finset.univ.filter fun q : V × V ↦ q.1 ∈ U ∧ G.Adj q.1 q.2

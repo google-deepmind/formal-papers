@@ -4,6 +4,7 @@ public import PaperLib.Analysis.OrthogonalPolynomials.Wilson.Integral
 public import PaperLib.Analysis.SpecialFunctions.Racah
 
 import PaperLib.Analysis.SpecialFunctions.Hypergeometric.Balanced
+import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # Wilson Polynomials: Hypergeometric Form, Orthogonality, and Three-Term Recurrence
@@ -29,6 +30,11 @@ and `Hypergeometric.terminatingGeneralized_pfaffSaalschutz`.
   `Polynomial.wilson_three_term_recurrence_zero`, `Polynomial.wilson_three_term_recurrence`.
 * Witnesses: `Polynomial.normalizedWilsonPoly_half_one_witness`,
   `Polynomial.wilsonNormSq_half_zero_witness`, `Polynomial.wilsonNormSq_half_one_witness`.
+
+## References
+
+* Hongrui Yuan, *The Casimir on the $K$-fixed tensor square of the minimal representation of
+  $G_{2(2)}$*, arXiv:2610.24656 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -488,7 +494,7 @@ private lemma ascPochhammer_top_succ (S : ℝ) (n : ℕ) :
     ((n : ℝ) + S - 1) * (ascPochhammer ℝ (n + 1)).eval ((n : ℝ) + S) =
       (2 * (n : ℝ) + S - 1) * (2 * (n : ℝ) + S) *
         (ascPochhammer ℝ n).eval ((n : ℝ) + S - 1) := by
-  have h := Hypergeometric.ascPochhammer_eval_succ_left (R := ℝ) (n + 1) ((n : ℝ) + S - 1)
+  have h := TauCeti.ascPochhammer_succ_eval_left (R := ℝ) (n + 1) ((n : ℝ) + S - 1)
   rw [show (n : ℝ) + S - 1 + 1 = (n : ℝ) + S by ring] at h
   rw [← h, ascPochhammer_succ_eval, ascPochhammer_succ_eval]; push_cast; ring
 
@@ -637,8 +643,11 @@ private lemma integral_Ioi_normalizedWilsonPoly_mul_wilsonBasisPoly {a b c d : �
   rw [sum_congr rfl hterm, ← sum_mul]
   have hE := (ascPochhammer_eval_pos (by linarith : 0 < a + b) n).ne'
   have hEAB_eq : (a + b) - ((n : ℝ) + S - 1) - (a + b + k) = 1 - (S + k) - n := by ring
+  have hrefl : ∀ x : ℝ,
+      (ascPochhammer ℝ n).eval (1 - x - n) = (-1 : ℝ) ^ n * (ascPochhammer ℝ n).eval x :=
+    fun x ↦ by simpa using TauCeti.ascPochhammer_eval_one_sub_sub_add x n 0
   have hEAB : (ascPochhammer ℝ n).eval ((a + b) - ((n : ℝ) + S - 1) - (a + b + k)) ≠ 0 := by
-    rw [hEAB_eq, Hypergeometric.ascPochhammer_eval_one_sub_sub_nat]
+    rw [hEAB_eq, hrefl]
     exact mul_ne_zero (pow_ne_zero n (by norm_num))
       (ascPochhammer_eval_pos (by positivity : 0 < S + k) n).ne'
   have hps := Hypergeometric.terminatingGeneralized_pfaffSaalschutz
@@ -647,9 +656,7 @@ private lemma integral_Ioi_normalizedWilsonPoly_mul_wilsonBasisPoly {a b c d : �
     show 1 + ((n : ℝ) + S - 1) + (a + b + k) - (a + b) - n = S + k by ring] at hps
   rw [hps, hIb, ← mul_assoc]; congr 1
   rw [hEAB_eq, show (a + b) - ((n : ℝ) + S - 1) = 1 - (c + d) - n by dsimp only [S]; ring,
-    show (a + b) - (a + b + k) = -(k : ℝ) by ring,
-    Hypergeometric.ascPochhammer_eval_one_sub_sub_nat,
-    Hypergeometric.ascPochhammer_eval_one_sub_sub_nat]
+    show (a + b) - (a + b + k) = -(k : ℝ) by ring, hrefl, hrefl]
   have hsign : (-1 : ℝ) ^ n ≠ 0 := pow_ne_zero n (by norm_num)
   have hSk_n := (ascPochhammer_eval_pos (by positivity : 0 < S + k) n).ne'
   have hSk_k := (ascPochhammer_eval_pos hS k).ne'
@@ -678,7 +685,7 @@ theorem integral_Ioi_normalizedWilsonPoly_mul_wilsonBasisPoly_self {a b c d : �
   have h2n : (ascPochhammer ℝ (2 * n)).eval (a + b + c + d) =
       (ascPochhammer ℝ n).eval (a + b + c + d) *
         (ascPochhammer ℝ n).eval (a + b + c + d + n) := by
-    rw [two_mul, Hypergeometric.ascPochhammer_eval_add]
+    rw [two_mul, TauCeti.ascPochhammer_add_eval]
   have hab := (ascPochhammer_eval_pos (by linarith : 0 < a + b) n).ne'
   have hS1 := (ascPochhammer_eval_pos (by linarith : 0 < a + b + c + d) n).ne'
   have hS2 := (ascPochhammer_eval_pos (by positivity : 0 < a + b + c + d + n) n).ne'

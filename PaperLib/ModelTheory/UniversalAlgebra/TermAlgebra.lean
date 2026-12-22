@@ -54,6 +54,11 @@ into direct products of structures in `K`.
   `FirstOrder.Language.Congruence.exists_isFullyInvariant_nontrivial`,
   `FirstOrder.Language.Congruence.exists_not_isFullyInvariant_nontrivial`: domain-authentic
   witnesses over `FirstOrder.Language.ring`.
+
+## References
+
+* Sándor Jenei, *Densification in classes of involutive commutative residuated lattices*,
+  arXiv:2312.05845 (2023) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -747,8 +752,8 @@ def SeparatingIdx (K : Set (CategoryTheory.Bundled.{w} L.Structure)) (α : Type 
 at which the two terms of `j` evaluate to distinct elements. -/
 theorem exists_separating (K : Set (CategoryTheory.Bundled.{w} L.Structure))
     (α : Type w') (j : SeparatingIdx K α) :
-    ∃ A ∈ K, ∃ v : α → A, j.1.1.realize v ≠ j.1.2.realize v := by
-  have hj := j.2
+    ∃ A ∈ K, ∃ v : α → A, j.val.1.realize v ≠ j.val.2.realize v := by
+  have hj := j.property
   rw [equationalCongruence_rel] at hj
   push Not at hj
   rcases hj with ⟨A, hA, hv⟩
@@ -774,7 +779,7 @@ noncomputable def separatingVal (K : Set (CategoryTheory.Bundled.{w} L.Structure
 /-- `separatingVal K α j` distinguishes the two terms of `j : SeparatingIdx K α`. -/
 theorem separatingVal_ne (K : Set (CategoryTheory.Bundled.{w} L.Structure))
     (α : Type w') (j : SeparatingIdx K α) :
-    j.1.1.realize (separatingVal K α j) ≠ j.1.2.realize (separatingVal K α j) :=
+    j.val.1.realize (separatingVal K α j) ≠ j.val.2.realize (separatingVal K α j) :=
   (exists_separating K α j).choose_spec.2.choose_spec
 
 /-- Canonical injective product `L`-homomorphism from `FreeAlgebra K α` into

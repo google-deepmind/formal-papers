@@ -238,8 +238,8 @@ theorem gerhardtLunardi_maximal_parabolic_continuation_proof
   by_cases hQ_emp : (closure Q).Nonempty
   · have hloc_ext : ∀ p : closure Q, ∃ r > 0, ∃ δ > 0, δ < τ₁ ∧
         ∃ u_ext : EuclideanSpace ℝ (Fin n) × ℝ → ℝ,
-          ContDiffOn ℝ ∞ u_ext (ball p.1 r ×ˢ Ioo (-δ) δ) ∧
-          ∀ x ∈ ball p.1 r ∩ closure Q, ∀ t ∈ Ico (0 : ℝ) δ,
+          ContDiffOn ℝ ∞ u_ext (ball p.val r ×ˢ Ioo (-δ) δ) ∧
+          ∀ x ∈ ball p.val r ∩ closure Q, ∀ t ∈ Ico (0 : ℝ) δ,
             u_ext (x, t) = w 0 (slabMk x (projIcc 0 τ₁ hτ₁.le t)) := by
       rintro ⟨x₀, hx₀_cl⟩
       by_cases hx₀_Q : x₀ ∈ Q
@@ -278,7 +278,7 @@ theorem gerhardtLunardi_maximal_parabolic_continuation_proof
           hw_succ (uCoeff F_s u_cur) hw_init_sm hw_init hw_0bc hw_kbc
     choose r_pt hr_pt δ_pt hδ_pt hδ_lt u_pt hu_cd hu_eq using hloc_ext
     obtain ⟨s, hs⟩ := hQ.isCompact_closure.elim_finite_subcover
-      (fun p : closure Q ↦ ball p.1 (r_pt p)) (fun _ ↦ isOpen_ball)
+      (fun p : closure Q ↦ ball p.val (r_pt p)) (fun _ ↦ isOpen_ball)
       fun x hx ↦ mem_iUnion.mpr ⟨⟨x, hx⟩, mem_ball_self (hr_pt ⟨x, hx⟩)⟩
     obtain ⟨x_any, hx_any⟩ := hQ_emp
     have hs_ne : s.Nonempty := by
@@ -288,8 +288,8 @@ theorem gerhardtLunardi_maximal_parabolic_continuation_proof
       exact ⟨p, hp⟩
     let N : ℕ := s.card
     have hN_pos : 0 < N := hs_ne.card_pos
-    let pts : Fin N → closure Q := fun i ↦ (s.equivFin.symm i).1
-    let W : Fin N → Set (EuclideanSpace ℝ (Fin n)) := fun i ↦ ball (pts i).1 (r_pt (pts i))
+    let pts : Fin N → closure Q := fun i ↦ (s.equivFin.symm i).val
+    let W : Fin N → Set (EuclideanSpace ℝ (Fin n)) := fun i ↦ ball (pts i).val (r_pt (pts i))
     have hW_cov : closure Q ⊆ ⋃ i : Fin N, W i := fun x hx ↦ by
       have hx' := hs hx
       simp only [mem_iUnion] at hx'

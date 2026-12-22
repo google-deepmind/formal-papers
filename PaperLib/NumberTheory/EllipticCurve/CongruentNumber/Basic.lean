@@ -67,6 +67,8 @@ Elementary and Diophantine foundations of the congruent number problem:
   DOI `10.1007/978-1-4757-2103-4`.
 - J. B. Tunnell, *A classical Diophantine problem and modular forms of weight $3/2$*,
   Inventiones Mathematicae 72 (1983), no. 2, 323–334, DOI `10.1007/bf01389327`.
+* David Goldberg, *Triangle Sides for Congruent Numbers less than 10,000*, arXiv:2106.07373
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -804,11 +806,11 @@ def congruentOddSideEquivPQ {N : ℕ} (hN : Squarefree N) (hpos : 0 < N) :
     { s : ℕ × ℕ × ℕ × ℕ // IsCongruentSideRep N s.1 s.2.1 s.2.2.1 s.2.2.2 ∧ Odd s.1 } ≃
       { pq : ℕ × ℕ // IsCongruentPQ N pq.1 pq.2 } where
   toFun s :=
-    ⟨congruentSideToPQ s.1.1 s.1.2.1 s.1.2.2.1 s.1.2.2.2,
-      (sideToPQ_spec_of_squarefree hN s.2.1 s.2.2).1⟩
+    ⟨congruentSideToPQ s.val.1 s.val.2.1 s.val.2.2.1 s.val.2.2.2,
+      (sideToPQ_spec_of_squarefree hN s.property.1 s.property.2).1⟩
   invFun pq :=
-    ⟨congruentPQToSide N pq.1.1 pq.1.2,
-      pq.2.isCongruentSideRep.1, pq.2.isCongruentSideRep.2.1⟩
+    ⟨congruentPQToSide N pq.val.1 pq.val.2,
+      pq.property.isCongruentSideRep.1, pq.property.isCongruentSideRep.2.1⟩
   left_inv := by
     rintro ⟨⟨α₁, α₂, β₁, β₂⟩, hs, hodd⟩
     obtain ⟨_, hA, hB⟩ := sideToPQ_spec_of_squarefree hN hs hodd
@@ -849,7 +851,7 @@ def congruentOddSideEquivPQ {N : ℕ} (hN : Squarefree N) (hpos : 0 < N) :
 theorem congruentOddSideEquivPQ_apply {N : ℕ} (hN : Squarefree N) (hpos : 0 < N)
     (s : { s : ℕ × ℕ × ℕ × ℕ // IsCongruentSideRep N s.1 s.2.1 s.2.2.1 s.2.2.2 ∧ Odd s.1 }) :
     ((congruentOddSideEquivPQ hN hpos s : { pq : ℕ × ℕ // IsCongruentPQ N pq.1 pq.2 }) : ℕ × ℕ) =
-      congruentSideToPQ s.1.1 s.1.2.1 s.1.2.2.1 s.1.2.2.2 := by
+      congruentSideToPQ s.val.1 s.val.2.1 s.val.2.2.1 s.val.2.2.2 := by
   rfl
 
 @[simp]
@@ -857,41 +859,41 @@ theorem congruentOddSideEquivPQ_symm_apply {N : ℕ} (hN : Squarefree N) (hpos :
     (pq : { pq : ℕ × ℕ // IsCongruentPQ N pq.1 pq.2 }) :
     (((congruentOddSideEquivPQ hN hpos).symm pq :
         { s : ℕ × ℕ × ℕ × ℕ // IsCongruentSideRep N s.1 s.2.1 s.2.2.1 s.2.2.2 ∧ Odd s.1 }) :
-      ℕ × ℕ × ℕ × ℕ) = congruentPQToSide N pq.1.1 pq.1.2 := by
+      ℕ × ℕ × ℕ × ℕ) = congruentPQToSide N pq.val.1 pq.val.2 := by
   rfl
 
 /-- Forward Euclid characterization of `PaperLib.Nat.congruentOddSideEquivPQ`: $(P, Q)$ satisfies
 $P^2 - Q^2 = \alpha_1 \beta_2$ and $2 P Q = \alpha_2 \beta_1$. -/
 theorem congruentOddSideEquivPQ_spec {N : ℕ} (hN : Squarefree N) (hpos : 0 < N)
     (s : { s : ℕ × ℕ × ℕ × ℕ // IsCongruentSideRep N s.1 s.2.1 s.2.2.1 s.2.2.2 ∧ Odd s.1 }) :
-    (congruentOddSideEquivPQ hN hpos s).1.1 ^ 2 -
-        (congruentOddSideEquivPQ hN hpos s).1.2 ^ 2 = s.1.1 * s.1.2.2.2 ∧
-      2 * (congruentOddSideEquivPQ hN hpos s).1.1 *
-        (congruentOddSideEquivPQ hN hpos s).1.2 = s.1.2.1 * s.1.2.2.1 := by
-  have h := sideToPQ_spec_of_squarefree hN s.2.1 s.2.2
+    (congruentOddSideEquivPQ hN hpos s).val.1 ^ 2 -
+        (congruentOddSideEquivPQ hN hpos s).val.2 ^ 2 = s.val.1 * s.val.2.2.2 ∧
+      2 * (congruentOddSideEquivPQ hN hpos s).val.1 *
+        (congruentOddSideEquivPQ hN hpos s).val.2 = s.val.2.1 * s.val.2.2.1 := by
+  have h := sideToPQ_spec_of_squarefree hN s.property.1 s.property.2
   exact ⟨h.2.1, h.2.2⟩
 
 private def orderedRatSidesEquivOddSide {N : ℕ} (hN : Squarefree N) :
     { ab : ℚ × ℚ // ab.1 < ab.2 ∧ ∃ γ : ℚ, Rat.IsRightTriangleWithArea ab.1 ab.2 γ (N : ℚ) } ≃
       { s : ℕ × ℕ × ℕ × ℕ // IsCongruentSideRep N s.1 s.2.1 s.2.2.1 s.2.2.2 ∧ Odd s.1 } where
   toFun ab :=
-    if hpar : ab.1.1.num.natAbs % 2 = 1 then
-      ⟨(ab.1.1.num.natAbs, ab.1.1.den, ab.1.2.num.natAbs, ab.1.2.den),
-        let ⟨_, ht⟩ := ab.2.2
+    if hpar : ab.val.1.num.natAbs % 2 = 1 then
+      ⟨(ab.val.1.num.natAbs, ab.val.1.den, ab.val.2.num.natAbs, ab.val.2.den),
+        let ⟨_, ht⟩ := ab.property.2
         ⟨ht.isCongruentSideRep, Nat.odd_iff.mpr hpar⟩⟩
     else
-      ⟨(ab.1.2.num.natAbs, ab.1.2.den, ab.1.1.num.natAbs, ab.1.1.den),
-        let ⟨_, ht⟩ := ab.2.2
+      ⟨(ab.val.2.num.natAbs, ab.val.2.den, ab.val.1.num.natAbs, ab.val.1.den),
+        let ⟨_, ht⟩ := ab.property.2
         have hs := ht.isCongruentSideRep
         ⟨hs.symm, (hs.even_iff_odd_of_squarefree hN).mp (Nat.even_iff.mpr (by omega))⟩⟩
   invFun s :=
-    let u : ℚ := (s.1.1 : ℚ) / s.1.2.1
-    let v : ℚ := (s.1.2.2.1 : ℚ) / s.1.2.2.2
+    let u : ℚ := (s.val.1 : ℚ) / s.val.2.1
+    let v : ℚ := (s.val.2.2.1 : ℚ) / s.val.2.2.2
     if huv : u < v then
-      ⟨(u, v), huv, (isCongruentSideRep_iff_rat.mp s.2.1).2.2.2⟩
+      ⟨(u, v), huv, (isCongruentSideRep_iff_rat.mp s.property.1).2.2.2⟩
     else
       ⟨(v, u),
-        let ⟨γ, ht⟩ := (isCongruentSideRep_iff_rat.mp s.2.1).2.2.2
+        let ⟨γ, ht⟩ := (isCongruentSideRep_iff_rat.mp s.property.1).2.2.2
         ⟨lt_of_le_of_ne (not_lt.mp huv) ht.legs_ne.symm, γ, ht.symm⟩⟩
   left_inv := by
     rintro ⟨⟨α, β⟩, hlt, γ, ht⟩
@@ -936,10 +938,10 @@ theorem congruentOrderedRatSidesEquivPQ_apply {N : ℕ} (hN : Squarefree N) (hpo
       ab.1 < ab.2 ∧ ∃ γ : ℚ, Rat.IsRightTriangleWithArea ab.1 ab.2 γ (N : ℚ) }) :
     ((congruentOrderedRatSidesEquivPQ hN hpos ab :
         { pq : ℕ × ℕ // IsCongruentPQ N pq.1 pq.2 }) : ℕ × ℕ) =
-      if ab.1.1.num.natAbs % 2 = 1 then
-        congruentSideToPQ ab.1.1.num.natAbs ab.1.1.den ab.1.2.num.natAbs ab.1.2.den
+      if ab.val.1.num.natAbs % 2 = 1 then
+        congruentSideToPQ ab.val.1.num.natAbs ab.val.1.den ab.val.2.num.natAbs ab.val.2.den
       else
-        congruentSideToPQ ab.1.2.num.natAbs ab.1.2.den ab.1.1.num.natAbs ab.1.1.den := by
+        congruentSideToPQ ab.val.2.num.natAbs ab.val.2.den ab.val.1.num.natAbs ab.val.1.den := by
   simp only [congruentOrderedRatSidesEquivPQ, Equiv.trans_apply, congruentOddSideEquivPQ_apply,
     orderedRatSidesEquivOddSide, Equiv.coe_fn_mk]
   split_ifs <;> rfl
@@ -950,7 +952,7 @@ theorem congruentOrderedRatSidesEquivPQ_symm_apply {N : ℕ} (hN : Squarefree N)
     (((congruentOrderedRatSidesEquivPQ hN hpos).symm pq :
         { ab : ℚ × ℚ //
           ab.1 < ab.2 ∧ ∃ γ : ℚ, Rat.IsRightTriangleWithArea ab.1 ab.2 γ (N : ℚ) }) : ℚ × ℚ) =
-      let s := congruentPQToSide N pq.1.1 pq.1.2
+      let s := congruentPQToSide N pq.val.1 pq.val.2
       (min ((s.1 : ℚ) / s.2.1) ((s.2.2.1 : ℚ) / s.2.2.2),
         max ((s.1 : ℚ) / s.2.1) ((s.2.2.1 : ℚ) / s.2.2.2)) := by
   simp only [congruentOrderedRatSidesEquivPQ, Equiv.symm_trans_apply, orderedRatSidesEquivOddSide,
@@ -968,9 +970,9 @@ theorem isCongruentNumber_iff_exists_pq {N : ℕ} (hN : Squarefree N) :
   rcases Nat.even_or_odd α₁ with ha | ha
   · have hb : Odd β₁ := (hs.even_iff_odd_of_squarefree hN).mp ha
     let pq := congruentOddSideEquivPQ hN h.pos ⟨(β₁, β₂, α₁, α₂), hs.symm, hb⟩
-    exact ⟨pq.1.1, pq.1.2, pq.2⟩
+    exact ⟨pq.val.1, pq.val.2, pq.property⟩
   · let pq := congruentOddSideEquivPQ hN h.pos ⟨(α₁, α₂, β₁, β₂), hs, ha⟩
-    exact ⟨pq.1.1, pq.1.2, pq.2⟩
+    exact ⟨pq.val.1, pq.val.2, pq.property⟩
 
 private lemma sqfreeCore_dvd_of_coprime_mul_eq_mul_sq {X Y N D : ℕ}
     (hX : 0 < X) (hY : 0 < Y) (hN : 0 < N) (hD : 0 < D)
@@ -998,13 +1000,13 @@ private lemma sqfreeCore_dvd_of_coprime_mul_eq_mul_sq {X Y N D : ℕ}
     have hX_fac : X.factorization p = 2 * (PaperLib.Nat.sqfreeRoot X).factorization p + 1 := by
       conv_lhs => rw [← hfac_X]
       rw [Nat.factorization_mul (pow_ne_zero 2 hroot_pos.ne') hcore_sq.ne_zero,
-        Finsupp.coe_add, Pi.add_apply, Nat.factorization_pow, Finsupp.coe_smul, Pi.smul_apply,
+        FunLike.coe_add, Pi.add_apply, Nat.factorization_pow, FunLike.coe_smul, Pi.smul_apply,
         smul_eq_mul, hp1]
     have hprod_fac := congrArg (fun m ↦ m.factorization p) heq
     rw [Nat.factorization_mul hX.ne' hY.ne',
       Nat.factorization_mul hN.ne' (pow_ne_zero 2 hD.ne'),
-      Finsupp.coe_add, Finsupp.coe_add, Pi.add_apply, Pi.add_apply,
-      Nat.factorization_pow, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul,
+      FunLike.coe_add, FunLike.coe_add, Pi.add_apply, Pi.add_apply,
+      Nat.factorization_pow, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
       hX_fac, hY_fac] at hprod_fac
     omega
 

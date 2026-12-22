@@ -29,6 +29,11 @@ to `a.numberOfRationalPoints L`.
 - `exists_lift_of_isPreimmersion`, `range_rationalPointMap_of_isPreimmersion`,
   `rationalPointSumEquivOfCompl`, `isClosed_setOf_section_eq`,
   `Scheme.rationalPointEquivSigmaAlgHom`, `Scheme.rationalPointEquivSigmaClosedPointsAlgHom`.
+
+## References
+
+* Sara Checcoli, Arno Fehm, *On Widmer's criteria for the Northcott property*, arXiv:2401.03730
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -58,17 +63,18 @@ variable {f fX : X ⟶ S} {fY : Y ⟶ S} {fZ : Z ⟶ S} {g : T ⟶ S} {g' : T' �
 @[expose] def mk (hom : T ⟶ X) (comp_eq : hom ≫ f = g) : f.ValuedPoint g := ⟨hom, comp_eq⟩
 
 /-- The underlying scheme morphism `T ⟶ X` of a relative `T`-valued point. -/
-@[expose] def hom (x : f.ValuedPoint g) : T ⟶ X := x.1
+@[expose] def hom (x : f.ValuedPoint g) : T ⟶ X := x.val
 
 /-- Coercion from a relative `T`-valued point to its underlying morphism `T ⟶ X`. -/
 instance instCoeOut : CoeOut (f.ValuedPoint g) (T ⟶ X) := ⟨hom⟩
 
-theorem hom_def (x : f.ValuedPoint g) : x.hom = x.1 := (rfl)
+theorem hom_def (x : f.ValuedPoint g) : x.hom = x.val := (rfl)
 
 @[simp, grind =] theorem mk_hom (hom : T ⟶ X) (h : hom ≫ f = g) : (mk hom h).hom = hom := (rfl)
 
 /-- Compatibility of a relative `T`-valued point with the structure morphisms to `S`. -/
-@[reassoc (attr := simp), grind =] theorem comp_eq (x : f.ValuedPoint g) : x.hom ≫ f = g := x.2
+@[reassoc (attr := simp), grind =] theorem comp_eq (x : f.ValuedPoint g) : x.hom ≫ f = g :=
+  x.property
 
 @[simp, grind =] theorem eta (x : f.ValuedPoint g) : mk x.hom x.comp_eq = x := (rfl)
 
@@ -144,19 +150,19 @@ variable {a aX : X ⟶ Spec (.of k)} {aY : Y ⟶ Spec (.of k)} {aZ : Z ⟶ Spec 
   ⟨hom, comp_eq⟩
 
 /-- The underlying scheme morphism `Spec (.of L) ⟶ X` of an `L`-rational point. -/
-@[expose] def hom (x : a.RationalPoint L) : Spec (.of L) ⟶ X := x.1
+@[expose] def hom (x : a.RationalPoint L) : Spec (.of L) ⟶ X := x.val
 
 /-- Coercion from an `L`-rational point to its underlying morphism `Spec (.of L) ⟶ X`. -/
 instance instCoeOut : CoeOut (a.RationalPoint L) (Spec (.of L) ⟶ X) := ⟨hom⟩
 
-theorem hom_def (x : a.RationalPoint L) : x.hom = x.1 := (rfl)
+theorem hom_def (x : a.RationalPoint L) : x.hom = x.val := (rfl)
 
 @[simp, grind =] theorem mk_hom (hom : Spec (.of L) ⟶ X)
     (h : hom ≫ a = Spec.map (CommRingCat.ofHom (algebraMap k L))) : (mk hom h).hom = hom := (rfl)
 
 /-- Compatibility of an `L`-rational point with the `k`-structure morphism `a`. -/
 @[reassoc (attr := simp), grind =] theorem comp_eq (x : a.RationalPoint L) :
-    x.hom ≫ a = Spec.map (CommRingCat.ofHom (algebraMap k L)) := x.2
+    x.hom ≫ a = Spec.map (CommRingCat.ofHom (algebraMap k L)) := x.property
 
 @[simp, grind =] theorem eta (x : a.RationalPoint L) : mk x.hom x.comp_eq = x := (rfl)
 
@@ -474,12 +480,6 @@ instance RationalPoint.instUniqueId {k : Type u} [CommRing k] (L : Type u) [Fiel
     (default : (𝟙 (Spec (.of k)) : Spec (.of k) ⟶ Spec (.of k)).RationalPoint L).hom =
       Spec.map (CommRingCat.ofHom (algebraMap k L)) := (rfl)
 
-/-- The base `k`-scheme `𝟙 (Spec (.of k))` has `L`-rational point count equal to `1`. -/
-@[simp] theorem numberOfRationalPoints_id (k : Type u) [CommRing k] (L : Type u) [Field L]
-    [Algebra k L] :
-    (𝟙 (Spec (.of k)) : Spec (.of k) ⟶ Spec (.of k)).numberOfRationalPoints L = 1 := by
-  rw [← natCard_rationalPoint]; exact Nat.card_unique
-
 /-- An empty `S`-scheme has no `T`-valued points whenever `T` is nonempty. -/
 instance ValuedPoint.instIsEmpty [IsEmpty X] [Nonempty T] (f : X ⟶ S) (g : T ⟶ S) :
     IsEmpty (f.ValuedPoint g) := by
@@ -737,15 +737,6 @@ end ResidueFieldSigma
 
 section AlgebraicFibers
 
-/-- Over a base field `k`, the residue degree of `X ↘ Spec (.of k)` at `p : X` agrees with
-`Module.finrank k (X.residueField p)` for the canonical `k`-algebra structure on `κ(p)`. -/
-theorem residueDegree_over_eq_finrank {k : Type u} [Field k] (X : Scheme.{u})
-    [X.Over (Spec (.of k))] (p : X) :
-    (X ↘ Spec (.of k)).residueDegree p = Module.finrank k (X.residueField p) :=
-  ((X ↘ Spec (.of k)).residueDegree_eq_finrank p).trans
-    (congrArg (fun inst ↦ @Module.finrank k (X.residueField p) _ _
-      (@Algebra.toModule _ _ _ _ inst)) (Scheme.residueFieldBaseAlgebra_eq_compHom k X p).symm)
-
 /-- If `X` is a scheme over `Spec (.of k)` (`k` a field) and `p : X` has residue field integral
 over `k`, then `{p}` is closed in `X`. -/
 theorem isClosed_singleton_of_isIntegral_residueField {k : Type u} [Field k] {X : Scheme.{u}}
@@ -843,10 +834,10 @@ variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
 /-- Restricted closed-point residue-field decomposition when `L / k` is algebraic. -/
 @[expose] def rationalPointEquivSigmaClosedPointsAlgHom :
     (X ↘ Spec (.of k)).RationalPoint L ≃
-      Σ p : closedPoints X, (X.residueField p.1 →ₐ[k] L) where
+      Σ p : closedPoints X, (X.residueField p.val →ₐ[k] L) where
   toFun x := ⟨⟨x.hom (IsLocalRing.closedPoint L), x.mem_closedPoints_of_isAlgebraic⟩,
     x.residueFieldAlgHom⟩
-  invFun pφ := rationalPointEquivSigmaAlgHom.symm ⟨pφ.1.1, pφ.2⟩
+  invFun pφ := rationalPointEquivSigmaAlgHom.symm ⟨pφ.1.val, pφ.2⟩
   left_inv x := rationalPointEquivSigmaAlgHom.symm_apply_apply x
   right_inv := by
     rintro ⟨⟨p, hp⟩, φ⟩
@@ -866,9 +857,9 @@ variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
       X.descResidueField (Scheme.stalkClosedPointTo x.hom) a := (rfl)
 
 @[simp, grind =] theorem rationalPointEquivSigmaClosedPointsAlgHom_symm_apply_hom
-    (pφ : Σ p : closedPoints X, (X.residueField p.1 →ₐ[k] L)) :
+    (pφ : Σ p : closedPoints X, (X.residueField p.val →ₐ[k] L)) :
     (rationalPointEquivSigmaClosedPointsAlgHom.symm pφ).hom =
-      Spec.map (CommRingCat.ofHom pφ.2.toRingHom) ≫ X.fromSpecResidueField pφ.1.1 := (rfl)
+      Spec.map (CommRingCat.ofHom pφ.2.toRingHom) ≫ X.fromSpecResidueField pφ.1.val := (rfl)
 end ClosedPointSigma
 end AlgebraicFibers
 end AlgebraicGeometry.Scheme
@@ -889,12 +880,12 @@ private def quotSpanSingletonAlgHomEquiv {k L : Type u} [CommRing k] [CommRing L
       Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span rfl)
     have h1 : (φ.comp (Ideal.Quotient.mkₐ k (Ideal.span ({P} : Set k[X])))) P = 0 := by simp [hP]
     rwa [h] at h1⟩
-  invFun r := Ideal.Quotient.liftₐ (Ideal.span ({P} : Set k[X])) (aeval r.1) fun q hq ↦ by
-    obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton.mp hq; simp [map_mul, r.2]
+  invFun r := Ideal.Quotient.liftₐ (Ideal.span ({P} : Set k[X])) (aeval r.val) fun q hq ↦ by
+    obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton.mp hq; simp [map_mul, r.property]
   left_inv φ := by
     apply Ideal.Quotient.algHom_ext; ext
     change aeval (φ (Ideal.Quotient.mk _ X)) X = φ (Ideal.Quotient.mk _ X); simp
-  right_inv r := by ext; change aeval r.1 X = r.1; simp
+  right_inv r := by ext; change aeval r.val X = r.val; simp
 
 /-- `Fact` instance for irreducibility of `X^2 + 1` over `ℚ`. -/
 instance instFactIrreducibleXSqAddOneRat : Fact (Irreducible (X ^ 2 + 1 : ℚ[X])) :=
@@ -973,7 +964,7 @@ def rationalPointRatQuadMinusEquivBool : ratQuadMinusHom.RationalPoint ℚ ≃ B
   (rationalPointSpecEquivAlgHom (k := ℚ)
     (A := ℚ[X] ⧸ Ideal.span ({X ^ 2 - 1} : Set ℚ[X])) (L := ℚ)).trans <|
     (quotSpanSingletonAlgHomEquiv (X ^ 2 - 1 : ℚ[X])).trans
-      { toFun r := decide (r.1 = 1)
+      { toFun r := decide (r.val = 1)
         invFun b := if b then ⟨1, by norm_num⟩ else ⟨-1, by norm_num⟩
         left_inv := by
           rintro ⟨r, hr⟩

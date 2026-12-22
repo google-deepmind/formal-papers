@@ -89,6 +89,11 @@ spaces over `Metric.IsThinHyperbolic`, `Metric.IsDeltaHyperbolic`, and `TauCeti.
   `Metric.not_isApproxCenter_zero_Icc_zero_two`,
   `Metric.diam_closedBall_inter_real_witness`:
   concrete non-vacuity and separation witnesses on $\mathbb{R}$.
+
+## References
+
+* Shih-Yu Chang, *Geometric Approach For Majorizing Measures*, arXiv:2208.03398 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -587,15 +592,15 @@ theorem IsThinHyperbolic.exists_equivariant_isApproxCenter [IsGeodesicSpace X] {
     (hdisp : ∀ g : G, g ≠ 1 → ∀ x : X, 3 * δ < dist (g • x) x)
     {ε : ℝ} (hε : 0 < ε) :
     ∃ c : {Y : Set X // Y.Nonempty ∧ Y.Finite} → X,
-      (∀ Y, IsApproxCenter Y.1 (c Y) ε) ∧
+      (∀ Y, IsApproxCenter Y.val (c Y) ε) ∧
       (∀ (g : G) (Y : {Y : Set X // Y.Nonempty ∧ Y.Finite}),
-        c ⟨g • Y.1, Y.2.1.image _, Y.2.2.image _⟩ = g • c Y) := by
+        c ⟨g • Y.val, Y.property.1.image _, Y.property.2.image _⟩ = g • c Y) := by
   classical
   let T := {Y : Set X // Y.Nonempty ∧ Y.Finite}
   let _ : MulAction G T :=
-    { smul := fun g Y ↦ ⟨g • Y.1, Y.2.1.image _, Y.2.2.image _⟩
-      one_smul := fun Y ↦ Subtype.ext (one_smul G Y.1)
-      mul_smul := fun g h Y ↦ Subtype.ext (mul_smul g h Y.1) }
+    { smul := fun g Y ↦ ⟨g • Y.val, Y.property.1.image _, Y.property.2.image _⟩
+      one_smul := fun Y ↦ Subtype.ext (one_smul G Y.val)
+      mul_smul := fun g h Y ↦ Subtype.ext (mul_smul g h Y.val) }
   let orbSetoid : Setoid T := MulAction.orbitRel G T
   have hrep : ∀ Y : T, ∃ g : G, g • Quotient.out (⟦Y⟧ : Quotient orbSetoid) = Y := fun Y ↦ by
     have hrel : orbSetoid.r Y (Quotient.out (⟦Y⟧ : Quotient orbSetoid)) :=
@@ -603,23 +608,23 @@ theorem IsThinHyperbolic.exists_equivariant_isApproxCenter [IsGeodesicSpace X] {
     obtain ⟨g, hg⟩ := hrel
     exact ⟨g, hg⟩
   have huniq : ∀ {Y : T} {g₁ g₂ : G}, g₁ • Y = g₂ • Y → g₁ = g₂ := fun {Y g₁ g₂} h ↦ by
-    have hinv : (g₁⁻¹ * g₂) • Y.1 = Y.1 := by
-      have hval : g₂ • Y.1 = g₁ • Y.1 := (congrArg Subtype.val h).symm
+    have hinv : (g₁⁻¹ * g₂) • Y.val = Y.val := by
+      have hval : g₂ • Y.val = g₁ • Y.val := (congrArg Subtype.val h).symm
       rw [mul_smul, hval, inv_smul_smul]
-    exact eq_of_inv_mul_eq_one (hX.eq_one_of_smul_eq hdisp Y.2.1 Y.2.2 hinv)
+    exact eq_of_inv_mul_eq_one (hX.eq_one_of_smul_eq hdisp Y.property.1 Y.property.2 hinv)
   let repCenter : Quotient orbSetoid → X := fun q ↦
     let Y₀ := Quotient.out q
-    have : Nonempty X := ⟨Y₀.2.1.some⟩
-    (exists_isApproxCenter Y₀.2.2.isBounded hε).choose
+    have : Nonempty X := ⟨Y₀.property.1.some⟩
+    (exists_isApproxCenter Y₀.property.2.isBounded hε).choose
   have hrepCenter : ∀ q : Quotient orbSetoid,
-      IsApproxCenter (Quotient.out q).1 (repCenter q) ε := fun q ↦ by
+      IsApproxCenter (Quotient.out q).val (repCenter q) ε := fun q ↦ by
     dsimp only [repCenter]
-    have : Nonempty X := ⟨(Quotient.out q).2.1.some⟩
-    exact (exists_isApproxCenter (Quotient.out q).2.2.isBounded hε).choose_spec
+    have : Nonempty X := ⟨(Quotient.out q).property.1.some⟩
+    exact (exists_isApproxCenter (Quotient.out q).property.2.isBounded hε).choose_spec
   let c : T → X := fun Y ↦
     (hrep Y).choose • repCenter (⟦Y⟧ : Quotient orbSetoid)
   refine ⟨c, fun Y ↦ ?_, fun g Y ↦ ?_⟩
-  · have hgY : (hrep Y).choose • (Quotient.out (⟦Y⟧ : Quotient orbSetoid)).1 = Y.1 :=
+  · have hgY : (hrep Y).choose • (Quotient.out (⟦Y⟧ : Quotient orbSetoid)).val = Y.val :=
       congrArg Subtype.val (hrep Y).choose_spec
     have hc0 := (hrepCenter (⟦Y⟧ : Quotient orbSetoid)).smul (hrep Y).choose
     rwa [hgY] at hc0

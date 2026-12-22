@@ -65,6 +65,12 @@ $\gamma_d^p(G) \in \mathbb{N} \cup \{\infty\}$ on canonical Mathlib `SimpleGraph
   `SimpleGraph.exists_isDistPerfectCode_strongProd_iff`,
   `SimpleGraph.packingDomNum_strongProd_two_mul_eq_top`, `SimpleGraph.IsCloseVertex`,
   `SimpleGraph.packingDomNum_strongProd_eq_top_of_isCloseVertex`.
+
+## References
+
+* Csilla Bujtás, Vesna Iršič Chenoweth, Sandi Klavžar, Gang Zhang, *On $d$-distance $p$-packing
+  domination number in strong products*, arXiv:2510.02749 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -1053,8 +1059,9 @@ theorem packingDomNum_cycleGraph_of_le (n d p : ℕ) (hn : 3 ≤ n) (hn2 : n ≤
 /-- When `2 * d + 2 ≤ n` and `2 * d + 1 ≤ p`, `(cycleGraph n).packingDomNum d p = ⊤`. -/
 theorem packingDomNum_cycleGraph_of_two_mul_add_one_le (n d p : ℕ) (hn : 2 * d + 2 ≤ n)
     (hp : 2 * d + 1 ≤ p) :
-    (cycleGraph n).packingDomNum d p = ⊤ :=
-  packingDomNum_eq_top_of_radius_gt (connected_cycleGraph (by omega)) (by
+    (cycleGraph n).packingDomNum d p = ⊤ := by
+  have : NeZero n := ⟨by omega⟩
+  exact packingDomNum_eq_top_of_radius_gt connected_cycleGraph (by
     rw [radius_cycleGraph (by omega), Nat.cast_lt]
     omega) hp
 

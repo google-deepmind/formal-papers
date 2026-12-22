@@ -238,9 +238,9 @@ private theorem not_isOpenImmersion_diagonal_boolSeq :
     ext m; by_cases hmn : m = n
     · subst hmn; simpa using hdiag
     · rw [hsingle]; simp [Pi.single_eq_of_ne hmn]
-  let F : (s → ZMod 2) → BoolSeq := fun c ↦ ∑ p : s, c p • p.1.2
+  let F : (s → ZMod 2) → BoolSeq := fun c ↦ ∑ p : s, c p • p.val.2
   have hmem_range (n : ℕ) : Pi.single n (1 : ZMod 2) ∈ Set.range F :=
-    ⟨fun p ↦ p.1.1 n, by
+    ⟨fun p ↦ p.val.1 n, by
       rw [← hw_eq n, hs, map_sum]; simpa [F, π] using Finset.sum_attach s fun p ↦ p.1 n • p.2⟩
   let g : ℕ → Set.range F := fun n ↦ ⟨Pi.single n 1, hmem_range n⟩
   have hg_inj : Function.Injective g := fun m n hmn ↦ by

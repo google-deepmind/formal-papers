@@ -12,7 +12,10 @@ import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.AddOneForm
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
@@ -65,6 +68,12 @@ LP-Sasakian specialization (`α = 1`) from general `(LCS)_n` structures (`α ≠
   `expGrwLorentzianConcircularStructure_α`, `expGrwLorentzianConcircularStructure_ρ`,
   `exists_lorentzianConcircularStructure_lpSasakian_and_nonLpSasakian`: canonical GRW constructor
   and concrete witnesses on `Set.univ × EuclideanSpace ℝ (Fin 3)`.
+
+## References
+
+* Shyamal Kumar Hui, Laurian-Ioan Piscoran, Tanumoy Pal, *Invariant submanifolds of
+  (LCS)n-Manifolds with respect to quarter symmetric metric connection*, arXiv:1706.09159 (2017)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -317,7 +326,7 @@ theorem covDerivPhi_eq {Y : Π x : M, TangentSpace I x} (hY : CMDiff ∞ (T% Y))
     funext y; rfl
   change cov (fun y ↦ S.φ y (Y y)) x u - S.φ x (cov Y x u) = _
   rw [hfun, cov.isCovariantDerivativeOnUniv.add hYd (hηYd.smul_section (S.mdifferentiableAt_ξ x)),
-    add_apply, cov.covariantDerivative_smul_section_apply hηYd (S.mdifferentiableAt_ξ x) u,
+    add_apply, cov.isCovariantDerivativeOnUniv.leibniz_apply (S.mdifferentiableAt_ξ x) hηYd u,
     S.mvfderiv_η_apply hY x u, S.leviCivita_ξ, S.φ_apply, S.g_ξ_right]
   module
 
@@ -360,10 +369,10 @@ theorem curvatureTensor_ξ_right (x : M) (u v : TangentSpace I x) :
     funext fun y ↦ S.leviCivita_ξ_eq_α_smul_φ y (X y)
   rw [cov.curvatureTensor_apply x hX hY S.contMDiff_ξ, cov.curvatureOperator_apply,
     hcovY, hcovX,
-    cov.covariantDerivative_smul_section_apply (S.mdifferentiableAt_α x)
-      (S.mdifferentiableAt_φ_apply hY x) (X x),
-    cov.covariantDerivative_smul_section_apply (S.mdifferentiableAt_α x)
-      (S.mdifferentiableAt_φ_apply hX x) (Y x),
+    cov.isCovariantDerivativeOnUniv.leibniz_apply
+      (S.mdifferentiableAt_φ_apply hY x) (S.mdifferentiableAt_α x) (X x),
+    cov.isCovariantDerivativeOnUniv.leibniz_apply
+      (S.mdifferentiableAt_φ_apply hX x) (S.mdifferentiableAt_α x) (Y x),
     S.leviCivita_ξ_eq_α_smul_φ x (mlieBracket I X Y x),
     S.leviCivita_φ_apply hY x (X x), S.leviCivita_φ_apply hX x (Y x),
     S.mvfderiv_α_eq x (X x), S.mvfderiv_α_eq x (Y x), ← htor, map_sub,
@@ -692,8 +701,8 @@ private theorem leviCivitaConnection_qsmcOneForm
     cov.isCovariantDerivativeOnUniv.sub (hf1.smul_section hφYd)
       (hf2.smul_section (S.mdifferentiableAt_ξ x)),
     sub_apply,
-    cov.covariantDerivative_smul_section_apply hf1 hφYd (X x),
-    cov.covariantDerivative_smul_section_apply hf2 (S.mdifferentiableAt_ξ x) (X x),
+    cov.isCovariantDerivativeOnUniv.leibniz_apply hφYd hf1 (X x),
+    cov.isCovariantDerivativeOnUniv.leibniz_apply (S.mdifferentiableAt_ξ x) hf2 (X x),
     S.mvfderiv_η_apply hZ x (X x), hd_f2, S.leviCivita_φ_apply hY x (X x),
     S.leviCivita_ξ_eq_α_smul_φ x (X x)]
   simp only [qsmcOneForm_apply]
@@ -957,14 +966,14 @@ def grwLorentzianConcircularStructure (U : Opens ℝ)
     apply (tangentSpaceProdEquiv p).injective
     rw [leviCivitaConnection_grwUnitTimeField U f hf hf_pos gF p u]
     have hgξ : grwWarpedMetric U f hf hf_pos gF p u (grwUnitTimeField (JF := JF) U F p) =
-        -(NormedSpace.fromTangentSpace p.1.1
+        -(NormedSpace.fromTangentSpace p.1.val
           (tangentSpaceOpenEquiv (I := 𝓘(ℝ, ℝ)) p.1 (tangentSpaceProdEquiv p u).1)) := by
       rw [grwWarpedMetric_apply, tangentSpaceProdEquiv_grwUnitTimeField,
         fromTangentSpace_openRealUnitField]
       simp
     rw [hgξ, map_smul, map_add, map_smul, tangentSpaceProdEquiv_grwUnitTimeField]
     refine Prod.ext ?_ ?_
-    · set c : ℝ := NormedSpace.fromTangentSpace p.1.1
+    · set c : ℝ := NormedSpace.fromTangentSpace p.1.val
         (tangentSpaceOpenEquiv (I := 𝓘(ℝ, ℝ)) p.1 (tangentSpaceProdEquiv p u).1)
       have hdecomp : (tangentSpaceProdEquiv p u).1 = c • openRealUnitField U p.1 :=
         eq_smul_openRealUnitField U p.1 (tangentSpaceProdEquiv p u).1
@@ -980,7 +989,7 @@ def grwLorentzianConcircularStructure (U : Opens ℝ)
         prodVectorField (openRealUnitField U) (fun _ : F ↦ 0) p := by
       rw [grwUnitTimeField_def]
     have hgξ : grwWarpedMetric U f hf hf_pos gF p u (grwUnitTimeField (JF := JF) U F p) =
-        -(NormedSpace.fromTangentSpace p.1.1
+        -(NormedSpace.fromTangentSpace p.1.val
           (tangentSpaceOpenEquiv (I := 𝓘(ℝ, ℝ)) p.1 (tangentSpaceProdEquiv p u).1)) := by
       rw [grwWarpedMetric_apply, tangentSpaceProdEquiv_grwUnitTimeField,
         fromTangentSpace_openRealUnitField]
@@ -1032,18 +1041,18 @@ def expGrwLorentzianConcircularStructure (c : ℝ) (hc : c ≠ 0) :
     LorentzianConcircularStructure (𝓘(ℝ, ℝ).prod 𝓘(ℝ, EuclideanSpace ℝ (Fin 3)))
       ((⊤ : Opens ℝ) × EuclideanSpace ℝ (Fin 3)) :=
   grwLorentzianConcircularStructure (⊤ : Opens ℝ)
-    (fun t : (⊤ : Opens ℝ) ↦ Real.exp (c * t.1))
-    ((Real.contDiff_exp.comp (contDiff_const.mul contDiff_id)).contMDiff.comp contMDiff_subtype_val)
+    (fun t : (⊤ : Opens ℝ) ↦ Real.exp (c * t.val))
+    ((Real.contDiff_exp.comp (contDiff_const.mul contDiff_id)).contMDiff.comp contMDiff_subtypeVal)
     (fun t ↦ Real.exp_pos _)
     (fun t ↦ by
-      have hdiff : DifferentiableAt ℝ (fun r : ℝ ↦ Real.exp (c * r)) t.1 :=
+      have hdiff : DifferentiableAt ℝ (fun r : ℝ ↦ Real.exp (c * r)) t.val :=
         ((differentiableAt_id.const_mul c).exp)
-      have htd : timeDeriv (⊤ : Opens ℝ) (fun s : (⊤ : Opens ℝ) ↦ Real.exp (c * s.1)) t =
-          deriv (fun r : ℝ ↦ Real.exp (c * r)) t.1 :=
+      have htd : timeDeriv (⊤ : Opens ℝ) (fun s : (⊤ : Opens ℝ) ↦ Real.exp (c * s.val)) t =
+          deriv (fun r : ℝ ↦ Real.exp (c * r)) t.val :=
         timeDeriv_comp_subtypeVal (⊤ : Opens ℝ) (h := fun r : ℝ ↦ Real.exp (c * r)) hdiff
-      have hderiv : deriv (fun r : ℝ ↦ Real.exp (c * r)) t.1 = Real.exp (c * t.1) * c := by
-        have hhd : HasDerivAt (fun r : ℝ ↦ Real.exp (c * r)) (Real.exp (c * t.1) * c) t.1 := by
-          simpa using ((hasDerivAt_id t.1).const_mul c).exp
+      have hderiv : deriv (fun r : ℝ ↦ Real.exp (c * r)) t.val = Real.exp (c * t.val) * c := by
+        have hhd : HasDerivAt (fun r : ℝ ↦ Real.exp (c * r)) (Real.exp (c * t.val) * c) t.val := by
+          simpa using ((hasDerivAt_id t.val).const_mul c).exp
         exact hhd.deriv
       rw [htd, hderiv]
       exact mul_ne_zero (Real.exp_pos _).ne' hc)
@@ -1055,11 +1064,11 @@ theorem expGrwLorentzianConcircularStructure_g_apply (c : ℝ) (hc : c ≠ 0)
     (p : (⊤ : Opens ℝ) × EuclideanSpace ℝ (Fin 3))
     (v w : TangentSpace (𝓘(ℝ, ℝ).prod 𝓘(ℝ, EuclideanSpace ℝ (Fin 3))) p) :
     (expGrwLorentzianConcircularStructure c hc).g p v w =
-      -(NormedSpace.fromTangentSpace p.1.1
+      -(NormedSpace.fromTangentSpace p.1.val
           (tangentSpaceOpenEquiv (I := 𝓘(ℝ, ℝ)) p.1 (tangentSpaceProdEquiv p v).1) *
-        NormedSpace.fromTangentSpace p.1.1
+        NormedSpace.fromTangentSpace p.1.val
           (tangentSpaceOpenEquiv (I := 𝓘(ℝ, ℝ)) p.1 (tangentSpaceProdEquiv p w).1)) +
-        Real.exp (c * p.1.1) ^ 2 *
+        Real.exp (c * p.1.val) ^ 2 *
           inner ℝ (NormedSpace.fromTangentSpace p.2 (tangentSpaceProdEquiv p v).2)
             (NormedSpace.fromTangentSpace p.2 (tangentSpaceProdEquiv p w).2) := by
   rw [expGrwLorentzianConcircularStructure, grwLorentzianConcircularStructure_g,
@@ -1081,14 +1090,14 @@ theorem expGrwLorentzianConcircularStructure_α (c : ℝ) (hc : c ≠ 0)
     (p : (⊤ : Opens ℝ) × EuclideanSpace ℝ (Fin 3)) :
     (expGrwLorentzianConcircularStructure c hc).α p = c := by
   rw [expGrwLorentzianConcircularStructure, grwLorentzianConcircularStructure_α]
-  have hdiff : DifferentiableAt ℝ (fun r : ℝ ↦ Real.exp (c * r)) p.1.1 :=
+  have hdiff : DifferentiableAt ℝ (fun r : ℝ ↦ Real.exp (c * r)) p.1.val :=
     (differentiableAt_id.const_mul c).exp
-  have htd : timeDeriv (⊤ : Opens ℝ) (fun s : (⊤ : Opens ℝ) ↦ Real.exp (c * s.1)) p.1 =
-      deriv (fun r : ℝ ↦ Real.exp (c * r)) p.1.1 :=
+  have htd : timeDeriv (⊤ : Opens ℝ) (fun s : (⊤ : Opens ℝ) ↦ Real.exp (c * s.val)) p.1 =
+      deriv (fun r : ℝ ↦ Real.exp (c * r)) p.1.val :=
     timeDeriv_comp_subtypeVal (⊤ : Opens ℝ) (h := fun r : ℝ ↦ Real.exp (c * r)) hdiff
-  have hderiv : deriv (fun r : ℝ ↦ Real.exp (c * r)) p.1.1 = Real.exp (c * p.1.1) * c := by
-    have hhd : HasDerivAt (fun r : ℝ ↦ Real.exp (c * r)) (Real.exp (c * p.1.1) * c) p.1.1 := by
-      simpa using ((hasDerivAt_id p.1.1).const_mul c).exp
+  have hderiv : deriv (fun r : ℝ ↦ Real.exp (c * r)) p.1.val = Real.exp (c * p.1.val) * c := by
+    have hhd : HasDerivAt (fun r : ℝ ↦ Real.exp (c * r)) (Real.exp (c * p.1.val) * c) p.1.val := by
+      simpa using ((hasDerivAt_id p.1.val).const_mul c).exp
     exact hhd.deriv
   rw [htd, hderiv, mul_div_cancel_left₀ _ (Real.exp_pos _).ne']
 

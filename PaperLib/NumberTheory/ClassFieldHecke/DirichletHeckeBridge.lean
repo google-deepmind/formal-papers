@@ -9,35 +9,55 @@ import Mathlib.Analysis.Complex.BorelCaratheodory
 import Mathlib.Analysis.Complex.Convex
 import Mathlib.Analysis.Complex.Schwarz
 import Mathlib.NumberTheory.LSeries.Nonvanishing
+import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Complex.BranchLogRoot
 import TauCeti.Analysis.Contour.Curve.Rectangle
 import TauCeti.Analysis.Contour.Residue.Cycle
 import TauCeti.Analysis.Contour.Residue.SimplePole
 import TauCeti.Analysis.Contour.Winding.Number.Rectangle
-import TauCeti.NumberTheory.ArithmeticDirichletSeries.Trivial
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Bounds
-import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Basic
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Bounds
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Box
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.ChangeLevel
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.CoefficientBound
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.ExceptionalPole
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Horizontal
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.LeftContour
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Local
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.PoleRemoved
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.PowerLevel
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Principal
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Repulsion
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.ResidueClass
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.SafeHeight
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Taylor
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Truncation
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.ZeroFreeRegion
+import TauCeti.NumberTheory.DirichletCharacter.Primitive.RayClass
 import TauCeti.NumberTheory.LSeries.DirichletEulerLog
-import TauCeti.NumberTheory.LSeries.SmoothedSum
-import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import TauCeti.NumberTheory.LSeries.SmoothedSum.Basic
+import TauCeti.NumberTheory.LSeries.SmoothedSum.Contour
+import TauCeti.NumberTheory.LSeries.SmoothedSum.ContourEstimate
+import TauCeti.NumberTheory.LSeries.SmoothedSum.MoebiusMollifier
+import TauCeti.NumberTheory.LSeries.SmoothedSum.Prefix
+import TauCeti.NumberTheory.LSeries.SmoothedSum.ZeroFreeRegion
 
 /-!
 # Dirichlet–Hecke Bridge and Zero-Free Box Mellin Shift over `ℚ`
 
 This auxiliary module provides the (under standard Lean axioms) analytic bridge between primitive
-Dirichlet characters
-and primitive ray-class characters of `ℚ`, the zero-free box bound for `logDeriv χ.LFunction` (via
-Borel–Carathéodory + Schwarz on a zero-free disc), and the smoothed von Mangoldt Mellin contour
-shift used by `PaperLib.NumberTheory.ClassFieldHecke.ArtinShortEuler`.
+Dirichlet characters and primitive ray-class characters of `ℚ`, the zero-free box bound for
+`logDeriv χ.LFunction` (via Borel–Carathéodory + Schwarz on a zero-free disc), and the smoothed
+von Mangoldt Mellin contour shift used by `PaperLib.NumberTheory.ClassFieldHecke.ArtinShortEuler`.
 
 ## Main declarations
 
 - `DirichletCharacter.toPrimitiveRayClassRat`,
-  `DirichletCharacter.toPrimitiveRayClassRat_ne_one`,
   `DirichletCharacter.heckeLFunctionC_toPrimitiveRayClassRat`: for primitive `χ mod q` (`q ≥ 2`),
   `heckeLFunctionC χ.toPrimitiveRayClassRat.character s = χ.LFunction s` for all `s : ℂ`.
 - `DirichletCharacter.norm_logDeriv_LFunction_le_of_hasNoZeroInBox`: explicit Borel–Carathéodory
-  bound for `logDeriv χ.LFunction` on `1 - η / 2 ≤ s.re ≤ 2`, `|s.im| ≤ H - 1` inside a zero-free
+  bound for `logDeriv χ.LFunction` on `1 - η / 2 ≤ s.re ≤ 2`, `|s.im| ≤ H - 2` inside a zero-free
   box `[1 - η, 1] × [-H, H]`.
 - `DirichletCharacter.exists_norm_tsum_vonMangoldt_smooth_add_logDeriv_le`: universal smoothed
   von Mangoldt Mellin contour shift inside a zero-free box.
@@ -46,7 +66,7 @@ shift used by `PaperLib.NumberTheory.ClassFieldHecke.ArtinShortEuler`.
 public noncomputable section
 
 open Complex Real Filter MeasureTheory Finset TauCeti TauCeti.GlobalNumberFields TauCeti.LFunctions
-open scoped Topology ArithmeticFunction DirichletCharacter NumberField nonZeroDivisors
+open scoped Topology ArithmeticFunction DirichletCharacter
 
 namespace DirichletCharacter
 
@@ -64,104 +84,6 @@ theorem toPrimitiveRayClassRat_def {q : ℕ} [NeZero q] (χ : DirichletCharacter
     χ.toPrimitiveRayClassRat =
       PrimitiveRayClassCharacter.of ((ratDirichletEquiv q (NeZero.ne q)).symm χ) := rfl
 
-/-- For primitive `χ` of modulus `q ≥ 2`, `χ.toPrimitiveRayClassRat ≠ 1`. -/
-theorem toPrimitiveRayClassRat_ne_one {q : ℕ} [NeZero q] {χ : DirichletCharacter ℂ q}
-    (hq : 2 ≤ q) (hprim : χ.IsPrimitive) : χ.toPrimitiveRayClassRat ≠ 1 := by
-  intro h1
-  have hcond : Ideal.absNorm χ.toPrimitiveRayClassRat.conductor.finitePart = q := by
-    rw [toPrimitiveRayClassRat_def, PrimitiveRayClassCharacter.conductor_of,
-      RayClassCharacter.absNorm_conductor_finitePart, MulEquiv.apply_symm_apply,
-      (isPrimitive_def χ).mp hprim]
-  rw [h1, PrimitiveRayClassCharacter.conductor_one, Modulus.one_finitePart,
-    Ideal.absNorm_top] at hcond
-  omega
-
-/-- On `ℚ`, the norm-regrouped arithmetic function of a primitive Dirichlet character's ray class
-character equals `χ` at every positive integer `n`. -/
-private lemma normCoeff_toPrimitiveRayClassRat_apply {q : ℕ} [NeZero q]
-    {χ : DirichletCharacter ℂ q} (hprim : χ.IsPrimitive) {n : ℕ} (hn : n ≠ 0) :
-    normCoeff ℚ χ.toPrimitiveRayClassRat.character.toUnitaryIdealWeight.toIdealArithmeticFunction
-      n = χ n := by
-  set η := (ratDirichletEquiv q (NeZero.ne q)).symm χ
-  have hfin_eq : χ.toPrimitiveRayClassRat.conductor.finitePart =
-      (ratModulus q (NeZero.ne q)).finitePart := by
-    rw [toPrimitiveRayClassRat_def, PrimitiveRayClassCharacter.conductor_of,
-      RayClassCharacter.conductor_finitePart_eq_span, MulEquiv.apply_symm_apply,
-      (isPrimitive_def χ).mp hprim, ratModulus_finitePart]
-  have hsupp_eq : χ.toPrimitiveRayClassRat.conductor.support =
-      (ratModulus q (NeZero.ne q)).support := by
-    ext v; simp only [Modulus.mem_support_iff, hfin_eq]
-  have hw_eq : χ.toPrimitiveRayClassRat.character.toUnitaryIdealWeight =
-      η.toUnitaryIdealWeight := by
-    have h1 := RayClassCharacter.toUnitaryIdealWeight_induced
-      (PrimitiveRayClassCharacter.conductor_of_dvd η) (PrimitiveRayClassCharacter.of η).character
-    rw [PrimitiveRayClassCharacter.induced_character_of η, ← toPrimitiveRayClassRat_def] at h1
-    refine (Subtype.ext ?_).symm
-    rw [h1, UnitaryIdealWeight.val_restrictAway]
-    refine MultiplicativeIdealWeight.ext_heightOneSpectrum fun v ↦ ?_
-    rw [MultiplicativeIdealWeight.restrictAway_apply, Ideal.isPrimeTo_asIdeal_iff]
-    by_cases hv : v ∈ (ratModulus q (NeZero.ne q)).support
-    · have hv' : v ∈ χ.toPrimitiveRayClassRat.conductor.support := hsupp_eq.symm ▸ hv
-      have hnot : ¬ Ideal.IsPrimeTo v.asIdeal χ.toPrimitiveRayClassRat.conductor.support := by
-        rw [Ideal.isPrimeTo_asIdeal_iff]; exact not_not.mpr hv'
-      simp [hv, RayClassCharacter.val_toUnitaryIdealWeight,
-        RayClassCharacter.toMultiplicativeIdealWeight_apply_of_not_isPrimeTo _ hnot]
-    · simp [hv]
-  let I : (Ideal (𝓞 ℚ))⁰ := ⟨Ideal.span {(n : 𝓞 ℚ)}, by
-    rw [mem_nonZeroDivisors_iff_ne_zero]
-    intro h0
-    have hn0 : (n : 𝓞 ℚ) = 0 := Ideal.span_singleton_eq_bot.mp h0
-    exact hn (Nat.cast_eq_zero.mp hn0)⟩
-  have hI_norm : Ideal.absNorm (I : Ideal (𝓞 ℚ)) = n := by
-    have hmap : (I : Ideal (𝓞 ℚ)).map Rat.ringOfIntegersEquiv = Ideal.span {(n : ℤ)} := by
-      simp [I, Ideal.map_span]
-    rw [← Ideal.absNorm_map_of_ringEquiv Rat.ringOfIntegersEquiv, hmap,
-      Ideal.absNorm_span_singleton]
-    simp
-  rw [hw_eq, normCoeff_eq_sum_normFiber, ← hI_norm, normFiber_rat_absNorm, Finset.sum_singleton,
-    UnitaryIdealWeight.toIdealArithmeticFunction_apply, RayClassCharacter.val_toUnitaryIdealWeight]
-  have hI_ne_bot : (I : Ideal (𝓞 ℚ)) ≠ ⊥ := mem_nonZeroDivisors_iff_ne_zero.mp I.2
-  have hcop_iff : Ideal.IsPrimeTo (I : Ideal (𝓞 ℚ)) (ratModulus q (NeZero.ne q)).support ↔
-      IsUnit (n : ZMod q) := by
-    rw [ZMod.isUnit_iff_coprime, Nat.coprime_iff_gcd_eq_one, Ideal.isPrimeTo_iff]
-    constructor
-    · intro ⟨_, hp⟩
-      by_contra hg
-      obtain ⟨p, hp_pr, hp_dvd⟩ := Nat.exists_prime_and_dvd hg
-      have hpn : p ∣ n := hp_dvd.trans (Nat.gcd_dvd_left n q)
-      have hpq : p ∣ q := hp_dvd.trans (Nat.gcd_dvd_right n q)
-      obtain ⟨v, hv⟩ := Rat.HeightOneSpectrum.exists_absNorm_eq hp_pr
-      have hv_supp : v ∈ (ratModulus q (NeZero.ne q)).support := by
-        rw [mem_ratModulus_support_iff,
-          Rat.HeightOneSpectrum.natCast_mem_iff_absNorm_asIdeal_dvd, hv]
-        exact hpq
-      apply hp v hv_supp
-      rw [show (I : Ideal (𝓞 ℚ)) = Ideal.span {(n : 𝓞 ℚ)} from rfl, Ideal.dvd_span_singleton,
-        Rat.HeightOneSpectrum.natCast_mem_iff_absNorm_asIdeal_dvd, hv]
-      exact hpn
-    · intro hgcd
-      refine ⟨hI_ne_bot, fun v hv hdvd ↦ ?_⟩
-      have hpq : Ideal.absNorm v.asIdeal ∣ q := by
-        rw [← Rat.HeightOneSpectrum.natCast_mem_iff_absNorm_asIdeal_dvd]
-        exact mem_ratModulus_support_iff.mp hv
-      have hpn : Ideal.absNorm v.asIdeal ∣ n := by
-        rw [← Rat.HeightOneSpectrum.natCast_mem_iff_absNorm_asIdeal_dvd]
-        exact Ideal.dvd_span_singleton.mp hdvd
-      have hp1 : Ideal.absNorm v.asIdeal ∣ 1 := hgcd ▸ Nat.dvd_gcd hpn hpq
-      have hpr : (Ideal.absNorm v.asIdeal).Prime := by
-        rw [Rat.HeightOneSpectrum.absNorm_asIdeal]
-        exact Rat.HeightOneSpectrum.prime_natGenerator v
-      exact hpr.not_dvd_one hp1
-  by_cases hu : IsUnit (n : ZMod q)
-  · have hp : Ideal.IsPrimeTo (I : Ideal (𝓞 ℚ)) (ratModulus q (NeZero.ne q)).support :=
-      hcop_iff.mpr hu
-    rw [RayClassCharacter.toMultiplicativeIdealWeight_apply_of_isPrimeTo _ hp]
-    simp [η]
-  · have hnp : ¬ Ideal.IsPrimeTo (I : Ideal (𝓞 ℚ)) (ratModulus q (NeZero.ne q)).support :=
-      fun hp ↦ hu (hcop_iff.mp hp)
-    rw [RayClassCharacter.toMultiplicativeIdealWeight_apply_of_not_isPrimeTo _ hnp, hI_norm,
-      MulChar.map_nonunit _ hu]
-
 /-- **Full analytic bridge over `ℚ`**: for any primitive Dirichlet character `χ` of modulus `q ≥ 2`,
 `heckeLFunctionC χ.toPrimitiveRayClassRat.character s = χ.LFunction s` for every `s : ℂ`. -/
 theorem heckeLFunctionC_toPrimitiveRayClassRat {q : ℕ} [NeZero q] {χ : DirichletCharacter ℂ q}
@@ -169,15 +91,12 @@ theorem heckeLFunctionC_toPrimitiveRayClassRat {q : ℕ} [NeZero q] {χ : Dirich
     heckeLFunctionC χ.toPrimitiveRayClassRat.character s = χ.LFunction s := by
   have hχne1 : χ ≠ 1 := fun h1 ↦ by
     have hc := (isPrimitive_def χ).mp hprim; rw [h1, conductor_one] at hc; omega
-  have hfn : heckeLFunctionC χ.toPrimitiveRayClassRat.character = χ.LFunction := by
-    rw [heckeLFunctionC_def]
-    have han : AnalyticOnNhd ℂ χ.LFunction Set.univ :=
-      fun z _ ↦ (differentiable_LFunction hχne1).analyticAt z
-    refine meromorphicContinuation_eq han.meromorphicNFOn ?_
-    intro z hz
-    rw [DirichletCharacter.LFunction_eq_LSeries χ hz]
-    exact (LSeries_congr (fun hn ↦ normCoeff_toPrimitiveRayClassRat_apply hprim hn) z).symm
-  exact congrFun hfn s
+  let ψ : PrimitiveDirichletCharacter := ⟨⟨q, NeZero.pos q⟩, χ, hprim⟩
+  have hψ : ψ.toPrimitiveRayClassCharacter = χ.toPrimitiveRayClassRat :=
+    PrimitiveDirichletCharacter.toPrimitiveRayClassCharacter_apply ψ
+  rw [← hψ]
+  exact PrimitiveDirichletCharacter.heckeLFunctionC_toPrimitiveRayClassCharacter_apply ψ
+    (Or.inr hχne1)
 
 /-! ### 2. Zero-Free Box Bound for `logDeriv χ.LFunction` via Borel–Carathéodory -/
 
@@ -679,8 +598,7 @@ theorem exists_norm_tsum_vonMangoldt_smooth_add_logDeriv_le :
       Set.mem_Icc, Complex.zero_re, Complex.zero_im] at hs
     rcases hs with ⟨_, him | him⟩ | ⟨hre | hre, _⟩ <;> linarith
   have hres_thm := TauCeti.Contour.classicalResidueTheorem_nullHomologous hU_open hG_diff
-    (fun s hs _ ↦ (by simpa [S_sing] using hs : s = 0) ▸ hmero0)
-    (Complex.isPiecewiseC1On_rectBoundary z_bl w_tr)
+    (Complex.isPiecewiseC1On_rectBoundary z_bl w_tr).absolutelyContinuousOnInterval
     (fun t _ ↦ hRect_sub (Complex.rectBoundary_mem_rectangle t))
     (by simp) (fun t _ ↦ hfront_off _ (Complex.rectBoundary_mem_frontier t))
     (TauCeti.Contour.isNullHomologous_rectBoundary hRect_sub)
@@ -697,9 +615,9 @@ theorem exists_norm_tsum_vonMangoldt_smooth_add_logDeriv_le :
     show (∫ y in (-H₀)..H₀, G (((2 : ℝ) : ℂ) + (y : ℂ) * I)) =
       ∫ v in (-H₀)..H₀, G ((2 : ℂ) + (v : ℂ) * I) by simp only [ofReal_ofNat]] at hrect_int
   rw [hrect_int, show ∑ s ∈ S_sing,
-    TauCeti.Contour.windingNumber (Complex.rectBoundary z_bl w_tr) 0 4 s *
+    TauCeti.Contour.windingNumber (Complex.rectBoundary z_bl w_tr) 0 4 s •
       TauCeti.Contour.residue G s = -logDeriv χ.LFunction (σ : ℂ) by
-      simp [S_sing, hwind0, hres0]] at hres_thm
+      simp [S_sing, hwind0, hres0], smul_eq_mul (a := 2 * (π : ℂ) * I)] at hres_thm
   have hrect_id : ((2 * π : ℝ) : ℂ)⁻¹ * (∫ v in (-H₀)..H₀, G ((2 : ℂ) + (v : ℂ) * I)) +
       logDeriv χ.LFunction (σ : ℂ) =
       ((2 * π : ℝ) : ℂ)⁻¹ * (∫ v in (-H₀)..H₀, G ((u₀ : ℂ) + (v : ℂ) * I)) +

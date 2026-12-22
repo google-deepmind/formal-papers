@@ -37,6 +37,11 @@ momentum, translational-energy, and internal-energy moment identities.
   `KineticTheory.integral_vel_smul_fpVelOp`, `KineticTheory.integral_eta_smul_fpEtaOp`,
   `KineticTheory.integral_vel_norm_sq_mul_fpVelOp`,
   `KineticTheory.integral_eta_norm_sq_mul_fpEtaOp`: mass, momentum, and energy moment identities.
+
+## References
+
+* Marlies Pirner, *A consistent non-linear Fokker-Planck model for a gas mixture of polyatomic
+  molecules*, arXiv:2501.04029 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

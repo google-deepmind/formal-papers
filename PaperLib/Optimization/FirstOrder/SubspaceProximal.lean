@@ -67,6 +67,11 @@ Hilbert spaces and finite real matrix spaces equipped with the Frobenius inner p
 - `Matrix.exists_subspaceProxLinearObj_and_entrySoftThreshold_witness`,
   `Matrix.exists_notMem_clarkeGradSubdiff_mul_entryL1Norm`:
   concrete `Matrix (Fin 2) (Fin 1) ℝ` positive and negative witnesses.
+
+## References
+
+* Kaizhao Sun, X. Andy Sun, *A two-level distributed algorithm for nonconvex constrained
+  optimization*, arXiv:1902.07654 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

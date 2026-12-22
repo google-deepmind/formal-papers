@@ -14,7 +14,7 @@ commutative ring `R` on the category `PaperLib.CommSuperAlgCat R` of bundled sup
 
 1. **Even supermatrix functoriality (`PaperLib.Superalgebra.EvenSupermatrix.mapGradedAlgHom`)**:
    entrywise `R`-algebra homomorphism on `(m | n)` even supermatrices induced by any graded
-   `R`-algebra homomorphism `φ : 𝒜 →ₐᵍ[R] ℬ`, and compatibility with `berezinian` on invertible
+   `R`-algebra homomorphism `φ: 𝒜 →ₐᵍ[R] ℬ`, and compatibility with `berezinian` on invertible
    blocks.
 2. **Bundled category (`PaperLib.CommSuperAlgCat`) and the body-even adjoint triple**:
    `isIso_iff_bijective`, `evenFunctor`, fully faithful `purelyEvenFunctor`, `bodyFunctor`, and
@@ -23,12 +23,12 @@ commutative ring `R` on the category `PaperLib.CommSuperAlgCat R` of bundled sup
    `instHasBinaryCoproducts`, `pointsTensorNatIso`, and `grassmannEnvelopeFunctor`.
 4. **Contravariant Yoneda embedding and affine `(m | n)`-superspace**: full faithfulness of
    `pointsFunctor`, coordinate recovery `homOfPointsNatTrans` and `pointsNatTransEquiv`,
-   corepresentability of `affineSuperspaceFunctor R m n` by `R[xᵢ : i ∈ m] \hat{⊗}_R Λ_R(Rⁿ)` when
+   corepresentability of `affineSuperspaceFunctor R m n` by `R[xᵢ: i ∈ m] \hat{⊗}_R Λ_R(Rⁿ)` when
    `2` is invertible in `R`, characteristic-`2` sharpness on `AddMonoidAlgebra (ZMod 2) (ZMod 2)`,
    and non-corepresentability of the constant empty functor.
 5. **General linear supergroup functor and the Berezinian character**: `evenUnitsFunctor`
    (`𝔾_{m,ev}`), `generalLinearSupergroupFunctor` (`GL_{m|n}`), the group-valued natural
-   transformation `berezinianNatTrans : GL_{m|n} ⟹ 𝔾_{m,ev}` when `2` is invertible in `R`, and its
+   transformation `berezinianNatTrans: GL_{m|n} ⟹ 𝔾_{m,ev}` when `2` is invertible in `R`, and its
    nontriviality witness over `ℚ` on `grassmannSupermatrix ℚ`.
 
 ## Main definitions
@@ -93,9 +93,9 @@ commutative ring `R` on the category `PaperLib.CommSuperAlgCat R` of bundled sup
 
 ## Implementation notes
 
-- `\label{csg-fop:sec:functor-of-points}`: overview of the supercommutative algebra category,
+- overview of the supercommutative algebra category,
   functor of points, affine superspaces, and the Berezinian character.
-- `\label{csg-fop:def:functor-of-points}`: `PaperLib.Superalgebra.EvenSupermatrix.mapGradedAlgHom`,
+- `PaperLib.Superalgebra.EvenSupermatrix.mapGradedAlgHom`,
   `PaperLib.CommSuperAlgCat`, `PaperLib.CommSuperAlgCat.Hom`,
   `PaperLib.CommSuperAlgCat.instCategory`, `PaperLib.CommSuperAlgCat.of`,
   `PaperLib.CommSuperAlgCat.ofHom`, `PaperLib.CommSuperAlgCat.isoMk`,
@@ -107,7 +107,7 @@ commutative ring `R` on the category `PaperLib.CommSuperAlgCat R` of bundled sup
   `PaperLib.CommSuperAlgCat.affineSuperspaceFunctor`,
   `PaperLib.CommSuperAlgCat.affineSuperspaceCoord`, `PaperLib.CommSuperAlgCat.evenUnitsFunctor`,
   `PaperLib.CommSuperAlgCat.generalLinearSupergroupFunctor`.
-- `\label{csg-fop:thm:functor-of-points}`: `PaperLib.CommSuperAlgCat.isoOfBijective`,
+- `PaperLib.CommSuperAlgCat.isoOfBijective`,
   `PaperLib.CommSuperAlgCat.isIso_iff_bijective`,
   `PaperLib.CommSuperAlgCat.purelyEvenFunctorFullyFaithful`,
   `PaperLib.CommSuperAlgCat.bodyPurelyEvenHomEquiv`,
@@ -128,7 +128,7 @@ commutative ring `R` on the category `PaperLib.CommSuperAlgCat R` of bundled sup
   `PaperLib.CommSuperAlgCat.isAffineSuperscheme_affineSuperspaceFunctor`,
   `PaperLib.CommSuperAlgCat.subsingleton_exterior_hom_zmod_two`,
   `PaperLib.CommSuperAlgCat.isEmpty_exterior_hom_equiv_odd_zmod_two`.
-- `\label{csg-fop:prop:berezinian-character}`:
+-
   `PaperLib.Superalgebra.EvenSupermatrix.toMatrix_mapGradedAlgHom`,
   `PaperLib.Superalgebra.EvenSupermatrix.berezinian_mapGradedAlgHom`,
   `PaperLib.CommSuperAlgCat.berezinianNatTrans`,
@@ -173,8 +173,8 @@ variable [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
 
 private lemma toMatrix_mk_map (φ : 𝒜 →ₐᵍ[R] ℬ) (M : EvenSupermatrix 𝒜 m n) :
     (⟨M.P.map (GradedAlgHom.gradeZeroAlgHom φ),
-      M.Q.map fun x ↦ ⟨φ x, GradedFunLike.map_mem φ x.2⟩,
-      M.R.map fun x ↦ ⟨φ x, GradedFunLike.map_mem φ x.2⟩,
+      M.Q.map fun x ↦ ⟨φ x, GradedFunLike.map_mem φ x.property⟩,
+      M.R.map fun x ↦ ⟨φ x, GradedFunLike.map_mem φ x.property⟩,
       M.S.map (GradedAlgHom.gradeZeroAlgHom φ)⟩ : EvenSupermatrix ℬ m n).toMatrix =
       φ.toAlgHom.toRingHom.mapMatrix M.toMatrix := by
   ext (_ | _) (_ | _) : 1 <;> rfl
@@ -184,8 +184,8 @@ private lemma toMatrix_mk_map (φ : 𝒜 →ₐᵍ[R] ℬ) (M : EvenSupermatrix 
 @[expose]
 def mapGradedAlgHom (φ : 𝒜 →ₐᵍ[R] ℬ) : EvenSupermatrix 𝒜 m n →ₐ[R] EvenSupermatrix ℬ m n where
   toFun M := ⟨M.P.map (GradedAlgHom.gradeZeroAlgHom φ),
-    M.Q.map fun x ↦ ⟨φ x, GradedFunLike.map_mem φ x.2⟩,
-    M.R.map fun x ↦ ⟨φ x, GradedFunLike.map_mem φ x.2⟩,
+    M.Q.map fun x ↦ ⟨φ x, GradedFunLike.map_mem φ x.property⟩,
+    M.R.map fun x ↦ ⟨φ x, GradedFunLike.map_mem φ x.property⟩,
     M.S.map (GradedAlgHom.gradeZeroAlgHom φ)⟩
   map_one' := toMatrix_injective <| by rw [toMatrix_mk_map, toMatrix_one, map_one, toMatrix_one]
   map_mul' M₁ M₂ := toMatrix_injective <| by
@@ -201,8 +201,8 @@ def mapGradedAlgHom (φ : 𝒜 →ₐᵍ[R] ℬ) : EvenSupermatrix 𝒜 m n →�
 theorem mapGradedAlgHom_def (φ : 𝒜 →ₐᵍ[R] ℬ) (M : EvenSupermatrix 𝒜 m n) :
     mapGradedAlgHom φ M =
       ⟨M.P.map (GradedAlgHom.gradeZeroAlgHom φ),
-        M.Q.map fun x ↦ ⟨φ x, GradedFunLike.map_mem φ x.2⟩,
-        M.R.map fun x ↦ ⟨φ x, GradedFunLike.map_mem φ x.2⟩,
+        M.Q.map fun x ↦ ⟨φ x, GradedFunLike.map_mem φ x.property⟩,
+        M.R.map fun x ↦ ⟨φ x, GradedFunLike.map_mem φ x.property⟩,
         M.S.map (GradedAlgHom.gradeZeroAlgHom φ)⟩ := rfl
 
 /-- Top-left block of `mapGradedAlgHom φ M` is `M.P.map φ.gradeZeroAlgHom`. -/
@@ -211,11 +211,11 @@ theorem mapGradedAlgHom_def (φ : 𝒜 →ₐᵍ[R] ℬ) (M : EvenSupermatrix �
 
 /-- Top-right block of `mapGradedAlgHom φ M` applies `φ` entrywise to `M.Q`. -/
 @[simp, grind =] theorem mapGradedAlgHom_Q (φ : 𝒜 →ₐᵍ[R] ℬ) (M : EvenSupermatrix 𝒜 m n) :
-    (mapGradedAlgHom φ M).Q = M.Q.map fun x ↦ ⟨φ x, GradedFunLike.map_mem φ x.2⟩ := rfl
+    (mapGradedAlgHom φ M).Q = M.Q.map fun x ↦ ⟨φ x, GradedFunLike.map_mem φ x.property⟩ := rfl
 
 /-- Bottom-left block of `mapGradedAlgHom φ M` applies `φ` entrywise to `M.R`. -/
 @[simp, grind =] theorem mapGradedAlgHom_R (φ : 𝒜 →ₐᵍ[R] ℬ) (M : EvenSupermatrix 𝒜 m n) :
-    (mapGradedAlgHom φ M).R = M.R.map fun x ↦ ⟨φ x, GradedFunLike.map_mem φ x.2⟩ := rfl
+    (mapGradedAlgHom φ M).R = M.R.map fun x ↦ ⟨φ x, GradedFunLike.map_mem φ x.property⟩ := rfl
 
 /-- Bottom-right block of `mapGradedAlgHom φ M` is `M.S.map φ.gradeZeroAlgHom`. -/
 @[simp, grind =] theorem mapGradedAlgHom_S (φ : 𝒜 →ₐᵍ[R] ℬ) (M : EvenSupermatrix 𝒜 m n) :
@@ -496,7 +496,7 @@ def bodyPurelyEvenHomEquiv (A : CommSuperAlgCat.{v} R) (C : CommAlgCat.{v} R) :
     ((bodyFunctor R).obj A ⟶ C) ≃ (A ⟶ (purelyEvenFunctor R).obj C) :=
   ⟨fun f ↦ ⟨Superalgebra.gradedAlgHomOfBodyQuotient f.hom⟩,
     fun g ↦ CommAlgCat.ofHom (Superalgebra.bodyQuotientAlgHomOfPurelyEven g.hom),
-    fun _ ↦ by ext1; exact AlgHom.ext fun q ↦ Quotient.inductionOn' q fun _ ↦ rfl,
+    fun _ ↦ by ext1; exact AlgHom.ext fun q ↦ Quotient.inductionOn q fun _ ↦ rfl,
     fun _ ↦ by ext; rfl⟩
 
 /-- Forward evaluation of `bodyPurelyEvenHomEquiv A C` on underlying graded homomorphisms. -/
@@ -536,7 +536,7 @@ def bodyPurelyEvenAdjunction : bodyFunctor.{v} R ⊣ purelyEvenFunctor.{v} R :=
   Adjunction.mkOfHomEquiv
     { homEquiv := bodyPurelyEvenHomEquiv
       homEquiv_naturality_left_symm := fun _ _ ↦ by
-        ext1; exact AlgHom.ext fun q ↦ Quotient.inductionOn' q fun _ ↦ rfl
+        ext1; exact AlgHom.ext fun q ↦ Quotient.inductionOn q fun _ ↦ rfl
       homEquiv_naturality_right := fun _ _ ↦ by ext; rfl }
 
 /-- Hom-set equivalence of `bodyPurelyEvenAdjunction R` agrees with `bodyPurelyEvenHomEquiv`. -/
@@ -835,7 +835,7 @@ def affineSuperspaceFunctor (m n : Type v) :
   obj T := (m → ↥(T.grading 0)) × (n → ↥(T.grading 1))
   map f := TypeCat.ofHom fun xy ↦
     (fun i ↦ PaperLib.GradedAlgHom.gradeZeroAlgHom f.hom (xy.1 i),
-      fun j ↦ ⟨f.hom (xy.2 j), GradedFunLike.map_mem f.hom (xy.2 j).2⟩)
+      fun j ↦ ⟨f.hom (xy.2 j), GradedFunLike.map_mem f.hom (xy.2 j).property⟩)
 
 /-- Coordinate superalgebra `R[xᵢ : i ∈ m] \hat{⊗}_R Λ_R(Rⁿ)` of affine `(m | n)`-superspace. -/
 @[expose]

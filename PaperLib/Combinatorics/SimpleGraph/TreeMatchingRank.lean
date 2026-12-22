@@ -40,6 +40,11 @@ trees on canonical `SimpleGraph` carriers:
    existence of a perfect matching.
 4. **Concrete non-vacuity and sharpness witnesses** on `pathGraph 4`, `pathGraph 3`, and
    `pathGraph 2`.
+
+## References
+
+* Yong Lu, Qi Shen, *The row left rank of a quaternion unit gain graph in terms of maximum
+  degree*, arXiv:2504.06674 (2025) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -65,21 +70,21 @@ private lemma divRingRank_eq_divRingRank_submatrix_of_eq_zero {V D : Type*} [Fin
   have hinj : Function.Injective extendZero := by
     intro v w hvw
     ext i
-    have hi := congrFun hvw i.1
-    simpa [extendZero, i.2] using hi
-  have hcol_eq : ∀ j : S, extendZero (M'.col j) = M.col j.1 := by
+    have hi := congrFun hvw i.val
+    simpa [extendZero, i.property] using hi
+  have hcol_eq : ∀ j : S, extendZero (M'.col j) = M.col j.val := by
     intro j
     ext i
     by_cases hi : i ∈ S
     · simp [extendZero, hi, M']
-    · simp [extendZero, hi, hrow i hi j.1]
+    · simp [extendZero, hi, hrow i hi j.val]
   have hmap : M'.rightColSpace.map extendZero = M.rightColSpace := by
     apply le_antisymm
     · rw [Submodule.map_le_iff_le_comap, Matrix.rightColSpace_eq_span_cols, Submodule.span_le]
       rintro _ ⟨j, rfl⟩
       change extendZero (M'.col j) ∈ M.rightColSpace
       rw [hcol_eq j]
-      exact M.col_mem_rightColSpace j.1
+      exact M.col_mem_rightColSpace j.val
     · rw [Matrix.rightColSpace_eq_span_cols, Submodule.span_le]
       rintro _ ⟨j, rfl⟩
       by_cases hj : j ∈ S
@@ -165,19 +170,19 @@ theorem divRingRank_adjMatrix_eq_induce_compl_add_two_of_isPendant
       C.submatrix (Subtype.val : ({x, y}ᶜ : Set V) → V) Subtype.val =
         (G.induce ({x, y}ᶜ : Set V)).adjMatrix D := by
     ext a b
-    have hay : a.1 ≠ y := fun h ↦ a.2 (Or.inr h)
-    have hby : b.1 ≠ y := fun h ↦ b.2 (Or.inr h)
-    have hax_zero : A a.1 x = 0 := by
+    have hay : a.val ≠ y := fun h ↦ a.property (Or.inr h)
+    have hby : b.val ≠ y := fun h ↦ b.property (Or.inr h)
+    have hax_zero : A a.val x = 0 := by
       simp only [A, adjMatrix_apply, ite_eq_right_iff, one_ne_zero]
       intro hadj
       exact hay (huniq hadj.symm)
-    have hxb_zero : A x b.1 = 0 := by
+    have hxb_zero : A x b.val = 0 := by
       simp only [A, adjMatrix_apply, ite_eq_right_iff, one_ne_zero]
       intro hadj
       exact hby (huniq hadj)
     have hxx_zero : A x x = 0 := by simp [A, adjMatrix_apply]
-    have hBax : B a.1 x = 0 := by simp [B, Matrix.pivotDeflate_apply, hax_zero, hxx_zero]
-    have hBab : B a.1 b.1 = A a.1 b.1 := by simp [B, Matrix.pivotDeflate_apply, hxb_zero]
+    have hBax : B a.val x = 0 := by simp [B, Matrix.pivotDeflate_apply, hax_zero, hxx_zero]
+    have hBab : B a.val b.val = A a.val b.val := by simp [B, Matrix.pivotDeflate_apply, hxb_zero]
     simp only [Matrix.submatrix_apply, C, Matrix.pivotDeflate_apply, hBax, zero_mul, sub_zero,
       hBab, A, adjMatrix_apply, induce_adj]
   have hC_rank : C.divRingRank = ((G.induce ({x, y}ᶜ : Set V)).adjMatrix D).divRingRank := by
@@ -334,7 +339,7 @@ theorem maxMatchingSize_eq_induce_compl_add_one_of_isPendant
       obtain ⟨e, -, he⟩ := hmem
       have hx_in : x ∈ f e := he ▸ Sym2.mem_mk_left x y
       obtain ⟨v, -, hv⟩ := Sym2.mem_map.mp hx_in
-      exact v.2 (Or.inl hv)
+      exact v.property (Or.inl hv)
     have hN_match : G.IsMatchingSet (N : Set (Sym2 V)) := by
       refine ⟨?_, ?_⟩
       · intro e he
@@ -353,11 +358,11 @@ theorem maxMatchingSize_eq_induce_compl_add_one_of_isPendant
         · rw [Finset.mem_map] at he₂'
           obtain ⟨e', -, rfl⟩ := he₂'
           obtain ⟨w, -, rfl⟩ := Sym2.mem_map.mp hv₂
-          exact w.2 (Sym2.mem_iff.mp hv₁)
+          exact w.property (Sym2.mem_iff.mp hv₁)
         · rw [Finset.mem_map] at he₁'
           obtain ⟨e', -, rfl⟩ := he₁'
           obtain ⟨w, -, rfl⟩ := Sym2.mem_map.mp hv₁
-          exact w.2 (Sym2.mem_iff.mp hv₂)
+          exact w.property (Sym2.mem_iff.mp hv₂)
         · rw [Finset.mem_map] at he₁' he₂'
           obtain ⟨e₁', he₁'', rfl⟩ := he₁'
           obtain ⟨e₂', he₂'', rfl⟩ := he₂'
@@ -942,7 +947,7 @@ theorem exists_isPerfectMatching_induce_compl_pair_of_alternating_path
   let S : Set V := ({x, xStar} : Set V)ᶜ
   let M' : (G.induce S).Subgraph :=
     { verts := Set.univ
-      Adj := fun a b ↦ (M.spanningCoe ∆ p.toSubgraph.spanningCoe).Adj a.1 b.1
+      Adj := fun a b ↦ (M.spanningCoe ∆ p.toSubgraph.spanningCoe).Adj a.val b.val
       adj_sub := by
         intro a b hab
         rcases hab with ⟨ha, _⟩ | ⟨ha, _⟩
@@ -951,28 +956,28 @@ theorem exists_isPerfectMatching_induce_compl_pair_of_alternating_path
       edge_vert := fun _ ↦ Set.mem_univ _
       symm := ⟨fun _ _ hab ↦ hab.symm⟩ }
   refine ⟨M', Subgraph.isPerfectMatching_iff.mpr fun a ↦ ?_⟩
-  have hax : a.1 ≠ x := fun h ↦ a.2 (Or.inl h)
-  have haxStar : a.1 ≠ xStar := fun h ↦ a.2 (Or.inr h)
+  have hax : a.val ≠ x := fun h ↦ a.property (Or.inl h)
+  have haxStar : a.val ≠ xStar := fun h ↦ a.property (Or.inr h)
   have hM'_adj_iff : ∀ b : S,
       M'.Adj a b ↔
-        (M.Adj a.1 b.1 ∧ ¬p.toSubgraph.Adj a.1 b.1) ∨
-          (p.toSubgraph.Adj a.1 b.1 ∧ ¬M.Adj a.1 b.1) := by
+        (M.Adj a.val b.val ∧ ¬p.toSubgraph.Adj a.val b.val) ∨
+          (p.toSubgraph.Adj a.val b.val ∧ ¬M.Adj a.val b.val) := by
     intro b
     simp [M', symmDiff_def]
-  by_cases ha_mem : a.1 ∈ p.support
+  by_cases ha_mem : a.val ∈ p.support
   · obtain ⟨i, hi_eq, hi_le⟩ := Walk.mem_support_iff_exists_getVert.mp ha_mem
     have hi0 : i ≠ 0 := by rintro rfl; rw [Walk.getVert_zero] at hi_eq; exact hax hi_eq.symm
     have hiL : i ≠ p.length := by
       rintro rfl; rw [Walk.getVert_length] at hi_eq; exact haxStar hi_eq.symm
     have hi_lt : i < p.length := by omega
-    have hnb : p.toSubgraph.neighborSet a.1 = {p.getVert (i - 1), p.getVert (i + 1)} := by
+    have hnb : p.toSubgraph.neighborSet a.val = {p.getVert (i - 1), p.getVert (i + 1)} := by
       rw [← hi_eq]
       exact hp.neighborSet_toSubgraph_internal hi0 hi_lt
-    have hadj_prev : p.toSubgraph.Adj a.1 (p.getVert (i - 1)) := by
+    have hadj_prev : p.toSubgraph.Adj a.val (p.getVert (i - 1)) := by
       rw [← hi_eq]
       have heq : i - 1 + 1 = i := by omega
       exact ((heq ▸ p.toSubgraph_adj_getVert (by omega : i - 1 < p.length))).symm
-    have hadj_next : p.toSubgraph.Adj a.1 (p.getVert (i + 1)) := by
+    have hadj_next : p.toSubgraph.Adj a.val (p.getVert (i + 1)) := by
       rw [← hi_eq]
       exact p.toSubgraph_adj_getVert hi_lt
     rcases Nat.even_or_odd i with hi_even | hi_odd
@@ -984,9 +989,9 @@ theorem exists_isPerfectMatching_induce_compl_pair_of_alternating_path
         · have := hp.getVert_injOn (by simp; omega) (by simp)
             (h2.trans (Walk.getVert_length p).symm)
           omega
-      have hM_next : M.Adj a.1 (p.getVert (i + 1)) := by
+      have hM_next : M.Adj a.val (p.getVert (i + 1)) := by
         rw [← hi_eq]; exact (hadj_even hi_lt).mpr hi_even
-      have hM_not_prev : ¬M.Adj a.1 (p.getVert (i - 1)) := by
+      have hM_not_prev : ¬M.Adj a.val (p.getVert (i - 1)) := by
         rw [← hi_eq, M.adj_comm]
         have heq : i - 1 + 1 = i := by omega
         have hev : ¬Even (i - 1) := by obtain ⟨k, hk⟩ := hi_even; intro ⟨m, hm⟩; omega
@@ -995,7 +1000,7 @@ theorem exists_isPerfectMatching_induce_compl_pair_of_alternating_path
         fun b hb ↦ ?_⟩
       rcases (hM'_adj_iff b).mp hb with ⟨hMb, hnpb⟩ | ⟨hpb, hnMb⟩
       · exact (hnpb (hM.1.eq_of_adj_left hMb hM_next ▸ hadj_next)).elim
-      · have hb_mem : b.1 ∈ p.toSubgraph.neighborSet a.1 := hpb
+      · have hb_mem : b.val ∈ p.toSubgraph.neighborSet a.val := hpb
         rw [hnb, Set.mem_insert_iff, Set.mem_singleton_iff] at hb_mem
         rcases hb_mem with hb_prev | hb_next
         · exact Subtype.ext hb_prev
@@ -1011,24 +1016,24 @@ theorem exists_isPerfectMatching_induce_compl_pair_of_alternating_path
         · have := hp.getVert_injOn (by simp; omega) (by simp)
             (h2.trans (Walk.getVert_length p).symm)
           omega
-      have hM_prev : M.Adj a.1 (p.getVert (i - 1)) := by
+      have hM_prev : M.Adj a.val (p.getVert (i - 1)) := by
         rw [← hi_eq, M.adj_comm]
         have heq : i - 1 + 1 = i := by omega
         have hev : Even (i - 1) := by obtain ⟨k, hk⟩ := hi_odd; exact ⟨k, by omega⟩
         simpa [heq] using (hadj_even (by omega : i - 1 < p.length)).mpr hev
-      have hM_not_next : ¬M.Adj a.1 (p.getVert (i + 1)) := by
+      have hM_not_next : ¬M.Adj a.val (p.getVert (i + 1)) := by
         rw [← hi_eq]
         exact (hadj_even hi_lt).not.mpr (Nat.not_even_iff_odd.mpr hi_odd)
       refine ⟨⟨p.getVert (i + 1), hnext_S⟩, (hM'_adj_iff _).mpr (Or.inr ⟨hadj_next, hM_not_next⟩),
         fun b hb ↦ ?_⟩
       rcases (hM'_adj_iff b).mp hb with ⟨hMb, hnpb⟩ | ⟨hpb, hnMb⟩
       · exact (hnpb (hM.1.eq_of_adj_left hMb hM_prev ▸ hadj_prev)).elim
-      · have hb_mem : b.1 ∈ p.toSubgraph.neighborSet a.1 := hpb
+      · have hb_mem : b.val ∈ p.toSubgraph.neighborSet a.val := hpb
         rw [hnb, Set.mem_insert_iff, Set.mem_singleton_iff] at hb_mem
         rcases hb_mem with hb_prev | hb_next
         · exact (hnMb (hb_prev ▸ hM_prev)).elim
         · exact Subtype.ext hb_next
-  · obtain ⟨b₀, hb₀, hb₀_uniq⟩ := hM.1 (hM.2 a.1)
+  · obtain ⟨b₀, hb₀, hb₀_uniq⟩ := hM.1 (hM.2 a.val)
     have hb₀_not_mem : b₀ ∉ p.support := by
       intro hb₀_mem
       obtain ⟨j, hj_eq, _⟩ := Walk.mem_support_iff_exists_getVert.mp hb₀_mem
@@ -1039,7 +1044,7 @@ theorem exists_isPerfectMatching_induce_compl_pair_of_alternating_path
           omega
         have hM_next : M.Adj b₀ (p.getVert (j + 1)) := by
           rw [← hj_eq]; exact (hadj_even hj_lt).mpr hj_even
-        have ha_eq : a.1 = p.getVert (j + 1) := hM.1.eq_of_adj_left hb₀.symm hM_next
+        have ha_eq : a.val = p.getVert (j + 1) := hM.1.eq_of_adj_left hb₀.symm hM_next
         exact ha_mem (ha_eq ▸ p.getVert_mem_support (j + 1))
       · have hj_pos : 0 < j := by obtain ⟨k, hk⟩ := hj_odd; omega
         have hM_prev : M.Adj (p.getVert (j - 1)) b₀ := by
@@ -1047,18 +1052,18 @@ theorem exists_isPerfectMatching_induce_compl_pair_of_alternating_path
           have heq : j - 1 + 1 = j := by omega
           have hev : Even (j - 1) := by obtain ⟨k, hk⟩ := hj_odd; exact ⟨k, by omega⟩
           simpa [heq] using (hadj_even (by omega : j - 1 < p.length)).mpr hev
-        have ha_eq : a.1 = p.getVert (j - 1) := hM.1.eq_of_adj_left hb₀.symm hM_prev.symm
+        have ha_eq : a.val = p.getVert (j - 1) := hM.1.eq_of_adj_left hb₀.symm hM_prev.symm
         exact ha_mem (ha_eq ▸ p.getVert_mem_support (j - 1))
     have hb₀_S : b₀ ∈ S := by
       rintro (rfl | rfl)
       · exact hb₀_not_mem p.start_mem_support
       · exact hb₀_not_mem p.end_mem_support
-    have hnp_a : ∀ c : V, ¬p.toSubgraph.Adj a.1 c := fun c hac ↦
+    have hnp_a : ∀ c : V, ¬p.toSubgraph.Adj a.val c := fun c hac ↦
       ha_mem (Walk.mem_support_of_adj_toSubgraph hac)
     refine ⟨⟨b₀, hb₀_S⟩, (hM'_adj_iff _).mpr (Or.inl ⟨hb₀, hnp_a b₀⟩), fun c hc ↦ ?_⟩
     rcases (hM'_adj_iff c).mp hc with ⟨hMc, _⟩ | ⟨hpc, _⟩
-    · exact Subtype.ext (hb₀_uniq c.1 hMc)
-    · exact (hnp_a c.1 hpc).elim
+    · exact Subtype.ext (hb₀_uniq c.val hMc)
+    · exact (hnp_a c.val hpc).elim
 
 /-- **Dual pendant existence and alternating-path exchange in PM-trees**: given a finite tree `T`
 with perfect matching `M` and a pendant vertex `x` (`T.degree x = 1`), there exists a distinct
@@ -1134,18 +1139,18 @@ theorem IsTree.induce_insert_of_unique_adj
         · exact (hz_adj.ne rfl).elim
         · exact Subtype.ext ((hadj z hzS).mp hz_adj)
       exact hne_sp ((hEq c'.snd hadj1).trans (hEq c'.penultimate hadj2).symm)
-    have hc_in_S : ∀ z ∈ c.support, z.1 ∈ S := by
+    have hc_in_S : ∀ z ∈ c.support, z.val ∈ S := by
       intro z hz
-      rcases z.2 with hzu | hzS
+      rcases z.property with hzu | hzS
       · exact (hu'_not (by rwa [show u' = z from Subtype.ext hzu.symm])).elim
       · exact hzS
-    let e : ((G.induce (insert u S)).induce {z : (insert u S : Set W) | z.1 ∈ S}) →g
+    let e : ((G.induce (insert u S)).induce {z : (insert u S : Set W) | z.val ∈ S}) →g
         G.induce S :=
-      { toFun := fun z ↦ ⟨z.1.1, z.2⟩
+      { toFun := fun z ↦ ⟨z.val.val, z.property⟩
         map_rel' := fun hadj ↦ hadj }
     have he_inj : Function.Injective e :=
-      fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg (fun z : S ↦ z.1) h))
-    let S' : Set (insert u S : Set W) := {z : (insert u S : Set W) | z.1 ∈ S}
+      fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg (fun z : S ↦ z.val) h))
+    let S' : Set (insert u S : Set W) := {z : (insert u S : Set W) | z.val ∈ S}
     let c₀ := (c.induce S' hc_in_S).map e
     have hcind : (c.induce S' hc_in_S).IsCycle := by
       refine ⟨⟨?_, ?_⟩, ?_⟩
@@ -1167,38 +1172,39 @@ theorem IsTree.induce_insert_of_unique_adj
 
 private def isoInduceComplSingleton {V W : Type*} {G : SimpleGraph W} {S : Set W}
     {T : SimpleGraph V} (e : T ≃g G.induce S) (xStar : V) :
-    T.induce ({xStar}ᶜ : Set V) ≃g G.induce (S \ {(e xStar).1}) where
-  toFun := fun v ↦ ⟨(e v.1).1, (e v.1).2, fun h ↦ v.2 (e.injective (Subtype.ext h))⟩
-  invFun := fun w ↦ ⟨e.symm ⟨w.1, w.2.1⟩, fun h ↦ w.2.2 (by
-    have h1 : e.symm ⟨w.1, w.2.1⟩ = xStar := Set.mem_singleton_iff.mp h
-    have h2 : (⟨w.1, w.2.1⟩ : S) = e xStar := (e.symm_apply_eq).mp h1
-    exact congrArg (fun z : S ↦ z.1) h2)⟩
+    T.induce ({xStar}ᶜ : Set V) ≃g G.induce (S \ {(e xStar).val}) where
+  toFun := fun v ↦ ⟨(e v.val).val, (e v.val).property, fun h ↦ v.property (e.injective
+      (Subtype.ext h))⟩
+  invFun := fun w ↦ ⟨e.symm ⟨w.val, w.property.1⟩, fun h ↦ w.property.2 (by
+    have h1 : e.symm ⟨w.val, w.property.1⟩ = xStar := Set.mem_singleton_iff.mp h
+    have h2 : (⟨w.val, w.property.1⟩ : S) = e xStar := (e.symm_apply_eq).mp h1
+    exact congrArg (fun z : S ↦ z.val) h2)⟩
   left_inv := fun v ↦ Subtype.ext (by simp)
   right_inv := fun w ↦ Subtype.ext (by simp)
   map_rel_iff' := by
     intro v₁ v₂
-    change (G.induce S).Adj (e v₁.1) (e v₂.1) ↔ T.Adj v₁.1 v₂.1
-    exact e.map_adj_iff (v := v₁.1) (w := v₂.1)
+    change (G.induce S).Adj (e v₁.val) (e v₂.val) ↔ T.Adj v₁.val v₂.val
+    exact e.map_adj_iff (v := v₁.val) (w := v₂.val)
 
 private def isoInduceComplPair {V W : Type*} {G : SimpleGraph W} {S : Set W}
     {T : SimpleGraph V} (e : T ≃g G.induce S) (x xStar : V) :
-    T.induce ({x, xStar}ᶜ : Set V) ≃g G.induce (S \ {(e x).1, (e xStar).1}) where
-  toFun := fun v ↦ ⟨(e v.1).1, (e v.1).2, by
+    T.induce ({x, xStar}ᶜ : Set V) ≃g G.induce (S \ {(e x).val, (e xStar).val}) where
+  toFun := fun v ↦ ⟨(e v.val).val, (e v.val).property, by
     rintro (h | h)
-    · exact v.2 (Or.inl (e.injective (Subtype.ext h)))
-    · exact v.2 (Or.inr (e.injective (Subtype.ext h)))⟩
-  invFun := fun w ↦ ⟨e.symm ⟨w.1, w.2.1⟩, by
+    · exact v.property (Or.inl (e.injective (Subtype.ext h)))
+    · exact v.property (Or.inr (e.injective (Subtype.ext h)))⟩
+  invFun := fun w ↦ ⟨e.symm ⟨w.val, w.property.1⟩, by
     rintro (h | h)
-    · have h2 : (⟨w.1, w.2.1⟩ : S) = e x := (e.symm_apply_eq).mp h
-      exact w.2.2 (Or.inl (congrArg (fun z : S ↦ z.1) h2))
-    · have h2 : (⟨w.1, w.2.1⟩ : S) = e xStar := (e.symm_apply_eq).mp h
-      exact w.2.2 (Or.inr (congrArg (fun z : S ↦ z.1) h2))⟩
+    · have h2 : (⟨w.val, w.property.1⟩ : S) = e x := (e.symm_apply_eq).mp h
+      exact w.property.2 (Or.inl (congrArg (fun z : S ↦ z.val) h2))
+    · have h2 : (⟨w.val, w.property.1⟩ : S) = e xStar := (e.symm_apply_eq).mp h
+      exact w.property.2 (Or.inr (congrArg (fun z : S ↦ z.val) h2))⟩
   left_inv := fun v ↦ Subtype.ext (by simp)
   right_inv := fun w ↦ Subtype.ext (by simp)
   map_rel_iff' := by
     intro v₁ v₂
-    change (G.induce S).Adj (e v₁.1) (e v₂.1) ↔ T.Adj v₁.1 v₂.1
-    exact e.map_adj_iff (v := v₁.1) (w := v₂.1)
+    change (G.induce S).Adj (e v₁.val) (e v₂.val) ↔ T.Adj v₁.val v₂.val
+    exact e.map_adj_iff (v := v₁.val) (w := v₂.val)
 
 /-- Given `e : T ≃g G.induce S` where `T` is a tree, `xStar ≠ x`, `T.degree xStar = 1`, and
 `u ∉ S` is adjacent in `G` among `S` exclusively to `(e x).1`, deleting `(e xStar).1` and
@@ -1207,17 +1213,17 @@ theorem IsTree.isTree_insert_sdiff_of_iso_induce
     {V W : Type*} [Fintype V] {T : SimpleGraph V} [DecidableRel T.Adj]
     (hT : T.IsTree) {G : SimpleGraph W} {S : Set W} (e : T ≃g G.induce S)
     {x xStar : V} (hne : xStar ≠ x) (hxStar : T.degree xStar = 1)
-    {u : W} (hu : u ∉ S) (hadj : ∀ w ∈ S, G.Adj u w ↔ w = (e x).1) :
-    (G.induce (insert u (S \ {(e xStar).1}))).IsTree := by
+    {u : W} (hu : u ∉ S) (hadj : ∀ w ∈ S, G.Adj u w ↔ w = (e x).val) :
+    (G.induce (insert u (S \ {(e xStar).val}))).IsTree := by
   have hconn_compl : (T.induce ({xStar}ᶜ : Set V)).Connected :=
     hT.connected.induce_compl_singleton_of_degree_eq_one hxStar
   have htree_compl : (T.induce ({xStar}ᶜ : Set V)).IsTree :=
     ⟨hconn_compl, hT.isAcyclic.induce _⟩
-  have htree_sdiff : (G.induce (S \ {(e xStar).1})).IsTree :=
+  have htree_sdiff : (G.induce (S \ {(e xStar).val})).IsTree :=
     (isoInduceComplSingleton e xStar).isTree_iff.mp htree_compl
-  have hx_mem : (e x).1 ∈ S \ {(e xStar).1} :=
-    ⟨(e x).2, fun h ↦ hne (e.injective (Subtype.ext h)).symm⟩
-  have hu_not : u ∉ S \ {(e xStar).1} := fun h ↦ hu h.1
+  have hx_mem : (e x).val ∈ S \ {(e xStar).val} :=
+    ⟨(e x).property, fun h ↦ hne (e.injective (Subtype.ext h)).symm⟩
+  have hu_not : u ∉ S \ {(e xStar).val} := fun h ↦ hu h.1
   exact IsTree.induce_insert_of_unique_adj htree_sdiff hx_mem hu_not
     fun w hw ↦ hadj w hw.1
 
@@ -1228,24 +1234,24 @@ theorem exists_isPerfectMatching_insert_sdiff_of_iso_induce
     {V W : Type*} {T : SimpleGraph V} {G : SimpleGraph W} {S : Set W}
     (e : T ≃g G.induce S) {x xStar : V} (hne : xStar ≠ x)
     {M' : (T.induce ({x, xStar}ᶜ : Set V)).Subgraph} (hM' : M'.IsPerfectMatching)
-    {u : W} (hu : u ∉ S) (hadj : ∀ w ∈ S, G.Adj u w ↔ w = (e x).1) :
-    ∃ M'' : (G.induce (insert u (S \ {(e xStar).1}))).Subgraph, M''.IsPerfectMatching := by
+    {u : W} (hu : u ∉ S) (hadj : ∀ w ∈ S, G.Adj u w ↔ w = (e x).val) :
+    ∃ M'' : (G.induce (insert u (S \ {(e xStar).val}))).Subgraph, M''.IsPerfectMatching := by
   let iso := isoInduceComplPair e x xStar
-  let S₀ : Set W := S \ {(e x).1, (e xStar).1}
+  let S₀ : Set W := S \ {(e x).val, (e xStar).val}
   let M₀ : (G.induce S₀).Subgraph := M'.map iso.toHom
   have hM₀_match : M₀.IsMatching := hM'.1.map iso.toHom iso.injective
   have hM₀_span : M₀.IsSpanning := fun w ↦
     ⟨iso.symm w, hM'.2 (iso.symm w), iso.apply_symm_apply w⟩
   have hM₀ : M₀.IsPerfectMatching := ⟨hM₀_match, hM₀_span⟩
-  let S' : Set W := insert u (S \ {(e xStar).1})
-  have hux : G.Adj u (e x).1 := (hadj (e x).1 (e x).2).mpr rfl
-  have hex_S : (e x).1 ≠ (e xStar).1 := fun h ↦ hne (e.injective (Subtype.ext h)).symm
-  have hu_ex : u ≠ (e x).1 := fun h ↦ hu (h ▸ (e x).2)
+  let S' : Set W := insert u (S \ {(e xStar).val})
+  have hux : G.Adj u (e x).val := (hadj (e x).val (e x).property).mpr rfl
+  have hex_S : (e x).val ≠ (e xStar).val := fun h ↦ hne (e.injective (Subtype.ext h)).symm
+  have hu_ex : u ≠ (e x).val := fun h ↦ hu (h ▸ (e x).property)
   let M'' : (G.induce S').Subgraph :=
     { verts := Set.univ
       Adj := fun a b ↦
-        (a.1 = u ∧ b.1 = (e x).1) ∨ (a.1 = (e x).1 ∧ b.1 = u) ∨
-          (∃ ha : a.1 ∈ S₀, ∃ hb : b.1 ∈ S₀, M₀.Adj ⟨a.1, ha⟩ ⟨b.1, hb⟩)
+        (a.val = u ∧ b.val = (e x).val) ∨ (a.val = (e x).val ∧ b.val = u) ∨
+          (∃ ha : a.val ∈ S₀, ∃ hb : b.val ∈ S₀, M₀.Adj ⟨a.val, ha⟩ ⟨b.val, hb⟩)
       adj_sub := by
         rintro a b (⟨ha, hb⟩ | ⟨ha, hb⟩ | ⟨ha, hb, hab⟩)
         · exact induce_adj.mpr (by rw [ha, hb]; exact hux)
@@ -1258,31 +1264,31 @@ theorem exists_isPerfectMatching_insert_sdiff_of_iso_induce
         · exact Or.inl ⟨h2, h1⟩
         · exact Or.inr (Or.inr ⟨hb, ha, hab.symm⟩)⟩ }
   refine ⟨M'', Subgraph.isPerfectMatching_iff.mpr fun a ↦ ?_⟩
-  by_cases hau : a.1 = u
-  · have hex_mem : (e x).1 ∈ S' := Or.inr ⟨(e x).2, hex_S⟩
-    refine ⟨⟨(e x).1, hex_mem⟩, Or.inl ⟨hau, rfl⟩, ?_⟩
+  by_cases hau : a.val = u
+  · have hex_mem : (e x).val ∈ S' := Or.inr ⟨(e x).property, hex_S⟩
+    refine ⟨⟨(e x).val, hex_mem⟩, Or.inl ⟨hau, rfl⟩, ?_⟩
     rintro b (⟨_, hb⟩ | ⟨hax, _⟩ | ⟨haS₀, _, _⟩)
     · exact Subtype.ext hb
     · exact (hu_ex (hau.symm.trans hax)).elim
     · exact (hu (hau ▸ haS₀.1)).elim
-  · by_cases hax : a.1 = (e x).1
+  · by_cases hax : a.val = (e x).val
     · refine ⟨⟨u, Or.inl rfl⟩, Or.inr (Or.inl ⟨hax, rfl⟩), ?_⟩
       rintro b (⟨h1, _⟩ | ⟨_, h2⟩ | ⟨haS₀, _, _⟩)
       · exact (hu_ex (h1.symm.trans hax)).elim
       · exact Subtype.ext h2
       · exact (haS₀.2 (Or.inl hax)).elim
-    · have haS : a.1 ∈ S \ {(e xStar).1} := a.2.resolve_left hau
-      have haS₀ : a.1 ∈ S₀ := ⟨haS.1, fun h ↦ by
+    · have haS : a.val ∈ S \ {(e xStar).val} := a.property.resolve_left hau
+      have haS₀ : a.val ∈ S₀ := ⟨haS.1, fun h ↦ by
         rcases h with h1 | h2
         · exact hax h1
         · exact haS.2 h2⟩
-      obtain ⟨b₀, hb₀, hb₀_uniq⟩ := hM₀.1 (hM₀.2 ⟨a.1, haS₀⟩)
-      have hb₀_mem : b₀.1 ∈ S' := Or.inr ⟨b₀.2.1, fun h ↦ b₀.2.2 (Or.inr h)⟩
-      refine ⟨⟨b₀.1, hb₀_mem⟩, Or.inr (Or.inr ⟨haS₀, b₀.2, hb₀⟩), ?_⟩
+      obtain ⟨b₀, hb₀, hb₀_uniq⟩ := hM₀.1 (hM₀.2 ⟨a.val, haS₀⟩)
+      have hb₀_mem : b₀.val ∈ S' := Or.inr ⟨b₀.property.1, fun h ↦ b₀.property.2 (Or.inr h)⟩
+      refine ⟨⟨b₀.val, hb₀_mem⟩, Or.inr (Or.inr ⟨haS₀, b₀.property, hb₀⟩), ?_⟩
       rintro b (⟨h1, _⟩ | ⟨h1, _⟩ | ⟨ha', hb', hab⟩)
       · exact (hau h1).elim
       · exact (hax h1).elim
-      · have heq : (⟨b.1, hb'⟩ : S₀) = b₀ := hb₀_uniq ⟨b.1, hb'⟩ hab
+      · have heq : (⟨b.val, hb'⟩ : S₀) = b₀ := hb₀_uniq ⟨b.val, hb'⟩ hab
         exact Subtype.ext (congrArg (Subtype.val : S₀ → W) heq)
 
 /-- Ambient-graph dual-pendant replacement via an isomorphism `e : T ≃g G.induce S`: given a
@@ -1295,10 +1301,10 @@ theorem IsTree.exists_dual_pendant_replace_of_iso_induce
     (hT : T.IsTree) {M : T.Subgraph} (hM : M.IsPerfectMatching)
     {x : V} (hx : T.degree x = 1) {G : SimpleGraph W} {S : Set W}
     (e : T ≃g G.induce S) {u : W} (hu : u ∉ S)
-    (hadj : ∀ w ∈ S, G.Adj u w ↔ w = (e x).1) :
+    (hadj : ∀ w ∈ S, G.Adj u w ↔ w = (e x).val) :
     ∃ xStar : V, T.degree xStar = 1 ∧ xStar ≠ x ∧
-      (G.induce (insert u (S \ {(e xStar).1}))).IsTree ∧
-      (∃ M'' : (G.induce (insert u (S \ {(e xStar).1}))).Subgraph, M''.IsPerfectMatching) := by
+      (G.induce (insert u (S \ {(e xStar).val}))).IsTree ∧
+      (∃ M'' : (G.induce (insert u (S \ {(e xStar).val}))).Subgraph, M''.IsPerfectMatching) := by
   obtain ⟨xStar, hxStar, hne, _, _, _, _, _, _, ⟨M', hM'⟩⟩ :=
     hT.exists_dual_pendant_of_isPerfectMatching hM hx
   exact ⟨xStar, hxStar, hne,
@@ -1315,10 +1321,10 @@ theorem IsTree.exists_dual_pendant_replace_induce
     [DecidableRel (G.induce S).Adj]
     (hS : (G.induce S).IsTree) {M : (G.induce S).Subgraph} (hM : M.IsPerfectMatching)
     {x : S} (hx : (G.induce S).degree x = 1) {u : W} (hu : u ∉ S)
-    (hadj : ∀ w ∈ S, G.Adj u w ↔ w = x.1) :
+    (hadj : ∀ w ∈ S, G.Adj u w ↔ w = x.val) :
     ∃ xStar : S, (G.induce S).degree xStar = 1 ∧ xStar ≠ x ∧
-      (G.induce (insert u (S \ {xStar.1}))).IsTree ∧
-      (∃ M'' : (G.induce (insert u (S \ {xStar.1}))).Subgraph, M''.IsPerfectMatching) :=
+      (G.induce (insert u (S \ {xStar.val}))).IsTree ∧
+      (∃ M'' : (G.induce (insert u (S \ {xStar.val}))).Subgraph, M''.IsPerfectMatching) :=
   hS.exists_dual_pendant_replace_of_iso_induce hM hx Iso.refl hu hadj
 
 end DualPendantExchange

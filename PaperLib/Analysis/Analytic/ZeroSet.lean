@@ -39,6 +39,12 @@ non-identically-zero analytic functions (Mityagin's theorem and its Haar-measure
   normed spaces.
 * `AnalyticOnNhd.volume_and_interior_setOf_sq_sub_sq_eq_zero`: positive witness in `ℝ²`.
 * `AnalyticOnNhd.volume_and_interior_setOf_zero_fun_unitBox`: negative sharpness witness in `ℝ²`.
+
+## References
+
+* Francesco Calabrò, Gianluca Fabiani, Constantinos Siettos, *Extreme learning machine
+  collocation for the numerical solution of elliptic PDEs with sharp gradients*,
+  arXiv:2012.05871 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -58,7 +64,7 @@ theorem interior_setOf_eq_zero_eq_empty
     (hf : AnalyticOnNhd 𝕜 f U) (hconn : IsPreconnected U) (hne : ∃ x ∈ U, f x ≠ 0) :
     interior {x ∈ U | f x = 0} = ∅ := by
   by_contra h
-  obtain ⟨y, hy⟩ := Set.nonempty_iff_ne_empty.mpr h
+  obtain ⟨y, hy⟩ := Set.ne_empty_iff_nonempty.mp h
   have hyU : y ∈ U := (interior_subset hy).1
   have hfeq : f =ᶠ[𝓝 y] 0 := by
     filter_upwards [isOpen_interior.mem_nhds hy] with z hz
@@ -243,7 +249,7 @@ private theorem volume_setOf_eq_zero_pi_complete {n : ℕ}
   let QBox : (Fin n → ℚ) × (Fin n → ℚ) → Set (Fin n → ℝ) :=
     fun pq ↦ Set.univ.pi fun i ↦ Set.Ioo (pq.1 i : ℝ) (pq.2 i : ℝ)
   let I := {pq : (Fin n → ℚ) × (Fin n → ℚ) // QBox pq ⊆ V}
-  have hcover : {x ∈ U | f x = 0} ⊆ ⋃ pq : I, {x ∈ QBox pq.1 | f x = 0} := by
+  have hcover : {x ∈ U | f x = 0} ⊆ ⋃ pq : I, {x ∈ QBox pq.val | f x = 0} := by
     rintro x ⟨hxU, hfx⟩
     have hxV : x ∈ V := hUV hxU
     obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp hV_open x hxV
@@ -267,18 +273,18 @@ private theorem volume_setOf_eq_zero_pi_complete {n : ℕ}
     intro i _
     exact ⟨hp_hi i, hq_lo i⟩
   refine measure_mono_null hcover (measure_iUnion_null fun pq ↦ ?_)
-  rcases (QBox pq.1).eq_empty_or_nonempty with hemp | hnonemp
+  rcases (QBox pq.val).eq_empty_or_nonempty with hemp | hnonemp
   · simp [hemp]
-  · have hne_box : ∃ x ∈ QBox pq.1, f x ≠ 0 := by
+  · have hne_box : ∃ x ∈ QBox pq.val, f x ≠ 0 := by
       by_contra h
       push Not at h
-      have hsub_zero : QBox pq.1 ⊆ {x ∈ V | f x = 0} := fun x hx ↦ ⟨pq.2 hx, h x hx⟩
-      have hopen_box : IsOpen (QBox pq.1) := isOpen_set_pi Set.finite_univ fun _ _ ↦ isOpen_Ioo
-      have hsub_int : QBox pq.1 ⊆ interior {x ∈ V | f x = 0} :=
+      have hsub_zero : QBox pq.val ⊆ {x ∈ V | f x = 0} := fun x hx ↦ ⟨pq.property hx, h x hx⟩
+      have hopen_box : IsOpen (QBox pq.val) := isOpen_set_pi Set.finite_univ fun _ _ ↦ isOpen_Ioo
+      have hsub_int : QBox pq.val ⊆ interior {x ∈ V | f x = 0} :=
         interior_maximal hsub_zero hopen_box
       rw [hfV.interior_setOf_eq_zero_eq_empty hV_conn hneV, subset_empty_iff] at hsub_int
       exact hnonemp.ne_empty hsub_int
-    exact volume_setOf_eq_zero_pi_box (hfV.mono pq.2) hne_box
+    exact volume_setOf_eq_zero_pi_box (hfV.mono pq.property) hne_box
 
 /-- **Mityagin's zero-set theorem on `Fin n → ℝ`**: if `f : (Fin n → ℝ) → F` is real-analytic on
 a neighborhood of every point of a preconnected set `U ⊆ Fin n → ℝ` and does not vanish identically

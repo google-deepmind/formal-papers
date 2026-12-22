@@ -34,6 +34,11 @@ Extends `PaperLib.SetTheory.AntiFoundation.ZFCMinus` with:
   `Formula.realize_relativizeSentence_iff`.
 * `FirstOrder.Language.UniformFODef.relabel`, `of_eq`, `of_mem`, `or`, `iff`, `bdEx`, `bdAll`,
   `eq_freshElem`, `eq_cartProd`, `isEquivOnRel`, `isBijInto`, `letUnique₁`, `relativize`.
+
+## References
+
+* Daheng Ju, *A new kind of anti-foundation axioms*, arXiv:2608.21682 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -575,12 +580,12 @@ def classSetStructure (V : Type u) [Language.set.Structure V]
     (dom : Language.set.BoundedFormula Empty 1)
     (mem : Language.set.BoundedFormula Empty 2) :
     Language.set.Structure {x : V // dom.Realize Empty.elim ![x]} :=
-  setStructureOfRel (fun a b ↦ mem.Realize Empty.elim ![a.1, b.1])
+  setStructureOfRel (fun a b ↦ mem.Realize Empty.elim ![a.val, b.val])
 
 private lemma realize_setTerm_subtype {V : Type u} [Language.set.Structure V]
     {P : V → Prop} [Language.set.Structure {x : V // P x}] {α : Type*}
     (t : Language.set.Term α) (v : α → {x : V // P x}) :
-    (t.realize v).1 = t.realize (Subtype.val ∘ v) := by
+    (t.realize v).val = t.realize (Subtype.val ∘ v) := by
   cases t with | var _ => rfl | func f _ => exact isEmptyElim f
 
 private lemma realize_rel_mem_classSet {V : Type u} [Language.set.Structure V]
@@ -592,16 +597,16 @@ private lemma realize_rel_mem_classSet {V : Type u} [Language.set.Structure V]
         (BoundedFormula.rel (L := Language.set) memSymb ts) Empty.elim xs ↔
       mem.Realize Empty.elim
         ![(@Term.realize Language.set _ (classSetStructure V dom mem) _
-            (Sum.elim Empty.elim xs) (ts 0)).1,
+            (Sum.elim Empty.elim xs) (ts 0)).val,
           (@Term.realize Language.set _ (classSetStructure V dom mem) _
-            (Sum.elim Empty.elim xs) (ts 1)).1] := by
+            (Sum.elim Empty.elim xs) (ts 1)).val] := by
   let _ := classSetStructure V dom mem
   have hvec : (fun i : Fin 2 ↦ (ts i).realize (Sum.elim Empty.elim xs)) =
       ![(ts 0).realize (Sum.elim Empty.elim xs), (ts 1).realize (Sum.elim Empty.elim xs)] := by
     funext i; fin_cases i <;> rfl
   change RelMap (L := Language.set) memSymb _ ↔ _; rw [hvec]
   exact relMap_memSymb_setStructureOfRel
-    (fun (a b : {x : V // dom.Realize Empty.elim ![x]}) ↦ mem.Realize Empty.elim ![a.1, b.1]) _
+    (fun (a b : {x : V // dom.Realize Empty.elim ![x]}) ↦ mem.Realize Empty.elim ![a.val, b.val]) _
 
 namespace BoundedFormula
 
@@ -639,8 +644,8 @@ theorem realize_relativizeSet {V : Type u} [Language.set.Structure V]
   | @rel _ _ R ts =>
     cases R; rw [relativizeSet, realize_substBound]
     have hvec : (fun i : Fin 2 ↦ (ts i).realize (Sum.elim Empty.elim (Subtype.val ∘ xs))) =
-        ![((ts 0).realize (Sum.elim Empty.elim xs)).1,
-          ((ts 1).realize (Sum.elim Empty.elim xs)).1] := by
+        ![((ts 0).realize (Sum.elim Empty.elim xs)).val,
+          ((ts 1).realize (Sum.elim Empty.elim xs)).val] := by
       funext i; rw [hs, ← realize_setTerm_subtype]; fin_cases i <;> rfl
     rw [hvec]; exact (realize_rel_mem_classSet dom mem ts xs).symm
   | imp _ _ ih₁ ih₂ => simp only [relativizeSet, BoundedFormula.realize_imp, ih₁, ih₂]
@@ -648,7 +653,7 @@ theorem realize_relativizeSet {V : Type u} [Language.set.Structure V]
     simp only [relativizeSet, BoundedFormula.realize_all, BoundedFormula.realize_imp, realize_plug1,
       Fin.snoc_last]
     refine ⟨fun h a ↦ (ih (Fin.snoc xs a)).mp ?_, fun h a ha ↦ ?_⟩
-    · have ha := h a.1 a.2; rwa [← Fin.comp_snoc] at ha
+    · have ha := h a.val a.property; rwa [← Fin.comp_snoc] at ha
     · have h' := (ih (Fin.snoc xs ⟨a, ha⟩)).mpr (h ⟨a, ha⟩); rwa [Fin.comp_snoc] at h'
 
 end BoundedFormula
@@ -1067,18 +1072,18 @@ theorem zfset_relativizeSentence_witnesses :
       ?_⟩, ⟨fun hrefl ↦ ZFSet.notMem_empty ∅ (hrefl (∅ : ZFSet.{u})), ?_⟩⟩
   · rw [Formula.realize_relativizeSentence_iff, realize_emptySentence_iff']
     refine ⟨⟨∅, h0⟩, fun z hz ↦ ?_⟩
-    change stdMem.Realize Empty.elim ![z.1, (∅ : ZFSet.{u})] at hz
+    change stdMem.Realize Empty.elim ![z.val, (∅ : ZFSet.{u})] at hz
     simp only [stdMem, realize_bmem, Matrix.cons_val_zero, Matrix.cons_val_one] at hz
-    exact ZFSet.notMem_empty z.1 hz
+    exact ZFSet.notMem_empty z.val hz
   · rw [Formula.realize_relativizeSentence_iff, realize_pairingSentence_iff']
     intro hpair; obtain ⟨p, hp⟩ := hpair ⟨∅, h0⟩ ⟨∅, h0⟩
-    have hmem : stdMem.Realize Empty.elim ![(∅ : ZFSet.{u}), p.1] :=
+    have hmem : stdMem.Realize Empty.elim ![(∅ : ZFSet.{u}), p.val] :=
       (hp ⟨∅, h0⟩).mpr (Or.inl rfl)
     simp only [stdMem, realize_bmem, Matrix.cons_val_zero, Matrix.cons_val_one] at hmem
-    exact (by simpa [domSing, BoundedFormula.realize_isEmptyB] using p.2 :
-      ∀ z : ZFSet.{u}, ¬ (z ∈ₛ p.1)) ∅ hmem
+    exact (by simpa [domSing, BoundedFormula.realize_isEmptyB] using p.property :
+      ∀ z : ZFSet.{u}, ¬ (z ∈ₛ p.val)) ∅ hmem
   · rw [Formula.realize_relativizeSentence_iff]; intro x
-    change eqMem.Realize Empty.elim ![x.1, x.1]; simp [eqMem]
+    change eqMem.Realize Empty.elim ![x.val, x.val]; simp [eqMem]
 
 end ZFSetWitnesses
 

@@ -174,16 +174,12 @@ def toW1p (d : ℕ) {s : ℝ} (hs : 1 ≤ s) :
         apply TauCeti.W1p.ext_value
         change TauCeti.W1p.value (toW1pFun hs (u + v)) =
           TauCeti.W1p.value (toW1pFun hs u + toW1pFun hs v)
-        rw [← TauCeti.W1p.valueL_apply, ← TauCeti.W1p.valueL_apply, map_add,
-          TauCeti.W1p.valueL_apply, TauCeti.W1p.valueL_apply, TauCeti.W1p.valueL_apply,
-          value_toW1pFun, value_toW1pFun, value_toW1pFun, map_add]
+        rw [map_add, value_toW1pFun, value_toW1pFun, value_toW1pFun, map_add]
         rfl
       map_smul' := fun c u ↦ by
         apply TauCeti.W1p.ext_value
         simp only [RingHom.id_apply]
-        rw [← TauCeti.W1p.valueL_apply, ← TauCeti.W1p.valueL_apply, map_smul,
-          TauCeti.W1p.valueL_apply, TauCeti.W1p.valueL_apply,
-          value_toW1pFun, value_toW1pFun, map_smul]
+        rw [map_smul, value_toW1pFun, value_toW1pFun, map_smul]
         rfl }
     (Real.sqrt 2) fun u ↦ by
       have hv : ‖toL2 d s u‖ ≤ ‖u‖ := norm_toL2_le u

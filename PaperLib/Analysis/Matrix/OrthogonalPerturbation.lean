@@ -41,6 +41,11 @@ concrete sharpness witnesses under standard Lean axioms.
   `Matrix.exists_orthogonal_add_rank_one_zero_singularValues_ne_one_fin_three`,
   `Matrix.mem_orthogonalGroup_one_and_spectralNorm_eq_zero_fin_zero`: sharpness and non-vacuity
   witnesses under standard Lean axioms.
+
+## References
+
+* Alex Massucco, Davide Murari, Carola-Bibiane Schönlieb, *Deep Network Trainability via
+  Persistent Subspace Orthogonality*, arXiv:2508.02882 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -110,7 +115,7 @@ private theorem rank_single_fin_three (i₀ j₀ : Fin 3) {c : ℝ} (hc : c ≠ 
     · rw [Submodule.span_singleton_le_iff_mem]; refine ⟨c⁻¹ • e₁, ?_⟩
       rw [Matrix.mulVecLin_apply, single_mulVec_apply_fin_three]; simp [e₀, e₁, hc]
   have hne : e₀ ≠ 0 := fun h ↦ by simpa [e₀] using congrFun h i₀
-  rw [Matrix.rank, hrange, finrank_span_singleton hne]
+  rw [← Matrix.finrank_range_mulVecLin, hrange, finrank_span_singleton hne]
 
 end PrivateHelpers
 
@@ -380,7 +385,7 @@ theorem exists_orthogonal_add_rank_one_two_singularValues_ne_one_fin_three :
   have hli : LinearIndependent ℝ ![e₀, e₁] := by
     rw [Fintype.linearIndependent_iff]; intro c hc j; rw [Fin.sum_univ_two] at hc
     fin_cases j <;> [simpa [e₀, e₁] using congrFun hc 0; simpa [e₀, e₁] using congrFun hc 1]
-  rw [Matrix.rank, hrange, finrank_span_eq_card hli, Fintype.card_fin]
+  rw [← Matrix.finrank_range_mulVecLin, hrange, finrank_span_eq_card hli, Fintype.card_fin]
 
 /-- **Lower-range rank-one witness**: on `Fin 3`, taking `R = 1` and the rank-one reflection
 perturbation `M = Matrix.single 0 0 (-2)` gives `R ∈ Matrix.orthogonalGroup (Fin 3) ℝ` and

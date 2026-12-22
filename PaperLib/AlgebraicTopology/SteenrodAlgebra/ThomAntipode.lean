@@ -141,7 +141,7 @@ private lemma suspendedDual_castTarget_apply {N k m m' : ℕ} (h : m = m')
     (f : SuspendedDual M N k →ₗ[ZMod 2] SuspendedDual M N m) (α : SuspendedDual M N k)
     (p : {r : ℕ // r + m' = N}) :
     castTarget (M := SuspendedDual M N) h f α p =
-      f α ⟨p.1, by have := p.2; omega⟩ := by
+      f α ⟨p.val, by have := p.property; omega⟩ := by
   cases h
   rfl
 
@@ -303,7 +303,7 @@ lemma chiModule_sq (G : GradedSqModule M) (a n : ℕ) :
 $(\mathrm{Sq}^a_m)^*$. -/
 def untwistedDualSq (G : GradedSqModule M) (N a k : ℕ) :
     SuspendedDual M N k →ₗ[ZMod 2] SuspendedDual M N (k + a) where
-  toFun α p := (G.sq a p.1).dualMap (α ⟨p.1 + a, by have := p.2; omega⟩)
+  toFun α p := (G.sq a p.val).dualMap (α ⟨p.val + a, by have := p.property; omega⟩)
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
@@ -311,7 +311,8 @@ def untwistedDualSq (G : GradedSqModule M) (N a k : ℕ) :
 @[simp, grind =]
 lemma untwistedDualSq_apply (G : GradedSqModule M) (N a k : ℕ)
     (α : SuspendedDual M N k) (p : {m : ℕ // m + (k + a) = N}) :
-    G.untwistedDualSq N a k α p = (G.sq a p.1).dualMap (α ⟨p.1 + a, by have := p.2; omega⟩) :=
+    G.untwistedDualSq N a k α p =
+      (G.sq a p.val).dualMap (α ⟨p.val + a, by have := p.property; omega⟩) :=
   rfl
 
 /-- Untwisted $N$-suspended dual `GradedSqModule` $\Sigma^N D^{\mathrm{un}} G$. -/
@@ -375,7 +376,7 @@ def dualSq (G : GradedSqModule M) (N a k : ℕ) :
 @[simp, grind =]
 lemma dualSq_apply (G : GradedSqModule M) (N a k : ℕ) (α : SuspendedDual M N k)
     (p : {m : ℕ // m + (k + a) = N}) :
-    G.dualSq N a k α p = (G.chiSq a p.1).dualMap (α ⟨p.1 + a, by have := p.2; omega⟩) :=
+    G.dualSq N a k α p = (G.chiSq a p.val).dualMap (α ⟨p.val + a, by have := p.property; omega⟩) :=
   rfl
 
 /-- Degree-$0$ Thom-twisted dual action `GradedSqModule.dualSq` is the identity. -/

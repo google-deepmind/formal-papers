@@ -49,6 +49,11 @@ universal covering maps `p : Metric.ball (0 : ℂ) 1 → Ω`:
 * `Complex.exists_ball_disjoint_deck_orbit_of_notMem_deckLimitSet`,
   `Complex.abs_domainHyperbolicDist_sub_hyperbolicDist_le_of_notMem_deckLimitSet`,
   `Complex.no_homeomorph_lift_tendsto_notMem_deckLimitSet`.
+
+## References
+
+* Rahim Kargar, *Characterizations of extremal hyperbolic rates via Herglotz measures and
+  Koenigs linearization*, arXiv:2608.18781 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -63,8 +68,8 @@ namespace Complex
 section DeckAction
 
 private def ballEquivUnitDisc : ball (0 : ℂ) 1 ≃ Complex.UnitDisc where
-  toFun z := Complex.UnitDisc.mk z.1 (mem_ball_zero_iff.mp z.2)
-  invFun z := ⟨z.1, mem_ball_zero_iff.mpr z.norm_lt_one⟩
+  toFun z := Complex.UnitDisc.mk z.val (mem_ball_zero_iff.mp z.property)
+  invFun z := ⟨z.val, mem_ball_zero_iff.mpr z.norm_lt_one⟩
   left_inv _ := Subtype.ext rfl
   right_inv _ := Complex.UnitDisc.coe_injective rfl
 
@@ -76,27 +81,29 @@ private lemma isCoveringMap_congr_target {E B₁ B₂ : Set ℂ} {p : ℂ → �
 private lemma exists_deck_smul_eq_of_eq {Ω : Set ℂ} {p : ℂ → ℂ}
     {hmaps : MapsTo p (ball (0 : ℂ) 1) Ω} (hp_diff : DifferentiableOn ℂ p (ball (0 : ℂ) 1))
     (hp_cov : IsCoveringMap (hmaps.restrict p (ball (0 : ℂ) 1) Ω)) {e e' : ball (0 : ℂ) 1}
-    (heq : p e.1 = p e'.1) : ∃ γ : deck (hmaps.restrict p (ball (0 : ℂ) 1) Ω), γ • e = e' := by
+    (heq : p e.val = p e'.val) : ∃ γ : deck (hmaps.restrict p (ball (0 : ℂ) 1) Ω), γ • e = e' := by
   have : PreconnectedSpace (ball (0 : ℂ) 1) :=
     isPreconnected_iff_preconnectedSpace.mp (convex_ball (0 : ℂ) 1).isPreconnected
   obtain ⟨φ, hφ_diff, hφ_maps, hφe, hpφ⟩ := exists_holomorphic_lift_ball_of_isCoveringMap
-    isOpen_ball hp_diff hmaps Subset.rfl hmaps hp_diff hp_cov e.2 e'.2 heq
+    isOpen_ball hp_diff hmaps Subset.rfl hmaps hp_diff hp_cov e.property e'.property heq
   obtain ⟨ψ, hψ_diff, hψ_maps, hψe', hpψ⟩ := exists_holomorphic_lift_ball_of_isCoveringMap
-    isOpen_ball hp_diff hmaps Subset.rfl hmaps hp_diff hp_cov e'.2 e.2 heq.symm
-  let φ₀ : C(ball (0 : ℂ) 1, ball (0 : ℂ) 1) := ⟨fun z ↦ ⟨φ z.1, hφ_maps z.2⟩,
-    Continuous.subtype_mk (hφ_diff.continuousOn.comp_continuous continuous_subtype_val (·.2)) _⟩
-  let ψ₀ : C(ball (0 : ℂ) 1, ball (0 : ℂ) 1) := ⟨fun z ↦ ⟨ψ z.1, hψ_maps z.2⟩,
-    Continuous.subtype_mk (hψ_diff.continuousOn.comp_continuous continuous_subtype_val (·.2)) _⟩
+    isOpen_ball hp_diff hmaps Subset.rfl hmaps hp_diff hp_cov e'.property e.property heq.symm
+  let φ₀ : C(ball (0 : ℂ) 1, ball (0 : ℂ) 1) := ⟨fun z ↦ ⟨φ z.val, hφ_maps z.property⟩,
+    Continuous.subtype_mk
+      (hφ_diff.continuousOn.comp_continuous continuous_subtypeVal (·.property)) _⟩
+  let ψ₀ : C(ball (0 : ℂ) 1, ball (0 : ℂ) 1) := ⟨fun z ↦ ⟨ψ z.val, hψ_maps z.property⟩,
+    Continuous.subtype_mk
+      (hψ_diff.continuousOn.comp_continuous continuous_subtypeVal (·.property)) _⟩
   let γ₀ : ball (0 : ℂ) 1 ≃ₜ ball (0 : ℂ) 1 :=
     { toFun := φ₀, invFun := ψ₀,
       left_inv := congrFun (hp_cov.eq_of_comp_eq (ψ₀.continuous.comp φ₀.continuous)
-        continuous_id (by ext z; exact (hpψ _ (hφ_maps z.2)).trans (hpφ z.1 z.2)) e
+        continuous_id (by ext z; exact (hpψ _ (hφ_maps z.property)).trans (hpφ z.val z.property)) e
         (Subtype.ext <| by simp [φ₀, ψ₀, hφe, hψe'])),
       right_inv := congrFun (hp_cov.eq_of_comp_eq (φ₀.continuous.comp ψ₀.continuous)
-        continuous_id (by ext z; exact (hpφ _ (hψ_maps z.2)).trans (hpψ z.1 z.2)) e'
+        continuous_id (by ext z; exact (hpφ _ (hψ_maps z.property)).trans (hpψ z.val z.property)) e'
         (Subtype.ext <| by simp [φ₀, ψ₀, hψe', hφe])),
       continuous_toFun := φ₀.continuous, continuous_invFun := ψ₀.continuous }
-  exact ⟨⟨γ₀, deck.mem_iff.mpr (by ext z; exact hpφ z.1 z.2)⟩, Subtype.ext hφe⟩
+  exact ⟨⟨γ₀, deck.mem_iff.mpr (by ext z; exact hpφ z.val z.property)⟩, Subtype.ext hφe⟩
 
 /-- Every holomorphic covering map `p : ball (0 : ℂ) 1 → Ω` onto a hyperbolic domain has regular
 deck action. -/
@@ -122,15 +129,16 @@ theorem differentiableOn_deck_smul {Ω : Set ℂ} {p : ℂ → ℂ} {hmaps : Map
     isPreconnected_iff_preconnectedSpace.mp (convex_ball (0 : ℂ) 1).isPreconnected
   let e₀ : ball (0 : ℂ) 1 := ⟨0, mem_ball_self one_pos⟩
   obtain ⟨φ, hφ_diff, hφ_maps, hφ0, hpφ⟩ := exists_holomorphic_lift_ball_of_isCoveringMap
-    isOpen_ball hp_diff hmaps Subset.rfl hmaps hp_diff hp_cov e₀.2 (γ • e₀).2
+    isOpen_ball hp_diff hmaps Subset.rfl hmaps hp_diff hp_cov e₀.property (γ • e₀).property
     (congrArg Subtype.val (deck.proj_smul γ e₀)).symm
-  let φ₀ : ball (0 : ℂ) 1 → ball (0 : ℂ) 1 := fun z ↦ ⟨φ z.1, hφ_maps z.2⟩
+  let φ₀ : ball (0 : ℂ) 1 → ball (0 : ℂ) 1 := fun z ↦ ⟨φ z.val, hφ_maps z.property⟩
   have hφ₀_cont : Continuous φ₀ := Continuous.subtype_mk
-    (hφ_diff.continuousOn.comp_continuous continuous_subtype_val (·.2)) _
+    (hφ_diff.continuousOn.comp_continuous continuous_subtypeVal (·.property)) _
   have hcomp : hmaps.restrict p (ball (0 : ℂ) 1) Ω ∘ φ₀ =
-      hmaps.restrict p (ball (0 : ℂ) 1) Ω ∘ γ.1 := by
-    ext z; exact (hpφ z.1 z.2).trans (congrArg Subtype.val (deck.proj_smul γ z)).symm
-  have hφ₀_eq : φ₀ = γ.1 := hp_cov.eq_of_comp_eq hφ₀_cont γ.1.continuous hcomp e₀ (Subtype.ext hφ0)
+      hmaps.restrict p (ball (0 : ℂ) 1) Ω ∘ γ.val := by
+    ext z; exact (hpφ z.val z.property).trans (congrArg Subtype.val (deck.proj_smul γ z)).symm
+  have hφ₀_eq : φ₀ = γ.val :=
+    hp_cov.eq_of_comp_eq hφ₀_cont γ.val.continuous hcomp e₀ (Subtype.ext hφ0)
   refine hφ_diff.congr fun z hz ↦ ?_
   rw [Subtype.val_injective.extend_apply _ _ ⟨z, hz⟩]
   exact (congrArg Subtype.val (congrFun hφ₀_eq ⟨z, hz⟩)).symm
@@ -141,7 +149,7 @@ private lemma exists_unitDiscStandardAutomorphism_deck_aux {Ω : Set ℂ} {p : �
     (γ : deck (hmaps.restrict p (ball (0 : ℂ) 1) Ω)) :
     ∃ (u : Circle) (a : Complex.UnitDisc),
       (a : ℂ) = ((γ⁻¹ • (⟨0, mem_ball_self one_pos⟩ : ball (0 : ℂ) 1) : ball (0 : ℂ) 1) : ℂ) ∧
-      (ballEquivUnitDisc.symm.trans γ.1.toEquiv).trans ballEquivUnitDisc =
+      (ballEquivUnitDisc.symm.trans γ.val.toEquiv).trans ballEquivUnitDisc =
         TauCeti.unitDiscStandardAutomorphismEquiv u a := by
   let f : ℂ → ℂ := Function.extend (Subtype.val : ball (0 : ℂ) 1 → ℂ)
     (fun w ↦ ((γ • w : ball (0 : ℂ) 1) : ℂ)) (fun _ ↦ 0)
@@ -156,13 +164,13 @@ private lemma exists_unitDiscStandardAutomorphism_deck_aux {Ω : Set ℂ} {p : �
   obtain ⟨u, a, ha, hua⟩ := TauCeti.exists_forall_unitDisc_eq_unitDiscStandardAutomorphismEquiv
     (f := f) (g := g) (differentiableOn_deck_smul hp_diff hp_cov γ)
     (differentiableOn_deck_smul hp_diff hp_cov γ⁻¹)
-    (fun z hz ↦ by rw [hf_at hz]; exact (γ • (⟨z, hz⟩ : ball (0 : ℂ) 1)).2)
-    (fun z hz ↦ by rw [hg_at hz]; exact (γ⁻¹ • (⟨z, hz⟩ : ball (0 : ℂ) 1)).2)
+    (fun z hz ↦ by rw [hf_at hz]; exact (γ • (⟨z, hz⟩ : ball (0 : ℂ) 1)).property)
+    (fun z hz ↦ by rw [hg_at hz]; exact (γ⁻¹ • (⟨z, hz⟩ : ball (0 : ℂ) 1)).property)
     (fun z hz ↦ by
-      rw [hf_at hz, hg_at (γ • (⟨z, hz⟩ : ball (0 : ℂ) 1)).2]
+      rw [hf_at hz, hg_at (γ • (⟨z, hz⟩ : ball (0 : ℂ) 1)).property]
       exact congrArg Subtype.val (inv_smul_smul γ (⟨z, hz⟩ : ball (0 : ℂ) 1)))
     (fun z hz ↦ by
-      rw [hg_at hz, hf_at (γ⁻¹ • (⟨z, hz⟩ : ball (0 : ℂ) 1)).2]
+      rw [hg_at hz, hf_at (γ⁻¹ • (⟨z, hz⟩ : ball (0 : ℂ) 1)).property]
       exact congrArg Subtype.val (smul_inv_smul γ (⟨z, hz⟩ : ball (0 : ℂ) 1)))
   exact ⟨u, a, ha.trans (hg_at (mem_ball_self one_pos)), Equiv.ext fun z ↦
     Complex.UnitDisc.coe_injective ((hf_at (mem_ball_zero_iff.mpr z.norm_lt_one)).symm.trans
@@ -173,7 +181,7 @@ noncomputable def deckToUnitDiscAut {Ω : Set ℂ} {p : ℂ → ℂ} {hmaps : Ma
     (hp_diff : DifferentiableOn ℂ p (ball (0 : ℂ) 1))
     (hp_cov : IsCoveringMap (hmaps.restrict p (ball (0 : ℂ) 1) Ω)) :
     deck (hmaps.restrict p (ball (0 : ℂ) 1) Ω) →* TauCeti.unitDiscAut where
-  toFun γ := ⟨(ballEquivUnitDisc.symm.trans γ.1.toEquiv).trans ballEquivUnitDisc, by
+  toFun γ := ⟨(ballEquivUnitDisc.symm.trans γ.val.toEquiv).trans ballEquivUnitDisc, by
     obtain ⟨u, a, -, he⟩ := exists_unitDiscStandardAutomorphism_deck_aux hp_diff hp_cov γ
     rw [he]; exact TauCeti.unitDiscStandardAutomorphismEquiv_mem_unitDiscAut u a⟩
   map_one' := Subtype.ext (Equiv.ext fun _ ↦ Complex.UnitDisc.coe_injective rfl)
@@ -186,7 +194,7 @@ theorem deckToUnitDiscAut_apply {Ω : Set ℂ} {p : ℂ → ℂ} {hmaps : MapsTo
     (hp_cov : IsCoveringMap (hmaps.restrict p (ball (0 : ℂ) 1) Ω))
     (γ : deck (hmaps.restrict p (ball (0 : ℂ) 1) Ω)) (z : Complex.UnitDisc) :
     (((deckToUnitDiscAut hp_diff hp_cov γ : Equiv.Perm Complex.UnitDisc) z) : ℂ) =
-      ((γ • (⟨z.1, mem_ball_zero_iff.mpr z.norm_lt_one⟩ : ball (0 : ℂ) 1) :
+      ((γ • (⟨z.val, mem_ball_zero_iff.mpr z.norm_lt_one⟩ : ball (0 : ℂ) 1) :
         ball (0 : ℂ) 1) : ℂ) := by
   rfl
 
@@ -207,7 +215,7 @@ theorem exists_unitDiscStandardAutomorphism_deck_smul {Ω : Set ℂ} {p : ℂ �
     ∃ (u : Circle) (a : Complex.UnitDisc),
       (a : ℂ) = ((γ⁻¹ • (⟨0, mem_ball_self one_pos⟩ : ball (0 : ℂ) 1) : ball (0 : ℂ) 1) : ℂ) ∧
       ∀ z : ball (0 : ℂ) 1, ((γ • z : ball (0 : ℂ) 1) : ℂ) =
-        (u : ℂ) * ((z.1 - (a : ℂ)) / (1 - starRingEnd ℂ (a : ℂ) * z.1)) := by
+        (u : ℂ) * ((z.val - (a : ℂ)) / (1 - starRingEnd ℂ (a : ℂ) * z.val)) := by
   obtain ⟨u, a, ha, he⟩ := exists_unitDiscStandardAutomorphism_deck_aux hp_diff hp_cov γ
   refine ⟨u, a, ha, fun z ↦ ?_⟩
   have hz := congrArg (fun f : Equiv.Perm Complex.UnitDisc ↦ (f (ballEquivUnitDisc z) : ℂ)) he
@@ -220,7 +228,7 @@ theorem hyperbolicDist_deck_smul_eq {Ω : Set ℂ} {p : ℂ → ℂ} {hmaps : Ma
     (hp_cov : IsCoveringMap (hmaps.restrict p (ball (0 : ℂ) 1) Ω))
     (γ : deck (hmaps.restrict p (ball (0 : ℂ) 1) Ω)) (u v : ball (0 : ℂ) 1) :
     TauCeti.hyperbolicDist ((γ • u : ball (0 : ℂ) 1) : ℂ) ((γ • v : ball (0 : ℂ) 1) : ℂ) =
-      TauCeti.hyperbolicDist u.1 v.1 := by
+      TauCeti.hyperbolicDist u.val v.val := by
   obtain ⟨c, a, -, he⟩ := exists_unitDiscStandardAutomorphism_deck_aux hp_diff hp_cov γ
   have hpt (w : ball (0 : ℂ) 1) : ((γ • w : ball (0 : ℂ) 1) : ℂ) =
       (TauCeti.unitDiscStandardAutomorphismEquiv c a (ballEquivUnitDisc w) : ℂ) :=
@@ -231,20 +239,20 @@ private lemma exists_hyperbolicDist_eq_domainHyperbolicDist_ball {Ω : Set ℂ}
     (hΩ : IsHyperbolicDomain Ω) {p : ℂ → ℂ} {hmaps : MapsTo p (ball (0 : ℂ) 1) Ω}
     (hp_diff : DifferentiableOn ℂ p (ball (0 : ℂ) 1))
     (hp_cov : IsCoveringMap (hmaps.restrict p (ball (0 : ℂ) 1) Ω)) (z w : ball (0 : ℂ) 1) :
-    domainHyperbolicDist Ω (p z.1) (p w.1) =
-      ⨅ (v : {v : ℂ // v ∈ ball (0 : ℂ) 1 ∧ p v = p w.1}),
-        ENNReal.ofReal (2 * TauCeti.hyperbolicDist z.1 v.1) ∧
-    ∃ v ∈ ball (0 : ℂ) 1, p v = p w.1 ∧ domainHyperbolicDist Ω (p z.1) (p w.1) =
-      ENNReal.ofReal (2 * TauCeti.hyperbolicDist z.1 v) := by
-  have hcc : connectedComponentIn Ω (p z.1) = Ω :=
-    hΩ.isConnected.isPreconnected.connectedComponentIn (hmaps z.2)
-  have hC : IsHyperbolicDomain (connectedComponentIn Ω (p z.1)) := by rw [hcc]; exact hΩ
-  have hmaps' : MapsTo p (ball (0 : ℂ) 1) (connectedComponentIn Ω (p z.1)) :=
+    domainHyperbolicDist Ω (p z.val) (p w.val) =
+      ⨅ (v : {v : ℂ // v ∈ ball (0 : ℂ) 1 ∧ p v = p w.val}),
+        ENNReal.ofReal (2 * TauCeti.hyperbolicDist z.val v.val) ∧
+    ∃ v ∈ ball (0 : ℂ) 1, p v = p w.val ∧ domainHyperbolicDist Ω (p z.val) (p w.val) =
+      ENNReal.ofReal (2 * TauCeti.hyperbolicDist z.val v) := by
+  have hcc : connectedComponentIn Ω (p z.val) = Ω :=
+    hΩ.isConnected.isPreconnected.connectedComponentIn (hmaps z.property)
+  have hC : IsHyperbolicDomain (connectedComponentIn Ω (p z.val)) := by rw [hcc]; exact hΩ
+  have hmaps' : MapsTo p (ball (0 : ℂ) 1) (connectedComponentIn Ω (p z.val)) :=
     fun _ hx ↦ by rw [hcc]; exact hmaps hx
-  have hw' : p w.1 ∈ connectedComponentIn Ω (p z.1) := by rw [hcc]; exact hmaps w.2
+  have hw' : p w.val ∈ connectedComponentIn Ω (p z.val) := by rw [hcc]; exact hmaps w.property
   have hcov' := isCoveringMap_congr_target hcc.symm hp_cov (hm₂ := hmaps')
-  exact ⟨domainHyperbolicDist_eq_iInf_right_of_isCoveringMap hC hw' hp_diff hcov' z.2 rfl,
-    exists_hyperbolicDist_eq_domainHyperbolicDist hC hw' hp_diff hcov' z.2 rfl⟩
+  exact ⟨domainHyperbolicDist_eq_iInf_right_of_isCoveringMap hC hw' hp_diff hcov' z.property rfl,
+    exists_hyperbolicDist_eq_domainHyperbolicDist hC hw' hp_diff hcov' z.property rfl⟩
 
 /-- On a hyperbolic domain `Ω` with holomorphic covering `p : ball (0 : ℂ) 1 → Ω`,
 `Complex.domainHyperbolicDist` is the infimum of `2 * TauCeti.hyperbolicDist z (γ • w)` over
@@ -252,34 +260,34 @@ deck transformations `γ : deck p₀`. -/
 theorem domainHyperbolicDist_eq_iInf_deck {Ω : Set ℂ} (hΩ : IsHyperbolicDomain Ω) {p : ℂ → ℂ}
     {hmaps : MapsTo p (ball (0 : ℂ) 1) Ω} (hp_diff : DifferentiableOn ℂ p (ball (0 : ℂ) 1))
     (hp_cov : IsCoveringMap (hmaps.restrict p (ball (0 : ℂ) 1) Ω)) (z w : ball (0 : ℂ) 1) :
-    domainHyperbolicDist Ω (p z.1) (p w.1) = ⨅ γ : deck (hmaps.restrict p (ball (0 : ℂ) 1) Ω),
-      ENNReal.ofReal (2 * TauCeti.hyperbolicDist z.1 ((γ • w : ball (0 : ℂ) 1) : ℂ)) := by
+    domainHyperbolicDist Ω (p z.val) (p w.val) = ⨅ γ : deck (hmaps.restrict p (ball (0 : ℂ) 1) Ω),
+      ENNReal.ofReal (2 * TauCeti.hyperbolicDist z.val ((γ • w : ball (0 : ℂ) 1) : ℂ)) := by
   rw [(exists_hyperbolicDist_eq_domainHyperbolicDist_ball hΩ hp_diff hp_cov z w).1]
   refine le_antisymm (le_iInf fun γ ↦ iInf_le
-    (fun v : {v : ℂ // v ∈ ball (0 : ℂ) 1 ∧ p v = p w.1} ↦
-      ENNReal.ofReal (2 * TauCeti.hyperbolicDist z.1 v.1))
-    ⟨((γ • w : ball (0 : ℂ) 1) : ℂ), (γ • w).2, congrArg Subtype.val (deck.proj_smul γ w)⟩)
+    (fun v : {v : ℂ // v ∈ ball (0 : ℂ) 1 ∧ p v = p w.val} ↦
+      ENNReal.ofReal (2 * TauCeti.hyperbolicDist z.val v.val))
+    ⟨((γ • w : ball (0 : ℂ) 1) : ℂ), (γ • w).property, congrArg Subtype.val (deck.proj_smul γ w)⟩)
     (le_iInf fun v ↦ ?_)
   obtain ⟨γ, hγ⟩ := (isRegular_restrict_of_isHyperbolicDomain hΩ hp_diff hp_cov).exists_apply_eq
-    (Subtype.ext v.2.2.symm : hmaps.restrict p (ball (0 : ℂ) 1) Ω w =
-      hmaps.restrict p (ball (0 : ℂ) 1) Ω ⟨v.1, v.2.1⟩)
-  rw [← (congrArg Subtype.val hγ : ((γ • w : ball (0 : ℂ) 1) : ℂ) = v.1)]
+    (Subtype.ext v.property.2.symm : hmaps.restrict p (ball (0 : ℂ) 1) Ω w =
+      hmaps.restrict p (ball (0 : ℂ) 1) Ω ⟨v.val, v.property.1⟩)
+  rw [← (congrArg Subtype.val hγ : ((γ • w : ball (0 : ℂ) 1) : ℂ) = v.val)]
   exact iInf_le (fun γ : deck (hmaps.restrict p (ball (0 : ℂ) 1) Ω) ↦
-    ENNReal.ofReal (2 * TauCeti.hyperbolicDist z.1 ((γ • w : ball (0 : ℂ) 1) : ℂ))) γ
+    ENNReal.ofReal (2 * TauCeti.hyperbolicDist z.val ((γ • w : ball (0 : ℂ) 1) : ℂ))) γ
 
 /-- Attainment over `deck p₀` for `Complex.domainHyperbolicDist`. -/
 theorem exists_deck_hyperbolicDist_eq_domainHyperbolicDist {Ω : Set ℂ} (hΩ : IsHyperbolicDomain Ω)
     {p : ℂ → ℂ} {hmaps : MapsTo p (ball (0 : ℂ) 1) Ω}
     (hp_diff : DifferentiableOn ℂ p (ball (0 : ℂ) 1))
     (hp_cov : IsCoveringMap (hmaps.restrict p (ball (0 : ℂ) 1) Ω)) (z w : ball (0 : ℂ) 1) :
-    ∃ γ : deck (hmaps.restrict p (ball (0 : ℂ) 1) Ω), domainHyperbolicDist Ω (p z.1) (p w.1) =
-      ENNReal.ofReal (2 * TauCeti.hyperbolicDist z.1 ((γ • w : ball (0 : ℂ) 1) : ℂ)) := by
+    ∃ γ : deck (hmaps.restrict p (ball (0 : ℂ) 1) Ω), domainHyperbolicDist Ω (p z.val) (p w.val) =
+      ENNReal.ofReal (2 * TauCeti.hyperbolicDist z.val ((γ • w : ball (0 : ℂ) 1) : ℂ)) := by
   obtain ⟨v, hv, hpv, hdist⟩ :=
     (exists_hyperbolicDist_eq_domainHyperbolicDist_ball hΩ hp_diff hp_cov z w).2
   obtain ⟨γ, hγ⟩ := (isRegular_restrict_of_isHyperbolicDomain hΩ hp_diff hp_cov).exists_apply_eq
     (Subtype.ext hpv.symm : hmaps.restrict p (ball (0 : ℂ) 1) Ω w =
       hmaps.restrict p (ball (0 : ℂ) 1) Ω ⟨v, hv⟩)
-  exact ⟨γ, by rw [deck.smul_eq_apply, show (γ.1 w).1 = v from congrArg Subtype.val hγ, hdist]⟩
+  exact ⟨γ, by rw [deck.smul_eq_apply, show (γ.val w).val = v from congrArg Subtype.val hγ, hdist]⟩
 
 end DeckAction
 
@@ -310,7 +318,7 @@ theorem deckLimitSet_eq_empty_of_finite {X : Type*} (p₀ : ball (0 : ℂ) 1 →
     (z : ball (0 : ℂ) 1) : deckLimitSet p₀ z = ∅ := by
   ext τ; simp only [mem_deckLimitSet_iff, mem_empty_iff_false, iff_false, not_and]; intro hτ
   rw [(Set.finite_univ.image _).isClosed.closure_eq]; rintro ⟨γ, -, rfl⟩
-  linarith [mem_ball_zero_iff.mp (γ • z).2, mem_sphere_zero_iff_norm.mp hτ]
+  linarith [mem_ball_zero_iff.mp (γ • z).property, mem_sphere_zero_iff_norm.mp hτ]
 
 /-- Concrete witness: the deck limit set of the identity map on `Metric.ball (0 : ℂ) 1` is `∅`. -/
 @[simp]
@@ -328,8 +336,8 @@ private lemma deckLimitSet_subset {Ω : Set ℂ} {p : ℂ → ℂ} {hmaps : Maps
       deckLimitSet (hmaps.restrict p (ball (0 : ℂ) 1) Ω) z₂ := by
   intro τ hτ; rw [mem_deckLimitSet_iff] at hτ ⊢
   refine ⟨hτ.1, Metric.mem_closure_iff.mpr fun ε hε ↦ ?_⟩
-  let S : ℝ := Real.sinh (TauCeti.hyperbolicDist z₁.1 z₂.1)
-  have hS_nn : 0 ≤ S := Real.sinh_nonneg_iff.mpr (TauCeti.hyperbolicDist_nonneg z₁.1 z₂.1)
+  let S : ℝ := Real.sinh (TauCeti.hyperbolicDist z₁.val z₂.val)
+  have hS_nn : 0 ≤ S := Real.sinh_nonneg_iff.mpr (TauCeti.hyperbolicDist_nonneg z₁.val z₂.val)
   let δ : ℝ := min (ε / 2) ((ε / 2) ^ 2 / (2 * (S + 1) ^ 2))
   obtain ⟨w, ⟨γ, -, rfl⟩, hw_dist⟩ :=
     Metric.mem_closure_iff.mp hτ.2 δ (lt_min (by positivity) (by positivity))
@@ -337,20 +345,22 @@ private lemma deckLimitSet_subset {Ω : Set ℂ} {p : ℂ → ℂ} {hmaps : Maps
   let u : ℂ := ((γ • z₁ : ball (0 : ℂ) 1) : ℂ)
   let v : ℂ := ((γ • z₂ : ball (0 : ℂ) 1) : ℂ)
   have hden_pos : 0 < Real.sqrt ((1 - ‖u‖ ^ 2) * (1 - ‖v‖ ^ 2)) :=
-    Real.sqrt_pos.mpr (mul_pos (by nlinarith [mem_ball_zero_iff.mp (γ • z₁).2, norm_nonneg u])
-      (by nlinarith [mem_ball_zero_iff.mp (γ • z₂).2, norm_nonneg v]))
+    Real.sqrt_pos.mpr (mul_pos
+      (by nlinarith [mem_ball_zero_iff.mp (γ • z₁).property, norm_nonneg u])
+      (by nlinarith [mem_ball_zero_iff.mp (γ • z₂).property, norm_nonneg v]))
   have hsinh : dist u v = S * Real.sqrt ((1 - ‖u‖ ^ 2) * (1 - ‖v‖ ^ 2)) := by
     have hs := congrArg Real.sinh (by rw [← hyperbolicDist_deck_smul_eq hp_diff hp_cov γ z₁ z₂,
-      Metric.hyperbolicDist_eq_arsinh (mem_ball_zero_iff.mp (γ • z₁).2)
-        (mem_ball_zero_iff.mp (γ • z₂).2)] : TauCeti.hyperbolicDist z₁.1 z₂.1 = _)
+      Metric.hyperbolicDist_eq_arsinh (mem_ball_zero_iff.mp (γ • z₁).property)
+        (mem_ball_zero_iff.mp (γ • z₂).property)] : TauCeti.hyperbolicDist z₁.val z₂.val = _)
     rw [Real.sinh_arsinh, eq_div_iff hden_pos.ne'] at hs; exact hs.symm
   have huτ : ‖u - τ‖ < δ := by
     change dist τ u < δ at hw_dist; rwa [Complex.dist_eq, norm_sub_rev] at hw_dist
   have h1u : 1 - ‖u‖ ^ 2 ≤ 2 * ‖u - τ‖ := by
     have hdiff : 1 - ‖u‖ ≤ ‖u - τ‖ := by
       simpa [mem_sphere_zero_iff_norm.mp hτ.1, norm_sub_rev] using norm_sub_norm_le τ u
-    nlinarith [norm_nonneg u, mem_ball_zero_iff.mp (γ • z₁).2]
-  have h1u_nn : 0 ≤ 1 - ‖u‖ ^ 2 := by nlinarith [mem_ball_zero_iff.mp (γ • z₁).2, norm_nonneg u]
+    nlinarith [norm_nonneg u, mem_ball_zero_iff.mp (γ • z₁).property]
+  have h1u_nn : 0 ≤ 1 - ‖u‖ ^ 2 := by
+    nlinarith [mem_ball_zero_iff.mp (γ • z₁).property, norm_nonneg u]
   have h1v : 1 - ‖v‖ ^ 2 ≤ 1 := by nlinarith [norm_nonneg v]
   have hrad : Real.sqrt ((1 - ‖u‖ ^ 2) * (1 - ‖v‖ ^ 2)) ≤ Real.sqrt (2 * δ) :=
     Real.sqrt_le_sqrt (by nlinarith [mul_le_mul_of_nonneg_left h1v h1u_nn])
@@ -413,47 +423,49 @@ theorem abs_domainHyperbolicDist_sub_hyperbolicDist_le_of_notMem_deckLimitSet
     (hτ_sphere : τ ∈ sphere (0 : ℂ) 1)
     (hτ_notMem : τ ∉ deckLimitSet (hmaps.restrict p (ball (0 : ℂ) 1) Ω) z₀)
     (w : ball (0 : ℂ) 1) {z : ℕ → ball (0 : ℂ) 1} (hz : Tendsto (fun n ↦ (z n : ℂ)) atTop (𝓝 τ)) :
-    ∃ C > 0, ∀ᶠ n in atTop, |(domainHyperbolicDist Ω (p (z n).1) (p w.1)).toReal -
-      2 * TauCeti.hyperbolicDist (z n).1 w.1| ≤ C := by
+    ∃ C > 0, ∀ᶠ n in atTop, |(domainHyperbolicDist Ω (p (z n).val) (p w.val)).toReal -
+      2 * TauCeti.hyperbolicDist (z n).val w.val| ≤ C := by
   obtain ⟨r, ⟨hr_pos, hr_lt⟩, hr_sep⟩ :=
     exists_ball_disjoint_deck_orbit_of_notMem_deckLimitSet hp_diff hp_cov hτ_sphere hτ_notMem w
-  have hw_norm : ‖w.1‖ < 1 := mem_ball_zero_iff.mp w.2
-  let C : ℝ := Real.log (4 * (1 + ‖w.1‖) / (1 - ‖w.1‖)) - 2 * Real.log r
+  have hw_norm : ‖w.val‖ < 1 := mem_ball_zero_iff.mp w.property
+  let C : ℝ := Real.log (4 * (1 + ‖w.val‖) / (1 - ‖w.val‖)) - 2 * Real.log r
   refine ⟨C, by
-    have h4 : 1 < 4 * (1 + ‖w.1‖) / (1 - ‖w.1‖) := by
-      rw [one_lt_div (by linarith)]; linarith [norm_nonneg w.1]
+    have h4 : 1 < 4 * (1 + ‖w.val‖) / (1 - ‖w.val‖) := by
+      rw [one_lt_div (by linarith)]; linarith [norm_nonneg w.val]
     linarith [Real.log_pos h4, Real.log_neg hr_pos hr_lt], ?_⟩
   filter_upwards [(tendsto_zero_iff_norm_tendsto_zero.mp (tendsto_sub_nhds_zero_iff.mpr
     hz)).eventually (Iic_mem_nhds (by positivity : (0 : ℝ) < r / 2))] with n hn
-  let ρ : ℝ := (domainHyperbolicDist Ω (p (z n).1) (p w.1)).toReal
-  have hz_norm : ‖(z n : ℂ)‖ < 1 := mem_ball_zero_iff.mp (z n).2
-  have hρ_le : ρ ≤ 2 * TauCeti.hyperbolicDist (z n).1 w.1 := by
-    have hle : domainHyperbolicDist Ω (p (z n).1) (p w.1) ≤
-        ENNReal.ofReal (2 * TauCeti.hyperbolicDist (z n).1 w.1) := by
+  let ρ : ℝ := (domainHyperbolicDist Ω (p (z n).val) (p w.val)).toReal
+  have hz_norm : ‖(z n : ℂ)‖ < 1 := mem_ball_zero_iff.mp (z n).property
+  have hρ_le : ρ ≤ 2 * TauCeti.hyperbolicDist (z n).val w.val := by
+    have hle : domainHyperbolicDist Ω (p (z n).val) (p w.val) ≤
+        ENNReal.ofReal (2 * TauCeti.hyperbolicDist (z n).val w.val) := by
       rw [domainHyperbolicDist_eq_iInf_deck hΩ hp_diff hp_cov (z n) w]
       simpa using iInf_le (fun γ : deck (hmaps.restrict p (ball (0 : ℂ) 1) Ω) ↦
-        ENNReal.ofReal (2 * TauCeti.hyperbolicDist (z n).1 ((γ • w : ball (0 : ℂ) 1) : ℂ))) 1
+        ENNReal.ofReal (2 * TauCeti.hyperbolicDist (z n).val ((γ • w : ball (0 : ℂ) 1) : ℂ))) 1
     exact (ENNReal.toReal_mono ENNReal.ofReal_ne_top hle).trans_eq
-      (ENNReal.toReal_ofReal (by positivity [TauCeti.hyperbolicDist_nonneg (z n).1 w.1]))
+      (ENNReal.toReal_ofReal (by positivity [TauCeti.hyperbolicDist_nonneg (z n).val w.val]))
   obtain ⟨γₙ, hγₙ_eq⟩ :=
     exists_deck_hyperbolicDist_eq_domainHyperbolicDist hΩ hp_diff hp_cov (z n) w
   let wₙ : ball (0 : ℂ) 1 := γₙ • w
-  have hρ_eq : ρ = 2 * TauCeti.hyperbolicDist (z n).1 wₙ.1 := by
-    change (domainHyperbolicDist Ω (p (z n).1) (p w.1)).toReal = _
-    rw [hγₙ_eq, ENNReal.toReal_ofReal (by positivity [TauCeti.hyperbolicDist_nonneg (z n).1 wₙ.1])]
+  have hρ_eq : ρ = 2 * TauCeti.hyperbolicDist (z n).val wₙ.val := by
+    change (domainHyperbolicDist Ω (p (z n).val) (p w.val)).toReal = _
+    rw [hγₙ_eq,
+      ENNReal.toReal_ofReal (by positivity [TauCeti.hyperbolicDist_nonneg (z n).val wₙ.val])]
   have hz_def_pos : 0 < 1 - ‖(z n : ℂ)‖ ^ 2 := by nlinarith [norm_nonneg (z n : ℂ)]
-  have hw_def_pos : 0 < 1 - ‖wₙ.1‖ ^ 2 := by nlinarith [norm_nonneg wₙ.1, mem_ball_zero_iff.mp wₙ.2]
+  have hw_def_pos : 0 < 1 - ‖wₙ.val‖ ^ 2 := by
+    nlinarith [norm_nonneg wₙ.val, mem_ball_zero_iff.mp wₙ.property]
   have hsinh_ge : r / Real.sqrt (1 - ‖(z n : ℂ)‖ ^ 2) ≤ 2 * Real.sinh (ρ / 2) := by
-    have hzw_sep : r / 2 ≤ ‖(z n : ℂ) - wₙ.1‖ := by
-      have htri := norm_sub_le_norm_sub_add_norm_sub wₙ.1 (z n : ℂ) τ
-      have hsep := hr_sep γₙ; rw [norm_sub_rev wₙ.1 (z n : ℂ)] at htri; linarith
+    have hzw_sep : r / 2 ≤ ‖(z n : ℂ) - wₙ.val‖ := by
+      have htri := norm_sub_le_norm_sub_add_norm_sub wₙ.val (z n : ℂ) τ
+      have hsep := hr_sep γₙ; rw [norm_sub_rev wₙ.val (z n : ℂ)] at htri; linarith
     have hsinh_div : (r / 2) / Real.sqrt (1 - ‖(z n : ℂ)‖ ^ 2) ≤ Real.sinh (ρ / 2) := by
       rw [hρ_eq, mul_div_cancel_left₀ _ two_ne_zero,
-        TauCeti.sinh_hyperbolicDist hz_norm (mem_ball_zero_iff.mp wₙ.2)]
+        TauCeti.sinh_hyperbolicDist hz_norm (mem_ball_zero_iff.mp wₙ.property)]
       exact (div_le_div_of_nonneg_right hzw_sep (Real.sqrt_nonneg _)).trans
         (div_le_div_of_nonneg_left (norm_nonneg _) (Real.sqrt_pos.mpr (mul_pos hz_def_pos
           hw_def_pos)) (Real.sqrt_le_sqrt (mul_le_of_le_one_right hz_def_pos.le
-            (by nlinarith [norm_nonneg wₙ.1]))))
+            (by nlinarith [norm_nonneg wₙ.val]))))
     calc r / Real.sqrt (1 - ‖(z n : ℂ)‖ ^ 2)
         = 2 * ((r / 2) / Real.sqrt (1 - ‖(z n : ℂ)‖ ^ 2)) := by ring
       _ ≤ 2 * Real.sinh (ρ / 2) := mul_le_mul_of_nonneg_left hsinh_div zero_le_two
@@ -464,10 +476,10 @@ theorem abs_domainHyperbolicDist_sub_hyperbolicDist_le_of_notMem_deckLimitSet
     rw [Real.log_exp, Real.log_div hr_pos.ne' (Real.sqrt_pos.mpr hz_def_pos).ne',
       Real.log_sqrt hz_def_pos.le] at hlog
     rw [one_div, Real.log_inv]; linarith
-  have h2dist_le : 2 * TauCeti.hyperbolicDist (z n).1 w.1 ≤
-      Real.log (1 / (1 - ‖(z n : ℂ)‖ ^ 2)) + Real.log (4 * (1 + ‖w.1‖) / (1 - ‖w.1‖)) := by
-    have htri := TauCeti.hyperbolicDist_triangle (z n).2 w.2 (mem_ball_self one_pos)
-    have hz0 : 2 * TauCeti.hyperbolicDist (z n).1 0 ≤
+  have h2dist_le : 2 * TauCeti.hyperbolicDist (z n).val w.val ≤
+      Real.log (1 / (1 - ‖(z n : ℂ)‖ ^ 2)) + Real.log (4 * (1 + ‖w.val‖) / (1 - ‖w.val‖)) := by
+    have htri := TauCeti.hyperbolicDist_triangle (z n).property w.property (mem_ball_self one_pos)
+    have hz0 : 2 * TauCeti.hyperbolicDist (z n).val 0 ≤
         Real.log (1 / (1 - ‖(z n : ℂ)‖ ^ 2)) + Real.log 4 := by
       rw [TauCeti.hyperbolicDist_zero_right_eq_half_log hz_norm,
         show 2 * (1 / 2 * Real.log ((1 + ‖(z n : ℂ)‖) / (1 - ‖(z n : ℂ)‖))) =
@@ -476,11 +488,12 @@ theorem abs_domainHyperbolicDist_sub_hyperbolicDist_le_of_notMem_deckLimitSet
         (by rw [mul_one_div, div_le_div_iff₀ (sub_pos.mpr hz_norm) hz_def_pos]; nlinarith
           [norm_nonneg (z n : ℂ)] : _ ≤ 4 * (1 / (1 - ‖(z n : ℂ)‖ ^ 2)))).trans_eq
         (by rw [Real.log_mul (by norm_num) (one_div_ne_zero hz_def_pos.ne'), add_comm])
-    have hw0 : 2 * TauCeti.hyperbolicDist 0 w.1 = Real.log ((1 + ‖w.1‖) / (1 - ‖w.1‖)) := by
+    have hw0 : 2 * TauCeti.hyperbolicDist 0 w.val = Real.log ((1 + ‖w.val‖) / (1 - ‖w.val‖)) := by
       rw [TauCeti.hyperbolicDist_comm, TauCeti.hyperbolicDist_zero_right_eq_half_log hw_norm]; ring
-    linarith [show Real.log 4 + Real.log ((1 + ‖w.1‖) / (1 - ‖w.1‖)) =
-        Real.log (4 * (1 + ‖w.1‖) / (1 - ‖w.1‖)) by
-      rw [← Real.log_mul (by norm_num) (div_pos (by linarith [norm_nonneg w.1]) (by linarith)).ne']
+    linarith [show Real.log 4 + Real.log ((1 + ‖w.val‖) / (1 - ‖w.val‖)) =
+        Real.log (4 * (1 + ‖w.val‖) / (1 - ‖w.val‖)) by
+      rw [← Real.log_mul (by norm_num)
+        (div_pos (by linarith [norm_nonneg w.val]) (by linarith)).ne']
       congr 1; ring]
   rw [abs_of_nonpos (sub_nonpos.mpr hρ_le)]; linarith
 
@@ -506,7 +519,7 @@ private lemma finite_deck_orbit_closedBall {Ω : Set ℂ} {p : ℂ → ℂ}
     by_cases hw : w ∈ closedBall (0 : ℂ) s
     · obtain ⟨V, hVo, hwV, hVinj⟩ :=
         hp_cov.isLocalHomeomorph.isLocallyInjective ⟨w, closedBall_subset_ball hs hw⟩
-      refine ⟨Subtype.val '' V, fun _ ↦ ⟨isOpen_ball.isOpenMap_subtype_val V hVo,
+      refine ⟨Subtype.val '' V, fun _ ↦ ⟨isOpen_ball.isOpenMap_subtypeVal V hVo,
         ⟨⟨w, closedBall_subset_ball hs hw⟩, hwV, rfl⟩⟩, ?_⟩
       rintro _ ⟨⟨a, haV, rfl⟩, ⟨γ₁, hγ₁⟩⟩ _ ⟨⟨b, hbV, rfl⟩, ⟨γ₂, hγ₂⟩⟩
       exact congrArg Subtype.val (hVinj haV hbV (Subtype.ext <| by
@@ -535,7 +548,7 @@ private lemma tendsto_norm_one_of_injective_deck {Ω : Set ℂ} {p : ℂ → ℂ
   refine eventually_atTop.mpr ⟨N + 1, fun k hk ↦ ?_⟩
   have hgt : 1 - ε / 2 < ‖((γ k • z₀ : ball (0 : ℂ) 1) : ℂ)‖ :=
     not_le.mp fun hle ↦ absurd (hN hle) (not_le.mpr (by omega))
-  rw [Real.dist_eq, abs_lt]; constructor <;> linarith [mem_ball_zero_iff.mp (γ k • z₀).2]
+  rw [Real.dist_eq, abs_lt]; constructor <;> linarith [mem_ball_zero_iff.mp (γ k • z₀).property]
 
 private lemma continuousAt_unitDiscMobius (u : Circle) (a : Complex.UnitDisc) {τ : ℂ}
     (hτ : ‖τ‖ = 1) :
@@ -676,7 +689,7 @@ private lemma mem_deckLimitSet_of_fixed_boundary_ge_one {Ω : Set ℂ} {p : ℂ 
     {hmaps : MapsTo p (ball (0 : ℂ) 1) Ω} {δ : deck (hmaps.restrict p (ball (0 : ℂ) 1) Ω)}
     (hδ : δ ≠ 1) {τ : ℂ} (hτ_sphere : τ ∈ sphere (0 : ℂ) 1) {u : Circle} {a : Complex.UnitDisc}
     (hδ_eq : ∀ z : ball (0 : ℂ) 1, ((δ • z : ball (0 : ℂ) 1) : ℂ) =
-      (u : ℂ) * ((z.1 - (a : ℂ)) / (1 - starRingEnd ℂ (a : ℂ) * z.1)))
+      (u : ℂ) * ((z.val - (a : ℂ)) / (1 - starRingEnd ℂ (a : ℂ) * z.val)))
     (hfix : (u : ℂ) * ((τ - (a : ℂ)) / (1 - starRingEnd ℂ (a : ℂ) * τ)) = τ)
     (hlam_ge : 1 ≤ ‖1 - τ⁻¹ * (a : ℂ)‖ ^ 2 / (1 - ‖τ⁻¹ * (a : ℂ)‖ ^ 2)) :
     τ ∈ deckLimitSet (hmaps.restrict p (ball (0 : ℂ) 1) Ω) ⟨0, mem_ball_self one_pos⟩ := by
@@ -694,7 +707,7 @@ private lemma mem_deckLimitSet_of_fixed_boundary_ge_one {Ω : Set ℂ} {p : ℂ 
       have hfix0 := hfix; rw [ha0, map_zero, zero_mul, sub_zero, sub_zero, div_one] at hfix0
       exact mul_right_cancel₀ hτ_ne (hfix0.trans (one_mul τ).symm)
     refine hδ (Subtype.ext (Homeomorph.ext fun z ↦ Subtype.ext ?_))
-    change ((δ • z : ball (0 : ℂ) 1) : ℂ) = z.1; rw [hδ_eq z, ha0, hu1]; simp
+    change ((δ • z : ball (0 : ℂ) 1) : ℂ) = z.val; rw [hδ_eq z, ha0, hu1]; simp
   let defect : ℝ := 1 - ‖a'‖ ^ 2
   have hdefect_pos : 0 < defect := by dsimp only [defect]; nlinarith [norm_nonneg a']
   let lambda_ : ℝ := ‖1 - a'‖ ^ 2 / defect
@@ -753,7 +766,7 @@ private lemma mem_deckLimitSet_of_fixed_boundary_deck {Ω : Set ℂ} {p : ℂ �
     {δ : deck (hmaps.restrict p (ball (0 : ℂ) 1) Ω)} (hδ : δ ≠ 1) {τ : ℂ}
     (hτ_sphere : τ ∈ sphere (0 : ℂ) 1) {u : Circle} {a : Complex.UnitDisc}
     (hδ_eq : ∀ z : ball (0 : ℂ) 1, ((δ • z : ball (0 : ℂ) 1) : ℂ) =
-      (u : ℂ) * ((z.1 - (a : ℂ)) / (1 - starRingEnd ℂ (a : ℂ) * z.1)))
+      (u : ℂ) * ((z.val - (a : ℂ)) / (1 - starRingEnd ℂ (a : ℂ) * z.val)))
     (hfix : (u : ℂ) * ((τ - (a : ℂ)) / (1 - starRingEnd ℂ (a : ℂ) * τ)) = τ) :
     τ ∈ deckLimitSet (hmaps.restrict p (ball (0 : ℂ) 1) Ω) ⟨0, mem_ball_self one_pos⟩ := by
   have hτ_norm : ‖τ‖ = 1 := mem_sphere_zero_iff_norm.mp hτ_sphere
@@ -782,7 +795,7 @@ private lemma mem_deckLimitSet_of_fixed_boundary_deck {Ω : Set ℂ} {p : ℂ �
     have hfix₁ : M₁ τ = τ := by
       have hM₁M_eq (k : ℕ) : (M₁ ∘ M) (seq k) = seq k := by
         let zk : ball (0 : ℂ) 1 := ⟨seq k, hseq_mem k⟩
-        change M₁ (M zk.1) = zk.1; dsimp only [M, M₁]
+        change M₁ (M zk.val) = zk.val; dsimp only [M, M₁]
         rw [← hδ_eq zk, ← hδ₁_eq (δ • zk)]; exact congrArg Subtype.val (inv_smul_smul δ zk)
       have hM₁_cont : ContinuousAt M₁ (M τ) := by
         rw [show M τ = τ from hfix]; exact continuousAt_unitDiscMobius u₁ a₁ hτ_norm
@@ -866,7 +879,7 @@ private lemma not_infinite_range_deck_smul_eq {Ω : Set ℂ} {p : ℂ → ℂ}
       have h0 := hform_k e₀; simp only [e₀, zero_sub, mul_zero, sub_zero, div_one] at h0
       rw [h0]; ring
     have hden_xk := TauCeti.one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one
-      (mem_ball_zero_iff.mp (x (φ k)).2).le a_k.norm_lt_one
+      (mem_ball_zero_iff.mp (x (φ k)).property).le a_k.norm_lt_one
     have hdiff_id : (y (φ k) : ℂ) - ((γ_seq (φ k) • e₀ : ball (0 : ℂ) 1) : ℂ) =
         (u_k : ℂ) * ((1 - ‖(a_k : ℂ)‖ ^ 2 : ℝ) * (x (φ k) : ℂ)) /
           (1 - starRingEnd ℂ (a_k : ℂ) * (x (φ k) : ℂ)) := by
@@ -904,7 +917,7 @@ private lemma not_infinite_range_deck_smul_eq {Ω : Set ℂ} {p : ℂ → ℂ}
     rw [norm_mul, Circle.norm_coe, one_mul, norm_mul, Complex.norm_real,
       Real.norm_of_nonneg (by nlinarith [norm_nonneg (a_k : ℂ), a_k.norm_lt_one])]
     exact mul_le_of_le_one_right (by nlinarith [norm_nonneg (a_k : ℂ), a_k.norm_lt_one])
-      (mem_ball_zero_iff.mp (x (φ k)).2).le
+      (mem_ball_zero_iff.mp (x (φ k)).property).le
   have hγ0_lim : Tendsto (fun k ↦ ((γ_seq (φ k) • e₀ : ball (0 : ℂ) 1) : ℂ) - τ) atTop (𝓝 0) := by
     have hsum := (tendsto_zero_iff_norm_tendsto_zero.mpr (hdiff_tend.congr fun _ ↦
       norm_sub_rev _ _)).add (tendsto_sub_nhds_zero_iff.mpr hy_sub)
@@ -948,17 +961,17 @@ theorem no_homeomorph_lift_tendsto_notMem_deckLimitSet
           hsemiconj _ (ih.1 z hz), ih.2.1 z hz]
       · rw [Function.iterate_succ_apply', Function.iterate_succ_apply'] at heq
         exact ih.2.2 hu hv (hFtilde_inj (ih.1 u hu) (ih.1 v hv) heq)
-  let x : ℕ → ball (0 : ℂ) 1 := fun n ↦ ⟨Ftilde^[n] 0, (hiter n).1 0 e₀.2⟩
+  let x : ℕ → ball (0 : ℂ) 1 := fun n ↦ ⟨Ftilde^[n] 0, (hiter n).1 0 e₀.property⟩
   let y : ℕ → ball (0 : ℂ) 1 :=
-    fun n ↦ ⟨Ftilde^[n] ((γ₀ • e₀ : ball (0 : ℂ) 1) : ℂ), (hiter n).1 _ (γ₀ • e₀).2⟩
+    fun n ↦ ⟨Ftilde^[n] ((γ₀ • e₀ : ball (0 : ℂ) 1) : ℂ), (hiter n).1 _ (γ₀ • e₀).property⟩
   have hγ_exists (n : ℕ) : ∃ γ : deck p₀, γ ≠ 1 ∧ γ • x n = y n := by
     have hpγ : p ((γ₀ • e₀ : ball (0 : ℂ) 1) : ℂ) = p 0 :=
       congrArg Subtype.val (deck.proj_smul γ₀ e₀)
-    have hpxy : p (x n).1 = p (y n).1 := by
-      dsimp only [x, y]; rw [(hiter n).2.1 0 e₀.2, (hiter n).2.1 _ (γ₀ • e₀).2, hpγ]
+    have hpxy : p (x n).val = p (y n).val := by
+      dsimp only [x, y]; rw [(hiter n).2.1 0 e₀.property, (hiter n).2.1 _ (γ₀ • e₀).property, hpγ]
     obtain ⟨γ, hγ⟩ := exists_deck_smul_eq_of_eq hp_diff hp_cov hpxy
     refine ⟨γ, fun h1 ↦ ?_, hγ⟩; rw [h1, one_smul] at hγ
-    exact hγ₀_smul_ne ((hiter n).2.2 e₀.2 (γ₀ • e₀).2 (congrArg Subtype.val hγ)).symm
+    exact hγ₀_smul_ne ((hiter n).2.2 e₀.property (γ₀ • e₀).property (congrArg Subtype.val hγ)).symm
   choose γ_seq hγ_ne hγ_smul using hγ_exists
   by_cases hfin : (Set.range γ_seq).Finite
   · have : Finite (Set.range γ_seq) := hfin.to_subtype
@@ -973,17 +986,17 @@ theorem no_homeomorph_lift_tendsto_notMem_deckLimitSet
     let M : ℂ → ℂ := fun z ↦ (u : ℂ) * ((z - (a : ℂ)) / (1 - starRingEnd ℂ (a : ℂ) * z))
     have hMx_lim : Tendsto (fun k ↦ M (x (φ k) : ℂ)) atTop (𝓝 (M τ)) :=
       (continuousAt_unitDiscMobius u a (mem_sphere_zero_iff_norm.mp hτ_sphere)).tendsto.comp
-        ((htend 0 e₀.2).comp (Nat.nth_strictMono hS_inf).tendsto_atTop)
+        ((htend 0 e₀.property).comp (Nat.nth_strictMono hS_inf).tendsto_atTop)
     have hMx_eq : (fun k ↦ M (x (φ k) : ℂ)) = (fun k ↦ (y (φ k) : ℂ)) := by
       ext k; have hk := congrArg Subtype.val (hγ_smul (φ k))
       have hφ_mem : γ_seq (φ k) = γ_seq n₀ := Nat.nth_mem_of_infinite hS_inf k
       rw [hφ_mem, hδ_eq (x (φ k))] at hk; exact hk
     rw [hMx_eq] at hMx_lim
     exact mem_deckLimitSet_of_fixed_boundary_deck hp_diff hp_cov (hγ_ne n₀) hτ_sphere hδ_eq
-      (tendsto_nhds_unique hMx_lim ((htend _ (γ₀ • e₀).2).comp
+      (tendsto_nhds_unique hMx_lim ((htend _ (γ₀ • e₀).property).comp
         (Nat.nth_strictMono hS_inf).tendsto_atTop))
-  · exact not_infinite_range_deck_smul_eq hp_diff hp_cov hτ_sphere hγ_smul (htend 0 e₀.2)
-      (htend _ (γ₀ • e₀).2) hfin
+  · exact not_infinite_range_deck_smul_eq hp_diff hp_cov hτ_sphere hγ_smul (htend 0 e₀.property)
+      (htend _ (γ₀ • e₀).property) hfin
 
 end TopologicalObstruction
 

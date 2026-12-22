@@ -72,7 +72,8 @@ private lemma eLpNorm_fourier_mul (m : ℤ) (p : ℝ≥0∞) {f : AddCircle T �
 
 private lemma memLp_fourier_mul (m : ℤ) {p : ℝ≥0∞} {f : AddCircle T → ℂ}
     (hf : MemLp f p haarAddCircle) : MemLp (fun y ↦ fourier m y * f y) p haarAddCircle :=
-  memLp_iff.mpr (by rw [eLpNorm_fourier_mul m p hf.aestronglyMeasurable]; exact hf.eLpNorm_lt_top)
+  memLp_iff_eLpNorm_of_isFiniteMeasure.mpr <| by
+    rw [eLpNorm_fourier_mul m p hf.aestronglyMeasurable]; exact hf.eLpNorm_lt_top
 
 private lemma enorm_fourierCoeff_le_eLpNorm {p : ℝ≥0∞} (hp : 1 ≤ p) {f : AddCircle T → ℂ}
     (hf : MemLp f p haarAddCircle) (k : ℤ) : ‖fourierCoeff f k‖ₑ ≤ eLpNorm f p haarAddCircle :=
@@ -92,14 +93,14 @@ private lemma fourierCoeff_lp_sub {p : ℝ≥0∞} [hp : Fact (1 ≤ p)]
     fourierCoeff (f - g) k = fourierCoeff f k - fourierCoeff g k := by
   rw [fourierCoeff_congr_ae (Lp.coeFn_sub f g),
     show ⇑f - ⇑g = ⇑f + (-1 : ℂ) • ⇑g by ext; simp [sub_eq_add_neg],
-    fourierCoeff.add ((Lp.memLp f).integrable hp.out)
+    fourierCoeff_add ((Lp.memLp f).integrable hp.out)
       (((Lp.memLp g).integrable hp.out).smul (-1 : ℂ)),
-    Pi.add_apply, fourierCoeff.const_smul, smul_eq_mul]; ring
+    Pi.add_apply, fourierCoeff_const_smul, smul_eq_mul]; ring
 
 private lemma fourierCoeff_lp_smul {p : ℝ≥0∞}
     (c : ℂ) (f : Lp ℂ p (haarAddCircle (T := T))) (k : ℤ) :
     fourierCoeff (c • f) k = c * fourierCoeff f k := by
-  rw [fourierCoeff_congr_ae (Lp.coeFn_smul c f), fourierCoeff.const_smul, smul_eq_mul]
+  rw [fourierCoeff_congr_ae (Lp.coeFn_smul c f), fourierCoeff_const_smul, smul_eq_mul]
 
 private lemma fourierCoeff_fourierLp (p : ℝ≥0∞) [Fact (1 ≤ p)] (k j : ℤ) :
     fourierCoeff (fourierLp (T := T) p k) j = Pi.single (M := fun _ : ℤ ↦ ℂ) k 1 j := by
@@ -110,10 +111,10 @@ private lemma fourierCoeff_finset_sum {ι : Type*} (s : Finset ι) (c : ι → �
       ∑ i ∈ s, if k = g i then c i else 0 := by
   rw [show (fun y : AddCircle T ↦ ∑ i ∈ s, c i • fourier (g i) y) =
       ∑ i ∈ s, fun y : AddCircle T ↦ c i • fourier (g i) y by ext; simp,
-    fourierCoeff.sum s _ (fun _ _ ↦ integrable_of_continuous (by fun_prop)), Finset.sum_apply]
+    fourierCoeff_sum s _ (fun _ _ ↦ integrable_of_continuous (by fun_prop)), Finset.sum_apply]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [show (fun y : AddCircle T ↦ c i • fourier (g i) y) = c i • (fourier (g i) : AddCircle T → ℂ)
-      from rfl, fourierCoeff.const_smul, fourierCoeff_fourier, smul_eq_mul]
+      from rfl, fourierCoeff_const_smul, fourierCoeff_fourier, smul_eq_mul]
   by_cases h : k = g i
   · subst h; simp
   · simp [h]
@@ -155,7 +156,7 @@ theorem circleRieszProjSum_def (N : ℕ) (f : AddCircle T → ℂ) :
     circleRieszProjSum N (fun y ↦ c * f y) x = c * circleRieszProjSum N f x := by
   simp only [circleRieszProjSum_apply, smul_eq_mul, Finset.mul_sum]
   exact Finset.sum_congr rfl fun k _ ↦ by
-    rw [show (fun y ↦ c * f y) = c • f from rfl, fourierCoeff.const_smul, smul_eq_mul]; ring
+    rw [show (fun y ↦ c * f y) = c • f from rfl, fourierCoeff_const_smul, smul_eq_mul]; ring
 
 /-- Additivity of `circleRieszProjSum N` for Haar-integrable functions. -/
 theorem circleRieszProjSum_add (N : ℕ) {f g : AddCircle T → ℂ}
@@ -163,7 +164,7 @@ theorem circleRieszProjSum_add (N : ℕ) {f g : AddCircle T → ℂ}
     circleRieszProjSum N (f + g) x = circleRieszProjSum N f x + circleRieszProjSum N g x := by
   simp only [circleRieszProjSum_apply, ← Finset.sum_add_distrib]
   exact Finset.sum_congr rfl fun k _ ↦ by
-    rw [congr_fun (fourierCoeff.add hf hg) k, Pi.add_apply, add_smul]
+    rw [congr_fun (fourierCoeff_add hf hg) k, Pi.add_apply, add_smul]
 
 /-- Subtractivity of `circleRieszProjSum N` for Haar-integrable functions. -/
 theorem circleRieszProjSum_sub (N : ℕ) {f g : AddCircle T → ℂ}
@@ -256,7 +257,7 @@ theorem circleConjPartialSum_def (N : ℕ) (f : AddCircle T → ℂ) :
     circleConjPartialSum N (fun y ↦ c * f y) x = c * circleConjPartialSum N f x := by
   simp only [circleConjPartialSum_apply, smul_eq_mul, Finset.mul_sum]
   exact Finset.sum_congr rfl fun k _ ↦ by
-    rw [show (fun y ↦ c * f y) = c • f from rfl, fourierCoeff.const_smul, smul_eq_mul]; ring
+    rw [show (fun y ↦ c * f y) = c • f from rfl, fourierCoeff_const_smul, smul_eq_mul]; ring
 
 /-- Additivity of `circleConjPartialSum N` for Haar-integrable functions. -/
 theorem circleConjPartialSum_add (N : ℕ) {f g : AddCircle T → ℂ}
@@ -265,7 +266,7 @@ theorem circleConjPartialSum_add (N : ℕ) {f g : AddCircle T → ℂ}
       circleConjPartialSum N f x + circleConjPartialSum N g x := by
   simp only [circleConjPartialSum_apply, ← Finset.sum_add_distrib]
   exact Finset.sum_congr rfl fun k _ ↦ by
-    rw [congr_fun (fourierCoeff.add hf hg) k, Pi.add_apply, add_smul, mul_add]
+    rw [congr_fun (fourierCoeff_add hf hg) k, Pi.add_apply, add_smul, mul_add]
 
 /-- Subtractivity of `circleConjPartialSum N` for Haar-integrable functions. -/
 theorem circleConjPartialSum_sub (N : ℕ) {f g : AddCircle T → ℂ}
@@ -482,7 +483,7 @@ variable {T : ℝ} [hT : Fact (0 < T)]
 private lemma memℓp_mul_of_norm_le_one (m : ℤ → ℂ) (hm : ∀ k, ‖m k‖ ≤ 1)
     (x : lp (fun _ : ℤ ↦ ℂ) 2) : Memℓp (fun k ↦ m k * x k) 2 := by
   have h2pos : (0 : ℝ) < (2 : ℝ≥0∞).toReal := by norm_num
-  exact memℓp_gen <| (x.2.summable h2pos).of_nonneg_of_le (fun _ ↦ by positivity) fun k ↦
+  exact memℓp_gen <| (x.memℓp.summable h2pos).of_nonneg_of_le (fun _ ↦ by positivity) fun k ↦
     Real.rpow_le_rpow (norm_nonneg _)
       (by rw [norm_mul]; exact mul_le_of_le_one_left (norm_nonneg _) (hm k)) h2pos.le
 
@@ -497,7 +498,7 @@ private def lpDiagonalCLM (m : ℤ → ℂ) (hm : ∀ k, ‖m k‖ ≤ 1) :
       refine lp.norm_le_of_tsum_le h2pos (norm_nonneg x) ?_
       rw [lp.norm_rpow_eq_tsum h2pos x]
       refine Summable.tsum_le_tsum (fun k ↦ ?_)
-        ((memℓp_mul_of_norm_le_one m hm x).summable h2pos) (x.2.summable h2pos)
+        ((memℓp_mul_of_norm_le_one m hm x).summable h2pos) (x.memℓp.summable h2pos)
       change ‖m k * x k‖ ^ (2 : ℝ≥0∞).toReal ≤ ‖x k‖ ^ (2 : ℝ≥0∞).toReal
       exact Real.rpow_le_rpow (norm_nonneg _)
         (by rw [norm_mul]; exact mul_le_of_le_one_left (norm_nonneg _) (hm k)) h2pos.le
@@ -818,7 +819,7 @@ theorem carleson_hunt_exists_circleHilbertTransform_Lp {p : ℝ≥0∞} [hp1 : F
       { toFun := fun f ↦ fourierCoeff f 0 • fourierLp p 0
         map_add' := fun f g ↦ by
           rw [fourierCoeff_congr_ae (Lp.coeFn_add f g),
-            fourierCoeff.add ((Lp.memLp f).integrable hp1.out) ((Lp.memLp g).integrable hp1.out),
+            fourierCoeff_add ((Lp.memLp f).integrable hp1.out) ((Lp.memLp g).integrable hp1.out),
             Pi.add_apply, add_smul]
         map_smul' := fun c f ↦ by rw [fourierCoeff_lp_smul, mul_smul]; rfl }
       1 fun f ↦ by
@@ -977,7 +978,7 @@ theorem carleson_hunt_memLp_carlesonMaximalOperator_toReal {p : ℝ≥0∞} (hp 
   have hmeas : AEStronglyMeasurable (fun x ↦ (carlesonMaximalOperator f x).toReal) haarAddCircle :=
     (measurable_carlesonMaximalOperator f).ennreal_toReal.aestronglyMeasurable
   have hmem : MemLp (fun x ↦ (carlesonMaximalOperator f x).toReal) p haarAddCircle :=
-    memLp_iff.mpr <| (eLpNorm_mono_eNorm hmeas fun x ↦ by
+    memLp_iff_eLpNorm_of_isFiniteMeasure.mpr <| (eLpNorm_mono_eNorm hmeas fun x ↦ by
       rw [eNorm_eq_self, ← ofReal_norm, Real.norm_of_nonneg ENNReal.toReal_nonneg]
       exact ENNReal.ofReal_toReal_le).trans_lt ((hC f hf).trans_lt
         (ENNReal.mul_lt_top ENNReal.coe_lt_top hf.eLpNorm_lt_top))
@@ -993,7 +994,7 @@ theorem carleson_hunt_ae_tendsto_circlePartialSum_ofReal {p : ℝ≥0∞} (hp : 
     ∀ᵐ x ∂haarAddCircle,
       Tendsto (fun N ↦ (circlePartialSum N (fun y ↦ (f y : ℂ)) x).re) atTop (𝓝 (f x)) := by
   have hfC : MemLp (fun y ↦ (f y : ℂ)) p haarAddCircle :=
-    memLp_iff.mpr <| (eLpNorm_congr_norm_ae
+    memLp_iff_eLpNorm_of_isFiniteMeasure.mpr <| (eLpNorm_congr_norm_ae
       (Complex.continuous_ofReal.comp_aestronglyMeasurable hf.aestronglyMeasurable)
       hf.aestronglyMeasurable (Eventually.of_forall fun x ↦ Complex.norm_real (f x))).trans_lt
       hf.eLpNorm_lt_top

@@ -10,7 +10,18 @@ import TauCeti.Probability.Cdf
 import TauCeti.Probability.Distributions.Exponential.Basic
 import TauCeti.Probability.Distributions.Gamma.Basic
 import TauCeti.Probability.Quantile
-import TauCeti.Probability.StochasticOrder
+import TauCeti.Probability.StochasticOrder.Basic
+import TauCeti.Probability.StochasticOrder.Conditional
+import TauCeti.Probability.StochasticOrder.Coupling
+import TauCeti.Probability.StochasticOrder.Density
+import TauCeti.Probability.StochasticOrder.Dispersive
+import TauCeti.Probability.StochasticOrder.HazardRate
+import TauCeti.Probability.StochasticOrder.Integral
+import TauCeti.Probability.StochasticOrder.LikelihoodRatio
+import TauCeti.Probability.StochasticOrder.Mixture
+import TauCeti.Probability.StochasticOrder.Sequential
+import TauCeti.Probability.StochasticOrder.UpperSets
+import TauCeti.Probability.StochasticOrder.WeakLimit
 
 /-!
 # Rényi Exponential Spacings, Hill Estimator, and Finite-Sum Stochastic Dominance
@@ -43,6 +54,11 @@ dominance.
   exact Rényi exponential and Gamma laws for upper log-survival spacings.
 * `ProbabilityTheory.cdf_map_sum_pi_le`, `ProbabilityTheory.cdf_map_affine_sum_pi_le`:
   first-order stochastic dominance for finite i.i.d. sums and affine maps.
+
+## References
+
+* Jiyuan Tan, Jose Blanchet, Vasilis Syrgkanis, *Estimation of Treatment Effects in Extreme and
+  Unobserved Data*, arXiv:2506.14051 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

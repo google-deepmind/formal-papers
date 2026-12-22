@@ -8,7 +8,6 @@ module
 public import PaperLib.Algebra.OreExtension.PseudoDiffCalculus
 public import PaperLib.RingTheory.Derivation.Polynomial
 
-import PaperLib.RingTheory.WeylAlgebra.Simplicity
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
@@ -55,6 +54,11 @@ universal differential-polynomial jet realization and conserved currents:
   `IntegrablePDE.isJetConservationLaw_kdvJetFlux`, `IntegrablePDE.differentialDeriv_kdvJetFlux_eq`,
   `IntegrablePDE.lie_kdvJetTimeDeriv_eq_zero`, `IntegrablePDE.differentialAeval_kdvJetFlow`:
   universal jet KdV hierarchy, all-`n` conserved currents, commutativity, and specialization.
+
+## References
+
+* Matteo Casati, Danda Zhang, *Multidimensional Integrable Deformations of Integrable PDEs*,
+  arXiv:2305.08449 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -954,20 +958,6 @@ end
 
 section
 
-private theorem mvPoly_pderiv_comm {R σ : Type*} [CommSemiring R] (a b : σ)
-    (g : MvPolynomial σ R) :
-    MvPolynomial.pderiv a (MvPolynomial.pderiv b g) =
-      MvPolynomial.pderiv b (MvPolynomial.pderiv a g) := by
-  ext m
-  classical
-  simp only [MvPolynomial.coeff_pderiv]
-  rw [add_right_comm m (Finsupp.single b 1) (Finsupp.single a 1)]
-  by_cases hab : a = b
-  · subst hab; rfl
-  · simp only [Finsupp.add_apply, Finsupp.single_apply, ite_eq_right hab,
-      ite_eq_right (Ne.symm hab), add_zero]
-    ring
-
 /-- **Constant-free jet antiderivative uniqueness**: if `g : MvPolynomial (ι × ℕ) R` over a
 characteristic-zero cancellative commutative semiring `R` satisfies
 `MvPolynomial.differentialDeriv R ι g = 0` and `MvPolynomial.constantCoeff g = 0`, then `g = 0`. -/
@@ -1003,7 +993,7 @@ theorem eq_zero_of_differentialDeriv_eq_zero_of_constantCoeff {R ι : Type*}
         MvPolynomial.pderiv p₀ g := by
       rw [Finset.sum_eq_single p₀]
       · rw [Derivation.leibniz, smul_eq_mul, smul_eq_mul, MvPolynomial.pderiv_X_self, mul_one,
-          mvPoly_pderiv_comm, hsucc_zero, map_zero, mul_zero, zero_add]
+          MvPolynomial.pderiv_comm, hsucc_zero, map_zero, mul_zero, zero_add]
       · intro q _ hqp
         have hne : (q.1, q.2 + 1) ≠ (p₀.1, p₀.2 + 1) := fun h ↦ by
           apply hqp
@@ -1011,15 +1001,33 @@ theorem eq_zero_of_differentialDeriv_eq_zero_of_constantCoeff {R ι : Type*}
           cases q
           simp_all
         rw [Derivation.leibniz, smul_eq_mul, smul_eq_mul, MvPolynomial.pderiv_X_of_ne hne,
-          mul_zero, add_zero, mvPoly_pderiv_comm, hsucc_zero, map_zero, mul_zero]
+          mul_zero, add_zero, MvPolynomial.pderiv_comm, hsucc_zero, map_zero, mul_zero]
       · intro hnot_in
         exact False.elim (hnot_in (Finset.mem_filter.mp hp₀T).1)
     rw [hsum] at hcalc
     exact hp₀_ne hcalc
-  obtain ⟨r, hr⟩ := MvPolynomial.forall_pderiv_eq_zero_iff.mp hpderiv_zero
-  rw [← hr] at hg0 ⊢
-  rw [MvPolynomial.constantCoeff_C] at hg0
-  rw [hg0, map_zero]
+  ext m
+  rw [AddMonoidAlgebra.coeff_zero, zero_apply]
+  by_cases hm : m = 0
+  · subst hm
+    rwa [MvPolynomial.constantCoeff_eq] at hg0
+  · obtain ⟨p, hp⟩ : ∃ p, m p ≠ 0 := by
+      by_contra h
+      push Not at h
+      exact hm (Finsupp.ext h)
+    let m' : (ι × ℕ) →₀ ℕ := m - Finsupp.single p 1
+    have hm' : m' + Finsupp.single p 1 = m := by
+      ext q
+      simp only [m', add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
+      split_ifs with hq
+      · subst hq; omega
+      · simp
+    have hcoeff := congrArg (fun f : MvPolynomial (ι × ℕ) R ↦ f.coeff m') (hpderiv_zero p)
+    rw [MvPolynomial.coeff_pderiv, hm', AddMonoidAlgebra.coeff_zero, zero_apply] at hcoeff
+    have hne : ((m' p : R) + 1) ≠ 0 := by
+      rw [← Nat.cast_succ]
+      exact Nat.cast_ne_zero.mpr (Nat.succ_ne_zero _)
+    exact mul_right_cancel₀ hne (hcoeff.trans (zero_mul _).symm)
 
 end
 

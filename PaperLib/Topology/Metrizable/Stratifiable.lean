@@ -36,6 +36,11 @@ proved under standard Lean axioms.
   `TopologicalSpace.IsStratifiable.of_isProperMap_hasGDeltaDiagonal`,
   `TopologicalSpace.isKSemiStratifiable_iff_exists_isKGSequence_of_isProperMap`: diagonal cover
   sequences, Borges--Creede--Okuyama proper pullbacks, and Lin's $k$-semistratifiable theorem.
+
+## References
+
+* Meng Bao, Xuewei Ling, Xiaoquan Xu, *Strongly Topological Gyrogroups and Quotient With Respect
+  to L-subgyrogroups*, arXiv:2102.05860 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -155,9 +160,9 @@ lemma IsKSemistratification.exists_subset_of_isCompact
   hS.2 K U hK hKU
 
 private lemma isStratification_of_closed_subset_interior {S : ℕ → {U : Set X // IsOpen U} → Set X}
-    (hcl : ∀ n U, IsClosed (S n U)) (hsub : ∀ n U, S n U ⊆ U.1)
-    (hmono : ∀ (n : ℕ) (U V : {U : Set X // IsOpen U}), U.1 ⊆ V.1 → S n U ⊆ S n V)
-    (hint : ∀ U : {U : Set X // IsOpen U}, U.1 ⊆ ⋃ n, interior (S n U)) : IsStratification S :=
+    (hcl : ∀ n U, IsClosed (S n U)) (hsub : ∀ n U, S n U ⊆ U.val)
+    (hmono : ∀ (n : ℕ) (U V : {U : Set X // IsOpen U}), U.val ⊆ V.val → S n U ⊆ S n V)
+    (hint : ∀ U : {U : Set X // IsOpen U}, U.val ⊆ ⋃ n, interior (S n U)) : IsStratification S :=
   ⟨⟨hcl, fun U ↦ Subset.antisymm ((hint U).trans (iUnion_mono fun _ ↦ interior_subset))
       (iUnion_subset fun n ↦ hsub n U), hmono⟩,
     fun U ↦ Subset.antisymm (hint U) (iUnion_subset fun n ↦ interior_subset.trans (hsub n U))⟩
@@ -258,15 +263,15 @@ variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
 
 private lemma locallyFinite_subtype_range {Z ι : Type*} [TopologicalSpace Z] {f : ι → Set Z}
     (hf : LocallyFinite f) : LocallyFinite (fun C : range f ↦ (C : Set Z)) := by
-  choose rep hrep using fun C : range f ↦ C.2
+  choose rep hrep using fun C : range f ↦ C.property
   have hinj : Function.Injective rep :=
     fun C₁ C₂ h ↦ Subtype.ext (by rw [← hrep C₁, ← hrep C₂, h])
   exact (hf.comp_injective hinj).subset fun C ↦ (hrep C).symm.subset
 
 private lemma locallyFinite_subtype_image {Z W : Type*} [TopologicalSpace W] {s : Set (Set Z)}
-    {g : Set Z → Set W} (hg : LocallyFinite (fun A : s ↦ g A.1)) :
+    {g : Set Z → Set W} (hg : LocallyFinite (fun A : s ↦ g A.val)) :
     LocallyFinite (fun M : g '' s ↦ (M : Set W)) := by
-  choose rep hrep_mem hrep_eq using fun M : g '' s ↦ M.2
+  choose rep hrep_mem hrep_eq using fun M : g '' s ↦ M.property
   let ρ : (g '' s) → s := fun M ↦ ⟨rep M, hrep_mem M⟩
   have hρ : Function.Injective ρ := fun M₁ M₂ h ↦ Subtype.ext (by
     have hval : rep M₁ = rep M₂ := congr_arg (Subtype.val : s → Set Z) h
@@ -296,16 +301,18 @@ theorem IsSigmaSpace.isSemiStratifiable (hX : IsSigmaSpace X) : IsSemiStratifiab
   rcases hX with ⟨𝒩, hnet, hσ, hcl⟩
   obtain ⟨F, hF_eq, hF_lf⟩ := isSigmaLocallyFiniteCollection_iff.mp hσ
   let S : ℕ → {U : Set X // IsOpen U} → Set X :=
-    fun n U ↦ ⋃ N : {N : Set X // N ∈ F n ∧ N ⊆ U}, N.1
+    fun n U ↦ ⋃ N : {N : Set X // N ∈ F n ∧ N ⊆ U}, N.val
   refine ⟨S, fun n U ↦ ?_, fun U ↦ Subset.antisymm ?_
-    (iUnion_subset fun _ ↦ iUnion_subset fun N ↦ N.2.2), fun _ _ _ hUV ↦
-    iUnion_subset fun N ↦ subset_iUnion_of_subset ⟨N.1, N.2.1, N.2.2.trans hUV⟩ Subset.rfl⟩
-  · let ι : {N : Set X // N ∈ F n ∧ N ⊆ U} → F n := fun N ↦ ⟨N.1, N.2.1⟩
+    (iUnion_subset fun _ ↦ iUnion_subset fun N ↦ N.property.2), fun _ _ _ hUV ↦
+    iUnion_subset fun N ↦ subset_iUnion_of_subset ⟨N.val, N.property.1, N.property.2.trans hUV⟩
+        Subset.rfl⟩
+  · let ι : {N : Set X // N ∈ F n ∧ N ⊆ U} → F n := fun N ↦ ⟨N.val, N.property.1⟩
     have hι : Function.Injective ι :=
       fun _ _ hab ↦ Subtype.ext (congr_arg (Subtype.val : F n → Set X) hab)
-    exact (((hF_lf n).2).comp_injective hι).isClosed_iUnion fun N ↦ hcl N.1 ((hF_lf n).1 N.2.1)
+    exact (((hF_lf n).2).comp_injective hι).isClosed_iUnion fun N ↦ hcl N.val
+        ((hF_lf n).1 N.property.1)
   · intro x hx
-    obtain ⟨N, hN, hxN, hNU⟩ := hnet.exists_mem_subset U.2 hx
+    obtain ⟨N, hN, hxN, hNU⟩ := hnet.exists_mem_subset U.property hx
     obtain ⟨n, hn⟩ := mem_iUnion.mp (hF_eq.symm ▸ hN)
     exact mem_iUnion.mpr ⟨n, mem_iUnion.mpr ⟨⟨N, hn, hNU⟩, hxN⟩⟩
 
@@ -316,7 +323,7 @@ private def inducingOpenExt {i : Y → X} (_hi : Topology.IsInducing i)
 private lemma preimage_inducingOpenExt {i : Y → X} (hi : Topology.IsInducing i)
     (W : {W : Set Y // IsOpen W}) : i ⁻¹' (inducingOpenExt hi W : Set X) = W := by
   refine Subset.antisymm (fun y ⟨V, ⟨_, hVW⟩, hyV⟩ ↦ hVW hyV) ?_
-  obtain ⟨V₀, hV₀, hpre⟩ := hi.isOpen_iff.mp W.2
+  obtain ⟨V₀, hV₀, hpre⟩ := hi.isOpen_iff.mp W.property
   exact hpre ▸ preimage_mono (subset_sUnion_of_mem ⟨hV₀, hpre.subset⟩)
 
 private lemma inducingOpenExt_mono {i : Y → X} (hi : Topology.IsInducing i)
@@ -476,12 +483,12 @@ private lemma exists_sigmaDiscrete_closed_refinement_of_isSemiStratifiable {Y : 
       (∀ n, ∀ D ∈ 𝒟 n, IsClosed D) ∧ (∀ n, ∀ D ∈ 𝒟 n, ∃ U ∈ 𝒰, D ⊆ U) ∧
       ∀ y : Y, ∃ n : ℕ, ∃ D ∈ 𝒟 n, y ∈ D := by
   rcases hY with ⟨S, hS⟩
-  have hUo : ∀ U : ↥𝒰, IsOpen U.1 := fun U ↦ h𝒰.isOpen U.2
-  have hUcov : (⋃ U : ↥𝒰, U.1) = univ := by rw [← sUnion_eq_iUnion, h𝒰.2]
+  have hUo : ∀ U : ↥𝒰, IsOpen U.val := fun U ↦ h𝒰.isOpen U.property
+  have hUcov : (⋃ U : ↥𝒰, U.val) = univ := by rw [← sUnion_eq_iUnion, h𝒰.2]
   obtain ⟨hcl, hsub, hcov, -, hloc⟩ := wellOrderedStrata_props hS hUo hUcov
   refine ⟨fun n ↦ range (wellOrderedStrata S Subtype.val hUo n),
     fun n ↦ isDiscreteCollection_iff.mpr fun y ↦ ?_, fun n _ ⟨U, hD⟩ ↦ hD ▸ hcl n U,
-    fun n _ ⟨U, hD⟩ ↦ ⟨U.1, U.2, hD ▸ hsub n U⟩,
+    fun n _ ⟨U, hD⟩ ↦ ⟨U.val, U.property, hD ▸ hsub n U⟩,
     fun y ↦ let ⟨n, U, hy⟩ := hcov y; ⟨n, _, mem_range_self U, hy⟩⟩
   obtain ⟨O, hO, U₀, hU₀⟩ := hloc n y
   refine ⟨O, hO, (subsingleton_singleton (a := wellOrderedStrata S Subtype.val hUo n U₀)).anti ?_⟩
@@ -501,20 +508,20 @@ theorem IsSemiStratifiable.compactSpace_of_countablyCompactSpace {X : Type*}
     have hfin : ∀ n, {D ∈ 𝒟 n | D.Nonempty}.Finite := fun n ↦ by
       by_contra hinf
       let e := Set.Infinite.natEmbedding _ hinf
-      choose x hx using fun k : ℕ ↦ (e k).2.2
+      choose x hx using fun k : ℕ ↦ (e k).property.2
       obtain ⟨p, -, hp⟩ := (isCountablyCompact_univ_iff.mpr inferInstance).seq_clusterPt x
         (Eventually.of_forall fun _ ↦ mem_univ _)
       obtain ⟨V, hV, hsub⟩ := isDiscreteCollection_iff.mp (h𝒟_disc n) p
       have hfreq := frequently_atTop.mp (mapClusterPt_iff_frequently.mp hp V hV)
       obtain ⟨k₀, -, hk₀⟩ := hfreq 0; obtain ⟨k₁, hk₁_ge, hk₁⟩ := hfreq (k₀ + 1)
       have := e.injective (Subtype.ext
-        (hsub ⟨(e k₀).2.1, x k₀, hk₀, hx k₀⟩ ⟨(e k₁).2.1, x k₁, hk₁, hx k₁⟩))
+        (hsub ⟨(e k₀).property.1, x k₀, hk₀, hx k₀⟩ ⟨(e k₁).property.1, x k₁, hk₁, hx k₁⟩))
       omega
     let ℰ : Set (Set X) := ⋃ n : ℕ, {D ∈ 𝒟 n | D.Nonempty}
     have : Countable ℰ := (countable_iUnion fun n ↦ (hfin n).countable).to_subtype
     choose idx hidx using fun D : ℰ ↦
-      let ⟨n, hn, _⟩ := mem_iUnion.mp D.2; let ⟨_, ⟨i, hi⟩, hDW⟩ := h𝒟_ref n D.1 hn
-      (⟨i, hi ▸ hDW⟩ : ∃ i : ι, D.1 ⊆ U i)
+      let ⟨n, hn, _⟩ := mem_iUnion.mp D.property; let ⟨_, ⟨i, hi⟩, hDW⟩ := h𝒟_ref n D.val hn
+      (⟨i, hi ▸ hDW⟩ : ∃ i : ι, D.val ⊆ U i)
     refine ⟨range idx, countable_range idx, fun x _ ↦ ?_⟩
     obtain ⟨n, D, hD, hxD⟩ := h𝒟_cov x
     exact mem_iUnion₂.mpr ⟨idx ⟨D, mem_iUnion.mpr ⟨n, hD, ⟨x, hxD⟩⟩⟩, mem_range_self _,
@@ -589,14 +596,15 @@ theorem IsStratifiable.paracompactSpace {X : Type*} [TopologicalSpace X] (hX : I
     let ⟨O, hO, a₀, ha₀⟩ := hAloc n x
     ⟨O, hO, (finite_singleton a₀).subset fun a ⟨z, hzA, hzO⟩ ↦
       mem_singleton_iff.mpr (ha₀ a ⟨z, hzO, hzA⟩)⟩
-  let B : ℕ → α → Set X := fun n a ↦ ⋃ a' : {a' : α // a' ≠ a}, A n a'.1
+  let B : ℕ → α → Set X := fun n a ↦ ⋃ a' : {a' : α // a' ≠ a}, A n a'.val
   have hBcl : ∀ n a, IsClosed (B n a) := fun n a ↦
-    ((hA_lf n).comp_injective Subtype.val_injective).isClosed_iUnion fun a' ↦ hAcl n a'.1
+    ((hA_lf n).comp_injective Subtype.val_injective).isClosed_iUnion fun a' ↦ hAcl n a'.val
   let G : ℕ → α → Set X := fun n a ↦ cederSep S (A n a) (B n a) (hAcl n a) (hBcl n a) ∩ U a
   have hGo : ∀ n a, IsOpen (G n a) :=
     fun n a ↦ (hC_open _ _ (hAcl n a) (hBcl n a)).inter (hUo a)
   have hAG : ∀ n a, A n a ⊆ G n a := fun n a x hxA ↦
-    ⟨hC_sub (hAcl n a) (hBcl n a) (disjoint_iUnion_right.mpr fun a' ↦ hA_disj n a'.2.symm) hxA,
+    ⟨hC_sub (hAcl n a) (hBcl n a)
+        (disjoint_iUnion_right.mpr fun a' ↦ hA_disj n a'.property.symm) hxA,
       hAsub n a hxA⟩
   have hG_disj : ∀ n ⦃a₁ a₂ : α⦄, a₁ ≠ a₂ → Disjoint (G n a₁) (G n a₂) := fun n a₁ a₂ hne ↦
     (hC_disj (hAcl n a₁) (hBcl n a₁) (hAcl n a₂) (hBcl n a₂)
@@ -645,7 +653,7 @@ theorem IsStratifiable.of_pseudoMetrizableSpace (X : Type*) [TopologicalSpace X]
         hx (mem_biUnion hxU (Metric.mem_ball_self Nat.one_div_pos_of_nat)))
       (fun _ _ _ hUV ↦ compl_subset_compl.mpr
         (biUnion_mono (compl_subset_compl.mpr hUV) fun _ _ ↦ Subset.rfl)) fun U x hx ↦ ?_⟩
-  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp U.2 x hx
+  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp U.property x hx
   obtain ⟨n, hn⟩ := exists_nat_one_div_lt (half_pos hε)
   refine mem_iUnion.mpr ⟨n, mem_interior.mpr ⟨Metric.ball x (1 / (n + 1 : ℝ)), fun z hz hzb ↦ ?_,
     Metric.isOpen_ball, Metric.mem_ball_self Nat.one_div_pos_of_nat⟩⟩
@@ -928,23 +936,24 @@ private lemma exists_sigmaLocallyFinite_closed_refinement_of_isProperMap {X Y : 
     eq_univ_of_forall fun y ↦ mem_sUnion.mpr ⟨W y, ⟨y, rfl⟩, hyW y⟩⟩
   obtain ⟨𝒟, h𝒟_disc, h𝒟_cl, h𝒟_ref, h𝒟_cov⟩ :=
     exists_sigmaDiscrete_closed_refinement_of_isSemiStratifiable hY hW_cov
-  have hyD_ex : ∀ (k : ℕ) (D : 𝒟 k), ∃ y : Y, D.1 ⊆ W y := fun k D ↦ by
-    obtain ⟨_, ⟨y, rfl⟩, hsub⟩ := h𝒟_ref k D.1 D.2; exact ⟨y, hsub⟩
+  have hyD_ex : ∀ (k : ℕ) (D : 𝒟 k), ∃ y : Y, D.val ⊆ W y := fun k D ↦ by
+    obtain ⟨_, ⟨y, rfl⟩, hsub⟩ := h𝒟_ref k D.val D.property; exact ⟨y, hsub⟩
   choose yD hyD using hyD_ex
   let Φ : ∀ k : ℕ, (Σ D : 𝒟 k, ↥(I (yD k D))) → Set X :=
-    fun k p ↦ f ⁻¹' p.1.1 ∩ closure (A (yD k p.1) p.2.1)
+    fun k p ↦ f ⁻¹' p.1.val ∩ closure (A (yD k p.1) p.2.val)
   have hΦ_lf : ∀ k, LocallyFinite (Φ k) := fun k z ↦ by
     obtain ⟨U_Y, hU_Y, hsub⟩ := isDiscreteCollection_iff.mp (h𝒟_disc k) (f z)
-    have hSD : {D : 𝒟 k | (U_Y ∩ D.1).Nonempty}.Subsingleton :=
-      fun D₁ h₁ D₂ h₂ ↦ Subtype.ext (hsub ⟨D₁.2, h₁⟩ ⟨D₂.2, h₂⟩)
+    have hSD : {D : 𝒟 k | (U_Y ∩ D.val).Nonempty}.Subsingleton :=
+      fun D₁ h₁ D₂ h₂ ↦ Subtype.ext (hsub ⟨D₁.property, h₁⟩ ⟨D₂.property, h₂⟩)
     refine ⟨f ⁻¹' U_Y, hcont.continuousAt hU_Y,
       (hSD.finite.sigma fun _ _ ↦ finite_univ).subset ?_⟩
     rintro ⟨D, _⟩ ⟨w, ⟨hwD, -⟩, hwU⟩; exact ⟨⟨f w, hwU, hwD⟩, mem_univ _⟩
   refine ⟨fun k ↦ range (Φ k), fun k ↦ locallyFinite_subtype_range (hΦ_lf k),
-    fun k _ ⟨⟨D, _⟩, hC⟩ ↦ hC ▸ ((h𝒟_cl k D.1 D.2).preimage hcont).inter isClosed_closure,
-    fun k _ ⟨⟨D, x⟩, hC⟩ ↦ ⟨Vₓ x.1, hVₓ_mem x.1, hC ▸ fun z ⟨hzD, hzcl⟩ ↦ ?_⟩, fun z ↦ ?_⟩
-  · exact (preimage_fiberOpen_subset f _ (mem_iInter₂.mp (hyD k D hzD).1 x.1 x.2)).resolve_right
-      (disjoint_left.mp ((hAB (yD k D) x.1).closure_left (hBo (yD k D) x.1)) hzcl)
+    fun k _ ⟨⟨D, _⟩, hC⟩ ↦ hC ▸ ((h𝒟_cl k D.val D.property).preimage hcont).inter isClosed_closure,
+    fun k _ ⟨⟨D, x⟩, hC⟩ ↦ ⟨Vₓ x.val, hVₓ_mem x.val, hC ▸ fun z ⟨hzD, hzcl⟩ ↦ ?_⟩, fun z ↦ ?_⟩
+  · exact (preimage_fiberOpen_subset f _ (mem_iInter₂.mp
+      (hyD k D hzD).1 x.val x.property)).resolve_right
+      (disjoint_left.mp ((hAB (yD k D) x.val).closure_left (hBo (yD k D) x.val)) hzcl)
   · obtain ⟨k, D, hD, hfzD⟩ := h𝒟_cov (f z)
     obtain ⟨x, hxI, hzA⟩ :=
       mem_iUnion₂.mp (preimage_fiberOpen_subset f _ (hyD k ⟨D, hD⟩ hfzD).2)
@@ -971,11 +980,11 @@ private lemma exists_locallyFinite_closed_fiber_sep_of_isProperMap {X Y : Type*}
   let J := Σ N : ℕ, (Fin (N + 1) → ℕ)
   have : Nonempty J := ⟨⟨0, fun _ ↦ 0⟩⟩
   obtain ⟨e, he_surj⟩ := exists_surjective_nat J
-  let Ψ : ∀ j : J, (∀ i : Fin (j.1 + 1), 𝒞 i.1 (j.2 i)) → Set X :=
+  let Ψ : ∀ j : J, (∀ i : Fin (j.1 + 1), 𝒞 i.val (j.2 i)) → Set X :=
     fun j c ↦ ⋂ i : Fin (j.1 + 1), (c i : Set X)
   refine ⟨fun n ↦ range (Ψ (e n)),
-    fun n ↦ locallyFinite_subtype_range (locallyFinite_iInter_fin fun i ↦ h𝒞_lf i.1 ((e n).2 i)),
-    fun n _ ⟨c, hC⟩ ↦ hC ▸ isClosed_iInter fun i ↦ h𝒞_cl i.1 ((e n).2 i) (c i).1 (c i).2,
+    fun n ↦ locallyFinite_subtype_range (locallyFinite_iInter_fin fun i ↦ h𝒞_lf i.val ((e n).2 i)),
+    fun n _ ⟨c, hC⟩ ↦ hC ▸ isClosed_iInter fun i ↦ h𝒞_cl i.val ((e n).2 i) (c i).val (c i).property,
     fun {U} hU x hxU ↦ ?_⟩
   choose κ C₀ hC₀_mem hxC₀ using fun i : ℕ ↦ h𝒞_cov i x
   have hinter_sub : (⋂ i : ℕ, C₀ i) ⊆ {x} := h𝒱_st x ▸ iInter_mono fun i z hz ↦
@@ -983,11 +992,11 @@ private lemma exists_locallyFinite_closed_fiber_sep_of_isProperMap {X Y : Type*}
   obtain ⟨s, hs_cov⟩ := ((hfib (f x)).diff hU).elim_finite_subcover (fun i ↦ (C₀ i)ᶜ)
     (fun i ↦ (h𝒞_cl i (κ i) (C₀ i) (hC₀_mem i)).isOpen_compl) fun z hz ↦ by
       rw [← compl_iInter]; exact fun hzi ↦ hz.2 (mem_singleton_iff.mp (hinter_sub hzi) ▸ hxU)
-  let j : J := ⟨s.sup id, fun i ↦ κ i.1⟩
-  let c : ∀ i : Fin (j.1 + 1), 𝒞 i.1 (j.2 i) := fun i ↦ ⟨C₀ i.1, hC₀_mem i.1⟩
+  let j : J := ⟨s.sup id, fun i ↦ κ i.val⟩
+  let c : ∀ i : Fin (j.1 + 1), 𝒞 i.val (j.2 i) := fun i ↦ ⟨C₀ i.val, hC₀_mem i.val⟩
   obtain ⟨n, hn⟩ := he_surj j
   refine ⟨n, Ψ j c, by dsimp only; rw [hn]; exact mem_range_self c,
-    mem_iInter.mpr fun i ↦ hxC₀ i.1, fun ⟨z, ⟨hzΨ, hzU⟩, hfz⟩ ↦ ?_⟩
+    mem_iInter.mpr fun i ↦ hxC₀ i.val, fun ⟨z, ⟨hzΨ, hzU⟩, hfz⟩ ↦ ?_⟩
   obtain ⟨i, his, hzi⟩ := mem_iUnion₂.mp (hs_cov ⟨hfz, hzU⟩)
   exact hzi (mem_iInter.mp hzΨ ⟨i, Nat.lt_succ_of_le (Finset.le_sup (f := id) his)⟩)
 
@@ -996,7 +1005,7 @@ private def pullbackStrataAux {X Y : Type*} [TopologicalSpace X] [TopologicalSpa
     (hFcl : ∀ n c, IsClosed (F n c)) (T : ℕ → {W : Set Y // IsOpen W} → Set Y)
     (p : ℕ × ℕ) (U : {U : Set X // IsOpen U}) : Set X :=
   ⋃ c : ι p.1, F p.1 c ∩ f ⁻¹' T p.2
-    ⟨(f '' (F p.1 c \ U.1))ᶜ, (hclosed _ ((hFcl p.1 c).sdiff U.2)).isOpen_compl⟩
+    ⟨(f '' (F p.1 c \ U.val))ᶜ, (hclosed _ ((hFcl p.1 c).sdiff U.property)).isOpen_compl⟩
 
 private def pullbackStrata {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
     {f : X → Y} (hclosed : IsClosedMap f) {ι : ℕ → Type*} (F : ∀ n, ι n → Set X)
@@ -1009,8 +1018,8 @@ private lemma pullbackStrata_props {X Y : Type*} [TopologicalSpace X] [Topologic
     {F : ∀ n, ι n → Set X} (hFlf : ∀ n, LocallyFinite (F n)) (hFcl : ∀ n c, IsClosed (F n c))
     {T : ℕ → {W : Set Y // IsOpen W} → Set Y} (hT : IsSemistratification T) :
     (∀ k U, IsClosed (pullbackStrata hclosed F hFcl T k U)) ∧
-    (∀ k U, pullbackStrata hclosed F hFcl T k U ⊆ U.1) ∧
-    (∀ (k : ℕ) (U₁ U₂ : {U : Set X // IsOpen U}), U₁.1 ⊆ U₂.1 →
+    (∀ k U, pullbackStrata hclosed F hFcl T k U ⊆ U.val) ∧
+    (∀ (k : ℕ) (U₁ U₂ : {U : Set X // IsOpen U}), U₁.val ⊆ U₂.val →
       pullbackStrata hclosed F hFcl T k U₁ ⊆ pullbackStrata hclosed F hFcl T k U₂) :=
   ⟨fun k _ ↦ ((hFlf k.unpair.1).subset fun _ ↦ inter_subset_left).isClosed_iUnion fun c ↦
       (hFcl k.unpair.1 c).inter ((hT.isClosed _ _).preimage hcont),
@@ -1029,13 +1038,13 @@ theorem IsSemiStratifiable.of_isProperMap_hasGDeltaDiagonal {X Y : Type*}
   obtain ⟨𝒜, h𝒜_lf, h𝒜_cl, h𝒜_sep⟩ :=
     exists_locallyFinite_closed_fiber_sep_of_isProperMap hf hdiag hY
   rcases hY with ⟨T, hT⟩
-  have hFcl : ∀ n (C : 𝒜 n), IsClosed C.1 := fun n C ↦ h𝒜_cl n C.1 C.2
+  have hFcl : ∀ n (C : 𝒜 n), IsClosed C.val := fun n C ↦ h𝒜_cl n C.val C.property
   obtain ⟨hcl, hsub, hmono⟩ := pullbackStrata_props hcont hclosed h𝒜_lf hFcl hT
-  refine ⟨pullbackStrata hclosed (fun n (C : 𝒜 n) ↦ C.1) hFcl T, hcl,
+  refine ⟨pullbackStrata hclosed (fun n (C : 𝒜 n) ↦ C.val) hFcl T, hcl,
     fun U ↦ Subset.antisymm (fun x hxU ↦ ?_) (iUnion_subset fun k ↦ hsub k U), hmono⟩
-  obtain ⟨n, C, hC, hxC, hfx⟩ := h𝒜_sep U.2 x hxU
+  obtain ⟨n, C, hC, hxC, hfx⟩ := h𝒜_sep U.property x hxU
   obtain ⟨m, hm⟩ := hT.exists_mem
-    (U := ⟨(f '' (C \ U.1))ᶜ, (hclosed _ ((h𝒜_cl n C hC).sdiff U.2)).isOpen_compl⟩) hfx
+    (U := ⟨(f '' (C \ U.val))ᶜ, (hclosed _ ((h𝒜_cl n C hC).sdiff U.property)).isOpen_compl⟩) hfx
   refine mem_iUnion.mpr ⟨Nat.pair n m, ?_⟩
   dsimp only [pullbackStrata]; rw [Nat.unpair_pair]
   exact mem_iUnion.mpr ⟨⟨C, hC⟩, hxC, hm⟩
@@ -1051,7 +1060,7 @@ theorem IsSigmaSpace.of_isProperMap_hasGDeltaDiagonal {X Y : Type*}
     exists_locallyFinite_closed_fiber_sep_of_isProperMap hf hdiag hY.isSemiStratifiable
   rcases hY with ⟨ℱ, hℱ_net, hℱ_slf, hℱ_cl⟩
   obtain ⟨F_Y, hFY_eq, hFY_lf⟩ := isSigmaLocallyFiniteCollection_iff.mp hℱ_slf
-  let Ξ : ∀ p : ℕ × ℕ, (𝒜 p.1 × F_Y p.2) → Set X := fun p q ↦ q.1.1 ∩ f ⁻¹' q.2.1
+  let Ξ : ∀ p : ℕ × ℕ, (𝒜 p.1 × F_Y p.2) → Set X := fun p q ↦ q.1.val ∩ f ⁻¹' q.2.val
   have hΞ_lf : ∀ p : ℕ × ℕ, LocallyFinite (Ξ p) := fun p z ↦ by
     obtain ⟨U₁, hU₁, hfin₁⟩ := h𝒜_lf p.1 z
     obtain ⟨U₂, hU₂, hfin₂⟩ := ((hFY_lf p.2).2.preimage_continuous hcont) z
@@ -1061,8 +1070,8 @@ theorem IsSigmaSpace.of_isProperMap_hasGDeltaDiagonal {X Y : Type*}
   refine ⟨⋃ k : ℕ, G k, isTopologicalNetwork_iff.mpr fun U hU x hxU ↦ ?_,
     isSigmaLocallyFiniteCollection_iff.mpr ⟨G, rfl, fun k ↦
       ⟨subset_iUnion G k, locallyFinite_subtype_range (hΞ_lf k.unpair)⟩⟩,
-    fun _ ⟨_, ⟨k, rfl⟩, ⟨⟨C, D⟩, hCD⟩⟩ ↦ hCD ▸ (h𝒜_cl k.unpair.1 C.1 C.2).inter
-      ((hℱ_cl D.1 ((hFY_lf k.unpair.2).1 D.2)).preimage hcont)⟩
+    fun _ ⟨_, ⟨k, rfl⟩, ⟨⟨C, D⟩, hCD⟩⟩ ↦ hCD ▸ (h𝒜_cl k.unpair.1 C.val C.property).inter
+      ((hℱ_cl D.val ((hFY_lf k.unpair.2).1 D.property)).preimage hcont)⟩
   obtain ⟨n, C, hC, hxC, hfx⟩ := h𝒜_sep hU x hxU
   obtain ⟨D, hDℱ, hfxD, hDO⟩ :=
     hℱ_net.exists_mem_subset (hclosed _ ((h𝒜_cl n C hC).sdiff hU)).isOpen_compl hfx
@@ -1076,9 +1085,9 @@ private lemma regularSpace_of_isProperMap {X Y : Type*} [TopologicalSpace X]
     RegularSpace X := by
   obtain ⟨hcont, hclosed, hfib⟩ := isProperMap_iff_isClosedMap_and_compact_fibers.mp hf
   refine RegularSpace.of_hasBasis (ι := fun _ ↦ {C : Set X // IsClosed C})
-    (p := fun a C ↦ C.1 ∈ 𝓝 a) (s := fun _ C ↦ C.1)
+    (p := fun a C ↦ C.val ∈ 𝓝 a) (s := fun _ C ↦ C.val)
     (fun x ↦ ⟨fun M ↦ ⟨fun hM ↦ ?_, fun ⟨C, hC, hCM⟩ ↦ mem_of_superset hC hCM⟩⟩)
-    (fun _ C _ ↦ C.2)
+    (fun _ C _ ↦ C.property)
   obtain ⟨U, hUM, hUo, hxU⟩ := mem_nhds_iff.mp hM
   obtain ⟨B, V₁, hBo, hV₁o, hKB, hxV₁, hBV₁⟩ :=
     ((hfib (f x)).diff hUo).separation_of_notMem (fun h ↦ h.2 hxU)
@@ -1105,8 +1114,8 @@ private lemma paracompactSpace_of_isProperMap {X Y : Type*} [TopologicalSpace X]
     mem_iUnion.mpr ⟨I, mem_fiberOpen_iff.mpr hI⟩
   obtain ⟨R, _, hRcov, hRlf, hRW⟩ := precise_refinement W
     (fun _ ↦ isOpen_fiberOpen hclosed (isOpen_biUnion fun a _ ↦ hUo a)) hWcov
-  refine ⟨Σ I : Finset α, ↥I, fun b ↦ f ⁻¹' R b.1 ∩ U b.2.1, eq_univ_of_forall fun x ↦ ?_,
-    fun x ↦ ?_, fun b ↦ ⟨b.2.1, inter_subset_right⟩⟩
+  refine ⟨Σ I : Finset α, ↥I, fun b ↦ f ⁻¹' R b.1 ∩ U b.2.val, eq_univ_of_forall fun x ↦ ?_,
+    fun x ↦ ?_, fun b ↦ ⟨b.2.val, inter_subset_right⟩⟩
   · obtain ⟨I, hxR⟩ := mem_iUnion.mp (hRcov ▸ mem_univ (f x))
     obtain ⟨a, haI, hxa⟩ := mem_iUnion₂.mp (preimage_fiberOpen_subset f _ (hRW I hxR))
     exact mem_iUnion.mpr ⟨⟨I, ⟨a, haI⟩⟩, hxR, hxa⟩
@@ -1127,7 +1136,7 @@ theorem IsStratifiable.of_isProperMap_hasGDeltaDiagonal {X Y : Type*}
   obtain ⟨𝒱, h𝒱_cov, h𝒱_st⟩ := hasGDeltaDiagonal_iff_exists_isGDeltaDiagonalSequence.mp hdiag
   rcases hY with ⟨T, hT⟩
   let M : ℕ → Type _ := fun i ↦ {W : Set X // IsOpen W ∧ ∃ V ∈ 𝒱 i, closure W ⊆ V}
-  have hM_cov : ∀ i : ℕ, (⋃ w : M i, w.1) = univ := fun i ↦ eq_univ_of_forall fun x ↦ by
+  have hM_cov : ∀ i : ℕ, (⋃ w : M i, w.val) = univ := fun i ↦ eq_univ_of_forall fun x ↦ by
     obtain ⟨V, hV, hxV⟩ := (h𝒱_cov i).exists_mem x
     obtain ⟨C, ⟨hC_nhds, hC_cl⟩, hCV⟩ :=
       (closed_nhds_basis x).mem_iff.mp (((h𝒱_cov i).isOpen hV).mem_nhds hxV)
@@ -1135,17 +1144,17 @@ theorem IsStratifiable.of_isProperMap_hasGDeltaDiagonal {X Y : Type*}
     exact mem_iUnion.mpr ⟨⟨W, hWo, V, hV,
       (closure_mono hWC).trans (hC_cl.closure_eq.subset.trans hCV)⟩, hxW⟩
   choose P hPo hPcov hPlf hPM using
-    fun i : ℕ ↦ precise_refinement (fun w : M i ↦ w.1) (fun w ↦ w.2.1) (hM_cov i)
-  let Idx : ℕ → Type _ := fun n ↦ ∀ i : Fin (n + 1), M i.1
-  let Q : ∀ n : ℕ, Idx n → Set X := fun n c ↦ ⋂ i : Fin (n + 1), P i.1 (c i)
-  have hQo : ∀ n c, IsOpen (Q n c) := fun n c ↦ isOpen_iInter_of_finite fun i ↦ hPo i.1 (c i)
+    fun i : ℕ ↦ precise_refinement (fun w : M i ↦ w.val) (fun w ↦ w.property.1) (hM_cov i)
+  let Idx : ℕ → Type _ := fun n ↦ ∀ i : Fin (n + 1), M i.val
+  let Q : ∀ n : ℕ, Idx n → Set X := fun n c ↦ ⋂ i : Fin (n + 1), P i.val (c i)
+  have hQo : ∀ n c, IsOpen (Q n c) := fun n c ↦ isOpen_iInter_of_finite fun i ↦ hPo i.val (c i)
   have hQcov : ∀ n, (⋃ c : Idx n, Q n c) = univ := fun n ↦ eq_univ_of_forall fun x ↦ by
-    choose c hc using fun i : Fin (n + 1) ↦ mem_iUnion.mp (hPcov i.1 ▸ mem_univ x)
+    choose c hc using fun i : Fin (n + 1) ↦ mem_iUnion.mp (hPcov i.val ▸ mem_univ x)
     exact mem_iUnion.mpr ⟨c, mem_iInter.mpr hc⟩
   have hQ_cl_lf : ∀ n, LocallyFinite (fun c : Idx n ↦ closure (Q n c)) :=
-    fun n ↦ (locallyFinite_iInter_fin fun i ↦ hPlf i.1).closure
+    fun n ↦ (locallyFinite_iInter_fin fun i ↦ hPlf i.val).closure
   let Cstar : ℕ → X → Set X :=
-    fun n x ↦ ⋃ c : {c : Idx n // x ∈ closure (Q n c)}, closure (Q n c.1)
+    fun n x ↦ ⋃ c : {c : Idx n // x ∈ closure (Q n c)}, closure (Q n c.val)
   have hCstar_cl : ∀ n x, IsClosed (Cstar n x) := fun n _ ↦
     ((hQ_cl_lf n).comp_injective Subtype.val_injective).isClosed_iUnion fun _ ↦ isClosed_closure
   have hCstar_anti : ∀ x, Antitone (fun n ↦ Cstar n x) := fun x ↦
@@ -1157,7 +1166,7 @@ theorem IsStratifiable.of_isProperMap_hasGDeltaDiagonal {X Y : Type*}
   have hCstar_inter : ∀ x : X, (⋂ n : ℕ, Cstar n x) ⊆ {x} := fun x z hz ↦ by
     rw [h𝒱_st x]; refine mem_iInter.mpr fun n ↦ ?_
     obtain ⟨⟨c, hxc⟩, hzc⟩ := mem_iUnion.mp (mem_iInter.mp hz n)
-    obtain ⟨V, hV, hclV⟩ := (c (Fin.last n)).2.2
+    obtain ⟨V, hV, hclV⟩ := (c (Fin.last n)).property.2
     have hsubV : closure (Q n c) ⊆ V :=
       (closure_mono ((iInter_subset _ (Fin.last n)).trans (hPM n (c (Fin.last n))))).trans hclV
     exact ⟨V, ⟨hV, hsubV hxc⟩, hsubV hzc⟩
@@ -1166,21 +1175,22 @@ theorem IsStratifiable.of_isProperMap_hasGDeltaDiagonal {X Y : Type*}
     pullbackStrata_props hcont hclosed hQ_cl_lf hFcl hT.isSemistratification
   refine ⟨pullbackStrata hclosed (fun n c ↦ closure (Q n c)) hFcl T,
     isStratification_of_closed_subset_interior hcl hsub hmono fun U x hxU ↦ ?_⟩
-  obtain ⟨s, hs_cov⟩ := ((hfib (f x)).diff U.2).elim_finite_subcover (fun n ↦ (Cstar n x)ᶜ)
+  obtain ⟨s, hs_cov⟩ := ((hfib (f x)).diff U.property).elim_finite_subcover (fun n ↦ (Cstar n x)ᶜ)
     (fun n ↦ (hCstar_cl n x).isOpen_compl) fun z hz ↦ by
       rw [← compl_iInter]; exact fun hzi ↦ hz.2 (mem_singleton_iff.mp (hCstar_inter x hzi) ▸ hxU)
   let n : ℕ := s.sup id
   obtain ⟨c, hxc⟩ := mem_iUnion.mp (hQcov n ▸ mem_univ x)
-  have hfx_O : f x ∈ (f '' (closure (Q n c) \ U.1))ᶜ := fun ⟨z, ⟨hzc, hzU⟩, hfz⟩ ↦
+  have hfx_O : f x ∈ (f '' (closure (Q n c) \ U.val))ᶜ := fun ⟨z, ⟨hzc, hzU⟩, hfz⟩ ↦
     let ⟨j, hjs, hzj⟩ := mem_iUnion₂.mp (hs_cov ⟨hfz, hzU⟩)
     hzj (hCstar_anti x (Finset.le_sup (f := id) hjs)
       (mem_iUnion.mpr ⟨⟨c, subset_closure hxc⟩, hzc⟩))
   obtain ⟨m, hm⟩ := hT.exists_mem_interior
-    (U := ⟨(f '' (closure (Q n c) \ U.1))ᶜ, (hclosed _ (isClosed_closure.sdiff U.2)).isOpen_compl⟩)
+    (U := ⟨(f '' (closure (Q n c) \ U.val))ᶜ, (hclosed _
+        (isClosed_closure.sdiff U.property)).isOpen_compl⟩)
     hfx_O
   refine mem_iUnion.mpr ⟨Nat.pair n m, mem_interior.mpr
-    ⟨Q n c ∩ f ⁻¹' interior (T m ⟨(f '' (closure (Q n c) \ U.1))ᶜ,
-      (hclosed _ (isClosed_closure.sdiff U.2)).isOpen_compl⟩),
+    ⟨Q n c ∩ f ⁻¹' interior (T m ⟨(f '' (closure (Q n c) \ U.val))ᶜ,
+      (hclosed _ (isClosed_closure.sdiff U.property)).isOpen_compl⟩),
       fun z ⟨hzQ, hzT⟩ ↦ ?_, (hQo n c).inter (isOpen_interior.preimage hcont), hxc, hm⟩⟩
   dsimp only [pullbackStrata]; rw [Nat.unpair_pair]
   exact mem_iUnion.mpr ⟨c, subset_closure hzQ, preimage_mono interior_subset hzT⟩
@@ -1236,14 +1246,14 @@ private lemma isProperMap_rangeFactorization {X Y : Type*} [TopologicalSpace X]
     ⟨hcont.rangeFactorization, fun C hC ↦ isClosed_induced_iff.mpr ⟨f '' C, hclosed C hC, ?_⟩,
       fun y ↦ ?_⟩
   · ext ⟨_, x, rfl⟩; simp [rangeFactorization, Subtype.ext_iff]
-  · convert hfib y.1 using 1; ext x; simp [Subtype.ext_iff]
+  · convert hfib y.val using 1; ext x; simp [Subtype.ext_iff]
 
 private lemma isSeqCompact_of_isCompact_hasGDeltaDiagonal {X : Type*} [TopologicalSpace X]
     [T2Space X] (hdiag : HasGDeltaDiagonal X) {K : Set X} (hK : IsCompact K) :
     IsSeqCompact K := by
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK
   have : MetrizableSpace K := metrizableSpace_of_hasGDeltaDiagonal
-    (hdiag.of_continuous_injective continuous_subtype_val Subtype.val_injective)
+    (hdiag.of_continuous_injective continuous_subtypeVal Subtype.val_injective)
   have : SeqCompactSpace K := compactSpace_iff_seqCompactSpace.mp inferInstance
   exact isSeqCompact_iff_seqCompactSpace.mpr inferInstance
 
@@ -1267,17 +1277,17 @@ theorem IsKSemiStratifiable.of_isProperMap_isKGSequence {X Y : Type*}
     fun _ _ hmn W ↦ iUnion₂_mono' fun k hk ↦ ⟨k, hk.trans hmn, Subset.rfl⟩
   let h : ℕ → Y' → Set Y' := fun n q ↦ (T n ⟨{q}ᶜ, isOpen_compl_singleton⟩)ᶜ
   let 𝒱' : ℕ → Set (Set X) :=
-    fun n ↦ {W : Set X | ∃ c : Fin (n + 1) → Set X, (∀ i, c i ∈ 𝒱 i.1) ∧ W = ⋂ i, c i}
+    fun n ↦ {W : Set X | ∃ c : Fin (n + 1) → Set X, (∀ i, c i ∈ 𝒱 i.val) ∧ W = ⋂ i, c i}
   have h𝒱'_cov : ∀ n, (𝒱' n).IsOpenCover := fun n ↦
-    ⟨fun _ ⟨c, hc, hW⟩ ↦ hW ▸ isOpen_iInter_of_finite fun i ↦ (h𝒱.1 i.1).isOpen (hc i),
+    ⟨fun _ ⟨c, hc, hW⟩ ↦ hW ▸ isOpen_iInter_of_finite fun i ↦ (h𝒱.1 i.val).isOpen (hc i),
       eq_univ_of_forall fun x ↦ by
-        choose c hc_mem hc_x using fun i : Fin (n + 1) ↦ (h𝒱.1 i.1).exists_mem x
+        choose c hc_mem hc_x using fun i : Fin (n + 1) ↦ (h𝒱.1 i.val).exists_mem x
         exact mem_sUnion.mpr ⟨⋂ i, c i, ⟨c, hc_mem, rfl⟩, mem_iInter.mpr hc_x⟩⟩
   have h𝒱'_anti : ∀ ⦃m n : ℕ⦄, m ≤ n → ∀ y : X,
       ⋃₀ {W ∈ 𝒱' n | y ∈ W} ⊆ ⋃₀ {W ∈ 𝒱' m | y ∈ W} := fun m n hmn y x hx ↦ by
     obtain ⟨_, ⟨⟨c, hc, rfl⟩, hy⟩, hx⟩ := mem_sUnion.mp hx
     let ι : Fin (m + 1) → Fin (n + 1) :=
-      fun i ↦ ⟨i.1, Nat.lt_succ_of_le (Nat.le_of_lt_succ i.2 |>.trans hmn)⟩
+      fun i ↦ ⟨i.val, Nat.lt_succ_of_le (Nat.le_of_lt_succ i.isLt |>.trans hmn)⟩
     exact ⟨⋂ i, c (ι i), ⟨⟨fun i ↦ c (ι i), fun i ↦ hc (ι i), rfl⟩,
       mem_iInter.mpr fun i ↦ mem_iInter.mp hy (ι i)⟩,
       mem_iInter.mpr fun i ↦ mem_iInter.mp hx (ι i)⟩
@@ -1323,7 +1333,7 @@ theorem IsKSemiStratifiable.of_isProperMap_isKGSequence {X Y : Type*}
       have h := (not_exists.mp (hx_not ∘ mem_iUnion.mpr)) n
       simpa only [S_X, mem_compl_iff, mem_iUnion, exists_prop, not_not] using h
     choose v hv_mem hv_g using hex
-    exact U.2.isClosed_compl.mem_of_tendsto (hg_conv hv_g tendsto_const_nhds)
+    exact U.property.isClosed_compl.mem_of_tendsto (hg_conv hv_g tendsto_const_nhds)
       (Eventually.of_forall hv_mem) hxU
   · push Not at hnot
     have hex : ∀ n, ∃ u ∈ K, ∃ v ∈ (U : Set X)ᶜ, u ∈ g n v := fun n ↦ by
@@ -1333,7 +1343,7 @@ theorem IsKSemiStratifiable.of_isProperMap_isKGSequence {X Y : Type*}
     choose u huK v hvU huv using hex
     obtain ⟨p, hpK, φ, hφ_mono, hu_sub⟩ :=
       isSeqCompact_of_isCompact_hasGDeltaDiagonal h𝒱.hasGDeltaDiagonal hK huK
-    exact U.2.isClosed_compl.mem_of_tendsto
+    exact U.property.isClosed_compl.mem_of_tendsto
       (hg_conv (fun k ↦ hg_anti (hφ_mono.id_le k) (v (φ k)) (huv (φ k))) hu_sub)
       (Eventually.of_forall fun k ↦ hvU (φ k)) (hKU hpK)
 

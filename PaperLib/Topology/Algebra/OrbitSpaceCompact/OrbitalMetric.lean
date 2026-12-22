@@ -63,14 +63,14 @@ contrasted against the non-metrizable quotient $\mathbb{R} / \mathbb{Q}$.
 
 ## Source correspondence
 
-- `\label{sec:orbital_metric_and_metrizability}`: `PaperLib.MulAction.supDist`,
+- `PaperLib.MulAction.supDist`,
   `PaperLib.MulAction.orbitDist`, `PaperLib.MulAction.metrizableSpace_orbitRelQuotient`,
   `PaperLib.MulAction.polishSpace_orbitRelQuotient`
-- `\label{def:sup_dist_and_orbital_dist}`: `PaperLib.MulAction.bddAbove_range_dist_smul`,
+- `PaperLib.MulAction.bddAbove_range_dist_smul`,
   `PaperLib.MulAction.supDist`, `PaperLib.MulAction.supDist_def`,
   `PaperLib.MulAction.bddBelow_range_dist_smul_left`, `PaperLib.MulAction.orbitDist`,
   `PaperLib.MulAction.orbitDist_def`, `PaperLib.MulAction.orbitDist_mk`
-- `\label{thm:sup_dist_invariant_compatible}`: `PaperLib.MulAction.exists_dist_smul_eq_supDist`,
+- `PaperLib.MulAction.exists_dist_smul_eq_supDist`,
   `PaperLib.MulAction.dist_smul_le_supDist`, `PaperLib.MulAction.dist_le_supDist`,
   `PaperLib.MulAction.supDist_nonneg`, `PaperLib.MulAction.supDist_self`,
   `PaperLib.MulAction.supDist_comm`, `PaperLib.MulAction.supDist_triangle`,
@@ -83,7 +83,7 @@ contrasted against the non-metrizable quotient $\mathbb{R} / \mathbb{Q}$.
   `PaperLib.MulAction.supDistMetricSpace_dist`,
   `PaperLib.MulAction.supDistMetricSpace_toTopologicalSpace`,
   `PaperLib.MulAction.isIsometricSMul_supDist`, `PaperLib.MulAction.completeSpace_supDist`
-- `\label{thm:orbital_dist_submetry_and_topology}`:
+-
   `PaperLib.MulAction.exists_dist_smul_eq_orbitDist`,
   `PaperLib.MulAction.orbitDist_mk_eq_infDist_orbit`,
   `PaperLib.MulAction.orbitDist_mk_le_dist_smul`, `PaperLib.MulAction.orbitDist_mk_le_dist`,
@@ -106,13 +106,13 @@ contrasted against the non-metrizable quotient $\mathbb{R} / \mathbb{Q}$.
   `PaperLib.MulAction.orbitRelQuotientMetricSpace_toTopologicalSpace`,
   `PaperLib.MulAction.completeSpace_orbitRelQuotient_of_isIsometricSMul`,
   `PaperLib.MulAction.properSpace_orbitRelQuotient_of_isIsometricSMul`
-- `\label{thm:orbit_space_metrizable_and_polish}`:
+-
   `PaperLib.MulAction.pseudoMetrizableSpace_orbitRelQuotient`,
   `PaperLib.MulAction.metrizableSpace_orbitRelQuotient`,
   `PaperLib.MulAction.isCompletelyPseudoMetrizableSpace_orbitRelQuotient`,
   `PaperLib.MulAction.isCompletelyMetrizableSpace_orbitRelQuotient`,
   `PaperLib.MulAction.polishSpace_orbitRelQuotient`
-- `\label{prop:orbital_metric_non_tautology}`:
+-
   `PaperLib.MulAction.instIsIsometricSMulUnitsInt`,
   `PaperLib.MulAction.orbitDist_units_int_real_mk`,
   `PaperLib.MulAction.instNontrivialOrbitRelQuotientUnitsIntReal`,
@@ -126,6 +126,11 @@ contrasted against the non-metrizable quotient $\mathbb{R} / \mathbb{Q}$.
   `PaperLib.AddAction.not_t2Space_orbitRelQuotient_rat_real`,
   `PaperLib.AddAction.not_metrizableSpace_orbitRelQuotient_rat_real`,
   `PaperLib.AddAction.not_polishSpace_orbitRelQuotient_rat_real`
+
+## References
+
+* Radu Balan, Efstratios Tsoukanis, *Relationships between the Phase Retrieval Problem and
+  Permutation Invariant Embeddings*, arXiv:2306.13111 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -413,7 +418,7 @@ theorem orbitDist_mk_eq_infDist_orbit (x y : X) :
   have himg : (dist y ·) '' orbit G x = Set.range fun g : G ↦ dist (g • x) y := by
     ext d; simp [orbit, dist_comm]
   rw [orbitDist_mk, ← himg]
-  exact (Metric.isGLB_infDist horb).csInf_eq (horb.image _)
+  exact (Metric.isGLB_infDist horb).sInf_eq
 
 /-- For every $g \in G$, `PaperLib.MulAction.orbitDist` between $[x]$ and $[y]$ is bounded above by
 $\mathrm{dist}(g \cdot x, y)$. -/

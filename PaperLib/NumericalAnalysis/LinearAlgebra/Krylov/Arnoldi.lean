@@ -61,6 +61,12 @@ orthogonalization sweep on general inner product spaces, the constructive MGS Ar
 - `Matrix.IsUpperHessenberg.eigenvector_last_ne_zero`, `Matrix.arnoldiH_eigenvector_last_ne_zero`,
   `Matrix.exists_arnoldi_continuation_and_breakdown_fin_two`,
   `Matrix.exists_isUpperHessenberg_eigenvector_last_eq_zero_fin_three`.
+
+## References
+
+* Patrick Sonnentag, Fabian Michel, Markus Siegle, *The Arnoldi Aggregation for Approximate
+  Transient Distributions of Markov Chains*, arXiv:2508.02078 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -392,7 +398,7 @@ $(0, \dots, 0, h_{j, j-1})$. -/
     (j : ℕ) (c : Fin j) :
     arnoldiH A v (j + 1) (Fin.last j) c.castSucc =
       if (c : ℕ) + 1 = j then (arnoldiSubdiag A v (j - 1) : 𝕜) else 0 := by
-  have hnot : ¬ j ≤ (c : ℕ) := Nat.not_le_of_gt c.2
+  have hnot : ¬ j ≤ (c : ℕ) := Nat.not_le_of_gt c.isLt
   simp only [arnoldiH_apply, Fin.val_last, Fin.val_castSucc, hnot, ↓reduceDIte]
   split_ifs with h1 h2
   · congr 2; omega
@@ -404,7 +410,7 @@ $(0, \dots, 0, h_{j, j-1})$. -/
 @[simp, grind =] theorem arnoldiH_last_right (A : Matrix I I 𝕜) (v : EuclideanSpace 𝕜 I)
     (j : ℕ) (s : Fin (j + 1)) :
     arnoldiH A v (j + 1) s (Fin.last j) = arnoldiColCoeff A v j s := by
-  have hs : (s : ℕ) ≤ j := Nat.lt_succ_iff.mp s.2
+  have hs : (s : ℕ) ≤ j := Nat.lt_succ_iff.mp s.isLt
   simp [arnoldiH_apply, hs]
 
 /-- Block-extension recurrence: `arnoldiH A v (j + 1)` extends `arnoldiH A v j` by appending the
@@ -497,7 +503,7 @@ theorem mul_arnoldiQ_eq (A : Matrix I I 𝕜) (v : EuclideanSpace 𝕜 I) (j : �
         simp [Matrix.mul_apply]
       have hne : (c'.castSucc : ℕ) + 1 ≠ j + 1 := by
         simp only [Fin.val_castSucc]
-        exact Nat.ne_of_lt (Nat.add_lt_add_right c'.2 1)
+        exact Nat.ne_of_lt (Nat.add_lt_add_right c'.isLt 1)
       rw [hleft, ih]
       simp only [Matrix.add_apply, Matrix.mul_apply, Fin.sum_univ_castSucc, arnoldiQ_castSucc,
         arnoldiH_castSucc_castSucc, arnoldiQ_last, arnoldiH_last_castSucc, Matrix.of_apply, hne,
@@ -547,7 +553,7 @@ private lemma linearIndependent_Iic_of_fin {A : Matrix I I 𝕜} {v : EuclideanS
     (hli : LinearIndependent 𝕜 (fun s : Fin j ↦ (A.toEuclideanLin ^ (s : ℕ)) v)) (hr : r < j) :
     LinearIndependent 𝕜
       ((fun m : ℕ ↦ (A.toEuclideanLin ^ m) v) ∘ ((↑) : Set.Iic r → ℕ)) :=
-  hli.comp (fun x : Set.Iic r ↦ ⟨x.1, Nat.lt_of_le_of_lt x.2 hr⟩)
+  hli.comp (fun x : Set.Iic r ↦ ⟨x.val, Nat.lt_of_le_of_lt x.property hr⟩)
     (fun _ _ hab ↦ Subtype.ext (Fin.mk.inj hab))
 
 private lemma orthonormal_of_eq_gramSchmidtNormed {A : Matrix I I 𝕜} {v : EuclideanSpace 𝕜 I}
@@ -560,11 +566,11 @@ private lemma orthonormal_of_eq_gramSchmidtNormed {A : Matrix I I 𝕜} {v : Euc
   set u : ℕ → EuclideanSpace 𝕜 I := fun k ↦ (A.toEuclideanLin ^ k) v
   refine ⟨fun s ↦ ?_, fun {s t} hst ↦ ?_⟩
   · dsimp only
-    rw [heq s s.2]
+    rw [heq s s.isLt]
     exact InnerProductSpace.gramSchmidtNormed_unit_length_coe (𝕜 := 𝕜) (f := u) (s : ℕ)
-      (linearIndependent_Iic_of_fin hli s.2)
+      (linearIndependent_Iic_of_fin hli s.isLt)
   · dsimp only
-    rw [heq s s.2, heq t t.2, InnerProductSpace.gramSchmidtNormed,
+    rw [heq s s.isLt, heq t t.isLt, InnerProductSpace.gramSchmidtNormed,
       InnerProductSpace.gramSchmidtNormed, inner_smul_left, inner_smul_right,
       InnerProductSpace.gramSchmidt_orthogonal 𝕜 u (Fin.val_ne_of_ne hst), mul_zero, mul_zero]
 
@@ -580,7 +586,7 @@ private lemma span_arnoldiVec_of_eq_gramSchmidtNormed {A : Matrix I I 𝕜} {v :
       InnerProductSpace.gramSchmidtNormed 𝕜 u '' Set.Iio m := by
     ext x
     simp only [Set.mem_range, Set.mem_image, Set.mem_Iio]
-    refine ⟨fun ⟨s, hs⟩ ↦ ⟨s, s.2, (heq s s.2).symm.trans hs⟩,
+    refine ⟨fun ⟨s, hs⟩ ↦ ⟨s, s.isLt, (heq s s.isLt).symm.trans hs⟩,
       fun ⟨s, hs, hx⟩ ↦ ⟨⟨s, hs⟩, (heq s hs).trans hx⟩⟩
   rw [hrange, InnerProductSpace.span_gramSchmidtNormed, InnerProductSpace.span_gramSchmidt_Iio,
     Module.End.krylovSubspace_def]
@@ -653,9 +659,9 @@ private lemma arnoldiRes_eq_inv_norm_smul_gramSchmidt {A : Matrix I I 𝕜} {v :
     intro s
     rw [inner_sub_right, arnoldiRes_def, InnerProductSpace.inner_mgsFinalRes_eq_zero hq_orth,
       inner_smul_right]
-    have hqs : q s = InnerProductSpace.gramSchmidtNormed 𝕜 u s := heq s s.2
+    have hqs : q s = InnerProductSpace.gramSchmidtNormed 𝕜 u s := heq s s.isLt
     rw [hqs, InnerProductSpace.gramSchmidtNormed, inner_smul_left,
-      InnerProductSpace.gramSchmidt_orthogonal 𝕜 u s.2.ne, mul_zero, mul_zero, sub_zero]
+      InnerProductSpace.gramSchmidt_orthogonal 𝕜 u s.isLt.ne, mul_zero, mul_zero, sub_zero]
   exact sub_eq_zero.mp (eq_zero_of_mem_span_of_inner_eq_zero hd_mem hd_orth)
 
 private lemma arnoldiVec_eq_gramSchmidtNormed_of_linearIndependent {A : Matrix I I 𝕜}

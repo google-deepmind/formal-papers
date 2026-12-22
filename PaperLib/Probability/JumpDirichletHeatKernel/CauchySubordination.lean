@@ -55,6 +55,11 @@ Cauchy--Poisson jump heat kernel on any real inner product space $E$.
   sharp two-sided Chen--Kumagai jump heat-kernel bounds
   $\asymp \min(t^{-d}, t / \|x\|^{d + 1})$, and divergence of all nonzero exponential moments on
   $\mathbb{R}$.
+
+## References
+
+* Morris Ang, *JT gravity as a conformal scaling limit of random flat combinatorial disks*,
+  arXiv:2610.40645 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

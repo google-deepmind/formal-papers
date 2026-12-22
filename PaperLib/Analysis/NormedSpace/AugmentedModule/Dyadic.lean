@@ -26,6 +26,12 @@ nontrivially normed field `𝕜` and any `1 ≤ p < ∞`.
 * `MeasureTheory.SubdivisionMeasureSpace.denseRange_elemSimpleSubmodule`: density of
   `elemSimpleSubmodule` in `Lp 𝕜 p (I.cubeMeasure n)` for any `NontriviallyNormedField 𝕜`
   and `1 ≤ p < ∞`.
+
+## References
+
+* Hanpeng Gao, Shengda Liu, Yu-Zhe Liu, Yucheng Wang, *Normed modules and The Stieltjes
+  integrations of functions defined on finite-dimensional algebras*, arXiv:2406.00161 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -151,12 +157,12 @@ theorem range_dyadicIntervalMap_eq_Icc (I : SubdivisionMeasureSpace) {u : ℕ}
   apply Subset.antisymm
   · rintro _ ⟨x, rfl⟩
     have hmono := I.monotone_dyadicIntervalMap σ
-    exact ⟨hmono x.2.1, hmono x.2.2⟩
+    exact ⟨hmono x.property.1, hmono x.property.2⟩
   · rintro y ⟨hyL, hyR⟩
     let g : ℝ → ℝ := fun t ↦
       (I.dyadicIntervalMap σ (Set.projIcc I.leftEnd I.rightEnd I.left_lt_right.le t) : ℝ)
     have hg_cont : Continuous g :=
-      continuous_subtype_val.comp
+      continuous_subtypeVal.comp
         ((I.continuous_dyadicIntervalMap σ).comp continuous_projIcc)
     have hy_mem : (y : ℝ) ∈ Icc (g I.leftEnd) (g I.rightEnd) := by
       simp only [g, Set.projIcc_left, Set.projIcc_right]
@@ -209,16 +215,16 @@ theorem exists_dyadicInterval_seq (I : SubdivisionMeasureSpace)
     @Nat.rec (fun u ↦ {σ : Fin u → Bool // x ∈ range (I.dyadicIntervalMap σ)})
       ⟨fun i ↦ i.elim0, ⟨x, rfl⟩⟩
       fun _ p ↦ chooseStep p
-  let s : ℕ → Bool := fun u ↦ (dyadicSeq (u + 1)).1 ⟨u, Nat.lt_succ_self u⟩
-  have hseq : ∀ u : ℕ, (fun k : Fin u ↦ s k) = (dyadicSeq u).1 := by
+  let s : ℕ → Bool := fun u ↦ (dyadicSeq (u + 1)).val ⟨u, Nat.lt_succ_self u⟩
+  have hseq : ∀ u : ℕ, (fun k : Fin u ↦ s k) = (dyadicSeq u).val := by
     intro u
     induction u with
     | zero =>
       ext i
       exact i.elim0
     | succ u ih =>
-      have hsnoc : (dyadicSeq (u + 1)).1 =
-          Fin.snoc (α := fun _ ↦ Bool) (dyadicSeq u).1 (s u) := by
+      have hsnoc : (dyadicSeq (u + 1)).val =
+          Fin.snoc (α := fun _ ↦ Bool) (dyadicSeq u).val (s u) := by
         ext k
         simp only [dyadicSeq, chooseStep, s, Fin.snoc]
         split_ifs <;> first | rfl | omega
@@ -229,7 +235,7 @@ theorem exists_dyadicInterval_seq (I : SubdivisionMeasureSpace)
       | cast j => simp [Fin.snoc_castSucc, ← ih]
   have hx_mem : ∀ u : ℕ, x ∈ range (I.dyadicIntervalMap (fun k : Fin u ↦ s k)) := fun u ↦ by
     rw [hseq u]
-    exact (dyadicSeq u).2
+    exact (dyadicSeq u).property
   let a : ℕ → Icc I.leftEnd I.rightEnd := fun u ↦
     I.dyadicIntervalMap (fun k : Fin u ↦ s k) ⟨I.leftEnd, le_rfl, I.left_lt_right.le⟩
   let b : ℕ → Icc I.leftEnd I.rightEnd := fun u ↦
@@ -284,9 +290,9 @@ theorem exists_dyadicInterval_seq (I : SubdivisionMeasureSpace)
     by_contra hne
     have hlt : a_lim < b_lim := lt_of_le_of_ne (ha_lim_le.trans hx_le_b_lim) hne
     let W : Set (Icc I.leftEnd I.rightEnd) := Subtype.val ⁻¹' Ioo a_lim b_lim
-    have hW_open : IsOpen W := isOpen_Ioo.preimage continuous_subtype_val
-    have ha0 : I.leftEnd ≤ a_lim := le_trans (a 0).2.1 (le_ciSup ha_bdd 0)
-    have hb0 : b_lim ≤ I.rightEnd := le_trans (ciInf_le hb_bdd 0) (b 0).2.2
+    have hW_open : IsOpen W := isOpen_Ioo.preimage continuous_subtypeVal
+    have ha0 : I.leftEnd ≤ a_lim := le_trans (a 0).property.1 (le_ciSup ha_bdd 0)
+    have hb0 : b_lim ≤ I.rightEnd := le_trans (ciInf_le hb_bdd 0) (b 0).property.2
     let mid : Icc I.leftEnd I.rightEnd :=
       ⟨(a_lim + b_lim) / 2, by linarith, by linarith⟩
     have hmid : mid ∈ W := by
@@ -561,7 +567,7 @@ theorem exists_dyadicCube_subset_open (I : SubdivisionMeasureSpace) {n : ℕ}
   choose s hs_mem hs_sub using fun i : Fin n ↦ I.exists_dyadicInterval_seq (y i)
   choose u_coord hu_coord using fun i : Fin n ↦ hs_sub i (hW_open i) (hyW i)
   let u : ℕ := Finset.univ.sup u_coord
-  let α : Fin u → (Fin n → Bool) := fun k i ↦ s i k.1
+  let α : Fin u → (Fin n → Bool) := fun k i ↦ s i k.val
   refine ⟨u, α, ?_, ?_⟩
   · rw [I.dyadicCubeSet_eq_pi α, mem_univ_pi]
     intro i
@@ -572,15 +578,15 @@ theorem exists_dyadicCube_subset_open (I : SubdivisionMeasureSpace) {n : ℕ}
     have hui : u_coord i ≤ u := Finset.le_sup (Finset.mem_univ i)
     obtain ⟨w, hw⟩ := hz i
     have hsub : ∀ {a b : ℕ} (hab : a ≤ b) (w : Icc I.leftEnd I.rightEnd),
-        I.dyadicIntervalMap (fun k : Fin b ↦ s i k.1) w ∈
-          range (I.dyadicIntervalMap (fun k : Fin a ↦ s i k.1)) := by
+        I.dyadicIntervalMap (fun k : Fin b ↦ s i k.val) w ∈
+          range (I.dyadicIntervalMap (fun k : Fin a ↦ s i k.val)) := by
       intro a b hab
       induction hab with
       | refl => intro w; exact mem_range_self w
       | @step m hm ih =>
         intro w
-        have hsnoc : (fun k : Fin (m + 1) ↦ s i k.1) =
-            Fin.snoc (fun k : Fin m ↦ s i k.1) (s i m) := by
+        have hsnoc : (fun k : Fin (m + 1) ↦ s i k.val) =
+            Fin.snoc (fun k : Fin m ↦ s i k.val) (s i m) := by
           ext k
           cases k using Fin.lastCases with
           | last => simp
@@ -599,18 +605,18 @@ theorem open_nonempty_eq_countable_iUnion_dyadicCube (I : SubdivisionMeasureSpac
   let P : Type := {p : Σ u : ℕ, (Fin u → (Fin n → Bool)) // I.dyadicCubeSet p.2 ⊆ U}
   have : Nonempty P := ⟨⟨⟨u₀, α₀⟩, hsub₀⟩⟩
   obtain ⟨f, hf⟩ := countable_iff_exists_surjective.mp (inferInstance : Countable P)
-  refine ⟨fun m ↦ (f m).1.1, fun m ↦ (f m).1.2, fun m ↦ (f m).2, ?_⟩
+  refine ⟨fun m ↦ (f m).val.1, fun m ↦ (f m).val.2, fun m ↦ (f m).property, ?_⟩
   apply Subset.antisymm
   · intro y hyU
     obtain ⟨u, α, hyα, hsub⟩ := I.exists_dyadicCube_subset_open y hU hyU
     obtain ⟨m, hm⟩ := hf ⟨⟨u, α⟩, hsub⟩
     rw [mem_iUnion]
     refine ⟨m, ?_⟩
-    have hm1 : (f m).1 = ⟨u, α⟩ := congrArg Subtype.val hm
-    have hset : I.dyadicCubeSet (f m).1.2 = I.dyadicCubeSet α := by
+    have hm1 : (f m).val = ⟨u, α⟩ := congrArg Subtype.val hm
+    have hset : I.dyadicCubeSet (f m).val.2 = I.dyadicCubeSet α := by
       rw [hm1]
     rwa [hset]
-  · exact iUnion_subset fun m ↦ (f m).2
+  · exact iUnion_subset fun m ↦ (f m).property
 
 end DyadicMaps
 
@@ -863,7 +869,7 @@ theorem exists_elemSimple_ae_eq_finite_biUnion (I : SubdivisionMeasureSpace) (n 
   let v : ℕ := (Finset.range M).sup u
   let S : Finset (Fin v → (Fin n → Bool)) :=
     (Finset.range M).attach.biUnion fun m ↦
-      extendCubeIndex (Finset.le_sup m.2 : u m.1 ≤ v) (α m.1)
+      extendCubeIndex (Finset.le_sup m.property : u m.val ≤ v) (α m.val)
   obtain ⟨f, hf_step, hf_ae⟩ := I.exists_stepSubmodule_ae_eq_biUnion n 𝕜 p hp S c
   refine ⟨f, I.stepSubmodule_le_elemSimpleSubmodule n 𝕜 p hp v hf_step, ?_⟩
   have hset : (⋃ m ∈ Finset.range M, I.dyadicCubeSet (α m)) =

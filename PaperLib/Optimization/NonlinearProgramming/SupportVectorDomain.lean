@@ -70,6 +70,12 @@ Siegelmann, and Vapnik 2001) on arbitrary real inner product spaces:
 - **Concrete witnesses**: `Optimization.exists_svdd_kkt_outlier_boundary_witness_fin3`,
   `Optimization.exists_svdd_kkt_boundary_empty_sharpness_witness_fin3`,
   `Optimization.exists_hard_svdd_kkt_witness_fin3`.
+
+## References
+
+* Weihua Wu, Runzi Liu, Qinghai Yang, Tony Q. S. Quek, *Learning-Based Robust Resource
+  allocation for D2D Underlaying Cellular Network*, arXiv:2105.08324 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

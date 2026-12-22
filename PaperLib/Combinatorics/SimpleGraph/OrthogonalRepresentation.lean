@@ -65,6 +65,8 @@ converse sufficiency direction over `ℝ`.
   Linear Algebra Appl. 114/115 (1989), 439–454. doi:10.1016/0024-3795(89)90475-8
 * L. Lovász, M. Saks, and A. Schrijver, *A correction: "Orthogonal representations and connectivity
   of graphs"*, Linear Algebra Appl. 313 (2000), 101–105. doi:10.1016/S0024-3795(00)00107-5
+* Huanyi Zhou, *Asymptotic Rank of Weighted Graph Tensors via Completely Positive Bounds*,
+  arXiv:2610.34273 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -99,7 +101,7 @@ structure IsGeneralPositionOrthogonalRep {V : Type u} (G : _root_.SimpleGraph V)
   /-- Distinct non-adjacent vertices are orthogonal. -/
   orthogonal : IsOrthogonalRep G c
   /-- Every finite vertex subset of size `≤ d` maps to `R`-linearly independent vectors. -/
-  generalPosition : ∀ S : Finset V, S.card ≤ d → LinearIndependent R (fun v : S ↦ c v.1)
+  generalPosition : ∀ S : Finset V, S.card ≤ d → LinearIndependent R (fun v : S ↦ c v.val)
 
 /-- Existence of a general-position orthogonal representation of `G` in `R^d`. -/
 @[expose] def HasGeneralPositionOrthogonalRep {V : Type u} (G : _root_.SimpleGraph V) (R : Type*)
@@ -109,7 +111,7 @@ structure IsGeneralPositionOrthogonalRep {V : Type u} (G : _root_.SimpleGraph V)
 theorem IsGeneralPositionOrthogonalRep.map_ringHom {V : Type u} {G : _root_.SimpleGraph V}
     {R S : Type*} [CommRing R] [CommRing S] {d : ℕ} {c : V → Fin d → R}
     (h : IsGeneralPositionOrthogonalRep G R c) (f : R →+* S)
-    (hlin : ∀ A : Finset V, A.card ≤ d → LinearIndependent S (fun v : A ↦ fun j ↦ f (c v.1 j))) :
+    (hlin : ∀ A : Finset V, A.card ≤ d → LinearIndependent S (fun v : A ↦ fun j ↦ f (c v.val j))) :
     IsGeneralPositionOrthogonalRep G S (fun v j ↦ f (c v j)) where
   orthogonal u v huv hna := by
     have h0 := h.orthogonal huv hna
@@ -134,14 +136,14 @@ theorem hasGeneralPositionOrthogonalRep_card {V : Type u} [Fintype V] (G : _root
     · simp [hju]
   · rw [linearIndependent_iff']
     intro s g hg v hv
-    have heval := congrFun hg (e v.1)
+    have heval := congrFun hg (e v.val)
     simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply, c,
       Pi.single_apply] at heval
     rw [Finset.sum_eq_single v] at heval
     · simpa using heval
     · intro w _ hw
-      have hne : e v.1 ≠ e w.1 := e.injective.ne (Subtype.coe_ne_coe.mpr hw.symm)
-      by_cases heq : e v.1 = e w.1
+      have hne : e v.val ≠ e w.val := e.injective.ne (Subtype.coe_ne_coe.mpr hw.symm)
+      by_cases heq : e v.val = e w.val
       · exact absurd heq hne
       · simp [heq]
     · intro hnot; exact absurd hv hnot
@@ -157,7 +159,7 @@ theorem hasGeneralPositionOrthogonalRep_one_of_top (V : Type u) (R : Type*) [Com
     have hsub : s.map (Function.Embedding.subtype (· ∈ S)) ⊆ S := by
       intro x hx
       obtain ⟨y, _, rfl⟩ := Finset.mem_map.mp hx
-      exact y.2
+      exact y.property
     simpa using (Finset.card_le_card hsub).trans hS
   have heval := congrFun hg 0
   simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, mul_one, Pi.zero_apply] at heval
@@ -227,14 +229,14 @@ theorem HasGeneralPositionOrthogonalRep.isVertexConnected {V : Type u} [Fintype 
     let eL : (Fin d → ℝ) ≃ₗ[ℝ] EuclideanSpace ℝ (Fin d) :=
       (WithLp.linearEquiv 2 ℝ (Fin d → ℝ)).symm
     let cE : V → EuclideanSpace ℝ (Fin d) := fun w ↦ eL (c w)
-    have hliA : LinearIndependent ℝ (fun x : A' ↦ cE x.1) :=
+    have hliA : LinearIndependent ℝ (fun x : A' ↦ cE x.val) :=
       (hc_gp A' (hA'_card.trans_le (min_le_left d A.card))).map' eL.toLinearMap eL.ker
-    have hliB : LinearIndependent ℝ (fun y : B' ↦ cE y.1) :=
+    have hliB : LinearIndependent ℝ (fun y : B' ↦ cE y.val) :=
       (hc_gp B' (hB'_card.trans_le (min_le_left d B.card))).map' eL.toLinearMap eL.ker
     let WA : Submodule ℝ (EuclideanSpace ℝ (Fin d)) :=
-      Submodule.span ℝ (Set.range fun x : A' ↦ cE x.1)
+      Submodule.span ℝ (Set.range fun x : A' ↦ cE x.val)
     let WB : Submodule ℝ (EuclideanSpace ℝ (Fin d)) :=
-      Submodule.span ℝ (Set.range fun y : B' ↦ cE y.1)
+      Submodule.span ℝ (Set.range fun y : B' ↦ cE y.val)
     have hfrA : Module.finrank ℝ WA = min d A.card := by
       rw [finrank_span_eq_card hliA, Fintype.card_coe, hA'_card]
     have hfrB : Module.finrank ℝ WB = min d B.card := by
@@ -242,11 +244,11 @@ theorem HasGeneralPositionOrthogonalRep.isVertexConnected {V : Type u} [Fintype 
     have hdisj : Disjoint WA WB := by
       rw [Submodule.disjoint_def]
       intro z hzA hzB
-      have horth_y : ∀ y : B', ⟪z, cE y.1⟫ = 0 := fun y ↦ by
-        refine Submodule.span_induction (p := fun w _ ↦ ⟪w, cE y.1⟫ = 0) ?_ ?_ ?_ ?_ hzA
+      have horth_y : ∀ y : B', ⟪z, cE y.val⟫ = 0 := fun y ↦ by
+        refine Submodule.span_induction (p := fun w _ ↦ ⟪w, cE y.val⟫ = 0) ?_ ?_ ?_ ?_ hzA
         · rintro _ ⟨x, rfl⟩
           rw [PiLp.inner_apply]
-          have h0 := hAB_orth x.1 (hA'_sub x.2) y.1 (hB'_sub y.2)
+          have h0 := hAB_orth x.val (hA'_sub x.property) y.val (hB'_sub y.property)
           simp only [dotProduct] at h0
           rw [← h0]
           exact Finset.sum_congr rfl fun j _ ↦ mul_comm _ _
@@ -293,7 +295,7 @@ theorem hasGeneralPositionOrthogonalRep_zero_and_not_isVertexConnected :
     subst h0
     rw [linearIndependent_iff']
     intro s _ _ v _
-    exact False.elim (Finset.notMem_empty v.1 v.2)
+    exact False.elim (Finset.notMem_empty v.val v.property)
   · intro hconn
     have hcard := hconn.add_one_le_card
     rw [ENat.card_eq_coe_fintype_card, Fintype.card_fin] at hcard

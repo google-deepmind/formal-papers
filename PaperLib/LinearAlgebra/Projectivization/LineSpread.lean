@@ -60,6 +60,11 @@ Foundational projective geometry for lines, hyperplanes, codimension-`2` subspac
   `Projectivization.natCard_pgThreeTwoSpread`,
   `Projectivization.natCard_filter_le_pgThreeTwoHyperplane`: concrete line-spread witness in
   $\mathrm{PG}(3, 2)$.
+
+## References
+
+* Philipp Heering, Vladislav Taranchuk, *Line-parallelisms of PG$(n, 2)$ from Preparata-like
+  codes*, arXiv:2508.19901 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -352,7 +357,7 @@ lemma zmodTwo_mk_eq_mk_iff (u v : V) (hu : u ≠ 0) (hv : v ≠ 0) :
 only if `w = u`, `w = v`, or `w = u + v`. -/
 lemma zmodTwo_mem_lineOfPoints_iff {u v w : V} (hu : u ≠ 0) (hv : v ≠ 0) (hw : w ≠ 0)
     (huv : mk (ZMod 2) u hu ≠ mk (ZMod 2) v hv) :
-    mk (ZMod 2) w hw ∈ (lineOfPoints huv).1 ↔ w = u ∨ w = v ∨ w = u + v := by
+    mk (ZMod 2) w hw ∈ (lineOfPoints huv).coe ↔ w = u ∨ w = v ∨ w = u + v := by
   rw [lineOfPoints_def, Submodule.mem_projectivization_iff_submodule_le, submodule_mk,
     Submodule.span_singleton_le_iff_mem, zmodTwo_mk_rep, zmodTwo_mk_rep, Submodule.mem_span_pair]
   constructor
@@ -378,11 +383,11 @@ theorem zmodTwo_natCard_line {L : Projectivization.Subspace (ZMod 2) V} (hL : Is
   have huv_ne : u ≠ v := Subtype.coe_injective.ne (b.injective.ne (by decide))
   have huv : mk (ZMod 2) u hu ≠ mk (ZMod 2) v hv :=
     mt (zmodTwo_mk_eq_mk_iff u v hu hv).mp huv_ne
-  have hL_eq : L = (lineOfPoints huv).1 := by
+  have hL_eq : L = (lineOfPoints huv).coe := by
     have hu_mem : mk (ZMod 2) u hu ∈ (⟨L, hL⟩ : Line (ZMod 2) V) :=
-      (Subspace.mem_submodule_iff L hu).mp (b 0).2
+      (Subspace.mem_submodule_iff L hu).mp (b 0).property
     have hv_mem : mk (ZMod 2) v hv ∈ (⟨L, hL⟩ : Line (ZMod 2) V) :=
-      (Subspace.mem_submodule_iff L hv).mp (b 1).2
+      (Subspace.mem_submodule_iff L hv).mp (b 1).property
     exact congrArg Line.coe (lineOfPoints_unique huv hu_mem hv_mem)
   have huv_add : u + v ≠ 0 := by
     intro h
@@ -409,23 +414,23 @@ theorem zmodTwo_natCard_line {L : Projectivization.Subspace (ZMod 2) V} (hL : Is
     simp only [S, Finset.mem_insert, Finset.mem_singleton] at hx
     rcases hx with rfl | rfl | rfl <;> assumption
   let e : ↥L ≃ ↥S :=
-    { toFun := fun p ↦ ⟨p.1.rep, by
-        have hp : mk (ZMod 2) p.1.rep p.1.rep_ne_zero ∈ (lineOfPoints huv).1 := by
+    { toFun := fun p ↦ ⟨p.val.rep, by
+        have hp : mk (ZMod 2) p.val.rep p.val.rep_ne_zero ∈ (lineOfPoints huv).coe := by
           rw [mk_rep, ← hL_eq]
-          exact p.2
-        have hmem := (zmodTwo_mem_lineOfPoints_iff hu hv p.1.rep_ne_zero huv).mp hp
+          exact p.property
+        have hmem := (zmodTwo_mem_lineOfPoints_iff hu hv p.val.rep_ne_zero huv).mp hp
         simpa [S] using hmem⟩
-      invFun := fun x ↦ ⟨mk (ZMod 2) x.1 (hmem_S x.1 x.2), by
-        have hx : x.1 ∈ S := x.2
-        rw [hL_eq, zmodTwo_mem_lineOfPoints_iff hu hv (hmem_S x.1 x.2) huv]
+      invFun := fun x ↦ ⟨mk (ZMod 2) x.val (hmem_S x.val x.property), by
+        have hx : x.val ∈ S := x.property
+        rw [hL_eq, zmodTwo_mem_lineOfPoints_iff hu hv (hmem_S x.val x.property) huv]
         simp only [S, Finset.mem_insert, Finset.mem_singleton] at hx
         exact hx⟩
       left_inv := fun p ↦ by
         ext1
-        exact mk_rep p.1
+        exact mk_rep p.val
       right_inv := fun x ↦ by
         ext1
-        exact zmodTwo_mk_rep x.1 (hmem_S x.1 x.2) }
+        exact zmodTwo_mk_rep x.val (hmem_S x.val x.property) }
   rw [Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_coe, hS_card]
 
 end BinaryProjective
@@ -478,8 +483,8 @@ lemma IsLineSpread.disjoint_of_ne {S : Set (Projectivization.Subspace K V)} (hS 
     Disjoint L₁ L₂ := by
   rw [disjoint_iff, ← SetLike.coe_set_eq, Subspace.bot_coe, Set.eq_empty_iff_forall_notMem]
   intro p hp
-  have hp₁ : p ∈ L₁ := hp L₁ (by simp)
-  have hp₂ : p ∈ L₂ := hp L₂ (by simp)
+  have hp₁ : p ∈ L₁ := (inf_le_left : L₁ ⊓ L₂ ≤ L₁) hp
+  have hp₂ : p ∈ L₂ := (inf_le_right : L₁ ⊓ L₂ ≤ L₂) hp
   exact hne ((hS.existsUnique_mem p).unique ⟨hL₁, hp₁⟩ ⟨hL₂, hp₂⟩)
 
 /-- A family `S` of projective subspaces of `ℙ K V` is a line-spread (`IsLineSpread S`) if and
@@ -533,10 +538,10 @@ private lemma natCard_subspace [Finite K] [FiniteDimensional K V]
         ⟨Projectivization.map W.submodule.subtype W.submodule.injective_subtype p, by
           induction p using Projectivization.ind with | h v hv =>
           rw [map_mk, ← Subspace.mem_submodule_iff]
-          exact v.2⟩
+          exact v.property⟩
       invFun := fun p ↦
-        mk K ⟨p.1.rep, (Subspace.mem_submodule_iff W p.1.rep_ne_zero).mpr
-          (by rw [mk_rep]; exact p.2)⟩ (fun h ↦ p.1.rep_ne_zero (congrArg Subtype.val h))
+        mk K ⟨p.val.rep, (Subspace.mem_submodule_iff W p.val.rep_ne_zero).mpr
+          (by rw [mk_rep]; exact p.property)⟩ (fun h ↦ p.val.rep_ne_zero (congrArg Subtype.val h))
       left_inv := fun p ↦ by
         induction p using Projectivization.ind with | h v hv =>
         dsimp only
@@ -548,7 +553,7 @@ private lemma natCard_subspace [Finite K] [FiniteDimensional K V]
         ext1
         dsimp only
         rw [map_mk]
-        exact mk_rep p.1 }
+        exact mk_rep p.val }
   have hfin_W : FiniteDimensional K W.submodule := inferInstance
   rw [← Nat.card_congr e, Nat.card_congr (equivSubmodule K W.submodule),
     Submodule.natCard_finrank_eq (F := K) (V := W.submodule) 1, qBinom_one_right]
@@ -558,7 +563,7 @@ private lemma natCard_projectivization [Finite K] [FiniteDimensional K V] :
   let e : ℙ K V ≃ ↥(⊤ : Projectivization.Subspace K V) :=
     { toFun := fun p ↦ ⟨p, (mem_subspace_iff_submodule_le ⊤ p).mpr
         (by rw [Subspace.submodule.map_top]; exact le_top)⟩
-      invFun := fun p ↦ p.1
+      invFun := fun p ↦ p.val
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   rw [Nat.card_congr e, natCard_subspace, Subspace.submodule.map_top, finrank_top]
@@ -599,8 +604,8 @@ private lemma natCard_projectivization_eq_of_isLineSpread [Finite K] [FiniteDime
   have : Finite V := Module.finite_of_finite K
   have : Finite S := finite_subspace_set S
   cases nonempty_fintype S
-  let e : (Σ L : S, ↥L.1) ≃ ℙ K V :=
-    { toFun := fun ⟨_, p⟩ ↦ p.1
+  let e : (Σ L : S, ↥L.val) ≃ ℙ K V :=
+    { toFun := fun ⟨_, p⟩ ↦ p.val
       invFun := fun p ↦
         ⟨⟨(hS.existsUnique_mem p).choose, (hS.existsUnique_mem p).choose_spec.1.1⟩,
           ⟨p, (hS.existsUnique_mem p).choose_spec.1.2⟩⟩
@@ -612,7 +617,7 @@ private lemma natCard_projectivization_eq_of_isLineSpread [Finite K] [FiniteDime
   rw [← Nat.card_congr e, Nat.card_sigma, Nat.card_eq_fintype_card, ← Finset.card_univ,
     ← smul_eq_mul, ← Finset.sum_const]
   refine Finset.sum_congr rfl fun L _ ↦ ?_
-  exact natCard_line (hS.isLine L.2)
+  exact natCard_line (hS.isLine L.property)
 
 /-- Over a finite division ring `K`, if a finite-dimensional projective space `ℙ K V` admits a
 line-spread, then `Module.finrank K V` is even. -/
@@ -669,61 +674,61 @@ private lemma natCard_hyperplane_eq_of_isLineSpread [Finite K] [FiniteDimensiona
   have : Finite V := Module.finite_of_finite K
   have : Finite S := finite_subspace_set S
   cases nonempty_fintype S
-  let e : (Σ L : S, { p : ℙ K V // p ∈ H ∧ p ∈ L.1 }) ≃ ↥H :=
-    { toFun := fun ⟨_, p⟩ ↦ ⟨p.1, p.2.1⟩
+  let e : (Σ L : S, { p : ℙ K V // p ∈ H ∧ p ∈ L.val }) ≃ ↥H :=
+    { toFun := fun ⟨_, p⟩ ↦ ⟨p.val, p.property.1⟩
       invFun := fun p ↦
-        ⟨⟨(hS.existsUnique_mem p.1).choose, (hS.existsUnique_mem p.1).choose_spec.1.1⟩,
-          ⟨p.1, p.2, (hS.existsUnique_mem p.1).choose_spec.1.2⟩⟩
+        ⟨⟨(hS.existsUnique_mem p.val).choose, (hS.existsUnique_mem p.val).choose_spec.1.1⟩,
+          ⟨p.val, p.property, (hS.existsUnique_mem p.val).choose_spec.1.2⟩⟩
       left_inv := fun ⟨⟨L, hL⟩, ⟨p, hpH, hpL⟩⟩ ↦ by
         have huniq := (hS.existsUnique_mem p).choose_spec.2 L ⟨hL, hpL⟩
         subst huniq
         rfl
       right_inv := fun _ ↦ rfl }
   have hcardH : Nat.card H =
-      ∑ L : S, Nat.card { p : ℙ K V // p ∈ H ∧ p ∈ L.1 } := by
+      ∑ L : S, Nat.card { p : ℙ K V // p ∈ H ∧ p ∈ L.val } := by
     rw [← Nat.card_congr e, Nat.card_sigma]
-  rw [hcardH, ← Finset.sum_filter_add_sum_filter_not (Finset.univ : Finset S) (fun L ↦ L.1 ≤ H)]
-  have hsum1 : ∑ L ∈ (Finset.univ : Finset S).filter (fun L ↦ L.1 ≤ H),
-      Nat.card { p : ℙ K V // p ∈ H ∧ p ∈ L.1 } =
-      ((Finset.univ : Finset S).filter (fun L ↦ L.1 ≤ H)).card * (Nat.card K + 1) := by
+  rw [hcardH, ← Finset.sum_filter_add_sum_filter_not (Finset.univ : Finset S) (fun L ↦ L.val ≤ H)]
+  have hsum1 : ∑ L ∈ (Finset.univ : Finset S).filter (fun L ↦ L.val ≤ H),
+      Nat.card { p : ℙ K V // p ∈ H ∧ p ∈ L.val } =
+      ((Finset.univ : Finset S).filter (fun L ↦ L.val ≤ H)).card * (Nat.card K + 1) := by
     rw [← smul_eq_mul, ← Finset.sum_const]
     refine Finset.sum_congr rfl fun L hL ↦ ?_
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hL
-    let eL : { p : ℙ K V // p ∈ H ∧ p ∈ L.1 } ≃ ↥L.1 :=
-      { toFun := fun p ↦ ⟨p.1, p.2.2⟩
-        invFun := fun p ↦ ⟨p.1, hL p.2, p.2⟩
+    let eL : { p : ℙ K V // p ∈ H ∧ p ∈ L.val } ≃ ↥L.val :=
+      { toFun := fun p ↦ ⟨p.val, p.property.2⟩
+        invFun := fun p ↦ ⟨p.val, hL p.property, p.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
-    rw [Nat.card_congr eL, natCard_line (hS.isLine L.2)]
-  have hsum2 : ∑ L ∈ (Finset.univ : Finset S).filter (fun L ↦ ¬ L.1 ≤ H),
-      Nat.card { p : ℙ K V // p ∈ H ∧ p ∈ L.1 } =
-      ((Finset.univ : Finset S).filter (fun L ↦ ¬ L.1 ≤ H)).card := by
+    rw [Nat.card_congr eL, natCard_line (hS.isLine L.property)]
+  have hsum2 : ∑ L ∈ (Finset.univ : Finset S).filter (fun L ↦ ¬ L.val ≤ H),
+      Nat.card { p : ℙ K V // p ∈ H ∧ p ∈ L.val } =
+      ((Finset.univ : Finset S).filter (fun L ↦ ¬ L.val ≤ H)).card := by
     rw [Finset.card_eq_sum_ones]
     refine Finset.sum_congr rfl fun L hL ↦ ?_
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hL
-    rcases (hS.isLine L.2).le_or_existsUnique_mem_inf_of_isHyperplane hH with hle | huniq
+    rcases (hS.isLine L.property).le_or_existsUnique_mem_inf_of_isHyperplane hH with hle | huniq
     · exact absurd hle hL
     · obtain ⟨p₀, ⟨hp₀L, hp₀H⟩, hp₀_uniq⟩ := huniq
-      have : Unique { p : ℙ K V // p ∈ H ∧ p ∈ L.1 } :=
+      have : Unique { p : ℙ K V // p ∈ H ∧ p ∈ L.val } :=
         { default := ⟨p₀, hp₀H, hp₀L⟩
           uniq := fun ⟨p, hpH, hpL⟩ ↦ Subtype.ext (hp₀_uniq p ⟨hpL, hpH⟩) }
       exact Nat.card_unique
   let eSub : { L : Projectivization.Subspace K V // L ∈ S ∧ L ≤ H } ≃
-      { L : S // L.1 ≤ H } :=
+      { L : S // L.val ≤ H } :=
     { toFun := fun ⟨L, hLS, hLH⟩ ↦ ⟨⟨L, hLS⟩, hLH⟩
       invFun := fun ⟨⟨L, hLS⟩, hLH⟩ ↦ ⟨L, hLS, hLH⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
-  have hs : ((Finset.univ : Finset S).filter (fun L ↦ L.1 ≤ H)).card =
+  have hs : ((Finset.univ : Finset S).filter (fun L ↦ L.val ≤ H)).card =
       Nat.card { L : Projectivization.Subspace K V // L ∈ S ∧ L ≤ H } := by
     rw [Nat.card_congr eSub, Nat.card_eq_fintype_card, Fintype.card_subtype]
-  have htot : ((Finset.univ : Finset S).filter (fun L ↦ L.1 ≤ H)).card +
-      ((Finset.univ : Finset S).filter (fun L ↦ ¬ L.1 ≤ H)).card = Nat.card S := by
+  have htot : ((Finset.univ : Finset S).filter (fun L ↦ L.val ≤ H)).card +
+      ((Finset.univ : Finset S).filter (fun L ↦ ¬ L.val ≤ H)).card = Nat.card S := by
     rw [Finset.card_filter_add_card_filter_not, Finset.card_univ, Nat.card_eq_fintype_card]
   rw [hsum1, hsum2, hs]
   set s := Nat.card { L : Projectivization.Subspace K V // L ∈ S ∧ L ≤ H }
   have hle_S : s ≤ Nat.card S := by omega
-  have hnot_s : ((Finset.univ : Finset S).filter (fun L ↦ ¬ L.1 ≤ H)).card = Nat.card S - s := by
+  have hnot_s : ((Finset.univ : Finset S).filter (fun L ↦ ¬ L.val ≤ H)).card = Nat.card S - s := by
     omega
   rw [hnot_s]
   zify [hle_S]
@@ -941,10 +946,10 @@ theorem isLineSpread_pgThreeTwoSpread : IsLineSpread pgThreeTwoSpread := by
       (vec4Eq_iff _ _).not.mp (Bool.eq_false_iff.mp (pgThreeTwo_pair_ne i))
     have hpq : mk (ZMod 2) (pgThreeTwoVec i).1 h1 ≠ mk (ZMod 2) (pgThreeTwoVec i).2 h2 :=
       mt (zmodTwo_mk_eq_mk_iff _ _ h1 h2).mp hne12
-    have hline_eq : pgThreeTwoSubspace i = (lineOfPoints hpq).1 := by
+    have hline_eq : pgThreeTwoSubspace i = (lineOfPoints hpq).coe := by
       rw [pgThreeTwoSubspace, lineOfPoints_def, zmodTwo_mk_rep, zmodTwo_mk_rep]
     rw [hline_eq]
-    exact (lineOfPoints hpq).2
+    exact (lineOfPoints hpq).isLine'
   · obtain ⟨i, hi⟩ := pgThreeTwo_cover p.rep p.rep_ne_zero
     refine ⟨pgThreeTwoSubspace i, ⟨⟨i, rfl⟩, ?_⟩, ?_⟩
     · rw [← mk_rep p, mem_pgThreeTwoSubspace_iff]

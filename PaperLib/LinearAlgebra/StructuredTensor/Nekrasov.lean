@@ -37,6 +37,11 @@ weak diagonal dominance, and the rowwise Z-nonnegative decomposition `T = B⁺ +
   `CubicTensor.IsZTensor.bPlus_eq_self`, `CubicTensor.IsZTensor.cNonneg_eq_zero`,
   `CubicTensor.IsNekrasovTensor.bPlus_isNekrasovZTensor`.
 * Concrete non-vacuity and separation witnesses on `Fin 2`.
+
+## References
+
+* R. Deb, A. K. Das, *Complementarity Problem With Nekrasov $Z$ tensor*, arXiv:2212.13444 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

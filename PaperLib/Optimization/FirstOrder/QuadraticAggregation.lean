@@ -5,7 +5,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
-public import Mathlib.Analysis.Convex.Strong
+public import Mathlib.Analysis.Convex.Strong.Basic
+public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 public import Mathlib.Analysis.InnerProductSpace.Dual
 
 import Mathlib.Analysis.InnerProductSpace.Calculus
@@ -89,6 +90,11 @@ product spaces:
   `Optimization.exists_quadAnchor_zero_curv_nonunique`,
   `Optimization.exists_quadAnchor_neg_curv_not_bddBelow`,
   `Optimization.exists_stepSum_ne_of_weight_mismatch`.
+
+## References
+
+* Benjamin Grimmer, Danlin Li, *Some Primal-Dual Theory for Subgradient Methods for Strongly
+  Convex Optimization*, arXiv:2305.17323 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

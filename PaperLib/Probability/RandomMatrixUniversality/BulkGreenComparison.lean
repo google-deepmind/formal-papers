@@ -254,17 +254,6 @@ private lemma contDiff_three_prodImStieltjes_add_smul {N k : ℕ}
         (WithTop.coe_le_coe.mpr le_top)).mul ih
   simpa only [prodImStieltjes_add_smul] using hfinset Finset.univ
 
-/-- `iteratedDeriv m (fun t ↦ f (a + t)) x = iteratedDeriv m f (a + x)` for all `m : ℕ`. -/
-private lemma iteratedDeriv_comp_const_add (m : ℕ) (f : ℝ → ℝ) (a x : ℝ) :
-    iteratedDeriv m (fun t ↦ f (a + t)) x = iteratedDeriv m f (a + x) := by
-  induction m generalizing x with
-  | zero => simp
-  | succ m ih =>
-    rw [iteratedDeriv_succ, iteratedDeriv_succ]
-    have hfun : iteratedDeriv m (fun t ↦ f (a + t)) = fun t ↦ iteratedDeriv m f (a + t) :=
-      funext ih
-    rw [hfun, deriv_comp_const_add]
-
 end Helpers
 
 /-! ### Section 2: Diagonal and off-diagonal coordinate derivative bounds -/
@@ -338,8 +327,8 @@ private lemma abs_diag_coord_term_le {Ω : Type*} [MeasurableSpace Ω] {N k : �
         rw [interpWigner_eq_hermMat_restCoords_add hH P u p ωg]
         dsimp only [s₀]; simp only [add_smul, add_assoc]
       dsimp only [F, g₂]
-      rw [hfun, iteratedDeriv_comp_const_add 2
-        (fun s ↦ prodImStieltjes z (hermMat (restCoords H P u p ωg) + s • hermBasis p)) s₀ 0,
+      rw [hfun, congr_fun (iteratedDeriv_comp_const_add 2
+        (fun s ↦ prodImStieltjes z (hermMat (restCoords H P u p ωg) + s • hermBasis p)) s₀) 0,
         add_zero]
     rw [hshift]
     have h2 := abs_iteratedDeriv_prod_perturbedResolventTrace_im_local_le hN
@@ -468,14 +457,14 @@ private lemma abs_offDiag_coord_term_le {Ω : Type*} [MeasurableSpace Ω] {N k :
   have hh_deriv : ∀ w t, deriv (h w) t =
       iteratedDeriv 2 (fun s ↦ prodImStieltjes z (hermMat w.1 + s • hermBasis p))
         (u * σ * w.2 + t) := fun w t ↦ by
-    have h1 := iteratedDeriv_comp_const_add 1
-      (deriv (fun s ↦ prodImStieltjes z (hermMat w.1 + s • hermBasis p))) (u * σ * w.2) t
+    have h1 := congr_fun (iteratedDeriv_comp_const_add 1
+      (deriv (fun s ↦ prodImStieltjes z (hermMat w.1 + s • hermBasis p))) (u * σ * w.2)) t
     simpa only [h, iteratedDeriv_one, iteratedDeriv_succ, iteratedDeriv_zero] using h1
   have hh_deriv2 : ∀ w t, iteratedDeriv 2 (h w) t =
       iteratedDeriv 3 (fun s ↦ prodImStieltjes z (hermMat w.1 + s • hermBasis p))
         (u * σ * w.2 + t) := fun w t ↦ by
-    have h1 := iteratedDeriv_comp_const_add 2
-      (deriv (fun s ↦ prodImStieltjes z (hermMat w.1 + s • hermBasis p))) (u * σ * w.2) t
+    have h1 := congr_fun (iteratedDeriv_comp_const_add 2
+      (deriv (fun s ↦ prodImStieltjes z (hermMat w.1 + s • hermBasis p))) (u * σ * w.2)) t
     simpa only [h, iteratedDeriv_succ, iteratedDeriv_zero] using h1
   have hbd1 : ∀ w t, |h w t| ≤ G₁ := fun w t ↦ by
     have h1 := abs_iteratedDeriv_prod_perturbedResolventTrace_im_global_le
@@ -669,7 +658,7 @@ private lemma abs_offDiag_coord_term_le {Ω : Type*} [MeasurableSpace Ω] {N k :
         ext w; simp
       rw [heq]
       refine isClosed_iInter fun r ↦ isClosed_iInter fun a ↦ isClosed_iInter fun b ↦ ?_
-      have hc := continuous_inv_sub_smul_one_of_isHermitian (N := N) continuous_hermMat
+      have hc := (continuous_hermMat (N := N)).matrix_inv_sub_smul_one
         isHermitian_hermMat (hz r).ne'
       have hcont : Continuous (fun w : (Fin N × Fin N → ℝ) × ℝ ↦
           ‖(hermMat w.1 - z r • 1)⁻¹ a b‖) :=

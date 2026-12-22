@@ -156,8 +156,9 @@ lemma DiskBlochSpace.compMoebius_unitDiscMoebius (b : DiskBlochSpace) {w z : ℂ
       b.compMoebius_unitDiscMoebius hw hz, hnw_apply]; ring
   have hsem_back : ((b.compMoebius hw).compMoebius hnw).seminorm = b.seminorm := by
     simp only [DiskBlochSpace.seminorm_def]; congr 1; ext z
-    have hev : (((b.compMoebius hw).compMoebius hnw : ℂ → ℂ)) =ᶠ[𝓝 z.1] fun ζ ↦ b ζ - b 0 :=
-      Filter.eventuallyEq_iff_exists_mem.mpr ⟨ball (0 : ℂ) 1, isOpen_ball.mem_nhds z.2, hback⟩
+    have hev : (((b.compMoebius hw).compMoebius hnw : ℂ → ℂ)) =ᶠ[𝓝 z.val] fun ζ ↦ b ζ - b 0 :=
+      Filter.eventuallyEq_iff_exists_mem.mpr ⟨ball
+          (0 : ℂ) 1, isOpen_ball.mem_nhds z.property, hback⟩
     rw [hev.deriv_eq, deriv_sub_const]
   exact hsem_back ▸ hle (b.compMoebius hw) hnw
 

@@ -21,6 +21,11 @@ certainty of target detection as cumulative search effort diverges to `+∞`.
   `Optimization.OptimalSearch.tendsto_invMarginalReturn_invTotalMarginal_atTop`,
   `Optimization.OptimalSearch.tendsto_waterFillingPlan_atTop`,
   `Optimization.OptimalSearch.tendsto_subjectiveDetectionProb_waterFillingPlan_atTop`.
+
+## References
+
+* Liang Hong, *The true detection probability versus the subjective detection probability of a
+  uniformly optimal search plan*, arXiv:2601.00350 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -43,7 +48,7 @@ theorem waterFillingPlan_uniform_homogeneous {d₀ : ℝ → ℝ} (hπ : IsTarge
     ∀ x ∈ s, ∀ t, 0 ≤ E t → waterFillingPlan μ s π d E x t = E t / (μ s).toReal := by
   have hd_meas := aestronglyMeasurable_detection_mul_of_homogeneous hπ hd_hom
   have hμ_real_pos : 0 < (μ s).toReal := ENNReal.toReal_pos hμ_pos.ne' hμ_fin
-  obtain ⟨x₀, hx₀⟩ : s.Nonempty := nonempty_iff_ne_empty.mpr fun he ↦ by simp [he] at hμ_pos
+  obtain ⟨x₀, hx₀⟩ : s.Nonempty := ne_empty_iff_nonempty.mp fun he ↦ by simp [he] at hμ_pos
   have hd_eq : ∀ x ∈ s, detectionDeriv d x = detectionDeriv (fun _ ↦ d₀) x₀ := by
     intro x hx; ext y; by_cases hy : 0 ≤ y
     · exact Filter.EventuallyEq.derivWithin_eq

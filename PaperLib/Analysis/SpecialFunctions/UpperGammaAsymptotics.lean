@@ -35,6 +35,11 @@ integer-shape regularized upper incomplete Gamma function
   `Real.regularizedUpperGamma_add_sqrt_mul_lt_quarter_erf_witness`: concrete evaluations at
   `n = 0, 1, 2` and a sharpness counterexample showing `TauCeti.Real.erfc` cannot be replaced by
   `TauCeti.Real.erf` in the asymptotic lower bound.
+
+## References
+
+* Karlheinz Gröchenig, Joaquim Ortega-Cerdà, *Marcinkiewicz-Zygmund Inequalities for Polynomials
+  in Fock Space*, arXiv:2109.11825 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -127,7 +132,7 @@ private lemma sub_pow_mul_exp_neg_le_add_pow_mul_exp_neg {n : ℕ} (hn : 1 ≤ n
     have hpow : ((1 - u / (n : ℝ)) * Real.exp (u / (n : ℝ))) ^ n ≤
         ((1 + u / (n : ℝ)) * Real.exp (-(u / (n : ℝ)))) ^ n :=
       pow_le_pow_left₀ (mul_nonneg (by linarith) (exp_nonneg _)) hbase n
-    rw [mul_pow, mul_pow, ← exp_nat_mul, ← exp_nat_mul,
+    rw [mul_pow, mul_pow, ← exp_natCast_mul, ← exp_natCast_mul,
       mul_div_cancel₀ u hn_pos.ne', mul_neg, mul_div_cancel₀ u hn_pos.ne'] at hpow
     have hscale := mul_le_mul_of_nonneg_left hpow
       (mul_nonneg (pow_nonneg hn_pos.le n) (exp_nonneg (- (n : ℝ))))
@@ -918,7 +923,7 @@ theorem regularizedUpperGamma_add_sqrt_mul_lt_quarter_erf_witness :
   have hexp9 : Real.exp (-9) < 1 / 512 := by
     have h2 : (2 : ℝ) < Real.exp 1 := by linarith [add_one_lt_exp (one_ne_zero)]
     have hpow : (512 : ℝ) < Real.exp 9 := by
-      have h9 : Real.exp 9 = Real.exp 1 ^ 9 := by simp [← exp_nat_mul]
+      have h9 : Real.exp 9 = Real.exp 1 ^ 9 := by simp [← exp_natCast_mul]
       rw [h9]
       nlinarith [pow_lt_pow_left₀ h2 zero_le_two (by norm_num : 9 ≠ 0)]
     rw [exp_neg, ← one_div]

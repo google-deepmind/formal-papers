@@ -6,6 +6,7 @@ public import PaperLib.Combinatorics.SpectralGraph.SpectralProjection
 public import PaperLib.Combinatorics.StructuralDecomposition.Split
 public import Mathlib.Combinatorics.SimpleGraph.Bipartite
 public import Mathlib.RingTheory.PowerSeries.Basic
+public import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
 
 import Mathlib.Combinatorics.SimpleGraph.Coloring.Constructions
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
@@ -1116,14 +1117,6 @@ theorem isDeterminedBySpectrum_top_fin_two :
 theorem isDeterminedByGeneralizedSpectrum_top_fin_two :
     (⊤ : SimpleGraph (Fin 2)).IsDeterminedByGeneralizedSpectrum :=
   isDeterminedBySpectrum_top_fin_two.isDeterminedByGeneralizedSpectrum
-
-/-- Decidable adjacency instance for `completeBipartiteGraph V W`. -/
-instance instDecidableRelCompleteBipartiteGraphAdj (V W : Type*) :
-    DecidableRel (completeBipartiteGraph V W).Adj
-  | .inl _, .inl _ => isFalse (by simp)
-  | .inl _, .inr _ => isTrue (by simp)
-  | .inr _, .inl _ => isTrue (by simp)
-  | .inr _, .inr _ => isFalse (by simp)
 
 /-- Integer characteristic polynomial of `completeBipartiteGraph (Fin r) (Fin s)` for `r, s ≥ 1`. -/
 theorem charpoly_adjMatrix_completeBipartiteGraph_int {r s : ℕ} (hr : 1 ≤ r) (hs : 1 ≤ s) :

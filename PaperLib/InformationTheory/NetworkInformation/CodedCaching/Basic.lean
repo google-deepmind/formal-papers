@@ -54,6 +54,8 @@ and tight finite non-degenerate coding witnesses.
 - U. Niesen and M. A. Maddah-Ali, "Coded Caching With Nonuniform Demands," *IEEE Conference on
   Computer Communications Workshops (INFOCOM WKSHPS)*, 2014
   (DOI: 10.1109/infcomw.2014.6849235).
+* Ciyuan Zhang, Su Wang, Vaneet Aggarwal, Borja Peleato, *Coded Caching with Heterogeneous User
+  Profiles*, arXiv:2201.10646 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -222,7 +224,7 @@ Cartesian product `∀ u, demandSet u` of nonempty user demand sets. -/
     (demandSet : User → Set File) (hne : ∀ u, (demandSet u).Nonempty) : ℝ :=
   let _ : Fintype (∀ u, demandSet u) := Fintype.ofFinite _
   let _ : Nonempty (∀ u, demandSet u) := ⟨fun u ↦ ⟨(hne u).some, (hne u).some_mem⟩⟩
-  S.avgRate ((PMF.uniformFintype (∀ u, demandSet u)).map fun d u ↦ (d u).1)
+  S.avgRate ((PMF.uniformFintype (∀ u, demandSet u)).map fun d u ↦ (d u).val)
 
 /-- Definitional unfolding of `CachingScheme.uniformAvgRate`. -/
 lemma uniformAvgRate_def [Finite User] [Finite File] (S : CachingScheme User File W M)
@@ -230,7 +232,7 @@ lemma uniformAvgRate_def [Finite User] [Finite File] (S : CachingScheme User Fil
     S.uniformAvgRate demandSet hne =
       let _ : Fintype (∀ u, demandSet u) := Fintype.ofFinite _
       let _ : Nonempty (∀ u, demandSet u) := ⟨fun u ↦ ⟨(hne u).some, (hne u).some_mem⟩⟩
-      S.avgRate ((PMF.uniformFintype (∀ u, demandSet u)).map fun d u ↦ (d u).1) := rfl
+      S.avgRate ((PMF.uniformFintype (∀ u, demandSet u)).map fun d u ↦ (d u).val) := rfl
 
 private lemma fintype_pi_card_congr {ι : Type*} {α : ι → Type*}
     (inst₁ inst₂ : Fintype (∀ i, α i)) :
@@ -247,13 +249,13 @@ theorem uniformAvgRate_eq_sum [Fintype User] [DecidableEq User] [Finite File]
     (S : CachingScheme User File W M) (demandSet : User → Set File)
     (hne : ∀ u, (demandSet u).Nonempty) [∀ u, Fintype (demandSet u)] :
     S.uniformAvgRate demandSet hne =
-      (∑ d : ∀ u, demandSet u, S.rate (fun u ↦ (d u).1)) /
+      (∑ d : ∀ u, demandSet u, S.rate (fun u ↦ (d u).val)) /
         ∏ u : User, (Fintype.card (demandSet u) : ℝ) := by
   classical
   let instF : Fintype (∀ u, demandSet u) := Fintype.ofFinite _
   let instUF : Fintype (User → File) := Fintype.ofFinite _
   let instN : Nonempty (∀ u, demandSet u) := ⟨fun u ↦ ⟨(hne u).some, (hne u).some_mem⟩⟩
-  let emb : (∀ u, demandSet u) → (User → File) := fun d u ↦ (d u).1
+  let emb : (∀ u, demandSet u) → (User → File) := fun d u ↦ (d u).val
   have hemb_inj : Function.Injective emb := fun d₁ d₂ h ↦ funext fun u ↦ Subtype.ext (congrFun h u)
   let q : PMF (User → File) := (@PMF.uniformFintype (∀ u, demandSet u) instF instN).map emb
   have hval : S.uniformAvgRate demandSet hne = S.avgRate q := by
@@ -314,7 +316,7 @@ theorem uniformAvgRate_eq_sum [Fintype User] [DecidableEq User] [Finite File]
   rw [uniformAvgRate_eq_sum]
   let huniq : Unique (∀ u, ({d₀ u} : Set File)) :=
     { default := fun u ↦ ⟨d₀ u, rfl⟩
-      uniq := fun d ↦ funext fun u ↦ Subtype.ext (Set.mem_singleton_iff.mp (d u).2) }
+      uniq := fun d ↦ funext fun u ↦ Subtype.ext (Set.mem_singleton_iff.mp (d u).property) }
   rw [Fintype.sum_unique, Finset.prod_eq_one (fun u _ ↦ by simp), div_one]
   rfl
 
@@ -334,7 +336,7 @@ theorem uniformAvgRate_le_peakRate [Finite User] [Finite File]
   refine S.avgRate_le_peakRate _ fun d hd ↦ ?_
   rw [PMF.support_map] at hd
   obtain ⟨d', _, rfl⟩ := hd
-  exact hadm _ fun u ↦ (d' u).2
+  exact hadm _ fun u ↦ (d' u).property
 
 end CachingScheme
 end Definitions
@@ -380,7 +382,7 @@ theorem shannonEntropy_uniformFilePMF_restrict {File W : Type*} [Fintype File] [
   classical
   let rest := {f : File // f ∉ V}
   let e : (File → W) ≃ (V → W) × (rest → W) :=
-    { toFun := fun w ↦ (V.restrict w, fun f ↦ w f.1)
+    { toFun := fun w ↦ (V.restrict w, fun f ↦ w f.val)
       invFun := fun p f ↦ if hf : f ∈ V then p.1 ⟨f, hf⟩ else p.2 ⟨f, hf⟩
       left_inv := fun w ↦ funext fun f ↦ by by_cases hf : f ∈ V <;> simp [hf]
       right_inv := fun ⟨p₁, p₂⟩ ↦ Prod.ext
@@ -524,22 +526,22 @@ variable {User File W : Type*} [Fintype W] {M : ℝ}
 private lemma zx_entropy_le_card_sum [DecidableEq User] [Fintype File] [Nonempty W]
     (S : CachingScheme User File W M) (U : Finset User) {q : ℕ} (d : Fin q → (User → File)) :
     pmfShannonEntropyReal ((uniformFilePMF File W).map fun w ↦
-        ((fun u : U ↦ S.place u.1 w), (fun j : Fin q ↦ S.deliver (d j) w))) ≤
+        ((fun u : U ↦ S.place u.val w), (fun j : Fin q ↦ S.deliver (d j) w))) ≤
       (∑ u ∈ U, Real.log (Fintype.card (S.cacheType u) : ℝ)) +
         ∑ j : Fin q, Real.log (Fintype.card (S.msgType (d j)) : ℝ) := by
   let P := uniformFilePMF File W
   let ZX : (File → W) → (∀ u : U, S.cacheType u) × (∀ j : Fin q, S.msgType (d j)) :=
-    fun w ↦ (fun u ↦ S.place u.1 w, fun j ↦ S.deliver (d j) w)
+    fun w ↦ (fun u ↦ S.place u.val w, fun j ↦ S.deliver (d j) w)
   have hprod := pmfShannonEntropyReal_prod_le_add (P.map ZX)
   have hfst : pmfShannonEntropyReal ((P.map ZX).map Prod.fst) =
-      pmfShannonEntropyReal (P.map (fun w (u : U) ↦ S.place u.1 w)) := by
+      pmfShannonEntropyReal (P.map (fun w (u : U) ↦ S.place u.val w)) := by
     rw [PMF.map_comp]; rfl
   have hsnd : pmfShannonEntropyReal ((P.map ZX).map Prod.snd) =
       pmfShannonEntropyReal (P.map (fun w (j : Fin q) ↦ S.deliver (d j) w)) := by
     rw [PMF.map_comp]; rfl
   have hU := pmfShannonEntropyReal_pi_le_sum_log_card
-    (P.map (fun w (u : U) ↦ S.place u.1 w))
-  have hU_sum : (∑ u : U, Real.log (Fintype.card (S.cacheType u.1) : ℝ)) =
+    (P.map (fun w (u : U) ↦ S.place u.val w))
+  have hU_sum : (∑ u : U, Real.log (Fintype.card (S.cacheType u.val) : ℝ)) =
       ∑ u ∈ U, Real.log (Fintype.card (S.cacheType u) : ℝ) :=
     Finset.sum_coe_sort U (fun u ↦ Real.log (Fintype.card (S.cacheType u) : ℝ))
   have hq := pmfShannonEntropyReal_pi_le_sum_log_card
@@ -579,21 +581,21 @@ theorem cut_set_entropy_bound [DecidableEq User] [Fintype File] [Nonempty W]
     (V : Finset File) (hV : ∀ f ∈ V, ∃ j u, u ∈ U ∧ d j u = f) :
     (V.card : ℝ) * Real.log (Fintype.card W : ℝ) ≤
       pmfShannonEntropyReal ((uniformFilePMF File W).map fun w ↦
-        ((fun u : U ↦ S.place u.1 w), (fun j : Fin q ↦ S.deliver (d j) w))) ∧
+        ((fun u : U ↦ S.place u.val w), (fun j : Fin q ↦ S.deliver (d j) w))) ∧
     pmfShannonEntropyReal ((uniformFilePMF File W).map fun w ↦
-        ((fun u : U ↦ S.place u.1 w), (fun j : Fin q ↦ S.deliver (d j) w))) ≤
+        ((fun u : U ↦ S.place u.val w), (fun j : Fin q ↦ S.deliver (d j) w))) ≤
       (∑ u ∈ U, Real.log (Fintype.card (S.cacheType u) : ℝ)) +
         ∑ j : Fin q, Real.log (Fintype.card (S.msgType (d j)) : ℝ) := by
   classical
   let P := uniformFilePMF File W
   let ZX : (File → W) → (∀ u : U, S.cacheType u) × (∀ j : Fin q, S.msgType (d j)) :=
-    fun w ↦ (fun u ↦ S.place u.1 w, fun j ↦ S.deliver (d j) w)
+    fun w ↦ (fun u ↦ S.place u.val w, fun j ↦ S.deliver (d j) w)
   have hlo : (V.card : ℝ) * Real.log (Fintype.card W : ℝ) ≤ pmfShannonEntropyReal (P.map ZX) := by
-    let jWit : V → Fin q := fun f ↦ (hV f.1 f.2).choose
-    let uWit : V → User := fun f ↦ (hV f.1 f.2).choose_spec.choose
-    have huWit : ∀ f : V, uWit f ∈ U := fun f ↦ (hV f.1 f.2).choose_spec.choose_spec.1
-    have hdWit : ∀ f : V, d (jWit f) (uWit f) = f.1 :=
-      fun f ↦ (hV f.1 f.2).choose_spec.choose_spec.2
+    let jWit : V → Fin q := fun f ↦ (hV f.val f.property).choose
+    let uWit : V → User := fun f ↦ (hV f.val f.property).choose_spec.choose
+    have huWit : ∀ f : V, uWit f ∈ U := fun f ↦ (hV f.val f.property).choose_spec.choose_spec.1
+    have hdWit : ∀ f : V, d (jWit f) (uWit f) = f.val :=
+      fun f ↦ (hV f.val f.property).choose_spec.choose_spec.2
     let recov : (∀ u : U, S.cacheType u) × (∀ j : Fin q, S.msgType (d j)) → (V → W) :=
       fun zx f ↦ S.decode (d (jWit f)) (uWit f) (zx.1 ⟨uWit f, huWit f⟩) (zx.2 (jWit f))
     have hcomp : recov ∘ ZX = (V.restrict : (File → W) → (V → W)) := by
@@ -675,35 +677,35 @@ theorem homogeneous_cut_set_bound {K N : ℕ} (hW : 2 ≤ Fintype.card W)
   let V : Finset (Fin N) := Finset.univ.filter fun f : Fin N ↦ f.val < q * s
   have hU_card : U.card = s := by
     let e : Fin s ≃ ↥U :=
-      { toFun := fun i ↦ ⟨⟨i.1, i.2.trans_le hsK⟩,
-          Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.2⟩⟩
-        invFun := fun u ↦ ⟨u.1.1, (Finset.mem_filter.mp u.2).2⟩
+      { toFun := fun i ↦ ⟨⟨i.val, i.isLt.trans_le hsK⟩,
+          Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.isLt⟩⟩
+        invFun := fun u ↦ ⟨u.val.val, (Finset.mem_filter.mp u.property).2⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ Subtype.ext (Fin.ext rfl) }
     rw [← Fintype.card_coe, ← Fintype.card_congr e, Fintype.card_fin]
   have hV_card : V.card = q * s := by
     let e : Fin (q * s) ≃ ↥V :=
-      { toFun := fun i ↦ ⟨⟨i.1, i.2.trans_le hqs_le⟩,
-          Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.2⟩⟩
-        invFun := fun f ↦ ⟨f.1.1, (Finset.mem_filter.mp f.2).2⟩
+      { toFun := fun i ↦ ⟨⟨i.val, i.isLt.trans_le hqs_le⟩,
+          Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.isLt⟩⟩
+        invFun := fun f ↦ ⟨f.val.val, (Finset.mem_filter.mp f.property).2⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ Subtype.ext (Fin.ext rfl) }
     rw [← Fintype.card_coe, ← Fintype.card_congr e, Fintype.card_fin]
   have hN_pos : 0 < N := lt_of_lt_of_le hs1 hsN
   let d : Fin q → (Fin K → Fin N) := fun j u ↦
-    if hu : u.val < s then ⟨j.1 * s + u.1, by nlinarith [j.2, hqs_le]⟩ else ⟨0, hN_pos⟩
+    if hu : u.val < s then ⟨j.val * s + u.val, by nlinarith [j.isLt, hqs_le]⟩ else ⟨0, hN_pos⟩
   have hd : ∀ j, d j ∈ S.admissible := fun j ↦ hadm ▸ Set.mem_univ _
   have hV : ∀ f ∈ V, ∃ j u, u ∈ U ∧ d j u = f := by
     intro f hf
-    have hf_lt : f.1 < q * s := (Finset.mem_filter.mp hf).2
+    have hf_lt : f.val < q * s := (Finset.mem_filter.mp hf).2
     have hs_pos : 0 < s := by omega
-    have hj_lt : f.1 / s < q := Nat.div_lt_of_lt_mul (by linarith)
-    have hu_lt : f.1 % s < s := Nat.mod_lt f.1 hs_pos
-    refine ⟨⟨f.1 / s, hj_lt⟩, ⟨f.1 % s, hu_lt.trans_le hsK⟩,
+    have hj_lt : f.val / s < q := Nat.div_lt_of_lt_mul (by linarith)
+    have hu_lt : f.val % s < s := Nat.mod_lt f.val hs_pos
+    refine ⟨⟨f.val / s, hj_lt⟩, ⟨f.val % s, hu_lt.trans_le hsK⟩,
       Finset.mem_filter.mpr ⟨Finset.mem_univ _, hu_lt⟩, ?_⟩
     dsimp only [d]
     rw [dite_eq_left hu_lt]
-    exact Fin.ext (Nat.div_add_mod' f.1 s)
+    exact Fin.ext (Nat.div_add_mod' f.val s)
   have hbound := cut_set_div_peakRate_bound hW S (Set.toFinite _).bddAbove U hq_pos d hd V hV
   have hq_ne : ((q : ℕ) : ℝ) ≠ 0 := (Nat.cast_pos.mpr hq_pos).ne'
   rw [hU_card, hV_card, Nat.cast_mul, mul_div_cancel_left₀ _ hq_ne] at hbound
@@ -737,7 +739,7 @@ theorem cut_set_eps_rate_bound [Fintype File] [Nonempty W] (hW : 2 ≤ Fintype.c
   let P_pmf := uniformFilePMF File W
   let P : Measure (File → W) := P_pmf.toMeasure
   let ZX : (File → W) → (∀ u : U, S.cacheType u) × (∀ j : Fin q, S.msgType (d j)) :=
-    fun w ↦ (fun u ↦ S.place u.1 w, fun j ↦ S.deliver (d j) w)
+    fun w ↦ (fun u ↦ S.place u.val w, fun j ↦ S.deliver (d j) w)
   let W_V : (File → W) → (V → W) := V.restrict
   have hm_ZX : Measurable ZX := fun _ _ ↦ trivial
   have hm_WV : Measurable W_V := measurable_pi_iff.mpr fun _ _ _ ↦ trivial
@@ -753,7 +755,7 @@ theorem cut_set_eps_rate_bound [Fintype File] [Nonempty W] (hW : 2 ≤ Fintype.c
     exact (zx_entropy_le_card_sum S U d).trans (card_sum_le_rate_mul_log hW S U d)
   have hcardV : Fintype.card ↥V = V.card := Fintype.card_coe V
   let eFin : Fin V.card ≃ ↥V := (finCongr hcardV.symm).trans (Fintype.equivFin ↥V).symm
-  let U_f : Fin V.card → (File → W) → W := fun k w ↦ w (eFin k).1
+  let U_f : Fin V.card → (File → W) → W := fun k w ↦ w (eFin k).val
   let eW : (V → W) ≃ᵐ (Fin V.card → W) :=
     ⟨Equiv.piCongrLeft' (fun _ ↦ W) eFin.symm, Measurable.of_discrete, Measurable.of_discrete⟩
   have hcond_eq : condEntropyRVReal W_V ZX P = condEntropyRVReal (fun w k ↦ U_f k w) ZX P := by
@@ -773,11 +775,11 @@ theorem cut_set_eps_rate_bound [Fintype File] [Nonempty W] (hW : 2 ≤ Fintype.c
   have hper_fano : ∀ k : Fin V.card,
       condEntropyRVReal (U_f k) ZX P ≤ Real.log 2 + ε * Real.log ((Fintype.card W : ℝ) - 1) := by
     intro k
-    have hk_mem : (eFin k).1 ∈ V := (eFin k).2
+    have hk_mem : (eFin k).val ∈ V := (eFin k).property
     let j_k := (hV _ hk_mem).choose
     let u_k := (hV _ hk_mem).choose_spec.choose
     have hu_k : u_k ∈ U := (hV _ hk_mem).choose_spec.choose_spec.1
-    have hd_k : d j_k u_k = (eFin k).1 := (hV _ hk_mem).choose_spec.choose_spec.2
+    have hd_k : d j_k u_k = (eFin k).val := (hV _ hk_mem).choose_spec.choose_spec.2
     let gHat : (∀ u : U, S.cacheType u) × (∀ j : Fin q, S.msgType (d j)) → W :=
       fun zx ↦ decHat j_k u_k (zx.1 ⟨u_k, hu_k⟩) (zx.2 j_k)
     have hm_gHat : Measurable gHat := fun _ _ ↦ trivial
@@ -919,10 +921,10 @@ def dedupBroadcastScheme : CachingScheme (Fin 2) (Fin 2) Bool 0 where
   cacheBound _ := by simp
   msgType d := Fin (if d 0 = d 1 then 1 else 2) → Bool
   instFintypeMsg _ := inferInstance
-  deliver d w i := w (d ⟨i.1, by have hi := i.2; split_ifs at hi <;> omega⟩)
+  deliver d w i := w (d ⟨i.val, by have hi := i.isLt; split_ifs at hi <;> omega⟩)
   decode d u _ m :=
     if h : d 0 = d 1 then m ⟨0, by simp [h]⟩
-    else m ⟨u.1, by rw [ite_eq_right h]; exact u.2⟩
+    else m ⟨u.val, by rw [ite_eq_right h]; exact u.isLt⟩
   admissible := Set.univ
   correct d _ u w := by
     dsimp only
@@ -960,13 +962,13 @@ theorem dedupBroadcastScheme_uniformAvgRate_lt_peakRate
     let _ : Fin 2 → Fintype (↥(Set.univ : Set (Fin 2))) := fun _ ↦ Set.fintypeUniv
     rw [CachingScheme.uniformAvgRate_eq_sum]
     let eU : (Fin 2 → Fin 2) ≃ (Fin 2 → ↥(Set.univ : Set (Fin 2))) :=
-      ⟨fun d u ↦ ⟨d u, Set.mem_univ _⟩, fun d u ↦ (d u).1, fun _ ↦ rfl, fun _ ↦ rfl⟩
+      ⟨fun d u ↦ ⟨d u, Set.mem_univ _⟩, fun d u ↦ (d u).val, fun _ ↦ rfl, fun _ ↦ rfl⟩
     let e₂ : (Fin 2 → Fin 2) ≃ Fin 2 × Fin 2 :=
       ⟨fun d ↦ (d 0, d 1), fun p i ↦ if i = 0 then p.1 else p.2,
         fun d ↦ funext fun i ↦ by fin_cases i <;> rfl, fun ⟨_, _⟩ ↦ rfl⟩
     rw [← eU.sum_comp, ← e₂.symm.sum_comp]
     have hsum_val :
-        (∑ p : Fin 2 × Fin 2, dedupBroadcastScheme.rate fun u ↦ (eU (e₂.symm p) u).1) = 6 := by
+        (∑ p : Fin 2 × Fin 2, dedupBroadcastScheme.rate fun u ↦ (eU (e₂.symm p) u).val) = 6 := by
       change (∑ p : Fin 2 × Fin 2, dedupBroadcastScheme.rate (e₂.symm p)) = 6
       simp_rw [hrate]
       rw [Fintype.sum_prod_type]

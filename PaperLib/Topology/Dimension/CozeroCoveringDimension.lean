@@ -70,6 +70,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   Springer-Verlag, New York, 1960, doi:10.1007/978-1-4615-7819-2.
 - R. C. Walker, *The Stone–Čech Compactification*, Ergebnisse der Mathematik und ihrer
   Grenzgebiete 83, Springer-Verlag, Berlin, 1974, Zbl 0292.54001.
+* Ol'ga Sipacheva, *The Covering Dimension of the Sorgenfrey Plane*, arXiv:2110.08867 (2021)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -262,8 +264,8 @@ theorem setCoverOrder_range_le {X : Type*} {ι : Type*} (F : ι → Set X) :
   refine sSup_le ?_
   rintro d ⟨S, hSne, ⟨x, hx⟩, rfl⟩
   classical
-  let pick : Set.range F → ι := fun U ↦ U.2.choose
-  have hpick_eq (U : Set.range F) : F (pick U) = U.1 := U.2.choose_spec
+  let pick : Set.range F → ι := fun U ↦ U.property.choose
+  have hpick_eq (U : Set.range F) : F (pick U) = U.val := U.property.choose_spec
   have hpick_inj : Function.Injective pick := fun U₁ U₂ h ↦
     Subtype.ext ((hpick_eq U₁).symm.trans ((congrArg F h).trans (hpick_eq U₂)))
   let T : Finset ι := S.image pick
@@ -694,22 +696,22 @@ private lemma exists_unitInterval_partition_of_cozero {X : Type*} [TopologicalSp
   choose f hf using fun i ↦ mem_cozeroSets_iff_exists_unitInterval.mp (hUc i)
   let S : X → ℝ := fun x ↦ ∑ i : Fin k, (f i x : ℝ)
   have hS_cont : Continuous S :=
-    continuous_sum_fin _ fun i ↦ continuous_subtype_val.comp (f i).continuous
+    continuous_sum_fin _ fun i ↦ continuous_subtypeVal.comp (f i).continuous
   have hS_pos : ∀ x : X, 0 < S x := by
     intro x
     obtain ⟨i, hxi⟩ := mem_iUnion.mp (hUcov ▸ mem_univ x)
     have hfix : f i x ≠ 0 := by rw [hf i] at hxi; exact hxi
     have hpos_i : 0 < (f i x : ℝ) :=
-      lt_of_le_of_ne (f i x).2.1 (Subtype.coe_ne_coe.mpr hfix).symm
+      lt_of_le_of_ne (f i x).property.1 (Subtype.coe_ne_coe.mpr hfix).symm
     exact lt_of_lt_of_le hpos_i
-      (Finset.single_le_sum (fun j _ ↦ (f j x).2.1) (Finset.mem_univ i))
+      (Finset.single_le_sum (fun j _ ↦ (f j x).property.1) (Finset.mem_univ i))
   let h : Fin k → C(X, unitInterval) := fun i ↦
     ⟨fun x ↦ ⟨(f i x : ℝ) / S x,
-      ⟨div_nonneg (f i x).2.1 (hS_pos x).le,
-        div_le_one_of_le₀ (Finset.single_le_sum (fun j _ ↦ (f j x).2.1) (Finset.mem_univ i))
+      ⟨div_nonneg (f i x).property.1 (hS_pos x).le,
+        div_le_one_of_le₀ (Finset.single_le_sum (fun j _ ↦ (f j x).property.1) (Finset.mem_univ i))
           (hS_pos x).le⟩⟩,
       Continuous.subtype_mk
-        ((continuous_subtype_val.comp (f i).continuous).div hS_cont fun x ↦ (hS_pos x).ne') _⟩
+        ((continuous_subtypeVal.comp (f i).continuous).div hS_cont fun x ↦ (hS_pos x).ne') _⟩
   refine ⟨h, fun i ↦ ?_, fun x ↦ ?_⟩
   · ext x
     rw [hf i]
@@ -842,7 +844,7 @@ theorem hasCozeroCoveringDimLT_of_hasCozeroCoveringDimLT_stoneCech {X : Type u}
     have hsum_one : ∀ p : StoneCech X, ∑ i : Fin k, (ftilde i p : ℝ) = 1 := by
       let G : StoneCech X → ℝ := fun p ↦ ∑ i : Fin k, (ftilde i p : ℝ)
       have hGc : Continuous G :=
-        continuous_sum_fin _ fun i ↦ continuous_subtype_val.comp (ftilde i).continuous
+        continuous_sum_fin _ fun i ↦ continuous_subtypeVal.comp (ftilde i).continuous
       have hGeq : Set.range (stoneCechUnit (α := X)) ⊆ {p | G p = 1} := by
         rintro _ ⟨x, rfl⟩
         change (∑ i : Fin k,

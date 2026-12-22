@@ -67,6 +67,12 @@ ternary Cantor set `cantorSet : Set ℝ` (`Mathlib.Topology.Instances.CantorSet`
   `Dynamics.exists_cantorSet_minimal_weaklyMixing_homeomorph`
 - `Dynamics.not_isMinimalSubset_id_cantorSet`,
   `Dynamics.not_isTopologicallyWeaklyMixing_id_cantorSet`
+
+## References
+
+* Alejandro Illanes, Verónica Martínez-de-la-Vega, Jorge M. Martínez-Montejano, Daria Michalik,
+  *Diagonals separating the square of a continuum*, arXiv:2212.09893 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -154,8 +160,8 @@ theorem isCantorSet_chaconSubshift : Descriptive.IsCantorSet (chaconSubshift : S
       isTotallyDisconnected_of_totallyDisconnectedSpace (chaconSubshift : Set (ℤ → Bool))⟩
   obtain ⟨y, ⟨hyU, -⟩, hyne⟩ := preperfect_iff_nhds.mp
     (PerfectSpace.univ_preperfect (α := chaconSubshift)) ⟨x, hx⟩ trivial
-    (Subtype.val ⁻¹' U) (continuous_subtype_val.continuousAt.preimage_mem_nhds hU)
-  exact ⟨y.1, ⟨hyU, y.2⟩, fun h ↦ hyne (Subtype.ext h)⟩
+    (Subtype.val ⁻¹' U) (continuous_subtypeVal.continuousAt.preimage_mem_nhds hU)
+  exact ⟨y.val, ⟨hyU, y.property⟩, fun h ↦ hyne (Subtype.ext h)⟩
 
 /-- Existence of a homeomorphism between `chaconSubshift` and the ternary Cantor set
 `cantorSet`. -/
@@ -291,11 +297,11 @@ theorem isTopologicallyWeaklyMixing_chaconShiftHomeomorph :
     simpa only [coe_chaconShiftHomeomorph] using isMinimalSubset_chaconSubshift
   let e : chaconSubshift ≃ₜ Ytop :=
     { toFun := fun x ↦ ⟨x, Set.mem_univ x⟩
-      invFun := fun y ↦ y.1
+      invFun := fun y ↦ y.val
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       continuous_toFun := continuous_id.subtype_mk _
-      continuous_invFun := continuous_subtype_val }
+      continuous_invFun := continuous_subtypeVal }
   have hsemi : Function.Semiconj e chaconShiftHomeomorph Ytop.restrictHomeomorph :=
     fun _ ↦ rfl
   have hUE_shift : MeasureTheory.IsUniquelyErgodic (⇑chaconShiftHomeomorph) := by
@@ -403,8 +409,8 @@ theorem not_isTopologicallyWeaklyMixing_id_cantorSet :
   have htr := hwm.isTopologicallyTransitive
   let U : Set cantorSet := Subtype.val ⁻¹' Set.Iio (1 / 8 : ℝ)
   let V : Set cantorSet := Subtype.val ⁻¹' Set.Ioi (1 / 8 : ℝ)
-  have hUo : IsOpen U := isOpen_Iio.preimage continuous_subtype_val
-  have hVo : IsOpen V := isOpen_Ioi.preimage continuous_subtype_val
+  have hUo : IsOpen U := isOpen_Iio.preimage continuous_subtypeVal
+  have hVo : IsOpen V := isOpen_Ioi.preimage continuous_subtypeVal
   have hUne : U.Nonempty := ⟨⟨0, zero_mem_cantorSet⟩, by dsimp [U]; norm_num⟩
   have hVne : V.Nonempty := ⟨⟨1 / 4, quarter_mem_cantorSet⟩, by dsimp [V]; norm_num⟩
   obtain ⟨n, y, ⟨x, hxU, hxy⟩, hyV⟩ := htr U V hUo hUne hVo hVne

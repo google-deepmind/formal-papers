@@ -4,7 +4,9 @@ public import PaperLib.Probability.Malliavin.ClarkOconeStein.Basic
 
 import PaperLib.Probability.Malliavin.DerivativeSkorokhod.HermiteSobolev
 import Mathlib.Analysis.Calculus.ParametricIntegral
-import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Linear
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 
 /-!
 # Discrete-Coordinate Clark–Ocone Representation and Predictable Covariance Identities

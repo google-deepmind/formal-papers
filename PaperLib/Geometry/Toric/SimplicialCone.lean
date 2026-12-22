@@ -246,7 +246,7 @@ theorem raySublattice_le_coneSublattice (hi : IsIntegralLattice i) (hσ : IsTori
   rw [raySublattice_def, AddSubgroup.closure_le]
   rintro _ ⟨ρ, rfl⟩
   exact mem_coneSublattice.2
-    (Submodule.subset_span (ρ.1.isFaceOf.le (primitiveGenerator_mem hi hσ ρ)))
+    (Submodule.subset_span (ρ.val.isFaceOf.le (primitiveGenerator_mem hi hσ ρ)))
 
 /-- The real linear span of the image of `raySublattice` equals the real linear span of the cone
 `σ`. -/
@@ -295,7 +295,7 @@ theorem isSimplicialCone_iff_linearIndependent_primitiveGenerator
         ∃ c : ℝ, c ≠ 0 ∧ c • v (e ρ) = i (primitiveGenerator hi hσ ρ) := by
       have hmem : v (e ρ) ∈ ρ :=
         (apply_mem_iff_toricRayEquivOfLinearIndependent v hv hcone ρ (e ρ)).2 rfl
-      have hρeq := ρ.eq_hull_singleton (hσ.salient.anti ρ.1.isFaceOf.le) hmem (hv.ne_zero (e ρ))
+      have hρeq := ρ.eq_hull_singleton (hσ.salient.anti ρ.val.isFaceOf.le) hmem (hv.ne_zero (e ρ))
       have hp : i (primitiveGenerator hi hσ ρ) ∈ ρ.toPointedCone := primitiveGenerator_mem hi hσ ρ
       rw [hρeq] at hp
       obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1 (PointedCone.hull_le_span ℝ _ hp)
@@ -376,8 +376,8 @@ theorem IsSimplicialCone.coe_rayBasis_apply
 `A`, bridging `Submodule.module` and `AddCommGroup.toIntModule`. -/
 private def toIntSubmoduleLinearEquiv {M : Type*} [AddCommGroup M] (A : AddSubgroup M) :
     A.toIntSubmodule ≃ₗ[ℤ] A where
-  toFun x := ⟨x.1, x.2⟩
-  invFun x := ⟨x.1, x.2⟩
+  toFun x := ⟨x.val, x.property⟩
+  invFun x := ⟨x.val, x.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_add' _ _ := rfl
@@ -406,7 +406,7 @@ theorem IsSimplicialCone.finrank_coneSublattice
       (linearIndependent_comp_iff_of_liftBaseChange_injective
         hi.isBaseChange.liftBaseChange_injective).2 hliN
     let vSpan : Fin m → Submodule.span ℝ (σ : Set V) :=
-      fun j ↦ ⟨i (bC j : N), mem_coneSublattice.1 (bC j).2⟩
+      fun j ↦ ⟨i (bC j : N), mem_coneSublattice.1 (bC j).property⟩
     have hliSpan : LinearIndependent ℝ vSpan :=
       LinearIndependent.of_comp (Submodule.span ℝ (σ : Set V)).subtype hliV
     have hle := hliSpan.fintype_card_le_finrank
@@ -913,15 +913,15 @@ private theorem squarePyramidRay_injective : Function.Injective squarePyramidRay
 
 private theorem squarePyramidRay_surjective : Function.Surjective squarePyramidRay := by
   intro ρ
-  have hρ := ρ.1.isFaceOf.eq_hull_inter_of_eq_hull squarePyramidCone_eq_hull_range
+  have hρ := ρ.val.isFaceOf.eq_hull_inter_of_eq_hull squarePyramidCone_eq_hull_range
   have hne : (Set.range pyramidGensR ∩ (ρ.toPointedCone : Set (Fin 3 → ℝ))).Nonempty := by
-    rw [Set.nonempty_iff_ne_empty]
+    rw [← Set.ne_empty_iff_nonempty]
     intro hemp
     rw [hemp] at hρ
     exact ρ.toPointedCone_ne_bot (by simpa using hρ)
   obtain ⟨_, ⟨⟨k, rfl⟩, hk⟩⟩ := hne
   have hcone : ρ.toPointedCone = PointedCone.hull ℝ {pyramidGensR k} :=
-    ρ.eq_hull_singleton (isToricCone_squarePyramidCone.salient.anti ρ.1.isFaceOf.le) hk
+    ρ.eq_hull_singleton (isToricCone_squarePyramidCone.salient.anti ρ.val.isFaceOf.le) hk
       (pyramidGensR_ne_zero k)
   exact ⟨k, ToricRay.toPointedCone_injective hcone.symm⟩
 

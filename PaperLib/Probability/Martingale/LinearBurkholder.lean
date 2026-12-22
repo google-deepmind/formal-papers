@@ -50,6 +50,12 @@ witnesses:
   `Martingale.integral_partialSups_abs_rpow_le_add_linear_mul_quadraticVariation`.
 * `MeasureTheory.exists_nontrivial_martingale_linear_burkholder`,
   `MeasureTheory.exists_nonzero_initial_not_linear_burkholder`.
+
+## References
+
+* Eric Moulines, Alexey Naumov, Sergey Samsonov, *A note on concentration inequalities for the
+  overlapped batch mean variance estimators for Markov chains*, arXiv:2505.08456 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -320,10 +326,9 @@ private lemma martingale_stopped_sub_zero [SigmaFiniteFiltration μ ℱ]
     {M : ℕ → Ω → ℝ} (hM : Martingale M ℱ μ) (N : ℕ) :
     Martingale (fun n ω ↦ M (min n N) ω - M 0 ω) ℱ μ := by
   refine Martingale.sub ⟨fun n ↦ (hM.stronglyMeasurable (min n N)).mono (ℱ.mono (min_le_left n N)),
-    fun s t hst ↦ ?_⟩ ⟨fun n ↦ (hM.stronglyMeasurable 0).mono (ℱ.mono (Nat.zero_le n)),
-      fun s _ _ ↦ (condExp_of_stronglyMeasurable (ℱ.le s)
+    fun {s t} hst ↦ ?_⟩ ⟨fun n ↦ (hM.stronglyMeasurable 0).mono (ℱ.mono (Nat.zero_le n)),
+      fun {s _} _ ↦ (condExp_of_stronglyMeasurable (ℱ.le s)
         ((hM.stronglyMeasurable 0).mono (ℱ.mono (Nat.zero_le s))) (hM.integrable 0)).eventuallyEq⟩
-  dsimp only
   by_cases hs : s ≤ N
   · rw [min_eq_left hs]; exact hM.condExp_ae_eq (le_min hst hs)
   · have hN : N < s := not_le.mp hs

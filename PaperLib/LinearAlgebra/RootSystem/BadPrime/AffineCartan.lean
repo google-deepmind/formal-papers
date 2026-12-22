@@ -24,16 +24,16 @@ open scoped _root_.Matrix
 /-! ### 4b. Extended (untwisted affine) Cartan matrices and marks -/
 
 /-- The marks of the untwisted affine (extended) Dynkin diagram of `t`: `1` at the affine node
-`none` (`α₀ = -θ`) and the coefficients of the highest root `θ = ∑ mᵢ αᵢ` at the
-Bourbaki-numbered
-simple roots `some i`. -/
+`none` (`α₀ = -θ`) and the coefficients of the highest root `θ = ∑ mᵢ αᵢ` at the simple roots
+`some i` (in `t.cartanMatrix`'s node numbering: Bourbaki numbering except for `D n`, which uses
+Mathlib's reverse-Bourbaki `CartanMatrix.D` numbering). -/
 def affineMarks : (t : DynkinType) → Option (Fin t.rank) → ℤ
   | _, none => 1
   | .A _, some _ => 1
   | .B _, some i => if (i : ℕ) = 0 then 1 else 2
   | .C n, some i => if (i : ℕ) = n - 1 then 1 else 2
   | .D n, some i =>
-      if (i : ℕ) = 0 ∨ (i : ℕ) = n - 2 ∨ (i : ℕ) = n - 1 then 1 else 2
+      if (i : ℕ) = 0 ∨ (i : ℕ) = 1 ∨ (i : ℕ) = n - 1 then 1 else 2
   | .E6, some i => ![1, 2, 2, 3, 2, 1] i
   | .E7, some i => ![2, 2, 3, 4, 3, 2, 1] i
   | .E8, some i => ![2, 3, 4, 6, 5, 4, 3, 2] i
@@ -109,8 +109,8 @@ theorem isBadPrime_iff_exists_dvd_affineMarks {t : DynkinType} (ht : t.Valid) {p
     rw [isBadPrime_D]
     refine ⟨?_, ?_⟩
     · rintro rfl
-      refine ⟨some ⟨1, show 1 < n by omega⟩, ?_⟩
-      simp [affineMarks, show 1 ≠ n - 2 by omega, show 1 ≠ n - 1 by omega]
+      refine ⟨some ⟨2, show 2 < n by omega⟩, ?_⟩
+      simp [affineMarks, show 2 ≠ n - 1 by omega]
     · rintro ⟨k, hdvd⟩
       rcases k with _ | i
       · simp only [affineMarks_none] at hdvd
@@ -189,9 +189,11 @@ theorem isBadPrime_iff_exists_dvd_affineMarks {t : DynkinType} (ht : t.Valid) {p
       omega
 
 /-- The untwisted affine (extended) Cartan matrix of a Dynkin type `t`, indexed by
-`Option (Fin t.rank)` with the affine simple root `α₀ = -θ` at `none` and the Bourbaki-numbered
-simple roots at `some i`. Deleting `none` recovers `t.cartanMatrix`, and `t.affineMarks` is a left
-null vector (`TauCeti.DynkinType.affineMarks_vecMul_extendedCartanMatrix`). -/
+`Option (Fin t.rank)` with the affine simple root `α₀ = -θ` at `none` and the simple roots at
+`some i` (in `t.cartanMatrix`'s node numbering: Bourbaki numbering except for `D n`, which uses
+Mathlib's reverse-Bourbaki `CartanMatrix.D` numbering). Deleting `none` recovers `t.cartanMatrix`,
+and `t.affineMarks` is a left null vector
+(`TauCeti.DynkinType.affineMarks_vecMul_extendedCartanMatrix`). -/
 def extendedCartanMatrix : (t : DynkinType) →
     Matrix (Option (Fin t.rank)) (Option (Fin t.rank)) ℤ
   | .A _, none, none => 2
@@ -211,8 +213,8 @@ def extendedCartanMatrix : (t : DynkinType) →
   | .C _, some i, none => if (i : ℕ) = 0 then -1 else 0
   | .D _, none, none => 2
   | .D n, some i, some j => CartanMatrix.D n i j
-  | .D _, none, some j => if (j : ℕ) = 1 then -1 else 0
-  | .D _, some i, none => if (i : ℕ) = 1 then -1 else 0
+  | .D n, none, some j => if (j : ℕ) = n - 2 then -1 else 0
+  | .D n, some i, none => if (i : ℕ) = n - 2 then -1 else 0
   | .E6, none, none => 2
   | .E6, some i, some j => CartanMatrix.E 6 i j
   | .E6, none, some j => if (j : ℕ) = 1 then -1 else 0
@@ -565,75 +567,78 @@ theorem affineMarks_vecMul_extendedCartanMatrix {t : DynkinType} (ht : t.Valid) 
     change (∑ k : Option (Fin n), (D n).affineMarks k * M k v) = 0
     rw [Fintype.sum_option]; dsimp only [affineMarks]; rw [one_mul]
     rcases v with _ | j
-    · rw [sum_fin_eq_of_support_one (a := ⟨1, by omega⟩)]
+    · rw [sum_fin_eq_of_support_one (a := ⟨n - 2, by omega⟩)]
       · have h0 : M none none = 2 := rfl
-        have h1 : M (some ⟨1, by omega⟩) none = -1 := by
+        have h1 : M (some ⟨n - 2, by omega⟩) none = -1 := by
           dsimp only [M, extendedCartanMatrix]; split_ifs <;> omega
-        rw [h0, h1]; dsimp only; simp only [one_ne_zero, false_or]; split_ifs <;> omega
+        rw [h0, h1]; dsimp only; split_ifs <;> omega
       · intro i hi
-        have hi1 : (i : ℕ) ≠ 1 := fun h ↦ hi (Fin.ext h)
+        have hi1 : (i : ℕ) ≠ n - 2 := fun h ↦ hi (Fin.ext h)
         have hm : M (some i) none = 0 := by
           dsimp only [M, extendedCartanMatrix]; split_ifs <;> omega
         rw [hm, mul_zero]
     · by_cases hj0 : (j : ℕ) = 0
-      · rw [sum_fin_eq_of_support_two (a := j) (b := ⟨1, by omega⟩)
+      · rw [sum_fin_eq_of_support_two (a := j) (b := ⟨2, by omega⟩)
           (by simp only [ne_eq, Fin.ext_iff]; omega)]
         · have h0 : M none (some j) = 0 := by
             dsimp only [M, extendedCartanMatrix]; split_ifs <;> omega
           have h1 : M (some j) (some j) = 2 := by
             dsimp only [M, extendedCartanMatrix, CartanMatrix.D, Matrix.of_apply]; simp
-          have h2 : M (some ⟨1, by omega⟩) (some j) = -1 := by
+          have h2 : M (some ⟨2, by omega⟩) (some j) = -1 := by
             dsimp only [M, extendedCartanMatrix, CartanMatrix.D, Matrix.of_apply]
-            simp only [Fin.ext_iff]; split_ifs <;> omega
+            simp only [Fin.ext_iff]; grind
           rw [h0, h1, h2]; dsimp only
-          simp only [hj0, true_or, one_ne_zero, false_or, ↓reduceIte]
-          split_ifs <;> omega
+          simp only [hj0, true_or, show ¬ ((2 : ℕ) = 0 ∨ 2 = 1 ∨ 2 = n - 1) by omega, ↓reduceIte]
+          omega
         · intro i hia hib
           have h1 : (i : ℕ) ≠ 0 := fun h ↦ hia (Fin.ext (by omega))
-          have h2 : (i : ℕ) ≠ 1 := fun h ↦ hib (Fin.ext h)
+          have h2 : (i : ℕ) ≠ 2 := fun h ↦ hib (Fin.ext h)
           have h0 : M (some i) (some j) = 0 := by
             dsimp only [M, extendedCartanMatrix, CartanMatrix.D, Matrix.of_apply]
             simp only [Fin.ext_iff]; split_ifs <;> omega
           rw [h0, mul_zero]
-      · by_cases hj2 : (j : ℕ) = n - 2
-        · rw [sum_fin_eq_of_support_two (a := ⟨n - 3, by omega⟩) (b := j)
+      · by_cases hj1 : (j : ℕ) = 1
+        · rw [sum_fin_eq_of_support_two (a := j) (b := ⟨2, by omega⟩)
             (by simp only [ne_eq, Fin.ext_iff]; omega)]
           · have h0 : M none (some j) = 0 := by
               dsimp only [M, extendedCartanMatrix]; split_ifs <;> omega
-            have h1 : M (some ⟨n - 3, by omega⟩) (some j) = -1 := by
-              dsimp only [M, extendedCartanMatrix, CartanMatrix.D, Matrix.of_apply]
-              simp only [Fin.ext_iff]; split_ifs <;> omega
-            have h2 : M (some j) (some j) = 2 := by
+            have h1 : M (some j) (some j) = 2 := by
               dsimp only [M, extendedCartanMatrix, CartanMatrix.D, Matrix.of_apply]; simp
-            rw [h0, h1, h2]; dsimp only; split_ifs <;> omega
+            have h2 : M (some ⟨2, by omega⟩) (some j) = -1 := by
+              dsimp only [M, extendedCartanMatrix, CartanMatrix.D, Matrix.of_apply]
+              simp only [Fin.ext_iff]; grind
+            rw [h0, h1, h2]; dsimp only
+            simp only [hj1, true_or, or_true,
+              show ¬ ((2 : ℕ) = 0 ∨ 2 = 1 ∨ 2 = n - 1) by omega, ↓reduceIte]
+            omega
           · intro i hia hib
-            have h1 : (i : ℕ) ≠ n - 3 := fun h ↦ hia (Fin.ext h)
-            have h2 : (i : ℕ) ≠ n - 2 := fun h ↦ hib (Fin.ext (by omega))
+            have h1 : (i : ℕ) ≠ 1 := fun h ↦ hia (Fin.ext (by omega))
+            have h2 : (i : ℕ) ≠ 2 := fun h ↦ hib (Fin.ext h)
             have h0 : M (some i) (some j) = 0 := by
               dsimp only [M, extendedCartanMatrix, CartanMatrix.D, Matrix.of_apply]
               simp only [Fin.ext_iff]; split_ifs <;> omega
             rw [h0, mul_zero]
-        · by_cases hj1 : (j : ℕ) = n - 1
-          · rw [sum_fin_eq_of_support_two (a := ⟨n - 3, by omega⟩) (b := j)
+        · by_cases hjn : (j : ℕ) = n - 1
+          · rw [sum_fin_eq_of_support_two (a := ⟨n - 2, by omega⟩) (b := j)
               (by simp only [ne_eq, Fin.ext_iff]; omega)]
             · have h0 : M none (some j) = 0 := by
                 dsimp only [M, extendedCartanMatrix]; split_ifs <;> omega
-              have h1 : M (some ⟨n - 3, by omega⟩) (some j) = -1 := by
+              have h1 : M (some ⟨n - 2, by omega⟩) (some j) = -1 := by
                 dsimp only [M, extendedCartanMatrix, CartanMatrix.D, Matrix.of_apply]
                 simp only [Fin.ext_iff]; split_ifs <;> omega
               have h2 : M (some j) (some j) = 2 := by
                 dsimp only [M, extendedCartanMatrix, CartanMatrix.D, Matrix.of_apply]; simp
               rw [h0, h1, h2]; dsimp only; split_ifs <;> omega
             · intro i hia hib
-              have h1 : (i : ℕ) ≠ n - 3 := fun h ↦ hia (Fin.ext h)
+              have h1 : (i : ℕ) ≠ n - 2 := fun h ↦ hia (Fin.ext h)
               have h2 : (i : ℕ) ≠ n - 1 := fun h ↦ hib (Fin.ext (by omega))
               have h0 : M (some i) (some j) = 0 := by
                 dsimp only [M, extendedCartanMatrix, CartanMatrix.D, Matrix.of_apply]
                 simp only [Fin.ext_iff]; split_ifs <;> omega
               rw [h0, mul_zero]
-          · by_cases hj3 : (j : ℕ) = n - 3
-            · rw [sum_fin_eq_of_support_four (a := ⟨n - 4, by omega⟩) (b := j)
-                (c := ⟨n - 2, by omega⟩) (d := ⟨n - 1, by omega⟩)
+          · by_cases hj2 : (j : ℕ) = 2
+            · rw [sum_fin_eq_of_support_four (a := ⟨0, by omega⟩) (b := ⟨1, by omega⟩)
+                (c := j) (d := ⟨3, by omega⟩)
                 (by simp only [ne_eq, Fin.ext_iff]; omega)
                 (by simp only [ne_eq, Fin.ext_iff]; omega)
                 (by simp only [ne_eq, Fin.ext_iff]; omega)
@@ -642,23 +647,27 @@ theorem affineMarks_vecMul_extendedCartanMatrix {t : DynkinType} (ht : t.Valid) 
                 (by simp only [ne_eq, Fin.ext_iff]; omega)]
               · have h0 : M none (some j) = if n = 4 then -1 else 0 := by
                   dsimp only [M, extendedCartanMatrix]; split_ifs <;> omega
-                have h1 : M (some ⟨n - 4, by omega⟩) (some j) = -1 := by
+                have h1 : M (some ⟨0, by omega⟩) (some j) = -1 := by
                   dsimp only [M, extendedCartanMatrix, CartanMatrix.D, Matrix.of_apply]
                   simp only [Fin.ext_iff]; split_ifs <;> omega
-                have h2 : M (some j) (some j) = 2 := by
+                have h2 : M (some ⟨1, by omega⟩) (some j) = -1 := by
+                  dsimp only [M, extendedCartanMatrix, CartanMatrix.D, Matrix.of_apply]
+                  simp only [Fin.ext_iff]; split_ifs <;> omega
+                have h3 : M (some j) (some j) = 2 := by
                   dsimp only [M, extendedCartanMatrix, CartanMatrix.D, Matrix.of_apply]; simp
-                have h3 : M (some ⟨n - 2, by omega⟩) (some j) = -1 := by
+                have h4 : M (some ⟨3, by omega⟩) (some j) = -1 := by
                   dsimp only [M, extendedCartanMatrix, CartanMatrix.D, Matrix.of_apply]
                   simp only [Fin.ext_iff]; split_ifs <;> omega
-                have h4 : M (some ⟨n - 1, by omega⟩) (some j) = -1 := by
-                  dsimp only [M, extendedCartanMatrix, CartanMatrix.D, Matrix.of_apply]
-                  simp only [Fin.ext_iff]; split_ifs <;> omega
-                rw [h0, h1, h2, h3, h4]; dsimp only; split_ifs <;> omega
+                rw [h0, h1, h2, h3, h4]; dsimp only
+                simp only [hj2, true_or, or_true,
+                  show ¬ ((2 : ℕ) = 0 ∨ 2 = 1 ∨ 2 = n - 1) by omega,
+                  show ((3 : ℕ) = 0 ∨ 3 = 1 ∨ 3 = n - 1) ↔ n = 4 by omega, ↓reduceIte]
+                split_ifs <;> omega
               · intro i hia hib hic hid
-                have h1 : (i : ℕ) ≠ n - 4 := fun h ↦ hia (Fin.ext h)
-                have h2 : (i : ℕ) ≠ n - 3 := fun h ↦ hib (Fin.ext (by omega))
-                have h3 : (i : ℕ) ≠ n - 2 := fun h ↦ hic (Fin.ext h)
-                have h4 : (i : ℕ) ≠ n - 1 := fun h ↦ hid (Fin.ext h)
+                have h1 : (i : ℕ) ≠ 0 := fun h ↦ hia (Fin.ext h)
+                have h2 : (i : ℕ) ≠ 1 := fun h ↦ hib (Fin.ext h)
+                have h3 : (i : ℕ) ≠ 2 := fun h ↦ hic (Fin.ext (by omega))
+                have h4 : (i : ℕ) ≠ 3 := fun h ↦ hid (Fin.ext h)
                 have h0 : M (some i) (some j) = 0 := by
                   dsimp only [M, extendedCartanMatrix, CartanMatrix.D, Matrix.of_apply]
                   simp only [Fin.ext_iff]; split_ifs <;> omega
@@ -669,7 +678,7 @@ theorem affineMarks_vecMul_extendedCartanMatrix {t : DynkinType} (ht : t.Valid) 
                 (by simp only [ne_eq, Fin.ext_iff]; omega)
                 (by simp only [ne_eq, Fin.ext_iff]; omega)]
               · have hjlt : (j : ℕ) < n := j.isLt
-                have h0 : M none (some j) = if (j : ℕ) = 1 then -1 else 0 := rfl
+                have h0 : M none (some j) = if (j : ℕ) = n - 2 then -1 else 0 := rfl
                 have h1 : M (some ⟨(j : ℕ) - 1, by omega⟩) (some j) = -1 := by
                   dsimp only [M, extendedCartanMatrix, CartanMatrix.D, Matrix.of_apply]
                   simp only [Fin.ext_iff]; split_ifs <;> omega
@@ -677,10 +686,13 @@ theorem affineMarks_vecMul_extendedCartanMatrix {t : DynkinType} (ht : t.Valid) 
                   dsimp only [M, extendedCartanMatrix, CartanMatrix.D, Matrix.of_apply]; simp
                 have h3 : M (some ⟨(j : ℕ) + 1, by omega⟩) (some j) = -1 := by
                   dsimp only [M, extendedCartanMatrix, CartanMatrix.D, Matrix.of_apply]
-                  simp only [Fin.ext_iff, true_and]; split_ifs <;> omega
+                  simp only [Fin.ext_iff]; grind
                 rw [h0, h1, h2, h3]; dsimp only
-                simp only [hj0, hj2, hj1, Nat.add_eq_zero_iff, one_ne_zero, and_false,
-                  false_or, or_false, ↓reduceIte]
+                simp only [show ¬ ((j : ℕ) - 1 = 0 ∨ (j : ℕ) - 1 = 1 ∨ (j : ℕ) - 1 = n - 1) by
+                    omega,
+                  show ¬ ((j : ℕ) = 0 ∨ (j : ℕ) = 1 ∨ (j : ℕ) = n - 1) by omega,
+                  show ((j : ℕ) + 1 = 0 ∨ (j : ℕ) + 1 = 1 ∨ (j : ℕ) + 1 = n - 1) ↔
+                    (j : ℕ) = n - 2 by omega, ↓reduceIte]
                 split_ifs <;> omega
               · intro i hia hib hic
                 have h1 : (i : ℕ) ≠ (j : ℕ) - 1 := fun h ↦ hia (Fin.ext h)

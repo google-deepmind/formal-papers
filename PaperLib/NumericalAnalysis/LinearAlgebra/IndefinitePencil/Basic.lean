@@ -13,7 +13,7 @@ public import Mathlib.LinearAlgebra.Matrix.Trace
 
 import PaperLib.Analysis.InnerProductSpace.RayleighTrace
 import PaperLib.Analysis.Matrix.CongruenceDiag
-import TauCeti.Analysis.Matrix.HermitianSignature.Basic
+import TauCeti.Analysis.Matrix.Hermitian.Signature.Basic
 
 /-!
 # Indefinite Matrix Pencils, Normalized Signature Diagonalization, and Trace Minimization
@@ -72,6 +72,11 @@ is the canonical indefinite signature matrix (`Matrix.indefiniteSignature`):
   `Matrix.trace_transpose_mul_mul_eq_of_eigenvectors`,
   `Matrix.PosDef.exists_eigenvectors_indefinitePencil`: Kovač-Striko–Veselić trace minimization and
   eigenvector attainment.
+
+## References
+
+* Eric Hallman, *A Variational Equation and Lower Bound for the Linear Least-Squares Backward
+  Error*, arXiv:2605.09211 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -342,14 +347,14 @@ theorem PosDef.exists_indefiniteSignature_congruence_diag_pos {n d : ℕ}
   let eNeg : Fin d ≃ {k : Fin n ⊕ Fin d // d0 k < 0} :=
     (Fintype.equivFinOfCardEq hnegSubtypeCard).symm
   let σ : Fin n ⊕ Fin d ≃ Fin n ⊕ Fin d :=
-    { toFun := Sum.elim (fun i ↦ (ePos i).1) (fun j ↦ (eNeg j).1)
+    { toFun := Sum.elim (fun i ↦ (ePos i).val) (fun j ↦ (eNeg j).val)
       invFun := fun k ↦
         if hk : 0 < d0 k then Sum.inl (ePos.symm ⟨k, hk⟩)
         else Sum.inr (eNeg.symm ⟨k, lt_of_le_of_ne (not_lt.mp hk) (hd0_ne k)⟩)
       left_inv := by
         rintro (i | j)
-        · simp [(ePos i).2]
-        · have hj : ¬ 0 < d0 (eNeg j).1 := not_lt.mpr (eNeg j).2.le
+        · simp [(ePos i).property]
+        · have hj : ¬ 0 < d0 (eNeg j).val := not_lt.mpr (eNeg j).property.le
           simp [hj]
       right_inv := by
         intro k
@@ -385,7 +390,7 @@ theorem PosDef.exists_indefiniteSignature_congruence_diag_pos {n d : ℕ}
     · subst h
       simp only [↓reduceIte]
       rcases k with i | j
-      · have hpos : 0 < d0 (σ (Sum.inl i)) := (ePos i).2
+      · have hpos : 0 < d0 (σ (Sum.inl i)) := (ePos i).property
         have habs : |d0 (σ (Sum.inl i))| = d0 (σ (Sum.inl i)) := abs_of_pos hpos
         have hsq : s (Sum.inl i) * d0 (σ (Sum.inl i)) * s (Sum.inl i) = 1 := by
           have hrt : Real.sqrt (d0 (σ (Sum.inl i))) ≠ 0 := (Real.sqrt_pos.mpr hpos).ne'
@@ -393,7 +398,7 @@ theorem PosDef.exists_indefiniteSignature_congruence_diag_pos {n d : ℕ}
           field_simp [hrt]
           rw [Real.sq_sqrt hpos.le]
         simpa using hsq
-      · have hneg : d0 (σ (Sum.inr j)) < 0 := (eNeg j).2
+      · have hneg : d0 (σ (Sum.inr j)) < 0 := (eNeg j).property
         have habs : |d0 (σ (Sum.inr j))| = -d0 (σ (Sum.inr j)) := abs_of_neg hneg
         have hsq : s (Sum.inr j) * d0 (σ (Sum.inr j)) * s (Sum.inr j) = -1 := by
           have hrt : Real.sqrt (-d0 (σ (Sum.inr j))) ≠ 0 :=
@@ -608,7 +613,7 @@ private lemma exists_unit_ker_inl_le_neg_eigenvalue (n d : ℕ)
   obtain ⟨x, hxW, hx1, hxle⟩ :=
     hT.neg.exists_unit_vector_re_inner_le_eigenvalue_of_le_finrank hn k' W hdim
   have hneg_eig : hT.neg.eigenvalues hn k' = -hT.eigenvalues hn ⟨n + j, by omega⟩ := by
-    rw [hT.eigenvalues_neg hn k', LinearMap.IsSymmetric.eigenvaluesAsc_def]
+    rw [hT.eigenvalues_neg hn k']
     congr 2
     ext
     simp only [Fin.val_rev, hk'_val]
@@ -952,22 +957,22 @@ theorem trace_transpose_mul_mul_ge_of_posSemidef {n d : ℕ}
     {A : Matrix (Fin n ⊕ Fin d) (Fin n ⊕ Fin d) ℝ} (hA : A.PosSemidef)
     {X : Matrix (Fin n ⊕ Fin d) (Fin d) ℝ}
     (hX : Xᵀ * indefiniteSignature n d * X = -1) :
-    -(∑ j : Fin d, indefinitePencilEigenvalues₀ n d A ⟨n + j.1, by omega⟩) ≤
+    -(∑ j : Fin d, indefinitePencilEigenvalues₀ n d A ⟨n + j.val, by omega⟩) ≤
       (Xᵀ * A * X).trace := by
   let eig := indefinitePencilEigenvalues₀ n d A
-  let sNeg : Finset (Fin d) := Finset.univ.filter (fun j : Fin d ↦ eig ⟨n + j.1, by omega⟩ < 0)
+  let sNeg : Finset (Fin d) := Finset.univ.filter (fun j : Fin d ↦ eig ⟨n + j.val, by omega⟩ < 0)
   let r := sNeg.card
   let eNeg : Fin r ≃ sNeg := sNeg.equivFin.symm
-  let idx : Fin r → Fin (n + d) := fun m ↦ ⟨n + (eNeg m).1.1, by omega⟩
+  let idx : Fin r → Fin (n + d) := fun m ↦ ⟨n + (eNeg m).val.val, by omega⟩
   have hidx_inj : Function.Injective idx := by
     intro m₁ m₂ h
-    have h1 : (eNeg m₁).1.1 = (eNeg m₂).1.1 := by
+    have h1 : (eNeg m₁).val.val = (eNeg m₂).val.val := by
       have := congrArg (Fin.val : Fin (n + d) → ℕ) h
       dsimp [idx] at this
       omega
     exact eNeg.injective (Subtype.ext (Fin.ext h1))
   have hidx_neg : ∀ m, eig (idx m) < 0 :=
-    fun m ↦ (Finset.mem_filter.mp (eNeg m).2).2
+    fun m ↦ (Finset.mem_filter.mp (eNeg m).property).2
   obtain ⟨hμ_pos, hWJW, hAW, _⟩ :=
     neg_eigenvector_family_spec hA idx hidx_inj hidx_neg
   let S := CFC.sqrt A
@@ -1071,23 +1076,23 @@ theorem trace_transpose_mul_mul_ge_of_posSemidef {n d : ℕ}
     rw [h1] at hlb
     exact le_mul_of_one_le_right (hμ_pos m).le hlb
   have hsum_eq :
-      ∑ m : Fin r, μ m = -(∑ j : Fin d, eig ⟨n + j.1, by omega⟩) := by
+      ∑ m : Fin r, μ m = -(∑ j : Fin d, eig ⟨n + j.val, by omega⟩) := by
     rw [← Finset.sum_neg_distrib]
-    have hbij : ∑ m : Fin r, μ m = ∑ j ∈ sNeg, -eig ⟨n + j.1, by omega⟩ := by
-      refine Finset.sum_bij (fun m _ ↦ (eNeg m).1) (fun m _ ↦ (eNeg m).2)
+    have hbij : ∑ m : Fin r, μ m = ∑ j ∈ sNeg, -eig ⟨n + j.val, by omega⟩ := by
+      refine Finset.sum_bij (fun m _ ↦ (eNeg m).val) (fun m _ ↦ (eNeg m).property)
         (fun m₁ _ m₂ _ h ↦ eNeg.injective (Subtype.ext h))
         (fun j hj ↦ ⟨eNeg.symm ⟨j, hj⟩, Finset.mem_univ _, by simp⟩)
         (fun m _ ↦ rfl)
     have hsplit :
-        (∑ j : Fin d, -eig ⟨n + j.1, by omega⟩) =
-          ∑ j ∈ sNeg, -eig ⟨n + j.1, by omega⟩ := by
+        (∑ j : Fin d, -eig ⟨n + j.val, by omega⟩) =
+          ∑ j ∈ sNeg, -eig ⟨n + j.val, by omega⟩ := by
       symm
       refine Finset.sum_subset (Finset.subset_univ sNeg) fun j _ hj ↦ ?_
-      have hle : eig ⟨n + j.1, by omega⟩ ≤ 0 :=
-        indefinitePencilEigenvalues₀_nonpos n d A j.2
-      have hnlt : ¬ eig ⟨n + j.1, by omega⟩ < 0 := by
+      have hle : eig ⟨n + j.val, by omega⟩ ≤ 0 :=
+        indefinitePencilEigenvalues₀_nonpos n d A j.isLt
+      have hnlt : ¬ eig ⟨n + j.val, by omega⟩ < 0 := by
         simpa [sNeg] using hj
-      have heq0 : eig ⟨n + j.1, by omega⟩ = 0 := le_antisymm hle (not_lt.mp hnlt)
+      have heq0 : eig ⟨n + j.val, by omega⟩ = 0 := le_antisymm hle (not_lt.mp hnlt)
       simp [heq0]
     exact hbij.trans hsplit.symm
   rw [← hsum_eq]
@@ -1103,10 +1108,10 @@ theorem trace_transpose_mul_mul_eq_of_eigenvectors {n d : ℕ}
     (hX : Xᵀ * indefiniteSignature n d * X = -1)
     (heig : ∀ j : Fin d,
       A *ᵥ (fun r ↦ X r j) =
-        indefinitePencilEigenvalues₀ n d A ⟨n + j.1, by omega⟩ •
+        indefinitePencilEigenvalues₀ n d A ⟨n + j.val, by omega⟩ •
           (indefiniteSignature n d *ᵥ (fun r ↦ X r j))) :
     (Xᵀ * A * X).trace =
-      -(∑ j : Fin d, indefinitePencilEigenvalues₀ n d A ⟨n + j.1, by omega⟩) := by
+      -(∑ j : Fin d, indefinitePencilEigenvalues₀ n d A ⟨n + j.val, by omega⟩) := by
   simp only [Matrix.trace, Matrix.diag, ← Finset.sum_neg_distrib]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   have hcolA : (Xᵀ * A * X) j j = (fun r ↦ X r j) ⬝ᵥ (A *ᵥ (fun r ↦ X r j)) := by
@@ -1136,16 +1141,16 @@ theorem PosDef.exists_eigenvectors_indefinitePencil {n d : ℕ}
       Xᵀ * indefiniteSignature n d * X = -1 ∧
       (∀ j : Fin d,
         A *ᵥ (fun r ↦ X r j) =
-          indefinitePencilEigenvalues₀ n d A ⟨n + j.1, by omega⟩ •
+          indefinitePencilEigenvalues₀ n d A ⟨n + j.val, by omega⟩ •
             (indefiniteSignature n d *ᵥ (fun r ↦ X r j))) ∧
       (Xᵀ * A * X).trace =
-        -(∑ j : Fin d, indefinitePencilEigenvalues₀ n d A ⟨n + j.1, by omega⟩) := by
-  let idx : Fin d → Fin (n + d) := fun j ↦ ⟨n + j.1, by omega⟩
+        -(∑ j : Fin d, indefinitePencilEigenvalues₀ n d A ⟨n + j.val, by omega⟩) := by
+  let idx : Fin d → Fin (n + d) := fun j ↦ ⟨n + j.val, by omega⟩
   have hidx_inj : Function.Injective idx := fun j₁ j₂ h ↦ by
     have := congrArg (Fin.val : Fin (n + d) → ℕ) h
     exact Fin.ext (by dsimp [idx] at this; omega)
   have hidx_neg : ∀ j : Fin d, indefinitePencilEigenvalues₀ n d A (idx j) < 0 :=
-    fun j ↦ hA.indefinitePencilEigenvalues₀_neg j.2
+    fun j ↦ hA.indefinitePencilEigenvalues₀_neg j.isLt
   obtain ⟨_, hWJW, _, hcol_eig⟩ :=
     neg_eigenvector_family_spec hA.posSemidef idx hidx_inj hidx_neg
   refine ⟨_, hWJW, hcol_eig, trace_transpose_mul_mul_eq_of_eigenvectors A hWJW hcol_eig⟩

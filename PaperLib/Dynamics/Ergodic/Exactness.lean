@@ -81,6 +81,11 @@ This module formalizes Rokhlin's theory of exact endomorphisms on finite measure
   `MeasureTheory.exists_nontrivial_isExact`,
   `MeasureTheory.exists_nontrivial_isStronglyMixing_and_not_isExact`,
   `MeasureTheory.exists_nontrivial_ergodic_and_not_isExact`.
+
+## References
+
+* Émilie Charlier, Célia Cisternino, Karma Dajani, *Dynamical behavior of alternate base
+  expansions*, arXiv:2102.08627 (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -1132,10 +1137,10 @@ any `x : AddCircle T`, the map `y ↦ n • y + x` is exact with respect to
 theorem isExact_nsmul_add_haarAddCircle {n : ℕ} (hn : 1 < n) (x : AddCircle T) :
     IsExact (fun y : AddCircle T ↦ n • y + x) (haarAddCircle : Measure (AddCircle T)) := by
   have hn1 : (n : ℤ) - 1 ≠ 0 := by omega
-  let a : AddCircle T := DivisibleBy.div x ((n : ℤ) - 1)
+  obtain ⟨a, ha'⟩ := IsDivisibleBy.exists_div x hn1
   have ha : (n : ℤ) • a - a = x := by
-    have h : ((n : ℤ) - 1) • a = x := DivisibleBy.div_cancel x hn1
-    rwa [sub_zsmul, one_zsmul] at h
+    rw [sub_eq_add_neg]
+    rwa [sub_zsmul, one_zsmul] at ha'
   let e : AddCircle T ≃ᵐ AddCircle T := MeasurableEquiv.addLeft (-a)
   have he : MeasurePreserving e haarAddCircle haarAddCircle :=
     measurePreserving_add_left haarAddCircle (-a)

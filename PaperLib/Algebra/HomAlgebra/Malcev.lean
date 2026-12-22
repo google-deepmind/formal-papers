@@ -57,6 +57,11 @@ defects over arbitrary commutative rings `R`:
 - `HomBracketAlgebra.SagleMalcev4`, `HomBracketAlgebra.sagleMalcev4Twist`,
   `HomBracketAlgebra.sagleMalcev4Twist_cyclic_morphDefect`,
   `HomBracketAlgebra.not_isHomMalcev_ofMalcevAlgebra_twistBy_sagleMalcev4Twist`
+
+## References
+
+* Marwa Ennaceur, *Spectral Theory and Almost Periodic Structures in Hom--Lie Banach Algebras*,
+  arXiv:2511.21026 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -840,16 +845,16 @@ def restrict (H : HomBracketAlgebra R M) (S : Submodule R M)
   twist := H.twist.restrict h_twist
   bracket :=
     { toFun := fun x ↦
-        { toFun := fun y ↦ ⟨H.bracket x.1 y.1, h_bracket x.1 x.2 y.1 y.2⟩
-          map_add' := fun y₁ y₂ ↦ Subtype.ext (map_add (H.bracket x.1) y₁.1 y₂.1)
-          map_smul' := fun r y ↦ Subtype.ext (map_smul (H.bracket x.1) r y.1) }
+        { toFun := fun y ↦ ⟨H.bracket x.val y.val, h_bracket x.val x.property y.val y.property⟩
+          map_add' := fun y₁ y₂ ↦ Subtype.ext (map_add (H.bracket x.val) y₁.val y₂.val)
+          map_smul' := fun r y ↦ Subtype.ext (map_smul (H.bracket x.val) r y.val) }
       map_add' := fun x₁ x₂ ↦ LinearMap.ext fun y ↦ Subtype.ext <| by
         simp only [LinearMap.coe_mk, AddHom.coe_mk, Submodule.coe_add, LinearMap.add_apply,
           map_add]
       map_smul' := fun r x ↦ LinearMap.ext fun y ↦ Subtype.ext <| by
         simp only [LinearMap.coe_mk, AddHom.coe_mk, SetLike.val_smul, LinearMap.smul_apply,
           map_smul, RingHom.id_apply] }
-  bracket_self x := Subtype.ext (H.bracket_self x.1)
+  bracket_self x := Subtype.ext (H.bracket_self x.val)
 
 @[simp, grind =] theorem coe_restrict_twist (H : HomBracketAlgebra R M) (S : Submodule R M)
     (h_twist : ∀ x ∈ S, H.twist x ∈ S)

@@ -59,27 +59,27 @@ variable {ι : Type*} {F : Filter ι} {G : ι → Type*} [∀ i, Group (G i)]
 
 /-- Group structure on the dependent filter product `F.Product G = ∏ i, G i / F`. -/
 instance instGroup : Group (F.Product G) where
-  mul_assoc a b c := Quotient.inductionOn₃' a b c fun x y z ↦
+  mul_assoc a b c := Quotient.inductionOn₃ a b c fun x y z ↦
     congrArg (fun f : (i : ι) → G i ↦ (f : F.Product G)) (mul_assoc x y z)
-  one_mul a := Quotient.inductionOn' a fun x ↦
+  one_mul a := Quotient.inductionOn a fun x ↦
     congrArg (fun f : (i : ι) → G i ↦ (f : F.Product G)) (one_mul x)
-  mul_one a := Quotient.inductionOn' a fun x ↦
+  mul_one a := Quotient.inductionOn a fun x ↦
     congrArg (fun f : (i : ι) → G i ↦ (f : F.Product G)) (mul_one x)
   npow n x := x ^ n
-  npow_zero a := Quotient.inductionOn' a fun x ↦
+  npow_zero a := Quotient.inductionOn a fun x ↦
     congrArg (fun f : (i : ι) → G i ↦ (f : F.Product G)) (pow_zero x)
-  npow_succ n a := Quotient.inductionOn' a fun x ↦
+  npow_succ n a := Quotient.inductionOn a fun x ↦
     congrArg (fun f : (i : ι) → G i ↦ (f : F.Product G)) (pow_succ x n)
-  div_eq_mul_inv a b := Quotient.inductionOn₂' a b fun x y ↦
+  div_eq_mul_inv a b := Quotient.inductionOn₂ a b fun x y ↦
     congrArg (fun f : (i : ι) → G i ↦ (f : F.Product G)) (div_eq_mul_inv x y)
   zpow z x := x ^ z
-  zpow_zero' a := Quotient.inductionOn' a fun x ↦
+  zpow_zero' a := Quotient.inductionOn a fun x ↦
     congrArg (fun f : (i : ι) → G i ↦ (f : F.Product G)) (DivInvMonoid.zpow_zero' x)
-  zpow_succ' n a := Quotient.inductionOn' a fun x ↦
+  zpow_succ' n a := Quotient.inductionOn a fun x ↦
     congrArg (fun f : (i : ι) → G i ↦ (f : F.Product G)) (DivInvMonoid.zpow_succ' n x)
-  zpow_neg' n a := Quotient.inductionOn' a fun x ↦
+  zpow_neg' n a := Quotient.inductionOn a fun x ↦
     congrArg (fun f : (i : ι) → G i ↦ (f : F.Product G)) (DivInvMonoid.zpow_neg' n x)
-  inv_mul_cancel a := Quotient.inductionOn' a fun x ↦
+  inv_mul_cancel a := Quotient.inductionOn a fun x ↦
     congrArg (fun f : (i : ι) → G i ↦ (f : F.Product G)) (inv_mul_cancel x)
 
 variable (F G) in
@@ -122,7 +122,7 @@ end Filter.Product
 
 namespace TauCeti.LimitGroup
 
-open GroupAlgGeom MarkedGroup
+open MarkedGroup
 
 attribute [local instance] TauCeti.Group.structureOfGroup
 
@@ -206,23 +206,11 @@ theorem MulEquiv.isLocallyFullyResiduallyFree_iff {H : Type*} [Group H] (e : G �
   ⟨fun h ↦ h.of_injective (f := e.symm.toMonoidHom) e.symm.injective,
    fun h ↦ h.of_injective (f := e.toMonoidHom) e.injective⟩
 
-/-- If a group `H` admits an injective homomorphism from a group `K`, then every universal sentence
-of the language of groups holding in `H` also holds in `K`. -/
-theorem realize_of_injective_of_isUniversal {K H : Type*} [Group K] [Group H]
-    {ι : K →* H} (hι : Function.Injective ι) {σ : Language.group.Sentence}
-    (hσ : σ.IsUniversal) (hH : H ⊨ σ) : K ⊨ σ := by
-  have hdisc : IsDiscriminatedBy (1 : Unit →* K) (1 : Unit →* H) :=
-    (IsDiscriminatedBy.self (1 : Unit →* H)).of_injective ⟨ι, fun _ ↦ by simp⟩ hι
-  exact hdisc.realize_of_isUniversal hσ hH
-
 /-- Isomorphism invariance of `IsUniversallyFree`. -/
 theorem MulEquiv.isUniversallyFree_iff {H : Type*} [Group H] (e : G ≃* H) :
     IsUniversallyFree G ↔ IsUniversallyFree H := by
-  have he (σ : Language.group.Sentence) (hσ : σ.IsUniversal) : G ⊨ σ ↔ H ⊨ σ :=
-    ⟨realize_of_injective_of_isUniversal (ι := e.symm.toMonoidHom) e.symm.injective hσ,
-     realize_of_injective_of_isUniversal (ι := e.toMonoidHom) e.injective hσ⟩
   simp only [TauCeti.LimitGroup.isUniversallyFree_iff]
-  exact forall₂_congr fun σ hσ ↦ by rw [he σ hσ]
+  exact forall₂_congr fun σ _ ↦ by rw [e.realize_sentence_iff σ]
 
 end Definitions
 
@@ -333,41 +321,11 @@ finitely generated subgroup of `G` also fails `σ`, so every universal sentence 
 `FreeGroup (Fin 2)` holds in `G`. -/
 theorem IsLocallyFullyResiduallyFree.realize_of_isUniversal {G : Type*} [Group G]
     (hG : IsLocallyFullyResiduallyFree G) {σ : Language.group.Sentence}
-    (hσ : σ.IsUniversal) (hF : FreeGroup (Fin 2) ⊨ σ) : G ⊨ σ := by
-  classical
-  let cG : Empty → G := Empty.elim
-  let cF : Empty → FreeGroup (Fin 2) := Empty.elim
-  let : (constantsOn Empty).Structure G := constantsOn.structure cG
-  let : (constantsOn Empty).Structure (FreeGroup (Fin 2)) := constantsOn.structure cF
-  have hσ' : ((Language.group.lhomWithConstants Empty).onSentence σ).IsUniversal :=
-    hσ.onBoundedFormula _
-  obtain ⟨k, systems, hsys⟩ := Language.group.universal_iff_no_solution hσ'
-  have hG' : G ⊨ (Language.group.lhomWithConstants Empty).onSentence σ := by
-    rw [hsys G cG]
-    rintro ⟨S, hS, v, hv⟩
-    let H : Subgroup G := (FreeGroup.lift v).range
-    have hHFG : Group.FG H := Group.fg_of_surjective (FreeGroup.lift v).rangeRestrict_surjective
-    have hHLim : IsLimitGroup H := (hG.isFullyResiduallyFree_subgroup H).isLimitGroup
-    let vH : Fin k → H := fun i ↦ (FreeGroup.lift v).rangeRestrict (FreeGroup.of i)
-    let cH : Empty → H := Empty.elim
-    let : (constantsOn Empty).Structure H := constantsOn.structure cH
-    have heval (w : FreeGroup (Fin k ⊕ Empty)) :
-        H.subtype (EqIneqSystem.eval vH cH w) = EqIneqSystem.eval v cG w := by
-      rw [← MonoidHom.comp_apply]
-      refine DFunLike.congr_fun (FreeGroup.ext_hom _ _ fun s ↦ ?_) w
-      rcases s with i | e
-      · simp [vH]
-      · exact e.elim
-    have hvH : S.IsSolution vH cH :=
-      EqIneqSystem.isSolution_of_forall S vH cH
-        (fun w hw ↦ H.subtype_injective
-          ((heval w).trans ((hv.eval_eq_one hw).trans (map_one _).symm)))
-        (fun w hw h1 ↦ hv.eval_ne_one hw ((heval w).symm.trans (by rw [h1, map_one])))
-    have hH_sat : H ⊨ σ := hHLim.isFullyResiduallyFree.realize_of_isUniversal hσ hF
-    have hH_sat' : H ⊨ (Language.group.lhomWithConstants Empty).onSentence σ := by
-      rwa [LHom.realize_onSentence]
-    exact (hsys H cH).1 hH_sat' ⟨S, hS, vH, hvH⟩
-  rwa [LHom.realize_onSentence] at hG'
+    (hσ : σ.IsUniversal) (hF : FreeGroup (Fin 2) ⊨ σ) : G ⊨ σ :=
+  Language.group.realize_of_isUniversal_of_forall_closure hσ fun s ↦
+    have : Group.FG (Subgroup.closure (s : Set G)) :=
+      (Subgroup.fg_iff _).2 ⟨s, rfl, s.finite_toSet⟩
+    (hG.isFullyResiduallyFree_subgroup _).realize_of_isUniversal hσ hF
 
 /-- Any group `G` satisfying every universal sentence of the group language that holds in
 `FreeGroup (Fin 2)` embeds into an ultrapower `(FreeGroup (Fin 2))^I / U` over an index set `I` in
@@ -383,27 +341,27 @@ theorem exists_injective_ultrapower_of_forall_isUniversal.{u} {G : Type u} [Grou
   let I : Type u := Finset MulRel × Finset NeOne
   have hsol (idx : I) :
       ∃ θ : G → FreeGroup (Fin 2),
-        (∀ t ∈ idx.1, θ t.1.1 * θ t.1.2.1 = θ t.1.2.2) ∧
-          (∀ d ∈ idx.2, θ d.1 ≠ 1) := by
+        (∀ t ∈ idx.1, θ t.val.1 * θ t.val.2.1 = θ t.val.2.2) ∧
+          (∀ d ∈ idx.2, θ d.val ≠ 1) := by
     let Xset : Finset G :=
-      idx.1.biUnion (fun t ↦ {t.1.1, t.1.2.1, t.1.2.2}) ∪ idx.2.image Subtype.val
+      idx.1.biUnion (fun t ↦ {t.val.1, t.val.2.1, t.val.2.2}) ∪ idx.2.image Subtype.val
     let n := Xset.card
     let eqv : Xset ≃ Fin n := Xset.equivFin
-    let S_G : Fin n → G := fun j ↦ (eqv.symm j).1
+    let S_G : Fin n → G := fun j ↦ (eqv.symm j).val
     let idxOf : ∀ x (hx : x ∈ Xset), Fin n := fun x hx ↦ eqv ⟨x, hx⟩
     have hS_G (x : G) (hx : x ∈ Xset) : S_G (idxOf x hx) = x := by
       simp [S_G, idxOf]
     have hmemX {t : MulRel} (ht : t ∈ idx.1) :
-        t.1.1 ∈ Xset ∧ t.1.2.1 ∈ Xset ∧ t.1.2.2 ∈ Xset :=
+        t.val.1 ∈ Xset ∧ t.val.2.1 ∈ Xset ∧ t.val.2.2 ∈ Xset :=
       ⟨Finset.mem_union_left _ (Finset.mem_biUnion.2 ⟨t, ht, by simp⟩),
        Finset.mem_union_left _ (Finset.mem_biUnion.2 ⟨t, ht, by simp⟩),
        Finset.mem_union_left _ (Finset.mem_biUnion.2 ⟨t, ht, by simp⟩)⟩
     let eqWord : ∀ t ∈ idx.1, FreeGroup (Fin n) := fun t ht ↦
-      FreeGroup.of (idxOf t.1.1 (hmemX ht).1) * FreeGroup.of (idxOf t.1.2.1 (hmemX ht).2.1) *
-        (FreeGroup.of (idxOf t.1.2.2 (hmemX ht).2.2))⁻¹
+      FreeGroup.of (idxOf t.val.1 (hmemX ht).1) * FreeGroup.of (idxOf t.val.2.1 (hmemX ht).2.1) *
+        (FreeGroup.of (idxOf t.val.2.2 (hmemX ht).2.2))⁻¹
     let ineqWord : ∀ d ∈ idx.2, FreeGroup (Fin n) := fun d hd ↦
-      have hdX : d.1 ∈ Xset := Finset.mem_union_right _ (Finset.mem_image_of_mem _ hd)
-      FreeGroup.of (idxOf d.1 hdX)
+      have hdX : d.val ∈ Xset := Finset.mem_union_right _ (Finset.mem_image_of_mem _ hd)
+      FreeGroup.of (idxOf d.val hdX)
     let E : Finset (FreeGroup (Fin n)) := idx.1.attach.image fun ⟨t, ht⟩ ↦ eqWord t ht
     let D : Finset (FreeGroup (Fin n)) := idx.2.attach.image fun ⟨d, hd⟩ ↦ ineqWord d hd
     have hG_not : ¬ G ⊨ group.noSolutionSentence E D := by
@@ -411,11 +369,12 @@ theorem exists_injective_ultrapower_of_forall_isUniversal.{u} {G : Type u} [Grou
       refine ⟨S_G, ?_, ?_⟩
       · intro w hw
         obtain ⟨⟨t, ht⟩, -, rfl⟩ := Finset.mem_image.1 hw
-        simp only [eqWord, map_mul, map_inv, FreeGroup.lift_apply_of, hS_G, t.2, mul_inv_cancel]
+        simp only [eqWord, map_mul, map_inv, FreeGroup.lift_apply_of, hS_G, t.property,
+            mul_inv_cancel]
       · intro w hw
         obtain ⟨⟨d, hd⟩, -, rfl⟩ := Finset.mem_image.1 hw
         simp only [ineqWord, FreeGroup.lift_apply_of, hS_G]
-        exact d.2
+        exact d.property
     have hF_not := mt (hG _ (group.isUniversal_noSolutionSentence E D)) hG_not
     rw [group.realize_noSolutionSentence, not_not] at hF_not
     obtain ⟨T, hTE, hTD⟩ := hF_not
@@ -427,7 +386,7 @@ theorem exists_injective_ultrapower_of_forall_isUniversal.{u} {G : Type u} [Grou
       simp only [eqWord, map_mul, map_inv, FreeGroup.lift_apply_of, mul_inv_eq_one] at heq
       simpa only [θ₀, dite_eq_left h1, dite_eq_left h2, dite_eq_left h3] using heq
     · intro d hd
-      have hdX : d.1 ∈ Xset := Finset.mem_union_right _ (Finset.mem_image_of_mem _ hd)
+      have hdX : d.val ∈ Xset := Finset.mem_union_right _ (Finset.mem_image_of_mem _ hd)
       have hne := hTD (ineqWord d hd) (Finset.mem_image_of_mem _ (Finset.mem_attach _ ⟨d, hd⟩))
       simp only [ineqWord, FreeGroup.lift_apply_of] at hne
       simpa only [θ₀, dite_eq_left hdX] using hne
@@ -637,13 +596,8 @@ theorem IsResiduallyFree.isUniversallyFree_iff {G : Type*} [Group G] (hRF : IsRe
     IsUniversallyFree G ↔ IsLocallyFullyResiduallyFree G ∧ ¬ IsMulCommutative G := by
   refine ⟨fun h ↦ ⟨h.isLocallyFullyResiduallyFree, h.not_isMulCommutative⟩, ?_⟩
   rintro ⟨hloc, hnonab⟩
-  have hex : ∃ a b : G, ¬ Commute a b := by
-    by_contra! hall
-    exact hnonab ⟨⟨fun a b ↦ (hall a b).eq⟩⟩
-  obtain ⟨a, b, hab⟩ := hex
-  have hinj := hRF.injective_lift_of_not_commute hab
   exact ⟨fun hσ ↦
-    ⟨realize_of_injective_of_isUniversal hinj hσ,
+    ⟨hRF.realize_freeGroup_of_isUniversal hnonab hσ,
      hloc.realize_of_isUniversal hσ⟩⟩
 
 /-- Every nonabelian free group `F` of arbitrary rank is universally free. -/
@@ -728,7 +682,7 @@ theorem isLimitGroup_champetier_guirardel_tfae.{u} (G : Type u) [Group G] :
           exact hf
         map_one' := rfl
         map_mul' := fun a b ↦
-          Quotient.inductionOn₂' a b fun x y ↦
+          Quotient.inductionOn₂ a b fun x y ↦
             congrArg (fun g : (i : I) → F i ↦ (g : (U : Filter I).Product F))
               (funext fun idx ↦ map_mul eF (x idx.down) (y idx.down)) }
     have hlift_inj : Function.Injective liftMap := by

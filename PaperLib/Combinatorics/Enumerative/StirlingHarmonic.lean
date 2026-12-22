@@ -31,6 +31,12 @@ harmonic numbers `harmonic`.
 - `Nat.stirlingFirst_four_two_witness`, `Nat.sum_stirlingFirst_choose_sharpness`: concrete
   evaluation witness at $(4, 2)$ and counterexample showing the necessity of the binomial weight
   `n.choose i` in the Stirling Chu--Vandermonde convolution.
+
+## References
+
+* Shuzhen Lv, Philip B. Zhang, *Joint equidistributions of mesh patterns 123 and 321 with
+  symmetric and minus-antipodal shadings*, arXiv:2501.00357 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section

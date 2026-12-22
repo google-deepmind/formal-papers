@@ -45,6 +45,12 @@ Holroyd–Talbot conjecture (`SimpleGraph.HolroydTalbotConjectureFor`,
   `SimpleGraph.holroydTalbotConjectureFor_bot`,
   `SimpleGraph.holroydTalbotConjectureFor_of_minMaximalIndepCard_le_three`, and small cycle/path
   classifications.
+
+## References
+
+* Jessica De Silva, Adam B. Dionne, Aidan Dunkelberg, Pamela E. Harris, *Very Well-Covered
+  Graphs with the Erdős-Ko-Rado Property*, arXiv:2106.09067 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -319,7 +325,7 @@ theorem maximal_isIndepSet_induce_compl_setClosedNeighborSet_iff {G : SimpleGrap
   have hind : (G.induce (G.setClosedNeighborSet S)ᶜ).IsIndepSet I ↔
       G.IsIndepSet (S ∪ Subtype.val '' I) := by
     refine ⟨fun hI ↦ isIndepSet_union_of_subset_compl_setClosedNeighborSet hS ?_
-      (by rintro _ ⟨x, _, rfl⟩; exact x.2), fun hU a ha b hb hab hadj ↦
+      (by rintro _ ⟨x, _, rfl⟩; exact x.property), fun hU a ha b hb hab hadj ↦
         hU (Or.inr ⟨a, ha, rfl⟩) (Or.inr ⟨b, hb, rfl⟩) (Subtype.coe_ne_coe.mpr hab) hadj⟩
     rintro _ ⟨a', ha', rfl⟩ _ ⟨b', hb', rfl⟩ hab hadj
     exact hI ha' hb' (Subtype.coe_ne_coe.mp hab) hadj
@@ -331,13 +337,14 @@ theorem maximal_isIndepSet_induce_compl_setClosedNeighborSet_iff {G : SimpleGrap
       exacts [(hu (Or.inl huS)).elim, ⟨v, Or.inl hvS, hvu.symm⟩]
     · obtain ⟨v, hvI, huv⟩ :=
         (hdom ⟨u, hucl⟩).resolve_left fun h ↦ hu (Or.inr ⟨⟨u, hucl⟩, h, rfl⟩)
-      exact ⟨v.1, Or.inr ⟨v, hvI, rfl⟩, huv⟩
-  · have hu_not : u.1 ∉ S ∪ Subtype.val '' I := by
+      exact ⟨v.val, Or.inr ⟨v, hvI, rfl⟩, huv⟩
+  · have hu_not : u.val ∉ S ∪ Subtype.val '' I := by
       rintro (huS | ⟨v, hvI, hvu⟩)
-      exacts [u.2 ((G.mem_setClosedNeighborSet S u.1).mpr (Or.inl huS)),
+      exacts [u.property ((G.mem_setClosedNeighborSet S u.val).mpr (Or.inl huS)),
         huI (Subtype.ext hvu ▸ hvI)]
-    obtain ⟨v, hvS | ⟨v', hv'I, rfl⟩, huv⟩ := (hdom u.1).resolve_left hu_not
-    exacts [(u.2 ((G.mem_setClosedNeighborSet S u.1).mpr (Or.inr ⟨v, hvS, huv.symm⟩))).elim,
+    obtain ⟨v, hvS | ⟨v', hv'I, rfl⟩, huv⟩ := (hdom u.val).resolve_left hu_not
+    exacts [(u.property ((G.mem_setClosedNeighborSet S u.val).mpr
+        (Or.inr ⟨v, hvS, huv.symm⟩))).elim,
       ⟨v', hv'I, huv⟩]
 
 /-- **Universal closed-neighborhood inclusion obstruction**: in a finite well-covered graph `G`, if
@@ -353,7 +360,7 @@ theorem IsWellCovered.card_le_card_of_setClosedNeighborSet_subset [Finite V] {G 
   obtain ⟨I, hI⟩ := (G.induce U).exists_maximal_isIndepSet
   let I' : Finset V := I.map (Function.Embedding.subtype _)
   have hI'_sub_U : (I' : Set V) ⊆ U := by
-    rintro x hx; obtain ⟨u, _, rfl⟩ := Finset.mem_map.mp hx; exact u.2
+    rintro x hx; obtain ⟨u, _, rfl⟩ := Finset.mem_map.mp hx; exact u.property
   have hI'_sub_S : (I' : Set V) ⊆ (G.setClosedNeighborSet (S : Set V))ᶜ :=
     hI'_sub_U.trans (Set.compl_subset_compl.mpr hsub)
   have hI'_ind : G.IsIndepSet (I' : Set V) := fun a ha b hb hab hadj ↦ by
@@ -423,7 +430,7 @@ theorem IsWellCovered.induce_compl_setClosedNeighborSet [Finite V] {G : SimpleGr
       Disjoint S' (X.map (Function.Embedding.subtype _)) := fun X ↦
     Finset.disjoint_left.mpr fun x hxS hxX ↦ by
       obtain ⟨u, _, rfl⟩ := Finset.mem_map.mp hxX
-      exact u.2 ((G.mem_setClosedNeighborSet S u.1).mpr
+      exact u.property ((G.mem_setClosedNeighborSet S u.val).mpr
         (Or.inl (S.toFinite.mem_toFinset.mp hxS)))
   have heq := (isWellCovered_iff_maximalIndepFinsets.mp hG) _ (hmax hA) _ (hmax hB)
   rw [Finset.card_union_of_disjoint (hdisj A), Finset.card_union_of_disjoint (hdisj B),
@@ -463,8 +470,8 @@ theorem isWellCovered_iff_forall_connectedComponent [Finite V] {G : SimpleGraph 
       rw [maximal_isIndepSet_iff_isDominatingSet, isDominatingSet_iff]
       refine ⟨fun a ha b hb hab hadj ↦ hSind ha hb (Subtype.coe_ne_coe.mpr hab) hadj,
         fun u ↦ or_iff_not_imp_left.mpr fun hu ↦ ?_⟩
-      obtain ⟨v, hvS, huv⟩ := (isDominatingSet_iff.mp hSdom u.1).resolve_left hu
-      exact ⟨⟨v, (c.mem_supp_congr_adj huv).mp u.2⟩, hvS, huv⟩
+      obtain ⟨v, hvS, huv⟩ := (isDominatingSet_iff.mp hSdom u.val).resolve_left hu
+      exact ⟨⟨v, (c.mem_supp_congr_adj huv).mp u.property⟩, hvS, huv⟩
     rw [isWellCovered_iff_maximalIndepFinsets]; intro S hS T hT
     have hpart : ∀ U : Finset V,
         U.card = ∑ c : G.ConnectedComponent, (U.filter (· ∈ c.supp)).card := fun U ↦ by
@@ -656,7 +663,7 @@ theorem isWellCovered_coronaK1 (G : SimpleGraph V) : G.coronaK1.IsWellCovered :=
           G.not_coronaK1_adj_inr_inr u v hadj],
         fun hinr hinl ↦ hSind hinl hinr Sum.inl_ne_inr ((G.coronaK1_adj_inl_inr u u).mpr rfl)⟩
     let e : ↥S ≃ V :=
-      { toFun := fun x ↦ Sum.elim id id x.1
+      { toFun := fun x ↦ Sum.elim id id x.val
         invFun := fun u ↦ if h : (Sum.inl u : V ⊕ V) ∈ S then ⟨.inl u, h⟩ else
           ⟨.inr u, (hxor u).mp h⟩
         left_inv := by rintro ⟨u | u, hx⟩ <;> [simp [hx]; simp [(hxor u).mpr hx]]
@@ -711,7 +718,7 @@ noncomputable def coronaK1InduceInlIso (G : SimpleGraph V) :
     G.coronaK1.induce (Set.range Sum.inl) ≃g G :=
   { (Equiv.ofInjective (Sum.inl : V → V ⊕ V) Sum.inl_injective).symm with
     map_rel_iff' := fun {x y} ↦ by
-      obtain ⟨u, hu⟩ := x.2; obtain ⟨v, hv⟩ := y.2
+      obtain ⟨u, hu⟩ := x.property; obtain ⟨v, hv⟩ := y.property
       have hx : x = ⟨.inl u, ⟨u, rfl⟩⟩ := Subtype.ext hu.symm
       have hy : y = ⟨.inl v, ⟨v, rfl⟩⟩ := Subtype.ext hv.symm
       subst hx hy; simp [Equiv.ofInjective_symm_apply] }
@@ -721,7 +728,7 @@ noncomputable def coronaK1InduceInrIsoBot (G : SimpleGraph V) :
     G.coronaK1.induce (Set.range Sum.inr) ≃g (⊥ : SimpleGraph V) :=
   { (Equiv.ofInjective (Sum.inr : V → V ⊕ V) Sum.inr_injective).symm with
     map_rel_iff' := fun {x y} ↦ by
-      obtain ⟨u, hu⟩ := x.2; obtain ⟨v, hv⟩ := y.2
+      obtain ⟨u, hu⟩ := x.property; obtain ⟨v, hv⟩ := y.property
       have hx : x = ⟨.inr u, ⟨u, rfl⟩⟩ := Subtype.ext hu.symm
       have hy : y = ⟨.inr v, ⟨v, rfl⟩⟩ := Subtype.ext hv.symm
       subst hx hy; simp [Equiv.ofInjective_symm_apply] }

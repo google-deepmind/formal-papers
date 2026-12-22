@@ -408,7 +408,7 @@ theorem isWordQuasiconvex_of_finite [Group.FG G] (H : Subgroup G) [Finite H] :
   classical
   obtain ⟨S, hS⟩ := Group.exists_isFiniteSymmGenSet G
   let _ : Fintype H := Fintype.ofFinite H
-  let M : ℕ := Finset.univ.sup fun h : H ↦ Group.cayleyWordLength S h.1
+  let M : ℕ := Finset.univ.sup fun h : H ↦ Group.cayleyWordLength S h.val
   refine ⟨S, hS, M, Nat.cast_nonneg M, fun h₁ h₂ hh₁ hh₂ p hp v hv ↦ ?_⟩
   obtain ⟨i, hi_lt, rfl⟩ := List.mem_iff_getElem.mp hv
   have hi_le : i ≤ p.length := by rw [SimpleGraph.Walk.length_support] at hi_lt; omega
@@ -419,7 +419,7 @@ theorem isWordQuasiconvex_of_finite [Group.FG G] (H : Subgroup G) [Finite H] :
     rw [hp, hS.dist_mulCayley_eq_cayleyWordDist]
   have h12 : Group.cayleyWordDist S h₁ h₂ ≤ M := by
     rw [Group.cayleyWordDist_def]
-    exact Finset.le_sup (f := fun h : H ↦ Group.cayleyWordLength S h.1)
+    exact Finset.le_sup (f := fun h : H ↦ Group.cayleyWordLength S h.val)
       (Finset.mem_univ (⟨h₁⁻¹ * h₂, H.mul_mem (H.inv_mem hh₁) hh₂⟩ : H))
   refine ⟨h₁, hh₁, ?_⟩
   rw [hS.cayleyWordDist_comm, ← hS.dist_mulCayley_eq_cayleyWordDist, hd1]
@@ -447,27 +447,27 @@ theorem isWordQuasiconvex_of_finiteIndex [Group.FG G] (H : Subgroup G) [H.Finite
 /-- Explicit Švarc–Milnor generating ball `{h : H | Group.cayleyWordLength S h.1 ≤ 2 * ⌊σ⌋₊ + 1}`
 of a `σ`-word-quasiconvex subgroup `H ≤ G` with respect to `S`. -/
 def quasiconvexGenBall (H : Subgroup G) (S : Set G) (σ : ℝ) : Set H :=
-  {h : H | Group.cayleyWordLength S h.1 ≤ 2 * ⌊σ⌋₊ + 1}
+  {h : H | Group.cayleyWordLength S h.val ≤ 2 * ⌊σ⌋₊ + 1}
 
 /-- Definitional unfolding of `Subgroup.quasiconvexGenBall`. -/
 theorem quasiconvexGenBall_def (H : Subgroup G) (S : Set G) (σ : ℝ) :
-    H.quasiconvexGenBall S σ = {h : H | Group.cayleyWordLength S h.1 ≤ 2 * ⌊σ⌋₊ + 1} :=
+    H.quasiconvexGenBall S σ = {h : H | Group.cayleyWordLength S h.val ≤ 2 * ⌊σ⌋₊ + 1} :=
   rfl
 
 /-- Membership characterization for `Subgroup.quasiconvexGenBall`. -/
 @[simp, grind =]
 theorem mem_quasiconvexGenBall_iff {H : Subgroup G} {S : Set G} {σ : ℝ} {h : H} :
-    h ∈ H.quasiconvexGenBall S σ ↔ Group.cayleyWordLength S h.1 ≤ 2 * ⌊σ⌋₊ + 1 :=
+    h ∈ H.quasiconvexGenBall S σ ↔ Group.cayleyWordLength S h.val ≤ 2 * ⌊σ⌋₊ + 1 :=
   Iff.rfl
 
 private theorem reach_quasiconvexGenBall {H : Subgroup G} {S : Set G}
     (hS : Group.IsFiniteSymmGenSet S) {σ : ℝ} (hqc : H.IsWordQuasiconvexWith S σ) (h : H) :
-    h ∈ Group.cayleyBall (H.quasiconvexGenBall S σ) (Group.cayleyWordLength S h.1) := by
+    h ∈ Group.cayleyBall (H.quasiconvexGenBall S σ) (Group.cayleyWordLength S h.val) := by
   let K : ℕ := ⌊σ⌋₊
   have hK_nn : 0 ≤ σ := hqc.1
   let R : ℕ := 2 * K + 1
-  set n := Group.cayleyWordLength S h.1
-  obtain ⟨p, hp_len⟩ := hS.connected_mulCayley.exists_walk_length_eq_dist 1 h.1
+  set n := Group.cayleyWordLength S h.val
+  obtain ⟨p, hp_len⟩ := hS.connected_mulCayley.exists_walk_length_eq_dist 1 h.val
   have hp_geo : p.IsGeodesic := hp_len
   have hn_eq : p.length = n := by
     rw [hp_len, hS.dist_mulCayley_eq_cayleyWordDist, Group.cayleyWordDist_one_left]
@@ -475,22 +475,22 @@ private theorem reach_quasiconvexGenBall {H : Subgroup G} {S : Set G}
   let g : ℕ → H := fun i ↦
     if i = 0 then 1
     else if hi : i < n then
-      let hv := hqc.2 H.one_mem h.2 p hp_geo (p.getVert i) (p.getVert_mem_support i)
+      let hv := hqc.2 H.one_mem h.property p hp_geo (p.getVert i) (p.getVert_mem_support i)
       ⟨hv.choose, hv.choose_spec.1⟩
     else h
   have hg0 : g 0 = 1 := by simp [g]
   have hgn : g n = h := by
     by_cases hn0 : n = 0
     · rw [hn0, hg0]
-      have hh1 : h.1 = 1 := (hS.cayleyWordLength_eq_zero_iff h.1).mp hn0
+      have hh1 : h.val = 1 := (hS.cayleyWordLength_eq_zero_iff h.val).mp hn0
       exact Subtype.ext hh1.symm
     · simp [g, hn0]
-  have hg_dist : ∀ i ≤ n, Group.cayleyWordDist S (p.getVert i) (g i).1 ≤ K := fun i hi ↦ by
+  have hg_dist : ∀ i ≤ n, Group.cayleyWordDist S (p.getVert i) (g i).val ≤ K := fun i hi ↦ by
     by_cases hi0 : i = 0
     · subst hi0; simp [g]
     · by_cases hilt : i < n
       · simp only [g, hi0, ↓reduceIte, hilt, ↓reduceDIte]
-        have hspec := (hqc.2 H.one_mem h.2 p hp_geo (p.getVert i)
+        have hspec := (hqc.2 H.one_mem h.property p hp_geo (p.getVert i)
           (p.getVert_mem_support i)).choose_spec.2
         exact (Nat.le_floor_iff hK_nn).mpr hspec
       · have hin : i = n := by omega
@@ -505,10 +505,10 @@ private theorem reach_quasiconvexGenBall {H : Subgroup G} {S : Set G}
       omega
     have hd1 := hg_dist i hi.le
     have hd2 := hg_dist (i + 1) (Nat.succ_le_of_lt hi)
-    have htri1 := hS.cayleyWordDist_triangle (g i).1 (p.getVert i) (g (i + 1)).1
-    have htri2 := hS.cayleyWordDist_triangle (p.getVert i) (p.getVert (i + 1)) (g (i + 1)).1
-    rw [hS.cayleyWordDist_comm (g i).1 (p.getVert i)] at htri1
-    have htot : Group.cayleyWordDist S (g i).1 (g (i + 1)).1 ≤ R := by omega
+    have htri1 := hS.cayleyWordDist_triangle (g i).val (p.getVert i) (g (i + 1)).val
+    have htri2 := hS.cayleyWordDist_triangle (p.getVert i) (p.getVert (i + 1)) (g (i + 1)).val
+    rw [hS.cayleyWordDist_comm (g i).val (p.getVert i)] at htri1
+    have htot : Group.cayleyWordDist S (g i).val (g (i + 1)).val ≤ R := by omega
     rw [mem_quasiconvexGenBall_iff]
     exact htot
   have hind : ∀ k ≤ n, g k ∈ Group.cayleyBall (H.quasiconvexGenBall S σ) k := fun k ↦ by
@@ -573,7 +573,7 @@ theorem IsWordQuasiconvexWith.isQuasiIsometricEmbedding_quasiconvexGenBall
   have hR1 : (1 : ℝ) ≤ (R : ℝ) := by exact_mod_cast (show 1 ≤ R by omega)
   have hR_pos : (0 : ℝ) < (R : ℝ) := zero_lt_one.trans_le hR1
   have hball_le : ∀ k : ℕ, ∀ x : H, x ∈ Group.cayleyBall T k →
-      Group.cayleyWordLength S x.1 ≤ R * k := fun k ↦ by
+      Group.cayleyWordLength S x.val ≤ R * k := fun k ↦ by
     induction k with
     | zero =>
       intro x hx; rw [Group.cayleyBall_zero, Set.mem_singleton_iff] at hx
@@ -583,27 +583,28 @@ theorem IsWordQuasiconvexWith.isQuasiIsometricEmbedding_quasiconvexGenBall
       rw [Group.cayleyBall_succ] at hx
       obtain ⟨a, ha, b, hb, rfl⟩ := hx
       have h1 := ih a ha
-      have h2 : Group.cayleyWordLength S b.1 ≤ R := mem_quasiconvexGenBall_iff.mp hb
-      have hmul := hS.cayleyWordLength_mul_le a.1 b.1
+      have h2 : Group.cayleyWordLength S b.val ≤ R := mem_quasiconvexGenBall_iff.mp hb
+      have hmul := hS.cayleyWordLength_mul_le a.val b.val
       rw [Subgroup.coe_mul, Nat.mul_succ]
       omega
   refine ⟨hR1, le_rfl, fun x y ↦ ?_⟩
-  change (R : ℝ)⁻¹ * (Group.cayleyWordDist T x y : ℝ) - 0 ≤ (Group.cayleyWordDist S x.1 y.1 : ℝ) ∧
-    (Group.cayleyWordDist S x.1 y.1 : ℝ) ≤ (R : ℝ) * (Group.cayleyWordDist T x y : ℝ) + 0
+  change (R : ℝ)⁻¹ * (Group.cayleyWordDist T x y : ℝ) - 0 ≤
+      (Group.cayleyWordDist S x.val y.val : ℝ) ∧
+    (Group.cayleyWordDist S x.val y.val : ℝ) ≤ (R : ℝ) * (Group.cayleyWordDist T x y : ℝ) + 0
   rw [sub_zero, add_zero, Group.cayleyWordDist_def, Group.cayleyWordDist_def]
-  have hlo_nat : Group.cayleyWordLength T (x⁻¹ * y) ≤ Group.cayleyWordLength S (x⁻¹ * y).1 :=
+  have hlo_nat : Group.cayleyWordLength T (x⁻¹ * y) ≤ Group.cayleyWordLength S (x⁻¹ * y).val :=
     Group.cayleyWordLength_le_of_mem (reach_quasiconvexGenBall hS hqc (x⁻¹ * y))
-  have hhi_nat : Group.cayleyWordLength S (x⁻¹ * y).1 ≤ R * Group.cayleyWordLength T (x⁻¹ * y) :=
+  have hhi_nat : Group.cayleyWordLength S (x⁻¹ * y).val ≤ R * Group.cayleyWordLength T (x⁻¹ * y) :=
     hball_le _ (x⁻¹ * y) (hT.mem_cayleyBall_cayleyWordLength (x⁻¹ * y))
-  have hcoe : (x⁻¹ * y).1 = x.1⁻¹ * y.1 := rfl
+  have hcoe : (x⁻¹ * y).val = x.val⁻¹ * y.val := rfl
   rw [← hcoe]
   refine ⟨?_, by exact_mod_cast hhi_nat⟩
   have hloR : (Group.cayleyWordLength T (x⁻¹ * y) : ℝ) ≤
-      (R : ℝ) * (Group.cayleyWordLength S (x⁻¹ * y).1 : ℝ) := by
+      (R : ℝ) * (Group.cayleyWordLength S (x⁻¹ * y).val : ℝ) := by
     calc (Group.cayleyWordLength T (x⁻¹ * y) : ℝ)
-        ≤ (Group.cayleyWordLength S (x⁻¹ * y).1 : ℝ) := by exact_mod_cast hlo_nat
-      _ = 1 * (Group.cayleyWordLength S (x⁻¹ * y).1 : ℝ) := (one_mul _).symm
-      _ ≤ (R : ℝ) * (Group.cayleyWordLength S (x⁻¹ * y).1 : ℝ) :=
+        ≤ (Group.cayleyWordLength S (x⁻¹ * y).val : ℝ) := by exact_mod_cast hlo_nat
+      _ = 1 * (Group.cayleyWordLength S (x⁻¹ * y).val : ℝ) := (one_mul _).symm
+      _ ≤ (R : ℝ) * (Group.cayleyWordLength S (x⁻¹ * y).val : ℝ) :=
           mul_le_mul_of_nonneg_right hR1 (Nat.cast_nonneg _)
   have hmul := mul_le_mul_of_nonneg_left hloR (inv_nonneg.mpr hR_pos.le)
   rwa [inv_mul_cancel_left₀ hR_pos.ne'] at hmul
@@ -670,7 +671,7 @@ theorem isWordQuasiconvexWith_of_isQuasiIsometricEmbedding
     (hf : @Metric.IsQuasiIsometricEmbedding H G hT.wordMetricSpace.toPseudoMetricSpace
       hS.wordMetricSpace.toPseudoMetricSpace L C Subtype.val) :
     ∃ σ : ℝ, H.IsWordQuasiconvexWith S σ :=
-  isWordQuasiconvexWith_of_hom H.subtype (fun k ↦ k.2) hS hG hT hf
+  isWordQuasiconvexWith_of_hom H.subtype (fun k ↦ k.property) hS hG hT hf
     (fun h hh ↦ ⟨⟨h, hh⟩, rfl⟩)
 
 /-- **Generator Independence of `Subgroup.IsWordQuasiconvex`**: in a word-hyperbolic group $G$, a

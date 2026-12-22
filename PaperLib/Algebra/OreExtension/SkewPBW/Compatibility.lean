@@ -41,6 +41,11 @@ standard Lean axioms.
   `SkewPBWExtension.weylAlgebra_isIdempotentCentral`,
   `SkewPBWExtension.exists_isSigmaDeltaCompatible_not_commute_idempotent`: Weyl algebra and
   matrix-ring sharpness witnesses.
+
+## References
+
+* Karol Herrera, Sebastián Higuera, Andrés Rubiano, *On the annihilator condition for skew PBW
+  extensions*, arXiv:2509.09220 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -583,7 +588,7 @@ private theorem sa1_coeff_sum_eq_zero (E : SkewPBWExtension R A n)
     simp only [hne, ↓reduceIte]
     change 0 = E.coeff (E.toRingHom (E.coeff f α') * E.monomial α' *
       E.toRingHom (E.coeff g β') * E.monomial β') γ
-    rw [hsdc.word_mul_eq_zero (hgt α' β' hlt), coeff_zero, Finsupp.zero_apply]
+    rw [hsdc.word_mul_eq_zero (hgt α' β' hlt), coeff_zero, zero_apply]
   · exact (E.coeff_four_mul_of_le (E.coeff f α') (E.coeff g β') (by rw [← heq])).symm
   · exact (E.coeff_four_mul_of_le (E.coeff f α') (E.coeff g β') (totalDeg_le_of_grLexLT hlt)).symm
 
@@ -645,45 +650,45 @@ theorem IsSigmaRigid.isSA1 {E : SkewPBWExtension R A n} (hE : E.IsSigmaRigid) : 
   let Box := {γ : Fin n → ℕ // totalDeg γ ≤ D}
   have hfin : Finite Box := by
     refine Finite.of_injective (fun (γ : Box) (i : Fin n) ↦
-      (⟨γ.1 i, Nat.lt_succ_of_le (Nat.le_trans (by
+      (⟨γ.val i, Nat.lt_succ_of_le (Nat.le_trans (by
         rw [totalDeg_def]
-        exact Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i)) γ.2)⟩ :
+        exact Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i)) γ.property)⟩ :
           Fin (D + 1))) ?_
     intro x y hxy
     ext i
     exact Fin.val_eq_of_eq (congr_fun hxy i)
-  let rel : Box → Box → Prop := fun x y ↦ grLexLT y.1 x.1
+  let rel : Box → Box → Prop := fun x y ↦ grLexLT y.val x.val
   have hwf : WellFounded rel := @Finite.wellFounded_of_trans_of_irrefl Box hfin rel
-    ⟨fun _ _ _ h1 h2 ↦ grLexLT_trans h2 h1⟩ ⟨fun x ↦ grLexLT_irrefl x.1⟩
+    ⟨fun _ _ _ h1 h2 ↦ grLexLT_trans h2 h1⟩ ⟨fun x ↦ grLexLT_irrefl x.val⟩
   have hout : ∀ α β : Fin n → ℕ, D < totalDeg (α + β) → E.coeff f α * E.coeff g β = 0 := by
     intro α β hlt
     rw [totalDeg_add] at hlt
     by_cases hf : E.degree f < totalDeg α
     · rw [E.coeff_eq_zero_of_degree_lt hf, zero_mul]
     · rw [E.coeff_eq_zero_of_degree_lt (by omega : E.degree g < totalDeg β), mul_zero]
-  have hbox : ∀ γ : Box, ∀ α β : Fin n → ℕ, α + β = γ.1 → E.coeff f α * E.coeff g β = 0 := by
+  have hbox : ∀ γ : Box, ∀ α β : Fin n → ℕ, α + β = γ.val → E.coeff f α * E.coeff g β = 0 := by
     intro γ
     induction γ using hwf.induction with
     | h γ ihγ =>
-      have hgt : ∀ α β : Fin n → ℕ, grLexLT γ.1 (α + β) → E.coeff f α * E.coeff g β = 0 := by
+      have hgt : ∀ α β : Fin n → ℕ, grLexLT γ.val (α + β) → E.coeff f α * E.coeff g β = 0 := by
         intro α β hlt
         by_cases hle : totalDeg (α + β) ≤ D
         · exact ihγ ⟨α + β, hle⟩ hlt α β rfl
         · exact hout α β (lt_of_not_ge hle)
-      have heq_sum := E.sa1_coeff_sum_eq_zero hsdc hfg γ.1 hgt
-      have hinner : ∀ α : Box, ∀ β : Fin n → ℕ, α.1 + β = γ.1 →
-          E.coeff f α.1 * E.coeff g β = 0 := by
+      have heq_sum := E.sa1_coeff_sum_eq_zero hsdc hfg γ.val hgt
+      have hinner : ∀ α : Box, ∀ β : Fin n → ℕ, α.val + β = γ.val →
+          E.coeff f α.val * E.coeff g β = 0 := by
         intro α
         induction α using hwf.induction with
         | h α ihα =>
           intro β hsum
-          exact E.sa1_inner_step hsdc γ.1 hgt heq_sum α.1
+          exact E.sa1_inner_step hsdc γ.val hgt heq_sum α.val
             (fun α' hlt β' hsum' ↦ ihα ⟨α', by
-              have : totalDeg α' + totalDeg β' = totalDeg γ.1 := by rw [← totalDeg_add, hsum']
+              have : totalDeg α' + totalDeg β' = totalDeg γ.val := by rw [← totalDeg_add, hsum']
               omega⟩ hlt β' hsum') β hsum
       intro α β hsum
       exact hinner ⟨α, by
-        have : totalDeg α + totalDeg β = totalDeg γ.1 := by rw [← totalDeg_add, hsum]
+        have : totalDeg α + totalDeg β = totalDeg γ.val := by rw [← totalDeg_add, hsum]
         omega⟩ β hsum
   intro α β
   by_cases hle : totalDeg (α + β) ≤ D
@@ -698,7 +703,7 @@ theorem IsSA1.isIdempotentElem_eq_toRingHom {E : SkewPBWExtension R A n} (hSA1 :
   let e : R := E.coeff f 0
   have he : IsIdempotentElem e := by
     have h00 := hprod 0 0
-    simp only [coeff_sub, coeff_one, Finsupp.sub_apply, Finsupp.single_eq_same] at h00
+    simp only [coeff_sub, coeff_one, sub_apply, Finsupp.single_eq_same] at h00
     rw [IsIdempotentElem, ← sub_eq_zero]
     exact neg_inj.mp (by simpa using (by simpa [e, mul_sub, mul_one] using h00 : e - e * e = 0))
   refine E.ext_coeff fun α ↦ ?_
@@ -707,7 +712,7 @@ theorem IsSA1.isIdempotentElem_eq_toRingHom {E : SkewPBWExtension R A n} (hSA1 :
   simp only [coeff_toRingHom, Finsupp.single_eq_of_ne hα]
   have hα0 := hprod α 0
   have h0α := hprod 0 α
-  simp only [coeff_sub, coeff_one, Finsupp.sub_apply, Finsupp.single_eq_same,
+  simp only [coeff_sub, coeff_one, sub_apply, Finsupp.single_eq_same,
     Finsupp.single_eq_of_ne hα, zero_sub, mul_neg, neg_eq_zero] at hα0 h0α
   have hae : E.coeff f α = E.coeff f α * e := by
     rw [mul_sub, mul_one, sub_eq_zero] at hα0

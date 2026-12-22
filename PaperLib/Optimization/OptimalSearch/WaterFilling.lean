@@ -19,6 +19,8 @@ detection functions over an ambient measurable space `(X, μ)` restricted to a p
   `Optimization.OptimalSearch.aestronglyMeasurable_marginalReturn`.
 - `Optimization.OptimalSearch.invMarginalReturn`,
   `Optimization.OptimalSearch.marginalReturn_invMarginalReturn`,
+  `Optimization.OptimalSearch.invMarginalReturn_one_sub_exp_mul`,
+  `Optimization.OptimalSearch.invMarginalReturn_one_sub_exp`,
   `Optimization.OptimalSearch.lt_invMarginalReturn_iff`,
   `Optimization.OptimalSearch.invMarginalReturn_eq_iSup_rat`,
   `Optimization.OptimalSearch.invMarginalReturn_lt_div`,
@@ -34,13 +36,24 @@ detection functions over an ambient measurable space `(X, μ)` restricted to a p
   `Optimization.OptimalSearch.continuousOn_invTotalMarginal`.
 - `Optimization.OptimalSearch.waterFillingPlan`,
   `Optimization.OptimalSearch.inPlanClass_waterFillingPlan`,
+  `Optimization.OptimalSearch.lagrangian_le_invMarginalReturn`,
   `Optimization.OptimalSearch.subjectiveDetectionProb_le_waterFillingPlan`,
   `Optimization.OptimalSearch.isUniformlyOptimalPlan_waterFillingPlan`,
   `Optimization.OptimalSearch.subjectiveDetectionProb_eq_waterFillingPlan_iff`,
   `Optimization.OptimalSearch.subjectiveDetectionProb_lt_waterFillingPlan`.
+- `Optimization.OptimalSearch.searchedRegion`,
+  `Optimization.OptimalSearch.posteriorDenom_waterFillingPlan_pos`,
+  `Optimization.OptimalSearch.posteriorDensity_waterFillingPlan_eq_on_compl`,
+  `Optimization.OptimalSearch.posteriorDensity_waterFillingPlan_eq_on_searched_one_sub_exp_mul`,
+  `Optimization.OptimalSearch.posteriorDensity_waterFillingPlan_eq_on_searched_one_sub_exp`.
+
+## References
+
+* Liang Hong, *The true detection probability versus the subjective detection probability of a
+  uniformly optimal search plan*, arXiv:2601.00350 (2026) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter MeasureTheory Set
 open scoped ENNReal Topology
@@ -59,13 +72,13 @@ noncomputable def marginalReturn (s : Set X) (π : X → ℝ) (d : X → ℝ →
 
 /-- Definitional unfolding of `marginalReturn`. -/
 theorem marginalReturn_def (s : Set X) (π : X → ℝ) (d : X → ℝ → ℝ) (x : X) (y : ℝ) :
-    marginalReturn s π d x y = s.indicator (fun x ↦ π x * detectionDeriv d x y) x := rfl
+    marginalReturn s π d x y = s.indicator (fun x ↦ π x * detectionDeriv d x y) x := by rfl
 
 @[simp, grind =] lemma marginalReturn_of_mem {x : X} (hx : x ∈ s) (y : ℝ) :
-    marginalReturn s π d x y = π x * detectionDeriv d x y := indicator_of_mem hx _
+    marginalReturn s π d x y = π x * detectionDeriv d x y := by exact indicator_of_mem hx _
 
 @[simp, grind =] lemma marginalReturn_of_notMem {x : X} (hx : x ∉ s) (y : ℝ) :
-    marginalReturn s π d x y = 0 := indicator_of_notMem hx _
+    marginalReturn s π d x y = 0 := by exact indicator_of_notMem hx _
 
 /-- When `π x = 0`, the pointwise marginal detection return at `x` vanishes. -/
 theorem marginalReturn_eq_zero_of_pi_eq_zero {x : X} (hπx : π x = 0) (y : ℝ) :
@@ -161,7 +174,7 @@ noncomputable def maxMarginalReturn (μ : Measure X) (s : Set X) (π : X → ℝ
 /-- Definitional unfolding of `maxMarginalReturn`. -/
 theorem maxMarginalReturn_def (μ : Measure X) (s : Set X) (π : X → ℝ) (d : X → ℝ → ℝ) :
     maxMarginalReturn μ s π d =
-      essSup (fun x ↦ ENNReal.ofReal (marginalReturn s π d x 0)) (μ.restrict s) := rfl
+      essSup (fun x ↦ ENNReal.ofReal (marginalReturn s π d x 0)) (μ.restrict s) := by rfl
 
 /-- Strict positivity `0 < maxMarginalReturn μ s π d` for any target density `π` and regular
 detection function `d` on `s`. -/
@@ -203,7 +216,7 @@ theorem invMarginalReturn_def (s : Set X) (π : X → ℝ) (d : X → ℝ → �
     invMarginalReturn s π d x lam =
       @dite ℝ (0 < lam ∧ lam ≠ ⊤ ∧ x ∈ s ∧ lam.toReal < marginalReturn s π d x 0 ∧
           ∃ y > 0, marginalReturn s π d x y = lam.toReal)
-        (Classical.propDecidable _) (fun h ↦ h.2.2.2.2.choose) (fun _ ↦ 0) := rfl
+        (Classical.propDecidable _) (fun h ↦ h.2.2.2.2.choose) (fun _ ↦ 0) := by rfl
 
 @[simp, grind =] lemma invMarginalReturn_top (s : Set X) (π : X → ℝ) (d : X → ℝ → ℝ) (x : X) :
     invMarginalReturn s π d x ⊤ = 0 := by simp [invMarginalReturn]
@@ -294,6 +307,55 @@ theorem invMarginalReturn_ofReal_eq_zero_of_le (x : X) {r : ℝ} (hr : 0 < r)
     rw [ENNReal.toReal_ofReal hr.le]; exact not_lt.mpr hle
   simp [invMarginalReturn, hnot]
 
+/-- Closed-form inverse marginal return for the spatially varying Koopman exponential detection
+function `(x, y) ↦ 1 - exp (-w x * y)` at `x ∈ s` and `r > 0`. -/
+theorem invMarginalReturn_one_sub_exp_mul {w : X → ℝ} {x : X} (hx : x ∈ s) (_ : 0 ≤ π x)
+    (hw : 0 < w x) {r : ℝ} (hr : 0 < r) :
+    invMarginalReturn s π (fun x y ↦ 1 - Real.exp (-w x * y)) x (ENNReal.ofReal r) =
+      if r ≤ w x * π x then (-Real.log r + Real.log (w x * π x)) / w x else 0 := by
+  let dExp : X → ℝ → ℝ := fun z y ↦ 1 - Real.exp (-w z * y)
+  have hmr : ∀ y ≥ 0, marginalReturn s π dExp x y = π x * (w x * Real.exp (-w x * y)) :=
+    fun y hy ↦ by rw [marginalReturn_of_mem hx, detectionDeriv_one_sub_exp_mul w x hy]
+  split_ifs with hle
+  · have hπx : 0 < π x := pos_of_mul_pos_right (hr.trans_le hle) hw.le
+    let y := (-Real.log r + Real.log (w x * π x)) / w x
+    have hy : 0 ≤ y := div_nonneg (by linarith [Real.log_le_log hr hle]) hw.le
+    have heq : marginalReturn s π dExp x y = r := by
+      rw [hmr y hy, show -w x * y = Real.log (r / (w x * π x)) from by
+        rw [Real.log_div hr.ne' (by positivity)]; dsimp [y]; field_simp; ring,
+        Real.exp_log (div_pos hr (by positivity))]
+      field_simp
+    rcases hle.eq_or_lt with heq_r | hlt
+    · rw [show (-Real.log r + Real.log (w x * π x)) / w x = 0 from by simp [heq_r]]
+      exact invMarginalReturn_ofReal_eq_zero_of_le x hr
+        (by rw [hmr 0 le_rfl]; simp [heq_r, mul_comm])
+    · have hlt0 : (ENNReal.ofReal r).toReal < marginalReturn s π dExp x 0 := by
+        rw [ENNReal.toReal_ofReal hr.le, hmr 0 le_rfl]; simpa [mul_comm] using hlt
+      dsimp only [invMarginalReturn]; split_ifs with h
+      · obtain ⟨hz0, hzeq⟩ := h.2.2.2.2.choose_spec
+        have hzeq' : marginalReturn s π dExp x h.2.2.2.2.choose = r :=
+          hzeq.trans (ENNReal.toReal_ofReal hr.le)
+        have hd_x := isRegularDetectionOn_one_sub_exp_mul {x} fun z hz ↦
+          mem_singleton_iff.mp hz ▸ hw
+        exact (strictAntiOn_marginalReturn hd_x (mem_singleton x) hπx).injOn hz0.le hy (by
+          rw [marginalReturn_of_mem (mem_singleton x), marginalReturn_of_mem (mem_singleton x),
+            ← marginalReturn_of_mem hx (π := π) (d := dExp),
+            ← marginalReturn_of_mem hx (π := π) (d := dExp)]
+          exact hzeq'.trans heq.symm)
+      · exact (h ⟨ENNReal.ofReal_pos.mpr hr, ENNReal.ofReal_ne_top, hx, hlt0, y,
+          div_pos (by linarith [Real.log_lt_log hr hlt]) hw,
+          by rwa [ENNReal.toReal_ofReal hr.le]⟩).elim
+  · exact invMarginalReturn_ofReal_eq_zero_of_le x hr (by
+      rw [hmr 0 le_rfl]; simp only [mul_zero, Real.exp_zero, mul_one]; linarith [not_le.mp hle])
+
+/-- Closed-form inverse marginal return for the homogeneous Koopman exponential detection function
+`(x, y) ↦ 1 - exp (-c * y)` at `x ∈ s` and `r > 0`. -/
+theorem invMarginalReturn_one_sub_exp {c : ℝ} (hc : 0 < c) {x : X} (hx : x ∈ s)
+    (hπ : 0 ≤ π x) {r : ℝ} (hr : 0 < r) :
+    invMarginalReturn s π (fun _ y ↦ 1 - Real.exp (-c * y)) x (ENNReal.ofReal r) =
+      if r ≤ c * π x then (-Real.log r + Real.log (c * π x)) / c else 0 :=
+  invMarginalReturn_one_sub_exp_mul hx hπ hc hr
+
 /-- Threshold characterization `c < invMarginalReturn s π d x lam ↔ lam < ofReal (q_x(c))` for
 `0 < lam` and `0 ≤ c`. -/
 theorem lt_invMarginalReturn_iff (hd : IsRegularDetectionOn s d) (x : X)
@@ -341,11 +403,11 @@ theorem invMarginalReturn_eq_iSup_rat (hd : IsRegularDetectionOn s d) (x : X)
     if lam < ENNReal.ofReal (marginalReturn s π d x (q : ℝ)) then (q : ℝ) else 0
   have hle : ∀ q, f q ≤ invMarginalReturn s π d x lam := fun q ↦ by
     dsimp [f]; split_ifs with hlt
-    · exact ((lt_invMarginalReturn_iff hd x hlam (Rat.cast_nonneg.mpr q.2)).mpr hlt).le
+    · exact ((lt_invMarginalReturn_iff hd x hlam (Rat.cast_nonneg.mpr q.property)).mpr hlt).le
     · exact invMarginalReturn_nonneg s π d x lam
   have hbdd : BddAbove (range f) := ⟨invMarginalReturn s π d x lam, forall_mem_range.mpr hle⟩
   have hf0 : 0 ≤ f ⟨0, le_rfl⟩ := by dsimp [f]; split_ifs <;> norm_num
-  refine le_antisymm ?_ (ciSup_le hle)
+  refine le_antisymm ?_ (Real.iSup_le hle (invMarginalReturn_nonneg s π d x lam))
   by_cases hpos : 0 < invMarginalReturn s π d x lam
   · refine le_of_forall_lt fun b hb ↦ ?_
     rcases lt_or_ge b 0 with hb0 | hb0
@@ -402,7 +464,8 @@ theorem aestronglyMeasurable_invMarginalReturn (hπ : IsTargetDensityOn μ s π)
   have hmk : ∀ q : {q : ℚ // 0 ≤ q}, ∃ mq : X → ℝ≥0∞, Measurable mq ∧
       mq =ᵐ[μ.restrict s] fun x ↦ ENNReal.ofReal (marginalReturn s π d x (q : ℝ)) := fun q ↦ by
     have hae := ENNReal.measurable_ofReal.comp_aemeasurable
-      (aestronglyMeasurable_marginalReturn hπ hd hd_meas (Rat.cast_nonneg.mpr q.2)).aemeasurable
+      (aestronglyMeasurable_marginalReturn hπ hd hd_meas
+        (Rat.cast_nonneg.mpr q.property)).aemeasurable
     exact ⟨hae.mk _, hae.measurable_mk, hae.ae_eq_mk.symm⟩
   choose mq hmq_meas hmq_ae using hmk
   let g : {q : ℚ // 0 ≤ q} → X → ℝ := fun q x ↦ if lam < mq q x then (q : ℝ) else 0
@@ -423,7 +486,7 @@ theorem aestronglyMeasurable_invMarginalReturn (hπ : IsTargetDensityOn μ s π)
   simp_rw [show ∀ q, ENNReal.ofReal (g q x) = ENNReal.ofReal (fq q) from fun q ↦ by rw [hx q]]
   have hle : ∀ q, fq q ≤ invMarginalReturn s π d x lam := fun q ↦ by
     dsimp [fq]; split_ifs with hlt
-    · exact ((lt_invMarginalReturn_iff hd x hlam (Rat.cast_nonneg.mpr q.2)).mpr hlt).le
+    · exact ((lt_invMarginalReturn_iff hd x hlam (Rat.cast_nonneg.mpr q.property)).mpr hlt).le
     · exact invMarginalReturn_nonneg s π d x lam
   have htop_sup : (⨆ r, ENNReal.ofReal (fq r)) ≠ ⊤ :=
     ne_top_of_le_ne_top ENNReal.ofReal_ne_top (iSup_le fun r ↦ ENNReal.ofReal_le_ofReal (hle r))
@@ -431,8 +494,8 @@ theorem aestronglyMeasurable_invMarginalReturn (hπ : IsTargetDensityOn μ s π)
     refine le_antisymm (iSup_le fun q ↦ ENNReal.ofReal_le_ofReal
       (le_ciSup ⟨invMarginalReturn s π d x lam, forall_mem_range.mpr hle⟩ q)) ?_
     rw [ENNReal.ofReal_le_iff_le_toReal htop_sup]
-    exact ciSup_le fun q ↦ (ENNReal.ofReal_le_iff_le_toReal htop_sup).mp
-      (le_iSup (fun r ↦ ENNReal.ofReal (fq r)) q)
+    exact Real.iSup_le (fun q ↦ (ENNReal.ofReal_le_iff_le_toReal htop_sup).mp
+      (le_iSup (fun r ↦ ENNReal.ofReal (fq r)) q)) ENNReal.toReal_nonneg
   rw [hsup_eq, ENNReal.toReal_ofReal]
   · exact (invMarginalReturn_eq_iSup_rat hd x hlam).symm
   · exact invMarginalReturn_eq_iSup_rat hd x hlam ▸ invMarginalReturn_nonneg s π d x lam
@@ -602,7 +665,7 @@ noncomputable def totalInvMarginal (μ : Measure X) (s : Set X) (π : X → ℝ)
 /-- Definitional unfolding of `totalInvMarginal`. -/
 theorem totalInvMarginal_def (μ : Measure X) (s : Set X) (π : X → ℝ) (d : X → ℝ → ℝ)
     (lam : ℝ≥0∞) :
-    totalInvMarginal μ s π d lam = ∫ x in s, invMarginalReturn s π d x lam ∂μ := rfl
+    totalInvMarginal μ s π d lam = ∫ x in s, invMarginalReturn s π d x lam ∂μ := by rfl
 
 @[simp, grind =] lemma totalInvMarginal_top (μ : Measure X) (s : Set X) (π : X → ℝ)
     (d : X → ℝ → ℝ) : totalInvMarginal μ s π d ⊤ = 0 := by simp [totalInvMarginal]
@@ -746,37 +809,26 @@ theorem tendsto_totalInvMarginal_nhdsWithin_lt (hπ : IsTargetDensityOn μ s π)
   rcases eq_or_ne (maxMarginalReturn μ s π d) ⊤ with htop | htop
   · rw [htop, Metric.tendsto_nhds]
     intro ε hε
-    let R : ℝ := max 1 (2 / ε)
+    let R := max 1 (2 / ε)
     have hR_pos : 0 < R := lt_of_lt_of_le zero_lt_one (le_max_left _ _)
     filter_upwards [Ioo_mem_nhdsLT (ENNReal.ofReal_lt_top (r := R))] with lam ⟨hgt, hlt⟩
     rw [Real.dist_eq, sub_zero, abs_of_nonneg (totalInvMarginal_nonneg μ s π d lam)]
-    have hR_lt_lam : R < lam.toReal :=
-      (ENNReal.ofReal_lt_iff_lt_toReal hR_pos.le hlt.ne).mp hgt
-    have hlam_pos : 0 < lam.toReal := hR_pos.trans hR_lt_lam
+    have hR_lt := (ENNReal.ofReal_lt_iff_lt_toReal hR_pos.le hlt.ne).mp hgt
+    have hlam_pos : 0 < lam.toReal := hR_pos.trans hR_lt
     have hle1 : totalInvMarginal μ s π d lam ≤ 1 / lam.toReal := by
       simpa [ENNReal.ofReal_toReal hlt.ne] using totalInvMarginal_le_one_div hπ hd hd_meas hlam_pos
-    have hdiv_lt : 1 / lam.toReal < ε := by
-      have h2 : 2 / ε < lam.toReal := lt_of_le_of_lt (le_max_right 1 (2 / ε)) hR_lt_lam
-      have hmul : 2 < ε * lam.toReal := by
-        have := (div_lt_iff₀ hε).mp h2; linarith
-      rw [div_lt_iff₀ hlam_pos]; linarith
-    exact hle1.trans_lt hdiv_lt
+    have hmul : 2 < ε * lam.toReal := by
+      have := (div_lt_iff₀ hε).mp (lt_of_le_of_lt (le_max_right 1 (2 / ε)) hR_lt); linarith
+    exact hle1.trans_lt ((div_lt_iff₀ hlam_pos).mpr (by linarith))
   · have hpos := maxMarginalReturn_pos hπ hd
-    have hL_pos : 0 < (maxMarginalReturn μ s π d).toReal := ENNReal.toReal_pos hpos.ne' htop
-    have hval :
-        totalInvMarginal μ s π d (ENNReal.ofReal (maxMarginalReturn μ s π d).toReal) = 0 := by
-      rw [ENNReal.ofReal_toReal htop]
-      exact totalInvMarginal_eq_zero_of_le hd hpos le_rfl
-    have hcont_at := (continuousOn_totalInvMarginal_ofReal hπ hd hd_meas).continuousAt
-      (Ioi_mem_nhds hL_pos)
-    have htend_comp : Tendsto (fun lam : ℝ≥0∞ ↦
-        totalInvMarginal μ s π d (ENNReal.ofReal lam.toReal))
-        (𝓝[<] (maxMarginalReturn μ s π d)) (𝓝 0) :=
-      hval ▸ (hcont_at.tendsto.comp (ENNReal.continuousAt_toReal htop)).mono_left
-        nhdsWithin_le_nhds
-    refine htend_comp.congr' ?_
+    have htend := (tendsto_totalInvMarginal_ofReal_nhdsWithin_lt hπ hd hd_meas htop).comp
+      (tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
+        ((ENNReal.continuousAt_toReal htop).tendsto.mono_left nhdsWithin_le_nhds)
+        (by filter_upwards [Ioo_mem_nhdsLT hpos] with l hl
+            exact (ENNReal.toReal_lt_toReal hl.2.ne_top htop).mpr hl.2))
+    refine htend.congr' ?_
     filter_upwards [Ioo_mem_nhdsLT hpos] with lam ⟨_, hlt⟩
-    rw [ENNReal.ofReal_toReal (ne_top_of_lt hlt)]
+    dsimp [Function.comp_apply]; rw [ENNReal.ofReal_toReal hlt.ne_top]
 
 /-- Boundary divergence `lim_{r → 0⁺} totalInvMarginal μ s π d (ENNReal.ofReal r) = +∞`. -/
 theorem tendsto_totalInvMarginal_nhdsWithin_zero (hπ : IsTargetDensityOn μ s π)
@@ -870,7 +922,7 @@ theorem invTotalMarginal_def (μ : Measure X) (s : Set X) (π : X → ℝ) (d : 
     invTotalMarginal μ s π d K =
       @dite ℝ≥0∞
         (0 < K ∧ ∃ lam ∈ Ioo 0 (maxMarginalReturn μ s π d), totalInvMarginal μ s π d lam = K)
-        (Classical.propDecidable _) (fun h ↦ h.2.choose) (fun _ ↦ ⊤) := rfl
+        (Classical.propDecidable _) (fun h ↦ h.2.choose) (fun _ ↦ ⊤) := by rfl
 
 @[simp, grind =] lemma invTotalMarginal_zero (μ : Measure X) (s : Set X) (π : X → ℝ)
     (d : X → ℝ → ℝ) : invTotalMarginal μ s π d 0 = ⊤ := by simp [invTotalMarginal]
@@ -1011,43 +1063,39 @@ theorem continuousOn_toReal_invTotalMarginal (hπ : IsTargetDensityOn μ s π)
     ContinuousOn (fun K : ℝ ↦ (invTotalMarginal μ s π d K).toReal) (Ioi 0) := by
   intro K₀ hK₀
   refine (Metric.continuousAt_iff.mpr fun ε hε ↦ ?_).continuousWithinAt
-  let r₀ : ℝ := (invTotalMarginal μ s π d K₀).toReal
+  let r₀ := (invTotalMarginal μ s π d K₀).toReal
   have hr₀_pos : 0 < r₀ := pos_toReal_invTotalMarginal hπ hd hd_meas hK₀
   have hr₀_ofReal : ENNReal.ofReal r₀ = invTotalMarginal μ s π d K₀ :=
     ofReal_toReal_invTotalMarginal hπ hd hd_meas hK₀
   have hr₀_lt_max : ENNReal.ofReal r₀ < maxMarginalReturn μ s π d :=
     hr₀_ofReal ▸ invTotalMarginal_lt_maxMarginalReturn hπ hd hd_meas hK₀
-  let r₁ : ℝ := max (r₀ / 2) (r₀ - ε / 2)
+  let r₁ := max (r₀ / 2) (r₀ - ε / 2)
   have hr₁_pos : 0 < r₁ := lt_of_lt_of_le (half_pos hr₀_pos) (le_max_left _ _)
   have hr₁_lt : r₁ < r₀ := max_lt (half_lt_self hr₀_pos) (by linarith)
   have hr₂_ex : ∃ r₂ : ℝ, r₀ < r₂ ∧ r₂ ≤ r₀ + ε / 2 ∧
       ENNReal.ofReal r₂ < maxMarginalReturn μ s π d := by
     rcases eq_or_ne (maxMarginalReturn μ s π d) ⊤ with htop | htop
     · exact ⟨r₀ + ε / 2, by linarith, le_rfl, htop ▸ ENNReal.ofReal_lt_top⟩
-    · have hr₀_lt_L : r₀ < (maxMarginalReturn μ s π d).toReal :=
-        (ENNReal.ofReal_lt_iff_lt_toReal hr₀_pos.le htop).mp hr₀_lt_max
+    · have hr₀_lt_L := (ENNReal.ofReal_lt_iff_lt_toReal hr₀_pos.le htop).mp hr₀_lt_max
       let r₂ := min (r₀ + ε / 2) ((r₀ + (maxMarginalReturn μ s π d).toReal) / 2)
       have hr₂_gt : r₀ < r₂ := lt_min (by linarith) (by linarith)
-      have hr₂_lt_L : r₂ < (maxMarginalReturn μ s π d).toReal :=
-        lt_of_le_of_lt (min_le_right _ _) (by linarith)
       exact ⟨r₂, hr₂_gt, min_le_left _ _,
-        (ENNReal.ofReal_lt_iff_lt_toReal (hr₀_pos.trans hr₂_gt).le htop).mpr hr₂_lt_L⟩
+        (ENNReal.ofReal_lt_iff_lt_toReal (hr₀_pos.trans hr₂_gt).le htop).mpr
+          ((min_le_right _ _).trans_lt (by linarith))⟩
   obtain ⟨r₂, hr₀_lt_r₂, hr₂_le, hr₂_lt_max⟩ := hr₂_ex
   have hr₂_pos : 0 < r₂ := hr₀_pos.trans hr₀_lt_r₂
-  let K₁ : ℝ := totalInvMarginal μ s π d (ENNReal.ofReal r₁)
-  let K₂ : ℝ := totalInvMarginal μ s π d (ENNReal.ofReal r₂)
-  have hK₂_pos : 0 < K₂ := totalInvMarginal_pos_of_lt hπ hd hd_meas
-    (ENNReal.ofReal_pos.mpr hr₂_pos) hr₂_lt_max
+  let K₁ := totalInvMarginal μ s π d (ENNReal.ofReal r₁)
+  let K₂ := totalInvMarginal μ s π d (ENNReal.ofReal r₂)
+  have hK₂_pos : 0 < K₂ :=
+    totalInvMarginal_pos_of_lt hπ hd hd_meas (ENNReal.ofReal_pos.mpr hr₂_pos) hr₂_lt_max
   have hK₀_eq : totalInvMarginal μ s π d (ENNReal.ofReal r₀) = K₀ := by
     rw [hr₀_ofReal, totalInvMarginal_invTotalMarginal hπ hd hd_meas hK₀.le]
+  have hr₁_lt' := (ENNReal.ofReal_lt_ofReal_iff hr₀_pos).mpr hr₁_lt
   have hK₀_lt_K₁ : K₀ < K₁ := hK₀_eq ▸ strictAntiOn_totalInvMarginal hπ hd hd_meas
-    ⟨ENNReal.ofReal_pos.mpr hr₁_pos, ((ENNReal.ofReal_lt_ofReal_iff hr₀_pos).mpr hr₁_lt).trans
-      hr₀_lt_max⟩
-    ⟨ENNReal.ofReal_pos.mpr hr₀_pos, hr₀_lt_max⟩
-    ((ENNReal.ofReal_lt_ofReal_iff hr₀_pos).mpr hr₁_lt)
+    ⟨ENNReal.ofReal_pos.mpr hr₁_pos, hr₁_lt'.trans hr₀_lt_max⟩
+    ⟨ENNReal.ofReal_pos.mpr hr₀_pos, hr₀_lt_max⟩ hr₁_lt'
   have hK₂_lt_K₀ : K₂ < K₀ := hK₀_eq ▸ strictAntiOn_totalInvMarginal hπ hd hd_meas
-    ⟨ENNReal.ofReal_pos.mpr hr₀_pos, hr₀_lt_max⟩
-    ⟨ENNReal.ofReal_pos.mpr hr₂_pos, hr₂_lt_max⟩
+    ⟨ENNReal.ofReal_pos.mpr hr₀_pos, hr₀_lt_max⟩ ⟨ENNReal.ofReal_pos.mpr hr₂_pos, hr₂_lt_max⟩
     ((ENNReal.ofReal_lt_ofReal_iff hr₂_pos).mpr hr₀_lt_r₂)
   refine ⟨min (K₀ - K₂) (K₁ - K₀), lt_min (sub_pos.mpr hK₂_lt_K₀) (sub_pos.mpr hK₀_lt_K₁),
     fun {K} hdist ↦ ?_⟩
@@ -1055,20 +1103,16 @@ theorem continuousOn_toReal_invTotalMarginal (hπ : IsTargetDensityOn μ s π)
   have hK_gt_K₂ : K₂ < K := by linarith [min_le_left (K₀ - K₂) (K₁ - K₀)]
   have hK_lt_K₁ : K < K₁ := by linarith [min_le_right (K₀ - K₂) (K₁ - K₀)]
   have hK_pos : 0 < K := hK₂_pos.trans hK_gt_K₂
-  have hK₁_pos : 0 < K₁ := hK₀.trans hK₀_lt_K₁
-  have hinv₁ := invTotalMarginal_eq_ofReal_of_totalInvMarginal_eq hπ hd hd_meas hK₁_pos hr₁_pos
-    rfl
-  have hinv₂ := invTotalMarginal_eq_ofReal_of_totalInvMarginal_eq hπ hd hd_meas hK₂_pos hr₂_pos
-    rfl
-  have hlt₁ : ENNReal.ofReal r₁ < invTotalMarginal μ s π d K :=
-    hinv₁ ▸ strictAntiOn_invTotalMarginal hπ hd hd_meas hK_pos.le hK₁_pos.le hK_lt_K₁
-  have hlt₂ : invTotalMarginal μ s π d K < ENNReal.ofReal r₂ :=
-    hinv₂ ▸ strictAntiOn_invTotalMarginal hπ hd hd_meas hK₂_pos.le hK_pos.le hK_gt_K₂
+  have htop_K := invTotalMarginal_ne_top hπ hd hd_meas hK_pos
+  have hinv₁ := invTotalMarginal_eq_ofReal_of_totalInvMarginal_eq hπ hd hd_meas
+    (hK₀.trans hK₀_lt_K₁) hr₁_pos rfl
+  have hinv₂ := invTotalMarginal_eq_ofReal_of_totalInvMarginal_eq hπ hd hd_meas hK₂_pos hr₂_pos rfl
   have hr₁_lt_K : r₁ < (invTotalMarginal μ s π d K).toReal :=
-    (ENNReal.ofReal_lt_iff_lt_toReal hr₁_pos.le (invTotalMarginal_ne_top hπ hd hd_meas hK_pos)).mp
-      hlt₁
+    (ENNReal.ofReal_lt_iff_lt_toReal hr₁_pos.le htop_K).mp (hinv₁ ▸
+      strictAntiOn_invTotalMarginal hπ hd hd_meas hK_pos.le (hK₀.trans hK₀_lt_K₁).le hK_lt_K₁)
   have hK_lt_r₂ : (invTotalMarginal μ s π d K).toReal < r₂ :=
-    (ENNReal.lt_ofReal_iff_toReal_lt (invTotalMarginal_ne_top hπ hd hd_meas hK_pos)).mp hlt₂
+    (ENNReal.lt_ofReal_iff_toReal_lt htop_K).mp (hinv₂ ▸
+      strictAntiOn_invTotalMarginal hπ hd hd_meas hK₂_pos.le hK_pos.le hK_gt_K₂)
   exact ⟨by linarith [le_max_right (r₀ / 2) (r₀ - ε / 2)], by linarith⟩
 
 /-- Continuity of `invTotalMarginal μ s π d : ℝ → ℝ≥0∞` on `(0, ∞)`. -/
@@ -1090,7 +1134,7 @@ variable {X : Type*} [MeasurableSpace X] {μ : Measure X} {s : Set X} {π : X �
 
 /-- Stone's canonical water-filling cumulative search plan
 `φ*(x, t) = invMarginalReturn s π d x (invTotalMarginal μ s π d (E t))`. -/
-noncomputable def waterFillingPlan (μ : Measure X) (s : Set X) (π : X → ℝ) (d : X → ℝ → ℝ)
+@[expose] noncomputable def waterFillingPlan (μ : Measure X) (s : Set X) (π : X → ℝ) (d : X → ℝ → ℝ)
     (E : ℝ → ℝ) (x : X) (t : ℝ) : ℝ :=
   invMarginalReturn s π d x (invTotalMarginal μ s π d (E t))
 
@@ -1098,7 +1142,7 @@ noncomputable def waterFillingPlan (μ : Measure X) (s : Set X) (π : X → ℝ)
 theorem waterFillingPlan_def (μ : Measure X) (s : Set X) (π : X → ℝ) (d : X → ℝ → ℝ)
     (E : ℝ → ℝ) (x : X) (t : ℝ) :
     waterFillingPlan μ s π d E x t =
-      invMarginalReturn s π d x (invTotalMarginal μ s π d (E t)) := rfl
+      invMarginalReturn s π d x (invTotalMarginal μ s π d (E t)) := by rfl
 
 @[simp, grind =] lemma waterFillingPlan_of_notMem (μ : Measure X) {s : Set X} (π : X → ℝ)
     (d : X → ℝ → ℝ) (E : ℝ → ℝ) {x : X} (hx : x ∉ s) (t : ℝ) :
@@ -1147,9 +1191,10 @@ theorem IsEffortSchedule.inPlanClass_waterFillingPlan (hπ : IsTargetDensityOn �
   Optimization.OptimalSearch.inPlanClass_waterFillingPlan hπ hd hd_meas
     (isEffortSchedule_iff.mp hE).1 (isEffortSchedule_iff.mp hE).2.1
 
-private lemma lagrangian_discrepancy_pos_of_ne (hπ : IsTargetDensityOn μ s π)
-    (hd : IsRegularDetectionOn s d) {x : X} (hx : x ∈ s) {lam : ℝ≥0∞} (hlam0 : 0 < lam)
-    (hlam_top : lam ≠ ⊤) {y : ℝ} (hy : 0 ≤ y) (hne : y ≠ invMarginalReturn s π d x lam) :
+omit [MeasurableSpace X] in
+private lemma lagrangian_discrepancy_pos_of_ne (hd : IsRegularDetectionOn s d) {x : X}
+    (hx : x ∈ s) (hπ_nn : 0 ≤ π x) {lam : ℝ≥0∞} (hlam0 : 0 < lam) (hlam_top : lam ≠ ⊤)
+    {y : ℝ} (hy : 0 ≤ y) (hne : y ≠ invMarginalReturn s π d x lam) :
     0 < (d x (invMarginalReturn s π d x lam) * π x - lam.toReal * invMarginalReturn s π d x lam) -
       (d x y * π x - lam.toReal * y) := by
   let yStar := invMarginalReturn s π d x lam
@@ -1169,20 +1214,32 @@ private lemma lagrangian_discrepancy_pos_of_ne (hπ : IsTargetDensityOn μ s π)
         ((ENNReal.ofReal_le_iff_le_toReal hlam_top).mpr hlt)
       rw [hyStar_zero] at hmul ⊢
       linarith [mul_le_mul_of_nonneg_right hlt hy]
-  · have hπ0 : π x = 0 := le_antisymm (not_lt.mp hπx) ((isTargetDensityOn_iff.mp hπ).1 x hx)
+  · have hπ0 : π x = 0 := le_antisymm (not_lt.mp hπx) hπ_nn
     have hyStar_zero : yStar = 0 := (invMarginalReturn_eq_zero_iff hd x hlam0).mpr
       (by simp [marginalReturn_eq_zero_of_pi_eq_zero hπ0 0])
     rw [hπ0, hyStar_zero]
     linarith [mul_pos hr0 (lt_of_le_of_ne hy (hyStar_zero ▸ hne.symm))]
 
-private lemma lagrangian_discrepancy_nonneg (hπ : IsTargetDensityOn μ s π)
-    (hd : IsRegularDetectionOn s d) {x : X} (hx : x ∈ s) {lam : ℝ≥0∞} (hlam0 : 0 < lam)
-    (hlam_top : lam ≠ ⊤) {y : ℝ} (hy : 0 ≤ y) :
+omit [MeasurableSpace X] in
+private lemma lagrangian_discrepancy_nonneg (hd : IsRegularDetectionOn s d) {x : X}
+    (hx : x ∈ s) (hπ_nn : 0 ≤ π x) {lam : ℝ≥0∞} (hlam0 : 0 < lam) (hlam_top : lam ≠ ⊤)
+    {y : ℝ} (hy : 0 ≤ y) :
     0 ≤ (d x (invMarginalReturn s π d x lam) * π x - lam.toReal * invMarginalReturn s π d x lam) -
       (d x y * π x - lam.toReal * y) := by
   rcases eq_or_ne y (invMarginalReturn s π d x lam) with rfl | hne
   · simp
-  · exact (lagrangian_discrepancy_pos_of_ne hπ hd hx hlam0 hlam_top hy hne).le
+  · exact (lagrangian_discrepancy_pos_of_ne hd hx hπ_nn hlam0 hlam_top hy hne).le
+
+omit [MeasurableSpace X] in
+/-- Pointwise Lagrangian optimality inequality: for `x ∈ s`, `0 ≤ π x`, `0 < lam < ⊤`, and
+`y ≥ 0`, `y⋆ = invMarginalReturn s π d x lam` maximizes `d x y * π x - lam.toReal * y`. -/
+theorem lagrangian_le_invMarginalReturn (hd : IsRegularDetectionOn s d) {x : X} (hx : x ∈ s)
+    (hπ_nn : 0 ≤ π x) {lam : ℝ≥0∞} (hlam0 : 0 < lam) (hlam_top : lam ≠ ⊤) {y : ℝ}
+    (hy : 0 ≤ y) :
+    d x y * π x - lam.toReal * y ≤
+      d x (invMarginalReturn s π d x lam) * π x -
+        lam.toReal * invMarginalReturn s π d x lam :=
+  sub_nonneg.mp (lagrangian_discrepancy_nonneg hd hx hπ_nn hlam0 hlam_top hy)
 
 private lemma subjectiveDetectionProb_waterFillingPlan_sub (hπ : IsTargetDensityOn μ s π)
     (hd : IsRegularDetectionOn s d)
@@ -1191,8 +1248,7 @@ private lemma subjectiveDetectionProb_waterFillingPlan_sub (hπ : IsTargetDensit
     ∃ Δ : X → ℝ, (∀ x, 0 ≤ Δ x) ∧ Integrable Δ (μ.restrict s) ∧
       (∀ x, Δ x = 0 ↔ f x = waterFillingPlan μ s π d E x t) ∧
       subjectiveDetectionProb μ s π d (fun x ↦ waterFillingPlan μ s π d E x t) -
-        subjectiveDetectionProb μ s π d f =
-        (∫ x in s, Δ x ∂μ) +
+        subjectiveDetectionProb μ s π d f = (∫ x in s, Δ x ∂μ) +
           (invTotalMarginal μ s π d (E t)).toReal * (E t - effortCost μ s f) := by
   have hd_rcont : ∀ x ∈ s, ∀ y ≥ 0, ContinuousWithinAt (d x) (Ici y) y := fun x hx y hy ↦
     ((hd.continuousOn hx) y hy).mono (Ici_subset_Ici.mpr hy)
@@ -1201,37 +1257,31 @@ private lemma subjectiveDetectionProb_waterFillingPlan_sub (hπ : IsTargetDensit
   let r := (invTotalMarginal μ s π d (E t)).toReal
   have hlam0 := invTotalMarginal_pos hπ hd hd_meas (E t)
   have hlam_top := invTotalMarginal_ne_top hπ hd hd_meas hpos
-  have hint_P_f := integrableOn_detection_comp_mul hπ (isRegularDetectionOn_iff.mp hd).1
-    hd_rcont hd_meas hf
-  have hint_P_star := integrableOn_detection_comp_mul hπ (isRegularDetectionOn_iff.mp hd).1
-    hd_rcont hd_meas hfStar
-  have hint_f : Integrable f (μ.restrict s) := (isAllocationOn_iff.mp hf).2.2
-  have hint_star : Integrable fStar (μ.restrict s) := (isAllocationOn_iff.mp hfStar).2.2
-  let Δ : X → ℝ := fun x ↦
-    (d x (fStar x) * π x - r * fStar x) - (d x (f x) * π x - r * f x)
+  have hint_f := integrableOn_detection_comp_mul hπ hd.1 hd_rcont hd_meas hf
+  have hint_star := integrableOn_detection_comp_mul hπ hd.1 hd_rcont hd_meas hfStar
+  let Δ : X → ℝ := fun x ↦ (d x (fStar x) * π x - r * fStar x) - (d x (f x) * π x - r * f x)
   have hΔ_nonneg : ∀ x, 0 ≤ Δ x := fun x ↦ by
     by_cases hxs : x ∈ s
-    · exact lagrangian_discrepancy_nonneg hπ hd hxs hlam0 hlam_top (hf.nonneg x)
-    · simp [Δ, fStar, waterFillingPlan_of_notMem μ π d E hxs t,
-        (isAllocationOn_iff.mp hf).2.1 x hxs, (isTargetDensityOn_iff.mp hπ).2.1 x hxs]
+    · exact lagrangian_discrepancy_nonneg hd hxs (hπ.1 x hxs) hlam0 hlam_top (hf.nonneg x)
+    · simp [Δ, fStar, hxs, hf.2.1 x hxs, hπ.2.1 x hxs]
   have hΔ_int : Integrable Δ (μ.restrict s) :=
-    (hint_P_star.sub (hint_star.const_mul r)).sub (hint_P_f.sub (hint_f.const_mul r))
+    (hint_star.sub (hfStar.2.2.const_mul r)).sub (hint_f.sub (hf.2.2.const_mul r))
   have hΔ_zero : ∀ x, Δ x = 0 ↔ f x = fStar x := fun x ↦ by
     by_cases hxs : x ∈ s
     · refine ⟨fun hx0 ↦ ?_, fun heq ↦ by simp [Δ, heq]⟩
       by_contra hne
-      exact (lagrangian_discrepancy_pos_of_ne hπ hd hxs hlam0 hlam_top (hf.nonneg x) hne).ne' hx0
-    · simp [Δ, fStar, waterFillingPlan_of_notMem μ π d E hxs t,
-        (isAllocationOn_iff.mp hf).2.1 x hxs, (isTargetDensityOn_iff.mp hπ).2.1 x hxs]
+      exact (lagrangian_discrepancy_pos_of_ne hd hxs (hπ.1 x hxs) hlam0 hlam_top (hf.nonneg x)
+        hne).ne' hx0
+    · simp [Δ, fStar, hxs, hf.2.1 x hxs, hπ.2.1 x hxs]
   refine ⟨Δ, hΔ_nonneg, hΔ_int, hΔ_zero, ?_⟩
   have hcost_star : ∫ x in s, fStar x ∂μ = E t := effortCost_waterFillingPlan hπ hd hd_meas hpos.le
-  have hlin_int : Integrable (fun x ↦ r * (fStar x - f x)) (μ.restrict s) :=
-    (hint_star.sub hint_f).const_mul r
   change subjectiveDetectionProb μ s π d fStar - subjectiveDetectionProb μ s π d f =
     (∫ x in s, Δ x ∂μ) + r * (E t - effortCost μ s f)
+  have hint_lin : Integrable (fun x ↦ r * (fStar x - f x)) (μ.restrict s) :=
+    (hfStar.2.2.sub hf.2.2).const_mul r
   rw [subjectiveDetectionProb_def, subjectiveDetectionProb_def, effortCost_def,
-    ← integral_sub hint_P_star hint_P_f, ← hcost_star, ← integral_sub hint_star hint_f,
-    ← integral_const_mul, ← integral_add hΔ_int hlin_int]
+    ← integral_sub hint_star hint_f, ← hcost_star, ← integral_sub hfStar.2.2 hf.2.2,
+    ← integral_const_mul, ← integral_add hΔ_int hint_lin]
   congr 1 with x; dsimp [Δ, r]; ring
 
 /-- Static water-filling optimality: for any nonnegative effort budget `0 ≤ E t` and any
@@ -1246,17 +1296,16 @@ theorem subjectiveDetectionProb_le_waterFillingPlan (hπ : IsTargetDensityOn μ 
       subjectiveDetectionProb μ s π d (fun x ↦ waterFillingPlan μ s π d E x t) := by
   rcases hEt.eq_or_lt with h0 | hpos
   · have hf_ae0 : f =ᵐ[μ.restrict s] 0 :=
-      (integral_eq_zero_iff_of_nonneg hf.nonneg (isAllocationOn_iff.mp hf).2.2).mp
+      (integral_eq_zero_iff_of_nonneg hf.nonneg hf.2.2).mp
         (le_antisymm (hcost.trans_eq h0.symm) (effortCost_nonneg hf))
     have hzero : (fun x ↦ d x (f x) * π x) =ᵐ[μ.restrict s] 0 := by
       filter_upwards [hf_ae0] with x hx0
       by_cases hxs : x ∈ s
-      · simp [hx0, ((isDetectionFunctionOn_iff.mp (isRegularDetectionOn_iff.mp hd).1).2 x hxs)]
-      · simp [(isTargetDensityOn_iff.mp hπ).2.1 x hxs]
-    have hprob_f : subjectiveDetectionProb μ s π d f = 0 := by
-      rw [subjectiveDetectionProb_def, integral_congr_ae hzero, Pi.zero_def, integral_zero]
-    rw [hprob_f]
-    exact subjectiveDetectionProb_nonneg hπ (isRegularDetectionOn_iff.mp hd).1
+      · simp [hx0, hd.1.2 x hxs]
+      · simp [hπ.2.1 x hxs]
+    rw [show subjectiveDetectionProb μ s π d f = 0 from by
+      rw [subjectiveDetectionProb_def, integral_congr_ae hzero, Pi.zero_def, integral_zero]]
+    exact subjectiveDetectionProb_nonneg hπ hd.1
       (isAllocationOn_waterFillingPlan hπ hd hd_meas E t).1
   · obtain ⟨Δ, hΔ_nonneg, _, _, hdiff⟩ :=
       subjectiveDetectionProb_waterFillingPlan_sub hπ hd hd_meas hpos hf
@@ -1289,7 +1338,7 @@ theorem subjectiveDetectionProb_eq_waterFillingPlan_iff (hπ : IsTargetDensityOn
   · intro heq_prob
     rcases hEt.eq_or_lt with h0 | hpos
     · have hf_ae0 : f =ᵐ[μ.restrict s] 0 :=
-        (integral_eq_zero_iff_of_nonneg hf.nonneg (isAllocationOn_iff.mp hf).2.2).mp
+        (integral_eq_zero_iff_of_nonneg hf.nonneg hf.2.2).mp
           (le_antisymm (hcost.trans_eq h0.symm) (effortCost_nonneg hf))
       filter_upwards [hf_ae0] with x hx0
       simp [hx0, waterFillingPlan_of_effort_zero μ s π d x h0.symm]
@@ -1320,5 +1369,129 @@ theorem subjectiveDetectionProb_lt_waterFillingPlan (hπ : IsTargetDensityOn μ 
       heq)
 
 end WaterFillingPlan
+
+/-! ### Searched region and Bayesian posterior densities -/
+
+section SearchedRegionAndPosterior
+
+variable {X : Type*} [MeasurableSpace X]
+
+/-- Searched region by horizon `T`: `{x ∈ s | invTotalMarginal μ s π d (E T) ≤ q_x(0)}`. -/
+def searchedRegion (μ : Measure X) (s : Set X) (π : X → ℝ) (d : X → ℝ → ℝ)
+    (E : ℝ → ℝ) (T : ℝ) : Set X :=
+  {x ∈ s | invTotalMarginal μ s π d (E T) ≤ ENNReal.ofReal (marginalReturn s π d x 0)}
+
+/-- Definitional unfolding of `searchedRegion`. -/
+theorem searchedRegion_def (μ : Measure X) (s : Set X) (π : X → ℝ) (d : X → ℝ → ℝ)
+    (E : ℝ → ℝ) (T : ℝ) : searchedRegion μ s π d E T =
+      {x ∈ s | invTotalMarginal μ s π d (E T) ≤ ENNReal.ofReal (marginalReturn s π d x 0)} := by
+  rfl
+
+/-- Membership characterization for `searchedRegion`. -/
+@[simp, grind =] theorem mem_searchedRegion_iff {μ : Measure X} {s : Set X} {π : X → ℝ}
+    {d : X → ℝ → ℝ} {E : ℝ → ℝ} {T : ℝ} {x : X} : x ∈ searchedRegion μ s π d E T ↔
+      x ∈ s ∧ invTotalMarginal μ s π d (E T) ≤ ENNReal.ofReal (marginalReturn s π d x 0) := by
+  exact Iff.rfl
+
+/-- The searched region by horizon `T` is a subset of `s`. -/
+theorem searchedRegion_subset (μ : Measure X) (s : Set X) (π : X → ℝ) (d : X → ℝ → ℝ)
+    (E : ℝ → ℝ) (T : ℝ) : searchedRegion μ s π d E T ⊆ s := fun _ hx ↦ hx.1
+
+/-- Measurability of `searchedRegion` when `s`, `π`, and
+`s.indicator (fun x ↦ detectionDeriv d x 0)` are measurable. -/
+theorem measurableSet_searchedRegion {μ : Measure X} {s : Set X} (hs : MeasurableSet s)
+    {π : X → ℝ} (hπ : Measurable π) {d : X → ℝ → ℝ}
+    (hd0 : Measurable (s.indicator fun x ↦ detectionDeriv d x 0)) (E : ℝ → ℝ) (T : ℝ) :
+    MeasurableSet (searchedRegion μ s π d E T) := by
+  have heq : searchedRegion μ s π d E T = s ∩ {x : X | invTotalMarginal μ s π d (E T) ≤
+      ENNReal.ofReal (π x * s.indicator (fun x ↦ detectionDeriv d x 0) x)} := by
+    ext x; by_cases hx : x ∈ s <;> simp [hx]
+  exact heq ▸ hs.inter (measurableSet_le measurable_const (ENNReal.measurable_ofReal.comp
+    (hπ.mul hd0)))
+
+/-- Strict positivity `0 < posteriorDenom μ s π d (waterFillingPlan μ s π d E) T` under
+non-detection at any horizon `T`. -/
+theorem posteriorDenom_waterFillingPlan_pos {μ : Measure X} {s : Set X} {π : X → ℝ}
+    {d : X → ℝ → ℝ} (hπ : IsTargetDensityOn μ s π) (hd : IsRegularDetectionOn s d)
+    (hd_meas : ∀ y ≥ 0, AEStronglyMeasurable (fun x ↦ d x y * π x) (μ.restrict s))
+    (E : ℝ → ℝ) (T : ℝ) :
+    0 < posteriorDenom μ s π d (waterFillingPlan μ s π d E) T := by
+  have hd_rcont : ∀ x ∈ s, ∀ y ≥ 0, ContinuousWithinAt (d x) (Ici y) y := fun x hx y hy ↦
+    ((hd.continuousOn hx) y hy).mono (Ici_subset_Ici.mpr hy)
+  have halloc := isAllocationOn_waterFillingPlan hπ hd hd_meas E T
+  let g : X → ℝ := fun x ↦ (1 - d x (waterFillingPlan μ s π d E x T)) * π x
+  have hg_int : Integrable g (μ.restrict s) :=
+    (hπ.integrable_restrict.sub (integrableOn_detection_comp_mul hπ hd.1 hd_rcont hd_meas
+      halloc)).congr (Eventually.of_forall fun x ↦ by dsimp [g]; ring)
+  have hg_nn : ∀ x, 0 ≤ g x := fun x ↦ by
+    by_cases hx : x ∈ s
+    · exact mul_nonneg (sub_nonneg.mpr (hd.1.1 x hx _ (halloc.nonneg x)).2) (hπ.1 x hx)
+    · simp [g, hπ.2.1 x hx]
+  rw [posteriorDenom_def, integral_pos_iff_support_of_nonneg hg_nn hg_int]
+  refine hπ.measure_restrict_pos_of_pos.trans_le (measure_mono fun x hπx ↦ ?_)
+  have hx : x ∈ s := by by_contra hxs; exact hπx.ne' (hπ.2.1 x hxs)
+  exact (mul_pos (sub_pos.mpr (hd.lt_one hx (halloc.nonneg x))) hπx).ne'
+
+/-- Outside `searchedRegion μ s π d E T`, `waterFillingPlan` allocates zero effort and the
+Bayesian posterior density reduces to `π x / Z_T`. -/
+theorem posteriorDensity_waterFillingPlan_eq_on_compl {μ : Measure X} {s : Set X} {π : X → ℝ}
+    {d : X → ℝ → ℝ} (hd : IsRegularDetectionOn s d) (E : ℝ → ℝ) (T : ℝ) {x : X}
+    (hx : x ∈ s \ searchedRegion μ s π d E T) :
+    posteriorDensity μ s π d (waterFillingPlan μ s π d E) T x =
+      π x / posteriorDenom μ s π d (waterFillingPlan μ s π d E) T := by
+  have hlt : ENNReal.ofReal (marginalReturn s π d x 0) < invTotalMarginal μ s π d (E T) := by
+    by_contra! hle; exact hx.2 ⟨hx.1, hle⟩
+  have h0 : waterFillingPlan μ s π d E x T = 0 :=
+    (invMarginalReturn_eq_zero_iff hd x (lt_of_le_of_lt bot_le hlt)).mpr hlt.le
+  rw [posteriorDensity_apply, h0, hd.1.2 x hx.1, sub_zero, one_mul]
+
+/-- For `(x, y) ↦ 1 - exp (-w x * y)`, the Bayesian posterior density at `x ∈ searchedRegion`
+equals `((invTotalMarginal ... (E T)).toReal / w x) / Z_T`. -/
+theorem posteriorDensity_waterFillingPlan_eq_on_searched_one_sub_exp_mul {μ : Measure X}
+    {s : Set X} {π w : X → ℝ} (hπ : IsTargetDensityOn μ s π) (hw : ∀ x ∈ s, 0 < w x)
+    (hw_meas : AEStronglyMeasurable w (μ.restrict s)) {E : ℝ → ℝ} {T : ℝ} {x : X}
+    (hx : x ∈ searchedRegion μ s π (fun x y ↦ 1 - Real.exp (-w x * y)) E T) :
+    posteriorDensity μ s π (fun x y ↦ 1 - Real.exp (-w x * y))
+        (waterFillingPlan μ s π (fun x y ↦ 1 - Real.exp (-w x * y)) E) T x =
+      ((invTotalMarginal μ s π (fun x y ↦ 1 - Real.exp (-w x * y)) (E T)).toReal / w x) /
+        posteriorDenom μ s π (fun x y ↦ 1 - Real.exp (-w x * y))
+          (waterFillingPlan μ s π (fun x y ↦ 1 - Real.exp (-w x * y)) E) T := by
+  let dExp : X → ℝ → ℝ := fun z y ↦ 1 - Real.exp (-w z * y)
+  have hd := isRegularDetectionOn_one_sub_exp_mul s hw
+  have hlam0 := invTotalMarginal_pos hπ hd (aestronglyMeasurable_one_sub_exp_mul hπ hw_meas) (E T)
+  have hlam_top : invTotalMarginal μ s π dExp (E T) ≠ ⊤ :=
+    ne_top_of_le_ne_top ENNReal.ofReal_ne_top hx.2
+  let r := (invTotalMarginal μ s π dExp (E T)).toReal
+  have hr0 : 0 < r := ENNReal.toReal_pos hlam0.ne' hlam_top
+  have hmr0 : marginalReturn s π dExp x 0 = w x * π x := by
+    rw [marginalReturn_of_mem hx.1, detectionDeriv_one_sub_exp_mul w x le_rfl]; simp [mul_comm]
+  have hle : r ≤ w x * π x := (ENNReal.le_ofReal_iff_toReal_le hlam_top
+    (mul_nonneg (hw x hx.1).le (hπ.1 x hx.1))).mp (hmr0 ▸ hx.2)
+  have hπx : 0 < π x := pos_of_mul_pos_right (hr0.trans_le hle) (hw x hx.1).le
+  have hwx_pos : 0 < w x := hw x hx.1
+  rw [posteriorDensity_apply, waterFillingPlan_def]
+  conv_lhs => rw [← ENNReal.ofReal_toReal hlam_top]
+  rw [invMarginalReturn_one_sub_exp_mul hx.1 hπx.le hwx_pos hr0]; simp only [hle, ↓reduceIte]
+  rw [show -w x * ((-Real.log r + Real.log (w x * π x)) / w x) = Real.log (r / (w x * π x)) from
+    by rw [Real.log_div hr0.ne' (mul_pos hwx_pos hπx).ne']; field_simp [hwx_pos.ne']; ring,
+    Real.exp_log (div_pos hr0 (mul_pos hwx_pos hπx))]
+  rw [show (1 - (1 - r / (w x * π x))) * π x = r / w x from by
+    field_simp [hwx_pos.ne', hπx.ne']; ring]
+
+/-- For homogeneous Koopman exponential detection `(x, y) ↦ 1 - exp (-c * y)` (`c > 0`), the
+Bayesian posterior density is spatially constant across `searchedRegion`, equal to
+`((invTotalMarginal ... (E T)).toReal / c) / Z_T`. -/
+theorem posteriorDensity_waterFillingPlan_eq_on_searched_one_sub_exp {μ : Measure X} {s : Set X}
+    {π : X → ℝ} (hπ : IsTargetDensityOn μ s π) {c : ℝ} (hc : 0 < c) {E : ℝ → ℝ} {T : ℝ}
+    {x : X} (hx : x ∈ searchedRegion μ s π (fun _ y ↦ 1 - Real.exp (-c * y)) E T) :
+    posteriorDensity μ s π (fun _ y ↦ 1 - Real.exp (-c * y))
+        (waterFillingPlan μ s π (fun _ y ↦ 1 - Real.exp (-c * y)) E) T x =
+      ((invTotalMarginal μ s π (fun _ y ↦ 1 - Real.exp (-c * y)) (E T)).toReal / c) /
+        posteriorDenom μ s π (fun _ y ↦ 1 - Real.exp (-c * y))
+          (waterFillingPlan μ s π (fun _ y ↦ 1 - Real.exp (-c * y)) E) T :=
+  posteriorDensity_waterFillingPlan_eq_on_searched_one_sub_exp_mul hπ (fun _ _ ↦ hc)
+    aestronglyMeasurable_const hx
+
+end SearchedRegionAndPosterior
 
 end Optimization.OptimalSearch

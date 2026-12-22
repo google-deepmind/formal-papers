@@ -89,6 +89,11 @@ conjecture on the additive indecomposability of nonzero quadratic residues modul
   canonical standard Lean axioms formulation of Sárközy's conjecture, unconditional small-prime base
   cases,
   sharpness witnesses, and conditional consequence.
+
+## References
+
+* Brandon Hanson, Giorgis Petridis, *Refined Estimates Concerning Sumsets Contained in the Roots
+  of Unity*, arXiv:1905.09134 (2019) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

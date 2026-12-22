@@ -57,6 +57,11 @@ and `TauCeti.Analysis.Fredholm` across two canonical bridges:
 - `Quaternion.isBrowderLinearMap_add_of_isCompactOperator_of_commute`,
   `Quaternion.isBrowderLinearMap_add_iff_of_isCompactOperator_of_commute`: commuting compact
   perturbation stability of the quaternionic Browder property.
+
+## References
+
+* Mohamed Ali Dbeibia, *A note on the Browder S-spectrum of a bounded quaternionic operator*,
+  arXiv:2609.10616 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -90,8 +95,8 @@ private def submoduleCoeLinearEquiv {R E : Type*} [Ring R] [AddCommGroup E] [Mod
     [Module R E] [Algebra ℝ R] [IsScalarTower ℝ R E]
     (S₁ : Submodule ℝ E) (S₂ : Submodule R E) (h : (S₁ : Set E) = (S₂ : Set E)) :
     S₁ ≃ₗ[ℝ] S₂ where
-  toFun x := ⟨x.1, (Set.ext_iff.mp h x.1).mp x.2⟩
-  invFun x := ⟨x.1, (Set.ext_iff.mp h x.1).mpr x.2⟩
+  toFun x := ⟨x.val, (Set.ext_iff.mp h x.val).mp x.property⟩
+  invFun x := ⟨x.val, (Set.ext_iff.mp h x.val).mpr x.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_add' _ _ := rfl
@@ -638,7 +643,7 @@ theorem isTopCompl_range_ker_pow_of_isBrowderLinearMap {B : V →L[ℍᵐᵒᵖ]
   have hr_real : (LinearMap.range (((B.restrictScalars ℝ : V →ₗ[ℝ] V)) ^ m) : Set V) =
       (LinearMap.range ((B : Module.End ℍᵐᵒᵖ V) ^ m) : Set V) := by
     ext x
-    simp [LinearMap.mem_range]
+    simp
   have hk_real : (LinearMap.ker (((B.restrictScalars ℝ : V →ₗ[ℝ] V)) ^ m) : Set V) =
       (LinearMap.ker ((B : Module.End ℍᵐᵒᵖ V) ^ m) : Set V) := by
     ext x

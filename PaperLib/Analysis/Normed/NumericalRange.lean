@@ -193,7 +193,7 @@ theorem isClosed_algStateSpace : IsClosed (algStateSpace 𝕜 A) := by
   have heq : algStateSpace 𝕜 A = toStrongDual ⁻¹' Metric.closedBall 0 1 ∩ {φ | φ 1 = 1} := by
     ext φ; simp [algStateSpace]
   exact heq ▸ (WeakDual.isClosed_closedBall 0 1).inter
-    (isClosed_eq (WeakDual.eval_continuous 1) continuous_const)
+    (isClosed_eq (WeakDual.continuous_eval continuous_id 1) continuous_const)
 
 /-- The algebraic state space is compact in the weak-* topology by the Banach–Alaoglu theorem. -/
 theorem isCompact_algStateSpace : IsCompact (algStateSpace 𝕜 A) :=
@@ -202,7 +202,7 @@ theorem isCompact_algStateSpace : IsCompact (algStateSpace 𝕜 A) :=
 
 /-- For every `a : A`, `algNumericalRange 𝕜 a` is a compact subset of `𝕜`. -/
 theorem isCompact_algNumericalRange (a : A) : IsCompact (algNumericalRange 𝕜 a) :=
-  isCompact_algStateSpace.image (WeakDual.eval_continuous a)
+  isCompact_algStateSpace.image (WeakDual.continuous_eval continuous_id a)
 
 /-- For every `a : A`, `algNumericalRange 𝕜 a` is convex over `ℝ`. -/
 theorem convex_algNumericalRange (a : A) : Convex ℝ (algNumericalRange 𝕜 a) := by
@@ -756,8 +756,9 @@ private lemma eventually_norm_one_add_smul_le [NormOneClass A] {c : A}
   have hclosed : ∀ n, IsClosed (K n) := fun n ↦
     ((WeakDual.isClosed_closedBall 0 1).inter
       (isClosed_le continuous_const
-        (Complex.continuous_re.comp (WeakDual.eval_continuous c)))).inter
-      (isClosed_le continuous_const (Complex.continuous_re.comp (WeakDual.eval_continuous 1)))
+        (Complex.continuous_re.comp (WeakDual.continuous_eval continuous_id c)))).inter
+      (isClosed_le continuous_const
+        (Complex.continuous_re.comp (WeakDual.continuous_eval continuous_id 1)))
   have hmono : ∀ n, K (n + 1) ⊆ K n := fun n w ⟨hw, hw1⟩ ↦ by
     refine ⟨hw, ?_⟩; simp only [Set.mem_ofPred_eq] at hw1 ⊢
     exact le_trans (by gcongr; linarith) hw1
@@ -828,7 +829,8 @@ private lemma norm_exp_le_one_of_re_nonpos {c : A}
     have hN' : ‖exp ((1 / (m : ℝ)) • c)‖ ≤ Real.exp (2 * ε * (1 / (m : ℝ))) := by simpa [m] using hN
     rw [hexp_pow]
     exact (norm_pow_le' _ (Nat.succ_pos N)).trans ((pow_le_pow_left₀ (norm_nonneg _) hN' m).trans_eq
-      ((Real.exp_nat_mul _ m).symm.trans (by congr 1; field_simp)))
+      ((Real.exp_natCast_mul m _).symm.trans (by
+        rw [mul_comm (m : ℝ), mul_assoc, one_div_mul_cancel hm_pos.ne', mul_one])))
   have hlim : Tendsto (fun n : ℕ ↦ Real.exp (2 * (1 / ((n : ℝ) + 1)))) atTop
       (𝓝 (Real.exp (2 * 0))) :=
     (Real.continuous_exp.tendsto _).comp (tendsto_one_div_add_atTop_nhds_zero_nat.const_mul 2)

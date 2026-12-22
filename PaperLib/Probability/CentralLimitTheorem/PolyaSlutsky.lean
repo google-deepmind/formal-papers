@@ -33,8 +33,7 @@ limit theorems across varying probability spaces and random stopping horizons:
 
 * `ProbabilityTheory.lipschitzWith_cdf_gaussianReal`,
   `ProbabilityTheory.abs_cdf_gaussianReal_sub_le`: global `(√(2 * π * v))⁻¹`-Lipschitz Gaussian CDF.
-* `MeasureTheory.ProbabilityMeasure.tendsto_iff_tendsto_kolmogorovCdfDist`,
-  `MeasureTheory.ProbabilityMeasure.tendsto_iff_tendsto_sSup_abs_cdf_sub`,
+* `MeasureTheory.ProbabilityMeasure.tendsto_iff_tendsto_sSup_abs_cdf_sub`,
   `MeasureTheory.tendstoInDistribution_iff_tendsto_sSup_abs_cdf_sub`,
   `MeasureTheory.tendstoInDistribution_iff_tendsto_sSup_abs_measureReal_le_sub`: Pólya uniform CDF
   characterizations of weak convergence and convergence in distribution.
@@ -67,23 +66,13 @@ open scoped ENNReal NNReal Topology
 
 namespace ProbabilityTheory
 
-private lemma gaussianPDFReal_le_inv_sqrt (m : ℝ) (v : ℝ≥0) (x : ℝ) :
-    gaussianPDFReal m v x ≤ (√(2 * π * (v : ℝ)))⁻¹ := by
-  rw [gaussianPDFReal_def]
-  exact mul_le_of_le_one_right (inv_nonneg.mpr (Real.sqrt_nonneg _)) <| Real.exp_le_one_iff.mpr <|
-    div_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr (sq_nonneg (x - m))) (by positivity)
-
 /-- For any mean `m : ℝ` and nonzero variance `v : ℝ≥0` (`v ≠ 0`), the Gaussian cumulative
 distribution function `cdf (gaussianReal m v)` is globally `(√(2 * π * v))⁻¹`-Lipschitz on `ℝ`. -/
 theorem lipschitzWith_cdf_gaussianReal (m : ℝ) {v : ℝ≥0} (hv : v ≠ 0) :
     LipschitzWith (NNReal.mk (√(2 * π * (v : ℝ)))⁻¹ (inv_nonneg.mpr (Real.sqrt_nonneg _)))
       (cdf (gaussianReal m v)) := by
-  refine lipschitzWith_of_nnNorm_deriv_le
-    (fun x ↦ (TauCeti.Probability.hasDerivAt_cdf_gaussianReal m hv x).differentiableAt) fun x ↦ ?_
-  rw [← NNReal.coe_le_coe, coe_nnNorm, NNReal.coe_mk,
-    (TauCeti.Probability.hasDerivAt_cdf_gaussianReal m hv x).deriv,
-    Real.norm_of_nonneg (gaussianPDFReal_nonneg m v x)]
-  exact gaussianPDFReal_le_inv_sqrt m v x
+  convert TauCeti.Probability.lipschitzWith_cdf_gaussianReal m hv
+  ext; exact (Real.coe_toNNReal _ (inv_nonneg.mpr (Real.sqrt_nonneg _))).symm
 
 /-- For any mean `m : ℝ`, nonzero variance `v : ℝ≥0` (`v ≠ 0`), and `x, y : ℝ`,
 `|cdf (gaussianReal m v) x - cdf (gaussianReal m v) y| ≤ (√(2 * π * v))⁻¹ * |x - y|`. -/
@@ -143,19 +132,6 @@ theorem tendsto_kolmogorovCdfDist_of_tendsto [NullSingletonClass (μ : Measure �
         ((Measure.continuous_cdf_of_noAtoms (μ : Measure ℝ)).continuousAt (x := x))
 
 /-- Along a countably generated filter `l`, weak convergence of probability measures `μs → μ` on `ℝ`
-to an atomless limit `μ` is equivalent to `kolmogorovCdfDist (cdf (μs i)) (cdf μ) → 0`. -/
-theorem tendsto_iff_tendsto_kolmogorovCdfDist [l.IsCountablyGenerated]
-    [NullSingletonClass (μ : Measure ℝ)] :
-    Tendsto μs l (𝓝 μ) ↔
-      Tendsto (fun i ↦ kolmogorovCdfDist (cdf (μs i : Measure ℝ)) (cdf (μ : Measure ℝ)))
-        l (𝓝 0) where
-  mp := tendsto_kolmogorovCdfDist_of_tendsto
-  mpr h := tendsto_iff_tendsto_cdf.mpr fun x ↦ tendsto_iff_norm_sub_tendsto_zero.mpr <|
-    squeeze_zero (fun _ ↦ norm_nonneg _) (fun i ↦ (Real.norm_eq_abs _).trans_le <|
-      abs_sub_le_kolmogorovCdfDist
-        (bddAbove_range_abs_cdf_sub (μs i : Measure ℝ) (μ : Measure ℝ)) x) h
-
-/-- Along a countably generated filter `l`, weak convergence of probability measures `μs → μ` on `ℝ`
 to an atomless limit `μ` is equivalent to
 `sSup (Set.range fun x ↦ |cdf (μs i) x - cdf μ x|) → 0`. -/
 theorem tendsto_iff_tendsto_sSup_abs_cdf_sub [l.IsCountablyGenerated]
@@ -164,7 +140,12 @@ theorem tendsto_iff_tendsto_sSup_abs_cdf_sub [l.IsCountablyGenerated]
       Tendsto
         (fun i ↦ sSup (Set.range fun x : ℝ ↦ |cdf (μs i : Measure ℝ) x - cdf (μ : Measure ℝ) x|))
         l (𝓝 0) := by
-  simp_rw [← kolmogorovCdfDist_def]; exact tendsto_iff_tendsto_kolmogorovCdfDist
+  simp_rw [← kolmogorovCdfDist_def]
+  exact ⟨tendsto_kolmogorovCdfDist_of_tendsto, fun h ↦
+    tendsto_iff_tendsto_cdf.mpr fun x ↦ tendsto_iff_norm_sub_tendsto_zero.mpr <|
+      squeeze_zero (fun _ ↦ norm_nonneg _) (fun i ↦ (Real.norm_eq_abs _).trans_le <|
+        abs_sub_le_kolmogorovCdfDist
+          (bddAbove_range_abs_cdf_sub (μs i : Measure ℝ) (μ : Measure ℝ)) x) h⟩
 
 /-- **Uniform interval anti-concentration** (`sSup` form): if `μs` converges weakly to an atomless
 probability measure `μ` on `ℝ` along `l`, then for every `ε > 0` there exists `η > 0` such that
@@ -352,12 +333,12 @@ theorem tendstoInDistribution_of_tendsto_measure_dist_ge
     rcases eq_zero_or_pos L with rfl | hL
     · obtain ⟨c, hc⟩ : ∃ c : ℝ, ∀ x, F x = c :=
         ⟨F x₀, fun x ↦ dist_le_zero.mp (by simpa using hF_lip.dist_le_mul x x₀)⟩
-      simp_rw [ProbabilityMeasure.coe_mk, funext hc, integral_const, probReal_univ, one_smul]
+      simp_rw [Measure.coe_toProbabilityMeasure, funext hc, integral_const, probReal_univ, one_smul]
       exact tendsto_const_nhds
     · have hL_pos : 0 < (L : ℝ) := NNReal.coe_pos.mpr hL
       have hXZ_int : Tendsto (fun i ↦ ∫ x, F x ∂((P i).map (X i))) l
           (𝓝 (∫ x, F x ∂(P'.map Z))) := by
-        simpa only [ProbabilityMeasure.coe_mk] using
+        simpa only [Measure.coe_toProbabilityMeasure] using
           (tendsto_iff_forall_lipschitz_integral_tendsto.mp hXZ.tendsto) F ⟨M, hF_bdd⟩ ⟨L, hF_lip⟩
       rw [Metric.tendsto_nhds]; intro ε hε
       let δ : ℝ := ε / (2 * (L : ℝ))
@@ -414,7 +395,7 @@ theorem tendstoInDistribution_of_tendsto_measure_dist_ge
         simpa using ((hdist δ hδ_pos).const_mul M).add
           (tendsto_iff_norm_sub_tendsto_zero.mp hXZ_int)
       filter_upwards [h_rem.eventually (gt_mem_nhds (half_pos hε))] with i hi
-      simp only [ProbabilityMeasure.coe_mk, Real.dist_eq]; linarith [h_le i]
+      simp only [Real.dist_eq, Measure.coe_toProbabilityMeasure]; linarith [h_le i]
 
 /-- **Metric Slutsky perturbation across varying probability spaces (`ℝ≥0∞` measure form)**:
 counterpart of `MeasureTheory.tendstoInDistribution_of_tendsto_measure_dist_ge` phrased with
@@ -539,9 +520,10 @@ theorem tendstoInDistribution_div_gaussianReal_std
     have hv1 : NNReal.mk (c ^ 2) (sq_nonneg c) ≠ 0 := NNReal.coe_ne_zero.mp (sq_pos_of_pos hc).ne'
     exact congrArg₂ gaussianReal (zero_div c) (div_self hv1) ▸ gaussianReal_div_const (hv0 ▸ hZ) c
   refine ⟨hdiv.forall_aemeasurable, hW.aemeasurable, ?_⟩
-  have hlim_eq : (⟨P'.map (fun ω' ↦ Z ω' / c), inferInstance⟩ : ProbabilityMeasure ℝ) =
-      ⟨P''.map W, inferInstance⟩ :=
-    ProbabilityMeasure.toMeasure_injective (hZc_law.map_eq.trans hW.map_eq.symm)
+  have hlim_eq : (P'.map (fun ω' ↦ Z ω' / c)).toProbabilityMeasure =
+      (P''.map W).toProbabilityMeasure :=
+    ProbabilityMeasure.toMeasure_injective (by
+      simp only [Measure.coe_toProbabilityMeasure, hZc_law.map_eq, hW.map_eq])
   exact hlim_eq ▸ hdiv.tendsto
 
 /-- Active non-vacuity witness on `ℝ` equipped with `gaussianReal 0 1`: there exist sequences

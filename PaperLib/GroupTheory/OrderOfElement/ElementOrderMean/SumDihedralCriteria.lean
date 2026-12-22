@@ -11,6 +11,7 @@ import PaperLib.GroupTheory.Finite.Gaschutz.FrattiniSplitting
 import PaperLib.GroupTheory.Nilpotent.FiniteSupersolvable
 import PaperLib.GroupTheory.PGroup.Frattini
 import Mathlib.GroupTheory.Frattini
+import Mathlib.GroupTheory.IndexNormal
 import Mathlib.GroupTheory.SchurZassenhaus
 import Mathlib.Tactic.Positivity
 import TauCeti.GroupTheory.Perm.FinThree.Basic
@@ -110,7 +111,7 @@ private lemma isSupersolvable_and_isMulCommutative_commutator_of_zpowers_index_l
     refine ⟨Group.IsSupersolvable.of_isCyclic_of_index_eq_two hidx,
       ⟨⟨fun a b ↦ Subtype.ext ?_⟩⟩⟩
     exact congrArg (Subtype.val : ↥C → G)
-      (mul_comm (⟨(a : G), hcomm_le a.2⟩ : C) ⟨(b : G), hcomm_le b.2⟩)
+      (mul_comm (⟨(a : G), hcomm_le a.property⟩ : C) ⟨(b : G), hcomm_le b.property⟩)
   · let K : Subgroup G := C.normalCore
     have hKC : K ≤ C := C.normalCore_le
     have : K.Normal := C.normalCore_normal
@@ -151,7 +152,7 @@ private lemma isSupersolvable_and_isMulCommutative_commutator_of_zpowers_index_l
       exact MonoidHom.mem_ker.mp (hle hg)
     let θ : ↥(_root_.commutator G) →* alternatingGroup (Fin 3) :=
       (φ.comp (_root_.commutator G).subtype).codRestrict (alternatingGroup (Fin 3))
-        fun g ↦ hcomm_alt g.1 g.2
+        fun g ↦ hcomm_alt g.val g.property
     have : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
     have hcycA3 : IsCyclic (alternatingGroup (Fin 3)) :=
       isCyclic_of_prime_card TauCeti.card_alternatingGroup_fin_three
@@ -162,7 +163,7 @@ private lemma isSupersolvable_and_isMulCommutative_commutator_of_zpowers_index_l
         rw [← hφ_ker, MonoidHom.mem_ker]
         exact congrArg Subtype.val (MonoidHom.mem_ker.mp ha)
       intro b
-      exact Subtype.ext ((hcomm_cent b.2 (a : G) haK).symm)
+      exact Subtype.ext ((hcomm_cent b.property (a : G) haK).symm)
     exact ⟨hG_sup, MonoidHom.isMulCommutative_of_isCyclic_of_ker_le_center θ hker_cent⟩
 
 /-- **Baniasad Azad–Khosravi supersolvability theorem**: if $G$ is a finite group and $p > 2$ is
@@ -275,7 +276,7 @@ private lemma centralizer_sylow_eq_self_of_piCore_eq_bot {G : Type*} [Group G] [
     rw [hcard_PC]; exact (hp.coprime_iff_not_dvd.mpr hndvd).pow_left k
   obtain ⟨H₀, hcompl₀⟩ := Subgroup.exists_right_complement'_of_coprime hcop
   have hPC_cent : P_C ≤ Subgroup.center C := fun a ha ↦
-    Subgroup.mem_center_iff.mpr fun b ↦ Subtype.ext (b.2 (a : G) ha).symm
+    Subgroup.mem_center_iff.mpr fun b ↦ Subtype.ext (b.property (a : G) ha).symm
   have hH₀_norm : H₀.Normal := by
     rw [← Subgroup.normalizer_eq_top_iff, eq_top_iff, ← hcompl₀.sup_eq_top]
     refine sup_le (fun a ha ↦ ?_) Subgroup.le_normalizer
@@ -469,7 +470,7 @@ theorem eq_pCore_mul_piCore_of_elementOrderSumRatio_gt_dihedral {G : Type*} [Gro
   have hcompl := isComplement'_pCore_piCore_of_elementOrderSumRatio_gt_dihedral hp hp2 hgt
   refine (Set.eq_univ_iff_forall.mpr fun g ↦ ?_).symm
   obtain ⟨⟨a, b⟩, hab⟩ := hcompl.2 g
-  exact ⟨(a : G), a.2, (b : G), b.2, hab⟩
+  exact ⟨(a : G), a.property, (b : G), b.property, hab⟩
 
 /-- **Baniasad Azad–Khosravi direct-product decomposition theorem**: if $G$ is a finite group and
 $p > 2$ is an odd prime with $\psi''(G) > \psi''(D_{2 p})$, then

@@ -35,6 +35,11 @@ Specifically:
 - `CStarAlgebra.center_cstarMatrix_fin_two_ne_top`
 - `CStarAlgebra.center_complex_prod_ne_bot`
 - `CStarAlgebra.not_isPrimeRing_complex_prod`
+
+## References
+
+* Yongqi Fan, Xiaofei Qi, Jinchuan Hou, *Algebraic Maximal Numerical Range and its preservers of
+  Triple Products on $C^*$-Algebras*, arXiv:2607.12623 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -62,7 +67,7 @@ private instance isClosed_centerStarSubalgebra (A : Type*) [CStarAlgebra A] :
 
 private instance isMulCommutative_centerStarSubalgebra (A : Type*) [CStarAlgebra A] :
     IsMulCommutative (centerStarSubalgebra A) :=
-  ⟨⟨fun x y ↦ Subtype.ext (Subalgebra.mem_center_iff.mp y.2 x.1)⟩⟩
+  ⟨⟨fun x y ↦ Subtype.ext (Subalgebra.mem_center_iff.mp y.property x.val)⟩⟩
 
 section CenterGelfand
 
@@ -121,7 +126,7 @@ private lemma subsingleton_characterSpace_centerStarSubalgebra {A : Type*} [CSta
     exact congrArg Subtype.val hmul
   have hprime := (isPrimeRing_iff_forall_mul_mul_eq_zero.mp ‹IsPrimeRing A›).2
   rcases hprime (z₁ : A) (z₂ : A) (fun r ↦ by
-    have hcomm : r * (z₂ : A) = (z₂ : A) * r := Subalgebra.mem_center_iff.mp z₂.2 r
+    have hcomm : r * (z₂ : A) = (z₂ : A) * r := Subalgebra.mem_center_iff.mp z₂.property r
     rw [mul_assoc, hcomm, ← mul_assoc, hz₁₂, zero_mul]) with h1 | h2
   · exact hz₁_ne h1
   · exact hz₂_ne h2

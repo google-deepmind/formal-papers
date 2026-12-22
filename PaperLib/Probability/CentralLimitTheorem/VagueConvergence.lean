@@ -39,6 +39,12 @@ Chapter 13 / Appendix A2:
   `ProbabilityTheory.tendstoVagueAwayFromZero_iff_forall_null_frontier`.
 * `ProbabilityTheory.tendstoVagueAwayFromZero_of_tendsto_weighted_charFun`,
   `ProbabilityTheory.tendstoVagueAwayFromZero_of_tendsto_weighted`.
+
+## References
+
+* Stefano Favaro, Sandra Fortini, Stefano Peluchetti, *Large-width asymptotics for ReLU neural
+  networks with $\alpha$-Stable initializations*, arXiv:2206.08065 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

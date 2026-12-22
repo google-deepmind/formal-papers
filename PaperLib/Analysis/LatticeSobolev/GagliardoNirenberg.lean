@@ -53,6 +53,11 @@ sequences in `LatticeH1 N`, and establishes hypothesis-sharpness counterexamples
   `LatticeSobolev.not_exists_tsum_sq_le_mul_dirichletEnergy`: sharpness of the `Memℓp u 2`
   hypothesis on
   the constant function `1` and nonexistence of a homogeneous `ℓ²` Poincaré inequality on `ℤ^N`.
+
+## References
+
+* Zhentao He, Chao Ji, Yifan Tao, *Existence of normalized solutions to nonlinear Schrödinger
+  equations on lattice graphs*, arXiv:2507.01591 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -142,7 +147,7 @@ private lemma coe_cubeTruncLp {N : ℕ} (f : lp (fun _ : Fin N → ℤ ↦ ℝ) 
     induction symmBoxFinset N R using Finset.induction_on with
     | empty => rfl
     | insert a s ha ih =>
-      rw [Finset.sum_insert ha, Finset.sum_insert ha, lp.coeFn_add, Pi.add_apply, ih]
+      rw [Finset.sum_insert ha, Finset.sum_insert ha, FunLike.coe_add, Pi.add_apply, ih]
       simp only [lp.coeFn_single]
   rw [hsum]
   simp only [lp.coeFn_single]
@@ -186,6 +191,7 @@ private lemma tendsto_tsum_sq_cubeTrunc {N : ℕ} {u : (Fin N → ℤ) → ℝ} 
   rw [hrhs]
   refine hnorm.congr fun R ↦ ?_
   rw [← lp2_tsum_sq_eq_norm_sq (cubeTruncLp f R), coe_cubeTruncLp]
+  simp only [f, lp.coe_mk]
 
 private lemma sum_rpow_eq_sum_cubeTrunc_of_le {N : ℕ} (u : (Fin N → ℤ) → ℝ) (p : ℝ)
     (S : Finset (Fin N → ℤ)) {R : ℕ}
@@ -346,10 +352,10 @@ theorem LatticeH1.tsum_rpow_sobolev_le {N : ℕ} (hN : 3 ≤ N) (u : LatticeH1 N
 /-- Whole-lattice discrete Sobolev inequality (squared-norm form) for `u : LatticeH1 N` (`N ≥ 3`).
 -/
 theorem LatticeH1.norm_lp_sobolev_sq_le {N : ℕ} (hN : 3 ≤ N) (u : LatticeH1 N) :
-    ‖lp.linearMapOfLE ℝ (fun _ : Fin N → ℤ ↦ ℝ) (two_le_ofReal_sobolev hN)
+    ‖lp.inclusionLinearMap ℝ (fun _ : Fin N → ℤ ↦ ℝ) (two_le_ofReal_sobolev hN)
         (latticeH1EquivLp2 N u)‖ ^ 2 ≤
       sobolevSqConst N * dirichletEnergy u := by
-  have heq : lp.linearMapOfLE ℝ (fun _ : Fin N → ℤ ↦ ℝ) (two_le_ofReal_sobolev hN)
+  have heq : lp.inclusionLinearMap ℝ (fun _ : Fin N → ℤ ↦ ℝ) (two_le_ofReal_sobolev hN)
       (latticeH1EquivLp2 N u) = ⟨⇑u, memℓp_sobolev_of_memℓp_two hN u.memℓp⟩ := lp.ext rfl
   rw [heq]
   exact norm_lp_sobolev_sq_le_dirichletEnergy hN u.memℓp
@@ -457,11 +463,11 @@ theorem LatticeH1.tsum_rpow_critical_le {N : ℕ} (hN : 1 ≤ N) (u : LatticeH1 
 /-- `lp`-norm form of the `L²`-critical discrete Gagliardo–Nirenberg inequality on `LatticeH1 N`
 (`N ≥ 1`) for `p = ENNReal.ofReal (2 + 4 / N)`. -/
 theorem LatticeH1.norm_lp_critical_rpow_le {N : ℕ} (hN : 1 ≤ N) (u : LatticeH1 N) :
-    ‖lp.linearMapOfLE ℝ (fun _ : Fin N → ℤ ↦ ℝ) (two_le_ofReal_critical N)
+    ‖lp.inclusionLinearMap ℝ (fun _ : Fin N → ℤ ↦ ℝ) (two_le_ofReal_critical N)
         (latticeH1EquivLp2 N u)‖ ^ (2 + (4 : ℝ) / (N : ℝ)) ≤
       discreteGNConst N * dirichletEnergy u *
         ‖latticeH1EquivLp2 N u‖ ^ ((4 : ℝ) / (N : ℝ)) := by
-  let v := lp.linearMapOfLE ℝ (fun _ : Fin N → ℤ ↦ ℝ) (two_le_ofReal_critical N)
+  let v := lp.inclusionLinearMap ℝ (fun _ : Fin N → ℤ ↦ ℝ) (two_le_ofReal_critical N)
     (latticeH1EquivLp2 N u)
   have hp_pos : (0 : ℝ) < 2 + (4 : ℝ) / (N : ℝ) := by positivity
   have htoReal : (ENNReal.ofReal (2 + (4 : ℝ) / (N : ℝ))).toReal = 2 + (4 : ℝ) / (N : ℝ) :=
@@ -473,7 +479,8 @@ theorem LatticeH1.norm_lp_critical_rpow_le {N : ℕ} (hN : 1 ≤ N) (u : Lattice
   rw [htoReal] at hnorm
   have hcoe : (∑' x : Fin N → ℤ, ‖v x‖ ^ (2 + (4 : ℝ) / (N : ℝ))) =
       ∑' x : Fin N → ℤ, |u x| ^ (2 + (4 : ℝ) / (N : ℝ)) :=
-    tsum_congr fun x ↦ by simp [v, Real.norm_eq_abs]
+    tsum_congr fun x ↦ by
+      simp [v, Real.norm_eq_abs, lp.inclusionLinearMap_apply, lp.inclusion_apply]
   rw [hnorm, hcoe]
   exact u.tsum_rpow_critical_le hN
 
@@ -1134,7 +1141,7 @@ theorem LatticeH1.abs_normalizedPyramid_le {N : ℕ} (m : ℝ) {k : ℕ} (hk : 1
 `k → ∞`. -/
 theorem LatticeH1.tendsto_norm_lp_top_normalizedPyramid {N : ℕ} (hN : 1 ≤ N) (m : ℝ) :
     Tendsto
-      (fun k : ℕ ↦ ‖lp.linearMapOfLE ℝ (fun _ : Fin N → ℤ ↦ ℝ) le_top
+      (fun k : ℕ ↦ ‖lp.inclusionLinearMap ℝ (fun _ : Fin N → ℤ ↦ ℝ) le_top
         (latticeH1EquivLp2 N (LatticeH1.normalizedPyramid N m k))‖)
       atTop (𝓝 0) := by
   have hN_pos : (0 : ℝ) < (N : ℝ) / 2 := by
@@ -1149,7 +1156,8 @@ theorem LatticeH1.tendsto_norm_lp_top_normalizedPyramid {N : ℕ} (hN : 1 ≤ N)
   refine eventually_ge_atTop 1 |>.mono fun k hk ↦ ?_
   rw [← neg_div]
   refine lp.norm_le_of_forall_le (by positivity) fun x ↦ ?_
-  simpa [Real.norm_eq_abs] using LatticeH1.abs_normalizedPyramid_le m hk x
+  simpa [Real.norm_eq_abs, lp.inclusionLinearMap_apply, lp.inclusion_apply] using
+    LatticeH1.abs_normalizedPyramid_le m hk x
 
 /-- Upper bound
 `dirichletEnergy (LatticeH1.normalizedPyramid N m k) ≤ 4 * N * 3 ^ N * m * (k ^ 2)⁻¹`
@@ -1260,7 +1268,7 @@ theorem exists_normalizedPyramid_bounds {N : ℕ} (hN : 1 ≤ N) {m : ℝ} (hm :
       (∀ k : ℕ, 1 ≤ k → ∀ x, |LatticeH1.normalizedPyramid N m k x| ≤
         2 * Real.sqrt m * (k : ℝ) ^ (-(N : ℝ) / 2)) ∧
       Tendsto
-        (fun k : ℕ ↦ ‖lp.linearMapOfLE ℝ (fun _ : Fin N → ℤ ↦ ℝ) le_top
+        (fun k : ℕ ↦ ‖lp.inclusionLinearMap ℝ (fun _ : Fin N → ℤ ↦ ℝ) le_top
           (latticeH1EquivLp2 N (LatticeH1.normalizedPyramid N m k))‖)
         atTop (𝓝 0) ∧
       (∀ k : ℕ, 1 ≤ k →

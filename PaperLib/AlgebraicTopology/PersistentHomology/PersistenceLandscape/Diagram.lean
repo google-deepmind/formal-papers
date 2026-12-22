@@ -22,16 +22,20 @@ and $p$-Wasserstein distances, perfect matchings, `MetricSpace PersistenceDiagra
 - `PaperLib.AlgebraicTopology.PaddedBijection` (`leftPoint`, `rightPoint`, `bottleneckCost`,
   `wassersteinCost`, `trivialMatching`, `ofPEquiv`).
 - `PaperLib.AlgebraicTopology.bottleneckMatchingCost`, `PaperLib.AlgebraicTopology.bottleneckDist`,
-  `PaperLib.AlgebraicTopology.wassersteinMatchingCost`,
-  `PaperLib.AlgebraicTopology.wassersteinDist`,
-  `PaperLib.AlgebraicTopology.IsPerfectBottleneckMatching`,
-  `PaperLib.AlgebraicTopology.IsPerfectWassersteinMatching`,
-  `PaperLib.AlgebraicTopology.bottleneckDist_eq_sInf_padded`,
-  `PaperLib.AlgebraicTopology.wassersteinDist_eq_sInf_padded`,
-  `PaperLib.AlgebraicTopology.isDiagBottleneckMatched_iff_bottleneckDist_le`.
+`PaperLib.AlgebraicTopology.wassersteinMatchingCost`, `PaperLib.AlgebraicTopology.wassersteinDist`,
+`PaperLib.AlgebraicTopology.IsPerfectBottleneckMatching`,
+`PaperLib.AlgebraicTopology.IsPerfectWassersteinMatching`,
+`PaperLib.AlgebraicTopology.bottleneckDist_eq_sInf_padded`,
+`PaperLib.AlgebraicTopology.wassersteinDist_eq_sInf_padded`,
+`PaperLib.AlgebraicTopology.isDiagBottleneckMatched_iff_bottleneckDist_le`.
 - Metric laws, `PaperLib.AlgebraicTopology.instMetricSpace`,
   `PaperLib.AlgebraicTopology.PersistenceDiagram.instNontrivial`, and empty-diagram formulas.
--/
+
+## References
+
+* Azmeer Nordin, Mohd Salmi Md Noorani, Nurulkamal Masseran, Mohd Sabri Ismail, Nur Firyal
+  Roslan, *On the cosine similarity and orthogonality between persistence diagrams*,
+  arXiv:2504.04361 (2025) (CC BY 4.0). -/
 
 public section
 
@@ -185,12 +189,12 @@ theorem singleton_nonempty (p : ℝ × ℝ) (hp : p.1 < p.2) : (singleton p hp).
 /-- Canonical lexicographically sorted family `Fin D.card → ℝ × ℝ` enumerating `D`. -/
 @[expose] noncomputable def toFamily (D : PersistenceDiagram) : Fin D.card → ℝ × ℝ := by
   classical
-  exact fun i ↦ (D.points.sort diagLex)[i.1]'(by rw [Multiset.length_sort]; exact i.isLt)
+  exact fun i ↦ (D.points.sort diagLex)[i.val]'(by rw [Multiset.length_sort]; exact i.isLt)
 theorem toFamily_def (D : PersistenceDiagram) (i : Fin D.card) [DecidableRel diagLex] :
-    D.toFamily i = (D.points.sort diagLex)[i.1]'(by rw [Multiset.length_sort]; exact i.isLt) := by
+    D.toFamily i = (D.points.sort diagLex)[i.val]'(by rw [Multiset.length_sort]; exact i.isLt) := by
   classical
   refine congrArg (fun inst : DecidableRel diagLex ↦
-    (@Multiset.sort (ℝ × ℝ) D.points diagLex inst _ _ _)[i.1]'(by
+    (@Multiset.sort (ℝ × ℝ) D.points diagLex inst _ _ _)[i.val]'(by
       rw [Multiset.length_sort]; exact i.isLt))
     (Subsingleton.elim _ _)
 /-- Every point emitted by `D.toFamily` belongs to `D`. -/
@@ -432,19 +436,19 @@ only unmatched points with their diagonal midpoint projections. -/
   exact
     { leftPadCount := Fintype.card {j : Fin D₂.card // ¬ (m.symm j).isSome}
       rightPadCount := Fintype.card {i : Fin D₁.card // ¬ (m i).isSome}
-      leftPad := fun k ↦ diagonalProj (D₂.toFamily (e₂.symm k).1)
-      rightPad := fun k ↦ diagonalProj (D₁.toFamily (e₁.symm k).1)
+      leftPad := fun k ↦ diagonalProj (D₂.toFamily (e₂.symm k).val)
+      rightPad := fun k ↦ diagonalProj (D₁.toFamily (e₁.symm k).val)
       leftPad_mem_diagonal := fun _ ↦ diagonalProj_mem_diagonal _
       rightPad_mem_diagonal := fun _ ↦ diagonalProj_mem_diagonal _
       equiv :=
         { toFun := fun
             | Sum.inl i => if hi : (m i).isSome then Sum.inl (Option.get (m i) hi)
               else Sum.inr (e₁ ⟨i, hi⟩)
-            | Sum.inr k => Sum.inl (e₂.symm k).1
+            | Sum.inr k => Sum.inl (e₂.symm k).val
           invFun := fun
             | Sum.inl j => if hj : (m.symm j).isSome then Sum.inl (Option.get (m.symm j) hj)
               else Sum.inr (e₂ ⟨j, hj⟩)
-            | Sum.inr k => Sum.inl (e₁.symm k).1
+            | Sum.inr k => Sum.inl (e₁.symm k).val
           left_inv := fun
             | Sum.inl i => by
               by_cases hi : (m i).isSome
@@ -457,7 +461,8 @@ only unmatched points with their diagonal midpoint projections. -/
               · dsimp only; rw [dite_eq_right hi]; dsimp only
                 congr 1; exact congrArg Subtype.val (e₁.symm_apply_apply ⟨i, hi⟩)
             | Sum.inr k => by
-              dsimp only; rw [dite_eq_right (e₂.symm k).2]; congr 1; exact e₂.apply_symm_apply k
+              dsimp only; rw [dite_eq_right
+                  (e₂.symm k).property]; congr 1; exact e₂.apply_symm_apply k
           right_inv := fun
             | Sum.inl j => by
               by_cases hj : (m.symm j).isSome
@@ -470,7 +475,8 @@ only unmatched points with their diagonal midpoint projections. -/
               · dsimp only; rw [dite_eq_right hj]; dsimp only
                 congr 1; exact congrArg Subtype.val (e₂.symm_apply_apply ⟨j, hj⟩)
             | Sum.inr k => by
-              dsimp only; rw [dite_eq_right (e₁.symm k).2]; congr 1; exact e₁.apply_symm_apply k } }
+              dsimp only; rw [dite_eq_right
+                  (e₁.symm k).property]; congr 1; exact e₁.apply_symm_apply k } }
 
 private lemma ofPEquiv_pair_inl_some (D₁ D₂ : PersistenceDiagram) (m : Fin D₁.card ≃. Fin D₂.card)
     {i : Fin D₁.card} {j : Fin D₂.card} (h : m i = some j) :
@@ -490,13 +496,13 @@ private lemma ofPEquiv_pair_inl_none (D₁ D₂ : PersistenceDiagram) (m : Fin D
   dsimp only [ofPEquiv, rightPoint_def]
   have hi : ¬ (m i).isSome := by rw [h]; simp
   let e₁ := Fintype.equivFin {i' : Fin D₁.card // ¬ (m i').isSome}
-  change Sum.elim D₂.toFamily (fun k ↦ diagonalProj (D₁.toFamily (e₁.symm k).1))
+  change Sum.elim D₂.toFamily (fun k ↦ diagonalProj (D₁.toFamily (e₁.symm k).val))
     (if hi' : (m i).isSome then _ else Sum.inr (e₁ ⟨i, hi'⟩)) = diagonalProj (D₁.toFamily i)
   rw [dite_eq_right hi, Sum.elim_inr, Equiv.symm_apply_apply]
 private lemma ofPEquiv_inr_spec (D₁ D₂ : PersistenceDiagram) (m : Fin D₁.card ≃. Fin D₂.card) :
     ∃ e : Fin (ofPEquiv D₁ D₂ m).leftPadCount ≃ {j : Fin D₂.card // m.symm j = none},
-      ∀ k, (ofPEquiv D₁ D₂ m).leftPad k = diagonalProj (D₂.toFamily (e k).1) ∧
-        (ofPEquiv D₁ D₂ m).equiv (Sum.inr k) = Sum.inl (e k).1 := by
+      ∀ k, (ofPEquiv D₁ D₂ m).leftPad k = diagonalProj (D₂.toFamily (e k).val) ∧
+        (ofPEquiv D₁ D₂ m).equiv (Sum.inr k) = Sum.inl (e k).val := by
   classical
   dsimp only [ofPEquiv]
   refine ⟨(Fintype.equivFin _).symm.trans
@@ -772,7 +778,7 @@ theorem ofPEquiv_bottleneckCost (D₁ D₂ : PersistenceDiagram) (m : Fin D₁.c
       · rw [leftPoint_inl, ofPEquiv_pair_inl_some D₁ D₂ m hi]
         have hL := leftCost_le_bottleneckMatchingCost D₁ D₂ m i; rwa [hi] at hL
     · rw [leftPoint_inr, (he k).1, (he k).2, rightPoint_inl, dist_comm]
-      have hR := rightCost_le_bottleneckMatchingCost D₁ D₂ m (e k).1; rwa [(e k).2] at hR
+      have hR := rightCost_le_bottleneckMatchingCost D₁ D₂ m (e k).val; rwa [(e k).property] at hR
   · rw [bottleneckMatchingCost_le_iff]
     refine ⟨(ofPEquiv D₁ D₂ m).bottleneckCost_nonneg, fun i j hij ↦ ?_, fun i hi ↦ ?_,
       fun j hj ↦ ?_⟩
@@ -948,9 +954,7 @@ theorem isDiagBottleneckMatched_iff_bottleneckDist_le (D₁ D₂ : PersistenceDi
 end BottleneckAndWasserstein
 
 /-! ### Metric laws, `MetricSpace` instance, empty-diagram formulas, and witnesses -/
-
 section MetricLaws
-
 private lemma eq_of_pequiv_of_bounds {D₁ D₂ : PersistenceDiagram}
     (m : Fin D₁.card ≃. Fin D₂.card)
     (hpair : ∀ i j, m i = some j → D₁.toFamily i = D₂.toFamily j)

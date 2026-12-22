@@ -54,6 +54,12 @@ convergent trigonometric series:
   `Fourier.hasSum_sin_odd_div_pow_five`: odd-harmonic sums of orders `3`, `4`, `5` on `[0, 2]`.
 * `Fourier.hasSum_sin_div_mul_sq_add`, `Fourier.tendsto_sum_mul_sin_div_sq_add`,
   `Fourier.hasSum_mul_sin_div_sq_add_sq`: hyperbolic sine Fourier series and its `b`-derivative.
+
+## References
+
+* Swagat S. Mishra, Edmund J. Copeland, Anne M. Green, *Eigenvalue formulation of Stochastic
+  Inflation and application to large perturbation generating inflationary features*,
+  arXiv:2606.00176 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -216,7 +222,7 @@ private lemma tsum_pow_mul_sin_div_eq_arcsin {x r : ℝ} (hr0 : 0 ≤ r) (hr1 : 
     · simp
     · simp only [Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte,
         Complex.imCLM_apply, z]
-      rw [mul_pow, ← Complex.exp_nat_mul, show (m + 1 : ℕ) * (Complex.I * (x : ℂ)) =
+      rw [mul_pow, ← Complex.exp_natCast_mul, show (m + 1 : ℕ) * (Complex.I * (x : ℂ)) =
         (((m + 1 : ℕ) : ℝ) * x : ℝ) * Complex.I by push_cast; ring, Complex.exp_mul_I]
       have hofR : (((r : ℂ) ^ (m + 1) : ℂ) / ((m + 1 : ℕ) : ℂ)) =
           ((r ^ (m + 1) / ((m + 1 : ℕ) : ℝ) : ℝ) : ℂ) := by push_cast; rfl
@@ -438,11 +444,8 @@ private lemma bernoulli_three_eq : bernoulli 3 = 0 :=
   bernoulli_eq_zero_of_odd (by decide) (by norm_num)
 
 private lemma bernoulli_four_eq : bernoulli 4 = (-1 / 30 : ℚ) := by
-  have h := sum_bernoulli 5
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add] at h
-  have hc : Nat.choose 5 2 = 10 := by decide
-  norm_num [bernoulli_three_eq, hc] at h
-  linarith
+  rw [bernoulli_four]
+  norm_num
 
 private lemma bernoulli_five_eq : bernoulli 5 = 0 :=
   bernoulli_eq_zero_of_odd (by decide) (by norm_num)
@@ -669,7 +672,7 @@ private lemma continuous_periodizedHypSawtooth (hFact : Fact ((0 : ℝ) < 2 * π
       ((continuous_const.sub continuous_id).div_const 2)).continuousOn
 
 private lemma fourierCoeffOn_pi_sub {n : ℤ} (hn : n ≠ 0) :
-    fourierCoeffOn (by positivity : (0 : ℝ) < 2 * π) (fun y : ℝ ↦ ((π - y : ℝ) : ℂ)) n =
+    AddCircle.fourierCoeffOn (by positivity : (0 : ℝ) < 2 * π) (fun y : ℝ ↦ ((π - y : ℝ) : ℂ)) n =
       -Complex.I / (n : ℂ) := by
   have hT : (0 : ℝ) < 2 * π := by positivity
   have hderiv : ∀ y ∈ [[(0 : ℝ), 2 * π]],
@@ -678,18 +681,20 @@ private lemma fourierCoeffOn_pi_sub {n : ℤ} (hn : n ≠ 0) :
     simpa using ((hasDerivAt_const y π).sub (hasDerivAt_id y)).ofReal_comp
   have hint : IntervalIntegrable (fun _ : ℝ ↦ (-1 : ℂ)) volume 0 (2 * π) :=
     intervalIntegrable_const
-  rw [fourierCoeffOn_of_hasDerivAt hT hn hderiv hint]
-  have hconst : fourierCoeffOn hT (fun _ : ℝ ↦ (-1 : ℂ)) n = 0 := by
+  rw [AddCircle.fourierCoeffOn_of_hasDerivAt hT hn hderiv hint]
+  have hconst : AddCircle.fourierCoeffOn hT (fun _ : ℝ ↦ (-1 : ℂ)) n = 0 := by
     have : Fact ((0 : ℝ) < 2 * π) := ⟨hT⟩
-    have hLift : fourierCoeff (fun _ : AddCircle (2 * π) ↦ (-1 : ℂ)) n = 0 := by
-      rw [fourierCoeff_const]
+    have hLift : AddCircle.fourierCoeff (fun _ : AddCircle (2 * π) ↦ (-1 : ℂ)) n = 0 := by
+      rw [AddCircle.fourierCoeff_const]
       simp [hn]
-    have hEq : fourierCoeffOn hT (fun _ : ℝ ↦ (-1 : ℂ)) n =
-        fourierCoeff (fun _ : AddCircle (2 * π) ↦ (-1 : ℂ)) n := by
-      rw [fourierCoeffOn_eq_integral, fourierCoeff_eq_intervalIntegral _ n 0, sub_zero, zero_add]
+    have hEq : AddCircle.fourierCoeffOn hT (fun _ : ℝ ↦ (-1 : ℂ)) n =
+        AddCircle.fourierCoeff (fun _ : AddCircle (2 * π) ↦ (-1 : ℂ)) n := by
+      rw [AddCircle.fourierCoeffOn_eq_integral, AddCircle.fourierCoeff_eq_intervalIntegral _ n 0,
+        sub_zero, zero_add]
     rw [hEq, hLift]
   rw [hconst, mul_zero, sub_zero]
-  simp only [fourier_coe_apply, Complex.ofReal_zero, mul_zero, zero_div, Complex.exp_zero, one_mul]
+  simp only [AddCircle.fourier_coe_apply, Complex.ofReal_zero, mul_zero, zero_div,
+    Complex.exp_zero, one_mul]
   have hpi : (π : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
   have hnC : (n : ℂ) ≠ 0 := Int.cast_ne_zero.mpr hn
   have hI : Complex.I ≠ 0 := Complex.I_ne_zero
@@ -703,13 +708,13 @@ private lemma fourierCoeffOn_pi_sub {n : ℤ} (hn : n ≠ 0) :
           rw [Complex.I_sq]; ring
 
 private lemma fourierCoeff_periodizedHypSawtooth_zero (hFact : Fact ((0 : ℝ) < 2 * π)) (b : ℝ) :
-    fourierCoeff ((↑) ∘ periodizedHypSawtooth hFact b : AddCircle (2 * π) → ℂ) 0 = 0 := by
+    AddCircle.fourierCoeff ((↑) ∘ periodizedHypSawtooth hFact b : AddCircle (2 * π) → ℂ) 0 = 0 := by
   have : Fact ((0 : ℝ) < 2 * π) := hFact
   have heq : ((↑) ∘ periodizedHypSawtooth hFact b : AddCircle (2 * π) → ℂ) =
       AddCircle.liftIco (2 * π) 0 ((↑) ∘ hypSawtooth b) := by
     ext x; dsimp [periodizedHypSawtooth]; rfl
-  rw [heq, fourierCoeff_liftIco_eq, fourierCoeffOn_eq_integral, zero_add]
-  simp only [Int.cast_zero, neg_zero, fourier_coe_apply, mul_zero, zero_mul, zero_div,
+  rw [heq, AddCircle.fourierCoeff_liftIco_eq, AddCircle.fourierCoeffOn_eq_integral, zero_add]
+  simp only [Int.cast_zero, neg_zero, AddCircle.fourier_coe_apply, mul_zero, zero_mul, zero_div,
     Complex.exp_zero, one_smul, Function.comp_apply, intervalIntegral.integral_ofReal]
   have hodd : ∀ x : ℝ, hypSawtooth b (2 * π - x) = -hypSawtooth b x := fun x ↦ by
     dsimp [hypSawtooth]
@@ -727,7 +732,7 @@ private lemma fourierCoeff_periodizedHypSawtooth_zero (hFact : Fact ((0 : ℝ) <
 
 private lemma fourierCoeff_periodizedHypSawtooth_ne_zero (hFact : Fact ((0 : ℝ) < 2 * π)) (b : ℝ)
     (hb : b ≠ 0) {n : ℤ} (hn : n ≠ 0) :
-    fourierCoeff ((↑) ∘ periodizedHypSawtooth hFact b : AddCircle (2 * π) → ℂ) n =
+    AddCircle.fourierCoeff ((↑) ∘ periodizedHypSawtooth hFact b : AddCircle (2 * π) → ℂ) n =
       Complex.I * (b : ℂ) ^ 2 / (2 * (n : ℂ) * ((n : ℂ) ^ 2 + (b : ℂ) ^ 2)) := by
   have : Fact ((0 : ℝ) < 2 * π) := hFact
   have hT : (0 : ℝ) < 2 * π := hFact.out
@@ -737,9 +742,10 @@ private lemma fourierCoeff_periodizedHypSawtooth_ne_zero (hFact : Fact ((0 : ℝ
   let gC : ℝ → ℂ := fun y ↦ ((hypSawtooth b y : ℝ) : ℂ)
   let g1C : ℝ → ℂ := fun y ↦ ((hypSawtoothDeriv b y : ℝ) : ℂ)
   let g2C : ℝ → ℂ := fun y ↦ ((hypSawtoothSecondDeriv b y : ℝ) : ℂ)
-  have hshift : fourierCoeff (AddCircle.liftIco (2 * π) 0 ((↑) ∘ hypSawtooth b)) n =
-      fourierCoeffOn hT gC n := by
-    rw [fourierCoeff_liftIco_eq, fourierCoeffOn_eq_integral, fourierCoeffOn_eq_integral]
+  have hshift : AddCircle.fourierCoeff (AddCircle.liftIco (2 * π) 0 ((↑) ∘ hypSawtooth b)) n =
+      AddCircle.fourierCoeffOn hT gC n := by
+    rw [AddCircle.fourierCoeff_liftIco_eq, AddCircle.fourierCoeffOn_eq_integral,
+        AddCircle.fourierCoeffOn_eq_integral]
     simp [gC, zero_add]
   rw [heq, hshift]
   have hg1_cont : Continuous g1C := by
@@ -748,10 +754,10 @@ private lemma fourierCoeff_periodizedHypSawtooth_ne_zero (hFact : Fact ((0 : ℝ
   have hg2_cont : Continuous g2C := by
     dsimp [g2C, hypSawtoothSecondDeriv]
     fun_prop
-  have hstep1 := fourierCoeffOn_of_hasDerivAt hT hn
+  have hstep1 := AddCircle.fourierCoeffOn_of_hasDerivAt hT hn
     (fun y _ ↦ (hasDerivAt_hypSawtooth b y).ofReal_comp)
     (hg1_cont.intervalIntegrable 0 (2 * π))
-  have hstep2 := fourierCoeffOn_of_hasDerivAt hT hn
+  have hstep2 := AddCircle.fourierCoeffOn_of_hasDerivAt hT hn
     (fun y _ ↦ (hasDerivAt_hypSawtoothDeriv b y).ofReal_comp)
     (hg2_cont.intervalIntegrable 0 (2 * π))
   have hbd1 : gC (2 * π) - gC 0 = 0 := by
@@ -770,31 +776,33 @@ private lemma fourierCoeff_periodizedHypSawtooth_ne_zero (hFact : Fact ((0 : ℝ
     dsimp [gC, hypSawtooth]
     fun_prop
   have hpi_sub_cont : Continuous (fun y : ℝ ↦ ((π - y : ℝ) : ℂ)) := by fun_prop
-  have hlin : fourierCoeffOn hT g2C n =
-      (b : ℂ) ^ 2 * fourierCoeffOn hT gC n +
-        ((b : ℂ) ^ 2 / 2) * fourierCoeffOn hT (fun y : ℝ ↦ ((π - y : ℝ) : ℂ)) n := by
-    rw [hg2_eq, fourierCoeffOn_eq_integral, fourierCoeffOn_eq_integral, fourierCoeffOn_eq_integral]
+  have hlin : AddCircle.fourierCoeffOn hT g2C n =
+      (b : ℂ) ^ 2 * AddCircle.fourierCoeffOn hT gC n +
+        ((b : ℂ) ^ 2 / 2) * AddCircle.fourierCoeffOn hT (fun y : ℝ ↦ ((π - y : ℝ) : ℂ)) n := by
+    rw [hg2_eq, AddCircle.fourierCoeffOn_eq_integral, AddCircle.fourierCoeffOn_eq_integral,
+      AddCircle.fourierCoeffOn_eq_integral]
     simp only [sub_zero, smul_eq_mul, mul_add]
     have h_int1 : IntervalIntegrable (fun x : ℝ ↦
-        (@fourier (2 * π - 0) (-n) (x : AddCircle (2 * π - 0))) * ((b : ℂ) ^ 2 * gC x))
+        (@AddCircle.fourier (2 * π - 0) (-n) (x : AddCircle (2 * π - 0))) * ((b : ℂ) ^ 2 * gC x))
         volume 0 (2 * π) := by
       refine Continuous.intervalIntegrable ?_ 0 (2 * π)
-      exact ((@fourier _ (-n)).continuous.comp (AddCircle.continuous_mk' _)).mul
+      exact ((@AddCircle.fourier _ (-n)).continuous.comp (AddCircle.continuous_mk' _)).mul
         (continuous_const.mul hg_cont)
     have h_int2 : IntervalIntegrable (fun x : ℝ ↦
-        (@fourier (2 * π - 0) (-n) (x : AddCircle (2 * π - 0))) *
+        (@AddCircle.fourier (2 * π - 0) (-n) (x : AddCircle (2 * π - 0))) *
           ((b : ℂ) ^ 2 / 2 * ((π - x : ℝ) : ℂ))) volume 0 (2 * π) := by
       refine Continuous.intervalIntegrable ?_ 0 (2 * π)
-      exact ((@fourier _ (-n)).continuous.comp (AddCircle.continuous_mk' _)).mul
+      exact ((@AddCircle.fourier _ (-n)).continuous.comp (AddCircle.continuous_mk' _)).mul
         (continuous_const.mul hpi_sub_cont)
     rw [intervalIntegral.integral_add]
     · simp_rw [← mul_assoc]
-      have hcomm1 : ∀ x : ℝ, @fourier (2 * π - 0) (-n) (x : AddCircle (2 * π - 0)) *
+      have hcomm1 : ∀ x : ℝ, @AddCircle.fourier (2 * π - 0) (-n) (x : AddCircle (2 * π - 0)) *
           (b : ℂ) ^ 2 * gC x = (b : ℂ) ^ 2 *
-            (@fourier (2 * π - 0) (-n) (x : AddCircle (2 * π - 0)) * gC x) := fun x ↦ by ring
-      have hcomm2 : ∀ x : ℝ, @fourier (2 * π - 0) (-n) (x : AddCircle (2 * π - 0)) *
+            (@AddCircle.fourier (2 * π - 0) (-n) (x : AddCircle (2 * π - 0)) * gC x) :=
+                fun x ↦ by ring
+      have hcomm2 : ∀ x : ℝ, @AddCircle.fourier (2 * π - 0) (-n) (x : AddCircle (2 * π - 0)) *
           ((b : ℂ) ^ 2 / 2) * ((π - x : ℝ) : ℂ) = ((b : ℂ) ^ 2 / 2) *
-            (@fourier (2 * π - 0) (-n) (x : AddCircle (2 * π - 0)) * ((π - x : ℝ) : ℂ)) :=
+            (@AddCircle.fourier (2 * π - 0) (-n) (x : AddCircle (2 * π - 0)) * ((π - x : ℝ) : ℂ)) :=
         fun x ↦ by ring
       simp_rw [hcomm1, hcomm2, intervalIntegral.integral_const_mul]
       simp only [Algebra.smul_def]
@@ -810,27 +818,32 @@ private lemma fourierCoeff_periodizedHypSawtooth_ne_zero (hFact : Fact ((0 : ℝ
   have hsum_ne : (n : ℂ) ^ 2 + (b : ℂ) ^ 2 ≠ 0 := by
     have hpos : 0 < (n : ℝ) ^ 2 + b ^ 2 := by positivity
     exact_mod_cast hpos.ne'
-  have hsimp : fourierCoeffOn hT gC n =
+  have hsimp : AddCircle.fourierCoeffOn hT gC n =
       -(1 / (n : ℂ) ^ 2) *
-        ((b : ℂ) ^ 2 * fourierCoeffOn hT gC n + (b : ℂ) ^ 2 / 2 * (-Complex.I / (n : ℂ))) := by
-    calc fourierCoeffOn hT gC n = _ := hstep1
+        ((b : ℂ) ^ 2 * AddCircle.fourierCoeffOn hT gC n +
+            (b : ℂ) ^ 2 / 2 * (-Complex.I / (n : ℂ))) := by
+    calc AddCircle.fourierCoeffOn hT gC n = _ := hstep1
       _ = -(1 / (n : ℂ) ^ 2) *
-          ((b : ℂ) ^ 2 * fourierCoeffOn hT gC n + (b : ℂ) ^ 2 / 2 * (-Complex.I / (n : ℂ))) := by
+          ((b : ℂ) ^ 2 * AddCircle.fourierCoeffOn hT gC n +
+              (b : ℂ) ^ 2 / 2 * (-Complex.I / (n : ℂ))) := by
         simp only [Complex.ofReal_mul, Complex.ofReal_ofNat, Complex.ofReal_zero, sub_zero]
         field_simp [hpi, hnC, hI]
         rw [Complex.I_sq]; ring
-  have hlin_eq : ((n : ℂ) ^ 2 + (b : ℂ) ^ 2) * fourierCoeffOn hT gC n =
+  have hlin_eq : ((n : ℂ) ^ 2 + (b : ℂ) ^ 2) * AddCircle.fourierCoeffOn hT gC n =
       Complex.I * (b : ℂ) ^ 2 / (2 * (n : ℂ)) := by
     have h1 := congrArg (fun z : ℂ ↦ (n : ℂ) ^ 2 * z) hsimp
     have hrhs : (n : ℂ) ^ 2 * (-(1 / (n : ℂ) ^ 2) *
-        ((b : ℂ) ^ 2 * fourierCoeffOn hT gC n + (b : ℂ) ^ 2 / 2 * (-Complex.I / (n : ℂ)))) =
-        -(b : ℂ) ^ 2 * fourierCoeffOn hT gC n + Complex.I * (b : ℂ) ^ 2 / (2 * (n : ℂ)) := by
+        ((b : ℂ) ^ 2 * AddCircle.fourierCoeffOn hT gC n +
+            (b : ℂ) ^ 2 / 2 * (-Complex.I / (n : ℂ)))) =
+        -(b : ℂ) ^ 2 * AddCircle.fourierCoeffOn hT gC n +
+            Complex.I * (b : ℂ) ^ 2 / (2 * (n : ℂ)) := by
       field_simp [hnC]
       ring
     rw [hrhs] at h1
     linear_combination h1
-  calc fourierCoeffOn hT gC n
-      = (((n : ℂ) ^ 2 + (b : ℂ) ^ 2) * fourierCoeffOn hT gC n) / ((n : ℂ) ^ 2 + (b : ℂ) ^ 2) := by
+  calc AddCircle.fourierCoeffOn hT gC n
+      = (((n : ℂ) ^ 2 + (b : ℂ) ^ 2) * AddCircle.fourierCoeffOn hT gC n) / ((n : ℂ) ^ 2 +
+          (b : ℂ) ^ 2) := by
           field_simp [hsum_ne]
     _ = Complex.I * (b : ℂ) ^ 2 / (2 * (n : ℂ) * ((n : ℂ) ^ 2 + (b : ℂ) ^ 2)) := by
           rw [hlin_eq]
@@ -873,14 +886,14 @@ theorem hasSum_sin_div_mul_sq_add {b : ℝ} (hb : b ≠ 0) {x : ℝ} (hx : x ∈
   let F : C(AddCircle (2 * π), ℂ) :=
     ContinuousMap.mk ((↑) ∘ periodizedHypSawtooth hT b)
       (Complex.continuous_ofReal.comp (continuous_periodizedHypSawtooth hT b hb))
-  have hF0 : fourierCoeff F 0 = 0 := by
+  have hF0 : AddCircle.fourierCoeff F 0 = 0 := by
     simpa [F] using fourierCoeff_periodizedHypSawtooth_zero hT b
-  have hFnz : ∀ {n : ℤ}, n ≠ 0 → fourierCoeff F n =
+  have hFnz : ∀ {n : ℤ}, n ≠ 0 → AddCircle.fourierCoeff F n =
       Complex.I * (b : ℂ) ^ 2 / (2 * (n : ℂ) * ((n : ℂ) ^ 2 + (b : ℂ) ^ 2)) := by
     intro n hn
     simpa [F] using fourierCoeff_periodizedHypSawtooth_ne_zero hT b hb hn
-  have hc_summ : Summable (fourierCoeff F) := by
-    have hcoeff : ∀ n : ℤ, ‖fourierCoeff F n‖ ≤
+  have hc_summ : Summable (AddCircle.fourierCoeff F) := by
+    have hcoeff : ∀ n : ℤ, ‖AddCircle.fourierCoeff F n‖ ≤
         if n = 0 then 0 else (b ^ 2 / 2) / |(n : ℝ)| ^ 3 := by
       intro n
       rcases eq_or_ne n 0 with rfl | hn
@@ -917,7 +930,7 @@ theorem hasSum_sin_div_mul_sq_add {b : ℝ} (hb : b ≠ 0) {x : ℝ} (hx : x ∈
     rcases eq_or_ne n 0 with rfl | hn
     · simp
     · simp [hn, div_eq_mul_inv]
-  have hpt := has_pointwise_sum_fourier_series_of_summable hc_summ (y : AddCircle (2 * π))
+  have hpt := AddCircle.hasSum_fourier_series_apply_of_summable hc_summ (y : AddCircle (2 * π))
   have hnat := hpt.nat_add_neg
   have hval : F (y : AddCircle (2 * π)) = ((hypSawtooth b y : ℝ) : ℂ) := by
     simp only [F, ContinuousMap.coe_mk, Function.comp_apply, Complex.ofReal_inj,
@@ -933,15 +946,15 @@ theorem hasSum_sin_div_mul_sq_add {b : ℝ} (hb : b ≠ 0) {x : ℝ} (hx : x ∈
       have hnegZ : -(m : ℤ) ≠ 0 := neg_ne_zero.mpr hmZ
       simp only [hm, ↓reduceIte]
       rw [hFnz hmZ, hFnz hnegZ]
-      have hf1 : fourier (m : ℤ) (y : AddCircle (2 * π)) =
+      have hf1 : AddCircle.fourier (m : ℤ) (y : AddCircle (2 * π)) =
           Complex.exp (Complex.I * (m : ℂ) * (y : ℂ)) := by
-        rw [fourier_coe_apply]
+        rw [AddCircle.fourier_coe_apply]
         congr 1
         have hpi : (π : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
         push_cast; field_simp [hpi]
-      have hf2 : fourier (-(m : ℤ)) (y : AddCircle (2 * π)) =
+      have hf2 : AddCircle.fourier (-(m : ℤ)) (y : AddCircle (2 * π)) =
           Complex.exp (-Complex.I * (m : ℂ) * (y : ℂ)) := by
-        rw [fourier_coe_apply]
+        rw [AddCircle.fourier_coe_apply]
         congr 1
         have hpi : (π : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
         push_cast; field_simp [hpi]

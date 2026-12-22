@@ -4,14 +4,15 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Combinatorics.Young.Partitions
 public import TauCeti.RepresentationTheory.Symmetric.Specht.Character
 
-import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import Mathlib.GroupTheory.Perm.Support.Finset.Card
 import Mathlib.GroupTheory.SpecificGroups.Alternating.Simple
 import Mathlib.RepresentationTheory.Character
 import PaperLib.RepresentationTheory.SymmetricGroup.JucysMurphy
 import PaperLib.RepresentationTheory.SymmetricGroup.RoichmanRimHook
 import TauCeti.Combinatorics.Enumerative.Partition.Conjugate
 import TauCeti.Combinatorics.Young.Diagram
+import TauCeti.RepresentationTheory.CharacterTable.Values
 import TauCeti.RepresentationTheory.Symmetric.Specht.Complex
 import TauCeti.RepresentationTheory.Symmetric.Specht.Extremes
 
@@ -31,12 +32,13 @@ character ratio bound:
    for every $n \ge 5$, every non-linear partition $\mu \notin \{(n), (1^n)\}$, and every
    non-identity permutation $\sigma \ne 1$,
    $$\left|\frac{\chi^\mu(\sigma)}{\chi^\mu(1)}\right| < 1.$$
-   The proof equips the complex Specht module `TauCeti.spechtModuleℂ μ` with a
-   $\mathfrak{S}_n$-invariant Hermitian inner product; equality $|\chi^\mu(\sigma)| = \chi^\mu(1)$
-   forces $\rho(\sigma)$ to be a scalar multiple of the identity, making $\ker \rho$ a nontrivial
-   normal subgroup of $\mathfrak{S}_n$ (as $Z(\mathfrak{S}_n) = 1$ for $n \ge 3$), hence containing
-   $A_n$ by simplicity of $A_n$ ($n \ge 5$), contradicting character orthogonality against the
-   trivial and sign characters.
+   The proof applies the finite-group character bound and scalar-action equality case
+   (`FDRep.norm_char_le_finrank`, `FDRep.exists_apply_eq_smul_of_norm_char_eq_finrank`) to
+   `TauCeti.spechtModuleℂ μ`: equality $|\chi^\mu(\sigma)| = \chi^\mu(1)$ forces $\rho(\sigma)$
+   to be a scalar multiple of the identity, making $\ker \rho$ a nontrivial normal subgroup of
+   $\mathfrak{S}_n$ (as $Z(\mathfrak{S}_n) = 1$ for $n \ge 3$), hence containing $A_n$ by
+   simplicity of $A_n$ ($n \ge 5$), contradicting character orthogonality against the trivial and
+   sign characters.
 3. **Uniform finite-range Roichman constant**
    (`PaperLib.Roichman.exists_pos_roichman_of_lt`): for any
    cutoff $N_0 \in \mathbb{N}$ and $q \in (0, 1)$, there exists $c_0 > 0$ such that Roichman's
@@ -171,272 +173,16 @@ theorem abs_spechtChar_swap_div_le {n : ℕ} (hn : 2 ≤ n) (μ : n.Partition)
   have hBnn : (0 : ℝ) ≤ (B : ℝ) := Nat.cast_nonneg B
   constructor <;> linarith
 
-/-- Any permutation whose support has cardinality `2` is a transposition. -/
-theorem exists_swap_of_card_support_eq_two {n : ℕ} {σ : Equiv.Perm (Fin n)}
-    (hcard : σ.support.card = 2) :
-    ∃ u v : Fin n, u ≠ v ∧ σ = Equiv.swap u v := by
-  obtain ⟨u, v, huv, hsupp⟩ := Finset.card_eq_two.mp hcard
-  refine ⟨u, v, huv, ?_⟩
-  ext x
-  by_cases hxu : x = u
-  · subst x
-    have hmem : σ u ∈ σ.support := by
-      rw [Equiv.Perm.mem_support]
-      intro h
-      have hu : u ∈ σ.support := by rw [hsupp]; simp
-      exact (Equiv.Perm.mem_support.mp hu) (σ.injective h)
-    rw [hsupp] at hmem
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hmem
-    have hne : σ u ≠ u := Equiv.Perm.mem_support.mp (by rw [hsupp]; simp)
-    rcases hmem with h | h
-    · exact absurd h hne
-    · rw [h, Equiv.swap_apply_left]
-  · by_cases hxv : x = v
-    · subst x
-      have hmem : σ v ∈ σ.support := by
-        rw [Equiv.Perm.mem_support]
-        intro h
-        have hv : v ∈ σ.support := by rw [hsupp]; simp
-        exact (Equiv.Perm.mem_support.mp hv) (σ.injective h)
-      rw [hsupp] at hmem
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hmem
-      have hne : σ v ≠ v := Equiv.Perm.mem_support.mp (by rw [hsupp]; simp)
-      rcases hmem with h | h
-      · rw [h, Equiv.swap_apply_right]
-      · exact absurd h hne
-    · have hxnot : x ∉ σ.support := by rw [hsupp]; simp [hxu, hxv]
-      rw [Equiv.Perm.notMem_support.mp hxnot, Equiv.swap_apply_of_ne_of_ne hxu hxv]
-
 /-- Character ratio bound for every permutation of support size `2`. -/
 theorem abs_spechtChar_div_le_of_support_two {n : ℕ} (hn : 2 ≤ n) (μ : n.Partition)
-    {σ : Equiv.Perm (Fin n)} (hcard : σ.support.card = 2) :
+    {σ : Equiv.Perm (Fin n)} (hcard : σ.supportFinset.card = 2) :
     |(spechtChar μ σ : ℝ) / (spechtChar μ 1 : ℝ)| ≤
       max (((YoungDiagram.ofPartition μ).rowLen 0 : ℝ) / (n : ℝ))
         (((YoungDiagram.ofPartition μ).colLen 0 : ℝ) / (n : ℝ)) := by
-  obtain ⟨u, v, huv, rfl⟩ := exists_swap_of_card_support_eq_two hcard
+  obtain ⟨u, v, huv, rfl⟩ := Equiv.Perm.card_supportFinset_eq_two.mp hcard
   exact abs_spechtChar_swap_div_le hn μ huv
 
 /-! ### 2. Strict Character-Ratio Gap for `n ≥ 5` -/
-
-/-- Wrapper equipping the complex Specht module `TauCeti.spechtModuleℂ μ` with an
-$\mathfrak{S}_n$-invariant Hermitian inner product. -/
-private structure SpechtHerm {n : ℕ} (μ : n.Partition) where
-  val : spechtModuleℂ μ
-
-namespace SpechtHerm
-
-variable {n : ℕ} {μ : n.Partition}
-
-private noncomputable instance : AddCommGroup (SpechtHerm μ) where
-  add x y := ⟨x.val + y.val⟩
-  add_assoc x y z := congrArg SpechtHerm.mk (add_assoc x.val y.val z.val)
-  zero := ⟨0⟩
-  zero_add x := congrArg SpechtHerm.mk (zero_add x.val)
-  add_zero x := congrArg SpechtHerm.mk (add_zero x.val)
-  nsmul k x := ⟨k • x.val⟩
-  nsmul_zero x := congrArg SpechtHerm.mk (zero_nsmul x.val)
-  nsmul_succ k x := congrArg SpechtHerm.mk (succ_nsmul x.val k)
-  neg x := ⟨-x.val⟩
-  zsmul k x := ⟨k • x.val⟩
-  zsmul_zero' x := congrArg SpechtHerm.mk (zero_zsmul x.val)
-  zsmul_succ' k x := congrArg SpechtHerm.mk (by
-    change ((k.succ : ℤ) • x.val) = (k : ℤ) • x.val + x.val
-    rw [Nat.cast_succ, add_zsmul, one_zsmul])
-  zsmul_neg' k x := congrArg SpechtHerm.mk (by
-    change (Int.negSucc k • x.val) = -((k.succ : ℤ) • x.val)
-    rw [Int.negSucc_eq, neg_zsmul, Nat.cast_succ])
-  neg_add_cancel x := congrArg SpechtHerm.mk (neg_add_cancel x.val)
-  add_comm x y := congrArg SpechtHerm.mk (add_comm x.val y.val)
-
-private noncomputable instance : Module ℂ (SpechtHerm μ) where
-  smul c x := ⟨c • x.val⟩
-  one_smul x := congrArg SpechtHerm.mk (one_smul ℂ x.val)
-  mul_smul a b x := congrArg SpechtHerm.mk (mul_smul a b x.val)
-  smul_zero a := congrArg SpechtHerm.mk (smul_zero a)
-  smul_add a x y := congrArg SpechtHerm.mk (smul_add a x.val y.val)
-  add_smul a b x := congrArg SpechtHerm.mk (add_smul a b x.val)
-  zero_smul x := congrArg SpechtHerm.mk (zero_smul ℂ x.val)
-
-private noncomputable def toEquiv (μ : n.Partition) :
-    SpechtHerm μ ≃ₗ[ℂ] spechtModuleℂ μ where
-  toFun := SpechtHerm.val
-  invFun := SpechtHerm.mk
-  left_inv _ := rfl
-  right_inv _ := rfl
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-
-private noncomputable instance (μ : n.Partition) : FiniteDimensional ℂ (SpechtHerm μ) :=
-  (toEquiv μ).symm.finiteDimensional
-
-/-- Standard basis of `spechtModuleℂ μ`, used to form the averaged Hermitian inner product. -/
-private noncomputable def stdBasis (μ : n.Partition) :
-    Module.Basis (Fin (Module.finrank ℂ (spechtModuleℂ μ))) ℂ (spechtModuleℂ μ) :=
-  Module.finBasis ℂ (spechtModuleℂ μ)
-
-/-- Averaged $\mathfrak{S}_n$-invariant Hermitian inner product core on `SpechtHerm μ`. -/
-@[instance_reducible]
-private noncomputable def core (μ : n.Partition) : InnerProductSpace.Core ℂ (SpechtHerm μ) where
-  inner x y :=
-    ∑ g : Equiv.Perm (Fin n), ∑ i,
-      starRingEnd ℂ ((stdBasis μ).repr ((spechtModuleℂ μ).ρ g x.val) i) *
-        (stdBasis μ).repr ((spechtModuleℂ μ).ρ g y.val) i
-  conj_inner_symm x y := by
-    simp only [map_sum, map_mul, RingHomCompTriple.comp_apply, RingHom.id_apply, mul_comm]
-  re_inner_nonneg x := by
-    simp only [map_sum]
-    refine Finset.sum_nonneg fun g _ => Finset.sum_nonneg fun i _ => ?_
-    have h := Complex.mul_conj ((stdBasis μ).repr ((spechtModuleℂ μ).ρ g x.val) i)
-    rw [mul_comm, h]
-    exact Complex.normSq_nonneg _
-  definite x hx := by
-    have hre : (∑ g : Equiv.Perm (Fin n), ∑ i,
-        Complex.normSq ((stdBasis μ).repr ((spechtModuleℂ μ).ρ g x.val) i)) = 0 := by
-      have h0 : Complex.re (∑ g : Equiv.Perm (Fin n), ∑ i,
-          starRingEnd ℂ ((stdBasis μ).repr ((spechtModuleℂ μ).ρ g x.val) i) *
-            (stdBasis μ).repr ((spechtModuleℂ μ).ρ g x.val) i) = 0 := by
-        rw [hx, Complex.zero_re]
-      rw [Complex.re_sum] at h0
-      rw [← h0]
-      refine Finset.sum_congr rfl fun g _ => ?_
-      rw [Complex.re_sum]
-      refine Finset.sum_congr rfl fun i _ => ?_
-      rw [mul_comm, Complex.mul_conj, Complex.ofReal_re]
-    have h1 := (Finset.sum_eq_zero_iff_of_nonneg fun g _ =>
-      Finset.sum_nonneg fun i _ => Complex.normSq_nonneg _).mp hre 1 (Finset.mem_univ 1)
-    have h2 : ∀ i, (stdBasis μ).repr x.val i = 0 := fun i => by
-      have hi := (Finset.sum_eq_zero_iff_of_nonneg fun j _ =>
-        Complex.normSq_nonneg _).mp h1 i (Finset.mem_univ i)
-      rw [map_one, one_apply_eq_self] at hi
-      exact Complex.normSq_eq_zero.mp hi
-    cases x with
-    | mk v =>
-      congr 1
-      apply (stdBasis μ).repr.injective
-      ext i
-      simpa using h2 i
-  add_left x y z := by
-    simp only [← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun g _ => Finset.sum_congr rfl fun i _ => ?_
-    change starRingEnd ℂ ((stdBasis μ).repr ((spechtModuleℂ μ).ρ g (x.val + y.val)) i) * _ = _
-    rw [map_add, map_add, Finsupp.add_apply, map_add, add_mul]
-  smul_left x y r := by
-    simp only [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun g _ => Finset.sum_congr rfl fun i _ => ?_
-    change starRingEnd ℂ ((stdBasis μ).repr ((spechtModuleℂ μ).ρ g (r • x.val)) i) * _ = _
-    rw [map_smul, map_smul, Finsupp.smul_apply, smul_eq_mul, map_mul, mul_assoc]
-
-private noncomputable instance (μ : n.Partition) : NormedAddCommGroup (SpechtHerm μ) :=
-  @InnerProductSpace.Core.toNormedAddCommGroup ℂ (SpechtHerm μ) _ _ _ (core μ)
-
-private noncomputable instance (μ : n.Partition) : InnerProductSpace ℂ (SpechtHerm μ) :=
-  InnerProductSpace.ofCore (core μ).toCore
-
-/-- Transported group action on `SpechtHerm μ`. -/
-private noncomputable def act (μ : n.Partition) (σ : Equiv.Perm (Fin n)) :
-    SpechtHerm μ →ₗ[ℂ] SpechtHerm μ :=
-  (toEquiv μ).symm.toLinearMap.comp (((spechtModuleℂ μ).ρ σ).comp (toEquiv μ).toLinearMap)
-
-private theorem act_inner (μ : n.Partition) (σ : Equiv.Perm (Fin n)) (x y : SpechtHerm μ) :
-    inner ℂ (act μ σ x) (act μ σ y) = inner ℂ x y := by
-  change ∑ g : Equiv.Perm (Fin n), ∑ i,
-      starRingEnd ℂ ((stdBasis μ).repr ((spechtModuleℂ μ).ρ g ((spechtModuleℂ μ).ρ σ x.val)) i) *
-        (stdBasis μ).repr ((spechtModuleℂ μ).ρ g ((spechtModuleℂ μ).ρ σ y.val)) i =
-    ∑ g : Equiv.Perm (Fin n), ∑ i,
-      starRingEnd ℂ ((stdBasis μ).repr ((spechtModuleℂ μ).ρ g x.val) i) *
-        (stdBasis μ).repr ((spechtModuleℂ μ).ρ g y.val) i
-  have hmul : ∀ g : Equiv.Perm (Fin n),
-      (spechtModuleℂ μ).ρ g ((spechtModuleℂ μ).ρ σ x.val) =
-        (spechtModuleℂ μ).ρ (g * σ) x.val := fun g => by
-    rw [map_mul, mul_apply_eq_comp]
-  have hmul' : ∀ g : Equiv.Perm (Fin n),
-      (spechtModuleℂ μ).ρ g ((spechtModuleℂ μ).ρ σ y.val) =
-        (spechtModuleℂ μ).ρ (g * σ) y.val := fun g => by
-    rw [map_mul, mul_apply_eq_comp]
-  simp_rw [hmul, hmul']
-  exact Equiv.sum_comp (Equiv.mulRight σ) fun g =>
-    ∑ i, starRingEnd ℂ ((stdBasis μ).repr ((spechtModuleℂ μ).ρ g x.val) i) *
-      (stdBasis μ).repr ((spechtModuleℂ μ).ρ g y.val) i
-
-end SpechtHerm
-
-/-- For a unitary endomorphism `T` of a finite-dimensional complex inner product space `W`:
-1. `‖tr(T)‖ ≤ dim W`, and
-2. if `‖tr(T)‖ = dim W` (with `0 < dim W`), then `T = c • id` for some unit complex scalar `c`. -/
-private theorem unitary_trace_bound_and_eq
-    {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W] [FiniteDimensional ℂ W]
-    (T : W →ₗ[ℂ] W) (hunit : ∀ u v, inner ℂ (T u) (T v) = inner ℂ u v) :
-    ‖LinearMap.trace ℂ W T‖ ≤ (Module.finrank ℂ W : ℝ) ∧
-      (0 < Module.finrank ℂ W →
-        ‖LinearMap.trace ℂ W T‖ = (Module.finrank ℂ W : ℝ) →
-        ∃ c : ℂ, ‖c‖ = 1 ∧ T = c • LinearMap.id) := by
-  let e := stdOrthonormalBasis ℂ W
-  have htr_eq : LinearMap.trace ℂ W T = ∑ i, inner ℂ (e i) (T (e i)) := by
-    rw [LinearMap.trace_eq_matrix_trace ℂ e.toBasis T, Matrix.trace]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    simp only [Matrix.diag, LinearMap.toMatrix_apply, e.coe_toBasis]
-    change (e.repr (T (e i))).ofLp i = inner ℂ (e i) (T (e i))
-    exact e.repr_apply_apply (T (e i)) i
-  have hnorm_Te : ∀ i, ‖T (e i)‖ = 1 := fun i => by
-    have hsq : ‖T (e i)‖ ^ 2 = ‖e i‖ ^ 2 := by
-      rw [InnerProductSpace.norm_sq_eq_re_inner (𝕜 := ℂ),
-        InnerProductSpace.norm_sq_eq_re_inner (𝕜 := ℂ), hunit]
-    have h1 : ‖e i‖ = 1 := e.orthonormal.1 i
-    rw [h1, one_pow] at hsq
-    nlinarith [norm_nonneg (T (e i))]
-  have hle : ‖LinearMap.trace ℂ W T‖ ≤ (Module.finrank ℂ W : ℝ) := by
-    rw [htr_eq]
-    calc
-      ‖∑ i, inner ℂ (e i) (T (e i))‖
-        ≤ ∑ i, ‖inner ℂ (e i) (T (e i))‖ := norm_sum_le _ _
-      _ ≤ ∑ i, ‖e i‖ * ‖T (e i)‖ := Finset.sum_le_sum fun i _ => norm_inner_le_norm _ _
-      _ = ∑ _i : Fin (Module.finrank ℂ W), (1 : ℝ) := by
-          refine Finset.sum_congr rfl fun i _ => ?_
-          rw [e.orthonormal.1 i, hnorm_Te i, mul_one]
-      _ = (Module.finrank ℂ W : ℝ) := by simp
-  refine ⟨hle, fun hpos heq => ?_⟩
-  have htr_ne : LinearMap.trace ℂ W T ≠ 0 := by
-    intro h0
-    rw [h0, norm_zero] at heq
-    have : (0 : ℝ) < (Module.finrank ℂ W : ℝ) := Nat.cast_pos.mpr hpos
-    linarith
-  let c : ℂ := LinearMap.trace ℂ W T / (‖LinearMap.trace ℂ W T‖ : ℂ)
-  have hc_norm : ‖c‖ = 1 := by
-    rw [norm_div, Complex.norm_real, Real.norm_eq_abs, abs_of_pos (norm_pos_iff.mpr htr_ne),
-      div_self (norm_pos_iff.mpr htr_ne).ne']
-  have hc_tr : starRingEnd ℂ c * LinearMap.trace ℂ W T = (Module.finrank ℂ W : ℂ) := by
-    have hne : (‖LinearMap.trace ℂ W T‖ : ℂ) ≠ 0 := by
-      exact_mod_cast (norm_pos_iff.mpr htr_ne).ne'
-    have hconj : starRingEnd ℂ (LinearMap.trace ℂ W T) * LinearMap.trace ℂ W T =
-        ((‖LinearMap.trace ℂ W T‖ ^ 2 : ℝ) : ℂ) := by
-      rw [mul_comm, Complex.mul_conj, Complex.normSq_eq_norm_sq]
-    dsimp [c]
-    rw [map_div₀, Complex.conj_ofReal, div_mul_eq_mul_div, hconj, Complex.ofReal_pow, sq,
-      mul_div_cancel_right₀ _ hne, heq]
-    norm_cast
-  have hsum_zero : ∑ i, ‖T (e i) - c • e i‖ ^ 2 = 0 := by
-    have hterm : ∀ i, ‖T (e i) - c • e i‖ ^ 2 =
-        2 - 2 * Complex.re (starRingEnd ℂ c * inner ℂ (e i) (T (e i))) := fun i => by
-      rw [norm_sub_sq (𝕜 := ℂ), hnorm_Te i, norm_smul, hc_norm, e.orthonormal.1 i, mul_one,
-        inner_smul_right, RCLike.re_to_complex]
-      have hsymm : Complex.re (inner ℂ (T (e i)) (e i) * c) =
-          Complex.re (starRingEnd ℂ c * inner ℂ (e i) (T (e i))) := by
-        rw [← Complex.conj_re (inner ℂ (T (e i)) (e i) * c), map_mul, inner_conj_symm, mul_comm]
-      rw [mul_comm c, hsymm]
-      ring
-    simp_rw [hterm]
-    rw [Finset.sum_sub_distrib, ← Finset.mul_sum, ← Complex.re_sum, ← Finset.mul_sum,
-      ← htr_eq, hc_tr]
-    simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
-      Complex.natCast_re]
-    ring
-  have hvec : ∀ i, T (e i) = c • e i := fun i => by
-    have hi := (Finset.sum_eq_zero_iff_of_nonneg fun j _ => sq_nonneg _).mp hsum_zero i
-      (Finset.mem_univ i)
-    exact sub_eq_zero.mp (norm_eq_zero.mp (sq_eq_zero_iff.mp hi))
-  refine ⟨c, hc_norm, e.toBasis.ext fun i => ?_⟩
-  simp only [e.coe_toBasis, LinearMap.smul_apply, LinearMap.id_apply]
-  exact hvec i
 
 /-- Invertibility of `|S_n|` in `ℂ` for character orthogonality. -/
 private noncomputable instance instInvertibleCardPermℂ (n : ℕ) :
@@ -448,23 +194,10 @@ theorem abs_spechtChar_div_le_one {n : ℕ} (μ : n.Partition) (σ : Equiv.Perm 
     |(spechtChar μ σ : ℝ) / (spechtChar μ 1 : ℝ)| ≤ 1 := by
   have h1pos : (0 : ℝ) < (spechtChar μ 1 : ℝ) := by exact_mod_cast spechtChar_one_pos μ
   rw [abs_div, abs_of_pos h1pos, div_le_one h1pos]
-  have htr : LinearMap.trace ℂ (SpechtHerm μ) (SpechtHerm.act μ σ) = (spechtChar μ σ : ℂ) := by
-    have hconj : LinearMap.trace ℂ (SpechtHerm μ) (SpechtHerm.act μ σ) =
-        LinearMap.trace ℂ (spechtModuleℂ μ) ((spechtModuleℂ μ).ρ σ) := by
-      rw [SpechtHerm.act]
-      exact LinearMap.trace_conj' ((spechtModuleℂ μ).ρ σ) (SpechtHerm.toEquiv μ).symm
-    rw [hconj]
-    change (spechtModuleℂ μ).character σ = _
-    exact character_spechtModuleℂ_intCast μ σ
-  have hdim : Module.finrank ℂ (SpechtHerm μ) = (spechtChar μ 1).toNat := by
-    rw [(SpechtHerm.toEquiv μ).finrank_eq, finrank_spechtModuleℂ, spechtChar_one]
-    exact (Int.toNat_natCast _).symm
-  have hbd := (unitary_trace_bound_and_eq (SpechtHerm.act μ σ) (SpechtHerm.act_inner μ σ)).1
-  rw [htr, hdim, Complex.norm_intCast] at hbd
-  have hcast : ((spechtChar μ 1).toNat : ℝ) = (spechtChar μ 1 : ℝ) := by
-    have hnonneg : 0 ≤ spechtChar μ 1 := (spechtChar_one_pos μ).le
-    exact_mod_cast Int.toNat_of_nonneg hnonneg
-  rwa [hcast] at hbd
+  have hbd := FDRep.norm_char_le_finrank (spechtModuleℂ μ) σ
+  rw [character_spechtModuleℂ_intCast, Complex.norm_intCast, finrank_spechtModuleℂ,
+    ← Int.cast_natCast (R := ℝ), ← spechtChar_one] at hbd
+  exact hbd
 
 /-- **Strict character-ratio gap for $n \ge 5$**: for every $n \ge 5$, every non-linear partition
 $\mu \notin \{(n), (1^n)\}$, and every non-identity permutation $\sigma \ne 1$,
@@ -476,32 +209,18 @@ theorem abs_spechtChar_div_lt_one_of_five_le {n : ℕ} (hn : 5 ≤ n) (μ : n.Pa
   refine lt_of_le_of_ne (abs_spechtChar_div_le_one μ σ) fun heq => ?_
   have h1pos : (0 : ℝ) < (spechtChar μ 1 : ℝ) := by exact_mod_cast spechtChar_one_pos μ
   rw [abs_div, abs_of_pos h1pos, div_eq_one_iff_eq h1pos.ne'] at heq
-  have htr : LinearMap.trace ℂ (SpechtHerm μ) (SpechtHerm.act μ σ) = (spechtChar μ σ : ℂ) := by
-    have hconj : LinearMap.trace ℂ (SpechtHerm μ) (SpechtHerm.act μ σ) =
-        LinearMap.trace ℂ (spechtModuleℂ μ) ((spechtModuleℂ μ).ρ σ) := by
-      rw [SpechtHerm.act]
-      exact LinearMap.trace_conj' ((spechtModuleℂ μ).ρ σ) (SpechtHerm.toEquiv μ).symm
-    rw [hconj]
-    change (spechtModuleℂ μ).character σ = _
-    exact character_spechtModuleℂ_intCast μ σ
-  have hdim_eq : Module.finrank ℂ (SpechtHerm μ) =
-      Module.finrank ℚ (spechtModule (R := ℚ) μ) := by
-    rw [(SpechtHerm.toEquiv μ).finrank_eq, finrank_spechtModuleℂ]
-  have hdim_pos : 0 < Module.finrank ℂ (SpechtHerm μ) := by
-    rw [hdim_eq]
-    exact finrank_spechtModule_pos (R := ℚ) μ
-  have htr_norm : ‖LinearMap.trace ℂ (SpechtHerm μ) (SpechtHerm.act μ σ)‖ =
-      (Module.finrank ℂ (SpechtHerm μ) : ℝ) := by
-    rw [htr, Complex.norm_intCast, heq, spechtChar_one, hdim_eq]
+  have htr_norm : ‖(spechtModuleℂ μ).character σ‖ =
+      (Module.finrank ℂ (spechtModuleℂ μ) : ℝ) := by
+    rw [character_spechtModuleℂ_intCast, Complex.norm_intCast, heq, spechtChar_one,
+      finrank_spechtModuleℂ]
     norm_cast
-  obtain ⟨c, hc_norm, hact_eq⟩ :=
-    (unitary_trace_bound_and_eq (SpechtHerm.act μ σ) (SpechtHerm.act_inner μ σ)).2 hdim_pos htr_norm
-  have hρσ : (spechtModuleℂ μ).ρ σ = c • LinearMap.id := by
-    ext v
-    have hv := LinearMap.congr_fun hact_eq ⟨v⟩
-    have hv' := congrArg SpechtHerm.val hv
-    exact hv'
-  have hc_ne : c ≠ 0 := by intro h0; rw [h0, norm_zero] at hc_norm; norm_num at hc_norm
+  obtain ⟨c, hc_pow, hρσ⟩ :=
+    FDRep.exists_apply_eq_smul_of_norm_char_eq_finrank (spechtModuleℂ μ) htr_norm
+  have hc_ne : c ≠ 0 := by
+    intro h0
+    have hord : orderOf σ ≠ 0 := (orderOf_pos σ).ne'
+    rw [h0, zero_pow hord] at hc_pow
+    exact zero_ne_one hc_pow
   -- Let `N` be the kernel of `ρ` as a normal subgroup of `Perm (Fin n)`
   let N : Subgroup (Equiv.Perm (Fin n)) := (Representation.asGroupHom (spechtModuleℂ μ).ρ).ker
   have hmemN : ∀ g : Equiv.Perm (Fin n), g ∈ N ↔ (spechtModuleℂ μ).ρ g = 1 := fun g => by
@@ -509,26 +228,14 @@ theorem abs_spechtChar_div_lt_one_of_five_le {n : ℕ} (hn : 5 ≤ n) (μ : n.Pa
   -- `σ` commutes modulo `N` with every permutation, so commutators `[σ, τ]` lie in `N`
   have hcomm_mem : ∀ τ : Equiv.Perm (Fin n), σ * τ * σ⁻¹ * τ⁻¹ ∈ N := fun τ => by
     rw [hmemN, map_mul, map_mul, map_mul]
-    have hρσ_inv : (spechtModuleℂ μ).ρ σ⁻¹ = c⁻¹ • LinearMap.id := by
+    have hρσ_inv : (spechtModuleℂ μ).ρ σ⁻¹ = c⁻¹ • 1 := by
       have h1' : (spechtModuleℂ μ).ρ σ * (spechtModuleℂ μ).ρ σ⁻¹ = 1 := by
         rw [← map_mul, mul_inv_cancel, map_one]
       rw [hρσ] at h1'
-      ext v
-      have hv := LinearMap.congr_fun h1' v
-      simp only [mul_apply_eq_comp, LinearMap.smul_apply, LinearMap.id_apply,
-        one_apply_eq_self] at hv
-      have := congrArg (c⁻¹ • ·) hv
-      simpa [smul_smul, inv_mul_cancel₀ hc_ne] using this
+      have := congrArg (c⁻¹ • ·) h1'
+      simpa [smul_mul_assoc, smul_smul, inv_mul_cancel₀ hc_ne] using this
     rw [hρσ, hρσ_inv]
-    ext v
-    simp only [mul_apply_eq_comp, LinearMap.smul_apply, LinearMap.id_apply, map_smul,
-      smul_smul, one_apply_eq_self]
-    have hτ : (spechtModuleℂ μ).ρ τ ((spechtModuleℂ μ).ρ τ⁻¹ v) = v := by
-      have h1' : ((spechtModuleℂ μ).ρ τ * (spechtModuleℂ μ).ρ τ⁻¹) v = v := by
-        rw [← map_mul, mul_inv_cancel, map_one, one_apply_eq_self]
-      rw [mul_apply_eq_comp] at h1'
-      exact h1'
-    rw [hτ, mul_comm c⁻¹ c, mul_inv_cancel₀ hc_ne, one_smul]
+    simp [smul_smul, ← map_mul, inv_mul_cancel₀ hc_ne]
   -- Since `σ ≠ 1` and `n ≥ 5`, find `τ` not commuting with `σ`
   have hnot_center : ∃ τ : Equiv.Perm (Fin n), σ * τ * σ⁻¹ * τ⁻¹ ≠ 1 := by
     have hex : ∃ a : Fin n, σ a ≠ a := by
@@ -735,9 +442,9 @@ theorem exists_pos_roichman_of_lt (N₀ : ℕ) {q : ℝ} (hq0 : 0 < q) (hq1 : q 
         |(spechtChar μ σ : ℝ) / (spechtChar μ 1 : ℝ)| ≤
           (max (max (((YoungDiagram.ofPartition μ).rowLen 0 : ℝ) / (n : ℝ))
             (((YoungDiagram.ofPartition μ).colLen 0 : ℝ) / (n : ℝ))) q) ^
-            (c₀ * (σ.support.card : ℝ)) := by
+            (c₀ * (σ.supportFinset.card : ℝ)) := by
   classical
-  let Idx := Σ m : Fin N₀, m.1.Partition × Equiv.Perm (Fin m.1)
+  let Idx := Σ m : Fin N₀, m.val.Partition × Equiv.Perm (Fin m.val)
   let base : ∀ {n : ℕ}, n.Partition → ℝ := fun {n} μ =>
     max (max (((YoungDiagram.ofPartition μ).rowLen 0 : ℝ) / (n : ℝ))
       (((YoungDiagram.ofPartition μ).colLen 0 : ℝ) / (n : ℝ))) q
@@ -745,7 +452,7 @@ theorem exists_pos_roichman_of_lt (N₀ : ℕ) {q : ℝ} (hq0 : 0 < q) (hq1 : q 
     if 5 ≤ n ∧ μ ≠ _root_.Nat.Partition.indiscrete n ∧ μ ≠ Nat.Partition.ones n ∧
         σ ≠ 1 ∧ spechtChar μ σ ≠ 0 then
       Real.log |(spechtChar μ σ : ℝ) / (spechtChar μ 1 : ℝ)| /
-        ((σ.support.card : ℝ) * Real.log (base μ))
+        ((σ.supportFinset.card : ℝ) * Real.log (base μ))
     else 1
   have hcand_pos : ∀ x : Idx, 0 < cand x := by
     rintro ⟨⟨n, _⟩, μ, σ⟩
@@ -772,13 +479,13 @@ theorem exists_pos_roichman_of_lt (N₀ : ℕ) {q : ℝ} (hq0 : 0 < q) (hq1 : q 
         exact_mod_cast hlt
       have hbase_lt1 : base μ < 1 := max_lt (max_lt hrow_lt hcol_lt) hq1
       have hlog_neg : Real.log (base μ) < 0 := Real.log_neg hbase_pos hbase_lt1
-      have hsupp_pos : (0 : ℝ) < (σ.support.card : ℝ) := by
-        have hne : σ.support.Nonempty := by
-          rw [Finset.nonempty_iff_ne_empty]
+      have hsupp_pos : (0 : ℝ) < (σ.supportFinset.card : ℝ) := by
+        have hne : σ.supportFinset.Nonempty := by
+          rw [← Finset.ne_empty_iff_nonempty]
           intro hempty
-          exact hσ (Equiv.Perm.support_eq_empty_iff.mp hempty)
+          exact hσ (Equiv.Perm.supportFinset_eq_empty_iff.mp hempty)
         exact_mod_cast Finset.card_pos.mpr hne
-      have hden_neg : (σ.support.card : ℝ) * Real.log (base μ) < 0 :=
+      have hden_neg : (σ.supportFinset.card : ℝ) * Real.log (base μ) < 0 :=
         mul_neg_of_pos_of_neg hsupp_pos hlog_neg
       exact div_pos_of_neg_of_neg hnum_neg hden_neg
     · exact zero_lt_one
@@ -804,7 +511,8 @@ theorem exists_pos_roichman_of_lt (N₀ : ℕ) {q : ℝ} (hq0 : 0 < q) (hq1 : q 
       refine le_trans ?_ (le_max_left _ _)
       refine le_trans ?_ (le_max_left _ _)
       rw [hrow0, div_self hn_pos.ne']
-    have h1le : (1 : ℝ) ≤ base (_root_.Nat.Partition.indiscrete n) ^ (c₀ * (σ.support.card : ℝ)) :=
+    have h1le : (1 : ℝ) ≤
+        base (_root_.Nat.Partition.indiscrete n) ^ (c₀ * (σ.supportFinset.card : ℝ)) :=
       Real.one_le_rpow hbase_ge1 (mul_nonneg hc₀_pos.le (Nat.cast_nonneg _))
     exact (abs_spechtChar_div_le_one _ σ).trans h1le
   · by_cases h2 : μ = Nat.Partition.ones n
@@ -815,12 +523,12 @@ theorem exists_pos_roichman_of_lt (N₀ : ℕ) {q : ℝ} (hq0 : 0 < q) (hq1 : q 
         refine le_trans ?_ (le_max_left _ _)
         refine le_trans ?_ (le_max_right _ _)
         rw [hcol0, div_self hn_pos.ne']
-      have h1le : (1 : ℝ) ≤ base (Nat.Partition.ones n) ^ (c₀ * (σ.support.card : ℝ)) :=
+      have h1le : (1 : ℝ) ≤ base (Nat.Partition.ones n) ^ (c₀ * (σ.supportFinset.card : ℝ)) :=
         Real.one_le_rpow hbase_ge1 (mul_nonneg hc₀_pos.le (Nat.cast_nonneg _))
       exact (abs_spechtChar_div_le_one _ σ).trans h1le
     · by_cases hσ : σ = 1
       · subst hσ
-        simp only [Equiv.Perm.support_one, Finset.card_empty, Nat.cast_zero, mul_zero,
+        simp only [Equiv.Perm.supportFinset_one, Finset.card_empty, Nat.cast_zero, mul_zero,
           Real.rpow_zero]
         exact abs_spechtChar_div_le_one μ 1
       · by_cases hchi : spechtChar μ σ = 0
@@ -844,16 +552,16 @@ theorem exists_pos_roichman_of_lt (N₀ : ℕ) {q : ℝ} (hq0 : 0 < q) (hq1 : q 
             exact_mod_cast hlt
           have hlog_neg : Real.log (base μ) < 0 :=
             Real.log_neg hbase_pos (max_lt (max_lt hrow_lt hcol_lt) hq1)
-          have hsupp_pos : (0 : ℝ) < (σ.support.card : ℝ) := by
-            have hne : σ.support.Nonempty := by
-              rw [Finset.nonempty_iff_ne_empty]
+          have hsupp_pos : (0 : ℝ) < (σ.supportFinset.card : ℝ) := by
+            have hne : σ.supportFinset.Nonempty := by
+              rw [← Finset.ne_empty_iff_nonempty]
               intro hempty
-              exact hσ (Equiv.Perm.support_eq_empty_iff.mp hempty)
+              exact hσ (Equiv.Perm.supportFinset_eq_empty_iff.mp hempty)
             exact_mod_cast Finset.card_pos.mpr hne
-          have hden_neg : (σ.support.card : ℝ) * Real.log (base μ) < 0 :=
+          have hden_neg : (σ.supportFinset.card : ℝ) * Real.log (base μ) < 0 :=
             mul_neg_of_pos_of_neg hsupp_pos hlog_neg
           have hmul : Real.log |(spechtChar μ σ : ℝ) / (spechtChar μ 1 : ℝ)| ≤
-              Real.log (base μ) * (c₀ * (σ.support.card : ℝ)) := by
+              Real.log (base μ) * (c₀ * (σ.supportFinset.card : ℝ)) := by
             have h1' := mul_le_mul_of_nonpos_right hc₀_le hden_neg.le
             rw [div_mul_cancel₀ _ hden_neg.ne] at h1'
             linarith

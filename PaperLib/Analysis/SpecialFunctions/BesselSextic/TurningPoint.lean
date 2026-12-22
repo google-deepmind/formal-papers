@@ -11,6 +11,7 @@ import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 
 /-!
@@ -46,6 +47,11 @@ axioms:
 * `Real.besselJ_sq_neg_int`, `Real.besselJ_sq_eq_natAbs`,
   `Real.exists_abs_besselJ_int_le_rpow_neg_half`, `Real.integrableOn_besselJ_sq_div`,
   `Real.integral_Ioi_besselJ_sq_div`.
+
+## References
+
+* Felipe Gonçalves, João Paulo Ferreira, *On a Sharp Fourier Extension Inequality on the Circle
+  with Lacunary Spectrum*, arXiv:2510.20934 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -320,7 +326,7 @@ theorem besselJ_mul_le_of_sq_add_sq_eq_one {n : ℕ} (hn : 1 ≤ n) {p q : ℝ} 
     exp_log (besselJ_natCast_pos_le_self hn hn_pos le_rfl),
     show exp ((q - log ((1 + q) / p)) * (n : ℝ)) = ((p / (1 + q)) * exp q) ^ n by
       rw [show (q - log ((1 + q) / p)) * (n : ℝ) = (n : ℝ) * (q - log ((1 + q) / p)) by ring,
-        exp_nat_mul, sub_eq_add_neg, exp_add, exp_neg, exp_log (by positivity), inv_div,
+        exp_natCast_mul, sub_eq_add_neg, exp_add, exp_neg, exp_log (by positivity), inv_div,
         mul_comm]] at hexp
   exact hexp
 

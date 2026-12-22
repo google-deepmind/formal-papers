@@ -11,6 +11,7 @@ public import PaperLib.Analysis.PDE.DiagonalHyperbolic.Defs
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
+import Mathlib.Analysis.Calculus.TangentCone.Prod
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 /-!
@@ -54,6 +55,9 @@ All declarations live in `namespace PaperLib.DiagonalHyperbolic`.
   doi:10.1093/oso/9780198507000.001.0001.
 - C. M. Dafermos, *Hyperbolic Conservation Laws in Continuum Physics*, Springer-Verlag, Berlin
   (2009), doi:10.1007/978-3-642-04048-1.
+* Yuusuke Sugiyama, *Global existence and Blow-up for the 1D damped compressible Euler equations
+  with time and space dependent perturbation*, arXiv:2212.11072 (2022) (source licensed under
+  CC0 1.0).
 -/
 
 public section
@@ -347,12 +351,12 @@ theorem IsCompactlyEnclosedDiagSolOn.hasDerivWithinAt_deriv_space_along_charFlow
   let h_ext : ℝ → ℝ := fun r ↦ hx (projIcc t₀ t₁ ht₀₁.le r) (γ (projIcc t₀ t₁ ht₀₁.le r))
   have hv_ext_c : Continuous v_ext :=
     (hvx_cont.comp (continuousOn_id.prodMk hγ_cont) fun σ hσ ↦ ⟨hσ, mem_univ _⟩).comp_continuous
-      (continuous_subtype_val.comp (continuous_projIcc (h := ht₀₁.le)))
-      fun r ↦ (projIcc t₀ t₁ ht₀₁.le r).2
+      (continuous_subtypeVal.comp (continuous_projIcc (h := ht₀₁.le)))
+      fun r ↦ (projIcc t₀ t₁ ht₀₁.le r).property
   have hh_ext_c : Continuous h_ext :=
     (hhx_cont.comp (continuousOn_id.prodMk hγ_cont) fun σ hσ ↦ ⟨hσ, mem_univ _⟩).comp_continuous
-      (continuous_subtype_val.comp (continuous_projIcc (h := ht₀₁.le)))
-      fun r ↦ (projIcc t₀ t₁ ht₀₁.le r).2
+      (continuous_subtypeVal.comp (continuous_projIcc (h := ht₀₁.le)))
+      fun r ↦ (projIcc t₀ t₁ ht₀₁.le r).property
   -- Step 2: Differentiate the primitives `V(τ) = ∫ v_ext` and `W(τ) = u₀'(x₀) + ∫ exp(V) h_ext`.
   let V : ℝ → ℝ := fun τ ↦ ∫ σ in t₀..τ, v_ext σ
   let W : ℝ → ℝ := fun τ ↦ deriv (fun y ↦ u₀ y i) x₀ + ∫ σ in t₀..τ, Real.exp (V σ) * h_ext σ

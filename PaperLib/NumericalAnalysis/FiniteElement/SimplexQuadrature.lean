@@ -64,6 +64,12 @@ Reusable finite-element quadrature theory on nondegenerate $d$-simplices in
   `FiniteElement.volume_real_closedInterior_refTriangle2D`,
   `FiniteElement.setIntegral_barycentricCoord_refTriangle2D`,
   `FiniteElement.setIntegral_affineMap_refTriangle2D`.
+
+## References
+
+* Tuan Anh Dao, Murtazo Nazarov, *A nodal based high order nonlinear stabilization for finite
+  element approximation of Magnetohydrodynamics*, arXiv:2404.09311 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

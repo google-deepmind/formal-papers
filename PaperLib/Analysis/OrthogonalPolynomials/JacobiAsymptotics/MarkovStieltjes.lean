@@ -30,6 +30,8 @@ quadrature step-function inequalities for classical Jacobi weights `jacobiWeight
 
 * G. Szegő, *Orthogonal Polynomials*, 4th ed., Amer. Math. Soc., 1975.
 * P. Nevai, *Orthogonal Polynomials*, Mem. Amer. Math. Soc. **18** (1979), no. 213.
+* Concetta Laurita, *An error estimate for the Gauss-Jacobi-Lobatto quadrature rule*,
+  arXiv:2201.08454 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -580,7 +582,7 @@ private lemma exists_hermite_step_lower_poly {γ δ : ℝ} (hγ : -1 < γ) (hδ 
       ext j; simp only [I_all, Finset.mem_filter, Finset.mem_univ, true_and]; omega
     have hI_all_card : I_all.card = n - 1 := by
       have hmap : I_all = (Finset.range (n - 1)).attach.image
-          (fun i ↦ (⟨i.1, by have := Finset.mem_range.mp i.2; omega⟩ : Fin n)) := by
+          (fun i ↦ (⟨i.val, by have := Finset.mem_range.mp i.property; omega⟩ : Fin n)) := by
         ext j
         simp only [hI_all_eq, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image,
           Finset.mem_attach, true_and, Subtype.exists]
@@ -720,7 +722,8 @@ private lemma exists_hermite_step_lower_poly {γ δ : ℝ} (hγ : -1 < γ) (hδ 
       rw [hset, Finset.card_image_of_injective _ hx_inj]
       have hmap : Finset.univ.filter (fun m : Fin n ↦ k < m) =
           (Finset.range (n - 1 - k.val)).attach.image
-            (fun i ↦ (⟨k.val + 1 + i.1, by have := Finset.mem_range.mp i.2; omega⟩ : Fin n)) := by
+            (fun i ↦
+              (⟨k.val + 1 + i.val, by have := Finset.mem_range.mp i.property; omega⟩ : Fin n)) := by
         ext m
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image,
           Finset.mem_attach, true_and, Subtype.exists]
@@ -758,7 +761,8 @@ private lemma exists_hermite_step_lower_poly {γ δ : ℝ} (hγ : -1 < γ) (hδ 
       rw [hset, Finset.card_image_of_injOn (hξ_inj.mono (Finset.filter_subset _ _))]
       have hmap : I_rolle.filter (fun j : Fin n ↦ k ≤ j) =
           (Finset.range (n - 1 - k.val)).attach.image
-            (fun i ↦ (⟨k.val + i.1, by have := Finset.mem_range.mp i.2; omega⟩ : Fin n)) := by
+            (fun i ↦
+              (⟨k.val + i.val, by have := Finset.mem_range.mp i.property; omega⟩ : Fin n)) := by
         ext j
         simp only [I_rolle, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image,
           Finset.mem_attach, true_and, Subtype.exists]

@@ -1,5 +1,6 @@
 module
 
+public import TauCeti.Algebra.Module.Torsion.Basic
 public import PaperLib.LinearAlgebra.Matrix.CofactorCriticalGroup
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.Data.ZMod.QuotientRing
@@ -23,10 +24,11 @@ decompositions, and explicit `2 × 2` and `3 × 3` generalized Laplacian critica
 
 ## Main declarations
 
-* `LinearEquiv.map_torsion`, `LinearEquiv.mapTorsion`, `Submodule.torsionProdEquiv`,
-  `Submodule.torsionPiEquiv`, `Submodule.torsion_eq_top_of_finite_int`,
-  `Submodule.torsionIntEquivSelfOfFinite`: transport, finite product/Pi equivalences, and
-  finite-`ℤ`-module triviality for `Submodule.torsion` (reusing `Submodule.quotientProdEquiv` from
+* `LinearEquiv.mapTorsion`, `Submodule.torsionPiEquiv`,
+  `Submodule.torsion_eq_top_of_finite_int`, `Submodule.torsionIntEquivSelfOfFinite`: transport,
+  finite Pi equivalences, and finite-`ℤ`-module triviality for `Submodule.torsion` (reusing
+  `LinearEquiv.map_torsion` and `TauCeti.Submodule.torsionProdEquiv` from
+  `TauCeti.Algebra.Module.Torsion.Basic` and `Submodule.quotientProdEquiv` from
   `TauCeti.LinearAlgebra.Quotient.Prod`).
 * `Matrix.IntegrallyEquivalent`, `Matrix.integrallyEquivalent_def`,
   `Matrix.integrallyEquivalent_iff`, `Matrix.equivalence_integrallyEquivalent`,
@@ -79,47 +81,23 @@ section Torsion
 variable {R M N P : Type*} [CommSemiring R] [AddCommMonoid M] [AddCommMonoid N] [AddCommMonoid P]
   [Module R M] [Module R N] [Module R P]
 
-/-- A linear equivalence maps the torsion submodule of its domain onto the torsion submodule of
-its codomain. -/
-theorem map_torsion (e : M ≃ₗ[R] N) :
-    (Submodule.torsion R M).map (e : M →ₗ[R] N) = Submodule.torsion R N := by
-  ext y
-  simp only [Submodule.mem_map, Submodule.mem_torsion_iff]
-  constructor
-  · rintro ⟨x, ⟨a, ha⟩, rfl⟩
-    refine ⟨a, ?_⟩
-    rw [Submonoid.smul_def] at ha ⊢
-    rw [← LinearMap.map_smul, ha, map_zero]
-  · rintro ⟨a, ha⟩
-    refine ⟨e.symm y, ⟨a, ?_⟩, e.apply_symm_apply y⟩
-    rw [Submonoid.smul_def] at ha ⊢
-    rw [← map_smul, ha, map_zero]
-
 /-- Transport of `Submodule.torsion R M` along a linear equivalence `e : M ≃ₗ[R] N`. -/
 def mapTorsion (e : M ≃ₗ[R] N) : Submodule.torsion R M ≃ₗ[R] Submodule.torsion R N where
-  toFun x := ⟨e x.1, by
-    rcases x.2 with ⟨a, ha⟩
-    refine ⟨a, ?_⟩
-    rw [Submonoid.smul_def] at ha ⊢
-    rw [← map_smul, ha, map_zero]⟩
-  invFun y := ⟨e.symm y.1, by
-    rcases y.2 with ⟨a, ha⟩
-    refine ⟨a, ?_⟩
-    rw [Submonoid.smul_def] at ha ⊢
-    rw [← map_smul, ha, map_zero]⟩
-  map_add' x y := Subtype.ext (map_add e x.1 y.1)
-  map_smul' r x := Subtype.ext (map_smul e r x.1)
-  left_inv x := Subtype.ext (e.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (e.apply_symm_apply y.1)
+  toFun x := ⟨e x.val, (e : M →ₗ[R] N).le_comap_torsion x.property⟩
+  invFun y := ⟨e.symm y.val, (e.symm : N →ₗ[R] M).le_comap_torsion y.property⟩
+  map_add' x y := Subtype.ext (map_add e x.val y.val)
+  map_smul' r x := Subtype.ext (map_smul e r x.val)
+  left_inv x := Subtype.ext (e.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (e.apply_symm_apply y.val)
 
 @[simp]
 theorem mapTorsion_apply (e : M ≃ₗ[R] N) (x : Submodule.torsion R M) :
-    (e.mapTorsion x : N) = e x.1 := by
+    (e.mapTorsion x : N) = e x.val := by
   rfl
 
 @[simp]
 theorem mapTorsion_symm_apply (e : M ≃ₗ[R] N) (y : Submodule.torsion R N) :
-    (e.mapTorsion.symm y : M) = e.symm y.1 := by
+    (e.mapTorsion.symm y : M) = e.symm y.val := by
   rfl
 
 @[simp]
@@ -142,56 +120,24 @@ end LinearEquiv
 
 namespace Submodule
 
-section TorsionProdPi
+section TorsionPi
 
-variable {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [AddCommMonoid N]
-  [Module R M] [Module R N]
-
-/-- The torsion submodule of a binary product of modules is canonically isomorphic to the product
-of their torsion submodules. -/
-def torsionProdEquiv :
-    Submodule.torsion R (M × N) ≃ₗ[R] Submodule.torsion R M × Submodule.torsion R N where
-  toFun p :=
-    (⟨p.1.1, by rcases p.2 with ⟨a, ha⟩; exact ⟨a, congrArg Prod.fst ha⟩⟩,
-     ⟨p.1.2, by rcases p.2 with ⟨a, ha⟩; exact ⟨a, congrArg Prod.snd ha⟩⟩)
-  invFun p := ⟨(p.1.1, p.2.1), by
-    rcases p.1.2 with ⟨a, ha⟩
-    rcases p.2.2 with ⟨b, hb⟩
-    rw [Submonoid.smul_def] at ha hb
-    refine ⟨a * b, Prod.ext ?_ ?_⟩
-    · change ((a : R) * (b : R)) • p.1.1 = 0
-      rw [mul_comm, mul_smul, ha, smul_zero]
-    · change ((a : R) * (b : R)) • p.2.1 = 0
-      rw [mul_smul, hb, smul_zero]⟩
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-  left_inv _ := rfl
-  right_inv _ := rfl
-
-@[simp]
-theorem torsionProdEquiv_apply (p : Submodule.torsion R (M × N)) :
-    ((torsionProdEquiv p).1.1, (torsionProdEquiv p).2.1) = p.1 := by
-  rfl
-
-@[simp]
-theorem torsionProdEquiv_symm_apply (p : Submodule.torsion R M × Submodule.torsion R N) :
-    (torsionProdEquiv.symm p : M × N) = (p.1.1, p.2.1) := by
-  rfl
+variable {R : Type*} [CommSemiring R]
 
 /-- The torsion submodule of a finite product of modules is canonically isomorphic to the product
 of their torsion submodules. -/
 def torsionPiEquiv {ι : Type*} [Fintype ι] {Ms : ι → Type*}
     [∀ i, AddCommMonoid (Ms i)] [∀ i, Module R (Ms i)] :
     Submodule.torsion R (∀ i, Ms i) ≃ₗ[R] ∀ i, Submodule.torsion R (Ms i) where
-  toFun f i := ⟨f.1 i, by rcases f.2 with ⟨a, ha⟩; exact ⟨a, congrFun ha i⟩⟩
-  invFun g := ⟨fun i ↦ (g i).1, by
+  toFun f i := ⟨f.val i, by rcases f.property with ⟨a, ha⟩; exact ⟨a, congrFun ha i⟩⟩
+  invFun g := ⟨fun i ↦ (g i).val, by
     classical
-    choose a ha using fun i ↦ (g i).2
+    choose a ha using fun i ↦ (g i).property
     refine ⟨∏ j : ι, a j, funext fun i ↦ ?_⟩
     have hprod : (∏ j : ι, a j) = (∏ j ∈ Finset.univ.erase i, a j) * a i := by
       rw [mul_comm, Finset.mul_prod_erase _ _ (Finset.mem_univ i)]
-    have hai : (a i : R) • (g i).1 = 0 := ha i
-    change ((∏ j : ι, a j : R⁰) : R) • (g i).1 = 0
+    have hai : (a i : R) • (g i).val = 0 := ha i
+    change ((∏ j : ι, a j : R⁰) : R) • (g i).val = 0
     rw [hprod, Submonoid.coe_mul, mul_smul, hai, smul_zero]⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
@@ -202,17 +148,17 @@ def torsionPiEquiv {ι : Type*} [Fintype ι] {Ms : ι → Type*}
 theorem torsionPiEquiv_apply {ι : Type*} [Fintype ι] {Ms : ι → Type*}
     [∀ i, AddCommMonoid (Ms i)] [∀ i, Module R (Ms i)]
     (f : Submodule.torsion R (∀ i, Ms i)) (i : ι) :
-    (torsionPiEquiv f i : Ms i) = f.1 i := by
+    (torsionPiEquiv f i : Ms i) = f.val i := by
   rfl
 
 @[simp]
 theorem torsionPiEquiv_symm_apply {ι : Type*} [Fintype ι] {Ms : ι → Type*}
     [∀ i, AddCommMonoid (Ms i)] [∀ i, Module R (Ms i)]
     (g : ∀ i, Submodule.torsion R (Ms i)) (i : ι) :
-    (torsionPiEquiv.symm g : ∀ j, Ms j) i = (g i).1 := by
+    (torsionPiEquiv.symm g : ∀ j, Ms j) i = (g i).val := by
   rfl
 
-end TorsionProdPi
+end TorsionPi
 
 section TorsionFiniteInt
 
@@ -233,7 +179,7 @@ theorem torsion_eq_top_of_finite_int [Finite M] : Submodule.torsion ℤ M = ⊤ 
 
 /-- Every finite `ℤ`-module is canonically linearly equivalent to its own torsion submodule. -/
 def torsionIntEquivSelfOfFinite [Finite M] : Submodule.torsion ℤ M ≃ₗ[ℤ] M where
-  toFun x := x.1
+  toFun x := x.val
   invFun x := ⟨x, by rw [torsion_eq_top_of_finite_int]; trivial⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
@@ -242,7 +188,7 @@ def torsionIntEquivSelfOfFinite [Finite M] : Submodule.torsion ℤ M ≃ₗ[ℤ]
 
 @[simp]
 theorem torsionIntEquivSelfOfFinite_apply [Finite M] (x : Submodule.torsion ℤ M) :
-    torsionIntEquivSelfOfFinite x = x.1 := by
+    torsionIntEquivSelfOfFinite x = x.val := by
   rfl
 
 @[simp]
@@ -356,7 +302,7 @@ noncomputable def intCokerEquivOfIsUnitDet [DecidableEq ι] {A B U V : Matrix ι
   Submodule.Quotient.equiv (LinearMap.range A.mulVecLin) (LinearMap.range B.mulVecLin)
     (linearEquivOfIsUnitDet hU) <| by
     ext y
-    simp only [Submodule.mem_map, LinearMap.mem_range, LinearEquiv.coe_coe,
+    simp only [Submodule.mem_map, LinearMap.mem_range, LinearEquiv.coe_toLinearMap,
       linearEquivOfIsUnitDet_apply, mulVecLin_apply]
     constructor
     · rintro ⟨_, ⟨x, rfl⟩, rfl⟩
@@ -396,7 +342,7 @@ def intCokerSubmatrixEquiv {κ : Type*} [Fintype κ] (M : Matrix ι ι ℤ) (e :
       simp only [Function.comp_apply, mulVec, dotProduct, submatrix_apply, e.apply_symm_apply]
       exact (Fintype.sum_equiv e.symm _ _ fun j ↦ by simp).symm
     ext y
-    simp only [Submodule.mem_map, LinearMap.mem_range, LinearEquiv.coe_coe,
+    simp only [Submodule.mem_map, LinearMap.mem_range, LinearEquiv.coe_toLinearMap,
       LinearEquiv.funCongrLeft_apply, mulVecLin_apply]
     constructor
     · rintro ⟨_, ⟨x, rfl⟩, rfl⟩
@@ -450,12 +396,12 @@ def intCokerDiagonalEquiv [DecidableEq ι] (d : ι → ℤ) :
 
 private lemma subsingleton_torsion_int : Subsingleton (Submodule.torsion ℤ ℤ) :=
   ⟨fun x y ↦ by
-    have hx : x.1 = 0 := by
-      rcases x.2 with ⟨a, ha⟩
-      exact (smul_eq_zero.mp ha).resolve_left (nonZeroDivisors.ne_zero a.2)
-    have hy : y.1 = 0 := by
-      rcases y.2 with ⟨a, ha⟩
-      exact (smul_eq_zero.mp ha).resolve_left (nonZeroDivisors.ne_zero a.2)
+    have hx : x.val = 0 := by
+      rcases x.property with ⟨a, ha⟩
+      exact (smul_eq_zero.mp ha).resolve_left (nonZeroDivisors.ne_zero a.property)
+    have hy : y.val = 0 := by
+      rcases y.property with ⟨a, ha⟩
+      exact (smul_eq_zero.mp ha).resolve_left (nonZeroDivisors.ne_zero a.property)
     exact Subtype.ext (hx.trans hy.symm)⟩
 
 private lemma subsingleton_torsion_quotient_span_zero :
@@ -476,16 +422,16 @@ private def torsionQuotientSpanEquivOfNeZero {a : ℤ} (ha : a ≠ 0) :
 product of cyclic quotients `ℤ ⧸ Ideal.span {d i}` over the nonzero diagonal positions. -/
 def intCriticalGroupDiagonalEquiv [DecidableEq ι] (d : ι → ℤ) :
     (diagonal d).intCriticalGroup ≃ₗ[ℤ]
-      ∀ i : {i : ι // d i ≠ 0}, ℤ ⧸ Ideal.span ({d i.1} : Set ℤ) :=
+      ∀ i : {i : ι // d i ≠ 0}, ℤ ⧸ Ideal.span ({d i.val} : Set ℤ) :=
   let e₁ := (intCokerDiagonalEquiv d).mapTorsion.trans Submodule.torsionPiEquiv
   let e₂ : (∀ i, Submodule.torsion ℤ (ℤ ⧸ Ideal.span ({d i} : Set ℤ))) ≃ₗ[ℤ]
-      ∀ i : {i : ι // d i ≠ 0}, ℤ ⧸ Ideal.span ({d i.1} : Set ℤ) :=
-    { toFun := fun f i ↦ torsionQuotientSpanEquivOfNeZero i.2 (f i.1)
+      ∀ i : {i : ι // d i ≠ 0}, ℤ ⧸ Ideal.span ({d i.val} : Set ℤ) :=
+    { toFun := fun f i ↦ torsionQuotientSpanEquivOfNeZero i.property (f i.val)
       invFun := fun g i ↦
         if h : d i ≠ 0 then (torsionQuotientSpanEquivOfNeZero h).symm (g ⟨i, h⟩) else 0
       map_add' := fun _ _ ↦ funext fun _ ↦ map_add _ _ _
       map_smul' := fun r f ↦ funext fun i ↦
-        (torsionQuotientSpanEquivOfNeZero i.2).map_smul r (f i.1)
+        (torsionQuotientSpanEquivOfNeZero i.property).map_smul r (f i.val)
       left_inv := fun f ↦ funext fun i ↦ by
         by_cases h : d i ≠ 0
         · simp [h]
@@ -496,16 +442,16 @@ def intCriticalGroupDiagonalEquiv [DecidableEq ι] (d : ι → ℤ) :
           exact Subsingleton.elim _ _
       right_inv := fun g ↦ funext fun i ↦ by
         dsimp only
-        rw [dite_eq_left i.2]
+        rw [dite_eq_left i.property]
         exact LinearEquiv.apply_symm_apply _ _ }
   e₁.trans e₂
 
 /-- The critical group of a diagonal integer matrix `diagonal d` is additively isomorphic to the
 product of `ZMod (d i).natAbs` over all nonzero diagonal positions `d i ≠ 0`. -/
 def intCriticalGroupDiagonalAddEquivZMod [DecidableEq ι] (d : ι → ℤ) :
-    (diagonal d).intCriticalGroup ≃+ ∀ i : {i : ι // d i ≠ 0}, ZMod (d i.1).natAbs :=
+    (diagonal d).intCriticalGroup ≃+ ∀ i : {i : ι // d i ≠ 0}, ZMod (d i.val).natAbs :=
   (intCriticalGroupDiagonalEquiv d).toAddEquiv.trans
-    (AddEquiv.piCongrRight fun i ↦ (Int.quotientSpanEquivZMod (d i.1)).toAddEquiv)
+    (AddEquiv.piCongrRight fun i ↦ (Int.quotientSpanEquivZMod (d i.val)).toAddEquiv)
 
 /-- The cardinality of the critical group of a diagonal integer matrix `diagonal d` equals the
 product of `(d i).natAbs` over all nonzero diagonal entries. -/
@@ -521,7 +467,7 @@ theorem card_intCriticalGroup_diagonal [DecidableEq ι] (d : ι → ℤ) :
 cyclic groups `ZMod (d i).natAbs` arising from a unimodular diagonalization. -/
 theorem exists_intCriticalGroup_addEquiv_pi_zmod (M : Matrix ι ι ℤ) :
     ∃ d : ι → ℤ,
-      Nonempty (M.intCriticalGroup ≃+ ∀ i : {i : ι // d i ≠ 0}, ZMod (d i.1).natAbs) := by
+      Nonempty (M.intCriticalGroup ≃+ ∀ i : {i : ι // d i ≠ 0}, ZMod (d i.val).natAbs) := by
   classical
   obtain ⟨U, V, d, hU, hV, hEq⟩ := exists_mul_mul_eq_diagonal M
   exact ⟨d, ⟨(intCriticalGroupEquivOfIsUnitDet hU hV hEq).toAddEquiv.trans
@@ -554,7 +500,7 @@ def intCokerFromBlocksEquiv (A : Matrix ι ι ℤ) (B : Matrix κ κ ℤ) :
       (LinearMap.range (fromBlocks A 0 0 B).mulVecLin).map eSum.toLinearMap =
         (LinearMap.range A.mulVecLin).prod (LinearMap.range B.mulVecLin) := by
     ext ⟨u, v⟩
-    simp only [Submodule.mem_map, LinearMap.mem_range, LinearEquiv.coe_coe,
+    simp only [Submodule.mem_map, LinearMap.mem_range, LinearEquiv.coe_toLinearMap,
       Submodule.mem_prod, mulVecLin_apply]
     constructor
     · rintro ⟨_, ⟨x, rfl⟩, hEq⟩
@@ -577,7 +523,8 @@ def intCokerFromBlocksEquiv (A : Matrix ι ι ℤ) (B : Matrix κ κ ℤ) :
 the product `A.intCriticalGroup × B.intCriticalGroup`. -/
 def intCriticalGroupFromBlocksEquiv (A : Matrix ι ι ℤ) (B : Matrix κ κ ℤ) :
     (fromBlocks A 0 0 B).intCriticalGroup ≃ₗ[ℤ] A.intCriticalGroup × B.intCriticalGroup :=
-  (intCokerFromBlocksEquiv A B).mapTorsion.trans Submodule.torsionProdEquiv
+  (intCokerFromBlocksEquiv A B).mapTorsion.trans
+    (TauCeti.Submodule.torsionProdEquiv ℤ A.intCokernel B.intCokernel)
 
 private lemma subsingleton_intCoker_one [DecidableEq κ] :
     Subsingleton (1 : Matrix κ κ ℤ).intCokernel := by
@@ -723,7 +670,7 @@ theorem reducedAt_def (M : Matrix ι ι ℤ) (v₀ : ι) :
 
 @[simp, grind =]
 theorem reducedAt_apply (M : Matrix ι ι ℤ) (v₀ : ι) (i j : {i : ι // i ≠ v₀}) :
-    M.reducedAt v₀ i j = M i.1 j.1 := by
+    M.reducedAt v₀ i j = M i.val j.val := by
   rfl
 
 /-- Right unimodular shear matrix at index `v₀` with direction vector `r`: has `1` on the
@@ -768,7 +715,7 @@ private def splitAtEquiv [DecidableEq ι] (v₀ : ι) : Unit ⊕ {i : ι // i �
   left_inv x := by
     cases x with
     | inl u => cases u; simp
-    | inr i => simp [i.2]
+    | inr i => simp [i.property]
   right_inv i := by by_cases h : i = v₀ <;> simp [h]
 
 /-- `Matrix.shearAt v₀ r` has determinant `1`. -/
@@ -777,22 +724,22 @@ theorem det_shearAt [DecidableEq ι] (v₀ : ι) (r : ι → ℤ) : (shearAt v�
   let e := splitAtEquiv v₀
   rw [← det_submatrix_equiv_self e (shearAt v₀ r)]
   have hsub : (shearAt v₀ r).submatrix e e =
-      fromBlocks (1 : Matrix Unit Unit ℤ) 0 (Matrix.of fun i _ ↦ r i.1) 1 := by
+      fromBlocks (1 : Matrix Unit Unit ℤ) 0 (Matrix.of fun i _ ↦ r i.val) 1 := by
     ext x y
     cases x with
     | inl u =>
       cases u
       cases y with
       | inl w => cases w; simp [e, splitAtEquiv]
-      | inr j => simp [e, splitAtEquiv, j.2, j.2.symm]
+      | inr j => simp [e, splitAtEquiv, j.property, j.property.symm]
     | inr i =>
       cases y with
-      | inl w => cases w; simp [e, splitAtEquiv, i.2]
+      | inl w => cases w; simp [e, splitAtEquiv, i.property]
       | inr j =>
         by_cases hij : i = j
         · subst hij; simp [e, splitAtEquiv]
-        · have hval : i.1 ≠ j.1 := fun h ↦ hij (Subtype.ext h)
-          simp [e, splitAtEquiv, hij, hval, j.2]
+        · have hval : i.val ≠ j.val := fun h ↦ hij (Subtype.ext h)
+          simp [e, splitAtEquiv, hij, hval, j.property]
   rw [hsub, det_fromBlocks_zero₁₂, det_one, det_one, mul_one]
 
 /-- `Matrix.dualShearAt v₀ r` has determinant `1`. -/
@@ -869,7 +816,8 @@ noncomputable def intCokerEquivProdReducedAt [DecidableEq ι] (M : Matrix ι ι 
     | inr i =>
       cases y with
       | inl w => cases w; simp [B, e, splitAtEquiv, dualShearAt_mul_mul_shearAt M v₀ r hMr hrM hr₀]
-      | inr j => simp [B, e, splitAtEquiv, dualShearAt_mul_mul_shearAt M v₀ r hMr hrM hr₀, i.2, j.2]
+      | inr j => simp [B, e, splitAtEquiv, dualShearAt_mul_mul_shearAt M v₀ r hMr hrM hr₀,
+          i.property, j.property]
   (((intCokerEquivOfIsUnitDet (by simp : IsUnit (dualShearAt v₀ r).det)
       (by simp : IsUnit (shearAt v₀ r).det) (rfl : dualShearAt v₀ r * M * shearAt v₀ r = B)).trans
     (intCokerSubmatrixEquiv B e).symm).trans
@@ -884,7 +832,7 @@ noncomputable def intCriticalGroupEquivReducedAt [DecidableEq ι] (M : Matrix ι
     M.intCriticalGroup ≃ₗ[ℤ] (M.reducedAt v₀).intCriticalGroup :=
   have := subsingleton_torsion_int
   ((intCokerEquivProdReducedAt M v₀ r hMr hrM hr₀).mapTorsion.trans
-    Submodule.torsionProdEquiv).trans
+    (TauCeti.Submodule.torsionProdEquiv ℤ ℤ (M.reducedAt v₀).intCokernel)).trans
     { toFun := Prod.snd
       invFun := fun b ↦ (0, b)
       map_add' := fun _ _ ↦ rfl
@@ -911,7 +859,8 @@ def intCokerBlockDiagonal'Equiv {κ : Type*} [Fintype κ] [DecidableEq κ] {m : 
       (LinearMap.range (blockDiagonal' B).mulVecLin).map eCurry.toLinearMap =
         Submodule.pi Set.univ (fun k ↦ LinearMap.range (B k).mulVecLin) := by
     ext f
-    simp only [Submodule.mem_map, LinearMap.mem_range, LinearEquiv.coe_coe, Submodule.mem_pi,
+    simp only [Submodule.mem_map, LinearMap.mem_range, LinearEquiv.coe_toLinearMap,
+        Submodule.mem_pi,
       Set.mem_univ, forall_true_left, mulVecLin_apply]
     constructor
     · rintro ⟨_, ⟨x, rfl⟩, rfl⟩ k
@@ -1027,10 +976,10 @@ noncomputable def intCriticalGroupTwoByTwoLaplacianAddEquivZMod {a b : ℤ} (hab
     (twoByTwoLaplacian a b).intCriticalGroup ≃+ ZMod (a * b - 1).natAbs :=
   let d : Fin 2 → ℤ := ![1, a * b - 1]
   have hd1 : d 1 ≠ 0 := sub_ne_zero.mpr hab
-  let eProj : (∀ i : {i : Fin 2 // d i ≠ 0}, ZMod (d i.1).natAbs) ≃+
+  let eProj : (∀ i : {i : Fin 2 // d i ≠ 0}, ZMod (d i.val).natAbs) ≃+
       ZMod (a * b - 1).natAbs :=
     { toFun := fun f ↦ f ⟨1, hd1⟩
-      invFun := fun z i ↦ if h : i.1 = 1 then h ▸ z else 0
+      invFun := fun z i ↦ if h : i.val = 1 then h ▸ z else 0
       map_add' := fun _ _ ↦ rfl
       left_inv := fun f ↦ funext fun i ↦ by
         rcases i with ⟨i, hi⟩
@@ -1060,7 +1009,7 @@ theorem subsingleton_intCriticalGroup_twoByTwoLaplacian_of_mul_eq_one {a b : ℤ
     (by simp : IsUnit (twoByTwoSmithRight b).det)
     (twoByTwoSmithLeft_mul_twoByTwoLaplacian_mul_twoByTwoSmithRight a b)).toAddEquiv.trans
     (intCriticalGroupDiagonalAddEquivZMod d)
-  have hsub : Subsingleton (∀ i : {i : Fin 2 // d i ≠ 0}, ZMod (d i.1).natAbs) := by
+  have hsub : Subsingleton (∀ i : {i : Fin 2 // d i ≠ 0}, ZMod (d i.val).natAbs) := by
     refine ⟨fun f g ↦ funext fun i ↦ ?_⟩
     rcases i with ⟨i, hi⟩
     fin_cases i
@@ -1104,7 +1053,7 @@ noncomputable def intCriticalGroupC3LaplacianAddEquivZMod (d r : Fin 3 → ℤ) 
     rw [← mulVec_transpose, (c3Laplacian_isSymm d).eq]; exact hMr
   let eIdx : Fin 2 ≃ {i : Fin 3 // i ≠ v₀} :=
     { toFun := fun a ↦ if a = 0 then ⟨j, hj⟩ else ⟨k, hk⟩
-      invFun := fun i ↦ if i.1 = j then 0 else 1
+      invFun := fun i ↦ if i.val = j then 0 else 1
       left_inv := fun a ↦ by fin_cases a <;> simp [hjk.symm]
       right_inv := fun i ↦ by
         rcases i with ⟨i, hi⟩

@@ -29,6 +29,12 @@ the closed-form unconstrained (Anderson(1)) and clamped (EDIIS(1)) depth-one mix
   `ediisOneWeight_eq_max_min`, `isSimplexAndersonMinimizer_ediisOneWeight`,
   `eq_ediisOneWeight_of_isSimplexAndersonMinimizer`,
   `eq_one_sub_ediisOneWeight_of_isSimplexAndersonMinimizer`
+
+## References
+
+* Sara Pollock, Leo Rebholz, Xuemin Tu, Mengying Xiao, *Analysis of the Picard-Newton iteration
+  for the Navier-Stokes equations: global stability and quadratic convergence*, arXiv:2402.12304
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -597,7 +603,7 @@ lemma ediisOneWeight_eq_max_min (B : E →ₗ[ℝ] E →ₗ[ℝ] ℝ) (w₀ w₁
 /-- `ediisOneWeight` always lies in $[0, 1]$. -/
 lemma ediisOneWeight_mem_Icc (B : E →ₗ[ℝ] E →ₗ[ℝ] ℝ) (w₀ w₁ : E) :
     ediisOneWeight B w₀ w₁ ∈ Set.Icc 0 1 :=
-  (Set.projIcc (0 : ℝ) 1 zero_le_one (andersonOneWeight B w₀ w₁)).2
+  (Set.projIcc (0 : ℝ) 1 zero_le_one (andersonOneWeight B w₀ w₁)).property
 
 /-- Nonnegativity $0 \le \mathrm{ediisOneWeight}(B, w_0, w_1)$. -/
 lemma ediisOneWeight_nonneg (B : E →ₗ[ℝ] E →ₗ[ℝ] ℝ) (w₀ w₁ : E) :

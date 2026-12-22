@@ -33,6 +33,11 @@ infinite-product generating theorems (`PlanePartition.generatingSeries_eq_macMah
   `PlanePartition.tprod_macMahon_eq_generatingSeries`, `PlanePartition.natCard_volume_zero`,
   `PlanePartition.natCard_volume_one`, `PlanePartition.natCard_volume_two`,
   `PlanePartition.natCard_volume_three`.
+
+## References
+
+* Bernhard Heim, Markus Neuhauser, *Log-Concavity of Infinite Product Generating Functions*,
+  arXiv:2202.00627 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -480,34 +485,33 @@ private lemma mem_monomialIdeal_iff {k : Type*} [CommRing k] {D : SolidYoungDiag
 private noncomputable def quotientLinearEquivFun (k : Type*) [Field k] (D : SolidYoungDiagram) :
     (MvPolynomial (Fin 3) k ⧸ D.monomialIdeal k) ≃ₗ[k] (D.cells → k) := by
   let proj : MvPolynomial (Fin 3) k →ₗ[k] (D.cells → k) :=
-    ⟨⟨fun P x ↦ P.coeff (vec3Equiv x.1), fun _ _ ↦ by ext x; simp⟩, fun _ _ ↦ by ext x; simp⟩
+    ⟨⟨fun P x ↦ P.coeff (vec3Equiv x.val), fun _ _ ↦ by ext x; simp⟩, fun _ _ ↦ by ext x; simp⟩
   let inv : (D.cells → k) →ₗ[k] (MvPolynomial (Fin 3) k ⧸ D.monomialIdeal k) :=
     ⟨⟨fun f ↦ Ideal.Quotient.mk (D.monomialIdeal k)
-        (∑ x : D.cells, f x • MvPolynomial.monomial (vec3Equiv x.1) (1 : k)),
+        (∑ x : D.cells, f x • MvPolynomial.monomial (vec3Equiv x.val) (1 : k)),
       fun _ _ ↦ by simp [add_smul, Finset.sum_add_distrib]⟩, fun r f ↦ by
       simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
       rw [← Ideal.Quotient.mkₐ_eq_mk k, ← map_smul, Finset.smul_sum]
       congr 1; exact Finset.sum_congr rfl fun _ _ ↦ mul_smul _ _ _⟩
   refine LinearEquiv.ofLinearMap
     (Submodule.liftQ ((D.monomialIdeal k).restrictScalars k) proj fun P hP ↦ by
-      ext x; exact mem_monomialIdeal_iff.mp hP x.1 x.2)
+      ext x; exact mem_monomialIdeal_iff.mp hP x.val x.property)
     inv (LinearMap.ext fun f ↦ ?_) (LinearMap.ext fun q ↦ ?_)
-  · ext y; change (∑ x : D.cells, f x • MvPolynomial.monomial (vec3Equiv x.1) (1 : k)).coeff
-      (vec3Equiv y.1) = f y
+  · ext y; change (∑ x : D.cells, f x • MvPolynomial.monomial (vec3Equiv x.val) (1 : k)).coeff
+      (vec3Equiv y.val) = f y
     rw [MvPolynomial.coeff_sum, Finset.sum_eq_single y]
     · simp
-    · intro x _ hxy; simp [MvPolynomial.coeff_monomial,
-        show vec3Equiv x.1 ≠ vec3Equiv y.1 from fun h ↦ hxy (Subtype.ext (vec3Equiv.injective h))]
+    · intro x _ hxy; simp [MvPolynomial.coeff_monomial, hxy.symm]
     · exact fun h ↦ absurd (Finset.mem_univ y) h
   · obtain ⟨P, rfl⟩ := Ideal.Quotient.mk_surjective q
     change Ideal.Quotient.mk (D.monomialIdeal k)
-      (∑ x : D.cells, P.coeff (vec3Equiv x.1) • MvPolynomial.monomial (vec3Equiv x.1) 1) =
+      (∑ x : D.cells, P.coeff (vec3Equiv x.val) • MvPolynomial.monomial (vec3Equiv x.val) 1) =
         Ideal.Quotient.mk (D.monomialIdeal k) P
     rw [eq_comm, Ideal.Quotient.eq, mem_monomialIdeal_iff]; intro x hx
-    rw [MvPolynomial.coeff_sub, MvPolynomial.coeff_sum, Finset.sum_eq_single ⟨x, hx⟩]
+    rw [AddMonoidAlgebra.coeff_sub_apply, MvPolynomial.coeff_sum, Finset.sum_eq_single ⟨x, hx⟩]
     · simp
-    · intro y _ hne; simp [MvPolynomial.coeff_monomial,
-        show vec3Equiv y.1 ≠ vec3Equiv x from fun h ↦ hne (Subtype.ext (vec3Equiv.injective h))]
+    · intro y _ hne
+      simp [MvPolynomial.coeff_monomial, show x ≠ y.val from fun h ↦ hne (Subtype.ext h.symm)]
     · exact fun h ↦ absurd (Finset.mem_univ _) h
 
 /-- Explicit standard-monomial $k$-basis $\{[X_0^i X_1^j X_2^m]\}_{(i, j, m) \in D}$ of
@@ -519,12 +523,13 @@ noncomputable def quotientBasis (k : Type*) [Field k] (D : SolidYoungDiagram) :
 /-- Evaluation of `SolidYoungDiagram.quotientBasis k D` on a cell `x ∈ D.cells`. -/
 @[simp] theorem quotientBasis_apply (k : Type*) [Field k] (D : SolidYoungDiagram) (x : D.cells) :
     D.quotientBasis k x = Ideal.Quotient.mk (D.monomialIdeal k)
-      (MvPolynomial.X 0 ^ x.1.1 * MvPolynomial.X 1 ^ x.1.2.1 * MvPolynomial.X 2 ^ x.1.2.2) := by
+      (MvPolynomial.X 0 ^ x.val.1 * MvPolynomial.X 1 ^ x.val.2.1 *
+        MvPolynomial.X 2 ^ x.val.2.2) := by
   classical
   simp only [quotientBasis, Module.Basis.map_apply, Pi.basisFun_apply]
   change Ideal.Quotient.mk (D.monomialIdeal k)
     (∑ y : D.cells, (Pi.single (M := fun _ : D.cells ↦ k) x 1 y) •
-      MvPolynomial.monomial (vec3Equiv y.1) (1 : k)) = _
+      MvPolynomial.monomial (vec3Equiv y.val) (1 : k)) = _
   rw [Finset.sum_eq_single x]
   · simp [monom3_eq_monomial]
   · intro y _ hyx; simp [Pi.single_eq_of_ne hyx]
@@ -548,8 +553,8 @@ theorem monomialIdeal_injective (k : Type*) [Field k] :
         rwa [MvPolynomial.coeff_monomial, ite_eq_left_iff.mpr fun hne ↦ absurd rfl hne] at h1),
       fun hnot ↦ by
         by_contra hxnot; exact hnot fun y hy ↦ by
-          have hne : vec3Equiv x ≠ vec3Equiv y := fun he ↦ hxnot (vec3Equiv.injective he ▸ hy)
-          rw [MvPolynomial.coeff_monomial, ite_eq_right_iff.mpr fun he ↦ absurd he hne]⟩
+          have hne : vec3Equiv y ≠ vec3Equiv x := fun he ↦ hxnot (vec3Equiv.injective he ▸ hy)
+          rw [MvPolynomial.coeff_monomial, ite_eq_right hne]⟩
   rw [hmem D₁, hmem D₂, h]
 end SolidYoungDiagram
 
@@ -713,7 +718,7 @@ finitely supported outward-interlacing chains of $2$-dimensional Young diagrams.
 noncomputable def diagSliceEquiv :
     PlanePartition ≃ {Λ : ℤ → YoungDiagram // IsInterlacingDiagChain Λ} where
   toFun π := ⟨π.diagSlice, π.isInterlacingDiagChain_diagSlice⟩
-  invFun Λ := ofDiagChain Λ.1 Λ.2
+  invFun Λ := ofDiagChain Λ.val Λ.property
   left_inv π := ext_iff_apply.mpr fun i j ↦ by
     change (π.diagSlice ((j : ℤ) - (i : ℤ))).rowLen (min i j) = π i j
     rw [rowLen_diagSlice, diagRowLen]; split_ifs with h0
@@ -721,21 +726,21 @@ noncomputable def diagSliceEquiv :
     · rw [Nat.min_eq_right (by omega : j ≤ i), show j + (-((j : ℤ) - (i : ℤ))).natAbs = i by omega]
   right_inv Λ := Subtype.ext (funext fun d ↦ YoungDiagram.rowLen_injective (funext fun r ↦ by
     rw [rowLen_diagSlice, diagRowLen]; split_ifs with hd
-    · change (Λ.1 (((r + d.natAbs : ℕ) : ℤ) - (r : ℤ))).rowLen (min r (r + d.natAbs)) = _
+    · change (Λ.val (((r + d.natAbs : ℕ) : ℤ) - (r : ℤ))).rowLen (min r (r + d.natAbs)) = _
       rw [show (((r + d.natAbs : ℕ) : ℤ) - (r : ℤ)) = d by omega,
         Nat.min_eq_left (Nat.le_add_right r _)]
-    · change (Λ.1 ((r : ℤ) - ((r + (-d).natAbs : ℕ) : ℤ))).rowLen (min (r + (-d).natAbs) r) = _
+    · change (Λ.val ((r : ℤ) - ((r + (-d).natAbs : ℕ) : ℤ))).rowLen (min (r + (-d).natAbs) r) = _
       rw [show ((r : ℤ) - ((r + (-d).natAbs : ℕ) : ℤ)) = d by omega,
         Nat.min_eq_right (Nat.le_add_right r _)]))
 
 /-- Forward evaluation of `PlanePartition.diagSliceEquiv` on diagonal index `d`. -/
 @[simp] theorem diagSliceEquiv_apply (π : PlanePartition) (d : ℤ) :
-    (diagSliceEquiv π).1 d = π.diagSlice d := by rfl
+    (diagSliceEquiv π).val d = π.diagSlice d := by rfl
 
 /-- Inverse evaluation of `PlanePartition.diagSliceEquiv` at entry `(i, j)`. -/
 @[simp] theorem diagSliceEquiv_symm_apply
     (Λ : {Λ : ℤ → YoungDiagram // IsInterlacingDiagChain Λ}) (i j : ℕ) :
-    diagSliceEquiv.symm Λ i j = (Λ.1 ((j : ℤ) - (i : ℤ))).rowLen (min i j) := by rfl
+    diagSliceEquiv.symm Λ i j = (Λ.val ((j : ℤ) - (i : ℤ))).rowLen (min i j) := by rfl
 
 /-- Finiteness of the set of non-empty diagonal slices of a plane partition. -/
 theorem finite_diagSlice_support (π : PlanePartition) : {d : ℤ | π.diagSlice d ≠ ⊥}.Finite :=
@@ -815,54 +820,54 @@ namespace BoxPlanePartition
 /-- Forward map $T_\pi(i, j) = \pi(a - 1 - i, b - 1 - j) + i$ from $\mathrm{PP}(a, b, c)$ to
 $\mathrm{SSYT}_{a + c}(\mathrm{rect}(a, b))$. -/
 def toBoundedSSYT (a b c : ℕ) (π : BoxPlanePartition a b c) :
-    TauCeti.BoundedSSYT (a + c) (YoungDiagram.BoxDiagram.boxTop a b).1 :=
-  ⟨{ entry := fun i j ↦ if i < a ∧ j < b then π.1 (a - 1 - i) (b - 1 - j) + i else 0
+    TauCeti.BoundedSSYT (a + c) (YoungDiagram.BoxDiagram.boxTop a b).val :=
+  ⟨{ entry := fun i j ↦ if i < a ∧ j < b then π.val (a - 1 - i) (b - 1 - j) + i else 0
      row_weak' := fun {i j₁ j₂} hj hcell ↦ by
        obtain ⟨hi, hj₂⟩ := YoungDiagram.BoxDiagram.mem_boxTop_iff.mp hcell
        simp only [hi, hj.trans hj₂, hj₂, and_self, ↓reduceIte]
-       exact Nat.add_le_add_right (π.1.antitone le_rfl (by omega)) i
+       exact Nat.add_le_add_right (π.val.antitone le_rfl (by omega)) i
      col_strict' := fun {i₁ i₂ j} hi hcell ↦ by
        obtain ⟨hi₂, hj⟩ := YoungDiagram.BoxDiagram.mem_boxTop_iff.mp hcell
        simp only [hi.trans hi₂, hi₂, hj, and_self, ↓reduceIte]
-       have hle : π.1 (a - 1 - i₁) (b - 1 - j) ≤ π.1 (a - 1 - i₂) (b - 1 - j) :=
-         π.1.antitone (by omega) le_rfl
+       have hle : π.val (a - 1 - i₁) (b - 1 - j) ≤ π.val (a - 1 - i₂) (b - 1 - j) :=
+         π.val.antitone (by omega) le_rfl
        omega
      zeros' := fun {_ _} hnot ↦ by
        rw [YoungDiagram.BoxDiagram.mem_boxTop_iff] at hnot
        exact ite_eq_right_iff.mpr fun h ↦ absurd h hnot },
    fun i j hcell ↦ by
      obtain ⟨hi, hj⟩ := YoungDiagram.BoxDiagram.mem_boxTop_iff.mp hcell
-     change (if i < a ∧ j < b then π.1 (a - 1 - i) (b - 1 - j) + i else 0) < a + c
+     change (if i < a ∧ j < b then π.val (a - 1 - i) (b - 1 - j) + i else 0) < a + c
      simp only [hi, hj, and_self, ↓reduceIte]
-     have hle := π.2.1 (a - 1 - i) (b - 1 - j); omega⟩
+     have hle := π.property.1 (a - 1 - i) (b - 1 - j); omega⟩
 
 private lemma ssyt_sub_row_mono {a b c : ℕ}
-    (T : TauCeti.BoundedSSYT (a + c) (YoungDiagram.BoxDiagram.boxTop a b).1)
+    (T : TauCeti.BoundedSSYT (a + c) (YoungDiagram.BoxDiagram.boxTop a b).val)
     {r₁ r₂ col : ℕ} (hr : r₁ ≤ r₂) (hr₂ : r₂ < a) (hcol : col < b) :
-    T.1 r₁ col - r₁ ≤ T.1 r₂ col - r₂ := by
+    T.val r₁ col - r₁ ≤ T.val r₂ col - r₂ := by
   induction hr with
   | refl => exact le_rfl
   | @step m _ ih =>
     have hm : m < a := Nat.lt_of_succ_lt hr₂
-    have hst := T.1.col_strict (Nat.lt_succ_self m)
+    have hst := T.val.col_strict (Nat.lt_succ_self m)
       (YoungDiagram.BoxDiagram.mem_boxTop_iff.mpr ⟨hr₂, hcol⟩)
-    have hge := SemistandardYoungTableau.le_entry T.1
+    have hge := SemistandardYoungTableau.le_entry T.val
       (YoungDiagram.BoxDiagram.mem_boxTop_iff.mpr ⟨hm, hcol⟩)
     exact (ih hm).trans (by omega)
 
 /-- Inverse map $\pi_T(u, v) = T(a - 1 - u, b - 1 - v) - (a - 1 - u)$ from
 $\mathrm{SSYT}_{a + c}(\mathrm{rect}(a, b))$ to $\mathrm{PP}(a, b, c)$. -/
 def ofBoundedSSYT (a b c : ℕ)
-    (T : TauCeti.BoundedSSYT (a + c) (YoungDiagram.BoxDiagram.boxTop a b).1) :
+    (T : TauCeti.BoundedSSYT (a + c) (YoungDiagram.BoxDiagram.boxTop a b).val) :
     BoxPlanePartition a b c :=
-  ⟨{ entry := fun u v ↦ if u < a ∧ v < b then T.1 (a - 1 - u) (b - 1 - v) - (a - 1 - u) else 0
+  ⟨{ entry := fun u v ↦ if u < a ∧ v < b then T.val (a - 1 - u) (b - 1 - v) - (a - 1 - u) else 0
      antitone := fun u₁ u₂ v₁ v₂ hu hv ↦ by
        by_cases h₂ : u₂ < a ∧ v₂ < b
        · simp only [show u₁ < a ∧ v₁ < b from ⟨hu.trans_lt h₂.1, hv.trans_lt h₂.2⟩, h₂, and_self,
            ↓reduceIte]
-         have hcell : (a - 1 - u₂, b - 1 - v₁) ∈ (YoungDiagram.BoxDiagram.boxTop a b).1 :=
+         have hcell : (a - 1 - u₂, b - 1 - v₁) ∈ (YoungDiagram.BoxDiagram.boxTop a b).val :=
            YoungDiagram.BoxDiagram.mem_boxTop_iff.mpr ⟨by omega, by omega⟩
-         have hrow := T.1.row_weak_of_le (by omega : b - 1 - v₂ ≤ b - 1 - v₁) hcell
+         have hrow := T.val.row_weak_of_le (by omega : b - 1 - v₂ ≤ b - 1 - v₁) hcell
          exact (Nat.sub_le_sub_right hrow _).trans
            (ssyt_sub_row_mono T (by omega) (by omega) (by omega))
        · simp only [h₂, ↓reduceIte, Nat.zero_le]
@@ -871,9 +876,9 @@ def ofBoundedSSYT (a b c : ℕ)
        rw [Finset.mem_coe, Finset.mem_product, Finset.mem_range, Finset.mem_range]
        by_contra hnot; exact huv (ite_eq_right_iff.mpr fun h ↦ absurd h hnot) },
    ⟨fun u v ↦ by
-      change (if u < a ∧ v < b then T.1 (a - 1 - u) (b - 1 - v) - (a - 1 - u) else 0) ≤ c
+      change (if u < a ∧ v < b then T.val (a - 1 - u) (b - 1 - v) - (a - 1 - u) else 0) ≤ c
       split_ifs with h
-      · have hcell : (a - 1, b - 1 - v) ∈ (YoungDiagram.BoxDiagram.boxTop a b).1 :=
+      · have hcell : (a - 1, b - 1 - v) ∈ (YoungDiagram.BoxDiagram.boxTop a b).val :=
           YoungDiagram.BoxDiagram.mem_boxTop_iff.mpr ⟨by omega, by omega⟩
         have h1 := ssyt_sub_row_mono T (r₁ := a - 1 - u) (r₂ := a - 1) (col := b - 1 - v)
           (by omega) (by omega) (by omega)
@@ -885,51 +890,51 @@ def ofBoundedSSYT (a b c : ℕ)
 Young tableaux** $\mathrm{SSYT}_{a + c}(\mathrm{rect}(a, b))$. -/
 def equivBoundedSSYT (a b c : ℕ) :
     BoxPlanePartition a b c ≃
-      TauCeti.BoundedSSYT (a + c) (YoungDiagram.BoxDiagram.boxTop a b).1 where
+      TauCeti.BoundedSSYT (a + c) (YoungDiagram.BoxDiagram.boxTop a b).val where
   toFun := toBoundedSSYT a b c
   invFun := ofBoundedSSYT a b c
   left_inv π := Subtype.ext (PlanePartition.ext_iff_apply.mpr fun u v ↦ by
     change (if u < a ∧ v < b then
       (if a - 1 - u < a ∧ b - 1 - v < b then
-        π.1 (a - 1 - (a - 1 - u)) (b - 1 - (b - 1 - v)) + (a - 1 - u) else 0) - (a - 1 - u)
-      else 0) = π.1 u v
+        π.val (a - 1 - (a - 1 - u)) (b - 1 - (b - 1 - v)) + (a - 1 - u) else 0) - (a - 1 - u)
+      else 0) = π.val u v
     by_cases h : u < a ∧ v < b
     · simp only [h, show a - 1 - u < a ∧ b - 1 - v < b from ⟨by omega, by omega⟩, and_self,
         ↓reduceIte, Nat.add_sub_cancel]
       rw [show a - 1 - (a - 1 - u) = u by omega, show b - 1 - (b - 1 - v) = v by omega]
-    · simp only [h, ↓reduceIte]; exact (π.2.2 u v (by omega)).symm)
+    · simp only [h, ↓reduceIte]; exact (π.property.2 u v (by omega)).symm)
   right_inv T := Subtype.ext (SemistandardYoungTableau.ext fun i j ↦ by
     change (if i < a ∧ j < b then
       (if a - 1 - i < a ∧ b - 1 - j < b then
-        T.1 (a - 1 - (a - 1 - i)) (b - 1 - (b - 1 - j)) - (a - 1 - (a - 1 - i)) else 0) + i
-      else 0) = T.1 i j
+        T.val (a - 1 - (a - 1 - i)) (b - 1 - (b - 1 - j)) - (a - 1 - (a - 1 - i)) else 0) + i
+      else 0) = T.val i j
     by_cases h : i < a ∧ j < b
     · simp only [h, show a - 1 - i < a ∧ b - 1 - j < b from ⟨by omega, by omega⟩, and_self,
         ↓reduceIte]
       rw [show a - 1 - (a - 1 - i) = i by omega, show b - 1 - (b - 1 - j) = j by omega]
-      have hge := SemistandardYoungTableau.le_entry T.1
+      have hge := SemistandardYoungTableau.le_entry T.val
         (YoungDiagram.BoxDiagram.mem_boxTop_iff.mpr h)
       omega
     · simp only [h, ↓reduceIte]
-      exact (T.1.zeros (by rwa [YoungDiagram.BoxDiagram.mem_boxTop_iff])).symm)
+      exact (T.val.zeros (by rwa [YoungDiagram.BoxDiagram.mem_boxTop_iff])).symm)
 
 /-- Entry formula for the forward bijection `BoxPlanePartition.equivBoundedSSYT`. -/
 @[simp, grind =] theorem equivBoundedSSYT_apply (a b c : ℕ) (π : BoxPlanePartition a b c)
-    (i j : ℕ) : (equivBoundedSSYT a b c π).1 i j =
-      if i < a ∧ j < b then π.1 (a - 1 - i) (b - 1 - j) + i else 0 := by rfl
+    (i j : ℕ) : (equivBoundedSSYT a b c π).val i j =
+      if i < a ∧ j < b then π.val (a - 1 - i) (b - 1 - j) + i else 0 := by rfl
 
 /-- Entry formula for the inverse bijection `(BoxPlanePartition.equivBoundedSSYT a b c).symm`. -/
 @[simp, grind =] theorem equivBoundedSSYT_symm_apply (a b c : ℕ)
-    (T : TauCeti.BoundedSSYT (a + c) (YoungDiagram.BoxDiagram.boxTop a b).1) (u v : ℕ) :
-    ((equivBoundedSSYT a b c).symm T).1 u v =
-      if u < a ∧ v < b then T.1 (a - 1 - u) (b - 1 - v) - (a - 1 - u) else 0 := by rfl
+    (T : TauCeti.BoundedSSYT (a + c) (YoungDiagram.BoxDiagram.boxTop a b).val) (u v : ℕ) :
+    ((equivBoundedSSYT a b c).symm T).val u v =
+      if u < a ∧ v < b then T.val (a - 1 - u) (b - 1 - v) - (a - 1 - u) else 0 := by rfl
 
 /-- Finite enumeration of `BoxPlanePartition a b c` via `equivBoundedSSYT`. -/
 noncomputable instance instFintype (a b c : ℕ) : Fintype (BoxPlanePartition a b c) :=
   Fintype.ofEquiv _ (equivBoundedSSYT a b c).symm
 
 private lemma cells_boxTop (a b : ℕ) :
-    (YoungDiagram.BoxDiagram.boxTop a b).1.cells = Finset.range a ×ˢ Finset.range b := by
+    (YoungDiagram.BoxDiagram.boxTop a b).val.cells = Finset.range a ×ˢ Finset.range b := by
   ext ⟨i, j⟩; simp [YoungDiagram.BoxDiagram.mem_boxTop_iff]
 
 /-- **Entry-sum shift identity** (row-weight form): for every $\pi \in \mathrm{PP}(a, b, c)$,
@@ -937,39 +942,39 @@ $\sum_{k < a + c} k \cdot \mathrm{wt}_k(T_\pi) = |\pi| + b_{\mathrm{row}}(\mathr
 theorem sum_mul_weight_equivBoundedSSYT_eq_add_rowWeight (a b c : ℕ)
     (π : BoxPlanePartition a b c) :
     ∑ k : Fin (a + c), (k : ℕ) * TauCeti.BoundedSSYT.weight (equivBoundedSSYT a b c π) k =
-      π.1.volume + (YoungDiagram.BoxDiagram.boxTop a b).1.rowWeight := by
+      π.val.volume + (YoungDiagram.BoxDiagram.boxTop a b).val.rowWeight := by
   have hsum_cells {N : ℕ} {μ : YoungDiagram} (T : TauCeti.BoundedSSYT N μ) :
-      ∑ k : Fin N, (k : ℕ) * TauCeti.BoundedSSYT.weight T k = ∑ x ∈ μ.cells, T.1 x.1 x.2 := by
+      ∑ k : Fin N, (k : ℕ) * TauCeti.BoundedSSYT.weight T k = ∑ x ∈ μ.cells, T.val x.1 x.2 := by
     simp only [TauCeti.BoundedSSYT.weight_apply, SemistandardYoungTableau.content_apply]
-    rw [Fin.sum_univ_eq_sum_range (fun k ↦ k * (μ.cells.filter fun x ↦ T.1 x.1 x.2 = k).card) N,
+    rw [Fin.sum_univ_eq_sum_range (fun k ↦ k * (μ.cells.filter fun x ↦ T.val x.1 x.2 = k).card) N,
       ← Finset.sum_fiberwise_of_maps_to fun x hx ↦
         Finset.mem_range.mpr (TauCeti.BoundedSSYT.entry_lt T ((YoungDiagram.mem_cells x).mp hx))]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     rw [Finset.sum_congr rfl (fun _ hx ↦ (Finset.mem_filter.mp hx).2 :
-        ∀ x ∈ μ.cells.filter (fun x ↦ T.1 x.1 x.2 = k), T.1 x.1 x.2 = k),
+        ∀ x ∈ μ.cells.filter (fun x ↦ T.val x.1 x.2 = k), T.val x.1 x.2 = k),
       Finset.sum_const, smul_eq_mul, Nat.mul_comm]
   rw [hsum_cells, YoungDiagram.rowWeight_def, cells_boxTop, Finset.sum_product, Finset.sum_product]
-  have hterm : ∑ i ∈ Finset.range a, ∑ j ∈ Finset.range b, (equivBoundedSSYT a b c π).1 i j =
-      (∑ i ∈ Finset.range a, ∑ j ∈ Finset.range b, π.1 (a - 1 - i) (b - 1 - j)) +
+  have hterm : ∑ i ∈ Finset.range a, ∑ j ∈ Finset.range b, (equivBoundedSSYT a b c π).val i j =
+      (∑ i ∈ Finset.range a, ∑ j ∈ Finset.range b, π.val (a - 1 - i) (b - 1 - j)) +
         ∑ i ∈ Finset.range a, ∑ _ ∈ Finset.range b, i := by
     rw [← Finset.sum_add_distrib]; refine Finset.sum_congr rfl fun i hi ↦ ?_
     rw [← Finset.sum_add_distrib]; refine Finset.sum_congr rfl fun j hj ↦ ?_
     rw [equivBoundedSSYT_apply,
       ite_eq_left_iff.mpr fun hnot ↦ absurd ⟨Finset.mem_range.mp hi, Finset.mem_range.mp hj⟩ hnot]
   rw [hterm]; congr 1
-  rw [π.1.volume_eq_sum_range_of_fitsInBox π.2,
-    ← Finset.sum_range_reflect (fun i ↦ ∑ j ∈ Finset.range b, π.1 i j) a]
-  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_range_reflect (fun j ↦ π.1 (a - 1 - i) j) b
+  rw [π.val.volume_eq_sum_range_of_fitsInBox π.property,
+    ← Finset.sum_range_reflect (fun i ↦ ∑ j ∈ Finset.range b, π.val i j) a]
+  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_range_reflect (fun j ↦ π.val (a - 1 - i) j) b
 
 /-- **Entry-sum shift identity** (binomial form):
 $\sum_{k < a + c} k \cdot \mathrm{wt}_k(T_\pi) = |\pi| + b \binom{a}{2}$. -/
 theorem sum_mul_weight_equivBoundedSSYT (a b c : ℕ) (π : BoxPlanePartition a b c) :
     ∑ k : Fin (a + c), (k : ℕ) * TauCeti.BoundedSSYT.weight (equivBoundedSSYT a b c π) k =
-      π.1.volume + b * a.choose 2 := by
+      π.val.volume + b * a.choose 2 := by
   rw [sum_mul_weight_equivBoundedSSYT_eq_add_rowWeight,
-    (YoungDiagram.BoxDiagram.boxTop a b).1.rowWeight_eq_sum_mul_rowLen
+    (YoungDiagram.BoxDiagram.boxTop a b).val.rowWeight_eq_sum_mul_rowLen
       (YoungDiagram.BoxDiagram.boxTop a b).colLen_zero_le]
-  have hsum : ∑ i ∈ Finset.range a, i * (YoungDiagram.BoxDiagram.boxTop a b).1.rowLen i =
+  have hsum : ∑ i ∈ Finset.range a, i * (YoungDiagram.BoxDiagram.boxTop a b).val.rowLen i =
       (∑ i ∈ Finset.range a, i) * b := by
     rw [Finset.sum_mul]; refine Finset.sum_congr rfl fun i hi ↦ ?_
     rw [YoungDiagram.BoxDiagram.rowLen_boxTop,
@@ -977,10 +982,10 @@ theorem sum_mul_weight_equivBoundedSSYT (a b c : ℕ) (π : BoxPlanePartition a 
   rw [hsum, Finset.sum_range_id, Nat.choose_two_right, Nat.mul_comm]
 
 private lemma prod_hook_boxTop {M : Type*} [CommMonoid M] (a b : ℕ) (f : ℕ → M) :
-    ∏ x ∈ (YoungDiagram.BoxDiagram.boxTop a b).1.cells,
-        f ((YoungDiagram.BoxDiagram.boxTop a b).1.hookLength x) =
+    ∏ x ∈ (YoungDiagram.BoxDiagram.boxTop a b).val.cells,
+        f ((YoungDiagram.BoxDiagram.boxTop a b).val.hookLength x) =
       ∏ i ∈ Finset.range a, ∏ j ∈ Finset.range b, f (i + j + 1) := by
-  have hcol (j : ℕ) (hj : j < b) : (YoungDiagram.BoxDiagram.boxTop a b).1.colLen j = a := by
+  have hcol (j : ℕ) (hj : j < b) : (YoungDiagram.BoxDiagram.boxTop a b).val.colLen j = a := by
     refine le_antisymm ((YoungDiagram.BoxDiagram.boxTop a b).colLen_le j) ?_
     rcases Nat.eq_zero_or_pos a with rfl | ha
     · exact Nat.zero_le _
@@ -1000,7 +1005,7 @@ private lemma prod_hook_boxTop {M : Type*} [CommMonoid M] (a b : ℕ) (f : ℕ �
     hcol j hjb]; omega
 
 private lemma prod_content_boxTop {M : Type*} [CommMonoid M] (a b c : ℕ) (f : ℕ → M) :
-    ∏ x ∈ (YoungDiagram.BoxDiagram.boxTop a b).1.cells, f ((a + c) + x.2 - x.1) =
+    ∏ x ∈ (YoungDiagram.BoxDiagram.boxTop a b).val.cells, f ((a + c) + x.2 - x.1) =
       ∏ i ∈ Finset.range a, ∏ j ∈ Finset.range b, f (i + j + c + 1) := by
   rw [cells_boxTop, Finset.prod_product,
     ← Finset.prod_range_reflect (fun i ↦ ∏ j ∈ Finset.range b, f (i + j + c + 1)) a]
@@ -1011,16 +1016,16 @@ private lemma prod_content_boxTop {M : Type*} [CommMonoid M] (a b c : ℕ) (f : 
 ring $R$, $(\sum_{\pi \in \mathrm{PP}(a, b, c)} q^{|\pi|}) \prod_{i < a} \prod_{j < b}
 (1 - q^{i + j + 1}) = \prod_{i < a} \prod_{j < b} (1 - q^{i + j + c + 1})$. -/
 theorem sum_pow_volume_mul_prod_one_sub {R : Type*} [CommRing R] (a b c : ℕ) (q : R) :
-    (∑ π : BoxPlanePartition a b c, q ^ π.1.volume) *
+    (∑ π : BoxPlanePartition a b c, q ^ π.val.volume) *
         (∏ i ∈ Finset.range a, ∏ j ∈ Finset.range b, (1 - q ^ (i + j + 1))) =
       ∏ i ∈ Finset.range a, ∏ j ∈ Finset.range b, (1 - q ^ (i + j + c + 1)) := by
-  have hcol : (YoungDiagram.BoxDiagram.boxTop a b).1.colLen 0 ≤ a + c :=
+  have hcol : (YoungDiagram.BoxDiagram.boxTop a b).val.colLen 0 ≤ a + c :=
     (YoungDiagram.BoxDiagram.boxTop a b).colLen_zero_le.trans (Nat.le_add_right a c)
   set Xℤ : Polynomial ℤ := Polynomial.X
   have hschur : MvPolynomial.eval (fun k : Fin (a + c) ↦ Xℤ ^ (k : ℕ))
-      (TauCeti.diagramSchurPoly (a + c) (Polynomial ℤ) (YoungDiagram.BoxDiagram.boxTop a b).1) =
-      Xℤ ^ (YoungDiagram.BoxDiagram.boxTop a b).1.rowWeight *
-        ∑ π : BoxPlanePartition a b c, Xℤ ^ π.1.volume := by
+      (TauCeti.diagramSchurPoly (a + c) (Polynomial ℤ) (YoungDiagram.BoxDiagram.boxTop a b).val) =
+      Xℤ ^ (YoungDiagram.BoxDiagram.boxTop a b).val.rowWeight *
+        ∑ π : BoxPlanePartition a b c, Xℤ ^ π.val.volume := by
     rw [TauCeti.eval_diagramSchurPoly, ← (equivBoundedSSYT a b c).sum_comp, Finset.mul_sum]
     refine Finset.sum_congr rfl fun π _ ↦ ?_; simp_rw [← pow_mul]
     rw [Finset.prod_pow_eq_pow_sum, sum_mul_weight_equivBoundedSSYT_eq_add_rowWeight, pow_add,
@@ -1037,7 +1042,7 @@ private lemma card_boxPlanePartition_zero (a b : ℕ) :
       {⟨⊥, PlanePartition.fitsInBox_bot a b 0⟩} := by
   ext π; simp only [Finset.mem_univ, Finset.mem_singleton, true_iff]
   refine Subtype.ext (PlanePartition.ext_iff_apply.mpr fun i j ↦ ?_)
-  have hle := π.2.1 i j; simp; omega
+  have hle := π.property.1 i j; simp; omega
 
 private lemma triple_prod_telescope {M : Type*} [CommMonoid M] (a b c : ℕ) (f : ℕ → M) {g : M}
     (hdbl : g * (∏ i ∈ Finset.range a, ∏ j ∈ Finset.range b, f (i + j + 1)) =
@@ -1059,7 +1064,7 @@ private lemma triple_prod_telescope {M : Type*} [CommMonoid M] (a b c : ℕ) (f 
 ring $R$, $(\sum_{\pi \in \mathrm{PP}(a, b, c)} q^{|\pi|}) \prod_{i < a} \prod_{j < b} \prod_{k < c}
 (1 - q^{i + j + k + 1}) = \prod_{i < a} \prod_{j < b} \prod_{k < c} (1 - q^{i + j + k + 2})$. -/
 theorem sum_pow_volume_mul_triple_prod_one_sub {R : Type*} [CommRing R] (a b c : ℕ) (q : R) :
-    (∑ π : BoxPlanePartition a b c, q ^ π.1.volume) *
+    (∑ π : BoxPlanePartition a b c, q ^ π.val.volume) *
         (∏ i ∈ Finset.range a, ∏ j ∈ Finset.range b, ∏ k ∈ Finset.range c,
           (1 - q ^ (i + j + k + 1))) =
       ∏ i ∈ Finset.range a, ∏ j ∈ Finset.range b, ∏ k ∈ Finset.range c,
@@ -1079,11 +1084,11 @@ theorem card_mul_triple_prod_eq (a b c : ℕ) :
   rcases c with _ | c
   · rw [Fintype.card, card_boxPlanePartition_zero]; simp
   · refine triple_prod_telescope a b c (fun m : ℕ ↦ m) ?_
-    have hcol : (YoungDiagram.BoxDiagram.boxTop a b).1.colLen 0 ≤ a + (c + 1) :=
+    have hcol : (YoungDiagram.BoxDiagram.boxTop a b).val.colLen 0 ≤ a + (c + 1) :=
       (YoungDiagram.BoxDiagram.boxTop a b).colLen_zero_le.trans (Nat.le_add_right a (c + 1))
     have hssyt := TauCeti.card_boundedSSYT_mul_prod_hookLength hcol
     have hcard : Fintype.card (BoxPlanePartition a b (c + 1)) =
-        Nat.card (TauCeti.BoundedSSYT (a + (c + 1)) (YoungDiagram.BoxDiagram.boxTop a b).1) := by
+        Nat.card (TauCeti.BoundedSSYT (a + (c + 1)) (YoungDiagram.BoxDiagram.boxTop a b).val) := by
       rw [← Nat.card_eq_fintype_card]; exact Nat.card_congr (equivBoundedSSYT a b (c + 1))
     rwa [← hcard, prod_hook_boxTop a b (fun m : ℕ ↦ m),
       prod_content_boxTop a b (c + 1) (fun m : ℕ ↦ m)] at hssyt
@@ -1125,8 +1130,8 @@ theorem finite_volume_eq (n : ℕ) : {π : PlanePartition | π.volume = n}.Finit
   have : Finite {π : PlanePartition | π.volume = n} :=
     Finite.of_injective
       (fun (π : {π : PlanePartition | π.volume = n}) ↦
-        (⟨π.1, fitsInBox_of_volume_le π.2.le⟩ : BoxPlanePartition n n n))
-      fun _ _ h ↦ Subtype.ext (congrArg (fun b : BoxPlanePartition n n n ↦ b.1) h)
+        (⟨π.val, fitsInBox_of_volume_le π.property.le⟩ : BoxPlanePartition n n n))
+      fun _ _ h ↦ Subtype.ext (congrArg (fun b : BoxPlanePartition n n n ↦ b.val) h)
   exact Set.toFinite _
 
 /-- Finite-type instance on `{π : PlanePartition // π.volume = n}`. -/
@@ -1174,13 +1179,14 @@ theorem coeff_generatingSeries_eq_coeff_prod (R : Type*) [CommRing R] {n N : ℕ
         expand (m + 1) (Nat.succ_ne_zero m) ((invOneSubPow R (m + 1) : R⟦X⟧ˣ) : R⟦X⟧)) := by
   classical
   set M := N + 1; set P := Finset.range M ×ˢ Finset.range M
-  set S_M : R⟦X⟧ := ∑ π : BoxPlanePartition M M M, (X : R⟦X⟧) ^ π.1.volume
+  set S_M : R⟦X⟧ := ∑ π : BoxPlanePartition M M M, (X : R⟦X⟧) ^ π.val.volume
   set U_N : R⟦X⟧ := ∏ m ∈ Finset.range N,
     expand (m + 1) (Nat.succ_ne_zero m) ((invOneSubPow R (m + 1) : R⟦X⟧ˣ) : R⟦X⟧)
   set D_N : R⟦X⟧ := ∏ m ∈ Finset.range N, (1 - (X : R⟦X⟧) ^ (m + 1)) ^ (m + 1)
   have heqv : {π : PlanePartition // π.volume = n} ≃
-      {π : BoxPlanePartition M M M // π.1.volume = n} :=
-    ⟨fun π ↦ ⟨⟨π.1, fitsInBox_of_volume_le (by omega)⟩, π.2⟩, fun π ↦ ⟨π.1.1, π.2⟩,
+      {π : BoxPlanePartition M M M // π.val.volume = n} :=
+    ⟨fun π ↦ ⟨⟨π.val, fitsInBox_of_volume_le
+        (by omega)⟩, π.property⟩, fun π ↦ ⟨π.val.val, π.property⟩,
       fun _ ↦ rfl, fun _ ↦ rfl⟩
   have h1 : coeff n (generatingSeries R) = coeff n S_M := by
     rw [coeff_generatingSeries, map_sum, Nat.card_congr heqv,

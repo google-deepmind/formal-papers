@@ -33,6 +33,8 @@ All results in this module are proved unconditionally under standard Lean axioms
 
 * S. Kirila (2020), "An upper bound for discrete moments of the derivative of the Riemann
   zeta-function", *Mathematika* 66(2), 475–497, Section 5.
+* Peng Gao, *Sharp lower bounds for moments of $\zeta'(\rho)$*, arXiv:2106.03057 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -125,11 +127,6 @@ theorem kirilaSteinhausSum_def (Y : ℝ) (l j : ℕ) (T : ℝ) (x : ℕ → Circ
         (RiemannZeta.DerivativeMoments.kirilaWeight Y j T n / Real.sqrt n) *
           (SteinhausMultiplicative.steinhausChar n x : ℂ).re := by
   rfl
-
-private lemma natCast_cpow_mul_natCast_cpow {a b : ℕ} (z : ℂ) :
-    ((a * b : ℕ) : ℂ) ^ z = (a : ℂ) ^ z * (b : ℂ) ^ z := by
-  rw [Nat.cast_mul, ← Complex.ofReal_natCast a, ← Complex.ofReal_natCast b,
-    Complex.mul_cpow_ofReal_nonneg (Nat.cast_nonneg a) (Nat.cast_nonneg b)]
 
 private lemma cos_log_eq_half_cpow {n : ℕ} (hn : 1 ≤ n) (t : ℝ) :
     ((Real.cos (t * Real.log n) : ℝ) : ℂ) =
@@ -415,7 +412,7 @@ theorem IsBivPoly.mul {U₁ V₁ U₂ V₂ : ℕ} {f₁ f₂ : ℝ → ℝ} {F�
       rw [Finset.sum_comm]
       exact (Finset.sum_congr rfl hinner).symm |>.trans Finset.sum_comm
     rw [hfib]
-    simp_rw [P_u, P_v, Finset.sum_product, natCast_cpow_mul_natCast_cpow]
+    simp_rw [P_u, P_v, Finset.sum_product, Nat.cast_mul, Complex.natCast_mul_cpow]
     rw [Finset.sum_mul]
     refine Finset.sum_congr rfl fun u₁ _ ↦ ?_
     rw [Finset.sum_mul]

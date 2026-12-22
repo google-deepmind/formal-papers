@@ -363,7 +363,7 @@ theorem exists_whiteNoise_mPeriodogram_fin_two :
   have h0 : mFourier (-(0 : Fin 2 → ℤ)) ridgePoint = 1 := by
     simp [mFourier_zero]
   have h1 : mFourier (-(Pi.single (0 : Fin 2) (1 : ℤ))) ridgePoint = -1 := by
-    rw [mFourier_neg, mFourier_single ridgePoint 0, ridgePoint_zero, fourier_coe_apply]
+    rw [mFourier_neg, mFourier_single ridgePoint 0, ridgePoint_zero, AddCircle.fourier_coe_apply]
     have hexp :
         (2 * Real.pi * Complex.I * (1 : ℤ) * (1 / 2 : ℝ) / (1 : ℝ) : ℂ) =
           Real.pi * Complex.I := by

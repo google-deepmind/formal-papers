@@ -66,6 +66,11 @@ of finite simple graphs (Molloy and Reed, *J. Combin. Theory Ser. B* **109** (20
   `SimpleGraph.colorable_induce_reedObstructionGraph_of_card_le`,
   `SimpleGraph.exists_counterexample_sub_brooksThresholdK`,
   `SimpleGraph.not_exists_colorable_iff_of_sub_brooksThresholdK`.
+
+## References
+
+* Stijn Cambie, John Haslegrave, Ross J. Kang, *When removing an independent set is optimal for
+  reducing the chromatic number*, arXiv:2203.13833 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -261,7 +266,7 @@ theorem IsVertexCritical.le_degree_of_succ [Fintype W] {H : SimpleGraph W}
   obtain ⟨C⟩ := hc v
   let used : Finset (Fin c) :=
     (H.neighborFinset v).attach.image fun w ↦
-      C ⟨w.1, ((mem_neighborFinset H v w.1).mp w.2).ne'⟩
+      C ⟨w.val, ((mem_neighborFinset H v w.val).mp w.property).ne'⟩
   have hcard_lt : #used < #(Finset.univ : Finset (Fin c)) := by
     calc #used ≤ #(H.neighborFinset v).attach := Finset.card_image_le
       _ = #(H.neighborFinset v) := Finset.card_attach
@@ -309,10 +314,10 @@ theorem IsVertexCritical.le_card [Fintype W] {H : SimpleGraph W} {k : ℕ}
 private def isoInduceErase {G : SimpleGraph V} [DecidableEq V]
     (S : Finset V) (v : (S : Set V)) :
     (G.induce (S : Set V)).induce ({v}ᶜ : Set (S : Set V)) ≃g
-      G.induce ((S.erase v.1 : Finset V) : Set V) where
-  toFun x := ⟨x.1.1, Finset.mem_erase.mpr ⟨fun h ↦ x.2 (Subtype.ext h), x.1.2⟩⟩
-  invFun y := ⟨⟨y.1, Finset.mem_of_mem_erase y.2⟩, fun h ↦
-    (Finset.mem_erase.mp y.2).1 (congrArg Subtype.val h)⟩
+      G.induce ((S.erase v.val : Finset V) : Set V) where
+  toFun x := ⟨x.val.val, Finset.mem_erase.mpr ⟨fun h ↦ x.property (Subtype.ext h), x.val.property⟩⟩
+  invFun y := ⟨⟨y.val, Finset.mem_of_mem_erase y.property⟩, fun h ↦
+    (Finset.mem_erase.mp y.property).1 (congrArg Subtype.val h)⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := Iff.rfl
@@ -330,12 +335,12 @@ theorem exists_subset_isVertexCritical_of_not_colorable {G : SimpleGraph V} {S :
   refine ⟨S', hS'sub, isVertexCritical_succ_iff_colorable.mpr ⟨hS'nc, fun v ↦ ?_⟩⟩
   rw [colorable_congr (isoInduceErase S' v)]
   by_contra hnc_erase
-  have hlt : #(S'.erase v.1) < Nat.find hex := by
-    rw [Finset.card_erase_of_mem v.2, hS'card]
-    have := Finset.card_pos.mpr ⟨v.1, v.2⟩
+  have hlt : #(S'.erase v.val) < Nat.find hex := by
+    rw [Finset.card_erase_of_mem v.property, hS'card]
+    have := Finset.card_pos.mpr ⟨v.val, v.property⟩
     omega
   exact Nat.find_min hex hlt
-    ⟨S'.erase v.1, (Finset.erase_subset v.1 S').trans hS'sub, rfl, hnc_erase⟩
+    ⟨S'.erase v.val, (Finset.erase_subset v.val S').trans hS'sub, rfl, hnc_erase⟩
 
 /-- Bounded-order witness extraction: if `#S ≤ m` and `G.induce S` is not `c`-colorable, then
 there exists `S' ⊆ S` with `#S' ≤ m` such that `G.induce S'` is `(c + 1)`-vertex-critical. -/
@@ -393,7 +398,7 @@ theorem exists_induce_card_le_isVertexCritical_iff_exists_subgraph [Finite V]
       exact heq ▸ hcard
     have hnc : ¬ (G.induce (S : Set V)).Colorable c := fun hcol ↦ by
       let f : H.coe →g G.induce (S : Set V) :=
-        { toFun := fun x ↦ ⟨x.1, Set.mem_toFinset.mpr x.2⟩
+        { toFun := fun x ↦ ⟨x.val, Set.mem_toFinset.mpr x.property⟩
           map_rel' := fun hadj ↦ H.coe_adj_sub _ _ hadj }
       exact (isVertexCritical_succ_iff_colorable.mp hcrit).1 (hcol.of_hom f)
     obtain ⟨S', _, hS'le, hS'crit⟩ :=
@@ -427,14 +432,14 @@ private lemma forall_induce_card_le_colorable_of_iso {G : SimpleGraph V} {H : Si
     ∀ S : Finset V, #S ≤ m → (G.induce (S : Set V)).Colorable c := fun S hS ↦ by
   let T : Finset W := S.map φ.toEquiv.toEmbedding
   let ψ : G.induce (S : Set V) ≃g H.induce (T : Set W) :=
-    { toFun := fun x ↦ ⟨φ x.1, Finset.mem_coe.mpr (Finset.mem_map.mpr ⟨x.1, x.2, rfl⟩)⟩
-      invFun := fun y ↦ ⟨φ.symm y.1, by
-        obtain ⟨v, hv, heq⟩ := Finset.mem_map.mp (Finset.mem_coe.mp y.2)
-        have hy : φ.symm y.1 = v := by
+    { toFun := fun x ↦ ⟨φ x.val, Finset.mem_coe.mpr (Finset.mem_map.mpr ⟨x.val, x.property, rfl⟩)⟩
+      invFun := fun y ↦ ⟨φ.symm y.val, by
+        obtain ⟨v, hv, heq⟩ := Finset.mem_map.mp (Finset.mem_coe.mp y.property)
+        have hy : φ.symm y.val = v := by
           simpa [Equiv.toEmbedding_apply] using congrArg φ.symm heq.symm
         exact hy ▸ hv⟩
-      left_inv := fun x ↦ Subtype.ext (φ.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (φ.apply_symm_apply y.1)
+      left_inv := fun x ↦ Subtype.ext (φ.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (φ.apply_symm_apply y.val)
       map_rel_iff' := φ.map_rel_iff' }
   exact (colorable_congr ψ).mpr (hH T (by simpa [T] using hS))
 
@@ -452,7 +457,7 @@ private lemma colorable_induce_of_card_lt_card [Fintype V] {G : SimpleGraph V} {
   have hne : S ≠ Finset.univ := fun heq ↦ by rw [heq, Finset.card_univ] at hlt; omega
   obtain ⟨v, hv⟩ : ∃ v : V, v ∉ S := by
     by_contra hall; push Not at hall; exact hne (Finset.eq_univ_iff_forall.mpr hall)
-  exact (hc v).of_hom { toFun := fun x ↦ ⟨x.1, fun hxv ↦ hv (hxv ▸ x.2)⟩, map_rel' := id }
+  exact (hc v).of_hom { toFun := fun x ↦ ⟨x.val, fun hxv ↦ hv (hxv ▸ x.property)⟩, map_rel' := id }
 
 /-- If a finite `(c + 1)`-vertex-critical graph `G` satisfies the local `m`-vertex `c`-colorability
 equivalence, then `Fintype.card V ≤ m`. -/
@@ -482,8 +487,9 @@ theorem colorable_iff_forall_induce_card_le_of_maxDegree_le [Fintype V] {G : Sim
   by_cases hEq : c = Δ
   · subst hEq
     refine colorable_of_maxDegree_le_of_cliqueFree hΔ hdeg fun S hS ↦
-      ((hloc S hS.2.le).cliqueFree (Nat.lt_succ_self c)) Finset.univ
-        ⟨fun a _ b _ hab ↦ hS.1 a.2 b.2 (Subtype.val_injective.ne hab), by simp [hS.2]⟩
+      ((hloc S hS.card_eq.le).cliqueFree (Nat.lt_succ_self c)) Finset.univ
+        ⟨fun a _ b _ hab ↦ hS.isClique a.property b.property
+            (Subtype.val_injective.ne hab), by simp [hS.card_eq]⟩
   · have hc_succ : G.maxDegree + 1 ≤ c := by omega
     have hch : G.chromaticNumber ≤ (G.maxDegree + 1 : ℕ) :=
       G.chromaticNumber_le_degeneracy_add_one.trans
@@ -848,19 +854,19 @@ private lemma colorable_compl_singleton_reedObstructionGraph (k : ℕ)
     (x : Fin ((k + 1) * (k + 2) - k) ⊕ Fin (k + 2) ⊕ Fin ((k + 1) * (k + 2) - k - 1)) :
     ((reedObstructionGraph k).induce ({x}ᶜ : Set _)).Colorable ((k + 1) * (k + 2) - k) := by
   rcases x with a₀ | (w₀ | b₀)
-  · exact ⟨Coloring.mk (fun u ↦ reedColorAvoidAW k a₀ u.1) fun {u v} hadj ↦
-      reedColorAvoidAW_valid k a₀ hadj (fun h ↦ u.2 h.1) (fun h ↦ v.2 h.1)⟩
+  · exact ⟨Coloring.mk (fun u ↦ reedColorAvoidAW k a₀ u.val) fun {u v} hadj ↦
+      reedColorAvoidAW_valid k a₀ hadj (fun h ↦ u.property h.1) (fun h ↦ v.property h.1)⟩
   · have hw_lt : w₀.val < (k + 1) * (k + 2) - k := by
       have := w₀.isLt; have := reed_c_eq k; nlinarith
     let a₀ : Fin ((k + 1) * (k + 2) - k) := ⟨w₀.val, hw_lt⟩
     have hw_eq : (⟨a₀.val % (k + 2), Nat.mod_lt _ (by omega)⟩ : Fin (k + 2)) = w₀ :=
       Fin.ext (Nat.mod_eq_of_lt w₀.isLt)
-    refine ⟨Coloring.mk (fun u ↦ reedColorAvoidAW k a₀ u.1) fun {u v} hadj ↦
+    refine ⟨Coloring.mk (fun u ↦ reedColorAvoidAW k a₀ u.val) fun {u v} hadj ↦
       reedColorAvoidAW_valid k a₀ hadj (fun h ↦ ?_) (fun h ↦ ?_)⟩
-    · have hv := h.2; rw [hw_eq] at hv; exact v.2 hv
-    · have hu := h.2; rw [hw_eq] at hu; exact u.2 hu
-  · exact ⟨Coloring.mk (fun u ↦ reedColorAvoidB k b₀ u.1) fun {u v} hadj ↦
-      reedColorAvoidB_valid k b₀ hadj u.2 v.2⟩
+    · have hv := h.2; rw [hw_eq] at hv; exact v.property hv
+    · have hu := h.2; rw [hw_eq] at hu; exact u.property hu
+  · exact ⟨Coloring.mk (fun u ↦ reedColorAvoidB k b₀ u.val) fun {u v} hadj ↦
+      reedColorAvoidB_valid k b₀ hadj u.property v.property⟩
 
 /-- Every Reed obstruction graph `reedObstructionGraph k` is
 `((k + 1) * (k + 2) - k + 1)`-vertex-critical. -/

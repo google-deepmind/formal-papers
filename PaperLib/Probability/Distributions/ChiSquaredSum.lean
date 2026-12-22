@@ -6,7 +6,9 @@ public import TauCeti.Probability.Distributions.NoncentralChiSquared.Basic
 import Mathlib.MeasureTheory.Integral.Pi
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Geometry.Euclidean.Volume.Sphere
-import TauCeti.Probability.Density
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import Mathlib.Probability.HasLaw
+import Mathlib.Probability.Density
 import TauCeti.Probability.Distributions.Exponential.Basic
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.NoncentralChiSquared.Gaussian
@@ -69,6 +71,9 @@ integral representation:
   Marcel Dekker, 1992, Chapter 4.
 * N. L. Johnson, S. Kotz, and N. Balakrishnan, *Continuous Univariate Distributions*, vol. 2,
   second edition, Wiley, 1995, Chapter 29.
+* Alfred Kume, Tomonari Sei, Andrew T. A. Wood, *A branch cut approach to the probability
+  density and distribution functions of a linear combination of central and non-central
+  Chi-square random variables*, arXiv:2305.07434 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -623,7 +628,7 @@ theorem chiSquaredLinCombMeasure_eq_map_norm_sq_gaussian {ι : Type*} [Fintype �
     congr 4
     simp only [NNReal.coe_pow, coe_nnNorm, Real.norm_eq_abs, sq_abs, m₀]
     have hsq : Real.sqrt ((l i : ℝ) / (n i : ℝ)) ^ 2 = (l i : ℝ) / (n i : ℝ) :=
-      Real.sq_sqrt (div_nonneg (l i).2 (Nat.cast_nonneg (n i)))
+      Real.sq_sqrt (div_nonneg (l i).val_nonneg (Nat.cast_nonneg (n i)))
     rw [hsq]
   simp_rw [hconst, Finset.prod_const, Finset.card_fin, mul_pow]
   have hck : 0 ≤ 1 + 2 * c i * k := by positivity [hc i]
@@ -634,7 +639,7 @@ theorem chiSquaredLinCombMeasure_eq_map_norm_sq_gaussian {ι : Type*} [Fintype �
     ring
   have hp2 : (Real.exp (-(((l i : ℝ) / (n i : ℝ)) * c i * k) / (1 + 2 * c i * k))) ^ (n i) =
       Real.exp (-((l i : ℝ) * c i * k) / (1 + 2 * c i * k)) := by
-    rw [← Real.exp_nat_mul]
+    rw [← Real.exp_natCast_mul]
     congr 1
     have hni : (n i : ℝ) ≠ 0 := (Nat.cast_pos.mpr (hn i)).ne'
     field_simp [hni]
@@ -678,8 +683,7 @@ theorem hasPDF_of_hasLaw_chiSquaredLinCombMeasure {ι : Type*} [Fintype ι] [Non
     {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
     (hX : HasLaw X (chiSquaredLinCombMeasure c (fun i ↦ (n i : ℝ)) l) P) :
     HasPDF X P volume := by
-  refine TauCeti.Probability.hasPDF_of_hasLaw_withDensity
-    (measurable_chiSquaredLinCombPDFReal c n l).ennreal_ofReal.aemeasurable ?_
+  refine HasLaw.hasPDF ?_ (measurable_chiSquaredLinCombPDFReal c n l).ennreal_ofReal.aemeasurable
   rwa [← chiSquaredLinCombMeasure_eq_withDensity hc hn l]
 
 /-- Total integral of `chiSquaredLinCombPDFReal c n l` over `ℝ` equals `1`. -/
@@ -689,7 +693,7 @@ theorem integral_chiSquaredLinCombPDFReal_eq_one {ι : Type*} [Fintype ι] [None
   have hk : ∀ i : ι, (0 : ℝ) ≤ (n i : ℝ) := fun i ↦ Nat.cast_nonneg _
   have : IsProbabilityMeasure (chiSquaredLinCombMeasure c (fun i ↦ (n i : ℝ)) l) :=
     isProbabilityMeasure_chiSquaredLinCombMeasure c hk l
-  have h := TauCeti.Probability.integral_withDensity_ofReal (μ := volume)
+  have h := TauCeti.MeasureTheory.integral_withDensity_ofReal (μ := volume)
     (measurable_chiSquaredLinCombPDFReal c n l).aemeasurable
     (Filter.Eventually.of_forall fun s ↦ chiSquaredLinCombPDFReal_nonneg c n l s)
     (fun _ : ℝ ↦ (1 : ℝ))
@@ -710,7 +714,7 @@ theorem integral_Ioi_exp_neg_mul_chiSquaredLinCombPDFReal {ι : Type*} [Fintype 
     have hsle : s ≤ 0 := not_lt.mp (by simpa [mem_Ioi] using hs)
     simp [chiSquaredLinCombPDFReal_of_nonpos c n l hsle]
   rw [setIntegral_eq_integral_of_forall_compl_eq_zero hzero]
-  have hdens := TauCeti.Probability.integral_withDensity_ofReal (μ := volume)
+  have hdens := TauCeti.MeasureTheory.integral_withDensity_ofReal (μ := volume)
     (measurable_chiSquaredLinCombPDFReal c n l).aemeasurable
     (Filter.Eventually.of_forall fun s ↦ chiSquaredLinCombPDFReal_nonneg c n l s)
     (fun s : ℝ ↦ Real.exp (-t * s))
@@ -786,7 +790,7 @@ theorem chiSquaredLinCombPDFReal_eq_fisherBinghamConst {ι : Type*} [Fintype ι]
       simp only [m, Real.norm_eq_abs, sq_abs]
       have hsq : Real.sqrt (c i * (l i : ℝ) / (n i : ℝ)) ^ 2 =
           c i * (l i : ℝ) / (n i : ℝ) :=
-        Real.sq_sqrt (div_nonneg (mul_nonneg (hc i).le (l i).2) (Nat.cast_nonneg (n i)))
+        Real.sq_sqrt (div_nonneg (mul_nonneg (hc i).le (l i).val_nonneg) (Nat.cast_nonneg (n i)))
       rw [hsq]
       have hni : (n i : ℝ) ≠ 0 := (Nat.cast_pos.mpr (hn i)).ne'
       field_simp [(hc i).ne', hni]
@@ -803,7 +807,7 @@ theorem chiSquaredLinCombPDFReal_eq_fisherBinghamConst {ι : Type*} [Fintype ι]
       Matrix.toLpLin_apply, Matrix.mulVec_diagonal]
     have hcp : 0 < c p.1 := hc p.1
     have hnp : 0 < (n p.1 : ℝ) := Nat.cast_pos.mpr (hn p.1)
-    have hl : 0 ≤ (l p.1 : ℝ) := (l p.1).2
+    have hl : 0 ≤ (l p.1 : ℝ) := (l p.1).val_nonneg
     have h1 : 2 * Real.sqrt s * ((2 * c p.1)⁻¹ *
         Real.sqrt (c p.1 * (l p.1 : ℝ) / (n p.1 : ℝ))) =
         Real.sqrt (s / c p.1 ^ 2) * Real.sqrt (c p.1 * (l p.1 : ℝ) / (n p.1 : ℝ)) := by

@@ -123,7 +123,7 @@ theorem hasBlockKernelFixedComplement_iff_exists {L : Subgroup (Equiv.Perm Ω)} 
       push Not at hall
       exact hne_bot ((Subgroup.eq_bot_iff_forall _).mpr hall)
     obtain ⟨k, hk_fix, hk_ne⟩ := hex
-    refine ⟨k.1, fun h1 ↦ hk_ne (Subtype.ext h1), (hmemN k.1).mp k.2, fun x hx ↦ ?_⟩
+    refine ⟨k.val, fun h1 ↦ hk_ne (Subtype.ext h1), (hmemN k.val).mp k.property, fun x hx ↦ ?_⟩
     exact (mem_fixingSubgroup_iff N).mp hk_fix x hx
   · rintro ⟨g, hg_ne, hg_ker, hg_fix⟩
     intro hbot
@@ -430,26 +430,26 @@ theorem hasBlockKernelFixedComplement_dihedralFourPermGroup :
         rw [g₁.apply_symm_apply] at this
         exact Classical.not_not.symm.trans (not_congr this).symm
   have hsmulB : ∀ g : dihedralFourPermGroup, g • B = B ∨ g • B = Bᶜ := fun g ↦ by
-    rcases hpart g.1 g.2 with hsame | hflip
+    rcases hpart g.val g.property with hsame | hflip
     · left
       ext y
       simp only [_root_.Set.mem_smul_set]
-      refine ⟨?_, fun hy ↦ ⟨g.1⁻¹ y, ?_, g.1.apply_symm_apply y⟩⟩
+      refine ⟨?_, fun hy ↦ ⟨g.val⁻¹ y, ?_, g.val.apply_symm_apply y⟩⟩
       · rintro ⟨x, hx, rfl⟩
         exact (hsame x).mp hx
-      · have h := hsame (g.1⁻¹ y)
-        change g.1⁻¹ y ∈ B ↔ g.1 (g.1.symm y) ∈ B at h
-        rw [g.1.apply_symm_apply] at h
+      · have h := hsame (g.val⁻¹ y)
+        change g.val⁻¹ y ∈ B ↔ g.val (g.val.symm y) ∈ B at h
+        rw [g.val.apply_symm_apply] at h
         exact h.mpr hy
     · right
       ext y
       simp only [_root_.Set.mem_smul_set, _root_.Set.mem_compl_iff]
-      refine ⟨?_, fun hy ↦ ⟨g.1⁻¹ y, ?_, g.1.apply_symm_apply y⟩⟩
+      refine ⟨?_, fun hy ↦ ⟨g.val⁻¹ y, ?_, g.val.apply_symm_apply y⟩⟩
       · rintro ⟨x, hx, rfl⟩
         exact (hflip x).mp hx
-      · have h := hflip (g.1⁻¹ y)
-        change g.1⁻¹ y ∈ B ↔ g.1 (g.1.symm y) ∉ B at h
-        rw [g.1.apply_symm_apply] at h
+      · have h := hflip (g.val⁻¹ y)
+        change g.val⁻¹ y ∈ B ↔ g.val (g.val.symm y) ∉ B at h
+        rw [g.val.apply_symm_apply] at h
         exact h.mpr hy
   have hB : MulAction.IsBlock dihedralFourPermGroup B := by
     rw [MulAction.isBlock_iff_smul_eq_or_disjoint]
@@ -498,13 +498,13 @@ instance instFiniteTransitivePermGroup (d : ℕ) : Finite (TransitivePermGroup d
 
 /-- Permutation-isomorphism setoid on `TransitivePermGroup d`. -/
 def transitivePermGroupSetoid (d : ℕ) : Setoid (TransitivePermGroup d) where
-  r L₁ L₂ := IsPermIso L₁.1 L₂.1
-  iseqv := ⟨fun L ↦ IsPermIso.refl L.1, fun h ↦ h.symm, fun h₁ h₂ ↦ h₁.trans h₂⟩
+  r L₁ L₂ := IsPermIso L₁.val L₂.val
+  iseqv := ⟨fun L ↦ IsPermIso.refl L.val, fun h ↦ h.symm, fun h₁ h₂ ↦ h₁.trans h₂⟩
 
 /-- Relation characterization for `transitivePermGroupSetoid`. -/
 @[simp, grind =]
 lemma transitivePermGroupSetoid_r_iff {d : ℕ} {L₁ L₂ : TransitivePermGroup d} :
-    (transitivePermGroupSetoid d).r L₁ L₂ ↔ IsPermIso L₁.1 L₂.1 :=
+    (transitivePermGroupSetoid d).r L₁ L₂ ↔ IsPermIso L₁.val L₂.val :=
   Iff.rfl
 
 /-- Quotient type of permutation-isomorphism classes of transitive permutation groups of degree
@@ -521,7 +521,7 @@ instance instFiniteTransitivePermGroupIsoClass (d : ℕ) :
 cardinality $d$ is permutation isomorphic to a representative in `TransitivePermGroup d`. -/
 theorem exists_transitivePermGroup_isPermIso {Ω : Type*} [Finite Ω] {d : ℕ}
     (hd : Nat.card Ω = d) (L : Subgroup (Equiv.Perm Ω)) [MulAction.IsPretransitive L Ω] :
-    ∃ L' : TransitivePermGroup d, IsPermIso L L'.1 := by
+    ∃ L' : TransitivePermGroup d, IsPermIso L L'.val := by
   let e : Ω ≃ Fin d := (Finite.equivFin Ω).trans (finCongr hd)
   let L₀ : Subgroup (Equiv.Perm (Fin d)) := L.map e.permCongrHom.toMonoidHom
   have hiso : IsPermIso L L₀ := ⟨⟨e, rfl⟩⟩
@@ -531,7 +531,7 @@ theorem exists_transitivePermGroup_isPermIso {Ω : Type*} [Finite Ω] {d : ℕ}
 groups of degree $d$. -/
 def TransitivePermGroupIsoClass.HasExponentialGraphGrowth {d : ℕ} :
     TransitivePermGroupIsoClass d → Prop :=
-  Quotient.lift (fun L : TransitivePermGroup d ↦ Equiv.Perm.HasExponentialGraphGrowth L.1)
+  Quotient.lift (fun L : TransitivePermGroup d ↦ Equiv.Perm.HasExponentialGraphGrowth L.val)
     fun _ _ h ↦ propext h.hasExponentialGraphGrowth_iff
 
 /-- Quotient evaluation of `TransitivePermGroupIsoClass.HasExponentialGraphGrowth`. -/
@@ -540,7 +540,7 @@ lemma TransitivePermGroupIsoClass.hasExponentialGraphGrowth_mk {d : ℕ}
     (L : TransitivePermGroup d) :
     TransitivePermGroupIsoClass.HasExponentialGraphGrowth
       (Quotient.mk (transitivePermGroupSetoid d) L) ↔
-        Equiv.Perm.HasExponentialGraphGrowth L.1 :=
+        Equiv.Perm.HasExponentialGraphGrowth L.val :=
   Iff.rfl
 
 /-- Number of permutation-isomorphism classes of transitive permutation groups of degree $d$. -/
@@ -664,8 +664,8 @@ $1$. -/
 theorem transitivePermGroupCount_one : transitivePermGroupCount 1 = 1 := by
   have hsub : Subsingleton (TransitivePermGroup 1) := ⟨fun L₁ L₂ ↦ Subtype.ext <| by
     ext σ
-    exact ⟨fun _ ↦ by rw [Subsingleton.elim σ 1]; exact L₂.1.one_mem,
-      fun _ ↦ by rw [Subsingleton.elim σ 1]; exact L₁.1.one_mem⟩⟩
+    exact ⟨fun _ ↦ by rw [Subsingleton.elim σ 1]; exact L₂.val.one_mem,
+      fun _ ↦ by rw [Subsingleton.elim σ 1]; exact L₁.val.one_mem⟩⟩
   have : Unique (TransitivePermGroupIsoClass 1) :=
     { default := Quotient.mk (transitivePermGroupSetoid 1) (topTransitivePermGroup 1)
       uniq := Quotient.ind fun L ↦ congrArg (Quotient.mk _) (Subsingleton.elim L _) }
@@ -681,20 +681,20 @@ theorem transitivePermGroupCount_two : transitivePermGroupCount 2 = 1 := by
     rw [eq_top_iff]
     intro σ _
     obtain ⟨g, hg⟩ := hL.exists_smul_eq 0 (σ 0)
-    have hEq : g.1 = σ := Equiv.ext fun x ↦ by
-      have hg0 : g.1 0 = σ 0 := hg
+    have hEq : g.val = σ := Equiv.ext fun x ↦ by
+      have hg0 : g.val 0 = σ 0 := hg
       match x with
       | 0 => exact hg0
       | 1 =>
         apply Fin.ext
-        have h1 : (g.1 1).1 ≠ (σ 0).1 := fun h ↦
-          g.1.injective.ne (by decide) (Fin.ext (h.trans (congrArg Fin.val hg0).symm))
-        have h2 : (σ 1).1 ≠ (σ 0).1 := fun h ↦ σ.injective.ne (by decide) (Fin.ext h)
-        have hlt_g := (g.1 1).isLt
+        have h1 : (g.val 1).val ≠ (σ 0).val := fun h ↦
+          g.val.injective.ne (by decide) (Fin.ext (h.trans (congrArg Fin.val hg0).symm))
+        have h2 : (σ 1).val ≠ (σ 0).val := fun h ↦ σ.injective.ne (by decide) (Fin.ext h)
+        have hlt_g := (g.val 1).isLt
         have hlt_σ := (σ 1).isLt
         have hlt_0 := (σ 0).isLt
         omega
-    exact hEq ▸ g.2
+    exact hEq ▸ g.property
   have : Unique (TransitivePermGroupIsoClass 2) :=
     { default := Quotient.mk (transitivePermGroupSetoid 2) (topTransitivePermGroup 2)
       uniq := Quotient.ind fun L ↦ congrArg (Quotient.mk _) (htop L) }
@@ -709,7 +709,7 @@ theorem expGrowthTransitivePermGroupCount_eq_zero_of_le_two {d : ℕ} (hd : d �
       induction C using Quotient.ind with
       | _ L =>
         exact not_hasExponentialGraphGrowth_of_natCard_le_two
-          (by simpa only [Nat.card_fin] using hd) L.1 hC⟩
+          (by simpa only [Nat.card_fin] using hd) L.val hC⟩
   exact Nat.card_of_isEmpty
 
 /-- Exact evaluation at degree $1$: `expGrowthTransitivePermGroupCount 1 = 0`. -/

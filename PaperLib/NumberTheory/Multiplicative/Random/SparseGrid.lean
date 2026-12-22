@@ -42,6 +42,8 @@ all under standard Lean axioms.
 
 - Y.-K. Lau, G. Tenenbaum, and J. Wu, *On mean values of random multiplicative functions*,
   Proc. Amer. Math. Soc. (2013).
+* William Verreault, *Almost sure upper bound for sums of random multiplicative functions and
+  critical chaos*, arXiv:2608.21354 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

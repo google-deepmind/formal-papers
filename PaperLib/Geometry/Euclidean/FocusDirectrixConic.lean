@@ -51,6 +51,11 @@ Euclidean plane `EuclideanSpace ℝ (Fin 2)` and arc length of curves in normed 
   `EuclideanGeometry.curveArcLength_smul`, `EuclideanGeometry.curveArcLength_comp_neg`,
   `EuclideanGeometry.curveArcLength_polarConicCurve`,
   `EuclideanGeometry.curveArcLength_polarCircleCurve`.
+
+## References
+
+* Antonio Alfonso Arcos Álvarez, Emilio González Abril, María-Jesús Vázquez-Gallo, *Pythagorean
+  conics and homothetic triangles*, arXiv:2511.00007 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

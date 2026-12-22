@@ -51,6 +51,11 @@ configurations are finite multisets `Multiset Q` (bridged to finitely supported 
   `PopulationProtocol.exists_computes_nonconst_of_finite_nontrivial`,
   `PopulationProtocol.exists_not_computes_of_nontrivial`: concrete two-state positive and negative
   OR-broadcast witnesses and general nontriviality separations.
+
+## References
+
+* Luisa Estrada, Sasha Glendinning, Andrew Nugent, *Speaking of Opinions: Comparing Approaches
+  to Modelling Opinion Manipulation*, arXiv:2601.07619 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -770,7 +775,7 @@ private theorem finite_setOf_card_eq [Finite Q] (n : ℕ) :
     simp only [Set.mem_ofPred_eq]
     constructor
     · rintro ⟨s, _, rfl⟩
-      exact s.2
+      exact s.property
     · intro hcard
       exact ⟨⟨C, hcard⟩, Set.mem_univ _, rfl⟩
   rw [← himg]
@@ -955,27 +960,27 @@ private theorem exists_fair_of_bscc [Finite Q] (P : PopulationProtocol Q) (B : M
     fun k ↦ (hseg k).choose_spec.choose_spec.2.2.2
   let State := Σ k : ℕ, Fin (len k)
   let advance : State → State := fun p ↦
-    if h : p.2.1 + 1 < len p.1 then ⟨p.1, ⟨p.2.1 + 1, h⟩⟩
+    if h : p.2.val + 1 < len p.1 then ⟨p.1, ⟨p.2.val + 1, h⟩⟩
     else ⟨p.1 + 1, ⟨0, hlen_pos (p.1 + 1)⟩⟩
   let st : ℕ → State := fun i ↦ advance^[i] ⟨0, ⟨0, hlen_pos 0⟩⟩
-  let exec : ℕ → Multiset Q := fun i ↦ seg (st i).1 (st i).2.1
+  let exec : ℕ → Multiset Q := fun i ↦ seg (st i).1 (st i).2.val
   have hexec0 : exec 0 = B := by simp [exec, st, hseg0, tour]
   have hexecStep : ∀ i : ℕ, P.Step (exec i) (exec (i + 1)) := by
     intro i
-    change P.Step (seg (st i).1 (st i).2.1) (seg (st (i + 1)).1 (st (i + 1)).2.1)
+    change P.Step (seg (st i).1 (st i).2.val) (seg (st (i + 1)).1 (st (i + 1)).2.val)
     have hst : st (i + 1) = advance (st i) := Function.iterate_succ_apply' advance i _
     rw [hst]
-    by_cases hlt : (st i).2.1 + 1 < len (st i).1
-    · have hadv : advance (st i) = ⟨(st i).1, ⟨(st i).2.1 + 1, hlt⟩⟩ := by
+    by_cases hlt : (st i).2.val + 1 < len (st i).1
+    · have hadv : advance (st i) = ⟨(st i).1, ⟨(st i).2.val + 1, hlt⟩⟩ := by
         simp [advance, hlt]
       rw [hadv]
-      exact hsegs (st i).1 (st i).2.1 (st i).2.2
+      exact hsegs (st i).1 (st i).2.val (st i).2.isLt
     · have hadv : advance (st i) = ⟨(st i).1 + 1, ⟨0, hlen_pos ((st i).1 + 1)⟩⟩ := by
         simp [advance, hlt]
       rw [hadv]
-      have h1 := hsegs (st i).1 (st i).2.1 (st i).2.2
-      have heq : (st i).2.1 + 1 = len (st i).1 := by
-        have hbd := (st i).2.2
+      have h1 := hsegs (st i).1 (st i).2.val (st i).2.isLt
+      have heq : (st i).2.val + 1 = len (st i).1 := by
+        have hbd := (st i).2.isLt
         omega
       simpa [heq, hsegn, hseg0] using h1
   have hfst_le : ∀ i : ℕ, (st i).1 ≤ i := by
@@ -985,8 +990,8 @@ private theorem exists_fair_of_bscc [Finite Q] (P : PopulationProtocol Q) (B : M
     | succ i ih =>
       have hst : st (i + 1) = advance (st i) := Function.iterate_succ_apply' advance i _
       rw [hst]
-      by_cases hlt : (st i).2.1 + 1 < len (st i).1
-      · have hadv : advance (st i) = ⟨(st i).1, ⟨(st i).2.1 + 1, hlt⟩⟩ := by
+      by_cases hlt : (st i).2.val + 1 < len (st i).1
+      · have hadv : advance (st i) = ⟨(st i).1, ⟨(st i).2.val + 1, hlt⟩⟩ := by
           simp [advance, hlt]
         rw [hadv]
         exact Nat.le_trans ih (Nat.le_succ i)

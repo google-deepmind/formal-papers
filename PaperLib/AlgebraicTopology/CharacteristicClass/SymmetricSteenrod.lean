@@ -66,6 +66,8 @@ and constructs the twisted Thom $\mathcal{A}$-module `SymmetricThom`
   Princeton University Press (1974), ISBN 0-691-08122-0, doi:10.1515/9781400881826.
 - I. G. Macdonald, *Symmetric Functions and Hall Polynomials*, 2nd ed., Oxford University Press
   (1995), doi:10.1093/oso/9780198534891.001.0001.
+* Donald M. Davis, W. Stephen Wilson, *The cohomology of the connective spectra for {K}-theory
+  revisited*, arXiv:2401.06615 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -95,14 +97,14 @@ def stableSymmetricSq (a n : ℕ) :
           TauCeti.mem_symmetricHomogeneousSubmodule.mpr
             ⟨fun e ↦ by
               have hsym := (TauCeti.mem_symmetricHomogeneousSubmodule.mp
-                (TauCeti.stableSymmetricProj (ZMod 2) n d f).2).1 e
+                (TauCeti.stableSymmetricProj (ZMod 2) n d f).property).1 e
               rw [← mvSteenrodSq_rename]
               exact congrArg (mvSteenrodSq a) hsym,
             (MvPolynomial.mem_homogeneousSubmodule (n + a) _).mp
               (mvSteenrodSq_mem_homogeneousSubmodule a
                 ((MvPolynomial.mem_homogeneousSubmodule n _).mpr
                   (TauCeti.mem_symmetricHomogeneousSubmodule.mp
-                    (TauCeti.stableSymmetricProj (ZMod 2) n d f).2).2))⟩⟩,
+                    (TauCeti.stableSymmetricProj (ZMod 2) n d f).property).2))⟩⟩,
       TauCeti.mem_stableSymmetricSubmodule.mpr fun d ↦ by
         have hsnoc := TauCeti.aeval_snoc_zero_stableSymmetricProj (R := ZMod 2) (n := n) d f
         let g : Fin (d + 1) → MvPolynomial (Fin d) (ZMod 2) := Fin.snoc MvPolynomial.X 0
@@ -226,14 +228,14 @@ scoped instance instIsSteenrodAlgebraStableSymmetric :
   sq_self p f := TauCeti.stableSymmetricSubmodule_ext fun d ↦ Subtype.ext <| by
     dsimp [SteenrodSquares.sq, instSteenrodSquaresStableSymmetric]
     have hp := (TauCeti.mem_symmetricHomogeneousSubmodule.mp
-      (TauCeti.stableSymmetricProj (ZMod 2) p d f).2).2
+      (TauCeti.stableSymmetricProj (ZMod 2) p d f).property).2
     rw [coe_stableSymmetricProj_stableSymmetricSq,
       mvSteenrodSq_self_eq_sq ((MvPolynomial.mem_homogeneousSubmodule p _).mpr hp), pow_two,
       TauCeti.gMul_mul_stableSymmetricSubmodule, TauCeti.coe_stableSymmetricProj_stableSymmetricMul]
   sq_of_gt {p i} f h := TauCeti.stableSymmetricSubmodule_ext fun d ↦ Subtype.ext <| by
     dsimp [SteenrodSquares.sq, instSteenrodSquaresStableSymmetric]
     have hp := (TauCeti.mem_symmetricHomogeneousSubmodule.mp
-      (TauCeti.stableSymmetricProj (ZMod 2) p d f).2).2
+      (TauCeti.stableSymmetricProj (ZMod 2) p d f).property).2
     rw [coe_stableSymmetricProj_stableSymmetricSq,
       mvSteenrodSq_eq_zero_of_lt ((MvPolynomial.mem_homogeneousSubmodule p _).mpr hp) h,
       map_zero, Submodule.coe_zero]

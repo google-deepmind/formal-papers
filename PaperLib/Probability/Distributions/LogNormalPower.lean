@@ -10,6 +10,7 @@ public import TauCeti.Probability.Distributions.Uniform.Basic
 
 import PaperLib.Probability.Distributions.MonotonePushforward
 import Mathlib.Analysis.SpecialFunctions.Sqrt
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
@@ -83,6 +84,12 @@ pushforwards, and concrete non-vacuity and parameter-sharpness witnesses:
   `ProbabilityTheory.not_isProbabilityMeasure_logNormalPowerMeasure_zero_var`,
   `ProbabilityTheory.map_prod_logNormalMeasure_zero_var_ne_logNormalPowerMeasure`: non-vacuity and
   sharpness witnesses.
+
+## References
+
+* Pouya Agheli, Hamzeh Beyranvand, Mohammad Javad Emadi, *UAV-Assisted Underwater Sensor
+  Networks using RF and Optical Wireless Links*, arXiv:2104.13236 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -302,7 +309,7 @@ theorem integrable_boundedPowerMeasure_iff (a u₀ : ℝ) {g : ℝ → E} :
     Integrable g (boundedPowerMeasure a u₀) ↔
       Integrable (fun x ↦ boundedPowerPDFReal a u₀ x • g x) := by
   rw [boundedPowerMeasure_def, funext (boundedPowerPDF_eq_ofReal a u₀)]
-  exact TauCeti.Probability.integrable_withDensity_ofReal_iff
+  exact TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff
     (measurable_boundedPowerPDFReal a u₀).aemeasurable
     (ae_of_all _ (boundedPowerPDFReal_nonneg a u₀))
 
@@ -310,7 +317,7 @@ theorem integrable_boundedPowerMeasure_iff (a u₀ : ℝ) {g : ℝ → E} :
 theorem integral_boundedPowerMeasure_eq (a u₀ : ℝ) (g : ℝ → E) :
     ∫ x, g x ∂boundedPowerMeasure a u₀ = ∫ x, boundedPowerPDFReal a u₀ x • g x := by
   rw [boundedPowerMeasure_def, funext (boundedPowerPDF_eq_ofReal a u₀)]
-  exact TauCeti.Probability.integral_withDensity_ofReal
+  exact TauCeti.MeasureTheory.integral_withDensity_ofReal
     (measurable_boundedPowerPDFReal a u₀).aemeasurable
     (ae_of_all _ (boundedPowerPDFReal_nonneg a u₀)) g
 
@@ -530,7 +537,7 @@ theorem integrable_logNormalPowerMeasure_iff (m : ℝ) (v : ℝ≥0) (a c : ℝ)
     Integrable g (logNormalPowerMeasure m v a c) ↔
       Integrable (fun z ↦ logNormalPowerPDFReal m v a c z • g z) := by
   rw [logNormalPowerMeasure_def, funext (logNormalPowerPDF_eq_ofReal m v a c)]
-  exact TauCeti.Probability.integrable_withDensity_ofReal_iff
+  exact TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff
     (measurable_logNormalPowerPDFReal m v a c).aemeasurable
     (ae_of_all _ (logNormalPowerPDFReal_nonneg m v a c))
 
@@ -538,7 +545,7 @@ theorem integrable_logNormalPowerMeasure_iff (m : ℝ) (v : ℝ≥0) (a c : ℝ)
 theorem integral_logNormalPowerMeasure_eq (m : ℝ) (v : ℝ≥0) (a c : ℝ) (g : ℝ → E) :
     ∫ z, g z ∂logNormalPowerMeasure m v a c = ∫ z, logNormalPowerPDFReal m v a c z • g z := by
   rw [logNormalPowerMeasure_def, funext (logNormalPowerPDF_eq_ofReal m v a c)]
-  exact TauCeti.Probability.integral_withDensity_ofReal
+  exact TauCeti.MeasureTheory.integral_withDensity_ofReal
     (measurable_logNormalPowerPDFReal m v a c).aemeasurable
     (ae_of_all _ (logNormalPowerPDFReal_nonneg m v a c)) g
 
@@ -594,7 +601,7 @@ theorem integrable_rpow_neg_mul_logNormalPDFReal (m : ℝ) (v : ℝ≥0) (a : �
   · simp_rw [rpow_neg_mul_logNormalPDFReal_eq m hv a]
     have hlog_int : Integrable (TauCeti.Probability.logNormalPDFReal (m - a * (v : ℝ)) v) := by
       have _ := TauCeti.Probability.isProbabilityMeasure_logNormalMeasure (m - a * (v : ℝ)) v
-      refine TauCeti.Probability.integrable_of_eq_withDensity
+      refine TauCeti.MeasureTheory.integrable_of_eq_withDensity
         (ν := TauCeti.Probability.logNormalMeasure (m - a * (v : ℝ)) v) ?_
         (TauCeti.Probability.measurable_logNormalPDFReal (m - a * (v : ℝ)) v).aemeasurable
         (ae_of_all _ (TauCeti.Probability.logNormalPDFReal_nonneg _ v))
@@ -618,8 +625,9 @@ theorem integral_Ioi_rpow_neg_mul_logNormalPDFReal (m : ℝ) {v : ℝ≥0} (hv :
       (TauCeti.Probability.logNormalMeasure m' v).real (Ioi x) := by
     rw [TauCeti.Probability.logNormalMeasure_eq_withDensity m' hv,
       funext (TauCeti.Probability.logNormalPDF_eq_ofReal m' v)]
-    exact (TauCeti.Probability.measureReal_withDensity_ofReal
-      (ae_of_all _ (TauCeti.Probability.logNormalPDFReal_nonneg m' v)) measurableSet_Ioi
+    exact (TauCeti.MeasureTheory.measureReal_withDensity_ofReal
+      (ae_of_all _ (TauCeti.Probability.logNormalPDFReal_nonneg m' v))
+      measurableSet_Ioi.nullMeasurableSet
       (TauCeti.Probability.measurable_logNormalPDFReal m' v).aemeasurable.restrict).symm
   rw [hmeas, Measure.measureReal_Ioi_eq_one_sub_cdf,
     TauCeti.Probability.cdf_logNormalMeasure_eq m' hv x, ite_eq_right hx.not_ge,
@@ -821,26 +829,23 @@ instance sigmaFinite_logNormalPowerMeasure (m : ℝ) (v : ℝ≥0) (a c : ℝ) :
 /-- The identity map on `(ℝ, logNormalPowerMeasure m v a c)` admits a Lebesgue PDF. -/
 theorem hasPDF_logNormalPowerMeasure (m : ℝ) (v : ℝ≥0) (a c : ℝ) :
     HasPDF (id : ℝ → ℝ) (logNormalPowerMeasure m v a c) volume :=
-  TauCeti.Probability.hasPDF_of_hasLaw_withDensity
+  HasLaw.hasPDF (by rw [logNormalPowerMeasure_def]; exact HasLaw.id)
     (measurable_logNormalPowerPDF m v a c).aemeasurable
-    (by rw [logNormalPowerMeasure_def]; exact HasLaw.id)
 
 /-- Any random variable with law `logNormalPowerMeasure m v a c` admits a Lebesgue PDF. -/
 theorem HasLaw.hasPDF_logNormalPowerMeasure {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     {Z : Ω → ℝ} {m : ℝ} {v : ℝ≥0} {a c : ℝ}
     (hZ : HasLaw Z (logNormalPowerMeasure m v a c) P) : HasPDF Z P volume :=
-  TauCeti.Probability.hasPDF_of_hasLaw_withDensity
+  HasLaw.hasPDF (by rwa [logNormalPowerMeasure_def] at hZ)
     (measurable_logNormalPowerPDF m v a c).aemeasurable
-    (by rwa [logNormalPowerMeasure_def] at hZ)
 
 /-- The Lebesgue PDF of `(ℝ, logNormalPowerMeasure m v a c)` agrees almost everywhere with
 `logNormalPowerPDF m v a c`. -/
 theorem pdf_logNormalPowerMeasure (m : ℝ) (v : ℝ≥0) (a c : ℝ) :
     pdf (id : ℝ → ℝ) (logNormalPowerMeasure m v a c) volume =ᵐ[volume]
       logNormalPowerPDF m v a c :=
-  TauCeti.Probability.pdf_eq_of_hasLaw_withDensity
+  HasLaw.pdf_eq (by rw [logNormalPowerMeasure_def]; exact HasLaw.id)
     (measurable_logNormalPowerPDF m v a c).aemeasurable
-    (by rw [logNormalPowerMeasure_def]; exact HasLaw.id)
 
 /-- The Lebesgue PDF of any random variable with law `logNormalPowerMeasure m v a c` agrees
 almost everywhere with `logNormalPowerPDF m v a c`. -/
@@ -848,9 +853,8 @@ theorem HasLaw.pdf_eq_logNormalPowerPDF {Ω : Type*} [MeasurableSpace Ω] {P : M
     {Z : Ω → ℝ} {m : ℝ} {v : ℝ≥0} {a c : ℝ}
     (hZ : HasLaw Z (logNormalPowerMeasure m v a c) P) :
     pdf Z P volume =ᵐ[volume] logNormalPowerPDF m v a c :=
-  TauCeti.Probability.pdf_eq_of_hasLaw_withDensity
+  HasLaw.pdf_eq (by rwa [logNormalPowerMeasure_def] at hZ)
     (measurable_logNormalPowerPDF m v a c).aemeasurable
-    (by rwa [logNormalPowerMeasure_def] at hZ)
 
 /-- On the nonpositive half-line `z ≤ 0`, the CDF of `logNormalPowerMeasure` vanishes when
 `v ≠ 0`, `0 < a`, and `0 < c`. -/
@@ -933,7 +937,7 @@ theorem cdf_logNormalPowerMeasure_eq (m : ℝ) {v : ℝ≥0} (hv : v ≠ 0) {a c
       rw [TauCeti.Probability.logNormalMeasure_eq_withDensity m hv,
         funext (TauCeti.Probability.logNormalPDF_eq_ofReal m v),
         restrict_withDensity measurableSet_Ioi]
-      rw [TauCeti.Probability.integral_withDensity_ofReal
+      rw [TauCeti.MeasureTheory.integral_withDensity_ofReal
         (TauCeti.Probability.measurable_logNormalPDFReal m v).aemeasurable
         (ae_of_all _ (TauCeti.Probability.logNormalPDFReal_nonneg m v))]
       refine setIntegral_congr_fun measurableSet_Ioi fun x _ ↦ ?_

@@ -49,6 +49,11 @@ extending `TauCeti.IsConvexPolyhedron`:
   `Convex.not_isConvexPolyhedron_closedBall_euclideanFinTwo`,
   `Convex.not_isMixedPolyhedron_ball_euclideanFinTwo`,
   `Convex.not_isPolyhedralUnion_ball_euclideanFinTwo`.
+
+## References
+
+* Forrest Laine, *Mathematical Program Networks*, arXiv:2404.03767 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -526,12 +531,13 @@ private lemma active_iff_of_fin_fun_eq {m : ℕ} {n : Fin m → ℕ}
     {g : ∀ r, Fin (n r) → (EuclideanSpace ℝ (Fin 2) →ᴬ[ℝ] ℝ)}
     {r₁ r₂ : Fin m} (hr : r₁ = r₂) (x₁ x₂ : EuclideanSpace ℝ (Fin 2))
     (hfn : (fun j : Fin (Finset.univ.sup n) ↦
-      if hj : j.1 < n r₁ then decide (g r₁ ⟨j.1, hj⟩ x₁ = 0) else false) =
+      if hj : j.val < n r₁ then decide (g r₁ ⟨j.val, hj⟩ x₁ = 0) else false) =
       (fun j : Fin (Finset.univ.sup n) ↦
-      if hj : j.1 < n r₂ then decide (g r₂ ⟨j.1, hj⟩ x₂ = 0) else false))
+      if hj : j.val < n r₂ then decide (g r₂ ⟨j.val, hj⟩ x₂ = 0) else false))
     (i : Fin (n r₁)) : g r₁ i x₁ = 0 ↔ g r₁ i x₂ = 0 := by
   subst hr
-  simpa [i.2] using congrFun hfn ⟨i.1, lt_of_lt_of_le i.2 (Finset.le_sup (Finset.mem_univ r₁))⟩
+  simpa [i.isLt] using congrFun hfn ⟨i.val,
+    lt_of_lt_of_le i.isLt (Finset.le_sup (Finset.mem_univ r₁))⟩
 
 private lemma not_exists_union_isConvexPolyhedron_eq_closedBall
     (m : ℕ) (Q : Fin m → Set (EuclideanSpace ℝ (Fin 2)))
@@ -546,7 +552,7 @@ private lemma not_exists_union_isConvexPolyhedron_eq_closedBall
     rwa [huniv, mem_iUnion] at hk
   choose r hr using hex_r
   let φ : Fin (Fintype.card K + 1) → K := fun k ↦
-    ⟨r k, fun j ↦ if hj : j.1 < n (r k) then decide (g (r k) ⟨j.1, hj⟩ (circleRat k) = 0)
+    ⟨r k, fun j ↦ if hj : j.val < n (r k) then decide (g (r k) ⟨j.val, hj⟩ (circleRat k) = 0)
       else false⟩
   obtain ⟨k₁, k₂, hne, heq⟩ := Fintype.exists_ne_map_eq_of_card_lt φ (by simp)
   obtain ⟨hr_eq, hf_eq⟩ := Prod.mk.inj heq

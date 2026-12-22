@@ -6,9 +6,10 @@ module
 
 public import PaperLib.Analysis.Matrix.WeightedNorm
 public import PaperLib.Analysis.Variational.MoreauDecomposition
-public import Mathlib.Analysis.Convex.Strong
+public import Mathlib.Analysis.Convex.Strong.Basic
+public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.FenchelMoreau
 import TauCeti.Analysis.Matrix.GramFactorization
 
@@ -60,6 +61,11 @@ optimization:
 * `TauCeti.variableMetricProx_diagonal_fin_two`,
   `TauCeti.exists_isStrongConvexEReal_and_not_isStrongConvexEReal`: nontrivial `Fin 2` and
   `[Nontrivial]` non-vacuity and sharpness witnesses.
+
+## References
+
+* Yi Wei, Xufeng Cai, Jelena Diakonikolas, *Adaptive Delayed-Update Cyclic Algorithm for
+  Variational Inequalities*, arXiv:2603.29128 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

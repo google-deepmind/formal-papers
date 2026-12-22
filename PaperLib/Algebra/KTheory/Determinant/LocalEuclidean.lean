@@ -53,6 +53,11 @@ Euclidean domains:
 * `TauCeti.mem_elementarySubgroup_of_euclideanDomain_of_det_eq_one`,
   `TauCeti.instSubsingletonSpecialK1OfEuclideanDomain`,
   `TauCeti.AlgebraicK1.detEquivOfEuclideanDomain`
+
+## References
+
+* Shachar Carmeli, Kiran Luecke, *The spectrum of units of algebraic $K$-theory*,
+  arXiv:2410.10126 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -85,7 +90,7 @@ open CategoryTheory CategoryTheory.Limits
 instance instFreeFiniteProjectiveObjOfLocalRing (S : Type u) [CommRing S] [IsLocalRing S]
     (P : (finiteProjectiveModules S).FullSubcategory) :
     Module.Free S P.obj := by
-  obtain ⟨hfin, hproj⟩ := finiteProjectiveModules_iff.mp P.2
+  obtain ⟨hfin, hproj⟩ := finiteProjectiveModules_iff.mp P.property
   exact Module.free_of_flat_of_isLocalRing
 
 /-- Additive invariant on finitely generated projective `S`-modules over a local ring `S` given by
@@ -312,13 +317,13 @@ private lemma whitehead_blockDiag_mem_elementarySubgroup {n : ℕ} {C : Type*} [
   ext i j
   rw [coe_blockDiagGL, Equiv.coe_reindexGL, Equiv.coe_reindexGL, coe_fromBlocksGL, hinv]
   have h012 : ∀ k : Fin (1 + (1 + n)),
-      k = 0 ∨ k = ⟨1, by omega⟩ ∨ ∃ k' : Fin n, (k : ℕ) = k'.1 + 2 := by
+      k = 0 ∨ k = ⟨1, by omega⟩ ∨ ∃ k' : Fin n, (k : ℕ) = k'.val + 2 := by
     intro k
     by_cases h0 : (k : ℕ) = 0
     · exact Or.inl (Fin.ext h0)
     · by_cases h1 : (k : ℕ) = 1
       · exact Or.inr (Or.inl (Fin.ext h1))
-      · exact Or.inr (Or.inr ⟨⟨k.1 - 2, by omega⟩, by simp; omega⟩)
+      · exact Or.inr (Or.inr ⟨⟨k.val - 2, by omega⟩, by simp; omega⟩)
   have hlhs_0 : finSumFinEquiv.symm (0 : Fin (1 + (1 + n))) = Sum.inl 0 :=
     finSumFinEquiv_symm_apply_castAdd 0
   have hlhs_1 : finSumFinEquiv.symm (⟨1, by omega⟩ : Fin (1 + (1 + n))) =
@@ -326,7 +331,7 @@ private lemma whitehead_blockDiag_mem_elementarySubgroup {n : ℕ} {C : Type*} [
     have hnat : (⟨1, by omega⟩ : Fin (1 + (1 + n))) =
         Fin.natAdd 1 (Fin.castAdd n (0 : Fin 1)) := by ext; simp
     rw [hnat, finSumFinEquiv_symm_apply_natAdd]
-  have hlhs_2 : ∀ (k : Fin (1 + (1 + n))) (k' : Fin n), (k : ℕ) = k'.1 + 2 →
+  have hlhs_2 : ∀ (k : Fin (1 + (1 + n))) (k' : Fin n), (k : ℕ) = k'.val + 2 →
       finSumFinEquiv.symm k = Sum.inr (Fin.natAdd 1 k') := fun k k' hk ↦ by
     have hnat : k = Fin.natAdd 1 (Fin.natAdd 1 k') := by ext; simp [hk]; omega
     rw [hnat, finSumFinEquiv_symm_apply_natAdd]
@@ -339,7 +344,7 @@ private lemma whitehead_blockDiag_mem_elementarySubgroup {n : ℕ} {C : Type*} [
     have hnat : e_cast.symm ⟨1, by omega⟩ = Fin.castAdd n (1 : Fin 2) := by
       ext; simp [e_cast]
     rw [hnat, finSumFinEquiv_symm_apply_castAdd]
-  have hrhs_2 : ∀ (k : Fin (1 + (1 + n))) (k' : Fin n), (k : ℕ) = k'.1 + 2 →
+  have hrhs_2 : ∀ (k : Fin (1 + (1 + n))) (k' : Fin n), (k : ℕ) = k'.val + 2 →
       finSumFinEquiv.symm (e_cast.symm k) = Sum.inr k' := fun k k' hk ↦ by
     have hnat : e_cast.symm k = Fin.natAdd 2 k' := by ext; simp [e_cast, hk]; omega
     rw [hnat, finSumFinEquiv_symm_apply_natAdd]
@@ -541,8 +546,8 @@ private lemma exists_blockDiag_of_unit_00 {m : ℕ} {C : Type*} [CommRing C]
   have h01 : ∀ k : Fin (1 + m), k = 0 ∨ ∃ k' : Fin m, k = Fin.natAdd 1 k' := fun k ↦ by
     by_cases hk : k = 0
     · exact Or.inl hk
-    · refine Or.inr ⟨⟨k.1 - 1, by omega⟩, Fin.ext ?_⟩
-      have hkpos : 0 < k.1 := Nat.pos_of_ne_zero fun h ↦ hk (Fin.ext h)
+    · refine Or.inr ⟨⟨k.val - 1, by omega⟩, Fin.ext ?_⟩
+      have hkpos : 0 < k.val := Nat.pos_of_ne_zero fun h ↦ hk (Fin.ext h)
       simp; omega
   have hgl0 : ((glOfUnits C u : GL (Fin 1) C) : Matrix (Fin 1) (Fin 1) C) 0 0 = u := by
     simp [glOfUnits_apply]

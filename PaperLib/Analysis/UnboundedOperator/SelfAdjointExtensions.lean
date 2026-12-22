@@ -6,7 +6,8 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Analysis.UnboundedOperator.Deficiency
-public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Cayley
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Cayley.Basic
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Cayley.Spectral
 
 import PaperLib.Analysis.UnboundedOperator.Multiplication
 import Mathlib.Analysis.InnerProductSpace.LinearMap
@@ -48,6 +49,8 @@ extensions.
 * M. Reed and B. Simon, *Methods of Modern Mathematical Physics I–II*, Academic Press (1975–80).
 * K. Schmüdgen, *Unbounded Self-adjoint Operators on Hilbert Space*, Springer (2012), Ch. 13.
 * J. Weidmann, *Linear Operators in Hilbert Spaces*, Springer (1980), Section 8.2.
+* Kejun Liu, *Metric completion of the Bender--Brody--Müller Hamiltonian: dilation spectrum and
+  missing eigenstates*, arXiv:2607.19067 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -147,8 +150,8 @@ theorem isFormalAdjoint_ofCayley {U : H →L[ℂ] H} (h1 : ∀ x : H, U x = x �
         change ‖U x‖ = ‖x‖; simpa only [dist_zero_right, U.map_zero] using hiso.dist_eq x 0 }
   have hinner : ∀ x y : H, ⟪U x, U y⟫_ℂ = ⟪x, y⟫_ℂ := Uli.inner_map_map
   intro a b
-  obtain ⟨x, hx⟩ := (mem_ofCayley_domain_iff U h1 (a : H)).mp a.2
-  obtain ⟨y, hy⟩ := (mem_ofCayley_domain_iff U h1 (b : H)).mp b.2
+  obtain ⟨x, hx⟩ := (mem_ofCayley_domain_iff U h1 (a : H)).mp a.property
+  obtain ⟨y, hy⟩ := (mem_ofCayley_domain_iff U h1 (b : H)).mp b.property
   have ha : a = ⟨x - U x, sub_mem_ofCayley_domain U h1 x⟩ := Subtype.ext hx.symm
   have hb : b = ⟨y - U y, sub_mem_ofCayley_domain U h1 y⟩ := Subtype.ext hy.symm
   rw [ha, hb, ofCayley_apply_sub, ofCayley_apply_sub]
@@ -200,9 +203,9 @@ theorem le_ofCayley_iff {T : H →ₗ.[ℂ] H} {U : H →L[ℂ] H} (h1 : ∀ x :
     rw [U.map_smul, hU y, Prod.mk.injEq]
     constructor <;> match_scalars <;> first | ring1 | linear_combination -I_sq
 
-/-- Round-trip recovery of any partial linear map `A` with `-i ∈ A.resolventSet` from its Cayley
-transform `A.cayley`. -/
-theorem ofCayley_cayley_of_mem_resolventSet {A : H →ₗ.[ℂ] H} (hm : -I ∈ A.resolventSet)
+/-- Round-trip recovery of any partial linear map `A` with `-i ∈ A.continuousResolventSet` from
+its Cayley transform `A.cayley`. -/
+theorem ofCayley_cayley_of_mem_resolventSet {A : H →ₗ.[ℂ] H} (hm : -I ∈ A.continuousResolventSet)
     (h1 : ∀ x : H, A.cayley x = x → x = 0 := fun _ ↦ (cayley_apply_eq_self_iff hm).mp) :
     ofCayley A.cayley h1 = A := by
   apply eq_of_eq_graph; ext p
@@ -223,7 +226,7 @@ private lemma dense_domain_of_surjective_add_I (B : H →ₗ.[ℂ] H) (hsym : B.
     Submodule.eq_bot_iff]
   intro w hw
   obtain ⟨ψ, hψ⟩ := hplus w
-  have him := congrArg RCLike.im (Submodule.inner_right_of_mem_orthogonal ψ.2 hw)
+  have him := congrArg RCLike.im (Submodule.inner_right_of_mem_orthogonal ψ.property hw)
   rw [← hψ, inner_add_right, inner_smul_right, _root_.map_add, hsym.im_inner_self_apply ψ,
     zero_add, _root_.map_zero] at him
   have hre : RCLike.re (inner ℂ (ψ : H) (ψ : H)) = 0 := by
@@ -268,9 +271,9 @@ space is recovered from its Cayley transform via `ofCayley A.cayley _ = A`. -/
 @[simp]
 theorem ofCayley_cayley {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A)
     (h1 : ∀ x : H, A.cayley x = x → x = 0 :=
-      fun _ ↦ (cayley_apply_eq_self_iff (hA.mem_resolventSet_of_im_ne_zero (by simp))).mp) :
+      fun _ ↦ (cayley_apply_eq_self_iff hA.neg_I_mem_continuousResolventSet).mp) :
     ofCayley A.cayley h1 = A :=
-  ofCayley_cayley_of_mem_resolventSet (hA.mem_resolventSet_of_im_ne_zero (by simp)) h1
+  ofCayley_cayley_of_mem_resolventSet hA.neg_I_mem_continuousResolventSet h1
 
 end InverseCayleyHilbert
 
@@ -340,7 +343,7 @@ private lemma cayleyTwist_injective {A₀ : H →ₗ.[ℂ] H} (hA₀ : IsSelfAdj
 private lemma cayleyTwist_bad_subsingleton {A₀ : H →ₗ.[ℂ] H} (hA₀ : IsSelfAdjoint A₀) (u : H)
     {ζ₁ ζ₂ : ℂ} {x₁ x₂ : H} (hx₁ : x₁ ≠ 0) (hx₂ : x₂ ≠ 0)
     (hfix₁ : cayleyTwist A₀ u ζ₁ x₁ = x₁) (hfix₂ : cayleyTwist A₀ u ζ₂ x₂ = x₂) : ζ₁ = ζ₂ := by
-  have hm : -I ∈ A₀.resolventSet := hA₀.mem_resolventSet_of_im_ne_zero (by simp)
+  have hm : -I ∈ A₀.continuousResolventSet := hA₀.neg_I_mem_continuousResolventSet
   let c₁ : ℂ := (ζ₁ - 1) * ⟪u, x₁⟫_ℂ
   let c₂ : ℂ := (ζ₂ - 1) * ⟪u, x₂⟫_ℂ
   have hrel₁ : x₁ - A₀.cayley x₁ = c₁ • A₀.cayley u :=
@@ -397,7 +400,7 @@ defined partial linear map `T` on a complex Hilbert space admits at least one se
 extension `A₀` and satisfies `K_+(T) ≠ ⊥`, then `T` admits infinitely many distinct self-adjoint
 extensions. -/
 theorem infinite_selfAdjointExtensions_of_deficiencyPlus_ne_bot {T A₀ : H →ₗ.[ℂ] H}
-    (hd : Dense (T.domain : Set H)) (hTA₀ : T ≤ A₀) (hA₀ : IsSelfAdjoint A₀)
+    (_hd : Dense (T.domain : Set H)) (hTA₀ : T ≤ A₀) (hA₀ : IsSelfAdjoint A₀)
     (hdef : T.deficiencyPlus ≠ ⊥) :
     {A : H →ₗ.[ℂ] H | T ≤ A ∧ IsSelfAdjoint A}.Infinite := by
   have ⟨u₀, hu₀_mem, hu₀_ne⟩ : ∃ u₀ ∈ T.deficiencyPlus, u₀ ≠ 0 := by
@@ -408,7 +411,7 @@ theorem infinite_selfAdjointExtensions_of_deficiencyPlus_ne_bot {T A₀ : H →�
       inv_mul_cancel₀ (norm_ne_zero_iff.mpr hu₀_ne)]
   have hu_orth : ∀ y : T.domain, ⟪u, -I • (y : H) - T y⟫_ℂ = 0 := fun y ↦ by
     have hmem : u ∈ (T.smulSub (-I)).rangeᗮ :=
-      deficiencyPlus_eq_range_orthogonal hd ▸ T.deficiencyPlus.smul_mem _ hu₀_mem
+      deficiencyPlus_eq_range_orthogonal T ▸ T.deficiencyPlus.smul_mem _ hu₀_mem
     simpa only [neg_smul] using (Submodule.mem_orthogonal' _ u).mp hmem _
       (LinearMap.mem_range.mpr ⟨y, T.smulSub_apply (-I) y⟩)
   let S : Set ℂ := Set.range unitCircleSeq
@@ -423,18 +426,18 @@ theorem infinite_selfAdjointExtensions_of_deficiencyPlus_ne_bot {T A₀ : H →�
     ((Set.infinite_range_of_injective unitCircleSeq_injective).sdiff hbad_sub.finite).mono
       fun ζ (hζ : ζ ∈ S \ (S \ Good)) ↦ by_contra fun hng ↦ hζ.2 ⟨hζ.1, hng⟩
   have _ : Infinite Good := Good.infinite_coe_iff.mpr hGood_inf
-  let extOf : Good → H →ₗ.[ℂ] H := fun g ↦ ofCayley (cayleyTwist A₀ u g.1) g.2.2
+  let extOf : Good → H →ₗ.[ℂ] H := fun g ↦ ofCayley (cayleyTwist A₀ u g.val) g.property.2
   have hext_inj : Function.Injective extOf := fun g₁ g₂ hEq ↦
     Subtype.ext (cayleyTwist_injective hA₀ hu_norm (ofCayley_injective hEq))
   refine (Set.infinite_range_of_injective hext_inj).mono ?_
   rintro _ ⟨g, rfl⟩
-  refine ⟨(le_ofCayley_iff g.2.2).mpr fun y ↦ ?_, isSelfAdjoint_ofCayley g.2.2
-    ((isometry_cayley hA₀).comp (rankOneUnitary_isometry hu_norm g.2.1))
-    (hA₀.cayley_surjective.comp (rankOneUnitary_surjective hu_norm g.2.1))⟩
-  have hyA₀ : T y = A₀ ⟨(y : H), hTA₀.1 y.2⟩ := hTA₀.2 rfl
+  refine ⟨(le_ofCayley_iff g.property.2).mpr fun y ↦ ?_, isSelfAdjoint_ofCayley g.property.2
+    ((isometry_cayley hA₀).comp (rankOneUnitary_isometry hu_norm g.property.1))
+    (hA₀.cayley_surjective.comp (rankOneUnitary_surjective hu_norm g.property.1))⟩
+  have hyA₀ : T y = A₀ ⟨(y : H), hTA₀.1 y.property⟩ := hTA₀.2 rfl
   rw [cayleyTwist_apply, hu_orth y, mul_zero, zero_smul, add_zero, hyA₀]
-  exact cayley_neg_I_smul_sub_apply (hA₀.mem_resolventSet_of_im_ne_zero (by simp))
-    ⟨(y : H), hTA₀.1 y.2⟩
+  exact cayley_neg_I_smul_sub_apply hA₀.neg_I_mem_continuousResolventSet
+    ⟨(y : H), hTA₀.1 y.property⟩
 
 /-- If a densely defined operator `T` admits a self-adjoint extension `A₀` and satisfies
 `0 < T.deficiencyIndexPlus`, then `T` admits infinitely many self-adjoint extensions. -/
@@ -492,7 +495,7 @@ private lemma witnessA₀_isSelfAdjoint : IsSelfAdjoint witnessA₀ :=
 private lemma witnessA₀_surjective (v : SeqHilbert) :
     ∃ x : witnessA₀.domain, witnessA₀ x = v := by
   have hx_mem : Memℓp (fun n : ℕ ↦ v n / ((n + 1 : ℝ) : ℂ)) 2 :=
-    Memℓp.mono' (g := ⇑v) v.2 fun n ↦ by
+    Memℓp.mono' (g := ⇑v) v.memℓp fun n ↦ by
       rw [norm_div, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (by positivity)]
       exact div_le_self (norm_nonneg _) (by linarith)
   let x : SeqHilbert := ⟨fun n ↦ v n / ((n + 1 : ℝ) : ℂ), hx_mem⟩
@@ -501,7 +504,7 @@ private lemma witnessA₀_surjective (v : SeqHilbert) :
     rw [witnessA₀, MeasureTheory.lpDiagonalOp_domain, MeasureTheory.mem_lpDiagonalOpDomain_iff,
       show (fun i : ℕ ↦ ((i + 1 : ℝ) : ℂ) * x i) = ⇑v from
         funext fun n ↦ mul_div_cancel₀ (v n) (hne n)]
-    exact v.2
+    exact v.memℓp
   exact ⟨⟨x, hx_dom⟩, lp.ext <| funext fun n ↦
     (MeasureTheory.lpDiagonalOp_apply _ ⟨x, hx_dom⟩ n).trans (mul_div_cancel₀ (v n) (hne n))⟩
 
@@ -528,7 +531,7 @@ private lemma mem_witnessT_domain_iff (x : SeqHilbert) :
     LinearMap.mem_ker, LinearMap.comp_apply, ContinuousLinearMap.coe_coe, innerSL_apply_apply,
     Submodule.subtype_apply]
   refine ⟨fun ⟨⟨y, hyk, hyx⟩, _⟩ ↦ ?_, fun ⟨hx, hx0⟩ ↦ ⟨⟨⟨x, hx⟩, hx0, rfl⟩, hx⟩⟩
-  subst hyx; exact ⟨y.2, hyk⟩
+  subst hyx; exact ⟨y.property, hyk⟩
 
 private lemma witnessT_dense : Dense (witnessT.domain : Set SeqHilbert) := by
   rw [Submodule.dense_iff_topologicalClosure_eq_top, Submodule.topologicalClosure_eq_top_iff,
@@ -546,14 +549,14 @@ private lemma witnessT_dense : Dense (witnessT.domain : Set SeqHilbert) := by
       hx ▸ (Submodule.mem_orthogonal W v).mp hv harmonicVec (Submodule.subset_span rfl)
     have hyx : ⟪y, (x : SeqHilbert)⟫_ℂ = 0 :=
       (Submodule.mem_orthogonal' _ y).mp hy (x : SeqHilbert)
-        ((mem_witnessT_domain_iff _).mpr ⟨x.2, hv0⟩)
+        ((mem_witnessT_domain_iff _).mpr ⟨x.property, hv0⟩)
     rw [← hx, witnessA₀_isSelfAdjoint.isFormalAdjoint x z, hz, ← inner_conj_symm, hyx,
       _root_.map_zero]
   rw [Submodule.orthogonal_orthogonal, Submodule.mem_span_singleton] at hzw
   obtain ⟨a, ha⟩ := hzw
   have ha0 : a = 0 := by_contra fun hne ↦ by
     have hmem := (MeasureTheory.mem_lpDiagonalOpDomain_iff_summable _ _).mp
-      (MeasureTheory.lpDiagonalOp_domain _ ▸ (ha ▸ z.2 : a • harmonicVec ∈ witnessA₀.domain))
+      (MeasureTheory.lpDiagonalOp_domain _ ▸ (ha ▸ z.property : a • harmonicVec ∈ witnessA₀.domain))
     have hconst : (fun n : ℕ ↦ ‖((n + 1 : ℝ) : ℂ)‖ ^ 2 * ‖(a • harmonicVec) n‖ ^ 2) =
         fun _ ↦ ‖a‖ ^ 2 := funext fun n ↦ by
       have hn : ((n + 1 : ℝ) : ℂ) ≠ 0 := ofReal_ne_zero.mpr (by positivity)
@@ -569,7 +572,7 @@ private lemma witnessT_deficiencyPlus_ne_bot : witnessT.deficiencyPlus ≠ ⊥ :
   have hden_ne : ∀ n : ℕ, ((n + 1 : ℝ) : ℂ) - I ≠ 0 := fun n h ↦ by
     have him := congrArg Complex.im h; simp at him
   have hu_lp : Memℓp (fun n : ℕ ↦ (1 : ℂ) / (((n + 1 : ℝ) : ℂ) - I)) 2 :=
-    Memℓp.mono' (g := ⇑harmonicVec) harmonicVec.2 fun n ↦ by
+    Memℓp.mono' (g := ⇑harmonicVec) harmonicVec.memℓp fun n ↦ by
       change ‖(1 : ℂ) / (((n + 1 : ℝ) : ℂ) - I)‖ ≤ ‖(1 : ℂ) / ((n + 1 : ℝ) : ℂ)‖
       rw [norm_div, norm_div, norm_one, Complex.norm_real, Real.norm_eq_abs,
         abs_of_nonneg (by positivity)]
@@ -578,9 +581,9 @@ private lemma witnessT_deficiencyPlus_ne_bot : witnessT.deficiencyPlus ≠ ⊥ :
       exact one_div_le_one_div_of_le (by positivity) (h1.trans (Complex.abs_re_le_norm _))
   let uPlus : SeqHilbert := ⟨fun n ↦ (1 : ℂ) / (((n + 1 : ℝ) : ℂ) - I), hu_lp⟩
   have hu_def : uPlus ∈ witnessT.deficiencyPlus := by
-    rw [deficiencyPlus_eq_range_orthogonal witnessT_dense, Submodule.mem_orthogonal']
+    rw [deficiencyPlus_eq_range_orthogonal witnessT, Submodule.mem_orthogonal']
     intro y hy; obtain ⟨x, rfl⟩ := LinearMap.mem_range.mp hy
-    obtain ⟨hxA₀, hx0⟩ := (mem_witnessT_domain_iff (x : SeqHilbert)).mp x.2
+    obtain ⟨hxA₀, hx0⟩ := (mem_witnessT_domain_iff (x : SeqHilbert)).mp x.property
     have hTx : witnessT x = witnessA₀ ⟨(x : SeqHilbert), hxA₀⟩ := witnessA₀.domRestrict_apply rfl
     rw [smulSub_apply, hTx]
     have htsum : ⟪uPlus, (-I) • (x : SeqHilbert) - witnessA₀ ⟨(x : SeqHilbert), hxA₀⟩⟫_ℂ =
@@ -599,7 +602,7 @@ private lemma witnessT_deficiencyPlus_ne_bot : witnessT.deficiencyPlus ≠ ⊥ :
         rw [_root_.map_div₀, _root_.map_one, Complex.conj_ofReal]
       have hAp : witnessA₀ ⟨(x : SeqHilbert), hxA₀⟩ n = ((n + 1 : ℝ) : ℂ) * (x : SeqHilbert) n :=
         MeasureTheory.lpDiagonalOp_apply _ _ n
-      simp only [lp.coeFn_sub, lp.coeFn_smul, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
+      simp only [FunLike.coe_sub, FunLike.coe_smul, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
         RCLike.inner_apply, hAp, hcu, hch]
       field_simp [hn1, hn2]; ring
     rw [htsum, hx0, neg_zero]

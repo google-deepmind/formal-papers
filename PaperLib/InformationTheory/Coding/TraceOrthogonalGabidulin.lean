@@ -60,6 +60,11 @@ normal basis duality:
   `Gabidulin.exists_isTraceOrthogonalNormalBasis_zmod_two_fin_twentyOne`: trace-orthogonal normal
   bases, coprime compositum closure, trace-duality of Gabidulin codes, and witnesses over
   $\mathbb{F}_2$ in degrees $3$, $7$, and $21$.
+
+## References
+
+* Nicolas Delfosse, Gilles Zémor, *Correction of circuit faults in a stacked quantum memory
+  using rank-metric codes*, arXiv:2411.09173 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -129,7 +134,7 @@ theorem basisRank_eq_finrank_span (b : Module.Basis (Fin n) F E) (v : Fin n → 
   have hmap : (Submodule.span F (Set.range v)).map e.toLinearMap =
       Submodule.span F (Set.range (basisColMatrix b v).col) := by
     rw [Submodule.map_span, ← Set.range_comp]; rfl
-  rw [basisRank_def, Matrix.rank_eq_finrank_span_cols, ← hmap]
+  rw [basisRank_def, ← Matrix.finrank_span_range_col, ← hmap]
   exact LinearEquiv.finrank_map_eq e (Submodule.span F (Set.range v))
 
 /-- The zero vector has rank weight `0`. -/
@@ -142,7 +147,8 @@ theorem basisRank_zero (b : Module.Basis (Fin n) F E) :
 @[simp]
 theorem basisRank_eq_zero_iff (b : Module.Basis (Fin n) F E) {v : Fin n → E} :
     basisRank b v = 0 ↔ v = 0 := by
-  rw [basisRank_def, Matrix.rank, Submodule.finrank_eq_zero, LinearMap.range_eq_bot]
+  rw [basisRank_def, ← Matrix.finrank_range_mulVecLin, Submodule.finrank_eq_zero,
+    LinearMap.range_eq_bot]
   refine ⟨fun h ↦ (basisColMatrix_injective b) ?_, fun h ↦ by simp [h]⟩
   rw [basisColMatrix_zero]; ext i j
   simpa using congrFun (LinearMap.congr_fun h (Pi.single j 1)) i
@@ -156,8 +162,9 @@ theorem basisRank_le (b : Module.Basis (Fin n) F E) (v : Fin n → E) :
 /-- Triangle inequality for rank weight. -/
 theorem basisRank_add_le (b : Module.Basis (Fin n) F E) (u v : Fin n → E) :
     basisRank b (u + v) ≤ basisRank b u + basisRank b v := by
-  rw [basisRank_def, basisRank_def, basisRank_def, basisColMatrix_add]
-  dsimp only [Matrix.rank]
+  rw [basisRank_def, basisRank_def, basisRank_def, basisColMatrix_add,
+    ← Matrix.finrank_range_mulVecLin, ← Matrix.finrank_range_mulVecLin,
+    ← Matrix.finrank_range_mulVecLin]
   have hle : LinearMap.range (basisColMatrix b u + basisColMatrix b v).mulVecLin ≤
       LinearMap.range (basisColMatrix b u).mulVecLin ⊔
         LinearMap.range (basisColMatrix b v).mulVecLin := by
@@ -267,27 +274,28 @@ theorem finrank_add_minRankDist_le_add_one (b : Module.Basis (Fin n) F E)
   let d := minRankDist b C
   let m := n - (d - 1)
   let proj : (Fin n → E) →ₗ[E] (Fin m → E) :=
-    { toFun := fun v i ↦ v ⟨i.1, by omega⟩, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
+    { toFun := fun v i ↦ v ⟨i.val, by omega⟩, map_add' := fun _ _ ↦ rfl, map_smul' :=
+        fun _ _ ↦ rfl }
   have hinj : Function.Injective (proj.comp C.subtype) := by
     rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
     rintro ⟨c, hc⟩ hker
     rw [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.subtype_apply] at hker
     by_contra hne
     have hc_ne : c ≠ 0 := fun h ↦ hne (Subtype.ext h)
-    have hvan : ∀ j : Fin n, j.1 < m → c j = 0 := fun j hj ↦ congrFun hker ⟨j.1, hj⟩
-    let tail : Fin (d - 1) → E := fun r ↦ c ⟨m + r.1, by dsimp only [m]; omega⟩
+    have hvan : ∀ j : Fin n, j.val < m → c j = 0 := fun j hj ↦ congrFun hker ⟨j.val, hj⟩
+    let tail : Fin (d - 1) → E := fun r ↦ c ⟨m + r.val, by dsimp only [m]; omega⟩
     let evalTail : (Fin (d - 1) → F) →ₗ[F] E :=
       { toFun := fun f ↦ ∑ r : Fin (d - 1), f r • tail r
         map_add' := fun f₁ f₂ ↦ by simp [add_smul, Finset.sum_add_distrib]
         map_smul' := fun a f ↦ by simp [Finset.smul_sum, smul_smul] }
     have hspan_le : Submodule.span F (Set.range c) ≤ LinearMap.range evalTail := by
       rw [Submodule.span_le]; rintro _ ⟨j, rfl⟩
-      by_cases hj : j.1 < m
+      by_cases hj : j.val < m
       · rw [hvan j hj]; exact Submodule.zero_mem _
-      · have hj2 := j.2
-        have hidx : (⟨m + (j.1 - m), by dsimp only [m]; omega⟩ : Fin n) = j := by
+      · have hj2 := j.isLt
+        have hidx : (⟨m + (j.val - m), by dsimp only [m]; omega⟩ : Fin n) = j := by
           ext; dsimp only [m]; omega
-        refine ⟨Pi.single ⟨j.1 - m, by dsimp only [m]; omega⟩ 1, ?_⟩
+        refine ⟨Pi.single ⟨j.val - m, by dsimp only [m]; omega⟩ 1, ?_⟩
         simp [evalTail, tail, hidx]
     have hrank_le : basisRank b c ≤ d - 1 := by
       rw [basisRank_eq_finrank_span]
@@ -389,7 +397,7 @@ private lemma finrank_rootSubmodule_le_of_natDegree_le {k : ℕ} (b : Module.Bas
   have hsub : Finset.univ.map emb ⊆ P.roots.toFinset := by
     intro x hx; obtain ⟨w, -, rfl⟩ := Finset.mem_map.mp hx
     rw [Multiset.mem_toFinset, Polynomial.mem_roots hP_ne, Polynomial.IsRoot.def]
-    exact (hP.mem_rootSubmodule).mp w.2
+    exact (hP.mem_rootSubmodule).mp w.property
   have hcard : q ^ Module.finrank F W ≤ q ^ (k - 1) := by
     calc q ^ Module.finrank F W = Fintype.card W :=
           (Module.card_eq_pow_finrank (K := F) (V := W)).symm
@@ -439,7 +447,7 @@ theorem le_basisRank_of_mem_gabidulinCode (b : Module.Basis (Fin n) F E) {k : �
     · rw [Submodule.span_le]; rintro _ ⟨j, rfl⟩; refine ⟨Pi.single j 1, ?_⟩; simp [Φ]
   have hker : LinearMap.ker Φ = W.comap b.equivFun.symm.toLinearMap := by
     ext c
-    simp only [LinearMap.mem_ker, Submodule.mem_comap, LinearEquiv.coe_coe]
+    simp only [LinearMap.mem_ker, Submodule.mem_comap, LinearEquiv.coe_toLinearMap]
     have hΦc : Φ c = hP.evalLinearMap (b.equivFun.symm c) := by
       change (∑ j : Fin n, c j • qPolyEval b g j) = _
       conv_rhs => rw [b.equivFun_symm_apply, map_sum]
@@ -609,8 +617,8 @@ theorem IsTraceOrthogonalNormalBasis.frobeniusPow_isTraceOrthogonalNormalBasis {
         _ = (α ^ (q ^ n) ^ (m / n)) ^ q ^ (m % n) := by rw [mul_comm, pow_mul]
         _ = α ^ q ^ (m % n) := by rw [hiter]
     intro i j
-    let i' : Fin n := ⟨(r + i.1) % n, Nat.mod_lt _ hn_pos⟩
-    let j' : Fin n := ⟨(r + j.1) % n, Nat.mod_lt _ hn_pos⟩
+    let i' : Fin n := ⟨(r + i.val) % n, Nat.mod_lt _ hn_pos⟩
+    let j' : Fin n := ⟨(r + j.val) % n, Nat.mod_lt _ hn_pos⟩
     have hi : FiniteField.frobeniusOrbitTuple F E n (α ^ q ^ r) i =
         FiniteField.frobeniusOrbitTuple F E n α i' := by
       simp only [FiniteField.frobeniusOrbitTuple_apply]; rw [← pow_mul, ← pow_add, hpow_mod]
@@ -619,15 +627,16 @@ theorem IsTraceOrthogonalNormalBasis.frobeniusPow_isTraceOrthogonalNormalBasis {
       simp only [FiniteField.frobeniusOrbitTuple_apply]; rw [← pow_mul, ← pow_add, hpow_mod]
     have hij_iff : i' = j' ↔ i = j := by
       refine ⟨fun heq ↦ ?_, by rintro rfl; rfl⟩
-      have hmod : (r + i.1) % n = (r + j.1) % n := congrArg Fin.val heq
+      have hmod : (r + i.val) % n = (r + j.val) % n := congrArg Fin.val heq
       let r' := r % n
       have hr' : r' < n := Nat.mod_lt r hn_pos
       have hred : ∀ x < n, (r' + x) % n = if r' + x < n then r' + x else r' + x - n := fun x hx ↦ by
         split_ifs with h
         · exact Nat.mod_eq_of_lt h
         · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
-      have hmod' : (r' + i.1) % n = (r' + j.1) % n := by simpa [r', Nat.add_mod_left] using hmod
-      rw [hred i.1 i.2, hred j.1 j.2] at hmod'; split_ifs at hmod' <;> exact Fin.ext (by omega)
+      have hmod' : (r' + i.val) % n = (r' + j.val) % n := by simpa [r', Nat.add_mod_left] using hmod
+      rw [hred i.val i.isLt, hred j.val j.isLt] at hmod'; split_ifs at hmod' <;> exact Fin.ext
+          (by omega)
     change Algebra.trace F E
       (FiniteField.frobeniusOrbitTuple F E n (α ^ q ^ r) i *
         FiniteField.frobeniusOrbitTuple F E n (α ^ q ^ r) j) = if i = j then 1 else 0
@@ -717,7 +726,7 @@ private lemma finrank_traceDual_eq (F : Type*) {E : Type*} [Field F] [Field E] [
   have hmap : ((traceDual F C).restrictScalars F).map e.toLinearMap =
       (C.restrictScalars F).dualAnnihilator := by
     ext φ; simp only [Submodule.mem_map, Submodule.restrictScalars_mem, mem_traceDual_iff,
-      LinearEquiv.coe_coe, Submodule.mem_dualAnnihilator]
+      LinearEquiv.coe_toLinearMap, Submodule.mem_dualAnnihilator]
     refine ⟨by rintro ⟨v, hv, rfl⟩ u hu; exact hv u hu, fun hφ ↦ ⟨e.symm φ, fun u hu ↦ ?_,
       e.apply_symm_apply φ⟩⟩
     have hval : e (e.symm φ) u = φ u := DFunLike.congr_fun (e.apply_symm_apply φ) u
@@ -806,8 +815,8 @@ theorem gabidulinCode_traceDual {F E : Type*} [Field F] [Fintype F] [Field E] [F
     rw [Finset.sum_comm]; refine Finset.sum_eq_zero fun s _ ↦ ?_
     rw [Finset.sum_comm]; refine Finset.sum_eq_zero fun t _ ↦ ?_
     let c := g.coeff s * h.coeff t
-    let sFin : Fin n := ⟨s.1, by omega⟩
-    let rtFin : Fin n := ⟨r + t.1, by omega⟩
+    let sFin : Fin n := ⟨s.val, by omega⟩
+    let rtFin : Fin n := ⟨r + t.val, by omega⟩
     have hne_idx : sFin ≠ rtFin := fun heq ↦ by
       have := congrArg Fin.val heq; dsimp [sFin, rtFin] at this; omega
     have htr_zero : Algebra.trace F E
@@ -833,7 +842,7 @@ theorem gabidulinCode_traceDual {F E : Type*} [Field F] [Fintype F] [Field E] [F
           (FiniteField.frobeniusOrbitTuple F E n α sFin *
             FiniteField.frobeniusOrbitTuple F E n α rtFin)) ^ q ^ (j : ℕ) =
           c * (α ^ q ^ (s : ℕ) * α ^ q ^ (r + (t : ℕ))) ^ q ^ (j : ℕ) := by
-        rw [mul_pow, ← pow_mul, ← pow_add, Nat.sub_add_cancel j.2.le, hpow_n]
+        rw [mul_pow, ← pow_mul, ← pow_add, Nat.sub_add_cancel j.isLt.le, hpow_n]
         simp only [FiniteField.frobeniusOrbitTuple_apply, sFin, rtFin, q]
       rw [hterm_eq, ← htrace_pow (j : ℕ) (c ^ q ^ (n - (j : ℕ)) *
         (FiniteField.frobeniusOrbitTuple F E n α sFin *
@@ -845,20 +854,20 @@ theorem gabidulinCode_traceDual {F E : Type*} [Field F] [Fintype F] [Field E] [F
       rw [FiniteField.algebraMap_trace_eq_sum_pow]
       have hn_pos : 0 < n := Nat.pos_of_ne_zero hn_ne
       let e : Fin n ≃ Fin n :=
-        { toFun := fun j ↦ ⟨(n - j.1) % n, Nat.mod_lt _ hn_pos⟩
-          invFun := fun j ↦ ⟨(n - j.1) % n, Nat.mod_lt _ hn_pos⟩
+        { toFun := fun j ↦ ⟨(n - j.val) % n, Nat.mod_lt _ hn_pos⟩
+          invFun := fun j ↦ ⟨(n - j.val) % n, Nat.mod_lt _ hn_pos⟩
           left_inv := fun j ↦ by
-            ext; dsimp only; rcases eq_or_ne j.1 0 with hj0 | hj_ne
+            ext; dsimp only; rcases eq_or_ne j.val 0 with hj0 | hj_ne
             · simp [hj0]
-            · have h1 : (n - j.1) % n = n - j.1 := Nat.mod_eq_of_lt (by omega)
+            · have h1 : (n - j.val) % n = n - j.val := Nat.mod_eq_of_lt (by omega)
               rw [h1, Nat.mod_eq_of_lt (by omega)]; omega
           right_inv := fun j ↦ by
-            ext; dsimp only; rcases eq_or_ne j.1 0 with hj0 | hj_ne
+            ext; dsimp only; rcases eq_or_ne j.val 0 with hj0 | hj_ne
             · simp [hj0]
-            · have h1 : (n - j.1) % n = n - j.1 := Nat.mod_eq_of_lt (by omega)
+            · have h1 : (n - j.val) % n = n - j.val := Nat.mod_eq_of_lt (by omega)
               rw [h1, Nat.mod_eq_of_lt (by omega)]; omega }
       have hterm_eq : ∀ j : Fin n, c ^ q ^ (n - (j : ℕ)) = c ^ q ^ (e j : ℕ) := fun j ↦ by
-        dsimp [e]; rcases eq_or_ne j.1 0 with hj0 | hj_ne
+        dsimp [e]; rcases eq_or_ne j.val 0 with hj0 | hj_ne
         · simp [hj0, hpow_n]
         · rw [Nat.mod_eq_of_lt (by omega)]
       simp_rw [hterm_eq]
@@ -1071,20 +1080,20 @@ theorem IsTraceOrthogonalNormalBasis.mul_of_coprime_finrank {F L : Type*} [Field
       rw [← pow_mul, ← pow_add, Nat.mod_add_div]
     rw [hdiv, mul_comm (q ^ (m % n₂)), pow_mul, hiter]
   intro i j
-  let i₁ : Fin n₁ := ⟨i.1 % n₁, Nat.mod_lt _ hn₁_pos⟩
-  let j₁ : Fin n₁ := ⟨j.1 % n₁, Nat.mod_lt _ hn₁_pos⟩
-  let i₂ : Fin n₂ := ⟨i.1 % n₂, Nat.mod_lt _ hn₂_pos⟩
-  let j₂ : Fin n₂ := ⟨j.1 % n₂, Nat.mod_lt _ hn₂_pos⟩
+  let i₁ : Fin n₁ := ⟨i.val % n₁, Nat.mod_lt _ hn₁_pos⟩
+  let j₁ : Fin n₁ := ⟨j.val % n₁, Nat.mod_lt _ hn₁_pos⟩
+  let i₂ : Fin n₂ := ⟨i.val % n₂, Nat.mod_lt _ hn₂_pos⟩
+  let j₂ : Fin n₂ := ⟨j.val % n₂, Nat.mod_lt _ hn₂_pos⟩
   have horb : ∀ k : Fin n,
       FiniteField.frobeniusOrbitTuple F L n ((α₁ : L) * (α₂ : L)) k =
-        ((FiniteField.frobeniusOrbitTuple F E₁ n₁ α₁ ⟨k.1 % n₁, Nat.mod_lt _ hn₁_pos⟩ : E₁) : L) *
+        ((FiniteField.frobeniusOrbitTuple F E₁ n₁ α₁ ⟨k.val % n₁, Nat.mod_lt _ hn₁_pos⟩ : E₁) : L) *
           ((FiniteField.frobeniusOrbitTuple F E₂ n₂ α₂
-            ⟨k.1 % n₂, Nat.mod_lt _ hn₂_pos⟩ : E₂) : L) := fun k ↦ by
+            ⟨k.val % n₂, Nat.mod_lt _ hn₂_pos⟩ : E₂) : L) := fun k ↦ by
     simp only [FiniteField.frobeniusOrbitTuple_apply, mul_pow]
     rw [← IntermediateField.coe_pow, ← IntermediateField.coe_pow]
-    change (↑(α₁ ^ q ^ k.1) : L) * ↑(α₂ ^ q ^ k.1) =
-      ↑(α₁ ^ q ^ (k.1 % n₁)) * ↑(α₂ ^ q ^ (k.1 % n₂))
-    rw [hpow₁ k.1, hpow₂ k.1]
+    change (↑(α₁ ^ q ^ k.val) : L) * ↑(α₂ ^ q ^ k.val) =
+      ↑(α₁ ^ q ^ (k.val % n₁)) * ↑(α₂ ^ q ^ (k.val % n₂))
+    rw [hpow₁ k.val, hpow₂ k.val]
   change Algebra.trace F L
     (FiniteField.frobeniusOrbitTuple F L n ((α₁ : L) * (α₂ : L)) i *
       FiniteField.frobeniusOrbitTuple F L n ((α₁ : L) * (α₂ : L)) j) = if i = j then 1 else 0
@@ -1102,12 +1111,12 @@ theorem IsTraceOrthogonalNormalBasis.mul_of_coprime_finrank {F L : Type*} [Field
   rw [hrearrange, trace_mul_of_sup_eq_top hcop hsup, hα₁ i₁ j₁, hα₂ i₂ j₂]
   have hcrt : i₁ = j₁ ∧ i₂ = j₂ ↔ i = j := by
     refine ⟨fun ⟨h1, h2⟩ ↦ Fin.ext ?_, fun h ↦ by subst h; exact ⟨rfl, rfl⟩⟩
-    have hm1 : i.1 ≡ j.1 [MOD n₁] := congrArg Fin.val h1
-    have hm2 : i.1 ≡ j.1 [MOD n₂] := congrArg Fin.val h2
-    have hmul_mod : i.1 ≡ j.1 [MOD n₁ * n₂] :=
+    have hm1 : i.val ≡ j.val [MOD n₁] := congrArg Fin.val h1
+    have hm2 : i.val ≡ j.val [MOD n₂] := congrArg Fin.val h2
+    have hmul_mod : i.val ≡ j.val [MOD n₁ * n₂] :=
       (Nat.modEq_and_modEq_iff_modEq_mul hcop).mp ⟨hm1, hm2⟩
-    have hi_lt : i.1 < n₁ * n₂ := hn_eq ▸ i.2
-    have hj_lt : j.1 < n₁ * n₂ := hn_eq ▸ j.2
+    have hi_lt : i.val < n₁ * n₂ := hn_eq ▸ i.isLt
+    have hj_lt : j.val < n₁ * n₂ := hn_eq ▸ j.isLt
     simpa [Nat.ModEq, Nat.mod_eq_of_lt hi_lt, Nat.mod_eq_of_lt hj_lt] using hmul_mod
   by_cases hij : i = j
   · obtain ⟨h1, h2⟩ := hcrt.mpr hij
@@ -1336,7 +1345,7 @@ theorem exists_isTraceOrthogonalNormalBasis_zmod_two_fin_seven :
     wlog hab : a ≤ b generalizing a b
     · rw [mul_comm, this b a (le_of_not_ge hab)]
       by_cases heq : a = b <;> simp [heq, eq_comm]
-    let d : Fin 7 := ⟨b.1 - a.1, by omega⟩
+    let d : Fin 7 := ⟨b.val - a.val, by omega⟩
     have hb_eq : (b : ℕ) = (d : ℕ) + (a : ℕ) := by dsimp [d]; omega
     have hprod : α ^ 2 ^ (a : ℕ) * α ^ 2 ^ (b : ℕ) = (α * α ^ 2 ^ (d : ℕ)) ^ 2 ^ (a : ℕ) := by
       rw [hb_eq, pow_add, pow_mul, mul_pow]

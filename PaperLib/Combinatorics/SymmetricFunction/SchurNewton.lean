@@ -53,6 +53,11 @@ majorization, Schur polynomials, and semistandard Young tableaux:
 - `YoungDiagram.rowAdd`, `YoungDiagram.rowNSmul`, `YoungDiagram.rowSumFin`
 - `YoungDiagram.exists_ssyt_decomp_rowAdd`, `YoungDiagram.exists_boundedSSYT_decomp_rowAdd`,
   `YoungDiagram.exists_boundedSSYT_decomp_rowSumFin`
+
+## References
+
+* Su Ji Hong, George D. Nasr, *IDP for 2-Partition Maximal Symmetric Polytopes*,
+  arXiv:2501.04191 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -565,10 +570,10 @@ theorem not_hasSaturatedNewtonPolytope_X_sq_add_X_sq :
     simp at h0
   have h0_supp : Finsupp.single (0 : Fin 2) 2 ∈ f.support := by
     rw [mem_support_iff]
-    simp [f, coeff_X_pow, hne01.symm]
+    simp [f, coeff_X_pow, hne01]
   have h1_supp : Finsupp.single (1 : Fin 2) 2 ∈ f.support := by
     rw [mem_support_iff]
-    simp [f, coeff_X_pow, hne01]
+    simp [f, coeff_X_pow, hne01.symm]
   have hmid : (fun _ : Fin 2 ↦ ((1 : ℤ) : ℝ)) ∈ f.newtonPolytope := by
     have hconv := (convex_newtonPolytope f)
       (exponentCast_mem_newtonPolytope h0_supp)
@@ -587,10 +592,10 @@ theorem not_hasSaturatedNewtonPolytope_X_sq_add_X_sq :
     have := congrFun hu_eq 1
     norm_num [exponentCast_apply] at this
     exact_mod_cast this
-  have hne_u0 : Finsupp.single (0 : Fin 2) 2 ≠ u := fun h ↦ by
+  have hne_u0 : u ≠ Finsupp.single (0 : Fin 2) 2 := fun h ↦ by
     have := Finsupp.ext_iff.mp h 1
     simp [hu1] at this
-  have hne_u1 : Finsupp.single (1 : Fin 2) 2 ≠ u := fun h ↦ by
+  have hne_u1 : u ≠ Finsupp.single (1 : Fin 2) 2 := fun h ↦ by
     have := Finsupp.ext_iff.mp h 0
     simp [hu0] at this
   rw [mem_support_iff] at hu
@@ -649,8 +654,8 @@ theorem rowLen_rowAdd (μ ν : YoungDiagram) (i : ℕ) :
   · exact rowLen_ofRowLensFin _ _ ⟨i, hi⟩
   · have hi_ge : max (μ.colLen 0) (ν.colLen 0) ≤ i := Nat.not_lt.mp hi
     rw [rowLen_ofRowLensFin_eq_zero_of_le _ (rowAdd_anti μ ν) hi_ge,
-      rowLen_eq_zero_of_colLen_le ((le_max_left _ _).trans hi_ge),
-      rowLen_eq_zero_of_colLen_le ((le_max_right _ _).trans hi_ge)]
+      rowLen_eq_zero_iff.mpr ((le_max_left _ _).trans hi_ge),
+      rowLen_eq_zero_iff.mpr ((le_max_right _ _).trans hi_ge)]
 
 /-- Cell membership in `μ.rowAdd ν`. -/
 theorem mem_rowAdd_iff {μ ν : YoungDiagram} {c : ℕ × ℕ} :
@@ -719,7 +724,7 @@ theorem rowLen_rowNSmul (k : ℕ) (μ : YoungDiagram) (i : ℕ) :
   · exact rowLen_ofRowLensFin _ _ ⟨i, hi⟩
   · have hi_ge : μ.colLen 0 ≤ i := Nat.not_lt.mp hi
     rw [rowLen_ofRowLensFin_eq_zero_of_le _ (rowNSmul_anti k μ) hi_ge,
-      rowLen_eq_zero_of_colLen_le hi_ge, mul_zero]
+      rowLen_eq_zero_iff.mpr hi_ge, mul_zero]
 
 /-- `rowNSmul k μ` has at most `μ.colLen 0` rows. -/
 theorem colLen_zero_rowNSmul_le (k : ℕ) (μ : YoungDiagram) :
@@ -988,7 +993,7 @@ private theorem content_pullbackSSYT_add {μ ν : YoungDiagram}
     obtain ⟨rfl, hsnd⟩ := Prod.mk.inj hab
     exact congrArg (i₁, ·) ((strictMono_splitColRight μ ν).injective hsnd)
   ext a
-  rw [Finsupp.add_apply, SemistandardYoungTableau.content_apply,
+  rw [add_apply, SemistandardYoungTableau.content_apply,
     SemistandardYoungTableau.content_apply, SemistandardYoungTableau.content_apply]
   let F₁ := μ.cells.filter fun p ↦ pullbackSSYTLeft T p.1 p.2 = a
   let F₂ := ν.cells.filter fun p ↦ pullbackSSYTRight T p.1 p.2 = a
@@ -1073,25 +1078,25 @@ theorem exists_boundedSSYT_decomp_rowAdd {N : ℕ} {μ ν : YoungDiagram}
       TauCeti.BoundedSSYT.weight T₁ + TauCeti.BoundedSSYT.weight T₂ =
         TauCeti.BoundedSSYT.weight T := by
   let T₁ : TauCeti.BoundedSSYT N μ :=
-    ⟨pullbackSSYTLeft T.1, fun i c hic ↦ by
-      change (if (i, c) ∈ μ then T.1 i (splitColLeft μ ν c) else 0) < N
+    ⟨pullbackSSYTLeft T.val, fun i c hic ↦ by
+      change (if (i, c) ∈ μ then T.val i (splitColLeft μ ν c) else 0) < N
       rw [ite_eq_left hic]
-      refine T.2 i (splitColLeft μ ν c) ?_
+      refine T.property i (splitColLeft μ ν c) ?_
       rw [mem_iff_lt_colLen, colLen_rowAdd_splitColLeft, ← mem_iff_lt_colLen]
       exact hic⟩
   let T₂ : TauCeti.BoundedSSYT N ν :=
-    ⟨pullbackSSYTRight T.1, fun i c hic ↦ by
-      change (if (i, c) ∈ ν then T.1 i (splitColRight μ ν c) else 0) < N
+    ⟨pullbackSSYTRight T.val, fun i c hic ↦ by
+      change (if (i, c) ∈ ν then T.val i (splitColRight μ ν c) else 0) < N
       rw [ite_eq_left hic]
-      refine T.2 i (splitColRight μ ν c) ?_
+      refine T.property i (splitColRight μ ν c) ?_
       rw [mem_iff_lt_colLen, colLen_rowAdd_splitColRight, ← mem_iff_lt_colLen]
       exact hic⟩
   refine ⟨T₁, T₂, ?_⟩
   ext i
-  rw [Finsupp.add_apply, TauCeti.BoundedSSYT.weight_apply, TauCeti.BoundedSSYT.weight_apply,
+  rw [add_apply, TauCeti.BoundedSSYT.weight_apply, TauCeti.BoundedSSYT.weight_apply,
     TauCeti.BoundedSSYT.weight_apply]
-  have h := Finsupp.ext_iff.mp (content_pullbackSSYT_add T.1) (i : ℕ)
-  simpa [Finsupp.add_apply] using h
+  have h := Finsupp.ext_iff.mp (content_pullbackSSYT_add T.val) (i : ℕ)
+  simpa [add_apply] using h
 
 private def castBoundedSSYT {N : ℕ} {μ ν : YoungDiagram} (h : μ = ν)
     (T : TauCeti.BoundedSSYT N μ) : TauCeti.BoundedSSYT N ν :=
@@ -1115,7 +1120,7 @@ theorem exists_boundedSSYT_decomp_rowSumFin {N t : ℕ} (f : Fin t → YoungDiag
     refine ⟨fun j ↦ j.elim0, ?_⟩
     rw [Fin.sum_univ_zero]
     ext i
-    rw [Finsupp.coe_zero, Pi.zero_apply, TauCeti.BoundedSSYT.weight_apply,
+    rw [FunLike.coe_zero, Pi.zero_apply, TauCeti.BoundedSSYT.weight_apply,
       SemistandardYoungTableau.content_apply]
     symm
     rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]

@@ -57,6 +57,11 @@ semi-B-Fredholm, and left/right B-Fredholm bounded linear operators on Banach sp
 * `ContinuousLinearMap.isLeftBFredholm_one`, `ContinuousLinearMap.isRightBFredholm_one`,
   `ContinuousLinearMap.isBFredholm_one`, `ContinuousLinearMap.isLeftBFredholm_zero`,
   `ContinuousLinearMap.isRightBFredholm_zero`, `ContinuousLinearMap.isBFredholm_zero`.
+
+## References
+
+* Kai Yan, *On the spectral identities and fundamental properties of one-sided Drazin inverses
+  in Banach algebras*, arXiv:2504.18995 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -316,13 +321,13 @@ theorem ker_pow_monotone (T : X →L[𝕜] X) {n m : ℕ} (hnm : n ≤ m) :
 
 private noncomputable def rangePowZeroEquiv (T : X →L[𝕜] X) :
     (((T ^ 0).range : Submodule 𝕜 X) : Type _) ≃L[𝕜] X where
-  toFun y := y.1
+  toFun y := y.val
   invFun x := ⟨x, ⟨x, rfl⟩⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
-  continuous_toFun := continuous_subtype_val
+  continuous_toFun := continuous_subtypeVal
   continuous_invFun := continuous_id.subtype_mk _
 
 private lemma isClosed_range_pow_zero (T : X →L[𝕜] X) :
@@ -332,14 +337,14 @@ private lemma isClosed_range_pow_zero (T : X →L[𝕜] X) :
 
 private noncomputable def restrictRangePowZeroKerEquiv (T : X →L[𝕜] X) :
     (T.restrictRangePow 0).ker ≃L[𝕜] T.ker where
-  toFun y := ⟨y.1.1, Subtype.ext_iff.mp y.2⟩
-  invFun x := ⟨⟨x.1, ⟨x.1, rfl⟩⟩, Subtype.ext x.2⟩
+  toFun y := ⟨y.val.val, Subtype.ext_iff.mp y.property⟩
+  invFun x := ⟨⟨x.val, ⟨x.val, rfl⟩⟩, Subtype.ext x.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
-  continuous_toFun := (continuous_subtype_val.comp continuous_subtype_val).subtype_mk _
-  continuous_invFun := ((continuous_subtype_val).subtype_mk _).subtype_mk _
+  continuous_toFun := (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _
+  continuous_invFun := ((continuous_subtypeVal).subtype_mk _).subtype_mk _
 
 private lemma restrictRangePow_zero_isStrictMap {T : X →L[𝕜] X} (hs : IsStrictMap T) :
     IsStrictMap (T.restrictRangePow 0) :=
@@ -353,7 +358,7 @@ private lemma restrictRangePow_zero_isClosed_range {T : X →L[𝕜] X}
   let e₀ := rangePowZeroEquiv T
   have hset : ((T.restrictRangePow 0).range : Set (T ^ 0).range) = e₀ ⁻¹' (T.range : Set X) := by
     ext ⟨y, _⟩
-    exact ⟨fun ⟨z, hz⟩ ↦ ⟨z.1, Subtype.ext_iff.mp hz⟩,
+    exact ⟨fun ⟨z, hz⟩ ↦ ⟨z.val, Subtype.ext_iff.mp hz⟩,
       fun ⟨z, hz⟩ ↦ ⟨⟨z, ⟨z, rfl⟩⟩, Subtype.ext hz⟩⟩
   rw [hset]; exact hc.preimage e₀.continuous
 
@@ -383,7 +388,7 @@ private lemma isLowerSemiFredholm_restrictRangePow_zero {T : X →L[𝕜] X}
     ext x
     rw [LinearMap.mem_ker, show φ x = Submodule.Quotient.mk ⟨x, ⟨x, rfl⟩⟩ from rfl,
       Submodule.Quotient.mk_eq_zero]
-    exact ⟨fun ⟨z, hz⟩ ↦ ⟨z.1, congrArg Subtype.val hz⟩,
+    exact ⟨fun ⟨z, hz⟩ ↦ ⟨z.val, congrArg Subtype.val hz⟩,
       fun ⟨z, hz⟩ ↦ ⟨⟨z, ⟨z, rfl⟩⟩, Subtype.ext hz⟩⟩
   have := hT.finite_coker
   exact ⟨restrictRangePow_zero_isStrictMap hT.isStrictMap,
@@ -434,7 +439,7 @@ theorem isBFredholm_of_same_index_semi {T : X →L[𝕜] X} {n : ℕ}
 private noncomputable def rangePowSuccIncl (T : X →L[𝕜] X) (n : ℕ) :
     (T ^ (n + 1)).range →L[𝕜] (T ^ n).range where
   toLinearMap := Submodule.inclusion (range_pow_antitone T (Nat.le_succ n))
-  cont := continuous_subtype_val.subtype_mk _
+  cont := continuous_subtypeVal.subtype_mk _
 
 private lemma range_rangePowSuccIncl (T : X →L[𝕜] X) (n : ℕ) :
     (rangePowSuccIncl T n).range = (T.restrictRangePow n).range := by
@@ -493,15 +498,15 @@ private lemma isUpperSemiFredholm_restrictRangePow_succ [IsRCLikeNormedField �
   have hcl_next : IsClosed (((T.restrictRangePow (n + 1)).range : Submodule 𝕜 _) :
       Set (T ^ (n + 1)).range) := hrange_eq ▸ hcomp_u.isClosed_range.preimage ι.continuous
   let φ_ker : (T.restrictRangePow (n + 1)).ker →ₗ[𝕜] (T.restrictRangePow n).ker :=
-    { toFun := fun y ↦ ⟨ι y.1, by
-        change T.restrictRangePow n (ι y.1) = 0
-        exact Subtype.ext (congrArg (Subtype.val : (T ^ (n + 1)).range → X) y.2)⟩
+    { toFun := fun y ↦ ⟨ι y.val, by
+        change T.restrictRangePow n (ι y.val) = 0
+        exact Subtype.ext (congrArg (Subtype.val : (T ^ (n + 1)).range → X) y.property)⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   have : FiniteDimensional 𝕜 (T.restrictRangePow n).ker := hu.finite_ker
   have hker_next : FiniteDimensional 𝕜 (T.restrictRangePow (n + 1)).ker :=
     FiniteDimensional.of_injective φ_ker fun _ _ h ↦
-      Subtype.ext (Subtype.ext (congrArg (fun z ↦ z.1.1) h))
+      Subtype.ext (Subtype.ext (congrArg (fun z ↦ z.val.val) h))
   exact ⟨hRn1, .of_isClosed_range_of_finite_ker _ hcl_next hker_next⟩
 
 private lemma isLowerSemiFredholm_restrictRangePow_succ [IsRCLikeNormedField 𝕜] [CompleteSpace 𝕜]
@@ -568,7 +573,7 @@ private lemma isLowerSemiFredholm_restrictRangePow_succ [IsRCLikeNormedField �
       rcases Submodule.mem_sup.mp hxFZ with ⟨f, hfF, z, hzZ, rfl⟩
       rcases Submodule.mem_map.mp hfF with ⟨f₀, hf₀, rfl⟩
       have hzK : z ∈ K_n := by
-        have : (f₀.1 + z) - f₀.1 ∈ K_n := K_n.sub_mem hxKM.1 f₀.2
+        have : (f₀.val + z) - f₀.val ∈ K_n := K_n.sub_mem hxKM.1 f₀.property
         simpa using this
       have hz0 : z = 0 := by
         have hmem : z ∈ K_n ⊓ Z_n := ⟨hzK, hzZ⟩
@@ -585,32 +590,32 @@ private lemma isLowerSemiFredholm_restrictRangePow_succ [IsRCLikeNormedField �
       have hk_top : (⟨k, hk⟩ : K_n) ∈ (M.comap K_n.subtype) ⊔ F₀ := by
         rw [hF₀.sup_eq_top]; trivial
       rcases Submodule.mem_sup.mp hk_top with ⟨u, hu, f₀, hf₀, hukf⟩
-      have hkeq : k = u.1 + f₀.1 := (congrArg Subtype.val hukf).symm
+      have hkeq : k = u.val + f₀.val := (congrArg Subtype.val hukf).symm
       rw [hkeq, add_assoc]
-      exact Submodule.add_mem_sup ⟨u.2, hu⟩
+      exact Submodule.add_mem_sup ⟨u.property, hu⟩
         (Submodule.add_mem_sup (Submodule.mem_map_of_mem hf₀) hz)
   let htop := hcompl_KM.isTopCompl_of_isClosed hKM_closed hFZ_closed
   let P : (T ^ n).range →L[𝕜] ↥(K_n ⊓ M) := (K_n ⊓ M).projectionOntoL (F ⊔ Z_n) htop
-  have hP_mem (y : (T ^ (n + 1)).range) : (P (ι y)).1.1 ∈ (T ^ (n + 1)).range := by
-    rcases (P (ι y)).2.2 with ⟨w, hw⟩
-    rw [show ((P (ι y)).1 : (T ^ n).range).1 = (ι w).1 from congrArg Subtype.val hw.symm]
-    exact w.2
+  have hP_mem (y : (T ^ (n + 1)).range) : (P (ι y)).val.val ∈ (T ^ (n + 1)).range := by
+    rcases (P (ι y)).property.2 with ⟨w, hw⟩
+    rw [show ((P (ι y)).val : (T ^ n).range).val = (ι w).val from congrArg Subtype.val hw.symm]
+    exact w.property
   have hQ_ker (y : (T ^ (n + 1)).range) :
-      (⟨(P (ι y)).1.1, hP_mem y⟩ : (T ^ (n + 1)).range) ∈ (T.restrictRangePow (n + 1)).ker :=
-    Subtype.ext (congrArg (Subtype.val : (T ^ n).range → X) (P (ι y)).2.1)
-  have hQ_cont : Continuous (fun y : (T ^ (n + 1)).range ↦ (P (ι y)).1.1) :=
-    continuous_subtype_val.comp (continuous_subtype_val.comp (P.continuous.comp ι.continuous))
+      (⟨(P (ι y)).val.val, hP_mem y⟩ : (T ^ (n + 1)).range) ∈ (T.restrictRangePow (n + 1)).ker :=
+    Subtype.ext (congrArg (Subtype.val : (T ^ n).range → X) (P (ι y)).property.1)
+  have hQ_cont : Continuous (fun y : (T ^ (n + 1)).range ↦ (P (ι y)).val.val) :=
+    continuous_subtypeVal.comp (continuous_subtypeVal.comp (P.continuous.comp ι.continuous))
   let Q : (T ^ (n + 1)).range →L[𝕜] (T.restrictRangePow (n + 1)).ker :=
-    { toFun := fun y ↦ ⟨⟨(P (ι y)).1.1, hP_mem y⟩, hQ_ker y⟩
+    { toFun := fun y ↦ ⟨⟨(P (ι y)).val.val, hP_mem y⟩, hQ_ker y⟩
       map_add' := fun a b ↦ by ext; simp [map_add]
       map_smul' := fun c a ↦ by ext; simp [map_smul]
       cont := (hQ_cont.subtype_mk hP_mem).subtype_mk hQ_ker }
-  refine ⟨hRn1, hc_next.1, hc_next.2, hc_next.3, ⟨Q, fun y ↦ ?_⟩⟩
-  have hyKM : ι y.1 ∈ K_n ⊓ M :=
-    ⟨Subtype.ext (congrArg (Subtype.val : (T ^ (n + 1)).range → X) y.2), ⟨y.1, rfl⟩⟩
-  have hPy := Submodule.projectionOntoL_apply_left htop ⟨ι y.1, hyKM⟩
+  refine ⟨hRn1, hc_next.isStrictMap, hc_next.isClosed_range, hc_next.finite_coker, ⟨Q, fun y ↦ ?_⟩⟩
+  have hyKM : ι y.val ∈ K_n ⊓ M :=
+    ⟨Subtype.ext (congrArg (Subtype.val : (T ^ (n + 1)).range → X) y.property), ⟨y.val, rfl⟩⟩
+  have hPy := Submodule.projectionOntoL_apply_left htop ⟨ι y.val, hyKM⟩
   ext
-  exact congrArg (fun z : ↥(K_n ⊓ M) ↦ (z.1 : X)) hPy
+  exact congrArg (fun z : ↥(K_n ⊓ M) ↦ (z.val : X)) hPy
 
 private lemma isUpperSemiBFredholm_add [IsRCLikeNormedField 𝕜]
     [CompleteSpace X] {T : X →L[𝕜] X} {n : ℕ}
@@ -652,8 +657,8 @@ private noncomputable def restrictRangePowKerEquiv (T : X →L[𝕜] X) (n : ℕ
     ((T.restrictRangePow n : (T ^ n).range →L[𝕜] (T ^ n).range) :
       (T ^ n).range →ₗ[𝕜] (T ^ n).range).ker ≃ₗ[𝕜]
       (T.ker ⊓ (T ^ n).range : Submodule 𝕜 X) where
-  toFun y := ⟨y.1.1, Subtype.ext_iff.mp y.2, y.1.2⟩
-  invFun x := ⟨⟨x.1, x.2.2⟩, Subtype.ext x.2.1⟩
+  toFun y := ⟨y.val.val, Subtype.ext_iff.mp y.property, y.val.property⟩
+  invFun x := ⟨⟨x.val, x.property.2⟩, Subtype.ext x.property.1⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_add' _ _ := rfl
@@ -714,12 +719,13 @@ theorem restrictRangePow_index_succ_eq (T : X →L[𝕜] X) (n : ℕ)
   have hMle : M_n ≤ M₁ := sup_le_sup_left (ker_pow_monotone T (Nat.le_succ n)) T.range
   let α : (T ^ (n + 1)).ker →ₗ[𝕜] (K_n ⧸ K₁.comap K_n.subtype) :=
     { toFun := fun x ↦ Submodule.Quotient.mk
-        ⟨(T ^ n) x.1, show T ((T ^ n) x.1) = 0 from (pow_succ_apply T n x.1).symm.trans x.2,
-          ⟨x.1, rfl⟩⟩
+        ⟨(T ^ n) x.val, show T ((T ^ n) x.val) =
+            0 from (pow_succ_apply T n x.val).symm.trans x.property,
+          ⟨x.val, rfl⟩⟩
       map_add' := fun a b ↦ by
-        rw [← Submodule.Quotient.mk_add]; congr 1; exact Subtype.ext (map_add _ a.1 b.1)
+        rw [← Submodule.Quotient.mk_add]; congr 1; exact Subtype.ext (map_add _ a.val b.val)
       map_smul' := fun c a ↦ by
-        rw [← Submodule.Quotient.mk_smul]; congr 1; exact Subtype.ext (map_smul _ c a.1) }
+        rw [← Submodule.Quotient.mk_smul]; congr 1; exact Subtype.ext (map_smul _ c a.val) }
   let β : (T ^ (n + 1)).ker →ₗ[𝕜] (M₁ ⧸ M_n.comap M₁.subtype) :=
     (M_n.comap M₁.subtype).mkQ.comp (Submodule.inclusion (le_sup_right : (T ^ (n + 1)).ker ≤ M₁))
   have hα_surj : Function.Surjective α := by
@@ -910,7 +916,7 @@ theorem closedComplemented_of_almost_idempotent [CompleteSpace 𝕜]
   have hKW_inj : Function.Injective ((K : X →ₗ[𝕜] X).rangeRestrict.domRestrict W) := by
     intro w₁ w₂ hw
     have hsub : (w₁ : X) - (w₂ : X) ∈ (A ⊔ B) ⊓ W := by
-      refine ⟨hKker_le ?_, Submodule.sub_mem W w₁.2 w₂.2⟩
+      refine ⟨hKker_le ?_, Submodule.sub_mem W w₁.property w₂.property⟩
       rw [LinearMap.mem_ker, map_sub, sub_eq_zero]
       exact congrArg Subtype.val hw
     rw [hW.inf_eq_bot, Submodule.mem_bot] at hsub
@@ -944,15 +950,15 @@ theorem comap_pow_finiteDimensional_le
       Submodule.comap ((T ^ m : X →L[𝕜] X) : X →ₗ[𝕜] X) W ≤ (T ^ m).ker ⊔ W' := by
   let U : Submodule 𝕜 X := Submodule.comap ((T ^ m : X →L[𝕜] X) : X →ₗ[𝕜] X) W
   let φ : U →ₗ[𝕜] W :=
-    { toFun := fun u ↦ ⟨(T ^ m) u.1, u.2⟩
-      map_add' := fun a b ↦ Subtype.ext (map_add (T ^ m) a.1 b.1)
-      map_smul' := fun c a ↦ Subtype.ext (map_smul (T ^ m) c a.1) }
+    { toFun := fun u ↦ ⟨(T ^ m) u.val, u.property⟩
+      map_add' := fun a b ↦ Subtype.ext (map_add (T ^ m) a.val b.val)
+      map_smul' := fun c a ↦ Subtype.ext (map_smul (T ^ m) c a.val) }
   let K₀ : Submodule 𝕜 U := LinearMap.ker φ
   obtain ⟨C₀, hC₀⟩ := Submodule.exists_isCompl K₀
   have hC₀_inj : Function.Injective (φ.domRestrict C₀) := by
     intro a b hab
-    have hsub : a.1 - b.1 ∈ K₀ ⊓ C₀ := by
-      refine ⟨?_, Submodule.sub_mem C₀ a.2 b.2⟩
+    have hsub : a.val - b.val ∈ K₀ ⊓ C₀ := by
+      refine ⟨?_, Submodule.sub_mem C₀ a.property b.property⟩
       change (a : U) - (b : U) ∈ LinearMap.ker φ
       rw [LinearMap.mem_ker, map_sub, sub_eq_zero]; exact hab
     rw [hC₀.inf_eq_bot, Submodule.mem_bot] at hsub
@@ -1073,19 +1079,19 @@ theorem finiteDimensional_ker_pow_inf_range_of_mem_stableIterationSet {T : X →
     let V : Submodule 𝕜 X := (T ^ j).ker ⊓ (T ^ d).range
     let K : Submodule 𝕜 X := T.ker ⊓ (T ^ d).range
     let φ : U →ₗ[𝕜] V :=
-      { toFun := fun u ↦ ⟨T u.1, by
-          refine ⟨?_, T.mapsTo_range_pow d u.2.2⟩
-          change (T ^ j) (T u.1) = 0
-          have hpow : (T ^ j) (T u.1) = (T ^ (j + 1)) u.1 := by
+      { toFun := fun u ↦ ⟨T u.val, by
+          refine ⟨?_, T.mapsTo_range_pow d u.property.2⟩
+          change (T ^ j) (T u.val) = 0
+          have hpow : (T ^ j) (T u.val) = (T ^ (j + 1)) u.val := by
             rw [← ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.mul_def, ← pow_succ]
           rw [hpow]
-          exact u.2.1⟩
-        map_add' := fun a b ↦ Subtype.ext (map_add T a.1 b.1)
-        map_smul' := fun c a ↦ Subtype.ext (map_smul T c a.1) }
+          exact u.property.1⟩
+        map_add' := fun a b ↦ Subtype.ext (map_add T a.val b.val)
+        map_smul' := fun c a ↦ Subtype.ext (map_smul T c a.val) }
     let ψ : LinearMap.ker φ →ₗ[𝕜] K :=
-      { toFun := fun k ↦ ⟨k.1.1, by
-          have hk0 : φ k.1 = 0 := k.2
-          exact ⟨congrArg Subtype.val hk0, k.1.2.2⟩⟩
+      { toFun := fun k ↦ ⟨k.val.val, by
+          have hk0 : φ k.val = 0 := k.property
+          exact ⟨congrArg Subtype.val hk0, k.val.property.2⟩⟩
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl }
     have hψ_inj : Function.Injective ψ := fun a b hab ↦
@@ -1244,18 +1250,19 @@ theorem closedComplemented_range_sup_ker_of_near
       exact ⟨(y, ⟨u, huP2⟩, 0), rfl, by simp [Ψ]⟩
     · rintro ⟨⟨y, u, zm⟩, hzm0, rfl⟩
       have hzm0' : zm = 0 := hzm0
-      rw [show Ψ (y, u, zm) = P₁ y + u.1 by simp [Ψ, hzm0']]
-      exact Submodule.add_mem_sup ⟨y, rfl⟩ u.2
+      rw [show Ψ (y, u, zm) = P₁ y + u.val by simp [Ψ, hzm0']]
+      exact Submodule.add_mem_sup ⟨y, rfl⟩ u.property
   have hM_compl_image : (M : Set X)ᶜ = Ψ '' S_closedᶜ := by
     ext x; simp only [Set.mem_compl_iff, Set.mem_image]
     refine ⟨fun hxM ↦ ?_, ?_⟩
     · obtain ⟨⟨y, u, zm⟩, rfl⟩ := hΨ_surj x
       exact ⟨(y, u, zm), fun hzm0 ↦ hxM (hM_image ▸ ⟨(y, u, zm), hzm0, rfl⟩), rfl⟩
     · rintro ⟨⟨y, u, zm⟩, hzm_ne, rfl⟩ hxM'
-      rw [show Ψ (y, u, zm) = (P₁ y + u.1) + zm.1 by simp [Ψ, add_assoc]] at hxM'
-      have hzm_in : zm.1 ∈ M ⊓ Z_M := ⟨by
-        rw [show zm.1 = ((P₁ y + u.1) + zm.1) - (P₁ y + u.1) from (add_sub_cancel_left _ _).symm]
-        exact Submodule.sub_mem M hxM' (Submodule.add_mem_sup ⟨y, rfl⟩ u.2), zm.2⟩
+      rw [show Ψ (y, u, zm) = (P₁ y + u.val) + zm.val by simp [Ψ, add_assoc]] at hxM'
+      have hzm_in : zm.val ∈ M ⊓ Z_M := ⟨by
+        rw [show zm.val =
+            ((P₁ y + u.val) + zm.val) - (P₁ y + u.val) from (add_sub_cancel_left _ _).symm]
+        exact Submodule.sub_mem M hxM' (Submodule.add_mem_sup ⟨y, rfl⟩ u.property), zm.property⟩
       rw [hcompl_M.inf_eq_bot, Submodule.mem_bot] at hzm_in
       exact hzm_ne (Subtype.ext hzm_in)
   have hM_closed : IsClosed (M : Set X) := by
@@ -1376,8 +1383,8 @@ theorem isBFredholm_zero [CompleteSpace 𝕜] : (0 : X →L[𝕜] X).IsBFredholm
     exact isClosed_singleton
   · have : Subsingleton (((0 : X →L[𝕜] X) ^ 1).range : Submodule 𝕜 X) :=
       ⟨fun a b ↦ Subtype.ext (by
-        have ha : a.1 = 0 := by rcases a.2 with ⟨x, hx⟩; simpa using hx.symm
-        have hb : b.1 = 0 := by rcases b.2 with ⟨x, hx⟩; simpa using hx.symm
+        have ha : a.val = 0 := by rcases a.property with ⟨x, hx⟩; simpa using hx.symm
+        have hb : b.val = 0 := by rcases b.property with ⟨x, hx⟩; simpa using hx.symm
         rw [ha, hb])⟩
     exact isFredholm_of_finiteDimensional _
 

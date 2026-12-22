@@ -3,6 +3,7 @@ module
 public import PaperLib.FieldTheory.Galois.Compositum
 public import PaperLib.FieldTheory.Transcendence.LinearDisjointness
 public import TauCeti.FieldTheory.IntermediateField.ScalarTower
+public import TauCeti.FieldTheory.Normal.Closure
 
 /-!
 # Radical Towers, Purely Transcendental Galois Base Change, and Separated Indeterminate Towers
@@ -187,8 +188,8 @@ private lemma fieldRange_comp_inclusion_sup_adjoin_simple {E' : Type*} [Field E'
         le_sup_left (a := ψN.fieldRange) (b := F⟮ψ xN'⟯) ⟨⟨z, hz⟩, rfl⟩, rfl⟩)
         (adjoin_simple_le_iff.mpr ⟨xN', le_sup_right (a := ψN.fieldRange) (b := F⟮ψ xN'⟯)
           (mem_adjoin_simple_self F (ψ xN')), rfl⟩)
-    obtain ⟨w, hw, hwy⟩ := hle y.2; exact Subtype.ext hwy ▸ hw
-  · rintro _ ⟨z, rfl⟩; exact ⟨⟨z.1, le_sup_left (a := N) (b := F⟮x⟯) z.2⟩, rfl⟩
+    obtain ⟨w, hw, hwy⟩ := hle y.property; exact Subtype.ext hwy ▸ hw
+  · rintro _ ⟨z, rfl⟩; exact ⟨⟨z.val, le_sup_left (a := N) (b := F⟮x⟯) z.property⟩, rfl⟩
 
 private lemma IsExpTower.fieldRange {E' : Type*} [Field E'] [Algebra F E'] {S : Set ℕ}
     {M : IntermediateField F E} (h : IsExpTower S (⊥ : IntermediateField F E) M)
@@ -462,49 +463,6 @@ theorem isQuadraticallySolvable_normalClosure_iff {K L : IntermediateField F E} 
     (isExpSolvable_normalClosure_iff (by rintro _ rfl; exact two_pos) hKL)).trans
     isQuadraticallySolvable_iff_isExpSolvable.symm
 
-/-- For any separable `L` of `E / F`, `normalClosure F L E` is separable over `F`. -/
-instance isSeparable_normalClosure (L : IntermediateField F E) [Algebra.IsSeparable F L] :
-    Algebra.IsSeparable F (normalClosure F L E) := by
-  rw [← le_separableClosure_iff F E (normalClosure F L E)]
-  exact normalClosure_le_iff.mpr fun f ↦ by
-    have : Algebra.IsSeparable F f.fieldRange :=
-      AlgEquiv.Algebra.isSeparable (AlgEquiv.ofInjectiveField f)
-    exact le_separableClosure F E f.fieldRange
-
-/-- For algebraic `L / F` inside `[IsAlgClosed E]`, `normalClosure F L E` is normal over `F`. -/
-instance normal_normalClosure_of_isAlgClosed (L : IntermediateField F E)
-    [Algebra.IsAlgebraic F L] [IsAlgClosed E] : Normal F (normalClosure F L E) :=
-  (Algebra.IsAlgebraic.isNormalClosure_normalClosure (L := E) fun _ ↦ IsAlgClosed.splits _).normal
-
-/-- Inside `[IsAlgClosed E]`, `normalClosure F L E` is monotone in `L ≤ M` for algebraic `M / F`. -/
-theorem normalClosure_mono_of_isAlgClosed [IsAlgClosed E] (L M : IntermediateField F E)
-    [Algebra.IsAlgebraic F M] (hLM : L ≤ M) : normalClosure F L E ≤ normalClosure F M E := by
-  rw [normalClosure_le_iff]; intro f; let eL : L ≃ₐ[F] ↥f.fieldRange := AlgEquiv.ofInjectiveField f
-  let ι : ↥f.fieldRange →ₐ[F] M := (inclusion hLM).comp eL.symm.toAlgHom
-  let : Algebra ↥f.fieldRange M := ι.toRingHom.toAlgebra
-  have : IsScalarTower F ↥f.fieldRange M :=
-    IsScalarTower.of_algebraMap_eq fun x ↦ (ι.commutes x).symm
-  have : Algebra.IsAlgebraic ↥f.fieldRange M := Algebra.IsAlgebraic.tower_top (K := F) ↥f.fieldRange
-  let g₀ : M →ₐ[↥f.fieldRange] E := IsAlgClosed.lift; let g : M →ₐ[F] E := g₀.restrictScalars F
-  rintro _ ⟨x, rfl⟩
-  have hg : g (inclusion hLM x) = f x :=
-    (congr_arg g (congr_arg (inclusion hLM) (eL.symm_apply_apply x)).symm).trans
-      (g₀.commutes (eL x))
-  exact hg ▸ g.fieldRange_le_normalClosure ⟨inclusion hLM x, rfl⟩
-
-/-- Unconditional containment equivalence: `normalClosure F L E ≤ M ↔ L ≤ M` for `[Normal F M]`. -/
-theorem normalClosure_le_iff_le_of_normal (L M : IntermediateField F E) [Normal F M] :
-    normalClosure F L E ≤ M ↔ L ≤ M := by
-  refine ⟨fun h ↦ (le_normalClosure L).trans h, fun hLM ↦ normalClosure_le_iff.mpr fun f ↦ ?_⟩
-  rintro _ ⟨x, rfl⟩; let y : M := inclusion hLM x
-  have hmin : minpoly F x = minpoly F y :=
-    (minpoly.algHom_eq (inclusion hLM) (inclusion hLM).injective x).symm
-  have hroot : f x ∈ (minpoly F y).rootSet E :=
-    (mem_rootSet_of_ne (minpoly.ne_zero (Normal.isIntegral ‹_› y))).mpr
-      (by rw [← hmin, aeval_algHom_apply, minpoly.aeval, map_zero])
-  rw [← (Normal.splits ‹_› y).image_rootSet M.val] at hroot
-  rcases hroot with ⟨a, _, ha⟩; exact ha ▸ a.2
-
 /-- For any field extension `E / F`, `normalClosure F ⊥ E = ⊥`. -/
 @[simp, grind =]
 theorem normalClosure_bot : normalClosure F (⊥ : IntermediateField F E) E = ⊥ :=
@@ -516,17 +474,19 @@ theorem eq_normalClosure_iff_minimal_normal [IsAlgClosed E] (L N : IntermediateF
       L ≤ N ∧ Normal F N ∧ ∀ M : IntermediateField F E, L ≤ M → Normal F M → N ≤ M := by
   refine ⟨?_, fun ⟨hLN, _, hMin⟩ ↦ le_antisymm
     (hMin (normalClosure F L E) (le_normalClosure L) inferInstance)
-    ((normalClosure_le_iff_le_of_normal L N).mpr hLN)⟩
+    (TauCeti.normalClosure_le_iff_le_of_normal.mpr hLN)⟩
   rintro rfl
   exact ⟨le_normalClosure L, inferInstance, fun M hLM _ ↦
-    (normalClosure_le_iff_le_of_normal L M).mpr hLM⟩
+    TauCeti.normalClosure_le_iff_le_of_normal.mpr hLM⟩
 
 private lemma isExpSolvable_normalClosure_bot_iff_of_isAlgClosed [IsAlgClosed E] {S : Set ℕ}
     (hS : ∀ n ∈ S, 0 < n) (L : IntermediateField F E) :
     IsExpSolvable S ⊥ (normalClosure F L E) ↔ IsExpSolvable S ⊥ L := by
   refine ⟨fun ⟨M, hLM, hM⟩ ↦ ⟨M, (le_normalClosure L).trans hLM, hM⟩, fun ⟨M, hLM, hM⟩ ↦ ?_⟩
   have : FiniteDimensional F M := hM.finiteDimensional_of_bot hS
-  exact ⟨normalClosure F M E, normalClosure_mono_of_isAlgClosed L M hLM, hM.normalClosure_of_bot hS⟩
+  exact ⟨normalClosure F M E,
+    TauCeti.normalClosure_mono_of_splits (fun _ ↦ IsAlgClosed.splits _) hLM,
+    hM.normalClosure_of_bot hS⟩
 
 private lemma isExpSolvable_normalClosure_iff_of_isAlgClosed [IsAlgClosed E] {S : Set ℕ}
     (hS : ∀ n ∈ S, 0 < n) {K L : IntermediateField F E} (hKL : K ≤ L) :
@@ -651,12 +611,11 @@ theorem not_isQuadraticallySolvable_top_galoisField_two_three :
 /-- Transcendental negative witness: `¬ IsRadicallySolvable ⊥ ⊤` on `RatFunc F / F`. -/
 theorem not_isRadicallySolvable_top_ratFunc (F : Type*) [Field F] :
     ¬ IsRadicallySolvable (⊥ : IntermediateField F (RatFunc F)) ⊤ := by
-  intro hsolv
-  let B : IntermediateField F (RatFunc F) := ⊥; let T : IntermediateField F (RatFunc F) := ⊤
-  have : FiniteDimensional ↥B ↥(extendScalars (bot_le (a := T))) := hsolv.finiteDimensional bot_le
-  have : FiniteDimensional F ↥T := FiniteDimensional.trans F ↥B ↥(extendScalars (bot_le (a := T)))
-  have : FiniteDimensional F (RatFunc F) := topEquiv.toLinearEquiv.finiteDimensional
-  exact RatFunc.transcendental_X (K := F) (Algebra.IsAlgebraic.isAlgebraic RatFunc.X)
+  rintro ⟨M, hTM, hM⟩
+  have : FiniteDimensional F M := hM.finiteDimensional_of_bot
+  have hint : IsIntegral F (⟨RatFunc.X, hTM mem_top⟩ : M) :=
+    (Algebra.IsIntegral.of_finite F M).isIntegral _
+  exact RatFunc.transcendental_X (K := F) (hint.map M.val).isAlgebraic
 
 end RadicalTowerWitnesses
 
@@ -669,10 +628,6 @@ variable {K Ω ι : Type*} [Field K] [Field Ω] [Algebra K Ω]
 attribute [local instance]
   normal_adjoin_intermediateField isSeparable_adjoin_intermediateField
   isGalois_adjoin_intermediateField finiteDimensional_adjoin_intermediateField
-
-/-- Inside `[IsAlgClosed Ω]`, `normalClosure K L Ω` of separable `L / K` is Galois over `K`. -/
-instance isGalois_normalClosure_of_isAlgClosed [IsAlgClosed Ω] (L : IntermediateField K Ω)
-    [Algebra.IsSeparable K L] : IsGalois K (normalClosure K L Ω) := ⟨⟩
 
 /-- Commutation of `normalClosure` with linearly disjoint adjunction (`N ⊓ M = ⊥`). -/
 theorem normalClosure_adjoin_eq (L M : IntermediateField K Ω) [FiniteDimensional K L]
@@ -687,7 +642,7 @@ theorem normalClosure_adjoin_eq (L M : IntermediateField K Ω) [FiniteDimensiona
     have h_le : L_M ≤ (N_M.comap f).map L_M.val := adjoin_le_iff.mpr fun z hz ↦
       ⟨⟨z, subset_adjoin M (L : Set Ω) hz⟩,
         subset_adjoin M (N : Set Ω) (f_L.fieldRange_le_normalClosure ⟨⟨z, hz⟩, rfl⟩), rfl⟩
-    rintro _ ⟨x, rfl⟩; obtain ⟨y, hy, hyx⟩ := h_le x.2; exact Subtype.ext hyx ▸ hy
+    rintro _ ⟨x, rfl⟩; obtain ⟨y, hy, hyx⟩ := h_le x.property; exact Subtype.ext hyx ▸ hy
   · rw [adjoin_le_iff]
     change N ≤ (normalClosure M L_M Ω).restrictScalars K; rw [normalClosure_le_iff]; intro g
     let g_N : L →ₐ[K] N := (normalClosure.algHomEquiv K L Ω).symm g
@@ -696,12 +651,12 @@ theorem normalClosure_adjoin_eq (L M : IntermediateField K Ω) [FiniteDimensiona
     have hLM_NM : L_M ≤ N_M :=
       adjoin_le_iff.mpr fun _ hx ↦ subset_adjoin M (N : Set Ω) (le_normalClosure L hx)
     let f_σ : L_M →ₐ[M] Ω := N_M.val.comp (σ.toAlgHom.comp (inclusion hLM_NM)); rintro _ ⟨a, rfl⟩
-    have ha_eq : f_σ ⟨a.1, subset_adjoin M (L : Set Ω) a.2⟩ = g a := by
-      change (σ ⟨a.1, subset_adjoin M (N : Set Ω) (le_normalClosure L a.2)⟩ : Ω) = g a
-      rw [← adjoinGalRestrictHom_apply N M σ ⟨a.1, le_normalClosure L a.2⟩, hσ]
+    have ha_eq : f_σ ⟨a.val, subset_adjoin M (L : Set Ω) a.property⟩ = g a := by
+      change (σ ⟨a.val, subset_adjoin M (N : Set Ω) (le_normalClosure L a.property)⟩ : Ω) = g a
+      rw [← adjoinGalRestrictHom_apply N M σ ⟨a.val, le_normalClosure L a.property⟩, hσ]
       exact congr_arg Subtype.val (g_N.liftNormal_commutes N a)
     rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, mem_restrictScalars, ← ha_eq]
-    exact f_σ.fieldRange_le_normalClosure ⟨⟨a.1, subset_adjoin M (L : Set Ω) a.2⟩, rfl⟩
+    exact f_σ.fieldRange_le_normalClosure ⟨⟨a.val, subset_adjoin M (L : Set Ω) a.property⟩, rfl⟩
 
 section TranscendentalRange
 
@@ -739,8 +694,8 @@ lemma normalClosureAdjoinRangeGalMulEquiv_apply (hX : AlgebraicIndependent K X)
     (φ : Gal(↥(normalClosure ↥(adjoin K (Set.range X))
       ↥(adjoin (adjoin K (Set.range X)) (L : Set Ω)) Ω)/↥(adjoin K (Set.range X))))
     (x : ↥(normalClosure K L Ω)) : (normalClosureAdjoinRangeGalMulEquiv L hX φ x : Ω) =
-      (φ ⟨x.1, (normalClosure_adjoin_range_eq L hX).symm ▸ subset_adjoin (adjoin K (Set.range X))
-        ((normalClosure K L Ω : IntermediateField K Ω) : Set Ω) x.2⟩ : Ω) := by
+      (φ ⟨x.val, (normalClosure_adjoin_range_eq L hX).symm ▸ subset_adjoin (adjoin K (Set.range X))
+        ((normalClosure K L Ω : IntermediateField K Ω) : Set Ω) x.property⟩ : Ω) := by
   simp only [normalClosureAdjoinRangeGalMulEquiv, MulEquiv.trans_apply,
     compositumGalRestrictMulEquiv_apply]; rfl
 
@@ -749,8 +704,8 @@ lemma normalClosureAdjoinRangeGalMulEquiv_apply (hX : AlgebraicIndependent K X)
 lemma normalClosureAdjoinRangeGalMulEquiv_symm_apply (hX : AlgebraicIndependent K X)
     (ψ : Gal(↥(normalClosure K L Ω)/K)) (x : ↥(normalClosure K L Ω)) :
     ((normalClosureAdjoinRangeGalMulEquiv L hX).symm ψ
-      ⟨x.1, (normalClosure_adjoin_range_eq L hX).symm ▸ subset_adjoin (adjoin K (Set.range X))
-        ((normalClosure K L Ω : IntermediateField K Ω) : Set Ω) x.2⟩ : Ω) = (ψ x : Ω) := by
+      ⟨x.val, (normalClosure_adjoin_range_eq L hX).symm ▸ subset_adjoin (adjoin K (Set.range X))
+        ((normalClosure K L Ω : IntermediateField K Ω) : Set Ω) x.property⟩ : Ω) = (ψ x : Ω) := by
   simpa only [MulEquiv.apply_symm_apply] using (normalClosureAdjoinRangeGalMulEquiv_apply L hX
     ((normalClosureAdjoinRangeGalMulEquiv L hX).symm ψ) x).symm
 
@@ -899,10 +854,11 @@ lemma separatedTowerNormalClosureGalMulEquiv_apply (hZ : AlgebraicIndependent �
       ↥(adjoin (adjoin K_fY (Set.range Z)) ((E) : Set Ω)) Ω)/↥(adjoin K_fY (Set.range Z))))
     (x : ↥(normalClosure K_fY ↥(extendScalars h) Ω)) :
     (separatedTowerNormalClosureGalMulEquiv h hZ φ x : Ω) =
-      (φ ⟨x.1, (normalClosure_adjoin_range_eq (extendScalars h)
+      (φ ⟨x.val, (normalClosure_adjoin_range_eq (extendScalars h)
         (algebraicIndependent_of_le_of_finiteDimensional h hZ)).symm ▸
         subset_adjoin (adjoin K_fY (Set.range Z))
-          ((normalClosure K_fY ↥(extendScalars h) Ω : IntermediateField K_fY Ω) : Set Ω) x.2⟩ :
+          ((normalClosure K_fY ↥(extendScalars h) Ω : IntermediateField K_fY Ω) : Set Ω)
+              x.property⟩ :
         Ω) :=
   normalClosureAdjoinRangeGalMulEquiv_apply (extendScalars h)
     (algebraicIndependent_of_le_of_finiteDimensional h hZ) φ x
@@ -914,10 +870,11 @@ lemma separatedTowerNormalClosureGalMulEquiv_symm_apply (hZ : AlgebraicIndepende
     (ψ : Gal(↥(normalClosure K_fY ↥(extendScalars h) Ω)/↥K_fY))
     (x : ↥(normalClosure K_fY ↥(extendScalars h) Ω)) :
     ((separatedTowerNormalClosureGalMulEquiv h hZ).symm ψ
-      ⟨x.1, (normalClosure_adjoin_range_eq (extendScalars h)
+      ⟨x.val, (normalClosure_adjoin_range_eq (extendScalars h)
         (algebraicIndependent_of_le_of_finiteDimensional h hZ)).symm ▸
         subset_adjoin (adjoin K_fY (Set.range Z))
-          ((normalClosure K_fY ↥(extendScalars h) Ω : IntermediateField K_fY Ω) : Set Ω) x.2⟩ :
+          ((normalClosure K_fY ↥(extendScalars h) Ω : IntermediateField K_fY Ω) : Set Ω)
+              x.property⟩ :
         Ω) = (ψ x : Ω) :=
   normalClosureAdjoinRangeGalMulEquiv_symm_apply (extendScalars h)
     (algebraicIndependent_of_le_of_finiteDimensional h hZ) ψ x

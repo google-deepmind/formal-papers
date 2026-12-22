@@ -10,22 +10,20 @@ Extensions to `PaperLib.NumericalAnalysis.FiniteVolume.CentralUpwind` (`minmod`,
 structs):
 
 1. **Associativity, cancellation, and sharp $\ell^\infty$ $1$-Lipschitz regularity of `minmod` and
-   `minmod3`** (`\label{thm:generalized-minmod-lipschitz-sync}`): right-nested reduction
-   `minmod3_eq_minmod_right`, outer transposition `minmod3_comm_13`, opposite-sum cancellation,
-   pairwise sign-conflict vanishing, and sharp $\ell^\infty$ $1$-Lipschitz bounds
-   `abs_minmod_sub_le`, `abs_minmod_add_le`, `abs_minmod3_sub_le`, `abs_minmod3_add_le`.
-2. **Extensions for `genMinmodSlope`** (`\label{thm:generalized-minmod-lipschitz-sync}`):
-   sharpness counterexample `genMinmodSlope_half_not_affine` at $\theta = 1/2$, oddness,
-   opposite-sum cancellation, quantitative Lipschitz sum bound `abs_dx_mul_genMinmodSlope_add_le`
-   for ODE invariance, and $\Delta x$-scaled cell-edge monotone range and positivity preservation
-   (`genMinmod_left_mem_Icc`, `genMinmod_right_mem_Icc`, `genMinmod_left_pos`,
-   `genMinmod_right_pos`).
-3. **Synchronized divergence-free slope scaling** (`\label{def:generalized-minmod-sync}`,
-   `\label{thm:generalized-minmod-lipschitz-sync}`): one-dimensional clamping ratio
-   `syncSlopeRatio` and two-component synchronized factor `syncDivFreeFactor`, $[0, 1]$ range
-   bounds, magnitude clamping, sign preservation, exact discrete divergence factorization and
-   vanishing when $\bar{a} + \bar{b} = 0$, and concrete witnesses across all three regimes
-   ($1$, $\in (0, 1)$, and $0$).
+   `minmod3`**: right-nested reduction `minmod3_eq_minmod_right`, outer transposition
+   `minmod3_comm_13`, opposite-sum cancellation, pairwise sign-conflict vanishing, and sharp
+   $\ell^\infty$ $1$-Lipschitz bounds `abs_minmod_sub_le`, `abs_minmod_add_le`,
+   `abs_minmod3_sub_le`, `abs_minmod3_add_le`.
+2. **Extensions for `genMinmodSlope`**: sharpness counterexample `genMinmodSlope_half_not_affine`
+   at $\theta = 1/2$, oddness, opposite-sum cancellation, quantitative Lipschitz sum bound
+   `abs_dx_mul_genMinmodSlope_add_le` for ODE invariance, and $\Delta x$-scaled cell-edge
+   monotone range and positivity preservation (`genMinmod_left_mem_Icc`,
+   `genMinmod_right_mem_Icc`, `genMinmod_left_pos`, `genMinmod_right_pos`).
+3. **Synchronized divergence-free slope scaling**: one-dimensional clamping ratio `syncSlopeRatio`
+   and two-component synchronized factor `syncDivFreeFactor`, $[0, 1]$ range bounds, magnitude
+   clamping, sign preservation, exact discrete divergence factorization and vanishing when
+   $\bar{a} + \bar{b} = 0$, and concrete examples across all three regimes ($1$, $\in (0, 1)$, and
+   $0$).
 
 ## Main declarations
 
@@ -42,9 +40,13 @@ structs):
   `syncDivFreeFactor_le_one`, `syncDivFreeFactor_le_left`, `syncDivFreeFactor_le_right`,
   `abs_syncSlopeRatio_mul_le`, `abs_syncDivFreeFactor_mul_left_le`,
   `abs_syncDivFreeFactor_mul_right_le`, `syncSlopeRatio_mul_mul_nonneg`,
-  `syncDivFreeFactor_mul_add`, `syncDivFreeFactor_mul_add_eq_zero`,
-  `syncDivFreeFactor_witness_one`, `syncDivFreeFactor_witness_half`,
-  `syncDivFreeFactor_witness_zero`.
+  `syncDivFreeFactor_mul_add`, `syncDivFreeFactor_mul_add_eq_zero`.
+
+## References
+
+* Alina Chertock, Alexander Kurganov, Michael Redle, Kailiang Wu, *A New Locally Divergence-Free
+  Path-Conservative Central-Upwind Scheme for Ideal and Shallow Water Magnetohydrodynamics*,
+  arXiv:2212.02682 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -456,21 +458,21 @@ theorem syncDivFreeFactor_mul_add_eq_zero {aBar bBar : ℝ} (sxHat syHat : ℝ)
         syncDivFreeFactor sxHat aBar syHat bBar * bBar = 0 := by
   rw [syncDivFreeFactor_mul_add, h, mul_zero]
 
-/-- Concrete witness for the unclipped regime ($\mu = 1$) of `syncDivFreeFactor` on a
-divergence-free central-slope pair $(\bar{a}, \bar{b}) = (1, -1)$. -/
-theorem syncDivFreeFactor_witness_one : syncDivFreeFactor 2 1 (-2) (-1) = 1 := by
+-- Concrete example for the unclipped regime ($\mu = 1$) of `syncDivFreeFactor` on a
+-- divergence-free central-slope pair $(\bar{a}, \bar{b}) = (1, -1)$.
+example : syncDivFreeFactor 2 1 (-2) (-1) = 1 := by
   rw [syncDivFreeFactor_def, syncSlopeRatio_def, syncSlopeRatio_def]
   norm_num
 
-/-- Concrete witness for the strictly damped interior regime ($\mu = 1 / 2 \in (0, 1)$) of
-`syncDivFreeFactor` on $(\bar{a}, \bar{b}) = (1, -1)$. -/
-theorem syncDivFreeFactor_witness_half : syncDivFreeFactor (1 / 2) 1 (-2) (-1) = 1 / 2 := by
+-- Concrete example for the strictly damped interior regime ($\mu = 1 / 2 \in (0, 1)$) of
+-- `syncDivFreeFactor` on $(\bar{a}, \bar{b}) = (1, -1)$.
+example : syncDivFreeFactor (1 / 2) 1 (-2) (-1) = 1 / 2 := by
   rw [syncDivFreeFactor_def, syncSlopeRatio_def, syncSlopeRatio_def]
   norm_num
 
-/-- Concrete witness for the clipped zero regime ($\mu = 0$) of `syncDivFreeFactor` when a
-candidate slope opposes the central slope sign. -/
-theorem syncDivFreeFactor_witness_zero : syncDivFreeFactor (-1) 1 (-2) (-1) = 0 := by
+-- Concrete example for the clipped zero regime ($\mu = 0$) of `syncDivFreeFactor` when a
+-- candidate slope opposes the central slope sign.
+example : syncDivFreeFactor (-1) 1 (-2) (-1) = 0 := by
   rw [syncDivFreeFactor_def, syncSlopeRatio_def, syncSlopeRatio_def]
   norm_num
 

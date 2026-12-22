@@ -35,6 +35,12 @@ index-`2` subgroups:
   `DihedralGroup.exists_subgroup_mulEquiv_of_mulEquiv_dvd`,
   `DihedralGroup.mulEquiv_of_index_two_isCyclic`.
 * `Subgroup.exists_normal_index_two_of_natCard_eq_two_mul_odd`.
+
+## References
+
+* Barbara Maenhaut, Jeremy Mitchell, Anna Puskas, *An Infinite Family of Connected
+  1-Factorisations of Complete 3-Uniform Hypergraphs*, arXiv:2307.13196 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -174,16 +180,16 @@ theorem mulEquiv_of_index_two_isCyclic {G : Type*} [Group G] [Finite G]
     (hτ2 : τ ^ 2 = 1) (hconj : ∀ c ∈ C, τ * c * τ⁻¹ = c⁻¹) :
     Nonempty (G ≃* DihedralGroup (Nat.card C)) := by
   obtain ⟨g₀, hg₀⟩ := IsCyclic.exists_ofOrder_eq_natCard (α := C)
-  set g : G := g₀.1
+  set g : G := g₀.val
   have hg_ord : orderOf g = Nat.card C := by rw [← hg₀, Subgroup.orderOf_coe]
   have hs : τ * τ = 1 := by rwa [← sq]
   have hτ_inv : τ⁻¹ = τ := inv_eq_of_mul_eq_one_right hs
   have ht : (τ * g) * (τ * g) = 1 := by
     calc (τ * g) * (τ * g) = (τ * g * τ⁻¹) * g := by rw [hτ_inv]; group
-      _ = g⁻¹ * g := by rw [hconj g g₀.2]
+      _ = g⁻¹ * g := by rw [hconj g g₀.property]
       _ = 1 := inv_mul_cancel g
   have hs1 : τ ≠ 1 := fun h1 ↦ hτC (h1 ▸ C.one_mem)
-  have ht1 : τ * g ≠ 1 := fun h1 ↦ hτC ((eq_inv_of_mul_eq_one_left h1) ▸ C.inv_mem g₀.2)
+  have ht1 : τ * g ≠ 1 := fun h1 ↦ hτC ((eq_inv_of_mul_eq_one_left h1) ▸ C.inv_mem g₀.property)
   have hst : τ * (τ * g) = g := by rw [← mul_assoc, hs, one_mul]
   have hst_ord : orderOf (τ * (τ * g)) = Nat.card C := by rw [hst, hg_ord]
   have hgen : Subgroup.closure ({τ, τ * g} : Set G) = ⊤ := by

@@ -80,6 +80,8 @@ established unconditionally under standard Lean axioms
   2001, `doi:10.1007/978-3-642-56513-7_17`, `arXiv:math/9902004`.
 * W. Chu and L. Di Claudio, *Binomial Determinant Evaluations*, Ann. Comb. **9** (2005),
   363–377, `doi:10.1007/s00026-005-0264-4`.
+* W. Riley Casper, Ignacio Zurrián, *The Pascal Matrix, Commuting Tridiagonal Operators and
+  Fourier Algebras*, arXiv:2407.21680 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

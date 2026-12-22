@@ -12,8 +12,7 @@ public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.MeasureTheory.Function.LpSpace.ContinuousFunctions
 
-import PaperLib.Analysis.MvPolynomial.SphericalHarmonic
-import TauCeti.Analysis.InnerProductSpace.Parseval
+import TauCeti.Analysis.MvPolynomial.Sphere
 
 /-!
 # Complex Spherical Harmonics as a Hilbert Basis of `L²(S²)`
@@ -24,9 +23,9 @@ formed by the complex three-dimensional spherical harmonics `SphericalHarmonic.s
 
 Orthonormality follows from `SphericalHarmonic.integral_unitSphere3D` and
 `SphericalHarmonic.sphericalInner_sphericalHarmonic`. Completeness combines the dimension count
-`SphericalHarmonic.finrank_complexSphericalHarmonicSubmodule3D` (`= 2 * ℓ + 1`) with real/imaginary
-splitting and the real spherical-harmonic completeness theorem
-`MvPolynomial.orthogonal_iSup_sphericalHarmonicToSphereLpSubmodule_eq_bot`.
+`SphericalHarmonic.finrank_complexSphericalHarmonicSubmodule3D` (`= 2 * ℓ + 1`) with the
+completeness of harmonic polynomial restrictions on the sphere
+(`TauCeti.eq_zero_of_forall_inner_toLp_harmonicSphereRestriction_eq_zero`).
 
 ## Main declarations
 
@@ -44,6 +43,11 @@ splitting and the real spherical-harmonic completeness theorem
   `SphericalHarmonic.hasSum_sphereHarmonic3DLp_expansion`,
   `SphericalHarmonic.tsum_inner_mul_inner_sphereHarmonic3DLp`,
   `SphericalHarmonic.tsum_norm_sq_inner_sphereHarmonic3DLp`.
+
+## References
+
+* Kevin Hernández, *Completeness of the Klein-Gordon oscillator eigenfunctions via Hermite and
+  Laguerre polynomials*, arXiv:2605.21791 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -121,21 +125,21 @@ theorem inner_sphereHarmonic3DLp {ℓ₁ ℓ₂ : ℕ} {m₁ m₂ : ℤ}
 `Σ ℓ : ℕ, Set.Icc (-(ℓ : ℤ)) (ℓ : ℤ)`. -/
 theorem orthonormal_sphereHarmonic3DLp :
     Orthonormal ℂ (fun idx : (Σ ℓ : ℕ, Set.Icc (-(ℓ : ℤ)) (ℓ : ℤ)) ↦
-      sphereHarmonic3DLp idx.1 idx.2.1) := by
+      sphereHarmonic3DLp idx.1 idx.2.val) := by
   rw [orthonormal_iff_ite]
   rintro ⟨ℓ₁, m₁⟩ ⟨ℓ₂, m₂⟩
-  rw [inner_sphereHarmonic3DLp (abs_le.mpr m₁.2) (abs_le.mpr m₂.2)]
+  rw [inner_sphereHarmonic3DLp (abs_le.mpr m₁.property) (abs_le.mpr m₂.property)]
   by_cases h1 : ℓ₁ = ℓ₂
   · subst h1
     by_cases h2 : m₁ = m₂
     · simp [h2]
-    · have hm : m₁.1 ≠ m₂.1 := fun h ↦ h2 (Subtype.ext h)
+    · have hm : m₁.val ≠ m₂.val := fun h ↦ h2 (Subtype.ext h)
       simp [h2, hm]
   · simp [h1]
 
 private def complexHarmonicLpSubmodule3D (ℓ : ℕ) :
     Submodule ℂ (Lp ℂ 2 (volume : Measure E3).toSphere) :=
-  (complexSphericalHarmonicSubmodule3D ℓ).map
+  (MvPolynomial.harmonicSphereRestriction (Fin 3) ℓ).range.map
     (ContinuousMap.toLp (E := ℂ) 2 (volume : Measure E3).toSphere ℂ).toLinearMap
 
 private lemma finrank_complexHarmonicLpSubmodule3D (ℓ : ℕ) :
@@ -143,26 +147,27 @@ private lemma finrank_complexHarmonicLpSubmodule3D (ℓ : ℕ) :
   have hinj : Function.Injective
       (ContinuousMap.toLp (E := ℂ) 2 (volume : Measure E3).toSphere ℂ).toLinearMap :=
     ContinuousMap.toLp_injective (p := 2) (𝕜 := ℂ) (volume : Measure E3).toSphere
-  have heq : complexSphericalHarmonicSubmodule3D ℓ ≃ₗ[ℂ] complexHarmonicLpSubmodule3D ℓ :=
-    Submodule.equivMapOfInjective _ hinj (complexSphericalHarmonicSubmodule3D ℓ)
+  have heq : (MvPolynomial.harmonicSphereRestriction (Fin 3) ℓ).range ≃ₗ[ℂ]
+      complexHarmonicLpSubmodule3D ℓ :=
+    Submodule.equivMapOfInjective _ hinj (MvPolynomial.harmonicSphereRestriction (Fin 3) ℓ).range
   rw [← heq.finrank_eq, finrank_complexSphericalHarmonicSubmodule3D ℓ]
 
 private lemma mem_span_degree_of_mem_complexHarmonicLpSubmodule3D (ℓ : ℕ)
     {v : Lp ℂ 2 (volume : Measure E3).toSphere} (hv : v ∈ complexHarmonicLpSubmodule3D ℓ) :
     v ∈ Submodule.span ℂ
-      (Set.range fun m : Set.Icc (-(ℓ : ℤ)) (ℓ : ℤ) ↦ sphereHarmonic3DLp ℓ m.1) := by
+      (Set.range fun m : Set.Icc (-(ℓ : ℤ)) (ℓ : ℤ) ↦ sphereHarmonic3DLp ℓ m.val) := by
   let b : Set.Icc (-(ℓ : ℤ)) (ℓ : ℤ) → complexHarmonicLpSubmodule3D ℓ := fun m ↦
-    ⟨sphereHarmonic3DLp ℓ m.1, Submodule.mem_map_of_mem
-      (sphereHarmonic3D_mem_complexSphericalHarmonicSubmodule3D ℓ m.1)⟩
+    ⟨sphereHarmonic3DLp ℓ m.val, Submodule.mem_map_of_mem
+      (sphereHarmonic3D_mem_complexSphericalHarmonicSubmodule3D ℓ m.val)⟩
   have hb_orth : Orthonormal ℂ b := by
     rw [orthonormal_iff_ite]
     intro m₁ m₂
-    change inner ℂ (sphereHarmonic3DLp ℓ m₁.1) (sphereHarmonic3DLp ℓ m₂.1) =
+    change inner ℂ (sphereHarmonic3DLp ℓ m₁.val) (sphereHarmonic3DLp ℓ m₂.val) =
       if m₁ = m₂ then 1 else 0
-    rw [inner_sphereHarmonic3DLp (abs_le.mpr m₁.2) (abs_le.mpr m₂.2)]
+    rw [inner_sphereHarmonic3DLp (abs_le.mpr m₁.property) (abs_le.mpr m₂.property)]
     by_cases h : m₁ = m₂
     · simp [h]
-    · have hm : m₁.1 ≠ m₂.1 := fun heq ↦ h (Subtype.ext heq)
+    · have hm : m₁.val ≠ m₂.val := fun heq ↦ h (Subtype.ext heq)
       simp [h, hm]
   have hb_li : LinearIndependent ℂ b := hb_orth.linearIndependent
   have hne : Nonempty (Set.Icc (-(ℓ : ℤ)) (ℓ : ℤ)) :=
@@ -182,143 +187,33 @@ private lemma mem_span_degree_of_mem_complexHarmonicLpSubmodule3D (ℓ : ℕ)
   have hmap : Submodule.map (complexHarmonicLpSubmodule3D ℓ).subtype
       (Submodule.span ℂ (Set.range b)) =
       Submodule.span ℂ (Set.range fun m : Set.Icc (-(ℓ : ℤ)) (ℓ : ℤ) ↦
-        sphereHarmonic3DLp ℓ m.1) := by
+        sphereHarmonic3DLp ℓ m.val) := by
     rw [Submodule.map_span, ← Set.range_comp]
     rfl
   rw [← hmap]
   exact Submodule.mem_map_of_mem hmem
-
-private lemma inner_realHarmonic_eq_zero_of_orthogonal (ℓ : ℕ)
-    {f : Lp ℂ 2 (volume : Measure E3).toSphere}
-    (hf : f ∈ (Submodule.span ℂ (Set.range fun idx : (Σ d : ℕ, Set.Icc (-(d : ℤ)) (d : ℤ)) ↦
-      sphereHarmonic3DLp idx.1 idx.2.1))ᗮ)
-    {p : MvPolynomial (Fin 3) ℝ} (hp : p ∈ MvPolynomial.harmonicSubmodule (Fin 3) ℝ ℓ) :
-    ∫ ω : S2, ((MvPolynomial.sphereEval p ω : ℝ) : ℂ) * f ω
-      ∂(volume : Measure E3).toSphere = 0 := by
-  let pC : MvPolynomial (Fin 3) ℂ := MvPolynomial.map (algebraMap ℝ ℂ) p
-  have hp_mem := MvPolynomial.mem_harmonicSubmodule_iff.mp hp
-  have hpC_hom : pC.IsHomogeneous ℓ := hp_mem.1.map (algebraMap ℝ ℂ)
-  have hpC_lap : ∑ i : Fin 3, MvPolynomial.pderiv i (MvPolynomial.pderiv i pC) = 0 := by
-    have hpd (i : Fin 3) : MvPolynomial.pderiv i (MvPolynomial.pderiv i pC) =
-        MvPolynomial.map (algebraMap ℝ ℂ) (MvPolynomial.pderiv i (MvPolynomial.pderiv i p)) := by
-      dsimp only [pC]
-      rw [MvPolynomial.pderiv_map, MvPolynomial.pderiv_map]
-    simp_rw [hpd]
-    rw [← map_sum, ← MvPolynomial.laplacian_apply, hp_mem.2, map_zero]
-  have hpC_mem : pC ∈ complexHarmonicHomog3D ℓ :=
-    mem_complexHarmonicHomog3D_iff.mpr ⟨hpC_hom, hpC_lap⟩
-  let g : C(S2, ℂ) := sphereEval3DC pC
-  have hg_mem : ContinuousMap.toLp 2 (volume : Measure E3).toSphere ℂ g ∈
-      complexHarmonicLpSubmodule3D ℓ :=
-    Submodule.mem_map_of_mem ⟨pC, hpC_mem, rfl⟩
-  have hg_span := mem_span_degree_of_mem_complexHarmonicLpSubmodule3D ℓ hg_mem
-  have hle : Submodule.span ℂ
-        (Set.range fun m : Set.Icc (-(ℓ : ℤ)) (ℓ : ℤ) ↦ sphereHarmonic3DLp ℓ m.1) ≤
-      Submodule.span ℂ (Set.range fun idx : (Σ d : ℕ, Set.Icc (-(d : ℤ)) (d : ℤ)) ↦
-        sphereHarmonic3DLp idx.1 idx.2.1) := by
-    refine Submodule.span_le.mpr ?_
-    rintro _ ⟨m, rfl⟩
-    exact Submodule.subset_span ⟨⟨ℓ, m⟩, rfl⟩
-  have hinner : inner ℂ (ContinuousMap.toLp 2 (volume : Measure E3).toSphere ℂ g) f = 0 :=
-    Submodule.inner_right_of_mem_orthogonal (hle hg_span) hf
-  rw [L2.inner_def] at hinner
-  have hae : (fun ω : S2 ↦ inner ℂ
-        ((ContinuousMap.toLp 2 (volume : Measure E3).toSphere ℂ g) ω) (f ω))
-      =ᵐ[(volume : Measure E3).toSphere]
-      fun ω : S2 ↦ ((MvPolynomial.sphereEval p ω : ℝ) : ℂ) * f ω := by
-    filter_upwards [g.coeFn_toAEEqFun (volume : Measure E3).toSphere] with ω hω
-    have hgω : g ω = (MvPolynomial.sphereEval p ω : ℂ) := by
-      simp only [g, sphereEval3DC_apply, MvPolynomial.sphereEval_apply, pC, MvPolynomial.eval_map]
-      rw [← Complex.coe_algebraMap, ← MvPolynomial.eval₂_id (p := p)]
-      simpa using (MvPolynomial.hom_eval₂ p (RingHom.id ℝ) (algebraMap ℝ ℂ) (fun i ↦ ω.1 i)).symm
-    have hcoe : ((ContinuousMap.toLp 2 (volume : Measure E3).toSphere ℂ g) ω) = g ω := by
-      simpa using hω
-    rw [hcoe, RCLike.inner_apply', hgω, Complex.conj_ofReal]
-  rwa [integral_congr_ae hae] at hinner
 
 /-- Completeness of the complex spherical harmonics in `Lp ℂ 2 (volume.toSphere)`: the orthogonal
 complement of their linear span is `⊥`. -/
 theorem orthogonal_span_sphereHarmonic3DLp_eq_bot :
     (Submodule.span ℂ
       (Set.range fun idx : (Σ ℓ : ℕ, Set.Icc (-(ℓ : ℤ)) (ℓ : ℤ)) ↦
-        sphereHarmonic3DLp idx.1 idx.2.1))ᗮ = ⊥ := by
+        sphereHarmonic3DLp idx.1 idx.2.val))ᗮ = ⊥ := by
   rw [Submodule.eq_bot_iff]
   intro f hf
-  let fRe : Lp ℝ 2 (volume : Measure E3).toSphere := Complex.reCLM.compLp f
-  let fIm : Lp ℝ 2 (volume : Measure E3).toSphere := Complex.imCLM.compLp f
-  have hcomp (L : ℂ →L[ℝ] ℝ) :
-      (L.compLp f : Lp ℝ 2 (volume : Measure E3).toSphere) ∈
-        (⨆ ℓ : ℕ, MvPolynomial.sphericalHarmonicToSphereLpSubmodule (Fin 3) ℓ)ᗮ := by
-    rw [Submodule.mem_orthogonal]
-    intro v hv
-    have hL : ∀ (u : Lp ℝ 2 (volume : Measure E3).toSphere) (ℓ : ℕ),
-        u ∈ MvPolynomial.sphericalHarmonicToSphereLpSubmodule (Fin 3) ℓ →
-        inner ℝ u (L.compLp f) = 0 := by
-      intro u ℓ hvl
-      rcases (MvPolynomial.mem_sphericalHarmonicToSphereLpSubmodule_iff).mp hvl with
-        ⟨Y, hY, rfl⟩
-      rcases MvPolynomial.mem_sphericalHarmonicSubmodule_iff.mp hY with ⟨p, hp, rfl⟩
-      have h0 := inner_realHarmonic_eq_zero_of_orthogonal ℓ hf hp
-      have hint_f : Integrable
-          (fun ω : S2 ↦ ((MvPolynomial.sphereEval p ω : ℝ) : ℂ) * f ω)
-          (volume : Measure E3).toSphere := by
-        let pMap : C(S2, ℂ) :=
-          ⟨fun ω ↦ ((MvPolynomial.sphereEval p ω : ℝ) : ℂ),
-            Complex.continuous_ofReal.comp (MvPolynomial.sphereEval p).continuous⟩
-        have hpLp : MemLp (fun ω : S2 ↦ ((MvPolynomial.sphereEval p ω : ℝ) : ℂ)) 2
-            (volume : Measure E3).toSphere :=
-          (Lp.memLp (ContinuousMap.toLp 2 (volume : Measure E3).toSphere ℂ pMap)).ae_eq
-            ((pMap.coeFn_toAEEqFun _).mono fun _ h ↦ by simpa [pMap] using h)
-        exact hpLp.integrable_mul (Lp.memLp f)
-      have hL0 := congrArg L h0
-      rw [map_zero, ← L.integral_comp_comm hint_f] at hL0
-      rw [L2.inner_def]
-      have hae : (fun ω : S2 ↦
-            inner ℝ ((ContinuousMap.toLp 2 (volume : Measure E3).toSphere ℝ
-              (MvPolynomial.sphereEval p)) ω) ((L.compLp f) ω))
-          =ᵐ[(volume : Measure E3).toSphere]
-          fun ω : S2 ↦ L (((MvPolynomial.sphereEval p ω : ℝ) : ℂ) * f ω) := by
-        filter_upwards [(MvPolynomial.sphereEval p).coeFn_toAEEqFun (volume : Measure E3).toSphere,
-          ContinuousLinearMap.coeFn_compLp L f] with ω h1 h2
-        have h1' : (ContinuousMap.toLp 2 (volume : Measure E3).toSphere ℝ
-            (MvPolynomial.sphereEval p)) ω = MvPolynomial.sphereEval p ω := by
-          simpa using h1
-        have h2' : (L.compLp f) ω = L (f ω) := h2
-        rw [h1', h2', Real.inner_apply, ← smul_eq_mul, ← L.map_smul, Complex.real_smul]
-      rwa [integral_congr_ae hae]
-    have hker : (⨆ ℓ : ℕ, MvPolynomial.sphericalHarmonicToSphereLpSubmodule (Fin 3) ℓ) ≤
-        LinearMap.ker (innerSL ℝ (L.compLp f)).toLinearMap := by
-      refine iSup_le fun ℓ u hu ↦ ?_
-      change inner ℝ (L.compLp f) u = 0
-      rw [real_inner_comm]
-      exact hL u ℓ hu
-    simpa [real_inner_comm] using hker hv
-  have hfRe : fRe = 0 := by
-    have hbot := MvPolynomial.orthogonal_iSup_sphericalHarmonicToSphereLpSubmodule_eq_bot
-      (σ := Fin 3)
-    have hmem : fRe ∈ (⨆ ℓ : ℕ, MvPolynomial.sphericalHarmonicToSphereLpSubmodule (Fin 3) ℓ)ᗮ :=
-      hcomp Complex.reCLM
-    rwa [hbot, Submodule.mem_bot] at hmem
-  have hfIm : fIm = 0 := by
-    have hbot := MvPolynomial.orthogonal_iSup_sphericalHarmonicToSphereLpSubmodule_eq_bot
-      (σ := Fin 3)
-    have hmem : fIm ∈ (⨆ ℓ : ℕ, MvPolynomial.sphericalHarmonicToSphereLpSubmodule (Fin 3) ℓ)ᗮ :=
-      hcomp Complex.imCLM
-    rwa [hbot, Submodule.mem_bot] at hmem
-  refine Lp.ext ?_
-  have hRe_ae : (fRe : S2 → ℝ) =ᵐ[(volume : Measure E3).toSphere] 0 := by
-    rw [hfRe]; exact Lp.coeFn_zero ℝ 2 _
-  have hIm_ae : (fIm : S2 → ℝ) =ᵐ[(volume : Measure E3).toSphere] 0 := by
-    rw [hfIm]; exact Lp.coeFn_zero ℝ 2 _
-  filter_upwards [ContinuousLinearMap.coeFn_compLp Complex.reCLM f,
-    ContinuousLinearMap.coeFn_compLp Complex.imCLM f,
-    hRe_ae, hIm_ae, Lp.coeFn_zero ℂ 2 (volume : Measure E3).toSphere] with ω hre1 him1 hre2 him2 hz
-  have hre0 : (f ω).re = 0 := by
-    simpa [fRe] using hre1.symm.trans hre2
-  have him0 : (f ω).im = 0 := by
-    simpa [fIm] using him1.symm.trans him2
-  rw [hz, Pi.zero_apply]
-  exact Complex.ext hre0 him0
+  refine TauCeti.eq_zero_of_forall_inner_toLp_harmonicSphereRestriction_eq_zero fun ℓ p ↦ ?_
+  have hg_mem : ContinuousMap.toLp 2 (volume : Measure E3).toSphere ℂ
+      (MvPolynomial.harmonicSphereRestriction (Fin 3) ℓ p) ∈ complexHarmonicLpSubmodule3D ℓ :=
+    Submodule.mem_map_of_mem (LinearMap.mem_range_self _ p)
+  have hg_span := mem_span_degree_of_mem_complexHarmonicLpSubmodule3D ℓ hg_mem
+  have hle : Submodule.span ℂ
+        (Set.range fun m : Set.Icc (-(ℓ : ℤ)) (ℓ : ℤ) ↦ sphereHarmonic3DLp ℓ m.val) ≤
+      Submodule.span ℂ (Set.range fun idx : (Σ d : ℕ, Set.Icc (-(d : ℤ)) (d : ℤ)) ↦
+        sphereHarmonic3DLp idx.1 idx.2.val) := by
+    refine Submodule.span_le.mpr ?_
+    rintro _ ⟨m, rfl⟩
+    exact Submodule.subset_span ⟨⟨ℓ, m⟩, rfl⟩
+  exact Submodule.inner_right_of_mem_orthogonal (hle hg_span) hf
 
 /-- **Complete orthonormal Hilbert basis of complex spherical harmonics** on
 `Lp ℂ 2 (volume : Measure E3).toSphere`, indexed by `ℓ : ℕ` and
@@ -332,42 +227,42 @@ def sphereHarmonic3DHilbertBasis :
 /-- Evaluation of `sphereHarmonic3DHilbertBasis` at `(ℓ, m)`. -/
 @[simp]
 theorem sphereHarmonic3DHilbertBasis_apply (idx : Σ ℓ : ℕ, Set.Icc (-(ℓ : ℤ)) (ℓ : ℤ)) :
-    sphereHarmonic3DHilbertBasis idx = sphereHarmonic3DLp idx.1 idx.2.1 := by
+    sphereHarmonic3DHilbertBasis idx = sphereHarmonic3DLp idx.1 idx.2.val := by
   rw [sphereHarmonic3DHilbertBasis, HilbertBasis.coe_mkOfOrthogonalEqBot]
 
 /-- Almost-everywhere representative of `sphereHarmonic3DHilbertBasis` on `S²`. -/
 theorem coeFn_sphereHarmonic3DHilbertBasis (idx : Σ ℓ : ℕ, Set.Icc (-(ℓ : ℤ)) (ℓ : ℤ)) :
     ⇑(sphereHarmonic3DHilbertBasis idx) =ᵐ[(volume : Measure E3).toSphere]
-      ⇑(sphereHarmonic3D idx.1 idx.2.1) := by
+      ⇑(sphereHarmonic3D idx.1 idx.2.val) := by
   rw [sphereHarmonic3DHilbertBasis_apply]
-  exact coeFn_sphereHarmonic3DLp idx.1 idx.2.1
+  exact coeFn_sphereHarmonic3DLp idx.1 idx.2.val
 
 /-- Coordinates of `f ∈ L²(S²; ℂ)` in `sphereHarmonic3DHilbertBasis`. -/
 @[simp]
 theorem sphereHarmonic3DHilbertBasis_repr_apply (f : Lp ℂ 2 (volume : Measure E3).toSphere)
     (idx : Σ ℓ : ℕ, Set.Icc (-(ℓ : ℤ)) (ℓ : ℤ)) :
-    sphereHarmonic3DHilbertBasis.repr f idx = inner ℂ (sphereHarmonic3DLp idx.1 idx.2.1) f := by
+    sphereHarmonic3DHilbertBasis.repr f idx = inner ℂ (sphereHarmonic3DLp idx.1 idx.2.val) f := by
   simpa using sphereHarmonic3DHilbertBasis.repr_apply_apply f idx
 
 /-- **Spherical harmonic `L²(S²)` expansion**: every `f ∈ Lp ℂ 2 (volume.toSphere)` equals its
 unconditionally convergent expansion in `sphereHarmonic3DLp`. -/
 theorem hasSum_sphereHarmonic3DLp_expansion (f : Lp ℂ 2 (volume : Measure E3).toSphere) :
     HasSum (fun idx : Σ ℓ : ℕ, Set.Icc (-(ℓ : ℤ)) (ℓ : ℤ) ↦
-      inner ℂ (sphereHarmonic3DLp idx.1 idx.2.1) f • sphereHarmonic3DLp idx.1 idx.2.1) f := by
+      inner ℂ (sphereHarmonic3DLp idx.1 idx.2.val) f • sphereHarmonic3DLp idx.1 idx.2.val) f := by
   simpa using sphereHarmonic3DHilbertBasis.hasSum_repr f
 
 /-- **Polarized Parseval identity** for complex spherical harmonics on `S²`. -/
 theorem tsum_inner_mul_inner_sphereHarmonic3DLp
     (f g : Lp ℂ 2 (volume : Measure E3).toSphere) :
     ∑' idx : Σ ℓ : ℕ, Set.Icc (-(ℓ : ℤ)) (ℓ : ℤ),
-      inner ℂ f (sphereHarmonic3DLp idx.1 idx.2.1) *
-        inner ℂ (sphereHarmonic3DLp idx.1 idx.2.1) g = inner ℂ f g := by
+      inner ℂ f (sphereHarmonic3DLp idx.1 idx.2.val) *
+        inner ℂ (sphereHarmonic3DLp idx.1 idx.2.val) g = inner ℂ f g := by
   simpa using sphereHarmonic3DHilbertBasis.tsum_inner_mul_inner f g
 
 /-- **Norm-squared Parseval identity** for complex spherical harmonics on `S²`. -/
 theorem tsum_norm_sq_inner_sphereHarmonic3DLp (f : Lp ℂ 2 (volume : Measure E3).toSphere) :
     ∑' idx : Σ ℓ : ℕ, Set.Icc (-(ℓ : ℤ)) (ℓ : ℤ),
-      ‖inner ℂ (sphereHarmonic3DLp idx.1 idx.2.1) f‖ ^ 2 = ‖f‖ ^ 2 := by
-  simpa using sphereHarmonic3DHilbertBasis.tsum_norm_sq_inner f
+      ‖inner ℂ (sphereHarmonic3DLp idx.1 idx.2.val) f‖ ^ 2 = ‖f‖ ^ 2 := by
+  simpa using sphereHarmonic3DHilbertBasis.tsum_norm_inner_sq f
 
 end SphericalHarmonic

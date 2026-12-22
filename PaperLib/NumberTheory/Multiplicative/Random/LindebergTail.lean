@@ -33,6 +33,8 @@ under standard Lean axioms:
 - A. J. Harper, *Moments of random multiplicative functions, I: Low moments, better than squareroot
   cancellation, and critical multiplicative chaos*, Forum of Mathematics, Pi **8** (2020), e1,
   DOI: `10.1017/fmp.2019.7`.
+* William Verreault, *Almost sure upper bound for sums of random multiplicative functions and
+  critical chaos*, arXiv:2608.21354 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -624,7 +626,7 @@ private lemma integral_abs_cube_gaussianReal_le (v : ℝ≥0) :
   have hexp_half : Real.exp (1 / 2 : ℝ) ≤ 2 := by
     have h := Real.exp_one_lt_d9
     have hsq : (Real.exp (1 / 2 : ℝ)) ^ 2 < 4 := by
-      rw [← Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul]
       norm_num
       linarith
     nlinarith [Real.exp_pos (1 / 2 : ℝ)]

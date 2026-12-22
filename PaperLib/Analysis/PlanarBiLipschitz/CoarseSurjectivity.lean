@@ -33,6 +33,11 @@ maps `F : ℝ² → ℝ²` via `Circle.degree`.
   symmetrically bi-Lipschitz map cannot lie in a half-plane.
 - `EuclideanSpace.exists_intLattice_dist_le_sqrt_two`: specialization of coarse surjectivity
   to `id`.
+
+## References
+
+* Michael Dymond, Vojtěch Kaluža, *Planar bilipschitz extension from separated nets*,
+  arXiv:2410.22294 (2026) (source licensed under CC BY 4.0).
 -/
 
 open Filter Function Metric Set Topology
@@ -46,18 +51,18 @@ namespace Circle
 `t ∈ [0, 1 / 2]`, has odd (and in particular nonzero) degree. -/
 public theorem odd_degree_of_antipodal {x : Circle} (γ : Path x x)
     (hγ : ∀ t : Set.Icc (0 : ℝ) (1 / 2),
-      γ ⟨t.1 + 1 / 2, ⟨by linarith [t.2.1], by linarith [t.2.2]⟩⟩ =
-      -γ ⟨t.1, ⟨t.2.1, by linarith [t.2.2]⟩⟩) :
+      γ ⟨t.val + 1 / 2, ⟨by linarith [t.property.1], by linarith [t.property.2]⟩⟩ =
+      -γ ⟨t.val, ⟨t.property.1, by linarith [t.property.2]⟩⟩) :
     ∃ m : ℤ, Circle.degree γ = 2 * m + 1 := by
   obtain ⟨θ, hθ⟩ := Circle.exists_lift γ
   let ι₁ : Set.Icc (0 : ℝ) (1 / 2) → I :=
-    fun t ↦ ⟨t.1 + 1 / 2, ⟨by linarith [t.2.1], by linarith [t.2.2]⟩⟩
+    fun t ↦ ⟨t.val + 1 / 2, ⟨by linarith [t.property.1], by linarith [t.property.2]⟩⟩
   let ι₀ : Set.Icc (0 : ℝ) (1 / 2) → I :=
-    fun t ↦ ⟨t.1, ⟨t.2.1, by linarith [t.2.2]⟩⟩
+    fun t ↦ ⟨t.val, ⟨t.property.1, by linarith [t.property.2]⟩⟩
   have hG₁ : Continuous (fun t : Set.Icc (0 : ℝ) (1 / 2) ↦ θ (ι₁ t)) :=
-    θ.continuous.comp (Continuous.subtype_mk (continuous_subtype_val.add continuous_const) _)
+    θ.continuous.comp (Continuous.subtype_mk (continuous_subtypeVal.add continuous_const) _)
   have hG₂ : Continuous (fun t : Set.Icc (0 : ℝ) (1 / 2) ↦ θ (ι₀ t) + π) :=
-    (θ.continuous.comp (Continuous.subtype_mk continuous_subtype_val _)).add continuous_const
+    (θ.continuous.comp (Continuous.subtype_mk continuous_subtypeVal _)).add continuous_const
   have hexp_pi : Circle.exp π = -1 :=
     Circle.ext (by simp [Circle.coe_exp, Complex.exp_pi_mul_I])
   have hexp_eq : ∀ t : Set.Icc (0 : ℝ) (1 / 2),
@@ -328,9 +333,9 @@ public theorem surjective_of_continuous_of_coarse_inj
     rw [norm_smul, Real.norm_of_nonneg hNpos.le, eℂ.symm.norm_map, Circle.norm_coe, mul_one]
   have hx_closed : x 0 = x 1 := by simp [x]
   have hx_anti : ∀ t : Set.Icc (0 : ℝ) (1 / 2),
-      x ⟨t.1 + 1 / 2, ⟨by linarith [t.2.1], by linarith [t.2.2]⟩⟩ =
-      -x ⟨t.1, ⟨t.2.1, by linarith [t.2.2]⟩⟩ := fun t ↦ by
-    have hmul : 2 * π * (t.1 + 1 / 2) = 2 * π * t.1 + π := by ring
+      x ⟨t.val + 1 / 2, ⟨by linarith [t.property.1], by linarith [t.property.2]⟩⟩ =
+      -x ⟨t.val, ⟨t.property.1, by linarith [t.property.2]⟩⟩ := fun t ↦ by
+    have hmul : 2 * π * (t.val + 1 / 2) = 2 * π * t.val + π := by ring
     have hexp_pi : Circle.exp π = -1 :=
       Circle.ext (by simp [Circle.coe_exp, Complex.exp_pi_mul_I])
     simp only [x, hmul, Circle.exp_add, hexp_pi, mul_neg, mul_one, Circle.coe_neg, map_neg,
@@ -369,12 +374,12 @@ public theorem surjective_of_continuous_of_coarse_inj
   -- Step 1: `γ₁` is antipodal, hence has odd (nonzero) degree.
   have hdeg₁_ne : Circle.degree γ₁ ≠ 0 := by
     obtain ⟨m, hm⟩ := Circle.odd_degree_of_antipodal γ₁ fun t ↦ by
-      have hw1_anti : w₁ ⟨t.1 + 1 / 2, ⟨by linarith [t.2.1], by linarith [t.2.2]⟩⟩ =
-          -w₁ ⟨t.1, ⟨t.2.1, by linarith [t.2.2]⟩⟩ := by
+      have hw1_anti : w₁ ⟨t.val + 1 / 2, ⟨by linarith [t.property.1], by linarith [t.property.2]⟩⟩ =
+          -w₁ ⟨t.val, ⟨t.property.1, by linarith [t.property.2]⟩⟩ := by
         simp only [w₁, hx_anti t, neg_neg, ← map_neg, neg_sub]
       refine Circle.coe_injective ?_
-      change w₁ ⟨t.1 + 1 / 2, _⟩ / ‖w₁ ⟨t.1 + 1 / 2, _⟩‖ =
-        -(w₁ ⟨t.1, _⟩ / ‖w₁ ⟨t.1, _⟩‖)
+      change w₁ ⟨t.val + 1 / 2, _⟩ / ‖w₁ ⟨t.val + 1 / 2, _⟩‖ =
+        -(w₁ ⟨t.val, _⟩ / ‖w₁ ⟨t.val, _⟩‖)
       rw [hw1_anti, norm_neg, neg_div]
     omega
   -- Step 2: Homotopy from `γ₂` (`s = 0`) to `γ₁` (`s = 1`).
@@ -382,14 +387,14 @@ public theorem surjective_of_continuous_of_coarse_inj
     let H₁ : I × I → ℂ := fun p ↦ eℂ (F (x p.2) - F (-(p.1 : ℝ) • x p.2))
     have hH₁c : Continuous H₁ :=
       eℂ.continuous.comp ((hF_cont.comp (hx_cont.comp continuous_snd)).sub
-        (hF_cont.comp ((continuous_subtype_val.comp continuous_fst).neg.smul
+        (hF_cont.comp ((continuous_subtypeVal.comp continuous_fst).neg.smul
           (hx_cont.comp continuous_snd))))
     have hH₁n : ∀ p, H₁ p ≠ 0 := fun p ↦ by
       have hsub : x p.2 - (-(p.1 : ℝ) • x p.2) = (1 + (p.1 : ℝ)) • x p.2 := by
         rw [neg_smul, sub_neg_eq_add, add_smul, one_smul]
       have hd : C ≤ ‖x p.2 - (-(p.1 : ℝ) • x p.2)‖ := by
-        rw [hsub, norm_smul, Real.norm_of_nonneg (by linarith [p.1.2.1]), hx_norm p.2]
-        nlinarith [p.1.2.1]
+        rw [hsub, norm_smul, Real.norm_of_nonneg (by linarith [p.1.property.1]), hx_norm p.2]
+        nlinarith [p.1.property.1]
       exact (map_ne_zero_iff eℂ eℂ.injective).mpr (sub_ne_zero.mpr (hcinj _ _ hd))
     exact degree_mkCircleLoop_eq_of_homotopy H₁ hH₁c hH₁n
       (fun t ↦ by simp [H₁, w₂]) (fun t ↦ by simp [H₁, w₁]) (fun s ↦ by simp [H₁, hx_closed])
@@ -404,7 +409,7 @@ public theorem surjective_of_continuous_of_coarse_inj
   have hdeg₄₃ : Circle.degree γ₄ = Circle.degree γ₃ := by
     let H₃ : I × I → ℂ := fun p ↦ eℂ (F ((p.1 : ℝ) • x p.2) - q)
     have hH₃c : Continuous H₃ :=
-      eℂ.continuous.comp ((hF_cont.comp ((continuous_subtype_val.comp continuous_fst).smul
+      eℂ.continuous.comp ((hF_cont.comp ((continuous_subtypeVal.comp continuous_fst).smul
         (hx_cont.comp continuous_snd))).sub continuous_const)
     have hH₃n : ∀ p, H₃ p ≠ 0 := fun p ↦
       (map_ne_zero_iff eℂ eℂ.injective).mpr (sub_ne_zero.mpr (hq_ex _))

@@ -45,6 +45,11 @@ reflected Halpern schemes with linear convergence under local metric sharpness.
   `adaptiveRestartAnchor_residual_le`, `adaptiveRestartAnchor_metricInfDist_le`.
 - Witnesses: `exists_degenerate_isPositive_isMetricFirmlyNonexpansive_not_lipschitzWith_one`,
   `exists_halpernIter_lieder_rate_tight`, `not_isMetricFirmlyNonexpansive_id_neg`.
+
+## References
+
+* Horaţiu Cheval, Laurenţiu Leuştean, *Linear rates of asymptotic regularity for Halpern-type
+  iterations*, arXiv:2303.05406 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

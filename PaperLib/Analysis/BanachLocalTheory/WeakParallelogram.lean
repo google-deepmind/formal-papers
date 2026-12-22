@@ -48,6 +48,11 @@ This module develops three interconnected topics in the geometry of Banach space
   `BanachSpace.hasRademacherTypeP_of_hasType`, `BanachSpace.rademacherTypePConst_real_two`:
   Rademacher `p`-type, its optimal constant, weak parallelogram specialization, Hilbert base
   case, and comparison with `TauCeti.HasType`.
+
+## References
+
+* K. Mahesh Krishna, *Nonlinear Maccone-Pati Uncertainty Principle*, arXiv:2402.08591 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -686,7 +691,7 @@ theorem norm_add_sq_add_mul_norm_sub_sq_le {ι 𝕜 : Type*} [RCLike 𝕜] {p : 
         rw [← Real.rpow_mul (norm_nonneg _), mul_one_div_cancel hp0.ne', Real.rpow_one]
       have hyr1 : (‖y i‖ ^ p) ^ (1 / p) = ‖y i‖ := by
         rw [← Real.rpow_mul (norm_nonneg _), mul_one_div_cancel hp0.ne', Real.rpow_one]
-      simp only [bdKernel, hxr, hyr, hxr1, hyr1, f, g, lp.coeFn_add, lp.coeFn_sub,
+      simp only [bdKernel, hxr, hyr, hxr1, hyr1, f, g, FunLike.coe_add, FunLike.coe_sub,
         Pi.add_apply, Pi.sub_apply]
       have hmul_assoc : 2 * (2 - p) * (‖x i‖ * ‖y i‖) = 2 * (2 - p) * ‖x i‖ * ‖y i‖ := by ring
       rw [hmul_assoc]

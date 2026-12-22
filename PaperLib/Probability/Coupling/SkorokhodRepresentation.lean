@@ -59,6 +59,11 @@ obtain almost-everywhere convergence from portmanteau convergence of interval en
   `ProbabilityTheory.exists_ae_tendsto_diracProba_inv_succ`,
   `ProbabilityTheory.not_exists_ae_tendsto_diracProba_nat`:
   explicit Dirac examples and a counterexample on `ℝ`.
+
+## References
+
+* Siva Athreya, Frank den Hollander, Adrian Röllin, *The Moran model with random resampling
+  rates*, arXiv:2402.01333 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -305,7 +310,7 @@ theorem existsUnique_mem_Ico_partitionEndpoints [Nonempty ι] (ν : ProbabilityM
       exact hiprev_le
     · rw [Finset.not_nonempty_iff_eq_empty] at hlt
       rw [partitionLeftEndpoint_def, hlt, Finset.sum_empty]
-      exact ω.2.1
+      exact ω.property.1
   refine ⟨i₀, ⟨hi₀_le, hi₀_lt⟩, fun j ⟨hj_le, hj_lt⟩ ↦ ?_⟩
   rcases lt_trichotomy j i₀ with hlt | rfl | hgt
   · exact absurd (lt_of_lt_of_le hj_lt
@@ -424,7 +429,7 @@ private lemma cellIco_measurableSet {E ι : Type*} [MeasurableSpace E] [Fintype 
     (ν : ProbabilityMeasure E) (P : ι → Set E) (i : ι) :
     MeasurableSet
       {ω : I | partitionLeftEndpoint ν P i ≤ (ω : ℝ) ∧ (ω : ℝ) < partitionRightEndpoint ν P i} :=
-  measurableSet_Ico.preimage measurable_subtype_coe
+  measurableSet_Ico.preimage measurable_subtypeVal
 
 private lemma volume_cellIco {E ι : Type*} [MeasurableSpace E] [Fintype ι] [LinearOrder ι]
     (ν : ProbabilityMeasure E) {P : ι → Set E} (hPm : ∀ i, MeasurableSet (P i))
@@ -463,7 +468,7 @@ private lemma exists_forall_ge_notMem_of_notMem_limsup {α : Type*} {s : ℕ →
 
 private lemma ae_lt_one_unitInterval : ∀ᵐ ω : I ∂(volume : Measure I), (ω : ℝ) < 1 := by
   filter_upwards [ae_notMem_of_measure_eq_zero (measure_singleton (1 : I))] with ω hω
-  exact lt_of_le_of_ne ω.2.2 fun h ↦ hω (Subtype.ext h)
+  exact lt_of_le_of_ne ω.property.2 fun h ↦ hω (Subtype.ext h)
 
 private lemma exists_pow_half_succ_lt {ε : ℝ} (hε : 0 < ε) (K : ℕ) :
     ∃ k ≥ K, (1 / 2 : ℝ) ^ (k + 1) < ε := by
@@ -545,7 +550,7 @@ private lemma measurable_stepFun (x : ι → E) (x₀ : E) :
       · exact hx
   rw [hpre]
   refine (Finset.measurableSet_biUnion _ fun i _ ↦ cellIco_measurableSet ν P i).union ?_
-  refine ((measurableSet_lt measurable_subtype_coe measurable_const).compl).inter ?_
+  refine ((measurableSet_lt measurable_subtypeVal measurable_const).compl).inter ?_
   by_cases hx₀ : x₀ ∈ s <;> simp [hx₀]
 
 private lemma integral_stepFun_eq_sum (x : ι → E) (x₀ : E) (f : E → ℝ) :
@@ -835,7 +840,7 @@ private lemma nestedCoupling_law_and_properties {E : Type*} [MetricSpace E] [Com
       rw [limsup_eq_iInf_iSup_of_nat]
       exact MeasurableSet.iInter fun n ↦ MeasurableSet.iUnion fun m ↦ MeasurableSet.iUnion fun _ ↦
         Finset.measurableSet_biUnion _ fun p _ ↦ cellIco_measurableSet ν (nestedCell A m) p
-    exact (measurableSet_lt measurable_subtype_coe measurable_const).inter hlim.compl
+    exact (measurableSet_lt measurable_subtypeVal measurable_const).inter hlim.compl
   have hG_prop : ∀ ω ∈ G, (ω : ℝ) < 1 ∧
       ∃ K : ℕ, ∀ k ≥ K, nestedLastCoord k (idx k ω) ≠ Fin.last (M k) := fun ω hω ↦ by
     obtain ⟨K, hK⟩ := exists_forall_ge_notMem_of_notMem_limsup hω.2
@@ -1029,10 +1034,8 @@ theorem exists_ae_tendsto_of_tendsto_probabilityMeasure_nnreal_prod_unitInterval
       (∀ n, Measurable (Y n)) ∧ Measurable Y₀ ∧
       (∀ n, (volume : Measure I).map (Y n) = (μ n : Measure (ProbabilityMeasure (ℝ≥0 × I)))) ∧
       (volume : Measure I).map Y₀ = (μ₀ : Measure (ProbabilityMeasure (ℝ≥0 × I))) ∧
-      ∀ᵐ ω ∂(volume : Measure I), Tendsto (fun n ↦ Y n ω) atTop (𝓝 (Y₀ ω)) := by
-  have : PolishSpace ℝ≥0 := (isClosed_Ici (a := (0 : ℝ))).polishSpace
-  have : PolishSpace I := isClosed_Icc.polishSpace
-  exact exists_ae_tendsto_of_tendsto_probabilityMeasure_polish hμ
+      ∀ᵐ ω ∂(volume : Measure I), Tendsto (fun n ↦ Y n ω) atTop (𝓝 (Y₀ ω)) :=
+  exists_ae_tendsto_of_tendsto_probabilityMeasure_polish hμ
 
 end SkorokhodMain
 

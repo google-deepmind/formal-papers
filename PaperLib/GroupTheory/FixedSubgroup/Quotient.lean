@@ -58,11 +58,11 @@ variable {G : Type*} [Group G]
 
 /-- Restriction of a group endomorphism `F : G →* G` to an `F`-invariant subgroup `S ≤ G`. -/
 def restrictEnd (S : Subgroup G) (F : G →* G) (hS : ∀ x ∈ S, F x ∈ S) : S →* S :=
-  (F.domRestrict S).codRestrict S fun x ↦ hS x x.2
+  (F.domRestrict S).codRestrict S fun x ↦ hS x x.property
 
 /-- Structural unfolding equation for `Subgroup.restrictEnd`. -/
 theorem restrictEnd_def (S : Subgroup G) (F : G →* G) (hS : ∀ x ∈ S, F x ∈ S) :
-    S.restrictEnd F hS = (F.domRestrict S).codRestrict S fun x ↦ hS x x.2 := by
+    S.restrictEnd F hS = (F.domRestrict S).codRestrict S fun x ↦ hS x x.property := by
   rfl
 
 /-- `Subgroup.restrictEnd` acts as `F` on underlying elements of `G`. -/
@@ -103,12 +103,12 @@ theorem map_subtype_fixedSubgroup_restrictEnd (S : Subgroup G) (F : G →* G)
 def fixedSubgroupRestrictEndMulEquiv (S : Subgroup G) (F : G →* G)
     (hS : ∀ x ∈ S, F x ∈ S) :
     ↥(fixedSubgroup (S.restrictEnd F hS)) ≃* ↥(S ⊓ fixedSubgroup F) where
-  toFun x := ⟨(x : S), (x : S).2, mem_fixedSubgroup.mpr <| by
+  toFun x := ⟨(x : S), (x : S).property, mem_fixedSubgroup.mpr <| by
     rw [← coe_restrictEnd_apply S F hS (x : S)]
-    exact congrArg Subtype.val (mem_fixedSubgroup.mp x.2)⟩
-  invFun y := ⟨⟨y, y.2.1⟩, mem_fixedSubgroup.mpr <| Subtype.ext <| by
+    exact congrArg Subtype.val (mem_fixedSubgroup.mp x.property)⟩
+  invFun y := ⟨⟨y, y.property.1⟩, mem_fixedSubgroup.mpr <| Subtype.ext <| by
     rw [coe_restrictEnd_apply]
-    exact mem_fixedSubgroup.mp y.2.2⟩
+    exact mem_fixedSubgroup.mp y.property.2⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_mul' _ _ := rfl
@@ -117,12 +117,12 @@ def fixedSubgroupRestrictEndMulEquiv (S : Subgroup G) (F : G →* G)
 theorem fixedSubgroupRestrictEndMulEquiv_def (S : Subgroup G) (F : G →* G)
     (hS : ∀ x ∈ S, F x ∈ S) :
     S.fixedSubgroupRestrictEndMulEquiv F hS =
-      { toFun := fun x ↦ ⟨(x : S), (x : S).2, mem_fixedSubgroup.mpr <| by
+      { toFun := fun x ↦ ⟨(x : S), (x : S).property, mem_fixedSubgroup.mpr <| by
           rw [← coe_restrictEnd_apply S F hS (x : S)]
-          exact congrArg Subtype.val (mem_fixedSubgroup.mp x.2)⟩
-        invFun := fun y ↦ ⟨⟨y, y.2.1⟩, mem_fixedSubgroup.mpr <| Subtype.ext <| by
+          exact congrArg Subtype.val (mem_fixedSubgroup.mp x.property)⟩
+        invFun := fun y ↦ ⟨⟨y, y.property.1⟩, mem_fixedSubgroup.mpr <| Subtype.ext <| by
           rw [coe_restrictEnd_apply]
-          exact mem_fixedSubgroup.mp y.2.2⟩
+          exact mem_fixedSubgroup.mp y.property.2⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl
         map_mul' := fun _ _ ↦ rfl } := by
@@ -172,19 +172,20 @@ def kerFixedSubgroupMapMulEquiv (ψ : G →* H) {F : G →* G} {F' : H →* H}
     ↥((ψ.fixedSubgroupMap hψ).ker) ≃*
       ↥(fixedSubgroup (ψ.ker.restrictEnd F fun _ hx ↦ ψ.mem_ker_of_intertwining hψ hx)) where
   toFun x :=
-    ⟨⟨(x.1 : G), by
-      have hx : (ψ.fixedSubgroupMap hψ x.1 : H) = 1 := congrArg Subtype.val (mem_ker.mp x.2)
+    ⟨⟨(x.val : G), by
+      have hx : (ψ.fixedSubgroupMap hψ x.val : H) = 1 :=
+          congrArg Subtype.val (mem_ker.mp x.property)
       rwa [mem_ker, ← coe_fixedSubgroupMap_apply ψ hψ]⟩,
       mem_fixedSubgroup.mpr <| Subtype.ext <| by
         rw [Subgroup.coe_restrictEnd_apply]
-        exact mem_fixedSubgroup.mp x.1.2⟩
+        exact mem_fixedSubgroup.mp x.val.property⟩
   invFun y :=
     ⟨⟨((y : ψ.ker) : G), mem_fixedSubgroup.mpr <| by
       rw [← Subgroup.coe_restrictEnd_apply ψ.ker F
         (fun _ hx ↦ ψ.mem_ker_of_intertwining hψ hx) (y : ψ.ker)]
-      exact congrArg Subtype.val (mem_fixedSubgroup.mp y.2)⟩, by
+      exact congrArg Subtype.val (mem_fixedSubgroup.mp y.property)⟩, by
       rw [mem_ker, Subtype.ext_iff, coe_fixedSubgroupMap_apply]
-      exact mem_ker.mp (y : ψ.ker).2⟩
+      exact mem_ker.mp (y : ψ.ker).property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_mul' _ _ := rfl
@@ -194,20 +195,20 @@ theorem kerFixedSubgroupMapMulEquiv_def (ψ : G →* H) {F : G →* G} {F' : H �
     (hψ : ψ.comp F = F'.comp ψ) :
     ψ.kerFixedSubgroupMapMulEquiv hψ =
       { toFun := fun x ↦
-          ⟨⟨(x.1 : G), by
-            have hx : (ψ.fixedSubgroupMap hψ x.1 : H) = 1 :=
-              congrArg Subtype.val (mem_ker.mp x.2)
+          ⟨⟨(x.val : G), by
+            have hx : (ψ.fixedSubgroupMap hψ x.val : H) = 1 :=
+              congrArg Subtype.val (mem_ker.mp x.property)
             rwa [mem_ker, ← coe_fixedSubgroupMap_apply ψ hψ]⟩,
             mem_fixedSubgroup.mpr <| Subtype.ext <| by
               rw [Subgroup.coe_restrictEnd_apply]
-              exact mem_fixedSubgroup.mp x.1.2⟩
+              exact mem_fixedSubgroup.mp x.val.property⟩
         invFun := fun y ↦
           ⟨⟨((y : ψ.ker) : G), mem_fixedSubgroup.mpr <| by
             rw [← Subgroup.coe_restrictEnd_apply ψ.ker F
               (fun _ hx ↦ ψ.mem_ker_of_intertwining hψ hx) (y : ψ.ker)]
-            exact congrArg Subtype.val (mem_fixedSubgroup.mp y.2)⟩, by
+            exact congrArg Subtype.val (mem_fixedSubgroup.mp y.property)⟩, by
             rw [mem_ker, Subtype.ext_iff, coe_fixedSubgroupMap_apply]
-            exact mem_ker.mp (y : ψ.ker).2⟩
+            exact mem_ker.mp (y : ψ.ker).property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl
         map_mul' := fun _ _ ↦ rfl } := by
@@ -418,7 +419,7 @@ theorem mem_range_fixedSubgroupMk_iff (F : G →* G) (hN : ∀ x ∈ N, F x ∈ 
         exact hmk.symm
       refine ⟨⟨g * (x : G)⁻¹, hn⟩, Subtype.ext ?_⟩
       change (g * (x : G)⁻¹) / F (g * (x : G)⁻¹) = MonoidHom.commutatorMap F g
-      rw [map_mul, map_inv, mem_fixedSubgroup.mp x.2, div_eq_mul_inv, mul_inv_rev, inv_inv,
+      rw [map_mul, map_inv, mem_fixedSubgroup.mp x.property, div_eq_mul_inv, mul_inv_rev, inv_inv,
         mul_assoc, inv_mul_cancel_left, ← div_eq_mul_inv, ← MonoidHom.commutatorMap_apply]
     · rintro ⟨n, hn⟩
       have hn' : (n : G) / F (n : G) = g / F g := by
@@ -435,7 +436,7 @@ theorem mem_range_fixedSubgroupMk_iff (F : G →* G) (hN : ∀ x ∈ N, F x ∈ 
           _ = (n : G) * ((n : G)⁻¹ * g) := (mul_inv_cancel_left (n : G) g).symm
       refine ⟨⟨(n : G)⁻¹ * g, hfix⟩, Subtype.ext ?_⟩
       rw [coe_fixedSubgroupMk_apply, QuotientGroup.mk_mul, QuotientGroup.mk_inv,
-        (QuotientGroup.eq_one_iff (n : G)).mpr n.2, inv_one, one_mul]
+        (QuotientGroup.eq_one_iff (n : G)).mpr n.property, inv_one, one_mul]
 
 end DescendAndConnecting
 
@@ -576,7 +577,7 @@ theorem obstructed_fixedSubgroupMk_multiplicative_zmod_four_witness :
       rw [Subgroup.zpowers_le, mem_fixedSubgroup]
       exact Multiplicative.toAdd.injective (by decide)
     intro n
-    exact mem_fixedSubgroup.mp (hle n.2)
+    exact mem_fixedSubgroup.mp (hle n.property)
   have hcomm_mem : MonoidHom.commutatorMap
       (invMonoidHom : Multiplicative (ZMod 4) →* Multiplicative (ZMod 4))
       (Multiplicative.ofAdd 1) ∈ N := by

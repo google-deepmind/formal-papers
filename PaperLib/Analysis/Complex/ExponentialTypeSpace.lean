@@ -47,6 +47,11 @@ superoscillating sequence $F_n(w, a)$ to $e^{i a w}$ in $A_1$.
 * `Complex.superoscCoeff`, `Complex.superoscFn`, `Complex.superoscFn_eq_pow`,
   `Complex.norm_superoscFn_le`, `Complex.tendstoInExpType_superoscFn`: canonical superoscillating
   sequence, trigonometric closed form, uniform bound, and convergence in $A_1$.
+
+## References
+
+* Fabrizio Colombo, Elodie Pozzi, Irene Sabadini, Brett D. Wick, *Aharonov-Bohm effect and
+  superoscillations*, arXiv:2404.17828 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -257,7 +262,7 @@ theorem expTypeSpace_def (B : ℝ) : ExpTypeSpace B = {f : ℂ → ℂ // HasExp
 
 /-- `FunLike` instance coercing elements of `ExpTypeSpace B` to functions `ℂ → ℂ`. -/
 instance instFunLike (B : ℝ) : FunLike (ExpTypeSpace B) ℂ ℂ where
-  coe f := f.1
+  coe f := f.val
   coe_injective _ _ h := Subtype.ext h
 
 /-- Extensionality for `ExpTypeSpace B` by pointwise equality. -/
@@ -268,10 +273,10 @@ theorem ext {B : ℝ} {f g : ExpTypeSpace B} (h : ∀ w : ℂ, f w = g w) : f = 
     ((⟨f, hf⟩ : ExpTypeSpace B) : ℂ → ℂ) = f := rfl
 
 /-- Every element of `ExpTypeSpace B` is entire. -/
-theorem differentiable {B : ℝ} (f : ExpTypeSpace B) : Differentiable ℂ (f : ℂ → ℂ) := f.2.1
+theorem differentiable {B : ℝ} (f : ExpTypeSpace B) : Differentiable ℂ (f : ℂ → ℂ) := f.property.1
 
 /-- Every element of `ExpTypeSpace B` satisfies `HasExpTypeBound B`. -/
-theorem hasExpTypeBound {B : ℝ} (f : ExpTypeSpace B) : HasExpTypeBound B (f : ℂ → ℂ) := f.2
+theorem hasExpTypeBound {B : ℝ} (f : ExpTypeSpace B) : HasExpTypeBound B (f : ℂ → ℂ) := f.property
 
 instance instZero (B : ℝ) : Zero (ExpTypeSpace B) := ⟨⟨0, HasExpTypeBound.zero B⟩⟩
 
@@ -963,7 +968,7 @@ theorem superoscFn_eq_pow {n : ℕ} (hn : 1 ≤ n) (a w : ℂ) :
   have hjn : j ≤ n := Nat.le_of_lt_succ (Finset.mem_range.mp hj)
   have hexp : Complex.exp (-(w / n * Complex.I)) ^ j * Complex.exp (w / n * Complex.I) ^ (n - j) =
       Complex.exp (Complex.I * (1 - 2 * (j : ℂ) / (n : ℂ)) * w) := by
-    rw [← Complex.exp_nat_mul, ← Complex.exp_nat_mul, ← Complex.exp_add]
+    rw [← exp_natCast_mul, ← exp_natCast_mul, ← Complex.exp_add]
     congr 1; rw [Nat.cast_sub hjn]; field_simp [hn0]; ring
   dsimp [x, y]; rw [mul_pow, mul_pow, superoscCoeff_def, ← hexp]; ring
 
@@ -1052,7 +1057,7 @@ theorem norm_superoscFn_le (n : ℕ) (a w : ℂ) :
         ≤ (Real.exp ((2 + 2 * ‖a‖) * ‖w / (n : ℂ)‖)) ^ n :=
           pow_le_pow_left₀ (norm_nonneg _) (norm_cos_add_I_mul_sin_le a (w / (n : ℂ))) n
       _ = Real.exp ((2 + 2 * ‖a‖) * ‖w‖) := by
-          rw [← Real.exp_nat_mul, norm_div, Complex.norm_natCast]; congr 1; field_simp [hn.ne']
+          rw [← Real.exp_natCast_mul, norm_div, Complex.norm_natCast]; congr 1; field_simp [hn.ne']
 
 /-- Every member of the superoscillating sequence belongs to $A_{1, 2 + 2|a|}$. -/
 theorem hasExpTypeBound_superoscFn (n : ℕ) (a : ℂ) :
@@ -1139,11 +1144,11 @@ theorem tendstoInExpType_superoscFn (a : ℂ) :
       have hdiv : ‖w‖ / (n : ℝ) ≤ R / (n : ℝ) := by gcongr
       dsimp [B₀]; nlinarith [norm_nonneg a, div_nonneg (norm_nonneg w) hn_pos.le]
     have hpow_v : v ^ n = Complex.exp (Complex.I * a * w) := by
-      dsimp [v, z]; rw [← Complex.exp_nat_mul]; congr 1
+      dsimp [v, z]; rw [← exp_natCast_mul]; congr 1
       field_simp [Nat.cast_ne_zero.mpr (by omega : n ≠ 0)]
     have hMpow : M ^ (n - 1) ≤ Real.exp (B₀ * R) :=
       (pow_le_pow_right₀ hM1 (Nat.sub_le n 1)).trans_eq
-        (by rw [← Real.exp_nat_mul]; congr 1; field_simp [hn_pos.ne'])
+        (by rw [← Real.exp_natCast_mul]; congr 1; field_simp [hn_pos.ne'])
     have hdiff_le : ‖superoscFn n a w - Complex.exp (Complex.I * a * w)‖ ≤ ε / 2 := by
       rw [superoscFn_eq_pow hn1, ← hpow_v]
       calc ‖u ^ n - v ^ n‖

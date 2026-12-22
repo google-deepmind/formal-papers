@@ -8,7 +8,7 @@ module
 public import Mathlib.Combinatorics.Enumerative.Catalan.Basic
 public import PaperLib.RingTheory.PowerSeries.OddQuotient
 public import TauCeti.RingTheory.LaurentSeries.ResiduePairing
-public import TauCeti.RingTheory.PowerSeries.SubstInv
+public import TauCeti.RingTheory.PowerSeries.Subst.Inv
 
 import Mathlib.RingTheory.PowerSeries.WellKnown
 
@@ -79,6 +79,9 @@ negative Laurent powers of odd power series, and the Catalan generating-function
   **62**, Cambridge University Press, 1999, doi:10.1017/cbo9780511609589, ISBN 978-0-521-56069-6.
 * N. Bourbaki, *Algebra II: Chapters 4–7*, Elements of Mathematics, Springer-Verlag, Berlin, 1990,
   ISBN 3-540-19375-8.
+* Christian Krattenthaler, Thomas W. Müller, *The congruence properties of Romik's sequence of
+  Taylor coefficients of Jacobi's theta function $\theta_3$*, arXiv:2304.11471 (2023) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 

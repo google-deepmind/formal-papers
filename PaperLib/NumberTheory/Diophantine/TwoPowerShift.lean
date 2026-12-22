@@ -66,6 +66,11 @@ $x^2 + 2^k = y^n$ ($\gcd(x, 2^k) = 1$) and the Pell-power equation $x^2 + 1 = 2 
   `Nat.sq_add_one_eq_two_mul_pow_cases`, `Nat.sq_add_two_pow_eq_pow_iff`,
   `Nat.sq_add_one_eq_two_mul_pow_iff`, `Int.sq_add_two_pow_eq_pow_iff`,
   `Int.sq_add_one_eq_two_mul_pow_iff`
+
+## References
+
+* Armengol Gasull, Florian Luca, Juan L. Varona, *Three essays on Machin's type formulas*,
+  arXiv:2302.00154 (2023) (source licensed under CC BY 4.0).
 -/
 
 /-! ### 1. Gaussian-Integer Descent and 2-Adic Binomial Infrastructure -/

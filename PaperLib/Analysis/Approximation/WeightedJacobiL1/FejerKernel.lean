@@ -46,6 +46,8 @@ Chebyshev coordinates `t = cos θ`, its integration-by-parts derivative identity
 * G. Mastroianni and G. V. Milovanović, *Interpolation Processes: Basic Theory and Applications*,
   Springer, 2008.
 * A. Zygmund, *Trigonometric Series*, 3rd ed., Cambridge University Press, 2002.
+* Concetta Laurita, *An error estimate for the Gauss-Jacobi-Lobatto quadrature rule*,
+  arXiv:2201.08454 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -134,7 +136,7 @@ private theorem fejerReal_eq_sum (n : ℕ) (v : ℝ) :
       ∑ k ∈ Finset.Ioo (-(n : ℤ)) n, (1 - |(k : ℝ)| / (n : ℝ)) * Real.cos ((k : ℝ) * v) := by
   simp only [fejerReal, AddCircle.circleFejerKernel_def, Complex.re_sum]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [fourier_coe_apply,
+  rw [AddCircle.fourier_coe_apply,
     show 2 * (Real.pi : ℂ) * Complex.I * (k : ℂ) * (v : ℂ) / (2 * Real.pi : ℝ) =
       (((k : ℝ) * v : ℝ) : ℂ) * Complex.I by push_cast; field_simp [Real.pi_ne_zero],
     Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero,
@@ -460,7 +462,7 @@ theorem fejerConv_eq_poly_eval_cos {m s : ℕ} (hm : 1 ≤ m) {H : ℝ → ℝ}
         fejerPowNormConst m s by field_simp [Real.two_pi_pos.ne'] ]
     have hKs_eval : ∀ v : ℝ, (K0 ^ s) (v : AddCircle (2 * Real.pi)) =
         ((fejerReal m v ^ s : ℝ) : ℂ) := fun v ↦ by
-      simp only [K0, ContinuousMap.coe_pow, Pi.pow_apply, ContinuousMap.coe_mk]
+      simp only [K0, FunLike.coe_pow, Pi.pow_apply, ContinuousMap.coe_mk]
       rw [← AddCircle.ofReal_re_circleFejerKernel m (v : AddCircle (2 * Real.pi)),
         ← Complex.ofReal_pow, fejerReal_apply]
     have hint_eq : ∫ a in (-Real.pi)..Real.pi,
@@ -475,21 +477,22 @@ theorem fejerConv_eq_poly_eval_cos {m s : ℕ} (hm : 1 ≤ m) {H : ℝ → ℝ}
   set N : ℕ := s * (m - 1)
   set b := AddCircle.trigPolyBasis (T := 2 * Real.pi) N
   set c := b.repr ⟨P, hP_mem⟩
-  let S : ℝ[X] := ∑ k : Finset.Icc (-(N : ℤ)) N, C ((c k).re) * Polynomial.Chebyshev.T ℝ k.1
+  let S : ℝ[X] := ∑ k : Finset.Icc (-(N : ℤ)) N, C ((c k).re) * Polynomial.Chebyshev.T ℝ k.val
   refine ⟨S, ?_, fun θ ↦ ?_⟩
   · refine (natDegree_sum_le _ _).trans (Finset.sup_le fun k _ ↦
       (natDegree_C_mul_le _ _).trans ?_)
-    rw [Polynomial.Chebyshev.natDegree_T]; have hk := Finset.mem_Icc.mp k.2; omega
+    rw [Polynomial.Chebyshev.natDegree_T]; have hk := Finset.mem_Icc.mp k.property; omega
   · have hsumP : ∀ x : AddCircle (2 * Real.pi),
-        P x = ∑ k : Finset.Icc (-(N : ℤ)) N, c k * fourier (T := 2 * Real.pi) k.1 x := fun x ↦ by
+        P x = ∑ k : Finset.Icc (-(N : ℤ)) N, c k * AddCircle.fourier (T :=
+            2 * Real.pi) k.val x := fun x ↦ by
       simpa [b, c, AddCircle.coe_trigPolyBasis, smul_eq_mul] using
         congrArg (fun q : AddCircle.trigPolySubspace (2 * Real.pi) N ↦
           (q : C(AddCircle (2 * Real.pi), ℂ)) x) (b.sum_repr ⟨P, hP_mem⟩).symm
     have hcos_id : ∀ (k : ℤ) (θ : ℝ),
-        (1 / 2 : ℂ) * (fourier (T := 2 * Real.pi) k (θ : AddCircle (2 * Real.pi)) +
-          fourier (T := 2 * Real.pi) k ((-θ : ℝ) : AddCircle (2 * Real.pi))) =
+        (1 / 2 : ℂ) * (AddCircle.fourier (T := 2 * Real.pi) k (θ : AddCircle (2 * Real.pi)) +
+          AddCircle.fourier (T := 2 * Real.pi) k ((-θ : ℝ) : AddCircle (2 * Real.pi))) =
           ((Real.cos ((k : ℝ) * θ) : ℝ) : ℂ) := fun k θ ↦ by
-      rw [fourier_coe_apply, fourier_coe_apply,
+      rw [AddCircle.fourier_coe_apply, AddCircle.fourier_coe_apply,
         show 2 * (Real.pi : ℂ) * Complex.I * (k : ℂ) * (θ : ℂ) / (2 * Real.pi : ℝ) =
           (((k : ℝ) * θ : ℝ) : ℂ) * Complex.I by push_cast; field_simp [Real.pi_ne_zero],
         show 2 * (Real.pi : ℂ) * Complex.I * (k : ℂ) * ((-θ : ℝ) : ℂ) / (2 * Real.pi : ℝ) =
@@ -497,7 +500,7 @@ theorem fejerConv_eq_poly_eval_cos {m s : ℕ} (hm : 1 ≤ m) {H : ℝ → ℝ}
         Complex.exp_ofReal_mul_I, Complex.exp_ofReal_mul_I]
       simp only [neg_mul, Real.cos_neg, Real.sin_neg, Complex.ofReal_neg]; ring
     have havg : ((fejerConv m s H θ : ℝ) : ℂ) =
-        ∑ k : Finset.Icc (-(N : ℤ)) N, c k * ((Real.cos ((k.1 : ℝ) * θ) : ℝ) : ℂ) := by
+        ∑ k : Finset.Icc (-(N : ℤ)) N, c k * ((Real.cos ((k.val : ℝ) * θ) : ℝ) : ℂ) := by
       have hhalf : ((fejerConv m s H θ : ℝ) : ℂ) = (1 / 2 : ℂ) *
           (P (θ : AddCircle (2 * Real.pi)) + P ((-θ : ℝ) : AddCircle (2 * Real.pi))) := by
         rw [hP_eval θ, hP_eval (-θ), fejerConv_even m s hH_even θ]; ring

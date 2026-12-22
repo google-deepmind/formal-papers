@@ -54,6 +54,11 @@ proves Riemann's removable singularity theorem for subharmonic functions on punc
 * `Complex.norm_sq_isPlurisubharmonicOn_ball_and_lelongNumber_zero`,
   `Complex.log_norm_lelongNumber_zero_eq_one`: positive quadratic and negative logarithmic
   witnesses on `ℂ`.
+
+## References
+
+* Robert Xin Dong, *Boundary asymptotics of the relative Bergman kernel metric for curves*,
+  arXiv:2005.11826 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

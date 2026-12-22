@@ -51,6 +51,12 @@ second-order differential equations for `P_m^{(a, b)}(2 X^2 - 1)` and
 * `Polynomial.orthonormalJacobiPoly_legendre_zero`,
   `Polynomial.orthonormalGegenbauerPoly_half_zero`,
   `Polynomial.ordinaryHypergeometric_neg_one_witness`.
+
+## References
+
+* María Ángeles García-Ferrero, David Gómez-Ullate, Robert Milson, James Munday, *Exceptional
+  Gegenbauer polynomials via isospectral deformation*, arXiv:2110.04059 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -213,7 +219,7 @@ theorem ae_eq_zero_of_forall_integral_jacobiPoly_mul_eq_zero {α β : ℝ}
   let F : Lp ℝ 2 (jacobiMeasure α β) := hf.toLp f
   have hrepr : b.repr F = 0 := by
     ext n
-    rw [b.repr_apply_apply, lp.coeFn_zero, Pi.zero_apply, MeasureTheory.L2.inner_def]
+    rw [b.repr_apply_apply, FunLike.coe_zero, Pi.zero_apply, MeasureTheory.L2.inner_def]
     have hcongr : ∫ x, inner ℝ (b n x) (F x) ∂(jacobiMeasure α β) =
         (Real.sqrt (jacobiNormSq α β n))⁻¹ *
           ∫ x, f x * (jacobiPoly ℝ α β n).eval x ∂(jacobiMeasure α β) := by

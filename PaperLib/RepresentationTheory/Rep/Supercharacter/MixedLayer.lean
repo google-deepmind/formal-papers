@@ -8,7 +8,7 @@ public import PaperLib.RepresentationTheory.Rep.Supercharacter.HallComplement
 This module eliminates interior prime-power supernormality gaps by strong induction on `n` and
 completes the Leung--Man and Hendrickson classification on `C_n = Multiplicative (ZMod n)`
 (`all_subgroups_isSupernormal` and `zmod_cyclic_classification`)
-(`\label{subsec:rt-rep-sc-mixed-layer}`).
+.
 -/
 
 public section
@@ -89,8 +89,8 @@ private theorem isSupernormal_zmodSubgroup_of_restrict {n m d : ℕ} [NeZero n] 
 private theorem card_subgroupOf_of_le {G : Type*} [Group G] {H K : Subgroup G} (h : H ≤ K) :
     Nat.card (H.subgroupOf K) = Nat.card H :=
   Nat.card_congr
-    { toFun := fun x ↦ ⟨x.1.1, x.2⟩
-      invFun := fun y ↦ ⟨⟨y.1, h y.2⟩, y.2⟩
+    { toFun := fun x ↦ ⟨x.val.val, x.property⟩
+      invFun := fun y ↦ ⟨⟨y.val, h y.property⟩, y.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
 
@@ -110,7 +110,7 @@ private theorem isSupernormal_restrict_of_zmodSubgroup {n m d : ℕ} [NeZero n] 
     intro K hK ⟨x, hxK, hxH⟩ y hyK
     rw [SupercharacterTheory.restrict_superclasses, Set.mem_ofPred_eq] at hK
     have hsub := SupercharacterTheory.isSupernormal_iff_forall_inter_nonempty_subset.mp hD
-      _ hK ⟨x.1, ⟨x, hxK, rfl⟩, hxH⟩
+      _ hK ⟨x.val, ⟨x, hxK, rfl⟩, hxH⟩
     exact hsub ⟨y, hyK, rfl⟩
   let H_m : Subgroup (Multiplicative (ZMod m)) :=
     H_sub.map (zmodSubgroupMulEquiv hm).symm.toMonoidHom
@@ -185,7 +185,7 @@ private theorem coprime_directProduct_decomp {m : ℕ} [NeZero m]
   let M₂ : Subgroup C_m := (MonoidHom.range (MonoidHom.inr H₁ H₂)).map e.toMonoidHom
   let e₁ : H₁ ≃* M₁ :=
     { toFun := fun x ↦ ⟨e (x, 1), ⟨(x, 1), ⟨x, MonoidHom.inl_apply x⟩, rfl⟩⟩
-      invFun := fun m ↦ (e.symm m.1).1
+      invFun := fun m ↦ (e.symm m.val).1
       left_inv := fun x ↦ by
         change (e.symm (e (x, 1))).1 = x
         rw [e.symm_apply_apply]
@@ -199,7 +199,7 @@ private theorem coprime_directProduct_decomp {m : ℕ} [NeZero m]
         rw [← map_mul]; simp }
   let e₂ : H₂ ≃* M₂ :=
     { toFun := fun y ↦ ⟨e (1, y), ⟨(1, y), ⟨y, MonoidHom.inr_apply y⟩, rfl⟩⟩
-      invFun := fun m ↦ (e.symm m.1).2
+      invFun := fun m ↦ (e.symm m.val).2
       left_inv := fun y ↦ by
         change (e.symm (e (1, y))).2 = y
         rw [e.symm_apply_apply]
@@ -244,21 +244,21 @@ private theorem coprime_directProduct_decomp {m : ℕ} [NeZero m]
     omega
   let μ : M₁ × M₂ ≃* C_m :=
     MulEquiv.ofBijective
-      ({ toFun := fun p ↦ p.1.1 * p.2.1
+      ({ toFun := fun p ↦ p.1.val * p.2.val
          map_one' := mul_one 1
          map_mul' := fun p q ↦ by simp [mul_left_comm, mul_comm] } : M₁ × M₂ →* C_m)
       (by
-        have hinj : Function.Injective (fun p : M₁ × M₂ ↦ p.1.1 * p.2.1) := by
+        have hinj : Function.Injective (fun p : M₁ × M₂ ↦ p.1.val * p.2.val) := by
           rintro ⟨a₁, a₂⟩ ⟨b₁, b₂⟩ h
           dsimp only at h
-          have heq : b₁.1⁻¹ * a₁.1 = (a₂.1 * b₂.1⁻¹)⁻¹ := by
-            calc b₁.1⁻¹ * a₁.1 = b₁.1⁻¹ * (a₁.1 * a₂.1) * a₂.1⁻¹ := by group
-              _ = b₁.1⁻¹ * (b₁.1 * b₂.1) * a₂.1⁻¹ := by rw [h]
-              _ = b₂.1 * a₂.1⁻¹ := by group
-              _ = (a₂.1 * b₂.1⁻¹)⁻¹ := by rw [mul_inv_rev, inv_inv]
-          have h1 : b₁.1⁻¹ * a₁.1 = 1 := Subgroup.mem_bot.mp (hinf_bot ▸
-            ⟨M₁.mul_mem (M₁.inv_mem b₁.2) a₁.2,
-             heq ▸ M₂.inv_mem (M₂.mul_mem a₂.2 (M₂.inv_mem b₂.2))⟩)
+          have heq : b₁.val⁻¹ * a₁.val = (a₂.val * b₂.val⁻¹)⁻¹ := by
+            calc b₁.val⁻¹ * a₁.val = b₁.val⁻¹ * (a₁.val * a₂.val) * a₂.val⁻¹ := by group
+              _ = b₁.val⁻¹ * (b₁.val * b₂.val) * a₂.val⁻¹ := by rw [h]
+              _ = b₂.val * a₂.val⁻¹ := by group
+              _ = (a₂.val * b₂.val⁻¹)⁻¹ := by rw [mul_inv_rev, inv_inv]
+          have h1 : b₁.val⁻¹ * a₁.val = 1 := Subgroup.mem_bot.mp (hinf_bot ▸
+            ⟨M₁.mul_mem (M₁.inv_mem b₁.property) a₁.property,
+             heq ▸ M₂.inv_mem (M₂.mul_mem a₂.property (M₂.inv_mem b₂.property))⟩)
           have ha₁b₁ : a₁ = b₁ := Subtype.ext (eq_of_inv_mul_eq_one h1).symm
           subst ha₁b₁
           exact Prod.ext rfl (Subtype.ext (mul_left_cancel h))
@@ -285,12 +285,13 @@ private theorem coprime_directProduct_decomp {m : ℕ} [NeZero m]
     obtain ⟨C₁, _, C₂, hC₂, rfl⟩ := (SupercharacterTheory.mem_prod_superclasses_iff _ _).mp hP₀
     obtain ⟨_, ⟨⟨m₁, m₂⟩, ⟨_, hm₂⟩, rfl⟩, hprod_mem⟩ := hne
     obtain ⟨⟨m₁', m₂'⟩, ⟨_, hm₂'⟩, rfl⟩ := hg
-    have hm₂_mem1 : (m₂ : C_m) ∈ M₁ := by simpa [μ] using M₁.mul_mem (M₁.inv_mem m₁.2) hprod_mem
-    have hm₂_1 : m₂ = 1 := Subtype.ext (Subgroup.mem_bot.mp (hinf_bot ▸ ⟨hm₂_mem1, m₂.2⟩))
+    have hm₂_mem1 : (m₂ : C_m) ∈ M₁ := by
+        simpa [μ] using M₁.mul_mem (M₁.inv_mem m₁.property) hprod_mem
+    have hm₂_1 : m₂ = 1 := Subtype.ext (Subgroup.mem_bot.mp (hinf_bot ▸ ⟨hm₂_mem1, m₂.property⟩))
     have hC₂_1 : C₂ = {1} := Setoid.eq_of_mem_eqv_class (𝒯₂.map e₂).isPartition_superclasses.2
       hC₂ (hm₂_1 ▸ hm₂) (𝒯₂.map e₂).singleton_one_mem_superclasses (Set.mem_singleton 1)
     have hm₂'_1 : m₂' = 1 := Set.mem_singleton_iff.mp (hC₂_1 ▸ hm₂')
-    change m₁'.1 * m₂'.1 ∈ M₁; rw [hm₂'_1]; simp [m₁'.2]
+    change m₁'.val * m₂'.val ∈ M₁; rw [hm₂'_1]; simp [m₁'.property]
   have hM₂_sup : 𝒮.IsSupernormal M₂ := by
     rw [h𝒮_μ, SupercharacterTheory.isSupernormal_iff_forall_inter_nonempty_subset]
     intro K hK hne g hg
@@ -299,12 +300,13 @@ private theorem coprime_directProduct_decomp {m : ℕ} [NeZero m]
     obtain ⟨C₁, hC₁, C₂, _, rfl⟩ := (SupercharacterTheory.mem_prod_superclasses_iff _ _).mp hP₀
     obtain ⟨_, ⟨⟨m₁, m₂⟩, ⟨hm₁, _⟩, rfl⟩, hprod_mem⟩ := hne
     obtain ⟨⟨m₁', m₂'⟩, ⟨hm₁', _⟩, rfl⟩ := hg
-    have hm₁_mem2 : (m₁ : C_m) ∈ M₂ := by simpa [μ] using M₂.mul_mem hprod_mem (M₂.inv_mem m₂.2)
-    have hm₁_1 : m₁ = 1 := Subtype.ext (Subgroup.mem_bot.mp (hinf_bot ▸ ⟨m₁.2, hm₁_mem2⟩))
+    have hm₁_mem2 : (m₁ : C_m) ∈ M₂ := by
+        simpa [μ] using M₂.mul_mem hprod_mem (M₂.inv_mem m₂.property)
+    have hm₁_1 : m₁ = 1 := Subtype.ext (Subgroup.mem_bot.mp (hinf_bot ▸ ⟨m₁.property, hm₁_mem2⟩))
     have hC₁_1 : C₁ = {1} := Setoid.eq_of_mem_eqv_class (𝒯₁.map e₁).isPartition_superclasses.2
       hC₁ (hm₁_1 ▸ hm₁) (𝒯₁.map e₁).singleton_one_mem_superclasses (Set.mem_singleton 1)
     have hm₁'_1 : m₁' = 1 := Set.mem_singleton_iff.mp (hC₁_1 ▸ hm₁')
-    change m₁'.1 * m₂'.1 ∈ M₂; rw [hm₁'_1]; simp [m₂'.2]
+    change m₁'.val * m₂'.val ∈ M₂; rw [hm₁'_1]; simp [m₂'.property]
   refine ⟨n₁, n₂, hn₁_gt, hn₂_gt, hm_eq, hcop, hM₁_eq ▸ hM₁_sup, hM₂_eq ▸ hM₂_sup, ?_⟩
   intro K hK
   have hK' := hK
@@ -324,11 +326,11 @@ private theorem coprime_directProduct_decomp {m : ℕ} [NeZero m]
   have hA_sub : A ⊆ (zmodSubgroup m n₁ : Set C_m) := by
     rw [← hM₁_eq]; rintro _ ⟨⟨x₁, x₂⟩, ⟨_, hx₂⟩, rfl⟩
     have hx₂' : x₂ = 1 := Set.mem_singleton_iff.mp hx₂
-    rw [hx₂']; change x₁.1 * 1 ∈ M₁; rw [mul_one]; exact x₁.2
+    rw [hx₂']; change x₁.val * 1 ∈ M₁; rw [mul_one]; exact x₁.property
   have hB_sub : B ⊆ (zmodSubgroup m n₂ : Set C_m) := by
     rw [← hM₂_eq]; rintro _ ⟨⟨x₁, x₂⟩, ⟨hx₁, _⟩, rfl⟩
     have hx₁' : x₁ = 1 := Set.mem_singleton_iff.mp hx₁
-    rw [hx₁']; change 1 * x₂.1 ∈ M₂; rw [one_mul]; exact x₂.2
+    rw [hx₁']; change 1 * x₂.val ∈ M₂; rw [one_mul]; exact x₂.property
   refine ⟨A, hA_mem, B, hB_mem, hA_sub, hB_sub, ?_⟩
   ext z; constructor
   · rintro ⟨⟨x₁, x₂⟩, ⟨hx₁, hx₂⟩, rfl⟩
@@ -476,7 +478,7 @@ private theorem gap_prime_le_radSubgroup_aux {p i j q_top : ℕ} (hp : p.Prime) 
           have ha_piq : a ∈ zmodSubgroup m (p ^ i * q₁) := by
             rw [mem_zmodSubgroup_iff]
             have h1 := (mem_zmodSubgroup_iff _ _ _).mp ha_sub₁
-            have h2 := congrArg (fun u ↦ (e_sub u).1) h1
+            have h2 := congrArg (fun u ↦ (e_sub u).val) h1
             simpa [map_pow, map_one] using h2
           have ha_piq' : a ∈ zmodSubgroup m (p ^ i * q') := by
             obtain ⟨t, ht⟩ := hq₁_q'
@@ -601,7 +603,7 @@ private theorem gap_prime_le_radSubgroup_aux {p i j q_top : ℕ} (hp : p.Prime) 
                   zmodSubgroup (p ^ j * d_M) (p ^ i * d_M) := hsub ⟨⟨x, hK₁_sub hx⟩, hx, rfl⟩
               have hx_pidM : x ∈ zmodSubgroup m (p ^ i * d_M) := by
                 rw [mem_zmodSubgroup_iff]
-                have h1 := congrArg (fun u ↦ (e_sub u).1) ((mem_zmodSubgroup_iff _ _ _).mp hx_sub)
+                have h1 := congrArg (fun u ↦ (e_sub u).val) ((mem_zmodSubgroup_iff _ _ _).mp hx_sub)
                 simpa [map_pow, map_one] using h1
               obtain ⟨t, ht⟩ := hdM_q'
               have hexp_eq : p ^ i * q' = (p ^ i * d_M) * t := by rw [ht, mul_assoc]
@@ -685,9 +687,9 @@ private theorem gap_prime_le_radSubgroup_aux {p i j q_top : ℕ} (hp : p.Prime) 
                 let e_sub_q : ((zmodSubgroup (p ^ j * q'') d).comap e_q.toMonoidHom) ≃*
                     zmodSubgroup (p ^ j * q'') d :=
                   MulEquiv.ofBijective
-                    ({ toFun := fun u ↦ ⟨e_q u.1, u.2⟩
+                    ({ toFun := fun u ↦ ⟨e_q u.val, u.property⟩
                        map_one' := Subtype.ext (map_one e_q)
-                       map_mul' := fun u v ↦ Subtype.ext (map_mul e_q u.1 v.1) } :
+                       map_mul' := fun u v ↦ Subtype.ext (map_mul e_q u.val v.val) } :
                       ((zmodSubgroup (p ^ j * q'') d).comap e_q.toMonoidHom) →*
                         zmodSubgroup (p ^ j * q'') d)
                     ⟨fun u v h ↦ Subtype.ext (e_q.injective (congrArg Subtype.val h)),
@@ -1076,7 +1078,7 @@ private theorem zmod_cyclic_classification_aux :
               have hx_s : e_pjq.symm ⟨x, hK₁_sub hx⟩ ∈ zmodSubgroup (p ^ j * q) (p ^ i * q) :=
                 hsub ⟨⟨x, hK₁_sub hx⟩, hx, rfl⟩
               rw [SetLike.mem_coe, mem_zmodSubgroup_iff]
-              have h1 := congrArg (fun u ↦ (e_pjq u).1) ((mem_zmodSubgroup_iff _ _ _).mp hx_s)
+              have h1 := congrArg (fun u ↦ (e_pjq u).val) ((mem_zmodSubgroup_iff _ _ _).mp hx_s)
               simpa [map_pow, map_one] using h1
           have hrad_s := gap_prime_le_radSubgroup_aux hp hi1 hij hclass_le q hq0 le_rfl
             hp_not_q 𝒮_pjq hPi_s hPj_s hCq_s hgap_s K_s hKs_mem hKs_not

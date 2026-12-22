@@ -14,6 +14,7 @@ import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.Deriv.Second
 import TauCeti.Analysis.Calculus.SecondDerivative
+import TauCeti.Analysis.Convex.Strong
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Convolution
@@ -316,59 +317,6 @@ end C2Bridge
 section C2Convexity
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] in
-/-- A $C^2$ convex function on an open set `Ω` has nonnegative second directional derivative
-`D²u(x)(v, v) ≥ 0` at every `x ∈ Ω` and every direction `v : E`. -/
-theorem _root_.ContDiffOn.fderiv_fderiv_nonneg_of_convexOn (hu : ContDiffOn ℝ 2 u Ω)
-    (hconv : ConvexOn ℝ (Ω : Set E) u) :
-    ∀ x ∈ (Ω : Set E), ∀ v : E, 0 ≤ fderiv ℝ (fderiv ℝ u) x v v := by
-  intro x hx v
-  let γ : ℝ → E := fun t ↦ x + t • v
-  have hopen : IsOpen (γ ⁻¹' (Ω : Set E)) :=
-    Ω.isOpen.preimage (continuous_const.add (continuous_id.smul continuous_const))
-  obtain ⟨δ, hδ, hδ_sub⟩ :=
-    Metric.isOpen_iff.1 hopen 0 (by simpa [γ] using hx)
-  have hIoo : Ioo (-δ) δ ⊆ γ ⁻¹' (Ω : Set E) := fun t ht ↦
-    hδ_sub (by simpa [Real.dist_eq, abs_lt] using ht)
-  let g : ℝ → ℝ := u ∘ γ
-  have hγ_smooth : ContDiff ℝ 2 γ := contDiff_const.add (contDiff_id.smul contDiff_const)
-  have hg_cd : ContDiffOn ℝ 2 g (Ioo (-δ) δ) :=
-    hu.comp hγ_smooth.contDiffOn (fun _ ht ↦ hIoo ht)
-  have hg_conv : ConvexOn ℝ (Ioo (-δ) δ) g := by
-    refine ⟨convex_Ioo (-δ) δ, fun s hs t ht a b ha hb hab ↦ ?_⟩
-    have haff : γ (a • s + b • t) = a • γ s + b • γ t := by
-      simp only [γ, smul_eq_mul]
-      calc x + (a * s + b * t) • v
-          = (a + b) • x + (a * s + b * t) • v := by rw [hab, one_smul]
-        _ = a • (x + s • v) + b • (x + t • v) := by module
-    simpa only [g, Function.comp_apply, haff] using hconv.2 (hIoo hs) (hIoo ht) ha hb hab
-  have hg_diff : ∀ t ∈ Ioo (-δ) δ, DifferentiableAt ℝ g t := fun t ht ↦
-    (hg_cd.contDiffAt (isOpen_Ioo.mem_nhds ht)).differentiableAt (by norm_num)
-  have hmono : MonotoneOn (deriv g) (Ioo (-δ) δ) := hg_conv.monotoneOn_deriv hg_diff
-  have h0_mem : (0 : ℝ) ∈ Ioo (-δ) δ := ⟨neg_lt_zero.mpr hδ, hδ⟩
-  have hderiv2 : HasDerivAt (deriv g) (iteratedDeriv 2 g 0) 0 := by
-    rw [iteratedDeriv_eq_iterate, Function.iterate_succ_apply', Function.iterate_one]
-    exact ((hg_cd.contDiffAt (isOpen_Ioo.mem_nhds h0_mem)).derivWithin (m := 1)
-      (by norm_num)).differentiableAt one_ne_zero |>.hasDerivAt
-  have hnonneg_slope :
-      ∀ᶠ t in 𝓝[>] (0 : ℝ), 0 ≤ (t - 0)⁻¹ * (deriv g t - deriv g 0) := by
-    filter_upwards [Ioo_mem_nhdsGT hδ] with t ht
-    exact mul_nonneg (inv_nonneg.mpr (sub_nonneg.mpr ht.1.le)) (sub_nonneg.mpr
-      (hmono h0_mem ⟨(neg_lt_zero.mpr hδ).trans ht.1, ht.2⟩ ht.1.le))
-  have hlim : Tendsto (fun t ↦ (t - 0)⁻¹ * (deriv g t - deriv g 0)) (𝓝[>] (0 : ℝ))
-      (𝓝 (iteratedDeriv 2 g 0)) :=
-    (hderiv2.tendsto_slope.mono_left (nhdsGT_le_nhdsNE (0 : ℝ))).congr'
-      (Eventually.of_forall fun t ↦ by rw [slope_def_field, div_eq_inv_mul])
-  have hcomp := TauCeti.iteratedDeriv_two_comp (f := u) (γ := γ) (t := 0)
-    (hu.contDiffAt (Ω.isOpen.mem_nhds (by simpa [γ] using hx))) hγ_smooth.contDiffAt
-  have hγ' : deriv γ 0 = v := by
-    have h1 : HasDerivAt (fun s : ℝ ↦ x + s • v) ((0 : E) + (1 : ℝ) • v) 0 :=
-      (hasDerivAt_const 0 x).add ((hasDerivAt_id' 0).smul_const v)
-    simpa [γ] using h1.deriv
-  have hγ'' : iteratedDeriv 2 γ 0 = 0 := by simp [γ, TauCeti.iteratedDeriv_two_const_add_smul]
-  rw [show γ 0 = x by simp [γ], hγ', hγ'', map_zero, add_zero] at hcomp
-  exact hcomp ▸ ge_of_tendsto hlim hnonneg_slope
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] in
 /-- A $C^2$ function on a convex open set `Ω` with nonnegative second directional derivatives
 `D²u(x)(v, v) ≥ 0` everywhere on `Ω` is convex on `Ω`. -/
 theorem _root_.ContDiffOn.convexOn_of_forall_fderiv_fderiv_nonneg
@@ -420,7 +368,9 @@ theorem _root_.ContDiffOn.convexOn_iff_forall_fderiv_fderiv_nonneg
     (hΩ : Convex ℝ (Ω : Set E)) (hu : ContDiffOn ℝ 2 u Ω) :
     ConvexOn ℝ (Ω : Set E) u ↔
       ∀ x ∈ (Ω : Set E), ∀ v : E, 0 ≤ fderiv ℝ (fderiv ℝ u) x v v :=
-  ⟨fun hc ↦ hu.fderiv_fderiv_nonneg_of_convexOn hc,
+  ⟨fun hc x hx ↦ hc.fderiv_fderiv_self_nonneg (Ω.isOpen.mem_nhds hx)
+      (eventually_of_mem (Ω.isOpen.mem_nhds hx) fun y hy ↦
+        (hu.contDiffAt (Ω.isOpen.mem_nhds hy)).differentiableAt (by norm_num)),
     fun hh ↦ hu.convexOn_of_forall_fderiv_fderiv_nonneg hΩ hh⟩
 
 omit [MeasurableSpace E] in
@@ -428,9 +378,12 @@ omit [MeasurableSpace E] in
 theorem _root_.ContDiffOn.laplacian_nonneg_of_convexOn (hu : ContDiffOn ℝ 2 u Ω)
     (hconv : ConvexOn ℝ (Ω : Set E) u) : ∀ x ∈ (Ω : Set E), 0 ≤ Δ u x := by
   intro x hx
-  rw [TauCeti.laplacian_eq_traceL, TauCeti.traceL_apply]
+  rw [TauCeti.laplacian_eq_traceL, ContinuousLinearMap.traceL_apply]
   exact Finset.sum_nonneg fun i _ ↦
-    hu.fderiv_fderiv_nonneg_of_convexOn hconv x hx (stdOrthonormalBasis ℝ E i)
+    hconv.fderiv_fderiv_self_nonneg (Ω.isOpen.mem_nhds hx)
+      (eventually_of_mem (Ω.isOpen.mem_nhds hx) fun y hy ↦
+        (hu.contDiffAt (Ω.isOpen.mem_nhds hy)).differentiableAt (by norm_num))
+      (stdOrthonormalBasis ℝ E i)
 
 /-- A $C^2$ convex function on an open set `Ω` is distributionally subharmonic on `Ω`. -/
 theorem _root_.ContDiffOn.distributionalSubharmonicOn_of_convexOn [BorelSpace E]
@@ -667,15 +620,8 @@ theorem SubharmonicOn.laplacian_nonneg_of_contDiffOn (hu : SubharmonicOn u U) (h
 /-- For a $C^2$ function on an open set `U`, `TauCeti.SubharmonicOn u U` is equivalent to
 nonnegativity of the Laplacian on `U`. -/
 theorem _root_.ContDiffOn.subharmonicOn_iff_laplacian_nonneg (hU : IsOpen U)
-    (hcd : ContDiffOn ℝ 2 u U) : SubharmonicOn u U ↔ ∀ x ∈ U, 0 ≤ Δ u x := by
-  refine ⟨fun hu ↦ hu.laplacian_nonneg_of_contDiffOn hU hcd,
-    fun hΔ ↦ ⟨hcd.continuousOn, fun x hx ↦ ?_⟩⟩
-  obtain ⟨r, hr, hrU⟩ := nhds_basis_closedBall.mem_iff.1 (hU.mem_nhds hx)
-  refine (eventually_of_mem (Ioo_mem_nhdsGT hr) fun ρ hρ ↦ ?_).frequently
-  have hsub : closedBall x ρ ⊆ U := (closedBall_subset_closedBall hρ.2.le).trans hrU
-  exact le_setAverage_ball_of_laplacian_nonneg
-    (hcd.mono (ball_subset_closedBall.trans hsub)) (hcd.continuousOn.mono hsub)
-    (fun y hy ↦ hΔ y (hsub (ball_subset_closedBall hy))) hρ.1
+    (hcd : ContDiffOn ℝ 2 u U) : SubharmonicOn u U ↔ ∀ x ∈ U, 0 ≤ Δ u x :=
+  ⟨fun hu ↦ hu.laplacian_nonneg_of_contDiffOn hU hcd, hcd.subharmonicOn_of_laplacian_nonneg hU⟩
 
 end TauCeti
 
@@ -801,7 +747,6 @@ theorem DistributionalSubharmonicOn.subharmonicOn_of_continuousOn
     exact ContDiffBump.tendstoUniformlyOn_normed_convolution hφ0 hR
       (((isCompact_closedBall x₀ (3 * R)).uniformContinuousOn_of_continuous
         (huc.mono hxΩ)).mono hth |>.congr fun z hz ↦ (indicator_of_mem (hth hz) u).symm)
-      hf.aestronglyMeasurable
   refine (eventually_of_mem (Ioo_mem_nhdsGT hR) fun ρ hρ ↦ ?_).frequently
   have hρ_sub : closedBall x₀ ρ ⊆ ball x₀ R := closedBall_subset_ball hρ.2
   have hρ2 : closedBall x₀ ρ ⊆ ball x₀ (2 * R) :=
@@ -1004,7 +949,7 @@ theorem _root_.TauCeti.SubharmonicOn.distributionalSubharmonicOn
       (thickening_subset_cthickening _ _).trans (cthickening_mono (by linarith) _)
     exact ContDiffBump.tendstoUniformlyOn_normed_convolution hb0 (half_pos hδ)
       ((hKc.uniformContinuousOn_of_continuous (hu.continuousOn.mono hδΩ)).mono hth |>.congr
-        fun z hz ↦ (indicator_of_mem (hth hz) u).symm) hf_int.aestronglyMeasurable
+        fun z hz ↦ (indicator_of_mem (hth hz) u).symm)
   have hlim : Tendsto (fun n ↦ ∫ x, Δ (φ : E → ℝ) x * un n x ∂volume) atTop
       (𝓝 (∫ x, Δ (φ : E → ℝ) x * u x ∂volume)) := by
     have hΔφ_cont : Continuous (Δ (φ : E → ℝ)) :=

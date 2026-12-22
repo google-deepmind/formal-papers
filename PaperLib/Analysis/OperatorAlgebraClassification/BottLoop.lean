@@ -109,7 +109,8 @@ def mk (f : C(unitInterval, R)) (h : f 0 = f 1) : UnitalLoop R := ⟨f, h⟩
     (mk f h).toContinuousMap = f := rfl
 
 /-- Endpoint periodicity $f(0) = f(1)$ for every element $f \in \mathrm{UnitalLoop}\, R$. -/
-theorem apply_zero_eq_one (f : UnitalLoop R) : f.toContinuousMap 0 = f.toContinuousMap 1 := f.2
+theorem apply_zero_eq_one (f : UnitalLoop R) : f.toContinuousMap 0 = f.toContinuousMap 1 :=
+    f.property
 
 /-- Extensionality for `UnitalLoop R` via pointwise values on $[0, 1]$. -/
 @[ext] theorem ext {f g : UnitalLoop R}
@@ -199,7 +200,7 @@ theorem evalZero_comp_const (R : Type*) [CStarAlgebra R] :
 def map {R S : Type*} [CStarAlgebra R] [CStarAlgebra S] (φ : R →⋆ₐ[ℂ] S) :
     UnitalLoop R →⋆ₐ[ℂ] UnitalLoop S where
   toFun f := mk ⟨fun t ↦ φ (f.toContinuousMap t),
-      (map_continuous φ).comp f.toContinuousMap.2⟩
+      (map_continuous φ).comp f.toContinuousMap.continuous_toFun⟩
     (by change φ (f.toContinuousMap 0) = φ (f.toContinuousMap 1); rw [f.apply_zero_eq_one])
   map_one' := ext fun _ ↦ map_one φ
   map_mul' f g := ext fun t ↦ map_mul φ (f.toContinuousMap t) (g.toContinuousMap t)
@@ -304,7 +305,7 @@ noncomputable def matrixEquiv (N : ℕ) (R : Type*) [CStarAlgebra R]
       | empty => rfl
       | insert a s ha ih =>
         rw [Finset.sum_insert ha, Finset.sum_insert ha, toContinuousMap_add,
-          ContinuousMap.add_apply, ih]
+          add_apply, ih]
     exact h Finset.univ (fun k ↦ M₁ i k * M₂ k j)
   map_smul' c M := ext fun _ ↦ CStarMatrix.ext fun _ _ ↦ rfl
   map_star' M := ext fun _ ↦ CStarMatrix.ext fun _ _ ↦ rfl
@@ -438,9 +439,9 @@ theorem exists_unitPath_polar_mul {g h : B} (hg : IsUnit g) (hh : IsUnit h) :
     ((1 - (t : ℝ) : ℝ) : ℂ) • (1 : B) + ((t : ℝ) : ℂ) • q
   refine ⟨fun t ↦ g * mid t * h, ?_, ?_, ?_, ?_⟩
   · have h1 : Continuous (fun t : unitInterval ↦ ((1 - (t : ℝ) : ℝ) : ℂ)) :=
-      Complex.continuous_ofReal.comp (continuous_const.sub continuous_subtype_val)
+      Complex.continuous_ofReal.comp (continuous_const.sub continuous_subtypeVal)
     have h2 : Continuous (fun t : unitInterval ↦ ((t : ℝ) : ℂ)) :=
-      Complex.continuous_ofReal.comp continuous_subtype_val
+      Complex.continuous_ofReal.comp continuous_subtypeVal
     exact (continuous_const.mul ((h1.smul continuous_const).add
       (h2.smul continuous_const))).mul continuous_const
   · intro t
@@ -450,7 +451,7 @@ theorem exists_unitPath_polar_mul {g h : B} (hg : IsUnit g) (hh : IsUnit h) :
         dsimp only [mid]
         rw [ht1, sub_self, Complex.ofReal_zero, zero_smul, zero_add, Complex.ofReal_one, one_smul]
       rwa [hm]
-    · have hc_pos : 0 < 1 - (t : ℝ) := sub_pos.mpr (lt_of_le_of_ne t.2.2 ht1)
+    · have hc_pos : 0 < 1 - (t : ℝ) := sub_pos.mpr (lt_of_le_of_ne t.property.2 ht1)
       set c : ℝ := 1 - (t : ℝ)
       have hfac : mid t = (c : ℂ) • ((1 : B) + ((t : ℝ) / c) • q) := by
         dsimp only [mid]
@@ -469,7 +470,7 @@ theorem exists_unitPath_polar_mul {g h : B} (hg : IsUnit g) (hh : IsUnit h) :
         · rw [smul_mul_smul_comm, Units.mul_inv, Units.mul_inv, one_smul]
         · rw [smul_mul_smul_comm, Units.inv_mul, Units.inv_mul, one_smul]
       refine hsmul_unit (c : ℂ) _ hc_unit ?_
-      have hb_nn : 0 ≤ ((t : ℝ) / c) • q := smul_nonneg (div_nonneg t.2.1 hc_pos.le) hq_nn
+      have hb_nn : 0 ≤ ((t : ℝ) / c) • q := smul_nonneg (div_nonneg t.property.1 hc_pos.le) hq_nn
       have hnotmem : (-1 : ℝ) ∉ spectrum ℝ (((t : ℝ) / c) • q) := fun hmem ↦ by
         have hle : (0 : ℝ) ≤ -1 := spectrum_nonneg_of_nonneg hb_nn hmem
         linarith
@@ -557,10 +558,10 @@ theorem k1OfUnitary_eq_polar_of_norm_sub_lt_one {n : ℕ}
       nlinarith [norm_nonneg (u : CStarMatrix (Fin n) (Fin n) B)]
     have hnorm : ‖((s : ℝ) : ℂ) • (star (u : CStarMatrix (Fin n) (Fin n) B) * ((u : _) - g))‖ <
         1 := by
-      rw [norm_smul, Complex.norm_real, Real.norm_of_nonneg s.2.1]
+      rw [norm_smul, Complex.norm_real, Real.norm_of_nonneg s.property.1]
       calc (s : ℝ) * ‖star (u : CStarMatrix (Fin n) (Fin n) B) * ((u : _) - g)‖
           ≤ 1 * ‖star (u : CStarMatrix (Fin n) (Fin n) B) * ((u : _) - g)‖ :=
-            mul_le_mul_of_nonneg_right s.2.2 (norm_nonneg _)
+            mul_le_mul_of_nonneg_right s.property.2 (norm_nonneg _)
         _ = ‖star (u : CStarMatrix (Fin n) (Fin n) B) * ((u : _) - g)‖ := one_mul _
         _ ≤ ‖star (u : CStarMatrix (Fin n) (Fin n) B)‖ * ‖(u : _) - g‖ := norm_mul_le _ _
         _ ≤ 1 * ‖(u : _) - g‖ := by
@@ -577,9 +578,9 @@ theorem k1OfUnitary_eq_polar_of_norm_sub_lt_one {n : ℕ}
     ((1 - (s : ℝ) : ℝ) : ℂ) • (u : CStarMatrix (Fin n) (Fin n) B) + ((s : ℝ) : ℂ) • g
   have hf_cont : Continuous f := by
     have h1 : Continuous (fun s : unitInterval ↦ ((1 - (s : ℝ) : ℝ) : ℂ)) :=
-      Complex.continuous_ofReal.comp (continuous_const.sub continuous_subtype_val)
+      Complex.continuous_ofReal.comp (continuous_const.sub continuous_subtypeVal)
     have h2 : Continuous (fun s : unitInterval ↦ ((s : ℝ) : ℂ)) :=
-      Complex.continuous_ofReal.comp continuous_subtype_val
+      Complex.continuous_ofReal.comp continuous_subtypeVal
     exact (h1.smul continuous_const).add (h2.smul continuous_const)
   have hf_unit : ∀ s, IsUnit (f s) := hpath_unit
   let γ : unitInterval → unitary (CStarMatrix (Fin n) (Fin n) B) := fun s ↦
@@ -600,7 +601,7 @@ theorem k1OfUnitary_eq_polar_of_norm_sub_lt_one {n : ℕ}
       rw [sub_self, Complex.ofReal_zero, Complex.ofReal_one, zero_smul, one_smul, zero_add]
     rw [hf1]
   exact k1OfUnitary_eq_of_unitPath (fun s ↦ (γ s : CStarMatrix (Fin n) (Fin n) B))
-    (continuous_subtype_val.comp hγ_cont) (fun s ↦ Unitary.isUnit_coe)
+    (continuous_subtypeVal.comp hγ_cont) (fun s ↦ Unitary.isUnit_coe)
     (congrArg Subtype.val hγ0) (congrArg Subtype.val hγ1)
 
 /-- For any two invertible matrices $g, h \in \mathrm{M}_n(B)$, the polar unitary of $g h$
@@ -621,7 +622,7 @@ theorem k1OfUnitary_polar_mul {n : ℕ} {g h : CStarMatrix (Fin n) (Fin n) B}
       Subtype.ext <| by rw [coe_polarUnitaryOfUnit, coe_polarUnitaryOfUnit, hp1]
     rw [h1, polarUnitaryOfUnit_unitary_mul]
   exact k1OfUnitary_eq_of_unitPath (fun t ↦ (γ t : CStarMatrix (Fin n) (Fin n) B))
-    (continuous_subtype_val.comp hγ_cont) (fun t ↦ Unitary.isUnit_coe)
+    (continuous_subtypeVal.comp hγ_cont) (fun t ↦ Unitary.isUnit_coe)
     (congrArg Subtype.val hγ0) (congrArg Subtype.val hγ1)
 
 end PolarRetraction
@@ -663,7 +664,7 @@ theorem circlePhase_periodic : Function.Periodic circlePhase 1 := circlePhase_ad
 
 /-- Integer power law $(e^{2\pi i t})^k = e^{2\pi i k t}$ for $k \in \mathbb{Z}$. -/
 theorem circlePhase_zpow (k : ℤ) (t : ℝ) : circlePhase t ^ k = circlePhase ((k : ℝ) * t) := by
-  simp only [circlePhase, ← Complex.exp_int_mul]
+  simp only [circlePhase, ← Complex.exp_intCast_mul]
   congr 1; push_cast; ring
 
 /-- Natural power law $(e^{2\pi i t})^k = e^{2\pi i k t}$ for $k \in \mathbb{N}$. -/
@@ -944,8 +945,8 @@ theorem UnitalLoop.periodicExt_eq_of_mem_Icc {R : Type*} [CStarAlgebra R] (f : U
     subst ht1
     simp only [UnitalLoop.periodicExt, Set.Icc.coe_one, Int.fract_one]
     exact f.apply_zero_eq_one
-  · have hlt : (t : ℝ) < 1 := lt_of_le_of_ne t.2.2 ht
-    simp only [UnitalLoop.periodicExt, Int.fract_eq_self.mpr ⟨t.2.1, hlt⟩]
+  · have hlt : (t : ℝ) < 1 := lt_of_le_of_ne t.property.2 ht
+    simp only [UnitalLoop.periodicExt, Int.fract_eq_self.mpr ⟨t.property.1, hlt⟩]
 
 /-- Continuity of the periodic extension `f.periodicExt` on $\mathbb{R}$. -/
 theorem UnitalLoop.continuous_periodicExt {R : Type*} [CStarAlgebra R] (f : UnitalLoop R) :

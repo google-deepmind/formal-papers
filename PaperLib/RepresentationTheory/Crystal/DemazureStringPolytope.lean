@@ -134,16 +134,16 @@ theorem stringTuple_append (ω₁ ω₂ : List b.support) (x : B) :
 
 /-- The `Fin ω.length`-indexed string coordinate tuple of `x : B` along `ω : List b.support`. -/
 noncomputable def stringCoord (ω : List b.support) (x : B) : Fin ω.length → ℕ :=
-  fun k ↦ (c.stringTuple ω x)[k.1]'(by rw [c.length_stringTuple]; exact k.2)
+  fun k ↦ (c.stringTuple ω x)[k.val]'(by rw [c.length_stringTuple]; exact k.isLt)
 
 /-- Definitional formula for `TauCeti.NormalCrystal.stringCoord`. -/
 theorem stringCoord_def (ω : List b.support) (x : B) :
     c.stringCoord ω x =
-      fun k ↦ (c.stringTuple ω x)[k.1]'(by rw [c.length_stringTuple]; exact k.2) := (rfl)
+      fun k ↦ (c.stringTuple ω x)[k.val]'(by rw [c.length_stringTuple]; exact k.isLt) := (rfl)
 
 /-- Coordinatewise unfolding of `TauCeti.NormalCrystal.stringCoord`. -/
 theorem stringCoord_apply (ω : List b.support) (x : B) (k : Fin ω.length) :
-    c.stringCoord ω x k = (c.stringTuple ω x)[k.1]'(by rw [c.length_stringTuple]; exact k.2) :=
+    c.stringCoord ω x k = (c.stringTuple ω x)[k.val]'(by rw [c.length_stringTuple]; exact k.isLt) :=
   (rfl)
 
 /-- Zero-th string coordinate along `i :: ω` is `c.ε i x`. -/
@@ -340,7 +340,7 @@ theorem stringHeadWord_eq_straight_of_mem_crystalDemazureSet
     (hlam : lam ∈ P.dominantChamber b) (ω : List b.support) {π : LSPath P b lam}
     (hπ : π ∈ crystalDemazureSet (P := P) (b := b) lam
       ((weylCoxeterSystem P b).demazureProd ω)) :
-    (crystal hlam).stringHeadWord ω π = straight lam := by
+    (PaperLib.LSPath.crystal hlam).stringHeadWord ω π = straight lam := by
   induction ω generalizing π with
   | nil =>
     rw [CoxeterSystem.demazureProd_nil, crystalDemazureSet_one, Set.mem_singleton_iff] at hπ
@@ -349,10 +349,10 @@ theorem stringHeadWord_eq_straight_of_mem_crystalDemazureSet
     rw [← wordSaturate_singleton_straight hlam (i :: ω), NormalCrystal.wordSaturate_cons,
       wordSaturate_singleton_straight hlam ω, NormalCrystal.mem_stringSaturate_iff] at hπ
     obtain ⟨y, hy, n, hny⟩ := hπ
-    have hhead_mem : (crystal hlam).stringHead i π ∈
+    have hhead_mem : (PaperLib.LSPath.crystal hlam).stringHead i π ∈
         crystalDemazureSet (P := P) (b := b) lam ((weylCoxeterSystem P b).demazureProd ω) := by
-      rw [(crystal hlam).stringHead_of_fIter_eq_some i hny]
-      exact (crystal hlam).stringHead_mem_of_e_closed
+      rw [(PaperLib.LSPath.crystal hlam).stringHead_of_fIter_eq_some i hny]
+      exact (PaperLib.LSPath.crystal hlam).stringHead_mem_of_e_closed
         (fun _ _ hx he ↦ mem_demazureSet_of_crystal_e_eq_some hlam hx he) hy
     simpa using ih hhead_mem
 
@@ -360,16 +360,16 @@ theorem stringHeadWord_eq_straight_of_mem_crystalDemazureSet
 theorem mem_crystalDemazureSet_demazureProd_iff_stringHeadWord_eq_straight
     (hlam : lam ∈ P.dominantChamber b) (ω : List b.support) (π : LSPath P b lam) :
     π ∈ crystalDemazureSet (P := P) (b := b) lam ((weylCoxeterSystem P b).demazureProd ω) ↔
-      (crystal hlam).stringHeadWord ω π = straight lam := by
+      (PaperLib.LSPath.crystal hlam).stringHeadWord ω π = straight lam := by
   refine ⟨stringHeadWord_eq_straight_of_mem_crystalDemazureSet hlam ω, fun h ↦ ?_⟩
   rw [← wordSaturate_singleton_straight hlam ω]
-  exact (crystal hlam).mem_wordSaturate_of_stringHeadWord_eq h
+  exact (PaperLib.LSPath.crystal hlam).mem_wordSaturate_of_stringHeadWord_eq h
 
 /-- Along any word `ω` whose Weyl product is `longestWeyl P b`, every LS path `π : LSPath P b lam`
 reaches `straight lam` under `stringHeadWord ω`. -/
 theorem stringHeadWord_eq_straight_of_isLongest (hlam : lam ∈ P.dominantChamber b)
     {ω : List b.support} (hω : (weylCoxeterSystem P b).wordProd ω = longestWeyl P b)
-    (π : LSPath P b lam) : (crystal hlam).stringHeadWord ω π = straight lam := by
+    (π : LSPath P b lam) : (PaperLib.LSPath.crystal hlam).stringHeadWord ω π = straight lam := by
   have hdem : (weylCoxeterSystem P b).demazureProd ω = longestWeyl P b := by
     have h1 := (weylCoxeterSystem P b).bruhatLE_wordProd_demazureProd ω
     rw [hω] at h1
@@ -386,38 +386,40 @@ theorem mem_crystalDemazureSet_iff_stringCoord_tail_eq_zero (hlam : lam ∈ P.do
     (hlong : (weylCoxeterSystem P b).wordProd (ω ++ tail) = longestWeyl P b)
     (π : LSPath P b lam) :
     π ∈ crystalDemazureSet (P := P) (b := b) lam ((weylCoxeterSystem P b).wordProd ω) ↔
-      ∀ j : Fin (ω ++ tail).length, ω.length ≤ j.1 →
-        (crystal hlam).stringCoord (ω ++ tail) π j = 0 := by
+      ∀ j : Fin (ω ++ tail).length, ω.length ≤ j.val →
+        (PaperLib.LSPath.crystal hlam).stringCoord (ω ++ tail) π j = 0 := by
   have hω_red : (weylCoxeterSystem P b).IsReduced ω := by
     simpa [List.take_left] using hred.take ω.length
   have hdem : (weylCoxeterSystem P b).demazureProd ω = (weylCoxeterSystem P b).wordProd ω :=
     (weylCoxeterSystem P b).demazureProd_eq_wordProd_of_isReduced hω_red
   constructor
   · intro hπ j hj
-    have hhead : (crystal hlam).stringHeadWord ω π = straight lam :=
+    have hhead : (PaperLib.LSPath.crystal hlam).stringHeadWord ω π = straight lam :=
       stringHeadWord_eq_straight_of_mem_crystalDemazureSet hlam ω (hdem.symm ▸ hπ)
-    let k : Fin tail.length := ⟨j.1 - ω.length, by
+    let k : Fin tail.length := ⟨j.val - ω.length, by
       have hj' : (j : ℕ) < ω.length + tail.length := by
-        simpa [List.length_append] using j.2
+        simpa [List.length_append] using j.isLt
       omega⟩
     have hj_eq : j = (k.natAdd ω.length).cast List.length_append.symm := by
       ext
       simp [k]
       omega
-    rw [hj_eq, (crystal hlam).stringCoord_append_right ω tail π k, hhead]
-    exact (crystal hlam).stringCoord_eq_zero_of_forall_e_eq_none tail
-      ((forall_crystal_e_eq_none_iff hlam (straight lam)).mpr rfl) k
+    rw [hj_eq, (PaperLib.LSPath.crystal hlam).stringCoord_append_right ω tail π k, hhead]
+    exact (PaperLib.LSPath.crystal hlam).stringCoord_eq_zero_of_forall_e_eq_none tail
+      ((PaperLib.LSPath.forall_crystal_e_eq_none_iff hlam (straight lam)).mpr rfl) k
   · intro htail
     have htail_zero :
         ∀ k : Fin tail.length,
-          (crystal hlam).stringCoord tail ((crystal hlam).stringHeadWord ω π) k = 0 := by
+          (PaperLib.LSPath.crystal hlam).stringCoord tail
+            ((PaperLib.LSPath.crystal hlam).stringHeadWord ω π) k = 0 := by
       intro k
       have hk := htail ((k.natAdd ω.length).cast List.length_append.symm) (by simp)
-      rwa [(crystal hlam).stringCoord_append_right ω tail π k] at hk
-    have hfix : (crystal hlam).stringHeadWord tail ((crystal hlam).stringHeadWord ω π) =
-        (crystal hlam).stringHeadWord ω π :=
-      (crystal hlam).stringHeadWord_eq_of_forall_stringCoord_eq_zero htail_zero
-    have hhead : (crystal hlam).stringHeadWord ω π = straight lam := by
+      rwa [(PaperLib.LSPath.crystal hlam).stringCoord_append_right ω tail π k] at hk
+    have hfix : (PaperLib.LSPath.crystal hlam).stringHeadWord tail
+          ((PaperLib.LSPath.crystal hlam).stringHeadWord ω π) =
+        (PaperLib.LSPath.crystal hlam).stringHeadWord ω π :=
+      (PaperLib.LSPath.crystal hlam).stringHeadWord_eq_of_forall_stringCoord_eq_zero htail_zero
+    have hhead : (PaperLib.LSPath.crystal hlam).stringHeadWord ω π = straight lam := by
       rw [← hfix, ← NormalCrystal.stringHeadWord_append]
       exact stringHeadWord_eq_straight_of_isLongest hlam hlong π
     rw [← hdem, mem_crystalDemazureSet_demazureProd_iff_stringHeadWord_eq_straight]
@@ -734,7 +736,7 @@ theorem zero_mem_highestWeightRegion {ω : List b.support} {η : X}
     (0 : Fin ω.length → ℝ) ∈ highestWeightRegion P b ω η := by
   intro k
   simp only [Pi.zero_apply, mul_zero, Finset.sum_const_zero, sub_zero]
-  exact_mod_cast (mem_dominantChamber P b η).mp hη (ω[k] : ι) ω[k].2
+  exact_mod_cast (mem_dominantChamber P b η).mp hη (ω[k] : ι) ω[k].property
 
 /-- `highestWeightRegion` is additive in `(x, η)`: summing elements for `η₁` and `η₂` gives an
 element for `η₁ + η₂`. -/
@@ -777,39 +779,39 @@ theorem mem_highestWeightRegion_padZero_iff (ω tail : List b.support) {η : X}
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map, emb]
         constructor
         · rintro ⟨hkj, hj⟩
-          refine ⟨⟨j.1, hj⟩, ?_, Fin.ext rfl⟩
+          refine ⟨⟨j.val, hj⟩, ?_, Fin.ext rfl⟩
           exact hkj
         · rintro ⟨j', hkj', rfl⟩
-          exact ⟨hkj', j'.2⟩
+          exact ⟨hkj', j'.isLt⟩
       rw [← Finset.sum_filter_of_ne (p := fun j : Fin (ω ++ tail).length ↦ (j : ℕ) < ω.length)]
       · rw [heq, Finset.sum_map]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
         have hk'_elem : (ω ++ tail)[k'] = ω[k] := by
-          exact List.getElem_append_left k.2
+          exact List.getElem_append_left k.isLt
         have hj_elem : (ω ++ tail)[emb j] = ω[j] := by
-          exact List.getElem_append_left j.2
+          exact List.getElem_append_left j.isLt
         have hyj : y (emb j) = x j := by
           dsimp only [y, emb]
           split_ifs with h
           · exact congrArg x (Fin.ext rfl)
-          · exact absurd j.2 h
+          · exact absurd j.isLt h
         rw [hk'_elem, hj_elem, hyj]
       · intro j _ hjnot
         by_contra hlt
         dsimp only [y] at hjnot
         simp [hlt] at hjnot
     have hk'_elem : (ω ++ tail)[k'] = ω[k] := by
-      exact List.getElem_append_left k.2
+      exact List.getElem_append_left k.isLt
     have hyk' : y k' = x k := by
       dsimp only [y, k']
       split_ifs with h
       · exact congrArg x (Fin.ext rfl)
-      · exact absurd k.2 h
+      · exact absurd k.isLt h
     rw [hyk', hsum, hk'_elem] at hyk
     exact hyk
   · intro hx k
     by_cases hk : (k : ℕ) < ω.length
-    · let k₀ : Fin ω.length := ⟨k.1, hk⟩
+    · let k₀ : Fin ω.length := ⟨k.val, hk⟩
       have hxk := hx k₀
       have hsum :
           ∑ j ∈ Finset.univ.filter (k < ·),
@@ -825,9 +827,9 @@ theorem mem_highestWeightRegion_padZero_iff (ω tail : List b.support) {η : X}
           simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map, emb]
           constructor
           · rintro ⟨hkj, hj⟩
-            exact ⟨⟨j.1, hj⟩, hkj, Fin.ext rfl⟩
+            exact ⟨⟨j.val, hj⟩, hkj, Fin.ext rfl⟩
           · rintro ⟨j', hkj', rfl⟩
-            exact ⟨hkj', j'.2⟩
+            exact ⟨hkj', j'.isLt⟩
         rw [← Finset.sum_filter_of_ne
           (p := fun j : Fin (ω ++ tail).length ↦ (j : ℕ) < ω.length)]
         · rw [heq, Finset.sum_map]
@@ -835,12 +837,12 @@ theorem mem_highestWeightRegion_padZero_iff (ω tail : List b.support) {η : X}
           have hk_elem : (ω ++ tail)[k] = ω[k₀] := by
             exact List.getElem_append_left hk
           have hj_elem : (ω ++ tail)[emb j] = ω[j] := by
-            exact List.getElem_append_left j.2
+            exact List.getElem_append_left j.isLt
           have hyj : y (emb j) = x j := by
             dsimp only [y, emb]
             split_ifs with h
             · exact congrArg x (Fin.ext rfl)
-            · exact absurd j.2 h
+            · exact absurd j.isLt h
           rw [hk_elem, hj_elem, hyj]
         · intro j _ hjnot
           by_contra hlt
@@ -868,7 +870,7 @@ theorem mem_highestWeightRegion_padZero_iff (ω tail : List b.support) {η : X}
         split_ifs
         rfl
       rw [hyk, hsum0, sub_zero]
-      exact_mod_cast (mem_dominantChamber P b η).mp hη ((ω ++ tail)[k] : ι) (ω ++ tail)[k].2
+      exact_mod_cast (mem_dominantChamber P b η).mp hη ((ω ++ tail)[k] : ι) (ω ++ tail)[k].property
 
 end HighestWeightRegion
 
@@ -906,7 +908,7 @@ theorem convex_stringPolytope (ω : List b.support) (η : X) :
 theorem exists_coord_bound_stringPolytope (ω : List b.support) (η : X) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ x ∈ stringPolytope P b ω η, ∀ k : Fin ω.length, x k ≤ C := by
   have hstep : ∀ m : ℕ, ∃ C : ℝ, 0 ≤ C ∧
-      ∀ x ∈ stringPolytope P b ω η, ∀ k : Fin ω.length, ω.length - m ≤ k.1 → x k ≤ C := by
+      ∀ x ∈ stringPolytope P b ω η, ∀ k : Fin ω.length, ω.length - m ≤ k.val → x k ≤ C := by
     intro m
     induction m with
     | zero =>
@@ -918,13 +920,13 @@ theorem exists_coord_bound_stringPolytope (ω : List b.support) (η : X) :
         |(P.coroot' (ω[k] : ι) η : ℝ)| +
           ∑ j : Fin ω.length, |(P.coroot' (ω[k] : ι) (P.root (ω[j] : ι)) : ℝ)| * C₀
       refine ⟨max C₀ (∑ k : Fin ω.length, B k), le_max_of_le_left hC₀, fun x hx k hk ↦ ?_⟩
-      by_cases hkm : ω.length - m ≤ k.1
+      by_cases hkm : ω.length - m ≤ k.val
       · exact (hbound x hx k hkm).trans (le_max_left _ _)
       · have hxk := hx.2 k
         have hposj : ∀ j ∈ Finset.univ.filter (k < ·), 0 ≤ x j := fun j _ ↦
           nonneg_of_mem_stringCone P b hx.1 j
         have hle_j : ∀ j ∈ Finset.univ.filter (k < ·), x j ≤ C₀ := fun j hj ↦ by
-          have hlt : k.1 < j.1 := (Finset.mem_filter.mp hj).2
+          have hlt : k.val < j.val := (Finset.mem_filter.mp hj).2
           exact hbound x hx j (by omega)
         have hterm : ∀ j ∈ Finset.univ.filter (k < ·),
             -((P.coroot' (ω[k] : ι) (P.root (ω[j] : ι)) : ℝ) * x j) ≤
@@ -1148,7 +1150,7 @@ theorem stringCoord_mem_demazureStringPolytope {ω tail : List b.support} {η : 
     ext k
     by_cases hk : (k : ℕ) < ω.length
     · split_ifs
-      let k₀ : Fin ω.length := ⟨k.1, hk⟩
+      let k₀ : Fin ω.length := ⟨k.val, hk⟩
       have hk_eq : k = (k₀.castAdd tail.length).cast List.length_append.symm := Fin.ext rfl
       conv_rhs => rw [hk_eq, (PaperLib.LSPath.crystal hη).stringCoord_append_left ω tail π k₀]
     · split_ifs
@@ -1163,14 +1165,15 @@ end Polytopes
 
 section Witnesses
 
-open TauCeti.DynkinType TauCeti.LSPath PaperLib.LSPath TauCeti.NormalCrystal
+open TauCeti.DynkinType PaperLib.LSPath TauCeti.NormalCrystal
+open TauCeti.LSPath
 
 private theorem eq_typeA1SimpleRoot_aux (i : (typeASimplyConnectedBase 1).support) :
     i = typeA1SimpleRoot := by
   apply Subtype.ext
   apply Fin.ext
-  have hi := mem_typeASimplyConnectedBase_support.mp i.2
-  have ha : (typeA1SimpleRoot.1 : ℕ) = 0 := by
+  have hi := mem_typeASimplyConnectedBase_support.mp i.property
+  have ha : (typeA1SimpleRoot.val : ℕ) = 0 := by
     rw [typeA1SimpleRoot_def]
     exact typeASimpleIndex_val 0
   omega

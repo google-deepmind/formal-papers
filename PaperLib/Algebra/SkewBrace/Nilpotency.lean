@@ -62,6 +62,11 @@ This module develops:
   `SkewLeftBrace.sylowPiEquiv_apply_single`, `SkewLeftBrace.eq_iSup_sylowIdeal`.
 - `SkewLeftBrace.exists_nontrivial_leftRightNilpotent_not_socleNilpotent`,
   `SkewLeftBrace.exists_nontrivial_socleNilpotent_not_leftNilpotent`.
+
+## References
+
+* Martyn R. Dixon, Leonid A. Kurdachenko, Igor Ya. Subbotin, *On the structure of braces whose
+  subideals are ideals*, arXiv:2508.13133 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1016,10 +1021,11 @@ noncomputable def hallProdEquiv (π : Set ℕ) (A : Type*) [SkewLeftBrace A] [Fi
         rcases p with ⟨x₁, y₁⟩
         rcases q with ⟨x₂, y₂⟩
         change ((x₁ : A) + x₂) * ((y₁ : A) + y₂) = ((x₁ : A) * y₁) + ((x₂ : A) * y₂)
-        have hc₁ := disjoint_ideals_commute hdisj x₁.2 y₁.2
-        have hc₂ := disjoint_ideals_commute hdisj x₂.2 y₂.2
-        have hc₁₂ := disjoint_ideals_commute hdisj (I.add_mem' x₁.2 x₂.2) (J.add_mem' y₁.2 y₂.2)
-        have hc₂₁ := disjoint_ideals_commute hdisj x₂.2 y₁.2
+        have hc₁ := disjoint_ideals_commute hdisj x₁.property y₁.property
+        have hc₂ := disjoint_ideals_commute hdisj x₂.property y₂.property
+        have hc₁₂ := disjoint_ideals_commute hdisj (I.add_mem' x₁.property x₂.property)
+            (J.add_mem' y₁.property y₂.property)
+        have hc₂₁ := disjoint_ideals_commute hdisj x₂.property y₁.property
         rw [hc₁₂.2.1, hc₁.2.1, hc₂.2.1, add_assoc (x₁ : A), ← add_assoc (x₂ : A),
           hc₂₁.2.2.2.eq, add_assoc (y₁ : A), add_assoc]
       map_one' := _root_.map_one mulEqv
@@ -1041,7 +1047,7 @@ theorem hallProdEquiv_apply (π : Set ℕ) {A : Type*} [SkewLeftBrace A] [Finite
     fun K hKI hKJ x hx ↦ by
       have hmem : x ∈ Subgroup.piCore π A ⊓ Subgroup.piCore πᶜ A := ⟨hI ▸ hKI hx, hJ ▸ hKJ hx⟩
       exact Ideal.mem_bot.mpr (Subgroup.mem_bot.mp (hcomp_pi.disjoint.eq_bot ▸ hmem) ▸ one_eq_zero)
-  exact (disjoint_ideals_commute hdisj p.1.2 p.2.2).2.1
+  exact (disjoint_ideals_commute hdisj p.1.property p.2.property).2.1
 
 /-- The canonical **Sylow $p$-ideal** `sylowIdeal p A` (`centrallyNilpotentHallIdeal {p} A`) of a
 finite centrally nilpotent skew left brace $A$. -/
@@ -1098,21 +1104,21 @@ private lemma finset_noncommProd_eq_noncommSum {ι : Type*} [DecidableEq ι] (s 
 /-- **Canonical Sylow direct-product decomposition** of a finite centrally nilpotent skew left
 brace: $\prod_{p \mid |A|} A_p \simeq A$ as skew left braces. -/
 noncomputable def sylowPiEquiv (A : Type*) [SkewLeftBrace A] [Finite A] [IsCentrallyNilpotent A] :
-    SkewLeftBraceEquiv (∀ p : (Nat.card A).primeFactors, sylowIdeal p.1 A) A := by
+    SkewLeftBraceEquiv (∀ p : (Nat.card A).primeFactors, sylowIdeal p.val A) A := by
   classical
   let ps := (Nat.card A).primeFactors
-  let I : ps → Ideal A := fun p ↦ sylowIdeal p.1 A
-  have hp_prime : ∀ p : ps, p.1.Prime := fun p ↦ Nat.prime_of_mem_primeFactors p.2
-  have hI_p : ∀ p : ps, IsPGroup p.1 (I p).toSubgroup := fun p ↦ by
-    have : Fact p.1.Prime := ⟨hp_prime p⟩
+  let I : ps → Ideal A := fun p ↦ sylowIdeal p.val A
+  have hp_prime : ∀ p : ps, p.val.Prime := fun p ↦ Nat.prime_of_mem_primeFactors p.property
+  have hI_p : ∀ p : ps, IsPGroup p.val (I p).toSubgroup := fun p ↦ by
+    have : Fact p.val.Prime := ⟨hp_prime p⟩
     exact isPiGroup_singleton_iff_isPGroup.mp
-      (((Subbrace.isHallPiSubbrace_iff_subgroup_of_finite {p.1} _).mp
-        (isHallPiIdeal_centrallyNilpotentHallIdeal {p.1} A)).1)
+      (((Subbrace.isHallPiSubbrace_iff_subgroup_of_finite {p.val} _).mp
+        (isHallPiIdeal_centrallyNilpotentHallIdeal {p.val} A)).1)
   have hdisj_pair : Pairwise fun p₁ p₂ : ps ↦ Disjoint (I p₁).toSubgroup (I p₂).toSubgroup := by
     intro p₁ p₂ hne
-    have : Fact p₁.1.Prime := ⟨hp_prime p₁⟩
-    have : Fact p₂.1.Prime := ⟨hp_prime p₂⟩
-    exact IsPGroup.disjoint_of_ne p₁.1 p₂.1 (Subtype.coe_ne_coe.mpr hne) _ _ (hI_p p₁) (hI_p p₂)
+    have : Fact p₁.val.Prime := ⟨hp_prime p₁⟩
+    have : Fact p₂.val.Prime := ⟨hp_prime p₂⟩
+    exact IsPGroup.disjoint_of_ne p₁.val p₂.val (Subtype.coe_ne_coe.mpr hne) _ _ (hI_p p₁) (hI_p p₂)
   have hcomm_mul : Pairwise fun p₁ p₂ : ps ↦
       ∀ x y : A, x ∈ (I p₁).toSubgroup → y ∈ (I p₂).toSubgroup → Commute x y :=
     fun p₁ p₂ hne ↦ Subgroup.commute_of_normal_of_disjoint _ _ inferInstance inferInstance
@@ -1128,34 +1134,35 @@ noncomputable def sylowPiEquiv (A : Type*) [SkewLeftBrace A] [Finite A] [IsCentr
       Disjoint (I p) ((Finset.univ.erase p).sup I) := by
     intro p _
     have hsup_le : (Finset.univ.erase p).sup I ≤
-        centrallyNilpotentHallIdeal ({p.1}ᶜ : Set ℕ) A := by
+        centrallyNilpotentHallIdeal ({p.val}ᶜ : Set ℕ) A := by
       refine Finset.sup_le fun q hq x hx ↦ ?_
-      have hqp : q.1 ≠ p.1 := Subtype.coe_ne_coe.mpr (Finset.mem_erase.mp hq).1
-      change x ∈ (centrallyNilpotentHallIdeal ({p.1}ᶜ : Set ℕ) A).toSubgroup
+      have hqp : q.val ≠ p.val := Subtype.coe_ne_coe.mpr (Finset.mem_erase.mp hq).1
+      change x ∈ (centrallyNilpotentHallIdeal ({p.val}ᶜ : Set ℕ) A).toSubgroup
       rw [toSubgroup_centrallyNilpotentHallIdeal]
-      have hsub : ({q.1} : Set ℕ) ⊆ ({p.1}ᶜ : Set ℕ) :=
+      have hsub : ({q.val} : Set ℕ) ⊆ ({p.val}ᶜ : Set ℕ) :=
         Set.singleton_subset_iff.mpr (Set.mem_compl_singleton_iff.mpr hqp)
-      have hx_core : x ∈ Subgroup.piCore {q.1} A :=
-        toSubgroup_centrallyNilpotentHallIdeal {q.1} A ▸ hx
+      have hx_core : x ∈ Subgroup.piCore {q.val} A :=
+        toSubgroup_centrallyNilpotentHallIdeal {q.val} A ▸ hx
       exact Subgroup.le_piCore_of_isPiGroup
-        ((Subgroup.isPiGroup_piCore {q.1} A).mono hsub) hx_core
-    have hcomp_pi := Subgroup.isComplement'_piCore_piCore_compl_of_isNilpotent {p.1} A
-    have hdisj_compl : Disjoint (I p) (centrallyNilpotentHallIdeal ({p.1}ᶜ : Set ℕ) A) :=
+        ((Subgroup.isPiGroup_piCore {q.val} A).mono hsub) hx_core
+    have hcomp_pi := Subgroup.isComplement'_piCore_piCore_compl_of_isNilpotent {p.val} A
+    have hdisj_compl : Disjoint (I p) (centrallyNilpotentHallIdeal ({p.val}ᶜ : Set ℕ) A) :=
       fun K h1 h2 z hz ↦ by
-        have hm : z ∈ Subgroup.piCore {p.1} A ⊓ Subgroup.piCore ({p.1}ᶜ : Set ℕ) A :=
-          ⟨toSubgroup_centrallyNilpotentHallIdeal {p.1} A ▸ h1 hz,
-           toSubgroup_centrallyNilpotentHallIdeal ({p.1}ᶜ : Set ℕ) A ▸ h2 hz⟩
+        have hm : z ∈ Subgroup.piCore {p.val} A ⊓ Subgroup.piCore ({p.val}ᶜ : Set ℕ) A :=
+          ⟨toSubgroup_centrallyNilpotentHallIdeal {p.val} A ▸ h1 hz,
+           toSubgroup_centrallyNilpotentHallIdeal ({p.val}ᶜ : Set ℕ) A ▸ h2 hz⟩
         exact Ideal.mem_bot.mpr (Subgroup.mem_bot.mp (hcomp_pi.disjoint.eq_bot ▸ hm) ▸ one_eq_zero)
     exact hdisj_compl.mono_right hsup_le
   let fMul : (∀ p : ps, (I p).toSubgroup) →* A := Subgroup.noncommPiCoprod hcomm_mul
   let fAdd : (∀ p : ps, (I p).toAddSubgroup) →+ A := AddSubgroup.noncommPiCoprod hcomm_add
   have hfun_eq : ∀ x : ∀ p : ps, I p,
-      fMul (fun p ↦ ⟨(x p).1, (x p).2⟩) = fAdd (fun p ↦ ⟨(x p).1, (x p).2⟩) := fun x ↦ by
+      fMul (fun p ↦ ⟨(x p).val, (x p).property⟩) = fAdd (fun p ↦ ⟨(x p).val, (x p).property⟩) :=
+          fun x ↦ by
     rw [Subgroup.noncommPiCoprod_apply, AddSubgroup.noncommPiCoprod_apply]
     exact finset_noncommProd_eq_noncommSum Finset.univ I hdisj_erase
-      (fun p ↦ (x p).1) (fun p _ ↦ (x p).2) _ _
+      (fun p ↦ (x p).val) (fun p _ ↦ (x p).property) _ _
   let hom : SkewLeftBraceHom (∀ p : ps, I p) A :=
-    { toFun := fun x ↦ fMul (fun p ↦ ⟨(x p).1, (x p).2⟩)
+    { toFun := fun x ↦ fMul (fun p ↦ ⟨(x p).val, (x p).property⟩)
       map_zero' := by rw [hfun_eq]; exact fAdd.map_zero
       map_add' := fun x y ↦ by rw [hfun_eq, hfun_eq, hfun_eq]; exact fAdd.map_add _ _
       map_one' := fMul.map_one
@@ -1167,26 +1174,26 @@ noncomputable def sylowPiEquiv (A : Type*) [SkewLeftBrace A] [Finite A] [IsCentr
       · refine Subgroup.injective_noncommPiCoprod_of_iSupIndep
           (Subgroup.independent_of_coprime_order hcomm_mul fun p₁ p₂ hne ↦ ?_)
         dsimp only
-        have : Fact p₁.1.Prime := ⟨hp_prime p₁⟩
-        have : Fact p₂.1.Prime := ⟨hp_prime p₂⟩
+        have : Fact p₁.val.Prime := ⟨hp_prime p₁⟩
+        have : Fact p₂.val.Prime := ⟨hp_prime p₂⟩
         rw [← Nat.card_eq_fintype_card, ← Nat.card_eq_fintype_card]
-        exact IsPGroup.coprime_card_of_ne p₁.1 p₂.1 (Subtype.coe_ne_coe.mpr hne) _ _
+        exact IsPGroup.coprime_card_of_ne p₁.val p₂.val (Subtype.coe_ne_coe.mpr hne) _ _
           (hI_p p₁) (hI_p p₂)
       · rw [Nat.card_pi]
         have hcard_p : ∀ p : ps, Nat.card (I p).toSubgroup =
-            p.1 ^ (Nat.card A).factorization p.1 := fun p ↦ by
-          have : Fact p.1.Prime := ⟨hp_prime p⟩
-          have hhall : (I p).toSubgroup.IsHallPiSubgroup {p.1} :=
-            (Subbrace.isHallPiSubbrace_iff_subgroup_of_finite {p.1} _).mp
-              (isHallPiIdeal_centrallyNilpotentHallIdeal {p.1} A)
+            p.val ^ (Nat.card A).factorization p.val := fun p ↦ by
+          have : Fact p.val.Prime := ⟨hp_prime p⟩
+          have hhall : (I p).toSubgroup.IsHallPiSubgroup {p.val} :=
+            (Subbrace.isHallPiSubbrace_iff_subgroup_of_finite {p.val} _).mp
+              (isHallPiIdeal_centrallyNilpotentHallIdeal {p.val} A)
           obtain ⟨P, hP⟩ := Subgroup.isHallPiSubgroup_singleton_iff.mp hhall
           rw [← hP, P.card_eq_multiplicity]
         simp_rw [hcard_p, Finset.univ_eq_attach]
         rw [Finset.prod_attach ps fun p ↦ p ^ (Nat.card A).factorization p]
         exact (Nat.prod_primeFactors_pow_factorization Nat.card_pos.ne').symm
     let eqv : (∀ p : ps, I p) ≃ (∀ p : ps, (I p).toSubgroup) :=
-      { toFun := fun x p ↦ ⟨(x p).1, (x p).2⟩
-        invFun := fun y p ↦ ⟨(y p).1, (y p).2⟩
+      { toFun := fun x p ↦ ⟨(x p).val, (x p).property⟩
+        invFun := fun y p ↦ ⟨(y p).val, (y p).property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     exact hbij_mul.comp eqv.bijective
@@ -1196,34 +1203,34 @@ noncomputable def sylowPiEquiv (A : Type*) [SkewLeftBrace A] [Finite A] [IsCentr
 @[simp, grind =]
 theorem sylowPiEquiv_apply_single (A : Type*) [SkewLeftBrace A] [Finite A] [IsCentrallyNilpotent A]
     [DecidableEq (Nat.card A).primeFactors]
-    (p : (Nat.card A).primeFactors) (x : sylowIdeal p.1 A) :
+    (p : (Nat.card A).primeFactors) (x : sylowIdeal p.val A) :
     sylowPiEquiv A
-        (Pi.mulSingle (M := fun q : (Nat.card A).primeFactors ↦ sylowIdeal q.1 A) p x) =
+        (Pi.mulSingle (M := fun q : (Nat.card A).primeFactors ↦ sylowIdeal q.val A) p x) =
       (x : A) := by
   let ps := (Nat.card A).primeFactors
   have hcomm : Pairwise fun p₁ p₂ : ps ↦
-      ∀ a b : A, a ∈ (sylowIdeal p₁.1 A).toSubgroup → b ∈ (sylowIdeal p₂.1 A).toSubgroup →
+      ∀ a b : A, a ∈ (sylowIdeal p₁.val A).toSubgroup → b ∈ (sylowIdeal p₂.val A).toSubgroup →
         Commute a b := fun p₁ p₂ hne ↦ by
-    have : Fact p₁.1.Prime := ⟨Nat.prime_of_mem_primeFactors p₁.2⟩
-    have : Fact p₂.1.Prime := ⟨Nat.prime_of_mem_primeFactors p₂.2⟩
-    have h1 : IsPGroup p₁.1 (sylowIdeal p₁.1 A).toSubgroup :=
+    have : Fact p₁.val.Prime := ⟨Nat.prime_of_mem_primeFactors p₁.property⟩
+    have : Fact p₂.val.Prime := ⟨Nat.prime_of_mem_primeFactors p₂.property⟩
+    have h1 : IsPGroup p₁.val (sylowIdeal p₁.val A).toSubgroup :=
       isPiGroup_singleton_iff_isPGroup.mp
-        (((Subbrace.isHallPiSubbrace_iff_subgroup_of_finite {p₁.1} _).mp
-          (isHallPiIdeal_centrallyNilpotentHallIdeal {p₁.1} A)).1)
-    have h2 : IsPGroup p₂.1 (sylowIdeal p₂.1 A).toSubgroup :=
+        (((Subbrace.isHallPiSubbrace_iff_subgroup_of_finite {p₁.val} _).mp
+          (isHallPiIdeal_centrallyNilpotentHallIdeal {p₁.val} A)).1)
+    have h2 : IsPGroup p₂.val (sylowIdeal p₂.val A).toSubgroup :=
       isPiGroup_singleton_iff_isPGroup.mp
-        (((Subbrace.isHallPiSubbrace_iff_subgroup_of_finite {p₂.1} _).mp
-          (isHallPiIdeal_centrallyNilpotentHallIdeal {p₂.1} A)).1)
+        (((Subbrace.isHallPiSubbrace_iff_subgroup_of_finite {p₂.val} _).mp
+          (isHallPiIdeal_centrallyNilpotentHallIdeal {p₂.val} A)).1)
     exact Subgroup.commute_of_normal_of_disjoint _ _ inferInstance inferInstance
-      (IsPGroup.disjoint_of_ne p₁.1 p₂.1 (Subtype.coe_ne_coe.mpr hne) _ _ h1 h2)
+      (IsPGroup.disjoint_of_ne p₁.val p₂.val (Subtype.coe_ne_coe.mpr hne) _ _ h1 h2)
   change Subgroup.noncommPiCoprod hcomm
-    (fun q : ps ↦ ⟨(Pi.mulSingle (M := fun q : ps ↦ sylowIdeal q.1 A) p x q).1,
-      (Pi.mulSingle (M := fun q : ps ↦ sylowIdeal q.1 A) p x q).2⟩) = (x : A)
+    (fun q : ps ↦ ⟨(Pi.mulSingle (M := fun q : ps ↦ sylowIdeal q.val A) p x q).val,
+      (Pi.mulSingle (M := fun q : ps ↦ sylowIdeal q.val A) p x q).property⟩) = (x : A)
   have harg : (fun q : ps ↦
-      (⟨(Pi.mulSingle (M := fun q : ps ↦ sylowIdeal q.1 A) p x q).1,
-        (Pi.mulSingle (M := fun q : ps ↦ sylowIdeal q.1 A) p x q).2⟩ :
-        (sylowIdeal q.1 A).toSubgroup)) =
-      Pi.mulSingle (M := fun q : ps ↦ (sylowIdeal q.1 A).toSubgroup) p ⟨(x : A), x.2⟩ := by
+      (⟨(Pi.mulSingle (M := fun q : ps ↦ sylowIdeal q.val A) p x q).val,
+        (Pi.mulSingle (M := fun q : ps ↦ sylowIdeal q.val A) p x q).property⟩ :
+        (sylowIdeal q.val A).toSubgroup)) =
+      Pi.mulSingle (M := fun q : ps ↦ (sylowIdeal q.val A).toSubgroup) p ⟨(x : A), x.property⟩ := by
     ext q
     by_cases hqp : q = p
     · subst hqp
@@ -1234,7 +1241,7 @@ theorem sylowPiEquiv_apply_single (A : Type*) [SkewLeftBrace A] [Finite A] [IsCe
 
 /-- Every finite centrally nilpotent skew left brace is the supremum of its Sylow $p$-ideals. -/
 theorem eq_iSup_sylowIdeal (A : Type*) [SkewLeftBrace A] [Finite A] [IsCentrallyNilpotent A] :
-    (⨆ p : (Nat.card A).primeFactors, sylowIdeal p.1 A) = ⊤ := by
+    (⨆ p : (Nat.card A).primeFactors, sylowIdeal p.val A) = ⊤ := by
   classical
   let ps := (Nat.card A).primeFactors
   let e := sylowPiEquiv A
@@ -1243,18 +1250,18 @@ theorem eq_iSup_sylowIdeal (A : Type*) [SkewLeftBrace A] [Finite A] [IsCentrally
   obtain ⟨x, rfl⟩ := e.surjective a
   have hprod : e.toMulEquiv x =
       e.toMulEquiv (Finset.univ.noncommProd
-        (fun p : ps ↦ Pi.mulSingle (M := fun q : ps ↦ sylowIdeal q.1 A) p (x p))
+        (fun p : ps ↦ Pi.mulSingle (M := fun q : ps ↦ sylowIdeal q.val A) p (x p))
         (fun p₁ _ p₂ _ _ ↦ Pi.mulSingle_apply_commute x p₁ p₂)) :=
     congrArg e.toMulEquiv (Finset.noncommProd_mulSingle x).symm
-  have hmem : e.toMulEquiv x ∈ (⨆ p : ps, sylowIdeal p.1 A).toSubgroup := by
+  have hmem : e.toMulEquiv x ∈ (⨆ p : ps, sylowIdeal p.val A).toSubgroup := by
     rw [hprod, Finset.univ.map_noncommProd
-      (fun p : ps ↦ Pi.mulSingle (M := fun q : ps ↦ sylowIdeal q.1 A) p (x p))
+      (fun p : ps ↦ Pi.mulSingle (M := fun q : ps ↦ sylowIdeal q.val A) p (x p))
       (fun p₁ _ p₂ _ _ ↦ Pi.mulSingle_apply_commute x p₁ p₂) e.toMulEquiv]
     refine Subgroup.noncommProd_mem _ _ fun p _ ↦ ?_
-    change e (Pi.mulSingle (M := fun q : ps ↦ sylowIdeal q.1 A) p (x p)) ∈
-      ⨆ q : ps, sylowIdeal q.1 A
+    change e (Pi.mulSingle (M := fun q : ps ↦ sylowIdeal q.val A) p (x p)) ∈
+      ⨆ q : ps, sylowIdeal q.val A
     rw [sylowPiEquiv_apply_single]
-    exact le_iSup (fun q : ps ↦ sylowIdeal q.1 A) p (x p).2
+    exact le_iSup (fun q : ps ↦ sylowIdeal q.val A) p (x p).property
   exact hmem
 
 end HallSylowDecomposition

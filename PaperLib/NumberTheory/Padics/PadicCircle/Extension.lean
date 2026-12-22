@@ -66,6 +66,8 @@ fourth-moment energy identities, and discrete $L^2$--$L^4$ extension estimates.
   `doi:10.1007/978-1-4757-3254-2`.
 - N. Koblitz, *$p$-adic Numbers, $p$-adic Analysis, and Zeta-Functions*, Springer, New York, 1984,
   `doi:10.1007/978-1-4612-1112-9`.
+* Boqing Xue, Thang Pham, Le Q. Hung, Le Q. Ham, Nguyen D. Phuong, *On a theorem of Mattila in
+  the p-adic setting*, arXiv:2502.05818 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -297,7 +299,7 @@ private lemma orbitDiffCount_eq_card_filter_circleFinset {p s : ℕ} [NeZero p]
     ⟨fun h ↦ by rw [← h, Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul M hdet, Matrix.one_mulVec],
      fun h ↦ by rw [h, Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv M hdet, Matrix.one_mulVec]⟩
   have hM_mul : ∀ (x : circleFinset p s 1),
-      M *ᵥ x.1 = ((so2EquivCircle p s).symm x).1 *ᵥ m := fun x ↦ by
+      M *ᵥ x.val = ((so2EquivCircle p s).symm x).val *ᵥ m := fun x ↦ by
     ext i; simp only [M, so2EquivCircle_symm_apply, Matrix.mulVec, dotProduct, Fin.sum_univ_two,
       Matrix.of_apply]; fin_cases i <;> simp <;> ring
   refine ⟨Δ, fun h0 ↦ hz (by rw [← hMΔ, h0, Matrix.mulVec_zero]), ?_⟩
@@ -315,17 +317,17 @@ private lemma orbitDiffCount_eq_card_filter_circleFinset {p s : ℕ} [NeZero p]
     (fun pq hpq ↦ by
       rw [Finset.mem_filter, Finset.mem_product, mem_so2Orbit_iff, mem_so2Orbit_iff] at hpq
       rcases hpq with ⟨⟨⟨g₁, hg₁⟩, ⟨g₂, hg₂⟩⟩, hsub⟩
-      have hMx₁ : M *ᵥ (so2EquivCircle p s g₁).1 = pq.1 := by
+      have hMx₁ : M *ᵥ (so2EquivCircle p s g₁).val = pq.1 := by
         simpa [Equiv.symm_apply_apply, hg₁] using hM_mul (so2EquivCircle p s g₁)
-      have hMx₂ : M *ᵥ (so2EquivCircle p s g₂).1 = pq.2 := by
+      have hMx₂ : M *ᵥ (so2EquivCircle p s g₂).val = pq.2 := by
         simpa [Equiv.symm_apply_apply, hg₂] using hM_mul (so2EquivCircle p s g₂)
-      have hx₂_eq : (so2EquivCircle p s g₂).1 = (so2EquivCircle p s g₁).1 - Δ := by
-        have h := (hMinv ((so2EquivCircle p s g₁).1 - (so2EquivCircle p s g₂).1) z).mp
+      have hx₂_eq : (so2EquivCircle p s g₂).val = (so2EquivCircle p s g₁).val - Δ := by
+        have h := (hMinv ((so2EquivCircle p s g₁).val - (so2EquivCircle p s g₂).val) z).mp
           (by rw [Matrix.mulVec_sub, hMx₁, hMx₂, hsub])
-        change (so2EquivCircle p s g₁).1 - (so2EquivCircle p s g₂).1 = Δ at h
+        change (so2EquivCircle p s g₁).val - (so2EquivCircle p s g₂).val = Δ at h
         rw [← h, sub_sub_cancel]
-      exact ⟨(so2EquivCircle p s g₁).1, Finset.mem_filter.mpr
-        ⟨(so2EquivCircle p s g₁).2, hx₂_eq ▸ (so2EquivCircle p s g₂).2⟩,
+      exact ⟨(so2EquivCircle p s g₁).val, Finset.mem_filter.mpr
+        ⟨(so2EquivCircle p s g₁).property, hx₂_eq ▸ (so2EquivCircle p s g₂).property⟩,
         Prod.ext hMx₁ (hx₂_eq ▸ hMx₂)⟩)).symm
 
 private lemma card_filter_red_circleFinset_le {p s : ℕ} [Fact p.Prime] (hp2 : p ≠ 2)
@@ -344,10 +346,10 @@ private lemma card_filter_red_circleFinset_le {p s : ℕ} [Fact p.Prime] (hp2 : 
     let g₀ := (so2EquivCircle p 1).symm ⟨u₁, hu₁⟩
     obtain ⟨g₁, hg₁⟩ := so2CastHom_surjective hp2 le_rfl hs g₀
     let φ : S → (so2CastHom p s 1 hs).ker := fun x ↦
-      ⟨g₁⁻¹ * (so2EquivCircle p s).symm ⟨x.1, (Finset.mem_filter.mp x.2).1⟩, by
+      ⟨g₁⁻¹ * (so2EquivCircle p s).symm ⟨x.val, (Finset.mem_filter.mp x.property).1⟩, by
         rw [MonoidHom.mem_ker, map_mul, map_inv, hg₁]
         have hcoord : ∀ i : Fin 2,
-            ZMod.castHom (pow_dvd_pow p hs) (ZMod (p ^ 1)) (x.1 i) = u₁ i := fun i ↦ by
+            ZMod.castHom (pow_dvd_pow p hs) (ZMod (p ^ 1)) (x.val i) = u₁ i := fun i ↦ by
           apply e₁.injective
           have hπ : ∀ a : ZMod (p ^ s),
               e₁ (ZMod.castHom (pow_dvd_pow p hs) (ZMod (p ^ 1)) a) = πs a := fun a ↦ by
@@ -357,10 +359,10 @@ private lemma card_filter_red_circleFinset_le {p s : ℕ} [Fact p.Prime] (hp2 : 
             have h2 : πs a = (a.val : ZMod p) := by
               conv_lhs => rw [← a.natCast_zmod_val, map_natCast]
             rw [h1, map_natCast, h2]
-          rw [hπ]; have hi := congrFun (Finset.mem_filter.mp x.2).2 i
+          rw [hπ]; have hi := congrFun (Finset.mem_filter.mp x.property).2 i
           fin_cases i <;> simpa [u₁] using hi
         have heq : so2CastHom p s 1 hs
-            ((so2EquivCircle p s).symm ⟨x.1, (Finset.mem_filter.mp x.2).1⟩) = g₀ := by
+            ((so2EquivCircle p s).symm ⟨x.val, (Finset.mem_filter.mp x.property).1⟩) = g₀ := by
           apply Subtype.ext; ext i j
           fin_cases i <;> fin_cases j <;>
             [simpa [g₀, so2CastHom_apply] using hcoord 0;
@@ -369,7 +371,7 @@ private lemma card_filter_red_circleFinset_le {p s : ℕ} [Fact p.Prime] (hp2 : 
              simpa [g₀, so2CastHom_apply] using hcoord 0]
         rw [heq, inv_mul_cancel]⟩
     have hφ_inj : Function.Injective φ := fun x₁ x₂ h ↦
-      Subtype.ext (congrArg (fun z : circleFinset p s 1 ↦ z.1)
+      Subtype.ext (congrArg (fun z : circleFinset p s 1 ↦ z.val)
         ((so2EquivCircle p s).symm.injective (mul_left_cancel (congrArg Subtype.val h))))
     calc S.card = Fintype.card S := (Fintype.card_coe S).symm
       _ ≤ Fintype.card (so2CastHom p s 1 hs).ker := Fintype.card_le_of_injective φ hφ_inj
@@ -910,7 +912,7 @@ theorem sqrt_sum_norm_orbitSurfaceExt_pow_four_le_of_mod_four_eq_three {p r : �
     (sum_norm_orbitSurfaceExt_pow_four_le_of_mod_four_eq_three_sum hp4 hr hm f)
 
 /-- Fourth-moment $L^2$--$L^4$ extension estimate for $p \equiv 1 \pmod 4$
-(`\label{thm:padic-circle-extension}`(c)). -/
+( (c)). -/
 theorem sum_norm_orbitSurfaceExt_pow_four_le_of_mod_four_eq_one {p r : ℕ} [Fact p.Prime]
     (hp4 : p % 4 = 1) (hr : 1 ≤ r) {m : Fin 2 → ZMod (p ^ r)} (hm : m ≠ 0)
     (f : (Fin 2 → ZMod (p ^ r)) → ℂ) :
@@ -1005,7 +1007,7 @@ theorem sqrt_sum_norm_orbitSurfaceExt_pow_four_le_three_of_mod_four_eq_one {p r 
   refine h.trans ?_; gcongr; exact sqrt_mul_ratio_sq_le_three hp4 (by norm_num) (by norm_num)
 
 /-- Improved fourth-moment $L^2$--$L^4$ extension estimate for non-isotropic orbits with
-$p \equiv 1 \pmod 4$ (`\label{thm:padic-circle-extension}`(c)). -/
+$p \equiv 1 \pmod 4$ ( (c)). -/
 theorem sum_norm_orbitSurfaceExt_pow_four_le_of_isUnit_sqNorm_of_mod_four_eq_one {p r : ℕ}
     [Fact p.Prime] (hp4 : p % 4 = 1) (hr : 1 ≤ r) {m : Fin 2 → ZMod (p ^ r)} (hm : m ≠ 0)
     (hsq : IsUnit (sqNorm (primPart p r m))) (f : (Fin 2 → ZMod (p ^ r)) → ℂ) :
@@ -1080,19 +1082,19 @@ private lemma so2Orbit_isotropic_eq_image_unitFinset {p r : ℕ} [Fact p.Prime]
     have hc := card_so2Orbit_of_mod_four_eq_one hp4 hr hm0; rwa [hv, Nat.sub_zero] at hc
   have hsub : so2Orbit p r m ⊆ (unitFinset (p ^ r)).image (fun u ↦ u • m) := by
     intro x hx; obtain ⟨g, rfl⟩ := mem_so2Orbit_iff.mp hx
-    let a := g.1 0 0; let b := g.1 1 0
+    let a := g.val 0 0; let b := g.val 1 0
     obtain ⟨h00, h01, hsq⟩ := Matrix.mem_specialOrthogonalGroup_fin_two_iff.mp g.prop
     have hab : a ^ 2 + b ^ 2 = 1 := by simpa [a, b, h01] using hsq
-    have hmul : g.1 *ᵥ m = (a - i * b) • m := by
-      have hg01 : g.1 0 1 = -b := by simpa [b] using h01
-      have hg11 : g.1 1 1 = a := by simpa [a] using h00.symm
+    have hmul : g.val *ᵥ m = (a - i * b) • m := by
+      have hg01 : g.val 0 1 = -b := by simpa [b] using h01
+      have hg11 : g.val 1 1 = a := by simpa [a] using h00.symm
       ext k; fin_cases k
       · simp only [m, Matrix.mulVec, dotProduct, Fin.sum_univ_two, Pi.smul_apply, smul_eq_mul,
           Matrix.cons_val_zero, Matrix.cons_val_one]
-        change a * 1 + g.1 0 1 * i = (a - i * b) * 1; rw [hg01]; ring
+        change a * 1 + g.val 0 1 * i = (a - i * b) * 1; rw [hg01]; ring
       · simp only [m, Matrix.mulVec, dotProduct, Fin.sum_univ_two, Pi.smul_apply, smul_eq_mul,
           Matrix.cons_val_zero, Matrix.cons_val_one]
-        change b * 1 + g.1 1 1 * i = (a - i * b) * i; rw [hg11]
+        change b * 1 + g.val 1 1 * i = (a - i * b) * i; rw [hg11]
         calc b * 1 + a * i = i * a - (-1) * b := by ring
           _ = i * a - i ^ 2 * b := by rw [hi]
           _ = (a - i * b) * i := by ring

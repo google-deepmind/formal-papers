@@ -503,24 +503,12 @@ theorem analyticAt_LFunction_of_ne_one {q : ℕ} [NeZero q] {χ : DirichletChara
     (hne : χ ≠ 1) (s : ℂ) : AnalyticAt ℂ χ.LFunction s :=
   (differentiable_LFunction hne).analyticAt s
 
-/-- For `χ ≠ 1`, `χ.LFunction` is not identically zero near any point (finite analytic order
-everywhere). -/
-theorem analyticOrderAt_LFunction_ne_top {q : ℕ} [NeZero q] {χ : DirichletCharacter ℂ q}
-    (hne : χ ≠ 1) (s : ℂ) : analyticOrderAt χ.LFunction s ≠ ⊤ := by
-  intro htop
-  have hev : ∀ᶠ z in 𝓝 s, χ.LFunction z = 0 := analyticOrderAt_eq_top.mp htop
-  have han : AnalyticOnNhd ℂ χ.LFunction univ := fun z _ ↦ analyticAt_LFunction_of_ne_one hne z
-  have h1 : χ.LFunction 1 = 0 :=
-    han.eqOn_zero_of_preconnected_of_eventuallyEq_zero isPreconnected_univ (mem_univ s) hev
-      (mem_univ (1 : ℂ))
-  exact LFunction_apply_one_ne_zero hne h1
-
 /-- For `χ ≠ 1`, `dirichletZeroOrder χ ρ = 0` iff `χ.LFunction ρ ≠ 0`. -/
 theorem dirichletZeroOrder_eq_zero_iff {q : ℕ} [NeZero q] {χ : DirichletCharacter ℂ q}
     (hne : χ ≠ 1) {ρ : ℂ} :
     dirichletZeroOrder χ ρ = 0 ↔ χ.LFunction ρ ≠ 0 := by
   rw [dirichletZeroOrder, analyticOrderNatAt]
-  have hne_top := analyticOrderAt_LFunction_ne_top hne ρ
+  have hne_top := analyticOrderAt_LFunction_ne_top χ ρ
   have hiff := (analyticAt_LFunction_of_ne_one hne ρ).analyticOrderAt_eq_zero
   constructor
   · intro h0
@@ -546,7 +534,7 @@ theorem meromorphicOrderAt_LFunction_eq {q : ℕ} [NeZero q] {χ : DirichletChar
     meromorphicOrderAt χ.LFunction ρ = ((dirichletZeroOrder χ ρ : ℤ) : WithTop ℤ) := by
   rw [(analyticAt_LFunction_of_ne_one hne ρ).meromorphicOrderAt_eq, dirichletZeroOrder,
     analyticOrderNatAt]
-  have hcast := ENat.natCast_toNat (analyticOrderAt_LFunction_ne_top hne ρ)
+  have hcast := ENat.natCast_toNat (analyticOrderAt_LFunction_ne_top χ ρ)
   rw [← hcast]
   simp
 
@@ -609,12 +597,12 @@ theorem re_mem_Ioo_or_im_eq_zero_of_LFunction_eq_zero {q : ℕ} [NeZero q]
 `0 < ρ.re < 1`, the reflected point `1 - conj ρ` has the same zero multiplicity
 `dirichletZeroOrder χ (1 - conj ρ) = dirichletZeroOrder χ ρ`. -/
 theorem dirichletZeroOrder_one_sub_conj {q : ℕ} [NeZero q] {χ : DirichletCharacter ℂ q}
-    (hχ : χ.IsPrimitive) (hne : χ ≠ 1) {ρ : ℂ} (hlo : 0 < ρ.re) (hhi : ρ.re < 1) :
+    (hχ : χ.IsPrimitive) (_hne : χ ≠ 1) {ρ : ℂ} (hlo : 0 < ρ.re) (hhi : ρ.re < 1) :
     dirichletZeroOrder χ (1 - conj ρ) = dirichletZeroOrder χ ρ := by
   have h1re : 0 < (1 - conj ρ).re := by simp; linarith
   rw [dirichletZeroOrder, dirichletZeroOrder, analyticOrderNatAt, analyticOrderNatAt,
-    ← TauCeti.LFunctions.analyticOrderAt_dirichletData_entireCompletion_eq_LFunction χ hχ hne h1re,
-    ← TauCeti.LFunctions.analyticOrderAt_dirichletData_entireCompletion_eq_LFunction χ hχ hne hlo,
+    ← TauCeti.LFunctions.analyticOrderAt_dirichletData_entireCompletion_eq_LFunction χ hχ h1re,
+    ← TauCeti.LFunctions.analyticOrderAt_dirichletData_entireCompletion_eq_LFunction χ hχ hlo,
     TauCeti.LFunctions.analyticOrderAt_dirichletData_entireCompletion_one_sub_conj χ hχ]
 
 /-- For a primitive nonprincipal character `χ`, if `ρ` is a nontrivial zero (`0 < ρ.re < 1`),

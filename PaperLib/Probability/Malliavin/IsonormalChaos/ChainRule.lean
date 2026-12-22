@@ -31,6 +31,11 @@ real Hilbert spaces `H`, and the four-moment Sobolev space `InIsonormalSobolevFo
   `ProbabilityTheory.InIsonormalSobolevFour.zero`, `ProbabilityTheory.InIsonormalSobolevFour.smul`,
   `ProbabilityTheory.InIsonormalSobolevFour.add`: four-moment Malliavin–Sobolev predicate
   `𝔻^{1,4}(W, P)` and linear closure properties.
+
+## References
+
+* Marius Butzek, Peter Eichelsbacher, *Non-uniform Berry--Esseen bounds for Gaussian, Poisson
+  and Rademacher processes*, arXiv:2409.09439 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

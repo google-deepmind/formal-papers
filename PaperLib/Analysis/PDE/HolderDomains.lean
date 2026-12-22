@@ -44,6 +44,11 @@ $C^{k,\gamma}$ and smooth domains $\Omega \subseteq \mathbb{R}^d$ ($d \ge 2$):
   `EllipticPDE.isSeparatedBoundaryPartition_annulus_inner`, `EllipticPDE.isPreconnected_annulus`
 * `EllipticPDE.exists_hasCkHolderBoundary_of_isSmoothBoundedDomain`,
   `EllipticPDE.isBoundedCkHolderDomain_of_isSmoothBoundedDomain`
+
+## References
+
+* Jingzhi Li, Hongyu Liu, Lan Tang, Jiangwen Wang, *Boundary homogenization of a class of
+  obstacle problems*, arXiv:2104.06877 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -621,12 +626,12 @@ theorem isPreconnected_annulus (hd : 2 ≤ d) (c : EuclideanSpace ℝ (Fin d))
       let p : Path x (c + m • u) :=
         { toFun := fun t ↦ c + ρ t • u
           continuous_toFun := continuous_const.add
-            ((((continuous_const.sub continuous_subtype_val).mul continuous_const).add
-              (continuous_subtype_val.mul continuous_const)).smul continuous_const)
+            ((((continuous_const.sub continuous_subtypeVal).mul continuous_const).add
+              (continuous_subtypeVal.mul continuous_const)).smul continuous_const)
           source' := by simp [ρ, u, smul_smul, mul_inv_cancel₀ hxc]
           target' := by simp [ρ] }
       refine ⟨p, fun t ↦ ?_⟩
-      rcases hρ_range t ⟨t.2.1, t.2.2⟩ with ⟨hlo, hhi⟩
+      rcases hρ_range t ⟨t.property.1, t.property.2⟩ with ⟨hlo, hhi⟩
       change c + ρ t • u ∈ Ω
       simp only [Ω, Set.mem_sdiff, mem_ball, mem_closedBall, not_le, dist_eq_norm,
         add_sub_cancel_left, norm_smul, Real.norm_of_nonneg (hr₁.trans hlo).le, hu, mul_one]
@@ -638,8 +643,8 @@ theorem isPreconnected_annulus (hd : 2 ≤ d) (c : EuclideanSpace ℝ (Fin d))
       have hγ_ne : ∀ t : unitInterval, γ t ≠ 0 := fun t h0 ↦ by
         have hcomb : ((1 : ℝ) - (t : ℝ)) • w₁ = -((t : ℝ) • w₂) := eq_neg_of_add_eq_zero_left h0
         have hnorm := congrArg norm hcomb
-        rw [norm_smul, Real.norm_of_nonneg (sub_nonneg.mpr t.2.2), hw₁, mul_one,
-          norm_neg, norm_smul, Real.norm_of_nonneg t.2.1, hw₂, mul_one] at hnorm
+        rw [norm_smul, Real.norm_of_nonneg (sub_nonneg.mpr t.property.2), hw₁, mul_one,
+          norm_neg, norm_smul, Real.norm_of_nonneg t.property.1, hw₂, mul_one] at hnorm
         have ht_half : (t : ℝ) = 1 / 2 := by linarith
         rw [ht_half] at hcomb
         have h12 : (1 : ℝ) - 1 / 2 = 1 / 2 := by norm_num
@@ -655,16 +660,16 @@ theorem isPreconnected_annulus (hd : 2 ≤ d) (c : EuclideanSpace ℝ (Fin d))
               inv_mul_cancel₀ hgn]
           simpa only [div_eq_mul_inv, smul_smul] using hm_mem _ hunit⟩
       have hf_cont : Continuous f := Continuous.subtype_mk (continuous_const.add
-        ((continuous_const.div ((Continuous.smul (continuous_const.sub continuous_subtype_val)
-          continuous_const).add (Continuous.smul continuous_subtype_val continuous_const)).norm
+        ((continuous_const.div ((Continuous.smul (continuous_const.sub continuous_subtypeVal)
+          continuous_const).add (Continuous.smul continuous_subtypeVal continuous_const)).norm
           (fun t ↦ norm_ne_zero_iff.mpr (hγ_ne t))).smul
-          ((Continuous.smul (continuous_const.sub continuous_subtype_val) continuous_const).add
-            (Continuous.smul continuous_subtype_val continuous_const)))) _
+          ((Continuous.smul (continuous_const.sub continuous_subtypeVal) continuous_const).add
+            (Continuous.smul continuous_subtypeVal continuous_const)))) _
       refine ⟨{ toFun := fun t ↦ (f t : EuclideanSpace ℝ (Fin d))
-                continuous_toFun := continuous_subtype_val.comp hf_cont
+                continuous_toFun := continuous_subtypeVal.comp hf_cont
                 source' := by simp [f, γ, hw₁]
                 target' := by simp [f, γ, hw₂] },
-        fun t ↦ (f t).2⟩
+        fun t ↦ (f t).property⟩
     by_cases hue : u = -e₀
     · refine hrad.trans ?_
       rw [hue]
@@ -1042,9 +1047,9 @@ private lemma exists_localCkHolderChart_of_smooth {d k : ℕ} {γ : ℝ} (hd : 2
       ext i
       rcases eq_or_ne i ⟨d - 1, Nat.sub_lt hd_pos zero_lt_one⟩ with rfl | hi
       · simp [e_in]
-      · have hi_lt : i.1 < d - 1 := by
+      · have hi_lt : i.val < d - 1 := by
           have := i.isLt
-          have hne : i.1 ≠ d - 1 := fun h ↦ hi (Fin.ext h)
+          have hne : i.val ≠ d - 1 := fun h ↦ hi (Fin.ext h)
           omega
         simp [e_in, Fin.ext_iff, hi_lt, (Nat.ne_of_lt hi_lt)]
     have h1 : HasDerivAt (fun t : ℝ ↦ (t, (0 : EuclideanSpace ℝ (Fin (d - 1))))) (1, 0) s :=
@@ -1083,13 +1088,13 @@ theorem exists_hasCkHolderBoundary_of_isSmoothBoundedDomain {d k : ℕ} {γ : �
   rcases isSmoothBoundedDomain_iff.mp hΩ with ⟨hΩ_open, hΩ_bdd, hΩ_bdry⟩
   by_cases hfr : (frontier Ω).Nonempty
   · choose r_loc M_loc C_loc hr_loc hM_loc hC_cent hC0 hCcd hCbd hChold hCmatch using
-      fun x : frontier Ω ↦ exists_localCkHolderChart_of_smooth hd hγ₁ hΩ_open hΩ_bdry x.2
+      fun x : frontier Ω ↦ exists_localCkHolderChart_of_smooth hd hγ₁ hΩ_open hΩ_bdry x.property
     let δ : frontier Ω → ℝ := fun x ↦ min (r_loc x / 4) ((2 * M_loc x + 2) * r_loc x / 4)
     have hδ_pos : ∀ x : frontier Ω, 0 < δ x := fun x ↦
       lt_min (by linarith [hr_loc x]) (by positivity [hM_loc x, hr_loc x])
     have hK_cpt : IsCompact (frontier Ω) :=
       hΩ_bdd.isCompact_closure.of_isClosed_subset isClosed_frontier frontier_subset_closure
-    obtain ⟨t, ht_cov⟩ := hK_cpt.elim_finite_subcover (fun x : frontier Ω ↦ ball x.1 (δ x))
+    obtain ⟨t, ht_cov⟩ := hK_cpt.elim_finite_subcover (fun x : frontier Ω ↦ ball x.val (δ x))
       (fun _ ↦ isOpen_ball) (fun z hz ↦ mem_iUnion.mpr ⟨⟨z, hz⟩, mem_ball_self (hδ_pos _)⟩)
     obtain ⟨z_ref, hz_ref⟩ := hfr
     have ht_ne : t.Nonempty := by

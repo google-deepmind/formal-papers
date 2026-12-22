@@ -127,13 +127,15 @@ theorem isComplementedSubspaceIso_iff_exists_closedComplemented :
   · rintro ⟨J, R, hRJ⟩
     have hLeft : Function.LeftInverse R J := fun x ↦ DFunLike.congr_fun hRJ x
     refine ⟨J.range, J.closedComplemented_range_of_leftInverse R hLeft, ⟨?_⟩⟩
-    exact ContinuousLinearEquiv.equivOfInverse
+    exact ContinuousLinearEquiv.ofContinuousLinearMap
       (J.codRestrict J.range (LinearMap.mem_range_self J.toLinearMap))
-      (R.comp J.range.subtypeL) hLeft fun y ↦ Subtype.ext <| by
-        obtain ⟨x, hx⟩ := y.2
-        change J (R y.1) = y.1
+      (R.comp J.range.subtypeL)
+      (ContinuousLinearMap.ext fun y ↦ Subtype.ext <| by
+        obtain ⟨x, hx⟩ := y.property
+        change J (R y.val) = y.val
         rw [← hx]
-        exact congrArg J (hLeft x)
+        exact congrArg J (hLeft x))
+      (ContinuousLinearMap.ext hLeft)
   · rintro ⟨M, ⟨P, hP⟩, ⟨e⟩⟩
     refine ⟨M.subtypeL.comp e.toContinuousLinearMap, e.symm.toContinuousLinearMap.comp P, ?_⟩
     ext x
@@ -174,7 +176,7 @@ theorem isComplementedSubspaceIso_iff_exists_isClosedEmbedding_proj [T1Space Y] 
         (J.codRestrict J.range (LinearMap.mem_range_self J.toLinearMap)).toLinearMap hbij
     have hContInv : Continuous eLin.symm := by
       rw [hJ.isEmbedding.isInducing.continuous_iff]
-      refine continuous_subtype_val.congr fun y ↦ ?_
+      refine continuous_subtypeVal.congr fun y ↦ ?_
       exact (congrArg Subtype.val (eLin.apply_symm_apply y)).symm
     let e : X ≃L[𝕜] J.range :=
       { eLin with
@@ -441,30 +443,31 @@ theorem isClosed_complexifySubmodule {Y : Submodule ℝ C₀(α, ℝ)}
 isometric to `complexifySubmodule Y ≤ C₀(α, ℂ)`. -/
 noncomputable def complexificationSubmoduleEquiv (Y : Submodule ℝ C₀(α, ℝ)) :
     TauCeti.Complexification Y ≃ₗᵢ[ℂ] complexifySubmodule Y where
-  toFun z := ⟨complexificationEquiv α ⟨z.re.1, z.im.1⟩, by
+  toFun z := ⟨complexificationEquiv α ⟨z.re.val, z.im.val⟩, by
     rw [mem_complexifySubmodule_iff, LinearIsometryEquiv.symm_apply_apply]
-    exact ⟨z.re.2, z.im.2⟩⟩
+    exact ⟨z.re.property, z.im.property⟩⟩
   invFun f :=
-    ⟨⟨((complexificationEquiv α).symm f.1).re, f.2.1⟩,
-     ⟨((complexificationEquiv α).symm f.1).im, f.2.2⟩⟩
+    ⟨⟨((complexificationEquiv α).symm f.val).re, f.property.1⟩,
+     ⟨((complexificationEquiv α).symm f.val).im, f.property.2⟩⟩
   left_inv z := by
     ext x <;> simp
   right_inv f := by
     apply Subtype.ext
-    change complexificationEquiv α ((complexificationEquiv α).symm f.1) = f.1
-    exact (complexificationEquiv α).apply_symm_apply f.1
+    change complexificationEquiv α ((complexificationEquiv α).symm f.val) = f.val
+    exact (complexificationEquiv α).apply_symm_apply f.val
   map_add' z w := by
     apply Subtype.ext
-    change complexificationEquiv α (⟨z.re.1, z.im.1⟩ + ⟨w.re.1, w.im.1⟩) =
-      complexificationEquiv α ⟨z.re.1, z.im.1⟩ + complexificationEquiv α ⟨w.re.1, w.im.1⟩
+    change complexificationEquiv α (⟨z.re.val, z.im.val⟩ + ⟨w.re.val, w.im.val⟩) =
+      complexificationEquiv α ⟨z.re.val, z.im.val⟩ + complexificationEquiv α ⟨w.re.val, w.im.val⟩
     exact map_add _ _ _
   map_smul' c z := by
     apply Subtype.ext
-    change complexificationEquiv α (c • (⟨z.re.1, z.im.1⟩ : TauCeti.Complexification C₀(α, ℝ))) =
-      c • complexificationEquiv α ⟨z.re.1, z.im.1⟩
+    change complexificationEquiv α (c •
+        (⟨z.re.val, z.im.val⟩ : TauCeti.Complexification C₀(α, ℝ))) =
+      c • complexificationEquiv α ⟨z.re.val, z.im.val⟩
     exact map_smul _ _ _
   norm_map' z := by
-    change ‖complexificationEquiv α ⟨z.re.1, z.im.1⟩‖ = ‖z‖
+    change ‖complexificationEquiv α ⟨z.re.val, z.im.val⟩‖ = ‖z‖
     rw [(complexificationEquiv α).norm_map]
     simp only [TauCeti.Complexification.norm_def]
     congr 1
@@ -472,22 +475,22 @@ noncomputable def complexificationSubmoduleEquiv (Y : Submodule ℝ C₀(α, ℝ
 theorem complexificationSubmoduleEquiv_def (Y : Submodule ℝ C₀(α, ℝ))
     (z : TauCeti.Complexification Y) :
     (complexificationSubmoduleEquiv Y z : C₀(α, ℂ)) =
-      complexificationEquiv α ⟨z.re.1, z.im.1⟩ := rfl
+      complexificationEquiv α ⟨z.re.val, z.im.val⟩ := rfl
 
 @[simp, grind =]
 theorem complexificationSubmoduleEquiv_apply_coe (Y : Submodule ℝ C₀(α, ℝ))
     (z : TauCeti.Complexification Y) (x : α) :
-    (complexificationSubmoduleEquiv Y z : C₀(α, ℂ)) x = ⟨z.re.1 x, z.im.1 x⟩ := rfl
+    (complexificationSubmoduleEquiv Y z : C₀(α, ℂ)) x = ⟨z.re.val x, z.im.val x⟩ := rfl
 
 @[simp, grind =]
 theorem complexificationSubmoduleEquiv_symm_re_coe (Y : Submodule ℝ C₀(α, ℝ))
     (f : complexifySubmodule Y) (x : α) :
-    (((complexificationSubmoduleEquiv Y).symm f).re : C₀(α, ℝ)) x = (f.1 x).re := rfl
+    (((complexificationSubmoduleEquiv Y).symm f).re : C₀(α, ℝ)) x = (f.val x).re := rfl
 
 @[simp, grind =]
 theorem complexificationSubmoduleEquiv_symm_im_coe (Y : Submodule ℝ C₀(α, ℝ))
     (f : complexifySubmodule Y) (x : α) :
-    (((complexificationSubmoduleEquiv Y).symm f).im : C₀(α, ℝ)) x = (f.1 x).im := rfl
+    (((complexificationSubmoduleEquiv Y).symm f).im : C₀(α, ℝ)) x = (f.val x).im := rfl
 
 end ComplexificationIsometry
 
@@ -678,10 +681,11 @@ theorem not_isComplementablyUniversalDualC0_of_reflexive
       (StrongDual 𝕜 (⊤ : Submodule 𝕜 C₀(ℕ, 𝕜))) E :=
     hUniv ⊤ isClosed_univ
   let eTop : (⊤ : Submodule 𝕜 C₀(ℕ, 𝕜)) ≃L[𝕜] C₀(ℕ, 𝕜) :=
-    ContinuousLinearEquiv.equivOfInverse
+    ContinuousLinearEquiv.ofContinuousLinearMap
       (⊤ : Submodule 𝕜 C₀(ℕ, 𝕜)).subtypeL
       ((ContinuousLinearMap.id 𝕜 C₀(ℕ, 𝕜)).codRestrict ⊤ fun _ ↦ trivial)
-      (fun _ ↦ Subtype.ext rfl) (fun _ ↦ rfl)
+      (ContinuousLinearMap.ext fun _ ↦ rfl)
+      (ContinuousLinearMap.ext fun _ ↦ Subtype.ext rfl)
   have hFull : ContinuousLinearMap.IsComplementedSubspaceIso 𝕜 (StrongDual 𝕜 C₀(ℕ, 𝕜)) E :=
     ((ContinuousLinearMap.IsComplementedSubspaceIso.of_continuousLinearEquiv
       eTop.symm).dual).trans hTop
@@ -711,15 +715,14 @@ $\mathcal{D}_0^{\mathbb{K}}$. -/
 theorem isComplementablyUniversalDualC0_lp_one_strongDual_closedSubmodule (𝕜 : Type*) [RCLike 𝕜] :
     IsComplementablyUniversalDualC0 𝕜
       (lp (fun X : {X : Submodule 𝕜 C₀(ℕ, 𝕜) // IsClosed (X : Set C₀(ℕ, 𝕜))} ↦
-        StrongDual 𝕜 X.1) 1) := by
+        StrongDual 𝕜 X.val) 1) := by
   classical
   intro X hX
   let I := {X : Submodule 𝕜 C₀(ℕ, 𝕜) // IsClosed (X : Set C₀(ℕ, 𝕜))}
-  let F : I → Type _ := fun Y ↦ StrongDual 𝕜 Y.1
+  let F : I → Type _ := fun Y ↦ StrongDual 𝕜 Y.val
   let i : I := ⟨X, hX⟩
-  refine ⟨lp.singleContinuousLinearMap 𝕜 F 1 i, lp.evalCLM 𝕜 F 1 i, ?_⟩
-  ext f x
-  simp [lp.single_apply]
+  exact ⟨lp.singleContinuousLinearMap 𝕜 F 1 i, lp.evalCLM 𝕜 F 1 i,
+    lp.evalCLM_comp_singleContinuousLinearMap i⟩
 
 /-- The $\ell^1$-direct sum over all closed subspaces of $C_0(\mathbb{N}, \mathbb{K})$ is not
 separable, because the $2^{\aleph_0}$ coordinate-support closed subspaces containing index $0$
@@ -727,10 +730,10 @@ produce an uncountable $1$-separated family in its unit sphere. -/
 theorem not_separableSpace_lp_one_strongDual_closedSubmodule (𝕜 : Type*) [RCLike 𝕜] :
     ¬ TopologicalSpace.SeparableSpace
       (lp (fun X : {X : Submodule 𝕜 C₀(ℕ, 𝕜) // IsClosed (X : Set C₀(ℕ, 𝕜))} ↦
-        StrongDual 𝕜 X.1) 1) := by
+        StrongDual 𝕜 X.val) 1) := by
   classical
   let I := {X : Submodule 𝕜 C₀(ℕ, 𝕜) // IsClosed (X : Set C₀(ℕ, 𝕜))}
-  let F : I → Type _ := fun Y ↦ StrongDual 𝕜 Y.1
+  let F : I → Type _ := fun Y ↦ StrongDual 𝕜 Y.val
   intro hSep
   -- For every `S : Set ℕ`, form the closed coordinate subspace supported in `insert 0 (succ '' S)`.
   let supp : Set ℕ → Set ℕ := fun S ↦ insert 0 (Nat.succ '' S)
@@ -831,7 +834,7 @@ theorem exists_nonseparable_banach_isComplementablyUniversalDualC0 (𝕜 : Type 
       CompleteSpace E ∧ IsComplementablyUniversalDualC0 𝕜 E ∧
         ¬ TopologicalSpace.SeparableSpace E :=
   ⟨lp (fun X : {X : Submodule 𝕜 C₀(ℕ, 𝕜) // IsClosed (X : Set C₀(ℕ, 𝕜))} ↦
-      StrongDual 𝕜 X.1) 1,
+      StrongDual 𝕜 X.val) 1,
    inferInstance, inferInstance, inferInstance,
    isComplementablyUniversalDualC0_lp_one_strongDual_closedSubmodule 𝕜,
    not_separableSpace_lp_one_strongDual_closedSubmodule 𝕜⟩

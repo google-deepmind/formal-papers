@@ -36,6 +36,11 @@ square faces of degree $4$ from the unique outer boundary face of degree $2a + 2
   `Combinatorics.Grid.rotationFaceDegree_rectGridPlanarRotation_ne_outer`,
   `Combinatorics.Grid.rotationFaceDegree_rectGridOuterDart`: exact face count $ab + 1$, planarity
   ($g = 0$), and boundary perimeter face degree $2a + 2b$.
+
+## References
+
+* Christian Millichap, Fabian Salinas, *Embedding Grid Graphs on Surfaces*, arXiv:2104.12270
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

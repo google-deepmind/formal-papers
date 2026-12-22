@@ -42,6 +42,12 @@ matrices $A \in \mathbb{R}^{m \times n}$.
 * `Matrix.abs_sub_smul_mulVec_apply_le`, `Matrix.sum_abs_sub_smul_mulVec_le`:
   coordinatewise and subset $\ell_1$ contraction estimates for $(I - \alpha W A) z$ in terms of
   $|1 - \alpha|$ and the off-diagonal coherence bound $\mu$.
+
+## References
+
+* Lin Kong, Wei Sun, Fanhua Shang, Yuanyuan Liu, Hongying Liu, *Learned Interpretable Residual
+  Extragradient ISTA for Sparse Coding*, arXiv:2106.11970 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -267,9 +273,9 @@ private def rowSubspace (A : Matrix m n ℝ) : Submodule ℝ (Matrix n m ℝ) wh
     exact (colSpanSubmodule A).smul_mem c (hW i)
 
 private def rightMulByLinear (A : Matrix m n ℝ) : rowSubspace A →ₗ[ℝ] Matrix n n ℝ where
-  toFun W := W.1 * A
-  map_add' W₁ W₂ := Matrix.add_mul W₁.1 W₂.1 A
-  map_smul' c W := Matrix.smul_mul c W.1 A
+  toFun W := W.val * A
+  map_add' W₁ W₂ := Matrix.add_mul W₁.val W₂.val A
+  map_smul' c W := Matrix.smul_mul c W.val A
 
 private lemma continuous_offDiagMax [Finite n] : Continuous (offDiagMax : Matrix n n ℝ → ℝ) := by
   classical
@@ -371,7 +377,8 @@ theorem nonempty_optimalCoherenceWeights [Finite n] {A : Matrix m n ℝ}
   obtain ⟨Mstar, hMstarK, hMstar_min⟩ :=
     hcompact.exists_isMinOn ⟨Φ W₀, hM₀⟩ continuous_offDiagMax.continuousOn
   rcases hMstarK with ⟨⟨Wstar, rfl⟩, hdiag_star, hoff_star⟩
-  refine ⟨Wstar.1, hdiag_star, le_antisymm ?_ (generalizedMutualCoherence_le_offDiagMax hdiag_star)⟩
+  refine ⟨Wstar.val, hdiag_star, le_antisymm ?_
+      (generalizedMutualCoherence_le_offDiagMax hdiag_star)⟩
   refine le_csInf ⟨(Aᵀ * A).offDiagMax, ⟨Aᵀ, isUnitDiagQuasiInverse_transpose hcol, rfl⟩⟩ ?_
   rintro c ⟨W, hW, rfl⟩
   by_cases hle : (W * A).offDiagMax ≤ A.mutualCoherence
@@ -386,7 +393,7 @@ theorem nonempty_optimalCoherenceWeights [Finite n] {A : Matrix m n ℝ}
     rw [hmul'] at hmin
     exact hmin
   · push Not at hle
-    have hstar_le : (Wstar.1 * A).offDiagMax ≤ A.mutualCoherence :=
+    have hstar_le : (Wstar.val * A).offDiagMax ≤ A.mutualCoherence :=
       (offDiagMax_le_iff _ (mutualCoherence_nonneg A)).mpr hoff_star
     exact hstar_le.trans hle.le
 

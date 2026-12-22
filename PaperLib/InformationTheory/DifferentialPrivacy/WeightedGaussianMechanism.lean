@@ -88,6 +88,9 @@ All results are proved unconditionally under standard Lean axioms.
   Springer, 2013, 82–102, `doi:10.1007/978-3-642-39077-7_5`.
 * O. Kallenberg, *Foundations of Modern Probability*, 3rd ed., Probability Theory and Stochastic
   Modelling **99**, Springer, 2021, `doi:10.1007/978-3-030-61871-1`, ISBN `978-3-030-61871-1`.
+* Vladimir Dvorkin, Ferdinando Fioretto, Pascal Van Hentenryck, Pierre Pinson, Jalal Kazempour,
+  *Differentially Private Optimal Power Flow for Distribution Grids*, arXiv:2004.03921 (2020)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 

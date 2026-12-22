@@ -49,6 +49,11 @@ $U_\beta \cap [(2 - \beta) / (\beta - 1), 1]$ for all $\beta \in (\beta_*, 2)$.
   `Dynamics.uncountable_univoqueSet_inter_Ioo`, `Dynamics.uncountable_univoqueSet_inter_Icc`:
   dyadic Thue–Morse block codings and uncountability of
   $U_\beta \cap ((2 - \beta) / (\beta - 1), 1)$ for $\beta_* < \beta < 2$.
+
+## References
+
+* Kan Jiang, *On some fractal sets only containing irrationals*, arXiv:2103.12914 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -63,9 +68,9 @@ open scoped ENNReal Topology
 section BetaEval
 
 /-- Binary digit complementation `0 ↦ 1`, `1 ↦ 0` on `Fin 2`. -/
-def flipDigit (d : Fin 2) : Fin 2 := ⟨1 - d.1, by omega⟩
+def flipDigit (d : Fin 2) : Fin 2 := ⟨1 - d.val, by omega⟩
 
-theorem flipDigit_def (d : Fin 2) : flipDigit d = ⟨1 - d.1, by omega⟩ := by rfl
+theorem flipDigit_def (d : Fin 2) : flipDigit d = ⟨1 - d.val, by omega⟩ := by rfl
 
 @[simp, grind =] theorem flipDigit_zero : flipDigit 0 = 1 := by rfl
 
@@ -119,7 +124,7 @@ theorem summable_betaEval_term {β : ℝ} (hβ : 1 < β) (a : ℕ → Fin 2) :
     Summable (fun n : ℕ ↦ (a n : ℝ) / β ^ (n + 1)) := by
   have hβ0 : 0 < β := zero_lt_one.trans hβ
   refine Summable.of_nonneg_of_le (fun _ ↦ by positivity) (fun n ↦ ?_) (summable_inv_pow_succ hβ)
-  exact div_le_div_of_nonneg_right (by exact_mod_cast Nat.le_of_lt_succ (a n).2) (by positivity)
+  exact div_le_div_of_nonneg_right (by exact_mod_cast Nat.le_of_lt_succ (a n).isLt) (by positivity)
 
 /-- For $\beta \ge 0$, `betaEval β a` is nonnegative. -/
 theorem betaEval_nonneg {β : ℝ} (hβ : 0 ≤ β) (a : ℕ → Fin 2) : 0 ≤ betaEval β a :=
@@ -132,7 +137,7 @@ theorem betaEval_mem_Icc {β : ℝ} (hβ : 1 < β) (a : ℕ → Fin 2) :
   refine ⟨betaEval_nonneg hβ0.le a, ?_⟩
   rw [betaEval_def, ← tsum_inv_pow_succ hβ]
   refine (summable_betaEval_term hβ a).tsum_le_tsum (fun n ↦ ?_) (summable_inv_pow_succ hβ)
-  exact div_le_div_of_nonneg_right (by exact_mod_cast Nat.le_of_lt_succ (a n).2) (by positivity)
+  exact div_le_div_of_nonneg_right (by exact_mod_cast Nat.le_of_lt_succ (a n).isLt) (by positivity)
 
 /-- Left-shifting a binary sequence multiplies `betaEval β` by $\beta$ and subtracts $a_0$. -/
 theorem betaEval_shift {β : ℝ} (hβ : 1 < β) (a : ℕ → Fin 2) :
@@ -617,35 +622,36 @@ theorem volume_eq_zero_of_isNowhereDense_of_mapsTo_betaMap {β : ℝ} (hβ : 1 <
     intro U hU hAU
     let IsMin (p : Σ n : ℕ, Fin n → ℕ) : Prop :=
       betaCylinder β p.1 p.2 ⊆ U ∧
-        ∀ m (hm : m < p.1), ¬ betaCylinder β m (fun i ↦ p.2 ⟨i.1, i.2.trans hm⟩) ⊆ U
+        ∀ m (hm : m < p.1), ¬ betaCylinder β m (fun i ↦ p.2 ⟨i.val, i.isLt.trans hm⟩) ⊆ U
     let ℐ := {p : Σ n : ℕ, Fin n → ℕ // IsMin p}
     have hdisj_min : Pairwise (Function.onFun Disjoint
-        (fun p : ℐ ↦ betaCylinder β p.1.1 p.1.2)) := by
-      have haux : ∀ (p q : ℐ), p.1.1 ≤ q.1.1 → p ≠ q →
-          Disjoint (betaCylinder β p.1.1 p.1.2) (betaCylinder β q.1.1 q.1.2) := by
+        (fun p : ℐ ↦ betaCylinder β p.val.1 p.val.2)) := by
+      have haux : ∀ (p q : ℐ), p.val.1 ≤ q.val.1 → p ≠ q →
+          Disjoint (betaCylinder β p.val.1 p.val.2) (betaCylinder β q.val.1 q.val.2) := by
         intro p q hpq hne
-        let q_pre : Fin p.1.1 → ℕ := fun i ↦ q.1.2 ⟨i.1, i.2.trans_le hpq⟩
-        have hsub_pre : betaCylinder β q.1.1 q.1.2 ⊆ betaCylinder β p.1.1 q_pre :=
-          fun x hx ↦ ⟨hx.1, fun i ↦ hx.2 ⟨i.1, i.2.trans_le hpq⟩⟩
-        by_cases hw : p.1.2 = q_pre
+        let q_pre : Fin p.val.1 → ℕ := fun i ↦ q.val.2 ⟨i.val, i.isLt.trans_le hpq⟩
+        have hsub_pre : betaCylinder β q.val.1 q.val.2 ⊆ betaCylinder β p.val.1 q_pre :=
+          fun x hx ↦ ⟨hx.1, fun i ↦ hx.2 ⟨i.val, i.isLt.trans_le hpq⟩⟩
+        by_cases hw : p.val.2 = q_pre
         · rcases hpq.lt_or_eq with hlt | heq
-          · have hsub' : betaCylinder β p.1.1 (fun i ↦ q.1.2 ⟨i.1, i.2.trans hlt⟩) ⊆ U := by
-              have : (fun i : Fin p.1.1 ↦ q.1.2 ⟨i.1, i.2.trans hlt⟩) = p.1.2 := hw.symm
-              exact this ▸ p.2.1
-            exact (q.2.2 p.1.1 hlt hsub').elim
+          · have hsub' : betaCylinder β p.val.1
+              (fun i ↦ q.val.2 ⟨i.val, i.isLt.trans hlt⟩) ⊆ U := by
+              have : (fun i : Fin p.val.1 ↦ q.val.2 ⟨i.val, i.isLt.trans hlt⟩) = p.val.2 := hw.symm
+              exact this ▸ p.property.1
+            exact (q.property.2 p.val.1 hlt hsub').elim
           · refine (hne (Subtype.ext ?_)).elim
             rcases p with ⟨⟨np, wp⟩, _⟩; rcases q with ⟨⟨nq, wq⟩, _⟩
             dsimp at heq hw; subst heq; exact Sigma.ext rfl (heq_of_eq hw)
-        · exact (pairwise_disjoint_betaCylinder β p.1.1 hw).mono_right hsub_pre
+        · exact (pairwise_disjoint_betaCylinder β p.val.1 hw).mono_right hsub_pre
       intro p q hne
-      exact (le_total p.1.1 q.1.1).elim (fun h ↦ haux p q h hne)
+      exact (le_total p.val.1 q.val.1).elim (fun h ↦ haux p q h hne)
         fun h ↦ (haux q p h hne.symm).symm
-    have hA_cov : A ⊆ ⋃ p : ℐ, betaCylinder β p.1.1 p.1.2 := fun x hxA ↦ by
+    have hA_cov : A ⊆ ⋃ p : ℐ, betaCylinder β p.val.1 p.val.2 := fun x hxA ↦ by
       have hxI : x ∈ Ico 0 1 := hA_sub hxA
       obtain ⟨ε, hε, hballx⟩ := Metric.isOpen_iff.mp hU x (hAU hxA)
-      let word (n : ℕ) : Fin n → ℕ := fun i ↦ ⌊β * (betaMap β)^[i.1] x⌋₊
+      let word (n : ℕ) : Fin n → ℕ := fun i ↦ ⌊β * (betaMap β)^[i.val] x⌋₊
       have hmem_word : ∀ n : ℕ, x ∈ betaCylinder β n (word n) := fun n ↦ ⟨hxI, fun i ↦ by
-        have hm : (betaMap β)^[i.1] x ∈ Ico 0 1 := ((mapsTo_betaMap_Ico β).iterate i.1) hxI
+        have hm : (betaMap β)^[i.val] x ∈ Ico 0 1 := ((mapsTo_betaMap_Ico β).iterate i.val) hxI
         rw [betaBranch_of_pos hβ0]
         exact ⟨(div_le_iff₀' hβ0).mpr (Nat.floor_le (mul_nonneg hβ0.le hm.1)),
           lt_min ((lt_div_iff₀' hβ0).mpr (Nat.lt_floor_add_one _)) hm.2⟩⟩
@@ -660,21 +666,21 @@ theorem volume_eq_zero_of_isNowhereDense_of_mapsTo_betaMap {β : ℝ} (hβ : 1 <
           hz (hmem_word N₀)).trans_lt ((diam_betaCylinder_le hβ0 N₀ _).trans_lt (hN₀ N₀ le_rfl))
       exact mem_iUnion.mpr ⟨⟨⟨Nat.find hex_n, word (Nat.find hex_n)⟩, Nat.find_spec hex_n,
         fun m hm ↦ Nat.find_min hex_n hm⟩, hmem_word _⟩
-    have hA_eq : A = ⋃ p : ℐ, (betaCylinder β p.1.1 p.1.2 ∩ A) :=
+    have hA_eq : A = ⋃ p : ℐ, (betaCylinder β p.val.1 p.val.2 ∩ A) :=
       Subset.antisymm (fun x hx ↦ let ⟨p, hp⟩ := mem_iUnion.mp (hA_cov hx); mem_iUnion.mpr
         ⟨p, hp, hx⟩) (iUnion_subset fun _ ↦ inter_subset_right)
     calc
-      volume A = volume (⋃ p : ℐ, (betaCylinder β p.1.1 p.1.2 ∩ A)) := by rw [← hA_eq]
-      _ ≤ ∑' p : ℐ, volume (betaCylinder β p.1.1 p.1.2 ∩ A) := measure_iUnion_le _
-      _ ≤ ∑' p : ℐ, ENNReal.ofReal (1 - δ) * volume (betaCylinder β p.1.1 p.1.2) :=
+      volume A = volume (⋃ p : ℐ, (betaCylinder β p.val.1 p.val.2 ∩ A)) := by rw [← hA_eq]
+      _ ≤ ∑' p : ℐ, volume (betaCylinder β p.val.1 p.val.2 ∩ A) := measure_iUnion_le _
+      _ ≤ ∑' p : ℐ, ENNReal.ofReal (1 - δ) * volume (betaCylinder β p.val.1 p.val.2) :=
         tsum_le_tsum fun p ↦ volume_betaCylinder_inter_le_of_disjoint_Ioo hβ
-          hu_mem.2.1 huv hv_mem.2.2 hA_inv hdisj p.1.1 p.1.2
-      _ = ENNReal.ofReal (1 - δ) * ∑' p : ℐ, volume (betaCylinder β p.1.1 p.1.2) :=
+          hu_mem.2.1 huv hv_mem.2.2 hA_inv hdisj p.val.1 p.val.2
+      _ = ENNReal.ofReal (1 - δ) * ∑' p : ℐ, volume (betaCylinder β p.val.1 p.val.2) :=
         ENNReal.tsum_mul_left
-      _ = ENNReal.ofReal (1 - δ) * volume (⋃ p : ℐ, betaCylinder β p.1.1 p.1.2) := by
-        rw [measure_iUnion hdisj_min fun p ↦ measurableSet_betaCylinder hβ0 p.1.1 p.1.2]
+      _ = ENNReal.ofReal (1 - δ) * volume (⋃ p : ℐ, betaCylinder β p.val.1 p.val.2) := by
+        rw [measure_iUnion hdisj_min fun p ↦ measurableSet_betaCylinder hβ0 p.val.1 p.val.2]
       _ ≤ ENNReal.ofReal (1 - δ) * volume U :=
-        mul_le_mul_right (measure_mono (iUnion_subset fun p ↦ p.2.1)) _
+        mul_le_mul_right (measure_mono (iUnion_subset fun p ↦ p.property.1)) _
   by_contra hA_ne
   have hA_le_one : volume A ≤ 1 :=
     (measure_mono hA_sub).trans_eq (by simp [Real.volume_Ico])
@@ -725,7 +731,7 @@ theorem volume_univoqueSet_eq_zero {β : ℝ} (hβ₁ : 1 < β) (hβ₂ : β < 2
     inter_subset_right ((isNowhereDense_univoqueSet hβ₁ hβ₂).mono inter_subset_left)
     (mapsTo_betaMap_univoqueSet_inter_Ico_zero_one hβ₁ hβ₂)
   let affPre (p : Σ k : ℕ, Fin k → Fin 2) : Set ℝ :=
-    (fun x ↦ -(∑ j : Fin p.1, (p.2 j : ℝ) / β ^ (j.1 + 1)) + x) ⁻¹'
+    (fun x ↦ -(∑ j : Fin p.1, (p.2 j : ℝ) / β ^ (j.val + 1)) + x) ⁻¹'
       ((fun z ↦ β ^ p.1 * z) ⁻¹' A₀)
   have hsub : univoqueSet β ⊆ {1 / (β - 1)} ∪ ⋃ p : Σ k : ℕ, Fin k → Fin 2, affPre p := by
     rintro x ⟨a, rfl, ha⟩
@@ -766,7 +772,7 @@ theorem volume_univoqueSet_eq_zero {β : ℝ} (hβ₁ : 1 < β) (hβ₂ : β < 2
           by_contra hge; push Not at hge
           exact notMem_univoqueSet_of_mem_Icc_switch hβ₁ hβ₂.le ⟨hge, hle⟩ htlU
         exact hlt_inv.trans ((div_lt_one hβ0).mpr hβ₁)
-      refine .inr (mem_iUnion.mpr ⟨⟨k, fun j ↦ a j.1⟩, ?_⟩)
+      refine .inr (mem_iUnion.mpr ⟨⟨k, fun j ↦ a j.val⟩, ?_⟩)
       dsimp only [affPre]
       rw [mem_preimage, mem_preimage, betaEval_eq_sum_add_tail hβ₁ a k,
         ← Fin.sum_univ_eq_sum_range (fun j ↦ (a j : ℝ) / β ^ (j + 1)) k, neg_add_cancel_left,
@@ -965,7 +971,7 @@ private lemma continuousOn_betaEval_Ici {β₀ : ℝ} (hβ₀ : 1 < β₀) (a : 
       pow_ne_zero (n + 1) (hβ₀_pos.trans_le hβ).ne'
   · have hβ_pos : 0 < β := hβ₀_pos.trans_le hβ
     rw [Real.norm_of_nonneg (div_nonneg (Nat.cast_nonneg _) (pow_pos hβ_pos (n + 1)).le)]
-    exact (div_le_div_of_nonneg_right (by exact_mod_cast Nat.le_of_lt_succ (a n).2)
+    exact (div_le_div_of_nonneg_right (by exact_mod_cast Nat.le_of_lt_succ (a n).isLt)
       (pow_pos hβ_pos (n + 1)).le).trans (div_le_div_of_nonneg_left zero_le_one
       (pow_pos hβ₀_pos (n + 1)) (pow_le_pow_left₀ hβ₀_pos.le hβ (n + 1)))
 

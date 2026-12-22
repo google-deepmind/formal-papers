@@ -29,6 +29,12 @@ slice on measurable domains `Ω ⊆ ℝ^d` satisfying a uniform Ahlfors lower ba
    at exponent `1 / θ` (`θ = (1 + ℓ) / 2`), dyadic Hedberg--Orlicz summation, and the `L^θ`
    Hardy--Littlewood maximal inequality on `ℝ^d` to bound `|w x|` a.e. on `Ω` by
    `A₀ + A₁ * (\widehat{G}_x^*)⁻¹(K_max ^ θ * (M x) ^ θ)`.
+
+## References
+
+* Anouar Bahrouni, Hlel Missaoui, Hichem Ounaies, *On the fractional Musielak-Sobolev spaces in
+  R d : Embedding results & applications*, arXiv:2302.09073 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 namespace PaperLib.MeasureTheory

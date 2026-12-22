@@ -60,6 +60,12 @@ needed in multivariable operator dilation theory:
 * `ContinuousLinearMap.commute_adjoint_of_isometry_of_brehmer_pair`: He–Qin–Yang lemma.
 * `ContinuousLinearMap.one_sub_compression_mul_eq_zero_iff_commute_adjoint_restrict`: equivalence
   between vanishing defect product on `Q` and doubly commuting restrictions on `Qᗮ`.
+
+## References
+
+* Antonello Tamburrino, Antonio Corbo Esposito, Gianpaolo Piscitelli, *Monotonicity of the
+  Laplace Transform for dissipative systems: Magnetic Induction Tomography*, arXiv:2505.08959
+  (2025) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -619,7 +625,7 @@ theorem one_sub_compression_mul_eq_zero_iff_commute_adjoint_restrict
       refine ext_inner_right 𝕜 fun z ↦ ?_
       rw [← Q.starProjection_add_starProjection_orthogonal z, inner_add_right, inner_add_right]
       have hzQ : ⟪((R₂†) w : H), Q.starProjection z⟫_𝕜 = 0 :=
-        (Submodule.mem_orthogonal' Q _).mp ((R₂†) w).2 _ (Q.starProjection_apply_mem z)
+        (Submodule.mem_orthogonal' Q _).mp ((R₂†) w).property _ (Q.starProjection_apply_mem z)
       have hzQ' : ⟪Qᗮ.starProjection ((V₂†) w), Q.starProjection z⟫_𝕜 = 0 :=
         (Submodule.mem_orthogonal' Q _).mp (Qᗮ.starProjection_apply_mem _) _
           (Q.starProjection_apply_mem z)
@@ -628,13 +634,14 @@ theorem one_sub_compression_mul_eq_zero_iff_commute_adjoint_restrict
       change ⟪((R₂†) w : H), (z' : H)⟫_𝕜 = ⟪Qᗮ.starProjection ((V₂†) w), (z' : H)⟫_𝕜
       rw [← Submodule.coe_inner, adjoint_inner_left R₂ z' w, Submodule.coe_inner,
         coe_restrict_apply, ← adjoint_inner_left V₂, Qᗮ.inner_starProjection_left_eq_right,
-        Qᗮ.starProjection_eq_self_iff.mpr z'.2]
+        Qᗮ.starProjection_eq_self_iff.mpr z'.property]
     have hB2adj : ∀ w : Qᗮ, ((B₂†) w : H) = Q.starProjection ((V₂†) w) := fun w ↦ by
       refine ext_inner_right 𝕜 fun z ↦ ?_
       rw [← Q.starProjection_add_starProjection_orthogonal z, inner_add_right, inner_add_right]
       have hzS : ⟪((B₂†) w : H), Qᗮ.starProjection z⟫_𝕜 = 0 := by
         rw [inner_eq_zero_symm]
-        exact (Submodule.mem_orthogonal' Q _).mp (Qᗮ.starProjection_apply_mem z) _ ((B₂†) w).2
+        exact (Submodule.mem_orthogonal' Q _).mp (Qᗮ.starProjection_apply_mem z) _
+          ((B₂†) w).property
       have hzS' : ⟪Q.starProjection ((V₂†) w), Qᗮ.starProjection z⟫_𝕜 = 0 := by
         rw [inner_eq_zero_symm]
         exact (Submodule.mem_orthogonal' Q _).mp (Qᗮ.starProjection_apply_mem z) _
@@ -645,11 +652,12 @@ theorem one_sub_compression_mul_eq_zero_iff_commute_adjoint_restrict
       rw [← Submodule.coe_inner, adjoint_inner_left B₂ z' w]
       simp only [B₂, comp_apply, Submodule.subtypeL_apply, Submodule.coe_inner,
         Submodule.coe_orthogonalProjectionOnto_apply]
-      rw [← Qᗮ.inner_starProjection_left_eq_right, Qᗮ.starProjection_eq_self_iff.mpr w.2,
+      rw [← Qᗮ.inner_starProjection_left_eq_right, Qᗮ.starProjection_eq_self_iff.mpr w.property,
         ← adjoint_inner_left V₂, Q.inner_starProjection_left_eq_right,
-        Q.starProjection_eq_self_iff.mpr z'.2]
+        Q.starProjection_eq_self_iff.mpr z'.property]
     have hlhs1 : ⟪((R₂†) (R₁ u) : H), (v : H)⟫_𝕜 = ⟪(V₂†) (V₁ u), (v : H)⟫_𝕜 := by
-      rw [hR2adj, Qᗮ.inner_starProjection_left_eq_right, Qᗮ.starProjection_eq_self_iff.mpr v.2,
+      rw [hR2adj, Qᗮ.inner_starProjection_left_eq_right,
+        Qᗮ.starProjection_eq_self_iff.mpr v.property,
         coe_restrict_apply]
     have hlhs2 : ⟪(R₁ ((R₂†) u) : H), (v : H)⟫_𝕜 =
         ⟪V₁ (Qᗮ.starProjection ((V₂†) u)), (v : H)⟫_𝕜 := by
@@ -658,7 +666,7 @@ theorem one_sub_compression_mul_eq_zero_iff_commute_adjoint_restrict
         ⟪V₁ (Q.starProjection ((V₂†) u)), (v : H)⟫_𝕜 := by
       simp only [B₁, comp_apply, Submodule.subtypeL_apply,
         Submodule.coe_orthogonalProjectionOnto_apply, hB2adj]
-      rw [Qᗮ.inner_starProjection_left_eq_right, Qᗮ.starProjection_eq_self_iff.mpr v.2]
+      rw [Qᗮ.inner_starProjection_left_eq_right, Qᗮ.starProjection_eq_self_iff.mpr v.property]
     have hdc_u : (V₂†) (V₁ u) = V₁ ((V₂†) u) := congr($hdc (u : H))
     have hsplit : V₁ ((V₂†) u) =
         V₁ (Q.starProjection ((V₂†) u)) + V₁ (Qᗮ.starProjection ((V₂†) u)) := by

@@ -58,6 +58,11 @@ spaces $T \to \mathbb{R}$ and on compact-open continuous function spaces $C(T, \
 * `ProbabilityTheory.IsGaussianProcess.orth_linearComb_continuousMap_hasSameLaw`
 * `ProbabilityTheory.IndepFun.unitVector_inner_continuousMap_hasSameLaw`
 * `ProbabilityTheory.exists_nontrivial_orth_linearComb_hasSameLaw`
+
+## References
+
+* Michael B. Marcus, Jay Rosen, *Local and uniform moduli of continuity of chi--square
+  processes*, arXiv:2106.00542 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -89,11 +94,11 @@ theorem IsGaussianProcess.iIndepFun_of_indepFun
   have hjoint : HasGaussianLaw (fun ω (i : ι) ↦ (J i).restrict (ξ i · ω)) P :=
     hJ_indep.hasGaussianLaw hJ_gauss
   let L : ((i : ι) → J i → ℝ) →L[ℝ] (I → ℝ) :=
-    { toFun := fun x p ↦ x p.1.1 ⟨p.1.2, Finset.mem_image.mpr
-        ⟨p.1, Finset.mem_filter.mpr ⟨p.2, rfl⟩, rfl⟩⟩
+    { toFun := fun x p ↦ x p.val.1 ⟨p.val.2, Finset.mem_image.mpr
+        ⟨p.val, Finset.mem_filter.mpr ⟨p.property, rfl⟩, rfl⟩⟩
       map_add' := fun x y ↦ by ext p; rfl
       map_smul' := fun c x ↦ by ext p; rfl
-      cont := continuous_pi fun p ↦ (continuous_apply _).comp (continuous_apply p.1.1) }
+      cont := continuous_pi fun p ↦ (continuous_apply _).comp (continuous_apply p.val.1) }
   exact hjoint.map L
 
 /-! ### Deterministic orthogonal linear combinations of i.i.d. centered Gaussian processes -/
@@ -399,10 +404,10 @@ theorem IsGaussianProcess.orth_linearComb_continuousMap_hasSameLaw
     P.map (fun ω ↦ ∑ i : Fin k, v i • (⟨fun t ↦ ξ i t ω, hξ_cont i ω⟩ : C(T, ℝ))) =
       P.map (fun ω ↦ (⟨fun t ↦ ξ₀ t ω, hξ₀_cont ω⟩ : C(T, ℝ))) := by
   refine map_continuousMap_eq_of_map_eval_eq (fun t ↦ ?_) hξ₀_meas ?_
-  · simp only [ContinuousMap.coe_sum, ContinuousMap.coe_smul, ContinuousMap.coe_mk,
+  · simp only [FunLike.coe_sum, FunLike.coe_smul, ContinuousMap.coe_mk,
       Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
     exact Finset.measurable_sum Finset.univ fun i _ ↦ measurable_const.mul (hξ_meas i t)
-  · simp only [ContinuousMap.coe_sum, ContinuousMap.coe_smul, ContinuousMap.coe_mk,
+  · simp only [FunLike.coe_sum, FunLike.coe_smul, ContinuousMap.coe_mk,
       Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
     exact (IsGaussianProcess.orth_linearComb_hasSameLaw
       hξ_gauss hξ_indep hξ_meas hξ₀_gauss hξ₀_meas hξ_law hξ₀_mean hv).2
@@ -440,7 +445,7 @@ theorem IndepFun.unitVector_inner_continuousMap_hasSameLaw
     measurable_pi_iff.mpr fun i ↦ (measurable_pi_apply i).div hnormZ
   have hG : Measurable (fun p : (Fin k → C(T, ℝ)) × (Fin k → ℝ) ↦ G p.1 p.2) := by
     refine hF_meas.comp (ContinuousMap.measurable_iff_eval.mpr fun t ↦ ?_)
-    simp only [ContinuousMap.coe_sum, ContinuousMap.coe_smul, Finset.sum_apply,
+    simp only [FunLike.coe_sum, FunLike.coe_smul, Finset.sum_apply,
       Pi.smul_apply, smul_eq_mul]
     refine Finset.measurable_sum (Finset.univ : Finset (Fin k)) fun i _ ↦ ?_
     exact ((measurable_pi_apply i).comp (hunitVec.comp measurable_snd)).mul

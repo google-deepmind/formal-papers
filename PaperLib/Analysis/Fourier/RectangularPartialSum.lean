@@ -54,6 +54,11 @@ normalized Haar probability measure `AddCircle.haarTorus T ι`:
   characterization and $L^2$ Pringsheim convergence of rectangular Fourier partial sums.
 * `AddCircle.haarTorus_one_eq_volume`, `AddCircle.mFourier_one_eq`,
   `AddCircle.mFourierCoeff_one_eq`: unit-period (`T = 1`) bridges to `UnitAddTorus`.
+
+## References
+
+* Ushangi Goginava, *A Critical-Scale Extension of Zhizhiashvili's Theorem for Rectangular
+  Fourier Series*, arXiv:2606.21637 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

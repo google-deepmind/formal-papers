@@ -54,6 +54,8 @@ computable finite-combination norms, proved under standard Lean axioms.
 
 * M. B. Pour-El and J. I. Richards, *Computability in Analysis and Physics*, Springer-Verlag,
   Berlin, 1989, Chapter 2, ISBN 978-3-540-50035-3.
+* Holger Boche, Volker Pohl, H. Vincent Poor, *Arithmetic Complexity of Solutions of the
+  Dirichlet Problem*, arXiv:2601.06954 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

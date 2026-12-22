@@ -70,34 +70,34 @@ theorem continuous_lineMap_simplex {ι : Type*} {σ : Finset ι}
     (t₁ t₂ : StandardSimplex σ) : Continuous (fun s : unitInterval ↦
       StandardSimplex.lineMap t₁ t₂ s) := by
   refine continuous_to_standardSimplex fun v ↦ ?_
-  have h : (fun s : unitInterval ↦ (StandardSimplex.lineMap t₁ t₂ s).1 v) =
-      fun s : unitInterval ↦ (1 - (s : ℝ)) * t₁.1 v + (s : ℝ) * t₂.1 v := by
+  have h : (fun s : unitInterval ↦ (StandardSimplex.lineMap t₁ t₂ s).val v) =
+      fun s : unitInterval ↦ (1 - (s : ℝ)) * t₁.val v + (s : ℝ) * t₂.val v := by
     ext s; simp [StandardSimplex.coe_lineMap, AffineMap.lineMap_apply_module]
   rw [h]
-  exact ((continuous_const.sub continuous_subtype_val).mul continuous_const).add
-    (continuous_subtype_val.mul continuous_const)
+  exact ((continuous_const.sub continuous_subtypeVal).mul continuous_const).add
+    (continuous_subtypeVal.mul continuous_const)
 
 /-- Any point with `0 < (s : ℝ)` on the segment from `t` to the barycenter of `σ` has full
 support `σ`. -/
 theorem support_lineMap_barycenter {ι : Type*} {σ : Finset ι} (hσ : σ.Nonempty)
     (t : StandardSimplex σ) {s : unitInterval} (hs : 0 < (s : ℝ)) :
-    (StandardSimplex.lineMap t (simplexBarycenter hσ) s).1.support = σ := by
+    (StandardSimplex.lineMap t (simplexBarycenter hσ) s).val.support = σ := by
   refine Finset.Subset.antisymm (StandardSimplex.support_subset _) fun v hv ↦ ?_
   rw [Finsupp.mem_support_iff, StandardSimplex.coe_lineMap, AffineMap.lineMap_apply_module]
-  change (1 - (s : ℝ)) * t.1 v + (s : ℝ) * (simplexBarycenter hσ).1 v ≠ 0
-  have hbpos : 0 < (simplexBarycenter hσ).1 v :=
+  change (1 - (s : ℝ)) * t.val v + (s : ℝ) * (simplexBarycenter hσ).val v ≠ 0
+  have hbpos : 0 < (simplexBarycenter hσ).val v :=
     (StandardSimplex.nonneg _ v).lt_of_ne'
       (Finsupp.mem_support_iff.mp (by rw [support_simplexBarycenter hσ]; exact hv))
-  have h1nn : 0 ≤ (1 - (s : ℝ)) * t.1 v :=
-    mul_nonneg (sub_nonneg.mpr s.2.2) (StandardSimplex.nonneg t v)
-  have h2p : 0 < (s : ℝ) * (simplexBarycenter hσ).1 v := mul_pos hs hbpos
+  have h1nn : 0 ≤ (1 - (s : ℝ)) * t.val v :=
+    mul_nonneg (sub_nonneg.mpr s.property.2) (StandardSimplex.nonneg t v)
+  have h2p : 0 < (s : ℝ) * (simplexBarycenter hσ).val v := mul_pos hs hbpos
   linarith
 
 /-- If two continuous real functions on `StandardSimplex σ` satisfy `g₀ < g₁` on the open interior,
 then `g₀ ≤ g₁` everywhere on `StandardSimplex σ`. -/
 theorem le_of_lt_on_openInterior {ι : Type*} {σ : Finset ι} (hσ : σ.Nonempty)
     {g₀ g₁ : StandardSimplex σ → ℝ} (hg₀ : Continuous g₀) (hg₁ : Continuous g₁)
-    (hlt : ∀ t : StandardSimplex σ, t.1.support = σ → g₀ t < g₁ t) (t : StandardSimplex σ) :
+    (hlt : ∀ t : StandardSimplex σ, t.val.support = σ → g₀ t < g₁ t) (t : StandardSimplex σ) :
     g₀ t ≤ g₁ t := by
   let b := simplexBarycenter hσ
   let γ : unitInterval → ℝ := fun s ↦
@@ -123,7 +123,7 @@ theorem exists_triangulation_empty {Y : Type*} [TopologicalSpace Y] :
         obtain ⟨v, _⟩ := ((⊥ : AbstractSimplicialComplex (Fin 0)).isRelLowerSet_faces
           (support_mem _ x)).1
         exact Fin.elim0 v⟩
-    have : IsEmpty (∅ : Set Y) := ⟨fun x ↦ x.2⟩
+    have : IsEmpty (∅ : Set Y) := ⟨fun x ↦ x.property⟩
     exact {
       toEquiv := Equiv.equivOfIsEmpty _ _
       continuous_toFun := continuous_of_discreteTopology
@@ -138,13 +138,13 @@ theorem exists_triangulation_zero {k : ℕ}
     ∃ (m : ℕ) (K : AbstractSimplicialComplex (Fin m)) (Φ : Realization K ≃ₜ S)
       (P : Fin k → PreAbstractSimplicialComplex (Fin m)),
       (∀ j, P j ≤ K.toPreAbstractSimplicialComplex) ∧
-      ∀ j (x : Realization K), (Φ x : Fin 0 → ℝ) ∈ T j ↔ x.1.support ∈ P j := by
+      ∀ j (x : Realization K), (Φ x : Fin 0 → ℝ) ∈ T j ↔ x.val.support ∈ P j := by
   classical
   by_cases hne : S.Nonempty
   · obtain ⟨x₀, hx₀⟩ := hne
     let K : AbstractSimplicialComplex (Fin 1) := ⊥
     have hRuniq : ∀ x : Realization K, x = vertex K 0 := fun x ↦ by
-      have hsupp : x.1.support = {0} := by
+      have hsupp : x.val.support = {0} := by
         refine Finset.Subset.antisymm (fun v _ ↦ by fin_cases v; simp) ?_
         obtain ⟨v, hv⟩ := (K.isRelLowerSet_faces (support_mem K x)).1
         fin_cases v; exact Finset.singleton_subset_iff.mpr hv
@@ -153,7 +153,7 @@ theorem exists_triangulation_zero {k : ℕ}
       toFun := fun _ ↦ ⟨x₀, hx₀⟩
       invFun := fun _ ↦ vertex K 0
       left_inv := fun x ↦ (hRuniq x).symm
-      right_inv := fun y ↦ Subtype.ext (Subsingleton.elim x₀ y.1)
+      right_inv := fun y ↦ Subtype.ext (Subsingleton.elim x₀ y.val)
       continuous_toFun := continuous_const
       continuous_invFun := continuous_const }
     let P : Fin k → PreAbstractSimplicialComplex (Fin 1) := fun j ↦
@@ -187,26 +187,26 @@ theorem exists_attach_section {m : ℕ} {ι Y : Type*} [TopologicalSpace Y] [T2S
     {A : Set Y} (Φ : Realization K ≃ₜ A)
     {σ : Finset ι} (hσ : σ.Nonempty)
     (φ : StandardSimplex σ → Y) (hφ_cont : Continuous φ) (hφ_inj : Function.Injective φ)
-    (hdisj : Disjoint (φ '' {t : StandardSimplex σ | t.1.support = σ}) A)
-    (hbdry_sub : φ '' {t : StandardSimplex σ | t.1.support ≠ σ} ⊆ A)
+    (hdisj : Disjoint (φ '' {t : StandardSimplex σ | t.val.support = σ}) A)
+    (hbdry_sub : φ '' {t : StandardSimplex σ | t.val.support ≠ σ} ⊆ A)
     (hQ_iff : ∀ x : Realization K,
-      (Φ x : Y) ∈ φ '' {t : StandardSimplex σ | t.1.support ≠ σ} ↔ x.1.support ∈ Q) :
+      (Φ x : Y) ∈ φ '' {t : StandardSimplex σ | t.val.support ≠ σ} ↔ x.val.support ∈ Q) :
     ∃ Φ' : Realization (attachCone K Q hQ) ≃ₜ
-        ↥(A ∪ φ '' {t : StandardSimplex σ | t.1.support = σ}),
+        ↥(A ∪ φ '' {t : StandardSimplex σ | t.val.support = σ}),
       (∀ τ ∈ K, ∀ x : Realization (attachCone K Q hQ),
-        x.1.support = τ.map Fin.castSuccEmb →
-        ∃ y : Realization K, y.1.support = τ ∧ (Φ' x : Y) = (Φ y : Y)) ∧
+        x.val.support = τ.map Fin.castSuccEmb →
+        ∃ y : Realization K, y.val.support = τ ∧ (Φ' x : Y) = (Φ y : Y)) ∧
       (∀ ρ ∈ attachCone K Q hQ, Fin.last m ∈ ρ →
-        ∀ x : Realization (attachCone K Q hQ), x.1.support = ρ →
-          (Φ' x : Y) ∈ φ '' {t : StandardSimplex σ | t.1.support = σ}) := by
+        ∀ x : Realization (attachCone K Q hQ), x.val.support = ρ →
+          (Φ' x : Y) ∈ φ '' {t : StandardSimplex σ | t.val.support = σ}) := by
   let B : Set Y := range φ
-  let Bint : Set Y := φ '' {t : StandardSimplex σ | t.1.support = σ}
+  let Bint : Set Y := φ '' {t : StandardSimplex σ | t.val.support = σ}
   have hB_union : A ∪ B = A ∪ Bint := by
     ext z
     constructor
     · rintro (hz | ⟨t, rfl⟩)
       · exact Or.inl hz
-      · by_cases ht : t.1.support = σ
+      · by_cases ht : t.val.support = σ
         · exact Or.inr ⟨t, ht, rfl⟩
         · exact Or.inl (hbdry_sub ⟨t, ht, rfl⟩)
     · rintro (hz | ⟨t, _, rfl⟩)
@@ -214,42 +214,42 @@ theorem exists_attach_section {m : ℕ} {ι Y : Type*} [TopologicalSpace Y] [T2S
       · exact Or.inr ⟨t, rfl⟩
   have hB_diff : ∀ z ∈ B, z ∉ A → z ∈ Bint := by
     rintro z ⟨t, rfl⟩ hzA
-    by_cases ht : t.1.support = σ
+    by_cases ht : t.val.support = σ
     · exact ⟨t, ht, rfl⟩
     · exact absurd (hbdry_sub ⟨t, ht, rfl⟩) hzA
   have hφ_emb : IsClosedEmbedding φ := hφ_cont.isClosedEmbedding hφ_inj
-  have hpre (y : {y : Realization K // y.1.support ∈ Q}) :
-      ∃ s : {t : StandardSimplex σ // t.1.support ≠ σ}, φ s.1 = (Φ y.1 : Y) := by
-    obtain ⟨t, ht, hEq⟩ := (hQ_iff y.1).mpr y.2
+  have hpre (y : {y : Realization K // y.val.support ∈ Q}) :
+      ∃ s : {t : StandardSimplex σ // t.val.support ≠ σ}, φ s.val = (Φ y.val : Y) := by
+    obtain ⟨t, ht, hEq⟩ := (hQ_iff y.val).mpr y.property
     exact ⟨⟨t, ht⟩, hEq⟩
   choose h hh using hpre
   have hh_cont : Continuous h := by
     refine Continuous.subtype_mk ?_ _
     rw [hφ_emb.isInducing.continuous_iff]
-    have hcomp : φ ∘ (fun y : {y : Realization K // y.1.support ∈ Q} ↦ (h y).1) =
-        fun y ↦ (Φ y.1 : Y) := funext fun y ↦ hh y
+    have hcomp : φ ∘ (fun y : {y : Realization K // y.val.support ∈ Q} ↦ (h y).val) =
+        fun y ↦ (Φ y.val : Y) := funext fun y ↦ hh y
     rw [hcomp]
-    exact continuous_subtype_val.comp (Φ.continuous.comp continuous_subtype_val)
+    exact continuous_subtypeVal.comp (Φ.continuous.comp continuous_subtypeVal)
   have hh_inj : Function.Injective h := fun y₁ y₂ hEq ↦
     Subtype.ext (Φ.injective (Subtype.ext (by rw [← hh y₁, ← hh y₂, hEq])))
   have hh_surj : Function.Surjective h := fun s ↦ by
-    have hmemA : φ s.1 ∈ A := hbdry_sub ⟨s.1, s.2, rfl⟩
-    let y₀ : Realization K := Φ.symm ⟨φ s.1, hmemA⟩
-    have hy₀Q : y₀.1.support ∈ Q := by
+    have hmemA : φ s.val ∈ A := hbdry_sub ⟨s.val, s.property, rfl⟩
+    let y₀ : Realization K := Φ.symm ⟨φ s.val, hmemA⟩
+    have hy₀Q : y₀.val.support ∈ Q := by
       rw [← hQ_iff]
-      have hval : (Φ y₀ : Y) = φ s.1 := congrArg Subtype.val (Φ.apply_symm_apply ⟨φ s.1, hmemA⟩)
+      have hval : (Φ y₀ : Y) = φ s.val := congrArg Subtype.val (Φ.apply_symm_apply ⟨φ s.val, hmemA⟩)
       rw [hval]
-      exact ⟨s.1, s.2, rfl⟩
+      exact ⟨s.val, s.property, rfl⟩
     refine ⟨⟨y₀, hy₀Q⟩, Subtype.ext (hφ_inj ?_)⟩
     rw [hh ⟨y₀, hy₀Q⟩]
-    exact congrArg Subtype.val (Φ.apply_symm_apply ⟨φ s.1, hmemA⟩)
+    exact congrArg Subtype.val (Φ.apply_symm_apply ⟨φ s.val, hmemA⟩)
   obtain ⟨c_std, hc_cont, hc_zero, hc_one, hc_int, hc_inj, hc_surj⟩ :=
     exists_standardSimplex_coneMap hσ
   let p₀ : Y := φ (simplexBarycenter hσ)
   have hp₀B : p₀ ∈ B := ⟨simplexBarycenter hσ, rfl⟩
   have hp₀A : p₀ ∉ A := disjoint_left.mp hdisj ⟨simplexBarycenter hσ,
     support_simplexBarycenter hσ, rfl⟩
-  let c : unitInterval × {y : Realization K // y.1.support ∈ Q} → Y :=
+  let c : unitInterval × {y : Realization K // y.val.support ∈ Q} → Y :=
     fun p ↦ φ (c_std (p.1, h p.2))
   obtain ⟨Φ₀, hΦ₀_old, hΦ₀_new⟩ := exists_homeomorph_attachCone hQ Φ hp₀B hp₀A c
     (hφ_cont.comp (hc_cont.comp (continuous_fst.prodMk (hh_cont.comp continuous_snd))))
@@ -290,32 +290,32 @@ theorem exists_attach_band {m : ℕ} {ι Y : Type*} [TopologicalSpace Y] [T2Spac
     (FZ : Finset (Finset ι))
     (hFZ_sub : ∀ τ ∈ FZ, τ ⊆ σ ∧ τ ≠ σ)
     (hFZ_down : ∀ τ ∈ FZ, ∀ τ', τ' ⊆ τ → τ'.Nonempty → τ' ∈ FZ)
-    (hFZ_iff : ∀ t : StandardSimplex σ, g₀ t = g₁ t ↔ t.1.support ∈ FZ)
+    (hFZ_iff : ∀ t : StandardSimplex σ, g₀ t = g₁ t ↔ t.val.support ∈ FZ)
     (φ : StandardSimplex σ × ℝ → Y) (hφ_cont : Continuous φ) (hφ_inj : Function.Injective φ)
     (hdisj : Disjoint
-      (φ '' {p : StandardSimplex σ × ℝ | p.1.1.support = σ ∧ g₀ p.1 < p.2 ∧ p.2 < g₁ p.1}) A)
+      (φ '' {p : StandardSimplex σ × ℝ | p.1.val.support = σ ∧ g₀ p.1 < p.2 ∧ p.2 < g₁ p.1}) A)
     (hbdry_sub : φ '' {p : StandardSimplex σ × ℝ |
       (g₀ p.1 ≤ p.2 ∧ p.2 ≤ g₁ p.1) ∧
-      (p.1.1.support ≠ σ ∨ p.2 = g₀ p.1 ∨ p.2 = g₁ p.1)} ⊆ A)
+      (p.1.val.support ≠ σ ∨ p.2 = g₀ p.1 ∨ p.2 = g₁ p.1)} ⊆ A)
     (hQ_iff : ∀ x : Realization K,
       (Φ x : Y) ∈ φ '' {p : StandardSimplex σ × ℝ |
         (g₀ p.1 ≤ p.2 ∧ p.2 ≤ g₁ p.1) ∧
-        (p.1.1.support ≠ σ ∨ p.2 = g₀ p.1 ∨ p.2 = g₁ p.1)} ↔ x.1.support ∈ Q) :
+        (p.1.val.support ≠ σ ∨ p.2 = g₀ p.1 ∨ p.2 = g₁ p.1)} ↔ x.val.support ∈ Q) :
     ∃ Φ' : Realization (attachCone K Q hQ) ≃ₜ
         ↥(A ∪ φ '' {p : StandardSimplex σ × ℝ |
-          p.1.1.support = σ ∧ g₀ p.1 < p.2 ∧ p.2 < g₁ p.1}),
+          p.1.val.support = σ ∧ g₀ p.1 < p.2 ∧ p.2 < g₁ p.1}),
       (∀ τ ∈ K, ∀ x : Realization (attachCone K Q hQ),
-        x.1.support = τ.map Fin.castSuccEmb →
-        ∃ y : Realization K, y.1.support = τ ∧ (Φ' x : Y) = (Φ y : Y)) ∧
+        x.val.support = τ.map Fin.castSuccEmb →
+        ∃ y : Realization K, y.val.support = τ ∧ (Φ' x : Y) = (Φ y : Y)) ∧
       (∀ ρ ∈ attachCone K Q hQ, Fin.last m ∈ ρ →
-        ∀ x : Realization (attachCone K Q hQ), x.1.support = ρ →
+        ∀ x : Realization (attachCone K Q hQ), x.val.support = ρ →
           (Φ' x : Y) ∈ φ '' {p : StandardSimplex σ × ℝ |
-            p.1.1.support = σ ∧ g₀ p.1 < p.2 ∧ p.2 < g₁ p.1}) := by
+            p.1.val.support = σ ∧ g₀ p.1 < p.2 ∧ p.2 < g₁ p.1}) := by
   let B_dom : Set (StandardSimplex σ × ℝ) := {p | g₀ p.1 ≤ p.2 ∧ p.2 ≤ g₁ p.1}
   let Bdry_dom : Set (StandardSimplex σ × ℝ) :=
-    {p | p ∈ B_dom ∧ (p.1.1.support ≠ σ ∨ p.2 = g₀ p.1 ∨ p.2 = g₁ p.1)}
+    {p | p ∈ B_dom ∧ (p.1.val.support ≠ σ ∨ p.2 = g₀ p.1 ∨ p.2 = g₁ p.1)}
   let Bint_dom : Set (StandardSimplex σ × ℝ) :=
-    {p | p.1.1.support = σ ∧ g₀ p.1 < p.2 ∧ p.2 < g₁ p.1}
+    {p | p.1.val.support = σ ∧ g₀ p.1 < p.2 ∧ p.2 < g₁ p.1}
   let B : Set Y := φ '' B_dom
   let Bint : Set Y := φ '' Bint_dom
   have hB_union : A ∪ B = A ∪ Bint := by
@@ -364,41 +364,42 @@ theorem exists_attach_band {m : ℕ} {ι Y : Type*} [TopologicalSpace Y] [T2Spac
       · have := (abs_le.mp ha1).2; linarith
     exact (isCompact_univ.prod isCompact_Icc).of_isClosed_subset hclosed hsub
   have : CompactSpace B_dom := isCompact_iff_compactSpace.mp hBdom_compact
-  have hφ_emb : IsClosedEmbedding (fun p : B_dom ↦ φ p.1) :=
-    (hφ_cont.comp continuous_subtype_val).isClosedEmbedding fun p₁ p₂ h ↦ Subtype.ext (hφ_inj h)
-  have hpre (y : {y : Realization K // y.1.support ∈ Q}) :
-      ∃ p : Bdry_dom, φ p.1 = (Φ y.1 : Y) := by
-    obtain ⟨p, hp, hEq⟩ := (hQ_iff y.1).mpr y.2
+  have hφ_emb : IsClosedEmbedding (fun p : B_dom ↦ φ p.val) :=
+    (hφ_cont.comp continuous_subtypeVal).isClosedEmbedding fun p₁ p₂ h ↦ Subtype.ext (hφ_inj h)
+  have hpre (y : {y : Realization K // y.val.support ∈ Q}) :
+      ∃ p : Bdry_dom, φ p.val = (Φ y.val : Y) := by
+    obtain ⟨p, hp, hEq⟩ := (hQ_iff y.val).mpr y.property
     exact ⟨⟨p, hp⟩, hEq⟩
   choose h hh using hpre
   have hh_cont : Continuous h := by
-    let h' : {y : Realization K // y.1.support ∈ Q} → B_dom := fun y ↦ ⟨(h y).1, (h y).2.1⟩
+    let h' : {y : Realization K // y.val.support ∈ Q} → B_dom :=
+        fun y ↦ ⟨(h y).val, (h y).property.1⟩
     have hh'_cont : Continuous h' := by
       rw [hφ_emb.isInducing.continuous_iff]
-      have hcomp : (fun p : B_dom ↦ φ p.1) ∘ h' = fun y ↦ (Φ y.1 : Y) := funext fun y ↦ hh y
+      have hcomp : (fun p : B_dom ↦ φ p.val) ∘ h' = fun y ↦ (Φ y.val : Y) := funext fun y ↦ hh y
       rw [hcomp]
-      exact continuous_subtype_val.comp (Φ.continuous.comp continuous_subtype_val)
-    exact (continuous_subtype_val.comp hh'_cont).subtype_mk _
+      exact continuous_subtypeVal.comp (Φ.continuous.comp continuous_subtypeVal)
+    exact (continuous_subtypeVal.comp hh'_cont).subtype_mk _
   have hh_inj : Function.Injective h := fun y₁ y₂ hEq ↦
     Subtype.ext (Φ.injective (Subtype.ext (by rw [← hh y₁, ← hh y₂, hEq])))
   have hh_surj : Function.Surjective h := fun p ↦ by
-    have hmemA : φ p.1 ∈ A := hbdry_sub ⟨p.1, p.2, rfl⟩
-    let y₀ : Realization K := Φ.symm ⟨φ p.1, hmemA⟩
-    have hy₀Q : y₀.1.support ∈ Q := by
+    have hmemA : φ p.val ∈ A := hbdry_sub ⟨p.val, p.property, rfl⟩
+    let y₀ : Realization K := Φ.symm ⟨φ p.val, hmemA⟩
+    have hy₀Q : y₀.val.support ∈ Q := by
       rw [← hQ_iff]
-      have hval : (Φ y₀ : Y) = φ p.1 := congrArg Subtype.val (Φ.apply_symm_apply ⟨φ p.1, hmemA⟩)
+      have hval : (Φ y₀ : Y) = φ p.val := congrArg Subtype.val (Φ.apply_symm_apply ⟨φ p.val, hmemA⟩)
       rw [hval]
-      exact ⟨p.1, p.2, rfl⟩
+      exact ⟨p.val, p.property, rfl⟩
     refine ⟨⟨y₀, hy₀Q⟩, Subtype.ext (hφ_inj ?_)⟩
     rw [hh ⟨y₀, hy₀Q⟩]
-    exact congrArg Subtype.val (Φ.apply_symm_apply ⟨φ p.1, hmemA⟩)
+    exact congrArg Subtype.val (Φ.apply_symm_apply ⟨φ p.val, hmemA⟩)
   obtain ⟨c_band, hc_cont, hc_zero, hc_one, hc_int, hc_inj, hc_surj⟩ :=
     exists_pinchedBand_coneMap hσ g₀ g₁ hg₀ hg₁ hle FZ hFZ_sub hFZ_down hFZ_iff
   let b := simplexBarycenter hσ
   let p₀_dom : StandardSimplex σ × ℝ := (b, (g₀ b + g₁ b) / 2)
   have hb_lt : g₀ b < g₁ b := by
     refine lt_of_le_of_ne (hle b) fun heq ↦ ?_
-    have hmem : b.1.support ∈ FZ := (hFZ_iff b).mp heq
+    have hmem : b.val.support ∈ FZ := (hFZ_iff b).mp heq
     rw [support_simplexBarycenter hσ] at hmem
     exact (hFZ_sub σ hmem).2 rfl
   let p₀ : Y := φ p₀_dom
@@ -407,7 +408,7 @@ theorem exists_attach_band {m : ℕ} {ι Y : Type*} [TopologicalSpace Y] [T2Spac
       by dsimp only [p₀_dom]; linarith⟩
   have hp₀B : p₀ ∈ B := ⟨p₀_dom, ⟨hp₀_int.2.1.le, hp₀_int.2.2.le⟩, rfl⟩
   have hp₀A : p₀ ∉ A := disjoint_left.mp hdisj ⟨p₀_dom, hp₀_int, rfl⟩
-  let c : unitInterval × {y : Realization K // y.1.support ∈ Q} → Y :=
+  let c : unitInterval × {y : Realization K // y.val.support ∈ Q} → Y :=
     fun p ↦ φ (c_band (p.1, h p.2))
   obtain ⟨Φ₀, hΦ₀_old, hΦ₀_new⟩ := exists_homeomorph_attachCone hQ Φ hp₀B hp₀A c
     (hφ_cont.comp (hc_cont.comp (continuous_fst.prodMk (hh_cont.comp continuous_snd))))

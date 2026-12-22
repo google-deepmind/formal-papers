@@ -15,6 +15,11 @@ Defines `IndexedTopJoin X` as the quotient of `Σ s : {s : Finset ι // s.Nonemp
 ## Main declarations
 `IndexedTopJoin` (`mk`, `ind`, `desc`, `weight`, `coordOption`, `coord`, `support`, `inl`),
 functoriality (`map`, `homotopyEquivCongr`), splitting, `subjoin`, and CW complex structure.
+
+## References
+
+* Kengo Okura, *On the Homotopy Type of the Polyhedral Join over the Independence Complex of a
+  Forest*, arXiv:2303.11984 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -26,11 +31,11 @@ open scoped ContinuousMap
 universe u v w u'
 private abbrev NFin (ι : Type*) := {s : Finset ι // s.Nonempty}
 private abbrev JFam {ι : Type*} (X : ι → Type*) (s : Finset ι) := StdSimplex ℝ s × (∀ i : s, X i)
-private abbrev JRaw {ι : Type w} (X : ι → Type u) : Type (max u w) := Σ s : NFin ι, JFam X s.1
+private abbrev JRaw {ι : Type w} (X : ι → Type u) : Type (max u w) := Σ s : NFin ι, JFam X s.val
 private def iwf {ι : Type w} {X : ι → Type u} (a : JRaw X) (i : ι) : ℝ := by
-  classical exact if h : i ∈ a.1.1 then a.2.1.weights ⟨i, h⟩ else 0
+  classical exact if h : i ∈ a.1.val then a.2.1.weights ⟨i, h⟩ else 0
 private def icf {ι : Type w} {X : ι → Type u} (a : JRaw X) (i : ι) : Option (X i) := by
-  classical exact if h : i ∈ a.1.1 then
+  classical exact if h : i ∈ a.1.val then
     (if a.2.1.weights ⟨i, h⟩ ≠ 0 then some (a.2.2 ⟨i, h⟩) else none) else none
 private def inorm {ι : Type w} {X : ι → Type u} (a : JRaw X) :
     (ι → ℝ) × (∀ i : ι, Option (X i)) := (iwf a, icf a)
@@ -46,45 +51,46 @@ section Algebraic
 variable {ι : Type w} {X : ι → Type u}
 /-- Construct a point in `IndexedTopJoin X` from a nonempty finite index subset, simplex, and
 coordinates. -/
-def mk (s : {s : Finset ι // s.Nonempty}) (w : StdSimplex ℝ s.1) (x : ∀ i : s.1, X i) :
+def mk (s : {s : Finset ι // s.Nonempty}) (w : StdSimplex ℝ s.val) (x : ∀ i : s.val, X i) :
     IndexedTopJoin X := Quotient.mk (Setoid.ker (@inorm ι X)) ⟨s, w, x⟩
 /-- Induction principle for `IndexedTopJoin X` into representatives `mk s w x`. -/
 @[elab_as_elim] theorem ind {motive : IndexedTopJoin X → Prop}
-    (h : ∀ (s : {s : Finset ι // s.Nonempty}) (w : StdSimplex ℝ s.1) (x : ∀ i : s.1, X i),
+    (h : ∀ (s : {s : Finset ι // s.Nonempty}) (w : StdSimplex ℝ s.val) (x : ∀ i : s.val, X i),
       motive (mk s w x)) (z : IndexedTopJoin X) : motive z :=
   Quotient.ind (fun ⟨s, w, x⟩ ↦ h s w x) z
 private lemma iwf_nonneg (a : JRaw X) (i : ι) : 0 ≤ iwf a i := by
   classical dsimp [iwf]; split_ifs; exacts [a.2.1.weights_nonneg _, le_rfl]
 private lemma iwf_le_one (a : JRaw X) (i : ι) : iwf a i ≤ 1 := by
   classical dsimp [iwf]; split_ifs; exacts [a.2.1.weights_apply_le_one _, zero_le_one]
-private lemma iwf_mem {a : JRaw X} {i : ι} (hi : i ∈ a.1.1) : iwf a i = a.2.1.weights ⟨i, hi⟩ :=
+private lemma iwf_mem {a : JRaw X} {i : ι} (hi : i ∈ a.1.val) : iwf a i = a.2.1.weights ⟨i, hi⟩ :=
   by classical dsimp [iwf]; split_ifs; rfl
-private lemma iwf_nmem {a : JRaw X} {i : ι} (hi : i ∉ a.1.1) : iwf a i = 0 := by
+private lemma iwf_nmem {a : JRaw X} {i : ι} (hi : i ∉ a.1.val) : iwf a i = 0 := by
   classical dsimp [iwf]; split_ifs; rfl
-private lemma iwf_sum (a : JRaw X) : ∑ i ∈ a.1.1, iwf a i = 1 := by
-  rw [← Finset.sum_attach a.1.1 (iwf a), Finset.sum_congr rfl fun i _ ↦ iwf_mem i.2]
+private lemma iwf_sum (a : JRaw X) : ∑ i ∈ a.1.val, iwf a i = 1 := by
+  rw [← Finset.sum_attach a.1.val (iwf a), Finset.sum_congr rfl fun i _ ↦ iwf_mem i.property]
   exact a.2.1.total_of_fintype
 /-- Optional coordinate of `z : IndexedTopJoin X` at index `i : ι`: `some` iff weight > 0. -/
 def coordOption (z : IndexedTopJoin X) (i : ι) : Option (X i) :=
   Quotient.lift (fun a ↦ icf a i) (fun _ _ h ↦ congrFun (congrArg Prod.snd h) i) z
 @[simp, grind =] theorem coordOption_mk_of_mem_of_ne_zero {i : ι}
-    {s : {s : Finset ι // s.Nonempty}} (hi : i ∈ s.1) {w : StdSimplex ℝ s.1}
-    (hw : w.weights ⟨i, hi⟩ ≠ 0) (x : ∀ j : s.1, X j) :
+    {s : {s : Finset ι // s.Nonempty}} (hi : i ∈ s.val) {w : StdSimplex ℝ s.val}
+    (hw : w.weights ⟨i, hi⟩ ≠ 0) (x : ∀ j : s.val, X j) :
     coordOption (mk s w x) i = some (x ⟨i, hi⟩) := by
   classical change icf ⟨s, w, x⟩ i = _; dsimp [icf]; split_ifs; rfl
 @[simp, grind =] theorem coordOption_mk_of_notMem {i : ι} {s : {s : Finset ι // s.Nonempty}}
-    (hi : i ∉ s.1) (w : StdSimplex ℝ s.1) (x : ∀ j : s.1, X j) :
+    (hi : i ∉ s.val) (w : StdSimplex ℝ s.val) (x : ∀ j : s.val, X j) :
     coordOption (mk s w x) i = none := by
   classical change icf ⟨s, w, x⟩ i = _; dsimp [icf]; split_ifs; rfl
 private def ptRaw (i : ι) (x : X i) : JRaw X :=
   ⟨⟨{i}, Finset.singleton_nonempty i⟩, StdSimplex.single ⟨i, Finset.mem_singleton_self i⟩,
-    fun j ↦ (Finset.mem_singleton.1 j.2).symm ▸ x⟩
+    fun j ↦ (Finset.mem_singleton.1 j.property).symm ▸ x⟩
 /-- When the index type `ι` is empty, `IndexedTopJoin X` is empty. -/
 instance instIsEmpty [IsEmpty ι] : IsEmpty (IndexedTopJoin X) :=
-  ⟨fun z ↦ z.ind fun s _ _ ↦ isEmptyElim s.2.choose⟩
+  ⟨fun z ↦ z.ind fun s _ _ ↦ isEmptyElim s.property.choose⟩
 /-- When every factor `X i` is empty, `IndexedTopJoin X` is empty. -/
 theorem isEmpty_of_forall (h : ∀ i, IsEmpty (X i)) : IsEmpty (IndexedTopJoin X) :=
-  ⟨fun z ↦ z.ind fun s _ x ↦ (h s.2.choose).false (x ⟨s.2.choose, s.2.choose_spec⟩)⟩
+  ⟨fun z ↦ z.ind fun s _ x ↦
+    (h s.property.choose).false (x ⟨s.property.choose, s.property.choose_spec⟩)⟩
 /-- `IndexedTopJoin X` is empty if and only if every factor `X i` is empty. -/
 theorem isEmpty_iff : IsEmpty (IndexedTopJoin X) ↔ ∀ i, IsEmpty (X i) :=
   ⟨fun h i ↦ ⟨fun x ↦ h.false (Quotient.mk _ (ptRaw i x))⟩, isEmpty_of_forall⟩
@@ -114,8 +120,8 @@ private noncomputable def neFin (X : ι → Type u) [Fintype ι] : Finset ι :=
   @Finset.filter _ (fun i ↦ Nonempty (X i)) (Classical.decPred _) Finset.univ
 private lemma mem_neFin [Fintype ι] {i : ι} : i ∈ neFin X ↔ Nonempty (X i) := by simp [neFin]
 private lemma icf_map {Z : ι → Type u'} (f : ∀ i, X i → Z i) (s : NFin ι)
-    (w : StdSimplex ℝ s.1) (x : ∀ i : s.1, X i) (i : ι) :
-    icf ⟨s, w, fun j ↦ f j.1 (x j)⟩ i = (icf ⟨s, w, x⟩ i).map (f i) := by
+    (w : StdSimplex ℝ s.val) (x : ∀ i : s.val, X i) (i : ι) :
+    icf ⟨s, w, fun j ↦ f j.val (x j)⟩ i = (icf ⟨s, w, x⟩ i).map (f i) := by
   classical dsimp [icf]; split_ifs <;> rfl
 end Algebraic
 section Topological
@@ -131,38 +137,39 @@ private lemma cont_pt {s : Finset ι} (i : s) : Continuous (fun p : JFam X s ↦
   (continuous_apply i).comp continuous_snd
 /-- Continuity of `IndexedTopJoin.mk` on each finite simplex summand. -/
 theorem continuous_mk (s : {s : Finset ι // s.Nonempty}) :
-    Continuous (fun p : StdSimplex ℝ s.1 × (∀ i : s.1, X i) ↦ mk (X := X) s p.1 p.2) :=
+    Continuous (fun p : StdSimplex ℝ s.val × (∀ i : s.val, X i) ↦ mk (X := X) s p.1 p.2) :=
   continuous_quot_mk.comp (continuous_sigmaMk.comp (continuous_fst.prodMk continuous_snd))
 /-- A subset of `IndexedTopJoin X` is open iff its preimage on each simplex summand is open. -/
 theorem isOpen_iff {U : Set (IndexedTopJoin X)} : IsOpen U ↔ ∀ s : {s : Finset ι // s.Nonempty},
-    IsOpen ((fun p : StdSimplex ℝ s.1 × (∀ i : s.1, X i) ↦ mk (X := X) s p.1 p.2) ⁻¹' U) := by
+    IsOpen ((fun p : StdSimplex ℝ s.val × (∀ i : s.val, X i) ↦ mk (X := X) s p.1 p.2) ⁻¹' U) := by
   rw [← (qmRaw (X := X)).isOpen_preimage, isOpen_sigma_iff]; rfl
 /-- A subset of `IndexedTopJoin X` is closed iff its preimage on each summand is closed. -/
 theorem isClosed_iff {C : Set (IndexedTopJoin X)} :
     IsClosed C ↔ ∀ s : {s : Finset ι // s.Nonempty},
-      IsClosed ((fun p : StdSimplex ℝ s.1 × (∀ i : s.1, X i) ↦ mk (X := X) s p.1 p.2) ⁻¹' C) := by
+      IsClosed ((fun p : StdSimplex ℝ s.val × (∀ i : s.val, X i) ↦
+        mk (X := X) s p.1 p.2) ⁻¹' C) := by
   rw [← (qmRaw (X := X)).isClosed_preimage, isClosed_sigma_iff]; rfl
 /-- Continuous coordinate weight function `IndexedTopJoin X → [0, 1]` at index `i : ι`. -/
 def weight (i : ι) : C(IndexedTopJoin X, I) where
   toFun := Quotient.lift (fun a ↦ ⟨iwf a i, iwf_nonneg a i, iwf_le_one a i⟩)
     (fun _ _ hab ↦ Subtype.ext (congrFun (congrArg Prod.fst hab) i))
   continuous_toFun := Continuous.quotient_lift (by
-    classical refine continuous_sigma_iff.2 fun s ↦ .subtype_mk (if h : i ∈ s.1 then
+    classical refine continuous_sigma_iff.2 fun s ↦ .subtype_mk (if h : i ∈ s.val then
       (cont_wt ⟨i, h⟩).congr fun p ↦ (iwf_mem (a := ⟨s, p.1, p.2⟩) h).symm else
       continuous_const.congr fun p ↦ (iwf_nmem (a := ⟨s, p.1, p.2⟩) h).symm) _) _
 @[simp, grind =] theorem weight_mk_of_mem {i : ι} {s : {s : Finset ι // s.Nonempty}}
-    (hi : i ∈ s.1) (w : StdSimplex ℝ s.1) (x : ∀ j : s.1, X j) :
+    (hi : i ∈ s.val) (w : StdSimplex ℝ s.val) (x : ∀ j : s.val, X j) :
     (weight i (mk s w x) : ℝ) = w.weights ⟨i, hi⟩ := iwf_mem hi
 @[simp, grind =] theorem weight_mk_of_notMem {i : ι} {s : {s : Finset ι // s.Nonempty}}
-    (hi : i ∉ s.1) (w : StdSimplex ℝ s.1) (x : ∀ j : s.1, X j) :
+    (hi : i ∉ s.val) (w : StdSimplex ℝ s.val) (x : ∀ j : s.val, X j) :
     weight i (mk s w x) = 0 := Subtype.ext (iwf_nmem hi)
 /-- Positivity of `weight i z` in `ℝ` is equivalent to `weight i z ≠ 0`. -/
 theorem weight_pos_iff {i : ι} {z : IndexedTopJoin X} : 0 < (weight i z : ℝ) ↔ weight i z ≠ 0 :=
   ⟨fun h0 h ↦ h0.ne' (congrArg Subtype.val h),
-    fun h ↦ lt_of_le_of_ne (weight i z).2.1 fun h0 ↦ h (Subtype.ext h0.symm)⟩
+    fun h ↦ lt_of_le_of_ne (weight i z).property.1 fun h0 ↦ h (Subtype.ext h0.symm)⟩
 /-- On a finite index type `[Fintype ι]`, the coordinate weights sum to `1`. -/
 theorem sum_weight [Fintype ι] (z : IndexedTopJoin X) : ∑ i : ι, (weight i z : ℝ) = 1 :=
-  z.ind fun s w x ↦ by classical rw [← Finset.sum_subset (Finset.subset_univ s.1)
+  z.ind fun s w x ↦ by classical rw [← Finset.sum_subset (Finset.subset_univ s.val)
     fun i _ hi ↦ by simp [weight_mk_of_notMem hi]]; exact iwf_sum ⟨s, w, x⟩
 /-- Every point of `IndexedTopJoin X` has at least one index with nonzero weight. -/
 theorem exists_weight_ne_zero (z : IndexedTopJoin X) : ∃ i : ι, weight i z ≠ 0 :=
@@ -184,8 +191,8 @@ def coord (z : IndexedTopJoin X) (i : ι) (hi : weight i z ≠ 0) : X i :=
 @[grind =] theorem coordOption_eq_some_coord {z : IndexedTopJoin X} {i : ι}
     (hi : weight i z ≠ 0) : coordOption z i = some (coord z i hi) :=
   (Option.some_get (isSome_coordOption_iff.2 hi)).symm
-@[simp, grind =] theorem coord_mk {i : ι} {s : {s : Finset ι // s.Nonempty}} (hi : i ∈ s.1)
-    {w : StdSimplex ℝ s.1} {x : ∀ j : s.1, X j} (hw : weight i (mk s w x) ≠ 0) :
+@[simp, grind =] theorem coord_mk {i : ι} {s : {s : Finset ι // s.Nonempty}} (hi : i ∈ s.val)
+    {w : StdSimplex ℝ s.val} {x : ∀ j : s.val, X j} (hw : weight i (mk s w x) ≠ 0) :
     coord (mk s w x) i hw = x ⟨i, hi⟩ := Option.some.inj <| by
   rw [← coordOption_eq_some_coord hw, coordOption_mk_of_mem_of_ne_zero hi
     fun h ↦ hw (Subtype.ext (by simp [weight_mk_of_mem hi, h]))]
@@ -203,7 +210,7 @@ theorem ext_weight_coordOption {z₁ z₂ : IndexedTopJoin X} (hw : ∀ i, weigh
   · rw [coordOption_eq_some_coord h₁,
       coordOption_eq_some_coord (fun h ↦ h₁ ((hw i).trans h)), hc i h₁ _]
 private def rawSupp {ι : Type w} {X : ι → Type u} (a : JRaw X) : Finset ι :=
-  let _ := Classical.propDecidable; a.1.1.filter (fun i ↦ iwf a i ≠ 0)
+  let _ := Classical.propDecidable; a.1.val.filter (fun i ↦ iwf a i ≠ 0)
 /-- Canonical finite support `{i : ι | weight i z ≠ 0}` of a point `z : IndexedTopJoin X`. -/
 def support (z : IndexedTopJoin X) : Finset ι :=
   Quotient.lift rawSupp (fun _ _ hab ↦ by
@@ -227,28 +234,28 @@ theorem sum_weight_support (z : IndexedTopJoin X) : ∑ i ∈ support z, (weight
 /-- Universal property of `IndexedTopJoin X`: compatible maps on finite simplex summands descend
 to `C(IndexedTopJoin X, Z)`. -/
 def desc {Z : Type v} [TopologicalSpace Z]
-    (f : ∀ s : {s : Finset ι // s.Nonempty}, C(StdSimplex ℝ s.1 × (∀ i : s.1, X i), Z))
+    (f : ∀ s : {s : Finset ι // s.Nonempty}, C(StdSimplex ℝ s.val × (∀ i : s.val, X i), Z))
     (hf : ∀ (s₁ s₂ : {s : Finset ι // s.Nonempty}) (w₁ w₂) (x₁ x₂),
       mk s₁ w₁ x₁ = mk s₂ w₂ x₂ → f s₁ (w₁, x₁) = f s₂ (w₂, x₂)) : C(IndexedTopJoin X, Z) where
   toFun := Quotient.lift (fun a ↦ f a.1 a.2)
     (fun ⟨s₁, w₁, x₁⟩ ⟨s₂, w₂, x₂⟩ hab ↦ hf s₁ s₂ w₁ w₂ x₁ x₂ (Quotient.sound hab))
   continuous_toFun := Continuous.quotient_lift (continuous_sigma fun s ↦ (f s).continuous) _
 @[simp, grind =] theorem desc_mk {Z : Type v} [TopologicalSpace Z]
-    (f : ∀ s : {s : Finset ι // s.Nonempty}, C(StdSimplex ℝ s.1 × (∀ i : s.1, X i), Z))
+    (f : ∀ s : {s : Finset ι // s.Nonempty}, C(StdSimplex ℝ s.val × (∀ i : s.val, X i), Z))
     (hf : ∀ (s₁ s₂ : {s : Finset ι // s.Nonempty}) (w₁ w₂) (x₁ x₂),
       mk s₁ w₁ x₁ = mk s₂ w₂ x₂ → f s₁ (w₁, x₁) = f s₂ (w₂, x₂))
-    (s : {s : Finset ι // s.Nonempty}) (w : StdSimplex ℝ s.1) (x : ∀ i : s.1, X i) :
+    (s : {s : Finset ι // s.Nonempty}) (w : StdSimplex ℝ s.val) (x : ∀ i : s.val, X i) :
     desc f hf (mk s w x) = f s (w, x) := by rfl
 /-- Canonical factor inclusion `X i → IndexedTopJoin X` concentrating weight `1` at `i`. -/
 def inl (i : ι) : C(X i, IndexedTopJoin X) where
   toFun x := mk ⟨{i}, Finset.singleton_nonempty i⟩
     (StdSimplex.single ⟨i, Finset.mem_singleton_self i⟩)
-    (fun j ↦ (Finset.mem_singleton.1 j.2).symm ▸ x)
+    (fun j ↦ (Finset.mem_singleton.1 j.property).symm ▸ x)
   continuous_toFun := (continuous_mk _).comp (continuous_const.prodMk (continuous_pi fun ⟨_, hj⟩ ↦
     by obtain rfl := Finset.mem_singleton.1 hj; exact continuous_id))
 theorem inl_def (i : ι) : (inl i : X i → IndexedTopJoin X) = fun x ↦
     mk ⟨{i}, Finset.singleton_nonempty i⟩ (StdSimplex.single ⟨i, Finset.mem_singleton_self i⟩)
-      (fun j ↦ (Finset.mem_singleton.1 j.2).symm ▸ x) := by rfl
+      (fun j ↦ (Finset.mem_singleton.1 j.property).symm ▸ x) := by rfl
 @[simp, grind =] theorem weight_inl_self (i : ι) (x : X i) : weight i (inl i x) = 1 := by
   ext; rw [inl_def]; simp
 @[simp, grind =] theorem weight_inl_of_ne {i j : ι} (hij : i ≠ j) (x : X j) :
@@ -281,8 +288,8 @@ without requiring compactness or Hausdorff separation. -/
 theorem isClosedEmbedding_inl (i : ι) : IsClosedEmbedding (@inl ι X _ i) := by
   refine IsClosedEmbedding.of_continuous_injective_isClosedMap
     (inl i).continuous (inl_injective i) fun C hC ↦ isClosed_iff.2 fun s ↦ ?_
-  let g : JFam X s.1 → IndexedTopJoin X := fun p ↦ mk s p.1 p.2
-  by_cases hi : i ∈ s.1
+  let g : JFam X s.val → IndexedTopJoin X := fun p ↦ mk s p.1 p.2
+  by_cases hi : i ∈ s.val
   · rw [show g ⁻¹' (inl i '' C) = {p | p.1.weights ⟨i, hi⟩ = 1} ∩ {p | p.2 ⟨i, hi⟩ ∈ C} from by
       ext ⟨w, x⟩; simp only [g, mem_preimage, mem_image, mem_inter_iff, mem_ofPred_eq]
       refine ⟨fun ⟨a, haC, ha⟩ ↦ ?_, fun ⟨hw1, hxC⟩ ↦ ⟨x ⟨i, hi⟩, hxC, ext (fun k ↦ ?_)
@@ -294,7 +301,7 @@ theorem isClosedEmbedding_inl (i : ι) : IsClosedEmbedding (@inl ι X _ i) := by
           Option.some.injEq, eq_comm] at h; exact ⟨hw1, h ▸ haC⟩
       · ext; by_cases hk : k = i
         · subst hk; simp [weight_mk_of_mem hi, hw1]
-        · by_cases hks : k ∈ s.1 <;> simp [weight_inl_of_ne hk, weight_mk_of_mem,
+        · by_cases hks : k ∈ s.val <;> simp [weight_inl_of_ne hk, weight_mk_of_mem,
             weight_mk_of_notMem, hks, fun h ↦ simp_eq_single hi hw1 (j := ⟨k, h⟩) (by simpa)]
       · obtain rfl : k = i := by by_contra hk; exact h₁ (weight_inl_of_ne hk _)
         rw [coord_inl_self, coord_mk hi h₂]]
@@ -306,8 +313,8 @@ private def satOpen (i : ι) (U : Set (X i)) : Set (IndexedTopJoin X) :=
   {z | ∃ h : weight i z ≠ 0, coord z i h ∈ U}
 private lemma isOpen_satOpen {i : ι} {U : Set (X i)} (hU : IsOpen U) :
     IsOpen (satOpen (X := X) i U) := by
-  rw [isOpen_iff]; intro s; let g : JFam X s.1 → IndexedTopJoin X := fun p ↦ mk s p.1 p.2
-  by_cases hi : i ∈ s.1
+  rw [isOpen_iff]; intro s; let g : JFam X s.val → IndexedTopJoin X := fun p ↦ mk s p.1 p.2
+  by_cases hi : i ∈ s.val
   · rw [show g ⁻¹' satOpen i U = {p | 0 < p.1.weights ⟨i, hi⟩} ∩ {p | p.2 ⟨i, hi⟩ ∈ U} from by
       ext ⟨w, x⟩; simp only [g, satOpen, mem_preimage, mem_ofPred_eq, mem_inter_iff]
       refine ⟨fun ⟨hw, hx⟩ ↦ ⟨by simpa [weight_mk_of_mem hi] using weight_pos_iff.2 hw,
@@ -341,11 +348,12 @@ private def mkSimp {κ : Type*} [Fintype κ] (f : κ → ℝ) (h0 : ∀ k, 0 ≤
 private lemma exists_mk_of_subset {z : IndexedTopJoin X} {t : Finset ι} (ht : t.Nonempty)
     (hsub : support z ⊆ t) (hx : ∀ i ∈ t, Nonempty (X i)) :
     ∃ (w : StdSimplex ℝ t) (y : ∀ i : t, X i), mk ⟨t, ht⟩ w y = z := by
-  classical refine ⟨mkSimp _ (fun i ↦ (weight i.1 z).2.1) (by
+  classical refine ⟨mkSimp _ (fun i ↦ (weight i.val z).property.1) (by
       rw [Finset.univ_eq_attach, Finset.sum_attach t (fun i ↦ (weight i z : ℝ)),
         ← Finset.sum_subset hsub fun _ _ hi ↦ congrArg Subtype.val
           (not_not.1 (mem_support_iff.not.1 hi)), sum_weight_support]),
-    fun i ↦ if h : weight i.1 z ≠ 0 then coord z i.1 h else Classical.choice (hx i.1 i.2),
+    fun i ↦ if h : weight i.val z ≠ 0 then coord z i.val h
+      else Classical.choice (hx i.val i.property),
     ext (fun i ↦ Subtype.ext <| by by_cases hit : i ∈ t <;> [(rw [weight_mk_of_mem hit]; rfl);
       (rw [weight_mk_of_notMem hit]; exact (congrArg Subtype.val
         (not_not.1 (mem_support_iff.not.1 fun h ↦ hit (hsub h)))).symm)])
@@ -377,46 +385,46 @@ variable {ι : Type w} {κ : Type v} {X : ι → Type u} {Y : κ → Type u'}
   [∀ i, TopologicalSpace (X i)] [∀ k, TopologicalSpace (Y k)]
 private def embEqv (e : ι → κ) (he : Function.Injective e) (s : Finset ι) :
     s ≃ (s.map ⟨e, he⟩ : Finset κ) where
-  toFun i := ⟨e i.1, Finset.mem_map_of_mem ⟨e, he⟩ i.2⟩
-  invFun j := ⟨(Finset.mem_map.1 j.2).choose, (Finset.mem_map.1 j.2).choose_spec.1⟩
+  toFun i := ⟨e i.val, Finset.mem_map_of_mem ⟨e, he⟩ i.property⟩
+  invFun j := ⟨(Finset.mem_map.1 j.property).choose, (Finset.mem_map.1 j.property).choose_spec.1⟩
   left_inv i :=
-    Subtype.ext <| he (Finset.mem_map.1 (Finset.mem_map_of_mem ⟨e, he⟩ i.2)).choose_spec.2
-  right_inv j := Subtype.ext (Finset.mem_map.1 j.2).choose_spec.2
+    Subtype.ext <| he (Finset.mem_map.1 (Finset.mem_map_of_mem ⟨e, he⟩ i.property)).choose_spec.2
+  right_inv j := Subtype.ext (Finset.mem_map.1 j.property).choose_spec.2
 private def embSum (e : ι → κ) (he : Function.Injective e) (f : ∀ i, C(X i, Y (e i)))
-    (s : NFin ι) : C(JFam X s.1, IndexedTopJoin Y) :=
-  let es := embEqv e he s.1
-  ⟨fun p ↦ mk ⟨s.1.map ⟨e, he⟩, Finset.map_nonempty.2 s.2⟩ (p.1.map es)
+    (s : NFin ι) : C(JFam X s.val, IndexedTopJoin Y) :=
+  let es := embEqv e he s.val
+  ⟨fun p ↦ mk ⟨s.val.map ⟨e, he⟩, Finset.map_nonempty.2 s.property⟩ (p.1.map es)
       (fun j ↦ cast (congrArg Y (congrArg Subtype.val (es.apply_symm_apply j)))
-        (f (es.symm j).1 (p.2 (es.symm j)))),
-    (continuous_mk (X := Y) ⟨s.1.map ⟨e, he⟩, Finset.map_nonempty.2 s.2⟩).comp
-      (((StdSimplex.continuous_map (R := ℝ) (es : s.1 → _)).comp continuous_fst).prodMk
+        (f (es.symm j).val (p.2 (es.symm j)))),
+    (continuous_mk (X := Y) ⟨s.val.map ⟨e, he⟩, Finset.map_nonempty.2 s.property⟩).comp
+      (((StdSimplex.continuous_map (R := ℝ) (es : s.val → _)).comp continuous_fst).prodMk
         (continuous_pi fun j ↦ (cont_cast Y (congrArg Subtype.val (es.apply_symm_apply j))).comp
-          ((f (es.symm j).1).continuous.comp
+          ((f (es.symm j).val).continuous.comp
             ((continuous_apply (es.symm j)).comp continuous_snd))))⟩
 private lemma w_embS {e : ι → κ} {he : Function.Injective e} {f : ∀ i, C(X i, Y (e i))}
-    (s : NFin ι) (w : StdSimplex ℝ s.1) (x : ∀ i : s.1, X i) (i : ι) :
+    (s : NFin ι) (w : StdSimplex ℝ s.val) (x : ∀ i : s.val, X i) (i : ι) :
     weight (e i) (embSum e he f s (w, x)) = weight i (mk s w x) := by
-  by_cases hi : i ∈ s.1 <;> dsimp [embSum]
+  by_cases hi : i ∈ s.val <;> dsimp [embSum]
   · ext; rw [weight_mk_of_mem (Finset.mem_map_of_mem ⟨e, he⟩ hi), weight_mk_of_mem hi]
-    exact Finsupp.mapDomain_apply_of_injective (embEqv e he s.1).injective _ ⟨i, hi⟩
+    exact Finsupp.mapDomain_apply_of_injective (embEqv e he s.val).injective _ ⟨i, hi⟩
   · rw [weight_mk_of_notMem (by simp [hi]), weight_mk_of_notMem hi]
 private lemma w_embS_nm {e : ι → κ} {he : Function.Injective e} {f : ∀ i, C(X i, Y (e i))}
-    {s : NFin ι} {w : StdSimplex ℝ s.1} {x : ∀ i : s.1, X i} {k : κ}
+    {s : NFin ι} {w : StdSimplex ℝ s.val} {x : ∀ i : s.val, X i} {k : κ}
     (hk : k ∉ Set.range e) : weight k (embSum e he f s (w, x)) = 0 :=
   weight_mk_of_notMem (X := Y) (fun h ↦ let ⟨i, _, hi⟩ := Finset.mem_map.1 h; hk ⟨i, hi⟩) _ _
 private lemma co_embS {e : ι → κ} {he : Function.Injective e} {f : ∀ i, C(X i, Y (e i))}
-    (s : NFin ι) (w : StdSimplex ℝ s.1) (x : ∀ i : s.1, X i) (i : ι) :
+    (s : NFin ι) (w : StdSimplex ℝ s.val) (x : ∀ i : s.val, X i) (i : ι) :
     coordOption (embSum e he f s (w, x)) (e i) = (coordOption (mk s w x) i).map (f i) := by
-  by_cases hi : i ∈ s.1
+  by_cases hi : i ∈ s.val
   · have hw := w_embS (e := e) (he := he) (f := f) s w x i
     by_cases hw0 : weight i (mk s w x) = 0
     · simp [coordOption_eq_none_iff.2 hw0, coordOption_eq_none_iff.2 (hw.trans hw0)]
     have hw2 : weight (e i) (embSum e he f s (w, x)) ≠ 0 := hw.symm ▸ hw0
     rw [coordOption_eq_some_coord hw2, coordOption_eq_some_coord hw0, Option.map_some]; congr 1
     dsimp [embSum]; rw [coord_mk (X := Y) (by simp [hi]) hw2, coord_mk hi hw0]
-    have key : ∀ k : s.1, k = ⟨i, hi⟩ → f k.1 ((w, x).2 k) ≍ f i (x ⟨i, hi⟩) :=
+    have key : ∀ k : s.val, k = ⟨i, hi⟩ → f k.val ((w, x).2 k) ≍ f i (x ⟨i, hi⟩) :=
       fun k h ↦ by subst h; rfl
-    exact eq_of_heq ((cast_heq _ _).trans (key _ ((embEqv e he s.1).symm_apply_apply ⟨i, hi⟩)))
+    exact eq_of_heq ((cast_heq _ _).trans (key _ ((embEqv e he s.val).symm_apply_apply ⟨i, hi⟩)))
   · dsimp [embSum]; rw [coordOption_mk_of_notMem (by simp [hi]), coordOption_mk_of_notMem hi]; rfl
 private def embMap (e : ι → κ) (he : Function.Injective e) (f : ∀ i, C(X i, Y (e i))) :
     C(IndexedTopJoin X, IndexedTopJoin Y) :=
@@ -459,18 +467,18 @@ variable {ι : Type w} {X : ι → Type u} {Y : ι → Type v}
   [∀ i, TopologicalSpace (X i)] [∀ i, TopologicalSpace (Y i)]
 /-- Functorial action of `IndexedTopJoin` on fiberwise continuous maps `f : ∀ i, C(X i, Y i)`. -/
 def map (f : ∀ i : ι, C(X i, Y i)) : C(IndexedTopJoin X, IndexedTopJoin Y) :=
-  desc (fun s ↦ ⟨fun p ↦ mk s p.1 (fun i ↦ f i.1 (p.2 i)), (continuous_mk s).comp
-      (continuous_fst.prodMk (continuous_pi fun i ↦ (f i.1).continuous.comp (cont_pt i)))⟩)
+  desc (fun s ↦ ⟨fun p ↦ mk s p.1 (fun i ↦ f i.val (p.2 i)), (continuous_mk s).comp
+      (continuous_fst.prodMk (continuous_pi fun i ↦ (f i.val).continuous.comp (cont_pt i)))⟩)
     (fun _ _ _ _ _ _ h ↦ ext_raw (fun i ↦ congrFun (congrArg Prod.fst (Quotient.exact h)) i)
       fun i ↦ by
         simp_rw [icf_map (fun j ↦ ⇑(f j))]
         exact congrArg (Option.map _) (congrFun (congrArg Prod.snd (Quotient.exact h)) i))
 @[simp, grind =] theorem map_mk (f : ∀ i : ι, C(X i, Y i)) (s : {s : Finset ι // s.Nonempty})
-    (w : StdSimplex ℝ s.1) (x : ∀ i : s.1, X i) :
-    map f (mk s w x) = mk s w (fun i ↦ f i.1 (x i)) := by rfl
+    (w : StdSimplex ℝ s.val) (x : ∀ i : s.val, X i) :
+    map f (mk s w x) = mk s w (fun i ↦ f i.val (x i)) := by rfl
 @[simp, grind =] theorem weight_map (f : ∀ i : ι, C(X i, Y i)) (i : ι) (z : IndexedTopJoin X) :
     weight i (map f z) = weight i z := z.ind fun s w x ↦ by
-  by_cases hi : i ∈ s.1 <;> [ext; skip] <;> simp [weight_mk_of_mem, weight_mk_of_notMem, hi]
+  by_cases hi : i ∈ s.val <;> [ext; skip] <;> simp [weight_mk_of_mem, weight_mk_of_notMem, hi]
 @[simp, grind =] theorem coordOption_map (f : ∀ i : ι, C(X i, Y i)) (i : ι)
     (z : IndexedTopJoin X) : coordOption (map f z) i = (coordOption z i).map (f i) :=
   z.ind fun s w x ↦ icf_map (fun j ↦ ⇑(f j)) s w x i
@@ -502,12 +510,13 @@ theorem isClosedEmbedding_map [Finite ι] [∀ i, CompactSpace (X i)] [∀ i, T2
   (map f).continuous.isClosedEmbedding (map_injective hf)
 /-- Congruence homeomorphism `IndexedTopJoin X ≃ₜ IndexedTopJoin Y` via `e i : X i ≃ₜ Y i`. -/
 def congrHomeomorph (e : ∀ i : ι, X i ≃ₜ Y i) : IndexedTopJoin X ≃ₜ IndexedTopJoin Y where
-  toFun := map (fun i ↦ (e i : C(X i, Y i))); invFun := map (fun i ↦ ((e i).symm : C(Y i, X i)))
+  toFun := map (fun i ↦ (e i).toContinuousMap)
+  invFun := map (fun i ↦ (e i).symm.toContinuousMap)
   left_inv _ := ext_weight_coordOption (fun _ ↦ by simp) (fun _ ↦ by simp [Option.map_map])
   right_inv _ := ext_weight_coordOption (fun _ ↦ by simp) (fun _ ↦ by simp [Option.map_map])
   continuous_toFun := (map _).continuous; continuous_invFun := (map _).continuous
 theorem congrHomeomorph_apply (e : ∀ i : ι, X i ≃ₜ Y i) (z : IndexedTopJoin X) :
-    congrHomeomorph e z = map (fun i ↦ (e i : C(X i, Y i))) z := by rfl
+    congrHomeomorph e z = map (fun i ↦ (e i).toContinuousMap) z := by rfl
 @[simp, grind =] theorem congrHomeomorph_inl (e : ∀ i : ι, X i ≃ₜ Y i) (i : ι) (x : X i) :
     congrHomeomorph e (inl i x) = inl i (e i x) := by simp [congrHomeomorph_apply]
 @[simp, grind =] theorem congrHomeomorph_symm (e : ∀ i : ι, X i ≃ₜ Y i) :
@@ -517,27 +526,27 @@ theorem congrHomeomorph_apply (e : ∀ i : ι, X i ≃ₜ Y i) (z : IndexedTopJo
 def homotopyCongr {f₀ f₁ : ∀ i : ι, C(X i, Y i)} (H : ∀ i, (f₀ i).Homotopy (f₁ i)) :
     (map f₀).Homotopy (map f₁) :=
   let q : C(JRaw X, IndexedTopJoin X) := ⟨Quotient.mk _, continuous_quotient_mk'⟩
-  have hg : Continuous (fun p : Σ s : NFin ι, JFam X s.1 × I ↦
-      mk p.1 p.2.1.1 (fun i ↦ H i.1 (p.2.2, p.2.1.2 i))) := continuous_sigma fun s ↦
+  have hg : Continuous (fun p : Σ s : NFin ι, JFam X s.val × I ↦
+      mk p.1 p.2.1.1 (fun i ↦ H i.val (p.2.2, p.2.1.2 i))) := continuous_sigma fun s ↦
     (continuous_mk s).comp ((continuous_fst.comp continuous_fst).prodMk (continuous_pi fun i ↦
-      (H i.1).continuous.comp (continuous_snd.prodMk ((cont_pt i).comp continuous_fst))))
+      (H i.val).continuous.comp (continuous_snd.prodMk ((cont_pt i).comp continuous_fst))))
   isQuotientMap_quot_mk.liftHomotopy (f₀ := (map f₀).comp q) (f₁ := (map f₁).comp q)
     { toContinuousMap := ⟨_, hg.comp
         ((Homeomorph.prodComm I (JRaw X)).trans Homeomorph.sigmaProdDistrib).continuous⟩
       map_zero_left := fun ⟨s, w, x⟩ ↦
-        show mk s w (fun i ↦ H i.1 (0, x i)) = map f₀ (mk s w x) by simp
+        show mk s w (fun i ↦ H i.val (0, x i)) = map f₀ (mk s w x) by simp
       map_one_left := fun ⟨s, w, x⟩ ↦
-        show mk s w (fun i ↦ H i.1 (1, x i)) = map f₁ (mk s w x) by simp }
+        show mk s w (fun i ↦ H i.val (1, x i)) = map f₁ (mk s w x) by simp }
     (fun s ⟨s₁, w₁, x₁⟩ ⟨s₂, w₂, x₂⟩ hab ↦ ext_raw (fun i ↦ congrFun (congrArg Prod.fst
       (Quotient.exact hab)) i) fun i ↦ by
-      change icf ⟨s₁, w₁, fun j ↦ H j.1 (s, x₁ j)⟩ i = icf ⟨s₂, w₂, fun j ↦ H j.1 (s, x₂ j)⟩ i
+      change icf ⟨s₁, w₁, fun j ↦ H j.val (s, x₁ j)⟩ i = icf ⟨s₂, w₂, fun j ↦ H j.val (s, x₂ j)⟩ i
       simp_rw [icf_map (fun j x ↦ H j (s, x))]
       exact congrArg (Option.map _) (congrFun (congrArg Prod.snd (Quotient.exact hab)) i))
     (fun _ ↦ rfl) (fun _ ↦ rfl)
 @[simp, grind =] theorem homotopyCongr_mk {f₀ f₁ : ∀ i : ι, C(X i, Y i)}
     (H : ∀ i, (f₀ i).Homotopy (f₁ i)) (t : I) (s : {s : Finset ι // s.Nonempty})
-    (w : StdSimplex ℝ s.1) (x : ∀ i : s.1, X i) :
-    homotopyCongr H (t, mk s w x) = mk s w (fun i ↦ H i.1 (t, x i)) :=
+    (w : StdSimplex ℝ s.val) (x : ∀ i : s.val, X i) :
+    homotopyCongr H (t, mk s w x) = mk s w (fun i ↦ H i.val (t, x i)) :=
   isQuotientMap_quot_mk.liftHomotopy_apply _ _ _ _ t (⟨s, w, x⟩ : JRaw X)
 @[simp, grind =] theorem homotopyCongr_inl {f₀ f₁ : ∀ i : ι, C(X i, Y i)}
     (H : ∀ i, (f₀ i).Homotopy (f₁ i)) (t : I) (i : ι) (x : X i) :
@@ -570,7 +579,8 @@ variable {ι : Type w} {κ : Type v} {Y : κ → Type u} [∀ k, TopologicalSpac
 def equivHomeomorph (e : ι ≃ κ) : IndexedTopJoin (fun i ↦ Y (e i)) ≃ₜ IndexedTopJoin Y :=
   let toF := embId e e.injective; let invF := embMap e.symm e.symm.injective fun k ↦
     ⟨cast (congrArg Y (e.apply_symm_apply k).symm), cont_cast Y (e.apply_symm_apply k).symm⟩
-  { toFun := toF, invFun := invF, continuous_toFun := toF.2, continuous_invFun := invF.2
+  { toFun := toF, invFun := invF,
+    continuous_toFun := toF.continuous_toFun, continuous_invFun := invF.continuous_toFun
     left_inv z := ext_weight_coordOption
       (fun i ↦ by rw [← w_cast (e.symm_apply_apply i) _]; dsimp [invF, toF]; rw [w_emb, w_emb])
       (fun i ↦ by rw [co_cast (e.symm_apply_apply i) _]; dsimp [invF, toF]
@@ -612,9 +622,10 @@ section Unique
 variable {ι : Type w} [Unique ι] {X : ι → Type u} [∀ i, TopologicalSpace (X i)]
 /-- Over a `[Unique ι]` index type, `IndexedTopJoin X ≃ₜ X default`. -/
 def uniqueHomeomorph : IndexedTopJoin X ≃ₜ X default :=
-  let hmem (s : NFin ι) : default ∈ s.1 := Unique.eq_default s.2.choose ▸ s.2.choose_spec
-  let hw1 (s : NFin ι) (w : StdSimplex ℝ s.1) : w.weights ⟨default, hmem s⟩ = 1 :=
-    StdSimplex.weights_apply_eq_one (R := ℝ) (X := s.1) _ _
+  let hmem (s : NFin ι) : default ∈ s.val :=
+    Unique.eq_default s.property.choose ▸ s.property.choose_spec
+  let hw1 (s : NFin ι) (w : StdSimplex ℝ s.val) : w.weights ⟨default, hmem s⟩ = 1 :=
+    StdSimplex.weights_apply_eq_one (R := ℝ) (X := s.val) _ _
   let toF : C(IndexedTopJoin X, X default) :=
     desc (fun s ↦ ⟨fun p ↦ p.2 ⟨default, hmem s⟩, cont_pt _⟩) fun s₁ s₂ _ _ _ _ h ↦
       Option.some.inj <| by
@@ -656,10 +667,10 @@ private def restEmb (z : IndexedTopJoin X) (hs : ∑ i : ι', (weight (e i) z : 
   have hsub : ∑ i ∈ s, (weight (e i) z : ℝ) = d := Finset.sum_subset (Finset.subset_univ s)
     fun i _ hi ↦ congrArg Subtype.val (not_not.1 fun hn ↦ hi (Finset.mem_filter.2 ⟨by simp, hn⟩))
   exact mk ⟨s, hne⟩ (mkSimp _ (fun i ↦ mul_nonneg (inv_nonneg.2 (Finset.sum_nonneg fun j _ ↦
-    (weight (e j) z).2.1)) (weight (e i.1) z).2.1) (by
+    (weight (e j) z).property.1)) (weight (e i.val) z).property.1) (by
       rw [Finset.univ_eq_attach, Finset.sum_attach s (fun i ↦ d⁻¹ * (weight (e i) z : ℝ)),
         ← Finset.mul_sum, hsub, inv_mul_cancel₀ hs]))
-    fun i ↦ coord z (e i.1) (Finset.mem_filter.1 i.2).2
+    fun i ↦ coord z (e i.val) (Finset.mem_filter.1 i.property).2
 private lemma w_rest (z : IndexedTopJoin X) (hs : ∑ i : ι', (weight (e i) z : ℝ) ≠ 0) (i : ι') :
     (weight i (restEmb e z hs) : ℝ) = (∑ j, (weight (e j) z : ℝ))⁻¹ * (weight (e i) z : ℝ) := by
   classical dsimp [restEmb]; by_cases hi : weight (e i) z = 0 <;> simp [hi, mkSimp]
@@ -696,15 +707,15 @@ end Restrict
 private def dsEqv {ι₁ ι₂} (t₁ : Finset ι₁) (t₂ : Finset ι₂) : t₁.disjSum t₂ ≃ t₁ ⊕ t₂ where
   toFun | ⟨.inl i, hk⟩ => .inl ⟨i, Finset.inl_mem_disjSum.1 hk⟩
         | ⟨.inr j, hk⟩ => .inr ⟨j, Finset.inr_mem_disjSum.1 hk⟩
-  invFun := Sum.elim (fun i ↦ ⟨.inl i.1, Finset.inl_mem_disjSum.2 i.2⟩)
-    (fun j ↦ ⟨.inr j.1, Finset.inr_mem_disjSum.2 j.2⟩)
+  invFun := Sum.elim (fun i ↦ ⟨.inl i.val, Finset.inl_mem_disjSum.2 i.property⟩)
+    (fun j ↦ ⟨.inr j.val, Finset.inr_mem_disjSum.2 j.property⟩)
   left_inv := fun ⟨k, _⟩ ↦ by cases k <;> rfl
   right_inv k := by cases k <;> rfl
 private def sjSimp {ι₁ ι₂ : Type w} (t₁ : Finset ι₁) (t₂ : Finset ι₂) (s : I)
     (w₁ : StdSimplex ℝ t₁) (w₂ : StdSimplex ℝ t₂) : StdSimplex ℝ (t₁.disjSum t₂) :=
   let g := Sum.elim (fun i ↦ (1 - (s : ℝ)) * w₁.weights i) (fun j ↦ (s : ℝ) * w₂.weights j)
   mkSimp (g ∘ dsEqv t₁ t₂) (fun ⟨k, _⟩ ↦ by cases k <;> simp [g, dsEqv, mul_nonneg, sub_nonneg,
-    s.2.1, s.2.2, w₁.weights_nonneg, w₂.weights_nonneg]) (by
+    s.property.1, s.property.2, w₁.weights_nonneg, w₂.weights_nonneg]) (by
     change ∑ k, g (dsEqv t₁ t₂ k) = 1
     rw [Fintype.sum_equiv (dsEqv t₁ t₂) _ g (fun _ ↦ rfl), Fintype.sum_sum_type]
     simp only [g, Sum.elim_inl, Sum.elim_inr, ← Finset.mul_sum,
@@ -713,10 +724,10 @@ private lemma cont_sj {ι₁ ι₂ : Type w} (t₁ : Finset ι₁) (t₂ : Finse
     Continuous fun p : I × StdSimplex ℝ t₁ × StdSimplex ℝ t₂ ↦ sjSimp t₁ t₂ p.1 p.2.1 p.2.2 := by
   rw [(StdSimplex.isEmbedding_toFun_comp_weights ℝ (t₁.disjSum t₂)).continuous_iff]
   refine continuous_pi fun ⟨k, hk⟩ ↦ match k, hk with
-    | .inl i, hk => (continuous_const.sub (continuous_subtype_val.comp continuous_fst)).mul
+    | .inl i, hk => (continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).mul
       ((StdSimplex.continuous_weights_apply (R := ℝ) (M := t₁)
         ⟨i, Finset.inl_mem_disjSum.1 hk⟩).comp (continuous_fst.comp continuous_snd))
-    | .inr j, hk => (continuous_subtype_val.comp continuous_fst).mul
+    | .inr j, hk => (continuous_subtypeVal.comp continuous_fst).mul
       ((StdSimplex.continuous_weights_apply (R := ℝ) (M := t₂)
         ⟨j, Finset.inr_mem_disjSum.1 hk⟩).comp (continuous_snd.comp continuous_snd))
 private abbrev TJProps {ι₁ ι₂ : Type w} {X : ι₁ ⊕ ι₂ → Type u} [∀ k, TopologicalSpace (X k)]
@@ -819,8 +830,8 @@ private def tjSumNe {ι₁ ι₂ : Type w} {X : ι₁ ⊕ ι₂ → Type u} [∀
     | hinl _ => exact absurd (TopJoin.height_inl _) h0
     | hinr _ => exact absurd (TopJoin.height_inr _) h1
     | hseg s z₁ z₂ => exact ⟨s, z₁, z₂,
-      lt_of_le_of_ne s.2.1 fun h ↦ h0 (by ext; simpa using h.symm),
-      lt_of_le_of_ne s.2.2 fun h ↦ h1 (by ext; simpa using h), rfl⟩
+      lt_of_le_of_ne s.property.1 fun h ↦ h0 (by ext; simpa using h.symm),
+      lt_of_le_of_ne s.property.2 fun h ↦ h1 (by ext; simpa using h), rfl⟩
   have hinj : Function.Injective f := fun w₁ w₂ heq ↦ by
     have hht : TopJoin.height w₁ = TopJoin.height w₂ :=
       Subtype.ext (by rw [← hsumR w₁, ← hsumR w₂, heq])
@@ -849,7 +860,7 @@ private def tjSumNe {ι₁ ι₂ : Type w} {X : ι₁ ⊕ ι₂ → Type u} [∀
     have htot := sum_weight z; rw [Fintype.sum_sum_type] at htot
     set sL := ∑ i : ι₁, (weight (.inl i) z : ℝ); set sR := ∑ j : ι₂, (weight (.inr j) z : ℝ)
     have h0s {κ : Type w} [Fintype κ] (g : κ → I) (h : ∑ k, (g k : ℝ) = 0) (k) : g k = 0 :=
-      Subtype.ext ((Finset.sum_eq_zero_iff_of_nonneg fun m _ ↦ (g m).2.1).1 h k (by simp))
+      Subtype.ext ((Finset.sum_eq_zero_iff_of_nonneg fun m _ ↦ (g m).property.1).1 h k (by simp))
     by_cases hsR : sR = 0
     · exact ⟨TopJoin.inl (restEmb Sum.inl z (by linarith)), (hprop.1 _).trans (emb_rest_id Sum.inl
         Sum.inl_injective z (fun | .inl i, hk => (hk ⟨i, rfl⟩).elim | .inr j, _ => h0s _ hsR j)
@@ -858,8 +869,8 @@ private def tjSumNe {ι₁ ι₂ : Type w} {X : ι₁ ⊕ ι₂ → Type u} [∀
       · exact ⟨TopJoin.inr (restEmb Sum.inr z hsR), (hprop.2.1 _).trans (emb_rest_id Sum.inr
           Sum.inr_injective z (fun | .inl i, _ => h0s _ hsL i | .inr j, hk => (hk ⟨j, rfl⟩).elim)
           (by linarith))⟩
-      · let s : I := ⟨sR, Finset.sum_nonneg fun j _ ↦ (weight (.inr j) z).2.1,
-          by linarith [show 0 ≤ sL from Finset.sum_nonneg fun _ _ ↦ (weight _ z).2.1]⟩
+      · let s : I := ⟨sR, Finset.sum_nonneg fun j _ ↦ (weight (.inr j) z).property.1,
+          by linarith [show 0 ≤ sL from Finset.sum_nonneg fun _ _ ↦ (weight _ z).property.1]⟩
         have h1s : 1 - (s : ℝ) = sL := by change 1 - sR = sL; linarith
         refine ⟨TopJoin.seg s (restEmb Sum.inl z hsL) (restEmb Sum.inr z hsR),
           let hp := hprop.2.2 s (restEmb Sum.inl z hsL) (restEmb Sum.inr z hsR)
@@ -891,9 +902,9 @@ variable {ι₁ ι₂ : Type w} {X : ι₁ ⊕ ι₂ → Type u} [∀ k, Topolog
 def topJoinSumHomeomorph :
     TopJoin (IndexedTopJoin (fun i ↦ X (.inl i))) (IndexedTopJoin (fun j ↦ X (.inr j))) ≃ₜ
       IndexedTopJoin X :=
-  let _ := Fintype.ofFinite ι₁; let _ := Fintype.ofFinite ι₂; (tjSumAux (X := X)).1
+  let _ := Fintype.ofFinite ι₁; let _ := Fintype.ofFinite ι₂; (tjSumAux (X := X)).val
 private lemma tjSum_prop : TJProps (topJoinSumHomeomorph (X := X)) :=
-  let _ := Fintype.ofFinite ι₁; let _ := Fintype.ofFinite ι₂; (tjSumAux (X := X)).2
+  let _ := Fintype.ofFinite ι₁; let _ := Fintype.ofFinite ι₂; (tjSumAux (X := X)).property
 @[simp, grind =] theorem topJoinSumHomeomorph_inl_inl (i : ι₁) (x : X (.inl i)) :
     topJoinSumHomeomorph (TopJoin.inl (Y := IndexedTopJoin (fun b ↦ X (.inr b))) (inl i x)) =
       inl (.inl i) x := by rw [tjSum_prop.1, emb_inl]; rfl
@@ -948,31 +959,32 @@ variable {ι : Type w} [Finite ι] [DecidableEq ι] {X : ι → Type u}
   [∀ i, TopologicalSpace (X i)] [∀ i, CompactSpace (X i)] [∀ i, T2Space (X i)]
 /-- Splitting a single index `v : ι` off a finite index type `ι`. -/
 def topJoinSubtypeNeHomeomorph (v : ι) :
-    TopJoin (IndexedTopJoin (fun i : {i : ι // i ≠ v} ↦ X i.1)) (ULift.{w} (X v)) ≃ₜ
+    TopJoin (IndexedTopJoin (fun i : {i : ι // i ≠ v} ↦ X i.val)) (ULift.{w} (X v)) ≃ₜ
       IndexedTopJoin X := sumPUnitHomeomorph (subNeEqv v)
 @[simp, grind =] theorem topJoinSubtypeNeHomeomorph_inl_inl (v : ι) (i : {i : ι // i ≠ v})
-    (x : X i.1) : topJoinSubtypeNeHomeomorph v
-      (TopJoin.inl (Y := ULift.{w} (X v)) (inl i x)) = inl i.1 x :=
+    (x : X i.val) : topJoinSubtypeNeHomeomorph v
+      (TopJoin.inl (Y := ULift.{w} (X v)) (inl i x)) = inl i.val x :=
   spu_inl_inl (X := X) (subNeEqv v) i x
 @[simp, grind =] theorem topJoinSubtypeNeHomeomorph_inr (v : ι) (x : ULift.{w} (X v)) :
     topJoinSubtypeNeHomeomorph v
-      (TopJoin.inr (X := IndexedTopJoin (fun j : {j : ι // j ≠ v} ↦ X j.1)) x) = inl v x.down :=
+      (TopJoin.inr (X := IndexedTopJoin (fun j : {j : ι // j ≠ v} ↦ X j.val)) x) = inl v x.down :=
   spu_inr (X := X) (subNeEqv v) x
 end SubtypeNeSplit
 /-- Splitting `v ∉ s` off `insert v s`. -/
 def topJoinInsertHomeomorph {ι : Type w} [DecidableEq ι] {X : ι → Type u}
     [∀ i, TopologicalSpace (X i)] [∀ i, CompactSpace (X i)] [∀ i, T2Space (X i)]
     {s : Finset ι} {v : ι} (hv : v ∉ s) :
-    TopJoin (IndexedTopJoin (fun i : s ↦ X i.1)) (ULift.{w} (X v)) ≃ₜ
-      IndexedTopJoin (fun i : (insert v s : Finset ι) ↦ X i.1) :=
+    TopJoin (IndexedTopJoin (fun i : s ↦ X i.val)) (ULift.{w} (X v)) ≃ₜ
+      IndexedTopJoin (fun i : (insert v s : Finset ι) ↦ X i.val) :=
   let v' : (insert v s : Finset ι) := ⟨v, Finset.mem_insert_self v s⟩
   let e : s ≃ {j : (insert v s : Finset ι) // j ≠ v'} :=
-    { toFun i := ⟨⟨i.1, Finset.mem_insert_of_mem i.2⟩,
-        fun h ↦ by have h' : i.1 = v := congrArg Subtype.val h; exact hv (h' ▸ i.2)⟩
-      invFun j := ⟨j.1.1, (Finset.mem_insert.1 j.1.2).resolve_left fun h ↦ j.2 (Subtype.ext h)⟩
+    { toFun i := ⟨⟨i.val, Finset.mem_insert_of_mem i.property⟩,
+        fun h ↦ by have h' : i.val = v := congrArg Subtype.val h; exact hv (h' ▸ i.property)⟩
+      invFun j := ⟨j.val.val,
+        (Finset.mem_insert.1 j.val.property).resolve_left fun h ↦ j.property (Subtype.ext h)⟩
       left_inv _ := Subtype.ext rfl, right_inv _ := Subtype.ext (Subtype.ext rfl) }
   (TopJoin.congrHomeomorph (equivHomeomorph e) (Homeomorph.refl _)).trans
-    (topJoinSubtypeNeHomeomorph (X := fun j : (insert v s : Finset ι) ↦ X j.1) v')
+    (topJoinSubtypeNeHomeomorph (X := fun j : (insert v s : Finset ι) ↦ X j.val) v')
 private abbrev finSuccSumEquiv (n : ℕ) : Fin n ⊕ PUnit.{1} ≃ Fin (n + 1) where
   toFun := Sum.elim Fin.castSucc (fun _ ↦ Fin.last n)
   invFun k := (finSuccEquivLast k).elim (Sum.inr PUnit.unit) Sum.inl
@@ -1020,13 +1032,15 @@ theorem mem_subjoin_iff {A : ∀ i : ι, Set (X i)} {z : IndexedTopJoin X} :
     z ∈ subjoin A ↔ ∀ (i : ι) (h : weight i z ≠ 0), coord z i h ∈ A i := by
   classical refine ⟨fun ⟨w, hw⟩ i hi ↦ ?_, fun hz ↦ ?_⟩
   · subst hw; have hwi : weight i w ≠ 0 := by simpa [weight_map] using hi
-    rw [coord_map]; exact (coord w i hwi).2
+    rw [coord_map]; exact (coord w i hwi).property
   · let t := support z
     have hni {i} (hit : i ∉ t) : weight i z = 0 := not_not.1 (mem_support_iff.not.1 hit)
     refine ⟨mk (X := fun i ↦ A i) ⟨t, support_nonempty z⟩ (mkSimp _
-        (fun i ↦ (weight i.1 z).2.1) (by simpa using (Finset.sum_attach t
-          fun i ↦ (weight i z : ℝ)).trans (sum_weight_support z)))
-        fun i ↦ ⟨coord z i.1 (mem_support_iff.1 i.2), hz i.1 (mem_support_iff.1 i.2)⟩,
+        (fun i ↦ (weight i.val z).property.1) (by
+          simpa using
+            (Finset.sum_attach t fun i ↦ (weight i z : ℝ)).trans (sum_weight_support z)))
+        fun i ↦ ⟨coord z i.val (mem_support_iff.1 i.property),
+          hz i.val (mem_support_iff.1 i.property)⟩,
       ext_weight_coordOption (fun i ↦ Subtype.ext <| by
         rw [weight_map]; by_cases hit : i ∈ t <;>
           [rw [weight_mk_of_mem hit]; rw [weight_mk_of_notMem hit, hni hit]]; rfl)
@@ -1073,18 +1087,18 @@ theorem subjoin_inter (A B : ∀ i : ι, Set (X i)) :
 `IndexedTopJoin X` (without requiring `[Finite ι]`, compactness, or `T2Space`). -/
 theorem isClosed_subjoin {A : ∀ i : ι, Set (X i)} (hA : ∀ i, IsClosed (A i)) :
     IsClosed (subjoin A) := by
-  rw [isClosed_iff]; intro s; rw [show (fun p : JFam X s.1 ↦ mk s p.1 p.2) ⁻¹' subjoin A =
-      ⋂ i : s.1, ({p : JFam X s.1 | p.1.weights i = 0} ∪ {p | p.2 i ∈ A i.1}) from by
+  rw [isClosed_iff]; intro s; rw [show (fun p : JFam X s.val ↦ mk s p.1 p.2) ⁻¹' subjoin A =
+      ⋂ i : s.val, ({p : JFam X s.val | p.1.weights i = 0} ∪ {p | p.2 i ∈ A i.val}) from by
     ext ⟨w, x⟩; simp only [mem_preimage, mem_subjoin_iff, mem_iInter, mem_union, mem_ofPred_eq]
     refine ⟨fun hz i ↦ or_iff_not_imp_left.2 fun hw ↦ ?_, fun hz j hj ↦ ?_⟩
-    · have hwi : weight i.1 (mk s w x) ≠ 0 :=
-        by simpa [Subtype.ext_iff, weight_mk_of_mem i.2] using hw
-      simpa [coord_mk i.2 hwi] using hz i.1 hwi
-    · have hjs : j ∈ s.1 := by by_contra hns; exact hj (weight_mk_of_notMem hns w x)
+    · have hwi : weight i.val (mk s w x) ≠ 0 :=
+        by simpa [Subtype.ext_iff, weight_mk_of_mem i.property] using hw
+      simpa [coord_mk i.property hwi] using hz i.val hwi
+    · have hjs : j ∈ s.val := by by_contra hns; exact hj (weight_mk_of_notMem hns w x)
       rcases hz ⟨j, hjs⟩ with hw0 | hmem <;> [exact absurd (Subtype.ext (by
         simp [weight_mk_of_mem hjs, hw0])) hj; simpa [coord_mk hjs hj] using hmem]]
   exact isClosed_iInter fun i ↦
-    (isClosed_eq (cont_wt i) continuous_const).union ((hA i.1).preimage (cont_pt i))
+    (isClosed_eq (cont_wt i) continuous_const).union ((hA i.val).preimage (cont_pt i))
 /-- If `ι` is finite, each `X i` is Hausdorff, and each `A i` is compact, then `subjoin A` is
 closed in `IndexedTopJoin X`. -/
 theorem isClosed_subjoin_of_compact [Finite ι] [∀ i, T2Space (X i)] (A : ∀ i : ι, Set (X i))
@@ -1102,7 +1116,7 @@ def subjoinHomeomorph [Finite ι] [∀ i, T2Space (X i)] (A : ∀ i : ι, Set (X
       map (fun i ↦ ContinuousMap.subtypeVal (A i)) w := by rfl
 @[simp, grind =] theorem subjoinHomeomorph_symm_inl [Finite ι] [∀ i, T2Space (X i)]
     (A : ∀ i : ι, Set (X i)) [∀ i, CompactSpace (A i)] (i : ι) (x : A i) :
-    (subjoinHomeomorph A).symm ⟨inl i (x : X i), inl_mem_subjoin_iff.2 x.2⟩ = inl i x := by
+    (subjoinHomeomorph A).symm ⟨inl i (x : X i), inl_mem_subjoin_iff.2 x.property⟩ = inl i x := by
   apply (subjoinHomeomorph A).injective; apply Subtype.ext; simp
 end Subjoin
 private lemma embId_mem_sub {ι' : Type v} {ι : Type w} {X : ι → Type u}
@@ -1129,8 +1143,8 @@ private lemma tjCongr_mem_sub {A B A' B' : Type u} [TopologicalSpace A] [Topolog
     by_cases h0 : t = 0; · subst h0; simp [TopJoin.congrHomeomorph_inl]
     by_cases h1 : t = 1; · subst h1; simp [TopJoin.congrHomeomorph_inr]
     simp [TopJoin.congrHomeomorph_seg, TopJoin.seg_mem_subjoin_iff_of_pos_of_lt_one
-      (lt_of_le_of_ne t.2.1 (Subtype.coe_ne_coe.2 h0).symm)
-      (lt_of_le_of_ne t.2.2 (Subtype.coe_ne_coe.2 h1))]
+      (lt_of_le_of_ne t.property.1 (Subtype.coe_ne_coe.2 h0).symm)
+      (lt_of_le_of_ne t.property.2 (Subtype.coe_ne_coe.2 h1))]
 theorem topJoinSumHomeomorph_mem_subjoin_iff {ι₁ ι₂ : Type w} {X : ι₁ ⊕ ι₂ → Type u}
     [∀ k, TopologicalSpace (X k)] [Finite ι₁] [Finite ι₂] [∀ k, CompactSpace (X k)]
     [∀ k, T2Space (X k)] (A : ∀ k, Set (X k))
@@ -1143,8 +1157,8 @@ theorem topJoinSumHomeomorph_mem_subjoin_iff {ι₁ ι₂ : Type w} {X : ι₁ �
   | hseg s z₁ z₂ =>
     by_cases hs0 : s = 0; · subst hs0; simp [tjSum_prop.1, embId_mem_sub]
     by_cases hs1 : s = 1; · subst hs1; simp [tjSum_prop.2.1, embId_mem_sub]
-    have hp : 0 < (s : ℝ) := lt_of_le_of_ne s.2.1 (Subtype.coe_ne_coe.2 hs0).symm
-    have hq : (s : ℝ) < 1 := lt_of_le_of_ne s.2.2 (Subtype.coe_ne_coe.2 hs1)
+    have hp : 0 < (s : ℝ) := lt_of_le_of_ne s.property.1 (Subtype.coe_ne_coe.2 hs0).symm
+    have hq : (s : ℝ) < 1 := lt_of_le_of_ne s.property.2 (Subtype.coe_ne_coe.2 hs1)
     rw [TopJoin.seg_mem_subjoin_iff_of_pos_of_lt_one hp hq]
     simp only [mem_subjoin_iff_coordOption]
     have hseg := tjSum_prop.2.2 s z₁ z₂
@@ -1454,8 +1468,8 @@ theorem empty_and_mixed_empty_join_witness :
   intro h2 _ _ S1 cwS1 finS1 Y topY _ cwY finY
   have _ (b) : CompactSpace (Y b) := let _ := cwY b; have _ := finY b
     isCompact_univ_iff.1 (CWComplex.isCompact_of_finite (C := (univ : Set (Y b))))
-  let _ (b : {b : Bool // b ≠ true}) : TopologicalSpace (Y b.1) := topY b.1
-  have _ : IsEmpty (IndexedTopJoin fun b : {b : Bool // b ≠ true} ↦ Y b.1) :=
+  let _ (b : {b : Bool // b ≠ true}) : TopologicalSpace (Y b.val) := topY b.val
+  have _ : IsEmpty (IndexedTopJoin fun b : {b : Bool // b ≠ true} ↦ Y b.val) :=
     isEmpty_of_forall fun ⟨b, hb⟩ ↦ by cases b <;> [exact inferInstance; exact absurd rfl hb]
   exact ⟨inferInstance, isEmpty_of_forall (fun _ ↦ inferInstance), nonempty_iff.2 ⟨true,
     ⟨⟨TauCeti.spherePole h2, TauCeti.spherePole_mem_sphere h2⟩⟩⟩, instCompactSpaceOfCW,

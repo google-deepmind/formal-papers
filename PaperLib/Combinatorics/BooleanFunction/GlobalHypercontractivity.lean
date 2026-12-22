@@ -634,7 +634,7 @@ theorem friedgut_bourgain_sharp_threshold_proof.{u} :
             Finset.sum_le_sum fun T hT ↦ by
               have hNe : T ≠ ∅ := (Finset.mem_filter.mp hT).2
               have h1 : (1 : ℝ) ≤ (T.card : ℝ) :=
-                Nat.one_le_cast.mpr (Finset.nonempty_iff_ne_empty.mpr hNe).card_pos
+                Nat.one_le_cast.mpr (Finset.ne_empty_iff_nonempty.mp hNe).card_pos
               nlinarith [sq_nonneg (pBiasedFourierCoeff p f T)]
         _ ≤ ∑ T : Finset X, (T.card : ℝ) * (pBiasedFourierCoeff p f T) ^ 2 :=
             Finset.sum_le_univ_sum_of_nonneg fun T ↦ by positivity
@@ -674,7 +674,7 @@ theorem friedgut_bourgain_sharp_threshold_proof.{u} :
       congr 1
       · refine Finset.sum_congr ?_ fun _ _ ↦ rfl
         ext T; simp only [Finset.mem_filter, Finset.mem_univ, true_and,
-          Finset.one_le_card, Finset.nonempty_iff_ne_empty]
+          Finset.one_le_card, Finset.ne_empty_iff_nonempty]
       · refine Finset.sum_congr ?_ fun _ _ ↦ rfl
         ext T; simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_le]
         constructor

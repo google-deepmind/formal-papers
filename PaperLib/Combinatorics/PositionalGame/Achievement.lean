@@ -44,6 +44,11 @@ wins immediately, and a full board with no winner is a draw.
 - `Combinatorics.opponentDraws_of_pairing`, `Combinatorics.opponentDraws_empty_of_pairing`
 - `Combinatorics.exists_moverWins_fin_two`, `Combinatorics.exists_not_moverWins_fin_two`,
   `Combinatorics.exists_opponentDraws_fin_two`, `Combinatorics.exists_not_opponentDraws_fin_two`
+
+## References
+
+* Sean Reid, *The square achievement game on $n \times n$ boards*, arXiv:2610.22410 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -196,7 +201,7 @@ lemma opponentDraws_iff {B : Finset X} {ℱ : Set (Finset X)} {A C : Finset X} :
     refine ⟨hSafe, fun m hm ↦ ?_⟩
     by_cases hEmpty : B \ (insert m A ∪ C) = ∅
     · exact Or.inl hEmpty
-    · have hne : (B \ (insert m A ∪ C)).Nonempty := Finset.nonempty_iff_ne_empty.mpr hEmpty
+    · have hne : (B \ (insert m A ∪ C)).Nonempty := Finset.ne_empty_iff_nonempty.mp hEmpty
       by_cases hWin : insert (reply m hm hne) C ∈ ℱ
       · exact Or.inr (Or.inl ⟨reply m hm hne, hMem m hm hne, hWin⟩)
       · exact Or.inr (Or.inr ⟨reply m hm hne, hMem m hm hne, hNext m hm hne hWin⟩)
@@ -468,7 +473,7 @@ private lemma moverWins_or_opponentDraws_aux {B : Finset X} {ℱ : Set (Finset X
         fun m hm ↦ ?_)
       by_cases hEmpty : B \ (insert m A ∪ C) = ∅
       · exact Or.inl hEmpty
-      · have hne : (B \ (insert m A ∪ C)).Nonempty := Finset.nonempty_iff_ne_empty.mpr hEmpty
+      · have hne : (B \ (insert m A ∪ C)).Nonempty := Finset.ne_empty_iff_nonempty.mp hEmpty
         by_cases hSafe : ∀ r ∈ B \ (insert m A ∪ C), insert r C ∉ ℱ
         · have hEx : ∃ r ∈ B \ (insert m A ∪ C), ¬ MoverWins B ℱ (insert m A) (insert r C) := by
             by_contra hCon
@@ -505,7 +510,7 @@ theorem opponentWins_or_moverDraws (B : Finset X) (ℱ : Set (Finset X)) (A C : 
   · right
     by_cases hEmpty : B \ (A ∪ C) = ∅
     · exact MoverDraws.full hEmpty
-    · have hne : (B \ (A ∪ C)).Nonempty := Finset.nonempty_iff_ne_empty.mpr hEmpty
+    · have hne : (B \ (A ∪ C)).Nonempty := Finset.ne_empty_iff_nonempty.mp hEmpty
       have hEx : ∃ m ∈ B \ (A ∪ C), ¬ (insert m A ∉ ℱ ∧ MoverWins B ℱ C (insert m A)) := by
         by_contra hCon
         exact hOpp (OpponentWins.step hne (fun m hm ↦ (Classical.byContradiction fun hnm ↦
@@ -860,7 +865,7 @@ private lemma opponentDraws_of_pairing_aux {B : Finset X} {ℱ : Set (Finset X)}
     · intro m hm
       by_cases hEmpty : B \ (insert m A ∪ C) = ∅
       · exact Or.inl hEmpty
-      · have hne : (B \ (insert m A ∪ C)).Nonempty := Finset.nonempty_iff_ne_empty.mpr hEmpty
+      · have hne : (B \ (insert m A ∪ C)).Nonempty := Finset.ne_empty_iff_nonempty.mp hEmpty
         have hStep : ∀ r ∈ B \ (insert m A ∪ C),
             (∀ p ∈ P, r ∉ p → m ∉ p) → OpponentDraws B ℱ (insert m A) (insert r C) := by
           intro r hr hNoM

@@ -50,6 +50,8 @@ Inside `namespace PaperLib.RoughPath`:
   approximation*, Appl. Math. Res. Express **2008** (2008), doi:10.1093/amrx/abm009.
 - I. Bailleul, *Flows driven by rough paths*, Rev. Mat. Iberoam. **31** (2015), no. 3, 901–934,
   doi:10.4171/rmi/858.
+* Francesco Cellarosi, Zachary Selk, *Rough Paths above Weierstrass Functions*, arXiv:2304.11646
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -75,7 +77,7 @@ private lemma dist_Icc_le_rpow_of_le_one (hab : a ≤ b) (hα : (α : ℝ) ≤ 1
     dist s t ≤ max (b - a) 1 ^ (1 - (α : ℝ)) * dist s t ^ (α : ℝ) := by
   have hd : dist s t ≤ max (b - a) 1 :=
     ((Subtype.dist_eq s t).trans_le ((Metric.dist_le_diam_of_mem (Metric.isBounded_Icc a b)
-      s.2 t.2).trans_eq (Real.diam_Icc hab))).trans (le_max_left _ _)
+      s.property t.property).trans_eq (Real.diam_Icc hab))).trans (le_max_left _ _)
   rcases eq_or_lt_of_le (dist_nonneg (x := s) (y := t)) with h0 | hpos
   · rw [← h0]; positivity
   · exact (show dist s t = dist s t ^ (1 - (α : ℝ)) * dist s t ^ (α : ℝ) by
@@ -100,10 +102,10 @@ private lemma contDiff_one_lipschitz_Icc {G : Type*} [NormedAddCommGroup G] [Nor
   refine ⟨‖deriv f r₀‖, norm_nonneg _, fun r hr ↦ hmax hr, fun s t ↦ ?_⟩
   simpa only [Real.norm_eq_abs, Subtype.dist_eq, Real.dist_eq, abs_sub_comm] using
     (convex_Icc a b).norm_image_sub_le_of_norm_deriv_le
-      (fun r _ ↦ hf.differentiable_one r) (fun r hr ↦ hmax hr) s.2 t.2
+      (fun r _ ↦ hf.differentiable_one r) (fun r hr ↦ hmax hr) s.property t.property
 
 private lemma dist_le_of_mem_uIcc {s t : Set.Icc a b} {r : ℝ} (hr : r ∈ Set.uIcc (s : ℝ) t) :
-    dist s (⟨r, Set.uIcc_subset_Icc s.2 t.2 hr⟩ : Set.Icc a b) ≤ dist s t := by
+    dist s (⟨r, Set.uIcc_subset_Icc s.property t.property hr⟩ : Set.Icc a b) ≤ dist s t := by
   rw [Subtype.dist_eq, Subtype.dist_eq, Real.dist_eq, Real.dist_eq, abs_sub_comm (s : ℝ),
     abs_sub_comm (s : ℝ)]
   rw [Set.mem_uIcc] at hr
@@ -129,7 +131,7 @@ private lemma smoothRoughPathLift_snd_mem (hab : a ≤ b) (hα : (α : ℝ) ≤ 
   have hint := intervalIntegral.norm_integral_le_of_norm_le_const (f := fun r ↦
       B (x r - x s) (deriv x r)) (C := ‖B‖ * M ^ 2 * dist s t) fun r hr ↦ by
     have hr_u := Set.uIoc_subset_uIcc hr
-    have hr_I := Set.uIcc_subset_Icc s.2 t.2 hr_u
+    have hr_I := Set.uIcc_subset_Icc s.property t.property hr_u
     exact (((B (x r - x s)).le_opNorm _).trans (mul_le_mul_of_nonneg_right (B.le_opNorm _)
       (norm_nonneg _))).trans ((mul_le_mul (mul_le_mul_of_nonneg_left ((hlip s ⟨r, hr_I⟩).trans
       (mul_le_mul_of_nonneg_left (dist_le_of_mem_uIcc hr_u) hM0)) (norm_nonneg B))
@@ -189,33 +191,33 @@ theorem smoothRoughPathLift_def [CompleteSpace W] (hab : a ≤ b) (hα : (α : �
     (B : V →L[ℝ] V →L[ℝ] W) {x : ℝ → V} (hx : ContDiff ℝ 1 x) :
     smoothRoughPathLift hab hα B hx =
       ⟨(TwoParamHolderSpace.ofMem (fun st : Set.Icc a b × Set.Icc a b ↦ x st.2 - x st.1)
-          (smoothRoughPathLift hab hα B hx).1.1.memTwoParamHolder,
+          (smoothRoughPathLift hab hα B hx).val.1.memTwoParamHolder,
         TwoParamHolderSpace.ofMem
           (fun st : Set.Icc a b × Set.Icc a b ↦
             ∫ r in (st.1 : ℝ)..(st.2 : ℝ), B (x r - x st.1) (deriv x r))
-          (smoothRoughPathLift hab hα B hx).1.2.memTwoParamHolder),
-        (smoothRoughPathLift hab hα B hx).2⟩ := rfl
+          (smoothRoughPathLift hab hα B hx).val.2.memTwoParamHolder),
+        (smoothRoughPathLift hab hα B hx).property⟩ := rfl
 
 /-- First-level evaluation of `PaperLib.RoughPath.smoothRoughPathLift`. -/
 @[simp, grind =] theorem fst_smoothRoughPathLift_apply [CompleteSpace W] (hab : a ≤ b)
     (hα : (α : ℝ) ≤ 1) (B : V →L[ℝ] V →L[ℝ] W) {x : ℝ → V} (hx : ContDiff ℝ 1 x)
-    (s t : Set.Icc a b) : (smoothRoughPathLift hab hα B hx).1.1 (s, t) = x t - x s := rfl
+    (s t : Set.Icc a b) : (smoothRoughPathLift hab hα B hx).val.1 (s, t) = x t - x s := rfl
 
 /-- Second-level evaluation of `PaperLib.RoughPath.smoothRoughPathLift`. -/
 @[simp, grind =] theorem snd_smoothRoughPathLift_apply [CompleteSpace W] (hab : a ≤ b)
     (hα : (α : ℝ) ≤ 1) (B : V →L[ℝ] V →L[ℝ] W) {x : ℝ → V} (hx : ContDiff ℝ 1 x)
-    (s t : Set.Icc a b) : (smoothRoughPathLift hab hα B hx).1.2 (s, t) =
+    (s t : Set.Icc a b) : (smoothRoughPathLift hab hα B hx).val.2 (s, t) =
       ∫ r in (s : ℝ)..(t : ℝ), B (x r - x s) (deriv x r) := rfl
 
 private lemma norm_intervalIntegral_sub_roughGerm_le {F : Type x} [NormedAddCommGroup F]
     [NormedSpace ℝ F] [CompleteSpace W] [CompleteSpace F]
     (hab : a ≤ b) (hα : (0 : ℝ) < (α : ℝ)) (hα1 : (α : ℝ) ≤ 1)
     (X : HolderRoughPath B α (Set.Icc a b)) {x : ℝ → V} (hx : ContDiff ℝ 1 x)
-    (hX1 : ∀ s t : Set.Icc a b, X.1.1 (s, t) = x t - x s)
-    (hX2 : ∀ s t : Set.Icc a b, X.1.2 (s, t) = ∫ r in (s : ℝ)..(t : ℝ), B (x r - x s) (deriv x r))
+    (hX1 : ∀ s t : Set.Icc a b, X.val.1 (s, t) = x t - x s)
+    (hX2 : ∀ s t : Set.Icc a b, X.val.2 (s, t) = ∫ r in (s : ℝ)..(t : ℝ), B (x r - x s) (deriv x r))
     (Λ : (V →L[ℝ] V →L[ℝ] F) →L[ℝ] (W →L[ℝ] F))
     (hΛ : ∀ (Φ : V →L[ℝ] V →L[ℝ] F) (u v : V), Λ Φ (B u v) = Φ u v)
-    (Y : ControlledPath α a b hab X.1.1 (V →L[ℝ] F))
+    (Y : ControlledPath α a b hab X.val.1 (V →L[ℝ] F))
     {M : ℝ} (hM0 : 0 ≤ M) (hder : ∀ r ∈ Set.Icc a b, ‖deriv x r‖ ≤ M)
     (hg_cont : Continuous (fun r : ℝ ↦ Y.path (Set.projIcc a b hab r) (deriv x r)))
     {p q : ℝ} (hp : p ∈ Set.Icc a b) (hq : q ∈ Set.Icc a b) (hpq : p ≤ q) :
@@ -233,13 +235,13 @@ private lemma norm_intervalIntegral_sub_roughGerm_le {F : Type x} [NormedAddComm
   have hc3 : Continuous (fun r ↦ Y.deriv p' (x r - x p) (deriv x r)) :=
     ((Y.deriv p').continuous.comp (hx.continuous.sub continuous_const)).clm_apply
       hx.continuous_deriv_one
-  have ht1 : Y.path p' (X.1.1 (p', q')) = ∫ r in p..q, Y.path p' (deriv x r) := by
+  have ht1 : Y.path p' (X.val.1 (p', q')) = ∫ r in p..q, Y.path p' (deriv x r) := by
     rw [hX1 p' q', map_sub]
     exact (intervalIntegral.integral_eq_sub_of_hasDerivAt
       (fun r _ ↦ (Y.path p').hasFDerivAt.comp_hasDerivAt r (hx.differentiable_one r).hasDerivAt)
       (hc1.intervalIntegrable p q)).symm
   have ht2 :
-      Λ (Y.deriv p') (X.1.2 (p', q')) = ∫ r in p..q, Y.deriv p' (x r - x p) (deriv x r) := by
+      Λ (Y.deriv p') (X.val.2 (p', q')) = ∫ r in p..q, Y.deriv p' (x r - x p) (deriv x r) := by
     rw [hX2 p' q', ← (Λ (Y.deriv p')).intervalIntegral_comp_comm (hc2.intervalIntegrable p q)]
     simp only [hΛ]
   -- Step 2: Combine into the integral of `Y.remainder (p', r') (deriv x r)`.
@@ -294,11 +296,11 @@ theorem roughIntegral_eq_intervalIntegral_of_contDiff {F : Type x} [NormedAddCom
     [NormedSpace ℝ F] [CompleteSpace W] [CompleteSpace F]
     (hab : a ≤ b) (hα : (1 / 3 : ℝ) < (α : ℝ)) (hα1 : (α : ℝ) ≤ 1)
     (X : HolderRoughPath B α (Set.Icc a b)) {x : ℝ → V} (hx : ContDiff ℝ 1 x)
-    (hX1 : ∀ s t : Set.Icc a b, X.1.1 (s, t) = x t - x s)
-    (hX2 : ∀ s t : Set.Icc a b, X.1.2 (s, t) = ∫ r in (s : ℝ)..(t : ℝ), B (x r - x s) (deriv x r))
+    (hX1 : ∀ s t : Set.Icc a b, X.val.1 (s, t) = x t - x s)
+    (hX2 : ∀ s t : Set.Icc a b, X.val.2 (s, t) = ∫ r in (s : ℝ)..(t : ℝ), B (x r - x s) (deriv x r))
     (Λ : (V →L[ℝ] V →L[ℝ] F) →L[ℝ] (W →L[ℝ] F))
     (hΛ : ∀ (Φ : V →L[ℝ] V →L[ℝ] F) (u v : V), Λ Φ (B u v) = Φ u v)
-    (Y : ControlledPath α a b hab X.1.1 (V →L[ℝ] F)) (s t : Set.Icc a b) :
+    (Y : ControlledPath α a b hab X.val.1 (V →L[ℝ] F)) (s t : Set.Icc a b) :
     roughIntegral hab X Λ Y (s, t) =
       ∫ r in (s : ℝ)..(t : ℝ), Y.path (Set.projIcc a b hab r) (deriv x r) := by
   have hα_pos : (0 : ℝ≥0) < α := by exact_mod_cast (by linarith : (0 : ℝ) < (α : ℝ))
@@ -328,19 +330,20 @@ theorem roughIntegral_eq_intervalIntegral_of_contDiff {F : Type x} [NormedAddCom
   -- Step 3: Conclude for arbitrary `s, t ∈ [a, b]` using antisymmetry of `sewingMap` and `I`.
   rw [roughIntegral_apply]
   rcases le_total (s : ℝ) (t : ℝ) with hst | hts
-  · exact (hord_eq s.2 t.2 hst).symm
+  · exact (hord_eq s.property t.property hst).symm
   · rw [sewingMap_swap (isControlOn_timeControl (Set.Icc a b)) continuous_timeControl.continuousOn
-      (by linarith : (1 : ℝ) < 3 * (α : ℝ)) (roughCoboundaryConst_nonneg X Λ Y) hcob_tc t.2 s.2,
-      ← hord_eq t.2 s.2 hts, show I ((t : ℝ), (s : ℝ)) =
+      (by linarith : (1 : ℝ) < 3 * (α : ℝ))
+          (roughCoboundaryConst_nonneg X Λ Y) hcob_tc t.property s.property,
+      ← hord_eq t.property s.property hts, show I ((t : ℝ), (s : ℝ)) =
         ∫ r in (t : ℝ)..(s : ℝ), Y.path (Set.projIcc a b hab r) (deriv x r) from rfl,
       intervalIntegral.integral_symm (s : ℝ) (t : ℝ), neg_neg]
 
 private lemma isControlledPath_of_contDiff_ode (hab : a ≤ b) (hα1 : (α : ℝ) ≤ 1)
     {X : HolderRoughPath B α (Set.Icc a b)} {x : ℝ → V} (hx : ContDiff ℝ 1 x)
-    (hX1 : ∀ s t : Set.Icc a b, X.1.1 (s, t) = x t - x s) (L : E →L[ℝ] (V →L[ℝ] E))
+    (hX1 : ∀ s t : Set.Icc a b, X.val.1 (s, t) = x t - x s) (L : E →L[ℝ] (V →L[ℝ] E))
     {y : ℝ → E} (hy : ContDiff ℝ 1 y)
     (hode : ∀ t ∈ Set.Icc a b, deriv y t = L (y t) (deriv x t)) :
-    IsControlledPath α (X.1.1 : Set.Icc a b × Set.Icc a b → V)
+    IsControlledPath α (X.val.1 : Set.Icc a b × Set.Icc a b → V)
       (fun t : Set.Icc a b ↦ y t) (fun t : Set.Icc a b ↦ L (y t)) := by
   obtain ⟨Mx, hMx0, hderx, _⟩ := contDiff_one_lipschitz_Icc hab hx
   obtain ⟨My, hMy0, _, hlipy⟩ := contDiff_one_lipschitz_Icc hab hy
@@ -359,7 +362,7 @@ private lemma isControlledPath_of_contDiff_ode (hab : a ≤ b) (hα1 : (α : ℝ
         ((L (y s)).hasFDerivAt.comp_hasDerivAt r (hx.differentiable_one r).hasDerivAt)
     have hmv := (convex_uIcc (s : ℝ) (t : ℝ)).norm_image_sub_le_of_norm_deriv_le
       (fun r _ ↦ (hdg r).differentiableAt) (C := ‖L‖ * My * Mx * dist s t) (fun r hr ↦ by
-        have hr_I := Set.uIcc_subset_Icc s.2 t.2 hr
+        have hr_I := Set.uIcc_subset_Icc s.property t.property hr
         rw [(hdg r).deriv, hode r hr_I, ← sub_apply, ← map_sub L]
         exact (((L (y r - y s)).le_opNorm _).trans (mul_le_mul ((L.le_opNorm _).trans
           (mul_le_mul_of_nonneg_left ((hlipy s ⟨r, hr_I⟩).trans (mul_le_mul_of_nonneg_left
@@ -377,8 +380,8 @@ private lemma isControlledPath_of_contDiff_ode (hab : a ≤ b) (hα1 : (α : ℝ
 section SmoothODE
 variable [CompleteSpace W] [CompleteSpace E] (hab : a ≤ b) (hα : (1 / 3 : ℝ) < (α : ℝ))
   (hα1 : (α : ℝ) ≤ 1) (X : HolderRoughPath B α (Set.Icc a b)) {x : ℝ → V} (hx : ContDiff ℝ 1 x)
-  (hX1 : ∀ s t : Set.Icc a b, X.1.1 (s, t) = x t - x s)
-  (hX2 : ∀ s t : Set.Icc a b, X.1.2 (s, t) = ∫ r in (s : ℝ)..(t : ℝ), B (x r - x s) (deriv x r))
+  (hX1 : ∀ s t : Set.Icc a b, X.val.1 (s, t) = x t - x s)
+  (hX2 : ∀ s t : Set.Icc a b, X.val.2 (s, t) = ∫ r in (s : ℝ)..(t : ℝ), B (x r - x s) (deriv x r))
   (Λ : (V →L[ℝ] V →L[ℝ] E) →L[ℝ] (W →L[ℝ] E))
   (hΛ : ∀ (Φ : V →L[ℝ] V →L[ℝ] E) (u v : V), Λ Φ (B u v) = Φ u v) (L : E →L[ℝ] (V →L[ℝ] E))
 include hα hα1 hx hX1 hX2 hΛ
@@ -387,17 +390,17 @@ include hα hα1 hx hX1 hX2 hΛ
 defines a controlled solution of `RoughPath.IsLinearRDESolution` ($1/3 < \alpha \le 1$). -/
 theorem isLinearRDESolution_of_contDiff_ode {y₀ : E} {y : ℝ → E} (hy : ContDiff ℝ 1 y)
     (hya : y a = y₀) (hode : ∀ t ∈ Set.Icc a b, deriv y t = L (y t) (deriv x t)) :
-    ∃ Y : ControlledPath α a b hab X.1.1 E,
+    ∃ Y : ControlledPath α a b hab X.val.1 E,
       (∀ t : Set.Icc a b, Y.path t = y t) ∧ IsLinearRDESolution hab X Λ L y₀ Y := by
   -- Step 1: Package `(y|_{[a, b]}, L ∘ y|_{[a, b]})` as a controlled path over `X`.
   have hctrl := isControlledPath_of_contDiff_ode hab hα1 hx hX1 L hy hode
-  let Y := ControlledPath.ofIsControlledPath (hab := hab) (X := X.1.1)
+  let Y := ControlledPath.ofIsControlledPath (hab := hab) (X := X.val.1)
     (fun t : Set.Icc a b ↦ y t) (fun t : Set.Icc a b ↦ L (y t)) hctrl
   -- Step 2: Identify its rough integral with `y t - y₀` via the Bochner integral representation.
   refine ⟨Y, fun _ ↦ rfl, rfl, fun t ↦ ?_⟩
   rw [roughIntegral_eq_intervalIntegral_of_contDiff hab hα hα1 X hx hX1 hX2 Λ hΛ (Y.mapCLM L),
     coe_controlledBasepoint, intervalIntegral.integral_congr (g := deriv y) fun r hr ↦ by
-      have hr_I := Set.uIcc_subset_Icc (Set.left_mem_Icc.mpr hab) t.2 hr
+      have hr_I := Set.uIcc_subset_Icc (Set.left_mem_Icc.mpr hab) t.property hr
       rw [ControlledPath.mapCLM_path, Set.projIcc_of_mem hab hr_I, hode r hr_I]; rfl,
     intervalIntegral.integral_eq_sub_of_hasDerivAt (fun r _ ↦ (hy.differentiable_one r).hasDerivAt)
       (hy.continuous_deriv_one.intervalIntegrable _ _), hya]

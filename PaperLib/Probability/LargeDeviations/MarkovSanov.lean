@@ -16,8 +16,8 @@ public import TauCeti.Probability.Process.MarkovChain
 
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.MeasureTheory.Measure.LevyProkhorovMetric
-import Mathlib.Topology.ContinuousMap.Bounded.Basic
 import TauCeti.Data.EReal.Operations
+import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Basic
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Borel
 
 /-!
@@ -55,13 +55,18 @@ infrastructure on top of `TauCeti.Probability`:
   `ProbabilityTheory.convex_markovSanovRate_toReal`
 * `ProbabilityTheory.tiltedMatrix`, `ProbabilityTheory.isIrreducible_tiltedMatrix`,
   `ProbabilityTheory.integral_exp_pairSum_markovChainLaw`
+
+## References
+
+* Haricharan Balasundaram, V. Arvind Rameshwar, *The Asymptotics of Language Model Alignment
+  with Memory*, arXiv:2610.01828 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
 
 open Filter Finset Matrix MeasureTheory ProbabilityTheory InformationTheory Set Topology
 open TauCeti.Probability
-open scoped BoundedContinuousFunction ENNReal Matrix NNReal
+open scoped ENNReal Matrix NNReal
 
 namespace ProbabilityTheory
 
@@ -78,12 +83,12 @@ variable {α : Type*} [MeasurableSpace α]
 /-- The empirical pair measure `(n + 1)⁻¹ ∑_{k=0}^n δ_{(ω k, ω (k + 1))}` of a trajectory
 `ω : ℕ → α` over `n + 1` transitions. -/
 noncomputable def empiricalPairMeasure (ω : ℕ → α) (n : ℕ) : ProbabilityMeasure (α × α) :=
-  empiricalMeasureOfFintype (fun k : Fin (n + 1) ↦ (ω k.1, ω (k.1 + 1)))
+  empiricalMeasureOfFintype (fun k : Fin (n + 1) ↦ (ω k.val, ω (k.val + 1)))
 
 /-- Definitional expansion of `empiricalPairMeasure`. -/
 theorem empiricalPairMeasure_def (ω : ℕ → α) (n : ℕ) :
     empiricalPairMeasure ω n =
-      empiricalMeasureOfFintype (fun k : Fin (n + 1) ↦ (ω k.1, ω (k.1 + 1))) := rfl
+      empiricalMeasureOfFintype (fun k : Fin (n + 1) ↦ (ω k.val, ω (k.val + 1))) := rfl
 
 /-- The empirical pair measure of a finite trajectory prefix `y : Fin (n + 2) → α`. -/
 noncomputable def seqEmpiricalPairMeasure {n : ℕ} (y : Fin (n + 2) → α) :
@@ -97,7 +102,7 @@ theorem seqEmpiricalPairMeasure_def {n : ℕ} (y : Fin (n + 2) → α) :
 
 /-- Factoring `empiricalPairMeasure` through the finite prefix projection `Fin (n + 2) → α`. -/
 theorem empiricalPairMeasure_eq_seqEmpiricalPairMeasure (ω : ℕ → α) (n : ℕ) :
-    empiricalPairMeasure ω n = seqEmpiricalPairMeasure (fun i : Fin (n + 2) ↦ ω i.1) := rfl
+    empiricalPairMeasure ω n = seqEmpiricalPairMeasure (fun i : Fin (n + 2) ↦ ω i.val) := rfl
 
 /-- Real singleton evaluation of `empiricalPairMeasure`. -/
 @[simp, grind =]
@@ -105,19 +110,19 @@ theorem empiricalPairMeasure_real_singleton [MeasurableSingletonClass α] [Decid
     (ω : ℕ → α) (n : ℕ) (a b : α) :
     (empiricalPairMeasure ω n {(a, b)} : ℝ) =
       ((n + 1 : ℕ) : ℝ)⁻¹ *
-        ∑ k : Fin (n + 1), if ω k.1 = a ∧ ω (k.1 + 1) = b then (1 : ℝ) else 0 := by
+        ∑ k : Fin (n + 1), if ω k.val = a ∧ ω (k.val + 1) = b then (1 : ℝ) else 0 := by
   rw [← ProbabilityMeasure.measureReal_eq_coe_coeFn, empiricalPairMeasure_def, Measure.real,
     empiricalMeasureOfFintype_apply (measurableSet_singleton (a, b)), Fintype.card_fin,
     ENNReal.toReal_mul, ENNReal.toReal_inv, ENNReal.toReal_natCast, ENNReal.toReal_sum]
   · congr 1
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    by_cases hk : ω k.1 = a ∧ ω (k.1 + 1) = b
+    by_cases hk : ω k.val = a ∧ ω (k.val + 1) = b
     · simp [hk]
-    · have hp : (ω k.1, ω (k.1 + 1)) ≠ (a, b) :=
+    · have hp : (ω k.val, ω (k.val + 1)) ≠ (a, b) :=
         fun h ↦ hk ⟨congrArg Prod.fst h, congrArg Prod.snd h⟩
       simp [hk, hp]
   · intro k _
-    by_cases hp : (ω k.1, ω (k.1 + 1)) = (a, b) <;> simp [hp]
+    by_cases hp : (ω k.val, ω (k.val + 1)) = (a, b) <;> simp [hp]
 
 /-- Real singleton evaluation of `seqEmpiricalPairMeasure`. -/
 @[simp, grind =]
@@ -145,7 +150,8 @@ theorem measurable_empiricalPairMeasure (n : ℕ) :
     Measurable fun ω : ℕ → α ↦ empiricalPairMeasure ω n := by
   unfold empiricalPairMeasure
   exact measurable_empiricalMeasureOfFintype.comp <|
-    .of_eval fun k : Fin (n + 1) ↦ (measurable_pi_apply k.1).prodMk (measurable_pi_apply (k.1 + 1))
+    .of_eval fun k : Fin (n +
+        1) ↦ (measurable_pi_apply k.val).prodMk (measurable_pi_apply (k.val + 1))
 
 /-- `seqEmpiricalPairMeasure` is continuous on `Fin (n + 2) → α` for any topology on `α`. -/
 @[fun_prop]
@@ -167,20 +173,8 @@ section DiscreteTopologyHelpers
 Borel spaces. -/
 theorem continuous_measureReal_singleton {β : Type*} [TopologicalSpace β]
     [DiscreteTopology β] [MeasurableSpace β] [BorelSpace β] (b : β) :
-    Continuous fun μ : ProbabilityMeasure β ↦ (μ : Measure β).real {b} := by
-  classical
-  have hcl : IsClopen ({b} : Set β) := ⟨isClosed_singleton, isOpen_discrete {b}⟩
-  let f : β →ᵇ ℝ := ⟨⟨Set.indicator {b} (fun _ ↦ (1 : ℝ)),
-    continuous_const.indicator fun a ha ↦ absurd ha (by simp)⟩,
-    1, fun x y ↦ by by_cases hx : x = b <;> by_cases hy : y = b <;> simp [hx, hy]⟩
-  have heq : (fun μ : ProbabilityMeasure β ↦ (μ : Measure β).real {b}) =
-      fun μ : ProbabilityMeasure β ↦ ∫ x, f x ∂(μ : Measure β) := by
-    ext μ
-    change (μ : Measure β).real {b} =
-      ∫ x, ({b} : Set β).indicator (fun _ ↦ (1 : ℝ)) x ∂(μ : Measure β)
-    rw [integral_indicator (measurableSet_singleton b), setIntegral_const, smul_eq_mul, mul_one]
-  rw [heq]
-  exact ProbabilityMeasure.continuous_integral_boundedContinuousFunction f
+    Continuous fun μ : ProbabilityMeasure β ↦ (μ : Measure β).real {b} :=
+  ProbabilityMeasure.continuous_measureReal_of_isClopen ⟨isClosed_singleton, isOpen_discrete {b}⟩
 
 /-- Weak convergence on a finite discrete Borel space is implied by singleton convergence. -/
 theorem tendsto_probabilityMeasure_of_forall_singleton {β : Type*} [Finite β]
@@ -458,7 +452,7 @@ theorem markovChainLaw_prefix_singleton_eq_ofReal
     (ν : α → ℝ) (hν : IsProbDist ν) (P : Matrix α α ℝ) (hP : IsStochasticMatrix P)
     (m : ℕ) (y : Fin (m + 1) → α) :
     ((markovChainLaw hν.toPMF.toMeasure (markovKernelOfMatrix P hP)).map
-      (fun x (i : Fin (m + 1)) ↦ x i.1)) {y} =
+      (fun x (i : Fin (m + 1)) ↦ x i.val)) {y} =
       ENNReal.ofReal (ν (y 0) * ∏ i : Fin m, P (y i.castSucc) (y i.succ)) := by
   rw [markovChainLaw_map_prefix_apply_singleton]
   simp only [PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton _),
@@ -1136,7 +1130,7 @@ theorem integral_exp_pairSum_markovChainLaw [Fintype α] [DecidableEq α]
     [MeasurableSpace α] [MeasurableSingletonClass α]
     (κ : Kernel α α) [IsMarkovKernel κ] (ν : Measure α)
     (f : α × α → ℝ) (n : ℕ) :
-    ∫⁻ ω, ENNReal.ofReal (Real.exp (∑ k : Fin (n + 1), f (ω k.1, ω (k.1 + 1))))
+    ∫⁻ ω, ENNReal.ofReal (Real.exp (∑ k : Fin (n + 1), f (ω k.val, ω (k.val + 1))))
       ∂markovChainLaw ν κ =
       ∑ i : α, ν {i} *
         ∑ j : α,
@@ -1145,7 +1139,7 @@ theorem integral_exp_pairSum_markovChainLaw [Fintype α] [DecidableEq α]
   let M : α → α → ℝ := fun a b ↦ P a b * Real.exp (f (a, b))
   have hP_nonneg : ∀ a b, 0 ≤ P a b := fun _ _ ↦ measureReal_nonneg
   have hM_nonneg : ∀ a b, 0 ≤ M a b := fun a b ↦ mul_nonneg (hP_nonneg a b) (Real.exp_pos _).le
-  let proj : (ℕ → α) → (Fin (n + 2) → α) := fun ω i ↦ ω i.1
+  let proj : (ℕ → α) → (Fin (n + 2) → α) := fun ω i ↦ ω i.val
   have hproj_meas : Measurable proj := by fun_prop
   let g : (Fin (n + 2) → α) → ℝ≥0∞ := fun w ↦
     ENNReal.ofReal (Real.exp (∑ k : Fin (n + 1), f (w k.castSucc, w k.succ)))
@@ -1167,7 +1161,7 @@ theorem integral_exp_pairSum_markovChainLaw [Fintype α] [DecidableEq α]
       rfl
     rw [hprod_M]
     ring
-  calc ∫⁻ ω, ENNReal.ofReal (Real.exp (∑ k : Fin (n + 1), f (ω k.1, ω (k.1 + 1))))
+  calc ∫⁻ ω, ENNReal.ofReal (Real.exp (∑ k : Fin (n + 1), f (ω k.val, ω (k.val + 1))))
         ∂markovChainLaw ν κ
       = ∫⁻ ω, g (proj ω) ∂markovChainLaw ν κ := rfl
     _ = ∫⁻ w, g w ∂((markovChainLaw ν κ).map proj) :=

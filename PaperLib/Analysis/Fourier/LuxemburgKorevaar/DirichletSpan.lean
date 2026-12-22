@@ -60,6 +60,12 @@ $\mathcal{H}_{\Lambda, S}(a, b)$ via half-plane Dirichlet series on $\{\mathrm{R
   `MeasureTheory.mem_expIntervalSpanClosure_iff`,
   `MeasureTheory.luxemburgKorevaar_dirichlet_witness`,
   `MeasureTheory.not_mem_expIntervalSpanClosure_one_sub_witness`
+
+## References
+
+* Elias Zikkos, Gajath Gunatillake, *Hereditary completeness of Exponential systems
+  $\{e^{\lambda_n t}\}_{n=1}^{\infty}$ in their closed span in $L^2 (a, b)$ and Spectral
+  Synthesis*, arXiv:2401.01132 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

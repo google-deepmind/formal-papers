@@ -6,8 +6,6 @@ import PaperLib.NumberTheory.LSeries.Continuation
 import Mathlib.NumberTheory.LSeries.Linearity
 import TauCeti.Algebra.BigOperators.Intervals
 
-import all TauCeti.NumberTheory.LSeries.Convergence
-
 /-!
 # Cahen's Abscissa Formulas and Separating Alternating Witnesses
 
@@ -52,6 +50,11 @@ canonical alternating and alternating-harmonic Dirichlet series:
   `LSeries.cahenTailAbscissa_neg_one_pow_add_one_div`,
   `LSeries.limsup_cahenTerm_log_two_sub_sum_neg_one_pow_add_one_div`: separating abscissa, special
   value $\log 2$, and tail growth exponent $-1$ for $f_1(n) = (-1)^{n+1} / n$.
+
+## References
+
+* Shai Haran, *Meditations on the Farey Fractal*, arXiv:2105.14537 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -421,7 +424,7 @@ private lemma abscissaOfConv_le_cahenTailAbscissa {f : ℕ → ℂ}
       rw [← LSeries.sum_Icc_one_term_eq_sum_range_succ,
         Finset.sum_congr rfl fun k hk ↦ hterm_eq k (Finset.mem_Icc.mp hk).1,
         LSeries.sum_Icc_sub_pred_mul R u hN1]
-    exact ⟨_, (tendsto_add_atTop_iff_nat 1).mp hconv_succ⟩
+    exact TauCeti.LSeriesConverges_iff_tendsto.mpr ⟨_, (tendsto_add_atTop_iff_nat 1).mp hconv_succ⟩
 
 private lemma cahenTailAbscissa_le_abscissaOfConv {f : ℕ → ℂ}
     (hf : TauCeti.LSeriesConverges f 0) :
@@ -598,7 +601,13 @@ theorem TauCeti.LSeries.abscissaOfConv_neg_one_pow :
   have hcongr : TauCeti.LSeries.abscissaOfConv (fun n ↦ (-1 : ℂ) ^ (n + 1)) =
       TauCeti.LSeries.abscissaOfConv (fun n ↦ (-1 : ℂ) ^ n) := by
     rw [heq]
-    exact congrArg sInf (congrArg _ (Set.ext fun x ↦ TauCeti.LSeriesConverges.neg_iff))
+    refine le_antisymm
+      (TauCeti.LSeries.abscissaOfConv_le_of_forall_lt_LSeriesConverges fun y hy ↦
+        TauCeti.LSeriesConverges.neg_iff.mpr
+          (TauCeti.LSeriesConverges_of_abscissaOfConv_lt_re (s := y) (by simpa using hy)))
+      (TauCeti.LSeries.abscissaOfConv_le_of_forall_lt_LSeriesConverges fun y hy ↦
+        TauCeti.LSeriesConverges.neg_iff.mp
+          (TauCeti.LSeriesConverges_of_abscissaOfConv_lt_re (s := y) (by simpa using hy)))
   exact hcongr.symm.trans TauCeti.LSeries.abscissaOfConv_neg_one_pow_add_one
 
 /-- Exact abscissa of absolute convergence for $f_0(n) = (-1)^{n+1}$: $\sigma_a(f_0) = 1$. -/

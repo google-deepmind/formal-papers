@@ -5,6 +5,7 @@ public import Mathlib.Order.Filter.CardinalInter
 public import Mathlib.Order.Filter.Ultrafilter.Defs
 public import Mathlib.SetTheory.Cardinal.Cofinality.Club
 
+import Mathlib.Data.Finset.Max
 import Mathlib.Order.Filter.Ultrafilter.Basic
 
 /-!
@@ -39,6 +40,11 @@ cofinality (`Order.HasDiamond.hasClubPrinciple`) and requires uncountable cofina
   `Order.isStationary_iff_compl_notMem_clubFilter`, and `Order.isFineNormal_clubFilter`.
 - `Order.resIio`, `Order.IsLimitElement`, `Order.HasDiamond`, `Order.HasWeakDiamond`,
   `Order.HasVeryWeakDiamond`, `Order.HasClubPrinciple`: guessing principles and continuum jump.
+
+## References
+
+* Frédéric Mynard, Jerzy Wojciechowski, *When is a category of adherence-determined convergences
+  simple?*, arXiv:2112.11954 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -377,7 +383,7 @@ theorem IsNormal.cardinalInterFilter_of_forall_Ioi_mem {α : Type*} [LinearOrder
     classical
     let f : α → Set α := fun b ↦ if h : ∃ s : 𝒮, g s = b then (h.choose : Set α) else Set.univ
     have hf : ∀ b < z, f b ∈ F := fun b _ ↦ by
-      dsimp only [f]; split_ifs with h; exacts [hs h.choose.1 h.choose.2, univ_mem]
+      dsimp only [f]; split_ifs with h; exacts [hs h.choose.val h.choose.property, univ_mem]
     refine mem_of_superset (hF.biInter_Iio_mem (hIoi z) hf) fun x hx ↦
       Set.mem_sInter.mpr fun s hs𝒮 ↦ ?_
     let s₀ : 𝒮 := ⟨s, hs𝒮⟩
@@ -496,7 +502,7 @@ theorem clubFilter_neBot [Nonempty α] (hα : Order.cof α ≠ ℵ₀) : (clubFi
 theorem sInter_mem_clubFilter (hα : Order.cof α ≠ ℵ₀) {𝒮 : Set (Set α)} (h𝒮 : #𝒮 < Order.cof α)
     (hmem : ∀ A ∈ 𝒮, A ∈ clubFilter α hα) : ⋂₀ 𝒮 ∈ clubFilter α hα := by
   choose f hf_sub hf_club using fun A (hA : A ∈ 𝒮) ↦ hmem A hA
-  let t : Set (Set α) := Set.range fun p : 𝒮 ↦ f p.1 p.2
+  let t : Set (Set α) := Set.range fun p : 𝒮 ↦ f p.val p.property
   have ht_club : ∀ C ∈ t, IsClub C := by rintro _ ⟨⟨A, hA⟩, rfl⟩; exact hf_club A hA
   exact ⟨⋂₀ t, fun x hx A hA ↦ hf_sub A hA (hx (f A hA) ⟨⟨A, hA⟩, rfl⟩),
     IsClub.sInter hα (mk_range_le.trans_lt h𝒮) ht_club⟩
@@ -512,8 +518,8 @@ theorem isStationary_iff_compl_notMem_clubFilter (hα : Order.cof α ≠ ℵ₀)
   rw [IsStationary, mem_clubFilter_iff]; push Not
   refine forall_congr' fun C ↦ ?_
   rw [Set.subset_compl_iff_disjoint_left, Set.disjoint_iff_inter_eq_empty]
-  exact ⟨fun h hSC hC ↦ Set.nonempty_iff_ne_empty.mp (h hC) hSC,
-    fun h hC ↦ Set.nonempty_iff_ne_empty.mpr fun hSC ↦ h hSC hC⟩
+  exact ⟨fun h hSC hC ↦ Set.ne_empty_iff_nonempty.mpr (h hC) hSC,
+    fun h hC ↦ Set.ne_empty_iff_nonempty.mp fun hSC ↦ h hSC hC⟩
 
 /-- On a well-founded regular cardinal order with `Order.cof α ≠ ℵ₀`, clubs are closed under
 `Set.diagInter`. -/
@@ -570,14 +576,14 @@ section ResIioAndLimitPreorder
 variable {α β : Type*} [Preorder α]
 
 /-- Restriction of `f : α → β` to the strict initial segment `Set.Iio a = {x : α | x < a}`. -/
-def resIio (f : α → β) (a : α) : Set.Iio a → β := fun x ↦ f x.1
+def resIio (f : α → β) (a : α) : Set.Iio a → β := fun x ↦ f x.val
 
 /-- Unfolding equation for `Order.resIio`. -/
-theorem resIio_def (f : α → β) (a : α) : resIio f a = fun x ↦ f x.1 := rfl
+theorem resIio_def (f : α → β) (a : α) : resIio f a = fun x ↦ f x.val := rfl
 
 /-- Evaluation of `Order.resIio` on an element `x : Set.Iio a`. -/
 @[simp, grind =]
-theorem resIio_apply (f : α → β) (a : α) (x : Set.Iio a) : resIio f a x = f x.1 := rfl
+theorem resIio_apply (f : α → β) (a : α) (x : Set.Iio a) : resIio f a x = f x.val := rfl
 
 /-- An element `a` of a preorder `α` is a limit element if `Set.Iio a` is nonempty and has no
 greatest element (`∀ x < a, ∃ y, x < y ∧ y < a`). -/
@@ -805,10 +811,12 @@ theorem HasClubPrinciple.isStationary_isLimitElement (h : HasClubPrinciple α) :
   exact (hS_stat Set.univ IsCofinal.univ).mono fun _ ha ↦ ha.1
 
 private def orderIsoIio (e : α ≃o β) (a : α) : Set.Iio a ≃o Set.Iio (e a) where
-  toFun x := ⟨e x.1, Set.mem_Iio.mpr (e.lt_iff_lt.mpr x.2)⟩
-  invFun y := ⟨e.symm y.1, Set.mem_Iio.mpr (by rw [← e.lt_iff_lt, e.apply_symm_apply]; exact y.2)⟩
-  left_inv x := Subtype.ext (e.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (e.apply_symm_apply y.1)
+  toFun x := ⟨e x.val, Set.mem_Iio.mpr (e.lt_iff_lt.mpr x.property)⟩
+  invFun y := ⟨e.symm y.val, Set.mem_Iio.mpr <| by
+    rw [← e.lt_iff_lt, e.apply_symm_apply]
+    exact y.property⟩
+  left_inv x := Subtype.ext (e.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (e.apply_symm_apply y.val)
   map_rel_iff' := e.le_iff_le
 
 private lemma _root_.OrderIso.isCofinal_preimage (e : α ≃o β) {S : Set β} (hS : IsCofinal S) :
@@ -819,7 +827,8 @@ private lemma _root_.OrderIso.isCofinal_preimage (e : α ≃o β) {S : Set β} (
 
 private lemma _root_.OrderIso.isClub_preimage (e : α ≃o β) {C : Set β} (hC : IsClub C) :
     IsClub (e ⁻¹' C) := by
-  refine ⟨dirSupClosed_iff_of_linearOrder.mpr fun d hd hd₀ a ha ↦ ?_, e.isCofinal_preimage hC.2⟩
+  refine ⟨dirSupClosed_iff_of_linearOrder.mpr fun d hd hd₀ a ha ↦ ?_,
+    e.isCofinal_preimage hC.isCofinal⟩
   refine hC.isLUB_mem (Set.image_subset_iff.mpr hd) (hd₀.image e)
     ⟨by rintro _ ⟨x, hx, rfl⟩; exact e.monotone (ha.1 hx), fun b hb ↦ ?_⟩
   rw [← e.le_symm_apply]
@@ -832,11 +841,11 @@ private lemma _root_.OrderIso.isStationary_preimage (e : α ≃o β) {S : Set β
 
 private lemma _root_.OrderIso.guessing_symm_eq (e : α ≃o β)
     (F : (a : α) → (Set.Iio a → Bool) → Bool) (f : α → Bool) (a : α) :
-    F (e.symm (e a)) (fun x ↦ f (e.symm ((orderIsoIio e.symm (e a)).symm x).1)) =
+    F (e.symm (e a)) (fun x ↦ f (e.symm ((orderIsoIio e.symm (e a)).symm x).val)) =
       F a (resIio f a) := by
-  have h1 : F (e.symm (e a)) (fun x ↦ f (e.symm ((orderIsoIio e.symm (e a)).symm x).1)) =
+  have h1 : F (e.symm (e a)) (fun x ↦ f (e.symm ((orderIsoIio e.symm (e a)).symm x).val)) =
       F (e.symm (e a)) (resIio f (e.symm (e a))) :=
-    congrArg (F (e.symm (e a))) (funext fun x ↦ congrArg f (e.symm_apply_apply x.1))
+    congrArg (F (e.symm (e a))) (funext fun x ↦ congrArg f (e.symm_apply_apply x.val))
   exact h1.trans (congrArg (fun z ↦ F z (resIio f z)) (e.symm_apply_apply a))
 
 private lemma _root_.OrderIso.hasDiamond_of_symm (e : α ≃o β) (hβ : HasDiamond β) :
@@ -845,7 +854,7 @@ private lemma _root_.OrderIso.hasDiamond_of_symm (e : α ≃o β) (hβ : HasDiam
   refine ⟨fun a ↦ orderIsoIio e a ⁻¹' S (e a), fun A ↦
     (e.isStationary_preimage (hS (e.symm ⁻¹' A))).mono fun a ha ↦ ?_⟩
   ext x
-  exact (Iff.of_eq (congrArg (· ∈ A) (e.symm_apply_apply x.1))).symm.trans
+  exact (Iff.of_eq (congrArg (· ∈ A) (e.symm_apply_apply x.val))).symm.trans
     (Set.ext_iff.mp ha (orderIsoIio e a x))
 
 /-- Order-isomorphism invariance of Jensen's diamond principle $\Diamond_\alpha$. -/
@@ -926,7 +935,7 @@ theorem not_hasClubPrinciple_of_orderTop [OrderTop α] : ¬ HasClubPrinciple α 
   subst hc_eq
   obtain ⟨x₀, hx₀⟩ := hlim.1
   obtain ⟨y₀, hy₀, _⟩ := hS_cof ⊤ hlim ⟨x₀, hx₀⟩
-  exact y₀.2.ne (hc_sub y₀ hy₀)
+  exact y₀.property.ne (hc_sub y₀ hy₀)
 
 end GuessingLinearOrder
 
@@ -945,17 +954,17 @@ theorem HasVeryWeakDiamond.two_power_mk_Iio_lt.{u} {α : Type u} [LinearOrder α
   let F : (a : α) → (Set.Iio a → Bool) → Bool := fun a k ↦
     if ha : a₀ ≤ a then
       !(e (fun x : Set.Iio a₀ ↦
-        ULift.up (k ⟨x.1, Set.mem_Iio.mpr ((Set.mem_Iio.mp x.2).trans_le ha)⟩)) a).down
+        ULift.up (k ⟨x.val, Set.mem_Iio.mpr ((Set.mem_Iio.mp x.property).trans_le ha)⟩)) a).down
     else false
   obtain ⟨g, hg⟩ := h F
   let k₀ : Set.Iio a₀ → ULift.{u} Bool := e.symm (fun a ↦ ULift.up (g a))
   let f : α → Bool := fun x ↦ if hx : x < a₀ then (k₀ ⟨x, Set.mem_Iio.mpr hx⟩).down else false
   obtain ⟨c, hc_mem, hc_ge⟩ := hg f a₀
-  have hfk : (fun x : Set.Iio a₀ ↦ ULift.up (f x.1)) = k₀ := by
+  have hfk : (fun x : Set.Iio a₀ ↦ ULift.up (f x.val)) = k₀ := by
     funext ⟨x, hx⟩
     have hx' : x < a₀ := Set.mem_Iio.mp hx
     simp only [f, hx', ↓reduceDIte, ULift.up_down]
-  have hfe : e (fun x : Set.Iio a₀ ↦ ULift.up (f x.1)) = fun a ↦ ULift.up (g a) :=
+  have hfe : e (fun x : Set.Iio a₀ ↦ ULift.up (f x.val)) = fun a ↦ ULift.up (g a) :=
     hfk ▸ e.apply_symm_apply _
   have hc_eq : F c (resIio f c) = g c := hc_mem
   simp only [F, resIio, hc_ge, ↓reduceDIte, hfe] at hc_eq
@@ -1046,16 +1055,16 @@ theorem HasClubPrinciple.aleph0_lt_cof {α : Type*} [LinearOrder α]
       refine ((Set.finite_lt_nat N).image f).subset ?_
       rintro _ ⟨x, hx, rfl⟩
       obtain ⟨n, hn⟩ := ha_sub x hx
-      exact ⟨n, hf_mono.lt_iff_lt.mp (hn.trans_lt (x.2.trans_le haN)), hn⟩
+      exact ⟨n, hf_mono.lt_iff_lt.mp (hn.trans_lt (x.property.trans_le haN)), hn⟩
     obtain ⟨x₀, hx₀⟩ := ha_lim.1
     obtain ⟨y₀, hy₀, _⟩ := hS_cof a ha_lim ⟨x₀, hx₀⟩
-    have hFne : hfin.toFinset.Nonempty := ⟨y₀.1, hfin.mem_toFinset.mpr ⟨y₀, hy₀, rfl⟩⟩
+    have hFne : hfin.toFinset.Nonempty := ⟨y₀.val, hfin.mem_toFinset.mpr ⟨y₀, hy₀, rfl⟩⟩
     let m := hfin.toFinset.max' hFne
     have hm_mem : m ∈ Subtype.val '' S a := hfin.mem_toFinset.mp (Finset.max'_mem _ hFne)
     obtain ⟨⟨m', hm'lt⟩, _, hm'_eq⟩ := hm_mem
     obtain ⟨z, hmz, hza⟩ := ha_lim.2 m' hm'lt
     obtain ⟨w, hwS, hzw⟩ := hS_cof a ha_lim ⟨z, hza⟩
-    have hwm : w.1 ≤ m := Finset.le_max' _ w.1 (hfin.mem_toFinset.mpr ⟨w, hwS, rfl⟩)
+    have hwm : w.val ≤ m := Finset.le_max' _ w.val (hfin.mem_toFinset.mpr ⟨w, hwS, rfl⟩)
     rw [← hm'_eq] at hwm
     exact (hmz.trans_le hzw).not_ge hwm
 

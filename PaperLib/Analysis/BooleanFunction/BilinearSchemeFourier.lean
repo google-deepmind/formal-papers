@@ -49,6 +49,11 @@ for basis-invariant $(1, \eta)$-pseudorandom Boolean functions.
   `BooleanFunction.bilinear_rankOne_col_fourth_moment_le`:
   global expectation bound $\mathbb{E}[f] \le \eta$, hyperplane coefficient bound
   $(2^\ell - 1)|\widehat{f}(u \otimes v)| \le \eta$, and single-column fourth-moment bound.
+
+## References
+
+* Yuval Filmus, Anqi Li, Dor Minzer, *An FKN Theorem for the Binary Grassmann Scheme*,
+  arXiv:2608.11320 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -89,10 +94,10 @@ private def fintypeDualZMod2 (G : Type*) [AddCommGroup G] [Module (ZMod 2) G] [F
 
 private lemma sum_ne_zero_subtype {G : Type*} [AddCommMonoid G] [Fintype G] [DecidableEq G]
     (g : G → ℝ) (hg : g 0 = 0) :
-    ∑ x : {x : G // x ≠ 0}, g x.1 = ∑ x : G, g x := by
+    ∑ x : {x : G // x ≠ 0}, g x.val = ∑ x : G, g x := by
   rw [← Finset.add_sum_erase Finset.univ g (Finset.mem_univ 0), hg, zero_add]
-  refine Finset.sum_bij (fun x _ ↦ x.1)
-    (fun x _ ↦ Finset.mem_erase.mpr ⟨x.2, Finset.mem_univ _⟩)
+  refine Finset.sum_bij (fun x _ ↦ x.val)
+    (fun x _ ↦ Finset.mem_erase.mpr ⟨x.property, Finset.mem_univ _⟩)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun x hx ↦ ⟨⟨x, (Finset.mem_erase.mp hx).1⟩, Finset.mem_univ _, rfl⟩)
     (fun _ _ ↦ rfl)
@@ -210,7 +215,7 @@ theorem rank_rankOneMatrix_eq_one {n ℓ : ℕ} {u : Fin n → ZMod 2} {v : Fin 
   have hmem : u ∈ LinearMap.range (rankOneMatrix u v).mulVecLin := ⟨Pi.single j₀ 1, hmul⟩
   have hne : LinearMap.range (rankOneMatrix u v).mulVecLin ≠ ⊥ := fun hbot ↦ by
     rw [hbot] at hmem; exact hu hmem
-  rw [Matrix.rank]; exact Submodule.one_le_finrank_iff.mpr hne
+  rw [← Matrix.finrank_range_mulVecLin]; exact Submodule.one_le_finrank_iff.mpr hne
 
 /-- Characterization of rank-1 matrices over $\mathbb{F}_2$ as nonzero outer products
 $u \otimes v$. -/
@@ -221,13 +226,13 @@ theorem rank_eq_one_iff_exists_rankOneMatrix {n ℓ : ℕ} (α : Matrix (Fin n) 
   constructor
   · intro h
     have hne_bot : LinearMap.range α.mulVecLin ≠ ⊥ := fun hbot ↦ by
-      rw [Matrix.rank, hbot, finrank_bot] at h
+      rw [← Matrix.finrank_range_mulVecLin, hbot, finrank_bot] at h
       omega
     obtain ⟨u, hu_mem, hu0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hne_bot
     have hspan_eq : (ZMod 2 ∙ u) = LinearMap.range α.mulVecLin :=
       Submodule.eq_of_le_of_finrank_eq
         (Submodule.span_le.mpr (Set.singleton_subset_iff.mpr hu_mem))
-        (by rw [finrank_span_singleton hu0, ← Matrix.rank, h])
+        (by rw [finrank_span_singleton hu0, Matrix.finrank_range_mulVecLin, h])
     let v : Fin ℓ → ZMod 2 := fun j ↦ if (fun i ↦ α i j) = 0 then 0 else 1
     have hcol : ∀ j : Fin ℓ, (fun i ↦ α i j) ∈ ZMod 2 ∙ u := fun j ↦ by
       rw [hspan_eq]
@@ -257,7 +262,7 @@ factors $u \neq 0$, $v \neq 0$. -/
 theorem rankOneMatrix_injective {n ℓ : ℕ} :
     Function.Injective
       (fun p : {u : Fin n → ZMod 2 // u ≠ 0} × {v : Fin ℓ → ZMod 2 // v ≠ 0} ↦
-        rankOneMatrix p.1.1 p.2.1) := by
+        rankOneMatrix p.1.val p.2.val) := by
   rintro ⟨⟨u₁, hu₁⟩, ⟨v₁, hv₁⟩⟩ ⟨⟨u₂, hu₂⟩, ⟨v₂, hv₂⟩⟩ h
   obtain ⟨i₀, hi₀⟩ := Function.ne_iff.mp hu₁
   obtain ⟨j₀, hj₀⟩ := Function.ne_iff.mp hv₁
@@ -279,7 +284,7 @@ theorem rankOneMatrix_eq_iff {n ℓ : ℕ} {u₁ u₂ : Fin n → ZMod 2} {v₁ 
     rankOneMatrix u₁ v₁ = rankOneMatrix u₂ v₂ ↔ u₁ = u₂ ∧ v₁ = v₂ := by
   refine ⟨fun h ↦ ?_, by rintro ⟨rfl, rfl⟩; rfl⟩
   have hinj := @rankOneMatrix_injective n ℓ ⟨⟨u₁, hu₁⟩, ⟨v₁, hv₁⟩⟩ ⟨⟨u₂, hu₂⟩, ⟨v₂, hv₂⟩⟩ h
-  exact ⟨congrArg (fun p ↦ p.1.1) hinj, congrArg (fun p ↦ p.2.1) hinj⟩
+  exact ⟨congrArg (fun p ↦ p.1.val) hinj, congrArg (fun p ↦ p.2.val) hinj⟩
 
 /-- Adjoint identity for right matrix multiplication in `BooleanFunction.matrixDotEquiv`:
 $\langle u \otimes v, M B \rangle = \langle u \otimes (B v), M \rangle$. -/
@@ -315,11 +320,12 @@ pairs of nonzero vectors $(u, v)$. -/
 lemma sum_rankOne_eq_subtype {n ℓ : ℕ} (g : Matrix (Fin n) (Fin ℓ) (ZMod 2) → ℝ) :
     (∑ α : Matrix (Fin n) (Fin ℓ) (ZMod 2), if α.rank = 1 then g α else 0) =
       ∑ p : {u : Fin n → ZMod 2 // u ≠ 0} × {v : Fin ℓ → ZMod 2 // v ≠ 0},
-        g (rankOneMatrix p.1.1 p.2.1) := by
+        g (rankOneMatrix p.1.val p.2.val) := by
   classical
   rw [← Finset.sum_filter]; symm
-  refine Finset.sum_bij (fun p _ ↦ rankOneMatrix p.1.1 p.2.1)
-    (fun p _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, rank_rankOneMatrix_eq_one p.1.2 p.2.2⟩)
+  refine Finset.sum_bij (fun p _ ↦ rankOneMatrix p.1.val p.2.val)
+    (fun p _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, rank_rankOneMatrix_eq_one p.1.property
+        p.2.property⟩)
     (fun _ _ _ _ h ↦ rankOneMatrix_injective h)
     (fun α hα ↦ by
       obtain ⟨u, v, hu, hv, rfl⟩ :=
@@ -554,12 +560,12 @@ private lemma exists_gl_mulVec_eq {ℓ : ℕ} {v₁ v₂ : Fin ℓ → ZMod 2}
   let σ₀ := Fintype.equivOfCardEq (by simp [Fintype.card_subtype_compl, hcard] :
     Fintype.card {x : I₁ // x ≠ p₁} = Fintype.card {y : I₂ // y ≠ p₂})
   let σ : I₁ ≃ I₂ :=
-    { toFun := fun x ↦ if hx : x = p₁ then p₂ else (σ₀ ⟨x, hx⟩).1
-      invFun := fun y ↦ if hy : y = p₂ then p₁ else (σ₀.symm ⟨y, hy⟩).1
+    { toFun := fun x ↦ if hx : x = p₁ then p₂ else (σ₀ ⟨x, hx⟩).val
+      invFun := fun y ↦ if hy : y = p₂ then p₁ else (σ₀.symm ⟨y, hy⟩).val
       left_inv := fun x ↦ by
-        by_cases hx : x = p₁ <;> [simp [hx]; simp [hx, (σ₀ ⟨x, hx⟩).2]]
+        by_cases hx : x = p₁ <;> [simp [hx]; simp [hx, (σ₀ ⟨x, hx⟩).property]]
       right_inv := fun y ↦ by
-        by_cases hy : y = p₂ <;> [simp [hy]; simp [hy, (σ₀.symm ⟨y, hy⟩).2]] }
+        by_cases hy : y = p₂ <;> [simp [hy]; simp [hy, (σ₀.symm ⟨y, hy⟩).property]] }
   let e : (Fin ℓ → ZMod 2) ≃ₗ[ZMod 2] (Fin ℓ → ZMod 2) := b₁.equiv b₂ σ
   let B := Matrix.GeneralLinearGroup.toLin.symm (LinearMap.GeneralLinearGroup.ofLinearEquiv e)
   refine ⟨B, ?_⟩
@@ -668,10 +674,10 @@ private lemma sum_filter_eq_card_of_isBooleanValued {n ℓ : ℕ}
 private def colSplitEquiv (n ℓ : ℕ) (j₀ : Fin ℓ) :
     Matrix (Fin n) (Fin ℓ) (ZMod 2) ≃
       (Fin n → ZMod 2) × (Fin n → {j : Fin ℓ // j ≠ j₀} → ZMod 2) where
-  toFun M := (fun i ↦ M i j₀, fun i j ↦ M i j.1)
+  toFun M := (fun i ↦ M i j₀, fun i j ↦ M i j.val)
   invFun p i j := if h : j = j₀ then p.1 i else p.2 i ⟨j, h⟩
   left_inv M := by ext i j; by_cases h : j = j₀ <;> simp [h]
-  right_inv p := Prod.ext (by ext i; simp) (by ext i j; simp [j.2])
+  right_inv p := Prod.ext (by ext i; simp) (by ext i j; simp [j.property])
 
 private def colFilter {n ℓ : ℕ} (j₀ : Fin ℓ) (x : Fin n → ZMod 2) :
     Finset (Matrix (Fin n) (Fin ℓ) (ZMod 2)) :=
@@ -686,15 +692,15 @@ private lemma card_colFilter {n ℓ : ℕ} (j₀ : Fin ℓ) (x : Fin n → ZMod 
   classical
   rw [colFilter, ← Fintype.card_coe]
   refine Fintype.card_congr
-    { toFun := fun M i j ↦ (M.1 : Matrix (Fin n) (Fin ℓ) (ZMod 2)) i j.1
+    { toFun := fun M i j ↦ (M.val : Matrix (Fin n) (Fin ℓ) (ZMod 2)) i j.val
       invFun := fun y ↦ ⟨Matrix.of fun i j ↦ if h : j = j₀ then x i else y i ⟨j, h⟩,
         Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun i ↦ by simp⟩⟩
       left_inv := fun M ↦ Subtype.ext (Matrix.ext fun i j ↦ by
-        have hM : ∀ k, M.1 k j₀ = x k := (Finset.mem_filter.mp M.2).2
+        have hM : ∀ k, M.val k j₀ = x k := (Finset.mem_filter.mp M.property).2
         by_cases h : j = j₀
         · subst h; simp [hM i]
         · simp [h])
-      right_inv := fun y ↦ by ext i j; simp [j.2] }
+      right_inv := fun y ↦ by ext i j; simp [j.property] }
 
 private lemma card_matrix_eq_card_fin_mul_colFilter {n ℓ : ℕ} (j₀ : Fin ℓ)
     (x : Fin n → ZMod 2) :
@@ -813,9 +819,9 @@ private lemma card_hyperFilter {n ℓ : ℕ} (W : Submodule (ZMod 2) (Fin n → 
     (hyperFilter (ℓ := ℓ) W).card = 2 ^ ((n - 1) * ℓ) := by
   classical
   let eqv : ↥(hyperFilter (ℓ := ℓ) W) ≃ (Fin ℓ → W) :=
-    { toFun := fun M j ↦ ⟨fun i ↦ M.1 i j, mem_hyperFilter.mp M.2 j⟩
-      invFun := fun p ↦ ⟨Matrix.of fun i j ↦ (p j).1 i,
-        mem_hyperFilter.mpr fun j ↦ (p j).2⟩
+    { toFun := fun M j ↦ ⟨fun i ↦ M.val i j, mem_hyperFilter.mp M.property j⟩
+      invFun := fun p ↦ ⟨Matrix.of fun i j ↦ (p j).val i,
+        mem_hyperFilter.mpr fun j ↦ (p j).property⟩
       left_inv := fun _ ↦ Subtype.ext (Matrix.ext fun _ _ ↦ rfl)
       right_inv := fun _ ↦ rfl }
   have hdim : Module.finrank (ZMod 2) W = n - 1 := by omega
@@ -916,12 +922,12 @@ theorem bilinear_rankOne_col_fourth_moment_le {n ℓ : ℕ} {η : ℝ}
     {f : Matrix (Fin n) (Fin ℓ) (ZMod 2) → ℝ}
     (hf_bool : IsBooleanValued f) (hf_pr : IsLevelOnePseudorandom η f) (j₀ : Fin ℓ) :
     (∑ u : Fin 4 → {u : Fin n → ZMod 2 // u ≠ 0},
-      if (u 0).1 + (u 1).1 + (u 2).1 + (u 3).1 = 0 then
+      if (u 0).val + (u 1).val + (u 2).val + (u 3).val = 0 then
         ∏ k : Fin 4,
-          walshFourier f (matrixDotEquiv n ℓ (rankOneMatrix (u k).1 (Pi.single j₀ 1)))
+          walshFourier f (matrixDotEquiv n ℓ (rankOneMatrix (u k).val (Pi.single j₀ 1)))
       else 0) ≤
       η ^ 2 * ∑ u : {u : Fin n → ZMod 2 // u ≠ 0},
-        (walshFourier f (matrixDotEquiv n ℓ (rankOneMatrix u.1 (Pi.single j₀ 1)))) ^ 2 := by
+        (walshFourier f (matrixDotEquiv n ℓ (rankOneMatrix u.val (Pi.single j₀ 1)))) ^ 2 := by
   classical
   have hℓ : 1 ≤ ℓ := Nat.succ_le_of_lt (Nat.lt_of_le_of_lt (Nat.zero_le _) j₀.isLt)
   let v₀ : Fin ℓ → ZMod 2 := Pi.single j₀ 1
@@ -942,7 +948,7 @@ theorem bilinear_rankOne_col_fourth_moment_le {n ℓ : ℕ} {η : ℝ}
       dsimp only [a, v₀]; simp [hu]
   have hg_inv : ∀ x : Fin n → ZMod 2,
       g x = ∑ u : {u : Fin n → ZMod 2 // u ≠ 0},
-        a u.1 * zmod2Sign (dotProductDualEquiv n u.1 x) := fun x ↦ by
+        a u.val * zmod2Sign (dotProductDualEquiv n u.val x) := fun x ↦ by
     let _ := fintypeDualZMod2 (Fin n → ZMod 2)
     have hg0 : walshFourier g (dotProductDualEquiv n 0) *
         zmod2Sign (dotProductDualEquiv n 0 x) = 0 := by rw [hwf 0]; simp
@@ -952,42 +958,43 @@ theorem bilinear_rankOne_col_fourth_moment_le {n ℓ : ℕ} {η : ℝ}
     dsimp only [LinearEquiv.coe_toEquiv]
     rw [← sum_ne_zero_subtype (fun u ↦ walshFourier g (dotProductDualEquiv n u) *
       zmod2Sign (dotProductDualEquiv n u x)) hg0]
-    exact Finset.sum_congr rfl fun u _ ↦ by simp [hwf, u.2]
+    exact Finset.sum_congr rfl fun u _ ↦ by simp [hwf, u.property]
   have hpi : (Fintype.piFinset fun _ : Fin 4 ↦
       (Finset.univ : Finset {u : Fin n → ZMod 2 // u ≠ 0})) = Finset.univ := by ext p; simp
   have hpow4 : ∀ x : Fin n → ZMod 2,
-      (g x) ^ 4 = ∑ u : Fin 4 → {u : Fin n → ZMod 2 // u ≠ 0}, (∏ k : Fin 4, a (u k).1) *
-        zmod2Sign (dotProductDualEquiv n ((u 0).1 + (u 1).1 + (u 2).1 + (u 3).1) x) :=
+      (g x) ^ 4 = ∑ u : Fin 4 → {u : Fin n → ZMod 2 // u ≠ 0}, (∏ k : Fin 4, a (u k).val) *
+        zmod2Sign (dotProductDualEquiv n ((u 0).val + (u 1).val + (u 2).val + (u 3).val) x) :=
     fun x ↦ by
       rw [hg_inv x, Finset.sum_pow', hpi]
       refine Finset.sum_congr rfl fun u _ ↦ ?_
       rw [Finset.prod_mul_distrib]
       simp only [Fin.prod_univ_four, map_add, LinearMap.add_apply, zmod2Sign_add]
   have hmoment : ∑ u : Fin 4 → {u : Fin n → ZMod 2 // u ≠ 0},
-      (if (u 0).1 + (u 1).1 + (u 2).1 + (u 3).1 = 0 then ∏ k : Fin 4, a (u k).1 else 0) =
+      (if (u 0).val + (u 1).val + (u 2).val + (u 3).val = 0 then ∏ k : Fin 4, a (u k).val else 0) =
       (Fintype.card (Fin n → ZMod 2) : ℝ)⁻¹ * ∑ x : Fin n → ZMod 2, (g x) ^ 4 := by
     simp_rw [hpow4]; rw [Finset.sum_comm, Finset.mul_sum]
     refine Finset.sum_congr rfl fun u _ ↦ ?_
     have hprod_mul : (Fintype.card (Fin n → ZMod 2) : ℝ)⁻¹ *
-        ∑ x : Fin n → ZMod 2, (∏ k : Fin 4, a (u k).1) *
-          zmod2Sign (dotProductDualEquiv n ((u 0).1 + (u 1).1 + (u 2).1 + (u 3).1) x) =
-        (∏ k : Fin 4, a (u k).1) * ((Fintype.card (Fin n → ZMod 2) : ℝ)⁻¹ *
+        ∑ x : Fin n → ZMod 2, (∏ k : Fin 4, a (u k).val) *
+          zmod2Sign (dotProductDualEquiv n ((u 0).val + (u 1).val + (u 2).val + (u 3).val) x) =
+        (∏ k : Fin 4, a (u k).val) * ((Fintype.card (Fin n → ZMod 2) : ℝ)⁻¹ *
           ∑ x : Fin n → ZMod 2,
-            zmod2Sign (dotProductDualEquiv n ((u 0).1 + (u 1).1 + (u 2).1 + (u 3).1) x)) := by
+            zmod2Sign (dotProductDualEquiv n ((u 0).val + (u 1).val + (u 2).val +
+                (u 3).val) x)) := by
       rw [← Finset.mul_sum, mul_left_comm]
     rw [hprod_mul]
-    by_cases h0 : (u 0).1 + (u 1).1 + (u 2).1 + (u 3).1 = 0
+    by_cases h0 : (u 0).val + (u 1).val + (u 2).val + (u 3).val = 0
     · rw [h0, map_zero]
       simp
-    · have hne : dotProductDualEquiv n ((u 0).1 + (u 1).1 + (u 2).1 + (u 3).1) ≠ 0 :=
+    · have hne : dotProductDualEquiv n ((u 0).val + (u 1).val + (u 2).val + (u 3).val) ≠ 0 :=
         (LinearEquiv.map_ne_zero_iff (dotProductDualEquiv n)).mpr h0
       have hsum : ∑ x : Fin n → ZMod 2,
-          zmod2Sign (dotProductDualEquiv n ((u 0).1 + (u 1).1 + (u 2).1 + (u 3).1) x) = 0 :=
+          zmod2Sign (dotProductDualEquiv n ((u 0).val + (u 1).val + (u 2).val + (u 3).val) x) = 0 :=
         sum_zmod2Sign_eq_zero_of_ne hne
       rw [hsum]
       simp [h0]
   have h2nd : (Fintype.card (Fin n → ZMod 2) : ℝ)⁻¹ * ∑ x : Fin n → ZMod 2, (g x) ^ 2 =
-      ∑ u : {u : Fin n → ZMod 2 // u ≠ 0}, (a u.1) ^ 2 := by
+      ∑ u : {u : Fin n → ZMod 2 // u ≠ 0}, (a u.val) ^ 2 := by
     let _ := fintypeDualZMod2 (Fin n → ZMod 2)
     have h0 : (walshFourier g (dotProductDualEquiv n 0)) ^ 2 = 0 := by
       rw [hwf 0]; simp
@@ -995,10 +1002,10 @@ theorem bilinear_rankOne_col_fourth_moment_le {n ℓ : ℕ} {η : ℝ}
         (walshFourier g γ) ^ 2) (fun _ ↦ rfl)).symm]
     dsimp only [LinearEquiv.coe_toEquiv]
     rw [← sum_ne_zero_subtype (fun u ↦ (walshFourier g (dotProductDualEquiv n u)) ^ 2) h0]
-    exact Finset.sum_congr rfl fun u _ ↦ by simp [hwf, u.2]
+    exact Finset.sum_congr rfl fun u _ ↦ by simp [hwf, u.property]
   change (∑ u : Fin 4 → {u : Fin n → ZMod 2 // u ≠ 0},
-      if (u 0).1 + (u 1).1 + (u 2).1 + (u 3).1 = 0 then ∏ k : Fin 4, a (u k).1 else 0) ≤
-    η ^ 2 * ∑ u : {u : Fin n → ZMod 2 // u ≠ 0}, (a u.1) ^ 2
+      if (u 0).val + (u 1).val + (u 2).val + (u 3).val = 0 then ∏ k : Fin 4, a (u k).val else 0) ≤
+    η ^ 2 * ∑ u : {u : Fin n → ZMod 2 // u ≠ 0}, (a u.val) ^ 2
   rw [hmoment, ← h2nd, ← mul_assoc, mul_comm (η ^ 2), mul_assoc]
   refine mul_le_mul_of_nonneg_left ?_ (inv_nonneg.mpr (Nat.cast_nonneg _))
   rw [Finset.mul_sum]; refine Finset.sum_le_sum fun x _ ↦ ?_

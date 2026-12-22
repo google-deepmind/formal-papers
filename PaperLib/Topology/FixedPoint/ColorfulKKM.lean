@@ -29,6 +29,11 @@ specializations and sharp positive and negative witnesses on `kkmSimplex (Fin 2)
   KKM theorems deduced from Gale's colorful KKM theorem.
 - `colorfulKKMPosCover`, `colorfulKKMNoTopoCover`, `colorfulKKMNoFullCover`: concrete positive
   and hypothesis-sharpness witnesses on `kkmSimplex (Fin 2)`.
+
+## References
+
+* Daniel McGinnis, Shira Zerbib, *Line transversals in families of connected sets in the plane*,
+  arXiv:2103.05565 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -182,7 +187,7 @@ private lemma openDistanceWeight_pos_iff {X : Type*} [MetricSpace X] {U : Set X}
   split_ifs with h
   · have hU_univ : U = Set.univ := Set.compl_empty_iff.mp h
     simp [hU_univ]
-  · have hne : (Uᶜ).Nonempty := Set.nonempty_iff_ne_empty.mpr h
+  · have hne : (Uᶜ).Nonempty := Set.ne_empty_iff_nonempty.mp h
     simpa only [Set.mem_compl_iff, not_not] using
       (hU.isClosed_compl.notMem_iff_infDist_pos hne).symm
 
@@ -257,7 +262,7 @@ private lemma colStochAvg_sum {ι : Type*} [Fintype ι] [Nonempty ι]
 private lemma exists_fixed_colStochAvg_ge {ι : Type*} [Fintype ι] [Nonempty ι]
     {B : ι → ι → Set (kkmSimplex ι)} (hB_open : ∀ i j, IsOpen (B i j))
     (hB_cov : ∀ i (x : kkmSimplex ι), ∃ j, x ∈ B i j)
-    (hB_supp : ∀ i j (x : kkmSimplex ι), x ∈ B i j → 0 < x.1 j) :
+    (hB_supp : ∀ i j (x : kkmSimplex ι), x ∈ B i j → 0 < x.val j) :
     ∃ xStar : kkmSimplex ι, ∀ j, (1 : ℝ) ≤ ∑ i, rowStochWeight B xStar i j := by
   let n : ℝ := (Fintype.card ι : ℝ)
   have hn_pos : 0 < n := Nat.cast_pos.mpr Fintype.card_pos
@@ -271,21 +276,21 @@ private lemma exists_fixed_colStochAvg_ge {ι : Type*} [Fintype ι] [Nonempty ι
     continuous_const.max
       (continuous_const.sub ((continuous_finsetSum _ fun i _ ↦
         continuous_rowStochWeight hB_open hB_cov i j).div_const n))
-  let fVal : kkmSimplex ι → ι → ℝ := fun x j ↦ (x.1 j + g x j) / (1 + S x)
+  let fVal : kkmSimplex ι → ι → ℝ := fun x j ↦ (x.val j + g x j) / (1 + S x)
   have hf_mem : ∀ x, fVal x ∈ kkmSimplex ι := fun x ↦ by
-    refine ⟨fun j ↦ div_nonneg (add_nonneg (x.2.1 j) (hg_nn x j)) (hS_pos x).le, ?_⟩
-    simp only [fVal, ← Finset.sum_div, Finset.sum_add_distrib, x.2.2]
+    refine ⟨fun j ↦ div_nonneg (add_nonneg (x.property.1 j) (hg_nn x j)) (hS_pos x).le, ?_⟩
+    simp only [fVal, ← Finset.sum_div, Finset.sum_add_distrib, x.property.2]
     exact div_self (hS_pos x).ne'
   have hf_cont : Continuous fVal := continuous_pi fun j ↦
-    (((continuous_apply j).comp continuous_subtype_val).add (hg_cont j)).div
+    (((continuous_apply j).comp continuous_subtypeVal).add (hg_cont j)).div
       (continuous_const.add (continuous_finsetSum _ fun k _ ↦ hg_cont k))
       fun x ↦ (hS_pos x).ne'
   let f : C(kkmSimplex ι, kkmSimplex ι) :=
     ⟨fun x ↦ ⟨fVal x, hf_mem x⟩, hf_cont.subtype_mk hf_mem⟩
   obtain ⟨xStar, hfix⟩ := TauCeti.brouwerFixedPoint_compactConvex
     (isCompact_kkmSimplex ι) (convex_kkmSimplex ι) (kkmSimplex_nonempty ι) f
-  have hfix_coord : ∀ j, S xStar * xStar.1 j = g xStar j := fun j ↦ by
-    have heq : (xStar.1 j + g xStar j) / (1 + S xStar) = xStar.1 j :=
+  have hfix_coord : ∀ j, S xStar * xStar.val j = g xStar j := fun j ↦ by
+    have heq : (xStar.val j + g xStar j) / (1 + S xStar) = xStar.val j :=
       congr_fun (congr_arg Subtype.val hfix.eq) j
     have hmul := (div_eq_iff (hS_pos xStar).ne').mp heq
     linarith
@@ -294,8 +299,8 @@ private lemma exists_fixed_colStochAvg_ge {ι : Type*} [Fintype ι] [Nonempty ι
     have hS_gt : 0 < S xStar :=
       lt_of_le_of_ne (Finset.sum_nonneg fun k _ ↦ hg_nn xStar k) (Ne.symm hne)
     have hlt_inv : ∀ j, colStochAvg B xStar j < 1 / n := fun j ↦ by
-      have hx_pos : 0 < xStar.1 j := by
-        refine lt_of_le_of_ne (xStar.2.1 j) fun hj0 ↦ ?_
+      have hx_pos : 0 < xStar.val j := by
+        refine lt_of_le_of_ne (xStar.property.1 j) fun hj0 ↦ ?_
         have hcol_zero : colStochAvg B xStar j = 0 := by
           have hzero_row : ∀ i, rowStochWeight B xStar i j = 0 := fun i ↦ by
             by_contra hrow_ne
@@ -303,7 +308,7 @@ private lemma exists_fixed_colStochAvg_ge {ι : Type*} [Fintype ι] [Nonempty ι
               lt_of_le_of_ne (rowStochWeight_nonneg B xStar i j) (Ne.symm hrow_ne)
             have hmem : xStar ∈ B i j :=
               (rowStochWeight_pos_iff hB_open hB_cov xStar i j).mp hrow_pos
-            have hpos_coord : 0 < xStar.1 j := hB_supp i j xStar hmem
+            have hpos_coord : 0 < xStar.val j := hB_supp i j xStar hmem
             linarith [hj0]
           simp [colStochAvg, hzero_row]
         have hEq := hfix_coord j
@@ -374,16 +379,16 @@ theorem gale_colorful_kkm_open_subtype {ι : Type*} [Fintype ι] [Nonempty ι] [
     (hcover : ∀ i (I : Set ι),
       ((↑) : kkmSimplex ι → ι → ℝ) ⁻¹' simplicialFace ι I ⊆ ⋃ j ∈ I, A i j) :
     ∃ π : Equiv.Perm ι, (⋂ j, A (π j) j).Nonempty := by
-  let B : ι → ι → Set (kkmSimplex ι) := fun i j ↦ A i j ∩ {x : kkmSimplex ι | 0 < x.1 j}
+  let B : ι → ι → Set (kkmSimplex ι) := fun i j ↦ A i j ∩ {x : kkmSimplex ι | 0 < x.val j}
   have hB_open : ∀ i j, IsOpen (B i j) := fun i j ↦
     (hopen i j).inter
-      (isOpen_lt continuous_const ((continuous_apply j).comp continuous_subtype_val))
+      (isOpen_lt continuous_const ((continuous_apply j).comp continuous_subtypeVal))
   have hB_cov : ∀ i (x : kkmSimplex ι), ∃ j, x ∈ B i j := fun i x ↦ by
-    have hx_face : x ∈ ((↑) : kkmSimplex ι → ι → ℝ) ⁻¹' simplicialFace ι {j | 0 < x.1 j} :=
-      mem_simplicialFace_support x.2
-    rcases Set.mem_iUnion₂.mp (hcover i {j | 0 < x.1 j} hx_face) with ⟨j, hj_pos, hj_mem⟩
+    have hx_face : x ∈ ((↑) : kkmSimplex ι → ι → ℝ) ⁻¹' simplicialFace ι {j | 0 < x.val j} :=
+      mem_simplicialFace_support x.property
+    rcases Set.mem_iUnion₂.mp (hcover i {j | 0 < x.val j} hx_face) with ⟨j, hj_pos, hj_mem⟩
     exact ⟨j, hj_mem, hj_pos⟩
-  have hB_supp : ∀ i j (x : kkmSimplex ι), x ∈ B i j → 0 < x.1 j := fun _ _ _ hx ↦ hx.2
+  have hB_supp : ∀ i j (x : kkmSimplex ι), x ∈ B i j → 0 < x.val j := fun _ _ _ hx ↦ hx.2
   obtain ⟨xStar, hxStar⟩ := exists_fixed_colStochAvg_ge hB_open hB_cov hB_supp
   obtain ⟨π, hπ⟩ := exists_perm_pos_of_row_eq_one_col_ge_one (rowStochWeight B xStar)
     (rowStochWeight_nonneg B xStar) (rowStochWeight_sum hB_open hB_cov xStar) hxStar
@@ -409,7 +414,7 @@ theorem gale_colorful_kkm_open {ι : Type*} [Fintype ι] [Nonempty ι] [Decidabl
     rcases Set.mem_iUnion₂.mp (hcover i I hx) with ⟨j, hjI, hjA⟩
     exact Set.mem_iUnion₂.mpr ⟨j, hjI, hjA⟩
   obtain ⟨π, ⟨x, hx⟩⟩ := gale_colorful_kkm_open_subtype hopen hcover'
-  exact ⟨π, x.1, Set.mem_iInter.mpr fun j ↦ Set.mem_iInter.mp hx j, x.2⟩
+  exact ⟨π, x.val, Set.mem_iInter.mpr fun j ↦ Set.mem_iInter.mp hx j, x.property⟩
 
 /-- Row-indexed permutation form of **Gale's Colorful KKM Theorem (Open-Cover Form)**: under the
 hypotheses of `gale_colorful_kkm_open`, there exists a permutation $\pi \in \mathfrak{S}_\iota$ such
@@ -521,7 +526,7 @@ theorem gale_colorful_kkm_closed {ι : Type*} [Fintype ι] [Nonempty ι] [Decida
     rcases Set.mem_iUnion₂.mp (hcover i I hx) with ⟨j, hjI, hjA⟩
     exact Set.mem_iUnion₂.mpr ⟨j, hjI, hjA⟩
   obtain ⟨π, ⟨x, hx⟩⟩ := gale_colorful_kkm_closed_subtype hclosed hcover'
-  exact ⟨π, x.1, Set.mem_iInter.mpr fun j ↦ Set.mem_iInter.mp hx j, x.2⟩
+  exact ⟨π, x.val, Set.mem_iInter.mpr fun j ↦ Set.mem_iInter.mp hx j, x.property⟩
 
 /-- Row-indexed permutation form of **Gale's Colorful KKM Theorem (Closed-Cover Form)**. -/
 theorem gale_colorful_kkm_closed_perm_row {ι : Type*} [Fintype ι] [Nonempty ι] [DecidableEq ι]
@@ -600,7 +605,7 @@ def colorfulKKMPosCover (i j : Fin 2) : Set (Fin 2 → ℝ) :=
 -/
 lemma isOpen_colorfulKKMPosCover (i j : Fin 2) :
     IsOpen (((↑) : kkmSimplex (Fin 2) → Fin 2 → ℝ) ⁻¹' colorfulKKMPosCover i j) := by
-  refine IsOpen.preimage continuous_subtype_val ?_
+  refine IsOpen.preimage continuous_subtypeVal ?_
   fin_cases i <;> fin_cases j <;> simp only [colorfulKKMPosCover]
   · exact isOpen_lt continuous_const (continuous_apply 0)
   · exact isOpen_lt (continuous_apply 0) continuous_const
@@ -767,7 +772,7 @@ def colorfulKKMNoFullCover (i j : Fin 2) : Set (Fin 2 → ℝ) :=
 /-- Every set in `colorfulKKMNoFullCover` is open in `kkmSimplex (Fin 2)`. -/
 lemma isOpen_colorfulKKMNoFullCover (i j : Fin 2) :
     IsOpen (((↑) : kkmSimplex (Fin 2) → Fin 2 → ℝ) ⁻¹' colorfulKKMNoFullCover i j) := by
-  refine IsOpen.preimage continuous_subtype_val ?_
+  refine IsOpen.preimage continuous_subtypeVal ?_
   fin_cases i <;> fin_cases j <;> simp only [colorfulKKMNoFullCover]
   · exact isOpen_lt continuous_const (continuous_apply 0)
   · exact isOpen_lt (continuous_apply 0) continuous_const

@@ -108,7 +108,7 @@ private lemma continuous_annulusToTorus : Continuous annulusToTorus := by
   unfold annulusToTorus; fun_prop
 
 private lemma annulusToTorus_stripToAnnulus (z : annulusStrip) :
-    annulusToTorus (stripToAnnulus z) = torusCover z.1 := by
+    annulusToTorus (stripToAnnulus z) = torusCover z.val := by
   simp only [annulusToTorus, stripToAnnulus_apply, torusCover_apply, homeomorphCircle_coe]
 
 private lemma annulusToTorus_surjective : Surjective annulusToTorus := fun p ↦ by
@@ -116,7 +116,7 @@ private lemma annulusToTorus_surjective : Surjective annulusToTorus := fun p ↦
   let z' : annulusStrip := ⟨⟨z.re, Int.fract z.im⟩, Int.fract_nonneg _, (Int.fract_lt_one _).le⟩
   refine ⟨stripToAnnulus z', ?_⟩
   rw [annulusToTorus_stripToAnnulus, ← hz]
-  have h1 : z = z'.1 + ((0 : ℤ) : ℂ) + (⌊z.im⌋ : ℂ) * Complex.I := by
+  have h1 : z = z'.val + ((0 : ℤ) : ℂ) + (⌊z.im⌋ : ℂ) * Complex.I := by
     apply Complex.ext
     · simp [z']
     · simp only [z', Complex.add_im, Complex.intCast_im, Complex.mul_im, Complex.intCast_re,
@@ -139,17 +139,18 @@ private lemma annulusToTorus_eq_iff {p₁ p₂ : CompactAnnulus} :
       exact mul_left_cancel₀ h2pi this
     have hk_le : |k| ≤ 1 := by
       have h1 : |(p₁.2 : ℝ) - (p₂.2 : ℝ)| ≤ 1 :=
-        abs_le.mpr ⟨by linarith [p₁.2.2.1, p₂.2.2.2], by linarith [p₁.2.2.2, p₂.2.2.1]⟩
+        abs_le.mpr ⟨by linarith [p₁.2.property.1, p₂.2.property.2], by linarith [p₁.2.property.2,
+            p₂.2.property.1]⟩
       rw [hdiff] at h1; exact_mod_cast h1
     have hkbd := abs_le.mp hk_le
     rcases (show k = 0 ∨ k = 1 ∨ k = -1 by omega) with rfl | rfl | rfl
     · left; exact Prod.ext hθ (Subtype.ext (by simp at hdiff; linarith))
     · right; refine ⟨hθ, Or.inr ⟨?_, ?_⟩⟩
-      · simp at hdiff; linarith [p₁.2.2.2, p₂.2.2.1]
-      · simp at hdiff; linarith [p₁.2.2.2, p₂.2.2.1]
+      · simp at hdiff; linarith [p₁.2.property.2, p₂.2.property.1]
+      · simp at hdiff; linarith [p₁.2.property.2, p₂.2.property.1]
     · right; refine ⟨hθ, Or.inl ⟨?_, ?_⟩⟩
-      · simp at hdiff; linarith [p₁.2.2.1, p₂.2.2.2]
-      · simp at hdiff; linarith [p₁.2.2.1, p₂.2.2.2]
+      · simp at hdiff; linarith [p₁.2.property.1, p₂.2.property.2]
+      · simp at hdiff; linarith [p₁.2.property.1, p₂.2.property.2]
   · rintro (rfl | ⟨hθ, ⟨h1, h2⟩ | ⟨h1, h2⟩⟩)
     · rfl
     · simp only [annulusToTorus, hθ, h1, h2, mul_zero, mul_one, Circle.exp_zero,
@@ -161,8 +162,7 @@ private lemma annulusToTorus_eq_iff {p₁ p₂ : CompactAnnulus} :
 and fixes the meridian `S¹ × {1}` pointwise lies in `Homeomorph.isotopyIdentitySubgroup`. -/
 private lemma mem_isotopyIdentitySubgroup_of_fix_meridian
     (h : Circle × Circle ≃ₜ Circle × Circle)
-    (hhom : (h : C(Circle × Circle, Circle × Circle)).Homotopic
-      (ContinuousMap.id (Circle × Circle)))
+    (hhom : h.toContinuousMap.Homotopic (ContinuousMap.id (Circle × Circle)))
     (hfix : ∀ u : Circle, h (u, 1) = (u, 1)) :
     h ∈ Homeomorph.isotopyIdentitySubgroup (Circle × Circle) := by
   obtain ⟨F, hFshift, hFcov⟩ := exists_z2Equiv_lift_of_homotopic_id h hhom
@@ -356,17 +356,17 @@ private lemma mem_isotopyIdentitySubgroup_of_fix_meridian
         rw [hn0, Int.cast_zero, zero_mul, sub_zero] at hsh_in
         exact ⟨hsh_in.1.le, hsh_in.2.le⟩
   let F_strip : annulusStrip ≃ₜ annulusStrip :=
-    { toFun := fun z ↦ ⟨F₀ z.1, hF₀_strip z.1 z.2⟩
-      invFun := fun z ↦ ⟨F₀.symm z.1, hF₀symm_strip z.1 z.2⟩
-      left_inv := fun z ↦ Subtype.ext (F₀.symm_apply_apply z.1)
-      right_inv := fun z ↦ Subtype.ext (F₀.apply_symm_apply z.1)
-      continuous_toFun := Continuous.subtype_mk (F₀.continuous.comp continuous_subtype_val) _
+    { toFun := fun z ↦ ⟨F₀ z.val, hF₀_strip z.val z.property⟩
+      invFun := fun z ↦ ⟨F₀.symm z.val, hF₀symm_strip z.val z.property⟩
+      left_inv := fun z ↦ Subtype.ext (F₀.symm_apply_apply z.val)
+      right_inv := fun z ↦ Subtype.ext (F₀.apply_symm_apply z.val)
+      continuous_toFun := Continuous.subtype_mk (F₀.continuous.comp continuous_subtypeVal) _
       continuous_invFun :=
-        Continuous.subtype_mk (F₀.symm.continuous.comp continuous_subtype_val) _ }
+        Continuous.subtype_mk (F₀.symm.continuous.comp continuous_subtypeVal) _ }
   -- Descend `F_strip` to a zero-twist boundary-fixing `h_A : CompactAnnulus ≃ₜ CompactAnnulus`.
   have hstrip_surj : Surjective stripToAnnulus := fun ⟨θ, s⟩ ↦ by
     obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective θ
-    exact ⟨⟨⟨x, s.1⟩, s.2⟩, by rw [stripToAnnulus_apply]⟩
+    exact ⟨⟨⟨x, s.val⟩, s.property⟩, by rw [stripToAnnulus_apply]⟩
   have hq_strip : IsQuotientMap stripToAnnulus :=
     isCoveringMap_stripToAnnulus.isOpenMap.isQuotientMap stripToAnnulus.continuous hstrip_surj
   have hF_strip_per : ∀ z w : annulusStrip, stripToAnnulus z = stripToAnnulus w →
@@ -374,16 +374,16 @@ private lemma mem_isotopyIdentitySubgroup_of_fix_meridian
     intro z w hEq
     obtain ⟨m, hm⟩ := stripToAnnulus_eq_iff.mp hEq
     refine stripToAnnulus_eq_iff.mpr ⟨m, ?_⟩
-    change F₀ z.1 = F₀ w.1 + (m : ℂ)
-    rw [hm]; simpa using hF₀shift w.1 m 0
+    change F₀ z.val = F₀ w.val + (m : ℂ)
+    rw [hm]; simpa using hF₀shift w.val m 0
   have hF_strip_symm_per : ∀ z w : annulusStrip, stripToAnnulus z = stripToAnnulus w →
       stripToAnnulus (F_strip.symm z) = stripToAnnulus (F_strip.symm w) := by
     intro z w hEq
     obtain ⟨m, hm⟩ := stripToAnnulus_eq_iff.mp hEq
     refine stripToAnnulus_eq_iff.mpr ⟨m, ?_⟩
-    change F₀.symm z.1 = F₀.symm w.1 + (m : ℂ)
+    change F₀.symm z.val = F₀.symm w.val + (m : ℂ)
     apply F₀.injective; rw [F₀.apply_symm_apply, hm]
-    simpa [F₀.apply_symm_apply] using (hF₀shift (F₀.symm w.1) m 0).symm
+    simpa [F₀.apply_symm_apply] using (hF₀shift (F₀.symm w.val) m 0).symm
   let hA_fun : CompactAnnulus → CompactAnnulus :=
     fun p ↦ stripToAnnulus (F_strip (hstrip_surj p).choose)
   let hA_inv : CompactAnnulus → CompactAnnulus :=
@@ -412,12 +412,13 @@ private lemma mem_isotopyIdentitySubgroup_of_fix_meridian
     obtain ⟨z, rfl⟩ := hstrip_surj p
     change hA_fun (stripToAnnulus z) = stripToAnnulus z; rw [hhA_cov]
     rcases (mem_annulusBoundary_iff _).mp hp with h0 | h1
-    · have hz0 : z.1 = (z.1.re : ℂ) := Complex.ext rfl (by simpa [stripToAnnulus_apply] using h0)
-      have hFz : F_strip z = z := Subtype.ext (by change F₀ z.1 = z.1; rw [hz0, hF₀_real])
+    · have hz0 : z.val = (z.val.re : ℂ) :=
+        Complex.ext rfl (by simpa [stripToAnnulus_apply] using h0)
+      have hFz : F_strip z = z := Subtype.ext (by change F₀ z.val = z.val; rw [hz0, hF₀_real])
       rw [hFz]
-    · have hz1 : z.1 = (z.1.re : ℂ) + ((1 : ℤ) : ℂ) * Complex.I :=
+    · have hz1 : z.val = (z.val.re : ℂ) + ((1 : ℤ) : ℂ) * Complex.I :=
         Complex.ext (by simp) (by simpa [stripToAnnulus_apply] using h1)
-      have hFz : F_strip z = z := Subtype.ext (by change F₀ z.1 = z.1; rw [hz1, hF₀_intLine])
+      have hFz : F_strip z = z := Subtype.ext (by change F₀ z.val = z.val; rw [hz1, hF₀_intLine])
       rw [hFz]
   have hhA_zero : ∀ G : annulusStrip ≃ₜ annulusStrip,
       (∀ z, stripToAnnulus (G z) = h_A (stripToAnnulus z)) →
@@ -518,7 +519,7 @@ private lemma mem_isotopyIdentitySubgroup_of_fix_meridian
       rw [← AmbientIsotopy.final_apply, ← AmbientIsotopy.finalHomeomorph_apply, hΦA_fin]
     rw [h1]; change annulusToTorus (hA_fun (stripToAnnulus z)) = _
     rw [hhA_cov, annulusToTorus_stripToAnnulus, annulusToTorus_stripToAnnulus]
-    exact hF₀cov z.1
+    exact hF₀cov z.val
   exact Homeomorph.mem_isotopyIdentitySubgroup_iff.mpr ⟨Φ, hΦ_fin⟩
 
 end CutAlongMeridian
@@ -613,14 +614,12 @@ theorem torusDehnNielsenBaerProperty_proved : TorusDehnNielsenBaerProperty := by
       map_zero_left' := fun ⟨u, v⟩ ↦ by simp }
   let Φ_all : AmbientIsotopy (Circle × Circle) := (Φ₁.trans Φ₂).trans (Φ₃.symm.trans Φ_rot)
   let h₁ : Circle × Circle ≃ₜ Circle × Circle := h.trans Φ_all.finalHomeomorph
-  have hh₁_hom : (h₁ : C(Circle × Circle, Circle × Circle)).Homotopic
-      (ContinuousMap.id (Circle × Circle)) := by
-    have hΦ_hom : (Φ_all.finalHomeomorph : C(Circle × Circle, Circle × Circle)).Homotopic
+  have hh₁_hom : h₁.toContinuousMap.Homotopic (ContinuousMap.id (Circle × Circle)) := by
+    have hΦ_hom : Φ_all.finalHomeomorph.toContinuousMap.Homotopic
         (ContinuousMap.id (Circle × Circle)) :=
       (homotopic_id_of_mem_isotopyIdentitySubgroup
         (mem_isotopyIdentitySubgroup_iff.mpr ⟨Φ_all, rfl⟩)).symm
-    have hcomp_hom : (h₁ : C(Circle × Circle, Circle × Circle)).Homotopic
-        (h : C(Circle × Circle, Circle × Circle)) := by
+    have hcomp_hom : h₁.toContinuousMap.Homotopic h.toContinuousMap := by
       obtain ⟨H₁⟩ := hΦ_hom
       refine ⟨{ toFun := fun q ↦ H₁ (q.1, h q.2)
                 continuous_toFun := by fun_prop
@@ -687,7 +686,7 @@ theorem torusDehnNielsenBaerProperty_proved : TorusDehnNielsenBaerProperty := by
       continuous_toFun := by fun_prop
       continuous_invFun := by fun_prop }
   have hψ_orient : circleOrientationHom ψ = 1 := by
-    have hψ_hom : (ψ : C(Circle, Circle)).Homotopic (ContinuousMap.id Circle) := by
+    have hψ_hom : ψ.toContinuousMap.Homotopic (ContinuousMap.id Circle) := by
       obtain ⟨H⟩ := hh₁_hom
       refine ⟨{ toFun := fun q ↦ (H (q.1, (q.2, 1))).1
                 continuous_toFun := by fun_prop
@@ -714,14 +713,12 @@ theorem torusDehnNielsenBaerProperty_proved : TorusDehnNielsenBaerProperty := by
       isHomeomorph_total' := H_S.isHomeomorph
       map_zero_left' := fun ⟨u, v⟩ ↦ Prod.ext (Φ_S.map_zero_left u) rfl }
   let h' : Circle × Circle ≃ₜ Circle × Circle := h₁.trans Φ_S_torus.finalHomeomorph
-  have hh'_hom : (h' : C(Circle × Circle, Circle × Circle)).Homotopic
-      (ContinuousMap.id (Circle × Circle)) := by
-    have hΦ_hom : (Φ_S_torus.finalHomeomorph : C(Circle × Circle, Circle × Circle)).Homotopic
+  have hh'_hom : h'.toContinuousMap.Homotopic (ContinuousMap.id (Circle × Circle)) := by
+    have hΦ_hom : Φ_S_torus.finalHomeomorph.toContinuousMap.Homotopic
         (ContinuousMap.id (Circle × Circle)) :=
       (homotopic_id_of_mem_isotopyIdentitySubgroup
         (mem_isotopyIdentitySubgroup_iff.mpr ⟨Φ_S_torus, rfl⟩)).symm
-    have hcomp_hom : (h' : C(Circle × Circle, Circle × Circle)).Homotopic
-        (h₁ : C(Circle × Circle, Circle × Circle)) := by
+    have hcomp_hom : h'.toContinuousMap.Homotopic h₁.toContinuousMap := by
       obtain ⟨H₁⟩ := hΦ_hom
       refine ⟨{ toFun := fun q ↦ H₁ (q.1, h₁ q.2)
                 continuous_toFun := by fun_prop

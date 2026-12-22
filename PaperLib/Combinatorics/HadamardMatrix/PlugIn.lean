@@ -67,6 +67,11 @@ and the Williamson (`4n`) and Turyn (`2n`) plug-in constructions on top of `Matr
   `Matrix.IsWilliamsonType.rowSum_sq_add_eq_four_mul`,
   `Matrix.exists_gram_sum_not_isHadamard_williamsonArray`,
   `Matrix.exists_gram_sum_rowSum_sq_ne_four_mul`.
+
+## References
+
+* Hadi Kharaghani, Ali Mohammadian, Behruz Tayfeh-Rezaie, *A search for Hadamard matrices of
+  Williamson type*, arXiv:2605.08661 (2026) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

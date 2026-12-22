@@ -89,6 +89,11 @@ identity in three variables.
     `MvPolynomial.isSymmetric_diffProdPoly`, `MvPolynomial.isHomogeneous_diffProdPoly`,
     `MvPolynomial.isTranslationInvariant_diffProdPoly`, `MvPolynomial.diffProdPoly_fin_three_eq`,
     `MvPolynomial.diffProdPoly_fin_two_eq`, `MvPolynomial.not_isTranslationInvariant_X_add_X`.
+
+## References
+
+* Riccardo Camerlo, Carla Massaza, *Reducibility by polynomial functions*, arXiv:2301.12771
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -248,7 +253,7 @@ theorem isTranslationInvariant_iff_forall_translateAlgHom {k : Type*} [Field k] 
   have hQ_eval : ∀ t : k, Polynomial.eval (C t) Q = 0 := fun t ↦ by
     rw [eval_C_translationDefect, h t, sub_self]
   ext j μ
-  simp only [AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply]
+  simp only [AddMonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply]
   let cμ : Polynomial k :=
     ∑ i ∈ Q.support, Polynomial.C ((Q.coeff i).coeff μ) * Polynomial.X ^ i
   have hcμ_eval : ∀ t : k, cμ.eval t = (Polynomial.eval (C t) Q).coeff μ := fun t ↦ by
@@ -333,7 +338,7 @@ theorem isTranslationInvariant_iff_forall_translateAlgHom_of_algebraRat [CommRin
           have hunit : IsUnit (C (algebraMap ℚ R (q : ℚ)) - r) := by
             rw [hdiff]
             have hu : IsUnit ((q - m : ℕ) : R) :=
-              TauCeti.isUnit_natCast_of_ne_zero (by omega)
+              TauCeti.isUnit_natCast_of_ne_zero ℚ (by omega)
             simpa [map_natCast] using hu.map (C : R →+* MvPolynomial σ R)
           exact hunit.mul_right_eq_zero.mp hqq
         have hP'zero := ih P'.natDegree hP'deg (m + 1) P' hP'_eval rfl
@@ -1023,12 +1028,12 @@ theorem isHomogeneous_centeredPsumMonomial {d : ℕ} (e : Fin (Fintype.card σ -
 
 theorem centeredPsumMonomial_mem_symmTranslationInvariantHomogeneousSubmodule [Nonempty σ]
     {d : ℕ} (e : centeredExponents (Fintype.card σ) d) :
-    centeredPsumMonomial (σ := σ) (R := R) e.1 ∈
+    centeredPsumMonomial (σ := σ) (R := R) e.val ∈
       symmTranslationInvariantHomogeneousSubmodule σ R d :=
   (mem_symmTranslationInvariantHomogeneousSubmodule _ _ d _).mpr
-    ⟨isSymmetric_centeredPsumMonomial e.1,
-      isHomogeneous_centeredPsumMonomial e.1 (mem_centeredExponents_iff.mp e.2),
-      isTranslationInvariant_centeredPsumMonomial e.1⟩
+    ⟨isSymmetric_centeredPsumMonomial e.val,
+      isHomogeneous_centeredPsumMonomial e.val (mem_centeredExponents_iff.mp e.property),
+      isTranslationInvariant_centeredPsumMonomial e.val⟩
 
 private theorem centeredPsumMonomial_eq_aeval (e : Fin (Fintype.card σ - 1) → ℕ) :
     centeredPsumMonomial (σ := σ) (R := R) e =
@@ -1042,15 +1047,15 @@ private theorem centeredPsumMonomial_eq_aeval (e : Fin (Fintype.card σ - 1) →
 `symmTranslationInvariantHomogeneousSubmodule σ R d`. -/
 theorem linearIndependent_centeredPsumMonomial [Nonempty σ] (d : ℕ) :
     LinearIndependent R (fun e : centeredExponents (Fintype.card σ) d ↦
-      (⟨centeredPsumMonomial (σ := σ) (R := R) e.1,
+      (⟨centeredPsumMonomial (σ := σ) (R := R) e.val,
         centeredPsumMonomial_mem_symmTranslationInvariantHomogeneousSubmodule e⟩ :
         symmTranslationInvariantHomogeneousSubmodule σ R d)) := by
   classical
   have hlin_mon :
       LinearIndependent R (fun e : centeredExponents (Fintype.card σ) d ↦
-        monomial (Finsupp.equivFunOnFinite.symm e.1) (1 : R)) :=
+        monomial (Finsupp.equivFunOnFinite.symm e.val) (1 : R)) :=
     (basisMonomials (Fin (Fintype.card σ - 1)) R).linearIndependent.comp
-      (fun e : centeredExponents (Fintype.card σ) d ↦ Finsupp.equivFunOnFinite.symm e.1)
+      (fun e : centeredExponents (Fintype.card σ) d ↦ Finsupp.equivFunOnFinite.symm e.val)
       fun _ _ h ↦ Subtype.ext (Finsupp.equivFunOnFinite.symm.injective h)
   have hinj_aeval :
       Function.Injective
@@ -1058,13 +1063,13 @@ theorem linearIndependent_centeredPsumMonomial [Nonempty σ] (d : ℕ) :
     algebraicIndependent_iff_injective_aeval.mp algebraicIndependent_centeredPsum
   have hlin_ambient :
       LinearIndependent R (fun e : centeredExponents (Fintype.card σ) d ↦
-        centeredPsumMonomial (σ := σ) (R := R) e.1) := by
+        centeredPsumMonomial (σ := σ) (R := R) e.val) := by
     let φ : MvPolynomial (Fin (Fintype.card σ - 1)) R →ₗ[R] MvPolynomial σ R :=
       (aeval (R := R)
         (fun i : Fin (Fintype.card σ - 1) ↦ centeredPsum σ R ((i : ℕ) + 2))).toLinearMap
     have hlin_img :
         LinearIndependent R (fun e : centeredExponents (Fintype.card σ) d ↦
-          φ (monomial (Finsupp.equivFunOnFinite.symm e.1) (1 : R))) :=
+          φ (monomial (Finsupp.equivFunOnFinite.symm e.val) (1 : R))) :=
       hlin_mon.map' φ (LinearMap.ker_eq_bot.mpr hinj_aeval)
     have hpt : ∀ e : Fin (Fintype.card σ - 1) → ℕ,
         centeredPsumMonomial (σ := σ) (R := R) e =
@@ -1074,7 +1079,7 @@ theorem linearIndependent_centeredPsumMonomial [Nonempty σ] (d : ℕ) :
       exact centeredPsumMonomial_eq_aeval (σ := σ) (R := R) e
     convert hlin_img using 1
     funext e
-    exact hpt e.1
+    exact hpt e.val
   exact LinearIndependent.of_comp (symmTranslationInvariantHomogeneousSubmodule σ R d).subtype
     hlin_ambient
 
@@ -1082,7 +1087,7 @@ theorem linearIndependent_centeredPsumMonomial [Nonempty σ] (d : ℕ) :
 `symmTranslationInvariantHomogeneousSubmodule σ R d`. -/
 theorem top_le_span_centeredPsumMonomial [Nonempty σ] (d : ℕ) :
     ⊤ ≤ Submodule.span R (Set.range (fun e : centeredExponents (Fintype.card σ) d ↦
-      (⟨centeredPsumMonomial (σ := σ) (R := R) e.1,
+      (⟨centeredPsumMonomial (σ := σ) (R := R) e.val,
         centeredPsumMonomial_mem_symmTranslationInvariantHomogeneousSubmodule e⟩ :
         symmTranslationInvariantHomogeneousSubmodule σ R d))) := by
   classical
@@ -1147,7 +1152,7 @@ noncomputable def centeredPsumBasis [Nonempty σ] (d : ℕ) :
 theorem coe_centeredPsumBasis [Nonempty σ] (d : ℕ)
     (e : centeredExponents (Fintype.card σ) d) :
     ((centeredPsumBasis σ R d e : symmTranslationInvariantHomogeneousSubmodule σ R d) :
-      MvPolynomial σ R) = centeredPsumMonomial (σ := σ) (R := R) e.1 := by
+      MvPolynomial σ R) = centeredPsumMonomial (σ := σ) (R := R) e.val := by
   rw [centeredPsumBasis, Module.Basis.mk_apply]
 
 end LiptrapBasis

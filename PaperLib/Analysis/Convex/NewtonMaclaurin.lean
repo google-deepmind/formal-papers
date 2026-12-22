@@ -42,6 +42,11 @@ Building directly on `PaperLib.Analysis.Convex.Maclaurin` (`Finset.esymmSum`) an
   `Finset.maclaurin_ineq_esymmSum`, `Finset.maclaurin_ineq_esymmSum_rpow`,
   `Finset.newton_ineq_esymmSum_signed_fin3_witness`,
   `Finset.maclaurin_ineq_esymmSum_fin3_witness`.
+
+## References
+
+* Chunmeng Liu, Changjiang Bu, *A tensor's spectral bound on the clique number*,
+  arXiv:2412.19481 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -58,6 +58,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   Press, 1995, `doi:10.1017/9781108899727`.
 * D. S. Ornstein and B. Weiss, *Entropy and isomorphism theorems for actions of amenable groups*,
   J. Anal. Math. 48 (1987), 1–141, `doi:10.1007/bf02790325`.
+* Nicanor Carrasco-Vargas, *On a Rice theorem for dynamical properties of SFTs on groups*,
+  arXiv:2401.10347 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -114,31 +116,32 @@ theorem MulSubshift.prod_nonempty_iff {X : MulSubshift A G} {Y : MulSubshift B G
 product. -/
 @[expose] def MulSubshift.prodHomeomorph (X : MulSubshift A G) (Y : MulSubshift B G) :
     X.prod Y ≃ₜ X × Y where
-  toFun z := (⟨fun g ↦ (z.1 g).1, z.2.1⟩, ⟨fun g ↦ (z.1 g).2, z.2.2⟩)
-  invFun p := ⟨fun g ↦ (p.1.1 g, p.2.1 g), p.1.2, p.2.2⟩
+  toFun z := (⟨fun g ↦ (z.val g).1, z.property.1⟩, ⟨fun g ↦ (z.val g).2, z.property.2⟩)
+  invFun p := ⟨fun g ↦ (p.1.val g, p.2.val g), p.1.property, p.2.property⟩
   left_inv _ := Subtype.ext <| funext fun _ ↦ Prod.eta _
   right_inv _ := Prod.ext (Subtype.ext rfl) (Subtype.ext rfl)
   continuous_toFun := Continuous.prodMk
     ((continuous_pi fun g ↦ continuous_fst.comp
-      ((continuous_apply g).comp continuous_subtype_val)).subtype_mk _)
+      ((continuous_apply g).comp continuous_subtypeVal)).subtype_mk _)
     ((continuous_pi fun g ↦ continuous_snd.comp
-      ((continuous_apply g).comp continuous_subtype_val)).subtype_mk _)
+      ((continuous_apply g).comp continuous_subtypeVal)).subtype_mk _)
   continuous_invFun := (continuous_pi fun g ↦ Continuous.prodMk
     ((continuous_apply g).comp
-      (continuous_subtype_val.comp (continuous_fst : Continuous fun p : X × Y ↦ p.1)))
+      (continuous_subtypeVal.comp (continuous_fst : Continuous fun p : X × Y ↦ p.1)))
     ((continuous_apply g).comp
-      (continuous_subtype_val.comp (continuous_snd : Continuous fun p : X × Y ↦ p.2)))).subtype_mk
+      (continuous_subtypeVal.comp (continuous_snd : Continuous fun p : X × Y ↦ p.2)))).subtype_mk
     _
 
 @[simp, grind =]
 theorem MulSubshift.prodHomeomorph_apply (X : MulSubshift A G) (Y : MulSubshift B G)
     (z : X.prod Y) :
-    X.prodHomeomorph Y z = (⟨fun g ↦ (z.1 g).1, z.2.1⟩, ⟨fun g ↦ (z.1 g).2, z.2.2⟩) := rfl
+    X.prodHomeomorph Y z =
+        (⟨fun g ↦ (z.val g).1, z.property.1⟩, ⟨fun g ↦ (z.val g).2, z.property.2⟩) := rfl
 
 @[simp, grind =]
 theorem MulSubshift.prodHomeomorph_symm_apply (X : MulSubshift A G) (Y : MulSubshift B G)
     (p : X × Y) :
-    ((X.prodHomeomorph Y).symm p : G → A × B) = fun g ↦ (p.1.1 g, p.2.1 g) := rfl
+    ((X.prodHomeomorph Y).symm p : G → A × B) = fun g ↦ (p.1.val g, p.2.val g) := rfl
 
 /-- `MulSubshift.prodHomeomorph` intertwines the restricted shift action diagonally. -/
 theorem MulSubshift.prodHomeomorph_restrictShift (X : MulSubshift A G) (Y : MulSubshift B G)
@@ -194,7 +197,7 @@ private def liftPatternSnd {A B G : Type*} [Inhabited A] [Inhabited B]
 private lemma liftPatternFst_occurs_iff {A B G : Type*} [Inhabited A] [Inhabited B] [Monoid G]
     (p : Pattern A G) (q : p.support → B) (z : G → A × B) (g : G) :
     (liftPatternFst p q).mulOccursInAt z g ↔
-      p.mulOccursInAt (fun h ↦ (z h).1) g ∧ ∀ u : p.support, (z (g * u.1)).2 = q u := by
+      p.mulOccursInAt (fun h ↦ (z h).1) g ∧ ∀ u : p.support, (z (g * u.val)).2 = q u := by
   classical
   simp only [Pattern.mulOccursInAt_iff, liftPatternFst]
   constructor
@@ -202,8 +205,8 @@ private lemma liftPatternFst_occurs_iff {A B G : Type*} [Inhabited A] [Inhabited
     refine ⟨fun u hu ↦ ?_, fun u ↦ ?_⟩
     · have hu' := congrArg Prod.fst (h u hu)
       simpa [hu] using hu'
-    · have hu' := congrArg Prod.snd (h u.1 u.2)
-      simpa [u.2] using hu'
+    · have hu' := congrArg Prod.snd (h u.val u.property)
+      simpa [u.property] using hu'
   · rintro ⟨h1, h2⟩ u hu
     rw [dite_eq_left_of_eq_true (eq_true hu)]
     exact Prod.ext (h1 u hu) (h2 ⟨u, hu⟩)
@@ -211,7 +214,7 @@ private lemma liftPatternFst_occurs_iff {A B G : Type*} [Inhabited A] [Inhabited
 private lemma liftPatternSnd_occurs_iff {A B G : Type*} [Inhabited A] [Inhabited B] [Monoid G]
     (p : Pattern B G) (q : p.support → A) (z : G → A × B) (g : G) :
     (liftPatternSnd p q).mulOccursInAt z g ↔
-      p.mulOccursInAt (fun h ↦ (z h).2) g ∧ ∀ u : p.support, (z (g * u.1)).1 = q u := by
+      p.mulOccursInAt (fun h ↦ (z h).2) g ∧ ∀ u : p.support, (z (g * u.val)).1 = q u := by
   classical
   simp only [Pattern.mulOccursInAt_iff, liftPatternSnd]
   constructor
@@ -219,8 +222,8 @@ private lemma liftPatternSnd_occurs_iff {A B G : Type*} [Inhabited A] [Inhabited
     refine ⟨fun u hu ↦ ?_, fun u ↦ ?_⟩
     · have hu' := congrArg Prod.snd (h u hu)
       simpa [hu] using hu'
-    · have hu' := congrArg Prod.fst (h u.1 u.2)
-      simpa [u.2] using hu'
+    · have hu' := congrArg Prod.fst (h u.val u.property)
+      simpa [u.property] using hu'
   · rintro ⟨h1, h2⟩ u hu
     rw [dite_eq_left_of_eq_true (eq_true hu)]
     exact Prod.ext (h2 ⟨u, hu⟩) (h1 u hu)
@@ -254,11 +257,11 @@ theorem MulSubshift.IsOfFiniteType.prod {A B G : Type*} [TopologicalSpace A] [Di
       exact hz₂ p₂ hp₂F g ((liftPatternSnd_occurs_iff p₂ q z g).mp hoc).1
   · intro hz
     refine ⟨fun p hp g hoc ↦ ?_, fun p hp g hoc ↦ ?_⟩
-    · let q : p.support → B := fun u ↦ (z (g * u.1)).2
+    · let q : p.support → B := fun u ↦ (z (g * u.val)).2
       exact hz (liftPatternFst p q) (Finset.mem_coe.mpr (Finset.mem_union_left G₂
         (Finset.mem_biUnion.mpr ⟨p, hp, Finset.mem_image_of_mem _ (Finset.mem_univ q)⟩))) g
         ((liftPatternFst_occurs_iff p q z g).mpr ⟨hoc, fun _ ↦ rfl⟩)
-    · let q : p.support → A := fun u ↦ (z (g * u.1)).1
+    · let q : p.support → A := fun u ↦ (z (g * u.val)).1
       exact hz (liftPatternSnd p q) (Finset.mem_coe.mpr (Finset.mem_union_right G₁
         (Finset.mem_biUnion.mpr ⟨p, hp, Finset.mem_image_of_mem _ (Finset.mem_univ q)⟩))) g
         ((liftPatternSnd_occurs_iff p q z g).mpr ⟨hoc, fun _ ↦ rfl⟩)
@@ -366,9 +369,9 @@ theorem MulSubshift.sum_nonempty_iff {X : MulSubshift A G} {Y : MulSubshift B G}
     · exact ⟨Sum.inr ∘ y, .inr ⟨y, hy, rfl⟩⟩
 
 private lemma mem_of_sum_branch_inl {X : MulSubshift A G} {Y : MulSubshift B G}
-    {z : X.sum Y} {a₀ : A} (hz : z.1 1 = Sum.inl a₀) :
-    (fun g ↦ Sum.elim id (fun _ ↦ a₀) (z.1 g)) ∈ X := by
-  rcases z.2 with ⟨x, hx, hzx⟩ | ⟨_, _, hzy⟩
+    {z : X.sum Y} {a₀ : A} (hz : z.val 1 = Sum.inl a₀) :
+    (fun g ↦ Sum.elim id (fun _ ↦ a₀) (z.val g)) ∈ X := by
+  rcases z.property with ⟨x, hx, hzx⟩ | ⟨_, _, hzy⟩
   · convert hx using 1
     funext g
     simp [hzx]
@@ -378,9 +381,9 @@ private lemma mem_of_sum_branch_inl {X : MulSubshift A G} {Y : MulSubshift B G}
     cases hcon
 
 private lemma mem_of_sum_branch_inr {X : MulSubshift A G} {Y : MulSubshift B G}
-    {z : X.sum Y} {b₀ : B} (hz : z.1 1 = Sum.inr b₀) :
-    (fun g ↦ Sum.elim (fun _ ↦ b₀) id (z.1 g)) ∈ Y := by
-  rcases z.2 with ⟨_, _, hzx⟩ | ⟨y, hy, hzy⟩
+    {z : X.sum Y} {b₀ : B} (hz : z.val 1 = Sum.inr b₀) :
+    (fun g ↦ Sum.elim (fun _ ↦ b₀) id (z.val g)) ∈ Y := by
+  rcases z.property with ⟨_, _, hzx⟩ | ⟨y, hy, hzy⟩
   · exfalso
     have hcon := congrFun hzx 1
     rw [hz] at hcon
@@ -391,34 +394,34 @@ private lemma mem_of_sum_branch_inr {X : MulSubshift A G} {Y : MulSubshift B G}
 
 private lemma sumHomeomorph_continuous_toFun (X : MulSubshift A G) (Y : MulSubshift B G) :
     Continuous (fun z : X.sum Y ↦
-      match hz : z.1 1 with
-      | Sum.inl a₀ => (Sum.inl ⟨fun g ↦ Sum.elim id (fun _ ↦ a₀) (z.1 g),
+      match hz : z.val 1 with
+      | Sum.inl a₀ => (Sum.inl ⟨fun g ↦ Sum.elim id (fun _ ↦ a₀) (z.val g),
           mem_of_sum_branch_inl hz⟩ : X ⊕ Y)
-      | Sum.inr b₀ => Sum.inr ⟨fun g ↦ Sum.elim (fun _ ↦ b₀) id (z.1 g),
+      | Sum.inr b₀ => Sum.inr ⟨fun g ↦ Sum.elim (fun _ ↦ b₀) id (z.val g),
           mem_of_sum_branch_inr hz⟩) := by
   classical
   -- Step: separate branches locally using the clopen evaluation `(z.1 1).isLeft`.
-  let p : X.sum Y → Bool := fun z ↦ (z.1 1).isLeft
+  let p : X.sum Y → Bool := fun z ↦ (z.val 1).isLeft
   have hleft : Continuous (Sum.isLeft : A ⊕ B → Bool) :=
     continuous_sum_dom.mpr ⟨continuous_const, continuous_const⟩
   have hp : Continuous p :=
-    hleft.comp ((continuous_apply (1 : G)).comp continuous_subtype_val)
+    hleft.comp ((continuous_apply (1 : G)).comp continuous_subtypeVal)
   rw [continuous_iff_continuousAt]
   intro z₀
   have hpre : p ⁻¹' {p z₀} ∈ 𝓝 z₀ := (isOpen_discrete _).preimage hp |>.mem_nhds rfl
-  cases hz0 : z₀.1 1 with
+  cases hz0 : z₀.val 1 with
   | inl a₀ =>
-    rcases z₀.2 with ⟨x₀, hx₀, _⟩ | ⟨_, _, hzy⟩
+    rcases z₀.property with ⟨x₀, hx₀, _⟩ | ⟨_, _, hzy⟩
     · let fL : X.sum Y → X ⊕ Y := fun z ↦
-        Sum.inl ⟨fun g ↦ Sum.elim id (fun _ ↦ x₀ g) (z.1 g), by
-          rcases z.2 with ⟨x, hx, hzx⟩ | ⟨_, _, hzy⟩
+        Sum.inl ⟨fun g ↦ Sum.elim id (fun _ ↦ x₀ g) (z.val g), by
+          rcases z.property with ⟨x, hx, hzx⟩ | ⟨_, _, hzy⟩
           · convert hx using 1; funext g; simp [hzx]
           · convert hx₀ using 1; funext g; simp [hzy]⟩
       have hfL_cont : ContinuousAt fL z₀ := Continuous.continuousAt <| continuous_inl.comp <|
         (continuous_pi fun g ↦ (continuous_id.sumElim continuous_const).comp
-          ((continuous_apply g).comp continuous_subtype_val)).subtype_mk _
+          ((continuous_apply g).comp continuous_subtypeVal)).subtype_mk _
       refine hfL_cont.congr_of_eventuallyEq (Filter.eventually_of_mem hpre fun z hz ↦ ?_)
-      have hzl : (z.1 1).isLeft = true := by simpa [p, hz0] using hz
+      have hzl : (z.val 1).isLeft = true := by simpa [p, hz0] using hz
       rcases Sum.isLeft_iff.mp hzl with ⟨a, ha⟩
       rcases z with ⟨z, ⟨x, hx, rfl⟩ | ⟨y, hy, hzy⟩⟩
       · simp [fL, Function.comp_apply]
@@ -429,22 +432,22 @@ private lemma sumHomeomorph_continuous_toFun (X : MulSubshift A G) (Y : MulSubsh
       rw [hz0] at hcon
       cases hcon
   | inr b₀ =>
-    rcases z₀.2 with ⟨_, _, hzx⟩ | ⟨y₀, hy₀, _⟩
+    rcases z₀.property with ⟨_, _, hzx⟩ | ⟨y₀, hy₀, _⟩
     · exfalso
       have hcon := congrFun hzx 1
       rw [hz0] at hcon
       cases hcon
     · let fR : X.sum Y → X ⊕ Y := fun z ↦
-        Sum.inr ⟨fun g ↦ Sum.elim (fun _ ↦ y₀ g) id (z.1 g), by
-          rcases z.2 with ⟨_, _, hzx⟩ | ⟨y, hy, hzy⟩
+        Sum.inr ⟨fun g ↦ Sum.elim (fun _ ↦ y₀ g) id (z.val g), by
+          rcases z.property with ⟨_, _, hzx⟩ | ⟨y, hy, hzy⟩
           · convert hy₀ using 1; funext g; simp [hzx]
           · convert hy using 1; funext g; simp [hzy]⟩
       have hfR_cont : ContinuousAt fR z₀ := Continuous.continuousAt <| continuous_inr.comp <|
         (continuous_pi fun g ↦ (continuous_const.sumElim continuous_id).comp
-          ((continuous_apply g).comp continuous_subtype_val)).subtype_mk _
+          ((continuous_apply g).comp continuous_subtypeVal)).subtype_mk _
       refine hfR_cont.congr_of_eventuallyEq (Filter.eventually_of_mem hpre fun z hz ↦ ?_)
-      have hzr : (z.1 1).isLeft = false := by simpa [p, hz0] using hz
-      cases hzw : z.1 1 with
+      have hzr : (z.val 1).isLeft = false := by simpa [p, hz0] using hz
+      cases hzw : z.val 1 with
       | inl a => simp [hzw] at hzr
       | inr b =>
         rcases z with ⟨z, ⟨x, hx, hzx⟩ | ⟨y, hy, rfl⟩⟩
@@ -455,14 +458,14 @@ private lemma sumHomeomorph_continuous_toFun (X : MulSubshift A G) (Y : MulSubsh
 /-- Canonical homeomorphism `X.sum Y ≃ₜ X ⊕ Y`. -/
 @[expose] def MulSubshift.sumHomeomorph (X : MulSubshift A G) (Y : MulSubshift B G) :
     X.sum Y ≃ₜ X ⊕ Y where
-  toFun z := match hz : z.1 1 with
-    | Sum.inl a₀ => Sum.inl ⟨fun g ↦ Sum.elim id (fun _ ↦ a₀) (z.1 g), by
+  toFun z := match hz : z.val 1 with
+    | Sum.inl a₀ => Sum.inl ⟨fun g ↦ Sum.elim id (fun _ ↦ a₀) (z.val g), by
         exact mem_of_sum_branch_inl hz⟩
-    | Sum.inr b₀ => Sum.inr ⟨fun g ↦ Sum.elim (fun _ ↦ b₀) id (z.1 g), by
+    | Sum.inr b₀ => Sum.inr ⟨fun g ↦ Sum.elim (fun _ ↦ b₀) id (z.val g), by
         exact mem_of_sum_branch_inr hz⟩
   invFun s := match s with
-    | Sum.inl x => ⟨Sum.inl ∘ x.1, .inl ⟨x.1, x.2, rfl⟩⟩
-    | Sum.inr y => ⟨Sum.inr ∘ y.1, .inr ⟨y.1, y.2, rfl⟩⟩
+    | Sum.inl x => ⟨Sum.inl ∘ x.val, .inl ⟨x.val, x.property, rfl⟩⟩
+    | Sum.inr y => ⟨Sum.inr ∘ y.val, .inr ⟨y.val, y.property, rfl⟩⟩
   left_inv z := by
     rcases z with ⟨z, ⟨x, hx, rfl⟩ | ⟨y, hy, rfl⟩⟩
     · dsimp only [Function.comp_apply]; apply Subtype.ext; funext g; rfl
@@ -473,20 +476,20 @@ private lemma sumHomeomorph_continuous_toFun (X : MulSubshift A G) (Y : MulSubsh
   continuous_invFun := continuous_sum_dom.mpr
     ⟨(continuous_pi fun g ↦ continuous_inl.comp
       ((continuous_apply g).comp
-        (continuous_subtype_val : Continuous fun x : X ↦ x.1))).subtype_mk _,
+        (continuous_subtypeVal : Continuous fun x : X ↦ x.val))).subtype_mk _,
      (continuous_pi fun g ↦ continuous_inr.comp
       ((continuous_apply g).comp
-        (continuous_subtype_val : Continuous fun y : Y ↦ y.1))).subtype_mk _⟩
+        (continuous_subtypeVal : Continuous fun y : Y ↦ y.val))).subtype_mk _⟩
 
 @[simp, grind =]
 theorem MulSubshift.sumHomeomorph_symm_inl (X : MulSubshift A G) (Y : MulSubshift B G)
     (x : X) :
-    ((X.sumHomeomorph Y).symm (.inl x) : G → A ⊕ B) = Sum.inl ∘ x.1 := rfl
+    ((X.sumHomeomorph Y).symm (.inl x) : G → A ⊕ B) = Sum.inl ∘ x.val := rfl
 
 @[simp, grind =]
 theorem MulSubshift.sumHomeomorph_symm_inr (X : MulSubshift A G) (Y : MulSubshift B G)
     (y : Y) :
-    ((X.sumHomeomorph Y).symm (.inr y) : G → A ⊕ B) = Sum.inr ∘ y.1 := rfl
+    ((X.sumHomeomorph Y).symm (.inr y) : G → A ⊕ B) = Sum.inr ∘ y.val := rfl
 
 theorem MulSubshift.sumHomeomorph_apply_symm_inl (X : MulSubshift A G) (Y : MulSubshift B G)
     (x : X) :
@@ -530,30 +533,30 @@ theorem MulSubshift.injective_sumInr (X : MulSubshift A G) (Y : MulSubshift B G)
     MulSubshiftEquiv ((⊥ : MulSubshift B G).sum X) X :=
   let h : ((⊥ : MulSubshift B G).sum X) ≃ₜ X :=
     { toFun := fun z ↦ (MulSubshift.sumHomeomorph (⊥ : MulSubshift B G) X z).elim
-        (fun b ↦ False.elim b.2) id
+        (fun b ↦ False.elim b.property) id
       invFun := fun x ↦ (MulSubshift.sumHomeomorph (⊥ : MulSubshift B G) X).symm (.inr x)
       left_inv := fun z ↦ by
         rcases hz : (MulSubshift.sumHomeomorph (⊥ : MulSubshift B G) X z) with b | x
-        · exact False.elim b.2
+        · exact False.elim b.property
         · simpa [hz] using
             (MulSubshift.sumHomeomorph (⊥ : MulSubshift B G) X).symm_apply_apply z
       right_inv := fun x ↦ by simp
       continuous_toFun := ((continuous_iff_continuousAt.mpr fun b : (⊥ : MulSubshift B G) ↦
-        False.elim b.2).sumElim continuous_id).comp
+        False.elim b.property).sumElim continuous_id).comp
         (MulSubshift.sumHomeomorph (⊥ : MulSubshift B G) X).continuous
       continuous_invFun :=
         (MulSubshift.sumHomeomorph (⊥ : MulSubshift B G) X).continuous_invFun.comp
           continuous_inr }
   { toHomeomorph := h
     map_shift' := fun k z ↦ by
-      change Sum.elim (fun b : (⊥ : MulSubshift B G) ↦ False.elim b.2) id
+      change Sum.elim (fun b : (⊥ : MulSubshift B G) ↦ False.elim b.property) id
           (MulSubshift.sumHomeomorph (⊥ : MulSubshift B G) X
             (((⊥ : MulSubshift B G).sum X).restrictShift k z)) =
-        X.restrictShift k (Sum.elim (fun b : (⊥ : MulSubshift B G) ↦ False.elim b.2) id
+        X.restrictShift k (Sum.elim (fun b : (⊥ : MulSubshift B G) ↦ False.elim b.property) id
           (MulSubshift.sumHomeomorph (⊥ : MulSubshift B G) X z))
       rw [MulSubshift.sumHomeomorph_restrictShift]
       rcases (MulSubshift.sumHomeomorph (⊥ : MulSubshift B G) X z) with b | x
-      · exact False.elim b.2
+      · exact False.elim b.property
       · rfl }
 
 /-- Topological conjugacy `X.sum (⊥ : MulSubshift B G) ≃ₜ* X`. -/
@@ -561,59 +564,59 @@ theorem MulSubshift.injective_sumInr (X : MulSubshift A G) (Y : MulSubshift B G)
     MulSubshiftEquiv (X.sum (⊥ : MulSubshift B G)) X :=
   let h : (X.sum (⊥ : MulSubshift B G)) ≃ₜ X :=
     { toFun := fun z ↦ (MulSubshift.sumHomeomorph X (⊥ : MulSubshift B G) z).elim
-        id (fun b ↦ False.elim b.2)
+        id (fun b ↦ False.elim b.property)
       invFun := fun x ↦ (MulSubshift.sumHomeomorph X (⊥ : MulSubshift B G)).symm (.inl x)
       left_inv := fun z ↦ by
         rcases hz : (MulSubshift.sumHomeomorph X (⊥ : MulSubshift B G) z) with x | b
         · simpa [hz] using
             (MulSubshift.sumHomeomorph X (⊥ : MulSubshift B G)).symm_apply_apply z
-        · exact False.elim b.2
+        · exact False.elim b.property
       right_inv := fun x ↦ by simp
       continuous_toFun := (continuous_id.sumElim
         (continuous_iff_continuousAt.mpr fun b : (⊥ : MulSubshift B G) ↦
-          False.elim b.2)).comp
+          False.elim b.property)).comp
         (MulSubshift.sumHomeomorph X (⊥ : MulSubshift B G)).continuous
       continuous_invFun :=
         (MulSubshift.sumHomeomorph X (⊥ : MulSubshift B G)).continuous_invFun.comp
           continuous_inl }
   { toHomeomorph := h
     map_shift' := fun k z ↦ by
-      change Sum.elim id (fun b : (⊥ : MulSubshift B G) ↦ False.elim b.2)
+      change Sum.elim id (fun b : (⊥ : MulSubshift B G) ↦ False.elim b.property)
           (MulSubshift.sumHomeomorph X (⊥ : MulSubshift B G)
             ((X.sum (⊥ : MulSubshift B G)).restrictShift k z)) =
-        X.restrictShift k (Sum.elim id (fun b : (⊥ : MulSubshift B G) ↦ False.elim b.2)
+        X.restrictShift k (Sum.elim id (fun b : (⊥ : MulSubshift B G) ↦ False.elim b.property)
           (MulSubshift.sumHomeomorph X (⊥ : MulSubshift B G) z))
       rw [MulSubshift.sumHomeomorph_restrictShift]
       rcases (MulSubshift.sumHomeomorph X (⊥ : MulSubshift B G) z) with x | b
       · rfl
-      · exact False.elim b.2 }
+      · exact False.elim b.property }
 
 /-- Topological conjugacy `X.sum Y ≃ₜ* Y.sum X`. -/
 @[expose] def MulSubshift.sumCommEquiv (X : MulSubshift A G) (Y : MulSubshift B G) :
     MulSubshiftEquiv (X.sum Y) (Y.sum X) :=
   let h : (X.sum Y) ≃ₜ (Y.sum X) :=
-    { toFun := fun z ↦ ⟨fun g ↦ (z.1 g).swap, by
-        rcases z.2 with ⟨x, hx, hzx⟩ | ⟨y, hy, hzy⟩
+    { toFun := fun z ↦ ⟨fun g ↦ (z.val g).swap, by
+        rcases z.property with ⟨x, hx, hzx⟩ | ⟨y, hy, hzy⟩
         · exact .inr ⟨x, hx, funext fun g ↦ by simp [congrFun hzx g]⟩
         · exact .inl ⟨y, hy, funext fun g ↦ by simp [congrFun hzy g]⟩⟩
-      invFun := fun z ↦ ⟨fun g ↦ (z.1 g).swap, by
-        rcases z.2 with ⟨y, hy, hzy⟩ | ⟨x, hx, hzx⟩
+      invFun := fun z ↦ ⟨fun g ↦ (z.val g).swap, by
+        rcases z.property with ⟨y, hy, hzy⟩ | ⟨x, hx, hzx⟩
         · exact .inr ⟨y, hy, funext fun g ↦ by simp [congrFun hzy g]⟩
         · exact .inl ⟨x, hx, funext fun g ↦ by simp [congrFun hzx g]⟩⟩
       left_inv := fun _ ↦ Subtype.ext <| funext fun _ ↦ Sum.swap_swap _
       right_inv := fun _ ↦ Subtype.ext <| funext fun _ ↦ Sum.swap_swap _
       continuous_toFun := Continuous.subtype_mk
         (continuous_pi fun g ↦ (Homeomorph.sumComm A B).continuous.comp
-          ((continuous_apply g).comp continuous_subtype_val))
+          ((continuous_apply g).comp continuous_subtypeVal))
         fun z ↦ by
-          rcases z.2 with ⟨x, hx, hzx⟩ | ⟨y, hy, hzy⟩
+          rcases z.property with ⟨x, hx, hzx⟩ | ⟨y, hy, hzy⟩
           · exact .inr ⟨x, hx, funext fun g ↦ by simp [congrFun hzx g]⟩
           · exact .inl ⟨y, hy, funext fun g ↦ by simp [congrFun hzy g]⟩
       continuous_invFun := Continuous.subtype_mk
         (continuous_pi fun g ↦ (Homeomorph.sumComm B A).continuous.comp
-          ((continuous_apply g).comp continuous_subtype_val))
+          ((continuous_apply g).comp continuous_subtypeVal))
         fun z ↦ by
-          rcases z.2 with ⟨y, hy, hzy⟩ | ⟨x, hx, hzx⟩
+          rcases z.property with ⟨y, hy, hzy⟩ | ⟨x, hx, hzx⟩
           · exact .inr ⟨y, hy, funext fun g ↦ by simp [congrFun hzy g]⟩
           · exact .inl ⟨x, hx, funext fun g ↦ by simp [congrFun hzx g]⟩ }
   { toHomeomorph := h
@@ -966,8 +969,8 @@ theorem MulSubshift.topEntropy_le_sum_left [Finite A] [Finite B] [Monoid G]
       (X.topEntropy_le_div hF).trans (div_le_div_of_nonneg_right ?_ (Nat.cast_nonneg _))
     let f : admissibleBlocks (X : Set (G → A)) F →
         admissibleBlocks ((X.sum Y) : Set (G → A ⊕ B)) F :=
-      fun w ↦ ⟨fun u ↦ Sum.inl (w.1 u), by
-        rcases w.2 with ⟨x, hx, hxw⟩
+      fun w ↦ ⟨fun u ↦ Sum.inl (w.val u), by
+        rcases w.property with ⟨x, hx, hxw⟩
         exact ⟨Sum.inl ∘ x, .inl ⟨x, hx, rfl⟩, funext fun u ↦ by simp [← hxw]⟩⟩
     have hfinj : Injective f := fun _ _ h ↦ Subtype.ext <| funext fun u ↦
       Sum.inl.inj (congrFun (congrArg Subtype.val h) u)
@@ -1001,7 +1004,7 @@ theorem MulSubshift.topEntropy_le_sum_right [Finite A] [Finite B] [Monoid G]
 private lemma card_admissibleBlocks_factor_le [Finite A] [Finite B] [Group G] [DecidableEq G]
     {X : MulSubshift A G} {Y : MulSubshift B G} {Φ : X → Y}
     (hΦ : X.IsFactorMap Y Φ) (U : Finset G) (f : (U → A) → B)
-    (hcode : ∀ x : X, (Φ x : G → B) = mulSlidingBlockCode U f x.1) (F : Finset G) :
+    (hcode : ∀ x : X, (Φ x : G → B) = mulSlidingBlockCode U f x.val) (F : Finset G) :
     Nat.card (admissibleBlocks (Y : Set (G → B)) F) ≤
       Nat.card (admissibleBlocks (X : Set (G → A)) F) *
         (Nat.card A) ^ ((F * U) \ F).card := by
@@ -1010,23 +1013,23 @@ private lemma card_admissibleBlocks_factor_le [Finite A] [Finite B] [Group G] [D
   let _ : Fintype (admissibleBlocks (X : Set (G → A)) (F * U)) := Fintype.ofFinite _
   let _ : Fintype (admissibleBlocks (X : Set (G → A)) F) := Fintype.ofFinite _
   let _ : Fintype A := Fintype.ofFinite A
-  choose xOf hxOf using fun w : admissibleBlocks (X : Set (G → A)) (F * U) ↦ w.2
+  choose xOf hxOf using fun w : admissibleBlocks (X : Set (G → A)) (F * U) ↦ w.property
   -- Step: project `(F * U)`-blocks of `X` surjectively onto `F`-blocks of `Y` via `Φ`.
   let proj : admissibleBlocks (X : Set (G → A)) (F * U) →
       admissibleBlocks (Y : Set (G → B)) F :=
-    fun w ↦ ⟨fun g ↦ (Φ ⟨xOf w, (hxOf w).1⟩).1 g.1,
-      ⟨(Φ ⟨xOf w, (hxOf w).1⟩).1, (Φ ⟨xOf w, (hxOf w).1⟩).2, rfl⟩⟩
+    fun w ↦ ⟨fun g ↦ (Φ ⟨xOf w, (hxOf w).1⟩).val g.val,
+      ⟨(Φ ⟨xOf w, (hxOf w).1⟩).val, (Φ ⟨xOf w, (hxOf w).1⟩).property, rfl⟩⟩
   have hproj_surj : Surjective proj := by
     rintro ⟨v, y, hy, rfl⟩
     obtain ⟨x, hxΦ⟩ := hΦ.2 ⟨y, hy⟩
     let w : admissibleBlocks (X : Set (G → A)) (F * U) :=
-      ⟨fun z ↦ x.1 z.1, ⟨x.1, x.2, rfl⟩⟩
+      ⟨fun z ↦ x.val z.val, ⟨x.val, x.property, rfl⟩⟩
     refine ⟨w, Subtype.ext <| funext fun g ↦ ?_⟩
-    change (Φ ⟨xOf w, (hxOf w).1⟩).1 g.1 = y g.1
-    have hyΦ : (Φ x : G → B) g.1 = y g.1 := congrFun (congrArg Subtype.val hxΦ) g.1
+    change (Φ ⟨xOf w, (hxOf w).1⟩).val g.val = y g.val
+    have hyΦ : (Φ x : G → B) g.val = y g.val := congrFun (congrArg Subtype.val hxΦ) g.val
     rw [hcode ⟨xOf w, (hxOf w).1⟩, ← hyΦ, hcode x]
     refine mulSlidingBlockCode_apply_congr f fun u hu ↦ ?_
-    exact congrFun (hxOf w).2 ⟨g.1 * u, Finset.mem_mul.mpr ⟨g.1, g.2, u, hu, rfl⟩⟩
+    exact congrFun (hxOf w).2 ⟨g.val * u, Finset.mem_mul.mpr ⟨g.val, g.property, u, hu, rfl⟩⟩
   have h1 : Nat.card (admissibleBlocks (Y : Set (G → B)) F) ≤
       Nat.card (admissibleBlocks (X : Set (G → A)) (F * U)) := by
     rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card]
@@ -1034,16 +1037,16 @@ private lemma card_admissibleBlocks_factor_le [Finite A] [Finite B] [Group G] [D
   -- Step: split `(F * U)`-blocks of `X` into `F`-blocks and `A`-colorings of `(F * U) \ F`.
   let split : admissibleBlocks (X : Set (G → A)) (F * U) →
       admissibleBlocks (X : Set (G → A)) F × (↥((F * U) \ F) → A) :=
-    fun w ↦ (⟨fun g ↦ (xOf w) g.1, ⟨xOf w, (hxOf w).1, rfl⟩⟩, fun d ↦ (xOf w) d.1)
+    fun w ↦ (⟨fun g ↦ (xOf w) g.val, ⟨xOf w, (hxOf w).1, rfl⟩⟩, fun d ↦ (xOf w) d.val)
   have hsplit_inj : Injective split := fun w₁ w₂ heq ↦ by
     apply Subtype.ext
     funext z
     have hF := congrFun (congrArg (fun p ↦ Subtype.val p.1) heq)
     have hD := congrFun (congrArg Prod.snd heq)
     rw [← congrFun (hxOf w₁).2 z, ← congrFun (hxOf w₂).2 z]
-    by_cases hzF : z.1 ∈ F
-    · exact hF ⟨z.1, hzF⟩
-    · exact hD ⟨z.1, Finset.mem_sdiff.mpr ⟨z.2, hzF⟩⟩
+    by_cases hzF : z.val ∈ F
+    · exact hF ⟨z.val, hzF⟩
+    · exact hD ⟨z.val, Finset.mem_sdiff.mpr ⟨z.property, hzF⟩⟩
   have h2 : Nat.card (admissibleBlocks (X : Set (G → A)) (F * U)) ≤
       Nat.card (admissibleBlocks (X : Set (G → A)) F) *
         (Nat.card A) ^ ((F * U) \ F).card := by
@@ -1065,7 +1068,7 @@ theorem MulSubshift.topEntropy_le_of_isFactorMap_of_isRightFoelnerSeq
   · have hXne : (X : Set (G → A)).Nonempty := by
       rcases hYne with ⟨y, hy⟩
       obtain ⟨x, _⟩ := hΦ.2 ⟨y, hy⟩
-      exact ⟨x.1, x.2⟩
+      exact ⟨x.val, x.property⟩
     have _ : Nonempty B := ⟨hYne.some 1⟩
     -- Step: represent `Φ` as a sliding-block code with finite window `U`.
     obtain ⟨U, f, hcode⟩ := (MulSubshift.isMorphism_iff_exists_mulSlidingBlockCode X Y Φ).mp hΦ.1
@@ -1157,13 +1160,13 @@ theorem MulSubshift.topEntropy_le_of_injective_isMorphism
     (hΨ : X.IsMorphism Y Ψ) (hinj : Injective Ψ) :
     X.topEntropy ≤ Y.topEntropy := by
   let Φ : X → (G → B) := Subtype.val ∘ Ψ
-  have hcont : Continuous Φ := continuous_subtype_val.comp hΨ.1
+  have hcont : Continuous Φ := continuous_subtypeVal.comp hΨ.1
   have hequiv : IsMulShiftEquivariant X Φ :=
     (MulSubshift.isMorphism_iff_continuous_and_isMulShiftEquivariant.mp hΨ).2
   let Z : MulSubshift B G := X.imageOfMorphism Φ hcont hequiv
   have hZle : Z ≤ Y := by
     rintro _ ⟨x, rfl⟩
-    exact (Ψ x).2
+    exact (Ψ x).property
   let equiv : X ≃ Z := Equiv.ofBijective (Set.rangeFactorization Φ)
     ⟨fun x₁ x₂ h ↦ hinj (Subtype.ext (show (Ψ x₁ : G → B) = (Ψ x₂ : G → B) from
       congrArg (Subtype.val : Z → G → B) h)), fun ⟨_, x, rfl⟩ ↦ ⟨x, rfl⟩⟩

@@ -61,6 +61,11 @@ pseudocomplement-preserving order morphisms (`ComplPseudocomplementedLattice.PPM
   `ComplPseudocomplementedLattice.PPMorphism.dualHom_injective_of_surjective`,
   `ComplPseudocomplementedLattice.PPMorphism.ofDualHom`,
   `ComplPseudocomplementedLattice.PPMorphism.ofDualHom_apply`
+
+## References
+
+* Zalán Gyenis, *Two questions of Kowalski-Słomczyńska*, arXiv:2607.19414 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -504,7 +509,7 @@ theorem comp_apply (g : Y →ₚₚ Z) (f : X →ₚₚ Y) (x : X) : (g.comp f) 
 
 /-- Promote an order isomorphism `e : X ≃o Y` to a `PPMorphism`. -/
 def ofOrderIso (e : X ≃o Y) : X →ₚₚ Y where
-  toOrderHom := (e : X →o Y)
+  toOrderHom := e.toOrderHom
   map_maxAbove' x := by
     ext y
     simp only [OrderHom.toFun_eq_coe, Set.mem_image, Order.mem_maxAbove_iff]

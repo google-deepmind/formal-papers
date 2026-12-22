@@ -52,6 +52,8 @@ categories (`PaperLib.CategoryTheory.generatedMapHom`,
   Mathematics **141**, Elsevier, Amsterdam, 1999, ISBN 978-0-444-50170-7.
 - S. Mac Lane, *Categories for the Working Mathematician*, Graduate Texts in Mathematics **5**,
   Springer-Verlag, New York, 1971, doi:10.1007/978-1-4612-9839-7.
+* Anthony Bordg, *The Interpretation Lifting Theorem for C-Systems*, arXiv:1710.02028 (2017)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

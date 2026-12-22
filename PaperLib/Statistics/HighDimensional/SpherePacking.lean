@@ -60,6 +60,8 @@ Lean axioms.
 - Martin J. Wainwright, *High-Dimensional Statistics: A Non-Asymptotic Viewpoint*, Cambridge
   Series in Statistical and Probabilistic Mathematics **48**, Cambridge University Press, 2019,
   `doi:10.1017/9781108627771`.
+* Abhinav Chakraborty, Subha Maity, *The Statistical Cost of Adaptation in Multi-Source Transfer
+  Learning*, arXiv:2605.09471 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -434,14 +436,14 @@ theorem exists_sphere_packing_fin {d : ℕ} (hd : 1 ≤ d) :
       ∀ j k, j ≠ k → 1 / Real.sqrt 2 < dist (v j) (v k) := by
   obtain ⟨P, hP_two, hP_sub, hP_log, hP_sep⟩ := exists_finset_sphere_packing hd
   let e := P.equivFin.symm
-  let v : Fin P.card → EuclideanSpace ℝ (Fin d) := fun j ↦ (e j).1
+  let v : Fin P.card → EuclideanSpace ℝ (Fin d) := fun j ↦ (e j).val
   refine ⟨P.card, v, hP_two, hP_log, ?_, ?_⟩
   · intro j
-    have hmem : v j ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin d)) 1 := hP_sub (e j).2
+    have hmem : v j ∈ Metric.sphere (0 : EuclideanSpace ℝ (Fin d)) 1 := hP_sub (e j).property
     simpa [Metric.mem_sphere, dist_zero_right] using hmem
   · intro j k hjk
     have hvjk : v j ≠ v k := fun heq ↦ hjk (e.injective (Subtype.ext heq))
-    exact hP_sep (v j) (e j).2 (v k) (e k).2 hvjk
+    exact hP_sep (v j) (e j).property (v k) (e k).property hvjk
 
 /-- Convenience `1 / 2`-separation form of
 `PaperLib.ProbabilityTheory.exists_sphere_packing_fin`: for every `1 ≤ d`, there exist `M ≥ 2` and
@@ -489,7 +491,7 @@ private lemma nine_div_sixteen_lt_log_two : (9 / 16 : ℝ) < Real.log 2 := by
     linarith [Real.add_one_le_exp (-(9 / 32 : ℝ))]
   rw [Real.exp_neg, le_inv_comm₀ (by norm_num) (Real.exp_pos _)] at hexp_neg
   have hexp_sq : Real.exp (9 / 16 : ℝ) = Real.exp (9 / 32 : ℝ) ^ 2 := by
-    rw [← Real.exp_nat_mul]; congr 1; norm_num
+    rw [← exp_natCast_mul]; congr 1; norm_num
   have hexp_lt : Real.exp (9 / 16 : ℝ) < 2 := by
     rw [hexp_sq]
     have hle : Real.exp (9 / 32 : ℝ) ≤ 32 / 23 := by linarith

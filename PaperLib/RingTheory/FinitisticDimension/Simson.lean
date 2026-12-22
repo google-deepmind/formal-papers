@@ -79,34 +79,34 @@ private noncomputable def glueDirSubmoduleMap {R : Type u} [Ring R]
     {α : Ordinal.{w}} (hlim : Order.IsSuccLimit α) (hFlim : F α = ⨆ β < α, F β)
     (f : ∀ β < α, F β →ₗ[R] E)
     (hcomp : ∀ ⦃β₁ β₂ : Ordinal.{w}⦄ (h₁ : β₁ < α) (h₂ : β₂ < α) (hle : β₁ ≤ β₂) (x : F β₁),
-      f β₂ h₂ ⟨x.1, hmono hle x.2⟩ = f β₁ h₁ x) :
+      f β₂ h₂ ⟨x.val, hmono hle x.property⟩ = f β₁ h₁ x) :
     F α →ₗ[R] E := by
-  have hex (x : F α) : ∃ β < α, x.1 ∈ F β := by
-    have hx : x.1 ∈ ⨆ β : {β : Ordinal.{w} // β < α}, F β.1 := by
-      simpa [iSup_subtype] using hFlim ▸ x.2
+  have hex (x : F α) : ∃ β < α, x.val ∈ F β := by
+    have hx : x.val ∈ ⨆ β : {β : Ordinal.{w} // β < α}, F β.val := by
+      simpa [iSup_subtype] using hFlim ▸ x.property
     have : Nonempty {β : Ordinal.{w} // β < α} := ⟨⟨0, hlim.pos⟩⟩
     obtain ⟨⟨β, hβ⟩, hxβ⟩ := (Submodule.mem_iSup_of_directed _ fun a b ↦
       ⟨max a b, hmono (Subtype.coe_le_coe.mpr (le_max_left a b)),
         hmono (Subtype.coe_le_coe.mpr (le_max_right a b))⟩).mp hx
     exact ⟨β, hβ, hxβ⟩
-  have hval_eq (x : F α) (β : Ordinal.{w}) (hβ : β < α) (hxβ : x.1 ∈ F β) :
-      f (hex x).choose (hex x).choose_spec.1 ⟨x.1, (hex x).choose_spec.2⟩ =
-        f β hβ ⟨x.1, hxβ⟩ := by
+  have hval_eq (x : F α) (β : Ordinal.{w}) (hβ : β < α) (hxβ : x.val ∈ F β) :
+      f (hex x).choose (hex x).choose_spec.1 ⟨x.val, (hex x).choose_spec.2⟩ =
+        f β hβ ⟨x.val, hxβ⟩ := by
     set β₀ := (hex x).choose
     have hβ₀ : β₀ < α := (hex x).choose_spec.1
     rcases le_total β₀ β with hle | hle
-    · exact (hcomp hβ₀ hβ hle ⟨x.1, (hex x).choose_spec.2⟩).symm
-    · exact hcomp hβ hβ₀ hle ⟨x.1, hxβ⟩
+    · exact (hcomp hβ₀ hβ hle ⟨x.val, (hex x).choose_spec.2⟩).symm
+    · exact hcomp hβ hβ₀ hle ⟨x.val, hxβ⟩
   refine
-    { toFun := fun x ↦ f (hex x).choose (hex x).choose_spec.1 ⟨x.1, (hex x).choose_spec.2⟩
+    { toFun := fun x ↦ f (hex x).choose (hex x).choose_spec.1 ⟨x.val, (hex x).choose_spec.2⟩
       map_add' := fun x y ↦ ?_
       map_smul' := fun r x ↦ ?_ }
   · obtain ⟨β₁, hβ₁, hx₁⟩ := hex x
     obtain ⟨β₂, hβ₂, hy₂⟩ := hex y
     let β := max β₁ β₂
     have hβ : β < α := max_lt hβ₁ hβ₂
-    have hxβ : x.1 ∈ F β := hmono (le_max_left _ _) hx₁
-    have hyβ : y.1 ∈ F β := hmono (le_max_right _ _) hy₂
+    have hxβ : x.val ∈ F β := hmono (le_max_left _ _) hx₁
+    have hyβ : y.val ∈ F β := hmono (le_max_right _ _) hy₂
     rw [hval_eq x β hβ hxβ, hval_eq y β hβ hyβ, hval_eq (x + y) β hβ ((F β).add_mem hxβ hyβ),
       ← map_add]
     rfl
@@ -120,11 +120,11 @@ private lemma glueDirSubmoduleMap_apply {R : Type u} [Ring R]
     {α : Ordinal.{w}} (hlim : Order.IsSuccLimit α) (hFlim : F α = ⨆ β < α, F β)
     (f : ∀ β < α, F β →ₗ[R] E)
     (hcomp : ∀ ⦃β₁ β₂ : Ordinal.{w}⦄ (h₁ : β₁ < α) (h₂ : β₂ < α) (hle : β₁ ≤ β₂) (x : F β₁),
-      f β₂ h₂ ⟨x.1, hmono hle x.2⟩ = f β₁ h₁ x)
+      f β₂ h₂ ⟨x.val, hmono hle x.property⟩ = f β₁ h₁ x)
     {β : Ordinal.{w}} (hβ : β < α) (x : F β) :
-    glueDirSubmoduleMap hmono hlim hFlim f hcomp ⟨x.1, hmono hβ.le x.2⟩ = f β hβ x := by
+    glueDirSubmoduleMap hmono hlim hFlim f hcomp ⟨x.val, hmono hβ.le x.property⟩ = f β hβ x := by
   dsimp only [glueDirSubmoduleMap, LinearMap.coe_mk, AddHom.coe_mk]
-  set y : F α := ⟨x.1, hmono hβ.le x.2⟩
+  set y : F α := ⟨x.val, hmono hβ.le x.property⟩
   rcases le_total _ β with hle | hle
   · exact (hcomp _ hβ hle _).symm
   · exact hcomp hβ _ hle x
@@ -168,10 +168,10 @@ theorem ModuleCat.subsingleton_ext_succ_of_smooth_filtration {R : Type u} [Ring 
       let K : Submodule R (F (β + 1)) := (F β).comap (F (β + 1)).subtype
       let diff : F (β + 1) →ₗ[R] S.X₃ := g.hom.comp (F (β + 1)).subtype - S.g.hom.comp h0
       have hker : K ≤ LinearMap.ker diff := fun x hx ↦ LinearMap.mem_ker.mpr <| by
-        have hxβ : x.1 ∈ F β := hx
-        have h1 : S.g.hom (h0 x) = S.g.hom (fβ ⟨x.1, hxβ⟩) :=
-          congrArg S.g.hom ((congrArg h0 (rfl : x = incl ⟨x.1, hxβ⟩)).trans (hh0 ⟨x.1, hxβ⟩))
-        have h2 : S.g.hom (fβ ⟨x.1, hxβ⟩) = g.hom x.1 := LinearMap.congr_fun hfβ ⟨x.1, hxβ⟩
+        have hxβ : x.val ∈ F β := hx
+        have h1 : S.g.hom (h0 x) = S.g.hom (fβ ⟨x.val, hxβ⟩) :=
+          congrArg S.g.hom ((congrArg h0 (rfl : x = incl ⟨x.val, hxβ⟩)).trans (hh0 ⟨x.val, hxβ⟩))
+        have h2 : S.g.hom (fβ ⟨x.val, hxβ⟩) = g.hom x.val := LinearMap.congr_fun hfβ ⟨x.val, hxβ⟩
         simp [diff, h1, h2]
       let dbar : (F (β + 1) ⧸ K) →ₗ[R] S.X₃ := K.liftQ diff hker
       have : Subsingleton (Ext (ModuleCat.of R (F (β + 1) ⧸ K)) S.X₁ 1) := hsucc β hβ
@@ -184,16 +184,16 @@ theorem ModuleCat.subsingleton_ext_succ_of_smooth_filtration {R : Type u} [Ring 
         have hlx : S.g.hom (l (K.mkQ x)) = diff x := LinearMap.congr_fun hl (K.mkQ x)
         rw [hlx]; simp [diff]
       · change h0 (incl x) + l (K.mkQ (incl x)) = fβ x
-        have hkx : K.mkQ (incl x) = 0 := (Submodule.Quotient.mk_eq_zero K).mpr x.2
+        have hkx : K.mkQ (incl x) = 0 := (Submodule.Quotient.mk_eq_zero K).mpr x.property
         rw [hh0 x, hkx, map_zero, add_zero]
     let fMap (α : Ordinal.{w}) : F α →ₗ[R] S.X₂ :=
       Ordinal.limitRecOn α 0
         (fun β fβ ↦ if hβ : β < κ then
-          if hfβ : S.g.hom.comp fβ = g.hom.comp (F β).subtype then (extendStep β hβ fβ hfβ).1
+          if hfβ : S.g.hom.comp fβ = g.hom.comp (F β).subtype then (extendStep β hβ fβ hfβ).val
           else 0 else 0)
         (fun α hlimα ih ↦ if hα : α ≤ κ then
           if hcomp : ∀ ⦃β₁ β₂ : Ordinal.{w}⦄ (h₁ : β₁ < α) (h₂ : β₂ < α) (hle : β₁ ≤ β₂)
-              (x : F β₁), ih β₂ h₂ ⟨x.1, hmono hle x.2⟩ = ih β₁ h₁ x then
+              (x : F β₁), ih β₂ h₂ ⟨x.val, hmono hle x.property⟩ = ih β₁ h₁ x then
             glueDirSubmoduleMap hmono hlimα (hlim hα hlimα) ih hcomp
           else 0 else 0)
     have hfMap (α : Ordinal.{w}) : α ≤ κ → S.g.hom.comp (fMap α) = g.hom.comp (F α).subtype ∧
@@ -203,7 +203,7 @@ theorem ModuleCat.subsingleton_ext_succ_of_smooth_filtration {R : Type u} [Ring 
         intro _
         have hf0 : fMap 0 = 0 := by dsimp only [fMap]; rw [Ordinal.limitRecOn_zero]
         refine ⟨LinearMap.ext fun x ↦ ?_, fun β hβ0 ↦ ?_⟩
-        · have hx0 : x.1 = 0 := (Submodule.mem_bot R).mp (hzero ▸ x.2)
+        · have hx0 : x.val = 0 := (Submodule.mem_bot R).mp (hzero ▸ x.property)
           simp [hf0, hx0]
         · obtain rfl := nonpos_iff_eq_zero.mp hβ0
           ext x; simp [hf0]
@@ -211,33 +211,33 @@ theorem ModuleCat.subsingleton_ext_succ_of_smooth_filtration {R : Type u} [Ring 
         intro hβ1
         have hβ : β < κ := (Order.succ_eq_add_one β ▸ Order.lt_succ β).trans_le hβ1
         obtain ⟨hgβ, hcompβ⟩ := ih hβ.le
-        have hfβ1 : fMap (β + 1) = (extendStep β hβ (fMap β) hgβ).1 := by
+        have hfβ1 : fMap (β + 1) = (extendStep β hβ (fMap β) hgβ).val := by
           dsimp only [fMap]; rw [Ordinal.limitRecOn_add_one]
           change (if h : β < κ then
             if hf : S.g.hom.comp (fMap β) = g.hom.comp (F β).subtype then
-              (extendStep β h (fMap β) hf).1 else 0 else 0) = _
+              (extendStep β h (fMap β) hf).val else 0 else 0) = _
           simp only [hβ, hgβ, dite_true]; rfl
-        refine ⟨hfβ1 ▸ (extendStep β hβ (fMap β) hgβ).2.1, fun γ hγ ↦ ?_⟩
+        refine ⟨hfβ1 ▸ (extendStep β hβ (fMap β) hgβ).property.1, fun γ hγ ↦ ?_⟩
         rcases eq_or_lt_of_le hγ with rfl | hγlt
         · ext x; rfl
         · have hγle : γ ≤ β := Order.le_of_lt_succ (Order.succ_eq_add_one β ▸ hγlt)
           ext x
-          have h1 := LinearMap.congr_fun (extendStep β hβ (fMap β) hgβ).2.2
-            ⟨x.1, hmono hγle x.2⟩
+          have h1 := LinearMap.congr_fun (extendStep β hβ (fMap β) hgβ).property.2
+            ⟨x.val, hmono hγle x.property⟩
           have h2 := LinearMap.congr_fun (hcompβ γ hγle) x
           rw [LinearMap.comp_apply, hfβ1]
           exact h1.trans h2
       | limit α hlimα ih =>
         intro hα
         have hcomp : ∀ ⦃β₁ β₂ : Ordinal.{w}⦄ (_h₁ : β₁ < α) (_h₂ : β₂ < α) (hle : β₁ ≤ β₂)
-            (x : F β₁), fMap β₂ ⟨x.1, hmono hle x.2⟩ = fMap β₁ x := fun β₁ β₂ _ h₂ hle x ↦
+            (x : F β₁), fMap β₂ ⟨x.val, hmono hle x.property⟩ = fMap β₁ x := fun β₁ β₂ _ h₂ hle x ↦
           LinearMap.congr_fun ((ih β₂ h₂ (h₂.le.trans hα)).2 β₁ hle) x
         have hfα : fMap α = glueDirSubmoduleMap hmono hlimα (hlim hα hlimα)
             (fun β _ ↦ fMap β) hcomp := by
           dsimp only [fMap]; rw [Ordinal.limitRecOn_limit _ _ _ _ hlimα]
           change (if h : α ≤ κ then
             if hc : ∀ ⦃β₁ β₂ : Ordinal.{w}⦄ (_h₁ : β₁ < α) (_h₂ : β₂ < α) (hle : β₁ ≤ β₂)
-                (x : F β₁), fMap β₂ ⟨x.1, hmono hle x.2⟩ = fMap β₁ x then
+                (x : F β₁), fMap β₂ ⟨x.val, hmono hle x.property⟩ = fMap β₁ x then
               glueDirSubmoduleMap hmono hlimα (hlim h hlimα) (fun β _ ↦ fMap β) hc
             else 0 else 0) = _
           rw [dite_eq_left hα, dite_eq_left hcomp]
@@ -247,17 +247,17 @@ theorem ModuleCat.subsingleton_ext_succ_of_smooth_filtration {R : Type u} [Ring 
             rw [hfα, LinearMap.comp_apply]
             exact glueDirSubmoduleMap_apply hmono hlimα (hlim hα hlimα) _ hcomp hβα x
         refine ⟨LinearMap.ext fun x ↦ ?_, fun β hβα ↦ ?_⟩
-        · have hx : x.1 ∈ ⨆ β : {β : Ordinal.{w} // β < α}, F β.1 := by
-            simpa [iSup_subtype] using (hlim hα hlimα) ▸ x.2
+        · have hx : x.val ∈ ⨆ β : {β : Ordinal.{w} // β < α}, F β.val := by
+            simpa [iSup_subtype] using (hlim hα hlimα) ▸ x.property
           have : Nonempty {β : Ordinal.{w} // β < α} := ⟨⟨0, hlimα.pos⟩⟩
           obtain ⟨⟨β, hβα⟩, hxβ⟩ := (Submodule.mem_iSup_of_directed _ fun a b ↦
             ⟨max a b, hmono (Subtype.coe_le_coe.mpr (le_max_left a b)),
               hmono (Subtype.coe_le_coe.mpr (le_max_right a b))⟩).mp hx
-          have hx_eq : x = Submodule.inclusion (hmono hβα.le) ⟨x.1, hxβ⟩ := rfl
+          have hx_eq : x = Submodule.inclusion (hmono hβα.le) ⟨x.val, hxβ⟩ := rfl
           rw [hx_eq, LinearMap.comp_apply,
-            show fMap α (Submodule.inclusion (hmono hβα.le) ⟨x.1, hxβ⟩) = fMap β ⟨x.1, hxβ⟩ from
-              LinearMap.congr_fun (hcompat_lt β hβα) ⟨x.1, hxβ⟩]
-          exact LinearMap.congr_fun (ih β hβα (hβα.le.trans hα)).1 ⟨x.1, hxβ⟩
+            show fMap α (Submodule.inclusion (hmono hβα.le) ⟨x.val, hxβ⟩) = fMap β ⟨x.val, hxβ⟩ from
+              LinearMap.congr_fun (hcompat_lt β hβα) ⟨x.val, hxβ⟩]
+          exact LinearMap.congr_fun (ih β hβα (hβα.le.trans hα)).1 ⟨x.val, hxβ⟩
         · rcases eq_or_lt_of_le hβα with rfl | hlt
           · ext x; rfl
           · exact hcompat_lt β hlt
@@ -387,9 +387,9 @@ private lemma card_diagramWithUniqueTerminal_le_aleph {J : Type w} [SmallCategor
       #{s : Set X // s.Finite} ≤ ℵ_ (m : Ordinal.{w}) := by
     classical
     have eqv : {s : Set X // s.Finite} ≃ Finset X :=
-      { toFun := fun s ↦ s.2.toFinset
+      { toFun := fun s ↦ s.property.toFinset
         invFun := fun s ↦ ⟨(s : Set X), s.finite_toSet⟩
-        left_inv := fun s ↦ Subtype.ext (Set.Finite.coe_toFinset s.2)
+        left_inv := fun s ↦ Subtype.ext (Set.Finite.coe_toFinset s.property)
         right_inv := fun s ↦ Finset.coe_inj.mp (Set.Finite.coe_toFinset s.finite_toSet) }
     rw [Cardinal.mk_congr eqv]
     by_cases hXinf : Infinite X
@@ -502,7 +502,8 @@ private lemma flat_quotient_of_pure_criterion {R G : Type w} [CommRing R] [AddCo
   refine ⟨k, b, fun t ↦ Q.mkQ (z t), fun i ↦ ?_, hfb⟩
   have hmk : Q.mkQ (x' i) = xbar i := by
     change Submodule.Quotient.mk (x i - (y i : G)) = xbar i
-    rw [Submodule.Quotient.mk_sub, (Submodule.Quotient.mk_eq_zero Q).mpr (y i).2, sub_zero, hx i]
+    rw [Submodule.Quotient.mk_sub, (Submodule.Quotient.mk_eq_zero Q).mpr
+        (y i).property, sub_zero, hx i]
   rw [← hmk, hxz i, map_sum]
   simp only [map_smul]
 
@@ -512,8 +513,8 @@ private lemma card_span_le_aleph {R G : Type w} [Semiring R] [AddCommMonoid G] [
   have hinf : ℵ₀ ≤ ℵ_ (m : Ordinal.{w}) := Cardinal.aleph0_le_aleph _
   let raw := Σ n : ℕ, (Fin n → R) × (Fin n → T)
   let eval : raw → Submodule.span R T := fun ⟨n, c, t⟩ ↦
-    ⟨∑ i : Fin n, c i • (t i).1,
-      Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span (t i).2)⟩
+    ⟨∑ i : Fin n, c i • (t i).val,
+      Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span (t i).property)⟩
   have hsurj : Function.Surjective eval := by
     rintro ⟨g, hg⟩
     suffices g ∈ Set.range (Subtype.val ∘ eval) by
@@ -552,7 +553,7 @@ private lemma exists_pure_submodule_card_le_aleph {R G : Type w} [CommRing R] [A
   let stepSet (U : Submodule R G) : Set G :=
     let Idx := { p : Σ n : ℕ, (Fin n → R) × U //
       ∃ x : Fin p.1 → G, (p.2.2 : G) = ∑ i, p.2.1 i • x i }
-    (U : Set G) ∪ ⋃ (p : Idx) (i : Fin p.1.1), {p.2.choose i}
+    (U : Set G) ∪ ⋃ (p : Idx) (i : Fin p.val.1), {p.property.choose i}
   let seq : ℕ → Submodule R G :=
     Nat.rec (Submodule.span R ({g₀} : Set G)) fun _ U ↦ Submodule.span R (stepSet U)
   have hmono : Monotone seq := monotone_nat_of_le_succ fun k x hx ↦
@@ -579,7 +580,7 @@ private lemma exists_pure_submodule_card_le_aleph {R G : Type w} [CommRing R] [A
         exact (Cardinal.sum_le_lift_mk_mul_iSup _).trans
           ((mul_le_mul' hnat (ciSup_le' fun n ↦ by simpa using hterm n)).trans
             (by rw [Cardinal.mul_eq_self hinf]))
-      let pairIdx := Σ p : Idx, Fin p.1.1
+      let pairIdx := Σ p : Idx, Fin p.val.1
       have hpair : #pairIdx ≤ ℵ_ (m : Ordinal.{w}) := by
         have hinj : Function.Injective (fun q : pairIdx ↦ (q.1, (q.2 : ℕ))) := by
           rintro ⟨p₁, i₁⟩ ⟨p₂, i₂⟩ h
@@ -589,8 +590,8 @@ private lemma exists_pure_submodule_card_le_aleph {R G : Type w} [CommRing R] [A
         rw [Cardinal.mk_prod, Cardinal.lift_uzero]
         have hnat : Cardinal.lift.{w, 0} #ℕ ≤ ℵ_ (m : Ordinal.{w}) := by simp [hinf]
         exact (mul_le_mul' hIdx hnat).trans (by rw [Cardinal.mul_eq_self hinf])
-      have hsub : (⋃ (p : Idx) (i : Fin p.1.1), ({p.2.choose i} : Set G)) ⊆
-          Set.range (fun q : pairIdx ↦ q.1.2.choose q.2) := by
+      have hsub : (⋃ (p : Idx) (i : Fin p.val.1), ({p.property.choose i} : Set G)) ⊆
+          Set.range (fun q : pairIdx ↦ q.1.property.choose q.2) := by
         intro z hz
         simp only [Set.mem_iUnion, Set.mem_singleton_iff] at hz
         rcases hz with ⟨p, i, rfl⟩
@@ -610,14 +611,14 @@ private lemma exists_pure_submodule_card_le_aleph {R G : Type w} [CommRing R] [A
     exact hu.trans ((mul_le_mul' hnat (ciSup_le' fun k ↦ by simpa using hcard k)).trans
       (by rw [Cardinal.mul_eq_self hinf]))
   refine ⟨Q, hg₀, hQ_card, flat_quotient_of_pure_criterion Q fun n c q hsol ↦ ?_⟩
-  obtain ⟨k, hqk⟩ := (Submodule.mem_iSup_of_directed seq hmono.directed_le).mp q.2
+  obtain ⟨k, hqk⟩ := (Submodule.mem_iSup_of_directed seq hmono.directed_le).mp q.property
   let p : { p : Σ n : ℕ, (Fin n → R) × ↥(seq k) //
       ∃ x : Fin p.1 → G, (p.2.2 : G) = ∑ i, p.2.1 i • x i } :=
-    ⟨⟨n, c, (⟨q.1, hqk⟩ : ↥(seq k))⟩, hsol⟩
-  have hmem_step (i : Fin n) : p.2.choose i ∈ Q := by
+    ⟨⟨n, c, (⟨q.val, hqk⟩ : ↥(seq k))⟩, hsol⟩
+  have hmem_step (i : Fin n) : p.property.choose i ∈ Q := by
     refine Submodule.mem_iSup_of_mem (k + 1) (Submodule.subset_span (Set.mem_union_right _ ?_))
     exact Set.mem_iUnion.mpr ⟨p, Set.mem_iUnion.mpr ⟨i, Set.mem_singleton _⟩⟩
-  exact ⟨fun i ↦ ⟨p.2.choose i, hmem_step i⟩, p.2.choose_spec⟩
+  exact ⟨fun i ↦ ⟨p.property.choose i, hmem_step i⟩, p.property.choose_spec⟩
 
 private lemma flat_quotient_iSup_of_directed {R F : Type w} [CommRing R] [AddCommGroup F]
     [Module R F] {ι : Type*} [Preorder ι] [IsDirectedOrder ι] [Nonempty ι]
@@ -707,14 +708,14 @@ private lemma hasProjectiveDimensionLE_succ_of_flat_same_univ {R F : Type w} [Co
     have hflatP' : Module.Flat R (F ⧸ P') := by
       have _ := hQflat
       exact Module.Flat.of_linearEquiv eqvQuot.symm
-    let πQ : P' →ₗ[R] Q := (P.mkQ.comp P'.subtype).codRestrict Q fun z ↦ z.2
+    let πQ : P' →ₗ[R] Q := (P.mkQ.comp P'.subtype).codRestrict Q fun z ↦ z.property
     have hπQ_surj : Function.Surjective πQ := fun q ↦ by
-      obtain ⟨z, hz⟩ := P.mkQ_surjective q.1
-      refine ⟨⟨z, show P.mkQ z ∈ Q from hz ▸ q.2⟩, Subtype.ext hz⟩
+      obtain ⟨z, hz⟩ := P.mkQ_surjective q.val
+      refine ⟨⟨z, show P.mkQ z ∈ Q from hz ▸ q.property⟩, Subtype.ext hz⟩
     have hπQ_ker : LinearMap.ker πQ = P.comap P'.subtype := by
       ext z
       rw [LinearMap.mem_ker, Subtype.ext_iff]
-      change P.mkQ z.1 = 0 ↔ z.1 ∈ P
+      change P.mkQ z.val = 0 ↔ z.val ∈ P
       rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
     let eqvSub : (P' ⧸ P.comap P'.subtype) ≃ₗ[R] Q :=
       (Submodule.quotEquivOfEq _ _ hπQ_ker.symm).trans (πQ.quotKerEquivOfSurjective hπQ_surj)
@@ -733,7 +734,7 @@ private lemma hasProjectiveDimensionLE_succ_of_flat_same_univ {R F : Type w} [Co
   let P (α : Ordinal.{w}) : Submodule R F :=
     Ordinal.limitRecOn α ⊥
       (fun β Pβ ↦ if hβ : β < κ then
-        if hflat : Module.Flat R (F ⧸ Pβ) then (stepSub β hβ Pβ hflat).1 else Pβ else Pβ)
+        if hflat : Module.Flat R (F ⧸ Pβ) then (stepSub β hβ Pβ hflat).val else Pβ else Pβ)
       (fun α _ ih ↦ ⨆ (β : Ordinal.{w}) (hβ : β < α), ih β hβ)
   have hmono : Monotone P := fun α β hab ↦ by
     induction β using Ordinal.limitRecOn generalizing α with
@@ -744,7 +745,7 @@ private lemma hasProjectiveDimensionLE_succ_of_flat_same_univ {R F : Type w} [Co
       · refine (ih α (Order.le_of_lt_succ (Order.succ_eq_add_one β ▸ hlt))).trans ?_
         dsimp only [P]; rw [Ordinal.limitRecOn_add_one]
         split_ifs with h1 h2
-        · exact (stepSub β h1 (P β) h2).2.1
+        · exact (stepSub β h1 (P β) h2).property.1
         · exact le_rfl
         · exact le_rfl
     | limit β hlim _ =>
@@ -764,53 +765,54 @@ private lemma hasProjectiveDimensionLE_succ_of_flat_same_univ {R F : Type w} [Co
       intro hβ1
       have hβ : β < κ := (Order.succ_eq_add_one β ▸ Order.lt_succ β).trans_le hβ1
       have hfβ := ih hβ.le
-      have hPβ1 : P (β + 1) = (stepSub β hβ (P β) hfβ).1 := by
+      have hPβ1 : P (β + 1) = (stepSub β hβ (P β) hfβ).val := by
         dsimp only [P]; rw [Ordinal.limitRecOn_add_one]
         change (if h : β < κ then
-          if hf : Module.Flat R (F ⧸ P β) then (stepSub β h (P β) hf).1 else P β else P β) = _
+          if hf : Module.Flat R (F ⧸ P β) then (stepSub β h (P β) hf).val else P β else P β) = _
         simp only [hβ, hfβ, dite_true]; rfl
-      exact hPβ1 ▸ (stepSub β hβ (P β) hfβ).2.2.2.2.2
+      exact hPβ1 ▸ (stepSub β hβ (P β) hfβ).property.2.2.2.2
     | limit α hlim ih =>
       intro hα
       rw [hPlim hα hlim]
       have : Nonempty {β : Ordinal.{w} // β < α} := ⟨⟨0, hlim.pos⟩⟩
-      have heq : (⨆ β < α, P β) = ⨆ x : {β : Ordinal.{w} // β < α}, P x.1 := by simp [iSup_subtype]
+      have heq : (⨆ β < α, P β) = ⨆ x : {β : Ordinal.{w} // β < α}, P x.val := by
+          simp [iSup_subtype]
       rw [heq]
-      exact flat_quotient_iSup_of_directed (fun x : {β : Ordinal.{w} // β < α} ↦ P x.1)
-        (fun a b hab ↦ hmono hab) fun x ↦ ih x.1 x.2 (x.2.le.trans hα)
+      exact flat_quotient_iSup_of_directed (fun x : {β : Ordinal.{w} // β < α} ↦ P x.val)
+        (fun a b hab ↦ hmono hab) fun x ↦ ih x.val x.property (x.property.le.trans hα)
   have hPtop : P κ = ⊤ := eq_top_iff.mpr fun z _ ↦ by
     obtain ⟨x, rfl⟩ := henumF z
-    have hβ : (Ordinal.ToType.toOrd x).1 < κ := (Ordinal.ToType.toOrd x).2
-    have hβ1 : (Ordinal.ToType.toOrd x).1 + 1 ≤ κ :=
-      Order.succ_eq_add_one (Ordinal.ToType.toOrd x).1 ▸ Order.succ_le_of_lt hβ
+    have hβ : (Ordinal.ToType.toOrd x).val < κ := (Ordinal.ToType.toOrd x).property
+    have hβ1 : (Ordinal.ToType.toOrd x).val + 1 ≤ κ :=
+      Order.succ_eq_add_one (Ordinal.ToType.toOrd x).val ▸ Order.succ_le_of_lt hβ
     have hfβ := hPflat _ hβ.le
-    have hPβ1 : P ((Ordinal.ToType.toOrd x).1 + 1) =
-        (stepSub (Ordinal.ToType.toOrd x).1 hβ (P (Ordinal.ToType.toOrd x).1) hfβ).1 := by
+    have hPβ1 : P ((Ordinal.ToType.toOrd x).val + 1) =
+        (stepSub (Ordinal.ToType.toOrd x).val hβ (P (Ordinal.ToType.toOrd x).val) hfβ).val := by
       dsimp only [P]; rw [Ordinal.limitRecOn_add_one]
-      change (if h : (Ordinal.ToType.toOrd x).1 < κ then
-        if hf : Module.Flat R (F ⧸ P (Ordinal.ToType.toOrd x).1) then
-          (stepSub _ h _ hf).1 else _ else _) = _
+      change (if h : (Ordinal.ToType.toOrd x).val < κ then
+        if hf : Module.Flat R (F ⧸ P (Ordinal.ToType.toOrd x).val) then
+          (stepSub _ h _ hf).val else _ else _) = _
       simp only [hβ, hfβ, dite_true]; rfl
-    have hmem : enumF x ∈ P ((Ordinal.ToType.toOrd x).1 + 1) := by
+    have hmem : enumF x ∈ P ((Ordinal.ToType.toOrd x).val + 1) := by
       have hx_eq : enumF x = enumF (Ordinal.ToType.mk (Ordinal.ToType.toOrd x)) := by
         rw [OrderIso.apply_symm_apply]
       rw [hx_eq, hPβ1]
-      exact (stepSub _ hβ _ hfβ).2.2.1
+      exact (stepSub _ hβ _ hfβ).property.2.1
     exact hmono hβ1 hmem
   refine ModuleCat.hasProjectiveDimensionLE_of_smooth_filtration P hmono hP0 hPlim hPtop (m + 1)
     fun α hα ↦ ?_
   have hfα := hPflat α hα.le
-  have hPα1 : P (α + 1) = (stepSub α hα (P α) hfα).1 := by
+  have hPα1 : P (α + 1) = (stepSub α hα (P α) hfα).val := by
     dsimp only [P]; rw [Ordinal.limitRecOn_add_one]
     change (if h : α < κ then
-      if hf : Module.Flat R (F ⧸ P α) then (stepSub α h (P α) hf).1 else P α else P α) = _
+      if hf : Module.Flat R (F ⧸ P α) then (stepSub α h (P α) hf).val else P α else P α) = _
     simp only [hα, hfα, dite_true]; rfl
-  let Sα := (stepSub α hα (P α) hfα).1
+  let Sα := (stepSub α hα (P α) hfα).val
   let Qα := Sα ⧸ (P α).comap Sα.subtype
-  have _ : Module.Flat R Qα := (stepSub α hα (P α) hfα).2.2.2.2.1
+  have _ : Module.Flat R Qα := (stepSub α hα (P α) hfα).property.2.2.2.1
   have hpdQ : HasProjectiveDimensionLE (ModuleCat.of R Qα) (m + 1) :=
     hasProjectiveDimensionLE_succ_of_flat_of_both_card_le_aleph m hR
-      (stepSub α hα (P α) hfα).2.2.2.1
+      (stepSub α hα (P α) hfα).property.2.2.1
   have eqSub : (Sα : Submodule R F) = P (α + 1) := hPα1.symm
   let eqvStep : Qα ≃ₗ[R] (P (α + 1) ⧸ (P α).comap (P (α + 1)).subtype) :=
     Submodule.Quotient.equiv ((P α).comap Sα.subtype) ((P α).comap (P (α + 1)).subtype)

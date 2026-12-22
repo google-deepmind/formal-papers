@@ -27,6 +27,12 @@ strictly for every `r ≥ 3`, covering both odd and even uniformities, via:
 - `TauCeti.UniformHypergraph.inv_lt_turanSystemDensity_succ`
 - `TauCeti.UniformHypergraph.one_third_lt_turanSystemDensity_four_three`
 - `TauCeti.UniformHypergraph.not_inv_lt_turanSystemDensity_one_two`
+
+## References
+
+* Oleg Pikhurko, Oleg Verbitsky, Maksim Zhukovskii, *New Bounds for the Optimal Density of
+  Covering Single-Insertion Codes via the Turán Density*, arXiv:2409.06425 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -483,15 +489,15 @@ private lemma dichotomy_of_no_intermediate {V : Type*} [DecidableEq V] {r m : �
     (m - 1).choose (r + 1) ≤ #((L.powersetCard (r + 1)).filter (subedgeCount H · = r + 1)) := by
   let eFin : Fin m ≃ ↥L := (L.equivFinOfCardEq hL).symm
   let c : {e : Finset (Fin m) // e.card = r + 1} → Fin 2 := fun e ↦
-    if subedgeCount H (e.1.image fun i ↦ (eFin i).1) = r + 1 then 0 else 1
+    if subedgeCount H (e.val.image fun i ↦ (eFin i).val) = r + 1 then 0 else 1
   have hcol := (isHypergraphRamsey₂_iff.mp hm_ramsey) c
   have hcl : ∃ S ⊆ L, (max (r + 1) (2 * r - 3) ≤ #S) ∧ ∀ e ∈ S.powersetCard r, e ∈ H.edges := by
     rcases hcol with ⟨S, hScard, hSmono⟩ | ⟨T, hTcard, hTmono⟩
-    · let S' : Finset V := S.image fun i ↦ (eFin i).1
-      have hinj : Function.Injective (fun i : Fin m ↦ (eFin i).1) :=
+    · let S' : Finset V := S.image fun i ↦ (eFin i).val
+      have hinj : Function.Injective (fun i : Fin m ↦ (eFin i).val) :=
         Subtype.val_injective.comp eFin.injective
       have hS'L : S' ⊆ L := fun x hx ↦ by
-        rcases mem_image.mp hx with ⟨i, _, rfl⟩; exact (eFin i).2
+        rcases mem_image.mp hx with ⟨i, _, rfl⟩; exact (eFin i).property
       have hS'card : #S' = max (r + 1) (2 * r - 3) := by
         rw [card_image_of_injective _ hinj, hScard]
       refine ⟨S', hS'L, hS'card.ge, fun e he ↦ ?_⟩
@@ -505,8 +511,8 @@ private lemma dichotomy_of_no_intermediate {V : Type*} [DecidableEq V] {r m : �
       let K := insert x e
       have hKS' : K ⊆ S' := insert_subset hxS' heS'
       have hKcard : #K = r + 1 := by rw [card_insert_of_notMem hxe, hecard]
-      let K₀ : Finset (Fin m) := S.filter fun i ↦ (eFin i).1 ∈ K
-      have hK₀img : K₀.image (fun i ↦ (eFin i).1) = K := by
+      let K₀ : Finset (Fin m) := S.filter fun i ↦ (eFin i).val ∈ K
+      have hK₀img : K₀.image (fun i ↦ (eFin i).val) = K := by
         ext y; simp only [K₀, mem_image, mem_filter]
         refine ⟨fun ⟨i, ⟨_, hiK⟩, hy⟩ ↦ hy ▸ hiK, fun hyK ↦ ?_⟩
         rcases mem_image.mp (hKS' hyK) with ⟨i, hiS, hiy⟩
@@ -521,16 +527,16 @@ private lemma dichotomy_of_no_intermediate {V : Type*} [DecidableEq V] {r m : �
       exact subset_edges_of_subedgeCount_eq_succ hKcard hfull e
         (mem_powersetCard.mpr ⟨subset_insert x e, hecard⟩)
     · exfalso
-      let T' : Finset V := T.image fun i ↦ (eFin i).1
-      have hinj : Function.Injective (fun i : Fin m ↦ (eFin i).1) :=
+      let T' : Finset V := T.image fun i ↦ (eFin i).val
+      have hinj : Function.Injective (fun i : Fin m ↦ (eFin i).val) :=
         Subtype.val_injective.comp eFin.injective
       have hT'L : T' ⊆ L := fun x hx ↦ by
-        rcases mem_image.mp hx with ⟨i, _, rfl⟩; exact (eFin i).2
+        rcases mem_image.mp hx with ⟨i, _, rfl⟩; exact (eFin i).property
       have hT'card : #T' = 2 * r + 1 := by rw [card_image_of_injective _ hinj, hTcard]
       have hexact : ∀ K ∈ T'.powersetCard (r + 1), subedgeCount H K = 1 := fun K hK ↦ by
         rcases mem_powersetCard.mp hK with ⟨hKT', hKcard⟩
-        let K₀ : Finset (Fin m) := T.filter fun i ↦ (eFin i).1 ∈ K
-        have hK₀img : K₀.image (fun i ↦ (eFin i).1) = K := by
+        let K₀ : Finset (Fin m) := T.filter fun i ↦ (eFin i).val ∈ K
+        have hK₀img : K₀.image (fun i ↦ (eFin i).val) = K := by
           ext y; simp only [K₀, mem_image, mem_filter]
           refine ⟨fun ⟨i, ⟨_, hiK⟩, hy⟩ ↦ hy ▸ hiK, fun hyK ↦ ?_⟩
           rcases mem_image.mp (hKT' hyK) with ⟨i, hiT, hiy⟩

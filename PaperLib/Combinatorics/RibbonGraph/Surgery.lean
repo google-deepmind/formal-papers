@@ -2,6 +2,8 @@ module
 
 public import PaperLib.Combinatorics.RibbonGraph.PartialDual
 
+import Mathlib.Data.Fintype.Pigeonhole
+
 /-!
 # Edge-Sliding Surgery and Vertex-Gluing Ribbon Join
 
@@ -28,6 +30,11 @@ with the vertex-gluing ribbon join operation and exact additivity of surface gen
   `PaperLib.RibbonGraph.eulerChar_ribbonJoin`, `PaperLib.RibbonGraph.componentCount_ribbonJoin`,
   `PaperLib.RibbonGraph.surfaceGenus_ribbonJoin`, `PaperLib.RibbonGraph.isConnected_ribbonJoin_iff`:
   vertex-gluing ribbon join along two distinguished darts and exact genus additivity.
+
+## References
+
+* Sergei Chmutov, *Partial-dual genus polynomial as a weight system*, arXiv:2307.15211 (2023)
+  (source licensed under CC0 1.0).
 -/
 
 public section
@@ -649,7 +656,7 @@ theorem componentCount_ribbonJoin (M₁ M₂ : RibbonGraph.{u}) (d₁ : M₁.D) 
         (Quotient.lift (fun x ↦ J.componentOf (Sum.inl x))
           fun _ _ h ↦ hinl _ _ (Quotient.sound h))
         (fun c ↦ (Quotient.lift (fun y ↦ J.componentOf (Sum.inr y))
-          fun _ _ h ↦ hinr _ _ (Quotient.sound h)) c.1)
+          fun _ _ h ↦ hinr _ _ (Quotient.sound h)) c.val)
       left_inv := fun q ↦ Quotient.inductionOn q fun z ↦ by
         rcases z with x | y
         · rfl

@@ -1,36 +1,37 @@
 module
 
 public import PaperLib.RingTheory.DerivedMorita.PerfectEquivalence
+public import Mathlib.Algebra.Category.ModuleCat.AB
 public import Mathlib.Algebra.Category.ModuleCat.Products
-public import Mathlib.Algebra.Homology.DerivedCategory.KProjective
 public import TauCeti.Algebra.Category.ModuleCat.AB
-public import TauCeti.Algebra.Homology.ShortComplex.Colimit
+public import TauCeti.Algebra.Homology.DerivedCategory.Coproduct
+public import TauCeti.Algebra.Homology.ModuleCat.KInjective
 
 import Mathlib.Algebra.FiveLemma
-import Mathlib.Algebra.Homology.DerivedCategory.FullyFaithful
-import Mathlib.Algebra.Homology.DerivedCategory.HomologySequence
-import TauCeti.Algebra.Homology.ModuleCat.Basic
+import TauCeti.Algebra.Category.ModuleCat.ForgetCorepresentable
+import TauCeti.Algebra.Homology.DerivedCategory.HomFromProjective.Basic
 
 /-!
-# Homology Representation of `C[0]` and Compactness of Perfect Complexes
+# Compactness of Perfect Complexes in `D(Mod-C)`
 
-This module constructs the natural additive isomorphism `(C[0] ⟶ X) ≃+ H⁰(X)` in
-`DerivedCategory (ModuleCat.{u} C)`, proves that derived homology preserves `Type u`-indexed
-coproducts, and deduces that every perfect complex in `D(Mod-C)` is compact with respect to
-`Type u`-indexed coproducts.
+This module defines compactness in `DerivedCategory (ModuleCat.{u} C)` with respect to
+`Type u`-indexed coproducts and proves that every perfect complex in `D(Mod-C)` is compact,
+using TauCeti's upstream representability `TauCeti.homFromProjectiveSingleAddEquiv` /
+`TauCeti.moduleCatPreadditiveCoyonedaRingIso` and coproduct preservation of derived homology
+(`TauCeti.Algebra.Homology.DerivedCategory.Coproduct`).
 
 ## Main declarations
 
-* `TauCeti.DGDerivedCompare.evalOneHomologyZero`: natural additive homomorphism
-  `(C[0] ⟶ X) →+ H⁰(X)` evaluating on `1 ∈ H⁰(C[0])`.
-* `TauCeti.DGDerivedCompare.regularSingleHomAddEquiv`: natural additive isomorphism
-  `(C[0] ⟶ X) ≃+ H⁰(X)`.
-* `TauCeti.DGDerivedCompare.homologyFunctor_preservesColimitsOfShape_discrete`: derived homology
-  `Hⁿ` preserves `Type u`-indexed coproducts.
 * `TauCeti.DGDerivedCompare.coproductHomMap`, `TauCeti.DGDerivedCompare.IsCompactDerived`:
   compactness predicate in `D(Mod-C)` with respect to `Type u`-indexed coproducts.
+* `TauCeti.DGDerivedCompare.isCompactDerived_single_regular`: `C[0]` is compact in `D(Mod-C)`.
 * `TauCeti.DGDerivedCompare.isCompact_of_isPerfect`: every perfect complex in `D(Mod-C)` is
   compact.
+
+## References
+
+* Yanbo Li, Zeren Zheng, *Derivations and Hochschild cohomology of zigzag algebras*,
+  arXiv:2303.00349 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -44,257 +45,6 @@ namespace TauCeti.DGDerivedCompare
 universe u w
 
 variable (C : Type u) [Ring C] [HasDerivedCategory.{w} (ModuleCat.{u} C)]
-
-/-- Evaluation at the degree-`0` canonical class `1 ∈ H⁰(C[0])`, yielding an additive homomorphism
-`(C[0] ⟶ X) →+ H⁰(X)` natural in `X : D(Mod-C)`. -/
-noncomputable def evalOneHomologyZero (X : DerivedCategory (ModuleCat.{u} C)) :
-    ((DerivedCategory.singleFunctor (ModuleCat.{u} C) 0).obj (ModuleCat.of C C) ⟶ X) →+
-      (DerivedCategory.homologyFunctor (ModuleCat.{u} C) 0).obj X where
-  toFun f :=
-    ((DerivedCategory.homologyFunctor (ModuleCat.{u} C) 0).map f).hom
-      (((DerivedCategory.singleFunctorCompHomologyFunctorIso (ModuleCat.{u} C) 0).inv.app
-        (ModuleCat.of C C)).hom (1 : C))
-  map_zero' := by simp
-  map_add' f g := by simp
-
-/-- Naturality of `evalOneHomologyZero` in `X`. -/
-theorem evalOneHomologyZero_comp {X Y : DerivedCategory (ModuleCat.{u} C)}
-    (f : (DerivedCategory.singleFunctor (ModuleCat.{u} C) 0).obj (ModuleCat.of C C) ⟶ X)
-    (g : X ⟶ Y) :
-    evalOneHomologyZero C Y (f ≫ g) =
-      ((DerivedCategory.homologyFunctor (ModuleCat.{u} C) 0).map g).hom
-        (evalOneHomologyZero C X f) := by
-  simp only [evalOneHomologyZero, AddMonoidHom.coe_mk, ZeroHom.coe_mk, Functor.map_comp,
-    ModuleCat.hom_comp, LinearMap.comp_apply]
-
-/-- `evalOneHomologyZero C X` is bijective for every `X : DerivedCategory (ModuleCat.{u} C)`. -/
-theorem evalOneHomologyZero_bijective (X : DerivedCategory (ModuleCat.{u} C)) :
-    Function.Bijective (evalOneHomologyZero C X) := by
-  let K := DerivedCategory.Q.objPreimage X
-  let eX : DerivedCategory.Q.obj K ≅ X := DerivedCategory.Q.objObjPreimageIso X
-  suffices hK : Function.Bijective (evalOneHomologyZero C (DerivedCategory.Q.obj K)) by
-    let e₁ : ((DerivedCategory.singleFunctor (ModuleCat.{u} C) 0).obj (ModuleCat.of C C) ⟶
-        DerivedCategory.Q.obj K) ≃
-        ((DerivedCategory.singleFunctor (ModuleCat.{u} C) 0).obj (ModuleCat.of C C) ⟶ X) :=
-      Iso.homCongr (Iso.refl _) eX
-    let e₂ : ((DerivedCategory.homologyFunctor (ModuleCat.{u} C) 0).obj (DerivedCategory.Q.obj K)) ≃
-        ((DerivedCategory.homologyFunctor (ModuleCat.{u} C) 0).obj X) :=
-      ((DerivedCategory.homologyFunctor (ModuleCat.{u} C) 0).mapIso eX).toLinearEquiv.toEquiv
-    have hcomp : evalOneHomologyZero C X = e₂ ∘ evalOneHomologyZero C (DerivedCategory.Q.obj K) ∘
-        e₁.symm := by
-      ext f
-      have he1 : e₁.symm f = f ≫ eX.inv := by
-        simp [e₁, Iso.homCongr]
-      have he2 : ∀ z, e₂ z =
-          ((DerivedCategory.homologyFunctor (ModuleCat.{u} C) 0).map eX.hom).hom z :=
-        fun _ ↦ rfl
-      rw [Function.comp_apply, Function.comp_apply, he1, he2, ← evalOneHomologyZero_comp,
-        Category.assoc, Iso.inv_hom_id, Category.comp_id]
-    rw [hcomp]
-    exact e₂.bijective.comp (hK.comp e₁.symm.bijective)
-  let S₀ : CochainComplex (ModuleCat.{u} C) ℤ :=
-    (CochainComplex.singleFunctor (ModuleCat.{u} C) 0).obj (ModuleCat.of C C)
-  have : ∀ n : ℤ, Projective (S₀.X n) := fun n ↦ by
-    by_cases hn : n = 0
-    · subst hn
-      exact Projective.of_iso (HomologicalComplex.singleObjXSelf (.up ℤ) 0 (ModuleCat.of C C)).symm
-        inferInstance
-    · have hz : IsZero (S₀.X n) := HomologicalComplex.isZero_single_obj_X (.up ℤ) 0 _ n hn
-      exact Projective.of_iso hz.isoZero.symm inferInstance
-  have : S₀.IsStrictlyLE 0 :=
-    ⟨fun n hn ↦ HomologicalComplex.isZero_single_obj_X (.up ℤ) 0 _ n fun h0 ↦ hn 0 (by simp [h0])⟩
-  have : S₀.IsKProjective := CochainComplex.isKProjective_of_projective S₀ 0
-  let eS : ((HomotopyCategory.quotient (ModuleCat.{u} C) (.up ℤ)).obj S₀ ⟶
-      (HomotopyCategory.quotient (ModuleCat.{u} C) (.up ℤ)).obj K) →
-      ((DerivedCategory.singleFunctor (ModuleCat.{u} C) 0).obj (ModuleCat.of C C) ⟶
-        DerivedCategory.Q.obj K) :=
-    fun f ↦
-      ((DerivedCategory.singleFunctorIsoCompQ (ModuleCat.{u} C) 0).hom.app (ModuleCat.of C C)) ≫
-        ((DerivedCategory.quotientCompQhIso (ModuleCat.{u} C)).inv.app S₀) ≫
-        DerivedCategory.Qh.map f ≫
-        ((DerivedCategory.quotientCompQhIso (ModuleCat.{u} C)).hom.app K)
-  have heS_bij : Function.Bijective eS := by
-    let iso₁ := (DerivedCategory.singleFunctorIsoCompQ (ModuleCat.{u} C) 0).app (ModuleCat.of C
-      C) ≪≫
-      ((DerivedCategory.quotientCompQhIso (ModuleCat.{u} C)).symm.app S₀)
-    let iso₂ := (DerivedCategory.quotientCompQhIso (ModuleCat.{u} C)).app K
-    have hcomp : eS = (Iso.homCongr iso₁.symm iso₂) ∘
-        (DerivedCategory.Qh.map : ((HomotopyCategory.quotient _ _).obj S₀ ⟶
-          (HomotopyCategory.quotient _ _).obj K) → _) := by
-      ext f; simp [eS, iso₁, iso₂, Iso.homCongr_apply, Category.assoc]
-    rw [hcomp]
-    exact (Iso.homCongr iso₁.symm iso₂).bijective.comp
-      (CochainComplex.IsKProjective.Qh_map_bijective S₀ _)
-  let hFac := (DerivedCategory.homologyFunctorFactors (ModuleCat.{u} C) 0).app K
-  have hcomp_eval (φ : S₀ ⟶ K) :
-      hFac.hom.hom (evalOneHomologyZero C (DerivedCategory.Q.obj K)
-        (eS ((HomotopyCategory.quotient (ModuleCat.{u} C) (.up ℤ)).map φ))) =
-      (HomologicalComplex.homologyMap φ 0).hom
-        ((HomologicalComplex.singleObjHomologySelfIso (.up ℤ) 0 (ModuleCat.of C C)).inv.hom
-          (1 : C)) := by
-    have hmap : eS ((HomotopyCategory.quotient (ModuleCat.{u} C) (.up ℤ)).map φ) =
-        ((DerivedCategory.singleFunctorIsoCompQ (ModuleCat.{u} C) 0).hom.app (ModuleCat.of C C)) ≫
-          DerivedCategory.Q.map φ := by
-      dsimp only [eS]
-      have hnat := (DerivedCategory.quotientCompQhIso (ModuleCat.{u} C)).hom.naturality φ
-      dsimp only [Functor.comp_map] at hnat
-      rw [hnat, Iso.inv_hom_id_app_assoc]
-    rw [hmap]
-    dsimp only [evalOneHomologyZero, AddMonoidHom.coe_mk, ZeroHom.coe_mk]
-    have hfacNat := (DerivedCategory.homologyFunctorFactors (ModuleCat.{u} C) 0).hom.naturality φ
-    dsimp only [Functor.comp_map] at hfacNat
-    have htail :
-        (DerivedCategory.homologyFunctorFactors (ModuleCat.{u} C) 0).inv.app S₀ ≫
-          (DerivedCategory.homologyFunctor (ModuleCat.{u} C) 0).map
-            ((DerivedCategory.singleFunctorIsoCompQ (ModuleCat.{u} C) 0).inv.app
-              (ModuleCat.of C C)) ≫
-          (DerivedCategory.homologyFunctor (ModuleCat.{u} C) 0).map
-            ((DerivedCategory.singleFunctorIsoCompQ (ModuleCat.{u} C) 0).hom.app
-              (ModuleCat.of C C) ≫ DerivedCategory.Q.map φ) ≫
-          (DerivedCategory.homologyFunctorFactors (ModuleCat.{u} C) 0).hom.app K =
-        (HomologicalComplex.homologyFunctor (ModuleCat.{u} C) (.up ℤ) 0).map φ := by
-      rw [← Functor.map_comp_assoc, Iso.inv_hom_id_app_assoc, hfacNat, Iso.inv_hom_id_app_assoc]
-    exact congrArg (fun u ↦ u.hom
-      ((HomologicalComplex.singleObjHomologySelfIso (.up ℤ) 0 (ModuleCat.of C C)).inv.hom (1 : C)))
-      htail
-  have h1cyc : (HomologicalComplex.singleObjHomologySelfIso (.up ℤ) 0 (ModuleCat.of C C)).inv.hom
-      (1 : C) = S₀.homologyπ 0 (S₀.moduleCatCyclesMk
-        ((HomologicalComplex.singleObjXSelf (.up ℤ) 0 (ModuleCat.of C C)).inv.hom (1 : C))
-        1 (by simp) (by rw [HomologicalComplex.single_obj_d]; rfl)) := by
-    have hcyc : S₀.moduleCatCyclesMk
-        ((HomologicalComplex.singleObjXSelf (.up ℤ) 0 (ModuleCat.of C C)).inv.hom (1 : C))
-        1 (by simp) (by rw [HomologicalComplex.single_obj_d]; rfl) =
-        ((HomologicalComplex.singleObjCyclesSelfIso (.up ℤ) 0 (ModuleCat.of C C)).inv).hom
-          (1 : C) := by
-      apply S₀.moduleCat_iCycles_injective 0
-      rw [HomologicalComplex.iCycles_moduleCatCyclesMk, ← ModuleCat.comp_apply,
-        HomologicalComplex.singleObjCyclesSelfIso_inv_iCycles]
-    rw [hcyc, ← ModuleCat.comp_apply]
-    have hpi : (HomologicalComplex.singleObjCyclesSelfIso (.up ℤ) 0 (ModuleCat.of C C)).inv ≫
-        S₀.homologyπ 0 =
-        (HomologicalComplex.singleObjHomologySelfIso (.up ℤ) 0 (ModuleCat.of C C)).inv := by
-      rw [← cancel_mono (HomologicalComplex.singleObjHomologySelfIso (.up ℤ) 0
-          (ModuleCat.of C C)).hom,
-        Category.assoc, HomologicalComplex.homologyπ_singleObjHomologySelfIso_hom,
-        Iso.inv_hom_id, Iso.inv_hom_id]
-    rw [hpi]
-  rw [← Function.Bijective.of_comp_iff (evalOneHomologyZero C (DerivedCategory.Q.obj K)) heS_bij,
-    ← Function.Bijective.of_comp_iff' hFac.toLinearEquiv.bijective]
-  constructor
-  · intro f₁ f₂ hf
-    obtain ⟨φ₁, rfl⟩ := (HomotopyCategory.quotient (ModuleCat.{u} C) (.up ℤ)).map_surjective f₁
-    obtain ⟨φ₂, rfl⟩ := (HomotopyCategory.quotient (ModuleCat.{u} C) (.up ℤ)).map_surjective f₂
-    rw [← sub_eq_zero, ← Functor.map_sub]
-    have hsub : hFac.hom.hom (evalOneHomologyZero C (DerivedCategory.Q.obj K)
-        (eS ((HomotopyCategory.quotient (ModuleCat.{u} C) (.up ℤ)).map (φ₁ - φ₂)))) = 0 := by
-      have heS_sub : eS ((HomotopyCategory.quotient (ModuleCat.{u} C) (.up ℤ)).map (φ₁ - φ₂)) =
-          eS ((HomotopyCategory.quotient (ModuleCat.{u} C) (.up ℤ)).map φ₁) -
-            eS ((HomotopyCategory.quotient (ModuleCat.{u} C) (.up ℤ)).map φ₂) := by
-        simp [eS, Functor.map_sub, Preadditive.comp_sub, Preadditive.sub_comp]
-      rw [heS_sub, map_sub, map_sub, sub_eq_zero]
-      exact hf
-    rw [hcomp_eval, h1cyc, HomologicalComplex.homologyMap_homologyπ_moduleCatCyclesMk] at hsub
-    change K.homologyπ 0 _ = (0 : K.homology 0) at hsub
-    rw [K.moduleCat_homologyπ_eq_zero_iff (m := -1) (by simp)] at hsub
-    obtain ⟨b, hb⟩ := hsub
-    have hdb : (K.d (-1) 0).hom b = ((φ₁ - φ₂).f 0).hom
-        ((HomologicalComplex.singleObjXSelf (.up ℤ) 0 (ModuleCat.of C C)).inv.hom (1 : C)) := by
-      have h' := congrArg (K.iCycles 0).hom hb
-      simpa only [HomologicalComplex.moduleCat_iCycles_toCycles_apply,
-        HomologicalComplex.iCycles_moduleCatCyclesMk] using h'
-    let h_map : ∀ i j : ℤ, S₀.X i ⟶ K.X j := fun i j ↦
-      if hi : i = 0 then
-        if hj : j = -1 then
-          eqToHom (congrArg S₀.X hi) ≫ (HomologicalComplex.singleObjXSelf (.up ℤ) 0 _).hom ≫
-            ModuleCat.ofHom (LinearMap.toSpanSingleton C (K.X (-1)) b) ≫
-            eqToHom (congrArg K.X hj.symm)
-        else 0
-      else 0
-    have hH : Homotopy (φ₁ - φ₂) 0 :=
-      { hom := h_map
-        zero := fun i j hij ↦ by
-          by_cases hi : i = 0
-          · by_cases hj : j = -1
-            · exfalso; apply hij; change j + 1 = i; omega
-            · simp [h_map, hi, hj]
-          · simp [h_map, hi]
-        comm := fun i ↦ by
-          by_cases hi : i = 0
-          · subst hi
-            rw [dNext_eq _ (show (ComplexShape.up ℤ).Rel 0 1 by rfl),
-              prevD_eq _ (show (ComplexShape.up ℤ).Rel (-1) 0 by change (-1 : ℤ) + 1 = 0; omega),
-              HomologicalComplex.zero_f, add_zero]
-            have h01 : h_map 1 0 = 0 := by simp [h_map]
-            rw [h01, Limits.comp_zero, zero_add]
-            rw [← cancel_epi (HomologicalComplex.singleObjXSelf (.up ℤ) 0 (ModuleCat.of C C)).inv]
-            apply ModuleCat.hom_ext; apply LinearMap.ext_ring
-            simp only [h_map, ↓reduceDIte, eqToHom_refl, Category.id_comp, Category.comp_id,
-              ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom]
-            have hinv_hom : ((HomologicalComplex.singleObjXSelf (.up ℤ) 0
-                (ModuleCat.of C C)).hom).hom (((HomologicalComplex.singleObjXSelf (.up ℤ) 0
-                (ModuleCat.of C C)).inv).hom (1 : C)) = 1 := by
-              rw [← ModuleCat.comp_apply, Iso.inv_hom_id]; rfl
-            rw [hinv_hom]
-            change ((φ₁ - φ₂).f 0).hom _ = (K.d (-1) 0).hom ((1 : C) • b)
-            rw [one_smul]
-            exact hdb.symm
-          · have hz : IsZero (S₀.X i) := HomologicalComplex.isZero_single_obj_X (.up ℤ) 0 _ i hi
-            exact hz.eq_of_src _ _ }
-    exact (HomotopyCategory.eq_of_homotopy _ _ hH).trans
-      ((HomotopyCategory.quotient (ModuleCat.{u} C) (.up ℤ)).map_zero _ _)
-  · intro z
-    obtain ⟨x, hx, rfl⟩ := K.exists_homologyπ_moduleCatCyclesMk_eq 1 (by simp) z
-    let φ : S₀ ⟶ K :=
-      HomologicalComplex.mkHomFromSingle (ModuleCat.ofHom (LinearMap.toSpanSingleton C (K.X 0) x))
-        fun k hk ↦ by
-          have hk1 : k = 1 := by change 0 + 1 = k at hk; omega
-          subst hk1
-          apply ModuleCat.hom_ext; apply LinearMap.ext_ring
-          simpa only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom,
-            LinearMap.toSpanSingleton_apply_one, ModuleCat.hom_zero, LinearMap.zero_apply] using hx
-    refine ⟨(HomotopyCategory.quotient (ModuleCat.{u} C) (.up ℤ)).map φ, ?_⟩
-    dsimp only [Function.comp_apply, LinearEquiv.coe_toEquiv]
-    change hFac.hom.hom (evalOneHomologyZero C (DerivedCategory.Q.obj K)
-      (eS ((HomotopyCategory.quotient (ModuleCat.{u} C) (.up ℤ)).map φ))) = _
-    rw [hcomp_eval, h1cyc, HomologicalComplex.homologyMap_homologyπ_moduleCatCyclesMk]
-    congr 1
-    apply K.moduleCat_iCycles_injective 0
-    rw [HomologicalComplex.iCycles_moduleCatCyclesMk, HomologicalComplex.iCycles_moduleCatCyclesMk]
-    rw [← ModuleCat.comp_apply, HomologicalComplex.mkHomFromSingle_f, Iso.inv_hom_id_assoc]
-    change (1 : C) • x = x
-    exact one_smul C x
-
-/-- Bundled additive isomorphism `(C[0] ⟶ X) ≃+ H⁰(X)` in `DerivedCategory (ModuleCat.{u} C)`. -/
-noncomputable def regularSingleHomAddEquiv (X : DerivedCategory (ModuleCat.{u} C)) :
-    ((DerivedCategory.singleFunctor (ModuleCat.{u} C) 0).obj (ModuleCat.of C C) ⟶ X) ≃+
-      (DerivedCategory.homologyFunctor (ModuleCat.{u} C) 0).obj X :=
-  AddEquiv.ofBijective (evalOneHomologyZero C X) (evalOneHomologyZero_bijective C X)
-
-/-- Derived homology `Hⁿ : D(Mod-C) ⥤ Mod-C` preserves `Type u`-indexed coproducts. -/
-noncomputable instance homologyFunctor_preservesColimitsOfShape_discrete (n : ℤ) (J : Type u) :
-    PreservesColimitsOfShape (Discrete J)
-      (DerivedCategory.homologyFunctor (ModuleCat.{u} C) n) where
-  preservesColimit {F} := by
-    have : AB4OfSize.{u} (ModuleCat.{u} C) := TauCeti.moduleCat_ab4OfSize.{u, u} C
-    have : HasExactColimitsOfShape (Discrete J) (ModuleCat.{u} C) := AB4OfSize.ofShape J
-    let X : J → CochainComplex (ModuleCat.{u} C) ℤ :=
-      fun j ↦ DerivedCategory.Q.objPreimage (F.obj ⟨j⟩)
-    let eF : Discrete.functor X ⋙ DerivedCategory.Q ≅ F :=
-      Discrete.natIso fun ⟨j⟩ ↦ DerivedCategory.Q.objObjPreimageIso (F.obj ⟨j⟩)
-    have hQ : IsColimit (DerivedCategory.Q.mapCocone (colimit.cocone (Discrete.functor X))) :=
-      isColimitOfPreserves DerivedCategory.Q (colimit.isColimit (Discrete.functor X))
-    have hH : IsColimit
-        (((DerivedCategory.Q ⋙ DerivedCategory.homologyFunctor (ModuleCat.{u} C) n)).mapCocone
-          (colimit.cocone (Discrete.functor X))) := by
-      have : PreservesColimitsOfShape (Discrete J)
-          (DerivedCategory.Q ⋙ DerivedCategory.homologyFunctor (ModuleCat.{u} C) n) :=
-        preservesColimitsOfShape_of_natIso
-          (DerivedCategory.homologyFunctorFactors (ModuleCat.{u} C) n).symm
-      exact isColimitOfPreserves _ (colimit.isColimit (Discrete.functor X))
-    have : PreservesColimit (Discrete.functor X ⋙ DerivedCategory.Q)
-        (DerivedCategory.homologyFunctor (ModuleCat.{u} C) n) :=
-      preservesColimit_of_preserves_colimit_cocone hQ hH
-    exact preservesColimit_of_iso_diagram (DerivedCategory.homologyFunctor (ModuleCat.{u} C) n) eF
 
 /-- Componentwise additive equivalence of direct sums. -/
 private noncomputable def directSumCongrAddEquiv {J : Type*} {A B : J → Type*}
@@ -449,7 +199,7 @@ private theorem isCompactDerived_shift (n : ℤ) (P : DerivedCategory (ModuleCat
       congr 2
       have hι : Sigma.ι W' j ≫ eCop.inv = eqv.inverse.map (Sigma.ι W j) := by
         dsimp only [eCop]
-        rw [PreservesCoproduct.inv_hom, sigmaComparison, Sigma.ι_comp_desc]
+        rw [PreservesCoproduct.iso_inv, sigmaComparison, Sigma.ι_comp_desc]
       exact hι.symm
     | add v₁ v₂ h₁ h₂ => simp [map_add, h₁, h₂]
   change Function.Bijective (coproductHomMap (eqv.functor.obj P) W)
@@ -563,15 +313,31 @@ theorem isCompactDerived_single_regular :
       ((DerivedCategory.singleFunctor (ModuleCat.{u} C) 0).obj (ModuleCat.of C C)) := by
   intro J _ W _
   let H0 := DerivedCategory.homologyFunctor (ModuleCat.{u} C) 0
+  have : AB4OfSize.{u} (ModuleCat.{u} C) := TauCeti.moduleCat_ab4OfSize.{u, u} C
+  have : HasExactColimitsOfShape (Discrete J) (ModuleCat.{u} C) := AB4OfSize.ofShape J
+  let regEquiv (X : DerivedCategory (ModuleCat.{u} C)) :
+      ((DerivedCategory.singleFunctor (ModuleCat.{u} C) 0).obj (ModuleCat.of C C) ⟶ X) ≃+
+        H0.obj X :=
+    (TauCeti.homFromProjectiveSingleAddEquiv (ModuleCat.of C C) X 0).trans
+      ((TauCeti.moduleCatPreadditiveCoyonedaRingIso C).app (H0.obj X)).addCommGroupIsoToAddEquiv
+  have hreg_apply (X : DerivedCategory (ModuleCat.{u} C))
+      (f : (DerivedCategory.singleFunctor (ModuleCat.{u} C) 0).obj (ModuleCat.of C C) ⟶ X) :
+      regEquiv X f =
+        ((DerivedCategory.singleFunctorCompHomologyFunctorIso (ModuleCat.{u} C) 0).inv.app
+          (ModuleCat.of C C) ≫ H0.map f).hom (1 : C) := by
+    exact (ModuleCat.moduleCatPreadditiveCoyonedaRingIso_hom_app_apply (H0.obj X)
+      (TauCeti.homFromProjectiveSingleAddEquiv (ModuleCat.of C C) X 0 f)).trans
+      (congrArg (fun g : ModuleCat.of C C ⟶ H0.obj X ↦ g.hom (1 : C))
+        (TauCeti.homFromProjectiveSingleAddEquiv_apply (ModuleCat.of C C) X 0 f))
   let e1 : (⨁ j : J, ((DerivedCategory.singleFunctor (ModuleCat.{u} C) 0).obj
       (ModuleCat.of C C) ⟶ W j)) ≃+ (⨁ j : J, H0.obj (W j)) :=
-    directSumCongrAddEquiv fun j ↦ regularSingleHomAddEquiv C (W j)
+    directSumCongrAddEquiv fun j ↦ regEquiv (W j)
   let eCop : (ModuleCat.of C (⨁ j : J, H0.obj (W j))) ≅ H0.obj (∐ W) :=
     (ModuleCat.coprodIsoDirectSum (fun j ↦ H0.obj (W j))).symm ≪≫
       (PreservesCoproduct.iso H0 W).symm
   let e2 : (⨁ j : J, H0.obj (W j)) ≃+
       ((DerivedCategory.singleFunctor (ModuleCat.{u} C) 0).obj (ModuleCat.of C C) ⟶ ∐ W) :=
-    eCop.toLinearEquiv.toAddEquiv.trans (regularSingleHomAddEquiv C (∐ W)).symm
+    eCop.toLinearEquiv.toAddEquiv.trans (regEquiv (∐ W)).symm
   have hcomp : coproductHomMap
       ((DerivedCategory.singleFunctor (ModuleCat.{u} C) 0).obj (ModuleCat.of C C)) W =
       e2 ∘ e1 := by
@@ -579,19 +345,23 @@ theorem isCompactDerived_single_regular :
     induction v using DirectSum.induction_on with
     | zero => simp
     | of j f =>
-      apply (regularSingleHomAddEquiv C (∐ W)).injective
+      apply (regEquiv (∐ W)).injective
       simp only [Function.comp_apply, e2, AddEquiv.trans_apply, AddEquiv.apply_symm_apply,
         LinearEquiv.coe_toAddEquiv, coproductHomMap_of, e1, directSumCongrAddEquiv,
         AddEquiv.coe_mk, Equiv.coe_fn_mk, DirectSum.map_of, AddEquiv.coe_toAddMonoidHom]
-      change evalOneHomologyZero C (∐ W) (f ≫ Sigma.ι W j) =
-        eCop.hom.hom (DirectSum.of (fun j ↦ H0.obj (W j)) j (evalOneHomologyZero C (W j) f))
-      rw [evalOneHomologyZero_comp]
+      have hcomp_reg : regEquiv (∐ W) (f ≫ Sigma.ι W j) =
+          (H0.map (Sigma.ι W j)).hom (regEquiv (W j) f) := by
+        rw [hreg_apply, hreg_apply, Functor.map_comp, ← Category.assoc, ModuleCat.hom_comp,
+          LinearMap.comp_apply]
+      rw [hcomp_reg]
+      change (H0.map (Sigma.ι W j)).hom (regEquiv (W j) f) =
+        eCop.hom.hom (DirectSum.of (fun j ↦ H0.obj (W j)) j (regEquiv (W j) f))
       have hlof : ModuleCat.ofHom (DirectSum.lof C J (fun j ↦ H0.obj (W j)) j) ≫ eCop.hom =
           H0.map (Sigma.ι W j) := by
         dsimp only [eCop]
         rw [Iso.trans_hom, ← Category.assoc, Iso.symm_hom, ModuleCat.lof_coprodIsoDirectSum_inv,
-          Iso.symm_hom, PreservesCoproduct.inv_hom, sigmaComparison, Sigma.ι_comp_desc]
-      have h' := ConcreteCategory.congr_hom hlof (evalOneHomologyZero C (W j) f)
+          Iso.symm_hom, PreservesCoproduct.iso_inv, sigmaComparison, Sigma.ι_comp_desc]
+      have h' := ConcreteCategory.congr_hom hlof (regEquiv (W j) f)
       simpa only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom,
         DirectSum.lof_eq_of] using h'.symm
     | add v₁ v₂ h₁ h₂ => simp [map_add, h₁, h₂]

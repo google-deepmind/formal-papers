@@ -40,6 +40,11 @@ This module develops trifractional Brownian motion (trifBm) for `(H, K) ∈ (0, 
   `ProbabilityTheory.not_isTrifractionalBrownianMotion_zero`.
 * `ProbabilityTheory.isAEKolmogorovProcess_of_gaussian_var_le`,
   `ProbabilityTheory.exists_continuous_isTrifractionalBrownianMotion`.
+
+## References
+
+* Xiyue Han, *A Gladyshev theorem for trifractional Brownian motion and $n$-th order fractional
+  Brownian motion*, arXiv:2105.02385 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -255,10 +260,10 @@ private lemma sum_mul_integral_eq {α : Type*} (S : Finset α) (w : α → ℝ) 
 
 private lemma laplace_gram_quadForm_nonneg {α : Type*} {I : Finset α} (c : I → ℝ) {K : ℝ}
     (φ : α → ℝ → ℝ) (hint : ∀ i j : I,
-      IntegrableOn (fun u : ℝ ↦ φ i.1 u * φ j.1 u * u ^ (-(1 + K))) (Ioi (0 : ℝ))) :
+      IntegrableOn (fun u : ℝ ↦ φ i.val u * φ j.val u * u ^ (-(1 + K))) (Ioi (0 : ℝ))) :
     0 ≤ ∑ i : I, ∑ j : I,
-      c i * c j * ∫ u in Ioi (0 : ℝ), φ i.1 u * φ j.1 u * u ^ (-(1 + K)) := by
-  rw [sum_mul_integral_eq Finset.univ c (fun i : I ↦ φ i.1) hint]
+      c i * c j * ∫ u in Ioi (0 : ℝ), φ i.val u * φ j.val u * u ^ (-(1 + K)) := by
+  rw [sum_mul_integral_eq Finset.univ c (fun i : I ↦ φ i.val) hint]
   exact setIntegral_nonneg measurableSet_Ioi fun u hu ↦ mul_nonneg (sq_nonneg _)
     (Real.rpow_nonneg hu.le _)
 
@@ -325,11 +330,11 @@ theorem isCovarianceKernel_trifbmCov (H : ℝ) {K : ℝ} (hK0 : 0 < K) (hK1 : K 
   · rw [trifbmCov_one_right]; exact isCovarianceKernel_zero
   · have hcK_pos := trifbmLaplaceWeight_pos hK0 hK_lt; intro I
     refine Matrix.PosSemidef.of_dotProduct_mulVec_nonneg (Matrix.IsHermitian.ext fun i j ↦ by
-      simpa only [Matrix.of_apply, star_trivial] using trifbmCov_symm H K j.1 i.1) fun c ↦ ?_
+      simpa only [Matrix.of_apply, star_trivial] using trifbmCov_symm H K j.val i.val) fun c ↦ ?_
     refine nonneg_of_mul_nonneg_right ((laplace_gram_quadForm_nonneg c
       (fun (s : ℝ≥0) u ↦ trifbmLaplaceFactor H (s : ℝ) u) fun i j ↦
-        integrableOn_trifbmLaplaceFactor_mul H hK0 hK_lt i.1.coe_nonneg
-          j.1.coe_nonneg).trans_eq ?_) hcK_pos
+        integrableOn_trifbmLaplaceFactor_mul H hK0 hK_lt i.val.coe_nonneg
+          j.val.coe_nonneg).trans_eq ?_) hcK_pos
     simp_rw [integral_trifbmLaplaceFactor_mul H hK0 hK_lt]
     simp only [dotProduct, Matrix.mulVec, Matrix.of_apply, Pi.star_apply, star_trivial,
       Finset.mul_sum]

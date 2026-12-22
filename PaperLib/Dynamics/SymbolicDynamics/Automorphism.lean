@@ -49,6 +49,11 @@ Hedlund's binary one-sided permutive rigidity theorem
 * `SymbolicDynamics.FullShift.bitFlipAut`, `SymbolicDynamics.FullShift.rightXorSlidingCode`,
   `SymbolicDynamics.FullShift.zmod4RightRule`, `SymbolicDynamics.FullShift.succNatShiftMap`:
   non-vacuity and sharpness witnesses for injectivity, alphabet cardinality `2`, and finiteness.
+
+## References
+
+* Ivan Cuezva, *Marker endomorphisms for complex Hénon maps*, arXiv:2609.24449 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -115,17 +120,17 @@ theorem continuous_and_twoSidedShift_comm_iff_exists_twoSidedCA
     fun ⟨m, τ, hΦ⟩ ↦ hΦ ▸ ⟨_, _, funext fun x ↦ twoSidedCA_eq_slidingBlockCode m τ x⟩⟩
   let m : ℕ := U.sup Int.natAbs
   let τ : (Fin (2 * m + 1) → A) → B := fun w ↦
-    f fun u ↦ w ⟨(u.1 + (m : ℤ)).toNat, by
-      have hu : u.1.natAbs ≤ m := Finset.le_sup (f := Int.natAbs) u.2
+    f fun u ↦ w ⟨(u.val + (m : ℤ)).toNat, by
+      have hu : u.val.natAbs ≤ m := Finset.le_sup (f := Int.natAbs) u.property
       omega⟩
   refine ⟨m, τ, funext fun x ↦ funext fun i ↦ ?_⟩
   rw [hΦ]
   simp only [slidingBlockCode_apply, twoSidedCA_apply, twoSidedWindow_apply, τ]
   congr 1
   funext u
-  have hu : u.1.natAbs ≤ m := Finset.le_sup (f := Int.natAbs) u.2
-  have hnonneg : 0 ≤ u.1 + (m : ℤ) := by omega
-  have hidx : i - (m : ℤ) + ((u.1 + (m : ℤ)).toNat : ℤ) = i + u.1 := by
+  have hu : u.val.natAbs ≤ m := Finset.le_sup (f := Int.natAbs) u.property
+  have hnonneg : 0 ≤ u.val + (m : ℤ) := by omega
+  have hidx : i - (m : ℤ) + ((u.val + (m : ℤ)).toNat : ℤ) = i + u.val := by
     rw [Int.toNat_of_nonneg hnonneg]
     omega
   exact congrArg x hidx.symm
@@ -191,21 +196,21 @@ variable {A G : Type*} [TopologicalSpace A] [Monoid G]
 
 /-- Pointwise identity action in `MulFullShiftAut A G` on `G → A`. -/
 @[simp]
-theorem MulFullShiftAut.one_apply (x : G → A) : ((1 : MulFullShiftAut A G).1) x = x := rfl
+theorem MulFullShiftAut.one_apply (x : G → A) : ((1 : MulFullShiftAut A G).val) x = x := rfl
 
 /-- Composition law in `MulFullShiftAut A G` acting on `G → A`. -/
 @[simp]
 theorem MulFullShiftAut.mul_apply (e₁ e₂ : MulFullShiftAut A G) (x : G → A) :
-    ((e₁ * e₂).1) x = e₁.1 (e₂.1 x) := rfl
+    ((e₁ * e₂).val) x = e₁.val (e₂.val x) := rfl
 
 /-- Inversion law in `MulFullShiftAut A G` acting on `G → A`. -/
 @[simp]
 theorem MulFullShiftAut.inv_apply (e : MulFullShiftAut A G) (x : G → A) :
-    ((e⁻¹).1) x = e.1.symm x := rfl
+    ((e⁻¹).val) x = e.val.symm x := rfl
 
 /-- Natural-power action of `MulFullShiftAut A G` agrees with function iteration. -/
 theorem MulFullShiftAut.pow_apply (e : MulFullShiftAut A G) (n : ℕ) (x : G → A) :
-    ((e ^ n).1) x = (e.1)^[n] x := by
+    ((e ^ n).val) x = (e.val)^[n] x := by
   induction n with
   | zero => rfl
   | succ n ih => rw [pow_succ', MulFullShiftAut.mul_apply, ih, Function.iterate_succ_apply']
@@ -213,11 +218,11 @@ theorem MulFullShiftAut.pow_apply (e : MulFullShiftAut A G) (n : ℕ) (x : G →
 /-- Shift-commutation of every multiplicative full-shift automorphism. -/
 @[simp, grind =]
 theorem MulFullShiftAut.map_mulShift (e : MulFullShiftAut A G) (g : G) (x : G → A) :
-    e.1 (mulShift g x) = mulShift g (e.1 x) := e.2 g x
+    e.val (mulShift g x) = mulShift g (e.val x) := e.property g x
 
 /-- Extensionality for `MulFullShiftAut A G` in terms of the action on configurations `G → A`. -/
 @[ext]
-theorem MulFullShiftAut.ext {e₁ e₂ : MulFullShiftAut A G} (h : ∀ x : G → A, e₁.1 x = e₂.1 x) :
+theorem MulFullShiftAut.ext {e₁ e₂ : MulFullShiftAut A G} (h : ∀ x : G → A, e₁.val x = e₂.val x) :
     e₁ = e₂ :=
   Subtype.ext (Homeomorph.ext h)
 
@@ -225,26 +230,26 @@ theorem MulFullShiftAut.ext {e₁ e₂ : MulFullShiftAut A G} (h : ∀ x : G →
 automorphism. -/
 def MulFullShiftAut.toSubshiftEquiv (e : MulFullShiftAut A G) :
     MulSubshiftEquiv (⊤ : MulSubshift A G) (⊤ : MulSubshift A G) where
-  toFun x := ⟨e.1 x.1, trivial⟩
-  invFun x := ⟨e.1.symm x.1, trivial⟩
-  left_inv x := Subtype.ext (e.1.left_inv x.1)
-  right_inv x := Subtype.ext (e.1.right_inv x.1)
-  continuous_toFun := (e.1.continuous.comp continuous_subtype_val).subtype_mk _
-  continuous_invFun := (e.1.continuous_invFun.comp continuous_subtype_val).subtype_mk _
-  map_shift' g x := Subtype.ext (e.map_mulShift g x.1)
+  toFun x := ⟨e.val x.val, trivial⟩
+  invFun x := ⟨e.val.symm x.val, trivial⟩
+  left_inv x := Subtype.ext (e.val.left_inv x.val)
+  right_inv x := Subtype.ext (e.val.right_inv x.val)
+  continuous_toFun := (e.val.continuous.comp continuous_subtypeVal).subtype_mk _
+  continuous_invFun := (e.val.continuous_invFun.comp continuous_subtypeVal).subtype_mk _
+  map_shift' g x := Subtype.ext (e.map_mulShift g x.val)
 
 /-- Full-shift automorphism associated with a self-conjugacy of `⊤ : MulSubshift A G`. -/
 def MulFullShiftAut.ofSubshiftEquiv
     (e : MulSubshiftEquiv (⊤ : MulSubshift A G) (⊤ : MulSubshift A G)) :
     MulFullShiftAut A G :=
-  ⟨{ toFun := fun x ↦ (e ⟨x, trivial⟩).1
-     invFun := fun x ↦ (e.symm ⟨x, trivial⟩).1
+  ⟨{ toFun := fun x ↦ (e ⟨x, trivial⟩).val
+     invFun := fun x ↦ (e.symm ⟨x, trivial⟩).val
      left_inv := fun x ↦ congrArg Subtype.val (e.symm_apply_apply ⟨x, trivial⟩)
      right_inv := fun x ↦ congrArg Subtype.val (e.apply_symm_apply ⟨x, trivial⟩)
      continuous_toFun :=
-       continuous_subtype_val.comp (e.continuous.comp (continuous_id.subtype_mk _))
+       continuous_subtypeVal.comp (e.continuous.comp (continuous_id.subtype_mk _))
      continuous_invFun :=
-       continuous_subtype_val.comp (e.symm.continuous.comp (continuous_id.subtype_mk _)) },
+       continuous_subtypeVal.comp (e.symm.continuous.comp (continuous_id.subtype_mk _)) },
     fun g x ↦ congrArg Subtype.val (e.map_restrictShift g ⟨x, trivial⟩)⟩
 
 /-- Canonical bijection between `MulFullShiftAut A G` and self-conjugacies `MulSubshiftEquiv ⊤ ⊤`.
@@ -282,7 +287,7 @@ theorem MulFullShiftAut.coe_ofContinuousBijective [CompactSpace A] [T2Space A]
     (Φ : (G → A) → (G → A)) (hcont : Continuous Φ)
     (hcomm : ∀ (g : G) (x : G → A), Φ (mulShift g x) = mulShift g (Φ x))
     (hbij : Bijective Φ) (x : G → A) :
-    (MulFullShiftAut.ofContinuousBijective Φ hcont hcomm hbij).1 x = Φ x := rfl
+    (MulFullShiftAut.ofContinuousBijective Φ hcont hcomm hbij).val x = Φ x := rfl
 
 end MulFullShiftAutAPI
 
@@ -305,7 +310,7 @@ def MulFullShiftAut.mulShiftAut {G : Type*} [CommGroup G] (A : Type*) [Topologic
 @[simp, grind =]
 theorem MulFullShiftAut.coe_mulShiftAut {G : Type*} [CommGroup G] (A : Type*)
     [TopologicalSpace A] (g : G) (x : G → A) :
-    (MulFullShiftAut.mulShiftAut A g).1 x = mulShift g x := rfl
+    (MulFullShiftAut.mulShiftAut A g).val x = mulShift g x := rfl
 
 end MulShiftAut
 
@@ -315,21 +320,21 @@ variable {A G : Type*} [TopologicalSpace A] [AddMonoid G]
 
 /-- Pointwise identity action in `FullShiftAut A G` on `G → A`. -/
 @[simp]
-theorem FullShiftAut.one_apply (x : G → A) : ((1 : FullShiftAut A G).1) x = x := rfl
+theorem FullShiftAut.one_apply (x : G → A) : ((1 : FullShiftAut A G).val) x = x := rfl
 
 /-- Composition law in `FullShiftAut A G` acting on `G → A`. -/
 @[simp]
 theorem FullShiftAut.mul_apply (e₁ e₂ : FullShiftAut A G) (x : G → A) :
-    ((e₁ * e₂).1) x = e₁.1 (e₂.1 x) := rfl
+    ((e₁ * e₂).val) x = e₁.val (e₂.val x) := rfl
 
 /-- Inversion law in `FullShiftAut A G` acting on `G → A`. -/
 @[simp]
 theorem FullShiftAut.inv_apply (e : FullShiftAut A G) (x : G → A) :
-    ((e⁻¹).1) x = e.1.symm x := rfl
+    ((e⁻¹).val) x = e.val.symm x := rfl
 
 /-- Natural-power action of `FullShiftAut A G` agrees with function iteration. -/
 theorem FullShiftAut.pow_apply (e : FullShiftAut A G) (n : ℕ) (x : G → A) :
-    ((e ^ n).1) x = (e.1)^[n] x := by
+    ((e ^ n).val) x = (e.val)^[n] x := by
   induction n with
   | zero => rfl
   | succ n ih => rw [pow_succ', FullShiftAut.mul_apply, ih, Function.iterate_succ_apply']
@@ -337,11 +342,11 @@ theorem FullShiftAut.pow_apply (e : FullShiftAut A G) (n : ℕ) (x : G → A) :
 /-- Shift-commutation of every additive full-shift automorphism. -/
 @[simp, grind =]
 theorem FullShiftAut.map_shift (e : FullShiftAut A G) (g : G) (x : G → A) :
-    e.1 (shift g x) = shift g (e.1 x) := e.2 g x
+    e.val (shift g x) = shift g (e.val x) := e.property g x
 
 /-- Extensionality for `FullShiftAut A G` in terms of the action on configurations `G → A`. -/
 @[ext]
-theorem FullShiftAut.ext {e₁ e₂ : FullShiftAut A G} (h : ∀ x : G → A, e₁.1 x = e₂.1 x) :
+theorem FullShiftAut.ext {e₁ e₂ : FullShiftAut A G} (h : ∀ x : G → A, e₁.val x = e₂.val x) :
     e₁ = e₂ :=
   Subtype.ext (Homeomorph.ext h)
 
@@ -349,26 +354,26 @@ theorem FullShiftAut.ext {e₁ e₂ : FullShiftAut A G} (h : ∀ x : G → A, e�
 -/
 def FullShiftAut.toSubshiftEquiv (e : FullShiftAut A G) :
     SubshiftEquiv (⊤ : Subshift A G) (⊤ : Subshift A G) where
-  toFun x := ⟨e.1 x.1, trivial⟩
-  invFun x := ⟨e.1.symm x.1, trivial⟩
-  left_inv x := Subtype.ext (e.1.left_inv x.1)
-  right_inv x := Subtype.ext (e.1.right_inv x.1)
-  continuous_toFun := (e.1.continuous.comp continuous_subtype_val).subtype_mk _
-  continuous_invFun := (e.1.continuous_invFun.comp continuous_subtype_val).subtype_mk _
-  map_shift' g x := Subtype.ext (e.map_shift g x.1)
+  toFun x := ⟨e.val x.val, trivial⟩
+  invFun x := ⟨e.val.symm x.val, trivial⟩
+  left_inv x := Subtype.ext (e.val.left_inv x.val)
+  right_inv x := Subtype.ext (e.val.right_inv x.val)
+  continuous_toFun := (e.val.continuous.comp continuous_subtypeVal).subtype_mk _
+  continuous_invFun := (e.val.continuous_invFun.comp continuous_subtypeVal).subtype_mk _
+  map_shift' g x := Subtype.ext (e.map_shift g x.val)
 
 /-- Full-shift automorphism associated with a self-conjugacy of `⊤ : Subshift A G`. -/
 def FullShiftAut.ofSubshiftEquiv
     (e : SubshiftEquiv (⊤ : Subshift A G) (⊤ : Subshift A G)) :
     FullShiftAut A G :=
-  ⟨{ toFun := fun x ↦ (e ⟨x, trivial⟩).1
-     invFun := fun x ↦ (e.symm ⟨x, trivial⟩).1
+  ⟨{ toFun := fun x ↦ (e ⟨x, trivial⟩).val
+     invFun := fun x ↦ (e.symm ⟨x, trivial⟩).val
      left_inv := fun x ↦ congrArg Subtype.val (e.symm_apply_apply ⟨x, trivial⟩)
      right_inv := fun x ↦ congrArg Subtype.val (e.apply_symm_apply ⟨x, trivial⟩)
      continuous_toFun :=
-       continuous_subtype_val.comp (e.continuous.comp (continuous_id.subtype_mk _))
+       continuous_subtypeVal.comp (e.continuous.comp (continuous_id.subtype_mk _))
      continuous_invFun :=
-       continuous_subtype_val.comp (e.symm.continuous.comp (continuous_id.subtype_mk _)) },
+       continuous_subtypeVal.comp (e.symm.continuous.comp (continuous_id.subtype_mk _)) },
     fun g x ↦ congrArg Subtype.val (e.map_restrictShift g ⟨x, trivial⟩)⟩
 
 /-- Canonical bijection between `FullShiftAut A G` and self-conjugacies `SubshiftEquiv ⊤ ⊤`. -/
@@ -405,7 +410,7 @@ theorem FullShiftAut.coe_ofContinuousBijective [CompactSpace A] [T2Space A]
     (Φ : (G → A) → (G → A)) (hcont : Continuous Φ)
     (hcomm : ∀ (g : G) (x : G → A), Φ (shift g x) = shift g (Φ x))
     (hbij : Bijective Φ) (x : G → A) :
-    (FullShiftAut.ofContinuousBijective Φ hcont hcomm hbij).1 x = Φ x := rfl
+    (FullShiftAut.ofContinuousBijective Φ hcont hcomm hbij).val x = Φ x := rfl
 
 end FullShiftAutAPI
 
@@ -428,7 +433,7 @@ def FullShiftAut.shiftAut {G : Type*} [AddCommGroup G] (A : Type*) [TopologicalS
 @[simp, grind =]
 theorem FullShiftAut.coe_shiftAut {G : Type*} [AddCommGroup G] (A : Type*)
     [TopologicalSpace A] (g : G) (x : G → A) :
-    (FullShiftAut.shiftAut A g).1 x = shift g x := rfl
+    (FullShiftAut.shiftAut A g).val x = shift g x := rfl
 
 /-- The unit two-sided shift `twoSidedShift A` viewed as an element of `FullShiftAut A ℤ`. -/
 def FullShiftAut.twoSidedShiftAut (A : Type*) [TopologicalSpace A] : FullShiftAut A ℤ :=
@@ -436,7 +441,7 @@ def FullShiftAut.twoSidedShiftAut (A : Type*) [TopologicalSpace A] : FullShiftAu
 
 @[simp, grind =]
 theorem FullShiftAut.coe_twoSidedShiftAut (A : Type*) [TopologicalSpace A] (x : ℤ → A) :
-    (FullShiftAut.twoSidedShiftAut A).1 x = twoSidedShift A x := by
+    (FullShiftAut.twoSidedShiftAut A).val x = twoSidedShift A x := by
   funext k
   simp only [FullShiftAut.twoSidedShiftAut, FullShiftAut.coe_shiftAut, shift_apply,
     twoSidedShift_apply, add_comm]
@@ -492,7 +497,7 @@ private lemma apply_eq_emod_of_shift_eq {A : Type*} {p : ℕ} (hp : 0 < p) {x : 
 
 private lemma finite_periodicSet {A : Type*} [Finite A] {p : ℕ} (hp : 0 < p) :
     (periodicSet A p).Finite := by
-  let f : periodicSet A p → (Fin p → A) := fun x i ↦ x.1 (i.1 : ℤ)
+  let f : periodicSet A p → (Fin p → A) := fun x i ↦ x.val (i.val : ℤ)
   refine Finite.of_injective f fun x y hxy ↦ Subtype.ext <| funext fun k ↦ ?_
   have hpz : (0 : ℤ) < p := Nat.cast_pos.mpr hp
   have hr0 : 0 ≤ k % (p : ℤ) := Int.emod_nonneg k hpz.ne'
@@ -501,7 +506,7 @@ private lemma finite_periodicSet {A : Type*} [Finite A] {p : ℕ} (hp : 0 < p) :
   have heq := congrFun hxy ⟨(k % (p : ℤ)).toNat, hidx⟩
   simp only [f] at heq
   rw [Int.toNat_of_nonneg hr0] at heq
-  rw [apply_eq_emod_of_shift_eq hp x.2 k, apply_eq_emod_of_shift_eq hp y.2 k, heq]
+  rw [apply_eq_emod_of_shift_eq hp x.property k, apply_eq_emod_of_shift_eq hp y.property k, heq]
 
 private lemma dense_iUnion_periodicSet (A : Type*) [TopologicalSpace A] :
     Dense (⋃ p : ℕ, ⋃ (_ : 0 < p), periodicSet A p) := by
@@ -549,7 +554,7 @@ theorem hedlund_surjective_of_injective {A : Type*} [TopologicalSpace A] [Discre
       Subtype.ext (hinj (congrArg Subtype.val h))
     have hsurj_res := hfin.injective_iff_surjective.mp hinj_res
     obtain ⟨x, hx⟩ := hsurj_res ⟨y, hy_per⟩
-    exact ⟨x.1, congrArg Subtype.val hx⟩
+    exact ⟨x.val, congrArg Subtype.val hx⟩
   have hclosed : IsClosed (range Φ) := by
     rw [← image_univ]
     exact (isCompact_univ.image hcont).isClosed
@@ -580,7 +585,7 @@ theorem FullShiftAut.coe_ofInjective {A : Type*} [TopologicalSpace A] [DiscreteT
     [Finite A] (Φ : (ℤ → A) → (ℤ → A)) (hcont : Continuous Φ)
     (hcomm : ∀ (g : ℤ) (x : ℤ → A), Φ (shift g x) = shift g (Φ x)) (hinj : Injective Φ)
     (x : ℤ → A) :
-    (FullShiftAut.ofInjective Φ hcont hcomm hinj).1 x = Φ x := rfl
+    (FullShiftAut.ofInjective Φ hcont hcomm hinj).val x = Φ x := rfl
 
 end HedlundSurjunctivity
 
@@ -604,43 +609,43 @@ theorem isPermutiveAt_iff {ι A : Type*} [DecidableEq ι] {f : (ι → A) → A}
 coordinates `i, i + 1, ..., i + M`. -/
 def rightSlidingCode {A B : Type*} (M : ℕ) (f : (Fin (M + 1) → A) → B)
     (x : ℤ → A) (i : ℤ) : B :=
-  f fun j ↦ x (i + (j.1 : ℤ))
+  f fun j ↦ x (i + (j.val : ℤ))
 
 theorem rightSlidingCode_def {A B : Type*} (M : ℕ) (f : (Fin (M + 1) → A) → B)
     (x : ℤ → A) :
-    rightSlidingCode M f x = fun i ↦ f fun j ↦ x (i + (j.1 : ℤ)) := rfl
+    rightSlidingCode M f x = fun i ↦ f fun j ↦ x (i + (j.val : ℤ)) := rfl
 
 @[simp, grind =]
 theorem rightSlidingCode_apply {A B : Type*} (M : ℕ) (f : (Fin (M + 1) → A) → B)
     (x : ℤ → A) (i : ℤ) :
-    rightSlidingCode M f x i = f fun j ↦ x (i + (j.1 : ℤ)) := rfl
+    rightSlidingCode M f x i = f fun j ↦ x (i + (j.val : ℤ)) := rfl
 
 /-- Backward-looking (left) one-sided sliding-block code of span `M` on `ℤ → A`, reading
 coordinates `i - M, ..., i - 1, i`. -/
 def leftSlidingCode {A B : Type*} (M : ℕ) (f : (Fin (M + 1) → A) → B)
     (x : ℤ → A) (i : ℤ) : B :=
-  f fun j ↦ x (i - (M : ℤ) + (j.1 : ℤ))
+  f fun j ↦ x (i - (M : ℤ) + (j.val : ℤ))
 
 theorem leftSlidingCode_def {A B : Type*} (M : ℕ) (f : (Fin (M + 1) → A) → B)
     (x : ℤ → A) :
-    leftSlidingCode M f x = fun i ↦ f fun j ↦ x (i - (M : ℤ) + (j.1 : ℤ)) := rfl
+    leftSlidingCode M f x = fun i ↦ f fun j ↦ x (i - (M : ℤ) + (j.val : ℤ)) := rfl
 
 @[simp, grind =]
 theorem leftSlidingCode_apply {A B : Type*} (M : ℕ) (f : (Fin (M + 1) → A) → B)
     (x : ℤ → A) (i : ℤ) :
-    leftSlidingCode M f x i = f fun j ↦ x (i - (M : ℤ) + (j.1 : ℤ)) := rfl
+    leftSlidingCode M f x i = f fun j ↦ x (i - (M : ℤ) + (j.val : ℤ)) := rfl
 
 theorem continuous_rightSlidingCode {A B : Type*} [TopologicalSpace A] [DiscreteTopology A]
     [TopologicalSpace B] (M : ℕ) (f : (Fin (M + 1) → A) → B) :
     Continuous (rightSlidingCode M f) :=
   continuous_pi fun i ↦ continuous_of_discreteTopology.comp
-    (continuous_pi fun j ↦ continuous_apply (i + (j.1 : ℤ)))
+    (continuous_pi fun j ↦ continuous_apply (i + (j.val : ℤ)))
 
 theorem continuous_leftSlidingCode {A B : Type*} [TopologicalSpace A] [DiscreteTopology A]
     [TopologicalSpace B] (M : ℕ) (f : (Fin (M + 1) → A) → B) :
     Continuous (leftSlidingCode M f) :=
   continuous_pi fun i ↦ continuous_of_discreteTopology.comp
-    (continuous_pi fun j ↦ continuous_apply (i - (M : ℤ) + (j.1 : ℤ)))
+    (continuous_pi fun j ↦ continuous_apply (i - (M : ℤ) + (j.val : ℤ)))
 
 theorem rightSlidingCode_shift {A B : Type*} (M : ℕ) (f : (Fin (M + 1) → A) → B)
     (g : ℤ) (x : ℤ → A) :
@@ -662,13 +667,13 @@ theorem leftSlidingCode_shift {A B : Type*} (M : ℕ) (f : (Fin (M + 1) → A) �
 
 private def rightOneSidedCode {A : Type*} (M : ℕ) (f : (Fin (M + 1) → A) → A)
     (x : ℕ → A) (n : ℕ) : A :=
-  f fun j ↦ x (n + j.1)
+  f fun j ↦ x (n + j.val)
 
 private lemma rightOneSidedCode_eq_slidingBlockCode {A : Type*} (M : ℕ)
     (f : (Fin (M + 1) → A) → A) (x : ℕ → A) :
     rightOneSidedCode M f x =
-      slidingBlockCode (Finset.image (fun j : Fin (M + 1) ↦ j.1) Finset.univ)
-        (fun w ↦ f fun j ↦ w ⟨j.1, Finset.mem_image_of_mem _ (Finset.mem_univ j)⟩) x := rfl
+      slidingBlockCode (Finset.image (fun j : Fin (M + 1) ↦ j.val) Finset.univ)
+        (fun w ↦ f fun j ↦ w ⟨j.val, Finset.mem_image_of_mem _ (Finset.mem_univ j)⟩) x := rfl
 
 private lemma continuous_rightOneSidedCode {A : Type*} [TopologicalSpace A] [DiscreteTopology A]
     (M : ℕ) (f : (Fin (M + 1) → A) → A) :
@@ -717,21 +722,21 @@ private lemma bijective_rightOneSidedCode_of_injective_rightSlidingCode {A : Typ
     let z₂ : ℤ → A := fun k ↦ if 0 ≤ k then x₂ k.toNat else a₀
     have hz_nonneg : ∀ (k : ℤ), 0 ≤ k →
         rightSlidingCode M f z₁ k = rightSlidingCode M f z₂ k := fun k hk ↦ by
-      have hsub : (fun j : Fin (M + 1) ↦ z₁ (k + (j.1 : ℤ))) =
-          fun j : Fin (M + 1) ↦ x₁ (k.toNat + j.1) := by
+      have hsub : (fun j : Fin (M + 1) ↦ z₁ (k + (j.val : ℤ))) =
+          fun j : Fin (M + 1) ↦ x₁ (k.toNat + j.val) := by
         funext j
-        have hkj : 0 ≤ k + (j.1 : ℤ) := by omega
+        have hkj : 0 ≤ k + (j.val : ℤ) := by omega
         simp only [z₁, ite_eq_left hkj]
         congr 1
         omega
-      have hsub2 : (fun j : Fin (M + 1) ↦ z₂ (k + (j.1 : ℤ))) =
-          fun j : Fin (M + 1) ↦ x₂ (k.toNat + j.1) := by
+      have hsub2 : (fun j : Fin (M + 1) ↦ z₂ (k + (j.val : ℤ))) =
+          fun j : Fin (M + 1) ↦ x₂ (k.toNat + j.val) := by
         funext j
-        have hkj : 0 ≤ k + (j.1 : ℤ) := by omega
+        have hkj : 0 ≤ k + (j.val : ℤ) := by omega
         simp only [z₂, ite_eq_left hkj]
         congr 1
         omega
-      change f (fun j ↦ z₁ (k + (j.1 : ℤ))) = f (fun j ↦ z₂ (k + (j.1 : ℤ)))
+      change f (fun j ↦ z₁ (k + (j.val : ℤ))) = f (fun j ↦ z₂ (k + (j.val : ℤ)))
       rw [hsub, hsub2]
       exact congrFun hx k.toNat
     have hx_ge : ∀ n : ℕ, L ≤ n → x₁ n = x₂ n := fun n hn ↦ by
@@ -762,19 +767,19 @@ private lemma bijective_rightOneSidedCode_of_injective_rightSlidingCode {A : Typ
         intro n hn
         by_cases hn_ge : L ≤ n + d
         · exact ih n hn_ge
-        · have hagree : ∀ j : Fin (M + 1), j ≠ 0 → x₁ (n + j.1) = x₂ (n + j.1) := fun j hj ↦
-            ih (n + j.1) (by
-              have hjpos : 0 < j.1 := Fin.pos_of_ne_zero hj
+        · have hagree : ∀ j : Fin (M + 1), j ≠ 0 → x₁ (n + j.val) = x₂ (n + j.val) := fun j hj ↦
+            ih (n + j.val) (by
+              have hjpos : 0 < j.val := Fin.pos_of_ne_zero hj
               omega)
-          have hf_eq : f (fun j ↦ x₁ (n + j.1)) = f (fun j ↦ x₂ (n + j.1)) := congrFun hx n
-          have hw2 : (fun j : Fin (M + 1) ↦ x₂ (n + j.1)) =
-              Function.update (fun j : Fin (M + 1) ↦ x₁ (n + j.1)) 0 (x₂ n) := by
+          have hf_eq : f (fun j ↦ x₁ (n + j.val)) = f (fun j ↦ x₂ (n + j.val)) := congrFun hx n
+          have hw2 : (fun j : Fin (M + 1) ↦ x₂ (n + j.val)) =
+              Function.update (fun j : Fin (M + 1) ↦ x₁ (n + j.val)) 0 (x₂ n) := by
             funext j
             by_cases hj : j = 0
             · subst hj; simp
             · rw [Function.update_of_ne hj, hagree j hj]
-          have hw1 : (fun j : Fin (M + 1) ↦ x₁ (n + j.1)) =
-              Function.update (fun j : Fin (M + 1) ↦ x₁ (n + j.1)) 0 (x₁ n) := by
+          have hw1 : (fun j : Fin (M + 1) ↦ x₁ (n + j.val)) =
+              Function.update (fun j : Fin (M + 1) ↦ x₁ (n + j.val)) 0 (x₁ n) := by
             funext j
             by_cases hj : j = 0
             · subst hj; simp
@@ -790,7 +795,7 @@ private lemma bijective_rightOneSidedCode_of_injective_rightSlidingCode {A : Typ
     simp only [rightSlidingCode_apply, ite_eq_left (Int.natCast_nonneg n), Int.toNat_natCast]
       at hcongr
     refine Eq.trans (congrArg f (funext fun j ↦ ?_)) hcongr
-    have hkj : (n : ℤ) + (j.1 : ℤ) = ((n + j.1 : ℕ) : ℤ) := by omega
+    have hkj : (n : ℤ) + (j.val : ℤ) = ((n + j.val : ℕ) : ℤ) := by omega
     exact congrArg z hkj.symm
   exact ⟨hinj1, hsurj1⟩
 
@@ -798,7 +803,7 @@ private lemma exists_oneSided_invWindow_at_zero {A : Type*} [TopologicalSpace A]
     [DiscreteTopology A] [Finite A] (a₀ : A) {M : ℕ} {f : (Fin (M + 1) → A) → A}
     (hperm : IsPermutiveAt f 0) (hinj : Injective (rightSlidingCode M f)) :
     ∃ (R : ℕ) (h : (Fin (R + 1) → A) → A),
-      ∀ x : ℕ → A, h (fun i ↦ rightOneSidedCode M f x i.1) = x 0 := by
+      ∀ x : ℕ → A, h (fun i ↦ rightOneSidedCode M f x i.val) = x 0 := by
   have hbij1 := bijective_rightOneSidedCode_of_injective_rightSlidingCode a₀ hperm hinj
   let eqv1 := Equiv.ofBijective _ hbij1
   let e1 : (ℕ → A) ≃ₜ (ℕ → A) :=
@@ -822,8 +827,8 @@ private lemma exists_oneSided_invWindow_at_zero {A : Type*} [TopologicalSpace A]
       ⟨e1.continuous_invFun, he1_inv_comm⟩
   let R : ℕ := V.sup id
   let h : (Fin (R + 1) → A) → A := fun w ↦
-    h_inv fun v ↦ w ⟨v.1, by
-      have hv : v.1 ≤ R := Finset.le_sup (f := id) v.2
+    h_inv fun v ↦ w ⟨v.val, by
+      have hv : v.val ≤ R := Finset.le_sup (f := id) v.property
       omega⟩
   refine ⟨R, h, fun x ↦ ?_⟩
   have hlhs : e1.symm (rightOneSidedCode M f x) = x := e1.left_inv x
@@ -837,7 +842,7 @@ private lemma exists_oneSided_invWindow_at_zero {A : Type*} [TopologicalSpace A]
 private noncomputable def prependSolve {A : Type*} {M : ℕ} (a₀ : A)
     (f : (Fin (M + 1) → A) → A) (hperm : IsPermutiveAt f 0) (y : A) (tail : ℕ → A) :
     ℕ → A :=
-  let w : Fin (M + 1) → A := fun j ↦ if j.1 = 0 then a₀ else tail (j.1 - 1)
+  let w : Fin (M + 1) → A := fun j ↦ if j.val = 0 then a₀ else tail (j.val - 1)
   let s : A := (Equiv.ofBijective _ (hperm w)).symm y
   fun
     | 0 => s
@@ -846,21 +851,21 @@ private noncomputable def prependSolve {A : Type*} {M : ℕ} (a₀ : A)
 private lemma rightOneSidedCode_prependSolve_zero {A : Type*} {M : ℕ} (a₀ : A)
     (f : (Fin (M + 1) → A) → A) (hperm : IsPermutiveAt f 0) (y : A) (tail : ℕ → A) :
     rightOneSidedCode M f (prependSolve a₀ f hperm y tail) 0 = y := by
-  let w : Fin (M + 1) → A := fun j ↦ if j.1 = 0 then a₀ else tail (j.1 - 1)
-  have hw : (fun j : Fin (M + 1) ↦ prependSolve a₀ f hperm y tail (0 + j.1)) =
+  let w : Fin (M + 1) → A := fun j ↦ if j.val = 0 then a₀ else tail (j.val - 1)
+  have hw : (fun j : Fin (M + 1) ↦ prependSolve a₀ f hperm y tail (0 + j.val)) =
       Function.update w 0 ((Equiv.ofBijective _ (hperm w)).symm y) := by
     funext j
     by_cases hj : j = 0
     · subst hj
       rw [Function.update_self]
       rfl
-    · have hj0 : j.1 ≠ 0 := fun h ↦ hj (Fin.ext h)
-      have hsucc : j.1 = (j.1 - 1) + 1 := by omega
+    · have hj0 : j.val ≠ 0 := fun h ↦ hj (Fin.ext h)
+      have hsucc : j.val = (j.val - 1) + 1 := by omega
       rw [Function.update_of_ne hj]
       simp only [zero_add, w, ite_eq_right hj0]
       conv_lhs => rw [hsucc]
       rfl
-  change f (fun j ↦ prependSolve a₀ f hperm y tail (0 + j.1)) = y
+  change f (fun j ↦ prependSolve a₀ f hperm y tail (0 + j.val)) = y
   rw [hw]
   exact (Equiv.ofBijective _ (hperm w)).apply_symm_apply y
 
@@ -888,14 +893,14 @@ private lemma buildSolve_congr {A : Type*} {M : ℕ} (a₀ : A)
       fun j hj ↦ ih j (by omega)
     have hfun :
         (fun j : Fin (M + 1) ↦
-          if j.1 = 0 then a₀ else buildSolve a₀ f hperm ys tail₁ (j.1 - 1)) =
+          if j.val = 0 then a₀ else buildSolve a₀ f hperm ys tail₁ (j.val - 1)) =
         (fun j : Fin (M + 1) ↦
-          if j.1 = 0 then a₀ else buildSolve a₀ f hperm ys tail₂ (j.1 - 1)) := by
+          if j.val = 0 then a₀ else buildSolve a₀ f hperm ys tail₂ (j.val - 1)) := by
       funext j
-      by_cases hj : j.1 = 0
+      by_cases hj : j.val = 0
       · simp [hj]
       · simp only [hj, ↓reduceIte]
-        exact hys (j.1 - 1) (by omega)
+        exact hys (j.val - 1) (by omega)
     cases k with
     | zero =>
       simp only [buildSolve, prependSolve]
@@ -919,13 +924,13 @@ private lemma rightOneSidedCode_buildSolve_lt {A : Type*} {M : ℕ} (a₀ : A)
       have hi' : i' < ys.length := by simpa using hi
       have hshift :
           (fun j : Fin (M + 1) ↦
-            prependSolve a₀ f hperm y (buildSolve a₀ f hperm ys tail) ((i' + 1) + j.1)) =
-          fun j : Fin (M + 1) ↦ buildSolve a₀ f hperm ys tail (i' + j.1) := by
+            prependSolve a₀ f hperm y (buildSolve a₀ f hperm ys tail) ((i' + 1) + j.val)) =
+          fun j : Fin (M + 1) ↦ buildSolve a₀ f hperm ys tail (i' + j.val) := by
         funext j
-        rw [show (i' + 1) + j.1 = (i' + j.1) + 1 by omega]
+        rw [show (i' + 1) + j.val = (i' + j.val) + 1 by omega]
         rfl
       change f (fun j ↦ prependSolve a₀ f hperm y (buildSolve a₀ f hperm ys tail)
-          ((i' + 1) + j.1)) = (y :: ys)[i' + 1]
+          ((i' + 1) + j.val)) = (y :: ys)[i' + 1]
       rw [hshift, List.getElem_cons_succ]
       exact ih hi'
 
@@ -971,7 +976,7 @@ private lemma rightSlidingCode_eq_oneBlock_aux {A : Type*} [TopologicalSpace A]
     obtain ⟨h, hh⟩ := Nat.find_spec hex
     have hmin : ∀ r < Nat.find hex,
         ¬ ∃ h' : (Fin (r + 1) → A) → A,
-          ∀ x : ℕ → A, h' (fun i ↦ rightOneSidedCode (M + 1) f x i.1) = x 0 :=
+          ∀ x : ℕ → A, h' (fun i ↦ rightOneSidedCode (M + 1) f x i.val) = x 0 :=
       fun _ hr ↦ Nat.find_min hex hr
     generalize hR_def : Nat.find hex = R at h hh hmin
     by_cases hR : R = 0
@@ -979,18 +984,18 @@ private lemma rightSlidingCode_eq_oneBlock_aux {A : Type*} [TopologicalSpace A]
       let h₁ : A → A := fun b ↦ h (fun _ ↦ b)
       have hh₁ : ∀ w : Fin (M + 2) → A, h₁ (f w) = w 0 := fun w ↦ by
         let x : ℕ → A := fun n ↦ if hn : n < M + 2 then w ⟨n, hn⟩ else a₀
-        have hw_x : (fun j : Fin (M + 2) ↦ x (0 + j.1)) = w := by
+        have hw_x : (fun j : Fin (M + 2) ↦ x (0 + j.val)) = w := by
           funext j
-          simp [x, j.2]
+          simp [x, j.isLt]
         have hx0 : x 0 = w 0 := by simp [x]
         have heq := hh x
         have hconst : (fun _ : Fin 1 ↦ rightOneSidedCode (M + 1) f x 0) =
-            (fun i : Fin 1 ↦ rightOneSidedCode (M + 1) f x i.1) := by
+            (fun i : Fin 1 ↦ rightOneSidedCode (M + 1) f x i.val) := by
           funext i
           obtain rfl : i = 0 := Fin.eq_zero i
           rfl
         rw [← hx0, ← heq, ← hconst]
-        change h (fun _ ↦ f w) = h (fun _ ↦ f (fun j ↦ x (0 + j.1)))
+        change h (fun _ ↦ f w) = h (fun _ ↦ f (fun j ↦ x (0 + j.val)))
         rw [hw_x]
       have hh₁_surj : Surjective h₁ := fun a ↦ ⟨f (fun _ ↦ a), hh₁ (fun _ ↦ a)⟩
       have hh₁_bij : Bijective h₁ :=
@@ -1006,18 +1011,18 @@ private lemma rightSlidingCode_eq_oneBlock_aux {A : Type*} [TopologicalSpace A]
         by_contra! hconst
         apply hmin r (Nat.lt_succ_self r)
         refine ⟨fun u ↦ h (Fin.snoc u a₀), fun x ↦ ?_⟩
-        have hsnoc : Fin.snoc (fun i : Fin (r + 1) ↦ rightOneSidedCode (M + 1) f x i.1)
+        have hsnoc : Fin.snoc (fun i : Fin (r + 1) ↦ rightOneSidedCode (M + 1) f x i.val)
             (rightOneSidedCode (M + 1) f x (r + 1)) =
-            (fun i : Fin (r + 2) ↦ rightOneSidedCode (M + 1) f x i.1) := by
+            (fun i : Fin (r + 2) ↦ rightOneSidedCode (M + 1) f x i.val) := by
           funext i
           refine Fin.lastCases ?_ (fun j ↦ ?_) i
           · simp
           · simp
-        calc h (Fin.snoc (fun i : Fin (r + 1) ↦ rightOneSidedCode (M + 1) f x i.1) a₀)
-            = h (Fin.snoc (fun i : Fin (r + 1) ↦ rightOneSidedCode (M + 1) f x i.1)
+        calc h (Fin.snoc (fun i : Fin (r + 1) ↦ rightOneSidedCode (M + 1) f x i.val) a₀)
+            = h (Fin.snoc (fun i : Fin (r + 1) ↦ rightOneSidedCode (M + 1) f x i.val)
                 (rightOneSidedCode (M + 1) f x (r + 1))) :=
               hconst _ a₀ _
-          _ = h (fun i : Fin (r + 2) ↦ rightOneSidedCode (M + 1) f x i.1) := by
+          _ = h (fun i : Fin (r + 2) ↦ rightOneSidedCode (M + 1) f x i.val) := by
               rw [hsnoc]
           _ = x 0 := hh x
       obtain ⟨u₀, c₁, c₂, hne⟩ := hdep
@@ -1038,16 +1043,16 @@ private lemma rightSlidingCode_eq_oneBlock_aux {A : Type*} [TopologicalSpace A]
         have hx0 : x₁ 0 = x₂ 0 :=
           buildSolve_congr a₀ f hperm (List.ofFn u₀) hx_tail 0 (by simp)
         have hpre : ∀ d : A, ∀ i : Fin (r + 1),
-            rightOneSidedCode (M + 1) f (buildSolve a₀ f hperm (List.ofFn u₀) (tailFn d)) i.1 =
+            rightOneSidedCode (M + 1) f (buildSolve a₀ f hperm (List.ofFn u₀) (tailFn d)) i.val =
               u₀ i := fun d i ↦ by
-          have hi_lt : i.1 < (List.ofFn u₀).length := by rw [List.length_ofFn]; exact i.2
+          have hi_lt : i.val < (List.ofFn u₀).length := by rw [List.length_ofFn]; exact i.isLt
           rw [rightOneSidedCode_buildSolve_lt a₀ f hperm (List.ofFn u₀) (tailFn d) hi_lt,
             List.getElem_ofFn]
         have hlast : ∀ d : A,
             rightOneSidedCode (M + 1) f (buildSolve a₀ f hperm (List.ofFn u₀) (tailFn d)) (r + 1) =
               f (Fin.snoc v d) := fun d ↦ by
           have hsub : (fun j : Fin (M + 2) ↦
-              buildSolve a₀ f hperm (List.ofFn u₀) (tailFn d) ((r + 1) + j.1)) =
+              buildSolve a₀ f hperm (List.ofFn u₀) (tailFn d) ((r + 1) + j.val)) =
               Fin.snoc v d := by
             have hadd := buildSolve_add_length a₀ f hperm (List.ofFn u₀) (tailFn d)
             rw [List.length_ofFn] at hadd
@@ -1056,13 +1061,13 @@ private lemma rightSlidingCode_eq_oneBlock_aux {A : Type*} [TopologicalSpace A]
             refine Fin.lastCases ?_ (fun k ↦ ?_) j
             · simp only [tailFn, Fin.val_last, lt_self_iff_false, ↓reduceDIte, ↓reduceIte,
                 Fin.snoc_last]
-            · simp only [tailFn, Fin.val_castSucc, k.2, ↓reduceDIte, Fin.snoc_castSucc]
-          change f (fun j ↦ buildSolve a₀ f hperm (List.ofFn u₀) (tailFn d) ((r + 1) + j.1)) =
+            · simp only [tailFn, Fin.val_castSucc, k.isLt, ↓reduceDIte, Fin.snoc_castSucc]
+          change f (fun j ↦ buildSolve a₀ f hperm (List.ofFn u₀) (tailFn d) ((r + 1) + j.val)) =
             f (Fin.snoc v d)
           rw [hsub]
         have hvec : ∀ d : A,
             (fun i : Fin (r + 2) ↦
-              rightOneSidedCode (M + 1) f (buildSolve a₀ f hperm (List.ofFn u₀) (tailFn d)) i.1) =
+              rightOneSidedCode (M + 1) f (buildSolve a₀ f hperm (List.ofFn u₀) (tailFn d)) i.val) =
               Fin.snoc u₀ (f (Fin.snoc v d)) := fun d ↦ by
           funext i
           refine Fin.lastCases ?_ (fun k ↦ ?_) i
@@ -1158,7 +1163,7 @@ theorem leftSlidingCode_eq_oneBlock_of_injective_of_card_eq_two {A : Type*} [Top
     simp only [leftSlidingCode_apply, rightSlidingCode_apply, revSeq, Equiv.coe_fn_mk, fRev]
     congr 1
     funext j
-    have hidx : -(-i - (M : ℤ) + ((j.1 : ℤ))) = i + ((j.rev.1 : ℤ)) := by
+    have hidx : -(-i - (M : ℤ) + ((j.val : ℤ))) = i + ((j.rev.val : ℤ)) := by
       simp only [Fin.val_rev]
       omega
     exact congrArg x hidx
@@ -1198,11 +1203,11 @@ noncomputable def bitFlipAut : FullShiftAut Bool ℤ :=
 
 @[simp, grind =]
 theorem coe_bitFlipAut_apply (x : ℤ → Bool) (k : ℤ) :
-    bitFlipAut.1 x k = !(x k) := rfl
+    bitFlipAut.val x k = !(x k) := rfl
 
 theorem bitFlipAut_ne_one_and_sq_eq_one : bitFlipAut ≠ 1 ∧ bitFlipAut ^ 2 = 1 := by
   refine ⟨fun h ↦ ?_, FullShiftAut.ext fun x ↦ funext fun k ↦ ?_⟩
-  · have h0 := congrArg (fun e : FullShiftAut Bool ℤ ↦ e.1 (fun _ ↦ false) 0) h
+  · have h0 := congrArg (fun e : FullShiftAut Bool ℤ ↦ e.val (fun _ ↦ false) 0) h
     simp at h0
   · simp [pow_two]
 

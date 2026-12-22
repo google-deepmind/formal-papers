@@ -39,6 +39,11 @@ segment integral representation, and explicit modulus bounds on the open unit di
   `Complex.continuousOn_arcsin_ball`: holomorphy and derivative on the open unit disk.
 * `Complex.sqrt_one_sub_norm_sq_le_norm_sqrt_one_sub_sq`, `Complex.norm_arcsin_le_of_norm_lt_one`,
   `Complex.norm_arcsin_le_three_fourths`: quantitative modulus bounds on the open unit disk.
+
+## References
+
+* Muhammet Karagöz, Nihal Özgür, *Zeros and Their Distribution for Leonardo Polynomials*,
+  arXiv:2610.14080 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

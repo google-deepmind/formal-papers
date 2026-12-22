@@ -33,6 +33,11 @@ sufficiency of deterministic stationary greedy optimal policies.
   `ProbabilityTheory.exists_policyValue_eq_optValue`,
   `ProbabilityTheory.randPolicyValue_le_optValue`, `ProbabilityTheory.policyValue_le_optValue`:
   Howard's policy improvement and deterministic stationary optimality.
+
+## References
+
+* Jalal Arabneydi, Aditya Mahajan, *Team Optimal Control of Coupled Subsystems with Mean-Field
+  Sharing*, arXiv:2012.01418 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -298,7 +303,7 @@ private lemma norm_op_sub_le_of_mono_add_const {T : (S → ℝ) → (S → ℝ)}
 private lemma contractingWith_of_norm_sub_le {T : (S → ℝ) → (S → ℝ)} {γ : ℝ}
     (hγ₀ : 0 ≤ γ) (hγ₁ : γ < 1) (hnorm : ∀ v w : S → ℝ, ‖T v - T w‖ ≤ γ * ‖v - w‖) :
     ContractingWith (⟨γ, hγ₀⟩ : ℝ≥0) T := by
-  refine ⟨Subtype.mk_lt_mk.mpr hγ₁, LipschitzWith.of_dist_le_mul fun v w ↦ ?_⟩
+  refine ⟨NNReal.coe_lt_coe.mp hγ₁, LipschitzWith.of_dist_le_mul fun v w ↦ ?_⟩
   change dist (T v) (T w) ≤ γ * dist v w
   simpa only [dist_eq_norm] using hnorm v w
 

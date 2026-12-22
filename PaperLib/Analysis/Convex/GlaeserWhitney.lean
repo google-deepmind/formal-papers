@@ -8,7 +8,7 @@ public import PaperLib.Optimization.VariationalAnalysis.StrongConvexityDuality
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 
 import Mathlib.Analysis.InnerProductSpace.Calculus
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 
 /-!
 # The $C^{1,1}$ Glaeser–Whitney Almost-Minimal Extension Theorem in Hilbert Spaces
@@ -57,6 +57,11 @@ Le Gruyer, and Ley, 2018), together with the practical finite and Euclidean exte
 * `Convex.practical_whitney_extension`, `Convex.practical_whitney_extension_pos`,
   `Convex.practical_whitney_extension_euclidean`.
 * `Convex.glaeserWhitney_positive_witness`, `Convex.glaeserWhitney_sharpness_no_c11_extension`.
+
+## References
+
+* Min Tao, *Counterexamples to Whole-Sequence Convergence of Variable-Smoothing Full-Splitting
+  Methods*, arXiv:2608.20859 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -585,18 +590,18 @@ for `M = 2 * μ` (`μ > 0`). -/
 def glaeserWhitneyPotential (S : Set H) (α : H → ℝ) (v : H → H) (μ : ℝ) (p : H) : EReal :=
   let M : ℝ := 2 * μ
   (⨆ s : S,
-    (((⟪v s.1 + μ • s.1, s.1⟫ - (α s.1 + (μ / 2) * ‖s.1‖ ^ 2) -
-        (2 * M)⁻¹ * ‖v s.1 + μ • s.1‖ ^ 2 +
-        ⟪s.1 - M⁻¹ • (v s.1 + μ • s.1), p - (v s.1 + μ • s.1)⟫ : ℝ) : EReal))) +
+    (((⟪v s.val + μ • s.val, s.val⟫ - (α s.val + (μ / 2) * ‖s.val‖ ^ 2) -
+        (2 * M)⁻¹ * ‖v s.val + μ • s.val‖ ^ 2 +
+        ⟪s.val - M⁻¹ • (v s.val + μ • s.val), p - (v s.val + μ • s.val)⟫ : ℝ) : EReal))) +
     (((2 * M)⁻¹ * ‖p‖ ^ 2 : ℝ) : EReal)
 
 /-- Definitional unfolding of `Convex.glaeserWhitneyPotential`. -/
 theorem glaeserWhitneyPotential_def (S : Set H) (α : H → ℝ) (v : H → H) (μ : ℝ) (p : H) :
     glaeserWhitneyPotential S α v μ p =
       (⨆ s : S,
-        (((⟪v s.1 + μ • s.1, s.1⟫ - (α s.1 + (μ / 2) * ‖s.1‖ ^ 2) -
-            (2 * (2 * μ))⁻¹ * ‖v s.1 + μ • s.1‖ ^ 2 +
-            ⟪s.1 - (2 * μ)⁻¹ • (v s.1 + μ • s.1), p - (v s.1 + μ • s.1)⟫ : ℝ) : EReal))) +
+        (((⟪v s.val + μ • s.val, s.val⟫ - (α s.val + (μ / 2) * ‖s.val‖ ^ 2) -
+            (2 * (2 * μ))⁻¹ * ‖v s.val + μ • s.val‖ ^ 2 +
+            ⟪s.val - (2 * μ)⁻¹ • (v s.val + μ • s.val), p - (v s.val + μ • s.val)⟫ : ℝ) : EReal))) +
         (((2 * (2 * μ))⁻¹ * ‖p‖ ^ 2 : ℝ) : EReal) := rfl
 
 /-- Explicit convexified interpolant `F` associated with `K₁, K₂ : ℝ`: an affine function when
@@ -817,7 +822,7 @@ theorem glaeserWhitneyConvexExtensionWith_spec {S : Set H} (hSne : S.Nonempty)
     let vt : H → H := fun s ↦ v s + μb • s
     let β : H → ℝ := fun s ↦ ⟪vt s, s⟫ - αt s - (2 * M)⁻¹ * ‖vt s‖ ^ 2
     let w : H → H := fun s ↦ s - M⁻¹ • vt s
-    let ψ : H → EReal := fun p ↦ ⨆ s : S, ((β s.1 + ⟪w s.1, p - vt s.1⟫ : ℝ) : EReal)
+    let ψ : H → EReal := fun p ↦ ⨆ s : S, ((β s.val + ⟪w s.val, p - vt s.val⟫ : ℝ) : EReal)
     let Φ : H → EReal := glaeserWhitneyPotential S α v μb
     have hΦ_eq : ∀ p : H, Φ p = ψ p + (((2 * M)⁻¹ * ‖p‖ ^ 2 : ℝ) : EReal) := fun _ ↦ rfl
     have hF_eq : F = fun x ↦ (TauCeti.fenchelConjugate (innerₗ H) Φ x).toReal := by
@@ -855,8 +860,9 @@ theorem glaeserWhitneyConvexExtensionWith_spec {S : Set H} (hSne : S.Nonempty)
         (αt s₁ - αt s₂ - ⟪vt s₂, s₁ - s₂⟫) - (2 * M)⁻¹ * ‖vt s₁ - vt s₂‖ ^ 2 at hbd
       linarith
     have hpsi_val : ∀ s ∈ S, ψ (vt s) = (β s : EReal) := fun s hs ↦ by
-      refine le_antisymm (iSup_le fun t ↦ EReal.coe_le_coe_iff.2 (hbeta_le t.1 t.2 s hs)) ?_
-      have hle := le_iSup (fun t : S ↦ ((β t.1 + ⟪w t.1, vt s - vt t.1⟫ : ℝ) : EReal)) ⟨s, hs⟩
+      refine le_antisymm (iSup_le fun t ↦ EReal.coe_le_coe_iff.2
+          (hbeta_le t.val t.property s hs)) ?_
+      have hle := le_iSup (fun t : S ↦ ((β t.val + ⟪w t.val, vt s - vt t.val⟫ : ℝ) : EReal)) ⟨s, hs⟩
       simpa [ψ] using hle
     have hPhi_val : ∀ s ∈ S, Φ (vt s) = ((⟪s, vt s⟫ - αt s : ℝ) : EReal) := fun s hs ↦ by
       rw [hΦ_eq, hpsi_val s hs, ← EReal.coe_add]; congr 1
@@ -865,7 +871,7 @@ theorem glaeserWhitneyConvexExtensionWith_spec {S : Set H} (hSne : S.Nonempty)
       simpa [sub_self, inner_zero_right, norm_zero] using hlow
     have hPhi_ge : ∀ s ∈ S, ∀ p : H, ((⟪s, p⟫ - αt s : ℝ) : EReal) ≤ Φ p := fun s hs p ↦ by
       have hle_psi : ((β s + ⟪w s, p - vt s⟫ : ℝ) : EReal) ≤ ψ p :=
-        le_iSup (fun t : S ↦ ((β t.1 + ⟪w t.1, p - vt t.1⟫ : ℝ) : EReal)) ⟨s, hs⟩
+        le_iSup (fun t : S ↦ ((β t.val + ⟪w t.val, p - vt t.val⟫ : ℝ) : EReal)) ⟨s, hs⟩
       have hlow : β s + ⟪w s, p - vt s⟫ + (2 * M)⁻¹ * ‖p‖ ^ 2 =
           ⟪s, p⟫ - αt s + (2 * M)⁻¹ * ‖p - vt s‖ ^ 2 :=
         glaeserWhitney_quad_lower_identity α v μb s p
@@ -895,16 +901,16 @@ theorem glaeserWhitneyConvexExtensionWith_spec {S : Set H} (hSne : S.Nonempty)
         smul_eq_mul] at hq₁ hq₂ ⊢
       refine iSup_le fun s ↦ ?_
       have hs₁ := EReal.coe_le_coe_iff.1 <|
-        (le_iSup (fun t : S ↦ ((β t.1 + ⟪w t.1, q₁.1 - vt t.1⟫ : ℝ) : EReal)) s).trans hq₁
+        (le_iSup (fun t : S ↦ ((β t.val + ⟪w t.val, q₁.1 - vt t.val⟫ : ℝ) : EReal)) s).trans hq₁
       have hs₂ := EReal.coe_le_coe_iff.1 <|
-        (le_iSup (fun t : S ↦ ((β t.1 + ⟪w t.1, q₂.1 - vt t.1⟫ : ℝ) : EReal)) s).trans hq₂
-      rw [EReal.coe_le_coe_iff, show (a • q₁.1 + b • q₂.1) - vt s.1 =
-          a • (q₁.1 - vt s.1) + b • (q₂.1 - vt s.1) by
-        calc a • q₁.1 + b • q₂.1 - vt s.1
-            = a • q₁.1 + b • q₂.1 - (a + b) • vt s.1 := by rw [hab, one_smul]
-          _ = a • (q₁.1 - vt s.1) + b • (q₂.1 - vt s.1) := by module,
+        (le_iSup (fun t : S ↦ ((β t.val + ⟪w t.val, q₂.1 - vt t.val⟫ : ℝ) : EReal)) s).trans hq₂
+      rw [EReal.coe_le_coe_iff, show (a • q₁.1 + b • q₂.1) - vt s.val =
+          a • (q₁.1 - vt s.val) + b • (q₂.1 - vt s.val) by
+        calc a • q₁.1 + b • q₂.1 - vt s.val
+            = a • q₁.1 + b • q₂.1 - (a + b) • vt s.val := by rw [hab, one_smul]
+          _ = a • (q₁.1 - vt s.val) + b • (q₂.1 - vt s.val) := by module,
         inner_add_right, real_inner_smul_right, real_inner_smul_right]
-      have hsum : β s.1 = a * β s.1 + b * β s.1 := by rw [← add_mul, hab, one_mul]
+      have hsum : β s.val = a * β s.val + b * β s.val := by rw [← add_mul, hab, one_mul]
       nlinarith [mul_le_mul_of_nonneg_left hs₁ ha, mul_le_mul_of_nonneg_left hs₂ hb]
     have hstr : VariationalAnalysis.IsStronglyConvexWith M⁻¹ Φ := by
       rw [VariationalAnalysis.isStronglyConvexWith_iff]
@@ -917,7 +923,7 @@ theorem glaeserWhitneyConvexExtensionWith_spec {S : Set H} (hSne : S.Nonempty)
     have hlsc : LowerSemicontinuous Φ := by
       have : Nonempty S := hSne.to_subtype
       have hPhi_sup : Φ = fun p ↦ ⨆ s : S,
-          (((β s.1 + ⟪w s.1, p - vt s.1⟫ + (2 * M)⁻¹ * ‖p‖ ^ 2 : ℝ) : EReal)) := by
+          (((β s.val + ⟪w s.val, p - vt s.val⟫ + (2 * M)⁻¹ * ‖p‖ ^ 2 : ℝ) : EReal)) := by
         ext p; rw [hΦ_eq p]; dsimp only [ψ]; rw [iSup_add_coe_ereal]
         exact iSup_congr fun s ↦ by rw [← EReal.coe_add]
       rw [hPhi_sup]

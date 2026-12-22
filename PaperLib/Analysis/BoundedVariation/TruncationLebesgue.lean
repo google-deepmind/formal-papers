@@ -1,9 +1,15 @@
 module
 
 public import TauCeti.Analysis.BoundedVariation.LebesgueDecomposition
-public import TauCeti.Analysis.BoundedVariation.ReducedBoundary
+public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Ball
+public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Basic
+public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Support
+public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Tangent
 public import TauCeti.Analysis.BoundedVariation.Space
-public import TauCeti.MeasureTheory.Covering.EssentialBoundary
+public import TauCeti.MeasureTheory.Covering.EssentialBoundary.Ball
+public import TauCeti.MeasureTheory.Covering.EssentialBoundary.Basic
+public import TauCeti.MeasureTheory.Covering.EssentialBoundary.LineSection
+public import TauCeti.MeasureTheory.Covering.EssentialBoundary.Real
 
 import PaperLib.Geometry.MeasureTheory.DeGiorgiStructure.OneDim
 import PaperLib.Geometry.MeasureTheory.ReducedBoundary.Equivariance
@@ -76,6 +82,11 @@ one-dimensional jump-ramp witness separating absolutely continuous and jump cont
   `TauCeti.singularPart_bvJumpRamp_univ`, `TauCeti.singularPart_max_one_bvJumpRamp_univ`,
   `TauCeti.exists_memBV_ac_and_singular_truncation_witness`: explicit one-dimensional BV jump-ramp
   witness with non-vanishing AC and jump parts.
+
+## References
+
+* Vincenzo Amato, Andrea Gentile, Carlo Nitsch, Cristina Trombetti, *On the gradient
+  rearrangement of functions*, arXiv:2302.11332 (2023) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -752,9 +763,9 @@ variable {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E] [BorelSpace E]
 private lemma comp_subtype_coe_ae_eq {v : E → ℝ} (h : u =ᵐ[μ.restrict Ω] v) :
     (fun x : Ω ↦ u x) =ᵐ[μ.comap Subtype.val] fun x : Ω ↦ v x := by
   have hsub : {x : Ω | ¬ u x = v x} ⊆ Subtype.val ⁻¹' ({y : E | u y ≠ v y} ∩ Ω) :=
-    fun x hx ↦ ⟨hx, x.2⟩
+    fun x hx ↦ ⟨hx, x.property⟩
   refine ae_iff.mpr (le_antisymm (((measure_mono hsub).trans
-    (Measure.comap_preimage_le measurable_subtype_coe μ _)).trans_eq ?_) bot_le)
+    (Measure.comap_preimage_le measurable_subtypeVal μ _)).trans_eq ?_) bot_le)
   rw [← Measure.restrict_apply' Ω.isOpen.measurableSet]
   exact ae_iff.mp h
 
@@ -763,7 +774,7 @@ variable [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
 private lemma aemeasurable_comp_subtype_coe (hu : LocallyIntegrableOn u Ω μ) :
     AEMeasurable (fun x : Ω ↦ u x) (μ.comap Subtype.val) :=
   let hum := hu.aestronglyMeasurable.aemeasurable
-  ⟨fun x ↦ hum.mk u x, hum.measurable_mk.comp measurable_subtype_coe,
+  ⟨fun x ↦ hum.mk u x, hum.measurable_mk.comp measurable_subtypeVal,
     comp_subtype_coe_ae_eq hum.ae_eq_mk⟩
 
 private lemma setLIntegral_enorm_of_ae_indicator {f : E → ℝ} {p s : Set Ω}
@@ -808,14 +819,14 @@ theorem ae_acDerivativeDensity_max_const_eq_zero_of_le (t : ℝ) :
     of_not_not fun hyE ↦ hyN (subset_toMeasurable μ _ ⟨hyA, hyE⟩)
   have hae_AB : ∀ᵐ x : Ω ∂ν₀, (x : E) ∉ A \ B := by
     rw [ae_iff]; push Not
-    refine le_antisymm ((Measure.comap_preimage_le measurable_subtype_coe μ (A \ B)).trans ?_)
+    refine le_antisymm ((Measure.comap_preimage_le measurable_subtypeVal μ (A \ B)).trans ?_)
       bot_le
     refine (measure_mono (s := A \ B) fun y ⟨hyA, hyB⟩ ↦
       of_not_not fun hyN ↦ hyB ⟨hyA, hyN⟩).trans_eq ?_
     exact (measure_toMeasurable _).trans
       (ae_eq_set.mp (essentialInterior_ae_eq hAm.nullMeasurableSet)).2
   have hvarB : variationMeasure μ Ω (fun y ↦ max (v y) t) (((↑) : Ω → E) ⁻¹' B) = 0 := by
-    rw [variationMeasure_max_const_apply_eq_lintegral hv hvfin t (measurable_subtype_coe hBm)]
+    rw [variationMeasure_max_const_apply_eq_lintegral hv hvfin t (measurable_subtypeVal hBm)]
     refine (lintegral_congr_ae ?_).trans lintegral_zero
     filter_upwards [ae_restrict_mem measurableSet_Ioi] with ξ (hξ : t < ξ)
     have hdisj : Disjoint {y : E | ξ < v y} A :=
@@ -832,11 +843,11 @@ theorem ae_acDerivativeDensity_max_const_eq_zero_of_le (t : ℝ) :
         ‖acDerivativeDensity μ Ω (fun y ↦ max (v y) t) ν₀ x‖ₑ = 0 :=
       (lintegral_eq_zero_iff (measurable_acDerivativeDensity ν₀).eNorm).mp
         (nonpos_iff_eq_zero.mp (le_self_add.trans_eq (hsplit.trans hvarB)))
-    rw [ae_restrict_iff' (measurable_subtype_coe hBm)] at hae
+    rw [ae_restrict_iff' (measurable_subtypeVal hBm)] at hae
     filter_upwards [hae] with x hx hxB using eNorm_eq_zero.mp (hx hxB)
   filter_upwards [acDerivativeDensity_congr_ae (ν := ν₀) (huv.sup EventuallyEq.rfl), hacB,
     hae_AB, comp_subtype_coe_ae_eq huv] with x hcongr hxB hxAB hxuv hle
-  exact hcongr.trans (hxB (of_not_not fun hxBn ↦ hxAB ⟨⟨x.2, hxuv ▸ hle⟩, hxBn⟩))
+  exact hcongr.trans (hxB (of_not_not fun hxBn ↦ hxAB ⟨⟨x.property, hxuv ▸ hle⟩, hxBn⟩))
 
 /-- **Superlevel vanishing of upper-truncated `acDerivativeDensity`.** Almost everywhere on `Ω`
 with respect to `μ.comap Subtype.val`, `t ≤ u x` implies
@@ -1134,7 +1145,7 @@ private lemma bvJumpRamp_hfin : ∀ K, IsCompact K → K ⊆ ((⊤ : Opens ℝ) 
 
 private def opensTopEquivReal : (⊤ : Opens ℝ) ≃ᵐ ℝ :=
   ⟨⟨Subtype.val, fun x ↦ ⟨x, trivial⟩, fun ⟨_, _⟩ ↦ rfl, fun _ ↦ rfl⟩,
-    measurable_subtype_coe, measurable_id.subtype_mk⟩
+    measurable_subtypeVal, measurable_id.subtype_mk⟩
 
 private lemma measurePreserving_opensTopEquivReal :
     MeasurePreserving opensTopEquivReal ((volume : Measure ℝ).comap Subtype.val) volume :=
@@ -1158,8 +1169,8 @@ theorem acDerivativeDensity_bvJumpRamp_ae :
   let τ : Ω₀ → ℝ := fun x ↦ if (x : ℝ) = 0 then 1 else -1
   let g : Ω₀ → ℝ := fun x ↦ (Ioo (0 : ℝ) 1).indicator 1 (x : ℝ)
   have hg : LocallyIntegrable g ν₀ :=
-    (locallyIntegrable_const (1 : ℝ)).indicator (measurable_subtype_coe measurableSet_Ioo)
-  have hτ_meas : Measurable τ := Measurable.ite (measurable_subtype_coe (measurableSet_singleton 0))
+    (locallyIntegrable_const (1 : ℝ)).indicator (measurable_subtypeVal measurableSet_Ioo)
+  have hτ_meas : Measurable τ := Measurable.ite (measurable_subtypeVal (measurableSet_singleton 0))
     measurable_const measurable_const
   have hτ : LocallyIntegrable τ ξ :=
     (Integrable.of_bound hτ_meas.aestronglyMeasurable 1
@@ -1227,7 +1238,7 @@ private lemma lintegral_enorm_acDerivativeDensity_bvJumpRamp :
         ‖acDerivativeDensity volume (⊤ : Opens ℝ) bvJumpRamp (volume.comap Subtype.val) x‖ₑ
           ∂volume.comap Subtype.val = 1 := by
   rw [lintegral_congr_ae enorm_acDerivativeDensity_bvJumpRamp_ae,
-    lintegral_indicator (measurable_subtype_coe measurableSet_Ioo), setLIntegral_one,
+    lintegral_indicator (measurable_subtypeVal measurableSet_Ioo), setLIntegral_one,
     comap_preimage_Ioo_zero_one]
 
 private lemma setLIntegral_gt_one_enorm_acDerivativeDensity_bvJumpRamp :
@@ -1239,7 +1250,7 @@ private lemma setLIntegral_gt_one_enorm_acDerivativeDensity_bvJumpRamp :
     · simp [hx, hx.1]
     · simp [hx]
   rw [hset, lintegral_congr_ae (ae_restrict_of_ae enorm_acDerivativeDensity_bvJumpRamp_ae),
-    setLIntegral_indicator (measurable_subtype_coe measurableSet_Ioo), inter_self, setLIntegral_one,
+    setLIntegral_indicator (measurable_subtypeVal measurableSet_Ioo), inter_self, setLIntegral_one,
     comap_preimage_Ioo_zero_one]
 
 /-- The singular part of `|D bvJumpRamp|` on `ℝ` has total mass `3` (`1` at `0` plus `2` at `1`). -/

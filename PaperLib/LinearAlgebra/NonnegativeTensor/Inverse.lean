@@ -30,6 +30,11 @@ matrix equivalences, Neumann-series inverse nonnegativity, nonnegative left inve
   `Hypermatrix.isNonsingularMTensor_iff_isUnit_and_inv_nonneg`,
   `Hypermatrix.pos_of_isLeftInverse_of_isWeaklyIrreducibleZero_of_isNonsingularMTensor`,
   `Hypermatrix.isNonsingularMTensor_iff_exists_isLeftInverse_nonneg_of_odd`.
+
+## References
+
+* Jiayu Shao, Lihua You, *On some properties of three different types of triangular blocked
+  tensors*, arXiv:1604.08442 (2016) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -670,7 +675,7 @@ private lemma isUnit_of_linearIndependent_cols [Field K] {P : Matrix V V K}
   let e : (V → K) ≃ₗ[K] (V → K) :=
     LinearEquiv.ofBijective P.mulVecLin ⟨hinj, LinearMap.injective_iff_surjective.mp hinj⟩
   have hPQ : P * LinearMap.toMatrix' e.symm.toLinearMap = 1 := by
-    have hP : LinearMap.toMatrix' P.mulVecLin = P := LinearMap.toMatrix'_toLin' P
+    have hP : LinearMap.toMatrix' P.mulVecLin = P := Matrix.toMatrix'_mulVecLin P
     have hcomp : P.mulVecLin ∘ₗ e.symm.toLinearMap = LinearMap.id := by
       ext x i; exact congrFun (e.apply_symm_apply (Pi.single x 1)) i
     rw [← hP, ← LinearMap.toMatrix'_comp, hcomp, LinearMap.toMatrix'_id]
@@ -983,7 +988,7 @@ theorem spectralRadius_ofMajorizationMatrix [Fintype V] (hm : 2 ≤ m) (N : Matr
   · have hle : _root_.spectralRadius ℂ (N.map Complex.ofReal) ≤
         ENNReal.ofReal (ofMajorizationMatrix m N).spectralRadius := by
       rw [_root_.spectralRadius_eq_of_unital]; refine iSup₂_le fun μ hμ ↦ ?_
-      rw [← ENNReal.ofReal_coe_nnreal, coe_nnNorm]
+      rw [← ofReal_norm]
       exact ENNReal.ofReal_le_ofReal (norm_le_spectralRadius (by omega) ((heig_iff μ).mpr hμ))
     rw [← Matrix.spectralRadius_map_ofReal_eq_ofReal_perronRoot N] at hle
     exact (ENNReal.ofReal_le_ofReal_iff (spectralRadius_nonneg _)).mp hle

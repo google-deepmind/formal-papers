@@ -120,17 +120,17 @@ section SpitzerRecursion
 /-- Strict-ladder prefix event `∀ j < k, finPrefSum x j < finPrefSum x k` characterizing the first
 argmax block of a real-valued random walk. -/
 def firstArgmaxPrefix (k : ℕ) : Set (Fin k → ℝ) :=
-  {x | ∀ j : Fin k, finPrefSum x j.1 < finPrefSum x k}
+  {x | ∀ j : Fin k, finPrefSum x j.val < finPrefSum x k}
 
 /-- Weak non-positivity suffix event `∀ r ∈ [1, m], finPrefSum x r ≤ 0`. -/
 def weakSurvivalBlock (m : ℕ) : Set (Fin m → ℝ) :=
   {x | ∀ r ∈ Finset.Icc 1 m, finPrefSum x r ≤ 0}
 
 theorem measurableSet_firstArgmaxPrefix (k : ℕ) : MeasurableSet (firstArgmaxPrefix k) := by
-  rw [show firstArgmaxPrefix k = ⋂ j : Fin k, {x : Fin k → ℝ | finPrefSum x j.1 < finPrefSum x k}
+  rw [show firstArgmaxPrefix k = ⋂ j : Fin k, {x : Fin k → ℝ | finPrefSum x j.val < finPrefSum x k}
     by ext; simp [firstArgmaxPrefix]]
   exact MeasurableSet.iInter fun j ↦
-    measurableSet_lt (measurable_finPrefSum j.1) (measurable_finPrefSum k)
+    measurableSet_lt (measurable_finPrefSum j.val) (measurable_finPrefSum k)
 
 theorem measurableSet_weakSurvivalBlock (m : ℕ) : MeasurableSet (weakSurvivalBlock m) := by
   rw [show weakSurvivalBlock m = ⋂ r ∈ Finset.Icc 1 m, {x : Fin m → ℝ | finPrefSum x r ≤ 0} by
@@ -142,20 +142,20 @@ theorem measurableSet_weakSurvivalBlock (m : ℕ) : MeasurableSet (weakSurvivalB
 attaining the running maximum `walkMax X m ω`. -/
 theorem firstArgmax_unique {Ω : Type*} (X : ℕ → Ω → ℝ) (m : ℕ) (ω : Ω) :
     ∃! k, k ∈ Finset.range (m + 1) ∧
-      (fun i : Fin k ↦ X i.1 ω) ∈ firstArgmaxPrefix k ∧
-      (fun i : Fin (m - k) ↦ X (k + i.1) ω) ∈ weakSurvivalBlock (m - k) := by
+      (fun i : Fin k ↦ X i.val ω) ∈ firstArgmaxPrefix k ∧
+      (fun i : Fin (m - k) ↦ X (k + i.val) ω) ∈ weakSurvivalBlock (m - k) := by
   classical
   have hex : ∃ k, k ≤ m ∧ walkSum X k ω = walkMax X m ω := by
     obtain ⟨k, hk, heq⟩ := Finset.exists_mem_eq_sup'
       ⟨0, Finset.mem_range.mpr (Nat.zero_lt_succ m)⟩ (fun j ↦ walkSum X j ω)
     exact ⟨k, Nat.lt_succ_iff.mp (Finset.mem_range.mp hk), heq.symm⟩
   let k₀ := Nat.find hex; have hk₀ := Nat.find_spec hex
-  have h0 : ∀ q r, r ≤ q → finPrefSum (fun i : Fin q ↦ X i.1 ω) r = walkSum X r ω :=
+  have h0 : ∀ q r, r ≤ q → finPrefSum (fun i : Fin q ↦ X i.val ω) r = walkSum X r ω :=
     fun q r hr ↦ by simpa using finPrefSum_eq_walkSum X 0 q r hr ω
   refine ⟨k₀, ⟨Finset.mem_range.mpr (Nat.lt_succ_of_le hk₀.1), fun j ↦ ?_, fun r hr ↦ ?_⟩, ?_⟩
-  · rw [h0 k₀ j.1 j.2.le, h0 k₀ k₀ le_rfl, hk₀.2]
-    exact lt_of_le_of_ne (walkSum_le_walkMax X (le_trans j.2.le hk₀.1) ω)
-      (fun heq ↦ Nat.find_min hex j.2 ⟨le_trans j.2.le hk₀.1, heq⟩)
+  · rw [h0 k₀ j.val j.isLt.le, h0 k₀ k₀ le_rfl, hk₀.2]
+    exact lt_of_le_of_ne (walkSum_le_walkMax X (le_trans j.isLt.le hk₀.1) ω)
+      (fun heq ↦ Nat.find_min hex j.isLt ⟨le_trans j.isLt.le hk₀.1, heq⟩)
   · rw [finPrefSum_eq_walkSum X k₀ (m - k₀) r (Finset.mem_Icc.mp hr).2 ω]
     have hle := walkSum_le_walkMax X
       (show k₀ + r ≤ m by have := (Finset.mem_Icc.mp hr).2; omega) ω
@@ -181,7 +181,7 @@ theorem firstArgmax_unique {Ω : Type*} (X : ℕ → Ω → ℝ) (m : ℕ) (ω :
 theorem firstArgmax_and_weakSurvival_measure_eq_spitzerMeasure {Ω : Type*} [MeasurableSpace Ω]
     {P : Measure Ω} [IsProbabilityMeasure P] {X : ℕ → Ω → ℝ} (hind : iIndepFun X P)
     (hident : ∀ j, IdentDistrib (X j) (X 0) P P) (n : ℕ) :
-    (P.restrict {ω | (fun i : Fin n ↦ X i.1 ω) ∈ firstArgmaxPrefix n}).map (walkSum X n) =
+    (P.restrict {ω | (fun i : Fin n ↦ X i.val ω) ∈ firstArgmaxPrefix n}).map (walkSum X n) =
       spitzerMeasure (P.map (X 0)) (Set.Ioi 0) n ∧
     (P.restrict {ω | ∀ r ∈ Finset.Icc 1 n, walkSum X r ω ≤ 0}).map (walkSum X n) =
       spitzerMeasure (P.map (X 0)) (Set.Iic 0) n := by
@@ -202,7 +202,7 @@ theorem firstArgmax_and_weakSurvival_measure_eq_spitzerMeasure {Ω : Type*} [Mea
       have hR : finPrefSum x m = ∑ i : Fin m, x i := finPrefSum_self x
       rwa [hR] at hm')
     (firstArgmax_unique X) n
-  have hE : {ω | (fun i : Fin n ↦ X i.1 ω) ∈ weakSurvivalBlock n} =
+  have hE : {ω | (fun i : Fin n ↦ X i.val ω) ∈ weakSurvivalBlock n} =
       {ω | ∀ r ∈ Finset.Icc 1 n, walkSum X r ω ≤ 0} := by
     ext ω; simp only [weakSurvivalBlock, Set.mem_ofPred_eq]
     exact forall₂_congr fun r hr ↦ by
@@ -215,16 +215,16 @@ private lemma strictSurvival_measure_eq_spitzerMeasure {Ω : Type*} [MeasurableS
     (P.restrict {ω | ∀ r ∈ Finset.Icc 1 n, walkSum X r ω < 0}).map (walkSum X n) =
       spitzerMeasure (P.map (X 0)) (Set.Iio 0) n := by
   classical
-  let Apos (k : ℕ) : Set (Fin k → ℝ) := {x | ∀ j : Fin k, finPrefSum x j.1 ≤ finPrefSum x k}
+  let Apos (k : ℕ) : Set (Fin k → ℝ) := {x | ∀ j : Fin k, finPrefSum x j.val ≤ finPrefSum x k}
   let Aneg (m : ℕ) : Set (Fin m → ℝ) := {x | ∀ r ∈ Finset.Icc 1 m, finPrefSum x r < 0}
   have hmain := (spitzer_block_measure_eq hind hident measurableSet_Ici measurableSet_Iio
     (Set.disjoint_left.mpr fun _ hx hy ↦ not_lt_of_ge hx hy) (by ext x; simp)
     (fun _ hx _ hy ↦ add_nonneg hx hy) (fun _ hx _ hy ↦ add_neg hx hy) Apos Aneg
     (fun k ↦ by
-      rw [show Apos k = ⋂ j : Fin k, {x : Fin k → ℝ | finPrefSum x j.1 ≤ finPrefSum x k} by
+      rw [show Apos k = ⋂ j : Fin k, {x : Fin k → ℝ | finPrefSum x j.val ≤ finPrefSum x k} by
         ext; simp [Apos]]
       exact MeasurableSet.iInter fun j ↦
-        measurableSet_le (measurable_finPrefSum j.1) (measurable_finPrefSum k))
+        measurableSet_le (measurable_finPrefSum j.val) (measurable_finPrefSum k))
     (fun m ↦ by
       rw [show Aneg m = ⋂ r ∈ Finset.Icc 1 m, {x : Fin m → ℝ | finPrefSum x r < 0} by
         ext; simp [Aneg]]
@@ -251,11 +251,11 @@ private lemma strictSurvival_measure_eq_spitzerMeasure {Ω : Type*} [MeasurableS
       have hk₀_le : k₀ ≤ m :=
         Nat.lt_succ_iff.mp (Finset.mem_range.mp (Finset.mem_filter.mp hk₀_mem).1)
       have hk₀_eq : walkSum X k₀ ω = walkMax X m ω := (Finset.mem_filter.mp hk₀_mem).2
-      have h0 : ∀ q r, r ≤ q → finPrefSum (fun i : Fin q ↦ X i.1 ω) r = walkSum X r ω :=
+      have h0 : ∀ q r, r ≤ q → finPrefSum (fun i : Fin q ↦ X i.val ω) r = walkSum X r ω :=
         fun q r hr ↦ by simpa using finPrefSum_eq_walkSum X 0 q r hr ω
       refine ⟨k₀, ⟨Finset.mem_range.mpr (Nat.lt_succ_of_le hk₀_le), fun j ↦ ?_, fun r hr ↦ ?_⟩, ?_⟩
-      · rw [h0 k₀ j.1 j.2.le, h0 k₀ k₀ le_rfl, hk₀_eq]
-        exact walkSum_le_walkMax X (le_trans j.2.le hk₀_le) ω
+      · rw [h0 k₀ j.val j.isLt.le, h0 k₀ k₀ le_rfl, hk₀_eq]
+        exact walkSum_le_walkMax X (le_trans j.isLt.le hk₀_le) ω
       · rw [finPrefSum_eq_walkSum X k₀ (m - k₀) r (Finset.mem_Icc.mp hr).2 ω]
         have hr1 : 1 ≤ r := (Finset.mem_Icc.mp hr).1
         have hkr : k₀ + r ≤ m := by have := (Finset.mem_Icc.mp hr).2; omega
@@ -281,7 +281,7 @@ private lemma strictSurvival_measure_eq_spitzerMeasure {Ω : Type*} [MeasurableS
               have hle := Finset.le_max' S k (Finset.mem_filter.mpr ⟨hk_mem, heq⟩)
               omega
           linarith) n).2
-  have hE : {ω | (fun i : Fin n ↦ X i.1 ω) ∈ Aneg n} =
+  have hE : {ω | (fun i : Fin n ↦ X i.val ω) ∈ Aneg n} =
       {ω | ∀ r ∈ Finset.Icc 1 n, walkSum X r ω < 0} := by
     ext ω; simp only [Aneg, Set.mem_ofPred_eq]
     exact forall₂_congr fun r hr ↦ by

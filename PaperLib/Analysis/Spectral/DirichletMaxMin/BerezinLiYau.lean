@@ -51,6 +51,11 @@ strictness witnesses on the unit square `(0, 1)²`.
   `DirichletLaplacian.berezinLiYau_unitSquareDomain_one_lt`,
   `DirichletLaplacian.sum_dirichletVariationalEigenvalue_unitSquareDomain_two_gt`: concrete
   unit-square witnesses (`2π < 2π² = λ₁((0,1)²)` and `8π < 7π² = λ₁((0,1)²) + λ₂((0,1)²)`).
+
+## References
+
+* Kei Funano, *Some universal inequalities for Dirichlet eigenvalues of the Laplacian on a
+  Euclidean convex domain*, arXiv:2604.11114 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -296,7 +301,7 @@ private theorem integrable_norm_sq_fourier_lineDerivOp (φ : 𝓓(Ω, ℝ)) (i :
   have hint :
       Integrable (fun ξ : EuclideanSpace ℝ (Fin d) ↦
         ‖𝓕 (∂_{eᵢ} (toSchwartzComplex φ)) ξ‖ ^ 2) volume :=
-    ((SchwartzMap.memLp (𝓕 (∂_{eᵢ} (toSchwartzComplex φ))) 2 volume).norm).integrable_sq
+    ((SchwartzMap.memLp (𝓕 (∂_{eᵢ} (toSchwartzComplex φ))) 2 two_ne_zero volume).norm).integrable_sq
   refine hint.congr (ae_of_all _ fun ξ ↦ ?_)
   dsimp only
   rw [SchwartzMap.fourier_lineDerivOp_apply, EuclideanSpace.inner_single_right]
@@ -449,7 +454,8 @@ private theorem extZeroC_ofTestFunction (φ : 𝓓(Ω, ℝ)) :
       exact hx hxO
     · rw [Set.indicator_of_notMem hxO]
       exact (image_eq_zero_of_notMem_tsupport fun hmem ↦ hxO (φ.tsupport_subset hmem)).symm
-  filter_upwards [h1, h2, h3, (toSchwartzComplex φ).coeFn_toLp 2 volume] with x hx1 hx2 hx3 hx4
+  filter_upwards [h1, h2, h3, (toSchwartzComplex φ).coeFn_toLp (p := 2) two_ne_zero volume] with
+    x hx1 hx2 hx3 hx4
   rw [hx1, hx2, hx3, hx4, toSchwartzComplex_apply]
 
 private theorem fourierOn_ae_eq_fourierExtZeroC
@@ -458,7 +464,7 @@ private theorem fourierOn_ae_eq_fourierExtZeroC
     (fourierOn u : EuclideanSpace ℝ (Fin d) → ℂ) =ᵐ[volume] ⇑(fourierExtZeroC Ω u) := by
   have hu_cl : (u : W1p volume Ω 2) ∈ closure (Set.range (W1p.ofTestFunctionₗ volume Ω 2)) := by
     rw [← coe_w1p0Submodule]
-    exact u.2
+    exact u.property
   obtain ⟨seq, hseq_mem, hseq⟩ := mem_closure_iff_seq_limit.mp hu_cl
   choose φ hφ using fun m ↦ (Set.mem_range.mp (hseq_mem m) :
     ∃ ψ, W1p.ofTestFunctionₗ volume Ω 2 ψ = seq m)
@@ -468,9 +474,8 @@ private theorem fourierOn_ae_eq_fourierExtZeroC
     exact (hφ m).symm
   have hlim_val :
       Tendsto (fun m ↦ W1p.value (ofTestFunctionW1p0 (φ m) : W1p volume Ω 2))
-        atTop (𝓝 (W1p.value (u : W1p volume Ω 2))) := by
-    simpa only [Function.comp_def, W1p.valueL_apply] using
-      (W1p.valueL.continuous.tendsto _).comp hlim_W1p
+        atTop (𝓝 (W1p.value (u : W1p volume Ω 2))) :=
+    (W1p.value.continuous.tendsto _).comp hlim_W1p
   have hlim_F :
       Tendsto (fun m ↦ fourierExtZeroC Ω (ofTestFunctionW1p0 (φ m)))
         atTop (𝓝 (fourierExtZeroC Ω u)) :=
@@ -498,7 +503,8 @@ private theorem fourierOn_ae_eq_fourierExtZeroC
       rw [extZeroC_ofTestFunction]
       exact SchwartzMap.toLp_fourier_eq (toSchwartzComplex (φ (ns j)))
     rw [htf]
-    filter_upwards [(𝓕 (toSchwartzComplex (φ (ns j)))).coeFn_toLp 2 volume] with ξ hξ
+    filter_upwards [(𝓕 (toSchwartzComplex (φ (ns j)))).coeFn_toLp (p := 2) two_ne_zero volume]
+      with ξ hξ
     rw [hξ, fourierOn_ofTestFunctionW1p0]
   filter_upwards [hns_ae, ae_all_iff.2 heq_subseq] with ξ hξ_lim hξ_eq
   have hlim_sub : Tendsto (fun j ↦ fourierOn (ofTestFunctionW1p0 (φ (ns j))) ξ) atTop
@@ -542,7 +548,7 @@ private theorem lintegral_mul_norm_sq_fourierOn_le
       ENNReal.ofReal (dirichletEnergy u) := by
   have hu_cl : (u : W1p volume Ω 2) ∈ closure (Set.range (W1p.ofTestFunctionₗ volume Ω 2)) := by
     rw [← coe_w1p0Submodule]
-    exact u.2
+    exact u.property
   obtain ⟨seq, hseq_mem, hseq⟩ := mem_closure_iff_seq_limit.mp hu_cl
   choose φ hφ using fun m ↦ (Set.mem_range.mp (hseq_mem m) :
     ∃ ψ, W1p.ofTestFunctionₗ volume Ω 2 ψ = seq m)
@@ -552,18 +558,16 @@ private theorem lintegral_mul_norm_sq_fourierOn_le
     exact (hφ m).symm
   have hlim_grad :
       Tendsto (fun m ↦ W1p.gradient (ofTestFunctionW1p0 (φ m) : W1p volume Ω 2))
-        atTop (𝓝 (W1p.gradient (u : W1p volume Ω 2))) := by
-    simpa only [Function.comp_def, W1p.gradientL_apply] using
-      (W1p.gradientL.continuous.tendsto _).comp hlim_W1p
+        atTop (𝓝 (W1p.gradient (u : W1p volume Ω 2))) :=
+    (W1p.gradient.continuous.tendsto _).comp hlim_W1p
   have hlim_en :
       Tendsto (fun m ↦ dirichletEnergy (ofTestFunctionW1p0 (φ m))) atTop
         (𝓝 (dirichletEnergy u)) := by
     simpa only [dirichletEnergy_def] using hlim_grad.norm.pow 2
   have hlim_val :
       Tendsto (fun m ↦ W1p.value (ofTestFunctionW1p0 (φ m) : W1p volume Ω 2))
-        atTop (𝓝 (W1p.value (u : W1p volume Ω 2))) := by
-    simpa only [Function.comp_def, W1p.valueL_apply] using
-      (W1p.valueL.continuous.tendsto _).comp hlim_W1p
+        atTop (𝓝 (W1p.value (u : W1p volume Ω 2))) :=
+    (W1p.value.continuous.tendsto _).comp hlim_W1p
   let G : ℕ → EuclideanSpace ℝ (Fin d) → ℝ≥0∞ := fun m ξ ↦
     ENNReal.ofReal (4 * Real.pi ^ 2 * ‖ξ‖ ^ 2 * ‖fourierOn (ofTestFunctionW1p0 (φ m)) ξ‖ ^ 2)
   have hG_meas (m : ℕ) : Measurable (G m) := by

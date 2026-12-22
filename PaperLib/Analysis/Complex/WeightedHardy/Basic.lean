@@ -44,6 +44,12 @@ via Taylor coefficients `a : ℕ → ℂ` satisfying `∑' n, ‖a n‖ ^ 2 * β
 * `Complex.WeightedHardySpace.rotationIso`, `Complex.WeightedHardySpace.hardySpaceIso`: circle
   rotation unitary group on $H^2(\beta)$ and linear isometric identification of
   `WeightedHardySpace (fun _ ↦ 1)` with `TauCeti.HardySpace`.
+
+## References
+
+* Pascal Lefèvre, Daniel Li, Hervé Queffélec, Luis Rodríguez-Piazza, *Characterization of
+  weighted Hardy spaces on which all composition operators are bounded*, arXiv:2312.03482 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -399,6 +405,9 @@ private def toLpAux {β : ℕ → ℝ} [IsDiscWeight β] (f : WeightedHardySpace
     lp (fun _ : ℕ ↦ ℂ) 2 :=
   ⟨fun n ↦ f.coeff n * (Real.sqrt (β n) : ℂ), memℓp_coeff_mul_sqrt f⟩
 
+private lemma toLpAux_apply {β : ℕ → ℝ} [IsDiscWeight β] (f : WeightedHardySpace β) (n : ℕ) :
+    toLpAux f n = f.coeff n * (Real.sqrt (β n) : ℂ) := rfl
+
 private lemma toLpAux_add {β : ℕ → ℝ} [IsDiscWeight β] (f g : WeightedHardySpace β) :
     toLpAux (f + g) = toLpAux f + toLpAux g := by
   ext n; change (f.coeff n + g.coeff n) * _ = f.coeff n * _ + g.coeff n * _; ring
@@ -413,8 +422,8 @@ private lemma norm_toLpAux {β : ℕ → ℝ} [IsDiscWeight β] (f : WeightedHar
   simp only [ENNReal.toReal_ofNat, Real.rpow_two] at h
   have htsum : ∑' n : ℕ, ‖toLpAux f n‖ ^ 2 = ∑' n : ℕ, ‖f.coeff n‖ ^ 2 * β n :=
     tsum_congr fun n ↦ by
-      simp only [toLpAux, norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _),
-        mul_pow, Real.sq_sqrt (IsDiscWeight.nonneg n)]
+      simp only [toLpAux_apply, norm_mul, Complex.norm_real,
+        Real.norm_of_nonneg (Real.sqrt_nonneg _), mul_pow, Real.sq_sqrt (IsDiscWeight.nonneg n)]
   rw [norm_eq_sqrt_tsum, ← htsum, ← h, Real.sqrt_sq (norm_nonneg _)]
 
 /-- `NormedSpace.Core ℂ` witness on `WeightedHardySpace β`. -/
@@ -460,7 +469,7 @@ private lemma inner_term_eq_toLpAux {β : ℕ → ℝ} [IsDiscWeight β]
     starRingEnd ℂ (f.coeff n) * g.coeff n * (β n : ℂ) = ⟪toLpAux f n, toLpAux g n⟫_ℂ := by
   have hsq : ((Real.sqrt (β n) : ℂ) * (Real.sqrt (β n) : ℂ)) = (β n : ℂ) := by
     rw [← Complex.ofReal_mul, Real.mul_self_sqrt (IsDiscWeight.nonneg n)]
-  simp only [toLpAux, RCLike.inner_apply, map_mul, Complex.conj_ofReal, ← hsq]; ring
+  simp only [toLpAux_apply, RCLike.inner_apply, map_mul, Complex.conj_ofReal, ← hsq]; ring
 
 /-- The weighted inner-product series `∑' n, conj (f.coeff n) * g.coeff n * β n` is summable. -/
 theorem summable_inner_term {β : ℕ → ℝ} [IsDiscWeight β] (f g : WeightedHardySpace β) :
@@ -596,7 +605,7 @@ theorem hilbertBasis_apply (β : ℕ → ℝ) [IsDiscWeight β] (n : ℕ) :
   have hsq : (Real.sqrt (β n) : ℂ) ≠ 0 :=
     Complex.ofReal_ne_zero.mpr (Real.sqrt_pos.mpr (IsDiscWeight.pos n)).ne'
   rw [hrepr, map_smul, weightedEll2Iso_monomial]
-  ext m; simp only [lp.single_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]
+  ext m; simp only [lp.single_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
   by_cases hmn : m = n
   · subst hmn; rw [Pi.single_eq_same, Pi.single_eq_same, inv_mul_cancel₀ hsq]
   · rw [Pi.single_eq_of_ne hmn, Pi.single_eq_of_ne hmn, mul_zero]
@@ -679,12 +688,13 @@ comparable disc weights satisfying `c * β₁ n ≤ β₂ n ≤ C * β₁ n` (`0
 def equivOfWeightBounds {β₁ β₂ : ℕ → ℝ} [IsDiscWeight β₁] [IsDiscWeight β₂] {c C : ℝ}
     (hc : 0 < c) (hlo : ∀ n : ℕ, c * β₁ n ≤ β₂ n) (hhi : ∀ n : ℕ, β₂ n ≤ C * β₁ n) :
     WeightedHardySpace β₁ ≃L[ℂ] WeightedHardySpace β₂ :=
-  ContinuousLinearEquiv.equivOfInverse (inclusionCLM hhi)
+  ContinuousLinearEquiv.ofContinuousLinearMap (inclusionCLM hhi)
     (inclusionCLM (C := c⁻¹) fun n ↦ by
       calc
         β₁ n = c⁻¹ * (c * β₁ n) := (inv_mul_cancel_left₀ hc.ne' _).symm
         _ ≤ c⁻¹ * β₂ n := mul_le_mul_of_nonneg_left (hlo n) (inv_nonneg.mpr hc.le))
-    (fun _ ↦ ext_coeff fun _ ↦ rfl) (fun _ ↦ ext_coeff fun _ ↦ rfl)
+    (ContinuousLinearMap.ext fun _ ↦ ext_coeff fun _ ↦ rfl)
+    (ContinuousLinearMap.ext fun _ ↦ ext_coeff fun _ ↦ rfl)
 
 theorem equivOfWeightBounds_def {β₁ β₂ : ℕ → ℝ} [IsDiscWeight β₁] [IsDiscWeight β₂] {c C : ℝ}
     (hc : 0 < c) (hlo : ∀ n : ℕ, c * β₁ n ≤ β₂ n) (hhi : ∀ n : ℕ, β₂ n ≤ C * β₁ n)
@@ -1093,11 +1103,11 @@ private lemma tendsto_radial_derivKernel_tsum_atTop {β : ℕ → ℝ} [IsDiscWe
 `‖derivReproducingKernel β k z.2‖ → ∞` as `‖z‖ → 1⁻` on `Metric.ball (0 : ℂ) 1`. -/
 theorem tendsto_norm_derivReproducingKernel_atTop (β : ℕ → ℝ) [IsDiscWeight β] (k : ℕ)
     (hnsum : ¬ Summable (fun n : ℕ ↦ ((n + k).descFactorial k : ℝ) ^ 2 / β (n + k))) :
-    Tendsto (fun z : Metric.ball (0 : ℂ) 1 ↦ ‖derivReproducingKernel β k z.2‖)
+    Tendsto (fun z : Metric.ball (0 : ℂ) 1 ↦ ‖derivReproducingKernel β k z.property‖)
       (Filter.comap (fun z : Metric.ball (0 : ℂ) 1 ↦ ‖(z : ℂ)‖) (𝓝[<] (1 : ℝ))) atTop :=
   (Real.tendsto_sqrt_atTop.comp (tendsto_radial_derivKernel_tsum_atTop hnsum) |>.comp
     (tendsto_comap (f := fun z : Metric.ball (0 : ℂ) 1 ↦ ‖(z : ℂ)‖))).congr
-    fun z ↦ (norm_derivReproducingKernel β k z.2).symm
+    fun z ↦ (norm_derivReproducingKernel β k z.property).symm
 
 /-- If `∑' n, ((n + k).descFactorial k) ^ 2 / β (n + k)` diverges, the normalized derivative
 reproducing kernels `(‖K_z^{(k)}‖⁻¹ : ℂ) • K_z^{(k)}` converge weakly to `0` as `‖z‖ → 1⁻`. -/
@@ -1106,38 +1116,40 @@ theorem tendsto_inner_normalized_derivReproducingKernel_zero (β : ℕ → ℝ) 
     (f : WeightedHardySpace β) :
     Tendsto
       (fun z : Metric.ball (0 : ℂ) 1 ↦
-        ⟪(‖derivReproducingKernel β k z.2‖⁻¹ : ℂ) • derivReproducingKernel β k z.2, f⟫_ℂ)
+        ⟪(‖derivReproducingKernel β k z.property‖⁻¹ : ℂ) • derivReproducingKernel β k z.property,
+            f⟫_ℂ)
       (Filter.comap (fun z : Metric.ball (0 : ℂ) 1 ↦ ‖(z : ℂ)‖) (𝓝[<] (1 : ℝ))) (𝓝 0) := by
   let L := Filter.comap (fun z : Metric.ball (0 : ℂ) 1 ↦ ‖(z : ℂ)‖) (𝓝[<] (1 : ℝ))
   let u : Metric.ball (0 : ℂ) 1 → WeightedHardySpace β := fun z ↦
-    (‖derivReproducingKernel β k z.2‖⁻¹ : ℂ) • derivReproducingKernel β k z.2
+    (‖derivReproducingKernel β k z.property‖⁻¹ : ℂ) • derivReproducingKernel β k z.property
   have hu_le : ∀ z : Metric.ball (0 : ℂ) 1, ‖u z‖ ≤ 1 := fun z ↦ by
     dsimp [u]; rw [norm_smul, norm_inv, Complex.norm_real, Real.norm_of_nonneg (norm_nonneg _)]
-    by_cases h0 : ‖derivReproducingKernel β k z.2‖ = 0
+    by_cases h0 : ‖derivReproducingKernel β k z.property‖ = 0
     · simp [h0]
     · rw [inv_mul_cancel₀ h0]
-  have hinv_zero : Tendsto (fun z : Metric.ball (0 : ℂ) 1 ↦ ‖derivReproducingKernel β k z.2‖⁻¹)
+  have hinv_zero : Tendsto (fun z : Metric.ball
+      (0 : ℂ) 1 ↦ ‖derivReproducingKernel β k z.property‖⁻¹)
       L (𝓝 0) := tendsto_inv_atTop_zero.comp (tendsto_norm_derivReproducingKernel_atTop β k hnsum)
   have hmono : ∀ m : ℕ, Tendsto (fun z : Metric.ball (0 : ℂ) 1 ↦ ⟪u z, monomial β m⟫_ℂ)
       L (𝓝 0) := fun m ↦ by
     rw [tendsto_zero_iff_norm_tendsto_zero]
     have hmaj : Tendsto
         (fun z : Metric.ball (0 : ℂ) 1 ↦
-          ‖derivReproducingKernel β k z.2‖⁻¹ * (m.descFactorial k : ℝ)) L (𝓝 0) := by
+          ‖derivReproducingKernel β k z.property‖⁻¹ * (m.descFactorial k : ℝ)) L (𝓝 0) := by
       simpa using hinv_zero.mul_const (m.descFactorial k : ℝ)
     refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun z ↦ ?_) hmaj
     dsimp [u]
     rw [inner_smul_left, map_inv₀, Complex.conj_ofReal, inner_derivReproducingKernel_left,
-      iteratedDeriv_monomial_of_mem β k m z.2, norm_mul, norm_inv, norm_mul, norm_pow,
+      iteratedDeriv_monomial_of_mem β k m z.property, norm_mul, norm_inv, norm_mul, norm_pow,
       Complex.norm_real, Real.norm_of_nonneg (norm_nonneg _), Complex.norm_natCast]
     have hpow : ‖(z : ℂ)‖ ^ (m - k) ≤ 1 :=
-      pow_le_one₀ (norm_nonneg _) (mem_ball_zero_iff.mp z.2).le
+      pow_le_one₀ (norm_nonneg _) (mem_ball_zero_iff.mp z.property).le
     calc
-      ‖derivReproducingKernel β k z.2‖⁻¹ * ((m.descFactorial k : ℝ) * ‖(z : ℂ)‖ ^ (m - k))
-          ≤ ‖derivReproducingKernel β k z.2‖⁻¹ * ((m.descFactorial k : ℝ) * 1) :=
+      ‖derivReproducingKernel β k z.property‖⁻¹ * ((m.descFactorial k : ℝ) * ‖(z : ℂ)‖ ^ (m - k))
+          ≤ ‖derivReproducingKernel β k z.property‖⁻¹ * ((m.descFactorial k : ℝ) * 1) :=
             mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hpow (Nat.cast_nonneg _))
               (inv_nonneg.mpr (norm_nonneg _))
-      _ = ‖derivReproducingKernel β k z.2‖⁻¹ * (m.descFactorial k : ℝ) := by ring
+      _ = ‖derivReproducingKernel β k z.property‖⁻¹ * (m.descFactorial k : ℝ) := by ring
   have hspan : ∀ p ∈ Submodule.span ℂ (Set.range (monomial β)),
       Tendsto (fun z : Metric.ball (0 : ℂ) 1 ↦ ⟪u z, p⟫_ℂ) L (𝓝 0) := by
     intro p hp
@@ -1245,13 +1257,13 @@ theorem hardySpaceIso_def :
 
 @[simp, grind =] theorem fourierCoeff_hardySpaceIso
     (f : WeightedHardySpace (fun _ : ℕ ↦ (1 : ℝ))) (n : ℕ) :
-    fourierCoeff
+    AddCircle.fourierCoeff
       (hardySpaceIso f : MeasureTheory.Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) n =
         f.coeff n := by rw [← TauCeti.hardyBasis_repr, hardyBasis_repr_hardySpaceIso]
 
 @[simp, grind =] theorem coeff_hardySpaceIso_symm (x : TauCeti.HardySpace) (n : ℕ) :
     (hardySpaceIso.symm x).coeff n =
-      fourierCoeff (x : MeasureTheory.Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) n := by
+      AddCircle.fourierCoeff (x : MeasureTheory.Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) n := by
   simp [hardySpaceIso, TauCeti.hardyBasis_repr]
 
 @[simp, grind =] theorem diskFunction_hardySpaceIso_of_mem

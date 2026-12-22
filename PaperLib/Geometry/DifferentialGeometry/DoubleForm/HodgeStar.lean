@@ -57,6 +57,11 @@ even (`DoubleForm.hodgeStar_hodgeStar_of_even`).
 * `DifferentialGeometry.DoubleForm.hodgeStar_transpose`,
   `DifferentialGeometry.DoubleForm.IsCurvatureStructure.hodgeStar`: compatibility with
   transposition and preservation of curvature structures.
+
+## References
+
+* Brian Klatt, *A Generalization of Thorpe's Inequality*, arXiv:2106.13848 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -511,7 +516,7 @@ theorem hodgeStar_eq_biForm_hodgeStar {m : ℕ} [hm : Fact (Module.finrank ℝ V
     have hstd : (hodgeStar hr hs : DoubleForm ℝ V r₁ s₁ ≃ₗ[ℝ] DoubleForm ℝ V r₂ s₂) =
         BiForm.hodgeStar oStd oStd hr hs := by rfl
     rw [hstd]
-    rcases Orientation.eq_or_eq_neg oStd o (Fintype.card_fin _) with ho | ho
+    rcases Orientation.eq_or_eq_neg oStd o (Nat.card_fin _) with ho | ho
     · rw [ho]
     · rw [ho]
       ext T

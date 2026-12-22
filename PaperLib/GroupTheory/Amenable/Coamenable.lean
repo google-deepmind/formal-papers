@@ -61,6 +61,11 @@ transitivity theorem.
   `Subgroup.exists_nontrivial_not_isCoamenable`:
   Eymard's transitivity theorem, Følner/amenability descent along co-amenable subgroups, and
   `[Nontrivial]` proper finite-index co-amenable vs non-co-amenable witnesses.
+
+## References
+
+* Mohammad F. Marashdeh, *A phase transition in the directional growth of lamplighter groups*,
+  arXiv:2607.21658 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -79,7 +84,7 @@ def compRightInfty {X Y B : Type*} [NormedAddCommGroup B] (r : Y → X)
   ⟨fun y ↦ f (r y), by
     change Memℓp (fun y ↦ f (r y)) ∞
     rw [memℓp_infty_iff]
-    exact (memℓp_infty_iff.mp f.prop).mono (Set.range_comp_subset_range r fun x ↦ ‖f x‖)⟩
+    exact (memℓp_infty_iff.mp f.memℓp).mono (Set.range_comp_subset_range r fun x ↦ ‖f x‖)⟩
 
 /-- Definitional unfolding of `lp.compRightInfty`. -/
 theorem compRightInfty_def {X Y B : Type*} [NormedAddCommGroup B] (r : Y → X)
@@ -373,8 +378,8 @@ private theorem reiter_of_exists_positiveLinearMap
       have hx : u ≤ Λ (actionTranslateSubSingle K x) :=
         (hΛ _ (subset_closure (subset_convexHull ℝ _ ⟨x, rfl⟩))).le
       rw [hv] at hx
-      simpa only [lp.coeFn_smul, lp.infty_coeFn_one, Pi.smul_apply, Pi.one_apply, smul_eq_mul,
-        mul_one, lp.coeFn_sum, Finset.sum_apply, lp.coeFn_sub, Pi.sub_apply,
+      simpa only [FunLike.coe_smul, FunLike.coe_one, Pi.smul_apply, Pi.one_apply, smul_eq_mul,
+        mul_one, FunLike.coe_sum, Finset.sum_apply, FunLike.coe_sub, Pi.sub_apply,
         lp.compRightInfty_apply, lp.ofForallNormLe_apply, F] using hx
     have hu : u ≤ m (∑ g : K, (lp.compRightInfty ((g : G) • ·) (F g) - F g)) := by
       have hm_le : m (u • (1 : ℓ^∞(X, ℝ))) ≤
@@ -391,8 +396,8 @@ private theorem reiter_of_exists_positiveLinearMap
       ⇑((∑ x ∈ s, w x • actionTranslateSubSingle K x) g) =
         fun y ↦ p ((g : G)⁻¹ • y) - p y := by
     ext y
-    rw [Finset.sum_apply, lp.coeFn_sum, Finset.sum_apply]
-    simp only [actionTranslateSubSingle, Pi.smul_apply, lp.coeFn_smul, lp.coeFn_sub,
+    rw [Finset.sum_apply, FunLike.coe_sum, Finset.sum_apply]
+    simp only [actionTranslateSubSingle, Pi.smul_apply, FunLike.coe_smul, FunLike.coe_sub,
       lp.coeFn_single, Pi.sub_apply, Pi.single_apply, smul_eq_mul, mul_sub, sum_sub_distrib,
       mul_ite, mul_one, mul_zero, ← inv_smul_eq_iff, sum_ite_eq, p]
   have hnorm (g : K) : ∑' y, |p ((g : G)⁻¹ • y) - p y| ≤
@@ -665,7 +670,7 @@ theorem isCoamenable_bot_iff_hasFoelnerSets :
     (⊥ : Subgroup G).IsCoamenable ↔ TauCeti.HasFoelnerSets G := by
   have hequiv : IsCoamenable (⊥ : Subgroup G) ↔ MulAction.IsAmenable G G :=
     MulAction.isAmenable_iff_of_equiv QuotientGroup.quotientBot.toEquiv fun g q ↦
-      Quotient.inductionOn' q fun x ↦ by
+      Quotient.inductionOn q fun x ↦ by
         change QuotientGroup.quotientBot ((g : G ⧸ (⊥ : Subgroup G)) * (x : G ⧸ (⊥ : Subgroup G))) =
           g * QuotientGroup.quotientBot (x : G ⧸ (⊥ : Subgroup G))
         rw [map_mul]; rfl
@@ -692,7 +697,7 @@ theorem isCoamenable_normal_iff_hasFoelnerSets (N : Subgroup G) [N.Normal] :
     N.IsCoamenable ↔ TauCeti.HasFoelnerSets (G ⧸ N) := by
   have hfactor : N.IsCoamenable ↔ MulAction.IsAmenable (G ⧸ N) (G ⧸ N) :=
     MulAction.isAmenable_iff_of_equiv_surjective (QuotientGroup.mk'_surjective N)
-      (Equiv.refl (G ⧸ N)) fun _ q ↦ Quotient.inductionOn' q fun _ ↦ rfl
+      (Equiv.refl (G ⧸ N)) fun _ q ↦ Quotient.inductionOn q fun _ ↦ rfl
   exact hfactor.trans MulAction.isAmenable_self_iff_hasFoelnerSets
 
 /-- A normal subgroup `N ⊴ G` is co-amenable in `G` if and only if the discrete quotient group
@@ -707,7 +712,7 @@ then `H` is co-amenable in `G`. -/
 theorem IsCoamenable.mono {K H : Subgroup G} (hKH : K ≤ H) (hK : K.IsCoamenable) :
     H.IsCoamenable :=
   hK.of_equivariant (f := Subgroup.quotientMapOfLE hKH) fun _ q ↦
-    Quotient.inductionOn' q fun _ ↦ rfl
+    Quotient.inductionOn q fun _ ↦ rfl
 
 /-- `(b.2)` **Isomorphism transport of co-amenability**: for any group isomorphism `e : G ≃* G'`,
 `H.map e` is co-amenable in `G'` if and only if `H` is co-amenable in `G`. -/
@@ -731,7 +736,7 @@ private def eymardSlice (K H : Subgroup G) (f : ℓ^∞(G ⧸ (H ⊓ K), ℝ)) (
       rw [QuotientGroup.leftRel_apply] at hh ⊢
       have heq : (x * (h₁ : G))⁻¹ * (x * (h₂ : G)) = ((h₁⁻¹ * h₂ : H) : G) := by
         simp [mul_assoc]
-      exact heq ▸ ⟨(h₁⁻¹ * h₂ : H).2, Subgroup.mem_subgroupOf.mp hh⟩)
+      exact heq ▸ ⟨(h₁⁻¹ * h₂ : H).property, Subgroup.mem_subgroupOf.mp hh⟩)
     f
 
 private theorem eymardSlice_apply_mk (K H : Subgroup G) (f : ℓ^∞(G ⧸ (H ⊓ K), ℝ))
@@ -744,7 +749,7 @@ private theorem eymardSlice_mul_mem (K H : Subgroup G) (f : ℓ^∞(G ⧸ (H ⊓
     eymardSlice K H f (x * (h₀ : G)) =
       lp.compRightInfty (fun q : H ⧸ K.subgroupOf H ↦ h₀ • q) (eymardSlice K H f x) := by
   ext q
-  refine Quotient.inductionOn' q fun h ↦ ?_
+  refine Quotient.inductionOn q fun h ↦ ?_
   change f ((x * (h₀ : G) * (h : G) : G) : G ⧸ (H ⊓ K)) =
     eymardSlice K H f x ((h₀ * h : H) : H ⧸ K.subgroupOf H)
   rw [eymardSlice_apply_mk, Subgroup.coe_mul, mul_assoc]
@@ -754,7 +759,7 @@ private theorem eymardSlice_comp_smul (K H : Subgroup G) (f : ℓ^∞(G ⧸ (H �
     eymardSlice K H (lp.compRightInfty (fun p : G ⧸ (H ⊓ K) ↦ g⁻¹ • p) f) x =
       eymardSlice K H f (g⁻¹ * x) := by
   ext q
-  refine Quotient.inductionOn' q fun h ↦ ?_
+  refine Quotient.inductionOn q fun h ↦ ?_
   change f ((g⁻¹ * (x * (h : G)) : G) : G ⧸ (H ⊓ K)) =
     f ((g⁻¹ * x * (h : G) : G) : G ⧸ (H ⊓ K))
   rw [mul_assoc]
@@ -765,14 +770,14 @@ private theorem abs_apply_le_norm_of_map_one {X : Type*} (m : ℓ^∞(X, ℝ) �
   · have hle : (-‖f‖) • (1 : ℓ^∞(X, ℝ)) ≤ f := fun x ↦ by
       have hx : |f x| ≤ ‖f‖ :=
         Real.norm_eq_abs (f x) ▸ lp.norm_apply_le_norm ENNReal.top_ne_zero f x
-      simpa only [lp.coeFn_smul, lp.infty_coeFn_one, Pi.smul_apply, Pi.one_apply, smul_eq_mul,
+      simpa only [FunLike.coe_smul, FunLike.coe_one, Pi.smul_apply, Pi.one_apply, smul_eq_mul,
         mul_one] using neg_le_of_abs_le hx
     have hm_le : m ((-‖f‖) • (1 : ℓ^∞(X, ℝ))) ≤ m f := OrderHomClass.mono m hle
     rwa [map_smul, hm1, smul_eq_mul, mul_one] at hm_le
   · have hle : f ≤ ‖f‖ • (1 : ℓ^∞(X, ℝ)) := fun x ↦ by
       have hx : |f x| ≤ ‖f‖ :=
         Real.norm_eq_abs (f x) ▸ lp.norm_apply_le_norm ENNReal.top_ne_zero f x
-      simpa only [lp.coeFn_smul, lp.infty_coeFn_one, Pi.smul_apply, Pi.one_apply, smul_eq_mul,
+      simpa only [FunLike.coe_smul, FunLike.coe_one, Pi.smul_apply, Pi.one_apply, smul_eq_mul,
         mul_one] using le_of_abs_le hx
     have hm_le : m f ≤ m (‖f‖ • (1 : ℓ^∞(X, ℝ))) := OrderHomClass.mono m hle
     rwa [map_smul, hm1, smul_eq_mul, mul_one] at hm_le
@@ -793,7 +798,7 @@ theorem IsCoamenable.inf_of_subgroupOf {K H : Subgroup G}
       rw [hy, eymardSlice_mul_mem]
       simpa only [inv_inv] using (hmH h₀⁻¹ (eymardSlice K H f x)).symm
   have hΦbound (f : ℓ^∞(G ⧸ (H ⊓ K), ℝ)) (p : G ⧸ H) : ‖Φfun f p‖ ≤ ‖f‖ :=
-    Quotient.inductionOn' p fun _ ↦ by
+    Quotient.inductionOn p fun _ ↦ by
       rw [Real.norm_eq_abs]
       exact (abs_apply_le_norm_of_map_one mH hmH1 _).trans (lp.norm_compRightInfty_le _ f)
   let Φ (f : ℓ^∞(G ⧸ (H ⊓ K), ℝ)) : ℓ^∞(G ⧸ H, ℝ) :=
@@ -802,23 +807,23 @@ theorem IsCoamenable.inf_of_subgroupOf {K H : Subgroup G}
     { toFun := fun f ↦ mG (Φ f)
       map_add' := fun f₁ f₂ ↦ by
         have hadd : Φ (f₁ + f₂) = Φ f₁ + Φ f₂ := by
-          ext p; refine Quotient.inductionOn' p fun x ↦ ?_
+          ext p; refine Quotient.inductionOn p fun x ↦ ?_
           exact map_add mH (eymardSlice K H f₁ x) (eymardSlice K H f₂ x)
         rw [hadd, map_add]
       map_smul' := fun c f ↦ by
         have hsmul : Φ (c • f) = c • Φ f := by
-          ext p; refine Quotient.inductionOn' p fun x ↦ ?_
+          ext p; refine Quotient.inductionOn p fun x ↦ ?_
           exact map_smul mH c (eymardSlice K H f x)
         simpa only [RingHom.id_apply, smul_eq_mul] using
           (congrArg mG hsmul).trans (map_smul mG c (Φ f))
       monotone' := fun _ _ h12 ↦ OrderHomClass.mono mG fun p ↦
-        Quotient.inductionOn' p fun _ ↦ OrderHomClass.mono mH fun _ ↦ h12 _ }
+        Quotient.inductionOn p fun _ ↦ OrderHomClass.mono mH fun _ ↦ h12 _ }
   refine ⟨M, ?_, fun g f ↦ ?_⟩
   · have hΦ1 : Φ 1 = 1 := by
-      ext p; exact Quotient.inductionOn' p fun _ ↦ hmH1
+      ext p; exact Quotient.inductionOn p fun _ ↦ hmH1
     exact (congrArg mG hΦ1).trans hmG1
   · have hΦg : Φ (lp.compRightInfty (g⁻¹ • ·) f) = lp.compRightInfty (g⁻¹ • ·) (Φ f) := by
-      ext p; refine Quotient.inductionOn' p fun x ↦ ?_
+      ext p; refine Quotient.inductionOn p fun x ↦ ?_
       change mH (eymardSlice K H (lp.compRightInfty (g⁻¹ • ·) f) x) =
         mH (eymardSlice K H f (g⁻¹ * x))
       rw [eymardSlice_comp_smul]

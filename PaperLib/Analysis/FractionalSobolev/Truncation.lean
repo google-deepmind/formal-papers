@@ -1,16 +1,17 @@
 module
 
 public import PaperLib.Analysis.FractionalSobolev.Gagliardo
-public import TauCeti.Topology.MetricSpace.Lipschitz.Basic
+public import TauCeti.MeasureTheory.Function.Lp.Order
 
 import TauCeti.MeasureTheory.Function.Lp.Translation
+import TauCeti.Topology.MetricSpace.Lipschitz.Basic
 
 /-!
 # Positive-Part Level Truncations and Fractional Dirichlet Monotonicity
 
 For nonnegative level thresholds `0 ≤ c`, this module develops the shifted positive-part level
-truncation `(u - c)_+ = max (u - c) 0` on `L^p`, `L^2`, and the real fractional Sobolev Hilbert
-space `PaperLib.RealFracSobolev E s` (`0 < s < 1`):
+truncation `(u - c)_+ = max (u - c) 0` on `L^p`, `L^2` (via `MeasureTheory.Lp.posPartAbove`),
+and the real fractional Sobolev Hilbert space `PaperLib.RealFracSobolev E s` (`0 < s < 1`):
 
 1. **Pointwise real inequalities**:
    nonnegativity, modulus contraction (`0 ≤ c`, together with sharpness for `c < 0`), `1`-Lipschitz
@@ -19,11 +20,10 @@ space `PaperLib.RealFracSobolev E s` (`0 < s < 1`):
    square splitting `((a - b) - ((a - c)_+ - (b - c)_+))² + ((a - c)_+ - (b - c)_+)² ≤ (a - b)²`,
    quadratic Markov domination `(a - c)_+ ≤ a² / c` (`0 < c`), multiplicative coercivity, and
    relative level-shift stability `|(a - c)_+ - (a - d)_+| ≤ (|c - d| / min c d) |a|` (`0 < c, d`).
-2. **Measure-agnostic `L^p` and `L^2` level truncation (`posPartSubLp`)**:
+2. **Measure-agnostic `L^p` and `L^2` level truncation (`MeasureTheory.Lp.posPartAbove`)**:
    `eLpNorm` and `MemLp` stability for arbitrary `p : ℝ≥0∞` and measures `μ`, `1`-Lipschitz norm
-   contraction, tower composition `((f - c)_+ - d)_+ = (f - (c + d))_+`, characterization of
-   essential upper bounds `(f - c)_+ = 0 ↔ f ≤ c` almost everywhere, joint Lipschitz stability and
-   continuity in `(f, c)` for `0 < c, d`, `L^1` integrability and Markov bound
+   contraction, tower composition `((f - c)_+ - d)_+ = (f - (c + d))_+`, joint Lipschitz stability
+   and continuity in `(f, c)` for `0 < c, d`, `L^1` integrability and Markov bound
    `∫ (f - c)_+ dμ ≤ ‖f‖² / c` (`0 < c`) on `L^2(μ)`, and `L^2(μ)` inner product coercivity
    `0 ≤ ‖(f - c)_+‖² ≤ ⟪f, (f - c)_+⟫_ℝ`.
 3. **Fractional Sobolev level truncation (`posPartSub`) and Dirichlet form monotonicity**:
@@ -44,12 +44,11 @@ space `PaperLib.RealFracSobolev E s` (`0 < s < 1`):
   `TauCeti.RealFracSobolev.abs_posPart_sub_level_sub_le`:
   pointwise square-splitting, quadratic Markov, and relative level-shift inequalities.
 * `TauCeti.RealFracSobolev.eLpNorm_posPart_sub_le`, `MeasureTheory.MemLp.posPart_sub`,
-  `TauCeti.RealFracSobolev.posPartSubLp`, `TauCeti.RealFracSobolev.norm_posPartSubLp_sub_le`,
-  `TauCeti.RealFracSobolev.continuousOn_posPartSubLp_of_pos`,
-  `TauCeti.RealFracSobolev.integral_posPartSubLp_le`,
-  `TauCeti.RealFracSobolev.posPartSubLp_eq_zero_iff_ae_le`,
-  `TauCeti.RealFracSobolev.inner_posPartSubLp_nonneg`:
-  `L^p` and `L^2` level truncation operator, joint stability, Markov `L^1` bound, and coercivity.
+  `TauCeti.RealFracSobolev.norm_posPartAbove_sub_le`,
+  `TauCeti.RealFracSobolev.continuousOn_posPartAbove_of_pos`,
+  `TauCeti.RealFracSobolev.integral_posPartAbove_le`,
+  `TauCeti.RealFracSobolev.inner_posPartAbove_nonneg`:
+  `L^p` and `L^2` joint stability, Markov `L^1` bound, and coercivity for `Lp.posPartAbove`.
 * `TauCeti.RealFracSobolev.posPartSub`, `TauCeti.RealFracSobolev.toLp_posPartSub`,
   `TauCeti.RealFracSobolev.fracSeminormSq_sub_posPartSub_add_le`,
   `TauCeti.RealFracSobolev.fracSeminormSq_posPartSub_le_fracDirichletForm`,
@@ -191,131 +190,80 @@ theorem _root_.MeasureTheory.MemLp.posPart_sub {p : ℝ≥0∞} {f : α → ℝ}
   (TauCeti.lipschitzWith_max_sub_const_zero c).comp_memLp
     (max_eq_right (sub_nonpos.mpr hc) : max ((0 : ℝ) - c) 0 = 0) hf
 
-/-- Level-`c` positive-part truncation `(f - c)_+` on `Lp ℝ p μ` for `0 ≤ c`. -/
-def posPartSubLp {p : ℝ≥0∞} {c : ℝ} (hc : 0 ≤ c) (f : Lp ℝ p μ) : Lp ℝ p μ :=
-  (TauCeti.lipschitzWith_max_sub_const_zero c).compLp
-    (max_eq_right (sub_nonpos.mpr hc) : max ((0 : ℝ) - c) 0 = 0) f
-
-/-- Definitional formula for `posPartSubLp`. -/
-theorem posPartSubLp_def {p : ℝ≥0∞} {c : ℝ} (hc : 0 ≤ c) (f : Lp ℝ p μ) :
-    posPartSubLp hc f =
-      (TauCeti.lipschitzWith_max_sub_const_zero c).compLp
-        (max_eq_right (sub_nonpos.mpr hc) : max ((0 : ℝ) - c) 0 = 0) f := by
-  rfl
-
 @[simp, grind =]
-theorem posPartSubLp_zero {p : ℝ≥0∞} {c : ℝ} (hc : 0 ≤ c) :
-    posPartSubLp hc (0 : Lp ℝ p μ) = 0 := by
-  rw [posPartSubLp_def]
-  exact LipschitzWith.compLp_zero _ _
-
-/-- Almost-everywhere evaluation of `posPartSubLp hc f` as `x ↦ max (f x - c) 0`. -/
-theorem coeFn_posPartSubLp {p : ℝ≥0∞} {c : ℝ} (hc : 0 ≤ c) (f : Lp ℝ p μ) :
-    posPartSubLp hc f =ᵐ[μ] fun x ↦ max (f x - c) 0 := by
-  rw [posPartSubLp_def]
-  exact LipschitzWith.coeFn_compLp _ _ f
-
-/-- At level `c = 0`, `posPartSubLp` coincides with `MeasureTheory.Lp.posPart`. -/
-theorem posPartSubLp_zero_level {p : ℝ≥0∞} (f : Lp ℝ p μ) :
-    posPartSubLp (le_refl (0 : ℝ)) f = Lp.posPart f := by
-  refine Lp.ext ?_
-  filter_upwards [coeFn_posPartSubLp (le_refl (0 : ℝ)) f, Lp.coeFn_posPart f] with x hx hy
-  rw [hx, hy, sub_zero]
+theorem posPartAbove_zero_apply {p : ℝ≥0∞} {c : ℝ} (hc : 0 ≤ c) :
+    Lp.posPartAbove hc (0 : Lp ℝ p μ) = 0 :=
+  (Lp.posPartAbove_eq_zero_iff hc).mpr ((Lp.coeFn_zero ℝ p μ).mono fun _ hx ↦ hx.symm ▸ hc)
 
 /-- Tower composition law for nonnegative level truncations:
-`posPartSubLp hd (posPartSubLp hc f) = posPartSubLp (add_nonneg hc hd) f`. -/
-theorem posPartSubLp_posPartSubLp {p : ℝ≥0∞} {c d : ℝ} (hc : 0 ≤ c) (hd : 0 ≤ d)
+`Lp.posPartAbove hd (Lp.posPartAbove hc f) = Lp.posPartAbove (add_nonneg hc hd) f`. -/
+theorem posPartAbove_posPartAbove {p : ℝ≥0∞} {c d : ℝ} (hc : 0 ≤ c) (hd : 0 ≤ d)
     (f : Lp ℝ p μ) :
-    posPartSubLp hd (posPartSubLp hc f) = posPartSubLp (add_nonneg hc hd) f := by
+    Lp.posPartAbove hd (Lp.posPartAbove hc f) = Lp.posPartAbove (add_nonneg hc hd) f := by
   refine Lp.ext ?_
-  filter_upwards [coeFn_posPartSubLp hd (posPartSubLp hc f), coeFn_posPartSubLp hc f,
-    coeFn_posPartSubLp (add_nonneg hc hd) f] with x h1 h2 h3
+  filter_upwards [Lp.coeFn_posPartAbove hd (Lp.posPartAbove hc f), Lp.coeFn_posPartAbove hc f,
+    Lp.coeFn_posPartAbove (add_nonneg hc hd) f] with x h1 h2 h3
   rw [h1, h2, h3]
   rcases le_total (f x - c) 0 with hfc | hfc
   · rw [max_eq_right hfc, zero_sub, max_eq_right (neg_nonpos.mpr hd),
       max_eq_right (by linarith : f x - (c + d) ≤ 0)]
   · rw [max_eq_left hfc, sub_sub]
 
-/-- `posPartSubLp hc f` is nonnegative almost everywhere. -/
-theorem posPartSubLp_nonneg_ae {p : ℝ≥0∞} {c : ℝ} (hc : 0 ≤ c) (f : Lp ℝ p μ) :
-    ∀ᵐ x ∂μ, 0 ≤ posPartSubLp hc f x :=
-  (coeFn_posPartSubLp hc f).mono fun x hx ↦ hx ▸ posPart_sub_nonneg c (f x)
-
-/-- Norm contraction `‖posPartSubLp hc f‖ ≤ ‖f‖` on `Lp ℝ p μ`. -/
-theorem norm_posPartSubLp_le {p : ℝ≥0∞} {c : ℝ} (hc : 0 ≤ c) (f : Lp ℝ p μ) :
-    ‖posPartSubLp hc f‖ ≤ ‖f‖ := by
-  rw [posPartSubLp_def]
-  simpa only [NNReal.coe_one, one_mul] using
-    (TauCeti.lipschitzWith_max_sub_const_zero c).norm_compLp_le
-      (max_eq_right (sub_nonpos.mpr hc) : max ((0 : ℝ) - c) 0 = 0) f
-
-/-- `1`-Lipschitz bound `‖posPartSubLp hc f - posPartSubLp hc g‖ ≤ ‖f - g‖` at a fixed level
+/-- `1`-Lipschitz bound `‖Lp.posPartAbove hc f - Lp.posPartAbove hc g‖ ≤ ‖f - g‖` at a fixed level
 `0 ≤ c`. -/
-theorem norm_posPartSubLp_sub_posPartSubLp_le {p : ℝ≥0∞} {c : ℝ} (hc : 0 ≤ c)
+theorem norm_posPartAbove_sub_posPartAbove_le {p : ℝ≥0∞} {c : ℝ} (hc : 0 ≤ c)
     (f g : Lp ℝ p μ) :
-    ‖posPartSubLp hc f - posPartSubLp hc g‖ ≤ ‖f - g‖ := by
-  rw [posPartSubLp_def, posPartSubLp_def]
-  simpa only [NNReal.coe_one, one_mul] using
-    (TauCeti.lipschitzWith_max_sub_const_zero c).norm_compLp_sub_le
-      (max_eq_right (sub_nonpos.mpr hc) : max ((0 : ℝ) - c) 0 = 0) f g
+    ‖Lp.posPartAbove hc f - Lp.posPartAbove hc g‖ ≤ ‖f - g‖ := by
+  simpa only [one_mul] using
+    (Lp.norm_le_mul_norm_of_ae_le_mul (c := 1) (f := Lp.posPartAbove hc f - Lp.posPartAbove hc g)
+      (g := f - g) (by
+        filter_upwards [Lp.coeFn_sub (Lp.posPartAbove hc f) (Lp.posPartAbove hc g),
+          Lp.coeFn_sub f g, Lp.coeFn_posPartAbove hc f, Lp.coeFn_posPartAbove hc g]
+          with x h1 h2 hf hg
+        rw [h1, h2, Pi.sub_apply, Pi.sub_apply, hf, hg, Real.norm_eq_abs, Real.norm_eq_abs,
+          one_mul]
+        exact abs_posPart_sub_sub_le c (f x) (g x)))
 
-/-- `posPartSubLp hc` is `1`-Lipschitz on `Lp ℝ p μ` when `1 ≤ p`. -/
-theorem lipschitzWith_posPartSubLp {p : ℝ≥0∞} [Fact (1 ≤ p)] {c : ℝ} (hc : 0 ≤ c) :
-    LipschitzWith 1 (posPartSubLp hc : Lp ℝ p μ → Lp ℝ p μ) :=
+/-- `Lp.posPartAbove hc` is `1`-Lipschitz on `Lp ℝ p μ` when `1 ≤ p`. -/
+theorem lipschitzWith_posPartAbove {p : ℝ≥0∞} [Fact (1 ≤ p)] {c : ℝ} (hc : 0 ≤ c) :
+    LipschitzWith 1 (Lp.posPartAbove hc : Lp ℝ p μ → Lp ℝ p μ) :=
   LipschitzWith.of_dist_le_mul fun f g ↦ by
     simpa only [NNReal.coe_one, one_mul, dist_eq_norm] using
-      norm_posPartSubLp_sub_posPartSubLp_le hc f g
-
-/-- `posPartSubLp hc` is continuous on `Lp ℝ p μ` when `1 ≤ p`. -/
-theorem continuous_posPartSubLp {p : ℝ≥0∞} [Fact (1 ≤ p)] {c : ℝ} (hc : 0 ≤ c) :
-    Continuous (posPartSubLp hc : Lp ℝ p μ → Lp ℝ p μ) :=
-  (lipschitzWith_posPartSubLp hc).continuous
-
-/-- Essential upper bound characterization: `posPartSubLp hc f = 0` in `Lp ℝ p μ` if and only if
-`f x ≤ c` almost everywhere. -/
-theorem posPartSubLp_eq_zero_iff_ae_le {p : ℝ≥0∞} {c : ℝ} (hc : 0 ≤ c) (f : Lp ℝ p μ) :
-    posPartSubLp hc f = 0 ↔ ∀ᵐ x ∂μ, f x ≤ c := by
-  rw [Lp.eq_zero_iff_ae_eq_zero]
-  constructor
-  · intro h0
-    filter_upwards [coeFn_posPartSubLp hc f, h0] with x hx hx0
-    exact sub_nonpos.mp (max_eq_right_iff.mp (hx.symm.trans hx0))
-  · intro hle
-    filter_upwards [coeFn_posPartSubLp hc f, hle] with x hx hxc
-    exact hx.trans (max_eq_right (sub_nonpos.mpr hxc))
+      norm_posPartAbove_sub_posPartAbove_le hc f g
 
 /-- Relative level-shift stability in `Lp ℝ p μ` for `0 < c` and `0 < d`:
-`‖posPartSubLp hc.le g - posPartSubLp hd.le g‖ ≤ (|c - d| / min c d) * ‖g‖`. -/
-theorem norm_posPartSubLp_level_sub_le {p : ℝ≥0∞} {c d : ℝ} (hc : 0 < c) (hd : 0 < d)
+`‖Lp.posPartAbove hc.le g - Lp.posPartAbove hd.le g‖ ≤ (|c - d| / min c d) * ‖g‖`. -/
+theorem norm_posPartAbove_level_sub_le {p : ℝ≥0∞} {c d : ℝ} (hc : 0 < c) (hd : 0 < d)
     (g : Lp ℝ p μ) :
-    ‖posPartSubLp hc.le g - posPartSubLp hd.le g‖ ≤ |c - d| / min c d * ‖g‖ := by
+    ‖Lp.posPartAbove hc.le g - Lp.posPartAbove hd.le g‖ ≤ |c - d| / min c d * ‖g‖ := by
   refine Lp.norm_le_mul_norm_of_ae_le_mul ?_
-  filter_upwards [Lp.coeFn_sub (posPartSubLp hc.le g) (posPartSubLp hd.le g),
-    coeFn_posPartSubLp hc.le g, coeFn_posPartSubLp hd.le g] with x hsub hc_ae hd_ae
+  filter_upwards [Lp.coeFn_sub (Lp.posPartAbove hc.le g) (Lp.posPartAbove hd.le g),
+    Lp.coeFn_posPartAbove hc.le g, Lp.coeFn_posPartAbove hd.le g] with x hsub hc_ae hd_ae
   rw [hsub, Pi.sub_apply, hc_ae, hd_ae, Real.norm_eq_abs, Real.norm_eq_abs]
   exact abs_posPart_sub_level_sub_le hc hd (g x)
 
-/-- **Joint Lipschitz stability of `posPartSubLp` in `(f, c)`** for `1 ≤ p`, `0 < c`, and `0 < d`:
-`‖posPartSubLp hc.le f - posPartSubLp hd.le g‖ ≤ ‖f - g‖ + (|c - d| / min c d) * ‖g‖`. -/
-theorem norm_posPartSubLp_sub_le {p : ℝ≥0∞} [Fact (1 ≤ p)] {c d : ℝ} (hc : 0 < c) (hd : 0 < d)
+/-- **Joint Lipschitz stability of `Lp.posPartAbove` in `(f, c)`** for `1 ≤ p`, `0 < c`, and
+`0 < d`:
+`‖Lp.posPartAbove hc.le f - Lp.posPartAbove hd.le g‖ ≤ ‖f - g‖ + (|c - d| / min c d) * ‖g‖`. -/
+theorem norm_posPartAbove_sub_le {p : ℝ≥0∞} [Fact (1 ≤ p)] {c d : ℝ} (hc : 0 < c) (hd : 0 < d)
     (f g : Lp ℝ p μ) :
-    ‖posPartSubLp hc.le f - posPartSubLp hd.le g‖ ≤
+    ‖Lp.posPartAbove hc.le f - Lp.posPartAbove hd.le g‖ ≤
       ‖f - g‖ + |c - d| / min c d * ‖g‖ := by
-  calc ‖posPartSubLp hc.le f - posPartSubLp hd.le g‖
-      = ‖(posPartSubLp hc.le f - posPartSubLp hc.le g) +
-          (posPartSubLp hc.le g - posPartSubLp hd.le g)‖ := by congr 1; abel
-    _ ≤ ‖posPartSubLp hc.le f - posPartSubLp hc.le g‖ +
-          ‖posPartSubLp hc.le g - posPartSubLp hd.le g‖ := norm_add_le _ _
+  calc ‖Lp.posPartAbove hc.le f - Lp.posPartAbove hd.le g‖
+      = ‖(Lp.posPartAbove hc.le f - Lp.posPartAbove hc.le g) +
+          (Lp.posPartAbove hc.le g - Lp.posPartAbove hd.le g)‖ := by congr 1; abel
+    _ ≤ ‖Lp.posPartAbove hc.le f - Lp.posPartAbove hc.le g‖ +
+          ‖Lp.posPartAbove hc.le g - Lp.posPartAbove hd.le g‖ := norm_add_le _ _
     _ ≤ ‖f - g‖ + |c - d| / min c d * ‖g‖ :=
-        add_le_add (norm_posPartSubLp_sub_posPartSubLp_le hc.le f g)
-          (norm_posPartSubLp_level_sub_le hc hd g)
+        add_le_add (norm_posPartAbove_sub_posPartAbove_le hc.le f g)
+          (norm_posPartAbove_level_sub_le hc hd g)
 
 /-- Joint continuity on a set `S` for time-dependent level truncations `t ↦ (w(t) - r(t))_+`
 whenever `w : T → Lp ℝ p μ` and `r : T → ℝ` are continuous on `S` and `0 < r t` on `S`. -/
-theorem continuousOn_posPartSubLp_of_pos {T : Type*} [TopologicalSpace T] {p : ℝ≥0∞}
+theorem continuousOn_posPartAbove_of_pos {T : Type*} [TopologicalSpace T] {p : ℝ≥0∞}
     [Fact (1 ≤ p)] {S : Set T} {w : T → Lp ℝ p μ} {r : T → ℝ} (hr_nn : ∀ t, 0 ≤ r t)
     (hr_pos : ∀ t ∈ S, 0 < r t) (hw : ContinuousOn w S) (hr : ContinuousOn r S) :
-    ContinuousOn (fun t ↦ posPartSubLp (hr_nn t) (w t)) S := by
+    ContinuousOn (fun t ↦ Lp.posPartAbove (hr_nn t) (w t)) S := by
   intro t₀ ht₀
   have hr₀ : 0 < r t₀ := hr_pos t₀ ht₀
   have hev : ∀ᶠ t in 𝓝[S] t₀, r t₀ / 2 < r t :=
@@ -333,62 +281,62 @@ theorem continuousOn_posPartSubLp_of_pos {T : Type*} [TopologicalSpace T] {p : �
   filter_upwards [hev] with t ht
   have hrt : 0 < r t := (half_pos hr₀).trans ht
   have hmin : r t₀ / 2 ≤ min (r t) (r t₀) := le_min ht.le (half_le_self hr₀.le)
-  calc ‖posPartSubLp (hr_nn t) (w t) - posPartSubLp (hr_nn t₀) (w t₀)‖
+  calc ‖Lp.posPartAbove (hr_nn t) (w t) - Lp.posPartAbove (hr_nn t₀) (w t₀)‖
       ≤ ‖w t - w t₀‖ + |r t - r t₀| / min (r t) (r t₀) * ‖w t₀‖ :=
-        norm_posPartSubLp_sub_le hrt hr₀ (w t) (w t₀)
+        norm_posPartAbove_sub_le hrt hr₀ (w t) (w t₀)
     _ ≤ ‖w t - w t₀‖ + |r t - r t₀| / (r t₀ / 2) * ‖w t₀‖ := by gcongr
 
 /-- Global joint continuity of `t ↦ (w(t) - r(t))_+` into `Lp ℝ p μ` for continuous `w`,
 continuous `r`, and strictly positive threshold `0 < r t`. -/
-theorem continuous_posPartSubLp_of_pos {T : Type*} [TopologicalSpace T] {p : ℝ≥0∞}
+theorem continuous_posPartAbove_of_pos {T : Type*} [TopologicalSpace T] {p : ℝ≥0∞}
     [Fact (1 ≤ p)] {w : T → Lp ℝ p μ} {r : T → ℝ} (hr_pos : ∀ t, 0 < r t)
     (hw : Continuous w) (hr : Continuous r) :
-    Continuous (fun t ↦ posPartSubLp (hr_pos t).le (w t)) := by
+    Continuous (fun t ↦ Lp.posPartAbove (hr_pos t).le (w t)) := by
   rw [← continuousOn_univ]
-  exact continuousOn_posPartSubLp_of_pos (fun t ↦ (hr_pos t).le) (fun t _ ↦ hr_pos t)
+  exact continuousOn_posPartAbove_of_pos (fun t ↦ (hr_pos t).le) (fun t _ ↦ hr_pos t)
     hw.continuousOn hr.continuousOn
 
-/-- For `0 < c` and `f : Lp ℝ 2 μ`, the level truncation `posPartSubLp hc.le f` is `μ`-integrable
-(even when `μ` has infinite total measure). -/
-theorem integrable_posPartSubLp {c : ℝ} (hc : 0 < c) (f : Lp ℝ 2 μ) :
-    Integrable (posPartSubLp hc.le f) μ := by
+/-- For `0 < c` and `f : Lp ℝ 2 μ`, the level truncation `Lp.posPartAbove hc.le f` is
+`μ`-integrable (even when `μ` has infinite total measure). -/
+theorem integrable_posPartAbove {c : ℝ} (hc : 0 < c) (f : Lp ℝ 2 μ) :
+    Integrable (Lp.posPartAbove hc.le f) μ := by
   refine ((Lp.memLp f).integrable_sq.div_const c).mono' (Lp.aestronglyMeasurable _) ?_
-  filter_upwards [coeFn_posPartSubLp hc.le f] with x hx
+  filter_upwards [Lp.coeFn_posPartAbove hc.le f] with x hx
   rw [hx, Real.norm_of_nonneg (posPart_sub_nonneg c (f x))]
   exact posPart_sub_le_sq_div hc (f x)
 
 /-- Markov `L¹`--`L²` bound: for `0 < c` and `f : Lp ℝ 2 μ`,
-`∫ x, posPartSubLp hc.le f x ∂μ ≤ ‖f‖ ^ 2 / c`. -/
-theorem integral_posPartSubLp_le {c : ℝ} (hc : 0 < c) (f : Lp ℝ 2 μ) :
-    ∫ x, posPartSubLp hc.le f x ∂μ ≤ ‖f‖ ^ 2 / c := by
+`∫ x, Lp.posPartAbove hc.le f x ∂μ ≤ ‖f‖ ^ 2 / c`. -/
+theorem integral_posPartAbove_le {c : ℝ} (hc : 0 < c) (f : Lp ℝ 2 μ) :
+    ∫ x, Lp.posPartAbove hc.le f x ∂μ ≤ ‖f‖ ^ 2 / c := by
   have hsq : ∫ x, f x ^ 2 ∂μ = ‖f‖ ^ 2 := by
     rw [← real_inner_self_eq_norm_sq, L2.inner_def]
     exact integral_congr_ae (.of_forall fun x ↦ by simp [sq])
-  calc ∫ x, posPartSubLp hc.le f x ∂μ
+  calc ∫ x, Lp.posPartAbove hc.le f x ∂μ
       ≤ ∫ x, f x ^ 2 / c ∂μ := by
-        refine integral_mono_ae (integrable_posPartSubLp hc f)
+        refine integral_mono_ae (integrable_posPartAbove hc f)
           ((Lp.memLp f).integrable_sq.div_const c) ?_
-        filter_upwards [coeFn_posPartSubLp hc.le f] with x hx
+        filter_upwards [Lp.coeFn_posPartAbove hc.le f] with x hx
         exact hx ▸ posPart_sub_le_sq_div hc (f x)
     _ = (∫ x, f x ^ 2 ∂μ) / c := integral_div c _
     _ = ‖f‖ ^ 2 / c := by rw [hsq]
 
 /-- `L²` inner product coercivity: for `0 ≤ c` and `f : Lp ℝ 2 μ`,
-`‖posPartSubLp hc f‖ ^ 2 ≤ ⟪f, posPartSubLp hc f⟫_ℝ`. -/
-theorem norm_posPartSubLp_sq_le_inner {c : ℝ} (hc : 0 ≤ c) (f : Lp ℝ 2 μ) :
-    ‖posPartSubLp hc f‖ ^ 2 ≤ ⟪f, posPartSubLp hc f⟫_ℝ := by
+`‖Lp.posPartAbove hc f‖ ^ 2 ≤ ⟪f, Lp.posPartAbove hc f⟫_ℝ`. -/
+theorem norm_posPartAbove_sq_le_inner {c : ℝ} (hc : 0 ≤ c) (f : Lp ℝ 2 μ) :
+    ‖Lp.posPartAbove hc f‖ ^ 2 ≤ ⟪f, Lp.posPartAbove hc f⟫_ℝ := by
   rw [← real_inner_self_eq_norm_sq, L2.inner_def, L2.inner_def]
-  refine integral_mono_ae (L2.integrable_inner (posPartSubLp hc f) (posPartSubLp hc f))
-    (L2.integrable_inner f (posPartSubLp hc f)) ?_
-  filter_upwards [coeFn_posPartSubLp hc f] with x hx
+  refine integral_mono_ae (L2.integrable_inner (Lp.posPartAbove hc f) (Lp.posPartAbove hc f))
+    (L2.integrable_inner f (Lp.posPartAbove hc f)) ?_
+  filter_upwards [Lp.coeFn_posPartAbove hc f] with x hx
   simp only [RCLike.inner_apply, conj_trivial, hx]
   simpa only [sq, mul_comm (f x)] using posPart_sub_sq_le_mul hc (f x)
 
 /-- `L²` inner product nonnegativity: for `0 ≤ c` and `f : Lp ℝ 2 μ`,
-`0 ≤ ⟪f, posPartSubLp hc f⟫_ℝ`. -/
-theorem inner_posPartSubLp_nonneg {c : ℝ} (hc : 0 ≤ c) (f : Lp ℝ 2 μ) :
-    0 ≤ ⟪f, posPartSubLp hc f⟫_ℝ :=
-  (sq_nonneg _).trans (norm_posPartSubLp_sq_le_inner hc f)
+`0 ≤ ⟪f, Lp.posPartAbove hc f⟫_ℝ`. -/
+theorem inner_posPartAbove_nonneg {c : ℝ} (hc : 0 ≤ c) (f : Lp ℝ 2 μ) :
+    0 ≤ ⟪f, Lp.posPartAbove hc f⟫_ℝ :=
+  (sq_nonneg _).trans (norm_posPartAbove_sq_le_inner hc f)
 
 end LpTruncation
 
@@ -434,13 +382,13 @@ private theorem ennreal_le_of_mul_le_mul_left {c a b : ℝ≥0∞} (hc0 : c ≠ 
 
 /-- **Gagliardo joint subadditivity under level truncation**: for every `s : ℝ`, `0 ≤ c`, and
 `f ∈ L²(E; ℝ)`,
-`gagliardoLIntegral s (f - posPartSubLp hc f) + gagliardoLIntegral s (posPartSubLp hc f) ≤
+`gagliardoLIntegral s (f - Lp.posPartAbove hc f) + gagliardoLIntegral s (Lp.posPartAbove hc f) ≤
 gagliardoLIntegral s f`. -/
-theorem gagliardoLIntegral_sub_posPartSubLp_add_le (s : ℝ) {c : ℝ} (hc : 0 ≤ c)
+theorem gagliardoLIntegral_sub_posPartAbove_add_le (s : ℝ) {c : ℝ} (hc : 0 ≤ c)
     (f : Lp ℝ 2 (volume : Measure E)) :
-    gagliardoLIntegral s (f - posPartSubLp hc f) + gagliardoLIntegral s (posPartSubLp hc f) ≤
+    gagliardoLIntegral s (f - Lp.posPartAbove hc f) + gagliardoLIntegral s (Lp.posPartAbove hc f) ≤
       gagliardoLIntegral s f := by
-  set v : Lp ℝ 2 (volume : Measure E) := posPartSubLp hc f
+  set v : Lp ℝ 2 (volume : Measure E) := Lp.posPartAbove hc f
   rw [gagliardoLIntegral_def, gagliardoLIntegral_def, gagliardoLIntegral_def]
   have hm_outer : Measurable fun h : E ↦
       ‖h‖ₑ ^ (-((Module.finrank ℝ E : ℝ) + 2 * s)) *
@@ -460,9 +408,9 @@ theorem gagliardoLIntegral_sub_posPartSubLp_add_le (s : ℝ) {c : ℝ} (hc : 0 �
     refine lintegral_mono_ae ?_
     filter_upwards [Lp.coeFn_sub f v,
       (measurePreserving_add_right volume h).quasiMeasurePreserving.ae_eq_comp (Lp.coeFn_sub f v),
-      coeFn_posPartSubLp hc f,
+      Lp.coeFn_posPartAbove hc f,
       (measurePreserving_add_right volume h).quasiMeasurePreserving.ae_eq_comp
-        (coeFn_posPartSubLp hc f)] with x hsub hsub_h hv hv_h
+        (Lp.coeFn_posPartAbove hc f)] with x hsub hsub_h hv hv_h
     simp only [Function.comp_apply] at hsub_h hv_h
     rw [hsub_h, hsub, Pi.sub_apply, Pi.sub_apply, hv_h, hv,
       show (f (x + h) - max (f (x + h) - c) 0) - (f x - max (f x - c) 0) =
@@ -474,18 +422,18 @@ theorem gagliardoLIntegral_sub_posPartSubLp_add_le (s : ℝ) {c : ℝ} (hc : 0 �
   gcongr
 
 /-- Gagliardo contraction under level truncation: for every `s : ℝ`, `0 ≤ c`, and `f ∈ L²(E; ℝ)`,
-`gagliardoLIntegral s (posPartSubLp hc f) ≤ gagliardoLIntegral s f`. -/
-theorem gagliardoLIntegral_posPartSubLp_le (s : ℝ) {c : ℝ} (hc : 0 ≤ c)
+`gagliardoLIntegral s (Lp.posPartAbove hc f) ≤ gagliardoLIntegral s f`. -/
+theorem gagliardoLIntegral_posPartAbove_le (s : ℝ) {c : ℝ} (hc : 0 ≤ c)
     (f : Lp ℝ 2 (volume : Measure E)) :
-    gagliardoLIntegral s (posPartSubLp hc f) ≤ gagliardoLIntegral s f :=
-  le_add_self.trans (gagliardoLIntegral_sub_posPartSubLp_add_le s hc f)
+    gagliardoLIntegral s (Lp.posPartAbove hc f) ≤ gagliardoLIntegral s f :=
+  le_add_self.trans (gagliardoLIntegral_sub_posPartAbove_add_le s hc f)
 
-private theorem mem_sobolev_posPartSubLp {s : ℝ} (hs₀ : 0 < s) (hs₁ : s < 1) {c : ℝ} (hc : 0 ≤ c)
+private theorem mem_sobolev_posPartAbove {s : ℝ} (hs₀ : 0 < s) (hs₁ : s < 1) {c : ℝ} (hc : 0 ≤ c)
     (u : RealFracSobolev E s) :
     TemperedDistribution.MemSobolev s 2
-      (Lp.toTemperedDistribution (Complex.ofRealCLM.compLp (posPartSubLp hc u.toLp))) := by
+      (Lp.toTemperedDistribution (Complex.ofRealCLM.compLp (Lp.posPartAbove hc u.toLp))) := by
   rw [memSobolev_iff_memLp_rpow_smul_fourier hs₀.le]
-  set F : Lp ℂ 2 (volume : Measure E) := 𝓕 (Complex.ofRealCLM.compLp (posPartSubLp hc u.toLp))
+  set F : Lp ℂ 2 (volume : Measure E) := 𝓕 (Complex.ofRealCLM.compLp (Lp.posPartAbove hc u.toLp))
   have hmeas : AEStronglyMeasurable (fun ξ : E ↦ ((2 * π * ‖ξ‖) ^ s : ℝ) • F ξ) volume :=
     ((continuous_const.mul continuous_norm).rpow_const
       (fun _ ↦ Or.inr hs₀.le)).aestronglyMeasurable.smul (Lp.aestronglyMeasurable F)
@@ -496,15 +444,16 @@ private theorem mem_sobolev_posPartSubLp {s : ℝ} (hs₀ : 0 < s) (hs₁ : s < 
       simp [hξ, Real.zero_rpow hs₀.ne']
     rw [hzero]
     exact MemLp.zero
-  · have hle_gag := gagliardoLIntegral_posPartSubLp_le s hc u.toLp
-    rw [gagliardoLIntegral_eq_mul_fourier hs₀ hs₁ (posPartSubLp hc u.toLp),
+  · have hle_gag := gagliardoLIntegral_posPartAbove_le s hc u.toLp
+    rw [gagliardoLIntegral_eq_mul_fourier hs₀ hs₁ (Lp.posPartAbove hc u.toLp),
       gagliardoLIntegral_eq_mul_fracSeminormSq hs₀ hs₁ u] at hle_gag
     have hle_four :
         (∫⁻ ξ : E, ENNReal.ofReal ((2 * π * ‖ξ‖) ^ (2 * s)) * ‖F ξ‖ₑ ^ 2) ≤
           ENNReal.ofReal (fracSeminormSq u) :=
       ennreal_le_of_mul_le_mul_left (gagliardoConst_pos (E := E) s).ne'
         (gagliardoConst_ne_top hs₀ hs₁) hle_gag
-    rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top hmeas]
+    rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero,
+      eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top hmeas]
     simp only [ENNReal.toReal_ofNat, one_div, ENNReal.rpow_two]
     have hpt : ∀ ξ : E, ‖((2 * π * ‖ξ‖) ^ s : ℝ) • F ξ‖ₑ ^ 2 =
         ENNReal.ofReal ((2 * π * ‖ξ‖) ^ (2 * s)) * ‖F ξ‖ₑ ^ 2 := fun ξ ↦ by
@@ -519,12 +468,12 @@ private theorem mem_sobolev_posPartSubLp {s : ℝ} (hs₀ : 0 < s) (hs₁ : s < 
 `0 ≤ c`. -/
 def posPartSub {s : ℝ} (hs₀ : 0 < s) (hs₁ : s < 1) {c : ℝ} (hc : 0 ≤ c)
     (u : RealFracSobolev E s) : RealFracSobolev E s :=
-  ⟨posPartSubLp hc u.toLp, mem_sobolev_posPartSubLp hs₀ hs₁ hc u⟩
+  ⟨Lp.posPartAbove hc u.toLp, mem_sobolev_posPartAbove hs₀ hs₁ hc u⟩
 
 @[simp, grind =]
 theorem toLp_posPartSub {s : ℝ} (hs₀ : 0 < s) (hs₁ : s < 1) {c : ℝ} (hc : 0 ≤ c)
     (u : RealFracSobolev E s) :
-    (posPartSub hs₀ hs₁ hc u).toLp = posPartSubLp hc u.toLp := by
+    (posPartSub hs₀ hs₁ hc u).toLp = Lp.posPartAbove hc u.toLp := by
   rfl
 
 @[simp, grind =]
@@ -537,20 +486,20 @@ theorem posPartSub_zero {s : ℝ} (hs₀ : 0 < s) (hs₁ : s < 1) {c : ℝ} (hc 
 theorem posPartSub_toLp_ae {s : ℝ} (hs₀ : 0 < s) (hs₁ : s < 1) {c : ℝ} (hc : 0 ≤ c)
     (u : RealFracSobolev E s) :
     (posPartSub hs₀ hs₁ hc u).toLp =ᵐ[volume] fun x : E ↦ max (u.toLp x - c) 0 :=
-  coeFn_posPartSubLp hc u.toLp
+  Lp.coeFn_posPartAbove hc u.toLp
 
 /-- `u.posPartSub hs₀ hs₁ hc` is nonnegative almost everywhere. -/
 theorem posPartSub_nonneg_ae {s : ℝ} (hs₀ : 0 < s) (hs₁ : s < 1) {c : ℝ} (hc : 0 ≤ c)
     (u : RealFracSobolev E s) :
     ∀ᵐ x ∂volume, 0 ≤ posPartSub hs₀ hs₁ hc u x :=
-  posPartSubLp_nonneg_ae hc u.toLp
+  (Lp.coeFn_posPartAbove hc u.toLp).mono fun _ hx ↦ hx ▸ posPart_sub_nonneg c _
 
 /-- `L²` norm contraction for `RealFracSobolev.posPartSub`:
 `‖(u.posPartSub hs₀ hs₁ hc).toLp‖ ≤ ‖u.toLp‖`. -/
 theorem norm_toLp_posPartSub_le {s : ℝ} (hs₀ : 0 < s) (hs₁ : s < 1) {c : ℝ} (hc : 0 ≤ c)
     (u : RealFracSobolev E s) :
     ‖(posPartSub hs₀ hs₁ hc u).toLp‖ ≤ ‖u.toLp‖ :=
-  norm_posPartSubLp_le hc u.toLp
+  Lp.norm_posPartAbove_le hc u.toLp
 
 /-- Essential upper bound characterization in `RealFracSobolev E s`:
 `u.posPartSub hs₀ hs₁ hc = 0 ↔ ∀ᵐ x ∂volume, u.toLp x ≤ c`. -/
@@ -558,7 +507,7 @@ theorem posPartSub_eq_zero_iff_ae_le {s : ℝ} (hs₀ : 0 < s) (hs₁ : s < 1) {
     (u : RealFracSobolev E s) :
     posPartSub hs₀ hs₁ hc u = 0 ↔ ∀ᵐ x ∂volume, u.toLp x ≤ c := by
   rw [← toLp_injective.eq_iff, toLp_posPartSub, toLp_zero]
-  exact posPartSubLp_eq_zero_iff_ae_le hc u.toLp
+  exact Lp.posPartAbove_eq_zero_iff hc
 
 /-- If `u` vanishes almost everywhere outside `Ω`, then `u.posPartSub hs₀ hs₁ hc` also vanishes
 almost everywhere outside `Ω`. -/
@@ -588,7 +537,7 @@ theorem fracSeminormSq_sub_posPartSub_add_le {s : ℝ} (hs₀ : 0 < s) (hs₁ : 
     have hle_gag : gagliardoLIntegral s (u - v).toLp + gagliardoLIntegral s v.toLp ≤
         gagliardoLIntegral s u.toLp := by
       simpa only [v, toLp_sub, toLp_posPartSub] using
-        gagliardoLIntegral_sub_posPartSubLp_add_le s hc u.toLp
+        gagliardoLIntegral_sub_posPartAbove_add_le s hc u.toLp
     rw [gagliardoLIntegral_eq_mul_fracSeminormSq hs₀ hs₁ (u - v),
       gagliardoLIntegral_eq_mul_fracSeminormSq hs₀ hs₁ v,
       gagliardoLIntegral_eq_mul_fracSeminormSq hs₀ hs₁ u, ← mul_add,
@@ -642,7 +591,7 @@ theorem norm_posPartSub_sq_le_inner {s : ℝ} (hs₀ : 0 < s) (hs₁ : s < 1) {c
     ‖posPartSub hs₀ hs₁ hc u‖ ^ 2 ≤ ⟪u, posPartSub hs₀ hs₁ hc u⟫_ℝ := by
   rw [norm_sq_eq, inner_def, toLp_posPartSub]
   exact add_le_add (fracSeminormSq_posPartSub_le_fracDirichletForm hs₀ hs₁ hc u)
-    (norm_posPartSubLp_sq_le_inner hc u.toLp)
+    (norm_posPartAbove_sq_le_inner hc u.toLp)
 
 /-- Full `H^s` inner product nonnegativity on level truncations (`0 < s < 1`, `0 ≤ c`):
 `0 ≤ ⟪u, u.posPartSub hs₀ hs₁ hc⟫_ℝ`. -/
@@ -692,13 +641,13 @@ theorem fracSeminormSq_pos_iff [Nontrivial E] {s : ℝ} (hs : 0 ≤ s)
     (Ne.symm ((fracSeminormSq_eq_zero_iff hs u).not.mpr hne))
 
 /-- **Hypothesis-sharpness witness (`c < 0`)**: on any nontrivial finite-dimensional real inner
-product space `E`, for every finite nonzero exponent `p` (`p ≠ 0`, `p ≠ ∞`) and every negative
-level `c < 0`, the shifted positive part of the zero function `x ↦ max (0 - c) 0` does **not**
-belong to `MemLp _ p volume`. -/
-theorem not_memLp_posPart_sub_zero_of_neg [Nontrivial E] {p : ℝ≥0∞} (hp₀ : p ≠ 0) (hp : p ≠ ∞)
+product space `E`, for every finite exponent `p` (`p ≠ ∞`) and every negative level `c < 0`, the
+shifted positive part of the zero function `x ↦ max (0 - c) 0` does **not** belong to
+`MemLp _ p volume`. -/
+theorem not_memLp_posPart_sub_zero_of_neg [Nontrivial E] {p : ℝ≥0∞} (hp : p ≠ ∞)
     {c : ℝ} (hc : c < 0) :
     ¬ MemLp (fun _ : E ↦ max ((0 : ℝ) - c) 0) p volume := by
-  rw [memLp_const_iff hp₀ hp]
+  rw [memLp_const_iff hp]
   push Not
   refine ⟨?_, ?_⟩
   · rw [zero_sub, max_eq_left (by linarith : 0 ≤ -c)]
@@ -765,7 +714,7 @@ theorem exists_posPartSub_pos_fracDirichletForm :
 `x ↦ max (0 - c) 0` does **not** belong to `MemLp _ 2 volume`. -/
 theorem not_memLp_posPart_sub_zero_oneDim {c : ℝ} (hc : c < 0) :
     ¬ MemLp (fun _ : EuclideanSpace ℝ (Fin 1) ↦ max ((0 : ℝ) - c) 0) 2 volume :=
-  not_memLp_posPart_sub_zero_of_neg two_ne_zero ENNReal.ofNat_ne_top hc
+  not_memLp_posPart_sub_zero_of_neg ENNReal.ofNat_ne_top hc
 
 end OneDimWitnesses
 

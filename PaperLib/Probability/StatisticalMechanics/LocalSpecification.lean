@@ -27,6 +27,11 @@ quasilocality over arbitrary product spaces $\Omega = \prod_{i \in I} \Xi_i$.
 - `probTvDist`, `probTvDist_eq_iSup_abs_measureReal_sub`, `dobrushinEntryOn`, `dobrushinEntry`,
   `abs_integral_sub_integral_le_two_mul_probTvDist`, `SatisfiesDobrushinOn`, `SatisfiesDobrushin`,
   `IsTVQuasilocalOn`, `IsTVQuasilocal`: normalized TV distance, Dobrushin matrix, and quasilocality.
+
+## References
+
+* Manuel M. Müller, Henry W. J. Reeve, Timothy I. Cannings, Richard J. Samworth, *Isotonic
+  subgroup selection*, arXiv:2305.04852 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -902,10 +907,10 @@ theorem exists_nontrivial_not_satisfiesDobrushin_witness :
 theorem exists_nontrivial_not_isTVQuasilocal_witness :
     Nontrivial (ℕ → Bool) ∧ ∃ π : ∀ _ : ℕ, Kernel (ℕ → Bool) Bool,
       (∀ i, IsMarkovKernel (π i)) ∧ IsBoundaryOnlySiteKernel π ∧ ¬ IsTVQuasilocal π := by
-  let S : ℕ → Set (ℕ → Bool) := fun i ↦ ⋂ k : {k : ℕ // k ≠ i}, {ξ : ℕ → Bool | ξ k.1 = true}
+  let S : ℕ → Set (ℕ → Bool) := fun i ↦ ⋂ k : {k : ℕ // k ≠ i}, {ξ : ℕ → Bool | ξ k.val = true}
   have hS : ∀ i, MeasurableSet (S i) := fun i ↦ MeasurableSet.iInter fun k ↦
     (MeasurableSet.singleton true).preimage
-      (measurable_pi_apply k.1 : Measurable fun ξ : ℕ → Bool ↦ ξ k.1)
+      (measurable_pi_apply k.val : Measurable fun ξ : ℕ → Bool ↦ ξ k.val)
   let f : ℕ → (ℕ → Bool) → Bool := fun i ↦ (fun n : ℕ ↦ n == 1) ∘ (S i).indicator fun _ ↦ 1
   have hf : ∀ i, Measurable (f i) := fun i ↦
     (Measurable.of_discrete (f := fun n : ℕ ↦ n == 1)).comp (measurable_const.indicator (hS i))
@@ -914,7 +919,7 @@ theorem exists_nontrivial_not_isTVQuasilocal_witness :
   · intro i η ζ heq
     have hmem : η ∈ S i ↔ ζ ∈ S i := by
       simp only [S, mem_iInter, mem_ofPred_eq]
-      exact ⟨fun h k ↦ heq k.1 k.2 ▸ h k, fun h k ↦ (heq k.1 k.2).symm ▸ h k⟩
+      exact ⟨fun h k ↦ heq k.val k.property ▸ h k, fun h k ↦ (heq k.val k.property).symm ▸ h k⟩
     have hfeq : f i η = f i ζ := by by_cases h : η ∈ S i <;> simp [f, h, hmem.mp, mt hmem.mpr]
     rw [detBoolKernel_apply (hf i) η, detBoolKernel_apply (hf i) ζ, hfeq]
   · obtain ⟨W, hW⟩ := isTVQuasilocal_iff.mp hql 0 (1 / 2) (by norm_num)

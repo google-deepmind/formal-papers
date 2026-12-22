@@ -43,6 +43,11 @@ approximations.
   `Dynamics.HasSupportingInterceptsIn`, `Dynamics.HasSupportingInterceptsInOn.convexOn`,
   `Dynamics.HasSupportingInterceptsInOn.continuousOn_of_isOpen`,
   `Dynamics.exists_finset_affine_approx_of_hasSupportingInterceptsInOn`.
+
+## References
+
+* Liangang Ma, Mark Pollicott, *Rigidity of pressures of H\"older potentials and the fitting of
+  analytic functions via them*, arXiv:2210.16794 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -142,8 +147,8 @@ theorem IsLocallyConstantPotential.sub (hφ : IsLocallyConstantPotential T φ)
 
 /-- Any function factored through the length-`m` prefix is locally constant at level `m`. -/
 theorem isLocallyConstantAtLevel_of_word (T : A → A → Prop) (m : ℕ) (f : (Fin m → A) → ℝ) :
-    IsLocallyConstantAtLevel T m (fun x ↦ f fun i : Fin m ↦ x.1 i.1) :=
-  fun _ _ hxy ↦ congrArg f (funext fun i ↦ hxy i.1 i.2)
+    IsLocallyConstantAtLevel T m (fun x ↦ f fun i : Fin m ↦ x.val i.val) :=
+  fun _ _ hxy ↦ congrArg f (funext fun i ↦ hxy i.val i.isLt)
 
 /-- Over a finite alphabet, every level-`m` locally constant potential is uniformly bounded. -/
 theorem IsLocallyConstantAtLevel.bddAbove_abs [Finite A] (hφ : IsLocallyConstantAtLevel T m φ) :
@@ -151,10 +156,10 @@ theorem IsLocallyConstantAtLevel.bddAbove_abs [Finite A] (hφ : IsLocallyConstan
   classical
   cases nonempty_fintype A
   let g : (Fin m → A) → ℝ := fun w ↦
-    if h : ∃ y : OneSidedMarkovSpace T, ∀ i : Fin m, y.1 i.1 = w i then |φ h.choose| else 0
+    if h : ∃ y : OneSidedMarkovSpace T, ∀ i : Fin m, y.val i.val = w i then |φ h.choose| else 0
   refine ⟨∑ w : Fin m → A, g w, fun _ ⟨x, hr⟩ ↦ hr ▸ ?_⟩
-  have hex : ∃ y : OneSidedMarkovSpace T, ∀ i : Fin m, y.1 i.1 = x.1 i.1 := ⟨x, fun _ ↦ rfl⟩
-  have hgx : g (fun i ↦ x.1 i.1) = |φ x| := by
+  have hex : ∃ y : OneSidedMarkovSpace T, ∀ i : Fin m, y.val i.val = x.val i.val := ⟨x, fun _ ↦ rfl⟩
+  have hgx : g (fun i ↦ x.val i.val) = |φ x| := by
     simp only [g, dite_eq_left hex]
     exact congrArg abs (hφ hex.choose x fun k hk ↦ hex.choose_spec ⟨k, hk⟩)
   dsimp only; rw [← hgx]
@@ -203,15 +208,15 @@ variable {A : Type*}
 /-- Prepending a finite word `w : Fin L → A` to a full-shift sequence `x`. -/
 def prependFull {L : ℕ} (w : Fin L → A) (x : OneSidedMarkovSpace (FullRel A)) :
     OneSidedMarkovSpace (FullRel A) :=
-  ⟨fun k ↦ if hk : k < L then w ⟨k, hk⟩ else x.1 (k - L), fun _ ↦ trivial⟩
+  ⟨fun k ↦ if hk : k < L then w ⟨k, hk⟩ else x.val (k - L), fun _ ↦ trivial⟩
 
 lemma prependFull_def {L : ℕ} (w : Fin L → A) (x : OneSidedMarkovSpace (FullRel A)) :
     prependFull w x =
-      ⟨fun k ↦ if hk : k < L then w ⟨k, hk⟩ else x.1 (k - L), fun _ ↦ trivial⟩ := rfl
+      ⟨fun k ↦ if hk : k < L then w ⟨k, hk⟩ else x.val (k - L), fun _ ↦ trivial⟩ := rfl
 
 @[simp, grind =] lemma prependFull_val_apply {L : ℕ} (w : Fin L → A)
     (x : OneSidedMarkovSpace (FullRel A)) (k : ℕ) :
-    (prependFull w x).1 k = if hk : k < L then w ⟨k, hk⟩ else x.1 (k - L) := rfl
+    (prependFull w x).val k = if hk : k < L then w ⟨k, hk⟩ else x.val (k - L) := rfl
 
 private lemma shift_iterate_prependFull {L : ℕ} (w : Fin L → A)
     (x : OneSidedMarkovSpace (FullRel A)) :
@@ -246,7 +251,7 @@ theorem sftTransferOp_iterate_fullRel_eq_sum [Fintype A]
   | succ L ih =>
     rw [Function.iterate_succ_apply', sftTransferOp_def]
     have hstep :
-        (∑ a : A, if h : FullRel A a (x.1 0) then Real.exp (ψ (oneSidedMarkovCons a x h)) *
+        (∑ a : A, if h : FullRel A a (x.val 0) then Real.exp (ψ (oneSidedMarkovCons a x h)) *
           (sftTransferOp (FullRel A) ψ)^[L] (fun _ ↦ 1) (oneSidedMarkovCons a x h) else 0) =
         ∑ a : A, ∑ u : Fin L → A, Real.exp
           (birkhoffSum (oneSidedMarkovShift (FullRel A)) ψ (L + 1)
@@ -456,11 +461,11 @@ private lemma exists_level_uniform_osc_of_continuous [Finite A] [TopologicalSpac
   have hcyl_open (x : OneSidedMarkovSpace T) (N : ℕ) :
       IsOpen {y : OneSidedMarkovSpace T | OneSidedAgreesUpTo N y x} := by
     rw [show {y : OneSidedMarkovSpace T | OneSidedAgreesUpTo N y x} =
-        ⋂ k : Fin N, (fun y : OneSidedMarkovSpace T ↦ y.1 k.1) ⁻¹' {x.1 k.1} by
+        ⋂ k : Fin N, (fun y : OneSidedMarkovSpace T ↦ y.val k.val) ⁻¹' {x.val k.val} by
       ext y; simp only [mem_ofPred_eq, oneSidedAgreesUpTo_iff, mem_iInter, Set.mem_preimage,
-        mem_singleton_iff]; exact ⟨fun h i ↦ h i.1 i.2, fun h k hk ↦ h ⟨k, hk⟩⟩]
+        mem_singleton_iff]; exact ⟨fun h i ↦ h i.val i.isLt, fun h k hk ↦ h ⟨k, hk⟩⟩]
     exact isOpen_iInter_of_finite fun k ↦
-      (isOpen_discrete _).preimage ((continuous_apply k.1).comp continuous_subtype_val)
+      (isOpen_discrete _).preimage ((continuous_apply k.val).comp continuous_subtypeVal)
   have hloc (x : OneSidedMarkovSpace T) :
       ∃ N : ℕ, ∀ y : OneSidedMarkovSpace T, OneSidedAgreesUpTo N y x → |φ y - φ x| < ε / 2 := by
     have hmem : {y : OneSidedMarkovSpace T | |φ y - φ x| < ε / 2} ∈ 𝓝 x :=
@@ -683,13 +688,14 @@ theorem exists_finset_affine_approx_of_hasSupportingInterceptsInOn {F : ℝ → 
   have hδ_eps : δ ≤ ε / 4 := min_le_left _ _; have hδ_B : δ ≤ B / 4 := min_le_right _ _
   choose slope_of c_of hc0_of hcB_of hEq_of hle_of using fun t (hm : t ∈ Set.Icc t₁ t₂) ↦
     hsupp t (hsub hm)
-  have hopen (t : Set.Icc t₁ t₂) : ∃ U : Set ℝ, IsOpen U ∧ t.1 ∈ U ∧
-      ∀ u ∈ U ∩ Set.Icc t₁ t₂, F u - (slope_of t.1 t.2 * u + c_of t.1 t.2) < ε / 4 := by
-    have hgt : F t.1 - (slope_of t.1 t.2 * t.1 + c_of t.1 t.2) < ε / 4 := by
-      linarith [hEq_of t.1 t.2]
-    have hnhds : {u : ℝ | F u - (slope_of t.1 t.2 * u + c_of t.1 t.2) < ε / 4} ∈
-        𝓝[Set.Icc t₁ t₂] t.1 :=
-      ((hcont t.1 t.2).sub ((continuousAt_const.mul continuousAt_id).add
+  have hopen (t : Set.Icc t₁ t₂) : ∃ U : Set ℝ, IsOpen U ∧ t.val ∈ U ∧
+      ∀ u ∈ U ∩ Set.Icc t₁ t₂, F u - (slope_of t.val t.property * u +
+          c_of t.val t.property) < ε / 4 := by
+    have hgt : F t.val - (slope_of t.val t.property * t.val + c_of t.val t.property) < ε / 4 := by
+      linarith [hEq_of t.val t.property]
+    have hnhds : {u : ℝ | F u - (slope_of t.val t.property * u + c_of t.val t.property) < ε / 4} ∈
+        𝓝[Set.Icc t₁ t₂] t.val :=
+      ((hcont t.val t.property).sub ((continuousAt_const.mul continuousAt_id).add
         continuousAt_const).continuousWithinAt).preimage_mem_nhdsWithin (Iio_mem_nhds hgt)
     obtain ⟨V, hV, hV_sub⟩ := mem_nhdsWithin_iff_exists_mem_nhds_inter.mp hnhds
     obtain ⟨U, hUV, hUo, htU⟩ := mem_nhds_iff.mp hV
@@ -703,17 +709,19 @@ theorem exists_finset_affine_approx_of_hasSupportingInterceptsInOn {F : ℝ → 
     exact ⟨t, htS⟩
   let k : ℕ := S.card; have hk : 1 ≤ k := Nonempty.card_pos hS_ne
   let e : Fin k ≃ S := (Fintype.equivFinOfCardEq (Fintype.card_coe S)).symm
-  let slope : Fin k → ℝ := fun j ↦ slope_of (e j).1.1 (e j).1.2
-  let c0 : Fin k → ℝ := fun j ↦ c_of (e j).1.1 (e j).1.2
+  let slope : Fin k → ℝ := fun j ↦ slope_of (e j).val.val (e j).val.property
+  let c0 : Fin k → ℝ := fun j ↦ c_of (e j).val.val (e j).val.property
   let intercept : Fin k → ℝ := fun j ↦ (1 - 2 * δ / B) * c0 j + δ
   have h_ic (j : Fin k) : 0 < intercept j ∧ intercept j < B := by
-    have h0 := hc0_of (e j).1.1 (e j).1.2; have hB' := hcB_of (e j).1.1 (e j).1.2
+    have h0 := hc0_of (e j).val.val (e j).val.property; have hB' :=
+        hcB_of (e j).val.val (e j).val.property
     have hrat : 2 * δ / B ≤ 1 / 2 := (div_le_iff₀ hB).mpr (by linarith)
     have hmul := (mul_le_mul_of_nonneg_left hB' (by linarith : 0 ≤ 1 - 2 * δ / B)).trans_eq
       (by field_simp [hB.ne'] : (1 - 2 * δ / B) * B = B - 2 * δ)
     exact ⟨by nlinarith, by linarith⟩
   have h_ic_dist (j : Fin k) : |intercept j - c0 j| ≤ δ := by
-    have h0 := hc0_of (e j).1.1 (e j).1.2; have hB' := hcB_of (e j).1.1 (e j).1.2
+    have h0 := hc0_of (e j).val.val (e j).val.property; have hB' :=
+        hcB_of (e j).val.val (e j).val.property
     rw [show intercept j - c0 j = δ - (2 * δ / B) * c0 j by dsimp [intercept]; ring]
     have h1 : 0 ≤ (2 * δ / B) * c0 j := mul_nonneg (div_nonneg (by linarith) hB.le) h0
     have h2 : (2 * δ / B) * c0 j ≤ 2 * δ :=
@@ -723,12 +731,12 @@ theorem exists_finset_affine_approx_of_hasSupportingInterceptsInOn {F : ℝ → 
   refine ⟨k, hk, slope, intercept, h_ic, fun hne u hu ↦ ?_⟩
   set G : ℝ := Finset.univ.sup' hne fun j ↦ slope j * u + intercept j
   have hG_hi : G ≤ F u + δ := sup'_le hne _ fun j _ ↦ by
-    linarith [hle_of (e j).1.1 (e j).1.2 u (hsub hu), (abs_le.mp (h_ic_dist j)).2]
+    linarith [hle_of (e j).val.val (e j).val.property u (hsub hu), (abs_le.mp (h_ic_dist j)).2]
   obtain ⟨t, htS, huU⟩ : ∃ t ∈ S, u ∈ U_of t := by
     simpa only [mem_iUnion, exists_prop] using hS_cov hu
   let j₀ : Fin k := e.symm ⟨t, htS⟩
   have h1 : F u - (slope j₀ * u + c0 j₀) < ε / 4 := by
-    simpa only [slope, c0, show (e j₀).1 = t by simp [j₀]] using hU_bound t u ⟨huU, hu⟩
+    simpa only [slope, c0, show (e j₀).val = t by simp [j₀]] using hU_bound t u ⟨huU, hu⟩
   have h3 : slope j₀ * u + intercept j₀ ≤ G :=
     le_sup' (f := fun j ↦ slope j * u + intercept j) (mem_univ j₀)
   exact abs_lt.mpr ⟨by linarith [(abs_le.mp (h_ic_dist j₀)).1], by linarith⟩

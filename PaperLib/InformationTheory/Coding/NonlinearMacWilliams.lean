@@ -5,6 +5,7 @@ public import PaperLib.InformationTheory.Coding.KrawtchoukPositivity
 public import PaperLib.InformationTheory.Coding.SpherePacking
 
 import Mathlib.LinearAlgebra.Lagrange
+import Mathlib.RingTheory.Polynomial.Pochhammer
 
 /-!
 # Nonlinear MacWilliams Transforms, External Distance, and Delsarte–MacWilliams Uniqueness
@@ -41,6 +42,11 @@ transforms, external distance, Delsarte–MacWilliams uniqueness, and the coveri
   `isDistanceInvariant_of_hammingMinDist_ge_externalDist`, `coveringRadius_le_externalDist`,
   `witness_oddWeightCode_fin_three`, `witness_nonDistInvCode_fin_three`,
   `witness_singleParityCheckCode_externalDist_fin_three`
+
+## References
+
+* Avital Boruchovsky, Tuvi Etzion, Ron M. Roth, *On Nearly Perfect Covering Codes*,
+  arXiv:2405.00258 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -616,7 +622,8 @@ private theorem coeff_homogBivPoly (n : ℕ) (a : ℕ → ℚ) {d : ℕ} (hd : d
     rw [MvPolynomial.X_pow_eq_monomial, MvPolynomial.X_pow_eq_monomial, mul_assoc,
       MvPolynomial.monomial_mul_monomial, one_mul, MvPolynomial.C_mul_monomial, mul_one,
       MvPolynomial.coeff_monomial]
-    exact if_congr ⟨fun h ↦ by simpa using DFunLike.congr_fun h 1, by rintro rfl; rfl⟩ rfl rfl
+    exact if_congr ⟨fun h ↦ by simpa using DFunLike.congr_fun h.symm 1, by rintro rfl; rfl⟩
+      rfl rfl
   rw [Finset.sum_congr rfl hterm, Finset.sum_ite_eq']; simp [Nat.lt_succ_of_le hd]
 private theorem homogBivPoly_fwd (n m : ℕ) (a b : ℕ → ℚ)
     (hb : ∀ i, b i = (m : ℚ)⁻¹ *
@@ -668,7 +675,7 @@ theorem weightTransformPolynomial_def (C : Set (ι → ZMod 2)) :
 @[simp] theorem coeff_weightTransformPolynomial (C : Set (ι → ZMod 2)) (i : ℕ) :
     (weightTransformPolynomial C).coeff i = weightTransform C i := by
   rw [weightTransformPolynomial_def, Polynomial.finsetSum_coeff]
-  simp_rw [Polynomial.coeff_monomial_apply]; rw [Finset.sum_ite_eq', ite_eq_left_iff]
+  simp_rw [Polynomial.coeff_monomial_apply]; rw [Finset.sum_ite_eq, ite_eq_left_iff]
   intro hi; rw [weightTransform_eq_zero_of_lt (by simpa [Nat.lt_succ_iff] using hi)]
 /-- Specialization `X₀ = 1, X₁ = X` sends `weightTransformPoly C` to
 `weightTransformPolynomial C`. -/
@@ -993,7 +1000,7 @@ private theorem krawtchoukPoly_eval {N k j : ℕ} (hj : j ≤ N) :
     (krawtchoukPoly N k).eval (j : ℚ) = Krawtchouk.coeff (1 : ℚ) 1 1 k j N := by
   rw [krawtchoukPoly, Polynomial.eval_finsetSum, Krawtchouk.coeff_def, one_pow, one_mul]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  simp only [Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_comp, Polynomial.eval_sub,
+  simp only [Polynomial.eval_mul, Polynomial.eval_comp, Polynomial.eval_C, Polynomial.eval_sub,
     Polynomial.eval_X, one_pow, mul_one]
   rw [show (N : ℚ) - (j : ℚ) = ((N - j : ℕ) : ℚ) from (Nat.cast_sub hj).symm,
     Nat.cast_choose_eq_descPochhammer_div ℚ (N - j) (k - i),
@@ -1327,14 +1334,14 @@ end UniquenessAndCoveringBound
 section ConcreteWitnesses
 
 private theorem krawtchouk_two_three_eval (i d : Fin 4) :
-    (TauCeti.krawtchouk 2 3 i.1 d.1 : ℚ) =
+    (TauCeti.krawtchouk 2 3 i.val d.val : ℚ) =
       ![![(1 : ℚ), 1, 1, 1], ![3, 1, -1, -3], ![3, -1, -1, 3], ![1, -1, 1, -1]] i d := by
   fin_cases i <;> fin_cases d <;> simp [TauCeti.krawtchouk_def, Finset.sum_range_succ, Nat.choose]
 private theorem distTransform_fin_three_of_codeDistCount {C : Set (Fin 3 → ZMod 2)}
     {S : Finset (Fin 3 → ZMod 2)} (hfin : (Set.toFinite C).toFinset = S) {m : ℕ}
     (hcard : Nat.card C = m) (v : Fin 4 → ℕ)
-    (hdd : ∀ d : Fin 4, TauCeti.codeDistCount S d.1 = v d) (i : Fin 4) :
-    distTransform C i.1 = (m : ℚ)⁻¹ * ∑ d : Fin 4, ((v d : ℚ) / (m : ℚ)) *
+    (hdd : ∀ d : Fin 4, TauCeti.codeDistCount S d.val = v d) (i : Fin 4) :
+    distTransform C i.val = (m : ℚ)⁻¹ * ∑ d : Fin 4, ((v d : ℚ) / (m : ℚ)) *
       ![![(1 : ℚ), 1, 1, 1], ![3, 1, -1, -3], ![3, -1, -1, 3], ![1, -1, 1, -1]] i d := by
   rw [distTransform_eq_sum_krawtchouk, Fintype.card_fin, ← Fin.sum_univ_eq_sum_range, hcard]
   congr 1; exact Finset.sum_congr rfl fun d _ ↦ by
@@ -1354,7 +1361,8 @@ private theorem externalDist_eq_one_of_three {C : Set (Fin 3 → ZMod 2)}
   rw [hfilt, Finset.card_singleton]
 private theorem distTransform_fin_three_4_0_12_0 {C : Set (Fin 3 → ZMod 2)}
     {S : Finset (Fin 3 → ZMod 2)} (hfin : (Set.toFinite C).toFinset = S)
-    (hcard : Nat.card C = 4) (hdd : ∀ d : Fin 4, TauCeti.codeDistCount S d.1 = (![4, 0, 12, 0] d)) :
+    (hcard : Nat.card C = 4) (hdd : ∀ d : Fin 4, TauCeti.codeDistCount S d.val =
+        (![4, 0, 12, 0] d)) :
     distTransform C 1 = 0 ∧ distTransform C 2 = 0 ∧ distTransform C 3 = 1 ∧ externalDist C = 1 := by
   have hdt := distTransform_fin_three_of_codeDistCount hfin hcard ![4, 0, 12, 0] hdd
   have h1 : distTransform C 1 = 0 := by have h := hdt 1; norm_num [Fin.sum_univ_four] at h; exact h
@@ -1401,7 +1409,7 @@ theorem witness_nonDistInvCode_fin_three :
       (by decide : (0 : Fin 3 → ZMod 2) ≠ e0)).trans_eq
       (by decide : hammingDist (0 : Fin 3 → ZMod 2) e0 = 1)
     have hge := Set.hammingMinDist_pos_iff.mpr ⟨0, h0, e0, by simp [C], by decide⟩; omega
-  have hdd : ∀ d : Fin 4, TauCeti.codeDistCount S d.1 = (![3, 2, 2, 2] d) := by decide
+  have hdd : ∀ d : Fin 4, TauCeti.codeDistCount S d.val = (![3, 2, 2, 2] d) := by decide
   have hdt := distTransform_fin_three_of_codeDistCount hfin hcard ![3, 2, 2, 2] hdd
   have h1 : distTransform C 1 = 1 / 3 := by
     have h := hdt 1; norm_num [Fin.sum_univ_four] at h; exact h

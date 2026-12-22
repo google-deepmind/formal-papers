@@ -29,6 +29,12 @@ linear inclusion, constant embedding, restriction to open subsets, Laplacian van
 
 * D. Gilbarg and N. S. Trudinger, *Elliptic Partial Differential Equations of Second Order*,
   Springer-Verlag, Berlin, 1983, Chapters 2 and 4.
+
+## References
+
+* Riccardo Molinarolo, *Existence of solutions for a singularly perturbed nonlinear
+  non-autonomous transmission problem*, arXiv:2211.12533 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -110,7 +116,7 @@ theorem toSubmodule_injective :
 
 /-- The underlying element in `ClosureC1Holder α U ℝ`. -/
 def toClosureC1Holder (u : HarmonicClosureC1Holder α U) : ClosureC1Holder α U ℝ :=
-  u.toSubmodule.1
+  u.toSubmodule.val
 
 /-- `toClosureC1Holder` is injective. -/
 theorem toClosureC1Holder_injective :
@@ -243,7 +249,7 @@ def gradHolder (u : HarmonicClosureC1Holder α U) :
 /-- The zero-extension of `u : HarmonicClosureC1Holder α U` is harmonic on `interior U`. -/
 theorem harmonicOnNhd_extZero (u : HarmonicClosureC1Holder α U) :
     HarmonicOnNhd u.toClosureC1Holder.extZero (interior U) :=
-  u.toSubmodule.2
+  u.toSubmodule.property
 
 /-- Construct `HarmonicClosureC1Holder α U` from `u : ClosureC1Holder α U ℝ` whose zero-extension
 is harmonic on `interior U`. -/
@@ -336,7 +342,7 @@ def restrictCLM {V U : Set E} (hV : IsOpen V) (hVU : V ⊆ U) :
               ClosureC1Holder.extZero_of_mem _ (subset_closure (hVU hy))]
             exact ClosureC1Holder.restrictCLM_apply hV hVU u.toClosureC1Holder
               ⟨y, subset_closure hy⟩
-          exact (harmonicAt_congr_nhds hev).mpr (u.toSubmodule.2 x hxU)⟩⟩
+          exact (harmonicAt_congr_nhds hev).mpr (u.toSubmodule.property x hxU)⟩⟩
       map_add' := fun u v ↦ by
         apply toClosureC1Holder_injective
         change ClosureC1Holder.restrictCLM hV hVU (u.toClosureC1Holder + v.toClosureC1Holder) =
@@ -357,9 +363,9 @@ def restrictCLM {V U : Set E} (hV : IsOpen V) (hVU : V ⊆ U) :
 
 @[simp] theorem restrictCLM_apply {V U : Set E} (hV : IsOpen V) (hVU : V ⊆ U)
     (u : HarmonicClosureC1Holder α U) (z : closure V) :
-    restrictCLM (α := α) hV hVU u z = u ⟨z.1, closure_mono hVU z.2⟩ := by
+    restrictCLM (α := α) hV hVU u z = u ⟨z.val, closure_mono hVU z.property⟩ := by
   change ClosureC1Holder.restrictCLM hV hVU u.toClosureC1Holder z =
-    u.toClosureC1Holder ⟨z.1, closure_mono hVU z.2⟩
+    u.toClosureC1Holder ⟨z.val, closure_mono hVU z.property⟩
   exact ClosureC1Holder.restrictCLM_apply hV hVU u.toClosureC1Holder z
 
 open Laplacian in
@@ -369,7 +375,7 @@ there exists `u ∈ HarmonicClosureC1Holder α (ball 0 1)` agreeing with `L` on 
 theorem exists_nontrivial_harmonicClosureC1Holder_ball {α : ℝ≥0} (hα : (α : ℝ) ≤ 1)
     (L : E →L[ℝ] ℝ) :
     ∃ u : HarmonicClosureC1Holder α (ball (0 : E) 1),
-      ∀ z : closure (ball (0 : E) 1), u z = L z.1 := by
+      ∀ z : closure (ball (0 : E) 1), u z = L z.val := by
   obtain ⟨u₀, hval, _⟩ :=
     ClosureC1Holder.exists_nontrivial_closureC1Holder_ball (E := E) (α := α) hα L
   have hL_harm : HarmonicOnNhd L (univ : Set E) := fun x _ ↦ by

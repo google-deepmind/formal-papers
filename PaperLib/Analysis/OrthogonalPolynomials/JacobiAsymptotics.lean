@@ -7,6 +7,7 @@ import PaperLib.Analysis.OrthogonalPolynomials.JacobiBernstein
 import PaperLib.Analysis.OrthogonalPolynomials.JacobiBernstein.Prufer
 import PaperLib.Analysis.OrthogonalPolynomials.JacobiShift
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.Topology.Algebra.Polynomial
 
 /-!
@@ -33,6 +34,12 @@ Szegő's (1933) weighted `L¹` asymptotic for `√p ∫_0^1 (1 - s)^μ (1 + s)^�
 * `Polynomial.sum_jacobiPoly_eq_jacobiPoly_add_one_one`,
   `Polynomial.sum_jacobiPoly_eq_jacobiPoly_add_one_sharpness`,
   `Polynomial.tendsto_sqrt_mul_integral_legendre_abs`: degree-one, sharpness, and Legendre checks.
+
+## References
+
+* Andreas Defant, Daniel Galicer, Martín Mansilla, Mieczysław Mastyło, Santiago Muro,
+  *Ryll-Wojtaszczyk Formulas for bihomogeneous polynomials on the sphere*, arXiv:2411.12579
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1027,8 +1034,9 @@ private lemma abs_integral_abs_cos_sub_le {c d ω : ℝ} (hcd : c ≤ d) (hω : 
   have hc : Continuous fun u : ℝ ↦ |Real.cos u| := Real.continuous_cos.abs
   have hnat : ∀ x : ℝ, ∀ k : ℕ, ∫ t in x..(x + (k : ℝ) * Real.pi), |Real.cos t| = 2 * (k : ℝ) := by
     have hper1 : ∀ y : ℝ, ∫ t in y..(y + Real.pi), |Real.cos t| = 2 := fun y ↦ by
-      rw [(show Function.Periodic (fun t : ℝ ↦ |Real.cos t|) Real.pi from fun t ↦ by
-          simp [Real.cos_add_pi]).intervalIntegral_add_eq y (-(Real.pi / 2)),
+      have hper : Function.Periodic (fun t : ℝ ↦ |Real.cos t|) Real.pi := fun t ↦ by
+        simp [Real.cos_add_pi]
+      rw [hper.intervalIntegral_add_eq y (-(Real.pi / 2)),
         show -(Real.pi / 2) + Real.pi = Real.pi / 2 by ring,
         intervalIntegral.integral_congr (g := Real.cos) fun t ht ↦ by
           rw [Set.uIcc_of_le (by linarith [Real.pi_pos])] at ht

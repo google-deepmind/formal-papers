@@ -37,6 +37,11 @@ attraction infinitely often, along with quadratic and quartic potential examples
   `ProbabilityTheory.exists_tendsto_of_isAsymptoticallyStable_ode_noise_and_not`: quadratic and
   quartic potentials, local-vs-global Lipschitz separation, and positive/negative ODE stability
   examples on `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Shiru Li, Yong Xia, Zi Xu, *Simultaneous perturbation stochastic approximation: towards
+  one-measurement per iteration*, arXiv:2203.03075 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

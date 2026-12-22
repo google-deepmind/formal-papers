@@ -316,7 +316,7 @@ theorem exists_tendsto_hankel_sum_double_integral {f : ℝ → ℂ}
   · have hu0 : u = 0 := funext fun x ↦ image_eq_zero_of_notMem_tsupport (by simp [hempty])
     refine ⟨fun _ ↦ 0, fun _ ↦ Fin.elim0, fun _ ↦ Fin.elim0, fun _ j ↦ Fin.elim0 j, ?_⟩
     simp [hu0]
-  obtain ⟨x₀, hx₀⟩ := Set.nonempty_iff_ne_empty.mpr hempty
+  obtain ⟨x₀, hx₀⟩ := Set.ne_empty_iff_nonempty.mp hempty
   obtain ⟨a₀, ha₀_mem, ha₀_min⟩ := hu_supp.isCompact.exists_isLeast ⟨x₀, hx₀⟩
   obtain ⟨b₀, hb₀_mem, hb₀_max⟩ := hu_supp.isCompact.exists_isGreatest ⟨x₀, hx₀⟩
   have ha₀_pos : 0 < a₀ := hu_pos ha₀_mem

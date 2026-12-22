@@ -57,6 +57,11 @@ additive Haar measure.
   `MeasureTheory.setIntegral_mul_norm_gradient_ge_hardy_one_of_locallyLipschitzOn`
 * `MeasureTheory.setIntegral_deriv_abs_ge_hardy_one_locallyLipschitz_witness`,
   `MeasureTheory.setIntegral_deriv_abs_ge_div_abs_locallyLipschitz_witness`
+
+## References
+
+* Xia Huang, Dong Ye, *On Sharp Anisotropic Hardy Inequalities*, arXiv:2411.12322 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -316,7 +321,7 @@ theorem setIntegral_euclideanDiv_eq_zero_of_locallyLipschitzOn {Ω : Set E} (hΩ
     have hzero : ∀ x ∈ Ω, ⟪gradient χ x, F x⟫_ℝ = 0 := fun x _ ↦ by
       by_cases hx : x ∈ tsupport F
       · have hconst : χ =ᶠ[𝓝 x] fun _ ↦ (1 : ℝ) := hχ1 x hx
-        have hfd : fderiv ℝ χ x = 0 := by rw [hconst.fderiv_eq, fderiv_fun_const]; rfl
+        have hfd : fderiv ℝ χ x = 0 := by rw [hconst.fderiv_eq, fderiv_fun_const]
         simp [gradient, hfd]
       · simp [image_eq_zero_of_notMem_tsupport hx]
     rw [setIntegral_congr_fun hΩ.measurableSet hzero, integral_zero]

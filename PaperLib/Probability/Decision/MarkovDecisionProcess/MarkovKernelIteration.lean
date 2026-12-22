@@ -42,6 +42,12 @@ processes:
   `ProbabilityTheory.condExp_two_step_markovPow`,
   `ProbabilityTheory.condExp_mul_two_step_markovPow`
 * `ProbabilityTheory.exists_nontrivial_markovPow_witness`
+
+## References
+
+* Donghao Ying, Yunkai Zhang, Yuhao Ding, Alec Koppel, Javad Lavaei, *Scalable Primal-Dual
+  Actor-Critic Method for Safe Multi-Agent RL with General Utilities*, arXiv:2305.17568 (2023)
+  (source licensed under CC0 1.0).
 -/
 
 public section
@@ -303,11 +309,11 @@ theorem exists_nontrivial_markovPow_witness :
       (markovPow K 2 0 0).toReal = 5 / 8 ∧
       (TauCeti.Probability.markovChainLaw
           (Measure.dirac (0 : Fin 2)) (Kernel.ofPMF K))[
-          fun ω : ℕ → Fin 2 ↦ ((ω 2).1 : ℝ) |
+          fun ω : ℕ → Fin 2 ↦ ((ω 2).val : ℝ) |
             Filtration.piLE (X := fun _ : ℕ ↦ Fin 2) 0] =ᵐ[
             TauCeti.Probability.markovChainLaw
               (Measure.dirac (0 : Fin 2)) (Kernel.ofPMF K)]
-        fun ω ↦ ∑ x' : Fin 2, (markovPow K 2 (ω 0) x').toReal * (x'.1 : ℝ) := by
+        fun ω ↦ ∑ x' : Fin 2, (markovPow K 2 (ω 0) x').toReal * (x'.val : ℝ) := by
   let K : Fin 2 → PMF (Fin 2) := fun x ↦
     PMF.ofFintype (fun x' ↦ ENNReal.ofReal (if x' = x then (3 / 4 : ℝ) else 1 / 4)) (by
       rw [← ENNReal.ofReal_sum_of_nonneg fun x' _ ↦ by split_ifs <;> norm_num]
@@ -328,7 +334,7 @@ theorem exists_nontrivial_markovPow_witness :
   · exact condExp_markovPow K
       (fun k ↦ Filtration.adapted_piLE (X := fun _ : ℕ ↦ Fin 2) k)
       (condExp_eval_succ_markovChainLaw_ofPMF (Measure.dirac (0 : Fin 2)) K) 0 2
-      (fun x : Fin 2 ↦ (x.1 : ℝ))
+      (fun x : Fin 2 ↦ (x.val : ℝ))
 
 end ProbabilityTheory
 

@@ -6,6 +6,7 @@ public import Mathlib.Analysis.Normed.Group.BallSphere
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 
 import TauCeti.Analysis.Matrix.Eigenvalues.Continuous
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # Measurable Unit Eigenvectors and Simple-Eigenspace Uniqueness for Real Symmetric Matrices
@@ -39,6 +40,11 @@ uniqueness up to sign `±1` and orthonormality across ascending eigenvalue indic
   unit-sphere uniqueness, orthonormality, and Parseval coordinate square-sum identities.
 - `Matrix.symmFinTwoWitness`: concrete non-diagonal `2 × 2` symmetric matrix with simple spectrum
   `{3 / 10, 7 / 10}` witnessing the selector.
+
+## References
+
+* Raphael Ducatez, *Random centers of localization for random operators*, arXiv:2406.07035
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -113,7 +119,7 @@ theorem continuous_symmEigenvalueInc (i : Fin (Fintype.card n)) :
     Continuous (fun A : Matrix n n ℝ ↦ symmEigenvalueInc A i) := by
   have heq : (fun A : Matrix n n ℝ ↦ symmEigenvalueInc A i) =
       (fun v : Fin (Fintype.card n) → ℝ ↦ v i.rev) ∘
-        (fun M : {M : Matrix n n ℝ // M.IsHermitian} ↦ M.2.eigenvalues₀) ∘
+        (fun M : {M : Matrix n n ℝ // M.IsHermitian} ↦ M.property.eigenvalues₀) ∘
         (fun A : Matrix n n ℝ ↦ ⟨symmPart A, isHermitian_of_isSymm (isSymm_symmPart A)⟩) := rfl
   rw [heq]
   exact (continuous_apply i.rev).comp ((continuous_eigenvalues₀ (n := n) (𝕜 := ℝ)).comp
@@ -534,7 +540,7 @@ theorem measurable_symmUnitEigenvector (i : Fin (Fintype.card n)) :
 theorem sum_sq_symmUnitEigenvector (A : Matrix n n ℝ) (i : Fin (Fintype.card n)) :
     ∑ x : n, ((symmUnitEigenvector A i : EuclideanSpace ℝ n) x) ^ 2 = 1 := by
   have hnorm : ‖(symmUnitEigenvector A i : EuclideanSpace ℝ n)‖ = 1 :=
-    mem_sphere_zero_iff_norm.mp (symmUnitEigenvector A i).2
+    mem_sphere_zero_iff_norm.mp (symmUnitEigenvector A i).property
   have hsq : ‖(symmUnitEigenvector A i : EuclideanSpace ℝ n)‖ ^ 2 = 1 := by rw [hnorm, one_pow]
   rw [EuclideanSpace.norm_sq_eq] at hsq
   simpa only [Real.norm_eq_abs, sq_abs] using hsq
@@ -577,7 +583,7 @@ theorem IsSymm.exists_eq_smul_symmUnitEigenvector {A : Matrix n n ℝ} (hA : A.I
     eq_inner_eigenvectorBasis_smul hA hsimple (hA.mulVec_symmUnitEigenvector hsimple i)
   have hv' : WithLp.toLp 2 v = β • b₀ := eq_inner_eigenvectorBasis_smul hA hsimple hv
   have hnorm_u : ‖(symmUnitEigenvector A i : EuclideanSpace ℝ n)‖ = 1 :=
-    mem_sphere_zero_iff_norm.mp (symmUnitEigenvector A i).2
+    mem_sphere_zero_iff_norm.mp (symmUnitEigenvector A i).property
   have hα_ne : α ≠ 0 := by
     intro h0; rw [h0, zero_smul] at hu; rw [hu, norm_zero] at hnorm_u; norm_num at hnorm_u
   exact ⟨β * α⁻¹, by rw [hv', hu, smul_smul, mul_assoc, inv_mul_cancel₀ hα_ne, mul_one]⟩
@@ -593,9 +599,9 @@ theorem IsSymm.mulVec_unitSphere_eq_smul_iff {A : Matrix n n ℝ} (hA : A.IsSymm
       u = symmUnitEigenvector A i ∨ u = -symmUnitEigenvector A i := by
   refine ⟨fun hu ↦ ?_, fun h ↦ ?_⟩
   · obtain ⟨c, hc⟩ := hA.exists_eq_smul_symmUnitEigenvector hsimple hu
-    have hnorm_u : ‖(u : EuclideanSpace ℝ n)‖ = 1 := mem_sphere_zero_iff_norm.mp u.2
+    have hnorm_u : ‖(u : EuclideanSpace ℝ n)‖ = 1 := mem_sphere_zero_iff_norm.mp u.property
     have hnorm_s : ‖(symmUnitEigenvector A i : EuclideanSpace ℝ n)‖ = 1 :=
-      mem_sphere_zero_iff_norm.mp (symmUnitEigenvector A i).2
+      mem_sphere_zero_iff_norm.mp (symmUnitEigenvector A i).property
     have habs : |c| = 1 := by
       have h1 : ‖(u : EuclideanSpace ℝ n)‖ =
           ‖c • (symmUnitEigenvector A i : EuclideanSpace ℝ n)‖ :=
@@ -642,7 +648,8 @@ theorem IsSymm.orthonormal_symmUnitEigenvector {A : Matrix n n ℝ} (hA : A.IsSy
     Orthonormal ℝ (fun i : Fin (Fintype.card n) ↦
       (symmUnitEigenvector A i : EuclideanSpace ℝ n)) := by
   let hH := isHermitian_iff_isSymm.mpr hA
-  refine ⟨fun i ↦ mem_sphere_zero_iff_norm.mp (symmUnitEigenvector A i).2, fun {i j} hij ↦ ?_⟩
+  refine ⟨fun i ↦ mem_sphere_zero_iff_norm.mp
+      (symmUnitEigenvector A i).property, fun {i j} hij ↦ ?_⟩
   let e : Fin (Fintype.card n) ≃ n := (Fin.revPerm : Equiv.Perm _).trans
     (Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card n)))
   have horth_b : ⟪hH.eigenvectorBasis (e i), hH.eigenvectorBasis (e j)⟫_ℝ = 0 :=
@@ -757,7 +764,7 @@ theorem eigenvaluesInc_symmFinTwoWitness_zero :
   have hi₀_eq : i₀ = 0 := by
     fin_cases i₀
     · rfl
-    · have hle := hmono (Fin.le_def.mpr (Nat.le_of_lt_succ i₁.2) : i₁ ≤ ⟨1, by decide⟩)
+    · have hle := hmono (Fin.le_def.mpr (Nat.le_of_lt_succ i₁.isLt) : i₁ ≤ ⟨1, by decide⟩)
       linarith
   exact hi₀_eq ▸ hi₀
 

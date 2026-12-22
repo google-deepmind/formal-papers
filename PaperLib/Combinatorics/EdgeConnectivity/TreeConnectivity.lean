@@ -18,6 +18,12 @@ multigraphs `G : Graph α β`, defines $m$-tree-connectivity (`Graph.IsTreeConne
 structural properties, edge-connectivity and minimum-degree bounds, and Nash–Williams–Tutte
 partition characterization, and establishes component non-cut leaf matchings and fundamental
 spanning-tree edge exchange.
+
+## References
+
+* Morteza Hasanvand, *The existence of $m$-tree-connected $(g,f+f'-m)$-factors using
+  $(g,f)$-factors and $m$-tree-connected $(m,f')$-factors*, arXiv:2205.06717 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -502,32 +508,32 @@ variable {α : Type u} {β : Type v}
 
 /-- Any ambient endpoint of an edge belonging to a connected component `C` lies in `V(C.1)`. -/
 theorem ConnectedComponent.mem_vertexSet_of_mem_edgeSet_of_inc {G : Graph α β}
-    {C : G.ConnectedComponent} {e : β} {z : α} (he : e ∈ E(C.1)) (hz : G.Inc e z) :
-    z ∈ V(C.1) := by
-  obtain ⟨x, y, hxy⟩ := C.1.exists_isLink_of_mem_edgeSet he
+    {C : G.ConnectedComponent} {e : β} {z : α} (he : e ∈ E(C.val)) (hz : G.Inc e z) :
+    z ∈ V(C.val) := by
+  obtain ⟨x, y, hxy⟩ := C.val.exists_isLink_of_mem_edgeSet he
   rcases hz.eq_or_eq_of_isLink (hxy.mono C.property.le) with rfl | rfl
   · exact hxy.left_mem
   · exact hxy.right_mem
 
 /-- Two connected components of `G` sharing an edge are equal. -/
 theorem ConnectedComponent.eq_of_mem_edgeSet {G : Graph α β} {C₁ C₂ : G.ConnectedComponent}
-    {e : β} (h₁ : e ∈ E(C₁.1)) (h₂ : e ∈ E(C₂.1)) : C₁ = C₂ := by
-  obtain ⟨x, _, hxy⟩ := C₁.1.exists_isLink_of_mem_edgeSet h₁
+    {e : β} (h₁ : e ∈ E(C₁.val)) (h₂ : e ∈ E(C₂.val)) : C₁ = C₂ := by
+  obtain ⟨x, _, hxy⟩ := C₁.val.exists_isLink_of_mem_edgeSet h₁
   exact ConnectedComponent.eq_of_mem_of_mem hxy.left_mem
     (C₂.mem_vertexSet_of_mem_edgeSet_of_inc h₂ (hxy.mono C₁.property.le).inc_left)
 
 private theorem not_isCutVertex_of_connected_deleteVerts_component {F : Graph α β}
-    {C : F.ConnectedComponent} {x : α} (hxC : x ∈ V(C.1))
-    (hconn : (C.1.deleteVerts {x}).Connected) : ¬ F.IsCutVertex x := by
+    {C : F.ConnectedComponent} {x : α} (hxC : x ∈ V(C.val))
+    (hconn : (C.val.deleteVerts {x}).Connected) : ¬ F.IsCutVertex x := by
   intro hcut
   obtain ⟨u, z, hux, hzx, huz, hnr⟩ := isCutVertex_def.mp hcut
-  by_cases huC : u ∈ V(C.1)
-  · have hzC : z ∈ V(C.1) := by
+  by_cases huC : u ∈ V(C.val)
+  · have hzC : z ∈ V(C.val) := by
       have hCeq := C.eq_connectedComponentOf huC
       rwa [hCeq, mem_vertexSet_connectedComponentOf_iff]
-    have hu' : u ∈ V(C.1.deleteVerts {x}) := by simp [huC, hux]
-    have hz' : z ∈ V(C.1.deleteVerts {x}) := by simp [hzC, hzx]
-    have hle : C.1.deleteVerts {x} ≤ F.deleteVerts {x} :=
+    have hu' : u ∈ V(C.val.deleteVerts {x}) := by simp [huC, hux]
+    have hz' : z ∈ V(C.val.deleteVerts {x}) := by simp [hzC, hzx]
+    have hle : C.val.deleteVerts {x} ≤ F.deleteVerts {x} :=
       ⟨by
         rw [vertexSet_deleteVerts, vertexSet_deleteVerts]
         exact sdiff_subset_sdiff_left C.property.le.vertexSet_mono, fun e a b h ↦ by
@@ -540,7 +546,7 @@ private theorem not_isCutVertex_of_connected_deleteVerts_component {F : Graph α
     subst hwx
     obtain ⟨q, _, rfl⟩ := Walk.mem_support_iff_exists_append.mp hw
     have hxF : w ∈ V(F) := C.property.le.vertexSet_mono hxC
-    have huC' : u ∈ V(C.1) := by
+    have huC' : u ∈ V(C.val) := by
       rw [C.eq_connectedComponentOf hxC, mem_vertexSet_connectedComponentOf_iff hxF]
       exact (q.reachable huF).symm
     exact huC huC'
@@ -548,56 +554,56 @@ private theorem not_isCutVertex_of_connected_deleteVerts_component {F : Graph α
 /-- Existence of a matching choosing a non-cut-incident edge per nontrivial component. -/
 theorem exists_isMatching_component_nonCutVertex {F : Graph α β} [Finite V(F)] :
     ∃ M : Set E(F), F.IsMatching M ∧
-      (∀ C : F.ConnectedComponent, V(C.1).Nontrivial → ∃! e : E(F), e ∈ M ∧ e.1 ∈ E(C.1)) ∧
-      (∀ e ∈ M, ∃ x, F.Inc e.1 x ∧ ¬ F.IsCutVertex x) := by
-  have hcomp : ∀ C : {C : F.ConnectedComponent // V(C.1).Nontrivial},
-      ∃ e : E(F), e.1 ∈ E(C.1.1) ∧ (∀ z, ¬ F.IsLoopAt e.1 z) ∧
-        ∃ x, F.Inc e.1 x ∧ ¬ F.IsCutVertex x := by
+      (∀ C : F.ConnectedComponent, V(C.val).Nontrivial → ∃! e : E(F), e ∈ M ∧ e.val ∈ E(C.val)) ∧
+      (∀ e ∈ M, ∃ x, F.Inc e.val x ∧ ¬ F.IsCutVertex x) := by
+  have hcomp : ∀ C : {C : F.ConnectedComponent // V(C.val).Nontrivial},
+      ∃ e : E(F), e.val ∈ E(C.val.val) ∧ (∀ z, ¬ F.IsLoopAt e.val z) ∧
+        ∃ x, F.Inc e.val x ∧ ¬ F.IsCutVertex x := by
     rintro ⟨C, hCnt⟩
-    have hVCfin : Finite V(C.1) := C.property.le.finite_vertexSet
-    obtain ⟨T, hT⟩ := C.1.connected_iff_exists_isSpanningTree.mp C.property.connected
+    have hVCfin : Finite V(C.val) := C.property.le.finite_vertexSet
+    obtain ⟨T, hT⟩ := C.val.connected_iff_exists_isSpanningTree.mp C.property.connected
     have hVTfin : Finite V(T) := hT.le.finite_vertexSet
     have hcard : 2 ≤ V(T).ncard := by
       obtain ⟨u, hu, v, hv, huv⟩ := hCnt
       rw [hT.vertexSet_eq, ← ncard_pair huv]
-      exact ncard_le_ncard (pair_subset hu hv) (Set.toFinite V(C.1))
+      exact ncard_le_ncard (pair_subset hu hv) (Set.toFinite V(C.val))
     obtain ⟨x, w, hxw, hxleaf, hwleaf⟩ := hT.isTree.exists_ne_isLeaf hcard
     have hne_del : (V(T) \ {x}).Nonempty := ⟨w, hwleaf.vertex_mem, hxw.symm⟩
     have hTdel : (T.deleteVerts {x}).IsTree :=
       hT.isTree.isTree_deleteVerts_singleton_of_isLeaf hxleaf hne_del
-    have hspan_del : T.deleteVerts {x} ≤s C.1.deleteVerts {x} :=
+    have hspan_del : T.deleteVerts {x} ≤s C.val.deleteVerts {x} :=
       ⟨⟨by rw [vertexSet_deleteVerts, vertexSet_deleteVerts, hT.vertexSet_eq], fun e a b h ↦ by
         rw [deleteVerts_isLink] at h ⊢
         exact ⟨h.1.mono hT.le, h.2⟩⟩,
         by rw [vertexSet_deleteVerts, vertexSet_deleteVerts, hT.vertexSet_eq]⟩
-    have hCdel_conn : (C.1.deleteVerts {x}).Connected :=
+    have hCdel_conn : (C.val.deleteVerts {x}).Connected :=
       ((isSpanningTree_def _ _).mpr ⟨hspan_del, hTdel⟩).connected
-    have hxC : x ∈ V(C.1) := hT.vertexSet_eq ▸ hxleaf.vertex_mem
+    have hxC : x ∈ V(C.val) := hT.vertexSet_eq ▸ hxleaf.vertex_mem
     have hncut : ¬ F.IsCutVertex x :=
       not_isCutVertex_of_connected_deleteVerts_component hxC hCdel_conn
     obtain ⟨⟨e₀, he₀x, _⟩, _⟩ := isLeaf_iff_existsUnique_inc_and_not_isLoopAt.mp hxleaf
     have hTF : T ≤ F := hT.le.trans C.property.le
-    have he₀C : e₀ ∈ E(C.1) := hT.le.edgeSet_mono he₀x.edge_mem
+    have he₀C : e₀ ∈ E(C.val) := hT.le.edgeSet_mono he₀x.edge_mem
     have he₀F : e₀ ∈ E(F) := C.property.le.edgeSet_mono he₀C
     refine ⟨⟨e₀, he₀F⟩, he₀C, fun z hz ↦ ?_, x, he₀x.mono hTF, hncut⟩
     exact hT.isTree.loopless.not_isLoopAt e₀ z ((hTF.isLoopAt_congr he₀x.edge_mem).mpr hz)
-  let sel : {C : F.ConnectedComponent // V(C.1).Nontrivial} → E(F) := fun C ↦ (hcomp C).choose
-  have hsel_mem : ∀ C, (sel C).1 ∈ E(C.1.1) := fun C ↦ (hcomp C).choose_spec.1
-  have hsel_nloop : ∀ C z, ¬ F.IsLoopAt (sel C).1 z := fun C ↦ (hcomp C).choose_spec.2.1
-  have hsel_ncut : ∀ C, ∃ x, F.Inc (sel C).1 x ∧ ¬ F.IsCutVertex x :=
+  let sel : {C : F.ConnectedComponent // V(C.val).Nontrivial} → E(F) := fun C ↦ (hcomp C).choose
+  have hsel_mem : ∀ C, (sel C).val ∈ E(C.val.val) := fun C ↦ (hcomp C).choose_spec.1
+  have hsel_nloop : ∀ C z, ¬ F.IsLoopAt (sel C).val z := fun C ↦ (hcomp C).choose_spec.2.1
+  have hsel_ncut : ∀ C, ∃ x, F.Inc (sel C).val x ∧ ¬ F.IsCutVertex x :=
     fun C ↦ (hcomp C).choose_spec.2.2
   refine ⟨range sel, isMatching_def.mpr ⟨?_, ?_⟩, ?_, ?_⟩
   · rintro _ ⟨C, rfl⟩ z
     exact hsel_nloop C z
   · rintro _ ⟨C₁, rfl⟩ _ ⟨C₂, rfl⟩ hne z ⟨hz₁, hz₂⟩
-    have hCeq : C₁.1 = C₂.1 := ConnectedComponent.eq_of_mem_of_mem
-      (C₁.1.mem_vertexSet_of_mem_edgeSet_of_inc (hsel_mem C₁) hz₁)
-      (C₂.1.mem_vertexSet_of_mem_edgeSet_of_inc (hsel_mem C₂) hz₂)
+    have hCeq : C₁.val = C₂.val := ConnectedComponent.eq_of_mem_of_mem
+      (C₁.val.mem_vertexSet_of_mem_edgeSet_of_inc (hsel_mem C₁) hz₁)
+      (C₂.val.mem_vertexSet_of_mem_edgeSet_of_inc (hsel_mem C₂) hz₂)
     exact hne (congrArg sel (Subtype.ext hCeq))
   · intro C hCnt
     refine ⟨sel ⟨C, hCnt⟩, ⟨⟨⟨C, hCnt⟩, rfl⟩, hsel_mem ⟨C, hCnt⟩⟩, ?_⟩
     rintro _ ⟨⟨C', rfl⟩, heC⟩
-    have hCeq : C'.1 = C := ConnectedComponent.eq_of_mem_edgeSet (hsel_mem C') heC
+    have hCeq : C'.val = C := ConnectedComponent.eq_of_mem_edgeSet (hsel_mem C') heC
     exact congrArg sel (Subtype.ext hCeq)
   · rintro _ ⟨C, rfl⟩
     exact hsel_ncut C

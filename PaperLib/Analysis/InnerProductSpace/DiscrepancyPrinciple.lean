@@ -53,6 +53,12 @@ operators.
   `tendsto_tikhonovOp_discrepancyParam_zero`.
 - Concrete witnesses: `tikhonovResidual_id_real`, `tikhonovResidualNorm_id_real`,
   `discrepancyParam_id_real`, `exists_discrepancyPrinciple_finTwo_witness`.
+
+## References
+
+* Davide Bianchi, Davide Evangelista, Stefano Aleotti, Marco Donatelli, Elena Loli Piccolomini,
+  et al., *A data-dependent regularization method based on the graph Laplacian*,
+  arXiv:2312.16936 (2023) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section

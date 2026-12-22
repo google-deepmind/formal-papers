@@ -38,6 +38,11 @@ coprime prime-power factorizations on top of `PrimePowerBound` and `WeilBound`:
   `Int.norm_kloostermanSum_le_two_pow_primeFactors_of_odd`,
   `Int.norm_kloostermanSum_le_card_divisors`
 - `Int.not_forall_norm_kloostermanSum_le_two_pow_primeFactors`
+
+## References
+
+* Dimitrios Chatzakos, Gergely Harcos, Ikuya Kaneko, *The Prime Geodesic Theorem in Arithmetic
+  Progressions*, arXiv:2309.04186 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

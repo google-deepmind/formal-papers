@@ -1364,20 +1364,20 @@ theorem springerDualInv_isRigidSpecialTypeC {n : ℕ} {ν : (2 * n + 1).Partitio
 @[expose] noncomputable def springerDualRigidSpecialEquiv (n : ℕ) :
     {μ : (2 * n).Partition // μ.IsRigidSpecialTypeC} ≃
       {ν : (2 * n + 1).Partition // ν.IsRigidSpecialTypeB} where
-  toFun μ := ⟨μ.1.springerDual, springerDual_isRigidSpecialTypeB μ.2⟩
-  invFun ν := ⟨ν.1.springerDualInv, springerDualInv_isRigidSpecialTypeC ν.2⟩
-  left_inv μ := Subtype.ext (springerDual_leftInverse μ.2.2)
-  right_inv ν := Subtype.ext (springerDual_rightInverse ν.2.2)
+  toFun μ := ⟨μ.val.springerDual, springerDual_isRigidSpecialTypeB μ.property⟩
+  invFun ν := ⟨ν.val.springerDualInv, springerDualInv_isRigidSpecialTypeC ν.property⟩
+  left_inv μ := Subtype.ext (springerDual_leftInverse μ.property.2)
+  right_inv ν := Subtype.ext (springerDual_rightInverse ν.property.2)
 
 @[simp]
 theorem springerDualRigidSpecialEquiv_apply {n : ℕ}
     (μ : {μ : (2 * n).Partition // μ.IsRigidSpecialTypeC}) :
-    (springerDualRigidSpecialEquiv n μ).1 = μ.1.springerDual := rfl
+    (springerDualRigidSpecialEquiv n μ).val = μ.val.springerDual := rfl
 
 @[simp]
 theorem springerDualRigidSpecialEquiv_symm_apply {n : ℕ}
     (ν : {ν : (2 * n + 1).Partition // ν.IsRigidSpecialTypeB}) :
-    ((springerDualRigidSpecialEquiv n).symm ν).1 = ν.1.springerDualInv := rfl
+    ((springerDualRigidSpecialEquiv n).symm ν).val = ν.val.springerDualInv := rfl
 
 /-- **Canonical quotient of a rigid special type-$C$ orbit** (`prop:nilp-rigid-special-quotient`,
 `canonical-quotient-rigid-special`): `q_C(μ) = |distinctEvenParts μ|`. -/

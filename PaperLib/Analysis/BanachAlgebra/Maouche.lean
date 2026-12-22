@@ -57,6 +57,11 @@ containing the exponential image `Set.range NormedSpace.exp`:
   `NormedAlgebra.IsMultiplicativeSpectralOn.apply_exp_eq`.
 * `NormedAlgebra.maouche_theorem`,
   `NormedAlgebra.IsMultiplicativeSpectral.apply_exp_eq`.
+
+## References
+
+* Nahid Bayati, Fereshteh Sady, *Multiplicative spectral functions on some Banach function
+  algebras*, arXiv:2605.04575 (2026) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -177,7 +182,13 @@ theorem IsMultiplicativeSpectralOn.norm_apply_sub_one_le {G : Subgroup Aˣ} {φ 
     convert hsp using 1
     rw [map_sub, map_one]
     abel_nf
-  exact spectrum.norm_le_norm_mul_of_mem hmem
+  by_cases hA : Nontrivial A
+  · exact (spectrum.norm_le_norm_of_mem hmem).trans
+      (le_mul_of_one_le_right (norm_nonneg _) (one_le_norm_one A))
+  · rw [not_nontrivial_iff_subsingleton] at hA
+    exact absurd hmem (by
+      rw [spectrum.mem_iff, not_not, isUnit_iff_exists_inv]
+      exact ⟨0, Subsingleton.elim _ _⟩)
 
 end SpectralBound
 
@@ -909,7 +920,7 @@ private lemma expGen_mem_spectrum {G : Subgroup Aˣ}
       rfl
     rw [hcast]
     abel_nf
-  exact (spectrum.isClosed a).mem_of_tendsto hseq_lim hseq_mem
+  exact (spectrum.isClosed ℂ a).mem_of_tendsto hseq_lim hseq_mem
 
 /-- Complex homogeneity `expGen (Complex.I • a) = Complex.I * expGen a` for all `a : A`. -/
 private lemma expGen_complex_I_smul {G : Subgroup Aˣ}
@@ -1007,7 +1018,7 @@ private lemma expGen_complex_I_smul {G : Subgroup Aˣ}
             rw [mul_comm, Complex.mul_conj, Complex.normSq_eq_norm_sq, hc_norm]
             norm_num
           have hc_sq : c ^ 2 = w := by
-            simp only [c, ← Complex.exp_nat_mul]
+            simp only [c, ← Complex.exp_natCast_mul]
             push_cast
             rw [mul_div_cancel₀ _ two_ne_zero, Complex.exp_log hw_ne]
           refine ⟨c, hc_ne, ?_⟩

@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Optimization.BigM.BilinearProduct
 public import PaperLib.Optimization.BigM.IntervalIndicator
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Data.Fintype.Pi
@@ -23,8 +24,10 @@ linearizations over `ℝ`:
   (`Optimization.existsUnique_isFortetLinearized`), implication to `Optimization.IsConjLinearized`,
   and a fractional LP-relaxation gap witness (`Optimization.exists_isFortetLinearized_fractional`).
 - **McCormick linearization of a binary and a bounded continuous variable**:
-  `Optimization.IsMcCormickLinearized`, exactness (`Optimization.isMcCormickLinearized_iff_eq_mul`),
-  uniqueness (`Optimization.existsUnique_isMcCormickLinearized`), bound monotonicity, and sharpness
+  `Optimization.IsMcCormickLinearized` (factored onto `Optimization.IsBinaryBoxMcCormick` via
+  `Optimization.isMcCormickLinearized_iff_isBinaryBoxMcCormick`), exactness
+  (`Optimization.isMcCormickLinearized_iff_eq_mul`), uniqueness
+  (`Optimization.existsUnique_isMcCormickLinearized`), bound monotonicity, and sharpness
   witnesses (`Optimization.exists_isMcCormickLinearized_fractional`,
   `Optimization.not_isMcCormickLinearized_of_gt_upper`).
 - **Generalized Fortet / Adams–Sherali–Forrester multilinear binary products**:
@@ -41,9 +44,15 @@ linearizations over `ℝ`:
   `Optimization.prod_binary_eq_prod_image`, `Optimization.pow_sum_mul_binary`, and
   `Optimization.sum_mul_pow_sum_mul_binary`, reducing arbitrary powers and linear-form products of
   binary variables to linear combinations of squarefree binary monomials.
+
+## References
+
+* Miguel Lejeune, Wenbo Ma, *Drone-Delivery Network for Opioid Overdose -- Nonlinear Integer
+  Queueing-Optimization Models and Methods*, arXiv:2206.14340 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace Optimization
 
@@ -53,6 +62,7 @@ section Fortet
 
 /-- Three-inequality Fortet linearization of `z = y₁ * y₂` (together with `0 ≤ z`):
 `0 ≤ z`, `y₁ + y₂ - 1 ≤ z`, `z ≤ y₁`, and `z ≤ y₂`. -/
+@[expose]
 def IsFortetLinearized (y₁ y₂ z : ℝ) : Prop :=
   0 ≤ z ∧ y₁ + y₂ - 1 ≤ z ∧ z ≤ y₁ ∧ z ≤ y₂
 
@@ -141,83 +151,86 @@ end Fortet
 section McCormick
 
 /-- Four-inequality McCormick / Glover linearization of the product `z = y * x` for binary `y` and
-bounded continuous `x ∈ [l, u]`:
+bounded continuous `x ∈ [l, u]`, factored onto `IsBinaryBoxMcCormick l u x y z`:
 `l * y ≤ z`, `u * (y - 1) + x ≤ z`, `z ≤ u * y`, and `z ≤ l * (y - 1) + x`. -/
+@[expose]
 def IsMcCormickLinearized (l u y x z : ℝ) : Prop :=
-  l * y ≤ z ∧ u * (y - 1) + x ≤ z ∧ z ≤ u * y ∧ z ≤ l * (y - 1) + x
+  IsBinaryBoxMcCormick l u x y z
 
-lemma isMcCormickLinearized_def (l u y x z : ℝ) :
-    IsMcCormickLinearized l u y x z =
-      (l * y ≤ z ∧ u * (y - 1) + x ≤ z ∧ z ≤ u * y ∧ z ≤ l * (y - 1) + x) := rfl
+/-- Direct identification with the canonical two-sided binary box McCormick envelope
+`IsBinaryBoxMcCormick l u x y z`. -/
+theorem isMcCormickLinearized_iff_isBinaryBoxMcCormick (l u y x z : ℝ) :
+    IsMcCormickLinearized l u y x z ↔ IsBinaryBoxMcCormick l u x y z := Iff.rfl
 
 @[simp, grind =]
 lemma isMcCormickLinearized_iff (l u y x z : ℝ) :
     IsMcCormickLinearized l u y x z ↔
-      l * y ≤ z ∧ u * (y - 1) + x ≤ z ∧ z ≤ u * y ∧ z ≤ l * (y - 1) + x := Iff.rfl
+      l * y ≤ z ∧ u * (y - 1) + x ≤ z ∧ z ≤ u * y ∧ z ≤ l * (y - 1) + x := by
+  rw [IsMcCormickLinearized, isBinaryBoxMcCormick_iff]
+  constructor
+  · rintro ⟨h1, h2, h3, h4⟩
+    exact ⟨h1, by linarith, h2, by linarith⟩
+  · rintro ⟨h1, h2, h3, h4⟩
+    exact ⟨h1, h3, by linarith, by linarith⟩
+
+lemma isMcCormickLinearized_def (l u y x z : ℝ) :
+    IsMcCormickLinearized l u y x z =
+      (l * y ≤ z ∧ u * (y - 1) + x ≤ z ∧ z ≤ u * y ∧ z ≤ l * (y - 1) + x) :=
+  propext (isMcCormickLinearized_iff l u y x z)
 
 /-- Exactness of the McCormick linearization: when `y` is binary and `l ≤ x ≤ u`,
 `IsMcCormickLinearized l u y x z` holds if and only if `z = y * x`. -/
 theorem isMcCormickLinearized_iff_eq_mul {l u y x z : ℝ}
     (hy : IsBinary y) (hl : l ≤ x) (hu : x ≤ u) :
     IsMcCormickLinearized l u y x z ↔ z = y * x := by
-  rcases hy with rfl | rfl <;> simp only [isMcCormickLinearized_iff] <;> norm_num
-  · exact ⟨fun h ↦ by linarith, fun h ↦ ⟨by linarith, by linarith, by linarith, by linarith⟩⟩
-  · exact ⟨fun h ↦ by linarith, fun h ↦ ⟨by linarith, by linarith, by linarith, by linarith⟩⟩
+  rw [IsMcCormickLinearized, isBinaryBoxMcCormick_iff_eq_mul hl hu hy, mul_comm]
 
 /-- Existence and uniqueness for McCormick linearization when `y` is binary and `l ≤ x ≤ u`. -/
 theorem existsUnique_isMcCormickLinearized {l u y x : ℝ}
     (hy : IsBinary y) (hl : l ≤ x) (hu : x ≤ u) :
     ∃! z : ℝ, IsMcCormickLinearized l u y x z :=
-  ⟨y * x, (isMcCormickLinearized_iff_eq_mul hy hl hu).mpr rfl,
-    fun _ hz ↦ (isMcCormickLinearized_iff_eq_mul hy hl hu).mp hz⟩
+  existsUnique_isBinaryBoxMcCormick hl hu hy
 
 /-- For binary `y` and `l ≤ x ≤ u`, `y * x` satisfies `IsMcCormickLinearized l u y x`. -/
 theorem isMcCormickLinearized_mul {l u y x : ℝ}
     (hy : IsBinary y) (hl : l ≤ x) (hu : x ≤ u) :
-    IsMcCormickLinearized l u y x (y * x) :=
-  (isMcCormickLinearized_iff_eq_mul hy hl hu).mpr rfl
+    IsMcCormickLinearized l u y x (y * x) := by
+  rw [mul_comm]
+  exact isBinaryBoxMcCormick_mul_self hl hu hy.mem_Icc
 
 /-- When the lower bound is `l = 0`, any feasible `z` is nonnegative. -/
 theorem IsMcCormickLinearized.nonneg_of_zero {u y x z : ℝ}
     (h : IsMcCormickLinearized 0 u y x z) : 0 ≤ z := by
-  have h1 := h.1
-  linarith
+  simpa using h.1
 
 /-- When `l = 0` and `y ≤ 1`, any feasible `z` with `0 ≤ u` satisfies `z ≤ u`. -/
 theorem IsMcCormickLinearized.le_upper_of_zero {u y x z : ℝ}
     (h : IsMcCormickLinearized 0 u y x z) (hu : 0 ≤ u) (hy : y ≤ 1) : z ≤ u :=
-  h.2.2.1.trans (mul_le_of_le_one_right hu hy)
+  h.2.1.trans (mul_le_of_le_one_right hu hy)
 
 /-- Relaxing the box `[l, u]` to `[l', u']` with `l' ≤ l` and `u ≤ u'` preserves
 `IsMcCormickLinearized` whenever `y ∈ [0, 1]`. -/
 theorem IsMcCormickLinearized.mono_bounds {l l' u u' y x z : ℝ}
     (h : IsMcCormickLinearized l u y x z) (hy0 : 0 ≤ y) (hy1 : y ≤ 1)
     (hl : l' ≤ l) (hu : u ≤ u') :
-    IsMcCormickLinearized l' u' y x z := by
-  rcases h with ⟨h1, h2, h3, h4⟩
-  have hy_nonpos : y - 1 ≤ 0 := sub_nonpos.mpr hy1
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · exact (mul_le_mul_of_nonneg_right hl hy0).trans h1
-  · exact (add_le_add_left (mul_le_mul_of_nonpos_right hu hy_nonpos) x).trans h2
-  · exact h3.trans (mul_le_mul_of_nonneg_right hu hy0)
-  · exact h4.trans (add_le_add_left (mul_le_mul_of_nonpos_right hl hy_nonpos) x)
+    IsMcCormickLinearized l' u' y x z :=
+  IsBinaryBoxMcCormick.mono_bounds h hy0 hy1 hl hu
 
 /-- Fractional LP-relaxation gap for McCormick linearization: `(0, 2, 1 / 2, 1, 0)` satisfies
 `IsMcCormickLinearized` while `0 ≠ (1 / 2) * 1`. -/
 theorem exists_isMcCormickLinearized_fractional :
     ∃ l u y x z : ℝ, l ≤ x ∧ x ≤ u ∧ 0 ≤ y ∧ y ≤ 1 ∧
       IsMcCormickLinearized l u y x z ∧ z ≠ y * x := by
-  refine ⟨0, 2, 1 / 2, 1, 0, ?_⟩
-  simp only [isMcCormickLinearized_iff]
-  norm_num
+  obtain ⟨x, y, z, hy, hglov, hne⟩ := exists_isGloverBigM_fractional_gap (M := 2) (by norm_num)
+  exact ⟨0, 2, y, x, z, hglov.nonneg_left, hglov.le_bigM, hy.1.le, hy.2.le,
+    isGloverBigM_iff_isBinaryBoxMcCormick.mp hglov, by rwa [mul_comm]⟩
 
 /-- Sharpness of `x ≤ u`: at `(l, u, y, x) = (0, 1, 1, 2)` with `x > u`, no `z : ℝ` satisfies
 `IsMcCormickLinearized 0 1 1 2 z`. -/
 theorem not_isMcCormickLinearized_of_gt_upper (z : ℝ) :
-    ¬ IsMcCormickLinearized 0 1 1 2 z := by
-  rw [isMcCormickLinearized_iff]
-  intro ⟨_, h2, h3, _⟩
-  linarith
+    ¬ IsMcCormickLinearized 0 1 1 2 z := fun h ↦
+  not_exists_isGloverBigM_of_lt isBinary_one (by norm_num : (1 : ℝ) < 2)
+    ⟨z, isGloverBigM_iff_isBinaryBoxMcCormick.mpr h⟩
 
 end McCormick
 
@@ -228,6 +241,7 @@ section MultiBinary
 /-- Generalized Fortet / Adams–Sherali–Forrester linearization of the multilinear binary product
 `z = ∏ i ∈ s, y i`:
 `0 ≤ z`, `z ≤ 1`, `(∑ i ∈ s, y i) - (s.card : ℝ) + 1 ≤ z`, and `∀ i ∈ s, z ≤ y i`. -/
+@[expose]
 def IsMultiBinaryLinearized {ι : Type*} (s : Finset ι) (y : ι → ℝ) (z : ℝ) : Prop :=
   0 ≤ z ∧ z ≤ 1 ∧ (∑ i ∈ s, y i) - (s.card : ℝ) + 1 ≤ z ∧ ∀ i ∈ s, z ≤ y i
 
@@ -340,6 +354,7 @@ section MultiMixed
 /-- Generalized McCormick / Adams–Forrester linearization of the mixed product
 `z = x * ∏ i ∈ s, y i` for nonnegative bounded `x ∈ [0, u]` and binary variables `(y i)ᵢ∈ₛ`:
 `0 ≤ z`, `x - u * ((s.card : ℝ) - ∑ i ∈ s, y i) ≤ z`, `z ≤ x`, and `∀ i ∈ s, z ≤ u * y i`. -/
+@[expose]
 def IsMultiMixedLinearized {ι : Type*} (s : Finset ι) (u x : ℝ) (y : ι → ℝ) (z : ℝ) : Prop :=
   0 ≤ z ∧ x - u * ((s.card : ℝ) - ∑ i ∈ s, y i) ≤ z ∧ z ≤ x ∧ ∀ i ∈ s, z ≤ u * y i
 
@@ -531,7 +546,7 @@ section Witnesses
 
 /-- Concrete Fortet, McCormick, and multilinear product witnesses across exactness, fractional
 relaxation gaps, and upper-bound violation infeasibility. -/
-theorem product_linearization_witnesses :
+private theorem product_linearization_witnesses :
     (IsFortetLinearized 1 1 1 ∧ IsFortetLinearized 1 0 0 ∧
       IsFortetLinearized (1 / 2) (1 / 2) 0) ∧
     (IsMcCormickLinearized 0 5 1 3 3 ∧ IsMcCormickLinearized 0 5 0 3 0 ∧

@@ -30,6 +30,11 @@ harmonicity alone does not imply uniqueness:
   `PaperLib.PDE.eqOn_of_isStrongFracHeatSolution1D_of_nonneg`,
   `PaperLib.PDE.contDiffOn_of_isStrongFracHeatSolution1D_of_nonneg`
 * `PaperLib.PDE.harmonic_const_time_not_strongFracHeatSolution1D`
+
+## References
+
+* Mateusz Dembny, Mikołaj Sierżęga, *A sharp Harnack bound for a nonlocal heat equation*,
+  arXiv:2303.08186 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

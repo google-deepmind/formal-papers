@@ -4,8 +4,11 @@ public import Mathlib.Analysis.Convex.Function
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Topology.Order.Basic
-import CslibFrontier.Probability.Minimax
+import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Analysis.Convex.Combination
+import Mathlib.Analysis.Convex.Jensen
+import Mathlib.Analysis.Convex.Topology
+import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.Topology.Order.Compact
 
 /-!
@@ -206,35 +209,125 @@ theorem finite_minimax_le {F : α → β → ℝ} {S : Set α} {U : Set β}
         ∑ a ∈ H, ∑ b ∈ G, w a * v b * F a b ≤ c := by
   classical
   have : Nonempty H := hHne.to_subtype
-  obtain ⟨p, hp⟩ :=
-    Convexity.StdSimplex.exists_forall_sum_le_of_forall_exists_sum_le
-      (fun (a : H) (b : G) ↦ F a.1 b.1) (c := c) fun q ↦ by
-        let v : β → ℝ := fun b ↦ if hb : b ∈ G then q.weights ⟨b, hb⟩ else 0
-        have hv0 : ∀ b ∈ G, 0 ≤ v b := fun b hb ↦ by
-          simpa only [v, hb, ↓reduceDIte] using q.weights_nonneg ⟨b, hb⟩
-        have hv1 : ∑ b ∈ G, v b = 1 := by
-          rw [← Finset.sum_coe_sort G]
-          refine (sum_congr rfl fun b _ ↦ ?_).trans q.total_of_fintype
-          simp only [v, b.2, ↓reduceDIte]
-        obtain ⟨b₀, hb₀U, hb₀⟩ := hconc G hGne hGU v hv0 hv1
-        obtain ⟨a₀, ha₀H, ha₀c⟩ := hc b₀ hb₀U
-        refine ⟨⟨a₀, ha₀H⟩, ?_⟩
-        have hsum : ∑ b : G, q.weights b * F a₀ b.1 = ∑ b ∈ G, v b * F a₀ b := by
-          rw [← Finset.sum_coe_sort G]
-          exact sum_congr rfl fun b _ ↦ by simp only [v, b.2, ↓reduceDIte]
-        rw [hsum]
-        exact (hb₀ a₀ (hHS ha₀H)).trans ha₀c
-  let w : α → ℝ := fun a ↦ if ha : a ∈ H then p.weights ⟨a, ha⟩ else 0
+  let row : H → G → ℝ := fun a b ↦ F a.val b.val
+  let C : Set (G → ℝ) := {x | ∀ b : G, x b ≤ c}
+  let K : Set (G → ℝ) := convexHull ℝ (Set.range row)
+  have hC_conv : Convex ℝ C := fun x hx y hy s t hs ht hst b ↦ by
+    change s * x b + t * y b ≤ c
+    calc s * x b + t * y b ≤ s * c + t * c :=
+          add_le_add (mul_le_mul_of_nonneg_left (hx b) hs) (mul_le_mul_of_nonneg_left (hy b) ht)
+      _ = c := by rw [← add_mul, hst, one_mul]
+  have hC_closed : IsClosed C := by
+    have hC_eq : C = ⋂ b : G, (fun x : G → ℝ ↦ x b) ⁻¹' Set.Iic c := by
+      ext x; simp [C]
+    rw [hC_eq]
+    exact isClosed_iInter fun b ↦ isClosed_Iic.preimage (continuous_apply b)
+  have hK_conv : Convex ℝ K := convex_convexHull ℝ _
+  have hK_compact : IsCompact K := (Set.finite_range row).isCompact_convexHull ℝ
+  have hnot_disj : ¬ Disjoint C K := by
+    intro hdisj
+    obtain ⟨f, u, v, hfu, huv, hfv⟩ :=
+      geometric_hahn_banach_closed_compact hC_conv hC_closed hK_conv hK_compact hdisj
+    let q : G → ℝ := fun b ↦ f (Pi.single b (1 : ℝ))
+    have hf_eq : ∀ y : G → ℝ, f y = ∑ b : G, y b * q b := fun y ↦ by
+      have hy : y = ∑ b : G, y b • Pi.single b (1 : ℝ) := by
+        ext j; simp [Finset.sum_apply, Pi.single_apply]
+      conv_lhs => rw [hy]
+      simp [map_sum, map_smul, smul_eq_mul, q]
+    have hconst_mem : (fun _ : G ↦ c) ∈ C := fun _ ↦ le_rfl
+    have hfu_c : f (fun _ : G ↦ c) < u := hfu _ hconst_mem
+    have hq_nonneg : ∀ b : G, 0 ≤ q b := fun b ↦ by
+      by_contra hlt
+      push Not at hlt
+      let t : ℝ := (u - f (fun _ : G ↦ c)) / (-q b) + 1
+      have ht_pos : 0 < t := by
+        have h1 : 0 < u - f (fun _ : G ↦ c) := sub_pos.mpr hfu_c
+        have h2 : 0 < -q b := neg_pos.mpr hlt
+        exact add_pos (div_pos h1 h2) one_pos
+      let x : G → ℝ := (fun _ ↦ c) - t • Pi.single b (1 : ℝ)
+      have hxC : x ∈ C := fun j ↦ by
+        change c - t * (Pi.single b (1 : ℝ) : G → ℝ) j ≤ c
+        have h0 : 0 ≤ t * (Pi.single b (1 : ℝ) : G → ℝ) j := by
+          refine mul_nonneg ht_pos.le ?_
+          by_cases hjb : j = b
+          · subst hjb; simp
+          · simp [Pi.single_eq_of_ne hjb]
+        linarith
+      have hfx : f x = u + (-q b) := by
+        have hq_ne : q b ≠ 0 := hlt.ne
+        rw [map_sub, map_smul, smul_eq_mul]
+        change f (fun _ ↦ c) - t * q b = u + (-q b)
+        dsimp only [t]
+        field_simp [hq_ne]
+        ring
+      have hfx_lt : f x < u := hfu x hxC
+      linarith
+    have hq_sum_pos : 0 < ∑ b : G, q b := by
+      rcases (Finset.sum_nonneg fun b _ ↦ hq_nonneg b).eq_or_lt with heq | hpos
+      · exfalso
+        have hq0 : ∀ b : G, q b = 0 := fun b ↦
+          (Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ hq_nonneg i).mp heq.symm b (mem_univ b)
+        have hf0 : ∀ y : G → ℝ, f y = 0 := fun y ↦ by rw [hf_eq]; simp [hq0]
+        obtain ⟨a₀, ha₀⟩ := hHne
+        have h1 : (0 : ℝ) < u := by simpa [hf0] using hfu_c
+        have h2 : v < (0 : ℝ) := by
+          simpa [hf0] using hfv (row ⟨a₀, ha₀⟩) (subset_convexHull ℝ _ ⟨⟨a₀, ha₀⟩, rfl⟩)
+        linarith
+      · exact hpos
+    let S_q : ℝ := ∑ b : G, q b
+    let v' : β → ℝ := fun b ↦ if hb : b ∈ G then q ⟨b, hb⟩ / S_q else 0
+    have hv0 : ∀ b ∈ G, 0 ≤ v' b := fun b hb ↦ by
+      simp only [v', hb, ↓reduceDIte]
+      exact div_nonneg (hq_nonneg ⟨b, hb⟩) hq_sum_pos.le
+    have hv1 : ∑ b ∈ G, v' b = 1 := by
+      rw [← Finset.sum_coe_sort G]
+      have hcongr : ∑ b : G, v' b.val = ∑ b : G, q b / S_q :=
+        sum_congr rfl fun b _ ↦ by simp only [v', b.property, ↓reduceDIte]
+      rw [hcongr, ← Finset.sum_div]
+      exact div_self hq_sum_pos.ne'
+    obtain ⟨b₀, hb₀U, hb₀⟩ := hconc G hGne hGU v' hv0 hv1
+    obtain ⟨a₀, ha₀H, ha₀c⟩ := hc b₀ hb₀U
+    have hle_c : ∑ b ∈ G, v' b * F a₀ b ≤ c := (hb₀ a₀ (hHS ha₀H)).trans ha₀c
+    have hsum_eq : ∑ b ∈ G, v' b * F a₀ b = f (row ⟨a₀, ha₀H⟩) / S_q := by
+      rw [← Finset.sum_coe_sort G, hf_eq, Finset.sum_div]
+      refine sum_congr rfl fun b _ ↦ ?_
+      simp only [v', b.property, ↓reduceDIte, row]
+      ring
+    rw [hsum_eq, div_le_iff₀ hq_sum_pos] at hle_c
+    have hfc_eq : f (fun _ : G ↦ c) = c * S_q := by
+      rw [hf_eq, ← Finset.mul_sum]
+    have hfv_a₀ : v < f (row ⟨a₀, ha₀H⟩) :=
+      hfv _ (subset_convexHull ℝ _ ⟨⟨a₀, ha₀H⟩, rfl⟩)
+    linarith
+  obtain ⟨y, hyC, hyK⟩ := Set.not_disjoint_iff.mp hnot_disj
+  dsimp only [K] at hyK
+  rw [convexHull_range_eq_exists_affineCombination] at hyK
+  obtain ⟨s, w₀, hw₀_nn, hw₀_sum, hy_eq⟩ := hyK
+  let w : α → ℝ := fun a ↦ if ha : a ∈ H then if ⟨a, ha⟩ ∈ s then w₀ ⟨a, ha⟩ else 0 else 0
   have hw0 : ∀ a ∈ H, 0 ≤ w a := fun a ha ↦ by
-    simpa only [w, ha, ↓reduceDIte] using p.weights_nonneg ⟨a, ha⟩
+    simp only [w, ha, ↓reduceDIte]
+    split_ifs with hs
+    · exact hw₀_nn _ hs
+    · exact le_rfl
   have hw1 : ∑ a ∈ H, w a = 1 := by
     rw [← Finset.sum_coe_sort H]
-    refine (sum_congr rfl fun a _ ↦ ?_).trans p.total_of_fintype
-    simp only [w, a.2, ↓reduceDIte]
+    calc ∑ a : H, w a.val = ∑ a : H, if a ∈ s then w₀ a else 0 :=
+          sum_congr rfl fun a _ ↦ by simp only [w, a.property, ↓reduceDIte]
+      _ = ∑ a ∈ s, w₀ a := by rw [Finset.sum_ite_mem, Finset.univ_inter]
+      _ = 1 := hw₀_sum
   have hw_col : ∀ b ∈ G, ∑ a ∈ H, w a * F a b ≤ c := fun b hb ↦ by
     rw [← Finset.sum_coe_sort H]
-    refine (le_of_eq (sum_congr rfl fun a _ ↦ ?_)).trans (hp ⟨b, hb⟩)
-    simp only [w, a.2, ↓reduceDIte]
+    have h1 : ∑ a : H, w a.val * F a.val b = (s.affineCombination ℝ row w₀) ⟨b, hb⟩ := by
+      rw [Finset.affineCombination_eq_linear_combination _ _ _ hw₀_sum, Finset.sum_apply]
+      calc ∑ a : H, w a.val * F a.val b
+          = ∑ a : H, if a ∈ s then w₀ a * F a.val b else 0 :=
+            sum_congr rfl fun a _ ↦ by
+              simp only [w, a.property, ↓reduceDIte]
+              split_ifs <;> simp
+        _ = ∑ a ∈ s, w₀ a * F a.val b := by rw [Finset.sum_ite_mem, Finset.univ_inter]
+        _ = ∑ a ∈ s, (w₀ a • row a) ⟨b, hb⟩ := by simp [row]
+    rw [h1, hy_eq]
+    exact hyC ⟨b, hb⟩
   refine ⟨w, hw0, hw1, fun v hv0 hv1 ↦ ?_⟩
   calc ∑ a ∈ H, ∑ b ∈ G, w a * v b * F a b
       = ∑ b ∈ G, v b * ∑ a ∈ H, w a * F a b := by
@@ -262,17 +355,17 @@ theorem exists_forall_le_of_finset_minimax [TopologicalSpace β]
   let Δ : Set (H → ℝ) := {x | (∀ a, 0 ≤ x a) ∧ ∑ a, x a = 1}
   -- Step 1: For every `ε > 0`, find a probability vector `x ∈ Δ` beating `c + ε` on `U`.
   have hex_eps : ∀ ε : ℝ, 0 < ε →
-      ∃ x ∈ Δ, ∀ b ∈ U, ∑ a : H, x a * F a.1 b ≤ c + ε := by
+      ∃ x ∈ Δ, ∀ b ∈ U, ∑ a : H, x a * F a.val b ≤ c + ε := by
     intro ε hε
     have hnhds : ∀ b₀ : β, ∃ W : Set β, IsOpen W ∧ (b₀ ∈ U → b₀ ∈ W ∧
-        ∀ b ∈ U ∩ W, ∀ a : H, F a.1 b < F a.1 b₀ + ε) := by
+        ∀ b ∈ U ∩ W, ∀ a : H, F a.val b < F a.val b₀ + ε) := by
       intro b₀
       by_cases hb₀ : b₀ ∈ U
-      · have hmem : {b : β | ∀ a : H, F a.1 b < F a.1 b₀ + ε} ∈ 𝓝[U] b₀ := by
-          have hI : (⋂ a : H, {b : β | F a.1 b < F a.1 b₀ + ε}) ∈ 𝓝[U] b₀ := by
+      · have hmem : {b : β | ∀ a : H, F a.val b < F a.val b₀ + ε} ∈ 𝓝[U] b₀ := by
+          have hI : (⋂ a : H, {b : β | F a.val b < F a.val b₀ + ε}) ∈ 𝓝[U] b₀ := by
             rw [Filter.iInter_mem]
             intro a
-            exact (hcont a.1 a.2 b₀ hb₀).eventually (gt_mem_nhds (by linarith))
+            exact (hcont a.val a.property b₀ hb₀).eventually (gt_mem_nhds (by linarith))
           exact Filter.mem_of_superset hI fun b hb a ↦ Set.mem_iInter.mp hb a
         rw [mem_nhdsWithin] at hmem
         obtain ⟨W, hWopen, hb₀W, hWsub⟩ := hmem
@@ -292,7 +385,7 @@ theorem exists_forall_le_of_finset_minimax [TopologicalSpace β]
       obtain ⟨b₀, hb₀G, _⟩ := hGcover b hb
       exact ⟨b₀, hb₀G⟩
     obtain ⟨w, hw0, hw1, hw⟩ := finite_minimax_le hconc hHne hHS hGne hGU hc
-    refine ⟨fun a : H ↦ w a.1, ⟨fun a ↦ hw0 a.1 a.2, ?_⟩, fun b hb ↦ ?_⟩
+    refine ⟨fun a : H ↦ w a.val, ⟨fun a ↦ hw0 a.val a.property, ?_⟩, fun b hb ↦ ?_⟩
     · simpa only [Finset.sum_coe_sort H] using hw1
     · obtain ⟨b₀, hb₀G, hbW₀⟩ := hGcover b hb
       have hcol : ∑ a ∈ H, w a * F a b₀ ≤ c := by
@@ -302,11 +395,11 @@ theorem exists_forall_le_of_finset_minimax [TopologicalSpace β]
         refine le_trans (le_of_eq ?_) hv
         refine sum_congr rfl fun a _ ↦ ?_
         simp [v, hb₀G]
-      calc ∑ a : H, w a.1 * F a.1 b
-          ≤ ∑ a : H, w a.1 * (F a.1 b₀ + ε) :=
+      calc ∑ a : H, w a.val * F a.val b
+          ≤ ∑ a : H, w a.val * (F a.val b₀ + ε) :=
             sum_le_sum fun a _ ↦
               mul_le_mul_of_nonneg_left ((hWprop b₀ (hGU hb₀G)).2 b ⟨hb, hbW₀⟩ a).le
-                (hw0 a.1 a.2)
+                (hw0 a.val a.property)
         _ = (∑ a ∈ H, w a * F a b₀) + (∑ a ∈ H, w a) * ε := by
             simp only [mul_add, sum_add_distrib, ← sum_mul]
             rw [Finset.sum_coe_sort H (fun a ↦ w a * F a b₀), Finset.sum_coe_sort H w]
@@ -334,19 +427,19 @@ theorem exists_forall_le_of_finset_minimax [TopologicalSpace β]
     rw [← hx.2]
     exact single_le_sum (fun i _ ↦ hx.1 i) (mem_univ a)
   let C : ℕ → Set (H → ℝ) := fun n ↦
-    Δ ∩ ⋂ b ∈ U, {x : H → ℝ | ∑ a : H, x a * F a.1 b ≤ c + 1 / (n + 1 : ℝ)}
+    Δ ∩ ⋂ b ∈ U, {x : H → ℝ | ∑ a : H, x a * F a.val b ≤ c + 1 / (n + 1 : ℝ)}
   have hC_ne : ∀ n, (C n).Nonempty := fun n ↦ by
     obtain ⟨x, hxS, hxb⟩ := hex_eps (1 / (n + 1 : ℝ)) (by positivity)
     exact ⟨x, hxS, mem_iInter₂.mpr hxb⟩
   have hC_closed : ∀ n, IsClosed (C n) := fun n ↦
     hΔ_closed.inter <|
-      isClosed_biInter fun b _ ↦ isClosed_le (hcont_lin fun a ↦ F a.1 b) continuous_const
+      isClosed_biInter fun b _ ↦ isClosed_le (hcont_lin fun a ↦ F a.val b) continuous_const
   have hC_comp : ∀ n, IsCompact (C n) := fun n ↦
     hΔ_comp.of_isClosed_subset (hC_closed n) inter_subset_left
   have hC_step : ∀ n : ℕ, C (n + 1) ⊆ C n := fun n x hx ↦ by
     refine ⟨hx.1, mem_iInter₂.mpr fun b hb ↦ ?_⟩
-    change ∑ a : H, x a * F a.1 b ≤ c + 1 / (n + 1 : ℝ)
-    have hprev : ∑ a : H, x a * F a.1 b ≤ c + 1 / ((n + 1 : ℕ) + 1 : ℝ) :=
+    change ∑ a : H, x a * F a.val b ≤ c + 1 / (n + 1 : ℝ)
+    have hprev : ∑ a : H, x a * F a.val b ≤ c + 1 / ((n + 1 : ℕ) + 1 : ℝ) :=
       mem_iInter₂.mp hx.2 b hb
     refine hprev.trans ?_
     have hn : (0 : ℝ) < (n : ℝ) + 1 := by positivity
@@ -356,8 +449,8 @@ theorem exists_forall_le_of_finset_minimax [TopologicalSpace β]
     IsCompact.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed C hC_step hC_ne (hC_comp 0)
       hC_closed
   have hx₀S : x₀ ∈ Δ := (mem_iInter.mp hx₀ 0).1
-  have hx₀_le : ∀ b ∈ U, ∑ a : H, x₀ a * F a.1 b ≤ c := fun b hb ↦ by
-    have hseq : ∀ n : ℕ, ∑ a : H, x₀ a * F a.1 b ≤ c + 1 / (n + 1 : ℝ) :=
+  have hx₀_le : ∀ b ∈ U, ∑ a : H, x₀ a * F a.val b ≤ c := fun b hb ↦ by
+    have hseq : ∀ n : ℕ, ∑ a : H, x₀ a * F a.val b ≤ c + 1 / (n + 1 : ℝ) :=
       fun n ↦ mem_iInter₂.mp (mem_iInter.mp hx₀ n).2 b hb
     have htend : Tendsto (fun n : ℕ ↦ c + 1 / (n + 1 : ℝ)) atTop (𝓝 (c + 0)) :=
       tendsto_const_nhds.add tendsto_one_div_add_atTop_nhds_zero_nat
@@ -370,12 +463,12 @@ theorem exists_forall_le_of_finset_minimax [TopologicalSpace β]
   have hw₀1 : ∑ a ∈ H, w₀ a = 1 := by
     rw [← Finset.sum_coe_sort H]
     refine (sum_congr rfl fun a _ ↦ ?_).trans hx₀S.2
-    simp only [w₀, a.2, ↓reduceDIte]
+    simp only [w₀, a.property, ↓reduceDIte]
   obtain ⟨a₀, ha₀S, ha₀⟩ := hconv H hHne hHS w₀ hw₀0 hw₀1
   refine ⟨a₀, ha₀S, fun b hb ↦ (ha₀ b hb).trans ?_⟩
   rw [← Finset.sum_coe_sort H]
   refine (le_of_eq (sum_congr rfl fun a _ ↦ ?_)).trans (hx₀_le b hb)
-  simp only [w₀, a.2, ↓reduceDIte]
+  simp only [w₀, a.property, ↓reduceDIte]
 
 /-- For any nonempty `S` and nonempty compact `U`, if each `F a` (`a ∈ S`) is continuous on `U`
 and `F` is uniformly bounded below on `S × U`, then `b ↦ ⨅ a : S, F a b` attains its maximum on
@@ -385,24 +478,25 @@ theorem exists_isMaxOn_iInf [TopologicalSpace β]
     (hSne : S.Nonempty) (hUcomp : IsCompact U) (hUne : U.Nonempty)
     (hcont : ∀ a ∈ S, ContinuousOn (F a) U)
     (hbdd : ∃ B : ℝ, ∀ a ∈ S, ∀ b ∈ U, B ≤ F a b) :
-    ∃ b₀ ∈ U, IsMaxOn (fun b ↦ ⨅ a : S, F a.1 b) U b₀ := by
+    ∃ b₀ ∈ U, IsMaxOn (fun b ↦ ⨅ a : S, F a.val b) U b₀ := by
   have : Nonempty S := hSne.to_subtype
   have : Nonempty U := hUne.to_subtype
   have : CompactSpace U := isCompact_iff_compactSpace.mp hUcomp
   obtain ⟨B, hB⟩ := hbdd
-  have hbddBelow : ∀ b : U, BddBelow (range fun a : S ↦ F a.1 b.1) :=
-    fun b ↦ ⟨B, by rintro _ ⟨a, rfl⟩; exact hB a.1 a.2 b.1 b.2⟩
-  have hbddAbove : BddAbove (range fun b : U ↦ ⨅ a : S, F a.1 b.1) := by
+  have hbddBelow : ∀ b : U, BddBelow (range fun a : S ↦ F a.val b.val) :=
+    fun b ↦ ⟨B, by rintro _ ⟨a, rfl⟩; exact hB a.val a.property b.val b.property⟩
+  have hbddAbove : BddAbove (range fun b : U ↦ ⨅ a : S, F a.val b.val) := by
     obtain ⟨a₀⟩ := ‹Nonempty S›
-    obtain ⟨b₁, _, hb₁⟩ := hUcomp.exists_isMaxOn hUne (hcont a₀.1 a₀.2)
-    refine ⟨F a₀.1 b₁, ?_⟩
+    obtain ⟨b₁, _, hb₁⟩ := hUcomp.exists_isMaxOn hUne (hcont a₀.val a₀.property)
+    refine ⟨F a₀.val b₁, ?_⟩
     rintro _ ⟨b, rfl⟩
-    exact (ciInf_le (hbddBelow b) a₀).trans (isMaxOn_iff.mp hb₁ b.1 b.2)
-  set M := ⨆ b : U, ⨅ a : S, F a.1 b.1
-  let K : ℕ → Set U := fun n ↦ ⋂ a : S, {b : U | M - 1 / (n + 1 : ℝ) ≤ F a.1 b.1}
+    exact (ciInf_le (hbddBelow b) a₀).trans (isMaxOn_iff.mp hb₁ b.val b.property)
+  set M := ⨆ b : U, ⨅ a : S, F a.val b.val
+  let K : ℕ → Set U := fun n ↦ ⋂ a : S, {b : U | M - 1 / (n + 1 : ℝ) ≤ F a.val b.val}
   have hK_closed : ∀ n, IsClosed (K n) := fun n ↦
     isClosed_iInter fun a ↦
-      isClosed_le continuous_const (continuousOn_iff_continuous_domRestrict.mp (hcont a.1 a.2))
+      isClosed_le continuous_const
+        (continuousOn_iff_continuous_domRestrict.mp (hcont a.val a.property))
   have hK_ne : ∀ n, (K n).Nonempty := fun n ↦ by
     have hlt : M - 1 / (n + 1 : ℝ) < M := by
       have : (0 : ℝ) < 1 / (n + 1 : ℝ) := by positivity
@@ -411,7 +505,7 @@ theorem exists_isMaxOn_iInf [TopologicalSpace β]
     exact ⟨b, mem_iInter.mpr fun a ↦ hb.le.trans (ciInf_le (hbddBelow b) a)⟩
   have hK_step : ∀ n : ℕ, K (n + 1) ⊆ K n := fun n b hb ↦
     mem_iInter.mpr fun a ↦ by
-      change M - 1 / (n + 1 : ℝ) ≤ F a.1 b.1
+      change M - 1 / (n + 1 : ℝ) ≤ F a.val b.val
       refine le_trans ?_ (mem_iInter.mp hb a)
       have hn : (0 : ℝ) < (n : ℝ) + 1 := by positivity
       have hdiv : 1 / (((n + 1 : ℕ) : ℝ) + 1) ≤ 1 / ((n : ℝ) + 1) := by
@@ -421,9 +515,9 @@ theorem exists_isMaxOn_iInf [TopologicalSpace β]
   obtain ⟨b₀, hb₀⟩ :=
     IsCompact.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed K hK_step hK_ne
       (hK_closed 0).isCompact hK_closed
-  refine ⟨b₀.1, b₀.2, isMaxOn_iff.mpr fun b hb ↦ ?_⟩
+  refine ⟨b₀.val, b₀.property, isMaxOn_iff.mpr fun b hb ↦ ?_⟩
   refine (le_ciSup hbddAbove ⟨b, hb⟩).trans (le_ciInf fun a ↦ ?_)
-  have hseq : ∀ n : ℕ, M - 1 / (n + 1 : ℝ) ≤ F a.1 b₀.1 :=
+  have hseq : ∀ n : ℕ, M - 1 / (n + 1 : ℝ) ≤ F a.val b₀.val :=
     fun n ↦ mem_iInter.mp (mem_iInter.mp hb₀ n) a
   have htend : Tendsto (fun n : ℕ ↦ M - 1 / (n + 1 : ℝ)) atTop (𝓝 (M - 0)) :=
     tendsto_const_nhds.sub tendsto_one_div_add_atTop_nhds_zero_nat
@@ -440,22 +534,22 @@ theorem kyFan_minimax [TopologicalSpace β]
     (hconv : IsConvexlikeOn F S U) (hconc : IsConcavelikeOn F S U)
     (hcont : ∀ a ∈ S, ContinuousOn (F a) U)
     (hbdd : ∃ B : ℝ, ∀ a ∈ S, ∀ b ∈ U, B ≤ F a b) :
-    (⨅ a : S, ⨆ b : U, F a.1 b.1) = ⨆ b : U, ⨅ a : S, F a.1 b.1 := by
+    (⨅ a : S, ⨆ b : U, F a.val b.val) = ⨆ b : U, ⨅ a : S, F a.val b.val := by
   classical
   have : Nonempty S := hSne.to_subtype
   have : Nonempty U := hUne.to_subtype
   obtain ⟨B, hB⟩ := hbdd
-  have hbddBelow_inf : ∀ b : U, BddBelow (range fun a : S ↦ F a.1 b.1) :=
-    fun b ↦ ⟨B, by rintro _ ⟨a, rfl⟩; exact hB a.1 a.2 b.1 b.2⟩
-  have hbddAbove_sup : ∀ a : S, BddAbove (range fun b : U ↦ F a.1 b.1) := fun a ↦ by
-    obtain ⟨b₀, _, hb₀⟩ := hUcomp.exists_isMaxOn hUne (hcont a.1 a.2)
-    exact ⟨F a.1 b₀, by rintro _ ⟨b, rfl⟩; exact isMaxOn_iff.mp hb₀ b.1 b.2⟩
-  have hbddBelow_sup : BddBelow (range fun a : S ↦ ⨆ b : U, F a.1 b.1) := by
+  have hbddBelow_inf : ∀ b : U, BddBelow (range fun a : S ↦ F a.val b.val) :=
+    fun b ↦ ⟨B, by rintro _ ⟨a, rfl⟩; exact hB a.val a.property b.val b.property⟩
+  have hbddAbove_sup : ∀ a : S, BddAbove (range fun b : U ↦ F a.val b.val) := fun a ↦ by
+    obtain ⟨b₀, _, hb₀⟩ := hUcomp.exists_isMaxOn hUne (hcont a.val a.property)
+    exact ⟨F a.val b₀, by rintro _ ⟨b, rfl⟩; exact isMaxOn_iff.mp hb₀ b.val b.property⟩
+  have hbddBelow_sup : BddBelow (range fun a : S ↦ ⨆ b : U, F a.val b.val) := by
     refine ⟨B, ?_⟩
     rintro _ ⟨a, rfl⟩
     obtain ⟨b₀⟩ := ‹Nonempty U›
-    exact (hB a.1 a.2 b₀.1 b₀.2).trans (le_ciSup (hbddAbove_sup a) b₀)
-  have hbddAbove_inf : BddAbove (range fun b : U ↦ ⨅ a : S, F a.1 b.1) := by
+    exact (hB a.val a.property b₀.val b₀.property).trans (le_ciSup (hbddAbove_sup a) b₀)
+  have hbddAbove_inf : BddAbove (range fun b : U ↦ ⨅ a : S, F a.val b.val) := by
     obtain ⟨a₀⟩ := ‹Nonempty S›
     obtain ⟨M, hM⟩ := hbddAbove_sup a₀
     refine ⟨M, ?_⟩
@@ -463,17 +557,18 @@ theorem kyFan_minimax [TopologicalSpace β]
     exact (ciInf_le (hbddBelow_inf b) a₀).trans (hM ⟨b, rfl⟩)
   refine le_antisymm ?_ ?_
   · -- Hard direction: `inf_a sup_b F a b ≤ sup_b inf_a F a b` via finite intersection on `U`.
-    set v := ⨆ b : U, ⨅ a : S, F a.1 b.1
+    set v := ⨆ b : U, ⨅ a : S, F a.val b.val
     refine le_of_forall_gt_imp_ge_of_dense fun c hc ↦ ?_
     -- Work directly on the compact subtype `U` so no `T2Space β` assumption is required.
-    let A' : S → Set U := fun a ↦ {b : U | c ≤ F a.1 b.1}
+    let A' : S → Set U := fun a ↦ {b : U | c ≤ F a.val b.val}
     have hA'closed : ∀ a : S, IsClosed (A' a) := fun a ↦
-      isClosed_le continuous_const (continuousOn_iff_continuous_domRestrict.mp (hcont a.1 a.2))
+      isClosed_le continuous_const
+        (continuousOn_iff_continuous_domRestrict.mp (hcont a.val a.property))
     have hA'empty : ⋂ a : S, A' a = ∅ := by
       rw [Set.eq_empty_iff_forall_notMem]
       intro b hb
-      have hle : c ≤ ⨅ a : S, F a.1 b.1 := le_ciInf fun a ↦ mem_iInter.mp hb a
-      have hvle : ⨅ a : S, F a.1 b.1 ≤ v := le_ciSup hbddAbove_inf b
+      have hle : c ≤ ⨅ a : S, F a.val b.val := le_ciInf fun a ↦ mem_iInter.mp hb a
+      have hvle : ⨅ a : S, F a.val b.val ≤ v := le_ciSup hbddAbove_inf b
       linarith
     have hUuniv : IsCompact (Set.univ : Set U) :=
       (isCompact_iff_compactSpace.mp hUcomp).isCompact_univ
@@ -481,22 +576,22 @@ theorem kyFan_minimax [TopologicalSpace β]
     obtain ⟨a_def⟩ := ‹Nonempty S›
     let t' : Finset S := insert a_def t
     let H : Finset α := t'.image Subtype.val
-    have hHne : H.Nonempty := ⟨a_def.1, mem_image_of_mem _ (mem_insert_self a_def t)⟩
+    have hHne : H.Nonempty := ⟨a_def.val, mem_image_of_mem _ (mem_insert_self a_def t)⟩
     have hHS : (H : Set α) ⊆ S := by
       intro a ha
       obtain ⟨s, _, rfl⟩ := mem_image.mp (mem_coe.mp ha)
-      exact s.2
+      exact s.property
     have hmin : ∀ b ∈ U, ∃ a ∈ H, F a b ≤ c := by
       intro b hb
       by_contra! hgt
       have hmem : (⟨b, hb⟩ : U) ∈ ⋂ a ∈ t, A' a :=
         mem_iInter₂.mpr fun a ha ↦
-          (hgt a.1 (mem_image_of_mem _ (mem_insert_of_mem ha))).le
+          (hgt a.val (mem_image_of_mem _ (mem_insert_of_mem ha))).le
       exact Set.disjoint_left.mp ht (Set.mem_univ _) hmem
     obtain ⟨a₀, ha₀S, ha₀⟩ :=
       exists_forall_le_of_finset_minimax hUcomp hUne hconv hconc hHne hHS
         (fun a ha ↦ hcont a (hHS ha)) hmin
-    have hsup_le : (⨆ b : U, F a₀ b.1) ≤ c := ciSup_le fun b ↦ ha₀ b.1 b.2
+    have hsup_le : (⨆ b : U, F a₀ b.val) ≤ c := ciSup_le fun b ↦ ha₀ b.val b.property
     exact (ciInf_le hbddBelow_sup ⟨a₀, ha₀S⟩).trans hsup_le
   · -- Easy direction (weak minimax duality): `sup_b inf_a F a b ≤ inf_a sup_b F a b`.
     refine ciSup_le fun b ↦ le_ciInf fun a ↦ ?_
@@ -506,8 +601,8 @@ end Minimax
 
 -- Non-vacuity check on matching pennies over `[0, 1] × [0, 1]` (zero saddle value at `(1/2, 1/2)`).
 example :
-    (⨅ a : Set.Icc (0 : ℝ) 1, ⨆ b : Set.Icc (0 : ℝ) 1, (2 * a.1 - 1) * (2 * b.1 - 1)) =
-      ⨆ b : Set.Icc (0 : ℝ) 1, ⨅ a : Set.Icc (0 : ℝ) 1, (2 * a.1 - 1) * (2 * b.1 - 1) := by
+    (⨅ a : Set.Icc (0 : ℝ) 1, ⨆ b : Set.Icc (0 : ℝ) 1, (2 * a.val - 1) * (2 * b.val - 1)) =
+      ⨆ b : Set.Icc (0 : ℝ) 1, ⨅ a : Set.Icc (0 : ℝ) 1, (2 * a.val - 1) * (2 * b.val - 1) := by
   have hne : (Set.Icc (0 : ℝ) 1).Nonempty := Set.nonempty_Icc.mpr zero_le_one
   refine kyFan_minimax (F := fun a b : ℝ ↦ (2 * a - 1) * (2 * b - 1))
     hne isCompact_Icc hne ?_ ?_ ?_ ⟨-1, ?_⟩

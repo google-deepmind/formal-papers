@@ -29,6 +29,11 @@ internal bit events, proving `unitIntervalMeasure` distribution and `Indep` via 
 ## Main declarations
 
 * `UniformHypergraphon.exists_indep_uniform_loeb`
+
+## References
+
+* Oleg Pikhurko, *On the Limit of the Positive $\ell$-Degree Turán Problem*, arXiv:2302.08123
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -45,7 +50,7 @@ open PaperLib.UniformHypergraphon
 /-! ### Dyadic prefix encoding for binary expansions -/
 
 private def prefixVal (r : ℕ) (v : Fin r → Bool) : ℕ :=
-  ∑ j : Fin r, if v j then 2 ^ (r - 1 - j.1) else 0
+  ∑ j : Fin r, if v j then 2 ^ (r - 1 - j.val) else 0
 
 private lemma prefixVal_succ (r : ℕ) (v : Fin (r + 1) → Bool) :
     prefixVal (r + 1) v = (if v 0 then 2 ^ r else 0) + prefixVal r (fun j ↦ v j.succ) := by
@@ -54,7 +59,7 @@ private lemma prefixVal_succ (r : ℕ) (v : Fin (r + 1) → Bool) :
   simp only [Fin.val_zero, Nat.sub_zero, Nat.add_sub_cancel]
   congr 1
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  have heq : r - j.succ.1 = r - 1 - j.1 := by simp only [Fin.val_succ]; omega
+  have heq : r - j.succ.val = r - 1 - j.val := by simp only [Fin.val_succ]; omega
   rw [heq]
 
 private lemma prefixVal_lt (r : ℕ) (v : Fin r → Bool) : prefixVal r v < 2 ^ r := by
@@ -109,7 +114,7 @@ private lemma card_filter_prefixVal_lt (r a : ℕ) (ha : a ≤ 2 ^ r) :
   rw [hbij, Finset.card_range]
 
 private lemma sum_prefix_pow_two_inv (r : ℕ) (v : Fin r → Bool) :
-    (∑ j : Fin r, if v j then (2⁻¹ : ℝ) ^ (j.1 + 1) else 0) =
+    (∑ j : Fin r, if v j then (2⁻¹ : ℝ) ^ (j.val + 1) else 0) =
       (prefixVal r v : ℝ) / (2 : ℝ) ^ r := by
   dsimp only [prefixVal]
   rw [Nat.cast_sum, Finset.sum_div]
@@ -117,7 +122,7 @@ private lemma sum_prefix_pow_two_inv (r : ℕ) (v : Fin r → Bool) :
   cases v j
   · simp
   · simp only [↓reduceIte, Nat.cast_pow, Nat.cast_ofNat]
-    have hsplit : (2 : ℝ) ^ r = (2 : ℝ) ^ (r - 1 - j.1) * (2 : ℝ) ^ (j.1 + 1) := by
+    have hsplit : (2 : ℝ) ^ r = (2 : ℝ) ^ (r - 1 - j.val) * (2 : ℝ) ^ (j.val + 1) := by
       rw [← pow_add]
       congr 1
       omega
@@ -136,7 +141,7 @@ private lemma binaryExpansion_indep_of_cyl_indep {n : ℕ → ℕ} (hn : ∀ m, 
     (bitSet : ℕ → Set (LoebSpace n k))
     (hbit_meas : ∀ j, MeasurableSet[loebSub n k S] (bitSet j))
     (hcyl_indep : ∀ M ∈ p2, ∀ (r : ℕ) (v : Fin r → Bool),
-      loebMeasure n hn k (M ∩ ⋂ j : Fin r, if v j then bitSet j.1 else (bitSet j.1)ᶜ) =
+      loebMeasure n hn k (M ∩ ⋂ j : Fin r, if v j then bitSet j.val else (bitSet j.val)ᶜ) =
         ENNReal.ofReal ((2⁻¹ : ℝ) ^ r) * loebMeasure n hn k M) :
     ∃ W : LoebSpace n k → ℝ,
       Measurable[loebSub n k S] W ∧
@@ -150,7 +155,7 @@ private lemma binaryExpansion_indep_of_cyl_indep {n : ℕ → ℕ} (hn : ∀ m, 
     sup_le (loebLower_le n k S) (MeasurableSpace.generateFrom_le (by
       rintro _ ⟨j, rfl⟩; exact h𝒞_amb j))
   let cyl : ∀ r : ℕ, (Fin r → Bool) → Set (LoebSpace n k) := fun r v ↦
-    ⋂ j : Fin r, if v j then bitSet j.1 else (bitSet j.1)ᶜ
+    ⋂ j : Fin r, if v j then bitSet j.val else (bitSet j.val)ᶜ
   let bitTerm : LoebSpace n k → ℕ → ℝ := fun x j ↦
     @ite _ (x ∈ bitSet j) (Classical.propDecidable _) ((2 : ℝ)⁻¹ ^ (j + 1)) 0
   have hbitTerm_summable : ∀ x, Summable (bitTerm x) := fun x ↦ by
@@ -192,34 +197,34 @@ private lemma binaryExpansion_indep_of_cyl_indep {n : ℕ → ℕ} (hn : ∀ m, 
     have hle : ∀ m : ℕ, loebMeasure n hn k (allOnesTail r) ≤ ENNReal.ofReal ((2⁻¹ : ℝ) ^ m) := by
       intro m
       let goodV : Finset (Fin (r + m) → Bool) :=
-        Finset.univ.filter fun v ↦ ∀ i : Fin m, v ⟨r + i.1, by omega⟩ = true
+        Finset.univ.filter fun v ↦ ∀ i : Fin m, v ⟨r + i.val, by omega⟩ = true
       have hcard_goodV : #goodV = 2 ^ r := by
-        let e : {v : Fin (r + m) → Bool // ∀ i : Fin m, v ⟨r + i.1, by omega⟩ = true} ≃
+        let e : {v : Fin (r + m) → Bool // ∀ i : Fin m, v ⟨r + i.val, by omega⟩ = true} ≃
             (Fin r → Bool) :=
-          { toFun := fun v j ↦ v.1 ⟨j.1, by omega⟩
+          { toFun := fun v j ↦ v.val ⟨j.val, by omega⟩
             invFun := fun g ↦
-              ⟨fun i ↦ if hi : i.1 < r then g ⟨i.1, hi⟩ else true, fun i ↦ by
-                have hnot : ¬ (r + i.1 < r) := by omega
+              ⟨fun i ↦ if hi : i.val < r then g ⟨i.val, hi⟩ else true, fun i ↦ by
+                have hnot : ¬ (r + i.val < r) := by omega
                 simp [hnot]⟩
             left_inv := fun ⟨v, hv⟩ ↦ by
               ext i
-              by_cases hi : i.1 < r
+              by_cases hi : i.val < r
               · simp [hi]
               · simp only [hi, ↓reduceDIte]
-                exact (hv ⟨i.1 - r, by omega⟩).symm.trans (by congr 1; ext; dsimp only; omega)
-            right_inv := fun g ↦ by ext j; simp [j.2] }
+                exact (hv ⟨i.val - r, by omega⟩).symm.trans (by congr 1; ext; dsimp only; omega)
+            right_inv := fun g ↦ by ext j; simp [j.isLt] }
         rw [show #goodV = Fintype.card
-            {v : Fin (r + m) → Bool // ∀ i : Fin m, v ⟨r + i.1, by omega⟩ = true} from
+            {v : Fin (r + m) → Bool // ∀ i : Fin m, v ⟨r + i.val, by omega⟩ = true} from
             (Fintype.card_subtype _).symm,
           Fintype.card_congr e, Fintype.card_fun, Fintype.card_bool, Fintype.card_fin]
       have hsub : allOnesTail r ⊆ ⋃ v ∈ goodV, cyl (r + m) v := by
         intro x hx
-        let vx : Fin (r + m) → Bool := fun j ↦ decide (x ∈ bitSet j.1)
+        let vx : Fin (r + m) → Bool := fun j ↦ decide (x ∈ bitSet j.val)
         refine Set.mem_iUnion₂.mpr ⟨vx, ?_, ?_⟩
         · refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun i ↦ ?_⟩
-          simp [vx, Set.mem_iInter.mp hx i.1]
+          simp [vx, Set.mem_iInter.mp hx i.val]
         · refine Set.mem_iInter.mpr fun j ↦ ?_
-          by_cases hj : x ∈ bitSet j.1 <;> simp [vx, hj]
+          by_cases hj : x ∈ bitSet j.val <;> simp [vx, hj]
       calc loebMeasure n hn k (allOnesTail r)
           ≤ loebMeasure n hn k (⋃ v ∈ goodV, cyl (r + m) v) := measure_mono hsub
         _ ≤ ∑ v ∈ goodV, loebMeasure n hn k (cyl (r + m) v) := measure_biUnion_finset_le _ _
@@ -247,14 +252,14 @@ private lemma binaryExpansion_indep_of_cyl_indep {n : ℕ → ℕ} (hn : ∀ m, 
     let goodV : Finset (Fin r → Bool) := Finset.univ.filter fun v ↦ prefixVal r v < a
     let Slt : Set (LoebSpace n k) := ⋃ v ∈ goodV, cyl r v
     have hsplitW : ∀ x, W x =
-        (prefixVal r (fun j : Fin r ↦ decide (x ∈ bitSet j.1)) : ℝ) / (2 : ℝ) ^ r +
+        (prefixVal r (fun j : Fin r ↦ decide (x ∈ bitSet j.val)) : ℝ) / (2 : ℝ) ^ r +
           ∑' i : ℕ, bitTerm x (i + r) := fun x ↦ by
       have hs := (hbitTerm_summable x).sum_add_tsum_nat_add r
       have hhead : ∑ j ∈ Finset.range r, bitTerm x j =
-          (prefixVal r (fun j : Fin r ↦ decide (x ∈ bitSet j.1)) : ℝ) / (2 : ℝ) ^ r := by
+          (prefixVal r (fun j : Fin r ↦ decide (x ∈ bitSet j.val)) : ℝ) / (2 : ℝ) ^ r := by
         rw [← sum_prefix_pow_two_inv, ← Fin.sum_univ_eq_sum_range]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
-        by_cases hj : x ∈ bitSet j.1 <;> simp [bitTerm, hj]
+        by_cases hj : x ∈ bitSet j.val <;> simp [bitTerm, hj]
       change ∑' j : ℕ, bitTerm x j = _
       rw [← hs, hhead]
     have htail_lt : ∀ x, x ∉ allOnesTail r → ∑' i : ℕ, bitTerm x (i + r) < (2⁻¹ : ℝ) ^ r := by
@@ -286,7 +291,7 @@ private lemma binaryExpansion_indep_of_cyl_indep {n : ℕ → ℕ} (hn : ∀ m, 
     have hsub1 : M ∩ W ⁻¹' Set.Iio ((a : ℝ) / (2 : ℝ) ^ r) ⊆ M ∩ Slt := by
       rintro x ⟨hxM, hxW⟩
       refine ⟨hxM, ?_⟩
-      let vx : Fin r → Bool := fun j ↦ decide (x ∈ bitSet j.1)
+      let vx : Fin r → Bool := fun j ↦ decide (x ∈ bitSet j.val)
       have htail_nn : 0 ≤ ∑' i : ℕ, bitTerm x (i + r) :=
         tsum_nonneg fun i ↦ by dsimp only [bitTerm]; split_ifs <;> positivity
       have hlt_real : (prefixVal r vx : ℝ) / (2 : ℝ) ^ r < (a : ℝ) / (2 : ℝ) ^ r := by
@@ -300,12 +305,12 @@ private lemma binaryExpansion_indep_of_cyl_indep {n : ℕ → ℕ} (hn : ∀ m, 
         exact_mod_cast hlt_r
       refine Set.mem_iUnion₂.mpr ⟨vx, Finset.mem_filter.mpr ⟨Finset.mem_univ vx, hlt_nat⟩, ?_⟩
       refine Set.mem_iInter.mpr fun j ↦ ?_
-      by_cases hj : x ∈ bitSet j.1 <;> simp [vx, hj]
+      by_cases hj : x ∈ bitSet j.val <;> simp [vx, hj]
     have hsub2 : (M ∩ Slt) \ allOnesTail r ⊆ M ∩ W ⁻¹' Set.Iio ((a : ℝ) / (2 : ℝ) ^ r) := by
       rintro x ⟨⟨hxM, hxS⟩, hxnot⟩
       refine ⟨hxM, ?_⟩
       rcases Set.mem_iUnion₂.mp hxS with ⟨v, hv, hxcyl⟩
-      have hvx : (fun j : Fin r ↦ decide (x ∈ bitSet j.1)) = v := by
+      have hvx : (fun j : Fin r ↦ decide (x ∈ bitSet j.val)) = v := by
         ext j
         have hj := Set.mem_iInter.mp hxcyl j
         cases hvj : v j
@@ -362,8 +367,8 @@ private lemma binaryExpansion_indep_of_cyl_indep {n : ℕ → ℕ} (hn : ∀ m, 
     have hcyl_amb : ∀ v : Fin r → Bool, MeasurableSet (cyl r v) := fun v ↦
       MeasurableSet.iInter fun j ↦ by
         cases v j
-        · exact (loebSub_le n k S _ (hbit_meas j.1)).compl
-        · exact loebSub_le n k S _ (hbit_meas j.1)
+        · exact (loebSub_le n k S _ (hbit_meas j.val)).compl
+        · exact loebSub_le n k S _ (hbit_meas j.val)
     rw [hinter_eq, measure_biUnion_finset hdisj (fun v _ ↦ hM_amb.inter (hcyl_amb v))]
     calc ∑ v ∈ goodV, loebMeasure n hn k (M ∩ cyl r v)
         = ∑ _v ∈ goodV, (ENNReal.ofReal ((2⁻¹ : ℝ) ^ r) * loebMeasure n hn k M) :=
@@ -544,15 +549,16 @@ theorem exists_indep_uniform_loeb {n : ℕ → ℕ} (hn : ∀ m, 0 < n m)
   have hχ_ex : ∀ m : ℕ, ∃ χ : (S → Fin (n m)) → Fin (dOf m) → Bool,
       noiseThresh #S (dOf m) ≤ n m →
       ∀ (v : Fin (dOf m) → Bool) (I : Finset (Fin (dOf m)))
-        (B : ∀ T : S.ssubsets, Finset (T.1 → Fin (n m))),
+        (B : ∀ T : S.ssubsets, Finset (T.val → Fin (n m))),
         let A : Finset (S → Fin (n m)) := Finset.univ.filter fun u ↦
           (∀ T : S.ssubsets,
-            (fun i : T.1 ↦ u ⟨i.1, (Finset.mem_ssubsets.mp T.2).subset i.2⟩) ∈ B T) ∧
-          (∀ j ∈ I, u ∈ C j.1 m)
+            (fun i : T.val ↦ u ⟨i.val,
+                (Finset.mem_ssubsets.mp T.property).subset i.property⟩) ∈ B T) ∧
+          (∀ j ∈ I, u ∈ C j.val m)
         |(#(A.filter fun u ↦ χ u = v) : ℝ) - (2⁻¹ : ℝ) ^ (dOf m) * (#A : ℝ)| <
           (1 / (((dOf m : ℝ) + 1) * (2 : ℝ) ^ (dOf m))) * (n m : ℝ) ^ #S := fun m ↦ by
     by_cases hthr : noiseThresh #S (dOf m) ≤ n m
-    · obtain ⟨χ, hχ⟩ := exists_good_coloring hS (hn m) hthr (fun j : Fin (dOf m) ↦ C j.1 m)
+    · obtain ⟨χ, hχ⟩ := exists_good_coloring hS (hn m) hthr (fun j : Fin (dOf m) ↦ C j.val m)
       exact ⟨χ, fun _ ↦ hχ⟩
     · exact ⟨fun _ _ ↦ false, fun h ↦ (hthr h).elim⟩
   choose χ hχ using hχ_ex
@@ -562,18 +568,18 @@ theorem exists_indep_uniform_loeb {n : ℕ → ℕ} (hn : ∀ m, 0 < n m)
   have hbit_meas : ∀ j, MeasurableSet[loebSub n k S] (bitSet j) := fun j ↦
     measurableSet_loebSub_internalSet S (bitFin j)
   let cyl : ∀ r : ℕ, (Fin r → Bool) → Set (LoebSpace n k) := fun r v ↦
-    ⋂ j : Fin r, if v j then bitSet j.1 else (bitSet j.1)ᶜ
+    ⋂ j : Fin r, if v j then bitSet j.val else (bitSet j.val)ᶜ
   have hcyl_int : ∀ (r : ℕ) (v : Fin r → Bool),
       cyl r v = internalSet S (fun m ↦
         if h : r ≤ dOf m then
-          Finset.univ.filter fun u ↦ ∀ j : Fin r, χ m u ⟨j.1, lt_of_lt_of_le j.2 h⟩ = v j
+          Finset.univ.filter fun u ↦ ∀ j : Fin r, χ m u ⟨j.val, lt_of_lt_of_le j.isLt h⟩ = v j
         else ∅) := fun r v ↦ by
     have hstep : ∀ j : Fin r,
-        (if v j then bitSet j.1 else (bitSet j.1)ᶜ) =
-          internalSet S (fun m ↦ if v j then bitFin j.1 m else (bitFin j.1 m)ᶜ) := fun j ↦ by
+        (if v j then bitSet j.val else (bitSet j.val)ᶜ) =
+          internalSet S (fun m ↦ if v j then bitFin j.val m else (bitFin j.val m)ᶜ) := fun j ↦ by
       cases v j <;> simp [bitSet]
     have heq1 : cyl r v = ⋂ j ∈ (Finset.univ : Finset (Fin r)),
-        internalSet S (fun m ↦ if v j then bitFin j.1 m else (bitFin j.1 m)ᶜ) := by
+        internalSet S (fun m ↦ if v j then bitFin j.val m else (bitFin j.val m)ᶜ) := by
       dsimp only [cyl]
       ext x
       simp only [Set.mem_iInter, Finset.mem_univ, true_implies]
@@ -584,13 +590,13 @@ theorem exists_indep_uniform_loeb {n : ℕ → ℕ} (hn : ∀ m, 0 < n m)
     ext u
     simp only [hrd, ↓reduceDIte, Finset.mem_filter, Finset.mem_univ, true_and]
     refine forall_congr' fun j ↦ ?_
-    have hj : j.1 < dOf m := lt_of_lt_of_le j.2 hrd
+    have hj : j.val < dOf m := lt_of_lt_of_le j.isLt hrd
     cases hv : v j
     · simp [bitFin, hj]
     · simp [bitFin, hj]
   let p2 : Set (Set (LoebSpace n k)) :=
-    {M | ∃ (B : (T : S.ssubsets) → ∀ m, Finset (T.1 → Fin (n m))) (I : Finset ℕ),
-      M = (⋂ T : S.ssubsets, internalSet T.1 (B T)) ∩ (⋂ j ∈ I, 𝒞 j)}
+    {M | ∃ (B : (T : S.ssubsets) → ∀ m, Finset (T.val → Fin (n m))) (I : Finset ℕ),
+      M = (⋂ T : S.ssubsets, internalSet T.val (B T)) ∩ (⋂ j ∈ I, 𝒞 j)}
   have hp2_pi : IsPiSystem p2 := by
     rintro _ ⟨B₁, I₁, rfl⟩ _ ⟨B₂, I₂, rfl⟩ _
     refine ⟨fun T m ↦ B₁ T m ∩ B₂ T m, I₁ ∪ I₂, ?_⟩
@@ -616,12 +622,12 @@ theorem exists_indep_uniform_loeb {n : ℕ → ℕ} (hn : ∀ m, 0 < n m)
         refine MeasurableSpace.generateFrom_le fun E hE ↦ ?_
         rcases mem_internalAlgebra_iff.mp hE with ⟨D, rfl⟩
         refine MeasurableSpace.measurableSet_generateFrom ?_
-        refine ⟨fun T ↦ if h : T.1 = T₀ then h ▸ D else fun _ ↦ Finset.univ, ∅, ?_⟩
+        refine ⟨fun T ↦ if h : T.val = T₀ then h ▸ D else fun _ ↦ Finset.univ, ∅, ?_⟩
         ext x
         simp only [Set.mem_inter_iff, Set.mem_iInter, Finset.notMem_empty, IsEmpty.forall_iff,
           implies_true, and_true]
         refine ⟨fun hx T ↦ ?_, fun hx ↦ by simpa using hx ⟨T₀, hT₀⟩⟩
-        by_cases hT : T.1 = T₀
+        by_cases hT : T.val = T₀
         · rcases T with ⟨T1, hT1⟩; dsimp only at hT; subst hT; simpa using hx
         · simp [hT]
       · refine MeasurableSpace.generateFrom_le ?_
@@ -632,9 +638,10 @@ theorem exists_indep_uniform_loeb {n : ℕ → ℕ} (hn : ∀ m, 0 < n m)
       rintro _ ⟨B, I, rfl⟩
       refine MeasurableSet.inter ?_ ?_
       · refine MeasurableSet.iInter fun T ↦ ?_
-        have hle : loebSub n k T.1 ≤ loebLower n k S ⊔ MeasurableSpace.generateFrom (Set.range 𝒞) :=
-          (loebSub_le_loebLower (Finset.mem_ssubsets.mp T.2)).trans le_sup_left
-        exact hle _ (measurableSet_loebSub_internalSet T.1 (B T))
+        have hle : loebSub n k T.val ≤
+            loebLower n k S ⊔ MeasurableSpace.generateFrom (Set.range 𝒞) :=
+          (loebSub_le_loebLower (Finset.mem_ssubsets.mp T.property)).trans le_sup_left
+        exact hle _ (measurableSet_loebSub_internalSet T.val (B T))
       · refine MeasurableSet.biInter (Finset.countable_toSet I) fun j _ ↦ ?_
         exact (le_sup_right : MeasurableSpace.generateFrom (Set.range 𝒞) ≤ _) _
           (MeasurableSpace.measurableSet_generateFrom ⟨j, rfl⟩)
@@ -642,16 +649,17 @@ theorem exists_indep_uniform_loeb {n : ℕ → ℕ} (hn : ∀ m, 0 < n m)
       loebMeasure n hn k (M ∩ cyl r v) =
         ENNReal.ofReal ((2⁻¹ : ℝ) ^ r) * loebMeasure n hn k M := by
     rintro _ ⟨B, I, rfl⟩ r v
-    let Mset := (⋂ T : S.ssubsets, internalSet T.1 (B T)) ∩ (⋂ j ∈ I, 𝒞 j)
+    let Mset := (⋂ T : S.ssubsets, internalSet T.val (B T)) ∩ (⋂ j ∈ I, 𝒞 j)
     let Mfin : ∀ m, Finset (S → Fin (n m)) := fun m ↦ Finset.univ.filter fun u ↦
       (∀ T : S.ssubsets,
-        (fun i : T.1 ↦ u ⟨i.1, (Finset.mem_ssubsets.mp T.2).subset i.2⟩) ∈ B T m) ∧
+        (fun i : T.val ↦ u ⟨i.val,
+            (Finset.mem_ssubsets.mp T.property).subset i.property⟩) ∈ B T m) ∧
       (∀ j ∈ I, u ∈ C j m)
     have hM_int : Mset = internalSet S Mfin := by
       obtain ⟨D₁, hD₁_eq, hD₁_mem⟩ :=
-        biInter_internalSet_eq_sub (Finset.univ : Finset S.ssubsets) S (fun T ↦ T.1)
-          (fun T _ ↦ (Finset.mem_ssubsets.mp T.2).subset) B
-      have hB_eq : (⋂ T : S.ssubsets, internalSet T.1 (B T)) = internalSet S D₁ := by
+        biInter_internalSet_eq_sub (Finset.univ : Finset S.ssubsets) S (fun T ↦ T.val)
+          (fun T _ ↦ (Finset.mem_ssubsets.mp T.property).subset) B
+      have hB_eq : (⋂ T : S.ssubsets, internalSet T.val (B T)) = internalSet S D₁ := by
         simpa using hD₁_eq
       have hI_eq : (⋂ j ∈ I, 𝒞 j) =
           internalSet S (fun m ↦ Finset.univ.filter fun u ↦ ∀ j ∈ I, u ∈ C j m) := by
@@ -666,7 +674,7 @@ theorem exists_indep_uniform_loeb {n : ℕ → ℕ} (hn : ∀ m, 0 < n m)
     let d₀ : ℕ := max r (I.sup id + 1)
     let cylFin : ∀ m, Finset (S → Fin (n m)) := fun m ↦
       if h : r ≤ dOf m then
-        Finset.univ.filter fun u ↦ ∀ j : Fin r, χ m u ⟨j.1, lt_of_lt_of_le j.2 h⟩ = v j
+        Finset.univ.filter fun u ↦ ∀ j : Fin r, χ m u ⟨j.val, lt_of_lt_of_le j.isLt h⟩ = v j
       else ∅
     have hreal_eq : (loebMeasure n hn k).real (Mset ∩ cyl r v) =
         (2⁻¹ : ℝ) ^ r * (loebMeasure n hn k).real Mset := by
@@ -682,39 +690,40 @@ theorem exists_indep_uniform_loeb {n : ℕ → ℕ} (hn : ∀ m, 0 < n m)
           lt_of_lt_of_le (Nat.lt_succ_of_le (Finset.le_sup (f := id) hj))
             ((le_max_right _ _).trans hd₀)
         let I' : Finset (Fin (dOf m)) :=
-          Finset.univ.filter fun j : Fin (dOf m) ↦ j.1 ∈ I
+          Finset.univ.filter fun j : Fin (dOf m) ↦ j.val ∈ I
         have hMfin_eq : Mfin m = Finset.univ.filter fun u : S → Fin (n m) ↦
             (∀ T : S.ssubsets,
-              (fun i : T.1 ↦ u ⟨i.1, (Finset.mem_ssubsets.mp T.2).subset i.2⟩) ∈ B T m) ∧
-            (∀ j ∈ I', u ∈ C j.1 m) := by
+              (fun i : T.val ↦ u ⟨i.val,
+                  (Finset.mem_ssubsets.mp T.property).subset i.property⟩) ∈ B T m) ∧
+            (∀ j ∈ I', u ∈ C j.val m) := by
           ext u
           simp only [Mfin, Finset.mem_filter, Finset.mem_univ, true_and, I']
-          refine and_congr_right fun _ ↦ ⟨fun h j hj ↦ h j.1 hj, fun h j hj ↦
+          refine and_congr_right fun _ ↦ ⟨fun h j hj ↦ h j.val hj, fun h j hj ↦
             h ⟨j, hI_lt j hj⟩ hj⟩
         let Exts : Finset (Fin (dOf m) → Bool) :=
-          Finset.univ.filter fun w ↦ ∀ j : Fin r, w ⟨j.1, lt_of_lt_of_le j.2 hrd⟩ = v j
+          Finset.univ.filter fun w ↦ ∀ j : Fin r, w ⟨j.val, lt_of_lt_of_le j.isLt hrd⟩ = v j
         have hExts_card : #Exts = 2 ^ (dOf m - r) := by
           let e : {w : Fin (dOf m) → Bool //
-              ∀ j : Fin r, w ⟨j.1, lt_of_lt_of_le j.2 hrd⟩ = v j} ≃
+              ∀ j : Fin r, w ⟨j.val, lt_of_lt_of_le j.isLt hrd⟩ = v j} ≃
               (Fin (dOf m - r) → Bool) :=
-            { toFun := fun w j ↦ w.1 ⟨r + j.1, by omega⟩
+            { toFun := fun w j ↦ w.val ⟨r + j.val, by omega⟩
               invFun := fun g ↦
-                ⟨fun i ↦ if hi : i.1 < r then v ⟨i.1, hi⟩ else g ⟨i.1 - r, by omega⟩,
-                  fun j ↦ by simp [j.2]⟩
+                ⟨fun i ↦ if hi : i.val < r then v ⟨i.val, hi⟩ else g ⟨i.val - r, by omega⟩,
+                  fun j ↦ by simp [j.isLt]⟩
               left_inv := fun ⟨w, hw⟩ ↦ by
                 ext i
-                by_cases hi : i.1 < r
-                · simpa [hi] using (hw ⟨i.1, hi⟩).symm
+                by_cases hi : i.val < r
+                · simpa [hi] using (hw ⟨i.val, hi⟩).symm
                 · simp only [hi, ↓reduceDIte]
                   congr 1; ext; dsimp only; omega
               right_inv := fun g ↦ by
                 ext j
-                have hnot : ¬ (r + j.1 < r) := by omega
+                have hnot : ¬ (r + j.val < r) := by omega
                 simp only [hnot, ↓reduceDIte]
                 congr 1; ext; dsimp only; omega }
           have h1 : #Exts = Fintype.card
               {w : Fin (dOf m) → Bool //
-                ∀ j : Fin r, w ⟨j.1, lt_of_lt_of_le j.2 hrd⟩ = v j} := by
+                ∀ j : Fin r, w ⟨j.val, lt_of_lt_of_le j.isLt hrd⟩ = v j} := by
             rw [Fintype.card_subtype]
           rw [h1, Fintype.card_congr e, Fintype.card_fun, Fintype.card_bool, Fintype.card_fin]
         have hpart : Mfin m ∩ cylFin m =

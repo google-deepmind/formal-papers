@@ -1,18 +1,20 @@
 module
 
-public import CslibFrontier.Foundations.Combinatorics.SimpleGraph.ColorRefinement
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
+public import Mathlib.Combinatorics.SimpleGraph.Finite
+public import Mathlib.Combinatorics.SimpleGraph.Maps
+public import Mathlib.Data.Set.Card
+public import Mathlib.Order.Setoid.Basic
+public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Data.Fintype.Card
 import Mathlib.Data.Fintype.EquivFin
 import Mathlib.Data.Nat.Find
-import Mathlib.Data.Set.Card
 
 /-!
 # Iteration Number of Color Refinement and Long-Refinement Graphs
 
 This module develops the iteration-count theory of the color refinement (1-dimensional
-Weisfeiler–Leman) algorithm on finite simple graphs under standard Lean axioms, building on
-`CslibFrontier.Foundations.Combinatorics.SimpleGraph.ColorRefinement`.
+Weisfeiler–Leman) algorithm on finite simple graphs under standard Lean axioms.
 
 The *iteration number* of a finite simple graph `G` with initial coloring `χ₀` is the least round
 `n` at which the partition into color classes stabilizes (`Setoid.ker` stops changing). For the
@@ -64,7 +66,262 @@ color refinement, Weisfeiler-Leman, equitable partition, iteration number, long-
 
 public section
 
-open Finset Cslib.SetPartition
+open Finset
+
+namespace PaperLib.SimpleGraph
+
+section SetPartitionBlocks
+
+variable {α : Type*}
+
+/-- The number of blocks (equivalence classes) of a partition `s : Setoid α`. -/
+@[expose] noncomputable def blocks (s : Setoid α) : ℕ :=
+  Nat.card (Quotient s)
+
+theorem blocks_bot : blocks (⊥ : Setoid α) = Nat.card α :=
+  Nat.card_congr Setoid.quotientBotEquiv
+
+theorem blocks_eq_one_iff [Nonempty α] {s : Setoid α} : blocks s = 1 ↔ s = ⊤ := by
+  have : Nonempty (Quotient s) := ⟨Quotient.mk s (Classical.arbitrary α)⟩
+  rw [blocks, Nat.card_eq_one_iff_unique, ← Quotient.subsingleton_iff]
+  exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, inferInstance⟩⟩
+
+theorem blocks_le_of_le [Finite α] {r s : Setoid α} (h : r ≤ s) : blocks s ≤ blocks r :=
+  Nat.card_le_card_of_surjective (Setoid.map_of_le h) (Quot.map_surjective h Function.surjective_id)
+
+theorem eq_of_le_of_blocks_eq [Finite α] {r s : Setoid α} (h : r ≤ s)
+    (hb : blocks r = blocks s) : r = s := by
+  have hinj : Function.Injective (Setoid.map_of_le h) :=
+    (Function.Surjective.bijective_of_nat_card_le
+      (Quot.map_surjective h Function.surjective_id) hb.le).1
+  refine le_antisymm h fun a b hab ↦ ?_
+  exact Quotient.exact (hinj (Quotient.sound hab : Quotient.mk s a = Quotient.mk s b))
+
+theorem blocks_lt_of_lt [Finite α] {r s : Setoid α} (h : r < s) : blocks s < blocks r :=
+  (blocks_le_of_le h.le).lt_of_ne fun hb ↦ h.ne (eq_of_le_of_blocks_eq h.le hb.symm)
+
+theorem blocks_le_card [Finite α] (s : Setoid α) : blocks s ≤ Nat.card α :=
+  blocks_bot (α := α) ▸ blocks_le_of_le bot_le
+
+theorem blocks_ker {β : Type*} (f : α → β) : blocks (Setoid.ker f) = Nat.card (Set.range f) :=
+  Nat.card_congr (Setoid.quotientKerEquivRange f)
+
+end SetPartitionBlocks
+
+end PaperLib.SimpleGraph
+
+namespace SimpleGraph
+
+/-- The colors of round `n` of color refinement started from colors in `α`. -/
+@[expose] def RefinementColor (α : Type*) : ℕ → Type _
+  | 0 => α
+  | n + 1 => RefinementColor α n × Multiset (RefinementColor α n)
+
+instance RefinementColor.instDecidableEq {α : Type*} [DecidableEq α] :
+    (n : ℕ) → DecidableEq (RefinementColor α n)
+  | 0 => inferInstanceAs (DecidableEq α)
+  | n + 1 =>
+    haveI := RefinementColor.instDecidableEq (α := α) n
+    inferInstanceAs (DecidableEq (RefinementColor α n × Multiset (RefinementColor α n)))
+
+variable {V W α β γ : Type*}
+
+private theorem multiset_map_eq_of_ker_le {f : α → β} {g : α → γ}
+    (h : Setoid.ker f ≤ Setoid.ker g) {s t : Multiset α} (hst : s.map f = t.map f) :
+    s.map g = t.map g := by
+  have hfg : g.FactorsThrough f := fun _ _ hab ↦ h hab
+  rcases isEmpty_or_nonempty α with hα | ⟨⟨a⟩⟩
+  · rw [Multiset.eq_zero_of_forall_notMem (s := s) (fun x _ ↦ hα.elim x),
+      Multiset.eq_zero_of_forall_notMem (s := t) (fun x _ ↦ hα.elim x)]
+  · rw [← hfg.extend_comp (fun _ ↦ g a), ← Multiset.map_map, ← Multiset.map_map, hst]
+
+/-- One round of color refinement. -/
+def refineColoring (G : SimpleGraph V) [G.LocallyFinite] (χ : V → β) (v : V) :
+    β × Multiset β :=
+  (χ v, (G.neighborFinset v).val.map χ)
+
+/-- The coloring after `n` rounds of color refinement started from `χ₀`. -/
+def refinementColoring (G : SimpleGraph V) [G.LocallyFinite] (χ₀ : V → α) :
+    (n : ℕ) → V → RefinementColor α n
+  | 0 => χ₀
+  | n + 1 => G.refineColoring (G.refinementColoring χ₀ n)
+
+/-- A coloring is *equitable* when vertices of the same color have the same neighbor-color
+multiset. -/
+def IsEquitable (G : SimpleGraph V) [G.LocallyFinite] (χ : V → β) : Prop :=
+  ∀ ⦃v w⦄, χ v = χ w → (G.neighborFinset v).val.map χ = (G.neighborFinset w).val.map χ
+
+/-- The coloring after `|V|` rounds of color refinement started from `χ₀`. -/
+def stableColoring [Fintype V] (G : SimpleGraph V) [G.LocallyFinite] (χ₀ : V → α) :
+    V → RefinementColor α (Fintype.card V) :=
+  G.refinementColoring χ₀ (Fintype.card V)
+
+/-- The color histogram of round `n`. -/
+def colorHistogram [Fintype V] (G : SimpleGraph V) [G.LocallyFinite] (χ₀ : V → α) (n : ℕ) :
+    Multiset (RefinementColor α n) :=
+  (univ : Finset V).val.map (G.refinementColoring χ₀ n)
+
+section ColorRefBasic
+
+variable {G : SimpleGraph V} [G.LocallyFinite] {χ₀ : V → α}
+
+theorem refineColoring_apply (χ : V → β) (v : V) :
+    G.refineColoring χ v = (χ v, (G.neighborFinset v).val.map χ) := by
+  rw [refineColoring]
+
+theorem refinementColoring_zero : G.refinementColoring χ₀ 0 = χ₀ := by
+  rw [refinementColoring]
+
+theorem refinementColoring_succ (n : ℕ) :
+    G.refinementColoring χ₀ (n + 1) = G.refineColoring (G.refinementColoring χ₀ n) := by
+  rw [refinementColoring]
+
+theorem colorHistogram_eq [Fintype V] (n : ℕ) :
+    G.colorHistogram χ₀ n = (univ : Finset V).val.map (G.refinementColoring χ₀ n) := by
+  rw [colorHistogram]
+
+theorem colorHistogram_zero_const [Fintype V] (c : α) :
+    G.colorHistogram (fun _ ↦ c) 0 = Multiset.replicate (Fintype.card V) c := by
+  change (univ : Finset V).val.map (fun _ ↦ c) = Multiset.replicate (Fintype.card V) c
+  rw [Multiset.map_const', Finset.card_val, Finset.card_univ]
+
+theorem colorHistogram_zero_const_eq_iff [Fintype V] [Fintype W] {H : SimpleGraph W}
+    [H.LocallyFinite] (c : α) :
+    G.colorHistogram (fun _ ↦ c) 0 = H.colorHistogram (fun _ ↦ c) 0 ↔
+      Fintype.card V = Fintype.card W := by
+  rw [colorHistogram_zero_const, colorHistogram_zero_const]
+  exact ⟨fun h ↦ by simpa only [Multiset.card_replicate] using congrArg Multiset.card h,
+    fun h ↦ by rw [h]⟩
+
+theorem refineColoring_eq_refineColoring_iff {H : SimpleGraph W} [H.LocallyFinite]
+    {χ : V → β} {ψ : W → β} {v : V} {w : W} :
+    G.refineColoring χ v = H.refineColoring ψ w ↔
+      χ v = ψ w ∧ (G.neighborFinset v).val.map χ = (H.neighborFinset w).val.map ψ :=
+  Prod.ext_iff
+
+theorem ker_refineColoring_le (χ : V → β) : Setoid.ker (G.refineColoring χ) ≤ Setoid.ker χ :=
+  fun _ _ h ↦ (refineColoring_eq_refineColoring_iff.1 h).1
+
+theorem ker_refineColoring_mono {χ : V → β} {ψ : V → γ} (h : Setoid.ker χ ≤ Setoid.ker ψ) :
+    Setoid.ker (G.refineColoring χ) ≤ Setoid.ker (G.refineColoring ψ) := fun _ _ hvw ↦ by
+  obtain ⟨h1, h2⟩ := refineColoring_eq_refineColoring_iff.1 hvw
+  exact refineColoring_eq_refineColoring_iff.2 ⟨h h1, multiset_map_eq_of_ker_le h h2⟩
+
+theorem isEquitable_iff_ker_le {χ : V → β} :
+    G.IsEquitable χ ↔ Setoid.ker χ ≤ Setoid.ker (G.refineColoring χ) :=
+  ⟨fun h _ _ hvw ↦ refineColoring_eq_refineColoring_iff.2 ⟨hvw, h hvw⟩,
+    fun h _ _ hvw ↦ (refineColoring_eq_refineColoring_iff.1 (h hvw)).2⟩
+
+theorem isEquitable_const_iff (b : β) :
+    G.IsEquitable (fun _ ↦ b) ↔ ∀ v w, G.degree v = G.degree w := by
+  simp only [IsEquitable, Multiset.map_const', Finset.card_val, card_neighborFinset_eq_degree,
+    forall_const, Multiset.replicate_left_injective b |>.eq_iff]
+
+theorem ker_refinementColoring_succ_le (n : ℕ) :
+    Setoid.ker (G.refinementColoring χ₀ (n + 1)) ≤ Setoid.ker (G.refinementColoring χ₀ n) :=
+  ker_refineColoring_le _
+
+theorem isEquitable_refinementColoring_iff {n : ℕ} :
+    G.IsEquitable (G.refinementColoring χ₀ n) ↔
+      Setoid.ker (G.refinementColoring χ₀ (n + 1)) = Setoid.ker (G.refinementColoring χ₀ n) :=
+  isEquitable_iff_ker_le.trans
+    ⟨fun h ↦ le_antisymm (ker_refinementColoring_succ_le n) h, fun h ↦ h.ge⟩
+
+theorem ker_refinementColoring_eq_of_succ_eq {n : ℕ}
+    (h : Setoid.ker (G.refinementColoring χ₀ (n + 1)) = Setoid.ker (G.refinementColoring χ₀ n))
+    {m : ℕ} (hm : n ≤ m) :
+    Setoid.ker (G.refinementColoring χ₀ m) = Setoid.ker (G.refinementColoring χ₀ n) := by
+  induction m, hm using Nat.le_induction with
+  | base => rfl
+  | succ k _ ih =>
+    exact (le_antisymm (ker_refineColoring_mono ih.le) (ker_refineColoring_mono ih.ge)).trans h
+
+theorem blocks_ker_refinementColoring_lt_succ [Finite V] {n : ℕ}
+    (h : Setoid.ker (G.refinementColoring χ₀ (n + 1)) ≠ Setoid.ker (G.refinementColoring χ₀ n)) :
+    PaperLib.SimpleGraph.blocks (Setoid.ker (G.refinementColoring χ₀ n)) <
+      PaperLib.SimpleGraph.blocks (Setoid.ker (G.refinementColoring χ₀ (n + 1))) :=
+  PaperLib.SimpleGraph.blocks_lt_of_lt (lt_of_le_of_ne (ker_refinementColoring_succ_le n) h)
+
+theorem ker_refinementColoring_eq [Fintype V] {m : ℕ}
+    (hm : Fintype.card V - PaperLib.SimpleGraph.blocks (Setoid.ker χ₀) ≤ m) :
+    Setoid.ker (G.refinementColoring χ₀ m) =
+      Setoid.ker (G.refinementColoring χ₀
+        (Fintype.card V - PaperLib.SimpleGraph.blocks (Setoid.ker χ₀))) := by
+  set N := Fintype.card V - PaperLib.SimpleGraph.blocks (Setoid.ker χ₀)
+  suffices ∃ i ≤ N, Setoid.ker (G.refinementColoring χ₀ (i + 1)) =
+      Setoid.ker (G.refinementColoring χ₀ i) by
+    obtain ⟨i, hi, h⟩ := this
+    rw [ker_refinementColoring_eq_of_succ_eq h (hi.trans hm),
+      ker_refinementColoring_eq_of_succ_eq h hi]
+  by_contra! hne
+  have key (i : ℕ) (hi : i ≤ N + 1) :
+      PaperLib.SimpleGraph.blocks (Setoid.ker χ₀) + i ≤
+        PaperLib.SimpleGraph.blocks (Setoid.ker (G.refinementColoring χ₀ i)) := by
+    induction i with
+    | zero => exact le_rfl
+    | succ i ih =>
+      have := blocks_ker_refinementColoring_lt_succ (hne i (by omega))
+      have := ih (by omega)
+      omega
+  have h1 := key (N + 1) le_rfl
+  have h2 := PaperLib.SimpleGraph.blocks_le_card (Setoid.ker (G.refinementColoring χ₀ (N + 1)))
+  have h3 := PaperLib.SimpleGraph.blocks_le_card (Setoid.ker χ₀)
+  rw [Nat.card_eq_fintype_card] at h2 h3
+  omega
+
+theorem refinementColoring_apply_of_neighborFinset_map {H : SimpleGraph W} [H.LocallyFinite]
+    (f : V ↪ W) (hf : ∀ v, H.neighborFinset (f v) = (G.neighborFinset v).map f)
+    {ψ₀ : W → α} (h₀ : ∀ v, ψ₀ (f v) = χ₀ v) (n : ℕ) (v : V) :
+    H.refinementColoring ψ₀ n (f v) = G.refinementColoring χ₀ n v := by
+  induction n generalizing v with
+  | zero => exact h₀ v
+  | succ n ih =>
+    simp only [refinementColoring_succ, refineColoring, ih, hf, Finset.map_val, Multiset.map_map,
+      Function.comp_def]
+    rfl
+
+theorem Iso.neighborFinset_apply {H : SimpleGraph W} [H.LocallyFinite] (e : G ≃g H) (v : V) :
+    H.neighborFinset (e v) = (G.neighborFinset v).map e.toEquiv.toEmbedding := by
+  ext w
+  obtain ⟨w, rfl⟩ := e.surjective w
+  simp only [mem_neighborFinset, mem_map_equiv, Iso.map_adj_iff]
+  erw [e.toEquiv.symm_apply_apply]
+
+theorem Iso.refinementColoring_apply {H : SimpleGraph W} [H.LocallyFinite] (e : G ≃g H)
+    {ψ₀ : W → α} (h₀ : ∀ v, ψ₀ (e v) = χ₀ v) (n : ℕ) (v : V) :
+    H.refinementColoring ψ₀ n (e v) = G.refinementColoring χ₀ n v :=
+  refinementColoring_apply_of_neighborFinset_map e.toEquiv.toEmbedding e.neighborFinset_apply h₀ n v
+
+def RefinementColor.truncate (n : ℕ) : (k : ℕ) → RefinementColor α (n + k) → RefinementColor α n
+  | 0, c => c
+  | k + 1, c => truncate n k c.1
+
+theorem truncate_refinementColoring (χ₀ : V → α) (n k : ℕ) (v : V) :
+    (G.refinementColoring χ₀ (n + k) v).truncate n k = G.refinementColoring χ₀ n v := by
+  induction k with
+  | zero => rfl
+  | succ k ih => exact ih
+
+theorem refinementColoring_eq_of_le {H : SimpleGraph W} [H.LocallyFinite]
+    {ψ₀ : W → α} {m n : ℕ} (hnm : n ≤ m) {v : V} {w : W}
+    (h : G.refinementColoring χ₀ m v = H.refinementColoring ψ₀ m w) :
+    G.refinementColoring χ₀ n v = H.refinementColoring ψ₀ n w := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hnm
+  rw [← truncate_refinementColoring χ₀ n k v, ← truncate_refinementColoring ψ₀ n k w, h]
+
+theorem colorHistogram_map_truncate [Fintype V] (χ₀ : V → α) (n k : ℕ) :
+    (G.colorHistogram χ₀ (n + k)).map (RefinementColor.truncate n k) = G.colorHistogram χ₀ n := by
+  simp only [colorHistogram, Multiset.map_map, Function.comp_def, truncate_refinementColoring]
+
+theorem colorHistogram_eq_of_le [Fintype V] [Fintype W] {H : SimpleGraph W} [H.LocallyFinite]
+    {ψ₀ : W → α} {m n : ℕ} (hnm : n ≤ m) (h : G.colorHistogram χ₀ m = H.colorHistogram ψ₀ m) :
+    G.colorHistogram χ₀ n = H.colorHistogram ψ₀ n := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hnm
+  rw [← colorHistogram_map_truncate χ₀ n k, ← colorHistogram_map_truncate ψ₀ n k, h]
+
+end ColorRefBasic
+
+end SimpleGraph
 
 namespace PaperLib.SimpleGraph
 
@@ -394,7 +651,7 @@ variable {V W : Type*}
 private lemma refinementColoring_closed_set {G : _root_.SimpleGraph V} [G.LocallyFinite]
     (S : Finset V) (hclosed : ∀ u ∈ S, ∀ w, G.Adj u w → w ∈ S)
     [(G.induce (S : Set V)).LocallyFinite] (n : ℕ) (x : {v // v ∈ (S : Set V)}) :
-    G.refinementColoring (fun _ ↦ ()) n x.1 =
+    G.refinementColoring (fun _ ↦ ()) n x.val =
       (G.induce (S : Set V)).refinementColoring (fun _ ↦ ()) n x := by
   classical
   refine _root_.SimpleGraph.refinementColoring_apply_of_neighborFinset_map
@@ -404,8 +661,8 @@ private lemma refinementColoring_closed_set {G : _root_.SimpleGraph V} [G.Locall
   simp only [_root_.SimpleGraph.mem_neighborFinset, mem_map, Function.Embedding.coe_subtype,
     Subtype.exists, mem_coe, _root_.SimpleGraph.induce_adj]
   exact ⟨fun hyz ↦
-      have ha : G.Adj y.1 z := (G.mem_neighborFinset _ _).1 hyz
-      ⟨z, hclosed y.1 y.2 z ha, ha, rfl⟩,
+      have ha : G.Adj y.val z := (G.mem_neighborFinset _ _).1 hyz
+      ⟨z, hclosed y.val y.property z ha, ha, rfl⟩,
     fun ⟨_, _, hyz, hzeq⟩ ↦ (G.mem_neighborFinset _ _).2 (hzeq ▸ hyz)⟩
 
 private lemma refinementColoring_eq_of_degree_eq_zero {G : _root_.SimpleGraph V} [G.LocallyFinite]
@@ -425,43 +682,43 @@ private lemma refinementColoring_eq_of_degree_eq_zero {G : _root_.SimpleGraph V}
 
 private lemma exists_nontrivial_auto_of_path_order {U : Type*}
     (H : _root_.SimpleGraph U) (hconn : H.Connected) {s : ℕ} (hs : 2 ≤ s) (f : Fin s ≃ U)
-    (hnonadj : ∀ i j : Fin s, i.1 + 1 < j.1 → ¬ H.Adj (f i) (f j)) :
+    (hnonadj : ∀ i j : Fin s, i.val + 1 < j.val → ¬ H.Adj (f i) (f j)) :
     ∃ e : H ≃g H, e (f ⟨0, by omega⟩) = f ⟨s - 1, by omega⟩ := by
   have hconsec : ∀ k (hk : k + 1 < s), H.Adj (f ⟨k, by omega⟩) (f ⟨k + 1, hk⟩) := by
     intro k hk
     obtain ⟨p⟩ := hconn (f ⟨0, by omega⟩) (f ⟨s - 1, by omega⟩)
-    have hcross : ∀ {x y : U} (q : H.Walk x y), (f.symm x).1 ≤ k → k + 1 ≤ (f.symm y).1 →
+    have hcross : ∀ {x y : U} (q : H.Walk x y), (f.symm x).val ≤ k → k + 1 ≤ (f.symm y).val →
         H.Adj (f ⟨k, by omega⟩) (f ⟨k + 1, hk⟩) := by
       intro x y q
       induction q with
       | nil => omega
       | @cons a b c hab q ih =>
         intro ha hc
-        by_cases hb : (f.symm b).1 ≤ k
+        by_cases hb : (f.symm b).val ≤ k
         · exact ih hb hc
         · push Not at hb
-          have hstep : (f.symm b).1 ≤ (f.symm a).1 + 1 := by
+          have hstep : (f.symm b).val ≤ (f.symm a).val + 1 := by
             by_contra hgt
             push Not at hgt
             exact hnonadj (f.symm a) (f.symm b) hgt (by simpa using hab)
-          have hfa : f.symm a = ⟨k, by omega⟩ := Fin.ext (show (f.symm a).1 = k by omega)
-          have hfb : f.symm b = ⟨k + 1, hk⟩ := Fin.ext (show (f.symm b).1 = k + 1 by omega)
+          have hfa : f.symm a = ⟨k, by omega⟩ := Fin.ext (show (f.symm a).val = k by omega)
+          have hfb : f.symm b = ⟨k + 1, hk⟩ := Fin.ext (show (f.symm b).val = k + 1 by omega)
           have ha_eq : a = f ⟨k, by omega⟩ := by simpa using congrArg f hfa
           have hb_eq : b = f ⟨k + 1, hk⟩ := by simpa using congrArg f hfb
           rwa [← ha_eq, ← hb_eq]
     exact hcross p (by simp) (by simp; omega)
-  have hadj_iff : ∀ i j : Fin s, H.Adj (f i) (f j) ↔ i.1 + 1 = j.1 ∨ j.1 + 1 = i.1 := by
+  have hadj_iff : ∀ i j : Fin s, H.Adj (f i) (f j) ↔ i.val + 1 = j.val ∨ j.val + 1 = i.val := by
     intro i j
     refine ⟨fun hij ↦ ?_, fun h ↦ ?_⟩
-    · have hne : i.1 ≠ j.1 := fun h ↦ H.loopless.irrefl _ (Fin.ext h ▸ hij)
-      have h1 : ¬ (i.1 + 1 < j.1) := fun hlt ↦ hnonadj i j hlt hij
-      have h2 : ¬ (j.1 + 1 < i.1) := fun hlt ↦ hnonadj j i hlt hij.symm
+    · have hne : i.val ≠ j.val := fun h ↦ H.loopless.irrefl _ (Fin.ext h ▸ hij)
+      have h1 : ¬ (i.val + 1 < j.val) := fun hlt ↦ hnonadj i j hlt hij
+      have h2 : ¬ (j.val + 1 < i.val) := fun hlt ↦ hnonadj j i hlt hij.symm
       omega
     · rcases h with h | h
-      · have hj : j = ⟨i.1 + 1, by rw [h]; exact j.2⟩ := Fin.ext h.symm
-        rw [hj]; exact hconsec i.1 (by rw [h]; exact j.2)
-      · have hi : i = ⟨j.1 + 1, by rw [h]; exact i.2⟩ := Fin.ext h.symm
-        rw [hi]; exact (hconsec j.1 (by rw [h]; exact i.2)).symm
+      · have hj : j = ⟨i.val + 1, by rw [h]; exact j.isLt⟩ := Fin.ext h.symm
+        rw [hj]; exact hconsec i.val (by rw [h]; exact j.isLt)
+      · have hi : i = ⟨j.val + 1, by rw [h]; exact i.isLt⟩ := Fin.ext h.symm
+        rw [hi]; exact (hconsec j.val (by rw [h]; exact i.isLt)).symm
   let rev : Fin s ≃ Fin s := Fin.revPerm
   refine ⟨{
     toEquiv := f.symm.trans (rev.trans f)
@@ -471,7 +728,7 @@ private lemma exists_nontrivial_auto_of_path_order {U : Type*}
       obtain ⟨j, rfl⟩ := f.surjective b
       simp only [Equiv.trans_apply, Equiv.symm_apply_apply, hadj_iff, rev, Fin.revPerm_apply,
         Fin.val_rev]
-      have hi := i.2; have hj := j.2; omega
+      have hi := i.isLt; have hj := j.isLt; omega
   }, ?_⟩
   simp [rev, Fin.ext_iff, Fin.val_rev]
 
@@ -622,10 +879,10 @@ theorem not_isLongRefinement_of_card_eq_two (hcard : Fintype.card V = 2) :
   have huniv : ∀ x : V, x = u₀ ∨ x = u₁ := by
     intro x
     have hx := (e x).isLt
-    by_cases h0 : (e x).1 = 0
-    · left; simpa [u₀] using congrArg e.symm (Fin.ext (show (e x).1 = (0 : Fin 2).1 from h0))
+    by_cases h0 : (e x).val = 0
+    · left; simpa [u₀] using congrArg e.symm (Fin.ext (show (e x).val = (0 : Fin 2).val from h0))
     · right; simpa [u₁] using
-        congrArg e.symm (Fin.ext (show (e x).1 = (1 : Fin 2).1 by omega))
+        congrArg e.symm (Fin.ext (show (e x).val = (1 : Fin 2).val by omega))
   have hdeg : G.degree u₀ = G.degree u₁ := by
     have e0 : G.neighborFinset u₀ = (G.neighborFinset u₀).filter (· = u₁) := by
       ext x
@@ -875,42 +1132,42 @@ theorem IsLongRefinement.connected (hG : IsLongRefinement G) (hcard : 1 < Fintyp
     exact (mem_sdiff.1 hwT).2 (hG.refinementColoring_injective le_rfl hfin ▸ huS)
   · have hs2 : 2 ≤ S.card := by omega
     have hex_u : ∀ k : Fin S.card,
-        ∃ u, matched (T.card - 1 + k.1) \ matched (T.card - 1 + (k.1 + 1)) = {u} := by
+        ∃ u, matched (T.card - 1 + k.val) \ matched (T.card - 1 + (k.val + 1)) = {u} := by
       intro k
       apply card_eq_one.1
-      have h1 := hcard_matched k.1 (Nat.le_of_lt k.2)
-      have h2 := hcard_matched (k.1 + 1) k.2
-      have hsc := card_sdiff_add_card_eq_card (hanti k.1)
+      have h1 := hcard_matched k.val (Nat.le_of_lt k.isLt)
+      have h2 := hcard_matched (k.val + 1) k.isLt
+      have hsc := card_sdiff_add_card_eq_card (hanti k.val)
       omega
     choose uf huf using hex_u
     have huf_in : ∀ k : Fin S.card,
-        uf k ∈ matched (T.card - 1 + k.1) ∧ uf k ∉ matched (T.card - 1 + (k.1 + 1)) := by
+        uf k ∈ matched (T.card - 1 + k.val) ∧ uf k ∉ matched (T.card - 1 + (k.val + 1)) := by
       intro k
       exact mem_sdiff.1 (by rw [huf k]; exact mem_singleton_self _)
     have huf_mem_iff : ∀ (k : Fin S.card) (m : ℕ), m ≤ S.card →
-        (uf k ∈ matched (T.card - 1 + m) ↔ m ≤ k.1) := fun k m _ ↦
-      ⟨fun hm ↦ by_contra fun hgt ↦ (huf_in k).2 (hanti_le (k.1 + 1) m (by omega) hm),
-       fun hle ↦ hanti_le m k.1 hle (huf_in k).1⟩
+        (uf k ∈ matched (T.card - 1 + m) ↔ m ≤ k.val) := fun k m _ ↦
+      ⟨fun hm ↦ by_contra fun hgt ↦ (huf_in k).2 (hanti_le (k.val + 1) m (by omega) hm),
+       fun hle ↦ hanti_le m k.val hle (huf_in k).1⟩
     have huf_S : ∀ k : Fin S.card, uf k ∈ (S : Set V) :=
       fun k ↦ mem_coe.2 (mem_filter.1 (huf_in k).1).1
     have huf_inj : Function.Injective
         (fun k : Fin S.card ↦ (⟨uf k, huf_S k⟩ : {x // x ∈ (S : Set V)})) := by
       intro i j hij
       have heq : uf i = uf j := congrArg Subtype.val hij
-      have h1 := (huf_mem_iff j i.1 (Nat.le_of_lt i.2)).1 (heq ▸ (huf_in i).1)
-      have h2 := (huf_mem_iff i j.1 (Nat.le_of_lt j.2)).1 (heq.symm ▸ (huf_in j).1)
+      have h1 := (huf_mem_iff j i.val (Nat.le_of_lt i.isLt)).1 (heq ▸ (huf_in i).1)
+      have h2 := (huf_mem_iff i j.val (Nat.le_of_lt j.isLt)).1 (heq.symm ▸ (huf_in j).1)
       exact Fin.ext (by omega)
     let f : Fin S.card ≃ {x // x ∈ (S : Set V)} :=
       Equiv.ofBijective _ ((Fintype.bijective_iff_injective_and_card _).2
         ⟨huf_inj, by rw [Fintype.card_fin]; exact (Fintype.card_coe S).symm⟩)
-    have hnonadj : ∀ i j : Fin S.card, i.1 + 1 < j.1 →
+    have hnonadj : ∀ i j : Fin S.card, i.val + 1 < j.val →
         ¬ (G.induce (S : Set V)).Adj (f i) (f j) := by
       intro i j hij hadj
       have hGadj : G.Adj (uf i) (uf j) := hadj
-      let m := T.card - 1 + (i.1 + 1)
+      let m := T.card - 1 + (i.val + 1)
       have hjm : uf j ∈ matched (m + 1) := by
-        have h : m + 1 = T.card - 1 + (i.1 + 2) := by omega
-        rw [h]; exact (huf_mem_iff j (i.1 + 2) (by omega)).2 hij
+        have h : m + 1 = T.card - 1 + (i.val + 2) := by omega
+        rw [h]; exact (huf_mem_iff j (i.val + 2) (by omega)).2 hij
       obtain ⟨_, w, hwT, hcol⟩ := mem_filter.1 hjm
       have hs := _root_.SimpleGraph.refinementColoring_succ (G := G) (χ₀ := fun _ ↦ ()) m
       have hcol' : G.refineColoring (χ m) (uf j) = G.refineColoring (χ m) w := by
@@ -929,10 +1186,10 @@ theorem IsLongRefinement.connected (hG : IsLongRefinement G) (hcard : 1 < Fintyp
         fun x ↦ by simp [S]
       have hpre : (G.induce (S : Set V)).Preconnected := by
         intro a b
-        obtain ⟨p⟩ := C.connected_toSimpleGraph ⟨a.1, (hmem_iff a.1).1 a.2⟩
-          ⟨b.1, (hmem_iff b.1).1 b.2⟩
+        obtain ⟨p⟩ := C.connected_toSimpleGraph ⟨a.val, (hmem_iff a.val).1 a.property⟩
+          ⟨b.val, (hmem_iff b.val).1 b.property⟩
         let emb : C.toSimpleGraph →g G.induce (S : Set V) :=
-          { toFun := fun x ↦ ⟨x.1, (hmem_iff x.1).2 x.2⟩
+          { toFun := fun x ↦ ⟨x.val, (hmem_iff x.val).2 x.property⟩
             map_rel' := id }
         exact ⟨p.map emb⟩
       exact { preconnected := hpre, nonempty := ⟨f ⟨0, hs_pos⟩⟩ }
@@ -947,7 +1204,7 @@ theorem IsLongRefinement.connected (hG : IsLongRefinement G) (hcard : 1 < Fintyp
       rw [← heS]
       exact eS.refinementColoring_apply (χ₀ := fun _ ↦ ()) (ψ₀ := fun _ ↦ ())
         (fun _ ↦ rfl) (Fintype.card V - 1) a0
-    have hcolG : χ (Fintype.card V - 1) a1.1 = χ (Fintype.card V - 1) a0.1 := by
+    have hcolG : χ (Fintype.card V - 1) a1.val = χ (Fintype.card V - 1) a0.val := by
       have e0 := refinementColoring_closed_set (G := G) S hS_closed (Fintype.card V - 1) a0
       have e1 := refinementColoring_closed_set (G := G) S hS_closed (Fintype.card V - 1) a1
       exact e1.trans (hcolS.trans e0.symm)
@@ -1117,7 +1374,7 @@ theorem not_isLongRefinement_of_maxDegree_le_two (hcard : 1 < Fintype.card V)
     · obtain ⟨a', rfl⟩ := Nat.exists_eq_succ_of_ne_zero ha0
       have h1 := hmid a' (by omega)
       rw [heq, hm_stop] at h1; omega
-  let g : Fin (m + 2) → V := fun i ↦ seq i.1
+  let g : Fin (m + 2) → V := fun i ↦ seq i.val
   have hg_inj : Function.Injective g := by
     intro i j hij
     by_contra hne
@@ -1126,10 +1383,10 @@ theorem not_isLongRefinement_of_maxDegree_le_two (hcard : 1 < Fintype.card V)
       · exact hno_repeat m hmid a b hab hbm
       · have : b = m + 1 := by omega
         subst this; exact hno_end a hab
-    have : i.1 ≠ j.1 := fun h ↦ hne (Fin.ext h)
+    have : i.val ≠ j.val := fun h ↦ hne (Fin.ext h)
     rcases lt_or_gt_of_ne this with h | h
-    · exact hlt i.1 j.1 h (by omega) hij
-    · exact hlt j.1 i.1 h (by omega) hij.symm
+    · exact hlt i.val j.val h (by omega) hij
+    · exact hlt j.val i.val h (by omega) hij.symm
   have hg_surj : Function.Surjective g := by
     intro x
     obtain ⟨p⟩ := hconn (seq 0) x
@@ -1141,8 +1398,8 @@ theorem not_isLongRefinement_of_maxDegree_le_two (hcard : 1 < Fintype.card V)
       | @cons a b c hab q ih =>
         rintro ⟨i, rfl⟩
         apply ih
-        have hbm : b ∈ G.neighborFinset (seq i.1) := (G.mem_neighborFinset _ _).2 hab
-        by_cases hi0 : i.1 = 0
+        have hbm : b ∈ G.neighborFinset (seq i.val) := (G.mem_neighborFinset _ _).2 hab
+        by_cases hi0 : i.val = 0
         · rw [hi0, hnf_start, mem_singleton] at hbm; exact ⟨⟨1, by omega⟩, hbm.symm⟩
         · obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero hi0
           rw [hk] at hbm
@@ -1151,26 +1408,26 @@ theorem not_isLongRefinement_of_maxDegree_le_two (hcard : 1 < Fintype.card V)
             rcases hbm with rfl | rfl
             · exact ⟨⟨k, by omega⟩, rfl⟩
             · exact ⟨⟨k + 2, by omega⟩, rfl⟩
-          · have hkm' : k = m := by have := i.2; omega
+          · have hkm' : k = m := by have := i.isLt; omega
             rw [hkm', hnf_end, mem_singleton] at hbm; exact ⟨⟨m, by omega⟩, hbm.symm⟩
     exact hwalk p ⟨⟨0, by omega⟩, rfl⟩
   let f : Fin (m + 2) ≃ V := Equiv.ofBijective g ⟨hg_inj, hg_surj⟩
-  have hnonadj : ∀ i j : Fin (m + 2), i.1 + 1 < j.1 → ¬ G.Adj (f i) (f j) := by
+  have hnonadj : ∀ i j : Fin (m + 2), i.val + 1 < j.val → ¬ G.Adj (f i) (f j) := by
     intro i j hij hadj
-    have hjm : seq j.1 ∈ G.neighborFinset (seq i.1) := (G.mem_neighborFinset _ _).2 hadj
-    by_cases hi0 : i.1 = 0
+    have hjm : seq j.val ∈ G.neighborFinset (seq i.val) := (G.mem_neighborFinset _ _).2 hadj
+    by_cases hi0 : i.val = 0
     · rw [hi0, hnf_start, mem_singleton] at hjm
       have hjeq : j = ⟨1, by omega⟩ := hg_inj hjm
-      have : j.1 = 1 := congrArg Fin.val hjeq
+      have : j.val = 1 := congrArg Fin.val hjeq
       omega
     · obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero hi0
       rw [hk] at hjm
-      rw [(hnf_mid k (by have := j.2; omega)).1, mem_insert, mem_singleton] at hjm
+      rw [(hnf_mid k (by have := j.isLt; omega)).1, mem_insert, mem_singleton] at hjm
       rcases hjm with h1 | h2
       · have hjeq : j = ⟨k, by omega⟩ := hg_inj h1
-        have : j.1 = k := congrArg Fin.val hjeq; omega
+        have : j.val = k := congrArg Fin.val hjeq; omega
       · have hjeq : j = ⟨k + 2, by omega⟩ := hg_inj h2
-        have : j.1 = k + 2 := congrArg Fin.val hjeq; omega
+        have : j.val = k + 2 := congrArg Fin.val hjeq; omega
   obtain ⟨e, he⟩ := exists_nontrivial_auto_of_path_order G hconn (by omega : 2 ≤ m + 2) f hnonadj
   have hfix : e (f ⟨0, by omega⟩) = f ⟨0, by omega⟩ :=
     congrArg (fun φ : G ≃g G ↦ φ (f ⟨0, by omega⟩)) (hG.eq_refl_of_iso e)

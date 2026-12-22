@@ -70,6 +70,8 @@ proved under standard Lean axioms.
   numbers*, J. London Math. Soc. **9** (1934), 126–131.
 - V. Jarník, *Diophantische Approximationen und Hausdorffsches Maß*, Mat. Sb. **36** (1929),
   371–382.
+* Alex Barron, *An $L^4$ maximal estimate for quadratic Weyl sums*, arXiv:2011.09885 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -292,11 +294,11 @@ private lemma infinite_neg_approx_iff {β x : ℝ} {P : ℕ → Prop} :
     simp only [mem_image, Equiv.neg_apply, mem_ofPred_eq]
     constructor
     · rintro ⟨r, ⟨hP, hr⟩, rfl⟩
-      rw [Rat.den_neg_eq_den, Rat.cast_neg, ← abs_neg]
+      rw [Rat.neg_den, Rat.cast_neg, ← abs_neg]
       exact ⟨hP, by simpa [sub_neg_eq_add, neg_add_eq_sub] using hr⟩
     · rintro ⟨hP, hq⟩
-      refine ⟨-q, ⟨by rwa [Rat.den_neg_eq_den], ?_⟩, neg_neg q⟩
-      rw [Rat.den_neg_eq_den, Rat.cast_neg, ← abs_neg]
+      refine ⟨-q, ⟨by rwa [Rat.neg_den], ?_⟩, neg_neg q⟩
+      rw [Rat.neg_den, Rat.cast_neg, ← abs_neg]
       convert hq using 2
       ring
   rw [← himg, Set.infinite_image_iff (Equiv.neg ℚ).injective.injOn]
@@ -627,16 +629,16 @@ theorem dimH_coe_unitAddCircle_image_eq (S : Set ℝ) :
     rw [← inter_iUnion, hcov, inter_univ]
   have hpiece : ∀ n : ℤ, dimH (((↑) : ℝ → UnitAddCircle) '' (S ∩ T n)) = dimH (S ∩ T n) := by
     intro n
-    have hiso : Isometry (fun x : T n ↦ (x.1 : UnitAddCircle)) := by
+    have hiso : Isometry (fun x : T n ↦ (x.val : UnitAddCircle)) := by
       rw [isometry_iff_dist_eq]
       intro a b
       rw [dist_eq_norm, ← QuotientAddGroup.mk_sub, Subtype.dist_eq, Real.dist_eq]
-      have hab : |a.1 - b.1| ≤ |(1 : ℝ)| / 2 := by
+      have hab : |a.val - b.val| ≤ |(1 : ℝ)| / 2 := by
         rw [abs_one, abs_le]
-        constructor <;> linarith [a.2.1, a.2.2, b.2.1, b.2.2]
+        constructor <;> linarith [a.property.1, a.property.2, b.property.1, b.property.2]
       exact (AddCircle.norm_coe_eq_abs_iff (p := (1 : ℝ)) one_ne_zero).mpr hab
     have himg1 : ((↑) : ℝ → UnitAddCircle) '' (S ∩ T n) =
-        (fun x : T n ↦ (x.1 : UnitAddCircle)) '' (((↑) : T n → ℝ) ⁻¹' S) := by
+        (fun x : T n ↦ (x.val : UnitAddCircle)) '' (((↑) : T n → ℝ) ⁻¹' S) := by
       ext y
       simp only [mem_image, mem_inter_iff, mem_preimage, Subtype.exists]
       exact ⟨fun ⟨x, ⟨hxS, hxT⟩, hxy⟩ ↦ ⟨x, hxT, hxS, hxy⟩,
@@ -646,7 +648,7 @@ theorem dimH_coe_unitAddCircle_image_eq (S : Set ℝ) :
       simp only [mem_inter_iff, mem_image, mem_preimage, Subtype.exists]
       exact ⟨fun ⟨hyS, hyT⟩ ↦ ⟨y, hyT, hyS, rfl⟩,
         fun ⟨x, hxT, hxS, hxy⟩ ↦ hxy ▸ ⟨hxS, hxT⟩⟩
-    rw [himg1, hiso.dimH_image, himg2, isometry_subtype_coe.dimH_image]
+    rw [himg1, hiso.dimH_image, himg2, isometry_subtypeVal.dimH_image]
   conv_lhs => rw [hS_eq, image_iUnion, dimH_iUnion]
   conv_rhs => rw [hS_eq, dimH_iUnion]
   congr 1
@@ -729,20 +731,20 @@ theorem hausdorffMeasure_oddJarnikSet_inter_Icc_eq_top {β : ℝ} (hβ : 0 < β)
       (@Denumerable.ofEncodableOfInfinite Qodd (Encodable.ofCountable Qodd)
         hQodd_inf.to_subtype)).symm
   -- Step 2: Verify rᵢ → 0 and the s-dilated radii rᵢ^s = q(rᵢ)⁻².
-  let x : ℕ → ℝ := fun i ↦ ((e i).1 : ℝ)
-  let r : ℕ → ℝ := fun i ↦ ((e i).1.den : ℝ) ^ (-(2 + β))
-  have hx : ∀ i, x i ∈ Icc (0 : ℝ) 1 := fun i ↦ ⟨(e i).2.2.1, (e i).2.2.2⟩
+  let x : ℕ → ℝ := fun i ↦ ((e i).val : ℝ)
+  let r : ℕ → ℝ := fun i ↦ ((e i).val.den : ℝ) ^ (-(2 + β))
+  have hx : ∀ i, x i ∈ Icc (0 : ℝ) 1 := fun i ↦ ⟨(e i).property.2.1, (e i).property.2.2⟩
   have hr : ∀ i, 0 < r i := fun i ↦
-    Real.rpow_pos_of_pos (Nat.cast_pos.mpr (e i).1.den_pos) _
-  have hden_tend : Tendsto (fun i : ℕ ↦ (e i).1.den) atTop atTop := by
+    Real.rpow_pos_of_pos (Nat.cast_pos.mpr (e i).val.den_pos) _
+  have hden_tend : Tendsto (fun i : ℕ ↦ (e i).val.den) atTop atTop := by
     rw [tendsto_atTop_atTop]
     intro N
-    have hfin_Q : {q : Qodd | q.1.den ≤ N}.Finite := by
+    have hfin_Q : {q : Qodd | q.val.den ≤ N}.Finite := by
       refine ((isBounded_Icc (0 : ℝ) 1).finite_setOf_rat_den_le N).preimage
         Subtype.val_injective.injOn |>.subset ?_
       intro q hq
-      exact ⟨hq, q.2.2.1, q.2.2.2⟩
-    have hfin_N : (e ⁻¹' {q : Qodd | q.1.den ≤ N}).Finite :=
+      exact ⟨hq, q.property.2.1, q.property.2.2⟩
+    have hfin_N : (e ⁻¹' {q : Qodd | q.val.den ≤ N}).Finite :=
       hfin_Q.preimage e.injective.injOn
     obtain ⟨M, hM⟩ := hfin_N.bddAbove
     refine ⟨M + 1, fun i hi ↦ ?_⟩
@@ -752,7 +754,7 @@ theorem hausdorffMeasure_oddJarnikSet_inter_Icc_eq_top {β : ℝ} (hβ : 0 < β)
   have hr_tend : Tendsto r atTop (𝓝 0) :=
     (tendsto_rpow_neg_atTop (by linarith : 0 < 2 + β)).comp
       (tendsto_natCast_atTop_atTop.comp hden_tend)
-  have hrs : ∀ i, r i ^ s = ((e i).1.den : ℝ) ^ (-(2 : ℝ)) := fun i ↦ by
+  have hrs : ∀ i, r i ^ s = ((e i).val.den : ℝ) ^ (-(2 : ℝ)) := fun i ↦ by
     dsimp only [r, s]
     rw [← Real.rpow_mul (Nat.cast_nonneg _)]
     congr 1
@@ -812,12 +814,12 @@ theorem hausdorffMeasure_oddJarnikSet_inter_Icc_eq_top {β : ℝ} (hβ : 0 < β)
     refine ⟨?_, hyIcc⟩
     rw [mem_oddJarnikSet_iff]
     rw [mem_limsup_iff_frequently_mem, Nat.frequently_atTop_iff_infinite] at hyL
-    have hinj : InjOn (fun i : ℕ ↦ (e i).1) {i : ℕ | y ∈ ball (x i) (r i)} :=
+    have hinj : InjOn (fun i : ℕ ↦ (e i).val) {i : ℕ | y ∈ ball (x i) (r i)} :=
       (Subtype.val_injective.comp e.injective).injOn
     refine (hyL.image hinj).mono ?_
     rintro q ⟨i, hi, rfl⟩
     rw [mem_ofPred_eq, mem_ball, Real.dist_eq] at hi
-    exact ⟨(e i).2.1, hi.le⟩
+    exact ⟨(e i).property.1, hi.le⟩
   exact eq_top_iff.mpr (htop.ge.trans (measure_mono hsub))
 
 /-- Exact Hausdorff dimension of the odd-denominator Jarník set restricted to $[0, 1]$:

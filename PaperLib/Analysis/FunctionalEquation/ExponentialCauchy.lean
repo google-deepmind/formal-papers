@@ -45,6 +45,11 @@ has the form $\varphi(t) = \exp(i b t)$ for a real constant $b$.
   `Complex.IsExponentialCauchy.exists_eq_exp_real_mul_I_of_continuous`:
   differentiability via integral averaging and classification of continuous and unit-bounded
   solutions.
+
+## References
+
+* Kazuki Okamura, *Non-existence of measurable solutions of certain functional equations via
+  probabilistic approaches*, arXiv:2105.09804 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

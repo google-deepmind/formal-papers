@@ -57,6 +57,11 @@ activations of degree at most `m` fail to approximate `x ↦ x ^ (m + 1)` on `[0
   `NeuralNetwork.exists_singleHiddenLayerMulti_realizeEuclidVec_approx_compact_of_not_polynomial`,
   `NeuralNetwork.not_exists_singleHiddenLayer_polynomial_approx_Icc`,
   `NeuralNetwork.not_exists_singleHiddenLayer_isPolynomialFun_approx_Icc`.
+
+## References
+
+* Kelly Maggs, Celia Hacker, Bastian Rieck, *Simplicial Representation Learning with Neural
+  $k$-Forms*, arXiv:2312.08515 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -616,7 +621,7 @@ private lemma monomial_mul_iteratedDeriv_mem_inClosureOn {d : ℕ}
 
 private noncomputable def monomialGen {d : ℕ} (K : Set (EuclideanSpace ℝ (Fin d)))
     (α : Fin d → ℕ) : C(K, ℝ) :=
-  ⟨fun x ↦ ∏ j : Fin d, (x.1.ofLp j) ^ (α j), by fun_prop⟩
+  ⟨fun x ↦ ∏ j : Fin d, (x.val.ofLp j) ^ (α j), by fun_prop⟩
 
 private lemma exists_approx_compact_of_monomial_inClosureOn {d : ℕ}
     {K : Set (EuclideanSpace ℝ (Fin d))} (hK : IsCompact K)
@@ -639,12 +644,12 @@ private lemma exists_approx_compact_of_monomial_inClosureOn {d : ℕ}
         ext x; simp [monomialGen, ← Finset.prod_mul_distrib, pow_add]
       rw [hprod]; exact Submodule.subset_span ⟨α + β, rfl⟩
     have hsep : ∀ x y : K, x ≠ y → ∃ g ∈ Submodule.span ℝ G, g x ≠ g y := fun x y hxy ↦ by
-      have hex : ∃ i : Fin d, x.1 i ≠ y.1 i := by
+      have hex : ∃ i : Fin d, x.val i ≠ y.val i := by
         by_contra! hall; exact Subtype.coe_ne_coe.mpr hxy (PiLp.ext hall)
       obtain ⟨i₀, hi₀⟩ := hex
       let α : Fin d → ℕ := fun i ↦ if i = i₀ then 1 else 0
       refine ⟨monomialGen K α, Submodule.subset_span ⟨α, rfl⟩, ?_⟩
-      have heval : ∀ z : K, monomialGen K α z = z.1 i₀ := fun z ↦ by
+      have heval : ∀ z : K, monomialGen K α z = z.val i₀ := fun z ↦ by
         simp only [monomialGen, ContinuousMap.coe_mk, α]
         rw [Finset.prod_eq_single i₀]
         · simp
@@ -693,7 +698,7 @@ private lemma exists_approx_compact_of_monomial_inClosureOn {d : ℕ}
         have h₁' := h₁ x hx
         have h₂' := h₂ x hx
         rw [hextK _ x hx] at h₁' h₂' ⊢
-        simp only [Pi.add_apply, ContinuousMap.add_apply]
+        simp only [Pi.add_apply, add_apply]
         calc
           |(u₁ x + u₂ x) - (p ⟨x, hx⟩ + q ⟨x, hx⟩)| ≤
               |u₁ x - p ⟨x, hx⟩| + |u₂ x - q ⟨x, hx⟩| := by
@@ -711,7 +716,7 @@ private lemma exists_approx_compact_of_monomial_inClosureOn {d : ℕ}
           refine ⟨c • u, hsmul c hu, fun x hx ↦ ?_⟩
           have h' := h x hx
           rw [hextK _ x hx] at h' ⊢
-          simp only [Pi.smul_apply, smul_eq_mul, ContinuousMap.smul_apply]
+          simp only [Pi.smul_apply, smul_eq_mul, smul_apply]
           rw [← mul_sub, abs_mul]
           exact (mul_lt_mul_of_pos_left h' hc_pos).trans_eq (mul_div_cancel₀ δ hc_pos.ne')
     let fK : C(K, ℝ) := ⟨K.domRestrict f, continuousOn_iff_continuous_domRestrict.mp hf⟩
@@ -723,7 +728,7 @@ private lemma exists_approx_compact_of_monomial_inClosureOn {d : ℕ}
     have hnet' : |u x - p ⟨x, hx⟩| < ε / 2 := by simpa [hextK p x hx] using hnet x hx
     have hp_pt : |p ⟨x, hx⟩ - f x| < ε / 2 := by
       have hle := ContinuousMap.norm_coe_le_norm (p - fK) ⟨x, hx⟩
-      rw [ContinuousMap.sub_apply, Real.norm_eq_abs] at hle
+      rw [sub_apply, Real.norm_eq_abs] at hle
       exact lt_of_le_of_lt hle hpf
     calc
       |u x - f x| ≤ |u x - p ⟨x, hx⟩| + |p ⟨x, hx⟩ - f x| := by

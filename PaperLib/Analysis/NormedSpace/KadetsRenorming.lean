@@ -44,9 +44,14 @@ seminorms, and Kadets' theorem (1959) that every separable real Banach space adm
   `NormedSpace.exists_isLocallyUniformlyConvex_continuousLinearEquiv`,
   `NormedSpace.exists_seminorm_isLocallyUniformlyConvex_lp_one`: Kadets' separable locally
   uniformly convex `(1 + ε)`-renorming theorem, Banach–Mazur formulation, and `ℓ¹(ℕ; ℝ)` witness.
+
+## References
+
+* Rubén Medina, Andrés Quilis, *Non-uniformly continuous nearest point maps*, arXiv:2402.04747
+  (2024) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter Metric Set
 open scoped Topology ENNReal
@@ -60,7 +65,7 @@ variable {E : Type*} [SeminormedAddCommGroup E] [_root_.NormedSpace ℝ E]
 
 /-- A seminorm `N` on a real seminormed space `E` is *equivalent* to the ambient norm if there
 exist positive constants `c` and `C` such that `c * ‖x‖ ≤ N x ≤ C * ‖x‖` for every `x : E`. -/
-def IsEquivalentToNorm (N : Seminorm ℝ E) : Prop :=
+@[expose] def IsEquivalentToNorm (N : Seminorm ℝ E) : Prop :=
   ∃ c C : ℝ, 0 < c ∧ 0 < C ∧ ∀ x : E, c * ‖x‖ ≤ N x ∧ N x ≤ C * ‖x‖
 
 /-- Definitional unfolding of `Seminorm.IsEquivalentToNorm`. -/
@@ -105,7 +110,7 @@ section AlgebraicAndNorm
 variable {E : Type*} [AddCommGroup E] [Module ℝ E] {N : Seminorm ℝ E} {hN : N.IsDefinite}
 
 /-- Wrap an element of `E` into `N.NormedSpace hN`. -/
-def toSeminorm (N : Seminorm ℝ E) (hN : N.IsDefinite) (x : E) : N.NormedSpace hN := ⟨x⟩
+@[expose] def toSeminorm (N : Seminorm ℝ E) (hN : N.IsDefinite) (x : E) : N.NormedSpace hN := ⟨x⟩
 
 lemma toSeminorm_def (N : Seminorm ℝ E) (hN : N.IsDefinite) (x : E) :
     toSeminorm N hN x = ⟨x⟩ := rfl
@@ -171,7 +176,7 @@ instance instModule : Module ℝ (N.NormedSpace hN) where
     toSeminorm N hN (r • x) = r • toSeminorm N hN x := rfl
 
 /-- Canonical `ℝ`-linear equivalence `N.NormedSpace hN ≃ₗ[ℝ] E`. -/
-def linearEquiv (N : Seminorm ℝ E) (hN : N.IsDefinite) : N.NormedSpace hN ≃ₗ[ℝ] E where
+@[expose] def linearEquiv (N : Seminorm ℝ E) (hN : N.IsDefinite) : N.NormedSpace hN ≃ₗ[ℝ] E where
   toFun := ofSeminorm; map_add' _ _ := rfl; map_smul' _ _ := rfl
   invFun := toSeminorm N hN; left_inv _ := rfl; right_inv _ := rfl
 
@@ -230,7 +235,7 @@ variable {E : Type*} [SeminormedAddCommGroup E] [_root_.NormedSpace ℝ E]
 
 /-- Continuous `ℝ`-linear equivalence `E ≃L[ℝ] N.NormedSpace hN` constructed from explicit
 two-sided norm bounds `c * ‖x‖ ≤ N x ≤ C * ‖x‖` with `0 < c`. -/
-noncomputable def continuousLinearEquivOfBounds (N : Seminorm ℝ E) (hN : N.IsDefinite)
+@[expose] noncomputable def continuousLinearEquivOfBounds (N : Seminorm ℝ E) (hN : N.IsDefinite)
     {c C : ℝ} (hc : 0 < c) (hbounds : ∀ x : E, c * ‖x‖ ≤ N x ∧ N x ≤ C * ‖x‖) :
     E ≃L[ℝ] N.NormedSpace hN where
   toLinearEquiv := (linearEquiv N hN).symm
@@ -323,7 +328,7 @@ end BoundsAndEquivalence
 
 /-- Canonical linear isometric equivalence between a real normed space `E` and
 `(normSeminorm ℝ E).NormedSpace (isDefinite_normSeminorm ℝ E)`. -/
-noncomputable def linearIsometryEquivNormSeminorm (E : Type*) [NormedAddCommGroup E]
+@[expose] noncomputable def linearIsometryEquivNormSeminorm (E : Type*) [NormedAddCommGroup E]
     [_root_.NormedSpace ℝ E] :
     E ≃ₗᵢ[ℝ] (normSeminorm ℝ E).NormedSpace (isDefinite_normSeminorm ℝ E) where
   toLinearEquiv := (linearEquiv (normSeminorm ℝ E) (isDefinite_normSeminorm ℝ E)).symm
@@ -346,7 +351,7 @@ variable {E : Type*} [AddCommGroup E] [Module ℝ E]
 
 /-- **Lovaglia's convexity functional** associated to a seminorm `N`:
 `Q_N(x, y) = 2 * N x ^ 2 + 2 * N y ^ 2 - N (x + y) ^ 2`. -/
-noncomputable def lovaglia (N : Seminorm ℝ E) (x y : E) : ℝ :=
+@[expose] noncomputable def lovaglia (N : Seminorm ℝ E) (x y : E) : ℝ :=
   2 * N x ^ 2 + 2 * N y ^ 2 - N (x + y) ^ 2
 
 /-- Definitional unfolding of `Seminorm.lovaglia`. -/
@@ -389,7 +394,7 @@ variable {E : Type*} [SeminormedAddCommGroup E]
 
 /-- **Lovaglia's convexity functional** on a seminormed group `E`:
 `Q(x, y) = 2 * ‖x‖ ^ 2 + 2 * ‖y‖ ^ 2 - ‖x + y‖ ^ 2`. -/
-noncomputable def lovaglia (x y : E) : ℝ := 2 * ‖x‖ ^ 2 + 2 * ‖y‖ ^ 2 - ‖x + y‖ ^ 2
+@[expose] noncomputable def lovaglia (x y : E) : ℝ := 2 * ‖x‖ ^ 2 + 2 * ‖y‖ ^ 2 - ‖x + y‖ ^ 2
 
 /-- Definitional unfolding of `NormedSpace.lovaglia`. -/
 theorem lovaglia_def (x y : E) : lovaglia x y = 2 * ‖x‖ ^ 2 + 2 * ‖y‖ ^ 2 - ‖x + y‖ ^ 2 := rfl
@@ -816,6 +821,7 @@ variable {E : Type*} [AddCommGroup E] [Module ℝ E]
 
 /-- **Weighted `ℓ²`-perturbation of seminorms**: for seminorms `N₁, N₂ : Seminorm ℝ E` and weight
 `η ≥ 0`, `N₁.l2Perturb N₂ η hη` is the seminorm `x ↦ √(N₁ x ^ 2 + η * N₂ x ^ 2)`. -/
+@[expose]
 noncomputable def l2Perturb (N₁ N₂ : Seminorm ℝ E) (η : ℝ) (hη : 0 ≤ η) : Seminorm ℝ E where
   toFun x := Real.sqrt (N₁ x ^ 2 + η * N₂ x ^ 2)
   map_zero' := by simp
@@ -1209,7 +1215,7 @@ private lemma totallyBounded_range_of_tendsto_quotDist {u : ℕ → E} (hu : Den
   have : ProperSpace (prefixSpan u m) := FiniteDimensional.proper ℝ (prefixSpan u m)
   set K : Set E := Subtype.val '' Metric.closedBall (0 : prefixSpan u m) (‖x‖ + 1 + δ / 3)
   have hK_tb : TotallyBounded K :=
-    ((isCompact_closedBall (0 : prefixSpan u m) _).image continuous_subtype_val).totallyBounded
+    ((isCompact_closedBall (0 : prefixSpan u m) _).image continuous_subtypeVal).totallyBounded
   obtain ⟨t₁, ht₁_fin, ht₁_cov⟩ := Metric.totallyBounded_iff.mp hK_tb (δ / 3) (by positivity)
   refine ⟨t₁ ∪ y '' (Finset.range n₀ : Set ℕ),
     ht₁_fin.union ((Finset.range n₀).finite_toSet.image y), ?_⟩

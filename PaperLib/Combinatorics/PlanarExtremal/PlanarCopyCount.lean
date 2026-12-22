@@ -37,6 +37,12 @@ copy-count lower bound `((n - k) / k) ^ k ≤ planarMaxCopyCount n (cycleGraph (
   `SimpleGraph.isTopologicallyPlanar_cycleBlowup`, `SimpleGraph.pow_le_copyCount_cycleBlowup`,
   `SimpleGraph.div_pow_le_planarMaxCopyCount_cycleGraph`: even-cycle blowup graph, straight-line
   topological planarity, and copy-count lower bound.
+
+## References
+
+* Zequn Lv, Ervin Győri, Zhen He, Nika Salia, Casey Tompkins, et al., *The maximum number of
+  copies of an even cycle in a planar graph*, arXiv:2205.15810 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

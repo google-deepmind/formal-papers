@@ -46,6 +46,11 @@ with:
 * `Real.intervalIntegrable_rpow_mul_sqrt_neg_log`, `Real.integral_rpow_mul_sqrt_neg_log_le`,
   `Real.not_exists_uniform_integral_rpow_mul_sqrt_neg_log`: weighted logarithmic integral bound on
   $(0, a_0]$ and sharpness witness on $(0, 1)$.
+
+## References
+
+* Marco Carfagnini, *A note on small probabilities for spherical random fields at a critical
+  regime*, arXiv:2508.08562 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -405,7 +410,7 @@ theorem isLittleO_lambertThetaSmall_sq_sub :
     have hlog2 : log (2 * ε ^ 2) < 0 := log_neg h2ε0 h2ε1
     have hlog1 : log ε < 0 := log_neg hε0 (by linarith [hε_half.2])
     have hthsq : lambertThetaSmall ε ^ 2 = (-2 * ε ^ 2) / lambertWNeg (-2 * ε ^ 2) := by
-      rw [lambertThetaSmall_def, ← Real.exp_nat_mul]
+      rw [lambertThetaSmall_def, ← exp_natCast_mul]
       simp only [Nat.cast_ofNat]
       rw [mul_div_cancel₀ _ two_ne_zero]
       exact exp_lambertWNeg_eq hx₁ hx₂

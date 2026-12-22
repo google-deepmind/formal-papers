@@ -46,6 +46,11 @@ projection constants from `ℝ` to any scalar field `𝕜` with `[RCLike 𝕜]` 
   `NormedSpace.one_lt_maxProjConstOf_complex_two`: concrete complex and general `RCLike`
   witnesses including `λ_ℂ(1, 2) = 1` and `4 / 3 ≤ λ_𝕜(2, 3) ≤ λ_𝕜(2)` (hence `1 < λ_ℂ(2, 3)`
   and `1 < λ_ℂ(2)`).
+
+## References
+
+* Beata Deregowska, Barbara Lewandowska, *From Sidelnikov-Welch bounds to projection constants*,
+  arXiv:2609.29422 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -174,7 +179,7 @@ theorem projectionConstant_eq_relativeProjectionConstant_lp_nat_top_of_rclike
     have hrange : LinearMap.range j.toLinearMap = M.map U.toLinearEquiv.toLinearMap := by
       ext x
       simp only [LinearMap.mem_range, LinearIsometry.coe_toLinearMap, Submodule.mem_map,
-        LinearEquiv.coe_coe, LinearIsometryEquiv.coe_toLinearEquiv, M]
+        LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv, M]
       constructor
       · rintro ⟨e, rfl⟩
         exact ⟨T e, ⟨e, rfl⟩, rfl⟩
@@ -437,7 +442,7 @@ private theorem exists_fin_coord_truncation_distortion_of_rclike (𝕜 : Type u)
   let n : ℕ := max r (F.sup id + 1)
   have hrn : r ≤ n := le_max_left _ _
   let π : lp (fun _ : ℕ ↦ 𝕜) ∞ →ₗ[𝕜] PiLp ∞ (fun _ : Fin n ↦ 𝕜) :=
-    { toFun := fun u ↦ WithLp.toLp ∞ (fun i : Fin n ↦ u i.1)
+    { toFun := fun u ↦ WithLp.toLp ∞ (fun i : Fin n ↦ u i.val)
       map_add' := fun u v ↦ by ext i; rfl
       map_smul' := fun c u ↦ by ext i; rfl }
   have hπ_norm : ∀ u : lp (fun _ : ℕ ↦ 𝕜) ∞, ‖π u‖ ≤ ‖u‖ := by
@@ -445,7 +450,7 @@ private theorem exists_fin_coord_truncation_distortion_of_rclike (𝕜 : Type u)
     rw [PiLp.norm_eq_ciSup]
     rcases isEmpty_or_nonempty (Fin n) with _ | _
     · simp [norm_nonneg u]
-    · exact ciSup_le fun i ↦ lp.norm_apply_le_norm ENNReal.top_ne_zero u i.1
+    · exact ciSup_le fun i ↦ lp.norm_apply_le_norm ENNReal.top_ne_zero u i.val
   let πL : lp (fun _ : ℕ ↦ 𝕜) ∞ →L[𝕜] PiLp ∞ (fun _ : Fin n ↦ 𝕜) :=
     π.mkContinuous 1 fun u ↦ by simpa using hπ_norm u
   have hπL_norm : ‖πL‖ ≤ 1 := LinearMap.mkContinuous_norm_le _ zero_le_one _
@@ -592,7 +597,7 @@ private theorem exists_submodule_piLp_top_projectionConstant_le_add_of_rclike
 /-- **Monotone limit characterization of `maxProjConstOf`.** For every `[RCLike 𝕜]` and `r ≥ 1`,
 `maxProjConstOf 𝕜 r` is the least upper bound of `{maxRelProjConstOf 𝕜 r n | n ≥ r}`. -/
 theorem isLUB_maxRelProjConstOf (𝕜 : Type u) [RCLike 𝕜] {r : ℕ} (hr : 1 ≤ r) :
-    IsLUB ((fun n : {n : ℕ // r ≤ n} ↦ maxRelProjConstOf 𝕜 r n.1) '' Set.univ)
+    IsLUB ((fun n : {n : ℕ // r ≤ n} ↦ maxRelProjConstOf 𝕜 r n.val) '' Set.univ)
       (maxProjConstOf 𝕜 r) := by
   refine ⟨?_, ?_⟩
   · rintro _ ⟨⟨n, hn⟩, -, rfl⟩
@@ -615,10 +620,10 @@ theorem isLUB_maxRelProjConstOf (𝕜 : Type u) [RCLike 𝕜] {r : ℕ} (hr : 1 
 /-- For every `[RCLike 𝕜]` and `r ≥ 1`, `maxProjConstOf 𝕜 r` is the supremum of
 `maxRelProjConstOf 𝕜 r n` over `n ≥ r`. -/
 theorem iSup_maxRelProjConstOf_eq_maxProjConstOf (𝕜 : Type u) [RCLike 𝕜] {r : ℕ} (hr : 1 ≤ r) :
-    (⨆ n : {n : ℕ // r ≤ n}, maxRelProjConstOf 𝕜 r n.1) = maxProjConstOf 𝕜 r := by
+    (⨆ n : {n : ℕ // r ≤ n}, maxRelProjConstOf 𝕜 r n.val) = maxProjConstOf 𝕜 r := by
   have hLUB := isLUB_maxRelProjConstOf 𝕜 hr
   rw [Set.image_univ] at hLUB
-  exact hLUB.ciSup_eq
+  exact hLUB.iSup_eq
 
 /-- **Kadec–Snobar universal bound on `maxProjConstOf`.** For every `[RCLike 𝕜]` and `r : ℕ`,
 `maxProjConstOf 𝕜 r ≤ √r`. -/
@@ -737,20 +742,20 @@ theorem exists_subspace_piLp_top_fin_three_four_thirds_le (𝕜 : Type u) [RCLik
       rw [hmem]; change (1 - 1 : 𝕜) + (1 - (-1)) + (-1 - 1) = 0; ring
     have hdiff02 : v₀ - v₂ ∈ Y := by
       rw [hmem]; change (1 - (-1) : 𝕜) + (1 - 1) + (-1 - 1) = 0; ring
-    have hP01 : (P v₀).1 - (P v₁).1 = v₀ - v₁ := by
+    have hP01 : (P v₀).val - (P v₁).val = v₀ - v₁ := by
       have h := congrArg Subtype.val (hP ⟨v₀ - v₁, hdiff01⟩)
       rwa [map_sub, Submodule.coe_sub] at h
-    have hP02 : (P v₀).1 - (P v₂).1 = v₀ - v₂ := by
+    have hP02 : (P v₀).val - (P v₂).val = v₀ - v₂ := by
       have h := congrArg Subtype.val (hP ⟨v₀ - v₂, hdiff02⟩)
       rwa [map_sub, Submodule.coe_sub] at h
-    set u₀ : PiLp ∞ (fun _ : Fin 3 ↦ 𝕜) := (P v₀).1
-    set u₁ : PiLp ∞ (fun _ : Fin 3 ↦ 𝕜) := (P v₁).1
-    set u₂ : PiLp ∞ (fun _ : Fin 3 ↦ 𝕜) := (P v₂).1
+    set u₀ : PiLp ∞ (fun _ : Fin 3 ↦ 𝕜) := (P v₀).val
+    set u₁ : PiLp ∞ (fun _ : Fin 3 ↦ 𝕜) := (P v₁).val
+    set u₂ : PiLp ∞ (fun _ : Fin 3 ↦ 𝕜) := (P v₂).val
     set a : ℝ := RCLike.re (u₀.ofLp 0)
     set b : ℝ := RCLike.re (u₀.ofLp 1)
     set c : ℝ := RCLike.re (u₀.ofLp 2)
     have habc : a + b + c = 0 := by
-      have hsum : u₀.ofLp 0 + u₀.ofLp 1 + u₀.ofLp 2 = 0 := (hmem u₀).1 (P v₀).2
+      have hsum : u₀.ofLp 0 + u₀.ofLp 1 + u₀.ofLp 2 = 0 := (hmem u₀).1 (P v₀).property
       simpa [a, b, c, map_add, map_zero] using congrArg (RCLike.re (K := 𝕜)) hsum
     have hu₁1 : RCLike.re (u₁.ofLp 1) = b - 2 := by
       have h := congrArg (fun z : PiLp ∞ (fun _ : Fin 3 ↦ 𝕜) ↦ RCLike.re (z.ofLp 1)) hP01

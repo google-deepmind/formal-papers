@@ -27,6 +27,11 @@ divergence hypotheses.
 * `Real.closure_finset_sum_harmonic_eq_Ici`, `Real.not_dense_finset_sum_const_one`,
   `Real.not_dense_finset_sum_geom_half`: harmonic series witness and sharpness counterexamples
   showing both $x_n \to 0$ and $\sum x_n = \infty$ are necessary.
+
+## References
+
+* Mihai-Silviu Lazorec, *Some density results involving the average order of a finite group*,
+  arXiv:2303.04886 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

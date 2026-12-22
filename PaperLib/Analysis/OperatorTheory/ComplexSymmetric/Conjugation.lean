@@ -424,7 +424,7 @@ theorem exists_hilbertBasis_fixed_of_isConjugation [CompleteSpace H] {C : H ≃�
     HilbertBasis.coe_mkOfOrthogonalEqBot hwS.2 hbot⟩
   intro i
   rw [HilbertBasis.coe_mkOfOrthogonalEqBot]
-  exact hwS.1 i.1 i.2
+  exact hwS.1 i.val i.property
 
 /-- Nontrivial positive and negative witnesses for `PaperLib.InnerProductSpace.IsConjugation` on
 `EuclideanSpace ℂ (Fin 2)`. -/

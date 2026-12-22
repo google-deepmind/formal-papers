@@ -48,6 +48,8 @@ Jacobi identity to establish `instLieSuperalgebraSmallN4`.
   Phys. Lett. B **208** (1988), 447--450.
 - V. G. Kac and M. Wakimoto, *Quantum reduction and representation theory of superconformal
   algebras*, Adv. Math. **185** (2004), 400--458.
+* Minoru Wakimoto, *On the characters of a certain series of N=4 superconformal modules*,
+  arXiv:2301.04028 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -348,7 +350,7 @@ theorem SmallN4SCA.eq_sum_gen {K : Type*} {σ : SmallN4Sector} [Field K] (u : Sm
   ext t
   change u.toFinsupp t = (toF (∑ x ∈ u.toFinsupp.support, u.toFinsupp x • gen x)) t
   rw [map_sum]
-  simp [toF, Finsupp.single_apply, Finset.sum_ite_eq']
+  simp [toF, Finsupp.single_apply]
 
 /-- The mode generators `gen g` linearly span `SmallN4SCA K σ`. -/
 theorem SmallN4SCA.mem_span_gen {K : Type*} {σ : SmallN4Sector} [Field K] (u : SmallN4SCA K σ) :
@@ -429,12 +431,12 @@ noncomputable def mkDecompositionSmallN4 (K : Type*) (σ : SmallN4Sector) [Field
         ext g
         by_cases hg : g.parity = i
         · classical simp [filterParity, hg]
-        · classical simp [filterParity, hg, y.2 g hg]
+        · classical simp [filterParity, hg, y.property g hg]
       have hne : ∀ {q : ZMod 2}, q ≠ i →
           filterParity K σ q (y : SmallN4SCA K σ) = 0 := fun {q} hqi ↦ by
         ext g
         by_cases hg : g.parity = q
-        · classical simp [filterParity, hg, y.2 g (hg ▸ hqi)]
+        · classical simp [filterParity, hg, y.property g (hg ▸ hqi)]
         · classical simp [filterParity, hg]
       rcases eq_zero_or_eq_one i with rfl | rfl
       · rw [show mkP 0 (y : SmallN4SCA K σ) = y from Subtype.ext hsame,
@@ -556,7 +558,7 @@ private lemma centralTerm_parity_eq {k : ℤ} {c : ℚ} {z : SmallN4Gen} {p : ZM
 private lemma genBracketRat_parity (σ : SmallN4Sector) (x y z : SmallN4Gen)
     (hz : genBracketRat σ x y z ≠ 0) : z.parity = x.parity + y.parity := by
   have hstep : ∀ {a b : SmallN4Gen →₀ ℚ}, (a + b) z ≠ 0 → a z ≠ 0 ∨ b z ≠ 0 := by
-    intro a b h; rw [Finsupp.coe_add, Pi.add_apply] at h; by_cases ha : a z = 0
+    intro a b h; rw [FunLike.coe_add, Pi.add_apply] at h; by_cases ha : a z = 0
     · right; simpa [ha] using h
     · exact Or.inl ha
   cases x <;> cases y <;> simp only [genBracketRat, SmallN4Gen.parity] at hz ⊢
@@ -978,7 +980,7 @@ private lemma smallN4Bracket_apply {K : Type*} {σ : SmallN4Sector} [Field K] [C
     smallN4Bracket K σ a b =
       a.toFinsupp.sum fun x cx ↦ b.toFinsupp.sum fun y cy ↦ (cx * cy) • genBracket K σ x y := by
   simp only [smallN4Bracket, LinearMap.compl₂_apply, LinearMap.comp_apply,
-    LinearEquiv.coe_coe, SmallN4SCA.equivFinsupp_apply, Finsupp.linearCombination_apply,
+    LinearEquiv.coe_toLinearMap, SmallN4SCA.equivFinsupp_apply, Finsupp.linearCombination_apply,
     LinearMap.finsupp_sum_apply, LinearMap.smul_apply, Finsupp.smul_sum, smul_smul]
 
 private lemma smallN4Bracket_gen {K : Type*} {σ : SmallN4Sector} [Field K] [CharZero K]
@@ -1142,7 +1144,7 @@ private lemma ratToK_single {K : Type*} {σ : SmallN4Sector} [Field K] [CharZero
     ratToK K σ (Finsupp.single g c) = (c : K) • (gen g : SmallN4SCA K σ) := by
   classical
   ext t
-  simp only [ratToK_toFinsupp, toFinsupp_smul, Finsupp.coe_smul, Pi.smul_apply, toFinsupp_gen,
+  simp only [ratToK_toFinsupp, toFinsupp_smul, FunLike.coe_smul, Pi.smul_apply, toFinsupp_gen,
     Finsupp.single_apply, smul_eq_mul, eq_ratCast]
   split_ifs <;> simp
 

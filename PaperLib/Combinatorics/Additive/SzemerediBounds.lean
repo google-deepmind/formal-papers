@@ -42,6 +42,11 @@ predicate (`Nat.LengSahSawhneyBound`) with its interval corollaries.
   `Nat.LengSahSawhneyBound`, `Nat.lengSahSawhneyBound_def`, `Nat.lengSahSawhneyBound_iff`,
   `Nat.lengSahSawhneyBound_two`, `Nat.not_lengSahSawhneyBound_of_le_one`,
   `Nat.LengSahSawhneyBound.Icc`, `Nat.LengSahSawhneyBound.short_interval`.
+
+## References
+
+* Tsz Ho Chan, *Powered numbers in short intervals II*, arXiv:2406.10014 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

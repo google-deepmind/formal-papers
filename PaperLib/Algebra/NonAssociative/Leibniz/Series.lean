@@ -34,6 +34,12 @@ semiprime ideals with the prime radical.
   `LeftLeibnizIdeal.IsMinimalPrimeOver`, `LeftLeibnizIdeal.exists_minimalPrimeOver_le`,
   `LeftLeibnizAlgebra.primeRadicalOver`, `LeftLeibnizAlgebra.primeRadical`: simplicity,
   semisimplicity, prime/semiprime ideals, and the prime radical.
+
+## References
+
+* Calvin Tcheka, Guy R. Biyogmam, Bell Bogmis N. G, Batkam Mbatchou V. Jacky III, *Descending
+  Chain Conditions on Leibniz Algebras*, arXiv:2605.29865 (2026) (source licensed under CC0
+  1.0).
 -/
 
 universe u v w
@@ -289,7 +295,7 @@ theorem comap_map_mkQ_eq_sup (I J : LeftLeibnizIdeal R L) :
 noncomputable def quotEquivOfBot : LeibnizEquiv R (L ⧸ (⊥ : LeftLeibnizIdeal R L)) L where
   toLinearEquiv := Submodule.quotEquivOfEqBot _ bot_toSubmodule
   map_lie' x y := by
-    induction x, y using Quotient.inductionOn₂' with | _ a b => rfl
+    induction x, y using Quotient.inductionOn₂ with | _ a b => rfl
 
 @[simp] theorem quotEquivOfBot_mk (x : L) :
     quotEquivOfBot ((⊥ : LeftLeibnizIdeal R L).mkQ x) = x := by
@@ -328,7 +334,7 @@ def derivedSeries : ℕ → LeftLeibnizIdeal R L
 /-- The transfinite derived series `L^(α)` indexed by ordinals `α : Ordinal.{v}`. -/
 noncomputable def transfiniteDerivedSeries (α : Ordinal.{v}) : LeftLeibnizIdeal R L :=
   Ordinal.limitRecOn α ⊤ (fun _ I ↦ LeftLeibnizIdeal.idealBracket I I)
-    fun o _ rec ↦ ⨅ β : Set.Iio o, rec β.1 β.2
+    fun o _ rec ↦ ⨅ β : Set.Iio o, rec β.val β.property
 
 variable {R L}
 
@@ -361,14 +367,14 @@ theorem transfiniteDerivedSeries_add_one (α : Ordinal.{v}) :
 /-- Limit ordinal value of `transfiniteDerivedSeries`. -/
 theorem transfiniteDerivedSeries_limit {o : Ordinal.{v}} (ho : Order.IsSuccLimit o) :
     transfiniteDerivedSeries R L o =
-      ⨅ μ : Set.Iio o, transfiniteDerivedSeries R L μ.1 :=
+      ⨅ μ : Set.Iio o, transfiniteDerivedSeries R L μ.val :=
   Ordinal.limitRecOn_limit _ _ _ _ ho
 
 /-- The transfinite derived series is antitone. -/
 theorem transfiniteDerivedSeries_antitone : Antitone (transfiniteDerivedSeries R L) := by
   intro μ ν hμν
   induction ν using Ordinal.limitRecOn generalizing μ with
-  | zero => rw [le_zero_iff.mp hμν]
+  | zero => rw [nonpos_iff_eq_zero.mp hμν]
   | add_one ν ih =>
     rcases eq_or_lt_of_le hμν with rfl | hlt
     · exact le_rfl
@@ -378,7 +384,7 @@ theorem transfiniteDerivedSeries_antitone : Antitone (transfiniteDerivedSeries R
     rcases eq_or_lt_of_le hμν with rfl | hlt
     · exact le_rfl
     · rw [transfiniteDerivedSeries_limit ho]
-      exact iInf_le (fun x : Set.Iio o ↦ transfiniteDerivedSeries R L x.1) ⟨μ, hlt⟩
+      exact iInf_le (fun x : Set.Iio o ↦ transfiniteDerivedSeries R L x.val) ⟨μ, hlt⟩
 
 /-- At natural numbers, `transfiniteDerivedSeries R L k` agrees with `derivedSeries R L k`. -/
 theorem transfiniteDerivedSeries_nat_eq_derivedSeries (k : ℕ) :
@@ -465,7 +471,7 @@ theorem isAbelian_leibnizKernelIdeal : IsAbelian R (leibnizKernelIdeal R L) := b
   rw [isAbelian_iff_bracket_eq_zero]
   intro x y
   ext
-  exact lie_eq_zero_of_mem_leibnizKernel x.2 y.1
+  exact lie_eq_zero_of_mem_leibnizKernel x.property y.val
 
 variable (R L) in
 /-- A left Leibniz algebra is *solvable* if `L^(k) = ⊥` for some `k : ℕ`. -/
@@ -565,7 +571,8 @@ theorem mem_idealDerivedSeries_iff (I : LeftLeibnizIdeal R L) (n : ℕ) (x : L) 
         obtain ⟨hbI, hb'⟩ := (ih b).mp hb
         exact ⟨⁅(⟨a, haI⟩ : I), (⟨b, hbI⟩ : I)⁆, ⟨⟨a, haI⟩, ha', ⟨b, hbI⟩, hb', rfl⟩, rfl⟩
       · rintro ⟨_, ⟨a, ha', b, hb', rfl⟩, rfl⟩
-        exact ⟨a.1, (ih a.1).mpr ⟨a.2, ha'⟩, b.1, (ih b.1).mpr ⟨b.2, hb'⟩, rfl⟩
+        exact ⟨a.val, (ih a.val).mpr ⟨a.property, ha'⟩, b.val,
+            (ih b.val).mpr ⟨b.property, hb'⟩, rfl⟩
     rw [← LeftLeibnizIdeal.mem_toSubmodule, heq, Submodule.mem_map]
     exact ⟨fun ⟨⟨_, hyI⟩, hy, hyx⟩ ↦ hyx ▸ ⟨hyI, hy⟩, fun ⟨hxI, hx⟩ ↦ ⟨⟨x, hxI⟩, hx, rfl⟩⟩
 
@@ -591,12 +598,12 @@ theorem isSolvable_sup {I J : LeftLeibnizIdeal R L} (hI : IsSolvable R I) (hJ : 
       lie_mem_right' := fun hy ↦ I.lie_mem_right hy }
   have hK : IsSolvable R K := by
     let φ : LeibnizHom R K I :=
-      { toFun := fun x ↦ ⟨x.1.1, x.2⟩
+      { toFun := fun x ↦ ⟨x.val.val, x.property⟩
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl
         map_lie' := fun _ _ ↦ rfl }
     have hφ : Function.Surjective φ := fun x ↦
-      ⟨⟨⟨x.1, (le_sup_left : I ≤ I ⊔ J) x.2⟩, x.2⟩, Subtype.ext rfl⟩
+      ⟨⟨⟨x.val, (le_sup_left : I ≤ I ⊔ J) x.property⟩, x.property⟩, Subtype.ext rfl⟩
     rcases hI with ⟨n, hn⟩
     refine ⟨n, eq_bot_iff.mpr fun x hx ↦ ?_⟩
     have hmem : φ x ∈ derivedSeries R I n := by
@@ -606,19 +613,19 @@ theorem isSolvable_sup {I J : LeftLeibnizIdeal R L} (hI : IsSolvable R I) (hJ : 
     exact LeftLeibnizIdeal.mem_bot.mpr
       (Subtype.ext (Subtype.ext (congrArg (fun z : I ↦ (z : L)) hmem)))
   let ψ : LeibnizHom R J (↥(I ⊔ J) ⧸ K) :=
-    { toFun := fun y ↦ K.mkQ ⟨y.1, (le_sup_right : J ≤ I ⊔ J) y.2⟩
+    { toFun := fun y ↦ K.mkQ ⟨y.val, (le_sup_right : J ≤ I ⊔ J) y.property⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
       map_lie' := fun _ _ ↦ rfl }
   have hψ : Function.Surjective ψ := fun q ↦ by
     obtain ⟨x, rfl⟩ := K.mkQ_surjective q
-    rcases Submodule.mem_sup.mp x.2 with ⟨a, ha, b, hb, hab⟩
+    rcases Submodule.mem_sup.mp x.property with ⟨a, ha, b, hb, hab⟩
     refine ⟨⟨b, hb⟩, ?_⟩
     change K.mkQ ⟨b, _⟩ = K.mkQ x
     rw [K.mkQ_apply, K.mkQ_apply]
     apply (Submodule.Quotient.eq K.toSubmodule).mpr
-    change b - x.1 ∈ I.toSubmodule
-    rw [show b - x.1 = -a by rw [← hab]; abel]
+    change b - x.val ∈ I.toSubmodule
+    rw [show b - x.val = -a by rw [← hab]; abel]
     exact neg_mem ha
   exact isSolvable_of_ideal_and_quotient K hK (isSolvable_of_surjective hψ hJ)
 
@@ -662,7 +669,7 @@ theorem isSolvable_solvableRadical_of_wellFoundedGT [WellFoundedGT (LeftLeibnizI
   obtain ⟨k, hk⟩ := isSolvable_of_subalgebra N hMS
   have hmem_k : ∀ (m : ℕ) (x : ↥(solvableRadical R L)),
       x ∈ derivedSeries R (solvableRadical R L) m →
-      (⟨⟨x.1, hle x.2⟩, x.2⟩ : N) ∈ derivedSeries R N m := by
+      (⟨⟨x.val, hle x.property⟩, x.property⟩ : N) ∈ derivedSeries R N m := by
     intro m
     induction m with
     | zero => intro _ _; trivial
@@ -677,10 +684,12 @@ theorem isSolvable_solvableRadical_of_wellFoundedGT [WellFoundedGT (LeftLeibnizI
       | add _ _ _ _ ha hb => exact add_mem ha hb
       | smul r _ _ ha => exact SMulMemClass.smul_mem r ha
       | lie_left a y _ ha =>
-        change ⁅(⟨⟨a.1, hle a.2⟩, a.2⟩ : N), (⟨⟨y.1, hle y.2⟩, y.2⟩ : N)⁆ ∈ _
+        change ⁅(⟨⟨a.val, hle a.property⟩, a.property⟩ : N),
+            (⟨⟨y.val, hle y.property⟩, y.property⟩ : N)⁆ ∈ _
         exact LeftLeibnizIdeal.lie_mem_left _ ha
       | lie_right x a _ ha =>
-        change ⁅(⟨⟨x.1, hle x.2⟩, x.2⟩ : N), (⟨⟨a.1, hle a.2⟩, a.2⟩ : N)⁆ ∈ _
+        change ⁅(⟨⟨x.val, hle x.property⟩, x.property⟩ : N),
+            (⟨⟨a.val, hle a.property⟩, a.property⟩ : N)⁆ ∈ _
         exact LeftLeibnizIdeal.lie_mem_right _ ha
   refine ⟨k, eq_bot_iff.mpr fun x hx ↦ ?_⟩
   have hyk := hmem_k k x hx
@@ -787,7 +796,7 @@ theorem twoSidedLowerCentralSeries_subalgebra_le (H : LeftLeibnizSubalgebra R L)
     rw [twoSidedLowerCentralSeries_succ] at hx ⊢
     rcases LeftLeibnizIdeal.mem_sup.mp hx with ⟨a, ha, b, hb, rfl⟩
     clear hx
-    have hA : a.1 ∈ LeftLeibnizIdeal.idealBracket ⊤ (twoSidedLowerCentralSeries R L k) := by
+    have hA : a.val ∈ LeftLeibnizIdeal.idealBracket ⊤ (twoSidedLowerCentralSeries R L k) := by
       induction ha using LeftLeibnizIdeal.idealSpan_induction with
       | mem _ h0 =>
         rcases h0 with ⟨_, _, u, hu, rfl⟩
@@ -797,7 +806,7 @@ theorem twoSidedLowerCentralSeries_subalgebra_le (H : LeftLeibnizSubalgebra R L)
       | smul r _ _ h1 => exact SMulMemClass.smul_mem r h1
       | lie_left _ _ _ h1 => exact LeftLeibnizIdeal.lie_mem_left _ h1
       | lie_right _ _ _ h1 => exact LeftLeibnizIdeal.lie_mem_right _ h1
-    have hB : b.1 ∈ LeftLeibnizIdeal.idealBracket (twoSidedLowerCentralSeries R L k) ⊤ := by
+    have hB : b.val ∈ LeftLeibnizIdeal.idealBracket (twoSidedLowerCentralSeries R L k) ⊤ := by
       induction hb using LeftLeibnizIdeal.idealSpan_induction with
       | mem _ h0 =>
         rcases h0 with ⟨u, hu, _, _, rfl⟩
@@ -884,7 +893,7 @@ theorem hypercenter_eq_iSup :
 
 /-- Limit ordinal value of `upperCentralSeries R L`. -/
 theorem upperCentralSeries_limit {o : Ordinal.{v}} (ho : Order.IsSuccLimit o) :
-    upperCentralSeries R L o = ⨆ μ : Set.Iio o, upperCentralSeries R L μ.1 :=
+    upperCentralSeries R L o = ⨆ μ : Set.Iio o, upperCentralSeries R L μ.val :=
   upperDCentralSeries_limit L (adSubalgebra R L) le_rfl ho
 
 /-- Monotonicity of `upperCentralSeries R L`. -/
@@ -916,7 +925,8 @@ theorem IsHypercentral.isLocallyNilpotent (h : IsHypercentral R L) : IsLocallyNi
   intro s
   rw [isNilpotent_iff_twoSidedLowerCentralSeries]
   let H := LeftLeibnizSubalgebra.subalgebraSpan R L (s : Set L)
-  let sH : Finset H := s.attach.image fun x ↦ ⟨x.1, LeftLeibnizSubalgebra.subset_subalgebraSpan x.2⟩
+  let sH : Finset H :=
+      s.attach.image fun x ↦ ⟨x.val, LeftLeibnizSubalgebra.subset_subalgebraSpan x.property⟩
   have hspanH : LeftLeibnizSubalgebra.subalgebraSpan R H (sH : Set H) = ⊤ := by
     refine le_antisymm le_top ?_
     rintro ⟨x, hx⟩ -
@@ -1035,7 +1045,7 @@ theorem IsHypercentral.isLocallyNilpotent (h : IsHypercentral R L) : IsLocallyNi
         (fun a b ↦ ⟨max a b, upperCentralSeries_monotone (le_max_left a b),
           upperCentralSeries_monotone (le_max_right a b)⟩)] at hx
       exact hx
-    choose αs hαs using fun x : {x // x ∈ s} ↦ hmem x.1 x.2
+    choose αs hαs using fun x : {x // x ∈ s} ↦ hmem x.val x.property
     refine ⟨s.attach.sup αs, ?_⟩
     rw [htop, LeftLeibnizIdeal.idealSpan_le]
     intro z hz
@@ -1055,7 +1065,7 @@ theorem IsHypercentral.isLocallyNilpotent (h : IsHypercentral R L) : IsLocallyNi
       have hle := hγ_mem n
       rw [h0] at hle
       refine eq_bot_iff.mpr fun x hx ↦ ?_
-      have hx0 : x.1 ∈ upperCentralSeries R L 0 := hle hx
+      have hx0 : x.val ∈ upperCentralSeries R L 0 := hle hx
       rw [upperCentralSeries_zero, LeftLeibnizIdeal.mem_bot] at hx0
       exact LeftLeibnizIdeal.mem_bot.mpr (Subtype.ext hx0)
     · right
@@ -1068,21 +1078,21 @@ theorem IsHypercentral.isLocallyNilpotent (h : IsHypercentral R L) : IsLocallyNi
             rw [← Order.succ_eq_add_one, hβ]
             exact hγ_mem n hx
           rw [mem_upperCentralSeries_add_one_iff] at hx'
-          exact hx'.1 y.1
+          exact hx'.1 y.val
         · rw [LeftLeibnizIdeal.idealBracket_def, LeftLeibnizIdeal.idealSpan_le]
           rintro _ ⟨x, hx, y, _, rfl⟩
           have hx' : (x : L) ∈ upperCentralSeries R L (β + 1) := by
             rw [← Order.succ_eq_add_one, hβ]
             exact hγ_mem n hx
           rw [mem_upperCentralSeries_add_one_iff] at hx'
-          exact hx'.2 y.1
+          exact hx'.2 y.val
       exact lt_of_le_of_lt (csInf_le' hle) (hβ ▸ Order.lt_succ β)
     · exfalso
       obtain ⟨F, hF⟩ := hfg n
-      have hleF : ∀ x ∈ F, ∃ α < γ n, x.1 ∈ upperCentralSeries R L α := fun x hxF ↦
+      have hleF : ∀ x ∈ F, ∃ α < γ n, x.val ∈ upperCentralSeries R L α := fun x hxF ↦
         (mem_upperCentralSeries_limit_iff ho).mp
           (hγ_mem n (hF ▸ LeftLeibnizIdeal.subset_idealSpan hxF))
-      choose αF hαFo hαFm using fun x : {x // x ∈ F} ↦ hleF x.1 x.2
+      choose αF hαFo hαFm using fun x : {x // x ∈ F} ↦ hleF x.val x.property
       have hsup_lt : F.attach.sup αF < γ n :=
         (Finset.sup_lt_iff ho.pos).mpr fun x _ ↦ hαFo x
       have hle_sup : twoSidedLowerCentralSeries R H n ≤ liftZ (F.attach.sup αF) := by

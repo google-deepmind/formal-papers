@@ -17,9 +17,14 @@ and continuous frames over `𝕜` (`[RCLike 𝕜]`), finite-dimensional Bochner 
 representations, Loewner-order characterizations, invertibility (`continuousFrameEquiv`,
 `Ring.inverse`) and inverse bounds, counting-measure bridges to `FiniteFrame.frameOp`, and
 finite-dimensional spectral trace identities and Jensen trace power bounds.
+
+## References
+
+* K. Mahesh Krishna, *Continuous Welch bounds with Applications*, arXiv:2109.09296 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 noncomputable section
 
 open MeasureTheory Set
@@ -50,65 +55,48 @@ private lemma inner_toLp_eq_integral {μ : Measure Ω} {f g : Ω → 𝕜}
   simp only [hα1, hα2, RCLike.inner_apply, RCLike.star_def]
   exact mul_comm _ _
 
-private lemma norm_toLp_sq_eq_integral {μ : Measure Ω} {f : Ω → 𝕜} (hf : MemLp f 2 μ) :
-    ‖hf.toLp f‖ ^ 2 = ∫ α, ‖f α‖ ^ 2 ∂μ := by
-  have h1 : ⟪hf.toLp f, hf.toLp f⟫_𝕜 = ((∫ α, ‖f α‖ ^ 2 ∂μ : ℝ) : 𝕜) := by
-    rw [inner_toLp_eq_integral hf hf, ← integral_ofReal]
-    refine integral_congr_ae (ae_of_all _ fun α ↦ ?_)
-    dsimp only
-    rw [RCLike.star_def, ← RCLike.inner_apply', inner_self_eq_norm_sq_to_K, RCLike.ofReal_pow]
-  rw [← RCLike.ofReal_re (K := 𝕜) (∫ α, ‖f α‖ ^ 2 ∂μ), ← h1, inner_self_eq_norm_sq]
-
 variable (𝕜) in
 /-- The bounded linear analysis operator `θ_τ : H →L[𝕜] L²(Ω, μ; 𝕜)` mapping `h` to the `L²`
 equivalence class of `α ↦ ⟪τ α, h⟫_𝕜`. -/
 def continuousAnalysisCLM (μ : Measure Ω) (τ : Ω → H)
     (hτ : IsContinuousBesselFamily 𝕜 μ τ) : H →L[𝕜] MeasureTheory.Lp 𝕜 2 μ :=
-  ({ toFun := fun h ↦ (hτ.memLp_inner h).toLp (fun α ↦ ⟪τ α, h⟫_𝕜)
-     map_add' := fun u v ↦ by
-       apply MeasureTheory.Lp.ext
-       filter_upwards [(hτ.memLp_inner (u + v)).coeFn_toLp,
-         MeasureTheory.Lp.coeFn_add ((hτ.memLp_inner u).toLp _) ((hτ.memLp_inner v).toLp _),
-         (hτ.memLp_inner u).coeFn_toLp, (hτ.memLp_inner v).coeFn_toLp] with α h1 h2 h3 h4
-       rw [h1, h2, Pi.add_apply, h3, h4, inner_add_right]
-     map_smul' := fun c h ↦ by
-       apply MeasureTheory.Lp.ext
-       filter_upwards [(hτ.memLp_inner (c • h)).coeFn_toLp,
-         MeasureTheory.Lp.coeFn_smul c ((hτ.memLp_inner h).toLp _),
-         (hτ.memLp_inner h).coeFn_toLp] with α h1 h2 h3
-       dsimp only [RingHom.id_apply] at h1 h2 h3 ⊢
-       rw [h1, h2, Pi.smul_apply, h3, smul_eq_mul, inner_smul_right] } :
-      H →ₗ[𝕜] MeasureTheory.Lp 𝕜 2 μ).mkContinuous (√(Classical.choose hτ)) fun h ↦ by
-    have hb := Classical.choose_spec hτ
-    have hsq : ‖(hτ.memLp_inner h).toLp (fun α ↦ ⟪τ α, h⟫_𝕜)‖ ^ 2 ≤
-        (√(Classical.choose hτ) * ‖h‖) ^ 2 := by
-      rw [norm_toLp_sq_eq_integral, mul_pow, Real.sq_sqrt hb.nonneg]
-      exact hb.integral_norm_inner_sq_le h
-    exact (sq_le_sq₀ (norm_nonneg _) (by positivity)).mp hsq
+  (Classical.choose_spec hτ).2.analysisCLM
 
 variable (𝕜) in
 /-- Definitional characterization of `InnerProductSpace.continuousAnalysisCLM`. -/
 theorem continuousAnalysisCLM_def (μ : Measure Ω) (τ : Ω → H)
     (hτ : IsContinuousBesselFamily 𝕜 μ τ) (h : H) :
-    continuousAnalysisCLM 𝕜 μ τ hτ h = (hτ.memLp_inner h).toLp (fun α ↦ ⟪τ α, h⟫_𝕜) := rfl
+    continuousAnalysisCLM 𝕜 μ τ hτ h = (hτ.memLp_inner h).toLp (fun α ↦ ⟪τ α, h⟫_𝕜) :=
+  MeasureTheory.Lp.ext <|
+    ((Classical.choose_spec hτ).2.coeFn_analysisCLM h).trans
+      (hτ.memLp_inner h).coeFn_toLp.symm
 
 @[simp, grind =]
 theorem continuousAnalysisCLM_apply (μ : Measure Ω) (τ : Ω → H)
     (hτ : IsContinuousBesselFamily 𝕜 μ τ) (h : H) :
-    continuousAnalysisCLM 𝕜 μ τ hτ h = (hτ.memLp_inner h).toLp (fun α ↦ ⟪τ α, h⟫_𝕜) := rfl
+    continuousAnalysisCLM 𝕜 μ τ hτ h = (hτ.memLp_inner h).toLp (fun α ↦ ⟪τ α, h⟫_𝕜) :=
+  continuousAnalysisCLM_def 𝕜 μ τ hτ h
 
 /-- Almost-everywhere pointwise representative of `continuousAnalysisCLM 𝕜 μ τ hτ h`. -/
 theorem continuousAnalysisCLM_apply_ae (μ : Measure Ω) (τ : Ω → H)
     (hτ : IsContinuousBesselFamily 𝕜 μ τ) (h : H) :
     ⇑(continuousAnalysisCLM 𝕜 μ τ hτ h) =ᵐ[μ] fun α ↦ ⟪τ α, h⟫_𝕜 :=
-  (hτ.memLp_inner h).coeFn_toLp
+  (Classical.choose_spec hτ).2.coeFn_analysisCLM h
 
 /-- The squared `L²` norm of `continuousAnalysisCLM 𝕜 μ τ hτ h` equals
 `∫ α, ‖⟪τ α, h⟫_𝕜‖ ^ 2 ∂μ`. -/
 theorem norm_continuousAnalysisCLM_apply_sq (μ : Measure Ω) (τ : Ω → H)
     (hτ : IsContinuousBesselFamily 𝕜 μ τ) (h : H) :
     ‖continuousAnalysisCLM 𝕜 μ τ hτ h‖ ^ 2 = ∫ α, ‖⟪τ α, h⟫_𝕜‖ ^ 2 ∂μ :=
-  norm_toLp_sq_eq_integral (hτ.memLp_inner h)
+  (Classical.choose_spec hτ).2.norm_analysisCLM_apply_sq h
+
+private lemma continuousAnalysisCLM_eq_analysisCLM {μ : Measure Ω} {τ : Ω → H} {B : ℝ}
+    (hτ : IsContinuousBesselFamily 𝕜 μ τ)
+    (hu : PaperLib.InnerProductSpace.IsMeasurableContinuousBesselWithBound 𝕜 τ μ B) :
+    continuousAnalysisCLM 𝕜 μ τ hτ = hu.analysisCLM :=
+  ContinuousLinearMap.ext fun h ↦ MeasureTheory.Lp.ext <|
+    ((Classical.choose_spec hτ).2.coeFn_analysisCLM h).trans
+      (hu.coeFn_analysisCLM h).symm
 
 /-- Subtraction of continuous Bessel families subtracts their analysis operators:
 `θ_{τ₁ - τ₂} = θ_{τ₁} - θ_{τ₂}`. -/
@@ -129,11 +117,8 @@ theorem continuousAnalysisCLM_sub (μ : Measure Ω) {τ₁ τ₂ : Ω → H}
 theorem norm_continuousAnalysisCLM_le {μ : Measure Ω} {b : ℝ} {τ : Ω → H}
     (hb : IsContinuousBesselWith 𝕜 μ b τ) :
     ‖continuousAnalysisCLM 𝕜 μ τ hb.isContinuousBesselFamily‖ ≤ √b := by
-  refine ContinuousLinearMap.opNorm_le_bound _ (Real.sqrt_nonneg b) fun h ↦ ?_
-  have hsq : ‖continuousAnalysisCLM 𝕜 μ τ hb.isContinuousBesselFamily h‖ ^ 2 ≤ (√b * ‖h‖) ^ 2 := by
-    rw [norm_continuousAnalysisCLM_apply_sq, mul_pow, Real.sq_sqrt hb.nonneg]
-    exact hb.integral_norm_inner_sq_le h
-  exact (sq_le_sq₀ (norm_nonneg _) (by positivity)).mp hsq
+  rw [continuousAnalysisCLM_eq_analysisCLM hb.isContinuousBesselFamily hb.2]
+  exact hb.2.norm_analysisCLM_le
 
 /-- `α ↦ ⟪u, ω α⟫_𝕜 * ⟪τ α, v⟫_𝕜` is `μ`-integrable for any continuous Bessel families `ω, τ`. -/
 theorem integrable_inner_mul_inner (μ : Measure Ω) {ω τ : Ω → H}
@@ -165,26 +150,27 @@ variable (𝕜) in
 Hilbert-space adjoint of `continuousAnalysisCLM`. -/
 def continuousSynthesisCLM (μ : Measure Ω) (τ : Ω → H)
     (hτ : IsContinuousBesselFamily 𝕜 μ τ) : MeasureTheory.Lp 𝕜 2 μ →L[𝕜] H :=
-  (continuousAnalysisCLM 𝕜 μ τ hτ).adjoint
+  (Classical.choose_spec hτ).2.synthesisCLM
 
 variable (𝕜) in
 /-- Definitional equation for `InnerProductSpace.continuousSynthesisCLM`. -/
 theorem continuousSynthesisCLM_def (μ : Measure Ω) (τ : Ω → H)
     (hτ : IsContinuousBesselFamily 𝕜 μ τ) :
-    continuousSynthesisCLM 𝕜 μ τ hτ = (continuousAnalysisCLM 𝕜 μ τ hτ).adjoint := rfl
+    continuousSynthesisCLM 𝕜 μ τ hτ = (continuousAnalysisCLM 𝕜 μ τ hτ).adjoint :=
+  (Classical.choose_spec hτ).2.synthesisCLM_def
 
 /-- The adjoint of `continuousSynthesisCLM` is `continuousAnalysisCLM`. -/
 @[simp]
 theorem adjoint_continuousSynthesisCLM (μ : Measure Ω) (τ : Ω → H)
     (hτ : IsContinuousBesselFamily 𝕜 μ τ) :
     (continuousSynthesisCLM 𝕜 μ τ hτ).adjoint = continuousAnalysisCLM 𝕜 μ τ hτ :=
-  (continuousAnalysisCLM 𝕜 μ τ hτ).adjoint_adjoint
+  (Classical.choose_spec hτ).2.adjoint_synthesisCLM
 
 /-- Adjointness relation `⟪θ_τ^* f, h⟫_𝕜 = ⟪f, θ_τ h⟫_𝕜`. -/
 theorem inner_continuousSynthesisCLM_left (μ : Measure Ω) (τ : Ω → H)
     (hτ : IsContinuousBesselFamily 𝕜 μ τ) (f : MeasureTheory.Lp 𝕜 2 μ) (h : H) :
     ⟪continuousSynthesisCLM 𝕜 μ τ hτ f, h⟫_𝕜 = ⟪f, continuousAnalysisCLM 𝕜 μ τ hτ h⟫_𝕜 :=
-  (continuousAnalysisCLM 𝕜 μ τ hτ).adjoint_inner_left h f
+  (Classical.choose_spec hτ).2.inner_synthesisCLM_left f h
 
 /-- Weak (Pettis) integral characterization of the synthesis operator:
 `⟪θ_τ^* f, h⟫_𝕜 = ∫ α, star (f α) * ⟪τ α, h⟫_𝕜 ∂μ`. -/
@@ -201,7 +187,7 @@ theorem inner_continuousSynthesisCLM_left_eq_integral (μ : Measure Ω) (τ : Ω
 theorem norm_continuousSynthesisCLM_eq (μ : Measure Ω) (τ : Ω → H)
     (hτ : IsContinuousBesselFamily 𝕜 μ τ) :
     ‖continuousSynthesisCLM 𝕜 μ τ hτ‖ = ‖continuousAnalysisCLM 𝕜 μ τ hτ‖ :=
-  ContinuousLinearMap.adjoint.norm_map _
+  (Classical.choose_spec hτ).2.norm_synthesisCLM_eq
 
 /-- Operator norm bound `‖continuousSynthesisCLM 𝕜 μ τ hτ‖ ≤ √b` for a `b`-Bessel family. -/
 theorem norm_continuousSynthesisCLM_le {μ : Measure Ω} {b : ℝ} {τ : Ω → H}
@@ -214,20 +200,29 @@ variable (𝕜) in
 -/
 def continuousFrameOp (μ : Measure Ω) (τ : Ω → H)
     (hτ : IsContinuousBesselFamily 𝕜 μ τ) : H →L[𝕜] H :=
-  (continuousSynthesisCLM 𝕜 μ τ hτ).comp (continuousAnalysisCLM 𝕜 μ τ hτ)
+  (Classical.choose_spec hτ).2.frameCLM
 
 variable (𝕜) in
 /-- Definitional equation for `InnerProductSpace.continuousFrameOp`. -/
 theorem continuousFrameOp_def (μ : Measure Ω) (τ : Ω → H)
     (hτ : IsContinuousBesselFamily 𝕜 μ τ) :
     continuousFrameOp 𝕜 μ τ hτ =
-      (continuousSynthesisCLM 𝕜 μ τ hτ).comp (continuousAnalysisCLM 𝕜 μ τ hτ) := rfl
+      (continuousSynthesisCLM 𝕜 μ τ hτ).comp (continuousAnalysisCLM 𝕜 μ τ hτ) :=
+  (Classical.choose_spec hτ).2.frameCLM_def
 
 @[simp, grind =]
 theorem continuousFrameOp_apply (μ : Measure Ω) (τ : Ω → H)
     (hτ : IsContinuousBesselFamily 𝕜 μ τ) (h : H) :
     continuousFrameOp 𝕜 μ τ hτ h =
-      continuousSynthesisCLM 𝕜 μ τ hτ (continuousAnalysisCLM 𝕜 μ τ hτ h) := rfl
+      continuousSynthesisCLM 𝕜 μ τ hτ (continuousAnalysisCLM 𝕜 μ τ hτ h) :=
+  (Classical.choose_spec hτ).2.frameCLM_apply h
+
+private lemma continuousFrameOp_eq_frameCLM {μ : Measure Ω} {τ : Ω → H} {B : ℝ}
+    (hτ : IsContinuousBesselFamily 𝕜 μ τ)
+    (hu : PaperLib.InnerProductSpace.IsMeasurableContinuousBesselWithBound 𝕜 τ μ B) :
+    continuousFrameOp 𝕜 μ τ hτ = hu.frameCLM := by
+  rw [continuousFrameOp_def, continuousSynthesisCLM_def,
+    continuousAnalysisCLM_eq_analysisCLM hτ hu, hu.frameCLM_def, hu.synthesisCLM_def]
 
 /-- Sesquilinear form of `continuousFrameOp` with `S_τ` in the left slot:
 `⟪S_τ u, v⟫_𝕜 = ∫ α, ⟪u, τ α⟫_𝕜 * ⟪τ α, v⟫_𝕜 ∂μ`. -/
@@ -248,14 +243,14 @@ theorem inner_continuousFrameOp_right (μ : Measure Ω) (τ : Ω → H)
 theorem inner_continuousFrameOp_self (μ : Measure Ω) (τ : Ω → H)
     (hτ : IsContinuousBesselFamily 𝕜 μ τ) (h : H) :
     ⟪h, continuousFrameOp 𝕜 μ τ hτ h⟫_𝕜 = ((∫ α, ‖⟪τ α, h⟫_𝕜‖ ^ 2 ∂μ : ℝ) : 𝕜) := by
-  rw [continuousFrameOp_apply, continuousSynthesisCLM_def, ContinuousLinearMap.adjoint_inner_right,
-    inner_self_eq_norm_sq_to_K, ← RCLike.ofReal_pow, norm_continuousAnalysisCLM_apply_sq]
+  rw [← inner_conj_symm, continuousFrameOp, (Classical.choose_spec hτ).2.inner_frameCLM_self h,
+    RCLike.conj_ofReal]
 
 /-- Real quadratic form `RCLike.re ⟪S_τ h, h⟫_𝕜 = ∫ α, ‖⟪τ α, h⟫_𝕜‖ ^ 2 ∂μ`. -/
 theorem re_inner_continuousFrameOp_self (μ : Measure Ω) (τ : Ω → H)
     (hτ : IsContinuousBesselFamily 𝕜 μ τ) (h : H) :
-    RCLike.re ⟪continuousFrameOp 𝕜 μ τ hτ h, h⟫_𝕜 = ∫ α, ‖⟪τ α, h⟫_𝕜‖ ^ 2 ∂μ := by
-  rw [inner_re_symm, inner_continuousFrameOp_self, RCLike.ofReal_re]
+    RCLike.re ⟪continuousFrameOp 𝕜 μ τ hτ h, h⟫_𝕜 = ∫ α, ‖⟪τ α, h⟫_𝕜‖ ^ 2 ∂μ :=
+  (Classical.choose_spec hτ).2.re_inner_frameCLM_self h
 
 /-- Operator norm identity `‖continuousFrameOp 𝕜 μ τ hτ‖ = ‖continuousAnalysisCLM 𝕜 μ τ hτ‖ ^ 2`.
 -/
@@ -269,15 +264,14 @@ theorem norm_continuousFrameOp_eq (μ : Measure Ω) (τ : Ω → H)
 theorem norm_continuousFrameOp_le {μ : Measure Ω} {b : ℝ} {τ : Ω → H}
     (hb : IsContinuousBesselWith 𝕜 μ b τ) :
     ‖continuousFrameOp 𝕜 μ τ hb.isContinuousBesselFamily‖ ≤ b := by
-  rw [norm_continuousFrameOp_eq]
-  exact (pow_le_pow_left₀ (norm_nonneg _) (norm_continuousAnalysisCLM_le hb) 2).trans_eq
-    (Real.sq_sqrt hb.nonneg)
+  rw [continuousFrameOp_eq_frameCLM hb.isContinuousBesselFamily hb.2]
+  exact hb.2.norm_frameCLM_le
 
 /-- `continuousFrameOp 𝕜 μ τ hτ` is self-adjoint. -/
 theorem isSelfAdjoint_continuousFrameOp (μ : Measure Ω) (τ : Ω → H)
     (hτ : IsContinuousBesselFamily 𝕜 μ τ) :
     IsSelfAdjoint (continuousFrameOp 𝕜 μ τ hτ) :=
-  (ContinuousLinearMap.isPositive_adjoint_comp_self (continuousAnalysisCLM 𝕜 μ τ hτ)).isSelfAdjoint
+  (Classical.choose_spec hτ).2.isSelfAdjoint_frameCLM
 
 /-- The Hilbert-space adjoint of `continuousFrameOp 𝕜 μ τ hτ` is itself. -/
 @[simp, grind =]
@@ -290,7 +284,7 @@ theorem adjoint_continuousFrameOp (μ : Measure Ω) (τ : Ω → H)
 theorem isPositive_continuousFrameOp (μ : Measure Ω) (τ : Ω → H)
     (hτ : IsContinuousBesselFamily 𝕜 μ τ) :
     (continuousFrameOp 𝕜 μ τ hτ).IsPositive :=
-  ContinuousLinearMap.isPositive_adjoint_comp_self (continuousAnalysisCLM 𝕜 μ τ hτ)
+  (Classical.choose_spec hτ).2.isPositive_frameCLM
 
 /-- Functoriality of `continuousAnalysisCLM` under a bounded linear map `T : H →L[𝕜] H'`:
 `θ_{T ∘ τ} = θ_τ ∘L T^*`. -/
@@ -337,25 +331,15 @@ variable [FiniteDimensional 𝕜 H] [CompleteSpace H]
 `θ_τ^* f = ∫ α, f α • τ α ∂μ`. -/
 theorem continuousSynthesisCLM_eq_integral [NormedSpace ℝ H] (μ : Measure Ω) (τ : Ω → H)
     (hτ : IsContinuousBesselFamily 𝕜 μ τ) (f : MeasureTheory.Lp 𝕜 2 μ) :
-    continuousSynthesisCLM 𝕜 μ τ hτ f = ∫ α, f α • τ α ∂μ := by
-  have hint : Integrable (fun α ↦ f α • τ α) μ := hτ.integrable_smul (Lp.memLp f)
-  refine ext_inner_left 𝕜 fun h ↦ ?_
-  rw [← integral_inner hint h, ← inner_conj_symm h (continuousSynthesisCLM 𝕜 μ τ hτ f),
-    inner_continuousSynthesisCLM_left_eq_integral, ← integral_conj]
-  refine integral_congr_ae (ae_of_all _ fun α ↦ ?_)
-  dsimp only
-  rw [map_mul, RCLike.star_def, starRingEnd_self_apply, inner_conj_symm, inner_smul_right,
-    mul_comm]
+    continuousSynthesisCLM 𝕜 μ τ hτ f = ∫ α, f α • τ α ∂μ :=
+  (Classical.choose_spec hτ).2.synthesisCLM_eq_integral f (hτ.integrable_smul (Lp.memLp f))
 
 /-- In finite dimension, the continuous frame operator is given by the Bochner integral
 `S_τ h = ∫ α, ⟪τ α, h⟫_𝕜 • τ α ∂μ`. -/
 theorem continuousFrameOp_eq_integral [NormedSpace ℝ H] (μ : Measure Ω) (τ : Ω → H)
     (hτ : IsContinuousBesselFamily 𝕜 μ τ) (h : H) :
-    continuousFrameOp 𝕜 μ τ hτ h = ∫ α, ⟪τ α, h⟫_𝕜 • τ α ∂μ := by
-  rw [continuousFrameOp_apply, continuousSynthesisCLM_eq_integral]
-  refine integral_congr_ae ?_
-  filter_upwards [continuousAnalysisCLM_apply_ae μ τ hτ h] with α hα
-  rw [hα]
+    continuousFrameOp 𝕜 μ τ hτ h = ∫ α, ⟪τ α, h⟫_𝕜 • τ α ∂μ :=
+  (Classical.choose_spec hτ).2.frameCLM_eq_integral h (hτ.integrable_inner_smul h)
 
 end FiniteDimBochner
 
@@ -427,6 +411,72 @@ theorem continuousFrameOp_nonneg (μ : Measure Ω) (τ : Ω → H)
 
 end Positivity
 
+section FrameEquiv
+
+variable {𝕜 H Ω : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
+  [CompleteSpace H] [MeasurableSpace Ω]
+
+/-- Topological linear isomorphism `H ≃L[𝕜] H` induced by the frame operator `S_τ` of a continuous
+frame `τ`. -/
+def continuousFrameEquiv (μ : Measure Ω) (τ : Ω → H)
+    (hf : IsWeaklyMeasurableContinuousFrame 𝕜 μ τ) : H ≃L[𝕜] H :=
+  PaperLib.InnerProductSpace.IsMeasurableContinuousFrameWithBounds.frameEquiv
+    (Classical.choose_spec (Classical.choose_spec hf))
+
+/-- The underlying continuous linear map of `continuousFrameEquiv` is `continuousFrameOp`. -/
+@[simp]
+theorem coe_continuousFrameEquiv (μ : Measure Ω) (τ : Ω → H)
+    (hf : IsWeaklyMeasurableContinuousFrame 𝕜 μ τ) :
+    (continuousFrameEquiv μ τ hf : H →L[𝕜] H) =
+      continuousFrameOp 𝕜 μ τ hf.isContinuousBesselFamily := by
+  let hab : PaperLib.InnerProductSpace.IsMeasurableContinuousFrameWithBounds 𝕜 τ μ _ _ :=
+    Classical.choose_spec (Classical.choose_spec hf)
+  exact hab.coe_frameEquiv.trans
+    (continuousFrameOp_eq_frameCLM hf.isContinuousBesselFamily
+      hab.isMeasurableContinuousBesselWithBound).symm
+
+/-- The inverse of `continuousFrameEquiv` is `Ring.inverse (continuousFrameOp ...)`. -/
+@[simp]
+theorem coe_continuousFrameEquiv_symm (μ : Measure Ω) (τ : Ω → H)
+    (hf : IsWeaklyMeasurableContinuousFrame 𝕜 μ τ) :
+    ((continuousFrameEquiv μ τ hf).symm : H →L[𝕜] H) =
+      Ring.inverse (continuousFrameOp 𝕜 μ τ hf.isContinuousBesselFamily) := by
+  let e := continuousFrameEquiv μ τ hf
+  let u : (H →L[𝕜] H)ˣ :=
+    ⟨(e : H →L[𝕜] H), (e.symm : H →L[𝕜] H),
+      by ext x; exact e.apply_symm_apply x, by ext x; exact e.symm_apply_apply x⟩
+  have hinv : Ring.inverse (u : H →L[𝕜] H) = (↑u⁻¹ : H →L[𝕜] H) := Ring.inverse_unit u
+  change (↑u⁻¹ : H →L[𝕜] H) = _
+  rw [← hinv]
+  exact congrArg Ring.inverse (coe_continuousFrameEquiv μ τ hf)
+
+private lemma ringInverse_continuousFrameOp_eq_frameEquiv_symm {μ : Measure Ω} {a b : ℝ}
+    {τ : Ω → H} (hf : IsContinuousFrameWith 𝕜 μ a b τ) :
+    Ring.inverse (continuousFrameOp 𝕜 μ τ hf.toIsContinuousBesselWith.isContinuousBesselFamily) =
+      (PaperLib.InnerProductSpace.IsMeasurableContinuousFrameWithBounds.frameEquiv hf).symm := by
+  let hf' : PaperLib.InnerProductSpace.IsMeasurableContinuousFrameWithBounds 𝕜 τ μ a b := hf
+  let e := hf'.frameEquiv
+  let u : (H →L[𝕜] H)ˣ :=
+    ⟨(e : H →L[𝕜] H), (e.symm : H →L[𝕜] H),
+      by ext x; exact e.apply_symm_apply x, by ext x; exact e.symm_apply_apply x⟩
+  have hS : continuousFrameOp 𝕜 μ τ hf.toIsContinuousBesselWith.isContinuousBesselFamily =
+      (u : H →L[𝕜] H) :=
+    (continuousFrameOp_eq_frameCLM hf.toIsContinuousBesselWith.isContinuousBesselFamily
+      hf'.isMeasurableContinuousBesselWithBound).trans hf'.coe_frameEquiv.symm
+  rw [hS, Ring.inverse_unit]
+  rfl
+
+/-- Operator norm bound `‖Ring.inverse S_τ‖ ≤ a⁻¹` for a continuous frame with lower bound `a`.
+-/
+theorem IsContinuousFrameWith.norm_ringInverse_continuousFrameOp_le {μ : Measure Ω} {a b : ℝ}
+    {τ : Ω → H} (hf : IsContinuousFrameWith 𝕜 μ a b τ) :
+    ‖Ring.inverse (continuousFrameOp 𝕜 μ τ
+      hf.toIsContinuousBesselWith.isContinuousBesselFamily)‖ ≤ a⁻¹ := by
+  rw [ringInverse_continuousFrameOp_eq_frameEquiv_symm hf]
+  exact PaperLib.InnerProductSpace.IsMeasurableContinuousFrameWithBounds.norm_frameEquiv_symm_le hf
+
+end FrameEquiv
+
 section LoewnerOrder
 
 variable {𝕜 H Ω : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
@@ -447,7 +497,8 @@ theorem isContinuousBesselWith_iff_le_smul_one (μ : Measure Ω) (τ : Ω → H)
     IsContinuousBesselWith 𝕜 μ b τ ↔
       0 < b ∧ continuousFrameOp 𝕜 μ τ hτ ≤ b • (1 : H →L[𝕜] H) := by
   refine ⟨fun hb ↦ ⟨hb.pos, continuousFrameOp_le_smul_one_of_isContinuousBesselWith hb⟩,
-    fun ⟨hb, hle⟩ ↦ ⟨hb, hτ.measurable_inner, integrable_norm_inner_sq_of_bessel hτ, fun h ↦ ?_⟩⟩
+    fun ⟨hb, hle⟩ ↦ isContinuousBesselWith_iff.mpr
+      ⟨hb, hτ.measurable_inner, integrable_norm_inner_sq_of_bessel hτ, fun h ↦ ?_⟩⟩
   have hup := (ContinuousLinearMap.le_smul_one_iff_upperFormBoundOn
     (isSelfAdjoint_continuousFrameOp μ τ hτ)).mp hle
   simpa only [re_inner_continuousFrameOp_self] using
@@ -530,39 +581,6 @@ theorem isWeaklyMeasurableParsevalContinuousFrame_iff_continuousFrameOp_eq_one (
     one_smul]
   exact and_iff_right zero_lt_one
 
-/-- Topological linear isomorphism `H ≃L[𝕜] H` induced by the frame operator `S_τ` of a continuous
-frame `τ`. -/
-def continuousFrameEquiv (μ : Measure Ω) (τ : Ω → H) (hf
-  : IsWeaklyMeasurableContinuousFrame 𝕜 μ τ) :
-    H ≃L[𝕜] H :=
-  let u := hf.isUnit_continuousFrameOp.unit
-  { toLinearMap := (u : H →L[𝕜] H).toLinearMap
-    invFun := (↑u⁻¹ : H →L[𝕜] H)
-    left_inv := fun x ↦ by change ((↑u⁻¹ * (u : H →L[𝕜] H)) x) = x; simp
-    right_inv := fun x ↦ by change (((u : H →L[𝕜] H) * ↑u⁻¹) x) = x; simp
-    continuous_toFun := (u : H →L[𝕜] H).continuous
-    continuous_invFun := (↑u⁻¹ : H →L[𝕜] H).continuous }
-
-/-- The underlying continuous linear map of `continuousFrameEquiv` is `continuousFrameOp`. -/
-@[simp]
-theorem coe_continuousFrameEquiv (μ : Measure Ω) (τ : Ω → H) (hf
-  : IsWeaklyMeasurableContinuousFrame 𝕜 μ τ) :
-    (continuousFrameEquiv μ τ hf : H →L[𝕜] H) =
-      continuousFrameOp 𝕜 μ τ hf.isContinuousBesselFamily := by
-  ext x
-  exact DFunLike.congr_fun hf.isUnit_continuousFrameOp.unit_spec x
-
-/-- The inverse of `continuousFrameEquiv` is `Ring.inverse (continuousFrameOp ...)`. -/
-@[simp]
-theorem coe_continuousFrameEquiv_symm (μ : Measure Ω) (τ : Ω → H) (hf
-  : IsWeaklyMeasurableContinuousFrame 𝕜 μ τ) :
-    ((continuousFrameEquiv μ τ hf).symm : H →L[𝕜] H) =
-      Ring.inverse (continuousFrameOp 𝕜 μ τ hf.isContinuousBesselFamily) := by
-  ext x
-  change (↑(hf.isUnit_continuousFrameOp.unit⁻¹) : H →L[𝕜] H) x = _
-  rw [← Ring.inverse_unit hf.isUnit_continuousFrameOp.unit,
-    hf.isUnit_continuousFrameOp.unit_spec]
-
 /-- `Ring.inverse S_τ` is strictly positive for any continuous frame `τ`. -/
 theorem isStrictlyPositive_ringInverse_continuousFrameOp {μ : Measure Ω} {τ : Ω → H}
     (hf : IsWeaklyMeasurableContinuousFrame 𝕜 μ τ) :
@@ -581,54 +599,20 @@ theorem ringInverse_continuousFrameOp_nonneg {μ : Measure Ω} {τ : Ω → H}
     0 ≤ Ring.inverse (continuousFrameOp 𝕜 μ τ hf.isContinuousBesselFamily) :=
   (isStrictlyPositive_ringInverse_continuousFrameOp hf).nonneg
 
-private lemma loewner_ringInverse_of_bounds {S : H →L[𝕜] H} (hS : IsStrictlyPositive S)
-    {a b : ℝ} (ha : 0 < a) (hab : a ≤ b)
-    (hlo : a • (1 : H →L[𝕜] H) ≤ S) (hhi : S ≤ b • (1 : H →L[𝕜] H)) :
-    b⁻¹ • (1 : H →L[𝕜] H) ≤ Ring.inverse S ∧ Ring.inverse S ≤ a⁻¹ • (1 : H →L[𝕜] H) := by
-  have hsa_inv : IsSelfAdjoint (Ring.inverse S) := hS.ringInverse.nonneg.isSelfAdjoint
-  have hnorm_inv : ‖S.invSqrt‖ ≤ (√a)⁻¹ := ContinuousLinearMap.opNorm_invSqrt_le ha hlo
-  have hnorm_sqrt : ‖CFC.sqrt S‖ ≤ √b := ContinuousLinearMap.opNorm_cfcSqrt_le hhi
-  have hform : ∀ x : H, RCLike.re ⟪Ring.inverse S x, x⟫_𝕜 = ‖S.invSqrt x‖ ^ 2 := fun x ↦ by
-    rw [← ContinuousLinearMap.invSqrt_comp_invSqrt_eq_inv hS, ContinuousLinearMap.comp_apply,
-      ← ContinuousLinearMap.adjoint_invSqrt S, ContinuousLinearMap.adjoint_inner_left,
-      ContinuousLinearMap.adjoint_invSqrt, inner_self_eq_norm_sq]
-  rw [ContinuousLinearMap.smul_one_le_and_le_smul_one_iff_formBounds hsa_inv b⁻¹ a⁻¹,
-    ContinuousLinearMap.lowerFormBoundOn_iff, ContinuousLinearMap.upperFormBoundOn_iff]
-  have hB : 0 < b := ha.trans_le hab
-  refine ⟨fun x _ ↦ ?_, fun x _ ↦ ?_⟩
-  · have hx : ‖x‖ ≤ √b * ‖S.invSqrt x‖ :=
-      calc ‖x‖ = ‖CFC.sqrt S (S.invSqrt x)‖ := by rw [ContinuousLinearMap.cfcSqrt_apply_invSqrt hS]
-        _ ≤ ‖CFC.sqrt S‖ * ‖S.invSqrt x‖ := ContinuousLinearMap.le_opNorm _ _
-        _ ≤ √b * ‖S.invSqrt x‖ := mul_le_mul_of_nonneg_right hnorm_sqrt (norm_nonneg _)
-    have hsq : ‖x‖ ^ 2 ≤ b * ‖S.invSqrt x‖ ^ 2 :=
-      (pow_le_pow_left₀ (norm_nonneg x) hx 2).trans_eq (by rw [mul_pow, Real.sq_sqrt hB.le])
-    rw [hform]; exact (inv_mul_le_iff₀ hB).mpr hsq
-  · have hx : ‖S.invSqrt x‖ ≤ (√a)⁻¹ * ‖x‖ :=
-      (ContinuousLinearMap.le_opNorm _ x).trans
-        (mul_le_mul_of_nonneg_right hnorm_inv (norm_nonneg x))
-    rw [hform]
-    exact (pow_le_pow_left₀ (norm_nonneg _) hx 2).trans_eq
-      (by rw [mul_pow, inv_pow, Real.sq_sqrt ha.le])
-
 /-- Inverse Loewner bounds for a continuous frame with bounds `(a, b)`:
 `b⁻¹ • 1 ≤ Ring.inverse S_τ ≤ a⁻¹ • 1`. -/
 theorem IsContinuousFrameWith.loewner_ringInverse_continuousFrameOp {μ : Measure Ω} {a b : ℝ}
     {τ : Ω → H} (hf : IsContinuousFrameWith 𝕜 μ a b τ) :
     let S := continuousFrameOp 𝕜 μ τ hf.toIsContinuousBesselWith.isContinuousBesselFamily
-    b⁻¹ • (1 : H →L[𝕜] H) ≤ Ring.inverse S ∧ Ring.inverse S ≤ a⁻¹ • (1 : H →L[𝕜] H) :=
-  loewner_ringInverse_of_bounds
-    hf.isWeaklyMeasurableContinuousFrame.isStrictlyPositive_continuousFrameOp
-    hf.pos_lower hf.lower_le_upper hf.loewner_continuousFrameOp.1 hf.loewner_continuousFrameOp.2
-
-/-- Operator norm bound `‖Ring.inverse S_τ‖ ≤ a⁻¹` for a continuous frame with lower bound `a`.
--/
-theorem IsContinuousFrameWith.norm_ringInverse_continuousFrameOp_le {μ : Measure Ω} {a b : ℝ}
-    {τ : Ω → H} (hf : IsContinuousFrameWith 𝕜 μ a b τ) :
-    ‖Ring.inverse (continuousFrameOp 𝕜 μ τ
-      hf.toIsContinuousBesselWith.isContinuousBesselFamily)‖ ≤ a⁻¹ :=
-  (ContinuousLinearMap.opNorm_le_iff_le_smul_one_of_nonneg
-    (ringInverse_continuousFrameOp_nonneg hf.isWeaklyMeasurableContinuousFrame)
-    (inv_nonneg.mpr hf.pos_lower.le)).mpr hf.loewner_ringInverse_continuousFrameOp.2
+    b⁻¹ • (1 : H →L[𝕜] H) ≤ Ring.inverse S ∧ Ring.inverse S ≤ a⁻¹ • (1 : H →L[𝕜] H) := by
+  let hf' : PaperLib.InnerProductSpace.IsMeasurableContinuousFrameWithBounds 𝕜 τ μ a b := hf
+  dsimp only
+  rw [ringInverse_continuousFrameOp_eq_frameEquiv_symm hf,
+    ContinuousLinearMap.smul_one_le_and_le_smul_one_iff_formBounds
+      hf'.isSelfAdjoint_frameEquiv_symm b⁻¹ a⁻¹,
+    ContinuousLinearMap.lowerFormBoundOn_iff, ContinuousLinearMap.upperFormBoundOn_iff]
+  exact ⟨fun x _ ↦ (hf'.re_inner_frameEquiv_symm_bounds x).1,
+    fun x _ ↦ (hf'.re_inner_frameEquiv_symm_bounds x).2⟩
 
 end LoewnerOrder
 
@@ -809,28 +793,8 @@ omit [FiniteDimensional 𝕜 H] in
 private lemma continuousFrameOp_eq_smul_one_iff_isTight (μ : Measure Ω) {τ : Ω → H}
     (hτ : IsContinuousBesselFamily 𝕜 μ τ) {c : ℝ} (hc : 0 < c) :
     continuousFrameOp 𝕜 μ τ hτ = (c : 𝕜) • (1 : H →L[𝕜] H) ↔
-      IsTightContinuousFrameWith 𝕜 μ c τ := by
-  refine ⟨fun heq ↦ isTightContinuousFrameWith_iff_eq.mpr
-    ⟨hc, hτ.measurable_inner, integrable_norm_inner_sq_of_bessel hτ, fun h ↦ ?_⟩, fun ht ↦ ?_⟩
-  · rw [← re_inner_continuousFrameOp_self μ τ hτ h, heq, smul_apply, one_apply_eq_self,
-      inner_smul_left, RCLike.conj_ofReal, RCLike.re_ofReal_mul, inner_self_eq_norm_sq]
-  · set S := continuousFrameOp 𝕜 μ τ hτ
-    have hD_sym : (S - (c : 𝕜) • (1 : H →L[𝕜] H)).toLinearMap.IsSymmetric :=
-      (isSelfAdjoint_continuousFrameOp μ τ hτ).isSymmetric.sub fun x y ↦ by
-        simp [inner_smul_left, inner_smul_right]
-    have hD_zero : (S - (c : 𝕜) • (1 : H →L[𝕜] H)).toLinearMap = 0 := by
-      rw [← LinearMap.IsSymmetric.inner_map_self_eq_zero hD_sym]
-      intro h
-      change ⟪(S - (c : 𝕜) • (1 : H →L[𝕜] H)) h, h⟫_𝕜 = 0
-      have hre : RCLike.re ⟪(S - (c : 𝕜) • (1 : H →L[𝕜] H)) h, h⟫_𝕜 = 0 := by
-        rw [sub_apply, smul_apply, one_apply_eq_self, inner_sub_left, map_sub,
-          re_inner_continuousFrameOp_self, ht.integral_norm_inner_sq h, inner_smul_left,
-          RCLike.conj_ofReal, RCLike.re_ofReal_mul, inner_self_eq_norm_sq, sub_self]
-      have hconj : conj ⟪(S - (c : 𝕜) • (1 : H →L[𝕜] H)) h, h⟫_𝕜 =
-          ⟪(S - (c : 𝕜) • (1 : H →L[𝕜] H)) h, h⟫_𝕜 := by
-        rw [inner_conj_symm]; exact (hD_sym h h).symm
-      rw [← RCLike.conj_eq_iff_re.mp hconj, hre, RCLike.ofReal_zero]
-    exact sub_eq_zero.mp (ContinuousLinearMap.coe_inj.mp hD_zero)
+      IsTightContinuousFrameWith 𝕜 μ c τ :=
+  ((Classical.choose_spec hτ).2.isTightFrameWithBound_iff_frameCLM_eq_smul hc).symm
 
 omit [CompleteSpace H] in
 private lemma re_trace_smul_one (c : ℝ) :

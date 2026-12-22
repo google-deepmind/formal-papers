@@ -45,6 +45,11 @@ supported de Rham cohomology on sigma types and pairwise-disjoint open unions.
   `Manifold.DeRham.csDeRhamISupEquivOfDisjoint`,
   `Manifold.DeRham.csDeRhamTopEquivOfDisjoint`:
   `H^k_c(Σ i, M i) ≃ₗ[ℝ] ⨁ i, H^k_c(M i)` and `H^k_c(⨆ i, U i) ≃ₗ[ℝ] ⨁ i, H^k_c(U i)`.
+
+## References
+
+* Alice Petrov, *The Essence of de Rham Cohomology*, arXiv:2411.06296 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -76,17 +81,17 @@ theorem isProperMap_inclusion_iSup_of_disjoint {ι : Type*} (U : ι → Opens M)
         ⋃ (j : ι), ⋃ (_ : j ≠ i), {x : ↥(⨆ k, U k) | (x : M) ∈ U j} from by
       ext x; simp only [Set.mem_compl_iff, Set.mem_range, Set.mem_iUnion, Set.mem_ofPred_eq]
       constructor
-      · intro hx; obtain ⟨j, hj⟩ := Opens.mem_iSup.mp x.2
-        exact ⟨j, fun hji ↦ hx ⟨⟨x.1, hji ▸ hj⟩, Subtype.ext rfl⟩, hj⟩
+      · intro hx; obtain ⟨j, hj⟩ := Opens.mem_iSup.mp x.property
+        exact ⟨j, fun hji ↦ hx ⟨⟨x.val, hji ▸ hj⟩, Subtype.ext rfl⟩, hj⟩
       · rintro ⟨j, hji, hxj⟩ ⟨y, rfl⟩
-        have hbot : (y : M) ∈ (U j ⊓ U i : Opens M) := ⟨hxj, y.2⟩
+        have hbot : (y : M) ∈ (U j ⊓ U i : Opens M) := ⟨hxj, y.property⟩
         rw [(hU hji).eq_bot] at hbot; exact hbot]
-    exact isOpen_iUnion fun j ↦ isOpen_iUnion fun _ ↦ (U j).isOpen.preimage continuous_subtype_val
+    exact isOpen_iUnion fun j ↦ isOpen_iUnion fun _ ↦ (U j).isOpen.preimage continuous_subtypeVal
   exact (Topology.IsClosedEmbedding.mk (Topology.IsEmbedding.inclusion (le_iSup U i))
     hcl).isProperMap
 
 private def sigmaOfDisjointInv {ι : Type*} (U : ι → Opens M) (x : ↥(⨆ i, U i)) : Σ i, U i :=
-  ⟨(Opens.mem_iSup.mp x.2).choose, ⟨x.1, (Opens.mem_iSup.mp x.2).choose_spec⟩⟩
+  ⟨(Opens.mem_iSup.mp x.property).choose, ⟨x.val, (Opens.mem_iSup.mp x.property).choose_spec⟩⟩
 
 private theorem sigmaOfDisjointInv_eq_mk {ι : Type*} (U : ι → Opens M)
     (hU : Pairwise (Disjoint on U)) {i : ι} {x : M} (hxU : x ∈ U i) (hx : x ∈ ⨆ j, U j) :
@@ -99,13 +104,13 @@ private theorem sigmaOfDisjointInv_eq_mk {ι : Type*} (U : ι → Opens M)
 
 private theorem contMDiff_sigmaOfDisjointInv {ι : Type*} (U : ι → Opens M)
     (hU : Pairwise (Disjoint on U)) : ContMDiff I I ∞ (sigmaOfDisjointInv U) := fun x ↦ by
-  obtain ⟨i, hxi⟩ := Opens.mem_iSup.mp x.2
+  obtain ⟨i, hxi⟩ := Opens.mem_iSup.mp x.property
   let V : Opens ↥(⨆ k, U k) := opensComapSubtype (⨆ k, U k) (U i)
   have hloc : sigmaOfDisjointInv U ∘ (Subtype.val : V → ↥(⨆ k, U k)) =
       Sigma.mk i ∘ (opensSubtypeEquiv (I := I) (n := ∞) (le_iSup U i)).symm := by
     funext y
-    have hyV : (y.1 : M) ∈ U i := (mem_opensComapSubtype (⨆ k, U k) (U i) y.1).mp y.2
-    refine (sigmaOfDisjointInv_eq_mk U hU hyV y.1.2).trans ?_
+    have hyV : (y.val : M) ∈ U i := (mem_opensComapSubtype (⨆ k, U k) (U i) y.val).mp y.property
+    refine (sigmaOfDisjointInv_eq_mk U hU hyV y.val.property).trans ?_
     congr 1; exact Subtype.ext (opensSubtypeEquiv_symm_apply_coe (le_iSup U i) y).symm
   have hcomp : ContMDiffAt I I ∞ (sigmaOfDisjointInv U ∘ (Subtype.val : V → ↥(⨆ k, U k)))
       ⟨x, (mem_opensComapSubtype _ _ _).mpr hxi⟩ := by
@@ -123,7 +128,8 @@ private theorem contMDiff_sigmaOfDisjointInv {ι : Type*} (U : ι → Opens M)
 def diffeomorphSigmaOfDisjoint {ι : Type*} (U : ι → Opens M) (hU : Pairwise (Disjoint on U)) :
     (Σ i, U i) ≃ₘ⟮I, I⟯ ↥(⨆ i, U i) where
   toFun p := Opens.inclusion (le_iSup U p.1) p.2; invFun := sigmaOfDisjointInv U
-  left_inv := fun ⟨i, x⟩ ↦ sigmaOfDisjointInv_eq_mk U hU x.2 (Opens.inclusion (le_iSup U i) x).2
+  left_inv := fun ⟨i, x⟩ ↦ sigmaOfDisjointInv_eq_mk U hU x.property (Opens.inclusion
+      (le_iSup U i) x).property
   right_inv _ := Subtype.ext rfl
   contMDiff_toFun := contMDiff_sigma_iff.mpr fun i ↦ contMDiff_inclusion (le_iSup U i)
   contMDiff_invFun := contMDiff_sigmaOfDisjointInv (I := I) U hU
@@ -194,7 +200,7 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {ι : Type*} {M 
 
 private def sigmaAssemble (ψ : ∀ i, SmoothForm I (M i) F k) : SmoothForm I (Σ i, M i) F k := by
   refine ⟨fun p ↦ (SmoothForm.mpullback (sigmaRetract (Classical.decEq ι) (sigmaChoice ⟨p.2⟩))
-    (contMDiff_sigmaRetract _ _) (ψ p.1)).1 p, ?_⟩
+    (contMDiff_sigmaRetract _ _) (ψ p.1)).val p, ?_⟩
   refine ((isSmoothForm_def (I := I) (F := F) ∞ _).mpr ?_).mem_smoothBundleForms
   rintro ⟨i, x₀⟩; let r := sigmaRetract (Classical.decEq ι) (sigmaChoice (M := M) ⟨x₀⟩)
   refine (SmoothForm.mpullback r (contMDiff_sigmaRetract _ _) (ψ i)).contMDiff.contMDiffAt
@@ -203,14 +209,14 @@ private def sigmaAssemble (ψ : ∀ i, SmoothForm I (M i) F k) : SmoothForm I (�
   subst hq; rfl
 
 private theorem sigmaAssemble_apply_mk (ψ : ∀ i, SmoothForm I (M i) F k) (i : ι) (x : M i) :
-    (sigmaAssemble ψ).1 ⟨i, x⟩ = (SmoothForm.mpullback (sigmaRetract (Classical.decEq ι)
-      (sigmaChoice (M := M) ⟨x⟩)) (contMDiff_sigmaRetract _ _) (ψ i)).1 ⟨i, x⟩ := rfl
+    (sigmaAssemble ψ).val ⟨i, x⟩ = (SmoothForm.mpullback (sigmaRetract (Classical.decEq ι)
+      (sigmaChoice (M := M) ⟨x⟩)) (contMDiff_sigmaRetract _ _) (ψ i)).val ⟨i, x⟩ := rfl
 
 private theorem mpullback_sigmaMk_sigmaAssemble (ψ : ∀ i, SmoothForm I (M i) F k) (i : ι) :
     SmoothForm.mpullback (Sigma.mk i) (contMDiff_sigmaMk i) (sigmaAssemble ψ) = ψ i := by
   apply Subtype.ext; funext x; let r := sigmaRetract (Classical.decEq ι) (sigmaChoice (M := M) ⟨x⟩)
-  have h1 : (SmoothForm.mpullback (Sigma.mk i) (contMDiff_sigmaMk i) (sigmaAssemble ψ)).1 x =
-      TauCeti.mpullback I I (Sigma.mk i) (TauCeti.mpullback I I r (ψ i).1) x := by
+  have h1 : (SmoothForm.mpullback (Sigma.mk i) (contMDiff_sigmaMk i) (sigmaAssemble ψ)).val x =
+      TauCeti.mpullback I I (Sigma.mk i) (TauCeti.mpullback I I r (ψ i).val) x := by
     ext v; rw [SmoothForm.coe_mpullback, TauCeti.mpullback_apply, TauCeti.mpullback_apply,
       sigmaAssemble_apply_mk, SmoothForm.coe_mpullback]
   rw [h1, ← TauCeti.mpullback_comp ((contMDiff_sigmaMk (n := ∞) i).mdifferentiable (by simp))
@@ -227,7 +233,7 @@ private theorem sigmaAssemble_mpullback_sigmaMk (φ : SmoothForm I (Σ i, M i) F
   rw [sigmaAssemble_apply_mk, SmoothForm.coe_mpullback, SmoothForm.coe_mpullback,
     ← TauCeti.mpullback_comp ((contMDiff_sigmaRetract (M := M) _ _).mdifferentiable (by simp))
       ((contMDiff_sigmaMk (n := ∞) i).mdifferentiable (by simp))]
-  exact mpullback_apply_eventuallyEq_id hev φ.1
+  exact mpullback_apply_eventuallyEq_id hev φ.val
 end SigmaForms
 
 section SigmaEquiv
@@ -272,19 +278,20 @@ variable {ι : Type*} (M : ι → Type*) [∀ i, TopologicalSpace (M i)] [∀ i,
 /-- **Closed forms on a disjoint union.** -/
 def closedFormsSigmaEquiv (k : ℕ) :
     closedForms I (Σ i, M i) k ≃ₗ[ℝ] ∀ i, closedForms I (M i) k where
-  toFun φ i := ⟨SmoothForm.mpullback (Sigma.mk i) (contMDiff_sigmaMk i) φ.1,
+  toFun φ i := ⟨SmoothForm.mpullback (Sigma.mk i) (contMDiff_sigmaMk i) φ.val,
     (mem_closedForms_iff_mextDerivₗ_eq_zero I _).mpr <| by
-      rw [SmoothForm.mextDerivₗ_mpullback, (mem_closedForms_iff_mextDerivₗ_eq_zero I _).mp φ.2,
+      rw [SmoothForm.mextDerivₗ_mpullback,
+          (mem_closedForms_iff_mextDerivₗ_eq_zero I _).mp φ.property,
         map_zero]⟩
-  invFun ψ := ⟨(smoothFormSigmaEquiv ℝ M k).symm fun i ↦ (ψ i).1,
+  invFun ψ := ⟨(smoothFormSigmaEquiv ℝ M k).symm fun i ↦ (ψ i).val,
     (mem_closedForms_iff_mextDerivₗ_eq_zero I _).mpr <| by
-      rw [mextDerivₗ_smoothFormSigmaEquiv_symm, show (fun i ↦ mextDerivₗ I k (ψ i).1) = 0 from
-        funext fun i ↦ (mem_closedForms_iff_mextDerivₗ_eq_zero I _).mp (ψ i).2, map_zero]⟩
+      rw [mextDerivₗ_smoothFormSigmaEquiv_symm, show (fun i ↦ mextDerivₗ I k (ψ i).val) = 0 from
+        funext fun i ↦ (mem_closedForms_iff_mextDerivₗ_eq_zero I _).mp (ψ i).property, map_zero]⟩
   map_add' _ _ := funext fun _ ↦ Subtype.ext (map_add _ _ _)
   map_smul' _ _ := funext fun _ ↦ Subtype.ext (map_smul _ _ _)
-  left_inv φ := Subtype.ext ((smoothFormSigmaEquiv ℝ M k).left_inv φ.1)
+  left_inv φ := Subtype.ext ((smoothFormSigmaEquiv ℝ M k).left_inv φ.val)
   right_inv ψ := funext fun i ↦ Subtype.ext
-    (mpullback_sigmaMk_smoothFormSigmaEquiv_symm (fun j ↦ (ψ j).1) i)
+    (mpullback_sigmaMk_smoothFormSigmaEquiv_symm (fun j ↦ (ψ j).val) i)
 
 @[simp] theorem closedFormsSigmaEquiv_apply (k : ℕ) (φ : closedForms I (Σ i, M i) k) (i : ι) :
     closedFormsSigmaEquiv M k φ i =
@@ -303,14 +310,14 @@ def deRhamCohomologySigmaEquiv (k : ℕ) :
   let invLin : (∀ i, deRhamCohomology I (M i) k) →ₗ[ℝ] deRhamCohomology I (Σ i, M i) k :=
     LinearMap.liftOfSurjective (R := ℝ) (M := ∀ i, closedForms I (M i) k) (f := mkPi) hsurj
       ⟨(deRhamCohomology.mk I k).comp (closedFormsSigmaEquiv M k).symm.toLinearMap, fun ψ hψ ↦ by
-        rw [LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_coe,
+        rw [LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
           deRhamCohomology.mk_eq_zero_iff]
-        have hex (i : ι) : (ψ i).1 ∈ exactForms I (M i) k :=
+        have hex (i : ι) : (ψ i).val ∈ exactForms I (M i) k :=
           (deRhamCohomology.mk_eq_zero_iff I k (ψ i)).mp (congrFun hψ i)
         cases k with
         | zero =>
           rw [exactForms_zero, Submodule.mem_bot]; change ((smoothFormSigmaEquiv ℝ M 0).symm _) = 0
-          rw [show (fun i ↦ (ψ i).1) = 0 from funext fun i ↦
+          rw [show (fun i ↦ (ψ i).val) = 0 from funext fun i ↦
             (Submodule.mem_bot ℝ).mp (by simpa [exactForms_zero] using hex i), map_zero]
         | succ k =>
           simp only [exactForms_succ, LinearMap.mem_range] at hex; choose α hα using hex
@@ -377,7 +384,7 @@ def deRhamCohomologyTopEquivOfDisjoint {ι : Type*} (U : ι → Opens M)
     (hU : Pairwise (Disjoint on U)) (htop : ⨆ i, U i = ⊤) (k : ℕ)
     (c : deRhamCohomology I M k) (i : ι) :
     deRhamCohomologyTopEquivOfDisjoint U hU htop k c i =
-      deRhamCohomology.map (Subtype.val : U i → M) contMDiff_subtype_val k c := by
+      deRhamCohomology.map (Subtype.val : U i → M) contMDiff_subtypeVal k c := by
   rw [deRhamCohomologyTopEquivOfDisjoint, LinearEquiv.trans_apply,
     deRhamCohomologyISupEquivOfDisjoint_apply, deRhamCohomology.equivOfDiffeomorph_apply,
     ← LinearMap.comp_apply, ← deRhamCohomology.map_comp]
@@ -465,22 +472,22 @@ private theorem sigma_compact_left_inv_aux [DecidableEq ι] {M : ι → Type*}
 private theorem mem_compactlySupportedForms_mpullback_sigmaMk {M : ι → Type*}
     [∀ i, TopologicalSpace (M i)] [∀ i, ChartedSpace H (M i)] [∀ i, IsManifold I ∞ (M i)]
     {k : ℕ} (φ : compactlySupportedForms I (Σ i, M i) k) (i : ι) :
-    SmoothForm.mpullback (Sigma.mk i) (contMDiff_sigmaMk i) φ.1 ∈
+    SmoothForm.mpullback (Sigma.mk i) (contMDiff_sigmaMk i) φ.val ∈
       compactlySupportedForms I (M i) k := by
   rw [mem_compactlySupportedForms, SmoothForm.coe_mpullback]
   exact RoughForm.isCompact_tsupport_mpullback (isProperMap_sigmaMk i)
-    ((mem_compactlySupportedForms I).mp φ.2)
+    ((mem_compactlySupportedForms I).mp φ.property)
 
 private theorem finite_support_mpullback_sigmaMk {M : ι → Type*} [∀ i, TopologicalSpace (M i)]
     [∀ i, ChartedSpace H (M i)] [∀ i, IsManifold I ∞ (M i)] {k : ℕ}
     (φ : compactlySupportedForms I (Σ i, M i) k) :
-    {i : ι | SmoothForm.mpullback (Sigma.mk i) (contMDiff_sigmaMk i) φ.1 ≠ 0}.Finite := by
-  have hK : IsCompact (_root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) φ.1.1) :=
-    (mem_compactlySupportedForms I).mp φ.2
+    {i : ι | SmoothForm.mpullback (Sigma.mk i) (contMDiff_sigmaMk i) φ.val ≠ 0}.Finite := by
+  have hK : IsCompact (_root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) φ.val.val) :=
+    (mem_compactlySupportedForms I).mp φ.property
   obtain ⟨s, hs⟩ := hK.elim_finite_subcover (fun i ↦ Set.range (Sigma.mk i : M i → Σ j, M j))
     (fun i ↦ IsOpenEmbedding.sigmaMk.isOpen_range) fun p _ ↦ Set.mem_iUnion.mpr ⟨p.1, p.2, rfl⟩
   refine s.finite_toSet.subset fun i hi ↦ ?_; by_contra his; apply hi; apply Subtype.ext; funext x
-  have hxK : (⟨i, x⟩ : Σ j, M j) ∉ _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) φ.1.1 := fun h ↦ by
+  have hxK : (⟨i, x⟩ : Σ j, M j) ∉ _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) φ.val.val := fun h ↦ by
     obtain ⟨j, hj, y, hy⟩ := Set.mem_iUnion₂.mp (hs h); exact his ((Sigma.mk.inj_iff.mp hy).1 ▸ hj)
   rw [SmoothForm.coe_mpullback]; exact TauCeti.mpullback_apply_eq_zero
     (_root_.image_eq_zero_of_notMem_tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) hxK)
@@ -489,22 +496,22 @@ private theorem isCompact_tsupport_extendByZeroSigma_aux [DecidableEq ι] {M : �
     [∀ i, TopologicalSpace (M i)] [∀ i, ChartedSpace H (M i)] [∀ i, IsManifold I ∞ (M i)]
     {k : ℕ} (i : ι) (ψ : compactlySupportedForms I (M i) k) :
     IsCompact (_root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ)
-      ((smoothFormSigmaEquiv ℝ M k).symm (Pi.single i ψ.1)).1) := by
-  have hK : IsCompact (_root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) ψ.1.1) :=
-    (mem_compactlySupportedForms I).mp ψ.2
+      ((smoothFormSigmaEquiv ℝ M k).symm (Pi.single i ψ.val)).val) := by
+  have hK : IsCompact (_root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) ψ.val.val) :=
+    (mem_compactlySupportedForms I).mp ψ.property
   refine (hK.image continuous_sigmaMk).of_isClosed_subset (_root_.isClosed_tsupport _) ?_
   rintro ⟨j, y⟩ hp
   have hj : j = i := by
     by_contra hji; refine absurd hp (_root_.notMem_tsupport_iff_eventuallyEq.mpr ?_)
     filter_upwards [IsOpenEmbedding.sigmaMk.isOpen_range.mem_nhds ⟨y, rfl⟩] with q ⟨z, hz⟩
-    subst hz; change (sigmaAssemble (Pi.single i ψ.1)).1 ⟨j, z⟩ = 0
+    subst hz; change (sigmaAssemble (Pi.single i ψ.val)).val ⟨j, z⟩ = 0
     rw [sigmaAssemble_apply_mk, Pi.single_eq_of_ne hji, map_zero]; rfl
   subst hj; refine ⟨y, ?_, rfl⟩; by_contra hyK
   refine absurd hp (_root_.notMem_tsupport_iff_eventuallyEq.mpr ?_)
-  have hopen : IsOpen (Sigma.mk j '' (_root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) ψ.1.1)ᶜ) :=
+  have hopen : IsOpen (Sigma.mk j '' (_root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) ψ.val.val)ᶜ) :=
     IsOpenEmbedding.sigmaMk.isOpenMap _ (_root_.isClosed_tsupport _).isOpen_compl
   filter_upwards [hopen.mem_nhds ⟨y, hyK, rfl⟩] with q ⟨z, hz, hq⟩
-  subst hq; change (sigmaAssemble (Pi.single j ψ.1)).1 ⟨j, z⟩ = 0
+  subst hq; change (sigmaAssemble (Pi.single j ψ.val)).val ⟨j, z⟩ = 0
   rw [sigmaAssemble_apply_mk, Pi.single_eq_same, SmoothForm.coe_mpullback]
   apply TauCeti.mpullback_apply_eq_zero; rw [sigmaRetract_apply_mk]
   exact _root_.image_eq_zero_of_notMem_tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) hz
@@ -514,7 +521,7 @@ def csFormsExtendByZeroSigma (k : ℕ) (i : ι) :
     compactlySupportedForms I (M i) k →ₗ[ℝ] compactlySupportedForms I (Σ j, M j) k :=
   { toFun := fun ψ ↦ by
       classical
-      exact ⟨(smoothFormSigmaEquiv ℝ M k).symm (Pi.single i ψ.1),
+      exact ⟨(smoothFormSigmaEquiv ℝ M k).symm (Pi.single i ψ.val),
         (mem_compactlySupportedForms I).mpr (isCompact_tsupport_extendByZeroSigma_aux i ψ)⟩
     map_add' := fun _ _ ↦ by
       classical
@@ -526,15 +533,15 @@ def csFormsExtendByZeroSigma (k : ℕ) (i : ι) :
 @[simp] theorem coe_csFormsExtendByZeroSigma (k : ℕ) [DecidableEq ι] (i : ι)
     (ψ : compactlySupportedForms I (M i) k) :
     (csFormsExtendByZeroSigma M k i ψ : SmoothForm I (Σ j, M j) ℝ k) =
-      (smoothFormSigmaEquiv ℝ M k).symm (Pi.single i ψ.1) := by
+      (smoothFormSigmaEquiv ℝ M k).symm (Pi.single i ψ.val) := by
   classical
-  change (smoothFormSigmaEquiv ℝ M k).symm (@Pi.single ι _ _ (Classical.decEq ι) i ψ.1) = _
+  change (smoothFormSigmaEquiv ℝ M k).symm (@Pi.single ι _ _ (Classical.decEq ι) i ψ.val) = _
   congr 2; exact Subsingleton.elim _ _
 
 @[simp] theorem mpullback_sigmaMk_csFormsExtendByZeroSigma_same (k : ℕ) (i : ι)
     (ψ : compactlySupportedForms I (M i) k) :
     SmoothForm.mpullback (Sigma.mk i) (contMDiff_sigmaMk i)
-        (csFormsExtendByZeroSigma M k i ψ).1 = ψ.1 := by
+        (csFormsExtendByZeroSigma M k i ψ).val = ψ.val := by
   classical
   rw [coe_csFormsExtendByZeroSigma, mpullback_sigmaMk_smoothFormSigmaEquiv_symm,
     Pi.single_eq_same]
@@ -542,7 +549,7 @@ def csFormsExtendByZeroSigma (k : ℕ) (i : ι) :
 @[simp] theorem mpullback_sigmaMk_csFormsExtendByZeroSigma_of_ne (k : ℕ) {i j : ι}
     (hij : j ≠ i) (ψ : compactlySupportedForms I (M i) k) :
     SmoothForm.mpullback (Sigma.mk j) (contMDiff_sigmaMk j)
-        (csFormsExtendByZeroSigma M k i ψ).1 = 0 := by
+        (csFormsExtendByZeroSigma M k i ψ).val = 0 := by
   classical
   rw [coe_csFormsExtendByZeroSigma, mpullback_sigmaMk_smoothFormSigmaEquiv_symm,
     Pi.single_eq_of_ne hij]
@@ -553,7 +560,7 @@ def csFormsSigmaEquiv (k : ℕ) :
   classical
   let comp : compactlySupportedForms I (Σ i, M i) k →ₗ[ℝ]
       ∀ i, compactlySupportedForms I (M i) k := LinearMap.pi fun i ↦
-    { toFun := fun φ ↦ ⟨SmoothForm.mpullback (Sigma.mk i) (contMDiff_sigmaMk i) φ.1,
+    { toFun := fun φ ↦ ⟨SmoothForm.mpullback (Sigma.mk i) (contMDiff_sigmaMk i) φ.val,
         mem_compactlySupportedForms_mpullback_sigmaMk φ i⟩
       map_add' := fun _ _ ↦ Subtype.ext (map_add _ _ _)
       map_smul' := fun _ _ ↦ Subtype.ext (map_smul _ _ _) }
@@ -566,8 +573,8 @@ def csFormsSigmaEquiv (k : ℕ) :
     · exact mpullback_sigmaMk_csFormsExtendByZeroSigma_of_ne M k hji ψ
   · intro φ; apply Subtype.ext; rw [Submodule.coe_sum]
     exact sigma_compact_left_inv_aux (I := I) (fun i ↦ (compactlySupportedForms I (M i) k).subtype)
-      (fun i y ↦ (csFormsExtendByZeroSigma M k i y).1)
-      (fun i y ↦ coe_csFormsExtendByZeroSigma M k i y) φ.1
+      (fun i y ↦ (csFormsExtendByZeroSigma M k i y).val)
+      (fun i y ↦ coe_csFormsExtendByZeroSigma M k i y) φ.val
       (dfinsuppFiniteLinear comp hfin φ) fun i ↦ by rw [dfinsuppFiniteLinear_apply]; rfl
 
 theorem mextDerivₗ_csFormsExtendByZeroSigma (k : ℕ) (i : ι)
@@ -589,24 +596,24 @@ def csClosedFormsExtendByZeroSigma (k : ℕ) (i : ι) :
       csFormsExtendByZeroSigma M k i ∘ₗ
       Submodule.inclusion (compactlySupportedClosedForms_le_compactlySupportedForms I k))
     fun ψ ↦ by
-      have hcs := compactlySupportedClosedForms_le_compactlySupportedForms I k ψ.2
-      have h0 : compactlySupportedForms.mextDerivₗ I (M i) k ⟨ψ.1, hcs⟩ = 0 := Subtype.ext <| by
+      have hcs := compactlySupportedClosedForms_le_compactlySupportedForms I k ψ.property
+      have h0 : compactlySupportedForms.mextDerivₗ I (M i) k ⟨ψ.val, hcs⟩ = 0 := Subtype.ext <| by
         rw [compactlySupportedForms.coe_mextDerivₗ, Submodule.coe_zero]
-        exact (mem_closedForms_iff_mextDerivₗ_eq_zero I ψ.1).mp
-          (compactlySupportedClosedForms_le_closedForms I k ψ.2)
+        exact (mem_closedForms_iff_mextDerivₗ_eq_zero I ψ.val).mp
+          (compactlySupportedClosedForms_le_closedForms I k ψ.property)
       have hd := congrArg Subtype.val
-        (mextDerivₗ_csFormsExtendByZeroSigma M k i ⟨ψ.1, hcs⟩)
+        (mextDerivₗ_csFormsExtendByZeroSigma M k i ⟨ψ.val, hcs⟩)
       rw [h0, map_zero, compactlySupportedForms.coe_mextDerivₗ, Submodule.coe_zero] at hd
       exact (mem_compactlySupportedClosedForms I).mpr
-        ⟨(csFormsExtendByZeroSigma M k i ⟨ψ.1, hcs⟩).2,
+        ⟨(csFormsExtendByZeroSigma M k i ⟨ψ.val, hcs⟩).property,
           (mem_closedForms_iff_mextDerivₗ_eq_zero I _).mpr hd⟩
 
 @[simp] theorem coe_csClosedFormsExtendByZeroSigma (k : ℕ) [DecidableEq ι] (i : ι)
     (ψ : compactlySupportedClosedForms I (M i) k) :
     (csClosedFormsExtendByZeroSigma M k i ψ : SmoothForm I (Σ j, M j) ℝ k) =
-      (smoothFormSigmaEquiv ℝ M k).symm (Pi.single i ψ.1) :=
+      (smoothFormSigmaEquiv ℝ M k).symm (Pi.single i ψ.val) :=
   coe_csFormsExtendByZeroSigma M k i
-    ⟨ψ.1, compactlySupportedClosedForms_le_compactlySupportedForms I k ψ.2⟩
+    ⟨ψ.val, compactlySupportedClosedForms_le_compactlySupportedForms I k ψ.property⟩
 
 /-- **Compactly supported closed forms on a disjoint union form the direct sum.** -/
 def csClosedFormsSigmaEquiv (k : ℕ) :
@@ -632,8 +639,8 @@ def csClosedFormsSigmaEquiv (k : ℕ) :
   · intro φ; apply Subtype.ext; rw [Submodule.coe_sum]
     exact sigma_compact_left_inv_aux (I := I)
       (fun i ↦ (compactlySupportedClosedForms I (M i) k).subtype)
-      (fun i y ↦ (csClosedFormsExtendByZeroSigma M k i y).1)
-      (fun i y ↦ coe_csClosedFormsExtendByZeroSigma M k i y) φ.1
+      (fun i y ↦ (csClosedFormsExtendByZeroSigma M k i y).val)
+      (fun i y ↦ coe_csClosedFormsExtendByZeroSigma M k i y) φ.val
       (dfinsuppFiniteLinear comp hfin φ) fun i ↦ by
         rw [Submodule.coe_subtype, dfinsuppFiniteLinear_apply, LinearMap.pi_apply,
           compactlySupportedClosedForms.coe_mpullback]
@@ -663,14 +670,14 @@ def csDeRhamExtendByZeroSigma (k : ℕ) (i : ι) :
       | zero =>
         rw [exactCompactlySupportedForms_zero, Submodule.mem_bot] at hψ ⊢
         classical
-        change (csClosedFormsExtendByZeroSigma M 0 i ψ).1 = 0
+        change (csClosedFormsExtendByZeroSigma M 0 i ψ).val = 0
         rw [coe_csClosedFormsExtendByZeroSigma, hψ, Pi.single_zero, map_zero]
       | succ k =>
         rw [exactCompactlySupportedForms_succ] at hψ ⊢; obtain ⟨α, hαc, hα⟩ := hψ
-        refine ⟨(csFormsExtendByZeroSigma M k i ⟨α, hαc⟩).1,
-          (csFormsExtendByZeroSigma M k i ⟨α, hαc⟩).2, ?_⟩
-        have harg : compactlySupportedForms.mextDerivₗ I (M i) k ⟨α, hαc⟩ = ⟨ψ.1,
-            compactlySupportedClosedForms_le_compactlySupportedForms I (k + 1) ψ.2⟩ :=
+        refine ⟨(csFormsExtendByZeroSigma M k i ⟨α, hαc⟩).val,
+          (csFormsExtendByZeroSigma M k i ⟨α, hαc⟩).property, ?_⟩
+        have harg : compactlySupportedForms.mextDerivₗ I (M i) k ⟨α, hαc⟩ = ⟨ψ.val,
+            compactlySupportedClosedForms_le_compactlySupportedForms I (k + 1) ψ.property⟩ :=
           Subtype.ext ((compactlySupportedForms.coe_mextDerivₗ I k ⟨α, hαc⟩).trans hα)
         have hd := congrArg Subtype.val
           (mextDerivₗ_csFormsExtendByZeroSigma M k i ⟨α, hαc⟩)
@@ -741,7 +748,8 @@ def csDeRhamSigmaEquiv (k : ℕ) :
       have h1 : toFun (mkS φ) = toClosed φ := by
         dsimp only [toFun]; rw [LinearMap.equivOfSurjective_apply]
       rw [LinearMap.comp_apply, h1, LinearMap.id_apply]; dsimp only [toClosed]
-      rw [LinearMap.comp_apply, LinearEquiv.coe_coe]; change invFun (DirectSum.lmap mkC d) = _
+      rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]; change invFun
+          (DirectSum.lmap mkC d) = _
       have hterm (i : ι) :
           invFun (DirectSum.lmap mkC (DFinsupp.single i (d i))) = mkS (extC i (d i)) := by
         have hsin : DirectSum.lmap mkC (DFinsupp.single i (d i)) =
@@ -832,9 +840,9 @@ def csDeRhamISupEquivOfDisjoint {ι : Type*} (U : ι → Opens M)
     compactlySupportedClosedForms.coe_mpullback (f := Φ) Φ.contMDiff Φ.toHomeomorph.isProperMap,
     ← LinearMap.comp_apply, ← SmoothForm.mpullback_comp,
     show SmoothForm.mpullback (⇑Φ ∘ Sigma.mk j) (Φ.contMDiff.comp (contMDiff_sigmaMk j))
-        (compactlySupportedClosedForms.extendByZero (le_iSup U i) k ψ).1 =
+        (compactlySupportedClosedForms.extendByZero (le_iSup U i) k ψ).val =
       SmoothForm.mpullback (Opens.inclusion (le_iSup U j)) (contMDiff_inclusion (le_iSup U j))
-        (compactlySupportedClosedForms.extendByZero (le_iSup U i) k ψ).1 from rfl]
+        (compactlySupportedClosedForms.extendByZero (le_iSup U i) k ψ).val from rfl]
   by_cases hji : j = i
   · subst hji; rw [Pi.single_eq_same]; apply Subtype.ext
     rw [SmoothForm.coe_mpullback, compactlySupportedClosedForms.coe_extendByZero,
@@ -842,7 +850,7 @@ def csDeRhamISupEquivOfDisjoint {ι : Type*} (U : ι → Opens M)
   · rw [Pi.single_eq_of_ne hji]; apply Subtype.ext; funext y
     rw [SmoothForm.coe_mpullback, compactlySupportedClosedForms.coe_extendByZero]
     have hnot : (Opens.inclusion (le_iSup U j) y : M) ∉ U i := fun hyi ↦ by
-      have hbot : (y : M) ∈ (U j ⊓ U i : Opens M) := ⟨y.2, hyi⟩
+      have hbot : (y : M) ∈ (U j ⊓ U i : Opens M) := ⟨y.property, hyi⟩
       rw [(hU hji).eq_bot] at hbot; exact hbot
     change (0 : TangentSpace I y [⋀^Fin k]→L[ℝ] ℝ) = _
     exact (TauCeti.mpullback_apply_eq_zero (RoughForm.extendByZero_apply_of_notMem _ hnot)).symm

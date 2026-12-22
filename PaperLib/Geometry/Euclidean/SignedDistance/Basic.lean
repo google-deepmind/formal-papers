@@ -40,6 +40,11 @@ vector calculus operators, and canonical models in the `EuclideanGeometry` names
 - `EuclideanGeometry.coordSignedDist`, `EuclideanGeometry.sphereSignedDist`,
   `EuclideanGeometry.exists_isEikonalOn`, `EuclideanGeometry.exists_not_isEikonalOn`:
   hyperplane and sphere signed-distance models and witnesses.
+
+## References
+
+* Ashkan Javaherian, Ben Cox, *Ray-based inversion accounting for scattering for biomedical
+  ultrasound computed tomography*, arXiv:2105.14098 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -506,17 +511,18 @@ theorem levelRetractMap_levelShiftMap {h : ℝ} (hh : |h| < R) {y : V} (hy : y �
 /-- Parallel level-set homeomorphism `levelSet φ h ≃ₜ levelSet φ 0` for $|h| < R$, given by
 `levelRetractMap φ h` with inverse `levelShiftMap φ h`. -/
 noncomputable def levelSetHomeomorph {h : ℝ} (hh : |h| < R) : levelSet φ h ≃ₜ levelSet φ 0 where
-  toFun x := ⟨levelRetractMap φ h x.1, levelRetractMap_mem_levelSet_zero hcont hC2 heik hh x.2⟩
-  invFun y := ⟨levelShiftMap φ h y.1, levelShiftMap_mem_levelSet hcont hC2 heik hh y.2⟩
-  left_inv x := Subtype.ext (levelShiftMap_levelRetractMap hcont hC2 heik hh x.2)
-  right_inv y := Subtype.ext (levelRetractMap_levelShiftMap hcont hC2 heik hh y.2)
+  toFun x := ⟨levelRetractMap φ h x.val, levelRetractMap_mem_levelSet_zero hcont hC2 heik hh
+      x.property⟩
+  invFun y := ⟨levelShiftMap φ h y.val, levelShiftMap_mem_levelSet hcont hC2 heik hh y.property⟩
+  left_inv x := Subtype.ext (levelShiftMap_levelRetractMap hcont hC2 heik hh x.property)
+  right_inv y := Subtype.ext (levelRetractMap_levelShiftMap hcont hC2 heik hh y.property)
   continuous_toFun := by
     have hgrad : ContinuousOn (gradient φ) (openTube φ R) := fun x hx ↦
       (contDiffAt_gradient_of_contDiffAt_two ((hC2 x hx).contDiffAt
         ((isOpen_openTube hcont R).mem_nhds hx))).continuousAt.continuousWithinAt
     have hc : ContinuousOn (levelRetractMap φ h) (levelSet φ h) :=
       continuousOn_id.sub (continuousOn_const.smul (hgrad.mono (levelSet_subset_openTube hh)))
-    exact (hc.comp_continuous continuous_subtype_val fun x ↦ x.2).subtype_mk _
+    exact (hc.comp_continuous continuous_subtypeVal fun x ↦ x.property).subtype_mk _
   continuous_invFun := by
     have hgrad : ContinuousOn (gradient φ) (openTube φ R) := fun x hx ↦
       (contDiffAt_gradient_of_contDiffAt_two ((hC2 x hx).contDiffAt
@@ -525,15 +531,15 @@ noncomputable def levelSetHomeomorph {h : ℝ} (hh : |h| < R) : levelSet φ h �
       levelSet_subset_openTube (by simpa using lt_of_le_of_lt (abs_nonneg _) hh)
     have hc : ContinuousOn (levelShiftMap φ h) (levelSet φ 0) :=
       continuousOn_id.add (continuousOn_const.smul (hgrad.mono hsub))
-    exact (hc.comp_continuous continuous_subtype_val fun y ↦ y.2).subtype_mk _
+    exact (hc.comp_continuous continuous_subtypeVal fun y ↦ y.property).subtype_mk _
 
 @[simp, grind =]
 lemma levelSetHomeomorph_apply {h : ℝ} (hh : |h| < R) (x : levelSet φ h) :
-    (levelSetHomeomorph hcont hC2 heik hh x : V) = levelRetractMap φ h x.1 := rfl
+    (levelSetHomeomorph hcont hC2 heik hh x : V) = levelRetractMap φ h x.val := rfl
 
 @[simp, grind =]
 lemma levelSetHomeomorph_symm_apply {h : ℝ} (hh : |h| < R) (y : levelSet φ 0) :
-    ((levelSetHomeomorph hcont hC2 heik hh).symm y : V) = levelShiftMap φ h y.1 := rfl
+    ((levelSetHomeomorph hcont hC2 heik hh).symm y : V) = levelShiftMap φ h y.val := rfl
 
 /-- If $\varphi$ is continuous, $C^2$ and eikonal on `openTube φ R`,
 $x \in \mathrm{openTube}\,\varphi\,R$, and $|\varphi(x)| \le \|x - y\|$ for every

@@ -41,6 +41,12 @@ spatial scaling), together with the associated bivariate Euler scaling operators
   `PaperLib.MeasureTheory.ekDerivExp_const`, `PaperLib.MeasureTheory.ekDerivExp_one_sub_const_one`,
   `PaperLib.MeasureTheory.ekDerivExp_rpow_mul_rpow`,
   `PaperLib.MeasureTheory.ekDerivExp_ekIntegralExp_rpow_mul_rpow`
+
+## References
+
+* Rohollah Bakhshandeh-Chamazkoti, Mohsen Alipour, *Lie symmetries reduction and spectral
+  methods on the fractional two-dimensional heat equation*, arXiv:2204.08028 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

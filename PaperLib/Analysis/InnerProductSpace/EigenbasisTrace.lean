@@ -39,6 +39,12 @@ perturbation bounds for `(U - id) ∘ B` on rank-one operators.
 ## Formalization notes
 
 None.
+
+## References
+
+* Alastair L Gregory, Anurag Agarwal, Joan Lasenby, *Using geometric algebra to represent
+  curvature in shell theory with applications to Starling resistors*, arXiv:1710.11542 (2017)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -62,7 +68,7 @@ theorem trace_of_eigenbasis {W : Type u} {ι : Type v} [AddCommGroup W] [Module 
   rw [LinearMap.trace_eq_matrix_trace ℝ b A, Matrix.trace]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [Matrix.diag_apply, LinearMap.toMatrix_apply, hA i, map_smul, b.repr_self,
-    Finsupp.smul_apply, Finsupp.single_eq_same, smul_eq_mul, mul_one]
+    smul_apply, Finsupp.single_eq_same, smul_eq_mul, mul_one]
 
 /-- The trace of `A * A` for a linear endomorphism admitting a finite eigenbasis `b` equals the
 sum of the squares of its eigenvalues. -/

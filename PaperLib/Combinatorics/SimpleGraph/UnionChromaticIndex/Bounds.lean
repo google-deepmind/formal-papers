@@ -190,6 +190,7 @@ theorem UnionEdgeColorable.card_le_two_pow_sub_one {V : Type*} [Finite V] {G : S
   calc
     Fintype.card V ≤ Fintype.card s := Fintype.card_le_of_injective f hf
     _ = 2 ^ k - 1 := by
+      rw [Fintype.card_coe]
       simp [s]
 
 /-- Discrete logarithm lower bound for `UnionEdgeColorable` on a finite vertex type. -/
@@ -260,7 +261,7 @@ theorem UnionEdgeColorable.add_one_of_le {V : Type*} {F G : SimpleGraph V} (hle 
   classical
   obtain ⟨C, hC⟩ := unionEdgeColorable_iff.mp hF
   let C' : G.EdgeLabeling (Set (Fin (k + 1))) := fun e ↦
-    if he : e.1 ∈ F.edgeSet then Fin.castSucc '' C ⟨e.1, he⟩ else {Fin.last k}
+    if he : e.val ∈ F.edgeSet then Fin.castSucc '' C ⟨e.val, he⟩ else {Fin.last k}
   have hpre : ∀ v : V, Fin.castSucc ⁻¹' (C'.unionVertexColoring v) = C.unionVertexColoring v := by
     intro v
     ext i
@@ -286,7 +287,7 @@ theorem UnionEdgeColorable.add_one_of_le {V : Type*} {F G : SimpleGraph V} (hle 
     ⟨fun e ↦ ?_, fun v ↦ ?_, fun u v huv ↦ ?_⟩⟩
   · dsimp only [C']
     split_ifs with he
-    · exact (hC.edge_nonempty ⟨e.1, he⟩).image _
+    · exact (hC.edge_nonempty ⟨e.val, he⟩).image _
     · exact Set.singleton_nonempty _
   · obtain ⟨i, hi⟩ := hC.unionVertexColoring_nonempty v
     rw [← hpre v] at hi
@@ -310,7 +311,7 @@ theorem EmptyAllowedUnionColorable.of_le {V : Type*} {F G : SimpleGraph V} (hle 
   classical
   obtain ⟨C, hC⟩ := emptyAllowedUnionColorable_iff.mp hF
   let C' : G.EdgeLabeling (Set (Fin k)) := fun e ↦
-    if he : e.1 ∈ F.edgeSet then C ⟨e.1, he⟩ else ∅
+    if he : e.val ∈ F.edgeSet then C ⟨e.val, he⟩ else ∅
   have heq : ∀ v : V, C'.unionVertexColoring v = C.unionVertexColoring v := by
     intro v
     ext i
@@ -468,7 +469,7 @@ theorem EdgeLabeling.isUnionVertexDistinguishing_glueComponents {V α : Type*}
     EdgeLabeling.isEmptyAllowedUnionDistinguishing_iff.mp
       (EdgeLabeling.isEmptyAllowedUnionDistinguishing_glueComponents hinj hdisj)⟩
   · induction e using Sym2.inductionOn with
-    | hf x y =>
+    | mk x y =>
       exact he (G.connectedComponentMk x)
         ⟨s(⟨x, ConnectedComponent.connectedComponentMk_mem⟩,
            ⟨y, ((G.connectedComponentMk x).mem_supp_congr_adj heG).mp

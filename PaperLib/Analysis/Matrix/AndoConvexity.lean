@@ -74,11 +74,11 @@ or $\mathbb{C}$), this module establishes:
 
 ## Source correspondence
 
-- `\label{thm:an-matrix-lieb-general}`: `jointConcave_re_trace_rpow_mul_rpow_of_add_le_one`,
+- `jointConcave_re_trace_rpow_mul_rpow_of_add_le_one`,
   `concaveOn_re_trace_rpow_mul_rpow_of_add_le_one`,
   `jointConcave_re_trace_conj_rpow_mul_rpow_of_add_le_one`,
   `concaveOn_re_trace_conj_rpow_mul_rpow_of_add_le_one`.
-- `\label{thm:an-matrix-ando-convexity}`: `jointConvex_re_trace_rpow_mul_rpow_neg`,
+- `jointConvex_re_trace_rpow_mul_rpow_neg`,
   `convexOn_re_trace_rpow_mul_rpow_neg`, `jointConvex_re_trace_conj_rpow_mul_rpow_neg`,
   `convexOn_re_trace_conj_rpow_mul_rpow_neg`, `jointConvex_re_trace_rpow_mul_rpow_neg_pos`,
   `convexOn_re_trace_rpow_mul_rpow_neg_pos`, `jointConvex_re_trace_conj_rpow_mul_rpow_neg_pos`,
@@ -86,10 +86,15 @@ or $\mathbb{C}$), this module establishes:
   `convexOn_re_trace_rpow_mul_rpow_pos_neg`, `jointConvex_re_trace_conj_rpow_mul_rpow_pos_neg`,
   `convexOn_re_trace_conj_rpow_mul_rpow_pos_neg`, `convexOn_re_trace_rpow_mul_rpow_ando`,
   `convexOn_re_trace_conj_rpow_mul_rpow_ando`.
-- `\label{rem:an-matrix-ando-witnesses}`: `lieb_general_witness_fin_two`,
+- `lieb_general_witness_fin_two`,
   `ando_neg_convexity_witness_fin_two`, `ando_neg_pos_convexity_witness_fin_two`,
   `not_convexOn_re_trace_rpow_mul_rpow_neg_half_one_fin_two`,
   `not_convexOn_re_trace_rpow_mul_rpow_zero_three_fin_two`.
+
+## References
+
+* Frank Hansen, *Geometric properties for a class of deformed trace functions*, arXiv:2307.13097
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

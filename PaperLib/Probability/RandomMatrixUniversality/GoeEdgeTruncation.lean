@@ -445,9 +445,9 @@ theorem isAsymptoticWignerMatrix_truncWignerMatrix {c₁ c₂ c₃ ε M : ℝ}
     (measurable_truncRawEntry hmeas φ i j).sub measurable_const
   have hindep_tr :
       iIndepFun (fun p : {ij : Fin N × Fin N // ij.1 ≤ ij.2} ↦
-        fun ω ↦ twTruncWigMat₁ H P φ ω p.1.1 p.1.2) P :=
+        fun ω ↦ twTruncWigMat₁ H P φ ω p.val.1 p.val.2) P :=
     hindep.comp
-      (fun p z ↦ (if ‖z‖ ≤ (N : ℝ) ^ (-φ) then z else 0) - truncMeanShift H P φ p.1.1 p.1.2)
+      (fun p z ↦ (if ‖z‖ ≤ (N : ℝ) ^ (-φ) then z else 0) - truncMeanShift H P φ p.val.1 p.val.2)
       fun _ ↦ (Measurable.ite (measurableSet_le continuous_norm.measurable measurable_const)
         measurable_id measurable_const).sub measurable_const
   have hmem2_tr (i j : Fin N) : MemLp (fun ω ↦ twTruncWigMat₁ H P φ ω i j) 2 P :=
@@ -820,29 +820,29 @@ theorem symmTwoPointMeasure_moments {v : ℝ} (hv : 0 ≤ v) :
 def twoPointEnsembleMeasure {N : ℕ} (S M₃ : Matrix (Fin N) (Fin N) ℝ) :
     Measure (GoeUpTri N → ℝ) :=
   Measure.pi fun p : GoeUpTri N ↦
-    if p.1.1 = p.1.2 then symmTwoPointMeasure (S p.1.1 p.1.2)
-    else twoPointMatchMeasure (S p.1.1 p.1.2) (M₃ p.1.1 p.1.2)
+    if p.val.1 = p.val.2 then symmTwoPointMeasure (S p.val.1 p.val.2)
+    else twoPointMatchMeasure (S p.val.1 p.val.2) (M₃ p.val.1 p.val.2)
 /-- Definitional expansion of `twoPointEnsembleMeasure`. -/
 theorem twoPointEnsembleMeasure_def {N : ℕ} (S M₃ : Matrix (Fin N) (Fin N) ℝ) :
     twoPointEnsembleMeasure S M₃ = Measure.pi fun p : GoeUpTri N ↦
-      if p.1.1 = p.1.2 then symmTwoPointMeasure (S p.1.1 p.1.2)
-      else twoPointMatchMeasure (S p.1.1 p.1.2) (M₃ p.1.1 p.1.2) := (rfl)
+      if p.val.1 = p.val.2 then symmTwoPointMeasure (S p.val.1 p.val.2)
+      else twoPointMatchMeasure (S p.val.1 p.val.2) (M₃ p.val.1 p.val.2) := (rfl)
 /-- `twoPointEnsembleMeasure S M₃` is a probability measure. -/
 instance isProbabilityMeasure_twoPointEnsembleMeasure {N : ℕ}
     (S M₃ : Matrix (Fin N) (Fin N) ℝ) : IsProbabilityMeasure (twoPointEnsembleMeasure S M₃) := by
   rw [twoPointEnsembleMeasure_def]
   have _ (p : GoeUpTri N) : IsProbabilityMeasure
-      (if p.1.1 = p.1.2 then symmTwoPointMeasure (S p.1.1 p.1.2)
-       else twoPointMatchMeasure (S p.1.1 p.1.2) (M₃ p.1.1 p.1.2)) := by
+      (if p.val.1 = p.val.2 then symmTwoPointMeasure (S p.val.1 p.val.2)
+       else twoPointMatchMeasure (S p.val.1 p.val.2) (M₃ p.val.1 p.val.2)) := by
     split_ifs <;> infer_instance
   infer_instance
 /-- Product Gaussian measure on `GoeUpTri N → ℝ` with coordinate variances `S p.1.1 p.1.2`. -/
 def gaussEnsembleMeasure {N : ℕ} (S : Matrix (Fin N) (Fin N) ℝ) : Measure (GoeUpTri N → ℝ) :=
-  Measure.pi fun p : GoeUpTri N ↦ gaussianReal 0 (Real.toNNReal (S p.1.1 p.1.2))
+  Measure.pi fun p : GoeUpTri N ↦ gaussianReal 0 (Real.toNNReal (S p.val.1 p.val.2))
 /-- Definitional expansion of `gaussEnsembleMeasure`. -/
 theorem gaussEnsembleMeasure_def {N : ℕ} (S : Matrix (Fin N) (Fin N) ℝ) :
     gaussEnsembleMeasure S =
-      Measure.pi fun p : GoeUpTri N ↦ gaussianReal 0 (Real.toNNReal (S p.1.1 p.1.2)) := (rfl)
+      Measure.pi fun p : GoeUpTri N ↦ gaussianReal 0 (Real.toNNReal (S p.val.1 p.val.2)) := (rfl)
 /-- `gaussEnsembleMeasure S` is a probability measure. -/
 instance isProbabilityMeasure_gaussEnsembleMeasure {N : ℕ} (S : Matrix (Fin N) (Fin N) ℝ) :
     IsProbabilityMeasure (gaussEnsembleMeasure S) := by
@@ -853,7 +853,7 @@ private lemma symmMatrixOfCoords_entry_moments_of_pi {N : ℕ}
     (S : Matrix (Fin N) (Fin N) ℝ) (hS_sym : S.IsSymm)
     (hmem2 : ∀ p : GoeUpTri N, MemLp (id : ℝ → ℝ) 2 (μ p))
     (hmean : ∀ p : GoeUpTri N, ∫ t, t ∂(μ p) = 0)
-    (hvar : ∀ p : GoeUpTri N, ∫ t, t ^ 2 ∂(μ p) = S p.1.1 p.1.2) (i j : Fin N) :
+    (hvar : ∀ p : GoeUpTri N, ∫ t, t ^ 2 ∂(μ p) = S p.val.1 p.val.2) (i j : Fin N) :
     Measurable (fun x : GoeUpTri N → ℝ ↦ symmMatrixOfCoords x i j) ∧
     MemLp (fun x : GoeUpTri N → ℝ ↦ symmMatrixOfCoords x i j) 2 (Measure.pi μ) ∧
     (∫ x, symmMatrixOfCoords x i j ∂Measure.pi μ = 0) ∧
@@ -862,7 +862,7 @@ private lemma symmMatrixOfCoords_entry_moments_of_pi {N : ℕ}
       Measurable (fun x : GoeUpTri N → ℝ ↦ (x p : ℂ)) ∧
       MemLp (fun x : GoeUpTri N → ℝ ↦ (x p : ℂ)) 2 (Measure.pi μ) ∧
       (∫ x, (x p : ℂ) ∂Measure.pi μ = 0) ∧
-      (∫ x, ‖(x p : ℂ)‖ ^ 2 ∂Measure.pi μ = S p.1.1 p.1.2) := by
+      (∫ x, ‖(x p : ℂ)‖ ^ 2 ∂Measure.pi μ = S p.val.1 p.val.2) := by
     have hlaw : HasLaw (fun x : GoeUpTri N → ℝ ↦ x p) (μ p) (Measure.pi μ) :=
       (measurePreserving_eval μ p).hasLaw
     refine ⟨by fun_prop, Complex.ofRealCLM.comp_memLp' (hlaw.memLp (hmem2 p)),
@@ -884,7 +884,7 @@ private lemma isAsymptoticWignerMatrix_of_pi {N : ℕ}
     (hlb : ∀ i j : Fin N, i ≠ j → c₁ / N ≤ S i j) (hub : ∀ i j : Fin N, S i j ≤ c₂ / N)
     (hmem2 : ∀ p : GoeUpTri N, MemLp (id : ℝ → ℝ) 2 (μ p))
     (hmean : ∀ p : GoeUpTri N, ∫ t, t ∂(μ p) = 0)
-    (hvar : ∀ p : GoeUpTri N, ∫ t, t ^ 2 ∂(μ p) = S p.1.1 p.1.2) :
+    (hvar : ∀ p : GoeUpTri N, ∫ t, t ^ 2 ∂(μ p) = S p.val.1 p.val.2) :
     IsAsymptoticWignerMatrix (symmMatrixOfCoords (N := N)) (Measure.pi μ) c₁ c₂ c₃ := by
   have hm := symmMatrixOfCoords_entry_moments_of_pi μ S hS_sym hmem2 hmean hvar
   rw [isAsymptoticWignerMatrix_def]
@@ -897,11 +897,11 @@ private lemma isAsymptoticWignerMatrix_of_pi {N : ℕ}
     iIndepFun_pi (X := fun _ ↦ (id : ℝ → ℝ)) fun _ ↦ aemeasurable_id
   have hcomp := hpi.comp (fun _ : GoeUpTri N ↦ Complex.ofReal)
     (fun _ ↦ Complex.continuous_ofReal.measurable)
-  convert hcomp using 2 with p; ext x; exact symmMatrixOfCoords_apply_of_le x p.2
+  convert hcomp using 2 with p; ext x; exact symmMatrixOfCoords_apply_of_le x p.property
 private def twoPointCoordMeasure {N : ℕ} (S M₃ : Matrix (Fin N) (Fin N) ℝ)
     (p : GoeUpTri N) : Measure ℝ :=
-  if p.1.1 = p.1.2 then symmTwoPointMeasure (S p.1.1 p.1.2)
-  else twoPointMatchMeasure (S p.1.1 p.1.2) (M₃ p.1.1 p.1.2)
+  if p.val.1 = p.val.2 then symmTwoPointMeasure (S p.val.1 p.val.2)
+  else twoPointMatchMeasure (S p.val.1 p.val.2) (M₃ p.val.1 p.val.2)
 private instance isProbabilityMeasure_twoPointCoordMeasure {N : ℕ}
     (S M₃ : Matrix (Fin N) (Fin N) ℝ) (p : GoeUpTri N) :
     IsProbabilityMeasure (twoPointCoordMeasure S M₃ p) := by
@@ -909,15 +909,15 @@ private instance isProbabilityMeasure_twoPointCoordMeasure {N : ℕ}
 private lemma twoPoint_coord_spec {N : ℕ} (S M₃ : Matrix (Fin N) (Fin N) ℝ)
     (hS_diag : ∀ i, 0 ≤ S i i) (hS_off : ∀ i j, i ≠ j → 0 < S i j) (p : GoeUpTri N) :
     let μp := twoPointCoordMeasure S M₃ p
-    MemLp (id : ℝ → ℝ) 2 μp ∧ (∫ t, t ∂μp = 0) ∧ (∫ t, t ^ 2 ∂μp = S p.1.1 p.1.2) := by
+    MemLp (id : ℝ → ℝ) 2 μp ∧ (∫ t, t ∂μp = 0) ∧ (∫ t, t ^ 2 ∂μp = S p.val.1 p.val.2) := by
   dsimp only [twoPointCoordMeasure]; split_ifs with hEq
-  · have h0 : 0 ≤ S p.1.1 p.1.2 := by rw [← hEq]; exact hS_diag p.1.1
+  · have h0 : 0 ≤ S p.val.1 p.val.2 := by rw [← hEq]; exact hS_diag p.val.1
     have hm := symmTwoPointMeasure_moments h0
-    exact ⟨MemLp.of_bound aemeasurable_id.aestronglyMeasurable (Real.sqrt (S p.1.1 p.1.2))
+    exact ⟨MemLp.of_bound aemeasurable_id.aestronglyMeasurable (Real.sqrt (S p.val.1 p.val.2))
       (by filter_upwards [hm.2.2.2] with x hx; simpa [Real.norm_eq_abs] using hx), hm.1, hm.2.1⟩
-  · have hm := twoPointMatchMeasure_moments (m₃ := M₃ p.1.1 p.1.2) (hS_off p.1.1 p.1.2 hEq)
+  · have hm := twoPointMatchMeasure_moments (m₃ := M₃ p.val.1 p.val.2) (hS_off p.val.1 p.val.2 hEq)
     exact ⟨MemLp.of_bound aemeasurable_id.aestronglyMeasurable
-      (|M₃ p.1.1 p.1.2 / S p.1.1 p.1.2| + Real.sqrt (S p.1.1 p.1.2))
+      (|M₃ p.val.1 p.val.2 / S p.val.1 p.val.2| + Real.sqrt (S p.val.1 p.val.2))
       (by filter_upwards [hm.2.2.2] with x hx; simpa [Real.norm_eq_abs] using hx), hm.1, hm.2.1⟩
 end ProductEnsembleHelpers
 /-- Exact 1st, 2nd, and (off-diagonal) 3rd moments of `symmMatrixOfCoords` under
@@ -932,15 +932,15 @@ theorem twoPointEnsembleMeasure_entry_moments {N : ℕ}
   have hm := symmMatrixOfCoords_entry_moments_of_pi (twoPointCoordMeasure S M₃) S hS_sym
     (fun p ↦ (hsp p).1) (fun p ↦ (hsp p).2.1) (fun p ↦ (hsp p).2.2) i j
   refine ⟨hm.2.2.1, hm.2.2.2, fun hij ↦ ?_⟩
-  have hcube (p : GoeUpTri N) (hp : p.1.1 ≠ p.1.2) :
-      ∫ x, (x p) ^ 3 ∂Measure.pi (twoPointCoordMeasure S M₃) = M₃ p.1.1 p.1.2 := by
+  have hcube (p : GoeUpTri N) (hp : p.val.1 ≠ p.val.2) :
+      ∫ x, (x p) ^ 3 ∂Measure.pi (twoPointCoordMeasure S M₃) = M₃ p.val.1 p.val.2 := by
     have hlaw : HasLaw (fun x : GoeUpTri N → ℝ ↦ x p) (twoPointCoordMeasure S M₃ p)
         (Measure.pi (twoPointCoordMeasure S M₃)) :=
       (measurePreserving_eval (twoPointCoordMeasure S M₃) p).hasLaw
     refine (hlaw.integral_comp (f := fun t : ℝ ↦ t ^ 3)
       (measurable_id.pow_const 3).aestronglyMeasurable).trans ?_
     dsimp only [twoPointCoordMeasure]; rw [ite_eq_right hp]
-    exact (twoPointMatchMeasure_moments (hS_off p.1.1 p.1.2 hp)).2.2.1
+    exact (twoPointMatchMeasure_moments (hS_off p.val.1 p.val.2 hp)).2.2.1
   rw [twoPointEnsembleMeasure_def]
   by_cases h : i ≤ j
   · simp_rw [symmMatrixOfCoords_apply_of_le _ h, Complex.ofReal_re]
@@ -982,32 +982,33 @@ theorem ae_norm_symmMatrixOfCoords_twoPointEnsembleMeasure_le {N : ℕ}
     have hqp := (measurePreserving_eval (twoPointCoordMeasure S M₃) p).quasiMeasurePreserving
     refine hqp.ae (p := fun t : ℝ ↦ |t| ≤ (C₃ / c₁ + Real.sqrt c₂) / Real.sqrt N) ?_
     dsimp only [twoPointCoordMeasure]; split_ifs with hEq
-    · have h0 : 0 ≤ S p.1.1 p.1.2 := by rw [← hEq]; exact hS_diag p.1.1
+    · have h0 : 0 ≤ S p.val.1 p.val.2 := by rw [← hEq]; exact hS_diag p.val.1
       filter_upwards [(symmTwoPointMeasure_moments h0).2.2.2] with t ht
       refine ht.trans ?_
       have hc₂_nn : 0 ≤ c₂ := by
-        have hu := hub p.1.1 p.1.2
+        have hu := hub p.val.1 p.val.2
         exact (div_nonneg_iff.mp (h0.trans hu)).elim And.left fun h ↦ by linarith
-      have h1 : Real.sqrt (S p.1.1 p.1.2) ≤ Real.sqrt c₂ / Real.sqrt N := by
-        rw [← Real.sqrt_div hc₂_nn]; exact Real.sqrt_le_sqrt (hub p.1.1 p.1.2)
+      have h1 : Real.sqrt (S p.val.1 p.val.2) ≤ Real.sqrt c₂ / Real.sqrt N := by
+        rw [← Real.sqrt_div hc₂_nn]; exact Real.sqrt_le_sqrt (hub p.val.1 p.val.2)
       exact h1.trans (div_le_div_of_nonneg_right (by linarith [div_nonneg hC₃ hc₁.le]) hspos.le)
-    · have hvpos : 0 < S p.1.1 p.1.2 := lt_of_lt_of_le (div_pos hc₁ hNpos) (hlb p.1.1 p.1.2 hEq)
+    · have hvpos : 0 < S p.val.1 p.val.2 :=
+        lt_of_lt_of_le (div_pos hc₁ hNpos) (hlb p.val.1 p.val.2 hEq)
       filter_upwards [(twoPointMatchMeasure_moments hvpos).2.2.2] with t ht
       refine ht.trans ?_
-      have h1 : |M₃ p.1.1 p.1.2 / S p.1.1 p.1.2| ≤ (C₃ / c₁) / Real.sqrt N := by
+      have h1 : |M₃ p.val.1 p.val.2 / S p.val.1 p.val.2| ≤ (C₃ / c₁) / Real.sqrt N := by
         rw [abs_div, abs_of_pos hvpos]
         refine (div_le_div₀ (by positivity : 0 ≤ C₃ * (N : ℝ) ^ (-(3 : ℝ) / 2))
-          (hM₃ p.1.1 p.1.2) (div_pos hc₁ hNpos) (hlb p.1.1 p.1.2 hEq)).trans_eq ?_
+          (hM₃ p.val.1 p.val.2) (div_pos hc₁ hNpos) (hlb p.val.1 p.val.2 hEq)).trans_eq ?_
         rw [div_div_eq_mul_div, show C₃ * (N : ℝ) ^ (-(3 : ℝ) / 2) * (N : ℝ) =
             C₃ * ((N : ℝ) ^ (-(3 : ℝ) / 2) * (N : ℝ) ^ (1 : ℝ)) by rw [Real.rpow_one]; ring,
           ← Real.rpow_add hNpos, show -(3 : ℝ) / 2 + 1 = -(1 / 2) by ring,
           Real.rpow_neg hNpos.le, ← Real.sqrt_eq_rpow]
         field_simp [hc₁.ne', hspos.ne']
       have hc₂_nn : 0 ≤ c₂ := by
-        have hu := hub p.1.1 p.1.2
+        have hu := hub p.val.1 p.val.2
         exact (div_nonneg_iff.mp (hvpos.le.trans hu)).elim And.left fun h ↦ by linarith
-      have h2 : Real.sqrt (S p.1.1 p.1.2) ≤ Real.sqrt c₂ / Real.sqrt N := by
-        rw [← Real.sqrt_div hc₂_nn]; exact Real.sqrt_le_sqrt (hub p.1.1 p.1.2)
+      have h2 : Real.sqrt (S p.val.1 p.val.2) ≤ Real.sqrt c₂ / Real.sqrt N := by
+        rw [← Real.sqrt_div hc₂_nn]; exact Real.sqrt_le_sqrt (hub p.val.1 p.val.2)
       linarith [add_div (C₃ / c₁) (Real.sqrt c₂) (Real.sqrt N)]
   rw [twoPointEnsembleMeasure_def]
   filter_upwards [ae_all_iff.mpr hcoord] with x hx i j
@@ -1023,9 +1024,9 @@ theorem integral_norm_sq_symmMatrixOfCoords_gaussEnsembleMeasure {N : ℕ}
     ∫ x, ‖symmMatrixOfCoords x i j‖ ^ 2 ∂gaussEnsembleMeasure S = S i j := by
   rw [gaussEnsembleMeasure_def]
   exact (symmMatrixOfCoords_entry_moments_of_pi
-    (fun p : GoeUpTri N ↦ gaussianReal 0 (Real.toNNReal (S p.1.1 p.1.2))) S hS_sym
+    (fun p : GoeUpTri N ↦ gaussianReal 0 (Real.toNNReal (S p.val.1 p.val.2))) S hS_sym
     (fun _ ↦ memLp_id_gaussianReal 2) (fun _ ↦ integral_id_gaussianReal)
-    (fun p ↦ by rw [integral_sq_gaussianReal]; simp [Real.coe_toNNReal _ (hS_nn p.1.1 p.1.2)])
+    (fun p ↦ by rw [integral_sq_gaussianReal]; simp [Real.coe_toNNReal _ (hS_nn p.val.1 p.val.2)])
     i j).2.2.2
 /-- `(symmMatrixOfCoords, gaussEnsembleMeasure S)` is an asymptotic Wigner matrix
 with exact variance matrix `S`. -/
@@ -1039,10 +1040,10 @@ theorem isAsymptoticWignerMatrix_gaussEnsembleMeasure {N : ℕ}
       (gaussEnsembleMeasure S) c₁ c₂ c₃ := by
   rw [gaussEnsembleMeasure_def]
   exact isAsymptoticWignerMatrix_of_pi
-    (fun p : GoeUpTri N ↦ gaussianReal 0 (Real.toNNReal (S p.1.1 p.1.2))) S
+    (fun p : GoeUpTri N ↦ gaussianReal 0 (Real.toNNReal (S p.val.1 p.val.2))) S
     hc₁ hc₁₂ hc₃ hS_sym hrow hlb hub
     (fun _ ↦ memLp_id_gaussianReal 2) (fun _ ↦ integral_id_gaussianReal)
-    (fun p ↦ by rw [integral_sq_gaussianReal]; simp [Real.coe_toNNReal _ (hS_nn p.1.1 p.1.2)])
+    (fun p ↦ by rw [integral_sq_gaussianReal]; simp [Real.coe_toNNReal _ (hS_nn p.val.1 p.val.2)])
 /-- Standard GOE variance matrix `S_GOE(i, j) = (if i = j then 2 else 1) / N`. -/
 def goeVarianceMatrix (N : ℕ) : Matrix (Fin N) (Fin N) ℝ :=
   Matrix.of fun i j ↦ (if i = j then (2 : ℝ) else 1) / (N : ℝ)
@@ -1069,10 +1070,10 @@ theorem gaussEnsembleMeasure_goe_map_eq (N : ℕ) :
         measure_univ, measure_univ]
     · rw [Set.not_nonempty_iff_eq_empty.mp hne, measure_empty, measure_empty]
   have hNpos : (0 : ℝ) < N := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hN)
-  let c (p : GoeUpTri N) : ℝ := (Real.sqrt N)⁻¹ * (if p.1.1 = p.1.2 then Real.sqrt 2 else 1)
-  let coordMap (g : Fin N × Fin N → ℝ) : GoeUpTri N → ℝ := fun p ↦ c p * g p.1
+  let c (p : GoeUpTri N) : ℝ := (Real.sqrt N)⁻¹ * (if p.val.1 = p.val.2 then Real.sqrt 2 else 1)
+  let coordMap (g : Fin N × Fin N → ℝ) : GoeUpTri N → ℝ := fun p ↦ c p * g p.val
   have hcm_meas : Measurable coordMap :=
-    Measurable.of_eval fun p ↦ measurable_const.mul (measurable_pi_apply p.1)
+    Measurable.of_eval fun p ↦ measurable_const.mul (measurable_pi_apply p.val)
   have hcomp : symmMatrixOfCoords ∘ coordMap = gaussianEnsemble 1 N := by
     funext g; ext i j
     rcases lt_trichotomy i j with hij | rfl | hji
@@ -1093,7 +1094,7 @@ theorem gaussEnsembleMeasure_goe_map_eq (N : ℕ) :
       exact ⟨fun hg q ↦ by
         split_ifs with h
         · exact hg ⟨q, h⟩
-        · trivial, fun hg p ↦ by simpa [p.2] using hg p.1⟩
+        · trivial, fun hg p ↦ by simpa [p.property] using hg p.val⟩
     rw [hpre, gaussianMatrixMeasure_def, Measure.pi_pi]
     have hprod_split : (∏ q : Fin N × Fin N, gaussianReal 0 1 (t q)) =
         ∏ p : GoeUpTri N, gaussianReal 0 1 ((fun y ↦ c p * y) ⁻¹' s p) := by
@@ -1104,18 +1105,18 @@ theorem gaussEnsembleMeasure_goe_map_eq (N : ℕ) :
       rw [h1, mul_one]
       exact Finset.prod_bij (fun (q : Fin N × Fin N) hq ↦ ⟨q, (Finset.mem_filter.mp hq).2⟩)
         (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congr_arg Subtype.val h)
-        (fun p _ ↦ ⟨p.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, p.2⟩, rfl⟩)
+        (fun p _ ↦ ⟨p.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, p.property⟩, rfl⟩)
         fun q hq ↦ by simp [t, (Finset.mem_filter.mp hq).2]
     rw [hprod_split]
     refine Finset.prod_congr rfl fun p _ ↦ ?_
     have hmp := Measure.map_apply (μ := gaussianReal 0 1)
       (f := fun y : ℝ ↦ c p * y) (measurable_const.mul measurable_id) (hs p)
     rw [← hmp, gaussianReal_map_const_mul, mul_zero]; congr 1; congr 1; apply NNReal.eq
-    change c p ^ 2 * 1 = ((goeVarianceMatrix N p.1.1 p.1.2).toNNReal : ℝ)
-    have hgoe_nn : 0 ≤ (if p.1.1 = p.1.2 then (2 : ℝ) else 1) / (N : ℝ) := by
+    change c p ^ 2 * 1 = ((goeVarianceMatrix N p.val.1 p.val.2).toNNReal : ℝ)
+    have hgoe_nn : 0 ≤ (if p.val.1 = p.val.2 then (2 : ℝ) else 1) / (N : ℝ) := by
       split_ifs <;> positivity
     rw [mul_one, goeVarianceMatrix_apply, Real.coe_toNNReal _ hgoe_nn]; dsimp only [c]
-    by_cases hEq : p.1.1 = p.1.2
+    by_cases hEq : p.val.1 = p.val.2
     · simp [hEq, mul_pow, inv_pow, Real.sq_sqrt hNpos.le, Real.sq_sqrt zero_le_two, div_eq_inv_mul]
     · simp [hEq, inv_pow, Real.sq_sqrt hNpos.le, div_eq_inv_mul]
   rw [← hmap_coord, Measure.map_map (continuous_symmMatrixOfCoords N).measurable hcm_meas, hcomp]
@@ -1388,8 +1389,9 @@ theorem gaussEnsembleMeasure_rescaledAdjVariance_eq_map_divisible {N : ℕ}
   have ht_pos : 0 < t := divisibleTime_pos₁ hc₁ hc₂
   have ht_half : t ≤ 1 / 2 := divisibleTime_le_half c₁ c₂
   have h1t_pos : 0 < 1 - t := by linarith
-  let μ₁ (p : GoeUpTri N) := gaussianReal 0 (Real.toNNReal (baseDivVariance S c₁ c₂ c₃ p.1.1 p.1.2))
-  let μ₂ (p : GoeUpTri N) := gaussianReal 0 (Real.toNNReal (goeVarianceMatrix N p.1.1 p.1.2))
+  let μ₁ (p : GoeUpTri N) :=
+      gaussianReal 0 (Real.toNNReal (baseDivVariance S c₁ c₂ c₃ p.val.1 p.val.2))
+  let μ₂ (p : GoeUpTri N) := gaussianReal 0 (Real.toNNReal (goeVarianceMatrix N p.val.1 p.val.2))
   let pairMap : (GoeUpTri N → ℝ) × (GoeUpTri N → ℝ) → (GoeUpTri N → ℝ × ℝ) :=
     fun xy p ↦ (xy.1 p, xy.2 p)
   have hpair_meas : Measurable pairMap :=
@@ -1402,7 +1404,7 @@ theorem gaussEnsembleMeasure_rescaledAdjVariance_eq_map_divisible {N : ℕ}
       Measure.pi fun p : GoeUpTri N ↦ (μ₁ p).prod (μ₂ p) :=
     ((measurePreserving_arrowProdEquivProdArrow ℝ ℝ (GoeUpTri N) μ₁ μ₂).symm).map_eq
   have hcoord_law (p : GoeUpTri N) : ((μ₁ p).prod (μ₂ p)).map linCoord =
-      gaussianReal 0 (Real.toNNReal (rescaledAdjVariance S c₂ c₃ p.1.1 p.1.2)) := by
+      gaussianReal 0 (Real.toNNReal (rescaledAdjVariance S c₂ c₃ p.val.1 p.val.2)) := by
     have hfac : linCoord = (fun z : ℝ × ℝ ↦ z.1 + z.2) ∘
         Prod.map (fun a : ℝ ↦ Real.sqrt (1 - t) * a) (fun b : ℝ ↦ Real.sqrt t * b) := rfl
     rw [hfac, ← Measure.map_map (by fun_prop) (by fun_prop),
@@ -1411,19 +1413,19 @@ theorem gaussEnsembleMeasure_rescaledAdjVariance_eq_map_divisible {N : ℕ}
     change (gaussianReal 0 _ ∗ gaussianReal 0 _) = _
     rw [gaussianReal_conv_gaussianReal, zero_add]
     congr 1; ext
-    have h0_nn : 0 ≤ baseDivVariance S c₁ c₂ c₃ p.1.1 p.1.2 := by
-      by_cases hEq : p.1.1 = p.1.2
-      · rw [hEq]; exact (hdiag0 p.1.2).1
+    have h0_nn : 0 ≤ baseDivVariance S c₁ c₂ c₃ p.val.1 p.val.2 := by
+      by_cases hEq : p.val.1 = p.val.2
+      · rw [hEq]; exact (hdiag0 p.val.2).1
       · have hc₀ : 0 < divisibleConst c₁ c₂ := by rw [divisibleConst_def]; positivity
         exact (by positivity : (0 : ℝ) ≤ divisibleConst c₁ c₂ / (2 * (N : ℝ))).trans
-          (hoff0 p.1.1 p.1.2 hEq).1
-    have hgoe_nn : 0 ≤ goeVarianceMatrix N p.1.1 p.1.2 := by
+          (hoff0 p.val.1 p.val.2 hEq).1
+    have hgoe_nn : 0 ≤ goeVarianceMatrix N p.val.1 p.val.2 := by
       rw [goeVarianceMatrix_apply]; split_ifs <;> positivity
-    have hresc_eq : (1 - t) * baseDivVariance S c₁ c₂ c₃ p.1.1 p.1.2 +
-        t * goeVarianceMatrix N p.1.1 p.1.2 = rescaledAdjVariance S c₂ c₃ p.1.1 p.1.2 := by
+    have hresc_eq : (1 - t) * baseDivVariance S c₁ c₂ c₃ p.val.1 p.val.2 +
+        t * goeVarianceMatrix N p.val.1 p.val.2 = rescaledAdjVariance S c₂ c₃ p.val.1 p.val.2 := by
       rw [baseDivVariance_def, Matrix.smul_apply, Matrix.sub_apply, Matrix.smul_apply,
         smul_eq_mul, smul_eq_mul, ← mul_assoc, mul_inv_cancel₀ h1t_pos.ne', one_mul, sub_add_cancel]
-    have hresc_nn : 0 ≤ rescaledAdjVariance S c₂ c₃ p.1.1 p.1.2 :=
+    have hresc_nn : 0 ≤ rescaledAdjVariance S c₂ c₃ p.val.1 p.val.2 :=
       hresc_eq ▸ add_nonneg (mul_nonneg h1t_pos.le h0_nn) (mul_nonneg ht_pos.le hgoe_nn)
     simp only [NNReal.coe_add, NNReal.coe_mul, Real.sq_sqrt h1t_pos.le, Real.sq_sqrt ht_pos.le,
       Real.coe_toNNReal _ h0_nn, Real.coe_toNNReal _ hgoe_nn, Real.coe_toNNReal _ hresc_nn]

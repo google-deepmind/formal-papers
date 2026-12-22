@@ -49,6 +49,8 @@ proved unconditionally under standard Lean axioms (`propext`, `Classical.choice`
   (2005), `doi:10.1016/j.jat.2004.12.008`.
 * Y. Chow, L. Gatteschi, and R. Wong, *A Bernstein-type inequality for the Jacobi polynomial*,
   Proc. Amer. Math. Soc. (1994), `doi:10.1090/s0002-9939-1994-1209419-x`.
+* Concetta Laurita, *An error estimate for the Gauss-Jacobi-Lobatto quadrature rule*,
+  arXiv:2201.08454 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 

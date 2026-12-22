@@ -29,6 +29,11 @@ continuous density measure `ψ(ξ) dξ` on `(0, ∞)`.
 
 * `Real.representsStieltjes_withDensity_of_analyticOnNhd_slitPlane`: pure (`a = 0, b = 0`)
   Stieltjes–Perron boundary density recovery on `Complex.slitPlane`.
+
+## References
+
+* Thorsten Prustel, Martin Meier-Schellersheim, *Note on an integral expression for the average
+  lifetime of the bound state in 2D*, arXiv:1210.1265 (2012) (source licensed under CC-PDDC).
 -/
 
 public section

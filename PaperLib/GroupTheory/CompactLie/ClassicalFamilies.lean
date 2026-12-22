@@ -204,9 +204,9 @@ theorem blockSucc_mem_specialUnitaryGroup_iff {R : Type*} [CommRing R] [StarRing
 /-- The inductive block inclusion $\mathrm{U}(n) \hookrightarrow \mathrm{U}(n+1)$ placing a unitary
 matrix in the upper-left $n \times n$ block and $1$ in the $(n, n)$-entry. -/
 def unitarySuccEmb (n : ℕ) : unitaryGroup (Fin n) ℂ →* unitaryGroup (Fin (n + 1)) ℂ where
-  toFun U := ⟨blockSucc (U : Matrix (Fin n) (Fin n) ℂ), blockSucc_mem_unitary_iff.mpr U.2⟩
+  toFun U := ⟨blockSucc (U : Matrix (Fin n) (Fin n) ℂ), blockSucc_mem_unitary_iff.mpr U.property⟩
   map_one' := Subtype.ext blockSucc_one
-  map_mul' U V := Subtype.ext (blockSucc_mul U.1 V.1)
+  map_mul' U V := Subtype.ext (blockSucc_mul U.val V.val)
 
 /-- The underlying matrix of `Matrix.unitarySuccEmb n U` is `Matrix.blockSucc U`. -/
 theorem unitarySuccEmb_def (n : ℕ) (U : unitaryGroup (Fin n) ℂ) :
@@ -220,25 +220,25 @@ theorem unitarySuccEmb_apply_castSucc_castSucc {n : ℕ} (U : unitaryGroup (Fin 
     (i j : Fin n) :
     (unitarySuccEmb n U : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ) i.castSucc j.castSucc =
       (U : Matrix (Fin n) (Fin n) ℂ) i j :=
-  blockSucc_castSucc_castSucc U.1 i j
+  blockSucc_castSucc_castSucc U.val i j
 
 /-- Last column off-diagonal entry of `Matrix.unitarySuccEmb`. -/
 @[simp, grind =]
 theorem unitarySuccEmb_apply_castSucc_last {n : ℕ} (U : unitaryGroup (Fin n) ℂ) (i : Fin n) :
     (unitarySuccEmb n U : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ) i.castSucc (Fin.last n) = 0 :=
-  blockSucc_castSucc_last U.1 i
+  blockSucc_castSucc_last U.val i
 
 /-- Last row off-diagonal entry of `Matrix.unitarySuccEmb`. -/
 @[simp, grind =]
 theorem unitarySuccEmb_apply_last_castSucc {n : ℕ} (U : unitaryGroup (Fin n) ℂ) (j : Fin n) :
     (unitarySuccEmb n U : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ) (Fin.last n) j.castSucc = 0 :=
-  blockSucc_last_castSucc U.1 j
+  blockSucc_last_castSucc U.val j
 
 /-- Bottom-right corner entry of `Matrix.unitarySuccEmb`. -/
 @[simp, grind =]
 theorem unitarySuccEmb_apply_last_last {n : ℕ} (U : unitaryGroup (Fin n) ℂ) :
     (unitarySuccEmb n U : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ) (Fin.last n) (Fin.last n) = 1 :=
-  blockSucc_last_last U.1
+  blockSucc_last_last U.val
 
 /-- The inductive block inclusion $\mathrm{U}(n) \hookrightarrow \mathrm{U}(n+1)$ is injective. -/
 theorem unitarySuccEmb_injective (n : ℕ) : Function.Injective (unitarySuccEmb n) :=
@@ -249,9 +249,9 @@ special unitary matrix in the upper-left $n \times n$ block and $1$ in the $(n, 
 def specialUnitarySuccEmb (n : ℕ) :
     specialUnitaryGroup (Fin n) ℂ →* specialUnitaryGroup (Fin (n + 1)) ℂ where
   toFun U :=
-    ⟨blockSucc (U : Matrix (Fin n) (Fin n) ℂ), blockSucc_mem_specialUnitaryGroup_iff.mpr U.2⟩
+    ⟨blockSucc (U : Matrix (Fin n) (Fin n) ℂ), blockSucc_mem_specialUnitaryGroup_iff.mpr U.property⟩
   map_one' := Subtype.ext blockSucc_one
-  map_mul' U V := Subtype.ext (blockSucc_mul U.1 V.1)
+  map_mul' U V := Subtype.ext (blockSucc_mul U.val V.val)
 
 /-- The underlying matrix of `Matrix.specialUnitarySuccEmb n U` is `Matrix.blockSucc U`. -/
 theorem specialUnitarySuccEmb_def (n : ℕ) (U : specialUnitaryGroup (Fin n) ℂ) :
@@ -265,7 +265,7 @@ theorem specialUnitarySuccEmb_apply_castSucc_castSucc {n : ℕ}
     (U : specialUnitaryGroup (Fin n) ℂ) (i j : Fin n) :
     (specialUnitarySuccEmb n U : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ) i.castSucc j.castSucc =
       (U : Matrix (Fin n) (Fin n) ℂ) i j :=
-  blockSucc_castSucc_castSucc U.1 i j
+  blockSucc_castSucc_castSucc U.val i j
 
 /-- Last column off-diagonal entry of `Matrix.specialUnitarySuccEmb`. -/
 @[simp, grind =]
@@ -273,7 +273,7 @@ theorem specialUnitarySuccEmb_apply_castSucc_last {n : ℕ}
     (U : specialUnitaryGroup (Fin n) ℂ) (i : Fin n) :
     (specialUnitarySuccEmb n U : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ) i.castSucc (Fin.last n) =
       0 :=
-  blockSucc_castSucc_last U.1 i
+  blockSucc_castSucc_last U.val i
 
 /-- Last row off-diagonal entry of `Matrix.specialUnitarySuccEmb`. -/
 @[simp, grind =]
@@ -281,14 +281,14 @@ theorem specialUnitarySuccEmb_apply_last_castSucc {n : ℕ}
     (U : specialUnitaryGroup (Fin n) ℂ) (j : Fin n) :
     (specialUnitarySuccEmb n U : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ) (Fin.last n) j.castSucc =
       0 :=
-  blockSucc_last_castSucc U.1 j
+  blockSucc_last_castSucc U.val j
 
 /-- Bottom-right corner entry of `Matrix.specialUnitarySuccEmb`. -/
 @[simp, grind =]
 theorem specialUnitarySuccEmb_apply_last_last {n : ℕ} (U : specialUnitaryGroup (Fin n) ℂ) :
     (specialUnitarySuccEmb n U : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ)
       (Fin.last n) (Fin.last n) = 1 :=
-  blockSucc_last_last U.1
+  blockSucc_last_last U.val
 
 /-- The inductive block inclusion $\mathrm{SU}(n) \hookrightarrow \mathrm{SU}(n+1)$ is
 injective. -/
@@ -301,42 +301,42 @@ quaternionic unitary matrices `unitary (Matrix (Fin n) (Fin n) ℍ[ℝ])`, placi
 upper-left $n \times n$ block and $1$ in the $(n, n)$-entry. -/
 def compactSymplecticSuccEmb (n : ℕ) :
     unitary (Matrix (Fin n) (Fin n) ℍ[ℝ]) →* unitary (Matrix (Fin (n + 1)) (Fin (n + 1)) ℍ[ℝ]) where
-  toFun U := ⟨blockSucc U.1, blockSucc_mem_unitary_iff.mpr U.2⟩
+  toFun U := ⟨blockSucc U.val, blockSucc_mem_unitary_iff.mpr U.property⟩
   map_one' := Subtype.ext blockSucc_one
-  map_mul' U V := Subtype.ext (blockSucc_mul U.1 V.1)
+  map_mul' U V := Subtype.ext (blockSucc_mul U.val V.val)
 
 /-- The underlying matrix of `Matrix.compactSymplecticSuccEmb n U` is `Matrix.blockSucc U.1`. -/
 theorem compactSymplecticSuccEmb_def (n : ℕ) (U : unitary (Matrix (Fin n) (Fin n) ℍ[ℝ])) :
-    (compactSymplecticSuccEmb n U).1 = blockSucc U.1 :=
+    (compactSymplecticSuccEmb n U).val = blockSucc U.val :=
   rfl
 
 /-- Upper-left block entry of `Matrix.compactSymplecticSuccEmb`. -/
 @[simp, grind =]
 theorem compactSymplecticSuccEmb_apply_castSucc_castSucc {n : ℕ}
     (U : unitary (Matrix (Fin n) (Fin n) ℍ[ℝ])) (i j : Fin n) :
-    (compactSymplecticSuccEmb n U).1 i.castSucc j.castSucc = U.1 i j :=
-  blockSucc_castSucc_castSucc U.1 i j
+    (compactSymplecticSuccEmb n U).val i.castSucc j.castSucc = U.val i j :=
+  blockSucc_castSucc_castSucc U.val i j
 
 /-- Last column off-diagonal entry of `Matrix.compactSymplecticSuccEmb`. -/
 @[simp, grind =]
 theorem compactSymplecticSuccEmb_apply_castSucc_last {n : ℕ}
     (U : unitary (Matrix (Fin n) (Fin n) ℍ[ℝ])) (i : Fin n) :
-    (compactSymplecticSuccEmb n U).1 i.castSucc (Fin.last n) = 0 :=
-  blockSucc_castSucc_last U.1 i
+    (compactSymplecticSuccEmb n U).val i.castSucc (Fin.last n) = 0 :=
+  blockSucc_castSucc_last U.val i
 
 /-- Last row off-diagonal entry of `Matrix.compactSymplecticSuccEmb`. -/
 @[simp, grind =]
 theorem compactSymplecticSuccEmb_apply_last_castSucc {n : ℕ}
     (U : unitary (Matrix (Fin n) (Fin n) ℍ[ℝ])) (j : Fin n) :
-    (compactSymplecticSuccEmb n U).1 (Fin.last n) j.castSucc = 0 :=
-  blockSucc_last_castSucc U.1 j
+    (compactSymplecticSuccEmb n U).val (Fin.last n) j.castSucc = 0 :=
+  blockSucc_last_castSucc U.val j
 
 /-- Bottom-right corner entry of `Matrix.compactSymplecticSuccEmb`. -/
 @[simp, grind =]
 theorem compactSymplecticSuccEmb_apply_last_last {n : ℕ}
     (U : unitary (Matrix (Fin n) (Fin n) ℍ[ℝ])) :
-    (compactSymplecticSuccEmb n U).1 (Fin.last n) (Fin.last n) = 1 :=
-  blockSucc_last_last U.1
+    (compactSymplecticSuccEmb n U).val (Fin.last n) (Fin.last n) = 1 :=
+  blockSucc_last_last U.val
 
 /-- The inductive block inclusion $\mathrm{Sp}(n) \hookrightarrow \mathrm{Sp}(n+1)$ is
 injective. -/
@@ -353,20 +353,20 @@ section DeterminantAndBaseCases
 /-- The canonical subgroup inclusion $\mathrm{SU}(n) \hookrightarrow \mathrm{U}(n)$. -/
 def specialUnitaryInclUnitary (n : ℕ) :
     specialUnitaryGroup (Fin n) ℂ →* unitaryGroup (Fin n) ℂ where
-  toFun U := ⟨U.1, specialUnitaryGroup_le_unitaryGroup U.2⟩
+  toFun U := ⟨U.val, specialUnitaryGroup_le_unitaryGroup U.property⟩
   map_one' := rfl
   map_mul' _ _ := rfl
 
 /-- Underlying matrix of `Matrix.specialUnitaryInclUnitary`. -/
 @[simp, grind =]
 theorem coe_specialUnitaryInclUnitary {n : ℕ} (U : specialUnitaryGroup (Fin n) ℂ) :
-    (specialUnitaryInclUnitary n U : Matrix (Fin n) (Fin n) ℂ) = U.1 :=
+    (specialUnitaryInclUnitary n U : Matrix (Fin n) (Fin n) ℂ) = U.val :=
   rfl
 
 /-- The inclusion $\mathrm{SU}(n) \hookrightarrow \mathrm{U}(n)$ is injective. -/
 theorem specialUnitaryInclUnitary_injective (n : ℕ) :
     Function.Injective (specialUnitaryInclUnitary n) :=
-  fun _ _ h ↦ Subtype.ext (congrArg (fun X : unitaryGroup (Fin n) ℂ ↦ X.1) h)
+  fun _ _ h ↦ Subtype.ext (congrArg (fun X : unitaryGroup (Fin n) ℂ ↦ X.val) h)
 
 /-- The determinant homomorphism $\det : \mathrm{U}(n) \to^* S^1$. -/
 noncomputable def unitaryDetHom (n : ℕ) : unitaryGroup (Fin n) ℂ →* Circle :=
@@ -383,7 +383,8 @@ to its $(0, 0)$ entry. -/
 noncomputable def unitaryOneMulEquivCircle : unitaryGroup (Fin 1) ℂ ≃* Circle where
   toFun U := ⟨(U : Matrix (Fin 1) (Fin 1) ℂ) 0 0,
     mem_sphere_zero_iff_norm.mpr <| by
-      have h := congrArg (fun M : Matrix (Fin 1) (Fin 1) ℂ ↦ M 0 0) (mem_unitaryGroup_iff'.mp U.2)
+      have h := congrArg (fun M : Matrix (Fin 1) (Fin 1) ℂ ↦ M 0 0)
+        (mem_unitaryGroup_iff'.mp U.property)
       simp only [Matrix.mul_apply, Fin.sum_univ_one, star_apply, Complex.star_def,
         Matrix.one_apply_eq] at h
       have hsq : Complex.normSq ((U : Matrix (Fin 1) (Fin 1) ℂ) 0 0) = 1 := by
@@ -440,7 +441,7 @@ theorem ker_unitaryDetHom (n : ℕ) :
   ext U
   simp only [MonoidHom.mem_ker, MonoidHom.mem_range, Circle.ext_iff, coe_unitaryDetHom,
     Circle.coe_one]
-  exact ⟨fun hdet ↦ ⟨⟨U.1, U.2, hdet⟩, Subtype.ext rfl⟩, fun ⟨V, hV⟩ ↦ hV ▸ V.2.2⟩
+  exact ⟨fun hdet ↦ ⟨⟨U.val, U.property, hdet⟩, Subtype.ext rfl⟩, fun ⟨V, hV⟩ ↦ hV ▸ V.property.2⟩
 
 /-- For every $n \ge 1$, the determinant homomorphism $\det : \mathrm{U}(n) \to^* S^1$ is
 surjective. -/
@@ -460,19 +461,19 @@ instance specialUnitaryOneUnique : Unique (specialUnitaryGroup (Fin 1) ℂ) wher
   default := 1
   uniq U := Subtype.ext <| Matrix.ext fun i j ↦ by
     fin_cases i; fin_cases j
-    simpa [Matrix.det_fin_one] using U.2.2
+    simpa [Matrix.det_fin_one] using U.property.2
 
 /-- The canonical isomorphism between $1 \times 1$ quaternionic unitary matrices and unit
 quaternions. -/
 def compactSymplecticOneEquivUnitaryQuat :
     unitary (Matrix (Fin 1) (Fin 1) ℍ[ℝ]) ≃* unitary ℍ[ℝ] where
-  toFun U := ⟨U.1 0 0, by
-    have h1 := congrArg (fun M : Matrix (Fin 1) (Fin 1) ℍ[ℝ] ↦ M 0 0) U.2.1
-    have h2 := congrArg (fun M : Matrix (Fin 1) (Fin 1) ℍ[ℝ] ↦ M 0 0) U.2.2
+  toFun U := ⟨U.val 0 0, by
+    have h1 := congrArg (fun M : Matrix (Fin 1) (Fin 1) ℍ[ℝ] ↦ M 0 0) U.property.1
+    have h2 := congrArg (fun M : Matrix (Fin 1) (Fin 1) ℍ[ℝ] ↦ M 0 0) U.property.2
     simp only [Matrix.mul_apply, Fin.sum_univ_one, star_apply, Matrix.one_apply_eq] at h1 h2
     exact ⟨h1, h2⟩⟩
   invFun q := ⟨diagonal fun _ ↦ (q : ℍ[ℝ]),
-    diagonal_mem_unitary.mpr (Pi.const_mem_unitary_iff.mpr q.2)⟩
+    diagonal_mem_unitary.mpr (Pi.const_mem_unitary_iff.mpr q.property)⟩
   left_inv U := Subtype.ext <| Matrix.ext fun i j ↦ by fin_cases i; fin_cases j; simp
   right_inv q := Subtype.ext <| by simp
   map_mul' U V := Subtype.ext <| by simp [Matrix.mul_apply]
@@ -489,7 +490,7 @@ noncomputable def compactSymplecticOneMulEquivSU2 :
 theorem coe_compactSymplecticOneMulEquivSU2_apply
     (U : unitary (Matrix (Fin 1) (Fin 1) ℍ[ℝ])) :
     (compactSymplecticOneMulEquivSU2 U : Matrix (Fin 2) (Fin 2) ℂ) =
-      Quaternion.toComplexMatrix (U.1 0 0) := by
+      Quaternion.toComplexMatrix (U.val 0 0) := by
   change (Quaternion.unitaryEquivSpecialUnitaryGroup
     (compactSymplecticOneEquivUnitaryQuat U) : Matrix (Fin 2) (Fin 2) ℂ) = _
   rw [Quaternion.coe_unitaryEquivSpecialUnitaryGroup_apply]
@@ -498,7 +499,7 @@ theorem coe_compactSymplecticOneMulEquivSU2_apply
 /-- Inverse evaluation of `Matrix.compactSymplecticOneMulEquivSU2` at $(0, 0)$. -/
 theorem coe_compactSymplecticOneMulEquivSU2_symm_apply
     (M : specialUnitaryGroup (Fin 2) ℂ) :
-    Quaternion.toComplexMatrix ((compactSymplecticOneMulEquivSU2.symm M).1 0 0) =
+    Quaternion.toComplexMatrix ((compactSymplecticOneMulEquivSU2.symm M).val 0 0) =
       (M : Matrix (Fin 2) (Fin 2) ℂ) := by
   have h := congrArg (fun X : specialUnitaryGroup (Fin 2) ℂ ↦ (X : Matrix (Fin 2) (Fin 2) ℂ))
     (compactSymplecticOneMulEquivSU2.apply_symm_apply M)
@@ -535,7 +536,7 @@ noncomputable def unitaryMaximalTorusMulEquiv (n : ℕ) :
       TauCeti.unitaryTorusHom_mem_unitaryTorus)
     ⟨fun _ _ h ↦ TauCeti.unitaryTorusHom_injective (congrArg Subtype.val h),
       fun U ↦ by
-        obtain ⟨z, hz⟩ := TauCeti.mem_unitaryTorus_iff_exists_unitaryTorusHom.mp U.2
+        obtain ⟨z, hz⟩ := TauCeti.mem_unitaryTorus_iff_exists_unitaryTorusHom.mp U.property
         exact ⟨z, Subtype.ext hz⟩⟩
 
 /-- Matrix evaluation of `Matrix.unitaryMaximalTorusMulEquiv`. -/
@@ -575,7 +576,7 @@ theorem mem_specialUnitaryMaximalTorus_iff_exists_prod_eq_one {n : ℕ}
     have hmat : (U : Matrix (Fin n) (Fin n) ℂ) = diagonal fun i ↦ (d i : ℂ) := by
       simpa [TauCeti.coe_unitaryTorusHom] using (congrArg Subtype.val hd).symm
     refine ⟨d, Circle.ext ?_, hmat⟩
-    have hdet : (U : Matrix (Fin n) (Fin n) ℂ).det = 1 := U.2.2
+    have hdet : (U : Matrix (Fin n) (Fin n) ℂ).det = 1 := U.property.2
     rw [hmat, det_diagonal] at hdet
     exact (map_prod Circle.coeHom d Finset.univ).trans hdet
   · rintro ⟨d, _, hmat⟩
@@ -611,7 +612,7 @@ noncomputable def compactSymplecticTorusHom (n : ℕ) :
 /-- Matrix evaluation of `Matrix.compactSymplecticTorusHom`. -/
 @[simp, grind =]
 theorem coe_compactSymplecticTorusHom {n : ℕ} (z : Fin n → Circle) :
-    (compactSymplecticTorusHom n z).1 = diagonal fun i ↦ Quaternion.ofComplex (z i : ℂ) :=
+    (compactSymplecticTorusHom n z).val = diagonal fun i ↦ Quaternion.ofComplex (z i : ℂ) :=
   rfl
 
 /-- `Matrix.compactSymplecticTorusHom n` is injective. -/
@@ -652,14 +653,14 @@ noncomputable def compactSymplecticMaximalTorusMulEquiv (n : ℕ) :
       fun z ↦ ⟨z, rfl⟩)
     ⟨fun _ _ h ↦ compactSymplecticTorusHom_injective n (congrArg Subtype.val h),
       fun U ↦ by
-        obtain ⟨z, hz⟩ := mem_compactSymplecticMaximalTorus_iff.mp U.2
+        obtain ⟨z, hz⟩ := mem_compactSymplecticMaximalTorus_iff.mp U.property
         exact ⟨z, Subtype.ext hz⟩⟩
 
 /-- Matrix evaluation of `Matrix.compactSymplecticMaximalTorusMulEquiv`. -/
 @[simp, grind =]
 theorem coe_compactSymplecticMaximalTorusMulEquiv_apply {n : ℕ} (z : Fin n → Circle) :
     ((compactSymplecticMaximalTorusMulEquiv n z :
-        unitary (Matrix (Fin n) (Fin n) ℍ[ℝ]))).1 =
+        unitary (Matrix (Fin n) (Fin n) ℍ[ℝ]))).val =
       diagonal fun i ↦ Quaternion.ofComplex (z i : ℂ) :=
   rfl
 
@@ -686,14 +687,14 @@ noncomputable def specialUnitaryPermMatrix {n : ℕ} (σ : Equiv.Perm (Fin n)) :
   if hn : n = 0 then
     ⟨(permutationUnitary (R := ℂ) σ : Matrix (Fin n) (Fin n) ℂ), by
       subst hn
-      exact mem_specialUnitaryGroup_iff.mpr ⟨(permutationUnitary σ).2, det_isEmpty⟩⟩
+      exact mem_specialUnitaryGroup_iff.mpr ⟨(permutationUnitary σ).property, det_isEmpty⟩⟩
   else
     let i0 : Fin n := ⟨0, Nat.pos_of_ne_zero hn⟩
     let s : Circle := if Equiv.Perm.sign σ = 1 then 1 else -1
     let D : unitaryGroup (Fin n) ℂ :=
       TauCeti.unitaryTorusHom (Fin n) (Function.update 1 i0 s)
     let M : unitaryGroup (Fin n) ℂ := D * permutationUnitary σ
-    ⟨M.1, mem_specialUnitaryGroup_iff.mpr ⟨M.2, by
+    ⟨M.val, mem_specialUnitaryGroup_iff.mpr ⟨M.property, by
       have hdetD : (D : Matrix (Fin n) (Fin n) ℂ).det = (s : ℂ) := by
         simp only [D, TauCeti.coe_unitaryTorusHom, det_diagonal]
         rw [Finset.prod_eq_single i0]
@@ -755,7 +756,7 @@ def compactSymplecticPermUnitary {n : ℕ} (σ : Equiv.Perm (Fin n)) :
 /-- Matrix evaluation of `Matrix.compactSymplecticPermUnitary`. -/
 @[simp, grind =]
 theorem coe_compactSymplecticPermUnitary {n : ℕ} (σ : Equiv.Perm (Fin n)) :
-    (compactSymplecticPermUnitary σ).1 = σ⁻¹.permMatrix ℍ[ℝ] :=
+    (compactSymplecticPermUnitary σ).val = σ⁻¹.permMatrix ℍ[ℝ] :=
   rfl
 
 /-- Conjugating a maximal-torus element of $\mathrm{Sp}(n)$ by a permutation matrix permutes its
@@ -765,11 +766,11 @@ theorem compactSymplecticPermConj_torus {n : ℕ} (σ : Equiv.Perm (Fin n)) (z :
         (compactSymplecticPermUnitary σ)⁻¹ =
       compactSymplecticTorusHom n fun i ↦ z (σ.symm i) := by
   apply Subtype.ext
-  have hinv : ((compactSymplecticPermUnitary σ)⁻¹).1 = σ.permMatrix ℍ[ℝ] := by
+  have hinv : ((compactSymplecticPermUnitary σ)⁻¹).val = σ.permMatrix ℍ[ℝ] := by
     rw [← Unitary.star_eq_inv, Unitary.coe_star, coe_compactSymplecticPermUnitary,
       star_eq_conjTranspose, conjTranspose_permMatrix, inv_inv]
-  change (compactSymplecticPermUnitary σ).1 * (compactSymplecticTorusHom n z).1 *
-      ((compactSymplecticPermUnitary σ)⁻¹).1 = _
+  change (compactSymplecticPermUnitary σ).val * (compactSymplecticTorusHom n z).val *
+      ((compactSymplecticPermUnitary σ)⁻¹).val = _
   rw [coe_compactSymplecticPermUnitary, coe_compactSymplecticTorusHom, hinv]
   apply Matrix.ext
   intro i j
@@ -794,7 +795,7 @@ noncomputable def compactSymplecticSignFlip {n : ℕ} (k : Fin n) :
 /-- Matrix evaluation of `Matrix.compactSymplecticSignFlip`. -/
 @[simp, grind =]
 theorem coe_compactSymplecticSignFlip {n : ℕ} (k : Fin n) :
-    (compactSymplecticSignFlip k).1 =
+    (compactSymplecticSignFlip k).val =
       diagonal (Function.update (1 : Fin n → ℍ[ℝ]) k (TauCeti.Quaternion.jUnit : ℍ[ℝ])) :=
   rfl
 
@@ -810,8 +811,8 @@ theorem compactSymplecticSignConj_torus {n : ℕ} (k : Fin n) (z : Fin n → Cir
     rw [TauCeti.Quaternion.coe_jUnit, TauCeti.Quaternion.coe_inv_jUnit]
     ext <;> simp
   apply Subtype.ext
-  change (compactSymplecticSignFlip k).1 * (compactSymplecticTorusHom n z).1 *
-      ((compactSymplecticSignFlip k)⁻¹).1 = _
+  change (compactSymplecticSignFlip k).val * (compactSymplecticTorusHom n z).val *
+      ((compactSymplecticSignFlip k)⁻¹).val = _
   rw [← Unitary.star_eq_inv, Unitary.coe_star, coe_compactSymplecticSignFlip,
     coe_compactSymplecticTorusHom, star_eq_conjTranspose, diagonal_conjTranspose,
     diagonal_mul_diagonal, diagonal_mul_diagonal]
@@ -835,7 +836,7 @@ section SimultaneousConjugacyClassical
 theorem isSimultaneouslyConjugateToTorus_unitaryGroup (n : ℕ) :
     Group.IsSimultaneouslyConjugateToTorus (unitaryMaximalTorus n) := by
   intro H hcomm
-  have : IsMulCommutative H := ⟨⟨fun a b ↦ Subtype.ext (hcomm a.1 a.2 b.1 b.2)⟩⟩
+  have : IsMulCommutative H := ⟨⟨fun a b ↦ Subtype.ext (hcomm a.val a.property b.val b.property)⟩⟩
   obtain ⟨u, hu⟩ := TauCeti.exists_map_conj_le_unitaryTorus (H := H)
   exact ⟨u, fun h hh ↦ hu ⟨h, hh, rfl⟩⟩
 
@@ -947,9 +948,9 @@ private theorem quatMatToComplexBlock_star {n : ℕ} (A : Matrix (Fin n) (Fin n)
 
 private theorem quatMatToComplexBlock_mem_unitary {n : ℕ}
     (U : unitary (Matrix (Fin n) (Fin n) ℍ[ℝ])) :
-    quatMatToComplexBlock U.1 ∈ unitaryGroup (Fin n × Fin 2) ℂ := by
+    quatMatToComplexBlock U.val ∈ unitaryGroup (Fin n × Fin 2) ℂ := by
   rw [mem_unitaryGroup_iff', ← quatMatToComplexBlock_star, ← quatMatToComplexBlock_mul,
-    U.2.1, quatMatToComplexBlock_one]
+    U.property.1, quatMatToComplexBlock_one]
 
 /-- Every commuting family of quaternionic unitary matrices in $\mathrm{Sp}(n + 1)$ admits a
 common unit right eigenvector $v \in \mathbb{H}^{n+1}$ whose eigenvalues all lie in
@@ -958,22 +959,22 @@ private theorem exists_joint_quat_eigenvector {n : ℕ}
     (H : Subgroup (unitary (Matrix (Fin (n + 1)) (Fin (n + 1)) ℍ[ℝ])))
     (hcomm : ∀ a ∈ H, ∀ b ∈ H, a * b = b * a) :
     ∃ v : Fin (n + 1) → ℍ[ℝ], star v ⬝ᵥ v = 1 ∧
-      ∀ h ∈ H, ∃ z : Circle, h.1 *ᵥ v = fun i ↦ v i * Quaternion.ofComplex (z : ℂ) := by
+      ∀ h ∈ H, ∃ z : Circle, h.val *ᵥ v = fun i ↦ v i * Quaternion.ofComplex (z : ℂ) := by
   classical
   let φ : unitary (Matrix (Fin (n + 1)) (Fin (n + 1)) ℍ[ℝ]) →*
       unitaryGroup (Fin (n + 1) × Fin 2) ℂ :=
-    { toFun := fun U ↦ ⟨quatMatToComplexBlock U.1, quatMatToComplexBlock_mem_unitary U⟩
+    { toFun := fun U ↦ ⟨quatMatToComplexBlock U.val, quatMatToComplexBlock_mem_unitary U⟩
       map_one' := Subtype.ext (quatMatToComplexBlock_one (n + 1))
-      map_mul' := fun A B ↦ Subtype.ext (quatMatToComplexBlock_mul A.1 B.1) }
+      map_mul' := fun A B ↦ Subtype.ext (quatMatToComplexBlock_mul A.val B.val) }
   have hC : Pairwise (fun a b : H ↦
-      Commute (quatMatToComplexBlock a.1.1) (quatMatToComplexBlock b.1.1)) := by
+      Commute (quatMatToComplexBlock a.val.val) (quatMatToComplexBlock b.val.val)) := by
     intro a b _
     rw [Commute, SemiconjBy, ← quatMatToComplexBlock_mul, ← quatMatToComplexBlock_mul]
     exact congrArg (fun x : unitary (Matrix (Fin (n + 1)) (Fin (n + 1)) ℍ[ℝ]) ↦
-      quatMatToComplexBlock x.1) (hcomm a.1 a.2 b.1 b.2)
+      quatMatToComplexBlock x.val) (hcomm a.val a.property b.val b.property)
   obtain ⟨U, hU, d, hd⟩ := TauCeti.exists_mem_unitaryGroup_forall_star_mul_mul_eq_diagonal
-    (fun a : H ↦ quatMatToComplexBlock a.1.1)
-    (fun a ↦ Unitary.coe_isStarNormal (φ a.1)) hC
+    (fun a : H ↦ quatMatToComplexBlock a.val.val)
+    (fun a ↦ Unitary.coe_isStarNormal (φ a.val)) hC
   let p0 : Fin (n + 1) × Fin 2 := (0, 0)
   let w : Fin (n + 1) × Fin 2 → ℂ := fun p ↦ U p p0
   have hw_norm : ∑ p : Fin (n + 1) × Fin 2, Complex.normSq (w p) = 1 := by
@@ -981,13 +982,13 @@ private theorem exists_joint_quat_eigenvector {n : ℕ}
     simp only [Matrix.mul_apply, star_apply, Complex.star_def, Matrix.one_apply_eq] at h1
     rw [← Complex.ofReal_inj, Complex.ofReal_sum, Complex.ofReal_one]
     simpa only [w, Complex.normSq_eq_conj_mul_self] using h1
-  have hw_eig : ∀ (a : H), quatMatToComplexBlock a.1.1 *ᵥ w = d a p0 • w := by
+  have hw_eig : ∀ (a : H), quatMatToComplexBlock a.val.val *ᵥ w = d a p0 • w := by
     intro a
-    have hUa : quatMatToComplexBlock a.1.1 * U = U * diagonal (d a) := by
-      calc quatMatToComplexBlock a.1.1 * U
-          = (U * star U) * quatMatToComplexBlock a.1.1 * U := by
+    have hUa : quatMatToComplexBlock a.val.val * U = U * diagonal (d a) := by
+      calc quatMatToComplexBlock a.val.val * U
+          = (U * star U) * quatMatToComplexBlock a.val.val * U := by
             rw [mem_unitaryGroup_iff.mp hU, Matrix.one_mul]
-        _ = U * (star U * quatMatToComplexBlock a.1.1 * U) := by
+        _ = U * (star U * quatMatToComplexBlock a.val.val * U) := by
             simp only [Matrix.mul_assoc]
         _ = U * diagonal (d a) := by rw [hd a]
     funext p
@@ -998,12 +999,12 @@ private theorem exists_joint_quat_eigenvector {n : ℕ}
   have hd_unit : ∀ (a : H), ‖d a p0‖ = 1 := by
     intro a
     have hsq : Complex.normSq (d a p0) = 1 := by
-      have hLHS : ∑ p, Complex.normSq ((quatMatToComplexBlock a.1.1 *ᵥ w) p) = 1 := by
-        have hmul : star (quatMatToComplexBlock a.1.1 *ᵥ w) ⬝ᵥ
-            (quatMatToComplexBlock a.1.1 *ᵥ w) = star w ⬝ᵥ w := by
+      have hLHS : ∑ p, Complex.normSq ((quatMatToComplexBlock a.val.val *ᵥ w) p) = 1 := by
+        have hmul : star (quatMatToComplexBlock a.val.val *ᵥ w) ⬝ᵥ
+            (quatMatToComplexBlock a.val.val *ᵥ w) = star w ⬝ᵥ w := by
           rw [star_mulVec, dotProduct_mulVec, vecMul_vecMul, ← star_eq_conjTranspose,
-            (mem_unitaryGroup_iff'.mp (quatMatToComplexBlock_mem_unitary a.1)), vecMul_one]
-        have hLHS' : ((∑ p, Complex.normSq ((quatMatToComplexBlock a.1.1 *ᵥ w) p) : ℝ) : ℂ) =
+            (mem_unitaryGroup_iff'.mp (quatMatToComplexBlock_mem_unitary a.val)), vecMul_one]
+        have hLHS' : ((∑ p, Complex.normSq ((quatMatToComplexBlock a.val.val *ᵥ w) p) : ℝ) : ℂ) =
             ((∑ p, Complex.normSq (w p) : ℝ) : ℂ) := by
           simpa only [dotProduct, Pi.star_apply, Complex.star_def, Complex.ofReal_sum,
             Complex.normSq_eq_conj_mul_self] using hmul
@@ -1048,13 +1049,13 @@ private theorem exists_joint_quat_eigenvector {n : ℕ}
   have he1 := congrFun (hw_eig ⟨h, hh⟩) (i, 1)
   simp only [mulVec, dotProduct, quatMatToComplexBlock, Matrix.of_apply, Fintype.sum_prod_type,
     Fin.sum_univ_two, Pi.smul_apply, smul_eq_mul] at he0 he1
-  have hsum_v : (h.1 *ᵥ v) i =
+  have hsum_v : (h.val *ᵥ v) i =
       Quaternion.ofComplex (∑ k : Fin (n + 1),
-        (Quaternion.toComplexMatrix (h.1 i k) 0 0 * w (k, 0) +
-         Quaternion.toComplexMatrix (h.1 i k) 0 1 * w (k, 1))) +
+        (Quaternion.toComplexMatrix (h.val i k) 0 0 * w (k, 0) +
+         Quaternion.toComplexMatrix (h.val i k) 0 1 * w (k, 1))) +
       (⟨0, 0, -1, 0⟩ : ℍ[ℝ]) * Quaternion.ofComplex (∑ k : Fin (n + 1),
-        (Quaternion.toComplexMatrix (h.1 i k) 1 0 * w (k, 0) +
-         Quaternion.toComplexMatrix (h.1 i k) 1 1 * w (k, 1))) := by
+        (Quaternion.toComplexMatrix (h.val i k) 1 0 * w (k, 0) +
+         Quaternion.toComplexMatrix (h.val i k) 1 1 * w (k, 1))) := by
     simp only [mulVec, dotProduct, v, hmul_entry, Finset.sum_add_distrib, ← map_sum,
       ← Finset.mul_sum]
   rw [hsum_v, he0, he1]
@@ -1081,55 +1082,55 @@ theorem isSimultaneouslyConjugateToTorus_compactSymplectic (n : ℕ) :
       nlinarith [norm_nonneg (WithLp.toLp 2 v)]
     obtain ⟨A, hA⟩ := TauCeti.exists_quaternionUnitaryIsometry_apply_single_eq
       (Fin.last n) hv_lp
-    have hAv : A.1 *ᵥ Pi.single (Fin.last n) 1 = v := by
+    have hAv : A.val *ᵥ Pi.single (Fin.last n) 1 = v := by
       have h := congrArg WithLp.ofLp hA
       simpa [TauCeti.quaternionUnitaryIsometry_apply] using h
     -- Conjugating `H` by `A⁻¹` puts `v` at `e_{last}`, so every `A⁻¹ h A` is block-diagonal
     -- with its `(last, last)` entry in `S¹ ⊂ ℂ ↪ ℍ`.
     have hblock : ∀ h ∈ H, ∃ (B : unitary (Matrix (Fin n) (Fin n) ℍ[ℝ])) (z : Circle),
-        (A⁻¹ * h * A).1 =
-          Matrix.of (Fin.snoc (fun i ↦ Fin.snoc (B.1 i) 0)
+        (A⁻¹ * h * A).val =
+          Matrix.of (Fin.snoc (fun i ↦ Fin.snoc (B.val i) 0)
             (Fin.snoc 0 (Quaternion.ofComplex (z : ℂ)))) := by
       intro h hh
       obtain ⟨z, hz⟩ := hv_eig h hh
       let M : unitary (Matrix (Fin (n + 1)) (Fin (n + 1)) ℍ[ℝ]) := A⁻¹ * h * A
-      have hMlast : M.1 *ᵥ Pi.single (Fin.last n) 1 =
+      have hMlast : M.val *ᵥ Pi.single (Fin.last n) 1 =
           Pi.single (Fin.last n) (Quaternion.ofComplex (z : ℂ)) := by
-        have h1 : M.1 *ᵥ Pi.single (Fin.last n) 1 = (A⁻¹).1 *ᵥ (h.1 *ᵥ v) := by
+        have h1 : M.val *ᵥ Pi.single (Fin.last n) 1 = (A⁻¹).val *ᵥ (h.val *ᵥ v) := by
           simp only [M, Submonoid.coe_mul, ← Matrix.mulVec_mulVec, hAv]
         rw [h1]
-        have hvz : h.1 *ᵥ v = MulOpposite.op (Quaternion.ofComplex (z : ℂ)) • v := by
+        have hvz : h.val *ᵥ v = MulOpposite.op (Quaternion.ofComplex (z : ℂ)) • v := by
           funext i
           exact congrFun hz i
         rw [hvz, Matrix.mulVec_smul, ← hAv, Matrix.mulVec_mulVec]
-        have hAA : (A⁻¹).1 * A.1 = 1 := A.2.1
+        have hAA : (A⁻¹).val * A.val = 1 := A.property.1
         rw [hAA, Matrix.one_mulVec]
         funext i
         by_cases hi : i = Fin.last n
         · subst hi; simp
         · simp [Pi.single_eq_of_ne hi]
-      have hcol : ∀ i : Fin n, M.1 i.castSucc (Fin.last n) = 0 := fun i ↦ by
+      have hcol : ∀ i : Fin n, M.val i.castSucc (Fin.last n) = 0 := fun i ↦ by
         have hi := congrFun hMlast i.castSucc
         simpa only [mulVec, dotProduct, Pi.single_apply, mul_ite, mul_one, mul_zero,
           Finset.sum_ite_eq', Finset.mem_univ, ite_true,
           (Fin.castSucc_lt_last i).ne, ite_false] using hi
-      have hcorner : M.1 (Fin.last n) (Fin.last n) = Quaternion.ofComplex (z : ℂ) := by
+      have hcorner : M.val (Fin.last n) (Fin.last n) = Quaternion.ofComplex (z : ℂ) := by
         have hi := congrFun hMlast (Fin.last n)
         simpa only [mulVec, dotProduct, Pi.single_apply, mul_ite, mul_one, mul_zero,
           Finset.sum_ite_eq', Finset.mem_univ, ite_true] using hi
-      have hrow : ∀ j : Fin n, M.1 (Fin.last n) j.castSucc = 0 := by
+      have hrow : ∀ j : Fin n, M.val (Fin.last n) j.castSucc = 0 := by
         intro j
-        have hunit := congrFun (congrFun M.2.1 (Fin.last n)) j.castSucc
+        have hunit := congrFun (congrFun M.property.1 (Fin.last n)) j.castSucc
         simp only [Matrix.mul_apply, star_apply, Fin.sum_univ_castSucc, hcol, star_zero, zero_mul,
           Finset.sum_const_zero, zero_add, hcorner,
           Matrix.one_apply_ne (Fin.castSucc_lt_last j).ne'] at hunit
         have hzu := quaternion_ofComplex_mem_unitary z
-        calc M.1 (Fin.last n) j.castSucc
+        calc M.val (Fin.last n) j.castSucc
             = Quaternion.ofComplex (z : ℂ) * star (Quaternion.ofComplex (z : ℂ)) *
-                M.1 (Fin.last n) j.castSucc := by rw [hzu.2, one_mul]
+                M.val (Fin.last n) j.castSucc := by rw [hzu.2, one_mul]
           _ = 0 := by rw [mul_assoc, hunit, mul_zero]
-      let Bmat : Matrix (Fin n) (Fin n) ℍ[ℝ] := fun i j ↦ M.1 i.castSucc j.castSucc
-      have hM_eq : M.1 = Matrix.of (Fin.snoc (fun i ↦ Fin.snoc (Bmat i) 0)
+      let Bmat : Matrix (Fin n) (Fin n) ℍ[ℝ] := fun i j ↦ M.val i.castSucc j.castSucc
+      have hM_eq : M.val = Matrix.of (Fin.snoc (fun i ↦ Fin.snoc (Bmat i) 0)
           (Fin.snoc 0 (Quaternion.ofComplex (z : ℂ)))) := by
         apply Matrix.ext
         intro i j
@@ -1147,18 +1148,18 @@ theorem isSimultaneouslyConjugateToTorus_compactSymplectic (n : ℕ) :
         constructor
         · apply Matrix.ext
           intro i j
-          have h1 := congrFun (congrFun M.2.1 i.castSucc) j.castSucc
+          have h1 := congrFun (congrFun M.property.1 i.castSucc) j.castSucc
           simpa only [Matrix.mul_apply, star_apply, Fin.sum_univ_castSucc, hrow, star_zero,
             zero_mul, add_zero, Matrix.one_apply, Fin.castSucc_inj] using h1
         · apply Matrix.ext
           intro i j
-          have h2 := congrFun (congrFun M.2.2 i.castSucc) j.castSucc
+          have h2 := congrFun (congrFun M.property.2 i.castSucc) j.castSucc
           simpa only [Matrix.mul_apply, star_apply, Fin.sum_univ_castSucc, hcol, star_zero,
             mul_zero, add_zero, Matrix.one_apply, Fin.castSucc_inj] using h2
       exact ⟨⟨Bmat, hB_unit⟩, z, hM_eq⟩
     -- Project the upper-left `n × n` blocks into a commutative subgroup of `Sp(n)`.
     let projSet : Set (unitary (Matrix (Fin n) (Fin n) ℍ[ℝ])) :=
-      {B | ∃ h ∈ H, ∀ i j : Fin n, B.1 i j = (A⁻¹ * h * A).1 i.castSucc j.castSucc}
+      {B | ∃ h ∈ H, ∀ i j : Fin n, B.val i j = (A⁻¹ * h * A).val i.castSucc j.castSucc}
     have hproj_mul : ∀ B₁ B₂ : unitary (Matrix (Fin n) (Fin n) ℍ[ℝ]),
         B₁ ∈ projSet → B₂ ∈ projSet → B₁ * B₂ ∈ projSet := by
       rintro B₁ B₂ ⟨h₁, hh₁, hB₁⟩ ⟨h₂, hh₂, hB₂⟩
@@ -1167,10 +1168,10 @@ theorem isSimultaneouslyConjugateToTorus_compactSymplectic (n : ℕ) :
       refine ⟨h₁ * h₂, H.mul_mem hh₁ hh₂, fun i j ↦ ?_⟩
       have hconj_mul : A⁻¹ * (h₁ * h₂) * A = (A⁻¹ * h₁ * A) * (A⁻¹ * h₂ * A) := by group
       rw [hconj_mul]
-      change ∑ k : Fin n, B₁.1 i k * B₂.1 k j =
-        ∑ k : Fin (n + 1), (A⁻¹ * h₁ * A).1 i.castSucc k * (A⁻¹ * h₂ * A).1 k j.castSucc
+      change ∑ k : Fin n, B₁.val i k * B₂.val k j =
+        ∑ k : Fin (n + 1), (A⁻¹ * h₁ * A).val i.castSucc k * (A⁻¹ * h₂ * A).val k j.castSucc
       rw [Fin.sum_univ_castSucc]
-      have hlast0 : (A⁻¹ * h₁ * A).1 i.castSucc (Fin.last n) = 0 := by simp [hM₁]
+      have hlast0 : (A⁻¹ * h₁ * A).val i.castSucc (Fin.last n) = 0 := by simp [hM₁]
       simp only [hlast0, zero_mul, add_zero]
       exact Finset.sum_congr rfl fun k _ ↦ by rw [hB₁ i k, hB₂ k j]
     let K : Subgroup (unitary (Matrix (Fin n) (Fin n) ℍ[ℝ])) :=
@@ -1197,14 +1198,14 @@ theorem isSimultaneouslyConjugateToTorus_compactSymplectic (n : ℕ) :
           _ = A⁻¹ * (h₂ * h₁) * A := h
           _ = (A⁻¹ * h₂ * A) * (A⁻¹ * h₁ * A) := by group
       have h12ij :
-          ((A⁻¹ * h₁ * A).1 * (A⁻¹ * h₂ * A).1) i.castSucc j.castSucc =
-          ((A⁻¹ * h₂ * A).1 * (A⁻¹ * h₁ * A).1) i.castSucc j.castSucc :=
+          ((A⁻¹ * h₁ * A).val * (A⁻¹ * h₂ * A).val) i.castSucc j.castSucc =
+          ((A⁻¹ * h₂ * A).val * (A⁻¹ * h₁ * A).val) i.castSucc j.castSucc :=
         congrFun (congrFun (congrArg Subtype.val h12) i.castSucc) j.castSucc
       simp only [Matrix.mul_apply, Fin.sum_univ_castSucc] at h12ij
-      have hl1 : (A⁻¹ * h₁ * A).1 i.castSucc (Fin.last n) = 0 := by simp [hM₁]
-      have hl2 : (A⁻¹ * h₂ * A).1 i.castSucc (Fin.last n) = 0 := by simp [hM₂]
+      have hl1 : (A⁻¹ * h₁ * A).val i.castSucc (Fin.last n) = 0 := by simp [hM₁]
+      have hl2 : (A⁻¹ * h₂ * A).val i.castSucc (Fin.last n) = 0 := by simp [hM₂]
       rw [hl1, hl2, zero_mul, zero_mul, add_zero, add_zero] at h12ij
-      change ∑ k : Fin n, B₁.1 i k * B₂.1 k j = ∑ k : Fin n, B₂.1 i k * B₁.1 k j
+      change ∑ k : Fin n, B₁.val i k * B₂.val k j = ∑ k : Fin n, B₂.val i k * B₁.val k j
       exact (Finset.sum_congr rfl fun k _ ↦ by rw [hB₁ i k, hB₂ k j]).trans <|
         h12ij.trans (Finset.sum_congr rfl fun k _ ↦ by rw [hB₂ i k, hB₁ k j])
     obtain ⟨g0, hg0⟩ := ih K hcommK
@@ -1221,14 +1222,14 @@ theorem isSimultaneouslyConjugateToTorus_compactSymplectic (n : ℕ) :
         compactSymplecticSuccEmb n g0 * (A⁻¹ * h * A) * (compactSymplecticSuccEmb n g0)⁻¹ := by
       simp only [g]; group
     rw [hconj]
-    have hinv_g0 : ((compactSymplecticSuccEmb n g0)⁻¹).1 = blockSucc (g0⁻¹).1 := by
+    have hinv_g0 : ((compactSymplecticSuccEmb n g0)⁻¹).val = blockSucc (g0⁻¹).val := by
       rw [← map_inv]; rfl
-    change (compactSymplecticTorusHom (n + 1) wz).1 =
-      (compactSymplecticSuccEmb n g0).1 * (A⁻¹ * h * A).1 *
-        ((compactSymplecticSuccEmb n g0)⁻¹).1
+    change (compactSymplecticTorusHom (n + 1) wz).val =
+      (compactSymplecticSuccEmb n g0).val * (A⁻¹ * h * A).val *
+        ((compactSymplecticSuccEmb n g0)⁻¹).val
     rw [coe_compactSymplecticTorusHom, compactSymplecticSuccEmb_def, hinv_g0]
-    let Mmat : Matrix (Fin (n + 1)) (Fin (n + 1)) ℍ[ℝ] := (A⁻¹ * h * A).1
-    have hM_cc : ∀ i j : Fin n, Mmat i.castSucc j.castSucc = B.1 i j :=
+    let Mmat : Matrix (Fin (n + 1)) (Fin (n + 1)) ℍ[ℝ] := (A⁻¹ * h * A).val
+    have hM_cc : ∀ i j : Fin n, Mmat i.castSucc j.castSucc = B.val i j :=
       fun i j ↦ by simp [Mmat, hM]
     have hM_cl : ∀ i : Fin n, Mmat i.castSucc (Fin.last n) = 0 :=
       fun i ↦ by simp [Mmat, hM]
@@ -1236,10 +1237,10 @@ theorem isSimultaneouslyConjugateToTorus_compactSymplectic (n : ℕ) :
       fun j ↦ by simp [Mmat, hM]
     have hM_ll : Mmat (Fin.last n) (Fin.last n) = Quaternion.ofComplex (z : ℂ) := by
       simp [Mmat, hM]
-    have hg0B : g0.1 * B.1 * (g0⁻¹).1 = (compactSymplecticTorusHom n w).1 :=
+    have hg0B : g0.val * B.val * (g0⁻¹).val = (compactSymplecticTorusHom n w).val :=
       (congrArg Subtype.val hw).symm
     change diagonal (fun k : Fin (n + 1) ↦ Quaternion.ofComplex (wz k : ℂ)) =
-      blockSucc g0.1 * Mmat * blockSucc (g0⁻¹).1
+      blockSucc g0.val * Mmat * blockSucc (g0⁻¹).val
     apply Matrix.ext
     intro i j
     induction i using Fin.lastCases with
@@ -1263,7 +1264,7 @@ theorem isSimultaneouslyConjugateToTorus_compactSymplectic (n : ℕ) :
           blockSucc_last_last, hM_cc, hM_cl, zero_mul, mul_zero, Finset.sum_const_zero, add_zero]
       | cast j =>
         have hLHS : (diagonal (fun k : Fin (n + 1) ↦ Quaternion.ofComplex (wz k : ℂ)))
-            i.castSucc j.castSucc = (compactSymplecticTorusHom n w).1 i j := by
+            i.castSucc j.castSucc = (compactSymplecticTorusHom n w).val i j := by
           simp [wz, diagonal_apply, Fin.castSucc_inj]
         rw [hLHS, ← hg0B]
         simp only [Matrix.mul_apply, Fin.sum_univ_castSucc, blockSucc_castSucc_castSucc,
@@ -1296,15 +1297,15 @@ def specialOrthogonalThreeTorus : Subgroup (specialOrthogonalGroup (Fin 3) ℝ) 
     have hg2 : (g : Matrix (Fin 3) (Fin 3) ℝ) 2 2 = 1 := hg
     have hh2 : (h : Matrix (Fin 3) (Fin 3) ℝ) 2 2 = 1 := hh
     have hrow_g : ∀ j : Fin 3, j ≠ 2 → (g : Matrix (Fin 3) (Fin 3) ℝ) 2 j = 0 := by
-      have hmul : g.1 * g.1ᵀ = 1 := by
-        simpa [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial] using g.2.1.2
+      have hmul : g.val * g.valᵀ = 1 := by
+        simpa [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial] using g.property.1.2
       have hnorm := congrFun (congrFun hmul 2) 2
       simp only [Matrix.mul_apply, transpose_apply, Fin.sum_univ_three,
         Matrix.one_apply_eq, hg2] at hnorm
       intro j hj
       fin_cases j
-      · change g.1 2 0 = 0; nlinarith [sq_nonneg (g.1 2 0), sq_nonneg (g.1 2 1)]
-      · change g.1 2 1 = 0; nlinarith [sq_nonneg (g.1 2 0), sq_nonneg (g.1 2 1)]
+      · change g.val 2 0 = 0; nlinarith [sq_nonneg (g.val 2 0), sq_nonneg (g.val 2 1)]
+      · change g.val 2 1 = 0; nlinarith [sq_nonneg (g.val 2 0), sq_nonneg (g.val 2 1)]
       · exact (hj rfl).elim
     change ((g : Matrix (Fin 3) (Fin 3) ℝ) * (h : Matrix (Fin 3) (Fin 3) ℝ)) 2 2 = 1
     simp only [Matrix.mul_apply, Fin.sum_univ_three,
@@ -1365,20 +1366,20 @@ theorem not_isSimultaneouslyConjugateToTorus_specialOrthogonalThree :
   have heval : ∀ (a b c : ℝ) (ha hb hc hdet),
       ((g * diagSO3 a b c ha hb hc hdet * g⁻¹ : specialOrthogonalGroup (Fin 3) ℝ) :
         Matrix (Fin 3) (Fin 3) ℝ) 2 2 =
-        a * (g.1 2 0) ^ 2 + b * (g.1 2 1) ^ 2 + c * (g.1 2 2) ^ 2 := by
+        a * (g.val 2 0) ^ 2 + b * (g.val 2 1) ^ 2 + c * (g.val 2 2) ^ 2 := by
     intro a b c ha hb hc hdet
-    change ((g.1 * diagonal ![a, b, c]) * star g.1) 2 2 = _
+    change ((g.val * diagonal ![a, b, c]) * star g.val) 2 2 = _
     simp only [Matrix.mul_apply, diagonal_apply, star_apply, star_trivial, Fin.sum_univ_three,
       mul_ite, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true, Matrix.cons_val_zero,
       Matrix.cons_val_one, Matrix.cons_val]
     ring
   rw [heval] at h1 h2 h3
-  have hnorm : (g.1 2 0) ^ 2 + (g.1 2 1) ^ 2 + (g.1 2 2) ^ 2 = 1 := by
-    have hmul : g.1 * g.1ᵀ = 1 := by
-      simpa [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial] using g.2.1.2
+  have hnorm : (g.val 2 0) ^ 2 + (g.val 2 1) ^ 2 + (g.val 2 2) ^ 2 = 1 := by
+    have hmul : g.val * g.valᵀ = 1 := by
+      simpa [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial] using g.property.1.2
     have hrow := congrFun (congrFun hmul 2) 2
     simp only [Matrix.mul_apply, transpose_apply, Fin.sum_univ_three, Matrix.one_apply_eq] at hrow
-    linarith [sq (g.1 2 0), sq (g.1 2 1), sq (g.1 2 2)]
+    linarith [sq (g.val 2 0), sq (g.val 2 1), sq (g.val 2 2)]
   linarith
 
 end CounterexampleSO3

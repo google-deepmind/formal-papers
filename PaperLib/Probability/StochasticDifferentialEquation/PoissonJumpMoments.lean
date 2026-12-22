@@ -6,6 +6,7 @@ public import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Measure.Continuity
 import TauCeti.Probability.Distributions.Poisson.Basic
 import TauCeti.Probability.Distributions.Poisson.SmallRate
+import TauCeti.Probability.Distributions.Poisson.Sum
 
 /-!
 # Measurability, Right-Continuity, and Moment Bounds for Poisson Jump SDE Flows
@@ -49,6 +50,12 @@ flows on real Banach spaces:
 * `ProbabilityTheory.adapted_poissonJumpSDEFlow`,
   `ProbabilityTheory.memLp_two_poissonJumpSDEFlow`,
   `ProbabilityTheory.integrable_poissonJumpSDEFlow`.
+
+## References
+
+* Marc Weber, John Paul Strachan, Christian Ebenbauer, *A Poisson Jump-driven SDE Approach to
+  Distributed Gradient Descent with Sparse Communication*, arXiv:2511.06379 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -68,14 +75,14 @@ private lemma jumpTimeSeq_eq_countable {M : ℝ≥0 → ℕ} (hrc : IsRightConti
     {t₀ t : ℝ≥0} (ht : t₀ ≤ t) (j : ℕ) :
     let D : Set ℝ≥0 := Set.range (fun q : ℚ ↦ min (Real.toNNReal (q : ℝ)) t) ∪ {t₀, t}
     jumpTimeSeq M t₀ t j =
-      sInf ({r : ℝ≥0 | ∃ s : D, t₀ ≤ s.1 ∧ M t₀ + j ≤ M s.1 ∧ r = s.1} ∪ {t}) := by
+      sInf ({r : ℝ≥0 | ∃ s : D, t₀ ≤ s.val ∧ M t₀ + j ≤ M s.val ∧ r = s.val} ∪ {t}) := by
   dsimp only
   let D : Set ℝ≥0 := Set.range (fun q : ℚ ↦ min (Real.toNNReal (q : ℝ)) t) ∪ {t₀, t}
-  let B : Set ℝ≥0 := {r : ℝ≥0 | ∃ s : D, t₀ ≤ s.1 ∧ M t₀ + j ≤ M s.1 ∧ r = s.1} ∪ {t}
+  let B : Set ℝ≥0 := {r : ℝ≥0 | ∃ s : D, t₀ ≤ s.val ∧ M t₀ + j ≤ M s.val ∧ r = s.val} ∪ {t}
   have hB_sub : B ⊆ {s ∈ Set.Icc t₀ t | M t₀ + j ≤ M s} ∪ {t} := by
     rintro r (⟨s, hs0, hsM, rfl⟩ | rfl)
-    · have hst : s.1 ≤ t := by
-        rcases s.2 with ⟨q, hq⟩ | (hq | hq)
+    · have hst : s.val ≤ t := by
+        rcases s.property with ⟨q, hq⟩ | (hq | hq)
         · rw [← hq]; exact min_le_right _ _
         · rw [hq]; exact ht
         · rw [hq]
@@ -100,7 +107,8 @@ private lemma jumpTimeSeq_eq_countable {M : ℝ≥0 → ℕ} (hrc : IsRightConti
           (min t (r + Real.toNNReal (min δ ε / 2)) : ℝ) from
             lt_min hlt (lt_add_of_pos_right r (Real.toNNReal_pos.mpr (half_pos (lt_min hδ hε)))))
         let qnn : ℝ≥0 := Real.toNNReal (q : ℝ)
-        have hq_coe : (qnn : ℝ) = (q : ℝ) := Real.coe_toNNReal _ (le_trans r.2 (le_of_lt hq_gt))
+        have hq_coe : (qnn : ℝ) = (q : ℝ) :=
+            Real.coe_toNNReal _ (le_trans r.val_nonneg (le_of_lt hq_gt))
         have hq_gt' : r < qnn := by rw [← NNReal.coe_lt_coe, hq_coe]; exact hq_gt
         have hq_lt' : qnn < min t (r + Real.toNNReal (min δ ε / 2)) := by
           rw [← NNReal.coe_lt_coe, hq_coe]; exact hq_lt
@@ -131,17 +139,16 @@ private lemma jumpTimeSeq_eq_countable {M : ℝ≥0 → ℕ} (hrc : IsRightConti
 
 private lemma exists_countable_flow_rep {E κ : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [CompleteSpace E] [MeasurableSpace E] [BorelSpace E] [Finite κ]
-    {f : ℝ → E → E} {Lf Bf : ℝ≥0}
-    (hf_cont : Continuous (Function.uncurry f))
-    (hf_lip : ∀ t x y, ‖f t x - f t y‖ ≤ Lf * ‖x - y‖)
-    (hf_zero : ∀ t, ‖f t 0‖ ≤ Bf)
+    {f : ℝ → E → E} {Lf : ℝ≥0}
+    (hfc : ∀ x, Continuous fun s ↦ f s x)
+    (hf_lip : ∀ s, LipschitzWith Lf (f s))
     {g : κ → ℝ → E → E} (hg_cont : ∀ k, Continuous (Function.uncurry (g k)))
     {t₀ t : ℝ≥0} (ht : t₀ ≤ t) (x₀ : E) :
     let D : Set ℝ≥0 := Set.range (fun q : ℚ ↦ min (Real.toNNReal (q : ℝ)) t) ∪ {t₀, t}
     ∃ F : (κ → D → ℕ) → E, StronglyMeasurable F ∧
       ∀ {Ω : Type*} (N : κ → ℝ≥0 → Ω → ℕ) (ω : Ω),
         (∀ k, Monotone (fun s ↦ N k s ω)) → (∀ k, IsRightContinuous (fun s ↦ N k s ω)) →
-        F (fun k s ↦ N k s.1 ω) = multiPoissonJumpSDEFlow f g N t₀ x₀ t ω := by
+        F (fun k s ↦ N k s.val ω) = multiPoissonJumpSDEFlow f g N t₀ x₀ t ω := by
   classical
   let _ : Fintype κ := Fintype.ofFinite κ
   let D : Set ℝ≥0 := Set.range (fun q : ℚ ↦ min (Real.toNNReal (q : ℝ)) t) ∪ {t₀, t}
@@ -156,7 +163,7 @@ private lemma exists_countable_flow_rep {E κ : Type*} [NormedAddCommGroup E] [N
     Finset.measurable_sum Finset.univ fun k _ ↦
       (measurable_pi_apply d).comp (measurable_pi_apply k)
   let τW : W → ℕ → ℝ≥0 := fun w j ↦
-    sInf ({r : ℝ≥0 | ∃ s : D, t₀ ≤ s.1 ∧ MW w s₀ + j ≤ MW w s ∧ r = s.1} ∪ {t})
+    sInf ({r : ℝ≥0 | ∃ s : D, t₀ ≤ s.val ∧ MW w s₀ + j ≤ MW w s ∧ r = s.val} ∪ {t})
   have hτW_meas : ∀ j : ℕ, Measurable (fun w : W ↦ τW w j) := fun j ↦ by
     refine measurable_of_Iio fun u ↦ ?_
     change MeasurableSet {w : W | τW w j < u}
@@ -174,7 +181,7 @@ private lemma exists_countable_flow_rep {E κ : Type*} [NormedAddCommGroup E] [N
         rw [huniv]; exact MeasurableSet.univ
       · push Not at hut
         have heq_set : {w : W | τW w j < u} =
-            ⋃ s : D, if t₀ ≤ s.1 ∧ s.1 < u then {w : W | MW w s₀ + j ≤ MW w s} else ∅ := by
+            ⋃ s : D, if t₀ ≤ s.val ∧ s.val < u then {w : W | MW w s₀ + j ≤ MW w s} else ∅ := by
           ext w; simp only [Set.mem_ofPred_eq, Set.mem_iUnion]
           constructor
           · intro hlt
@@ -191,15 +198,15 @@ private lemma exists_countable_flow_rep {E κ : Type*} [NormedAddCommGroup E] [N
         · exact measurableSet_le ((hMW_meas s₀).add measurable_const) (hMW_meas s)
         · exact MeasurableSet.empty
   let jumpPredW : W → ℕ → κ → Prop := fun w j k ↦
-    ∀ s : D, s.1 < τW w (j + 1) → ∀ q : D, τW w (j + 1) ≤ q.1 → w k s < w k q
+    ∀ s : D, s.val < τW w (j + 1) → ∀ q : D, τW w (j + 1) ≤ q.val → w k s < w k q
   have hpred_meas : ∀ j k, MeasurableSet {w : W | jumpPredW w j k} := fun j k ↦ by
     have heq : {w : W | jumpPredW w j k} = ⋂ s : D, ⋂ q : D,
-        {w : W | ¬ (s.1 < τW w (j + 1))} ∪ {w : W | ¬ (τW w (j + 1) ≤ q.1)} ∪
+        {w : W | ¬ (s.val < τW w (j + 1))} ∪ {w : W | ¬ (τW w (j + 1) ≤ q.val)} ∪
           {w : W | w k s < w k q} := by
       ext w; simp only [Set.mem_ofPred_eq, Set.mem_iInter, Set.mem_union, jumpPredW]
       refine ⟨fun h s q ↦ ?_, fun h s hs q hq ↦ ?_⟩
-      · by_cases hs : s.1 < τW w (j + 1)
-        · by_cases hq : τW w (j + 1) ≤ q.1
+      · by_cases hs : s.val < τW w (j + 1)
+        · by_cases hq : τW w (j + 1) ≤ q.val
           · exact Or.inr (h s hs q hq)
           · exact Or.inl (Or.inr hq)
         · exact Or.inl (Or.inl hs)
@@ -245,14 +252,14 @@ private lemma exists_countable_flow_rep {E κ : Type*} [NormedAddCommGroup E] [N
     exact hgOpt.comp hsupp
   let stepFn : ∀ {m : ℕ} (ks : Fin m → Option κ) (ts : Fin (m + 1) → ℝ), E → Fin m → E :=
     fun {m} ks ts xj j ↦
-      let xM := timeDepODEFlow f (ts j.castSucc) xj (ts j.succ)
+      let xM := ODE.nonautonomousSolution f hfc hf_lip (ts j.castSucc) xj (ts j.succ)
       match ks j with
       | some k => xM + g k (ts j.succ) xM
       | none => xM
   let evalBranch : ∀ (m : ℕ) (ks : Fin m → Option κ), (Fin (m + 1) → ℝ) → E := fun m ks ts ↦
-    timeDepODEFlow f (ts (Fin.last m)) (Fin.foldl m (stepFn ks ts) x₀) (t : ℝ)
+    ODE.nonautonomousSolution f hfc hf_lip (ts (Fin.last m)) (Fin.foldl m (stepFn ks ts) x₀) (t : ℝ)
   have heval_cont : ∀ m ks, Continuous (evalBranch m ks) := fun m ks ↦ by
-    have hode := continuous_timeDepODEFlow hf_cont hf_lip hf_zero
+    have hode := ODE.continuous_nonautonomousSolution f hfc hf_lip
     have hfold : ∀ (n : ℕ) (ks' : Fin n → Option κ),
         Continuous (fun ts : Fin (n + 1) → ℝ ↦ Fin.foldl n (stepFn ks' ts) x₀) := by
       intro n; induction n with
@@ -279,7 +286,7 @@ private lemma exists_countable_flow_rep {E κ : Type*} [NormedAddCommGroup E] [N
             (continuous_pi fun i : Fin (n + 1) ↦
               (@continuous_apply (Fin (n + 2)) (fun _ ↦ ℝ) _ i.castSucc))
         have hxm : Continuous (fun ts : Fin (n + 2) → ℝ ↦
-            timeDepODEFlow f (ts (Fin.last n).castSucc)
+            ODE.nonautonomousSolution f hfc hf_lip (ts (Fin.last n).castSucc)
               (Fin.foldl n (fun acc (j : Fin n) ↦ stepFn ks' ts acc j.castSucc) x₀)
               (ts (Fin.last n).succ)) :=
           hode.comp ((continuous_apply _).prodMk (hprev.prodMk (continuous_apply _)))
@@ -290,7 +297,7 @@ private lemma exists_countable_flow_rep {E κ : Type*} [NormedAddCommGroup E] [N
                 (Fin.foldl n (fun acc (j : Fin n) ↦ stepFn ks' ts acc j.castSucc) x₀)
                 (Fin.last n)) =
               fun ts : Fin (n + 2) → ℝ ↦
-                timeDepODEFlow f (ts (Fin.last n).castSucc)
+                ODE.nonautonomousSolution f hfc hf_lip (ts (Fin.last n).castSucc)
                   (Fin.foldl n (fun acc (j : Fin n) ↦ stepFn ks' ts acc j.castSucc) x₀)
                   (ts (Fin.last n).succ) := by
             funext ts; simp only [stepFn, hks]
@@ -302,7 +309,7 @@ private lemma exists_countable_flow_rep {E κ : Type*} [NormedAddCommGroup E] [N
                 (Fin.foldl n (fun acc (j : Fin n) ↦ stepFn ks' ts acc j.castSucc) x₀)
                 (Fin.last n)) =
               fun ts : Fin (n + 2) → ℝ ↦
-                let xM := timeDepODEFlow f (ts (Fin.last n).castSucc)
+                let xM := ODE.nonautonomousSolution f hfc hf_lip (ts (Fin.last n).castSucc)
                   (Fin.foldl n (fun acc (j : Fin n) ↦ stepFn ks' ts acc j.castSucc) x₀)
                   (ts (Fin.last n).succ)
                 xM + g k (ts (Fin.last n).succ) xM := by
@@ -313,15 +320,15 @@ private lemma exists_countable_flow_rep {E κ : Type*} [NormedAddCommGroup E] [N
       ((hfold m ks).prodMk continuous_const))
   let Idx := Σ m : ℕ, Fin m → Option κ
   let mIdx : MeasurableSpace Idx := ⊤
-  let idx : W → Idx := fun w ↦ ⟨MW w st - MW w s₀, fun j : Fin (MW w st - MW w s₀) ↦ kW w j.1⟩
+  let idx : W → Idx := fun w ↦ ⟨MW w st - MW w s₀, fun j : Fin (MW w st - MW w s₀) ↦ kW w j.val⟩
   let branchMap : Idx → W → E := fun p w ↦
-    evalBranch p.1 p.2 (fun j : Fin (p.1 + 1) ↦ (τW w j.1 : ℝ))
+    evalBranch p.1 p.2 (fun j : Fin (p.1 + 1) ↦ (τW w j.val : ℝ))
   let F : W → E := fun w ↦ branchMap (idx w) w
   have hidx_meas : @Measurable W Idx _ mIdx idx := fun U _ ↦ by
     rw [← Set.biUnion_of_singleton U, Set.preimage_iUnion₂]
     refine MeasurableSet.biUnion (Set.to_countable U) fun ⟨m, ks⟩ _ ↦ ?_
     have heq : idx ⁻¹' {⟨m, ks⟩} = {w : W | MW w st - MW w s₀ = m} ∩
-        ⋂ j : Fin m, {w : W | kW w j.1 = ks j} := by
+        ⋂ j : Fin m, {w : W | kW w j.val = ks j} := by
       ext w; simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_inter_iff,
         Set.mem_ofPred_eq, Set.mem_iInter, idx]
       refine ⟨fun h ↦ ?_, fun ⟨hm, hks⟩ ↦ ?_⟩
@@ -330,7 +337,7 @@ private lemma exists_countable_flow_rep {E κ : Type*} [NormedAddCommGroup E] [N
       · refine Sigma.mk.inj_iff.mpr ⟨hm, ?_⟩; subst hm; exact heq_of_eq (funext hks)
     rw [heq]
     exact (((hMW_meas st).sub (hMW_meas s₀)) (measurableSet_singleton m)).inter
-      (MeasurableSet.iInter fun j ↦ @hkW_meas j.1 {ks j} trivial)
+      (MeasurableSet.iInter fun j ↦ @hkW_meas j.val {ks j} trivial)
   refine ⟨F, ?_, ?_⟩
   · change StronglyMeasurable F
     rw [stronglyMeasurable_iff_measurable_separable]
@@ -339,7 +346,7 @@ private lemma exists_countable_flow_rep {E κ : Type*} [NormedAddCommGroup E] [N
         TopologicalSpace.isSeparable_range (heval_cont p.1 p.2))
       (by
         rintro _ ⟨w, rfl⟩
-        exact Set.mem_iUnion.mpr ⟨idx w, ⟨(fun j : Fin ((idx w).1 + 1) ↦ (τW w j.1 : ℝ)), rfl⟩⟩)⟩
+        exact Set.mem_iUnion.mpr ⟨idx w, ⟨(fun j : Fin ((idx w).1 + 1) ↦ (τW w j.val : ℝ)), rfl⟩⟩)⟩
     have heq : F ⁻¹' U = ⋃ p : Idx, (idx ⁻¹' {p}) ∩ (branchMap p ⁻¹' U) := by
       ext w; simp only [Set.mem_preimage, Set.mem_iUnion, Set.mem_inter_iff, Set.mem_singleton_iff]
       refine ⟨fun hF ↦ ⟨idx w, rfl, hF⟩, ?_⟩
@@ -349,7 +356,7 @@ private lemma exists_countable_flow_rep {E κ : Type*} [NormedAddCommGroup E] [N
     rw [heq]
     exact MeasurableSet.iUnion fun p ↦ (@hidx_meas {p} trivial).inter
       ((((heval_cont p.1 p.2).measurable).comp
-        (measurable_pi_iff.mpr fun j ↦ NNReal.continuous_coe.measurable.comp (hτW_meas j.1))) hU)
+        (measurable_pi_iff.mpr fun j ↦ NNReal.continuous_coe.measurable.comp (hτW_meas j.val))) hU)
   · intro Ω N ω hmono hrc
     let M : ℝ≥0 → ℕ := fun s ↦ ∑ k : κ, N k s ω
     have hM_rc : IsRightContinuous M := fun u ↦ by
@@ -358,25 +365,26 @@ private lemma exists_countable_flow_rep {E κ : Type*} [NormedAddCommGroup E] [N
         have hk := hrc k u
         rwa [ContinuousWithinAt, nhds_discrete, tendsto_pure] at hk] with v hv
       exact Finset.sum_congr rfl fun k _ ↦ hv k
-    have hτ_eq : ∀ j : ℕ, τW (fun k s ↦ N k s.1 ω) j = jumpTimeSeq M t₀ t j := fun j ↦
+    have hτ_eq : ∀ j : ℕ, τW (fun k s ↦ N k s.val ω) j = jumpTimeSeq M t₀ t j := fun j ↦
       (jumpTimeSeq_eq_countable hM_rc ht j).symm
-    have hpred_eq : ∀ j k, jumpPredW (fun k s ↦ N k s.1 ω) j k ↔
+    have hpred_eq : ∀ j k, jumpPredW (fun k s ↦ N k s.val ω) j k ↔
         ∀ s < jumpTimeSeq M t₀ t (j + 1), N k s ω < N k (jumpTimeSeq M t₀ t (j + 1)) ω := by
       intro j k; dsimp only [jumpPredW]; rw [hτ_eq (j + 1)]
       let τ₂ := jumpTimeSeq M t₀ t (j + 1)
       have hτ₂_le := (jumpTimeSeq_mem_Icc M ht (j + 1)).2
-      refine ⟨fun h s hs ↦ ?_, fun h s hs q hq ↦ lt_of_lt_of_le (h s.1 hs) (hmono k hq)⟩
+      refine ⟨fun h s hs ↦ ?_, fun h s hs q hq ↦ lt_of_lt_of_le (h s.val hs) (hmono k hq)⟩
       rcases eq_or_lt_of_le hτ₂_le with hτt | hτlt
       · obtain ⟨q, hq_gt, hq_lt⟩ := exists_rat_btwn (show (s : ℝ) < (t : ℝ) from hτt ▸ hs)
         let qnn : ℝ≥0 := Real.toNNReal (q : ℝ)
-        have hq_coe : (qnn : ℝ) = (q : ℝ) := Real.coe_toNNReal _ (le_trans s.2 (le_of_lt hq_gt))
+        have hq_coe : (qnn : ℝ) = (q : ℝ) :=
+            Real.coe_toNNReal _ (le_trans s.val_nonneg (le_of_lt hq_gt))
         have hq_gt' : s < qnn := by rw [← NNReal.coe_lt_coe, hq_coe]; exact hq_gt
         have hq_lt' : qnn < t := by rw [← NNReal.coe_lt_coe, hq_coe]; exact hq_lt
         have hq_mem_D : qnn ∈ D := Or.inl ⟨q, min_eq_left (le_of_lt hq_lt')⟩
         have hq_lt_tau : qnn < τ₂ := by dsimp [τ₂]; rw [hτt]; exact hq_lt'
-        have htau_le_st : τ₂ ≤ st.1 := by dsimp [τ₂, st]; rw [hτt]
+        have htau_le_st : τ₂ ≤ st.val := by dsimp [τ₂, st]; rw [hτt]
         have h1 := h ⟨qnn, hq_mem_D⟩ hq_lt_tau st htau_le_st
-        have hNt : N k st.1 ω = N k τ₂ ω := by dsimp [τ₂, st]; rw [hτt]
+        have hNt : N k st.val ω = N k τ₂ ω := by dsimp [τ₂, st]; rw [hτt]
         exact lt_of_le_of_lt (hmono k (le_of_lt hq_gt')) (hNt ▸ h1)
       · have hrc' := hrc k τ₂
         rw [ContinuousWithinAt, nhds_discrete, tendsto_pure, eventually_nhdsWithin_iff,
@@ -386,7 +394,8 @@ private lemma exists_countable_flow_rep {E κ : Type*} [NormedAddCommGroup E] [N
           (min t (τ₂ + Real.toNNReal (δ / 2)) : ℝ) from
             lt_min hτlt (lt_add_of_pos_right τ₂ (Real.toNNReal_pos.mpr (half_pos hδ))))
         let qnn : ℝ≥0 := Real.toNNReal (q : ℝ)
-        have hq_coe : (qnn : ℝ) = (q : ℝ) := Real.coe_toNNReal _ (le_trans τ₂.2 (le_of_lt hq_gt))
+        have hq_coe : (qnn : ℝ) = (q : ℝ) :=
+            Real.coe_toNNReal _ (le_trans τ₂.val_nonneg (le_of_lt hq_gt))
         have hq_gt' : τ₂ < qnn := by rw [← NNReal.coe_lt_coe, hq_coe]; exact hq_gt
         have hq_lt' : qnn < min t (τ₂ + Real.toNNReal (δ / 2)) := by
           rw [← NNReal.coe_lt_coe, hq_coe]; exact hq_lt
@@ -402,7 +411,8 @@ private lemma exists_countable_flow_rep {E κ : Type*} [NormedAddCommGroup E] [N
           linarith
         obtain ⟨r, hr_gt, hr_lt⟩ := exists_rat_btwn (show (s : ℝ) < (τ₂ : ℝ) from hs)
         let rnn : ℝ≥0 := Real.toNNReal (r : ℝ)
-        have hr_coe : (rnn : ℝ) = (r : ℝ) := Real.coe_toNNReal _ (le_trans s.2 (le_of_lt hr_gt))
+        have hr_coe : (rnn : ℝ) = (r : ℝ) :=
+            Real.coe_toNNReal _ (le_trans s.val_nonneg (le_of_lt hr_gt))
         have hr_gt' : s < rnn := by rw [← NNReal.coe_lt_coe, hr_coe]; exact hr_gt
         have hr_lt' : rnn < τ₂ := by rw [← NNReal.coe_lt_coe, hr_coe]; exact hr_lt
         have hr_mem : rnn ∈ D :=
@@ -410,23 +420,23 @@ private lemma exists_countable_flow_rep {E κ : Type*} [NormedAddCommGroup E] [N
         have h1 := h ⟨rnn, hr_mem⟩ hr_lt' ⟨qnn, hq_mem⟩ (le_of_lt hq_gt')
         have hNq : N k qnn ω = N k τ₂ ω := hball hq_dist hq_gt'
         exact lt_of_le_of_lt (hmono k (le_of_lt hr_gt')) (hNq ▸ h1)
-    rw [multiPoissonJumpSDEFlow_def, ite_eq_left ht]
+    rw [multiPoissonJumpSDEFlow_def hfc hf_lip, ite_eq_left ht]
     dsimp only [F, branchMap, idx, evalBranch, MW, s₀, st]
     have hts_fun : (fun j : Fin ((∑ k : κ, N k t ω - ∑ k : κ, N k t₀ ω) + 1) ↦
-        (τW (fun k s ↦ N k s.1 ω) j.1 : ℝ)) =
+        (τW (fun k s ↦ N k s.val ω) j.val : ℝ)) =
         (fun j : Fin ((∑ k : κ, N k t ω - ∑ k : κ, N k t₀ ω) + 1) ↦
-          (jumpTimeSeq (fun s ↦ ∑ k : κ, N k s ω) t₀ t j.1 : ℝ)) := by
-      funext j; exact congrArg ((↑) : ℝ≥0 → ℝ) (hτ_eq j.1)
+          (jumpTimeSeq (fun s ↦ ∑ k : κ, N k s ω) t₀ t j.val : ℝ)) := by
+      funext j; exact congrArg ((↑) : ℝ≥0 → ℝ) (hτ_eq j.val)
     rw [Fin.val_last, hτ_eq (∑ k : κ, N k t ω - ∑ k : κ, N k t₀ ω), hts_fun]
     congr 1
     let m := ∑ k : κ, N k t ω - ∑ k : κ, N k t₀ ω
     suffices ∀ (n : ℕ) (_hn : n ≤ m),
-        Fin.foldl n (stepFn (fun j : Fin n ↦ kW (fun k s ↦ N k s.1 ω) j.1)
-          (fun j : Fin (n + 1) ↦ (jumpTimeSeq M t₀ t j.1 : ℝ))) x₀ =
+        Fin.foldl n (stepFn (fun j : Fin n ↦ kW (fun k s ↦ N k s.val ω) j.val)
+          (fun j : Fin (n + 1) ↦ (jumpTimeSeq M t₀ t j.val : ℝ))) x₀ =
         Nat.rec x₀ (fun j xj ↦
           let τ₁ := jumpTimeSeq M t₀ t j
           let τ₂ := jumpTimeSeq M t₀ t (j + 1)
-          let xMinus := timeDepODEFlow f (τ₁ : ℝ) xj (τ₂ : ℝ)
+          let xMinus := ODE.nonautonomousSolution f hfc hf_lip (τ₁ : ℝ) xj (τ₂ : ℝ)
           @dite E (∃ k : κ, ∀ s < τ₂, N k s ω < N k τ₂ ω) (Classical.propDecidable _)
             (fun h ↦ xMinus + g h.choose (τ₂ : ℝ) xMinus)
             (fun _ ↦ xMinus)) n by
@@ -439,36 +449,39 @@ private lemma exists_countable_flow_rep {E κ : Type*} [NormedAddCommGroup E] [N
       simp only [Fin.foldl_succ_last, stepFn]
       have hfold_congr : Fin.foldl n
           (fun x1 (j : Fin n) ↦
-            match kW (fun k s ↦ N k s.1 ω) j.castSucc.1 with
+            match kW (fun k s ↦ N k s.val ω) j.castSucc.val with
             | some k =>
-                timeDepODEFlow f (jumpTimeSeq M t₀ t j.castSucc.castSucc.1 : ℝ) x1
-                    (jumpTimeSeq M t₀ t j.castSucc.succ.1 : ℝ) +
-                  g k (jumpTimeSeq M t₀ t j.castSucc.succ.1 : ℝ)
-                    (timeDepODEFlow f (jumpTimeSeq M t₀ t j.castSucc.castSucc.1 : ℝ) x1
-                      (jumpTimeSeq M t₀ t j.castSucc.succ.1 : ℝ))
+                ODE.nonautonomousSolution f hfc hf_lip
+                    (jumpTimeSeq M t₀ t j.castSucc.castSucc.val : ℝ) x1
+                    (jumpTimeSeq M t₀ t j.castSucc.succ.val : ℝ) +
+                  g k (jumpTimeSeq M t₀ t j.castSucc.succ.val : ℝ)
+                    (ODE.nonautonomousSolution f hfc hf_lip
+                      (jumpTimeSeq M t₀ t j.castSucc.castSucc.val : ℝ) x1
+                      (jumpTimeSeq M t₀ t j.castSucc.succ.val : ℝ))
             | none =>
-                timeDepODEFlow f (jumpTimeSeq M t₀ t j.castSucc.castSucc.1 : ℝ) x1
-                  (jumpTimeSeq M t₀ t j.castSucc.succ.1 : ℝ)) x₀ =
+                ODE.nonautonomousSolution f hfc hf_lip
+                  (jumpTimeSeq M t₀ t j.castSucc.castSucc.val : ℝ) x1
+                  (jumpTimeSeq M t₀ t j.castSucc.succ.val : ℝ)) x₀ =
           Fin.foldl n
-            (stepFn (fun j : Fin n ↦ kW (fun k s ↦ N k s.1 ω) j.1)
-              (fun j : Fin (n + 1) ↦ (jumpTimeSeq M t₀ t j.1 : ℝ))) x₀ := by
+            (stepFn (fun j : Fin n ↦ kW (fun k s ↦ N k s.val ω) j.val)
+              (fun j : Fin (n + 1) ↦ (jumpTimeSeq M t₀ t j.val : ℝ))) x₀ := by
         refine congrArg (fun fn ↦ Fin.foldl n fn x₀) ?_
         funext x1 j
         simp only [stepFn, Fin.val_castSucc, Fin.val_succ]
       rw [hfold_congr, ih (Nat.le_of_succ_le hn)]
-      have hpred_fun : (fun k ↦ jumpPredW (fun k s ↦ N k s.1 ω) n k) =
+      have hpred_fun : (fun k ↦ jumpPredW (fun k s ↦ N k s.val ω) n k) =
           (fun k ↦ ∀ s < jumpTimeSeq M t₀ t (n + 1),
             N k s ω < N k (jumpTimeSeq M t₀ t (n + 1)) ω) :=
         funext fun k ↦ propext (hpred_eq n k)
       simp only [Fin.val_last, Fin.val_castSucc, Fin.val_succ]
       dsimp only [kW]
-      by_cases h1 : ∃ k : κ, jumpPredW (fun k s ↦ N k s.1 ω) n k
+      by_cases h1 : ∃ k : κ, jumpPredW (fun k s ↦ N k s.val ω) n k
       · have h2 : ∃ k : κ, ∀ s < jumpTimeSeq M t₀ t (n + 1),
             N k s ω < N k (jumpTimeSeq M t₀ t (n + 1)) ω := hpred_fun ▸ h1
         rw [dite_eq_left h1, dite_eq_left h2]
         have hc : h1.choose = h2.choose := by
-          let ch : {P : κ → Prop // ∃ k, P k} → κ := fun p ↦ p.2.choose
-          have hsub : (⟨fun k ↦ jumpPredW (fun k s ↦ N k s.1 ω) n k, h1⟩ :
+          let ch : {P : κ → Prop // ∃ k, P k} → κ := fun p ↦ p.property.choose
+          have hsub : (⟨fun k ↦ jumpPredW (fun k s ↦ N k s.val ω) n k, h1⟩ :
               {P : κ → Prop // ∃ k, P k}) =
               ⟨fun k ↦ ∀ s < jumpTimeSeq M t₀ t (n + 1),
                 N k s ω < N k (jumpTimeSeq M t₀ t (n + 1)) ω, h2⟩ := Subtype.ext hpred_fun
@@ -487,7 +500,7 @@ theorem adapted_multiPoissonJumpSDEFlow {Ω E κ : Type*} {mΩ : MeasurableSpace
     {f : ℝ → E → E} {Lf Bf : ℝ≥0}
     (hf_cont : Continuous (Function.uncurry f))
     (hf_lip : ∀ t x y, ‖f t x - f t y‖ ≤ Lf * ‖x - y‖)
-    (hf_zero : ∀ t, ‖f t 0‖ ≤ Bf)
+    (_hf_zero : ∀ t, ‖f t 0‖ ≤ Bf)
     {g : κ → ℝ → E → E} (hg_cont : ∀ k, Continuous (Function.uncurry (g k)))
     {N : κ → ℝ≥0 → Ω → ℕ}
     (hN_adp : ∀ k, Adapted ℱ (N k))
@@ -497,18 +510,22 @@ theorem adapted_multiPoissonJumpSDEFlow {Ω E κ : Type*} {mΩ : MeasurableSpace
     Adapted ℱ (multiPoissonJumpSDEFlow f g N t₀ x₀) := by
   intro t
   by_cases ht : t₀ ≤ t
-  · obtain ⟨F, hF_smeas, hF_eq⟩ := exists_countable_flow_rep hf_cont hf_lip hf_zero hg_cont ht x₀
+  · have hfc : ∀ x, Continuous fun s ↦ f s x := fun x ↦
+      hf_cont.comp (continuous_id.prodMk continuous_const)
+    have hf_lip' : ∀ s, LipschitzWith Lf (f s) := fun s ↦
+      LipschitzWith.of_dist_le_mul fun x y ↦ by simpa only [dist_eq_norm] using hf_lip s x y
+    obtain ⟨F, hF_smeas, hF_eq⟩ := exists_countable_flow_rep hfc hf_lip' hg_cont ht x₀
     let D : Set ℝ≥0 := Set.range (fun q : ℚ ↦ min (Real.toNNReal (q : ℝ)) t) ∪ ({t₀, t} : Set ℝ≥0)
-    have hD_le : ∀ s : D, s.1 ≤ t := fun s ↦ by
-      rcases s.2 with ⟨q, hq⟩ | (hq | hq)
+    have hD_le : ∀ s : D, s.val ≤ t := fun s ↦ by
+      rcases s.property with ⟨q, hq⟩ | (hq | hq)
       · rw [← hq]; exact min_le_right _ _
       · rw [hq]; exact ht
       · rw [hq]
-    have hZ : Measurable[ℱ t] (fun ω k (s : D) ↦ N k s.1 ω) :=
+    have hZ : Measurable[ℱ t] (fun ω k (s : D) ↦ N k s.val ω) :=
       (@measurable_pi_iff _ _ _ (ℱ t) _ _).mpr fun k ↦
         (@measurable_pi_iff _ _ _ (ℱ t) _ _).mpr fun s ↦
-          (hN_adp k s.1).mono (ℱ.mono (hD_le s)) le_rfl
-    have hcomp : F ∘ (fun ω k (s : D) ↦ N k s.1 ω) = multiPoissonJumpSDEFlow f g N t₀ x₀ t :=
+          (hN_adp k s.val).mono (ℱ.mono (hD_le s)) le_rfl
+    have hcomp : F ∘ (fun ω k (s : D) ↦ N k s.val ω) = multiPoissonJumpSDEFlow f g N t₀ x₀ t :=
       funext fun ω ↦ hF_eq N ω (fun k ↦ hN_mono k ω) (fun k ↦ hN_rc k ω)
     rw [← hcomp]; exact (hF_smeas.comp_measurable hZ).measurable
   · have heq : multiPoissonJumpSDEFlow f g N t₀ x₀ t = fun _ ↦ x₀ :=
@@ -524,24 +541,28 @@ theorem aestronglyMeasurable_multiPoissonJumpSDEFlow {Ω E κ : Type*} {mΩ : Me
     {f : ℝ → E → E} {Lf Bf : ℝ≥0}
     (hf_cont : Continuous (Function.uncurry f))
     (hf_lip : ∀ t x y, ‖f t x - f t y‖ ≤ Lf * ‖x - y‖)
-    (hf_zero : ∀ t, ‖f t 0‖ ≤ Bf)
+    (_hf_zero : ∀ t, ‖f t 0‖ ≤ Bf)
     {g : κ → ℝ → E → E} (hg_cont : ∀ k, Continuous (Function.uncurry (g k)))
     {N : κ → ℝ≥0 → Ω → ℕ} {r : κ → ℝ≥0}
     (hN : IsFilteredIndepPoisson ℱ P N r)
     (t₀ : ℝ≥0) (x₀ : E) (t : ℝ≥0) :
     AEStronglyMeasurable (multiPoissonJumpSDEFlow f g N t₀ x₀ t) P := by
   by_cases ht : t₀ ≤ t
-  · obtain ⟨F, hF_smeas, hF_eq⟩ := exists_countable_flow_rep hf_cont hf_lip hf_zero hg_cont ht x₀
+  · have hfc : ∀ x, Continuous fun s ↦ f s x := fun x ↦
+      hf_cont.comp (continuous_id.prodMk continuous_const)
+    have hf_lip' : ∀ s, LipschitzWith Lf (f s) := fun s ↦
+      LipschitzWith.of_dist_le_mul fun x y ↦ by simpa only [dist_eq_norm] using hf_lip s x y
+    obtain ⟨F, hF_smeas, hF_eq⟩ := exists_countable_flow_rep hfc hf_lip' hg_cont ht x₀
     let D : Set ℝ≥0 := Set.range (fun q : ℚ ↦ min (Real.toNNReal (q : ℝ)) t) ∪ ({t₀, t} : Set ℝ≥0)
-    have hD_le : ∀ s : D, s.1 ≤ t := fun s ↦ by
-      rcases s.2 with ⟨q, hq⟩ | (hq | hq)
+    have hD_le : ∀ s : D, s.val ≤ t := fun s ↦ by
+      rcases s.property with ⟨q, hq⟩ | (hq | hq)
       · rw [← hq]; exact min_le_right _ _
       · rw [hq]; exact ht
       · rw [hq]
-    have hZ : Measurable[ℱ t] (fun ω k (s : D) ↦ N k s.1 ω) :=
+    have hZ : Measurable[ℱ t] (fun ω k (s : D) ↦ N k s.val ω) :=
       (@measurable_pi_iff _ _ _ (ℱ t) _ _).mpr fun k ↦
         (@measurable_pi_iff _ _ _ (ℱ t) _ _).mpr fun s ↦
-          ((hN.coord k).adapted s.1).mono (ℱ.mono (hD_le s)) le_rfl
+          ((hN.coord k).adapted s.val).mono (ℱ.mono (hD_le s)) le_rfl
     refine (hF_smeas.comp_measurable (hZ.mono (ℱ.le t) le_rfl)).aestronglyMeasurable.congr ?_
     have hall : ∀ᵐ ω ∂P, ∀ k, Monotone (fun v ↦ N k v ω) ∧ IsRightContinuous (fun v ↦ N k v ω) :=
       ae_all_iff.mpr fun k ↦ by
@@ -562,7 +583,7 @@ theorem ae_tendsto_multiPoissonJumpSDEFlow {Ω E κ : Type*} {mΩ : MeasurableSp
     {f : ℝ → E → E} {Lf Bf : ℝ≥0}
     (hf_cont : Continuous (Function.uncurry f))
     (hf_lip : ∀ t x y, ‖f t x - f t y‖ ≤ Lf * ‖x - y‖)
-    (hf_zero : ∀ t, ‖f t 0‖ ≤ Bf)
+    (_hf_zero : ∀ t, ‖f t 0‖ ≤ Bf)
     (g : κ → ℝ → E → E)
     {N : κ → ℝ≥0 → Ω → ℕ} {r : κ → ℝ≥0}
     (hN : IsFilteredIndepPoisson ℱ P N r)
@@ -571,6 +592,10 @@ theorem ae_tendsto_multiPoissonJumpSDEFlow {Ω E κ : Type*} {mΩ : MeasurableSp
       (𝓝[≥] t) (𝓝 (multiPoissonJumpSDEFlow f g N t₀ x₀ t ω)) := by
   classical
   let _ : Fintype κ := Fintype.ofFinite κ
+  have hfc : ∀ x, Continuous fun s ↦ f s x := fun x ↦
+    hf_cont.comp (continuous_id.prodMk continuous_const)
+  have hf_lip' : ∀ s, LipschitzWith Lf (f s) := fun s ↦
+    LipschitzWith.of_dist_le_mul fun x y ↦ by simpa only [dist_eq_norm] using hf_lip s x y
   filter_upwards [ae_isSimpleDisjointCounting hN] with ω hpath
   have hpath' := hpath
   rw [isSimpleDisjointCounting_iff] at hpath'
@@ -595,19 +620,22 @@ theorem ae_tendsto_multiPoissonJumpSDEFlow {Ω E κ : Type*} {mΩ : MeasurableSp
     linarith
   have hv₂_eq : ∑ k : κ, N k v₂ ω = ∑ k : κ, N k t ω := hball hv₂_dist ht_lt_v₂
   have hode_cont : Continuous (fun s : ℝ≥0 ↦
-      timeDepODEFlow f (t : ℝ) (multiPoissonJumpSDEFlow f g N t₀ x₀ t ω) (s : ℝ)) :=
-    (continuous_timeDepODEFlow hf_cont hf_lip hf_zero).comp
-      (continuous_const.prodMk (continuous_const.prodMk NNReal.continuous_coe))
+      ODE.nonautonomousSolution f hfc hf_lip' (t : ℝ)
+        (multiPoissonJumpSDEFlow f g N t₀ x₀ t ω) (s : ℝ)) :=
+    (ODE.continuous_nonautonomousSolution_apply f hfc hf_lip' (t : ℝ)
+      (multiPoissonJumpSDEFlow f g N t₀ x₀ t ω)).comp NNReal.continuous_coe
   have htend_ode : Tendsto (fun s : ℝ≥0 ↦
-      timeDepODEFlow f (t : ℝ) (multiPoissonJumpSDEFlow f g N t₀ x₀ t ω) (s : ℝ))
+      ODE.nonautonomousSolution f hfc hf_lip' (t : ℝ)
+        (multiPoissonJumpSDEFlow f g N t₀ x₀ t ω) (s : ℝ))
       (𝓝[≥] t) (𝓝 (multiPoissonJumpSDEFlow f g N t₀ x₀ t ω)) := by
     have hcont_at : ContinuousWithinAt (fun s : ℝ≥0 ↦
-        timeDepODEFlow f (t : ℝ) (multiPoissonJumpSDEFlow f g N t₀ x₀ t ω) (s : ℝ))
+        ODE.nonautonomousSolution f hfc hf_lip' (t : ℝ)
+          (multiPoissonJumpSDEFlow f g N t₀ x₀ t ω) (s : ℝ))
         (Set.Ici t) t := hode_cont.continuousAt.continuousWithinAt
-    simpa [ContinuousWithinAt, timeDepODEFlow_self] using hcont_at
+    simpa [ContinuousWithinAt, ODE.nonautonomousSolution_self] using hcont_at
   refine htend_ode.congr' ?_
   filter_upwards [Ico_mem_nhdsGE ht_lt_v₂] with s hs
-  exact (multiPoissonJumpSDEFlow_eq_on_const_count hf_cont hf_lip hf_zero g N hpath ht
+  exact (multiPoissonJumpSDEFlow_eq_on_const_count hfc hf_lip' g N hpath ht
     (le_of_lt ht_lt_v₂) x₀ hv₂_eq s ⟨hs.1, le_of_lt hs.2⟩).symm
 
 end AdaptedAndRightContinuous
@@ -624,37 +652,9 @@ theorem hasLaw_sum_sub_poissonMeasure {Ω κ : Type*} {mΩ : MeasurableSpace Ω}
     (hN : IsFilteredIndepPoisson ℱ P N r) {s t : ℝ≥0} (hst : s ≤ t) :
     HasLaw (fun ω ↦ ∑ k : κ, (N k t ω - N k s ω))
       (poissonMeasure ((∑ k : κ, r k) * (t - s))) P := by
-  classical
-  let m : κ → MeasurableSpace Ω := fun k ↦
-    MeasurableSpace.comap (fun ω ↦ N k t ω - N k s ω) inferInstance
-  have hm_le : ∀ k, m k ≤ mΩ := fun k ↦
-    (((hN.coord k).adapted t).mono (ℱ.le t) le_rfl).sub
-      (((hN.coord k).adapted s).mono (ℱ.le s) le_rfl) |>.comap_le
-  suffices ∀ S : Finset κ, HasLaw (fun ω ↦ ∑ k ∈ S, (N k t ω - N k s ω))
-      (poissonMeasure ((∑ k ∈ S, r k) * (t - s))) P from this Finset.univ
-  intro S; induction S using Finset.induction_on with
-  | empty =>
-    simp only [Finset.sum_empty, zero_mul, TauCeti.Probability.poissonMeasure_zero]
-    exact ⟨aemeasurable_const, by simp⟩
-  | @insert a S ha ih =>
-    simp_rw [Finset.sum_insert ha]
-    have hdisj : Disjoint ({a} : Set κ) (S : Set κ) := by
-      simpa using Finset.disjoint_coe.mpr (Finset.disjoint_singleton_left.mpr ha)
-    have hind_sup := indep_iSup_of_disjoint hm_le (hN.iIndepFun_sub hst) hdisj
-    have hsingle : (⨆ k ∈ ({a} : Set κ), m k) = m a := by simp
-    rw [hsingle] at hind_sup
-    have hind : IndepFun (fun ω ↦ N a t ω - N a s ω) (fun ω ↦ ∑ k ∈ S, (N k t ω - N k s ω)) P := by
-      rw [IndepFun_iff_Indep]
-      refine indep_of_indep_of_le_right hind_sup ?_
-      rw [MeasurableSpace.comap_le_iff_le_map]
-      have hmeas : Measurable[⨆ k ∈ (S : Set κ), m k] (fun ω ↦ ∑ k ∈ S, (N k t ω - N k s ω)) :=
-        Finset.measurable_sum S fun k hk ↦
-          @Measurable.mono Ω ℕ (m k) (⨆ k ∈ (S : Set κ), m k) inferInstance inferInstance
-            (fun ω ↦ N k t ω - N k s ω) (fun U hU ↦ ⟨U, hU, rfl⟩)
-            (le_iSup₂ (f := fun k (_ : k ∈ (S : Set κ)) ↦ m k) k hk) le_rfl
-      exact fun U hU ↦ hmeas hU
-    rw [add_mul]
-    exact hind.hasLaw_add_poissonMeasure ((hN.coord a).hasLaw_sub hst) ih
+  simpa only [Finset.sum_mul] using
+    (hN.iIndepFun_sub hst).hasLaw_sum_poissonMeasure (s := Finset.univ)
+      (fun k _ ↦ (hN.coord k).hasLaw_sub hst)
 
 private lemma integrable_exp_mul_sum_sub {Ω κ : Type*} {mΩ : MeasurableSpace Ω}
     [Fintype κ] {ℱ : Filtration ℝ≥0 mΩ} {P : Measure Ω} [IsProbabilityMeasure P]
@@ -698,7 +698,11 @@ theorem memLp_two_multiPoissonJumpSDEFlow {Ω E κ : Type*} {mΩ : MeasurableSpa
     have hint := (integrable_exp_mul_sum_sub hN ht c).const_mul (C ^ 2)
     refine hint.mono' (hasm.norm.pow 2) (ae_of_all P fun ω ↦ ?_)
     rw [Real.norm_of_nonneg (sq_nonneg _)]
-    have hnorm := norm_multiPoissonJumpSDEFlow_le hf_cont hf_lip hf_zero hg_lip hg_zero N ht x₀ ω
+    have hfc : ∀ x, Continuous fun s ↦ f s x := fun x ↦
+      hf_cont.comp (continuous_id.prodMk continuous_const)
+    have hf_lip' : ∀ s, LipschitzWith Lf (f s) := fun s ↦
+      LipschitzWith.of_dist_le_mul fun x y ↦ by simpa only [dist_eq_norm] using hf_lip s x y
+    have hnorm := norm_multiPoissonJumpSDEFlow_le hfc hf_lip' hf_zero hg_lip hg_zero N ht x₀ ω
     have hsum_le : ∑ k : κ, N k t ω - ∑ k : κ, N k t₀ ω ≤ ∑ k : κ, (N k t ω - N k t₀ ω) := by
       have h1 : ∑ k : κ, N k t ω ≤ ∑ k : κ, (N k t ω - N k t₀ ω) + ∑ k : κ, N k t₀ ω := by
         rw [← Finset.sum_add_distrib]

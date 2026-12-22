@@ -48,6 +48,11 @@ diagonal $m = n$).
   on `Boehmian G Δ` when `G` is a topological space.
 * `HarmonicAnalysis.Boehmian.map`: functorial lift of compatible additive and semigroup
   homomorphisms between Boehmian spaces.
+
+## References
+
+* S. K. Panchal, Pravinkumar V. Dole, *Linear Canonical Transform On Boehmian Space*,
+  arXiv:1710.04864 (2017) (source licensed under CC BY 4.0).
 -/
 
 universe u v w

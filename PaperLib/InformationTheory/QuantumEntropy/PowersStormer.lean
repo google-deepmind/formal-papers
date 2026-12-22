@@ -36,6 +36,11 @@ extends `PaperLib.InformationTheory.QuantumEntropy.Fidelity` with:
 - `Matrix.traceDist_eq_hockeyStickDiv`.
 - `Matrix.PosSemidef.sq_schattenNorm_two_sqrt_sub_le_schattenNorm_one`.
 - `Matrix.exists_powersStormer_witness_fin_two`, `Matrix.exists_powersStormer_equality_fin_two`.
+
+## References
+
+* Youle Wang, Guangxi Li, Xin Wang, *Variational quantum Gibbs state preparation with a
+  truncated Taylor series*, arXiv:2005.08797 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

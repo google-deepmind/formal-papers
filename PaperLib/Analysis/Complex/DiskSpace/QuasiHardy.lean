@@ -74,6 +74,11 @@ $0 < p < \infty$ (in particular $0 < p < 1$):
   `Complex.DiskHardySpace.satisfiesHardyBound_inv_one_sub_iff`
 * `Complex.DiskHardySpace.tendsto_radialMean_continuous_div_one_sub`,
   `Complex.DiskHardySpace.integral_norm_one_sub_exp_rpow_pos`
+
+## References
+
+* Iván Jiménez, Dragan Vukotić, *Non-normable spaces of analytic functions*, arXiv:2407.21212
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -246,12 +251,12 @@ theorem radialMean_le_norm_rpow_pos (f : DiskHardySpace p) {r : ℝ}
 /-- The $p$-th power of the `DiskHardySpace p` quasi-norm equals
 `⨆ r ∈ [0, 1), radialMean p f r` for every `0 < p`. -/
 theorem norm_rpow_eq_iSup_pos (f : DiskHardySpace p) :
-    ‖f‖ ^ p = ⨆ r : {r : ℝ // r ∈ Set.Ico (0 : ℝ) 1}, radialMean p f r.1 := by
+    ‖f‖ ^ p = ⨆ r : {r : ℝ // r ∈ Set.Ico (0 : ℝ) 1}, radialMean p f r.val := by
   rw [norm_eq_toPolydisc, PolydiscHardy.norm_rpow_eq_iSup]
   let e : {r : Fin 1 → ℝ // ∀ i, r i ∈ Set.Ico (0 : ℝ) 1} ≃
       {r : ℝ // r ∈ Set.Ico (0 : ℝ) 1} :=
-    { toFun := fun r ↦ ⟨r.1 0, r.2 0⟩
-      invFun := fun r ↦ ⟨fun _ ↦ r.1, fun _ ↦ r.2⟩
+    { toFun := fun r ↦ ⟨r.val 0, r.property 0⟩
+      invFun := fun r ↦ ⟨fun _ ↦ r.val, fun _ ↦ r.property⟩
       left_inv := fun r ↦ Subtype.ext (funext fun i ↦ by fin_cases i; rfl)
       right_inv := fun _ ↦ rfl }
   rw [← e.iSup_comp]
@@ -271,7 +276,7 @@ theorem tendsto_radialMean_pos (f : DiskHardySpace p) :
 theorem norm_le_of_forall_radialMean_le_pos (f : DiskHardySpace p) {M : ℝ} (hM : 0 ≤ M)
     (h : ∀ r : ℝ, r ∈ Set.Ico (0 : ℝ) 1 → radialMean p f r ≤ M ^ p) : ‖f‖ ≤ M := by
   have hp0 : 0 < p := Fact.out
-  have hrpow : ‖f‖ ^ p ≤ M ^ p := norm_rpow_eq_iSup_pos f ▸ ciSup_le fun r ↦ h r.1 r.2
+  have hrpow : ‖f‖ ^ p ≤ M ^ p := norm_rpow_eq_iSup_pos f ▸ ciSup_le fun r ↦ h r.val r.property
   calc ‖f‖ = (‖f‖ ^ p) ^ (1 / p) := by
         rw [← Real.rpow_mul (norm_nonneg f), mul_one_div_cancel hp0.ne', Real.rpow_one]
     _ ≤ (M ^ p) ^ (1 / p) :=
@@ -428,7 +433,7 @@ theorem norm_compUnitCircle (p : ℝ) [Fact (0 < p)] (u : ℂ) (hu : ‖u‖ = 1
   have hrpow : ‖compUnitCircle p u hu f‖ ^ p = ‖f‖ ^ p := by
     rw [norm_rpow_eq_iSup, norm_rpow_eq_iSup]
     congr 1; funext r
-    exact polydiscRadialMean_compUnitCircle p u hu f r.1
+    exact polydiscRadialMean_compUnitCircle p u hu f r.val
   calc ‖compUnitCircle p u hu f‖ = (‖compUnitCircle p u hu f‖ ^ p) ^ (1 / p) := by
         rw [← Real.rpow_mul (norm_nonneg _), mul_one_div_cancel hp.ne', Real.rpow_one]
     _ = (‖f‖ ^ p) ^ (1 / p) := by rw [hrpow]
@@ -577,7 +582,7 @@ theorem radialMean_comp_sq (p : ℝ) (f : ℂ → ℂ) (r : ℝ) :
     dsimp [g]
     have hexp : ((r : ℂ) * Complex.exp (Complex.I * (θ : ℂ))) ^ 2 =
         ((r ^ 2 : ℝ) : ℂ) * Complex.exp (Complex.I * ((2 * θ : ℝ) : ℂ)) := by
-      rw [mul_pow, ← Complex.ofReal_pow, ← Complex.exp_nat_mul]
+      rw [mul_pow, ← Complex.ofReal_pow, ← exp_natCast_mul]
       congr 2; push_cast; ring
     rw [hexp]
   simp_rw [hrew]
@@ -641,9 +646,10 @@ noncomputable def compSq (p : ℝ) [Fact (0 < p)] :
     PolydiscHardy p 1 →ₗ[ℂ] PolydiscHardy p 1 where
   toFun f :=
     mkOfDifferentiableOn (fun z : Fin 1 → ℂ ↦ f (fun _ ↦ z 0 ^ 2))
-      (f.differentiableOn.comp (differentiable_pi.mpr fun _ ↦
-        (differentiable_apply 0).pow 2).differentiableOn
-        (by exact fun _ hz ↦ sq_mem_unitPolydisc_one hz))
+      (by
+        exact f.differentiableOn.comp (differentiable_pi.mpr fun _ ↦
+          (differentiable_apply 0).pow 2).differentiableOn
+          (fun _ hz ↦ sq_mem_unitPolydisc_one hz))
       ((Complex.DiskHardySpace.satisfiesHardyBound_iff_polydisc p _).mp <|
         Complex.DiskHardySpace.satisfiesHardyBound_comp_sq
           ((satisfiesPolydiscHardyBound_one_iff p f).mp f.hardyBound))

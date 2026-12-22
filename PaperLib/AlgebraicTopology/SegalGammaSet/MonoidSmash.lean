@@ -36,6 +36,12 @@ spherical monoid algebra $\mathbb{S}[\pm 1]$.
   with zero of an $\mathbb{S}$-algebra, universe lifts of $\mathbb{S}$-modules and
   $\mathbb{S}$-algebras, and the canonical morphism $\mathbb{S}[\pm 1] \longrightarrow HR$ in
   arbitrary universe $u$.
+
+## References
+
+* Alain Connes, Caterina Consani, *The Absolute Twistor Line and the Geometry of
+  $\overline{\text{Spec}\, \mathbf Z}$*, arXiv:2609.00299 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -425,7 +431,7 @@ lemma smashMk_inj {m₁ m₂ : M} {n₁ n₂ : N} (hm₁ : m₁ ≠ 0) (hn₁ : 
 lemma exists_smashMk (x : MonoidWithZeroSmash M N) : ∃ m n, x = smashMk m n := by
   cases x with
   | none => exact ⟨0, 0, (smashMk_zero_left 0).symm⟩
-  | some p => exact ⟨p.1.1, p.2.1, (smashMk_of_ne_zero p.1.2 p.2.2).symm⟩
+  | some p => exact ⟨p.1.val, p.2.val, (smashMk_of_ne_zero p.1.property p.2.property).symm⟩
 
 /-- Every element of `MonoidWithZeroSmash` is either $0$ or `MonoidWithZeroSmash.smashMk` of
 nonzero factors. -/
@@ -433,7 +439,9 @@ lemma eq_zero_or_exists_smashMk (x : MonoidWithZeroSmash M N) :
     x = 0 ∨ ∃ (m : M) (n : N), m ≠ 0 ∧ n ≠ 0 ∧ x = smashMk m n := by
   cases x with
   | none => exact Or.inl rfl
-  | some p => exact Or.inr ⟨p.1.1, p.2.1, p.1.2, p.2.2, (smashMk_of_ne_zero p.1.2 p.2.2).symm⟩
+  | some p =>
+    exact Or.inr ⟨p.1.val, p.2.val, p.1.property, p.2.property,
+      (smashMk_of_ne_zero p.1.property p.2.property).symm⟩
 
 /-- Non-triviality of `MonoidWithZeroSmash` when both factors are nontrivial. -/
 instance instNontrivial [Nontrivial M] [Nontrivial N] :
@@ -452,7 +460,7 @@ variable {M : Type u} {N : Type v}
 noncomputable def mulAux [Mul M] [Zero M] [Mul N] [Zero N] :
     MonoidWithZeroSmash M N → MonoidWithZeroSmash M N → MonoidWithZeroSmash M N
   | none, _ | _, none => none
-  | some p, some q => smashMk (p.1.1 * q.1.1) (p.2.1 * q.2.1)
+  | some p, some q => smashMk (p.1.val * q.1.val) (p.2.val * q.2.val)
 
 /-- Componentwise multiplication formula for `MonoidWithZeroSmash.mulAux` on
 `MonoidWithZeroSmash.smashMk`. -/
@@ -566,24 +574,26 @@ noncomputable def liftHom {P : Type w} [MonoidWithZero M] [MonoidWithZero N] [Co
     (f : M →*₀ P) (g : N →*₀ P) : MonoidWithZeroSmash M N →*₀ P where
   toFun
     | none => 0
-    | some p => f p.1.1 * g p.2.1
+    | some p => f p.1.val * g p.2.val
   map_zero' := rfl
   map_one' := by
     by_cases h1 : (1 : M) = 0
     · have hf0 : (1 : P) = 0 := by rw [← f.map_one, h1, f.map_zero]
-      change (match smashMk (1 : M) (1 : N) with | none => 0 | some p => f p.1.1 * g p.2.1) = 1
+      change (match smashMk (1 : M) (1 : N) with | none => 0 | some p => f p.1.val * g p.2.val) = 1
       rw [h1, smashMk_zero_left, zero_def, hf0]
     · by_cases h2 : (1 : N) = 0
       · have hg0 : (1 : P) = 0 := by rw [← g.map_one, h2, g.map_zero]
-        change (match smashMk (1 : M) (1 : N) with | none => 0 | some p => f p.1.1 * g p.2.1) = 1
+        change (match smashMk (1 : M) (1 : N) with
+          | none => 0 | some p => f p.1.val * g p.2.val) = 1
         rw [h2, smashMk_zero_right, zero_def, hg0]
-      · change (match smashMk (1 : M) (1 : N) with | none => 0 | some p => f p.1.1 * g p.2.1) = 1
+      · change (match smashMk (1 : M) (1 : N) with
+          | none => 0 | some p => f p.1.val * g p.2.val) = 1
         rw [smashMk_of_ne_zero h1 h2]; simp
   map_mul' x y := by
     obtain ⟨m₁, n₁, rfl⟩ := exists_smashMk x
     obtain ⟨m₂, n₂, rfl⟩ := exists_smashMk y
     have eval_smashMk (a : M) (b : N) :
-        (match smashMk a b with | none => (0 : P) | some p => f p.1.1 * g p.2.1) =
+        (match smashMk a b with | none => (0 : P) | some p => f p.1.val * g p.2.val) =
           f a * g b := by
       by_cases ha : a = 0
       · subst ha; rw [smashMk_zero_left, zero_def, f.map_zero, zero_mul]
@@ -601,7 +611,7 @@ noncomputable def liftHom {P : Type w} [MonoidWithZero M] [MonoidWithZero N] [Co
   · subst hm; rw [smashMk_zero_left, map_zero, f.map_zero, zero_mul]
   · by_cases hn : n = 0
     · subst hn; rw [smashMk_zero_right, map_zero, g.map_zero, mul_zero]
-    · change (match smashMk m n with | none => (0 : P) | some p => f p.1.1 * g p.2.1) = _
+    · change (match smashMk m n with | none => (0 : P) | some p => f p.1.val * g p.2.val) = _
       rw [smashMk_of_ne_zero hm hn]
 
 /-- Precomposing `MonoidWithZeroSmash.liftHom` with `MonoidWithZeroSmash.smashInl` recovers the

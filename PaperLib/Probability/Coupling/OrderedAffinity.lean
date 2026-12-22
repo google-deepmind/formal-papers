@@ -59,6 +59,11 @@ spaces, together with Kantorovich duality and antisymmetry on compact metrizable
 * `ProbabilityTheory.orderedAffinity_diracProba_false_true`,
   `ProbabilityTheory.orderedAffinity_diracProba_true_false`,
   `ProbabilityTheory.orderedAffinity_half_bool`.
+
+## References
+
+* Takashi Kamihigashi, Qingyin Ma, John Stachurski, *Monotone Mixing and Distribution Dynamics*,
+  arXiv:2609.33900 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -443,7 +448,7 @@ private lemma dualValue_le_sSup_upperDiffSet (μ ν : ProbabilityMeasure E)
     exact max_le ((ENNReal.ofReal_le_ofReal_iff zero_le_one).1 (by simpa using hof)) zero_le_one
   have hle_neg_ψ₁ : ∀ ⦃x y : E⦄, x ≤ y → φ₁ x ≤ -ψ₁ y := fun x y hxy ↦ by
     have hof := hfeas.ofReal_add_le x y
-    rw [orderPenalty_of_le hxy, le_zero_iff, ENNReal.ofReal_eq_zero] at hof
+    rw [orderPenalty_of_le hxy, nonpos_iff_eq_zero, ENNReal.ofReal_eq_zero] at hof
     have hy : ψ y ≤ ψ y_max := hy_max (mem_univ y)
     exact max_le (by dsimp [ψ₁]; linarith) (by dsimp [ψ₁]; linarith)
   let f : E → ℝ := fun y ↦ sSup (φ₁ '' Iic y)

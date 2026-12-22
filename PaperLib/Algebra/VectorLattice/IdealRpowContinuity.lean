@@ -34,6 +34,11 @@ complete real vector lattice `E`:
 - `VectorLattice.idealRpow_smul`
 - `VectorLattice.idealRpow_sub_le_linear_of_le_one`
 - `VectorLattice.idealRpow_orderContinuous_below`
+
+## References
+
+* Youssef Azouzi, Marwa Masmoudi, *Some characterizations of ergodicity in Riesz spaces*,
+  arXiv:2312.12454 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

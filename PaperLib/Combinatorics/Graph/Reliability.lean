@@ -8,7 +8,8 @@ public import PaperLib.Probability.Percolation.PivotalRusso
 public import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.Combinatorics.Graph.Delete
 public import TauCeti.Combinatorics.Graph.Connectivity.Component
-public import TauCeti.Combinatorics.Graph.Isomorphism
+public import TauCeti.Combinatorics.Graph.Isomorphism.Basic
+public import TauCeti.Combinatorics.Graph.Isomorphism.Subgraph
 public import TauCeti.Combinatorics.Graph.Union
 
 /-!
@@ -52,6 +53,12 @@ reliability-preserving reductions:
   `Graph.allTerminalReliability_deleteEdges_singleton_parallel`,
   `Graph.allTerminalReliability_series_reduction`.
 * `Graph.exists_parallel_reduction_witness`, `Graph.exists_series_reduction_witness`.
+
+## References
+
+* Javiera Barrera, Eduardo Moreno, Gonzalo Muñoz, Pablo Romero, *Exact reliability optimization
+  for series-parallel graphs using convex envelopes*, arXiv:2107.13333 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -372,9 +379,10 @@ theorem Iso.allTerminalReliability_eq {α' β' : Type*} {G : Graph α β} {H : G
     intro ω
     rw [mem_connEvent_iff, mem_connEvent_iff, connected_iff_forall_reachable,
       connected_iff_forall_reachable]
-    refine ⟨fun ⟨⟨x₀, hx₀⟩, hreach⟩ ↦ ⟨⟨φ.vertexEquiv ⟨x₀, hx₀⟩, (φ.vertexEquiv ⟨x₀, hx₀⟩).2⟩, ?_⟩,
+    refine ⟨fun ⟨⟨x₀, hx₀⟩, hreach⟩ ↦ ⟨⟨φ.vertexEquiv ⟨x₀, hx₀⟩,
+        (φ.vertexEquiv ⟨x₀, hx₀⟩).property⟩, ?_⟩,
       fun ⟨⟨y₀, hy₀⟩, hreach⟩ ↦
-        ⟨⟨φ.vertexEquiv.symm ⟨y₀, hy₀⟩, (φ.vertexEquiv.symm ⟨y₀, hy₀⟩).2⟩, ?_⟩⟩
+        ⟨⟨φ.vertexEquiv.symm ⟨y₀, hy₀⟩, (φ.vertexEquiv.symm ⟨y₀, hy₀⟩).property⟩, ?_⟩⟩
     · intro y₁ y₂ hy₁ hy₂
       have mapWalkG : ∀ {a b : α}, (G.openSubgraph ω).Walk a b →
           ∀ {ha : a ∈ V(G)} {hb : b ∈ V(G)},
@@ -382,7 +390,7 @@ theorem Iso.allTerminalReliability_eq {α' β' : Type*} {G : Graph α β} {H : G
               (φ.vertexEquiv ⟨a, ha⟩) (φ.vertexEquiv ⟨b, hb⟩) := by
         intro a b w
         induction w with
-        | nil => intro ha hb; exact Reachable.refl (φ.vertexEquiv ⟨_, ha⟩).2
+        | nil => intro ha hb; exact Reachable.refl (φ.vertexEquiv ⟨_, ha⟩).property
         | @cons u z v f hlink _ ih =>
           intro _ hb
           rw [openSubgraph_isLink_iff] at hlink
@@ -390,13 +398,13 @@ theorem Iso.allTerminalReliability_eq {α' β' : Type*} {G : Graph α β} {H : G
           have hHlink : (H.openSubgraph (eConf ω)).IsLink (φ.edgeEquiv ⟨f, hfG⟩)
               (φ.vertexEquiv ⟨u, hGlink.left_mem⟩) (φ.vertexEquiv ⟨z, hGlink.right_mem⟩) := by
             rw [openSubgraph_isLink_iff]
-            refine ⟨φ.map_isLink hGlink, (φ.edgeEquiv ⟨f, hfG⟩).2, ?_⟩
+            refine ⟨φ.map_isLink hGlink, (φ.edgeEquiv ⟨f, hfG⟩).property, ?_⟩
             simpa [eConf] using hfω
           exact hHlink.reachable.trans (ih (ha := hGlink.right_mem) (hb := hb))
       have hx₁ : (φ.vertexEquiv.symm ⟨y₁, hy₁⟩ : α) ∈ V(G) :=
-        (φ.vertexEquiv.symm ⟨y₁, hy₁⟩).2
+        (φ.vertexEquiv.symm ⟨y₁, hy₁⟩).property
       have hx₂ : (φ.vertexEquiv.symm ⟨y₂, hy₂⟩ : α) ∈ V(G) :=
-        (φ.vertexEquiv.symm ⟨y₂, hy₂⟩).2
+        (φ.vertexEquiv.symm ⟨y₂, hy₂⟩).property
       refine (hreach hx₁ hx₂).elim fun w ↦ ?_
       have h1 : (φ.vertexEquiv ⟨_, hx₁⟩ : α') = y₁ :=
         congrArg Subtype.val (φ.vertexEquiv.apply_symm_apply ⟨y₁, hy₁⟩)
@@ -411,7 +419,7 @@ theorem Iso.allTerminalReliability_eq {α' β' : Type*} {G : Graph α β} {H : G
               (φ.vertexEquiv.symm ⟨a, ha⟩) (φ.vertexEquiv.symm ⟨b, hb⟩) := by
         intro a b w
         induction w with
-        | nil => intro ha hb; exact Reachable.refl (φ.vertexEquiv.symm ⟨_, ha⟩).2
+        | nil => intro ha hb; exact Reachable.refl (φ.vertexEquiv.symm ⟨_, ha⟩).property
         | @cons u z v f hlink _ ih =>
           intro _ hb
           rw [openSubgraph_isLink_iff] at hlink
@@ -424,11 +432,12 @@ theorem Iso.allTerminalReliability_eq {α' β' : Type*} {G : Graph α β} {H : G
               (φ.vertexEquiv.symm ⟨u, hHlink.left_mem⟩)
               (φ.vertexEquiv.symm ⟨z, hHlink.right_mem⟩) := by
             rw [openSubgraph_isLink_iff]
-            refine ⟨hGlink0, (φ.edgeEquiv.symm ⟨f, hfH⟩).2, ?_⟩
+            refine ⟨hGlink0, (φ.edgeEquiv.symm ⟨f, hfH⟩).property, ?_⟩
             have hω' : eConf ω ⟨f, hfH⟩ = true := hfω
             simpa [eConf] using hω'
           exact hGlink.reachable.trans (ih (ha := hHlink.right_mem) (hb := hb))
-      refine (hreach (φ.vertexEquiv ⟨x₁, hx₁⟩).2 (φ.vertexEquiv ⟨x₂, hx₂⟩).2).elim fun w ↦ ?_
+      refine (hreach (φ.vertexEquiv ⟨x₁, hx₁⟩).property
+          (φ.vertexEquiv ⟨x₂, hx₂⟩).property).elim fun w ↦ ?_
       have h1 : (φ.vertexEquiv.symm (φ.vertexEquiv ⟨x₁, hx₁⟩) : α) = x₁ :=
         congrArg Subtype.val (φ.vertexEquiv.symm_apply_apply ⟨x₁, hx₁⟩)
       have h2 : (φ.vertexEquiv.symm (φ.vertexEquiv ⟨x₂, hx₂⟩) : α) = x₂ :=
@@ -530,9 +539,9 @@ private noncomputable def splitOneEdgeConfig [DecidableEq β] {E₀ : Set β} (e
 private def fintypeDiffTwo [DecidableEq β] (E : Set β) [Fintype E] (e₁ e₂ : β) :
     Fintype {e : β // e ∈ E \ {e₁, e₂}} :=
   Fintype.ofEquiv {e : E // (e : β) ≠ e₁ ∧ (e : β) ≠ e₂}
-    { toFun := fun e ↦ ⟨e.1.1, ⟨e.1.2, by simp [e.2.1, e.2.2]⟩⟩
-      invFun := fun e ↦ ⟨⟨e.1, ((Set.mem_sdiff _).mp e.2).1⟩, by
-        have h := ((Set.mem_sdiff _).mp e.2).2
+    { toFun := fun e ↦ ⟨e.val.val, ⟨e.val.property, by simp [e.property.1, e.property.2]⟩⟩
+      invFun := fun e ↦ ⟨⟨e.val, ((Set.mem_sdiff _).mp e.property).1⟩, by
+        have h := ((Set.mem_sdiff _).mp e.property).2
         simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at h
         exact h⟩
       left_inv := fun _ ↦ rfl
@@ -544,8 +553,8 @@ private lemma allTerminalReliability_splitTwoEdges [DecidableEq β] (G : Graph �
     G.allTerminalReliability p =
       ∑ ω₀ : ({e : β // e ∈ E(G) \ {e₁, e₂}}) → Bool,
         (∏ e : ({e : β // e ∈ E(G) \ {e₁, e₂}}),
-          if ω₀ e then p ⟨e, ((Set.mem_sdiff _).mp e.2).1⟩
-          else 1 - p ⟨e, ((Set.mem_sdiff _).mp e.2).1⟩) *
+          if ω₀ e then p ⟨e, ((Set.mem_sdiff _).mp e.property).1⟩
+          else 1 - p ⟨e, ((Set.mem_sdiff _).mp e.property).1⟩) *
         (∑ b₁ : Bool, ∑ b₂ : Bool,
           G.connEvent.indicator
             (fun _ ↦ (if b₁ then p ⟨e₁, he₁⟩ else 1 - p ⟨e₁, he₁⟩) *
@@ -558,8 +567,8 @@ private lemma allTerminalReliability_splitTwoEdges [DecidableEq β] (G : Graph �
   rw [allTerminalReliability_eq_sum]
   have hprod_split : ∀ (ω₀ : E₀ → Bool) (b₁ b₂ : Bool),
       (∏ e : E(G), if mk ω₀ b₁ b₂ e then p e else 1 - p e) =
-        (∏ e : E₀, if ω₀ e then p ⟨e, ((Set.mem_sdiff _).mp e.2).1⟩
-          else 1 - p ⟨e, ((Set.mem_sdiff _).mp e.2).1⟩) *
+        (∏ e : E₀, if ω₀ e then p ⟨e, ((Set.mem_sdiff _).mp e.property).1⟩
+          else 1 - p ⟨e, ((Set.mem_sdiff _).mp e.property).1⟩) *
           ((if b₁ then p ⟨e₁, he₁⟩ else 1 - p ⟨e₁, he₁⟩) *
            (if b₂ then p ⟨e₂, he₂⟩ else 1 - p ⟨e₂, he₂⟩)) := by
     intro ω₀ b₁ b₂
@@ -576,21 +585,21 @@ private lemma allTerminalReliability_splitTwoEdges [DecidableEq β] (G : Graph �
     rw [hv1, hv2, ← mul_assoc,
       mul_comm ((if b₁ then p e₁' else 1 - p e₁') * (if b₂ then p e₂' else 1 - p e₂'))]
     congr 1
-    refine Finset.prod_bij (fun e he ↦ ⟨e.1, ⟨e.2, by
+    refine Finset.prod_bij (fun e he ↦ ⟨e.val, ⟨e.property, by
       simp only [Finset.mem_erase, Finset.mem_univ, and_true] at he
       simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or]
       exact ⟨fun h ↦ he.2 (Subtype.ext h), fun h ↦ he.1 (Subtype.ext h)⟩⟩⟩) ?_ ?_ ?_ ?_
     · intro _ _; exact Finset.mem_univ _
     · intro a₁ _ a₂ _ h; exact Subtype.ext (Subtype.mk.inj h)
     · intro e₀ _
-      refine ⟨⟨e₀.1, ((Set.mem_sdiff _).mp e₀.2).1⟩, ?_, Subtype.ext rfl⟩
-      have hnot := ((Set.mem_sdiff _).mp e₀.2).2
+      refine ⟨⟨e₀.val, ((Set.mem_sdiff _).mp e₀.property).1⟩, ?_, Subtype.ext rfl⟩
+      have hnot := ((Set.mem_sdiff _).mp e₀.property).2
       simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at hnot
       simp [Finset.mem_erase, Subtype.ext_iff, e₁', e₂', hnot.1, hnot.2]
     · intro e he
       simp only [Finset.mem_erase, Finset.mem_univ, and_true] at he
-      have h1 : e.1 ≠ e₁ := fun h ↦ he.2 (Subtype.ext h)
-      have h2 : e.1 ≠ e₂ := fun h ↦ he.1 (Subtype.ext h)
+      have h1 : e.val ≠ e₁ := fun h ↦ he.2 (Subtype.ext h)
+      have h2 : e.val ≠ e₂ := fun h ↦ he.1 (Subtype.ext h)
       simp [mk, splitTwoEdgesConfig, h1, h2]
   have hsum_bij :
       (∑ ω : E(G) → Bool,
@@ -610,12 +619,13 @@ private lemma allTerminalReliability_splitTwoEdges [DecidableEq β] (G : Graph �
         simpa [mk, splitTwoEdgesConfig, hne.symm] using h2
       have h0 : x.1 = y.1 := by
         ext e₀
-        have hnot := ((Set.mem_sdiff _).mp e₀.2).2
+        have hnot := ((Set.mem_sdiff _).mp e₀.property).2
         simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at hnot
-        have h3 := congrFun hxy ⟨e₀.1, ((Set.mem_sdiff _).mp e₀.2).1⟩
-        simpa [mk, splitTwoEdgesConfig, hnot.1, hnot.2, e₀.2] using h3
+        have h3 := congrFun hxy ⟨e₀.val, ((Set.mem_sdiff _).mp e₀.property).1⟩
+        simpa [mk, splitTwoEdgesConfig, hnot.1, hnot.2, e₀.property] using h3
       exact Prod.ext h0 (Prod.ext hb1 hb2)
-    · refine ⟨(fun e₀ ↦ ω ⟨e₀.1, ((Set.mem_sdiff _).mp e₀.2).1⟩, ω ⟨e₁, he₁⟩, ω ⟨e₂, he₂⟩), ?_⟩
+    · refine ⟨(fun e₀ ↦ ω ⟨e₀.val,
+        ((Set.mem_sdiff _).mp e₀.property).1⟩, ω ⟨e₁, he₁⟩, ω ⟨e₂, he₂⟩), ?_⟩
       ext ⟨e, he⟩
       by_cases h1 : e = e₁
       · subst e; simp [mk, splitTwoEdgesConfig]
@@ -638,8 +648,8 @@ private lemma allTerminalReliability_splitOneEdge [DecidableEq β] (G : Graph α
     [Fintype E₀] (p : E(G) → ℝ) :
     G.allTerminalReliability p =
       ∑ ω₀ : E₀ → Bool,
-        (∏ e : E₀, if ω₀ e then p ⟨e, by rw [hE]; exact Set.mem_insert_of_mem e₀ e.2⟩
-          else 1 - p ⟨e, by rw [hE]; exact Set.mem_insert_of_mem e₀ e.2⟩) *
+        (∏ e : E₀, if ω₀ e then p ⟨e, by rw [hE]; exact Set.mem_insert_of_mem e₀ e.property⟩
+          else 1 - p ⟨e, by rw [hE]; exact Set.mem_insert_of_mem e₀ e.property⟩) *
         (∑ b₀ : Bool,
           G.connEvent.indicator
             (fun _ ↦ if b₀ then p ⟨e₀, by rw [hE]; exact Set.mem_insert e₀ E₀⟩
@@ -652,8 +662,8 @@ private lemma allTerminalReliability_splitOneEdge [DecidableEq β] (G : Graph α
   rw [allTerminalReliability_eq_sum]
   have hprod_split : ∀ (ω₀ : E₀ → Bool) (b₀ : Bool),
       (∏ e : E(G), if mk' ω₀ b₀ e then p e else 1 - p e) =
-        (∏ e : E₀, if ω₀ e then p ⟨e, by rw [hE]; exact Set.mem_insert_of_mem e₀ e.2⟩
-          else 1 - p ⟨e, by rw [hE]; exact Set.mem_insert_of_mem e₀ e.2⟩) *
+        (∏ e : E₀, if ω₀ e then p ⟨e, by rw [hE]; exact Set.mem_insert_of_mem e₀ e.property⟩
+          else 1 - p ⟨e, by rw [hE]; exact Set.mem_insert_of_mem e₀ e.property⟩) *
         (if b₀ then p e₀' else 1 - p e₀') := by
     intro ω₀ b₀
     rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ e₀')]
@@ -661,21 +671,21 @@ private lemma allTerminalReliability_splitOneEdge [DecidableEq β] (G : Graph α
         if b₀ then p e₀' else 1 - p e₀' := by simp [mk', splitOneEdgeConfig, e₀']
     rw [hv0, mul_comm (if b₀ then _ else _)]
     congr 1
-    refine Finset.prod_bij (fun e he ↦ ⟨e.1, by
+    refine Finset.prod_bij (fun e he ↦ ⟨e.val, by
       simp only [Finset.mem_erase, Finset.mem_univ, and_true] at he
-      have hm : e.1 ∈ insert e₀ E₀ := by rw [← hE]; exact e.2
+      have hm : e.val ∈ insert e₀ E₀ := by rw [← hE]; exact e.property
       exact (Set.mem_insert_iff.mp hm).resolve_left (fun h ↦ he (Subtype.ext h))⟩) ?_ ?_ ?_ ?_
     · intro _ _; exact Finset.mem_univ _
     · intro a₁ _ a₂ _ h; exact Subtype.ext (Subtype.mk.inj h)
     · intro e _
-      refine ⟨⟨e.1, by rw [hE]; exact Set.mem_insert_of_mem e₀ e.2⟩, ?_, Subtype.ext rfl⟩
-      have hne' : e.1 ≠ e₀ := fun h ↦ he₀ (h ▸ e.2)
+      refine ⟨⟨e.val, by rw [hE]; exact Set.mem_insert_of_mem e₀ e.property⟩, ?_, Subtype.ext rfl⟩
+      have hne' : e.val ≠ e₀ := fun h ↦ he₀ (h ▸ e.property)
       simp [Finset.mem_erase, Subtype.ext_iff, e₀', hne']
     · intro e he
       simp only [Finset.mem_erase, Finset.mem_univ, and_true] at he
-      have hne' : e.1 ≠ e₀ := fun h ↦ he (Subtype.ext h)
-      have hm : e.1 ∈ E₀ := by
-        have hm' : e.1 ∈ insert e₀ E₀ := by rw [← hE]; exact e.2
+      have hne' : e.val ≠ e₀ := fun h ↦ he (Subtype.ext h)
+      have hm : e.val ∈ E₀ := by
+        have hm' : e.val ∈ insert e₀ E₀ := by rw [← hE]; exact e.property
         exact (Set.mem_insert_iff.mp hm').resolve_left hne'
       simp [mk', splitOneEdgeConfig, hne', hm]
   have hsum_bij :
@@ -692,17 +702,17 @@ private lemma allTerminalReliability_splitOneEdge [DecidableEq β] (G : Graph α
         simpa [mk', splitOneEdgeConfig, e₀'] using h1
       have h0 : x.1 = y.1 := by
         ext e
-        have hne' : e.1 ≠ e₀ := fun h ↦ he₀ (h ▸ e.2)
-        have h2 := congrFun hxy ⟨e.1, by rw [hE]; exact Set.mem_insert_of_mem e₀ e.2⟩
-        simpa [mk', splitOneEdgeConfig, hne', e.2] using h2
+        have hne' : e.val ≠ e₀ := fun h ↦ he₀ (h ▸ e.property)
+        have h2 := congrFun hxy ⟨e.val, by rw [hE]; exact Set.mem_insert_of_mem e₀ e.property⟩
+        simpa [mk', splitOneEdgeConfig, hne', e.property] using h2
       exact Prod.ext h0 hb
-    · refine ⟨(fun e ↦ ω ⟨e.1, by rw [hE]; exact Set.mem_insert_of_mem e₀ e.2⟩, ω e₀'), ?_⟩
+    · refine ⟨(fun e ↦ ω ⟨e.val, by rw [hE]; exact Set.mem_insert_of_mem e₀ e.property⟩, ω e₀'), ?_⟩
       ext e
-      by_cases h : e.1 = e₀
+      by_cases h : e.val = e₀
       · have heq : e = e₀' := Subtype.ext h
         subst heq; simp [mk', splitOneEdgeConfig, e₀']
-      · have hm : e.1 ∈ E₀ := by
-          have hm' : e.1 ∈ insert e₀ E₀ := by rw [← hE]; exact e.2
+      · have hm : e.val ∈ E₀ := by
+          have hm' : e.val ∈ insert e₀ E₀ := by rw [← hE]; exact e.property
           exact (Set.mem_insert_iff.mp hm').resolve_left h
         simp [mk', splitOneEdgeConfig, h, hm]
   rw [hsum_bij, Fintype.sum_prod_type]
@@ -725,7 +735,7 @@ theorem allTerminalReliability_deleteEdges_singleton_parallel (G : Graph α β) 
       (G.deleteEdges ({e₂} : Set β)).allTerminalReliability
         (fun e ↦ @ite ℝ ((e : β) = e₁) (Classical.propDecidable _)
           (parallelReductionProb (p ⟨e₁, he₁⟩) (p ⟨e₂, he₂⟩))
-          (p ⟨e, ((Set.mem_sdiff _).mp e.2).1⟩)) := by
+          (p ⟨e, ((Set.mem_sdiff _).mp e.property).1⟩)) := by
   let : DecidableEq β := Classical.decEq _
   let G' := G.deleteEdges ({e₂} : Set β)
   let E₀ := {e : β // e ∈ E(G) \ {e₁, e₂}}
@@ -733,7 +743,7 @@ theorem allTerminalReliability_deleteEdges_singleton_parallel (G : Graph α β) 
   let p' : E(G') → ℝ := fun e ↦
     @ite ℝ ((e : β) = e₁) (Classical.propDecidable _)
       (parallelReductionProb (p ⟨e₁, he₁⟩) (p ⟨e₂, he₂⟩))
-      (p ⟨e, ((Set.mem_sdiff _).mp e.2).1⟩)
+      (p ⟨e, ((Set.mem_sdiff _).mp e.property).1⟩)
   have he₁_notMem : e₁ ∉ E(G) \ {e₁, e₂} := fun h ↦ h.2 (Set.mem_insert e₁ {e₂})
   have hE' : E(G') = insert e₁ (E(G) \ {e₁, e₂}) := by
     ext e
@@ -746,12 +756,12 @@ theorem allTerminalReliability_deleteEdges_singleton_parallel (G : Graph α β) 
   congr 1
   funext ω₀
   have hprod_eq :
-      (∏ e : E₀, if ω₀ e then p ⟨e, ((Set.mem_sdiff _).mp e.2).1⟩
-        else 1 - p ⟨e, ((Set.mem_sdiff _).mp e.2).1⟩) =
-      (∏ e : E₀, if ω₀ e then p' ⟨e, by rw [hE']; exact Set.mem_insert_of_mem e₁ e.2⟩
-        else 1 - p' ⟨e, by rw [hE']; exact Set.mem_insert_of_mem e₁ e.2⟩) := by
+      (∏ e : E₀, if ω₀ e then p ⟨e, ((Set.mem_sdiff _).mp e.property).1⟩
+        else 1 - p ⟨e, ((Set.mem_sdiff _).mp e.property).1⟩) =
+      (∏ e : E₀, if ω₀ e then p' ⟨e, by rw [hE']; exact Set.mem_insert_of_mem e₁ e.property⟩
+        else 1 - p' ⟨e, by rw [hE']; exact Set.mem_insert_of_mem e₁ e.property⟩) := by
     refine Finset.prod_congr rfl fun e _ ↦ ?_
-    have hnot : e.1 ≠ e₁ := fun h ↦ e.2.2 (by simp [h])
+    have hnot : e.val ≠ e₁ := fun h ↦ e.property.2 (by simp [h])
     simp [p', hnot]
   rw [hprod_eq]
   congr 1
@@ -1072,7 +1082,7 @@ theorem allTerminalReliability_series_reduction (G G' : Graph α β) [Fintype E(
           (fun e ↦ @dite ℝ ((e : β) = e₀) (Classical.propDecidable _)
             (fun _ ↦ seriesReductionProb (p ⟨e₁, he₁⟩) (p ⟨e₂, he₂⟩))
             (fun h ↦ p ⟨e, by
-              have hm : (e : β) ∈ insert e₀ (E(G) \ {e₁, e₂}) := by rw [← hE']; exact e.2
+              have hm : (e : β) ∈ insert e₀ (E(G) \ {e₁, e₂}) := by rw [← hE']; exact e.property
               exact ((Set.mem_insert_iff.mp hm).resolve_left h).1⟩)) := by
   let : DecidableEq β := Classical.decEq _
   let E₀ := {e : β // e ∈ E(G) \ {e₁, e₂}}
@@ -1081,7 +1091,7 @@ theorem allTerminalReliability_series_reduction (G G' : Graph α β) [Fintype E(
     @dite ℝ ((e : β) = e₀) (Classical.propDecidable _)
       (fun _ ↦ seriesReductionProb (p ⟨e₁, he₁⟩) (p ⟨e₂, he₂⟩))
       (fun h ↦ p ⟨e, by
-        have hm : (e : β) ∈ insert e₀ (E(G) \ {e₁, e₂}) := by rw [← hE']; exact e.2
+        have hm : (e : β) ∈ insert e₀ (E(G) \ {e₁, e₂}) := by rw [← hE']; exact e.property
         exact ((Set.mem_insert_iff.mp hm).resolve_left h).1⟩)
   have he₀_notMem : e₀ ∉ E(G) \ {e₁, e₂} := fun h ↦ he₀ h.1
   have hu_mem : u ∈ V(G') := by rw [hV']; exact ⟨hlink₁.right_mem, hwu.symm⟩
@@ -1091,12 +1101,12 @@ theorem allTerminalReliability_series_reduction (G G' : Graph α β) [Fintype E(
   congr 1
   funext ω₀
   have hprod_eq :
-      (∏ e : E₀, if ω₀ e then p ⟨e, ((Set.mem_sdiff _).mp e.2).1⟩
-        else 1 - p ⟨e, ((Set.mem_sdiff _).mp e.2).1⟩) =
-      (∏ e : E₀, if ω₀ e then p' ⟨e, by rw [hE']; exact Set.mem_insert_of_mem e₀ e.2⟩
-        else 1 - p' ⟨e, by rw [hE']; exact Set.mem_insert_of_mem e₀ e.2⟩) := by
+      (∏ e : E₀, if ω₀ e then p ⟨e, ((Set.mem_sdiff _).mp e.property).1⟩
+        else 1 - p ⟨e, ((Set.mem_sdiff _).mp e.property).1⟩) =
+      (∏ e : E₀, if ω₀ e then p' ⟨e, by rw [hE']; exact Set.mem_insert_of_mem e₀ e.property⟩
+        else 1 - p' ⟨e, by rw [hE']; exact Set.mem_insert_of_mem e₀ e.property⟩) := by
     refine Finset.prod_congr rfl fun e _ ↦ ?_
-    have hnot : e.1 ≠ e₀ := fun h ↦ he₀_notMem (h ▸ e.2)
+    have hnot : e.val ≠ e₀ := fun h ↦ he₀_notMem (h ▸ e.property)
     simp [p', hnot]
   rw [hprod_eq, ← mul_assoc, mul_comm (parallelReductionProb _ _), mul_assoc]
   congr 1
@@ -1311,7 +1321,7 @@ theorem exists_parallel_reduction_witness :
   let G : Graph (Fin 2) (Fin 2) := Graph.banana 0 1 Set.univ
   have he0 : (0 : Fin 2) ∈ E(G) := by simp [G]
   have he1 : (1 : Fin 2) ∈ E(G) := by simp [G]
-  let p : E(G) → ℝ := fun e ↦ if e.1 = 0 then 1 / 2 else 1 / 3
+  let p : E(G) → ℝ := fun e ↦ if e.val = 0 then 1 / 2 else 1 / 3
   refine ⟨G, inferInstance, p, ?_⟩
   have hred := allTerminalReliability_deleteEdges_singleton_parallel G he0 he1
     (by decide : (0 : Fin 2) ≠ 1) (by simp [G] : G.IsLink 0 0 1) (by simp [G] : G.IsLink 1 0 1) p
@@ -1368,7 +1378,7 @@ theorem exists_series_reduction_witness :
         · simp }
   have he0 : (0 : Fin 3) ∈ E(G) := by simp [G]
   have he1 : (1 : Fin 3) ∈ E(G) := by simp [G]
-  let p : E(G) → ℝ := fun e ↦ if e.1 = 0 then 1 / 2 else 2 / 3
+  let p : E(G) → ℝ := fun e ↦ if e.val = 0 then 1 / 2 else 2 / 3
   refine ⟨G, inferInstance, p, ?_⟩
   let G' : Graph (Fin 3) (Fin 3) := Graph.banana 0 2 {2}
   have hred := allTerminalReliability_series_reduction G G' he0 he1
@@ -1396,7 +1406,7 @@ theorem exists_series_reduction_witness :
             have hm : (e : Fin 3) ∈ insert 2 (E(G) \ {0, 1}) := by
               have hE' : E(G') = insert 2 (E(G) \ {0, 1}) := by
                 ext x; fin_cases x <;> simp [G, G']
-              rw [← hE']; exact e.2
+              rw [← hE']; exact e.property
             exact ((Set.mem_insert_iff.mp hm).resolve_left h).1⟩)) =
       G'.allTerminalReliability (fun _ ↦ seriesReductionProb (p ⟨0, he0⟩) (p ⟨1, he1⟩)) := by
     congr 1

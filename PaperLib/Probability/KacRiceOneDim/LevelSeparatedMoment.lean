@@ -24,6 +24,12 @@ covariance regularity, publicly re-exporting
 
 - `ProbabilityTheory`: `lintegral_ncard_upcrossing_mul_Icc_disjoint_eq`,
   `lintegral_ncard_levelSet_mul_Icc_disjoint_eq`
+
+## References
+
+* Shivang Rawat, Flaviano Morone, David J. Heeger, Stefano Martiniani, *Exact Variance and Fano
+  Factor for Arbitrary Level Crossings in Stationary Gaussian Processes*, arXiv:2605.25278
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

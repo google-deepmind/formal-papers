@@ -33,6 +33,11 @@ Pang--Talreja--Whitt, 2007).
   Poisson-network sample paths at every integer scale $n \ge 1$.
 - `ProbabilityTheory.not_isPoissonNetworkPath_const_one_zero`: counterexample showing that an
   initial-state mismatch precludes solving the time-changed network equation.
+
+## References
+
+* Andrew Daw, Chloe Pache, Angela Zhou, *Due Process on Hold: A Queueing Framework for Improving
+  Access in SNAP*, arXiv:2605.15165 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -69,10 +74,10 @@ private lemma stronglyMeasurable_cadlag_max [NormedAddCommGroup E] {f : ℝ → 
     simpa using tendsto_const_nhds.add
       (tendsto_pow_atTop_nhds_zero_of_lt_one (by positivity : (0 : ℝ) ≤ 1 / 2) (by norm_num))
   exact (hf.isRightContinuous ⟨s, hs⟩).tendsto.comp
-    (tendsto_nhdsWithin_iff.mpr ⟨tendsto_subtype_rng.mpr htend_real,
+    (tendsto_nhdsWithin_iff.mpr ⟨NNReal.tendsto_coe.mp htend_real,
       Filter.Eventually.of_forall fun k ↦
         show (⟨s, hs⟩ : ℝ≥0) < ⟨_, le_of_lt (hs.trans_lt (hgt k))⟩ from
-          Subtype.mk_lt_mk.mpr (hgt k)⟩)
+          Nonneg.mk_lt_mk.mpr (hgt k)⟩)
 
 private lemma exists_norm_le_on_Icc_of_isCadlag [NormedAddCommGroup E] {f : ℝ → E}
     (hf : IsCadlag (fun t : ℝ≥0 ↦ f (t : ℝ))) {T : ℝ} (hT : 0 ≤ T) :
@@ -81,7 +86,7 @@ private lemma exists_norm_le_on_Icc_of_isCadlag [NormedAddCommGroup E] {f : ℝ 
     (isCompact_Icc (a := (0 : ℝ≥0)) (b := ⟨T, hT⟩))).subset_closedBall (0 : E)
   refine ⟨max C 0, le_max_right _ _, fun t ht ↦ ?_⟩
   exact (mem_closedBall_zero_iff.mp
-    (hC ⟨⟨t, ht.1⟩, ⟨Subtype.mk_le_mk.mpr ht.1, Subtype.mk_le_mk.mpr ht.2⟩, rfl⟩)).trans
+    (hC ⟨⟨t, ht.1⟩, ⟨NNReal.coe_le_coe.mp ht.1, NNReal.coe_le_coe.mp ht.2⟩, rfl⟩)).trans
     (le_max_left _ _)
 
 private lemma intervalIntegrable_of_isCadlag [NormedAddCommGroup E] {f : ℝ → E}
@@ -212,7 +217,7 @@ private lemma nextJumpDuration_spec [Finite ι] {r : ι → E → ℝ} {N : ι �
         rw [NNReal.dist_eq, show (w_nn : ℝ) = w from rfl, show (u₀_nn : ℝ) = u₀ from rfl,
           abs_of_nonneg (sub_nonneg.mpr hw1)]; linarith
       have hsmall0 : dist (N i (w_nn : ℝ)) (N i (u₀_nn : ℝ)) < 1 / 2 :=
-        hδ hdist (show u₀_nn < w_nn from Subtype.mk_lt_mk.mpr hlt)
+        hδ hdist (show u₀_nn < w_nn from NNReal.coe_lt_coe.mp hlt)
       have hsmall : |N i w - N i u₀| < 1 / 2 := by rwa [Real.dist_eq] at hsmall0
       have hge : N i u₀ ≤ N i w := hN_mono i hu₀ (hu₀.trans hw1) hw1
       by_contra hne
@@ -590,12 +595,13 @@ theorem exists_isPoissonNetworkPath [Fintype ι] [NormedAddCommGroup E] [NormedS
   have hX_cadlag : IsCadlag (fun t : ℝ≥0 ↦ X (t : ℝ)) := by
     refine ⟨fun t ↦ ?_, fun t ↦ ?_⟩
     · set k := idxOf (t : ℝ)
-      have hspec' := hidx_spec (t : ℝ) t.2; have hprior := hprior_idxOf (t : ℝ) t.2
+      have hspec' := hidx_spec (t : ℝ) t.val_nonneg
+      have hprior := hprior_idxOf (t : ℝ) t.val_nonneg
       refine tendsto_nhds_of_eventually_eq ?_
       rcases hspec'.2 with hlt | hnone
       · rw [eventually_nhdsWithin_iff]
         filter_upwards [Iio_mem_nhds (show t < ⟨(st (k + 1)).time, (hinv (k + 1)).1⟩ from
-            Subtype.mk_lt_mk.mpr hlt)] with s hs hgt
+            NNReal.coe_lt_coe.mp hlt)] with s hs hgt
         dsimp only [X]
         rw [hidx_before k hprior (s : ℝ)
           ⟨hspec'.1.trans (NNReal.coe_lt_coe.mpr hgt).le, NNReal.coe_lt_coe.mpr hs⟩]
@@ -607,11 +613,12 @@ theorem exists_isPoissonNetworkPath [Fintype ι] [NormedAddCommGroup E] [NormedS
       · have ht0' : t = 0 := by ext; exact ht0
         subst ht0'
         have hIio : Iio (0 : ℝ≥0) = ∅ := Set.eq_empty_of_forall_notMem fun x hx ↦
-          not_lt_of_ge (show (0 : ℝ≥0) ≤ x from x.2) hx
+          not_lt_of_ge (show (0 : ℝ≥0) ≤ x from x.val_nonneg) hx
         refine ⟨X 0, ?_⟩
         rw [nhdsWithin, hIio, Filter.principal_empty, inf_bot_eq]; exact tendsto_bot
       · set k := idxOf (t : ℝ)
-        have hspec' := hidx_spec (t : ℝ) t.2; have hprior := hprior_idxOf (t : ℝ) t.2
+        have hspec' := hidx_spec (t : ℝ) t.val_nonneg
+        have hprior := hprior_idxOf (t : ℝ) t.val_nonneg
         rcases eq_or_lt_of_le hspec'.1 with heq | hlt_left
         · have hk_pos : 0 < k := by
             by_contra h0; have hk0 : idxOf (t : ℝ) = 0 := Nat.eq_zero_of_not_pos h0
@@ -632,7 +639,7 @@ theorem exists_isPoissonNetworkPath [Fintype ι] [NormedAddCommGroup E] [NormedS
           refine ⟨(st (k - 1)).state, tendsto_nhds_of_eventually_eq ?_⟩
           rw [eventually_nhdsWithin_iff]
           have hprev_nn : (⟨(st (k - 1)).time, (hinv (k - 1)).1⟩ : ℝ≥0) < t :=
-            Subtype.mk_lt_mk.mpr hprev_lt
+            NNReal.coe_lt_coe.mp hprev_lt
           filter_upwards [Ioi_mem_nhds hprev_nn] with s hs hlt_s
           have hs_mem : (s : ℝ) ∈ Ico (st (k - 1)).time (st (k - 1 + 1)).time :=
             ⟨(NNReal.coe_lt_coe.mpr hs).le, by rw [hk1, heq]; exact NNReal.coe_lt_coe.mpr hlt_s⟩
@@ -642,7 +649,7 @@ theorem exists_isPoissonNetworkPath [Fintype ι] [NormedAddCommGroup E] [NormedS
         · refine ⟨(st k).state, tendsto_nhds_of_eventually_eq ?_⟩
           rw [eventually_nhdsWithin_iff]
           filter_upwards [Ioi_mem_nhds (show (⟨(st k).time, (hinv k).1⟩ : ℝ≥0) < t from
-              Subtype.mk_lt_mk.mpr hlt_left)] with s hs hlt_s
+              NNReal.coe_lt_coe.mp hlt_left)] with s hs hlt_s
           rcases hspec'.2 with hlt_r | hnone
           · dsimp only [X]
             rw [hidx_before k hprior (s : ℝ)

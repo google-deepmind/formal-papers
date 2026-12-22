@@ -62,6 +62,8 @@ coordinates, and the Kerr/Schwarzschild gravitational Starobinsky–Teukolsky co
   Post-Minkowskian Expansion*, Prog. Theor. Phys. 96 (1996), 549–566.
 * Y. Choquet-Bruhat, *General Relativity and the Einstein Equations*, Oxford Univ. Press (2008).
 * R. Penrose, W. Rindler, *Spinors and Space-Time*, Cambridge University Press (1984).
+* Bjørn Jensen, *A novel isospectral deformation chain in supersymmetric quantum mechanics*,
+  arXiv:1208.1243 (2012) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -552,29 +554,30 @@ $V^+_\beta$. -/
 def darbouxEigenmodeLinearEquiv (β : ℝ → ℂ) (hβ : Differentiable ℝ β) {μ : ℂ} (hμ : μ ≠ 0) :
     schrodingerEigenmodeSubmodule (riccatiMinusPotential β) μ ≃ₗ[ℂ]
       schrodingerEigenmodeSubmodule (riccatiPlusPotential β) μ where
-  toFun u := ⟨darbouxForwardOp β u.1, u.2.darbouxForwardOp isOpen_univ hβ.differentiableOn⟩
+  toFun u := ⟨darbouxForwardOp β u.val, u.property.darbouxForwardOp isOpen_univ hβ.differentiableOn⟩
   map_add' u v := by
-    ext x; exact darbouxForwardOp_add β (u.2.1.differentiableAt univ_mem)
-      (v.2.1.differentiableAt univ_mem)
-  map_smul' c u := by ext x; exact darbouxForwardOp_smul β c u.1 x
-  invFun v := ⟨μ⁻¹ • darbouxBackwardOp β v.1,
-    (v.2.darbouxBackwardOp isOpen_univ hβ.differentiableOn).smul μ⁻¹⟩
+    ext x; exact darbouxForwardOp_add β (u.property.1.differentiableAt univ_mem)
+      (v.property.1.differentiableAt univ_mem)
+  map_smul' c u := by ext x; exact darbouxForwardOp_smul β c u.val x
+  invFun v := ⟨μ⁻¹ • darbouxBackwardOp β v.val,
+    (v.property.darbouxBackwardOp isOpen_univ hβ.differentiableOn).smul μ⁻¹⟩
   left_inv u := by
     ext x; exact eqOn_inv_smul_darbouxBackwardOp_darbouxForwardOp
-      isOpen_univ hβ.differentiableOn hμ u.2 (mem_univ x)
+      isOpen_univ hβ.differentiableOn hμ u.property (mem_univ x)
   right_inv v := by
     ext x; exact eqOn_darbouxForwardOp_inv_smul_darbouxBackwardOp
-      isOpen_univ hβ.differentiableOn hμ v.2 (mem_univ x)
+      isOpen_univ hβ.differentiableOn hμ v.property (mem_univ x)
 
 /-- Forward map evaluation of `darbouxEigenmodeLinearEquiv` as `darbouxForwardOp`. -/
 @[simp] theorem darbouxEigenmodeLinearEquiv_apply (β : ℝ → ℂ) (hβ : Differentiable ℝ β)
     {μ : ℂ} (hμ : μ ≠ 0) (u : schrodingerEigenmodeSubmodule (riccatiMinusPotential β) μ) :
-    (darbouxEigenmodeLinearEquiv β hβ hμ u : ℝ → ℂ) = darbouxForwardOp β u.1 := (rfl)
+    (darbouxEigenmodeLinearEquiv β hβ hμ u : ℝ → ℂ) = darbouxForwardOp β u.val := (rfl)
 
 /-- Inverse map evaluation of `darbouxEigenmodeLinearEquiv` as `μ⁻¹ • darbouxBackwardOp`. -/
 @[simp] theorem darbouxEigenmodeLinearEquiv_symm_apply (β : ℝ → ℂ) (hβ : Differentiable ℝ β)
     {μ : ℂ} (hμ : μ ≠ 0) (v : schrodingerEigenmodeSubmodule (riccatiPlusPotential β) μ) :
-    ((darbouxEigenmodeLinearEquiv β hβ hμ).symm v : ℝ → ℂ) = μ⁻¹ • darbouxBackwardOp β v.1 := (rfl)
+    ((darbouxEigenmodeLinearEquiv β hβ hμ).symm v : ℝ → ℂ) = μ⁻¹ • darbouxBackwardOp β v.val :=
+      (rfl)
 
 /-! ### Wronskian Scaling Under Darboux Transformations -/
 

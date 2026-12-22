@@ -42,6 +42,11 @@ the Riemannian Christoffel connection (`riemannianChristoffel`, `contDiffOn_riem
   `dotProduct_mulVec_randersSSharp`, `inner_randersSVec_eq_inner_randersSSharp`.
 - **Witnesses**: `randersNorm_const_witness`, `busemannHausdorffSigma_randersNorm_witness`,
   `isClosedOneFormOn_const_witness`.
+
+## References
+
+* Ashok Kumar, Hemangi Madhusudan Shah, Bankteshwar Tiwari, *The Funk-Finsler Structure in the
+  Constant Curvature Spaces*, arXiv:2502.16149 (2025) (source licensed under CC0 1.0).
 -/
 
 public section

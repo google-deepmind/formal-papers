@@ -54,6 +54,11 @@ Every declaration in this module is proved under standard Lean axioms (`propext`
   `Nat.HeathBrownThreePrimesProperty.exists_isArtinPrimitiveRoot_of_three_primes`,
   `Nat.HeathBrownThreePrimesProperty.at_most_two_exceptional_primes`,
   `Nat.HeathBrownThreePrimesProperty.infinite_mutual_primitive_root_primes`.
+
+## References
+
+* Craig Costello, Gaurish Korpal, *On pairs of primes with small order reciprocity*,
+  arXiv:2608.03268 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

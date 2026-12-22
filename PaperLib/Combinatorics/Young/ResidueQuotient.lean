@@ -4,6 +4,8 @@ public import PaperLib.Combinatorics.Young.Abacus
 public import Mathlib.Data.Rat.Floor
 public import Mathlib.Order.Int.ConditionallyCompleteOrder
 
+import PaperLib.Combinatorics.Young.CoreHookProduct
+
 /-!
 # Residue Diagrams, Garvan–Kim–Stanton Words, and Core–Quotient Conjugation
 
@@ -67,6 +69,11 @@ bounded largest-part characterizations, and diagram conjugation symmetry:
   `YoungDiagram.isCore_transpose_eq_self_iff_residueDiff`,
   `YoungDiagram.tQuotient_mid_transpose_of_odd`: conjugation symmetry of $t$-cores and
   $t$-quotients and concrete $(10, 7, 4, 3)$ witnesses.
+
+## References
+
+* Alexander Berkovich, Aritram Dhar, *On partitions with bounded largest part and fixed integral
+  GBG-rank modulo primes*, arXiv:2312.15117 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -217,7 +224,7 @@ theorem sum_residueDiff_range_eq_zero (t : ℕ) (μ : YoungDiagram) :
 
 /-- The cyclic residue differences sum to $0$ over `Fin t`. -/
 theorem sum_residueDiff_fin_eq_zero (t : ℕ) (μ : YoungDiagram) :
-    ∑ i : Fin t, μ.residueDiff t i.1 = 0 := by
+    ∑ i : Fin t, μ.residueDiff t i.val = 0 := by
   rw [Fin.sum_univ_eq_sum_range (fun i ↦ μ.residueDiff t i), μ.sum_residueDiff_range_eq_zero t]
 
 /-- Under transposition, for $i < t$, $n_i(\mu', t) = -n_{t - 1 - i}(\mu, t)$. -/
@@ -329,7 +336,7 @@ theorem exposedRegions_pred_eq_abacusRunner_zero {t : ℕ} (ht : 1 ≤ t) (μ : 
 theorem forall_exposedRegions_eq_iff {t : ℕ} (ht : 1 ≤ t) {μ₁ μ₂ : YoungDiagram} :
     (∀ i < t, μ₁.exposedRegions t i = μ₂.exposedRegions t i) ↔ μ₁ = μ₂ := by
   refine ⟨fun h ↦ ?_, fun h _ _ ↦ h ▸ rfl⟩
-  have hrun : ∀ r : Fin t, μ₁.abacusRunner t r.1 = μ₂.abacusRunner t r.1 := fun ⟨r, hr⟩ ↦ by
+  have hrun : ∀ r : Fin t, μ₁.abacusRunner t r.val = μ₂.abacusRunner t r.val := fun ⟨r, hr⟩ ↦ by
     rcases r with _ | i
     · rw [← exposedRegions_pred_eq_abacusRunner_zero ht,
         ← exposedRegions_pred_eq_abacusRunner_zero ht, h (t - 1) (by omega)]
@@ -409,39 +416,39 @@ theorem tCore_def (t : ℕ) (ht : 1 ≤ t) (μ : YoungDiagram) :
 /-- The **Garvan–Kim–Stanton $t$-quotient** $\hat{\mu} : \mathrm{Fin}\, t \to \mathrm{YoungDiagram}$
 of `μ` ($1 \le t$), defined by $\hat{\mu}_i = \nu_{(i + 1) \bmod t}'$. -/
 noncomputable def tQuotient (t : ℕ) (ht : 1 ≤ t) (μ : YoungDiagram) : Fin t → YoungDiagram :=
-  fun i ↦ ((pCoreQuotientEquiv t ht μ).2 ⟨(i.1 + 1) % t, Nat.mod_lt _ ht⟩).transpose
+  fun i ↦ ((pCoreQuotientEquiv t ht μ).2 ⟨(i.val + 1) % t, Nat.mod_lt _ ht⟩).transpose
 
 /-- Definitional formula for `YoungDiagram.tQuotient`. -/
 theorem tQuotient_def (t : ℕ) (ht : 1 ≤ t) (μ : YoungDiagram) :
     μ.tQuotient t ht =
-      fun i ↦ ((pCoreQuotientEquiv t ht μ).2 ⟨(i.1 + 1) % t, Nat.mod_lt _ ht⟩).transpose := (rfl)
+      fun i ↦ ((pCoreQuotientEquiv t ht μ).2 ⟨(i.val + 1) % t, Nat.mod_lt _ ht⟩).transpose := (rfl)
 
 /-- Pointwise evaluation formula for `YoungDiagram.tQuotient`. -/
 theorem tQuotient_apply (t : ℕ) (ht : 1 ≤ t) (μ : YoungDiagram) (i : Fin t) :
     μ.tQuotient t ht i =
-      ((pCoreQuotientEquiv t ht μ).2 ⟨(i.1 + 1) % t, Nat.mod_lt _ ht⟩).transpose := (rfl)
+      ((pCoreQuotientEquiv t ht μ).2 ⟨(i.val + 1) % t, Nat.mod_lt _ ht⟩).transpose := (rfl)
 
 private theorem transpose_bot_eq : (⊥ : YoungDiagram).transpose = ⊥ := by
   ext c; simp
 
 private def finShiftEquiv (t : ℕ) (ht : 1 ≤ t) : Fin t ≃ Fin t where
-  toFun i := ⟨(i.1 + 1) % t, Nat.mod_lt _ ht⟩
-  invFun r := ⟨(r.1 + t - 1) % t, Nat.mod_lt _ ht⟩
+  toFun i := ⟨(i.val + 1) % t, Nat.mod_lt _ ht⟩
+  invFun r := ⟨(r.val + t - 1) % t, Nat.mod_lt _ ht⟩
   left_inv i := by
     ext; dsimp only
-    by_cases hlt : i.1 + 1 < t
-    · rw [Nat.mod_eq_of_lt hlt, show i.1 + 1 + t - 1 = t + i.1 by omega, Nat.add_mod_left,
-        Nat.mod_eq_of_lt i.2]
-    · rw [show i.1 + 1 = t by omega, Nat.mod_self, zero_add, Nat.mod_eq_of_lt (by omega)]; omega
+    by_cases hlt : i.val + 1 < t
+    · rw [Nat.mod_eq_of_lt hlt, show i.val + 1 + t - 1 = t + i.val by omega, Nat.add_mod_left,
+        Nat.mod_eq_of_lt i.isLt]
+    · rw [show i.val + 1 = t by omega, Nat.mod_self, zero_add, Nat.mod_eq_of_lt (by omega)]; omega
   right_inv r := by
     ext; dsimp only
-    rcases eq_or_lt_of_le (Nat.zero_le r.1) with hr0 | hrpos
-    · have hr0' : r.1 = 0 := hr0.symm
+    rcases eq_or_lt_of_le (Nat.zero_le r.val) with hr0 | hrpos
+    · have hr0' : r.val = 0 := hr0.symm
       rw [hr0', zero_add, Nat.mod_eq_of_lt (by omega : t - 1 < t),
         show t - 1 + 1 = t by omega, Nat.mod_self]
-    · rw [show r.1 + t - 1 = t + (r.1 - 1) by omega, Nat.add_mod_left,
-        Nat.mod_eq_of_lt (by omega : r.1 - 1 < t), show r.1 - 1 + 1 = r.1 by omega,
-        Nat.mod_eq_of_lt r.2]
+    · rw [show r.val + t - 1 = t + (r.val - 1) by omega, Nat.add_mod_left,
+        Nat.mod_eq_of_lt (by omega : r.val - 1 < t), show r.val - 1 + 1 = r.val by omega,
+        Nat.mod_eq_of_lt r.isLt]
 
 private def quotReindexEquiv (t : ℕ) (ht : 1 ≤ t) :
     (Fin t → YoungDiagram) ≃ (Fin t → YoungDiagram) where
@@ -510,44 +517,52 @@ theorem tQuotient_bot (t : ℕ) (ht : 1 ≤ t) :
 /-- **Weight identity for the Garvan–Kim–Stanton decomposition**: for $1 \le t$,
 $|\mu| = |\mu_{\text{$t$-core}}| + t \sum_{i = 0}^{t - 1} |\hat{\mu}_i|$. -/
 theorem card_eq_card_tCore_add_mul_sum_tQuotient (t : ℕ) (ht : 1 ≤ t) (μ : YoungDiagram) :
-    μ.card = (μ.tCore t ht).1.card + t * ∑ i : Fin t, (μ.tQuotient t ht i).card := by
+    μ.card = (μ.tCore t ht).val.card + t * ∑ i : Fin t, (μ.tQuotient t ht i).card := by
   rw [card_eq_card_pCore_add_mul_sum_pQuotient t ht μ, tCore_def]
   congr 2; symm
   refine (Finset.sum_congr rfl fun i _ ↦ ?_).trans
     (Equiv.sum_comp (finShiftEquiv t ht) fun r ↦ ((pCoreQuotientEquiv t ht μ).2 r).card)
   rw [tQuotient_apply, card_transpose]; rfl
 
-private noncomputable def gksCharge (t : ℕ) (ht : 1 ≤ t) (μ : YoungDiagram) (i : Fin t) : ℤ :=
-  μ.pAbacusCharge t ht ⟨(i.1 + 1) % t, Nat.mod_lt _ ht⟩ + if i.1 + 1 < t then 1 else 0
-
 private theorem exposedRegions_eq_of_runner (t : ℕ) (ht : 1 ≤ t) (μ ν : YoungDiagram) (c : ℤ)
-    (i : Fin t) (hrun : μ.abacusRunner t ((i.1 + 1) % t) = ν.shiftedBetaSet c) :
-    μ.exposedRegions t i.1 = ν.shiftedBetaSet (c + if i.1 + 1 < t then 1 else 0) := by
+    (i : Fin t) (hrun : μ.abacusRunner t ((i.val + 1) % t) = ν.shiftedBetaSet c) :
+    μ.exposedRegions t i.val = ν.shiftedBetaSet (c + if i.val + 1 < t then 1 else 0) := by
   ext r
-  by_cases hlt : i.1 + 1 < t
+  by_cases hlt : i.val + 1 < t
   · rw [ite_eq_left hlt, mem_exposedRegions_iff_mem_abacusRunner_add_one,
       ← Nat.mod_eq_of_lt hlt, hrun, mem_shiftedBetaSet_iff, mem_shiftedBetaSet_iff]
     exact exists_congr fun _ ↦ ⟨fun h ↦ by linarith, fun h ↦ by linarith⟩
-  · rw [ite_eq_right hlt, add_zero, show i.1 = t - 1 by omega,
+  · rw [ite_eq_right hlt, add_zero, show i.val = t - 1 by omega,
       mem_exposedRegions_pred_iff_mem_abacusRunner_zero ht,
-      ← (by rw [show i.1 + 1 = t by omega, Nat.mod_self] : (i.1 + 1) % t = 0), hrun]
+      ← (by rw [show i.val + 1 = t by omega, Nat.mod_self] : (i.val + 1) % t = 0), hrun]
 
-private theorem exposedRegions_eq_shiftedBetaSet_gksCharge (t : ℕ) (ht : 1 ≤ t) (μ : YoungDiagram)
+private theorem coreZeroSumCharge_eq_pAbacusCharge_add (t : ℕ) (ht : 1 ≤ t) (μ : YoungDiagram)
     (i : Fin t) :
-    μ.exposedRegions t i.1 =
-      (μ.tQuotient t ht i).transpose.shiftedBetaSet (gksCharge t ht μ i) := by
-  rw [tQuotient_apply, transpose_transpose, gksCharge]
-  exact exposedRegions_eq_of_runner t ht μ _ _ i
-    (abacusRunner_eq_shiftedBetaSet_pCoreQuotientEquiv t ht μ ⟨(i.1 + 1) % t, Nat.mod_lt _ ht⟩)
+    μ.coreZeroSumCharge t ht i =
+      μ.pAbacusCharge t ht ⟨(i.val + 1) % t, Nat.mod_lt _ ht⟩ + if i.val + 1 < t then 1 else 0 := by
+  by_cases hlt : i.val + 1 < t
+  · rw [coreZeroSumCharge_of_add_one_lt ht μ hlt, ite_eq_left hlt]
+    congr 2; exact Fin.ext (Nat.mod_eq_of_lt hlt).symm
+  · have heq : i.val + 1 = t := by have := i.isLt; omega
+    rw [coreZeroSumCharge_of_add_one_eq ht μ heq, ite_eq_right hlt, add_zero]
+    congr 1; exact Fin.ext (by simp [heq])
 
-private theorem exposedRegions_tCore_eq_shiftedBetaSet_gksCharge (t : ℕ) (ht : 1 ≤ t)
+private theorem exposedRegions_eq_shiftedBetaSet_coreZeroSumCharge (t : ℕ) (ht : 1 ≤ t)
     (μ : YoungDiagram) (i : Fin t) :
-    (μ.tCore t ht).1.exposedRegions t i.1 =
-      (⊥ : YoungDiagram).shiftedBetaSet (gksCharge t ht μ i) := by
-  rw [tCore_def, gksCharge]
+    μ.exposedRegions t i.val =
+      (μ.tQuotient t ht i).transpose.shiftedBetaSet (μ.coreZeroSumCharge t ht i) := by
+  rw [tQuotient_apply, transpose_transpose, coreZeroSumCharge_eq_pAbacusCharge_add]
+  exact exposedRegions_eq_of_runner t ht μ _ _ i
+    (abacusRunner_eq_shiftedBetaSet_pCoreQuotientEquiv t ht μ ⟨(i.val + 1) % t, Nat.mod_lt _ ht⟩)
+
+private theorem exposedRegions_tCore_eq_shiftedBetaSet_coreZeroSumCharge (t : ℕ) (ht : 1 ≤ t)
+    (μ : YoungDiagram) (i : Fin t) :
+    (μ.tCore t ht).val.exposedRegions t i.val =
+      (⊥ : YoungDiagram).shiftedBetaSet (μ.coreZeroSumCharge t ht i) := by
+  rw [tCore_def, coreZeroSumCharge_eq_pAbacusCharge_add]
   exact exposedRegions_eq_of_runner t ht _ ⊥ _ i
     (abacusRunner_pCoreQuotientEquiv_fst_eq_shiftedBetaSet_bot t ht μ
-      ⟨(i.1 + 1) % t, Nat.mod_lt _ ht⟩)
+      ⟨(i.val + 1) % t, Nat.mod_lt _ ht⟩)
 
 private theorem mayaCutoffFinset_shiftedBetaSet_eq (c : ℤ) (ν : YoungDiagram) {M B : ℤ}
     (hM : M ≤ c - (ν.colLen 0 : ℤ)) (hB : (ν.rowLen 0 : ℤ) + c ≤ B) :
@@ -593,20 +608,20 @@ private theorem residueCount_erase_corner (t : ℕ) {μ : YoungDiagram} {x : ℕ
 private theorem card_sdiff_cutoff_of_unique_diff {t : ℕ} (ht : 1 ≤ t) (i : Fin t) (A₁ A₂ : Set ℤ)
     (z M B : ℤ) (hz_in : z ∈ A₁) (hz_out : z ∉ A₂) (hother : ∀ w ≠ z, w ∈ A₁ → w ∈ A₂)
     (hM : M ≤ z / (t : ℤ) + 1) (hB : z / (t : ℤ) + 1 ≤ B) :
-    ((Abacus.mayaCutoffFinset {r : ℤ | (t : ℤ) * (r - 1) + (i.1 : ℤ) ∈ A₁} M B \
-      Abacus.mayaCutoffFinset {r : ℤ | (t : ℤ) * (r - 1) + (i.1 : ℤ) ∈ A₂} M B).card : ℤ) =
-      if z % (t : ℤ) = (i.1 : ℤ) then 1 else 0 := by
-  set S := Abacus.mayaCutoffFinset {r : ℤ | (t : ℤ) * (r - 1) + (i.1 : ℤ) ∈ A₁} M B \
-    Abacus.mayaCutoffFinset {r : ℤ | (t : ℤ) * (r - 1) + (i.1 : ℤ) ∈ A₂} M B
-  by_cases hmod : z % (t : ℤ) = (i.1 : ℤ)
-  · have hdiv : (t : ℤ) * ((z / (t : ℤ) + 1) - 1) + (i.1 : ℤ) = z := by
+    ((Abacus.mayaCutoffFinset {r : ℤ | (t : ℤ) * (r - 1) + (i.val : ℤ) ∈ A₁} M B \
+      Abacus.mayaCutoffFinset {r : ℤ | (t : ℤ) * (r - 1) + (i.val : ℤ) ∈ A₂} M B).card : ℤ) =
+      if z % (t : ℤ) = (i.val : ℤ) then 1 else 0 := by
+  set S := Abacus.mayaCutoffFinset {r : ℤ | (t : ℤ) * (r - 1) + (i.val : ℤ) ∈ A₁} M B \
+    Abacus.mayaCutoffFinset {r : ℤ | (t : ℤ) * (r - 1) + (i.val : ℤ) ∈ A₂} M B
+  by_cases hmod : z % (t : ℤ) = (i.val : ℤ)
+  · have hdiv : (t : ℤ) * ((z / (t : ℤ) + 1) - 1) + (i.val : ℤ) = z := by
       simpa only [add_sub_cancel_right, hmod] using Int.mul_ediv_add_emod z (t : ℤ)
     have hS : S = {z / (t : ℤ) + 1} := by
       ext r
       simp only [S, Finset.mem_sdiff, Abacus.mem_mayaCutoffFinset, Set.mem_ofPred_eq,
         Finset.mem_singleton]
       refine ⟨fun ⟨⟨hbnd, hin⟩, hout⟩ ↦ ?_, fun hr ↦ ?_⟩
-      · have heq : (t : ℤ) * (r - 1) + (i.1 : ℤ) = z := by
+      · have heq : (t : ℤ) * (r - 1) + (i.val : ℤ) = z := by
           by_contra hne; exact hout ⟨hbnd, hother _ hne hin⟩
         have hmul : (t : ℤ) * (r - 1) = (t : ℤ) * (z / (t : ℤ)) := by linarith
         linarith [mul_left_cancel₀ (by omega : (t : ℤ) ≠ 0) hmul]
@@ -616,16 +631,17 @@ private theorem card_sdiff_cutoff_of_unique_diff {t : ℕ} (ht : 1 ≤ t) (i : F
   · have hS : S = ∅ := by
       refine Finset.eq_empty_of_forall_notMem fun r hr ↦ ?_
       simp only [S, Finset.mem_sdiff, Abacus.mem_mayaCutoffFinset, Set.mem_ofPred_eq] at hr
-      have hne : (t : ℤ) * (r - 1) + (i.1 : ℤ) ≠ z := fun heq ↦ hmod <| by
-        rw [← heq, Int.mul_add_emod_self_left, Int.emod_eq_of_lt (by omega) (by have := i.2; omega)]
+      have hne : (t : ℤ) * (r - 1) + (i.val : ℤ) ≠ z := fun heq ↦ hmod <| by
+        rw [← heq, Int.mul_add_emod_self_left,
+          Int.emod_eq_of_lt (by omega) (by have := i.isLt; omega)]
       exact hr.2 ⟨hr.1.1, hother _ hne hr.1.2⟩
     rw [ite_eq_right hmod, hS, Finset.card_empty, Nat.cast_zero]
 
-private theorem gksCharge_erase_corner_step (t : ℕ) (ht : 1 ≤ t) {μ : YoungDiagram} {x : ℕ × ℕ}
-    (hx : μ.IsCorner x) (i : Fin t) :
-    gksCharge t ht μ i - gksCharge t ht (μ.erase x) i =
-      (if i.1 = cellResidue t x then 1 else 0) -
-        (if (i.1 + 1) % t = cellResidue t x then 1 else 0) := by
+private theorem coreZeroSumCharge_erase_corner_step (t : ℕ) (ht : 1 ≤ t) {μ : YoungDiagram}
+    {x : ℕ × ℕ} (hx : μ.IsCorner x) (i : Fin t) :
+    μ.coreZeroSumCharge t ht i - (μ.erase x).coreZeroSumCharge t ht i =
+      (if i.val = cellResidue t x then 1 else 0) -
+        (if (i.val + 1) % t = cellResidue t x then 1 else 0) := by
   let m := fun (ν : YoungDiagram) (k : ℕ) ↦ (ν.rowLen k : ℤ) - (k : ℤ) - 1
   set z₁ : ℤ := (x.2 : ℤ) - (x.1 : ℤ)
   set z₀ : ℤ := z₁ - 1
@@ -651,8 +667,8 @@ private theorem gksCharge_erase_corner_step (t : ℕ) (ht : 1 ≤ t) {μ : Young
     fun w hw₁ ⟨k, hk⟩ ↦ ⟨k, (hm_eq k fun h ↦ hw₁ (by rw [← hk, h, hm_x])).trans hk⟩
   have hother₂ : ∀ w ≠ z₀, w ∈ Set.range (m (μ.erase x)) → w ∈ Set.range (m μ) :=
     fun w hw₀ ⟨k, hk⟩ ↦ ⟨k, (hm_eq k fun h ↦ hw₀ (by rw [← hk, h, hm'_x])).symm.trans hk⟩
-  set c₁ := gksCharge t ht μ i
-  set c₂ := gksCharge t ht (μ.erase x) i
+  set c₁ := μ.coreZeroSumCharge t ht i
+  set c₂ := (μ.erase x).coreZeroSumCharge t ht i
   set ν₁ := (μ.tQuotient t ht i).transpose
   set ν₂ := ((μ.erase x).tQuotient t ht i).transpose
   set M := min (min (c₁ - (ν₁.colLen 0 : ℤ)) (c₂ - (ν₂.colLen 0 : ℤ)))
@@ -663,10 +679,10 @@ private theorem gksCharge_erase_corner_step (t : ℕ) (ht : 1 ≤ t) {μ : Young
     (le_trans (min_le_left _ _) (min_le_left _ _)) (le_trans (le_max_left _ _) (le_max_left _ _))
   have hC₂ := card_mayaCutoffFinset_shiftedBetaSet_eq c₂ ν₂ (M := M) (B := B)
     (le_trans (min_le_left _ _) (min_le_right _ _)) (le_trans (le_max_right _ _) (le_max_left _ _))
-  rw [← exposedRegions_eq_shiftedBetaSet_gksCharge t ht μ i] at hC₁
-  rw [← exposedRegions_eq_shiftedBetaSet_gksCharge t ht (μ.erase x) i] at hC₂
+  rw [← exposedRegions_eq_shiftedBetaSet_coreZeroSumCharge t ht μ i] at hC₁
+  rw [← exposedRegions_eq_shiftedBetaSet_coreZeroSumCharge t ht (μ.erase x) i] at hC₂
   have hE_eq : ∀ ν : YoungDiagram,
-      ν.exposedRegions t i.1 = {r : ℤ | (t : ℤ) * (r - 1) + (i.1 : ℤ) ∈ Set.range (m ν)} := by
+      ν.exposedRegions t i.val = {r : ℤ | (t : ℤ) * (r - 1) + (i.val : ℤ) ∈ Set.range (m ν)} := by
     intro ν; ext r; simp [mem_exposedRegions_iff, m]
   rw [hE_eq μ] at hC₁; rw [hE_eq (μ.erase x)] at hC₂
   have hs₁ := card_sdiff_cutoff_of_unique_diff ht i (Set.range (m μ)) (Set.range (m (μ.erase x)))
@@ -676,51 +692,53 @@ private theorem gksCharge_erase_corner_step (t : ℕ) (ht : 1 ≤ t) {μ : Young
     z₀ M B ⟨x.1, hm'_x⟩ hz₀_out hother₂
     (le_trans (min_le_right _ _) (min_le_right _ _))
     (le_trans (le_max_right _ _) (le_max_right _ _))
-  have hbal : ((Abacus.mayaCutoffFinset {r | (t : ℤ) * (r - 1) + (i.1 : ℤ) ∈ Set.range (m μ)}
+  have hbal : ((Abacus.mayaCutoffFinset {r | (t : ℤ) * (r - 1) + (i.val : ℤ) ∈ Set.range (m μ)}
       M B).card : ℤ) -
-      ((Abacus.mayaCutoffFinset {r | (t : ℤ) * (r - 1) + (i.1 : ℤ) ∈ Set.range (m (μ.erase x))}
+      ((Abacus.mayaCutoffFinset {r | (t : ℤ) * (r - 1) + (i.val : ℤ) ∈ Set.range (m (μ.erase x))}
       M B).card : ℤ) =
-      (if z₁ % (t : ℤ) = (i.1 : ℤ) then 1 else 0) -
-        (if z₀ % (t : ℤ) = (i.1 : ℤ) then 1 else 0) := by
+      (if z₁ % (t : ℤ) = (i.val : ℤ) then 1 else 0) -
+        (if z₀ % (t : ℤ) = (i.val : ℤ) then 1 else 0) := by
     have h₁ := Finset.card_sdiff_add_card_inter
-      (Abacus.mayaCutoffFinset {r | (t : ℤ) * (r - 1) + (i.1 : ℤ) ∈ Set.range (m μ)} M B)
-      (Abacus.mayaCutoffFinset {r | (t : ℤ) * (r - 1) + (i.1 : ℤ) ∈ Set.range (m (μ.erase x))} M B)
+      (Abacus.mayaCutoffFinset {r | (t : ℤ) * (r - 1) + (i.val : ℤ) ∈ Set.range (m μ)} M B)
+      (Abacus.mayaCutoffFinset
+        {r | (t : ℤ) * (r - 1) + (i.val : ℤ) ∈ Set.range (m (μ.erase x))} M B)
     have h₂ := Finset.card_sdiff_add_card_inter
-      (Abacus.mayaCutoffFinset {r | (t : ℤ) * (r - 1) + (i.1 : ℤ) ∈ Set.range (m (μ.erase x))} M B)
-      (Abacus.mayaCutoffFinset {r | (t : ℤ) * (r - 1) + (i.1 : ℤ) ∈ Set.range (m μ)} M B)
+      (Abacus.mayaCutoffFinset
+        {r | (t : ℤ) * (r - 1) + (i.val : ℤ) ∈ Set.range (m (μ.erase x))} M B)
+      (Abacus.mayaCutoffFinset {r | (t : ℤ) * (r - 1) + (i.val : ℤ) ∈ Set.range (m μ)} M B)
     rw [Finset.inter_comm] at h₂; omega
-  have hmod₁ : (z₁ % (t : ℤ) = (i.1 : ℤ)) ↔ i.1 = cellResidue t x := by
+  have hmod₁ : (z₁ % (t : ℤ) = (i.val : ℤ)) ↔ i.val = cellResidue t x := by
     rw [← intCast_cellResidue ht x]; omega
-  have hmod₂ : (z₀ % (t : ℤ) = (i.1 : ℤ)) ↔ (i.1 + 1) % t = cellResidue t x := by
+  have hmod₂ : (z₀ % (t : ℤ) = (i.val : ℤ)) ↔ (i.val + 1) % t = cellResidue t x := by
     have ha_lt := cellResidue_lt ht x
     have ha_cast := intCast_cellResidue ht x
     have hdiv₁ := Int.mul_ediv_add_emod z₁ (t : ℤ); rw [← ha_cast] at hdiv₁
     refine ⟨fun h₀ ↦ ?_, fun h₁ ↦ ?_⟩
     · have hdiv₀ := Int.mul_ediv_add_emod z₀ (t : ℤ); rw [h₀] at hdiv₀
-      have hz₁_eq : z₁ = (t : ℤ) * (z₀ / (t : ℤ)) + ((i.1 : ℤ) + 1) := by linarith
+      have hz₁_eq : z₁ = (t : ℤ) * (z₀ / (t : ℤ)) + ((i.val : ℤ) + 1) := by linarith
       have hm := congrArg (· % (t : ℤ)) hz₁_eq
       rw [Int.mul_add_emod_self_left, ← ha_cast] at hm
-      by_cases hlt : i.1 + 1 < t
+      by_cases hlt : i.val + 1 < t
       · rw [Int.emod_eq_of_lt (by omega) (by omega)] at hm; rw [Nat.mod_eq_of_lt hlt]; omega
-      · rw [show (i.1 : ℤ) + 1 = (t : ℤ) by omega, Int.emod_self] at hm
-        rw [show i.1 + 1 = t by omega, Nat.mod_self]; omega
+      · rw [show (i.val : ℤ) + 1 = (t : ℤ) by omega, Int.emod_self] at hm
+        rw [show i.val + 1 = t by omega, Nat.mod_self]; omega
     · rw [← h₁] at hdiv₁
-      by_cases hlt : i.1 + 1 < t
+      by_cases hlt : i.val + 1 < t
       · rw [Nat.mod_eq_of_lt hlt] at hdiv₁
-        have hz₀_eq : z₀ = (t : ℤ) * (z₁ / (t : ℤ)) + (i.1 : ℤ) := by push_cast at hdiv₁; linarith
+        have hz₀_eq : z₀ = (t : ℤ) * (z₁ / (t : ℤ)) + (i.val : ℤ) := by push_cast at hdiv₁; linarith
         rw [hz₀_eq, Int.mul_add_emod_self_left, Int.emod_eq_of_lt (by omega) (by omega)]
-      · rw [show i.1 + 1 = t by omega, Nat.mod_self, Nat.cast_zero, add_zero] at hdiv₁
-        have hz₀_eq : z₀ = (t : ℤ) * (z₁ / (t : ℤ) - 1) + (i.1 : ℤ) := by
-          have : (i.1 : ℤ) = (t : ℤ) - 1 := by omega
+      · rw [show i.val + 1 = t by omega, Nat.mod_self, Nat.cast_zero, add_zero] at hdiv₁
+        have hz₀_eq : z₀ = (t : ℤ) * (z₁ / (t : ℤ) - 1) + (i.val : ℤ) := by
+          have : (i.val : ℤ) = (t : ℤ) - 1 := by omega
           linarith
         rw [hz₀_eq, Int.mul_add_emod_self_left,
-          Int.emod_eq_of_lt (by omega) (by have := i.2; omega)]
+          Int.emod_eq_of_lt (by omega) (by have := i.isLt; omega)]
   simp only [hmod₁, hmod₂] at hbal
   linarith
 
-private theorem gksCharge_eq_residueDiff_aux (t : ℕ) (ht : 1 ≤ t) :
+private theorem coreZeroSumCharge_eq_residueDiff_aux (t : ℕ) (ht : 1 ≤ t) :
     ∀ (n : ℕ) (μ : YoungDiagram), μ.card = n → ∀ i : Fin t,
-      gksCharge t ht μ i = μ.residueDiff t i.1
+      μ.coreZeroSumCharge t ht i = μ.residueDiff t i.val
   | 0, μ, hcard, i => by
     have hbot : μ = ⊥ := by
       ext c
@@ -728,39 +746,40 @@ private theorem gksCharge_eq_residueDiff_aux (t : ℕ) (ht : 1 ≤ t) :
       have hpos : 0 < μ.card := Finset.card_pos.mpr ⟨c, (mem_cells c).mpr hc⟩
       omega
     subst hbot
-    have hE := exposedRegions_eq_shiftedBetaSet_gksCharge t ht ⊥ i
-    rw [exposedRegions_bot_eq_shiftedBetaSet i.2] at hE
+    have hE := exposedRegions_eq_shiftedBetaSet_coreZeroSumCharge t ht ⊥ i
+    rw [exposedRegions_bot_eq_shiftedBetaSet i.isLt] at hE
     rw [(shiftedBetaSet_inj.mp hE.symm).1, residueDiff_bot]
   | n + 1, μ, hcard, i => by
     obtain ⟨x, hx⟩ := exists_isCorner (by omega : 0 < μ.card)
-    have ih := gksCharge_erase_corner_step t ht hx i
-    have ih_prev := gksCharge_eq_residueDiff_aux t ht n (μ.erase x)
+    have ih := coreZeroSumCharge_erase_corner_step t ht hx i
+    have ih_prev := coreZeroSumCharge_eq_residueDiff_aux t ht n (μ.erase x)
       (by have := hx.card_erase; omega) i
-    have hr₁ := residueCount_erase_corner t hx i.1
-    have hr₂ := residueCount_erase_corner t hx ((i.1 + 1) % t)
+    have hr₁ := residueCount_erase_corner t hx i.val
+    have hr₂ := residueCount_erase_corner t hx ((i.val + 1) % t)
     rw [residueDiff_def] at ih_prev ⊢; linarith
 
 /-- **Shifted $\beta$-set representation of exposed region sets**: for $1 \le t$, the $i$-th
 exposed region set of `μ` equals the $n_i(\mu, t)$-shifted $\beta$-set of $\hat{\mu}_i'$. -/
 theorem exposedRegions_eq_shiftedBetaSet (t : ℕ) (ht : 1 ≤ t) (μ : YoungDiagram) (i : Fin t) :
-    μ.exposedRegions t i.1 = (μ.tQuotient t ht i).transpose.shiftedBetaSet (μ.residueDiff t i.1) :=
-  gksCharge_eq_residueDiff_aux t ht μ.card μ rfl i ▸
-    exposedRegions_eq_shiftedBetaSet_gksCharge t ht μ i
+    μ.exposedRegions t i.val =
+      (μ.tQuotient t ht i).transpose.shiftedBetaSet (μ.residueDiff t i.val) :=
+  coreZeroSumCharge_eq_residueDiff_aux t ht μ.card μ rfl i ▸
+    exposedRegions_eq_shiftedBetaSet_coreZeroSumCharge t ht μ i
 
 /-- For $1 \le t$, the $i$-th exposed region set of $\mu_{\text{$t$-core}}$ is the downward integer
 ray $\mathcal{B}_{n_i(\mu, t)}(\bot) = \{r \in \mathbb{Z} \mid r \le n_i(\mu, t)\}$. -/
 theorem exposedRegions_tCore (t : ℕ) (ht : 1 ≤ t) (μ : YoungDiagram) (i : Fin t) :
-    (μ.tCore t ht).1.exposedRegions t i.1 =
-      (⊥ : YoungDiagram).shiftedBetaSet (μ.residueDiff t i.1) :=
-  gksCharge_eq_residueDiff_aux t ht μ.card μ rfl i ▸
-    exposedRegions_tCore_eq_shiftedBetaSet_gksCharge t ht μ i
+    (μ.tCore t ht).val.exposedRegions t i.val =
+      (⊥ : YoungDiagram).shiftedBetaSet (μ.residueDiff t i.val) :=
+  coreZeroSumCharge_eq_residueDiff_aux t ht μ.card μ rfl i ▸
+    exposedRegions_tCore_eq_shiftedBetaSet_coreZeroSumCharge t ht μ i
 
 /-- Passing from `μ` to its $t$-core preserves all cyclic $t$-residue differences. -/
 @[simp, grind =]
 theorem residueDiff_tCore (t : ℕ) (ht : 1 ≤ t) (μ : YoungDiagram) (i : Fin t) :
-    (μ.tCore t ht).1.residueDiff t i.1 = μ.residueDiff t i.1 := by
-  have h₁ := exposedRegions_eq_shiftedBetaSet t ht (μ.tCore t ht).1 i
-  rw [tQuotient_of_isCore t ht (μ.tCore t ht).2, transpose_bot_eq] at h₁
+    (μ.tCore t ht).val.residueDiff t i.val = μ.residueDiff t i.val := by
+  have h₁ := exposedRegions_eq_shiftedBetaSet t ht (μ.tCore t ht).val i
+  rw [tQuotient_of_isCore t ht (μ.tCore t ht).property, transpose_bot_eq] at h₁
   exact (shiftedBetaSet_inj.mp (h₁.symm.trans (exposedRegions_tCore t ht μ i))).1
 
 /-- Reconstructing a Young diagram via `Equiv.symm` of `YoungDiagram.tCoreQuotientEquiv` has the
@@ -768,312 +787,100 @@ cyclic residue differences of its $t$-core component. -/
 @[simp, grind =]
 theorem residueDiff_tCoreQuotientEquiv_symm (t : ℕ) (ht : 1 ≤ t)
     (x : {μ₀ : YoungDiagram // μ₀.IsCore t} × (Fin t → YoungDiagram)) (i : Fin t) :
-    ((tCoreQuotientEquiv t ht).symm x).residueDiff t i.1 = x.1.1.residueDiff t i.1 := by
+    ((tCoreQuotientEquiv t ht).symm x).residueDiff t i.val = x.1.val.residueDiff t i.val := by
   rw [← residueDiff_tCore t ht ((tCoreQuotientEquiv t ht).symm x) i, tCore_tCoreQuotientEquiv_symm]
 
 /-! ### $t$-core zero-sum charge bijection, quadratic norm, and maximal exposed regions -/
-
-private def exposedRaySet (t : ℕ) (n : Fin t → ℤ) : Set ℤ :=
-  {x : ℤ | ∃ i : Fin t, ∃ r ≤ n i, x = (t : ℤ) * (r - 1) + (i.1 : ℤ) + 1}
-
-private theorem exposedRaySet_inj {t : ℕ} {i₁ i₂ : Fin t} {q₁ q₂ : ℤ}
-    (h : (t : ℤ) * q₁ + (i₁.1 : ℤ) + 1 = (t : ℤ) * q₂ + (i₂.1 : ℤ) + 1) :
-    i₁ = i₂ ∧ q₁ = q₂ := by
-  have h' : (t : ℤ) * q₁ + (i₁.1 : ℤ) = (t : ℤ) * q₂ + (i₂.1 : ℤ) := by linarith
-  have hmod := congrArg (· % (t : ℤ)) h'
-  rw [Int.mul_add_emod_self_left, Int.mul_add_emod_self_left,
-    Int.emod_eq_of_lt (by omega) (by have := i₁.2; omega),
-    Int.emod_eq_of_lt (by omega) (by have := i₂.2; omega)] at hmod
-  obtain rfl : i₁ = i₂ := Fin.ext (by omega)
-  exact ⟨rfl, mul_left_cancel₀ (by have := i₁.2; omega : (t : ℤ) ≠ 0) (by linarith)⟩
-
-private theorem isMayaSet_exposedRaySet {t : ℕ} (ht : 1 ≤ t) (n : Fin t → ℤ) :
-    Abacus.IsMayaSet (exposedRaySet t n) := by
-  have hne : (Finset.univ : Finset (Fin t)).Nonempty := ⟨⟨0, ht⟩, Finset.mem_univ _⟩
-  let nmin := Finset.univ.inf' hne n
-  let nmax := max (Finset.univ.sup' hne n) 0
-  rw [Abacus.isMayaSet_iff]
-  refine ⟨⟨(t : ℤ) * (nmin - 1) + 1, fun x hx ↦ ?_⟩,
-    ⟨(t : ℤ) * nmax + (t : ℤ), fun x ⟨i, r, hr, hx⟩ ↦ ?_⟩⟩
-  · have hnn := Int.emod_nonneg (x - 1) (by omega : (t : ℤ) ≠ 0)
-    have hlt := Int.emod_lt_of_pos (x - 1) (by omega : (0 : ℤ) < t)
-    let i : Fin t := ⟨((x - 1) % (t : ℤ)).toNat, by omega⟩
-    let q : ℤ := (x - 1) / (t : ℤ)
-    have hx_eq : x = (t : ℤ) * q + (i.1 : ℤ) + 1 := by
-      have := Int.mul_ediv_add_emod (x - 1) (t : ℤ)
-      have : (i.1 : ℤ) = (x - 1) % (t : ℤ) := Int.toNat_of_nonneg hnn
-      linarith
-    have hq_le : q ≤ nmin - 1 := by
-      by_contra hgt
-      have := mul_le_mul_of_nonneg_left (by omega : nmin ≤ q) (by omega : (0 : ℤ) ≤ t)
-      linarith
-    have hn_le : nmin ≤ n i := Finset.inf'_le n (Finset.mem_univ i)
-    exact ⟨i, q + 1, by omega, by rw [add_sub_cancel_right]; exact hx_eq⟩
-  · have hr_max : r - 1 ≤ nmax := by
-      have : r ≤ Finset.univ.sup' hne n := hr.trans (Finset.le_sup' n (Finset.mem_univ i))
-      have : Finset.univ.sup' hne n ≤ nmax := le_max_left _ _
-      omega
-    have := mul_le_mul_of_nonneg_left hr_max (by omega : (0 : ℤ) ≤ t)
-    have : (i.1 : ℤ) < (t : ℤ) := Int.ofNat_lt.mpr i.2
-    linarith
-
-private theorem mayaCutoffFinset_exposedRaySet {t : ℕ} (ht : 1 ≤ t) (n : Fin t → ℤ) (M B : ℤ)
-    (hbnd : ∀ i : Fin t, M ≤ n i ∧ n i ≤ B) :
-    Abacus.mayaCutoffFinset (exposedRaySet t n) ((t : ℤ) * M + 1) ((t : ℤ) * B + (t : ℤ)) =
-      (Finset.univ.sigma fun i : Fin t ↦ Finset.range (n i - M).toNat).image
-        (fun ik ↦ ((t : ℤ) * M + (ik.1.1 : ℤ) + 1) + (t : ℤ) * (ik.2 : ℤ)) := by
-  ext x
-  simp only [Abacus.mem_mayaCutoffFinset, exposedRaySet, Set.mem_ofPred_eq, Finset.mem_image,
-    Finset.mem_sigma, Finset.mem_univ, Finset.mem_range, true_and]
-  constructor
-  · rintro ⟨⟨hxlo, _⟩, ⟨i, r, hr, rfl⟩⟩
-    have hb := hbnd i
-    have hq_ge : M ≤ r - 1 := by
-      by_contra hlt
-      have := mul_le_mul_of_nonneg_left (by omega : r - 1 ≤ M - 1) (by omega : (0 : ℤ) ≤ t)
-      have : (i.1 : ℤ) < (t : ℤ) := Int.ofNat_lt.mpr i.2
-      linarith
-    refine ⟨⟨i, (r - 1 - M).toNat⟩, ?_, ?_⟩
-    · dsimp only; omega
-    · dsimp only; rw [Int.toNat_of_nonneg (by omega)]; ring
-  · rintro ⟨⟨i, k⟩, hk, rfl⟩
-    dsimp only at hk ⊢
-    have hb := hbnd i
-    have hk_lt : (k : ℤ) < n i - M := by omega
-    have hlo : (t : ℤ) * M + 1 ≤ ((t : ℤ) * M + (i.1 : ℤ) + 1) + (t : ℤ) * (k : ℤ) := by
-      have : 0 ≤ (t : ℤ) * (k : ℤ) := by positivity
-      linarith
-    have hhi : ((t : ℤ) * M + (i.1 : ℤ) + 1) + (t : ℤ) * (k : ℤ) ≤ (t : ℤ) * B + (t : ℤ) := by
-      have := mul_le_mul_of_nonneg_left (by omega : M + (k : ℤ) ≤ B) (by omega : (0 : ℤ) ≤ t)
-      have : (i.1 : ℤ) < (t : ℤ) := Int.ofNat_lt.mpr i.2
-      linarith
-    exact ⟨⟨hlo, hhi⟩, ⟨i, M + (k : ℤ) + 1, by omega, by ring⟩⟩
-
-private theorem exposedRaySet_phi_injective {t : ℕ} (M : ℤ) :
-    Function.Injective (fun ik : Σ _ : Fin t, ℕ ↦
-      ((t : ℤ) * M + (ik.1.1 : ℤ) + 1) + (t : ℤ) * (ik.2 : ℤ)) := by
-  rintro ⟨i₁, k₁⟩ ⟨i₂, k₂⟩ h
-  have ⟨hi, hq⟩ := exposedRaySet_inj (i₁ := i₁) (i₂ := i₂) (q₁ := M + k₁) (q₂ := M + k₂)
-    (by dsimp only at h; linarith)
-  subst hi
-  exact Sigma.ext rfl (heq_of_eq (Nat.cast_injective (by linarith : (k₁ : ℤ) = (k₂ : ℤ))))
-
-private theorem shiftedBetaSet_zero_eq_exposedRaySet_of_isCore {t : ℕ} (ht : 1 ≤ t)
-    {μ₀ : YoungDiagram} (h₀ : μ₀.IsCore t) :
-    μ₀.shiftedBetaSet 0 = exposedRaySet t (fun i ↦ μ₀.residueDiff t i.1) := by
-  ext x
-  refine ⟨fun hx ↦ ?_, fun ⟨i, r, hr, hx⟩ ↦ ?_⟩
-  · have hnn := Int.emod_nonneg (x - 1) (by omega : (t : ℤ) ≠ 0)
-    have hlt := Int.emod_lt_of_pos (x - 1) (by omega : (0 : ℤ) < t)
-    let i : Fin t := ⟨((x - 1) % (t : ℤ)).toNat, by omega⟩
-    let q : ℤ := (x - 1) / (t : ℤ)
-    have hx_eq : x = (t : ℤ) * ((q + 1) - 1) + (i.1 : ℤ) + 1 := by
-      have := Int.mul_ediv_add_emod (x - 1) (t : ℤ)
-      have : (i.1 : ℤ) = (x - 1) % (t : ℤ) := Int.toNat_of_nonneg hnn
-      linarith
-    have hmem : q + 1 ∈ μ₀.exposedRegions t i.1 :=
-      mem_exposedRegions_iff_mem_shiftedBetaSet_zero.mpr (hx_eq ▸ hx)
-    have hE := exposedRegions_tCore t ht μ₀ i
-    rw [tCore_of_isCore t ht h₀, shiftedBetaSet_bot] at hE
-    rw [hE, Set.mem_ofPred_eq] at hmem
-    exact ⟨i, q + 1, hmem, hx_eq⟩
-  · subst hx
-    rw [← mem_exposedRegions_iff_mem_shiftedBetaSet_zero]
-    have hE := exposedRegions_tCore t ht μ₀ i
-    rw [tCore_of_isCore t ht h₀, shiftedBetaSet_bot] at hE
-    rw [hE, Set.mem_ofPred_eq]; exact hr
-
-private theorem bijective_tCoreToZeroSumVec {t : ℕ} (ht : 1 ≤ t) :
-    Function.Bijective (fun μ₀ : {μ₀ : YoungDiagram // μ₀.IsCore t} ↦
-      (⟨fun i : Fin t ↦ μ₀.1.residueDiff t i.1, μ₀.1.sum_residueDiff_fin_eq_zero t⟩ :
-        {n : Fin t → ℤ // ∑ i : Fin t, n i = 0})) := by
-  refine ⟨fun μ₀ μ₁ h ↦ ?_, fun n ↦ ?_⟩
-  · have hβ : μ₀.1.shiftedBetaSet 0 = μ₁.1.shiftedBetaSet 0 := by
-      rw [shiftedBetaSet_zero_eq_exposedRaySet_of_isCore ht μ₀.2,
-        shiftedBetaSet_zero_eq_exposedRaySet_of_isCore ht μ₁.2,
-        show (fun i : Fin t ↦ μ₀.1.residueDiff t i.1) = fun i ↦ μ₁.1.residueDiff t i.1
-          from congrArg Subtype.val h]
-    exact Subtype.ext (shiftedBetaSet_inj.mp hβ).2
-  · obtain ⟨⟨c₀, μ₀⟩, hμ₀, -⟩ := (isMayaSet_exposedRaySet ht n.1).existsUnique_shiftedBetaSet
-    dsimp only at hμ₀
-    have hne : (Finset.univ : Finset (Fin t)).Nonempty := ⟨⟨0, ht⟩, Finset.mem_univ _⟩
-    let M : ℤ := min (min (Finset.univ.inf' hne n.1) (c₀ - (μ₀.colLen 0 : ℤ) - 1)) (-1)
-    let B : ℤ := max (max (Finset.univ.sup' hne n.1) ((μ₀.rowLen 0 : ℤ) + c₀)) 1
-    have hM_le : ∀ i : Fin t, M ≤ n.1 i := fun i ↦
-      le_trans (min_le_left _ _)
-        (le_trans (min_le_left _ _) (Finset.inf'_le n.1 (Finset.mem_univ i)))
-    have hB_ge : ∀ i : Fin t, n.1 i ≤ B := fun i ↦
-      le_trans (Finset.le_sup' n.1 (Finset.mem_univ i))
-        (le_trans (le_max_left _ _) (le_max_left _ _))
-    have htM : (t : ℤ) * M + 1 ≤ c₀ - (μ₀.colLen 0 : ℤ) := by
-      have : M ≤ -1 := min_le_right _ _
-      have : M ≤ c₀ - (μ₀.colLen 0 : ℤ) - 1 := le_trans (min_le_left _ _) (min_le_right _ _)
-      nlinarith
-    have htB : (μ₀.rowLen 0 : ℤ) + c₀ ≤ (t : ℤ) * B + (t : ℤ) := by
-      have : 1 ≤ B := le_max_right _ _
-      have : (μ₀.rowLen 0 : ℤ) + c₀ ≤ B := le_trans (le_max_right _ _) (le_max_left _ _)
-      nlinarith
-    have hcard := card_mayaCutoffFinset_shiftedBetaSet_eq c₀ μ₀ htM htB
-    rw [hμ₀, mayaCutoffFinset_exposedRaySet ht n.1 M B fun i ↦ ⟨hM_le i, hB_ge i⟩,
-      Finset.card_image_of_injective _ (exposedRaySet_phi_injective M), Finset.card_sigma,
-      Nat.cast_sum] at hcard
-    have hsum_n : ∑ i : Fin t, (((n.1 i - M).toNat : ℕ) : ℤ) = -(t : ℤ) * M := by
-      have h1 : ∀ i : Fin t, (((n.1 i - M).toNat : ℕ) : ℤ) = n.1 i - M := fun i ↦
-        Int.toNat_of_nonneg (by linarith [hM_le i])
-      simp_rw [h1, Finset.sum_sub_distrib, n.2]; simp
-    simp_rw [Finset.card_range] at hcard
-    rw [hsum_n] at hcard
-    obtain rfl : c₀ = 0 := by linarith
-    have hcore : μ₀.IsCore t := by
-      rw [μ₀.isCore_iff_intBetaNumber_sub_mem ht, ← shiftedBetaSet_zero, hμ₀]
-      intro k
-      have hk : μ₀.intBetaNumber k ∈ exposedRaySet t n.1 :=
-        hμ₀ ▸ mem_shiftedBetaSet_iff.mpr ⟨k, by ring⟩
-      obtain ⟨i, r, hr, hxeq⟩ := hk
-      exact ⟨i, r - 1, by omega, by linarith⟩
-    refine ⟨⟨μ₀, hcore⟩, Subtype.ext (funext fun i ↦ ?_)⟩
-    dsimp only
-    have hE_core := exposedRegions_tCore t ht μ₀ i
-    rw [tCore_of_isCore t ht hcore] at hE_core
-    have hE_n : μ₀.exposedRegions t i.1 = (⊥ : YoungDiagram).shiftedBetaSet (n.1 i) := by
-      ext r; rw [mem_exposedRegions_iff_mem_shiftedBetaSet_zero, hμ₀, shiftedBetaSet_bot]
-      simp only [exposedRaySet, Set.mem_ofPred_eq]
-      refine ⟨fun ⟨i', r', hr', heq⟩ ↦ ?_, fun hr ↦ ⟨i, r, hr, rfl⟩⟩
-      obtain ⟨rfl, hq⟩ := exposedRaySet_inj heq.symm; omega
-    exact (shiftedBetaSet_inj.mp (hE_core.symm.trans hE_n)).1
 
 /-- **Bijection between $t$-core Young diagrams and zero-sum integer $t$-tuples**: sending a
 $t$-core $\mu_0$ (for $1 \le t$) to $(n_0(\mu_0, t), \dots, n_{t - 1}(\mu_0, t))$ is an
 equivalence onto $\{n : \mathrm{Fin}\, t \to \mathbb{Z} \mid \sum_i n_i = 0\}$. -/
 noncomputable def tCoreEquivZeroSumVec (t : ℕ) (ht : 1 ≤ t) :
     {μ₀ : YoungDiagram // μ₀.IsCore t} ≃ {n : Fin t → ℤ // ∑ i : Fin t, n i = 0} :=
-  Equiv.ofBijective _ (bijective_tCoreToZeroSumVec ht)
+  coreZeroSumEquiv t ht
 
 /-- Coordinate evaluation of `YoungDiagram.tCoreEquivZeroSumVec` at `i : Fin t`. -/
 @[simp, grind =]
 theorem tCoreEquivZeroSumVec_apply_coe (t : ℕ) (ht : 1 ≤ t)
     (μ₀ : {μ₀ : YoungDiagram // μ₀.IsCore t}) (i : Fin t) :
-    (tCoreEquivZeroSumVec t ht μ₀).1 i = μ₀.1.residueDiff t i.1 := (rfl)
+    (tCoreEquivZeroSumVec t ht μ₀).val i = μ₀.val.residueDiff t i.val := by
+  rw [tCoreEquivZeroSumVec, coe_coreZeroSumEquiv_apply]
+  exact coreZeroSumCharge_eq_residueDiff_aux t ht μ₀.val.card μ₀.val rfl i
 
 /-- Reconstructing a $t$-core from a zero-sum vector `n` via `Equiv.symm` of
 `YoungDiagram.tCoreEquivZeroSumVec` recovers `n` as its cyclic residue differences. -/
 @[simp, grind =]
 theorem residueDiff_tCoreEquivZeroSumVec_symm (t : ℕ) (ht : 1 ≤ t)
     (n : {n : Fin t → ℤ // ∑ i : Fin t, n i = 0}) (i : Fin t) :
-    ((tCoreEquivZeroSumVec t ht).symm n).1.residueDiff t i.1 = n.1 i := by
+    ((tCoreEquivZeroSumVec t ht).symm n).val.residueDiff t i.val = n.val i := by
   simpa only [tCoreEquivZeroSumVec_apply_coe] using
     congrFun (congrArg Subtype.val ((tCoreEquivZeroSumVec t ht).apply_symm_apply n)) i
 
-private theorem two_mul_sum_range_arith (A D : ℤ) (K : ℕ) :
-    2 * ∑ k ∈ Finset.range K, (A + D * (k : ℤ)) =
-      (K : ℤ) * (2 * A + D * ((K : ℤ) - 1)) := by
-  induction K with
-  | zero => simp
-  | succ K ih => rw [Finset.sum_range_succ, mul_add, ih]; push_cast; ring
-
-private theorem sum_mayaCutoffFinset_shiftedBetaSet_zero_sub_bot (μ : YoungDiagram) {A B : ℤ}
-    (hA : A ≤ -(μ.colLen 0 : ℤ)) (hB : (μ.rowLen 0 : ℤ) ≤ B) :
-    (∑ q ∈ Abacus.mayaCutoffFinset (μ.shiftedBetaSet 0) A B, q) -
-      (∑ q ∈ Abacus.mayaCutoffFinset ((⊥ : YoungDiagram).shiftedBetaSet 0) A B, q) =
-      (μ.card : ℤ) := by
-  rw [mayaCutoffFinset_shiftedBetaSet_eq 0 μ (by omega) (by omega),
-    mayaCutoffFinset_shiftedBetaSet_eq 0 ⊥ (by rw [colLen_bot]; omega) (by rw [rowLen_bot]; omega),
-    Finset.sum_image (fun _ _ _ _ h ↦ μ.strictAnti_intBetaNumber.injective (by linarith)),
-    Finset.sum_image
-      (fun _ _ _ _ h ↦ (⊥ : YoungDiagram).strictAnti_intBetaNumber.injective (by linarith)),
-    ← Finset.sum_sub_distrib]
-  simp_rw [show ∀ k : ℕ, (μ.intBetaNumber k + 0) - ((⊥ : YoungDiagram).intBetaNumber k + 0) =
-    (μ.rowLen k : ℤ) from fun _ ↦ by simp]
-  rw [← Nat.cast_sum, ← μ.card_eq_sum_range_rowLen (by omega : μ.colLen 0 ≤ (0 - A + 1).toNat)]
+private theorem two_mul_ediv_two_mul_sub_one (x : ℤ) :
+    2 * (x * (x - 1) / 2) = x * (x - 1) := by
+  rcases Int.emod_two_eq_zero_or_one x with h | h
+  · obtain ⟨k, rfl⟩ : 2 ∣ x := Int.dvd_of_emod_eq_zero h
+    rw [show 2 * k * (2 * k - 1) = 2 * (k * (2 * k - 1)) by ring,
+      Int.mul_ediv_cancel_left _ (by decide : (2 : ℤ) ≠ 0)]
+  · obtain ⟨k, hk⟩ : 2 ∣ x - 1 := Int.dvd_of_emod_eq_zero (by omega)
+    rw [show x = 2 * k + 1 by omega,
+      show (2 * k + 1) * (2 * k + 1 - 1) = 2 * ((2 * k + 1) * k) by ring,
+      Int.mul_ediv_cancel_left _ (by decide : (2 : ℤ) ≠ 0)]
 
 /-- **Integer quadratic size formula for $t$-core Young diagrams**: for $1 \le t$ and a $t$-core
 `μ₀`,
 $2|\mu_0| = t \sum_{i = 0}^{t - 1} n_i(\mu_0, t)^2 + 2 \sum_{i = 0}^{t - 1} i\,n_i(\mu_0, t)$. -/
 theorem two_mul_card_of_isCore {t : ℕ} (ht : 1 ≤ t) {μ₀ : YoungDiagram} (h₀ : μ₀.IsCore t) :
     2 * (μ₀.card : ℤ) =
-      (t : ℤ) * ∑ i : Fin t, (μ₀.residueDiff t i.1) ^ 2 +
-        2 * ∑ i : Fin t, (i.1 : ℤ) * μ₀.residueDiff t i.1 := by
-  let n : Fin t → ℤ := fun i ↦ μ₀.residueDiff t i.1
-  have hne : (Finset.univ : Finset (Fin t)).Nonempty := ⟨⟨0, ht⟩, Finset.mem_univ _⟩
-  let M : ℤ := min (min (Finset.univ.inf' hne n) (-(μ₀.colLen 0 : ℤ) - 1)) (-1)
-  let B : ℤ := max (max (Finset.univ.sup' hne n) (μ₀.rowLen 0 : ℤ)) 1
-  have hM_lt_zero : M ≤ -1 := min_le_right _ _
-  have hM_le_n : ∀ i : Fin t, M ≤ n i := fun i ↦
-    le_trans (min_le_left _ _) (le_trans (min_le_left _ _) (Finset.inf'_le n (Finset.mem_univ i)))
-  have hB_ge_n : ∀ i : Fin t, n i ≤ B := fun i ↦
-    le_trans (Finset.le_sup' n (Finset.mem_univ i))
-      (le_trans (le_max_left _ _) (le_max_left _ _))
-  have hB_pos : 1 ≤ B := le_max_right _ _
-  have hA_lo : (t : ℤ) * M + 1 ≤ -(μ₀.colLen 0 : ℤ) := by
-    have : M ≤ -(μ₀.colLen 0 : ℤ) - 1 := le_trans (min_le_left _ _) (min_le_right _ _)
-    nlinarith
-  have hA_hi : (μ₀.rowLen 0 : ℤ) ≤ (t : ℤ) * B + (t : ℤ) := by
-    have : (μ₀.rowLen 0 : ℤ) ≤ B := le_trans (le_max_right _ _) (le_max_left _ _)
-    nlinarith
-  have hcard := sum_mayaCutoffFinset_shiftedBetaSet_zero_sub_bot μ₀ hA_lo hA_hi
-  have hβ_μ₀ : μ₀.shiftedBetaSet 0 = exposedRaySet t n :=
-    shiftedBetaSet_zero_eq_exposedRaySet_of_isCore ht h₀
-  have hβ_bot : (⊥ : YoungDiagram).shiftedBetaSet 0 = exposedRaySet t (fun _ ↦ 0) := by
-    simpa only [residueDiff_bot] using
-      shiftedBetaSet_zero_eq_exposedRaySet_of_isCore ht (isCore_bot t)
-  rw [hβ_μ₀, hβ_bot, mayaCutoffFinset_exposedRaySet ht n M B fun i ↦ ⟨hM_le_n i, hB_ge_n i⟩,
-    mayaCutoffFinset_exposedRaySet ht (fun _ ↦ 0) M B fun _ ↦ ⟨by omega, by omega⟩,
-    Finset.sum_image fun _ _ _ _ h ↦ exposedRaySet_phi_injective M h,
-    Finset.sum_image fun _ _ _ _ h ↦ exposedRaySet_phi_injective M h,
-    Finset.sum_sigma, Finset.sum_sigma] at hcard
-  have h2card : 2 * (μ₀.card : ℤ) =
-      ∑ i : Fin t, (2 * ∑ k ∈ Finset.range (n i - M).toNat,
-          (((t : ℤ) * M + (i.1 : ℤ) + 1) + (t : ℤ) * (k : ℤ)) -
-        2 * ∑ k ∈ Finset.range ((0 : ℤ) - M).toNat,
-          (((t : ℤ) * M + (i.1 : ℤ) + 1) + (t : ℤ) * (k : ℤ))) := by
-    rw [← hcard, mul_sub, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_sub_distrib]
+      (t : ℤ) * ∑ i : Fin t, (μ₀.residueDiff t i.val) ^ 2 +
+        2 * ∑ i : Fin t, (i.val : ℤ) * μ₀.residueDiff t i.val := by
+  have hc := congrArg (2 * ·) (card_eq_sum_coreZeroSumCharge ht h₀)
+  have hd : ∀ i : Fin t, μ₀.coreZeroSumCharge t ht i = μ₀.residueDiff t i.val :=
+    fun i ↦ coreZeroSumCharge_eq_residueDiff_aux t ht μ₀.card μ₀ rfl i
+  simp_rw [hd, Finset.mul_sum, mul_add] at hc
   have hterm : ∀ i : Fin t,
-      2 * ∑ k ∈ Finset.range (n i - M).toNat,
-          (((t : ℤ) * M + (i.1 : ℤ) + 1) + (t : ℤ) * (k : ℤ)) -
-        2 * ∑ k ∈ Finset.range ((0 : ℤ) - M).toNat,
-          (((t : ℤ) * M + (i.1 : ℤ) + 1) + (t : ℤ) * (k : ℤ)) =
-        (t : ℤ) * (n i) ^ 2 + 2 * (i.1 : ℤ) * n i + (2 - (t : ℤ)) * n i := fun i ↦ by
-    rw [two_mul_sum_range_arith, two_mul_sum_range_arith,
-      Int.toNat_of_nonneg (by linarith [hM_le_n i]), Int.toNat_of_nonneg (by omega)]
-    ring
-  rw [h2card]
-  simp_rw [hterm, Finset.sum_add_distrib, ← Finset.mul_sum]
-  have hzero : ∑ i : Fin t, n i = 0 := μ₀.sum_residueDiff_fin_eq_zero t
-  rw [hzero, mul_zero, add_zero]
-  congr 1
-  simp_rw [mul_assoc, ← Finset.mul_sum]; rfl
+      2 * ((t : ℤ) * (μ₀.residueDiff t i.val * (μ₀.residueDiff t i.val - 1) / 2)) =
+        (t : ℤ) * (μ₀.residueDiff t i.val) ^ 2 - (t : ℤ) * μ₀.residueDiff t i.val := fun i ↦ by
+    have h2 := two_mul_ediv_two_mul_sub_one (μ₀.residueDiff t i.val)
+    calc 2 * ((t : ℤ) * (μ₀.residueDiff t i.val * (μ₀.residueDiff t i.val - 1) / 2))
+        = (t : ℤ) * (2 * (μ₀.residueDiff t i.val * (μ₀.residueDiff t i.val - 1) / 2)) := by ring
+      _ = (t : ℤ) * (μ₀.residueDiff t i.val * (μ₀.residueDiff t i.val - 1)) := by rw [h2]
+      _ = (t : ℤ) * (μ₀.residueDiff t i.val) ^ 2 - (t : ℤ) * μ₀.residueDiff t i.val := by ring
+  simp_rw [hterm, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum,
+    sum_residueDiff_fin_eq_zero, mul_zero, sub_zero] at hc
+  exact hc
 
 /-- **Rational quadratic size formula for $t$-core Young diagrams**: for $1 \le t$ and a $t$-core
 `μ₀`, $|\mu_0| = \frac{t}{2}\sum_i n_i(\mu_0, t)^2 + \sum_i i\,n_i(\mu_0, t)$ in $\mathbb{Q}$. -/
 theorem ratCast_card_of_isCore {t : ℕ} (ht : 1 ≤ t) {μ₀ : YoungDiagram} (h₀ : μ₀.IsCore t) :
     (μ₀.card : ℚ) =
-      ((t : ℚ) / 2) * ∑ i : Fin t, (μ₀.residueDiff t i.1 : ℚ) ^ 2 +
-        ∑ i : Fin t, (i.1 : ℚ) * (μ₀.residueDiff t i.1 : ℚ) := by
+      ((t : ℚ) / 2) * ∑ i : Fin t, (μ₀.residueDiff t i.val : ℚ) ^ 2 +
+        ∑ i : Fin t, (i.val : ℚ) * (μ₀.residueDiff t i.val : ℚ) := by
   have h := congrArg (Int.cast (R := ℚ)) (two_mul_card_of_isCore ht h₀)
   push_cast at h; linarith
 
 /-- Integer quadratic size formula on `{μ₀ : YoungDiagram // μ₀.IsCore t}`. -/
 theorem two_mul_card_tCoreSubtype_eq (t : ℕ) (ht : 1 ≤ t)
     (μ₀ : {μ₀ : YoungDiagram // μ₀.IsCore t}) :
-    2 * (μ₀.1.card : ℤ) =
-      (t : ℤ) * ∑ i : Fin t, (μ₀.1.residueDiff t i.1) ^ 2 +
-        2 * ∑ i : Fin t, (i.1 : ℤ) * μ₀.1.residueDiff t i.1 :=
-  two_mul_card_of_isCore ht μ₀.2
+    2 * (μ₀.val.card : ℤ) =
+      (t : ℤ) * ∑ i : Fin t, (μ₀.val.residueDiff t i.val) ^ 2 +
+        2 * ∑ i : Fin t, (i.val : ℤ) * μ₀.val.residueDiff t i.val :=
+  two_mul_card_of_isCore ht μ₀.property
 
 /-- Rational quadratic size formula on `{μ₀ : YoungDiagram // μ₀.IsCore t}`. -/
 theorem ratCast_card_tCoreSubtype_eq (t : ℕ) (ht : 1 ≤ t)
     (μ₀ : {μ₀ : YoungDiagram // μ₀.IsCore t}) :
-    (μ₀.1.card : ℚ) =
-      ((t : ℚ) / 2) * ∑ i : Fin t, (μ₀.1.residueDiff t i.1 : ℚ) ^ 2 +
-        ∑ i : Fin t, (i.1 : ℚ) * (μ₀.1.residueDiff t i.1 : ℚ) :=
-  ratCast_card_of_isCore ht μ₀.2
+    (μ₀.val.card : ℚ) =
+      ((t : ℚ) / 2) * ∑ i : Fin t, (μ₀.val.residueDiff t i.val : ℚ) ^ 2 +
+        ∑ i : Fin t, (i.val : ℚ) * (μ₀.val.residueDiff t i.val : ℚ) :=
+  ratCast_card_of_isCore ht μ₀.property
 
 /-- Integer quadratic size formula for the $t$-core reconstructed via
 `YoungDiagram.tCoreEquivZeroSumVec` from a zero-sum vector `n`. -/
 theorem two_mul_card_tCoreEquivZeroSumVec_symm (t : ℕ) (ht : 1 ≤ t)
     (n : {n : Fin t → ℤ // ∑ i : Fin t, n i = 0}) :
-    2 * (((tCoreEquivZeroSumVec t ht).symm n).1.card : ℤ) =
-      (t : ℤ) * ∑ i : Fin t, (n.1 i) ^ 2 + 2 * ∑ i : Fin t, (i.1 : ℤ) * n.1 i := by
+    2 * (((tCoreEquivZeroSumVec t ht).symm n).val.card : ℤ) =
+      (t : ℤ) * ∑ i : Fin t, (n.val i) ^ 2 + 2 * ∑ i : Fin t, (i.val : ℤ) * n.val i := by
   simpa only [residueDiff_tCoreEquivZeroSumVec_symm] using
     two_mul_card_tCoreSubtype_eq t ht ((tCoreEquivZeroSumVec t ht).symm n)
 
@@ -1081,26 +888,27 @@ theorem two_mul_card_tCoreEquivZeroSumVec_symm (t : ℕ) (ht : 1 ≤ t)
 `YoungDiagram.tCoreEquivZeroSumVec` from a zero-sum vector `n`. -/
 theorem ratCast_card_tCoreEquivZeroSumVec_symm (t : ℕ) (ht : 1 ≤ t)
     (n : {n : Fin t → ℤ // ∑ i : Fin t, n i = 0}) :
-    (((tCoreEquivZeroSumVec t ht).symm n).1.card : ℚ) =
-      ((t : ℚ) / 2) * ∑ i : Fin t, (n.1 i : ℚ) ^ 2 + ∑ i : Fin t, (i.1 : ℚ) * (n.1 i : ℚ) := by
+    (((tCoreEquivZeroSumVec t ht).symm n).val.card : ℚ) =
+      ((t : ℚ) / 2) * ∑ i : Fin t, (n.val i : ℚ) ^ 2 +
+        ∑ i : Fin t, (i.val : ℚ) * (n.val i : ℚ) := by
   simpa only [residueDiff_tCoreEquivZeroSumVec_symm] using
     ratCast_card_tCoreSubtype_eq t ht ((tCoreEquivZeroSumVec t ht).symm n)
 
 /-- **Garvan–Kim–Stanton integer quadratic $t$-core size formula**: for $1 \le t$ and any Young
 diagram `μ`, $2|\mu_{\text{$t$-core}}| = t \sum_i n_i(\mu, t)^2 + 2 \sum_i i\,n_i(\mu, t)$. -/
 theorem two_mul_card_tCore_eq (t : ℕ) (ht : 1 ≤ t) (μ : YoungDiagram) :
-    2 * ((μ.tCore t ht).1.card : ℤ) =
-      (t : ℤ) * ∑ i : Fin t, (μ.residueDiff t i.1) ^ 2 +
-        2 * ∑ i : Fin t, (i.1 : ℤ) * μ.residueDiff t i.1 := by
-  simpa only [residueDiff_tCore] using two_mul_card_of_isCore ht (μ.tCore t ht).2
+    2 * ((μ.tCore t ht).val.card : ℤ) =
+      (t : ℤ) * ∑ i : Fin t, (μ.residueDiff t i.val) ^ 2 +
+        2 * ∑ i : Fin t, (i.val : ℤ) * μ.residueDiff t i.val := by
+  simpa only [residueDiff_tCore] using two_mul_card_of_isCore ht (μ.tCore t ht).property
 
 /-- **Garvan–Kim–Stanton rational quadratic $t$-core size formula**: for $1 \le t$ and any Young
 diagram `μ`, $|\mu_{\text{$t$-core}}| = \frac{t}{2}\sum_i n_i(\mu, t)^2 + \sum_i i\,n_i(\mu, t)$. -/
 theorem ratCast_card_tCore_eq (t : ℕ) (ht : 1 ≤ t) (μ : YoungDiagram) :
-    ((μ.tCore t ht).1.card : ℚ) =
-      ((t : ℚ) / 2) * ∑ i : Fin t, (μ.residueDiff t i.1 : ℚ) ^ 2 +
-        ∑ i : Fin t, (i.1 : ℚ) * (μ.residueDiff t i.1 : ℚ) := by
-  simpa only [residueDiff_tCore] using ratCast_card_of_isCore ht (μ.tCore t ht).2
+    ((μ.tCore t ht).val.card : ℚ) =
+      ((t : ℚ) / 2) * ∑ i : Fin t, (μ.residueDiff t i.val : ℚ) ^ 2 +
+        ∑ i : Fin t, (i.val : ℚ) * (μ.residueDiff t i.val : ℚ) := by
+  simpa only [residueDiff_tCore] using ratCast_card_of_isCore ht (μ.tCore t ht).property
 
 private theorem isGreatest_shiftedBetaSet (ν : YoungDiagram) (c : ℤ) :
     IsGreatest (ν.shiftedBetaSet c) ((ν.rowLen 0 : ℤ) + c) := by
@@ -1111,33 +919,33 @@ private theorem isGreatest_shiftedBetaSet (ν : YoungDiagram) (c : ℤ) :
 
 /-- Every exposed region set $E_i(\mu, t)$ ($0 \le i < t$) is non-empty. -/
 theorem exposedRegions_nonempty (t : ℕ) (ht : 1 ≤ t) (μ : YoungDiagram) (i : Fin t) :
-    (μ.exposedRegions t i.1).Nonempty := by
+    (μ.exposedRegions t i.val).Nonempty := by
   rw [exposedRegions_eq_shiftedBetaSet t ht μ i]
   exact ⟨_, (isGreatest_shiftedBetaSet _ _).1⟩
 
 /-- Every exposed region set $E_i(\mu, t)$ ($0 \le i < t$) is bounded above in $\mathbb{Z}$. -/
 theorem bddAbove_exposedRegions (t : ℕ) (ht : 1 ≤ t) (μ : YoungDiagram) (i : Fin t) :
-    BddAbove (μ.exposedRegions t i.1) := by
+    BddAbove (μ.exposedRegions t i.val) := by
   rw [exposedRegions_eq_shiftedBetaSet t ht μ i]
   exact ⟨_, (isGreatest_shiftedBetaSet _ _).2⟩
 
 /-- The **$i$-th maximal exposed region** $\chi_i(\mu, t) = \sup E_i(\mu, t) \in \mathbb{Z}$ of a
 Young diagram `μ` (for $i \in \mathrm{Fin}\, t$). -/
 noncomputable def maxExposedRegion (t : ℕ) (μ : YoungDiagram) (i : Fin t) : ℤ :=
-  sSup (μ.exposedRegions t i.1)
+  sSup (μ.exposedRegions t i.val)
 
 /-- Definitional formula for `YoungDiagram.maxExposedRegion`. -/
 theorem maxExposedRegion_def (t : ℕ) (μ : YoungDiagram) (i : Fin t) :
-    μ.maxExposedRegion t i = sSup (μ.exposedRegions t i.1) := (rfl)
+    μ.maxExposedRegion t i = sSup (μ.exposedRegions t i.val) := (rfl)
 
 /-- **Exact formula for the maximal exposed region**: for $1 \le t$ and $i \in \mathrm{Fin}\, t$,
 $\chi_i(\mu, t) = \hat{\mu}_{i, 0}' + n_i(\mu, t)$. -/
 theorem maxExposedRegion_eq_colLen_add_residueDiff (t : ℕ) (ht : 1 ≤ t) (μ : YoungDiagram)
     (i : Fin t) :
     μ.maxExposedRegion t i =
-      ((μ.tQuotient t ht i).colLen 0 : ℤ) + μ.residueDiff t i.1 := by
-  have hg : IsGreatest (μ.exposedRegions t i.1)
-      (((μ.tQuotient t ht i).colLen 0 : ℤ) + μ.residueDiff t i.1) := by
+      ((μ.tQuotient t ht i).colLen 0 : ℤ) + μ.residueDiff t i.val := by
+  have hg : IsGreatest (μ.exposedRegions t i.val)
+      (((μ.tQuotient t ht i).colLen 0 : ℤ) + μ.residueDiff t i.val) := by
     rw [exposedRegions_eq_shiftedBetaSet t ht μ i, ← rowLen_transpose]
     exact isGreatest_shiftedBetaSet _ _
   rw [maxExposedRegion_def]; exact hg.csSup_eq
@@ -1145,23 +953,23 @@ theorem maxExposedRegion_eq_colLen_add_residueDiff (t : ℕ) (ht : 1 ≤ t) (μ 
 /-- For $i \in \mathrm{Fin}\, t$, `YoungDiagram.maxExposedRegion` is the greatest element of
 $E_i(\mu, t)$. -/
 theorem isGreatest_maxExposedRegion (t : ℕ) (μ : YoungDiagram) (i : Fin t) :
-    IsGreatest (μ.exposedRegions t i.1) (μ.maxExposedRegion t i) := by
-  have ht : 1 ≤ t := by have := i.2; omega
+    IsGreatest (μ.exposedRegions t i.val) (μ.maxExposedRegion t i) := by
+  have ht : 1 ≤ t := by have := i.isLt; omega
   rw [maxExposedRegion_eq_colLen_add_residueDiff t ht, exposedRegions_eq_shiftedBetaSet t ht μ i,
     ← rowLen_transpose]
   exact isGreatest_shiftedBetaSet _ _
 
 private theorem ceil_sub_div_eq_ite {t ν : ℕ} (hν : ν < t) (i : Fin t) :
-    ⌈((ν : ℚ) - (i.1 : ℚ)) / (t : ℚ)⌉ = if i.1 < ν then 1 else 0 := by
+    ⌈((ν : ℚ) - (i.val : ℚ)) / (t : ℚ)⌉ = if i.val < ν then 1 else 0 := by
   have ht_pos : (0 : ℚ) < (t : ℚ) := Nat.cast_pos.mpr (by omega)
-  have hi_lt : (i.1 : ℚ) < (t : ℚ) := Nat.cast_lt.mpr i.2
+  have hi_lt : (i.val : ℚ) < (t : ℚ) := Nat.cast_lt.mpr i.isLt
   have hν_lt : (ν : ℚ) < (t : ℚ) := Nat.cast_lt.mpr hν
   split_ifs with hlt
-  · have hlt_q : (i.1 : ℚ) < (ν : ℚ) := Nat.cast_lt.mpr hlt
+  · have hlt_q : (i.val : ℚ) < (ν : ℚ) := Nat.cast_lt.mpr hlt
     rw [Int.ceil_eq_iff, Int.cast_one, sub_self]
     exact ⟨div_pos (by linarith) ht_pos,
-      (div_le_one ht_pos).mpr (by linarith [Nat.cast_nonneg' (α := ℚ) i.1])⟩
-  · have hle_q : (ν : ℚ) ≤ (i.1 : ℚ) := Nat.cast_le.mpr (not_lt.mp hlt)
+      (div_le_one ht_pos).mpr (by linarith [Nat.cast_nonneg' (α := ℚ) i.val])⟩
+  · have hle_q : (ν : ℚ) ≤ (i.val : ℚ) := Nat.cast_le.mpr (not_lt.mp hlt)
     rw [Int.ceil_eq_iff, Int.cast_zero, zero_sub]
     exact ⟨(lt_div_iff₀ ht_pos).mpr (by linarith [Nat.cast_nonneg' (α := ℚ) ν]),
       div_nonpos_of_nonpos_of_nonneg (by linarith) ht_pos.le⟩
@@ -1172,11 +980,11 @@ $\chi_i(\mu, t) \le N + \lceil (\nu - i) / t \rceil$ for all $i \in \mathrm{Fin}
 theorem rowLen_zero_le_mul_add_iff_maxExposedRegion (t : ℕ) (μ : YoungDiagram)
     (N : ℕ) {ν : ℕ} (hν : ν < t) :
     μ.rowLen 0 ≤ t * N + ν ↔
-      ∀ i : Fin t, μ.maxExposedRegion t i ≤ (N : ℤ) + ⌈((ν : ℚ) - (i.1 : ℚ)) / (t : ℚ)⌉ := by
+      ∀ i : Fin t, μ.maxExposedRegion t i ≤ (N : ℤ) + ⌈((ν : ℚ) - (i.val : ℚ)) / (t : ℚ)⌉ := by
   have ht : 1 ≤ t := by omega
   have hbound : ∀ (i : Fin t) (r : ℤ),
-      (t : ℤ) * (r - 1) + (i.1 : ℤ) ≤ (t : ℤ) * (N : ℤ) + (ν : ℤ) - 1 ↔
-        r ≤ (N : ℤ) + ⌈((ν : ℚ) - (i.1 : ℚ)) / (t : ℚ)⌉ := fun i r ↦ by
+      (t : ℤ) * (r - 1) + (i.val : ℤ) ≤ (t : ℤ) * (N : ℤ) + (ν : ℤ) - 1 ↔
+        r ≤ (N : ℤ) + ⌈((ν : ℚ) - (i.val : ℚ)) / (t : ℚ)⌉ := fun i r ↦ by
     rw [ceil_sub_div_eq_ite hν i]
     split_ifs with hlt
     · refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
@@ -1190,7 +998,7 @@ theorem rowLen_zero_le_mul_add_iff_maxExposedRegion (t : ℕ) (μ : YoungDiagram
         have := mul_le_mul_of_nonneg_left (by omega : (N : ℤ) ≤ r - 1) (by omega : (0 : ℤ) ≤ t)
         omega
       · have := mul_le_mul_of_nonneg_left (by omega : r - 1 ≤ (N : ℤ) - 1) (by omega : (0 : ℤ) ≤ t)
-        have : (i.1 : ℤ) < (t : ℤ) := Int.ofNat_lt.mpr i.2
+        have : (i.val : ℤ) < (t : ℤ) := Int.ofNat_lt.mpr i.isLt
         linarith
   refine ⟨fun hle i ↦ ?_, fun hall ↦ ?_⟩
   · obtain ⟨k, hk⟩ := (μ.isGreatest_maxExposedRegion t i).1
@@ -1202,11 +1010,11 @@ theorem rowLen_zero_le_mul_add_iff_maxExposedRegion (t : ℕ) (μ : YoungDiagram
     have hrem_lt := Int.emod_lt_of_pos m₀ (by omega : (0 : ℤ) < t)
     let i₀ : Fin t := ⟨(m₀ % (t : ℤ)).toNat, by omega⟩
     set r₀ : ℤ := m₀ / (t : ℤ) + 1
-    have hm₀_eq : m₀ = (t : ℤ) * (r₀ - 1) + (i₀.1 : ℤ) := by
+    have hm₀_eq : m₀ = (t : ℤ) * (r₀ - 1) + (i₀.val : ℤ) := by
       have := Int.mul_ediv_add_emod m₀ (t : ℤ)
-      have : (i₀.1 : ℤ) = m₀ % (t : ℤ) := Int.toNat_of_nonneg hrem_nn
+      have : (i₀.val : ℤ) = m₀ % (t : ℤ) := Int.toNat_of_nonneg hrem_nn
       linarith
-    have hr₀_mem : r₀ ∈ μ.exposedRegions t i₀.1 :=
+    have hr₀_mem : r₀ ∈ μ.exposedRegions t i₀.val :=
       ⟨0, by rw [Nat.cast_zero, sub_zero]; exact hm₀_eq⟩
     have hr₀_le : r₀ ≤ μ.maxExposedRegion t i₀ :=
       (μ.isGreatest_maxExposedRegion t i₀).2 hr₀_mem
@@ -1222,7 +1030,7 @@ theorem rowLen_zero_le_mul_add_iff_tQuotient_colLen (t : ℕ) (ht : 1 ≤ t) (μ
     μ.rowLen 0 ≤ t * N + ν ↔
       ∀ i : Fin t,
         ((μ.tQuotient t ht i).colLen 0 : ℤ) ≤
-          (N : ℤ) + ⌈((ν : ℚ) - (i.1 : ℚ)) / (t : ℚ)⌉ - μ.residueDiff t i.1 := by
+          (N : ℤ) + ⌈((ν : ℚ) - (i.val : ℚ)) / (t : ℚ)⌉ - μ.residueDiff t i.val := by
   rw [μ.rowLen_zero_le_mul_add_iff_maxExposedRegion t N hν]
   refine forall_congr' fun i ↦ ?_
   rw [μ.maxExposedRegion_eq_colLen_add_residueDiff t ht i]; omega
@@ -1233,15 +1041,15 @@ theorem rowLen_zero_le_mul_add_iff_tQuotient_colLen (t : ℕ) (ht : 1 ≤ t) (μ
 $(\mu')_{\text{$t$-core}} = (\mu_{\text{$t$-core}})'$. -/
 @[simp, grind =]
 theorem tCore_transpose (t : ℕ) (ht : 1 ≤ t) (μ : YoungDiagram) :
-    (μ.transpose.tCore t ht).1 = (μ.tCore t ht).1.transpose := by
+    (μ.transpose.tCore t ht).val = (μ.tCore t ht).val.transpose := by
   let coreT : {μ₀ : YoungDiagram // μ₀.IsCore t} :=
-    ⟨(μ.tCore t ht).1.transpose, isCore_transpose_iff.mpr (μ.tCore t ht).2⟩
+    ⟨(μ.tCore t ht).val.transpose, isCore_transpose_iff.mpr (μ.tCore t ht).property⟩
   suffices h : μ.transpose.tCore t ht = coreT from congrArg Subtype.val h
   apply (tCoreEquivZeroSumVec t ht).injective
   ext i
   simp only [tCoreEquivZeroSumVec_apply_coe, coreT, residueDiff_tCore,
-    μ.residueDiff_transpose i.2, (μ.tCore t ht).1.residueDiff_transpose i.2]
-  have hrev : t - 1 - i.1 = i.rev.1 := by rw [Fin.val_rev]; omega
+    μ.residueDiff_transpose i.isLt, (μ.tCore t ht).val.residueDiff_transpose i.isLt]
+  have hrev : t - 1 - i.val = i.rev.val := by rw [Fin.val_rev]; omega
   rw [hrev, residueDiff_tCore]
 
 /-- Under diagram transposition, the Garvan–Kim–Stanton $t$-quotient reverses and transposes:
@@ -1250,13 +1058,13 @@ $\widehat{\mu'}_i = \hat{\mu}_{t - 1 - i}'$. -/
 theorem tQuotient_transpose (t : ℕ) (ht : 1 ≤ t) (μ : YoungDiagram) (i : Fin t) :
     μ.transpose.tQuotient t ht i = (μ.tQuotient t ht i.rev).transpose := by
   have h₁ := exposedRegions_eq_shiftedBetaSet t ht μ.transpose i
-  have h₂ : μ.transpose.exposedRegions t i.1 =
-      (μ.tQuotient t ht i.rev).shiftedBetaSet (-μ.residueDiff t i.rev.1) := by
+  have h₂ : μ.transpose.exposedRegions t i.val =
+      (μ.tQuotient t ht i.rev).shiftedBetaSet (-μ.residueDiff t i.rev.val) := by
     ext r
-    have hrev : t - 1 - i.1 = i.rev.1 := by rw [Fin.val_rev]; omega
-    rw [μ.mem_exposedRegions_transpose_iff i.2 r, hrev,
+    have hrev : t - 1 - i.val = i.rev.val := by rw [Fin.val_rev]; omega
+    rw [μ.mem_exposedRegions_transpose_iff i.isLt r, hrev,
       exposedRegions_eq_shiftedBetaSet t ht μ i.rev,
-      ← neg_neg (μ.residueDiff t i.rev.1), ← mem_shiftedBetaSet_transpose_iff,
+      ← neg_neg (μ.residueDiff t i.rev.val), ← mem_shiftedBetaSet_transpose_iff,
       transpose_transpose, neg_neg]
   have heq := (shiftedBetaSet_inj.mp (h₁.symm.trans h₂)).2
   simpa only [transpose_transpose] using congrArg YoungDiagram.transpose heq
@@ -1266,7 +1074,7 @@ theorem tQuotient_transpose (t : ℕ) (ht : 1 ≤ t) (μ : YoungDiagram) (i : Fi
 $\hat{\mu}_i = \hat{\mu}_{t - 1 - i}'$ for all $i \in \mathrm{Fin}\, t$. -/
 theorem transpose_eq_self_iff_tCore_and_tQuotient (t : ℕ) (ht : 1 ≤ t) (μ : YoungDiagram) :
     μ.transpose = μ ↔
-      (μ.tCore t ht).1.transpose = (μ.tCore t ht).1 ∧
+      (μ.tCore t ht).val.transpose = (μ.tCore t ht).val ∧
         ∀ i : Fin t, μ.tQuotient t ht i = (μ.tQuotient t ht i.rev).transpose := by
   rw [← (tCoreQuotientEquiv t ht).injective.eq_iff, tCoreQuotientEquiv_apply,
     tCoreQuotientEquiv_apply, Prod.ext_iff, Subtype.ext_iff, funext_iff]
@@ -1278,15 +1086,15 @@ theorem transpose_eq_self_iff_tCore_and_tQuotient (t : ℕ) (ht : 1 ≤ t) (μ :
 differences satisfy $n_i(\mu_0, t) = -n_{t - 1 - i}(\mu_0, t)$ for all $i \in \mathrm{Fin}\, t$. -/
 theorem isCore_transpose_eq_self_iff_residueDiff {t : ℕ} (ht : 1 ≤ t) {μ₀ : YoungDiagram}
     (h₀ : μ₀.IsCore t) :
-    μ₀.transpose = μ₀ ↔ ∀ i : Fin t, μ₀.residueDiff t i.1 = -μ₀.residueDiff t i.rev.1 := by
+    μ₀.transpose = μ₀ ↔ ∀ i : Fin t, μ₀.residueDiff t i.val = -μ₀.residueDiff t i.rev.val := by
   let x₁ : {μ : YoungDiagram // μ.IsCore t} := ⟨μ₀.transpose, isCore_transpose_iff.mpr h₀⟩
   let x₂ : {μ : YoungDiagram // μ.IsCore t} := ⟨μ₀, h₀⟩
-  change x₁.1 = x₂.1 ↔ _
+  change x₁.val = x₂.val ↔ _
   rw [← Subtype.ext_iff, ← (tCoreEquivZeroSumVec t ht).injective.eq_iff, Subtype.ext_iff,
     funext_iff]
   refine forall_congr' fun i ↦ ?_
-  simp only [tCoreEquivZeroSumVec_apply_coe, x₁, x₂, μ₀.residueDiff_transpose i.2]
-  have hrev : t - 1 - i.1 = i.rev.1 := by rw [Fin.val_rev]; omega
+  simp only [tCoreEquivZeroSumVec_apply_coe, x₁, x₂, μ₀.residueDiff_transpose i.isLt]
+  have hrev : t - 1 - i.val = i.rev.val := by rw [Fin.val_rev]; omega
   rw [hrev, eq_comm]
 
 /-- For odd $t \ge 1$ and any self-conjugate $\mu' = \mu$, the middle Garvan–Kim–Stanton
@@ -1310,7 +1118,7 @@ theorem residueCount_tenSevenFourThree :
   have hcol : μ.colLen 0 ≤ 4 := colLen_zero_ofRowLensFin_le _ _
   have heval : ∀ r : ℕ, μ.residueCount 3 r =
       ∑ i : Fin 4, ((Finset.range ((![10, 7, 4, 3] : Fin 4 → ℕ) i)).filter
-        fun j ↦ cellResidue 3 (i.1, j) = r).card := fun r ↦ by
+        fun j ↦ cellResidue 3 (i.val, j) = r).card := fun r ↦ by
     rw [residueCount_def, card_filter_cells μ _ hcol, ← Fin.sum_univ_eq_sum_range]
     exact Finset.sum_congr rfl fun i _ ↦ by rw [rowLen_ofRowLensFin _ _ i]
   rw [heval 0, heval 1, heval 2]; decide
@@ -1323,7 +1131,7 @@ theorem maxExposedRegion_tenSevenFourThree (i : Fin 3) :
   intro μ
   have hrow : ∀ k (hk : k < 4), μ.rowLen k = (![10, 7, 4, 3] : Fin 4 → ℕ) ⟨k, hk⟩ := fun k hk ↦
     rowLen_ofRowLensFin ![10, 7, 4, 3] (Fin.antitone_iff_succ_le.mpr (by decide)) ⟨k, hk⟩
-  have hg : IsGreatest (μ.exposedRegions 3 i.1) ((![4, 1, 2] : Fin 3 → ℤ) i) := by
+  have hg : IsGreatest (μ.exposedRegions 3 i.val) ((![4, 1, 2] : Fin 3 → ℤ) i) := by
     refine ⟨?_, fun r ⟨k, hk⟩ ↦ ?_⟩
     · rcases i with ⟨_ | _ | _ | i, hi⟩
       · exact ⟨0, by rw [hrow 0 (by omega)]; dsimp⟩
@@ -1353,7 +1161,7 @@ theorem colLen_zero_tQuotient_tenSevenFourThree (i : Fin 3) :
   rw [maxExposedRegion_eq_colLen_add_residueDiff 3 (by decide)] at hmax
   obtain ⟨hr0, hr1, hr2⟩ := residueCount_tenSevenFourThree
   have hdiff : (ofRowLensFin ![10, 7, 4, 3]
-      (Fin.antitone_iff_succ_le.mpr (by decide))).residueDiff 3 i.1 = 0 := by
+      (Fin.antitone_iff_succ_le.mpr (by decide))).residueDiff 3 i.val = 0 := by
     rcases i with ⟨_ | _ | _ | _, _⟩
     · rw [residueDiff_def]; dsimp only; rw [hr0, hr1]; ring
     · rw [residueDiff_def]; dsimp only; rw [hr1, hr2]; ring

@@ -1,6 +1,6 @@
 module
 
-public meta import Batteries.Tactic.Lint.Basic
+public meta import Batteries.Linter.Basic
 public meta import PaperLib.Meta.Linter.Common
 public meta import Lean.Linter.Basic
 public meta import Lean.Meta.Match.MatcherInfo
@@ -26,10 +26,10 @@ register_option linter.sorryStatement : Bool := {
     "if true, adds a warning message whenever a non-Prop sorry appears in the data of a declaration"
 }
 
-open Batteries.Tactic.Lint in
+open Batteries.Linter in
 /-- Post-build environment linter flagging any declaration whose type signature
 contains `sorryAx`, or any non-`Prop` definition whose value contains `sorryAx`. -/
-@[env_linter] public def sorryStatement : Batteries.Tactic.Lint.Linter where
+@[env_linter] public def sorryStatement : Batteries.Linter where
   noErrorsFound := "No declarations with sorryAx in types or non-Prop data"
   errorsFound := "FOUND declarations with sorryAx in types or non-Prop data"
   test declName := withoutExporting do

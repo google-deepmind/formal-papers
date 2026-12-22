@@ -45,6 +45,11 @@ non-vacuity witnesses over `ZMod 3`.
   `Projectivization.exists_subspace_disjoint_fin_three_zmod_three`,
   `Projectivization.not_exists_subspace_disjoint_line_fin_three_zmod_three`: Grassmann sharpness
   at `#S = #ℙ^n(F)` and `[Nontrivial]` witnesses over `ZMod 3`.
+
+## References
+
+* Julian Lawrence Demeio, *Ramified descent*, arXiv:2112.00843 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -74,10 +79,10 @@ noncomputable def equivProjectivizationSubmodule (L : Subspace K V) : ℙ K L.su
     ⟨Projectivization.map L.submodule.subtype L.submodule.subtype_injective q, by
       induction q using Projectivization.ind with | h v hv =>
       rw [Projectivization.map_mk, ← mem_submodule_iff L]
-      exact v.2⟩
+      exact v.property⟩
   invFun p :=
-    Projectivization.mk K (⟨p.1.rep, rep_mem_submodule p.2⟩ : L.submodule)
-      (subtype_rep_ne_zero p.2)
+    Projectivization.mk K (⟨p.val.rep, rep_mem_submodule p.property⟩ : L.submodule)
+      (subtype_rep_ne_zero p.property)
   left_inv q := by
     induction q using Projectivization.ind with | h v hv =>
     dsimp only [Projectivization.map_mk]
@@ -106,8 +111,8 @@ theorem equivProjectivizationSubmodule_def (L : Subspace K V) (q : ℙ K L.submo
 `[v.1] ∈ L`. -/
 theorem equivProjectivizationSubmodule_mk (L : Subspace K V) {v : L.submodule} (hv : v ≠ 0) :
     equivProjectivizationSubmodule L (Projectivization.mk K v hv) =
-      ⟨Projectivization.mk K v.1 (fun h ↦ hv (Subtype.ext h)),
-        (mem_submodule_iff L (fun h ↦ hv (Subtype.ext h))).mp v.2⟩ := by
+      ⟨Projectivization.mk K v.val (fun h ↦ hv (Subtype.ext h)),
+        (mem_submodule_iff L (fun h ↦ hv (Subtype.ext h))).mp v.property⟩ := by
   apply Subtype.ext
   rfl
 
@@ -190,7 +195,7 @@ private lemma surjective_linearProjection_of_forall_inter_nonempty [FiniteDimens
     (hinter : ∀ M : Subspace F V,
       Module.finrank F M.submodule = Module.finrank F L.submodule + 1 →
       ((M : Set (ℙ F V)) ∩ S).Nonempty) :
-    Function.Surjective (fun x : S ↦ linearProjection L.submodule.mkQ x.1) := by
+    Function.Surjective (fun x : S ↦ linearProjection L.submodule.mkQ x.val) := by
   intro q
   induction q using ind with | h y hy =>
   obtain ⟨v, rfl⟩ := Submodule.mkQ_surjective L.submodule y
@@ -245,7 +250,7 @@ theorem exists_subspace_disjoint_of_card_lt [Finite F] {N n : ℕ}
       (h := N + 1 - n) (by rw [finrank_top, hV]; omega)
     exact ⟨U.projectivization, by rw [Subspace.submodule.apply_symm_apply, hU],
       Set.disjoint_empty _⟩
-  have hS_nonempty : S.Nonempty := Set.nonempty_iff_ne_empty.mpr hS_empty
+  have hS_nonempty : S.Nonempty := Set.ne_empty_iff_nonempty.mp hS_empty
   have hPN : P N := by
     intro M hM
     have htop : M = ⊤ := Subspace.submodule.injective <|
@@ -292,7 +297,7 @@ theorem exists_subspace_disjoint_of_card_lt [Finite F] {N n : ℕ}
       omega
     have hquot_pos : 0 < Module.finrank F (V ⧸ L.submodule) := by omega
     have : Nontrivial (V ⧸ L.submodule) := Module.nontrivial_of_finrank_pos hquot_pos
-    have hsurj : Function.Surjective (fun x : S ↦ linearProjection L.submodule.mkQ x.1) :=
+    have hsurj : Function.Surjective (fun x : S ↦ linearProjection L.submodule.mkQ x.val) :=
       surjective_linearProjection_of_forall_inter_nonempty hL_disj (by
         intro M hM
         exact hkP M (by omega))

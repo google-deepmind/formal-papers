@@ -62,7 +62,7 @@ public theorem exists_cylHolder_small_time_bound {Q : Set (EuclideanSpace ℝ (F
       ∃ g : TauCeti.HolderSpace α
           (closure (TauCeti.ParabolicSpaceTime.coordsHomeomorph ⁻¹' (Q ×ˢ Set.Ioo 0 τ))) ℝ,
         (∀ p : closure (TauCeti.ParabolicSpaceTime.coordsHomeomorph ⁻¹' (Q ×ˢ Set.Ioo 0 τ)),
-          g p = f p.1.space p.1.time) ∧
+          g p = f p.val.space p.val.time) ∧
         ‖g‖ ≤ M * τ ^ (1 - (α : ℝ) / 2) := by
   have hK_comp : IsCompact (closure Q ×ˢ Icc (0 : ℝ) τ₁) := hQ_comp.prod isCompact_Icc
   have hdt_cont : ContinuousOn (fun z : Euc n × ℝ ↦ |parDeriv1 none f z.1 z.2|)
@@ -213,18 +213,18 @@ public theorem exists_cylHolder_small_time_bound {Q : Set (EuclideanSpace ℝ (F
   let C_sup : ℝ := M_t * τ ^ (1 - (α : ℝ) / 2)
   let C_hold : ℝ≥0 := ⟨(M_t + M_sp) * τ ^ (1 - (α : ℝ) / 2), by positivity⟩
   let gBCF : closure (coordsHomeomorph ⁻¹' (Q ×ˢ Ioo 0 τ)) →ᵇ ℝ :=
-    BoundedContinuousFunction.ofNormedAddCommGroup (fun p ↦ F_pt p.1)
+    BoundedContinuousFunction.ofNormedAddCommGroup (fun p ↦ F_pt p.val)
       (continuousOn_iff_continuous_domRestrict.mp hcont) C_sup fun p ↦ by
-        rw [Real.norm_eq_abs]; exact hsup_bd p.1 p.2
+        rw [Real.norm_eq_abs]; exact hsup_bd p.val p.property
   have hholdWith :
       HolderWith C_hold α (gBCF : closure (coordsHomeomorph ⁻¹' (Q ×ˢ Ioo 0 τ)) → ℝ) :=
       fun p q ↦ by
     rw [edist_dist, edist_dist, Real.dist_eq]
-    have h1 := hhold_bd p.1 p.2 q.1 q.2
-    have hdp : dist p q = dist p.1 q.1 := rfl
-    change ENNReal.ofReal |F_pt p.1 - F_pt q.1| ≤
+    have h1 := hhold_bd p.val p.property q.val q.property
+    have hdp : dist p q = dist p.val q.val := rfl
+    change ENNReal.ofReal |F_pt p.val - F_pt q.val| ≤
       (C_hold : ENNReal) * ENNReal.ofReal (dist p q) ^ (α : ℝ)
-    rw [hdp, ENNReal.ofReal_rpow_of_nonneg (dist_nonneg (x := p.1) (y := q.1)) hα_pos.le,
+    rw [hdp, ENNReal.ofReal_rpow_of_nonneg (dist_nonneg (x := p.val) (y := q.val)) hα_pos.le,
       ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul C_hold.coe_nonneg]
     exact ENNReal.ofReal_le_ofReal h1
   let g : HolderSpace α (closure (coordsHomeomorph ⁻¹' (Q ×ˢ Ioo 0 τ))) ℝ :=
@@ -360,7 +360,7 @@ public theorem exists_compatPolyOne_residual_cylHolder_bound
       ∃ r₁_cyl : TauCeti.HolderSpace α
           (closure (TauCeti.ParabolicSpaceTime.coordsHomeomorph ⁻¹' (Q ×ˢ Set.Ioo 0 τ))) ℝ,
         (∀ p : closure (TauCeti.ParabolicSpaceTime.coordsHomeomorph ⁻¹' (Q ×ˢ Set.Ioo 0 τ)),
-          r₁_cyl p = r₁ p.1.space p.1.time) ∧
+          r₁_cyl p = r₁ p.val.space p.val.time) ∧
         ‖r₁_cyl‖ ≤ M_res * τ ^ (1 - (α : ℝ) / 2) := by
   intro P₁ r₁
   have hP₁_sm : ∀ x ∈ closure Q, ∀ t : ℝ, ContDiffAt ℝ ∞ (uncurry P₁) (x, t) := fun x hx t ↦
@@ -399,18 +399,18 @@ public theorem exists_compatPolyOne_jetDiff_cylHolder_bounds
       (∃ d0 : TauCeti.HolderSpace α
           (closure (TauCeti.ParabolicSpaceTime.coordsHomeomorph ⁻¹' (Q ×ˢ Set.Ioo 0 τ))) ℝ,
         (∀ p : closure (TauCeti.ParabolicSpaceTime.coordsHomeomorph ⁻¹' (Q ×ˢ Set.Ioo 0 τ)),
-          d0 p = P₁ p.1.space p.1.time - u₀ p.1.space) ∧
+          d0 p = P₁ p.val.space p.val.time - u₀ p.val.space) ∧
         ‖d0‖ ≤ M_jet * τ ^ (1 - (α : ℝ) / 2)) ∧
       (∀ i : Fin n, ∃ d1 : TauCeti.HolderSpace α
           (closure (TauCeti.ParabolicSpaceTime.coordsHomeomorph ⁻¹' (Q ×ˢ Set.Ioo 0 τ))) ℝ,
         (∀ p : closure (TauCeti.ParabolicSpaceTime.coordsHomeomorph ⁻¹' (Q ×ˢ Set.Ioo 0 τ)),
-          d1 p = (gradient (fun y ↦ P₁ y p.1.time) p.1.space - gradient u₀ p.1.space) i) ∧
+          d1 p = (gradient (fun y ↦ P₁ y p.val.time) p.val.space - gradient u₀ p.val.space) i) ∧
         ‖d1‖ ≤ M_jet * τ ^ (1 - (α : ℝ) / 2)) ∧
       (∀ i j : Fin n, ∃ d2 : TauCeti.HolderSpace α
           (closure (TauCeti.ParabolicSpaceTime.coordsHomeomorph ⁻¹' (Q ×ˢ Set.Ioo 0 τ))) ℝ,
         (∀ p : closure (TauCeti.ParabolicSpaceTime.coordsHomeomorph ⁻¹' (Q ×ˢ Set.Ioo 0 τ)),
-          d2 p = TauCeti.PDE.hessianMatrix (fun y ↦ P₁ y p.1.time) p.1.space i j -
-            TauCeti.PDE.hessianMatrix u₀ p.1.space i j) ∧
+          d2 p = TauCeti.PDE.hessianMatrix (fun y ↦ P₁ y p.val.time) p.val.space i j -
+            TauCeti.PDE.hessianMatrix u₀ p.val.space i j) ∧
         ‖d2‖ ≤ M_jet * τ ^ (1 - (α : ℝ) / 2)) := by
   intro P₁
   have hP₁_sm : ∀ x ∈ closure Q, ∀ t : ℝ, ContDiffAt ℝ ∞ (uncurry P₁) (x, t) := fun x hx t ↦

@@ -76,10 +76,10 @@ private noncomputable def freeTwoEulerDerivation : LieDerivation ℚ FreeTwo Fre
       | zero => simp
       | add _ _ hy₁ hy₂ => simp only [add_lie, lie_add, map_add, hy₁, hy₂]; abel
       | @homogeneous j y =>
-        have hxy : ⁅x.1, y.1⁆ ∈ FreeTwoHomog (i + j) :=
-          SetLike.GradedBracket.bracket_mem x.2 y.2
-        rw [hmem x.2, hmem y.2, hmem hxy, Nat.cast_add, add_smul, lie_smul, lie_smul,
-          ← lie_skew y.1 x.1, smul_neg, sub_neg_eq_add, add_comm]
+        have hxy : ⁅x.val, y.val⁆ ∈ FreeTwoHomog (i + j) :=
+          SetLike.GradedBracket.bracket_mem x.property y.property
+        rw [hmem x.property, hmem y.property, hmem hxy, Nat.cast_add, add_smul, lie_smul, lie_smul,
+          ← lie_skew y.val x.val, smul_neg, sub_neg_eq_add, add_comm]
 
 private theorem envelopingEuler_of_mem {n : ℕ} {u : EnvelFreeTwo} (hu : u ∈ EnvelFreeTwoHomog n) :
     (UniversalEnvelopingAlgebra.envelopingDerivation ℚ FreeTwo freeTwoEulerDerivation :
@@ -104,9 +104,9 @@ private theorem envelopingEuler_of_mem {n : ℕ} {u : EnvelFreeTwo} (hu : u ∈ 
         UniversalEnvelopingAlgebra.envelopingDerivation_ι]
       change UniversalEnvelopingAlgebra.ι ℚ (freeTwoEulerDerivation (h.2 : FreeTwo)) * _ +
         UniversalEnvelopingAlgebra.ι ℚ (h.2 : FreeTwo) * D _ = _
-      rw [hmem h.2.2, map_smul, smul_mul_assoc, ih, mul_smul_comm]
+      rw [hmem h.2.property, map_smul, smul_mul_assoc, ih, mul_smul_comm]
   change u ∈ UniversalEnvelopingAlgebra.homogeneousSubmodule FreeTwoHomog n at hu
-  rw [UniversalEnvelopingAlgebra.homogeneousSubmodule_def] at hu
+  rw [UniversalEnvelopingAlgebra.homogeneousSubmodule_def, GradedAlgebra.wordSpan_def] at hu
   exact Submodule.span_induction (by rintro _ ⟨l, rfl, rfl⟩; exact hword l) (by simp)
     (fun _ _ _ _ ha hb ↦ by rw [map_add, ha, hb, smul_add])
     (fun r _ _ ha ↦ by rw [map_smul, ha, smul_comm]) hu
@@ -134,23 +134,23 @@ private theorem envelProj_mul (r : ℕ) (a b : EnvelFreeTwo) :
     | zero => simp
     | add _ _ hb₁ hb₂ => simp only [mul_add, map_add, hb₁, hb₂, ← Finset.sum_add_distrib]
     | @homogeneous j b =>
-      rw [envelProj_of_mem (SetLike.mul_mem_graded a.2 b.2)]
+      rw [envelProj_of_mem (SetLike.mul_mem_graded a.property b.property)]
       by_cases hij : i + j = r
       · rw [ite_eq_left_iff.mpr fun h ↦ False.elim (h hij), Finset.sum_eq_single (i, j)]
-        · simp [envelProj_of_mem a.2, envelProj_of_mem b.2]
+        · simp [envelProj_of_mem a.property, envelProj_of_mem b.property]
         · intro kl _ hne
           by_cases h1 : i = kl.1
           · have h2 : j ≠ kl.2 := fun h2 ↦ hne (Prod.ext h1.symm h2.symm)
-            simp [envelProj_of_mem b.2, h2]
-          · simp [envelProj_of_mem a.2, h1]
+            simp [envelProj_of_mem b.property, h2]
+          · simp [envelProj_of_mem a.property, h1]
         · exact fun h ↦ False.elim (h (Finset.mem_antidiagonal.mpr hij))
       · rw [ite_eq_right_iff.mpr fun h ↦ False.elim (hij h)]
         refine (Finset.sum_eq_zero fun kl hkl ↦ ?_).symm
         rw [Finset.mem_antidiagonal] at hkl
         by_cases h1 : i = kl.1
         · have h2 : j ≠ kl.2 := by omega
-          simp [envelProj_of_mem b.2, h2]
-        · simp [envelProj_of_mem a.2, h1]
+          simp [envelProj_of_mem b.property, h2]
+        · simp [envelProj_of_mem a.property, h1]
 
 private noncomputable def envelTailIdeal (N : ℕ) : Ideal EnvelFreeTwo where
   carrier := { u | ∀ r < N, envelProj r u = 0 }
@@ -229,9 +229,9 @@ private theorem tensorProjBi_idem (p q : ℕ) (z : EnvelFreeTwo ⊗[ℚ] EnvelFr
   refine TensorProduct.inductionOn z (fun a b ↦ ?_)
     fun _ _ hx hy ↦ by simp only [map_add]; rw [Finset.sum_add_distrib, hx, hy]
   have hp : ∀ r : ℕ, envelProj r (envelProj p a) = if p = r then envelProj p a else 0 :=
-    fun _ ↦ envelProj_of_mem (DirectSum.decompose EnvelFreeTwoHomog a p).2
+    fun _ ↦ envelProj_of_mem (DirectSum.decompose EnvelFreeTwoHomog a p).property
   have hq : ∀ r : ℕ, envelProj r (envelProj q b) = if q = r then envelProj q b else 0 :=
-    fun _ ↦ envelProj_of_mem (DirectSum.decompose EnvelFreeTwoHomog b q).2
+    fun _ ↦ envelProj_of_mem (DirectSum.decompose EnvelFreeTwoHomog b q).property
   rw [Finset.sum_eq_single (p, q)]
   · simp [tensorProjBi, hp, hq]
   · intro kl _ hne
@@ -291,10 +291,10 @@ private theorem isTensorTotalHomog_mul {m₁ m₂ : ℕ} {x y : EnvelFreeTwo ⊗
       simp only [tensorProjBi, TensorProduct.map_tmul, Algebra.TensorProduct.tmul_mul_tmul]
       rw [show m₁ + m₂ = (ij₁.1 + ij₂.1) + (ij₁.2 + ij₂.2) by omega]
       exact (isTensorTotalHomog_tmul
-        (SetLike.mul_mem_graded (DirectSum.decompose EnvelFreeTwoHomog a₁ ij₁.1).2
-          (DirectSum.decompose EnvelFreeTwoHomog a₂ ij₂.1).2)
-        (SetLike.mul_mem_graded (DirectSum.decompose EnvelFreeTwoHomog b₁ ij₁.2).2
-          (DirectSum.decompose EnvelFreeTwoHomog b₂ ij₂.2).2)).2
+        (SetLike.mul_mem_graded (DirectSum.decompose EnvelFreeTwoHomog a₁ ij₁.1).property
+          (DirectSum.decompose EnvelFreeTwoHomog a₂ ij₂.1).property)
+        (SetLike.mul_mem_graded (DirectSum.decompose EnvelFreeTwoHomog b₁ ij₁.2).property
+          (DirectSum.decompose EnvelFreeTwoHomog b₂ ij₂.2).property)).2
     exact hsub x y
 
 private theorem isTensorTotalHomog_comul {m : ℕ} {u : EnvelFreeTwo} (hu : u ∈ EnvelFreeTwoHomog m) :
@@ -314,18 +314,18 @@ private theorem isTensorTotalHomog_comul {m : ℕ} {u : EnvelFreeTwo} (hu : u �
       have hx1 : IsTensorTotalHomog h.1
           (UniversalEnvelopingAlgebra.ι ℚ (h.2 : FreeTwo) ⊗ₜ[ℚ] (1 : EnvelFreeTwo)) := by
         simpa using isTensorTotalHomog_tmul
-          (UniversalEnvelopingAlgebra.ι_mem_homogeneousSubmodule _ h.2.2)
+          (UniversalEnvelopingAlgebra.ι_mem_homogeneousSubmodule _ h.2.property)
           (SetLike.one_mem_graded EnvelFreeTwoHomog)
       have h1x : IsTensorTotalHomog h.1
           ((1 : EnvelFreeTwo) ⊗ₜ[ℚ] UniversalEnvelopingAlgebra.ι ℚ (h.2 : FreeTwo)) := by
         simpa using isTensorTotalHomog_tmul (SetLike.one_mem_graded EnvelFreeTwoHomog)
-          (UniversalEnvelopingAlgebra.ι_mem_homogeneousSubmodule _ h.2.2)
+          (UniversalEnvelopingAlgebra.ι_mem_homogeneousSubmodule _ h.2.property)
       have h1 := isTensorTotalHomog_mul hx1 ih
       have h2 := isTensorTotalHomog_mul h1x ih
       exact ⟨fun p q hpq ↦ by rw [map_add, h1.1 p q hpq, h2.1 p q hpq, add_zero],
         by simp only [map_add, Finset.sum_add_distrib, h1.2, h2.2]⟩
   change u ∈ UniversalEnvelopingAlgebra.homogeneousSubmodule FreeTwoHomog m at hu
-  rw [UniversalEnvelopingAlgebra.homogeneousSubmodule_def] at hu
+  rw [UniversalEnvelopingAlgebra.homogeneousSubmodule_def, GradedAlgebra.wordSpan_def] at hu
   refine Submodule.span_induction (by rintro _ ⟨l, rfl, rfl⟩; exact hword l)
     ⟨fun _ _ _ ↦ by simp, by simp⟩
     (fun _ _ _ _ ha hb ↦ ⟨fun p q hpq ↦ by
@@ -341,11 +341,11 @@ private theorem biProj_comul_eq_comul_envelProj (u : EnvelFreeTwo) (p q : ℕ) :
   | zero => simp
   | add _ _ hu₁ hu₂ => simp only [map_add, hu₁, hu₂]
   | @homogeneous n u =>
-    rw [envelProj_of_mem u.2]
+    rw [envelProj_of_mem u.property]
     split_ifs with hnpq
     · rfl
     · rw [map_zero, map_zero]
-      exact (isTensorTotalHomog_comul u.2).1 p q (Ne.symm hnpq)
+      exact (isTensorTotalHomog_comul u.property).1 p q (Ne.symm hnpq)
 
 private theorem comul_mem_tensorTail_of_mem_envelTail {N : ℕ} {u : EnvelFreeTwo}
     (hu : u ∈ envelTailIdeal N) : Coalgebra.comul (R := ℚ) u ∈ tensorTailIdeal N := fun p q hpq ↦ by
@@ -609,13 +609,14 @@ private theorem exists_universalFreeBCH (N : ℕ) :
     | @homogeneous n u =>
       by_cases hn : n < N
       · rw [Finset.sum_eq_single n
-          (fun m _ hmn ↦ by rw [envelProj_of_mem u.2]; simp [Ne.symm hmn])
-          (fun h ↦ False.elim (h (Finset.mem_range.mpr hn))), envelProj_of_mem u.2]
+          (fun m _ hmn ↦ by rw [envelProj_of_mem u.property]; simp [Ne.symm hmn])
+          (fun h ↦ False.elim (h (Finset.mem_range.mpr hn))), envelProj_of_mem u.property]
         simp
       · rw [Finset.sum_eq_zero fun m hm ↦ by
-          rw [Finset.mem_range] at hm; rw [envelProj_of_mem u.2]; simp [show n ≠ m by omega],
+          rw [Finset.mem_range] at hm; rw [envelProj_of_mem u.property]; simp [show n ≠ m by omega],
           sub_zero]
-        exact Submodule.mem_iSup_of_mem n (Submodule.mem_iSup_of_mem (Nat.le_of_not_lt hn) u.2)
+        exact Submodule.mem_iSup_of_mem n (Submodule.mem_iSup_of_mem
+            (Nat.le_of_not_lt hn) u.property)
   exact htail (freeBCHSeries N)
 
 end UniversalFreeBCH
@@ -701,7 +702,7 @@ theorem log_exp_mul_exp_mem_range_truncatedEnvelopingLieHom (R : Type u) [CommRi
     | nil => simp [Submodule.pow_zero, Ideal.one_eq_top]
     | cons p t ih =>
       simp only [List.map_cons, List.prod_cons, List.sum_cons, map_mul]
-      exact hmul_pow (hhomog_aug p.1 p.2.2) ih
+      exact hmul_pow (hhomog_aug p.1 p.2.property) ih
   have htail_zero :
       (⨆ (n : ℕ) (_ : N ≤ n),
           UniversalEnvelopingAlgebra.homogeneousSubmodule

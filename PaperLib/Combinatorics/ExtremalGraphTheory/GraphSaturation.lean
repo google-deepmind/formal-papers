@@ -88,6 +88,8 @@ standard Lean axioms:
   Sets*, Vol. I, II (Eger, 1981), Colloq. Math. Soc. János Bolyai **37**, North-Holland, 1984,
   pp. 745–753, and Conjecture 10 in Zs. Tuza, *Extremal problems on saturated graphs and
   hypergraphs*, Ars Combin. **25B** (1988), 105–113.
+* Asier Calbet, Andrea Freschi, *The asymptotic behaviour of $sat(n,\mathcal{F})$*,
+  arXiv:2401.10847 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -546,8 +548,8 @@ private lemma card_neighbors_outside_lt
   -- Build a copy of `F₀` inside `H`
   let f : Fin m → Fin n := fun w ↦
     if hw : w = v₀ then x
-    else if hS : w ∈ S then (eA ⟨w, hS, hw⟩).1
-    else (eN ⟨w, hS⟩).1
+    else if hS : w ∈ S then (eA ⟨w, hS, hw⟩).val
+    else (eN ⟨w, hS⟩).val
   have hf_inj : Function.Injective f := by
     intro w₁ w₂ hEq
     by_cases h1 : w₁ = v₀ <;> by_cases h2 : w₂ = v₀
@@ -555,19 +557,19 @@ private lemma card_neighbors_outside_lt
     · exfalso
       simp only [f, h1, ↓reduceDIte, h2] at hEq
       split_ifs at hEq with h2S
-      · exact hx (hEq ▸ (eA ⟨w₂, h2S, h2⟩).2)
-      · exact H.loopless.irrefl x (hEq ▸ (eN ⟨w₂, h2S⟩).2.2)
+      · exact hx (hEq ▸ (eA ⟨w₂, h2S, h2⟩).property)
+      · exact H.loopless.irrefl x (hEq ▸ (eN ⟨w₂, h2S⟩).property.2)
     · exfalso
       simp only [f, h1, ↓reduceDIte, h2] at hEq
       split_ifs at hEq with h1S
-      · exact hx (hEq.symm ▸ (eA ⟨w₁, h1S, h1⟩).2)
-      · exact H.loopless.irrefl x (hEq.symm ▸ (eN ⟨w₁, h1S⟩).2.2)
+      · exact hx (hEq.symm ▸ (eA ⟨w₁, h1S, h1⟩).property)
+      · exact H.loopless.irrefl x (hEq.symm ▸ (eN ⟨w₁, h1S⟩).property.2)
     · simp only [f, h1, ↓reduceDIte, h2] at hEq
       split_ifs at hEq with h1S h2S h2S
       · have hsubEq : eA ⟨w₁, h1S, h1⟩ = eA ⟨w₂, h2S, h2⟩ := Subtype.ext hEq
         exact congrArg Subtype.val (eA.injective hsubEq)
-      · exact absurd (hEq ▸ (eA ⟨w₁, h1S, h1⟩).2) (eN ⟨w₂, h2S⟩).2.1
-      · exact absurd (hEq.symm ▸ (eA ⟨w₂, h2S, h2⟩).2) (eN ⟨w₁, h1S⟩).2.1
+      · exact absurd (hEq ▸ (eA ⟨w₁, h1S, h1⟩).property) (eN ⟨w₂, h2S⟩).property.1
+      · exact absurd (hEq.symm ▸ (eA ⟨w₂, h2S, h2⟩).property) (eN ⟨w₁, h1S⟩).property.1
       · have hsubEq : eN ⟨w₁, h1S⟩ = eN ⟨w₂, h2S⟩ := Subtype.ext hEq
         exact congrArg Subtype.val (eN.injective hsubEq)
   have hf_adj : ∀ {w₁ w₂ : Fin m}, F₀.Adj w₁ w₂ → H.Adj (f w₁) (f w₂) := by
@@ -579,26 +581,26 @@ private lemma card_neighbors_outside_lt
     · have h2 : w₂ ≠ v₀ := fun h ↦ hne_w (h1.trans h.symm)
       by_cases h2S : w₂ ∈ S
       · have h2A : (f w₂).val < u - 1 := by
-          have hmem : (eA ⟨w₂, h2S, h2⟩).1.val < u - 1 := (eA ⟨w₂, h2S, h2⟩).2
+          have hmem : (eA ⟨w₂, h2S, h2⟩).val.val < u - 1 := (eA ⟨w₂, h2S, h2⟩).property
           simpa [f, h2, h2S] using hmem
         exact hsub ⟨hne_f, Or.inr h2A⟩
-      · have h2N := (eN ⟨w₂, h2S⟩).2.2
+      · have h2N := (eN ⟨w₂, h2S⟩).property.2
         simpa [f, h1, h2, h2S] using h2N
     · by_cases h2 : w₂ = v₀
       · by_cases h1S : w₁ ∈ S
         · have h1A : (f w₁).val < u - 1 := by
-            have hmem : (eA ⟨w₁, h1S, h1⟩).1.val < u - 1 := (eA ⟨w₁, h1S, h1⟩).2
+            have hmem : (eA ⟨w₁, h1S, h1⟩).val.val < u - 1 := (eA ⟨w₁, h1S, h1⟩).property
             simpa [f, h1, h1S] using hmem
           exact hsub ⟨hne_f, Or.inl h1A⟩
-        · have h1N := (eN ⟨w₁, h1S⟩).2.2
+        · have h1N := (eN ⟨w₁, h1S⟩).property.2
           simpa [f, h1, h2, h1S] using h1N.symm
       · rcases hcov with h1S | h2S
         · have h1A : (f w₁).val < u - 1 := by
-            have hmem : (eA ⟨w₁, h1S, h1⟩).1.val < u - 1 := (eA ⟨w₁, h1S, h1⟩).2
+            have hmem : (eA ⟨w₁, h1S, h1⟩).val.val < u - 1 := (eA ⟨w₁, h1S, h1⟩).property
             simpa [f, h1, h1S] using hmem
           exact hsub ⟨hne_f, Or.inl h1A⟩
         · have h2A : (f w₂).val < u - 1 := by
-            have hmem : (eA ⟨w₂, h2S, h2⟩).1.val < u - 1 := (eA ⟨w₂, h2S, h2⟩).2
+            have hmem : (eA ⟨w₂, h2S, h2⟩).val.val < u - 1 := (eA ⟨w₂, h2S, h2⟩).property
             simpa [f, h2, h2S] using hmem
           exact hsub ⟨hne_f, Or.inr h2A⟩
   exact hfree ⟨⟨f, hf_adj⟩, hf_inj⟩

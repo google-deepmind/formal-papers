@@ -53,7 +53,7 @@ sharpness witnesses over `ℤ`, `ℚ`, and `ZMod 4`.
   `Matrix.diagonal_mem_lowerTriangularSubring`: inclusion of the diagonal subring and matrix units.
 * `Matrix.lowerTriangularDiagRingHom_surjective`, `Matrix.mem_strictLowerIdeal_iff`,
   `Matrix.mem_strictLowerIdeal_iff_forall_le`,
-  `Matrix.mem_strictLowerIdeal_iff_isStrictlyBlockTriangular`, `Matrix.single_mem_strictLowerIdeal`:
+  `Matrix.mem_strictLowerIdeal_iff_strictBlockTriangular`, `Matrix.single_mem_strictLowerIdeal`:
   surjectivity of the diagonal projection and characterizations of `strictLowerIdeal n R`.
 * `Matrix.pow_card_eq_zero_of_mem_strictLowerIdeal`, `Matrix.isNilpotent_of_mem_strictLowerIdeal`,
   `Matrix.strictLowerIdeal_le_jacobson`: uniform nilpotency bound `x ^ Fintype.card n = 0` on
@@ -79,6 +79,9 @@ sharpness witnesses over `ℤ`, `ℚ`, and `ZMod 4`.
   Vol. 37, AMS, Providence, RI, 1956 (Zbl 0073.02002).
 * T. Y. Lam, *A First Course in Noncommutative Rings*, Graduate Texts in Mathematics, Vol. 131,
   Springer, 2001, ISBN 978-0-387-95325-0, doi:10.1007/978-1-4419-8616-0.
+* Edyta Bartnicka, Metod Saniga, *Affine and Projective Planes Linked with Projective Lines over
+  Certain Rings of Lower Triangular Matrices*, arXiv:1903.04287 (2019) (source licensed under
+  CC0 1.0).
 -/
 
 public section
@@ -105,20 +108,20 @@ covariant ring isomorphism `lowerTriangularSubring n R ≃+* upperTriangularSubr
 (not necessarily commutative) ring `R`. -/
 def lowerTriangularOrderDualEquiv (n R : Type*) [Fintype n] [LinearOrder n] [Ring R] :
     lowerTriangularSubring n R ≃+* upperTriangularSubring nᵒᵈ R where
-  toFun M := ⟨reindex OrderDual.toDual OrderDual.toDual M.1,
-    mem_upperTriangularSubring.mpr (blockTriangular_reindex_iff.mpr M.2)⟩
-  invFun N := ⟨reindex OrderDual.ofDual OrderDual.ofDual N.1,
-    blockTriangular_reindex_iff.mpr (mem_upperTriangularSubring.mp N.2)⟩
+  toFun M := ⟨reindex OrderDual.toDual OrderDual.toDual M.val,
+    mem_upperTriangularSubring.mpr (blockTriangular_reindex_iff.mpr M.property)⟩
+  invFun N := ⟨reindex OrderDual.ofDual OrderDual.ofDual N.val,
+    blockTriangular_reindex_iff.mpr (mem_upperTriangularSubring.mp N.property)⟩
   left_inv M := Subtype.ext (by ext i j; simp)
   right_inv N := Subtype.ext (by ext i j; simp)
-  map_mul' A B := Subtype.ext (map_mul (reindexRingEquiv R OrderDual.toDual) A.1 B.1)
-  map_add' A B := Subtype.ext (map_add (reindexRingEquiv R OrderDual.toDual) A.1 B.1)
+  map_mul' A B := Subtype.ext (map_mul (reindexRingEquiv R OrderDual.toDual) A.val B.val)
+  map_add' A B := Subtype.ext (map_add (reindexRingEquiv R OrderDual.toDual) A.val B.val)
 
 /-- Definitional matrix underlying `Matrix.lowerTriangularOrderDualEquiv`. -/
 theorem lowerTriangularOrderDualEquiv_def (n R : Type*) [Fintype n] [LinearOrder n] [Ring R]
     (M : lowerTriangularSubring n R) :
     (lowerTriangularOrderDualEquiv n R M : Matrix nᵒᵈ nᵒᵈ R) =
-      reindex OrderDual.toDual OrderDual.toDual M.1 := by rfl
+      reindex OrderDual.toDual OrderDual.toDual M.val := by rfl
 
 variable {n R : Type*} [Fintype n] [LinearOrder n] [Ring R]
 
@@ -151,12 +154,12 @@ theorem diagonalSubring_le_lowerTriangularSubring :
 @[simp, grind =]
 theorem lowerTriangularOrderDualEquiv_apply (M : lowerTriangularSubring n R) (i j : nᵒᵈ) :
     (lowerTriangularOrderDualEquiv n R M : Matrix nᵒᵈ nᵒᵈ R) i j =
-      M.1 (OrderDual.ofDual i) (OrderDual.ofDual j) := by rfl
+      M.val (OrderDual.ofDual i) (OrderDual.ofDual j) := by rfl
 
 @[simp, grind =]
 theorem lowerTriangularOrderDualEquiv_symm_apply (N : upperTriangularSubring nᵒᵈ R) (i j : n) :
     ((lowerTriangularOrderDualEquiv n R).symm N : Matrix n n R) i j =
-      N.1 (OrderDual.toDual i) (OrderDual.toDual j) := by rfl
+      N.val (OrderDual.toDual i) (OrderDual.toDual j) := by rfl
 
 end LowerTriangularSubring
 
@@ -168,15 +171,15 @@ section StrictLowerIdealDefs
 the main diagonal `fun i ↦ M i i`. -/
 def lowerTriangularDiagRingHom (n R : Type*) [Fintype n] [LinearOrder n] [Ring R] :
     lowerTriangularSubring n R →+* (n → R) where
-  toFun M i := M.1 i i
+  toFun M i := M.val i i
   map_one' := funext fun i ↦ one_apply_eq i
-  map_mul' A B := funext fun i ↦ mul_apply_diag_of_isLowerTriangular A.2 B.2 i
+  map_mul' A B := funext fun i ↦ mul_apply_diag_of_isLowerTriangular A.property B.property i
   map_zero' := rfl
   map_add' _ _ := rfl
 
 /-- Definitional function underlying `Matrix.lowerTriangularDiagRingHom`. -/
 theorem lowerTriangularDiagRingHom_def (n R : Type*) [Fintype n] [LinearOrder n] [Ring R] :
-    ⇑(lowerTriangularDiagRingHom n R) = fun M i ↦ M.1 i i := by rfl
+    ⇑(lowerTriangularDiagRingHom n R) = fun M i ↦ M.val i i := by rfl
 
 /-- The two-sided ideal of strictly lower-triangular matrices inside `lowerTriangularSubring n R`,
 defined as the kernel of `Matrix.lowerTriangularDiagRingHom n R`. -/
@@ -202,7 +205,7 @@ variable {n R : Type*} [Fintype n] [LinearOrder n] [Ring R]
 
 @[simp, grind =]
 theorem lowerTriangularDiagRingHom_apply (M : lowerTriangularSubring n R) (i : n) :
-    lowerTriangularDiagRingHom n R M i = M.1 i i := by rfl
+    lowerTriangularDiagRingHom n R M i = M.val i i := by rfl
 
 /-- Evaluating `Matrix.lowerTriangularDiagRingHom` on `Matrix.diagonal d` recovers `d`. -/
 @[simp, grind =]
@@ -219,27 +222,26 @@ theorem lowerTriangularDiagRingHom_surjective :
 
 @[simp, grind =]
 theorem mem_strictLowerIdeal_iff {x : lowerTriangularSubring n R} :
-    x ∈ strictLowerIdeal n R ↔ ∀ i : n, x.1 i i = 0 := by
+    x ∈ strictLowerIdeal n R ↔ ∀ i : n, x.val i i = 0 := by
   rw [strictLowerIdeal_def, RingHom.mem_ker, funext_iff]
   rfl
 
 /-- An element of `lowerTriangularSubring n R` belongs to `strictLowerIdeal n R` if and only if
 all entries on and above the main diagonal vanish (`i ≤ j → x.1 i j = 0`). -/
 theorem mem_strictLowerIdeal_iff_forall_le {x : lowerTriangularSubring n R} :
-    x ∈ strictLowerIdeal n R ↔ ∀ i j : n, i ≤ j → x.1 i j = 0 := by
+    x ∈ strictLowerIdeal n R ↔ ∀ i j : n, i ≤ j → x.val i j = 0 := by
   rw [mem_strictLowerIdeal_iff]
   refine ⟨fun hx i j hij ↦ ?_, fun h i ↦ h i i le_rfl⟩
   rcases lt_or_eq_of_le hij with hlt | rfl
-  · exact x.2 hlt
+  · exact x.property hlt
   · exact hx i
 
 /-- An element `x : lowerTriangularSubring n R` belongs to `strictLowerIdeal n R` if and only if
 `x.1` is strictly block-triangular with respect to `OrderDual.toDual`. -/
-theorem mem_strictLowerIdeal_iff_isStrictlyBlockTriangular {x : lowerTriangularSubring n R} :
-    x ∈ strictLowerIdeal n R ↔ x.1.IsStrictlyBlockTriangular OrderDual.toDual := by
-  rw [mem_strictLowerIdeal_iff_forall_le, isStrictlyBlockTriangular_iff]
-  refine forall₂_congr fun i j ↦ ?_
-  rw [OrderDual.toDual_lt_toDual, not_lt]
+theorem mem_strictLowerIdeal_iff_strictBlockTriangular {x : lowerTriangularSubring n R} :
+    x ∈ strictLowerIdeal n R ↔ x.val.StrictBlockTriangular OrderDual.toDual := by
+  rw [mem_strictLowerIdeal_iff_forall_le]
+  exact forall₂_congr fun _ _ ↦ imp_congr_left OrderDual.toDual_le_toDual.symm
 
 /-- Every strictly lower-triangular matrix unit `single i j r` (`j < i`) lies in
 `strictLowerIdeal n R`. -/
@@ -276,7 +278,8 @@ theorem pow_card_eq_zero_of_mem_strictLowerIdeal {x : lowerTriangularSubring n R
     (hx : x ∈ strictLowerIdeal n R) :
     x ^ Fintype.card n = 0 :=
   Subtype.ext
-    ((mem_strictLowerIdeal_iff_isStrictlyBlockTriangular.mp hx).pow_card_eq_zero)
+    (pow_card_eq_zero_of_apply_eq_zero_of_le (b := (OrderDual.toDual : n → nᵒᵈ))
+      fun _ _ h ↦ mem_strictLowerIdeal_iff_strictBlockTriangular.mp hx h)
 
 /-- Every element of `strictLowerIdeal n R` is nilpotent in `lowerTriangularSubring n R`. -/
 theorem isNilpotent_of_mem_strictLowerIdeal {x : lowerTriangularSubring n R}
@@ -294,7 +297,7 @@ theorem strictLowerIdeal_le_jacobson :
 @[simp, grind =]
 theorem lowerTriangularQuotStrictLowerEquiv_apply_mk (M : lowerTriangularSubring n R) :
     lowerTriangularQuotStrictLowerEquiv n R
-      (Ideal.Quotient.mk (strictLowerIdeal n R) M) = fun i ↦ M.1 i i := by rfl
+      (Ideal.Quotient.mk (strictLowerIdeal n R) M) = fun i ↦ M.val i i := by rfl
 
 @[simp, grind =]
 theorem lowerTriangularQuotStrictLowerEquiv_symm_apply (d : n → R) :
@@ -307,13 +310,13 @@ commutative) ring `R`, `x : lowerTriangularSubring n R` is a two-sided unit in
 `lowerTriangularSubring n R` if and only if every diagonal entry `x.1 i i` is a two-sided unit in
 `R`. -/
 theorem isUnit_lowerTriangularSubring_iff {x : lowerTriangularSubring n R} :
-    IsUnit x ↔ ∀ i : n, IsUnit (x.1 i i) := by
+    IsUnit x ↔ ∀ i : n, IsUnit (x.val i i) := by
   rw [← Ring.isUnit_quotient_mk_iff_of_le_jacobson strictLowerIdeal_le_jacobson,
     ← isUnit_map_iff (lowerTriangularQuotStrictLowerEquiv n R),
     lowerTriangularQuotStrictLowerEquiv_apply_mk, Pi.isUnit_iff]
 
 private lemma one_add_mul_diag_apply (y x : lowerTriangularSubring n R) (i : n) :
-    (1 + y * x).1 i i = 1 + y.1 i i * x.1 i i := by
+    (1 + y * x).val i i = 1 + y.val i i * x.val i i := by
   rw [← lowerTriangularDiagRingHom_apply, map_add, map_one, map_mul]
   rfl
 
@@ -321,10 +324,10 @@ private lemma one_add_mul_diag_apply (y x : lowerTriangularSubring n R) (i : n) 
 `x : lowerTriangularSubring n R` lies in `Ring.jacobson (lowerTriangularSubring n R)` if and only
 if every diagonal entry `x.1 i i` lies in `Ring.jacobson R`. -/
 theorem mem_jacobson_lowerTriangularSubring_iff {x : lowerTriangularSubring n R} :
-    x ∈ Ring.jacobson (lowerTriangularSubring n R) ↔ ∀ i : n, x.1 i i ∈ Ring.jacobson R := by
+    x ∈ Ring.jacobson (lowerTriangularSubring n R) ↔ ∀ i : n, x.val i i ∈ Ring.jacobson R := by
   simp only [TauCeti.Ring.mem_jacobson_iff_isUnit_one_add_mul_left,
     isUnit_lowerTriangularSubring_iff, one_add_mul_diag_apply]
-  refine ⟨fun hx i r ↦ ?_, fun hx y i ↦ hx i (y.1 i i)⟩
+  refine ⟨fun hx i r ↦ ?_, fun hx y i ↦ hx i (y.val i i)⟩
   simpa using hx ⟨single i i r, single_mem_lowerTriangularSubring le_rfl r⟩ i
 
 end NilpotencyAndJacobson
@@ -341,11 +344,11 @@ theorem jacobson_lowerTriangularSubring_eq_strictLowerIdeal (n D : Type*) [Finty
     strictLowerIdeal_le_jacobson
   by_contra hne
   let y : lowerTriangularSubring n D :=
-    ⟨single i i (-(x.1 i i)⁻¹), single_mem_lowerTriangularSubring le_rfl _⟩
-  have hu : IsUnit ((1 + y * x).1 i i) :=
+    ⟨single i i (-(x.val i i)⁻¹), single_mem_lowerTriangularSubring le_rfl _⟩
+  have hu : IsUnit ((1 + y * x).val i i) :=
     isUnit_lowerTriangularSubring_iff.mp
       (TauCeti.Ring.mem_jacobson_iff_isUnit_one_add_mul_left.mp hx y) i
-  have hzero : (1 + y * x).1 i i = 0 := by
+  have hzero : (1 + y * x).val i i = 0 := by
     rw [one_add_mul_diag_apply]
     simp [y, inv_mul_cancel₀ hne]
   rw [hzero] at hu
@@ -359,7 +362,7 @@ section FiniteCardinalities
 
 private def strictLowerEntriesEquiv (m : ℕ) (R : Type*) [Ring R] :
     strictLowerIdeal (Fin m) R ≃ ({p : Fin m × Fin m // p.2 < p.1} → R) where
-  toFun x p := x.1.1 p.1.1 p.1.2
+  toFun x p := x.val.val p.val.1 p.val.2
   invFun f := ⟨⟨Matrix.of fun i j ↦ if h : j < i then f ⟨(i, j), h⟩ else 0,
     fun i j hij ↦ by
       have hnot : ¬ j < i := asymm (OrderDual.toDual_lt_toDual.mp hij)
@@ -370,14 +373,14 @@ private def strictLowerEntriesEquiv (m : ℕ) (R : Type*) [Ring R] :
     by_cases h : j < i
     · simp [h]
     · simp only [of_apply, dite_eq_right h]
-      exact (mem_strictLowerIdeal_iff_forall_le.mp x.2 i j (not_lt.mp h)).symm
+      exact (mem_strictLowerIdeal_iff_forall_le.mp x.property i j (not_lt.mp h)).symm
   right_inv f := funext fun ⟨⟨i, j⟩, h⟩ ↦ by simp [h]
 
 private lemma card_strictLowerIndex (m : ℕ) :
     Fintype.card {p : Fin m × Fin m // p.2 < p.1} = m * (m - 1) / 2 := by
-  let e : {p : Fin m × Fin m // p.2 < p.1} ≃ Σ i : Fin m, Fin i.1 :=
-    { toFun := fun ⟨⟨i, j⟩, h⟩ ↦ ⟨i, ⟨j.1, h⟩⟩
-      invFun := fun ⟨i, ⟨k, hk⟩⟩ ↦ ⟨(i, ⟨k, hk.trans i.2⟩), hk⟩
+  let e : {p : Fin m × Fin m // p.2 < p.1} ≃ Σ i : Fin m, Fin i.val :=
+    { toFun := fun ⟨⟨i, j⟩, h⟩ ↦ ⟨i, ⟨j.val, h⟩⟩
+      invFun := fun ⟨i, ⟨k, hk⟩⟩ ↦ ⟨(i, ⟨k, hk.trans i.isLt⟩), hk⟩
       left_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl
       right_inv := fun ⟨_, ⟨_, _⟩⟩ ↦ rfl }
   rw [Fintype.card_congr e, Fintype.card_sigma]
@@ -386,23 +389,24 @@ private lemma card_strictLowerIndex (m : ℕ) :
 
 private lemma diag_add_strictLower_apply {n R : Type*} [Fintype n] [LinearOrder n] [Ring R]
     (d : n → R) (s : strictLowerIdeal n R) (i : n) :
-    (diagonal d + s.1.1) i i = d i := by
-  rw [Matrix.add_apply, diagonal_apply_eq, mem_strictLowerIdeal_iff.mp s.2 i, add_zero]
+    (diagonal d + s.val.val) i i = d i := by
+  rw [Matrix.add_apply, diagonal_apply_eq, mem_strictLowerIdeal_iff.mp s.property i, add_zero]
 
 private def lowerTriangularDiagStrictEquiv (n R : Type*) [Fintype n] [LinearOrder n] [Ring R] :
     lowerTriangularSubring n R ≃ (n → R) × strictLowerIdeal n R where
   toFun M :=
-    (fun i ↦ M.1 i i,
-     ⟨M - ⟨diagonal fun i ↦ M.1 i i, diagonal_mem_lowerTriangularSubring _⟩,
+    (fun i ↦ M.val i i,
+     ⟨M - ⟨diagonal fun i ↦ M.val i i, diagonal_mem_lowerTriangularSubring _⟩,
       mem_strictLowerIdeal_iff.mpr fun i ↦ by simp⟩)
-  invFun p := ⟨diagonal p.1, diagonal_mem_lowerTriangularSubring p.1⟩ + p.2.1
+  invFun p := ⟨diagonal p.1, diagonal_mem_lowerTriangularSubring p.1⟩ + p.2.val
   left_inv M := by simp
   right_inv := fun ⟨d, s⟩ ↦ by
     ext i
     · exact diag_add_strictLower_apply d s i
     · rename_i j
-      change (diagonal d + s.1.1 - diagonal fun k ↦ (diagonal d + s.1.1) k k) i j = s.1.1 i j
-      have hdiag : (fun k ↦ (diagonal d + s.1.1) k k) = d :=
+      change (diagonal d + s.val.val - diagonal fun k ↦ (diagonal d + s.val.val) k k) i j =
+          s.val.val i j
+      have hdiag : (fun k ↦ (diagonal d + s.val.val) k k) = d :=
         funext fun k ↦ diag_add_strictLower_apply d s k
       rw [hdiag, add_sub_cancel_left]
 
@@ -413,7 +417,7 @@ private noncomputable def unitsLowerTriangularEquiv (n R : Type*) [Fintype n] [L
      (lowerTriangularDiagStrictEquiv n R u.val).2)
   invFun p :=
     (isUnit_lowerTriangularSubring_iff.mpr fun i ↦ by
-      rw [show ((lowerTriangularDiagStrictEquiv n R).symm (fun k ↦ (p.1 k).val, p.2)).1 i i =
+      rw [show ((lowerTriangularDiagStrictEquiv n R).symm (fun k ↦ (p.1 k).val, p.2)).val i i =
           (p.1 i).val from diag_add_strictLower_apply (fun k ↦ (p.1 k).val) p.2 i]
       exact (p.1 i).isUnit).unit
   left_inv u := by
@@ -422,7 +426,7 @@ private noncomputable def unitsLowerTriangularEquiv (n R : Type*) [Fintype n] [L
   right_inv := fun ⟨u, s⟩ ↦ by
     dsimp only
     have hdiag (i : n) :
-        ((lowerTriangularDiagStrictEquiv n R).symm (fun k ↦ (u k).val, s)).1 i i = (u i).val :=
+        ((lowerTriangularDiagStrictEquiv n R).symm (fun k ↦ (u k).val, s)).val i i = (u i).val :=
       diag_add_strictLower_apply (fun k ↦ (u k).val) s i
     refine Prod.mk.injEq _ _ _ _ |>.mpr ⟨funext fun i ↦ Units.ext (hdiag i), ?_⟩
     exact congrArg Prod.snd
@@ -491,7 +495,7 @@ theorem exists_mul_ne_comm_lowerTriangularSubring_two_int :
   let B : lowerTriangularSubring (Fin 2) ℤ :=
     ⟨single 0 0 1, single_mem_lowerTriangularSubring le_rfl 1⟩
   refine ⟨A, B, fun hab ↦ ?_⟩
-  have h10 : (A.1 * B.1) 1 0 = (B.1 * A.1) 1 0 :=
+  have h10 : (A.val * B.val) 1 0 = (B.val * A.val) 1 0 :=
     congrFun (congrFun (congrArg Subtype.val hab) 1) 0
   simp [A, B] at h10
 
@@ -503,13 +507,13 @@ theorem strictLowerIdeal_two_rat_ne_bot :
   have hmem : E10 ∈ strictLowerIdeal (Fin 2) ℚ :=
     single_mem_strictLowerIdeal (by decide : (0 : Fin 2) < 1) 1
   rw [hbot, Submodule.mem_bot] at hmem
-  have h10 : E10.1 1 0 = 0 := congrFun (congrFun (congrArg Subtype.val hmem) 1) 0
+  have h10 : E10.val 1 0 = 0 := congrFun (congrFun (congrArg Subtype.val hmem) 1) 0
   simp [E10] at h10
 
 /-- Over `ℚ`, `strictLowerIdeal (Fin 2) ℚ` is proper (`1 ∉ strictLowerIdeal (Fin 2) ℚ`). -/
 theorem strictLowerIdeal_two_rat_ne_top :
     strictLowerIdeal (Fin 2) ℚ ≠ ⊤ := fun htop ↦ by
-  have h00 : (1 : lowerTriangularSubring (Fin 2) ℚ).1 0 0 = 0 :=
+  have h00 : (1 : lowerTriangularSubring (Fin 2) ℚ).val 0 0 = 0 :=
     mem_strictLowerIdeal_iff.mp (htop ▸ Submodule.mem_top) 0
   simp at h00
 

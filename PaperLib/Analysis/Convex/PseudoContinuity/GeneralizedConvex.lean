@@ -155,6 +155,8 @@ pseudo-continuous functions on real Hilbert spaces:
   DOI: `10.2307/1911819`.
 * R. T. Rockafellar, *Convex Analysis*, Princeton University Press (1970),
   DOI: `10.1515/9781400873173`.
+* Carlos Calderón, John Cotrina, *The generalized Nash game proposed by Rosen*, arXiv:2307.03532
+  (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -1122,8 +1124,8 @@ theorem isMinOn_of_forall_inner_nonneg_adjustedNormalCone {X : Set E} (hX : Conv
       fun _ hw ↦ GameTheory.inner_hilbertProjection_le_zero hK_ne hK_comp hK_conv z hw
     have hp_norm : ‖z - p‖ = ρ := by
       rw [GameTheory.norm_sub_hilbertProjection_eq_iInf]
-      have hdist_eq : (⨅ w : ↥K, ‖z - w.1‖) = ⨅ w : ↥K, dist z w.1 := by
-        refine iInf_congr fun w ↦ (dist_eq_norm z w.1).symm
+      have hdist_eq : (⨅ w : ↥K, ‖z - w.val‖) = ⨅ w : ↥K, dist z w.val := by
+        refine iInf_congr fun w ↦ (dist_eq_norm z w.val).symm
       rw [hdist_eq, ← Metric.infDist_eq_iInf]
       exact Metric.infDist_closure
     set zStar : E := z - p

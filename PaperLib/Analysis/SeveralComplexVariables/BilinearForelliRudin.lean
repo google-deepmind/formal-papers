@@ -40,6 +40,11 @@ uniformly for `w, u ∈ B_n = Metric.ball (0 : EuclideanSpace ℂ (Fin n)) 1`:
   `log (exp 1 / (1 - ‖φ_u(w)‖ ^ 2)) / ‖1 - ⟪w, u⟫_ℂ‖ ^ δ`.
 * `Complex.twoPointForelliRudin_sphere_gt_lt` (`n < δ`, `0 ≤ l < n`):
   `I_{w, u} ≍ (1 - ‖w‖ ^ 2) ^ (n - δ) / ‖1 - ⟪w, u⟫_ℂ‖ ^ l`.
+
+## References
+
+* Hongxin Chen, Xuejun Zhang, *Composition Operators on $\bf H^{p,q,s}(B_{n})$ of $\bf
+  \mathbb{C}^{n}$*, arXiv:2505.08661 (2025) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -107,7 +112,7 @@ private lemma continuous_norm_one_sub_inner_rpow {n : ℕ} {w : EuclideanSpace �
     Continuous (fun ξ : sphere (0 : EuclideanSpace ℂ (Fin n)) 1 ↦
       ‖1 - ⟪w, (ξ : EuclideanSpace ℂ (Fin n))⟫_ℂ‖ ^ s) :=
   Continuous.rpow_const
-    (continuous_const.sub (continuous_const.inner continuous_subtype_val)).norm
+    (continuous_const.sub (continuous_const.inner continuous_subtypeVal)).norm
     fun ξ ↦ Or.inl (norm_one_sub_inner_pos hw (norm_eq_of_mem_sphere ξ).le).ne'
 
 private lemma integrable_inner_rpow {n : ℕ} [NeZero n] {w : EuclideanSpace ℂ (Fin n)}
@@ -129,7 +134,7 @@ private lemma integrable_twoPoint {n : ℕ} [NeZero n] {w u : EuclideanSpace ℂ
 private lemma continuous_norm_one_sub_inner {n : ℕ} (w : EuclideanSpace ℂ (Fin n)) :
     Continuous (fun ξ : sphere (0 : EuclideanSpace ℂ (Fin n)) 1 ↦
       ‖1 - ⟪w, (ξ : EuclideanSpace ℂ (Fin n))⟫_ℂ‖) :=
-  (continuous_const.sub (continuous_const.inner continuous_subtype_val)).norm
+  (continuous_const.sub (continuous_const.inner continuous_subtypeVal)).norm
 
 private lemma measurableSet_inner_le {n : ℕ} (w : EuclideanSpace ℂ (Fin n)) (r : ℝ) :
     MeasurableSet {ξ : sphere (0 : EuclideanSpace ℂ (Fin n)) 1 |

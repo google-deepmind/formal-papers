@@ -76,6 +76,11 @@ equilibrium and non-equilibrium theorems (`MeasureTheory.isGibbsMinimizer_twoPoi
   `MeasureTheory.exists_isGibbsMinimizer_bool`,
   `MeasureTheory.exists_not_isGibbsMinimizer_bool`: universal two-point equilibrium and
   non-equilibrium theorems and `Bool` witnesses.
+
+## References
+
+* Thomas Borsoni, Marzia Bisi, Maria Groppi, *A general framework for the kinetic modeling of
+  polyatomic gases*, arXiv:2107.11432 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

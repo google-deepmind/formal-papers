@@ -61,6 +61,11 @@ $|I| \le \mathfrak{c}$, and domain-authentic positive and sharpness counterexamp
   `TopologicalSpace.not_cardinalMk_le_two_power_two_power_topologicalDensity_cofinite`,
   `TopologicalSpace.not_topologicalWeight_le_continuum_cofinite_set_fun_nat_bool`: positive and
   sharpness counterexamples.
+
+## References
+
+* István Juhász, Jan van Mill, Lajos Soukup, *Condensations with extra properties*,
+  arXiv:2511.13850 (2025) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -194,7 +199,7 @@ private lemma topologicalDensity_le_aleph0_of_separable (X : Type u) [Topologica
 theorem cardinalMk_le_two_power_topologicalWeight (X : Type u) [TopologicalSpace X] [T0Space X] :
     #X ≤ (2 : Cardinal.{u}) ^ topologicalWeight X := by
   obtain ⟨ℬ, hℬbasis, hℬcard⟩ := exists_isTopologicalBasis_card_eq_topologicalWeight X
-  let φ : X → Set ↥ℬ := fun x ↦ {B : ↥ℬ | x ∈ B.1}
+  let φ : X → Set ↥ℬ := fun x ↦ {B : ↥ℬ | x ∈ B.val}
   have hφinj : Function.Injective φ := by
     intro x y hxy
     by_contra hne
@@ -288,26 +293,26 @@ theorem topologicalWeight_le_two_power_topologicalDensity (X : Type u) [Topologi
   have hsemi : IsSemiregularSpace X := isSemiregularSpace_of_regularSpace X
   have hℬbasis : IsTopologicalBasis ℬ :=
     isSemiregularSpace_iff_isTopologicalBasis_isRegularOpen.mp hsemi
-  let φ : ↥ℬ → Set ↥D := fun V ↦ (Subtype.val : ↥D → X) ⁻¹' V.1
+  let φ : ↥ℬ → Set ↥D := fun V ↦ (Subtype.val : ↥D → X) ⁻¹' V.val
   have hφinj : Function.Injective φ := by
     intro V₁ V₂ hVeq
-    have himg : V₁.1 ∩ D = V₂.1 ∩ D := by
-      have h1 : (Subtype.val : ↥D → X) '' φ V₁ = D ∩ V₁.1 := Subtype.image_preimage_coe D V₁.1
-      have h2 : (Subtype.val : ↥D → X) '' φ V₂ = D ∩ V₂.1 := Subtype.image_preimage_coe D V₂.1
-      have h12 : D ∩ V₁.1 = D ∩ V₂.1 :=
+    have himg : V₁.val ∩ D = V₂.val ∩ D := by
+      have h1 : (Subtype.val : ↥D → X) '' φ V₁ = D ∩ V₁.val := Subtype.image_preimage_coe D V₁.val
+      have h2 : (Subtype.val : ↥D → X) '' φ V₂ = D ∩ V₂.val := Subtype.image_preimage_coe D V₂.val
+      have h12 : D ∩ V₁.val = D ∩ V₂.val :=
         h1.symm.trans ((congrArg (Set.image Subtype.val) hVeq).trans h2)
-      rw [Set.inter_comm V₁.1 D, Set.inter_comm V₂.1 D, h12]
-    have hreg₁ : IsRegularOpen V₁.1 := V₁.2
-    have hreg₂ : IsRegularOpen V₂.1 := V₂.2
+      rw [Set.inter_comm V₁.val D, Set.inter_comm V₂.val D, h12]
+    have hreg₁ : IsRegularOpen V₁.val := V₁.property
+    have hreg₂ : IsRegularOpen V₂.val := V₂.property
     apply Subtype.ext
     calc
-      V₁.1 = interior (closure V₁.1) := hreg₁.interior_closure.symm
-      _ = interior (closure (V₁.1 ∩ D)) := by
+      V₁.val = interior (closure V₁.val) := hreg₁.interior_closure.symm
+      _ = interior (closure (V₁.val ∩ D)) := by
         rw [closure_inter_eq_closure_of_isOpen_of_dense hreg₁.isOpen hDdense]
-      _ = interior (closure (V₂.1 ∩ D)) := by rw [himg]
-      _ = interior (closure V₂.1) := by
+      _ = interior (closure (V₂.val ∩ D)) := by rw [himg]
+      _ = interior (closure V₂.val) := by
         rw [closure_inter_eq_closure_of_isOpen_of_dense hreg₂.isOpen hDdense]
-      _ = V₂.1 := hreg₂.interior_closure
+      _ = V₂.val := hreg₂.interior_closure
   calc
     topologicalWeight X ≤ #↥ℬ := topologicalWeight_le_card_of_isTopologicalBasis hℬbasis
     _ ≤ #(Set ↥D) := Cardinal.mk_le_of_injective hφinj
@@ -394,8 +399,8 @@ theorem exists_isEmbedding_pi_unitInterval (X : Type u) [TopologicalSpace X] [T3
   classical
   obtain ⟨ℬ, hℬbasis, hℬcard⟩ := exists_isTopologicalBasis_card_eq_topologicalWeight X
   let P : Set (↥ℬ × ↥ℬ) :=
-    {p | ∃ f : X → unitInterval, Continuous f ∧ (∀ y ∈ p.1.1, f y ≠ 1) ∧ EqOn f 1 p.2.1ᶜ}
-  choose F hF_cont hF_ne hF_one using fun p : ↥P ↦ p.2
+    {p | ∃ f : X → unitInterval, Continuous f ∧ (∀ y ∈ p.1.val, f y ≠ 1) ∧ EqOn f 1 p.2.valᶜ}
+  choose F hF_cont hF_ne hF_one using fun p : ↥P ↦ p.property
   let Φ : X → (↥P → unitInterval) := fun x p ↦ F p x
   have hΦ_cont : Continuous Φ := continuous_pi fun p ↦ hF_cont p
   have hΦ_ind : IsInducing Φ := by
@@ -497,7 +502,7 @@ open Cardinal Set Topology
 universe u v
 
 private lemma exists_fin_prefix_injOn {I : Type u} (ι : I ↪ (ℕ → Bool)) (F : Finset I) :
-    ∃ m : ℕ, Set.InjOn (fun (i : I) (k : Fin m) ↦ ι i k.1) (F : Set I) := by
+    ∃ m : ℕ, Set.InjOn (fun (i : I) (k : Fin m) ↦ ι i k.val) (F : Set I) := by
   classical
   let sep : I → I → ℕ := fun i j ↦
     if h : i ≠ j then Nat.find (Function.ne_iff.mp (ι.injective.ne h)) else 0
@@ -529,7 +534,7 @@ theorem separableSpace_pi_of_cardinalMk_le_continuum {I : Type u} {Y : I → Typ
       exact hI
     obtain ⟨ι⟩ := Cardinal.lift_mk_le'.mp hI_lift
     let Code := Σ m : ℕ, ((Fin m → Bool) → ℕ)
-    let Φ : Code → ∀ i : I, Y i := fun ⟨m, g⟩ i ↦ d i (g (fun k : Fin m ↦ ι i k.1))
+    let Φ : Code → ∀ i : I, Y i := fun ⟨m, g⟩ i ↦ d i (g (fun k : Fin m ↦ ι i k.val))
     have hΦ_dense : DenseRange Φ := by
       rw [DenseRange, dense_iff_inter_open]
       intro W hWopen ⟨f₀, hf₀W⟩
@@ -541,7 +546,7 @@ theorem separableSpace_pi_of_cardinalMk_le_continuum {I : Type u} {Y : I → Typ
           exact ⟨n, fun _ ↦ hn⟩
         · exact ⟨0, fun h ↦ absurd h hi⟩
       choose n hn using hn_ex
-      let π : I → (Fin m → Bool) := fun i k ↦ ι i k.1
+      let π : I → (Fin m → Bool) := fun i k ↦ ι i k.val
       let g : (Fin m → Bool) → ℕ := fun v ↦
         if h : ∃ i ∈ F, π i = v then n h.choose else 0
       refine ⟨Φ ⟨m, g⟩, hsub fun i hiF ↦ ?_, mem_range_self (⟨m, g⟩ : Code)⟩
@@ -577,7 +582,7 @@ theorem cardinalMk_le_continuum_of_separableSpace_pi {I : Type u} {Y : Type v}
   obtain ⟨D, hDcnt, hDdense⟩ := exists_countable_dense (I → Y)
   obtain ⟨y₀, y₁, hyne⟩ := exists_pair_ne Y
   obtain ⟨U, V, hUopen, hVopen, hy₀U, hy₁V, hdisj⟩ := t2_separation hyne
-  let φ : I → Set ↥D := fun i ↦ {d : ↥D | d.1 i ∈ U}
+  let φ : I → Set ↥D := fun i ↦ {d : ↥D | d.val i ∈ U}
   have hφinj : Function.Injective φ := by
     intro i j hij
     by_contra hne
@@ -788,7 +793,7 @@ theorem not_topologicalWeight_le_continuum_cofinite_set_fun_nat_bool :
     simp [α, Cardinal.mk_set]
   refine ⟨hsep, ?_⟩
   obtain ⟨ℬ, hℬbasis, hℬcard⟩ := exists_isTopologicalBasis_card_eq_topologicalWeight X
-  have hex : ∀ x : X, ∃ B : ↥ℬ, B.1.Nonempty ∧ x ∉ B.1 := fun x ↦ by
+  have hex : ∀ x : X, ∃ B : ↥ℬ, B.val.Nonempty ∧ x ∉ B.val := fun x ↦ by
     obtain ⟨y, hy⟩ := exists_ne x
     have hopen : IsOpen ({x}ᶜ : Set X) := (@isClosed_singleton _ _ hT1 x).isOpen_compl
     obtain ⟨B, hBℬ, hyB, hBsub⟩ := hℬbasis.exists_subset_of_mem_open hy hopen
@@ -797,11 +802,11 @@ theorem not_topologicalWeight_le_continuum_cofinite_set_fun_nat_bool :
   have hpre_le : ∀ B : ↥ℬ, #(f ⁻¹' {B}) ≤ Cardinal.aleph0 := fun B ↦ by
     by_cases he : ∃ x : X, f x = B
     · rcases he with ⟨x₀, rfl⟩
-      have hsub : f ⁻¹' {f x₀} ⊆ ((f x₀).1)ᶜ := fun x hx ↦ by
+      have hsub : f ⁻¹' {f x₀} ⊆ ((f x₀).val)ᶜ := fun x hx ↦ by
         rw [Set.mem_preimage, Set.mem_singleton_iff] at hx
         exact hx ▸ hfnot x
-      have hfin : (((f x₀).1)ᶜ).Finite :=
-        CofiniteTopology.isOpen_iff.mp (hℬbasis.isOpen (f x₀).2) (hfne x₀)
+      have hfin : (((f x₀).val)ᶜ).Finite :=
+        CofiniteTopology.isOpen_iff.mp (hℬbasis.isOpen (f x₀).property) (hfne x₀)
       exact Cardinal.le_aleph0_iff_set_countable.mpr (hfin.subset hsub).countable
     · have hemp : f ⁻¹' {B} = ∅ := Set.eq_empty_iff_forall_notMem.mpr fun x hx ↦ he ⟨x, hx⟩
       simp [hemp]

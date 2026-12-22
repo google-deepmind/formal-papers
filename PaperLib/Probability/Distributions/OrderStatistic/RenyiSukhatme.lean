@@ -55,6 +55,11 @@ non-degeneracy witness separating `n = 2` from `expMeasure r`.
 * `ProbabilityTheory.cdf_weibullMeasure_half_one`,
   `ProbabilityTheory.expMeasure_one_map_sq`, and
   `ProbabilityTheory.hasLaw_sq_expMeasure_one`: Weibull `(1 / 2, 1)` CDF and squaring of `Exp(1)`.
+
+## References
+
+* Ludwig Baringhaus, Rudolf Grübel, *Mixture representations of noncentral distributions*,
+  arXiv:2206.10236 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -170,7 +175,7 @@ theorem cdf_hypoexponentialMeasure_harmonic {n : ℕ} (hn : 0 < n) {r : ℝ} (hr
         have hexp_split :
             Real.exp (-((((m + 1 : ℕ) : ℝ) + 1) * r * y)) =
               (Real.exp (-r * y)) ^ (m + 1) * Real.exp (-r * y) := by
-          rw [← Real.exp_nat_mul, ← Real.exp_add]
+          rw [← exp_natCast_mul, ← Real.exp_add]
           congr 1
           push_cast
           ring

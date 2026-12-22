@@ -56,6 +56,11 @@ matrices `M : ι → Matrix n n R` over commutative rings and fields (following 
 - `PaperLib.Matrix.isSimultaneouslyDiagonalizable_commuting_fin_two_rat`,
   `PaperLib.Matrix.not_isSimultaneouslyDiagonalizable_nilpotent_symm_fin_two_complex`: positive and
   sharpness witnesses over `ℚ` and `ℂ`.
+
+## References
+
+* Miguel D. Bustamante, Pauline Mellon, M. Victoria Velasco, *Determining when an algebra is an
+  evolution algebra*, arXiv:2102.04493 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -330,18 +335,18 @@ private lemma iSup_eigenspace_restrict_eq_top {K V : Type*} [Field K]
     simpa [DFinsupp.sumAddHom_apply, DFinsupp.sum] using hf
   have hmem : ∀ μ ∈ f.support, (f μ : V) ∈ W :=
     mem_invariant_of_sum_eigenvectors_mem hW f.support
-      (fun μ _ ↦ (f μ).2) (hsum ▸ w.2)
-  have hw_eq : w = ∑ μ ∈ f.support.attach, (⟨(f μ.1 : V), hmem μ.1 μ.2⟩ : W) := by
+      (fun μ _ ↦ (f μ).property) (hsum ▸ w.property)
+  have hw_eq : w = ∑ μ ∈ f.support.attach, (⟨(f μ.val : V), hmem μ.val μ.property⟩ : W) := by
     apply Subtype.ext
     rw [Submodule.coe_sum, Finset.sum_attach f.support (fun μ ↦ (f μ : V))]
     exact hsum.symm
   rw [hw_eq]
   refine Submodule.sum_mem _ fun μ _ ↦ ?_
-  refine Submodule.mem_iSup_of_mem μ.1 ?_
+  refine Submodule.mem_iSup_of_mem μ.val ?_
   rw [Module.End.mem_eigenspace_iff]
   apply Subtype.ext
-  have heig : T (f μ.1 : V) = μ.1 • (f μ.1 : V) :=
-    Module.End.mem_eigenspace_iff.mp (f μ.1).2
+  have heig : T (f μ.val : V) = μ.val • (f μ.val : V) :=
+    Module.End.mem_eigenspace_iff.mp (f μ.val).property
   simpa using heig
 
 private lemma iSup_iInf_eigenspace_eq_top.{u, v, w} {ι : Type u} {K : Type v} [Field K] :
@@ -516,12 +521,12 @@ theorem isSimultaneouslyDiagonalizable_iff_forall_isDiagonalizable_and_commute
     have hspan_v : ⊤ ≤ Submodule.span K (Set.range fun i : n ↦ (e i : n → K)) := by
       have hrange : (Set.range fun i : n ↦ (e i : n → K)) = (t : Set (n → K)) := by
         ext x
-        exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).2, fun hx ↦ ⟨e.symm ⟨x, hx⟩, by simp⟩⟩
+        exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e i).property, fun hx ↦ ⟨e.symm ⟨x, hx⟩, by simp⟩⟩
       rw [hrange, ht_span]
     let b : Module.Basis n K (n → K) := Module.Basis.mk hli_v hspan_v
     have hmem : ∀ i : n, ∃ lam : ι → K, ∀ j : ι, M j *ᵥ b i = lam j • b i := by
       intro i
-      have hi : (e i : n → K) ∈ s := hts (e i).2
+      have hi : (e i : n → K) ∈ s := hts (e i).property
       obtain ⟨lam, hlam⟩ := Set.mem_iUnion.mp hi
       refine ⟨lam, fun j ↦ ?_⟩
       have hmemj : (e i : n → K) ∈ Module.End.eigenspace (M j).mulVecLin (lam j) :=

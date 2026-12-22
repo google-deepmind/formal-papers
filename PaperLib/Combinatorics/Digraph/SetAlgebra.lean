@@ -36,6 +36,11 @@ atoms:
 - `Digraph.forestGenerators`, `Digraph.forestAlgebra`, `Digraph.forestAtoms`,
   `Digraph.isLabeledAtom`, `Digraph.labeledForestAtoms`, `Digraph.unlabeledForestAtoms`,
   `Digraph.exists_forest_atom_not_same`
+
+## References
+
+* Vasily Buslov, *When a forest, narrowed to an atom of subset algebra, turns out to be a tree*,
+  arXiv:2501.19068 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

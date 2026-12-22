@@ -31,6 +31,11 @@ the interior-marked five-element chain and the bounded extension of `Order.Poset
   {0, 2, 4}, a ↦ a)` (`4` facets for every admissible decomposition) and `(WithBotTop PosetX,
   {⊥, ⊤}, (0, 1))` (`8` facets for the marked order polytope and `9` facets for the marked chain
   polytope).
+
+## References
+
+* Ghislain Fourier, *On facet gaps of order and chain polytopes*, arXiv:2608.19989 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -85,40 +90,40 @@ theorem faceCount_markedOrderPolytope {P : Type*} [PartialOrder P] [Finite P]
 
 private abbrev CommonFacetIdx (P : Type*) [PartialOrder P] (A U₁ U₂ : Set P)
     (q : {p : P // p ∉ A}) :=
-  {u : {p : P // p ∉ A} // u.1 ∈ U₂ \ {q.1}} ⊕
+  {u : {p : P // p ∉ A} // u.val ∈ U₂ \ {q.val}} ⊕
     {pr : P × P // pr.1 ∈ U₁ ∪ A ∧ pr.2 ∈ U₁ ∪ A ∧ pr.1 ⋖ pr.2} ⊕
-    (Σ u : {u : {p : P // p ∉ A} // u.1 ∈ U₂ \ {q.1}},
-      {r : P // r ∈ U₁ ∪ A ∧ u.1.1 ⋖ r} ×
-      {ac : A × Finset {p : P // p ∉ A} // IsMarkedSatChain P A u.1 ac.1 ac.2})
+    (Σ u : {u : {p : P // p ∉ A} // u.val ∈ U₂ \ {q.val}},
+      {r : P // r ∈ U₁ ∪ A ∧ u.val.val ⋖ r} ×
+      {ac : A × Finset {p : P // p ∉ A} // IsMarkedSatChain P A u.val ac.1 ac.2})
 
 /-- **Single-Step Facet Count Formula**: transferring a maximal element `q` of `U₂` to `U₁`
 decreases the facet count of `Order.markedChainOrderPolytope` by `markedStarWeight P A q`. -/
 theorem faceCount_markedChainOrderPolytope_insert {P : Type*} [PartialOrder P] [Finite P]
     {A U₁ U₂ : Set P} {lam : A → ℝ} (hreg : IsRegularMarkedPoset P A lam)
-    (hadm : IsAdmissibleDecomposition P A U₁ U₂) {q : {p : P // p ∉ A}} (hq : q.1 ∈ U₂)
-    (hqmax : ∀ u : {p : P // p ∉ A}, u.1 ∈ U₂ → q ≤ u → u = q)
+    (hadm : IsAdmissibleDecomposition P A U₁ U₂) {q : {p : P // p ∉ A}} (hq : q.val ∈ U₂)
+    (hqmax : ∀ u : {p : P // p ∉ A}, u.val ∈ U₂ → q ≤ u → u = q)
     [Fintype {p : P // p ∉ A}] :
     Convex.faceCount (markedChainOrderPolytope P A lam U₁ U₂)
         (Fintype.card {p : P // p ∉ A} - 1) =
-      Convex.faceCount (markedChainOrderPolytope P A lam (insert q.1 U₁) (U₂ \ {q.1}))
+      Convex.faceCount (markedChainOrderPolytope P A lam (insert q.val U₁) (U₂ \ {q.val}))
         (Fintype.card {p : P // p ∉ A} - 1) + markedStarWeight P A q := by
   classical
   have : Nonempty {p : P // p ∉ A} := ⟨q⟩
   have hadm' := isAdmissibleDecomposition_insert_sdiff hadm hqmax
-  have hr_union : ∀ {r : P}, q.1 ⋖ r → r ∈ U₁ ∪ A := fun {r} hqr ↦ by
+  have hr_union : ∀ {r : P}, q.val ⋖ r → r ∈ U₁ ∪ A := fun {r} hqr ↦ by
     by_cases hrA : r ∈ A
     · exact Or.inr hrA
     · refine Or.inl ((hadm.mem_u₁_or_mem_u₂_of_notMem hrA).resolve_right fun hr₂ ↦ ?_)
       exact hqr.ne (congrArg Subtype.val (hqmax ⟨r, hrA⟩ hr₂ hqr.lt.le)).symm
-  have hp_marked : ∀ {p : P}, p ∈ insert q.1 U₁ ∪ A → p ⋖ q.1 → p ∈ A := fun {p} hp hpq ↦ by
+  have hp_marked : ∀ {p : P}, p ∈ insert q.val U₁ ∪ A → p ⋖ q.val → p ∈ A := fun {p} hp hpq ↦ by
     by_contra hpA
     exact hadm.notMem_u₁_of_mem_u₂ (hadm.2.2 hpA hq hpq.lt.le)
       ((hp.resolve_right hpA).resolve_left hpq.ne)
-  have hs_sdiff : ∀ {s : {p : P // p ∉ A}}, s.1 ⋖ q.1 → s.1 ∈ U₂ \ {q.1} := fun {s} hsq ↦
-    ⟨hadm.2.2 s.2 hq hsq.lt.le, hsq.ne⟩
+  have hs_sdiff : ∀ {s : {p : P // p ∉ A}}, s.val ⋖ q.val → s.val ∈ U₂ \ {q.val} := fun {s} hsq ↦
+    ⟨hadm.2.2 s.property hq hsq.lt.le, hsq.ne⟩
   let e1 : MarkedFacetIdx P A U₁ U₂ ≃
       CommonFacetIdx P A U₁ U₂ q ⊕
-        (Unit ⊕ ({r : P // q.1 ⋖ r} ×
+        (Unit ⊕ ({r : P // q.val ⋖ r} ×
           {ac : A × Finset {p : P // p ∉ A} // IsMarkedSatChain P A q ac.1 ac.2})) :=
     { toFun := fun
         | .zero u hu => if huq : u = q then Sum.inr (Sum.inl ())
@@ -152,22 +157,22 @@ theorem faceCount_markedChainOrderPolytope_insert {P : Type*} [PartialOrder P] [
           · rfl
         | Sum.inr (Sum.inl ()) => by simp
         | Sum.inr (Sum.inr _) => by simp }
-  let e2 : MarkedFacetIdx P A (insert q.1 U₁) (U₂ \ {q.1}) ≃
+  let e2 : MarkedFacetIdx P A (insert q.val U₁) (U₂ \ {q.val}) ≃
       CommonFacetIdx P A U₁ U₂ q ⊕
-        ({r : P // q.1 ⋖ r} ⊕ {a : A // (a : P) ⋖ q.1} ⊕
-          (Σ s : {s : {p : P // p ∉ A} // s.1 ⋖ q.1},
-            {ac : A × Finset {p : P // p ∉ A} // IsMarkedSatChain P A s.1 ac.1 ac.2})) :=
+        ({r : P // q.val ⋖ r} ⊕ {a : A // (a : P) ⋖ q.val} ⊕
+          (Σ s : {s : {p : P // p ∉ A} // s.val ⋖ q.val},
+            {ac : A × Finset {p : P // p ∉ A} // IsMarkedSatChain P A s.val ac.1 ac.2})) :=
     { toFun := fun
         | .zero u hu => Sum.inl (Sum.inl ⟨u, hu⟩)
         | .cov p r hp hr hcov =>
-            if hpq : p = q.1 then Sum.inr (Sum.inl ⟨r, hpq ▸ hcov⟩)
-            else if hrq : r = q.1 then
+            if hpq : p = q.val then Sum.inr (Sum.inl ⟨r, hpq ▸ hcov⟩)
+            else if hrq : r = q.val then
               Sum.inr (Sum.inr (Sum.inl ⟨⟨p, hp_marked hp (hrq ▸ hcov)⟩, hrq ▸ hcov⟩))
             else Sum.inl (Sum.inr (Sum.inl ⟨(p, r),
               hp.imp_left (fun h ↦ h.resolve_left hpq),
               hr.imp_left (fun h ↦ h.resolve_left hrq), hcov⟩))
         | .chain u hu r hr hqr a C hC =>
-            if hrq : r = q.1 then Sum.inr (Sum.inr (Sum.inr ⟨⟨u, hrq ▸ hqr⟩, ⟨(a, C), hC⟩⟩))
+            if hrq : r = q.val then Sum.inr (Sum.inr (Sum.inr ⟨⟨u, hrq ▸ hqr⟩, ⟨(a, C), hC⟩⟩))
             else Sum.inl (Sum.inr (Sum.inr
               ⟨⟨u, hu⟩, ⟨r, hr.imp_left (fun h ↦ h.resolve_left hrq), hqr⟩, ⟨(a, C), hC⟩⟩))
       invFun := fun
@@ -177,51 +182,51 @@ theorem faceCount_markedChainOrderPolytope_insert {P : Type*} [PartialOrder P] [
         | Sum.inl (Sum.inr (Sum.inr ⟨⟨u, hu⟩, ⟨r, hr, hqr⟩, ⟨⟨a, C⟩, hC⟩⟩)) =>
             .chain u hu r (hr.imp_left Or.inr) hqr a C hC
         | Sum.inr (Sum.inl ⟨r, hqr⟩) =>
-            .cov q.1 r (Or.inl (Or.inl rfl)) ((hr_union hqr).imp_left Or.inr) hqr
+            .cov q.val r (Or.inl (Or.inl rfl)) ((hr_union hqr).imp_left Or.inr) hqr
         | Sum.inr (Sum.inr (Sum.inl ⟨a, haq⟩)) =>
-            .cov a.1 q.1 (Or.inr a.2) (Or.inl (Or.inl rfl)) haq
+            .cov a.val q.val (Or.inr a.property) (Or.inl (Or.inl rfl)) haq
         | Sum.inr (Sum.inr (Sum.inr ⟨⟨s, hsq⟩, ⟨⟨a, C⟩, hC⟩⟩)) =>
-            .chain s (hs_sdiff hsq) q.1 (Or.inl (Or.inl rfl)) hsq a C hC
+            .chain s (hs_sdiff hsq) q.val (Or.inl (Or.inl rfl)) hsq a C hC
       left_inv := fun k ↦ by
         cases k with
         | zero => rfl
         | cov p r hp hr hcov =>
-          by_cases hpq : p = q.1
+          by_cases hpq : p = q.val
           · simp [hpq]
-          · by_cases hrq : r = q.1 <;> simp [hpq, hrq]
-        | chain u hu r hr hqr a C hC => by_cases hrq : r = q.1 <;> simp [hrq]
+          · by_cases hrq : r = q.val <;> simp [hpq, hrq]
+        | chain u hu r hr hqr a C hC => by_cases hrq : r = q.val <;> simp [hrq]
       right_inv := fun
         | Sum.inl (Sum.inl _) => rfl
         | Sum.inl (Sum.inr (Sum.inl ⟨pr, hp, hr, _⟩)) => by
-          have hpq : pr.1 ≠ q.1 := fun h ↦ hp.elim (hadm.notMem_u₁_of_mem_u₂ (h ▸ hq))
+          have hpq : pr.1 ≠ q.val := fun h ↦ hp.elim (hadm.notMem_u₁_of_mem_u₂ (h ▸ hq))
             (hadm.u₂_subset_compl (h ▸ hq))
-          have hrq : pr.2 ≠ q.1 := fun h ↦ hr.elim (hadm.notMem_u₁_of_mem_u₂ (h ▸ hq))
+          have hrq : pr.2 ≠ q.val := fun h ↦ hr.elim (hadm.notMem_u₁_of_mem_u₂ (h ▸ hq))
             (hadm.u₂_subset_compl (h ▸ hq))
           simp [hpq, hrq]
         | Sum.inl (Sum.inr (Sum.inr ⟨_, ⟨r, hr, _⟩, _⟩)) => by
-          have hrq : r ≠ q.1 := fun h ↦ hr.elim (hadm.notMem_u₁_of_mem_u₂ (h ▸ hq))
+          have hrq : r ≠ q.val := fun h ↦ hr.elim (hadm.notMem_u₁_of_mem_u₂ (h ▸ hq))
             (hadm.u₂_subset_compl (h ▸ hq))
           simp [hrq]
         | Sum.inr (Sum.inl _) => by simp
         | Sum.inr (Sum.inr (Sum.inl ⟨a, haq⟩)) => by simp [haq.ne]
         | Sum.inr (Sum.inr (Sum.inr _)) => by simp }
   have : Finite (CommonFacetIdx P A U₁ U₂ q) := inferInstance
-  have : Finite {r : P // q.1 ⋖ r} := inferInstance
-  have : Finite {a : A // (a : P) ⋖ q.1} := inferInstance
+  have : Finite {r : P // q.val ⋖ r} := inferInstance
+  have : Finite {a : A // (a : P) ⋖ q.val} := inferInstance
   have : Finite {ac : A × Finset {p : P // p ∉ A} // IsMarkedSatChain P A q ac.1 ac.2} :=
     inferInstance
-  have : Fintype {s : {p : P // p ∉ A} // s.1 ⋖ q.1} := Fintype.ofFinite _
-  have : ∀ s : {s : {p : P // p ∉ A} // s.1 ⋖ q.1},
-      Finite {ac : A × Finset {p : P // p ∉ A} // IsMarkedSatChain P A s.1 ac.1 ac.2} :=
+  have : Fintype {s : {p : P // p ∉ A} // s.val ⋖ q.val} := Fintype.ofFinite _
+  have : ∀ s : {s : {p : P // p ∉ A} // s.val ⋖ q.val},
+      Finite {ac : A × Finset {p : P // p ∉ A} // IsMarkedSatChain P A s.val ac.1 ac.2} :=
     fun _ ↦ inferInstance
   rw [faceCount_markedChainOrderPolytope_eq_card hreg hadm,
     faceCount_markedChainOrderPolytope_eq_card hreg hadm',
     Nat.card_congr e1, Nat.card_congr e2,
     Nat.card_sum (α := CommonFacetIdx P A U₁ U₂ q),
     Nat.card_sum (α := CommonFacetIdx P A U₁ U₂ q),
-    Nat.card_sum (α := Unit), Nat.card_sum (α := {r : P // q.1 ⋖ r}),
-    Nat.card_sum (α := {a : A // (a : P) ⋖ q.1}),
-    Nat.card_prod (α := {r : P // q.1 ⋖ r})
+    Nat.card_sum (α := Unit), Nat.card_sum (α := {r : P // q.val ⋖ r}),
+    Nat.card_sum (α := {a : A // (a : P) ⋖ q.val}),
+    Nat.card_prod (α := {r : P // q.val ⋖ r})
       (β := {ac : A × Finset {p : P // p ∉ A} // IsMarkedSatChain P A q ac.1 ac.2})]
   simp only [Nat.card_unique, markedStarWeight_def, ← markedUpperCoverCount_def,
     ← markedSatChainCount_def, Nat.card_sigma, ← finsum_eq_sum_of_fintype]
@@ -243,7 +248,7 @@ theorem faceCount_markedChainOrderPolytope {P : Type*} [PartialOrder P] [Finite 
         (Fintype.card {p : P // p ∉ A} - 1) =
       Convex.faceCount (markedOrderPolytope P A lam)
         (Fintype.card {p : P // p ∉ A} - 1) +
-        ∑ q ∈ @Finset.filter _ (fun q ↦ q.1 ∈ U₂) (Classical.decPred _)
+        ∑ q ∈ @Finset.filter _ (fun q ↦ q.val ∈ U₂) (Classical.decPred _)
           (markedStarElements P A), markedStarWeight P A q := by
   classical
   have hbase : ∀ {W₁ W₂ : Set P}, IsAdmissibleDecomposition P A W₁ W₂ → W₂ = ∅ →
@@ -251,20 +256,20 @@ theorem faceCount_markedChainOrderPolytope {P : Type*} [PartialOrder P] [Finite 
           (Fintype.card {p : P // p ∉ A} - 1) =
         Convex.faceCount (markedOrderPolytope P A lam)
           (Fintype.card {p : P // p ∉ A} - 1) +
-          ∑ q ∈ @Finset.filter _ (fun q ↦ q.1 ∈ W₂) (Classical.decPred _)
+          ∑ q ∈ @Finset.filter _ (fun q ↦ q.val ∈ W₂) (Classical.decPred _)
             (markedStarElements P A), markedStarWeight P A q := by
     intro W₁ W₂ hW hW₂
     have hW₁ : W₁ = Aᶜ := by simpa [hW₂] using hW.2.1
     rw [hW₁, hW₂, markedChainOrderPolytope_compl_empty]; simp
   suffices main : ∀ (n : ℕ) (W₁ W₂ : Set P),
-      (@Finset.filter _ (fun u : {p : P // p ∉ A} ↦ u.1 ∈ W₂) (Classical.decPred _)
+      (@Finset.filter _ (fun u : {p : P // p ∉ A} ↦ u.val ∈ W₂) (Classical.decPred _)
         Finset.univ).card = n →
       IsAdmissibleDecomposition P A W₁ W₂ →
       Convex.faceCount (markedChainOrderPolytope P A lam W₁ W₂)
           (Fintype.card {p : P // p ∉ A} - 1) =
         Convex.faceCount (markedOrderPolytope P A lam)
           (Fintype.card {p : P // p ∉ A} - 1) +
-          ∑ q ∈ @Finset.filter _ (fun q ↦ q.1 ∈ W₂) (Classical.decPred _)
+          ∑ q ∈ @Finset.filter _ (fun q ↦ q.val ∈ W₂) (Classical.decPred _)
             (markedStarElements P A), markedStarWeight P A q from main _ U₁ U₂ rfl hadm
   intro n; induction n with
   | zero =>
@@ -273,34 +278,34 @@ theorem faceCount_markedChainOrderPolytope {P : Type*} [PartialOrder P] [Finite 
       ⟨⟨p, hW.u₂_subset_compl hp⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hp⟩⟩).ne' hn)
   | succ n ih =>
     intro W₁ W₂ hn hW
-    let S := @Finset.filter _ (fun u : {p : P // p ∉ A} ↦ u.1 ∈ W₂) (Classical.decPred _)
+    let S := @Finset.filter _ (fun u : {p : P // p ∉ A} ↦ u.val ∈ W₂) (Classical.decPred _)
       Finset.univ
     obtain ⟨q, hqS, hqmax'⟩ := S.exists_maximal (Finset.card_pos.mp (hn ▸ Nat.succ_pos n))
-    have hq : q.1 ∈ W₂ := (Finset.mem_filter.mp hqS).2
-    have hqmax : ∀ u : {p : P // p ∉ A}, u.1 ∈ W₂ → q ≤ u → u = q := fun u hu hqu ↦
+    have hq : q.val ∈ W₂ := (Finset.mem_filter.mp hqS).2
+    have hqmax : ∀ u : {p : P // p ∉ A}, u.val ∈ W₂ → q ≤ u → u = q := fun u hu hqu ↦
       le_antisymm (hqmax' (Finset.mem_filter.mpr ⟨Finset.mem_univ u, hu⟩) hqu) hqu
-    have hS' : @Finset.filter _ (fun u : {p : P // p ∉ A} ↦ u.1 ∈ W₂ \ {q.1})
+    have hS' : @Finset.filter _ (fun u : {p : P // p ∉ A} ↦ u.val ∈ W₂ \ {q.val})
         (Classical.decPred _) Finset.univ = S.erase q := by
       ext u; simp only [S, Finset.mem_filter, Finset.mem_univ, true_and, Set.mem_sdiff,
         Set.mem_singleton_iff, Finset.mem_erase, ne_eq, Subtype.ext_iff]; tauto
-    have hn' : (@Finset.filter _ (fun u : {p : P // p ∉ A} ↦ u.1 ∈ W₂ \ {q.1})
+    have hn' : (@Finset.filter _ (fun u : {p : P // p ∉ A} ↦ u.val ∈ W₂ \ {q.val})
         (Classical.decPred _) Finset.univ).card = n := by
       rw [hS', Finset.card_erase_of_mem hqS, hn]; rfl
     rw [faceCount_markedChainOrderPolytope_insert hreg hW hq hqmax,
-      ih (insert q.1 W₁) (W₂ \ {q.1}) hn' (isAdmissibleDecomposition_insert_sdiff hW hqmax)]
-    have hsub : @Finset.filter _ (fun u ↦ u.1 ∈ W₂ \ {q.1}) (Classical.decPred _)
+      ih (insert q.val W₁) (W₂ \ {q.val}) hn' (isAdmissibleDecomposition_insert_sdiff hW hqmax)]
+    have hsub : @Finset.filter _ (fun u ↦ u.val ∈ W₂ \ {q.val}) (Classical.decPred _)
           (markedStarElements P A) =
-        (@Finset.filter _ (fun u ↦ u.1 ∈ W₂) (Classical.decPred _)
+        (@Finset.filter _ (fun u ↦ u.val ∈ W₂) (Classical.decPred _)
           (markedStarElements P A)).erase q := by
       ext u; simp only [Finset.mem_filter, Set.mem_sdiff, Set.mem_singleton_iff,
         Finset.mem_erase, ne_eq, Subtype.ext_iff]; tauto
     rw [hsub]
     by_cases hqstar : IsMarkedStarElement P A q
-    · have hqmem : q ∈ @Finset.filter _ (fun u ↦ u.1 ∈ W₂) (Classical.decPred _)
+    · have hqmem : q ∈ @Finset.filter _ (fun u ↦ u.val ∈ W₂) (Classical.decPred _)
           (markedStarElements P A) :=
         Finset.mem_filter.mpr ⟨mem_markedStarElements.mpr hqstar, hq⟩
       rw [← Finset.add_sum_erase _ _ hqmem]; ring
-    · have hqnot : q ∉ @Finset.filter _ (fun u ↦ u.1 ∈ W₂) (Classical.decPred _)
+    · have hqnot : q ∉ @Finset.filter _ (fun u ↦ u.val ∈ W₂) (Classical.decPred _)
           (markedStarElements P A) :=
         fun h ↦ hqstar (mem_markedStarElements.mp (Finset.mem_filter.mp h).1)
       rw [Finset.erase_eq_of_notMem hqnot, markedStarWeight_eq_zero_iff.mpr hqstar]; ring
@@ -317,7 +322,7 @@ theorem faceCount_markedChainPolytope {P : Type*} [PartialOrder P] [Finite P]
   rw [← markedChainOrderPolytope_empty_compl,
     faceCount_markedChainOrderPolytope hreg (isAdmissibleDecomposition_empty_compl P A)]
   congr 1; refine Finset.sum_congr ?_ fun _ _ ↦ rfl
-  ext q; simp only [Finset.mem_filter, and_iff_left_iff_imp]; exact fun _ ↦ q.2
+  ext q; simp only [Finset.mem_filter, and_iff_left_iff_imp]; exact fun _ ↦ q.property
 
 end FacetEnumeration
 

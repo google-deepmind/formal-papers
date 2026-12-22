@@ -48,6 +48,12 @@ no. 1133):
   `MeasureTheory.DegenerateH2.evalZeroL`, `MeasureTheory.DegenerateH2.evalOneL`
 * `MeasureTheory.DegenerateH2.hasWeakLineDerivOn_derivL`, `MeasureTheory.DegenerateH2.ext`,
   `MeasureTheory.DegenerateH2.inner_eq`, `MeasureTheory.DegenerateH2.norm_sq_eq`
+
+## References
+
+* Ben Bakary Junior Siriki, Adama Coulibaly, *Boundary Stabilization of a Degenerate
+  Euler-Bernoulli Beam under Axial Force and Time Delay*, arXiv:2512.18179 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -107,7 +113,7 @@ private def degH2TestFunctional {σ : ℝ → ℝ} (hσ : IsDegenerateWeight σ)
       Lp ℝ 2 (volume.restrict (Set.Ioo (0 : ℝ) 1))) →L[ℝ] ℝ :=
   let dφ : 𝓓(⟨Set.Ioo (0 : ℝ) 1, isOpen_Ioo⟩, ℝ) := TestFunction.lineDerivCLM ℝ (1 : ℝ) φ
   ((innerSL ℝ (TauCeti.testFunctionLp (mu := volume) 2 dφ)).comp
-      (TauCeti.W1p.gradientL.comp
+      (TauCeti.W1p.gradient.comp
         (WithLp.fstL 2 ℝ (TauCeti.W1p volume ⟨Set.Ioo (0 : ℝ) 1, isOpen_Ioo⟩ 2)
           (Lp ℝ 2 (volume.restrict (Set.Ioo (0 : ℝ) 1)))))) +
     (innerSL ℝ ((memLp_weightedTest hσ φ).toLp _)).comp
@@ -127,8 +133,7 @@ private lemma degH2TestFunctional_apply {σ : ℝ → ℝ} (hσ : IsDegenerateWe
     simpa using (TestFunction.lineDerivCLM_apply_of_le (n := ⊤) (k := ⊤) (v := (1 : ℝ))
       (f := φ) (x := x) le_top)
   simp only [degH2TestFunctional, add_apply, ContinuousLinearMap.comp_apply,
-    WithLp.fstL_apply, WithLp.sndL_apply, TauCeti.W1p.gradientL_apply, innerSL_apply_apply,
-    L2.inner_def]
+    WithLp.fstL_apply, WithLp.sndL_apply, innerSL_apply_apply, L2.inner_def]
   congr 1
   · refine integral_congr_ae ?_
     filter_upwards [TauCeti.testFunctionLp_apply_ae (mu := volume) 2 dφ] with x hx
@@ -203,7 +208,7 @@ private lemma subtypeL_injective : Function.Injective (subtypeL hσ) :=
   Subtype.val_injective
 
 private lemma subtypeL_mem (u : DegenerateH2 hσ) : subtypeL hσ u ∈ degenerateH2Submodule hσ :=
-  u.2
+  u.property
 
 private lemma inner_subtypeL (u v : DegenerateH2 hσ) :
     ⟪subtypeL hσ u, subtypeL hσ v⟫_ℝ = ⟪u, v⟫_ℝ := rfl
@@ -229,11 +234,11 @@ private lemma toW1pL_eq_fst (u : DegenerateH2 hσ) : toW1pL u = (subtypeL hσ u)
 
 /-- Continuous linear `L^2(0, 1)` value projection `u ↦ u` on `DegenerateH2 hσ`. -/
 def valueL : DegenerateH2 hσ →L[ℝ] Lp ℝ 2 (volume.restrict (Set.Ioo (0 : ℝ) 1)) :=
-  TauCeti.W1p.valueL.comp toW1pL
+  TauCeti.W1p.value.comp toW1pL
 
 /-- Continuous linear `L^2(0, 1)` first-derivative projection `u ↦ u'` on `DegenerateH2 hσ`. -/
 def derivL : DegenerateH2 hσ →L[ℝ] Lp ℝ 2 (volume.restrict (Set.Ioo (0 : ℝ) 1)) :=
-  TauCeti.W1p.gradientL.comp toW1pL
+  TauCeti.W1p.gradient.comp toW1pL
 
 /-- Continuous linear `L^2(0, 1)` projection `u ↦ √σ u''` on `DegenerateH2 hσ`. -/
 def weightedSecondDerivL : DegenerateH2 hσ →L[ℝ] Lp ℝ 2 (volume.restrict (Set.Ioo (0 : ℝ) 1)) :=
@@ -264,14 +269,12 @@ theorem weightedSecondDerivL_ofPair (u : TauCeti.W1p volume ⟨Set.Ioo (0 : ℝ)
 /-- Relation `valueL u = W1p.value (toW1pL u)`. -/
 @[simp, grind =]
 theorem valueL_apply_eq_w1p_value (u : DegenerateH2 hσ) :
-    valueL u = TauCeti.W1p.value (toW1pL u) :=
-  TauCeti.W1p.valueL_apply (toW1pL u)
+    valueL u = TauCeti.W1p.value (toW1pL u) := (rfl)
 
 /-- Relation `derivL u = W1p.gradient (toW1pL u)`. -/
 @[simp, grind =]
 theorem derivL_apply_eq_w1p_gradient (u : DegenerateH2 hσ) :
-    derivL u = TauCeti.W1p.gradient (toW1pL u) :=
-  TauCeti.W1p.gradientL_apply (toW1pL u)
+    derivL u = TauCeti.W1p.gradient (toW1pL u) := (rfl)
 
 /-- Distributional integration-by-parts identity for `u : DegenerateH2 hσ` against test
 functions on `(0, 1)`. -/

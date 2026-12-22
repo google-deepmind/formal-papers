@@ -19,8 +19,10 @@ probability mass functions (`PMF`) reusing `PMF.sum_toReal_eq_one` from
 
 - `ProbabilityTheory.IsProbDist`: real-valued probability distribution predicate on a finite type
   requiring nonnegative coordinates summing to $1$.
-- `ProbabilityTheory.isProbDist_iff_mem_stdSimplex`, `ProbabilityTheory.isProbDist_weights`:
-  bridge between `ProbabilityTheory.IsProbDist` and `Convexity.StdSimplex` weight functions.
+- `ProbabilityTheory.isProbDist_iff_mem_stdSimplex`, `ProbabilityTheory.isProbDist_weights`,
+  `ProbabilityTheory.IsProbDist.toStdSimplex`, `ProbabilityTheory.probDistEquivStdSimplex`:
+  bridge and canonical equivalence between `ProbabilityTheory.IsProbDist` and
+  `Convexity.StdSimplex` weight functions.
 - `ProbabilityTheory.IsProbDist.toPMF`, `PMF.toProbDist`, `ProbabilityTheory.probDistEquivPMF`:
   mutually inverse conversions and canonical equivalence between `{p : X → ℝ // IsProbDist p}` and
   `PMF X` on finite types.
@@ -35,7 +37,7 @@ probability mass functions (`PMF`) reusing `PMF.sum_toReal_eq_one` from
   finite and nontrivial carriers.
 -/
 
-@[expose] public section
+public section
 
 open scoped BigOperators ENNReal
 
@@ -47,7 +49,7 @@ variable {X : Type*}
 
 /-- A real-valued function $p : X \to \mathbb{R}$ on a finite type $X$ is a probability distribution
 if every value $p(x)$ is nonnegative and the total mass $\sum_{x \in X} p(x)$ equals $1$. -/
-def IsProbDist [Fintype X] (p : X → ℝ) : Prop :=
+@[expose] def IsProbDist [Fintype X] (p : X → ℝ) : Prop :=
   (∀ x, 0 ≤ p x) ∧ ∑ x, p x = 1
 
 /-- Unfolding formula for `ProbabilityTheory.IsProbDist`. -/
@@ -114,6 +116,58 @@ lemma isProbDist_weights [Fintype X] (t : Convexity.StdSimplex ℝ X) :
     IsProbDist (t.weights : X → ℝ) :=
   isProbDist_iff_mem_stdSimplex.mpr ⟨t, rfl⟩
 
+/-- Bundle a finite probability distribution $p : X \to \mathbb{R}$ as an element of
+`Convexity.StdSimplex ℝ X`. -/
+@[expose] noncomputable def IsProbDist.toStdSimplex [Fintype X] {p : X → ℝ} (hp : IsProbDist p) :
+    Convexity.StdSimplex ℝ X where
+  weights := Finsupp.equivFunOnFinite.symm p
+  nonneg x := hp.nonneg x
+  total := by
+    rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl)]
+    exact hp.sum_eq_one
+
+/-- The underlying `Finsupp` weights of `hp.toStdSimplex` equal `Finsupp.equivFunOnFinite.symm p`.
+-/
+@[simp, grind =]
+lemma IsProbDist.weights_toStdSimplex [Fintype X] {p : X → ℝ} (hp : IsProbDist p) :
+    hp.toStdSimplex.weights = Finsupp.equivFunOnFinite.symm p :=
+  rfl
+
+/-- Coercing `hp.toStdSimplex.weights` to a function recovers $p$. -/
+@[simp, grind =]
+lemma IsProbDist.coe_weights_toStdSimplex [Fintype X] {p : X → ℝ} (hp : IsProbDist p) :
+    (hp.toStdSimplex.weights : X → ℝ) = p :=
+  Finsupp.equivFunOnFinite.apply_symm_apply p
+
+/-- Rebundling the weight function of `t : Convexity.StdSimplex ℝ X` via
+`ProbabilityTheory.IsProbDist.toStdSimplex` recovers `t`. -/
+@[simp]
+lemma toStdSimplex_weights [Fintype X] (t : Convexity.StdSimplex ℝ X) :
+    (isProbDist_weights t).toStdSimplex = t := by
+  ext x
+  rfl
+
+/-- Canonical equivalence between finite probability distributions
+`{p : X → ℝ // IsProbDist p}` and `Convexity.StdSimplex ℝ X`. -/
+@[expose] noncomputable def probDistEquivStdSimplex (X : Type*) [Fintype X] :
+    {p : X → ℝ // IsProbDist p} ≃ Convexity.StdSimplex ℝ X where
+  toFun p := p.property.toStdSimplex
+  invFun t := ⟨(t.weights : X → ℝ), isProbDist_weights t⟩
+  left_inv p := Subtype.ext p.property.coe_weights_toStdSimplex
+  right_inv t := toStdSimplex_weights t
+
+/-- Forward evaluation of `ProbabilityTheory.probDistEquivStdSimplex`. -/
+@[simp, grind =]
+lemma probDistEquivStdSimplex_apply [Fintype X] (p : {p : X → ℝ // IsProbDist p}) :
+    probDistEquivStdSimplex X p = p.property.toStdSimplex :=
+  rfl
+
+/-- Inverse evaluation of `ProbabilityTheory.probDistEquivStdSimplex` on the underlying function. -/
+@[simp, grind =]
+lemma probDistEquivStdSimplex_symm_apply [Fintype X] (t : Convexity.StdSimplex ℝ X) :
+    ((probDistEquivStdSimplex X).symm t).val = (t.weights : X → ℝ) :=
+  rfl
+
 /-- Precomposing $p : Y \to \mathbb{R}$ with an equivalence $e : X \simeq Y$ between finite types
 preserves `ProbabilityTheory.IsProbDist`. -/
 lemma isProbDist_comp_equiv_iff {Y : Type*} [Fintype X] [Fintype Y] (e : X ≃ Y) {p : Y → ℝ} :
@@ -166,7 +220,7 @@ lemma IsProbDist.sum_ofReal [Fintype X] {p : X → ℝ} (hp : IsProbDist p) :
 
 /-- The probability mass function on a finite type $X$ associated to a real-valued probability
 distribution $p : X \to \mathbb{R}$, assigning mass $\mathrm{ofReal}(p(x))$ to each $x \in X$. -/
-noncomputable def IsProbDist.toPMF [Fintype X] {p : X → ℝ} (hp : IsProbDist p) : PMF X :=
+@[expose] noncomputable def IsProbDist.toPMF [Fintype X] {p : X → ℝ} (hp : IsProbDist p) : PMF X :=
   PMF.ofFintype (fun x ↦ ENNReal.ofReal (p x)) hp.sum_ofReal
 
 /-- Unfolding formula for `ProbabilityTheory.IsProbDist.toPMF`. -/
@@ -188,7 +242,7 @@ lemma IsProbDist.toReal_toPMF_apply [Fintype X] {p : X → ℝ} (hp : IsProbDist
 
 /-- The real-valued point-mass function $x \mapsto (P(x)).\mathrm{toReal}$ associated to a
 probability mass function $P$ on $X$. -/
-noncomputable def _root_.PMF.toProbDist (P : PMF X) (x : X) : ℝ :=
+@[expose] noncomputable def _root_.PMF.toProbDist (P : PMF X) (x : X) : ℝ :=
   (P x).toReal
 
 /-- Unfolding formula for `PMF.toProbDist`. -/
@@ -206,6 +260,11 @@ lemma _root_.PMF.toProbDist_apply (P : PMF X) (x : X) :
 lemma _root_.PMF.toProbDist_nonneg (P : PMF X) (x : X) :
     0 ≤ P.toProbDist x :=
   ENNReal.toReal_nonneg
+
+/-- A coordinate of `P.toProbDist` vanishes if and only if `P` assigns zero mass at that point. -/
+lemma pmf_toProbDist_eq_zero_iff (P : PMF X) (x : X) :
+    P.toProbDist x = 0 ↔ P x = 0 := by
+  simp [PMF.toProbDist_apply, ENNReal.toReal_eq_zero_iff, P.apply_ne_top x]
 
 /-- On a finite type $X$, the real-valued point-mass function `P.toProbDist` of any `P : PMF X`
 satisfies `ProbabilityTheory.IsProbDist`. -/
@@ -231,34 +290,34 @@ lemma _root_.PMF.toPMF_toProbDist [Fintype X] (P : PMF X) :
 
 /-- The canonical equivalence between bundled real-valued probability distributions
 `{p : X → ℝ // IsProbDist p}` on a finite type $X$ and `PMF X`. -/
-noncomputable def probDistEquivPMF (X : Type*) [Fintype X] :
+@[expose] noncomputable def probDistEquivPMF (X : Type*) [Fintype X] :
     {p : X → ℝ // IsProbDist p} ≃ PMF X where
-  toFun p := p.2.toPMF
+  toFun p := p.property.toPMF
   invFun P := ⟨P.toProbDist, P.isProbDist_toProbDist⟩
   left_inv p := by
     ext x
-    exact p.2.toReal_toPMF_apply x
+    exact p.property.toReal_toPMF_apply x
   right_inv P := P.toPMF_toProbDist
 
 /-- Unfolding formula for `ProbabilityTheory.probDistEquivPMF`. -/
 lemma probDistEquivPMF_def (X : Type*) [Fintype X] :
     probDistEquivPMF X =
-      { toFun := fun p ↦ p.2.toPMF
+      { toFun := fun p ↦ p.property.toPMF
         invFun := fun P ↦ ⟨P.toProbDist, P.isProbDist_toProbDist⟩
-        left_inv := fun p ↦ Subtype.ext p.2.toProbDist_toPMF
+        left_inv := fun p ↦ Subtype.ext p.property.toProbDist_toPMF
         right_inv := fun P ↦ P.toPMF_toProbDist } :=
   rfl
 
 /-- Forward evaluation of `ProbabilityTheory.probDistEquivPMF`. -/
 @[simp, grind =]
 lemma probDistEquivPMF_apply [Fintype X] (p : {p : X → ℝ // IsProbDist p}) :
-    probDistEquivPMF X p = p.2.toPMF :=
+    probDistEquivPMF X p = p.property.toPMF :=
   rfl
 
 /-- Inverse evaluation of `ProbabilityTheory.probDistEquivPMF` on the underlying function. -/
 @[simp, grind =]
 lemma probDistEquivPMF_symm_apply [Fintype X] (P : PMF X) :
-    ((probDistEquivPMF X).symm P).1 = P.toProbDist :=
+    ((probDistEquivPMF X).symm P).val = P.toProbDist :=
   rfl
 
 end GeneralCarrier
@@ -267,7 +326,7 @@ section BinaryAndWitnesses
 
 /-- The binary prior $\theta^{(p)} = (p, 1 - p)$ on $\mathrm{Fin}\,2$ parameterized by
 $p \in \mathbb{R}$. -/
-def binaryPrior (p : ℝ) (ω : Fin 2) : ℝ :=
+@[expose] def binaryPrior (p : ℝ) (ω : Fin 2) : ℝ :=
   if ω = 0 then p else 1 - p
 
 /-- Unfolding formula for `ProbabilityTheory.binaryPrior`. -/

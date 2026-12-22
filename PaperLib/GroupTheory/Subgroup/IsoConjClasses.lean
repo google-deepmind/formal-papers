@@ -61,6 +61,8 @@ on $\mathrm{Sym}(3)$).
   148, Springer, 1995, doi:10.1007/978-1-4612-4176-8.
 * J. D. Dixon and B. Mortimer, *Permutation Groups*, Graduate Texts in Mathematics 163, Springer,
   1996, doi:10.1007/978-1-4612-0731-3.
+* Marius T arn auceanu, *On CLT and non-CLT groups*, arXiv:2403.05774 (2024) (source licensed
+  under CC BY 4.0).
 
 ## Tags
 
@@ -303,8 +305,8 @@ private noncomputable def zpowersInvolutionMulEquiv {G H : Type*} [Group G] [Gro
   have haa : a * a = 1 := sq a ▸ ha
   have hbb : b * b = 1 := sq b ▸ hb
   refine
-    { toFun := fun x ↦ if x.1 = 1 then 1 else ⟨b, Subgroup.mem_zpowers b⟩
-      invFun := fun y ↦ if y.1 = 1 then 1 else ⟨a, Subgroup.mem_zpowers a⟩
+    { toFun := fun x ↦ if x.val = 1 then 1 else ⟨b, Subgroup.mem_zpowers b⟩
+      invFun := fun y ↦ if y.val = 1 then 1 else ⟨a, Subgroup.mem_zpowers a⟩
       left_inv := fun ⟨x, hx⟩ ↦ Subtype.ext ?_
       right_inv := fun ⟨y, hy⟩ ↦ Subtype.ext ?_
       map_mul' := fun ⟨x, hx⟩ ⟨y, hy⟩ ↦ Subtype.ext ?_ }

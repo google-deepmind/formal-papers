@@ -23,6 +23,11 @@ inner product / unitary categories `C ≅ AdjointDagger C`, and the strictificat
   `CategoryTheory.UnitaryCat.catEquivDaggerTwoCat`,
   `CategoryTheory.UnitaryCat.biequivalenceDaggerTwoCat`: strict 2-functor
   `UnitaryCat ⥤ DaggerTwoCat` and equivalence / `TauCeti.Biequivalence UnitaryCat DaggerTwoCat`.
+
+## References
+
+* Robin Cockett, Durgesh Kumar, Priyaa Varshinee Srinivasan, *Unitary, Inner product, and Dagger
+  categories*, arXiv:2603.27614 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

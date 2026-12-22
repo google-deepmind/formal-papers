@@ -695,7 +695,7 @@ theorem periodicGridL2Norm_iterate_le_exp_of_isPeriodicL2QuasiNonExpansive
   calc
     (1 + C * dt) ^ n ≤ (Real.exp (C * dt)) ^ n :=
       pow_le_pow_left₀ (by linarith) (by linarith [Real.add_one_le_exp (C * dt)]) n
-    _ = Real.exp ((n : ℝ) * (C * dt)) := (Real.exp_nat_mul (C * dt) n).symm
+    _ = Real.exp ((n : ℝ) * (C * dt)) := (Real.exp_natCast_mul n (C * dt)).symm
     _ ≤ Real.exp (C * T) := Real.exp_le_exp.mpr (by nlinarith)
 
 /-- Iterated monotonicity: `B^[n]` is a monotone grid operator for every `n : ℕ`. -/

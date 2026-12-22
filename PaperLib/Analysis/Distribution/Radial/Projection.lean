@@ -34,6 +34,11 @@ distributions.
   `Distribution.isRadial_delta_zero`, `Distribution.not_isRadial_lineDerivOp_delta_zero`,
   `Distribution.exists_not_isRadial`: concrete positive and negative radiality witnesses for test
   functions and distributions.
+
+## References
+
+* Ricardo Estrada, Kevin Kellinsky-Gonzalez, *Distributional point values and delta sequences*,
+  arXiv:2102.13641 (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -324,7 +329,7 @@ theorem IsRadial.apply_eq_apply_radializeCLM {T : 𝓓'((⊤ : Opens E), F)} (hT
       let ψ₂ : 𝓓((⊤ : Opens E), ℝ) :=
         ⟨fun y ↦ ρ (y - U x), ρ.contDiff.comp (contDiff_id.sub contDiff_const),
           ρ.hasCompactSupport.comp_homeomorph (Homeomorph.subRight (U x)), fun _ _ ↦ trivial⟩
-      have htr : U.toContinuousLinearEquiv.transportTestFunction (mapsTo_univ _ _) ψ₁ = ψ₂ := by
+      have htr : U.toContinuousLinearEquiv.transportTestFunction ℝ (mapsTo_univ _ _) ψ₁ = ψ₂ := by
         ext y
         rw [ContinuousLinearEquiv.transportTestFunction_apply]
         change ρ (U.symm y - x) = ρ (y - U x)
@@ -497,7 +502,7 @@ theorem exists_not_isRadial (E : Type*) [NormedAddCommGroup E] [InnerProductSpac
     [FiniteDimensional ℝ E] [Nontrivial E] :
     ∃ φ : 𝓓((⊤ : Opens E), ℝ), ¬ IsRadial φ := by
   obtain ⟨u, hu⟩ := exists_unit_vector E
-  let φ : 𝓓((⊤ : Opens E), ℝ) := smulLeftCLM (innerSL ℝ u).contDiff (radialBumpTestFun E)
+  let φ : 𝓓((⊤ : Opens E), ℝ) := smulLeftCLM (⊤ : Opens E) ℝ ⊤ (innerSL ℝ u) (radialBumpTestFun E)
   refine ⟨φ, fun hrad ↦ ?_⟩
   have hneg := (isRadial_iff φ).mp hrad (LinearIsometryEquiv.neg ℝ) ((2⁻¹ : ℝ) • u)
   have hnorm1 : ‖(2⁻¹ : ℝ) • u‖ ≤ 1 / 2 := by
@@ -508,14 +513,14 @@ theorem exists_not_isRadial (E : Type*) [NormedAddCommGroup E] [InnerProductSpac
   have hval1 : φ ((2⁻¹ : ℝ) • u) = 2⁻¹ := by
     rw [show φ ((2⁻¹ : ℝ) • u) =
       (innerSL ℝ u ((2⁻¹ : ℝ) • u)) • radialBumpTestFun E ((2⁻¹ : ℝ) • u) from
-      smulLeftCLM_apply _ _ _]
+      congrFun (smulLeftCLM_apply (innerSL ℝ u).contDiff _) _]
     rw [radialBumpTestFun_eq_one_of_norm_le_half E hnorm1, innerSL_apply_apply,
       real_inner_smul_right, real_inner_self_eq_norm_sq, hu, one_pow, mul_one, smul_eq_mul,
       mul_one]
   have hval2 : φ ((LinearIsometryEquiv.neg ℝ) ((2⁻¹ : ℝ) • u)) = -2⁻¹ := by
     rw [show φ ((LinearIsometryEquiv.neg ℝ) ((2⁻¹ : ℝ) • u)) =
       (innerSL ℝ u (-((2⁻¹ : ℝ) • u))) • radialBumpTestFun E (-((2⁻¹ : ℝ) • u)) from
-      smulLeftCLM_apply _ _ _]
+      congrFun (smulLeftCLM_apply (innerSL ℝ u).contDiff _) _]
     rw [radialBumpTestFun_eq_one_of_norm_le_half E hnorm2, innerSL_apply_apply,
       inner_neg_right, real_inner_smul_right, real_inner_self_eq_norm_sq, hu, one_pow, mul_one,
       smul_eq_mul, mul_one]
@@ -542,18 +547,18 @@ theorem not_isRadial_lineDerivOp_delta_zero {E : Type*} [NormedAddCommGroup E]
   intro hrad
   rw [isRadial_iff_apply] at hrad
   let φ : 𝓓((⊤ : Opens E), ℝ) :=
-    TestFunction.smulLeftCLM (innerSL ℝ u).contDiff (radialBumpTestFun E)
+    TestFunction.smulLeftCLM (⊤ : Opens E) ℝ ⊤ (innerSL ℝ u) (radialBumpTestFun E)
   have hneg := hrad (LinearIsometryEquiv.neg ℝ) φ
   have htr :
-      (LinearIsometryEquiv.neg ℝ : E ≃ₗᵢ[ℝ] E).toContinuousLinearEquiv.transportTestFunction
+      (LinearIsometryEquiv.neg ℝ : E ≃ₗᵢ[ℝ] E).toContinuousLinearEquiv.transportTestFunction ℝ
         (mapsTo_univ _ _) φ = -φ := by
     ext x
     rw [ContinuousLinearEquiv.transportTestFunction_apply]
     change φ (-x) = -φ x
     rw [show φ (-x) = (innerSL ℝ u (-x)) • radialBumpTestFun E (-x) from
-      TestFunction.smulLeftCLM_apply _ _ _]
+      congrFun (TestFunction.smulLeftCLM_apply (innerSL ℝ u).contDiff _) _]
     rw [show φ x = (innerSL ℝ u x) • radialBumpTestFun E x from
-      TestFunction.smulLeftCLM_apply _ _ _]
+      congrFun (TestFunction.smulLeftCLM_apply (innerSL ℝ u).contDiff _) _]
     have hr := (TestFunction.isRadial_iff _).mp (radialBumpTestFun_isRadial E)
       (LinearIsometryEquiv.neg ℝ) x
     change radialBumpTestFun E (-x) = radialBumpTestFun E x at hr
@@ -565,7 +570,7 @@ theorem not_isRadial_lineDerivOp_delta_zero {E : Type*} [NormedAddCommGroup E]
     have hev : (φ : E → ℝ) =ᶠ[𝓝 (0 : E)] fun x ↦ ⟪u, x⟫_ℝ := by
       filter_upwards [radialBumpTestFun_eventuallyEq_one E] with x hx
       rw [show φ x = (innerSL ℝ u x) • radialBumpTestFun E x from
-        TestFunction.smulLeftCLM_apply _ _ _]
+        congrFun (TestFunction.smulLeftCLM_apply (innerSL ℝ u).contDiff _) _]
       simp [hx]
     have hfderiv : fderiv ℝ (φ : E → ℝ) 0 = (innerSL ℝ u : E →L[ℝ] ℝ) := by
       rw [hev.fderiv_eq]

@@ -43,6 +43,12 @@ likelihood estimators for the two-parameter Gamma family.
   `0 < m1` and `mLog < log m1`.
 * `Real.digammaLogGap_one_pos`, `Real.not_exists_pos_digammaLogGap_eq_of_nonpos`: positivity
   witness for `eulerMascheroniConstant` at `k = 1` and sharpness at nonpositive targets `c ≤ 0`.
+
+## References
+
+* Nuojin Cheng, Leonard Papenmeier, Stephen Becker, Luigi Nardi, *A Unified Framework for
+  Entropy Search and Expected Improvement in Bayesian Optimization*, arXiv:2501.18756 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

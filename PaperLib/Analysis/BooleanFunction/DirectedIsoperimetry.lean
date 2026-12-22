@@ -63,6 +63,11 @@ Talagrand inequalities.
   `BooleanFunction.monoDist_antiDictator_and_posSensitivity_eq_zero`: standard Lean axioms
   low-dimensional
   base cases, optimal constant bounds, and range/variance/orientation sharpness witnesses.
+
+## References
+
+* Quentin Dubroff, Shivam Nadimpalli, Bhargav Narayanan, *A Counterexample to a Directed KKL
+  Inequality*, arXiv:2210.02035 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

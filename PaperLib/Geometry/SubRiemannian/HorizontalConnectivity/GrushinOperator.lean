@@ -47,6 +47,12 @@ second-order sum-of-squares differential operators:
   `Manifold.neg_half_sum_formalAdjoint_eq_sumOfSquaresOp`,
   `Manifold.integral_sumOfSquaresOp_mul_eq`: sum-of-squares operator, formal adjoint, $L^2$
   integration by parts on `EuclideanSpace ℝ (Fin n)`, and symmetric divergence-form identity.
+
+## References
+
+* Der-Chen Chang, Ophir Frieder, Chi-Feng Hung, Hao-Ren Yao, *The Analysis from Nonlinear
+  Distance Metric to Kernel-based Drug Prescription Prediction System*, arXiv:2102.02446 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

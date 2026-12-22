@@ -110,8 +110,8 @@ private lemma list_prod_rotate_eq_one {G : Type*} [Group G] :
 
 private lemma prod_ofFn_cyclic_shift {G : Type*} [Group G] {L : ℕ} (hL : 0 < L)
     (f : Fin L → G) (hf : (List.ofFn f).prod = 1) (s : ℕ) :
-    (List.ofFn fun i : Fin L ↦ f ⟨(i.1 + s) % L, Nat.mod_lt _ hL⟩).prod = 1 := by
-  rw [show (List.ofFn fun i : Fin L ↦ f ⟨(i.1 + s) % L, Nat.mod_lt _ hL⟩) =
+    (List.ofFn fun i : Fin L ↦ f ⟨(i.val + s) % L, Nat.mod_lt _ hL⟩).prod = 1 := by
+  rw [show (List.ofFn fun i : Fin L ↦ f ⟨(i.val + s) % L, Nat.mod_lt _ hL⟩) =
       (List.ofFn f).rotate s from List.ext_getElem (by simp) fun i h1 _ ↦ by
     simp only [List.length_ofFn] at h1
     rw [List.getElem_ofFn, List.getElem_rotate]; simp [List.getElem_ofFn]]
@@ -145,17 +145,17 @@ private lemma inv_prod_list_yx {k g : ℕ} : ∀ (l : List ℕ), (∀ b ∈ l, b
 
 private lemma wordYX_split_eq {k g L m : ℕ} (hm : m < L) (a : Fin L → ℕ) (ha : ∀ i, a i ≤ k)
     (hw : (List.ofFn fun i : Fin L ↦ y 2 k g ^ a i * x 2 k g).prod = 1) :
-    (List.ofFn fun i : Fin m ↦ y 2 k g ^ a ⟨i.1, by omega⟩ * x 2 k g).prod =
+    (List.ofFn fun i : Fin m ↦ y 2 k g ^ a ⟨i.val, by omega⟩ * x 2 k g).prod =
       x 2 k g * (List.ofFn fun j : Fin (L - 1 - m) ↦
-          y 2 k g ^ (k - a ⟨L - 1 - j.1, by omega⟩) * x 2 k g).prod *
+          y 2 k g ^ (k - a ⟨L - 1 - j.val, by omega⟩) * x 2 k g).prod *
         y 2 k g ^ (k - a ⟨m, hm⟩) := by
   let la := List.ofFn a
-  have htake : la.take m = List.ofFn fun i : Fin m ↦ a ⟨i.1, by omega⟩ :=
+  have htake : la.take m = List.ofFn fun i : Fin m ↦ a ⟨i.val, by omega⟩ :=
     List.ext_getElem (by simp [la]; omega) (fun i _ _ ↦ by simp [la])
   have hdrop : la.drop m = a ⟨m, hm⟩ :: la.drop (m + 1) := by
     rw [List.drop_eq_getElem_cons (by simp [la, hm])]; simp [la]
   have hrev : (la.drop (m + 1)).reverse =
-      List.ofFn fun j : Fin (L - 1 - m) ↦ a ⟨L - 1 - j.1, by omega⟩ := by
+      List.ofFn fun j : Fin (L - 1 - m) ↦ a ⟨L - 1 - j.val, by omega⟩ := by
     refine List.ext_getElem (by simp [la]; omega) fun i _ h2 ↦ ?_
     simp only [List.length_ofFn] at h2
     rw [List.getElem_reverse, List.getElem_drop, List.getElem_ofFn, List.getElem_ofFn]
@@ -167,8 +167,8 @@ private lemma wordYX_split_eq {k g L m : ℕ} (hm : m < L) (a : Fin L → ℕ) (
   have hle_drop : ∀ b ∈ la.drop m, b ≤ k := fun b hb ↦ by
     rcases List.mem_ofFn.mp (List.mem_of_mem_drop hb) with ⟨i, rfl⟩; exact ha i
   rw [inv_prod_list_yx _ hle_drop, hdrop, List.reverse_cons, hrev, htake] at hfront
-  rw [show (List.ofFn fun i : Fin m ↦ y 2 k g ^ a ⟨i.1, by omega⟩ * x 2 k g).prod =
-      ((List.ofFn fun i : Fin m ↦ a ⟨i.1, by omega⟩).map fun b ↦ y 2 k g ^ b * x 2 k g).prod by
+  rw [show (List.ofFn fun i : Fin m ↦ y 2 k g ^ a ⟨i.val, by omega⟩ * x 2 k g).prod =
+      ((List.ofFn fun i : Fin m ↦ a ⟨i.val, by omega⟩).map fun b ↦ y 2 k g ^ b * x 2 k g).prod by
       simp [List.map_ofFn, Function.comp_def], hfront]
   simp only [List.map_append, List.prod_append, List.map_cons, List.map_nil, List.prod_cons,
     List.prod_nil, mul_one, List.map_ofFn, Function.comp_def]
@@ -361,8 +361,8 @@ private lemma fermi_mul_diagSL (M : Matrix (Fin 2) (Fin 2) ℝ) (ℓ : ℝ) :
     fermiU (M * (diagSL ℓ : Matrix (Fin 2) (Fin 2) ℝ)) =
       fermiS M * Real.sinh ℓ + fermiU M * Real.cosh ℓ ∧
     fermiV (M * (diagSL ℓ : Matrix (Fin 2) (Fin 2) ℝ)) = fermiV M := by
-  have h1 : Real.exp (ℓ / 2) ^ 2 = Real.exp ℓ := by rw [← Real.exp_nat_mul]; congr 1; ring
-  have h2 : Real.exp (-(ℓ / 2)) ^ 2 = Real.exp (-ℓ) := by rw [← Real.exp_nat_mul]; congr 1; ring
+  have h1 : Real.exp (ℓ / 2) ^ 2 = Real.exp ℓ := by rw [← Real.exp_natCast_mul]; congr 1; ring
+  have h2 : Real.exp (-(ℓ / 2)) ^ 2 = Real.exp (-ℓ) := by rw [← Real.exp_natCast_mul]; congr 1; ring
   have h3 : Real.exp (ℓ / 2) * Real.exp (-(ℓ / 2)) = 1 := by rw [← Real.exp_add]; simp
   refine ⟨by simp only [fermiS, fermiU, coe_diagSL, Matrix.mul_apply, Fin.sum_univ_two,
       Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one,
@@ -1094,9 +1094,9 @@ private theorem short_alternating_word_hyperbolic {k g L : ℕ} (hk : 3 ≤ k) (
   let ρ := pslRep (a := 2) (b := k) (c := g) t le_rfl (by omega) (by omega) ht_eq
   have hfb : ∀ (b : Fin L → ℕ), (∀ i, 1 ≤ b i ∧ b i < k) →
       (List.ofFn fun i : Fin L ↦ x 2 k g * y 2 k g ^ b i).prod = 1 → ∀ (m : ℕ) (_ : m < L),
-        fermiS ((liftYX k t (fun i : Fin m ↦ b ⟨i.1, by omega⟩) * diagSL t : SL(2, ℝ)) :
+        fermiS ((liftYX k t (fun i : Fin m ↦ b ⟨i.val, by omega⟩) * diagSL t : SL(2, ℝ)) :
             Matrix _ _ _) +
-          fermiS ((liftYX k t (fun j : Fin (L - 1 - m) ↦ k - b ⟨L - 1 - j.1, by omega⟩) *
+          fermiS ((liftYX k t (fun j : Fin (L - 1 - m) ↦ k - b ⟨L - 1 - j.val, by omega⟩) *
               diagSL t : SL(2, ℝ)) : Matrix _ _ _) = 0 := fun b hb hwb m hm ↦ by
     have hρ := congrArg ρ (wordYX_split_eq hm b (fun i ↦ (hb i).2.le)
       ((prod_ofFn_xy_eq_one_iff_yx b).mp hwb))
@@ -1105,7 +1105,7 @@ private theorem short_alternating_word_hyperbolic {k g L : ℕ} (hk : 3 ≤ k) (
       conjRotation_pow] at hρ
     have hρ' := congrArg (· * (diagSL t : PSL(2, ℝ))) hρ
     simp only [← QuotientGroup.mk_mul] at hρ'
-    set R := liftYX k t (fun j : Fin (L - 1 - m) ↦ k - b ⟨L - 1 - j.1, by omega⟩)
+    set R := liftYX k t (fun j : Fin (L - 1 - m) ↦ k - b ⟨L - 1 - j.val, by omega⟩)
     set θ := ((k - b ⟨m, hm⟩ : ℕ) : ℝ) * (π / k)
     have hrhs : rotation (π / 2) * R * conjRotation θ t * diagSL t =
         rotation (π / 2) * (R * diagSL t) * rotation θ := by
@@ -1122,31 +1122,31 @@ private theorem short_alternating_word_hyperbolic {k g L : ℕ} (hk : 3 ≤ k) (
     by_contra hne; set m : ℕ := (L - 1) / 2
     have := hfb a ha hw m (by omega)
     have := liftYX_fermiS_ge hk hg ht_pos ht_cosh (m := m) (by omega)
-      (fun i : Fin m ↦ a ⟨i.1, by omega⟩) (fun i ↦ ha _)
+      (fun i : Fin m ↦ a ⟨i.val, by omega⟩) (fun i ↦ ha _)
     have := liftYX_fermiS_ge hk hg ht_pos ht_cosh (m := L - 1 - m) (by omega)
-      (fun j : Fin (L - 1 - m) ↦ k - a ⟨L - 1 - j.1, by omega⟩)
-      (fun j ↦ by have := ha ⟨L - 1 - j.1, by omega⟩; omega)
+      (fun j : Fin (L - 1 - m) ↦ k - a ⟨L - 1 - j.val, by omega⟩)
+      (fun j ↦ by have := ha ⟨L - 1 - j.val, by omega⟩; omega)
     linarith [faceS_pos hg ht_pos (m := m) (by omega),
       faceS_nonneg hg ht_pos (m := L - 1 - m) (by omega)]
   subst hLg_eq; refine ⟨rfl, ?_⟩
   let idx : ℕ → Fin L := fun n ↦ ⟨n % L, Nat.mod_lt _ (by omega)⟩
   have hprefix : ∀ (b : Fin L → ℕ), (∀ i, 1 ≤ b i ∧ b i < k) →
       (List.ofFn fun i : Fin L ↦ x 2 k L * y 2 k L ^ b i).prod = 1 →
-      (∀ i : Fin (L / 2), b ⟨i.1, by omega⟩ = 1) ∨
-        (∀ i : Fin (L / 2), b ⟨i.1, by omega⟩ = k - 1) := fun b hb hwb ↦ by
+      (∀ i : Fin (L / 2), b ⟨i.val, by omega⟩ = 1) ∨
+        (∀ i : Fin (L / 2), b ⟨i.val, by omega⟩ = k - 1) := fun b hb hwb ↦ by
     set m : ℕ := L / 2; have := hfb b hb hwb m (by omega)
     have hb1 := liftYX_fermi_bounds hk hg ht_pos ht_cosh m (by omega)
-      (fun i : Fin m ↦ b ⟨i.1, by omega⟩) (fun i ↦ hb _)
+      (fun i : Fin m ↦ b ⟨i.val, by omega⟩) (fun i ↦ hb _)
     have := liftYX_fermiS_ge hk hg ht_pos ht_cosh (m := L - 1 - m) (by omega)
-      (fun j : Fin (L - 1 - m) ↦ k - b ⟨L - 1 - j.1, by omega⟩)
-      (fun j ↦ by have := hb ⟨L - 1 - j.1, by omega⟩; omega)
+      (fun j : Fin (L - 1 - m) ↦ k - b ⟨L - 1 - j.val, by omega⟩)
+      (fun j ↦ by have := hb ⟨L - 1 - j.val, by omega⟩; omega)
     have := faceS_add_compl (g := L) (m := m) (n := L - 1 - m) t (by omega) (by omega)
     by_contra hne; linarith [(hb1.2.2 hne).1]
   have hadj : ∀ s : ℕ, (a (idx s) = 1 ∨ a (idx s) = k - 1) ∧ a (idx s) = a (idx (s + 1)) :=
     fun s ↦ by
-      let b : Fin L → ℕ := fun i ↦ a (idx (i.1 + s))
+      let b : Fin L → ℕ := fun i ↦ a (idx (i.val + s))
       have hwb := prod_ofFn_cyclic_shift (by omega) (fun i : Fin L ↦ x 2 k L * y 2 k L ^ a i) hw s
-      have hp : ∀ v : ℕ, (∀ i : Fin (L / 2), b ⟨i.1, by omega⟩ = v) →
+      have hp : ∀ v : ℕ, (∀ i : Fin (L / 2), b ⟨i.val, by omega⟩ = v) →
           a (idx s) = v ∧ a (idx s) = a (idx (s + 1)) := fun v hv ↦ by
         have h0 := hv ⟨0, by omega⟩; have h1' := hv ⟨1, by omega⟩
         simp only [b, zero_add] at h0; simp only [b, Nat.add_comm 1 s] at h1'
@@ -1157,7 +1157,7 @@ private theorem short_alternating_word_hyperbolic {k g L : ℕ} (hk : 3 ≤ k) (
   have hconst : ∀ n : ℕ, a (idx n) = a (idx 0) := fun n ↦ by
     induction n with | zero => rfl | succ n ih => exact (hadj n).2.symm.trans ih
   have ha_eq : ∀ i : Fin L, a i = a (idx 0) := fun i ↦ by
-    simpa [idx, Nat.mod_eq_of_lt i.2] using hconst i.1
+    simpa [idx, Nat.mod_eq_of_lt i.isLt] using hconst i.val
   rcases (hadj 0).1 with h | h
   · exact Or.inl fun i ↦ (ha_eq i).trans h
   · exact Or.inr fun i ↦ (ha_eq i).trans h

@@ -47,6 +47,12 @@ open unit disc.
   `Complex.eq_zero_of_holomorphic_add_conj_eq_zero`:
   holomorphic plus anti-holomorphic splitting on $\mathbb{D}$ and circle-average Pythagorean
   uniqueness.
+
+## References
+
+* Xianchi Tian, Jiawei Wang, Xianfeng Zhao, *Commuting analytic and co-analytic Toeplitz
+  operators on the harmonic Bergman space*, arXiv:2609.14635 (2026) (source licensed under CC0
+  1.0).
 -/
 
 @[expose] public section

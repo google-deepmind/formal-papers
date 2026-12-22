@@ -44,6 +44,12 @@ and self-duality criteria, and Tonchev's characteristic-`p` and binary theorems.
   `BlockIncidence.tonchev_isSelfOrthogonal_extendIdLeftOnesRight_zmod2`,
   `BlockIncidence.tonchev_isSelfDual_extendIdLeft_zmod2`, `BlockIncidence.pairPartitionBlocksFin4`:
   Tonchev's theorem in characteristic `p` and all four binary parity cases, with `Fin 4` witnesses.
+
+## References
+
+* Makoto Araya, Masaaki Harada, Hadi Kharaghani, Ali Mohammadian, Behruz Tayfeh-Rezaie, *On the
+  classification of skew Hadamard matrices of order 36 and related structures*, arXiv:2402.11074
+  (2024) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -78,7 +84,7 @@ class IsOneDesign [Fintype P] [Fintype B] (blocks : B → Finset P) (v k r : ℕ
 lemma isOneDesign_iff [Fintype P] [Fintype B] (blocks : B → Finset P) (v k r : ℕ) :
     IsOneDesign blocks v k r ↔ Fintype.card P = v ∧ (∀ b : B, (blocks b).card = k) ∧
       ∀ x : P, (pointPencil blocks x).card = r :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3⟩, fun ⟨h1, h2, h3⟩ ↦ ⟨h1, h2, h3⟩⟩
+  ⟨fun h ↦ ⟨h.card_points, h.card_blocks, h.card_pointPencil⟩, fun ⟨h1, h2, h3⟩ ↦ ⟨h1, h2, h3⟩⟩
 
 /-- Canonical `Configuration.IsTactical` bridge: every `1-(v, k, r)` design is `(r, k)`-tactical
 on `(P, Line blocks)`. -/
@@ -702,22 +708,22 @@ every row of `M` has constant invertible sum `s`. -/
 noncomputable def generatedByExtendOnesRightEquiv [Field K] [Fintype m] [Fintype n] (c : K)
     {s : K} (hs : IsUnit s) (M : Matrix m n K) (hrow : ∀ i : m, ∑ j : n, M i j = s) :
     M.generatedBy ≃ₗ[K] (extendOnesRight c M).generatedBy where
-  toFun x := ⟨extendOnesRightLinearMap c (↑hs.unit⁻¹ : K) x.1, by
-    obtain ⟨a, ha⟩ := mem_generatedBy_iff.mp x.2
+  toFun x := ⟨extendOnesRightLinearMap c (↑hs.unit⁻¹ : K) x.val, by
+    obtain ⟨a, ha⟩ := mem_generatedBy_iff.mp x.property
     exact mem_generatedBy_iff.mpr
       ⟨a, (vecMul_extendOnesRightLinearMap c hs.mul_val_inv M hrow a).symm.trans (congrArg _ ha)⟩⟩
-  map_add' x y := Subtype.ext (map_add (extendOnesRightLinearMap c (↑hs.unit⁻¹ : K)) x.1 y.1)
-  map_smul' r x := Subtype.ext (map_smul (extendOnesRightLinearMap c (↑hs.unit⁻¹ : K)) r x.1)
-  invFun y := ⟨y.1 ∘ Sum.inl, by
-    obtain ⟨a, ha⟩ := mem_generatedBy_iff.mp y.2
+  map_add' x y := Subtype.ext (map_add (extendOnesRightLinearMap c (↑hs.unit⁻¹ : K)) x.val y.val)
+  map_smul' r x := Subtype.ext (map_smul (extendOnesRightLinearMap c (↑hs.unit⁻¹ : K)) r x.val)
+  invFun y := ⟨y.val ∘ Sum.inl, by
+    obtain ⟨a, ha⟩ := mem_generatedBy_iff.mp y.property
     exact mem_generatedBy_iff.mpr ⟨a, funext fun j ↦ by
       simpa [vecMul, dotProduct] using congrFun ha (Sum.inl j)⟩⟩
   left_inv _ := Subtype.ext rfl
   right_inv y := by
-    apply Subtype.ext; obtain ⟨a, ha⟩ := mem_generatedBy_iff.mp y.2
-    have hinl : y.1 ∘ Sum.inl = a ᵥ* M := funext fun j ↦ by
+    apply Subtype.ext; obtain ⟨a, ha⟩ := mem_generatedBy_iff.mp y.property
+    have hinl : y.val ∘ Sum.inl = a ᵥ* M := funext fun j ↦ by
       simpa [vecMul, dotProduct] using (congrFun ha (Sum.inl j)).symm
-    change extendOnesRightLinearMap c (↑hs.unit⁻¹ : K) (y.1 ∘ Sum.inl) = y.1
+    change extendOnesRightLinearMap c (↑hs.unit⁻¹ : K) (y.val ∘ Sum.inl) = y.val
     rw [hinl, vecMul_extendOnesRightLinearMap c hs.mul_val_inv M hrow a, ha]
 
 /-- Forward ambient evaluation of `Matrix.generatedByExtendOnesRightEquiv`. -/
@@ -725,31 +731,31 @@ noncomputable def generatedByExtendOnesRightEquiv [Field K] [Fintype m] [Fintype
 lemma coe_generatedByExtendOnesRightEquiv_apply [Field K] [Fintype m] [Fintype n] (c : K)
     {s : K} (hs : IsUnit s) (M : Matrix m n K) (hrow : ∀ i : m, ∑ j : n, M i j = s)
     (x : M.generatedBy) : (generatedByExtendOnesRightEquiv c hs M hrow x : n ⊕ Unit → K) =
-      extendOnesRightLinearMap c (↑hs.unit⁻¹ : K) x.1 := rfl
+      extendOnesRightLinearMap c (↑hs.unit⁻¹ : K) x.val := rfl
 
 /-- Inverse ambient evaluation of `Matrix.generatedByExtendOnesRightEquiv` as projection to `n`. -/
 @[simp, grind =]
 lemma coe_generatedByExtendOnesRightEquiv_symm_apply [Field K] [Fintype m] [Fintype n] (c : K)
     {s : K} (hs : IsUnit s) (M : Matrix m n K) (hrow : ∀ i : m, ∑ j : n, M i j = s)
     (y : (extendOnesRight c M).generatedBy) :
-    ((generatedByExtendOnesRightEquiv c hs M hrow).symm y : n → K) = y.1 ∘ Sum.inl := rfl
+    ((generatedByExtendOnesRightEquiv c hs M hrow).symm y : n → K) = y.val ∘ Sum.inl := rfl
 
 /-- Explicit `K`-linear equivalence `(extendOnesRight 0 M).generatedBy ≃ₗ[K] M.generatedBy`
 via projection `y ↦ y ∘ Sum.inl` and zero-padding `x ↦ Sum.elim x 0`. -/
 noncomputable def generatedByExtendOnesRightZeroEquiv [Field K] [Fintype m] (M : Matrix m n K) :
     (extendOnesRight 0 M).generatedBy ≃ₗ[K] M.generatedBy where
-  toFun y := ⟨y.1 ∘ Sum.inl, by
-    obtain ⟨a, ha⟩ := mem_generatedBy_iff.mp y.2
+  toFun y := ⟨y.val ∘ Sum.inl, by
+    obtain ⟨a, ha⟩ := mem_generatedBy_iff.mp y.property
     exact mem_generatedBy_iff.mpr ⟨a, funext fun j ↦ by
       simpa [vecMul, dotProduct] using congrFun ha (Sum.inl j)⟩⟩
   map_add' _ _ := Subtype.ext rfl
   map_smul' _ _ := Subtype.ext rfl
-  invFun x := ⟨Sum.elim x.1 0, by
-    obtain ⟨a, ha⟩ := mem_generatedBy_iff.mp x.2
+  invFun x := ⟨Sum.elim x.val 0, by
+    obtain ⟨a, ha⟩ := mem_generatedBy_iff.mp x.property
     exact mem_generatedBy_iff.mpr ⟨a, funext fun k ↦ by
       cases k <;> simp [vecMul, dotProduct, ← ha]⟩⟩
   left_inv y := by
-    apply Subtype.ext; obtain ⟨a, ha⟩ := mem_generatedBy_iff.mp y.2
+    apply Subtype.ext; obtain ⟨a, ha⟩ := mem_generatedBy_iff.mp y.property
     ext (j | u); · rfl
     · simpa [vecMul, dotProduct] using congrFun ha (Sum.inr u)
   right_inv _ := Subtype.ext rfl
@@ -759,13 +765,13 @@ noncomputable def generatedByExtendOnesRightZeroEquiv [Field K] [Fintype m] (M :
 @[simp, grind =]
 lemma coe_generatedByExtendOnesRightZeroEquiv_apply [Field K] [Fintype m] (M : Matrix m n K)
     (y : (extendOnesRight 0 M).generatedBy) :
-    (generatedByExtendOnesRightZeroEquiv M y : n → K) = y.1 ∘ Sum.inl := rfl
+    (generatedByExtendOnesRightZeroEquiv M y : n → K) = y.val ∘ Sum.inl := rfl
 
 /-- Inverse ambient evaluation of `Matrix.generatedByExtendOnesRightZeroEquiv` as zero-padding. -/
 @[simp, grind =]
 lemma coe_generatedByExtendOnesRightZeroEquiv_symm_apply [Field K] [Fintype m] (M : Matrix m n K)
     (x : M.generatedBy) :
-    ((generatedByExtendOnesRightZeroEquiv M).symm x : n ⊕ Unit → K) = Sum.elim x.1 0 := rfl
+    ((generatedByExtendOnesRightZeroEquiv M).symm x : n ⊕ Unit → K) = Sum.elim x.val 0 := rfl
 
 /-- Canonical `K`-linear equivalence `(extendOnesRight c M).generatedBy ≃ₗ[K] M.generatedBy` when
 every row of `M` sums to `s` and `s = 0 → c = 0`. -/
@@ -782,7 +788,7 @@ noncomputable def generatedByExtendOnesRightEquivOfImp [Field K] [Fintype m] [Fi
 lemma coe_generatedByExtendOnesRightEquivOfImp_apply [Field K] [Fintype m] [Fintype n] (c : K)
     {s : K} (M : Matrix m n K) (hrow : ∀ i : m, ∑ j : n, M i j = s) (hsc : s = 0 → c = 0)
     (y : (extendOnesRight c M).generatedBy) :
-    (generatedByExtendOnesRightEquivOfImp c M hrow hsc y : n → K) = y.1 ∘ Sum.inl := by
+    (generatedByExtendOnesRightEquivOfImp c M hrow hsc y : n → K) = y.val ∘ Sum.inl := by
   dsimp only [generatedByExtendOnesRightEquivOfImp]; split_ifs <;> rfl
 
 /-- Left-block evaluation of the inverse of `Matrix.generatedByExtendOnesRightEquivOfImp`. -/
@@ -791,7 +797,7 @@ lemma coe_generatedByExtendOnesRightEquivOfImp_symm_apply_inl [Field K] [Fintype
     (c : K) {s : K} (M : Matrix m n K) (hrow : ∀ i : m, ∑ j : n, M i j = s) (hsc : s = 0 → c = 0)
     (x : M.generatedBy) (j : n) :
     ((generatedByExtendOnesRightEquivOfImp c M hrow hsc).symm x : n ⊕ Unit → K) (Sum.inl j) =
-      x.1 j := by dsimp only [generatedByExtendOnesRightEquivOfImp]; split_ifs <;> rfl
+      x.val j := by dsimp only [generatedByExtendOnesRightEquivOfImp]; split_ifs <;> rfl
 
 /-- When every row of `M` has constant invertible sum `s`, appending `c 1` preserves `finrank` of
 `Matrix.generatedBy`. -/

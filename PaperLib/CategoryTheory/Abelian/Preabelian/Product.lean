@@ -46,6 +46,8 @@ All public declarations live in `namespace PaperLib.CategoryTheory.Preabelian`:
 * [F. Borceux, *Handbook of Categorical Algebra: Volume 1, Basic Category Theory*][borceux-vol1]
   (1994), Encyclopedia of Mathematics and its Applications 50, Cambridge University Press,
   doi:10.1017/cbo9780511525858, ISBN 0-521-44178-1.
+* Yaroslav Kopylov, Max Zinchenko, *Some remarks about integral categories*, arXiv:2606.21248
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

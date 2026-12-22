@@ -31,6 +31,12 @@ beyond the integral of the Condition `(S)` weight $\psi = \kappa \Lambda + A \|u
   (1993), 655--673.
 * P. Bettiol and C. Mariconda, *Regularity and necessary conditions for a Bolza optimal control
   problem*, J. Math. Anal. Appl. 489 (2020), no. 1, 124123.
+
+## References
+
+* Piernicola Bettiol, Carlo Mariconda, *Uniform boundedness for the optimal controls of a
+  discontinuous, non-convex Bolza problem*, arXiv:2201.06158 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section

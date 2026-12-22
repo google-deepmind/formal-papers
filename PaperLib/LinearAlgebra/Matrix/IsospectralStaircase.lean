@@ -75,18 +75,18 @@ def ofOneIndexed (v : Fin n → ℕ) (hv : ∀ i, 1 ≤ v i ∧ v i ≤ n) : Fin
   fun i ↦ ⟨v i - 1, by have := hv i; omega⟩
 
 @[simp] theorem ofOneIndexed_apply_val (v : Fin n → ℕ) (hv : ∀ i, 1 ≤ v i ∧ v i ≤ n) (i : Fin n) :
-    (ofOneIndexed v hv i).1 = v i - 1 := rfl
+    (ofOneIndexed v hv i).val = v i - 1 := rfl
 
 namespace IsHessenbergFunction
 theorem mono {h : Fin n → Fin n} (hh : IsHessenbergFunction h) : Monotone h := hh.1
 
 theorem le_apply {h : Fin n → Fin n} (hh : IsHessenbergFunction h) (i : Fin n) : i ≤ h i := hh.2 i
 
-theorem val_le {h : Fin n → Fin n} (hh : IsHessenbergFunction h) (i : Fin n) : i.1 ≤ (h i).1 :=
+theorem val_le {h : Fin n → Fin n} (hh : IsHessenbergFunction h) (i : Fin n) : i.val ≤ (h i).val :=
   hh.2 i
 
 theorem apply_eq_self_of_last {h : Fin n → Fin n} (hh : IsHessenbergFunction h) {i : Fin n}
-    (hi : i.1 + 1 = n) : h i = i := by ext; have := hh.val_le i; have := (h i).isLt; omega
+    (hi : i.val + 1 = n) : h i = i := by ext; have := hh.val_le i; have := (h i).isLt; omega
 
 theorem apply_last {m : ℕ} {h : Fin (m + 1) → Fin (m + 1)} (hh : IsHessenbergFunction h) :
     h (Fin.last m) = Fin.last m := hh.apply_eq_self_of_last rfl
@@ -102,84 +102,86 @@ theorem isHessenbergFunction_diagonalHessenberg (n : ℕ) :
 
 /-- The tridiagonal Hessenberg function `h(i) = min(i + 1, n - 1)`. -/
 def tridiagonalHessenberg (n : ℕ) : Fin n → Fin n :=
-  fun i ↦ ⟨min (i.1 + 1) (n - 1), by have := i.isLt; omega⟩
+  fun i ↦ ⟨min (i.val + 1) (n - 1), by have := i.isLt; omega⟩
 
 @[simp] theorem tridiagonalHessenberg_apply_val (i : Fin n) :
-    (tridiagonalHessenberg n i).1 = min (i.1 + 1) (n - 1) := rfl
+    (tridiagonalHessenberg n i).val = min (i.val + 1) (n - 1) := rfl
 
-theorem tridiagonalHessenberg_apply_of_lt {i : Fin n} (hi : i.1 + 1 < n) :
-    (tridiagonalHessenberg n i).1 = i.1 + 1 := by simp only [tridiagonalHessenberg_apply_val]; omega
+theorem tridiagonalHessenberg_apply_of_lt {i : Fin n} (hi : i.val + 1 < n) :
+    (tridiagonalHessenberg n i).val = i.val + 1 := by
+      simp only [tridiagonalHessenberg_apply_val]; omega
 
 theorem isHessenbergFunction_tridiagonalHessenberg (n : ℕ) :
     IsHessenbergFunction (tridiagonalHessenberg n) :=
   ⟨fun i j hij ↦ by
-    change min (i.1 + 1) (n - 1) ≤ min (j.1 + 1) (n - 1); have : i.1 ≤ j.1 := hij; omega,
-   fun i ↦ by change i.1 ≤ min (i.1 + 1) (n - 1); have := i.isLt; omega⟩
+    change min (i.val + 1) (n - 1) ≤ min (j.val + 1) (n - 1); have : i.val ≤ j.val := hij; omega,
+   fun i ↦ by change i.val ≤ min (i.val + 1) (n - 1); have := i.isLt; omega⟩
 
 /-- The full Hessenberg function `h(i) = n - 1` (`1`-indexed `(n, …, n)`). -/
 def fullHessenberg (n : ℕ) : Fin n → Fin n := fun i ↦ ⟨n - 1, by have := i.isLt; omega⟩
 
-@[simp] theorem fullHessenberg_apply_val (i : Fin n) : (fullHessenberg n i).1 = n - 1 := rfl
+@[simp] theorem fullHessenberg_apply_val (i : Fin n) : (fullHessenberg n i).val = n - 1 := rfl
 
 theorem isHessenbergFunction_fullHessenberg (n : ℕ) : IsHessenbergFunction (fullHessenberg n) :=
-  ⟨fun _ _ _ ↦ le_rfl, fun i ↦ by change i.1 ≤ n - 1; have := i.isLt; omega⟩
+  ⟨fun _ _ _ ↦ le_rfl, fun i ↦ by change i.val ≤ n - 1; have := i.isLt; omega⟩
 
 /-- Single-bump almost-tridiagonal Hessenberg function at `k : Fin n`: raises `h(k)` to
 `min(k + 2, n - 1)` while keeping all other rows tridiagonal. -/
 def bumpHessenberg (k : Fin n) : Fin n → Fin n :=
-  fun i ↦ ⟨if i = k then min (k.1 + 2) (n - 1) else min (i.1 + 1) (n - 1), by
+  fun i ↦ ⟨if i = k then min (k.val + 2) (n - 1) else min (i.val + 1) (n - 1), by
     have := i.isLt; have := k.isLt; split_ifs <;> omega⟩
 
 @[simp] theorem bumpHessenberg_apply_val (k i : Fin n) :
-    (bumpHessenberg k i).1 =
-      if i = k then min (k.1 + 2) (n - 1) else min (i.1 + 1) (n - 1) := rfl
+    (bumpHessenberg k i).val =
+      if i = k then min (k.val + 2) (n - 1) else min (i.val + 1) (n - 1) := rfl
 
-theorem bumpHessenberg_apply_self {k : Fin n} (hk : k.1 + 2 < n) :
-    (bumpHessenberg k k).1 = k.1 + 2 := by simp only [bumpHessenberg_apply_val, ↓reduceIte]; omega
+theorem bumpHessenberg_apply_self {k : Fin n} (hk : k.val + 2 < n) :
+    (bumpHessenberg k k).val = k.val + 2 := by
+      simp only [bumpHessenberg_apply_val, ↓reduceIte]; omega
 
 theorem bumpHessenberg_apply_ne {k i : Fin n} (hi : i ≠ k) :
-    (bumpHessenberg k i).1 = min (i.1 + 1) (n - 1) := by simp [bumpHessenberg_apply_val, hi]
+    (bumpHessenberg k i).val = min (i.val + 1) (n - 1) := by simp [bumpHessenberg_apply_val, hi]
 
 theorem isHessenbergFunction_bumpHessenberg (k : Fin n) :
     IsHessenbergFunction (bumpHessenberg k) := by
   refine ⟨fun i j hij ↦ ?_, fun i ↦ ?_⟩
-  · change (bumpHessenberg k i).1 ≤ (bumpHessenberg k j).1
-    have hle : i.1 ≤ j.1 := hij; simp only [bumpHessenberg_apply_val]
+  · change (bumpHessenberg k i).val ≤ (bumpHessenberg k j).val
+    have hle : i.val ≤ j.val := hij; simp only [bumpHessenberg_apply_val]
     by_cases hi : i = k <;> by_cases hj : j = k <;> simp only [hi, hj, ↓reduceIte]
     · exact le_rfl
-    · have := congrArg Fin.val hi; have : j.1 ≠ k.1 := fun h ↦ hj (Fin.ext h); omega
-    · have := congrArg Fin.val hj; have : i.1 ≠ k.1 := fun h ↦ hi (Fin.ext h); omega
+    · have := congrArg Fin.val hi; have : j.val ≠ k.val := fun h ↦ hj (Fin.ext h); omega
+    · have := congrArg Fin.val hj; have : i.val ≠ k.val := fun h ↦ hi (Fin.ext h); omega
     · omega
-  · change i.1 ≤ (bumpHessenberg k i).1; have := i.isLt; simp only [bumpHessenberg_apply_val]
+  · change i.val ≤ (bumpHessenberg k i).val; have := i.isLt; simp only [bumpHessenberg_apply_val]
     by_cases hi : i = k <;> simp only [hi, ↓reduceIte]
     · have := congrArg Fin.val hi; omega
     · omega
 
 /-- Irreducibility predicate: `h(i) > i` for every `0 ≤ i < n - 1` (no block-diagonal split). -/
-def IsIrreducibleHessenberg (h : Fin n → Fin n) : Prop := ∀ i : Fin n, i.1 + 1 < n → i < h i
+def IsIrreducibleHessenberg (h : Fin n → Fin n) : Prop := ∀ i : Fin n, i.val + 1 < n → i < h i
 
 theorem isIrreducibleHessenberg_def (h : Fin n → Fin n) :
-    IsIrreducibleHessenberg h ↔ ∀ i : Fin n, i.1 + 1 < n → i < h i := Iff.rfl
+    IsIrreducibleHessenberg h ↔ ∀ i : Fin n, i.val + 1 < n → i < h i := Iff.rfl
 
 /-- Decidability of `IsIrreducibleHessenberg` on `Fin n`. -/
 instance instDecidableIsIrreducibleHessenberg (h : Fin n → Fin n) :
     Decidable (IsIrreducibleHessenberg h) :=
-  decidable_of_iff (∀ i : Fin n, i.1 + 1 < n → i < h i) Iff.rfl
+  decidable_of_iff (∀ i : Fin n, i.val + 1 < n → i < h i) Iff.rfl
 
 /-- A Hessenberg function is irreducible iff it dominates `tridiagonalHessenberg n` pointwise. -/
 theorem isIrreducibleHessenberg_iff_tridiagonalHessenberg_le {h : Fin n → Fin n}
     (hh : IsHessenbergFunction h) : IsIrreducibleHessenberg h ↔ tridiagonalHessenberg n ≤ h := by
   refine ⟨fun hirr i ↦ ?_, fun hle i hi ↦ ?_⟩
-  · change min (i.1 + 1) (n - 1) ≤ (h i).1
-    by_cases hi : i.1 + 1 < n
+  · change min (i.val + 1) (n - 1) ≤ (h i).val
+    by_cases hi : i.val + 1 < n
     · have := Fin.lt_def.mp (hirr i hi); omega
     · have := hh.val_le i; omega
-  · have : min (i.1 + 1) (n - 1) ≤ (h i).1 := hle i; exact Fin.lt_def.mpr (by omega)
+  · have : min (i.val + 1) (n - 1) ≤ (h i).val := hle i; exact Fin.lt_def.mpr (by omega)
 
 /-- Block-split characterization: a Hessenberg function fails to be irreducible iff there is an
 interior index `k` with `k.1 + 1 < n` and `h k = k`. -/
 theorem not_isIrreducibleHessenberg_iff {h : Fin n → Fin n} (hh : IsHessenbergFunction h) :
-    ¬ IsIrreducibleHessenberg h ↔ ∃ k : Fin n, k.1 + 1 < n ∧ h k = k := by
+    ¬ IsIrreducibleHessenberg h ↔ ∃ k : Fin n, k.val + 1 < n ∧ h k = k := by
   simp only [IsIrreducibleHessenberg, not_forall, not_lt]
   exact ⟨fun ⟨k, hk, hle⟩ ↦ ⟨k, hk, le_antisymm hle (hh.le_apply k)⟩,
     fun ⟨k, hk, heq⟩ ↦ ⟨k, hk, heq.le⟩⟩
@@ -213,10 +215,10 @@ def hessenbergEdges (h : Fin n → Fin n) : Finset (Fin n × Fin n) :=
     p ∈ hessenbergEdges h ↔ p.1 < p.2 ∧ p.2 ≤ h p.1 := by simp [hessenbergEdges]
 
 /-- Complex dimension `∑ i, (h i - i)` of the isospectral staircase manifold `M_h(Λ)`. -/
-def hessenbergDim (h : Fin n → Fin n) : ℕ := ∑ i : Fin n, ((h i).1 - i.1)
+def hessenbergDim (h : Fin n → Fin n) : ℕ := ∑ i : Fin n, ((h i).val - i.val)
 
 theorem hessenbergDim_def (h : Fin n → Fin n) :
-    hessenbergDim h = ∑ i : Fin n, ((h i).1 - i.1) := rfl
+    hessenbergDim h = ∑ i : Fin n, ((h i).val - i.val) := rfl
 
 /-- The cardinality of `hessenbergEdges h` equals `hessenbergDim h` unconditionally. -/
 theorem card_hessenbergEdges_eq_hessenbergDim (h : Fin n → Fin n) :
@@ -227,7 +229,7 @@ theorem card_hessenbergEdges_eq_hessenbergDim (h : Fin n → Fin n) :
   rw [hpart, Finset.card_biUnion]
   · refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [Finset.card_image_of_injective _ (fun _ _ h ↦ (Prod.mk.inj h).2)]
-    have himg : (Finset.Ioc i (h i)).image Fin.val = Finset.Ioc i.1 (h i).1 := by
+    have himg : (Finset.Ioc i (h i)).image Fin.val = Finset.Ioc i.val (h i).val := by
       ext m; simp only [Finset.mem_image, Finset.mem_Ioc]
       exact ⟨fun ⟨_, hm, hr⟩ ↦ hr ▸ hm,
         fun ⟨h1, h2⟩ ↦ ⟨⟨m, lt_of_le_of_lt h2 (h i).isLt⟩, ⟨h1, h2⟩, rfl⟩⟩
@@ -245,9 +247,9 @@ theorem card_hessenbergEdges_eq_hessenbergDim (h : Fin n → Fin n) :
   | zero => simp [hessenbergDim_def]
   | succ m =>
     rw [hessenbergDim_def, Fin.sum_univ_castSucc]
-    have hlast : (tridiagonalHessenberg (m + 1) (Fin.last m)).1 - (Fin.last m).1 = 0 := by
+    have hlast : (tridiagonalHessenberg (m + 1) (Fin.last m)).val - (Fin.last m).val = 0 := by
       simp [tridiagonalHessenberg_apply_val]
-    have hbody : ∀ i : Fin m, (tridiagonalHessenberg (m + 1) i.castSucc).1 - i.castSucc.1 = 1 :=
+    have hbody : ∀ i : Fin m, (tridiagonalHessenberg (m + 1) i.castSucc).val - i.castSucc.val = 1 :=
       fun i ↦ by simp only [tridiagonalHessenberg_apply_val, Fin.val_castSucc]; omega
     rw [hlast, add_zero, Finset.sum_congr rfl fun i _ ↦ hbody i]; simp
 
@@ -257,19 +259,19 @@ theorem hessenbergDim_fullHessenberg (n : ℕ) :
   | zero => simp [hessenbergDim_def]
   | succ m =>
     rw [hessenbergDim_def]
-    have hrev : ∑ i : Fin (m + 1), ((fullHessenberg (m + 1) i).1 - i.1) =
-        ∑ i : Fin (m + 1), i.1 :=
+    have hrev : ∑ i : Fin (m + 1), ((fullHessenberg (m + 1) i).val - i.val) =
+        ∑ i : Fin (m + 1), i.val :=
       Fintype.sum_equiv Fin.revPerm _ _ fun i ↦ by simp [fullHessenberg_apply_val, Fin.val_rev]
     rw [hrev, Fin.sum_univ_eq_sum_range (fun k ↦ k) (m + 1)]
     simpa [Nat.mul_comm] using Finset.sum_range_id (m + 1)
 
-theorem hessenbergDim_bumpHessenberg {k : Fin n} (hk : k.1 + 2 < n) :
+theorem hessenbergDim_bumpHessenberg {k : Fin n} (hk : k.val + 2 < n) :
     hessenbergDim (bumpHessenberg k) = n := by
   have hdiff : hessenbergDim (bumpHessenberg k) = hessenbergDim (tridiagonalHessenberg n) + 1 := by
     rw [hessenbergDim_def, hessenbergDim_def, ← Finset.add_sum_erase _ _ (Finset.mem_univ k),
       ← Finset.add_sum_erase _ _ (Finset.mem_univ k)]
-    have hrest : ∑ i ∈ Finset.univ.erase k, ((bumpHessenberg k i).1 - i.1) =
-        ∑ i ∈ Finset.univ.erase k, ((tridiagonalHessenberg n i).1 - i.1) :=
+    have hrest : ∑ i ∈ Finset.univ.erase k, ((bumpHessenberg k i).val - i.val) =
+        ∑ i ∈ Finset.univ.erase k, ((tridiagonalHessenberg n i).val - i.val) :=
       Finset.sum_congr rfl fun i hi ↦ by
         rw [bumpHessenberg_apply_ne (Finset.ne_of_mem_erase hi), tridiagonalHessenberg_apply_val]
     rw [hrest, bumpHessenberg_apply_self hk, tridiagonalHessenberg_apply_of_lt (by omega)]; omega
@@ -299,7 +301,7 @@ theorem sub_one_le_hessenbergDim_of_isIrreducible {h : Fin n → Fin n}
   | zero => simp
   | succ m =>
     rw [Nat.add_sub_cancel, hessenbergDim_def, Fin.sum_univ_castSucc]
-    have hle : ∑ _ : Fin m, 1 ≤ ∑ i : Fin m, ((h i.castSucc).1 - i.castSucc.1) :=
+    have hle : ∑ _ : Fin m, 1 ≤ ∑ i : Fin m, ((h i.castSucc).val - i.castSucc.val) :=
       Finset.sum_le_sum fun i _ ↦ by
         have := Fin.lt_def.mp (hirr i.castSucc (by simp)); omega
     simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul, mul_one] at hle
@@ -316,10 +318,10 @@ theorem hessenbergDim_eq_sub_one_iff {h : Fin n → Fin n} (hh : IsHessenbergFun
     hessenbergDim h = n - 1 ↔ h = tridiagonalHessenberg n := by
   refine ⟨fun hdim ↦ ?_, fun heq ↦ heq ▸ hessenbergDim_tridiagonalHessenberg n⟩
   have hle := (isIrreducibleHessenberg_iff_tridiagonalHessenberg_le hh).mp hirr
-  have hsum : ∑ i : Fin n, ((tridiagonalHessenberg n i).1 - i.1) =
-      ∑ i : Fin n, ((h i).1 - i.1) := by
+  have hsum : ∑ i : Fin n, ((tridiagonalHessenberg n i).val - i.val) =
+      ∑ i : Fin n, ((h i).val - i.val) := by
     rw [← hessenbergDim_def, ← hessenbergDim_def, hessenbergDim_tridiagonalHessenberg, hdim]
-  have hall := (Finset.sum_eq_sum_iff_of_le fun i _ ↦ Nat.sub_le_sub_right (hle i) i.1).mp hsum
+  have hall := (Finset.sum_eq_sum_iff_of_le fun i _ ↦ Nat.sub_le_sub_right (hle i) i.val).mp hsum
   funext i; have := hall i (Finset.mem_univ i)
   have := (isHessenbergFunction_tridiagonalHessenberg n).val_le i; have := hh.val_le i
   exact Fin.ext (by omega)
@@ -343,38 +345,38 @@ private lemma exists_unique_one_of_sum_eq_one {α : Type*} {s : Finset α} {f : 
 `hessenbergDim h = n` iff it is `bumpHessenberg k` for some `k` with `k.1 + 2 < n`. -/
 theorem hessenbergDim_eq_self_iff (hn : 1 ≤ n) {h : Fin n → Fin n}
     (hh : IsHessenbergFunction h) (hirr : IsIrreducibleHessenberg h) :
-    hessenbergDim h = n ↔ ∃ k : Fin n, k.1 + 2 < n ∧ h = bumpHessenberg k := by
+    hessenbergDim h = n ↔ ∃ k : Fin n, k.val + 2 < n ∧ h = bumpHessenberg k := by
   refine ⟨fun hdim ↦ ?_, fun ⟨k, hk, heq⟩ ↦ heq ▸ hessenbergDim_bumpHessenberg hk⟩
   have hle := (isIrreducibleHessenberg_iff_tridiagonalHessenberg_le hh).mp hirr
-  have hsum_d : ∑ i : Fin n, ((h i).1 - (tridiagonalHessenberg n i).1) = 1 := by
+  have hsum_d : ∑ i : Fin n, ((h i).val - (tridiagonalHessenberg n i).val) = 1 := by
     have hadd : hessenbergDim h = hessenbergDim (tridiagonalHessenberg n) +
-        ∑ i : Fin n, ((h i).1 - (tridiagonalHessenberg n i).1) := by
+        ∑ i : Fin n, ((h i).val - (tridiagonalHessenberg n i).val) := by
       rw [hessenbergDim_def, hessenbergDim_def, ← Finset.sum_add_distrib]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       have := (isHessenbergFunction_tridiagonalHessenberg n).val_le i
-      have : (tridiagonalHessenberg n i).1 ≤ (h i).1 := hle i; omega
+      have : (tridiagonalHessenberg n i).val ≤ (h i).val := hle i; omega
     rw [hessenbergDim_tridiagonalHessenberg, hdim] at hadd; omega
   obtain ⟨k, _, hk1, hk0⟩ := exists_unique_one_of_sum_eq_one hsum_d
-  have hk_lt : k.1 + 2 < n := by
-    have := (h k).isLt; have h2 : (tridiagonalHessenberg n k).1 ≤ (h k).1 := hle k
+  have hk_lt : k.val + 2 < n := by
+    have := (h k).isLt; have h2 : (tridiagonalHessenberg n k).val ≤ (h k).val := hle k
     simp only [tridiagonalHessenberg_apply_val] at h2 hk1; omega
   refine ⟨k, hk_lt, funext fun i ↦ Fin.ext ?_⟩
-  have h2 : (tridiagonalHessenberg n i).1 ≤ (h i).1 := hle i
+  have h2 : (tridiagonalHessenberg n i).val ≤ (h i).val := hle i
   by_cases hik : i = k
   · subst hik; rw [bumpHessenberg_apply_self hk_lt]
-    have := tridiagonalHessenberg_apply_of_lt (by omega : i.1 + 1 < n); omega
+    have := tridiagonalHessenberg_apply_of_lt (by omega : i.val + 1 < n); omega
   · rw [bumpHessenberg_apply_ne hik]; have h0 := hk0 i (Finset.mem_univ i) hik
     simp only [tridiagonalHessenberg_apply_val] at h0 h2; omega
 
 /-- Complexity-`1` classification in `ℤ` for `1 ≤ n`. -/
 theorem hessenbergComplexity_eq_one_iff (hn : 1 ≤ n) {h : Fin n → Fin n}
     (hh : IsHessenbergFunction h) (hirr : IsIrreducibleHessenberg h) :
-    hessenbergComplexity h = 1 ↔ ∃ k : Fin n, k.1 + 2 < n ∧ h = bumpHessenberg k := by
+    hessenbergComplexity h = 1 ↔ ∃ k : Fin n, k.val + 2 < n ∧ h = bumpHessenberg k := by
   rw [← hessenbergDim_eq_self_iff hn hh hirr, hessenbergComplexity_def]; omega
 
 theorem bumpHessenberg_injOn :
-    Set.InjOn (bumpHessenberg (n := n)) {k : Fin n | k.1 + 2 < n} := fun k₁ hk₁ _ _ heq ↦ by
-  by_contra hne; have h1 := congr_arg (fun f ↦ (f k₁).1) heq
+    Set.InjOn (bumpHessenberg (n := n)) {k : Fin n | k.val + 2 < n} := fun k₁ hk₁ _ _ heq ↦ by
+  by_contra hne; have h1 := congr_arg (fun f ↦ (f k₁).val) heq
   rw [bumpHessenberg_apply_self hk₁, bumpHessenberg_apply_ne hne] at h1; omega
 
 /-- Exact count: for `1 ≤ n`, there are precisely `n - 2` irreducible Hessenberg functions of
@@ -383,7 +385,7 @@ theorem card_irreducible_hessenbergComplexity_eq_one (hn : 1 ≤ n) :
     (Finset.univ.filter fun h : Fin n → Fin n ↦
       IsHessenbergFunction h ∧ IsIrreducibleHessenberg h ∧ hessenbergComplexity h = 1).card =
       n - 2 := by
-  let idx : Finset (Fin n) := Finset.univ.filter fun k : Fin n ↦ k.1 + 2 < n
+  let idx : Finset (Fin n) := Finset.univ.filter fun k : Fin n ↦ k.val + 2 < n
   have himg : idx.image bumpHessenberg = Finset.univ.filter fun h : Fin n → Fin n ↦
       IsHessenbergFunction h ∧ IsIrreducibleHessenberg h ∧ hessenbergComplexity h = 1 := by
     ext h; simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and, idx]
@@ -435,7 +437,7 @@ theorem isHessenbergMatrix_mono {R : Type*} [Zero R] {h₁ h₂ : Fin n → Fin 
 
 theorem isHessenbergMatrix_fullHessenberg {R : Type*} [Zero R] (A : Matrix (Fin n) (Fin n) R) :
     IsHessenbergMatrix (fullHessenberg n) A := fun _ j hij ↦ by
-  exfalso; have : n - 1 < j.1 := hij; have := j.isLt; omega
+  exfalso; have : n - 1 < j.val := hij; have := j.isLt; omega
 
 theorem isHessenbergMatrix_of_isDiag {R : Type*} [Zero R] {h : Fin n → Fin n}
     (hh : ∀ i, i ≤ h i) {A : Matrix (Fin n) (Fin n) R} (hA : A.IsDiag) :
@@ -470,10 +472,10 @@ theorem isHermitianStaircase_diagonalHessenberg_iff {R : Type*} [AddMonoid R] [S
 theorem isClosed_isHessenbergMatrix {R : Type*} [Zero R] [TopologicalSpace R] [T1Space R]
     (h : Fin n → Fin n) : IsClosed {A : Matrix (Fin n) (Fin n) R | IsHessenbergMatrix h A} := by
   have heq : {A : Matrix (Fin n) (Fin n) R | IsHessenbergMatrix h A} =
-      ⋂ (p : {p : Fin n × Fin n // h p.1 < p.2}), {A | A p.1.2 p.1.1 = 0} := by
+      ⋂ (p : {p : Fin n × Fin n // h p.1 < p.2}), {A | A p.val.2 p.val.1 = 0} := by
     ext A; simp [IsHessenbergMatrix]
   rw [heq]; exact isClosed_iInter fun p ↦
-    isClosed_singleton.preimage ((continuous_apply p.1.1).comp (continuous_apply p.1.2))
+    isClosed_singleton.preimage ((continuous_apply p.val.1).comp (continuous_apply p.val.2))
 
 end StaircaseMatrices
 
@@ -520,7 +522,7 @@ private lemma exists_perm_of_multiset_map_eq [Fintype ι] {β : Type*} {f g : ι
     Fintype.equivOfCardEq (by rw [hcount f y, hcount g y, h])
   exact ⟨(Equiv.sigmaFiberEquiv f).symm.trans
     ((Equiv.sigmaCongrRight eFiber).trans (Equiv.sigmaFiberEquiv g)),
-    funext fun i ↦ (eFiber (f i) ⟨i, rfl⟩).2.symm⟩
+    funext fun i ↦ (eFiber (f i) ⟨i, rfl⟩).property.symm⟩
 
 variable [Fintype ι] [DecidableEq ι]
 
@@ -594,7 +596,7 @@ theorem unitary_conj_mem_isospectralHermitian_iff {Λ : ι → ℝ} {A : Matrix 
     rw [hV1, star_star]
     calc _ = (star (V : Matrix ι ι ℂ) * (V : Matrix ι ι ℂ)) * A *
               (star (V : Matrix ι ι ℂ) * (V : Matrix ι ι ℂ)) := by simp only [Matrix.mul_assoc]
-      _ = A := by rw [mem_unitaryGroup_iff'.mp V.2, Matrix.one_mul, Matrix.mul_one]
+      _ = A := by rw [mem_unitaryGroup_iff'.mp V.property, Matrix.one_mul, Matrix.mul_one]
   exact heq ▸ hback
 
 /-- Every matrix in `IsospectralHermitian Λ` has characteristic polynomial
@@ -603,13 +605,15 @@ theorem charpoly_eq_of_mem_isospectralHermitian {Λ : ι → ℝ} {A : Matrix ι
     (hA : A ∈ IsospectralHermitian Λ) :
     A.charpoly = ∏ i : ι, (Polynomial.X - Polynomial.C (Λ i : ℂ)) := by
   obtain ⟨U, rfl⟩ := hA
-  rw [Matrix.charpoly_mul_comm, ← Matrix.mul_assoc, mem_unitaryGroup_iff'.mp U.2, Matrix.one_mul,
+  rw [Matrix.charpoly_mul_comm, ← Matrix.mul_assoc, mem_unitaryGroup_iff'.mp U.property,
+    Matrix.one_mul,
     Matrix.charpoly_diagonal]
 
 theorem trace_eq_of_mem_isospectralHermitian {Λ : ι → ℝ} {A : Matrix ι ι ℂ}
     (hA : A ∈ IsospectralHermitian Λ) : A.trace = ∑ i : ι, (Λ i : ℂ) := by
   obtain ⟨U, rfl⟩ := hA
-  rw [Matrix.trace_mul_comm, ← Matrix.mul_assoc, mem_unitaryGroup_iff'.mp U.2, Matrix.one_mul,
+  rw [Matrix.trace_mul_comm, ← Matrix.mul_assoc, mem_unitaryGroup_iff'.mp U.property,
+    Matrix.one_mul,
     Matrix.trace_diagonal]
 
 /-- A diagonal matrix `diagonal d` belongs to `IsospectralHermitian Λ` iff `d` is a permutation
@@ -640,7 +644,7 @@ theorem isCompact_isospectralHermitian (Λ : ι → ℝ) : IsCompact (Isospectra
     ext A; simp [f, IsospectralHermitian, eq_comm]
   rw [← hrange]
   exact isCompact_range
-    ((continuous_subtype_val.mul continuous_const).mul continuous_subtype_val.star)
+    ((continuous_subtypeVal.mul continuous_const).mul continuous_subtypeVal.star)
 
 /-- `IsospectralHermitian Λ` is closed in `Matrix ι ι ℂ`. -/
 theorem isClosed_isospectralHermitian (Λ : ι → ℝ) : IsClosed (IsospectralHermitian Λ) :=
@@ -777,7 +781,7 @@ theorem diagTorusConj_mul (t₁ t₂ : ι → Circle) (A : Matrix ι ι ℂ) :
 theorem continuous_diagTorusConj :
     Continuous (fun p : (ι → Circle) × Matrix ι ι ℂ ↦ diagTorusConj p.1 p.2) := by
   have hT : Continuous (fun t : ι → Circle ↦ (TauCeti.unitaryTorusHom ι t : Matrix ι ι ℂ)) :=
-    continuous_subtype_val.comp (TauCeti.continuous_unitaryTorusHom (n := ι))
+    continuous_subtypeVal.comp (TauCeti.continuous_unitaryTorusHom (n := ι))
   exact ((hT.comp continuous_fst).mul continuous_snd).mul (hT.comp continuous_fst).star
 
 private lemma circle_mul_star_self (z : Circle) : (z : ℂ) * star (z : ℂ) = 1 := by
@@ -898,7 +902,7 @@ a split `h k = k`, then for every `A ∈ IsospectralStaircase h Λ`, the partial
 theorem exists_subset_sum_eq_of_mem_isospectralStaircase {h : Fin n → Fin n}
     (hh : IsHessenbergFunction h) {k : Fin n} (hk : h k = k) {Λ : Fin n → ℝ}
     {A : Matrix (Fin n) (Fin n) ℂ} (hA : A ∈ IsospectralStaircase h Λ) :
-    ∃ S : Finset (Fin n), S.card = k.1 + 1 ∧
+    ∃ S : Finset (Fin n), S.card = k.val + 1 ∧
       ∑ i ∈ Finset.Iic k, diagReal A i = ∑ j ∈ S, Λ j := by
   let splitEquiv : {i : Fin n // i ≤ k} ⊕ {j : Fin n // k < j} ≃ Fin n :=
     { toFun := Sum.elim Subtype.val Subtype.val
@@ -927,9 +931,9 @@ theorem exists_subset_sum_eq_of_mem_isospectralStaircase {h : Fin n → Fin n}
     exact Multiset.le_add_right _ _
   obtain ⟨S, _, hSmap⟩ := exists_subset_map_eq (fun i : Fin n ↦ (Λ i : ℂ)) Finset.univ
     A₁.charpoly.roots hle_roots
-  have hcardS : S.card = k.1 + 1 := by
+  have hcardS : S.card = k.val + 1 := by
     have h1 := congr_arg Multiset.card hSmap
-    have hsub : Fintype.card {i : Fin n // i ≤ k} = k.1 + 1 := by
+    have hsub : Fintype.card {i : Fin n // i ≤ k} = k.val + 1 := by
       rw [Fintype.card_subtype]
       have : (Finset.univ.filter fun i : Fin n ↦ i ≤ k) = Finset.Iic k := by ext i; simp
       rw [this, Fin.card_Iic]
@@ -942,14 +946,14 @@ theorem exists_subset_sum_eq_of_mem_isospectralStaircase {h : Fin n → Fin n}
     simp only [Matrix.trace, Matrix.diag, A₁, submatrix_apply]
     rw [← Finset.sum_coe_sort (Finset.Iic k)]
     let eSub : {i : Fin n // i ≤ k} ≃ Finset.Iic k :=
-      { toFun := fun x ↦ ⟨x.1, Finset.mem_Iic.mpr x.2⟩,
-        invFun := fun x ↦ ⟨x.1, Finset.mem_Iic.mp x.2⟩,
+      { toFun := fun x ↦ ⟨x.val, Finset.mem_Iic.mpr x.property⟩,
+        invFun := fun x ↦ ⟨x.val, Finset.mem_Iic.mp x.property⟩,
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
     exact Fintype.sum_equiv eSub _ _ (fun _ ↦ rfl)
   refine ⟨S, hcardS, ?_⟩
   simpa [diagReal, Complex.re_sum] using congr_arg Complex.re (htr_eq.symm.trans htr)
 
-private lemma exists_perm_image_Iic_eq (k : Fin n) {S : Finset (Fin n)} (hS : S.card = k.1 + 1) :
+private lemma exists_perm_image_Iic_eq (k : Fin n) {S : Finset (Fin n)} (hS : S.card = k.val + 1) :
     ∃ σ : Equiv.Perm (Fin n), (Finset.Iic k).image σ = S := by
   have hc1 : (Finset.Iic k).card = S.card := by rw [Fin.card_Iic, hS]
   let e₁ : {i // i ∈ Finset.Iic k} ≃ {i // i ∈ S} :=
@@ -959,10 +963,11 @@ private lemma exists_perm_image_Iic_eq (k : Fin n) {S : Finset (Fin n)} (hS : S.
   let σ : Equiv.Perm (Fin n) := (Equiv.sumCompl (· ∈ Finset.Iic k)).symm.trans
     ((Equiv.sumCongr e₁ e₂).trans (Equiv.sumCompl (· ∈ S)))
   refine ⟨σ, Finset.ext fun j ↦ ?_⟩; simp only [Finset.mem_image]
-  refine ⟨fun ⟨i, hi, heq⟩ ↦ heq ▸ ?_, fun hj ↦ ⟨(e₁.symm ⟨j, hj⟩).1, (e₁.symm ⟨j, hj⟩).2, ?_⟩⟩
-  · have : σ i = (e₁ ⟨i, hi⟩).1 := by simp [σ, Equiv.sumCompl_symm_apply_of_pos hi]
-    exact this ▸ (e₁ ⟨i, hi⟩).2
-  · simp [σ, Equiv.sumCompl_symm_apply_of_pos (e₁.symm ⟨j, hj⟩).2]
+  refine ⟨fun ⟨i, hi, heq⟩ ↦ heq ▸ ?_, fun hj ↦ ⟨(e₁.symm ⟨j, hj⟩).val, (e₁.symm ⟨j, hj⟩).property,
+    ?_⟩⟩
+  · have : σ i = (e₁ ⟨i, hi⟩).val := by simp [σ, Equiv.sumCompl_symm_apply_of_pos hi]
+    exact this ▸ (e₁ ⟨i, hi⟩).property
+  · simp [σ, Equiv.sumCompl_symm_apply_of_pos (e₁.symm ⟨j, hj⟩).property]
 
 /-- **Non-convexity of the diagonal image for reducible Hessenberg functions.** If `h` is a
 reducible Hessenberg function and `Λ : Fin n → ℝ` is non-constant (`∃ a b, Λ a ≠ Λ b`), then
@@ -976,7 +981,7 @@ theorem not_convex_image_diagReal_of_not_isIrreducible {h : Fin n → Fin n}
     (lt_or_gt_of_ne hab₀).elim (fun h ↦ ⟨a₀, b₀, h⟩) (fun h ↦ ⟨b₀, a₀, h⟩)
   have hne : a ≠ b := fun h ↦ ne_of_lt hab (congrArg Λ h)
   let rest : Finset (Fin n) := (Finset.univ.erase a).erase b
-  have hrest_card : k.1 ≤ rest.card := by
+  have hrest_card : k.val ≤ rest.card := by
     have hb : b ∈ Finset.univ.erase a := Finset.mem_erase.mpr ⟨hne.symm, Finset.mem_univ b⟩
     have : rest.card = n - 2 := by
       rw [Finset.card_erase_of_mem hb, Finset.card_erase_of_mem (Finset.mem_univ a),
@@ -1004,7 +1009,7 @@ theorem not_convex_image_diagReal_of_not_isIrreducible {h : Fin n → Fin n}
   have hlt : L x₁ < L x₂ := by rw [hLx σ₁ a haT hσ₁, hLx σ₂ b hbT hσ₂]; linarith
   intro hconv
   let vals : Finset ℝ :=
-    (Finset.powersetCard (k.1 + 1) (Finset.univ : Finset (Fin n))).image fun S ↦ ∑ j ∈ S, Λ j
+    (Finset.powersetCard (k.val + 1) (Finset.univ : Finset (Fin n))).image fun S ↦ ∑ j ∈ S, Λ j
   have hsub_vals : L '' (diagReal '' IsospectralStaircase h Λ) ⊆ (vals : Set ℝ) := by
     rintro _ ⟨_, ⟨A, hA, rfl⟩, rfl⟩
     obtain ⟨S, hScard, hSsum⟩ := exists_subset_sum_eq_of_mem_isospectralStaircase hh hk_eq hA
@@ -1135,9 +1140,9 @@ theorem exists_triangle_of_not_tridiagonal {n : ℕ} {h : Fin n → Fin n}
   have hle := (isIrreducibleHessenberg_iff_tridiagonalHessenberg_le hh).mp hirr
   obtain ⟨i₀, hi₀⟩ : ∃ i₀ : Fin n, tridiagonalHessenberg n i₀ < h i₀ := by
     by_contra hno; push Not at hno; exact hne (funext fun i ↦ le_antisymm (hno i) (hle i))
-  have h2 : min (i₀.1 + 1) (n - 1) < (h i₀).1 := hi₀
-  have hlt_n : i₀.1 + 2 < n := by have := (h i₀).isLt; omega
-  let i₁ : Fin n := ⟨i₀.1 + 1, by omega⟩; let i₂ : Fin n := ⟨i₀.1 + 2, hlt_n⟩
+  have h2 : min (i₀.val + 1) (n - 1) < (h i₀).val := hi₀
+  have hlt_n : i₀.val + 2 < n := by have := (h i₀).isLt; omega
+  let i₁ : Fin n := ⟨i₀.val + 1, by omega⟩; let i₂ : Fin n := ⟨i₀.val + 2, hlt_n⟩
   have h01 : i₀ < i₁ := Fin.lt_def.mpr (by dsimp [i₁]; omega)
   have h12 : i₁ < i₂ := Fin.lt_def.mpr (by dsimp [i₁, i₂]; omega)
   have hi₂_le : i₂ ≤ h i₀ := Fin.le_def.mpr (by dsimp [i₂]; omega)
@@ -1287,8 +1292,8 @@ theorem reducible_six_complexity_zero_witness :
   have hdim : hessenbergDim h = 5 := by rw [hessenbergDim_def]; decide
   refine ⟨hh, (not_isIrreducibleHessenberg_iff hh).mpr ⟨2, by decide, by decide⟩, by decide,
     hdim, by rw [hessenbergComplexity_def, hdim]; norm_num, fun heq ↦ ?_⟩
-  have htr : (tridiagonalHessenberg 6 2).1 = 3 := by decide
-  have hh2 : (h 2).1 = 2 := by decide
+  have htr : (tridiagonalHessenberg 6 2).val = 3 := by decide
+  have hh2 : (h 2).val = 2 := by decide
   have := congr_arg Fin.val (congr_fun heq 2)
   omega
 

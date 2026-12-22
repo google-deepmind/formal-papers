@@ -36,6 +36,11 @@ specialization on `Convexity.StdSimplex ℝ X`.
 - `GameTheory.exists_nontrivial_isVNMPreference`,
   `GameTheory.exists_isPreferenceRel_not_isIndependentPref`: non-vacuity and sharpness witnesses
   on `Convexity.StdSimplex ℝ (Fin 2)`.
+
+## References
+
+* Michael Bowling, John D. Martin, David Abel, Will Dabney, *Settling the Reward Hypothesis*,
+  arXiv:2212.10420 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -240,7 +245,7 @@ private lemma pairMix_pairMix_eq {r a b c : ℝ} (hr0 : 0 ≤ r) (hr1 : r ≤ 1)
   simp only [StdSimplex.weights_sConvexComb, StdSimplex.weights_duple]
   rw [Finsupp.sum_add_index' (fun _ ↦ by simp) (fun _ _ _ ↦ by rw [add_smul])]
   rw [Finsupp.sum_single_index (by simp), Finsupp.sum_single_index (by simp)]
-  simp only [StdSimplex.weights_duple, Finsupp.add_apply, Finsupp.smul_apply,
+  simp only [StdSimplex.weights_duple, add_apply, smul_apply,
     Finsupp.single_apply, smul_eq_mul]
   rw [hc]
   split_ifs <;> ring
@@ -267,7 +272,7 @@ private lemma stdSimplex_weights_pairMix {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 
   simp only [StdSimplex.weights_sConvexComb, StdSimplex.weights_duple]
   rw [Finsupp.sum_add_index' (fun _ ↦ by simp) (fun _ _ _ ↦ by rw [add_smul])]
   rw [Finsupp.sum_single_index (by simp), Finsupp.sum_single_index (by simp)]
-  simp only [Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul]
+  simp only [add_apply, smul_apply, smul_eq_mul]
 
 private lemma map_sConvexComb_of_pairMix {u : M → ℝ}
     (hu : ∀ (p : ℝ) (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (A B : M),
@@ -349,8 +354,7 @@ private lemma map_sConvexComb_of_pairMix {u : M → ℝ}
         by_cases hzx : z = x
         · subst hzx
           simp
-        · have hxz : x ≠ z := Ne.symm hzx
-          simp only [hxz, hzx, ↓reduceIte, mul_zero, zero_add]
+        · simp only [hzx, ↓reduceIte, mul_zero, zero_add]
           exact (mul_inv_cancel_left₀ h1p_ne (s.weights z)).symm
       have hcomb_eq : s.sConvexComb = pairMix p hp0.le hp1.le x s'.sConvexComb := by
         conv_lhs => rw [hs_eq]

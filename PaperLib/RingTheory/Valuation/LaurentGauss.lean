@@ -3,6 +3,7 @@ module
 public import Mathlib.NumberTheory.Padics.PadicNumbers
 public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 
+import TauCeti.Algebra.GroupWithZero.Range
 import TauCeti.Algebra.Polynomial.Laurent.Coeff
 import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 import TauCeti.RingTheory.Valuation.Discrete.Order
@@ -71,6 +72,11 @@ discrete-valuation-ring intersections and `p`-adic witnesses:
 * `LaurentPolynomial.padicGaussValuation`, `LaurentPolynomial.padicFracGaussValuation`,
   `LaurentPolynomial.twoAdicGaussValuation`, `LaurentPolynomial.twoAdicFracGaussValuation`:
   `p`-adic and `2`-adic Gauss valuations on `ℚ[T;T⁻¹]` and `FractionRing ℚ[T;T⁻¹]`.
+
+## References
+
+* Vasiliy Ionin, Artem Semidetnov, *An explicit non-elementary matrix over a bivariate Laurent
+  polynomial ring*, arXiv:2609.04275 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -312,10 +318,10 @@ private lemma mul_sup_coeff_le (v : Valuation R Γ₀) (f g : R[T;T⁻¹]) :
     rw [Valuation.map_mul, Valuation.map_mul, ha₀.2, hb₀.2]
     rcases hcmp with ha | hb
     · exact mul_lt_mul_of_lt_of_le₀ (hlt_f ha) (coeff_val_le_sup v g p.2)
-        (zero_lt_iff.mpr hwf) (zero_lt_iff.mpr hwg)
+        (pos_iff_ne_zero.mpr hwf) (pos_iff_ne_zero.mpr hwg)
     · rw [mul_comm (v (f.coeff p.1)), mul_comm wf]
       exact mul_lt_mul_of_lt_of_le₀ (hlt_g hb) (coeff_val_le_sup v f p.1)
-        (zero_lt_iff.mpr hwg) (zero_lt_iff.mpr hwf)
+        (pos_iff_ne_zero.mpr hwg) (pos_iff_ne_zero.mpr hwf)
   have hveq : v ((f * g).coeff (a₀ + b₀)) = wf * wg := by
     rw [coeff_mul_eq_sum_filter, v.map_sum_eq_of_lt hmem₀ hdom, Valuation.map_mul, ha₀.2, hb₀.2]
   exact hveq ▸ coeff_val_le_sup v (f * g) (a₀ + b₀)
@@ -332,7 +338,7 @@ noncomputable def gaussValuation (v : Valuation R Γ₀) : Valuation R[T;T⁻¹]
     (by simpa using coeff_val_le_sup v 1 0)
   map_mul' f g := le_antisymm (sup_coeff_mul_le v f g) (mul_sup_coeff_le v f g)
   map_add_le_max' f g := (sup_coeff_le_iff v (f + g) _).mpr fun d ↦ by
-    rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply]
+    rw [AddMonoidAlgebra.coeff_add, add_apply]
     exact (v.map_add _ _).trans (max_le_max (coeff_val_le_sup v f d) (coeff_val_le_sup v g d))
 
 /-- Definitional unfolding of `LaurentPolynomial.gaussValuation`. -/
@@ -584,8 +590,8 @@ theorem fracGaussValuation_isRankOneDiscrete_of_surjective
     (K : Type*) [Field K] [Algebra R[T;T⁻¹] K] [IsFractionRing R[T;T⁻¹] K]
     (hsurj : Function.Surjective v) :
     (fracGaussValuation v hv K).IsRankOneDiscrete := by
-  let _ := Valuation.nontrivial_valueGroup_of_surjective (fracGaussValuation v hv K)
-    (fracGaussValuation_surjective hv K hsurj)
+  let _ := MonoidWithZeroHom.nontrivial_valueGroup_of_surjective
+    (fracGaussValuation v hv K).toMonoidWithZeroHom (fracGaussValuation_surjective hv K hsurj)
   exact Valuation.IsRankOneDiscrete.mk' (fracGaussValuation v hv K)
 
 /-- If `r : R` satisfies `v r = WithZero.exp (-1)`, then `fracGaussValuation v hv K` is rank-one
@@ -598,7 +604,8 @@ theorem fracGaussValuation_isRankOneDiscrete_of_map_eq_exp_neg_one
   have hsurj : Function.Surjective (fracGaussValuation v hv K) :=
     Valuation.surjective_of_map_eq_exp_neg_one (fracGaussValuation v hv K)
       ((fracGaussValuation_C v hv K r).trans hr)
-  let _ := Valuation.nontrivial_valueGroup_of_surjective (fracGaussValuation v hv K) hsurj
+  let _ := MonoidWithZeroHom.nontrivial_valueGroup_of_surjective
+    (fracGaussValuation v hv K).toMonoidWithZeroHom hsurj
   exact Valuation.IsRankOneDiscrete.mk' (fracGaussValuation v hv K)
 
 /-- When `v : Valuation R ℤᵐ⁰` has `v.supp = ⊥` and is surjective onto `ℤᵐ⁰`, the valuation subring
@@ -710,7 +717,7 @@ theorem pi_mul_valuationSubring_inter_laurent_iff {π : A} (hπ : Irreducible π
   have hπK : πK ≠ 0 :=
     (_root_.map_ne_zero_iff (algebraMap F[T;T⁻¹] K) (IsFractionRing.injective F[T;T⁻¹] K)).mpr hπC
   have hwπ : w πK = v (algebraMap A F π) := fracGaussValuation_C v dvrValuation_supp_eq_bot K _
-  have hwπ_pos : 0 < w πK := zero_lt_iff.mpr ((Valuation.ne_zero_iff w).mpr hπK)
+  have hwπ_pos : 0 < w πK := pos_iff_ne_zero.mpr ((Valuation.ne_zero_iff w).mpr hπK)
   rw [← gaussValuation_map_le_pi_iff_dvd (F := F) hπ f]
   change algebraMap F[T;T⁻¹] K (f.map (algebraMap A F)) ∈
       (fun x : K ↦ πK * x) '' (w.valuationSubring : Set K) ↔
@@ -747,7 +754,7 @@ theorem pi_mul_valuationSubring_fracGaussValuation_inter_range {π : A} (hπ : I
       exact IsDedekindDomain.HeightOneSpectrum.valuation_le_one _ π
     have hfO : algebraMap F[T;T⁻¹] K f ∈ w.valuationSubring := by
       rw [hf, Valuation.mem_valuationSubring_iff, Valuation.map_mul]
-      exact mul_le_one' hπ_le hxO
+      exact mul_le_one hπ_le hxO
     obtain ⟨fA, rfl⟩ :=
       (algebraMap_mem_valuationSubring_fracGaussValuation_iff K f).mp hfO
     have hmem : algebraMap F[T;T⁻¹] K (fA.map (algebraMap A F)) ∈

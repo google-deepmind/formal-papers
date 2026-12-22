@@ -33,6 +33,11 @@ Develops the Brändén–Huh bounded-degree operator-symbol theorem and symmetri
 - `MvPolynomial.ssepOp`, `MvPolynomial.ssepOp_def`,
   `MvPolynomial.isLorentzian_boundedSymbol_ssepOp`, `MvPolynomial.isLorentzian_ssepOp`,
   `MvPolynomial.exists_not_isLorentzian_of_boundedSymbol_without_hasDegBound`.
+
+## References
+
+* Weiqi Jiang, *Discrete Concavity of Token-Graph Spectral Radii via Lorentzian Semigroups*,
+  arXiv:2609.25037 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -111,8 +116,8 @@ theorem boundedSymbol_id {I R : Type*} [CommSemiring R] [Fintype I] (κ : I → 
     (fun α _ ↦ ?_))
   simp only [LinearMap.id_apply, rename_monomial, smul_eq_C_mul]
   have hprod_smul : (∏ i ∈ (Finset.univ : Finset I).attach,
-      C ((κ i.1).choose (α i.1) : R) *
-        (X (Sum.inl i.1) ^ α i.1 * X (Sum.inr i.1) ^ (κ i.1 - α i.1))) =
+      C ((κ i.val).choose (α i.val) : R) *
+        (X (Sum.inl i.val) ^ α i.val * X (Sum.inr i.val) ^ (κ i.val - α i.val))) =
       C (∏ i : I, ((κ i).choose (α i) : R)) *
         ((∏ i : I, X (Sum.inl i) ^ α i) * ∏ i : I, X (Sum.inr i) ^ (κ i - α i)) := by
     rw [Finset.prod_attach (Finset.univ : Finset I)
@@ -125,19 +130,19 @@ theorem boundedSymbol_id {I R : Type*} [CommSemiring R] [Fintype I] (κ : I → 
   · rw [hprod_mon Finset.univ Sum.inl (fun i ↦ α i)]
     refine congrArg (fun m ↦ monomial m (1 : R)) ?_
     ext s; rcases s with i | i
-    · rw [Finsupp.mapDomain_apply_of_injective Sum.inl_injective, Finset.sum_apply']
+    · rw [Finsupp.mapDomain_apply_of_injective Sum.inl_injective, sum_apply]
       rw [Finset.sum_eq_single i (fun j _ hj ↦ Finsupp.single_eq_of_ne (by
         intro h; exact hj (Sum.inl.inj h.symm))) (fun h ↦ absurd (Finset.mem_univ i) h),
         Finsupp.single_eq_same]
-    · rw [Finsupp.mapDomain_of_notMem_range _ _ (by simp), Finset.sum_apply']
+    · rw [Finsupp.mapDomain_of_notMem_range _ _ (by simp), sum_apply]
       simp
   · rw [hprod_mon Finset.univ Sum.inr (fun i ↦ κ i - α i)]
     refine congrArg (fun m ↦ monomial m (1 : R)) ?_
     ext s; rcases s with i | i
-    · rw [Finsupp.mapDomain_of_notMem_range _ _ (by simp), Finset.sum_apply']
+    · rw [Finsupp.mapDomain_of_notMem_range _ _ (by simp), sum_apply]
       simp
     · rw [Finsupp.mapDomain_apply_of_injective Sum.inr_injective, Finsupp.tsub_apply,
-        finsuppOfFun_apply, Finset.sum_apply']
+        finsuppOfFun_apply, sum_apply]
       rw [Finset.sum_eq_single i (fun j _ hj ↦ Finsupp.single_eq_of_ne (by
         intro h; exact hj (Sum.inr.inj h.symm))) (fun h ↦ absurd (Finset.mem_univ i) h),
         Finsupp.single_eq_same]
@@ -154,7 +159,7 @@ theorem isLorentzian_boundedSymbol_id {I : Type*} [Fintype I] (κ : I → ℕ) :
   have hlin : (X (Sum.inl i) + X (Sum.inr i) : MvPolynomial (I ⊕ I) ℝ).IsLorentzian 1 := by
     rw [isLorentzian_one_iff]
     refine ⟨(isHomogeneous_X ℝ (Sum.inl i)).add (isHomogeneous_X ℝ (Sum.inr i)), fun m ↦ ?_⟩
-    rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_X, coeff_X]
+    rw [AddMonoidAlgebra.coeff_add, add_apply, coeff_X, coeff_X]
     split_ifs <;> norm_num
   have hprod : (∏ _k ∈ Finset.range (κ i),
       (X (Sum.inl i) + X (Sum.inr i) : MvPolynomial (I ⊕ I) ℝ)).IsLorentzian
@@ -303,7 +308,7 @@ private lemma isLorentzian_of_hasDegBound_one_boundedSymbol {W J : Type*} [Finty
         · subst hβα
           have hγ_eq : γ = finsuppOfFun (fun _ : W ↦ 1) := by
             ext w; have h1 : β w ≤ 1 := hβ1 w
-            simp only [γ, Finsupp.add_apply, Finsupp.tsub_apply, finsuppOfFun_apply]; omega
+            simp only [γ, add_apply, Finsupp.tsub_apply, finsuppOfFun_apply]; omega
           rw [hγ_eq, ← show α₀ = (finsuppOfFun (fun _ : W ↦ 1)).mapDomain Sum.inr from rfl,
             tsub_self, Finsupp.prod_zero_index, ite_eq_left_iff.mpr fun h ↦ absurd rfl h]
           have hprod1 : (α₀.prod fun s k ↦ ((α₀ s).descFactorial k : ℝ)) = 1 := by
@@ -325,7 +330,7 @@ private lemma isLorentzian_of_hasDegBound_one_boundedSymbol {W J : Type*} [Finty
           · have hβ0 : β w₀ = 0 := by omega
             have hα1' : α w₀ = 1 := by omega
             have hγ0 : γ w₀ = 0 := by
-              simp [γ, Finsupp.add_apply, Finsupp.tsub_apply, hβ0, hα1']
+              simp [γ, add_apply, Finsupp.tsub_apply, hβ0, hα1']
             have h0_le : (γ.mapDomain (Sum.inr : W → J ⊕ W)) (Sum.inr w₀) = 0 := by
               rw [Finsupp.mapDomain_apply_of_injective Sum.inr_injective]; exact hγ0
             have hα_pos : α₀ (Sum.inr w₀) = 1 := by
@@ -340,7 +345,7 @@ private lemma isLorentzian_of_hasDegBound_one_boundedSymbol {W J : Type*} [Finty
           · have hβ1' : β w₀ = 1 := by omega
             have hα0 : α w₀ = 0 := by omega
             have hγ2 : γ w₀ = 2 := by
-              simp [γ, Finsupp.add_apply, Finsupp.tsub_apply, hβ1', hα0]
+              simp [γ, add_apply, Finsupp.tsub_apply, hβ1', hα0]
             have hdiff : ((γ.mapDomain Sum.inr - α₀ : J ⊕ W →₀ ℕ)) (Sum.inr w₀) = 1 := by
               rw [Finsupp.tsub_apply, Finsupp.mapDomain_apply_of_injective Sum.inr_injective,
                 show α₀ (Sum.inr w₀) = 1 by
@@ -399,7 +404,8 @@ private lemma coeff_boundedSymbol_eq {A B : Type*} [Fintype A] (μ : A → ℕ)
         if δ = finsuppOfFun μ - α then
           (∏ a : A, ((μ a).choose (α a) : ℝ)) * (S (monomial α 1)).coeff β
         else 0 := fun α _ ↦ by
-    rw [coeff_smul, smul_eq_mul, rename_monomial, coeff_mul_monomial', mul_one]
+    rw [AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul, rename_monomial, coeff_mul_monomial',
+      mul_one]
     by_cases hδ : δ = finsuppOfFun μ - α
     · rw [ite_eq_left_iff.mpr fun h ↦ absurd hδ h]
       have hle_m : ((finsuppOfFun μ - α).mapDomain (Sum.inr : A → B ⊕ A)) ≤ m := fun s ↦ by
@@ -496,7 +502,7 @@ private lemma rename_polarize_boundedSymbol_eq {I J : Type*} [Fintype I] [Fintyp
       rw [Finsupp.mapDomain]
       exact Finsupp.sum_of_support_subset n Finset.subset_union_left _
         (fun _ _ ↦ Finsupp.single_zero _)
-    rw [hmap_sum, Finset.sum_apply']
+    rw [hmap_sum, sum_apply]
     have hfib : (∑ u ∈ U, (Finsupp.single (π u) (n u) : J ⊕ PolarizeIdx κ →₀ ℕ) (Sum.inl j)) =
         ∑ u ∈ U.filter (fun u ↦ π u = Sum.inl j), n u := by
       rw [Finset.sum_filter]
@@ -528,7 +534,7 @@ private lemma rename_polarize_boundedSymbol_eq {I J : Type*} [Fintype I] [Fintyp
     let u₀ : PolarizeIdx κ' := ⟨Sum.inr i, Fin.cast (by simp [κ']) r⟩
     let U : Finset (PolarizeIdx κ') := insert u₀ n.support
     rw [Finsupp.mapDomain, Finsupp.sum_of_support_subset n (Finset.subset_insert u₀ _) _
-      (fun _ _ ↦ Finsupp.single_zero _), Finset.sum_apply']
+      (fun _ _ ↦ Finsupp.single_zero _), sum_apply]
     rw [Finset.sum_eq_single u₀]
     · have hπu₀ : π u₀ = Sum.inr ⟨i, r⟩ := by
         dsimp only [π, u₀]
@@ -563,7 +569,7 @@ private lemma rename_polarize_boundedSymbol_eq {I J : Type*} [Fintype I] [Fintyp
   simp_rw [rename_monomial, coeff_monomial]
   have hfib_sum :
       (∑ n ∈ finsuppIic (fun _ : PolarizeIdx κ' ↦ 1),
-        if n.mapDomain π = m then
+        if m = n.mapDomain π then
           (boundedSymbol κ T).coeff (n.mapDomain Sigma.fst) /
             ∏ s : J ⊕ I, ((κ' s).choose ((n.mapDomain Sigma.fst) s) : ℝ)
         else 0) =
@@ -571,6 +577,7 @@ private lemma rename_polarize_boundedSymbol_eq {I J : Type*} [Fintype I] [Fintyp
           (boundedSymbol κ T).coeff (n.mapDomain Sigma.fst) /
             ∏ s : J ⊕ I, ((κ' s).choose ((n.mapDomain Sigma.fst) s) : ℝ) := by
     rw [Finset.sum_filter]
+    refine Finset.sum_congr rfl fun n _ ↦ by simp only [eq_comm (a := m)]
   rw [hfib_sum]
   by_cases hδ1 : (δ : PolarizeIdx κ → ℕ) ≤ fun _ ↦ 1
   · rw [ite_eq_left_iff.mpr fun h ↦ absurd hδ1 h]
@@ -865,7 +872,7 @@ theorem IsLorentzian.map_of_boundedSymbol_of_le {I J : Type*} [Fintype I] [Finty
         (Finset.mem_univ (Sum.inl j))
     · rw [mem_support_iff, boundedSymbol_def, coeff_sum] at hm
       obtain ⟨α, _, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hm
-      rw [coeff_smul, smul_eq_mul] at hne
+      rw [AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul] at hne
       have hne_mul : (MvPolynomial.rename (Sum.inl : J → J ⊕ I) (T (monomial α 1)) *
           MvPolynomial.rename (Sum.inr : I → J ⊕ I)
             (monomial (finsuppOfFun κ - α) 1)).coeff m ≠ 0 :=
@@ -894,7 +901,7 @@ theorem IsLorentzian.map_of_boundedSymbol_of_le {I J : Type*} [Fintype I] [Finty
         rw [← hx, hzero]
       rw [rename_monomial, coeff_monomial] at hq_ne
       split_ifs at hq_ne with hq_eq
-      · rw [← hadd, Finsupp.add_apply, hp_inr, zero_add, ← hq_eq,
+      · rw [← hadd, add_apply, hp_inr, zero_add, hq_eq,
           Finsupp.mapDomain_apply_of_injective Sum.inr_injective, Finsupp.tsub_apply,
           finsuppOfFun_apply]
         simp [Sum.elim]
@@ -945,7 +952,7 @@ noncomputable def ssepOp (s : ℝ) :
       C c00 + C c10 * (C a * X 0 + C b * X 1) +
         C c01 * (C b * X 0 + C a * X 1) + C c11 * (X 0 * X 1)
     map_add' := fun f g ↦ by
-      simp only [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, map_add]
+      simp only [AddMonoidAlgebra.coeff_add, add_apply, map_add]
       ring
     map_smul' := fun r f ↦ by
       simp only [RingHom.id_apply, smul_eq_C_mul, coeff_C_mul, map_mul]
@@ -975,12 +982,12 @@ private lemma ssepOp_monomial_00 (s : ℝ) :
   have h0 : (monomial (0 : Fin 2 →₀ ℕ) (1 : ℝ)).coeff 0 = 1 := by
     rw [coeff_monomial, ite_eq_left_iff.mpr fun h ↦ absurd rfl h]
   have h1 : (monomial (0 : Fin 2 →₀ ℕ) (1 : ℝ)).coeff (Finsupp.single 0 1) = 0 := by
-    rw [coeff_monomial, ite_eq_right_iff.mpr fun h ↦ absurd h h10]
+    rw [coeff_monomial, ite_eq_right_iff.mpr fun h ↦ absurd h h10.symm]
   have h2 : (monomial (0 : Fin 2 →₀ ℕ) (1 : ℝ)).coeff (Finsupp.single 1 1) = 0 := by
-    rw [coeff_monomial, ite_eq_right_iff.mpr fun h ↦ absurd h h01]
+    rw [coeff_monomial, ite_eq_right_iff.mpr fun h ↦ absurd h h01.symm]
   have h3 : (monomial (0 : Fin 2 →₀ ℕ) (1 : ℝ)).coeff
       (Finsupp.single 0 1 + Finsupp.single 1 1) = 0 := by
-    rw [coeff_monomial, ite_eq_right_iff.mpr fun h ↦ absurd h h11]
+    rw [coeff_monomial, ite_eq_right_iff.mpr fun h ↦ absurd h h11.symm]
   rw [h0, h1, h2, h3]
   simp
 
@@ -988,41 +995,29 @@ private lemma ssepOp_monomial_10 (s : ℝ) :
     ssepOp s (monomial (Finsupp.single 0 1 : Fin 2 →₀ ℕ) (1 : ℝ)) =
       C ((1 + Real.exp (-2 * s)) / 2) * X 0 + C ((1 - Real.exp (-2 * s)) / 2) * X 1 := by
   rw [ssepOp_def]
-  have h10 : (Finsupp.single (0 : Fin 2) 1 : Fin 2 →₀ ℕ) ≠ 0 := by
+  have h10 : (0 : Fin 2 →₀ ℕ) ≠ Finsupp.single 0 1 := by
     intro h; have := Finsupp.ext_iff.mp h 0; simp at this
-  have h01 : (Finsupp.single (0 : Fin 2) 1 : Fin 2 →₀ ℕ) ≠ Finsupp.single 1 1 := by
+  have h01 : (Finsupp.single (1 : Fin 2) 1 : Fin 2 →₀ ℕ) ≠ Finsupp.single 0 1 := by
     intro h; have := Finsupp.ext_iff.mp h 0; simp at this
-  have h11 : (Finsupp.single (0 : Fin 2) 1 : Fin 2 →₀ ℕ) ≠
-      Finsupp.single 0 1 + Finsupp.single 1 1 := by
-    intro h; have := Finsupp.ext_iff.mp h 1; simp at this
-  simp [coeff_monomial, h10, h01, h11]
+  simp [coeff_monomial, h10, h01]
 
 private lemma ssepOp_monomial_01 (s : ℝ) :
     ssepOp s (monomial (Finsupp.single 1 1 : Fin 2 →₀ ℕ) (1 : ℝ)) =
       C ((1 - Real.exp (-2 * s)) / 2) * X 0 + C ((1 + Real.exp (-2 * s)) / 2) * X 1 := by
   rw [ssepOp_def]
-  have h10 : (Finsupp.single (1 : Fin 2) 1 : Fin 2 →₀ ℕ) ≠ 0 := by
+  have h10 : (0 : Fin 2 →₀ ℕ) ≠ Finsupp.single 1 1 := by
     intro h; have := Finsupp.ext_iff.mp h 1; simp at this
-  have h01 : (Finsupp.single (1 : Fin 2) 1 : Fin 2 →₀ ℕ) ≠ Finsupp.single 0 1 := by
+  have h01 : (Finsupp.single (0 : Fin 2) 1 : Fin 2 →₀ ℕ) ≠ Finsupp.single 1 1 := by
     intro h; have := Finsupp.ext_iff.mp h 0; simp at this
-  have h11 : (Finsupp.single (1 : Fin 2) 1 : Fin 2 →₀ ℕ) ≠
-      Finsupp.single 0 1 + Finsupp.single 1 1 := by
-    intro h; have := Finsupp.ext_iff.mp h 0; simp at this
-  simp [coeff_monomial, h10, h01, h11]
+  simp [coeff_monomial, h10, h01]
 
 private lemma ssepOp_monomial_11 (s : ℝ) :
     ssepOp s (monomial (Finsupp.single 0 1 + Finsupp.single 1 1 : Fin 2 →₀ ℕ) (1 : ℝ)) =
       X 0 * X 1 := by
   rw [ssepOp_def]
-  have h0 : (Finsupp.single (0 : Fin 2) 1 + Finsupp.single 1 1 : Fin 2 →₀ ℕ) ≠ 0 := by
+  have h0 : (0 : Fin 2 →₀ ℕ) ≠ Finsupp.single 0 1 + Finsupp.single 1 1 := by
     intro h; have := Finsupp.ext_iff.mp h 0; simp at this
-  have h1 : (Finsupp.single (0 : Fin 2) 1 + Finsupp.single 1 1 : Fin 2 →₀ ℕ) ≠
-      Finsupp.single 0 1 := by
-    intro h; have := Finsupp.ext_iff.mp h 1; simp at this
-  have h2 : (Finsupp.single (0 : Fin 2) 1 + Finsupp.single 1 1 : Fin 2 →₀ ℕ) ≠
-      Finsupp.single 1 1 := by
-    intro h; have := Finsupp.ext_iff.mp h 0; simp at this
-  simp [coeff_monomial, h0, h1, h2]
+  simp [coeff_monomial, h0]
 
 /-- The $(1, 1)$-symbol of `ssepOp s` is Lorentzian of degree $2$ for every $s \ge 0$. -/
 theorem isLorentzian_boundedSymbol_ssepOp {s : ℝ} (hs : 0 ≤ s) :
@@ -1081,11 +1076,11 @@ theorem isLorentzian_boundedSymbol_ssepOp {s : ℝ} (hs : 0 ≤ s) :
         0 := by simp [hκ]
     rw [ssepOp_monomial_00, ssepOp_monomial_10, ssepOp_monomial_01, ssepOp_monomial_11,
       hd00, hd10, hd01, hd11]
-    simp only [Fin.prod_univ_two, Finsupp.zero_apply, Nat.choose_zero_right, Nat.cast_one,
+    simp only [Fin.prod_univ_two, zero_apply, Nat.choose_zero_right, Nat.cast_one,
       mul_one, one_smul, Finsupp.single_eq_same,
       Finsupp.single_eq_of_ne (by decide : (0 : Fin 2) ≠ 1),
       Finsupp.single_eq_of_ne (by decide : (1 : Fin 2) ≠ 0), Nat.choose_one_right,
-      Finsupp.add_apply, map_one, map_add, map_mul, rename_C, rename_X, rename_monomial]
+      add_apply, map_one, map_add, map_mul, rename_C, rename_X, rename_monomial]
     have h11_eq : (Finsupp.single (0 : Fin 2) 1 + Finsupp.single 1 1).mapDomain Sum.inr =
         Finsupp.single (Sum.inr 0 : Fin 2 ⊕ Fin 2) 1 + Finsupp.single (Sum.inr 1) 1 := by
       rw [Finsupp.mapDomain_add, Finsupp.mapDomain_single, Finsupp.mapDomain_single]
@@ -1126,7 +1121,7 @@ theorem isLorentzian_boundedSymbol_ssepOp {s : ℝ} (hs : 0 ≤ s) :
         ((((h0.mul h3).add (h1.mul h2)).C_mul a).add (((h0.mul h2).add (h1.mul h3)).C_mul b))
     simpa only [P, add_assoc] using hbase
   have hnn : ∀ m, 0 ≤ P.coeff m := fun m ↦ by
-    simp only [P, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_C_mul]
+    simp only [P, AddMonoidAlgebra.coeff_add, add_apply, coeff_C_mul]
     have hc : ∀ u v : Fin 2 ⊕ Fin 2, 0 ≤ (X u * X v : MvPolynomial (Fin 2 ⊕ Fin 2) ℝ).coeff m :=
       fun u v ↦ by
         rw [X, X, monomial_mul_monomial, mul_one, coeff_monomial]; split_ifs <;> norm_num
@@ -1186,7 +1181,7 @@ theorem exists_not_isLorentzian_of_boundedSymbol_without_hasDegBound :
     { toFun := fun f ↦
         C (f.coeff 0) + f.coeff (Finsupp.single 0 2) • (X 0 ^ 2 + X 1 ^ 2)
       map_add' := fun f g ↦ by
-        simp only [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, map_add, add_smul]; abel
+        simp only [AddMonoidAlgebra.coeff_add, add_apply, map_add, add_smul]; abel
       map_smul' := fun r f ↦ by
         simp only [RingHom.id_apply, smul_eq_C_mul, coeff_C_mul, map_mul]
         ring }
@@ -1200,7 +1195,7 @@ theorem exists_not_isLorentzian_of_boundedSymbol_without_hasDegBound :
       have hc0 : (monomial (0 : Fin 2 →₀ ℕ) (1 : ℝ)).coeff 0 = 1 := by
         rw [coeff_monomial, ite_eq_left_iff.mpr fun h ↦ absurd rfl h]
       have hc2 : (monomial (0 : Fin 2 →₀ ℕ) (1 : ℝ)).coeff (Finsupp.single 0 2) = 0 := by
-        rw [coeff_monomial, ite_eq_right_iff.mpr fun h ↦ absurd h h02]
+        rw [coeff_monomial, ite_eq_right_iff.mpr fun h ↦ absurd h h02.symm]
       have hdef : T (monomial 0 1) = C ((monomial (0 : Fin 2 →₀ ℕ) (1 : ℝ)).coeff 0) +
           (monomial (0 : Fin 2 →₀ ℕ) (1 : ℝ)).coeff (Finsupp.single 0 2) • (X 0 ^ 2 + X 1 ^ 2) :=
         rfl
@@ -1225,7 +1220,7 @@ theorem exists_not_isLorentzian_of_boundedSymbol_without_hasDegBound :
       rw [show (X 0 : MvPolynomial (Fin 2) ℝ) ^ 2 = monomial (Finsupp.single 0 2) 1 by
         rw [X_pow_eq_monomial]]
       have hc0 : (monomial (Finsupp.single (0 : Fin 2) 2) (1 : ℝ)).coeff 0 = 0 := by
-        rw [coeff_monomial, ite_eq_right_iff.mpr fun h ↦ absurd h h20]
+        rw [coeff_monomial, ite_eq_right_iff.mpr fun h ↦ absurd h h20.symm]
       have hc2 : (monomial (Finsupp.single (0 : Fin 2) 2) (1 : ℝ)).coeff
           (Finsupp.single 0 2) = 1 := by
         rw [coeff_monomial, ite_eq_left_iff.mpr fun h ↦ absurd rfl h]
@@ -1241,22 +1236,22 @@ theorem exists_not_isLorentzian_of_boundedSymbol_without_hasDegBound :
       have hsupp : ((X 0 ^ 2 + X 1 ^ 2 : MvPolynomial (Fin 2) ℝ).support : Set (Fin 2 →₀ ℕ)) =
           {Finsupp.single 0 2, Finsupp.single 1 2} := by
         ext m
-        rw [Finset.mem_coe, mem_support_iff, AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
+        rw [Finset.mem_coe, mem_support_iff, AddMonoidAlgebra.coeff_add, add_apply,
           X_pow_eq_monomial, X_pow_eq_monomial, coeff_monomial, coeff_monomial,
           Set.mem_insert_iff, Set.mem_singleton_iff]
         have hne : (Finsupp.single (0 : Fin 2) 2 : Fin 2 →₀ ℕ) ≠ Finsupp.single 1 2 := fun h ↦ by
           have := Finsupp.ext_iff.mp h 0; simp at this
         constructor
         · intro h
-          by_cases h1 : Finsupp.single (0 : Fin 2) 2 = m
-          · exact Or.inl h1.symm
-          · by_cases h2 : Finsupp.single (1 : Fin 2) 2 = m
-            · exact Or.inr h2.symm
+          by_cases h1 : m = Finsupp.single (0 : Fin 2) 2
+          · exact Or.inl h1
+          · by_cases h2 : m = Finsupp.single (1 : Fin 2) 2
+            · exact Or.inr h2
             · simp [h1, h2] at h
         · rintro (rfl | rfl)
           · rw [ite_eq_left_iff.mpr fun h ↦ absurd rfl h,
-              ite_eq_right_iff.mpr fun h ↦ absurd h hne.symm]; norm_num
-          · rw [ite_eq_right_iff.mpr fun h ↦ absurd h hne,
+              ite_eq_right_iff.mpr fun h ↦ absurd h hne]; norm_num
+          · rw [ite_eq_right_iff.mpr fun h ↦ absurd h hne.symm,
               ite_eq_left_iff.mpr fun h ↦ absurd rfl h]; norm_num
       rw [hsupp]
       exact not_isMConvex_finTwo_quad_pure

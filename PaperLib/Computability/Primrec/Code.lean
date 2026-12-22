@@ -73,6 +73,11 @@ diagonalization establishing `{f : ℕ → ℕ | Primrec f} ⊂ {f : ℕ → ℕ
   `Nat.Primrec.Code.ssubset_computable_of_primrec`: total computability of universal evaluation,
   fixed-point-free diagonalization, non-primitive-recursiveness of the diagonal and universal
   evaluators, and strictness of `{f : ℕ → ℕ | Primrec f} ⊂ {f : ℕ → ℕ | Computable f}`.
+
+## References
+
+* Andrei Zabolotskii, *Additive systems for $\mathbb{Z}$ are undecidable*, arXiv:2508.17285
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

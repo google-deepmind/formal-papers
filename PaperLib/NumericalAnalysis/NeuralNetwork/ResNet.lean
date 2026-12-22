@@ -61,6 +61,11 @@ Reusable mathematical theory for Residual Neural Networks (`ResNet`), parallel b
 - **Witnesses**: `NeuralNetwork.exists_nontrivial_hadamard_resNet_tanh_mixedDirichlet`,
   `NeuralNetwork.exists_nontrivial_hadamard_blockResNet_reluPow_two_mixedDirichlet`,
   `NeuralNetwork.relu_vs_smooth_activation_sharpness`.
+
+## References
+
+* Jianguo Huang, Chunmei Wang, Haoqin Wang, *Adaptive Learning on the Grids for Elliptic
+  Hemivariational Inequalities*, arXiv:2104.04881 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

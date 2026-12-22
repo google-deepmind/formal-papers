@@ -405,10 +405,10 @@ theorem trdeg_sup_add_trdeg_inf_le {k M : Type*} [Field k] [Field M] [Algebra k 
           exact F₀.algebraMap_mem (i₁ l)
       let φ : Algebra.adjoin L B →+* F₀ :=
         (j₂.toRingHom.comp (Algebra.adjoin L B).val.toRingHom).codRestrict
-          F₀.toSubring (fun z ↦ hsub_F₀ z.1 z.2)
+          F₀.toSubring (fun z ↦ hsub_F₀ z.val z.property)
       have hφ_inj : Function.Injective φ := fun a b hab ↦
         Subtype.ext (j₂.injective (congrArg Subtype.val hab))
-      obtain ⟨p, hp0, hp⟩ := halg_B.1 ⟨x, hx⟩
+      obtain ⟨p, hp0, hp⟩ := halg_B.isAlgebraic ⟨x, hx⟩
       refine ⟨p.map φ,
         fun hp_map ↦ hp0 ((Polynomial.map_injective φ hφ_inj) (by simpa using hp_map)), ?_⟩
       have hcomp :
@@ -422,7 +422,7 @@ theorem trdeg_sup_add_trdeg_inf_le {k M : Type*} [Field k] [Field M] [Algebra k 
       rw [hp', map_zero]
     have hE_le : K₁ ⊔ K₂ ≤ M_alg := sup_le hK₁_le hK₂_le
     refine ⟨fun z ↦ ?_⟩
-    rcases hE_le z.2 with ⟨w, hw, hw_eq⟩
+    rcases hE_le z.property with ⟨w, hw, hw_eq⟩
     obtain rfl : w = z := Subtype.val_injective hw_eq
     exact mem_algebraicClosure_iff.mp hw
   have htr_R₀ : Algebra.trdeg R₀ E = 0 := by

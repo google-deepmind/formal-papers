@@ -1,18 +1,20 @@
 module
 
 public import Mathlib.Analysis.CStarAlgebra.CompletelyPositiveMap
+public import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 public import TauCeti.Analysis.CStarAlgebra.ConditionalExpectation.Basic
 public import TauCeti.Analysis.CStarAlgebra.Module.Self
 
-import TauCeti.Analysis.CStarAlgebra.CStarMatrix
+import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap
+import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 
 /-!
 # Rectangular C⋆-Matrix Norms, Two-by-Two Contraction Positivity, and Kadison–Schwarz
 
 Operator-norm identities for rectangular matrices over (possibly non-unital) C⋆-algebras on free
 right Hilbert C⋆-modules, $2 \times 2$ block contraction positivity and diagonal block dominance,
-the Kadison–Schwarz inequality for $2$-positive and completely positive linear maps, and complete
-positivity of C⋆-conditional expectations.
+the Kadison–Schwarz inequality (bridged to `TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap`),
+and complete positivity of C⋆-conditional expectations.
 
 ## Main declarations
 
@@ -34,16 +36,11 @@ positivity of C⋆-conditional expectations.
   `CStarMatrix.nonneg_and_norm_le_of_nonneg_twoByTwo`: $2 \times 2$ block matrix constructor,
   contraction characterization $0 \le \bigl(\begin{smallmatrix} 1 & x \\ x^* & 1
   \end{smallmatrix}\bigr) \iff \|x\| \le 1$, and diagonal block dominance $\|y\| \le \|p\|$.
-- `LinearMap.map_star_of_cstarMatrix_fin_two`,
-  `LinearMap.star_map_mul_map_le_of_cstarMatrix_fin_two`,
-  `CompletelyPositiveMap.star_map_mul_map_le`,
-  `CompletelyPositiveMap.star_map_mul_map_le_norm_map_one_smul`: adjoint preservation and the
-  Kadison–Schwarz inequality $\varphi(a)^* \varphi(a) \le \varphi(a^* a)$ for unital $2$-positive
-  and completely positive linear maps, together with unnormalized $\|\varphi(1)\|$-scaled forms.
-- `TauCeti.CStarConditionalExpectation.instCompletelyPositiveMapClass`,
+- `LinearMap.map_star_of_cstarMatrix_fin_two`, `CompletelyPositiveMap.star_map_mul_map_le`,
+  `TauCeti.CStarConditionalExpectation.instCompletelyPositiveMapClass`,
   `TauCeti.CStarConditionalExpectation.toCompletelyPositiveMap`,
-  `TauCeti.CStarConditionalExpectation.map_cstarMatrix_nonneg`: complete positivity of
-  C⋆-conditional expectations onto unital C⋆-subalgebra inclusions.
+  `TauCeti.CStarConditionalExpectation.map_cstarMatrix_nonneg`: helpers bridging $2$-positive maps
+  and C⋆-conditional expectations onto complete-positivity APIs.
 -/
 
 @[expose] public section
@@ -101,27 +98,6 @@ end WithCStarModule
 /-! ### Rectangular C⋆-matrix norms and right-module left-multiplication operators -/
 
 namespace CStarMatrix
-
-section Algebraic
-variable {l m n : Type*}
-
-/-- Conjugate transposition on rectangular C⋆-matrices is involutive. -/
-@[simp, grind =]
-theorem conjTranspose_conjTranspose {B : Type*} [InvolutiveStar B] (M : CStarMatrix m n B) :
-    M.conjTranspose.conjTranspose = M := by
-  ext i j
-  simp
-
-/-- Conjugate transpose reverses multiplication of rectangular C⋆-matrices:
-$(M N)^* = N^* M^*$. -/
-@[simp, grind =]
-theorem conjTranspose_mul {B : Type*} [Fintype m] [NonUnitalNonAssocSemiring B] [StarRing B]
-    (M : CStarMatrix l m B) (N : CStarMatrix m n B) :
-    (M * N).conjTranspose = N.conjTranspose * M.conjTranspose := by
-  ext k i
-  simp [mul_apply]
-
-end Algebraic
 
 section NonUnitalAlgebraic
 variable {l m n A : Type*} [NonUnitalCStarAlgebra A]
@@ -648,96 +624,6 @@ theorem map_star_of_cstarMatrix_fin_two (φ : A →ₗ[ℂ] B)
 
 end NonUnital
 
-section Unital
-variable {A B : Type*} [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
-  [CStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
-
-/-- **Kadison–Schwarz inequality** (contractive-at-unit form): if $\varphi : A \to B$ is a
-$2$-positive $\mathbb{C}$-linear map between unital C⋆-algebras satisfying $\varphi(1) \le 1$, then
-$\varphi(a)^* \varphi(a) \le \varphi(a^* a)$ for all $a \in A$. -/
-theorem star_map_mul_map_le_of_map_one_le_one_of_cstarMatrix_fin_two (φ : A →ₗ[ℂ] B)
-    (h1 : φ 1 ≤ 1) (h2 : ∀ M : CStarMatrix (Fin 2) (Fin 2) A, 0 ≤ M → 0 ≤ M.map φ) (a : A) :
-    star (φ a) * φ a ≤ φ (star a * a) := by
-  have hA : 0 ≤ CStarMatrix.twoByTwo 1 a (star a) (star a * a) := by
-    have hsq : star (CStarMatrix.twoByTwo (1 : A) a 0 0) * CStarMatrix.twoByTwo 1 a 0 0 =
-        CStarMatrix.twoByTwo 1 a (star a) (star a * a) := by simp
-    rw [← hsq]
-    exact star_mul_self_nonneg _
-  have hmap := h2 _ hA
-  rw [CStarMatrix.map_twoByTwo, φ.map_star_of_cstarMatrix_fin_two h2 a] at hmap
-  have hpad : 0 ≤ CStarMatrix.twoByTwo (1 - φ 1) 0 0 0 :=
-    CStarMatrix.nonneg_twoByTwo_diag_iff.mpr ⟨sub_nonneg.mpr h1, le_rfl⟩
-  have hB : 0 ≤ CStarMatrix.twoByTwo 1 (φ a) (star (φ a)) (φ (star a * a)) := by
-    simpa using add_nonneg hmap hpad
-  have hq := CStarMatrix.nonneg_iff_forall_sum_nonneg.mp hB
-    (fun i ↦ if i = 0 then -φ a else 1)
-  simp only [Fin.sum_univ_two, ↓reduceIte, Fin.one_eq_zero_iff, CStarMatrix.twoByTwo_apply,
-    star_neg, mul_one, mul_neg, neg_mul, neg_neg] at hq
-  rw [← sub_nonneg]
-  simpa [sub_eq_add_neg, add_comm] using hq
-
-/-- **Kadison–Schwarz inequality**: for any unital $2$-positive $\mathbb{C}$-linear map
-$\varphi : A \to B$ between unital C⋆-algebras, $\varphi(a)^* \varphi(a) \le \varphi(a^* a)$ for
-all $a \in A$. -/
-theorem star_map_mul_map_le_of_cstarMatrix_fin_two (φ : A →ₗ[ℂ] B) (h1 : φ 1 = 1)
-    (h2 : ∀ M : CStarMatrix (Fin 2) (Fin 2) A, 0 ≤ M → 0 ≤ M.map φ) (a : A) :
-    star (φ a) * φ a ≤ φ (star a * a) :=
-  φ.star_map_mul_map_le_of_map_one_le_one_of_cstarMatrix_fin_two h1.le h2 a
-
-/-- Unnormalized Kadison–Schwarz inequality: for any $2$-positive $\mathbb{C}$-linear map
-$\varphi : A \to B$ between unital C⋆-algebras,
-$\varphi(a)^* \varphi(a) \le \|\varphi(1)\| \cdot \varphi(a^* a)$. -/
-theorem star_map_mul_map_le_norm_map_one_smul_of_cstarMatrix_fin_two (φ : A →ₗ[ℂ] B)
-    (h2 : ∀ M : CStarMatrix (Fin 2) (Fin 2) A, 0 ≤ M → 0 ≤ M.map φ) (a : A) :
-    star (φ a) * φ a ≤ ‖φ 1‖ • φ (star a * a) := by
-  have h1_nonneg : 0 ≤ φ 1 := φ.map_nonneg_of_cstarMatrix_fin_two h2 zero_le_one
-  obtain h0 | hpos := (norm_nonneg (φ 1)).eq_or_lt
-  · have hφ1 : φ 1 = 0 := norm_eq_zero.mp h0.symm
-    have hφa_norm : ‖φ a‖ = 0 := by
-      have hA : 0 ≤ CStarMatrix.twoByTwo 1 a (star a) (‖a‖ ^ 2 • (1 : A)) := by
-        have hle : star a * a ≤ ‖a‖ ^ 2 • (1 : A) := by
-          rw [← Algebra.algebraMap_eq_smul_one]
-          exact CStarAlgebra.star_mul_le_algebraMap_norm_sq a
-        have hsq : star (CStarMatrix.twoByTwo (1 : A) a 0 0) * CStarMatrix.twoByTwo 1 a 0 0 =
-            CStarMatrix.twoByTwo 1 a (star a) (star a * a) := by simp
-        have hbase : 0 ≤ CStarMatrix.twoByTwo 1 a (star a) (star a * a) :=
-          hsq ▸ star_mul_self_nonneg _
-        have hpad : 0 ≤ CStarMatrix.twoByTwo 0 0 0 (‖a‖ ^ 2 • (1 : A) - star a * a) :=
-          CStarMatrix.nonneg_twoByTwo_diag_iff.mpr ⟨le_rfl, sub_nonneg.mpr hle⟩
-        simpa using add_nonneg hbase hpad
-      have hB := h2 _ hA
-      have hsmul1 : φ (‖a‖ ^ 2 • (1 : A)) = 0 := by
-        rw [← Complex.coe_smul, map_smul, hφ1, smul_zero]
-      rw [CStarMatrix.map_twoByTwo, hφ1, φ.map_star_of_cstarMatrix_fin_two h2 a, hsmul1] at hB
-      have hdom := CStarMatrix.norm_le_of_nonneg_twoByTwo hB
-      exact le_antisymm (by simpa using hdom) (norm_nonneg _)
-    have hφa : φ a = 0 := norm_eq_zero.mp hφa_norm
-    simp [hφa, ← h0]
-  · let ψ : A →ₗ[ℂ] B := ((‖φ 1‖⁻¹ : ℝ) : ℂ) • φ
-    have hψ1 : ψ 1 ≤ 1 := by
-      have hle : φ 1 ≤ ‖φ 1‖ • (1 : B) := by
-        rw [← Algebra.algebraMap_eq_smul_one]
-        exact (IsSelfAdjoint.of_nonneg h1_nonneg).le_algebraMap_norm_self
-      have hsmul := smul_le_smul_of_nonneg_left hle (inv_nonneg.mpr hpos.le)
-      simpa [ψ, Complex.coe_smul, smul_smul, inv_mul_cancel₀ hpos.ne'] using hsmul
-    have hψ2 : ∀ M : CStarMatrix (Fin 2) (Fin 2) A, 0 ≤ M → 0 ≤ M.map ψ := by
-      intro M hM
-      have hmap : M.map ψ = ‖φ 1‖⁻¹ • M.map φ := by
-        ext i j
-        simp [ψ, Complex.coe_smul]
-      rw [hmap]
-      exact CStarMatrix.smul_nonneg_cstarMatrix (inv_nonneg.mpr hpos.le) (h2 M hM)
-    have hks := ψ.star_map_mul_map_le_of_map_one_le_one_of_cstarMatrix_fin_two hψ1 hψ2 a
-    have hmul := smul_le_smul_of_nonneg_left hks (sq_nonneg ‖φ 1‖)
-    have hinv_sq : ‖φ 1‖ ^ 2 * (‖φ 1‖⁻¹ * ‖φ 1‖⁻¹) = 1 := by
-      field_simp [hpos.ne']
-    have hinv_lin : ‖φ 1‖ ^ 2 * ‖φ 1‖⁻¹ = ‖φ 1‖ := by
-      field_simp [hpos.ne']
-    simpa [ψ, Complex.coe_smul, star_smul, smul_mul_smul_comm, smul_smul, hinv_sq, hinv_lin]
-      using hmul
-
-end Unital
-
 end LinearMap
 
 namespace CompletelyPositiveMap
@@ -751,21 +637,7 @@ $\varphi : A \to_{\mathrm{CP}} B$:
 $\varphi(a)^* \varphi(a) \le \varphi(a^* a)$. -/
 theorem star_map_mul_map_le (φ : A →CP B) (h1 : φ 1 = 1) (a : A) :
     star (φ a) * φ a ≤ φ (star a * a) :=
-  φ.toLinearMap.star_map_mul_map_le_of_cstarMatrix_fin_two h1 (φ.map_cstarMatrix_nonneg' 2) a
-
-/-- Contractive-at-unit Kadison–Schwarz inequality for $\varphi : A \to_{\mathrm{CP}} B$: if
-$\varphi(1) \le 1$, then $\varphi(a)^* \varphi(a) \le \varphi(a^* a)$. -/
-theorem star_map_mul_map_le_of_map_one_le_one (φ : A →CP B) (h1 : φ 1 ≤ 1) (a : A) :
-    star (φ a) * φ a ≤ φ (star a * a) :=
-  φ.toLinearMap.star_map_mul_map_le_of_map_one_le_one_of_cstarMatrix_fin_two h1
-    (φ.map_cstarMatrix_nonneg' 2) a
-
-/-- Unnormalized Kadison–Schwarz inequality for $\varphi : A \to_{\mathrm{CP}} B$:
-$\varphi(a)^* \varphi(a) \le \|\varphi(1)\| \cdot \varphi(a^* a)$. -/
-theorem star_map_mul_map_le_norm_map_one_smul (φ : A →CP B) (a : A) :
-    star (φ a) * φ a ≤ ‖φ 1‖ • φ (star a * a) :=
-  φ.toLinearMap.star_map_mul_map_le_norm_map_one_smul_of_cstarMatrix_fin_two
-    (φ.map_cstarMatrix_nonneg' 2) a
+  CompletelyPositiveMapClass.star_map_mul_map_le_of_map_one φ h1 a
 
 end Unital
 
@@ -784,31 +656,19 @@ instance instCompletelyPositiveMapClass :
     CompletelyPositiveMapClass (TauCeti.CStarConditionalExpectation ι) A B where
   map_cstarMatrix_nonneg' E k M hM := by
     obtain ⟨R, rfl⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp hM
-    rw [CStarMatrix.nonneg_iff_forall_sum_nonneg]
-    intro b
-    have hentry (i j : Fin k) :
-        ((star R * R).map E) i j = ∑ r : Fin k, E (star (R r i) * R r j) := by
-      simp [CStarMatrix.mul_apply, CStarMatrix.star_apply, map_sum]
-    have hswap :
-        (∑ i, ∑ j, star (b i) * ((star R * R).map E) i j * b j) =
-          ∑ r : Fin k, ∑ i, ∑ j, star (b i) * E (star (R r i) * R r j) * b j := by
-      simp_rw [hentry, Finset.mul_sum, Finset.sum_mul]
-      conv_lhs =>
-        arg 2
-        ext i
-        rw [Finset.sum_comm]
-      rw [Finset.sum_comm]
-    rw [hswap]
-    exact Finset.sum_nonneg fun r _ ↦
-      E.sum_star_mul_map_mul_nonneg Finset.univ (fun i ↦ R r i) b
+    refine CStarMatrix.nonneg_iff_forall_sum_nonneg.mpr fun b ↦ ?_
+    simp_rw [CStarMatrix.map_apply, CStarMatrix.mul_apply, CStarMatrix.star_apply, map_sum,
+      Finset.mul_sum, Finset.sum_mul]
+    rw [Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm, Finset.sum_comm]
+    exact Finset.sum_nonneg fun r _ ↦ E.sum_star_mul_map_mul_nonneg Finset.univ (R r) b
 
 /-- A C⋆-conditional expectation viewed as a bundled `CompletelyPositiveMap`. -/
 def toCompletelyPositiveMap (E : TauCeti.CStarConditionalExpectation ι) : A →CP B :=
-  CompletelyPositiveMapClass.toCompletelyPositiveLinearMap E
+  CompletelyPositiveMap.ofClass E
 
 /-- Explicit characterization of `TauCeti.CStarConditionalExpectation.toCompletelyPositiveMap`. -/
 theorem toCompletelyPositiveMap_def (E : TauCeti.CStarConditionalExpectation ι) :
-    E.toCompletelyPositiveMap = CompletelyPositiveMapClass.toCompletelyPositiveLinearMap E := rfl
+    E.toCompletelyPositiveMap = CompletelyPositiveMap.ofClass E := rfl
 
 /-- Evaluation of `TauCeti.CStarConditionalExpectation.toCompletelyPositiveMap` agrees with the
 conditional expectation. -/

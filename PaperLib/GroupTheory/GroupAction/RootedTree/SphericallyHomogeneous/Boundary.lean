@@ -81,6 +81,8 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   American Mathematical Society, Providence, RI.
 * R. I. Grigorchuk, *Just infinite branch groups* (2000), in *New Horizons in Pro-$p$ Groups*,
   Progress in Mathematics 184, Birkhäuser, Boston.
+* Alex Bishop, Eduard Schesler, *A branch group with unsolvable conjugacy problem*,
+  arXiv:2509.12161 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -117,16 +119,16 @@ instance instT2Space (X : ℕ → Type*) : T2Space (SeqTreeBoundary X) :=
 
 /-- Length-$n$ prefix $\xi|_n \in X^n$ of a boundary ray $\xi \in \partial \mathcal{T}_X$. -/
 @[expose] def takeLevel (ξ : SeqTreeBoundary X) (n : ℕ) : LevelWord X n :=
-  fun i ↦ ξ i.1
+  fun i ↦ ξ i.val
 
 /-- Unfolding formula for `SeqTreeBoundary.takeLevel`. -/
 theorem takeLevel_def (ξ : SeqTreeBoundary X) (n : ℕ) :
-    ξ.takeLevel n = fun i : Fin n ↦ ξ i.1 := rfl
+    ξ.takeLevel n = fun i : Fin n ↦ ξ i.val := rfl
 
 /-- Coordinate evaluation of `SeqTreeBoundary.takeLevel`. -/
 @[simp, grind =]
 theorem takeLevel_apply (ξ : SeqTreeBoundary X) (n : ℕ) (i : Fin n) :
-    ξ.takeLevel n i = ξ i.1 := rfl
+    ξ.takeLevel n i = ξ i.val := rfl
 
 /-- The length-`0` prefix of any boundary ray is `LevelWord.nil`. -/
 @[simp, grind =]
@@ -180,7 +182,7 @@ theorem append_add {ℓ : ℕ} (v : LevelWord X ℓ) (η : SeqTreeBoundary (SeqT
 theorem takeLevel_append {ℓ : ℕ} (v : LevelWord X ℓ) (η : SeqTreeBoundary (SeqTreeShift X ℓ)) :
     (append v η).takeLevel ℓ = v := by
   ext i
-  exact append_lt v η i.2
+  exact append_lt v η i.isLt
 
 /-- Shifting `append v η` by `ℓ` recovers `η`. -/
 @[simp, grind =]
@@ -299,7 +301,7 @@ theorem nhds_hasBasis_cylinder (ω : SeqTreeBoundary X) :
 
 private lemma smul_coord_compat (g : SeqTreeAut X) (ξ : SeqTreeBoundary X) {m n : ℕ}
     (hmn : m ≤ n) (i : Fin m) :
-    (g • (ξ.takeLevel m)) i = (g • (ξ.takeLevel n)) ⟨i.1, lt_of_lt_of_le i.2 hmn⟩ := by
+    (g • (ξ.takeLevel m)) i = (g • (ξ.takeLevel n)) ⟨i.val, lt_of_lt_of_le i.isLt hmn⟩ := by
   have hpref : (⟨m, ξ.takeLevel m⟩ : SeqTreeWord X) ≤_pref ⟨n, ξ.takeLevel n⟩ :=
     ⟨hmn, fun _ ↦ rfl⟩
   have hgpref := g.isPrefix_apply hpref
@@ -438,7 +440,7 @@ theorem germ_mk_seqTreeAut_eq_one_iff_exists_restrict_eq_one
   rw [MulAction.Germ.mk_eq_one_iff_exists_basis (SeqTreeAut X) (nhds_hasBasis_cylinder ω) g]
   refine exists_congr fun n ↦ ?_
   have hstab : (g : SeqTreeAut X) • ω.takeLevel n = ω.takeLevel n := by
-    have hω : (g : SeqTreeAut X) • ω = ω := g.2
+    have hω : (g : SeqTreeAut X) • ω = ω := g.property
     rw [← takeLevel_smul, hω]
   rw [true_and, cylinder_eq_range_append]
   refine ⟨fun hfix ↦ ?_, fun hres ξ hξ ↦ ?_⟩
@@ -471,7 +473,7 @@ theorem germ_mk_eq_one_iff_exists_restrict_eq_one (H : Subgroup (SeqTreeAut X))
     refine ⟨fun h ↦ MulAction.Germ.subtypeLift_injective ω (h.trans (map_one _).symm), fun h ↦ ?_⟩
     rw [h, map_one]
   rw [← hinj, MulAction.Germ.subtypeLift_mk]
-  exact germ_mk_seqTreeAut_eq_one_iff_exists_restrict_eq_one ω ⟨g.1.1, g.2⟩
+  exact germ_mk_seqTreeAut_eq_one_iff_exists_restrict_eq_one ω ⟨g.val.val, g.property⟩
 
 /-! ### 4. Concrete Witnesses on `fun n ↦ Fin (n + 2)` -/
 
@@ -563,20 +565,20 @@ theorem germ_mk_growingFinOffZeroRootedSwap_eq_one :
 /-- Coordinatewise automorphism on `fun n ↦ Fin (n + 2)` fixing `0` everywhere (and level 0
 entirely) while swapping `1` and `2` at every level `n ≥ 1`. -/
 @[expose] def growingFinOffZeroDiagonalSwap : SeqTreeAut (fun n ↦ Fin (n + 2)) :=
-  ⟨{ toFun := fun u ↦ ⟨u.1, fun i ↦ offZeroSwapFun i.1 (u.2 i)⟩
-     invFun := fun u ↦ ⟨u.1, fun i ↦ offZeroSwapFun i.1 (u.2 i)⟩
+  ⟨{ toFun := fun u ↦ ⟨u.1, fun i ↦ offZeroSwapFun i.val (u.2 i)⟩
+     invFun := fun u ↦ ⟨u.1, fun i ↦ offZeroSwapFun i.val (u.2 i)⟩
      left_inv := fun u ↦ SeqTreeWord.ext rfl fun i _ ↦ by
        by_cases hi0 : i = 0 <;> simp [offZeroSwapFun, hi0]
      right_inv := fun u ↦ SeqTreeWord.ext rfl fun i _ ↦ by
        by_cases hi0 : i = 0 <;> simp [offZeroSwapFun, hi0] },
     fun _ ↦ rfl,
-    fun {_ _} ⟨hle, h⟩ ↦ ⟨hle, fun i ↦ congrArg (offZeroSwapFun i.1) (h i)⟩⟩
+    fun {_ _} ⟨hle, h⟩ ↦ ⟨hle, fun i ↦ congrArg (offZeroSwapFun i.val) (h i)⟩⟩
 
 private lemma smul_growingFinOffZeroDiagonalSwap_levelWord {n : ℕ}
     (v : LevelWord (fun m ↦ Fin (m + 2)) n) :
-    growingFinOffZeroDiagonalSwap • v = fun i ↦ offZeroSwapFun i.1 (v i) := by
+    growingFinOffZeroDiagonalSwap • v = fun i ↦ offZeroSwapFun i.val (v i) := by
   have hmk : (⟨n, growingFinOffZeroDiagonalSwap • v⟩ : SeqTreeWord (fun m ↦ Fin (m + 2))) =
-      ⟨n, fun i ↦ offZeroSwapFun i.1 (v i)⟩ :=
+      ⟨n, fun i ↦ offZeroSwapFun i.val (v i)⟩ :=
     (SeqTreeAut.mk_smul_levelWord growingFinOffZeroDiagonalSwap v).trans rfl
   exact eq_of_heq (Sigma.mk.inj_iff.mp hmk).2
 

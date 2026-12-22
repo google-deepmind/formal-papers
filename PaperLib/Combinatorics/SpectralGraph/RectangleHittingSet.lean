@@ -69,6 +69,11 @@ Comput. System Sci.* 22 (1981), 407–420), and Tanner (*SIAM J. Algebraic Discr
   combinatorial rectangles of volume at least `ν`.
 * `SimpleGraph.isVertexExpander_gabberGalilGraph_five`,
   `SimpleGraph.not_isVertexExpander_bot_fin_two`: concrete positive and negative witnesses.
+
+## References
+
+* Jakub Kozik, *Improving Gebauer's construction of 3-chromatic hypergraphs with few edges*,
+  arXiv:2102.11674 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -207,7 +212,7 @@ theorem IsVertexExpander.boundary_fraction_ge {V : Type*} [Fintype V] {G : Simpl
     {Δ : ℕ} {α : ℝ} (hG : G.IsVertexExpander Δ α) {A : Set V} (hA : A ≠ Set.univ) :
     α * (A.ncard : ℝ) / (Fintype.card V : ℝ) ≤
       (((⋃ u ∈ A, G.neighborSet u) \ A).ncard : ℝ) / ((Aᶜ : Set V).ncard : ℝ) := by
-  have hne : (Aᶜ : Set V).Nonempty := Set.nonempty_iff_ne_empty.mpr (by simpa using hA)
+  have hne : (Aᶜ : Set V).Nonempty := Set.ne_empty_iff_nonempty.mp (by simpa using hA)
   have hcompl_pos : 0 < ((Aᶜ : Set V).ncard : ℝ) := Nat.cast_pos.mpr ((Set.ncard_pos).mpr hne)
   have hV_pos : 0 < (Fintype.card V : ℝ) := by
     have : Nonempty V := ⟨hne.some⟩
@@ -219,19 +224,21 @@ theorem IsVertexExpander.boundary_fraction_ge {V : Type*} [Fintype V] {G : Simpl
 either repeats the current vertex or traverses an edge of `G`. -/
 def lazyWalkSet {V : Type*} (G : SimpleGraph V) (r : ℕ) : Set (Fin r → V) :=
   {w : Fin r → V |
-    ∀ (i : Fin r) (h : i.1 + 1 < r), w ⟨i.1 + 1, h⟩ = w i ∨ G.Adj (w i) (w ⟨i.1 + 1, h⟩)}
+    ∀ (i : Fin r) (h : i.val + 1 < r), w ⟨i.val + 1, h⟩ = w i ∨ G.Adj (w i) (w ⟨i.val + 1, h⟩)}
 
 /-- Definitional unfolding of `SimpleGraph.lazyWalkSet`. -/
 theorem lazyWalkSet_def {V : Type*} (G : SimpleGraph V) (r : ℕ) :
     G.lazyWalkSet r =
       {w : Fin r → V |
-        ∀ (i : Fin r) (h : i.1 + 1 < r), w ⟨i.1 + 1, h⟩ = w i ∨ G.Adj (w i) (w ⟨i.1 + 1, h⟩)} := by
+        ∀ (i : Fin r) (h : i.val + 1 < r), w ⟨i.val + 1, h⟩ = w i ∨
+            G.Adj (w i) (w ⟨i.val + 1, h⟩)} := by
   rfl
 
 @[simp, grind =]
 theorem mem_lazyWalkSet_iff {V : Type*} {G : SimpleGraph V} {r : ℕ} {w : Fin r → V} :
     w ∈ G.lazyWalkSet r ↔
-      ∀ (i : Fin r) (h : i.1 + 1 < r), w ⟨i.1 + 1, h⟩ = w i ∨ G.Adj (w i) (w ⟨i.1 + 1, h⟩) := by
+      ∀ (i : Fin r) (h : i.val + 1 < r), w ⟨i.val + 1, h⟩ = w i ∨
+          G.Adj (w i) (w ⟨i.val + 1, h⟩) := by
   rfl
 
 /-- Length-`d` order-preserving *walk subsequences* extracted from `r`-vertex lazy walks in `G`. -/
@@ -855,16 +862,16 @@ theorem IsVertexExpander.walkSubseqSet_inter_nonempty {V : Type*} [Fintype V] [N
   rcases reachFactor_exists_walk G S stepLen hstepLen_pos (d - 1) hd_last y_end hy_end with
     ⟨w, ψ, hw_step, hψ_mono, hψ_end, _, hw_mem⟩
   change ψ (d - 1) = cumTime (d - 1) at hψ_end
-  let w_fin : Fin r → V := fun t ↦ w t.1
-  have hw_fin : w_fin ∈ G.lazyWalkSet r := fun t _ ↦ hw_step t.1
+  let w_fin : Fin r → V := fun t ↦ w t.val
+  have hw_fin : w_fin ∈ G.lazyWalkSet r := fun t _ ↦ hw_step t.val
   let φ_fun : Fin d → Fin r := fun i ↦
-    ⟨ψ i.1, by
-      rcases lt_or_eq_of_le (show i.1 ≤ d - 1 by omega) with hilt | hieq
-      · have := hψ_mono i.1 (d - 1) hilt le_rfl; omega
+    ⟨ψ i.val, by
+      rcases lt_or_eq_of_le (show i.val ≤ d - 1 by omega) with hilt | hieq
+      · have := hψ_mono i.val (d - 1) hilt le_rfl; omega
       · rw [hieq, hψ_end]; omega⟩
   let φ : Fin d ↪o Fin r := OrderEmbedding.ofStrictMono φ_fun fun a b hab ↦
-    hψ_mono a.1 b.1 hab (by omega)
-  exact ⟨w_fin ∘ φ, ⟨w_fin, hw_fin, φ, rfl⟩, fun i _ ↦ hw_mem i.1 (by omega)⟩
+    hψ_mono a.val b.val hab (by omega)
+  exact ⟨w_fin ∘ φ, ⟨w_fin, hw_fin, φ, rfl⟩, fun i _ ↦ hw_mem i.val (by omega)⟩
 
 /-- Walk subsequences of length `r ≥ 1 + (4 / α) * (d + log₂(1 / ν))` on a `(Δ, α)`-vertex expander
 form a hitting set for all combinatorial rectangles of volume at least `ν`. -/

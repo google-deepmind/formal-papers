@@ -86,11 +86,11 @@ theorem line_of_oArc {T : Type} [TopologicalSpace T] [T2Space T] {c L₁ I : Set
       · exact (mem_singleton_iff.1 h') ▸ (ends_of_line hl).2.1
     intro z hz
     have h₀ : (0 : unitInterval) ∈ g ⁻¹' (Subtype.val ⁻¹' L₁) := by
-      change (g 0).1 ∈ L₁
+      change (g 0).val ∈ L₁
       rw [g0]
       exact hu
     have h₁ : (1 : unitInterval) ∈ g ⁻¹' (Subtype.val ⁻¹' L₁) := by
-      change (g 1).1 ∈ L₁
+      change (g 1).val ∈ L₁
       rw [g1]
       exact hv
     have hm := hconv.out h₀ h₁ (show g.symm ⟨z, hz⟩ ∈ Icc 0 1 from ⟨bot_le, le_top⟩)
@@ -546,14 +546,14 @@ omit hS h3 in
   let g : unitInterval → T := fun t ↦ (f t : T)
   have hZ' : (g ⁻¹' Z).Finite := hZ.preimage fun x _ y _ he ↦ f.injective (Subtype.ext he)
   have hd := dense_univ.sdiff_finite hZ'
-  have hc : Continuous g := continuous_subtype_val.comp f.continuous
+  have hc : Continuous g := continuous_subtypeVal.comp f.continuous
   intro x hx
   obtain ⟨t, ht⟩ := f.surjective ⟨x, hx⟩
   have hx' : x = g t := by simp [g, ht]
   rw [hx']
   refine map_mem_closure hc (hd t) ?_
   rintro s ⟨-, hs⟩
-  exact ⟨(f s).2, hs⟩
+  exact ⟨(f s).property, hs⟩
 
 omit hS h3 [T2Space S] in
 /-- **A bite inside another has its arc inside the arc of the other.** -/

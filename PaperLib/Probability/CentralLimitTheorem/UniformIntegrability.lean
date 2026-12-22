@@ -44,6 +44,11 @@ and parametric martingale posterior Bernstein–von Mises asymptotics:
   `MeasureTheory.IsUnifIntegrable.tendsto_integral_of_tendsto_ae`,
   `MeasureTheory.exists_not_isUnifIntegrable_unitInterval`: Vitali convergence and sharpness
   counterexample.
+
+## References
+
+* Edwin Fong, Andrew Yiu, *Asymptotics for parametric martingale posteriors*, arXiv:2410.17692
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

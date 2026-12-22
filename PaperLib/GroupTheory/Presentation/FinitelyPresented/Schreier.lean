@@ -33,6 +33,11 @@ commensurability invariance of finite presentability:
   `Subgroup.isFinitelyPresented_iff_of_finiteIndex`,
   `Subgroup.Commensurable.isFinitelyPresented_iff`: finite-index and commensurability invariance
   of finite presentability.
+
+## References
+
+* Achyuth Jayadevan, *Finite presentations of metabelian groups: effective enumeration via
+  Laurent relations*, arXiv:2609.10281 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -208,7 +213,7 @@ theorem Subgroup.isFinitelyPresented_of_finiteIndex {G : Type*} [Group G]
   set R_H := TauCeti.Schreier.stabilizerRelators σ W b₀ r
   have : Finite W := hWfin.to_subtype
   have hR_H_eq : R_H =
-      Set.range (fun p : (G₀ ⧸ H₀) × W ↦ FreeGroup.mk (TauCeti.Schreier.rewrite σ p.1 p.2.1)) ∪
+      Set.range (fun p : (G₀ ⧸ H₀) × W ↦ FreeGroup.mk (TauCeti.Schreier.rewrite σ p.1 p.2.val)) ∪
         Set.range (fun q : G₀ ⧸ H₀ ↦ FreeGroup.mk (TauCeti.Schreier.rewrite σ b₀ (r q))) := by
     ext v
     rw [TauCeti.Schreier.mem_stabilizerRelators, Set.mem_union, Set.mem_range, Set.mem_range]
@@ -243,9 +248,9 @@ theorem AddSubgroup.isFinitelyPresented_of_finiteIndex {A : Type*} [AddGroup A]
     Subgroup.finiteIndex_iff_finite_quotient.mpr (Finite.of_surjective qEquiv hq_surj)
   have : Group.IsFinitelyPresented H' := Subgroup.isFinitelyPresented_of_finiteIndex H'
   have eH : H' ≃* Multiplicative H :=
-    { toFun := fun x ↦ Multiplicative.ofAdd ⟨Multiplicative.toAdd x.1, x.2⟩
+    { toFun := fun x ↦ Multiplicative.ofAdd ⟨Multiplicative.toAdd x.val, x.property⟩
       invFun := fun y ↦
-        ⟨Multiplicative.ofAdd (Multiplicative.toAdd y).1, (Multiplicative.toAdd y).2⟩
+        ⟨Multiplicative.ofAdd (Multiplicative.toAdd y).val, (Multiplicative.toAdd y).property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_mul' := fun _ _ ↦ rfl }
@@ -294,8 +299,8 @@ theorem Subgroup.Commensurable.isFinitelyPresented_iff {G : Type*} [Group G]
   have : (H.subgroupOf K).FiniteIndex := ⟨h.1.relIndex_ne_zero⟩
   have : (K.subgroupOf H).FiniteIndex := ⟨h.2.relIndex_ne_zero⟩
   let eHK : K.subgroupOf H ≃* H.subgroupOf K :=
-    { toFun := fun x ↦ ⟨⟨x.1.1, x.2⟩, x.1.2⟩
-      invFun := fun y ↦ ⟨⟨y.1.1, y.2⟩, y.1.2⟩
+    { toFun := fun x ↦ ⟨⟨x.val.val, x.property⟩, x.val.property⟩
+      invFun := fun y ↦ ⟨⟨y.val.val, y.property⟩, y.val.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_mul' := fun _ _ ↦ rfl }

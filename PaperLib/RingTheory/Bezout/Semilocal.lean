@@ -54,14 +54,14 @@ $\mathbb{Z}_{(2)}$ provides a concrete non-field semilocal witness.
 
 ## Source correspondence
 
-- Subsection `\label{subsec:bezout-semilocal}`:
+- Subsection:
   `PaperLib.IsLocalRing.dvd_left_of_mem_maximalIdeal`,
   `PaperLib.ValuationRing.dvd_right_of_not_dvd_of_isUnit`,
   `PaperLib.exists_span_pair_eq_span_singleton_of_preValuationRing_atPrime`,
   `PaperLib.IsBezout.iff_forall_valuationRing_atPrime_of_finite_maximalSpectrum`,
   `PaperLib.uniqueFactorizationMonoid_of_finite_maximalSpectrum_of_exists_factors`,
   `PaperLib.Int.exists_span_pair_eq_span_add_mul_localizationAtPrime_two`.
-- Lemma `\label{lem:local-valuation-linear-combination}`:
+- Lemma:
   `PaperLib.IsLocalRing.dvd_left_of_mem_maximalIdeal`,
   `PaperLib.IsLocalRing.dvd_right_of_mem_maximalIdeal`,
   `PaperLib.IsLocalRing.span_pair_eq_span_add_mul_of_mem_maximalIdeal`,
@@ -69,19 +69,19 @@ $\mathbb{Z}_{(2)}$ provides a concrete non-field semilocal witness.
   `PaperLib.ValuationRing.dvd_left_of_not_dvd_of_isUnit`,
   `PaperLib.Localization.AtPrime.dvd_left_of_dvd_iff_mem`,
   `PaperLib.Localization.AtPrime.dvd_right_of_dvd_iff_mem`.
-- Theorem `\label{thm:bezout-semilocal}`:
+- Theorem:
   `PaperLib.exists_span_pair_eq_span_singleton_of_preValuationRing_atPrime`,
   `PaperLib.IsBezout.of_finite_maximalSpectrum_of_preValuationRing_atPrime`,
   `PaperLib.exists_span_pair_eq_span_singleton_of_valuationRing_atPrime`,
   `PaperLib.IsBezout.of_finite_maximalSpectrum_of_valuationRing_atPrime`,
   `PaperLib.IsBezout.of_finite_maximalSpectrum`,
   `PaperLib.IsBezout.iff_forall_valuationRing_atPrime_of_finite_maximalSpectrum`.
-- Corollary `\label{cor:atomic-semilocal-prufer-pid-ufd}`:
+- Corollary:
   `PaperLib.uniqueFactorizationMonoid_of_finite_maximalSpectrum_of_exists_factors`,
   `PaperLib.isPrincipalIdealRing_of_finite_maximalSpectrum_of_exists_factors`,
   `PaperLib.uniqueFactorizationMonoid_of_finite_maximalSpectrum_of_wfDvdMonoid`,
   `PaperLib.isPrincipalIdealRing_of_finite_maximalSpectrum_of_wfDvdMonoid`.
-- Example `\label{ex:semilocal-bezout-witness}`:
+- Example:
   `PaperLib.Int.two_ne_zero_localizationAtPrime_two`,
   `PaperLib.Int.not_isUnit_two_localizationAtPrime_two`,
   `PaperLib.Int.not_isField_localizationAtPrime_two`,

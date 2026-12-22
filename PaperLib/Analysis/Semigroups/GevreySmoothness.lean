@@ -34,6 +34,13 @@ Hao–Liu–Yong, 2015), under standard Lean axioms:
 * `TauCeti.Semigroups.StronglyContinuousSemigroup.isGevreySemigroupOfOrder_iff_contDiffOn`
 * `TauCeti.Semigroups.StronglyContinuousSemigroup.contDiffOn_Ioi_complexLinearOperator`
 * `TauCeti.Semigroups.StronglyContinuousSemigroup.norm_iteratedDeriv_complexLinearOperator_le`
+
+## References
+
+* Fredy M. Sobrado Suárez, Lesly D. Barbosa Sobrado, Gabriel L. Lacerda de Araujo, Filomena B.
+  Rodrigues Mendes, *Stability and Regularity for Double Wall Carbon Nanotubes Modeled as
+  Timoshenko Beams with Thermoelastic Effects and Intermediate Damping*, arXiv:2309.04906 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

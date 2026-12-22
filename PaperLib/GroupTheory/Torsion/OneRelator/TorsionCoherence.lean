@@ -53,6 +53,8 @@ from the relator and applying the Kurosh subgroup theorem.
   17 (1978), no. 3, 427–436. DOI: `10.1112/jlms/s2-17.3.427`.
 - R. C. Lyndon and P. E. Schupp, *Combinatorial Group Theory*, Classics in Mathematics, Springer,
   2001. DOI: `10.1007/978-3-642-61896-3`.
+* Robert D. Gray, Nik Ruškuc, *On groups of units of special and one-relator inverse monoids*,
+  arXiv:2103.02995 (2023) (source licensed under CC BY 4.0).
 -/
 
 namespace PaperLib

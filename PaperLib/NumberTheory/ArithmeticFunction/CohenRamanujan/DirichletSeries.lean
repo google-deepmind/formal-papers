@@ -51,6 +51,8 @@ divisor-sum bound $|c_r^s(n)| \le \sigma_{1, s}(n)$.
   Duke Math. J. **23** (1956), 623–630, `doi:10.1215/s0012-7094-56-02362-6`.
 - P. J. McCarthy, *Introduction to Arithmetical Functions*, Springer, 1986,
   `doi:10.1007/978-1-4613-8620-9`.
+* Arya Chandran, Vishnu Namboothiri K, *Some asymptotic formulae involving Cohen-Ramanujan
+  expansions*, arXiv:2411.11890 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

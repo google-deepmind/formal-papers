@@ -15,6 +15,7 @@ import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
 import Mathlib.MeasureTheory.Integral.MeanInequalities
 import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 import Mathlib.Topology.Algebra.InfiniteSum.NatInt
+import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 
 /-!
 # Periodic Mixed Sobolev Spaces and Second-Difference Bounds
@@ -53,6 +54,11 @@ estimate and the `H^2_mix` periodic second-difference (Faber–Schauder) `L²` b
   second-difference `L²` estimates.
 - `UnitAddTorus.memMixedSobolev_const`, `UnitAddTorus.memMixedSobolev_of_smooth`,
   `UnitAddTorus.not_memMixedSobolev_lacunaryCosine`: positive and negative membership witnesses.
+
+## References
+
+* Bernd Käßemodel, Tino Ullrich, *Quantum integration in Besov spaces with mixed smoothness*,
+  arXiv:2610.17204 (2026) (source licensed under CC BY 4.0).
 -/
 
 open scoped BigOperators ENNReal Real ComplexConjugate
@@ -139,8 +145,9 @@ private theorem tsum_cauchy_schwarz_of_nonneg {α : Type*} [MeasurableSpace α]
     ENNReal.ofReal_tsum_of_nonneg (fun a ↦ mul_nonneg (hu a) (hv a)) hsum]
   exact hsq
 
-private theorem norm_fourier_eq_one (m : ℤ) (t : UnitAddCircle) : ‖fourier m t‖ = 1 := by
-  rw [fourier_apply, Circle.norm_coe]
+private theorem norm_fourier_eq_one (m : ℤ) (t : UnitAddCircle) :
+    ‖AddCircle.fourier m t‖ = 1 := by
+  rw [AddCircle.fourier_apply, Circle.norm_coe]
 
 private theorem norm_mFourier_eq_one (m : Fin d → ℤ) (x : UnitAddTorus (Fin d)) :
     ‖mFourier m x‖ = 1 := by
@@ -148,15 +155,16 @@ private theorem norm_mFourier_eq_one (m : Fin d → ℤ) (x : UnitAddTorus (Fin 
   exact Finset.prod_eq_one fun i _ ↦ norm_fourier_eq_one (m i) (x i)
 
 private theorem fourier_add_arg (m : ℤ) (x y : UnitAddCircle) :
-    fourier m (x + y) = fourier m x * fourier m y := by
-  rw [fourier_apply, fourier_apply, fourier_apply, smul_add, toCircle_add, Circle.coe_mul]
+    AddCircle.fourier m (x + y) = AddCircle.fourier m x * AddCircle.fourier m y := by
+  rw [AddCircle.fourier_apply, AddCircle.fourier_apply, AddCircle.fourier_apply, smul_add,
+    toCircle_add, Circle.coe_mul]
 
 private theorem fourier_int_mul_div_self {N : ℕ} (hN : 1 ≤ N) (r q : ℤ) (k : ℕ) :
-    fourier (r + (N : ℤ) * q) (((k : ℝ) / (N : ℝ) : ℝ) : UnitAddCircle) =
-      fourier r (((k : ℝ) / (N : ℝ) : ℝ) : UnitAddCircle) := by
-  rw [fourier_add, mul_eq_left₀ (fun h0 ↦ by
+    AddCircle.fourier (r + (N : ℤ) * q) (((k : ℝ) / (N : ℝ) : ℝ) : UnitAddCircle) =
+      AddCircle.fourier r (((k : ℝ) / (N : ℝ) : ℝ) : UnitAddCircle) := by
+  rw [AddCircle.fourier_add, mul_eq_left₀ (fun h0 ↦ by
     have := norm_fourier_eq_one r (((k : ℝ) / (N : ℝ) : ℝ) : UnitAddCircle)
-    rw [h0, norm_zero] at this; norm_num at this), fourier_coe_apply]
+    rw [h0, norm_zero] at this; norm_num at this), AddCircle.fourier_coe_apply]
   have hN0 : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
   have hexp : 2 * ↑Real.pi * Complex.I * ↑((N : ℤ) * q) * ↑((k : ℝ) / (N : ℝ)) / (1 : ℝ) =
       ↑(q * (k : ℤ)) * (2 * ↑Real.pi * Complex.I) := by push_cast; field_simp [hN0]
@@ -164,17 +172,17 @@ private theorem fourier_int_mul_div_self {N : ℕ} (hN : 1 ≤ N) (r q : ℤ) (k
 
 private theorem sum_fourier_div_eq {N : ℕ} (hN : 1 ≤ N) {r₁ r₂ : ℕ} (hr₁ : r₁ < N) (hr₂ : r₂ < N) :
     ∑ k ∈ Finset.range N,
-      fourier (r₁ : ℤ) (((k : ℝ) / (N : ℝ) : ℝ) : UnitAddCircle) *
-        conj (fourier (r₂ : ℤ) (((k : ℝ) / (N : ℝ) : ℝ) : UnitAddCircle)) =
+      AddCircle.fourier (r₁ : ℤ) (((k : ℝ) / (N : ℝ) : ℝ) : UnitAddCircle) *
+        conj (AddCircle.fourier (r₂ : ℤ) (((k : ℝ) / (N : ℝ) : ℝ) : UnitAddCircle)) =
       if r₁ = r₂ then (N : ℂ) else 0 := by
-  let ω : ℂ := fourier ((r₁ : ℤ) - (r₂ : ℤ)) (((1 : ℝ) / (N : ℝ) : ℝ) : UnitAddCircle)
+  let ω : ℂ := AddCircle.fourier ((r₁ : ℤ) - (r₂ : ℤ)) (((1 : ℝ) / (N : ℝ) : ℝ) : UnitAddCircle)
   have hω_exp : ω = Complex.exp (2 * ↑Real.pi * Complex.I * ↑((r₁ : ℤ) - (r₂ : ℤ)) *
-      ↑((1 : ℝ) / (N : ℝ)) / ↑(1 : ℝ)) := fourier_coe_apply
+      ↑((1 : ℝ) / (N : ℝ)) / ↑(1 : ℝ)) := AddCircle.fourier_coe_apply
   have hterm (k : ℕ) :
-      fourier (r₁ : ℤ) (((k : ℝ) / (N : ℝ) : ℝ) : UnitAddCircle) *
-        conj (fourier (r₂ : ℤ) (((k : ℝ) / (N : ℝ) : ℝ) : UnitAddCircle)) = ω ^ k := by
-    rw [← fourier_neg, ← fourier_add, ← sub_eq_add_neg, fourier_coe_apply, hω_exp,
-      ← Complex.exp_nat_mul]
+      AddCircle.fourier (r₁ : ℤ) (((k : ℝ) / (N : ℝ) : ℝ) : UnitAddCircle) *
+        conj (AddCircle.fourier (r₂ : ℤ) (((k : ℝ) / (N : ℝ) : ℝ) : UnitAddCircle)) = ω ^ k := by
+    rw [← AddCircle.fourier_neg, ← AddCircle.fourier_add, ← sub_eq_add_neg,
+      AddCircle.fourier_coe_apply, hω_exp, ← Complex.exp_natCast_mul]
     congr 1; push_cast; ring
   simp_rw [hterm]
   by_cases heq : r₁ = r₂
@@ -199,7 +207,7 @@ private theorem sum_fourier_div_eq {N : ℕ} (hN : 1 ≤ N) {r₁ r₂ : ℕ} (h
       have hm0 : m = 0 := by nlinarith [abs_nonneg m]
       rw [hm0, zero_mul] at hint; omega
     have hω_pow : ω ^ N = 1 := by
-      rw [hω_exp, ← Complex.exp_nat_mul]
+      rw [hω_exp, ← Complex.exp_natCast_mul]
       have hN0 : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
       have hexp : (N : ℂ) * (2 * ↑Real.pi * Complex.I * ↑((r₁ : ℤ) - (r₂ : ℤ)) *
           ↑((1 : ℝ) / (N : ℝ)) / ↑(1 : ℝ)) =
@@ -211,19 +219,20 @@ private theorem discrete_parseval {d : ℕ} (N : Fin d → ℕ) (hN : ∀ i, 1 �
     (A : (Fin d → ℕ) → ℂ) :
     let R : Finset (Fin d → ℕ) := Fintype.piFinset fun i ↦ Finset.range (N i)
     ∑ k ∈ R, ‖∑ r ∈ R, A r * ∏ i : Fin d,
-        fourier (r i : ℤ) (((k i : ℝ) / (N i : ℝ) : ℝ) : UnitAddCircle)‖ ^ 2 =
+        AddCircle.fourier (r i : ℤ) (((k i : ℝ) / (N i : ℝ) : ℝ) : UnitAddCircle)‖ ^ 2 =
       (∏ i : Fin d, (N i : ℝ)) * ∑ r ∈ R, ‖A r‖ ^ 2 := by
   intro R
   have hC : ((∑ k ∈ R, ‖∑ r ∈ R, A r * ∏ i : Fin d,
-        fourier (r i : ℤ) (((k i : ℝ) / (N i : ℝ) : ℝ) : UnitAddCircle)‖ ^ 2 : ℝ) : ℂ) =
+        AddCircle.fourier (r i : ℤ) (((k i : ℝ) / (N i : ℝ) : ℝ) : UnitAddCircle)‖ ^ 2 : ℝ) : ℂ) =
       (((∏ i : Fin d, (N i : ℝ)) * ∑ r ∈ R, ‖A r‖ ^ 2 : ℝ) : ℂ) := by
     push_cast
     have hsq (k : Fin d → ℕ) :
         ((‖∑ r ∈ R, A r * ∏ i : Fin d,
-            fourier (r i : ℤ) (((k i : ℝ) / (N i : ℝ) : ℝ) : UnitAddCircle)‖ : ℂ) ^ 2) =
+            AddCircle.fourier (r i : ℤ) (((k i : ℝ) / (N i : ℝ) : ℝ) : UnitAddCircle)‖ : ℂ) ^ 2) =
           ∑ r₁ ∈ R, ∑ r₂ ∈ R, A r₁ * conj (A r₂) * ∏ i : Fin d,
-            (fourier (r₁ i : ℤ) (((k i : ℝ) / (N i : ℝ) : ℝ) : UnitAddCircle) *
-              conj (fourier (r₂ i : ℤ) (((k i : ℝ) / (N i : ℝ) : ℝ) : UnitAddCircle))) := by
+            (AddCircle.fourier (r₁ i : ℤ) (((k i : ℝ) / (N i : ℝ) : ℝ) : UnitAddCircle) *
+              conj (AddCircle.fourier (r₂ i : ℤ)
+                (((k i : ℝ) / (N i : ℝ) : ℝ) : UnitAddCircle))) := by
       rw [← Complex.mul_conj', map_sum, Finset.sum_mul]
       refine Finset.sum_congr rfl fun r₁ _ ↦ ?_
       rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun r₂ _ ↦ ?_
@@ -232,17 +241,19 @@ private theorem discrete_parseval {d : ℕ} (N : Fin d → ℕ) (hN : ∀ i, 1 �
     rw [Finset.sum_comm, Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm]
     have hinner (r₁ : Fin d → ℕ) (hr₁ : r₁ ∈ R) (r₂ : Fin d → ℕ) (hr₂ : r₂ ∈ R) :
         ∑ k ∈ R, A r₁ * conj (A r₂) * ∏ i : Fin d,
-          (fourier (r₁ i : ℤ) (((k i : ℝ) / (N i : ℝ) : ℝ) : UnitAddCircle) *
-            conj (fourier (r₂ i : ℤ) (((k i : ℝ) / (N i : ℝ) : ℝ) : UnitAddCircle))) =
+          (AddCircle.fourier (r₁ i : ℤ) (((k i : ℝ) / (N i : ℝ) : ℝ) : UnitAddCircle) *
+            conj (AddCircle.fourier (r₂ i : ℤ)
+              (((k i : ℝ) / (N i : ℝ) : ℝ) : UnitAddCircle))) =
           if r₁ = r₂ then (∏ i : Fin d, (N i : ℂ)) * ((‖A r₁‖ : ℂ) ^ 2) else 0 := by
       rw [← Finset.mul_sum]
       have hps := (Finset.prod_univ_sum (t := fun i ↦ Finset.range (N i)) (f := fun i k ↦
-        fourier (r₁ i : ℤ) (((k : ℝ) / (N i : ℝ) : ℝ) : UnitAddCircle) *
-          conj (fourier (r₂ i : ℤ) (((k : ℝ) / (N i : ℝ) : ℝ) : UnitAddCircle)))).symm
+        AddCircle.fourier (r₁ i : ℤ) (((k : ℝ) / (N i : ℝ) : ℝ) : UnitAddCircle) *
+          conj (AddCircle.fourier (r₂ i : ℤ)
+            (((k : ℝ) / (N i : ℝ) : ℝ) : UnitAddCircle)))).symm
       rw [show R = Fintype.piFinset (fun i ↦ Finset.range (N i)) from rfl, hps]
       have hfactor : ∏ i : Fin d, ∑ k ∈ Finset.range (N i),
-          fourier (r₁ i : ℤ) (((k : ℝ) / (N i : ℝ) : ℝ) : UnitAddCircle) *
-            conj (fourier (r₂ i : ℤ) (((k : ℝ) / (N i : ℝ) : ℝ) : UnitAddCircle)) =
+          AddCircle.fourier (r₁ i : ℤ) (((k : ℝ) / (N i : ℝ) : ℝ) : UnitAddCircle) *
+            conj (AddCircle.fourier (r₂ i : ℤ) (((k : ℝ) / (N i : ℝ) : ℝ) : UnitAddCircle)) =
           ∏ i : Fin d, (if r₁ i = r₂ i then (N i : ℂ) else 0) :=
         Finset.prod_congr rfl fun i _ ↦ sum_fourier_div_eq (hN i)
           (Finset.mem_range.1 ((Fintype.mem_piFinset.1 hr₁) i))
@@ -254,8 +265,9 @@ private theorem discrete_parseval {d : ℕ} (N : Fin d → ℕ) (hN : ∀ i, 1 �
         obtain ⟨i, hi⟩ : ∃ i, r₁ i ≠ r₂ i := Function.ne_iff.1 heq
         rw [Finset.prod_eq_zero (Finset.mem_univ i) (ite_eq_right hi), mul_zero]
     calc ∑ r₁ ∈ R, ∑ r₂ ∈ R, ∑ k ∈ R, A r₁ * conj (A r₂) * ∏ i : Fin d,
-            (fourier (r₁ i : ℤ) (((k i : ℝ) / (N i : ℝ) : ℝ) : UnitAddCircle) *
-              conj (fourier (r₂ i : ℤ) (((k i : ℝ) / (N i : ℝ) : ℝ) : UnitAddCircle)))
+            (AddCircle.fourier (r₁ i : ℤ) (((k i : ℝ) / (N i : ℝ) : ℝ) : UnitAddCircle) *
+              conj (AddCircle.fourier (r₂ i : ℤ)
+                (((k i : ℝ) / (N i : ℝ) : ℝ) : UnitAddCircle)))
         = ∑ r₁ ∈ R, ∑ r₂ ∈ R,
             if r₁ = r₂ then (∏ i : Fin d, (N i : ℂ)) * ((‖A r₁‖ : ℂ) ^ 2) else 0 :=
           Finset.sum_congr rfl fun r₁ hr₁ ↦ Finset.sum_congr rfl fun r₂ hr₂ ↦
@@ -818,16 +830,13 @@ theorem mem_mixedFaberGridBox {j : Fin d → ℤ} {k : Fin d → ℕ} :
 /-- Univariate periodic Faber–Schauder second-difference Fourier symbol:
 `μ_j(m) = 1` for `j < 0`, and `-(1 / 2) * (e_m(2^{-(j + 1)}) - 1)²` for `j ≥ 0`. -/
 noncomputable def univarFaberDiffSymbol (j : ℤ) (m : ℤ) : ℂ :=
-  if j < 0 then 1
-  else -(1 / 2 : ℂ) *
-    (fourier m ((((2 : ℝ) ^ (j.toNat + 1))⁻¹ : ℝ) : UnitAddCircle) - 1) ^ 2
+  if j < 0 then 1 else -(1 / 2 : ℂ) *
+    (AddCircle.fourier m ((((2 : ℝ) ^ (j.toNat + 1))⁻¹ : ℝ) : UnitAddCircle) - 1) ^ 2
 
 /-- Definitional unfolding of `univarFaberDiffSymbol`. -/
 theorem univarFaberDiffSymbol_def (j : ℤ) (m : ℤ) :
-    univarFaberDiffSymbol j m =
-      if j < 0 then 1
-      else -(1 / 2 : ℂ) *
-        (fourier m ((((2 : ℝ) ^ (j.toNat + 1))⁻¹ : ℝ) : UnitAddCircle) - 1) ^ 2 := by rfl
+    univarFaberDiffSymbol j m = if j < 0 then 1 else -(1 / 2 : ℂ) *
+      (AddCircle.fourier m ((((2 : ℝ) ^ (j.toNat + 1))⁻¹ : ℝ) : UnitAddCircle) - 1) ^ 2 := by rfl
 
 /-- Exact modulus `‖μ_j(m)‖ = 2 * sin²(π m / 2^{j + 1})` for `j ≥ 0`. -/
 theorem norm_univarFaberDiffSymbol {j : ℤ} (hj : 0 ≤ j) (m : ℤ) :
@@ -836,9 +845,9 @@ theorem norm_univarFaberDiffSymbol {j : ℤ} (hj : 0 ≤ j) (m : ℤ) :
   rw [univarFaberDiffSymbol_def, ite_eq_right (not_lt.2 hj), norm_mul, norm_pow, norm_neg,
     show ‖(1 / 2 : ℂ)‖ = (1 / 2 : ℝ) by norm_num]
   set θ : ℝ := Real.pi * (m : ℝ) / (2 : ℝ) ^ (j.toNat + 1)
-  have hsq : ‖fourier m ((((2 : ℝ) ^ (j.toNat + 1))⁻¹ : ℝ) : UnitAddCircle) - 1‖ ^ 2 =
+  have hsq : ‖AddCircle.fourier m ((((2 : ℝ) ^ (j.toNat + 1))⁻¹ : ℝ) : UnitAddCircle) - 1‖ ^ 2 =
       4 * (Real.sin θ) ^ 2 := by
-    rw [fourier_coe_apply]
+    rw [AddCircle.fourier_coe_apply]
     have h2θ : (2 * ↑Real.pi * Complex.I * (m : ℂ) * ↑(((2 : ℝ) ^ (j.toNat + 1))⁻¹) / (1 : ℝ)) =
         ↑(2 * θ) * Complex.I := by simp only [θ]; push_cast; ring
     rw [h2θ, Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin,
@@ -850,8 +859,7 @@ theorem norm_univarFaberDiffSymbol {j : ℤ} (hj : 0 ≤ j) (m : ℤ) :
   rw [hsq]; ring
 
 /-- Univariate stencil index set `{0}` when `j < 0`, and `{0, 1, 2}` when `j ≥ 0`. -/
-def faberStencilIdx (j : ℤ) : Finset ℕ :=
-  if j < 0 then {0} else {0, 1, 2}
+def faberStencilIdx (j : ℤ) : Finset ℕ := if j < 0 then {0} else {0, 1, 2}
 
 /-- Univariate stencil weight: `1` when `j < 0`; and `-(1 / 2), 1, -(1 / 2)` for `ℓ = 0, 1, 2`
 when `j ≥ 0`. -/
@@ -859,7 +867,7 @@ noncomputable def faberStencilWeight (j : ℤ) (ℓ : ℕ) : ℝ :=
   if j < 0 then 1 else if ℓ = 1 then 1 else -(1 / 2 : ℝ)
 
 /-- Tensorized periodic second-difference (Faber–Schauder) functional `d_{j, k}(f)` on `𝕋^d`
-(`\label{thm:mb-sobolev-second-diff}(3)`). -/
+(`(3)`). -/
 noncomputable def mixedSecondDiffCoeff (j : Fin d → ℤ) (k : Fin d → ℕ)
     (f : UnitAddTorus (Fin d) → ℝ) : ℝ :=
   ∑ ℓ ∈ Fintype.piFinset (fun i : Fin d ↦ faberStencilIdx (j i)),
@@ -876,11 +884,10 @@ theorem mixedSecondDiffCoeff_def (j : Fin d → ℤ) (k : Fin d → ℕ) (f : Un
             (((k i : ℝ) + (ℓ i : ℝ) / 2) / (faberGridSize (j i) : ℝ) : UnitAddCircle)) := by rfl
 
 private theorem univar_stencil_fourier_eq (j m : ℤ) (k : ℕ) :
-    ∑ ℓ ∈ faberStencilIdx j,
-      (faberStencilWeight j ℓ : ℂ) *
-        fourier m ((((k : ℝ) + (ℓ : ℝ) / 2) / (faberGridSize j : ℝ) : ℝ) : UnitAddCircle) =
+    ∑ ℓ ∈ faberStencilIdx j, (faberStencilWeight j ℓ : ℂ) *
+      AddCircle.fourier m ((((k : ℝ) + (ℓ : ℝ) / 2) / (faberGridSize j : ℝ) : ℝ) : UnitAddCircle) =
       univarFaberDiffSymbol j m *
-        fourier m (((k : ℝ) / (faberGridSize j : ℝ) : ℝ) : UnitAddCircle) := by
+        AddCircle.fourier m (((k : ℝ) / (faberGridSize j : ℝ) : ℝ) : UnitAddCircle) := by
   rw [faberStencilIdx, univarFaberDiffSymbol_def, faberGridSize_def]
   split_ifs with hj
   · simp [faberStencilWeight, hj]
@@ -892,20 +899,22 @@ private theorem univar_stencil_fourier_eq (j m : ℤ) (k : ℕ) :
           (((k : ℝ) / ((2 ^ j.toNat : ℕ) : ℝ) : ℝ) : UnitAddCircle) +
             (((ℓ : ℝ) * ((2 : ℝ) ^ (j.toNat + 1))⁻¹ : ℝ) : UnitAddCircle) := by
       rw [← QuotientAddGroup.mk_add]; congr 1; push_cast [pow_succ]; ring
-    set z : ℂ := fourier m ((((2 : ℝ) ^ (j.toNat + 1))⁻¹ : ℝ) : UnitAddCircle)
-    set b : ℂ := fourier m (((k : ℝ) / ((2 ^ j.toNat : ℕ) : ℝ) : ℝ) : UnitAddCircle)
-    have h0 : fourier m ((((k : ℝ) + ((0 : ℕ) : ℝ) / 2) / ((2 ^ j.toNat : ℕ) : ℝ) : ℝ) :
-        UnitAddCircle) = b := by rw [hstep 0]; simp [b]
-    have h1 : fourier m ((((k : ℝ) + ((1 : ℕ) : ℝ) / 2) / ((2 ^ j.toNat : ℕ) : ℝ) : ℝ) :
-        UnitAddCircle) = b * z := by rw [hstep 1, fourier_add_arg]; simp [b, z]
-    have h2 : fourier m ((((k : ℝ) + ((2 : ℕ) : ℝ) / 2) / ((2 ^ j.toNat : ℕ) : ℝ) : ℝ) :
-        UnitAddCircle) = b * (z * z) := by
+    set z : ℂ := AddCircle.fourier m ((((2 : ℝ) ^ (j.toNat + 1))⁻¹ : ℝ) : UnitAddCircle)
+    set b : ℂ := AddCircle.fourier m (((k : ℝ) / ((2 ^ j.toNat : ℕ) : ℝ) : ℝ) : UnitAddCircle)
+    have h0 : AddCircle.fourier m
+        ((((k : ℝ) + ((0 : ℕ) : ℝ) / 2) / ((2 ^ j.toNat : ℕ) : ℝ) : ℝ) : UnitAddCircle) = b := by
+      rw [hstep 0]; simp [b]
+    have h1 : AddCircle.fourier m
+        ((((k : ℝ) + ((1 : ℕ) : ℝ) / 2) / ((2 ^ j.toNat : ℕ) : ℝ) : ℝ) : UnitAddCircle) =
+        b * z := by rw [hstep 1, fourier_add_arg]; simp [b, z]
+    have h2 : AddCircle.fourier m
+        ((((k : ℝ) + ((2 : ℕ) : ℝ) / 2) / ((2 ^ j.toNat : ℕ) : ℝ) : ℝ) : UnitAddCircle) =
+        b * (z * z) := by
       rw [hstep 2, fourier_add_arg]; congr 1
       rw [show ((2 : ℕ) : ℝ) * ((2 : ℝ) ^ (j.toNat + 1))⁻¹ =
           ((2 : ℝ) ^ (j.toNat + 1))⁻¹ + ((2 : ℝ) ^ (j.toNat + 1))⁻¹ by push_cast; ring,
         QuotientAddGroup.mk_add, fourier_add_arg]
-    simp only [Nat.zero_ne_one, ↓reduceIte, OfNat.ofNat_ne_one, h0, h1, h2]
-    push_cast; ring
+    simp only [Nat.zero_ne_one, ↓reduceIte, OfNat.ofNat_ne_one, h0, h1, h2]; push_cast; ring
 
 /-- Fourier series representation of `mixedSecondDiffCoeff j k f` for continuous functions in
 `H^s_mix(𝕋^d)` with `s > 1 / 2`. -/
@@ -917,7 +926,8 @@ theorem mixedSecondDiffCoeff_eq_tsum_mFourierCoeff {s : ℝ} (hs : 1 / 2 < s)
         mFourierCoeff (fun z ↦ (f z : ℂ)) m *
           (∏ i : Fin d, univarFaberDiffSymbol (j i) (m i)) *
           ∏ i : Fin d,
-            fourier (m i) (((k i : ℝ) / (faberGridSize (j i) : ℝ) : ℝ) : UnitAddCircle) := by
+            AddCircle.fourier (m i)
+              (((k i : ℝ) / (faberGridSize (j i) : ℝ) : ℝ) : UnitAddCircle) := by
   rw [mixedSecondDiffCoeff_def]; push_cast
   let L : Finset (Fin d → ℕ) := Fintype.piFinset fun i : Fin d ↦ faberStencilIdx (j i)
   have hsum_ℓ (ℓ : Fin d → ℕ) :
@@ -934,7 +944,7 @@ theorem mixedSecondDiffCoeff_eq_tsum_mFourierCoeff {s : ℝ} (hs : 1 / 2 < s)
   refine tsum_congr fun m ↦ ?_
   have hps := (Finset.prod_univ_sum (t := fun i ↦ faberStencilIdx (j i)) (f := fun i ℓ ↦
     (faberStencilWeight (j i) ℓ : ℂ) *
-      fourier (m i)
+      AddCircle.fourier (m i)
         ((((k i : ℝ) + (ℓ : ℝ) / 2) / (faberGridSize (j i) : ℝ) : ℝ) : UnitAddCircle))).symm
   calc ∑ ℓ ∈ L, (∏ i : Fin d, (faberStencilWeight (j i) (ℓ i) : ℂ)) *
           (mFourierCoeff (fun z ↦ (f z : ℂ)) m *
@@ -942,25 +952,27 @@ theorem mixedSecondDiffCoeff_eq_tsum_mFourierCoeff {s : ℝ} (hs : 1 / 2 < s)
               (((k i : ℝ) + (ℓ i : ℝ) / 2) / (faberGridSize (j i) : ℝ) : UnitAddCircle)))
       = mFourierCoeff (fun z ↦ (f z : ℂ)) m *
           ∑ ℓ ∈ L, ∏ i : Fin d, ((faberStencilWeight (j i) (ℓ i) : ℂ) *
-            fourier (m i)
-              ((((k i : ℝ) + (ℓ i : ℝ) / 2) / (faberGridSize (j i) : ℝ) : ℝ) : UnitAddCircle)) := by
+            AddCircle.fourier (m i)
+              ((((k i : ℝ) + (ℓ i : ℝ) / 2) / (faberGridSize (j i) : ℝ) : ℝ) :
+                UnitAddCircle)) := by
         rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun ℓ _ ↦ ?_
         simp only [mFourier, ContinuousMap.coe_mk]
         rw [mul_left_comm, ← Finset.prod_mul_distrib]
     _ = mFourierCoeff (fun z ↦ (f z : ℂ)) m *
           ∏ i : Fin d, ∑ ℓ ∈ faberStencilIdx (j i), (faberStencilWeight (j i) ℓ : ℂ) *
-            fourier (m i)
+            AddCircle.fourier (m i)
               ((((k i : ℝ) + (ℓ : ℝ) / 2) / (faberGridSize (j i) : ℝ) : ℝ) : UnitAddCircle) := by
         rw [show L = Fintype.piFinset (fun i ↦ faberStencilIdx (j i)) from rfl, hps]
     _ = mFourierCoeff (fun z ↦ (f z : ℂ)) m *
           (∏ i : Fin d, univarFaberDiffSymbol (j i) (m i)) *
           ∏ i : Fin d,
-            fourier (m i) (((k i : ℝ) / (faberGridSize (j i) : ℝ) : ℝ) : UnitAddCircle) := by
+            AddCircle.fourier (m i)
+              (((k i : ℝ) / (faberGridSize (j i) : ℝ) : ℝ) : UnitAddCircle) := by
         simp_rw [univar_stencil_fourier_eq, Finset.prod_mul_distrib]; ring
 
 private def intModDivEquiv (N : Fin d → ℕ) (hN : ∀ i, 1 ≤ N i) :
     ↥(Fintype.piFinset fun i : Fin d ↦ Finset.range (N i)) × (Fin d → ℤ) ≃ (Fin d → ℤ) where
-  toFun p i := (p.1.1 i : ℤ) + (N i : ℤ) * p.2 i
+  toFun p i := (p.1.val i : ℤ) + (N i : ℤ) * p.2 i
   invFun m :=
     ⟨⟨fun i ↦ (m i % (N i : ℤ)).toNat, Fintype.mem_piFinset.2 fun i ↦ Finset.mem_range.2 <| by
         have hNi : (0 : ℤ) < N i := Int.natCast_pos.2 (by have := hN i; omega)
@@ -1058,9 +1070,9 @@ private theorem aliased_row_bound {s : ℝ} (N : Fin d → ℕ) (hN : ∀ i, 1 �
   exact (pow_le_pow_left₀ (norm_nonneg _) (norm_tsum_le_tsum_norm hsum_norm) 2).trans
     (by rw [← tsum_congr hprod_eq]; exact hcs.2)
 
-/-- **Aliased multiplier estimate** (`\label{thm:mb-sobolev-second-diff}(1)`): for any `s : ℝ`,
-positive grid sizes `N_i ≥ 1`, and multipliers `μ_i : ℤ → ℂ` with aliased `H^s` bounds `B_i ≥ 0`,
-the discrete `ℓ²` energy on `∏ i, {0, ..., N_i - 1}` is bounded by
+/-- **Aliased multiplier estimate** (`(1)`): for any `s: ℝ`,
+positive grid sizes `N_i ≥ 1`, and multipliers `μ_i: ℤ → ℂ` with aliased `H^s` bounds `B_i ≥ 0`,
+the discrete `ℓ²` energy on `∏ i, {0,..., N_i - 1}` is bounded by
 `(∏ i, N_i * B_i) * ‖f‖_{H^s_mix}²`. -/
 theorem sum_aliased_multiplier_sq_le {s : ℝ} (N : Fin d → ℕ)
     (hN : ∀ i, 1 ≤ N i) (μ : Fin d → ℤ → ℂ) (B : Fin d → ℝ) (hB : ∀ i, 0 ≤ B i)
@@ -1071,7 +1083,8 @@ theorem sum_aliased_multiplier_sq_le {s : ℝ} (N : Fin d → ℕ)
     ∑ k ∈ Fintype.piFinset (fun i : Fin d ↦ Finset.range (N i)),
       ‖∑' m : Fin d → ℤ,
         mFourierCoeff (fun z ↦ (f z : ℂ)) m * (∏ i : Fin d, μ i (m i)) *
-          ∏ i : Fin d, fourier (m i) (((k i : ℝ) / (N i : ℝ) : ℝ) : UnitAddCircle)‖ ^ 2 ≤
+          ∏ i : Fin d,
+            AddCircle.fourier (m i) (((k i : ℝ) / (N i : ℝ) : ℝ) : UnitAddCircle)‖ ^ 2 ≤
       (∏ i : Fin d, (N i : ℝ) * B i) * (mixedSobolevENorm s f).toReal ^ 2 := by
   let R : Finset (Fin d → ℕ) := Fintype.piFinset fun i ↦ Finset.range (N i)
   let shift (r : Fin d → ℕ) (q : Fin d → ℤ) : Fin d → ℤ := fun i ↦ (r i : ℤ) + (N i : ℤ) * q i
@@ -1083,34 +1096,40 @@ theorem sum_aliased_multiplier_sq_le {s : ℝ} (N : Fin d → ℕ)
   have htsum_eq_dft (k : Fin d → ℕ) :
       ∑' m : Fin d → ℤ,
         mFourierCoeff (fun z ↦ (f z : ℂ)) m * (∏ i : Fin d, μ i (m i)) *
-          ∏ i : Fin d, fourier (m i) (((k i : ℝ) / (N i : ℝ) : ℝ) : UnitAddCircle) =
+          ∏ i : Fin d, AddCircle.fourier (m i) (((k i : ℝ) / (N i : ℝ) : ℝ) : UnitAddCircle) =
         ∑ r ∈ R, A r * ∏ i : Fin d,
-          fourier (r i : ℤ) (((k i : ℝ) / (N i : ℝ) : ℝ) : UnitAddCircle) := by
+          AddCircle.fourier (r i : ℤ) (((k i : ℝ) / (N i : ℝ) : ℝ) : UnitAddCircle) := by
     let g : ↥R → (Fin d → ℤ) → ℂ := fun r q ↦
-      (mFourierCoeff (fun z ↦ (f z : ℂ)) (shift r.1 q) * ∏ i : Fin d, μ i (shift r.1 q i)) *
-        ∏ i : Fin d, fourier (r.1 i : ℤ) (((k i : ℝ) / (N i : ℝ) : ℝ) : UnitAddCircle)
+      (mFourierCoeff (fun z ↦ (f z : ℂ)) (shift r.val q) * ∏ i : Fin d, μ i (shift r.val q i)) *
+        ∏ i : Fin d,
+          AddCircle.fourier (r.val i : ℤ) (((k i : ℝ) / (N i : ℝ) : ℝ) : UnitAddCircle)
     have hrow (r : ↥R) : HasSum (g r)
-        (A r.1 * ∏ i : Fin d, fourier (r.1 i : ℤ) (((k i : ℝ) / (N i : ℝ) : ℝ) : UnitAddCircle)) :=
-      (hS_r r.1 r.2).1.hasSum.mul_right _
+        (A r.val * ∏ i : Fin d,
+          AddCircle.fourier (r.val i : ℤ) (((k i : ℝ) / (N i : ℝ) : ℝ) : UnitAddCircle)) :=
+      (hS_r r.val r.property).1.hasSum.mul_right _
     have hsumm_p : Summable (fun p : ↥R × (Fin d → ℤ) ↦ g p.1 p.2) := by
       refine Summable.of_norm ?_
       rw [summable_prod_of_nonneg (fun _ ↦ norm_nonneg _)]
-      refine ⟨fun r ↦ (hS_r r.1 r.2).1.norm.congr fun q ↦ ?_, hasSum_fintype _ |>.summable⟩
+      refine ⟨fun r ↦ (hS_r r.val r.property).1.norm.congr fun q ↦ ?_,
+        hasSum_fintype _ |>.summable⟩
       simp only [g, shift, norm_mul, norm_prod, norm_fourier_eq_one, Finset.prod_const_one, mul_one]
     rw [← e.tsum_eq]
     have hbody (p : ↥R × (Fin d → ℤ)) :
         mFourierCoeff (fun z ↦ (f z : ℂ)) (e p) * (∏ i : Fin d, μ i (e p i)) *
-            ∏ i : Fin d, fourier (e p i) (((k i : ℝ) / (N i : ℝ) : ℝ) : UnitAddCircle) =
+            ∏ i : Fin d,
+              AddCircle.fourier (e p i) (((k i : ℝ) / (N i : ℝ) : ℝ) : UnitAddCircle) =
           g p.1 p.2 := by
-      change (mFourierCoeff (fun z ↦ (f z : ℂ)) (shift p.1.1 p.2) *
-          ∏ i : Fin d, μ i (shift p.1.1 p.2 i)) *
-          ∏ i : Fin d, fourier (shift p.1.1 p.2 i) (((k i : ℝ) / (N i : ℝ) : ℝ) : UnitAddCircle) = _
+      change (mFourierCoeff (fun z ↦ (f z : ℂ)) (shift p.1.val p.2) *
+          ∏ i : Fin d, μ i (shift p.1.val p.2 i)) *
+          ∏ i : Fin d,
+            AddCircle.fourier (shift p.1.val p.2 i)
+              (((k i : ℝ) / (N i : ℝ) : ℝ) : UnitAddCircle) = _
       congr 1; exact Finset.prod_congr rfl fun i _ ↦ fourier_int_mul_div_self (hN i) _ _ _
     simp_rw [hbody]
     rw [hsumm_p.tsum_prod' (fun r ↦ (hrow r).summable), tsum_fintype]
     simp_rw [fun r ↦ (hrow r).tsum_eq, Finset.univ_eq_attach]
     exact Finset.sum_attach (s := R) (f := fun r ↦ A r *
-      ∏ i : Fin d, fourier (r i : ℤ) (((k i : ℝ) / (N i : ℝ) : ℝ) : UnitAddCircle))
+      ∏ i : Fin d, AddCircle.fourier (r i : ℤ) (((k i : ℝ) / (N i : ℝ) : ℝ) : UnitAddCircle))
   simp_rw [htsum_eq_dft]
   rw [discrete_parseval N hN A]
   have hE_ne_top (r : Fin d → ℕ) :
@@ -1274,8 +1293,8 @@ private theorem univarFaberDiffSymbol_tail_bound (j : ℕ) {m : ℤ} {n : ℕ}
     _ = 4 * (2 : ℝ) ^ (-(4 * (j : ℤ))) * (((n + 1 : ℕ) : ℝ) ^ 4)⁻¹ := by
         rw [← hpow4, mul_pow, div_eq_mul_inv, mul_inv]; ring
 
-/-- **Univariate aliased second-difference decay** (`\label{thm:mb-sobolev-second-diff}(2)`):
-for every `j : ℕ` and `0 ≤ r < 2 ^ j`,
+/-- **Univariate aliased second-difference decay** (`(2)`):
+for every `j: ℕ` and `0 ≤ r < 2 ^ j`,
 `∑_{q ∈ ℤ} |μ_j(r + 2^j q)|² / (1 + (r + 2^j q)²)² ≤ 144 * 2^(-4 j)`. -/
 theorem tsum_univarFaberDiffSymbol_div_le (j : ℕ) {r : ℕ} (hr : r < 2 ^ j) :
     ∑' q : ℤ,
@@ -1344,8 +1363,8 @@ theorem tsum_univarFaberDiffSymbol_div_le (j : ℕ) {r : ℕ} (hr : r < 2 ^ j) :
     ← ENNReal.ofReal_add (by positivity) (by positivity)]
   congr 1; ring
 
-/-- **`H^2_mix` second-difference `L²` bound** (`\label{thm:mb-sobolev-second-diff}(3)`):
-for every `j : Fin d → ℤ` with `∀ i, -1 ≤ j i`, and every continuous `f` with
+/-- **`H^2_mix` second-difference `L²` bound** (`(3)`):
+for every `j: Fin d → ℤ` with `∀ i, -1 ≤ j i`, and every continuous `f` with
 `‖f‖_{H^2_mix} < ∞`,
 `2 ^ (3 * ∑ i, j i) * ∑ k ∈ 𝔹_j, |d_{j, k}(f)|² ≤ 144 ^ d * ‖f‖_{H^2_mix}²`. -/
 theorem mixedSobolev_two_secondDiff_l2_bound (j : Fin d → ℤ) (hj : ∀ i : Fin d, -1 ≤ j i)
@@ -1381,7 +1400,8 @@ theorem mixedSobolev_two_secondDiff_l2_bound (j : Fin d → ℤ) (hj : ∀ i : F
           ‖∑' m : Fin d → ℤ,
             mFourierCoeff (fun z ↦ (f z : ℂ)) m *
               (∏ i : Fin d, univarFaberDiffSymbol (j i) (m i)) *
-              ∏ i : Fin d, fourier (m i) (((k i : ℝ) / (N i : ℝ) : ℝ) : UnitAddCircle)‖ ^ 2 := by
+              ∏ i : Fin d,
+                AddCircle.fourier (m i) (((k i : ℝ) / (N i : ℝ) : ℝ) : UnitAddCircle)‖ ^ 2 := by
     rw [mixedFaberGridBox_def]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     rw [← mixedSecondDiffCoeff_eq_tsum_mFourierCoeff (s := 2) (by norm_num) j k hf_cont hf,
@@ -1416,7 +1436,8 @@ theorem mixedSobolev_two_secondDiff_l2_bound (j : Fin d → ℤ) (hj : ∀ i : F
           ‖∑' m : Fin d → ℤ,
             mFourierCoeff (fun z ↦ (f z : ℂ)) m *
               (∏ i : Fin d, univarFaberDiffSymbol (j i) (m i)) *
-              ∏ i : Fin d, fourier (m i) (((k i : ℝ) / (N i : ℝ) : ℝ) : UnitAddCircle)‖ ^ 2
+              ∏ i : Fin d,
+                AddCircle.fourier (m i) (((k i : ℝ) / (N i : ℝ) : ℝ) : UnitAddCircle)‖ ^ 2
       ≤ ((2 : ℝ) ^ (3 * ∑ i : Fin d, j i) * (∏ i : Fin d, (N i : ℝ) * B i)) *
           (mixedSobolevENorm 2 f).toReal ^ 2 := by
         rw [mul_assoc]; exact mul_le_mul_of_nonneg_left hali (zpow_nonneg zero_le_two _)

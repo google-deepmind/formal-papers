@@ -39,6 +39,11 @@ slack `γ > 0`.
   floor `q_min` yielding tilted parameters `λ_D` across `[k * βMin, k * (1 - ε₀)]`.
 - `SimpleGraph.exists_simpleTwoCoreConfigs_lower_bound`: main asymptotic lower bound on the number
   of simple `k`-left-regular 2-core configurations.
+
+## References
+
+* Megha Khosla, Avishek Anand, *Revisiting the Auction Algorithm for Weighted Bipartite Perfect
+  Matchings*, arXiv:2101.07155 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -431,11 +436,11 @@ private lemma card_pair_same_vertex {e v k D : ℕ} {d : Fin v → ℕ}
         Finset.card_erase_of_mem (Finset.mem_univ p.1), Finset.card_univ, Fintype.card_sigma]
       simp only [Fintype.card_fin, hsum]; omega
     let f : {σ : HalfEdgeEquiv e v k d // σ a = p.1 ∧ σ b = p.2} → (A ≃ B) := fun ⟨σ, ha, hb⟩ ↦
-      { toFun := fun x ↦ ⟨σ x.1, fun h ↦ x.2.1 (σ.injective (h.trans ha.symm)),
-          fun h ↦ x.2.2 (σ.injective (h.trans hb.symm))⟩
-        invFun := fun y ↦ ⟨σ.symm y.1,
-          fun h ↦ y.2.1 ((σ.apply_symm_apply y.1).symm.trans ((congrArg σ h).trans ha)),
-          fun h ↦ y.2.2 ((σ.apply_symm_apply y.1).symm.trans ((congrArg σ h).trans hb))⟩
+      { toFun := fun x ↦ ⟨σ x.val, fun h ↦ x.property.1 (σ.injective (h.trans ha.symm)),
+          fun h ↦ x.property.2 (σ.injective (h.trans hb.symm))⟩
+        invFun := fun y ↦ ⟨σ.symm y.val,
+          fun h ↦ y.property.1 ((σ.apply_symm_apply y.val).symm.trans ((congrArg σ h).trans ha)),
+          fun h ↦ y.property.2 ((σ.apply_symm_apply y.val).symm.trans ((congrArg σ h).trans hb))⟩
         left_inv := fun _ ↦ Subtype.ext (by simp)
         right_inv := fun _ ↦ Subtype.ext (by simp) }
     have hle := Fintype.card_le_of_injective f fun ⟨σ₁, ha₁, hb₁⟩ ⟨σ₂, ha₂, hb₂⟩ heq ↦
@@ -618,9 +623,9 @@ theorem card_simpleConfigs_with_degree_lower_bound {e v k D : ℕ} {d : Fin v �
           rw [← congrArg (fun g : KLeftRegularConfig e v k ↦ (g u).val) hcfg]
           exact Finset.mem_image_of_mem _ (Finset.mem_univ r)
         have hex_r : ∀ (j : Fin v) (u : {u : Fin e // j ∈ (f u).val}),
-            ∃ r : Fin k, (σ (u.1, r)).1 = j := fun j u ↦ by
+            ∃ r : Fin k, (σ (u.val, r)).1 = j := fun j u ↦ by
           obtain ⟨r, _, hr⟩ := Finset.mem_image.mp
-            ((congrArg (fun g : KLeftRegularConfig e v k ↦ (g u.1).val) hcfg) ▸ u.2)
+            ((congrArg (fun g : KLeftRegularConfig e v k ↦ (g u.val).val) hcfg) ▸ u.property)
           exact ⟨r, hr⟩
         (fun u ↦ Equiv.ofBijective (fun r : Fin k ↦ ⟨(σ (u, r)).1, hmem_f u r⟩)
           ((Fintype.bijective_iff_injective_and_card _).mpr ⟨fun _ _ h ↦
@@ -628,7 +633,7 @@ theorem card_simpleConfigs_with_degree_lower_bound {e v k D : ℕ} {d : Fin v �
               (f u).card_eq]⟩),
          fun j ↦ Equiv.ofBijective
           (fun u : {u : Fin e // j ∈ (f u).val} ↦
-            Fin.cast (congrArg d (hex_r j u).choose_spec) (σ (u.1, (hex_r j u).choose)).2)
+            Fin.cast (congrArg d (hex_r j u).choose_spec) (σ (u.val, (hex_r j u).choose)).2)
           ((Fintype.bijective_iff_injective_and_card _).mpr ⟨fun ⟨u₁, hu₁⟩ ⟨u₂, hu₂⟩ hval ↦ by
             have h1 := (hex_r j ⟨u₁, hu₁⟩).choose_spec; have h2 := (hex_r j ⟨u₂, hu₂⟩).choose_spec
             have hv : ((σ (u₁, (hex_r j ⟨u₁, hu₁⟩).choose)).2 : ℕ) =
@@ -998,7 +1003,7 @@ private lemma div_exp_pow_le_factorial (n : ℕ) :
             push_cast; field_simp [hn_pos.ne']; ring
           linarith [Real.add_one_le_exp (1 / (n : ℝ))]
         exact (pow_le_pow_left₀ (by positivity) h1 n).trans
-          (by rw [← Real.exp_nat_mul, mul_one_div_cancel hn_pos.ne'])
+          (by rw [← Real.exp_natCast_mul, mul_one_div_cancel hn_pos.ne'])
       rw [Nat.factorial_succ, Nat.cast_mul, pow_succ',
         show (((n + 1 : ℕ) : ℝ) / Real.exp 1) ^ n =
           (((n + 1 : ℕ) : ℝ) / (n : ℝ)) ^ n * ((n : ℝ) / Real.exp 1) ^ n by
@@ -1020,7 +1025,7 @@ private lemma factorial_le_exp_mul_div_exp_pow {n : ℕ} (hn : 1 ≤ n) :
         linarith [Real.add_one_le_exp (-1 / ((n + 1 : ℕ) : ℝ))]
       have hpow : ((n : ℝ) / ((n + 1 : ℕ) : ℝ)) ^ (n + 1) ≤ Real.exp (-1) :=
         (pow_le_pow_left₀ (by positivity) h1 (n + 1)).trans_eq
-          (by rw [← Real.exp_nat_mul, mul_div_cancel₀ (-1 : ℝ) hn1_pos.ne'])
+          (by rw [← Real.exp_natCast_mul, mul_div_cancel₀ (-1 : ℝ) hn1_pos.ne'])
       rw [div_pow, Real.exp_neg, div_le_iff₀ (pow_pos hn1_pos (n + 1))] at hpow
       have hmul := mul_le_mul_of_nonneg_left hpow he_pos.le
       rwa [← mul_assoc, mul_inv_cancel₀ he_pos.ne', one_mul] at hmul
@@ -1042,25 +1047,26 @@ private lemma card_degSeqs_lower {v D : ℕ} {cnt : ℕ → ℕ}
     (hsum : ∑ c ∈ Finset.Icc 2 D, cnt c = v) :
     v.factorial ≤ (degSeqsFinset v D cnt).card * ∏ c ∈ Finset.Icc 2 D, (cnt c).factorial := by
   classical
-  have hcard : Fintype.card (Fin v) = Fintype.card (Σ c : Finset.Icc 2 D, Fin (cnt c.1)) := by
+  have hcard : Fintype.card (Fin v) = Fintype.card (Σ c : Finset.Icc 2 D, Fin (cnt c.val)) := by
     rw [Fintype.card_fin, Fintype.card_sigma]; simp only [Fintype.card_fin]
     exact hsum.symm.trans (Finset.sum_coe_sort (Finset.Icc 2 D) cnt).symm
-  let e₀ : Fin v ≃ Σ c : Finset.Icc 2 D, Fin (cnt c.1) := Fintype.equivOfCardEq hcard
+  let e₀ : Fin v ≃ Σ c : Finset.Icc 2 D, Fin (cnt c.val) := Fintype.equivOfCardEq hcard
   let d₀ : Fin v → Fin (D + 1) := fun j ↦
-    ⟨(e₀ j).1.1, Nat.lt_succ_of_le (Finset.mem_Icc.mp (e₀ j).1.2).2⟩
+    ⟨(e₀ j).1.val, Nat.lt_succ_of_le (Finset.mem_Icc.mp (e₀ j).1.property).2⟩
   have hd₀_mem : d₀ ∈ degSeqsFinset v D cnt := by
-    refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun j ↦ (Finset.mem_Icc.mp (e₀ j).1.2).1,
+    refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun j ↦ (Finset.mem_Icc.mp
+        (e₀ j).1.property).1,
       fun c hc2 ↦ ?_⟩
-    have hcIcc : (c : ℕ) ∈ Finset.Icc 2 D := Finset.mem_Icc.mpr ⟨hc2, Nat.lt_succ_iff.mp c.2⟩
+    have hcIcc : (c : ℕ) ∈ Finset.Icc 2 D := Finset.mem_Icc.mpr ⟨hc2, Nat.lt_succ_iff.mp c.isLt⟩
     have heq : (Finset.univ.filter fun j : Fin v ↦ d₀ j = c) =
         (Finset.univ : Finset (Fin (cnt c))).image (e₀.symm ∘ Sigma.mk ⟨(c : ℕ), hcIcc⟩) := by
       ext j; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image,
         Function.comp_apply]
       refine ⟨fun h ↦ ?_, fun ⟨t, ht⟩ ↦ by subst ht; exact Fin.ext (by simp [d₀])⟩
       have hc1 : (e₀ j).1 = ⟨(c : ℕ), hcIcc⟩ := Subtype.ext (congrArg Fin.val h)
-      refine ⟨Fin.cast (congrArg (fun x : Finset.Icc 2 D ↦ cnt x.1) hc1) (e₀ j).2, ?_⟩
+      refine ⟨Fin.cast (congrArg (fun x : Finset.Icc 2 D ↦ cnt x.val) hc1) (e₀ j).2, ?_⟩
       apply e₀.injective; rw [e₀.apply_symm_apply]
-      exact sigma_fin_cast_mk (f := fun x : Finset.Icc 2 D ↦ cnt x.1) hc1
+      exact sigma_fin_cast_mk (f := fun x : Finset.Icc 2 D ↦ cnt x.val) hc1
     rw [heq, Finset.card_image_of_injective _ (e₀.symm.injective.comp sigma_mk_injective),
       Finset.card_fin]
   have hcomp_mem : ∀ π : Equiv.Perm (Fin v), (d₀ ∘ π) ∈ degSeqsFinset v D cnt := fun π ↦ by
@@ -1075,7 +1081,8 @@ private lemma card_degSeqs_lower {v D : ℕ} {cnt : ℕ → ℕ}
       (Finset.univ.filter fun π : Equiv.Perm (Fin v) ↦ d₀ ∘ π = d).card ≤
         ∏ c ∈ Finset.Icc 2 D, (cnt c).factorial := fun d hd ↦ by
     have h0 := (Finset.mem_filter.mp hd₀_mem).2; have hd' := (Finset.mem_filter.mp hd).2
-    set T := ∀ c : Finset.Icc 2 D, {j : Fin v // (d j : ℕ) = c.1} ≃ {j : Fin v // (d₀ j : ℕ) = c.1}
+    set T := ∀ c : Finset.Icc 2 D, {j : Fin v // (d j : ℕ) = c.val} ≃ {j : Fin v // (d₀ j : ℕ) =
+        c.val}
     let Ψ : {π : Equiv.Perm (Fin v) // d₀ ∘ π = d} → T := fun ⟨π, hπ⟩ c ↦
       { toFun := fun ⟨j, hj⟩ ↦ ⟨π j, (congrArg Fin.val (congrFun hπ j)).trans hj⟩
         invFun := fun ⟨j, hj⟩ ↦ ⟨π.symm j, (congrArg Fin.val (show d (π.symm j) = d₀ j by
@@ -1084,16 +1091,16 @@ private lemma card_degSeqs_lower {v D : ℕ} {cnt : ℕ → ℕ}
         right_inv := fun _ ↦ Subtype.ext (by simp) }
     have hle := Fintype.card_le_of_injective Ψ fun ⟨π₁, _⟩ ⟨π₂, _⟩ heq ↦
       Subtype.ext <| Equiv.ext fun j ↦ congrArg Subtype.val (Equiv.congr_fun (congrFun heq
-        ⟨(d j : ℕ), Finset.mem_Icc.mpr ⟨hd'.1 j, Nat.lt_succ_iff.mp (d j).2⟩⟩) ⟨j, rfl⟩)
+        ⟨(d j : ℕ), Finset.mem_Icc.mpr ⟨hd'.1 j, Nat.lt_succ_iff.mp (d j).isLt⟩⟩) ⟨j, rfl⟩)
     have hcardT : Fintype.card T = ∏ c ∈ Finset.Icc 2 D, (cnt c).factorial := by
       rw [Fintype.card_pi, ← Finset.prod_coe_sort (Finset.Icc 2 D) (fun c ↦ (cnt c).factorial)]
       refine Finset.prod_congr rfl fun c _ ↦ ?_
-      let cf : Fin (D + 1) := ⟨c.1, Nat.lt_succ_of_le (Finset.mem_Icc.mp c.2).2⟩
-      have hcf2 : 2 ≤ (cf : ℕ) := (Finset.mem_Icc.mp c.2).1
-      have hc1 : Fintype.card {j : Fin v // (d j : ℕ) = c.1} = cnt c.1 := by
+      let cf : Fin (D + 1) := ⟨c.val, Nat.lt_succ_of_le (Finset.mem_Icc.mp c.property).2⟩
+      have hcf2 : 2 ≤ (cf : ℕ) := (Finset.mem_Icc.mp c.property).1
+      have hc1 : Fintype.card {j : Fin v // (d j : ℕ) = c.val} = cnt c.val := by
         rw [Fintype.card_subtype, ← hd'.2 cf hcf2]
         exact congrArg Finset.card (by ext j; simp [Fin.ext_iff, cf])
-      have hc2 : Fintype.card {j : Fin v // (d₀ j : ℕ) = c.1} = cnt c.1 := by
+      have hc2 : Fintype.card {j : Fin v // (d₀ j : ℕ) = c.val} = cnt c.val := by
         rw [Fintype.card_subtype, ← h0.2 cf hcf2]
         exact congrArg Finset.card (by ext j; simp [Fin.ext_iff, cf])
       rw [card_equiv_of_card_eq (hc1.trans hc2.symm), hc1]
@@ -1286,7 +1293,8 @@ private lemma multinomial_prob_lower {v D : ℕ} {cnt : ℕ → ℕ} {q : ℕ �
   have hexp_bound : Real.exp (-((D : ℝ) ^ 3)) ≤ (v : ℝ) ^ v * P_q / P_n := by
     refine ((Real.exp_le_exp.mpr hlog_bound).trans_eq <| (Real.exp_sum ..).trans <|
       Finset.prod_congr rfl fun c hc ↦ by
-        rw [Real.exp_nat_mul, Real.exp_log (div_pos (mul_pos hv_pos (hq_min.trans_le (hq_lb c hc)))
+        rw [Real.exp_natCast_mul, Real.exp_log (div_pos (mul_pos hv_pos (hq_min.trans_le
+            (hq_lb c hc)))
           (Nat.cast_pos.mpr (hcnt_pos c hc)))]).trans_eq ?_
     rw [show ∏ c ∈ Finset.Icc 2 D, ((v : ℝ) * q c / (cnt c : ℝ)) ^ (cnt c) =
         (∏ c ∈ Finset.Icc 2 D, (v : ℝ) ^ (cnt c) * (q c) ^ (cnt c)) / P_n by
@@ -1388,7 +1396,7 @@ theorem exists_simpleTwoCoreConfigs_lower_bound
       fun d hd ↦ by
     have hd_ge2 := (Finset.mem_filter.mp hd).2.1; have hd_cnt := (Finset.mem_filter.mp hd).2.2
     have hd_mem : ∀ j : Fin v, (d j : ℕ) ∈ Finset.Icc 2 D := fun j ↦
-      Finset.mem_Icc.mpr ⟨hd_ge2 j, Nat.lt_succ_iff.mp (d j).2⟩
+      Finset.mem_Icc.mpr ⟨hd_ge2 j, Nat.lt_succ_iff.mp (d j).isLt⟩
     have hd_cnt_nat : ∀ c ∈ Finset.Icc 2 D,
         (Finset.univ.filter fun j : Fin v ↦ (d j : ℕ) = c).card = cnt c := fun c hc ↦ by
       let cf : Fin (D + 1) := ⟨c, Nat.lt_succ_of_le (Finset.mem_Icc.mp hc).2⟩
@@ -1406,7 +1414,7 @@ theorem exists_simpleTwoCoreConfigs_lower_bound
           Finset.prod_const, hd_cnt_nat c hc]
     rw [← hprod_eq]
     exact card_simpleConfigs_with_degree_lower_bound (d := fun j ↦ (d j : ℕ)) hk hD2
-      (fun j ↦ Nat.lt_succ_iff.mp (d j).2) hd_sum hN
+      (fun j ↦ Nat.lt_succ_iff.mp (d j).isLt) hd_sum hN
   have hsum_deg : (DegSeqs.card : ℝ) * (c_sw * ((k * e).factorial : ℝ) / P_cfac) ≤
       (Simple2.card : ℝ) * ((k.factorial : ℝ) ^ e) := by
     have h1 := Finset.sum_le_sum hper_deg
@@ -1427,8 +1435,8 @@ theorem exists_simpleTwoCoreConfigs_lower_bound
       (twoCoreTruncPoly D lam) ^ v / lam ^ (k * e) := by
     have hvr : (v : ℝ) * r = ((k * e : ℕ) : ℝ) := by
       dsimp only [r]; rw [Nat.cast_mul]; field_simp [hv_pos.ne']
-    rw [mul_sub, Real.exp_sub, Real.exp_nat_mul, Real.exp_log hP_pos,
-      ← mul_assoc, hvr, Real.exp_nat_mul, Real.exp_log hlam_pos]
+    rw [mul_sub, Real.exp_sub, Real.exp_natCast_mul, Real.exp_log hP_pos,
+      ← mul_assoc, hvr, Real.exp_natCast_mul, Real.exp_log hlam_pos]
   have hmult := multinomial_prob_lower hD4 hv1 hq_pos hlam_q hq_sum hcnt_pos hcnt_sum hcnt_err hv_q
   have hcfac_pos : (0 : ℝ) < P_cfac :=
     Finset.prod_pos fun c _ ↦ pow_pos (Nat.cast_pos.mpr (Nat.factorial_pos c)) _

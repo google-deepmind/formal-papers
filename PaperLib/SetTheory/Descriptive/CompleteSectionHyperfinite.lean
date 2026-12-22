@@ -50,6 +50,11 @@ witnesses and hypothesis-sharpness counterexamples on `ℤ` and Cantor space `�
   `Descriptive.isHyperfiniteBorel_eZero_saturation_singleton`,
   `Descriptive.complete_section_top_cantor_not_isHyperfiniteBorel`: concrete `0`-axiom positive and
   sharpness witnesses on `ℤ` and `ℕ → Bool`.
+
+## References
+
+* Ruijun Wang, *Finite Borel asymptotic dimension of bounded-to-one commutative monoid actions*,
+  arXiv:2609.17177 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -91,8 +96,8 @@ theorem IsHyperfiniteBorel.of_subset.{u} {X : Type u} [MeasurableSpace X] {E : S
     (hEB : (E.comap (Subtype.val : B → X)).IsHyperfiniteBorel) :
     (E.comap (Subtype.val : A → X)).IsHyperfiniteBorel :=
   IsHyperfiniteBorel.of_injective_borelReduction
-    (f := fun x : A ↦ (⟨x.1, hAB x.2⟩ : B))
-    (measurable_subtype_coe.subtype_mk)
+    (f := fun x : A ↦ (⟨x.val, hAB x.property⟩ : B))
+    (measurable_subtypeVal.subtype_mk)
     (fun _ _ h ↦ Subtype.ext (congrArg (Subtype.val : B → X) h))
     (fun _ _ ↦ Iff.rfl)
     hEB
@@ -124,54 +129,54 @@ theorem IsHyperfiniteBorel.of_measurableSet_saturation.{u}
     rw [hS_eq]
     exact MeasurableSet.iUnion fun n ↦ hg_meas n hA
   refine ⟨hS_meas, ?_⟩
-  have hex_hit : ∀ x : S, ∃ n : ℕ, g n x.1 ∈ A := fun x ↦ by
-    obtain ⟨a, haA, hxa⟩ := x.2
-    obtain ⟨n, rfl⟩ := (hgen x.1 a).mp hxa
+  have hex_hit : ∀ x : S, ∃ n : ℕ, g n x.val ∈ A := fun x ↦ by
+    obtain ⟨a, haA, hxa⟩ := x.property
+    obtain ⟨n, rfl⟩ := (hgen x.val a).mp hxa
     exact ⟨n, haA⟩
   let m₀ : S → ℕ := fun x ↦ @Nat.find _ (Classical.decPred _) (hex_hit x)
-  have hm₀_mem : ∀ x : S, g (m₀ x) x.1 ∈ A := fun x ↦
+  have hm₀_mem : ∀ x : S, g (m₀ x) x.val ∈ A := fun x ↦
     @Nat.find_spec _ (Classical.decPred _) (hex_hit x)
   have hm₀_meas : Measurable m₀ := by
     classical
     refine measurable_to_countable' fun k ↦ ?_
     have hpre : m₀ ⁻¹' {k} =
-        {x : S | g k x.1 ∈ A} \ ⋃ j < k, {x : S | g j x.1 ∈ A} := by
+        {x : S | g k x.val ∈ A} \ ⋃ j < k, {x : S | g j x.val ∈ A} := by
       ext x
       simp [m₀, Nat.find_eq_iff]
     rw [hpre]
-    refine (((hg_meas k).comp measurable_subtype_coe) hA).diff ?_
+    refine (((hg_meas k).comp measurable_subtypeVal) hA).diff ?_
     exact MeasurableSet.iUnion fun j ↦ MeasurableSet.iUnion fun _ ↦
-      ((hg_meas j).comp measurable_subtype_coe) hA
-  let π : S → A := fun x ↦ ⟨g (m₀ x) x.1, hm₀_mem x⟩
+      ((hg_meas j).comp measurable_subtypeVal) hA
+  let π : S → A := fun x ↦ ⟨g (m₀ x) x.val, hm₀_mem x⟩
   have hπ_meas : Measurable π := by
     refine Measurable.subtype_mk ?_
     intro B hB
-    have hpre : (fun x : S ↦ g (m₀ x) x.1) ⁻¹' B =
-        ⋃ k : ℕ, (m₀ ⁻¹' {k}) ∩ ((fun x : S ↦ g k x.1) ⁻¹' B) := by
+    have hpre : (fun x : S ↦ g (m₀ x) x.val) ⁻¹' B =
+        ⋃ k : ℕ, (m₀ ⁻¹' {k}) ∩ ((fun x : S ↦ g k x.val) ⁻¹' B) := by
       ext x
       simp
     rw [hpre]
     exact MeasurableSet.iUnion fun k ↦
       (hm₀_meas (measurableSet_singleton k)).inter
-        (((hg_meas k).comp measurable_subtype_coe) hB)
-  have hπ_rel : ∀ x : S, E x.1 (π x).1 := fun x ↦
-    (hgen x.1 (g (m₀ x) x.1)).mpr ⟨m₀ x, rfl⟩
-  let idx : S → ℕ := fun x ↦ borelPairIndex g (π x).1 x.1
+        (((hg_meas k).comp measurable_subtypeVal) hB)
+  have hπ_rel : ∀ x : S, E x.val (π x).val := fun x ↦
+    (hgen x.val (g (m₀ x) x.val)).mpr ⟨m₀ x, rfl⟩
+  let idx : S → ℕ := fun x ↦ borelPairIndex g (π x).val x.val
   have hidx_meas : Measurable idx :=
     (measurable_borelPairIndex hg_meas).comp
-      ((measurable_subtype_coe.comp hπ_meas).prodMk measurable_subtype_coe)
-  have hidx_spec : ∀ x : S, g (idx x) (π x).1 = x.1 := fun x ↦
-    apply_borelPairIndex_eq ((hgen (π x).1 x.1).mp (E.symm (hπ_rel x)))
+      ((measurable_subtypeVal.comp hπ_meas).prodMk measurable_subtypeVal)
+  have hidx_spec : ∀ x : S, g (idx x) (π x).val = x.val := fun x ↦
+    apply_borelPairIndex_eq ((hgen (π x).val x.val).mp (E.symm (hπ_rel x)))
   let code : S → A × ℕ := fun y ↦ (π y, idx y)
   have hcode_inj : Injective code := by
     intro y₁ y₂ heq
-    have hπ_eq : (π y₁).1 = (π y₂).1 := congrArg (fun p : A × ℕ ↦ p.1.1) heq
+    have hπ_eq : (π y₁).val = (π y₂).val := congrArg (fun p : A × ℕ ↦ p.1.val) heq
     have hidx_eq : idx y₁ = idx y₂ := congrArg Prod.snd heq
     apply Subtype.ext
     calc
-      y₁.1 = g (idx y₁) (π y₁).1 := (hidx_spec y₁).symm
-      _ = g (idx y₂) (π y₂).1 := by rw [hidx_eq, hπ_eq]
-      _ = y₂.1 := hidx_spec y₂
+      y₁.val = g (idx y₁) (π y₁).val := (hidx_spec y₁).symm
+      _ = g (idx y₂) (π y₂).val := by rw [hidx_eq, hπ_eq]
+      _ = y₂.val := hidx_spec y₂
   obtain ⟨H, hH⟩ := hEA.exists_hasFiniteBorelExhaustion
   refine IsHyperfiniteBorel.of_exists_isFiniteBorel
     (F := saturationStageSetoid H π idx) ?_ ?_ ?_
@@ -179,13 +184,13 @@ theorem IsHyperfiniteBorel.of_measurableSet_saturation.{u}
     rw [isFiniteBorel_iff, isBorel_iff]
     refine ⟨?_, fun x ↦ ?_⟩
     · have hdiag : MeasurableSet {p : S × S | p.1 = p.2} := by
-        have heq_d : {p : S × S | p.1 = p.2} = {p : S × S | p.1.1 = p.2.1} := by
+        have heq_d : {p : S × S | p.1 = p.2} = {p : S × S | p.1.val = p.2.val} := by
           ext ⟨u, v⟩
           simp [Subtype.ext_iff]
         rw [heq_d]
         exact Measurable.measurableSet_eq_of_standardBorel
-          (measurable_subtype_coe.comp measurable_fst)
-          (measurable_subtype_coe.comp measurable_snd)
+          (measurable_subtypeVal.comp measurable_fst)
+          (measurable_subtypeVal.comp measurable_snd)
       have hgraph : {p : S × S | saturationStageSetoid H π idx n p.1 p.2} =
           {p : S × S | p.1 = p.2} ∪
             ({p : S × S | idx p.1 ≤ n} ∩
@@ -228,8 +233,8 @@ theorem IsHyperfiniteBorel.of_measurableSet_saturation.{u}
       · exact (le_max_right _ _).trans (le_max_right _ _)
     · rintro ⟨n, hxy⟩
       rcases saturationStageSetoid_rel.mp hxy with rfl | ⟨_, _, hHxy⟩
-      · exact E.refl x.1
-      · have hπ_xy : E (π x).1 (π y).1 := (hH.rel_iff (π x) (π y)).mpr ⟨n, hHxy⟩
+      · exact E.refl x.val
+      · have hπ_xy : E (π x).val (π y).val := (hH.rel_iff (π x) (π y)).mpr ⟨n, hHxy⟩
         exact E.trans (hπ_rel x) (E.trans hπ_xy (E.symm (hπ_rel y)))
 
 /-- **Complete-section permanence of hyperfiniteness (JKL Proposition 1.3(iv))**: if `E` is a

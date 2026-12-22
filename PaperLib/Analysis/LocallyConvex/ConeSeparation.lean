@@ -1,9 +1,10 @@
 module
 
+public import TauCeti.Analysis.Convex.KreinMilman
 public import Mathlib.Algebra.Order.Monoid.Prod
 public import Mathlib.Analysis.Convex.KreinMilman
+public import Mathlib.Geometry.Convex.Cone.Basic
 
-import Mathlib.Analysis.Convex.Join
 import Mathlib.Analysis.Normed.Module.Convex
 
 /-!
@@ -17,9 +18,6 @@ following Bourbaki (*Topological Vector Spaces*, Ch. II, §7.1–§7.2 and §8.3
 
 - `IsCompact.exists_strongDual_slice_subset`: every extreme point of a compact convex set has a
   neighborhood basis of open half-space slices (Bourbaki, TVS, Ch. II, §7.1, Prop. 2).
-- `IsCompact.exists_mem_extremePoints_isMaxOn`, `IsCompact.exists_mem_extremePoints_isMinOn`:
-  every continuous real linear functional attains its maximum and minimum on a nonempty compact
-  set at extreme points (shifting the set into a closed half-space supported at an extreme point).
 - `ConvexCone.exists_continuousLinearMap_isCompact_base`: every locally compact, closed, pointed,
   salient convex cone admits a continuous linear functional strictly positive on all nonzero
   elements whose level set `{y ∈ C | l y = 1}` is a compact base (sole).
@@ -38,6 +36,11 @@ following Bourbaki (*Topological Vector Spaces*, Ch. II, §7.1–§7.2 and §8.3
   `ConvexCone.exists_extremePoint_separate_isCompact_positive_prod_real`,
   `ConvexCone.horizontalLineCone`, `ConvexCone.not_salient_horizontalLineCone`,
   `ConvexCone.not_exists_supporting_continuousLinearMap_horizontalLineCone`.
+
+## References
+
+* Malte Leimbach, Walter D. van Suijlekom, *Gromov--Hausdorff Convergence of Spectral
+  Truncations for Tori*, arXiv:2302.07877 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -48,82 +51,7 @@ open scoped Topology
 section MilmanAndSlices
 
 variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
-  [IsTopologicalAddGroup E] [ContinuousSMul ℝ E]
-
-private lemma isCompact_convexHull_union_aux {s t : Set E} (hs : Convex ℝ s) (ht : Convex ℝ t)
-    (hsc : IsCompact s) (htc : IsCompact t) : IsCompact (convexHull ℝ (s ∪ t)) := by
-  rcases s.eq_empty_or_nonempty with rfl | hs₀
-  · simpa [ht.convexHull_eq] using htc
-  rcases t.eq_empty_or_nonempty with rfl | ht₀
-  · simpa [hs.convexHull_eq] using hsc
-  have heq : convexJoin ℝ s t =
-      (fun p : ℝ × E × E ↦ p.2.1 + p.1 • (p.2.2 - p.2.1)) '' (Icc 0 1 ×ˢ s ×ˢ t) := by
-    ext z
-    simp only [mem_convexJoin, segment_eq_image', mem_image, Prod.exists, mem_prod]
-    exact ⟨fun ⟨x, hx, y, hy, θ, hθ, h⟩ ↦ ⟨θ, x, y, ⟨hθ, hx, hy⟩, h⟩,
-      fun ⟨θ, x, y, ⟨hθ, hx, hy⟩, h⟩ ↦ ⟨x, hx, y, hy, θ, hθ, h⟩⟩
-  rw [hs.convexHull_union ht hs₀ ht₀, heq]
-  exact (isCompact_Icc.prod (hsc.prod htc)).image (by fun_prop)
-
-private lemma isCompact_convexHull_iUnion_aux {ι : Type*} [Finite ι] {K : ι → Set E}
-    (hconv : ∀ i, Convex ℝ (K i)) (hcomp : ∀ i, IsCompact (K i)) :
-    IsCompact (convexHull ℝ (⋃ i, K i)) := by
-  classical
-  cases nonempty_fintype ι
-  suffices ∀ s : Finset ι, IsCompact (convexHull ℝ (⋃ i ∈ s, K i)) by
-    simpa using this Finset.univ
-  intro s
-  refine Finset.induction_on s (by simp) fun a s _ ih ↦ ?_
-  rw [Finset.set_biUnion_insert, ← convexHull_convexHull_union_right]
-  exact isCompact_convexHull_union_aux (hconv a) (convex_convexHull ℝ _) (hcomp a) ih
-
-private lemma extremePoints_closure_convexHull_subset_aux [LocallyConvexSpace ℝ E] [T2Space E]
-    {A : Set E} (hA : IsCompact A) (hK : IsCompact (closure (convexHull ℝ A))) :
-    (closure (convexHull ℝ A)).extremePoints ℝ ⊆ A := by
-  rcases A.eq_empty_or_nonempty with rfl | _
-  · simp
-  intro x₀ hx₀
-  rw [← hA.isClosed.closure_eq, mem_closure_iff_nhds]
-  intro U hU
-  have hpre : (fun v : E ↦ x₀ - v) ⁻¹' U ∈ 𝓝 (0 : E) :=
-    (continuous_const.sub continuous_id).continuousAt.preimage_mem_nhds (by simpa using hU)
-  obtain ⟨W, ⟨hW_nhds, hW_closed⟩, hW_sub⟩ := (closed_nhds_basis (0 : E)).mem_iff.mp hpre
-  obtain ⟨V₀, ⟨hV₀_nhds, hV₀_conv⟩, hV₀_sub⟩ :=
-    (LocallyConvexSpace.convex_basis_zero ℝ E).mem_iff.mp hW_nhds
-  let V : Set E := closure V₀
-  have hV_sub : V ⊆ (fun v : E ↦ x₀ - v) ⁻¹' U := (closure_minimal hV₀_sub hW_closed).trans hW_sub
-  have h0_int : (0 : E) ∈ interior V₀ := mem_interior_iff_mem_nhds.mpr hV₀_nhds
-  obtain ⟨s, hs_cov⟩ := hA.elim_finite_subcover (fun a : A ↦ (a.1 + ·) '' interior V₀)
-    (fun a ↦ (isOpenMap_add_left a.1) _ isOpen_interior)
-    (fun a ha ↦ mem_iUnion.mpr ⟨⟨a, ha⟩, 0, h0_int, by simp⟩)
-  let K : s → Set E := fun i ↦ closure (convexHull ℝ (A ∩ ((i.1.1 + ·) '' V)))
-  have hK_sub_cl : ∀ i : s, K i ⊆ closure (convexHull ℝ A) := fun _ ↦
-    closure_mono (convexHull_mono inter_subset_left)
-  have hK_comp : ∀ i : s, IsCompact (K i) := fun i ↦
-    hK.of_isClosed_subset isClosed_closure (hK_sub_cl i)
-  have hK_sub_trans : ∀ i : s, K i ⊆ (i.1.1 + ·) '' V := fun i ↦ by
-    have htr_conv : Convex ℝ ((i.1.1 + ·) '' V) := by
-      rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩ a b ha hb hab
-      refine ⟨a • x + b • y, hV₀_conv.closure hx hy ha hb hab, ?_⟩
-      dsimp only
-      linear_combination (norm := module) -hab • i.1.1
-    exact closure_minimal (convexHull_min inter_subset_right htr_conv)
-      ((Homeomorph.addLeft i.1.1).isClosedMap _ isClosed_closure)
-  have h_hull_eq : convexHull ℝ (⋃ i : s, K i) = closure (convexHull ℝ A) := by
-    refine Subset.antisymm
-      (convexHull_min (iUnion_subset hK_sub_cl) (convex_convexHull ℝ A).closure) ?_
-    have hC_comp :=
-      isCompact_convexHull_iUnion_aux (fun _ ↦ (convex_convexHull ℝ _).closure) hK_comp
-    refine closure_minimal (convexHull_min (fun a ha ↦ ?_) (convex_convexHull ℝ _))
-      hC_comp.isClosed
-    obtain ⟨i, hi_s, v, hv, rfl⟩ := mem_iUnion₂.mp (hs_cov ha)
-    exact subset_convexHull ℝ _ (mem_iUnion.mpr ⟨⟨i, hi_s⟩, subset_closure
-      (subset_convexHull ℝ _ ⟨ha, v, subset_closure (interior_subset hv), rfl⟩)⟩)
-  obtain ⟨i, hxi⟩ := mem_iUnion.mp (extremePoints_convexHull_subset (h_hull_eq ▸ hx₀))
-  obtain ⟨v, hvV, hv_eq⟩ := hK_sub_trans i hxi
-  exact ⟨i.1.1, (show x₀ - v = i.1.1 by rw [← hv_eq, add_sub_cancel_right]) ▸ hV_sub hvV, i.1.2⟩
-
-variable [LocallyConvexSpace ℝ E] [T2Space E]
+  [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [LocallyConvexSpace ℝ E] [T2Space E]
 
 /-- **Open half-space slice basis at extreme points:** if $x$ is an extreme point of a compact
 convex set $K$ in a Hausdorff locally convex real topological vector space and $U$ is an open
@@ -142,36 +70,13 @@ theorem IsCompact.exists_strongDual_slice_subset {K U : Set E} (hK : IsCompact K
     intro hxL
     have hx_extL : x ∈ L.extremePoints ℝ :=
       ⟨hxL, fun _ hy _ hz hseg ↦ hx.2 (hL_sub hy) (hL_sub hz) hseg⟩
-    have hxA : x ∈ A := extremePoints_closure_convexHull_subset_aux hA_comp hL_comp hx_extL
+    have hxA : x ∈ A :=
+      hA_comp.isClosed.closure_eq ▸
+        TauCeti.extremePoints_closure_convexHull_subset_closure hL_comp hx_extL
     exact hxA.2 hxU
   obtain ⟨l, α, hα_lt, hα_gt⟩ :=
     geometric_hahn_banach_point_closed (convex_convexHull ℝ A).closure isClosed_closure hxL
   exact ⟨l, α, hα_lt, fun y hy ↦ hα_gt y (subset_closure (subset_convexHull ℝ A hy))⟩
-
-/-- Every continuous real linear functional on a Hausdorff locally convex real topological vector
-space attains its maximum on a nonempty compact set at an extreme point. -/
-theorem IsCompact.exists_mem_extremePoints_isMaxOn {K : Set E} (hK : IsCompact K)
-    (hKne : K.Nonempty) (l : E →L[ℝ] ℝ) :
-    ∃ y ∈ K.extremePoints ℝ, ∀ z ∈ K, l z ≤ l y := by
-  obtain ⟨z₀, hz₀K, hz₀_max⟩ := hK.exists_isMaxOn hKne l.continuous.continuousOn
-  let M : Set E := l.toExposed K
-  have hM_exp : IsExposed ℝ K M := ContinuousLinearMap.toExposed.isExposed
-  have hM_comp : IsCompact M := hM_exp.isCompact hK
-  have hM_ne : M.Nonempty := ⟨z₀, hz₀K, fun y hy ↦ hz₀_max hy⟩
-  obtain ⟨y, hy⟩ := hM_comp.extremePoints_nonempty hM_ne
-  exact ⟨y, hM_exp.isExtreme.extremePoints_subset_extremePoints hy, (extremePoints_subset hy).2⟩
-
-/-- Every continuous real linear functional on a Hausdorff locally convex real topological vector
-space attains its minimum on a nonempty compact set at an extreme point; equivalently, the shifted
-set $K - x$ lies in the closed positive half-space $\{v \mid 0 \le l(v)\}$. -/
-theorem IsCompact.exists_mem_extremePoints_isMinOn {K : Set E} (hK : IsCompact K)
-    (hKne : K.Nonempty) (l : E →L[ℝ] ℝ) :
-    ∃ x ∈ K.extremePoints ℝ, ∀ y ∈ K, l x ≤ l y := by
-  obtain ⟨x, hx, hmax⟩ := hK.exists_mem_extremePoints_isMaxOn hKne (-l)
-  refine ⟨x, hx, fun y hy ↦ ?_⟩
-  have h := hmax y hy
-  simp only [neg_apply, neg_le_neg_iff] at h
-  exact h
 
 end MilmanAndSlices
 
@@ -285,7 +190,7 @@ theorem exists_continuousLinearMap_isCompact_base (C : ConvexCone ℝ E)
     exact ⟨⟨x, hxC⟩, hW_sub (hU_cl_sub hxU), rfl⟩
   have hK_closed : IsClosed K := isClosed_closure.inter hC_closed
   have hK_comp : IsCompact K :=
-    (hK₀_comp.image continuous_subtype_val).of_isClosed_subset hK_closed hK_sub
+    (hK₀_comp.image continuous_subtypeVal).of_isClosed_subset hK_closed hK_sub
   have hK_conv : Convex ℝ K := hU_conv.closure.inter C.convex
   have h0K : (0 : E) ∈ K := ⟨subset_closure h0U, hC_pointed⟩
   have h0_ext : (0 : E) ∈ K.extremePoints ℝ := by
@@ -410,7 +315,7 @@ theorem exists_extremePoint_separate_isCompact (C : ConvexCone ℝ E)
     have hge : 0 ≤ l (k - y) := hnonneg (k - y) hwC
     have hle : l (k - y) ≤ 0 := by
       rw [map_sub]
-      linarith [hy_max k hkK]
+      exact sub_nonpos.mpr (hy_max hkK)
     exact hstrict (k - y) hwC (le_antisymm hle hge)
   · rintro w rfl
     exact ⟨hC_pointed, y, extremePoints_subset hy_ext, sub_self y⟩

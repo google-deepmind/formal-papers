@@ -48,6 +48,8 @@ is definitionally equivalent to `T₁` and agrees with `T₂` on all `L₂₀`-r
   Cambridge University Press, `doi:10.1017/cbo9780511551574`.
 - Wilfrid Hodges (1997), *A Shorter Model Theory*, Cambridge University Press,
   ISBN `0-521-58713-1`.
+* Patrick Lutz, James Walsh, *A theory satisfying a strong version of Tennenbaum's theorem*,
+  arXiv:2309.11598 (2023) (source licensed under CC BY 4.0).
 -/
 
 universe u u₁ u₂ v v₁ v₂ w
@@ -85,7 +87,7 @@ lemma finListSublang_relations {L : Language.{u, v}}
 instance instFiniteSigmaFunctionsFinListSublang {L : Language.{u, v}}
     (lF : List (Σ n, L.Functions n)) (lR : List (Σ n, L.Relations n)) :
     Finite (Σ n, (finListSublang lF lR).Functions n) :=
-  Finite.of_injective (fun s : Σ n, (finListSublang lF lR).Functions n ↦ s.2.1)
+  Finite.of_injective (fun s : Σ n, (finListSublang lF lR).Functions n ↦ s.2.val)
     fun ⟨_, i₁, h₁⟩ ⟨_, i₂, h₂⟩ heq ↦ by
       have hi : i₁ = i₂ := heq
       subst hi; cases h₁.symm.trans h₂; rfl
@@ -94,7 +96,7 @@ instance instFiniteSigmaFunctionsFinListSublang {L : Language.{u, v}}
 instance instFiniteSigmaRelationsFinListSublang {L : Language.{u, v}}
     (lF : List (Σ n, L.Functions n)) (lR : List (Σ n, L.Relations n)) :
     Finite (Σ n, (finListSublang lF lR).Relations n) :=
-  Finite.of_injective (fun s : Σ n, (finListSublang lF lR).Relations n ↦ s.2.1)
+  Finite.of_injective (fun s : Σ n, (finListSublang lF lR).Relations n ↦ s.2.val)
     fun ⟨_, i₁, h₁⟩ ⟨_, i₂, h₂⟩ heq ↦ by
       have hi : i₁ = i₂ := heq
       subst hi; cases h₁.symm.trans h₂; rfl
@@ -103,20 +105,22 @@ instance instFiniteSigmaRelationsFinListSublang {L : Language.{u, v}}
 @[expose] def finListSublangHom {L : Language.{u, v}}
     (lF : List (Σ n, L.Functions n)) (lR : List (Σ n, L.Relations n)) :
     finListSublang lF lR →ᴸ L where
-  onFunction {_n} f := cast (congrArg L.Functions f.2) (lF[f.1]).2
-  onRelation {_n} r := cast (congrArg L.Relations r.2) (lR[r.1]).2
+  onFunction {_n} f := cast (congrArg L.Functions f.property) (lF[f.val]).2
+  onRelation {_n} r := cast (congrArg L.Relations r.property) (lR[r.val]).2
 
 /-- Evaluation of `finListSublangHom` on a function symbol. -/
 lemma finListSublangHom_onFunction {L : Language.{u, v}}
     (lF : List (Σ n, L.Functions n)) (lR : List (Σ n, L.Relations n))
     {n : ℕ} (f : (finListSublang lF lR).Functions n) :
-    (finListSublangHom lF lR).onFunction f = cast (congrArg L.Functions f.2) (lF[f.1]).2 := rfl
+    (finListSublangHom lF lR).onFunction f =
+        cast (congrArg L.Functions f.property) (lF[f.val]).2 := rfl
 
 /-- Evaluation of `finListSublangHom` on a relation symbol. -/
 lemma finListSublangHom_onRelation {L : Language.{u, v}}
     (lF : List (Σ n, L.Functions n)) (lR : List (Σ n, L.Relations n))
     {n : ℕ} (r : (finListSublang lF lR).Relations n) :
-    (finListSublangHom lF lR).onRelation r = cast (congrArg L.Relations r.2) (lR[r.1]).2 := rfl
+    (finListSublangHom lF lR).onRelation r =
+        cast (congrArg L.Relations r.property) (lR[r.val]).2 := rfl
 
 /-- When both symbol lists `lF` and `lR` have no duplicates, `finListSublangHom lF lR` is
 symbol-wise injective. -/
@@ -124,23 +128,23 @@ theorem finListSublangHom_injective {L : Language.{u, v}}
     {lF : List (Σ n, L.Functions n)} {lR : List (Σ n, L.Relations n)}
     (hlF : lF.Nodup) (hlR : lR.Nodup) : (finListSublangHom lF lR).Injective := by
   refine ⟨fun {n} f₁ f₂ hEq ↦ ?_, fun {n} r₁ r₂ hEq ↦ ?_⟩
-  · have hsig : lF[f₁.1] = lF[f₂.1] := by
-      refine Sigma.ext (f₁.2.trans f₂.2.symm) ?_
-      have h1 : HEq (cast (congrArg L.Functions f₁.2) (lF[f₁.1]).2) (lF[f₁.1]).2 :=
+  · have hsig : lF[f₁.val] = lF[f₂.val] := by
+      refine Sigma.ext (f₁.property.trans f₂.property.symm) ?_
+      have h1 : HEq (cast (congrArg L.Functions f₁.property) (lF[f₁.val]).2) (lF[f₁.val]).2 :=
         cast_heq _ _
-      have h2 : HEq (cast (congrArg L.Functions f₂.2) (lF[f₂.1]).2) (lF[f₂.1]).2 :=
+      have h2 : HEq (cast (congrArg L.Functions f₂.property) (lF[f₂.val]).2) (lF[f₂.val]).2 :=
         cast_heq _ _
       exact h1.symm.trans ((heq_of_eq hEq).trans h2)
-    have hidx : (f₁.1 : ℕ) = (f₂.1 : ℕ) := (hlF.getElem_inj_iff).mp hsig
+    have hidx : (f₁.val : ℕ) = (f₂.val : ℕ) := (hlF.getElem_inj_iff).mp hsig
     exact Subtype.ext (Fin.ext hidx)
-  · have hsig : lR[r₁.1] = lR[r₂.1] := by
-      refine Sigma.ext (r₁.2.trans r₂.2.symm) ?_
-      have h1 : HEq (cast (congrArg L.Relations r₁.2) (lR[r₁.1]).2) (lR[r₁.1]).2 :=
+  · have hsig : lR[r₁.val] = lR[r₂.val] := by
+      refine Sigma.ext (r₁.property.trans r₂.property.symm) ?_
+      have h1 : HEq (cast (congrArg L.Relations r₁.property) (lR[r₁.val]).2) (lR[r₁.val]).2 :=
         cast_heq _ _
-      have h2 : HEq (cast (congrArg L.Relations r₂.2) (lR[r₂.1]).2) (lR[r₂.1]).2 :=
+      have h2 : HEq (cast (congrArg L.Relations r₂.property) (lR[r₂.val]).2) (lR[r₂.val]).2 :=
         cast_heq _ _
       exact h1.symm.trans ((heq_of_eq hEq).trans h2)
-    have hidx : (r₁.1 : ℕ) = (r₂.1 : ℕ) := (hlR.getElem_inj_iff).mp hsig
+    have hidx : (r₁.val : ℕ) = (r₂.val : ℕ) := (hlR.getElem_inj_iff).mp hsig
     exact Subtype.ext (Fin.ext hidx)
 
 /-- The function-symbol range of `finListSublangHom lF lR` consists exactly of members of `lF`. -/
@@ -152,7 +156,7 @@ theorem mem_range_finListSublangHom_onFunction {L : Language.{u, v}}
   constructor
   · rintro ⟨⟨n, f⟩, rfl⟩
     have hsig : (⟨n, (finListSublangHom lF lR).onFunction f⟩ : Σ n, L.Functions n) =
-        lF[f.1] := Sigma.ext f.2.symm (cast_heq _ _)
+        lF[f.val] := Sigma.ext f.property.symm (cast_heq _ _)
     dsimp only
     rw [hsig]
     exact List.getElem_mem _
@@ -171,7 +175,7 @@ theorem mem_range_finListSublangHom_onRelation {L : Language.{u, v}}
   constructor
   · rintro ⟨⟨n, r⟩, rfl⟩
     have hsig : (⟨n, (finListSublangHom lF lR).onRelation r⟩ : Σ n, L.Relations n) =
-        lR[r.1] := Sigma.ext r.2.symm (cast_heq _ _)
+        lR[r.val] := Sigma.ext r.property.symm (cast_heq _ _)
     dsimp only
     rw [hsig]
     exact List.getElem_mem _

@@ -38,6 +38,11 @@ uniqueness of the anisotropic core.
   `QuadraticForm.isNeutral_prod_neg_iff_equivalent_of_anisotropic`,
   `QuadraticForm.equivalent_of_anisotropic_of_prod_isNeutral`: neutral cancellation and uniqueness
   of the anisotropic core in arbitrary characteristic.
+
+## References
+
+* Alexis Marin, *Une remarque sur l'invariant de Arf*, arXiv:2507.00890 (2025) (source licensed
+  under CC0 1.0).
 -/
 
 @[expose] public section
@@ -59,12 +64,6 @@ theorem polarBilin_neg (Q : QuadraticMap R M P) : (-Q).polarBilin = -Q.polarBili
   ext x y
   simp only [polarBilin_apply_apply, LinearMap.neg_apply, polar, neg_apply]
   abel
-
-/-- The polar bilinear form of `c • Q` is `c • Q.polarBilin`. -/
-theorem polarBilin_smul (c : R) (Q : QuadraticMap R M P) :
-    (c • Q).polarBilin = c • Q.polarBilin := by
-  ext x y
-  simp only [polarBilin_apply_apply, LinearMap.smul_apply, polar, smul_apply, smul_sub]
 
 /-- Negating an orthogonal direct sum negates each summand. -/
 theorem neg_prod (Q₁ : QuadraticMap R M₁ P) (Q₂ : QuadraticMap R M₂ P) :
@@ -256,7 +255,7 @@ theorem IsometryEquiv.isQuadraticLagrangian_map_iff
     Q₂.IsQuadraticLagrangian (L.map e.toLinearEquiv.toLinearMap) ↔ Q₁.IsQuadraticLagrangian L := by
   refine and_congr ?_ (PaperLib.LinearMap.BilinForm.IsometryEquiv.isLagrangian_map_iff
     (IsometryEquiv.toPolarBilin e))
-  simp only [QuadraticMap.isTotallyIsotropic_iff, Submodule.mem_map, LinearEquiv.coe_coe]
+  simp only [QuadraticMap.isTotallyIsotropic_iff, Submodule.mem_map, LinearEquiv.coe_toLinearMap]
   exact ⟨fun h x hx ↦ (e.map_app x).symm.trans (h (e x) ⟨x, hx, rfl⟩),
     fun h _ ⟨x, hx, he⟩ ↦ he ▸ (e.map_app x).trans (h x hx)⟩
 
@@ -526,7 +525,7 @@ theorem exists_polarHyperbolicPlane_orthogonal_of_isotropic {V : Type v} [AddCom
     have hmap : (K ∙ (![1, 0] : Fin 2 → K)).map eP.toLinearEquiv.toLinearMap =
         (K ∙ x).comap P.subtype := by
       ext ⟨u, hu⟩
-      simp only [Submodule.mem_map, Submodule.mem_span_singleton, LinearEquiv.coe_coe,
+      simp only [Submodule.mem_map, Submodule.mem_span_singleton, LinearEquiv.coe_toLinearMap,
         Submodule.mem_comap, Submodule.coe_subtype]
       constructor
       · rintro ⟨_, ⟨c, rfl⟩, hcu⟩
@@ -552,8 +551,8 @@ theorem exists_polarHyperbolicPlane_orthogonal_of_isotropic {V : Type v} [AddCom
       (Q.isSymm_polarBilin.restrict P) hbijP
   have hregOrth : (Q.restrict (LinearMap.BilinForm.orthogonal Q.polarBilin P)).IsPolarRegular := by
     rw [isPolarRegular_iff, QuadraticMap.polarBilin_restrict]
-    exact LinearMap.BilinForm.nondegenerate_restrict_orthogonal_of_isCompl
-      Q.isSymm_polarBilin.isRefl hQ hCompl
+    exact LinearMap.BilinForm.nondegenerate_restrict_orthogonal_of_sup_eq_top
+      Q.isSymm_polarBilin.isRefl hQ.2 hCompl.sup_eq_top
   have hEquiv : Q.Equivalent
       ((polarHyperbolicPlane K).prod
         (Q.restrict (LinearMap.BilinForm.orthogonal Q.polarBilin P))) :=
@@ -585,7 +584,7 @@ private def restrictSupIsometryEquiv {V : Type v} [AddCommGroup V] [Module K V]
     (horth : ∀ s ∈ S, ∀ t ∈ T, Q.polarBilin s t = 0) :
     ((Q.restrict S).prod (Q.restrict T)).IsometryEquiv (Q.restrict (S ⊔ T)) := by
   let f : (S × T) →ₗ[K] (S ⊔ T : Submodule K V) :=
-    { toFun := fun p ↦ ⟨(p.1 : V) + (p.2 : V), Submodule.add_mem_sup p.1.2 p.2.2⟩
+    { toFun := fun p ↦ ⟨(p.1 : V) + (p.2 : V), Submodule.add_mem_sup p.1.property p.2.property⟩
       map_add' := fun a b ↦ Subtype.ext <| by simp; abel
       map_smul' := fun r a ↦ Subtype.ext <| by
         simp only [Prod.smul_fst, Prod.smul_snd, SetLike.val_smul, RingHom.id_apply, smul_add] }
@@ -597,7 +596,8 @@ private def restrictSupIsometryEquiv {V : Type v} [AddCommGroup V] [Module K V]
           _ = ((b.1 : V) + (b.2 : V)) - (b.1 : V) - (a.2 : V) := by rw [hval]
           _ = (b.2 : V) - (a.2 : V) := by abel
       have h0 : (a.1 : V) - (b.1 : V) = 0 :=
-        Submodule.disjoint_def.mp hdisj _ (sub_mem a.1.2 b.1.2) (hsub ▸ sub_mem b.2.2 a.2.2)
+        Submodule.disjoint_def.mp hdisj _ (sub_mem a.1.property b.1.property)
+            (hsub ▸ sub_mem b.2.property a.2.property)
       exact Prod.ext (Subtype.ext (sub_eq_zero.mp h0))
         (Subtype.ext (sub_eq_zero.mp (hsub.symm.trans h0)).symm),
     fun ⟨w, hw⟩ ↦ by
@@ -605,7 +605,8 @@ private def restrictSupIsometryEquiv {V : Type v} [AddCommGroup V] [Module K V]
       exact ⟨(⟨s, hs⟩, ⟨t, ht⟩), rfl⟩⟩
   refine { toLinearEquiv := LinearEquiv.ofBijective f hf_bij, map_app' := fun p ↦ ?_ }
   change Q ((p.1 : V) + (p.2 : V)) = Q p.1 + Q p.2
-  rw [QuadraticMap.map_add Q, ← polarBilin_apply_apply, horth p.1 p.1.2 p.2 p.2.2, add_zero]
+  rw [QuadraticMap.map_add Q, ← polarBilin_apply_apply, horth p.1 p.1.property p.2 p.2.property,
+      add_zero]
 
 private theorem exists_aniso_neutral_aux (n : ℕ) :
     ∀ {W : Type v} [AddCommGroup W] [Module K W] [FiniteDimensional K W],
@@ -626,7 +627,7 @@ private theorem exists_aniso_neutral_aux (n : ℕ) :
           { toLinearEquiv := Submodule.topEquiv
             map_app' := fun _ ↦ rfl }
         exact eTop.isPolarRegular_iff.mpr hQ
-      · intro x hx; exact Subtype.ext (hAni x.1 hx)
+      · intro x hx; exact Subtype.ext (hAni x.val hx)
       · have eTop : Q.IsometryEquiv (Q.restrict (⊤ : Submodule K W)) :=
           { toLinearEquiv := Submodule.topEquiv.symm
             map_app' := fun _ ↦ rfl }
@@ -649,7 +650,7 @@ private theorem exists_aniso_neutral_aux (n : ℕ) :
           obtain ⟨n₀, hnN₀, rfl⟩ := Submodule.mem_map.mp hu'
           have hp0 : p = 0 := Submodule.disjoint_def.mp hComplP.disjoint p hpP <| by
             have heq : p = (a : W) - (n₀ : W) := eq_sub_of_add_eq hp_eq
-            rw [heq]; exact sub_mem a.2 n₀.2
+            rw [heq]; exact sub_mem a.property n₀.property
           have han_eq : a = n₀ := Subtype.ext (by simpa [hp0] using hp_eq.symm)
           have ha0 : a = 0 := Submodule.disjoint_def.mp hCompl₀.disjoint a haA₀ (han_eq ▸ hnN₀)
           simp [ha0]
@@ -667,7 +668,8 @@ private theorem exists_aniso_neutral_aux (n : ℕ) :
       have horthAN : ∀ a ∈ A, ∀ m ∈ N, Q.polarBilin a m = 0 := by
         rintro _ ⟨a, haA₀, rfl⟩ m hmN
         obtain ⟨p, hpP, _, ⟨n₀, hnN₀, rfl⟩, rfl⟩ := Submodule.mem_sup.mp hmN
-        have hap : Q.polarBilin (a : W) p = 0 := Q.isSymm_polarBilin.isRefl p (a : W) (a.2 p hpP)
+        have hap : Q.polarBilin (a : W) p = 0 :=
+            Q.isSymm_polarBilin.isRefl p (a : W) (a.property p hpP)
         change Q.polarBilin (a : W) (p + (n₀ : W)) = 0
         rw [map_add, hap, zero_add]
         exact horth₀ a haA₀ n₀ hnN₀
@@ -684,10 +686,10 @@ private theorem exists_aniso_neutral_aux (n : ℕ) :
             (LinearEquiv.ofEq _ _ (by ext; simp))
           map_app' := fun _ ↦ rfl }
       have hDisjPN₀ : Disjoint P (N₀.map U.subtype) :=
-        hComplP.disjoint.mono_right (by rintro _ ⟨u, _, rfl⟩; exact u.2)
+        hComplP.disjoint.mono_right (by rintro _ ⟨u, _, rfl⟩; exact u.property)
       have horthPN₀ : ∀ p ∈ P, ∀ m ∈ N₀.map U.subtype, Q.polarBilin p m = 0 := by
         rintro p hpP _ ⟨u, _, rfl⟩
-        exact u.2 p hpP
+        exact u.property p hpP
       have ePN := restrictSupIsometryEquiv Q hDisjPN₀ horthPN₀
       have hNeutP : (Q.restrict P).IsNeutral := ⟨hregP, ⟨_, hLagP⟩⟩
       have hNeutN : (Q.restrict N).IsNeutral :=
@@ -802,7 +804,7 @@ private theorem isNeutral_of_prod_polarHyperbolicPlane
             Module.finrank K (A × (Fin 2 → K)) := by
         rw [LinearMap.BilinForm.finrank_orthogonal hndAP,
           finrank_span_singleton hl₀_ne, Module.finrank_prod, hdimP]; omega
-      obtain ⟨u, huL, hu_not⟩ := IsConcreteLE.not_le_iff_exists.mp hnot_le
+      obtain ⟨u, huL, hu_not⟩ := not_le_iff_exists_mem_notMem.mp hnot_le
       have hlt :
           LinearMap.BilinForm.orthogonal (Q_A.prod (polarHyperbolicPlane K)).polarBilin (K ∙ l₀) <
             L ⊔ LinearMap.BilinForm.orthogonal
@@ -995,7 +997,7 @@ theorem isNeutral_prod_neg_iff_equivalent_of_anisotropic
     toLinearEquiv := e₁.symm.trans e₂
     map_app' := fun x ↦ by
       let u := e₁.symm x
-      have hu : (Q₁.prod (-Q₂)) u = 0 := hTI.apply_eq_zero u.2
+      have hu : (Q₁.prod (-Q₂)) u = 0 := hTI.apply_eq_zero u.property
       have hu1 : (u : A₁ × A₂).1 = x := e₁.apply_symm_apply x
       have hu2 : (u : A₁ × A₂).2 = e₂ u := rfl
       simp only [QuadraticMap.prod_apply, neg_apply, hu1, hu2] at hu

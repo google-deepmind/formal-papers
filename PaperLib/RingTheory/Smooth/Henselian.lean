@@ -57,6 +57,11 @@ are integrally closed.
   `TauCeti.HenselianLocalRing.zmodTwoOverFourAlg`,
   `TauCeti.HenselianLocalRing.not_comp_surjective_zmod_two_over_zmod_two_sq`: nontrivial witnesses
   for smooth vs non-smooth section lifting over `ZMod (2 ^ 2)`.
+
+## References
+
+* Gerhard Pfister, Dorin Popescu, *Construction of Neron Desingularization for Two Dimensional
+  Rings*, arXiv:1612.01827 (2016) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -87,7 +92,7 @@ theorem comp_surjective_of_isStandardSmoothOfRelativeDimension {R T A : Type*} [
   have hcomm : ψ.comp g = (Ideal.Quotient.mkₐ R J).comp φP :=
     MvPolynomial.algHom_ext fun i ↦ by simp [φP, ht i]
   let ψP : A →ₐ[P] T ⧸ J :=
-    { ψ with commutes' := fun p ↦ AlgHom.congr_fun hcomm p }
+    { ψ.toRingHom with commutes' := fun p ↦ AlgHom.congr_fun hcomm p }
   obtain ⟨φ, hφ⟩ := (comp_bijective_of_algebra (R := P) (S := T) J (A := A)).2 ψP
   refine ⟨φ.restrictScalars R, AlgHom.ext fun a ↦ ?_⟩
   exact AlgHom.congr_fun hφ a
@@ -132,8 +137,9 @@ theorem comp_surjective_of_smooth {R S A : Type*} [CommRing R] [CommRing S] [Hen
       ((IsScalarTower.toAlgHom R S (IsLocalRing.ResidueField S)).comp :
         (A →ₐ[R] S) → A →ₐ[R] IsLocalRing.ResidueField S) := by
   intro ψ
-  have : (RingHom.ker ψ).IsPrime := RingHom.ker_isPrime ψ
-  obtain ⟨f, hfk, _⟩ := Algebra.IsSmoothAt.exists_notMem_isStandardSmooth R (RingHom.ker ψ)
+  have : (RingHom.ker ψ.toRingHom).IsPrime := RingHom.ker_isPrime ψ.toRingHom
+  obtain ⟨f, hfk, _⟩ :=
+    Algebra.IsSmoothAt.exists_notMem_isStandardSmooth R (RingHom.ker ψ.toRingHom)
   have hf_unit : IsUnit (ψ f) :=
     isUnit_iff_ne_zero.mpr fun hf0 ↦ hfk (RingHom.mem_ker.mpr hf0)
   let ψf : Localization.Away f →ₐ[R] IsLocalRing.ResidueField S :=

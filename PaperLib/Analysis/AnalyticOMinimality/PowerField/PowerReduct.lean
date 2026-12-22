@@ -26,13 +26,14 @@ open scoped Topology
 `realExpansion (powerFunctionFamily K)`. -/
 noncomputable def powFunSym (K : Subfield ℝ) (r : K) :
     (realExpansion (powerFunctionFamily K)).Functions 1 :=
-  RealExpansionFunc.familySym (powerUnaryFun r.1) (powerUnaryFun_mem_powerFunctionFamily r.2)
+  RealExpansionFunc.familySym (powerUnaryFun r.val)
+      (powerUnaryFun_mem_powerFunctionFamily r.property)
 
 /-- The unary function symbol for the restricted power `x ^ (r : ℝ)` on `[1/2, 2]` in
 `realExpansion (restrictedPowerFamily K)`. -/
 noncomputable def resPowFunSym (K : Subfield ℝ) (r : K) :
     (realExpansion (restrictedPowerFamily K)).Functions 1 :=
-  RealExpansionFunc.familySym (restrictedPowerUnaryFun r.1) ⟨r.1, r.2, rfl⟩
+  RealExpansionFunc.familySym (restrictedPowerUnaryFun r.val) ⟨r.val, r.property, rfl⟩
 
 /-- Interpretation of the power symbol `r : K` in a
 `(realExpansion (powerFunctionFamily K))`-structure. -/
@@ -145,7 +146,7 @@ lemma powFun_pos_of_pos (r : K) {x : M} (hx : 0 < x) : 0 < powFun K r x := by
     have _ : ℝ ⊨ realExpansionTheory F := models_realExpansionTheory_real F
     simp only [φ, F, Formula.realize_imp, realize_reLt, realize_powTerm, realize_reConst,
       Term.realize_var, Matrix.cons_val_zero, map_zero, powFun_real]
-    intro ha; simp only [ha, ↓reduceIte]; exact Real.rpow_pos_of_pos ha r.1) x
+    intro ha; simp only [ha, ↓reduceIte]; exact Real.rpow_pos_of_pos ha r.val) x
   simp only [φ, F, Formula.realize_imp, realize_reLt, realize_powTerm, realize_reConst,
     Term.realize_var, Matrix.cons_val_zero, map_zero] at h1
   exact h1 hx
@@ -251,7 +252,7 @@ lemma powFun_add_exp (r s : K) {x : M} (hx : 0 < x) :
     simp only [φ, F, Formula.realize_imp, Formula.realize_equal, realize_reLt, realize_powTerm,
       realize_reMul, realize_reConst, Term.realize_var, Matrix.cons_val_zero, map_zero,
       powFun_real]
-    intro ha; simp only [ha, ↓reduceIte]; exact Real.rpow_add ha r.1 s.1) x
+    intro ha; simp only [ha, ↓reduceIte]; exact Real.rpow_add ha r.val s.val) x
   simp only [φ, F, Formula.realize_imp, Formula.realize_equal, realize_reLt, realize_powTerm,
     realize_reMul, realize_reConst, Term.realize_var, Matrix.cons_val_zero, map_zero] at h1
   exact h1 hx
@@ -278,8 +279,8 @@ lemma powFun_mul_exp (r s : K) {x : M} (hx : 0 < x) :
     simp only [φ, F, Formula.realize_imp, Formula.realize_equal, realize_reLt, realize_powTerm,
       realize_reConst, Term.realize_var, Matrix.cons_val_zero, map_zero, powFun_real]
     intro ha
-    simp only [ha, Real.rpow_pos_of_pos ha r.1, ↓reduceIte]
-    exact Real.rpow_mul ha.le r.1 s.1) x
+    simp only [ha, Real.rpow_pos_of_pos ha r.val, ↓reduceIte]
+    exact Real.rpow_mul ha.le r.val s.val) x
   simp only [φ, F, Formula.realize_imp, Formula.realize_equal, realize_reLt, realize_powTerm,
     realize_reConst, Term.realize_var, Matrix.cons_val_zero, map_zero] at h1
   exact h1 hx
@@ -380,8 +381,8 @@ lemma powFun_isPosUnitVal (r : K) {x : M} (hx : isPosUnitVal x) :
       · exact (powFun_strictAnti_of_neg hneg hinvM hlt).le
     rw [heq_n] at hle1; rw [heq_inv] at hle2
     exact isPosUnitVal_of_le_of_le
-      (isPosUnitVal_realEmbed (Real.rpow_pos_of_pos hnR r.1))
-      (isPosUnitVal_realEmbed (Real.rpow_pos_of_pos (inv_pos.mpr hnR) r.1)) hle1 hle2
+      (isPosUnitVal_realEmbed (Real.rpow_pos_of_pos hnR r.val))
+      (isPosUnitVal_realEmbed (Real.rpow_pos_of_pos (inv_pos.mpr hnR) r.val)) hle1 hle2
   · have hr0 : r = 0 := Subtype.ext hzero
     rw [hr0, powFun_zero_exp (hinvM.trans_le hlo)]
     exact isPosUnitVal_one
@@ -395,8 +396,8 @@ lemma powFun_isPosUnitVal (r : K) {x : M} (hx : isPosUnitVal x) :
       · exact (powFun_strictMono_of_pos hpos (hinvM.trans_le hlo) hlt).le
     rw [heq_inv] at hle1; rw [heq_n] at hle2
     exact isPosUnitVal_of_le_of_le
-      (isPosUnitVal_realEmbed (Real.rpow_pos_of_pos (inv_pos.mpr hnR) r.1))
-      (isPosUnitVal_realEmbed (Real.rpow_pos_of_pos hnR r.1)) hle1 hle2
+      (isPosUnitVal_realEmbed (Real.rpow_pos_of_pos (inv_pos.mpr hnR) r.val))
+      (isPosUnitVal_realEmbed (Real.rpow_pos_of_pos hnR r.val)) hle1 hle2
 
 end PowIdentities
 
@@ -438,11 +439,11 @@ lemma resPowFun_resStructureOfPow {K : Subfield ℝ} {M : Type*}
     [(realExpansion (powerFunctionFamily K)).Structure M] (r : K) (x : M) :
     @resPowFun K M (resStructureOfPow K M) r x =
       if (1 / 2 : M) ≤ x ∧ x ≤ 2 then powFun K r x else 0 := by
-  have hmem : restrictedPowerUnaryFun r.1 ∈ restrictedPowerFamily K 1 := ⟨r.1, r.2, rfl⟩
+  have hmem : restrictedPowerUnaryFun r.val ∈ restrictedPowerFamily K 1 := ⟨r.val, r.property, rfl⟩
   change (if (1 / 2 : M) ≤ x ∧ x ≤ 2 then
       powFun K ⟨Classical.choose hmem, (Classical.choose_spec hmem).1⟩ x
     else 0) = _
-  have hr : Classical.choose hmem = r.1 :=
+  have hr : Classical.choose hmem = r.val :=
     restrictedPowerUnaryFun_injective (Classical.choose_spec hmem).2.symm
   have hsub : (⟨Classical.choose hmem, (Classical.choose_spec hmem).1⟩ : K) = r :=
     Subtype.ext hr
@@ -1058,12 +1059,12 @@ noncomputable def powEmbOfResEmb {K : Subfield ℝ} {N M' : Type*}
       (@ElementarySubstructure.inducedStructure _ _ (resStructureOfPow K N) B)
       (resStructureOfPow K M'))
     (hpres : ∀ (r : K) (x : B),
-      g ⟨powFun K r x.1, hclosed r x.1 x.2⟩ = powFun K r (g x)) :
+      g ⟨powFun K r x.val, hclosed r x.val x.property⟩ = powFun K r (g x)) :
     (powSubstructureOfRes B hclosed) ↪[realExpansion (powerFunctionFamily K)] M' := by
   let _ := resStructureOfPow K N
   let _ := resStructureOfPow K M'
   refine
-    { toFun := fun x ↦ g ⟨x.1, x.2⟩
+    { toFun := fun x ↦ g ⟨x.val, x.property⟩
       inj' := fun x y hxy ↦ Subtype.ext (congrArg Subtype.val (g.injective hxy))
       map_fun' := ?_
       map_rel' := ?_ }
@@ -1074,11 +1075,11 @@ noncomputable def powEmbOfResEmb {K : Subfield ℝ} {N M' : Type*}
         (resStructureOfPow K N) compatibleRealExpansion_resStructureOfPow
         models_restrictedPowerFamily_of_models_powerFunctionFamily B r
       have hmem' : Structure.funMap (L := realExpansion (powerFunctionFamily K)) (M := N)
-          (.constSym r) (fun i ↦ (x i).1) ∈ (B : Set N) := by
-        rw [Subsingleton.elim (fun i ↦ (x i).1) finZeroElim]; exact hmem
+          (.constSym r) (fun i ↦ (x i).val) ∈ (B : Set N) := by
+        rw [Subsingleton.elim (fun i ↦ (x i).val) finZeroElim]; exact hmem
       have hc := g.map_fun (RealExpansionFunc.constSym (F := restrictedPowerFamily K) r) finZeroElim
       have h0 : (⟨Structure.funMap (L := realExpansion (powerFunctionFamily K)) (M := N)
-          (.constSym r) (fun i ↦ (x i).1), hmem'⟩ : B) =
+          (.constSym r) (fun i ↦ (x i).val), hmem'⟩ : B) =
           @Structure.funMap (realExpansion (restrictedPowerFamily K)) B
             (@ElementarySubstructure.inducedStructure _ _ (resStructureOfPow K N) B)
             0 (.constSym r) finZeroElim := by
@@ -1099,35 +1100,36 @@ noncomputable def powEmbOfResEmb {K : Subfield ℝ} {N M' : Type*}
       exact congrArg _ (Subsingleton.elim (α := Fin 0 → M') _ _)
     | addSym =>
       exact g.map_fun (RealExpansionFunc.addSym (F := restrictedPowerFamily K))
-        (fun i ↦ ⟨(x i).1, (x i).2⟩)
+        (fun i ↦ ⟨(x i).val, (x i).property⟩)
     | mulSym =>
       exact g.map_fun (RealExpansionFunc.mulSym (F := restrictedPowerFamily K))
-        (fun i ↦ ⟨(x i).1, (x i).2⟩)
+        (fun i ↦ ⟨(x i).val, (x i).property⟩)
     | familySym f hf =>
       rcases n with _ | _ | n
       · exact hf.elim
       · obtain ⟨r, hrK, rfl⟩ := hf
-        have hx0 : (fun i : Fin 1 ↦ (x i).1) = ![(x 0).1] := by funext i; fin_cases i; rfl
-        have hgx0 : (fun i : Fin 1 ↦ g ⟨(x i).1, (x i).2⟩) = ![g ⟨(x 0).1, (x 0).2⟩] := by
+        have hx0 : (fun i : Fin 1 ↦ (x i).val) = ![(x 0).val] := by funext i; fin_cases i; rfl
+        have hgx0 : (fun i : Fin 1 ↦ g ⟨(x i).val, (x i).property⟩) =
+            ![g ⟨(x 0).val, (x 0).property⟩] := by
           funext i; fin_cases i; rfl
         have hsub : (⟨Structure.funMap (L := realExpansion (powerFunctionFamily K)) (M := N)
-            (powFunSym K ⟨r, hrK⟩) (fun i : Fin 1 ↦ (x i).1),
-            by rw [hx0]; exact hclosed ⟨r, hrK⟩ (x 0).1 (x 0).2⟩ : B) =
-            ⟨powFun K ⟨r, hrK⟩ (x 0).1, hclosed ⟨r, hrK⟩ (x 0).1 (x 0).2⟩ := by
+            (powFunSym K ⟨r, hrK⟩) (fun i : Fin 1 ↦ (x i).val),
+            by rw [hx0]; exact hclosed ⟨r, hrK⟩ (x 0).val (x 0).property⟩ : B) =
+            ⟨powFun K ⟨r, hrK⟩ (x 0).val, hclosed ⟨r, hrK⟩ (x 0).val (x 0).property⟩ := by
           apply Subtype.ext
           change Structure.funMap (L := realExpansion (powerFunctionFamily K)) (M := N)
-            (powFunSym K ⟨r, hrK⟩) (fun i : Fin 1 ↦ (x i).1) = _
+            (powFunSym K ⟨r, hrK⟩) (fun i : Fin 1 ↦ (x i).val) = _
           rw [hx0]; rfl
         change g ⟨Structure.funMap (L := realExpansion (powerFunctionFamily K)) (M := N)
-            (powFunSym K ⟨r, hrK⟩) (fun i : Fin 1 ↦ (x i).1), _⟩ =
+            (powFunSym K ⟨r, hrK⟩) (fun i : Fin 1 ↦ (x i).val), _⟩ =
           Structure.funMap (L := realExpansion (powerFunctionFamily K)) (M := M')
-            (powFunSym K ⟨r, hrK⟩) (fun i : Fin 1 ↦ g ⟨(x i).1, (x i).2⟩)
+            (powFunSym K ⟨r, hrK⟩) (fun i : Fin 1 ↦ g ⟨(x i).val, (x i).property⟩)
         rw [hsub, hgx0]
-        exact hpres ⟨r, hrK⟩ ⟨(x 0).1, (x 0).2⟩
+        exact hpres ⟨r, hrK⟩ ⟨(x 0).val, (x 0).property⟩
       · exact hf.elim
   · intro n r x
     cases r
-    exact g.map_rel RealExpansionRel.leSym (fun i ↦ ⟨(x i).1, (x i).2⟩)
+    exact g.map_rel RealExpansionRel.leSym (fun i ↦ ⟨(x i).val, (x i).property⟩)
 
 
 end Real

@@ -1,9 +1,6 @@
 module
 
-public import CslibFrontier.Computability.Complexity.Problems.LinearProgramming
-public import CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Bool
-public import CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Rat
-public import CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Structure
+public import PaperLib.Computability.Complexity.EdmondsMatching.Defs
 public import PaperLib.Optimization.Combinatorial.RobustNetworkDesign
 public import PaperLib.Optimization.Combinatorial.RobustNetworkDuality
 
@@ -62,10 +59,40 @@ namespace PaperLib
 
 namespace RobustNetwork
 
-open Finset Matrix
-open Cslib.Complexity Turing.MultiTapeTM
+open Finset Matrix PaperLib.Complexity.Edmonds
 
 /-! ### 1. Encoded demand polytopes and networks -/
+
+/-- Binary encoding of rational numbers via reduced numerator and denominator. -/
+@[expose] def encRat : ℚ ↪ List Bool :=
+  let e := encPair encIntBin encNat
+  ⟨fun q => e (q.num, q.den), fun q₁ q₂ h => by
+    have h' := e.injective h
+    simp only [Prod.mk.injEq] at h'
+    exact Rat.ext h'.1 h'.2⟩
+
+theorem encRat_apply (q : ℚ) :
+    encRat q = encPair encIntBin encNat (q.num, q.den) := rfl
+
+/-- An integer linear inequality `∑_j coeffs[j] * x_j ≤ bound`. -/
+@[ext]
+structure LinearInequality where
+  /-- Integer variable coefficients. -/
+  coeffs : List ℤ
+  /-- Integer right-hand side bound. -/
+  bound : ℤ
+  deriving DecidableEq, Repr
+
+/-- Binary encoding of a `LinearInequality`. -/
+@[expose] def encLinearInequality : LinearInequality ↪ List Bool :=
+  let e := encPair (encList encIntBin) encIntBin
+  ⟨fun c => e (c.coeffs, c.bound), fun c₁ c₂ h => by
+    have h' := e.injective h
+    simp only [Prod.mk.injEq] at h'
+    exact LinearInequality.ext h'.1 h'.2⟩
+
+theorem encLinearInequality_apply (c : LinearInequality) :
+    encLinearInequality c = encPair (encList encIntBin) encIntBin (c.coeffs, c.bound) := rfl
 
 /-- A binary-encoded extended formulation of a nonnegative demand polytope
 `{ d ∈ ℝ₊^{numDemands} | ∃ ψ ∈ ℝ^{numAux}, A d + B ψ ≤ b }`. Each row `c ∈ constraints`
@@ -81,10 +108,17 @@ structure EncodedPolytope where
   deriving DecidableEq
 
 /-- Binary Turing-machine encoding of `EncodedPolytope`. -/
-enc_structure encEncodedPolytope : EncodedPolytope where
-  numDemands : encNat,
-  numAux : encNat,
-  constraints : (encList encLinearInequality)
+@[expose] def encEncodedPolytope : EncodedPolytope ↪ List Bool :=
+  let e := encPair encNat (encPair encNat (encList encLinearInequality))
+  ⟨fun P => e (P.numDemands, P.numAux, P.constraints), fun P₁ P₂ h => by
+    have h' := e.injective h
+    simp only [Prod.mk.injEq] at h'
+    exact EncodedPolytope.ext h'.1 h'.2.1 h'.2.2⟩
+
+theorem encEncodedPolytope_apply (P : EncodedPolytope) :
+    encEncodedPolytope P =
+      encPair encNat (encPair encNat (encList encLinearInequality))
+        (P.numDemands, P.numAux, P.constraints) := rfl
 
 namespace EncodedPolytope
 
@@ -92,15 +126,15 @@ namespace EncodedPolytope
 def demandSetAt (P : EncodedPolytope) (numComm : ℕ) : Set (Fin numComm → ℝ) :=
   {d | (∀ h, 0 ≤ d h) ∧ ∃ ψ : Fin P.numAux → ℝ,
     ∀ c ∈ P.constraints,
-      (∑ h : Fin numComm, (c.coeffs.getD h.1 0 : ℝ) * d h) +
-      (∑ k : Fin P.numAux, (c.coeffs.getD (numComm + k.1) 0 : ℝ) * ψ k) ≤ (c.bound : ℝ)}
+      (∑ h : Fin numComm, (c.coeffs.getD h.val 0 : ℝ) * d h) +
+      (∑ k : Fin P.numAux, (c.coeffs.getD (numComm + k.val) 0 : ℝ) * ψ k) ≤ (c.bound : ℝ)}
 
 theorem mem_demandSetAt_iff (P : EncodedPolytope) (numComm : ℕ) (d : Fin numComm → ℝ) :
     d ∈ P.demandSetAt numComm ↔
       (∀ h, 0 ≤ d h) ∧ ∃ ψ : Fin P.numAux → ℝ,
         ∀ c ∈ P.constraints,
-          (∑ h : Fin numComm, (c.coeffs.getD h.1 0 : ℝ) * d h) +
-          (∑ k : Fin P.numAux, (c.coeffs.getD (numComm + k.1) 0 : ℝ) * ψ k) ≤ (c.bound : ℝ) :=
+          (∑ h : Fin numComm, (c.coeffs.getD h.val 0 : ℝ) * d h) +
+          (∑ k : Fin P.numAux, (c.coeffs.getD (numComm + k.val) 0 : ℝ) * ψ k) ≤ (c.bound : ℝ) :=
   Iff.rfl
 
 /-- The nonnegative demand set `𝒟` of `P`. -/
@@ -114,15 +148,15 @@ theorem exists_finite_convexHull_demandSetAt (P : EncodedPolytope) (numComm : �
   let ι := Fin P.constraints.length ⊕ Fin numComm
   let A : Matrix ι (Fin numComm) ℝ := Matrix.of fun i h =>
     match i with
-    | .inl r => (P.constraints[r.1].coeffs.getD h.1 0 : ℝ)
+    | .inl r => (P.constraints[r.val].coeffs.getD h.val 0 : ℝ)
     | .inr h' => if h' = h then -1 else 0
   let B : Matrix ι (Fin P.numAux) ℝ := Matrix.of fun i k =>
     match i with
-    | .inl r => (P.constraints[r.1].coeffs.getD (numComm + k.1) 0 : ℝ)
+    | .inl r => (P.constraints[r.val].coeffs.getD (numComm + k.val) 0 : ℝ)
     | .inr _ => 0
   let b : ι → ℝ := fun i =>
     match i with
-    | .inl r => (P.constraints[r.1].bound : ℝ)
+    | .inl r => (P.constraints[r.val].bound : ℝ)
     | .inr _ => 0
   have heq : P.demandSetAt numComm =
       {d : Fin numComm → ℝ | ∃ ψ : Fin P.numAux → ℝ, A *ᵥ d + B *ᵥ ψ ≤ b} := by
@@ -132,7 +166,7 @@ theorem exists_finite_convexHull_demandSetAt (P : EncodedPolytope) (numComm : �
     · rintro ⟨hd0, ψ, hψ⟩
       refine ⟨ψ, fun i => ?_⟩
       rcases i with r | h'
-      · simpa [A, B, b, mulVec, dotProduct] using hψ _ (List.getElem_mem r.2)
+      · simpa [A, B, b, mulVec, dotProduct] using hψ _ (List.getElem_mem r.isLt)
       · simp only [Pi.add_apply, mulVec, dotProduct, A, B, b, Matrix.of_apply,
           zero_mul, Finset.sum_const_zero, add_zero]
         have h1 : (∑ h : Fin numComm, (if h' = h then (-1 : ℝ) else 0) * d h) = -d h' := by
@@ -173,10 +207,19 @@ structure EncodedNetwork where
   deriving DecidableEq
 
 /-- Binary Turing-machine encoding of `EncodedNetwork`. -/
-enc_structure encEncodedNetwork : EncodedNetwork where
-  numVertices : encNat,
-  edges : (encList (encPair encNat encNat)),
-  commodities : (encList (encPair encNat encNat))
+@[expose] def encEncodedNetwork : EncodedNetwork ↪ List Bool :=
+  let e := encPair encNat
+    (encPair (encList (encPair encNat encNat)) (encList (encPair encNat encNat)))
+  ⟨fun N => e (N.numVertices, N.edges, N.commodities), fun N₁ N₂ h => by
+    have h' := e.injective h
+    simp only [Prod.mk.injEq] at h'
+    exact EncodedNetwork.ext h'.1 h'.2.1 h'.2.2⟩
+
+theorem encEncodedNetwork_apply (N : EncodedNetwork) :
+    encEncodedNetwork N =
+      encPair encNat
+        (encPair (encList (encPair encNat encNat)) (encList (encPair encNat encNat)))
+        (N.numVertices, N.edges, N.commodities) := rfl
 
 namespace EncodedNetwork
 
@@ -195,34 +238,34 @@ theorem validEndpoints_iff (N : EncodedNetwork) :
 network whenever `N.ValidEndpoints`). -/
 def toNatNetwork (N : EncodedNetwork) :
     Network ℕ (Fin N.edges.length) (Fin N.commodities.length) where
-  edgeSrc e := N.edges[e.1].1
-  edgeDst e := N.edges[e.1].2
-  commSrc h := N.commodities[h.1].1
-  commDst h := N.commodities[h.1].2
+  edgeSrc e := N.edges[e.val].1
+  edgeDst e := N.edges[e.val].2
+  commSrc h := N.commodities[h.val].1
+  commDst h := N.commodities[h.val].2
 
 @[simp]
 theorem toNatNetwork_edgeSrc (N : EncodedNetwork) (e : Fin N.edges.length) :
-    N.toNatNetwork.edgeSrc e = N.edges[e.1].1 := by rfl
+    N.toNatNetwork.edgeSrc e = N.edges[e.val].1 := by rfl
 
 @[simp]
 theorem toNatNetwork_edgeDst (N : EncodedNetwork) (e : Fin N.edges.length) :
-    N.toNatNetwork.edgeDst e = N.edges[e.1].2 := by rfl
+    N.toNatNetwork.edgeDst e = N.edges[e.val].2 := by rfl
 
 @[simp]
 theorem toNatNetwork_commSrc (N : EncodedNetwork) (h : Fin N.commodities.length) :
-    N.toNatNetwork.commSrc h = N.commodities[h.1].1 := by rfl
+    N.toNatNetwork.commSrc h = N.commodities[h.val].1 := by rfl
 
 @[simp]
 theorem toNatNetwork_commDst (N : EncodedNetwork) (h : Fin N.commodities.length) :
-    N.toNatNetwork.commDst h = N.commodities[h.1].2 := by rfl
+    N.toNatNetwork.commDst h = N.commodities[h.val].2 := by rfl
 
 /-- The finite-vertex `Network` underlying `N` when `N.ValidEndpoints` holds. -/
 def toFinNetwork (N : EncodedNetwork) (hv : N.ValidEndpoints) :
     Network (Fin N.numVertices) (Fin N.edges.length) (Fin N.commodities.length) where
-  edgeSrc e := ⟨N.edges[e.1].1, (hv.1 _ (List.getElem_mem e.2)).1⟩
-  edgeDst e := ⟨N.edges[e.1].2, (hv.1 _ (List.getElem_mem e.2)).2⟩
-  commSrc h := ⟨N.commodities[h.1].1, (hv.2 _ (List.getElem_mem h.2)).1⟩
-  commDst h := ⟨N.commodities[h.1].2, (hv.2 _ (List.getElem_mem h.2)).2⟩
+  edgeSrc e := ⟨N.edges[e.val].1, (hv.1 _ (List.getElem_mem e.isLt)).1⟩
+  edgeDst e := ⟨N.edges[e.val].2, (hv.1 _ (List.getElem_mem e.isLt)).2⟩
+  commSrc h := ⟨N.commodities[h.val].1, (hv.2 _ (List.getElem_mem h.isLt)).1⟩
+  commDst h := ⟨N.commodities[h.val].2, (hv.2 _ (List.getElem_mem h.isLt)).2⟩
 
 /-- Dynamic routability on `toNatNetwork` agrees with `toFinNetwork` under `ValidEndpoints`. -/
 theorem isDynRoutable_toNatNetwork_iff (N : EncodedNetwork) (hv : N.ValidEndpoints)
@@ -237,7 +280,7 @@ theorem isDynRoutable_toNatNetwork_iff (N : EncodedNetwork) (hv : N.ValidEndpoin
       fwd_nonneg := f.fwd_nonneg
       bwd_nonneg := f.bwd_nonneg
       conserve := fun h v => by
-        have hc := f.conserve h v.1
+        have hc := f.conserve h v.val
         simp only [toNatNetwork, toFinNetwork, Fin.ext_iff] at hc ⊢
         exact hc
     }, fun e => by
@@ -254,14 +297,14 @@ theorem isDynRoutable_toNatNetwork_iff (N : EncodedNetwork) (hv : N.ValidEndpoin
         · have hc := f.conserve h ⟨v, hlt⟩
           simp only [toNatNetwork, toFinNetwork, Fin.ext_iff] at hc ⊢
           exact hc
-        · have hes : ∀ e : Fin N.edges.length, N.edges[e.1].1 ≠ v :=
-            fun e he => hlt (he ▸ (hv.1 _ (List.getElem_mem e.2)).1)
-          have hed : ∀ e : Fin N.edges.length, N.edges[e.1].2 ≠ v :=
-            fun e he => hlt (he ▸ (hv.1 _ (List.getElem_mem e.2)).2)
-          have hcs : N.commodities[h.1].1 ≠ v :=
-            fun hc => hlt (hc ▸ (hv.2 _ (List.getElem_mem h.2)).1)
-          have hcd : N.commodities[h.1].2 ≠ v :=
-            fun hc => hlt (hc ▸ (hv.2 _ (List.getElem_mem h.2)).2)
+        · have hes : ∀ e : Fin N.edges.length, N.edges[e.val].1 ≠ v :=
+            fun e he => hlt (he ▸ (hv.1 _ (List.getElem_mem e.isLt)).1)
+          have hed : ∀ e : Fin N.edges.length, N.edges[e.val].2 ≠ v :=
+            fun e he => hlt (he ▸ (hv.1 _ (List.getElem_mem e.isLt)).2)
+          have hcs : N.commodities[h.val].1 ≠ v :=
+            fun hc => hlt (hc ▸ (hv.2 _ (List.getElem_mem h.isLt)).1)
+          have hcd : N.commodities[h.val].2 ≠ v :=
+            fun hc => hlt (hc ▸ (hv.2 _ (List.getElem_mem h.isLt)).2)
           simp [toNatNetwork, hes, hed, hcs, hcd]
     }, fun e => by
       rw [RoutingFlow.edgeLoad_eq_sum]
@@ -290,10 +333,17 @@ structure EncodedCongestionInstance where
   deriving DecidableEq
 
 /-- Binary Turing-machine encoding of `EncodedCongestionInstance`. -/
-enc_structure encEncodedCongestionInstance : EncodedCongestionInstance where
-  network : encEncodedNetwork,
-  capacities : (encList encRat),
-  polytope : encEncodedPolytope
+@[expose] def encEncodedCongestionInstance : EncodedCongestionInstance ↪ List Bool :=
+  let e := encPair encEncodedNetwork (encPair (encList encRat) encEncodedPolytope)
+  ⟨fun inst => e (inst.network, inst.capacities, inst.polytope), fun i₁ i₂ h => by
+    have h' := e.injective h
+    simp only [Prod.mk.injEq] at h'
+    exact EncodedCongestionInstance.ext h'.1 h'.2.1 h'.2.2⟩
+
+theorem encEncodedCongestionInstance_apply (inst : EncodedCongestionInstance) :
+    encEncodedCongestionInstance inst =
+      encPair encEncodedNetwork (encPair (encList encRat) encEncodedPolytope)
+        (inst.network, inst.capacities, inst.polytope) := rfl
 
 /-- A binary-encoded dynamic-routing linear-reservation-cost instance. -/
 @[ext]
@@ -307,20 +357,27 @@ structure EncodedLinearCostInstance where
   deriving DecidableEq
 
 /-- Binary Turing-machine encoding of `EncodedLinearCostInstance`. -/
-enc_structure encEncodedLinearCostInstance : EncodedLinearCostInstance where
-  network : encEncodedNetwork,
-  costs : (encList encRat),
-  polytope : encEncodedPolytope
+@[expose] def encEncodedLinearCostInstance : EncodedLinearCostInstance ↪ List Bool :=
+  let e := encPair encEncodedNetwork (encPair (encList encRat) encEncodedPolytope)
+  ⟨fun inst => e (inst.network, inst.costs, inst.polytope), fun i₁ i₂ h => by
+    have h' := e.injective h
+    simp only [Prod.mk.injEq] at h'
+    exact EncodedLinearCostInstance.ext h'.1 h'.2.1 h'.2.2⟩
+
+theorem encEncodedLinearCostInstance_apply (inst : EncodedLinearCostInstance) :
+    encEncodedLinearCostInstance inst =
+      encPair encEncodedNetwork (encPair (encList encRat) encEncodedPolytope)
+        (inst.network, inst.costs, inst.polytope) := rfl
 
 namespace EncodedCongestionInstance
 
 /-- Edge capacity vector `c : Fin |E| → ℝ`. -/
 def capacityVec (inst : EncodedCongestionInstance) (e : Fin inst.network.edges.length) : ℝ :=
-  (inst.capacities.getD e.1 0 : ℝ)
+  (inst.capacities.getD e.val 0 : ℝ)
 
 theorem capacityVec_eq_getD (inst : EncodedCongestionInstance)
     (e : Fin inst.network.edges.length) :
-    inst.capacityVec e = (inst.capacities.getD e.1 0 : ℝ) := by rfl
+    inst.capacityVec e = (inst.capacities.getD e.val 0 : ℝ) := by rfl
 
 /-- Demand set on the instance's commodity index type. -/
 def demandSet (inst : EncodedCongestionInstance) :
@@ -388,8 +445,8 @@ theorem wellFormed_iff (inst : EncodedCongestionInstance) :
 
 theorem capacityVec_pos {inst : EncodedCongestionInstance} (hwf : inst.WellFormed)
     (e : Fin inst.network.edges.length) : 0 < inst.capacityVec e := by
-  have hlt : e.1 < inst.capacities.length := hwf.2.2.1.symm ▸ e.2
-  have hmem : inst.capacities.getD e.1 0 ∈ inst.capacities := by
+  have hlt : e.val < inst.capacities.length := hwf.2.2.1.symm ▸ e.isLt
+  have hmem : inst.capacities.getD e.val 0 ∈ inst.capacities := by
     rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hlt, Option.getD_some]
     exact List.getElem_mem hlt
   rw [capacityVec_eq_getD]
@@ -410,11 +467,11 @@ namespace EncodedLinearCostInstance
 
 /-- Edge reservation cost vector `λ : Fin |E| → ℝ`. -/
 def costVec (inst : EncodedLinearCostInstance) (e : Fin inst.network.edges.length) : ℝ :=
-  (inst.costs.getD e.1 0 : ℝ)
+  (inst.costs.getD e.val 0 : ℝ)
 
 theorem costVec_eq_getD (inst : EncodedLinearCostInstance)
     (e : Fin inst.network.edges.length) :
-    inst.costVec e = (inst.costs.getD e.1 0 : ℝ) := by rfl
+    inst.costVec e = (inst.costs.getD e.val 0 : ℝ) := by rfl
 
 /-- Demand set on the instance's commodity index type. -/
 def demandSet (inst : EncodedLinearCostInstance) :
@@ -462,8 +519,8 @@ theorem wellFormed_iff (inst : EncodedLinearCostInstance) :
 
 theorem costVec_nonneg {inst : EncodedLinearCostInstance} (hwf : inst.WellFormed)
     (e : Fin inst.network.edges.length) : 0 ≤ inst.costVec e := by
-  have hlt : e.1 < inst.costs.length := hwf.2.2.1.symm ▸ e.2
-  have hmem : inst.costs.getD e.1 0 ∈ inst.costs := by
+  have hlt : e.val < inst.costs.length := hwf.2.2.1.symm ▸ e.isLt
+  have hmem : inst.costs.getD e.val 0 ∈ inst.costs := by
     rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hlt, Option.getD_some]
     exact List.getElem_mem hlt
   rw [costVec_eq_getD]
@@ -514,12 +571,12 @@ theorem decodeOrientedPath_length_le (m : ℕ) (P : List (ℕ × Bool)) :
 /-- Decode a per-commodity list of paths into a path system on `N`. -/
 def decodePathSystem (N : EncodedNetwork) (paths : List (List (List (ℕ × Bool))))
     (h : Fin N.commodities.length) : List (List (Fin N.edges.length × Bool)) :=
-  (paths.getD h.1 []).map (decodeOrientedPath N.edges.length)
+  (paths.getD h.val []).map (decodeOrientedPath N.edges.length)
 
 theorem decodePathSystem_eq_map (N : EncodedNetwork) (paths : List (List (List (ℕ × Bool))))
     (h : Fin N.commodities.length) :
     decodePathSystem N paths h =
-      (paths.getD h.1 []).map (decodeOrientedPath N.edges.length) := by rfl
+      (paths.getD h.val []).map (decodeOrientedPath N.edges.length) := by rfl
 
 /-- Validity of an encoded path list with respect to `N`: length matches `commodities`, every
 commodity has at most `maxPaths` allowed paths, every step references a valid edge index, and
@@ -554,11 +611,21 @@ structure EncodedTwoPathCongestionInstance where
   deriving DecidableEq
 
 /-- Binary Turing-machine encoding of `EncodedTwoPathCongestionInstance`. -/
-enc_structure encEncodedTwoPathCongestionInstance : EncodedTwoPathCongestionInstance where
-  network : encEncodedNetwork,
-  capacities : (encList encRat),
-  paths : (encList (encList (encList (encPair encNat encBool)))),
-  polytope : encEncodedPolytope
+@[expose] def encEncodedTwoPathCongestionInstance : EncodedTwoPathCongestionInstance ↪ List Bool :=
+  let e := encPair encEncodedNetwork
+    (encPair (encList encRat)
+      (encPair (encList (encList (encList (encPair encNat encBool)))) encEncodedPolytope))
+  ⟨fun inst => e (inst.network, inst.capacities, inst.paths, inst.polytope), fun i₁ i₂ h => by
+    have h' := e.injective h
+    simp only [Prod.mk.injEq] at h'
+    exact EncodedTwoPathCongestionInstance.ext h'.1 h'.2.1 h'.2.2.1 h'.2.2.2⟩
+
+theorem encEncodedTwoPathCongestionInstance_apply (inst : EncodedTwoPathCongestionInstance) :
+    encEncodedTwoPathCongestionInstance inst =
+      encPair encEncodedNetwork
+        (encPair (encList encRat)
+          (encPair (encList (encList (encList (encPair encNat encBool)))) encEncodedPolytope))
+        (inst.network, inst.capacities, inst.paths, inst.polytope) := rfl
 
 /-- A binary-encoded two-path-restricted linear-reservation-cost instance. -/
 @[ext]
@@ -574,22 +641,32 @@ structure EncodedTwoPathLinearCostInstance where
   deriving DecidableEq
 
 /-- Binary Turing-machine encoding of `EncodedTwoPathLinearCostInstance`. -/
-enc_structure encEncodedTwoPathLinearCostInstance : EncodedTwoPathLinearCostInstance where
-  network : encEncodedNetwork,
-  costs : (encList encRat),
-  paths : (encList (encList (encList (encPair encNat encBool)))),
-  polytope : encEncodedPolytope
+@[expose] def encEncodedTwoPathLinearCostInstance : EncodedTwoPathLinearCostInstance ↪ List Bool :=
+  let e := encPair encEncodedNetwork
+    (encPair (encList encRat)
+      (encPair (encList (encList (encList (encPair encNat encBool)))) encEncodedPolytope))
+  ⟨fun inst => e (inst.network, inst.costs, inst.paths, inst.polytope), fun i₁ i₂ h => by
+    have h' := e.injective h
+    simp only [Prod.mk.injEq] at h'
+    exact EncodedTwoPathLinearCostInstance.ext h'.1 h'.2.1 h'.2.2.1 h'.2.2.2⟩
+
+theorem encEncodedTwoPathLinearCostInstance_apply (inst : EncodedTwoPathLinearCostInstance) :
+    encEncodedTwoPathLinearCostInstance inst =
+      encPair encEncodedNetwork
+        (encPair (encList encRat)
+          (encPair (encList (encList (encList (encPair encNat encBool)))) encEncodedPolytope))
+        (inst.network, inst.costs, inst.paths, inst.polytope) := rfl
 
 namespace EncodedTwoPathCongestionInstance
 
 /-- Edge capacity vector `c : Fin |E| → ℝ`. -/
 def capacityVec (inst : EncodedTwoPathCongestionInstance)
     (e : Fin inst.network.edges.length) : ℝ :=
-  (inst.capacities.getD e.1 0 : ℝ)
+  (inst.capacities.getD e.val 0 : ℝ)
 
 theorem capacityVec_eq_getD (inst : EncodedTwoPathCongestionInstance)
     (e : Fin inst.network.edges.length) :
-    inst.capacityVec e = (inst.capacities.getD e.1 0 : ℝ) := by rfl
+    inst.capacityVec e = (inst.capacities.getD e.val 0 : ℝ) := by rfl
 
 /-- Demand set `𝒟` of the encoded two-path congestion instance. -/
 def demandSet (inst : EncodedTwoPathCongestionInstance) :
@@ -664,8 +741,8 @@ theorem wellFormed_iff (inst : EncodedTwoPathCongestionInstance) :
 
 theorem capacityVec_pos {inst : EncodedTwoPathCongestionInstance} (hwf : inst.WellFormed)
     (e : Fin inst.network.edges.length) : 0 < inst.capacityVec e := by
-  have hlt : e.1 < inst.capacities.length := hwf.2.2.1.symm ▸ e.2
-  have hmem : inst.capacities.getD e.1 0 ∈ inst.capacities := by
+  have hlt : e.val < inst.capacities.length := hwf.2.2.1.symm ▸ e.isLt
+  have hmem : inst.capacities.getD e.val 0 ∈ inst.capacities := by
     rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hlt, Option.getD_some]
     exact List.getElem_mem hlt
   rw [capacityVec_eq_getD]
@@ -687,11 +764,11 @@ namespace EncodedTwoPathLinearCostInstance
 /-- Edge reservation cost vector `λ : Fin |E| → ℝ`. -/
 def costVec (inst : EncodedTwoPathLinearCostInstance)
     (e : Fin inst.network.edges.length) : ℝ :=
-  (inst.costs.getD e.1 0 : ℝ)
+  (inst.costs.getD e.val 0 : ℝ)
 
 theorem costVec_eq_getD (inst : EncodedTwoPathLinearCostInstance)
     (e : Fin inst.network.edges.length) :
-    inst.costVec e = (inst.costs.getD e.1 0 : ℝ) := by rfl
+    inst.costVec e = (inst.costs.getD e.val 0 : ℝ) := by rfl
 
 /-- Demand set `𝒟` of the encoded two-path linear-cost instance. -/
 def demandSet (inst : EncodedTwoPathLinearCostInstance) :
@@ -745,8 +822,8 @@ theorem wellFormed_iff (inst : EncodedTwoPathLinearCostInstance) :
 
 theorem costVec_nonneg {inst : EncodedTwoPathLinearCostInstance} (hwf : inst.WellFormed)
     (e : Fin inst.network.edges.length) : 0 ≤ inst.costVec e := by
-  have hlt : e.1 < inst.costs.length := hwf.2.2.1.symm ▸ e.2
-  have hmem : inst.costs.getD e.1 0 ∈ inst.costs := by
+  have hlt : e.val < inst.costs.length := hwf.2.2.1.symm ▸ e.isLt
+  have hmem : inst.costs.getD e.val 0 ∈ inst.costs := by
     rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hlt, Option.getD_some]
     exact List.getElem_mem hlt
   rw [costVec_eq_getD]
@@ -796,18 +873,18 @@ def IsLinearCostVectorApprox (alg : EncodedLinearCostInstance → List ℚ)
     (α : EncodedLinearCostInstance → ℝ) : Prop :=
   ∀ inst : EncodedLinearCostInstance, inst.WellFormed →
     (alg inst).length = inst.network.edges.length ∧
-    (fun e : Fin inst.network.edges.length => ((alg inst).getD e.1 0 : ℝ)) ∈ inst.capSet ∧
+    (fun e : Fin inst.network.edges.length => ((alg inst).getD e.val 0 : ℝ)) ∈ inst.capSet ∧
     (∑ e : Fin inst.network.edges.length,
-      inst.costVec e * ((alg inst).getD e.1 0 : ℝ)) ≤ α inst * inst.optCost
+      inst.costVec e * ((alg inst).getD e.val 0 : ℝ)) ≤ α inst * inst.optCost
 
 theorem isLinearCostVectorApprox_iff {alg : EncodedLinearCostInstance → List ℚ}
     {α : EncodedLinearCostInstance → ℝ} :
     IsLinearCostVectorApprox alg α ↔
       ∀ inst : EncodedLinearCostInstance, inst.WellFormed →
         (alg inst).length = inst.network.edges.length ∧
-        (fun e : Fin inst.network.edges.length => ((alg inst).getD e.1 0 : ℝ)) ∈ inst.capSet ∧
+        (fun e : Fin inst.network.edges.length => ((alg inst).getD e.val 0 : ℝ)) ∈ inst.capSet ∧
         (∑ e : Fin inst.network.edges.length,
-          inst.costVec e * ((alg inst).getD e.1 0 : ℝ)) ≤ α inst * inst.optCost :=
+          inst.costVec e * ((alg inst).getD e.val 0 : ℝ)) ≤ α inst * inst.optCost :=
   Iff.rfl
 
 /-- `alg` is an `α`-approximation algorithm for two-path-restricted minimum congestion. -/
@@ -828,18 +905,18 @@ def IsTwoPathLinearCostVectorApprox (alg : EncodedTwoPathLinearCostInstance → 
     (α : EncodedTwoPathLinearCostInstance → ℝ) : Prop :=
   ∀ inst : EncodedTwoPathLinearCostInstance, inst.WellFormed →
     (alg inst).length = inst.network.edges.length ∧
-    (fun e : Fin inst.network.edges.length => ((alg inst).getD e.1 0 : ℝ)) ∈ inst.capSet ∧
+    (fun e : Fin inst.network.edges.length => ((alg inst).getD e.val 0 : ℝ)) ∈ inst.capSet ∧
     (∑ e : Fin inst.network.edges.length,
-      inst.costVec e * ((alg inst).getD e.1 0 : ℝ)) ≤ α inst * inst.optCost
+      inst.costVec e * ((alg inst).getD e.val 0 : ℝ)) ≤ α inst * inst.optCost
 
 theorem isTwoPathLinearCostVectorApprox_iff {alg : EncodedTwoPathLinearCostInstance → List ℚ}
     {α : EncodedTwoPathLinearCostInstance → ℝ} :
     IsTwoPathLinearCostVectorApprox alg α ↔
       ∀ inst : EncodedTwoPathLinearCostInstance, inst.WellFormed →
         (alg inst).length = inst.network.edges.length ∧
-        (fun e : Fin inst.network.edges.length => ((alg inst).getD e.1 0 : ℝ)) ∈ inst.capSet ∧
+        (fun e : Fin inst.network.edges.length => ((alg inst).getD e.val 0 : ℝ)) ∈ inst.capSet ∧
         (∑ e : Fin inst.network.edges.length,
-          inst.costVec e * ((alg inst).getD e.1 0 : ℝ)) ≤ α inst * inst.optCost :=
+          inst.costVec e * ((alg inst).getD e.val 0 : ℝ)) ≤ α inst * inst.optCost :=
   Iff.rfl
 
 /-! ### 5. Private non-vacuity and sharpness witnesses -/

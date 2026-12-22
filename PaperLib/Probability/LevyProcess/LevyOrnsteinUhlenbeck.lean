@@ -35,6 +35,11 @@ Markov transition kernels (`OrnsteinUhlenbeckKernel`) for any `IsLevyProcess` on
 * `ProbabilityTheory.indepFun_levyOUProcess_innovation`: independence of $Y_s$ and $W_{s, t}$.
 * `ProbabilityTheory.map_levyOUProcess_add_eq_bind`: Markov transition law
   $\mathbb{P} \circ Y_{s+t}^{-1} = (\mathbb{P} \circ Y_s^{-1}) \kappa_{\lambda, \mu_1, t}$.
+
+## References
+
+* Michael Grabchak, Piergiacomo Sabino, *Efficient Simulation of $p$-Tempered $\alpha$-Stable OU
+  Processes*, arXiv:2203.00635 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -232,7 +237,7 @@ theorem IsLevyProcess.charFun_map_eq_exp (h : IsLevyProcess P L) {t : ℝ} (ht :
         P.map (L ((m : ℝ) / (n + 1 : ℝ))) := by
       rw [convolutionPower_map_levyProcess h hδ m]; congr 2; ring
     rw [← hpow_m, Measure.charFun_convolutionPower,
-      h1.charFun_root_eq_exp_div (Nat.succ_pos n) hroot z, ← Complex.exp_nat_mul]
+      h1.charFun_root_eq_exp_div (Nat.succ_pos n) hroot z, ← Complex.exp_natCast_mul]
     congr 1; push_cast; ring
   have hcont_t : Tendsto (fun s : ℝ ↦ charFun (P.map (L s)) z) (𝓝[Ici 0] t)
       (𝓝 (charFun (P.map (L t)) z)) := by
@@ -569,8 +574,8 @@ theorem hasLaw_levyOUInnovation (hL : IsLevyProcess P L) {lam : ℝ} (hlam : 0 <
         (hL.hasIndepIncrements (m + 1) grid hmono).comp
           (fun k y ↦ Real.exp (-lam * (t - (k : ℝ) * t / (m + 1 : ℝ))) • y) (fun _ ↦ by fun_prop)
       have hX_meas : ∀ k, AEMeasurable (X k) P := fun k ↦
-        (((hL.measurable_eval (grid k.succ).2).sub
-          (hL.measurable_eval (grid k.castSucc).2)).const_smul
+        (((hL.measurable_eval (grid k.succ).val_nonneg).sub
+          (hL.measurable_eval (grid k.castSucc).val_nonneg)).const_smul
             (Real.exp (-lam * (t - (k : ℝ) * t / (m + 1 : ℝ))))).aemeasurable
       have hsum_eq : levyOUGridSum lam L s t m = fun ω ↦ ∑ k : Fin (m + 1), X k ω := by
         funext ω; dsimp [levyOUGridSum, X, grid]
@@ -582,7 +587,8 @@ theorem hasLaw_levyOUInnovation (hL : IsLevyProcess P L) {lam : ℝ} (hlam : 0 <
             h1.logCharFun (Real.exp (-lam * (t - (k : ℝ) * t / (m + 1 : ℝ))) • z)) := by
         refine Finset.prod_congr rfl fun k _ ↦ ?_
         have hinc_meas : Measurable (fun ω ↦ L (grid k.succ) ω - L (grid k.castSucc) ω) :=
-          (hL.measurable_eval (grid k.succ).2).sub (hL.measurable_eval (grid k.castSucc).2)
+          (hL.measurable_eval (grid k.succ).val_nonneg).sub (hL.measurable_eval
+              (grid k.castSucc).val_nonneg)
         have hmap_X : P.map (X k) = (P.map (L (t / (m + 1 : ℝ)))).map
             (Real.exp (-lam * (t - (k : ℝ) * t / (m + 1 : ℝ))) • ·) := by
           have hcomp_eq : X k = (Real.exp (-lam * (t - (k : ℝ) * t / (m + 1 : ℝ))) • ·) ∘
@@ -594,7 +600,7 @@ theorem hasLaw_levyOUInnovation (hL : IsLevyProcess P L) {lam : ℝ} (hlam : 0 <
             change (s + ((k.succ : ℕ) : ℝ) * t / (m + 1 : ℝ)) -
               (s + ((k.castSucc : ℕ) : ℝ) * t / (m + 1 : ℝ)) = t / (m + 1 : ℝ)
             rw [Fin.val_succ, Fin.val_castSucc]; push_cast; ring
-          have hsub_law := hL.map_sub_eq (grid k.castSucc).2
+          have hsub_law := hL.map_sub_eq (grid k.castSucc).val_nonneg
             (NNReal.coe_le_coe.mpr (hmono (Fin.castSucc_le_succ k)))
           rw [← hsub_t]
           exact hsub_law
@@ -781,15 +787,17 @@ theorem indepFun_levyOUProcess_innovation (hL : IsLevyProcess P L) (lam : ℝ)
         linarith
     let Δ (i : Fin (2 * N)) (ω : Ω) : Euc d := L (grid i.succ) ω - L (grid i.castSucc) ω
     have hΔ_meas : ∀ i, Measurable (Δ i) := fun i ↦
-      (hL.measurable_eval (grid i.succ).2).sub (hL.measurable_eval (grid i.castSucc).2)
+      (hL.measurable_eval (grid i.succ).val_nonneg).sub (hL.measurable_eval
+          (grid i.castSucc).val_nonneg)
     let A : Finset (Fin (2 * N)) := Finset.univ.filter fun i ↦ (i : ℕ) < N
     let B : Finset (Fin (2 * N)) := Finset.univ.filter fun i ↦ N ≤ (i : ℕ)
     have hAB := (hL.hasIndepIncrements (2 * N) grid hmono).indepFun_finset A B
       (Finset.disjoint_filter.mpr fun _ _ h1 h2 ↦ by omega) hΔ_meas
-    let embA (k : Fin N) : A := ⟨⟨k.1, by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, k.2⟩⟩
+    let embA (k : Fin N) : A :=
+        ⟨⟨k.val, by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, k.isLt⟩⟩
     let embB (k : Fin N) : B :=
-      ⟨⟨N + k.1, Nat.lt_of_lt_of_le (Nat.add_lt_add_left k.2 N) (by omega)⟩,
-        Finset.mem_filter.mpr ⟨Finset.mem_univ _, Nat.le_add_right N k.1⟩⟩
+      ⟨⟨N + k.val, Nat.lt_of_lt_of_le (Nat.add_lt_add_left k.isLt N) (by omega)⟩,
+        Finset.mem_filter.mpr ⟨Finset.mem_univ _, Nat.le_add_right N k.val⟩⟩
     let φA (x : A → Euc d) : Euc d :=
       ∑ k : Fin N, Real.exp (-lam * (s - (k : ℝ) * s / (N : ℝ))) • x (embA k)
     let φB (y : B → Euc d) : Euc d :=
@@ -803,20 +811,20 @@ theorem indepFun_levyOUProcess_innovation (hL : IsLevyProcess P L) (lam : ℝ)
     have heqA : (φA ∘ fun ω (i : A) ↦ Δ i ω) = S1 m := by
       funext ω; dsimp [φA, S1, levyOUGridSum, Δ, embA, grid]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
-      have hk1 : (k : ℕ) + 1 ≤ N := k.2
-      have hk0 : (k : ℕ) ≤ N := Nat.le_of_lt k.2
+      have hk1 : (k : ℕ) + 1 ≤ N := k.isLt
+      have hk0 : (k : ℕ) ≤ N := Nat.le_of_lt k.isLt
       simp only [hk1, hk0, ↓reduceIte, zero_add, N, Nat.cast_add, Nat.cast_one]; rfl
     have heqB : (φB ∘ fun ω (i : B) ↦ Δ i ω) = S2 m := by
       funext ω; dsimp [φB, S2, levyOUGridSum, Δ]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
-      have h1_eq : (↑(grid (embB k).1.succ) : ℝ) = s + ((k : ℝ) + 1) * t / (m + 1 : ℝ) := by
+      have h1_eq : (↑(grid (embB k).val.succ) : ℝ) = s + ((k : ℝ) + 1) * t / (m + 1 : ℝ) := by
         have h1 : ¬ (N + (k : ℕ) + 1 ≤ N) := by omega
         have hs1 : N + (k : ℕ) + 1 - N = (k : ℕ) + 1 := by omega
         change (↑(if N + (k : ℕ) + 1 ≤ N then _ else
           (⟨s + ((N + (k : ℕ) + 1 - N : ℕ) : ℝ) * t / (N : ℝ), _⟩ : ℝ≥0)) : ℝ) = _
         rw [ite_eq_right_iff.mpr fun h ↦ absurd h h1]
         simp only [hs1, N, Nat.cast_add, Nat.cast_one]
-      have h2_eq : (↑(grid (embB k).1.castSucc) : ℝ) = s + (k : ℝ) * t / (m + 1 : ℝ) := by
+      have h2_eq : (↑(grid (embB k).val.castSucc) : ℝ) = s + (k : ℝ) * t / (m + 1 : ℝ) := by
         by_cases hk0 : (k : ℕ) = 0
         · have h2 : N + (k : ℕ) ≤ N := by omega
           have hNs : (N : ℝ) * s / (N : ℝ) = s := by

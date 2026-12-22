@@ -40,6 +40,12 @@ probability-`ρ` zero-chain progression bounds.
   `Optimization.arjevani_probZeroChain_prog_lt`.
 - **Nontrivial positive and negative witnesses** for vector/tensor progression,
   `IsProbZeroChain`, and `IsZeroChainAlgorithm`.
+
+## References
+
+* Abdurakhmon Sadiev, Peter Richtárik, Ilyas Fatkhullin, *Second-order Optimization under
+  Heavy-Tailed Noise: Hessian Clipping and Sample Complexity Limits*, arXiv:2510.10690 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -147,7 +153,7 @@ theorem vecProg_zero_single_le {T : ℕ} (i : Fin T) (a : ℝ) :
 theorem lt_abs_of_vecProg_eq_succ {α : ℝ} {T : ℕ} {x : EuclideanSpace ℝ (Fin T)} {k : ℕ}
     (hk : vecProg α x = k + 1) : ∃ hkT : k < T, α < |x ⟨k, hkT⟩| := by
   have hne : (vecSupport α x).Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]; intro h0
+    rw [← Finset.ne_empty_iff_nonempty]; intro h0
     simp [vecProg_def, h0] at hk
   obtain ⟨j, hjmem, hjsup⟩ :=
     (vecSupport α x).exists_mem_eq_sup hne (fun i : Fin T ↦ i.val + 1)
@@ -799,7 +805,7 @@ theorem arjevani_probZeroChain_prob_ge_le {Ω Ξ : Type*} {mΩ : MeasurableSpace
         ≤ ∏ _i ∈ Finset.range t, Real.exp (2 * ρ) :=
           Finset.prod_le_prod₀ (fun i _ ↦ mgf_nonneg) fun i _ ↦ hZ_mgf i
       _ = (Real.exp (2 * ρ)) ^ t := by simp
-      _ = Real.exp (2 * ρ * (t : ℝ)) := by rw [← Real.exp_nat_mul]; ring_nf
+      _ = Real.exp (2 * ρ * (t : ℝ)) := by rw [← Real.exp_natCast_mul]; ring_nf
   have hsum_meas : Measurable (fun ω ↦ Real.exp (1 * (∑ i ∈ Finset.range t, Z i) ω)) := by
     simp only [Finset.sum_apply]
     exact Real.continuous_exp.measurable.comp

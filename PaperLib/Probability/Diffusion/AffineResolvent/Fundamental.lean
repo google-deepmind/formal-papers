@@ -37,6 +37,11 @@ for arbitrary $a \in \mathbb{R}$, $c \in \mathbb{R}$, $\sigma > 0$, and $\lambda
 * `ProbabilityTheory.affineEigenUp_pos`, `ProbabilityTheory.affineEigenDown_pos`,
   `ProbabilityTheory.affineConsts_pos`.
 * `ProbabilityTheory.affineEigenUp_zero_drift_witness`.
+
+## References
+
+* Platon Promyslov, *Smoothness of the survival probability in models with a random environment:
+  the annuity and mixed cases*, arXiv:2608.06565 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

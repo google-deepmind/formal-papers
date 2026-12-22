@@ -521,15 +521,15 @@ variable (B) in
 /-- Universal mapping property of `I.Quotient`: homomorphisms out of `I.Quotient` correspond
 bijectively to homomorphisms out of `A` vanishing on `I`. -/
 def quotientLiftEquiv : {f : MVHom A B // I ≤ ker f} ≃ MVHom I.Quotient B :=
-  ⟨fun f ↦ I.quotientLift f.1 f.2,
+  ⟨fun f ↦ I.quotientLift f.val f.property,
    fun g ↦ ⟨g.comp I.quotientMkHom, fun x hx ↦ by
      rw [mem_ker, MVHom.comp_apply, quotientMkHom_apply, I.quotientMk_eq_zero_iff.mpr hx,
        g.map_mvZero]⟩,
-   fun f ↦ Subtype.ext (I.quotientLift_comp_quotientMkHom f.1 f.2),
+   fun f ↦ Subtype.ext (I.quotientLift_comp_quotientMkHom f.val f.property),
    fun g ↦ (I.quotientLift_unique _ rfl).symm⟩
 
 @[simp, grind =] lemma quotientLiftEquiv_apply (f : {f : MVHom A B // I ≤ ker f}) :
-    I.quotientLiftEquiv B f = I.quotientLift f.1 f.2 := rfl
+    I.quotientLiftEquiv B f = I.quotientLift f.val f.property := rfl
 
 @[simp, grind =] lemma coe_quotientLiftEquiv_symm_apply (g : MVHom I.Quotient B) :
     ((I.quotientLiftEquiv B).symm g : MVHom A B) = g.comp I.quotientMkHom := rfl
@@ -549,27 +549,27 @@ theorem comap_map_quotientMkHom {J : Ideal A} (hIJ : I ≤ J) :
 
 /-- **Fourth Isomorphism Theorem**: order isomorphism `{J // I ≤ J} ≃o Ideal I.Quotient`. -/
 def quotientIdealOrderIso : {J : Ideal A // I ≤ J} ≃o Ideal I.Quotient where
-  toFun J := J.1.map I.quotientMkHom
+  toFun J := J.val.map I.quotientMkHom
   invFun K := ⟨K.comap I.quotientMkHom, fun x hx ↦ by
     rw [mem_comap, quotientMkHom_apply, I.quotientMk_eq_zero_iff.mpr hx]; exact K.mvZero_mem⟩
-  left_inv J := Subtype.ext (I.comap_map_quotientMkHom J.2)
+  left_inv J := Subtype.ext (I.comap_map_quotientMkHom J.property)
   right_inv K := I.map_comap_quotientMkHom K
   map_rel_iff' {J₁ J₂} := ⟨fun h ↦ by
-    change J₁.1.map I.quotientMkHom ≤ J₂.1.map I.quotientMkHom at h
+    change J₁.val.map I.quotientMkHom ≤ J₂.val.map I.quotientMkHom at h
     have h' := (gc_map_comap I.quotientMkHom).monotone_u h
-    rwa [I.comap_map_quotientMkHom J₁.2, I.comap_map_quotientMkHom J₂.2] at h',
+    rwa [I.comap_map_quotientMkHom J₁.property, I.comap_map_quotientMkHom J₂.property] at h',
     fun h ↦ (gc_map_comap I.quotientMkHom).monotone_l h⟩
 
 lemma quotientIdealOrderIso_apply (J : {J : Ideal A // I ≤ J}) :
-    I.quotientIdealOrderIso J = J.1.map I.quotientMkHom := rfl
+    I.quotientIdealOrderIso J = J.val.map I.quotientMkHom := rfl
 
 @[simp, grind =] lemma coe_quotientIdealOrderIso_symm_apply (K : Ideal I.Quotient) :
     (I.quotientIdealOrderIso.symm K : Ideal A) = K.comap I.quotientMkHom := rfl
 
 @[simp, grind =] lemma quotientMk_mem_quotientIdealOrderIso (J : {J : Ideal A // I ≤ J}) (x : A) :
-    I.quotientMk x ∈ I.quotientIdealOrderIso J ↔ x ∈ J.1 := by
+    I.quotientMk x ∈ I.quotientIdealOrderIso J ↔ x ∈ J.val := by
   rw [quotientIdealOrderIso_apply, ← quotientMkHom_apply, ← mem_comap,
-    I.comap_map_quotientMkHom J.2]
+    I.comap_map_quotientMkHom J.property]
 
 @[simp] lemma quotientIdealOrderIso_bot : I.quotientIdealOrderIso ⟨I, le_rfl⟩ = ⊥ := by
   ext q; induction q using quotient_induction_on with | _ x =>
@@ -582,7 +582,7 @@ lemma quotientIdealOrderIso_apply (J : {J : Ideal A // I ≤ J}) :
 
 /-- The Fourth Isomorphism Theorem preserves and reflects `IsPrime`. -/
 theorem isPrime_quotientIdealOrderIso_iff (J : {J : Ideal A // I ≤ J}) :
-    (I.quotientIdealOrderIso J).IsPrime ↔ J.1.IsPrime := by
+    (I.quotientIdealOrderIso J).IsPrime ↔ J.val.IsPrime := by
   rw [isPrime_iff, isPrime_iff]
   refine and_congr ?_ ⟨fun hp x y hxy ↦ ?_, fun hp q₁ q₂ hq ↦ ?_⟩
   · rw [← I.quotientIdealOrderIso_top]
@@ -598,10 +598,10 @@ theorem isPrime_quotientIdealOrderIso_iff (J : {J : Ideal A // I ≤ J}) :
 
 /-- The Fourth Isomorphism Theorem preserves and reflects `IsMaximal`. -/
 theorem isMaximal_quotientIdealOrderIso_iff (J : {J : Ideal A // I ≤ J}) :
-    (I.quotientIdealOrderIso J).IsMaximal ↔ J.1.IsMaximal := by
+    (I.quotientIdealOrderIso J).IsMaximal ↔ J.val.IsMaximal := by
   let e := I.quotientIdealOrderIso; rw [isMaximal_iff, isMaximal_iff]
   refine ⟨fun ⟨hne, hmax⟩ ↦ ⟨fun htop ↦ hne ?_, fun K hJK ↦ congrArg Subtype.val (e.injective
-    ((hmax (e.lt_iff_lt.mpr (show J < ⟨K, J.2.trans hJK.le⟩ from hJK))).trans
+    ((hmax (e.lt_iff_lt.mpr (show J < ⟨K, J.property.trans hJK.le⟩ from hJK))).trans
       I.quotientIdealOrderIso_top.symm))⟩,
     fun ⟨hne, hmax⟩ ↦ ⟨fun htop ↦ hne (congrArg Subtype.val (e.injective
       (htop.trans I.quotientIdealOrderIso_top.symm))), fun L hJL ↦ ?_⟩⟩
@@ -786,24 +786,24 @@ section BelluceSpectrum
 variable {A : Type*} [MVAlgebra A]
 
 /-- Belluce spectral open set `U(x) = {P ∈ Spec(A) | x ∉ P}`. -/
-def belluceOpen (x : A) : Set {P : Ideal A // P.IsPrime} := {P | x ∉ P.1}
+def belluceOpen (x : A) : Set {P : Ideal A // P.IsPrime} := {P | x ∉ P.val}
 
 lemma belluceOpen_def (x : A) :
-    belluceOpen x = {P : {P : Ideal A // P.IsPrime} | x ∉ P.1} := rfl
+    belluceOpen x = {P : {P : Ideal A // P.IsPrime} | x ∉ P.val} := rfl
 
 @[simp, grind =] lemma mem_belluceOpen {x : A} {P : {P : Ideal A // P.IsPrime}} :
-    P ∈ belluceOpen x ↔ x ∉ P.1 := Iff.rfl
+    P ∈ belluceOpen x ↔ x ∉ P.val := Iff.rfl
 
 @[simp] theorem belluceOpen_mvZero : belluceOpen (mvZero : A) = ∅ :=
-  Set.eq_empty_iff_forall_notMem.mpr fun P h ↦ h P.1.mvZero_mem
+  Set.eq_empty_iff_forall_notMem.mpr fun P h ↦ h P.val.mvZero_mem
 
 @[simp] theorem belluceOpen_mvOne : belluceOpen (mvOne : A) = Set.univ :=
-  Set.eq_univ_iff_forall.mpr fun P ↦ P.2.isProper
+  Set.eq_univ_iff_forall.mpr fun P ↦ P.property.isProper
 
 theorem belluceOpen_mvInf (x y : A) : belluceOpen (mvInf x y) = belluceOpen x ∩ belluceOpen y := by
   ext P; simp only [mem_belluceOpen, Set.mem_inter_iff]
-  exact ⟨fun h ↦ ⟨fun hx ↦ h (P.1.mvInf_mem_left hx y), fun hy ↦ h (P.1.mvInf_mem_right x hy)⟩,
-    fun ⟨hx, hy⟩ hxy ↦ (P.2.mem_or_mem hxy).elim hx hy⟩
+  exact ⟨fun h ↦ ⟨fun hx ↦ h (P.val.mvInf_mem_left hx y), fun hy ↦ h (P.val.mvInf_mem_right x hy)⟩,
+    fun ⟨hx, hy⟩ hxy ↦ (P.property.mem_or_mem hxy).elim hx hy⟩
 
 theorem belluceOpen_mvSup (x y : A) : belluceOpen (mvSup x y) = belluceOpen x ∪ belluceOpen y := by
   ext P; simp only [mem_belluceOpen, Set.mem_union, Ideal.mvSup_mem_iff, not_and_or]
@@ -948,8 +948,8 @@ private lemma coe_mvNSMul_unitInterval (n : ℕ) (x : unitInterval) :
     rw [mvNSMul_succ, coe_mvAdd_icc, ih, Nat.cast_add, Nat.cast_one, add_mul, one_mul]
     rcases le_total ((n : ℝ) * (x : ℝ)) 1 with h | h
     · rw [min_eq_left h]
-    · rw [min_eq_right h, min_eq_right (le_add_of_nonneg_right x.2.1),
-        min_eq_right (h.trans (le_add_of_nonneg_right x.2.1))]
+    · rw [min_eq_right h, min_eq_right (le_add_of_nonneg_right x.property.1),
+        min_eq_right (h.trans (le_add_of_nonneg_right x.property.1))]
 
 /-- The kernel of any MV-homomorphism `φ : MVHom A unitInterval` is a maximal ideal of `A`. -/
 theorem isMaximal_ker_unitIntervalHom (φ : MVHom A unitInterval) : (Ideal.ker φ).IsMaximal := by
@@ -963,7 +963,8 @@ theorem isMaximal_ker_unitIntervalHom (φ : MVHom A unitInterval) : (Ideal.ker �
     obtain ⟨a, haJ, haK⟩ : ∃ a ∈ J, a ∉ Ideal.ker φ := by
       by_contra hall; push Not at hall; exact hJ.not_ge hall
     rw [Ideal.mem_ker] at haK
-    have hpos : (0 : ℝ) < (φ a : ℝ) := lt_of_le_of_ne (φ a).2.1 fun h0 ↦ haK (Subtype.ext h0.symm)
+    have hpos : (0 : ℝ) < (φ a : ℝ) :=
+        lt_of_le_of_ne (φ a).property.1 fun h0 ↦ haK (Subtype.ext h0.symm)
     obtain ⟨n, hn⟩ := exists_nat_gt ((1 : ℝ) / (φ a : ℝ))
     have hmul : (1 : ℝ) ≤ (n : ℝ) * (φ a : ℝ) := by
       have h' := mul_le_mul_of_nonneg_right hn.le hpos.le; rwa [div_mul_cancel₀ 1 hpos.ne'] at h'
@@ -977,9 +978,9 @@ variable (A) in
 /-- Canonical bijection `{M : Ideal A // M.IsMaximal} ≃ MVHom A unitInterval`. -/
 noncomputable def maximalIdealEquivUnitIntervalHom :
     {M : Ideal A // M.IsMaximal} ≃ MVHom A unitInterval where
-  toFun M := M.2.unitIntervalHom
+  toFun M := M.property.unitIntervalHom
   invFun φ := ⟨Ideal.ker φ, isMaximal_ker_unitIntervalHom φ⟩
-  left_inv M := Subtype.ext M.2.ker_unitIntervalHom
+  left_inv M := Subtype.ext M.property.ker_unitIntervalHom
   right_inv φ := by
     have hM := isMaximal_ker_unitIntervalHom φ
     have hq : (Ideal.ker φ).quotientLift φ le_rfl = hM.quotientUnitIntervalHom :=
@@ -988,7 +989,7 @@ noncomputable def maximalIdealEquivUnitIntervalHom :
       (Ideal.quotientLift_comp_quotientMkHom (Ideal.ker φ) φ le_rfl)
 
 @[simp, grind =] lemma maximalIdealEquivUnitIntervalHom_apply (M : {M : Ideal A // M.IsMaximal}) :
-    maximalIdealEquivUnitIntervalHom A M = M.2.unitIntervalHom := rfl
+    maximalIdealEquivUnitIntervalHom A M = M.property.unitIntervalHom := rfl
 
 @[simp, grind =] lemma coe_maximalIdealEquivUnitIntervalHom_symm_apply (φ : MVHom A unitInterval) :
     ((maximalIdealEquivUnitIntervalHom A).symm φ : Ideal A) = Ideal.ker φ := rfl
@@ -1028,7 +1029,7 @@ theorem isSemisimple_iff_isArchimedeanMV : IsSemisimple A ↔ IsArchimedeanMV A 
 
 /-- Canonical evaluation map `A → ({M : Ideal A // M.IsMaximal} → unitInterval)`. -/
 noncomputable def maximalUnitIntervalEval (x : A) (M : {M : Ideal A // M.IsMaximal}) :
-    unitInterval := M.2.unitIntervalHom x
+    unitInterval := M.property.unitIntervalHom x
 
 /-- **Chang–Belluce Subdirect Embedding**: for every semisimple MV-algebra `A`,
 `maximalUnitIntervalEval` into `{M : Ideal A // M.IsMaximal} → unitInterval` is injective. -/

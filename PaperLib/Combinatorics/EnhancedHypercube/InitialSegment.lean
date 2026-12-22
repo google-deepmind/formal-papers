@@ -64,6 +64,12 @@ isoperimetry and extra edge-connectivity on $(n, k)$-enhanced hypercubes $Q_{n, 
   `SimpleGraph.card_internalEdgeFinset_enhancedHypercubeGraph_four_two_eight`,
   `SimpleGraph.not_isBiconnectedSubset_enhancedHypercubeGraph_initialBinFinset_zero`,
   `SimpleGraph.not_isBiconnectedSubset_enhancedHypercubeGraph_initialBinFinset_two_pow`.
+
+## References
+
+* Yali Sun, Mingzu Zhang, Xing Feng, Xing Yang, *A concentration phenomenon for $h$-extra
+  edge-connectivity reliability analysis of enhanced hypercubes $Q_{n,2}$ with exponentially
+  many faulty links*, arXiv:2404.17150 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -687,7 +693,7 @@ theorem card_internalEdgeFinset_hypercubeGraph_initialBinFinset {n m : ℕ} (hm 
 
 private lemma ofBoolVec_flip_lt :
     ∀ (n d : ℕ), d ≤ n → ∀ (x : Fin n → Bool),
-      PaperLib.Nat.ofBoolVec (fun i : Fin n ↦ if i.1 < d then !x i else x i) =
+      PaperLib.Nat.ofBoolVec (fun i : Fin n ↦ if i.val < d then !x i else x i) =
         (PaperLib.Nat.ofBoolVec x / 2 ^ d) * 2 ^ d +
           (2 ^ d - 1 - PaperLib.Nat.ofBoolVec x % 2 ^ d) := by
   intro n
@@ -704,8 +710,8 @@ private lemma ofBoolVec_flip_lt :
       have hd' : d ≤ n := by omega
       let x' : Fin n → Bool := fun r ↦ x r.succ
       have hsucc_y : (fun r : Fin n ↦
-          (if r.succ.1 < d + 1 then !x r.succ else x r.succ)) =
-          fun r : Fin n ↦ if r.1 < d then !x' r else x' r := by
+          (if r.succ.val < d + 1 then !x r.succ else x r.succ)) =
+          fun r : Fin n ↦ if r.val < d then !x' r else x' r := by
         funext r
         simp only [Fin.val_succ, Nat.add_lt_add_iff_right, x']
       rw [PaperLib.Nat.ofBoolVec_succ, PaperLib.Nat.ofBoolVec_succ x, hsucc_y, ih d hd' x']
@@ -751,10 +757,10 @@ theorem ofBoolVec_kComplementaryFlip {n k : ℕ} (hk1 : 1 ≤ k) (hkn : k ≤ n)
       (PaperLib.Nat.ofBoolVec x / 2 ^ (n - k + 1)) * 2 ^ (n - k + 1) +
         (2 ^ (n - k + 1) - 1 - PaperLib.Nat.ofBoolVec x % 2 ^ (n - k + 1)) := by
   have heq : kComplementaryFlip n k x =
-      fun i : Fin n ↦ if i.1 < n - k + 1 then !x i else x i := by
+      fun i : Fin n ↦ if i.val < n - k + 1 then !x i else x i := by
     funext i
     rw [kComplementaryFlip_apply]
-    have hiff : (i.1 + k ≤ n) ↔ (i.1 < n - k + 1) := by omega
+    have hiff : (i.val + k ≤ n) ↔ (i.val < n - k + 1) := by omega
     simp [hiff]
   rw [heq]
   exact ofBoolVec_flip_lt n (n - k + 1) (by omega) x

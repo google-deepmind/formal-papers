@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-public import TauCeti.MeasureTheory.Function.Lp.LinftyAlgebra
+public import TauCeti.MeasureTheory.Function.Lp.Linfty.Algebra
 
 import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import Mathlib.MeasureTheory.Integral.Indicator
@@ -350,7 +350,8 @@ theorem memLp_top_of_ae_eq_smul [SigmaFinite μ] [Nontrivial E]
     {B : Lp E p μ →L[𝕜] Lp E p μ} {b : α → 𝕜} (hb : AEStronglyMeasurable b μ)
     (hB : ∀ f : Lp E p μ, (B f : α → E) =ᵐ[μ] fun x ↦ b x • f x) :
     MemLp b ∞ μ :=
-  memLp_iff.mpr <| (eLpNorm_le_ofReal_opNorm_of_ae_eq_smul hb hB).trans_lt ENNReal.ofReal_lt_top
+  (memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero).mpr <|
+    (eLpNorm_le_ofReal_opNorm_of_ae_eq_smul hb hB).trans_lt ENNReal.ofReal_lt_top
 
 /-- On a sigma-finite measure space with nontrivial `E`, the operator norm of `Lp.mulOp a` on
 `Lp E p μ` equals the `L∞` norm `‖a‖` for every `1 ≤ p ≤ ∞`. -/

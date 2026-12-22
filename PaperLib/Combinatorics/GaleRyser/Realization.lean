@@ -62,7 +62,7 @@ def galeRyserStep (r : Fin m → ℕ) (d : ℕ) : Fin m → ℕ :=
     let v := r ⟨d - 1, by omega⟩
     let a := (univ.filter fun i : Fin m ↦ v < r i).card
     let b := (univ.filter fun i : Fin m ↦ v ≤ r i).card
-    fun i ↦ if i.1 < a ∨ (b - (d - a) ≤ i.1 ∧ i.1 < b) then 1 else 0
+    fun i ↦ if i.val < a ∨ (b - (d - a) ≤ i.val ∧ i.val < b) then 1 else 0
   else fun _ ↦ 0
 
 lemma galeRyserStep_def (r : Fin m → ℕ) (d : ℕ) :
@@ -71,7 +71,7 @@ lemma galeRyserStep_def (r : Fin m → ℕ) (d : ℕ) :
         let v := r ⟨d - 1, by omega⟩
         let a := (univ.filter fun i : Fin m ↦ v < r i).card
         let b := (univ.filter fun i : Fin m ↦ v ≤ r i).card
-        fun i ↦ if i.1 < a ∨ (b - (d - a) ≤ i.1 ∧ i.1 < b) then 1 else 0
+        fun i ↦ if i.val < a ∨ (b - (d - a) ≤ i.val ∧ i.val < b) then 1 else 0
       else fun _ ↦ 0 := rfl
 
 @[simp, grind =]
@@ -93,7 +93,7 @@ lemma galeRyserStep_eq_zero_or_one (r : Fin m → ℕ) (d : ℕ) (i : Fin m) :
 
 private lemma prefixSum_split {a k : ℕ} (hak : a ≤ k) (x : Fin m → ℕ) :
     TauCeti.prefixSum k x =
-      TauCeti.prefixSum a x + ∑ i : Fin m with a ≤ i.1 ∧ i.1 < k, x i := by
+      TauCeti.prefixSum a x + ∑ i : Fin m with a ≤ i.val ∧ i.val < k, x i := by
   rw [TauCeti.prefixSum_def, TauCeti.prefixSum_def, ← sum_union]
   · congr 1; ext i; simp only [mem_filter, mem_univ, true_and, mem_union]; omega
   · rw [Finset.disjoint_left]
@@ -102,24 +102,24 @@ private lemma prefixSum_split {a k : ℕ} (hak : a ≤ k) (x : Fin m → ℕ) :
     omega
 
 private lemma card_filter_Ico_fin {l u : ℕ} (hlu : l ≤ u) (hum : u ≤ m) :
-    (univ.filter fun i : Fin m ↦ l ≤ i.1 ∧ i.1 < u).card = u - l := by
-  have hdisj : Disjoint (univ.filter fun i : Fin m ↦ i.1 < l)
-      (univ.filter fun i : Fin m ↦ l ≤ i.1 ∧ i.1 < u) := by
+    (univ.filter fun i : Fin m ↦ l ≤ i.val ∧ i.val < u).card = u - l := by
+  have hdisj : Disjoint (univ.filter fun i : Fin m ↦ i.val < l)
+      (univ.filter fun i : Fin m ↦ l ≤ i.val ∧ i.val < u) := by
     rw [Finset.disjoint_left]
     intro i h1 h2
     simp only [mem_filter, mem_univ, true_and] at h1 h2
     omega
-  have hunion : (univ.filter fun i : Fin m ↦ i.1 < l) ∪
-      (univ.filter fun i : Fin m ↦ l ≤ i.1 ∧ i.1 < u) =
-      univ.filter fun i : Fin m ↦ i.1 < u := by
+  have hunion : (univ.filter fun i : Fin m ↦ i.val < l) ∪
+      (univ.filter fun i : Fin m ↦ l ≤ i.val ∧ i.val < u) =
+      univ.filter fun i : Fin m ↦ i.val < u := by
     ext i; simp only [mem_union, mem_filter, mem_univ, true_and]; omega
   have hcard := card_union_of_disjoint hdisj
   rw [hunion] at hcard
-  have hlt (t : ℕ) (ht : t ≤ m) : (univ.filter fun i : Fin m ↦ i.1 < t).card = t := by
-    have hbij : (univ.filter fun i : Fin m ↦ i.1 < t) = univ.map (Fin.castLEEmb ht) := by
+  have hlt (t : ℕ) (ht : t ≤ m) : (univ.filter fun i : Fin m ↦ i.val < t).card = t := by
+    have hbij : (univ.filter fun i : Fin m ↦ i.val < t) = univ.map (Fin.castLEEmb ht) := by
       ext i
       simp only [mem_filter, mem_univ, true_and, mem_map, Fin.castLEEmb_apply]
-      exact ⟨fun hi ↦ ⟨⟨i.1, hi⟩, rfl⟩, fun ⟨j, hj⟩ ↦ hj ▸ j.2⟩
+      exact ⟨fun hi ↦ ⟨⟨i.val, hi⟩, rfl⟩, fun ⟨j, hj⟩ ↦ hj ▸ j.isLt⟩
     rw [hbij, card_map, card_fin]
   rw [hlt u hum, hlt l (hlu.trans hum)] at hcard
   omega
@@ -137,12 +137,13 @@ private lemma threshold_pos_of_prefixSum_le {r : Fin m → ℕ} {c : Fin (n + 1)
   have hv : r ⟨d - 1, by omega⟩ = 0 := by
     have : ¬ 1 ≤ r ⟨d - 1, by omega⟩ := hv0
     omega
-  have htail : ∀ i : Fin m, ¬ i.1 < d - 1 → r i = 0 := fun i hi ↦ by
-    have hle : r i ≤ r ⟨d - 1, by omega⟩ := hr (Fin.le_def.mpr (show d - 1 ≤ i.1 by omega))
+  have htail : ∀ i : Fin m, ¬ i.val < d - 1 → r i = 0 := fun i hi ↦ by
+    have hle : r i ≤ r ⟨d - 1, by omega⟩ := hr (Fin.le_def.mpr (show d - 1 ≤ i.val by omega))
     omega
   have hrsum : ∑ i, r i = TauCeti.prefixSum (d - 1) r := by
-    rw [TauCeti.prefixSum_def, ← sum_filter_add_sum_filter_not univ (fun i : Fin m ↦ i.1 < d - 1) r]
-    have hzero : ∑ i : Fin m with ¬ i.1 < d - 1, r i = 0 :=
+    rw [TauCeti.prefixSum_def, ← sum_filter_add_sum_filter_not univ (fun i : Fin m ↦ i.val < d -
+        1) r]
+    have hzero : ∑ i : Fin m with ¬ i.val < d - 1, r i = 0 :=
       sum_eq_zero fun i hi ↦ htail i (mem_filter.mp hi).2
     omega
   have hle := hpref (d - 1) (by omega)
@@ -154,49 +155,49 @@ private lemma threshold_pos_of_prefixSum_le {r : Fin m → ℕ} {c : Fin (n + 1)
   omega
 
 private lemma antitone_sub_block_indicator {r col : Fin m → ℕ} {v a p b : ℕ}
-    (hr : Antitone r) (ha_iff : ∀ i : Fin m, i.1 < a ↔ v < r i)
-    (hb_iff : ∀ i : Fin m, i.1 < b ↔ v ≤ r i) (hap : a ≤ p) (hpb : p < b)
-    (hcol_eq : ∀ i : Fin m, col i = if i.1 < a ∨ (p ≤ i.1 ∧ i.1 < b) then 1 else 0) :
+    (hr : Antitone r) (ha_iff : ∀ i : Fin m, i.val < a ↔ v < r i)
+    (hb_iff : ∀ i : Fin m, i.val < b ↔ v ≤ r i) (hap : a ≤ p) (hpb : p < b)
+    (hcol_eq : ∀ i : Fin m, col i = if i.val < a ∨ (p ≤ i.val ∧ i.val < b) then 1 else 0) :
     Antitone fun i ↦ r i - col i := by
   intro i j hij
   have hrij : r j ≤ r i := hr hij
   dsimp only
   rw [hcol_eq i, hcol_eq j]
-  by_cases hi1 : i.1 < a
+  by_cases hi1 : i.val < a
   · have hri : v < r i := (ha_iff i).mp hi1
-    by_cases hj1 : j.1 < a
+    by_cases hj1 : j.val < a
     · simp [hi1, hj1]; omega
     · have hrj : r j ≤ v := by have := (ha_iff j).not.mp hj1; omega
       simp only [hi1, true_or, ↓reduceIte, hj1, false_or]
       split_ifs <;> omega
-  · by_cases hi2 : i.1 < p
+  · by_cases hi2 : i.val < p
     · have hri_ge : v ≤ r i := (hb_iff i).mp (by omega)
       have hri_le : r i ≤ v := by have := (ha_iff i).not.mp hi1; omega
-      have hj1 : ¬ j.1 < a := by omega
+      have hj1 : ¬ j.val < a := by omega
       have hrj_le : r j ≤ v := by have := (ha_iff j).not.mp hj1; omega
-      simp only [hi1, false_or, show ¬ (p ≤ i.1 ∧ i.1 < b) by omega, ↓reduceIte, hj1]
+      simp only [hi1, false_or, show ¬ (p ≤ i.val ∧ i.val < b) by omega, ↓reduceIte, hj1]
       split_ifs <;> omega
-    · by_cases hi3 : i.1 < b
+    · by_cases hi3 : i.val < b
       · have hri_ge : v ≤ r i := (hb_iff i).mp hi3
         have hri_le : r i ≤ v := by have := (ha_iff i).not.mp hi1; omega
-        have hj1 : ¬ j.1 < a := by omega
-        by_cases hj3 : j.1 < b
+        have hj1 : ¬ j.val < a := by omega
+        by_cases hj3 : j.val < b
         · have hrj_ge : v ≤ r j := (hb_iff j).mp hj3
           have hrj_le : r j ≤ v := by have := (ha_iff j).not.mp hj1; omega
-          simp [hi1, hj1, show p ≤ i.1 ∧ i.1 < b by omega, show p ≤ j.1 ∧ j.1 < b by omega]
+          simp [hi1, hj1, show p ≤ i.val ∧ i.val < b by omega, show p ≤ j.val ∧ j.val < b by omega]
           omega
         · have hrj_lt : r j < v := by have := (hb_iff j).not.mp hj3; omega
-          simp [hi1, hj1, show p ≤ i.1 ∧ i.1 < b by omega, hj3]
+          simp [hi1, hj1, show p ≤ i.val ∧ i.val < b by omega, hj3]
           omega
-      · have hj1 : ¬ j.1 < a := by omega
-        have hj3 : ¬ j.1 < b := by omega
+      · have hj1 : ¬ j.val < a := by omega
+        have hj3 : ¬ j.val < b := by omega
         simp [hi1, hi3, hj1, hj3, hrij]
 
 private lemma prefixSum_sub_le_conjugate_init {r col : Fin m → ℕ} {c : Fin (n + 1) → ℕ}
-    {v a p b : ℕ} (ha_iff : ∀ i : Fin m, i.1 < a ↔ v < r i)
-    (hb_iff : ∀ i : Fin m, i.1 < b ↔ v ≤ r i)
+    {v a p b : ℕ} (ha_iff : ∀ i : Fin m, i.val < a ↔ v < r i)
+    (hb_iff : ∀ i : Fin m, i.val < b ↔ v ≤ r i)
     (ha_lt_d : a < c (Fin.last n)) (hd_le_b : c (Fin.last n) ≤ b) (hb_le_m : b ≤ m)
-    (hcol_eq : ∀ i : Fin m, col i = if i.1 < a ∨ (p ≤ i.1 ∧ i.1 < b) then 1 else 0)
+    (hcol_eq : ∀ i : Fin m, col i = if i.val < a ∨ (p ≤ i.val ∧ i.val < b) then 1 else 0)
     (hcol_le : ∀ i : Fin m, col i ≤ r i) (hcol_sum : ∑ i : Fin m, col i = c (Fin.last n))
     (hpref : ∀ k ≤ m, TauCeti.prefixSum k r ≤ TauCeti.prefixSum k (conjugateTuple m c)) :
     ∀ k ≤ m, TauCeti.prefixSum k (fun i ↦ r i - col i) ≤
@@ -209,18 +210,18 @@ private lemma prefixSum_sub_le_conjugate_init {r col : Fin m → ℕ} {c : Fin (
     have hk_le_m : k ≤ m := by omega
     have h1 := hpref k hk_le_m
     rw [prefixSum_conjugateTuple_succ c hk_le_m, min_eq_left (by omega : k ≤ d)] at h1
-    have hcard_k : (univ.filter fun i : Fin m ↦ i.1 < k).card = k := by
+    have hcard_k : (univ.filter fun i : Fin m ↦ i.val < k).card = k := by
       simpa using card_filter_Ico_fin (m := m) (Nat.zero_le k) hk_le_m
     have hadd : TauCeti.prefixSum k (fun i ↦ r i - col i) + k = TauCeti.prefixSum k r := by
       calc TauCeti.prefixSum k (fun i ↦ r i - col i) + k
-          = ∑ i : Fin m with i.1 < k, (r i - col i) + ∑ i : Fin m with i.1 < k, 1 := by
+          = ∑ i : Fin m with i.val < k, (r i - col i) + ∑ i : Fin m with i.val < k, 1 := by
             rw [TauCeti.prefixSum_def, sum_const, smul_eq_mul, mul_one, hcard_k]
-        _ = ∑ i : Fin m with i.1 < k, (r i - col i + 1) := by rw [← sum_add_distrib]
+        _ = ∑ i : Fin m with i.val < k, (r i - col i + 1) := by rw [← sum_add_distrib]
         _ = TauCeti.prefixSum k r := by
             rw [TauCeti.prefixSum_def]
             refine sum_congr rfl fun i hi ↦ ?_
-            have hik : i.1 < k := (mem_filter.mp hi).2
-            have hci : col i = 1 := by simp [hcol_eq i, show i.1 < a by omega]
+            have hik : i.val < k := (mem_filter.mp hi).2
+            have hci : col i = 1 := by simp [hcol_eq i, show i.val < a by omega]
             have hle := hcol_le i; rw [hci] at hle ⊢; omega
     omega
   have hpref_ge_b : ∀ k, b ≤ k → k ≤ m →
@@ -229,11 +230,11 @@ private lemma prefixSum_sub_le_conjugate_init {r col : Fin m → ℕ} {c : Fin (
     intro k hbk hkm
     have h1 := hpref k hkm
     rw [prefixSum_conjugateTuple_succ c hkm, min_eq_right (by omega : d ≤ k)] at h1
-    have hsplit := sum_filter_add_sum_filter_not univ (fun i : Fin m ↦ i.1 < k) col
-    have htail0 : ∑ i : Fin m with ¬ i.1 < k, col i = 0 :=
+    have hsplit := sum_filter_add_sum_filter_not univ (fun i : Fin m ↦ i.val < k) col
+    have htail0 : ∑ i : Fin m with ¬ i.val < k, col i = 0 :=
       sum_eq_zero fun i hi ↦ by
-        have hik : ¬ i.1 < k := (mem_filter.mp hi).2
-        rw [hcol_eq i]; simp [show ¬ (i.1 < a ∨ p ≤ i.1 ∧ i.1 < b) by omega]
+        have hik : ¬ i.val < k := (mem_filter.mp hi).2
+        rw [hcol_eq i]; simp [show ¬ (i.val < a ∨ p ≤ i.val ∧ i.val < b) by omega]
     have hcol_pref : TauCeti.prefixSum k col = d := by rw [TauCeti.prefixSum_def]; omega
     have hadd : TauCeti.prefixSum k (fun i ↦ r i - col i) + TauCeti.prefixSum k col =
         TauCeti.prefixSum k r := by
@@ -250,7 +251,7 @@ private lemma prefixSum_sub_le_conjugate_init {r col : Fin m → ℕ} {c : Fin (
       set r' : Fin m → ℕ := fun i ↦ r i - col i
       set q : Fin m → ℕ := conjugateTuple m (Fin.init c)
       have hq_anti : Antitone q := antitone_conjugateTuple m (Fin.init c)
-      have hr'_mid : ∀ t : Fin m, a ≤ t.1 → t.1 < b → v - 1 ≤ r' t ∧ r' t ≤ v := by
+      have hr'_mid : ∀ t : Fin m, a ≤ t.val → t.val < b → v - 1 ≤ r' t ∧ r' t ≤ v := by
         intro t hat htb
         have hrt_ge : v ≤ r t := (hb_iff t).mp htb
         have hrt_le : r t ≤ v := by have := (ha_iff t).not.mp (by omega); omega
@@ -262,15 +263,15 @@ private lemma prefixSum_sub_le_conjugate_init {r col : Fin m → ℕ} {c : Fin (
       · rw [prefixSum_split (le_of_lt hak) r', prefixSum_split (le_of_lt hak) q]
         refine add_le_add hga (sum_le_sum fun t ht ↦ ?_)
         simp only [mem_filter, mem_univ, true_and] at ht
-        have hqt : v ≤ q t := hqk.trans (hq_anti (Fin.le_def.mpr (show t.1 ≤ k by omega)))
+        have hqt : v ≤ q t := hqk.trans (hq_anti (Fin.le_def.mpr (show t.val ≤ k by omega)))
         exact (hr'_mid t ht.1 (by omega)).2.trans hqt
       · have hqk_le : q ⟨k, by omega⟩ ≤ v - 1 := by omega
-        have htail : ∑ t : Fin m with k ≤ t.1 ∧ t.1 < b, q t ≤
-            ∑ t : Fin m with k ≤ t.1 ∧ t.1 < b, r' t := by
+        have htail : ∑ t : Fin m with k ≤ t.val ∧ t.val < b, q t ≤
+            ∑ t : Fin m with k ≤ t.val ∧ t.val < b, r' t := by
           refine sum_le_sum fun t ht ↦ ?_
           simp only [mem_filter, mem_univ, true_and] at ht
           have hqt : q t ≤ v - 1 :=
-            (hq_anti (Fin.le_def.mpr (show k ≤ t.1 by omega))).trans hqk_le
+            (hq_anti (Fin.le_def.mpr (show k ≤ t.val by omega))).trans hqk_le
           exact hqt.trans (hr'_mid t (by omega) ht.2).1
         rw [prefixSum_split (le_of_lt hkb) r', prefixSum_split (le_of_lt hkb) q] at hgb
         omega
@@ -310,9 +311,9 @@ private lemma galeRyserStep_invariant {r : Fin m → ℕ} {c : Fin (n + 1) → �
     set a := (univ.filter fun i : Fin m ↦ v < r i).card
     set b := (univ.filter fun i : Fin m ↦ v ≤ r i).card
     set p := b - (d - a)
-    have ha_iff : ∀ i : Fin m, i.1 < a ↔ v < r i := fun _ ↦
+    have ha_iff : ∀ i : Fin m, i.val < a ↔ v < r i := fun _ ↦
       Tuple.lt_card_gt_iff_apply_gt_of_antitone hr
-    have hb_iff : ∀ i : Fin m, i.1 < b ↔ v ≤ r i := fun _ ↦
+    have hb_iff : ∀ i : Fin m, i.val < b ↔ v ≤ r i := fun _ ↦
       Tuple.lt_card_ge_iff_apply_ge_of_antitone hr
     have ha_lt_d : a < d := by
       have hnot : ¬ (d - 1 < a) := fun hlt ↦ lt_irrefl v ((ha_iff ⟨d - 1, by omega⟩).mp hlt)
@@ -323,7 +324,7 @@ private lemma galeRyserStep_invariant {r : Fin m → ℕ} {c : Fin (n + 1) → �
     have hap : a ≤ p := by omega
     have hpb : p < b := by omega
     have hcol_eq : ∀ i : Fin m, galeRyserStep r d i =
-        if i.1 < a ∨ (p ≤ i.1 ∧ i.1 < b) then 1 else 0 := fun i ↦ by
+        if i.val < a ∨ (p ≤ i.val ∧ i.val < b) then 1 else 0 := fun i ↦ by
       simp [galeRyserStep, hdpos, hdm, v, a, b, p]
     have hcol_le : ∀ i : Fin m, galeRyserStep r d i ≤ r i := fun i ↦ by
       rw [hcol_eq i]
@@ -334,16 +335,16 @@ private lemma galeRyserStep_invariant {r : Fin m → ℕ} {c : Fin (n + 1) → �
       · exact Nat.zero_le _
     have hcol_sum : ∑ i : Fin m, galeRyserStep r d i = d := by
       simp_rw [hcol_eq]; rw [sum_boole, Nat.cast_id]
-      have hdisj : Disjoint (univ.filter fun i : Fin m ↦ i.1 < a)
-          (univ.filter fun i : Fin m ↦ p ≤ i.1 ∧ i.1 < b) := by
+      have hdisj : Disjoint (univ.filter fun i : Fin m ↦ i.val < a)
+          (univ.filter fun i : Fin m ↦ p ≤ i.val ∧ i.val < b) := by
         rw [Finset.disjoint_left]; intro i h1 h2
         simp only [mem_filter, mem_univ, true_and] at h1 h2; omega
-      have hunion : (univ.filter fun i : Fin m ↦ i.1 < a ∨ p ≤ i.1 ∧ i.1 < b) =
-          (univ.filter fun i : Fin m ↦ i.1 < a) ∪
-            (univ.filter fun i : Fin m ↦ p ≤ i.1 ∧ i.1 < b) := by
+      have hunion : (univ.filter fun i : Fin m ↦ i.val < a ∨ p ≤ i.val ∧ i.val < b) =
+          (univ.filter fun i : Fin m ↦ i.val < a) ∪
+            (univ.filter fun i : Fin m ↦ p ≤ i.val ∧ i.val < b) := by
         ext i; simp only [mem_union, mem_filter, mem_univ, true_and]
       rw [hunion, card_union_of_disjoint hdisj,
-        show (univ.filter fun i : Fin m ↦ i.1 < a).card = a by
+        show (univ.filter fun i : Fin m ↦ i.val < a).card = a by
           simpa using card_filter_Ico_fin (m := m) (Nat.zero_le a) (by omega),
         card_filter_Ico_fin (le_of_lt hpb) hb_le_m]
       omega

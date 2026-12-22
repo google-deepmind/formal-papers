@@ -35,6 +35,11 @@ computable benchmark evaluations.
   `PatternPerm.asc_directSum`, `PatternPerm.lmax_directSum`, `PatternPerm.rmax_directSum`,
   `PatternPerm.lmin_directSum`, `PatternPerm.rmin_directSum`, and `*_appendTop` specializations),
   alongside computable benchmark evaluations on `PatternPerm.ofList`.
+
+## References
+
+* Joanna N. Chen, Sergey Kitaev, Philip B. Zhang, *Distributions of statistics on separable
+  permutations*, arXiv:2404.18517 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

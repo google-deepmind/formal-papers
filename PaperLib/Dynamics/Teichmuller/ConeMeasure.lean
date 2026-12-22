@@ -147,7 +147,7 @@ def radialConeHomeomorph (A : X → ℝ) [IsQuadraticConeScaling A] :
     rintro ⟨r, y, hy⟩
     have hsqrt : √(A (r • y)) = (r : ℝ) := by
       rw [IsQuadraticConeScaling.area_smul (A := A), show A y = 1 from hy, mul_one,
-        Real.sqrt_sq r.2.le]
+        Real.sqrt_sq r.property.le]
     ext
     · exact hsqrt
     · dsimp only [radialConeMap]
@@ -163,7 +163,7 @@ def radialConeHomeomorph (A : X → ℝ) [IsQuadraticConeScaling A] :
           (IsQuadraticConeScaling.area_pos (A := A) x)).ne'), one_smul]
   continuous_toFun := by
     have : ContinuousSMul {r : ℝ // 0 < r} X := IsQuadraticConeScaling.continuousSMul (A := A)
-    exact continuous_fst.smul (continuous_subtype_val.comp continuous_snd)
+    exact continuous_fst.smul (continuous_subtypeVal.comp continuous_snd)
   continuous_invFun := by
     have : ContinuousSMul {r : ℝ // 0 < r} X := IsQuadraticConeScaling.continuousSMul (A := A)
     have hsqrt : Continuous fun x : X ↦ √(A x) :=
@@ -317,8 +317,8 @@ lemma prodMatTwoRealActSubspace_def (V : Submodule ℝ W) (B : Matrix (Fin 2) (F
   ext ⟨z, hz⟩ <;> simp [smul_add, smul_smul]
 
 private def complexifiedProdEquiv (V : Submodule ℝ W) : complexifiedSubspace V ≃ₗ[ℝ] V × V where
-  toFun z := (⟨z.1.1, z.2.1⟩, ⟨z.1.2, z.2.2⟩)
-  invFun z := ⟨(z.1.1, z.2.1), z.1.2, z.2.2⟩
+  toFun z := (⟨z.val.1, z.property.1⟩, ⟨z.val.2, z.property.2⟩)
+  invFun z := ⟨(z.1.val, z.2.val), z.1.property, z.2.property⟩
   left_inv _ := rfl; right_inv _ := rfl; map_add' _ _ := rfl; map_smul' _ _ := rfl
 
 /-- **Hyperbolic real-structure criterion**: if `L ≤ W × W` is `prodComplexStructure W`-invariant
@@ -342,10 +342,10 @@ theorem eq_complexifiedSubspace_of_hyperbolic_invariant {L : Submodule ℝ (W ×
 `complexifiedSubspace V ≃ₗ[ℝ] complexifiedSubspace (V.map γ)`. -/
 def complexifiedTransitionEquiv (V : Submodule ℝ W) (γ : W ≃ₗ[ℝ] W) :
     complexifiedSubspace V ≃ₗ[ℝ] complexifiedSubspace (V.map (γ : W →ₗ[ℝ] W)) where
-  toFun z := ⟨(γ z.1.1, γ z.1.2), ⟨z.1.1, z.2.1, rfl⟩, ⟨z.1.2, z.2.2, rfl⟩⟩
-  invFun z := ⟨(γ.symm z.1.1, γ.symm z.1.2),
-    by rcases z.2.1 with ⟨u, hu, hu_eq⟩; simpa [← hu_eq] using hu,
-    by rcases z.2.2 with ⟨v, hv, hv_eq⟩; simpa [← hv_eq] using hv⟩
+  toFun z := ⟨(γ z.val.1, γ z.val.2), ⟨z.val.1, z.property.1, rfl⟩, ⟨z.val.2, z.property.2, rfl⟩⟩
+  invFun z := ⟨(γ.symm z.val.1, γ.symm z.val.2),
+    by rcases z.property.1 with ⟨u, hu, hu_eq⟩; simpa [← hu_eq] using hu,
+    by rcases z.property.2 with ⟨v, hv, hv_eq⟩; simpa [← hv_eq] using hv⟩
   left_inv z := by ext <;> simp
   right_inv z := by ext <;> simp
   map_add' _ _ := by ext <;> simp
@@ -354,12 +354,12 @@ def complexifiedTransitionEquiv (V : Submodule ℝ W) (γ : W ≃ₗ[ℝ] W) :
 /-- Coercion evaluation of `Dynamics.complexifiedTransitionEquiv` into `W × W`. -/
 @[simp, grind =] lemma coe_complexifiedTransitionEquiv_apply (V : Submodule ℝ W) (γ : W ≃ₗ[ℝ] W)
     (z : complexifiedSubspace V) :
-    (complexifiedTransitionEquiv V γ z : W × W) = (γ z.1.1, γ z.1.2) := rfl
+    (complexifiedTransitionEquiv V γ z : W × W) = (γ z.val.1, γ z.val.2) := rfl
 
 /-- Coercion evaluation of `(complexifiedTransitionEquiv V γ).symm` into `W × W`. -/
 @[simp, grind =] lemma coe_complexifiedTransitionEquiv_symm_apply (V : Submodule ℝ W)
     (γ : W ≃ₗ[ℝ] W) (z : complexifiedSubspace (V.map (γ : W →ₗ[ℝ] W))) :
-    ((complexifiedTransitionEquiv V γ).symm z : W × W) = (γ.symm z.1.1, γ.symm z.1.2) := rfl
+    ((complexifiedTransitionEquiv V γ).symm z : W × W) = (γ.symm z.val.1, γ.symm z.val.2) := rfl
 
 /-- When `γ : W ≃ₗ[ℝ] W` preserves `V`, `(x, y) ↦ (γ x, γ y)` induces an endomorphism of
 `complexifiedSubspace V`. -/
@@ -378,7 +378,7 @@ lemma complexifiedTransitionEnd_def (V : Submodule ℝ W) (γ : W ≃ₗ[ℝ] W)
 /-- Coercion evaluation of `Dynamics.complexifiedTransitionEnd` into `W × W`. -/
 @[simp, grind =] lemma coe_complexifiedTransitionEnd_apply (V : Submodule ℝ W) (γ : W ≃ₗ[ℝ] W)
     (hγ : ∀ v ∈ V, γ v ∈ V) (z : complexifiedSubspace V) :
-    (complexifiedTransitionEnd V γ hγ z : W × W) = (γ z.1.1, γ z.1.2) := rfl
+    (complexifiedTransitionEnd V γ hγ z : W × W) = (γ z.val.1, γ z.val.2) := rfl
 
 end ModuleDefs
 
@@ -414,8 +414,8 @@ theorem det_complexifiedTransitionEnd_pos (V : Submodule ℝ W) (γ : W ≃ₗ[�
     rw [← hγ] at hw; rcases Submodule.mem_map.mp hw with ⟨u, hu, rfl⟩; simpa using hu
   let γV_equiv : V ≃ₗ[ℝ] V :=
     { toFun := (γ : W →ₗ[ℝ] W).restrict hmem, invFun := (γ.symm : W →ₗ[ℝ] W).restrict hmem_symm
-      left_inv := fun v ↦ Subtype.ext (γ.symm_apply_apply v.1)
-      right_inv := fun v ↦ Subtype.ext (γ.apply_symm_apply v.1)
+      left_inv := fun v ↦ Subtype.ext (γ.symm_apply_apply v.val)
+      right_inv := fun v ↦ Subtype.ext (γ.apply_symm_apply v.val)
       map_add' := map_add _, map_smul' := map_smul _ }
   rw [det_complexifiedTransitionEnd V γ hmem]
   exact sq_pos_of_ne_zero (LinearEquiv.isUnit_det' γV_equiv).ne_zero
@@ -455,7 +455,7 @@ theorem det_prodMatTwoRealActSubspace (V : Submodule ℝ W) (B : Matrix (Fin 2) 
     fin_cases i <;> fin_cases j <;>
       simp [sumEquivProdFinTwo, prodMatTwoRealAct, Module.Basis.prod_apply,
         Module.Basis.prod_repr_inl, Module.Basis.prod_repr_inr, bV.repr_self,
-        Finsupp.single_apply, eq_comm]
+        Finsupp.single_apply]
   rw [hmat, Matrix.det_blockDiagonal, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
 
 end FiniteDimSubspace
@@ -525,7 +525,7 @@ lemma radialWeightMeasure_def (m : ℕ) :
 
 private lemma measurableEmbedding_posReal_val :
     MeasurableEmbedding (Subtype.val : {r : ℝ // 0 < r} → ℝ) :=
-  MeasurableEmbedding.subtype_coe (s := {r : ℝ | 0 < r}) measurableSet_Ioi
+  MeasurableEmbedding.subtypeVal (s := {r : ℝ | 0 < r}) measurableSet_Ioi
 
 private lemma lintegral_comap_posReal (f : ℝ → ℝ≥0∞) :
     ∫⁻ r : {r : ℝ // 0 < r}, f r
@@ -534,7 +534,7 @@ private lemma lintegral_comap_posReal (f : ℝ → ℝ≥0∞) :
   have hmap : Measure.map (Subtype.val : {r : ℝ // 0 < r} → ℝ)
       (Measure.comap (Subtype.val : {r : ℝ // 0 < r} → ℝ) (volume : Measure ℝ)) =
       (volume : Measure ℝ).restrict {r : ℝ | 0 < r} :=
-    map_comap_subtype_coe (s := {r : ℝ | 0 < r}) measurableSet_Ioi _
+    map_comap_subtypeVal (s := {r : ℝ | 0 < r}) measurableSet_Ioi _
   rw [← measurableEmbedding_posReal_val.lintegral_map, hmap]; rfl
 
 private lemma setLIntegral_comap_posReal (t : Set {r : ℝ // 0 < r}) (f : ℝ → ℝ≥0∞) :
@@ -545,10 +545,10 @@ private lemma setLIntegral_comap_posReal (t : Set {r : ℝ // 0 < r}) (f : ℝ �
       (Measure.comap (Subtype.val : {r : ℝ // 0 < r} → ℝ)
         ((volume : Measure ℝ).restrict ((Subtype.val : {r : ℝ // 0 < r} → ℝ) '' t))) =
       ((volume : Measure ℝ).restrict ((Subtype.val : {r : ℝ // 0 < r} → ℝ) '' t)).restrict
-        {r : ℝ | 0 < r} := map_comap_subtype_coe (s := {r : ℝ | 0 < r}) hmeas _
+        {r : ℝ | 0 < r} := map_comap_subtypeVal (s := {r : ℝ | 0 < r}) hmeas _
   rw [measurableEmbedding_posReal_val.restrict_comap,
     ← measurableEmbedding_posReal_val.lintegral_map, hmap, Measure.restrict_restrict hmeas,
-    inter_eq_right.2 (by rintro _ ⟨r, _, rfl⟩; exact r.2)]
+    inter_eq_right.2 (by rintro _ ⟨r, _, rfl⟩; exact r.property)]
 
 /-- Lower Lebesgue integration against `radialWeightMeasure m` with weight `2m r^{2m - 1}`. -/
 theorem lintegral_radialWeightMeasure (m : ℕ) (f : {r : ℝ // 0 < r} → ℝ≥0∞) :
@@ -556,7 +556,7 @@ theorem lintegral_radialWeightMeasure (m : ℕ) (f : {r : ℝ // 0 < r} → ℝ�
       ∫⁻ r : {r : ℝ // 0 < r}, ENNReal.ofReal (2 * (m : ℝ) * (r : ℝ) ^ (2 * m - 1)) * f r
         ∂Measure.comap (Subtype.val : {r : ℝ // 0 < r} → ℝ) (volume : Measure ℝ) :=
   lintegral_withDensity_eq_lintegral_mul_non_measurable _
-    ((continuous_const.mul (continuous_subtype_val.pow _)).measurable.ennreal_ofReal)
+    ((continuous_const.mul (continuous_subtypeVal.pow _)).measurable.ennreal_ofReal)
     (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top) f
 
 /-- For `1 ≤ m` and `R > 0`, `radialWeightMeasure m (Iic R) = R ^ (2 * m)`. -/
@@ -571,7 +571,9 @@ theorem lintegral_radialWeightMeasure (m : ℕ) (f : {r : ℝ // 0 < r} → ℝ�
     setLIntegral_comap_posReal (Iic R)
       (fun r : ℝ ↦ ENNReal.ofReal (2 * (m : ℝ) * r ^ (2 * m - 1))),
     hsub, ← ofReal_integral_eq_lintegral_ofReal]
-  · rw [← intervalIntegral.integral_of_le R.2.le, show (fun x : ℝ ↦ 2 * (m : ℝ) * x ^ (2 * m - 1)) =
+  · rw [← intervalIntegral.integral_of_le R.property.le, show (fun x : ℝ ↦
+      2 * (m : ℝ) * x ^ (2 * m -
+    1)) =
         fun x : ℝ ↦ (2 * (m : ℝ)) * x ^ (2 * m - 1) from rfl,
       intervalIntegral.integral_const_mul, integral_pow, zero_pow (by omega), sub_zero]
     have hexp : 2 * m - 1 + 1 = 2 * m := by omega
@@ -596,8 +598,8 @@ instance instSigmaFiniteRadialWeightMeasure (m : ℕ) : SigmaFinite (radialWeigh
 private def posRealMulEquiv (c : {r : ℝ // 0 < r}) : {r : ℝ // 0 < r} ≃ₜ {r : ℝ // 0 < r} where
   toFun r := c * r; invFun r := c⁻¹ * r
   left_inv := inv_mul_cancel_left c; right_inv := mul_inv_cancel_left c
-  continuous_toFun := (continuous_const.mul continuous_subtype_val).subtype_mk _
-  continuous_invFun := (continuous_const.mul continuous_subtype_val).subtype_mk _
+  continuous_toFun := (continuous_const.mul continuous_subtypeVal).subtype_mk _
+  continuous_invFun := (continuous_const.mul continuous_subtypeVal).subtype_mk _
 
 private lemma map_mul_radialWeightMeasure {m : ℕ} (hm : 1 ≤ m) (c : {r : ℝ // 0 < r}) :
     Measure.map (c * ·) (radialWeightMeasure m) =
@@ -613,18 +615,19 @@ private lemma map_mul_radialWeightMeasure {m : ℕ} (hm : 1 ≤ m) (c : {r : ℝ
         ((c : ℝ)⁻¹) • ((Subtype.val : {r : ℝ // 0 < r} → ℝ) '' s) := by
       ext x; simp only [mem_image, mem_preimage, Subtype.exists, exists_and_right, exists_eq_right,
         Set.mem_smul_set]
-      refine ⟨fun ⟨hx, hcs⟩ ↦ ⟨(c : ℝ) * x, ⟨mul_pos c.2 hx, hcs⟩,
-        inv_mul_cancel_left₀ c.2.ne' x⟩, fun ⟨y, ⟨hy, hys⟩, hxy⟩ ↦ ⟨?_, ?_⟩⟩
-      · subst hxy; exact mul_pos (inv_pos.2 c.2) hy
-      · subst hxy; convert hys using 1; ext; exact mul_inv_cancel_left₀ c.2.ne' y
-    rw [himg, Measure.addHaar_smul_of_nonneg _ (inv_nonneg.2 c.2.le), Module.finrank_self, pow_one]
+      refine ⟨fun ⟨hx, hcs⟩ ↦ ⟨(c : ℝ) * x, ⟨mul_pos c.property hx, hcs⟩,
+        inv_mul_cancel_left₀ c.property.ne' x⟩, fun ⟨y, ⟨hy, hys⟩, hxy⟩ ↦ ⟨?_, ?_⟩⟩
+      · subst hxy; exact mul_pos (inv_pos.2 c.property) hy
+      · subst hxy; convert hys using 1; ext; exact mul_inv_cancel_left₀ c.property.ne' y
+    rw [himg, Measure.addHaar_smul_of_nonneg _ (inv_nonneg.2 c.property.le), Module.finrank_self,
+      pow_one]
   rw [show Measure.map (c * ·) (radialWeightMeasure m) = Measure.map e (radialWeightMeasure m)
       from rfl, radialWeightMeasure, MeasurableEquiv.map_withDensity, hbase,
     withDensity_smul_measure, ← withDensity_smul' _ _ ENNReal.ofReal_ne_top,
     ← withDensity_smul' _ _ ENNReal.ofReal_ne_top]
   congr 1; ext r
-  simp only [Pi.smul_apply, smul_eq_mul, ← ENNReal.ofReal_mul (inv_nonneg.2 c.2.le),
-    ← ENNReal.ofReal_mul (inv_nonneg.2 (pow_nonneg c.2.le _))]
+  simp only [Pi.smul_apply, smul_eq_mul, ← ENNReal.ofReal_mul (inv_nonneg.2 c.property.le),
+    ← ENNReal.ofReal_mul (inv_nonneg.2 (pow_nonneg c.property.le _))]
   congr 1
   rw [show ((e.symm r : {r : ℝ // 0 < r}) : ℝ) = (c : ℝ)⁻¹ * (r : ℝ) from rfl, mul_pow]
   have hcpow : (c : ℝ)⁻¹ * ((c : ℝ)⁻¹) ^ (2 * m - 1) = ((c : ℝ) ^ (2 * m))⁻¹ := by
@@ -637,12 +640,12 @@ private lemma support_radialWeightMeasure {m : ℕ} (hm : 1 ≤ m) :
   have : μ₀.IsOpenPosMeasure := Measure.IsOpenPosMeasure.comap (volume : Measure ℝ)
     (isOpen_Ioi (a := (0 : ℝ))).isOpenEmbedding_subtypeVal
   have hcont : Continuous (fun r : {r : ℝ // 0 < r} ↦ 2 * (m : ℝ) * (r : ℝ) ^ (2 * m - 1)) :=
-    continuous_const.mul (continuous_subtype_val.pow _)
+    continuous_const.mul (continuous_subtypeVal.pow _)
   have hnn : 0 ≤ (fun r : {r : ℝ // 0 < r} ↦ 2 * (m : ℝ) * (r : ℝ) ^ (2 * m - 1)) := fun r ↦ by
-    have hr : 0 ≤ (r : ℝ) := r.2.le; positivity
+    have hr : 0 ≤ (r : ℝ) := r.property.le; positivity
   rw [radialWeightMeasure, Measure.support_withDensity_ofReal hcont hnn]
   refine eq_univ_of_forall fun r ↦ subset_closure ?_
-  rw [Function.mem_support]; have hr : 0 < (r : ℝ) := r.2; positivity
+  rw [Function.mem_support]; have hr : 0 < (r : ℝ) := r.property; positivity
 
 private lemma support_prod_eq {α β : Type*} [TopologicalSpace α] [MeasurableSpace α]
     [TopologicalSpace β] [MeasurableSpace β] (μ : Measure α) (ν : Measure β) [SigmaFinite ν] :
@@ -686,7 +689,7 @@ lemma recoveredUnitAreaMeasure_def {X : Type*} [TopologicalSpace X] [MeasurableS
 /-- Restricted `SL(2, ℝ)`-action on `unitAreaLocus A` from an area-preserving action on `X`. -/
 @[instance_reducible] def unitAreaSpecialLinearAct {X : Type*} [MulAction SL(2, ℝ) X] (A : X → ℝ)
     (hA : ∀ (g : SL(2, ℝ)) (x : X), A (g • x) = A x) : MulAction SL(2, ℝ) (unitAreaLocus A) where
-  smul g y := ⟨g • (y : X), by rw [mem_unitAreaLocus_iff, hA, y.2]⟩
+  smul g y := ⟨g • (y : X), by rw [mem_unitAreaLocus_iff, hA, y.property]⟩
   one_smul y := Subtype.ext (one_smul _ (y : X))
   mul_smul g₁ g₂ y := Subtype.ext (mul_smul g₁ g₂ (y : X))
 
@@ -714,7 +717,7 @@ theorem homogeneousConeMeasure_apply (m : ℕ) (ν : Measure (unitAreaLocus A)) 
     ← lintegral_comap_posReal
       (fun r : ℝ ↦ ENNReal.ofReal (2 * (m : ℝ) * r ^ (2 * m - 1)) *
         ν {y : unitAreaLocus A | ∃ hr : 0 < r, (⟨r, hr⟩ : {t : ℝ // 0 < t}) • (y : X) ∈ E})]
-  exact lintegral_congr fun r ↦ by congr 2; ext y; simp [radialConeMap, r.2]
+  exact lintegral_congr fun r ↦ by congr 2; ext y; simp [radialConeMap, r.property]
 
 /-- When `ν` is `σ`-finite, `homogeneousConeMeasure A m ν` is `σ`-finite on `X`. -/
 instance instSigmaFiniteHomogeneousConeMeasure (m : ℕ) (ν : Measure (unitAreaLocus A))
@@ -736,7 +739,7 @@ theorem lintegral_homogeneousConeMeasure (m : ℕ) (ν : Measure (unitAreaLocus 
       (fun r : ℝ ↦ ENNReal.ofReal (2 * (m : ℝ) * r ^ (2 * m - 1)) *
         ∫⁻ y : unitAreaLocus A,
           (if hr : 0 < r then F ((⟨r, hr⟩ : {t : ℝ // 0 < t}) • (y : X)) else 0) ∂ν)]
-  exact lintegral_congr fun r ↦ by simp [radialConeMap, r.2]
+  exact lintegral_congr fun r ↦ by simp [radialConeMap, r.property]
 
 /-- For `1 ≤ m`, `homogeneousConeMeasure A m ν` is `2m`-homogeneous under `{r : ℝ // 0 < r}`. -/
 theorem homogeneousConeMeasure_smul_set {m : ℕ} (hm : 1 ≤ m)
@@ -817,7 +820,7 @@ theorem isProbabilityMeasure_recoveredUnitAreaMeasure (μ : Measure X)
   ⟨by rw [recoveredUnitAreaMeasure_apply A μ MeasurableSet.univ, ENNReal.inv_mul_cancel hZ0 hZtop]⟩
 
 private instance instOrderTopologyPosReal : OrderTopology {r : ℝ // 0 < r} :=
-  ⟨(Subtype.strictMono_coe (0 < ·)).induced_topology_eq_preorder <| by
+  ⟨(Subtype.val_strictMono (0 < ·)).induced_topology_eq_preorder <| by
     rw [show range (Subtype.val : {r : ℝ // 0 < r} → ℝ) = Ioi (0 : ℝ) by ext x; simp]
     exact ordConnected_Ioi⟩
 
@@ -844,10 +847,11 @@ theorem eq_smul_homogeneousConeMeasure_of_homogeneous {m : ℕ} (hm : 1 ≤ m) (
     intro R B hB
     have hsmul : R • truncatedCone A 1 B = truncatedCone A R B := by
       ext x; simp only [mem_smul_set_iff_inv_smul_mem, mem_truncatedCone_iff]
-      refine ⟨fun ⟨r, hr1, y, hyB, hrx⟩ ↦ ⟨R * r, mul_le_of_le_one_right R.2.le hr1, y, hyB, ?_⟩,
+      refine ⟨fun ⟨r, hr1, y, hyB, hrx⟩ ↦ ⟨R * r, mul_le_of_le_one_right R.property.le hr1, y, hyB,
+        ?_⟩,
         fun ⟨r, hrR, y, hyB, hrx⟩ ↦ ⟨R⁻¹ * r, ?_, y, hyB, by rw [mul_smul, hrx]⟩⟩
       · rw [mul_smul, hrx, smul_inv_smul]
-      · change (R : ℝ)⁻¹ * (r : ℝ) ≤ 1; exact (inv_mul_le_iff₀ R.2).2 (by linarith)
+      · change (R : ℝ)⁻¹ * (r : ℝ) ≤ 1; exact (inv_mul_le_iff₀ R.property).2 (by linarith)
     rw [← hsmul, hhom R (truncatedCone A 1 B) (measurableSet_truncatedCone_one A hB),
       recoveredUnitAreaMeasure_apply A μ hB, mul_left_comm Z, ← mul_assoc Z Z⁻¹,
       ENNReal.mul_inv_cancel hZ0 hZtop, one_mul]
@@ -876,7 +880,7 @@ theorem eq_smul_homogeneousConeMeasure_of_homogeneous {m : ℕ} (hm : 1 ≤ m) (
   have hmap : Measure.map e.symm μ (Iic R ×ˢ B) = μ (e.symm ⁻¹' (Iic R ×ˢ B)) :=
     e.symm.toMeasurableEquiv.map_apply (Iic R ×ˢ B)
   rw [hmap, ← Homeomorph.image_eq_preimage_symm,
-    ← preimage_radialConeHomeomorph_truncatedCone A R.2 B,
+    ← preimage_radialConeHomeomorph_truncatedCone A R.property B,
     e.image_preimage, htrunc R hB, smul_apply, smul_eq_mul,
     radialWeightMeasure_apply_Iic hm R, mul_assoc]
 
@@ -893,7 +897,7 @@ theorem smulInvariantMeasure_homogeneousConeMeasure_iff {m : ℕ} (hm : 1 ≤ m)
       SMulInvariantMeasure SL(2, ℝ) X (homogeneousConeMeasure A m ν) := by
   let _ := unitAreaSpecialLinearAct A hA
   have : MeasurableConstSMul SL(2, ℝ) (unitAreaLocus A) :=
-    ⟨fun g ↦ ((measurable_const_smul g).comp measurable_subtype_coe).subtype_mk⟩
+    ⟨fun g ↦ ((measurable_const_smul g).comp measurable_subtypeVal).subtype_mk⟩
   constructor
   · intro hinv; refine ⟨fun g E hE ↦ ?_⟩
     have heq : ((g • · : X → X) ∘ radialConeMap A) = radialConeMap A ∘ Prod.map id (g • ·) := by
@@ -929,18 +933,18 @@ section Witnesses
 
 private instance instContinuousSMulPosRealPosReal :
     ContinuousSMul {r : ℝ // 0 < r} {x : ℝ // 0 < x} :=
-  ⟨(continuous_subtype_val.fst'.mul continuous_subtype_val.snd').subtype_mk _⟩
+  ⟨(continuous_subtypeVal.fst'.mul continuous_subtypeVal.snd').subtype_mk _⟩
 
 /-- Positive `[Nontrivial]` witness: `x ↦ x^2` on `{x : ℝ // 0 < x}` is quadratic cone scaling. -/
 theorem exists_isQuadraticConeScaling : ∃ A : {x : ℝ // 0 < x} → ℝ, IsQuadraticConeScaling A :=
-  ⟨fun x ↦ (x : ℝ) ^ 2, ⟨continuous_subtype_val.pow 2, inferInstance,
-    fun x ↦ sq_pos_of_pos x.2, fun r x ↦ mul_pow (r : ℝ) (x : ℝ) 2⟩⟩
+  ⟨fun x ↦ (x : ℝ) ^ 2, ⟨continuous_subtypeVal.pow 2, inferInstance,
+    fun x ↦ sq_pos_of_pos x.property, fun r x ↦ mul_pow (r : ℝ) (x : ℝ) 2⟩⟩
 
 /-- Negative `[Nontrivial]` witness: `x ↦ x` fails `IsQuadraticConeScaling` on `{x : ℝ // 0 < x}`.
 -/
 theorem exists_not_isQuadraticConeScaling :
     ∃ A : {x : ℝ // 0 < x} → ℝ, Continuous A ∧ (∀ x, 0 < A x) ∧ ¬ IsQuadraticConeScaling A := by
-  refine ⟨fun x ↦ (x : ℝ), continuous_subtype_val, fun x ↦ x.2, fun h ↦ ?_⟩
+  refine ⟨fun x ↦ (x : ℝ), continuous_subtypeVal, fun x ↦ x.property, fun h ↦ ?_⟩
   have h2 := h.area_smul ⟨2, two_pos⟩ ⟨1, one_pos⟩
   change ((2 : ℝ) * 1 : ℝ) = (2 : ℝ) ^ 2 * 1 at h2; norm_num at h2
 

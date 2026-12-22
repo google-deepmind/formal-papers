@@ -43,6 +43,12 @@ satisfied automatically by orthogonal projections in inner product spaces (`r = 
   `NormedSpace.not_isStronglyUniqueBestApprox_lt_two_euclideanFstAxisSubmodule`,
   `NormedSpace.isStronglyUniqueBestApproxWith_prod_real_one`,
   `NormedSpace.not_isStronglyUniqueBestApproxWith_prod_real_three_same_const`.
+
+## References
+
+* Tomasz Kobos, Grzegorz Lewicki, *$2$-strong uniqueness of a best approximation and of minimal
+  projections in complex polytope norms and their duals*, arXiv:2504.03542 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -473,16 +479,16 @@ theorem exists_pos_forall_norm_sub_ge_add_mul_norm (M : Submodule 𝕜 E) [Finit
     let φ : M → ℝ := fun y ↦ (‖x - (y : E)‖ - ‖x‖) / ‖(y : E)‖
     have hφ_cont : ContinuousOn φ A := by
       refine ContinuousOn.div ?_ ?_ fun y hy ↦ (lt_of_lt_of_le hd hy.1).ne'
-      · exact ((continuous_const.sub continuous_subtype_val).norm.sub continuous_const).continuousOn
-      · exact continuous_subtype_val.norm.continuousOn
+      · exact ((continuous_const.sub continuous_subtypeVal).norm.sub continuous_const).continuousOn
+      · exact continuous_subtypeVal.norm.continuousOn
     obtain ⟨v₀, hv₀A, hv₀_min⟩ := hA_compact.exists_isMinOn hAne hφ_cont
     have hv₀_pos : 0 < ‖(v₀ : E)‖ := lt_of_lt_of_le hd hv₀A.1
     have hv₀_ne : (v₀ : E) ≠ 0 := norm_pos_iff.mp hv₀_pos
     have hstrict : ‖x‖ < ‖x - (v₀ : E)‖ := by
-      refine lt_of_le_of_ne (hmin0 v₀ v₀.2) fun heq ↦ hv₀_ne ?_
+      refine lt_of_le_of_ne (hmin0 v₀ v₀.property) fun heq ↦ hv₀_ne ?_
       have hv₀_proj : (v₀ : E) ∈ NormedSpace.metricProjSet (M : Set E) x :=
         (NormedSpace.mem_metricProjSet_iff_forall_norm_sub_le ⟨0, M.zero_mem⟩).mpr
-          ⟨v₀.2, fun z hz ↦ heq ▸ hmin0 z hz⟩
+          ⟨v₀.property, fun z hz ↦ heq ▸ hmin0 z hz⟩
       rw [huniq] at hv₀_proj
       exact hv₀_proj
     have hr₀_pos : 0 < φ v₀ := div_pos (sub_pos.mpr hstrict) hv₀_pos
@@ -669,7 +675,7 @@ theorem isStronglyUniqueBestApprox_two_of_convex_combination_total (M : Submodul
       rw [h0, norm_zero] at h1; norm_num at h1
     have hr_pos : 0 < q v₀ := by
       have hex : ∃ i : ι, f i (v₀ : E) ≠ 0 := by
-        by_contra hall; push Not at hall; exact hv₀_ne (htot v₀ v₀.2 hall)
+        by_contra hall; push Not at hall; exact hv₀_ne (htot v₀ v₀.property hall)
       obtain ⟨i₀, hi₀⟩ := hex
       exact lt_of_lt_of_le (mul_pos (hα_pos i₀) (sq_pos_of_ne_zero (norm_ne_zero_iff.mpr hi₀)))
         (Finset.single_le_sum (f := fun i ↦ α i * ‖f i (v₀ : E)‖ ^ 2)
@@ -787,7 +793,7 @@ theorem isStronglyUniqueBestApprox_one_of_isPolyhedral {E : Type*} [NormedAddCom
     obtain ⟨f, hfS, hfatt⟩ := hS_att (x - t • (v : E))
     have hmem_proj : t • (v : E) ∈ NormedSpace.metricProjSet (M : Set E) x :=
       (NormedSpace.mem_metricProjSet_iff_forall_norm_sub_le ⟨0, M.zero_mem⟩).mpr
-        ⟨M.smul_mem t v.2, fun z hz ↦ (hfatt ▸ hall_le f hfS).trans (hmin0 z hz)⟩
+        ⟨M.smul_mem t v.property, fun z hz ↦ (hfatt ▸ hall_le f hfS).trans (hmin0 z hz)⟩
     rw [huniq] at hmem_proj
     have hv0 : (v : E) = 0 :=
       (smul_eq_zero.mp (hmem_proj : t • (v : E) = 0)).resolve_left ht_pos.ne'
@@ -795,7 +801,7 @@ theorem isStronglyUniqueBestApprox_one_of_isPolyhedral {E : Type*} [NormedAddCom
   have : ProperSpace M := FiniteDimensional.proper ℝ M
   let ψ : M → ℝ := fun v ↦ S₀.sup' hS₀_ne (fun f ↦ -f (v : E))
   have hψ_cont : Continuous ψ := by
-    convert Continuous.finset_sup' hS₀_ne fun f _ ↦ (f.continuous.comp continuous_subtype_val).neg
+    convert Continuous.finset_sup' hS₀_ne fun f _ ↦ (f.continuous.comp continuous_subtypeVal).neg
     ext v; simp [ψ]
   obtain ⟨u₀, hu₀_ne⟩ := exists_ne (0 : M)
   have hu₀_pos : 0 < ‖u₀‖ := norm_pos_iff.mpr hu₀_ne

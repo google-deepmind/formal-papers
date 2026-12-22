@@ -12,6 +12,7 @@ import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Divergence
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Riesz
+import TauCeti.Geometry.Manifold.VectorField.CoordinateFrame
 
 /-!
 # Chart-Coordinate Ellipticity, Drift, and Laplace–Beltrami Transfer Operators
@@ -28,6 +29,11 @@ on parabolic cylinders `[t₁, t₂] × closedBall y₀ R`, used by
   `Manifold.isOpen_chartEuc_preimage`, `Manifold.contMDiffOn_chartEuc_symm`
 * `Manifold.laplaceBeltrami_chartEuc`, `Manifold.continuousOn_chartEuc_laplace_coeffs`
 * `Manifold.exists_ellipticity_on_chart_cyl`, `Manifold.exists_X_coord_bound_on_chart_cyl`
+
+## References
+
+* Jia-Yong Wu, Er-Min Wang, Yu Zheng, *First eigenvalue of the $p$-Laplace operator along the
+  Ricci flow*, arXiv:0912.4775 (2010) (source licensed under CC BY 3.0).
 -/
 
 public noncomputable section
@@ -39,21 +45,6 @@ open Bundle ContinuousLinearMap CovariantDerivative FiberBundle Filter Function 
 open scoped ContDiff InnerProductSpace Manifold Matrix RealInnerProductSpace TauCeti Topology
 
 section ChartEucOperators
-
-private lemma posDef_inv_chartEuc {ι : Type*} [Fintype ι] [DecidableEq ι]
-    {A : Matrix ι ι ℝ} (hA : A.PosDef) : A⁻¹.PosDef := by
-  have hunit : IsUnit A.det := isUnit_iff_ne_zero.mpr hA.det_pos.ne'
-  have hmul : A * A⁻¹ = 1 := Matrix.mul_nonsing_inv A hunit
-  have hherm : A⁻¹.IsHermitian := by
-    rw [Matrix.IsHermitian, Matrix.conjTranspose_nonsing_inv, hA.isHermitian.eq]
-  refine Matrix.posDef_iff_dotProduct_mulVec.mpr ⟨hherm, fun x hx ↦ ?_⟩
-  set y : ι → ℝ := A⁻¹ *ᵥ x
-  have hAy : A *ᵥ y = x := by dsimp only [y]; rw [Matrix.mulVec_mulVec, hmul, one_mulVec]
-  have hy : y ≠ 0 := fun h0 ↦ hx (by rw [← hAy, h0, Matrix.mulVec_zero])
-  have heq : star x ⬝ᵥ (A⁻¹ *ᵥ x) = star y ⬝ᵥ (A *ᵥ y) := by
-    change star x ⬝ᵥ y = star y ⬝ᵥ (A *ᵥ y)
-    rw [← hAy, star_trivial, star_trivial, dotProduct_comm (A *ᵥ y) y]
-  rw [heq]; exact (Matrix.posDef_iff_dotProduct_mulVec.mp hA).2 hy
 
 /-- Euclidean coordinate equivalence `E ≃L[ℝ] EuclideanSpace ℝ (Fin (finrank ℝ E))`. -/
 def chartEucEquiv (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -136,15 +127,17 @@ theorem laplaceBeltrami_chartEuc [RiemannianBundle (fun x : M ↦ TangentSpace I
     rw [← extChartAt_source (I := I)]; exact (extChartAt I p).map_target hw
   have hbase : ∀ w ∈ Ω, ψ w ∈ (trivializationAt E (TangentSpace I) p).baseSet := fun w hw ↦ by
     simpa only [TangentBundle.trivializationAt_baseSet] using hsrc w hw
-  have hdir : ∀ {f : M → ℝ}, ∀ w ∈ Ω, MDifferentiableAt I 𝓘(ℝ) f (ψ w) →
+  have hdir : ∀ {f : M → ℝ}, ∀ w ∈ Ω,
       ∀ k : Fin (finrank ℝ E),
         mvfderiv I f (ψ w) (chartLocalFrame (I := I) p k (ψ w)) =
           fderiv ℝ (f ∘ ψ) w (EuclideanSpace.single k 1) := by
-    intro f w hw hf k
+    intro f w hw k
     have hcomp : f ∘ ψ = (f ∘ (extChartAt I p).symm) ∘ (chartEucEquiv E).symm := rfl
     rw [hcomp, (chartEucEquiv E).symm.comp_right_fderiv, ContinuousLinearMap.comp_apply,
-      ContinuousLinearEquiv.coe_coe, chartEucEquiv_symm_single,
-      mvfderiv_chartLocalFrame (I := I) p (hsrc w hw) hf k]
+      ContinuousLinearEquiv.coe_coe, chartEucEquiv_symm_single, chartLocalFrame_def,
+      (Module.finBasis ℝ E).mvfderiv_localFrame_trivializationAt_eq_fderivWithin
+        p (hsrc w hw) f k,
+      I.range_eq_univ, fderivWithin_univ]
     have hinv : extChartAt I p (ψ w) = (chartEucEquiv E).symm w :=
       (extChartAt I p).right_inv hw
     rw [hinv]
@@ -189,7 +182,7 @@ theorem laplaceBeltrami_chartEuc [RiemannianBundle (fun x : M ↦ TangentSpace I
       simp_rw [ht]; simp
     rw [hsum, Matrix.mulVec, dotProduct, Finset.mul_sum]
     exact Finset.sum_congr rfl fun l _ ↦ by
-      rw [hdir w hw (hu.mdifferentiableAt (by simp)) l, ← mul_assoc]
+      rw [hdir w hw l, ← mul_assoc]
   have hterm (k : Fin (finrank ℝ E)) :
       mvfderiv I (fun q ↦ chartVolumeDensity (I := I) p q *
         (trivializationAt E (TangentSpace I) p).localFrameCoeff I (Module.finBasis ℝ E) k q
@@ -198,19 +191,7 @@ theorem laplaceBeltrami_chartEuc [RiemannianBundle (fun x : M ↦ TangentSpace I
           fderiv ℝ uc z (EuclideanSpace.single l 1) +
         coeff k l z * fderiv ℝ (fderiv ℝ uc) z
           (EuclideanSpace.single k 1) (EuclideanSpace.single l 1)) := by
-    have hρ_md : MDifferentiableAt I 𝓘(ℝ) (chartVolumeDensity (I := I) p) (ψ z) :=
-      ((contMDiffOn_chartVolumeDensity (I := I) (n := 1) p).contMDiffAt
-        ((trivializationAt E (TangentSpace I) p).open_baseSet.mem_nhds
-          (hbase z hz))).mdifferentiableAt one_ne_zero
-    have hc_md : MDifferentiableAt I 𝓘(ℝ)
-        (fun q ↦ (trivializationAt E (TangentSpace I) p).localFrameCoeff I
-          (Module.finBasis ℝ E) k q (mgradient I u q)) (ψ z) :=
-      mdifferentiableAt_localFrameCoeff (Module.finBasis ℝ E) (hbase z hz)
-        (mdifferentiable_mgradient (I := I) hu (ψ z)) k
-    have hmul_md : MDifferentiableAt I 𝓘(ℝ) (fun q ↦ chartVolumeDensity (I := I) p q *
-        (trivializationAt E (TangentSpace I) p).localFrameCoeff I (Module.finBasis ℝ E) k q
-          (mgradient I u q)) (ψ z) := hρ_md.mul hc_md
-    rw [hdir z hz hmul_md k]
+    rw [hdir z hz k]
     have hev : (fun q ↦ chartVolumeDensity (I := I) p q *
         (trivializationAt E (TangentSpace I) p).localFrameCoeff I (Module.finBasis ℝ E) k q
           (mgradient I u q)) ∘ ψ =ᶠ[𝓝 z] F_k k :=
@@ -426,7 +407,7 @@ theorem continuousOn_chartEuc_laplace_coeffs {a b : ℝ} (hab : a < b)
   · dsimp only [A_mat]
     let _ : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨(g t).toRiemannianMetric⟩
     rw [chartInvGramMatrix_def]
-    exact posDef_inv_chartEuc (posDef_chartGramMatrix (I := I) p (hbase w hw))
+    exact (posDef_chartGramMatrix (I := I) p (hbase w hw)).inv
 
 omit [I.Boundaryless] [T2Space M] in
 /-- Uniform ellipticity constant for `α(t, x) • g(t)⁻¹` on a compact parabolic cylinder in a

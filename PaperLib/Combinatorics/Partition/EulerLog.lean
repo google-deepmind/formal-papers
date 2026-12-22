@@ -45,6 +45,11 @@ modular forms or Dedekind eta function, under standard Lean axioms only.
   $O((1 - r)^{-4})$ third-derivative bound, and quadratic Taylor approximation along circles.
 - `Nat.Partition.card_partition_mul_pow_eq_integral`: lattice Fourier inversion expressing
   $p(m) r^m$ as a circle integral of $P(r e^{i\theta})$.
+
+## References
+
+* Ljuben Mutafchiev, *Large Parts of Random Plane Partitions: a Poisson Limit Theorem*,
+  arXiv:2003.11577 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -171,7 +176,7 @@ private def divisorSigmaEquiv : ℕ × ℕ ≃ Σ m : ℕ, {d : ℕ // d ∈ (m 
     have hpos : 0 < (kj.1 + 1) * (kj.2 + 1) := Nat.mul_pos (Nat.succ_pos _) (Nat.succ_pos _)
     rw [Nat.sub_add_cancel hpos]
     exact ⟨dvd_mul_left _ _, hpos.ne'⟩⟩⟩
-  invFun md := ((md.1 + 1) / md.2.1 - 1, md.2.1 - 1)
+  invFun md := ((md.1 + 1) / md.2.val - 1, md.2.val - 1)
   left_inv kj := by
     have hpos : 0 < (kj.1 + 1) * (kj.2 + 1) := Nat.mul_pos (Nat.succ_pos _) (Nat.succ_pos _)
     simp only [Nat.sub_add_cancel hpos, Nat.mul_div_cancel _ (Nat.succ_pos _),
@@ -193,7 +198,7 @@ private lemma tsum_sigma1_mul_pow (p : ℕ) {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r <
       ∑' k : ℕ, ((k + 1 : ℝ) ^ p) *
         ∑' j : ℕ, ((j + 1 : ℝ) ^ (p + 1)) * (r ^ (k + 1)) ^ (j + 1) := by
   let F : (Σ m : ℕ, {d : ℕ // d ∈ (m + 1).divisors}) → ℝ :=
-    fun md ↦ ((md.1 + 1 : ℝ) ^ p * (md.2.1 : ℝ)) * r ^ (md.1 + 1)
+    fun md ↦ ((md.1 + 1 : ℝ) ^ p * (md.2.val : ℝ)) * r ^ (md.1 + 1)
   have hsum_m : ∀ m : ℕ,
       (∑' d : {d : ℕ // d ∈ (m + 1).divisors}, F ⟨m, d⟩) =
         ((m + 1 : ℝ) ^ p * ((∑ d ∈ (m + 1).divisors, d : ℕ) : ℝ)) * r ^ (m + 1) := fun m ↦ by
@@ -362,7 +367,7 @@ private lemma re_eulerLog_circle {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1) (θ : �
   refine tsum_congr fun m ↦ ?_
   have hzpow : z ^ (m + 1) =
       ((r ^ (m + 1) : ℝ) : ℂ) * Complex.exp ((((m + 1 : ℕ) : ℝ) * θ : ℝ) * Complex.I) := by
-    rw [mul_pow, ← Complex.exp_nat_mul]; push_cast; ring_nf
+    rw [mul_pow, ← Complex.exp_natCast_mul]; push_cast; ring_nf
   have hcoef :
       (((∑ d ∈ (m + 1).divisors, d : ℕ) : ℂ) / ((m + 1 : ℕ) : ℂ)) * ((r ^ (m + 1) : ℝ) : ℂ) =
       ((((((∑ d ∈ (m + 1).divisors, d : ℕ) : ℝ) / ((m + 1 : ℕ) : ℝ)) *
@@ -385,7 +390,7 @@ private lemma summable_card_partition_mul_pow {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r
     dsimp only
     rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
     congr 1
-    rw [show -t * (n : ℝ) = (n : ℝ) * Real.log r by simp [t]; ring, Real.exp_nat_mul,
+    rw [show -t * (n : ℝ) = (n : ℝ) * Real.log r by simp [t]; ring, Real.exp_natCast_mul,
       Real.exp_log hrpos]
 
 private lemma hasFPowerSeriesOnBall_eulerEval :
@@ -414,7 +419,7 @@ private lemma boltzmannZ_eq_exp_re_eulerLog {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1
   set t : ℝ := -Real.log r
   have hexp_k : ∀ k : ℕ, Real.exp (-t * (k + 1)) = r ^ (k + 1) := fun k ↦ by
     rw [show -t * ((k : ℝ) + 1) = ((k + 1 : ℕ) : ℝ) * Real.log r by simp [t]; ring,
-      Real.exp_nat_mul, Real.exp_log hr0]
+      Real.exp_natCast_mul, Real.exp_log hr0]
   have hlog_sum : Summable fun k : ℕ ↦ Real.log (1 - r ^ (k + 1)) := by
     have hgeom : Summable fun k : ℕ ↦ r ^ (k + 1) :=
       (summable_geometric_of_lt_one hr0.le hr1).comp_injective Nat.succ_injective
@@ -442,7 +447,7 @@ private lemma boltzmannZ_eq_exp_re_eulerLog {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1
     simpa [Real.cos_zero] using re_eulerLog_circle hr0.le hr1 0
   rw [hr_re]
   let F : (Σ m : ℕ, {d : ℕ // d ∈ (m + 1).divisors}) → ℝ :=
-    fun md ↦ ((md.2.1 : ℝ) / ((md.1 + 1 : ℕ) : ℝ)) * r ^ (md.1 + 1)
+    fun md ↦ ((md.2.val : ℝ) / ((md.1 + 1 : ℕ) : ℝ)) * r ^ (md.1 + 1)
   have hsum_m : ∀ m : ℕ,
       (∑' d : {d : ℕ // d ∈ (m + 1).divisors}, F ⟨m, d⟩) =
         (((∑ d ∈ (m + 1).divisors, d : ℕ) : ℝ) / ((m + 1 : ℕ) : ℝ)) * r ^ (m + 1) := fun m ↦ by
@@ -489,7 +494,7 @@ private lemma eulerEval_ofReal_eq_boltzmannZ {r : ℝ} (hr0 : 0 < r) (hr1 : r < 
   set t : ℝ := -Real.log r
   have ht : 0 < t := neg_pos.mpr (Real.log_neg hr0 hr1)
   have hr_exp : ∀ n : ℕ, Real.exp (-t * n) = r ^ n := fun n ↦ by
-    rw [show -t * (n : ℝ) = (n : ℝ) * Real.log r by simp [t]; ring, Real.exp_nat_mul,
+    rw [show -t * (n : ℝ) = (n : ℝ) * Real.log r by simp [t]; ring, Real.exp_natCast_mul,
       Real.exp_log hr0]
   rw [eulerEval_def, ← tsum_card_partition_mul_exp ht]
   simp_rw [hr_exp]
@@ -625,7 +630,7 @@ theorem norm_eulerEval_le {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) (θ : ℝ) :
     refine tsum_congr fun m ↦ ?_
     have hzpow : z ^ (m + 1) =
         ((r ^ (m + 1) : ℝ) : ℂ) * Complex.exp ((((m + 1 : ℕ) : ℝ) * θ : ℝ) * Complex.I) := by
-      rw [mul_pow, ← Complex.exp_nat_mul]; push_cast; ring_nf
+      rw [mul_pow, ← Complex.exp_natCast_mul]; push_cast; ring_nf
     rw [hzpow, Complex.re_ofReal_mul, Complex.exp_ofReal_mul_I_re]
   have hre_z : (z / (1 - z)).re =
       (r * Real.cos θ - r ^ 2) / ((1 - r) ^ 2 + 4 * r * Real.sin (θ / 2) ^ 2) := by
@@ -922,7 +927,7 @@ private lemma exp_neg_div_one_sub_pow_le {u : ℝ} (hu : 0 < u) {m : ℕ} (hm : 
     linarith
   have hpow : (u / (m : ℝ)) ^ m ≤ (Real.exp (u / (m : ℝ)) * (1 - Real.exp (-u))) ^ m :=
     pow_le_pow_left₀ (by positivity) h2 m
-  rw [div_pow, mul_pow, ← Real.exp_nat_mul, mul_div_cancel₀ _ hmR.ne',
+  rw [div_pow, mul_pow, ← Real.exp_natCast_mul, mul_div_cancel₀ _ hmR.ne',
     div_le_iff₀ (pow_pos hmR m)] at hpow
   rw [div_le_div_iff₀ (pow_pos h1 m) (pow_pos hu m)]
   calc Real.exp (-u) * u ^ m
@@ -950,7 +955,7 @@ private lemma tsum_sigma1_mul_pow_le {p : ℕ} (hp : p ≤ 2) {r : ℝ} (hr0 : 0
     set u : ℝ := (k + 1 : ℝ) * d
     have hu0 : 0 < u := by positivity
     have hq_eq : r ^ (k + 1) = Real.exp (-u) := by
-      rw [hdr, ← Real.exp_nat_mul]; congr 1; simp only [u]; push_cast; ring
+      rw [hdr, ← Real.exp_natCast_mul]; congr 1; simp only [u]; push_cast; ring
     rw [tsum_succ_pow_mul_geom (by omega) hq0 hq1]
     have hinner : ∑' n : ℕ, (n : ℝ) ^ (p + 1) * (r ^ (k + 1)) ^ n ≤ 1536 / u ^ (p + 2) := by
       interval_cases p
@@ -1217,7 +1222,7 @@ theorem card_partition_mul_pow_eq_integral {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1)
   have hZpos : 0 < boltzmannZ t := boltzmannZ_pos ht
   have hZC : (boltzmannZ t : ℂ) ≠ 0 := by exact_mod_cast hZpos.ne'
   have hr_exp : ∀ k : ℕ, Real.exp (-t * (k : ℝ)) = r ^ k := fun k ↦ by
-    rw [show -t * (k : ℝ) = (k : ℝ) * Real.log r by simp [t]; ring, Real.exp_nat_mul,
+    rw [show -t * (k : ℝ) = (k : ℝ) * Real.log r by simp [t]; ring, Real.exp_natCast_mul,
       Real.exp_log hr0]
   have hinv := integral_size_eq_fourier_inversion ht m
     (integrable_const (μ := boltzmannMeasure t) (1 : ℂ))
@@ -1243,7 +1248,7 @@ theorem card_partition_mul_pow_eq_integral {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1)
           (boltzmannZ t : ℂ)⁻¹ * ((r : ℂ) * Complex.exp (Complex.I * θ)) ^ p.1 := fun p ↦ by
       rw [measureReal_def, boltzmannMeasure_singleton ht p, hr_exp p.1,
         ENNReal.toReal_ofReal (div_nonneg (pow_nonneg hr0.le _) hZpos.le),
-        Complex.real_smul, mul_pow, ← Complex.exp_nat_mul]
+        Complex.real_smul, mul_pow, ← Complex.exp_natCast_mul]
       push_cast
       rw [show (p.1 : ℂ) * (Complex.I * (θ : ℂ)) = Complex.I * (θ : ℂ) * (p.1 : ℂ) by ring]
       ring

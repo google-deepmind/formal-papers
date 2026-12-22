@@ -95,9 +95,9 @@ omit [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
 theorem formInBall_mextDeriv (c : HodgeChart I o)
     (φ : SmoothForm I M ℝ k) {y : CoordinateSpace m} (hy : y ∈ Metric.ball c.center c.R) :
-    c.formInBall (mextDerivₗ I k φ).1 y =
+    c.formInBall (mextDerivₗ I k φ).val y =
       ∑ j : Fin m,
-        diffMat c.bE k j (fderiv ℝ (c.formInBall φ.1) y (EuclideanSpace.single j 1)) := by
+        diffMat c.bE k j (fderiv ℝ (c.formInBall φ.val) y (EuclideanSpace.single j 1)) := by
   have hy2 : y ∈ Metric.closedBall c.center c.R := Metric.ball_subset_closedBall hy
   have hz_int : c.toModel y ∈ interior (extChartAt I c.x₀).target :=
     c.toModel_mem_interior_target hy2
@@ -106,15 +106,15 @@ theorem formInBall_mextDeriv (c : HodgeChart I o)
     Filter.mem_of_superset (isOpen_interior.mem_nhds hz_int)
       (interior_subset.trans (extChartAt_target_subset_range c.x₀))
   let xm : M := (extChartAt I c.x₀).symm (c.toModel y)
-  have hdiff_self : DifferentiableWithinAt ℝ (RoughForm.inChartAt (I := I) φ.1 xm) (range I)
+  have hdiff_self : DifferentiableWithinAt ℝ (RoughForm.inChartAt (I := I) φ.val xm) (range I)
       (extChartAt I xm xm) :=
     ((φ.isSmoothForm.contDiffWithinAt_inChartAt_self xm).of_le (by simp)
       ).differentiableWithinAt one_ne_zero
   have _ : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
-  let φc : E → E [⋀^Fin k]→L[ℝ] ℝ := RoughForm.inChartAt (I := I) φ.1 c.x₀
+  let φc : E → E [⋀^Fin k]→L[ℝ] ℝ := RoughForm.inChartAt (I := I) φ.val c.x₀
   have htoModel : c.toModel = (eCoord c.bE).symm := funext c.toModel_apply
-  have hform_eq : c.formInBall φ.1 = (formCoordEquiv c.bE k) ∘ fun y' ↦ φc (c.toModel y') :=
-    funext fun y' ↦ c.formInBall_apply φ.1 y'
+  have hform_eq : c.formInBall φ.val = (formCoordEquiv c.bE k) ∘ fun y' ↦ φc (c.toModel y') :=
+    funext fun y' ↦ c.formInBall_apply φ.val y'
   have hdiff_inChart : DifferentiableAt ℝ φc (c.toModel y) :=
     ((φ.isSmoothForm.contDiffOn_inChartAt_interior_target c.x₀).contDiffAt
       (isOpen_interior.mem_nhds hz_int)).differentiableAt (by simp)
@@ -126,9 +126,9 @@ theorem formInBall_mextDeriv (c : HodgeChart I o)
     hdiff_inChart.hasFDerivAt.comp y hdiff_toModel
   have hfd_formInBall : ∀ j : Fin m,
       (formCoordEquiv c.bE k).symm
-        (fderiv ℝ (c.formInBall φ.1) y (EuclideanSpace.single j 1)) =
+        (fderiv ℝ (c.formInBall φ.val) y (EuclideanSpace.single j 1)) =
       fderiv ℝ φc (c.toModel y) (c.bE j) := fun j ↦ by
-    have h1 : fderiv ℝ (c.formInBall φ.1) y =
+    have h1 : fderiv ℝ (c.formInBall φ.val) y =
         (formCoordEquiv c.bE k).toContinuousLinearMap.comp
           ((fderiv ℝ φc (c.toModel y)).comp (eCoord c.bE).symm.toContinuousLinearMap) := by
       rw [hform_eq]
@@ -139,10 +139,10 @@ theorem formInBall_mextDeriv (c : HodgeChart I o)
   have hext_eq : extDerivWithin φc (range I) (c.toModel y) = extDeriv φc (c.toModel y) := by
     rw [extDerivWithin, extDeriv, fderivWithin_of_mem_nhds hrange]
   ext s
-  rw [c.formInBall_apply, mextDerivₗ_apply, RoughForm.inChartAt_mextDeriv φ.1 hz_tgt hdiff_self,
+  rw [c.formInBall_apply, mextDerivₗ_apply, RoughForm.inChartAt_mextDeriv φ.val hz_tgt hdiff_self,
     hext_eq, formCoordEquiv_apply, extDeriv_apply hdiff_inChart, Finset.sum_apply]
   have hrhs : ∀ j : Fin m,
-      diffMat c.bE k j (fderiv ℝ (c.formInBall φ.1) y (EuclideanSpace.single j 1)) s =
+      diffMat c.bE k j (fderiv ℝ (c.formInBall φ.val) y (EuclideanSpace.single j 1)) s =
       ∑ r : Fin (k + 1), (-1 : ℝ) ^ r.val •
         ((c.bE.coord j (c.bE (powersetCard.ofFinEmbEquiv.symm s r))) •
           (fderiv ℝ φc (c.toModel y) (c.bE j)
@@ -155,7 +155,7 @@ theorem formInBall_mextDeriv (c : HodgeChart I o)
   have hsingle : ∀ j : Fin m,
       c.bE.coord j (c.bE (powersetCard.ofFinEmbEquiv.symm s r)) =
       if j = powersetCard.ofFinEmbEquiv.symm s r then 1 else 0 := fun j ↦ by
-    simp [c.bE.coord_apply, c.bE.repr_self, Finsupp.single_apply, eq_comm]
+    simp [c.bE.coord_apply, c.bE.repr_self, Finsupp.single_apply]
   simp_rw [hsingle, ite_smul, one_smul, zero_smul, smul_ite, smul_zero, Finset.sum_ite_eq',
     Finset.mem_univ, ite_true]
   simp only [zsmul_eq_mul, smul_eq_mul, Int.cast_pow, Int.cast_neg, Int.cast_one]
@@ -216,32 +216,32 @@ theorem contDiffOn_codiffB [T2Space M] (c : HodgeChart I o) (hkl : k + 1 + l = m
 theorem formInBall_codifferential [T2Space M] (c : HodgeChart I o)
     (hkl : k + 1 + l = m) (β : SmoothForm I M ℝ (k + 1)) {y : CoordinateSpace m}
     (hy : y ∈ Metric.ball c.center c.R) :
-    c.formInBall (SmoothForm.codifferential o hkl β).1 y =
+    c.formInBall (SmoothForm.codifferential o hkl β).val y =
       (∑ j : Fin m, c.codiffA hkl j y
-        (fderiv ℝ (c.formInBall β.1) y (EuclideanSpace.single j 1))) +
-        c.codiffB hkl y (c.formInBall β.1 y) := by
+        (fderiv ℝ (c.formInBall β.val) y (EuclideanSpace.single j 1))) +
+        c.codiffB hkl y (c.formInBall β.val y) := by
   have hy2 : y ∈ Metric.ball c.center c.R := hy
   have hy2c : y ∈ Metric.closedBall c.center c.R := Metric.ball_subset_closedBall hy2
   have hlk : l + 1 + k = m := by omega
   rw [SmoothForm.codifferential_apply o hkl hlk]
   change c.formInBall
       ((-1 : ℝ) ^ (m * (k + 2) + 1) •
-        (SmoothForm.hodgeStar o hlk (mextDerivₗ I l (SmoothForm.hodgeStar o hkl β))).1) y = _
+        (SmoothForm.hodgeStar o hlk (mextDerivₗ I l (SmoothForm.hodgeStar o hkl β))).val) y = _
   rw [c.formInBall_smul, c.formInBall_hodgeStar hlk _ hy2c, c.formInBall_mextDeriv _ hy2]
-  have hstar_eq : c.formInBall (SmoothForm.hodgeStar o hkl β).1 =ᶠ[𝓝 y]
-      fun y' ↦ c.starMat hkl y' (c.formInBall β.1 y') := by
+  have hstar_eq : c.formInBall (SmoothForm.hodgeStar o hkl β).val =ᶠ[𝓝 y]
+      fun y' ↦ c.starMat hkl y' (c.formInBall β.val y') := by
     filter_upwards [Metric.isOpen_ball.mem_nhds hy2] with y' hy'
     exact c.formInBall_hodgeStar hkl β (Metric.ball_subset_closedBall hy')
   have hfd_S : DifferentiableAt ℝ (c.starMat hkl) y :=
     ((c.contDiffOn_starMat hkl).contDiffAt (Metric.isOpen_ball.mem_nhds hy)).differentiableAt
       (by simp)
-  have hfd_β : DifferentiableAt ℝ (c.formInBall β.1) y :=
+  have hfd_β : DifferentiableAt ℝ (c.formInBall β.val) y :=
     ((c.contDiffOn_formInBall β).contDiffAt (Metric.isOpen_ball.mem_nhds hy2)).differentiableAt
       (by simp)
   have hprod : ∀ j : Fin m,
-      fderiv ℝ (c.formInBall (SmoothForm.hodgeStar o hkl β).1) y (EuclideanSpace.single j 1) =
-      c.starMat hkl y (fderiv ℝ (c.formInBall β.1) y (EuclideanSpace.single j 1)) +
-        fderiv ℝ (c.starMat hkl) y (EuclideanSpace.single j 1) (c.formInBall β.1 y) := fun j ↦ by
+      fderiv ℝ (c.formInBall (SmoothForm.hodgeStar o hkl β).val) y (EuclideanSpace.single j 1) =
+      c.starMat hkl y (fderiv ℝ (c.formInBall β.val) y (EuclideanSpace.single j 1)) +
+        fderiv ℝ (c.starMat hkl) y (EuclideanSpace.single j 1) (c.formInBall β.val y) := fun j ↦ by
     rw [hstar_eq.fderiv_eq, fderiv_clm_apply hfd_S hfd_β]
     simp [ContinuousLinearMap.flip_apply]
   simp_rw [hprod, map_add, Finset.sum_add_distrib, map_add, smul_add, codiffA, codiffB,
@@ -276,38 +276,39 @@ private theorem formInBall_codifferential_mextDeriv [T2Space M]
     (c : HodgeChart I o) (hkl : k + (l + 1) = m) (φ : SmoothForm I M ℝ k)
     {y : CoordinateSpace m} (hy : y ∈ Metric.ball c.center c.R) :
     c.formInBall (SmoothForm.codifferential o (show k + 1 + l = m by omega)
-        (mextDerivₗ I k φ)).1 y =
+        (mextDerivₗ I k φ)).val y =
       (∑ i : Fin m, ∑ j : Fin m, c.dstarDA hkl i j y
-        (iteratedFDeriv ℝ 2 (c.formInBall φ.1) y
+        (iteratedFDeriv ℝ 2 (c.formInBall φ.val) y
           ![EuclideanSpace.single i 1, EuclideanSpace.single j 1])) +
       (∑ j : Fin m, c.dstarDB hkl j y
-        (fderiv ℝ (c.formInBall φ.1) y (EuclideanSpace.single j 1))) := by
+        (fderiv ℝ (c.formInBall φ.val) y (EuclideanSpace.single j 1))) := by
   have hy2 : y ∈ Metric.ball c.center c.R := hy
   rw [c.formInBall_codifferential _ _ hy, c.formInBall_mextDeriv φ hy2]
-  have hd_eq : c.formInBall (mextDerivₗ I k φ).1 =ᶠ[𝓝 y]
+  have hd_eq : c.formInBall (mextDerivₗ I k φ).val =ᶠ[𝓝 y]
       fun y' ↦ ∑ j : Fin m, diffMat c.bE k j
-        (fderiv ℝ (c.formInBall φ.1) y' (EuclideanSpace.single j 1)) := by
+        (fderiv ℝ (c.formInBall φ.val) y' (EuclideanSpace.single j 1)) := by
     filter_upwards [Metric.isOpen_ball.mem_nhds hy2] with y' hy'
     exact c.formInBall_mextDeriv φ hy'
-  have hφ2 : ContDiffAt ℝ 2 (c.formInBall φ.1) y :=
+  have hφ2 : ContDiffAt ℝ 2 (c.formInBall φ.val) y :=
     ((c.contDiffOn_formInBall φ).contDiffAt (Metric.isOpen_ball.mem_nhds hy2)).of_le (by simp)
   have hfd_j : ∀ j : Fin m,
-      DifferentiableAt ℝ (fun y' ↦ fderiv ℝ (c.formInBall φ.1) y' (EuclideanSpace.single j 1)) y :=
+      DifferentiableAt ℝ (fun y' ↦ fderiv ℝ (c.formInBall φ.val) y'
+          (EuclideanSpace.single j 1)) y :=
     fun j ↦ differentiableAt_fderiv_single hφ2 j
   have hterm : ∀ i : Fin m,
-      fderiv ℝ (c.formInBall (mextDerivₗ I k φ).1) y (EuclideanSpace.single i 1) =
+      fderiv ℝ (c.formInBall (mextDerivₗ I k φ).val) y (EuclideanSpace.single i 1) =
       ∑ j : Fin m, diffMat c.bE k j
-        (iteratedFDeriv ℝ 2 (c.formInBall φ.1) y
+        (iteratedFDeriv ℝ 2 (c.formInBall φ.val) y
           ![EuclideanSpace.single i 1, EuclideanSpace.single j 1]) := fun i ↦ by
     have hdiff_term : ∀ j : Fin m, DifferentiableAt ℝ
-        (fun y' ↦ diffMat c.bE k j (fderiv ℝ (c.formInBall φ.1) y' (EuclideanSpace.single j 1)))
+        (fun y' ↦ diffMat c.bE k j (fderiv ℝ (c.formInBall φ.val) y' (EuclideanSpace.single j 1)))
         y := fun j ↦ (diffMat c.bE k j).differentiableAt.comp y (hfd_j j)
     rw [hd_eq.fderiv_eq, fderiv_fun_sum fun j _ ↦ hdiff_term j, sum_apply]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     have hc : HasFDerivAt
-        (fun y' ↦ diffMat c.bE k j (fderiv ℝ (c.formInBall φ.1) y' (EuclideanSpace.single j 1)))
+        (fun y' ↦ diffMat c.bE k j (fderiv ℝ (c.formInBall φ.val) y' (EuclideanSpace.single j 1)))
         ((diffMat c.bE k j).comp
-          (fderiv ℝ (fun y' ↦ fderiv ℝ (c.formInBall φ.1) y' (EuclideanSpace.single j 1)) y)) y :=
+          (fderiv ℝ (fun y' ↦ fderiv ℝ (c.formInBall φ.val) y' (EuclideanSpace.single j 1)) y)) y :=
       (diffMat c.bE k j).hasFDerivAt.comp y (hfd_j j).hasFDerivAt
     rw [hc.fderiv, ContinuousLinearMap.comp_apply, fderiv_single_eq_iteratedFDeriv_two hφ2 i j]
   simp_rw [hterm, map_sum, dstarDA, dstarDB, ContinuousLinearMap.comp_apply]
@@ -315,26 +316,27 @@ private theorem formInBall_codifferential_mextDeriv [T2Space M]
 private theorem formInBall_mextDeriv_codifferential [T2Space M]
     (c : HodgeChart I o) (hkl : k + 1 + l = m) (φ : SmoothForm I M ℝ (k + 1))
     {y : CoordinateSpace m} (hy : y ∈ Metric.ball c.center c.R) :
-    c.formInBall (mextDerivₗ I k (SmoothForm.codifferential o hkl φ)).1 y =
+    c.formInBall (mextDerivₗ I k (SmoothForm.codifferential o hkl φ)).val y =
       (∑ i : Fin m, ∑ j : Fin m, c.dDstarA hkl i j y
-        (iteratedFDeriv ℝ 2 (c.formInBall φ.1) y
+        (iteratedFDeriv ℝ 2 (c.formInBall φ.val) y
           ![EuclideanSpace.single i 1, EuclideanSpace.single j 1])) +
       (∑ j : Fin m, c.dDstarB hkl j y
-        (fderiv ℝ (c.formInBall φ.1) y (EuclideanSpace.single j 1))) +
-      c.dDstarC hkl y (c.formInBall φ.1 y) := by
+        (fderiv ℝ (c.formInBall φ.val) y (EuclideanSpace.single j 1))) +
+      c.dDstarC hkl y (c.formInBall φ.val y) := by
   have hy2 : y ∈ Metric.ball c.center c.R := hy
   rw [c.formInBall_mextDeriv _ hy2]
-  have hcod_eq : c.formInBall (SmoothForm.codifferential o hkl φ).1 =ᶠ[𝓝 y]
+  have hcod_eq : c.formInBall (SmoothForm.codifferential o hkl φ).val =ᶠ[𝓝 y]
       fun y' ↦ (∑ j : Fin m, c.codiffA hkl j y'
-        (fderiv ℝ (c.formInBall φ.1) y' (EuclideanSpace.single j 1))) +
-        c.codiffB hkl y' (c.formInBall φ.1 y') := by
+        (fderiv ℝ (c.formInBall φ.val) y' (EuclideanSpace.single j 1))) +
+        c.codiffB hkl y' (c.formInBall φ.val y') := by
     filter_upwards [Metric.isOpen_ball.mem_nhds hy] with y' hy'
     exact c.formInBall_codifferential hkl φ hy'
-  have hφ2 : ContDiffAt ℝ 2 (c.formInBall φ.1) y :=
+  have hφ2 : ContDiffAt ℝ 2 (c.formInBall φ.val) y :=
     ((c.contDiffOn_formInBall φ).contDiffAt (Metric.isOpen_ball.mem_nhds hy2)).of_le (by simp)
-  have hfd_φ : DifferentiableAt ℝ (c.formInBall φ.1) y := hφ2.differentiableAt (by norm_num)
+  have hfd_φ : DifferentiableAt ℝ (c.formInBall φ.val) y := hφ2.differentiableAt (by norm_num)
   have hfd_j : ∀ j : Fin m,
-      DifferentiableAt ℝ (fun y' ↦ fderiv ℝ (c.formInBall φ.1) y' (EuclideanSpace.single j 1)) y :=
+      DifferentiableAt ℝ (fun y' ↦ fderiv ℝ (c.formInBall φ.val) y'
+          (EuclideanSpace.single j 1)) y :=
     fun j ↦ differentiableAt_fderiv_single hφ2 j
   have hfd_A : ∀ j : Fin m, DifferentiableAt ℝ (c.codiffA hkl j) y := fun j ↦
     ((c.contDiffOn_codiffA hkl j).contDiffAt (Metric.isOpen_ball.mem_nhds hy)).differentiableAt
@@ -343,14 +345,15 @@ private theorem formInBall_mextDeriv_codifferential [T2Space M]
     ((c.contDiffOn_codiffB hkl).contDiffAt (Metric.isOpen_ball.mem_nhds hy)).differentiableAt
       (by simp)
   have hterm : ∀ i : Fin m,
-      fderiv ℝ (c.formInBall (SmoothForm.codifferential o hkl φ).1) y (EuclideanSpace.single i 1) =
+      fderiv ℝ (c.formInBall (SmoothForm.codifferential o hkl φ).val) y
+          (EuclideanSpace.single i 1) =
       (∑ j : Fin m, (c.codiffA hkl j y
-          (iteratedFDeriv ℝ 2 (c.formInBall φ.1) y
+          (iteratedFDeriv ℝ 2 (c.formInBall φ.val) y
             ![EuclideanSpace.single i 1, EuclideanSpace.single j 1]) +
         fderiv ℝ (c.codiffA hkl j) y (EuclideanSpace.single i 1)
-          (fderiv ℝ (c.formInBall φ.1) y (EuclideanSpace.single j 1)))) +
-      (c.codiffB hkl y (fderiv ℝ (c.formInBall φ.1) y (EuclideanSpace.single i 1)) +
-        fderiv ℝ (c.codiffB hkl) y (EuclideanSpace.single i 1) (c.formInBall φ.1 y)) := fun i ↦ by
+          (fderiv ℝ (c.formInBall φ.val) y (EuclideanSpace.single j 1)))) +
+      (c.codiffB hkl y (fderiv ℝ (c.formInBall φ.val) y (EuclideanSpace.single i 1)) +
+        fderiv ℝ (c.codiffB hkl) y (EuclideanSpace.single i 1) (c.formInBall φ.val y)) := fun i ↦ by
     rw [hcod_eq.fderiv_eq,
       fderiv_fun_add
         (DifferentiableAt.fun_sum fun j _ ↦ (hfd_A j).clm_apply (hfd_j j))
@@ -364,7 +367,7 @@ private theorem formInBall_mextDeriv_codifferential [T2Space M]
   simp_rw [hterm, map_add, map_sum, map_add, Finset.sum_add_distrib]
   rw [Finset.sum_comm (s := Finset.univ) (t := Finset.univ)
     (f := fun i j ↦ diffMat c.bE k i (fderiv ℝ (c.codiffA hkl j) y (EuclideanSpace.single i 1)
-      (fderiv ℝ (c.formInBall φ.1) y (EuclideanSpace.single j 1))))]
+      (fderiv ℝ (c.formInBall φ.val) y (EuclideanSpace.single j 1))))]
   simp only [dDstarA, dDstarB, dDstarC, add_apply, sum_apply, ContinuousLinearMap.comp_apply,
     Finset.sum_add_distrib]
   abel
@@ -462,13 +465,13 @@ theorem contDiffOn_lapC [T2Space M] (c : HodgeChart I o) (hkl : k + l = m) :
 theorem formInBall_hodgeLaplacian [T2Space M] (c : HodgeChart I o)
     (hkl : k + l = m) (φ : SmoothForm I M ℝ k) {y : CoordinateSpace m}
     (hy : y ∈ Metric.ball c.center c.R) :
-    c.formInBall (SmoothForm.hodgeLaplacian o hkl φ).1 y =
+    c.formInBall (SmoothForm.hodgeLaplacian o hkl φ).val y =
       (∑ i : Fin m, ∑ j : Fin m, c.lapA hkl i j y
-        (iteratedFDeriv ℝ 2 (c.formInBall φ.1) y
+        (iteratedFDeriv ℝ 2 (c.formInBall φ.val) y
           ![EuclideanSpace.single i 1, EuclideanSpace.single j 1])) +
       (∑ i : Fin m, c.lapB hkl i y
-        (fderiv ℝ (c.formInBall φ.1) y (EuclideanSpace.single i 1))) +
-      c.lapC hkl y (c.formInBall φ.1 y) := by
+        (fderiv ℝ (c.formInBall φ.val) y (EuclideanSpace.single i 1))) +
+      c.lapC hkl y (c.formInBall φ.val y) := by
   rcases k with _ | k <;> rcases l with _ | l
   · rw [SmoothForm.hodgeLaplacian_zero_zero]
     simp only [lapA, lapB, lapC, zero_apply, Finset.sum_const_zero, add_zero]
@@ -973,11 +976,11 @@ on `ball c.center (R/2)` yields `bumpLoc • realToFiber (W (formInBall (Δ φ))
 theorem quantizeSchwartzValue_localSymbol (c : HodgeChart I o)
     (hkl : k + l = m) (φ : SmoothForm I M ℝ k)
     (u : 𝓢(CoordinateSpace m, FormFiber m k))
-    (hu : ∀ y ∈ Metric.ball c.center (c.R / 2), u y = realToFiber m k (c.formInBall φ.1 y))
+    (hu : ∀ y ∈ Metric.ball c.center (c.R / 2), u y = realToFiber m k (c.formInBall φ.val y))
     (y : CoordinateSpace m) :
     quantizeSchwartzValue (c.localSymbol hkl).toSymbol.coefficient u y =
       bumpLoc c y • realToFiber m k
-        (c.weightMat k y (c.formInBall (SmoothForm.hodgeLaplacian o hkl φ).1 y)) := by
+        (c.weightMat k y (c.formInBall (SmoothForm.hodgeLaplacian o hkl φ).val y)) := by
   rw [localSymbol, quantizeSchwartzValue_diffOp2Symbol]
   by_cases hloc : y ∈ Metric.closedBall c.center (7 * c.R / 16)
   · have hy_half : y ∈ Metric.ball c.center (c.R / 2) :=
@@ -992,16 +995,16 @@ theorem quantizeSchwartzValue_localSymbol (c : HodgeChart I o)
       (bumpBlend c).one_of_mem_closedBall (by rwa [bumpBlend_rIn])
     have hcut1 : bumpCut c y = 1 := (bumpCut c).one_of_mem_closedBall (by rwa [bumpCut_rIn])
     have hev : (u : CoordinateSpace m → FormFiber m k) =ᶠ[𝓝 y]
-        (realToFiber m k) ∘ c.formInBall φ.1 := by
+        (realToFiber m k) ∘ c.formInBall φ.val := by
       filter_upwards [Metric.isOpen_ball.mem_nhds hy_half] with z hz
       exact hu z hz
-    have hφ2 : ContDiffAt ℝ 2 (c.formInBall φ.1) y :=
+    have hφ2 : ContDiffAt ℝ 2 (c.formInBall φ.val) y :=
       ((c.contDiffOn_formInBall φ).contDiffAt
         (Metric.isOpen_ball.mem_nhds (Metric.ball_subset_ball (by linarith [c.hR_pos]) hy_R))).of_le
         (by simp)
     have hfd1 : ∀ i : Fin m,
         fderiv ℝ (u : CoordinateSpace m → FormFiber m k) y (EuclideanSpace.single i 1) =
-        realToFiber m k (fderiv ℝ (c.formInBall φ.1) y (EuclideanSpace.single i 1)) := fun i ↦ by
+        realToFiber m k (fderiv ℝ (c.formInBall φ.val) y (EuclideanSpace.single i 1)) := fun i ↦ by
       rw [hev.fderiv_eq,
         ((realToFiber m k).hasFDerivAt.comp y (hφ2.differentiableAt (by norm_num)).hasFDerivAt
           ).fderiv,
@@ -1009,7 +1012,7 @@ theorem quantizeSchwartzValue_localSymbol (c : HodgeChart I o)
     have hfd2 : ∀ i j : Fin m,
         iteratedFDeriv ℝ 2 (u : CoordinateSpace m → FormFiber m k) y
           ![EuclideanSpace.single i 1, EuclideanSpace.single j 1] =
-        realToFiber m k (iteratedFDeriv ℝ 2 (c.formInBall φ.1) y
+        realToFiber m k (iteratedFDeriv ℝ 2 (c.formInBall φ.val) y
           ![EuclideanSpace.single i 1, EuclideanSpace.single j 1]) := fun i j ↦ by
       rw [(Filter.EventuallyEq.iteratedFDeriv ℝ hev 2).eq_of_nhds,
         (realToFiber m k).iteratedFDeriv_comp_left hφ2 le_rfl]

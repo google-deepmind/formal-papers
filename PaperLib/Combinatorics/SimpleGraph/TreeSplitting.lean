@@ -62,6 +62,11 @@ subtree-hull, and bridge-metric libraries:
   `SimpleGraph.IsTree.exists_monotone_subtree_chain`,
   `SimpleGraph.IsTree.exists_min_dist_connecting_subtree`
 - `SimpleGraph.pathGraph_three_centroid_one`, `SimpleGraph.not_exists_edge_split_pathGraph_two_one`
+
+## References
+
+* Zhiwei Guo, Haixing Zhao, Hong-Jian Lai, Yaping Mao, *On the regular k-independence number of
+  graphs*, arXiv:1505.04867 (2015) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -112,11 +117,12 @@ theorem IsTree.bridgeReachSet_eq_sector (hT : T.IsTree) {x y : V} (hxy : T.Adj x
 pairwise disjoint. -/
 theorem IsTree.pairwise_disjoint_bridgeReachSet_neighborSet (hT : T.IsTree) (x : V) :
     Pairwise (fun y₁ y₂ : T.neighborSet x ↦
-      Disjoint (T.bridgeReachSet y₁.1 x) (T.bridgeReachSet y₂.1 x)) := by
+      Disjoint (T.bridgeReachSet y₁.val x) (T.bridgeReachSet y₂.val x)) := by
   intro y₁ y₂ hne
-  rw [hT.bridgeReachSet_eq_sector y₁.2, hT.bridgeReachSet_eq_sector y₂.2]
+  rw [hT.bridgeReachSet_eq_sector y₁.property, hT.bridgeReachSet_eq_sector y₂.property]
   exact hT.disjoint_sector_of_isChild_ne
-    ⟨y₁.2, hT.isAncestor_root x y₁.1⟩ ⟨y₂.2, hT.isAncestor_root x y₂.1⟩ (Subtype.coe_ne_coe.mpr hne)
+    ⟨y₁.property, hT.isAncestor_root x y₁.val⟩ ⟨y₂.property, hT.isAncestor_root x y₂.val⟩
+        (Subtype.coe_ne_coe.mpr hne)
 
 /-- In a tree `T`, the union of the bridge reachability sets over all neighbors of `x` equals
 `{x}ᶜ`. -/
@@ -180,7 +186,7 @@ theorem IsTree.bridgeReachSet_eq_insert_biUnion_neighborSet_sdiff (hT : T.IsTree
 theorem IsTree.image_val_supp_neighborSetEquivConnectedComponentCompl (hT : T.IsTree) (x : V)
     (y : T.neighborSet x) :
     Subtype.val '' (TauCeti.IsTree.neighborSetEquivConnectedComponentCompl hT x y).supp =
-      T.bridgeReachSet y.1 x := by
+      T.bridgeReachSet y.val x := by
   let H := T.induce ({x}ᶜ : Set V)
   ext v
   constructor
@@ -188,27 +194,27 @@ theorem IsTree.image_val_supp_neighborSetEquivConnectedComponentCompl (hT : T.Is
     rw [TauCeti.IsTree.neighborSetEquivConnectedComponentCompl_apply,
       ConnectedComponent.mem_supp_iff, ConnectedComponent.eq] at hw
     obtain ⟨p⟩ := hw.symm
-    let q : T.Walk y.1 w := p.map (Embedding.induce (G := T) ({x}ᶜ : Set V)).toHom
-    have hnot : s(y.1, x) ∉ q.edges := by
+    let q : T.Walk y.val w := p.map (Embedding.induce (G := T) ({x}ᶜ : Set V)).toHom
+    have hnot : s(y.val, x) ∉ q.edges := by
       intro hmem
       have hx_supp : x ∈ q.support := Walk.fst_mem_support_of_mem_edges q (by rwa [Sym2.eq_swap])
       have hmap : q.support = p.support.map Subtype.val :=
         Walk.support_map (Embedding.induce (G := T) ({x}ᶜ : Set V)).toHom p
       rw [hmap, List.mem_map] at hx_supp
       obtain ⟨z, -, hz⟩ := hx_supp
-      exact z.2 hz
+      exact z.property hz
     exact mem_bridgeReachSet.mpr (reachable_deleteEdges_iff_exists_walk.mpr ⟨q, hnot⟩)
   · intro hv
-    have hvx : v ≠ x := fun h ↦ (hT.isBridge_of_adj y.2).notMem_bridgeReachSet_swap (h ▸ hv)
+    have hvx : v ≠ x := fun h ↦ (hT.isBridge_of_adj y.property).notMem_bridgeReachSet_swap (h ▸ hv)
     refine ⟨⟨v, hvx⟩, ?_, rfl⟩
     rw [TauCeti.IsTree.neighborSetEquivConnectedComponentCompl_apply,
       ConnectedComponent.mem_supp_iff, ConnectedComponent.eq]
-    obtain ⟨p⟩ := (T.connected_induce_bridgeReachSet y.1 x)
-      ⟨v, hv⟩ ⟨y.1, T.self_mem_bridgeReachSet y.1 x⟩
-    have hsub : T.bridgeReachSet y.1 x ⊆ ({x}ᶜ : Set V) := fun z hz hzx ↦
-      (hT.isBridge_of_adj y.2).notMem_bridgeReachSet_swap (hzx ▸ hz)
-    let f : T.induce (T.bridgeReachSet y.1 x) →g H :=
-      ⟨fun z ↦ ⟨z.1, hsub z.2⟩, fun h ↦ h⟩
+    obtain ⟨p⟩ := (T.connected_induce_bridgeReachSet y.val x)
+      ⟨v, hv⟩ ⟨y.val, T.self_mem_bridgeReachSet y.val x⟩
+    have hsub : T.bridgeReachSet y.val x ⊆ ({x}ᶜ : Set V) := fun z hz hzx ↦
+      (hT.isBridge_of_adj y.property).notMem_bridgeReachSet_swap (hzx ▸ hz)
+    let f : T.induce (T.bridgeReachSet y.val x) →g H :=
+      ⟨fun z ↦ ⟨z.val, hsub z.property⟩, fun h ↦ h⟩
     exact ⟨p.map f⟩
 
 /-- Exact inter-branch distance formula: for distinct neighbors `y₁ ≠ y₂` of `x` in a tree `T`,
@@ -265,7 +271,7 @@ theorem IsTree.isTree_induce_union_bridgeReachSet (hT : T.IsTree) (x : V) (S : S
     have hsub : T.bridgeReachSet y x ⊆ U := fun z hz ↦
       Set.mem_insert_of_mem x (Set.mem_biUnion hyS hz)
     let f : T.induce (T.bridgeReachSet y x) →g T.induce U :=
-      ⟨fun z ↦ ⟨z.1, hsub z.2⟩, fun h ↦ h⟩
+      ⟨fun z ↦ ⟨z.val, hsub z.property⟩, fun h ↦ h⟩
     have hreach : (T.induce (T.bridgeReachSet y x)).Reachable
         ⟨y, T.self_mem_bridgeReachSet y x⟩ ⟨w, hwy⟩ :=
       (T.connected_induce_bridgeReachSet y x) _ _
@@ -363,10 +369,10 @@ theorem IsTree.exists_centroid_branch_le_half [Fintype V] (hT : T.IsTree) :
   have hC : e y = C := e.apply_symm_apply C
   have himg := hT.image_val_supp_neighborSetEquivConnectedComponentCompl x y
   rw [hC] at himg
-  have hcard : C.supp.ncard = (T.bridgeReachSet y.1 x).ncard := by
+  have hcard : C.supp.ncard = (T.bridgeReachSet y.val x).ncard := by
     rw [← himg, Set.ncard_image_of_injective _ Subtype.val_injective]
   rw [hcard]
-  exact hx y.1 y.2
+  exact hx y.val y.property
 
 /-- **Bounded-Degree Balanced Edge-Splitting Theorem**: in a finite tree with maximum degree at
 most `d` and `2 ≤ d < Fintype.card V`, there is an edge `u ~ v` whose deletion separates the tree
@@ -536,9 +542,9 @@ theorem IsAcyclic.exists_embedding_starGraph_of_le_ncard_neighborSet (hG : G.IsA
     let e : Fin (k + 1) ≃ s := (Fintype.equivFinOfCardEq (by simpa using hs_card)).symm
     let f : Option (Fin (k + 1)) → V := fun o ↦ match o with
       | none => x
-      | some i => (e i).1
-    have hmem : ∀ i : Fin (k + 1), G.Adj x (e i).1 := fun i ↦
-      hfin.mem_toFinset.mp (hs_sub (e i).2)
+      | some i => (e i).val
+    have hmem : ∀ i : Fin (k + 1), G.Adj x (e i).val := fun i ↦
+      hfin.mem_toFinset.mp (hs_sub (e i).property)
     have hinj : Function.Injective f := by
       intro a b hab
       cases a with
@@ -563,7 +569,7 @@ theorem IsAcyclic.exists_embedding_starGraph_of_le_ncard_neighborSet (hG : G.IsA
       | some j =>
         simp only [f, starGraph_adj, ne_eq, reduceCtorEq, or_self, and_false, iff_false]
         intro hij
-        exact hG.cliqueFree_three {x, (e i).1, (e j).1}
+        exact hG.cliqueFree_three {x, (e i).val, (e j).val}
           (is3Clique_triple_iff.mpr ⟨hmem i, hmem j, hij⟩)
 
 private lemma dist_getVert_le_sub (hG : G.Connected) {u v : V} (p : G.Walk u v) {a b : ℕ}
@@ -609,13 +615,13 @@ theorem IsTree.exists_embedding_pathGraph_of_le_dist (hT : T.IsTree) {u v : V} {
     Nonempty (pathGraph (k + 1) ↪g T) := by
   let p : T.Walk u v := hT.uniquePath u v
   have hlen : p.length = T.dist u v := hT.uniquePath_length_eq_dist u v
-  let f : Fin (k + 1) → V := fun i ↦ p.getVert i.1
-  have hdist_f : ∀ i j : Fin (k + 1), i.1 ≤ j.1 → T.dist (f i) (f j) = j.1 - i.1 := by
+  let f : Fin (k + 1) → V := fun i ↦ p.getVert i.val
+  have hdist_f : ∀ i j : Fin (k + 1), i.val ≤ j.val → T.dist (f i) (f j) = j.val - i.val := by
     intro i j hij
     exact dist_getVert_eq_sub_of_length_eq_dist hT.connected p hlen hij (by omega)
   have hinj : Function.Injective f := by
     intro i j hij
-    rcases le_total i.1 j.1 with hle | hle
+    rcases le_total i.val j.val with hle | hle
     · have hd := hdist_f i j hle
       rw [hij, dist_self] at hd
       exact Fin.ext (by omega)
@@ -626,7 +632,7 @@ theorem IsTree.exists_embedding_pathGraph_of_le_dist (hT : T.IsTree) {u v : V} {
   intro i j
   dsimp only [Function.Embedding.coeFn_mk]
   rw [← dist_eq_one_iff_adj, pathGraph_adj]
-  rcases le_total i.1 j.1 with hle | hle
+  rcases le_total i.val j.val with hle | hle
   · rw [hdist_f i j hle]
     omega
   · rw [dist_comm, hdist_f j i hle]
@@ -721,7 +727,7 @@ theorem IsTree.exists_insert_isTree_of_ne_univ (hT : T.IsTree) {S : Set V}
   rcases Set.mem_insert_iff.mp hz with rfl | hzS
   · exact Adj.reachable hxw
   · let f : T.induce S →g T.induce (insert w S) :=
-      ⟨fun y ↦ ⟨y.1, Set.mem_insert_of_mem w y.2⟩, fun h ↦ h⟩
+      ⟨fun y ↦ ⟨y.val, Set.mem_insert_of_mem w y.property⟩, fun h ↦ h⟩
     exact (hS.connected ⟨x, hx⟩ ⟨z, hzS⟩).map f
 
 /-- **Monotone Subtree Growth Chain**: every induced subtree `S₀` of a finite tree `T` extends
@@ -809,16 +815,16 @@ theorem IsTree.exists_min_dist_connecting_subtree [Finite V] (hT : T.IsTree) {S�
     have hreachW : ∀ w (hw : w ∈ W), (T.induce U).Reachable ⟨u₁, hu₁U⟩ ⟨w, Or.inr hw⟩ := by
       intro w hw
       let fW : (hT.pathSubgraph u₁ u₂).coe →g T.induce U :=
-        ⟨fun z ↦ ⟨z.1, Or.inr z.2⟩, fun h ↦ (hT.pathSubgraph u₁ u₂).hom.map_rel h⟩
+        ⟨fun z ↦ ⟨z.val, Or.inr z.property⟩, fun h ↦ (hT.pathSubgraph u₁ u₂).hom.map_rel h⟩
       exact ((hT.isSubtree_pathSubgraph u₁ u₂).connected
         ⟨u₁, hT.left_mem_verts_pathSubgraph u₁ u₂⟩ ⟨w, hw⟩).map fW
     refine ⟨⟨u₁, hu₁U⟩, fun ⟨z, hz⟩ ↦ ?_⟩
     rcases hz with (hz₁ | hz₂) | hzW
     · let f₁ : T.induce S₁ →g T.induce U :=
-        ⟨fun y ↦ ⟨y.1, Or.inl (Or.inl y.2)⟩, fun h ↦ h⟩
+        ⟨fun y ↦ ⟨y.val, Or.inl (Or.inl y.property)⟩, fun h ↦ h⟩
       exact (h₁.connected ⟨u₁, hu₁⟩ ⟨z, hz₁⟩).map f₁
     · let f₂ : T.induce S₂ →g T.induce U :=
-        ⟨fun y ↦ ⟨y.1, Or.inl (Or.inr y.2)⟩, fun h ↦ h⟩
+        ⟨fun y ↦ ⟨y.val, Or.inl (Or.inr y.property)⟩, fun h ↦ h⟩
       exact (hreachW u₂ (hT.right_mem_verts_pathSubgraph u₁ u₂)).trans
         ((h₂.connected ⟨u₂, hu₂⟩ ⟨z, hz₂⟩).map f₂)
     · exact hreachW z hzW

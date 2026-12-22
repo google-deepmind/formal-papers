@@ -1,11 +1,12 @@
 module
 
 public import Mathlib.Dynamics.Ergodic.Conservative
+public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 public import TauCeti.Geometry.Symplectic.Hamiltonian.SymplecticVectorField
-public import TauCeti.Geometry.Symplectic.Liouville.VectorField
+public import TauCeti.Geometry.Symplectic.Liouville.VectorField.Basic
+public import TauCeti.Geometry.Symplectic.Liouville.VectorField.Interior
 public import TauCeti.Geometry.Symplectic.Manifold.LiouvilleMeasure
 
-import PaperLib.Geometry.Symplectic.Cohomology
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
 import TauCeti.Geometry.Manifold.VectorField.Regularity
@@ -42,7 +43,7 @@ $\mathcal{L}_X \sigma = c\,\sigma$ (`TauCeti.SmoothTwoForm.IsConformalSymplectic
   `mlieBracket_eq_zero_of_isLiouvilleVectorField`,
   `IsConformalSymplecticVectorField.mextDeriv_interior_mlieBracket_eq_zero`,
   `IsConformalSymplecticVectorField.mlieDerivForm_mlieBracket_eq_zero`.
-- `TauCeti.SmoothForm.mpullback_wedgePow`, `SmoothForm.mpullback_wedgePow_of_mpullback_eq_smul`,
+- `TauCeti.SmoothForm.mpullback_wedgePow_of_mpullback_eq_smul`,
   `TauCeti.SmoothTwoForm.mpullback_volumeForm_eq`, `mpullback_volumeForm_of_mpullback_eq_smul`,
   `TauCeti.SmoothForm.mlieDerivForm_wedgePow_succ`,
   `SmoothForm.mlieDerivForm_wedgePow_apply_of_mlieDerivForm_eq_smul`,
@@ -107,17 +108,17 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 /-- A vector field $X$ on $M$ is a **conformal symplectic vector field** of $\sigma$ with scale
 $c \in \mathbb{R}$ when $\mathcal{L}_X \sigma = c\,\sigma$. -/
 def IsConformalSymplecticVectorField (σ : SmoothTwoForm I M) (c : ℝ)
-    (X : (x : M) → TangentSpace I x) : Prop := mlieDerivForm X σ.1 = c • σ.1
+    (X : (x : M) → TangentSpace I x) : Prop := mlieDerivForm X σ.val = c • σ.val
 
 /-- Characterization of conformal symplectic vector fields of $\sigma$ with scale $c$. -/
 @[simp, grind =]
 theorem isConformalSymplecticVectorField_iff :
-    σ.IsConformalSymplecticVectorField c X ↔ mlieDerivForm X σ.1 = c • σ.1 := Iff.rfl
+    σ.IsConformalSymplecticVectorField c X ↔ mlieDerivForm X σ.val = c • σ.val := Iff.rfl
 
 /-- Scale $c = 1$ characterizes Liouville vector fields of $\sigma$. -/
 @[grind =]
 theorem isConformalSymplecticVectorField_one_iff :
-    σ.IsConformalSymplecticVectorField 1 X ↔ IsLiouvilleVectorField σ.1 X := by
+    σ.IsConformalSymplecticVectorField 1 X ↔ IsLiouvilleVectorField σ.val X := by
   rw [isConformalSymplecticVectorField_iff, one_smul, isLiouvilleVectorField_iff]
 
 /-- For closed $\sigma$, scale $c = 0$ on smooth fields characterizes `σ.symplecticVectorFields`. -/
@@ -137,7 +138,7 @@ theorem isConformalSymplecticVectorField_zero_vectorField (σ : SmoothTwoForm I 
 theorem IsConformalSymplecticVectorField.smul (hX : σ.IsConformalSymplecticVectorField c X)
     (hXd : MDifferentiable I I.tangent (fun y ↦ (X y : TangentBundle I M))) (a : ℝ) :
     σ.IsConformalSymplecticVectorField (a * c) (a • X) := by
-  rw [isConformalSymplecticVectorField_iff, mlieDerivForm_smul_left a σ.1 hXd,
+  rw [isConformalSymplecticVectorField_iff, mlieDerivForm_smul_left a σ.val hXd,
     isConformalSymplecticVectorField_iff.1 hX, mul_smul]
 
 /-- Adding two differentiable conformal symplectic vector fields adds their scales. -/
@@ -147,7 +148,7 @@ theorem IsConformalSymplecticVectorField.add (hX : σ.IsConformalSymplecticVecto
     (hYd : MDifferentiable I I.tangent (fun y ↦ (Y y : TangentBundle I M))) :
     σ.IsConformalSymplecticVectorField (c₁ + c₂) (X + Y) := by
   rw [isConformalSymplecticVectorField_iff]; funext x
-  rw [mlieDerivForm_add_left σ.1 (hXd x) (hYd x),
+  rw [mlieDerivForm_add_left σ.val (hXd x) (hYd x),
     congrFun (isConformalSymplecticVectorField_iff.1 hX) x,
     congrFun (isConformalSymplecticVectorField_iff.1 hY) x, add_smul, Pi.add_apply]
 
@@ -175,7 +176,7 @@ theorem IsConformalSymplecticVectorField.eq_of_isNondegenerate [Nontrivial E] [N
   have h₁x := congrFun (isConformalSymplecticVectorField_iff.1 h₁) x
   have h₂x := congrFun (isConformalSymplecticVectorField_iff.1 h₂) x
   rw [Pi.smul_apply] at h₁x h₂x
-  have heq : (c₁ - c₂) • σ.1 x = 0 := by rw [sub_smul, ← h₁x, ← h₂x, sub_self]
+  have heq : (c₁ - c₂) • σ.val x = 0 := by rw [sub_smul, ← h₁x, ← h₂x, sub_self]
   exact sub_eq_zero.1 ((smul_eq_zero.1 heq).resolve_right (hσ.apply_ne_zero x))
 end ConformalHierarchy
 
@@ -204,12 +205,12 @@ theorem IsConformalSymplecticVectorField.isHamiltonianVectorField_mlieBracket [C
   have hYd_x := hYd x
   have hL := mlieDerivForm_apply_vectorField (V := X) (X := ![Y, Z]) (σ.mdifferentiableAt x)
     (fun i ↦ by fin_cases i <;> assumption)
-  have hLx : mlieDerivForm X σ.1 x (fun i ↦ ![Y, Z] i x) = c * mvfderiv I H x v := by
+  have hLx : mlieDerivForm X σ.val x (fun i ↦ ![Y, Z] i x) = c * mvfderiv I H x v := by
     rw [isConformalSymplecticVectorField_iff.1 hX, Pi.smul_apply,
-      ContinuousAlternatingMap.smul_apply, smul_eq_mul,
+      smul_apply, smul_eq_mul,
       show (fun i ↦ ![Y, Z] i x) = ![Y x, v] by funext i; fin_cases i <;> simp [hZx],
       ← SmoothBundleForm.eval₂_apply, isHamiltonianVectorField_iff.1 hY x]
-  have hfun : (fun y ↦ σ.1 y fun i ↦ ![Y, Z] i y) = fun y ↦ mvfderiv I H y (Z y) := funext fun y ↦
+  have hfun : (fun y ↦ σ.val y fun i ↦ ![Y, Z] i y) = fun y ↦ mvfderiv I H y (Z y) := funext fun y ↦
     by rw [show (fun i ↦ ![Y, Z] i y) = ![Y y, Z y] by funext i; fin_cases i <;> rfl,
          ← SmoothBundleForm.eval₂_apply, isHamiltonianVectorField_iff.1 hY y]
   rw [hLx, hfun, Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one,
@@ -229,7 +230,7 @@ theorem IsConformalSymplecticVectorField.isHamiltonianVectorField_mlieBracket [C
 /-- If $X$ is a differentiable Liouville field of $\sigma$ and $H$ is $C^2$ with $X(H) = H$, then
 $[X, Y]$ has Hamiltonian $0$ for every differentiable Hamiltonian field $Y$ of $H$. -/
 theorem isHamiltonianVectorField_zero_mlieBracket_of_isLiouvilleVectorField [CompleteSpace E]
-    {H : M → ℝ} {X Y : (x : M) → TangentSpace I x} (hX : IsLiouvilleVectorField σ.1 X)
+    {H : M → ℝ} {X Y : (x : M) → TangentSpace I x} (hX : IsLiouvilleVectorField σ.val X)
     (hY : σ.IsHamiltonianVectorField H Y) (hH : ContMDiff I 𝓘(ℝ) 2 H)
     (hXd : MDifferentiable I I.tangent (fun y ↦ (X y : TangentBundle I M)))
     (hYd : MDifferentiable I I.tangent (fun y ↦ (Y y : TangentBundle I M)))
@@ -245,7 +246,7 @@ $H$ is $C^2$ with $X(H) = H$, then $[X, Y] = 0$ for any differentiable Hamiltoni
 -/
 theorem mlieBracket_eq_zero_of_isLiouvilleVectorField [CompleteSpace E]
     (hσ : σ.IsNondegenerate) {H : M → ℝ} {X Y : (x : M) → TangentSpace I x}
-    (hX : IsLiouvilleVectorField σ.1 X) (hY : σ.IsHamiltonianVectorField H Y)
+    (hX : IsLiouvilleVectorField σ.val X) (hY : σ.IsHamiltonianVectorField H Y)
     (hH : ContMDiff I 𝓘(ℝ) 2 H)
     (hXd : MDifferentiable I I.tangent (fun y ↦ (X y : TangentBundle I M)))
     (hYd : MDifferentiable I I.tangent (fun y ↦ (Y y : TangentBundle I M)))
@@ -253,7 +254,7 @@ theorem mlieBracket_eq_zero_of_isLiouvilleVectorField [CompleteSpace E]
   have h0 := isHamiltonianVectorField_zero_mlieBracket_of_isLiouvilleVectorField
     hX hY hH hXd hYd hhom
   refine hσ.interior_injective ?_
-  change RoughForm.interior (mlieBracket I X Y) σ.1 = RoughForm.interior 0 σ.1
+  change RoughForm.interior (mlieBracket I X Y) σ.val = RoughForm.interior 0 σ.val
   rw [isHamiltonianVectorField_iff_interior_eq.1 h0, RoughForm.interior_zero_field]
   ext x v; rw [mextDeriv_ofFunction, ContinuousAlternatingMap.ofSubsingleton_apply_apply]
   change mvfderiv I (fun _ : M ↦ (0 : ℝ)) x (v 0) = 0; rw [mvfderiv_const]; rfl
@@ -264,15 +265,15 @@ theorem IsConformalSymplecticVectorField.mextDeriv_interior_mlieBracket_eq_zero
     (hσ : σ.IsClosed) {c₁ c₂ : ℝ} {X Y : Cₛ^∞⟮I; E, TangentSpace I (M := M)⟯}
     (hX : σ.IsConformalSymplecticVectorField c₁ X)
     (hY : σ.IsConformalSymplecticVectorField c₂ Y) :
-    mextDeriv (RoughForm.interior (mlieBracket I X Y) σ.1) = 0 := by
+    mextDeriv (RoughForm.interior (mlieBracket I X Y) σ.val) = 0 := by
   have hXd := X.contMDiff.mdifferentiable (by simp)
   have hYd := Y.contMDiff.mdifferentiable (by simp)
   let f : M → ℝ := fun x ↦ σ.eval₂ x (Y x) (X x)
   have hf : ContMDiff I 𝓘(ℝ) 2 f := SmoothForm.contMDiff_apply (n := (2 : ℕ∞)) (b := id) σ
     (Y.contMDiff.of_le (by simp)) (X.contMDiff.of_le (by simp))
   let ω₁ : SmoothForm I M ℝ 1 := c₂ • σ.interiorₗ X + (-c₁) • σ.interiorₗ Y
-  have hι : RoughForm.interior (mlieBracket I X Y) σ.1 =
-      ω₁.1 + mextDeriv (RoughForm.ofFunction I f) := by
+  have hι : RoughForm.interior (mlieBracket I X Y) σ.val =
+      ω₁.val + mextDeriv (RoughForm.ofFunction I f) := by
     ext x u; rw [show u = ![u 0] by funext i; fin_cases i; rfl]
     let Z : (y : M) → TangentSpace I y := FiberBundle.extend E (u 0)
     have hZ : MDifferentiableAt I I.tangent (fun y ↦ (Z y : TangentBundle I M)) x :=
@@ -281,16 +282,16 @@ theorem IsConformalSymplecticVectorField.mextDeriv_interior_mlieBracket_eq_zero
     have hYd_x := hYd x
     have hL := mlieDerivForm_apply_vectorField (V := X) (X := ![Y, Z]) (σ.mdifferentiableAt x)
       (fun i ↦ by fin_cases i <;> assumption)
-    have hLx : mlieDerivForm X σ.1 x (fun i ↦ ![⇑Y, Z] i x) = c₁ * σ.1 x ![Y x, u 0] := by
+    have hLx : mlieDerivForm X σ.val x (fun i ↦ ![⇑Y, Z] i x) = c₁ * σ.val x ![Y x, u 0] := by
       rw [isConformalSymplecticVectorField_iff.1 hX, Pi.smul_apply,
-        ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+        smul_apply, smul_eq_mul]
       congr 2; funext i; fin_cases i <;> simp [hZx]
     have hd := SmoothForm.mextDeriv_apply_one (φ := σ.interiorₗ Y) (hXd x) hZ
-    have hdx : mextDeriv (σ.interiorₗ Y).1 x ![X x, Z x] = c₂ * σ.1 x ![X x, u 0] := by
+    have hdx : mextDeriv (σ.interiorₗ Y).val x ![X x, Z x] = c₂ * σ.val x ![X x, u 0] := by
       rw [coe_interiorₗ, ← SmoothForm.mlieDerivForm_eq_mextDeriv_interior hYd hσ,
         isConformalSymplecticVectorField_iff.1 hY, Pi.smul_apply,
-        ContinuousAlternatingMap.smul_apply, smul_eq_mul, hZx]
-    have hfun : (fun y ↦ σ.1 y fun i ↦ ![⇑Y, Z] i y) = fun y ↦ (σ.interiorₗ Y).1 y ![Z y] := by
+        smul_apply, smul_eq_mul, hZx]
+    have hfun : (fun y ↦ σ.val y fun i ↦ ![⇑Y, Z] i y) = fun y ↦ (σ.interiorₗ Y).val y ![Z y] := by
       funext y; rw [coe_interiorₗ, RoughForm.interior_apply]; congr 1; funext i; fin_cases i <;> rfl
     rw [hLx, hfun, Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one,
       Matrix.cons_val_fin_one,
@@ -298,16 +299,17 @@ theorem IsConformalSymplecticVectorField.mextDeriv_interior_mlieBracket_eq_zero
         ![mlieBracket I X Y x, u 0] by funext i; fin_cases i <;> simp [hZx],
       show Function.update (fun i ↦ ![⇑Y, Z] i x) 1 (mlieBracket I X Z x) =
         ![Y x, mlieBracket I X Z x] by funext i; fin_cases i <;> rfl] at hL
-    rw [hdx, show (fun y ↦ (σ.interiorₗ Y).1 y ![X y]) = f from
+    rw [hdx, show (fun y ↦ (σ.interiorₗ Y).val y ![X y]) = f from
       funext fun y ↦ by simp [f, SmoothBundleForm.eval₂_apply], hZx] at hd
-    have hhd : c₂ * σ.1 x ![X x, u 0] = mvfderiv I (fun y ↦ (σ.interiorₗ Y).1 y ![Z y]) x (X x) -
-        mvfderiv I f x (u 0) - σ.1 x ![Y x, mlieBracket I X Z x] := by
+    have hhd : c₂ * σ.val x ![X x, u 0] =
+        mvfderiv I (fun y ↦ (σ.interiorₗ Y).val y ![Z y]) x (X x) -
+        mvfderiv I f x (u 0) - σ.val x ![Y x, mlieBracket I X Z x] := by
       simpa [coe_interiorₗ] using hd
     simp only [ω₁, Submodule.coe_add, Submodule.coe_smul, coe_interiorₗ, RoughForm.interior_apply,
-      Pi.add_apply, Pi.smul_apply, ContinuousAlternatingMap.add_apply,
-      ContinuousAlternatingMap.smul_apply, smul_eq_mul, mextDeriv_ofFunction,
+      Pi.add_apply, Pi.smul_apply, add_apply,
+      smul_apply, smul_eq_mul, mextDeriv_ofFunction,
       ContinuousAlternatingMap.ofSubsingleton_apply_apply, Matrix.cons_val_zero]; linarith
-  have hω₁ : mextDeriv ω₁.1 = 0 := by
+  have hω₁ : mextDeriv ω₁.val = 0 := by
     rw [← mextDerivₗ_apply I 1 ω₁, show ω₁ = c₂ • σ.interiorₗ X + (-c₁) • σ.interiorₗ Y from rfl,
       map_add, map_smul, map_smul, Submodule.coe_add, Submodule.coe_smul, Submodule.coe_smul,
       mextDerivₗ_apply, mextDerivₗ_apply, coe_interiorₗ, coe_interiorₗ,
@@ -315,8 +317,8 @@ theorem IsConformalSymplecticVectorField.mextDeriv_interior_mlieBracket_eq_zero
       ← SmoothForm.mlieDerivForm_eq_mextDeriv_interior hYd hσ,
       isConformalSymplecticVectorField_iff.1 hX, isConformalSymplecticVectorField_iff.1 hY]
     ext x v
-    simp only [Pi.add_apply, Pi.smul_apply, Pi.zero_apply, ContinuousAlternatingMap.add_apply,
-      ContinuousAlternatingMap.smul_apply, ContinuousAlternatingMap.coe_zero, smul_eq_mul]; ring
+    simp only [Pi.add_apply, Pi.smul_apply, Pi.zero_apply, add_apply,
+      smul_apply, FunLike.coe_zero, smul_eq_mul]; ring
   rw [hι]; funext x
   rw [mextDeriv_add ((ω₁.isSmoothForm.contDiffWithinAt_inChartAt_self x).differentiableWithinAt
       (by simp)) (((isSmoothForm_mextDeriv (isSmoothForm_ofFunction_iff.mpr hf) (n := 1)
@@ -327,7 +329,7 @@ private theorem mdifferentiable_mlieBracket_smooth
     (X Y : Cₛ^∞⟮I; E, TangentSpace I (M := M)⟯) :
     MDifferentiable I I.tangent (fun y ↦ (mlieBracket I X Y y : TangentBundle I M)) := by
   have : IsManifold I (minSmoothness ℝ 2) M := IsManifold.of_le (n := ∞) (by simp)
-  intro x; rw [mdifferentiableAt_section]
+  intro x; rw [mdifferentiableAt_section_iff]
   let e := extChartAt I x
   have hs := (chartAt H x).open_source
   have he : ContMDiffOn I 𝓘(ℝ, E) ∞ e (chartAt H x).source :=
@@ -383,7 +385,7 @@ theorem IsConformalSymplecticVectorField.mlieDerivForm_mlieBracket_eq_zero
     (hσ : σ.IsClosed) {c₁ c₂ : ℝ} {X Y : Cₛ^∞⟮I; E, TangentSpace I (M := M)⟯}
     (hX : σ.IsConformalSymplecticVectorField c₁ X)
     (hY : σ.IsConformalSymplecticVectorField c₂ Y) :
-    mlieDerivForm (mlieBracket I X Y) σ.1 = 0 := by
+    mlieDerivForm (mlieBracket I X Y) σ.val = 0 := by
   rw [SmoothForm.mlieDerivForm_eq_mextDeriv_interior (mdifferentiable_mlieBracket_smooth X Y) hσ,
     hX.mextDeriv_interior_mlieBracket_eq_zero hσ hY]
 
@@ -408,20 +410,6 @@ variable {E H M E' H' N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Top
   [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
   {J : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J 1 N]
 
-/-- Pullback commutes with wedge powers: $f^*(\varphi^{\wedge k}) = (f^* \varphi)^{\wedge k}$. -/
-@[simp]
-theorem mpullback_wedgePow {l : ℕ} (f : N → M) (hf : ContMDiff J I ∞ f)
-    (φ : SmoothForm I M ℝ l) (k : ℕ) :
-    mpullback f hf (φ.wedgePow k) = (mpullback f hf φ).wedgePow k := by
-  apply Subtype.ext; funext x
-  have hpull {m : ℕ} (η : SmoothForm I M ℝ m) :
-      TauCeti.mpullback J I f η.1 x = (η.1 (f x)).compContinuousLinearMap (mfderiv J I f x) :=
-    ContinuousAlternatingMap.ext fun w ↦ by
-      rw [TauCeti.mpullback_apply, ContinuousAlternatingMap.compContinuousLinearMap_apply,
-        Function.comp_def]
-  rw [coe_mpullback, wedgePow_apply, hpull, wedgePow_apply,
-    ContinuousAlternatingMap.wedgePow_compContinuousLinearMap, coe_mpullback, hpull]
-
 /-- Conformal rescaling of wedge powers: if $f^* \varphi = c\,\psi$, then
 $f^*(\varphi^{\wedge k}) = c^k\,\psi^{\wedge k}$. -/
 theorem mpullback_wedgePow_of_mpullback_eq_smul {l : ℕ} {f : N → M} (hf : ContMDiff J I ∞ f)
@@ -438,48 +426,54 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
 
 private theorem coe_wedgePow_zero (σ : SmoothTwoForm I M) :
-    (σ.wedgePow 0).1 = RoughForm.ofFunction I (fun _ ↦ (1 : ℝ)) := by
+    (σ.wedgePow 0).val = RoughForm.ofFunction I (fun _ ↦ (1 : ℝ)) := by
   ext x v; rw [wedgePow_apply, ContinuousAlternatingMap.wedgePow_zero_apply,
     RoughForm.ofFunction_apply]
+
+private theorem isClosed_wedgePow {σ : SmoothTwoForm I M} (hσ : σ.IsClosed) (k : ℕ) :
+    (σ.wedgePow k).IsClosed := by
+  rw [σ.wedgePow_eq_factorial_smul_volumeForm k]
+  exact (isClosed_def _).mpr <| by
+    rw [Submodule.coe_smul, mextDeriv_smul, (isClosed_def _).mp (σ.isClosed_volumeForm hσ k),
+      smul_zero]
 
 /-- **Intrinsic Cartan–Leibniz wedge-power Lie derivative**: for closed $\sigma$ and smooth $X$,
 $\mathcal{L}_X(\sigma^{\wedge (k + 1)}) = (k + 1)\,\sigma^{\wedge k} \wedge (\mathcal{L}_X \sigma)$.
 -/
 theorem mlieDerivForm_wedgePow_succ {σ : SmoothTwoForm I M} (hσ : σ.IsClosed)
     (X : Cₛ^∞⟮I; E, TangentSpace I (M := M)⟯) (k : ℕ) :
-    mlieDerivForm X (σ.wedgePow (k + 1)).1 =
-      ((k + 1 : ℝ)) • RoughForm.wedge (σ.wedgePow k).1 (mlieDerivForm X σ.1) := by
+    mlieDerivForm X (σ.wedgePow (k + 1)).val =
+      ((k + 1 : ℝ)) • RoughForm.wedge (σ.wedgePow k).val (mlieDerivForm X σ.val) := by
   have hXd := X.contMDiff.mdifferentiable (by simp)
-  have hclosed_k : mextDeriv (σ.wedgePow k).1 = 0 :=
-    (mem_closedForms I _).mp (σ.wedgePow_mem_closedForms hσ k)
-  rw [mlieDerivForm_eq_mextDeriv_interior hXd
-    ((isClosed_def _).mpr ((mem_closedForms I _).mp (σ.wedgePow_mem_closedForms hσ (k + 1))))]
+  have hclosed_k : mextDeriv (σ.wedgePow k).val = 0 :=
+    (isClosed_def _).mp (isClosed_wedgePow hσ k)
+  rw [mlieDerivForm_eq_mextDeriv_interior hXd (isClosed_wedgePow hσ (k + 1))]
   let α : SmoothForm I M ℝ 1 := σ.interiorₗ X
   let ωk : SmoothForm I M ℝ (2 * k) := σ.wedgePow k
-  have hcurry (y : M) : (σ.1 y).curryLeftTopological (X y) = RoughForm.interior X σ.1 y := by
+  have hcurry (y : M) : (σ.val y).curryLeftTopological (X y) = RoughForm.interior X σ.val y := by
     ext u; rw [ContinuousAlternatingMap.curryLeftTopological_apply_apply, RoughForm.interior_apply]
-  have hcast_eq : RoughForm.interior X (σ.wedgePow (k + 1)).1 =
+  have hcast_eq : RoughForm.interior X (σ.wedgePow (k + 1)).val =
       (LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ SmoothForm I M ℝ q)
-        (Nat.add_comm 1 (2 * k)) (((k : ℝ) + 1) • wedge α ωk)).1 := by
+        (Nat.add_comm 1 (2 * k)) (((k : ℝ) + 1) • wedge α ωk)).val := by
     ext y w
     rw [RoughForm.interior_apply, wedgePow_apply,
       ContinuousAlternatingMap.wedgePow_succ_apply_vecCons, hcurry, cast_apply,
       Submodule.coe_smul, coe_wedge]
-    simp only [Pi.smul_apply, ContinuousAlternatingMap.smul_apply, smul_eq_mul,
+    simp only [Pi.smul_apply, smul_apply, smul_eq_mul,
       RoughForm.wedge_def, RoughForm.wedgeWith_apply', α, SmoothTwoForm.coe_interiorₗ, ωk,
       wedgePow_apply]
   rw [hcast_eq]; ext x v
   have hcast_d {a b : ℕ} (hab : a = b) (φ : SmoothForm I M ℝ a)
       (u : Fin (b + 1) → TangentSpace I x) :
-      mextDeriv (LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ SmoothForm I M ℝ q) hab φ).1 x u =
-        mextDeriv φ.1 x (u ∘ Fin.cast (congrArg (· + 1) hab)) := by subst hab; rfl
+      mextDeriv (LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ SmoothForm I M ℝ q) hab φ).val x u =
+        mextDeriv φ.val x (u ∘ Fin.cast (congrArg (· + 1) hab)) := by subst hab; rfl
   rw [hcast_d, Submodule.coe_smul, mextDeriv_smul, coe_wedge, Pi.smul_apply,
-    ContinuousAlternatingMap.smul_apply, mextDeriv_wedge_apply α ωk x,
-    show mextDeriv α.1 = mlieDerivForm X σ.1 by
+    smul_apply, mextDeriv_wedge_apply α ωk x,
+    show mextDeriv α.val = mlieDerivForm X σ.val by
       rw [SmoothTwoForm.coe_interiorₗ, ← mlieDerivForm_eq_mextDeriv_interior hXd hσ],
     hclosed_k, RoughForm.wedge_zero_right]
-  simp only [Pi.smul_apply, ContinuousAlternatingMap.smul_apply, Pi.zero_apply,
-    ContinuousAlternatingMap.coe_zero, smul_zero, add_zero]
+  simp only [Pi.smul_apply, smul_apply, Pi.zero_apply,
+    FunLike.coe_zero, smul_zero, add_zero]
   congr 1; rw [RoughForm.wedge_comm, Even.neg_one_pow ⟨2 * k, by ring⟩, one_smul]; rfl
 
 /-- Pointwise function-conformal wedge-power divergence: if $\sigma$ is closed and
@@ -487,8 +481,8 @@ $(\mathcal{L}_X \sigma)_x = g(x)\,\sigma_x$ for all $x$, then
 $\bigl(\mathcal{L}_X(\sigma^{\wedge k})\bigr)_x = (k\,g(x))\,(\sigma^{\wedge k})_x$. -/
 theorem mlieDerivForm_wedgePow_apply_of_mlieDerivForm_eq_smul {σ : SmoothTwoForm I M}
     (hσ : σ.IsClosed) {X : Cₛ^∞⟮I; E, TangentSpace I (M := M)⟯} {g : M → ℝ}
-    (hg : ∀ x, mlieDerivForm X σ.1 x = g x • σ.1 x) (k : ℕ) (x : M) :
-    mlieDerivForm X (σ.wedgePow k).1 x = ((k : ℝ) * g x) • (σ.wedgePow k).1 x := by
+    (hg : ∀ x, mlieDerivForm X σ.val x = g x • σ.val x) (k : ℕ) (x : M) :
+    mlieDerivForm X (σ.wedgePow k).val x = ((k : ℝ) * g x) • (σ.wedgePow k).val x := by
   induction k with
   | zero =>
     rw [Nat.cast_zero, zero_mul, zero_smul, mlieDerivForm_eq_interior_mextDeriv, coe_wedgePow_zero]
@@ -506,6 +500,13 @@ namespace SmoothTwoForm
 section VolumePullbackAndDivergence
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+
+private theorem volumeForm_eq_smul_wedgePow {E' H' N : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [TopologicalSpace N]
+    [ChartedSpace H' N] [IsManifold J ∞ N] (σ : SmoothTwoForm J N) (k : ℕ) :
+    σ.volumeForm k = ((k.factorial : ℝ)⁻¹) • σ.wedgePow k := by
+  apply Subtype.ext; funext x
+  rw [SmoothTwoForm.volumeForm_apply, Submodule.coe_smul, Pi.smul_apply, SmoothForm.wedgePow_apply]
 
 /-- Pullback commutes with $\mathrm{vol}_{\sigma, k}$: $f^*(\mathrm{vol}_{\sigma, k}) =
 \mathrm{vol}_{f^* \sigma, k}$. -/
@@ -534,8 +535,8 @@ $(\mathcal{L}_X \sigma)_x = g(x)\,\sigma_x$ for all $x$, then
 $(\mathcal{L}_X \mathrm{vol}_{\sigma, k})_x = (k\,g(x))\,(\mathrm{vol}_{\sigma, k})_x$. -/
 theorem mlieDerivForm_volumeForm_apply_of_mlieDerivForm_eq_smul {σ : SmoothTwoForm I M}
     (hσ : σ.IsClosed) {X : Cₛ^∞⟮I; E, TangentSpace I (M := M)⟯} {g : M → ℝ}
-    (hg : ∀ x, mlieDerivForm X σ.1 x = g x • σ.1 x) (k : ℕ) (x : M) :
-    mlieDerivForm X (σ.volumeForm k).1 x = ((k : ℝ) * g x) • (σ.volumeForm k).1 x := by
+    (hg : ∀ x, mlieDerivForm X σ.val x = g x • σ.val x) (k : ℕ) (x : M) :
+    mlieDerivForm X (σ.volumeForm k).val x = ((k : ℝ) * g x) • (σ.volumeForm k).val x := by
   rw [volumeForm_eq_smul_wedgePow σ k, Submodule.coe_smul, mlieDerivForm_smul, Pi.smul_apply,
     Pi.smul_apply, SmoothForm.mlieDerivForm_wedgePow_apply_of_mlieDerivForm_eq_smul hσ hg k x,
     smul_comm]
@@ -543,7 +544,7 @@ theorem mlieDerivForm_volumeForm_apply_of_mlieDerivForm_eq_smul {σ : SmoothTwoF
 /-- Symplectic vector fields of closed $\sigma$ annihilate $\sigma^{\wedge k}$. -/
 theorem mlieDerivForm_wedgePow_eq_zero_of_mem_symplecticVectorFields {σ : SmoothTwoForm I M}
     (hσ : σ.IsClosed) {X : Cₛ^∞⟮I; E, TangentSpace I (M := M)⟯}
-    (hX : X ∈ σ.symplecticVectorFields) (k : ℕ) : mlieDerivForm X (σ.wedgePow k).1 = 0 := by
+    (hX : X ∈ σ.symplecticVectorFields) (k : ℕ) : mlieDerivForm X (σ.wedgePow k).val = 0 := by
   have hL0 := (mem_symplecticVectorFields_iff_mlieDerivForm_eq_zero hσ).1 hX
   funext x
   rw [SmoothForm.mlieDerivForm_wedgePow_apply_of_mlieDerivForm_eq_smul hσ (g := fun _ ↦ 0)
@@ -552,7 +553,7 @@ theorem mlieDerivForm_wedgePow_eq_zero_of_mem_symplecticVectorFields {σ : Smoot
 /-- Symplectic vector fields of closed $\sigma$ annihilate $\mathrm{vol}_{\sigma, k}$. -/
 theorem mlieDerivForm_volumeForm_eq_zero_of_mem_symplecticVectorFields {σ : SmoothTwoForm I M}
     (hσ : σ.IsClosed) {X : Cₛ^∞⟮I; E, TangentSpace I (M := M)⟯}
-    (hX : X ∈ σ.symplecticVectorFields) (k : ℕ) : mlieDerivForm X (σ.volumeForm k).1 = 0 := by
+    (hX : X ∈ σ.symplecticVectorFields) (k : ℕ) : mlieDerivForm X (σ.volumeForm k).val = 0 := by
   rw [volumeForm_eq_smul_wedgePow σ k, Submodule.coe_smul, mlieDerivForm_smul,
     mlieDerivForm_wedgePow_eq_zero_of_mem_symplecticVectorFields hσ hX k, smul_zero]
 
@@ -560,10 +561,10 @@ theorem mlieDerivForm_volumeForm_eq_zero_of_mem_symplecticVectorFields {σ : Smo
 theorem mlieDerivForm_volumeForm_eq_zero_of_isHamiltonianVectorField {σ : SmoothTwoForm I M}
     (hσ : σ.IsClosed) {H : M → ℝ} (hH : ContMDiff I 𝓘(ℝ) ∞ H)
     {X : Cₛ^∞⟮I; E, TangentSpace I (M := M)⟯} (hX : σ.IsHamiltonianVectorField H X) (k : ℕ) :
-    mlieDerivForm X (σ.volumeForm k).1 = 0 := by
+    mlieDerivForm X (σ.volumeForm k).val = 0 := by
   let φ : SmoothForm I M ℝ 0 :=
     ⟨RoughForm.ofFunction I H, (isSmoothForm_ofFunction_iff.mpr hH).mem_smoothBundleForms⟩
-  have hφ : (fun y ↦ φ.1 y 0) = H := funext fun y ↦ RoughForm.ofFunction_apply H y 0
+  have hφ : (fun y ↦ φ.val y 0) = H := funext fun y ↦ RoughForm.ofFunction_apply H y 0
   exact mlieDerivForm_volumeForm_eq_zero_of_mem_symplecticVectorFields hσ
     (mem_symplecticVectorFields_of_isHamiltonianVectorField (φ := φ) (hφ.symm ▸ hX)) k
 
@@ -572,7 +573,7 @@ $X$ of scale $c$, $\mathcal{L}_X \mathrm{vol}_{\sigma, n} = (n c)\,\mathrm{vol}_
 theorem IsConformalSymplecticVectorField.mlieDerivForm_volumeForm {σ : SmoothTwoForm I M}
     (hσ : σ.IsClosed) {c : ℝ} {X : Cₛ^∞⟮I; E, TangentSpace I (M := M)⟯}
     (hX : σ.IsConformalSymplecticVectorField c X) (n : ℕ) :
-    mlieDerivForm X (σ.volumeForm n).1 = ((n : ℝ) * c) • (σ.volumeForm n).1 :=
+    mlieDerivForm X (σ.volumeForm n).val = ((n : ℝ) * c) • (σ.volumeForm n).val :=
   funext <| mlieDerivForm_volumeForm_apply_of_mlieDerivForm_eq_smul hσ (g := fun _ ↦ c)
     (fun y ↦ congrFun (isConformalSymplecticVectorField_iff.1 hX) y) n
 
@@ -583,7 +584,7 @@ theorem IsConformalSymplecticVectorField.mlieDerivForm_volumeForm_eq_zero_iff
     [FiniteDimensional ℝ E] [Nonempty M] {σ : SmoothTwoForm I M} (hσ : σ.IsClosed)
     (hnd : σ.IsNondegenerate) {n : ℕ} (hn : finrank ℝ E = 2 * n) (hn₀ : n ≠ 0) {c : ℝ}
     {X : Cₛ^∞⟮I; E, TangentSpace I (M := M)⟯} (hX : σ.IsConformalSymplecticVectorField c X) :
-    mlieDerivForm X (σ.volumeForm n).1 = 0 ↔ c = 0 := by
+    mlieDerivForm X (σ.volumeForm n).val = 0 ↔ c = 0 := by
   rw [hX.mlieDerivForm_volumeForm hσ n]
   refine ⟨fun h0 ↦ ?_, fun hc ↦ by rw [hc, mul_zero, zero_smul]⟩
   obtain ⟨x⟩ := ‹Nonempty M›
@@ -614,26 +615,26 @@ theorem smoothCotangentLiouvilleField_apply {V : Type*} [NormedAddCommGroup V] [
 
 private theorem constSmooth_strongDualCotangentSymplecticForm_eq_extDeriv {V : Type*}
     [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V] :
-    (strongDualCotangentSymplecticForm (V := V)).constSmooth.1 =
+    (strongDualCotangentSymplecticForm (V := V)).constSmooth.val =
       extDeriv (-cotangentLiouvilleForm) := by
   funext x; apply ContinuousAlternatingMap.ext; intro v
   have hv : v = ![v 0, v 1] := by funext i; fin_cases i <;> rfl
   let u0 : V × StrongDual ℝ V := NormedSpace.fromTangentSpace x (v 0)
   let u1 : V × StrongDual ℝ V := NormedSpace.fromTangentSpace x (v 1)
-  have h1 : (strongDualCotangentSymplecticForm (V := V)).constSmooth.1 x v =
+  have h1 : (strongDualCotangentSymplecticForm (V := V)).constSmooth.val x v =
       strongDualCotangentSymplecticForm u0 u1 := by
     rw [hv, ← SmoothBundleForm.eval₂_apply, SymplecticForm.fromTangentSpace_constSmooth_apply]
   have hsmul := extDeriv_smul (x := x) (-1 : ℝ) (cotangentLiouvilleForm (V := V))
   rw [neg_one_smul, neg_one_smul] at hsmul
   have hneg : extDeriv (-cotangentLiouvilleForm) x ![u0, u1] =
       strongDualCotangentSymplecticForm u0 u1 := by
-    rw [hsmul, ContinuousAlternatingMap.neg_apply, neg_extDeriv_cotangentLiouvilleForm_apply]; rfl
+    rw [hsmul, neg_apply, neg_extDeriv_cotangentLiouvilleForm_apply]; rfl
   exact h1.trans (hneg.symm.trans (congrArg (extDeriv (-cotangentLiouvilleForm) x) hv.symm))
 
 private theorem isLiouvilleVectorField_smoothCotangentLiouvilleField :
-    IsLiouvilleVectorField (strongDualCotangentSymplecticForm (V := ℝ)).constSmooth.1
+    IsLiouvilleVectorField (strongDualCotangentSymplecticForm (V := ℝ)).constSmooth.val
       (smoothCotangentLiouvilleField (V := ℝ)) := by
-  change IsLiouvilleVectorField (strongDualCotangentSymplecticForm (V := ℝ)).constSmooth.1
+  change IsLiouvilleVectorField (strongDualCotangentSymplecticForm (V := ℝ)).constSmooth.val
     cotangentLiouvilleField
   rw [constSmooth_strongDualCotangentSymplecticForm_eq_extDeriv]
   exact isLiouvilleVectorField_cotangentLiouvilleField
@@ -642,9 +643,9 @@ private theorem isLiouvilleVectorField_smoothCotangentLiouvilleField :
 is a smooth Liouville vector field with nonzero volume Lie derivative. -/
 theorem exists_smooth_isLiouvilleVectorField_mlieDerivForm_volumeForm_ne_zero :
     ∃ Z : Cₛ^∞⟮𝓘(ℝ, W₀); W₀, TangentSpace 𝓘(ℝ, W₀) (M := W₀)⟯,
-      IsLiouvilleVectorField (strongDualCotangentSymplecticForm (V := ℝ)).constSmooth.1 Z ∧
+      IsLiouvilleVectorField (strongDualCotangentSymplecticForm (V := ℝ)).constSmooth.val Z ∧
         mlieDerivForm Z
-          ((strongDualCotangentSymplecticForm (V := ℝ)).constSmooth.volumeForm 1).1 ≠ 0 := by
+          ((strongDualCotangentSymplecticForm (V := ℝ)).constSmooth.volumeForm 1).val ≠ 0 := by
   refine ⟨smoothCotangentLiouvilleField, isLiouvilleVectorField_smoothCotangentLiouvilleField, ?_⟩
   have hfin : finrank ℝ W₀ = 2 * 1 := by
     rw [((LinearEquiv.refl ℝ ℝ).prodCongr (LinearMap.toContinuousLinearMap.symm.trans
@@ -661,7 +662,7 @@ theorem exists_smooth_symplecticVectorField_ne_zero_mlieDerivForm_volumeForm_eq_
       X ≠ 0 ∧
         X ∈ (strongDualCotangentSymplecticForm (V := ℝ)).constSmooth.symplecticVectorFields ∧
         mlieDerivForm X
-          ((strongDualCotangentSymplecticForm (V := ℝ)).constSmooth.volumeForm 1).1 = 0 := by
+          ((strongDualCotangentSymplecticForm (V := ℝ)).constSmooth.volumeForm 1).val = 0 := by
   let X : Cₛ^∞⟮𝓘(ℝ, W₀); W₀, TangentSpace 𝓘(ℝ, W₀) (M := W₀)⟯ :=
     { toFun := fun _ ↦ ((1 : ℝ), (0 : StrongDual ℝ ℝ))
       contMDiff_toFun := (contMDiff_vectorSpace_iff_contDiff
@@ -674,7 +675,7 @@ theorem exists_smooth_symplecticVectorField_ne_zero_mlieDerivForm_volumeForm_eq_
       (isSmoothForm_ofFunction_iff.mpr hH_clm.contMDiff).mem_smoothBundleForms⟩
     refine SmoothTwoForm.mem_symplecticVectorFields_of_isHamiltonianVectorField (φ := φ)
       (SmoothTwoForm.isHamiltonianVectorField_iff.2 fun x v ↦ ?_)
-    have hφ : (fun y ↦ φ.1 y 0) = hH_clm := funext fun y ↦ RoughForm.ofFunction_apply _ y 0
+    have hφ : (fun y ↦ φ.val y 0) = hH_clm := funext fun y ↦ RoughForm.ofFunction_apply _ y 0
     let w : W₀ := NormedSpace.fromTangentSpace x v
     rw [hφ, TauCeti.mvfderiv_eq_fderiv_apply, hH_clm.fderiv,
       SymplecticForm.fromTangentSpace_constSmooth_apply]
@@ -729,7 +730,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 /-- On a compact $2n$-manifold, any differentiable homeomorphism $\Phi$ preserving $\sigma$ is
 conservative with respect to $\mu_{\sigma, n}$. -/
 theorem conservative_liouvilleMeasure {σ : SmoothTwoForm I M} (Φ : M ≃ₜ M)
-    (hΦ : MDifferentiable I I Φ) (h : mpullback I I Φ σ.1 = σ.1) :
+    (hΦ : MDifferentiable I I Φ) (h : mpullback I I Φ σ.val = σ.val) :
     Conservative Φ (σ.liouvilleMeasure n) :=
   (Φ.measurePreserving_liouvilleMeasure (n := n) hΦ h).conservative
 
@@ -737,7 +738,7 @@ theorem conservative_liouvilleMeasure {σ : SmoothTwoForm I M} (Φ : M ≃ₜ M)
 compact manifold and measurable $S \subseteq M$, $\mu_{\sigma, n}$-ae $x \in S$ visits $S$
 infinitely often under iterates of $\Phi$. -/
 theorem ae_mem_imp_frequently_iterate_mem_liouvilleMeasure {σ : SmoothTwoForm I M} (Φ : M ≃ₜ M)
-    (hΦ : MDifferentiable I I Φ) (h : mpullback I I Φ σ.1 = σ.1) {S : Set M}
+    (hΦ : MDifferentiable I I Φ) (h : mpullback I I Φ σ.val = σ.val) {S : Set M}
     (hS : MeasurableSet S) :
     ∀ᵐ x ∂(σ.liouvilleMeasure n), x ∈ S → ∃ᶠ m in atTop, Φ^[m] x ∈ S :=
   (Φ.conservative_liouvilleMeasure (n := n) hΦ h).ae_mem_imp_frequently_image_mem
@@ -747,7 +748,7 @@ theorem ae_mem_imp_frequently_iterate_mem_liouvilleMeasure {σ : SmoothTwoForm I
 $\sigma$ on a compact manifold and measurable $S \subseteq M$ with $\mu_{\sigma, n}(S) \neq 0$,
 there exist $x \in S$ and $m \ge 1$ with $\Phi^{[m]}(x) \in S$. -/
 theorem exists_mem_iterate_mem_of_liouvilleMeasure_ne_zero {σ : SmoothTwoForm I M} (Φ : M ≃ₜ M)
-    (hΦ : MDifferentiable I I Φ) (h : mpullback I I Φ σ.1 = σ.1) {S : Set M}
+    (hΦ : MDifferentiable I I Φ) (h : mpullback I I Φ σ.val = σ.val) {S : Set M}
     (hS : MeasurableSet S) (hS₀ : σ.liouvilleMeasure n S ≠ 0) :
     ∃ x ∈ S, ∃ m ≥ 1, Φ^[m] x ∈ S := by
   obtain ⟨x, hxS, m, hm0, hmx⟩ :=
@@ -801,7 +802,7 @@ differentiable homeomorphism $\Phi$ preserving $\sigma$ and an open set $U \subs
 $\mu_{\sigma, n}$-ae $x \in U$ returns to $U$ infinitely often under iterates of $\Phi$. -/
 theorem ae_mem_imp_frequently_iterate_mem_of_isOpen {n : ℕ}
     [Fact (finrank ℝ E = 2 * n)] (σ : SmoothTwoForm I M) (Φ : M ≃ₜ M)
-    (hΦ : MDifferentiable I I Φ) (h : mpullback I I Φ σ.1 = σ.1) {U : Set M} (hUo : IsOpen U) :
+    (hΦ : MDifferentiable I I Φ) (h : mpullback I I Φ σ.val = σ.val) {U : Set M} (hUo : IsOpen U) :
     ∀ᵐ x ∂(σ.liouvilleMeasure n), x ∈ U → ∃ᶠ m in atTop, Φ^[m] x ∈ U :=
   Φ.ae_mem_imp_frequently_iterate_mem_liouvilleMeasure hΦ h hUo.measurableSet
 
@@ -810,7 +811,7 @@ $\sigma$ on a compact manifold, differentiable $\Phi$ preserving $\sigma$, and n
 $U \subseteq M$, there exist $x \in U$ and $m \ge 1$ such that $\Phi^{[m]}(x) \in U$. -/
 theorem IsNondegenerate.exists_mem_iterate_mem_of_isOpen {n : ℕ} [Fact (finrank ℝ E = 2 * n)]
     {σ : SmoothTwoForm I M} (hσ : σ.IsNondegenerate) (Φ : M ≃ₜ M) (hΦ : MDifferentiable I I Φ)
-    (h : mpullback I I Φ σ.1 = σ.1) {U : Set M} (hUo : IsOpen U) (hUne : U.Nonempty) :
+    (h : mpullback I I Φ σ.val = σ.val) {U : Set M} (hUo : IsOpen U) (hUne : U.Nonempty) :
     ∃ x ∈ U, ∃ m ≥ 1, Φ^[m] x ∈ U :=
   Φ.exists_mem_iterate_mem_of_liouvilleMeasure_ne_zero (n := n) hΦ h hUo.measurableSet
     (hσ.liouvilleMeasure_pos_of_isOpen hUo hUne).ne'

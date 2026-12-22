@@ -186,7 +186,7 @@ theorem res_comp_map_comp_cor_eq_map_relTrace (H : Subgroup G) {M N : Rep.{u} k 
       simp only [LinearMap.comp_apply, Submodule.subtype_apply, Submodule.coe_inclusion,
         Representation.IntertwiningMap.toLinearMap_apply, Rep.relTrace_hom_apply]
       refine Finset.sum_congr rfl fun q _ ↦ ?_
-      rw [(Representation.mem_invariants M.ρ y.1).mp y.2 (q.out : G)⁻¹]
+      rw [(Representation.mem_invariants M.ρ y.val).mp y.property (q.out : G)⁻¹]
   · simp only [Int.ofNat_eq_natCast]
     have hres_eq : res M H ((n + 1 : ℕ) : ℤ) = posRes M H n := by
       simpa only [Int.natCast_add, Int.cast_ofNat_Int] using res_ofNat_succ M H n

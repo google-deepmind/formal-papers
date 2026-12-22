@@ -41,6 +41,11 @@ $y = x$ gives $|U_{Q_n}(\pi)_{x, x}| = 1$ for every $n \ge 0$ and $x$.
   vertex and graph periodicity of `hypercubeGraph n` with period `Real.pi` for all `n : ℕ`.
 - `SimpleGraph.hypercubeGraph_pst_witness_three`: concrete witness of antipodal PST at `Real.pi / 2`
   and graph periodicity on `hypercubeGraph 3`.
+
+## References
+
+* Ce Wang, *Abstract Model of Continuous-Time Quantum Walk Based on Bernoulli Functionals and
+  Perfect State Transfer*, arXiv:2212.00020 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

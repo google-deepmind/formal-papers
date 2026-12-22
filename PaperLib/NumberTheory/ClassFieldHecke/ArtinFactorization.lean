@@ -50,10 +50,10 @@ section AlgEquivInvariance
 private def ringOfIntegersEquivOfAlgEquiv {K₁ : Type*} {K₂ : Type*}
     [Field K₁] [NumberField K₁] [Field K₂] [NumberField K₂] (e : K₁ ≃ₐ[ℚ] K₂) :
     𝓞 K₁ ≃+* 𝓞 K₂ where
-  toFun x := ⟨e x.1, x.2.map e⟩
-  invFun y := ⟨e.symm y.1, y.2.map e.symm⟩
-  left_inv x := Subtype.ext (e.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (e.apply_symm_apply y.1)
+  toFun x := ⟨e x.val, x.property.map e⟩
+  invFun y := ⟨e.symm y.val, y.property.map e.symm⟩
+  left_inv x := Subtype.ext (e.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (e.apply_symm_apply y.val)
   map_mul' _ _ := Subtype.ext (map_mul e _ _)
   map_add' _ _ := Subtype.ext (map_add e _ _)
 
@@ -73,8 +73,9 @@ public theorem dedekindZeta_eq_of_algEquiv {K₁ : Type*} {K₂ : Type*}
   refine LSeries_congr (fun _ ↦ ?_) s
   congr 1
   refine Nat.card_congr
-    { toFun := fun I ↦ ⟨I.1.map (eO : 𝓞 K₁ →+* 𝓞 K₂), by rw [absNorm_map_ringEquiv, I.2]⟩
-      invFun := fun J ↦ ⟨J.1.map (eO.symm : 𝓞 K₂ →+* 𝓞 K₁), by rw [absNorm_map_ringEquiv, J.2]⟩
+    { toFun := fun I ↦ ⟨I.val.map (eO : 𝓞 K₁ →+* 𝓞 K₂), by rw [absNorm_map_ringEquiv, I.property]⟩
+      invFun := fun J ↦ ⟨J.val.map
+          (eO.symm : 𝓞 K₂ →+* 𝓞 K₁), by rw [absNorm_map_ringEquiv, J.property]⟩
       left_inv := fun I ↦ Subtype.ext (by dsimp only; rw [Ideal.map_map]; simp)
       right_inv := fun J ↦ Subtype.ext (by dsimp only; rw [Ideal.map_map]; simp) }
 
@@ -257,10 +258,10 @@ private theorem summable_idealTerm_abelianWeight (H : Subgroup (K ≃ₐ[ℚ] K)
     rw [← MultiplicativeIdealWeight.toIdealArithmeticFunction_one,
       MultiplicativeIdealWeight.toIdealArithmeticFunction_apply,
       MultiplicativeIdealWeight.one_apply, ← Ideal.zero_eq_bot,
-      ite_eq_right (nonZeroDivisors.ne_zero I.2), norm_one]
+      ite_eq_right (nonZeroDivisors.ne_zero I.property), norm_one]
   rw [h1, MultiplicativeIdealWeight.toIdealArithmeticFunction_apply]
   gcongr
-  exact norm_abelianWeight_le_one K H χ I.1
+  exact norm_abelianWeight_le_one K H χ I.val
 
 /-- The `S₀`-deleted multiplicative ideal weight on `K^H`, vanishing at primes above
 `ramifiedPrimes ℚ K`. -/
@@ -510,11 +511,11 @@ variable (K : Type) [Field K] [NumberField K] [IsGalois ℚ K]
 /-- Chosen prime of `𝓞 K` lying over a rational height-one prime `p`. -/
 private def primeAbove (p : HeightOneSpectrum (𝓞 ℚ)) : HeightOneSpectrum (𝓞 K) :=
   let P : p.asIdeal.primesOver (𝓞 K) := Classical.choice inferInstance
-  ⟨P.1, P.2.1, Ideal.ne_bot_of_liesOver_of_ne_bot p.ne_bot P.1⟩
+  ⟨P.val, P.property.1, Ideal.ne_bot_of_liesOver_of_ne_bot p.ne_bot P.val⟩
 
 private instance primeAbove_liesOver (p : HeightOneSpectrum (𝓞 ℚ)) :
     (primeAbove K p).asIdeal.LiesOver p.asIdeal :=
-  (Classical.choice (inferInstance : Nonempty (p.asIdeal.primesOver (𝓞 K)))).2.2
+  (Classical.choice (inferInstance : Nonempty (p.asIdeal.primesOver (𝓞 K)))).property.2
 
 /-- Chosen arithmetic Frobenius element of `Gal(K/ℚ)` at `primeAbove K p`. -/
 private def frobOf (p : HeightOneSpectrum (𝓞 ℚ)) : K ≃ₐ[ℚ] K :=
@@ -604,18 +605,18 @@ private theorem zpow_smul_eq_iff_card_orbit_dvd {G X : Type*} [Group G] [MulActi
     · rintro ⟨q, rfl⟩
       exact hpow_mul q
   have hbij : Function.Bijective (fun k : Fin d ↦
-      (⟨σ ^ k.1 • x, ⟨⟨σ ^ k.1, Subgroup.npow_mem_zpowers σ k.1⟩, rfl⟩⟩ :
+      (⟨σ ^ k.val • x, ⟨⟨σ ^ k.val, Subgroup.npow_mem_zpowers σ k.val⟩, rfl⟩⟩ :
         MulAction.orbit (Subgroup.zpowers σ) x)) := by
     constructor
     · intro a b hab
-      have hval : σ ^ a.1 • x = σ ^ b.1 • x := congrArg Subtype.val hab
+      have hval : σ ^ a.val • x = σ ^ b.val • x := congrArg Subtype.val hab
       ext
       by_contra hne
       rcases lt_or_gt_of_ne hne with hlt | hgt
-      · have hfix : σ ^ (b.1 - a.1) • x = x := MulAction.injective (σ ^ a.1) <| by
+      · have hfix : σ ^ (b.val - a.val) • x = x := MulAction.injective (σ ^ a.val) <| by
           dsimp only; rw [← mul_smul, ← pow_add, Nat.add_sub_of_le hlt.le, ← hval]
         exact Nat.find_min hex (by omega) ⟨Nat.sub_pos_of_lt hlt, hfix⟩
-      · have hfix : σ ^ (a.1 - b.1) • x = x := MulAction.injective (σ ^ b.1) <| by
+      · have hfix : σ ^ (a.val - b.val) • x = x := MulAction.injective (σ ^ b.val) <| by
           dsimp only; rw [← mul_smul, ← pow_add, Nat.add_sub_of_le hgt.le, hval]
         exact Nat.find_min hex (by omega) ⟨Nat.sub_pos_of_lt hgt, hfix⟩
     · rintro ⟨_, ⟨⟨g, hg⟩, rfl⟩⟩
@@ -696,7 +697,7 @@ private theorem deletedAbelianWeight_apply_of_coset (H : Subgroup (K ≃ₐ[ℚ]
   rw [← h𝔭, hpow_conj] at hres
   have hmem : τ⁻¹ * σ ^ 𝔭.asIdeal.inertiaDeg (𝓞 ℚ) * τ ∈ H := by
     rw [← hres]
-    exact ((IntermediateField.subgroupEquivAlgEquiv H).symm τE).2
+    exact ((IntermediateField.subgroupEquivAlgEquiv H).symm τE).property
   have hEq_sub : (IntermediateField.subgroupEquivAlgEquiv H).symm τE =
       ⟨τ⁻¹ * σ ^ 𝔭.asIdeal.inertiaDeg (𝓞 ℚ) * τ, hmem⟩ := by
     apply Subtype.ext
@@ -775,8 +776,8 @@ private theorem local_orbit_prime_pow_sum (H : Subgroup (K ≃ₐ[ℚ] K)) (χ :
     (p : HeightOneSpectrum (𝓞 ℚ)) (hp : p ∉ NumberField.Chebotarev.ramifiedPrimes ℚ K)
     {s : ℂ} (hs : 1 < s.re) :
     (∑' 𝔭 : {𝔭 : HeightOneSpectrum (𝓞 (IntermediateField.fixedField H)) // 𝔭.under (𝓞 ℚ) = p},
-        ∑' k : ℕ, (deletedAbelianWeight K H χ 𝔭.1.asIdeal /
-          (Ideal.absNorm 𝔭.1.asIdeal : ℂ) ^ s) ^ (k + 1) / ((k : ℂ) + 1)) =
+        ∑' k : ℕ, (deletedAbelianWeight K H χ 𝔭.val.asIdeal /
+          (Ideal.absNorm 𝔭.val.asIdeal : ℂ) ^ s) ^ (k + 1) / ((k : ℂ) + 1)) =
       ∑' m : ℕ, Subgroup.indClassFun H (fun h ↦ (χ h : ℂ)) (frobOf K p ^ (m + 1)) /
         ((Ideal.absNorm p.asIdeal : ℂ) ^ s) ^ (m + 1) / ((m : ℂ) + 1) := by
   classical
@@ -805,24 +806,24 @@ private theorem local_orbit_prime_pow_sum (H : Subgroup (K ≃ₐ[ℚ] K)) (χ :
   let _ : Fintype (orbitRel.Quotient (MulAction.stabilizer G Q) (G ⧸ H)) := Fintype.ofFinite _
   let e_primes : p.asIdeal.primesOver (𝓞 E) ≃
       {𝔭 : HeightOneSpectrum (𝓞 E) // 𝔭.under (𝓞 ℚ) = p} :=
-    { toFun := fun q ↦ ⟨⟨q.1, q.2.1, Ideal.ne_bot_of_liesOver_of_ne_bot p.ne_bot q.1⟩,
-        HeightOneSpectrum.ext q.2.2.over.symm⟩
-      invFun := fun 𝔭 ↦ ⟨𝔭.1.asIdeal, 𝔭.1.isPrime,
-        ⟨(congrArg HeightOneSpectrum.asIdeal 𝔭.2).symm⟩⟩
+    { toFun := fun q ↦ ⟨⟨q.val, q.property.1, Ideal.ne_bot_of_liesOver_of_ne_bot p.ne_bot q.val⟩,
+        HeightOneSpectrum.ext q.property.2.over.symm⟩
+      invFun := fun 𝔭 ↦ ⟨𝔭.val.asIdeal, 𝔭.val.isPrime,
+        ⟨(congrArg HeightOneSpectrum.asIdeal 𝔭.property).symm⟩⟩
       left_inv := fun _ ↦ Subtype.ext rfl
       right_inv := fun _ ↦ Subtype.ext (HeightOneSpectrum.ext rfl) }
   let e_orb : orbitRel.Quotient (MulAction.stabilizer G Q) (G ⧸ H) ≃
       {𝔭 : HeightOneSpectrum (𝓞 E) // 𝔭.under (𝓞 ℚ) = p} :=
     (Ideal.orbitQuotientEquivPrimesOver p.asIdeal Q H (𝓞 E)).trans e_primes
   have horb_sum : ∀ ω : orbitRel.Quotient (MulAction.stabilizer G Q) (G ⧸ H),
-      (∑' k : ℕ, (deletedAbelianWeight K H χ (e_orb ω).1.asIdeal /
-          (Ideal.absNorm (e_orb ω).1.asIdeal : ℂ) ^ s) ^ (k + 1) / ((k : ℂ) + 1)) =
+      (∑' k : ℕ, (deletedAbelianWeight K H χ (e_orb ω).val.asIdeal /
+          (Ideal.absNorm (e_orb ω).val.asIdeal : ℂ) ^ s) ^ (k + 1) / ((k : ℂ) + 1)) =
         ∑' m : ℕ, (∑ x : G ⧸ H with Quotient.mk'' x = ω,
           Function.indTerm (fun h : H ↦ (χ h : ℂ)) (σ ^ (m + 1)) (Quotient.out x)) *
           r ^ (m + 1) / ((m : ℂ) + 1) := by
     intro ω
-    let 𝔭 := (e_orb ω).1
-    have h𝔭p : 𝔭.under (𝓞 ℚ) = p := (e_orb ω).2
+    let 𝔭 := (e_orb ω).val
+    have h𝔭p : 𝔭.under (𝓞 ℚ) = p := (e_orb ω).property
     let f : ℕ := 𝔭.asIdeal.inertiaDeg (𝓞 ℚ)
     have hf_pos : 0 < f := Ideal.inertiaDeg_pos 𝔭.asIdeal (𝓞 ℚ)
     have h𝔭_lies : 𝔭.asIdeal.LiesOver p.asIdeal :=
@@ -835,9 +836,9 @@ private theorem local_orbit_prime_pow_sum (H : Subgroup (K ≃ₐ[ℚ] K)) (χ :
       intro x hx
       have hmk : e_orb (Quotient.mk'' x) = ⟨𝔭, h𝔭p⟩ := by rw [hx]
       have hideal : 𝔭.asIdeal = ((Quotient.out x)⁻¹ • Q).under (𝓞 E) := by
-        have h1 : (Ideal.primesOverOfCoset p.asIdeal Q H (𝓞 E) x).1 = 𝔭.asIdeal := by
+        have h1 : (Ideal.primesOverOfCoset p.asIdeal Q H (𝓞 E) x).val = 𝔭.asIdeal := by
           simpa only [e_orb, e_primes, Equiv.trans_apply, Equiv.coe_fn_mk,
-            Ideal.orbitQuotientEquivPrimesOver_mk] using congrArg (fun z ↦ z.1.asIdeal) hmk
+            Ideal.orbitQuotientEquivPrimesOver_mk] using congrArg (fun z ↦ z.val.asIdeal) hmk
         rw [← QuotientGroup.out_eq' x, Ideal.coe_primesOverOfCoset_mk] at h1
         exact h1.symm
       have hQ'x_prime : ((Quotient.out x)⁻¹ • Q).IsPrime := inferInstance
@@ -848,7 +849,7 @@ private theorem local_orbit_prime_pow_sum (H : Subgroup (K ≃ₐ[ℚ] K)) (χ :
         simpa [← hideal] using hpart.1
       have hcard_D : Nat.card (MulAction.orbit (MulAction.stabilizer G Q) x) = f := by
         have hc := Ideal.card_orbit_stabilizer_coset p.asIdeal Q H (𝓞 E) x
-        have h1 : (Ideal.primesOverOfCoset p.asIdeal Q H (𝓞 E) x).1 = 𝔭.asIdeal := by
+        have h1 : (Ideal.primesOverOfCoset p.asIdeal Q H (𝓞 E) x).val = 𝔭.asIdeal := by
           rw [← QuotientGroup.out_eq' x, Ideal.coe_primesOverOfCoset_mk, ← hideal]
         rw [h1, he_one, one_mul] at hc
         exact hc
@@ -929,7 +930,7 @@ private theorem local_orbit_prime_pow_sum (H : Subgroup (K ≃ₐ[ℚ] K)) (χ :
             Complex.cpow_def_of_ne_zero (by exact_mod_cast (pow_pos hNp_pos f).ne'),
             Complex.cpow_def_of_ne_zero (by exact_mod_cast hNp_pos.ne'),
             ← Complex.ofReal_log (pow_pos hNp_pos f).le, ← Complex.ofReal_log hNp_pos.le,
-            Real.log_pow, Complex.ofReal_mul, Complex.ofReal_natCast, ← Complex.exp_nat_mul]
+            Real.log_pow, Complex.ofReal_mul, Complex.ofReal_natCast, ← exp_natCast_mul]
           congr 1; ring
         have hr_pow : r ^ (m + 1) = (((Ideal.absNorm 𝔭.asIdeal : ℂ) ^ s)⁻¹) ^ k := by
           rw [hm_eq, pow_mul]; congr 1; rw [hN𝔭, Nat.cast_pow, hcp, inv_pow]
@@ -1050,7 +1051,7 @@ private theorem tsum_fiberwise_under (H : Subgroup (K ≃ₐ[ℚ] K))
     (f : HeightOneSpectrum (𝓞 (IntermediateField.fixedField H)) → ℂ) (hf : Summable f) :
     (∑' p : HeightOneSpectrum (𝓞 ℚ),
         ∑' 𝔭 : {𝔭 : HeightOneSpectrum (𝓞 (IntermediateField.fixedField H)) //
-          𝔭.under (𝓞 ℚ) = p}, f 𝔭.1) =
+          𝔭.under (𝓞 ℚ) = p}, f 𝔭.val) =
       ∑' 𝔭 : HeightOneSpectrum (𝓞 (IntermediateField.fixedField H)), f 𝔭 := by
   have h := (hf.hasSum.tsum_fiberwise (fun 𝔭 :
     HeightOneSpectrum (𝓞 (IntermediateField.fixedField H)) ↦ 𝔭.under (𝓞 ℚ))).tsum_eq
@@ -1076,13 +1077,14 @@ private theorem rationalPrimePowSum_eq_tsum_prime_pow (H : Subgroup (K ≃ₐ[�
       fun m ↦ by dsimp only [rationalPrimePowTerm]; exact ite_eq_left hp
     have hR : ∀ 𝔭 : {𝔭 : HeightOneSpectrum (𝓞 (IntermediateField.fixedField H)) //
           𝔭.under (𝓞 ℚ) = p},
-        (∑' k : ℕ, (deletedAbelianWeight K H χ 𝔭.1.asIdeal /
-          (Ideal.absNorm 𝔭.1.asIdeal : ℂ) ^ s) ^ (k + 1) / ((k : ℂ) + 1)) = 0 := by
+        (∑' k : ℕ, (deletedAbelianWeight K H χ 𝔭.val.asIdeal /
+          (Ideal.absNorm 𝔭.val.asIdeal : ℂ) ^ s) ^ (k + 1) / ((k : ℂ) + 1)) = 0 := by
       intro 𝔭
-      have hbad : 𝔭.1 ∈ badPrimesOver K H := (mem_badPrimesOver_iff K H 𝔭.1).mpr (𝔭.2.symm ▸ hp)
-      have hnot : ¬Ideal.IsPrimeTo 𝔭.1.asIdeal (badPrimesOver K H : Set _) :=
+      have hbad : 𝔭.val ∈ badPrimesOver K H :=
+          (mem_badPrimesOver_iff K H 𝔭.val).mpr (𝔭.property.symm ▸ hp)
+      have hnot : ¬Ideal.IsPrimeTo 𝔭.val.asIdeal (badPrimesOver K H : Set _) :=
         mt Ideal.isPrimeTo_asIdeal_iff.mp (not_not.mpr (Finset.mem_coe.mpr hbad))
-      have hw0 : deletedAbelianWeight K H χ 𝔭.1.asIdeal = 0 := by
+      have hw0 : deletedAbelianWeight K H χ 𝔭.val.asIdeal = 0 := by
         rw [deletedAbelianWeight, MultiplicativeIdealWeight.restrictAway_apply, ite_eq_right hnot]
       simp only [hw0, zero_div, zero_pow (Nat.succ_ne_zero _), tsum_zero]
     simp only [hL, hR, tsum_zero]
@@ -1281,9 +1283,9 @@ public theorem abelianOrder_inv {β : ℝ} (hβ_lo : 1 - 1 / (Module.finrank ℚ
           (deletedAbelianWeight K H χ⁻¹).toIdealArithmeticFunction n =
           star (normCoeff (IntermediateField.fixedField H)
             (deletedAbelianWeight K H χ).toIdealArithmeticFunction n) := by
-        rw [normCoeff_eq_sum_normFiber, normCoeff_eq_sum_normFiber, star_sum]
+        rw [normCoeff_eq_sum_absNormFiber, normCoeff_eq_sum_absNormFiber, star_sum]
         refine Finset.sum_congr rfl fun I _ ↦ ?_
-        simpa [MultiplicativeIdealWeight.toIdealArithmeticFunction_apply] using hw_star I.1
+        simpa [MultiplicativeIdealWeight.toIdealArithmeticFunction_apply] using hw_star I.val
       rw [LSeries_congr (fun {n} _ ↦ hnc n) s, ← Complex.star_def, ← LSeries.LSeries_star,
         Complex.star_def]
       congr 1; exact (Complex.conj_conj s).symm

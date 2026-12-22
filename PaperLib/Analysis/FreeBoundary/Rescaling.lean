@@ -54,6 +54,11 @@ All declarations are in the `PDE` namespace:
   `isPerturbedDirichletMinimizer_rescaledUnitBallW1p_of_bound`: affine change-of-variables and
   minimizer invariance on subballs `ball x₀ r ⊆ ball 0 1` of
   `TauCeti.unitBallOpens (EuclideanSpace ℝ (Fin d))`.
+
+## References
+
+* Kunyi (Mark) Ma, *A Short Proof of Optimal Regularity for minimizers of the Alt-Phillips
+  Problem*, arXiv:2607.08685 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -253,16 +258,16 @@ private lemma image_add_smul_closedBall {d : ℕ} (x₀ y : Euc d) {r : ℝ} (hr
     simpa [dist_eq_norm] using hz
 
 private lemma w1p_value_add {d : ℕ} (a b : W1p volume (unitBallOpens (Euc d)) 2) :
-    W1p.value (a + b) = W1p.value a + W1p.value b := by
-  rw [← W1p.valueL_apply, map_add, W1p.valueL_apply, W1p.valueL_apply]
+    W1p.value (a + b) = W1p.value a + W1p.value b :=
+  map_add _ a b
 
 private lemma w1p_value_smul {d : ℕ} (c : ℝ) (a : W1p volume (unitBallOpens (Euc d)) 2) :
-    W1p.value (c • a) = c • W1p.value a := by
-  rw [← W1p.valueL_apply, map_smul, W1p.valueL_apply]
+    W1p.value (c • a) = c • W1p.value a :=
+  map_smul _ c a
 
 private lemma w1p_gradient_smul {d : ℕ} (c : ℝ) (a : W1p volume (unitBallOpens (Euc d)) 2) :
-    W1p.gradient (c • a) = c • W1p.gradient a := by
-  rw [← W1p.gradientL_apply, map_smul, W1p.gradientL_apply]
+    W1p.gradient (c • a) = c • W1p.gradient a :=
+  map_smul _ c a
 
 private def addSmulHomeomorph {d : ℕ} (x₀ : Euc d) {r : ℝ} (hr : 0 < r) : Euc d ≃ₜ Euc d :=
   (Homeomorph.smulOfNeZero r hr.ne').trans (Homeomorph.addLeft x₀)
@@ -417,7 +422,7 @@ theorem value_rescaledUnitBallW1p_ae {d : ℕ}
   let uComp := affinePullbackUnitBallW1p u x₀ r hr hball
   change W1p.value (σ • (uComp - W1p.const (Omega := unitBallOpens (Euc d)) p)) =ᵐ[
     volume.restrict (unitBallOpens (Euc d))] _
-  rw [← W1p.valueL_apply, map_smul, map_sub, W1p.valueL_apply, W1p.valueL_apply, W1p.value_const]
+  rw [map_smul, map_sub, W1p.value_const]
   filter_upwards [Lp.coeFn_smul σ (W1p.value uComp -
       Lp.const 2 (volume.restrict (unitBallOpens (Euc d) : Set (Euc d))) p),
     Lp.coeFn_sub (W1p.value uComp)
@@ -439,8 +444,7 @@ theorem gradient_rescaledUnitBallW1p_ae {d : ℕ}
   let uComp := affinePullbackUnitBallW1p u x₀ r hr hball
   change W1p.gradient (σ • (uComp - W1p.const (Omega := unitBallOpens (Euc d)) p)) =ᵐ[
     volume.restrict (unitBallOpens (Euc d))] _
-  rw [← W1p.gradientL_apply, map_smul, map_sub, W1p.gradientL_apply, W1p.gradientL_apply,
-    W1p.gradient_const, sub_zero]
+  rw [map_smul, map_sub, W1p.gradient_const, sub_zero]
   filter_upwards [Lp.coeFn_smul σ (W1p.gradient uComp),
     gradient_affinePullbackUnitBallW1p_ae u x₀ r hr hball] with y hsmul hcomp
   rw [hsmul, Pi.smul_apply, hcomp, smul_smul]
@@ -693,7 +697,7 @@ private lemma exists_pushforward_w1p0Submodule_unitBall {d : ℕ}
       (B : Set (Euc d)) := by
     rw [coe_unitBallOpens, show (B : Set (Euc d)) = Metric.ball x₀ r from Opens.coe_mk]
     simpa using image_add_smul_ball x₀ 0 hr 1
-  refine ⟨ψ, by rw [← hψ_eq]; exact (W1p0.extendByZeroL hsub ⟨φB, hφB⟩).2, ?_, ?_, ?_, ?_⟩
+  refine ⟨ψ, by rw [← hψ_eq]; exact (W1p0.extendByZeroL hsub ⟨φB, hφB⟩).property, ?_, ?_, ?_, ?_⟩
   · have h := ae_extendByZeroLpₗᵢ_eq_zero_of_notMem ℝ B.isOpen.measurableSet.nullMeasurableSet hsub
       (W1p.value φB)
     rwa [← W1p0.value_extendByZeroL hsub ⟨φB, hφB⟩, hψ_eq] at h
@@ -766,7 +770,7 @@ theorem isPerturbedDirichletMinimizer_rescaledUnitBallW1p {d : ℕ}
   have hv₁_grad_ae : W1p.gradient v₁ =ᵐ[volume.restrict (unitBallOpens (Euc d))]
       fun z => W1p.gradient u z + σ⁻¹ • W1p.gradient ψ z := by
     dsimp only [v₁]
-    rw [W1p.gradient_add, w1p_gradient_smul]
+    rw [map_add, w1p_gradient_smul]
     filter_upwards [Lp.coeFn_add (W1p.gradient u) (σ⁻¹ • W1p.gradient ψ),
       Lp.coeFn_smul σ⁻¹ (W1p.gradient ψ)] with z ha hsz
     rw [ha, Pi.add_apply, hsz, Pi.smul_apply]
@@ -778,7 +782,7 @@ theorem isPerturbedDirichletMinimizer_rescaledUnitBallW1p {d : ℕ}
   have hv₂_grad : W1p.gradient v₂ =ᵐ[volume.restrict (unitBallOpens (Euc d))]
       fun y => W1p.gradient w y + W1p.gradient φ y := by
     dsimp only [v₂]
-    rw [W1p.gradient_add]
+    rw [map_add]
     exact (Lp.coeFn_add (W1p.gradient w) (W1p.gradient φ)).mono fun y hy => by rw [hy, Pi.add_apply]
   have hu_val_pull : (fun y => W1p.value u (x₀ + r • y))
       =ᵐ[volume.restrict (unitBallOpens (Euc d))] fun y => σ⁻¹ * W1p.value w y + p :=

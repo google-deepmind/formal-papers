@@ -51,6 +51,9 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
 - V. Snášel, *$\lambda$-lattices*, Mathematica Bohemica (1997), `doi:10.21136/mb.1997.126144`.
 - J. Ježek and R. W. Quackenbush, *Directoids: algebraic models of up-directed sets*, Algebra
   Universalis (1990), `doi:10.1007/bf01190253`.
+* Ivan Chajda, Helmut Länger, *Algebras describing pseudocomplemented, relatively
+  pseudocomplemented and sectionally pseudocomplemented posets*, arXiv:2103.12582 (2021) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 

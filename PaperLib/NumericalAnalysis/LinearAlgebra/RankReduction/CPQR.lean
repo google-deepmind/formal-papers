@@ -41,6 +41,11 @@ and row bases for arbitrary rectangular matrices `A : Matrix (Fin m) (Fin n) �
   kernel of `A`).
 * `Matrix.exists_cpqr_fin_two_three`, `Matrix.not_isUnit_unpivoted_qr_fin_two`:
   concrete `2 × 3` rank-1 CPQR witness requiring pivoting and unpivoted `2 × 2` sharpness witness.
+
+## References
+
+* Michał P. Karpowicz, *A theory of meta-factorization*, arXiv:2111.14385 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -126,13 +131,13 @@ theorem isUnitaryCols_submatrix_castLE_of_mem_unitaryGroup {Q : Matrix (Fin m) (
 columns. -/
 theorem isUnitaryCols_submatrix_tail_of_mem_unitaryGroup {Q : Matrix (Fin m) (Fin m) R}
     (hQ : Q ∈ unitaryGroup (Fin m) R) (hk : k ≤ m) :
-    (Q.submatrix id (fun t : Fin (m - k) ↦ (⟨k + t.1, by omega⟩ : Fin m))).IsUnitaryCols := by
+    (Q.submatrix id (fun t : Fin (m - k) ↦ (⟨k + t.val, by omega⟩ : Fin m))).IsUnitaryCols := by
   rw [isUnitaryCols_iff]
   ext i j
-  have hQQ : (Qᴴ * Q) ⟨k + i.1, by omega⟩ ⟨k + j.1, by omega⟩ =
-      (1 : Matrix (Fin m) (Fin m) R) ⟨k + i.1, by omega⟩ ⟨k + j.1, by omega⟩ := by
+  have hQQ : (Qᴴ * Q) ⟨k + i.val, by omega⟩ ⟨k + j.val, by omega⟩ =
+      (1 : Matrix (Fin m) (Fin m) R) ⟨k + i.val, by omega⟩ ⟨k + j.val, by omega⟩ := by
     rw [← star_eq_conjTranspose, mem_unitaryGroup_iff'.mp hQ]
-  have hidx : ((⟨k + i.1, by omega⟩ : Fin m) = ⟨k + j.1, by omega⟩) ↔ i = j := by
+  have hidx : ((⟨k + i.val, by omega⟩ : Fin m) = ⟨k + j.val, by omega⟩) ↔ i = j := by
     simp [Fin.ext_iff]
   simpa only [Matrix.mul_apply, conjTranspose_apply, submatrix_apply, id_eq,
     Matrix.one_apply, hidx] using hQQ
@@ -141,13 +146,13 @@ theorem isUnitaryCols_submatrix_tail_of_mem_unitaryGroup {Q : Matrix (Fin m) (Fi
 `k` columns: `Q₂ᴴ * Q₁ = 0`. -/
 theorem conjTranspose_submatrix_tail_mul_castLE_of_mem_unitaryGroup
     {Q : Matrix (Fin m) (Fin m) R} (hQ : Q ∈ unitaryGroup (Fin m) R) (hk : k ≤ m) :
-    (Q.submatrix id (fun t : Fin (m - k) ↦ (⟨k + t.1, by omega⟩ : Fin m)))ᴴ *
+    (Q.submatrix id (fun t : Fin (m - k) ↦ (⟨k + t.val, by omega⟩ : Fin m)))ᴴ *
       (Q.submatrix id (Fin.castLE hk)) = 0 := by
   ext i j
-  have hQQ : (Qᴴ * Q) ⟨k + i.1, by omega⟩ (Fin.castLE hk j) =
-      (1 : Matrix (Fin m) (Fin m) R) ⟨k + i.1, by omega⟩ (Fin.castLE hk j) := by
+  have hQQ : (Qᴴ * Q) ⟨k + i.val, by omega⟩ (Fin.castLE hk j) =
+      (1 : Matrix (Fin m) (Fin m) R) ⟨k + i.val, by omega⟩ (Fin.castLE hk j) := by
     rw [← star_eq_conjTranspose, mem_unitaryGroup_iff'.mp hQ]
-  have hne : (⟨k + i.1, by omega⟩ : Fin m) ≠ Fin.castLE hk j := by
+  have hne : (⟨k + i.val, by omega⟩ : Fin m) ≠ Fin.castLE hk j := by
     intro h
     have hv := congrArg Fin.val h
     simp only [Fin.val_castLE] at hv
@@ -161,10 +166,10 @@ complementary orthogonal projectors summing to the identity: `Q₁ * Q₁ᴴ + Q
 theorem submatrix_castLE_mul_conjTranspose_add_tail_of_mem_unitaryGroup
     {Q : Matrix (Fin m) (Fin m) R} (hQ : Q ∈ unitaryGroup (Fin m) R) (hk : k ≤ m) :
     (Q.submatrix id (Fin.castLE hk)) * (Q.submatrix id (Fin.castLE hk))ᴴ +
-      (Q.submatrix id (fun t : Fin (m - k) ↦ (⟨k + t.1, by omega⟩ : Fin m))) *
-        (Q.submatrix id (fun t : Fin (m - k) ↦ (⟨k + t.1, by omega⟩ : Fin m)))ᴴ = 1 := by
+      (Q.submatrix id (fun t : Fin (m - k) ↦ (⟨k + t.val, by omega⟩ : Fin m))) *
+        (Q.submatrix id (fun t : Fin (m - k) ↦ (⟨k + t.val, by omega⟩ : Fin m)))ᴴ = 1 := by
   let Q₁ := Q.submatrix id (Fin.castLE hk)
-  let Q₂ := Q.submatrix id (fun t : Fin (m - k) ↦ (⟨k + t.1, by omega⟩ : Fin m))
+  let Q₂ := Q.submatrix id (fun t : Fin (m - k) ↦ (⟨k + t.val, by omega⟩ : Fin m))
   ext i j
   have hsum : (∑ t : Fin k, Q₁ i t * star (Q₁ j t)) + (∑ t : Fin (m - k), Q₂ i t * star (Q₂ j t)) =
       ∑ l : Fin m, Q i l * star (Q j l) := by
@@ -219,7 +224,7 @@ private lemma mul_eq_submatrix_castLE_of_rows_zero {m n k : ℕ}
   · intro l _ hl
     have hkl : k ≤ (l : ℕ) := by
       by_contra hlt
-      exact hl (Finset.mem_image.mpr ⟨⟨l.1, by omega⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+      exact hl (Finset.mem_image.mpr ⟨⟨l.val, by omega⟩, Finset.mem_univ _, Fin.ext rfl⟩)
     rw [hR_zero l hkl j, mul_zero]
 
 private lemma mul_submatrix_castLE_cols_eq {m n k : ℕ}
@@ -237,7 +242,7 @@ private lemma mul_submatrix_castLE_cols_eq {m n k : ℕ}
   · intro l _ hl
     have hkl : k ≤ (l : ℕ) := by
       by_contra hlt
-      exact hl (Finset.mem_image.mpr ⟨⟨l.1, by omega⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+      exact hl (Finset.mem_image.mpr ⟨⟨l.val, by omega⟩, Finset.mem_univ _, Fin.ext rfl⟩)
     have hlt : ((Fin.castLE hkn j : Fin n) : ℕ) < (l : ℕ) := by
       simp only [Fin.val_castLE]
       omega
@@ -316,12 +321,12 @@ theorem exists_cpqr_factorization {m n : ℕ} (A : Matrix (Fin m) (Fin n) 𝕜) 
         cases b using Fin.lastCases with
         | last =>
           exfalso
-          have : (Fin.last k : Fin (k + 1)).1 < a'.castSucc.1 := hba
+          have : (Fin.last k : Fin (k + 1)).val < a'.castSucc.val := hba
           simp only [Fin.val_last, Fin.val_castSucc] at this
           omega
         | cast b' =>
           have hlt : ((colIdx b'.castSucc : Fin n) : ℕ) < (rowIdx a'.castSucc : ℕ) := by
-            have hba' : b'.1 < a'.1 := hba
+            have hba' : b'.val < a'.val := hba
             simp only [rowIdx, colIdx, Fin.snoc_castSucc, Fin.val_castLE]
             exact hba'
           exact isUpperTrapezoidal_iff.mp hR_trap _ _ hlt
@@ -410,13 +415,13 @@ theorem exists_unitary_colBasis {m n : ℕ} (A : Matrix (Fin m) (Fin n) 𝕜) :
         (Q : Matrix (Fin m) (Fin m) 𝕜).submatrix id (Fin.castLE A.rank_le_height)
       let Q₂ : Matrix (Fin m) (Fin (m - A.rank)) 𝕜 :=
         (Q : Matrix (Fin m) (Fin m) 𝕜).submatrix id
-          (fun t : Fin (m - A.rank) ↦ ⟨A.rank + t.1, by omega⟩)
+          (fun t : Fin (m - A.rank) ↦ ⟨A.rank + t.val, by omega⟩)
       LinearMap.range Q₁.mulVecLin = LinearMap.range A.mulVecLin ∧
       Q₁ * Q₁ᴴ * A = A ∧ Q₂ᴴ * A = 0 := by
   obtain ⟨Q, hQ, R, π, -, hR_zero, -, -, hA⟩ := exists_cpqr_factorization A
   let Q₁ : Matrix (Fin m) (Fin A.rank) 𝕜 := Q.submatrix id (Fin.castLE A.rank_le_height)
   let Q₂ : Matrix (Fin m) (Fin (m - A.rank)) 𝕜 :=
-    Q.submatrix id (fun t : Fin (m - A.rank) ↦ ⟨A.rank + t.1, by omega⟩)
+    Q.submatrix id (fun t : Fin (m - A.rank) ↦ ⟨A.rank + t.val, by omega⟩)
   let R₁ : Matrix (Fin A.rank) (Fin n) 𝕜 := R.submatrix (Fin.castLE A.rank_le_height) id
   have hQ₁ : Q₁.IsUnitaryCols :=
     isUnitaryCols_submatrix_castLE_of_mem_unitaryGroup hQ A.rank_le_height
@@ -451,17 +456,17 @@ theorem exists_unitary_rowBasis {m n : ℕ} (A : Matrix (Fin m) (Fin n) 𝕜) :
         (Q_r : Matrix (Fin n) (Fin n) 𝕜).submatrix id (Fin.castLE A.rank_le_width)
       let Q_r2 : Matrix (Fin n) (Fin (n - A.rank)) 𝕜 :=
         (Q_r : Matrix (Fin n) (Fin n) 𝕜).submatrix id
-          (fun t : Fin (n - A.rank) ↦ ⟨A.rank + t.1, by omega⟩)
+          (fun t : Fin (n - A.rank) ↦ ⟨A.rank + t.val, by omega⟩)
       LinearMap.range Q_r1.mulVecLin = LinearMap.range Aᴴ.mulVecLin ∧
       A * Q_r1 * Q_r1ᴴ = A ∧ A * Q_r2 = 0 := by
   obtain ⟨Q_r, hQ_r, hrange, hproj, horth⟩ := exists_unitary_colBasis Aᴴ
   have hrk : Aᴴ.rank = A.rank := rank_conjTranspose_of_field A
   let Q₁H : Matrix (Fin n) (Fin Aᴴ.rank) 𝕜 := Q_r.submatrix id (Fin.castLE Aᴴ.rank_le_height)
   let Q₂H : Matrix (Fin n) (Fin (n - Aᴴ.rank)) 𝕜 :=
-    Q_r.submatrix id (fun t : Fin (n - Aᴴ.rank) ↦ ⟨Aᴴ.rank + t.1, by omega⟩)
+    Q_r.submatrix id (fun t : Fin (n - Aᴴ.rank) ↦ ⟨Aᴴ.rank + t.val, by omega⟩)
   let Q_r1 : Matrix (Fin n) (Fin A.rank) 𝕜 := Q_r.submatrix id (Fin.castLE A.rank_le_width)
   let Q_r2 : Matrix (Fin n) (Fin (n - A.rank)) 𝕜 :=
-    Q_r.submatrix id (fun t : Fin (n - A.rank) ↦ ⟨A.rank + t.1, by omega⟩)
+    Q_r.submatrix id (fun t : Fin (n - A.rank) ↦ ⟨A.rank + t.val, by omega⟩)
   have hrange' : LinearMap.range Q_r1.mulVecLin = LinearMap.range Aᴴ.mulVecLin := by
     rw [← hrange]
     ext v
@@ -542,7 +547,7 @@ theorem exists_cpqr_fin_two_three :
       by_contra h0
       have hrank0 : A.rank = 0 := by omega
       have hrange : LinearMap.range A.mulVecLin = ⊥ :=
-        Submodule.finrank_eq_zero.mp hrank0
+        Submodule.finrank_eq_zero.mp (A.finrank_range_mulVecLin.trans hrank0)
       have hmem : A *ᵥ Pi.single 1 1 ∈ LinearMap.range A.mulVecLin := ⟨Pi.single 1 1, rfl⟩
       rw [hrange, Submodule.mem_bot] at hmem
       have h01 := congrFun hmem 0
@@ -567,7 +572,7 @@ theorem exists_cpqr_fin_two_three :
   have hR_pos : ∀ i : Fin A.rank,
       0 < R (Fin.castLE A.rank_le_height i) (Fin.castLE A.rank_le_width i) := by
     intro i
-    have hi_val : i.1 = 0 := by have := i.isLt; omega
+    have hi_val : i.val = 0 := by have := i.isLt; omega
     have hi0 : (Fin.castLE A.rank_le_height i : Fin 2) = 0 := Fin.ext (by simp [hi_val])
     have hj0 : (Fin.castLE A.rank_le_width i : Fin 3) = 0 := Fin.ext (by simp [hi_val])
     rw [hi0, hj0]
@@ -607,7 +612,7 @@ theorem not_isUnit_unpivoted_qr_fin_two :
       by_contra h0
       have hrank0 : A.rank = 0 := by omega
       have hrange : LinearMap.range A.mulVecLin = ⊥ :=
-        Submodule.finrank_eq_zero.mp hrank0
+        Submodule.finrank_eq_zero.mp (A.finrank_range_mulVecLin.trans hrank0)
       have hmem : A *ᵥ Pi.single 1 1 ∈ LinearMap.range A.mulVecLin := ⟨Pi.single 1 1, rfl⟩
       rw [hrange, Submodule.mem_bot] at hmem
       have h01 := congrFun hmem 0
@@ -628,8 +633,8 @@ theorem not_isUnit_unpivoted_qr_fin_two :
     (isUnit_iff_isUnit_det _).mp hunit
   have hzero : R.submatrix (Fin.castLE A.rank_le_height) (Fin.castLE A.rank_le_width) = 0 := by
     ext i j
-    have hi_val : i.1 = 0 := by have := i.isLt; omega
-    have hj_val : j.1 = 0 := by have := j.isLt; omega
+    have hi_val : i.val = 0 := by have := i.isLt; omega
+    have hj_val : j.val = 0 := by have := j.isLt; omega
     have hi : (Fin.castLE A.rank_le_height i : Fin 2) = 0 := Fin.ext (by simp [hi_val])
     have hj : (Fin.castLE A.rank_le_width j : Fin 2) = 0 := Fin.ext (by simp [hj_val])
     rw [submatrix_apply, hi, hj, hR00]

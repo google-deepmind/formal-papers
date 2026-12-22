@@ -60,7 +60,7 @@ This module develops the filtration-enlargement calculus for a nonnegative rando
   `defaultFiltration_le_progressiveEnlargement`, `isStoppingTime_progressiveEnlargement`,
   `progressiveEnlargement_le_of_isStoppingTime`, `isImmersed_progressiveEnlargement_left_of_indep`,
   `isImmersed_progressiveEnlargement_right_of_indep`,
-  `isStronglyOrthogonalMartingales_join₂_of_indep`,
+  `isStronglyOrthogonalMartingales_sup_of_indep`,
   `isStronglyOrthogonalMartingales_progressiveEnlargement_of_indep`.
 * `PaperLib.Probability.compensatedDefaultProcess`, `compensatedDefaultProcess_def`,
   `compensatedDefaultProcess_of_lt`, `compensatedDefaultProcess_of_le`,
@@ -297,12 +297,12 @@ theorem defaultFiltration_le_of_isStoppingTime {τ : Ω → ℝ≥0} (hτ : Meas
 time `τ`. -/
 def progressiveEnlargement (ℱ : Filtration ℝ≥0 mΩ) {τ : Ω → ℝ≥0} (hτ : Measurable τ) :
     Filtration ℝ≥0 mΩ :=
-  ℱ.join₂ (defaultFiltration hτ)
+  ℱ ⊔ defaultFiltration hτ
 
 /-- Definitional expansion of `progressiveEnlargement`. -/
 theorem progressiveEnlargement_def (ℱ : Filtration ℝ≥0 mΩ) {τ : Ω → ℝ≥0}
     (hτ : Measurable τ) :
-    progressiveEnlargement ℱ hτ = ℱ.join₂ (defaultFiltration hτ) := by rfl
+    progressiveEnlargement ℱ hτ = ℱ ⊔ defaultFiltration hτ := by rfl
 
 @[simp, grind =]
 theorem progressiveEnlargement_apply (ℱ : Filtration ℝ≥0 mΩ) {τ : Ω → ℝ≥0}
@@ -310,13 +310,13 @@ theorem progressiveEnlargement_apply (ℱ : Filtration ℝ≥0 mΩ) {τ : Ω →
     progressiveEnlargement ℱ hτ t = ℱ t ⊔ defaultFiltration hτ t := by rfl
 
 theorem le_progressiveEnlargement_left (ℱ : Filtration ℝ≥0 mΩ) {τ : Ω → ℝ≥0}
-    (hτ : Measurable τ) : ℱ ≤ progressiveEnlargement ℱ hτ := by
-  exact ℱ.le_join₂_left (defaultFiltration hτ)
+    (hτ : Measurable τ) : ℱ ≤ progressiveEnlargement ℱ hτ :=
+  le_sup_left
 
 theorem defaultFiltration_le_progressiveEnlargement (ℱ : Filtration ℝ≥0 mΩ)
     {τ : Ω → ℝ≥0} (hτ : Measurable τ) :
-    defaultFiltration hτ ≤ progressiveEnlargement ℱ hτ := by
-  exact ℱ.le_join₂_right (defaultFiltration hτ)
+    defaultFiltration hτ ≤ progressiveEnlargement ℱ hτ :=
+  le_sup_right
 
 /-- `τ` is a stopping time for the progressive enlargement `progressiveEnlargement ℱ hτ`. -/
 theorem isStoppingTime_progressiveEnlargement (ℱ : Filtration ℝ≥0 mΩ) {τ : Ω → ℝ≥0}
@@ -329,42 +329,40 @@ stopping time. -/
 theorem progressiveEnlargement_le_of_isStoppingTime {ℱ 𝒢 : Filtration ℝ≥0 mΩ}
     {τ : Ω → ℝ≥0} (hτ : Measurable τ) (hℱ : ℱ ≤ 𝒢)
     (hstop : IsStoppingTime 𝒢 (fun ω ↦ (τ ω : WithTop ℝ≥0))) :
-    progressiveEnlargement ℱ hτ ≤ 𝒢 := by
-  exact Filtration.join₂_le hℱ (defaultFiltration_le_of_isStoppingTime hτ hstop)
+    progressiveEnlargement ℱ hτ ≤ 𝒢 :=
+  sup_le hℱ (defaultFiltration_le_of_isStoppingTime hτ hstop)
 
 /-- Under independence of `ℱ` and `defaultFiltration hτ`, `ℱ` is immersed in the progressive
 enlargement `progressiveEnlargement ℱ hτ`. -/
 theorem isImmersed_progressiveEnlargement_left_of_indep {ℱ : Filtration ℝ≥0 mΩ} {P : Measure Ω}
     [IsFiniteMeasure P] {τ : Ω → ℝ≥0} (hτ : Measurable τ)
     (hInd : Indep (⨆ s, ℱ s) (⨆ s, defaultFiltration hτ s) P) :
-    IsImmersed ℱ (progressiveEnlargement ℱ hτ) P := by
-  exact isImmersed_join₂_left_of_indep hInd
+    IsImmersed ℱ (progressiveEnlargement ℱ hτ) P :=
+  isImmersed_sup_left_of_indep hInd
 
 /-- Under independence of `ℱ` and `defaultFiltration hτ`, `defaultFiltration hτ` is immersed in
 `progressiveEnlargement ℱ hτ`. -/
 theorem isImmersed_progressiveEnlargement_right_of_indep {ℱ : Filtration ℝ≥0 mΩ} {P : Measure Ω}
     [IsFiniteMeasure P] {τ : Ω → ℝ≥0} (hτ : Measurable τ)
     (hInd : Indep (⨆ s, ℱ s) (⨆ s, defaultFiltration hτ s) P) :
-    IsImmersed (defaultFiltration hτ) (progressiveEnlargement ℱ hτ) P := by
-  exact isImmersed_join₂_right_of_indep hInd
+    IsImmersed (defaultFiltration hτ) (progressiveEnlargement ℱ hτ) P :=
+  isImmersed_sup_right_of_indep hInd
 
 /-- Any two `L²`-martingales `M` and `N` adapted to independent filtrations `ℱ` and `ℋ` are
-strongly orthogonal under the joined filtration `ℱ.join₂ ℋ`, provided either `t₀` is a global lower
+strongly orthogonal under the joined filtration `ℱ ⊔ ℋ`, provided either `t₀` is a global lower
 bound on `I` or the initial product `M t₀ * N t₀` vanishes pointwise. -/
-theorem isStronglyOrthogonalMartingales_join₂_of_indep {I : Type*} [Preorder I]
+theorem isStronglyOrthogonalMartingales_sup_of_indep {I : Type*} [Preorder I]
     {ℱ ℋ : Filtration I mΩ} {P : Measure Ω} [IsProbabilityMeasure P]
     (hInd : Indep (⨆ s, ℱ s) (⨆ s, ℋ s) P) {t₀ : I} {M N : I → Ω → ℝ}
     (ht₀ : (∀ t, t₀ ≤ t) ∨ ∀ ω, M t₀ ω * N t₀ ω = 0)
     (hM : IsL2Martingale ℱ P M) (hN : IsL2Martingale ℋ P N) :
-    IsStronglyOrthogonalMartingales (ℱ.join₂ ℋ) P t₀ M N := by
-  have hMJ : IsL2Martingale (ℱ.join₂ ℋ) P M :=
-    ⟨hM.1.join₂_left_of_indep hInd, hM.2⟩
-  have hNJ : IsL2Martingale (ℱ.join₂ ℋ) P N :=
-    ⟨hN.1.join₂_right_of_indep hInd, hN.2⟩
-  have hprod : Martingale (fun t ω ↦ M t ω * N t ω) (ℱ.join₂ ℋ) P := by
-    have hadp : StronglyAdapted (ℱ.join₂ ℋ) (fun t ω ↦ M t ω * N t ω) := fun t ↦
-      ((hM.1.stronglyAdapted t).mono (Filtration.le_join₂_left ℱ ℋ t)).mul
-        ((hN.1.stronglyAdapted t).mono (Filtration.le_join₂_right ℱ ℋ t))
+    IsStronglyOrthogonalMartingales (ℱ ⊔ ℋ) P t₀ M N := by
+  have hMJ : IsL2Martingale (ℱ ⊔ ℋ) P M := ⟨hM.1.sup_left_of_indep hInd, hM.2⟩
+  have hNJ : IsL2Martingale (ℱ ⊔ ℋ) P N := ⟨hN.1.sup_right_of_indep hInd, hN.2⟩
+  have hprod : Martingale (fun t ω ↦ M t ω * N t ω) (ℱ ⊔ ℋ) P := by
+    have hadp : StronglyAdapted (ℱ ⊔ ℋ) (fun t ω ↦ M t ω * N t ω) := fun t ↦
+      ((hM.1.stronglyAdapted t).mono (le_sup_left (a := ℱ) (b := ℋ) t)).mul
+        ((hN.1.stronglyAdapted t).mono (le_sup_right (a := ℱ) (b := ℋ) t))
     rw [hadp.martingale_iff_setIntegral_eq fun t ↦ (hM.2 t).integrable_mul (hN.2 t)]
     intro s t hst S hS
     have hrect : ∀ A B, MeasurableSet[ℱ s] A → MeasurableSet[ℋ s] B →
@@ -390,31 +388,33 @@ theorem isStronglyOrthogonalMartingales_join₂_of_indep {I : Type*} [Preorder I
       rw [hmul t, hmul s, hM.1.setIntegral_eq hst hA, hN.1.setIntegral_eq hst hB]
     have hMt_int : Integrable (fun ω ↦ M t ω * N t ω) P := (hM.2 t).integrable_mul (hN.2 t)
     have hMs_int : Integrable (fun ω ↦ M s ω * N s ω) P := (hM.2 s).integrable_mul (hN.2 s)
-    have hdiff_int : Integrable (fun ω ↦ M t ω * N t ω - M s ω * N s ω) P := hMt_int.sub hMs_int
-    have hdiff0 : ∫ ω in S, (M t ω * N t ω - M s ω * N s ω) ∂P = 0 := by
-      refine MeasurableSpace.induction_on_inter (m := ℱ.join₂ ℋ s)
-        (C := fun E _ ↦ ∫ ω in E, (M t ω * N t ω - M s ω * N s ω) ∂P = 0)
-        (ℱ.join₂_eq_generateFrom_measurableRectangles₂ ℋ s)
-        (ℱ.isPiSystem_measurableRectangles₂ ℋ s) (by simp)
-        (by rintro _ ⟨A, B, hA, hB, rfl⟩
-            rw [integral_sub hMt_int.integrableOn hMs_int.integrableOn, hrect A B hA hB, sub_self])
-        (fun E hEm hE ↦ by
-          have huniv : ∫ ω, (M t ω * N t ω - M s ω * N s ω) ∂P = 0 := by
-            have := hrect Set.univ Set.univ MeasurableSet.univ MeasurableSet.univ
-            simp only [Set.inter_univ, Measure.restrict_univ] at this
-            rw [integral_sub hMt_int hMs_int, this, sub_self]
-          linarith [integral_add_compl ((ℱ.join₂ ℋ).le s E hEm) hdiff_int])
-        (fun Eseq hdisj hEm hE ↦ by
-          have hsum := hasSum_integral_iUnion (fun n ↦ (ℱ.join₂ ℋ).le s (Eseq n) (hEm n))
-            hdisj hdiff_int.integrableOn
-          simp only [hE] at hsum; exact (hasSum_zero.unique hsum).symm) S hS
-    have hsub := integral_sub (μ := P.restrict S) hMt_int.integrableOn hMs_int.integrableOn
-    linarith
+    let R : Set (Set Ω) := {E | ∃ A B, MeasurableSet[ℱ s] A ∧ MeasurableSet[ℋ s] B ∧ E = A ∩ B}
+    refine Eq.symm <| MeasurableSpace.induction_on_inter (m := (ℱ ⊔ ℋ) s) (s := R)
+      (C := fun E _ ↦ ∫ ω in E, M t ω * N t ω ∂P = ∫ ω in E, M s ω * N s ω ∂P)
+      (le_antisymm (sup_le
+          (fun A hA ↦ .basic _ ⟨A, univ, hA, .univ, (inter_univ A).symm⟩)
+          (fun B hB ↦ .basic _ ⟨univ, B, .univ, hB, (univ_inter B).symm⟩))
+        (generateFrom_le fun _ ⟨_, _, hA, hB, hE⟩ ↦ hE ▸
+          (le_sup_left (a := ℱ s) (b := ℋ s) _ hA).inter (le_sup_right (a := ℱ s) (b := ℋ s) _ hB)))
+      (fun _ ⟨A₁, B₁, hA₁, hB₁, h1⟩ _ ⟨A₂, B₂, hA₂, hB₂, h2⟩ _ ↦
+        ⟨A₁ ∩ A₂, B₁ ∩ B₂, hA₁.inter hA₂, hB₁.inter hB₂, by rw [h1, h2, inter_inter_inter_comm]⟩)
+      (by simp) (by rintro _ ⟨A, B, hA, hB, rfl⟩; exact hrect A B hA hB)
+      (fun E hEm hE ↦ by
+        have huniv := hrect univ univ .univ .univ
+        simp only [inter_univ, Measure.restrict_univ] at huniv
+        linarith [integral_add_compl ((ℱ ⊔ ℋ).le s E hEm) hMt_int,
+          integral_add_compl ((ℱ ⊔ ℋ).le s E hEm) hMs_int])
+      (fun Eseq hdisj hEm hE ↦ by
+        have h1 := hasSum_integral_iUnion (fun n ↦ (ℱ ⊔ ℋ).le s (Eseq n) (hEm n))
+          hdisj hMt_int.integrableOn
+        simp only [hE] at h1
+        exact h1.unique (hasSum_integral_iUnion (fun n ↦ (ℱ ⊔ ℋ).le s (Eseq n) (hEm n))
+          hdisj hMs_int.integrableOn)) S hS
   refine ⟨hMJ, hNJ, ?_⟩
   rcases ht₀ with hle | h0
-  · have hconst : Martingale (fun _ ω ↦ M t₀ ω * N t₀ ω) (ℱ.join₂ ℋ) P := by
-      have hadp : StronglyAdapted (ℱ.join₂ ℋ) (fun _ ω ↦ M t₀ ω * N t₀ ω) := fun t ↦
-        (hprod.stronglyMeasurable t₀).mono ((ℱ.join₂ ℋ).mono (hle t))
+  · have hconst : Martingale (fun _ ω ↦ M t₀ ω * N t₀ ω) (ℱ ⊔ ℋ) P := by
+      have hadp : StronglyAdapted (ℱ ⊔ ℋ) (fun _ ω ↦ M t₀ ω * N t₀ ω) := fun t ↦
+        (hprod.stronglyMeasurable t₀).mono ((ℱ ⊔ ℋ).mono (hle t))
       rw [hadp.martingale_iff_setIntegral_eq fun _ ↦ (hM.2 t₀).integrable_mul (hN.2 t₀)]
       intro _ _ _ _ _; rfl
     exact hprod.sub hconst
@@ -428,8 +428,8 @@ theorem isStronglyOrthogonalMartingales_progressiveEnlargement_of_indep
     (hτ : Measurable τ) (hInd : Indep (⨆ s, ℱ s) (⨆ s, defaultFiltration hτ s) Q)
     {M N : ℝ≥0 → Ω → ℝ} (hM : IsL2Martingale ℱ Q M)
     (hN : IsL2Martingale (defaultFiltration hτ) Q N) :
-    IsStronglyOrthogonalMartingales (progressiveEnlargement ℱ hτ) Q 0 M N := by
-  exact isStronglyOrthogonalMartingales_join₂_of_indep hInd (Or.inl fun _ ↦ bot_le) hM hN
+    IsStronglyOrthogonalMartingales (progressiveEnlargement ℱ hτ) Q 0 M N :=
+  isStronglyOrthogonalMartingales_sup_of_indep hInd (Or.inl fun _ ↦ bot_le) hM hN
 
 end DefaultFiltration
 
@@ -1381,7 +1381,7 @@ theorem exists_progressiveEnlargement_immersed_and_stronglyOrthogonal :
       exact (Measurable.of_discrete.comp (comap_measurable _)).stronglyMeasurable
     · rw [show N t = 0 from funext fun ω ↦ by simp [N, ht]]; exact stronglyMeasurable_const
   have hM_mg : Martingale M coinRefFiltration fairCoinPairMeasure := by
-    refine ⟨hM_sa, fun s t hst ↦ ?_⟩
+    refine ⟨hM_sa, fun {s t} hst ↦ ?_⟩
     by_cases hs : 1 ≤ s
     · rw [show M t = M s from funext fun ω ↦ by simp [M, hs, hs.trans hst],
         condExp_of_stronglyMeasurable (coinRefFiltration.le s) (hM_sa s) Integrable.of_finite]
@@ -1393,7 +1393,7 @@ theorem exists_progressiveEnlargement_immersed_and_stronglyOrthogonal :
           twoCoinMeasure_integral_eval_rademacher 0]; rfl
       · rw [show M t = fun _ ↦ (0 : ℝ) from funext fun ω ↦ by simp [M, ht], integral_zero]; rfl
   have hN_mg : Martingale N (defaultFiltration measurable_coinDefaultTime) fairCoinPairMeasure := by
-    refine ⟨hN_sa, fun s t hst ↦ ?_⟩
+    refine ⟨hN_sa, fun {s t} hst ↦ ?_⟩
     by_cases hs : 1 ≤ s
     · rw [show N t = N s from funext fun ω ↦ by simp [N, hs, hs.trans hst],
         condExp_of_stronglyMeasurable ((defaultFiltration measurable_coinDefaultTime).le s)

@@ -34,6 +34,11 @@ Extensions to the canonical vertex-coloring $k$-edge-weighting API of
   `SimpleGraph.hasNoIsolatedEdge_of_edgeSet_empty`, `SimpleGraph.hasNoIsolatedEdge_bot`.
 - **Path witness**: `SimpleGraph.hasNoIsolatedEdge_pathGraph_three` and
   `SimpleGraph.hasVertexColoringWeighting_pathGraph_three_one`.
+
+## References
+
+* Ralph Keusch, *A solution to the 1-2-3 conjecture*, arXiv:2303.02611 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -141,7 +146,7 @@ private lemma ncard_supp_eq_two_iff_nonempty_iso_top_fin2 (C : G.ConnectedCompon
     have hvC : v ∈ C.supp := hC ▸ Set.mem_insert_of_mem u (Set.mem_singleton v)
     have hadj : G.Adj u v := adj_of_supp_eq_pair huv hC
     let e : C.supp ≃ Fin 2 :=
-      { toFun := fun x ↦ if x.1 = u then 0 else 1
+      { toFun := fun x ↦ if x.val = u then 0 else 1
         invFun := fun i ↦ if i = 0 then ⟨u, huC⟩ else ⟨v, hvC⟩
         left_inv := fun ⟨x, hx⟩ ↦ by
           have hx' : x = u ∨ x = v := by simpa [hC] using hx
@@ -154,13 +159,13 @@ private lemma ncard_supp_eq_two_iff_nonempty_iso_top_fin2 (C : G.ConnectedCompon
           · simp [huv.symm] }
     refine ⟨⟨e, ?_⟩⟩
     intro x y
-    change e x ≠ e y ↔ G.Adj x.1 y.1
+    change e x ≠ e y ↔ G.Adj x.val y.val
     rw [e.injective.ne_iff]
     constructor
     · intro hxy
-      have hx' : x.1 = u ∨ x.1 = v := by simpa [hC] using x.2
-      have hy' : y.1 = u ∨ y.1 = v := by simpa [hC] using y.2
-      have hne : x.1 ≠ y.1 := fun h ↦ hxy (Subtype.ext h)
+      have hx' : x.val = u ∨ x.val = v := by simpa [hC] using x.property
+      have hy' : y.val = u ∨ y.val = v := by simpa [hC] using y.property
+      have hne : x.val ≠ y.val := fun h ↦ hxy (Subtype.ext h)
       rcases hx' with hx | hx <;> rcases hy' with hy | hy
       · exact absurd (hx.trans hy.symm) hne
       · rw [hx, hy]; exact hadj

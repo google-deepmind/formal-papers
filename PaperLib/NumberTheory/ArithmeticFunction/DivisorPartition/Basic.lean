@@ -61,6 +61,11 @@ functions under standard Lean axioms:
 `Nat.distinctDivisorChainCount_eq_sum_divisors_strict`, `Nat.strictDivisorChainCount_prime`,
 `Nat.divisorChainCount_pos`, `Nat.divisorChainCount_monotone`, `Nat.divisorChainCount_lt_succ`,
 `Nat.divisorChainCount_strictMono_of_one_lt`.
+
+## References
+
+* Noah Lebowitz-Lockard, *On a theorem of Erdős and Loxton*, arXiv:2504.03446 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -107,10 +112,10 @@ instance instDecidablePredIsDivisorChain {n : ℕ} :
     DecidablePred (IsDivisorChain (n := n)) := fun p ↦
   decidable_of_iff
     (∀ i : Fin ((p.parts.sort (· ≥ ·)).length - 1),
-      (p.parts.sort (· ≥ ·))[i.1 + 1] ∣ (p.parts.sort (· ≥ ·))[i.1])
+      (p.parts.sort (· ≥ ·))[i.val + 1] ∣ (p.parts.sort (· ≥ ·))[i.val])
     (by
       rw [isDivisorChain_iff, List.isChain_iff_getElem]
-      exact ⟨fun h i hi ↦ h ⟨i, by omega⟩, fun h i ↦ h i.1 (by omega)⟩)
+      exact ⟨fun h i hi ↦ h ⟨i, by omega⟩, fun h i ↦ h i.val (by omega)⟩)
 
 /-- The unique partition of `0` is a divisor-chain partition. -/
 @[simp] theorem isDivisorChain_zero (p : Nat.Partition 0) : p.IsDivisorChain := by
@@ -405,7 +410,7 @@ theorem distinctDivisorChainCount_eq_add {n : ℕ} (hn : 1 ≤ n) :
   rw [hsplit]; congr 1
   refine Finset.card_nbij'
     (fun p ↦ if hp : 1 ∈ p.parts then partitionWithPartEquiv (by decide) hn ⟨p, hp⟩ else default)
-    (fun q ↦ ((partitionWithPartEquiv (by decide) hn).symm q).1) ?_ ?_ ?_ ?_
+    (fun q ↦ ((partitionWithPartEquiv (by decide) hn).symm q).val) ?_ ?_ ?_ ?_
   · intro p hp
     rcases mem_filter.1 (mem_coe.1 hp) with ⟨hp_dist, hp1⟩
     dsimp only; rw [dite_eq_left hp1, mem_coe, mem_strictDivisorChainPartitions]
@@ -418,8 +423,8 @@ theorem distinctDivisorChainCount_eq_add {n : ℕ} (hn : 1 ≤ n) :
     rw [mem_distinctDivisorChainPartitions, isDistinctDivisorChain_iff] at hp_dist
     exact ⟨⟨(hnod.1 hp_dist.1).2, hc.1 hp_dist.2⟩, (hnod.1 hp_dist.1).1⟩
   · intro q hq; rw [mem_coe, mem_strictDivisorChainPartitions] at hq
-    set p := ((partitionWithPartEquiv (by decide : 1 ≤ 1) hn).symm q).1
-    have hp1 : 1 ∈ p.parts := ((partitionWithPartEquiv (by decide : 1 ≤ 1) hn).symm q).2
+    set p := ((partitionWithPartEquiv (by decide : 1 ≤ 1) hn).symm q).val
+    have hp1 : 1 ∈ p.parts := ((partitionWithPartEquiv (by decide : 1 ≤ 1) hn).symm q).property
     have hparts : p.parts = 1 ::ₘ q.parts := by simp [p]
     dsimp only; rw [mem_coe, mem_filter, mem_distinctDivisorChainPartitions,
       isDistinctDivisorChain_iff]
@@ -431,8 +436,8 @@ theorem distinctDivisorChainCount_eq_add {n : ℕ} (hn : 1 ≤ n) :
     dsimp only; rw [dite_eq_left hp1]
     exact congrArg Subtype.val ((partitionWithPartEquiv (by decide : 1 ≤ 1) hn).left_inv ⟨p, hp1⟩)
   · intro q _
-    have hp1 : 1 ∈ ((partitionWithPartEquiv (by decide : 1 ≤ 1) hn).symm q).1.parts :=
-      ((partitionWithPartEquiv (by decide : 1 ≤ 1) hn).symm q).2
+    have hp1 : 1 ∈ ((partitionWithPartEquiv (by decide : 1 ≤ 1) hn).symm q).val.parts :=
+      ((partitionWithPartEquiv (by decide : 1 ≤ 1) hn).symm q).property
     dsimp only; rw [dite_eq_left hp1]
     exact (partitionWithPartEquiv (by decide : 1 ≤ 1) hn).right_inv q
 

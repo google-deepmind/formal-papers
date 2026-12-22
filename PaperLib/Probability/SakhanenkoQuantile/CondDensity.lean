@@ -55,6 +55,11 @@ random variables:
   `ProbabilityTheory.compProd_smoothCondKernel_eq`,
   `ProbabilityTheory.condDistrib_ae_eq_smoothCondKernel`: 2D Fubini change-of-variables, exact
   composition-product identity, and almost-everywhere identification with `condDistrib`.
+
+## References
+
+* Ion Grama, Michael Nussbaum, *A functional Hungarian construction for sums of independent
+  random variables*, arXiv:2412.15043 (2002) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -107,16 +112,12 @@ lemma condQuantileMap_def (κ : Kernel ℝ ℝ) (vV : ℝ≥0) (x₀ v₀ : ℝ)
 Gaussian variance `vV ≠ 0`. -/
 @[fun_prop]
 theorem measurable_condQuantileMap (κ : Kernel ℝ ℝ) [IsMarkovKernel κ]
-    {vV : ℝ≥0} (hvV : vV ≠ 0) :
+    {vV : ℝ≥0} (_hvV : vV ≠ 0) :
     Measurable (fun p : ℝ × ℝ ↦ condQuantileMap κ vV p.1 p.2) := by
-  let u : ℝ → Ioo (0 : ℝ) 1 := fun v₀ ↦
-    ⟨cdf (gaussianReal 0 vV) v₀,
-      TauCeti.Probability.cdf_gaussianReal_pos 0 hvV v₀,
-      TauCeti.Probability.cdf_gaussianReal_lt_one 0 hvV v₀⟩
-  have hu : Measurable u := ((cdf (gaussianReal 0 vV)).mono.measurable).subtype_mk
   have hfam := Measure.measurable_quantile_cdf_family κ κ.measurable
     fun x₀ ↦ IsMarkovKernel.isProbabilityMeasure x₀
-  exact hfam.comp (measurable_fst.prodMk (hu.comp measurable_snd))
+  exact hfam.comp (measurable_fst.prodMk
+    ((cdf (gaussianReal 0 vV)).mono.measurable.comp measurable_snd))
 
 /-- On each fiber `x₀ : ℝ`, `condQuantileMap κ vV x₀` pushes `gaussianReal 0 vV` (`vV ≠ 0`)
 forward to `κ x₀`. -/

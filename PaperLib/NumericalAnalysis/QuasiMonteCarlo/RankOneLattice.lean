@@ -28,6 +28,12 @@ tail-average decay estimates.
   `QMC.tsum_korobovWeight_inv_rpow_le_korobovC`: Korobov weight summability and zeta-product bound.
 - `QMC.korobovFreqSet`, `QMC.korobovFreqSet_card_bounds`, `QMC.korobovFreqSet_tail_average_le`:
   finite Korobov frequency level sets, two-sided cardinality bounds, and tail-average decay.
+
+## References
+
+* Felix Bartel, Alexander D. Gilbert, Frances Y. Kuo, Ian H. Sloan, *Minimal Subsampled Rank-1
+  Lattices for Multivariate Approximation with Optimal Convergence Rate*, arXiv:2506.07729
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -114,9 +120,9 @@ theorem mFourier_rankOneLatticePoint (n : ℕ) (h z : Fin d → ℤ) (k : ℕ) :
     UnitAddTorus.mFourier h (rankOneLatticePoint n z k) =
       Complex.exp (2 * Real.pi * Complex.I * (k : ℂ) * (intDot h z : ℂ) / (n : ℂ)) := by
   rw [UnitAddTorus.mFourier, ContinuousMap.coe_mk]
-  have hcoord : ∀ j : Fin d, fourier (h j) (rankOneLatticePoint n z k j) =
+  have hcoord : ∀ j : Fin d, AddCircle.fourier (h j) (rankOneLatticePoint n z k j) =
       Complex.exp (2 * Real.pi * Complex.I * (k : ℂ) * ((h j * z j : ℤ) : ℂ) / (n : ℂ)) :=
-    fun j ↦ by rw [rankOneLatticePoint_apply, fourier_coe_apply]; push_cast; congr 1; ring
+    fun j ↦ by rw [rankOneLatticePoint_apply, AddCircle.fourier_coe_apply]; push_cast; congr 1; ring
   simp_rw [hcoord, ← Complex.exp_sum, intDot]; congr 1; push_cast; rw [mul_sum, sum_div]
 
 /-- Character orthogonality for one-dimensional discrete complex exponentials of period `n > 0`. -/
@@ -130,7 +136,7 @@ theorem avg_exp_rankOneLattice {n : ℕ} (hn : 0 < n) (m : ℤ) :
       ∑ k ∈ range n, ω ^ k := by
     rw [Fin.sum_univ_eq_sum_range (fun k : ℕ ↦
       Complex.exp (2 * Real.pi * Complex.I * (k : ℂ) * (m : ℂ) / (n : ℂ)))]
-    exact sum_congr rfl fun k _ ↦ by rw [← Complex.exp_nat_mul]; congr 1; ring
+    exact sum_congr rfl fun k _ ↦ by rw [← Complex.exp_natCast_mul]; congr 1; ring
   rw [hsum]; split_ifs with hdvd
   · rcases hdvd with ⟨q, rfl⟩
     have hω : ω = 1 := by
@@ -149,7 +155,7 @@ theorem avg_exp_rankOneLattice {n : ℕ} (hn : 0 < n) (m : ℤ) :
         push_cast; rw [← hq', mul_div_cancel₀ _ hnC])⟩
     rw [geom_sum_eq hω_ne]
     have hωn : ω ^ n = 1 := by
-      rw [← Complex.exp_nat_mul, show (n : ℂ) * (2 * Real.pi * Complex.I * (m : ℂ) / (n : ℂ)) =
+      rw [← Complex.exp_natCast_mul, show (n : ℂ) * (2 * Real.pi * Complex.I * (m : ℂ) / (n : ℂ)) =
         (m : ℂ) * (2 * Real.pi * Complex.I) by field_simp [hnC]]
       exact Complex.exp_int_mul_two_pi_mul_I m
     simp [hωn]
@@ -699,22 +705,23 @@ theorem korobovFreqSet_tail_average_le {α M lam : ℝ} {γ : Finset (Fin d) →
           exact le_total (korobovWeight α γ a) (korobovWeight α γ b))
         F'.toList).imp fun h ↦ by simpa [cmp] using h
     have hsum_L : ∑ h ∈ F', (korobovWeight α γ h)⁻¹ =
-        ∑ j : Fin L.length, (korobovWeight α γ L[j.1])⁻¹ :=
-      (sum_bij (fun (j : Fin L.length) _ ↦ L[j.1])
-        (fun j _ ↦ mem_toList.1 (hperm.subset (List.getElem_mem j.2)))
+        ∑ j : Fin L.length, (korobovWeight α γ L[j.val])⁻¹ :=
+      (sum_bij (fun (j : Fin L.length) _ ↦ L[j.val])
+        (fun j _ ↦ mem_toList.1 (hperm.subset (List.getElem_mem j.isLt)))
         (fun _ _ _ _ heq ↦ Fin.ext ((List.Nodup.getElem_inj_iff hnodup).1 heq))
         (fun x hx ↦ by
           rcases List.mem_iff_getElem.1 (hperm.mem_iff.2 (mem_toList.2 hx)) with ⟨i, hi, rfl⟩
           exact ⟨⟨i, hi⟩, mem_univ _, rfl⟩) (fun _ _ ↦ rfl)).symm
     have hterm_j : ∀ j : Fin L.length,
-        (korobovWeight α γ L[j.1])⁻¹ ≤ C ^ lam⁻¹ * ((K + j.1 + 1 : ℕ) : ℝ) ^ (-lam⁻¹) := by
-      intro j; set t : ℝ := korobovWeight α γ L[j.1]
+        (korobovWeight α γ L[j.val])⁻¹ ≤ C ^ lam⁻¹ * ((K + j.val + 1 : ℕ) : ℝ) ^ (-lam⁻¹) := by
+      intro j; set t : ℝ := korobovWeight α γ L[j.val]
       have ht_pos : 0 < t := korobovWeight_pos hγ _
       have hM_lt : M < t := lt_of_not_ge fun hle ↦ (mem_filter.1
-        (mem_toList.1 (hperm.subset (List.getElem_mem j.2)))).2 ((mem_korobovFreqSet hα0 hγ).2 hle)
-      let pref : Finset (Fin d → ℤ) := (range (j.1 + 1)).attach.image fun i ↦
-        L[i.1]'(by have := mem_range.1 i.2; omega)
-      have hpref_card : pref.card = j.1 + 1 := by
+        (mem_toList.1 (hperm.subset (List.getElem_mem j.isLt)))).2
+          ((mem_korobovFreqSet hα0 hγ).2 hle)
+      let pref : Finset (Fin d → ℤ) := (range (j.val + 1)).attach.image fun i ↦
+        L[i.val]'(by have := mem_range.1 i.property; omega)
+      have hpref_card : pref.card = j.val + 1 := by
         rw [card_image_of_injective _ fun _ _ heq ↦
           Subtype.ext ((List.Nodup.getElem_inj_iff hnodup).1 heq)]; simp
       have hdisj : Disjoint A pref := disjoint_left.2 fun x hxA hxP ↦ by
@@ -724,28 +731,28 @@ theorem korobovFreqSet_tail_average_le {α M lam : ℝ} {γ : Finset (Fin d) →
         rw [mem_korobovFreqSet hα0 hγ]; rcases mem_union.1 hx with hxA | hxP
         · exact le_trans ((mem_korobovFreqSet hα0 hγ).1 hxA) hM_lt.le
         · rcases mem_image.1 hxP with ⟨i, _, rfl⟩
-          rcases eq_or_lt_of_le (Nat.lt_succ_iff.1 (mem_range.1 i.2)) with heq | hlt
+          rcases eq_or_lt_of_le (Nat.lt_succ_iff.1 (mem_range.1 i.property)) with heq | hlt
           · simp [t, heq]
-          · exact List.pairwise_iff_getElem.1 hpair i.1 j.1 (by omega) j.2 hlt
-      have hcard_le : ((K + j.1 + 1 : ℕ) : ℝ) ≤ C * t ^ lam := by
-        have hN : K + j.1 + 1 ≤ (korobovFreqSet α γ t).card := by
+          · exact List.pairwise_iff_getElem.1 hpair i.val j.val (by omega) j.isLt hlt
+      have hcard_le : ((K + j.val + 1 : ℕ) : ℝ) ≤ C * t ^ lam := by
+        have hN : K + j.val + 1 ≤ (korobovFreqSet α γ t).card := by
           have := card_le_card hsub; rw [card_union_of_disjoint hdisj, hpref_card] at this; omega
         exact le_trans (by exact_mod_cast hN) (korobovFreqSet_card_le hα0 hγ ht_pos hlam0 hβ)
-      have ht_ge : (((K + j.1 + 1 : ℕ) : ℝ) / C) ^ lam⁻¹ ≤ t := by
+      have ht_ge : (((K + j.val + 1 : ℕ) : ℝ) / C) ^ lam⁻¹ ≤ t := by
         have h1 := Real.rpow_le_rpow (by positivity)
-          ((div_le_iff₀ hC_pos).2 (by linarith) : ((K + j.1 + 1 : ℕ) : ℝ) / C ≤ t ^ lam)
+          ((div_le_iff₀ hC_pos).2 (by linarith) : ((K + j.val + 1 : ℕ) : ℝ) / C ≤ t ^ lam)
           (inv_nonneg.2 hlam0.le)
         rwa [← Real.rpow_mul ht_pos.le, mul_inv_cancel₀ hlam0.ne', Real.rpow_one] at h1
       calc
-        t⁻¹ ≤ ((((K + j.1 + 1 : ℕ) : ℝ) / C) ^ lam⁻¹)⁻¹ :=
+        t⁻¹ ≤ ((((K + j.val + 1 : ℕ) : ℝ) / C) ^ lam⁻¹)⁻¹ :=
             inv_anti₀ (Real.rpow_pos_of_pos (by positivity) _) ht_ge
-        _ = C ^ lam⁻¹ * ((K + j.1 + 1 : ℕ) : ℝ) ^ (-lam⁻¹) := by
+        _ = C ^ lam⁻¹ * ((K + j.val + 1 : ℕ) : ℝ) ^ (-lam⁻¹) := by
             rw [Real.div_rpow (by positivity) hC_pos.le, inv_div,
               Real.rpow_neg (by positivity), div_eq_mul_inv, mul_comm]
     calc
       ∑ h ∈ F', (korobovWeight α γ h)⁻¹
-          = ∑ j : Fin L.length, (korobovWeight α γ L[j.1])⁻¹ := hsum_L
-      _ ≤ ∑ j : Fin L.length, C ^ lam⁻¹ * ((K + j.1 + 1 : ℕ) : ℝ) ^ (-lam⁻¹) :=
+          = ∑ j : Fin L.length, (korobovWeight α γ L[j.val])⁻¹ := hsum_L
+      _ ≤ ∑ j : Fin L.length, C ^ lam⁻¹ * ((K + j.val + 1 : ℕ) : ℝ) ^ (-lam⁻¹) :=
             sum_le_sum fun j _ ↦ hterm_j j
       _ = C ^ lam⁻¹ * ∑ j ∈ range L.length, ((K + j + 1 : ℕ) : ℝ) ^ (-lam⁻¹) := by
             rw [← mul_sum]; congr 1

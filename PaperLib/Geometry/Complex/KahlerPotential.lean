@@ -96,24 +96,24 @@ theorem invariant_iff_isOfType_one_one (σ : SmoothTwoForm I M)
   · ext v
     have hv : v = ![v 0, v 1] := (FinVec.etaExpand_eq v).symm
     rw [hv, ContinuousLinearMap.alternatingDerivation_apply_vecCons_fin_two,
-      ContinuousAlternatingMap.coe_zero, Pi.zero_apply, RoughForm.mapCoeff_apply,
+      FunLike.coe_zero, Pi.zero_apply, RoughForm.mapCoeff_apply,
       RoughForm.mapCoeff_apply, Complex.ofRealCLM_apply, Complex.ofRealCLM_apply]
     have h1 : σ.eval₂ x (J x (J x (v 0))) (J x (v 1)) = σ.eval₂ x (J x (v 0)) (v 1) :=
       h x (J x (v 0)) (v 1)
     rw [J.apply_apply, SmoothBundleForm.eval₂_neg_left, SmoothBundleForm.eval₂_apply,
       SmoothBundleForm.eval₂_apply, neg_eq_iff_eq_neg] at h1
-    change ((σ.1 x ![J x (v 0), v 1] : ℝ) : ℂ) + ((σ.1 x ![v 0, J x (v 1)] : ℝ) : ℂ) = 0
+    change ((σ.val x ![J x (v 0), v 1] : ℝ) : ℂ) + ((σ.val x ![v 0, J x (v 1)] : ℝ) : ℂ) = 0
     rw [h1]; push_cast; ring
   · have hx := congrArg (fun A : TangentSpace I x [⋀^Fin 2]→L[ℝ] ℂ ↦ A ![v, J x w]) (h x)
     simp only [ContinuousLinearMap.alternatingDerivation_apply_vecCons_fin_two,
-      ContinuousAlternatingMap.coe_zero, Pi.zero_apply, RoughForm.mapCoeff_apply,
+      FunLike.coe_zero, Pi.zero_apply, RoughForm.mapCoeff_apply,
       Complex.ofRealCLM_apply] at hx
     have hJw : J.toEndomorphism x (J x w) = -w := J.apply_apply x w
     have hJv : J.toEndomorphism x v = J x v := rfl
-    have hneg : σ.1 x ![v, -w] = -σ.1 x ![v, w] := by
+    have hneg : σ.val x ![v, -w] = -σ.val x ![v, w] := by
       simpa only [SmoothBundleForm.eval₂_apply] using SmoothBundleForm.eval₂_neg_right σ x v w
     rw [hJv, hJw, hneg] at hx
-    have hxR : σ.1 x ![J x v, J x w] + -σ.1 x ![v, w] = 0 := by exact_mod_cast hx
+    have hxR : σ.val x ![J x v, J x w] + -σ.val x ![v, w] = 0 := by exact_mod_cast hx
     rw [SmoothBundleForm.eval₂_apply, SmoothBundleForm.eval₂_apply]; linarith
 
 /-- The sum of two `J`-invariant smooth two-forms is `J`-invariant. -/
@@ -126,11 +126,6 @@ theorem Invariant.add (h₁ : σ₁.Invariant J) (h₂ : σ₂.Invariant J) : (�
 theorem Invariant.neg (h : σ.Invariant J) : (-σ).Invariant J :=
   invariant_iff.mpr fun x v w ↦ by
     rw [SmoothBundleForm.eval₂_neg, SmoothBundleForm.eval₂_neg, invariant_iff.mp h x v w]
-
-/-- Real scalar multiples of a `J`-invariant smooth two-form are `J`-invariant. -/
-theorem Invariant.smul (c : ℝ) (h : σ.Invariant J) : (c • σ).Invariant J :=
-  invariant_iff.mpr fun x v w ↦ by
-    rw [SmoothForm.eval₂_smul, SmoothForm.eval₂_smul, invariant_iff.mp h x v w]
 
 /-- The sum of two smooth two-forms taming `J` tames `J`. -/
 theorem Tames.add (h₁ : σ₁.Tames J) (h₂ : σ₂.Tames J) : (σ₁ + σ₂).Tames J :=
@@ -322,28 +317,28 @@ theorem realIDelDelBar_def (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯
 
 /-- Underlying rough form of `realIDelDelBar E φ` equals `mextDeriv (realHalfDC E φ).1`. -/
 @[simp] theorem coe_realIDelDelBar (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) :
-    (realIDelDelBar E φ).1 = mextDeriv (realHalfDC E φ).1 := by
+    (realIDelDelBar E φ).val = mextDeriv (realHalfDC E φ).val := by
   rw [realIDelDelBar_def, mextDerivₗ_apply]
 
 /-- Pointwise evaluation of `realHalfDC`: `(realHalfDC E φ)_x(v) = -(1/2) dφ_x(J_M v)`. -/
 @[simp, grind =]
 theorem realHalfDC_apply (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) (x : M)
     (v : TangentSpace 𝓘(ℝ, E) x) :
-    (realHalfDC E φ).1 x ![v] =
+    (realHalfDC E φ).val x ![v] =
       -(2⁻¹ : ℝ) * mvfderiv 𝓘(ℝ, E) φ x (ofComplexManifold E M x v) := by
   let f : SmoothForm 𝓘(ℝ, E) M ℂ 0 :=
     SmoothForm.mapCoeff Complex.ofRealCLM (SmoothForm.ofFunction φ)
-  have hf_val : (fun y ↦ f.1 y 0) = Complex.ofRealCLM ∘ φ := by funext y; simp [f]
+  have hf_val : (fun y ↦ f.val y 0) = Complex.ofRealCLM ∘ φ := by funext y; simp [f]
   have hd (w : TangentSpace 𝓘(ℝ, E) x) :
-      mvfderiv 𝓘(ℝ, E) (fun y ↦ f.1 y 0) x w = (mvfderiv 𝓘(ℝ, E) φ x w : ℂ) := by
+      mvfderiv 𝓘(ℝ, E) (fun y ↦ f.val y 0) x w = (mvfderiv 𝓘(ℝ, E) φ x w : ℂ) := by
     rw [hf_val]
     exact Complex.ofRealCLM.mvfderiv_comp_apply (φ.contMDiff.mdifferentiableAt (by simp)) w
   rw [realHalfDC_def, SmoothForm.smul_toRoughForm, Pi.smul_apply,
-    ContinuousAlternatingMap.smul_apply, SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply]
-  change (2⁻¹ : ℝ) • Complex.reCLM (((ofComplexManifold E M).dC f).1 x ![v]) = _
+    smul_apply, SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply]
+  change (2⁻¹ : ℝ) • Complex.reCLM (((ofComplexManifold E M).dC f).val x ![v]) = _
   rw [dC_apply]
   simp only [SmoothForm.smul_toRoughForm, Submodule.coe_sub, Pi.smul_apply, Pi.sub_apply,
-    ContinuousAlternatingMap.smul_apply, ContinuousAlternatingMap.sub_apply]
+    smul_apply, sub_apply]
   rw [delBar_apply_apply, del_apply_apply, hd, hd]
   have hcalc : Complex.I • ((2 : ℂ)⁻¹ • ((mvfderiv 𝓘(ℝ, E) φ x v : ℂ) +
       Complex.I • (mvfderiv 𝓘(ℝ, E) φ x (ofComplexManifold E M x v) : ℂ)) -
@@ -365,7 +360,7 @@ theorem mapCoeff_ofReal_realHalfDC (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ)
       ((ofComplexManifold E M).dC f) = (ofComplexManifold E M).dC f := by
     rw [mapCoeff_conj_dC, hf_conj]
   rw [realHalfDC_def, map_smul]; congr 1; ext x v
-  have hpt := congrArg (fun α : SmoothForm 𝓘(ℝ, E) M ℂ 1 ↦ α.1 x v) hdC_conj
+  have hpt := congrArg (fun α : SmoothForm 𝓘(ℝ, E) M ℂ 1 ↦ α.val x v) hdC_conj
   simp only [SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply, ContinuousLinearEquiv.coe_coe,
     Complex.conjCLE_apply] at hpt ⊢
   exact Complex.conj_eq_iff_re.mp hpt
@@ -586,15 +581,8 @@ variable {E H N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 theorem wedgePow_one_twoForm [IsManifold I ∞ N] (σ : SmoothTwoForm I N) :
     σ.wedgePow 1 = σ := by
   ext x v; rw [σ.wedgePow_succ 0, coe_wedge]
-  have h0 : (σ.wedgePow 0).1 = RoughForm.ofFunction I fun _ ↦ (1 : ℝ) := by funext y; ext u; simp
+  have h0 : (σ.wedgePow 0).val = RoughForm.ofFunction I fun _ ↦ (1 : ℝ) := by funext y; ext u; simp
   rw [h0, RoughForm.ofFunction_wedge_apply, one_mul]; rfl
-
-/-- Every wedge power `φ.wedgePow m` of a closed smooth `k`-form on a `C²` manifold is closed. -/
-theorem wedgePow_mem_closedForms [IsManifold I 2 N] {k : ℕ} {φ : SmoothForm I N ℝ k}
-    (hφ : φ ∈ closedForms I N k) : ∀ m : ℕ, φ.wedgePow m ∈ closedForms I N (k * m)
-  | 0 => (mem_closedForms_zero_iff I (φ.wedgePow 0)).mpr <|
-      IsLocallyConstant.of_constant _ fun x y ↦ by simp
-  | m + 1 => φ.wedgePow_succ m ▸ wedge_mem_closedForms (wedgePow_mem_closedForms hφ m) hφ
 
 /-- **Exactness of wedge-power differences.** On any smooth manifold `N`, if two `d`-closed smooth
 two-forms `σ₁, σ₂ : SmoothTwoForm I N` differ by an exact `2`-form (`σ₂ - σ₁ ∈ exactForms I N 2`),
@@ -633,7 +621,7 @@ variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensi
 private theorem integralTopForm_eq_zero_of_mem_exactForms_succ {k : ℕ}
     (o : Manifold.Orientation 𝓘(ℝ, E) M (Fin (k + 1))) {α : SmoothForm 𝓘(ℝ, E) M ℝ (k + 1)}
     (hα : α ∈ exactForms 𝓘(ℝ, E) M (k + 1)) :
-    integralTopForm o α.1 = 0 := by
+    integralTopForm o α.val = 0 := by
   rw [exactForms_succ, LinearMap.mem_range] at hα; obtain ⟨θ, rfl⟩ := hα; rw [mextDerivₗ_apply]
   exact integralTopForm_mextDeriv_eq_zero o (θ.isSmoothForm.of_le (by simp))
     (isClosed_tsupport _).isCompact
@@ -644,16 +632,16 @@ smooth real function `φ`, and any orientation `o` in top degree `2 * n` (`1 ≤
 theorem SmoothForm.IsClosed.integralTopForm_perturbedForm_wedgePow_eq {n : ℕ} (hn1 : 1 ≤ n)
     (o : Manifold.Orientation 𝓘(ℝ, E) M (Fin (2 * n))) {σ : SmoothTwoForm 𝓘(ℝ, E) M}
     (hσ : σ.IsClosed) (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) :
-    integralTopForm o ((σ.perturbedForm φ).wedgePow n).1 =
-      integralTopForm o (σ.wedgePow n).1 := by
+    integralTopForm o ((σ.perturbedForm φ).wedgePow n).val =
+      integralTopForm o (σ.wedgePow n).val := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn1
   have hexact : (σ.perturbedForm φ).wedgePow (m + 1) - σ.wedgePow (m + 1) ∈
       exactForms 𝓘(ℝ, E) M ((2 * m + 1) + 1) :=
     SmoothForm.wedgePow_sub_mem_exactForms hσ (hσ.perturbedForm φ)
       (σ.perturbedForm_sub_mem_exactForms φ) (Nat.succ_le_succ (Nat.zero_le m))
-  have hdecomp : ((σ.perturbedForm φ).wedgePow (m + 1)).1 =
-      (σ.wedgePow (m + 1)).1 +
-        ((σ.perturbedForm φ).wedgePow (m + 1) - σ.wedgePow (m + 1)).1 := by
+  have hdecomp : ((σ.perturbedForm φ).wedgePow (m + 1)).val =
+      (σ.wedgePow (m + 1)).val +
+        ((σ.perturbedForm φ).wedgePow (m + 1) - σ.wedgePow (m + 1)).val := by
     rw [Submodule.coe_sub, add_sub_cancel]
   rw [hdecomp, integralTopForm_add_of_compactSpace o
     ((σ.wedgePow (m + 1)).isSmoothForm.of_le bot_le)
@@ -667,9 +655,9 @@ theorem integralTopForm_perturbedForm_wedgePow_eq {n : ℕ} (hn : Module.finrank
     (hn1 : 1 ≤ n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) :
     integralTopForm ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
-        ((σ.perturbedForm φ).wedgePow n).1 =
+        ((σ.perturbedForm φ).wedgePow n).val =
       integralTopForm ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
-        (σ.wedgePow n).1 :=
+        (σ.wedgePow n).val :=
   hσ.isClosed.integralTopForm_perturbedForm_wedgePow_eq hn1 _ φ
 
 /-- **Stokes Monge–Ampère volume invariance (`ω_φ^n / n!`).** Normalized symplectic volume form
@@ -678,11 +666,11 @@ theorem integralTopForm_perturbedForm_volumeForm_eq {n : ℕ} (hn : Module.finra
     (hn1 : 1 ≤ n) {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) :
     integralTopForm ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
-        ((σ.perturbedForm φ).volumeForm n).1 =
+        ((σ.perturbedForm φ).volumeForm n).val =
       integralTopForm ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
-        (σ.volumeForm n).1 := by
+        (σ.volumeForm n).val := by
   have hv (τ : SmoothTwoForm 𝓘(ℝ, E) M) :
-      (τ.volumeForm n).1 = (n.factorial : ℝ)⁻¹ • (τ.wedgePow n).1 := by
+      (τ.volumeForm n).val = (n.factorial : ℝ)⁻¹ • (τ.wedgePow n).val := by
     funext x; rw [Pi.smul_apply, SmoothTwoForm.volumeForm_apply, SmoothForm.wedgePow_apply]
   rw [hv, hv, integralTopForm_smul, integralTopForm_smul,
     integralTopForm_perturbedForm_wedgePow_eq hn hn1 hσ φ]
@@ -748,7 +736,7 @@ theorem IsKahler.integralTopForm_volumeForm_pos [CompactSpace M] [Nonempty M]
     (hn1 : 1 ≤ n) :
     0 < integralTopForm
       ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
-      (σ.volumeForm n).1 := by
+      (σ.volumeForm n).val := by
   have hnR : Module.finrank ℝ E = 2 * n :=
     (_root_.finrank_real_of_complex E).trans (congrArg (2 * ·) hn)
   have : NeZero (2 * n) := ⟨by omega⟩
@@ -756,7 +744,7 @@ theorem IsKahler.integralTopForm_volumeForm_pos [CompactSpace M] [Nonempty M]
   have ho : hσ.isNondegenerate.volumeOrientation hnR = o :=
     hσ.tames.volumeOrientation_eq_complexManifoldOrientation hn
   have hpos_basis (x : M) (b : Module.Basis (Fin (2 * n)) ℝ (TangentSpace 𝓘(ℝ, E) x))
-      (hb : b.orientation = o.orientationAt x) : 0 < (σ.volumeForm n).1 x b := by
+      (hb : b.orientation = o.orientationAt x) : 0 < (σ.volumeForm n).val x b := by
     rw [← ho] at hb
     exact (hσ.isNondegenerate.orientation_eq_orientationAt_volumeOrientation_iff hnR b).mp hb
   obtain ⟨x₀⟩ := ‹Nonempty M›
@@ -776,9 +764,9 @@ theorem IsKahler.mongeAmpereVolume_pos [CompactSpace M] [Nonempty M]
     (hn1 : 1 ≤ n) :
     0 < integralTopForm
       ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
-      (σ.wedgePow n).1 := by
+      (σ.wedgePow n).val := by
   have hfac : 0 < (n.factorial : ℝ) := Nat.cast_pos.mpr (Nat.factorial_pos n)
-  have heq : (σ.wedgePow n).1 = (n.factorial : ℝ) • (σ.volumeForm n).1 := by
+  have heq : (σ.wedgePow n).val = (n.factorial : ℝ) • (σ.volumeForm n).val := by
     funext x
     rw [Pi.smul_apply, volumeForm_apply, SmoothForm.wedgePow_apply, smul_smul,
       mul_inv_cancel₀ hfac.ne', one_smul]
@@ -790,18 +778,18 @@ against `σ^n`. -/
 def zeroMeanPotentialShift (σ : SmoothTwoForm 𝓘(ℝ, E) M) {n : ℕ} (hn : Module.finrank ℂ E = n)
     (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) : ℝ :=
   -integralTopForm ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
-      (SmoothForm.funSMulₗ φ (σ.wedgePow n)).1 /
+      (SmoothForm.funSMulₗ φ (σ.wedgePow n)).val /
     integralTopForm ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
-      (σ.wedgePow n).1
+      (σ.wedgePow n).val
 
 /-- Definitional formula for `SmoothTwoForm.zeroMeanPotentialShift`. -/
 theorem zeroMeanPotentialShift_def (σ : SmoothTwoForm 𝓘(ℝ, E) M) {n : ℕ}
     (hn : Module.finrank ℂ E = n) (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) :
     σ.zeroMeanPotentialShift hn φ =
       -integralTopForm ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
-          (SmoothForm.funSMulₗ φ (σ.wedgePow n)).1 /
+          (SmoothForm.funSMulₗ φ (σ.wedgePow n)).val /
         integralTopForm ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
-          (σ.wedgePow n).1 := (rfl)
+          (σ.wedgePow n).val := (rfl)
 
 /-- **Zero-mean normalization of Kähler potentials.** On a nonempty compact complex manifold `M` of
 complex dimension `n ≥ 1` with Kähler form `σ`, for every `φ ∈ σ.kahlerPotentials` there exists a
@@ -812,15 +800,15 @@ theorem IsKahler.existsUnique_add_const_integral_eq_zero [CompactSpace M] [Nonem
     (hn1 : 1 ≤ n) {φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯} (hφ : φ ∈ σ.kahlerPotentials) :
     ∃! c : ℝ, φ + ContMDiffMap.const c ∈ σ.kahlerPotentials ∧
       integralTopForm ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
-        (SmoothForm.funSMulₗ (φ + ContMDiffMap.const c) (σ.wedgePow n)).1 = 0 := by
+        (SmoothForm.funSMulₗ (φ + ContMDiffMap.const c) (σ.wedgePow n)).val = 0 := by
   set o := (complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn))
-  have hV : 0 < integralTopForm o (σ.wedgePow n).1 := hσ.mongeAmpereVolume_pos hn hn1
+  have hV : 0 < integralTopForm o (σ.wedgePow n).val := hσ.mongeAmpereVolume_pos hn hn1
   have hint (c : ℝ) :
-      integralTopForm o (SmoothForm.funSMulₗ (φ + ContMDiffMap.const c) (σ.wedgePow n)).1 =
-        integralTopForm o (SmoothForm.funSMulₗ φ (σ.wedgePow n)).1 +
-          c * integralTopForm o (σ.wedgePow n).1 := by
-    have hsplit : (SmoothForm.funSMulₗ (φ + ContMDiffMap.const c) (σ.wedgePow n)).1 =
-        (SmoothForm.funSMulₗ φ (σ.wedgePow n)).1 + c • (σ.wedgePow n).1 := by
+      integralTopForm o (SmoothForm.funSMulₗ (φ + ContMDiffMap.const c) (σ.wedgePow n)).val =
+        integralTopForm o (SmoothForm.funSMulₗ φ (σ.wedgePow n)).val +
+          c * integralTopForm o (σ.wedgePow n).val := by
+    have hsplit : (SmoothForm.funSMulₗ (φ + ContMDiffMap.const c) (σ.wedgePow n)).val =
+        (SmoothForm.funSMulₗ φ (σ.wedgePow n)).val + c • (σ.wedgePow n).val := by
       funext x; simp only [SmoothForm.coe_funSMulₗ, ContMDiffMap.coe_add, Pi.add_apply, add_smul]
       rfl
     rw [hsplit, integralTopForm_add_of_compactSpace o
@@ -935,7 +923,7 @@ theorem complexPlaneNegNormSq_notMem_kahlerPotentials :
   have hφ_fn : (complexPlaneNegNormSq : ℂ → ℝ) = fun y ↦ -(y.re * y.re + y.im * y.im) :=
     funext complexPlaneNegNormSq_apply
   have hη (z : ℂ) (v : TangentSpace 𝓘(ℝ, ℂ) z) :
-      (realHalfDC ℂ complexPlaneNegNormSq).1 z ![v] =
+      (realHalfDC ℂ complexPlaneNegNormSq).val z ![v] =
         z.im * (NormedSpace.fromTangentSpace z v).re -
           z.re * (NormedSpace.fromTangentSpace z v).im := by
     rw [realHalfDC_apply, mvfderiv_eq_fderiv_apply, hφ_fn]
@@ -952,7 +940,7 @@ theorem complexPlaneNegNormSq_notMem_kahlerPotentials :
     simp only [neg_apply, add_apply, smul_apply, Complex.reCLM_apply, Complex.imCLM_apply,
       smul_eq_mul, Complex.mul_re, Complex.mul_im, Complex.I_re, Complex.I_im,
       zero_mul, one_mul, zero_sub, zero_add]; ring
-  let Θ : ℂ → ℂ [⋀^Fin 1]→L[ℝ] ℝ := (realHalfDC ℂ complexPlaneNegNormSq).1
+  let Θ : ℂ → ℂ [⋀^Fin 1]→L[ℝ] ℝ := (realHalfDC ℂ complexPlaneNegNormSq).val
   have hdΘ : Differentiable ℝ Θ :=
     (isSmoothForm_modelSpace_iff.1 (realHalfDC ℂ complexPlaneNegNormSq).isSmoothForm).differentiable
       (by simp)
@@ -960,7 +948,7 @@ theorem complexPlaneNegNormSq_notMem_kahlerPotentials :
     have hv : (fun _ : Fin 1 ↦ (u : TangentSpace 𝓘(ℝ, ℂ) y)) =
         ![(NormedSpace.fromTangentSpace (𝕜 := ℝ) y).symm u] := by
       ext i; fin_cases i; exact (NormedSpace.fromTangentSpace_symm_apply (𝕜 := ℝ) y u).symm
-    change (realHalfDC ℂ complexPlaneNegNormSq).1 y (fun _ ↦ u) = _
+    change (realHalfDC ℂ complexPlaneNegNormSq).val y (fun _ ↦ u) = _
     rw [hv, hη, (NormedSpace.fromTangentSpace (𝕜 := ℝ) y).apply_symm_apply]
   let v₁ : TangentSpace 𝓘(ℝ, ℂ) (0 : ℂ) := (NormedSpace.fromTangentSpace (0 : ℂ)).symm 1
   have hJv₁ : SmoothAlmostComplexStructure.ofComplexManifold ℂ ℂ (0 : ℂ) v₁ =
@@ -977,7 +965,7 @@ theorem complexPlaneNegNormSq_notMem_kahlerPotentials :
       · exact NormedSpace.fromTangentSpace_symm_apply (𝕜 := ℝ) (0 : ℂ) Complex.I
     rw [hvec0]
     refine ((congrArg (fun A : ℂ [⋀^Fin 2]→L[ℝ] ℝ ↦ A ![(1 : ℂ), Complex.I])
-      (mextDeriv_eq_extDeriv (realHalfDC ℂ complexPlaneNegNormSq).1 (0 : ℂ))).trans
+      (mextDeriv_eq_extDeriv (realHalfDC ℂ complexPlaneNegNormSq).val (0 : ℂ))).trans
       (extDeriv_apply_pair_of_differentiableAt (hdΘ (0 : ℂ)) (1 : ℂ) Complex.I)).trans ?_
     have h1 : (fun y : ℂ ↦ Θ y fun _ ↦ Complex.I) = -Complex.reCLM := by funext y; simp [hcoord]
     have h2 : (fun y : ℂ ↦ Θ y fun _ ↦ (1 : ℂ)) = Complex.imCLM := by funext y; simp [hcoord]

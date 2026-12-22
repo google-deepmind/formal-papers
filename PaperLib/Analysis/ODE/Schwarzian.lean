@@ -48,6 +48,11 @@ All declarations are proved under standard Lean axioms.
   `ODE.hill_inv_sqrt_of_curveSchwarzian`, `ODE.hill_div_sqrt_of_curveSchwarzian`,
   `ODE.hill_linear_comb_of_curveSchwarzian`, `ODE.wronskian_hill_basis_of_curveSchwarzian`
 - `ODE.liouvilleInvariant`, `ODE.liouville_normal_form_identity`
+
+## References
+
+* Nektarios Vlahakis, *The Schwarzian Approach in Sturm-Liouville Problems*, arXiv:2405.12549
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

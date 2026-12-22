@@ -86,6 +86,8 @@ path graphs.
   DOI: `10.1007/bf02582930`.
 - Oleg Pikhurko, *Weakly Saturated Hypergraphs and Exterior Algebra*, Combinatorics, Probability
   and Computing (2001), DOI: `10.1017/s0963548301004746`.
+* Wenchong Chen, Xiao-Chuan Liu, Xu Yang, *A Note on Weak Saturation Number of Trees*,
+  arXiv:2502.15626 (2025) (source licensed under CC0 1.0).
 
 ## Tags
 
@@ -482,8 +484,8 @@ theorem IsWeaklySaturated.of_induce {F : SimpleGraph W} {G : SimpleGraph V} {S :
         rw [Set.singleton_subset_iff]
         intro z hz
         rcases Sym2.mem_iff.mp hz with rfl | rfl
-        · exact u.2
-        · exact v.2
+        · exact u.property
+        · exact v.property
       have hnext : IsWeaklySaturated F (G₀ ⊔ edge (u : V) (v : V)) :=
         ih (G₀ ⊔ edge (u : V) (v : V)) hind_eq (hsup_eq.symm ▸ hrest₀)
       obtain ⟨f, x, y, hxy, hx, hy⟩ := hcopy

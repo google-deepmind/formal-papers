@@ -30,8 +30,9 @@ needed to derive the distributional Bessel-potential duality identities in `Bess
    `ae_eq_of_fourier_eq`, and `eq_of_ae_eq_of_continuousOn_ne_zero` (handling all finite
    dimensions including `d = 0`).
 2. **Shifted Bessel kernels `shiftedBesselKernel`**: `L¹` integrability, total mass
-   `λ^{-s/2}`, explicit Fourier symbol `(λ + 4π² ‖ξ‖²)^{-s/2}`, semigroup convolution law
-   `G_{s₁}^{(λ)} ⋆ G_{s₂}^{(λ)} =ᵐ G_{s₁ + s₂}^{(λ)}`, and `G_1 ⋆ N_u =ᵐ K_u`.
+   `λ^{-s/2}`, explicit Fourier symbol `(λ + 4π² ‖ξ‖²)^{-s/2}`, semigroup convolution laws
+   `G_{s₁}^{(λ)} ⋆ G_{s₂}^{(λ)} =ᵐ G_{s₁ + s₂}^{(λ)}` (and pointwise away from zero), and
+   `G_1 ⋆ N_u =ᵐ K_u`.
 3. **Exact spatial Fréchet derivatives and continuity away from zero**: `hasFDerivAt_heatKernel`,
    `besselRadGrad`, `hasFDerivAt_shiftedBesselKernel`, `fderiv_shiftedBesselKernel`,
    `continuousOn_shiftedBesselKernel`, `continuousOn_besselRadGrad`, and `L¹` integrability of
@@ -40,7 +41,7 @@ needed to derive the distributional Bessel-potential duality identities in `Bess
    `λ > 0`, `G_2^{(λ)} ⋆ (λ φ - Δ φ) = φ` pointwise everywhere.
 -/
 
-@[expose] public section
+public section
 
 open MeasureTheory Filter Set Topology TauCeti
 open scoped Convolution ENNReal NNReal Real Laplacian FourierTransform RealInnerProductSpace
@@ -333,7 +334,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- Shifted Euclidean Bessel potential kernel of order `s > 0` and shift `lam > 0`:
 `G_s^{(λ)}(x) = Γ(s/2)⁻¹ ∫_{(0, ∞)} t^{s/2 - 1} e^{-λ t} K_t(x) dt`. -/
-noncomputable def shiftedBesselKernel (lam s : ℝ) (x : E) : ℝ :=
+@[expose] noncomputable def shiftedBesselKernel (lam s : ℝ) (x : E) : ℝ :=
   (Real.Gamma (s / 2))⁻¹ *
     ∫ t in Ioi (0 : ℝ), t ^ (s / 2 - 1) * Real.exp (-(lam * t)) * heatKernel t x
 
@@ -590,7 +591,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- Radial gradient weight `H_s^{(λ)}(x)` of the shifted Bessel kernel, satisfying
 `fderiv (G_s^{(λ)}) x v = -⟪x, v⟫ * H_s^{(λ)}(x)` away from `0` (and everywhere if `d = 0`). -/
-noncomputable def besselRadGrad (lam s : ℝ) (x : E) : ℝ :=
+@[expose] noncomputable def besselRadGrad (lam s : ℝ) (x : E) : ℝ :=
   (Real.Gamma (s / 2))⁻¹ *
     ∫ t in Ioi (0 : ℝ), t ^ (s / 2 - 1) * Real.exp (-(lam * t)) * ((2 * t)⁻¹ * heatKernel t x)
 
@@ -1031,6 +1032,269 @@ theorem integrable_norm_fderiv_shiftedBesselKernel {lam s : ℝ} (hlam : 0 < lam
   filter_upwards [ae_ne_zero_or_finrank_zero (E := E)] with x hx
   rw [(hasFDerivAt_shiftedBesselKernel hlam hx).fderiv, norm_smul, Real.norm_eq_abs,
     abs_neg, abs_of_nonneg (besselRadGrad_nonneg lam (by linarith) x), innerSL_apply_norm, mul_comm]
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- Uniform pointwise upper bound on `shiftedBesselKernel lam s` outside the open ball of radius
+`r > 0`. -/
+theorem exists_shiftedBesselKernel_le_of_le_norm {lam s r : ℝ}
+    (hlam : 0 < lam) (hs : 0 < s) (hr : 0 < r) :
+    ∃ M : ℝ, 0 ≤ M ∧ ∀ z : E, r ≤ ‖z‖ → shiftedBesselKernel lam s z ≤ M := by
+  set c : ℝ := r ^ 2 / 4
+  have hc : 0 < c := by positivity
+  set dE : ℝ := (Module.finrank ℝ E : ℝ)
+  set bound : ℝ → ℝ := fun t =>
+    (4 * π) ^ (-dE / 2) *
+      (t ^ (s / 2 - 1 - dE / 2) * Real.exp (-(lam * t)) * Real.exp (-(c / t)))
+  have hbound_int : IntegrableOn bound (Ioi 0) volume :=
+    (integrableOn_Ioi_rpow_mul_exp_neg_sub (s / 2 - 1 - dE / 2) hlam hc).const_mul _
+  set M : ℝ := (Real.Gamma (s / 2))⁻¹ * ∫ t in Ioi (0 : ℝ), bound t
+  have hγ : 0 ≤ (Real.Gamma (s / 2))⁻¹ :=
+    inv_nonneg.mpr (Real.Gamma_pos_of_pos (half_pos hs)).le
+  have hM : 0 ≤ M := mul_nonneg hγ (setIntegral_nonneg measurableSet_Ioi fun t (ht : 0 < t) => by
+    dsimp only [bound]; positivity)
+  refine ⟨M, hM, fun z hz => ?_⟩
+  have hz0 : z ≠ 0 := norm_pos_iff.mp (hr.trans_le hz)
+  have hint := integrableOn_rpow_exp_heatKernel_of_ne_zero (s / 2 - 1) hlam hz0
+  rw [shiftedBesselKernel_def]
+  refine mul_le_mul_of_nonneg_left
+    (setIntegral_mono_on hint hbound_int measurableSet_Ioi fun t (ht : 0 < t) => ?_) hγ
+  rw [heatKernel_apply, Real.mul_rpow (by positivity : (0 : ℝ) ≤ 4 * π) ht.le]
+  have hpow : t ^ (s / 2 - 1) * t ^ (-dE / 2) = t ^ (s / 2 - 1 - dE / 2) := by
+    rw [← Real.rpow_add ht]; congr 1; ring
+  have hexp : Real.exp (-‖z‖ ^ 2 / (4 * t)) ≤ Real.exp (-(c / t)) := by
+    refine Real.exp_le_exp.2 ?_
+    have hsq : r ^ 2 ≤ ‖z‖ ^ 2 := by nlinarith
+    simp only [c]
+    have h4t : 0 < t * 4 := by positivity
+    rw [div_div, mul_comm 4 t, neg_div]
+    exact neg_le_neg (div_le_div_of_nonneg_right hsq h4t.le)
+  calc t ^ (s / 2 - 1) * Real.exp (-(lam * t)) *
+        ((4 * π) ^ (-dE / 2) * t ^ (-dE / 2) * Real.exp (-‖z‖ ^ 2 / (4 * t)))
+      = (4 * π) ^ (-dE / 2) * ((t ^ (s / 2 - 1) * t ^ (-dE / 2)) * Real.exp (-(lam * t)) *
+          Real.exp (-‖z‖ ^ 2 / (4 * t))) := by ring
+    _ = (4 * π) ^ (-dE / 2) * (t ^ (s / 2 - 1 - dE / 2) * Real.exp (-(lam * t)) *
+          Real.exp (-‖z‖ ^ 2 / (4 * t))) := by rw [hpow]
+    _ ≤ bound t := by dsimp only [bound]; gcongr
+
+/-- Away from the origin (`x ≠ 0`), `y ↦ G_{s₁}^{(λ)}(x - y) * G_{s₂}^{(λ)}(y)` is integrable. -/
+theorem integrable_shiftedBesselKernel_mul_of_ne_zero {lam s₁ s₂ : ℝ}
+    (hlam : 0 < lam) (hs₁ : 0 < s₁) (hs₂ : 0 < s₂) {x : E} (hx : x ≠ 0) :
+    Integrable (fun y : E => shiftedBesselKernel lam s₁ (x - y) *
+      shiftedBesselKernel lam s₂ y) volume := by
+  have hr : 0 < ‖x‖ / 2 := half_pos (norm_pos_iff.mpr hx)
+  obtain ⟨M₁, hM₁, hbd₁⟩ := exists_shiftedBesselKernel_le_of_le_norm (E := E) hlam hs₁ hr
+  obtain ⟨M₂, hM₂, hbd₂⟩ := exists_shiftedBesselKernel_le_of_le_norm (E := E) hlam hs₂ hr
+  have hmeas₁ : AEStronglyMeasurable (fun y : E => shiftedBesselKernel lam s₁ (x - y)) volume :=
+    (integrable_shiftedBesselKernel hlam hs₁).aestronglyMeasurable.comp_quasiMeasurePreserving
+      (Measure.measurePreserving_sub_left volume x).quasiMeasurePreserving
+  have hmeas : AEStronglyMeasurable
+      (fun y : E => shiftedBesselKernel lam s₁ (x - y) * shiftedBesselKernel lam s₂ y) volume :=
+    hmeas₁.mul (integrable_shiftedBesselKernel hlam hs₂).aestronglyMeasurable
+  have hdom : Integrable (fun y : E =>
+      M₁ * shiftedBesselKernel lam s₂ y + M₂ * shiftedBesselKernel lam s₁ (x - y)) volume :=
+    ((integrable_shiftedBesselKernel hlam hs₂).const_mul M₁).add
+      (((integrable_shiftedBesselKernel hlam hs₁).comp_sub_left x).const_mul M₂)
+  refine hdom.mono' hmeas (.of_forall fun y => ?_)
+  have h1 : 0 ≤ shiftedBesselKernel lam s₁ (x - y) := shiftedBesselKernel_nonneg lam hs₁ _
+  have h2 : 0 ≤ shiftedBesselKernel lam s₂ y := shiftedBesselKernel_nonneg lam hs₂ _
+  rw [Real.norm_of_nonneg (mul_nonneg h1 h2)]
+  by_cases hy : ‖x‖ / 2 ≤ ‖y‖
+  · calc shiftedBesselKernel lam s₁ (x - y) * shiftedBesselKernel lam s₂ y
+        ≤ shiftedBesselKernel lam s₁ (x - y) * M₂ := mul_le_mul_of_nonneg_left (hbd₂ y hy) h1
+      _ = M₂ * shiftedBesselKernel lam s₁ (x - y) := mul_comm _ _
+      _ ≤ M₁ * shiftedBesselKernel lam s₂ y + M₂ * shiftedBesselKernel lam s₁ (x - y) :=
+          le_add_of_nonneg_left (mul_nonneg hM₁ h2)
+  · push Not at hy
+    have hxy : ‖x‖ / 2 ≤ ‖x - y‖ := by
+      have htri := norm_sub_norm_le x y
+      linarith
+    calc shiftedBesselKernel lam s₁ (x - y) * shiftedBesselKernel lam s₂ y
+        ≤ M₁ * shiftedBesselKernel lam s₂ y := mul_le_mul_of_nonneg_right (hbd₁ (x - y) hxy) h2
+      _ ≤ M₁ * shiftedBesselKernel lam s₂ y + M₂ * shiftedBesselKernel lam s₁ (x - y) :=
+          le_add_of_nonneg_right (mul_nonneg hM₂ h1)
+
+private lemma continuousOn_shiftedBesselKernel_conv {lam s₁ s₂ : ℝ}
+    (hlam : 0 < lam) (hs₁ : 0 < s₁) (hs₂ : 0 < s₂) :
+    ContinuousOn (shiftedBesselKernel lam s₁ ⋆ shiftedBesselKernel lam s₂ : E → ℝ)
+      {x : E | x ≠ 0} := by
+  intro x₀ (hx₀ : x₀ ≠ 0)
+  set r₀ : ℝ := ‖x₀‖
+  have hr₀ : 0 < r₀ := norm_pos_iff.mpr hx₀
+  let χ : E → ℝ := fun y => max 0 (min 1 (3 * ‖y‖ / r₀ - 1))
+  have hχ_cont : Continuous χ := by fun_prop
+  have hχ_nn : ∀ y : E, 0 ≤ χ y := fun _ => le_max_left _ _
+  have hχ_le : ∀ y : E, χ y ≤ 1 := fun _ => max_le zero_le_one (min_le_left _ _)
+  have hχ_zero : ∀ {y : E}, ‖y‖ ≤ r₀ / 3 → χ y = 0 := fun {y} hy => by
+    have hle : 3 * ‖y‖ / r₀ - 1 ≤ 0 := by
+      rw [sub_nonpos, div_le_one hr₀]; linarith
+    exact max_eq_left ((min_le_right _ _).trans hle)
+  have hχ_one : ∀ {y : E}, 2 * r₀ / 3 ≤ ‖y‖ → χ y = 1 := fun {y} hy => by
+    have hge : 1 ≤ 3 * ‖y‖ / r₀ - 1 := by
+      rw [le_sub_iff_add_le, one_add_one_eq_two, le_div_iff₀ hr₀]; linarith
+    have hmin : min 1 (3 * ‖y‖ / r₀ - 1) = 1 := min_eq_left hge
+    simp [χ, hmin]
+  obtain ⟨M₁, hM₁, hbd₁⟩ :=
+    exists_shiftedBesselKernel_le_of_le_norm (E := E) hlam hs₁ (by positivity : 0 < r₀ / 6)
+  obtain ⟨M₂, hM₂, hbd₂⟩ :=
+    exists_shiftedBesselKernel_le_of_le_norm (E := E) hlam hs₂ (by positivity : 0 < r₀ / 3)
+  have hmeas_sub : ∀ z : E,
+      AEStronglyMeasurable (fun y : E => shiftedBesselKernel lam s₁ (z - y)) volume := fun z =>
+    (integrable_shiftedBesselKernel hlam hs₁).aestronglyMeasurable.comp_quasiMeasurePreserving
+      (Measure.measurePreserving_sub_left volume z).quasiMeasurePreserving
+  have hF₁ : ContinuousOn
+      (fun z : E => ∫ y : E, (1 - χ y) * shiftedBesselKernel lam s₁ (z - y) *
+        shiftedBesselKernel lam s₂ y) (Metric.ball x₀ (r₀ / 6)) := by
+    refine continuousOn_of_dominated
+      (bound := fun y : E => M₁ * shiftedBesselKernel lam s₂ y) ?_ ?_
+      ((integrable_shiftedBesselKernel hlam hs₂).const_mul M₁) (.of_forall fun y => ?_)
+    · intro z _
+      exact ((continuous_const.sub hχ_cont).aestronglyMeasurable.mul (hmeas_sub z)).mul
+        (integrable_shiftedBesselKernel hlam hs₂).aestronglyMeasurable
+    · intro z hz
+      have hdist : ‖z - x₀‖ < r₀ / 6 := by simpa [Metric.mem_ball, dist_eq_norm] using hz
+      refine .of_forall fun y => ?_
+      have h1 : 0 ≤ 1 - χ y := sub_nonneg.mpr (hχ_le y)
+      have hG₁ := shiftedBesselKernel_nonneg lam hs₁ (z - y)
+      have hG₂ := shiftedBesselKernel_nonneg lam hs₂ y
+      rw [Real.norm_of_nonneg (mul_nonneg (mul_nonneg h1 hG₁) hG₂)]
+      by_cases hy : 2 * r₀ / 3 ≤ ‖y‖
+      · rw [hχ_one hy, sub_self, zero_mul, zero_mul]
+        exact mul_nonneg hM₁ hG₂
+      · push Not at hy
+        have hzy : r₀ / 6 ≤ ‖z - y‖ := by
+          have htri1 := norm_sub_norm_le x₀ z
+          rw [norm_sub_rev] at htri1
+          have htri2 := norm_sub_norm_le z y
+          linarith
+        calc (1 - χ y) * shiftedBesselKernel lam s₁ (z - y) * shiftedBesselKernel lam s₂ y
+            ≤ 1 * M₁ * shiftedBesselKernel lam s₂ y := by
+              gcongr
+              · linarith [hχ_nn y]
+              · exact hbd₁ (z - y) hzy
+          _ = M₁ * shiftedBesselKernel lam s₂ y := by ring
+    · by_cases hy : 2 * r₀ / 3 ≤ ‖y‖
+      · simp only [hχ_one hy, sub_self, zero_mul]
+        exact continuousOn_const
+      · push Not at hy
+        have hG₁_cont : ContinuousOn (fun z : E => shiftedBesselKernel lam s₁ (z - y))
+            (Metric.ball x₀ (r₀ / 6)) := by
+          refine (continuousOn_shiftedBesselKernel hlam).comp
+            (continuous_id.sub continuous_const).continuousOn fun z hz => ?_
+          have hdist : ‖z - x₀‖ < r₀ / 6 := by simpa [Metric.mem_ball, dist_eq_norm] using hz
+          have htri1 := norm_sub_norm_le x₀ z
+          rw [norm_sub_rev] at htri1
+          have htri2 := norm_sub_norm_le z y
+          exact norm_pos_iff.mp (by linarith)
+        exact (continuousOn_const.mul hG₁_cont).mul continuousOn_const
+  let g : E → ℝ := fun u => χ u * shiftedBesselKernel lam s₂ u
+  have hg_cont : Continuous g := by
+    rw [continuous_iff_continuousAt]
+    intro u
+    by_cases hu : u = 0
+    · subst hu
+      have hnhds : Metric.ball (0 : E) (r₀ / 3) ∈ 𝓝 (0 : E) :=
+        Metric.ball_mem_nhds 0 (by positivity)
+      refine (continuousAt_const (y := (0 : ℝ))).congr ?_
+      filter_upwards [hnhds] with v hv
+      have hv' : ‖v‖ ≤ r₀ / 3 := (mem_ball_zero_iff.mp hv).le
+      simp [g, hχ_zero hv']
+    · exact hχ_cont.continuousAt.mul
+        ((continuousOn_shiftedBesselKernel hlam).continuousAt (isOpen_ne.mem_nhds hu))
+  have hg_bd : ∀ u : E, ‖g u‖ ≤ M₂ := fun u => by
+    have hG₂ := shiftedBesselKernel_nonneg lam hs₂ u
+    rw [Real.norm_of_nonneg (mul_nonneg (hχ_nn u) hG₂)]
+    by_cases hu : r₀ / 3 ≤ ‖u‖
+    · calc χ u * shiftedBesselKernel lam s₂ u
+          ≤ 1 * M₂ := mul_le_mul (hχ_le u) (hbd₂ u hu) hG₂ zero_le_one
+        _ = M₂ := one_mul _
+    · push Not at hu
+      rw [hχ_zero hu.le, zero_mul]
+      exact hM₂
+  have hF₂ : Continuous (fun z : E => ∫ w : E, shiftedBesselKernel lam s₁ w * g (z - w)) := by
+    refine continuous_of_dominated
+      (bound := fun w : E => shiftedBesselKernel lam s₁ w * M₂)
+      (fun z => (integrable_shiftedBesselKernel hlam hs₁).aestronglyMeasurable.mul
+        (hg_cont.comp (continuous_const.sub continuous_id)).aestronglyMeasurable)
+      (fun z => .of_forall fun w => ?_)
+      ((integrable_shiftedBesselKernel hlam hs₁).mul_const M₂)
+      (.of_forall fun w => continuous_const.mul
+        (hg_cont.comp (continuous_id.sub continuous_const)))
+    rw [norm_mul, Real.norm_of_nonneg (shiftedBesselKernel_nonneg lam hs₁ w)]
+    exact mul_le_mul_of_nonneg_left (hg_bd _) (shiftedBesselKernel_nonneg lam hs₁ w)
+  have hconv_eq : Set.EqOn (shiftedBesselKernel lam s₁ ⋆ shiftedBesselKernel lam s₂ : E → ℝ)
+      (fun z : E =>
+        (∫ y : E, (1 - χ y) * shiftedBesselKernel lam s₁ (z - y) *
+          shiftedBesselKernel lam s₂ y) +
+        (∫ w : E, shiftedBesselKernel lam s₁ w * g (z - w)))
+      (Metric.ball x₀ (r₀ / 6)) := by
+    intro z hz
+    have hdist : ‖z - x₀‖ < r₀ / 6 := by simpa [Metric.mem_ball, dist_eq_norm] using hz
+    have hz0 : z ≠ 0 := by
+      have htri := norm_sub_norm_le x₀ z
+      rw [norm_sub_rev] at htri
+      exact norm_pos_iff.mp (by linarith)
+    have hint_tot := integrable_shiftedBesselKernel_mul_of_ne_zero hlam hs₁ hs₂ hz0
+    have hint₁ : Integrable (fun y : E =>
+        (1 - χ y) * shiftedBesselKernel lam s₁ (z - y) * shiftedBesselKernel lam s₂ y) volume := by
+      refine hint_tot.mono'
+        (((continuous_const.sub hχ_cont).aestronglyMeasurable.mul (hmeas_sub z)).mul
+          (integrable_shiftedBesselKernel hlam hs₂).aestronglyMeasurable)
+        (.of_forall fun y => ?_)
+      have hG₁ := shiftedBesselKernel_nonneg lam hs₁ (z - y)
+      have hG₂ := shiftedBesselKernel_nonneg lam hs₂ y
+      rw [Real.norm_of_nonneg (mul_nonneg (mul_nonneg (sub_nonneg.mpr (hχ_le y)) hG₁) hG₂),
+        mul_assoc]
+      exact mul_le_of_le_one_left (mul_nonneg hG₁ hG₂) (by linarith [hχ_nn y])
+    have hint₂ : Integrable (fun y : E =>
+        χ y * shiftedBesselKernel lam s₁ (z - y) * shiftedBesselKernel lam s₂ y) volume := by
+      refine hint_tot.mono'
+        ((hχ_cont.aestronglyMeasurable.mul (hmeas_sub z)).mul
+          (integrable_shiftedBesselKernel hlam hs₂).aestronglyMeasurable)
+        (.of_forall fun y => ?_)
+      have hG₁ := shiftedBesselKernel_nonneg lam hs₁ (z - y)
+      have hG₂ := shiftedBesselKernel_nonneg lam hs₂ y
+      rw [Real.norm_of_nonneg (mul_nonneg (mul_nonneg (hχ_nn y) hG₁) hG₂), mul_assoc]
+      exact mul_le_of_le_one_left (mul_nonneg hG₁ hG₂) (hχ_le y)
+    rw [convolution_lsmul_swap]
+    simp only [smul_eq_mul]
+    have hsplit : (fun y : E => shiftedBesselKernel lam s₁ (z - y) *
+          shiftedBesselKernel lam s₂ y) =
+        fun y : E =>
+          (1 - χ y) * shiftedBesselKernel lam s₁ (z - y) * shiftedBesselKernel lam s₂ y +
+          χ y * shiftedBesselKernel lam s₁ (z - y) * shiftedBesselKernel lam s₂ y := by
+      ext y; ring
+    rw [hsplit, integral_add hint₁ hint₂]
+    congr 1
+    rw [← integral_sub_left_eq_self
+      (fun y : E => χ y * shiftedBesselKernel lam s₁ (z - y) * shiftedBesselKernel lam s₂ y)
+      volume z]
+    refine integral_congr_ae (.of_forall fun w => ?_)
+    dsimp only [g]
+    rw [sub_sub_cancel]
+    ring
+  have hsum_cont : ContinuousOn
+      (shiftedBesselKernel lam s₁ ⋆ shiftedBesselKernel lam s₂ : E → ℝ)
+      (Metric.ball x₀ (r₀ / 6)) :=
+    (hF₁.add hF₂.continuousOn).congr hconv_eq
+  exact (hsum_cont.continuousAt (Metric.isOpen_ball.mem_nhds
+    (Metric.mem_ball_self (by positivity)))).continuousWithinAt
+
+/-- Pointwise semigroup convolution law for shifted Bessel kernels away from the origin:
+for `lam, s₁, s₂ > 0` and `x ≠ 0`, `y ↦ G_{s₁}^{(λ)}(x - y) * G_{s₂}^{(λ)}(y)` is integrable
+and `∫ y, G_{s₁}^{(λ)}(x - y) * G_{s₂}^{(λ)}(y) = G_{s₁ + s₂}^{(λ)}(x)`. -/
+theorem shiftedBesselKernel_conv_shiftedBesselKernel_of_ne_zero {lam s₁ s₂ : ℝ}
+    (hlam : 0 < lam) (hs₁ : 0 < s₁) (hs₂ : 0 < s₂) {x : E} (hx : x ≠ 0) :
+    Integrable (fun y : E => shiftedBesselKernel lam s₁ (x - y) *
+        shiftedBesselKernel lam s₂ y) volume ∧
+      ∫ y : E, shiftedBesselKernel lam s₁ (x - y) * shiftedBesselKernel lam s₂ y =
+        shiftedBesselKernel lam (s₁ + s₂) x := by
+  refine ⟨integrable_shiftedBesselKernel_mul_of_ne_zero hlam hs₁ hs₂ hx, ?_⟩
+  have hpt := eq_of_ae_eq_of_continuousOn_ne_zero
+    (shiftedBesselKernel_conv_shiftedBesselKernel_ae (E := E) hlam hs₁ hs₂)
+    (continuousOn_shiftedBesselKernel_conv hlam hs₁ hs₂)
+    (continuousOn_shiftedBesselKernel hlam) (Or.inl hx)
+  rw [convolution_lsmul_swap] at hpt
+  simpa only [smul_eq_mul] using hpt
 
 end SpatialDerivatives
 

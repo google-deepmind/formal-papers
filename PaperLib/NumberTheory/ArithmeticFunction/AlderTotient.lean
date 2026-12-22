@@ -49,6 +49,12 @@ and $\gcd(2r + 1, m) = 1$:
 - `Nat.alderTwoTotient_two`, `Nat.alderTwoTotient_three`, `Nat.alderTwoTotient_four`,
   `Nat.alderTwoTotient_five`, `Nat.alderTwoTotient_six`, `Nat.alderTwoTotient_seven`: concrete
   witnesses for $m \in \{2, 3, 4, 5, 6, 7\}$.
+
+## References
+
+* Jonathan Sakunkoo, Annabella Sakunkoo, Dana Paquin, *Collinear Interior Lattice Points in
+  Triangles Satisfying $B(T)\in\{4,5\}$*, arXiv:2608.00889 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -285,7 +291,7 @@ theorem alderTwoTotient_eq_prod_factorization {m : ℕ} (hm : m ≠ 0) :
   rw [← ArithmeticFunction.alderTwoTotient_apply,
     ArithmeticFunction.isMultiplicative_alderTwoTotient.multiplicative_factorization _ hm]
   refine Finsupp.prod_congr fun p hp ↦ ?_
-  have hc : 0 < m.factorization p := zero_lt_iff.mpr (Finsupp.mem_support_iff.mp hp)
+  have hc : 0 < m.factorization p := pos_iff_ne_zero.mpr (Finsupp.mem_support_iff.mp hp)
   rw [ArithmeticFunction.alderTwoTotient_apply,
     alderTwoTotient_prime_pow (prime_of_mem_primeFactors hp) hc]
 
@@ -321,7 +327,7 @@ theorem alderTwoTotient_eq_one_iff {m : ℕ} (hm : 0 < m) :
       have hp_supp : p ∈ m.factorization.support := by
         rwa [Nat.support_factorization]
       have hterm := hfac p hp_supp
-      have hc : 0 < m.factorization p := zero_lt_iff.mpr (Finsupp.mem_support_iff.mp hp_supp)
+      have hc : 0 < m.factorization p := pos_iff_ne_zero.mpr (Finsupp.mem_support_iff.mp hp_supp)
       by_cases hp2 : p = 2
       · rw [ite_eq_left hp2] at hterm
         have hsub : m.factorization p - 1 = 0 :=

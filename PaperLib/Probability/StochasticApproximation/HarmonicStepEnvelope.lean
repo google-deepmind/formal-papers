@@ -47,6 +47,12 @@ tail bounds for stochastic approximation with harmonic schedules $\eta_t = h / (
   `ProbabilityTheory.sum_Ico_eq_sum_residue_classes`
 * `ProbabilityTheory.thinned_harmonicStepProd_martingale_tail_bound`
 * `ProbabilityTheory.exists_nontrivial_harmonicStepProd_witness`
+
+## References
+
+* Donghao Ying, Yunkai Zhang, Yuhao Ding, Alec Koppel, Javad Lavaei, *Scalable Primal-Dual
+  Actor-Critic Method for Safe Multi-Agent RL with General Utilities*, arXiv:2305.17568 (2023)
+  (source licensed under CC0 1.0).
 -/
 
 public section

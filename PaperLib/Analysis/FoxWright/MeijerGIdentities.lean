@@ -56,6 +56,12 @@ identity for the univariate `Real.sectorialMeijerG` functions from
     `Real.antitoneOn_sectorialMeijerG_one_three_two_one`,
   `Real.tendsto_sectorialMeijerG_one_three_two_one_nhdsGT_zero`,
     `Real.sectorialMeijerG_one_three_two_one_le`.
+
+## References
+
+* Long Kong, Steven Kisseleff, Symeon Chatzinotas, Björn Ottersten, Melike Erol-Kantarci,
+  *Effective Rate of RIS-aided Networks with Location and Phase Estimation Uncertainty*,
+  arXiv:2112.08985 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

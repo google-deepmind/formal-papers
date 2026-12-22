@@ -35,6 +35,11 @@ coordinate $j \ne i$.
 * `ProbabilityTheory.not_forall_moment_sum_condMeanZero_boundedDiff_without_log`: sharpness
   counterexample showing the `√(q * n) * M` / scaling term cannot be omitted in favor of
   `C * (q * n * β)` uniformly in `n`.
+
+## References
+
+* Nikita Puchkin, Nikita Zhivotovskiy, *Exploring Local Norms in Exp-concave Statistical
+  Learning*, arXiv:2302.10726 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -127,15 +132,15 @@ private lemma moment_dyadic_half1_sum_le {k l r : ℕ} (hl : 1 ≤ l) (hlk : l �
   have hL_11' : (2 * r + 1 + 1) * 2 ^ (l - 1) = 2 * (r * L0) + 2 * L0 := by rw [hL_pow]; ring
   have hL_r : r * 2 ^ l = 2 * (r * L0) := by rw [hpow_l]; ring
   have hL_r1 : (r + 1) * 2 ^ l = 2 * (r * L0) + 2 * L0 := by rw [hpow_l]; ring
-  have hlt_pow_k : ∀ i : Fin (2 ^ k), (2 * r) * L0 ≤ i.1 → i.1 < (2 * r + 1) * L0 →
-      i.1 + L0 < 2 ^ k := by
+  have hlt_pow_k : ∀ i : Fin (2 ^ k), (2 * r) * L0 ≤ i.val → i.val < (2 * r + 1) * L0 →
+      i.val + L0 < 2 ^ k := by
     intro i hlo hhi
     have hi_l : i ∈ dyadicBlock k l r := by
       rw [dyadicBlock_split hl]; exact Finset.mem_union_left _ (mem_dyadicBlock.mpr ⟨hlo, hhi⟩)
     rw [mem_dyadicBlock] at hi_l
     have hr_lt : r < 2 ^ (k - l) := Nat.lt_of_mul_lt_mul_right (by
-      calc r * 2 ^ l ≤ i.1 := hi_l.1
-        _ < 2 ^ k := i.2
+      calc r * 2 ^ l ≤ i.val := hi_l.1
+        _ < 2 ^ k := i.isLt
         _ = 2 ^ (k - l) * 2 ^ l := hpow_k)
     have hr1_le : (r + 1) * 2 ^ l ≤ 2 ^ k := by
       rw [hpow_k]; exact Nat.mul_le_mul_right (2 ^ l) hr_lt
@@ -143,13 +148,13 @@ private lemma moment_dyadic_half1_sum_le {k l r : ℕ} (hl : 1 ≤ l) (hlk : l �
     rw [hL_r1] at hr1_le
     omega
   let σFun : Fin (2 ^ k) → Fin (2 ^ k) := fun i ↦
-    if h : (2 * r) * L0 ≤ i.1 ∧ i.1 < (2 * r + 1) * L0 then
-      ⟨i.1 + L0, hlt_pow_k i h.1 h.2⟩
-    else if _ : (2 * r + 1) * L0 ≤ i.1 ∧ i.1 < (2 * r + 2) * L0 then ⟨i.1 - L0, by omega⟩
+    if h : (2 * r) * L0 ≤ i.val ∧ i.val < (2 * r + 1) * L0 then
+      ⟨i.val + L0, hlt_pow_k i h.1 h.2⟩
+    else if _ : (2 * r + 1) * L0 ≤ i.val ∧ i.val < (2 * r + 2) * L0 then ⟨i.val - L0, by omega⟩
     else i
   have hσFun_val : ∀ j : Fin (2 ^ k),
-      (σFun j).1 = if (2 * r) * L0 ≤ j.1 ∧ j.1 < (2 * r + 1) * L0 then j.1 + L0
-        else if (2 * r + 1) * L0 ≤ j.1 ∧ j.1 < (2 * r + 2) * L0 then j.1 - L0 else j.1 := by
+      (σFun j).val = if (2 * r) * L0 ≤ j.val ∧ j.val < (2 * r + 1) * L0 then j.val + L0
+        else if (2 * r + 1) * L0 ≤ j.val ∧ j.val < (2 * r + 2) * L0 then j.val - L0 else j.val := by
     intro j; dsimp only [σFun]; split_ifs <;> rfl
   have hσFun_idem : ∀ i : Fin (2 ^ k), σFun (σFun i) = i := fun i ↦ by
     ext
@@ -162,8 +167,8 @@ private lemma moment_dyadic_half1_sum_le {k l r : ℕ} (hl : 1 ≤ l) (hlk : l �
       left_inv := hσFun_idem
       right_inv := hσFun_idem }
   have hσ_val : ∀ j : Fin (2 ^ k),
-      (σ j).1 = if (2 * r) * L0 ≤ j.1 ∧ j.1 < (2 * r + 1) * L0 then j.1 + L0
-        else if (2 * r + 1) * L0 ≤ j.1 ∧ j.1 < (2 * r + 2) * L0 then j.1 - L0 else j.1 :=
+      (σ j).val = if (2 * r) * L0 ≤ j.val ∧ j.val < (2 * r + 1) * L0 then j.val + L0
+        else if (2 * r + 1) * L0 ≤ j.val ∧ j.val < (2 * r + 2) * L0 then j.val - L0 else j.val :=
     hσFun_val
   have hσ_mem : ∀ i ∈ dyadicBlock k (l - 1) (2 * r + 1),
       σ i ∈ dyadicBlock k (l - 1) (2 * r) := by
@@ -206,15 +211,15 @@ private lemma moment_dyadic_half1_sum_le {k l r : ℕ} (hl : 1 ≤ l) (hlk : l �
         condBlockExpect μ T' (g i) (e y) := by
     intro T T' i hbi y
     let eIdx : T ≃ T' :=
-      { toFun := fun u : T ↦ ⟨σ u.1, (hbi u.1).mp u.2⟩
-        invFun := fun v : T' ↦ ⟨σ.symm v.1, (hbi (σ.symm v.1)).mpr (by simp [v.2])⟩
+      { toFun := fun u : T ↦ ⟨σ u.val, (hbi u.val).mp u.property⟩
+        invFun := fun v : T' ↦ ⟨σ.symm v.val, (hbi (σ.symm v.val)).mpr (by simp [v.property])⟩
         left_inv := fun u ↦ by ext; simp
         right_inv := fun v ↦ by ext; simp }
     let eT : (∀ j : T, α (σ j)) ≃ᵐ (∀ j : T', α j) :=
-      MeasurableEquiv.piCongrLeft (fun j : T' ↦ α j.1) eIdx
+      MeasurableEquiv.piCongrLeft (fun j : T' ↦ α j.val) eIdx
     have hmpT : MeasurePreserving eT (Measure.pi fun j : T ↦ μ (σ j))
         (Measure.pi fun j : T' ↦ μ j) :=
-      measurePreserving_piCongrLeft (fun j : T' ↦ μ j.1) eIdx
+      measurePreserving_piCongrLeft (fun j : T' ↦ μ j.val) eIdx
     simp only [condBlockExpect_apply, g', Equiv.apply_symm_apply]
     have hrew : ∀ u : ∀ j : T, α (σ j),
         g i (e (fun j : Fin (2 ^ k) ↦ if hj : j ∈ T then u ⟨j, hj⟩ else y j)) =
@@ -223,7 +228,7 @@ private lemma moment_dyadic_half1_sum_le {k l r : ℕ} (hl : 1 ≤ l) (hlk : l �
       by_cases hj : j ∈ T
       · have hm : σ j ∈ T' := (hbi j).mp hj
         have heT_apply : eT u ⟨σ j, hm⟩ = u ⟨j, hj⟩ :=
-          Equiv.piCongrLeft_apply_apply (fun v : T' ↦ α v.1) eIdx u ⟨j, hj⟩
+          Equiv.piCongrLeft_apply_apply (fun v : T' ↦ α v.val) eIdx u ⟨j, hj⟩
         simp [e, MeasurableEquiv.coe_piCongrLeft, Equiv.piCongrLeft_apply_apply,
           hj, hm, heT_apply]
       · have hm : σ j ∉ T' := fun hm' ↦ hj ((hbi j).mpr hm')
@@ -248,7 +253,7 @@ private lemma moment_dyadic_half1_sum_le {k l r : ℕ} (hl : 1 ≤ l) (hlk : l �
       rw [hsymm_eq]
       exact ⟨fun h h' ↦ h (σ.injective (h'.trans (hinv i).symm)),
         fun h h' ↦ h (by rw [h', hinv])⟩
-    have hne_val : ∀ j : Fin (2 ^ k), σ j ≠ i ↔ (σ j).1 ≠ i.1 := fun j ↦
+    have hne_val : ∀ j : Fin (2 ^ k), σ j ≠ i ↔ (σ j).val ≠ i.val := fun j ↦
       ⟨fun h hv ↦ h (Fin.ext hv), fun h heq ↦ h (congrArg Fin.val heq)⟩
     have hbi1 : ∀ j, j ∈ (dyadicBlock k (l - 1) (2 * r)).erase (σ.symm i) ↔
         σ j ∈ (dyadicBlock k (l - 1) (2 * r + 1)).erase i := fun j ↦ by
@@ -622,102 +627,102 @@ theorem moment_sum_condMeanZero_boundedDiff_of_topBound {n : ℕ} {α : Fin n �
   let k : ℕ := Nat.clog 2 (max n 2)
   have hk_pos : 1 ≤ k := Nat.clog_pos (by norm_num) (by have := le_max_right n 2; omega)
   have hn_le_pow : n ≤ 2 ^ k := (le_max_left n 2).trans (Nat.le_pow_clog (by norm_num) (max n 2))
-  let α' : Fin (2 ^ k) → Type _ := fun j ↦ (h : PLift (j.1 < n)) → α ⟨j.1, h.down⟩
-  let emb_j : ∀ (j : Fin (2 ^ k)) (hj : j.1 < n), α ⟨j.1, hj⟩ → α' j :=
+  let α' : Fin (2 ^ k) → Type _ := fun j ↦ (h : PLift (j.val < n)) → α ⟨j.val, h.down⟩
+  let emb_j : ∀ (j : Fin (2 ^ k)) (hj : j.val < n), α ⟨j.val, hj⟩ → α' j :=
     fun _ _ x _ ↦ x
-  have hemb_meas : ∀ (j : Fin (2 ^ k)) (hj : j.1 < n), Measurable (emb_j j hj) := fun _ _ ↦
+  have hemb_meas : ∀ (j : Fin (2 ^ k)) (hj : j.val < n), Measurable (emb_j j hj) := fun _ _ ↦
     Measurable.of_eval fun _ ↦ measurable_id
   let μ' : ∀ j, Measure (α' j) := fun j ↦
-    if hj : j.1 < n then (μ ⟨j.1, hj⟩).map (emb_j j hj)
+    if hj : j.val < n then (μ ⟨j.val, hj⟩).map (emb_j j hj)
     else Measure.dirac fun h ↦ absurd h.down hj
   have hprob' : ∀ j, IsProbabilityMeasure (μ' j) := fun j ↦ by
     dsimp only [μ']; split_ifs with hj
     · exact (Measure.isProbabilityMeasure_map_iff (hemb_meas j hj).aemeasurable).mpr inferInstance
     · infer_instance
   let proj : (∀ j : Fin (2 ^ k), α' j) → (∀ i : Fin n, α i) := fun z' i ↦
-    z' ⟨i.1, lt_of_lt_of_le i.2 hn_le_pow⟩ (PLift.up i.2)
+    z' ⟨i.val, lt_of_lt_of_le i.isLt hn_le_pow⟩ (PLift.up i.isLt)
   have hproj_meas : Measurable proj := Measurable.of_eval fun i ↦
-    (measurable_pi_apply (PLift.up i.2)).comp
-      (measurable_pi_apply (⟨i.1, lt_of_lt_of_le i.2 hn_le_pow⟩ : Fin (2 ^ k)))
+    (measurable_pi_apply (PLift.up i.isLt)).comp
+      (measurable_pi_apply (⟨i.val, lt_of_lt_of_le i.isLt hn_le_pow⟩ : Fin (2 ^ k)))
   have hproj_mp : MeasurePreserving proj (Measure.pi μ') (Measure.pi μ) := by
     refine ⟨hproj_meas, (Measure.pi_eq fun s hs ↦ ?_).symm⟩
     rw [Measure.map_apply hproj_meas (MeasurableSet.univ_pi hs)]
     let s' : ∀ j : Fin (2 ^ k), Set (α' j) := fun j ↦
-      if hj : j.1 < n then (fun f : α' j ↦ f (PLift.up hj)) ⁻¹' s ⟨j.1, hj⟩ else Set.univ
+      if hj : j.val < n then (fun f : α' j ↦ f (PLift.up hj)) ⁻¹' s ⟨j.val, hj⟩ else Set.univ
     have hs'_meas : ∀ j, MeasurableSet (s' j) := fun j ↦ by
       dsimp only [s']; split_ifs with hj
-      · exact measurable_pi_apply (PLift.up hj) (hs ⟨j.1, hj⟩)
+      · exact measurable_pi_apply (PLift.up hj) (hs ⟨j.val, hj⟩)
       · exact MeasurableSet.univ
     have hpre : proj ⁻¹' (Set.univ.pi s) = Set.univ.pi s' := by
       ext z'
       simp only [Set.mem_preimage, Set.mem_pi, Set.mem_univ, forall_true_left, proj, s']
       refine ⟨fun h j ↦ ?_, fun h i ↦ ?_⟩
       · split_ifs with hj
-        · exact h ⟨j.1, hj⟩
+        · exact h ⟨j.val, hj⟩
         · trivial
-      · have hi : i.1 < 2 ^ k := lt_of_lt_of_le i.2 hn_le_pow
-        have hmem := h ⟨i.1, hi⟩
-        simp only [i.2, ↓reduceDIte] at hmem
+      · have hi : i.val < 2 ^ k := lt_of_lt_of_le i.isLt hn_le_pow
+        have hmem := h ⟨i.val, hi⟩
+        simp only [i.isLt, ↓reduceDIte] at hmem
         exact hmem
     rw [hpre, Measure.pi_pi]
     have hprod_split : (∏ j : Fin (2 ^ k), μ' j (s' j)) =
-        (∏ j ∈ Finset.univ.filter (fun j : Fin (2 ^ k) ↦ j.1 < n), μ' j (s' j)) *
-        (∏ j ∈ Finset.univ.filter (fun j : Fin (2 ^ k) ↦ ¬ j.1 < n), μ' j (s' j)) :=
+        (∏ j ∈ Finset.univ.filter (fun j : Fin (2 ^ k) ↦ j.val < n), μ' j (s' j)) *
+        (∏ j ∈ Finset.univ.filter (fun j : Fin (2 ^ k) ↦ ¬ j.val < n), μ' j (s' j)) :=
       (Finset.prod_filter_mul_prod_filter_not _ _ _).symm
     rw [hprod_split]
-    have hprod2 : (∏ j ∈ Finset.univ.filter (fun j : Fin (2 ^ k) ↦ ¬ j.1 < n), μ' j (s' j)) =
+    have hprod2 : (∏ j ∈ Finset.univ.filter (fun j : Fin (2 ^ k) ↦ ¬ j.val < n), μ' j (s' j)) =
         1 := by
       refine Finset.prod_eq_one fun j hj ↦ ?_
-      have hnot : ¬ j.1 < n := (Finset.mem_filter.mp hj).2
+      have hnot : ¬ j.val < n := (Finset.mem_filter.mp hj).2
       dsimp only [μ', s']
       simp only [hnot, ↓reduceDIte, Measure.dirac_apply' _ MeasurableSet.univ]
       simp
     rw [hprod2, mul_one]
     refine Finset.prod_bij
-      (fun (j : Fin (2 ^ k)) (hj : j ∈ Finset.univ.filter (fun j : Fin (2 ^ k) ↦ j.1 < n)) ↦
-        (⟨j.1, (Finset.mem_filter.mp hj).2⟩ : Fin n))
+      (fun (j : Fin (2 ^ k)) (hj : j ∈ Finset.univ.filter (fun j : Fin (2 ^ k) ↦ j.val < n)) ↦
+        (⟨j.val, (Finset.mem_filter.mp hj).2⟩ : Fin n))
       (fun _ _ ↦ Finset.mem_univ _)
       (fun _ _ _ _ heq ↦ Fin.ext (by simpa using congrArg Fin.val heq))
-      (fun i _ ↦ ⟨⟨i.1, lt_of_lt_of_le i.2 hn_le_pow⟩,
-        Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.2⟩, rfl⟩)
+      (fun i _ ↦ ⟨⟨i.val, lt_of_lt_of_le i.isLt hn_le_pow⟩,
+        Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.isLt⟩, rfl⟩)
       (fun j hj ↦ ?_)
-    have hj_lt : j.1 < n := (Finset.mem_filter.mp hj).2
+    have hj_lt : j.val < n := (Finset.mem_filter.mp hj).2
     have hs'_j : MeasurableSet (s' j) := hs'_meas j
     dsimp only [μ', s'] at hs'_j ⊢
     simp only [hj_lt, ↓reduceDIte] at hs'_j ⊢
     rw [Measure.map_apply (hemb_meas j hj_lt) hs'_j]
     rfl
   let g' : Fin (2 ^ k) → (∀ j : Fin (2 ^ k), α' j) → ℝ := fun j z' ↦
-    if hj : j.1 < n then g ⟨j.1, hj⟩ (proj z') else 0
+    if hj : j.val < n then g ⟨j.val, hj⟩ (proj z') else 0
   have hg' : ∀ j, Measurable (g' j) := fun j ↦ by
     dsimp only [g']; split_ifs with hj
-    · exact (hg ⟨j.1, hj⟩).comp hproj_meas
+    · exact (hg ⟨j.val, hj⟩).comp hproj_meas
     · exact measurable_const
   have hbdd' : ∀ j z', |g' j z'| ≤ B := fun j z' ↦ by
     dsimp only [g']; split_ifs with hj
-    · exact hbdd ⟨j.1, hj⟩ (proj z')
+    · exact hbdd ⟨j.val, hj⟩ (proj z')
     · rw [abs_zero]; exact hB
-  have hproj_upd : ∀ (j : Fin (2 ^ k)) (hj : j.1 < n) (z' : ∀ m, α' m) (w' : α' j),
+  have hproj_upd : ∀ (j : Fin (2 ^ k)) (hj : j.val < n) (z' : ∀ m, α' m) (w' : α' j),
       proj (Function.update z' j w') =
-        Function.update (proj z') ⟨j.1, hj⟩ (w' (PLift.up hj)) := by
+        Function.update (proj z') ⟨j.val, hj⟩ (w' (PLift.up hj)) := by
     intro j hj z' w'; ext m
-    by_cases hmj : m = ⟨j.1, hj⟩
+    by_cases hmj : m = ⟨j.val, hj⟩
     · subst hmj; simp [proj]
-    · have hne_k : (⟨m.1, lt_of_lt_of_le m.2 hn_le_pow⟩ : Fin (2 ^ k)) ≠ j :=
+    · have hne_k : (⟨m.val, lt_of_lt_of_le m.isLt hn_le_pow⟩ : Fin (2 ^ k)) ≠ j :=
         fun h' ↦ hmj (Fin.ext (by simpa using congrArg Fin.val h'))
       simp [proj, hne_k, hmj]
   have hdiff' : ∀ (i j : Fin (2 ^ k)) (z' : ∀ m, α' m) (w' : α' j),
       j ≠ i → |g' i (Function.update z' j w') - g' i z'| ≤ β := by
     intro i j z' w' hji
     dsimp only [g']; split_ifs with hi
-    · by_cases hj : j.1 < n
+    · by_cases hj : j.val < n
       · rw [hproj_upd j hj z' w']
-        exact hdiff ⟨i.1, hi⟩ ⟨j.1, hj⟩ (proj z') _
+        exact hdiff ⟨i.val, hi⟩ ⟨j.val, hj⟩ (proj z') _
           (fun h' ↦ hji (Fin.ext (by simpa using congrArg Fin.val h')))
       · have hupd_proj : proj (Function.update z' j w') = proj z' := by
           ext m
-          have hne_k : (⟨m.1, lt_of_lt_of_le m.2 hn_le_pow⟩ : Fin (2 ^ k)) ≠ j :=
-            fun h' ↦ hj (h' ▸ m.2)
+          have hne_k : (⟨m.val, lt_of_lt_of_le m.isLt hn_le_pow⟩ : Fin (2 ^ k)) ≠ j :=
+            fun h' ↦ hj (h' ▸ m.isLt)
           simp only [proj, Function.update_of_ne hne_k]
         rw [hupd_proj, sub_self, abs_zero]; exact hβ
     · rw [sub_self, abs_zero]; exact hβ
@@ -727,14 +732,14 @@ theorem moment_sum_condMeanZero_boundedDiff_of_topBound {n : ℕ} {α : Fin n �
     dsimp only [g']; split_ifs with hi
     · dsimp only [μ']; simp only [hi, ↓reduceDIte]
       have hmeas_upd :
-          Measurable (fun w' : α' i ↦ g ⟨i.1, hi⟩ (proj (Function.update z' i w'))) :=
-        (hg ⟨i.1, hi⟩).comp (hproj_meas.comp (measurable_update' (a := i) |>.comp
+          Measurable (fun w' : α' i ↦ g ⟨i.val, hi⟩ (proj (Function.update z' i w'))) :=
+        (hg ⟨i.val, hi⟩).comp (hproj_meas.comp (measurable_update' (a := i) |>.comp
           (measurable_const.prodMk measurable_id)))
       rw [integral_map (hemb_meas i hi).aemeasurable hmeas_upd.aestronglyMeasurable]
-      have hupd_up : ∀ w : α ⟨i.1, hi⟩,
-          proj (Function.update z' i (emb_j i hi w)) = Function.update (proj z') ⟨i.1, hi⟩ w :=
+      have hupd_up : ∀ w : α ⟨i.val, hi⟩,
+          proj (Function.update z' i (emb_j i hi w)) = Function.update (proj z') ⟨i.val, hi⟩ w :=
         fun w ↦ hproj_upd i hi z' (emb_j i hi w)
-      simp_rw [hupd_up]; exact hmean ⟨i.1, hi⟩ (proj z')
+      simp_rw [hupd_up]; exact hmean ⟨i.val, hi⟩ (proj z')
     · exact integral_zero _ _
   have htop_bdd' : ∀ (i : Fin (2 ^ k)) (z' : ∀ j, α' j),
       |dyadicLevelFun μ' g' k i z'| ≤ Mtop := by
@@ -744,36 +749,36 @@ theorem moment_sum_condMeanZero_boundedDiff_of_topBound {n : ℕ} {α : Fin n �
     dsimp only [g']; split_ifs with hi
     · simp_rw [hproj_upd i hi _ (z' i)]
       have hmeas_w : Measurable (fun z : ∀ m : Fin n, α m ↦
-          g ⟨i.1, hi⟩ (Function.update z ⟨i.1, hi⟩ (z' i (PLift.up hi)))) :=
-        (hg ⟨i.1, hi⟩).comp (measurable_update' (a := (⟨i.1, hi⟩ : Fin n)) |>.comp
+          g ⟨i.val, hi⟩ (Function.update z ⟨i.val, hi⟩ (z' i (PLift.up hi)))) :=
+        (hg ⟨i.val, hi⟩).comp (measurable_update' (a := (⟨i.val, hi⟩ : Fin n)) |>.comp
           (measurable_id.prodMk measurable_const))
       have hsm : AEStronglyMeasurable (fun z : ∀ m : Fin n, α m ↦
-          g ⟨i.1, hi⟩ (Function.update z ⟨i.1, hi⟩ (z' i (PLift.up hi))))
+          g ⟨i.val, hi⟩ (Function.update z ⟨i.val, hi⟩ (z' i (PLift.up hi))))
           ((Measure.pi μ').map proj) := by
         rw [hproj_mp.map_eq]; exact hmeas_w.aestronglyMeasurable
       rw [← integral_map hproj_meas.aemeasurable hsm, hproj_mp.map_eq]
-      exact htop ⟨i.1, hi⟩ (z' i (PLift.up hi))
+      exact htop ⟨i.val, hi⟩ (z' i (PLift.up hi))
     · simp [hMtop]
-  let S_n : Finset (Fin (2 ^ k)) := Finset.univ.filter fun j : Fin (2 ^ k) ↦ j.1 < n
+  let S_n : Finset (Fin (2 ^ k)) := Finset.univ.filter fun j : Fin (2 ^ k) ↦ j.val < n
   have hSn_card : S_n.card = n := by
     rw [← Fintype.card_fin n]
     refine Finset.card_bij
-      (fun (j : Fin (2 ^ k)) (hj : j ∈ S_n) ↦ (⟨j.1, (Finset.mem_filter.mp hj).2⟩ : Fin n))
+      (fun (j : Fin (2 ^ k)) (hj : j ∈ S_n) ↦ (⟨j.val, (Finset.mem_filter.mp hj).2⟩ : Fin n))
       (fun _ _ ↦ Finset.mem_univ _)
       (fun _ _ _ _ heq ↦ Fin.ext (by simpa using congrArg Fin.val heq))
-      (fun i _ ↦ ⟨⟨i.1, lt_of_lt_of_le i.2 hn_le_pow⟩,
-        Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.2⟩, rfl⟩)
+      (fun i _ ↦ ⟨⟨i.val, lt_of_lt_of_le i.isLt hn_le_pow⟩,
+        Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.isLt⟩, rfl⟩)
   have hsum_proj : ∀ z' : ∀ j : Fin (2 ^ k), α' j,
       ∑ j ∈ S_n, g' j z' = ∑ i : Fin n, g i (proj z') := by
     intro z'
     refine Finset.sum_bij
-      (fun (j : Fin (2 ^ k)) (hj : j ∈ S_n) ↦ (⟨j.1, (Finset.mem_filter.mp hj).2⟩ : Fin n))
+      (fun (j : Fin (2 ^ k)) (hj : j ∈ S_n) ↦ (⟨j.val, (Finset.mem_filter.mp hj).2⟩ : Fin n))
       (fun _ _ ↦ Finset.mem_univ _)
       (fun _ _ _ _ heq ↦ Fin.ext (by simpa using congrArg Fin.val heq))
-      (fun i _ ↦ ⟨⟨i.1, lt_of_lt_of_le i.2 hn_le_pow⟩,
-        Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.2⟩, rfl⟩)
+      (fun i _ ↦ ⟨⟨i.val, lt_of_lt_of_le i.isLt hn_le_pow⟩,
+        Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.isLt⟩, rfl⟩)
       (fun j hj ↦ by
-        have hj_lt : j.1 < n := (Finset.mem_filter.mp hj).2
+        have hj_lt : j.val < n := (Finset.mem_filter.mp hj).2
         dsimp only [g']; simp only [hj_lt, ↓reduceDIte])
   have hpull_int : ∫ z, |∑ i : Fin n, g i z| ^ q ∂(Measure.pi μ) =
       ∫ z', |∑ j ∈ S_n, g' j z'| ^ q ∂(Measure.pi μ') := by

@@ -60,6 +60,8 @@ results are proved unconditionally under standard Lean axioms.
   (2006), 2nd ed., Springer, Berlin, Chapters 2 and 10, doi:10.1007/3-540-33099-2.
 * [A. Prestel, C. N. Delzell, *Positive Polynomials*][prestel_delzell_2001] (2001), Springer
   Monographs in Mathematics, Springer-Verlag, Berlin, Chapter 4, doi:10.1007/978-3-662-04648-7.
+* Fedor Part, Neil Thapen, Iddo Tzameret, *First-Order Reasoning and Efficient Semi-Algebraic
+  Proofs*, arXiv:2105.07531 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 

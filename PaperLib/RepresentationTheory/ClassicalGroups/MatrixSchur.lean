@@ -22,7 +22,7 @@ import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.RingTheory.Polynomial.Vieta
 import TauCeti.Analysis.Matrix.Normal
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.PolynomialFunctions.Unitary
-import TauCeti.RepresentationTheory.ClassicalGroups.UnitaryTrick
+import TauCeti.RepresentationTheory.ClassicalGroups.Unitary.Trick
 import TauCeti.RepresentationTheory.Symmetric.Specht.Extremes
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Branching
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Complete
@@ -57,6 +57,11 @@ averaging over `Matrix.unitaryGroup (Fin N) ℂ`.
   `Matrix.trace_pow_eq_sum_schurPoly_fin_two_witness`,
   `Matrix.integral_haarProb_unitaryGroup_schurPoly_mul_fin_two_witness`, and
   `Matrix.schurPoly_fin_two_ones_three_eq_zero`.
+
+## References
+
+* Marcel Novaes, *Semiclassical approach to $S$ matrix energy correlations and time delay in
+  chaotic systems*, arXiv:2202.08609 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -788,6 +793,7 @@ private theorem integral_haarProb_unitaryGroup_rationalRep_character_mul
   let e := weylEuclideanEquiv hρ.finite
   let π : ContRepresentation ℂ (Matrix.unitaryGroup (Fin N) ℂ) V := weylUnitaryContRep hρ
   have hπ : Continuous π := continuous_weylUnitaryContRep hρ
+  have hπs : ∀ v : V, Continuous fun U ↦ π U v := continuous_clm_apply.mp hπ
   have hirr : π.toRepresentation.IsIrreducible := isIrreducible_weylUnitaryContRep hρ hirrGL
   let op : GL (Fin N) ℂ → (V →L[ℂ] V) := fun g ↦
     LinearMap.toContinuousLinearMap (e.conj (ρ g))
@@ -806,7 +812,7 @@ private theorem integral_haarProb_unitaryGroup_rationalRep_character_mul
   have hint_op : Integrable conjOp (TauCeti.haarProb (Matrix.unitaryGroup (Fin N) ℂ)) :=
     TauCeti.integrable_continuousMap _ ⟨_, hcont_op⟩
   have havg_op :
-      (ContRepresentation.averageOperator π hπ π hπ (op gA)).comp (op gB) =
+      (ContRepresentation.averageOperator π hπs π hπs (op gA)).comp (op gB) =
         ∫ U : Matrix.unitaryGroup (Fin N) ℂ, conjOp U
           ∂(TauCeti.haarProb (Matrix.unitaryGroup (Fin N) ℂ)) := by
     ext v
@@ -822,15 +828,17 @@ private theorem integral_haarProb_unitaryGroup_rationalRep_character_mul
     rw [ContinuousLinearMap.comp_apply, ContRepresentation.averageOperator_apply, happ_v]
     rfl
   have htrace_avg :
-      TauCeti.traceCLM ℂ V ((ContRepresentation.averageOperator π hπ π hπ (op gA)).comp (op gB)) =
+      TauCeti.traceCLM ℂ V
+          ((ContRepresentation.averageOperator π hπs π hπs (op gA)).comp (op gB)) =
         ∫ U : Matrix.unitaryGroup (Fin N) ℂ, TauCeti.traceCLM ℂ V (conjOp U)
           ∂(TauCeti.haarProb (Matrix.unitaryGroup (Fin N) ℂ)) :=
     (congrArg (TauCeti.traceCLM ℂ V) havg_op).trans
       ((TauCeti.traceCLM ℂ V).integral_comp_comm hint_op).symm
   have hchar_avg :
-      TauCeti.traceCLM ℂ V ((ContRepresentation.averageOperator π hπ π hπ (op gA)).comp (op gB)) =
+      TauCeti.traceCLM ℂ V
+          ((ContRepresentation.averageOperator π hπs π hπs (op gA)).comp (op gB)) =
         (ρ.character gA * ρ.character gB) / (Module.finrank ℂ W : ℂ) := by
-    rw [ContRepresentation.averageOperator_eq_finrank_inv_mul_trace_smul_id π hπ hirr (op gA),
+    rw [ContRepresentation.averageOperator_eq_finrank_inv_mul_trace_smul_id π hπs hirr (op gA),
       ContinuousLinearMap.smul_comp, ContinuousLinearMap.id_comp, map_smul, smul_eq_mul,
       ← TauCeti.traceCLM_apply (op gA), hop_trace gA, hop_trace gB, finrank_euclideanSpace_fin]
     ring
@@ -977,7 +985,7 @@ theorem integral_haarProb_unitaryGroup_schurPoly_mul (N : ℕ) (lam : YoungDiagr
       Complex.continuous_ofReal.comp continuous_fst
     have hU : Continuous (fun p : ℝ × Matrix.unitaryGroup (Fin N) ℂ ↦
         (p.2 : Matrix (Fin N) (Fin N) ℂ)) :=
-      continuous_subtype_val.comp continuous_snd
+      continuous_subtypeVal.comp continuous_snd
     have hA : Continuous (fun p : ℝ × Matrix.unitaryGroup (Fin N) ℂ ↦
         A + (p.1 : ℂ) • (1 : Matrix (Fin N) (Fin N) ℂ)) :=
       continuous_const.add (hs.smul continuous_const)

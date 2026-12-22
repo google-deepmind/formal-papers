@@ -45,6 +45,11 @@ set-Bernoulli measure `setBer(u, p)` (`ProbabilityTheory.setBernoulli u p` on `S
   `ProbabilityTheory.indepFun_inter_setBernoulli`,
   `ProbabilityTheory.map_compl_setBernoulli_univ`, `ProbabilityTheory.map_sdiff_setBernoulli`:
   functoriality, disjoint-region independence, and complementation duality.
+
+## References
+
+* Mriganka Basu Roy Chowdhury, *Universality in Prelimiting Tail Behavior for Regular Subgraph
+  Counts in the Poisson Regime*, arXiv:2304.01162 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -256,7 +261,7 @@ theorem map_image_setBernoulli_of_injective {ι κ : Type*} {f : ι → κ}
   rw [hcomp, ← Measure.map_map measurable_setOfPred hm_ext]
   congr 1
   refine Measure.eq_infinitePi _ fun s t ht ↦ ?_
-  rw [Measure.map_apply hm_ext (MeasurableSet.pi s.countable_toSet fun k _ ↦ ht k)]
+  rw [Measure.map_apply hm_ext (MeasurableSet.pi s.countable_toSet fun k hk ↦ ht k hk)]
   by_cases hs_miss : ∃ k ∈ s, k ∉ Set.range f ∧ False ∉ t k
   · obtain ⟨k, hks, hkr, hfk⟩ := hs_miss
     have hempty : extPred ⁻¹' (s : Set κ).pi t = ∅ := by

@@ -57,6 +57,11 @@ This module develops four reusable tools for finite Blaschke products on the uni
   `Complex.analyticOrderAt_blaschkeProduct`, `Complex.finsum_analyticOrderNatAt_blaschkeProduct`,
   `Complex.exists_blaschkeProduct_of_analyticOnNhd_closedBall_norm_eq_one`,
   `Complex.exists_blaschkeProduct_comp`
+
+## References
+
+* Gustavo Rodrigues Ferreira, *A note on forward iteration of inner functions*, arXiv:2206.00374
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -761,7 +766,7 @@ theorem integral_abs_blaschkeArgTerm_le {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) (�
 private lemma continuous_normalizedBlaschkeFactor_toCircle {a : ℂ} (ha : ‖a‖ < 1) :
     Continuous (fun t : UnitAddCircle ↦ normalizedBlaschkeFactor a (AddCircle.toCircle t : ℂ)) := by
   have htoCircle : Continuous (fun t : UnitAddCircle ↦ (AddCircle.toCircle t : ℂ)) :=
-    continuous_subtype_val.comp (AddCircle.continuous_toCircle)
+    continuous_subtypeVal.comp (AddCircle.continuous_toCircle)
   by_cases ha0 : a = 0
   · simpa [ha0] using htoCircle
   · have heq : (fun t : UnitAddCircle ↦ normalizedBlaschkeFactor a (AddCircle.toCircle t : ℂ)) =

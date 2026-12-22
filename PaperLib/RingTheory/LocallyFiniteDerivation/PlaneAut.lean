@@ -2,6 +2,7 @@ module
 
 public import PaperLib.RingTheory.LocallyFiniteDerivation.Basic
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
+public import TauCeti.RingTheory.MvPolynomial.Rescale
 
 import PaperLib.AlgebraicGeometry.AffineSurfaceFibration.PlaneRentschler
 
@@ -25,66 +26,24 @@ semisimple linearization theorem (`AlgEquiv.IsSemisimple.exists_conj_eq_diag`):
    `(μ_1 X_0, μ_2 X_1)` or `(μ(X_0 + X_1), μ X_1)`.
 3. **Semisimple linearization**: every finite-dimensional invariant subspace of a semisimple plane
    automorphism carries a semisimple restriction, ruling out every non-diagonal normal form and
-   conjugating every semisimple automorphism to `MvPolynomial.diagAut μ₁ μ₂`.
+   conjugating every semisimple automorphism to `MvPolynomial.rescaleEquiv ![μ₁, μ₂]`.
 
 ## Main declarations
 
-- `MvPolynomial.diagAut`, `MvPolynomial.diagAut_X_zero`, `MvPolynomial.diagAut_X_one`,
-  `MvPolynomial.diagAut_symm`.
 - `AlgEquiv.isLocallyFinite_plane_classification`.
 - `AlgEquiv.IsSemisimple.exists_conj_eq_diag`.
+
+## References
+
+* Luis Cid, Marcelo Veloso, *On isotropy group of locally finite derivations on
+  $\mathbb{K}[X,Y]$*, arXiv:2603.23709 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
 
 open scoped Polynomial
 
-/-! ### 1. Diagonal and elementary plane automorphism helpers -/
-
-namespace MvPolynomial
-
-section DiagAut
-
-variable {R : Type*} [CommSemiring R]
-
-/-- The diagonal scaling `R`-algebra automorphism `(X 0 ↦ μ₁ X 0, X 1 ↦ μ₂ X 1)` of
-`R[X_0, X_1]` for units `μ₁, μ₂ : Rˣ`. -/
-noncomputable def diagAut (μ₁ μ₂ : Rˣ) :
-    MvPolynomial (Fin 2) R ≃ₐ[R] MvPolynomial (Fin 2) R :=
-  AlgEquiv.ofAlgHom
-    (aeval ![C (μ₁ : R) * X 0, C (μ₂ : R) * X 1])
-    (aeval ![C ((μ₁⁻¹ : Rˣ) : R) * X 0, C ((μ₂⁻¹ : Rˣ) : R) * X 1])
-    (algHom_ext fun i ↦ by
-      fin_cases i
-      · simp [← mul_assoc, ← C_mul]
-      · simp [← mul_assoc, ← C_mul])
-    (algHom_ext fun i ↦ by
-      fin_cases i
-      · simp [← mul_assoc, ← C_mul]
-      · simp [← mul_assoc, ← C_mul])
-
-@[simp, grind =]
-theorem diagAut_X_zero (μ₁ μ₂ : Rˣ) :
-    diagAut μ₁ μ₂ (X 0) = C (μ₁ : R) * X 0 := by
-  simp [diagAut]
-
-@[simp, grind =]
-theorem diagAut_X_one (μ₁ μ₂ : Rˣ) :
-    diagAut μ₁ μ₂ (X 1) = C (μ₂ : R) * X 1 := by
-  simp [diagAut]
-
-@[simp, grind =]
-theorem diagAut_symm (μ₁ μ₂ : Rˣ) :
-    (diagAut μ₁ μ₂).symm = diagAut μ₁⁻¹ μ₂⁻¹ := by
-  apply AlgEquiv.ext
-  intro p
-  change (diagAut μ₁ μ₂).symm.toAlgHom p = (diagAut μ₁⁻¹ μ₂⁻¹).toAlgHom p
-  refine AlgHom.congr_fun (algHom_ext fun i ↦ ?_) p
-  fin_cases i <;> simp [diagAut]
-
-end DiagAut
-
-end MvPolynomial
+/-! ### 1. Elementary plane automorphism helpers -/
 
 namespace AlgEquiv
 
@@ -241,13 +200,9 @@ private lemma exists_conj_mem_jonquieres_of_isLocallyFinite {K : Type*} [Field K
       have hconj_J : τ⁻¹ * ψ₁ * τ ∈ jonquieresSubgroup K := by
         by_contra hnotJ
         have hne := coeff_X_zero_ne_zero_of_mem_affine_not_jonquieres hconj_A hnotJ
-        rw [hconj_X1, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_C_mul, coeff_X,
+        rw [hconj_X1, AddMonoidAlgebra.coeff_add, add_apply, coeff_C_mul, coeff_X,
           coeff_C] at hne
-        have hne01 : Finsupp.single (1 : Fin 2) 1 ≠ Finsupp.single 0 1 := fun h ↦ by
-          have := DFunLike.congr_fun h 0; simp at this
-        have hne00 : (0 : Fin 2 →₀ ℕ) ≠ Finsupp.single 0 1 := fun h ↦ by
-          have := DFunLike.congr_fun h 0; simp at this
-        simp [hne01, hne00] at hne
+        simp [Finsupp.single_eq_single_iff] at hne
       refine ⟨τ⁻¹ * σ, ?_⟩
       have heq : (τ⁻¹ * σ) * ψ * (τ⁻¹ * σ)⁻¹ = τ⁻¹ * ψ₁ * τ := by
         simp only [ψ₁]; group
@@ -596,24 +551,23 @@ private lemma conj_jonquieres_beta_eq_one {K : Type*} [Field K] [CharZero K]
       · change τ (ψ (τ.symm (X 1))) = C ((1 : Kˣ) : K) * X 1
         rw [mkUpperEl_symm_X_one, hψ1', mkUpperEl_X_one, Units.val_one, C_1, one_mul]
   · let uc := Units.mk0 c hc
-    let s := diagAut 1 uc
+    let s := rescaleEquiv ![1, uc]
     let ψ₁ := s * ψ * s⁻¹
     let P₁ : K[X] := P.comp (Polynomial.C c * Polynomial.X)
+    have hs1 : s (X 1) = C c * X 1 := by simp [s, uc]
     have hψ₁0 : ψ₁ (X 0) = C (α : K) * X 0 + Polynomial.aeval (X 1) P₁ := by
       change s (ψ (s.symm (X 0))) = _
-      rw [diagAut_symm, inv_one, diagAut_X_zero, Units.val_one, C_1, one_mul, hψ0, map_add,
-        map_mul, algEquiv_C, diagAut_X_zero, Units.val_one, C_1, one_mul,
-        algEquiv_aeval, diagAut_X_one]
+      have hs0s : s.symm (X 0) = X 0 := by simp [s]
+      have hs0 : s (X 0) = X 0 := by simp [s]
+      rw [hs0s, hψ0, map_add, map_mul, algEquiv_C, hs0, algEquiv_aeval, hs1]
       congr 1
       simp only [P₁, Polynomial.aeval_comp, map_mul, Polynomial.aeval_C, Polynomial.aeval_X,
         algebraMap_eq]
-      rfl
     have hψ₁1 : ψ₁ (X 1) = X 1 + 1 := by
       change s (ψ (s.symm (X 1))) = _
-      rw [diagAut_symm, diagAut_X_one, map_mul, algEquiv_C, hψ1, mul_add, map_add, map_mul,
-        algEquiv_C, diagAut_X_one, ← mul_assoc, ← C_mul, Units.val_inv_eq_inv_val,
-        Units.val_mk0, inv_mul_cancel₀ hc, C_1, one_mul, ← C_mul, inv_mul_cancel₀ hc,
-        C_1, map_one]
+      have hs1s : s.symm (X 1) = C c⁻¹ * X 1 := by simp [s, uc]
+      rw [hs1s, map_mul, algEquiv_C, hψ1, mul_add, map_add, map_mul, algEquiv_C, hs1,
+        ← mul_assoc, ← C_mul, inv_mul_cancel₀ hc, C_1, one_mul, map_one]
     obtain ⟨Q, hQ⟩ := exists_poly_comp_X_add_one_sub_C_mul (α : K) P₁
     let τ := mkUpperEl Q
     refine ⟨sw * (τ * s), Or.inr (Or.inl ⟨α, ?_, ?_⟩)⟩
@@ -742,26 +696,31 @@ theorem isLocallyFinite_plane_classification {K : Type*} [Field K] [IsAlgClosed 
           subst hk_eq
           have hα1 : (α : K) = 1 := by simpa using hα_eq
           let uck := Units.mk0 ck hck
-          let s := diagAut uck 1
+          let s := rescaleEquiv ![uck, 1]
+          have hs0s : s.symm (X 0) = C ck⁻¹ * X 0 := by simp [s, uck]
+          have hs0 : s (X 0) = C ck * X 0 := by simp [s, uck]
+          have hs1s : s.symm (X 1) = X 1 := by simp [s]
+          have hs1 : s (X 1) = X 1 := by simp [s]
           refine ⟨s * (τ * (sh * σ₀)), Or.inr (Or.inl ⟨β, ?_, ?_⟩)⟩
           · change s (ψ₂ (s.symm (X 0))) = X 0 + 1
-            rw [diagAut_symm, inv_one, diagAut_X_zero, map_mul, algEquiv_C, hψ₂0, hα1, C_1,
-              one_mul, Polynomial.aeval_mul, Polynomial.aeval_C, Polynomial.aeval_X_pow, pow_zero,
-              mul_one, algebraMap_eq, map_mul, algEquiv_C, map_add, diagAut_X_zero, algEquiv_C,
-              mul_add, ← mul_assoc, ← C_mul, Units.val_inv_eq_inv_val, Units.val_mk0,
-              inv_mul_cancel₀ hck, C_1, one_mul, ← C_mul, inv_mul_cancel₀ hck, C_1]
+            rw [hs0s, map_mul, algEquiv_C, hψ₂0, hα1, C_1, one_mul, Polynomial.aeval_mul,
+              Polynomial.aeval_C, Polynomial.aeval_X_pow, pow_zero, mul_one, algebraMap_eq,
+              map_mul, algEquiv_C, map_add, hs0, algEquiv_C, mul_add, ← mul_assoc, ← C_mul,
+              inv_mul_cancel₀ hck, C_1, one_mul]
           · change s (ψ₂ (s.symm (X 1))) = C (β : K) * X 1
-            rw [diagAut_symm, inv_one, diagAut_X_one, Units.val_one, C_1, one_mul, hψ₂1,
-              map_mul, algEquiv_C, diagAut_X_one, Units.val_one, C_1, one_mul]
+            rw [hs1s, hψ₂1, map_mul, algEquiv_C, hs1]
         · have hαβ : (α : K) = (β : K) := by simpa using hα_eq
           let uc := Units.mk0 ((β : K)⁻¹ * ck) (mul_ne_zero (inv_ne_zero β.ne_zero) hck)
-          let s := diagAut uc 1
+          let s := rescaleEquiv ![uc, 1]
+          have hs0s : s.symm (X 0) = C ((uc⁻¹ : Kˣ) : K) * X 0 := by simp [s]
+          have hs0 : s (X 0) = C (uc : K) * X 0 := by simp [s]
+          have hs1s : s.symm (X 1) = X 1 := by simp [s]
+          have hs1 : s (X 1) = X 1 := by simp [s]
           refine ⟨s * (τ * (sh * σ₀)), Or.inr (Or.inr (Or.inr (Or.inr ⟨β, ?_, ?_⟩)))⟩
           · change s (ψ₂ (s.symm (X 0))) = C (β : K) * (X 0 + X 1)
-            rw [diagAut_symm, inv_one, diagAut_X_zero, map_mul, algEquiv_C, hψ₂0, hαβ,
-              Polynomial.aeval_mul, Polynomial.aeval_C, Polynomial.aeval_X_pow, pow_one,
-              algebraMap_eq, map_mul, algEquiv_C, map_add, map_mul, algEquiv_C, diagAut_X_zero,
-              map_mul, algEquiv_C, diagAut_X_one, Units.val_one, C_1, one_mul, mul_add]
+            rw [hs0s, map_mul, algEquiv_C, hψ₂0, hαβ, Polynomial.aeval_mul, Polynomial.aeval_C,
+              Polynomial.aeval_X_pow, pow_one, algebraMap_eq, map_mul, algEquiv_C, map_add,
+              map_mul, algEquiv_C, hs0, map_mul, algEquiv_C, hs1, mul_add]
             have huc_val : ((uc⁻¹ : Kˣ) : K) * ck = (β : K) := by
               rw [Units.val_inv_eq_inv_val, Units.val_mk0]
               field_simp [hck, β.ne_zero]
@@ -770,12 +729,15 @@ theorem isLocallyFinite_plane_classification {K : Type*} [Field K] [IsAlgClosed 
             rw [← mul_assoc, ← C_mul, ← mul_assoc, ← C_mul, huc_conj, ← mul_assoc, ← C_mul,
               huc_val, mul_add]
           · change s (ψ₂ (s.symm (X 1))) = C (β : K) * X 1
-            rw [diagAut_symm, inv_one, diagAut_X_one, Units.val_one, C_1, one_mul, hψ₂1,
-              map_mul, algEquiv_C, diagAut_X_one, Units.val_one, C_1, one_mul]
+            rw [hs1s, hψ₂1, map_mul, algEquiv_C, hs1]
         · have hk2' : 2 ≤ k := hk2
           let uck := Units.mk0 (ck * ((β : K) ^ k)⁻¹)
             (mul_ne_zero hck (inv_ne_zero (pow_ne_zero k β.ne_zero)))
-          let s := diagAut 1 uck
+          let s := rescaleEquiv ![1, uck]
+          have hs0s : s.symm (X 0) = X 0 := by simp [s]
+          have hs0 : s (X 0) = X 0 := by simp [s]
+          have hs1s : s.symm (X 1) = C ((uck⁻¹ : Kˣ) : K) * X 1 := by simp [s]
+          have hs1 : s (X 1) = C (uck : K) * X 1 := by simp [s]
           refine ⟨s * (sw * (τ * (sh * σ₀))),
             Or.inr (Or.inr (Or.inl (Or.inl ⟨β, k, ?_, hk2', ?_, ?_⟩)))⟩
           · intro d hd hpow
@@ -783,18 +745,16 @@ theorem isLocallyFinite_plane_classification {K : Type*} [Field K] [IsAlgClosed 
             rw [isOfFinOrder_iff_pow_eq_one]
             exact ⟨d, by omega, hpow⟩
           · change s (sw (ψ₂ (sw.symm (s.symm (X 0))))) = C (β : K) * X 0
-            rw [diagAut_symm, inv_one, diagAut_X_zero, Units.val_one, C_1, one_mul,
-              swapAut_symm, swapAut_X_left, hψ₂1, map_mul, algEquiv_C, swapAut_X_right,
-              map_mul, algEquiv_C, diagAut_X_zero, Units.val_one, C_1, one_mul]
+            rw [hs0s, swapAut_symm, swapAut_X_left, hψ₂1, map_mul, algEquiv_C, swapAut_X_right,
+              map_mul, algEquiv_C, hs0]
           · change s (sw (ψ₂ (sw.symm (s.symm (X 1))))) =
               C ((β : K) ^ k) * X 1 + C ((β : K) ^ k) * X 0 ^ k
-            rw [diagAut_symm, diagAut_X_one, map_mul, algEquiv_C, swapAut_symm, swapAut_X_right,
-              map_mul, algEquiv_C, hψ₂0, hα_eq, Polynomial.aeval_mul, Polynomial.aeval_C,
-              Polynomial.aeval_X_pow, algebraMap_eq, map_mul sw, algEquiv_C, map_add sw,
-              map_mul sw, algEquiv_C, swapAut_X_left, map_mul sw, algEquiv_C, map_pow sw,
-              swapAut_X_right, map_mul s, algEquiv_C, map_add s, map_mul s, algEquiv_C,
-              diagAut_X_one, map_mul s, algEquiv_C, map_pow s, diagAut_X_zero, Units.val_one,
-              C_1, one_mul, mul_add]
+            rw [hs1s, map_mul, algEquiv_C, swapAut_symm, swapAut_X_right, map_mul, algEquiv_C,
+              hψ₂0, hα_eq, Polynomial.aeval_mul, Polynomial.aeval_C, Polynomial.aeval_X_pow,
+              algebraMap_eq, map_mul sw, algEquiv_C, map_add sw, map_mul sw, algEquiv_C,
+              swapAut_X_left, map_mul sw, algEquiv_C, map_pow sw, swapAut_X_right, map_mul s,
+              algEquiv_C, map_add s, map_mul s, algEquiv_C, hs1, map_mul s, algEquiv_C,
+              map_pow s, hs0, mul_add]
             have hck_eq : ((uck⁻¹ : Kˣ) : K) * ck = (β : K) ^ k := by
               rw [Units.val_inv_eq_inv_val, Units.val_mk0]
               field_simp [hck, pow_ne_zero k β.ne_zero]
@@ -875,7 +835,7 @@ to a diagonal linear automorphism `(μ₁ X_0, μ₂ X_1)`. -/
 theorem IsSemisimple.exists_conj_eq_diag {K : Type*} [Field K] [IsAlgClosed K] [CharZero K]
     {σ : MvPolynomial (Fin 2) K ≃ₐ[K] MvPolynomial (Fin 2) K} (hσ : σ.IsSemisimple) :
     ∃ (φ : MvPolynomial (Fin 2) K ≃ₐ[K] MvPolynomial (Fin 2) K) (μ₁ μ₂ : Kˣ),
-      φ * σ * φ⁻¹ = MvPolynomial.diagAut μ₁ μ₂ := by
+      φ * σ * φ⁻¹ = MvPolynomial.rescaleEquiv ![μ₁, μ₂] := by
   obtain ⟨φ, hφ⟩ := isLocallyFinite_plane_classification σ hσ.isLocallyFinite
   let σ' := φ * σ * φ⁻¹
   have hσ' : σ'.IsSemisimple := (isSemisimple_conj_iff σ φ).mpr hσ
@@ -891,13 +851,13 @@ theorem IsSemisimple.exists_conj_eq_diag {K : Type*} [Field K] [IsAlgClosed K] [
     refine ⟨φ, 1, 1, ?_⟩
     apply AlgEquiv.ext
     intro p
-    change σ'.toAlgHom p = (diagAut (1 : Kˣ) 1).toAlgHom p
+    change σ'.toAlgHom p = (rescaleEquiv ![(1 : Kˣ), 1]).toAlgHom p
     refine AlgHom.congr_fun (algHom_ext fun i ↦ ?_) p
     fin_cases i
-    · change σ' (X 0) = diagAut (1 : Kˣ) 1 (X 0)
-      rw [h0', diagAut_X_zero, Units.val_one, C_1, one_mul]
-    · change σ' (X 1) = diagAut (1 : Kˣ) 1 (X 1)
-      rw [h1', hf0, add_zero, diagAut_X_one, Units.val_one, C_1, one_mul]
+    · change σ' (X 0) = rescaleEquiv ![(1 : Kˣ), 1] (X 0)
+      simp [h0']
+    · change σ' (X 1) = rescaleEquiv ![(1 : Kˣ), 1] (X 1)
+      simp [h1', hf0]
   · exfalso
     have h0' : σ' (X 0) = X 0 + 1 := h0
     have h10 : (1 : MvPolynomial (Fin 2) K) = 0 :=
@@ -927,23 +887,23 @@ theorem IsSemisimple.exists_conj_eq_diag {K : Type*} [Field K] [IsAlgClosed K] [
     refine ⟨φ, ζ, ζ ^ m, ?_⟩
     apply AlgEquiv.ext
     intro p
-    change σ'.toAlgHom p = (diagAut ζ (ζ ^ m)).toAlgHom p
+    change σ'.toAlgHom p = (rescaleEquiv ![ζ, ζ ^ m]).toAlgHom p
     refine AlgHom.congr_fun (algHom_ext fun i ↦ ?_) p
     fin_cases i
-    · change σ' (X 0) = diagAut ζ (ζ ^ m) (X 0)
-      rw [h0', diagAut_X_zero]
-    · change σ' (X 1) = diagAut ζ (ζ ^ m) (X 1)
-      rw [h1', hg0, add_zero, diagAut_X_one, Units.val_pow_eq_pow_val]
+    · change σ' (X 0) = rescaleEquiv ![ζ, ζ ^ m] (X 0)
+      simp [h0']
+    · change σ' (X 1) = rescaleEquiv ![ζ, ζ ^ m] (X 1)
+      simp [h1', hg0]
   · refine ⟨φ, μ₁, μ₂, ?_⟩
     apply AlgEquiv.ext
     intro p
-    change σ'.toAlgHom p = (diagAut μ₁ μ₂).toAlgHom p
+    change σ'.toAlgHom p = (rescaleEquiv ![μ₁, μ₂]).toAlgHom p
     refine AlgHom.congr_fun (algHom_ext fun i ↦ ?_) p
     fin_cases i
-    · change σ' (X 0) = diagAut μ₁ μ₂ (X 0)
-      rw [h0, diagAut_X_zero]
-    · change σ' (X 1) = diagAut μ₁ μ₂ (X 1)
-      rw [h1, diagAut_X_one]
+    · change σ' (X 0) = rescaleEquiv ![μ₁, μ₂] (X 0)
+      simp [σ', h0]
+    · change σ' (X 1) = rescaleEquiv ![μ₁, μ₂] (X 1)
+      simp [σ', h1]
   · exfalso
     have h0' : σ' (X 0) = C (μ : K) * (X 0 + X 1) := h0
     have h1' : σ' (X 1) = C (μ : K) * X 1 := h1

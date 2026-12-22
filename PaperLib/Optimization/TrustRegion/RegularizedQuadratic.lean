@@ -58,6 +58,12 @@ SPD models, and sharpness counterexamples for indefinite curvature.
 - **Witnesses & sharpness counterexamples**: `Optimization.pReg_finTwo_self_scaled_witness`,
   `Optimization.pReg_finTwo_euclidean_witness`, `Optimization.pReg_indefinite_hard_case_witness`,
   `Optimization.pReg_indefinite_multiple_roots_witness`.
+
+## References
+
+* Ting Zhao, Hongwei Liu, Zexian Liu, *New subspace minimization conjugate gradient methods
+  based on regularization model for unconstrained optimization*, arXiv:2004.01455 (2020) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -726,19 +732,8 @@ theorem isHermitian_inv_cfcSqrt_conjugate [DecidableEq m]
 /-- For positive semidefinite `A`, the Euclidean norm of `(CFC.sqrt A) *ᵥ x` equals
 `scaledNorm A x`. -/
 theorem norm_toLp_cfcSqrt_mulVec {A : Matrix m m ℝ} (hA : A.PosSemidef) (x : m → ℝ) :
-    ‖WithLp.toLp 2 ((@CFC.sqrt (Matrix m m ℝ) _ _ _ _ _
-      (@Algebra.to_smulCommClass ℝ (Matrix m m ℝ) _ (@Matrix.semiring m ℝ _ _ (Classical.decEq m))
-        (@Matrix.instAlgebra m ℝ ℝ _ (Classical.decEq m) _ _ inferInstance))
-      (@IsScalarTower.right ℝ (Matrix m m ℝ) _ (@Matrix.semiring m ℝ _ _ (Classical.decEq m))
-        (@Matrix.instAlgebra m ℝ ℝ _ (Classical.decEq m) _ _ inferInstance))
-      _
-      (@ContinuousFunctionalCalculus.toNonUnital ℝ (Matrix m m ℝ) IsSelfAdjoint _ _ _ _ _
-        (@Matrix.instRing m ℝ _ (Classical.decEq m) _) _ _
-        (@Matrix.instAlgebra m ℝ ℝ _ (Classical.decEq m) _ _ inferInstance)
-        (@Matrix.IsHermitian.instContinuousFunctionalCalculus m ℝ _ _ (Classical.decEq m)))
-      _ A).mulVec x)‖ = scaledNorm A x := by
+    ‖WithLp.toLp 2 ((open scoped Classical in CFC.sqrt A).mulVec x)‖ = scaledNorm A x := by
   classical
-  change ‖WithLp.toLp 2 ((CFC.sqrt A).mulVec x)‖ = scaledNorm A x
   rw [norm_toLp_two_eq_sqrt, scaledNorm, dotProduct_mulVec_left,
     isHermitian_transpose (Matrix.LE.le.posSemidef (CFC.sqrt_nonneg A)).isHermitian,
     mulVec_mulVec, CFC.sqrt_mul_sqrt_self A hA.nonneg]

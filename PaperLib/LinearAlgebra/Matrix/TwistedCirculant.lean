@@ -663,7 +663,7 @@ theorem twistedCirculantPoly_diagonalization {N : ℕ} [NeZero N] (p : ℕ) (r :
   have hdpow (m : ℕ) (k : Fin N) : d k ^ m = Complex.ofReal (ε ^ ((m : ℝ) / (N : ℝ))) *
       Complex.exp (2 * Real.pi * Complex.I * (k : ℂ) * (m : ℂ) / (N : ℂ)) := by
     simp only [d, mul_pow, ← Complex.ofReal_pow, ← Real.rpow_natCast (ε ^ (1 / (N : ℝ))),
-      ← Real.rpow_mul hε.le, ← Complex.exp_nat_mul]; congr 2; · congr 1; ring
+      ← Real.rpow_mul hε.le, ← Complex.exp_natCast_mul]; congr 2; · congr 1; ring
     · ring
   have hmap : (twistedCirculantPoly N p r ε).map Complex.ofReal =
       ∑ m ∈ Finset.range (p + 1), (r m : ℂ) • (twistedShift N (ε : ℂ)) ^ m :=

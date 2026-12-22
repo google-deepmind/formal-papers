@@ -54,6 +54,11 @@ explicit nontrivial witnesses on the path `P₃`, the 4-cycle `C₄`, `AddCircle
   for `IsBoundary`, `IsInterior`, `Harmonic`, `StrictlyHarmonic`, `finrank_harmonicR`,
   `SandpileGroup`, `ExtendedSandpileGroup`, `sandpileSelfDuality`,
   `divisible_iff_pontryaginDual_torsionFree`, and `DirectLimitDualInvLimit`.
+
+## References
+
+* Mikhail Shkolnikov, *Algebraic Limits of Sandpiles*, arXiv:2506.09912 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -147,7 +152,7 @@ theorem eq_zero_of_pontryaginDual_apply {A : Type*} [AddCommGroup A] {a : A}
 /-- Exactness (injectivity to surjectivity): if `f` is injective, `dualMap f` is surjective. -/
 theorem dualMap_surjective_of_injective {A B : Type*} [AddCommGroup A] [AddCommGroup B]
     {f : A →+ B} (hf : Function.Injective f) : Function.Surjective (dualMap f) :=
-  (Module.Baer.of_divisible (AddCircle (1 : ℝ))).extension_property_addMonoidHom f hf
+  (Module.Baer.of_isDivisibleBy (AddCircle (1 : ℝ))).extension_property_addMonoidHom f hf
 
 /-- Exactness (surjectivity to injectivity): if `f` is surjective, `dualMap f` is injective. -/
 theorem dualMap_injective_of_surjective {A B : Type*} [AddCommGroup A] [AddCommGroup B]
@@ -296,19 +301,19 @@ noncomputable def pontryaginDualDirectLimitEquivInvLimit {ι : Type*} [Preorder 
   toFun ψ := ⟨fun i ↦ ψ.comp (AddCommGroup.DirectLimit.of G f i), fun i j h ↦ by
     ext x
     exact congrArg ψ (AddCommGroup.DirectLimit.of_f h x)⟩
-  invFun χ := AddCommGroup.DirectLimit.lift G f (AddCircle (1 : ℝ)) χ.1 fun i j h x ↦
-    DFunLike.congr_fun (χ.2 i j h) x
+  invFun χ := AddCommGroup.DirectLimit.lift G f (AddCircle (1 : ℝ)) χ.val fun i j h x ↦
+    DFunLike.congr_fun (χ.property i j h) x
   left_inv ψ := AddCommGroup.DirectLimit.lift_comp_of _ ψ
   right_inv χ := Subtype.ext <| funext fun i ↦ AddMonoidHom.ext fun x ↦
-    AddCommGroup.DirectLimit.lift_of (f := f) (AddCircle (1 : ℝ)) χ.1
-      (fun i j h y ↦ DFunLike.congr_fun (χ.2 i j h) y) i x
+    AddCommGroup.DirectLimit.lift_of (f := f) (AddCircle (1 : ℝ)) χ.val
+      (fun i j h y ↦ DFunLike.congr_fun (χ.property i j h) y) i x
   map_add' _ _ := Subtype.ext <| funext fun _ ↦ AddMonoidHom.ext fun _ ↦ rfl
 
 @[grind =]
 theorem pontryaginDualDirectLimitEquivInvLimit_apply {ι : Type*} [Preorder ι] [DecidableEq ι]
     {G : ι → Type*} [∀ i, AddCommGroup (G i)] {f : ∀ i j, i ≤ j → G i →+ G j}
     (ψ : PontryaginDual (AddCommGroup.DirectLimit G f)) (i : ι) (x : G i) :
-    (pontryaginDualDirectLimitEquivInvLimit G f ψ).1 i x =
+    (pontryaginDualDirectLimitEquivInvLimit G f ψ).val i x =
       ψ (AddCommGroup.DirectLimit.of G f i x) := rfl
 
 @[grind =]
@@ -316,9 +321,9 @@ theorem pontryaginDualDirectLimitEquivInvLimit_symm_apply_of {ι : Type*} [Preor
     [DecidableEq ι] {G : ι → Type*} [∀ i, AddCommGroup (G i)] {f : ∀ i j, i ≤ j → G i →+ G j}
     (χ : DirectLimitDualInvLimit G f) (i : ι) (x : G i) :
     (pontryaginDualDirectLimitEquivInvLimit G f).symm χ
-        (AddCommGroup.DirectLimit.of G f i x) = χ.1 i x :=
-  AddCommGroup.DirectLimit.lift_of (f := f) (AddCircle (1 : ℝ)) χ.1
-    (fun i j h y ↦ DFunLike.congr_fun (χ.2 i j h) y) i x
+        (AddCommGroup.DirectLimit.of G f i x) = χ.val i x :=
+  AddCommGroup.DirectLimit.lift_of (f := f) (AddCircle (1 : ℝ)) χ.val
+    (fun i j h y ↦ DFunLike.congr_fun (χ.property i j h) y) i x
 
 /-- `AddCommGroup.DirectLimit G f` is divisible if and only if the inverse limit
 `DirectLimitDualInvLimit G f` of Pontryagin duals is torsion-free. -/
@@ -351,12 +356,12 @@ noncomputable def sandpilePairing :
   let eval : (NonSink G s → ℤ) →ₗ[ℤ]
       (StrictlyHarmonic G s (AddCircle (1 : ℝ)) →ₗ[ℤ] AddCircle (1 : ℝ)) :=
     { toFun := fun φ ↦
-        { toFun := fun ψ ↦ ∑ v : NonSink G s, φ v • ψ.1 v
+        { toFun := fun ψ ↦ ∑ v : NonSink G s, φ v • ψ.val v
           map_add' := fun ψ₁ ψ₂ ↦ by simp [smul_add, Finset.sum_add_distrib]
           map_smul' := fun c ψ ↦ by
             simp only [RingHom.id_apply, Finset.smul_sum]
             refine Finset.sum_congr rfl fun v _ ↦ ?_
-            exact smul_comm (φ v) c (ψ.1 v) }
+            exact smul_comm (φ v) c (ψ.val v) }
       map_add' := fun φ₁ φ₂ ↦ by
         ext ψ
         simp [add_smul, Finset.sum_add_distrib]
@@ -370,27 +375,27 @@ noncomputable def sandpilePairing :
     Submodule.liftQ _ eval fun g ⟨u, hu⟩ ↦ by
       rw [LinearMap.mem_ker]
       ext ψ
-      change ∑ v : NonSink G s, g v • ψ.1 v = 0
+      change ∑ v : NonSink G s, g v • ψ.val v = 0
       rw [← hu]
       calc
-        ∑ v : NonSink G s, reducedLaplacianHom G s ℤ u v • ψ.1 v
+        ∑ v : NonSink G s, reducedLaplacianHom G s ℤ u v • ψ.val v
             = ∑ v : NonSink G s, ∑ w : NonSink G s,
-                (reducedLaplacianMatrix G s v w * u w) • ψ.1 v := by
+                (reducedLaplacianMatrix G s v w * u w) • ψ.val v := by
               refine Finset.sum_congr rfl fun v _ ↦ by
                 rw [reducedLaplacianHom_apply, Finset.sum_smul]
                 exact Finset.sum_congr rfl fun w _ ↦ by simp
         _ = ∑ w : NonSink G s, ∑ v : NonSink G s,
-              u w • (reducedLaplacianMatrix G s w v • ψ.1 v) := by
+              u w • (reducedLaplacianMatrix G s w v • ψ.val v) := by
               rw [Finset.sum_comm]
               refine Finset.sum_congr rfl fun w _ ↦ Finset.sum_congr rfl fun v _ ↦ ?_
               have hsymm := congrFun (congrFun (reducedLaplacianMatrix_isSymm G s) v) w
               rw [Matrix.transpose_apply] at hsymm
               rw [← hsymm, mul_comm, mul_smul]
-        _ = ∑ w : NonSink G s, u w • reducedLaplacianHom G s (AddCircle (1 : ℝ)) ψ.1 w := by
+        _ = ∑ w : NonSink G s, u w • reducedLaplacianHom G s (AddCircle (1 : ℝ)) ψ.val w := by
               refine Finset.sum_congr rfl fun w _ ↦ by
                 rw [reducedLaplacianHom_apply, Finset.smul_sum]
         _ = 0 := Finset.sum_eq_zero fun w _ ↦ by
-              rw [(mem_strictlyHarmonic_iff G s).mp ψ.2 w, smul_zero]
+              rw [(mem_strictlyHarmonic_iff G s).mp ψ.property w, smul_zero]
   { toFun := fun x ↦ (lifted x).toAddMonoidHom
     map_zero' := by ext ψ; exact congrArg (fun f ↦ f ψ) (map_zero lifted)
     map_add' := fun x y ↦ by ext ψ; exact congrArg (fun f ↦ f ψ) (map_add lifted x y) }
@@ -398,7 +403,7 @@ noncomputable def sandpilePairing :
 @[simp, grind =]
 theorem sandpilePairing_mk (φ : NonSink G s → ℤ)
     (ψ : StrictlyHarmonic G s (AddCircle (1 : ℝ))) :
-    sandpilePairing G s (Submodule.Quotient.mk φ) ψ = ∑ v : NonSink G s, φ v • ψ.1 v := rfl
+    sandpilePairing G s (Submodule.Quotient.mk φ) ψ = ∑ v : NonSink G s, φ v • ψ.val v := rfl
 
 /-- Adjoint homomorphism `ker(Δ ⊗ ℝ/ℤ) →+ G(Γ)*` sending `ψ` to `Q(·, ψ)`. -/
 noncomputable def strictlyHarmonicToPontryaginDual :
@@ -624,12 +629,12 @@ theorem sandpileDualHom_injective_iff_surjective (hG₁ : G₁.Connected) (hG₂
 noncomputable def sandpileMonoEquivEpi (hG₁ : G₁.Connected) (hG₂ : G₂.Connected) :
     {f : SandpileGroup G₁ s₁ →+ SandpileGroup G₂ s₂ // Function.Injective f} ≃
       {g : SandpileGroup G₂ s₂ →+ SandpileGroup G₁ s₁ // Function.Surjective g} where
-  toFun f := ⟨sandpileDualHom hG₁ hG₂ f.1,
-    (sandpileDualHom_surjective_iff_injective hG₁ hG₂ f.1).mpr f.2⟩
-  invFun g := ⟨sandpileDualHom hG₂ hG₁ g.1,
-    (sandpileDualHom_injective_iff_surjective hG₂ hG₁ g.1).mpr g.2⟩
-  left_inv f := Subtype.ext (sandpileDualHom_involutive hG₁ hG₂ f.1)
-  right_inv g := Subtype.ext (sandpileDualHom_involutive hG₂ hG₁ g.1)
+  toFun f := ⟨sandpileDualHom hG₁ hG₂ f.val,
+    (sandpileDualHom_surjective_iff_injective hG₁ hG₂ f.val).mpr f.property⟩
+  invFun g := ⟨sandpileDualHom hG₂ hG₁ g.val,
+    (sandpileDualHom_injective_iff_surjective hG₂ hG₁ g.val).mpr g.property⟩
+  left_inv f := Subtype.ext (sandpileDualHom_involutive hG₁ hG₂ f.val)
+  right_inv g := Subtype.ext (sandpileDualHom_involutive hG₂ hG₁ g.val)
 
 end MonoEpi
 
@@ -699,29 +704,29 @@ private lemma pathThree_inc_iff (e : Fin 2) (x : Fin 3) :
 
 private lemma pathThree_diag (v : NonSink pathThreeGraph pathThreeSink) :
     reducedLaplacianMatrix pathThreeGraph pathThreeSink v v =
-      -(∑ e : Fin 2, if v.1.1 = e.castSucc ∨ v.1.1 = e.succ then (1 : ℤ) else 0) := by
+      -(∑ e : Fin 2, if v.val.val = e.castSucc ∨ v.val.val = e.succ then (1 : ℤ) else 0) := by
   classical
   rw [reducedLaplacianMatrix_apply_self_of_loopless]
   change -(∑ᶠ e ∈ (Set.univ : Set (Fin 2)),
-    @ite ℤ (pathThreeGraph.Inc e v.1.1) (Classical.propDecidable _) 1 0) = _
+    @ite ℤ (pathThreeGraph.Inc e v.val.val) (Classical.propDecidable _) 1 0) = _
   rw [finsum_mem_univ, finsum_eq_sum_of_fintype]
   congr 1
-  exact Finset.sum_congr rfl fun e _ ↦ if_congr (pathThree_inc_iff e v.1.1) rfl rfl
+  exact Finset.sum_congr rfl fun e _ ↦ if_congr (pathThree_inc_iff e v.val.val) rfl rfl
 
 private lemma pathThree_offdiag {v w : NonSink pathThreeGraph pathThreeSink} (hvw : v ≠ w) :
     reducedLaplacianMatrix pathThreeGraph pathThreeSink v w =
-      ∑ e : Fin 2, if (v.1.1 = e.castSucc ∧ w.1.1 = e.succ) ∨
-        (v.1.1 = e.succ ∧ w.1.1 = e.castSucc) then (1 : ℤ) else 0 := by
+      ∑ e : Fin 2, if (v.val.val = e.castSucc ∧ w.val.val = e.succ) ∨
+        (v.val.val = e.succ ∧ w.val.val = e.castSucc) then (1 : ℤ) else 0 := by
   classical
   rw [reducedLaplacianMatrix_apply_of_ne _ _ hvw]
   change (∑ᶠ e ∈ (Set.univ : Set (Fin 2)),
-    @ite ℤ (pathThreeGraph.IsLink e v.1.1 w.1.1) (Classical.propDecidable _) 1 0) = _
+    @ite ℤ (pathThreeGraph.IsLink e v.val.val w.val.val) (Classical.propDecidable _) 1 0) = _
   rw [finsum_mem_univ, finsum_eq_sum_of_fintype]
   exact Finset.sum_congr rfl fun e _ ↦ if_congr Iff.rfl rfl rfl
 
 private def pathThreeNonSinkEquiv : Fin 2 ≃ NonSink pathThreeGraph pathThreeSink where
   toFun | 0 => pathThreeV1 | 1 => pathThreeV2
-  invFun v := if v.1.1 = 1 then 0 else 1
+  invFun v := if v.val.val = 1 then 0 else 1
   left_inv i := by fin_cases i <;> rfl
   right_inv v := by
     rcases v with ⟨⟨x, _⟩, hx⟩
@@ -842,29 +847,29 @@ private lemma cycleFour_inc_iff (e x : Fin 4) :
 
 private lemma cycleFour_diag (v : NonSink cycleFourGraph cycleFourSink) :
     reducedLaplacianMatrix cycleFourGraph cycleFourSink v v =
-      -(∑ e : Fin 4, if v.1.1 = e ∨ v.1.1 = e + 1 then (1 : ℤ) else 0) := by
+      -(∑ e : Fin 4, if v.val.val = e ∨ v.val.val = e + 1 then (1 : ℤ) else 0) := by
   classical
   rw [reducedLaplacianMatrix_apply_self_of_loopless]
   change -(∑ᶠ e ∈ (Set.univ : Set (Fin 4)),
-    @ite ℤ (cycleFourGraph.Inc e v.1.1) (Classical.propDecidable _) 1 0) = _
+    @ite ℤ (cycleFourGraph.Inc e v.val.val) (Classical.propDecidable _) 1 0) = _
   rw [finsum_mem_univ, finsum_eq_sum_of_fintype]
   congr 1
-  exact Finset.sum_congr rfl fun e _ ↦ if_congr (cycleFour_inc_iff e v.1.1) rfl rfl
+  exact Finset.sum_congr rfl fun e _ ↦ if_congr (cycleFour_inc_iff e v.val.val) rfl rfl
 
 private lemma cycleFour_offdiag {v w : NonSink cycleFourGraph cycleFourSink} (hvw : v ≠ w) :
     reducedLaplacianMatrix cycleFourGraph cycleFourSink v w =
-      ∑ e : Fin 4, if (v.1.1 = e ∧ w.1.1 = e + 1) ∨ (v.1.1 = e + 1 ∧ w.1.1 = e) then
+      ∑ e : Fin 4, if (v.val.val = e ∧ w.val.val = e + 1) ∨ (v.val.val = e + 1 ∧ w.val.val = e) then
         (1 : ℤ) else 0 := by
   classical
   rw [reducedLaplacianMatrix_apply_of_ne _ _ hvw]
   change (∑ᶠ e ∈ (Set.univ : Set (Fin 4)),
-    @ite ℤ (cycleFourGraph.IsLink e v.1.1 w.1.1) (Classical.propDecidable _) 1 0) = _
+    @ite ℤ (cycleFourGraph.IsLink e v.val.val w.val.val) (Classical.propDecidable _) 1 0) = _
   rw [finsum_mem_univ, finsum_eq_sum_of_fintype]
   exact Finset.sum_congr rfl fun e _ ↦ if_congr Iff.rfl rfl rfl
 
 private def cycleFourNonSinkEquiv : Fin 3 ≃ NonSink cycleFourGraph cycleFourSink where
   toFun | 0 => cycleFourV1 | 1 => cycleFourV2 | 2 => cycleFourV3
-  invFun v := if v.1.1 = 1 then 0 else if v.1.1 = 2 then 1 else 2
+  invFun v := if v.val.val = 1 then 0 else if v.val.val = 2 then 1 else 2
   left_inv i := by fin_cases i <;> rfl
   right_inv v := by
     rcases v with ⟨⟨x, _⟩, hx⟩
@@ -959,7 +964,7 @@ theorem cycleFour_card_and_nontrivial :
     let eB : Fin 2 ≃ Boundary cycleFourGraph cycleFourSink :=
       { toFun := fun | 0 => ⟨cycleFourV1, cycleFour_isBoundary_v1⟩
                      | 1 => ⟨cycleFourV3, cycleFour_isBoundary_v3⟩
-        invFun := fun v ↦ if v.1.1.1 = 1 then 0 else 1
+        invFun := fun v ↦ if v.val.val.val = 1 then 0 else 1
         left_inv := fun i ↦ by fin_cases i <;> rfl
         right_inv := fun ⟨⟨⟨x, _⟩, hx⟩, hbd⟩ ↦ Subtype.ext <| by
           have hne : x ≠ 0 := fun h ↦ hx (Subtype.ext h)
@@ -998,7 +1003,7 @@ theorem cycleFour_harmonic_and_duality_witnesses :
     omega
   refine ⟨?_, ?_, ?_, ?_⟩
   · refine ⟨fun _ ↦ 1, (mem_harmonic_iff _ _).mpr fun v ↦ ?_, fun hstrict ↦ ?_⟩
-    · have hv : v.1 = cycleFourV2 := by
+    · have hv : v.val = cycleFourV2 := by
         rcases v with ⟨⟨⟨x, _⟩, hx⟩, hint⟩
         have hne : x ≠ 0 := fun h ↦ hx (Subtype.ext h)
         fin_cases x

@@ -212,12 +212,12 @@ private lemma splice_geodesic_paths {V : Type*} {Γ : SimpleGraph V} (hconn : Γ
         omega
   let W₁ := (q₁.append q_left).toPath
   let W₂ := (q_right.append q₂).toPath
-  refine ⟨W₁.1.append W₂.1, ?_, ?_, ?_⟩
+  refine ⟨W₁.val.append W₂.val, ?_, ?_, ?_⟩
   · rw [Walk.isPath_def, Walk.support_append, List.nodup_append]
-    have hcons₂ : W₂.1.support = v :: W₂.1.support.tail := by cases W₂.1 <;> rfl
-    have hnd₂ := W₂.2.support_nodup
+    have hcons₂ : W₂.val.support = v :: W₂.val.support.tail := by cases W₂.val <;> rfl
+    have hnd₂ := W₂.property.support_nodup
     rw [hcons₂, List.nodup_cons] at hnd₂
-    refine ⟨W₁.2.support_nodup, hnd₂.2, fun x hx y hy hxy ↦ ?_⟩
+    refine ⟨W₁.property.support_nodup, hnd₂.2, fun x hx y hy hxy ↦ ?_⟩
     subst hxy
     have hx₁ : x ∈ (q₁.append q_left).support := Walk.support_toPath_subset_support _ hx
     have hx₂ : x ∈ (q_right.append q₂).support :=
@@ -231,9 +231,9 @@ private lemma splice_geodesic_paths {V : Type*} {Γ : SimpleGraph V} (hconn : Γ
       · exact hl2_eq x (List.tail_subset _ hl) (List.tail_subset _ h₂)
     exact hnd₂.1 (hxv ▸ hy)
   · rw [Walk.support_append]
-    exact List.mem_append_left _ W₁.1.end_mem_support
-  · have hlen₁ : W₁.1.length ≤ (q₁.append q_left).length := Walk.length_bypass_le_length _
-    have hlen₂ : W₂.1.length ≤ (q_right.append q₂).length := Walk.length_bypass_le_length _
+    exact List.mem_append_left _ W₁.val.end_mem_support
+  · have hlen₁ : W₁.val.length ≤ (q₁.append q_left).length := Walk.length_bypass_le_length _
+    have hlen₂ : W₂.val.length ≤ (q_right.append q₂).length := Walk.length_bypass_le_length _
     simp only [Walk.length_append] at hlen₁ hlen₂ ⊢
     omega
 

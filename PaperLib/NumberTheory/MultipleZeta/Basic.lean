@@ -60,14 +60,14 @@ $\zeta^\ast(s_1, \dots, s_r) = \sum_{n_1 \ge n_2 \ge \cdots \ge n_r \ge 1}
 parameterized by antitone tuples $n : \mathrm{Fin}\,r \to \mathbb{N}$ via $n_i = n(i) + 1$. -/
 noncomputable def multipleZetaStar (s : List ℕ) : ℝ :=
   ∑' n : {n : Fin s.length → ℕ // Antitone n},
-    ∏ i : Fin s.length, 1 / ((n.1 i + 1 : ℝ) ^ s[i])
+    ∏ i : Fin s.length, 1 / ((n.val i + 1 : ℝ) ^ s[i])
 
 /-- Explicit series definition of the multiple zeta star value $\zeta^\ast(s_1, \dots, s_r)$ over
 antitone tuples $n : \mathrm{Fin}\,r \to \mathbb{N}$ via $n_i = n(i) + 1$. -/
 theorem multipleZetaStar_def (s : List ℕ) :
     multipleZetaStar s =
       ∑' n : {n : Fin s.length → ℕ // Antitone n},
-        ∏ i : Fin s.length, 1 / ((n.1 i + 1 : ℝ) ^ s[i]) :=
+        ∏ i : Fin s.length, 1 / ((n.val i + 1 : ℝ) ^ s[i]) :=
   rfl
 
 /-- The multiple zeta value (MZV)
@@ -77,14 +77,14 @@ parameterized by strictly antitone tuples $n : \mathrm{Fin}\,r \to \mathbb{N}$ v
 $n_i = n(i) + 1$. -/
 noncomputable def multipleZeta (s : List ℕ) : ℝ :=
   ∑' n : {n : Fin s.length → ℕ // StrictAnti n},
-    ∏ i : Fin s.length, 1 / ((n.1 i + 1 : ℝ) ^ s[i])
+    ∏ i : Fin s.length, 1 / ((n.val i + 1 : ℝ) ^ s[i])
 
 /-- Explicit series definition of the multiple zeta value $\zeta(s_1, \dots, s_r)$ over strictly
 antitone tuples $n : \mathrm{Fin}\,r \to \mathbb{N}$ via $n_i = n(i) + 1$. -/
 theorem multipleZeta_def (s : List ℕ) :
     multipleZeta s =
       ∑' n : {n : Fin s.length → ℕ // StrictAnti n},
-        ∏ i : Fin s.length, 1 / ((n.1 i + 1 : ℝ) ^ s[i]) :=
+        ∏ i : Fin s.length, 1 / ((n.val i + 1 : ℝ) ^ s[i]) :=
   rfl
 
 /-- Equivalence between antitone sequences of length $0$ in $\mathbb{N}$ and `Unit`. -/
@@ -105,7 +105,7 @@ theorem antitoneFinZeroEquiv_apply (n : {n : Fin 0 → ℕ // Antitone n}) :
 $i : \mathrm{Fin}\,0$ is `Fin.elim0`. -/
 @[simp]
 theorem antitoneFinZeroEquiv_symm_apply (u : Unit) (i : Fin 0) :
-    (antitoneFinZeroEquiv.symm u).1 i = i.elim0 :=
+    (antitoneFinZeroEquiv.symm u).val i = i.elim0 :=
   rfl
 
 /-- Equivalence between strictly antitone sequences of length $0$ in $\mathbb{N}$ and `Unit`. -/
@@ -126,7 +126,7 @@ theorem strictAntiFinZeroEquiv_apply (n : {n : Fin 0 → ℕ // StrictAnti n}) :
 $i : \mathrm{Fin}\,0$ is `Fin.elim0`. -/
 @[simp]
 theorem strictAntiFinZeroEquiv_symm_apply (u : Unit) (i : Fin 0) :
-    (strictAntiFinZeroEquiv.symm u).1 i = i.elim0 :=
+    (strictAntiFinZeroEquiv.symm u).val i = i.elim0 :=
   rfl
 
 /-- The empty-depth multiple zeta star value is $\zeta^\ast(\varnothing) = 1$. -/
@@ -150,7 +150,7 @@ theorem multipleZeta_nil : multipleZeta [] = 1 := by
 /-- Equivalence between antitone sequences of length $1$ in $\mathbb{N}$ and $\mathbb{N}$ by
 evaluating at $0$. -/
 def antitoneFinOneEquiv : {n : Fin 1 → ℕ // Antitone n} ≃ ℕ where
-  toFun n := n.1 0
+  toFun n := n.val 0
   invFun m := ⟨fun _ ↦ m, antitone_const⟩
   left_inv n := Subtype.ext (funext fun i ↦ by rw [Fin.eq_zero i])
   right_inv _ := rfl
@@ -158,20 +158,20 @@ def antitoneFinOneEquiv : {n : Fin 1 → ℕ // Antitone n} ≃ ℕ where
 /-- `MultipleZeta.antitoneFinOneEquiv` evaluates a length-$1$ antitone sequence at $0$. -/
 @[simp, grind =]
 theorem antitoneFinOneEquiv_apply (n : {n : Fin 1 → ℕ // Antitone n}) :
-    antitoneFinOneEquiv n = n.1 0 :=
+    antitoneFinOneEquiv n = n.val 0 :=
   rfl
 
 /-- The inverse of `MultipleZeta.antitoneFinOneEquiv` at $m$ is the constant length-$1$ sequence
 with value $m$. -/
 @[simp, grind =]
 theorem antitoneFinOneEquiv_symm_apply (m : ℕ) (i : Fin 1) :
-    (antitoneFinOneEquiv.symm m).1 i = m :=
+    (antitoneFinOneEquiv.symm m).val i = m :=
   rfl
 
 /-- Equivalence between strictly antitone sequences of length $1$ in $\mathbb{N}$ and $\mathbb{N}$
 by evaluating at $0$. -/
 def strictAntiFinOneEquiv : {n : Fin 1 → ℕ // StrictAnti n} ≃ ℕ where
-  toFun n := n.1 0
+  toFun n := n.val 0
   invFun m := ⟨fun _ ↦ m, fun i j hij ↦ absurd (Subsingleton.elim i j) hij.ne⟩
   left_inv n := Subtype.ext (funext fun i ↦ by rw [Fin.eq_zero i])
   right_inv _ := rfl
@@ -180,14 +180,14 @@ def strictAntiFinOneEquiv : {n : Fin 1 → ℕ // StrictAnti n} ≃ ℕ where
 $0$. -/
 @[simp, grind =]
 theorem strictAntiFinOneEquiv_apply (n : {n : Fin 1 → ℕ // StrictAnti n}) :
-    strictAntiFinOneEquiv n = n.1 0 :=
+    strictAntiFinOneEquiv n = n.val 0 :=
   rfl
 
 /-- The inverse of `MultipleZeta.strictAntiFinOneEquiv` at $m$ is the constant length-$1$ sequence
 with value $m$. -/
 @[simp, grind =]
 theorem strictAntiFinOneEquiv_symm_apply (m : ℕ) (i : Fin 1) :
-    (strictAntiFinOneEquiv.symm m).1 i = m :=
+    (strictAntiFinOneEquiv.symm m).val i = m :=
   rfl
 
 /-- In depth $1$, the multiple zeta star value is
@@ -269,7 +269,7 @@ instance instNontrivialBoundedAntitone (r n : ℕ) :
   refine ⟨⟨fun _ ↦ ⟨0, Nat.zero_lt_succ (n + 1)⟩, antitone_const⟩,
     ⟨fun _ ↦ ⟨1, Nat.succ_lt_succ (Nat.zero_lt_succ n)⟩, antitone_const⟩, ?_⟩
   intro h
-  exact Nat.zero_ne_one (congr_arg (fun m ↦ (m.1 0).val) h)
+  exact Nat.zero_ne_one (congr_arg (fun m ↦ (m.val 0).val) h)
 
 /-- Equivalence between `MultipleZeta.BoundedAntitone` at $(0, n)$ and `Unit`. -/
 def boundedAntitoneZeroEquiv (n : ℕ) : BoundedAntitone 0 n ≃ Unit where
@@ -289,7 +289,7 @@ theorem boundedAntitoneZeroEquiv_apply (n : ℕ) (m : BoundedAntitone 0 n) :
 $i : \mathrm{Fin}\,0$ is `Fin.elim0`. -/
 @[simp]
 theorem boundedAntitoneZeroEquiv_symm_apply (n : ℕ) (u : Unit) (i : Fin 0) :
-    ((boundedAntitoneZeroEquiv n).symm u).1 i = i.elim0 :=
+    ((boundedAntitoneZeroEquiv n).symm u).val i = i.elim0 :=
   rfl
 
 private lemma antitone_fin_cons {α : Type*} [Preorder α] {r : ℕ} {head : α} {tail : Fin r → α}
@@ -310,13 +310,14 @@ $j \in \mathrm{Fin}(n + 1)$ and a tail of length $r$ bounded by $j$. -/
 def boundedAntitoneSuccEquiv (r n : ℕ) :
     BoundedAntitone (r + 1) n ≃ Σ j : Fin (n + 1), BoundedAntitone r j.val where
   toFun m :=
-    ⟨m.1 0, ⟨fun i ↦ ⟨(m.1 i.succ).val, Nat.lt_succ_of_le (m.2 (Fin.zero_le i.succ))⟩,
-      fun _ _ hi ↦ m.2 (Fin.succ_le_succ_iff.mpr hi)⟩⟩
+    ⟨m.val 0, ⟨fun i ↦ ⟨(m.val i.succ).val, Nat.lt_succ_of_le (m.property (Fin.zero_le i.succ))⟩,
+      fun _ _ hi ↦ m.property (Fin.succ_le_succ_iff.mpr hi)⟩⟩
   invFun p :=
-    ⟨Fin.cons p.1 (fun i ↦ ⟨(p.2.1 i).val,
-        Nat.lt_of_le_of_lt (Nat.le_of_lt_succ (p.2.1 i).isLt) p.1.isLt⟩),
+    ⟨Fin.cons p.1 (fun i ↦ ⟨(p.2.val i).val,
+        Nat.lt_of_le_of_lt (Nat.le_of_lt_succ (p.2.val i).isLt) p.1.isLt⟩),
       by
-        exact antitone_fin_cons (fun i ↦ Nat.le_of_lt_succ (p.2.1 i).isLt) fun _ _ hi ↦ p.2.2 hi⟩
+        exact antitone_fin_cons (fun i ↦ Nat.le_of_lt_succ (p.2.val i).isLt) fun _ _ hi ↦
+          p.2.property hi⟩
   left_inv m := Subtype.ext (funext fun i ↦ Fin.cases rfl (fun _ ↦ rfl) i)
   right_inv _ := rfl
 
@@ -324,14 +325,14 @@ def boundedAntitoneSuccEquiv (r n : ℕ) :
 $m_0$. -/
 @[simp, grind =]
 theorem boundedAntitoneSuccEquiv_apply_fst (r n : ℕ) (m : BoundedAntitone (r + 1) n) :
-    (boundedAntitoneSuccEquiv r n m).1 = m.1 0 :=
+    (boundedAntitoneSuccEquiv r n m).1 = m.val 0 :=
   rfl
 
 /-- The $i$-th tail entry of `MultipleZeta.boundedAntitoneSuccEquiv` at $m$ has value $m_{i+1}$. -/
 @[simp, grind =]
 theorem boundedAntitoneSuccEquiv_apply_snd_coe (r n : ℕ) (m : BoundedAntitone (r + 1) n)
     (i : Fin r) :
-    (((boundedAntitoneSuccEquiv r n m).2).1 i : ℕ) = (m.1 i.succ : ℕ) :=
+    (((boundedAntitoneSuccEquiv r n m).2).val i : ℕ) = (m.val i.succ : ℕ) :=
   rfl
 
 /-- Evaluating the inverse of `MultipleZeta.boundedAntitoneSuccEquiv` on $p$ at $0$ gives the head
@@ -339,7 +340,7 @@ component $p_1$. -/
 @[simp, grind =]
 theorem boundedAntitoneSuccEquiv_symm_apply_zero (r n : ℕ)
     (p : Σ j : Fin (n + 1), BoundedAntitone r j.val) :
-    ((boundedAntitoneSuccEquiv r n).symm p).1 0 = p.1 :=
+    ((boundedAntitoneSuccEquiv r n).symm p).val 0 = p.1 :=
   rfl
 
 /-- Evaluating the inverse of `MultipleZeta.boundedAntitoneSuccEquiv` on $p$ at `Fin.succ` of $i$
@@ -347,7 +348,7 @@ gives the $i$-th tail entry of $p$. -/
 @[simp, grind =]
 theorem boundedAntitoneSuccEquiv_symm_apply_succ (r n : ℕ)
     (p : Σ j : Fin (n + 1), BoundedAntitone r j.val) (i : Fin r) :
-    (((boundedAntitoneSuccEquiv r n).symm p).1 i.succ : ℕ) = (p.2.1 i : ℕ) :=
+    (((boundedAntitoneSuccEquiv r n).symm p).val i.succ : ℕ) = (p.2.val i : ℕ) :=
   rfl
 
 /-- Equivalence splitting an antitone sequence of length $r + 1$ in $\mathbb{N}$ into its head
@@ -355,40 +356,41 @@ $n \in \mathbb{N}$ and a tail in `MultipleZeta.BoundedAntitone` at $(r, n)$. -/
 def antitoneSuccEquiv (r : ℕ) :
     {m : Fin (r + 1) → ℕ // Antitone m} ≃ Σ n : ℕ, BoundedAntitone r n where
   toFun m :=
-    ⟨m.1 0, ⟨fun i ↦ ⟨m.1 i.succ, Nat.lt_succ_of_le (m.2 (Fin.zero_le i.succ))⟩,
-      fun _ _ hi ↦ m.2 (Fin.succ_le_succ_iff.mpr hi)⟩⟩
+    ⟨m.val 0, ⟨fun i ↦ ⟨m.val i.succ, Nat.lt_succ_of_le (m.property (Fin.zero_le i.succ))⟩,
+      fun _ _ hi ↦ m.property (Fin.succ_le_succ_iff.mpr hi)⟩⟩
   invFun p :=
-    ⟨Fin.cons p.1 (fun i ↦ (p.2.1 i).val),
+    ⟨Fin.cons p.1 (fun i ↦ (p.2.val i).val),
       by
-        exact antitone_fin_cons (fun i ↦ Nat.le_of_lt_succ (p.2.1 i).isLt) fun _ _ hi ↦ p.2.2 hi⟩
+        exact antitone_fin_cons (fun i ↦ Nat.le_of_lt_succ (p.2.val i).isLt) fun _ _ hi ↦
+          p.2.property hi⟩
   left_inv m := Subtype.ext (funext fun i ↦ Fin.cases rfl (fun _ ↦ rfl) i)
   right_inv _ := rfl
 
 /-- The first component of `MultipleZeta.antitoneSuccEquiv` at $m$ is the head entry $m_0$. -/
 @[simp, grind =]
 theorem antitoneSuccEquiv_apply_fst (r : ℕ) (m : {m : Fin (r + 1) → ℕ // Antitone m}) :
-    (antitoneSuccEquiv r m).1 = m.1 0 :=
+    (antitoneSuccEquiv r m).1 = m.val 0 :=
   rfl
 
 /-- The $i$-th tail entry of `MultipleZeta.antitoneSuccEquiv` at $m$ has value $m_{i+1}$. -/
 @[simp, grind =]
 theorem antitoneSuccEquiv_apply_snd_coe (r : ℕ) (m : {m : Fin (r + 1) → ℕ // Antitone m})
     (i : Fin r) :
-    (((antitoneSuccEquiv r m).2).1 i : ℕ) = m.1 i.succ :=
+    (((antitoneSuccEquiv r m).2).val i : ℕ) = m.val i.succ :=
   rfl
 
 /-- Evaluating the inverse of `MultipleZeta.antitoneSuccEquiv` on $p$ at $0$ gives the head
 component $p_1$. -/
 @[simp, grind =]
 theorem antitoneSuccEquiv_symm_apply_zero (r : ℕ) (p : Σ n : ℕ, BoundedAntitone r n) :
-    ((antitoneSuccEquiv r).symm p).1 0 = p.1 :=
+    ((antitoneSuccEquiv r).symm p).val 0 = p.1 :=
   rfl
 
 /-- Evaluating the inverse of `MultipleZeta.antitoneSuccEquiv` on $p$ at `Fin.succ` of $i$ gives
 the $i$-th tail entry of $p$. -/
 @[simp, grind =]
 theorem antitoneSuccEquiv_symm_apply_succ (r : ℕ) (p : Σ n : ℕ, BoundedAntitone r n) (i : Fin r) :
-    ((antitoneSuccEquiv r).symm p).1 i.succ = (p.2.1 i : ℕ) :=
+    ((antitoneSuccEquiv r).symm p).val i.succ = (p.2.val i : ℕ) :=
   rfl
 
 /-- The finite nested harmonic sum
@@ -396,13 +398,13 @@ $S(n, r) = \frac{1}{n + 1} \sum_{n \ge m_1 \ge \cdots \ge m_r \ge 0}
 \prod_{i=1}^r \frac{1}{m_i + 1}$ over `MultipleZeta.BoundedAntitone` at $(r, n)$. -/
 noncomputable def boundedAntitoneSum (n r : ℕ) : ℝ :=
   (1 / (n + 1 : ℝ)) *
-    ∑ m : BoundedAntitone r n, ∏ i : Fin r, (1 / ((m.1 i : ℕ) + 1 : ℝ))
+    ∑ m : BoundedAntitone r n, ∏ i : Fin r, (1 / ((m.val i : ℕ) + 1 : ℝ))
 
 /-- Explicit finite sum formula for `MultipleZeta.boundedAntitoneSum` at $(n, r)$. -/
 theorem boundedAntitoneSum_def (n r : ℕ) :
     boundedAntitoneSum n r =
       (1 / (n + 1 : ℝ)) *
-        ∑ m : BoundedAntitone r n, ∏ i : Fin r, (1 / ((m.1 i : ℕ) + 1 : ℝ)) :=
+        ∑ m : BoundedAntitone r n, ∏ i : Fin r, (1 / ((m.val i : ℕ) + 1 : ℝ)) :=
   rfl
 
 /-- For every $n, r \in \mathbb{N}$, the nested finite harmonic sum
@@ -552,7 +554,7 @@ theorem multipleZetaStar_cons_replicate_eq (k r : ℕ) :
       ∑' n : ℕ, boundedAntitoneSum n r / ((n + 1 : ℝ) ^ k) := by
   let G : ℕ → ℝ := fun m ↦
     ∑' n : {n : Fin (m + 1) → ℕ // Antitone n},
-      (1 / ((n.1 0 + 1 : ℝ) ^ (k + 1))) * ∏ i : Fin m, (1 / (n.1 i.succ + 1 : ℝ))
+      (1 / ((n.val 0 + 1 : ℝ) ^ (k + 1))) * ∏ i : Fin m, (1 / (n.val i.succ + 1 : ℝ))
   have h1 : multipleZetaStar ((k + 1) :: List.replicate r 1) = G (List.replicate r 1).length := by
     rw [multipleZetaStar_def]
     refine tsum_congr fun n ↦ ?_
@@ -586,24 +588,24 @@ pairs $n_0 > n_1$ and diagonal pairs $n_0 = n_1$. -/
 def antitoneFinTwoEquiv :
     {n : Fin 2 → ℕ // Antitone n} ≃ {n : Fin 2 → ℕ // StrictAnti n} ⊕ ℕ where
   toFun m :=
-    if h : m.1 1 < m.1 0 then
-      Sum.inl ⟨m.1, fun i j hij ↦ by
+    if h : m.val 1 < m.val 0 then
+      Sum.inl ⟨m.val, fun i j hij ↦ by
         fin_cases i <;> fin_cases j
         · exact (lt_irrefl _ hij).elim
         · exact h
         · exact (not_lt_of_ge (Fin.zero_le 1) hij).elim
         · exact (lt_irrefl _ hij).elim⟩
     else
-      Sum.inr (m.1 0)
+      Sum.inr (m.val 0)
   invFun x :=
     match x with
-    | Sum.inl m => ⟨m.1, m.2.antitone⟩
+    | Sum.inl m => ⟨m.val, m.property.antitone⟩
     | Sum.inr n => ⟨fun _ ↦ n, antitone_const⟩
   left_inv m := by
-    have hle : m.1 1 ≤ m.1 0 := m.2 (Fin.zero_le 1)
-    by_cases h : m.1 1 < m.1 0
+    have hle : m.val 1 ≤ m.val 0 := m.property (Fin.zero_le 1)
+    by_cases h : m.val 1 < m.val 0
     · simp only [h, ↓reduceDIte]
-    · have heq : m.1 1 = m.1 0 := le_antisymm hle (not_lt.mp h)
+    · have heq : m.val 1 = m.val 0 := le_antisymm hle (not_lt.mp h)
       simp only [h, ↓reduceDIte]
       ext i
       fin_cases i
@@ -611,7 +613,7 @@ def antitoneFinTwoEquiv :
       · exact heq.symm
   right_inv x := by
     rcases x with m | n
-    · have h : m.1 1 < m.1 0 := m.2 Fin.zero_lt_one
+    · have h : m.val 1 < m.val 0 := m.property Fin.zero_lt_one
       simp only [h, ↓reduceDIte]
     · simp only [lt_self_iff_false, ↓reduceDIte]
 
@@ -619,8 +621,8 @@ def antitoneFinTwoEquiv :
 `Sum.inl` branch of strictly antitone pairs. -/
 @[simp, grind =]
 theorem antitoneFinTwoEquiv_apply_of_lt (m : {n : Fin 2 → ℕ // Antitone n})
-    (h : m.1 1 < m.1 0) :
-    antitoneFinTwoEquiv m = Sum.inl ⟨m.1, fun i j hij ↦ by
+    (h : m.val 1 < m.val 0) :
+    antitoneFinTwoEquiv m = Sum.inl ⟨m.val, fun i j hij ↦ by
       fin_cases i <;> fin_cases j
       · exact (lt_irrefl _ hij).elim
       · exact h
@@ -632,32 +634,32 @@ theorem antitoneFinTwoEquiv_apply_of_lt (m : {n : Fin 2 → ℕ // Antitone n})
 `Sum.inr` of $m_0$. -/
 @[simp, grind =]
 theorem antitoneFinTwoEquiv_apply_of_not_lt (m : {n : Fin 2 → ℕ // Antitone n})
-    (h : ¬ m.1 1 < m.1 0) :
-    antitoneFinTwoEquiv m = Sum.inr (m.1 0) := by
+    (h : ¬ m.val 1 < m.val 0) :
+    antitoneFinTwoEquiv m = Sum.inr (m.val 0) := by
   simp only [antitoneFinTwoEquiv, Equiv.coe_fn_mk, h, ↓reduceDIte]
 
 /-- The inverse of `MultipleZeta.antitoneFinTwoEquiv` on `Sum.inl` of $m$ returns the underlying
 sequence of $m$. -/
 @[simp, grind =]
 theorem antitoneFinTwoEquiv_symm_inl_apply (m : {n : Fin 2 → ℕ // StrictAnti n}) (i : Fin 2) :
-    (antitoneFinTwoEquiv.symm (Sum.inl m)).1 i = m.1 i :=
+    (antitoneFinTwoEquiv.symm (Sum.inl m)).val i = m.val i :=
   rfl
 
 /-- The inverse of `MultipleZeta.antitoneFinTwoEquiv` on `Sum.inr` of $n$ returns the constant
 pair $(n, n)$. -/
 @[simp, grind =]
 theorem antitoneFinTwoEquiv_symm_inr_apply (n : ℕ) (i : Fin 2) :
-    (antitoneFinTwoEquiv.symm (Sum.inr n)).1 i = n :=
+    (antitoneFinTwoEquiv.symm (Sum.inr n)).val i = n :=
   rfl
 
 /-- The series defining the depth-$2$ multiple zeta star value $\zeta^\ast(2, 1)$ is summable. -/
 theorem summable_multipleZetaStar_two_one :
     Summable (fun m : {n : Fin 2 → ℕ // Antitone n} ↦
-      ∏ i : Fin 2, 1 / ((m.1 i + 1 : ℝ) ^ ([2, 1] : List ℕ)[i])) := by
+      ∏ i : Fin 2, 1 / ((m.val i + 1 : ℝ) ^ ([2, 1] : List ℕ)[i])) := by
   have heq : (fun m : {n : Fin 2 → ℕ // Antitone n} ↦
-      ∏ i : Fin 2, 1 / ((m.1 i + 1 : ℝ) ^ ([2, 1] : List ℕ)[i])) =
+      ∏ i : Fin 2, 1 / ((m.val i + 1 : ℝ) ^ ([2, 1] : List ℕ)[i])) =
     (fun m : {n : Fin 2 → ℕ // Antitone n} ↦
-      (1 / ((m.1 0 + 1 : ℝ) ^ 2)) * (1 / (m.1 1 + 1 : ℝ))) := by
+      (1 / ((m.val 0 + 1 : ℝ) ^ 2)) * (1 / (m.val 1 + 1 : ℝ))) := by
     ext m
     rw [Fin.prod_univ_two]
     simp only [Fin.isValue, Fin.getElem_fin, Fin.val_zero, List.getElem_cons_zero, Fin.val_one,
@@ -669,7 +671,7 @@ theorem summable_multipleZetaStar_two_one :
     ⟨fun _ ↦ (hasSum_fintype _).summable, ?_⟩
   have hsum : (fun x : ℕ ↦ ∑' y : BoundedAntitone 1 x,
       ((fun m : {n : Fin 2 → ℕ // Antitone n} ↦
-         (1 / ((m.1 0 + 1 : ℝ) ^ 2)) * (1 / (m.1 1 + 1 : ℝ))) ∘
+         (1 / ((m.val 0 + 1 : ℝ) ^ 2)) * (1 / (m.val 1 + 1 : ℝ))) ∘
           (antitoneSuccEquiv 1).symm) ⟨x, y⟩) =
       fun n : ℕ ↦ boundedAntitoneSum n 1 / ((n + 1 : ℝ) ^ 1) := by
     ext n
@@ -678,7 +680,7 @@ theorem summable_multipleZetaStar_two_one :
     rw [Finset.mul_sum, Finset.sum_div]
     refine Finset.sum_congr rfl fun y _ ↦ ?_
     rw [Fin.prod_univ_one]
-    have h1 : ((antitoneSuccEquiv 1).symm ⟨n, y⟩).1 1 = (y.1 0 : ℕ) :=
+    have h1 : ((antitoneSuccEquiv 1).symm ⟨n, y⟩).val 1 = (y.val 0 : ℕ) :=
       antitoneSuccEquiv_symm_apply_succ 1 ⟨n, y⟩ 0
     rw [h1, sq, ← div_div, div_mul_eq_mul_div]
   rw [hsum]
@@ -688,12 +690,12 @@ theorem summable_multipleZetaStar_two_one :
 value $\zeta^\ast(s_1, s_2)$ is summable. -/
 theorem summable_multipleZetaStar_pair {s₁ s₂ : ℕ} (hs₁ : 2 ≤ s₁) (hs₂ : 1 ≤ s₂) :
     Summable (fun m : {n : Fin 2 → ℕ // Antitone n} ↦
-      ∏ i : Fin 2, 1 / ((m.1 i + 1 : ℝ) ^ ([s₁, s₂] : List ℕ)[i])) := by
+      ∏ i : Fin 2, 1 / ((m.val i + 1 : ℝ) ^ ([s₁, s₂] : List ℕ)[i])) := by
   refine Summable.of_nonneg_of_le (fun _ ↦ by positivity) (fun m ↦ ?_)
     summable_multipleZetaStar_two_one
   rw [Fin.prod_univ_two, Fin.prod_univ_two]
-  have h0 : (1 : ℝ) ≤ m.1 0 + 1 := by linarith [Nat.cast_nonneg (α := ℝ) (m.1 0)]
-  have h1 : (1 : ℝ) ≤ m.1 1 + 1 := by linarith [Nat.cast_nonneg (α := ℝ) (m.1 1)]
+  have h0 : (1 : ℝ) ≤ m.val 0 + 1 := by linarith [Nat.cast_nonneg (α := ℝ) (m.val 0)]
+  have h1 : (1 : ℝ) ≤ m.val 1 + 1 := by linarith [Nat.cast_nonneg (α := ℝ) (m.val 1)]
   simp only [Fin.isValue, Fin.getElem_fin, Fin.val_zero, List.getElem_cons_zero, Fin.val_one,
     List.getElem_cons_succ]
   gcongr
@@ -704,7 +706,7 @@ theorem multipleZetaStar_pair {s₁ s₂ : ℕ} (hs₁ : 2 ≤ s₁) (hs₂ : 1 
     multipleZetaStar [s₁, s₂] =
       multipleZeta [s₁, s₂] + multipleZeta [s₁ + s₂] := by
   let f : {n : Fin 2 → ℕ // Antitone n} → ℝ :=
-    fun m ↦ ∏ i : Fin 2, 1 / ((m.1 i + 1 : ℝ) ^ ([s₁, s₂] : List ℕ)[i])
+    fun m ↦ ∏ i : Fin 2, 1 / ((m.val i + 1 : ℝ) ^ ([s₁, s₂] : List ℕ)[i])
   have hsum : Summable (fun c ↦ f (antitoneFinTwoEquiv.symm c)) :=
     antitoneFinTwoEquiv.symm.summable_iff.mpr (summable_multipleZetaStar_pair hs₁ hs₂)
   have hlhs : multipleZetaStar [s₁, s₂] = ∑' m : {n : Fin 2 → ℕ // Antitone n}, f m := rfl

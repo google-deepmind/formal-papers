@@ -16,25 +16,31 @@ characterizations, directional hyperbolicity without homogeneity assumptions, co
 identifications for rigidly convex sets, and bivariate half-plane stability along nonvanishing
 rays under standard Lean axioms,
 
-- `\label{rzs:prop:real_zero_complex}`: `MvPolynomial.IsRealZero.im_eq_zero_of_aeval_eq_zero`,
+- `MvPolynomial.IsRealZero.im_eq_zero_of_aeval_eq_zero`,
   `MvPolynomial.isRealZero_iff_forall_aeval_im_eq_zero`,
   `MvPolynomial.IsRealZero.eval_zero_ne_zero`, `MvPolynomial.IsRealZero.ne_zero`,
   `MvPolynomial.not_isRealZero_zero`, `MvPolynomial.isRealZero_one`,
   `MvPolynomial.isRealZero_C_iff`, `MvPolynomial.isRealZero_prod`,
   `MvPolynomial.isRealZero_one_add_linear`, `MvPolynomial.isRealZero_one_add_X`,
   `MvPolynomial.IsRealZero.aeval_linear`.
-- `\label{rzs:def:hyperbolic_dir}`, `\label{rzs:thm:stable_hyperbolic_dehomog}`:
+-:
   `MvPolynomial.IsHyperbolicInDir`, `MvPolynomial.isHyperbolicInDir_def`,
   `MvPolynomial.isHyperbolicInDir_iff`, `MvPolynomial.IsHyperbolicInDir.eval_ne_zero`,
   `MvPolynomial.IsHyperbolicInDir.ne_zero`,
   `MvPolynomial.isHalfPlaneStable_map_real_iff_forall_pos_isHyperbolicInDir`,
   `MvPolynomial.isHyperbolicInDir_optionNone_iff_isRealZero_dehomogenize`.
-- `\label{rzs:thm:connected_component}`:
+-
   `MvPolynomial.IsRealZero.openRigidlyConvexSet_eq_connectedComponentIn`,
   `MvPolynomial.IsRealZero.rigidlyConvexSet_eq_closure_connectedComponentIn`,
   `MvPolynomial.openRigidlyConvexSet_one_add_X`, `MvPolynomial.rigidlyConvexSet_one_add_X`.
-- `\label{rzs:thm:bivariate_half_plane_stable}`:
+-
   `MvPolynomial.isHalfPlaneStable_bivariate_of_realZero_ray`.
+
+## References
+
+* Alejandro González Nevado, *Guessing sequences of eigenvectors for LMPs defining spectrahedral
+  relaxations of Eulerian rigidly convex sets*, arXiv:2507.18434 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

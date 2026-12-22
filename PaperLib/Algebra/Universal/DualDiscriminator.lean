@@ -1,6 +1,5 @@
 module
 
-public import CslibFrontier.Logics.Polymorphism
 public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.Data.Fintype.Card
 import Mathlib.Data.Finset.Card
@@ -13,7 +12,7 @@ import Mathlib.Tactic.FinCases
 
 This module develops the universal-algebraic structure theory of relations preserved by ternary
 minority, majority, and dual discriminator polymorphisms on arbitrary domains under standard Lean
-axioms, built directly on `Cslib.Logic.IsPolymorphism`:
+axioms, built directly on `PaperLib.Polymorphism.IsRelPolymorphism`:
 
 1. Ternary minority, majority, and dual discriminator operations, including uniqueness of the dual
    discriminator on any domain and uniqueness of minority on any two-element domain.
@@ -80,7 +79,10 @@ public section
 
 namespace PaperLib.Polymorphism
 
-open Cslib.Logic
+/-- Coordinatewise preservation of an `I`-ary relation `R : Set (I → D)` by an operation
+`f : (J → D) → D`. -/
+@[expose] def IsRelPolymorphism {D I J : Type*} (f : (J → D) → D) (R : Set (I → D)) : Prop :=
+  ∀ a : J → I → D, (∀ j, a j ∈ R) → (fun i ↦ f (fun j ↦ a j i)) ∈ R
 
 section Operations
 
@@ -260,7 +262,7 @@ private theorem IsMajorityOp.apply_of_two_eq {f : (Fin 3 → D) → D} (hf : IsM
   · rw [h2 hq, h3 hr, (hf x a).2.2]
 
 private theorem IsMajorityOp.exists_agree_on_finset {f : (Fin 3 → D) → D} (hf : IsMajorityOp f)
-    {R : Set (I → D)} (hR : IsPolymorphism f R) {x : I → D}
+    {R : Set (I → D)} (hR : IsRelPolymorphism f R) {x : I → D}
     (hpair : ∀ i j : I, ∃ y ∈ R, y i = x i ∧ y j = x j) :
     ∀ s : Finset I, s.Nonempty → ∃ y ∈ R, ∀ i ∈ s, y i = x i := by
   classical
@@ -329,7 +331,7 @@ private theorem IsMajorityOp.exists_agree_on_finset {f : (Fin 3 → D) → D} (h
 type `I` preserved by a majority polymorphism `f`. A tuple `x : I → D` lies in `R` if and only if
 `R` is nonempty and every pair of coordinates `(x i, x j)` agrees with some member of `R`. -/
 theorem IsMajorityOp.mem_iff_pairwise_proj [Finite I] {f : (Fin 3 → D) → D} (hf : IsMajorityOp f)
-    {R : Set (I → D)} (hR : IsPolymorphism f R) {x : I → D} :
+    {R : Set (I → D)} (hR : IsRelPolymorphism f R) {x : I → D} :
     x ∈ R ↔ R.Nonempty ∧ ∀ i j : I, ∃ y ∈ R, y i = x i ∧ y j = x j := by
   classical
   cases nonempty_fintype I
@@ -348,7 +350,7 @@ theorem IsMajorityOp.mem_iff_pairwise_proj [Finite I] {f : (Fin 3 → D) → D} 
 coordinates of `x` extends to an element of `R`. -/
 theorem IsMajorityOp.mem_iff_pairwise_proj_of_nonempty [Finite I] [Nonempty I]
     {f : (Fin 3 → D) → D} (hf : IsMajorityOp f)
-    {R : Set (I → D)} (hR : IsPolymorphism f R) {x : I → D} :
+    {R : Set (I → D)} (hR : IsRelPolymorphism f R) {x : I → D} :
     x ∈ R ↔ ∀ i j : I, ∃ y ∈ R, y i = x i ∧ y j = x j := by
   rw [hf.mem_iff_pairwise_proj hR]
   refine ⟨And.right, fun hpair ↦ ⟨?_, hpair⟩⟩
@@ -367,10 +369,10 @@ variable {D : Type*}
 @[expose] def IsBinaryPolymorphism (f : (Fin 3 → D) → D) (R : Set (D × D)) : Prop :=
   ∀ u v w : D × D, u ∈ R → v ∈ R → w ∈ R → (f ![u.1, v.1, w.1], f ![u.2, v.2, w.2]) ∈ R
 
-/-- Equivalence between `IsBinaryPolymorphism f R` and `Cslib.Logic.IsPolymorphism f` on the
+/-- Equivalence between `IsBinaryPolymorphism f R` and `IsRelPolymorphism f` on the
 corresponding set of `Fin 2 → D` tuples. -/
 theorem isBinaryPolymorphism_iff_isPolymorphism {f : (Fin 3 → D) → D} {R : Set (D × D)} :
-    IsBinaryPolymorphism f R ↔ IsPolymorphism f {t : Fin 2 → D | (t 0, t 1) ∈ R} := by
+    IsBinaryPolymorphism f R ↔ IsRelPolymorphism f {t : Fin 2 → D | (t 0, t 1) ∈ R} := by
   constructor
   · intro h a ha
     have hv0 : (fun j : Fin 3 ↦ a j 0) = ![a 0 0, a 1 0, a 2 0] := (vec3_eq _).symm
@@ -442,10 +444,10 @@ theorem isPermutationBinaryRel_iff_exists_equiv {R : Set (D × D)} :
   classical
   constructor
   · rintro ⟨hl, hr⟩
-    have hfwd : ∀ x : fstProj R, ∃ y : sndProj R, (x.1, y.1) ∈ R := by
+    have hfwd : ∀ x : fstProj R, ∃ y : sndProj R, (x.val, y.val) ∈ R := by
       rintro ⟨a, ⟨⟨a', b⟩, hab, rfl⟩⟩
       exact ⟨⟨b, ⟨(a', b), hab, rfl⟩⟩, hab⟩
-    have hbwd : ∀ y : sndProj R, ∃ x : fstProj R, (x.1, y.1) ∈ R := by
+    have hbwd : ∀ y : sndProj R, ∃ x : fstProj R, (x.val, y.val) ∈ R := by
       rintro ⟨b, ⟨⟨a, b'⟩, hab, rfl⟩⟩
       exact ⟨⟨a, ⟨(a, b'), hab, rfl⟩⟩, hab⟩
     choose f hf using hfwd

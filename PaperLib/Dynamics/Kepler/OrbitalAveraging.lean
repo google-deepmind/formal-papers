@@ -42,6 +42,11 @@ explicit closed forms for $I_2(e)$ through $I_9(e)$.
   base evaluation, three-term recurrence, bounds, continuity, and circular limit.
 - `Dynamics.keplerInvCosAvg_two` through `Dynamics.keplerInvCosAvg_nine` and their `_rpow`
   variants: explicit closed-form rational-in-square-root and fractional-power formulas.
+
+## References
+
+* Sayak Datta, *Horizon fluxes of binary black holes in eccentric orbits*, arXiv:2305.03771
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

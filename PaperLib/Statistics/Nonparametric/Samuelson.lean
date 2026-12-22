@@ -8,7 +8,7 @@ public import PaperLib.Probability.Concentration.EmpiricalBernstein
 Finite-sample extreme deviation inequalities of Samuelson (1968) / Nair (1948) for both
 population-normalized (`ProbabilityTheory.sampleStdDev`) and Bessel-corrected
 (`ProbabilityTheory.unbiasedSampleStdDev`) empirical standard deviations over finite real sample
-spaces `x : ι → ℝ` (`[Fintype ι]`), together with exact variance-residual decompositions,
+spaces `x: ι → ℝ` (`[Fintype ι]`), together with exact variance-residual decompositions,
 equality characterizations, and exact bimodal two-value z-score evaluations.
 
 Under population normalization $\sigma(x) = \sqrt{|\iota|^{-1} \sum_i (x_i - \bar{x})^2}$, each
@@ -45,31 +45,37 @@ cleanly.
 
 ## Source correspondence
 
-Anchored to `\label{sec:samuelson-inequality}`:
+Anchored to:
 
-- `\label{prop:samuelson-unbiased-identities}`:
+-
   `card_sub_one_mul_unbiasedSampleVariance_eq_card_mul_sampleVariance`,
   `unbiasedSampleVariance_pos_iff`, `unbiasedSampleStdDev_eq_zero_iff`,
   `unbiasedSampleStdDev_pos_iff`.
-- `\label{thm:samuelson-variance-residual-identity}`:
+-
   `card_mul_sq_centerVec_add_sum_sq_diff_erase`,
   `sq_centerVec_add_residual_eq_card_sub_one_mul_sampleVariance`,
   `sq_centerVec_le_card_sub_one_mul_sampleVariance`,
   `sq_centerVec_eq_card_sub_one_mul_sampleVariance_iff`.
-- `\label{thm:samuelson-population}`: `abs_centerVec_le_sqrt_card_sub_one_mul_sampleStdDev`,
+- `abs_centerVec_le_sqrt_card_sub_one_mul_sampleStdDev`,
   `abs_centerVec_div_sampleStdDev_le`, `abs_centerVec_div_sampleStdDev_eq_iff`,
   `centerVec_div_sampleStdDev_eq_sqrt_iff`.
-- `\label{thm:samuelson-bessel}`: `sq_centerVec_le_unbiasedSampleVariance_factor`,
+- `sq_centerVec_le_unbiasedSampleVariance_factor`,
   `sq_centerVec_eq_unbiasedSampleVariance_factor_iff`,
   `abs_centerVec_le_card_sub_one_div_sqrt_mul_unbiasedSampleStdDev`,
   `abs_centerVec_div_unbiasedSampleStdDev_le`,
   `abs_centerVec_div_unbiasedSampleStdDev_eq_iff`.
-- `\label{prop:samuelson-bimodal-zscore}`: `bimodal_sampleMean_eq`, `bimodal_centerVec_mem_eq`,
+- `bimodal_sampleMean_eq`, `bimodal_centerVec_mem_eq`,
   `bimodal_centerVec_not_mem_eq`, `bimodal_sampleVariance_eq`, `bimodal_sampleStdDev_eq`,
   `bimodal_centerVec_div_sampleStdDev_eq`, `card_sub_one_div_sqrt_lt_sqrt_sub_one`.
-- `\label{prop:samuelson-witnesses}`: `samuelson_fin_two_bimodal_witness`,
+- `samuelson_fin_two_bimodal_witness`,
   `exists_population_zscore_gt_bessel_bound`, `samuelson_strict_fin_three_witness`,
   `samuelson_const_guard_witness`.
+
+## References
+
+* L. J. K. Timp, N. Yorke-Smith, A. R. M Wolfert, *Solving Highly Constrained Multi-Objective
+  Decision Problems with the IMAP-IGS Preference-Guided Metaheuristic Framework*,
+  arXiv:2607.17304 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

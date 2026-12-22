@@ -8,6 +8,7 @@ public import Mathlib.NumberTheory.ArithmeticFunction.Defs
 public import Mathlib.NumberTheory.LegendreSymbol.JacobiSymbol
 public import TauCeti.NumberTheory.BinaryQuadraticForm.PrimitiveReduced
 public import TauCeti.NumberTheory.HurwitzClassNumber
+import Mathlib.NumberTheory.NumberField.QuadraticField.Basic
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.LinearCombination
@@ -15,6 +16,7 @@ import Mathlib.Tactic.Ring
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Antitranspose
 import TauCeti.NumberTheory.BinaryQuadraticForm.Ideal.ClassNumber
 import TauCeti.NumberTheory.Divisors
+import TauCeti.NumberTheory.ModularForms.LevelOne.TraceFormula.ExplicitElement.ClassNumber
 import TauCeti.NumberTheory.ModularForms.LevelOne.TraceFormula.ExplicitElement.CosetSum
 import TauCeti.NumberTheory.ModularForms.LevelOne.TraceFormula.ExplicitElement.Hyperbolic
 import TauCeti.NumberTheory.ModularForms.LevelOne.TraceFormula.ExplicitElement.Parabolic
@@ -59,7 +61,7 @@ section KroneckerHurwitz
 open TraceFormulaMatrixModule
 
 private def flipFixedDet {n : ℤ} (A : TraceFormulaMatrix n) : TraceFormulaMatrix n :=
-  ⟨A.1.antitranspose, by rw [Matrix.det_antitranspose, A.2]⟩
+  ⟨A.val.antitranspose, by rw [Matrix.det_antitranspose, A.property]⟩
 
 private def flipMat {n : ℤ} : TraceFormulaMatrixModule n → TraceFormulaMatrixModule n :=
   Quotient.lift (fun A ↦ mk (flipFixedDet A)) fun A B h ↦ by
@@ -79,7 +81,7 @@ private lemma flipMat_flipMat {n : ℤ} (x : TraceFormulaMatrixModule n) :
     flipMat (flipMat x) = x := by
   induction x using TraceFormulaMatrixModule.induction with | h A =>
   rw [flipMat_mk, flipMat_mk]
-  exact congrArg mk (Subtype.ext A.1.antitranspose_antitranspose)
+  exact congrArg mk (Subtype.ext A.val.antitranspose_antitranspose)
 
 private lemma flipMat_smul {n : ℤ} (g : SL(2, ℤ)) (x : TraceFormulaMatrixModule n) :
     flipMat (g • x) =
@@ -143,7 +145,7 @@ private lemma trace_periodAction_zero_popaZagierElement {n : ℕ} (hn : 0 < n) :
     Quotient.mk (MulAction.orbitRel PSL(2, ℤ)ᵐᵒᵖ _)
   let s : Finset (TraceFormulaMatrix (n : ℤ)) :=
     (FixedDetMatrices.finite_setOf_abs_le (m := Fin 2) (n : ℤ) (2 * (n : ℤ))).toFinset
-  have hs (A : TraceFormulaMatrix (n : ℤ)) (hA : (PopaZagier.weight A.1 : ℚ) ≠ 0) :
+  have hs (A : TraceFormulaMatrix (n : ℤ)) (hA : (PopaZagier.weight A.val : ℚ) ≠ 0) :
       A ∈ s := by simpa [s] using abs_le_of_intCast_ne_zero (fun _ ↦ id) A hA
   have htr : LinearMap.trace ℚ (MvPolynomial.homogeneousSubmodule (Fin 2) ℚ 0)
       (periodAction Even.zero (popaZagierElement ℚ (n : ℤ))) =
@@ -152,15 +154,15 @@ private lemma trace_periodAction_zero_popaZagierElement {n : ℕ} (hn : 0 < n) :
       map_smul, map_smul, smul_eq_mul, trace_periodAction_sum_eq_dickson_eval]
     have hd0 : ∀ a t : ℚ, Polynomial.eval t (Polynomial.dickson 2 a 0) = 1 := fun a t ↦ by
       rw [Polynomial.dickson_zero]; norm_num
-    have hsum1 : ∑ A ∈ s, (PopaZagier.weight A.1 : ℚ) *
-        Polynomial.eval (A.1.trace : ℚ) (Polynomial.dickson 2 ((n : ℤ) : ℚ) 0) =
-        ∑ A ∈ s, (PopaZagier.weight A.1 : ℚ) :=
+    have hsum1 : ∑ A ∈ s, (PopaZagier.weight A.val : ℚ) *
+        Polynomial.eval (A.val.trace : ℚ) (Polynomial.dickson 2 ((n : ℤ) : ℚ) 0) =
+        ∑ A ∈ s, (PopaZagier.weight A.val : ℚ) :=
       Finset.sum_congr rfl fun A _ ↦ by rw [hd0, mul_one]
     rw [hsum1, MonoidAlgebra.coeff_smul, Finsupp.sum_smul_index (fun _ ↦ rfl),
       ← Finsupp.mul_sum]; congr 1
     have hcoeff_sum : ∀ t : Finset (TraceFormulaMatrix (n : ℤ)),
-        (∑ A ∈ t, MonoidAlgebra.single (mk A) (PopaZagier.weight A.1 : ℚ)).coeff.sum
-          (fun _ c ↦ c) = ∑ A ∈ t, (PopaZagier.weight A.1 : ℚ) := by
+        (∑ A ∈ t, MonoidAlgebra.single (mk A) (PopaZagier.weight A.val : ℚ)).coeff.sum
+          (fun _ c ↦ c) = ∑ A ∈ t, (PopaZagier.weight A.val : ℚ) := by
       intro t
       induction t using Finset.induction_on with
       | empty => simp
@@ -183,10 +185,10 @@ private lemma trace_periodAction_zero_popaZagierElement {n : ℕ} (hn : 0 < n) :
     ← @Nat.card_eq_fintype_card _ hft, card_rightCoset_eq_sigma hn, nsmul_eq_mul, mul_neg_one]
 
 private noncomputable def fibreWt (t n : ℤ) : ℚ :=
-  ∑ᶠ A : traceDetFiber (Fin 2) t n, (PopaZagier.weight A.1 : ℚ)
+  ∑ᶠ A : traceDetFiber (Fin 2) t n, (PopaZagier.weight A.val : ℚ)
 
 private lemma fibreWt_cast (t n : ℤ) :
-    fibreWt t n = (∑ᶠ A : traceDetFiber (Fin 2) t n, PopaZagier.weight A.1 : ℤ) :=
+    fibreWt t n = (∑ᶠ A : traceDetFiber (Fin 2) t n, PopaZagier.weight A.val : ℤ) :=
   (map_finsum (Int.castAddHom ℚ) (PopaZagier.finite_support_weight_traceDetFiber t n)).symm
 
 private lemma fibreWt_pair_of_sq_le (n : ℕ) (hn : 0 < n) (t : ℤ) (hD : t ^ 2 ≤ 4 * n) :
@@ -199,12 +201,11 @@ private lemma fibreWt_pair_of_sq_le (n : ℕ) (hn : 0 < n) (t : ℤ) (hD : t ^ 2
       PopaZagier.finsum_weight_traceDetFiber_eq_neg_twelve_mul_hurwitzClassNumber (t := -t)
         (by nlinarith)]
     ring
-  · have hnp : (0 : ℤ) < n := by exact_mod_cast hn
-    have ht : t ≠ 0 := by rintro rfl; omega
+  · have ht : t ≠ 0 := by rintro rfl; omega
     have hzero : 4 * (n : ℤ) - t ^ 2 = 0 := by omega
     rw [fibreWt_cast, fibreWt_cast,
-      PopaZagier.finsum_weight_traceDetFiber_of_discrim_eq_zero hnp (by omega),
-      PopaZagier.finsum_weight_traceDetFiber_of_discrim_eq_zero hnp (by nlinarith), hzero]
+      PopaZagier.finsum_weight_traceDetFiber_of_discrim_eq_zero (by omega),
+      PopaZagier.finsum_weight_traceDetFiber_of_discrim_eq_zero (by nlinarith), hzero]
     by_cases htpos : 0 < t
     · simp only [htpos, ite_true, Int.toNat_zero, hurwitzClassNumber_zero,
         ite_eq_right (by omega : ¬0 < -t)]
@@ -278,8 +279,8 @@ private lemma fibreWt_pair (n : ℕ) (hn : 0 < n) (t : ℤ) :
         · left; simpa only [abs_of_nonneg ht0] using ht
         · right; simpa only [abs_of_neg ht0] using ht
       rw [fibreWt_cast, fibreWt_cast,
-        PopaZagier.finsum_weight_traceDetFiber_of_not_isSquare (by omega) hnsq,
-        PopaZagier.finsum_weight_traceDetFiber_of_not_isSquare (by nlinarith)
+        PopaZagier.finsum_weight_traceDetFiber_eq_zero_of_not_isSquare (by omega) hnsq,
+        PopaZagier.finsum_weight_traceDetFiber_eq_zero_of_not_isSquare (by nlinarith)
           (by simpa using hnsq)]
       norm_num
 
@@ -395,6 +396,11 @@ public theorem primHurwitz_pos {D : ℕ} (hD : D ≠ 0) (hmod : D % 4 = 0 ∨ D 
     split_ifs <;> norm_num
   positivity
 
+private lemma isFundamentalDiscr_discr {K : Type*} [Field K] [NumberField K]
+    (hK : Module.finrank ℚ K = 2) : Int.IsFundamentalDiscr (NumberField.discr K) :=
+  letI : Algebra.IsQuadraticExtension ℚ K := ⟨hK⟩
+  NumberField.QuadraticField.isFundamentalDiscr_discr K
+
 private lemma card_units_intAddMulOrder_eq {K : Type*} [Field K] [NumberField K]
     (hK : Module.finrank ℚ K = 2) {f : ℕ} [NeZero f] {N : ℕ}
     (hN : (f : ℤ) ^ 2 * NumberField.discr K = -(N : ℤ)) :
@@ -410,7 +416,8 @@ private lemma card_units_intAddMulOrder_eq {K : Type*} [Field K] [NumberField K]
   have hnsq : Fact (¬ IsSquare (-(N : ℤ))) :=
     ⟨fun ⟨x, hx⟩ ↦ by
       linarith [mul_self_nonneg x, Nat.cast_pos (α := ℤ).mpr (Nat.pos_of_ne_zero hN0)]⟩
-  obtain ⟨δ, hδ⟩ := Multiquadratic.exists_sq_eq_discr hK
+  have : Algebra.IsQuadraticExtension ℚ K := ⟨hK⟩
+  obtain ⟨δ, hδ⟩ := NumberField.QuadraticField.exists_sq_eq_discr K
   have hfδ : ((f : K) * δ) ^ 2 = ((-(N : ℤ) : ℤ) : K) := by
     rw [mul_pow, hδ, ← hN]; push_cast; ring
   have heq := QuadraticOrder.numberFieldOrderOfSqrt_eq_intAddMulOrder hK hmod hN.symm _ hfδ
@@ -472,9 +479,8 @@ private lemma prod_primeFactors_mul_prime {f p : ℕ} (hf : f ≠ 0) (hp : p.Pri
         ∏ q ∈ f.primeFactors, ((q : ℚ) ^ (f.factorization q - 1) * ((q : ℚ) - χ q)) := by
   have hfac : ∀ q, (p * f).factorization q = (if q = p then 1 else 0) + f.factorization q := by
     intro q
-    rw [Nat.factorization_mul hp.ne_zero hf, Finsupp.add_apply, hp.factorization,
+    rw [Nat.factorization_mul hp.ne_zero hf, add_apply, hp.factorization,
       Finsupp.single_apply]
-    by_cases hqp : q = p <;> simp [hqp, Ne.symm]
   by_cases hpf : p ∣ f
   · have hpf_mem : p ∈ f.primeFactors := Nat.mem_primeFactors.mpr ⟨hp, hpf, hf⟩
     have hset : (p * f).primeFactors = f.primeFactors := by

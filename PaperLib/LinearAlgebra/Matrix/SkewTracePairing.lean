@@ -2,7 +2,8 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import TauCeti.LinearAlgebra.BilinearMap.Multilinear
-public import TauCeti.LinearAlgebra.Matrix.Alternating
+public import TauCeti.LinearAlgebra.Matrix.Alternating.Basic
+public import TauCeti.LinearAlgebra.Matrix.Alternating.ModIdeal
 
 import Mathlib.Algebra.Field.ZMod
 
@@ -41,6 +42,11 @@ sharpness.
   `Matrix.nondegenerate_toBilin'_transpose_skewDualMatrix_of_bilinForm`,
   `Matrix.nondegenerate_toBilin'_transpose_altMapDualMatrix_of_bilinForm`.
 * **Characteristic-`2` sharpness**: `Matrix.skewTracePairing_zmod_two_sharpness`.
+
+## References
+
+* Julian Lawrence Demeio, *Ramified descent*, arXiv:2112.00843 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -296,7 +302,7 @@ def alternatingMapEquivAltMatrix :
         exact β.isAlt_toBilinMap)⟩
   map_add' β₁ β₂ := Subtype.ext (by ext i j; simp)
   map_smul' c β := Subtype.ext (by ext i j; simp)
-  invFun M := (mem_altMatrixSubmodule_iff_isAlt_toBilin'.mp M.2).toAlternatingMap
+  invFun M := (mem_altMatrixSubmodule_iff_isAlt_toBilin'.mp M.property).toAlternatingMap
   left_inv β := by
     ext v
     change LinearMap.IsAlt.toAlternatingMap _ v = β v
@@ -306,7 +312,7 @@ def alternatingMapEquivAltMatrix :
   right_inv M := Subtype.ext <| by
     ext i j
     change LinearMap.BilinForm.toMatrix'
-      (LinearMap.IsAlt.toAlternatingMap _).toMultilinearMap.toBilinMap i j = M.1 i j
+      (LinearMap.IsAlt.toAlternatingMap _).toMultilinearMap.toBilinMap i j = M.val i j
     rw [LinearMap.IsAlt.toBilinMap_toAlternatingMap, LinearMap.BilinForm.toMatrix'_toBilin']
 
 /-- Definitional unfolding of `Matrix.alternatingMapEquivAltMatrix` on `β`. -/
@@ -329,16 +335,16 @@ theorem coe_alternatingMapEquivAltMatrix_apply
 theorem alternatingMapEquivAltMatrix_symm_apply
     (M : altMatrixSubmodule ι R) (v : Fin 2 → ι → R) :
     alternatingMapEquivAltMatrix.symm M v =
-      ∑ i : ι, ∑ j : ι, v 0 i * M.1 i j * v 1 j := by
-  change (mem_altMatrixSubmodule_iff_isAlt_toBilin'.mp M.2).toAlternatingMap v = _
+      ∑ i : ι, ∑ j : ι, v 0 i * M.val i j * v 1 j := by
+  change (mem_altMatrixSubmodule_iff_isAlt_toBilin'.mp M.property).toAlternatingMap v = _
   rw [LinearMap.IsAlt.toAlternatingMap_apply, toBilin'_apply]
 
 /-- Dot-product form of `Matrix.alternatingMapEquivAltMatrix_symm_apply`:
 `alternatingMapEquivAltMatrix.symm M v = v 0 ⬝ᵥ M.1 *ᵥ v 1`. -/
 theorem alternatingMapEquivAltMatrix_symm_apply'
     (M : altMatrixSubmodule ι R) (v : Fin 2 → ι → R) :
-    alternatingMapEquivAltMatrix.symm M v = v 0 ⬝ᵥ M.1 *ᵥ v 1 := by
-  change (mem_altMatrixSubmodule_iff_isAlt_toBilin'.mp M.2).toAlternatingMap v = _
+    alternatingMapEquivAltMatrix.symm M v = v 0 ⬝ᵥ M.val *ᵥ v 1 := by
+  change (mem_altMatrixSubmodule_iff_isAlt_toBilin'.mp M.property).toAlternatingMap v = _
   rw [LinearMap.IsAlt.toAlternatingMap_apply, toBilin'_apply']
 
 /-- Under `Matrix.alternatingMapEquivAltMatrix`, the elementary coordinate wedge `e_i^* ∧ e_j^*`
@@ -395,7 +401,7 @@ theorem alternatingMapEquivAltMatrix_compLinearMap
     alternatingMapEquivAltMatrix (β.compLinearMap φ) =
       ⟨(LinearMap.toMatrix' φ)ᵀ * (alternatingMapEquivAltMatrix β : Matrix ι ι R) *
           LinearMap.toMatrix' φ,
-        transpose_mul_mul_mem_altMatrixSubmodule (alternatingMapEquivAltMatrix β).2
+        transpose_mul_mul_mem_altMatrixSubmodule (alternatingMapEquivAltMatrix β).property
           (LinearMap.toMatrix' φ)⟩ :=
   Subtype.ext (coe_alternatingMapEquivAltMatrix_compLinearMap β φ)
 
@@ -463,7 +469,7 @@ theorem coe_alternatingMapEquivAltMatrix_apply (b : Module.Basis ι R V)
 theorem alternatingMapEquivAltMatrix_symm_apply (b : Module.Basis ι R V)
     (M : Matrix.altMatrixSubmodule ι R) (v : Fin 2 → V) :
     b.alternatingMapEquivAltMatrix.symm M v =
-      ∑ i : ι, ∑ j : ι, b.repr (v 0) i * M.1 i j * b.repr (v 1) j := by
+      ∑ i : ι, ∑ j : ι, b.repr (v 0) i * M.val i j * b.repr (v 1) j := by
   classical
   change ((AlternatingMap.domLCongr R R (Fin 2) R b.equivFun).symm
     (Matrix.alternatingMapEquivAltMatrix.symm M)) v = _
@@ -485,7 +491,7 @@ theorem alternatingMapEquivAltMatrix_covectorWedge [DecidableEq ι] (b : Module.
   have h0 : (![b a, b c] : Fin 2 → V) 0 = b a := rfl
   have h1 : (![b a, b c] : Fin 2 → V) 1 = b c := rfl
   rw [h0, h1, b.repr_self, b.repr_self]
-  simp only [Finsupp.single_apply, eq_comm (a := a), eq_comm (a := c)]
+  simp only [Finsupp.single_apply]
   by_cases hia : i = a <;> by_cases hjc : j = c <;> by_cases hja : j = a <;> by_cases hic : i = c
     <;> simp_all
 
@@ -530,7 +536,7 @@ theorem alternatingMapEquivAltMatrix_compLinearMap [DecidableEq κ]
     c.alternatingMapEquivAltMatrix (β.compLinearMap φ) =
       ⟨(LinearMap.toMatrix c b φ)ᵀ * (b.alternatingMapEquivAltMatrix β : Matrix ι ι R) *
           LinearMap.toMatrix c b φ,
-        Matrix.transpose_mul_mul_mem_altMatrixSubmodule (b.alternatingMapEquivAltMatrix β).2
+        Matrix.transpose_mul_mul_mem_altMatrixSubmodule (b.alternatingMapEquivAltMatrix β).property
           (LinearMap.toMatrix c b φ)⟩ :=
   Subtype.ext (coe_alternatingMapEquivAltMatrix_compLinearMap b c β φ)
 
@@ -578,13 +584,13 @@ theorem two_smul_eq_sum_altBasisMatrix {M : Matrix ι ι R} (hM : M ∈ altMatri
 /-- When `2` is a unit in `R`, every `M : Matrix.altMatrixSubmodule ι R` decomposes as
 `(↑h2.unit⁻¹ : R) • ∑ i, ∑ j, M i j • altBasisMatrixSubmodule i j`. -/
 theorem eq_sum_altBasisMatrixSubmodule (h2 : IsUnit (2 : R)) (M : altMatrixSubmodule ι R) :
-    M = (↑h2.unit⁻¹ : R) • ∑ i : ι, ∑ j : ι, M.1 i j • altBasisMatrixSubmodule i j := by
+    M = (↑h2.unit⁻¹ : R) • ∑ i : ι, ∑ j : ι, M.val i j • altBasisMatrixSubmodule i j := by
   apply Subtype.ext
-  have hval := two_smul_eq_sum_altBasisMatrix M.2
+  have hval := two_smul_eq_sum_altBasisMatrix M.property
   have hcoe :
-      ((∑ i : ι, ∑ j : ι, M.1 i j • altBasisMatrixSubmodule i j : altMatrixSubmodule ι R) :
+      ((∑ i : ι, ∑ j : ι, M.val i j • altBasisMatrixSubmodule i j : altMatrixSubmodule ι R) :
           Matrix ι ι R) =
-        ∑ i : ι, ∑ j : ι, M.1 i j • altBasisMatrix i j := by
+        ∑ i : ι, ∑ j : ι, M.val i j • altBasisMatrix i j := by
     simp only [Submodule.coe_sum, Submodule.coe_smul_of_tower, coe_altBasisMatrixSubmodule]
   rw [Submodule.coe_smul, hcoe, ← hval, smul_smul, Units.inv_mul_of_eq h2.unit_spec, one_smul]
 
@@ -701,7 +707,7 @@ theorem altMapDual_eq_trace [Fintype ι] [DecidableEq ι]
     (γ : AlternatingMap R (ι → R) R (Fin 2)) :
     H γ = trace (altMapDualMatrix H h2 * (alternatingMapEquivAltMatrix γ : Matrix ι ι R)) := by
   rw [altMapDualMatrix_def,
-    trace_skewDualMatrix_mul _ h2 (alternatingMapEquivAltMatrix γ).2]
+    trace_skewDualMatrix_mul _ h2 (alternatingMapEquivAltMatrix γ).property]
   simp
 
 /-- **Combined pullback and dual trace formula.** For any linear map
@@ -773,7 +779,7 @@ matrix `M : Matrix ι κ R`, `M * H * Mᵀ = 0` if and only if the linear map
 `Matrix.toLin' Mᵀ : (ι → R) →ₗ[R] (κ → R)` pulls back `Matrix.toBilin' Hᵀ` to zero. -/
 theorem mul_mul_transpose_eq_zero_iff_toBilin'_comp (H : Matrix κ κ R) (M : Matrix ι κ R) :
     M * H * Mᵀ = 0 ↔ (toBilin' Hᵀ).comp (toLin' Mᵀ) (toLin' Mᵀ) = 0 := by
-  rw [toBilin'_comp, transpose_transpose,
+  rw [toLin'_apply', toBilin'_comp, transpose_transpose,
     map_eq_zero_iff _ (toBilin' (R₁ := R) (n := ι)).injective,
     ← transpose_eq_zero (M := M * H * Mᵀ), transpose_mul, transpose_mul, transpose_transpose,
     ← Matrix.mul_assoc]
@@ -788,14 +794,15 @@ def isotropicAltTraceEquiv (h2 : IsUnit (2 : R)) {H : Matrix κ κ R}
     {M : Matrix ι κ R // ∀ N ∈ altMatrixSubmodule ι R, trace (H * Mᵀ * N * M) = 0} ≃
       {φ : (ι → R) →ₗ[R] (κ → R) // (toBilin' Hᵀ).comp φ φ = 0} where
   toFun M :=
-    ⟨toLin' M.1ᵀ,
-      (mul_mul_transpose_eq_zero_iff_toBilin'_comp H M.1).mp
-        ((forall_trace_mul_transpose_mul_eq_zero_iff h2 hH M.1).mp M.2)⟩
+    ⟨toLin' M.valᵀ,
+      (mul_mul_transpose_eq_zero_iff_toBilin'_comp H M.val).mp
+        ((forall_trace_mul_transpose_mul_eq_zero_iff h2 hH M.val).mp M.property)⟩
   invFun φ :=
-    ⟨(LinearMap.toMatrix' φ.1)ᵀ,
-      (forall_trace_mul_transpose_mul_eq_zero_iff h2 hH (LinearMap.toMatrix' φ.1)ᵀ).mpr <| by
-        rw [mul_mul_transpose_eq_zero_iff_toBilin'_comp H, transpose_transpose, toLin'_toMatrix']
-        exact φ.2⟩
+    ⟨(LinearMap.toMatrix' φ.val)ᵀ,
+      (forall_trace_mul_transpose_mul_eq_zero_iff h2 hH (LinearMap.toMatrix' φ.val)ᵀ).mpr <| by
+        rw [mul_mul_transpose_eq_zero_iff_toBilin'_comp H, transpose_transpose, toLin'_apply',
+          LinearMap.mulVecLin_toMatrix']
+        exact φ.property⟩
   left_inv M := Subtype.ext (by simp)
   right_inv φ := Subtype.ext (by simp)
 
@@ -806,7 +813,7 @@ theorem coe_isotropicAltTraceEquiv_apply (h2 : IsUnit (2 : R)) {H : Matrix κ κ
     ((isotropicAltTraceEquiv h2 hH M :
         {φ : (ι → R) →ₗ[R] (κ → R) // (toBilin' Hᵀ).comp φ φ = 0}) :
         (ι → R) →ₗ[R] (κ → R)) =
-      toLin' M.1ᵀ :=
+      toLin' M.valᵀ :=
   rfl
 
 @[simp, grind =]
@@ -816,7 +823,7 @@ theorem coe_isotropicAltTraceEquiv_symm_apply (h2 : IsUnit (2 : R)) {H : Matrix 
     (((isotropicAltTraceEquiv h2 hH).symm φ :
         {M : Matrix ι κ R // ∀ N ∈ altMatrixSubmodule ι R, trace (H * Mᵀ * N * M) = 0}) :
         Matrix ι κ R) =
-      (LinearMap.toMatrix' φ.1)ᵀ :=
+      (LinearMap.toMatrix' φ.val)ᵀ :=
   rfl
 
 /-- `Matrix.toBilin' (skewDualMatrix H h2)ᵀ` is always an alternating bilinear form on `κ → R`. -/

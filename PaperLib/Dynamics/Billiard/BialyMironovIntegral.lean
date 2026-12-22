@@ -38,6 +38,11 @@ billiards, following.
   double-angle jets, exact antiderivative potential, pointwise symmetrized divergence identity,
   periodic integral identity, and circular, harmonic, and non-elliptic strictly positive
   witnesses.
+
+## References
+
+* Qun Wang, Ke Zhang, *Gevrey regularity for the formally linearizable billiard of Treschev*,
+  arXiv:2211.03182 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

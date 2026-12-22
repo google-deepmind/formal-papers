@@ -67,6 +67,11 @@ records benchmark positivity and $s \le 0$ divergence sharpness witnesses on Euc
 * `MeasureTheory.toReal_nonlocalInteraction_ball_compl_pos` and
   `MeasureTheory.nonlocalInteraction_unitBall_compl_eq_top_of_nonpos`: benchmark strict positivity
   and finiteness on balls for `0 < s < 1`, and divergence to `⊤` on the unit ball for `s ≤ 0`.
+
+## References
+
+* Vesa Julin, Giampiero Palatucci, *A counterexample to the fractional Michael-Simon
+  inequality*, arXiv:2610.27973 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

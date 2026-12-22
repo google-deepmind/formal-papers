@@ -4,7 +4,7 @@ public import PaperLib.Combinatorics.LatticePolytope.ShiftedPolytope
 public import PaperLib.RepresentationTheory.SymmetricGroup.Plethysm.Basic
 public import PaperLib.RepresentationTheory.SymmetricGroup.Plethysm.RectangularKronecker
 
-import TauCeti.RepresentationTheory.ClassicalGroups.UnitaryTrick
+import TauCeti.RepresentationTheory.ClassicalGroups.Unitary.Trick
 
 /-!
 # Two-Row Plethysm, Hermite Reciprocity, and Closed Cubic Formulas
@@ -92,7 +92,7 @@ private lemma count_zero_add_count_one {k : ℕ} (s : Sym (Fin 2) k) :
     Multiset.count 0 (s : Multiset (Fin 2)) + Multiset.count 1 (s : Multiset (Fin 2)) = k := by
   simpa only [Fin.sum_univ_two] using (sum_subset (subset_univ (s : Multiset (Fin 2)).toFinset)
     fun i _ hi ↦ Multiset.count_eq_zero_of_notMem (by simpa using hi)).symm.trans
-      ((Multiset.toFinset_sum_count_eq (s : Multiset (Fin 2))).trans s.2)
+      ((Multiset.toFinset_sum_count_eq (s : Multiset (Fin 2))).trans s.property)
 
 private lemma sum_count_zero_add_weightOne {d k : ℕ} (u : Sym (Sym (Fin 2) k) d) :
     ((u : Multiset (Sym (Fin 2) k)).map
@@ -108,7 +108,7 @@ private lemma sum_count_zero_add_weightOne {d k : ℕ} (u : Sym (Sym (Fin 2) k) 
     | cons s m ih =>
       simp only [Multiset.map_cons, Multiset.sum_cons, Multiset.card_cons, Nat.succ_mul]
       have := count_zero_add_count_one s; omega
-  exact (haux (u : Multiset (Sym (Fin 2) k))).trans (congrArg (· * k) u.2)
+  exact (haux (u : Multiset (Sym (Fin 2) k))).trans (congrArg (· * k) u.property)
 
 /-- Every `u : Sym (Sym (Fin 2) k) d` has total `1`-weight at most `d * k`. -/
 theorem symFinTwoWeightOne_le {d k : ℕ} (u : Sym (Sym (Fin 2) k) d) :
@@ -167,30 +167,32 @@ private def symFinToBoxDiagram {d k : ℕ} (v : Sym (Fin (k + 1)) d) : BoxDiagra
       rcases Nat.eq_zero_or_pos k with rfl | hk
       · rw [rowLen_ofRowLensFin_eq_zero_of_le _ _ le_rfl]; exact Nat.zero_le d
       · rw [rowLen_ofRowLensFin _ _ ⟨0, hk⟩]
-        exact (Multiset.card_le_card (Multiset.filter_le _ _)).trans_eq v.2,
+        exact (Multiset.card_le_card (Multiset.filter_le _ _)).trans_eq v.property,
       by rw [rowLen_transpose]; exact colLen_zero_ofRowLensFin_le _ _⟩⟩
 
 private lemma colLen_symFinToBoxDiagram {d k : ℕ} (v : Sym (Fin (k + 1)) d) (j : ℕ) :
-    (symFinToBoxDiagram v).1.colLen j = tailCount v j := by
+    (symFinToBoxDiagram v).val.colLen j = tailCount v j := by
   change (ofRowLensFin _ _).transpose.colLen j = _; rw [colLen_transpose]
   by_cases hj : j < k
   · exact rowLen_ofRowLensFin _ _ ⟨j, hj⟩
   · rw [rowLen_ofRowLensFin_eq_zero_of_le _ _ (not_lt.mp hj), tailCount, Multiset.filter_eq_nil.mpr
-      fun x _ ↦ Nat.not_lt.mpr ((Nat.lt_succ_iff.mp x.2).trans (not_lt.mp hj)), Multiset.card_zero]
+      fun x _ ↦ Nat.not_lt.mpr ((Nat.lt_succ_iff.mp x.isLt).trans
+          (not_lt.mp hj)), Multiset.card_zero]
 
 private def boxDiagramToSymFin {d k : ℕ} (lam : BoxDiagram d k) : Sym (Fin (k + 1)) d :=
   ⟨(univ : Finset (Fin d)).val.map
-    fun i : Fin d ↦ (⟨lam.1.rowLen i, Nat.lt_succ_of_le (lam.rowLen_le i)⟩ : Fin (k + 1)), by simp⟩
+    fun i : Fin d ↦ (⟨lam.val.rowLen i, Nat.lt_succ_of_le (lam.rowLen_le i)⟩ : Fin (k +
+        1)), by simp⟩
 
 private lemma tailCount_boxDiagramToSymFin {d k : ℕ} (lam : BoxDiagram d k) (j : ℕ) :
-    tailCount (boxDiagramToSymFin lam) j = lam.1.colLen j := by
-  let f : Fin d → Fin (k + 1) := fun i ↦ ⟨lam.1.rowLen i, Nat.lt_succ_of_le (lam.rowLen_le i)⟩
+    tailCount (boxDiagramToSymFin lam) j = lam.val.colLen j := by
+  let f : Fin d → Fin (k + 1) := fun i ↦ ⟨lam.val.rowLen i, Nat.lt_succ_of_le (lam.rowLen_le i)⟩
   change (((univ : Finset (Fin d)).val.map f).filter fun x : Fin (k + 1) ↦ j < (x : ℕ)).card = _
   rw [Multiset.filter_map, Multiset.card_map]
-  change (univ.filter fun i : Fin d ↦ j < lam.1.rowLen i).card = lam.1.colLen j
-  have hcol : lam.1.colLen j ≤ d :=
-    (lam.1.colLen_anti 0 j (Nat.zero_le j)).trans lam.colLen_zero_le
-  rw [← card_range (lam.1.colLen j)]
+  change (univ.filter fun i : Fin d ↦ j < lam.val.rowLen i).card = lam.val.colLen j
+  have hcol : lam.val.colLen j ≤ d :=
+    (lam.val.colLen_anti 0 j (Nat.zero_le j)).trans lam.colLen_zero_le
+  rw [← card_range (lam.val.colLen j)]
   refine card_bij (fun i _ ↦ (i : ℕ))
     (fun i hi ↦ by
       rw [mem_range, ← mem_iff_lt_colLen]; exact mem_iff_lt_rowLen.mpr (mem_filter.mp hi).2)
@@ -211,14 +213,14 @@ def symFinEquivBoxDiagram (d k : ℕ) : Sym (Fin (k + 1)) d ≃ BoxDiagram d k w
       cases m with
       | zero =>
         simp only [Nat.zero_le, Multiset.filter_true]
-        exact (boxDiagramToSymFin _).2.trans v.2.symm
+        exact (boxDiagramToSymFin _).property.trans v.property.symm
       | succ j => exact (tailCount_boxDiagramToSymFin _ j).trans (colLen_symFinToBoxDiagram v j)
-    have ha0 := hge a.1
-    rw [geCount_eq_count_add_succ _ a, geCount_eq_count_add_succ _ a, hge (a.1 + 1)] at ha0
+    have ha0 := hge a.val
+    rw [geCount_eq_count_add_succ _ a, geCount_eq_count_add_succ _ a, hge (a.val + 1)] at ha0
     exact Nat.add_right_cancel ha0
   right_inv lam := Subtype.ext <| by
-    rw [← lam.1.transpose_transpose,
-      ← (symFinToBoxDiagram (boxDiagramToSymFin lam)).1.transpose_transpose]
+    rw [← lam.val.transpose_transpose,
+      ← (symFinToBoxDiagram (boxDiagramToSymFin lam)).val.transpose_transpose]
     exact congrArg transpose <| rowLen_injective <| funext fun j ↦ by
       rw [rowLen_transpose, rowLen_transpose, colLen_symFinToBoxDiagram,
         tailCount_boxDiagramToSymFin]
@@ -226,14 +228,14 @@ def symFinEquivBoxDiagram (d k : ℕ) : Sym (Fin (k + 1)) d ≃ BoxDiagram d k w
 /-- Column lengths of `symFinEquivBoxDiagram d k v` equal strict tail counts in `v`. -/
 @[simp, grind =]
 theorem colLen_symFinEquivBoxDiagram (d k : ℕ) (v : Sym (Fin (k + 1)) d) (j : ℕ) :
-    (symFinEquivBoxDiagram d k v).1.colLen j =
+    (symFinEquivBoxDiagram d k v).val.colLen j =
       ((v : Multiset (Fin (k + 1))).filter fun x : Fin (k + 1) ↦ j < (x : ℕ)).card :=
   colLen_symFinToBoxDiagram v j
 
 /-- The size of `symFinEquivBoxDiagram d k v` equals the sum of entries of `v`. -/
 @[simp, grind =]
 theorem card_symFinEquivBoxDiagram (d k : ℕ) (v : Sym (Fin (k + 1)) d) :
-    (symFinEquivBoxDiagram d k v).1.card = ((v : Multiset (Fin (k + 1))).map Fin.val).sum := by
+    (symFinEquivBoxDiagram d k v).val.card = ((v : Multiset (Fin (k + 1))).map Fin.val).sum := by
   change (ofRowLensFin _ _).transpose.card = _
   rw [card_transpose, card_eq_sum_range_rowLen _ (colLen_zero_ofRowLensFin_le _ _),
     ← sum_tailCount_eq_sum_val (v : Multiset (Fin (k + 1)))]
@@ -243,7 +245,7 @@ theorem card_symFinEquivBoxDiagram (d k : ℕ) (v : Sym (Fin (k + 1)) d) :
 theorem symFinEquivBoxDiagram_symm_apply (d k : ℕ) (lam : BoxDiagram d k) :
     (((symFinEquivBoxDiagram d k).symm lam : Sym (Fin (k + 1)) d) : Multiset (Fin (k + 1))) =
       (univ : Finset (Fin d)).val.map
-        fun i : Fin d ↦ (⟨lam.1.rowLen i, Nat.lt_succ_of_le (lam.rowLen_le i)⟩ : Fin (k + 1)) :=
+        fun i : Fin d ↦ (⟨lam.val.rowLen i, Nat.lt_succ_of_le (lam.rowLen_le i)⟩ : Fin (k + 1)) :=
   (rfl)
 
 private noncomputable def symFinTwoCountOneEquiv (k : ℕ) : Sym (Fin 2) k ≃ Fin (k + 1) :=
@@ -261,7 +263,7 @@ noncomputable def symSymFinTwoEquivBoxDiagram (d k : ℕ) : Sym (Sym (Fin 2) k) 
 /-- `symSymFinTwoEquivBoxDiagram` preserves weight (`lam.1.card = symFinTwoWeightOne u`). -/
 @[simp, grind =]
 theorem card_symSymFinTwoEquivBoxDiagram (d k : ℕ) (u : Sym (Sym (Fin 2) k) d) :
-    (symSymFinTwoEquivBoxDiagram d k u).1.card = symFinTwoWeightOne u := by
+    (symSymFinTwoEquivBoxDiagram d k u).val.card = symFinTwoWeightOne u := by
   rw [symSymFinTwoEquivBoxDiagram, Equiv.trans_apply, card_symFinEquivBoxDiagram,
     symFinTwoWeightOne_def, show ((Sym.equivCongr (symFinTwoCountOneEquiv k) u :
         Sym (Fin (k + 1)) d) : Multiset (Fin (k + 1))) =
@@ -272,26 +274,27 @@ theorem card_symSymFinTwoEquivBoxDiagram (d k : ℕ) (u : Sym (Sym (Fin 2) k) d)
 /-- The inverse `symSymFinTwoEquivBoxDiagram.symm` preserves total weight. -/
 @[simp, grind =]
 theorem symFinTwoWeightOne_symSymFinTwoEquivBoxDiagram_symm (d k : ℕ) (lam : BoxDiagram d k) :
-    symFinTwoWeightOne ((symSymFinTwoEquivBoxDiagram d k).symm lam) = lam.1.card := by
+    symFinTwoWeightOne ((symSymFinTwoEquivBoxDiagram d k).symm lam) = lam.val.card := by
   rw [← card_symSymFinTwoEquivBoxDiagram, Equiv.apply_symm_apply]
 
 /-- Weight-`n` restriction: `{u // symFinTwoWeightOne u = n} ≃ {lam // lam.1.card = n}`. -/
 noncomputable def symSymFinTwoSubtypeEquivBoxDiagram (d k n : ℕ) :
     {u : Sym (Sym (Fin 2) k) d // symFinTwoWeightOne u = n} ≃
-      {lam : BoxDiagram d k // lam.1.card = n} :=
+      {lam : BoxDiagram d k // lam.val.card = n} :=
   Equiv.subtypeEquiv (symSymFinTwoEquivBoxDiagram d k) fun u ↦ by
     rw [card_symSymFinTwoEquivBoxDiagram]
 
 @[simp, grind =]
 theorem coe_symSymFinTwoSubtypeEquivBoxDiagram_apply (d k n : ℕ)
     (u : {u : Sym (Sym (Fin 2) k) d // symFinTwoWeightOne u = n}) :
-    (symSymFinTwoSubtypeEquivBoxDiagram d k n u).1 = symSymFinTwoEquivBoxDiagram d k u.1 := (rfl)
+    (symSymFinTwoSubtypeEquivBoxDiagram d k n u).val = symSymFinTwoEquivBoxDiagram d k u.val :=
+        (rfl)
 
 @[simp, grind =]
 theorem coe_symSymFinTwoSubtypeEquivBoxDiagram_symm_apply (d k n : ℕ)
-    (lam : {lam : BoxDiagram d k // lam.1.card = n}) :
-    ((symSymFinTwoSubtypeEquivBoxDiagram d k n).symm lam).1 =
-      (symSymFinTwoEquivBoxDiagram d k).symm lam.1 := (rfl)
+    (lam : {lam : BoxDiagram d k // lam.val.card = n}) :
+    ((symSymFinTwoSubtypeEquivBoxDiagram d k n).symm lam).val =
+      (symSymFinTwoEquivBoxDiagram d k).symm lam.val := (rfl)
 
 private lemma prod_outer_sym_fin_two (R : Type*) [CommSemiring R] {d k : ℕ}
     (u : Sym (Sym (Fin 2) k) d) :
@@ -324,7 +327,7 @@ private lemma prod_outer_sym_fin_two (R : Type*) [CommSemiring R] {d k : ℕ}
 $h_d[h_k](X_0, X_1) = \sum_{\lambda \in \mathcal{B}(d, k)} X_0^{dk - |\lambda|} X_1^{|\lambda|}$. -/
 theorem hsymmPlethysm_fin_two_eq_sum_boxDiagram (R : Type*) [CommSemiring R] (d k : ℕ) :
     hsymmPlethysm (Fin 2) R d k = ∑ lam : BoxDiagram d k,
-      (X 0 : MvPolynomial (Fin 2) R) ^ (d * k - lam.1.card) * X 1 ^ lam.1.card := by
+      (X 0 : MvPolynomial (Fin 2) R) ^ (d * k - lam.val.card) * X 1 ^ lam.val.card := by
   rw [hsymmPlethysm_eq_sum]
   exact Fintype.sum_equiv (symSymFinTwoEquivBoxDiagram d k) _ _ fun u ↦ by
     rw [prod_outer_sym_fin_two R u, card_symSymFinTwoEquivBoxDiagram]
@@ -335,7 +338,7 @@ theorem hsymmPlethysm_fin_two_eq_sum_range (R : Type*) [CommSemiring R] (d k : �
     hsymmPlethysm (Fin 2) R d k = ∑ n ∈ range (d * k + 1),
       (boxPartitionCount n d k : R) • ((X 0 : MvPolynomial (Fin 2) R) ^ (d * k - n) * X 1 ^ n) := by
   rw [hsymmPlethysm_fin_two_eq_sum_boxDiagram,
-    ← sum_fiberwise_of_maps_to (g := fun lam : BoxDiagram d k ↦ lam.1.card)
+    ← sum_fiberwise_of_maps_to (g := fun lam : BoxDiagram d k ↦ lam.val.card)
       (t := range (d * k + 1)) fun lam _ ↦ by
         rw [mem_range]; have := lam.card_add_card_dual; omega]
   exact sum_congr rfl fun n _ ↦ by
@@ -350,11 +353,12 @@ theorem coeff_hsymmPlethysm_fin_two_of_finsupp (R : Type*) [CommSemiring R] (d k
   have hmul (a b : ℕ) : (X 0 : MvPolynomial (Fin 2) R) ^ a * X 1 ^ b =
       monomial (Finsupp.single 0 a + Finsupp.single 1 b) 1 := by
     rw [X_pow_eq_monomial, X_pow_eq_monomial, monomial_mul_monomial, mul_one]
-  have hiff (a b : ℕ) : Finsupp.single 0 a + Finsupp.single 1 b = m ↔ a = m 0 ∧ b = m 1 :=
-    ⟨fun h ↦ ⟨by simpa using DFunLike.congr_fun h 0, by simpa using DFunLike.congr_fun h 1⟩,
+  have hiff (a b : ℕ) : m = Finsupp.single 0 a + Finsupp.single 1 b ↔ a = m 0 ∧ b = m 1 :=
+    ⟨fun h ↦ ⟨by simpa using DFunLike.congr_fun h.symm 0,
+        by simpa using DFunLike.congr_fun h.symm 1⟩,
       fun ⟨ha, hb⟩ ↦ Finsupp.ext fun i ↦ by fin_cases i <;> simp [ha, hb]⟩
   rw [hsymmPlethysm_fin_two_eq_sum_range, coeff_sum]
-  simp_rw [coeff_smul, hmul, coeff_monomial, smul_eq_mul, hiff]
+  simp_rw [AddMonoidAlgebra.coeff_smul_apply, hmul, coeff_monomial, smul_eq_mul, hiff]
   by_cases hm : m 0 + m 1 = d * k
   · rw [ite_eq_left hm, sum_eq_single (m 1)]
     · simp [show d * k - m 1 = m 0 by omega]
@@ -427,7 +431,8 @@ private lemma coeff_twoRow_mul_alternant {d k r : ℕ} (hr : 2 * r ≤ d * k) :
           (Finsupp.single 0 (d * k - r) + Finsupp.single 1 r) + Finsupp.single 0 1 by
         ext i; fin_cases i <;> simp,
       coeff_mul_monomial, mul_one, coeff_hsymmPlethysm_fin_two_single_add, ite_eq_left (by omega)]
-  rw [alternant_fin_two_std, hβ, mul_sub, coeff_sub, h0] at h; exact h.symm
+  rw [alternant_fin_two_std, hβ, mul_sub, AddMonoidAlgebra.coeff_sub_apply, h0] at h
+  exact h.symm
 
 /-- **Cayley--Sylvester boundary case ($r = 0$)**: $p_{(dk)}^{d, k} = 1$. -/
 @[simp, grind =]
@@ -514,7 +519,7 @@ section RectangularKroneckerBridge
 two rows, $p_\mu^{a, b} = g_{(b^a), (b^a), \mu}$ (both sides vanish when $|\mu| \ne a b$). -/
 theorem plethysmCoeff_eq_diagramKroneckerCoeff_rectangle {a b : ℕ} {μ : YoungDiagram}
     (hμ : μ.colLen 0 ≤ 2) :
-    plethysmCoeff a b μ = diagramKroneckerCoeff (rectangle a b) (rectangle a b) μ := by
+    plethysmCoeff a b μ = diagramKroneckerCoeff (rect a b) (rect a b) μ := by
   by_cases hcard : μ.card = a * b
   · have hself : twoRowDiagram (μ.rowLen 0) (μ.rowLen 1) = μ := twoRowDiagram_self hμ
     have hanti : μ.rowLen 1 ≤ μ.rowLen 0 := μ.rowLen_anti 0 1 (Nat.zero_le 1)
@@ -525,25 +530,25 @@ theorem plethysmCoeff_eq_diagramKroneckerCoeff_rectangle {a b : ℕ} {μ : Young
         rw [show a * b - μ.rowLen 1 = μ.rowLen 0 by omega, hself],
       plethysmCoeff_twoRowDiagram_nat hr, diagramKroneckerCoeff_rectangle_twoRow_nat hr]
   · rw [plethysmCoeff_eq_zero_of_card_ne hcard,
-      diagramKroneckerCoeff_eq_zero_of_card_ne_right (by rw [card_rectangle]; exact Ne.symm hcard)]
+      diagramKroneckerCoeff_eq_zero_of_card_ne_right (by rw [card_rect]; exact Ne.symm hcard)]
 
 /-- Transposed-rectangle variant: $p_\mu^{a, b} = g_{(a^b), (a^b), \mu}$ for $\ell(\mu) \le 2$. -/
 theorem plethysmCoeff_eq_diagramKroneckerCoeff_rectangle_transpose {a b : ℕ} {μ : YoungDiagram}
     (hμ : μ.colLen 0 ≤ 2) :
-    plethysmCoeff a b μ = diagramKroneckerCoeff (rectangle b a) (rectangle b a) μ := by
+    plethysmCoeff a b μ = diagramKroneckerCoeff (rect b a) (rect b a) μ := by
   rw [plethysmCoeff_eq_diagramKroneckerCoeff_rectangle hμ, diagramKroneckerCoeff_rectangle_comm]
 
 /-- Explicit `twoRowDiagram` specialization of the plethysm--Kronecker bridge. -/
 theorem plethysmCoeff_twoRowDiagram_eq_diagramKroneckerCoeff (a b c d : ℕ) :
     plethysmCoeff a b (twoRowDiagram c d) =
-      diagramKroneckerCoeff (rectangle a b) (rectangle a b) (twoRowDiagram c d) :=
+      diagramKroneckerCoeff (rect a b) (rect a b) (twoRowDiagram c d) :=
   plethysmCoeff_eq_diagramKroneckerCoeff_rectangle (colLen_zero_twoRowDiagram_le c d)
 
 /-- Explicit `Nat.Partition.twoRow` specialization of the plethysm--Kronecker bridge. -/
 theorem plethysmCoeff_ofPartition_twoRow_eq_diagramKroneckerCoeff {a b r : ℕ}
     (hr : 2 * r ≤ a * b) :
     plethysmCoeff a b (ofPartition (Nat.Partition.twoRow (a * b) r hr)) =
-      diagramKroneckerCoeff (rectangle a b) (rectangle a b)
+      diagramKroneckerCoeff (rect a b) (rect a b)
         (ofPartition (Nat.Partition.twoRow (a * b) r hr)) := by
   rw [ofPartition_twoRow (a * b) r hr, plethysmCoeff_twoRowDiagram_eq_diagramKroneckerCoeff]
 
@@ -779,10 +784,10 @@ theorem count23_eq_ratIccCount_half_two_thirds (n : ℕ) :
   have hhi : (n : ℚ) - (n : ℚ) / 3 = 2 * (n : ℚ) / 3 := by ring
   rw [count23_eq_ratIccCount_third_half, LatticePolytope.ratIccCount_def,
     LatticePolytope.ratIccCount_def, ← Nat.card_coe_set_eq, ← Nat.card_coe_set_eq]
-  refine Nat.card_congr ⟨fun z ↦ ⟨(n : ℤ) - z.1, by
-      have h := hmem _ _ z.1 z.2; rwa [hlo, hhi] at h⟩,
-    fun z ↦ ⟨(n : ℤ) - z.1, by
-      have h := hmem _ _ z.1 z.2; rw [show (n : ℚ) - 2 * (n : ℚ) / 3 = (n : ℚ) / 3 by ring,
+  refine Nat.card_congr ⟨fun z ↦ ⟨(n : ℤ) - z.val, by
+      have h := hmem _ _ z.val z.property; rwa [hlo, hhi] at h⟩,
+    fun z ↦ ⟨(n : ℤ) - z.val, by
+      have h := hmem _ _ z.val z.property; rw [show (n : ℚ) - 2 * (n : ℚ) / 3 = (n : ℚ) / 3 by ring,
         show (n : ℚ) - (n : ℚ) / 2 = (n : ℚ) / 2 by ring] at h; exact h⟩,
     fun z ↦ Subtype.ext (by ring), fun z ↦ Subtype.ext (by ring)⟩
 

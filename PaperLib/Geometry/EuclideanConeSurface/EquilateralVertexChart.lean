@@ -54,7 +54,7 @@ private theorem faceOf_facePerm_pow (M : RibbonGraph.{0}) (j : ℕ) (d : M.D) :
 
 /-- The `j`-th dart around face `f : M.Face` in cyclic `M.facePerm` order. -/
 def faceCycleDart (M : RibbonGraph.{0}) (f : M.Face) (j : Fin (M.faceDegree f)) : M.D :=
-  (M.facePerm ^ j.1) (faceBaseDart M f)
+  (M.facePerm ^ j.val) (faceBaseDart M f)
 
 @[simp]
 theorem faceOf_faceCycleDart (M : RibbonGraph.{0}) (f : M.Face) (j : Fin (M.faceDegree f)) :
@@ -66,10 +66,10 @@ theorem faceCycleDart_injective (M : RibbonGraph.{0}) (f : M.Face) :
   intro j₁ j₂ h
   have hper : Function.minimalPeriod M.facePerm (faceBaseDart M f) = M.faceDegree f := by
     rw [← M.faceDegree_faceOf_eq_minimalPeriod, faceOf_faceBaseDart]
-  have hiter : M.facePerm^[j₁.1] (faceBaseDart M f) = M.facePerm^[j₂.1] (faceBaseDart M f) := by
+  have hiter : M.facePerm^[j₁.val] (faceBaseDart M f) = M.facePerm^[j₂.val] (faceBaseDart M f) := by
     simpa only [faceCycleDart, Equiv.Perm.coe_pow] using h
   exact Fin.ext ((Function.iterate_eq_iterate_iff_of_lt_minimalPeriod
-    (hper.symm ▸ j₁.2) (hper.symm ▸ j₂.2)).mp hiter)
+    (hper.symm ▸ j₁.isLt) (hper.symm ▸ j₂.isLt)).mp hiter)
 
 private theorem exists_lt_minimalPeriod_of_sameCycle {α : Type*} {g : Equiv.Perm α} {x y : α}
     (hp : 0 < Function.minimalPeriod g x) (hsc : g.SameCycle x y) :
@@ -106,11 +106,11 @@ theorem existsUnique_faceCycleDart (M : RibbonGraph.{0}) (d : M.D) :
     faceCycleDart_injective M (M.faceOf d) (hj.trans hm_eq.symm)⟩
 
 private theorem finRotate_val_eq {k : ℕ} (hk : 0 < k) (j : Fin k) :
-    (finRotate k j).1 = if j.1 + 1 < k then j.1 + 1 else 0 := by
+    (finRotate k j).val = if j.val + 1 < k then j.val + 1 else 0 := by
   obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk.ne'
   split_ifs with h
-  · have hlt : j.1 < n := by omega
-    have hj : j = ⟨j.1, Nat.lt_succ_of_lt hlt⟩ := rfl
+  · have hlt : j.val < n := by omega
+    have hj : j = ⟨j.val, Nat.lt_succ_of_lt hlt⟩ := rfl
     rw [hj, finRotate_of_lt hlt]
   · have hj : j = Fin.last n := Fin.ext (by simp [Fin.val_last]; omega)
     rw [hj, finRotate_last]; rfl
@@ -123,7 +123,7 @@ theorem facePerm_faceCycleDart (M : RibbonGraph.{0}) (f : M.Face) (j : Fin (M.fa
     finRotate_val_eq (M.faceDegree_pos f)]
   split_ifs with hlt
   · rfl
-  · have hj_last : j.1 + 1 = M.faceDegree f := by omega
+  · have hj_last : j.val + 1 = M.faceDegree f := by omega
     rw [pow_zero, Equiv.Perm.one_apply, hj_last, ← hper]
     exact Function.iterate_minimalPeriod
 
@@ -177,7 +177,7 @@ theorem faceSectorToWedge_finRotate {k : ℕ} (hk : 3 ≤ k) (j : Fin k) (u : �
   rw [finRotate_val_eq (by omega)]
   split_ifs with hlt
   · push_cast; congr 1; field_simp [hk0]; ring
-  · have hj_last : (j.1 : ℝ) + 1 = (k : ℝ) := by exact_mod_cast (by omega : j.1 + 1 = k)
+  · have hj_last : (j.val : ℝ) + 1 = (k : ℝ) := by exact_mod_cast (by omega : j.val + 1 = k)
     have hreal : (-(2 * Real.pi * ((0 : ℕ) : ℝ) / (k : ℝ)) : ℝ) =
         (-(2 * Real.pi / (k : ℝ))) + (-(2 * Real.pi * (j : ℝ) / (k : ℝ))) + 2 * Real.pi := by
       push_cast; field_simp [hk0]; rw [← hj_last]; ring
@@ -295,7 +295,8 @@ theorem exists_mem_faceClosedSector {k : ℕ} (hk : 3 ≤ k) (u : ℂ) :
                   (φ : ℂ) * Complex.I +
                     (Int.floor (α / (2 * Real.pi)) : ℤ) * (2 * Real.pi * Complex.I) := by
                 dsimp only [φ]; push_cast; ring
-              rw [hdiff, Complex.exp_add, Complex.exp_int_mul, Complex.exp_two_pi_mul_I, one_zpow,
+              rw [hdiff, Complex.exp_add, Complex.exp_intCast_mul, Complex.exp_two_pi_mul_I,
+                  one_zpow,
                 mul_one]
     have hre_iv : (Complex.I * v).re = -v.im := by simp
     have him_iv : (Complex.I * v).im = v.re := by simp
@@ -365,10 +366,10 @@ theorem wedgeToStd_faceCenterBall_mem {k : ℕ} (hk : 3 ≤ k) {j : Fin k} {u : 
 /-- Sector evaluation of the face-center disk embedding. -/
 def equilateralFaceSectorFn (hconn : M.IsConnected) (hface : ∀ f : M.Face, 3 ≤ M.faceDegree f)
     (f : M.Face) (j : Fin (M.faceDegree f)) (u : faceCenterBall (M.faceDegree f))
-    (hu : u.1 ∈ faceClosedSector (M.faceDegree f) j) : EquilateralSurface M hconn :=
+    (hu : u.val ∈ faceClosedSector (M.faceDegree f) j) : EquilateralSurface M hconn :=
   equilateralQuotMk (hconn := hconn) (faceCycleDart M f j)
-    ⟨wedgeToStd (M.faceDegree f) (faceSectorToWedge (M.faceDegree f) j u.1),
-      wedgeToStd_faceCenterBall_mem (hface f) u.2 hu⟩
+    ⟨wedgeToStd (M.faceDegree f) (faceSectorToWedge (M.faceDegree f) j u.val),
+      wedgeToStd_faceCenterBall_mem (hface f) u.property hu⟩
 
 private theorem arg_iv_le_pi_div {k : ℕ} (hk : 3 ≤ k) {v : ℂ} (hv_ne : v ≠ 0)
     (hsec : v.im ≤ 2 * equilateralApothem k * v.re ∧ v.im ≤ -2 * equilateralApothem k * v.re) :
@@ -465,18 +466,18 @@ private theorem spokeRotToNext_im_of_bary0_eq_zero {k : ℕ} (hk : 3 ≤ k) {w :
   linarith
 
 private theorem equilateralFaceSectorFn_eq_finRotate_of_arg (f : M.Face)
-    (ja : Fin (M.faceDegree f)) (u : faceCenterBall (M.faceDegree f)) (hu0 : u.1 ≠ 0)
-    (ha_sec : u.1 ∈ faceClosedSector (M.faceDegree f) ja)
-    (hrot_sec : u.1 ∈ faceClosedSector (M.faceDegree f) (finRotate (M.faceDegree f) ja))
+    (ja : Fin (M.faceDegree f)) (u : faceCenterBall (M.faceDegree f)) (hu0 : u.val ≠ 0)
+    (ha_sec : u.val ∈ faceClosedSector (M.faceDegree f) ja)
+    (hrot_sec : u.val ∈ faceClosedSector (M.faceDegree f) (finRotate (M.faceDegree f) ja))
     (harg_eq : (Complex.I *
       (Complex.exp (((-(2 * Real.pi * (ja : ℝ) / (M.faceDegree f : ℝ)) : ℝ) : ℂ) *
-        Complex.I) * u.1)).arg = Real.pi / (M.faceDegree f : ℝ)) :
+        Complex.I) * u.val)).arg = Real.pi / (M.faceDegree f : ℝ)) :
     equilateralFaceSectorFn hconn hface f ja u ha_sec =
       equilateralFaceSectorFn hconn hface f (finRotate (M.faceDegree f) ja) u hrot_sec := by
   have hk : 3 ≤ M.faceDegree f := hface f
   have hh : 0 < equilateralApothem (M.faceDegree f) := equilateralApothem_pos hk
   set va := Complex.exp (((-(2 * Real.pi * (ja : ℝ) / (M.faceDegree f : ℝ)) : ℝ) : ℂ) *
-    Complex.I) * u.1
+    Complex.I) * u.val
   have hiva_ne : Complex.I * va ≠ 0 :=
     mul_ne_zero Complex.I_ne_zero (mul_ne_zero (Complex.exp_ne_zero _) hu0)
   have hcos := Complex.cos_arg hiva_ne
@@ -499,7 +500,7 @@ private theorem equilateralFaceSectorFn_eq_finRotate_of_arg (f : M.Face)
         (‖Complex.I * va‖ * Real.sin (Real.pi / (M.faceDegree f : ℝ))) =
         -(‖Complex.I * va‖ * Real.cos (Real.pi / (M.faceDegree f : ℝ))) := by field_simp [hs]
     linarith
-  set wa := faceSectorToWedge (M.faceDegree f) ja u.1
+  set wa := faceSectorToWedge (M.faceDegree f) ja u.val
   have hwa_re : wa.re = 1 / 2 + va.re := by
     change (wedgeApex (M.faceDegree f) + va).re = 1 / 2 + va.re
     rw [Complex.add_re, wedgeApex_re]
@@ -516,9 +517,9 @@ private theorem equilateralFaceSectorFn_eq_finRotate_of_arg (f : M.Face)
     rw [(stdTriBary_wedgeToStd _ wa).1, hwa_line]; field_simp [hh.ne']; ring
   have hwa_spoke : wa ∈ spokeDiamond (M.faceDegree (M.faceOf (faceCycleDart M f ja))) := by
     rw [faceOf_faceCycleDart, mem_spokeDiamond_iff]
-    refine ⟨⟨faceSectorToWedge_im_pos_of_ball hk ja u.2, ?_⟩,
+    refine ⟨⟨faceSectorToWedge_im_pos_of_ball hk ja u.property, ?_⟩,
       ⟨by rw [← faceSectorToWedge_finRotate hk]
-          exact faceSectorToWedge_im_pos_of_ball hk _ u.2, ?_⟩⟩
+          exact faceSectorToWedge_im_pos_of_ball hk _ u.property, ?_⟩⟩
     · rw [hwa_re, hwa_im, hva_rel]
       have : 0 < 4 * equilateralApothem (M.faceDegree f) * va.re := by positivity
       linarith
@@ -551,15 +552,15 @@ private theorem equilateralFaceSectorFn_eq_finRotate_of_arg (f : M.Face)
   have hz_left : (⟨wedgeToStd (M.faceDegree (M.faceOf (faceCycleDart M f ja))) wa,
       wedgeToStd_mem_of_spokeDiamond_left (hface _) hwa_spoke
         (by simpa only [faceOf_faceCycleDart] using hwa_line.le)⟩ : stdTriangle) =
-      ⟨wedgeToStd (M.faceDegree f) wa, wedgeToStd_faceCenterBall_mem hk u.2 ha_sec⟩ := by
+      ⟨wedgeToStd (M.faceDegree f) wa, wedgeToStd_faceCenterBall_mem hk u.property ha_sec⟩ := by
     apply Subtype.ext; dsimp only; rw [faceOf_faceCycleDart]
   have hz_right : (⟨wedgeToStd (M.faceDegree (M.faceOf (faceCycleDart M f ja)))
         (spokeRotToNext (M.faceDegree (M.faceOf (faceCycleDart M f ja))) wa),
       wedgeToStd_spokeRotToNext_mem_of_spokeDiamond_right (hface _) hwa_spoke
         (by simpa only [faceOf_faceCycleDart] using hwa_line.ge)⟩ : stdTriangle) =
       ⟨wedgeToStd (M.faceDegree f)
-        (faceSectorToWedge (M.faceDegree f) (finRotate (M.faceDegree f) ja) u.1),
-        wedgeToStd_faceCenterBall_mem hk u.2 hrot_sec⟩ := by
+        (faceSectorToWedge (M.faceDegree f) (finRotate (M.faceDegree f) ja) u.val),
+        wedgeToStd_faceCenterBall_mem hk u.property hrot_sec⟩ := by
     apply Subtype.ext; dsimp only
     rw [faceOf_faceCycleDart, ← faceSectorToWedge_finRotate hk]
   rw [hz_left, hz_right, hd_next] at hline
@@ -567,8 +568,8 @@ private theorem equilateralFaceSectorFn_eq_finRotate_of_arg (f : M.Face)
 
 theorem equilateralFaceSectorFn_eq_iff (f : M.Face)
     (j₁ j₂ : Fin (M.faceDegree f)) (u₁ u₂ : faceCenterBall (M.faceDegree f))
-    (h₁ : u₁.1 ∈ faceClosedSector (M.faceDegree f) j₁)
-    (h₂ : u₂.1 ∈ faceClosedSector (M.faceDegree f) j₂) :
+    (h₁ : u₁.val ∈ faceClosedSector (M.faceDegree f) j₁)
+    (h₂ : u₂.val ∈ faceClosedSector (M.faceDegree f) j₂) :
     equilateralFaceSectorFn hconn hface f j₁ u₁ h₁ =
       equilateralFaceSectorFn hconn hface f j₂ u₂ h₂ ↔ u₁ = u₂ := by
   have hk : 3 ≤ M.faceDegree f := hface f
@@ -577,181 +578,183 @@ theorem equilateralFaceSectorFn_eq_iff (f : M.Face)
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · dsimp only [equilateralFaceSectorFn] at h
     rw [equilateralQuotMk_eq_iff] at h
-    have hb1 := stdTriBary_wedgeToStd (M.faceDegree f) (faceSectorToWedge (M.faceDegree f) j₁ u₁.1)
-    have hb2 := stdTriBary_wedgeToStd (M.faceDegree f) (faceSectorToWedge (M.faceDegree f) j₂ u₂.1)
-    have him1_pos : 0 < (faceSectorToWedge (M.faceDegree f) j₁ u₁.1).im :=
-      faceSectorToWedge_im_pos_of_ball hk j₁ u₁.2
+    have hb1 := stdTriBary_wedgeToStd (M.faceDegree f) (faceSectorToWedge
+        (M.faceDegree f) j₁ u₁.val)
+    have hb2 := stdTriBary_wedgeToStd (M.faceDegree f) (faceSectorToWedge
+        (M.faceDegree f) j₂ u₂.val)
+    have him1_pos : 0 < (faceSectorToWedge (M.faceDegree f) j₁ u₁.val).im :=
+      faceSectorToWedge_im_pos_of_ball hk j₁ u₁.property
     have hc1_pos : 0 < stdTriBary 2
-        (wedgeToStd (M.faceDegree f) (faceSectorToWedge (M.faceDegree f) j₁ u₁.1)) := by
+        (wedgeToStd (M.faceDegree f) (faceSectorToWedge (M.faceDegree f) j₁ u₁.val)) := by
       rw [hb1.2.2]; exact div_pos him1_pos hh
     rcases h with ⟨hc1, hc2, _⟩ | ⟨hc1, _⟩ | ⟨hc1, _⟩ | ⟨_, _, hc_eq, hs⟩ | ⟨_, _, _, heq⟩
     · change stdTriBary 2 (wedgeToStd (M.faceDegree f)
-          (faceSectorToWedge (M.faceDegree f) j₁ u₁.1)) = 1 at hc1
+          (faceSectorToWedge (M.faceDegree f) j₁ u₁.val)) = 1 at hc1
       change stdTriBary 2 (wedgeToStd (M.faceDegree f)
-          (faceSectorToWedge (M.faceDegree f) j₂ u₂.1)) = 1 at hc2
+          (faceSectorToWedge (M.faceDegree f) j₂ u₂.val)) = 1 at hc2
       rw [hb1.2.2, div_eq_one_iff_eq hh.ne'] at hc1
       rw [hb2.2.2, div_eq_one_iff_eq hh.ne'] at hc2
-      have hw1 : faceSectorToWedge (M.faceDegree f) j₁ u₁.1 = wedgeApex (M.faceDegree f) := by
+      have hw1 : faceSectorToWedge (M.faceDegree f) j₁ u₁.val = wedgeApex (M.faceDegree f) := by
         apply Complex.ext
         · have h11 := h₁.1; have h12 := h₁.2
           rw [hc1] at h11 h12; rw [wedgeApex_re]; nlinarith
         · rw [wedgeApex_im]; exact hc1
-      have hw2 : faceSectorToWedge (M.faceDegree f) j₂ u₂.1 = wedgeApex (M.faceDegree f) := by
+      have hw2 : faceSectorToWedge (M.faceDegree f) j₂ u₂.val = wedgeApex (M.faceDegree f) := by
         apply Complex.ext
         · have h21 := h₂.1; have h22 := h₂.2
           rw [hc2] at h21 h22; rw [wedgeApex_re]; nlinarith
         · rw [wedgeApex_im]; exact hc2
-      have hu1_0 : u₁.1 = 0 := by
+      have hu1_0 : u₁.val = 0 := by
         have := congrArg (wedgeToFaceSector (M.faceDegree f) j₁) hw1
         rwa [wedgeToFaceSector_faceSectorToWedge, wedgeToFaceSector, sub_self, mul_zero] at this
-      have hu2_0 : u₂.1 = 0 := by
+      have hu2_0 : u₂.val = 0 := by
         have := congrArg (wedgeToFaceSector (M.faceDegree f) j₂) hw2
         rwa [wedgeToFaceSector_faceSectorToWedge, wedgeToFaceSector, sub_self, mul_zero] at this
       exact Subtype.ext (hu1_0.trans hu2_0.symm)
     · change stdTriBary 2 (wedgeToStd (M.faceDegree f)
-          (faceSectorToWedge (M.faceDegree f) j₁ u₁.1)) = 0 at hc1
+          (faceSectorToWedge (M.faceDegree f) j₁ u₁.val)) = 0 at hc1
       linarith
     · change stdTriBary 2 (wedgeToStd (M.faceDegree f)
-          (faceSectorToWedge (M.faceDegree f) j₁ u₁.1)) = 0 at hc1
+          (faceSectorToWedge (M.faceDegree f) j₁ u₁.val)) = 0 at hc1
       linarith
     · change stdTriBary 2 (wedgeToStd (M.faceDegree f)
-            (faceSectorToWedge (M.faceDegree f) j₂ u₂.1)) =
+            (faceSectorToWedge (M.faceDegree f) j₂ u₂.val)) =
           stdTriBary 2 (wedgeToStd (M.faceDegree f)
-            (faceSectorToWedge (M.faceDegree f) j₁ u₁.1)) at hc_eq
-      have him_eq : (faceSectorToWedge (M.faceDegree f) j₂ u₂.1).im =
-          (faceSectorToWedge (M.faceDegree f) j₁ u₁.1).im := by
+            (faceSectorToWedge (M.faceDegree f) j₁ u₁.val)) at hc_eq
+      have him_eq : (faceSectorToWedge (M.faceDegree f) j₂ u₂.val).im =
+          (faceSectorToWedge (M.faceDegree f) j₁ u₁.val).im := by
         rw [hb2.2.2, hb1.2.2, div_left_inj₀ hh.ne'] at hc_eq; exact hc_eq
       rcases hs with ⟨ha1, ha2, hd_eq⟩ | ⟨hb1_0, hb2_0, hd_eq⟩ | ⟨ha1, hb2_0, hd_eq⟩ |
           ⟨hb1_0, ha2, hd_eq⟩
       · change faceCycleDart M f j₁ = faceCycleDart M f j₂ at hd_eq
         change stdTriBary 0 (wedgeToStd (M.faceDegree f)
-            (faceSectorToWedge (M.faceDegree f) j₁ u₁.1)) = 0 at ha1
+            (faceSectorToWedge (M.faceDegree f) j₁ u₁.val)) = 0 at ha1
         change stdTriBary 0 (wedgeToStd (M.faceDegree f)
-            (faceSectorToWedge (M.faceDegree f) j₂ u₂.1)) = 0 at ha2
+            (faceSectorToWedge (M.faceDegree f) j₂ u₂.val)) = 0 at ha2
         have hj_eq : j₁ = j₂ := faceCycleDart_injective M f hd_eq
         subst hj_eq
-        have hre1 : 1 - (faceSectorToWedge (M.faceDegree f) j₁ u₁.1).re -
-            (faceSectorToWedge (M.faceDegree f) j₁ u₁.1).im /
+        have hre1 : 1 - (faceSectorToWedge (M.faceDegree f) j₁ u₁.val).re -
+            (faceSectorToWedge (M.faceDegree f) j₁ u₁.val).im /
               (2 * equilateralApothem (M.faceDegree f)) = 0 := hb1.1 ▸ ha1
-        have hre2 : 1 - (faceSectorToWedge (M.faceDegree f) j₁ u₂.1).re -
-            (faceSectorToWedge (M.faceDegree f) j₁ u₁.1).im /
+        have hre2 : 1 - (faceSectorToWedge (M.faceDegree f) j₁ u₂.val).re -
+            (faceSectorToWedge (M.faceDegree f) j₁ u₁.val).im /
               (2 * equilateralApothem (M.faceDegree f)) = 0 := by
           rw [← him_eq, ← hb2.1]; exact ha2
-        have hw_eq : faceSectorToWedge (M.faceDegree f) j₁ u₁.1 =
-            faceSectorToWedge (M.faceDegree f) j₁ u₂.1 :=
+        have hw_eq : faceSectorToWedge (M.faceDegree f) j₁ u₁.val =
+            faceSectorToWedge (M.faceDegree f) j₁ u₂.val :=
           Complex.ext (by linarith) him_eq.symm
-        exact Subtype.ext ((wedgeToFaceSector_faceSectorToWedge _ j₁ u₁.1).symm.trans
+        exact Subtype.ext ((wedgeToFaceSector_faceSectorToWedge _ j₁ u₁.val).symm.trans
           ((congrArg (wedgeToFaceSector _ j₁) hw_eq).trans
-            (wedgeToFaceSector_faceSectorToWedge _ j₁ u₂.1)))
+            (wedgeToFaceSector_faceSectorToWedge _ j₁ u₂.val)))
       · change faceCycleDart M f j₁ = faceCycleDart M f j₂ at hd_eq
         change stdTriBary 1 (wedgeToStd (M.faceDegree f)
-            (faceSectorToWedge (M.faceDegree f) j₁ u₁.1)) = 0 at hb1_0
+            (faceSectorToWedge (M.faceDegree f) j₁ u₁.val)) = 0 at hb1_0
         change stdTriBary 1 (wedgeToStd (M.faceDegree f)
-            (faceSectorToWedge (M.faceDegree f) j₂ u₂.1)) = 0 at hb2_0
+            (faceSectorToWedge (M.faceDegree f) j₂ u₂.val)) = 0 at hb2_0
         have hj_eq : j₁ = j₂ := faceCycleDart_injective M f hd_eq
         subst hj_eq
-        have hre1 : (faceSectorToWedge (M.faceDegree f) j₁ u₁.1).re -
-            (faceSectorToWedge (M.faceDegree f) j₁ u₁.1).im /
+        have hre1 : (faceSectorToWedge (M.faceDegree f) j₁ u₁.val).re -
+            (faceSectorToWedge (M.faceDegree f) j₁ u₁.val).im /
               (2 * equilateralApothem (M.faceDegree f)) = 0 := hb1.2.1 ▸ hb1_0
-        have hre2 : (faceSectorToWedge (M.faceDegree f) j₁ u₂.1).re -
-            (faceSectorToWedge (M.faceDegree f) j₁ u₁.1).im /
+        have hre2 : (faceSectorToWedge (M.faceDegree f) j₁ u₂.val).re -
+            (faceSectorToWedge (M.faceDegree f) j₁ u₁.val).im /
               (2 * equilateralApothem (M.faceDegree f)) = 0 := by
           rw [← him_eq, ← hb2.2.1]; exact hb2_0
-        have hw_eq : faceSectorToWedge (M.faceDegree f) j₁ u₁.1 =
-            faceSectorToWedge (M.faceDegree f) j₁ u₂.1 :=
+        have hw_eq : faceSectorToWedge (M.faceDegree f) j₁ u₁.val =
+            faceSectorToWedge (M.faceDegree f) j₁ u₂.val :=
           Complex.ext (by linarith) him_eq.symm
-        exact Subtype.ext ((wedgeToFaceSector_faceSectorToWedge _ j₁ u₁.1).symm.trans
+        exact Subtype.ext ((wedgeToFaceSector_faceSectorToWedge _ j₁ u₁.val).symm.trans
           ((congrArg (wedgeToFaceSector _ j₁) hw_eq).trans
-            (wedgeToFaceSector_faceSectorToWedge _ j₁ u₂.1)))
+            (wedgeToFaceSector_faceSectorToWedge _ j₁ u₂.val)))
       · change faceCycleDart M f j₂ = M.facePerm (faceCycleDart M f j₁) at hd_eq
         change stdTriBary 0 (wedgeToStd (M.faceDegree f)
-            (faceSectorToWedge (M.faceDegree f) j₁ u₁.1)) = 0 at ha1
+            (faceSectorToWedge (M.faceDegree f) j₁ u₁.val)) = 0 at ha1
         change stdTriBary 1 (wedgeToStd (M.faceDegree f)
-            (faceSectorToWedge (M.faceDegree f) j₂ u₂.1)) = 0 at hb2_0
+            (faceSectorToWedge (M.faceDegree f) j₂ u₂.val)) = 0 at hb2_0
         rw [facePerm_faceCycleDart] at hd_eq
         have hj2 : j₂ = finRotate (M.faceDegree f) j₁ := faceCycleDart_injective M f hd_eq
         subst hj2
         have hrot_b1 : stdTriBary 1 (wedgeToStd (M.faceDegree f)
-            (faceSectorToWedge (M.faceDegree f) (finRotate (M.faceDegree f) j₁) u₁.1)) = 0 := by
+            (faceSectorToWedge (M.faceDegree f) (finRotate (M.faceDegree f) j₁) u₁.val)) = 0 := by
           rw [faceSectorToWedge_finRotate hk, spokeRotToNext_bary1_eq_neg_bary0 hk, ha1, neg_zero]
         have hrot_im :
-            (faceSectorToWedge (M.faceDegree f) (finRotate (M.faceDegree f) j₁) u₁.1).im =
-              (faceSectorToWedge (M.faceDegree f) j₁ u₁.1).im := by
+            (faceSectorToWedge (M.faceDegree f) (finRotate (M.faceDegree f) j₁) u₁.val).im =
+              (faceSectorToWedge (M.faceDegree f) j₁ u₁.val).im := by
           rw [faceSectorToWedge_finRotate hk]; exact spokeRotToNext_im_of_bary0_eq_zero hk ha1
         have hb1_rot := (stdTriBary_wedgeToStd (M.faceDegree f)
-          (faceSectorToWedge (M.faceDegree f) (finRotate (M.faceDegree f) j₁) u₁.1)).2.1
-        have hre1 : (faceSectorToWedge (M.faceDegree f) (finRotate (M.faceDegree f) j₁) u₁.1).re -
-            (faceSectorToWedge (M.faceDegree f) j₁ u₁.1).im /
+          (faceSectorToWedge (M.faceDegree f) (finRotate (M.faceDegree f) j₁) u₁.val)).2.1
+        have hre1 : (faceSectorToWedge (M.faceDegree f) (finRotate (M.faceDegree f) j₁) u₁.val).re -
+            (faceSectorToWedge (M.faceDegree f) j₁ u₁.val).im /
               (2 * equilateralApothem (M.faceDegree f)) = 0 := by
           rw [← hrot_im, ← hb1_rot]; exact hrot_b1
-        have hre2 : (faceSectorToWedge (M.faceDegree f) (finRotate (M.faceDegree f) j₁) u₂.1).re -
-            (faceSectorToWedge (M.faceDegree f) j₁ u₁.1).im /
+        have hre2 : (faceSectorToWedge (M.faceDegree f) (finRotate (M.faceDegree f) j₁) u₂.val).re -
+            (faceSectorToWedge (M.faceDegree f) j₁ u₁.val).im /
               (2 * equilateralApothem (M.faceDegree f)) = 0 := by
           rw [← him_eq, ← hb2.2.1]; exact hb2_0
-        have hw_eq : faceSectorToWedge (M.faceDegree f) (finRotate (M.faceDegree f) j₁) u₁.1 =
-            faceSectorToWedge (M.faceDegree f) (finRotate (M.faceDegree f) j₁) u₂.1 :=
+        have hw_eq : faceSectorToWedge (M.faceDegree f) (finRotate (M.faceDegree f) j₁) u₁.val =
+            faceSectorToWedge (M.faceDegree f) (finRotate (M.faceDegree f) j₁) u₂.val :=
           Complex.ext (by linarith) (hrot_im.trans him_eq.symm)
-        exact Subtype.ext ((wedgeToFaceSector_faceSectorToWedge _ _ u₁.1).symm.trans
+        exact Subtype.ext ((wedgeToFaceSector_faceSectorToWedge _ _ u₁.val).symm.trans
           ((congrArg (wedgeToFaceSector _ _) hw_eq).trans
-            (wedgeToFaceSector_faceSectorToWedge _ _ u₂.1)))
+            (wedgeToFaceSector_faceSectorToWedge _ _ u₂.val)))
       · change faceCycleDart M f j₁ = M.facePerm (faceCycleDart M f j₂) at hd_eq
         change stdTriBary 1 (wedgeToStd (M.faceDegree f)
-            (faceSectorToWedge (M.faceDegree f) j₁ u₁.1)) = 0 at hb1_0
+            (faceSectorToWedge (M.faceDegree f) j₁ u₁.val)) = 0 at hb1_0
         change stdTriBary 0 (wedgeToStd (M.faceDegree f)
-            (faceSectorToWedge (M.faceDegree f) j₂ u₂.1)) = 0 at ha2
+            (faceSectorToWedge (M.faceDegree f) j₂ u₂.val)) = 0 at ha2
         rw [facePerm_faceCycleDart] at hd_eq
         have hj1 : j₁ = finRotate (M.faceDegree f) j₂ := faceCycleDart_injective M f hd_eq
         subst hj1
         have hrot_b1 : stdTriBary 1 (wedgeToStd (M.faceDegree f)
-            (faceSectorToWedge (M.faceDegree f) (finRotate (M.faceDegree f) j₂) u₂.1)) = 0 := by
+            (faceSectorToWedge (M.faceDegree f) (finRotate (M.faceDegree f) j₂) u₂.val)) = 0 := by
           rw [faceSectorToWedge_finRotate hk, spokeRotToNext_bary1_eq_neg_bary0 hk, ha2, neg_zero]
         have hrot_im :
-            (faceSectorToWedge (M.faceDegree f) (finRotate (M.faceDegree f) j₂) u₂.1).im =
-              (faceSectorToWedge (M.faceDegree f) j₂ u₂.1).im := by
+            (faceSectorToWedge (M.faceDegree f) (finRotate (M.faceDegree f) j₂) u₂.val).im =
+              (faceSectorToWedge (M.faceDegree f) j₂ u₂.val).im := by
           rw [faceSectorToWedge_finRotate hk]; exact spokeRotToNext_im_of_bary0_eq_zero hk ha2
         have hb2_rot := (stdTriBary_wedgeToStd (M.faceDegree f)
-          (faceSectorToWedge (M.faceDegree f) (finRotate (M.faceDegree f) j₂) u₂.1)).2.1
-        have hre1 : (faceSectorToWedge (M.faceDegree f) (finRotate (M.faceDegree f) j₂) u₁.1).re -
-            (faceSectorToWedge (M.faceDegree f) (finRotate (M.faceDegree f) j₂) u₁.1).im /
+          (faceSectorToWedge (M.faceDegree f) (finRotate (M.faceDegree f) j₂) u₂.val)).2.1
+        have hre1 : (faceSectorToWedge (M.faceDegree f) (finRotate (M.faceDegree f) j₂) u₁.val).re -
+            (faceSectorToWedge (M.faceDegree f) (finRotate (M.faceDegree f) j₂) u₁.val).im /
               (2 * equilateralApothem (M.faceDegree f)) = 0 := hb1.2.1 ▸ hb1_0
-        have hre2 : (faceSectorToWedge (M.faceDegree f) (finRotate (M.faceDegree f) j₂) u₂.1).re -
-            (faceSectorToWedge (M.faceDegree f) (finRotate (M.faceDegree f) j₂) u₁.1).im /
+        have hre2 : (faceSectorToWedge (M.faceDegree f) (finRotate (M.faceDegree f) j₂) u₂.val).re -
+            (faceSectorToWedge (M.faceDegree f) (finRotate (M.faceDegree f) j₂) u₁.val).im /
               (2 * equilateralApothem (M.faceDegree f)) = 0 := by
           rw [← him_eq, ← hrot_im, ← hb2_rot]; exact hrot_b1
-        have hw_eq : faceSectorToWedge (M.faceDegree f) (finRotate (M.faceDegree f) j₂) u₁.1 =
-            faceSectorToWedge (M.faceDegree f) (finRotate (M.faceDegree f) j₂) u₂.1 :=
+        have hw_eq : faceSectorToWedge (M.faceDegree f) (finRotate (M.faceDegree f) j₂) u₁.val =
+            faceSectorToWedge (M.faceDegree f) (finRotate (M.faceDegree f) j₂) u₂.val :=
           Complex.ext (by linarith) (him_eq.symm.trans hrot_im.symm)
-        exact Subtype.ext ((wedgeToFaceSector_faceSectorToWedge _ _ u₁.1).symm.trans
+        exact Subtype.ext ((wedgeToFaceSector_faceSectorToWedge _ _ u₁.val).symm.trans
           ((congrArg (wedgeToFaceSector _ _) hw_eq).trans
-            (wedgeToFaceSector_faceSectorToWedge _ _ u₂.1)))
+            (wedgeToFaceSector_faceSectorToWedge _ _ u₂.val)))
     · have hj_eq : j₁ = j₂ := faceCycleDart_injective M f (congrArg Prod.fst heq)
       subst hj_eq
-      have hval := congrArg (fun p : M.D × stdTriangle ↦ p.2.1) heq
-      have hw_eq : faceSectorToWedge (M.faceDegree f) j₁ u₁.1 =
-          faceSectorToWedge (M.faceDegree f) j₁ u₂.1 :=
+      have hval := congrArg (fun p : M.D × stdTriangle ↦ p.2.val) heq
+      have hw_eq : faceSectorToWedge (M.faceDegree f) j₁ u₁.val =
+          faceSectorToWedge (M.faceDegree f) j₁ u₂.val :=
         (stdToWedge_wedgeToStd hk _).symm.trans
           ((congrArg (stdToWedge _) hval).trans (stdToWedge_wedgeToStd hk _))
-      exact Subtype.ext ((wedgeToFaceSector_faceSectorToWedge _ j₁ u₁.1).symm.trans
+      exact Subtype.ext ((wedgeToFaceSector_faceSectorToWedge _ j₁ u₁.val).symm.trans
         ((congrArg (wedgeToFaceSector _ j₁) hw_eq).trans
-          (wedgeToFaceSector_faceSectorToWedge _ j₁ u₂.1)))
+          (wedgeToFaceSector_faceSectorToWedge _ j₁ u₂.val)))
   · subst h
     by_cases hj : j₁ = j₂
     · subst hj; rfl
-    · by_cases hu0 : u₁.1 = 0
+    · by_cases hu0 : u₁.val = 0
       · dsimp only [equilateralFaceSectorFn]
         rw [equilateralQuotMk_eq_iff]
         have hc_one (j : Fin (M.faceDegree f)) :
             stdTriBary 2 (wedgeToStd (M.faceDegree f)
-              (faceSectorToWedge (M.faceDegree f) j u₁.1)) = 1 := by
+              (faceSectorToWedge (M.faceDegree f) j u₁.val)) = 1 := by
           rw [(stdTriBary_wedgeToStd _ _).2.2, hu0]
           simp only [faceSectorToWedge, mul_zero, add_zero, wedgeApex_im, div_self hh.ne']
         exact Or.inl ⟨hc_one j₁, hc_one j₂, by rw [faceOf_faceCycleDart, faceOf_faceCycleDart]⟩
-      · have hsec1 := (faceClosedSector_iff_im_rot (M.faceDegree f) j₁ u₁.1).mp h₁
-        have hsec2 := (faceClosedSector_iff_im_rot (M.faceDegree f) j₂ u₁.1).mp h₂
+      · have hsec1 := (faceClosedSector_iff_im_rot (M.faceDegree f) j₁ u₁.val).mp h₁
+        have hsec2 := (faceClosedSector_iff_im_rot (M.faceDegree f) j₂ u₁.val).mp h₂
         set v₁ := Complex.exp
-          (((-(2 * Real.pi * (j₁ : ℝ) / (M.faceDegree f : ℝ)) : ℝ) : ℂ) * Complex.I) * u₁.1
+          (((-(2 * Real.pi * (j₁ : ℝ) / (M.faceDegree f : ℝ)) : ℝ) : ℂ) * Complex.I) * u₁.val
         set v₂ := Complex.exp
-          (((-(2 * Real.pi * (j₂ : ℝ) / (M.faceDegree f : ℝ)) : ℝ) : ℂ) * Complex.I) * u₁.1
+          (((-(2 * Real.pi * (j₂ : ℝ) / (M.faceDegree f : ℝ)) : ℝ) : ℂ) * Complex.I) * u₁.val
         have hv1_ne : v₁ ≠ 0 := mul_ne_zero (Complex.exp_ne_zero _) hu0
         have hv2_ne : v₂ ≠ 0 := mul_ne_zero (Complex.exp_ne_zero _) hu0
         have ha1_le := arg_iv_le_pi_div hk hv1_ne hsec1
@@ -776,12 +779,12 @@ theorem equilateralFaceSectorFn_eq_iff (f : M.Face)
             dsimp only [v₁, v₂]
             calc Complex.I * (Complex.exp
                     (((-(2 * Real.pi * (j₁ : ℝ) / (M.faceDegree f : ℝ)) : ℝ) : ℂ) * Complex.I) *
-                    u₁.1)
+                    u₁.val)
                 = (Complex.exp (((2 * Real.pi * ((j₂ : ℝ) - (j₁ : ℝ)) /
                       (M.faceDegree f : ℝ) : ℝ) : ℂ) * Complex.I) *
                     Complex.exp (((-(2 * Real.pi * (j₂ : ℝ) /
                       (M.faceDegree f : ℝ)) : ℝ) : ℂ) * Complex.I)) *
-                    (Complex.I * u₁.1) := by
+                    (Complex.I * u₁.val) := by
                   rw [← Complex.exp_add]
                   have he : ((2 * Real.pi * ((j₂ : ℝ) - (j₁ : ℝ)) /
                       (M.faceDegree f : ℝ) : ℝ) : ℂ) * Complex.I +
@@ -839,7 +842,7 @@ theorem equilateralFaceSectorFn_eq_iff (f : M.Face)
                 (m : ℝ) * (2 * Real.pi) := by
             field_simp [hkpos.ne']
           linarith
-        set N : ℤ := (j₂.1 : ℤ) - (j₁.1 : ℤ) + m * (M.faceDegree f : ℤ)
+        set N : ℤ := (j₂.val : ℤ) - (j₁.val : ℤ) + m * (M.faceDegree f : ℤ)
         have hN_cast : (N : ℝ) = (j₂ : ℝ) - (j₁ : ℝ) + (m : ℝ) * (M.faceDegree f : ℝ) := by
           dsimp only [N]; push_cast; ring
         have hN_le : |(N : ℝ)| ≤ 1 := by
@@ -849,10 +852,10 @@ theorem equilateralFaceSectorFn_eq_iff (f : M.Face)
           nlinarith [Real.pi_pos]
         have hN_int : |N| ≤ 1 := by exact_mod_cast hN_le
         have hN_ne0 : N ≠ 0 := fun hN0 ↦ hj <| Fin.ext <| by
-          have hj1_lt : (j₁.1 : ℤ) < (M.faceDegree f : ℤ) := Int.ofNat_lt.mpr j₁.2
-          have hj2_lt : (j₂.1 : ℤ) < (M.faceDegree f : ℤ) := Int.ofNat_lt.mpr j₂.2
-          have hj1_nn : (0 : ℤ) ≤ (j₁.1 : ℤ) := Int.natCast_nonneg _
-          have hj2_nn : (0 : ℤ) ≤ (j₂.1 : ℤ) := Int.natCast_nonneg _
+          have hj1_lt : (j₁.val : ℤ) < (M.faceDegree f : ℤ) := Int.ofNat_lt.mpr j₁.isLt
+          have hj2_lt : (j₂.val : ℤ) < (M.faceDegree f : ℤ) := Int.ofNat_lt.mpr j₂.isLt
+          have hj1_nn : (0 : ℤ) ≤ (j₁.val : ℤ) := Int.natCast_nonneg _
+          have hj2_nn : (0 : ℤ) ≤ (j₂.val : ℤ) := Int.natCast_nonneg _
           dsimp only [N] at hN0
           rcases lt_trichotomy m 0 with hm_neg | rfl | hm_pos
           · have : m * (M.faceDegree f : ℤ) ≤ -(M.faceDegree f : ℤ) := by nlinarith
@@ -866,10 +869,10 @@ theorem equilateralFaceSectorFn_eq_iff (f : M.Face)
         rcases hN_cases with hN1 | hN_neg1
         · have hj2_eq : j₂ = finRotate (M.faceDegree f) j₁ := by
             apply Fin.ext; rw [finRotate_val_eq (by omega)]
-            have hj1_lt : (j₁.1 : ℤ) < (M.faceDegree f : ℤ) := Int.ofNat_lt.mpr j₁.2
-            have hj2_lt : (j₂.1 : ℤ) < (M.faceDegree f : ℤ) := Int.ofNat_lt.mpr j₂.2
-            have hj1_nn : (0 : ℤ) ≤ (j₁.1 : ℤ) := Int.natCast_nonneg _
-            have hj2_nn : (0 : ℤ) ≤ (j₂.1 : ℤ) := Int.natCast_nonneg _
+            have hj1_lt : (j₁.val : ℤ) < (M.faceDegree f : ℤ) := Int.ofNat_lt.mpr j₁.isLt
+            have hj2_lt : (j₂.val : ℤ) < (M.faceDegree f : ℤ) := Int.ofNat_lt.mpr j₂.isLt
+            have hj1_nn : (0 : ℤ) ≤ (j₁.val : ℤ) := Int.natCast_nonneg _
+            have hj2_nn : (0 : ℤ) ≤ (j₂.val : ℤ) := Int.natCast_nonneg _
             dsimp only [N] at hN1
             split_ifs with hlt
             · rcases lt_trichotomy m 0 with hm_neg | rfl | hm_pos
@@ -878,8 +881,8 @@ theorem equilateralFaceSectorFn_eq_iff (f : M.Face)
               · omega
               · have : (M.faceDegree f : ℤ) ≤ m * (M.faceDegree f : ℤ) := by nlinarith
                 omega
-            · have hj1_last : (j₁.1 : ℤ) + 1 = (M.faceDegree f : ℤ) := by omega
-              have : m * (M.faceDegree f : ℤ) = (M.faceDegree f : ℤ) - (j₂.1 : ℤ) := by omega
+            · have hj1_last : (j₁.val : ℤ) + 1 = (M.faceDegree f : ℤ) := by omega
+              have : m * (M.faceDegree f : ℤ) = (M.faceDegree f : ℤ) - (j₂.val : ℤ) := by omega
               have hm1 : m = 1 := by
                 rcases lt_trichotomy m 1 with hm_lt | rfl | hm_gt
                 · have : m * (M.faceDegree f : ℤ) ≤ 0 := by nlinarith
@@ -898,10 +901,10 @@ theorem equilateralFaceSectorFn_eq_iff (f : M.Face)
           exact hstep j₁ h₁ h₂ harg1
         · have hj1_eq : j₁ = finRotate (M.faceDegree f) j₂ := by
             apply Fin.ext; rw [finRotate_val_eq (by omega)]
-            have hj1_lt : (j₁.1 : ℤ) < (M.faceDegree f : ℤ) := Int.ofNat_lt.mpr j₁.2
-            have hj2_lt : (j₂.1 : ℤ) < (M.faceDegree f : ℤ) := Int.ofNat_lt.mpr j₂.2
-            have hj1_nn : (0 : ℤ) ≤ (j₁.1 : ℤ) := Int.natCast_nonneg _
-            have hj2_nn : (0 : ℤ) ≤ (j₂.1 : ℤ) := Int.natCast_nonneg _
+            have hj1_lt : (j₁.val : ℤ) < (M.faceDegree f : ℤ) := Int.ofNat_lt.mpr j₁.isLt
+            have hj2_lt : (j₂.val : ℤ) < (M.faceDegree f : ℤ) := Int.ofNat_lt.mpr j₂.isLt
+            have hj1_nn : (0 : ℤ) ≤ (j₁.val : ℤ) := Int.natCast_nonneg _
+            have hj2_nn : (0 : ℤ) ≤ (j₂.val : ℤ) := Int.natCast_nonneg _
             dsimp only [N] at hN_neg1
             split_ifs with hlt
             · rcases lt_trichotomy m 0 with hm_neg | rfl | hm_pos
@@ -910,8 +913,9 @@ theorem equilateralFaceSectorFn_eq_iff (f : M.Face)
               · omega
               · have : (M.faceDegree f : ℤ) ≤ m * (M.faceDegree f : ℤ) := by nlinarith
                 omega
-            · have hj2_last : (j₂.1 : ℤ) + 1 = (M.faceDegree f : ℤ) := by omega
-              have : (-m) * (M.faceDegree f : ℤ) = (M.faceDegree f : ℤ) - (j₁.1 : ℤ) := by linarith
+            · have hj2_last : (j₂.val : ℤ) + 1 = (M.faceDegree f : ℤ) := by omega
+              have : (-m) * (M.faceDegree f : ℤ) = (M.faceDegree f : ℤ) - (j₁.val : ℤ) := by
+                  linarith
               have hm_neg1 : m = -1 := by
                 rcases lt_trichotomy m (-1) with hm_lt | rfl | hm_gt
                 · have : 2 * (M.faceDegree f : ℤ) ≤ (-m) * (M.faceDegree f : ℤ) := by nlinarith
@@ -934,23 +938,23 @@ centered at `0 ↦ faceCenter f`. -/
 @[expose]
 def equilateralFaceEmbed (hconn : M.IsConnected) (hface : ∀ f : M.Face, 3 ≤ M.faceDegree f)
     (f : M.Face) (u : faceCenterBall (M.faceDegree f)) : EquilateralSurface M hconn :=
-  let hex := exists_mem_faceClosedSector (hface f) u.1
+  let hex := exists_mem_faceClosedSector (hface f) u.val
   equilateralFaceSectorFn hconn hface f hex.choose u hex.choose_spec
 
 theorem equilateralFaceEmbed_eq_sector (f : M.Face) (j : Fin (M.faceDegree f))
     (u : faceCenterBall (M.faceDegree f))
-    (hu : u.1 ∈ faceClosedSector (M.faceDegree f) j) :
+    (hu : u.val ∈ faceClosedSector (M.faceDegree f) j) :
     equilateralFaceEmbed hconn hface f u = equilateralFaceSectorFn hconn hface f j u hu := by
-  let hex := exists_mem_faceClosedSector (hface f) u.1
+  let hex := exists_mem_faceClosedSector (hface f) u.val
   exact (equilateralFaceSectorFn_eq_iff hconn hface f hex.choose j u u hex.choose_spec hu).mpr rfl
 
 theorem equilateralFaceEmbed_eq_quot (f : M.Face) (j : Fin (M.faceDegree f))
     (u : faceCenterBall (M.faceDegree f))
-    (hu : u.1 ∈ faceClosedSector (M.faceDegree f) j) :
+    (hu : u.val ∈ faceClosedSector (M.faceDegree f) j) :
     equilateralFaceEmbed hconn hface f u =
       equilateralQuotMk (hconn := hconn) (faceCycleDart M f j)
-        ⟨wedgeToStd (M.faceDegree f) (faceSectorToWedge (M.faceDegree f) j u.1),
-          wedgeToStd_faceCenterBall_mem (hface f) u.2 hu⟩ :=
+        ⟨wedgeToStd (M.faceDegree f) (faceSectorToWedge (M.faceDegree f) j u.val),
+          wedgeToStd_faceCenterBall_mem (hface f) u.property hu⟩ :=
   equilateralFaceEmbed_eq_sector hconn hface f j u hu
 
 theorem equilateralFaceEmbed_zero (f : M.Face) :
@@ -970,20 +974,20 @@ theorem equilateralFaceEmbed_zero (f : M.Face) :
     simp [faceSectorToWedge]
   apply stdTriangle_ext_bary
   · change stdTriBary 0 (wedgeToStd (M.faceDegree f) (faceSectorToWedge (M.faceDegree f) j0 0)) =
-      stdTriBary 0 stdTriV2.1
+      stdTriBary 0 stdTriV2.val
     rw [hw0, hb.1, stdTriBary_v2.1, wedgeApex_re, wedgeApex_im]; field_simp [hh]; ring
   · change stdTriBary 1 (wedgeToStd (M.faceDegree f) (faceSectorToWedge (M.faceDegree f) j0 0)) =
-      stdTriBary 1 stdTriV2.1
+      stdTriBary 1 stdTriV2.val
     rw [hw0, hb.2.1, stdTriBary_v2.2.1, wedgeApex_re, wedgeApex_im]; field_simp [hh]; ring
   · change stdTriBary 2 (wedgeToStd (M.faceDegree f) (faceSectorToWedge (M.faceDegree f) j0 0)) =
-      stdTriBary 2 stdTriV2.1
+      stdTriBary 2 stdTriV2.val
     rw [hw0, hb.2.2, stdTriBary_v2.2.2, wedgeApex_im, div_self hh]
 
 theorem equilateralFaceEmbed_injective (f : M.Face) :
     Function.Injective (equilateralFaceEmbed hconn hface f) := by
   intro u₁ u₂ h
-  obtain ⟨j₁, h₁⟩ := exists_mem_faceClosedSector (hface f) u₁.1
-  obtain ⟨j₂, h₂⟩ := exists_mem_faceClosedSector (hface f) u₂.1
+  obtain ⟨j₁, h₁⟩ := exists_mem_faceClosedSector (hface f) u₁.val
+  obtain ⟨j₂, h₂⟩ := exists_mem_faceClosedSector (hface f) u₂.val
   rw [equilateralFaceEmbed_eq_sector hconn hface f j₁ u₁ h₁,
     equilateralFaceEmbed_eq_sector hconn hface f j₂ u₂ h₂] at h
   exact (equilateralFaceSectorFn_eq_iff hconn hface f j₁ j₂ u₁ u₂ h₁ h₂).mp h
@@ -1008,21 +1012,21 @@ theorem continuous_equilateralFaceEmbed (f : M.Face) :
   let S : Fin (M.faceDegree f) → Set (faceCenterBall (M.faceDegree f)) :=
     fun j ↦ Subtype.val ⁻¹' faceClosedSector (M.faceDegree f) j
   have hS_closed : ∀ j, IsClosed (S j) :=
-    fun j ↦ (isClosed_faceClosedSector (M.faceDegree f) j).preimage continuous_subtype_val
+    fun j ↦ (isClosed_faceClosedSector (M.faceDegree f) j).preimage continuous_subtypeVal
   have hS_cov : (⋃ j, S j) = univ :=
-    eq_univ_of_forall fun u ↦ mem_iUnion.mpr (exists_mem_faceClosedSector (hface f) u.1)
+    eq_univ_of_forall fun u ↦ mem_iUnion.mpr (exists_mem_faceClosedSector (hface f) u.val)
   rw [← continuousOn_univ, ← hS_cov]
   refine continuousOn_fin_iUnion_of_isClosed hS_closed fun j ↦ ?_
   rw [continuousOn_iff_continuous_domRestrict]
   let fj : S j → EquilateralSurface M hconn := fun u ↦
-    equilateralFaceSectorFn hconn hface f j u.1 u.2
+    equilateralFaceSectorFn hconn hface f j u.val u.property
   have hfj_cont : Continuous fj :=
     (continuous_equilateralQuotMk (faceCycleDart M f j)).comp
       (Continuous.subtype_mk
         ((continuous_wedgeToStd _).comp
           ((by unfold faceSectorToWedge; fun_prop :
               Continuous (faceSectorToWedge (M.faceDegree f) j)).comp
-            (continuous_subtype_val.comp continuous_subtype_val))) _)
+            (continuous_subtypeVal.comp continuous_subtypeVal))) _)
   exact hfj_cont.congr fun ⟨u, hu⟩ ↦
     (equilateralFaceEmbed_eq_sector hconn hface f j u hu).symm
 

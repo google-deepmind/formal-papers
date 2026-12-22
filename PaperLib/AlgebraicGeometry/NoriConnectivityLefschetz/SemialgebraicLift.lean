@@ -317,7 +317,7 @@ private theorem exists_eval_homogeneousComponent_ne_zero {n : ℕ}
           simp only [hne, ↓reduceIte] at h0
           exact MvPolynomial.mem_support_iff.mp hm h0
         exact hmne (htail_inj hmd hm₀d heq)
-      simp [MvPolynomial.coeff_monomial, hne_tail]
+      simp [MvPolynomial.coeff_monomial, hne_tail.symm]
     · intro hnot; exact (hnot hm₀_mem).elim
   rw [hcoeff_val] at hcoeff0
   exact (MvPolynomial.mem_support_iff.mp hm₀) hcoeff0
@@ -443,34 +443,34 @@ private def simplexSegment {ι : Type*} {σ : Finset ι} (t₁ t₂ : StandardSi
 
 private theorem simplexSegment_apply {ι : Type*} {σ : Finset ι} (t₁ t₂ : StandardSimplex σ)
     (s : unitInterval) (v : ι) :
-    (simplexSegment t₁ t₂ s).1 v = (1 - (s : ℝ)) * t₁.1 v + (s : ℝ) * t₂.1 v := by
+    (simplexSegment t₁ t₂ s).val v = (1 - (s : ℝ)) * t₁.val v + (s : ℝ) * t₂.val v := by
   simp [simplexSegment, StandardSimplex.coe_lineMap, AffineMap.lineMap_apply_module]
 
 private theorem continuous_simplexSegment {ι : Type*} {σ : Finset ι} (t₁ t₂ : StandardSimplex σ) :
     Continuous (simplexSegment t₁ t₂) := by
   refine continuous_to_standardSimplex fun v ↦ ?_
-  have h : (fun s : unitInterval ↦ (simplexSegment t₁ t₂ s).1 v) =
-      fun s : unitInterval ↦ (1 - (s : ℝ)) * t₁.1 v + (s : ℝ) * t₂.1 v := by
+  have h : (fun s : unitInterval ↦ (simplexSegment t₁ t₂ s).val v) =
+      fun s : unitInterval ↦ (1 - (s : ℝ)) * t₁.val v + (s : ℝ) * t₂.val v := by
     ext s; exact simplexSegment_apply t₁ t₂ s v
   rw [h]
-  exact ((continuous_const.sub continuous_subtype_val).mul continuous_const).add
-    (continuous_subtype_val.mul continuous_const)
+  exact ((continuous_const.sub continuous_subtypeVal).mul continuous_const).add
+    (continuous_subtypeVal.mul continuous_const)
 
 private theorem support_simplexSegment_of_open {ι : Type*} {σ : Finset ι}
-    {t₁ t₂ : StandardSimplex σ} (h₁ : t₁.1.support = σ) (h₂ : t₂.1.support = σ)
-    (s : unitInterval) : (simplexSegment t₁ t₂ s).1.support = σ := by
+    {t₁ t₂ : StandardSimplex σ} (h₁ : t₁.val.support = σ) (h₂ : t₂.val.support = σ)
+    (s : unitInterval) : (simplexSegment t₁ t₂ s).val.support = σ := by
   refine Finset.Subset.antisymm (StandardSimplex.support_subset _) fun v hv ↦ ?_
   rw [Finsupp.mem_support_iff, simplexSegment_apply]
-  have h1pos : 0 < t₁.1 v :=
+  have h1pos : 0 < t₁.val v :=
     (StandardSimplex.nonneg t₁ v).lt_of_ne' (Finsupp.mem_support_iff.mp (by rw [h₁]; exact hv))
-  have h2pos : 0 < t₂.1 v :=
+  have h2pos : 0 < t₂.val v :=
     (StandardSimplex.nonneg t₂ v).lt_of_ne' (Finsupp.mem_support_iff.mp (by rw [h₂]; exact hv))
-  have hpos : 0 < (1 - (s : ℝ)) * t₁.1 v + (s : ℝ) * t₂.1 v := by
+  have hpos : 0 < (1 - (s : ℝ)) * t₁.val v + (s : ℝ) * t₂.val v := by
     by_cases hs0 : (s : ℝ) = 0
     · rw [hs0, sub_zero, one_mul, zero_mul, add_zero]; exact h1pos
-    · have hspos : 0 < (s : ℝ) := s.2.1.lt_of_ne' hs0
-      have h1nn : 0 ≤ (1 - (s : ℝ)) * t₁.1 v := mul_nonneg (sub_nonneg.mpr s.2.2) h1pos.le
-      have h2p : 0 < (s : ℝ) * t₂.1 v := mul_pos hspos h2pos
+    · have hspos : 0 < (s : ℝ) := s.property.1.lt_of_ne' hs0
+      have h1nn : 0 ≤ (1 - (s : ℝ)) * t₁.val v := mul_nonneg (sub_nonneg.mpr s.property.2) h1pos.le
+      have h2p : 0 < (s : ℝ) * t₂.val v := mul_pos hspos h2pos
       linarith
   exact hpos.ne'
 
@@ -478,19 +478,19 @@ private theorem support_simplexSegment_of_open {ι : Type*} {σ : Finset ι}
 connected. -/
 theorem isConnected_openFace_standardSimplex {ι : Type*} {σ τ : Finset ι}
     (hτne : τ.Nonempty) (hτσ : τ ⊆ σ) :
-    IsConnected {t : StandardSimplex σ | t.1.support = τ} := by
+    IsConnected {t : StandardSimplex σ | t.val.support = τ} := by
   classical
   let incl : StandardSimplex τ → StandardSimplex σ := fun u ↦
-    mkStandardSimplex u.1 (StandardSimplex.nonneg u) (StandardSimplex.sum_eq_one u)
+    mkStandardSimplex u.val (StandardSimplex.nonneg u) (StandardSimplex.sum_eq_one u)
       ((StandardSimplex.support_subset u).trans hτσ)
   have hincl_cont : Continuous incl :=
     continuous_to_standardSimplex fun v ↦ continuous_standardSimplex_coord τ v
-  have himg : {t : StandardSimplex σ | t.1.support = τ} =
-      incl '' {u : StandardSimplex τ | u.1.support = τ} := by
+  have himg : {t : StandardSimplex σ | t.val.support = τ} =
+      incl '' {u : StandardSimplex τ | u.val.support = τ} := by
     ext t
     constructor
     · intro ht
-      refine ⟨mkStandardSimplex t.1 (StandardSimplex.nonneg t) (StandardSimplex.sum_eq_one t)
+      refine ⟨mkStandardSimplex t.val (StandardSimplex.nonneg t) (StandardSimplex.sum_eq_one t)
         (by rw [ht]), ?_, Subtype.ext rfl⟩
       exact ht
     · rintro ⟨u, hu, rfl⟩
@@ -498,13 +498,13 @@ theorem isConnected_openFace_standardSimplex {ι : Type*} {σ τ : Finset ι}
   rw [himg]
   refine IsConnected.image ?_ incl hincl_cont.continuousOn
   refine isConnected_iff_connectedSpace.mpr ?_
-  have hne : Nonempty {u : StandardSimplex τ // u.1.support = τ} :=
+  have hne : Nonempty {u : StandardSimplex τ // u.val.support = τ} :=
     ⟨⟨simplexBarycenter hτne, support_simplexBarycenter hτne⟩⟩
-  have hpath : PathConnectedSpace {u : StandardSimplex τ // u.1.support = τ} :=
+  have hpath : PathConnectedSpace {u : StandardSimplex τ // u.val.support = τ} :=
     ⟨hne, fun u₁ u₂ ↦ ⟨{
-      toFun := fun s ↦ ⟨simplexSegment u₁.1 u₂.1 s,
-        support_simplexSegment_of_open u₁.2 u₂.2 s⟩
-      continuous_toFun := (continuous_simplexSegment u₁.1 u₂.1).subtype_mk _
+      toFun := fun s ↦ ⟨simplexSegment u₁.val u₂.val s,
+        support_simplexSegment_of_open u₁.property u₂.property s⟩
+      continuous_toFun := (continuous_simplexSegment u₁.val u₂.val).subtype_mk _
       source' := Subtype.ext (StandardSimplex.lineMap_zero _ _)
       target' := Subtype.ext (StandardSimplex.lineMap_one _ _) }⟩⟩
   exact hpath.connectedSpace
@@ -518,31 +518,31 @@ theorem exists_unique_cad_cell_of_closure_subcomplex {ι : Type*} {n : ℕ}
     {K : AbstractSimplicialComplex ι} {S : Set (Fin n → ℝ)} (ψ : Realization K ≃ₜ S)
     (Q : ∀ C ∈ 𝒟, PreAbstractSimplicialComplex ι)
     (hQ : ∀ C (hC : C ∈ 𝒟) (x : Realization K),
-      (ψ x : Fin n → ℝ) ∈ closure C ↔ x.1.support ∈ Q C hC)
+      (ψ x : Fin n → ℝ) ∈ closure C ↔ x.val.support ∈ Q C hC)
     {σ : Finset ι} (hσ : σ ∈ K) :
-    ∃! C, C ∈ 𝒟 ∧ ∀ x : Realization K, x.1.support = σ → (ψ x : Fin n → ℝ) ∈ C := by
+    ∃! C, C ∈ 𝒟 ∧ ∀ x : Realization K, x.val.support = σ → (ψ x : Fin n → ℝ) ∈ C := by
   classical
   have hσne : σ.Nonempty := (K.isRelLowerSet_faces hσ).1
-  let O : Set (StandardSimplex σ) := {t : StandardSimplex σ | t.1.support = σ}
+  let O : Set (StandardSimplex σ) := {t : StandardSimplex σ | t.val.support = σ}
   have hOconn : IsConnected O := isConnected_openFace_standardSimplex hσne Subset.rfl
-  let f : O → Fin n → ℝ := fun t ↦ (ψ (faceInclusion K ⟨σ, hσ⟩ t.1) : Fin n → ℝ)
+  let f : O → Fin n → ℝ := fun t ↦ (ψ (faceInclusion K ⟨σ, hσ⟩ t.val) : Fin n → ℝ)
   have hf_cont : Continuous f :=
-    continuous_subtype_val.comp (ψ.continuous.comp
-      ((continuous_faceInclusion K ⟨σ, hσ⟩).comp continuous_subtype_val))
+    continuous_subtypeVal.comp (ψ.continuous.comp
+      ((continuous_faceInclusion K ⟨σ, hσ⟩).comp continuous_subtypeVal))
   have hf_open_preimage (C : Set (Fin n → ℝ)) (hC : C ∈ 𝒟) : IsOpen (f ⁻¹' C) := by
     by_cases hne : (f ⁻¹' C).Nonempty
     · obtain ⟨t₀, ht₀C⟩ := hne
       have hσQ : σ ∈ Q C hC := by
-        have hmem : (ψ (faceInclusion K ⟨σ, hσ⟩ t₀.1) : Fin n → ℝ) ∈ closure C :=
+        have hmem : (ψ (faceInclusion K ⟨σ, hσ⟩ t₀.val) : Fin n → ℝ) ∈ closure C :=
           subset_closure ht₀C
-        have hsupp : (faceInclusion K ⟨σ, hσ⟩ t₀.1).1.support = σ := by
-          rw [faceInclusion_val]; exact t₀.2
+        have hsupp : (faceInclusion K ⟨σ, hσ⟩ t₀.val).val.support = σ := by
+          rw [faceInclusion_val]; exact t₀.property
         rw [hQ C hC, hsupp] at hmem
         exact hmem
       have hsub_cl : ∀ t : O, f t ∈ closure C := fun t ↦ by
         rw [hQ C hC]
-        have hsupp : (faceInclusion K ⟨σ, hσ⟩ t.1).1.support = σ := by
-          rw [faceInclusion_val]; exact t.2
+        have hsupp : (faceInclusion K ⟨σ, hσ⟩ t.val).val.support = σ := by
+          rw [faceInclusion_val]; exact t.property
         rw [hsupp]; exact hσQ
       have hlc : IsLocallyClosed C := h𝒟.isLocallyClosed hC
       obtain ⟨U, F, hU, hF, rfl⟩ := hlc
@@ -588,7 +588,7 @@ theorem exists_unique_cad_cell_of_closure_subcomplex {ι : Type*} {n : ℕ}
       exact hB_open
     exact IsClopen.eq_univ ⟨hA_closed, hA_open⟩ ⟨b₀, hb₀C₀⟩
   refine ⟨C₀, ⟨hC₀, fun x hx ↦ ?_⟩, fun C ⟨hC, hxC⟩ ↦ ?_⟩
-  · let t : O := ⟨mkStandardSimplex x.1 (Realization.nonneg K x) (Realization.sum_eq_one K x)
+  · let t : O := ⟨mkStandardSimplex x.val (Realization.nonneg K x) (Realization.sum_eq_one K x)
       (by rw [hx]), hx⟩
     have hfx : f t = (ψ x : Fin n → ℝ) := by
       dsimp only [f]
@@ -596,8 +596,8 @@ theorem exists_unique_cad_cell_of_closure_subcomplex {ι : Type*} {n : ℕ}
     rw [← hfx]
     have ht_mem : t ∈ f ⁻¹' C₀ := by rw [hpre_univ]; exact mem_univ t
     exact ht_mem
-  · have hmem : f b₀ ∈ C := hxC (faceInclusion K ⟨σ, hσ⟩ b₀.1) (by
-      rw [faceInclusion_val]; exact b₀.2)
+  · have hmem : f b₀ ∈ C := hxC (faceInclusion K ⟨σ, hσ⟩ b₀.val) (by
+      rw [faceInclusion_val]; exact b₀.property)
     exact hC₀uniq C ⟨hC, hmem⟩
 
 /-! ### Continuous extension of real root functions to a closed standard simplex -/
@@ -606,17 +606,17 @@ theorem exists_unique_cad_cell_of_closure_subcomplex {ι : Type*} {n : ℕ}
 open convex box neighborhoods around every point `t₀ : StandardSimplex σ`. -/
 private theorem exists_box_nhds_standardSimplex {ι : Type*} {σ : Finset ι}
     {t₀ : StandardSimplex σ} {U : Set (StandardSimplex σ)} (hU : U ∈ 𝓝 t₀) :
-    ∃ δ > 0, {t : StandardSimplex σ | ∀ v ∈ σ, |t.1 v - t₀.1 v| < δ} ⊆ U := by
-  let coord : StandardSimplex σ → (σ → ℝ) := fun t v ↦ t.1 v.1
+    ∃ δ > 0, {t : StandardSimplex σ | ∀ v ∈ σ, |t.val v - t₀.val v| < δ} ⊆ U := by
+  let coord : StandardSimplex σ → (σ → ℝ) := fun t v ↦ t.val v.val
   have hcont : Continuous coord :=
-    continuous_pi fun v ↦ continuous_standardSimplex_coord σ v.1
+    continuous_pi fun v ↦ continuous_standardSimplex_coord σ v.val
   have hinj : Function.Injective coord := fun t₁ t₂ h ↦ by
     apply Subtype.ext; ext v
     by_cases hv : v ∈ σ
     · exact congrFun h ⟨v, hv⟩
-    · have h1 : t₁.1 v = 0 := Finsupp.notMem_support_iff.mp fun h' ↦
+    · have h1 : t₁.val v = 0 := Finsupp.notMem_support_iff.mp fun h' ↦
         hv (StandardSimplex.support_subset t₁ h')
-      have h2 : t₂.1 v = 0 := Finsupp.notMem_support_iff.mp fun h' ↦
+      have h2 : t₂.val v = 0 := Finsupp.notMem_support_iff.mp fun h' ↦
         hv (StandardSimplex.support_subset t₂ h')
       rw [h1, h2]
   have hemb : IsClosedEmbedding coord := hcont.isClosedEmbedding hinj
@@ -627,7 +627,7 @@ private theorem exists_box_nhds_standardSimplex {ι : Type*} {σ : Finset ι}
   rw [Metric.mem_ball, dist_pi_lt_iff hδ]
   intro v
   rw [Real.dist_eq]
-  exact ht v.1 v.2
+  exact ht v.val v.property
 
 /-- **Continuous extension of real root functions across the boundary of a standard simplex.**
 For a nonempty finite set `σ`, let `Q : StandardSimplex σ → ℝ[X]` be a family of real polynomials
@@ -639,20 +639,20 @@ theorem exists_continuous_extension_root_standardSimplex {ι : Type*} {σ : Fins
     (hσ : σ.Nonempty) (Q : StandardSimplex σ → ℝ[X]) (d : ℕ)
     (hdeg : ∀ t, (Q t).degree = (d : WithBot ℕ))
     (hcoeff : ∀ j ≤ d, Continuous fun t ↦ (Q t).coeff j)
-    (f : {t : StandardSimplex σ // t.1.support = σ} → ℝ)
-    (hf_cont : Continuous f) (hf_root : ∀ t, (Q t.1).IsRoot (f t)) :
+    (f : {t : StandardSimplex σ // t.val.support = σ} → ℝ)
+    (hf_cont : Continuous f) (hf_root : ∀ t, (Q t.val).IsRoot (f t)) :
     ∃ g : StandardSimplex σ → ℝ,
       Continuous g ∧
-      (∀ t (ht : t.1.support = σ), g t = f ⟨t, ht⟩) ∧
+      (∀ t (ht : t.val.support = σ), g t = f ⟨t, ht⟩) ∧
       ∀ t, (Q t).IsRoot (g t) := by
   classical
-  let O : Set (StandardSimplex σ) := {t : StandardSimplex σ | t.1.support = σ}
+  let O : Set (StandardSimplex σ) := {t : StandardSimplex σ | t.val.support = σ}
   let b : StandardSimplex σ := simplexBarycenter hσ
   have hbO : b ∈ O := support_simplexBarycenter hσ
   -- Every box neighborhood around `t₀` intersects `O` in a nonempty connected set.
   have hbox_conn (t₀ : StandardSimplex σ) {δ : ℝ} (hδ : 0 < δ) :
-      IsConnected ({t : StandardSimplex σ | ∀ v ∈ σ, |t.1 v - t₀.1 v| < δ} ∩ O) := by
-    let W := {t : StandardSimplex σ | ∀ v ∈ σ, |t.1 v - t₀.1 v| < δ} ∩ O
+      IsConnected ({t : StandardSimplex σ | ∀ v ∈ σ, |t.val v - t₀.val v| < δ} ∩ O) := by
+    let W := {t : StandardSimplex σ | ∀ v ∈ σ, |t.val v - t₀.val v| < δ} ∩ O
     have hWne : W.Nonempty := by
       let lamVal : ℝ := min (δ / 2) (1 / 2)
       have hlam0 : 0 < lamVal := lt_min (half_pos hδ) (by norm_num)
@@ -660,52 +660,52 @@ theorem exists_continuous_extension_root_standardSimplex {ι : Type*} {σ : Fins
       let lam : unitInterval := ⟨lamVal, hlam0.le, hlam1.le⟩
       refine ⟨simplexSegment t₀ b lam, fun v hv ↦ ?_, ?_⟩
       · rw [simplexSegment_apply]
-        have hdiff : (1 - lamVal) * t₀.1 v + lamVal * b.1 v - t₀.1 v =
-            lamVal * (b.1 v - t₀.1 v) := by ring
+        have hdiff : (1 - lamVal) * t₀.val v + lamVal * b.val v - t₀.val v =
+            lamVal * (b.val v - t₀.val v) := by ring
         rw [show (lam : ℝ) = lamVal from rfl, hdiff, abs_mul, abs_of_pos hlam0]
-        have hle1 : |b.1 v - t₀.1 v| ≤ 1 := by
+        have hle1 : |b.val v - t₀.val v| ≤ 1 := by
           have hb0 := StandardSimplex.nonneg b v
           have hb1 := standardSimplex_le_one b v
           have ht0 := StandardSimplex.nonneg t₀ v
           have ht1 := standardSimplex_le_one t₀ v
           rw [abs_le]; constructor <;> linarith
-        calc lamVal * |b.1 v - t₀.1 v| ≤ lamVal * 1 := mul_le_mul_of_nonneg_left hle1 hlam0.le
+        calc lamVal * |b.val v - t₀.val v| ≤ lamVal * 1 := mul_le_mul_of_nonneg_left hle1 hlam0.le
           _ = lamVal := mul_one _
           _ ≤ δ / 2 := min_le_left _ _
           _ < δ := half_lt_self hδ
       · refine Finset.Subset.antisymm (StandardSimplex.support_subset _) fun v hv ↦ ?_
         rw [Finsupp.mem_support_iff, simplexSegment_apply]
-        have hbpos : 0 < b.1 v := (StandardSimplex.nonneg b v).lt_of_ne'
-          (Finsupp.mem_support_iff.mp (by rw [show b.1.support = σ from hbO]; exact hv))
-        have h1nn : 0 ≤ (1 - (lam : ℝ)) * t₀.1 v :=
-          mul_nonneg (sub_nonneg.mpr lam.2.2) (StandardSimplex.nonneg t₀ v)
-        have h2p : 0 < (lam : ℝ) * b.1 v := mul_pos hlam0 hbpos
+        have hbpos : 0 < b.val v := (StandardSimplex.nonneg b v).lt_of_ne'
+          (Finsupp.mem_support_iff.mp (by rw [show b.val.support = σ from hbO]; exact hv))
+        have h1nn : 0 ≤ (1 - (lam : ℝ)) * t₀.val v :=
+          mul_nonneg (sub_nonneg.mpr lam.property.2) (StandardSimplex.nonneg t₀ v)
+        have h2p : 0 < (lam : ℝ) * b.val v := mul_pos hlam0 hbpos
         linarith
     refine isConnected_iff_connectedSpace.mpr ?_
     have hpath : PathConnectedSpace W := by
       refine ⟨hWne.to_subtype, fun u₁ u₂ ↦ ⟨{
-        toFun := fun s ↦ ⟨simplexSegment u₁.1 u₂.1 s,
-          ⟨fun v hv ↦ ?_, support_simplexSegment_of_open u₁.2.2 u₂.2.2 s⟩⟩
-        continuous_toFun := (continuous_simplexSegment u₁.1 u₂.1).subtype_mk _
+        toFun := fun s ↦ ⟨simplexSegment u₁.val u₂.val s,
+          ⟨fun v hv ↦ ?_, support_simplexSegment_of_open u₁.property.2 u₂.property.2 s⟩⟩
+        continuous_toFun := (continuous_simplexSegment u₁.val u₂.val).subtype_mk _
         source' := Subtype.ext (StandardSimplex.lineMap_zero _ _)
         target' := Subtype.ext (StandardSimplex.lineMap_one _ _) }⟩⟩
       rw [simplexSegment_apply]
-      have h1 : |u₁.1.1 v - t₀.1 v| < δ := u₁.2.1 v hv
-      have h2 : |u₂.1.1 v - t₀.1 v| < δ := u₂.2.1 v hv
-      have h1s : 0 ≤ 1 - (s : ℝ) := sub_nonneg.mpr s.2.2
-      have hrew : (1 - (s : ℝ)) * u₁.1.1 v + (s : ℝ) * u₂.1.1 v - t₀.1 v =
-          (1 - (s : ℝ)) * (u₁.1.1 v - t₀.1 v) + (s : ℝ) * (u₂.1.1 v - t₀.1 v) := by ring
+      have h1 : |u₁.val.val v - t₀.val v| < δ := u₁.property.1 v hv
+      have h2 : |u₂.val.val v - t₀.val v| < δ := u₂.property.1 v hv
+      have h1s : 0 ≤ 1 - (s : ℝ) := sub_nonneg.mpr s.property.2
+      have hrew : (1 - (s : ℝ)) * u₁.val.val v + (s : ℝ) * u₂.val.val v - t₀.val v =
+          (1 - (s : ℝ)) * (u₁.val.val v - t₀.val v) + (s : ℝ) * (u₂.val.val v - t₀.val v) := by ring
       rw [hrew]
-      calc |(1 - (s : ℝ)) * (u₁.1.1 v - t₀.1 v) + (s : ℝ) * (u₂.1.1 v - t₀.1 v)|
-          ≤ |(1 - (s : ℝ)) * (u₁.1.1 v - t₀.1 v)| + |(s : ℝ) * (u₂.1.1 v - t₀.1 v)| :=
+      calc |(1 - (s : ℝ)) * (u₁.val.val v - t₀.val v) + (s : ℝ) * (u₂.val.val v - t₀.val v)|
+          ≤ |(1 - (s : ℝ)) * (u₁.val.val v - t₀.val v)| + |(s : ℝ) * (u₂.val.val v - t₀.val v)| :=
             abs_add_le _ _
-        _ = (1 - (s : ℝ)) * |u₁.1.1 v - t₀.1 v| + (s : ℝ) * |u₂.1.1 v - t₀.1 v| := by
-            rw [abs_mul, abs_mul, abs_of_nonneg h1s, abs_of_nonneg s.2.1]
+        _ = (1 - (s : ℝ)) * |u₁.val.val v - t₀.val v| + (s : ℝ) * |u₂.val.val v - t₀.val v| := by
+            rw [abs_mul, abs_mul, abs_of_nonneg h1s, abs_of_nonneg s.property.1]
         _ < (1 - (s : ℝ)) * δ + (s : ℝ) * δ := by
             by_cases hs0 : (s : ℝ) = 0
             · rw [hs0, sub_zero, one_mul, zero_mul, add_zero, one_mul, zero_mul, add_zero]
               exact h1
-            · have hspos : 0 < (s : ℝ) := s.2.1.lt_of_ne' hs0
+            · have hspos : 0 < (s : ℝ) := s.property.1.lt_of_ne' hs0
               exact add_lt_add_of_le_of_lt
                 (mul_le_mul_of_nonneg_left h1.le h1s) (mul_lt_mul_of_pos_left h2 hspos)
         _ = δ := by ring
@@ -722,8 +722,8 @@ theorem exists_continuous_extension_root_standardSimplex {ι : Type*} {σ : Fins
   -- At every point `t₀ : StandardSimplex σ`, `f` converges along `O` to a real root of `Q t₀`.
   have hlim (t₀ : StandardSimplex σ) :
       ∃ r₀ : ℝ, (Q t₀).IsRoot r₀ ∧
-        ∀ ε > 0, ∃ δ > 0, ∀ t : StandardSimplex σ, (ht : t.1.support = σ) →
-          (∀ v ∈ σ, |t.1 v - t₀.1 v| < δ) → |f ⟨t, ht⟩ - r₀| < ε := by
+        ∀ ε > 0, ∃ δ > 0, ∀ t : StandardSimplex σ, (ht : t.val.support = σ) →
+          (∀ v ∈ σ, |t.val v - t₀.val v| < δ) → |f ⟨t, ht⟩ - r₀| < ε := by
     let R₀ : Finset ℂ := (Qℂ t₀).roots.toFinset
     -- Choose `ε₀ > 0` less than `1/3` of the minimum separation between distinct roots in `R₀`.
     let pairs : Finset (ℂ × ℂ) := (R₀ ×ˢ R₀).filter fun p ↦ p.1 ≠ p.2
@@ -750,8 +750,8 @@ theorem exists_continuous_extension_root_standardSimplex {ι : Type*} {σ : Fins
     -- Helper: for any `ε > 0`, there is `δ > 0` such that on the `δ`-box around `t₀`,
     -- every `f t` (`t ∈ O`) is within `< ε` of some complex root `z ∈ R₀`.
     have hnear (ε : ℝ) (hε : 0 < ε) :
-        ∃ δ > 0, ∀ t : StandardSimplex σ, (ht : t.1.support = σ) →
-          (∀ v ∈ σ, |t.1 v - t₀.1 v| < δ) → ∃ z ∈ R₀, ‖(f ⟨t, ht⟩ : ℂ) - z‖ < ε := by
+        ∃ δ > 0, ∀ t : StandardSimplex σ, (ht : t.val.support = σ) →
+          (∀ v ∈ σ, |t.val v - t₀.val v| < δ) → ∃ z ∈ R₀, ‖(f ⟨t, ht⟩ : ℂ) - z‖ < ε := by
       have hev := Polynomial.eventually_exists_C_mul_prod_X_sub_C_norm_sub_lt
         (B := StandardSimplex σ) (F := Qℂ) (x₀ := t₀) (d := d)
         (fun j hj ↦ (hQℂ_coeff j hj).continuousAt)
@@ -795,15 +795,15 @@ theorem exists_continuous_extension_root_standardSimplex {ι : Type*} {σ : Fins
       exact hab i
     -- Apply `hnear ε₀` and use connectedness of `W₀` to pick a unique root `z₀ ∈ R₀`.
     obtain ⟨δ₀, hδ₀, hnear₀⟩ := hnear ε₀ hε₀_pos
-    let W₀ : Set (StandardSimplex σ) := {t | ∀ v ∈ σ, |t.1 v - t₀.1 v| < δ₀} ∩ O
+    let W₀ : Set (StandardSimplex σ) := {t | ∀ v ∈ σ, |t.val v - t₀.val v| < δ₀} ∩ O
     have hW₀conn : IsConnected W₀ := hbox_conn t₀ hδ₀
     obtain ⟨t₁, ht₁W₀⟩ := hW₀conn.nonempty
     obtain ⟨z₀, hz₀R₀, hz₀t₁⟩ := hnear₀ t₁ ht₁W₀.2 ht₁W₀.1
-    have hball_all : ∀ t : StandardSimplex σ, (ht : t.1.support = σ) →
-        (∀ v ∈ σ, |t.1 v - t₀.1 v| < δ₀) → ‖(f ⟨t, ht⟩ : ℂ) - z₀‖ < ε₀ := by
-      let gW : W₀ → ℂ := fun u ↦ (f ⟨u.1, u.2.2⟩ : ℂ)
+    have hball_all : ∀ t : StandardSimplex σ, (ht : t.val.support = σ) →
+        (∀ v ∈ σ, |t.val v - t₀.val v| < δ₀) → ‖(f ⟨t, ht⟩ : ℂ) - z₀‖ < ε₀ := by
+      let gW : W₀ → ℂ := fun u ↦ (f ⟨u.val, u.property.2⟩ : ℂ)
       have hgW_cont : Continuous gW :=
-        Complex.continuous_ofReal.comp (hf_cont.comp (continuous_subtype_val.subtype_mk _))
+        Complex.continuous_ofReal.comp (hf_cont.comp (continuous_subtypeVal.subtype_mk _))
       have hA_open : IsOpen (gW ⁻¹' Metric.ball z₀ ε₀) :=
         Metric.isOpen_ball.preimage hgW_cont
       have hB_open : IsOpen (⋃ z ∈ R₀.erase z₀, gW ⁻¹' Metric.ball z ε₀) :=
@@ -826,7 +826,7 @@ theorem exists_continuous_extension_root_standardSimplex {ι : Type*} {σ : Fins
           (⋃ z ∈ R₀.erase z₀, gW ⁻¹' Metric.ball z ε₀) = univ := by
         ext u
         simp only [mem_union, mem_preimage, Metric.mem_ball, mem_iUnion, mem_univ, iff_true]
-        obtain ⟨z, hzR, hzu⟩ := hnear₀ u.1 u.2.2 u.2.1
+        obtain ⟨z, hzR, hzu⟩ := hnear₀ u.val u.property.2 u.property.1
         by_cases hEq : z = z₀
         · left; simpa [gW, hEq, dist_eq_norm] using hzu
         · right; exact ⟨z, Finset.mem_erase.mpr ⟨hEq, hzR⟩, by simpa [gW, dist_eq_norm] using hzu⟩
@@ -847,8 +847,8 @@ theorem exists_continuous_extension_root_standardSimplex {ι : Type*} {σ : Fins
       simpa [gW, dist_eq_norm] using hmem
     -- For every `ε > 0`, on a small box around `t₀`, `‖(f t : ℂ) - z₀‖ < ε`.
     have hcloseC (ε : ℝ) (hε : 0 < ε) :
-        ∃ δ > 0, ∀ t : StandardSimplex σ, (ht : t.1.support = σ) →
-          (∀ v ∈ σ, |t.1 v - t₀.1 v| < δ) → ‖(f ⟨t, ht⟩ : ℂ) - z₀‖ < ε := by
+        ∃ δ > 0, ∀ t : StandardSimplex σ, (ht : t.val.support = σ) →
+          (∀ v ∈ σ, |t.val v - t₀.val v| < δ) → ‖(f ⟨t, ht⟩ : ℂ) - z₀‖ < ε := by
       let ε' := min ε ε₀
       have hε'pos : 0 < ε' := lt_min hε hε₀_pos
       obtain ⟨δ', hδ', hnear'⟩ := hnear ε' hε'pos
@@ -907,19 +907,19 @@ theorem exists_continuous_extension_root_standardSimplex {ι : Type*} {σ : Fins
     rw [ContinuousAt, Metric.tendsto_nhds]
     intro ε hε
     obtain ⟨δ, hδ, hcl⟩ := hg_lim t₀ (ε / 2) (half_pos hε)
-    have hbox_open : IsOpen {t : StandardSimplex σ | ∀ v ∈ σ, |t.1 v - t₀.1 v| < δ} := by
-      have heq : {t : StandardSimplex σ | ∀ v ∈ σ, |t.1 v - t₀.1 v| < δ} =
-          ⋂ v ∈ σ, {t : StandardSimplex σ | |t.1 v - t₀.1 v| < δ} := by
+    have hbox_open : IsOpen {t : StandardSimplex σ | ∀ v ∈ σ, |t.val v - t₀.val v| < δ} := by
+      have heq : {t : StandardSimplex σ | ∀ v ∈ σ, |t.val v - t₀.val v| < δ} =
+          ⋂ v ∈ σ, {t : StandardSimplex σ | |t.val v - t₀.val v| < δ} := by
         ext t; simp
       rw [heq]
       exact isOpen_biInter_finset fun v _ ↦
         isOpen_lt ((continuous_standardSimplex_coord σ v).sub continuous_const).abs continuous_const
-    have ht₀_box : t₀ ∈ {t : StandardSimplex σ | ∀ v ∈ σ, |t.1 v - t₀.1 v| < δ} := fun v _ ↦ by
+    have ht₀_box : t₀ ∈ {t : StandardSimplex σ | ∀ v ∈ σ, |t.val v - t₀.val v| < δ} := fun v _ ↦ by
       simpa using hδ
     filter_upwards [hbox_open.mem_nhds ht₀_box] with t₁ ht₁
     rw [Real.dist_eq]
     obtain ⟨δ₁, hδ₁, hcl₁⟩ := hg_lim t₁ (ε / 2) (half_pos hε)
-    let gap : ℝ := (σ.image fun v ↦ δ - |t₁.1 v - t₀.1 v|).min' (hσ.image _)
+    let gap : ℝ := (σ.image fun v ↦ δ - |t₁.val v - t₀.val v|).min' (hσ.image _)
     have hgap_pos : 0 < gap := by
       refine (Finset.lt_min'_iff _ _).mpr fun y hy ↦ ?_
       obtain ⟨v, hv, rfl⟩ := Finset.mem_image.mp hy
@@ -927,14 +927,14 @@ theorem exists_continuous_extension_root_standardSimplex {ι : Type*} {σ : Fins
     let δ' : ℝ := min δ₁ gap
     have hδ'_pos : 0 < δ' := lt_min hδ₁ hgap_pos
     obtain ⟨t, ht_box, htO⟩ := (hbox_conn t₁ hδ'_pos).nonempty
-    have ht_box₁ : ∀ v ∈ σ, |t.1 v - t₁.1 v| < δ₁ := fun v hv ↦
+    have ht_box₁ : ∀ v ∈ σ, |t.val v - t₁.val v| < δ₁ := fun v hv ↦
       (ht_box v hv).trans_le (min_le_left _ _)
-    have ht_box₀ : ∀ v ∈ σ, |t.1 v - t₀.1 v| < δ := fun v hv ↦ by
-      have h1 : |t.1 v - t₁.1 v| < gap := (ht_box v hv).trans_le (min_le_right _ _)
-      have h2 : gap ≤ δ - |t₁.1 v - t₀.1 v| :=
+    have ht_box₀ : ∀ v ∈ σ, |t.val v - t₀.val v| < δ := fun v hv ↦ by
+      have h1 : |t.val v - t₁.val v| < gap := (ht_box v hv).trans_le (min_le_right _ _)
+      have h2 : gap ≤ δ - |t₁.val v - t₀.val v| :=
         Finset.min'_le _ _ (Finset.mem_image_of_mem _ hv)
-      have htri : |t.1 v - t₀.1 v| ≤ |t.1 v - t₁.1 v| + |t₁.1 v - t₀.1 v| := by
-        have := abs_add_le (t.1 v - t₁.1 v) (t₁.1 v - t₀.1 v)
+      have htri : |t.val v - t₀.val v| ≤ |t.val v - t₁.val v| + |t₁.val v - t₀.val v| := by
+        have := abs_add_le (t.val v - t₁.val v) (t₁.val v - t₀.val v)
         simpa [sub_add_sub_cancel] using this
       linarith
     have hlt₁ : |f ⟨t, htO⟩ - g t₁| < ε / 2 := hcl₁ t htO ht_box₁
@@ -950,7 +950,7 @@ theorem exists_continuous_extension_root_standardSimplex {ι : Type*} {σ : Fins
     by_contra hne
     have hpos : 0 < |g t₀ - f ⟨t₀, ht₀⟩| := abs_pos.mpr (sub_ne_zero.mpr hne)
     obtain ⟨δ, hδ, hcl⟩ := hg_lim t₀ (|g t₀ - f ⟨t₀, ht₀⟩| / 2) (half_pos hpos)
-    have hself : ∀ v ∈ σ, |t₀.1 v - t₀.1 v| < δ := fun v _ ↦ by simpa using hδ
+    have hself : ∀ v ∈ σ, |t₀.val v - t₀.val v| < δ := fun v _ ↦ by simpa using hδ
     have hlt := hcl t₀ ht₀ hself
     rw [abs_sub_comm] at hlt
     linarith
@@ -963,28 +963,28 @@ agrees with a unique section `D.root a ∘ φ` on that entire open face. -/
 theorem exists_unique_delineation_index_on_openFace {ι α X : Type*} [TopologicalSpace X]
     {σ τ : Finset ι} (hτne : τ.Nonempty) (hτσ : τ ⊆ σ)
     {P : α → X → ℝ[X]} (D : Delineation P)
-    (φ : {t : StandardSimplex σ // t.1.support = τ} → X) (hφ : Continuous φ)
+    (φ : {t : StandardSimplex σ // t.val.support = τ} → X) (hφ : Continuous φ)
     (g : StandardSimplex σ → ℝ) (hg : Continuous g)
     (k : α) (hk : ∀ x : X, P k x ≠ 0)
-    (hroot : ∀ t : {t : StandardSimplex σ // t.1.support = τ}, (P k (φ t)).IsRoot (g t.1)) :
-    ∃! a : Fin D.count, ∀ t : {t : StandardSimplex σ // t.1.support = τ},
-      g t.1 = D.root a (φ t) := by
+    (hroot : ∀ t : {t : StandardSimplex σ // t.val.support = τ}, (P k (φ t)).IsRoot (g t.val)) :
+    ∃! a : Fin D.count, ∀ t : {t : StandardSimplex σ // t.val.support = τ},
+      g t.val = D.root a (φ t) := by
   classical
-  let O := {t : StandardSimplex σ // t.1.support = τ}
-  have hOconn : IsConnected {t : StandardSimplex σ | t.1.support = τ} :=
+  let O := {t : StandardSimplex σ // t.val.support = τ}
+  have hOconn : IsConnected {t : StandardSimplex σ | t.val.support = τ} :=
     isConnected_openFace_standardSimplex hτne hτσ
   have hconnSpace : ConnectedSpace O := isConnected_iff_connectedSpace.mp hOconn
   obtain ⟨t₀, ht₀⟩ := hOconn.nonempty
   let u₀ : O := ⟨t₀, ht₀⟩
-  let E : Fin D.count → Set O := fun a ↦ {u : O | g u.1 = D.root a (φ u)}
+  let E : Fin D.count → Set O := fun a ↦ {u : O | g u.val = D.root a (φ u)}
   have hE_closed (a : Fin D.count) : IsClosed (E a) :=
-    isClosed_eq (hg.comp continuous_subtype_val) ((D.continuous_root a).comp hφ)
+    isClosed_eq (hg.comp continuous_subtypeVal) ((D.continuous_root a).comp hφ)
   have hE_disj {a b : Fin D.count} (hab : a ≠ b) : Disjoint (E a) (E b) := by
     refine disjoint_left.mpr fun u hua hub ↦ hab ?_
     have heq : D.root a (φ u) = D.root b (φ u) := hua.symm.trans hub
     exact (D.strictMono_root (φ u)).injective heq
   have hE_cov (u : O) : ∃ a : Fin D.count, u ∈ E a := by
-    obtain ⟨a, ha⟩ := D.exists_root_eq k (φ u) (hk (φ u)) (g u.1) (hroot u)
+    obtain ⟨a, ha⟩ := D.exists_root_eq k (φ u) (hk (φ u)) (g u.val) (hroot u)
     exact ⟨a, ha.symm⟩
   obtain ⟨a₀, ha₀⟩ := hE_cov u₀
   have hE_open : IsOpen (E a₀) := by
@@ -1014,19 +1014,19 @@ open face `τ ⊆ σ`, then the coincidence locus `{t | g₀ t = g₁ t}` is cut
 of proper faces of `σ` that is downward-closed among nonempty faces. -/
 theorem exists_coincidence_finset_of_face_indices {ι : Type*} {σ : Finset ι}
     (g₀ g₁ : StandardSimplex σ → ℝ) (hg₀ : Continuous g₀) (hg₁ : Continuous g₁)
-    (hstrict : ∀ t : StandardSimplex σ, t.1.support = σ → g₀ t < g₁ t)
+    (hstrict : ∀ t : StandardSimplex σ, t.val.support = σ → g₀ t < g₁ t)
     (hface : ∀ τ ⊆ σ, τ.Nonempty →
-      (∀ t : StandardSimplex σ, t.1.support = τ → g₀ t = g₁ t) ∨
-      (∀ t : StandardSimplex σ, t.1.support = τ → g₀ t ≠ g₁ t)) :
+      (∀ t : StandardSimplex σ, t.val.support = τ → g₀ t = g₁ t) ∨
+      (∀ t : StandardSimplex σ, t.val.support = τ → g₀ t ≠ g₁ t)) :
     ∃ FZ : Finset (Finset ι),
       (∀ τ ∈ FZ, τ ⊆ σ ∧ τ ≠ σ) ∧
       (∀ τ ∈ FZ, ∀ τ', τ' ⊆ τ → τ'.Nonempty → τ' ∈ FZ) ∧
-      (∀ t : StandardSimplex σ, g₀ t = g₁ t ↔ t.1.support ∈ FZ) := by
+      (∀ t : StandardSimplex σ, g₀ t = g₁ t ↔ t.val.support ∈ FZ) := by
   classical
   let FZ : Finset (Finset ι) := σ.powerset.filter fun τ ↦
-    τ.Nonempty ∧ ∀ t : StandardSimplex σ, t.1.support = τ → g₀ t = g₁ t
+    τ.Nonempty ∧ ∀ t : StandardSimplex σ, t.val.support = τ → g₀ t = g₁ t
   have hmem_FZ {τ : Finset ι} :
-      τ ∈ FZ ↔ τ ⊆ σ ∧ τ.Nonempty ∧ ∀ t : StandardSimplex σ, t.1.support = τ → g₀ t = g₁ t := by
+      τ ∈ FZ ↔ τ ⊆ σ ∧ τ.Nonempty ∧ ∀ t : StandardSimplex σ, t.val.support = τ → g₀ t = g₁ t := by
     simp [FZ]
   refine ⟨FZ, ?_, ?_, ?_⟩
   · intro τ hτ
@@ -1046,31 +1046,31 @@ theorem exists_coincidence_finset_of_face_indices {ι : Type*} {σ : Finset ι}
     · exfalso
       -- Approximate the barycenter of `τ'` from the interior of `τ`.
       let b' : StandardSimplex σ :=
-        mkStandardSimplex (simplexBarycenter hτ'ne).1
+        mkStandardSimplex (simplexBarycenter hτ'ne).val
           (StandardSimplex.nonneg _) (StandardSimplex.sum_eq_one _)
           ((StandardSimplex.support_subset _).trans hτ'σ)
       let b : StandardSimplex σ :=
-        mkStandardSimplex (simplexBarycenter hτne).1
+        mkStandardSimplex (simplexBarycenter hτne).val
           (StandardSimplex.nonneg _) (StandardSimplex.sum_eq_one _)
           ((StandardSimplex.support_subset _).trans hτσ)
-      have hb'_supp : b'.1.support = τ' := support_simplexBarycenter hτ'ne
-      have hb_supp : b.1.support = τ := support_simplexBarycenter hτne
+      have hb'_supp : b'.val.support = τ' := support_simplexBarycenter hτ'ne
+      have hb_supp : b.val.support = τ := support_simplexBarycenter hτne
       have hseg_supp (s : unitInterval) (hs : 0 < (s : ℝ)) :
-          (simplexSegment b' b s).1.support = τ := by
+          (simplexSegment b' b s).val.support = τ := by
         refine Finset.Subset.antisymm (fun v hv ↦ ?_) (fun v hv ↦ ?_)
         · rw [Finsupp.mem_support_iff, simplexSegment_apply] at hv
           by_contra hvτ
-          have h1 : b'.1 v = 0 := Finsupp.notMem_support_iff.mp fun h ↦
+          have h1 : b'.val v = 0 := Finsupp.notMem_support_iff.mp fun h ↦
             hvτ (hτ'τ (hb'_supp ▸ h))
-          have h2 : b.1 v = 0 := Finsupp.notMem_support_iff.mp (hb_supp ▸ hvτ)
+          have h2 : b.val v = 0 := Finsupp.notMem_support_iff.mp (hb_supp ▸ hvτ)
           rw [h1, h2, mul_zero, mul_zero, add_zero] at hv
           exact hv rfl
         · rw [Finsupp.mem_support_iff, simplexSegment_apply]
-          have hbpos : 0 < b.1 v := (StandardSimplex.nonneg b v).lt_of_ne'
+          have hbpos : 0 < b.val v := (StandardSimplex.nonneg b v).lt_of_ne'
             (Finsupp.mem_support_iff.mp (hb_supp ▸ hv))
-          have h1nn : 0 ≤ (1 - (s : ℝ)) * b'.1 v :=
-            mul_nonneg (sub_nonneg.mpr s.2.2) (StandardSimplex.nonneg b' v)
-          have h2p : 0 < (s : ℝ) * b.1 v := mul_pos hs hbpos
+          have h1nn : 0 ≤ (1 - (s : ℝ)) * b'.val v :=
+            mul_nonneg (sub_nonneg.mpr s.property.2) (StandardSimplex.nonneg b' v)
+          have h2p : 0 < (s : ℝ) * b.val v := mul_pos hs hbpos
           linarith
       -- Take the limit as `s → 0⁺` to obtain `g₀ b' = g₁ b'`.
       have hdiff_cont : Continuous (fun s : unitInterval ↦
@@ -1102,8 +1102,8 @@ theorem exists_coincidence_finset_of_face_indices {ι : Type*} {σ : Finset ι}
         sub_eq_zero.mpr (hτeq _ (hseg_supp lam hlam0))
       exact hnz hzero
   · intro t
-    have ht_sub : t.1.support ⊆ σ := StandardSimplex.support_subset t
-    have ht_ne : t.1.support.Nonempty := by
+    have ht_sub : t.val.support ⊆ σ := StandardSimplex.support_subset t
+    have ht_ne : t.val.support.Nonempty := by
       by_contra hempty
       rw [Finset.not_nonempty_iff_eq_empty] at hempty
       have hsum := StandardSimplex.sum_eq_one t
@@ -1112,7 +1112,7 @@ theorem exists_coincidence_finset_of_face_indices {ι : Type*} {σ : Finset ι}
     constructor
     · intro heq
       refine hmem_FZ.mpr ⟨ht_sub, ht_ne, ?_⟩
-      rcases hface t.1.support ht_sub ht_ne with h1 | h2
+      rcases hface t.val.support ht_sub ht_ne with h1 | h2
       · exact h1
       · exact absurd heq (h2 t rfl)
     · intro hmem

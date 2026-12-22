@@ -24,6 +24,11 @@ top-order elliptic operators `L_0 + μ^{2m} I` on the upper half-space `halfSpac
   `∫_Ω u · D^α ϕ = ∫_Ω D^α u · ϕ`.
 * `HigherOrderElliptic.integral_ellipticOpLpL_dirichlet_halfSpace_symm`: symmetric duality on
   `halfSpaceOpen d` for `(L_0 + μ^{2m} I)`.
+
+## References
+
+* Jakub Siemianowski, *Brezis--Kato Type Regularity Results for Higher Order Elliptic
+  Operators*, arXiv:2202.11408 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -178,11 +183,11 @@ theorem integral_weakMultiDeriv_dirichlet_symm {N m : ℕ}
     (u : dirichletDomainSubmodule volume Ω p m)
     (ϕ : dirichletDomainSubmodule volume Ω q m) :
     ∫ x in (Ω : Set (EuclideanSpace ℝ (Fin N))),
-        (ComplexWkp.toLp u.1 : EuclideanSpace ℝ (Fin N) → ℂ) x *
-          (weakMultiDeriv α hα.le ϕ.1 : EuclideanSpace ℝ (Fin N) → ℂ) x =
+        (ComplexWkp.toLp u.val : EuclideanSpace ℝ (Fin N) → ℂ) x *
+          (weakMultiDeriv α hα.le ϕ.val : EuclideanSpace ℝ (Fin N) → ℂ) x =
       ∫ x in (Ω : Set (EuclideanSpace ℝ (Fin N))),
-        (weakMultiDeriv α hα.le u.1 : EuclideanSpace ℝ (Fin N) → ℂ) x *
-          (ComplexWkp.toLp ϕ.1 : EuclideanSpace ℝ (Fin N) → ℂ) x := by
+        (weakMultiDeriv α hα.le u.val : EuclideanSpace ℝ (Fin N) → ℂ) x *
+          (ComplexWkp.toLp ϕ.val : EuclideanSpace ℝ (Fin N) → ℂ) x := by
   obtain ⟨α₁, α₂, hsum, hdeg1⟩ := exists_multiIndex_split α m (by omega)
   have hdeg2 : MultiIndex.degree α₂ = m := by
     have := congrArg MultiIndex.degree hsum; rw [MultiIndex.degree_add] at this; omega
@@ -193,55 +198,55 @@ theorem integral_weakMultiDeriv_dirichlet_symm {N m : ℕ}
   have hsub2 : 2 * m - MultiIndex.degree α₂ = m := by omega
   have hsub1 : 2 * m - MultiIndex.degree α₁ = m := by omega
   let vϕ : ComplexWkp volume Ω q m :=
-    ComplexWkp.castOrder hsub2 (weakMultiDerivL α₂ hα₂_2m ϕ.1)
-  have hvϕ_d : weakMultiDeriv α₁ hα₁_le vϕ = weakMultiDeriv α hα.le ϕ.1 := by
-    have h1 := weakMultiDeriv_add_index α₁ α₂ (hsum ▸ hα.le) hα₂_2m (by omega) ϕ.1
+    ComplexWkp.castOrder hsub2 (weakMultiDerivL α₂ hα₂_2m ϕ.val)
+  have hvϕ_d : weakMultiDeriv α₁ hα₁_le vϕ = weakMultiDeriv α hα.le ϕ.val := by
+    have h1 := weakMultiDeriv_add_index α₁ α₂ (hsum ▸ hα.le) hα₂_2m (by omega) ϕ.val
     have h2 : weakMultiDeriv α₁ hα₁_le vϕ =
-        weakMultiDeriv α₁ (by omega) (weakMultiDerivL α₂ hα₂_2m ϕ.1) := by
+        weakMultiDeriv α₁ (by omega) (weakMultiDerivL α₂ hα₂_2m ϕ.val) := by
       symm; rw [weakMultiDeriv_eq_iff_integral]; intro ψ
-      have := weakMultiDeriv_ibp_real α₁ (by omega) (weakMultiDerivL α₂ hα₂_2m ϕ.1) ψ
+      have := weakMultiDeriv_ibp_real α₁ (by omega) (weakMultiDerivL α₂ hα₂_2m ϕ.val) ψ
       rw [← ComplexWkp.toLp_castOrder hsub2] at this; exact this
     rw [h2, ← h1]; subst hsum; rfl
-  let u_m := ComplexWkp.lowerOrderLe (Nat.le_mul_of_pos_left m two_pos) u.1
+  let u_m := ComplexWkp.lowerOrderLe (Nat.le_mul_of_pos_left m two_pos) u.val
   have hu_m : u_m ∈ complexWkp0Submodule volume Ω p m :=
-    (hasZeroDirichletTraceM_def _ _ _).1 (mem_dirichletDomainSubmodule_iff.1 u.2)
+    (hasZeroDirichletTraceM_def _ _ _).1 (mem_dirichletDomainSubmodule_iff.1 u.property)
   have hstep1 := integral_toLp_mul_weakMultiDeriv_of_mem_wkp0 α₁ hα₁_le hu_m vϕ
   rw [ComplexWkp.toLp_lowerOrderLe, hvϕ_d, weakMultiDeriv_lowerOrder,
     ComplexWkp.toLp_castOrder, toLp_weakMultiDerivL_eq] at hstep1
   let vu : ComplexWkp volume Ω p m :=
-    ComplexWkp.castOrder hsub1 (weakMultiDerivL α₁ hα₁_2m u.1)
-  have hvu_d : weakMultiDeriv α₂ hα₂_le vu = weakMultiDeriv α hα.le u.1 := by
+    ComplexWkp.castOrder hsub1 (weakMultiDerivL α₁ hα₁_2m u.val)
+  have hvu_d : weakMultiDeriv α₂ hα₂_le vu = weakMultiDeriv α hα.le u.val := by
     have hsum' : α = α₂ + α₁ := by rw [hsum, add_comm]
-    have h1 := weakMultiDeriv_add_index α₂ α₁ (hsum' ▸ hα.le) hα₁_2m (by omega) u.1
+    have h1 := weakMultiDeriv_add_index α₂ α₁ (hsum' ▸ hα.le) hα₁_2m (by omega) u.val
     have h2 : weakMultiDeriv α₂ hα₂_le vu =
-        weakMultiDeriv α₂ (by omega) (weakMultiDerivL α₁ hα₁_2m u.1) := by
+        weakMultiDeriv α₂ (by omega) (weakMultiDerivL α₁ hα₁_2m u.val) := by
       symm; rw [weakMultiDeriv_eq_iff_integral]; intro ψ
-      have := weakMultiDeriv_ibp_real α₂ (by omega) (weakMultiDerivL α₁ hα₁_2m u.1) ψ
+      have := weakMultiDeriv_ibp_real α₂ (by omega) (weakMultiDerivL α₁ hα₁_2m u.val) ψ
       rw [← ComplexWkp.toLp_castOrder hsub1] at this; exact this
     rw [h2, ← h1]; subst hsum'; rfl
-  let ϕ_m := ComplexWkp.lowerOrderLe (Nat.le_mul_of_pos_left m two_pos) ϕ.1
+  let ϕ_m := ComplexWkp.lowerOrderLe (Nat.le_mul_of_pos_left m two_pos) ϕ.val
   have hϕ_m : ϕ_m ∈ complexWkp0Submodule volume Ω q m :=
-    (hasZeroDirichletTraceM_def _ _ _).1 (mem_dirichletDomainSubmodule_iff.1 ϕ.2)
+    (hasZeroDirichletTraceM_def _ _ _).1 (mem_dirichletDomainSubmodule_iff.1 ϕ.property)
   have hqp : q.HolderConjugate p := hpq.symm
   have hstep2 :=
     @integral_toLp_mul_weakMultiDeriv_of_mem_wkp0 N m Ω q p _ _ hqp α₂ hα₂_le _ hϕ_m vu
   rw [ComplexWkp.toLp_lowerOrderLe, hvu_d, weakMultiDeriv_lowerOrder,
     ComplexWkp.toLp_castOrder, toLp_weakMultiDerivL_eq] at hstep2
   have hcomm1 : ∫ x in (Ω : Set (EuclideanSpace ℝ (Fin N))),
-        (weakMultiDeriv α hα.le u.1 : EuclideanSpace ℝ (Fin N) → ℂ) x *
-          (ComplexWkp.toLp ϕ.1 : EuclideanSpace ℝ (Fin N) → ℂ) x =
+        (weakMultiDeriv α hα.le u.val : EuclideanSpace ℝ (Fin N) → ℂ) x *
+          (ComplexWkp.toLp ϕ.val : EuclideanSpace ℝ (Fin N) → ℂ) x =
       ∫ x in (Ω : Set (EuclideanSpace ℝ (Fin N))),
-        (ComplexWkp.toLp ϕ.1 : EuclideanSpace ℝ (Fin N) → ℂ) x *
-          (weakMultiDeriv α hα.le u.1 : EuclideanSpace ℝ (Fin N) → ℂ) x :=
+        (ComplexWkp.toLp ϕ.val : EuclideanSpace ℝ (Fin N) → ℂ) x *
+          (weakMultiDeriv α hα.le u.val : EuclideanSpace ℝ (Fin N) → ℂ) x :=
     integral_congr_ae (Eventually.of_forall fun _ ↦ mul_comm _ _)
   have hcomm2 : ∫ x in (Ω : Set (EuclideanSpace ℝ (Fin N))),
-        (weakMultiDeriv α₁ (hα₁_le.trans (Nat.le_mul_of_pos_left m two_pos)) u.1 :
+        (weakMultiDeriv α₁ (hα₁_le.trans (Nat.le_mul_of_pos_left m two_pos)) u.val :
           EuclideanSpace ℝ (Fin N) → ℂ) x *
-          (weakMultiDeriv α₂ hα₂_2m ϕ.1 : EuclideanSpace ℝ (Fin N) → ℂ) x =
+          (weakMultiDeriv α₂ hα₂_2m ϕ.val : EuclideanSpace ℝ (Fin N) → ℂ) x =
       ∫ x in (Ω : Set (EuclideanSpace ℝ (Fin N))),
-        (weakMultiDeriv α₂ (hα₂_le.trans (Nat.le_mul_of_pos_left m two_pos)) ϕ.1 :
+        (weakMultiDeriv α₂ (hα₂_le.trans (Nat.le_mul_of_pos_left m two_pos)) ϕ.val :
           EuclideanSpace ℝ (Fin N) → ℂ) x *
-          (weakMultiDeriv α₁ hα₁_2m u.1 : EuclideanSpace ℝ (Fin N) → ℂ) x :=
+          (weakMultiDeriv α₁ hα₁_2m u.val : EuclideanSpace ℝ (Fin N) → ℂ) x :=
     integral_congr_ae (Eventually.of_forall fun _ ↦ mul_comm _ _)
   rw [hstep1, hcomm1, hstep2]
   exact congrArg₂ (· * ·) (by rw [hdeg1, hdeg2]) hcomm2
@@ -286,10 +291,10 @@ private lemma integral_lp_mul_ellipticOpLpL_add_smul {N m : ℕ}
             Lp ℂ q (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin N))))) :
             EuclideanSpace ℝ (Fin N) → ℂ) x =
       ((-1 : ℂ) ^ m * ∑ α ∈ (multiIndicesLe N (2 * m)).attach,
-        (if MultiIndex.degree α.1 = 2 * m then c α.1 else 0) *
+        (if MultiIndex.degree α.val = 2 * m then c α.val else 0) *
           ∫ x in (Ω : Set (EuclideanSpace ℝ (Fin N))),
             (f : EuclideanSpace ℝ (Fin N) → ℂ) x *
-              (weakMultiDeriv α.1 (mem_multiIndicesLe.1 α.2) ϕ :
+              (weakMultiDeriv α.val (mem_multiIndicesLe.1 α.property) ϕ :
                 EuclideanSpace ℝ (Fin N) → ℂ) x) +
       (μ : ℂ) ^ (2 * m) *
         ∫ x in (Ω : Set (EuclideanSpace ℝ (Fin N))),
@@ -307,16 +312,18 @@ private lemma integral_lp_mul_ellipticOpLpL_add_smul {N m : ℕ}
     rw [ha, Pi.add_apply, hs, Pi.smul_apply, smul_eq_mul]; ring
   have h2 : ∀ᵐ x ∂ν, (f : _ → ℂ) x * (ellipticOpLpL Ω q m a_const ha_q ϕ : _ → ℂ) x =
       (-1 : ℂ) ^ m * ∑ α ∈ (multiIndicesLe N (2 * m)).attach,
-        (if MultiIndex.degree α.1 = 2 * m then c α.1 else 0) *
-          ((f : _ → ℂ) x * (weakMultiDeriv α.1 (mem_multiIndicesLe.1 α.2) ϕ : _ → ℂ) x) := by
+        (if MultiIndex.degree α.val = 2 * m then c α.val else 0) *
+          ((f : _ → ℂ) x * (weakMultiDeriv α.val (mem_multiIndicesLe.1 α.property) ϕ : _ →
+              ℂ) x) := by
     filter_upwards [coeFn_ellipticOpLpL_ae Ω q m a_const ha_q ϕ] with x hop
     rw [hop, mul_left_comm, Finset.mul_sum]
-    congr 1; refine Finset.sum_congr rfl fun α _ ↦ ?_; rw [ha_eq α.1]; ring
+    congr 1; refine Finset.sum_congr rfl fun α _ ↦ ?_; rw [ha_eq α.val]; ring
   have hint_l : ∀ α ∈ (multiIndicesLe N (2 * m)).attach,
-      Integrable (fun x ↦ (if MultiIndex.degree α.1 = 2 * m then c α.1 else 0) *
-        ((f : _ → ℂ) x * (weakMultiDeriv α.1 (mem_multiIndicesLe.1 α.2) ϕ : _ → ℂ) x)) ν :=
+      Integrable (fun x ↦ (if MultiIndex.degree α.val = 2 * m then c α.val else 0) *
+        ((f : _ → ℂ) x * (weakMultiDeriv α.val (mem_multiIndicesLe.1 α.property) ϕ : _ → ℂ) x)) ν :=
     fun α _ ↦
-      (integrable_mul_lp_holder f (weakMultiDeriv α.1 (mem_multiIndicesLe.1 α.2) ϕ)).const_mul _
+      (integrable_mul_lp_holder f (weakMultiDeriv α.val
+          (mem_multiIndicesLe.1 α.property) ϕ)).const_mul _
   rw [integral_congr_ae h1,
     integral_add (integrable_mul_lp_holder f (ellipticOpLpL Ω q m a_const ha_q ϕ))
       ((integrable_mul_lp_holder f (ComplexWkp.toLp ϕ)).const_mul _),
@@ -343,45 +350,45 @@ theorem integral_ellipticOpLpL_dirichlet_halfSpace_symm {d m : ℕ}
     (u : dirichletDomainSubmodule volume (halfSpaceOpen d) p m)
     (ϕ : dirichletDomainSubmodule volume (halfSpaceOpen d) q m) :
     ∫ x in (halfSpaceOpen d : Set (EuclideanSpace ℝ (Fin (d + 1)))),
-        (ComplexWkp.toLp u.1 : EuclideanSpace ℝ (Fin (d + 1)) → ℂ) x *
-          ((ellipticOpLpL (halfSpaceOpen d) q m a_const ha_q ϕ.1 +
-            ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp ϕ.1 :
+        (ComplexWkp.toLp u.val : EuclideanSpace ℝ (Fin (d + 1)) → ℂ) x *
+          ((ellipticOpLpL (halfSpaceOpen d) q m a_const ha_q ϕ.val +
+            ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp ϕ.val :
               Lp ℂ q
                 (volume.restrict (halfSpaceOpen d : Set (EuclideanSpace ℝ (Fin (d + 1)))))) :
             EuclideanSpace ℝ (Fin (d + 1)) → ℂ) x =
       ∫ x in (halfSpaceOpen d : Set (EuclideanSpace ℝ (Fin (d + 1)))),
-        ((ellipticOpLpL (halfSpaceOpen d) p m a_const ha_p u.1 +
-          ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp u.1 :
+        ((ellipticOpLpL (halfSpaceOpen d) p m a_const ha_p u.val +
+          ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp u.val :
             Lp ℂ p (volume.restrict (halfSpaceOpen d : Set (EuclideanSpace ℝ (Fin (d + 1)))))) :
           EuclideanSpace ℝ (Fin (d + 1)) → ℂ) x *
-          (ComplexWkp.toLp ϕ.1 : EuclideanSpace ℝ (Fin (d + 1)) → ℂ) x := by
+          (ComplexWkp.toLp ϕ.val : EuclideanSpace ℝ (Fin (d + 1)) → ℂ) x := by
   have hqp : q.HolderConjugate p := hpq.symm
-  rw [integral_lp_mul_ellipticOpLpL_add_smul c a_const ha_eq ha_q μ (ComplexWkp.toLp u.1) ϕ.1]
+  rw [integral_lp_mul_ellipticOpLpL_add_smul c a_const ha_eq ha_q μ (ComplexWkp.toLp u.val) ϕ.val]
   have hrhs_comm :
       ∫ x in (halfSpaceOpen d : Set (EuclideanSpace ℝ (Fin (d + 1)))),
-          ((ellipticOpLpL (halfSpaceOpen d) p m a_const ha_p u.1 +
-            ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp u.1 :
+          ((ellipticOpLpL (halfSpaceOpen d) p m a_const ha_p u.val +
+            ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp u.val :
               Lp ℂ p
                 (volume.restrict (halfSpaceOpen d : Set (EuclideanSpace ℝ (Fin (d + 1)))))) :
             EuclideanSpace ℝ (Fin (d + 1)) → ℂ) x *
-            (ComplexWkp.toLp ϕ.1 : EuclideanSpace ℝ (Fin (d + 1)) → ℂ) x =
+            (ComplexWkp.toLp ϕ.val : EuclideanSpace ℝ (Fin (d + 1)) → ℂ) x =
         ∫ x in (halfSpaceOpen d : Set (EuclideanSpace ℝ (Fin (d + 1)))),
-          (ComplexWkp.toLp ϕ.1 : EuclideanSpace ℝ (Fin (d + 1)) → ℂ) x *
-            ((ellipticOpLpL (halfSpaceOpen d) p m a_const ha_p u.1 +
-              ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp u.1 :
+          (ComplexWkp.toLp ϕ.val : EuclideanSpace ℝ (Fin (d + 1)) → ℂ) x *
+            ((ellipticOpLpL (halfSpaceOpen d) p m a_const ha_p u.val +
+              ((μ : ℂ) ^ (2 * m)) • ComplexWkp.toLp u.val :
                 Lp ℂ p
                   (volume.restrict (halfSpaceOpen d : Set (EuclideanSpace ℝ (Fin (d + 1)))))) :
               EuclideanSpace ℝ (Fin (d + 1)) → ℂ) x :=
     integral_congr_ae (Eventually.of_forall fun _ ↦ mul_comm _ _)
   rw [hrhs_comm,
     @integral_lp_mul_ellipticOpLpL_add_smul (d + 1) m (halfSpaceOpen d) q p _ hqp
-      c a_const ha_eq ha_p μ (ComplexWkp.toLp ϕ.1) u.1]
+      c a_const ha_eq ha_p μ (ComplexWkp.toLp ϕ.val) u.val]
   refine congrArg₂ ((· + ·) : ℂ → ℂ → ℂ) ?_ ?_
   · refine congrArg ((-1 : ℂ) ^ m * ·) (Finset.sum_congr rfl fun α _ ↦ ?_)
-    by_cases hdeg : MultiIndex.degree α.1 = 2 * m
+    by_cases hdeg : MultiIndex.degree α.val = 2 * m
     · simp only [hdeg, ↓reduceIte]
-      refine congrArg (c α.1 * ·) ?_
-      rw [integral_weakMultiDeriv_dirichlet_symm α.1 hdeg u ϕ]
+      refine congrArg (c α.val * ·) ?_
+      rw [integral_weakMultiDeriv_dirichlet_symm α.val hdeg u ϕ]
       exact integral_congr_ae (Eventually.of_forall fun _ ↦ mul_comm _ _)
     · simp [hdeg]
   · exact congrArg ((μ : ℂ) ^ (2 * m) * ·)

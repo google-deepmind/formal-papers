@@ -157,9 +157,9 @@ theorem exists_clique_in_regular_subsets {k s : ℕ} (hk : 2 ≤ k) (hs : 0 < s)
   have hsR : (0 : ℝ) < (s : ℝ) := by exact_mod_cast hs
   have hind : ∀ (t : ℕ) (ht : t ≤ k),
       ∃ (f : Fin t → V) (W : Fin k → Finset V),
-        (∀ j : Fin t, f j ∈ U ⟨j.1, by omega⟩) ∧
+        (∀ j : Fin t, f j ∈ U ⟨j.val, by omega⟩) ∧
         (∀ j₁ j₂ : Fin t, j₁ ≠ j₂ → G.Adj (f j₁) (f j₂)) ∧
-        (∀ i : Fin k, t ≤ i.1 →
+        (∀ i : Fin k, t ≤ i.val →
           W i ⊆ U i ∧
           (d - ε) ^ t * ((U i).card : ℝ) ≤ ((W i).card : ℝ) ∧
           ∀ j : Fin t, ∀ w ∈ W i, G.Adj (f j) w) := by
@@ -175,7 +175,7 @@ theorem exists_clique_in_regular_subsets {k s : ℕ} (hk : 2 ≤ k) (hs : 0 < s)
       let i₀ : Fin k := ⟨t, by omega⟩
       have hpow_ge : (d - ε) ^ (k - 1) ≤ (d - ε) ^ t :=
         pow_le_pow_of_le_one hde0.le hde1 (by omega)
-      have hW_lb : ∀ i : Fin k, t ≤ i.1 →
+      have hW_lb : ∀ i : Fin k, t ≤ i.val →
           (k : ℝ) * ε * (s : ℝ) < ((W i).card : ℝ) := by
         intro i hi
         calc (k : ℝ) * ε * (s : ℝ)
@@ -184,14 +184,14 @@ theorem exists_clique_in_regular_subsets {k s : ℕ} (hk : 2 ≤ k) (hs : 0 < s)
           _ ≤ (d - ε) ^ t * ((U i).card : ℝ) :=
               mul_le_mul hpow_ge (hUcard i) (by positivity) (by positivity)
           _ ≤ ((W i).card : ℝ) := (hW i hi).2.1
-      let I : Finset (Fin k) := Finset.univ.filter fun i : Fin k ↦ t < i.1
+      let I : Finset (Fin k) := Finset.univ.filter fun i : Fin k ↦ t < i.val
       let Bad (i : Fin k) : Finset V :=
         (W i₀).filter fun x ↦ (G.crossDegree (W i) x : ℝ) < (d - ε) * ((W i).card : ℝ)
       have hBad_lt : ∀ i ∈ I, ((Bad i).card : ℝ) < ε * (s : ℝ) := by
         intro i hi
-        have hti : t < i.1 := (Finset.mem_filter.mp hi).2
+        have hti : t < i.val := (Finset.mem_filter.mp hi).2
         have hne : i₀ ≠ i := fun h ↦ by
-          have : t = i.1 := congrArg Fin.val h; omega
+          have : t = i.val := congrArg Fin.val h; omega
         have hWi_lb := hW_lb i (by omega)
         have hWi_pos : 0 < (W i).card := by
           have hpos : (0 : ℝ) < ((W i).card : ℝ) := lt_trans (by positivity) hWi_lb
@@ -232,7 +232,7 @@ theorem exists_clique_in_regular_subsets {k s : ℕ} (hk : 2 ≤ k) (hs : 0 < s)
       rcases Finset.mem_sdiff.mp hv with ⟨hvW, hvNotBad⟩
       let f' : Fin (t + 1) → V := Fin.snoc f v
       let W' (i : Fin k) : Finset V :=
-        if t < i.1 then G.crossNeighbors (W i) v else W i
+        if t < i.val then G.crossNeighbors (W i) v else W i
       refine ⟨f', W', fun j ↦ ?_, fun j₁ j₂ hne ↦ ?_, fun i hi ↦ ?_⟩
       · refine Fin.lastCases ?_ (fun j' ↦ ?_) j
         · simpa [f', i₀] using (hW i₀ le_rfl).1 hvW
@@ -243,7 +243,7 @@ theorem exists_clique_in_regular_subsets {k s : ℕ} (hk : 2 ≤ k) (hs : 0 < s)
         · refine Fin.lastCases (fun _ ↦ ?_) (fun j₂' hne'' ↦ ?_) j₂ hne'
           · simpa [f'] using (hW i₀ le_rfl).2.2 j₁' v hvW
           · simpa [f'] using hfcl j₁' j₂' (fun h ↦ hne'' (congrArg Fin.castSucc h))
-      · have hti : t < i.1 := by omega
+      · have hti : t < i.val := by omega
         have hW'i : W' i = G.crossNeighbors (W i) v := by simp [W', hti]
         have hv_good : (d - ε) * ((W i).card : ℝ) ≤ (G.crossDegree (W i) v : ℝ) := by
           have hiI : i ∈ I := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hti⟩
@@ -274,57 +274,57 @@ private lemma exists_seed_equipartition {k L m : ℕ} (hk : 1 ≤ k) (hL : 1 ≤
       P₀.IsEquipartition ∧ P₀.parts.card = k * L ∧
       ∀ p ∈ P₀.parts, ∃ i : Fin k, p ⊆ multipartitePart k m i := by
   let block (i : Fin k) (a : Fin L) : Finset (Fin k × Fin m) :=
-    Finset.univ.filter fun v : Fin k × Fin m ↦ v.1 = i ∧ v.2.1 % L = a.1
+    Finset.univ.filter fun v : Fin k × Fin m ↦ v.1 = i ∧ v.2.val % L = a.val
   have hcard_block : ∀ i a, (block i a).card = m / L ∨ (block i a).card = m / L + 1 := by
     intro i a
     let q := m / L
     let r := m % L
     have hdiv : L * q + r = m := Nat.div_add_mod m L
     have hmod_lt : r < L := Nat.mod_lt m (by omega)
-    by_cases ha : a.1 < r
+    by_cases ha : a.val < r
     · right
       have hbij : (block i a).card = (Finset.range (q + 1)).card := by
-        refine Finset.card_bij (fun v _ ↦ v.2.1 / L) (fun v hv ↦ ?_)
+        refine Finset.card_bij (fun v _ ↦ v.2.val / L) (fun v hv ↦ ?_)
           (fun v₁ hv₁ v₂ hv₂ heq ↦ ?_) (fun t ht ↦ ?_)
         · rcases (Finset.mem_filter.mp hv).2 with ⟨_, hmod⟩
           refine Finset.mem_range.mpr ?_
-          have hvlt : v.2.1 < m := v.2.2
-          have : L * (v.2.1 / L) + v.2.1 % L = v.2.1 := Nat.div_add_mod v.2.1 L
+          have hvlt : v.2.val < m := v.2.isLt
+          have : L * (v.2.val / L) + v.2.val % L = v.2.val := Nat.div_add_mod v.2.val L
           nlinarith
         · rcases (Finset.mem_filter.mp hv₁).2 with ⟨h1, hm1⟩
           rcases (Finset.mem_filter.mp hv₂).2 with ⟨h2, hm2⟩
           refine Prod.ext (h1.trans h2.symm) (Fin.ext ?_)
-          have e1 := Nat.div_add_mod v₁.2.1 L
-          have e2 := Nat.div_add_mod v₂.2.1 L
+          have e1 := Nat.div_add_mod v₁.2.val L
+          have e2 := Nat.div_add_mod v₂.2.val L
           rw [← e1, ← e2, heq, hm1, hm2]
         · have htlt : t < q + 1 := Finset.mem_range.mp ht
-          have hlt : L * t + a.1 < m := by nlinarith
-          refine ⟨(i, ⟨L * t + a.1, hlt⟩),
+          have hlt : L * t + a.val < m := by nlinarith
+          refine ⟨(i, ⟨L * t + a.val, hlt⟩),
             Finset.mem_filter.mpr ⟨Finset.mem_univ _, rfl, ?_⟩, ?_⟩
-          · rw [Nat.mul_add_mod, Nat.mod_eq_of_lt a.2]
-          · rw [Nat.mul_add_div (by omega), Nat.div_eq_of_lt a.2, add_zero]
+          · rw [Nat.mul_add_mod, Nat.mod_eq_of_lt a.isLt]
+          · rw [Nat.mul_add_div (by omega), Nat.div_eq_of_lt a.isLt, add_zero]
       simpa using hbij
     · left
       have hbij : (block i a).card = (Finset.range q).card := by
-        refine Finset.card_bij (fun v _ ↦ v.2.1 / L) (fun v hv ↦ ?_)
+        refine Finset.card_bij (fun v _ ↦ v.2.val / L) (fun v hv ↦ ?_)
           (fun v₁ hv₁ v₂ hv₂ heq ↦ ?_) (fun t ht ↦ ?_)
         · rcases (Finset.mem_filter.mp hv).2 with ⟨_, hmod⟩
           refine Finset.mem_range.mpr ?_
-          have hvlt : v.2.1 < m := v.2.2
-          have : L * (v.2.1 / L) + v.2.1 % L = v.2.1 := Nat.div_add_mod v.2.1 L
+          have hvlt : v.2.val < m := v.2.isLt
+          have : L * (v.2.val / L) + v.2.val % L = v.2.val := Nat.div_add_mod v.2.val L
           nlinarith
         · rcases (Finset.mem_filter.mp hv₁).2 with ⟨h1, hm1⟩
           rcases (Finset.mem_filter.mp hv₂).2 with ⟨h2, hm2⟩
           refine Prod.ext (h1.trans h2.symm) (Fin.ext ?_)
-          have e1 := Nat.div_add_mod v₁.2.1 L
-          have e2 := Nat.div_add_mod v₂.2.1 L
+          have e1 := Nat.div_add_mod v₁.2.val L
+          have e2 := Nat.div_add_mod v₂.2.val L
           rw [← e1, ← e2, heq, hm1, hm2]
         · have htlt : t < q := Finset.mem_range.mp ht
-          have hlt : L * t + a.1 < m := by nlinarith [a.2]
-          refine ⟨(i, ⟨L * t + a.1, hlt⟩),
+          have hlt : L * t + a.val < m := by nlinarith [a.isLt]
+          refine ⟨(i, ⟨L * t + a.val, hlt⟩),
             Finset.mem_filter.mpr ⟨Finset.mem_univ _, rfl, ?_⟩, ?_⟩
-          · rw [Nat.mul_add_mod, Nat.mod_eq_of_lt a.2]
-          · rw [Nat.mul_add_div (by omega), Nat.div_eq_of_lt a.2, add_zero]
+          · rw [Nat.mul_add_mod, Nat.mod_eq_of_lt a.isLt]
+          · rw [Nat.mul_add_div (by omega), Nat.div_eq_of_lt a.isLt, add_zero]
       simpa using hbij
   have hne_block : ∀ i a, (block i a).Nonempty := fun i a ↦ by
     have hq : 1 ≤ m / L := (Nat.le_div_iff_mul_le (by omega)).mpr (by omega)
@@ -357,9 +357,9 @@ private lemma exists_seed_equipartition {k L m : ℕ} (hk : 1 ≤ k) (hL : 1 ≤
     sup_parts := by
       ext v
       simp only [Finset.mem_sup, id_eq, Finset.mem_univ, iff_true]
-      refine ⟨block v.1 ⟨v.2.1 % L, Nat.mod_lt _ (by omega)⟩,
+      refine ⟨block v.1 ⟨v.2.val % L, Nat.mod_lt _ (by omega)⟩,
         Finset.mem_image.mpr
-          ⟨(v.1, ⟨v.2.1 % L, Nat.mod_lt _ (by omega)⟩), Finset.mem_univ _, rfl⟩,
+          ⟨(v.1, ⟨v.2.val % L, Nat.mod_lt _ (by omega)⟩), Finset.mem_univ _, rfl⟩,
         Finset.mem_filter.mpr ⟨Finset.mem_univ _, rfl, rfl⟩⟩
     bot_notMem := by
       intro hmem
@@ -805,9 +805,9 @@ theorem exists_balanced_regular_partition {k L₀ : ℕ} (hk : 2 ≤ k) (hL₀ :
     omega
   choose Good hGood_sub hGood_card using hex_good
   let Corig (i : Fin k) (a : Fin L') : Finset (Fin k × Fin m) :=
-    ((Good i).equivFinOfCardEq (hGood_card i)).symm a |>.1
+    ((Good i).equivFinOfCardEq (hGood_card i)).symm a |>.val
   have hCorig_mem : ∀ i a, Corig i a ∈ Qpart i \ BadCl := fun i a ↦
-    hGood_sub i (((Good i).equivFinOfCardEq (hGood_card i)).symm a).2
+    hGood_sub i (((Good i).equivFinOfCardEq (hGood_card i)).symm a).property
   have hCorig_inj : ∀ i a₁ a₂, Corig i a₁ = Corig i a₂ → a₁ = a₂ :=
     fun i a₁ a₂ h ↦
     ((Good i).equivFinOfCardEq (hGood_card i)).symm.injective (Subtype.ext h)
@@ -916,7 +916,7 @@ theorem exists_fractional_clique_factor {k L : ℕ} (hk : 2 ≤ k) (_hL : 1 ≤ 
   let Cliques : Finset (Fin k → Fin L) :=
     Finset.univ.filter fun f : Fin k → Fin L ↦ ∀ i j, i ≠ j → R.Adj (i, f i) (j, f j)
   let A : Matrix {f // f ∈ Cliques} (Fin k × Fin L) ℝ :=
-    Matrix.of fun f v ↦ if f.1 v.1 = v.2 then 1 else 0
+    Matrix.of fun f v ↦ if f.val v.1 = v.2 then 1 else 0
   let c : Fin k × Fin L → ℝ := fun _ ↦ 1
   have hdual : ∀ y : Fin k × Fin L → ℝ, A.mulVec y ≤ 0 → c ⬝ᵥ y ≤ 0 := by
     intro y hy
@@ -977,18 +977,19 @@ theorem exists_fractional_clique_factor {k L : ℕ} (hk : 2 ≤ k) (_hL : 1 ≤ 
     have hπ_anti : ∀ (i : Fin k) (a b : Fin L), a ≤ b → y (i, π i b) ≤ y (i, π i a) :=
       fun i a b hab ↦ Tuple.antitone_sortDesc (fun a' : Fin L ↦ y (i, a')) hab
     let rank (j : Fin k) (t : Fin L) : Fin L :=
-      ⟨(j.1 * L + t.1) / k, (Nat.div_lt_iff_lt_mul (by omega)).mpr (by nlinarith [j.2, t.2])⟩
-    have hrank_ge : ∀ (j : Fin k) (t : Fin L), j.1 * d ≤ (rank j t).1 := fun j t ↦
+      ⟨(j.val * L + t.val) / k, (Nat.div_lt_iff_lt_mul (by omega)).mpr
+          (by nlinarith [j.isLt, t.isLt])⟩
+    have hrank_ge : ∀ (j : Fin k) (t : Fin L), j.val * d ≤ (rank j t).val := fun j t ↦
       (Nat.le_div_iff_mul_le (by omega)).mpr (by
-        calc j.1 * d * k = j.1 * (k * d) := by ring
-          _ ≤ j.1 * L := Nat.mul_le_mul_left _ hkd_le
-          _ ≤ j.1 * L + t.1 := Nat.le_add_right _ _)
-    let σ (c0 j : Fin k) : Fin k := ⟨(c0.1 + j.1) % k, Nat.mod_lt _ (by omega)⟩
+        calc j.val * d * k = j.val * (k * d) := by ring
+          _ ≤ j.val * L := Nat.mul_le_mul_left _ hkd_le
+          _ ≤ j.val * L + t.val := Nat.le_add_right _ _)
+    let σ (c0 j : Fin k) : Fin k := ⟨(c0.val + j.val) % k, Nat.mod_lt _ (by omega)⟩
     have hσ_inj : ∀ c0 : Fin k, Function.Injective (σ c0) := fun c0 j₁ j₂ h ↦ by
-      have hval : (c0.1 + j₁.1) % k = (c0.1 + j₂.1) % k := congrArg Fin.val h
-      have h1 : j₁.1 < k := j₁.2; have h2 : j₂.1 < k := j₂.2
+      have hval : (c0.val + j₁.val) % k = (c0.val + j₂.val) % k := congrArg Fin.val h
+      have h1 : j₁.val < k := j₁.isLt; have h2 : j₂.val < k := j₂.isLt
       refine Fin.ext ?_
-      by_cases hc1 : c0.1 + j₁.1 < k <;> by_cases hc2 : c0.1 + j₂.1 < k
+      by_cases hc1 : c0.val + j₁.val < k <;> by_cases hc2 : c0.val + j₂.val < k
       · rw [Nat.mod_eq_of_lt hc1, Nat.mod_eq_of_lt hc2] at hval; omega
       · rw [Nat.mod_eq_of_lt hc1, Nat.mod_eq_sub_mod (by omega),
           Nat.mod_eq_of_lt (by omega)] at hval; omega
@@ -999,8 +1000,8 @@ theorem exists_fractional_clique_factor {k L : ℕ} (hk : 2 ≤ k) (_hL : 1 ≤ 
     have hσ_col_inj : ∀ j : Fin k, Function.Injective (fun c0 : Fin k ↦ σ c0 j) :=
       fun j c₁ c₂ h ↦ by
         have : σ j c₁ = σ j c₂ := by
-          ext; change (j.1 + c₁.1) % k = (j.1 + c₂.1) % k
-          rw [add_comm j.1 c₁.1, add_comm j.1 c₂.1]; exact congrArg Fin.val h
+          ext; change (j.val + c₁.val) % k = (j.val + c₂.val) % k
+          rw [add_comm j.val c₁.val, add_comm j.val c₂.val]; exact congrArg Fin.val h
         exact hσ_inj j this
     have hstep_cl : ∀ (c0 : Fin k) (t : Fin L),
         ∑ j : Fin k, y (σ c0 j, π (σ c0 j) (rank j t)) ≤ 0 := by
@@ -1008,12 +1009,12 @@ theorem exists_fractional_clique_factor {k L : ℕ} (hk : 2 ≤ k) (_hL : 1 ≤ 
       have hind : ∀ (m : ℕ) (hm : m ≤ k),
           ∃ v : Fin m → Fin L,
             (∀ j : Fin m,
-              y (σ c0 ⟨j.1, by omega⟩,
-                π (σ c0 ⟨j.1, by omega⟩) (rank ⟨j.1, by omega⟩ t)) ≤
-                y (σ c0 ⟨j.1, by omega⟩, v j)) ∧
+              y (σ c0 ⟨j.val, by omega⟩,
+                π (σ c0 ⟨j.val, by omega⟩) (rank ⟨j.val, by omega⟩ t)) ≤
+                y (σ c0 ⟨j.val, by omega⟩, v j)) ∧
             (∀ j₁ j₂ : Fin m, j₁ ≠ j₂ →
-              R.Adj (σ c0 ⟨j₁.1, by omega⟩, v j₁)
-                (σ c0 ⟨j₂.1, by omega⟩, v j₂)) := by
+              R.Adj (σ c0 ⟨j₁.val, by omega⟩, v j₁)
+                (σ c0 ⟨j₂.val, by omega⟩, v j₂)) := by
         intro m
         induction m with
         | zero =>
@@ -1025,28 +1026,28 @@ theorem exists_fractional_clique_factor {k L : ℕ} (hk : 2 ≤ k) (_hL : 1 ≤ 
           let jm : Fin k := ⟨m, by omega⟩
           let Top : Finset (Fin L) :=
             (Finset.univ.filter fun a : Fin L ↦ a ≤ rank jm t).image (π (σ c0 jm))
-          have hTop_card : Top.card = (rank jm t).1 + 1 := by
+          have hTop_card : Top.card = (rank jm t).val + 1 := by
             rw [Finset.card_image_of_injective _ (π (σ c0 jm)).injective]
             have hbij : (Finset.univ.filter fun a : Fin L ↦ a ≤ rank jm t).card =
-                (Finset.range ((rank jm t).1 + 1)).card := by
-              refine Finset.card_bij (fun a _ ↦ a.1)
+                (Finset.range ((rank jm t).val + 1)).card := by
+              refine Finset.card_bij (fun a _ ↦ a.val)
                 (fun a ha ↦ Finset.mem_range.mpr (Nat.lt_succ_of_le (Finset.mem_filter.mp ha).2))
                 (fun _ _ _ _ h ↦ Fin.ext h) (fun r hr ↦ ?_)
-              have hrlt : r < (rank jm t).1 + 1 := Finset.mem_range.mp hr
-              exact ⟨⟨r, lt_of_le_of_lt (Nat.le_of_lt_succ hrlt) (rank jm t).2⟩,
+              have hrlt : r < (rank jm t).val + 1 := Finset.mem_range.mp hr
+              exact ⟨⟨r, lt_of_le_of_lt (Nat.le_of_lt_succ hrlt) (rank jm t).isLt⟩,
                 Finset.mem_filter.mpr ⟨Finset.mem_univ _, Nat.le_of_lt_succ hrlt⟩, rfl⟩
             simpa using hbij
           let Bad : Finset (Fin L) :=
             Finset.univ.biUnion fun j' : Fin m ↦
               Finset.univ.filter fun b : Fin L ↦
-                ¬ R.Adj (σ c0 ⟨j'.1, by omega⟩, v j') (σ c0 jm, b)
+                ¬ R.Adj (σ c0 ⟨j'.val, by omega⟩, v j') (σ c0 jm, b)
           have hBad_card : Bad.card ≤ m * d := by
             calc Bad.card ≤ ∑ j' : Fin m,
                 (Finset.univ.filter fun b : Fin L ↦
-                  ¬ R.Adj (σ c0 ⟨j'.1, by omega⟩, v j') (σ c0 jm, b)).card :=
+                  ¬ R.Adj (σ c0 ⟨j'.val, by omega⟩, v j') (σ c0 jm, b)).card :=
                 Finset.card_biUnion_le
               _ ≤ ∑ _j' : Fin m, d := Finset.sum_le_sum fun j' _ ↦
-                  hnonnb_le (σ c0 ⟨j'.1, by omega⟩) (σ c0 jm) (v j') (fun h ↦ by
+                  hnonnb_le (σ c0 ⟨j'.val, by omega⟩) (σ c0 jm) (v j') (fun h ↦ by
                     have hval := congrArg Fin.val (hσ_inj c0 h)
                     dsimp only [jm] at hval; omega)
               _ = m * d := by simp
@@ -1055,7 +1056,7 @@ theorem exists_fractional_clique_factor {k L : ℕ} (hk : 2 ≤ k) (_hL : 1 ≤ 
             have h1 : Top.card ≤ (Top \ Bad).card + Bad.card := by
               rw [← Finset.card_sdiff_add_card_inter Top Bad]
               exact Nat.add_le_add_left (Finset.card_le_card Finset.inter_subset_right) _
-            have hge : m * d ≤ (rank jm t).1 := hrank_ge jm t
+            have hge : m * d ≤ (rank jm t).val := hrank_ge jm t
             omega
           rcases hdiff_ne with ⟨b₀, hb₀⟩
           rcases Finset.mem_sdiff.mp hb₀ with ⟨hbTop, hbNotBad⟩
@@ -1069,14 +1070,14 @@ theorem exists_fractional_clique_factor {k L : ℕ} (hk : 2 ≤ k) (_hL : 1 ≤ 
           · refine Fin.lastCases (fun hne' ↦ ?_) (fun j₁' hne' ↦ ?_) j₁ hne
             · refine Fin.lastCases (fun hne'' ↦ (hne'' rfl).elim) (fun j₂' _ ↦ ?_) j₂ hne'
               have hnot :
-                  ¬ ¬ R.Adj (σ c0 ⟨j₂'.1, by omega⟩, v j₂')
+                  ¬ ¬ R.Adj (σ c0 ⟨j₂'.val, by omega⟩, v j₂')
                     (σ c0 jm, π (σ c0 jm) a₀) :=
                 fun h ↦ hbNotBad (Finset.mem_biUnion.mpr
                   ⟨j₂', Finset.mem_univ _, Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩⟩)
               simpa [v', jm] using (not_not.mp hnot).symm
             · refine Fin.lastCases (fun _ ↦ ?_) (fun j₂' hne'' ↦ ?_) j₂ hne'
               · have hnot :
-                    ¬ ¬ R.Adj (σ c0 ⟨j₁'.1, by omega⟩, v j₁')
+                    ¬ ¬ R.Adj (σ c0 ⟨j₁'.val, by omega⟩, v j₁')
                       (σ c0 jm, π (σ c0 jm) a₀) :=
                   fun h ↦ hbNotBad (Finset.mem_biUnion.mpr
                     ⟨j₁', Finset.mem_univ _,
@@ -1132,9 +1133,9 @@ theorem exists_fractional_clique_factor {k L : ℕ} (hk : 2 ≤ k) (_hL : 1 ≤ 
         finProdFinEquiv.trans ((finCongr (mul_comm k L)).trans finProdFinEquiv.symm)
       have hrank_eq : ∀ p : Fin k × Fin L, rank p.1 p.2 = (eProd p).1 := fun ⟨j, t⟩ ↦ by
         refine Fin.ext ?_
-        have heq : (eProd (j, t)).1.1 = (t.1 + L * j.1) / k := by
+        have heq : (eProd (j, t)).1.val = (t.val + L * j.val) / k := by
           simp [eProd, finProdFinEquiv]
-        change (j.1 * L + t.1) / k = (eProd (j, t)).1.1
+        change (j.val * L + t.val) / k = (eProd (j, t)).1.val
         rw [heq, mul_comm, add_comm]
       calc ∑ j : Fin k, ∑ t : Fin L, y (i, π i (rank j t))
           = ∑ p : Fin k × Fin L, y (i, π i (rank p.1 p.2)) :=
@@ -1161,9 +1162,9 @@ theorem exists_fractional_clique_factor {k L : ℕ} (hk : 2 ≤ k) (_hL : 1 ≤ 
     have hfC : f ∉ Cliques := fun hc ↦ hnot (Finset.mem_filter.mp hc).2
     simp [w, hfC] at hf
   · have hrow := congrFun hAu (i, a)
-    change (∑ g : {f // f ∈ Cliques}, (if g.1 i = a then (1 : ℝ) else 0) * u g) = 1 at hrow
+    change (∑ g : {f // f ∈ Cliques}, (if g.val i = a then (1 : ℝ) else 0) * u g) = 1 at hrow
     have hsum : ∑ f ∈ Finset.univ.filter (fun f : Fin k → Fin L ↦ f i = a), w f =
-        ∑ g : {f // f ∈ Cliques}, (if g.1 i = a then (1 : ℝ) else 0) * u g := by
+        ∑ g : {f // f ∈ Cliques}, (if g.val i = a then (1 : ℝ) else 0) * u g := by
       have hleft : ∑ f ∈ Finset.univ.filter (fun f : Fin k → Fin L ↦ f i = a), w f =
           ∑ f ∈ Cliques, if f i = a then w f else 0 := by
         rw [← Finset.sum_filter]
@@ -1175,7 +1176,7 @@ theorem exists_fractional_clique_factor {k L : ℕ} (hk : 2 ≤ k) (_hL : 1 ≤ 
         simp [w, hfC]
       rw [hleft, ← Finset.sum_coe_sort Cliques]
       refine Finset.sum_congr rfl fun g _ ↦ ?_
-      simp [w, g.2]
+      simp [w, g.property]
     rw [hsum, hrow]
 
 end FractionalFactor

@@ -24,6 +24,11 @@ Fu–Straube 2001; Straube 2010).
 * `Complex.not_hasPropertyPq_one_of_closedDisc_subset`,
   `Complex.not_hasPropertyPq_one_frontier_polydisc_fin_two`: obstructions to Property $(P_1)$ from
   embedded closed complex affine discs and bidisc boundaries.
+
+## References
+
+* Gian Maria Dall'Ara, Samuele Mongodi, John N. Treuer, *The Levi $q$-core and Property
+  ($P_q$)*, arXiv:2505.17693 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -89,21 +94,21 @@ theorem hasPropertyPq_empty {V : Type*} [NormedAddCommGroup V] [InnerProductSpac
     fun _ hz ↦ False.elim hz⟩
 
 private lemma modAdd_injective_right {m k : ℕ} (hm : 0 < m) :
-    Function.Injective (fun a : Fin m ↦ (⟨(a.1 + k) % m, Nat.mod_lt _ hm⟩ : Fin m)) := by
+    Function.Injective (fun a : Fin m ↦ (⟨(a.val + k) % m, Nat.mod_lt _ hm⟩ : Fin m)) := by
   intro a b hab
-  have heq : (a.1 + k) % m = (b.1 + k) % m := congrArg Fin.val hab
+  have heq : (a.val + k) % m = (b.val + k) % m := congrArg Fin.val hab
   ext
   by_contra hne
   rcases lt_or_gt_of_ne hne with hlt | hgt
-  · have hdvd : m ∣ (b.1 + k) - (a.1 + k) := (Nat.modEq_iff_dvd' (by omega)).1 heq
-    have hdiff : (b.1 + k) - (a.1 + k) = b.1 - a.1 := by omega
+  · have hdvd : m ∣ (b.val + k) - (a.val + k) := (Nat.modEq_iff_dvd' (by omega)).1 heq
+    have hdiff : (b.val + k) - (a.val + k) = b.val - a.val := by omega
     rw [hdiff] at hdvd
-    have hle : m ≤ b.1 - a.1 := Nat.le_of_dvd (by omega) hdvd
+    have hle : m ≤ b.val - a.val := Nat.le_of_dvd (by omega) hdvd
     omega
-  · have hdvd : m ∣ (a.1 + k) - (b.1 + k) := (Nat.modEq_iff_dvd' (by omega)).1 heq.symm
-    have hdiff : (a.1 + k) - (b.1 + k) = a.1 - b.1 := by omega
+  · have hdvd : m ∣ (a.val + k) - (b.val + k) := (Nat.modEq_iff_dvd' (by omega)).1 heq.symm
+    have hdiff : (a.val + k) - (b.val + k) = a.val - b.val := by omega
     rw [hdiff] at hdvd
-    have hle : m ≤ a.1 - b.1 := Nat.le_of_dvd (by omega) hdvd
+    have hle : m ≤ a.val - b.val := Nat.le_of_dvd (by omega) hdvd
     omega
 
 /-- **Degree monotonicity of Property $(P_q)$**: if `1 ≤ q₁ ≤ q₂` and `X` satisfies Property
@@ -114,13 +119,13 @@ theorem HasPropertyPq.of_le {V : Type*} [NormedAddCommGroup V] [InnerProductSpac
   have hq₂_pos : 0 < q₂ := by omega
   obtain ⟨U, φ, hU, hXU, hφ, h01, hlevi⟩ := h M hM
   refine ⟨U, φ, hU, hXU, hφ, h01, fun z hz w hw ↦ ?_⟩
-  let sh (k : Fin q₂) (r : Fin q₁) : Fin q₂ := ⟨(k.1 + r.1) % q₂, Nat.mod_lt _ hq₂_pos⟩
+  let sh (k : Fin q₂) (r : Fin q₁) : Fin q₂ := ⟨(k.val + r.val) % q₂, Nat.mod_lt _ hq₂_pos⟩
   have hsh_inj (k : Fin q₂) : Function.Injective (sh k) := by
     intro r₁ r₂ hr
-    have heq : (r₁.1 + k.1) % q₂ = (r₂.1 + k.1) % q₂ := by
+    have heq : (r₁.val + k.val) % q₂ = (r₂.val + k.val) % q₂ := by
       simpa [sh, Nat.add_comm] using congrArg Fin.val hr
-    have hinj := modAdd_injective_right (k := k.1) hq₂_pos
-      (a₁ := ⟨r₁.1, lt_of_lt_of_le r₁.2 hle⟩) (a₂ := ⟨r₂.1, lt_of_lt_of_le r₂.2 hle⟩)
+    have hinj := modAdd_injective_right (k := k.val) hq₂_pos
+      (a₁ := ⟨r₁.val, lt_of_lt_of_le r₁.isLt hle⟩) (a₂ := ⟨r₂.val, lt_of_lt_of_le r₂.isLt hle⟩)
       (Fin.ext heq)
     exact Fin.ext (by simpa using congrArg Fin.val hinj)
   have h_each (k : Fin q₂) :
@@ -277,8 +282,8 @@ theorem hasPropertyPq_sphere {V : Type*} [NormedAddCommGroup V] [InnerProductSpa
     have h0 : TauCeti.leviForm (fun _ : V ↦ -M * R ^ 2 + (2 : ℝ)⁻¹) z = 0 := by
       ext w₁ w₂
       apply Complex.ext
-      · simp [TauCeti.re_leviForm_apply]
-      · simp [TauCeti.im_leviForm_apply]
+      · simp
+      · simp
     rw [h0, add_zero]
     simp only [LinearMap.smul_apply, smul_eq_mul, Complex.mul_re, Complex.ofReal_re,
       Complex.ofReal_im, zero_mul, sub_zero, hg_levi (v r), hv.norm_eq_one r]

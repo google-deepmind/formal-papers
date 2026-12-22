@@ -44,6 +44,11 @@ real-valued norms and Knopfmacher's Axiom A following J. Knopfmacher,
   functions
 - `NumberTheory.ArithmeticSemigroup.SatisfiesAxiomA`, `NumberTheory.pnatArithmeticSemigroup`,
   `NumberTheory.satisfiesAxiomA_pnat`: Knopfmacher's Axiom A and the positive integer witness
+
+## References
+
+* Giovanna De Lauri, Dan Fretwell, Jack Ye, *On smooth elements in arithmetic semigroups*,
+  arXiv:2609.29748 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -209,6 +214,7 @@ theorem primeExponent_single {p : G} (hp : p ∈ A.primes) (q : A.primes) [Decid
     simp [primeFactorizationHom_apply]
   conv_lhs => rw [primeExponent, ← hsingle]
   rw [factorization_primeFactorizationHom, Finsupp.single_apply]
+  exact if_congr eq_comm rfl rfl
 
 /-- Every element `g : G` is the finite product of `p ^ A.primeExponent g p` over the support of
 `A.factorization g`. -/
@@ -239,7 +245,7 @@ theorem norm_eq_prod_prime_pow (g : G) :
 /-- Every element `g : G` satisfies `1 ≤ A.norm g`. -/
 theorem one_le_norm (g : G) : 1 ≤ A.norm g := by
   rw [A.norm_eq_prod_prime_pow]
-  exact real_one_le_prod _ _ fun p _ ↦ one_le_pow₀ (A.one_lt_norm_prime p.2).le
+  exact real_one_le_prod _ _ fun p _ ↦ one_le_pow₀ (A.one_lt_norm_prime p.property).le
 
 /-- Every element `g : G` has strictly positive norm `0 < A.norm g`. -/
 theorem norm_pos (g : G) : 0 < A.norm g :=
@@ -254,13 +260,13 @@ theorem norm_eq_one_iff (g : G) : A.norm g = 1 ↔ g = 1 := by
     have hk : 1 ≤ A.primeExponent g p :=
       Nat.one_le_iff_ne_zero.mpr (Finsupp.mem_support_iff.mp hp)
     have hgt : 1 < (A.norm (p : G)) ^ A.primeExponent g p :=
-      one_lt_pow₀ (A.one_lt_norm_prime p.2) (by omega)
+      one_lt_pow₀ (A.one_lt_norm_prime p.property) (by omega)
     have hprod_gt : 1 < ∏ q ∈ (A.factorization g).support,
         (A.norm (q : G)) ^ A.primeExponent g q := by
       calc (1 : ℝ) < (A.norm (p : G)) ^ A.primeExponent g p := hgt
         _ ≤ ∏ q ∈ (A.factorization g).support,
               (A.norm (q : G)) ^ A.primeExponent g q :=
-          real_single_le_prod _ _ (fun q _ ↦ one_le_pow₀ (A.one_lt_norm_prime q.2).le) hp
+          real_single_le_prod _ _ (fun q _ ↦ one_le_pow₀ (A.one_lt_norm_prime q.property).le) hp
     linarith [A.norm_eq_prod_prime_pow g]
   have hm0 : A.factorization g = 0 := Finsupp.support_eq_empty.mp hsupp
   rw [← A.primeFactorizationHom_factorization g, hm0, ofAdd_zero, map_one]
@@ -288,7 +294,7 @@ theorem dvd_iff_forall_primeExponent_le (f g : G) :
     rw [toAdd_mul]
     ext p
     have hfac : ∀ x : G, (A.factorizationMulEquiv x).toAdd p = A.factorization x p := fun _ ↦ rfl
-    rw [Finsupp.add_apply, hfac, hfac, hfac, factorization_primeFactorizationHom,
+    rw [add_apply, hfac, hfac, hfac, factorization_primeFactorizationHom,
       Finsupp.tsub_apply]
     exact (Nat.add_sub_of_le (hle p)).symm
 
@@ -339,7 +345,7 @@ theorem bijective_factorization_iff_unique_prime_prod {G : Type*} [CommMonoid G]
   · obtain ⟨m_mul, hm⟩ := hbij.2 g
     set m : P →₀ ℕ := m_mul.toAdd
     refine ⟨m.support, fun p ↦ m p, ?_, ?_, ?_, ?_, ?_⟩
-    · rw [Finset.nonempty_iff_ne_empty]
+    · rw [← Finset.ne_empty_iff_nonempty]
       intro hemp
       apply hg1
       rw [← hm]
@@ -371,9 +377,9 @@ theorem bijective_factorization_iff_unique_prime_prod {G : Type*} [CommMonoid G]
         rw [primeFactorizationHom_apply, Finsupp.prod, norm_prod_of_mul norm h1 hmul]
         simp_rw [hnorm_pow]
         calc (1 : ℝ) < (norm (p : G)) ^ m p :=
-              one_lt_pow₀ (hp1 p.2) (Finsupp.mem_support_iff.mp hp)
+              one_lt_pow₀ (hp1 p.property) (Finsupp.mem_support_iff.mp hp)
           _ ≤ ∏ q ∈ m.support, (norm (q : G)) ^ m q :=
-              real_single_le_prod _ _ (fun q _ ↦ one_le_pow₀ (hp1 q.2).le) hp
+              real_single_le_prod _ _ (fun q _ ↦ one_le_pow₀ (hp1 q.property).le) hp
       by_cases hm1 : m₁ = 0
       · by_contra hm2_mul
         have hm2 : m₂ ≠ 0 := fun h0 ↦ hm2_mul (by
@@ -691,7 +697,7 @@ theorem SatisfiesAxiomA.nonempty_primes {A₀ δ η : ℝ} (h : A.SatisfiesAxiom
       have hsupp : (A.factorization g).support = ∅ := by
         rw [Finset.eq_empty_iff_forall_notMem]
         intro p _
-        exact Set.notMem_empty p.1 (hemp ▸ p.2)
+        exact Set.notMem_empty p.val (hemp ▸ p.property)
       have hm0 : A.factorization g = 0 := Finsupp.support_eq_empty.mp hsupp
       rw [← A.primeFactorizationHom_factorization g, hm0, ofAdd_zero, map_one]
     rw [heq, Finset.card_singleton]
@@ -762,9 +768,9 @@ noncomputable def pnatArithmeticSemigroup : ArithmeticSemigroup ℕ+ where
     intro n hn
     change ((n : ℕ) : ℝ) ≤ x at hn
     simp only [Finset.coe_image, Finset.coe_Icc, Set.mem_image, Set.mem_Icc]
-    refine ⟨(n : ℕ), ⟨n.2, Nat.le_floor hn⟩, PNat.eq ?_⟩
+    refine ⟨(n : ℕ), ⟨n.property, Nat.le_floor hn⟩, PNat.eq ?_⟩
     dsimp only [f]
-    exact Nat.max_eq_left n.2
+    exact Nat.max_eq_left n.property
   bijective_factorization := by
     classical
     refine ⟨fun m₁_mul m₂_mul heq ↦ ?_, fun n ↦ ?_⟩
@@ -789,19 +795,18 @@ noncomputable def pnatArithmeticSemigroup : ArithmeticSemigroup ℕ+ where
             Finsupp.prod_single_index
               (h := fun (q : {n : ℕ+ | (n : ℕ).Prime}) (k : ℕ) ↦ ((q : ℕ+) : ℕ) ^ k)
               (pow_zero _)]
-          have hne1 : ((a : ℕ+) : ℕ) ^ b ≠ 0 := pow_ne_zero _ a.1.2.ne'
+          have hne1 : ((a : ℕ+) : ℕ) ^ b ≠ 0 := pow_ne_zero _ a.val.property.ne'
           have hne2 : (f.prod fun q k ↦ ((q : ℕ+) : ℕ) ^ k) ≠ 0 := by
             rw [Finsupp.prod]
-            exact Finset.prod_ne_zero_iff.mpr fun r _ ↦ pow_ne_zero _ r.1.2.ne'
-          rw [Nat.factorization_mul hne1 hne2, Finsupp.coe_add, Pi.add_apply, ih,
-            Nat.factorization_pow, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul,
-            (a.2 : ((a : ℕ+) : ℕ).Prime).factorization, Finsupp.single_apply,
-            Finsupp.add_apply, Finsupp.single_apply]
-          split_ifs
+            exact Finset.prod_ne_zero_iff.mpr fun r _ ↦ pow_ne_zero _ r.val.property.ne'
+          rw [Nat.factorization_mul hne1 hne2, FunLike.coe_add, Pi.add_apply, ih,
+            Nat.factorization_pow, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
+            (a.property : ((a : ℕ+) : ℕ).Prime).factorization, Finsupp.single_apply,
+            add_apply, Finsupp.single_apply]
+          split_ifs with h1 h2 h2
           · ring
-          · exfalso; exact ‹a ≠ ⟨p, hp⟩› (Subtype.ext (PNat.eq ‹((a : ℕ+) : ℕ) = (p : ℕ)›))
-          · exfalso; exact ‹((a : ℕ+) : ℕ) ≠ (p : ℕ)›
-              (congrArg (fun x : {n : ℕ+ | (n : ℕ).Prime} ↦ ((x : ℕ+) : ℕ)) ‹a = ⟨p, hp⟩›)
+          · exact absurd (Subtype.ext (PNat.eq h1)) h2
+          · exact absurd (congrArg (fun x : {n : ℕ+ | (n : ℕ).Prime} ↦ ((x : ℕ+) : ℕ)) h2) h1
           · ring
       rw [hfac_prod, hfac_prod] at hfac
       exact hfac
@@ -811,7 +816,7 @@ noncomputable def pnatArithmeticSemigroup : ArithmeticSemigroup ℕ+ where
         exact Finsupp.mem_support_iff.mp hq (Nat.factorization_eq_zero_of_not_prime _ hnp)
       let m : {p : ℕ+ | (p : ℕ).Prime} →₀ ℕ :=
         { support := f.support.attach.image fun q ↦
-            ⟨⟨q.1, (hq_prime_of_mem q.1 q.2).pos⟩, hq_prime_of_mem q.1 q.2⟩
+            ⟨⟨q.val, (hq_prime_of_mem q.val q.property).pos⟩, hq_prime_of_mem q.val q.property⟩
           toFun := fun p ↦ f (p : ℕ)
           mem_support_toFun := fun p ↦ by
             simp only [Finset.mem_image, Finset.mem_attach, true_and, Subtype.exists,
@@ -836,7 +841,7 @@ noncomputable def pnatArithmeticSemigroup : ArithmeticSemigroup ℕ+ where
           refine ⟨q', ?_, rfl⟩
           exact (m.mem_support_toFun q').mpr ((Finsupp.mem_support_iff (f := f)).mp hq)
       rw [hbij]
-      exact Nat.prod_factorization_pow_eq_self (Nat.ne_of_gt n.2)
+      exact Nat.prod_factorization_pow_eq_self (Nat.ne_of_gt n.property)
 
 /-- `pnatArithmeticSemigroup` satisfies Knopfmacher's Axiom A with `A = 1`, `δ = 1`, `η = 0`. -/
 theorem satisfiesAxiomA_pnat : pnatArithmeticSemigroup.SatisfiesAxiomA 1 1 0 := by
@@ -850,7 +855,7 @@ theorem satisfiesAxiomA_pnat : pnatArithmeticSemigroup.SatisfiesAxiomA 1 1 0 := 
       have hn_le : ((n : ℕ) : ℝ) ≤ x :=
         (ArithmeticSemigroup.mem_elemFinset (A := pnatArithmeticSemigroup)).mp hn
       have hle : (n : ℕ) ≤ ⌊x⌋₊ := Nat.le_floor hn_le
-      have hpos : 1 ≤ (n : ℕ) := n.2
+      have hpos : 1 ≤ (n : ℕ) := n.property
       refine ⟨(n : ℕ) - 1, by omega, PNat.eq ?_⟩
       change (n : ℕ) - 1 + 1 = (n : ℕ)
       omega

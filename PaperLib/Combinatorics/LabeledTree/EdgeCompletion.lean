@@ -59,6 +59,11 @@ Cayley's `n ^ (n - 2)` theorem in `PaperLib.Combinatorics.LabeledTree.Cayley`:
   `SimpleGraph.ncard_setOf_isTree_adj_adj_share_fin_five`,
   `SimpleGraph.ncard_setOf_isTree_adj_adj_disjoint_fin_five`,
   `SimpleGraph.exists_isTree_adj_adj_disjoint_fin_four`
+
+## References
+
+* John Byrne, Dheer Noal Desai, Michael Tait, *A general theorem in spectral extremal graph
+  theory*, arXiv:2401.07266 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -188,31 +193,31 @@ theorem mul_natCard_isTree_adj {V : Type*} [Finite V] {i j : V} (hij : i ≠ j) 
   have hV2 : 2 ≤ Fintype.card V := Fintype.one_lt_card
   rw [Nat.card_eq_fintype_card (α := V)]
   let E := (⊤ : SimpleGraph V).edgeFinset
-  let Pairs := {p : {T : SimpleGraph V // T.IsTree} × E // p.2.1 ∈ p.1.1.edgeSet}
+  let Pairs := {p : {T : SimpleGraph V // T.IsTree} × E // p.2.val ∈ p.1.val.edgeSet}
   have hleft : Nat.card Pairs =
       (Fintype.card V) ^ (Fintype.card V - 2) * (Fintype.card V - 1) := by
-    rw [← Nat.card_congr (Equiv.sigmaFiberEquiv (fun p : Pairs ↦ p.1.1)), Nat.card_sigma]
+    rw [← Nat.card_congr (Equiv.sigmaFiberEquiv (fun p : Pairs ↦ p.val.1)), Nat.card_sigma]
     have hfib : ∀ T : {T : SimpleGraph V // T.IsTree},
-        Nat.card {p : Pairs // p.1.1 = T} = Fintype.card V - 1 := by
+        Nat.card {p : Pairs // p.val.1 = T} = Fintype.card V - 1 := by
       intro T
-      let eT : {p : Pairs // p.1.1 = T} ≃ T.1.edgeFinset :=
+      let eT : {p : Pairs // p.val.1 = T} ≃ T.val.edgeFinset :=
         { toFun := fun ⟨⟨⟨T', e'⟩, he'⟩, hEq⟩ ↦
-            ⟨e'.1, mem_edgeFinset.mpr (by dsimp only at hEq; subst hEq; exact he')⟩
-          invFun := fun e ↦ ⟨⟨⟨T, ⟨e.1, mem_edgeFinset.mpr (edgeSet_mono le_top
-            (mem_edgeFinset.mp e.2))⟩⟩, mem_edgeFinset.mp e.2⟩, rfl⟩
+            ⟨e'.val, mem_edgeFinset.mpr (by dsimp only at hEq; subst hEq; exact he')⟩
+          invFun := fun e ↦ ⟨⟨⟨T, ⟨e.val, mem_edgeFinset.mpr (edgeSet_mono le_top
+            (mem_edgeFinset.mp e.property))⟩⟩, mem_edgeFinset.mp e.property⟩, rfl⟩
           left_inv := fun ⟨⟨⟨_, _⟩, _⟩, hEq⟩ ↦ by dsimp only at hEq; subst hEq; rfl
           right_inv := fun ⟨_, _⟩ ↦ rfl }
       rw [Nat.card_congr eT, Nat.card_eq_fintype_card, Fintype.card_coe]
-      have hedge := T.2.card_edgeFinset
+      have hedge := T.property.card_edgeFinset
       omega
     simp_rw [hfib]
     rw [Finset.sum_const, Finset.card_univ, smul_eq_mul, ← Nat.card_eq_fintype_card,
       natCard_isTree, Nat.card_eq_fintype_card]
   have hright : Nat.card Pairs =
       (Fintype.card V).choose 2 * Nat.card {T : SimpleGraph V // T.IsTree ∧ T.Adj i j} := by
-    rw [← Nat.card_congr (Equiv.sigmaFiberEquiv (fun p : Pairs ↦ p.1.2)), Nat.card_sigma]
+    rw [← Nat.card_congr (Equiv.sigmaFiberEquiv (fun p : Pairs ↦ p.val.2)), Nat.card_sigma]
     have hfib : ∀ e : E,
-        Nat.card {p : Pairs // p.1.2 = e} =
+        Nat.card {p : Pairs // p.val.2 = e} =
           Nat.card {T : SimpleGraph V // T.IsTree ∧ T.Adj i j} := by
       intro e
       rcases e with ⟨e1, he1⟩
@@ -220,16 +225,16 @@ theorem mul_natCard_isTree_adj {V : Type*} [Finite V] {i j : V} (hij : i ≠ j) 
       obtain ⟨⟨a, b⟩, hab_eq⟩ := Quot.exists_rep e1
       change s(a, b) = e1 at hab_eq
       have hab_ne : a ≠ b := by rw [← hab_eq, mem_edgeSet, top_adj] at he_top; exact he_top
-      let eP : {p : Pairs // p.1.2 = ⟨e1, he1⟩} ≃
+      let eP : {p : Pairs // p.val.2 = ⟨e1, he1⟩} ≃
           {T : SimpleGraph V // T.IsTree ∧ T.Adj a b} :=
-        { toFun := fun ⟨⟨⟨T', e'⟩, he'⟩, hEq⟩ ↦ ⟨T'.1, T'.2, by
+        { toFun := fun ⟨⟨⟨T', e'⟩, he'⟩, hEq⟩ ↦ ⟨T'.val, T'.property, by
             dsimp only at hEq
-            have he_val : e'.1 = s(a, b) := (congrArg Subtype.val hEq).trans hab_eq.symm
+            have he_val : e'.val = s(a, b) := (congrArg Subtype.val hEq).trans hab_eq.symm
             rw [he_val, mem_edgeSet] at he'
             exact he'⟩
           invFun := fun T ↦
-            have heT : e1 ∈ T.1.edgeSet := by simpa [← hab_eq] using T.2.2
-            ⟨⟨⟨⟨T.1, T.2.1⟩, ⟨e1, he1⟩⟩, heT⟩, rfl⟩
+            have heT : e1 ∈ T.val.edgeSet := by simpa [← hab_eq] using T.property.2
+            ⟨⟨⟨⟨T.val, T.property.1⟩, ⟨e1, he1⟩⟩, heT⟩, rfl⟩
           left_inv := fun ⟨⟨⟨_, _⟩, _⟩, hEq⟩ ↦ by dsimp only at hEq; subst hEq; rfl
           right_inv := fun ⟨_, _⟩ ↦ rfl }
       rw [Nat.card_congr eP, natCard_isTree_adj_eq hab_ne hij]
@@ -387,7 +392,7 @@ theorem sum_multinomial_mul_descFactorial {V : Type*} [Fintype V] [DecidableEq V
 theorem sum_isTree_ncard_neighborSet_mul_pred {V : Type*} [Fintype V]
     (hV : 2 ≤ Fintype.card V) (i : V) :
     ∑ᶠ T : {T : SimpleGraph V // T.IsTree},
-        (T.1.neighborSet i).ncard * ((T.1.neighborSet i).ncard - 1) =
+        (T.val.neighborSet i).ncard * ((T.val.neighborSet i).ncard - 1) =
       (Fintype.card V - 2) * (Fintype.card V - 3) * (Fintype.card V) ^ (Fintype.card V - 4) +
         2 * (Fintype.card V - 2) * (Fintype.card V) ^ (Fintype.card V - 3) := by
   classical
@@ -403,9 +408,9 @@ theorem sum_isTree_ncard_neighborSet_mul_pred {V : Type*} [Fintype V]
         fun v _ ↦ Finset.mem_univ v⟩⟩
   have hfib : ∀ f : Anti,
       {T : {T : SimpleGraph V // T.IsTree} // degMap T = f} ≃
-        {T : SimpleGraph V // T.IsTree ∧ ∀ v, (T.neighborSet v).ncard = f.1 v + 1} := fun f ↦
+        {T : SimpleGraph V // T.IsTree ∧ ∀ v, (T.neighborSet v).ncard = f.val v + 1} := fun f ↦
     { toFun := fun ⟨⟨T, hT⟩, hmap⟩ ↦ ⟨T, hT, fun v ↦ by
-        have hv : (T.neighborSet v).ncard - 1 = f.1 v := congrFun (congrArg Subtype.val hmap) v
+        have hv : (T.neighborSet v).ncard - 1 = f.val v := congrFun (congrArg Subtype.val hmap) v
         have hpos_v := hT.pos_ncard_neighborSet v
         omega⟩
       invFun := fun ⟨T, hT, hf⟩ ↦ ⟨⟨T, hT⟩, Subtype.ext <| funext fun v ↦ by
@@ -414,29 +419,30 @@ theorem sum_isTree_ncard_neighborSet_mul_pred {V : Type*} [Fintype V]
       right_inv := fun ⟨_, _, _⟩ ↦ rfl }
   have hsum_split :
       ∑ T : {T : SimpleGraph V // T.IsTree},
-          (T.1.neighborSet i).ncard * ((T.1.neighborSet i).ncard - 1) =
+          (T.val.neighborSet i).ncard * ((T.val.neighborSet i).ncard - 1) =
         ∑ f ∈ Finset.piAntidiag (Finset.univ : Finset V) (Fintype.card V - 2),
           Nat.multinomial Finset.univ f * ((f i + 1) * f i) := by
     rw [← Fintype.sum_equiv (Equiv.sigmaFiberEquiv degMap)
-      (fun p ↦ (p.2.1.1.neighborSet i).ncard * ((p.2.1.1.neighborSet i).ncard - 1))
-      (fun T ↦ (T.1.neighborSet i).ncard * ((T.1.neighborSet i).ncard - 1)) (fun _ ↦ rfl),
+      (fun p ↦ (p.2.val.val.neighborSet i).ncard * ((p.2.val.val.neighborSet i).ncard - 1))
+      (fun T ↦ (T.val.neighborSet i).ncard * ((T.val.neighborSet i).ncard - 1)) (fun _ ↦ rfl),
       Fintype.sum_sigma]
     have hterm : ∀ f : Anti,
         ∑ p : {T : {T : SimpleGraph V // T.IsTree} // degMap T = f},
-            (p.1.1.neighborSet i).ncard * ((p.1.1.neighborSet i).ncard - 1) =
-          Nat.multinomial Finset.univ f.1 * ((f.1 i + 1) * f.1 i) := by
+            (p.val.val.neighborSet i).ncard * ((p.val.val.neighborSet i).ncard - 1) =
+          Nat.multinomial Finset.univ f.val * ((f.val i + 1) * f.val i) := by
       intro f
       have hcongr : ∀ p : {T : {T : SimpleGraph V // T.IsTree} // degMap T = f},
-          (p.1.1.neighborSet i).ncard * ((p.1.1.neighborSet i).ncard - 1) =
-            (f.1 i + 1) * f.1 i := by
+          (p.val.val.neighborSet i).ncard * ((p.val.val.neighborSet i).ncard - 1) =
+            (f.val i + 1) * f.val i := by
         intro p
-        have hi : (p.1.1.neighborSet i).ncard - 1 = f.1 i := congrFun (congrArg Subtype.val p.2) i
-        have hpos_i := p.1.2.pos_ncard_neighborSet i
-        rw [show (p.1.1.neighborSet i).ncard = f.1 i + 1 by omega, Nat.add_sub_cancel]
+        have hi : (p.val.val.neighborSet i).ncard - 1 = f.val i :=
+            congrFun (congrArg Subtype.val p.property) i
+        have hpos_i := p.val.property.pos_ncard_neighborSet i
+        rw [show (p.val.val.neighborSet i).ncard = f.val i + 1 by omega, Nat.add_sub_cancel]
       simp_rw [hcongr]
       rw [Finset.sum_const, Finset.card_univ, smul_eq_mul, ← Nat.card_eq_fintype_card,
-        Nat.card_congr (hfib f), natCard_isTree_ncard_neighborSet_eq_succ hV f.1,
-        ite_eq_left_iff.mpr (fun h ↦ (h (Finset.mem_piAntidiag.mp f.2).1).elim)]
+        Nat.card_congr (hfib f), natCard_isTree_ncard_neighborSet_eq_succ hV f.val,
+        ite_eq_left_iff.mpr (fun h ↦ (h (Finset.mem_piAntidiag.mp f.property).1).elim)]
     simp_rw [hterm]
     exact Finset.sum_coe_sort
       (Finset.piAntidiag (Finset.univ : Finset V) (Fintype.card V - 2))
@@ -475,25 +481,25 @@ private lemma mul_natCard_isTree_adj_adj_share {V : Type*} [Finite V] {i j k : V
     omega
   rw [Nat.card_eq_fintype_card (α := V)]
   let Pairs := {p : {T : SimpleGraph V // T.IsTree} × (Finset.univ.erase i).offDiag //
-    p.1.1.Adj i p.2.1.1 ∧ p.1.1.Adj i p.2.1.2}
+    p.1.val.Adj i p.2.val.1 ∧ p.1.val.Adj i p.2.val.2}
   have hleft : Nat.card Pairs =
       ∑ T : {T : SimpleGraph V // T.IsTree},
-        (T.1.neighborSet i).ncard * ((T.1.neighborSet i).ncard - 1) := by
-    rw [← Nat.card_congr (Equiv.sigmaFiberEquiv (fun p : Pairs ↦ p.1.1)), Nat.card_sigma]
+        (T.val.neighborSet i).ncard * ((T.val.neighborSet i).ncard - 1) := by
+    rw [← Nat.card_congr (Equiv.sigmaFiberEquiv (fun p : Pairs ↦ p.val.1)), Nat.card_sigma]
     have hfib : ∀ T : {T : SimpleGraph V // T.IsTree},
-        Nat.card {p : Pairs // p.1.1 = T} =
-          (T.1.neighborSet i).ncard * ((T.1.neighborSet i).ncard - 1) := by
+        Nat.card {p : Pairs // p.val.1 = T} =
+          (T.val.neighborSet i).ncard * ((T.val.neighborSet i).ncard - 1) := by
       intro T
-      let eT : {p : Pairs // p.1.1 = T} ≃ (T.1.neighborFinset i).offDiag :=
-        { toFun := fun ⟨⟨⟨T', q'⟩, hq'⟩, hEq⟩ ↦ ⟨q'.1, Finset.mem_offDiag.mpr ⟨
-            (mem_neighborFinset T.1 i _).mpr (by dsimp only at hEq; subst hEq; exact hq'.1),
-            (mem_neighborFinset T.1 i _).mpr (by dsimp only at hEq; subst hEq; exact hq'.2),
-            (Finset.mem_offDiag.mp q'.2).2.2⟩⟩
+      let eT : {p : Pairs // p.val.1 = T} ≃ (T.val.neighborFinset i).offDiag :=
+        { toFun := fun ⟨⟨⟨T', q'⟩, hq'⟩, hEq⟩ ↦ ⟨q'.val, Finset.mem_offDiag.mpr ⟨
+            (mem_neighborFinset T.val i _).mpr (by dsimp only at hEq; subst hEq; exact hq'.1),
+            (mem_neighborFinset T.val i _).mpr (by dsimp only at hEq; subst hEq; exact hq'.2),
+            (Finset.mem_offDiag.mp q'.property).2.2⟩⟩
           invFun := fun q ↦
-            have hq := Finset.mem_offDiag.mp q.2
-            have hq1 : T.1.Adj i q.1.1 := (mem_neighborFinset T.1 i _).mp hq.1
-            have hq2 : T.1.Adj i q.1.2 := (mem_neighborFinset T.1 i _).mp hq.2.1
-            ⟨⟨⟨T, ⟨q.1, Finset.mem_offDiag.mpr
+            have hq := Finset.mem_offDiag.mp q.property
+            have hq1 : T.val.Adj i q.val.1 := (mem_neighborFinset T.val i _).mp hq.1
+            have hq2 : T.val.Adj i q.val.2 := (mem_neighborFinset T.val i _).mp hq.2.1
+            ⟨⟨⟨T, ⟨q.val, Finset.mem_offDiag.mpr
               ⟨Finset.mem_erase.mpr ⟨hq1.ne', Finset.mem_univ _⟩,
                Finset.mem_erase.mpr ⟨hq2.ne', Finset.mem_univ _⟩, hq.2.2⟩⟩⟩,
               ⟨hq1, hq2⟩⟩, rfl⟩
@@ -505,20 +511,20 @@ private lemma mul_natCard_isTree_adj_adj_share {V : Type*} [Finite V] {i j k : V
   have hright : Nat.card Pairs =
       (Fintype.card V - 1) * (Fintype.card V - 2) *
         Nat.card {T : SimpleGraph V // T.IsTree ∧ T.Adj i j ∧ T.Adj i k} := by
-    rw [← Nat.card_congr (Equiv.sigmaFiberEquiv (fun p : Pairs ↦ p.1.2)), Nat.card_sigma]
+    rw [← Nat.card_congr (Equiv.sigmaFiberEquiv (fun p : Pairs ↦ p.val.2)), Nat.card_sigma]
     have hfib : ∀ q : (Finset.univ.erase i).offDiag,
-        Nat.card {p : Pairs // p.1.2 = q} =
+        Nat.card {p : Pairs // p.val.2 = q} =
           Nat.card {T : SimpleGraph V // T.IsTree ∧ T.Adj i j ∧ T.Adj i k} := by
       intro q
-      have hq := Finset.mem_offDiag.mp q.2
-      have hji : i ≠ q.1.1 := (Finset.mem_erase.mp hq.1).1.symm
-      have hki : i ≠ q.1.2 := (Finset.mem_erase.mp hq.2.1).1.symm
-      let eQ : {p : Pairs // p.1.2 = q} ≃
-          {T : SimpleGraph V // T.IsTree ∧ T.Adj i q.1.1 ∧ T.Adj i q.1.2} :=
-        { toFun := fun ⟨⟨⟨T', q'⟩, hq'⟩, hEq⟩ ↦ ⟨T'.1, T'.2,
+      have hq := Finset.mem_offDiag.mp q.property
+      have hji : i ≠ q.val.1 := (Finset.mem_erase.mp hq.1).1.symm
+      have hki : i ≠ q.val.2 := (Finset.mem_erase.mp hq.2.1).1.symm
+      let eQ : {p : Pairs // p.val.2 = q} ≃
+          {T : SimpleGraph V // T.IsTree ∧ T.Adj i q.val.1 ∧ T.Adj i q.val.2} :=
+        { toFun := fun ⟨⟨⟨T', q'⟩, hq'⟩, hEq⟩ ↦ ⟨T'.val, T'.property,
             by dsimp only at hEq; subst hEq; exact hq'.1,
             by dsimp only at hEq; subst hEq; exact hq'.2⟩
-          invFun := fun T ↦ ⟨⟨⟨⟨T.1, T.2.1⟩, q⟩, ⟨T.2.2.1, T.2.2.2⟩⟩, rfl⟩
+          invFun := fun T ↦ ⟨⟨⟨⟨T.val, T.property.1⟩, q⟩, ⟨T.property.2.1, T.property.2.2⟩⟩, rfl⟩
           left_inv := fun ⟨⟨⟨_, _⟩, _⟩, hEq⟩ ↦ by dsimp only at hEq; subst hEq; rfl
           right_inv := fun ⟨_, _⟩ ↦ rfl }
       rw [Nat.card_congr eQ, natCard_isTree_adj_adj_share_eq hji hki hq.2.2 hij hik hjk]
@@ -612,7 +618,7 @@ private lemma exists_disjoint_endpoints {V : Type*} [DecidableEq V]
 
 private lemma card_share_edgePairs {V : Type*} [Fintype V] [DecidableEq V] :
     Fintype.card {q : (⊤ : SimpleGraph V).edgeFinset.offDiag //
-      ¬ Disjoint q.1.1.toFinset q.1.2.toFinset} =
+      ¬ Disjoint q.val.1.toFinset q.val.2.toFinset} =
       Fintype.card V * (Fintype.card V - 1) * (Fintype.card V - 2) := by
   let E := (⊤ : SimpleGraph V).edgeFinset
   let Triples := Σ u : V, (Finset.univ.erase u).offDiag
@@ -626,9 +632,9 @@ private lemma card_share_edgePairs {V : Type*} [Fintype V] [DecidableEq V] :
         ← Nat.mul_sub_one, Nat.sub_sub]
     simp_rw [hsub, Finset.sum_const, Finset.card_univ, smul_eq_mul, mul_assoc]
   rw [← htri]
-  let toShare : Triples → {q : E.offDiag // ¬ Disjoint q.1.1.toFinset q.1.2.toFinset} := fun t ↦
-    let u := t.1; let v := t.2.1.1; let w := t.2.1.2
-    have ht := Finset.mem_offDiag.mp t.2.2
+  let toShare : Triples → {q : E.offDiag // ¬ Disjoint q.val.1.toFinset q.val.2.toFinset} := fun t ↦
+    let u := t.1; let v := t.2.val.1; let w := t.2.val.2
+    have ht := Finset.mem_offDiag.mp t.2.property
     have huv : u ≠ v := (Finset.mem_erase.mp ht.1).1.symm
     have huw : u ≠ w := (Finset.mem_erase.mp ht.2.1).1.symm
     have he1 : s(u, v) ∈ E := mem_edgeFinset.mpr (by rw [mem_edgeSet, top_adj]; exact huv)
@@ -647,8 +653,8 @@ private lemma card_share_edgePairs {V : Type*} [Fintype V] [DecidableEq V] :
       have huv' : u' ≠ v' := (Finset.mem_erase.mp ht'_m.1).1.symm
       have huw' : u' ≠ w' := (Finset.mem_erase.mp ht'_m.2.1).1.symm
       have hvw' : v' ≠ w' := ht'_m.2.2
-      have hs1 : s(u, v) = s(u', v') := congrArg (fun x ↦ x.1.1.1) hEq
-      have hs2 : s(u, w) = s(u', w') := congrArg (fun x ↦ x.1.1.2) hEq
+      have hs1 : s(u, v) = s(u', v') := congrArg (fun x ↦ x.val.val.1) hEq
+      have hs2 : s(u, w) = s(u', w') := congrArg (fun x ↦ x.val.val.2) hEq
       rw [Sym2.eq_iff] at hs1 hs2
       rcases hs1 with ⟨rfl, rfl⟩ | ⟨h1, h2⟩ <;> rcases hs2 with ⟨h3, h4⟩ | ⟨h3, h4⟩
       · subst h4; rfl
@@ -667,10 +673,10 @@ private lemma card_share_edgePairs {V : Type*} [Fintype V] [DecidableEq V] :
 
 private lemma card_disj_edgePairs_mul_four {V : Type*} [Fintype V] [DecidableEq V] :
     4 * Fintype.card {q : (⊤ : SimpleGraph V).edgeFinset.offDiag //
-      Disjoint q.1.1.toFinset q.1.2.toFinset} =
+      Disjoint q.val.1.toFinset q.val.2.toFinset} =
       Fintype.card V * (Fintype.card V - 1) * (Fintype.card V - 2) * (Fintype.card V - 3) := by
   let E := (⊤ : SimpleGraph V).edgeFinset
-  let SDisj := {q : E.offDiag // Disjoint q.1.1.toFinset q.1.2.toFinset}
+  let SDisj := {q : E.offDiag // Disjoint q.val.1.toFinset q.val.2.toFinset}
   let proj : (Fin 4 ↪ V) → SDisj := fun f ↦
     have he1 : s(f 0, f 1) ∈ E := mem_edgeFinset.mpr (by
       rw [mem_edgeSet, top_adj]; exact f.injective.ne (by decide))
@@ -691,9 +697,9 @@ private lemma card_disj_edgePairs_mul_four {V : Type*} [Fintype V] [DecidableEq 
     ⟨⟨(s(f 0, f 1), s(f 2, f 3)), Finset.mem_offDiag.mpr ⟨he1, he2, hne⟩⟩, hdisj⟩
   have hfib_card : ∀ q : SDisj, Fintype.card {f : Fin 4 ↪ V // proj f = q} = 4 := by
     intro q
-    have hq := Finset.mem_offDiag.mp q.1.2
+    have hq := Finset.mem_offDiag.mp q.val.property
     obtain ⟨a, b, c, d, hab, hac, had, hbc, hbd, hcd, he1, he2⟩ := exists_disjoint_endpoints
-      (not_isDiag_of_mem_edgeFinset hq.1) (not_isDiag_of_mem_edgeFinset hq.2.1) q.2
+      (not_isDiag_of_mem_edgeFinset hq.1) (not_isDiag_of_mem_edgeFinset hq.2.1) q.property
     have hbool : Fintype.card (Bool × Bool) = 4 := by decide
     conv_rhs => rw [← hbool]
     let toFib : Bool × Bool → {f : Fin 4 ↪ V // proj f = q} := fun ⟨b1, b2⟩ ↦
@@ -708,8 +714,8 @@ private lemma card_disj_edgePairs_mul_four {V : Type*} [Fintype V] [DecidableEq 
     have hbij : Function.Bijective toFib := by
       constructor
       · rintro ⟨x1, x2⟩ ⟨y1, y2⟩ hEq
-        have hfun : ∀ m : Fin 4, (toFib (x1, x2)).1 m = (toFib (y1, y2)).1 m :=
-          fun m ↦ congrArg (fun z : {f : Fin 4 ↪ V // proj f = q} ↦ z.1 m) hEq
+        have hfun : ∀ m : Fin 4, (toFib (x1, x2)).val m = (toFib (y1, y2)).val m :=
+          fun m ↦ congrArg (fun z : {f : Fin 4 ↪ V // proj f = q} ↦ z.val m) hEq
         have h0 := hfun 0
         have h2' := hfun 2
         dsimp only [toFib, Function.Embedding.coeFn_mk] at h0 h2'
@@ -718,9 +724,9 @@ private lemma card_disj_edgePairs_mul_four {V : Type*} [Fintype V] [DecidableEq 
             exact absurd h2' hcd | exact absurd h2'.symm hcd
       · rintro ⟨f, hf⟩
         have hs1 : s(f 0, f 1) = s(a, b) := by
-          have := congrArg (fun x : SDisj ↦ x.1.1.1) hf; simpa [proj, he1] using this
+          have := congrArg (fun x : SDisj ↦ x.val.val.1) hf; simpa [proj, he1] using this
         have hs2 : s(f 2, f 3) = s(c, d) := by
-          have := congrArg (fun x : SDisj ↦ x.1.1.2) hf; simpa [proj, he2] using this
+          have := congrArg (fun x : SDisj ↦ x.val.val.2) hf; simpa [proj, he2] using this
         rw [Sym2.eq_iff] at hs1 hs2
         rcases hs1 with ⟨h0, h1⟩ | ⟨h0, h1⟩ <;> rcases hs2 with ⟨h2', h3⟩ | ⟨h2', h3⟩
         · exact ⟨(false, false), Subtype.ext (Function.Embedding.ext fun m ↦ by
@@ -760,81 +766,81 @@ theorem natCard_isTree_adj_adj_disjoint {V : Type*} [Finite V] {i j k l : V}
   rw [Nat.card_eq_fintype_card (α := V)]
   let E := (⊤ : SimpleGraph V).edgeFinset
   let Pairs := {p : {T : SimpleGraph V // T.IsTree} × E.offDiag //
-    p.2.1.1 ∈ p.1.1.edgeSet ∧ p.2.1.2 ∈ p.1.1.edgeSet}
+    p.2.val.1 ∈ p.1.val.edgeSet ∧ p.2.val.2 ∈ p.1.val.edgeSet}
   have hleft : Nat.card Pairs =
       (Fintype.card V) ^ (Fintype.card V - 2) *
         ((Fintype.card V - 1) * (Fintype.card V - 2)) := by
-    rw [← Nat.card_congr (Equiv.sigmaFiberEquiv (fun p : Pairs ↦ p.1.1)), Nat.card_sigma]
+    rw [← Nat.card_congr (Equiv.sigmaFiberEquiv (fun p : Pairs ↦ p.val.1)), Nat.card_sigma]
     have hfib : ∀ T : {T : SimpleGraph V // T.IsTree},
-        Nat.card {p : Pairs // p.1.1 = T} = (Fintype.card V - 1) * (Fintype.card V - 2) := by
+        Nat.card {p : Pairs // p.val.1 = T} = (Fintype.card V - 1) * (Fintype.card V - 2) := by
       intro T
-      let eT : {p : Pairs // p.1.1 = T} ≃ (T.1.edgeFinset).offDiag :=
-        { toFun := fun ⟨⟨⟨T', q'⟩, hq'⟩, hEq⟩ ↦ ⟨q'.1, Finset.mem_offDiag.mpr ⟨
+      let eT : {p : Pairs // p.val.1 = T} ≃ (T.val.edgeFinset).offDiag :=
+        { toFun := fun ⟨⟨⟨T', q'⟩, hq'⟩, hEq⟩ ↦ ⟨q'.val, Finset.mem_offDiag.mpr ⟨
             mem_edgeFinset.mpr (by dsimp only at hEq; subst hEq; exact hq'.1),
             mem_edgeFinset.mpr (by dsimp only at hEq; subst hEq; exact hq'.2),
-            (Finset.mem_offDiag.mp q'.2).2.2⟩⟩
+            (Finset.mem_offDiag.mp q'.property).2.2⟩⟩
           invFun := fun q ↦
-            have hq := Finset.mem_offDiag.mp q.2
-            have hq1 : q.1.1 ∈ E :=
+            have hq := Finset.mem_offDiag.mp q.property
+            have hq1 : q.val.1 ∈ E :=
               mem_edgeFinset.mpr (edgeSet_mono le_top (mem_edgeFinset.mp hq.1))
-            have hq2 : q.1.2 ∈ E :=
+            have hq2 : q.val.2 ∈ E :=
               mem_edgeFinset.mpr (edgeSet_mono le_top (mem_edgeFinset.mp hq.2.1))
-            ⟨⟨⟨T, ⟨q.1, Finset.mem_offDiag.mpr ⟨hq1, hq2, hq.2.2⟩⟩⟩,
+            ⟨⟨⟨T, ⟨q.val, Finset.mem_offDiag.mpr ⟨hq1, hq2, hq.2.2⟩⟩⟩,
               ⟨mem_edgeFinset.mp hq.1, mem_edgeFinset.mp hq.2.1⟩⟩, rfl⟩
           left_inv := fun ⟨⟨⟨_, _⟩, _⟩, hEq⟩ ↦ by dsimp only at hEq; subst hEq; rfl
           right_inv := fun ⟨_, _⟩ ↦ rfl }
       rw [Nat.card_congr eT, Nat.card_eq_fintype_card, Fintype.card_coe, Finset.offDiag_card]
-      have hedge := T.2.card_edgeFinset
-      have hcardE : T.1.edgeFinset.card = Fintype.card V - 1 := by omega
+      have hedge := T.property.card_edgeFinset
+      have hcardE : T.val.edgeFinset.card = Fintype.card V - 1 := by omega
       rw [hcardE, ← Nat.mul_sub_one, Nat.sub_sub]
     simp_rw [hfib]
     rw [Finset.sum_const, Finset.card_univ, smul_eq_mul, ← Nat.card_eq_fintype_card,
       natCard_isTree, Nat.card_eq_fintype_card]
-  let SShare := {q : E.offDiag // ¬ Disjoint q.1.1.toFinset q.1.2.toFinset}
-  let SDisj := {q : E.offDiag // Disjoint q.1.1.toFinset q.1.2.toFinset}
+  let SShare := {q : E.offDiag // ¬ Disjoint q.val.1.toFinset q.val.2.toFinset}
+  let SDisj := {q : E.offDiag // Disjoint q.val.1.toFinset q.val.2.toFinset}
   have hsum_pairs : Nat.card Pairs =
       (∑ _q : SShare, 3 * (Fintype.card V) ^ (Fintype.card V - 4)) +
         (∑ _q : SDisj, Nat.card {T : SimpleGraph V // T.IsTree ∧ T.Adj i j ∧ T.Adj k l}) := by
-    rw [← Nat.card_congr (Equiv.sigmaFiberEquiv (fun p : Pairs ↦ p.1.2)), Nat.card_sigma]
+    rw [← Nat.card_congr (Equiv.sigmaFiberEquiv (fun p : Pairs ↦ p.val.2)), Nat.card_sigma]
     have hfib_edge : ∀ (q : E.offDiag) {a b c d : V}
-        (he1 : q.1.1 = s(a, b)) (he2 : q.1.2 = s(c, d)),
-        {p : Pairs // p.1.2 = q} ≃
+        (he1 : q.val.1 = s(a, b)) (he2 : q.val.2 = s(c, d)),
+        {p : Pairs // p.val.2 = q} ≃
           {T : SimpleGraph V // T.IsTree ∧ T.Adj a b ∧ T.Adj c d} := fun q {_ _ _ _} he1 he2 ↦
-      { toFun := fun ⟨⟨⟨T', q'⟩, hq'⟩, hEq⟩ ↦ ⟨T'.1, T'.2,
+      { toFun := fun ⟨⟨⟨T', q'⟩, hq'⟩, hEq⟩ ↦ ⟨T'.val, T'.property,
           by dsimp only at hEq; subst hEq; rw [he1, mem_edgeSet] at hq'; exact hq'.1,
           by dsimp only at hEq; subst hEq; rw [he2, mem_edgeSet] at hq'; exact hq'.2⟩
-        invFun := fun T ↦ ⟨⟨⟨⟨T.1, T.2.1⟩, q⟩,
-          ⟨by rw [he1, mem_edgeSet]; exact T.2.2.1,
-           by rw [he2, mem_edgeSet]; exact T.2.2.2⟩⟩, rfl⟩
+        invFun := fun T ↦ ⟨⟨⟨⟨T.val, T.property.1⟩, q⟩,
+          ⟨by rw [he1, mem_edgeSet]; exact T.property.2.1,
+           by rw [he2, mem_edgeSet]; exact T.property.2.2⟩⟩, rfl⟩
         left_inv := fun ⟨⟨⟨_, _⟩, _⟩, hEq⟩ ↦ by dsimp only at hEq; subst hEq; rfl
         right_inv := fun ⟨_, _⟩ ↦ rfl }
-    have hfib_share : ∀ q : E.offDiag, ¬ Disjoint q.1.1.toFinset q.1.2.toFinset →
-        Nat.card {p : Pairs // p.1.2 = q} = 3 * (Fintype.card V) ^ (Fintype.card V - 4) := by
+    have hfib_share : ∀ q : E.offDiag, ¬ Disjoint q.val.1.toFinset q.val.2.toFinset →
+        Nat.card {p : Pairs // p.val.2 = q} = 3 * (Fintype.card V) ^ (Fintype.card V - 4) := by
       intro q hnd
-      have hq := Finset.mem_offDiag.mp q.2
+      have hq := Finset.mem_offDiag.mp q.property
       obtain ⟨u, v, w, huv, huw, hvw, he1, he2⟩ := exists_share_vertex_of_not_disjoint
         (not_isDiag_of_mem_edgeFinset hq.1) (not_isDiag_of_mem_edgeFinset hq.2.1) hq.2.2 hnd
       rw [Nat.card_congr (hfib_edge q he1 he2),
         natCard_isTree_adj_adj_share (by rw [Nat.card_eq_fintype_card]; exact hV4) huv huw hvw,
         Nat.card_eq_fintype_card]
-    have hfib_disj : ∀ q : E.offDiag, Disjoint q.1.1.toFinset q.1.2.toFinset →
-        Nat.card {p : Pairs // p.1.2 = q} =
+    have hfib_disj : ∀ q : E.offDiag, Disjoint q.val.1.toFinset q.val.2.toFinset →
+        Nat.card {p : Pairs // p.val.2 = q} =
           Nat.card {T : SimpleGraph V // T.IsTree ∧ T.Adj i j ∧ T.Adj k l} := by
       intro q hdisj
-      have hq := Finset.mem_offDiag.mp q.2
+      have hq := Finset.mem_offDiag.mp q.property
       obtain ⟨a, b, c, d, hab, hac, had, hbc, hbd, hcd, he1, he2⟩ := exists_disjoint_endpoints
         (not_isDiag_of_mem_edgeFinset hq.1) (not_isDiag_of_mem_edgeFinset hq.2.1) hdisj
       rw [Nat.card_congr (hfib_edge q he1 he2),
         natCard_isTree_adj_adj_disjoint_eq hab hac had hbc hbd hcd hij hik hil hjk hjl hkl]
-    have hsplit_eq : (∑ q : E.offDiag, Nat.card {p : Pairs // p.1.2 = q}) =
-        (∑ q : SShare, Nat.card {p : Pairs // p.1.2 = q.1}) +
-          (∑ q : SDisj, Nat.card {p : Pairs // p.1.2 = q.1}) := by
+    have hsplit_eq : (∑ q : E.offDiag, Nat.card {p : Pairs // p.val.2 = q}) =
+        (∑ q : SShare, Nat.card {p : Pairs // p.val.2 = q.val}) +
+          (∑ q : SDisj, Nat.card {p : Pairs // p.val.2 = q.val}) := by
       rw [add_comm, ← Fintype.sum_subtype_add_sum_subtype
-        (fun q : E.offDiag ↦ Disjoint q.1.1.toFinset q.1.2.toFinset)]
+        (fun q : E.offDiag ↦ Disjoint q.val.1.toFinset q.val.2.toFinset)]
     rw [hsplit_eq]
     congr 1
-    · exact Finset.sum_congr rfl fun q _ ↦ hfib_share q.1 q.2
-    · exact Finset.sum_congr rfl fun q _ ↦ hfib_disj q.1 q.2
+    · exact Finset.sum_congr rfl fun q _ ↦ hfib_share q.val q.property
+    · exact Finset.sum_congr rfl fun q _ ↦ hfib_disj q.val q.property
   rw [hleft, Finset.sum_const, Finset.card_univ, smul_eq_mul, card_share_edgePairs,
     Finset.sum_const, Finset.card_univ, smul_eq_mul] at hsum_pairs
   have hscaled := congrArg (4 * ·) hsum_pairs

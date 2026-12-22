@@ -72,11 +72,11 @@ private theorem coe_orderIsoIic_apply (n : ℕ) (i : Fin (n + 1)) :
   rw [Finset.coe_orderIsoOfFin_apply]
   symm
   exact congrFun (Finset.orderEmbOfFin_unique (by simp)
-    (fun j ↦ mem_Iic.2 (Nat.le_of_lt_succ j.2)) Fin.val_strictMono) i
+    (fun j ↦ mem_Iic.2 (Nat.le_of_lt_succ j.isLt)) Fin.val_strictMono) i
 
 @[simp]
 private theorem iicEquivFin_apply (n : ℕ) (u : ↥(Iic n) → α) (i : Fin (n + 1)) :
-    iicEquivFin (α := α) n u i = u ⟨i.1, mem_Iic.2 (Nat.lt_succ_iff.1 i.2)⟩ := by
+    iicEquivFin (α := α) n u i = u ⟨i.val, mem_Iic.2 (Nat.lt_succ_iff.1 i.isLt)⟩ := by
   change u ((Iic n).orderIsoOfFin (k := n + 1) (by simp) i) = _
   congr 1; ext; exact coe_orderIsoIic_apply n i
 
@@ -157,8 +157,8 @@ theorem inhomogMarkovLaw_map_eval_zero : (inhomogMarkovLaw ν κ).map (fun x ↦
 the prefix `(x 0, …, x n)` and `x (n + 1)` under `inhomogMarkovLaw ν κ` is the prefix law
 extended by one `κ n`-step out of the last prefix coordinate. -/
 theorem inhomogMarkovLaw_map_prefix_succ_eq_compProd [SFinite ν] (n : ℕ) :
-    (inhomogMarkovLaw ν κ).map (fun x ↦ ((fun i : Fin (n + 1) ↦ x i.1), x (n + 1))) =
-      ((inhomogMarkovLaw ν κ).map fun x (i : Fin (n + 1)) ↦ x i.1) ⊗ₘ
+    (inhomogMarkovLaw ν κ).map (fun x ↦ ((fun i : Fin (n + 1) ↦ x i.val), x (n + 1))) =
+      ((inhomogMarkovLaw ν κ).map fun x (i : Fin (n + 1)) ↦ x i.val) ⊗ₘ
         (κ n).comap (fun w : Fin (n + 1) → α ↦ w (Fin.last n))
           (measurable_pi_apply (Fin.last n)) := by
   have he : Measurable (iicEquivFin (α := α) n) := (iicEquivFin (α := α) n).measurable
@@ -166,7 +166,7 @@ theorem inhomogMarkovLaw_map_prefix_succ_eq_compProd [SFinite ν] (n : ℕ) :
       ((κ n).comap (fun w : Fin (n + 1) → α ↦ w (Fin.last n))
         (measurable_pi_apply (Fin.last n))).comap (iicEquivFin (α := α) n) he := by
     ext u s _; simp [inhomogStepKernel_apply, Kernel.comap_apply, iicEquivFin_apply]
-  calc (inhomogMarkovLaw ν κ).map (fun x ↦ ((fun i : Fin (n + 1) ↦ x i.1), x (n + 1)))
+  calc (inhomogMarkovLaw ν κ).map (fun x ↦ ((fun i : Fin (n + 1) ↦ x i.val), x (n + 1)))
       = ((inhomogMarkovLaw ν κ).map (fun x ↦ (frestrictLe n x, x (n + 1)))).map
           (Prod.map (iicEquivFin (α := α) n) id) := by
         rw [Measure.map_map (he.prodMap measurable_id) (by fun_prop)]
@@ -192,14 +192,14 @@ theorem inhomogMarkovLaw_map_pair_succ [SFinite ν] (n : ℕ) :
       ((inhomogMarkovLaw ν κ).map fun x ↦ x n) ⊗ₘ κ n := by
   have hlast : Measurable fun w : Fin (n + 1) → α ↦ w (Fin.last n) := measurable_pi_apply _
   calc (inhomogMarkovLaw ν κ).map (fun x ↦ (x n, x (n + 1)))
-      = ((inhomogMarkovLaw ν κ).map fun x ↦ ((fun i : Fin (n + 1) ↦ x i.1), x (n + 1))).map
+      = ((inhomogMarkovLaw ν κ).map fun x ↦ ((fun i : Fin (n + 1) ↦ x i.val), x (n + 1))).map
           (Prod.map (fun w : Fin (n + 1) → α ↦ w (Fin.last n)) id) := by
         rw [Measure.map_map (hlast.prodMap measurable_id) (by fun_prop)]; rfl
-    _ = (((inhomogMarkovLaw ν κ).map fun x (i : Fin (n + 1)) ↦ x i.1) ⊗ₘ
+    _ = (((inhomogMarkovLaw ν κ).map fun x (i : Fin (n + 1)) ↦ x i.val) ⊗ₘ
           (κ n).comap (fun w : Fin (n + 1) → α ↦ w (Fin.last n)) hlast).map
           (Prod.map (fun w : Fin (n + 1) → α ↦ w (Fin.last n)) id) := by
         rw [inhomogMarkovLaw_map_prefix_succ_eq_compProd]
-    _ = ((inhomogMarkovLaw ν κ).map fun x (i : Fin (n + 1)) ↦ x i.1).map
+    _ = ((inhomogMarkovLaw ν κ).map fun x (i : Fin (n + 1)) ↦ x i.val).map
           (fun w : Fin (n + 1) → α ↦ w (Fin.last n)) ⊗ₘ κ n :=
         Measure.map_prodMap_compProd_comap _ _ hlast
     _ = _ := by rw [Measure.map_map hlast (by fun_prop)]; rfl
@@ -236,11 +236,11 @@ equals the initial weight of `w 0` times the product of the step transition weig
 `κ i.1 (w i.castSucc) {w i.succ}`. -/
 theorem inhomogMarkovLaw_map_prefix_apply_singleton [SFinite ν]
     [MeasurableSingletonClass α] (n : ℕ) (w : Fin (n + 1) → α) :
-    ((inhomogMarkovLaw ν κ).map fun x (i : Fin (n + 1)) ↦ x i.1) {w} =
-      ν {w 0} * ∏ i : Fin n, κ i.1 (w i.castSucc) {w i.succ} := by
+    ((inhomogMarkovLaw ν κ).map fun x (i : Fin (n + 1)) ↦ x i.val) {w} =
+      ν {w 0} * ∏ i : Fin n, κ i.val (w i.castSucc) {w i.succ} := by
   induction n with
   | zero =>
-    have hc : (fun (x : ℕ → α) (i : Fin 1) ↦ x i.1) =
+    have hc : (fun (x : ℕ → α) (i : Fin 1) ↦ x i.val) =
         (fun (a : α) (_ : Fin 1) ↦ a) ∘ (fun x : ℕ → α ↦ x 0) := by funext x i; simp
     have hpre : (fun (a : α) (_ : Fin 1) ↦ a) ⁻¹' {w} = {w 0} := by
       ext a; simp only [Set.mem_preimage, Set.mem_singleton_iff, funext_iff]
@@ -249,8 +249,8 @@ theorem inhomogMarkovLaw_map_prefix_apply_singleton [SFinite ν]
       Measure.map_apply (by fun_prop) (measurableSet_singleton w), hpre]
     simp
   | succ n ih =>
-    have hpre : (fun (x : ℕ → α) (i : Fin (n + 2)) ↦ x i.1) ⁻¹' {w} =
-        (fun x : ℕ → α ↦ ((fun i : Fin (n + 1) ↦ x i.1), x (n + 1))) ⁻¹'
+    have hpre : (fun (x : ℕ → α) (i : Fin (n + 2)) ↦ x i.val) ⁻¹' {w} =
+        (fun x : ℕ → α ↦ ((fun i : Fin (n + 1) ↦ x i.val), x (n + 1))) ⁻¹'
           {(Fin.init w, w (Fin.last (n + 1)))} := by
       ext x; simp only [Set.mem_preimage, Set.mem_singleton_iff, Prod.mk.injEq, funext_iff]
       exact ⟨fun h ↦ ⟨fun i ↦ h i.castSucc, h (Fin.last (n + 1))⟩,
@@ -270,7 +270,7 @@ theorem inhomogMarkovLaw_map_prefix_apply_singleton [SFinite ν]
 theorem inhomogMarkovLaw_prefixLaw_singleton [SFinite ν]
     [MeasurableSingletonClass α] (n : ℕ) (w : Fin (n + 1) → α) :
     prefixLaw (inhomogMarkovLaw ν κ) (fun i x ↦ x i) (n + 1) {w} =
-      ν {w 0} * ∏ i : Fin n, κ i.1 (w i.castSucc) {w i.succ} := by
+      ν {w 0} * ∏ i : Fin n, κ i.val (w i.castSucc) {w i.succ} := by
   rw [prefixLaw_def, blockLaw_def]; exact inhomogMarkovLaw_map_prefix_apply_singleton ν κ n w
 
 private theorem map_comp_eq_of_map_eq {β γ δ : Type*} [MeasurableSpace β] [MeasurableSpace γ]
@@ -283,25 +283,25 @@ measure on `ℕ → α` with time-`0` marginal `ν` satisfying the prefix–succ
 recursion equals `inhomogMarkovLaw ν κ`. -/
 theorem Measure.eq_inhomogMarkovLaw [IsFiniteMeasure ν]
     {μ : Measure (ℕ → α)} (h₀ : μ.map (fun x ↦ x 0) = ν)
-    (hstep : ∀ n, μ.map (fun x ↦ ((fun i : Fin (n + 1) ↦ x i.1), x (n + 1))) =
-      (μ.map fun x (i : Fin (n + 1)) ↦ x i.1) ⊗ₘ
+    (hstep : ∀ n, μ.map (fun x ↦ ((fun i : Fin (n + 1) ↦ x i.val), x (n + 1))) =
+      (μ.map fun x (i : Fin (n + 1)) ↦ x i.val) ⊗ₘ
         (κ n).comap (fun w : Fin (n + 1) → α ↦ w (Fin.last n))
           (measurable_pi_apply (Fin.last n))) :
     μ = inhomogMarkovLaw ν κ := by
-  have hpre : ∀ n : ℕ, μ.map (fun x (i : Fin (n + 1)) ↦ x i.1) =
-      (inhomogMarkovLaw ν κ).map (fun x (i : Fin (n + 1)) ↦ x i.1) := by
+  have hpre : ∀ n : ℕ, μ.map (fun x (i : Fin (n + 1)) ↦ x i.val) =
+      (inhomogMarkovLaw ν κ).map (fun x (i : Fin (n + 1)) ↦ x i.val) := by
     intro n; induction n with
     | zero =>
-      have hc : (fun (x : ℕ → α) (i : Fin 1) ↦ x i.1) =
+      have hc : (fun (x : ℕ → α) (i : Fin 1) ↦ x i.val) =
           (fun (a : α) (_ : Fin 1) ↦ a) ∘ (fun x : ℕ → α ↦ x 0) := by
         funext x i; simp [Fin.fin_one_eq_zero i]
       rw [hc]
       exact map_comp_eq_of_map_eq (by fun_prop) (by fun_prop)
         (h₀.trans (inhomogMarkovLaw_map_eval_zero ν κ).symm)
     | succ n ih =>
-      have hc : (fun (x : ℕ → α) (i : Fin (n + 2)) ↦ x i.1) =
+      have hc : (fun (x : ℕ → α) (i : Fin (n + 2)) ↦ x i.val) =
           (fun p : (Fin (n + 1) → α) × α ↦ Fin.snoc p.1 p.2) ∘
-            (fun x : ℕ → α ↦ ((fun i : Fin (n + 1) ↦ x i.1), x (n + 1))) := by
+            (fun x : ℕ → α ↦ ((fun i : Fin (n + 1) ↦ x i.val), x (n + 1))) := by
         funext x i; refine Fin.lastCases ?_ (fun j ↦ ?_) i <;> simp
       have hsnoc : Measurable
           fun p : (Fin (n + 1) → α) × α ↦ (Fin.snoc p.1 p.2 : Fin (n + 2) → α) :=
@@ -311,7 +311,7 @@ theorem Measure.eq_inhomogMarkovLaw [IsFiniteMeasure ν]
       rw [hstep, ih, inhomogMarkovLaw_map_prefix_succ_eq_compProd]
   refine (measure_eq_of_prefixProj_map_eq fun n ↦ ?_).symm
   have hc : prefixProj α n = (fun (w : Fin (n + 1) → α) (i : Fin n) ↦ w i.castSucc) ∘
-      (fun x (i : Fin (n + 1)) ↦ x i.1) := by funext x i; simp
+      (fun x (i : Fin (n + 1)) ↦ x i.val) := by funext x i; simp
   rw [hc]; exact map_comp_eq_of_map_eq (by fun_prop) (by fun_prop) (hpre n).symm
 
 /-- **Coincidence with homogeneous path law**: for a finite initial measure `ν` and a constant
@@ -347,9 +347,9 @@ theorem hasLaw_inhomogMarkovLaw_iff [IsFiniteMeasure ν]
     rw [pathLaw_def, AEMeasurable.map_map_of_aemeasurable (measurable_pi_apply 0).aemeasurable hY]
     rfl
   have hstep : ∀ n, μ.map (fun ω ↦ ((fun i : Fin (n + 1) ↦ X i ω), X (n + 1) ω)) =
-      (pathLaw μ X).map fun x ↦ ((fun i : Fin (n + 1) ↦ x i.1), x (n + 1)) := fun n ↦ by
+      (pathLaw μ X).map fun x ↦ ((fun i : Fin (n + 1) ↦ x i.val), x (n + 1)) := fun n ↦ by
     rw [pathLaw_def, AEMeasurable.map_map_of_aemeasurable
-      (g := fun x : ℕ → α ↦ ((fun i : Fin (n + 1) ↦ x i.1), x (n + 1))) (by fun_prop) hY]
+      (g := fun x : ℕ → α ↦ ((fun i : Fin (n + 1) ↦ x i.val), x (n + 1))) (by fun_prop) hY]
     rfl
   simp only [h₀, hstep, hpre]
   refine ⟨fun h ↦ ?_, fun h ↦ ⟨hY, Measure.eq_inhomogMarkovLaw ν κ h.1 h.2⟩⟩
@@ -366,7 +366,7 @@ theorem hasLaw_inhomogMarkovLaw_iff_prefixLaw_singleton [IsFiniteMeasure ν]
     (hX : ∀ n, AEMeasurable (X n) μ) :
     HasLaw (fun ω n ↦ X n ω) (inhomogMarkovLaw ν κ) μ ↔
       ∀ (n : ℕ) (w : Fin (n + 1) → α), prefixLaw μ X (n + 1) {w} =
-        ν {w 0} * ∏ i : Fin n, κ i.1 (w i.castSucc) {w i.succ} := by
+        ν {w 0} * ∏ i : Fin n, κ i.val (w i.castSucc) {w i.succ} := by
   have hchain : ∀ n, prefixLaw (inhomogMarkovLaw ν κ) (fun i x ↦ x i) n =
       (inhomogMarkovLaw ν κ).map (prefixProj α n) := fun n ↦ by
     rw [← map_prefixProj_pathLaw (X := fun i (x : ℕ → α) ↦ x i) _ measurable_id.aemeasurable,
@@ -378,7 +378,7 @@ theorem hasLaw_inhomogMarkovLaw_iff_prefixLaw_singleton [IsFiniteMeasure ν]
       prefixLaw μ X (n + 1) = prefixLaw (inhomogMarkovLaw ν κ) (fun i x ↦ x i) (n + 1) :=
     fun n ↦ Measure.ext_of_singleton fun w ↦ by rw [h n w, inhomogMarkovLaw_prefixLaw_singleton]
   refine (measure_eq_of_prefixProj_map_eq fun n ↦ ?_).symm
-  have hcoord : ∀ i : Fin (n + 1), AEMeasurable (fun x : ℕ → α ↦ x i.1) (inhomogMarkovLaw ν κ) :=
+  have hcoord : ∀ i : Fin (n + 1), AEMeasurable (fun x : ℕ → α ↦ x i.val) (inhomogMarkovLaw ν κ) :=
     fun i ↦ (measurable_pi_apply _).aemeasurable
   rw [← hchain, ← pathLaw_def, map_prefixProj_pathLaw μ (AEMeasurable.of_eval hX)]
   calc prefixLaw (inhomogMarkovLaw ν κ) (fun i x ↦ x i) n
@@ -386,7 +386,7 @@ theorem hasLaw_inhomogMarkovLaw_iff_prefixLaw_singleton [IsFiniteMeasure ν]
           fun x i ↦ x (Fin.castLE (Nat.le_succ n) i) :=
         (map_prefixLaw_castLE _ (Nat.le_succ n) hcoord).symm
     _ = (prefixLaw μ X (n + 1)).map fun x i ↦ x (Fin.castLE (Nat.le_succ n) i) := by rw [hsucc]
-    _ = prefixLaw μ X n := map_prefixLaw_castLE μ (Nat.le_succ n) fun i ↦ hX i.1
+    _ = prefixLaw μ X n := map_prefixLaw_castLE μ (Nat.le_succ n) fun i ↦ hX i.val
 
 /-- **One-step Markov property for past events on path space**: for an s-finite initial measure `ν`,
 any `Filtration.piLE n`-measurable event `B`, and any measurable `C : Set α`,
@@ -397,10 +397,10 @@ theorem inhomogMarkovLaw_inter_preimage_eval_succ [SFinite ν] (n : ℕ)
     inhomogMarkovLaw ν κ (B ∩ (fun x ↦ x (n + 1)) ⁻¹' C) =
       ∫⁻ x in B, κ n (x n) C ∂inhomogMarkovLaw ν κ := by
   rw [Filtration.piLE_eq_comap_prefix] at hB; obtain ⟨A, hA, rfl⟩ := hB
-  have hpre : Measurable fun x : ℕ → α ↦ fun i : Fin (n + 1) ↦ x i.1 := by fun_prop
-  have hfib : (fun (x : ℕ → α) (i : Fin (n + 1)) ↦ x i.1) ⁻¹' A ∩
+  have hpre : Measurable fun x : ℕ → α ↦ fun i : Fin (n + 1) ↦ x i.val := by fun_prop
+  have hfib : (fun (x : ℕ → α) (i : Fin (n + 1)) ↦ x i.val) ⁻¹' A ∩
       (fun x : ℕ → α ↦ x (n + 1)) ⁻¹' C =
-      (fun x : ℕ → α ↦ ((fun i : Fin (n + 1) ↦ x i.1), x (n + 1))) ⁻¹' (A ×ˢ C) := rfl
+      (fun x : ℕ → α ↦ ((fun i : Fin (n + 1) ↦ x i.val), x (n + 1))) ⁻¹' (A ×ˢ C) := rfl
   rw [hfib, ← Measure.map_apply (hpre.prodMk (measurable_pi_apply _)) (hA.prod hC),
     inhomogMarkovLaw_map_prefix_succ_eq_compProd, Measure.compProd_apply_prod hA hC,
     setLIntegral_map hA (Kernel.measurable_coe _ hC) hpre]
@@ -421,7 +421,7 @@ theorem HasLaw.inhomogMarkov_inter_preimage_eval_succ
   obtain ⟨A, hA, rfl⟩ := hB
   let φ : Ω → ℕ → α := fun ω k ↦ X k ω
   have hφ : Measurable φ := measurable_pi_iff.2 hX
-  let B' : Set (ℕ → α) := (fun (x : ℕ → α) (i : Fin (n + 1)) ↦ x i.1) ⁻¹' A
+  let B' : Set (ℕ → α) := (fun (x : ℕ → α) (i : Fin (n + 1)) ↦ x i.val) ⁻¹' A
   have hB' : MeasurableSet[Filtration.piLE n] B' := by
     rw [Filtration.piLE_eq_comap_prefix]; exact ⟨A, hA, rfl⟩
   have hB'_meas : MeasurableSet B' := Filtration.le _ n _ hB'
@@ -449,7 +449,7 @@ private lemma hasLaw_compProd_succ_bridge
         ((κ n).comap (fun w : Fin (n + 1) → α ↦ w (Fin.last n))
           (measurable_pi_apply (Fin.last n)))) := by
   have hfin : IsFiniteMeasure μ := h.isFiniteMeasure
-  have hW : Measurable fun ω (i : Fin (n + 1)) ↦ X i ω := measurable_pi_iff.2 fun i ↦ hX i.1
+  have hW : Measurable fun ω (i : Fin (n + 1)) ↦ X i ω := measurable_pi_iff.2 fun i ↦ hX i.val
   let η := (κ n).comap (fun w : Fin (n + 1) → α ↦ w (Fin.last n))
     (measurable_pi_apply (Fin.last n))
   have hpair : μ.map (fun ω ↦ ((fun i : Fin (n + 1) ↦ X i ω), X (n + 1) ω)) =
@@ -476,7 +476,7 @@ theorem HasLaw.integrable_integral_succ_inhomogMarkov
     (hgInt : Integrable (fun ω ↦ g (X (n + 1) ω)) μ) :
     Integrable (fun ω ↦ ∫ y, g y ∂κ n (X n ω)) μ := by
   have hfin : IsFiniteMeasure μ := h.isFiniteMeasure
-  have hW : Measurable fun ω (i : Fin (n + 1)) ↦ X i ω := measurable_pi_iff.2 fun i ↦ hX i.1
+  have hW : Measurable fun ω (i : Fin (n + 1)) ↦ X i ω := measurable_pi_iff.2 fun i ↦ hX i.val
   have hg_int_W := (hasLaw_compProd_succ_bridge h hX n hg hgInt).2.integral_compProd
   have h_comp := (integrable_map_measure hg_int_W.aestronglyMeasurable hW.aemeasurable).1 hg_int_W
   convert h_comp using 1
@@ -501,7 +501,7 @@ theorem HasLaw.condExp_comp_succ_inhomogMarkov
       fun ω ↦ ∫ y, g y ∂κ n (X n ω) := by
   have hfin : IsFiniteMeasure μ := h.isFiniteMeasure
   let W : Ω → Fin (n + 1) → α := fun ω i ↦ X i ω
-  have hW : Measurable W := measurable_pi_iff.2 fun i ↦ hX i.1
+  have hW : Measurable W := measurable_pi_iff.2 fun i ↦ hX i.val
   let η := (κ n).comap (fun w : Fin (n + 1) → α ↦ w (Fin.last n)) (measurable_pi_apply _)
   obtain ⟨hpair, hg_cp⟩ := hasLaw_compProd_succ_bridge h hX n hg hgInt
   have hg_rhs := PaperLib.ProbabilityTheory.HasLaw.integrable_integral_succ_inhomogMarkov
@@ -673,7 +673,7 @@ theorem hasLaw_inhomogRandomizedChain_of_law {g : ξ → α} {f : ℕ → α →
         (Function.uncurry (f n) ∘ fun p : (Fin (n + 1) → α) × ξ ↦ (p.1 (Fin.last n), p.2))
       exact (hf n).comp (((measurable_pi_apply (Fin.last n)).comp measurable_fst).prodMk
         measurable_snd)
-    calc (P.map X).map (fun x ↦ ((fun i : Fin (n + 1) ↦ x i.1), x (n + 1)))
+    calc (P.map X).map (fun x ↦ ((fun i : Fin (n + 1) ↦ x i.val), x (n + 1)))
         = P.map (fun ω ↦ (W ω, F (W ω) (U (n + 1) ω))) := by
           rw [Measure.map_map (by fun_prop) hX]; rfl
       _ = (P.map W) ⊗ₘ η :=
@@ -739,17 +739,17 @@ theorem inhomogMarkovLaw_map_comp {S γ : Type*} [MeasurableSpace S] [Measurable
   · nth_rw 2 [← inhomogMarkovLaw_map_eval_zero ν η]
     rw [Measure.map_map hf (measurable_pi_apply 0)]; rfl
   refine Measure.ext_prod fun {A C} hA hC ↦ ?_
-  have hpre : Measurable fun (ω : ℕ → S) (i : Fin (n + 1)) ↦ f (ω i.1) :=
+  have hpre : Measurable fun (ω : ℕ → S) (i : Fin (n + 1)) ↦ f (ω i.val) :=
     measurable_pi_iff.2 fun i ↦ hX i
   have hB : MeasurableSet[Filtration.piLE n]
-      ((fun (ω : ℕ → S) (i : Fin (n + 1)) ↦ f (ω i.1)) ⁻¹' A) := by
+      ((fun (ω : ℕ → S) (i : Fin (n + 1)) ↦ f (ω i.val)) ⁻¹' A) := by
     rw [Filtration.piLE_eq_comap_prefix]
     exact ⟨(fun (w : Fin (n + 1) → S) i ↦ f (w i)) ⁻¹' A,
       hA.preimage (measurable_pi_iff.2 fun i ↦ hf.comp (measurable_pi_apply i)), rfl⟩
   rw [prefixLaw_compProd_apply_prod (κ n) hX n hA hC,
     Measure.map_apply (hpre.prodMk (hX _)) (hA.prod hC)]
   change (inhomogMarkovLaw ν η)
-      ((fun (ω : ℕ → S) (i : Fin (n + 1)) ↦ f (ω i.1)) ⁻¹' A ∩
+      ((fun (ω : ℕ → S) (i : Fin (n + 1)) ↦ f (ω i.val)) ⁻¹' A ∩
         (fun ω : ℕ → S ↦ ω (n + 1)) ⁻¹' (f ⁻¹' C)) = _
   rw [inhomogMarkovLaw_inter_preimage_eval_succ ν η n hB (hf hC)]
   refine lintegral_congr fun ω ↦ ?_; rw [← Measure.map_apply hf hC, h n (ω n)]
@@ -810,9 +810,9 @@ inhomogBoolKernel 1`, and started from `Measure.dirac false`, `(false, true, fal
 theorem inhomogBoolKernel_witness_nonconst_and_twoStep :
     Nontrivial Bool ∧ inhomogBoolKernel 0 ≠ inhomogBoolKernel 1 ∧
       ((inhomogMarkovLaw (Measure.dirac false) inhomogBoolKernel).map
-        fun x (i : Fin 3) ↦ x i.1) {![false, true, false]} = 3 / 8 ∧
+        fun x (i : Fin 3) ↦ x i.val) {![false, true, false]} = 3 / 8 ∧
       ((inhomogMarkovLaw (Measure.dirac false) (fun _ ↦ inhomogBoolKernel 0)).map
-        fun x (i : Fin 3) ↦ x i.1) {![false, true, false]} = 1 / 4 := by
+        fun x (i : Fin 3) ↦ x i.val) {![false, true, false]} = 1 / 4 := by
   have hk0 : inhomogBoolKernel 0 false {true} = 1 / 2 := by simp [inhomogBoolKernel]
   have hk0' : inhomogBoolKernel 0 true {false} = 1 / 2 := by simp [inhomogBoolKernel]
   have hk1 : inhomogBoolKernel 1 true {false} = 3 / 4 := by simp [inhomogBoolKernel]
@@ -884,11 +884,11 @@ theorem inhomogHiddenChain_snd_not_inhomogMarkovLaw :
     have hsnd_path : Measurable (fun z : ℕ → Bool × Bool ↦ fun n ↦ (z n).2) :=
       measurable_pi_iff.2 fun n ↦ measurable_snd.comp (measurable_pi_apply n)
     have hpre_eq : ∀ w : Fin 3 → Bool,
-        (P.map (fun z n ↦ (z n).2)).map (fun y (i : Fin 3) ↦ y i.1) {w} =
-          (P.map (fun z (i : Fin 3) ↦ z i.1)) (πsnd ⁻¹' {w}) := fun w ↦ by
-      have hcomp : (fun (y : ℕ → Bool) (i : Fin 3) ↦ y i.1) ∘
+        (P.map (fun z n ↦ (z n).2)).map (fun y (i : Fin 3) ↦ y i.val) {w} =
+          (P.map (fun z (i : Fin 3) ↦ z i.val)) (πsnd ⁻¹' {w}) := fun w ↦ by
+      have hcomp : (fun (y : ℕ → Bool) (i : Fin 3) ↦ y i.val) ∘
           (fun (z : ℕ → Bool × Bool) n ↦ (z n).2) =
-          πsnd ∘ (fun (z : ℕ → Bool × Bool) (i : Fin 3) ↦ z i.1) := rfl
+          πsnd ∘ (fun (z : ℕ → Bool × Bool) (i : Fin 3) ↦ z i.val) := rfl
       rw [Measure.map_map (by fun_prop) hsnd_path, hcomp,
         ← Measure.map_map hπsnd (by fun_prop), Measure.map_apply hπsnd (measurableSet_singleton w)]
     let w₀ : Fin 3 → Bool := fun _ ↦ false
@@ -898,14 +898,14 @@ theorem inhomogHiddenChain_snd_not_inhomogMarkovLaw :
     let u₂ : Fin 3 → Bool × Bool := fun i ↦
       if i = 0 then (false, true) else if i = 1 then (true, false) else (true, true)
     have hm0 : 1 / 2 ≤ ((inhomogMarkovLaw (inhomogHiddenInitMeasure.map Prod.snd) κ).map
-        fun y (i : Fin 3) ↦ y i.1) {w₀} := by
+        fun y (i : Fin 3) ↦ y i.val) {w₀} := by
       rw [← heq, hpre_eq w₀]
       refine le_trans (le_of_eq ?_) (measure_mono (Set.singleton_subset_iff.2
         (by ext i; fin_cases i <;> rfl : πsnd u₀ = w₀)))
       rw [inhomogMarkovLaw_map_prefix_apply_singleton, Fin.prod_univ_two]
       simp [inhomogHiddenInitMeasure, inhomogHiddenStepKernel, Kernel.deterministic_apply, u₀]
     have hm2 : 1 / 2 ≤ ((inhomogMarkovLaw (inhomogHiddenInitMeasure.map Prod.snd) κ).map
-        fun y (i : Fin 3) ↦ y i.1) {w₂} := by
+        fun y (i : Fin 3) ↦ y i.val) {w₂} := by
       rw [← heq, hpre_eq w₂]
       refine le_trans (le_of_eq ?_) (measure_mono (Set.singleton_subset_iff.2
         (by ext i; fin_cases i <;> rfl : πsnd u₂ = w₂)))
@@ -914,10 +914,10 @@ theorem inhomogHiddenChain_snd_not_inhomogMarkovLaw :
     have hnot_eq : ∀ {a b : Bool × Bool}, a ≠ b → Measure.dirac a {b} = 0 := fun h ↦ by
       rw [Measure.dirac_apply' _ (measurableSet_singleton _),
         Set.indicator_of_notMem (mt Set.mem_singleton_iff.1 h)]
-    have hm1 : (P.map (fun z n ↦ (z n).2)).map (fun y (i : Fin 3) ↦ y i.1) {w₁} = 0 := by
+    have hm1 : (P.map (fun z n ↦ (z n).2)).map (fun y (i : Fin 3) ↦ y i.val) {w₁} = 0 := by
       rw [hpre_eq w₁]
       have hterm : ∀ u : Fin 3 → Bool × Bool, πsnd u = w₁ →
-          (P.map fun z (i : Fin 3) ↦ z i.1) {u} = 0 := fun u hu ↦ by
+          (P.map fun z (i : Fin 3) ↦ z i.val) {u} = 0 := fun u hu ↦ by
         rw [inhomogMarkovLaw_map_prefix_apply_singleton, Fin.prod_univ_two]
         simp only [Fin.castSucc_zero, Fin.succ_zero_eq_one, Fin.val_zero, Fin.castSucc_one,
           Fin.succ_one_eq_two, Fin.val_one]
@@ -947,7 +947,7 @@ theorem inhomogHiddenChain_snd_not_inhomogMarkovLaw :
       rw [hset, ← sum_measure_singleton]
       exact Finset.sum_eq_zero fun u hu ↦ hterm u (Finset.mem_filter.1 hu).2
     have hm1' : ((inhomogMarkovLaw (inhomogHiddenInitMeasure.map Prod.snd) κ).map
-        fun y (i : Fin 3) ↦ y i.1) {w₁} = 0 := heq ▸ hm1
+        fun y (i : Fin 3) ↦ y i.val) {w₁} = 0 := heq ▸ hm1
     rw [inhomogMarkovLaw_map_prefix_apply_singleton, Fin.prod_univ_two] at hm0 hm1' hm2
     have hνF : (inhomogHiddenInitMeasure.map Prod.snd) {false} = 1 / 2 := by
       rw [Measure.map_apply measurable_snd (measurableSet_singleton false)]

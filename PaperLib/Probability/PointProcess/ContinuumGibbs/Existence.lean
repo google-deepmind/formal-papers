@@ -52,7 +52,7 @@ private lemma measure_ne_top_of_isBounded {S : Type*} [MetricSpace S] [ProperSpa
     rw [eq_empty_of_isEmpty Λ, measure_empty]; exact ENNReal.zero_ne_top
 
 private lemma tsum_set_congr {S : Type*} {A B : Set S} (h : A = B) (f : S → ℝ≥0∞) :
-    (∑' x : A, f x.1) = ∑' x : B, f x.1 := by subst h; rfl
+    (∑' x : A, f x.val) = ∑' x : B, f x.val := by subst h; rfl
 
 private lemma tsum_iSup_of_monotone {ι : Type*} {f : ℕ → ι → ℝ≥0∞}
     (hf : ∀ i, Monotone (fun n ↦ f n i)) : (∑' i, ⨆ n, f n i) = ⨆ n, ∑' i, f n i := by
@@ -76,7 +76,7 @@ private lemma tsum_iSup_of_monotone {ι : Type*} {f : ℕ → ι → ℝ≥0∞}
 private lemma measurable_tsum_window_erasePt {S : Type*} [MetricSpace S] [ProperSpace S]
     [MeasurableSpace S] [BorelSpace S] {Λ : Set S} (hΛb : IsBounded Λ) (hΛm : MeasurableSet Λ)
     {F : S × PointConfig S → ℝ≥0∞} (hF : Measurable F) :
-    Measurable fun ω : PointConfig S ↦ ∑' x : ↑(ω.pts ∩ Λ), F (x.1, ω.erasePt x.1) :=
+    Measurable fun ω : PointConfig S ↦ ∑' x : ↑(ω.pts ∩ Λ), F (x.val, ω.erasePt x.val) :=
   (measurable_tsum_window_prod hΛb hΛm (hF.comp
     (measurable_snd.prodMk (measurable_erasePt_pair.comp measurable_swap)))).comp
     (measurable_id.prodMk measurable_id)
@@ -350,7 +350,7 @@ private lemma lintegral_ncard_windowPoisson (x₀ : S) (k : ℕ) :
     ⟨fun x ↦ le_antisymm ((Measure.restrict_apply_le _ _).trans (measure_singleton x).le) bot_le⟩
   rw [windowPoissonConfigMeasure_eq_poissonConfigMeasure_restrict z ν hBk]
   have heq (ω : PointConfig S) : ((ω.pts ∩ shellBall x₀ k).ncard : ℝ≥0∞) =
-      ∑' x : ω.pts, (shellBall x₀ k).indicator (1 : S → ℝ≥0∞) x.1 := by
+      ∑' x : ω.pts, (shellBall x₀ k).indicator (1 : S → ℝ≥0∞) x.val := by
     rw [tsum_subtype ω.pts ((shellBall x₀ k).indicator (1 : S → ℝ≥0∞)),
       show (fun x : S ↦ ω.pts.indicator ((shellBall x₀ k).indicator (1 : S → ℝ≥0∞)) x) =
         (ω.pts ∩ shellBall x₀ k).indicator (fun _ ↦ (1 : ℝ≥0∞)) from funext fun x ↦ by
@@ -474,26 +474,26 @@ private lemma tendsto_lhs_local_of_limit {k : ℕ} {Λ : Set S} (hΛm : Measurab
     (hΛ_sub : Λ ⊆ shellBall x₀ k) {M : ℝ≥0} {F : S × PointConfig S → ℝ≥0∞} (hF : Measurable F)
     (hF_le : ∀ x ω, F (x, ω) ≤ (M : ℝ≥0∞))
     (hF_loc : ∀ x ω, F (x, ω.window (shellBall x₀ k)) = F (x, ω)) :
-    Tendsto (fun j ↦ ∫⁻ ω, (∑' x : ↑(ω.pts ∩ Λ), F (x.1, ω.erasePt x.1))
+    Tendsto (fun j ↦ ∫⁻ ω, (∑' x : ↑(ω.pts ∩ Λ), F (x.val, ω.erasePt x.val))
         ∂gibbsSpecMeasure ν φ z β (shellBall x₀ (sub j)) PointConfig.empty)
-      atTop (𝓝 (∫⁻ ω, (∑' x : ↑(ω.pts ∩ Λ), F (x.1, ω.erasePt x.1)) ∂P)) := by
+      atTop (𝓝 (∫⁻ ω, (∑' x : ↑(ω.pts ∩ Λ), F (x.val, ω.erasePt x.val)) ∂P)) := by
   let μ (j : ℕ) := gibbsSpecMeasure ν φ z β (shellBall x₀ (sub j)) PointConfig.empty
   have : ∀ j, IsProbabilityMeasure (μ j) := fun j ↦ isProb_freeGibbs hφ_meas x₀ (sub j)
   have hBk := measurableSet_shellBall x₀ k; have hBkb := isBounded_shellBall x₀ k
   have hΛb := hBkb.subset hΛ_sub; let πk := windowPoissonConfigMeasure z ν (shellBall x₀ k)
   let ck : ℝ≥0∞ := ENNReal.ofReal (Real.exp ((z : ℝ) * (ν (shellBall x₀ k)).toReal))
-  let L (ω : PointConfig S) : ℝ≥0∞ := ∑' x : ↑(ω.pts ∩ Λ), F (x.1, ω.erasePt x.1)
+  let L (ω : PointConfig S) : ℝ≥0∞ := ∑' x : ↑(ω.pts ∩ Λ), F (x.val, ω.erasePt x.val)
   have hL_meas : Measurable L := measurable_tsum_window_erasePt hΛb hΛm hF
   have hL_loc (ω : PointConfig S) : L (ω.window (shellBall x₀ k)) = L ω := by
     dsimp only [L]
     rw [tsum_set_congr (by rw [PointConfig.pts_window, inter_assoc, inter_eq_right.mpr hΛ_sub])
       (fun x ↦ F (x, (ω.window (shellBall x₀ k)).erasePt x))]
     refine tsum_congr fun x ↦ ?_
-    have her : ((ω.window (shellBall x₀ k)).erasePt x.1).window (shellBall x₀ k) =
-        (ω.erasePt x.1).window (shellBall x₀ k) := by
+    have her : ((ω.window (shellBall x₀ k)).erasePt x.val).window (shellBall x₀ k) =
+        (ω.erasePt x.val).window (shellBall x₀ k) := by
       ext y; simp only [PointConfig.pts_window, PointConfig.pts_erasePt, mem_inter_iff,
         Set.mem_sdiff, mem_singleton_iff]; tauto
-    rw [← hF_loc x.1 ((ω.window (shellBall x₀ k)).erasePt x.1), her, hF_loc]
+    rw [← hF_loc x.val ((ω.window (shellBall x₀ k)).erasePt x.val), her, hF_loc]
   let H (ω : PointConfig S) : ℝ≥0∞ := (M : ℝ≥0∞) * ((ω.pts ∩ shellBall x₀ k).ncard : ℝ≥0∞)
   have hncard_m : Measurable fun ω : PointConfig S ↦ ((ω.pts ∩ shellBall x₀ k).ncard : ℝ≥0∞) :=
     measurable_from_top.comp (measurable_ncard_inter_of_isBounded hBkb hBk)
@@ -501,9 +501,9 @@ private lemma tendsto_lhs_local_of_limit {k : ℕ} {Λ : Set S} (hΛm : Measurab
   have hH_loc (ω : PointConfig S) : H (ω.window (shellBall x₀ k)) = H ω := by
     dsimp only [H]; rw [PointConfig.pts_window, inter_assoc, inter_self]
   have hL_le_H (ω : PointConfig S) : L ω ≤ H ω :=
-    calc ∑' x : ↑(ω.pts ∩ Λ), F (x.1, ω.erasePt x.1)
+    calc ∑' x : ↑(ω.pts ∩ Λ), F (x.val, ω.erasePt x.val)
         ≤ ∑' _ : ↑(ω.pts ∩ Λ), (M : ℝ≥0∞) * 1 :=
-          tsum_le_tsum fun x ↦ (hF_le x.1 _).trans_eq (mul_one _).symm
+          tsum_le_tsum fun x ↦ (hF_le x.val _).trans_eq (mul_one _).symm
       _ = (M : ℝ≥0∞) * ∑' _ : ↑(ω.pts ∩ Λ), (1 : ℝ≥0∞) := ENNReal.tsum_mul_left
       _ ≤ (M : ℝ≥0∞) * ∑' _ : ↑(ω.pts ∩ shellBall x₀ k), (1 : ℝ≥0∞) := by
           rw [ENNReal.tsum_set_one, ENNReal.tsum_set_one]; gcongr
@@ -564,12 +564,12 @@ private lemma gnz_bounded_local_of_limit {k : ℕ} {Λ : Set S} (hΛm : Measurab
     {M : ℝ≥0} {F : S × PointConfig S → ℝ≥0∞} (hF : Measurable F)
     (hF_le : ∀ x ω, F (x, ω) ≤ (M : ℝ≥0∞))
     (hF_loc : ∀ x ω, F (x, ω.window (shellBall x₀ k)) = F (x, ω)) :
-    ∫⁻ ω, (∑' x : ↑(ω.pts ∩ Λ), F (x.1, ω.erasePt x.1)) ∂P =
+    ∫⁻ ω, (∑' x : ↑(ω.pts ∩ Λ), F (x.val, ω.erasePt x.val)) ∂P =
       (z : ℝ≥0∞) * ∫⁻ x in Λ, ∫⁻ ω, F (x, ω) * insertionBoltzmannFactor φ β x ω ∂P ∂ν := by
   let μ (j : ℕ) := gibbsSpecMeasure ν φ z β (shellBall x₀ (sub j)) PointConfig.empty
   have : ∀ j, IsProbabilityMeasure (μ j) := fun j ↦ isProb_freeGibbs hφ_meas x₀ (sub j)
   have hΛb := (isBounded_shellBall x₀ k).subset hΛ_sub
-  let L (ω : PointConfig S) : ℝ≥0∞ := ∑' x : ↑(ω.pts ∩ Λ), F (x.1, ω.erasePt x.1)
+  let L (ω : PointConfig S) : ℝ≥0∞ := ∑' x : ↑(ω.pts ∩ Λ), F (x.val, ω.erasePt x.val)
   let R_int (Q : Measure (PointConfig S)) : ℝ≥0∞ :=
     (z : ℝ≥0∞) * ∫⁻ x in Λ, ∫⁻ ω, F (x, ω) * insertionBoltzmannFactor φ β x ω ∂Q ∂ν
   have hLHS_tend := tendsto_lhs_local_of_limit hφ hφ_meas x₀ sub hlocal_int hsub hP_dom
@@ -644,11 +644,11 @@ private lemma gnz_bounded_local_of_limit {k : ℕ} {Λ : Set S} (hΛm : Measurab
 private lemma gnz_window_of_limit {k : ℕ} {Λ : Set S} (hΛm : MeasurableSet Λ)
     (hΛ_sub : Λ ⊆ shellBall x₀ k) (hΛ_mayer : ∫⁻ x in Λ, ∫⁻ y, mayerFun φ β x y ∂ν ∂ν < ⊤)
     {F : S × PointConfig S → ℝ≥0∞} (hF : Measurable F) :
-    ∫⁻ ω, (∑' x : ↑(ω.pts ∩ Λ), F (x.1, ω.erasePt x.1)) ∂P =
+    ∫⁻ ω, (∑' x : ↑(ω.pts ∩ Λ), F (x.val, ω.erasePt x.val)) ∂P =
       (z : ℝ≥0∞) * ∫⁻ x in Λ, ∫⁻ ω, F (x, ω) * insertionBoltzmannFactor φ β x ω ∂P ∂ν := by
   have hΛb := (isBounded_shellBall x₀ k).subset hΛ_sub
   let Φ₁ (G : S × PointConfig S → ℝ≥0∞) : ℝ≥0∞ :=
-    ∫⁻ ω, (∑' x : ↑(ω.pts ∩ Λ), G (x.1, ω.erasePt x.1)) ∂P
+    ∫⁻ ω, (∑' x : ↑(ω.pts ∩ Λ), G (x.val, ω.erasePt x.val)) ∂P
   let Φ₂ (G : S × PointConfig S → ℝ≥0∞) : ℝ≥0∞ :=
     (z : ℝ≥0∞) * ∫⁻ x in Λ, ∫⁻ ω, G (x, ω) * insertionBoltzmannFactor φ β x ω ∂P ∂ν
   have hΦ₁_add {G₁ G₂ : S × PointConfig S → ℝ≥0∞} (hG₁ : Measurable G₁) :
@@ -705,8 +705,8 @@ private lemma gnz_window_of_limit {k : ℕ} {Λ : Set S} (hΛm : MeasurableSet �
       have hlhs : Φ₁ ((⋃ n, f n).indicator 1) = ∑' n, Φ₁ ((f n).indicator 1) := by
         dsimp only [Φ₁]; simp_rw [hind]
         have hsw (ω : PointConfig S) : (∑' x : ↑(ω.pts ∩ Λ), ∑' n, (f n).indicator
-            (1 : S × PointConfig S → ℝ≥0∞) (x.1, ω.erasePt x.1)) =
-            ∑' n, ∑' x : ↑(ω.pts ∩ Λ), (f n).indicator 1 (x.1, ω.erasePt x.1) := tsum_comm
+            (1 : S × PointConfig S → ℝ≥0∞) (x.val, ω.erasePt x.val)) =
+            ∑' n, ∑' x : ↑(ω.pts ∩ Λ), (f n).indicator 1 (x.val, ω.erasePt x.val) := tsum_comm
         simp_rw [hsw]; exact lintegral_tsum fun n ↦
           (measurable_tsum_window_erasePt hΛb hΛm (measurable_one.indicator (hfm n))).aemeasurable
       have hrhs : Φ₂ ((⋃ n, f n).indicator 1) = ∑' n, Φ₂ ((f n).indicator 1) := by
@@ -738,9 +738,9 @@ private lemma gnz_window_of_limit {k : ℕ} {Λ : Set S} (hΛm : MeasurableSet �
   · intro f hf hmono ih
     have hlhs : Φ₁ (fun p ↦ ⨆ n, f n p) = ⨆ n, Φ₁ (f n) := by
       dsimp only [Φ₁]
-      have hts (ω : PointConfig S) : (∑' x : ↑(ω.pts ∩ Λ), ⨆ n, f n (x.1, ω.erasePt x.1)) =
-          ⨆ n, ∑' x : ↑(ω.pts ∩ Λ), f n (x.1, ω.erasePt x.1) :=
-        tsum_iSup_of_monotone fun x _ _ hn ↦ hmono hn (x.1, ω.erasePt x.1)
+      have hts (ω : PointConfig S) : (∑' x : ↑(ω.pts ∩ Λ), ⨆ n, f n (x.val, ω.erasePt x.val)) =
+          ⨆ n, ∑' x : ↑(ω.pts ∩ Λ), f n (x.val, ω.erasePt x.val) :=
+        tsum_iSup_of_monotone fun x _ _ hn ↦ hmono hn (x.val, ω.erasePt x.val)
       simp_rw [hts]; exact lintegral_iSup (fun n ↦ measurable_tsum_window_erasePt hΛb hΛm (hf n))
         (fun _ _ hn _ ↦ tsum_le_tsum fun _ ↦ hmono hn _)
     have hrhs : Φ₂ (fun p ↦ ⨆ n, f n p) = ⨆ n, Φ₂ (f n) := by
@@ -777,7 +777,8 @@ private lemma ae_pts_inter_eq_empty_of_measure_zero (x₀ : S) {P : Measure (Poi
           ((Measure.restrict_apply_le _ _).trans (measure_singleton x).le) bot_le⟩
       rw [windowPoissonConfigMeasure_eq_poissonConfigMeasure_restrict z ν hBk]
       refine (prob_compl_eq_one_iff hSk_m).mp ?_
-      rw [show S_kᶜ = {ω : PointConfig S | ω.pts ∩ (E ∩ shellBall x₀ k) = ∅} by ext ω; simp [S_k],
+      rw [show S_kᶜ = {ω : PointConfig S | ω.pts ∩ (E ∩ shellBall x₀ k) = ∅} by
+          ext ω; simp only [mem_compl_iff, S_k, mem_ofPred_eq, not_not],
         poissonConfigMeasure_inter_eq_empty z (ν.restrict (shellBall x₀ k)) hEBk,
         show (ν.restrict (shellBall x₀ k)) (E ∩ shellBall x₀ k) = 0 from le_antisymm
           (((Measure.restrict_apply_le _ _).trans (measure_mono inter_subset_left)).trans hE0.le)
@@ -845,8 +846,8 @@ public theorem exists_satisfiesGNZ_of_ae_lintegral_lt_top (hφ : IsSymmetricPair
         (MeasurableSet.iUnion hGm).compl hcompl0] with ω hω
       ext x; simp only [mem_inter_iff, and_iff_left_iff_imp]
       intro hxω; by_contra hnot; have : x ∈ ω.pts ∩ G_infᶜ := ⟨hxω, hnot⟩; rwa [hω] at this
-    have hlhs : ∫⁻ ω, (∑' x : ω.pts, F (x.1, ω.erasePt x.1)) ∂P =
-        ∑' n : ℕ, ∫⁻ ω, (∑' x : ↑(ω.pts ∩ D n), F (x.1, ω.erasePt x.1)) ∂P := by
+    have hlhs : ∫⁻ ω, (∑' x : ω.pts, F (x.val, ω.erasePt x.val)) ∂P =
+        ∑' n : ℕ, ∫⁻ ω, (∑' x : ↑(ω.pts ∩ D n), F (x.val, ω.erasePt x.val)) ∂P := by
       rw [← lintegral_tsum fun n ↦
         (measurable_tsum_window_erasePt ((isBounded_shellBall x₀ n).subset (hD_sub n))
           (hDm n) hF).aemeasurable]
@@ -970,7 +971,7 @@ public theorem not_satisfiesGNZ_const_top {ν : Measure S} (hν : ν univ = ⊤)
     by_cases hω : ω = PointConfig.empty
     · rw [hω, insertionBoltzmannFactor_empty, indicator_of_mem (mem_singleton _), Pi.one_apply]
     · rw [indicator_of_notMem (mem_singleton_iff.not.mpr hω)]
-      obtain ⟨y, hy⟩ : ω.pts.Nonempty := nonempty_iff_ne_empty.mpr fun hemp ↦
+      obtain ⟨y, hy⟩ : ω.pts.Nonempty := Set.ne_empty_iff_nonempty.mp fun hemp ↦
         hω (PointConfig.ext (hemp.trans PointConfig.pts_empty.symm))
       have htop : insertionPairEnergy (fun _ _ ↦ ⊤) x ω = ⊤ := top_unique <| by
         rw [insertionPairEnergy_def]; exact le_tsum (fun _ : ω.pts ↦ (⊤ : ℝ≥0∞)) ⟨y, hy⟩
@@ -984,7 +985,8 @@ public theorem not_satisfiesGNZ_const_top {ν : Measure S} (hν : ν univ = ⊤)
       by_cases hne : ω.pts.Nonempty
       · obtain ⟨x, hx⟩ := hne
         rw [tsum_eq_single ⟨x, hx⟩ fun y hy ↦ False.elim (hy (Subtype.ext <| by
-          by_contra hneq; exact isAuthorizedPairConfig_iff.mp hω y.1 y.2 x hx hneq (mem_univ _)))]
+          by_contra hneq
+          exact isAuthorizedPairConfig_iff.mp hω y.val y.property x hx hneq (mem_univ _)))]
       · rw [not_nonempty_iff_eq_empty.mp hne]
         have : IsEmpty (∅ : Set S) := inferInstance
         rw [tsum_empty]; exact bot_le).trans_eq (by simp)
@@ -997,7 +999,7 @@ public theorem not_satisfiesGNZ_const_top {ν : Measure S} (hν : ν univ = ⊤)
     have hae_ne : ∀ᵐ ω ∂P, ω ≠ PointConfig.empty := by rw [ae_iff]; simpa using hempty_zero
     calc (1 : ℝ≥0∞) = ∫⁻ _, (1 : ℝ≥0∞) ∂P := by simp
       _ ≤ ∫⁻ ω, (∑' _ : ω.pts, (1 : ℝ≥0∞)) ∂P := lintegral_mono_ae <| hae_ne.mono fun ω hω ↦ by
-          obtain ⟨y, hy⟩ : ω.pts.Nonempty := nonempty_iff_ne_empty.mpr fun hemp ↦
+          obtain ⟨y, hy⟩ : ω.pts.Nonempty := Set.ne_empty_iff_nonempty.mp fun hemp ↦
             hω (PointConfig.ext (hemp.trans PointConfig.pts_empty.symm))
           exact le_tsum (fun _ : ω.pts ↦ (1 : ℝ≥0∞)) ⟨y, hy⟩
   rw [hgnz] at hlhs_ge; exact one_ne_zero (le_antisymm hlhs_ge bot_le)

@@ -49,6 +49,11 @@ while agreeing asymptotically with internal ball coverings on every scale grid $
   `Metric.upperBoxDim_horizontalUnitSegment`, `Metric.not_hasMeshCover_univ_fin_two`: exact
   evaluations on the horizontal unit segment and the unbounded plane in
   `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Danilo Antonio Caprio, *The coordinate functions of the Heighway dragon curve*,
+  arXiv:2506.05541 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -250,8 +255,8 @@ private lemma exists_finset_card_eq_meshCoveringNumber {d : ℕ} {δ : ℝ}
     ⟨⟨hex.choose, hex.choose_spec⟩⟩
   obtain ⟨M, hM⟩ :=
     ENat.exists_eq_iInf (fun M : {M : Finset (Fin d → ℤ) // A ⊆ ⋃ m ∈ M, meshCube δ m} ↦
-      (M.1.card : ℕ∞))
-  refine ⟨M.1, M.2, ?_⟩
+      (M.val.card : ℕ∞))
+  refine ⟨M.val, M.property, ?_⟩
   rw [hM, meshCoveringNumber_def, iInf_subtype]
 
 /-- `Metric.HasMeshCover δ A n` holds if and only if `Metric.meshCoveringNumber δ A ≤ n`. -/
@@ -890,27 +895,27 @@ theorem not_hasMeshCover_horizontalUnitSegment {k n : ℕ} (hn : n < 2 ^ k) :
         _ ≤ (2 : ℝ) ^ k * δ := by nlinarith
         _ = 1 := hpowδ
     exact ⟨⟨mul_nonneg (by positivity) hδ.le, hhi⟩, by simp [pt]⟩
-  have hex_m : ∀ j : Fin (2 ^ k), ∃ m, m ∈ M ∧ pt j.1 ∈ meshCube δ m := fun j ↦ by
-    rcases mem_iUnion₂.mp (hMA (hpt_mem j.1 j.2)) with ⟨m, hmM, hm⟩
+  have hex_m : ∀ j : Fin (2 ^ k), ∃ m, m ∈ M ∧ pt j.val ∈ meshCube δ m := fun j ↦ by
+    rcases mem_iUnion₂.mp (hMA (hpt_mem j.val j.isLt)) with ⟨m, hmM, hm⟩
     exact ⟨m, hmM, hm⟩
   choose m hmM hm_pt using hex_m
   have hm_inj : Function.Injective m := fun j₁ j₂ hEq ↦ by
-    have hcoord : ∀ j : Fin (2 ^ k), m j 0 = (j.1 : ℤ) := fun j ↦ by
+    have hcoord : ∀ j : Fin (2 ^ k), m j 0 = (j.val : ℤ) := fun j ↦ by
       have hc := (mem_meshCube_iff.mp (hm_pt j)) 0
-      have hval : pt j.1 0 = ((j.1 : ℝ) + 1 / 2) * δ := by simp [pt]
+      have hval : pt j.val 0 = ((j.val : ℝ) + 1 / 2) * δ := by simp [pt]
       rw [hval] at hc
-      have hlo : (m j 0 : ℝ) ≤ (j.1 : ℝ) + 1 / 2 := (mul_le_mul_iff_left₀ hδ).mp hc.1
-      have hhi : (j.1 : ℝ) + 1 / 2 ≤ (m j 0 : ℝ) + 1 := (mul_le_mul_iff_left₀ hδ).mp hc.2
-      have hle1 : (j.1 : ℤ) ≤ m j 0 := by
+      have hlo : (m j 0 : ℝ) ≤ (j.val : ℝ) + 1 / 2 := (mul_le_mul_iff_left₀ hδ).mp hc.1
+      have hhi : (j.val : ℝ) + 1 / 2 ≤ (m j 0 : ℝ) + 1 := (mul_le_mul_iff_left₀ hδ).mp hc.2
+      have hle1 : (j.val : ℤ) ≤ m j 0 := by
         by_contra! hlt
-        have h1 : (m j 0 : ℝ) + 1 ≤ (j.1 : ℝ) := by exact_mod_cast Int.add_one_le_of_lt hlt
+        have h1 : (m j 0 : ℝ) + 1 ≤ (j.val : ℝ) := by exact_mod_cast Int.add_one_le_of_lt hlt
         linarith
-      have hle2 : m j 0 ≤ (j.1 : ℤ) := by
+      have hle2 : m j 0 ≤ (j.val : ℤ) := by
         by_contra! hlt
-        have h1 : (j.1 : ℝ) + 1 ≤ (m j 0 : ℝ) := by exact_mod_cast Int.add_one_le_of_lt hlt
+        have h1 : (j.val : ℝ) + 1 ≤ (m j 0 : ℝ) := by exact_mod_cast Int.add_one_le_of_lt hlt
         linarith
       exact le_antisymm hle2 hle1
-    have hval : (j₁.1 : ℤ) = (j₂.1 : ℤ) := by rw [← hcoord j₁, ← hcoord j₂, hEq]
+    have hval : (j₁.val : ℤ) = (j₂.val : ℤ) := by rw [← hcoord j₁, ← hcoord j₂, hEq]
     exact Fin.ext (Int.ofNat.inj hval)
   have hcard : 2 ^ k ≤ M.card := by
     calc

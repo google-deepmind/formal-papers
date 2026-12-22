@@ -33,6 +33,12 @@ $\lim_{R \to \infty} Z_\lambda(-R, R) = 2 e^{-\pi \lambda^2 / 4} - 1$.
   $Z(\mu; 0, R) \to e^{-\pi \mu / 8}$ for every $\mu \ge 0$.
 - `Real.tendsto_cornuSphereZ_neg_zero`, `Real.tendsto_cornuSphereZ_symm`: real half-line and
   symmetric propagator limits for all $\lambda \in \mathbb{R}$.
+
+## References
+
+* Robert Reynolds, Allan Stauffer, *Double integral of logarithm and exponential function
+  expressed in terms of the Lerch function*, arXiv:2106.03551 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -199,7 +205,7 @@ private lemma one_sub_I_mul_one_add_I_cpow (α : ℂ) :
           (Real.sqrt 2 : ℂ) := by
       rw [← Complex.ofReal_cos, ← Complex.ofReal_sin, Real.cos_pi_div_four, Real.sin_pi_div_four]
       apply Complex.ext <;> simp <;> nlinarith [hsq2]
-    rw [hrew, Complex.arg_mul_real hs2]
+    rw [hrew, Complex.arg_mul_ofReal _ hs2]
     have hmem : Real.pi / 4 ∈ Set.Ioc (-Real.pi) Real.pi :=
       ⟨by linarith [Real.pi_pos], by linarith [Real.pi_pos]⟩
     exact Complex.arg_cos_add_sin_mul_I hmem
@@ -840,7 +846,7 @@ private lemma weber_neg_rescaled {α : ℂ} {s : ℝ} (hs : 0 < s) :
   rw [mem_Ioi] at ht
   have hpow : ((s * t : ℝ) : ℂ) ^ (-Complex.I * α) =
       (s : ℂ) ^ (-Complex.I * α) * (t : ℂ) ^ (-Complex.I * α) := by
-    rw [Complex.ofReal_mul, Complex.mul_cpow_ofReal_nonneg hs.le ht.le]
+    rw [Complex.ofReal_mul, Complex.ofReal_mul_cpow hs.le]
   have hs1 : (s : ℂ) ^ (1 - Complex.I * α) = (s : ℂ) * (s : ℂ) ^ (-Complex.I * α) := by
     rw [show (1 : ℂ) - Complex.I * α = 1 + (-Complex.I * α) by ring,
       Complex.cpow_add _ _ hs_ne, Complex.cpow_one]
@@ -948,7 +954,7 @@ private lemma norm_weberH1_neg_le {α : ℂ} (hα : -1 < α.im) {s : ℝ} (hs : 
     rw [mem_Ioi] at ht
     have hpow : ((s * t : ℝ) : ℂ) ^ (1 - Complex.I * α) =
         (s : ℂ) * (s : ℂ) ^ (-Complex.I * α) * (t : ℂ) ^ (1 - Complex.I * α) := by
-      rw [Complex.ofReal_mul, Complex.mul_cpow_ofReal_nonneg hs.le ht.le,
+      rw [Complex.ofReal_mul, Complex.ofReal_mul_cpow hs.le,
         show (1 : ℂ) - Complex.I * α = 1 + (-Complex.I * α) by ring,
         Complex.cpow_add _ _ hs_ne, Complex.cpow_one]
     have hexp : -(((s * t : ℝ) : ℂ) ^ 2 / (2 * (s : ℂ) ^ 2)) - (1 - Complex.I) * ((s * t : ℝ) : ℂ) =

@@ -9,6 +9,7 @@ public import TauCeti.GroupTheory.ProperPower
 
 import Mathlib.GroupTheory.CoprodI
 import Mathlib.GroupTheory.OrderOfElement
+import Mathlib.Tactic.Group
 import TauCeti.GroupTheory.FreeGroup.Conjugacy.Basic
 import TauCeti.GroupTheory.FreeGroup.CyclicallyReduced
 import TauCeti.GroupTheory.FreeGroup.MaximalRoot.Basic
@@ -53,6 +54,11 @@ one-relator groups:
 * `HNNExtension.isCyclic_centralizer_of_isOfFinOrder`
 * `PresentedGroup.equivOfIsConjSingleton`
 * `PresentedGroup.equivCoprodFreeGroupOfSupport`
+
+## References
+
+* Robert D. Gray, Nik Ruškuc, *On groups of units of special and one-relator inverse monoids*,
+  arXiv:2103.02995 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -93,17 +99,17 @@ of a nonidentity cyclically reduced word `w` that is not a proper power (hence n
 proper power). -/
 theorem exists_isConj_pow_not_isProperPower [DecidableEq α] {r : FreeGroup α} (hr : r ≠ 1) :
     ∃ (w : FreeGroup α) (m : ℕ), 1 ≤ m ∧ w ≠ 1 ∧ IsCyclicallyReduced w.toWord ∧
-      IsConj r (w ^ m) ∧ ¬ Group.IsProperPower w := by
+      IsConj r (w ^ m) ∧ ¬ TauCeti.IsProperPower w := by
   obtain ⟨r₀, hconj₀, _, hne₀⟩ := exists_isConj_isCyclicallyReduced r
   have hr₀ : r₀ ≠ 1 := hne₀ hr
   obtain ⟨⟨w₀, m⟩, ⟨hm0, hpow, hnotpp⟩, -⟩ := IsFreeGroup.exists_maximalRoot (x := r₀) hr₀
   dsimp only at hm0 hpow hnotpp
   obtain ⟨w, hwconj, hwcr, hwne⟩ := exists_isConj_isCyclicallyReduced w₀
-  have hw₀1 : w₀ ≠ 1 := Group.ne_one_of_not_isProperPower hnotpp
+  have hw₀1 : w₀ ≠ 1 := TauCeti.ne_one_of_not_isProperPower hnotpp
   have hw1 : w ≠ 1 := hwne hw₀1
-  have hwnotpp : ¬ Group.IsProperPower w := by
+  have hwnotpp : ¬ TauCeti.IsProperPower w := by
     obtain ⟨c, hc⟩ := isConj_iff.mp hwconj
-    rw [← hc, Group.isProperPower_conj_iff]
+    rw [← hc, TauCeti.isProperPower_conj_iff]
     exact hnotpp
   have hpowconj : IsConj r₀ (w ^ m) := by
     rw [← hpow]
@@ -830,7 +836,8 @@ theorem exists_isConj_of_of_isOfFinOrder {x : HNNExtension H A B φ} (hx : IsOfF
           have hch : (init ++ [(last.1, last.2 * w.head)]).IsChain
               (fun a b ↦ a.2 ∈ toSubgroup A B a.1 → a.1 = b.1) := w₁.chain
           rw [hinit, List.cons_append] at hch
-          exact (List.isChain_cons.mp hch).2.infix ⟨[], [(last.1, last.2 * w.head)], rfl⟩
+          exact List.IsChain.infix (List.isChain_cons.mp hch).2
+            ⟨[], [(last.1, last.2 * w.head)], rfl⟩
         let w₂ : NormalWord.ReducedWord H A B :=
           { head := b_el * p.2
             toList := init'
@@ -1242,7 +1249,7 @@ def equivCoprodFreeGroupOfSupport {α : Type u} (P : α → Prop) [DecidablePred
       Monoid.Coprod.inl.comp (PresentedGroup.mk ({r₀} : Set (FreeGroup {x : α // P x}))) := by
     apply FreeGroup.ext_hom
     intro x
-    simp [f, x.2, PresentedGroup.of]
+    simp [f, x.property, PresentedGroup.of]
   have hf_rel : ∀ w ∈ ({r} : Set (FreeGroup α)), FreeGroup.lift f w = 1 := by
     rintro _ rfl
     rw [← hr, ← MonoidHom.comp_apply, hf_comp, MonoidHom.comp_apply,
@@ -1254,7 +1261,7 @@ def equivCoprodFreeGroupOfSupport {α : Type u} (P : α → Prop) [DecidablePred
       PresentedGroup ({r} : Set (FreeGroup α)) :=
     PresentedGroup.map (FreeGroup.map Subtype.val) (by rintro _ rfl; exact hr)
   let invRight : FreeGroup {x : α // ¬ P x} →* PresentedGroup ({r} : Set (FreeGroup α)) :=
-    FreeGroup.lift fun x ↦ PresentedGroup.of x.1
+    FreeGroup.lift fun x ↦ PresentedGroup.of x.val
   let invFunHom :
       PresentedGroup ({r₀} : Set (FreeGroup {x : α // P x})) ∗ FreeGroup {x : α // ¬ P x} →*
         PresentedGroup ({r} : Set (FreeGroup α)) :=
@@ -1273,12 +1280,12 @@ def equivCoprodFreeGroupOfSupport {α : Type u} (P : α → Prop) [DecidablePred
     · apply PresentedGroup.ext
       intro x
       change toFunHom (invLeft (PresentedGroup.of x)) = Monoid.Coprod.inl (PresentedGroup.of x)
-      change toFunHom (PresentedGroup.of x.1) = _
-      simp [toFunHom, f, x.2]
+      change toFunHom (PresentedGroup.of x.val) = _
+      simp [toFunHom, f, x.property]
     · apply FreeGroup.ext_hom
       intro x
       change toFunHom (invRight (FreeGroup.of x)) = Monoid.Coprod.inr (FreeGroup.of x)
-      simp [invRight, toFunHom, f, x.2]
+      simp [invRight, toFunHom, f, x.property]
 
 @[simp]
 theorem equivCoprodFreeGroupOfSupport_of_pos {α : Type u} (P : α → Prop) [DecidablePred P]

@@ -42,6 +42,11 @@ witnesses on $\mathbb{R}$.
   `MeasureTheory.exists_isReverseDoublingMeasure_real`,
   `MeasureTheory.exists_not_isReverseDoublingMeasure_real`: positive and negative witnesses on
   $\mathbb{R}$.
+
+## References
+
+* Angha Agarwal, *Sharp Capacity Estimates and Volume Growth for Fractional Sobolev Spaces*,
+  arXiv:2610.24752 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

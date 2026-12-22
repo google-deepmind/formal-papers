@@ -213,7 +213,7 @@ instance instCommRingAdjacencyAlgebra : CommRing (G.adjacencyAlgebra R) where
 /-- Over a commutative ring `R`, the First Isomorphism Theorem for `R`-algebras gives a canonical
 `R`-algebra isomorphism `(R[X] ⧸ ker(aeval A_G)) ≃ₐ[R] G.adjacencyAlgebra R`. -/
 noncomputable def quotientKerAevalAdjMatrixAlgEquiv :
-    (R[X] ⧸ RingHom.ker (Polynomial.aeval (R := R) (G.adjMatrix R))) ≃ₐ[R]
+    (R[X] ⧸ RingHom.ker (Polynomial.aeval (R := R) (G.adjMatrix R)).toRingHom) ≃ₐ[R]
       G.adjacencyAlgebra R :=
   (Ideal.quotientKerEquivRange (Polynomial.aeval (R := R) (G.adjMatrix R))).trans
     (Subalgebra.equivOfEq _ _ (G.aeval_adjMatrix_range_eq_adjacencyAlgebra R))
@@ -229,7 +229,7 @@ theorem quotientKerAevalAdjMatrixAlgEquiv_def :
 @[simp]
 theorem coe_quotientKerAevalAdjMatrixAlgEquiv_mk (p : R[X]) :
     (G.quotientKerAevalAdjMatrixAlgEquiv R
-        (Ideal.Quotient.mk (RingHom.ker (Polynomial.aeval (R := R) (G.adjMatrix R))) p) :
+        (Ideal.Quotient.mk (RingHom.ker (Polynomial.aeval (R := R) (G.adjMatrix R)).toRingHom) p) :
         Matrix V V R) =
       Polynomial.aeval (G.adjMatrix R) p :=
   rfl
@@ -239,8 +239,12 @@ theorem coe_quotientKerAevalAdjMatrixAlgEquiv_mk (p : R[X]) :
 @[simp]
 theorem quotientKerAevalAdjMatrixAlgEquiv_mk_X :
     G.quotientKerAevalAdjMatrixAlgEquiv R
-        (Ideal.Quotient.mk (RingHom.ker (Polynomial.aeval (R := R) (G.adjMatrix R))) Polynomial.X) =
-      G.adjMatrixElem R := by ext; simp
+        (Ideal.Quotient.mk (RingHom.ker (Polynomial.aeval (R := R) (G.adjMatrix R)).toRingHom)
+          Polynomial.X) =
+      G.adjMatrixElem R := by
+  ext i j
+  rw [coe_quotientKerAevalAdjMatrixAlgEquiv_mk, Polynomial.aeval_X]
+  rfl
 
 end Ring
 

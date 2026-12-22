@@ -9,12 +9,14 @@ public import Mathlib.LinearAlgebra.Matrix.Rank
 
 import PaperLib.LinearAlgebra.Matrix.SchurComplement
 import PaperLib.Optimization.Conic.SymmetricBarrier
-import PaperLib.Optimization.Conic.SymmetricKronecker
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.InnerProductSpace.PiL2
+import Mathlib.Data.Sym.Card
 import Mathlib.Geometry.Manifold.ContMDiff.Constructions
 import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
+import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import TauCeti.LinearAlgebra.Matrix.Rank
+import TauCeti.LinearAlgebra.Matrix.Rank.Block
 
 /-!
 # Fixed-Rank Positive Semidefinite Manifolds, Partial Smoothness, and Rank Identification
@@ -60,6 +62,12 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
   `ProperCone.eventually_rank_eq_of_tendsto_intrinsicInterior_normalCone_psdCone`.
 - `ProperCone.exists_rank_one_partlySmooth_and_strict_complementarity_fin_two`,
   `ProperCone.exists_tendsto_normalCone_not_mem_intrinsicInterior_rank_ne_fin_two`.
+
+## References
+
+* Di Hou, Tianyun Tang, Kim-Chuan Toh, *A Low-rank Augmented Lagrangian Method for
+  Polyhedral-SDP and Moment-SOS Relaxations of Polynomial Optimization*, arXiv:2512.06359 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -92,22 +100,11 @@ theorem mem_fixedRankPsdSet_iff {n : Type*} [Fintype n] {r : ℕ} {Y : Matrix.Sy
 theorem fixedRankPsdSet_subset_psdCone (n : Type*) [Fintype n] (r : ℕ) :
     fixedRankPsdSet n r ⊆ (psdCone n : Set (Matrix.SymmFrobenius n)) := fun _ hY ↦ hY.1
 
-private lemma matrix_rank_eq_zero_iff {m n : Type*} [Fintype n] {A : Matrix m n ℝ} :
-    A.rank = 0 ↔ A = 0 := by
-  rw [Matrix.rank, finrank_zero_iff]
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · classical
-    ext i j
-    have hz : A.mulVecLin (Pi.single j 1) = 0 :=
-      congrArg Subtype.val (h.elim ⟨_, ⟨Pi.single j 1, rfl⟩⟩ 0)
-    simpa [Matrix.mulVec_single] using congrFun hz i
-  · subst h; exact ⟨fun ⟨_, x, hx⟩ ⟨_, y, hy⟩ ↦ Subtype.ext (by simp [← hx, ← hy])⟩
-
 /-- The rank-zero positive semidefinite stratum `fixedRankPsdSet n 0` is `{0}`. -/
 theorem fixedRankPsdSet_zero (n : Type*) [Fintype n] :
     fixedRankPsdSet n 0 = ({0} : Set (Matrix.SymmFrobenius n)) := by
   ext Y
-  rw [mem_fixedRankPsdSet_iff, mem_singleton_iff, matrix_rank_eq_zero_iff,
+  rw [mem_fixedRankPsdSet_iff, mem_singleton_iff, Matrix.rank_eq_zero_iff,
     Matrix.SymmFrobenius.toMatrix_eq_zero_iff]
   exact ⟨fun h ↦ h.2, fun h ↦ ⟨h ▸ (psdCone n).zero_mem, h⟩⟩
 
@@ -132,25 +129,23 @@ private lemma trace_fromBlocks {r q : ℕ} (A : Matrix (Fin r) (Fin r) ℝ)
     (Matrix.fromBlocks A B C D).trace = A.trace + D.trace := by
   simp [Matrix.trace, Fintype.sum_sum_type]
 
-private lemma finrank_symmFrobenius_fin (m : ℕ) :
-    Module.finrank ℝ (Matrix.SymmFrobenius (Fin m)) = m * (m + 1) / 2 := by
-  rw [(Matrix.SymmFrobenius.svecLinearEquiv m).finrank_eq, Module.finrank_pi,
-    Matrix.card_upperTriIdx]
-
-private noncomputable def symmFrobeniusReindexEquiv {m n : Type*} (e : m ≃ n) :
-    Matrix.SymmFrobenius m ≃ₗ[ℝ] Matrix.SymmFrobenius n where
-  toFun X := Matrix.SymmFrobenius.ofIsSymm (X.toMatrix.submatrix e.symm e.symm)
-    (X.isSymm_toMatrix.submatrix e.symm)
-  map_add' _ _ := by ext i j; simp
-  map_smul' _ _ := by ext i j; simp
-  invFun Y := Matrix.SymmFrobenius.ofIsSymm (Y.toMatrix.submatrix e e)
-    (Y.isSymm_toMatrix.submatrix e)
-  left_inv _ := by ext i j; simp
-  right_inv _ := by ext i j; simp
-
 private lemma finrank_symmFrobenius (n : Type*) [Fintype n] :
     Module.finrank ℝ (Matrix.SymmFrobenius n) = Fintype.card n * (Fintype.card n + 1) / 2 := by
-  rw [(symmFrobeniusReindexEquiv (Fintype.equivFin n)).finrank_eq, finrank_symmFrobenius_fin]
+  classical
+  let e : Matrix.SymmFrobenius n ≃ₗ[ℝ] (Sym2 n → ℝ) :=
+    { toFun := fun X ↦ Sym2.lift ⟨fun i j ↦ X.toMatrix i j, fun i j ↦ X.isSymm_toMatrix.apply j i⟩
+      map_add' := fun _ _ ↦ funext fun z ↦ Sym2.ind (fun _ _ ↦ rfl) z
+      map_smul' := fun _ _ ↦ funext fun z ↦ Sym2.ind (fun _ _ ↦ rfl) z
+      invFun := fun v ↦ Matrix.SymmFrobenius.ofIsSymm (Matrix.of fun i j ↦ v s(i, j))
+        (by ext i j; simp [Sym2.eq_swap])
+      left_inv := fun _ ↦ Matrix.SymmFrobenius.toMatrix_injective (by ext i j; rfl)
+      right_inv := fun _ ↦ funext fun z ↦ Sym2.ind (fun _ _ ↦ rfl) z }
+  rw [e.finrank_eq, Module.finrank_pi, Sym2.card, Nat.choose_two_right]
+  simp [Nat.mul_comm]
+
+private lemma finrank_symmFrobenius_fin (m : ℕ) :
+    Module.finrank ℝ (Matrix.SymmFrobenius (Fin m)) = m * (m + 1) / 2 := by
+  simpa using finrank_symmFrobenius (Fin m)
 
 private lemma symm_dim_split {m r : ℕ} (hr : r ≤ m) :
     (r * (r + 1) / 2 + r * (m - r)) + (m - r) * (m - r + 1) / 2 = m * (m + 1) / 2 := by
@@ -196,14 +191,14 @@ private lemma exists_ortho_block_decomp {n : Type*} [Fintype n] [DecidableEq n]
       Qᵀ * Q = 1 ∧ Q * Qᵀ = 1 ∧ A₀.toMatrix.PosDef ∧
       Qᵀ * X.toMatrix * Q = Matrix.fromBlocks A₀.toMatrix 0 0 0 := by
   let eRange : LinearMap.range (euclidEnd X) ≃ₗ[ℝ] LinearMap.range X.toMatrix.mulVecLin :=
-    { toFun := fun w ↦ ⟨w.1.ofLp, by
-        obtain ⟨u, hu⟩ := w.2; exact ⟨u.ofLp, congrArg WithLp.ofLp hu⟩⟩
+    { toFun := fun w ↦ ⟨w.val.ofLp, by
+        obtain ⟨u, hu⟩ := w.property; exact ⟨u.ofLp, congrArg WithLp.ofLp hu⟩⟩
       map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl
-      invFun := fun y ↦ ⟨WithLp.toLp 2 y.1, by
-        obtain ⟨v, hv⟩ := y.2; exact ⟨WithLp.toLp 2 v, congrArg (WithLp.toLp 2) hv⟩⟩
+      invFun := fun y ↦ ⟨WithLp.toLp 2 y.val, by
+        obtain ⟨v, hv⟩ := y.property; exact ⟨WithLp.toLp 2 v, congrArg (WithLp.toLp 2) hv⟩⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
   have hr_eq : Module.finrank ℝ (LinearMap.range (euclidEnd X)) = X.toMatrix.rank :=
-    eRange.finrank_eq
+    eRange.finrank_eq.trans X.toMatrix.finrank_range_mulVecLin
   have hk_eq : Module.finrank ℝ (LinearMap.ker (euclidEnd X)) =
       Fintype.card n - X.toMatrix.rank := by
     have hsum := Submodule.finrank_add_finrank_orthogonal (LinearMap.range (euclidEnd X))
@@ -220,8 +215,8 @@ private lemma exists_ortho_block_decomp {n : Type*} [Fintype n] [DecidableEq n]
     rw [orthonormal_iff_ite]; intro α β
     have horth (i) (j) : ⟪(bR i : EuclideanSpace ℝ n), (bK j : EuclideanSpace ℝ n)⟫_ℝ = 0 := by
       have hj : (bK j : EuclideanSpace ℝ n) ∈ (LinearMap.range (euclidEnd X))ᗮ := by
-        rw [orthogonal_range_euclidEnd]; exact (bK j).2
-      exact (Submodule.mem_orthogonal _ _).mp hj _ (bR i).2
+        rw [orthogonal_range_euclidEnd]; exact (bK j).property
+      exact (Submodule.mem_orthogonal _ _).mp hj _ (bR i).property
     cases α with
     | inl i₁ => cases β with
       | inl i₂ => simpa [b] using (orthonormal_iff_ite.mp bR.orthonormal) i₁ i₂
@@ -251,7 +246,7 @@ private lemma exists_ortho_block_decomp {n : Type*} [Fintype n] [DecidableEq n]
   have hker_col (α) (j : Fin (Fintype.card n - X.toMatrix.rank)) :
       (Qᵀ * X.toMatrix * Q) α (Sum.inr j) = 0 := by
     have hj : X.toMatrix *ᵥ (bK j : EuclideanSpace ℝ n).ofLp = 0 :=
-      congrArg WithLp.ofLp (LinearMap.mem_ker.mp (bK j).2)
+      congrArg WithLp.ofLp (LinearMap.mem_ker.mp (bK j).property)
     have hmul : X.toMatrix * Q = Matrix.of fun k β ↦ (X.toMatrix *ᵥ (b β).ofLp) k := by
       ext k β; simp [Q, Matrix.mul_apply, Matrix.mulVec, dotProduct]
     rw [Matrix.mul_assoc, hmul]; simp [Matrix.mul_apply, b, hj]
@@ -297,7 +292,7 @@ private lemma exists_ortho_block_decomp {n : Type*} [Fintype n] [DecidableEq n]
     have hv_ker : v ∈ LinearMap.ker (euclidEnd X) := by
       rw [LinearMap.mem_ker]; ext k; exact congrFun hzero k
     rw [← orthogonal_range_euclidEnd] at hv_ker
-    exact inner_self_eq_zero (𝕜 := ℝ).mp ((Submodule.mem_orthogonal _ _).mp hv_ker v vR.2)
+    exact inner_self_eq_zero (𝕜 := ℝ).mp ((Submodule.mem_orthogonal _ _).mp hv_ker v vR.property)
   exact ⟨Q, A₀, hQtQ, hQQt, hA₀_pd, hQXQ⟩
 
 private def conjMat {n : Type*} [Fintype n] {r q : ℕ}
@@ -384,9 +379,8 @@ private lemma rank_conjMat {n : Type*} [Fintype n] [DecidableEq n] {r q : ℕ}
     LinearMap.ext fun v ↦ funext fun α ↦ by
       change ((Qᵀ * M * Q) *ᵥ v) α = (Qᵀ *ᵥ (M *ᵥ (Q *ᵥ v))) α
       rw [Matrix.mulVec_mulVec, Matrix.mulVec_mulVec]
-  change Module.finrank ℝ (LinearMap.range (conjMat Q M).mulVecLin) =
-    Module.finrank ℝ (LinearMap.range M.mulVecLin)
-  rw [hcomp, LinearMap.range_comp, LinearMap.range_comp, LinearEquiv.range, Submodule.map_top,
+  rw [← Matrix.finrank_range_mulVecLin, ← Matrix.finrank_range_mulVecLin,
+    hcomp, LinearMap.range_comp, LinearMap.range_comp, LinearEquiv.range, Submodule.map_top,
     LinearEquiv.finrank_map_eq]
 
 private lemma isSymm_toBlocks₁₁ {r q : ℕ} {N : Matrix (Fin r ⊕ Fin q) (Fin r ⊕ Fin q) ℝ}
@@ -699,24 +693,6 @@ theorem mem_intrinsicInterior_normalCone_psdCone_iff {n : Type*} [Fintype n]
     exact ⟨D, Set.mem_neg.mpr (mem_interior_psdCone_iff.mpr
       ((posDef_sub_kerEmbed_iff hQtQ hQQt hA₀ hQXQ D).mp hXS_pd)), rfl⟩
 
-private lemma rank_fromBlocks_zero_diag {r q : ℕ} (D : Matrix (Fin q) (Fin q) ℝ) :
-    (Matrix.fromBlocks (0 : Matrix (Fin r) (Fin r) ℝ) 0 0 D).rank = D.rank := by
-  let M := Matrix.fromBlocks (0 : Matrix (Fin r) (Fin r) ℝ) 0 0 D
-  let eOut : LinearMap.range D.mulVecLin ≃ₗ[ℝ] LinearMap.range M.mulVecLin :=
-    { toFun := fun y ↦ ⟨Sum.elim 0 y.1, by
-        obtain ⟨v, hv⟩ := y.2; exact ⟨Sum.elim 0 v, by simp [M, Matrix.fromBlocks_mulVec, ← hv]⟩⟩
-      map_add' := fun _ _ ↦ Subtype.ext (by ext α; cases α <;> simp)
-      map_smul' := fun _ _ ↦ Subtype.ext (by ext α; cases α <;> simp)
-      invFun := fun w ↦ ⟨w.1 ∘ Sum.inr, by
-        obtain ⟨u, hu⟩ := w.2; refine ⟨u ∘ Sum.inr, funext fun j ↦ ?_⟩
-        simpa [M, Matrix.fromBlocks_mulVec] using congrFun hu (Sum.inr j)⟩
-      left_inv := fun _ ↦ Subtype.ext (by ext j; simp)
-      right_inv := fun w ↦ Subtype.ext <| by
-        obtain ⟨u, hu⟩ := w.2; ext α; cases α with
-        | inl i => simpa [M, Matrix.fromBlocks_mulVec] using congrFun hu (Sum.inl i)
-        | inr _ => simp }
-  exact eOut.finrank_eq.symm
-
 /-- **Rank characterization of strict complementarity**: for any
 `S ∈ Optimization.normalCone (psdCone n) X`, `(X - S).toMatrix.PosDef` holds if and only if
 `X.toMatrix.rank + S.toMatrix.rank = Fintype.card n`. -/
@@ -731,8 +707,8 @@ theorem posDef_sub_iff_rank_add_rank_eq_card_of_mem_normalCone_psdCone
   obtain ⟨D, hD, rfl⟩ := hS
   have hD_psd : (-D).toMatrix.PosSemidef := mem_psdCone_iff.mp (Set.mem_neg.mp hD)
   have hS_rank : (kerEmbed Q hQtQ hQQt D).toMatrix.rank = (-D).toMatrix.rank := by
-    rw [← rank_conjMat hQtQ hQQt, conjMat_kerEmbed hQtQ hQQt, rank_fromBlocks_zero_diag, map_neg,
-      Matrix.rank_neg]
+    rw [← rank_conjMat hQtQ hQQt, conjMat_kerEmbed hQtQ hQQt,
+      Matrix.rank_fromBlocks_zero₁₂_zero₂₁, Matrix.rank_zero, zero_add, map_neg, Matrix.rank_neg]
   rw [posDef_sub_kerEmbed_iff hQtQ hQQt hA₀ hQXQ D, hS_rank, hD_psd.posDef_iff_isUnit,
     ← Matrix.mulVec_injective_iff_isUnit, ← Matrix.rank_eq_card_iff_mulVec_injective,
     Fintype.card_fin]; omega
@@ -947,9 +923,9 @@ private lemma isSliceChart_fixedRankSliceChart {n : Type*} [Fintype n] [Decidabl
   have hrank := rank_eq_add_schur_on_sliceChart_source hQtQ hQQt hY
   refine ⟨fun ⟨_, hrY⟩ ↦ ?_, fun h0 ↦ ?_⟩
   · rw [hrY] at hrank
-    exact Matrix.SymmFrobenius.toMatrix_eq_zero_iff.mp (matrix_rank_eq_zero_iff.mp (by omega))
+    exact Matrix.SymmFrobenius.toMatrix_eq_zero_iff.mp (Matrix.rank_eq_zero_iff.mp (by omega))
   · exact ⟨hpsd_iff.mpr (h0 ▸ (psdCone _).zero_mem),
-      by rw [hrank, h0, map_zero, matrix_rank_eq_zero_iff.mpr rfl, add_zero]⟩
+      by rw [hrank, h0, map_zero, Matrix.rank_zero, add_zero]⟩
 
 private lemma contMDiffOn_fixedRankSliceChart {n : Type*} [Fintype n] [DecidableEq n]
     {r q : ℕ} {Q : Matrix n (Fin r ⊕ Fin q) ℝ} (hQtQ : Qᵀ * Q = 1) (hQQt : Q * Qᵀ = 1) :
@@ -1318,18 +1294,8 @@ theorem eventually_rank_eq_of_tendsto_intrinsicInterior_normalCone_psdCone
     filter_upwards [hneg] with k hk; simpa only [map_neg, Matrix.rank_neg] using hk
   filter_upwards [hY_mem, hV_mem, hY_rk, hV_rk] with k hy hv hy_ge hv_ge
   rw [normalCone_psdCone hy] at hv
-  have hrange_le : LinearMap.range (Y k).toMatrix.mulVecLin ≤
-      LinearMap.ker (V k).toMatrix.mulVecLin := by
-    rintro _ ⟨x, rfl⟩; rw [LinearMap.mem_ker]
-    change (V k).toMatrix *ᵥ ((Y k).toMatrix *ᵥ x) = 0
-    rw [Matrix.mulVec_mulVec, hv.2, Matrix.zero_mulVec]
-  have hker_ge : (Y k).toMatrix.rank ≤
-      Module.finrank ℝ (LinearMap.ker (V k).toMatrix.mulVecLin) :=
-    Submodule.finrank_mono hrange_le
-  have hnullity : (V k).toMatrix.rank +
-      Module.finrank ℝ (LinearMap.ker (V k).toMatrix.mulVecLin) = Fintype.card n := by
-    simpa [Matrix.rank, Module.finrank_pi] using
-      LinearMap.finrank_range_add_finrank_ker (V k).toMatrix.mulVecLin
+  have hsum_le : (V k).toMatrix.rank + (Y k).toMatrix.rank ≤ Fintype.card n :=
+    Matrix.rank_add_rank_le_card_of_mul_eq_zero hv.2
   omega
 
 /-! ### 6. Concrete witnesses on `Fin 2` -/
@@ -1345,9 +1311,10 @@ private lemma rank_symmSingle_fin_two (i : Fin 2) :
       change (v i • e_i) j = ((Matrix.SymmFrobenius.symmSingle i i).toMatrix *ᵥ v) j
       rw [Matrix.SymmFrobenius.toMatrix_symmSingle_self]
       fin_cases i <;> fin_cases j <;> simp [e_i, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+    rw [← Matrix.finrank_range_mulVecLin]
     exact (Submodule.finrank_mono hsub).trans (finrank_span_singleton hne_single).le
   have hne0 : (Matrix.SymmFrobenius.symmSingle i i).toMatrix.rank ≠ 0 := by
-    rw [ne_eq, matrix_rank_eq_zero_iff, Matrix.SymmFrobenius.toMatrix_eq_zero_iff]
+    rw [ne_eq, Matrix.rank_eq_zero_iff, Matrix.SymmFrobenius.toMatrix_eq_zero_iff]
     exact Matrix.SymmFrobenius.symmSingle_ne_zero i i
   omega
 
@@ -1416,7 +1383,7 @@ theorem exists_tendsto_normalCone_not_mem_intrinsicInterior_rank_ne_fin_two :
       (Optimization.normalCone (psdCone (Fin 2) : Set (Matrix.SymmFrobenius (Fin 2))) X) := by
     intro hri
     have hsum := rank_add_rank_eq_card_of_mem_intrinsicInterior_normalCone_psdCone hX_psd hri
-    rw [hX_rk, map_zero, matrix_rank_eq_zero_iff.mpr rfl, Fintype.card_fin] at hsum; omega
+    rw [hX_rk, map_zero, Matrix.rank_zero, Fintype.card_fin] at hsum; omega
   have hY_psd : ∀ k, Y k ∈ psdCone (Fin 2) := fun k ↦
     (psdCone (Fin 2)).add_mem hX_psd
       ((psdCone (Fin 2)).smul_mem (symmSingle_self_mem_psdCone 1) (by positivity))

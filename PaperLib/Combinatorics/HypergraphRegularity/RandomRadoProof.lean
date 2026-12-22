@@ -22,7 +22,7 @@ namespace Matrix
 public section
 
 /-- Universe-polymorphic sparse random Rado 1-statement. -/
-theorem random_rado_proof.{u, v} {m : Type u} {n : Type v} [Fintype m] [Fintype n] [DecidableEq n]
+theorem random_rado_proof.{u, v} {m : Type u} {n : Type v} [Fintype m] [Fintype n]
     (A : Matrix m n ℤ)
     (hm : 1 ≤ Fintype.card m) (hmn : Fintype.card m < Fintype.card n)
     (hrank : (A.map (Int.cast : ℤ → ℚ)).rank = Fintype.card m)
@@ -34,9 +34,9 @@ theorem random_rado_proof.{u, v} {m : Type u} {n : Type v} [Fintype m] [Fintype 
     let m1 : ℝ := sSup ((fun W : Finset n ↦
       ((#W : ℝ) - 1) / ((#W : ℝ) - 1 -
         ((AQ.rank : ℝ) -
-          ((AQ.submatrix id fun j : {j : n // j ∉ W} ↦ j.1).rank : ℝ)))) ''
+          ((AQ.submatrix id fun j : {j : n // j ∉ W} ↦ j.val).rank : ℝ)))) ''
       {W : Finset n | 2 ≤ #W ∧ AQ.rank + 1 <
-        #W + (AQ.submatrix id fun j : {j : n // j ∉ W} ↦ j.1).rank})
+        #W + (AQ.submatrix id fun j : {j : n // j ∉ W} ↦ j.val).rank})
     ∃ C : ℝ, 0 < C ∧
       ∀ p : ℕ → ℝ, (∀ N, 0 ≤ p N ∧ p N ≤ 1) →
         (∀ᶠ N : ℕ in Filter.atTop, C * (N : ℝ) ^ (-(1 / m1)) ≤ p N) →
@@ -70,18 +70,18 @@ theorem random_rado_proof.{u, v} {m : Type u} {n : Type v} [Fintype m] [Fintype 
     ((#W : ℝ) - 1) / ((#W : ℝ) - 1 -
       ((AQ'.rank : ℝ) -
         ((AQ'.submatrix id fun j :
-          {j : Fin (Fintype.card n) // j ∉ W} ↦ j.1).rank : ℝ)))) ''
+          {j : Fin (Fintype.card n) // j ∉ W} ↦ j.val).rank : ℝ)))) ''
     {W | 2 ≤ #W ∧ AQ'.rank + 1 <
-      #W + (AQ'.submatrix id fun j : {j : Fin (Fintype.card n) // j ∉ W} ↦ j.1).rank})
+      #W + (AQ'.submatrix id fun j : {j : Fin (Fintype.card n) // j ∉ W} ↦ j.val).rank})
   have hm1_eq : m1' = m1 := by
     have hsr (W : Finset n) :
-        (AQ'.submatrix id fun j : {j // j ∉ W.map eN.toEmbedding} ↦ j.1).rank =
-          (AQ.submatrix id fun j : {j // j ∉ W} ↦ j.1).rank := by
+        (AQ'.submatrix id fun j : {j // j ∉ W.map eN.toEmbedding} ↦ j.val).rank =
+          (AQ.submatrix id fun j : {j // j ∉ W} ↦ j.val).rank := by
       let eW : {j // j ∉ W.map eN.toEmbedding} ≃ {j // j ∉ W} :=
         eN.symm.subtypeEquiv fun j ↦ by simp
       exact (congrArg rank (by ext r j; simp [AQ', AQ, A', eW] :
-        AQ'.submatrix id (fun j : {j // j ∉ W.map eN.toEmbedding} ↦ j.1) =
-          (AQ.submatrix id fun j : {j // j ∉ W} ↦ j.1).submatrix eM.symm eW)).trans
+        AQ'.submatrix id (fun j : {j // j ∉ W.map eN.toEmbedding} ↦ j.val) =
+          (AQ.submatrix id fun j : {j // j ∉ W} ↦ j.val).submatrix eM.symm eW)).trans
         (rank_submatrix _ eM.symm eW)
     dsimp only [m1', m1]; congr 1; ext y; simp only [Set.mem_image, Set.mem_ofPred_eq]
     constructor
@@ -179,12 +179,12 @@ theorem random_rado_proof.{u, v} {m : Type u} {n : Type v} [Fintype m] [Fintype 
       intro U hU
       rcases mem_filter.mp hU with ⟨hUp, hnot⟩
       dsimp only [IsRado] at hnot; push Not at hnot; obtain ⟨χ, hχ⟩ := hnot
-      let I c := U.filter fun v ↦ χ v.1 = c
+      let I c := U.filter fun v ↦ χ v.val = c
       have hIi c : (radoHypergraph A' N).IsWeakIndep (I c) :=
         isWeakIndep_iff.mpr fun e he hs ↦ by
           obtain ⟨_, x, hi, him, hsol⟩ := (mem_radoHypergraph_edges A' N).mp he
           have hv j : x j ∈ I c := hs (him ▸ mem_image.mpr ⟨j, mem_univ _, rfl⟩)
-          exact hχ (fun j ↦ (x j).1)
+          exact hχ (fun j ↦ (x j).val)
             (fun j ↦ mem_map.mpr ⟨x j, (mem_filter.mp (hv j)).1, rfl⟩)
             (Subtype.val_injective.comp hi) ⟨c, fun j ↦ (mem_filter.mp (hv j)).2⟩ hsol
       let hi c := hIprop (I c) (hIi c)
@@ -210,9 +210,9 @@ theorem random_rado_proof.{u, v} {m : Type u} {n : Type v} [Fintype m] [Fintype 
           mem_filter.mpr ⟨hUp,
             biUnion_subset.mpr fun _ _ ↦ (hsub _ _).trans (filter_subset _ _),
             disjoint_left.mpr fun v hvT hvU ↦ (mem_sdiff.mp hvT).2 <| mem_biUnion.mpr
-              ⟨χ v.1, mem_univ _, by
+              ⟨χ v.val, mem_univ _, by
                 simpa only [Ra, hunp] using
-                  (hμs (χ v.1)).2.2 (mem_filter.mpr ⟨hvU, rfl⟩)⟩⟩⟩⟩
+                  (hμs (χ v.val)).2.2 (mem_filter.mpr ⟨hvU, rfl⟩)⟩⟩⟩⟩
     let w := bernoulliWeight (p N) (univ : Finset V)
     have hbw U : 0 ≤ w U := bernoulliWeight_nonneg (hp N).1 (hp N).2 univ U
     let cell (R μ : Fin L → Finset V) : ℝ :=
@@ -231,7 +231,7 @@ theorem random_rado_proof.{u, v} {m : Type u} {n : Type v} [Fintype m] [Fintype 
           (fun _ _ _ _ h ↦ Finset.map_injective emb h) (fun S h ↦ ?_) fun U _ ↦ ?_
         · rcases mem_filter.mp h with ⟨_, hn⟩
           exact mem_filter.mpr ⟨mem_powerset.mpr fun _ hx ↦ by
-            rcases mem_map.mp hx with ⟨v, -, rfl⟩; exact v.2, hn⟩
+            rcases mem_map.mp hx with ⟨v, -, rfl⟩; exact v.property, hn⟩
         · rcases mem_filter.mp h with ⟨hp', hn⟩
           have hm : (S.subtype (· ∈ Icc 1 N)).map emb = S := by
             ext x; simp only [mem_map, emb, Function.Embedding.coeFn_mk]
@@ -239,7 +239,7 @@ theorem random_rado_proof.{u, v} {m : Type u} {n : Type v} [Fintype m] [Fintype 
               fun h ↦ ⟨⟨x, mem_powerset.mp hp' h⟩, mem_subtype.mpr h, rfl⟩⟩
           exact ⟨_, mem_filter.mpr ⟨mem_powerset.mpr (subset_univ _), hm.symm ▸ hn⟩, hm⟩
         · have hsub : U.map emb ⊆ Icc 1 N := fun _ hx ↦ by
-            rcases mem_map.mp hx with ⟨v, -, rfl⟩; exact v.2
+            rcases mem_map.mp hx with ⟨v, -, rfl⟩; exact v.property
           simp only [w, V, bernoulliWeight_def, card_sdiff_of_subset (subset_univ U),
             card_sdiff_of_subset hsub, card_univ, Fintype.card_coe, card_map]
       rw [hcm]
@@ -281,7 +281,7 @@ theorem random_rado_proof.{u, v} {m : Type u} {n : Type v} [Fintype m] [Fintype 
         rw [hce]; refine mul_le_mul_of_nonneg_left ?_ (pow_nonneg (hp N).1 _)
         refine (pow_le_pow_left₀ (sub_nonneg.mpr (hp N).2)
           (by linarith [Real.add_one_le_exp (-(p N))] : 1 - p N ≤ Real.exp (-(p N))) _).trans ?_
-        rw [← Real.exp_nat_mul]; exact Real.exp_le_exp.mpr (by nlinarith)
+        rw [← Real.exp_natCast_mul]; exact Real.exp_le_exp.mpr (by nlinarith)
       · dsimp only [cell]
         rw [sum_eq_zero fun _ hU ↦
           absurd ((mem_filter.mp hU).2.2.mono_right (mem_filter.mp hU).2.1) hd]

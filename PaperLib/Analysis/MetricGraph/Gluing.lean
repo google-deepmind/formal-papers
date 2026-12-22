@@ -54,8 +54,8 @@ namespace MetricGraph
 private lemma card_subtype_ne {α : Type*} [Fintype α] [DecidableEq α] (a : α) :
     Fintype.card {x : α // x ≠ a} + 1 = Fintype.card α := by
   have e : Option {x : α // x ≠ a} ≃ α :=
-    ⟨fun | none => a | some x => x.1, fun x ↦ if h : x = a then none else some ⟨x, h⟩,
-     fun o ↦ by cases o with | none => simp | some x => simp [x.2],
+    ⟨fun | none => a | some x => x.val, fun x ↦ if h : x = a then none else some ⟨x, h⟩,
+     fun o ↦ by cases o with | none => simp | some x => simp [x.property],
      fun x ↦ by by_cases h : x = a <;> simp [h]⟩
   rw [← Fintype.card_congr e, Fintype.card_option]
 
@@ -166,19 +166,19 @@ instance instFactIsConnectedSegmentGraph : Fact (segmentGraph L hL).IsConnected 
 /-- Coordinate map `(segmentGraph L hL).Point → ℝ` sending `false ↦ 0`, `true ↦ L`, `(.edge _ t) ↦
 t`. -/
 def segmentCoord : (segmentGraph L hL).Point → ℝ
-  | .vertex false => 0 | .vertex true => L | .edge _ t => t.1 | .ray r _ => r.elim
+  | .vertex false => 0 | .vertex true => L | .edge _ t => t.val | .ray r _ => r.elim
 lemma segmentCoord_def (x : (segmentGraph L hL).Point) : segmentCoord L hL x = match x with
-    | .vertex false => 0 | .vertex true => L | .edge _ t => t.1 | .ray r _ => r.elim := by
+    | .vertex false => 0 | .vertex true => L | .edge _ t => t.val | .ray r _ => r.elim := by
   cases x <;> rfl
 @[simp, grind =] lemma segmentCoord_vertex_false : segmentCoord L hL (.vertex false) = 0 := rfl
 @[simp, grind =] lemma segmentCoord_vertex_true : segmentCoord L hL (.vertex true) = L := rfl
 @[simp, grind =] lemma segmentCoord_edge (e : PUnit.{1})
     (t : Set.Ioo (0 : ℝ) ((segmentGraph L hL).edgeLen e)) :
-    segmentCoord L hL (.edge e t) = t.1 := rfl
+    segmentCoord L hL (.edge e t) = t.val := rfl
 lemma segmentCoord_mem_Icc (x : (segmentGraph L hL).Point) :
     segmentCoord L hL x ∈ Set.Icc 0 L := by
   cases x with
-  | vertex b => cases b <;> simp [hL.le] | edge _ t => exact ⟨t.2.1.le, t.2.2.le⟩
+  | vertex b => cases b <;> simp [hL.le] | edge _ t => exact ⟨t.property.1.le, t.property.2.le⟩
   | ray r _ => exact r.elim
 @[simp, grind =] lemma segmentCoord_edgeMap {t : ℝ} (ht : t ∈ Set.Icc 0 L) :
     segmentCoord L hL ((segmentGraph L hL).edgeMap () t) = t := by
@@ -222,9 +222,9 @@ lemma segmentGraph_edgeMap_segmentCoord (x : (segmentGraph L hL).Point) :
 noncomputable def segmentGraphIccIsometryEquiv :
     (segmentGraph L hL).Point ≃ᵢ Set.Icc (0 : ℝ) L where
   toFun x := ⟨segmentCoord L hL x, segmentCoord_mem_Icc L hL x⟩
-  invFun t := (segmentGraph L hL).edgeMap () t.1
+  invFun t := (segmentGraph L hL).edgeMap () t.val
   left_inv x := segmentGraph_edgeMap_segmentCoord L hL x
-  right_inv t := Subtype.ext (segmentCoord_edgeMap L hL t.2)
+  right_inv t := Subtype.ext (segmentCoord_edgeMap L hL t.property)
   isometry_toFun := Isometry.of_dist_eq fun x y ↦ by
     change dist (⟨segmentCoord L hL x, _⟩ : Set.Icc (0 : ℝ) L) ⟨segmentCoord L hL y, _⟩ = dist x y
     conv_rhs => rw [← segmentGraph_edgeMap_segmentCoord L hL x,
@@ -232,16 +232,16 @@ noncomputable def segmentGraphIccIsometryEquiv :
     rw [dist_segmentGraph_edgeMap_eq_abs_sub L hL (segmentCoord_mem_Icc L hL x)
       (segmentCoord_mem_Icc L hL y), Subtype.dist_eq, Real.dist_eq, abs_sub_comm]
 lemma segmentGraphIccIsometryEquiv_def (x : (segmentGraph L hL).Point) :
-    (segmentGraphIccIsometryEquiv L hL x).1 = segmentCoord L hL x := rfl
+    (segmentGraphIccIsometryEquiv L hL x).val = segmentCoord L hL x := rfl
 @[simp, grind =] lemma segmentGraphIccIsometryEquiv_vertex_false :
-    (segmentGraphIccIsometryEquiv L hL (.vertex false)).1 = 0 := rfl
+    (segmentGraphIccIsometryEquiv L hL (.vertex false)).val = 0 := rfl
 @[simp, grind =] lemma segmentGraphIccIsometryEquiv_vertex_true :
-    (segmentGraphIccIsometryEquiv L hL (.vertex true)).1 = L := rfl
+    (segmentGraphIccIsometryEquiv L hL (.vertex true)).val = L := rfl
 @[simp, grind =] lemma segmentGraphIccIsometryEquiv_edgeMap {t : ℝ} (ht : t ∈ Set.Icc 0 L) :
-    (segmentGraphIccIsometryEquiv L hL ((segmentGraph L hL).edgeMap () t)).1 = t :=
+    (segmentGraphIccIsometryEquiv L hL ((segmentGraph L hL).edgeMap () t)).val = t :=
   segmentCoord_edgeMap L hL ht
 @[simp, grind =] lemma segmentGraphIccIsometryEquiv_symm_apply (t : Set.Icc (0 : ℝ) L) :
-    (segmentGraphIccIsometryEquiv L hL).symm t = (segmentGraph L hL).edgeMap () t.1 := rfl
+    (segmentGraphIccIsometryEquiv L hL).symm t = (segmentGraph L hL).edgeMap () t.val := rfl
 end SegmentGraph
 
 section BouquetGraph
@@ -337,7 +337,7 @@ lemma cycleGraph_exists_edgeMap (x : (cycleGraph L hL).Point) :
   | vertex u => cases u; exact ⟨0, ⟨le_rfl, hL.le⟩, (cycleGraph L hL).edgeMap_zero 0⟩
   | edge i t =>
     obtain rfl : i = 0 := Subsingleton.elim i 0
-    exact ⟨t.1, ⟨t.2.1.le, t.2.2.le⟩, (cycleGraph L hL).edgeMap_coe_Ioo 0 t⟩
+    exact ⟨t.val, ⟨t.property.1.le, t.property.2.le⟩, (cycleGraph L hL).edgeMap_coe_Ioo 0 t⟩
   | ray r _ => exact r.elim
 /-- Exact shortest-path distance along `cycleGraph L hL`. -/
 theorem dist_cycleGraph_edgeMap {s t : ℝ} (hs : s ∈ Set.Icc 0 L) (ht : t ∈ Set.Icc 0 L) :
@@ -470,7 +470,7 @@ theorem isPreconnected_pointedWedge (h₁ : G₁.IsPreconnected) (h₂ : G₂.Is
       Nonempty ((G₁.pointedWedge G₂ v₁ v₂).Walk z (Sum.inl v₁)) := fun z ↦ by
     cases z with
     | inl u => obtain ⟨p⟩ := h₁ u v₁; exact ⟨walkInl G₁ G₂ v₁ v₂ p⟩
-    | inr w => obtain ⟨p⟩ := h₂ w.1 v₂; exact ⟨(wedgeVertexInr_of_ne v₁ w.2) ▸
+    | inr w => obtain ⟨p⟩ := h₂ w.val v₂; exact ⟨(wedgeVertexInr_of_ne v₁ w.property) ▸
         (wedgeVertexInr_self v₁ v₂) ▸ walkInr G₁ G₂ v₁ v₂ p⟩
   intro x y; obtain ⟨px⟩ := toBase x; obtain ⟨py⟩ := toBase y; exact ⟨px.append py.reverse⟩
 
@@ -588,12 +588,12 @@ lemma pointedWedgeRetractLeft_def (z : (G₁.pointedWedge G₂ v₁ v₂).Point)
 /-- Retraction `(pointedWedge G₁ G₂ v₁ v₂).Point → G₂.Point` collapsing the left branch to
 `.vertex v₂`. -/
 def pointedWedgeRetractRight : (G₁.pointedWedge G₂ v₁ v₂).Point → G₂.Point
-  | .vertex (.inl _) => .vertex v₂ | .vertex (.inr w) => .vertex w.1
+  | .vertex (.inl _) => .vertex v₂ | .vertex (.inr w) => .vertex w.val
   | .edge (.inl _) _ => .vertex v₂ | .edge (.inr e) t => .edge e t
   | .ray (.inl _) _ => .vertex v₂ | .ray (.inr r) t => .ray r t
 lemma pointedWedgeRetractRight_def (z : (G₁.pointedWedge G₂ v₁ v₂).Point) :
     G₁.pointedWedgeRetractRight G₂ v₁ v₂ z = match z with
-      | .vertex (.inl _) => .vertex v₂ | .vertex (.inr w) => .vertex w.1
+      | .vertex (.inl _) => .vertex v₂ | .vertex (.inr w) => .vertex w.val
       | .edge (.inl _) _ => .vertex v₂ | .edge (.inr e) t => .edge e t
       | .ray (.inl _) _ => .vertex v₂ | .ray (.inr r) t => .ray r t := by
   cases z with
@@ -631,7 +631,8 @@ theorem pointedWedge_point_mem_range_inl_or_inr (z : (G₁.pointedWedge G₂ v�
     z ∈ Set.range (G₁.pointedWedgeInl G₂ v₁ v₂) ∨ z ∈ Set.range (G₁.pointedWedgeInr G₂ v₁ v₂) := by
   cases z with
   | vertex w => cases w with
-    | inl u => exact Or.inl ⟨.vertex u, rfl⟩ | inr w' => exact Or.inr ⟨.vertex w'.1, by simp [w'.2]⟩
+    | inl u => exact Or.inl ⟨.vertex u, rfl⟩ | inr w' => exact Or.inr ⟨.vertex w'.val, by simp
+        [w'.property]⟩
   | edge e t => cases e with
     | inl e₁ => exact Or.inl ⟨.edge e₁ t, rfl⟩ | inr e₂ => exact Or.inr ⟨.edge e₂ t, rfl⟩
   | ray r t => cases r with
@@ -933,19 +934,19 @@ def subdivideEdge (G : MetricGraph V BEdge Ray) (e₀ : BEdge) (t₀ : ℝ)
     (ht₀ : t₀ ∈ Set.Ioo 0 (G.edgeLen e₀)) :
     MetricGraph (Option V) (SubdivideEdgeIdx e₀) Ray where
   src
-    | .inl e => some (G.src e.1) | .inr false => some (G.src e₀) | .inr true => none
+    | .inl e => some (G.src e.val) | .inr false => some (G.src e₀) | .inr true => none
   tgt
-    | .inl e => some (G.tgt e.1) | .inr false => none | .inr true => some (G.tgt e₀)
+    | .inl e => some (G.tgt e.val) | .inr false => none | .inr true => some (G.tgt e₀)
   edgeLenPos
-    | .inl e => G.edgeLenPos e.1 | .inr false => ⟨t₀, ht₀.1⟩
+    | .inl e => G.edgeLenPos e.val | .inr false => ⟨t₀, ht₀.1⟩
     | .inr true => ⟨G.edgeLen e₀ - t₀, sub_pos.mpr ht₀.2⟩
   rayOrigin r := some (G.rayOrigin r)
 
 lemma subdivideEdge_def (G : MetricGraph V BEdge Ray) (e₀ : BEdge) (t₀ : ℝ)
     (ht₀ : t₀ ∈ Set.Ioo 0 (G.edgeLen e₀)) : G.subdivideEdge e₀ t₀ ht₀ =
-      ⟨fun | .inl e => some (G.src e.1) | .inr false => some (G.src e₀) | .inr true => none,
-       fun | .inl e => some (G.tgt e.1) | .inr false => none | .inr true => some (G.tgt e₀),
-       fun | .inl e => G.edgeLenPos e.1 | .inr false => ⟨t₀, ht₀.1⟩
+      ⟨fun | .inl e => some (G.src e.val) | .inr false => some (G.src e₀) | .inr true => none,
+       fun | .inl e => some (G.tgt e.val) | .inr false => none | .inr true => some (G.tgt e₀),
+       fun | .inl e => G.edgeLenPos e.val | .inr false => ⟨t₀, ht₀.1⟩
            | .inr true => ⟨G.edgeLen e₀ - t₀, sub_pos.mpr ht₀.2⟩,
        fun r ↦ some (G.rayOrigin r)⟩ := rfl
 
@@ -953,19 +954,19 @@ section SubdivideEdgeAPI
 variable (G : MetricGraph V BEdge Ray) (e₀ : BEdge) (t₀ : ℝ) (ht₀ : t₀ ∈ Set.Ioo 0 (G.edgeLen e₀))
 
 @[simp, grind =] lemma subdivideEdge_src_inl (e : {e : BEdge // e ≠ e₀}) :
-    (G.subdivideEdge e₀ t₀ ht₀).src (.inl e) = some (G.src e.1) := rfl
+    (G.subdivideEdge e₀ t₀ ht₀).src (.inl e) = some (G.src e.val) := rfl
 @[simp, grind =] lemma subdivideEdge_src_inr_false :
     (G.subdivideEdge e₀ t₀ ht₀).src (.inr false) = some (G.src e₀) := rfl
 @[simp, grind =] lemma subdivideEdge_src_inr_true :
     (G.subdivideEdge e₀ t₀ ht₀).src (.inr true) = none := rfl
 @[simp, grind =] lemma subdivideEdge_tgt_inl (e : {e : BEdge // e ≠ e₀}) :
-    (G.subdivideEdge e₀ t₀ ht₀).tgt (.inl e) = some (G.tgt e.1) := rfl
+    (G.subdivideEdge e₀ t₀ ht₀).tgt (.inl e) = some (G.tgt e.val) := rfl
 @[simp, grind =] lemma subdivideEdge_tgt_inr_false :
     (G.subdivideEdge e₀ t₀ ht₀).tgt (.inr false) = none := rfl
 @[simp, grind =] lemma subdivideEdge_tgt_inr_true :
     (G.subdivideEdge e₀ t₀ ht₀).tgt (.inr true) = some (G.tgt e₀) := rfl
 @[simp, grind =] lemma subdivideEdge_edgeLen_inl (e : {e : BEdge // e ≠ e₀}) :
-    (G.subdivideEdge e₀ t₀ ht₀).edgeLen (.inl e) = G.edgeLen e.1 := rfl
+    (G.subdivideEdge e₀ t₀ ht₀).edgeLen (.inl e) = G.edgeLen e.val := rfl
 @[simp, grind =] lemma subdivideEdge_edgeLen_inr_false :
     (G.subdivideEdge e₀ t₀ ht₀).edgeLen (.inr false) = t₀ := rfl
 @[simp, grind =] lemma subdivideEdge_edgeLen_inr_true :
@@ -1024,7 +1025,7 @@ theorem hasPosInfEdgeLen_subdivideEdge (hG : G.HasPosInfEdgeLen) :
   refine ⟨min ℓ₀ (min t₀ (G.edgeLen e₀ - t₀)),
     lt_min hℓ₀ (lt_min ht₀.1 (sub_pos.mpr ht₀.2)), fun e ↦ ?_⟩
   rcases e with e' | (false | true)
-  exacts [(min_le_left _ _).trans (hb e'.1), (min_le_right _ _).trans (min_le_left _ _),
+  exacts [(min_le_left _ _).trans (hb e'.val), (min_le_right _ _).trans (min_le_left _ _),
     (min_le_right _ _).trans (min_le_right _ _)]
 /-- `Fact` instance witnessing positive infimal edge length of `subdivideEdge`. -/
 instance instFactHasPosInfEdgeLenSubdivideEdge [Fact G.HasPosInfEdgeLen] :
@@ -1044,20 +1045,20 @@ instance instNontrivialPointSubdivideEdge : Nontrivial (G.subdivideEdge e₀ t�
 /-- Canonical point map `(G.subdivideEdge e₀ t₀ ht₀).Point → G.Point`. -/
 def subdivideEdgeFun : (G.subdivideEdge e₀ t₀ ht₀).Point → G.Point
   | .vertex none => .edge e₀ ⟨t₀, ht₀⟩ | .vertex (some x) => .vertex x
-  | .edge (.inl e) s => .edge e.1 s
-  | .edge (.inr false) s => .edge e₀ ⟨s.1, s.2.1, s.2.2.trans ht₀.2⟩
+  | .edge (.inl e) s => .edge e.val s
+  | .edge (.inr false) s => .edge e₀ ⟨s.val, s.property.1, s.property.2.trans ht₀.2⟩
   | .edge (.inr true) s =>
-    have hs₂ : s.1 < G.edgeLen e₀ - t₀ := s.2.2
-    .edge e₀ ⟨t₀ + s.1, add_pos ht₀.1 s.2.1, by linarith⟩
+    have hs₂ : s.val < G.edgeLen e₀ - t₀ := s.property.2
+    .edge e₀ ⟨t₀ + s.val, add_pos ht₀.1 s.property.1, by linarith⟩
   | .ray r s => .ray r s
 lemma subdivideEdgeFun_def (x : (G.subdivideEdge e₀ t₀ ht₀).Point) :
     G.subdivideEdgeFun e₀ t₀ ht₀ x = match x with
       | .vertex none => .edge e₀ ⟨t₀, ht₀⟩ | .vertex (some y) => .vertex y
-      | .edge (.inl e) s => .edge e.1 s
-      | .edge (.inr false) s => .edge e₀ ⟨s.1, s.2.1, s.2.2.trans ht₀.2⟩
+      | .edge (.inl e) s => .edge e.val s
+      | .edge (.inr false) s => .edge e₀ ⟨s.val, s.property.1, s.property.2.trans ht₀.2⟩
       | .edge (.inr true) s =>
-        have hs₂ : s.1 < G.edgeLen e₀ - t₀ := s.2.2
-        .edge e₀ ⟨t₀ + s.1, add_pos ht₀.1 s.2.1, by linarith⟩
+        have hs₂ : s.val < G.edgeLen e₀ - t₀ := s.property.2
+        .edge e₀ ⟨t₀ + s.val, add_pos ht₀.1 s.property.1, by linarith⟩
       | .ray r s => .ray r s := by
   cases x with
   | vertex o => cases o <;> rfl | edge e _ => rcases e with _ | (false | true) <;> rfl
@@ -1068,8 +1069,8 @@ lemma subdivideEdgeFun_def (x : (G.subdivideEdge e₀ t₀ ht₀).Point) :
     G.subdivideEdgeFun e₀ t₀ ht₀ (.vertex (some x)) = .vertex x := rfl
 @[simp, grind =] lemma subdivideEdgeFun_edgeMap_inl (e : {e : BEdge // e ≠ e₀}) (s : ℝ) :
     G.subdivideEdgeFun e₀ t₀ ht₀ ((G.subdivideEdge e₀ t₀ ht₀).edgeMap (.inl e) s) =
-      G.edgeMap e.1 s :=
-  map_edgeMap_eq (G.subdivideEdgeFun e₀ t₀ ht₀) (.inl e) e.1 rfl rfl rfl (fun _ _ ↦ rfl) s
+      G.edgeMap e.val s :=
+  map_edgeMap_eq (G.subdivideEdgeFun e₀ t₀ ht₀) (.inl e) e.val rfl rfl rfl (fun _ _ ↦ rfl) s
 @[simp, grind =] lemma subdivideEdgeFun_rayMap (r : Ray) (s : ℝ) :
     G.subdivideEdgeFun e₀ t₀ ht₀ ((G.subdivideEdge e₀ t₀ ht₀).rayMap r s) = G.rayMap r s :=
   map_rayMap_eq (G.subdivideEdgeFun e₀ t₀ ht₀) r r rfl (fun _ ↦ rfl) s
@@ -1104,9 +1105,9 @@ noncomputable def subdivideEdgeInv : G.Point → (G.subdivideEdge e₀ t₀ ht�
   | .edge e s => by
     classical
     exact if he : e = e₀ then
-      if hlt : s.1 < t₀ then .edge (.inr false) ⟨s.1, s.2.1, hlt⟩
-      else if hgt : t₀ < s.1 then
-        .edge (.inr true) ⟨s.1 - t₀, sub_pos.mpr hgt, sub_lt_sub_right (he ▸ s.2.2) t₀⟩
+      if hlt : s.val < t₀ then .edge (.inr false) ⟨s.val, s.property.1, hlt⟩
+      else if hgt : t₀ < s.val then
+        .edge (.inr true) ⟨s.val - t₀, sub_pos.mpr hgt, sub_lt_sub_right (he ▸ s.property.2) t₀⟩
       else .vertex none
     else .edge (.inl ⟨e, he⟩) s
   | .ray r s => .ray r s
@@ -1114,9 +1115,9 @@ lemma subdivideEdgeInv_def [DecidableEq BEdge] [DecidablePred (· < t₀)] [Deci
     (x : G.Point) : G.subdivideEdgeInv e₀ t₀ ht₀ x = match x with
       | .vertex y => .vertex (some y)
       | .edge e s => if he : e = e₀ then
-          if hlt : s.1 < t₀ then .edge (.inr false) ⟨s.1, s.2.1, hlt⟩
-          else if hgt : t₀ < s.1 then
-            .edge (.inr true) ⟨s.1 - t₀, sub_pos.mpr hgt, sub_lt_sub_right (he ▸ s.2.2) t₀⟩
+          if hlt : s.val < t₀ then .edge (.inr false) ⟨s.val, s.property.1, hlt⟩
+          else if hgt : t₀ < s.val then
+            .edge (.inr true) ⟨s.val - t₀, sub_pos.mpr hgt, sub_lt_sub_right (he ▸ s.property.2) t₀⟩
           else .vertex none
         else .edge (.inl ⟨e, he⟩) s
       | .ray r s => .ray r s := by
@@ -1132,10 +1133,10 @@ lemma subdivideEdgeInv_left_inv (x : (G.subdivideEdge e₀ t₀ ht₀).Point) :
   | edge e s =>
     rcases e with ⟨e', he'⟩ | (false | true)
     · simp [subdivideEdgeFun, subdivideEdgeInv, he']
-    · have hs : s.1 < t₀ := s.2.2
+    · have hs : s.val < t₀ := s.property.2
       simp only [subdivideEdgeFun, subdivideEdgeInv, ↓reduceDIte, hs]
-    · have hs : t₀ < t₀ + s.1 := by linarith [s.2.1]
-      have hnot : ¬ t₀ + s.1 < t₀ := not_lt.mpr hs.le
+    · have hs : t₀ < t₀ + s.val := by linarith [s.property.1]
+      have hnot : ¬ t₀ + s.val < t₀ := not_lt.mpr hs.le
       simp only [subdivideEdgeFun, subdivideEdgeInv, ↓reduceDIte, hs, hnot]
       exact congrArg _ (Subtype.ext (by simp))
   | ray _ _ => rfl
@@ -1147,12 +1148,12 @@ lemma subdivideEdgeInv_right_inv (x : G.Point) :
   | edge e s =>
     by_cases he : e = e₀
     · subst e
-      by_cases hlt : s.1 < t₀
+      by_cases hlt : s.val < t₀
       · simp [subdivideEdgeInv, subdivideEdgeFun, hlt]
-      · by_cases hgt : t₀ < s.1
+      · by_cases hgt : t₀ < s.val
         · simp only [subdivideEdgeInv, ↓reduceDIte, hlt, hgt, subdivideEdgeFun]
           exact congrArg _ (Subtype.ext (by simp))
-        · have heq : s.1 = t₀ := le_antisymm (le_of_not_gt hgt) (le_of_not_gt hlt)
+        · have heq : s.val = t₀ := le_antisymm (le_of_not_gt hgt) (le_of_not_gt hlt)
           simp only [subdivideEdgeInv, ↓reduceDIte, hlt, hgt, subdivideEdgeFun]
           exact congrArg _ (Subtype.ext heq.symm)
     · simp [subdivideEdgeInv, subdivideEdgeFun, he]
@@ -1182,7 +1183,7 @@ lemma dist_subdivideEdgeFun_le (x y : (G.subdivideEdge e₀ t₀ ht₀).Point) :
   dist_map_le_of_edge_ray (G.subdivideEdgeFun e₀ t₀ ht₀)
     (fun e s hs t ht ↦ by
       rcases e with e' | (false | true)
-      · simp only [subdivideEdgeFun_edgeMap_inl]; exact G.dist_edgeMap_le e'.1 s t
+      · simp only [subdivideEdgeFun_edgeMap_inl]; exact G.dist_edgeMap_le e'.val s t
       · rw [subdivideEdgeFun_edgeMap_left G e₀ t₀ ht₀ hs,
           subdivideEdgeFun_edgeMap_left G e₀ t₀ ht₀ ht]; exact G.dist_edgeMap_le e₀ s t
       · rw [subdivideEdgeFun_edgeMap_right G e₀ t₀ ht₀ hs,
@@ -1294,10 +1295,12 @@ theorem exists_vertexRooted_isometryEquiv (G : MetricGraph V BEdge Empty)
   | vertex v₀ =>
     exact ⟨V, BEdge, G, inferInstance, v₀, id, id, id, id, id, IsometryEquiv.refl G.Point, rfl⟩
   | edge e₀ s =>
-    exact ⟨Option V, SubdivideEdgeIdx e₀, G.subdivideEdge e₀ s.1 s.2, inferInstance, none,
+    exact ⟨Option V, SubdivideEdgeIdx e₀, G.subdivideEdge e₀ s.val s.property, inferInstance, none,
       fun _ ↦ inferInstance, fun _ ↦ inferInstance,
-      isCompactGraph_subdivideEdge G e₀ s.1 s.2, hasPosInfEdgeLen_subdivideEdge G e₀ s.1 s.2,
-      isFiniteGraph_subdivideEdge G e₀ s.1 s.2, subdivideEdgeIsometryEquiv G e₀ s.1 s.2, rfl⟩
+      isCompactGraph_subdivideEdge G e₀ s.val s.property, hasPosInfEdgeLen_subdivideEdge G e₀
+          s.val s.property,
+      isFiniteGraph_subdivideEdge G e₀ s.val s.property, subdivideEdgeIsometryEquiv G e₀ s.val
+          s.property, rfl⟩
   | ray r _ => exact r.elim
 
 section CycleSubdivisionSymmetry
@@ -1337,9 +1340,9 @@ noncomputable def cycleGraphSelfIsometry (L : ℝ) (hL : 0 < L) (p : (cycleGraph
   | .edge i s =>
     have hi : i = 0 := Subsingleton.elim i 0
     let s' : Set.Ioo (0 : ℝ) ((cycleGraph L hL).edgeLen 0) := hi ▸ s
-    ((subdivideEdgeIsometryEquiv (cycleGraph L hL) 0 s'.1 s'.2).symm.trans
-      (subdivideCycleSwapIso L hL s'.1 s'.2).toIsometryEquiv).trans
-      (subdivideEdgeIsometryEquiv (cycleGraph L hL) 0 s'.1 s'.2)
+    ((subdivideEdgeIsometryEquiv (cycleGraph L hL) 0 s'.val s'.property).symm.trans
+      (subdivideCycleSwapIso L hL s'.val s'.property).toIsometryEquiv).trans
+      (subdivideEdgeIsometryEquiv (cycleGraph L hL) 0 s'.val s'.property)
   | .ray r _ => r.elim
 lemma cycleGraphSelfIsometry_def_vertex (L : ℝ) (hL : 0 < L) (u : PUnit.{1}) :
     cycleGraphSelfIsometry L hL (.vertex u) = IsometryEquiv.refl _ := rfl
@@ -1350,9 +1353,10 @@ lemma cycleGraphSelfIsometry_def_vertex (L : ℝ) (hL : 0 < L) (u : PUnit.{1}) :
   | vertex u => cases u; rfl
   | edge i s =>
     obtain rfl : i = 0 := Subsingleton.elim i 0
-    change (subdivideEdgeIsometryEquiv (cycleGraph L hL) 0 s.1 s.2)
-      ((subdivideCycleSwapIso L hL s.1 s.2).toIsometryEquiv
-        ((subdivideEdgeIsometryEquiv (cycleGraph L hL) 0 s.1 s.2).symm (.vertex ()))) = .edge 0 s
+    change (subdivideEdgeIsometryEquiv (cycleGraph L hL) 0 s.val s.property)
+      ((subdivideCycleSwapIso L hL s.val s.property).toIsometryEquiv
+        ((subdivideEdgeIsometryEquiv (cycleGraph L hL) 0 s.val s.property).symm (.vertex ()))) =
+            .edge 0 s
     rw [subdivideEdgeIsometryEquiv_symm_vertex, CombIso.toIsometryEquiv_vertex,
       subdivideCycleSwapIso_vEquiv_some, subdivideEdgeIsometryEquiv_vertex_none]
   | ray r _ => exact r.elim

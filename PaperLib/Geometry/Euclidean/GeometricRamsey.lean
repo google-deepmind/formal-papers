@@ -1,5 +1,10 @@
+/-
+Copyright (c) 2026 The PaperLib contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
 module
 
+public import PaperLib.Geometry.Euclidean.EuclideanRamsey
 public import PaperLib.Geometry.Euclidean.AcutePointSet
 public import PaperLib.Geometry.Euclidean.EquilateralTriangle
 public import Mathlib.Analysis.InnerProductSpace.PiL2
@@ -10,28 +15,36 @@ public import Mathlib.Analysis.Normed.Lp.PiLp
 
 Metric and canonical Ramsey arrows on pseudometric spaces, Euclidean hypercubes $I^m(a)$ and
 regular simplices $S_m(a)$, unconditional two-color triangle Ramsey theorems in $\mathbb{R}^3$,
-and positive/negative benchmark witnesses.
+and positive/negative benchmark examples.
 
 ## Main declarations
 
 * `Metric.IsIsometricCopy`, `Metric.IsMonoSet`, `Metric.IsRainbowSet`, `Metric.HasRamseyArrow`,
   `Metric.HasCanonicalRamseyArrow`, `Metric.HasCanonicalRamsey`, `Metric.HasBoundedCanonicalRamsey`,
-  `Isometry.isIsometricCopy_image`, `Metric.IsIsometricCopy.refl`, `Metric.IsIsometricCopy.symm`,
-  `Metric.IsIsometricCopy.trans`, `Metric.HasCanonicalRamseyArrow.elim`,
-  `Metric.HasCanonicalRamseyArrow.mono_left`, `Metric.HasCanonicalRamseyArrow.of_isometry`,
-  `Metric.HasCanonicalRamsey.of_ramseyArrow`, `Metric.HasBoundedCanonicalRamsey.mono_colors`,
-  `EuclideanSpace.HasRamseyArrow.mono_dim`, `EuclideanSpace.HasBoundedCanonicalRamsey.mono_dim`
+  `Metric.isIsometricCopy_iff_areCongruent`, `Metric.hasRamseyArrow_univ_euclidean_iff`,
+  `Metric.hasBoundedCanonicalRamsey_univ_euclidean_iff`, `Isometry.isIsometricCopy_image`,
+  `Metric.IsIsometricCopy.refl`, `Metric.IsIsometricCopy.symm`, `Metric.IsIsometricCopy.trans`,
+  `Metric.HasCanonicalRamseyArrow.elim`, `Metric.HasCanonicalRamseyArrow.mono_left`,
+  `Metric.HasCanonicalRamseyArrow.of_isometry`, `Metric.HasCanonicalRamsey.of_ramseyArrow`,
+  `Metric.HasBoundedCanonicalRamsey.mono_colors`, `EuclideanSpace.HasRamseyArrow.mono_dim`,
+  `EuclideanSpace.HasBoundedCanonicalRamsey.mono_dim`
 * `EuclideanSpace.castLE`, `EuclideanSpace.append`, `EuclideanSpace.prodSet`,
   `EuclideanSpace.hypercubeSet`, `EuclideanSpace.simplexSet`,
+  `EuclideanSpace.simplexSet_eq_regularSimplexCoord`, `EuclideanSpace.isEuclideanRamsey_simplexSet`,
   `EuclideanSpace.simplexSet_two_subset_hypercubeSet_one`,
   `EuclideanSpace.isIsometricCopy_hypercubeSet_prod`,
   `EuclideanSpace.simplexSet_card`, `EuclideanSpace.hypercubeSet_card`
 * `EuclideanSpace.equilateral_twoColorRamsey_finThree`,
   `EuclideanSpace.acuteTriangle_twoColorRamsey_finThree`,
   `EuclideanSpace.rightTriangle_twoColorRamsey_finThree`
+
+## References
+
+* Panna Gehér, Arsenii Sagdeev, Géza Tóth, *Canonical theorems in geometric Ramsey theory*,
+  arXiv:2404.11454 (2025) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Set
 open scoped RealInnerProductSpace
@@ -43,17 +56,25 @@ namespace Metric
 section CopyAndColoring
 variable {X Y Z : Type*} [PseudoMetricSpace X] [PseudoMetricSpace Y] [PseudoMetricSpace Z]
 
-/-- `A' ⊆ Y` is an isometric copy of `A ⊆ X` if a bijective isometry `A → A'` exists. -/
-def IsIsometricCopy (A : Set X) (A' : Set Y) : Prop :=
-  ∃ f : A → A', Function.Bijective f ∧ Isometry f
+/-- `A' ⊆ Y` is an isometric copy of `A ⊆ X` (canonically `Set.AreCongruent A A'`). -/
+@[expose] def IsIsometricCopy (A : Set X) (A' : Set Y) : Prop :=
+  Set.AreCongruent A A'
 
-/-- Definitional unfolding of `Metric.IsIsometricCopy`. -/
-theorem isIsometricCopy_def (A : Set X) (A' : Set Y) :
-    IsIsometricCopy A A' = (∃ f : A → A', Function.Bijective f ∧ Isometry f) := rfl
+/-- Equivalence between `Metric.IsIsometricCopy` and `Set.AreCongruent`. -/
+theorem isIsometricCopy_iff_areCongruent {A : Set X} {A' : Set Y} :
+    IsIsometricCopy A A' ↔ Set.AreCongruent A A' := Iff.rfl
 
 /-- Equivalence unfolding of `Metric.IsIsometricCopy`. -/
 theorem isIsometricCopy_iff {A : Set X} {A' : Set Y} :
-    IsIsometricCopy A A' ↔ ∃ f : A → A', Function.Bijective f ∧ Isometry f := Iff.rfl
+    IsIsometricCopy A A' ↔ ∃ f : A → A', Function.Bijective f ∧ Isometry f := by
+  rw [isIsometricCopy_iff_areCongruent, Set.areCongruent_def]
+  refine ⟨fun ⟨e, he⟩ ↦ ⟨e, e.bijective, fun x y ↦ (he x y).symm⟩, fun ⟨f, hb, hi⟩ ↦ ?_⟩
+  exact ⟨Equiv.ofBijective f hb, fun x y ↦ (hi x y).symm⟩
+
+/-- Definitional unfolding of `Metric.IsIsometricCopy`. -/
+theorem isIsometricCopy_def (A : Set X) (A' : Set Y) :
+    IsIsometricCopy A A' = (∃ f : A → A', Function.Bijective f ∧ Isometry f) :=
+  propext isIsometricCopy_iff
 
 /-- Distance-preserving characterization of `Metric.IsIsometricCopy`. -/
 theorem isIsometricCopy_iff_dist {A : Set X} {A' : Set Y} :
@@ -63,35 +84,29 @@ theorem isIsometricCopy_iff_dist {A : Set X} {A' : Set Y} :
 
 /-- Every subset is an isometric copy of itself. -/
 @[simp] theorem IsIsometricCopy.refl (A : Set X) : IsIsometricCopy A A :=
-  ⟨id, Function.bijective_id, isometry_id⟩
+  Set.AreCongruent.refl A
 
 /-- Symmetry of `Metric.IsIsometricCopy`. -/
 theorem IsIsometricCopy.symm {A : Set X} {A' : Set Y} (h : IsIsometricCopy A A') :
-    IsIsometricCopy A' A := by
-  obtain ⟨f, hb, hi⟩ := h; let e := Equiv.ofBijective f hb
-  refine ⟨e.symm, e.symm.bijective, fun y₁ y₂ ↦ ?_⟩
-  have h1 : f (e.symm y₁) = y₁ := e.apply_symm_apply y₁
-  have h2 : f (e.symm y₂) = y₂ := e.apply_symm_apply y₂
-  have hid := (hi (e.symm y₁) (e.symm y₂)).symm
-  rwa [h1, h2] at hid
+    IsIsometricCopy A' A := Set.AreCongruent.symm h
 
 /-- Transitivity of `Metric.IsIsometricCopy`. -/
 theorem IsIsometricCopy.trans {A : Set X} {B : Set Y} {C : Set Z}
     (h₁ : IsIsometricCopy A B) (h₂ : IsIsometricCopy B C) : IsIsometricCopy A C :=
-  let ⟨f, hfb, hfi⟩ := h₁; let ⟨g, hgb, hgi⟩ := h₂; ⟨g ∘ f, hgb.comp hfb, hgi.comp hfi⟩
+  Set.AreCongruent.trans h₁ h₂
 
 /-- Isometric copies have equal `Set.ncard` cardinality. -/
 theorem IsIsometricCopy.ncard_eq {A : Set X} {A' : Set Y} (h : IsIsometricCopy A A') :
-    A.ncard = A'.ncard := let ⟨f, hb, _⟩ := h; Nat.card_congr (Equiv.ofBijective f hb)
+    A.ncard = A'.ncard := Set.AreCongruent.ncard_eq h
 
 /-- Isometric copies share finiteness. -/
 theorem IsIsometricCopy.finite_iff {A : Set X} {A' : Set Y} (h : IsIsometricCopy A A') :
-    A.Finite ↔ A'.Finite := let ⟨f, hb, _⟩ := h; (Equiv.ofBijective f hb).finite_iff
+    A.Finite ↔ A'.Finite := Set.AreCongruent.finite_iff h
 
 /-- An isometry injective on `A` produces an isometric copy `f '' A`. -/
 theorem IsIsometricCopy.of_injOn {A : Set X} {f : X → Y}
     (hf : Isometry f) (hinj : Set.InjOn f A) : IsIsometricCopy A (f '' A) :=
-  let e := Equiv.Set.imageOfInjOn f A hinj; ⟨e, e.bijective, fun x y ↦ hf x.1 y.1⟩
+  Set.AreCongruent.of_injOn hf hinj
 
 private lemma isIsometricCopy_range_of_dist_eq {ι M N : Type*} [MetricSpace M] [MetricSpace N]
     {f : ι → M} {g : ι → N} (hf : Function.Injective f)
@@ -99,13 +114,13 @@ private lemma isIsometricCopy_range_of_dist_eq {ι M N : Type*} [MetricSpace M] 
     IsIsometricCopy (Set.range f) (Set.range g) := by
   have hg : Function.Injective g := fun i j hij ↦ hf (dist_eq_zero.mp (by rw [hd, hij, dist_self]))
   let e := (Equiv.ofInjective f hf).symm.trans (Equiv.ofInjective g hg)
-  refine ⟨e, e.bijective, isometry_iff_dist_eq.mpr fun x y ↦ ?_⟩
-  obtain ⟨i, hi⟩ := x.2; obtain ⟨j, hj⟩ := y.2
+  refine ⟨e, fun x y ↦ ?_⟩
+  obtain ⟨i, hi⟩ := x.property; obtain ⟨j, hj⟩ := y.property
   have hxi : (Equiv.ofInjective f hf).symm x = i :=
     (Equiv.ofInjective f hf).symm_apply_eq.mpr (Subtype.ext hi.symm)
   have hyj : (Equiv.ofInjective f hf).symm y = j :=
     (Equiv.ofInjective f hf).symm_apply_eq.mpr (Subtype.ext hj.symm)
-  simp only [e, Equiv.trans_apply, hxi, hyj, Equiv.ofInjective_apply, Subtype.dist_eq,
+  simp only [edist_dist, e, Equiv.trans_apply, hxi, hyj, Equiv.ofInjective_apply,
     ← hi, ← hj, (hd i j).symm]
 
 private lemma range_finThree {K : Type*} (a b c : K) : Set.range ![a, b, c] = {a, b, c} := by
@@ -137,18 +152,19 @@ namespace Metric
 section MonoRainbow
 variable {X κ : Type*}
 
-/-- `S ⊆ X` is monochromatic under `c : X → κ` if all elements of `S` share a single color. -/
-def IsMonoSet (c : X → κ) (S : Set X) : Prop := ∃ col : κ, ∀ x ∈ S, c x = col
+/-- `S ⊆ X` is monochromatic under `c : X → κ` (canonically `Set.IsMonoConfig c S`). -/
+@[expose] def IsMonoSet (c : X → κ) (S : Set X) : Prop := Set.IsMonoConfig c S
 
 /-- Definitional unfolding of `Metric.IsMonoSet`. -/
-theorem isMonoSet_def (c : X → κ) (S : Set X) : IsMonoSet c S = ∃ col : κ, ∀ x ∈ S, c x = col := rfl
+theorem isMonoSet_def (c : X → κ) (S : Set X) :
+    IsMonoSet c S = ∃ col : κ, ∀ x ∈ S, c x = col := rfl
 
 /-- Equivalence unfolding of `Metric.IsMonoSet`. -/
 @[simp, grind =] theorem isMonoSet_iff {c : X → κ} {S : Set X} :
     IsMonoSet c S ↔ ∃ col : κ, ∀ x ∈ S, c x = col := Iff.rfl
 
-/-- `S ⊆ X` is rainbow under `c : X → κ` if `c` is injective on `S`. -/
-def IsRainbowSet (c : X → κ) (S : Set X) : Prop := Set.InjOn c S
+/-- `S ⊆ X` is rainbow under `c : X → κ` (canonically `Set.IsRainbowConfig c S`). -/
+@[expose] def IsRainbowSet (c : X → κ) (S : Set X) : Prop := Set.IsRainbowConfig c S
 
 /-- Definitional unfolding of `Metric.IsRainbowSet`. -/
 theorem isRainbowSet_def (c : X → κ) (S : Set X) : IsRainbowSet c S = Set.InjOn c S := rfl
@@ -159,62 +175,84 @@ theorem isRainbowSet_def (c : X → κ) (S : Set X) : IsRainbowSet c S = Set.Inj
 
 /-- Any subset of a monochromatic set is monochromatic. -/
 theorem IsMonoSet.subset {c : X → κ} {S T : Set X} (hT : IsMonoSet c T) (hST : S ⊆ T) :
-    IsMonoSet c S := let ⟨col, hc⟩ := hT; ⟨col, fun x hx ↦ hc x (hST hx)⟩
+    IsMonoSet c S := Set.IsMonoConfig.mono hST hT
 
 /-- Any subset of a rainbow set is rainbow. -/
 theorem IsRainbowSet.subset {c : X → κ} {S T : Set X} (hT : IsRainbowSet c T) (hST : S ⊆ T) :
-    IsRainbowSet c S := hT.mono hST
+    IsRainbowSet c S := Set.IsRainbowConfig.mono hST hT
 end MonoRainbow
 
 section RamseyArrows
 universe u
 
-private lemma transport_subset_of_bijective_isometry {X₁ X₂ : Type*}
+private lemma transport_subset_of_areCongruent {X₁ X₂ : Type*}
     [PseudoMetricSpace X₁] [PseudoMetricSpace X₂] {C₁ : Set X₁} {C₂ : Set X₂}
-    {g : C₁ → C₂} (hg_bij : Function.Bijective g) (hg_iso : Isometry g)
+    {e : C₁ ≃ C₂} (he : Congruent (fun x : C₁ ↦ (x : X₁)) (fun x : C₁ ↦ (e x : X₂)))
     {A' : Set X₁} (hAC : A' ⊆ C₁) :
-    Subtype.val '' (g '' {x : C₁ | (x : X₁) ∈ A'}) ⊆ C₂ ∧
-      IsIsometricCopy A' (Subtype.val '' (g '' {x : C₁ | (x : X₁) ∈ A'})) := by
-  refine ⟨by rintro _ ⟨y, _, rfl⟩; exact y.2, ?_⟩
-  let S₁ : Set C₁ := {x : C₁ | (x : X₁) ∈ A'}
-  have hS₁ : IsIsometricCopy A' S₁ := ⟨fun x ↦ ⟨⟨x.1, hAC x.2⟩, x.2⟩,
-    ⟨fun _ _ h ↦ Subtype.ext (congrArg (fun z : S₁ ↦ (z.1 : X₁)) h),
-     fun ⟨⟨x, _⟩, hx⟩ ↦ ⟨⟨x, hx⟩, rfl⟩⟩, fun _ _ ↦ rfl⟩
-  exact hS₁.trans ((IsIsometricCopy.of_injOn hg_iso hg_bij.injective.injOn).trans
-    (IsIsometricCopy.of_injOn isometry_subtype_coe (fun (_ : C₂) _ _ _ h ↦ Subtype.ext h)))
+    Subtype.val '' (e '' (Subtype.val ⁻¹' A' : Set C₁)) ⊆ C₂ ∧
+      IsIsometricCopy A' (Subtype.val '' (e '' (Subtype.val ⁻¹' A' : Set C₁))) := by
+  refine ⟨by rintro _ ⟨y, _, rfl⟩; exact y.property, ?_⟩
+  let S₁ : Set C₁ := Subtype.val ⁻¹' A'
+  let f₁ : A' ≃ S₁ :=
+    { toFun := fun x ↦ ⟨⟨x.val, hAC x.property⟩, x.property⟩
+      invFun := fun y ↦ ⟨y.val.val, y.property⟩
+      left_inv := fun _ ↦ rfl
+      right_inv := fun _ ↦ rfl }
+  have hS₁ : IsIsometricCopy A' S₁ := ⟨f₁, fun _ _ ↦ rfl⟩
+  have hS₂ : IsIsometricCopy S₁ (e '' S₁) :=
+    ⟨Equiv.Set.image e S₁ e.injective, fun x y ↦ he x.val y.val⟩
+  have hS₃ : IsIsometricCopy (e '' S₁) (Subtype.val '' (e '' S₁)) :=
+    IsIsometricCopy.of_injOn isometry_subtypeVal Subtype.val_injective.injOn
+  exact hS₁.trans (hS₂.trans hS₃)
 
 section TwoSpace
 variable {X : Type u} {Y : Type*} [PseudoMetricSpace X] [PseudoMetricSpace Y]
 
 /-- `C ⊆ X` satisfies `C →_r A` if every `Fin r`-coloring of `C` contains a monochromatic
-isometric copy of `A` inside `C`. -/
-def HasRamseyArrow (C : Set X) (A : Set Y) (r : ℕ) : Prop :=
-  ∀ c : C → Fin r, ∃ (A' : Set X) (hAC : A' ⊆ C),
-    IsIsometricCopy A A' ∧ ∃ col, ∀ x (hx : x ∈ A'), c ⟨x, hAC hx⟩ = col
-
-/-- Definitional unfolding of `Metric.HasRamseyArrow`. -/
-theorem hasRamseyArrow_def (C : Set X) (A : Set Y) (r : ℕ) :
-    HasRamseyArrow C A r = ∀ c : C → Fin r, ∃ (A' : Set X) (hAC : A' ⊆ C),
-      IsIsometricCopy A A' ∧ ∃ col, ∀ x (hx : x ∈ A'), c ⟨x, hAC hx⟩ = col := rfl
+congruent copy of `A` inside `C`. -/
+@[expose] def HasRamseyArrow (C : Set X) (A : Set Y) (r : ℕ) : Prop :=
+  ∀ c : C → Fin r, ∃ A' ⊆ C,
+    Set.AreCongruent A A' ∧ Set.IsMonoConfig c (Subtype.val ⁻¹' A')
 
 /-- Equivalence unfolding of `Metric.HasRamseyArrow`. -/
 @[simp, grind =] theorem hasRamseyArrow_iff {C : Set X} {A : Set Y} {r : ℕ} :
     HasRamseyArrow C A r ↔ ∀ c : C → Fin r, ∃ (A' : Set X) (hAC : A' ⊆ C),
-      IsIsometricCopy A A' ∧ ∃ col, ∀ x (hx : x ∈ A'), c ⟨x, hAC hx⟩ = col := Iff.rfl
+      IsIsometricCopy A A' ∧ ∃ col, ∀ x (hx : x ∈ A'), c ⟨x, hAC hx⟩ = col := by
+  refine ⟨fun h c ↦ ?_, fun h c ↦ ?_⟩
+  · obtain ⟨A', hAC, hcopy, col, hcol⟩ := h c
+    exact ⟨A', hAC, hcopy, col, fun x hx ↦ hcol ⟨x, hAC hx⟩ hx⟩
+  · obtain ⟨A', hAC, hcopy, col, hcol⟩ := h c
+    exact ⟨A', hAC, hcopy, col, fun x hx ↦ hcol x.val hx⟩
+
+/-- Definitional unfolding of `Metric.HasRamseyArrow`. -/
+theorem hasRamseyArrow_def (C : Set X) (A : Set Y) (r : ℕ) :
+    HasRamseyArrow C A r = ∀ c : C → Fin r, ∃ (A' : Set X) (hAC : A' ⊆ C),
+      IsIsometricCopy A A' ∧ ∃ col, ∀ x (hx : x ∈ A'), c ⟨x, hAC hx⟩ = col :=
+  propext hasRamseyArrow_iff
 
 /-- Characterization of `HasRamseyArrow Set.univ A r` via ambient colorings `X → Fin r`. -/
 theorem hasRamseyArrow_univ_iff {A : Set Y} {r : ℕ} :
     HasRamseyArrow (Set.univ : Set X) A r ↔
-      ∀ c : X → Fin r, ∃ A' : Set X, IsIsometricCopy A A' ∧ IsMonoSet c A' :=
-  ⟨fun h c ↦ let ⟨A', _, hi, col, hc⟩ := h (fun x ↦ c x.1); ⟨A', hi, col, hc⟩,
+      ∀ c : X → Fin r, ∃ A' : Set X, IsIsometricCopy A A' ∧ IsMonoSet c A' := by
+  rw [hasRamseyArrow_iff]
+  exact ⟨fun h c ↦ let ⟨A', _, hi, col, hc⟩ := h (fun x ↦ c x.val); ⟨A', hi, col, hc⟩,
    fun h c ↦ let ⟨A', hi, col, hc⟩ := h (fun x ↦ c ⟨x, Set.mem_univ x⟩)
     ⟨A', Set.subset_univ _, hi, col, hc⟩⟩
+
+/-- Bridge identifying `HasRamseyArrow Set.univ A r` in `ℝ^d` with
+`EuclideanSpace.ArrowsRamsey d r A`. -/
+theorem hasRamseyArrow_univ_euclidean_iff {d r : ℕ} {A : Set Y} :
+    HasRamseyArrow (Set.univ : Set (EuclideanSpace ℝ (Fin d))) A r ↔
+      EuclideanSpace.ArrowsRamsey d r A := by
+  rw [hasRamseyArrow_univ_iff, EuclideanSpace.arrowsRamsey_iff]
+  rfl
 
 /-- When `0 < r`, `HasRamseyArrow C A r` is equivalent to ambient colorings `c : X → Fin r`. -/
 theorem hasRamseyArrow_iff_ambient {C : Set X} {A : Set Y} {r : ℕ} (hr : 0 < r) :
     HasRamseyArrow C A r ↔ ∀ c : X → Fin r, ∃ A' ⊆ C, IsIsometricCopy A A' ∧ IsMonoSet c A' := by
   classical
-  refine ⟨fun h c ↦ let ⟨A', hAC, hi, col, hc⟩ := h (fun x ↦ c x.1); ⟨A', hAC, hi, col, hc⟩,
+  rw [hasRamseyArrow_iff]
+  refine ⟨fun h c ↦ let ⟨A', hAC, hi, col, hc⟩ := h (fun x ↦ c x.val); ⟨A', hAC, hi, col, hc⟩,
     fun h c ↦ ?_⟩
   obtain ⟨A', hAC, hi, col, hc⟩ := h (fun x ↦ if hx : x ∈ C then c ⟨x, hx⟩ else ⟨0, hr⟩)
   refine ⟨A', hAC, hi, col, fun x hx ↦ ?_⟩
@@ -226,7 +264,8 @@ theorem hasRamseyArrow_iff_ambient {C : Set X} {A : Set Y} {r : ℕ} (hr : 0 < r
 /-- `HasRamseyArrow` is monotone in `C`. -/
 theorem HasRamseyArrow.mono_left {C₁ C₂ : Set X} {A : Set Y} {r : ℕ} (hC : C₁ ⊆ C₂)
     (h : HasRamseyArrow C₁ A r) : HasRamseyArrow C₂ A r := fun c ↦
-  let ⟨A', hAC₁, hi, col, hc⟩ := h (fun x ↦ c ⟨x.1, hC x.2⟩); ⟨A', hAC₁.trans hC, hi, col, hc⟩
+  let ⟨A', hAC₁, hi, col, hc⟩ := h (fun x ↦ c ⟨x.val, hC x.property⟩)
+  ⟨A', hAC₁.trans hC, hi, col, fun x hx ↦ hc ⟨x.val, hAC₁ hx⟩ hx⟩
 
 /-- `HasRamseyArrow` is antitone in the color bound `r` (for `0 < r₁`). -/
 theorem HasRamseyArrow.mono_colors {C : Set X} {A : Set Y} {r₁ r₂ : ℕ} (hr₁ : 0 < r₁)
@@ -235,26 +274,15 @@ theorem HasRamseyArrow.mono_colors {C : Set X} {A : Set Y} {r₁ r₂ : ℕ} (hr
   by_cases hne : A'.Nonempty
   · obtain ⟨x₀, hx₀⟩ := hne
     exact ⟨A', hAC, hiso, c ⟨x₀, hAC hx₀⟩, fun x hx ↦
-      Fin.castLE_injective hle ((hcol x hx).trans (hcol x₀ hx₀).symm)⟩
+      Fin.castLE_injective hle ((hcol x hx).trans (hcol ⟨x₀, hAC hx₀⟩ hx₀).symm)⟩
   · rw [Set.not_nonempty_iff_eq_empty] at hne; subst hne
     exact ⟨∅, hAC, hiso, ⟨0, hr₁⟩, fun _ hx ↦ hx.elim⟩
 
-
 /-- Bounded-color canonical Ramsey arrow `C →_MR^r A`. -/
-def HasBoundedCanonicalRamsey (C : Set X) (A : Set Y) (r : ℕ) : Prop :=
+@[expose] def HasBoundedCanonicalRamsey (C : Set X) (A : Set Y) (r : ℕ) : Prop :=
   ∀ c : C → Fin r,
-    (∃ (A' : Set X) (hAC : A' ⊆ C),
-      IsIsometricCopy A A' ∧ ∃ col, ∀ x (hx : x ∈ A'), c ⟨x, hAC hx⟩ = col) ∨
-    (∃ (A' : Set X) (hAC : A' ⊆ C), IsIsometricCopy A A' ∧
-      ∀ x (hx : x ∈ A') y (hy : y ∈ A'), c ⟨x, hAC hx⟩ = c ⟨y, hAC hy⟩ → x = y)
-
-/-- Definitional unfolding of `Metric.HasBoundedCanonicalRamsey`. -/
-theorem hasBoundedCanonicalRamsey_def (C : Set X) (A : Set Y) (r : ℕ) :
-    HasBoundedCanonicalRamsey C A r = ∀ c : C → Fin r,
-      (∃ (A' : Set X) (hAC : A' ⊆ C),
-        IsIsometricCopy A A' ∧ ∃ col, ∀ x (hx : x ∈ A'), c ⟨x, hAC hx⟩ = col) ∨
-      (∃ (A' : Set X) (hAC : A' ⊆ C), IsIsometricCopy A A' ∧
-        ∀ x (hx : x ∈ A') y (hy : y ∈ A'), c ⟨x, hAC hx⟩ = c ⟨y, hAC hy⟩ → x = y) := rfl
+    (∃ A' ⊆ C, Set.AreCongruent A A' ∧ Set.IsMonoConfig c (Subtype.val ⁻¹' A')) ∨
+    (∃ A' ⊆ C, Set.AreCongruent A A' ∧ Set.IsRainbowConfig c (Subtype.val ⁻¹' A'))
 
 /-- Equivalence unfolding of `Metric.HasBoundedCanonicalRamsey`. -/
 @[simp, grind =] theorem hasBoundedCanonicalRamsey_iff {C : Set X} {A : Set Y} {r : ℕ} :
@@ -262,14 +290,51 @@ theorem hasBoundedCanonicalRamsey_def (C : Set X) (A : Set Y) (r : ℕ) :
       (∃ (A' : Set X) (hAC : A' ⊆ C),
         IsIsometricCopy A A' ∧ ∃ col, ∀ x (hx : x ∈ A'), c ⟨x, hAC hx⟩ = col) ∨
       (∃ (A' : Set X) (hAC : A' ⊆ C), IsIsometricCopy A A' ∧
-        ∀ x (hx : x ∈ A') y (hy : y ∈ A'), c ⟨x, hAC hx⟩ = c ⟨y, hAC hy⟩ → x = y) := Iff.rfl
+        ∀ x (hx : x ∈ A') y (hy : y ∈ A'), c ⟨x, hAC hx⟩ = c ⟨y, hAC hy⟩ → x = y) := by
+  refine ⟨fun h c ↦ (h c).imp ?_ ?_, fun h c ↦ (h c).imp ?_ ?_⟩
+  · rintro ⟨A', hAC, hi, col, hc⟩
+    exact ⟨A', hAC, hi, col, fun x hx ↦ hc ⟨x, hAC hx⟩ hx⟩
+  · rintro ⟨A', hAC, hi, hinj⟩
+    exact ⟨A', hAC, hi, fun x hx y hy hxy ↦ congrArg Subtype.val (hinj hx hy hxy)⟩
+  · rintro ⟨A', hAC, hi, col, hc⟩
+    exact ⟨A', hAC, hi, col, fun x hx ↦ hc x.val hx⟩
+  · rintro ⟨A', hAC, hi, hinj⟩
+    exact ⟨A', hAC, hi, fun x hx y hy hxy ↦ Subtype.ext (hinj x.val hx y.val hy hxy)⟩
+
+/-- Definitional unfolding of `Metric.HasBoundedCanonicalRamsey`. -/
+theorem hasBoundedCanonicalRamsey_def (C : Set X) (A : Set Y) (r : ℕ) :
+    HasBoundedCanonicalRamsey C A r = ∀ c : C → Fin r,
+      (∃ (A' : Set X) (hAC : A' ⊆ C),
+        IsIsometricCopy A A' ∧ ∃ col, ∀ x (hx : x ∈ A'), c ⟨x, hAC hx⟩ = col) ∨
+      (∃ (A' : Set X) (hAC : A' ⊆ C), IsIsometricCopy A A' ∧
+        ∀ x (hx : x ∈ A') y (hy : y ∈ A'), c ⟨x, hAC hx⟩ = c ⟨y, hAC hy⟩ → x = y) :=
+  propext hasBoundedCanonicalRamsey_iff
+
+/-- Bridge identifying `HasBoundedCanonicalRamsey Set.univ A r` in `ℝ^d` with
+`EuclideanSpace.ArrowsGallaiRamsey d r A A`. -/
+theorem hasBoundedCanonicalRamsey_univ_euclidean_iff {d r : ℕ} {A : Set Y} :
+    HasBoundedCanonicalRamsey (Set.univ : Set (EuclideanSpace ℝ (Fin d))) A r ↔
+      EuclideanSpace.ArrowsGallaiRamsey d r A A := by
+  rw [hasBoundedCanonicalRamsey_iff, EuclideanSpace.arrowsGallaiRamsey_iff]
+  refine ⟨fun h c ↦ ?_, fun h c ↦ ?_⟩
+  · rcases h (fun x ↦ c x.val) with ⟨A', _, hi, col, hc⟩ | ⟨A', _, hi, hinj⟩
+    · exact Or.inr ⟨A', hi, col, hc⟩
+    · exact Or.inl ⟨A', hi, fun x hx y hy hxy ↦ hinj x hx y hy hxy⟩
+  · rcases h (fun x ↦ c ⟨x, Set.mem_univ x⟩) with ⟨A', hi, hinj⟩ | ⟨A', hi, col, hc⟩
+    · exact Or.inr ⟨A', Set.subset_univ _, hi, fun x hx y hy hxy ↦ hinj hx hy hxy⟩
+    · exact Or.inl ⟨A', Set.subset_univ _, hi, col, hc⟩
 
 /-- `HasBoundedCanonicalRamsey` is monotone in `C`. -/
 theorem HasBoundedCanonicalRamsey.mono_left {C₁ C₂ : Set X} {A : Set Y} {r : ℕ}
     (hC : C₁ ⊆ C₂) (h : HasBoundedCanonicalRamsey C₁ A r) : HasBoundedCanonicalRamsey C₂ A r :=
-  fun c ↦ (h (fun x ↦ c ⟨x.1, hC x.2⟩)).imp
-    (fun ⟨A', hAC₁, hi, col, hc⟩ ↦ ⟨A', hAC₁.trans hC, hi, col, hc⟩)
-    (fun ⟨A', hAC₁, hi, hj⟩ ↦ ⟨A', hAC₁.trans hC, hi, hj⟩)
+  fun c ↦ (h (fun x ↦ c ⟨x.val, hC x.property⟩)).imp
+    (fun ⟨A', hAC₁, hi, col, hc⟩ ↦ ⟨A', hAC₁.trans hC, hi, col, fun x hx ↦
+      hc ⟨x.val, hAC₁ hx⟩ hx⟩)
+    (fun ⟨A', hAC₁, hi, hj⟩ ↦ ⟨A', hAC₁.trans hC, hi, fun x hx y hy hxy ↦ by
+      have heq : (⟨x.val, hAC₁ hx⟩ : C₁) = ⟨y.val, hAC₁ hy⟩ :=
+        hj (show (⟨x.val, hAC₁ hx⟩ : C₁) ∈ Subtype.val ⁻¹' A' from hx)
+          (show (⟨y.val, hAC₁ hy⟩ : C₁) ∈ Subtype.val ⁻¹' A' from hy) hxy
+      exact Subtype.ext (congrArg (Subtype.val : C₁ → X) heq)⟩)
 
 /-- `HasBoundedCanonicalRamsey` is antitone in the color bound `r`. -/
 theorem HasBoundedCanonicalRamsey.mono_colors {C : Set X} {A : Set Y} {r₁ r₂ : ℕ} (hle : r₁ ≤ r₂)
@@ -279,10 +344,10 @@ theorem HasBoundedCanonicalRamsey.mono_colors {C : Set X} {A : Set Y} {r₁ r₂
   · by_cases hAne : A'.Nonempty
     · obtain ⟨x₀, hx₀⟩ := hAne
       exact Or.inl ⟨A', hAC, hi, c ⟨x₀, hAC hx₀⟩, fun x hx ↦
-        Fin.castLE_injective hle ((hc x hx).trans (hc x₀ hx₀).symm)⟩
+        Fin.castLE_injective hle ((hc x hx).trans (hc ⟨x₀, hAC hx₀⟩ hx₀).symm)⟩
     · rw [Set.not_nonempty_iff_eq_empty] at hAne; subst hAne
       exact Or.inr ⟨∅, hAC, hi, fun _ hx ↦ hx.elim⟩
-  · exact Or.inr ⟨A', hAC, hi, fun x hx y hy hxy ↦ hj x hx y hy (congrArg (Fin.castLE hle) hxy)⟩
+  · exact Or.inr ⟨A', hAC, hi, fun x hx y hy hxy ↦ hj hx hy (congrArg (Fin.castLE hle) hxy)⟩
 
 /-- Every `r`-color Ramsey arrow implies the bounded `r`-color canonical Ramsey arrow. -/
 theorem HasBoundedCanonicalRamsey.of_ramseyArrow {C : Set X} {A : Set Y} {r : ℕ}
@@ -291,19 +356,20 @@ theorem HasBoundedCanonicalRamsey.of_ramseyArrow {C : Set X} {A : Set Y} {r : �
 /-- If `A` is finite and `r < A.ncard`, `HasBoundedCanonicalRamsey C A r` implies
 `HasRamseyArrow C A r`. -/
 theorem HasRamseyArrow.of_hasBoundedCanonicalRamsey {C : Set X} {A : Set Y} {r : ℕ}
-    (hfin : A.Finite) (hr : r < A.ncard) (h : HasBoundedCanonicalRamsey C A r) :
+    (_hfin : A.Finite) (hr : r < A.ncard) (h : HasBoundedCanonicalRamsey C A r) :
     HasRamseyArrow C A r := by
-  intro c; rcases h c with hmono | ⟨A', hAC, hiso, hinj⟩
+  intro c; rcases h c with hmono | ⟨A', hAC, hcopy, hrb⟩
   · exact hmono
   · exfalso
-    have hA'fin : A'.Finite := hiso.finite_iff.mp hfin
-    have hcard : A'.ncard = A.ncard := hiso.ncard_eq.symm
-    let fs : Finset X := hA'fin.toFinset
-    have hle := Fintype.card_le_of_injective
-      (fun x : fs ↦ c ⟨x.1, hAC (hA'fin.mem_toFinset.mp x.2)⟩)
-      (fun x y hxy ↦ Subtype.ext (hinj x.1 (hA'fin.mem_toFinset.mp x.2)
-        y.1 (hA'fin.mem_toFinset.mp y.2) hxy))
-    rw [Fintype.card_coe, Fintype.card_fin, ← Set.ncard_eq_toFinset_card A' hA'fin] at hle
+    have hle : (Subtype.val ⁻¹' A' : Set C).ncard ≤ r := by
+      simpa using hrb.ncard_le_natCard
+    let e : (Subtype.val ⁻¹' A' : Set C) ≃ A' :=
+      { toFun := fun x ↦ ⟨x.val.val, x.property⟩
+        invFun := fun y ↦ ⟨⟨y.val, hAC y.property⟩, y.property⟩
+        left_inv := fun _ ↦ rfl
+        right_inv := fun _ ↦ rfl }
+    have hcard : (Subtype.val ⁻¹' A' : Set C).ncard = A.ncard := by
+      rw [← Nat.card_coe_set_eq, Nat.card_congr e, Nat.card_coe_set_eq, hcopy.ncard_eq]
     omega
 end TwoSpace
 
@@ -312,20 +378,10 @@ variable {X : Type u} {Y Z : Type*} [PseudoMetricSpace X] [PseudoMetricSpace Y]
   [PseudoMetricSpace Z]
 
 /-- Asymmetric canonical Ramsey arrow `C →_MR (A, B)`. -/
-def HasCanonicalRamseyArrow (C : Set X) (A : Set Y) (B : Set Z) : Prop :=
+@[expose] def HasCanonicalRamseyArrow (C : Set X) (A : Set Y) (B : Set Z) : Prop :=
   ∀ (κ : Type u) (c : C → κ),
-    (∃ (A' : Set X) (hAC : A' ⊆ C),
-      IsIsometricCopy A A' ∧ ∃ col, ∀ x (hx : x ∈ A'), c ⟨x, hAC hx⟩ = col) ∨
-    (∃ (B' : Set X) (hBC : B' ⊆ C), IsIsometricCopy B B' ∧
-      ∀ x (hx : x ∈ B') y (hy : y ∈ B'), c ⟨x, hBC hx⟩ = c ⟨y, hBC hy⟩ → x = y)
-
-/-- Definitional unfolding of `Metric.HasCanonicalRamseyArrow`. -/
-theorem hasCanonicalRamseyArrow_def (C : Set X) (A : Set Y) (B : Set Z) :
-    HasCanonicalRamseyArrow C A B = ∀ (κ : Type u) (c : C → κ),
-      (∃ (A' : Set X) (hAC : A' ⊆ C),
-        IsIsometricCopy A A' ∧ ∃ col, ∀ x (hx : x ∈ A'), c ⟨x, hAC hx⟩ = col) ∨
-      (∃ (B' : Set X) (hBC : B' ⊆ C), IsIsometricCopy B B' ∧
-        ∀ x (hx : x ∈ B') y (hy : y ∈ B'), c ⟨x, hBC hx⟩ = c ⟨y, hBC hy⟩ → x = y) := rfl
+    (∃ A' ⊆ C, Set.AreCongruent A A' ∧ Set.IsMonoConfig c (Subtype.val ⁻¹' A')) ∨
+    (∃ B' ⊆ C, Set.AreCongruent B B' ∧ Set.IsRainbowConfig c (Subtype.val ⁻¹' B'))
 
 /-- Equivalence unfolding of `Metric.HasCanonicalRamseyArrow`. -/
 @[simp, grind =] theorem hasCanonicalRamseyArrow_iff {C : Set X} {A : Set Y} {B : Set Z} :
@@ -333,7 +389,23 @@ theorem hasCanonicalRamseyArrow_def (C : Set X) (A : Set Y) (B : Set Z) :
       (∃ (A' : Set X) (hAC : A' ⊆ C),
         IsIsometricCopy A A' ∧ ∃ col, ∀ x (hx : x ∈ A'), c ⟨x, hAC hx⟩ = col) ∨
       (∃ (B' : Set X) (hBC : B' ⊆ C), IsIsometricCopy B B' ∧
-        ∀ x (hx : x ∈ B') y (hy : y ∈ B'), c ⟨x, hBC hx⟩ = c ⟨y, hBC hy⟩ → x = y) := Iff.rfl
+        ∀ x (hx : x ∈ B') y (hy : y ∈ B'), c ⟨x, hBC hx⟩ = c ⟨y, hBC hy⟩ → x = y) := by
+  refine ⟨fun h κ c ↦ (h κ c).imp ?_ ?_, fun h κ c ↦ (h κ c).imp ?_ ?_⟩
+  · rintro ⟨A', hAC, hi, col, hc⟩; exact ⟨A', hAC, hi, col, fun x hx ↦ hc ⟨x, hAC hx⟩ hx⟩
+  · rintro ⟨B', hBC, hi, hinj⟩
+    exact ⟨B', hBC, hi, fun x hx y hy hxy ↦ congrArg Subtype.val (hinj hx hy hxy)⟩
+  · rintro ⟨A', hAC, hi, col, hc⟩; exact ⟨A', hAC, hi, col, fun x hx ↦ hc x.val hx⟩
+  · rintro ⟨B', hBC, hi, hinj⟩
+    exact ⟨B', hBC, hi, fun x hx y hy hxy ↦ Subtype.ext (hinj x.val hx y.val hy hxy)⟩
+
+/-- Definitional unfolding of `Metric.HasCanonicalRamseyArrow`. -/
+theorem hasCanonicalRamseyArrow_def (C : Set X) (A : Set Y) (B : Set Z) :
+    HasCanonicalRamseyArrow C A B = ∀ (κ : Type u) (c : C → κ),
+      (∃ (A' : Set X) (hAC : A' ⊆ C),
+        IsIsometricCopy A A' ∧ ∃ col, ∀ x (hx : x ∈ A'), c ⟨x, hAC hx⟩ = col) ∨
+      (∃ (B' : Set X) (hBC : B' ⊆ C), IsIsometricCopy B B' ∧
+        ∀ x (hx : x ∈ B') y (hy : y ∈ B'), c ⟨x, hBC hx⟩ = c ⟨y, hBC hy⟩ → x = y) :=
+  propext hasCanonicalRamseyArrow_iff
 
 /-- Universe-polymorphic elimination for `Metric.HasCanonicalRamseyArrow` over any `κ`. -/
 theorem HasCanonicalRamseyArrow.elim {κ : Type*} {C : Set X} {A : Set Y} {B : Set Z}
@@ -345,7 +417,7 @@ theorem HasCanonicalRamseyArrow.elim {κ : Type*} {C : Set X} {A : Set Y} {B : S
   classical
   by_cases hne : Nonempty κ
   · obtain ⟨k₀⟩ := hne
-    let repCol : Set.range c → C := fun y ↦ Classical.choose y.2
+    let repCol : Set.range c → C := fun y ↦ Classical.choose y.property
     let c' : C → Option C := fun x ↦ some (repCol ⟨c x, x, rfl⟩)
     have hc'_iff : ∀ x y : C, c' x = c' y ↔ c x = c y := fun x y ↦ by
       refine ⟨fun hxy ↦ ?_, fun hxy ↦ congrArg (fun k ↦ some (repCol k)) (Subtype.ext hxy)⟩
@@ -356,11 +428,12 @@ theorem HasCanonicalRamseyArrow.elim {κ : Type*} {C : Set X} {A : Set Y} {B : S
     · by_cases hAne : A'.Nonempty
       · obtain ⟨x₀, hx₀⟩ := hAne
         exact Or.inl ⟨A', hAC, hiso, c ⟨x₀, hAC hx₀⟩, fun x hx ↦
-          (hc'_iff ⟨x, hAC hx⟩ ⟨x₀, hAC hx₀⟩).mp ((hcol x hx).trans (hcol x₀ hx₀).symm)⟩
+          (hc'_iff ⟨x, hAC hx⟩ ⟨x₀, hAC hx₀⟩).mp
+            ((hcol ⟨x, hAC hx⟩ hx).trans (hcol ⟨x₀, hAC hx₀⟩ hx₀).symm)⟩
       · rw [Set.not_nonempty_iff_eq_empty] at hAne; subst hAne
         exact Or.inl ⟨∅, hAC, hiso, k₀, fun _ hx ↦ hx.elim⟩
     · exact Or.inr ⟨B', hBC, hiso, fun x hx y hy hxy ↦
-        hinj x hx y hy ((hc'_iff ⟨x, hBC hx⟩ ⟨y, hBC hy⟩).mpr hxy)⟩
+        congrArg Subtype.val (hinj hx hy ((hc'_iff ⟨x, hBC hx⟩ ⟨y, hBC hy⟩).mpr hxy))⟩
   · have hC_empty : IsEmpty C := ⟨fun x ↦ hne ⟨c x⟩⟩
     rcases h PEmpty.{u + 1} (fun x ↦ isEmptyElim x) with ⟨_, _, _, col, _⟩ | ⟨B', hBC, hiso, _⟩
     · exact col.elim
@@ -371,8 +444,10 @@ theorem hasCanonicalRamseyArrow_univ_iff {A : Set Y} {B : Set Z} :
     HasCanonicalRamseyArrow (Set.univ : Set X) A B ↔
       ∀ (κ : Type u) (c : X → κ),
         (∃ A' : Set X, IsIsometricCopy A A' ∧ IsMonoSet c A') ∨
-        (∃ B' : Set X, IsIsometricCopy B B' ∧ IsRainbowSet c B') :=
-  ⟨fun h κ c ↦ (h κ (fun x ↦ c x.1)).imp (fun ⟨A', _, hi, col, hc⟩ ↦ ⟨A', hi, col, hc⟩)
+        (∃ B' : Set X, IsIsometricCopy B B' ∧ IsRainbowSet c B') := by
+  rw [hasCanonicalRamseyArrow_iff]
+  exact ⟨fun h κ c ↦ (h κ (fun x ↦ c x.val)).imp
+      (fun ⟨A', _, hi, col, hc⟩ ↦ ⟨A', hi, col, hc⟩)
       (fun ⟨B', _, hi, hj⟩ ↦ ⟨B', hi, fun x hx y hy hxy ↦ hj x hx y hy hxy⟩),
    fun h κ c ↦ (h κ (fun x ↦ c ⟨x, Set.mem_univ x⟩)).imp
       (fun ⟨A', hi, col, hc⟩ ↦ ⟨A', Set.subset_univ _, hi, col, hc⟩)
@@ -383,22 +458,28 @@ theorem HasCanonicalRamseyArrow.univ_elim {κ : Type*} {A : Set Y} {B : Set Z}
     (h : HasCanonicalRamseyArrow (Set.univ : Set X) A B) (c : X → κ) :
     (∃ A' : Set X, IsIsometricCopy A A' ∧ IsMonoSet c A') ∨
     (∃ B' : Set X, IsIsometricCopy B B' ∧ IsRainbowSet c B') :=
-  (h.elim (fun x ↦ c x.1)).imp (fun ⟨A', _, hi, col, hc⟩ ↦ ⟨A', hi, col, hc⟩)
+  (h.elim (fun x ↦ c x.val)).imp (fun ⟨A', _, hi, col, hc⟩ ↦ ⟨A', hi, col, hc⟩)
     (fun ⟨B', _, hi, hj⟩ ↦ ⟨B', hi, fun x hx y hy hxy ↦ hj x hx y hy hxy⟩)
 
 /-- `HasCanonicalRamseyArrow` is monotone in `C`. -/
 theorem HasCanonicalRamseyArrow.mono_left {C₁ C₂ : Set X} {A : Set Y} {B : Set Z}
     (hC : C₁ ⊆ C₂) (h : HasCanonicalRamseyArrow C₁ A B) : HasCanonicalRamseyArrow C₂ A B :=
-  fun κ c ↦ (h κ (fun x ↦ c ⟨x.1, hC x.2⟩)).imp
-    (fun ⟨A', hAC₁, hi, col, hc⟩ ↦ ⟨A', hAC₁.trans hC, hi, col, hc⟩)
-    (fun ⟨B', hBC₁, hi, hj⟩ ↦ ⟨B', hBC₁.trans hC, hi, hj⟩)
+  fun κ c ↦ (h κ (fun x ↦ c ⟨x.val, hC x.property⟩)).imp
+    (fun ⟨A', hAC₁, hi, col, hc⟩ ↦ ⟨A', hAC₁.trans hC, hi, col, fun x hx ↦
+      hc ⟨x.val, hAC₁ hx⟩ hx⟩)
+    (fun ⟨B', hBC₁, hi, hj⟩ ↦ ⟨B', hBC₁.trans hC, hi, fun x hx y hy hxy ↦ by
+      have heq : (⟨x.val, hBC₁ hx⟩ : C₁) = ⟨y.val, hBC₁ hy⟩ :=
+        hj (show (⟨x.val, hBC₁ hx⟩ : C₁) ∈ Subtype.val ⁻¹' B' from hx)
+          (show (⟨y.val, hBC₁ hy⟩ : C₁) ∈ Subtype.val ⁻¹' B' from hy) hxy
+      exact Subtype.ext (congrArg (Subtype.val : C₁ → X) heq)⟩)
 end ThreeSpace
 
 section CanonicalTwo
 variable {X : Type u} {Y : Type*} [PseudoMetricSpace X] [PseudoMetricSpace Y]
 
 /-- Symmetric canonical Ramsey arrow `C →_MR A`. -/
-def HasCanonicalRamsey (C : Set X) (A : Set Y) : Prop := HasCanonicalRamseyArrow C A A
+@[expose] def HasCanonicalRamsey (C : Set X) (A : Set Y) : Prop :=
+  HasCanonicalRamseyArrow C A A
 
 /-- Definitional unfolding of `Metric.HasCanonicalRamsey`. -/
 theorem hasCanonicalRamsey_def (C : Set X) (A : Set Y) :
@@ -411,7 +492,8 @@ theorem hasCanonicalRamsey_def (C : Set X) (A : Set Y) :
 /-- Every canonical Ramsey arrow implies `HasBoundedCanonicalRamsey` for all `r`. -/
 theorem HasCanonicalRamsey.hasBoundedCanonicalRamsey {C : Set X} {A : Set Y}
     (h : HasCanonicalRamsey C A) (r : ℕ) : HasBoundedCanonicalRamsey C A r :=
-  fun c ↦ (hasCanonicalRamsey_iff.mp h).elim c
+  fun c ↦ (hasBoundedCanonicalRamsey_iff.mpr fun c' ↦
+    (hasCanonicalRamsey_iff.mp h).elim c') c
 
 /-- On a finite host set `C`, `HasRamseyArrow C A C.ncard` implies `HasCanonicalRamsey C A`. -/
 theorem HasCanonicalRamsey.of_ramseyArrow {C : Set X} {A : Set Y} (hfin : C.Finite)
@@ -421,22 +503,23 @@ theorem HasCanonicalRamsey.of_ramseyArrow {C : Set X} {A : Set Y} (hfin : C.Fini
   intro κ c
   by_cases hCne : C.Nonempty
   · let fs : Finset X := hfin.toFinset
-    let cols : Finset κ := fs.attach.image (fun x ↦ c ⟨x.1, hfin.mem_toFinset.mp x.2⟩)
+    let cols : Finset κ := fs.attach.image (fun x ↦ c ⟨x.val, hfin.mem_toFinset.mp x.property⟩)
     have hle : cols.card ≤ C.ncard :=
       Finset.card_image_le.trans
         (Finset.card_attach.le.trans (Set.ncard_eq_toFinset_card C hfin).symm.le)
     let ι : cols → Fin C.ncard := Fin.castLE hle ∘ cols.equivFin
     have hι : Function.Injective ι := (Fin.castLE_injective hle).comp cols.equivFin.injective
     obtain ⟨A', hAC, hiso, _, hcol'⟩ := h (fun x ↦ ι ⟨c x, Finset.mem_image.mpr
-      ⟨⟨x.1, hfin.mem_toFinset.mpr x.2⟩, Finset.mem_attach fs _, rfl⟩⟩)
+      ⟨⟨x.val, hfin.mem_toFinset.mpr x.property⟩, Finset.mem_attach fs _, rfl⟩⟩)
     by_cases hAne : A'.Nonempty
     · obtain ⟨x₀, hx₀⟩ := hAne
       exact Or.inl ⟨A', hAC, hiso, c ⟨x₀, hAC hx₀⟩, fun x hx ↦
-        congrArg Subtype.val (hι ((hcol' x hx).trans (hcol' x₀ hx₀).symm))⟩
+        congrArg Subtype.val
+          (hι ((hcol' x hx).trans (hcol' ⟨x₀, hAC hx₀⟩ hx₀).symm))⟩
     · rw [Set.not_nonempty_iff_eq_empty] at hAne; subst hAne; obtain ⟨y₀, hy₀⟩ := hCne
       exact Or.inl ⟨∅, hAC, hiso, c ⟨y₀, hy₀⟩, fun _ hx ↦ hx.elim⟩
   · rw [Set.not_nonempty_iff_eq_empty] at hCne; subst hCne; simp only [Set.ncard_empty] at h
-    obtain ⟨_, _, _, col, _⟩ := h (fun x ↦ x.2.elim); exact Fin.elim0 col
+    obtain ⟨_, _, _, col, _⟩ := h (fun x ↦ x.property.elim); exact Fin.elim0 col
 end CanonicalTwo
 
 /-- `HasRamseyArrow` transfers along isometric copies on the left. -/
@@ -444,10 +527,13 @@ theorem HasRamseyArrow.of_isIsometricCopy_left {X₁ X₂ Y : Type*} [PseudoMetr
     [PseudoMetricSpace X₂] [PseudoMetricSpace Y] {C₁ : Set X₁} {C₂ : Set X₂} {A : Set Y}
     {r : ℕ} (hC : IsIsometricCopy C₁ C₂) (h : HasRamseyArrow C₁ A r) :
     HasRamseyArrow C₂ A r := by
-  obtain ⟨g, hgb, hgi⟩ := hC; intro c
-  obtain ⟨A', hAC₁, hi, col, hc⟩ := h (fun x ↦ c (g x))
-  obtain ⟨hsub, hcopy⟩ := transport_subset_of_bijective_isometry hgb hgi hAC₁
-  exact ⟨_, hsub, hi.trans hcopy, col, by rintro _ ⟨_, ⟨x, hx, rfl⟩, rfl⟩; exact hc x.1 hx⟩
+  obtain ⟨e, he⟩ := hC; intro c
+  obtain ⟨A', hAC₁, hi, col, hc⟩ := h (fun x ↦ c (e x))
+  obtain ⟨hsub, hcopy⟩ := transport_subset_of_areCongruent he hAC₁
+  refine ⟨_, hsub, hi.trans hcopy, col, ?_⟩
+  rintro ⟨z, hz⟩ ⟨_, ⟨x, hx, rfl⟩, hzx⟩
+  have hEq : (⟨z, hz⟩ : C₂) = e x := Subtype.ext hzx.symm
+  rw [hEq]; exact hc x hx
 
 /-- `HasRamseyArrow` transfers forward along an isometry with `f '' C₁ ⊆ C₂`. -/
 theorem HasRamseyArrow.of_isometry {X₁ X₂ Y : Type*} [MetricSpace X₁] [PseudoMetricSpace X₂]
@@ -469,14 +555,20 @@ theorem HasCanonicalRamseyArrow.of_isIsometricCopy_left {X₁ : Type u} {X₂ Y 
     {C₁ : Set X₁} {C₂ : Set X₂} {A : Set Y} {B : Set Z}
     (hC : IsIsometricCopy C₁ C₂) (h : HasCanonicalRamseyArrow C₁ A B) :
     HasCanonicalRamseyArrow C₂ A B := by
-  obtain ⟨g, hgb, hgi⟩ := hC; intro κ c
-  rcases h.elim (fun x ↦ c (g x)) with ⟨A', hAC₁, hi, col, hc⟩ | ⟨B', hBC₁, hi, hj⟩
-  · obtain ⟨hsub, hcopy⟩ := transport_subset_of_bijective_isometry hgb hgi hAC₁
-    exact Or.inl ⟨_, hsub, hi.trans hcopy, col, by rintro _ ⟨_, ⟨x, hx, rfl⟩, rfl⟩; exact hc x.1 hx⟩
-  · obtain ⟨hsub, hcopy⟩ := transport_subset_of_bijective_isometry hgb hgi hBC₁
+  obtain ⟨e, he⟩ := hC; intro κ c
+  rcases h.elim (fun x ↦ c (e x)) with ⟨A', hAC₁, hi, col, hc⟩ | ⟨B', hBC₁, hi, hj⟩
+  · obtain ⟨hsub, hcopy⟩ := transport_subset_of_areCongruent he hAC₁
+    refine Or.inl ⟨_, hsub, hi.trans hcopy, col, ?_⟩
+    rintro ⟨z, hz⟩ ⟨_, ⟨x, hx, rfl⟩, hzx⟩
+    have hEq : (⟨z, hz⟩ : C₂) = e x := Subtype.ext hzx.symm
+    rw [hEq]; exact hc x.val hx
+  · obtain ⟨hsub, hcopy⟩ := transport_subset_of_areCongruent he hBC₁
     refine Or.inr ⟨_, hsub, hi.trans hcopy, ?_⟩
-    rintro _ ⟨_, ⟨x₁, hx₁, rfl⟩, rfl⟩ _ ⟨_, ⟨x₂, hx₂, rfl⟩, rfl⟩ hxy
-    have hx12 : x₁ = x₂ := Subtype.ext (hj x₁.1 hx₁ x₂.1 hx₂ hxy); subst hx12; rfl
+    rintro ⟨z₁, hz₁⟩ ⟨_, ⟨x₁, hx₁, rfl⟩, hzx₁⟩ ⟨z₂, hz₂⟩ ⟨_, ⟨x₂, hx₂, rfl⟩, hzx₂⟩ hxy
+    have hEq₁ : (⟨z₁, hz₁⟩ : C₂) = e x₁ := Subtype.ext hzx₁.symm
+    have hEq₂ : (⟨z₂, hz₂⟩ : C₂) = e x₂ := Subtype.ext hzx₂.symm
+    rw [hEq₁, hEq₂] at hxy ⊢
+    exact congrArg e (Subtype.ext (hj x₁.val hx₁ x₂.val hx₂ hxy))
 
 /-- `HasCanonicalRamseyArrow` transfers forward along an isometry with `f '' C₁ ⊆ C₂`. -/
 theorem HasCanonicalRamseyArrow.of_isometry {X₁ : Type u} {X₂ Y Z : Type*} [MetricSpace X₁]
@@ -499,12 +591,20 @@ theorem HasBoundedCanonicalRamsey.of_isometry {X₁ X₂ Y : Type*} [MetricSpace
     [PseudoMetricSpace X₂] [PseudoMetricSpace Y] {C₁ : Set X₁} {C₂ : Set X₂} {A : Set Y}
     {r : ℕ} {f : X₁ → X₂} (hf : Isometry f) (hfC : f '' C₁ ⊆ C₂)
     (h : HasBoundedCanonicalRamsey C₁ A r) : HasBoundedCanonicalRamsey C₂ A r := fun c ↦
-  (h (fun x ↦ c ⟨f x.1, hfC ⟨x.1, x.2, rfl⟩⟩)).imp
+  (h (fun x ↦ c ⟨f x.val, hfC ⟨x.val, x.property, rfl⟩⟩)).imp
     (fun ⟨A', hAC₁, hi, col, hc⟩ ↦ ⟨f '' A', (Set.image_mono hAC₁).trans hfC,
-      hi.trans (hf.isIsometricCopy_image A'), col, by rintro _ ⟨x, hx, rfl⟩; exact hc x hx⟩)
+      hi.trans (hf.isIsometricCopy_image A'), col, by
+        rintro ⟨z, hz⟩ ⟨x, hx, hzx⟩
+        have hEq : (⟨z, hz⟩ : C₂) = ⟨f x, hfC ⟨x, hAC₁ hx, rfl⟩⟩ := Subtype.ext hzx.symm
+        rw [hEq]; exact hc ⟨x, hAC₁ hx⟩ hx⟩)
     (fun ⟨A', hAC₁, hi, hj⟩ ↦ ⟨f '' A', (Set.image_mono hAC₁).trans hfC,
-      hi.trans (hf.isIsometricCopy_image A'),
-      by rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩ hxy; exact congrArg f (hj x hx y hy hxy)⟩)
+      hi.trans (hf.isIsometricCopy_image A'), by
+        rintro ⟨z₁, hz₁⟩ ⟨x, hx, hzx⟩ ⟨z₂, hz₂⟩ ⟨y, hy, hzy⟩ hxy
+        have hEq₁ : (⟨z₁, hz₁⟩ : C₂) = ⟨f x, hfC ⟨x, hAC₁ hx, rfl⟩⟩ := Subtype.ext hzx.symm
+        have hEq₂ : (⟨z₂, hz₂⟩ : C₂) = ⟨f y, hfC ⟨y, hAC₁ hy, rfl⟩⟩ := Subtype.ext hzy.symm
+        rw [hEq₁, hEq₂] at hxy ⊢
+        have hxy' : (⟨x, hAC₁ hx⟩ : C₁) = ⟨y, hAC₁ hy⟩ := hj hx hy hxy
+        exact Subtype.ext (congrArg f (congrArg (Subtype.val : C₁ → X₁) hxy'))⟩)
 end RamseyArrows
 end Metric
 
@@ -514,36 +614,19 @@ namespace EuclideanSpace
 
 section DimensionAndProduct
 /-- Isometric linear embedding `ℝ^m →ₗᵢ[ℝ] ℝ^n` for `m ≤ n` by zero-padding coordinates `≥ m`. -/
-noncomputable def castLE {m n : ℕ} (h : m ≤ n) :
-    EuclideanSpace ℝ (Fin m) →ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n) where
-  toFun x := WithLp.toLp 2 (fun j : Fin n ↦ if hj : (j : ℕ) < m then x ⟨j, hj⟩ else 0)
-  map_add' x y := by ext j; simp only [PiLp.add_apply]; split_ifs <;> simp
-  map_smul' r x := by
-    ext j; simp only [PiLp.smul_apply, smul_eq_mul, RingHom.id_apply]; split_ifs <;> simp
-  norm_map' x := by
-    refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp ?_
-    change ‖WithLp.toLp 2 (fun j : Fin n ↦ if hj : (j : ℕ) < m then x ⟨j, hj⟩ else 0)‖ ^ 2 = ‖x‖ ^ 2
-    rw [EuclideanSpace.real_norm_sq_eq, EuclideanSpace.real_norm_sq_eq]
-    have hzero : ∀ j ∈ (Finset.univ : Finset (Fin n)),
-        j ∉ Finset.univ.image (Fin.castLE h) →
-        (WithLp.toLp 2 (fun j : Fin n ↦ if hj : (j : ℕ) < m then x ⟨j, hj⟩ else 0) j) ^ 2 = 0 := by
-      intro j _ hjmem
-      simp only [Finset.mem_image, Finset.mem_univ, true_and, not_exists] at hjmem
-      rw [PiLp.toLp_apply]; split_ifs with hlt
-      · exact absurd rfl (hjmem ⟨j, hlt⟩)
-      · simp
-    rw [← Finset.sum_subset (Finset.subset_univ _) hzero,
-      Finset.sum_image (fun a _ b _ hab ↦ Fin.castLE_injective h hab)]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_; simp [i.2]
+@[expose] noncomputable def castLE {m n : ℕ} (h : m ≤ n) :
+    EuclideanSpace ℝ (Fin m) →ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n) :=
+  padLinearIsometry h
 
 /-- Coordinate evaluation of `EuclideanSpace.castLE`. -/
 theorem castLE_apply {m n : ℕ} (h : m ≤ n) (x : EuclideanSpace ℝ (Fin m)) (j : Fin n) :
-    castLE h x j = if hj : (j : ℕ) < m then x ⟨j, hj⟩ else 0 := rfl
+    castLE h x j = if hj : (j : ℕ) < m then x ⟨j, hj⟩ else 0 :=
+  padLinearIsometry_apply h x j
 
 /-- Coordinate evaluation of `EuclideanSpace.castLE` on indices `< m`. -/
 @[simp, grind =] theorem castLE_apply_castLE {m n : ℕ} (h : m ≤ n)
     (x : EuclideanSpace ℝ (Fin m)) (i : Fin m) : castLE h x (Fin.castLE h i) = x i := by
-  simp [castLE_apply, i.2]
+  simp [castLE_apply, i.isLt]
 
 /-- Coordinate evaluation of `EuclideanSpace.castLE` on indices `≥ m`. -/
 @[simp, grind =] theorem castLE_apply_ge {m n : ℕ} (h : m ≤ n) (x : EuclideanSpace ℝ (Fin m))
@@ -556,7 +639,8 @@ theorem castLE_apply {m n : ℕ} (h : m ≤ n) (x : EuclideanSpace ℝ (Fin m)) 
 theorem HasRamseyArrow.mono_dim {m n r : ℕ} {Y : Type*} [PseudoMetricSpace Y] {A : Set Y}
     (hmn : m ≤ n) (h : Metric.HasRamseyArrow (Set.univ : Set (EuclideanSpace ℝ (Fin m))) A r) :
     Metric.HasRamseyArrow (Set.univ : Set (EuclideanSpace ℝ (Fin n))) A r :=
-  h.of_isometry (castLE hmn).isometry (Set.subset_univ _)
+  Metric.hasRamseyArrow_univ_euclidean_iff.mpr
+    ((Metric.hasRamseyArrow_univ_euclidean_iff.mp h).mono_dim hmn)
 
 /-- Dimension monotonicity for `Metric.HasCanonicalRamseyArrow` on `EuclideanSpace ℝ (Fin _)`. -/
 theorem HasCanonicalRamseyArrow.mono_dim {m n : ℕ} {Y Z : Type*} [PseudoMetricSpace Y]
@@ -570,12 +654,13 @@ theorem HasBoundedCanonicalRamsey.mono_dim {m n r : ℕ} {Y : Type*} [PseudoMetr
     {A : Set Y} (hmn : m ≤ n)
     (h : Metric.HasBoundedCanonicalRamsey (Set.univ : Set (EuclideanSpace ℝ (Fin m))) A r) :
     Metric.HasBoundedCanonicalRamsey (Set.univ : Set (EuclideanSpace ℝ (Fin n))) A r :=
-  h.of_isometry (castLE hmn).isometry (Set.subset_univ _)
+  Metric.hasBoundedCanonicalRamsey_univ_euclidean_iff.mpr
+    ((Metric.hasBoundedCanonicalRamsey_univ_euclidean_iff.mp h).mono_dim hmn)
 
 /-- Concatenation of `x ∈ ℝ^{m₁}` and `y ∈ ℝ^{m₂}` into `ℝ^{m₁ + m₂}`. -/
-noncomputable def append {m₁ m₂ : ℕ} (x : EuclideanSpace ℝ (Fin m₁))
+@[expose] noncomputable def append {m₁ m₂ : ℕ} (x : EuclideanSpace ℝ (Fin m₁))
     (y : EuclideanSpace ℝ (Fin m₂)) : EuclideanSpace ℝ (Fin (m₁ + m₂)) :=
-  WithLp.toLp 2 (Fin.append (WithLp.ofLp x) (WithLp.ofLp y))
+  concat x y
 
 /-- Definitional unfolding of `EuclideanSpace.append`. -/
 theorem append_def {m₁ m₂ : ℕ} (x : EuclideanSpace ℝ (Fin m₁))
@@ -585,30 +670,29 @@ theorem append_def {m₁ m₂ : ℕ} (x : EuclideanSpace ℝ (Fin m₁))
 /-- Evaluation of `EuclideanSpace.append` on the left block `Fin.castAdd`. -/
 @[simp, grind =] theorem append_castAdd {m₁ m₂ : ℕ} (x : EuclideanSpace ℝ (Fin m₁))
     (y : EuclideanSpace ℝ (Fin m₂)) (i : Fin m₁) :
-    append x y (Fin.castAdd m₂ i) = x i := Fin.append_left _ _ i
+    append x y (Fin.castAdd m₂ i) = x i := concat_apply_castAdd x y i
 
 /-- Evaluation of `EuclideanSpace.append` on the right block `Fin.natAdd`. -/
 @[simp, grind =] theorem append_natAdd {m₁ m₂ : ℕ} (x : EuclideanSpace ℝ (Fin m₁))
     (y : EuclideanSpace ℝ (Fin m₂)) (j : Fin m₂) :
-    append x y (Fin.natAdd m₁ j) = y j := Fin.append_right _ _ j
+    append x y (Fin.natAdd m₁ j) = y j := concat_apply_natAdd x y j
 
 /-- Subtraction commutes with `EuclideanSpace.append`. -/
 theorem append_sub {m₁ m₂ : ℕ} (x₁ x₂ : EuclideanSpace ℝ (Fin m₁))
     (y₁ y₂ : EuclideanSpace ℝ (Fin m₂)) :
-    append x₁ y₁ - append x₂ y₂ = append (x₁ - x₂) (y₁ - y₂) := by
-  ext k; cases k using Fin.addCases <;> simp
+    append x₁ y₁ - append x₂ y₂ = append (x₁ - x₂) (y₁ - y₂) :=
+  (concat_sub x₁ x₂ y₁ y₂).symm
 
 /-- Squared Euclidean distance splits additively across `EuclideanSpace.append`. -/
 theorem dist_append_sq {m₁ m₂ : ℕ} (x₁ x₂ : EuclideanSpace ℝ (Fin m₁))
     (y₁ y₂ : EuclideanSpace ℝ (Fin m₂)) :
-    dist (append x₁ y₁) (append x₂ y₂) ^ 2 = dist x₁ x₂ ^ 2 + dist y₁ y₂ ^ 2 := by
-  simp only [dist_eq_norm, append_sub, EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_add,
-    append_castAdd, append_natAdd]
+    dist (append x₁ y₁) (append x₂ y₂) ^ 2 = dist x₁ x₂ ^ 2 + dist y₁ y₂ ^ 2 :=
+  dist_concat_sq x₁ x₂ y₁ y₂
 
 /-- Cartesian product of `A ⊆ ℝ^{m₁}` and `B ⊆ ℝ^{m₂}` embedded into `ℝ^{m₁ + m₂}`. -/
-noncomputable def prodSet {m₁ m₂ : ℕ} (A : Set (EuclideanSpace ℝ (Fin m₁)))
+@[expose] noncomputable def prodSet {m₁ m₂ : ℕ} (A : Set (EuclideanSpace ℝ (Fin m₁)))
     (B : Set (EuclideanSpace ℝ (Fin m₂))) : Set (EuclideanSpace ℝ (Fin (m₁ + m₂))) :=
-  Set.image2 append A B
+  Set.euclideanProd A B
 
 /-- Definitional unfolding of `EuclideanSpace.prodSet`. -/
 theorem prodSet_def {m₁ m₂ : ℕ} (A : Set (EuclideanSpace ℝ (Fin m₁)))
@@ -620,10 +704,11 @@ theorem prodSet_def {m₁ m₂ : ℕ} (A : Set (EuclideanSpace ℝ (Fin m₁)))
     z ∈ prodSet A B ↔
       (WithLp.toLp 2 (fun i ↦ z (Fin.castAdd m₂ i))) ∈ A ∧
         (WithLp.toLp 2 (fun j ↦ z (Fin.natAdd m₁ j))) ∈ B := by
+  rw [prodSet, Set.mem_euclideanProd]
   refine ⟨?_, fun ⟨hx, hy⟩ ↦ ⟨_, hx, _, hy, by ext k; cases k using Fin.addCases <;> simp⟩⟩
   rintro ⟨x, hx, y, hy, rfl⟩
-  rw [show WithLp.toLp 2 (fun i ↦ append x y (Fin.castAdd m₂ i)) = x from by ext i; simp,
-    show WithLp.toLp 2 (fun j ↦ append x y (Fin.natAdd m₁ j)) = y from by ext j; simp]
+  rw [show WithLp.toLp 2 (fun i ↦ concat x y (Fin.castAdd m₂ i)) = x from by ext i; simp,
+    show WithLp.toLp 2 (fun j ↦ concat x y (Fin.natAdd m₁ j)) = y from by ext j; simp]
   exact ⟨hx, hy⟩
 
 /-- Isometric copies are preserved under `EuclideanSpace.prodSet`. -/
@@ -631,54 +716,13 @@ theorem isIsometricCopy_prodSet {m₁ m₂ n₁ n₂ : ℕ}
     {A₁ : Set (EuclideanSpace ℝ (Fin m₁))} {A₁' : Set (EuclideanSpace ℝ (Fin n₁))}
     {A₂ : Set (EuclideanSpace ℝ (Fin m₂))} {A₂' : Set (EuclideanSpace ℝ (Fin n₂))}
     (h₁ : Metric.IsIsometricCopy A₁ A₁') (h₂ : Metric.IsIsometricCopy A₂ A₂') :
-    Metric.IsIsometricCopy (prodSet A₁ A₂) (prodSet A₁' A₂') := by
-  obtain ⟨f₁, hf₁b, hf₁i⟩ := h₁; obtain ⟨f₂, hf₂b, hf₂i⟩ := h₂
-  let e₁ := Equiv.ofBijective f₁ hf₁b; let e₂ := Equiv.ofBijective f₂ hf₂b
-  let L {a b : ℕ} (z : EuclideanSpace ℝ (Fin (a + b))) : EuclideanSpace ℝ (Fin a) :=
-    WithLp.toLp 2 (fun i ↦ z (Fin.castAdd b i))
-  let R {a b : ℕ} (z : EuclideanSpace ℝ (Fin (a + b))) : EuclideanSpace ℝ (Fin b) :=
-    WithLp.toLp 2 (fun j ↦ z (Fin.natAdd a j))
-  have hLR : ∀ {a b : ℕ} (z : EuclideanSpace ℝ (Fin (a + b))), append (L z) (R z) = z :=
-    fun z ↦ by ext k; cases k using Fin.addCases <;> simp [L, R]
-  let F : prodSet A₁ A₂ → prodSet A₁' A₂' := fun z ↦
-    ⟨append (e₁ ⟨L z.1, (mem_prodSet_iff.mp z.2).1⟩).1
-      (e₂ ⟨R z.1, (mem_prodSet_iff.mp z.2).2⟩).1,
-      ⟨_, (e₁ ⟨L z.1, _⟩).2, _, (e₂ ⟨R z.1, _⟩).2, rfl⟩⟩
-  let G : prodSet A₁' A₂' → prodSet A₁ A₂ := fun w ↦
-    ⟨append (e₁.symm ⟨L w.1, (mem_prodSet_iff.mp w.2).1⟩).1
-      (e₂.symm ⟨R w.1, (mem_prodSet_iff.mp w.2).2⟩).1,
-      ⟨_, (e₁.symm ⟨L w.1, _⟩).2, _, (e₂.symm ⟨R w.1, _⟩).2, rfl⟩⟩
-  refine ⟨F, Function.bijective_iff_has_inverse.mpr ⟨G, fun z ↦ ?_, fun w ↦ ?_⟩,
-    isometry_iff_dist_eq.mpr fun z₁ z₂ ↦ (sq_eq_sq₀ dist_nonneg dist_nonneg).mp ?_⟩
-  · ext k
-    have h1 : (⟨L (F z).1, (mem_prodSet_iff.mp (F z).2).1⟩ : A₁') =
-        e₁ ⟨L z.1, (mem_prodSet_iff.mp z.2).1⟩ := Subtype.ext (by ext i; simp [F, L])
-    have h2 : (⟨R (F z).1, (mem_prodSet_iff.mp (F z).2).2⟩ : A₂') =
-        e₂ ⟨R z.1, (mem_prodSet_iff.mp z.2).2⟩ := Subtype.ext (by ext j; simp [F, R])
-    change (append (e₁.symm _).1 (e₂.symm _).1) k = z.1 k
-    rw [h1, h2, e₁.symm_apply_apply, e₂.symm_apply_apply, hLR]
-  · ext k
-    have h1 : (⟨L (G w).1, (mem_prodSet_iff.mp (G w).2).1⟩ : A₁) =
-        e₁.symm ⟨L w.1, (mem_prodSet_iff.mp w.2).1⟩ := Subtype.ext (by ext i; simp [G, L])
-    have h2 : (⟨R (G w).1, (mem_prodSet_iff.mp (G w).2).2⟩ : A₂) =
-        e₂.symm ⟨R w.1, (mem_prodSet_iff.mp w.2).2⟩ := Subtype.ext (by ext j; simp [G, R])
-    change (append (e₁ _).1 (e₂ _).1) k = w.1 k
-    rw [h1, h2, e₁.apply_symm_apply, e₂.apply_symm_apply, hLR]
-  · have hd1 := hf₁i.dist_eq ⟨L z₁.1, (mem_prodSet_iff.mp z₁.2).1⟩
-      ⟨L z₂.1, (mem_prodSet_iff.mp z₂.2).1⟩
-    have hd2 := hf₂i.dist_eq ⟨R z₁.1, (mem_prodSet_iff.mp z₁.2).2⟩
-      ⟨R z₂.1, (mem_prodSet_iff.mp z₂.2).2⟩
-    change dist (append _ _) (append _ _) ^ 2 = dist z₁.1 z₂.1 ^ 2
-    rw [dist_append_sq, show dist (e₁ ⟨L z₁.1, (mem_prodSet_iff.mp z₁.2).1⟩).1
-        (e₁ ⟨L z₂.1, (mem_prodSet_iff.mp z₂.2).1⟩).1 = dist (L z₁.1) (L z₂.1) from hd1,
-      show dist (e₂ ⟨R z₁.1, (mem_prodSet_iff.mp z₁.2).2⟩).1
-        (e₂ ⟨R z₂.1, (mem_prodSet_iff.mp z₂.2).2⟩).1 = dist (R z₁.1) (R z₂.1) from hd2,
-      ← dist_append_sq, hLR z₁.1, hLR z₂.1]
+    Metric.IsIsometricCopy (prodSet A₁ A₂) (prodSet A₁' A₂') :=
+  Set.AreCongruent.euclideanProd h₁ h₂
 end DimensionAndProduct
 
 section HypercubesAndSimplices
 /-- The `m`-dimensional hypercube `I^m(a)` in `EuclideanSpace ℝ (Fin m)` (`√a` sidelength). -/
-noncomputable def hypercubeSet (m : ℕ) (a : ℝ) : Set (EuclideanSpace ℝ (Fin m)) :=
+@[expose] noncomputable def hypercubeSet (m : ℕ) (a : ℝ) : Set (EuclideanSpace ℝ (Fin m)) :=
   {x | ∀ i : Fin m, x i = 0 ∨ x i = Real.sqrt a}
 
 /-- Definitional unfolding of `EuclideanSpace.hypercubeSet`. -/
@@ -690,21 +734,97 @@ theorem hypercubeSet_def (m : ℕ) (a : ℝ) :
 @[simp, grind =] theorem mem_hypercubeSet_iff {m : ℕ} {a : ℝ} {x : EuclideanSpace ℝ (Fin m)} :
     x ∈ hypercubeSet m a ↔ ∀ i : Fin m, x i = 0 ∨ x i = Real.sqrt a := Iff.rfl
 
-/-- The `m`-vertex regular simplex `S_m(a)` in `EuclideanSpace ℝ (Fin m)` (`√a` sidelength). -/
-noncomputable def simplexSet (m : ℕ) (a : ℝ) : Set (EuclideanSpace ℝ (Fin m)) :=
-  {x | (∀ i : Fin m, x i = 0 ∨ x i = Real.sqrt (a / 2)) ∧
-    (∑ i : Fin m, if x i = 0 then (0 : ℕ) else 1) = 1}
+/-- The `m`-vertex regular simplex `S_m(a)` in `EuclideanSpace ℝ (Fin m)` (`√a` sidelength),
+defined via `EuclideanSpace.regularSimplexCoord`. -/
+@[expose] noncomputable def simplexSet (m : ℕ) (a : ℝ) : Set (EuclideanSpace ℝ (Fin m)) :=
+  by classical exact if 0 < a then regularSimplexCoord m (Real.sqrt a) else ∅
+
+/-- For `0 < a`, `simplexSet m a` coincides with `regularSimplexCoord m (Real.sqrt a)`. -/
+theorem simplexSet_eq_regularSimplexCoord (m : ℕ) {a : ℝ} (ha : 0 < a) :
+    simplexSet m a = regularSimplexCoord m (Real.sqrt a) := by
+  classical
+  rw [simplexSet, ite_eq_left_iff]
+  exact fun h ↦ absurd ha h
+
+/-- For `a ≤ 0`, `simplexSet m a` is empty. -/
+theorem simplexSet_eq_empty_of_nonpos (m : ℕ) {a : ℝ} (ha : a ≤ 0) : simplexSet m a = ∅ := by
+  classical
+  rw [simplexSet, ite_eq_right_iff]
+  exact fun h ↦ absurd ha (not_le.mpr h)
+
+/-- For `0 < a`, `simplexSet m a` is the range of `√(a / 2) • e_i`. -/
+theorem simplexSet_eq_range (m : ℕ) {a : ℝ} (ha : 0 < a) :
+    simplexSet m a =
+      Set.range (fun i : Fin m ↦ Real.sqrt (a / 2) • EuclideanSpace.single i (1 : ℝ)) := by
+  rw [simplexSet_eq_regularSimplexCoord m ha, regularSimplexCoord_def]
+  congr 1; funext i; ext j
+  simp only [PiLp.smul_apply, smul_eq_mul, PiLp.single_apply, mul_ite, mul_one, mul_zero]
+  split_ifs with hij
+  · rw [← Real.sqrt_div ha.le 2]
+  · rfl
+
+/-- Membership characterization for `EuclideanSpace.simplexSet`. -/
+@[simp, grind =] theorem mem_simplexSet_iff {m : ℕ} {a : ℝ} {x : EuclideanSpace ℝ (Fin m)} :
+    x ∈ simplexSet m a ↔ (∀ i : Fin m, x i = 0 ∨ x i = Real.sqrt (a / 2)) ∧
+      (∑ i : Fin m, if x i = 0 then (0 : ℕ) else 1) = 1 := by
+  classical
+  by_cases ha : 0 < a
+  · have hsqrt : Real.sqrt (a / 2) ≠ 0 := (Real.sqrt_pos.mpr (by positivity)).ne'
+    rw [simplexSet_eq_range m ha, Set.mem_range]; constructor
+    · rintro ⟨i, rfl⟩; refine ⟨fun j ↦ ?_, ?_⟩
+      · simp only [PiLp.smul_apply, smul_eq_mul, PiLp.single_apply]
+        split_ifs
+        · right; simp
+        · left; simp
+      · have hterm : ∀ j : Fin m,
+            (if (Real.sqrt (a / 2) • EuclideanSpace.single i (1 : ℝ)) j = 0 then (0 : ℕ) else 1) =
+              if j = i then 1 else 0 := fun j ↦ by
+          simp only [PiLp.smul_apply, smul_eq_mul, PiLp.single_apply]
+          by_cases hji : j = i
+          · subst hji; simp only [↓reduceIte, mul_one]; split_ifs with h0
+            · exact absurd h0 hsqrt
+            · rfl
+          · simp only [hji, ↓reduceIte, mul_zero]
+        simp_rw [hterm, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+    · rintro ⟨hxcoord, hxsum⟩
+      have hex : ∃ i : Fin m, x i ≠ 0 := by
+        by_contra hnone; push Not at hnone
+        have h0 : (∑ i : Fin m, if x i = 0 then (0 : ℕ) else 1) = 0 :=
+          Finset.sum_eq_zero fun i _ ↦ by
+            split_ifs with h
+            · rfl
+            · exact absurd (hnone i) h
+        omega
+      obtain ⟨i, hi⟩ := hex
+      have huniq : ∀ j : Fin m, j ≠ i → x j = 0 := fun j hji ↦ by
+        by_contra hjn
+        have hge : 2 ≤ ∑ k : Fin m, if x k = 0 then (0 : ℕ) else 1 :=
+          calc 2 = ∑ k ∈ ({i, j} : Finset (Fin m)), if x k = 0 then (0 : ℕ) else 1 := by
+                rw [Finset.sum_pair hji.symm]; simp [hi, hjn]
+            _ ≤ ∑ k : Fin m, if x k = 0 then (0 : ℕ) else 1 :=
+              Finset.sum_le_sum_of_subset (Finset.subset_univ _)
+        omega
+      refine ⟨i, ?_⟩; ext j; simp only [PiLp.smul_apply, smul_eq_mul, PiLp.single_apply]
+      by_cases hji : j = i
+      · subst hji; simp only [↓reduceIte, mul_one]; exact ((hxcoord j).resolve_left hi).symm
+      · simp only [hji, ↓reduceIte, mul_zero]; exact (huniq j hji).symm
+  · rw [simplexSet_eq_empty_of_nonpos m (not_lt.mp ha)]
+    simp only [Set.mem_empty_iff_false, false_iff]
+    rintro ⟨hx, hsum⟩
+    have hsqrt : Real.sqrt (a / 2) = 0 := Real.sqrt_eq_zero_of_nonpos (by linarith)
+    have h0 : (∑ i : Fin m, if x i = 0 then (0 : ℕ) else 1) = 0 :=
+      Finset.sum_eq_zero fun i _ ↦ by
+        split_ifs with h
+        · rfl
+        · exact absurd (by simpa [hsqrt] using hx i) h
+    omega
 
 /-- Definitional unfolding of `EuclideanSpace.simplexSet`. -/
 theorem simplexSet_def (m : ℕ) (a : ℝ) :
     simplexSet m a = {x : EuclideanSpace ℝ (Fin m) |
       (∀ i : Fin m, x i = 0 ∨ x i = Real.sqrt (a / 2)) ∧
-        (∑ i : Fin m, if x i = 0 then (0 : ℕ) else 1) = 1} := rfl
-
-/-- Membership characterization for `EuclideanSpace.simplexSet`. -/
-@[simp, grind =] theorem mem_simplexSet_iff {m : ℕ} {a : ℝ} {x : EuclideanSpace ℝ (Fin m)} :
-    x ∈ simplexSet m a ↔ (∀ i : Fin m, x i = 0 ∨ x i = Real.sqrt (a / 2)) ∧
-      (∑ i : Fin m, if x i = 0 then (0 : ℕ) else 1) = 1 := Iff.rfl
+        (∑ i : Fin m, if x i = 0 then (0 : ℕ) else 1) = 1} :=
+  Set.ext fun _ ↦ mem_simplexSet_iff
 
 /-- Inclusion $S_m(2) \subseteq I^m(1)$ inside `EuclideanSpace ℝ (Fin m)`. -/
 theorem simplexSet_two_subset_hypercubeSet_one (m : ℕ) :
@@ -761,86 +881,16 @@ theorem hypercubeSet_card (m : ℕ) {a : ℝ} (ha : 0 < a) : Nat.card (hypercube
 theorem hypercubeSet_ncard (m : ℕ) {a : ℝ} (ha : 0 < a) : (hypercubeSet m a).ncard = 2 ^ m := by
   rw [← Nat.card_coe_set_eq, hypercubeSet_card m ha]
 
-/-- For `0 < a`, `simplexSet m a` is the range of `√(a / 2) • e_i`. -/
-theorem simplexSet_eq_range (m : ℕ) {a : ℝ} (ha : 0 < a) :
-    simplexSet m a =
-      Set.range (fun i : Fin m ↦ Real.sqrt (a / 2) • EuclideanSpace.single i (1 : ℝ)) := by
-  classical
-  have hsqrt : Real.sqrt (a / 2) ≠ 0 := (Real.sqrt_pos.mpr (by positivity)).ne'
-  ext x; simp only [mem_simplexSet_iff, Set.mem_range]; constructor
-  · rintro ⟨hxcoord, hxsum⟩
-    have hex : ∃ i : Fin m, x i ≠ 0 := by
-      by_contra hnone; push Not at hnone
-      have h0 : (∑ i : Fin m, if x i = 0 then (0 : ℕ) else 1) = 0 :=
-        Finset.sum_eq_zero fun i _ ↦ by
-          split_ifs with h
-          · rfl
-          · exact absurd (hnone i) h
-      omega
-    obtain ⟨i, hi⟩ := hex
-    have huniq : ∀ j : Fin m, j ≠ i → x j = 0 := fun j hji ↦ by
-      by_contra hjn
-      have hge : 2 ≤ ∑ k : Fin m, if x k = 0 then (0 : ℕ) else 1 :=
-        calc 2 = ∑ k ∈ ({i, j} : Finset (Fin m)), if x k = 0 then (0 : ℕ) else 1 := by
-              rw [Finset.sum_pair hji.symm]; simp [hi, hjn]
-          _ ≤ ∑ k : Fin m, if x k = 0 then (0 : ℕ) else 1 :=
-            Finset.sum_le_sum_of_subset (Finset.subset_univ _)
-      omega
-    refine ⟨i, ?_⟩; ext j; simp only [PiLp.smul_apply, smul_eq_mul, PiLp.single_apply]
-    by_cases hji : j = i
-    · subst hji; simp only [↓reduceIte, mul_one]; exact ((hxcoord j).resolve_left hi).symm
-    · simp only [hji, ↓reduceIte, mul_zero]; exact (huniq j hji).symm
-  · rintro ⟨i, rfl⟩; refine ⟨fun j ↦ ?_, ?_⟩
-    · simp only [PiLp.smul_apply, smul_eq_mul, PiLp.single_apply]
-      split_ifs
-      · right; simp
-      · left; simp
-    · have hterm : ∀ j : Fin m,
-          (if (Real.sqrt (a / 2) • EuclideanSpace.single i (1 : ℝ)) j = 0 then (0 : ℕ) else 1) =
-            if j = i then 1 else 0 := fun j ↦ by
-        simp only [PiLp.smul_apply, smul_eq_mul, PiLp.single_apply]
-        by_cases hji : j = i
-        · subst hji; simp only [↓reduceIte, mul_one]; split_ifs with h0
-          · exact absurd h0 hsqrt
-          · rfl
-        · simp only [hji, ↓reduceIte, mul_zero]
-      simp_rw [hterm, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
-
-/-- For `a ≤ 0`, `simplexSet m a` is empty. -/
-theorem simplexSet_eq_empty_of_nonpos (m : ℕ) {a : ℝ} (ha : a ≤ 0) : simplexSet m a = ∅ := by
-  ext x; simp only [mem_simplexSet_iff, Set.mem_empty_iff_false, iff_false]
-  rintro ⟨hx, hsum⟩
-  have hsqrt : Real.sqrt (a / 2) = 0 := Real.sqrt_eq_zero_of_nonpos (by linarith)
-  have h0 : (∑ i : Fin m, if x i = 0 then (0 : ℕ) else 1) = 0 :=
-    Finset.sum_eq_zero fun i _ ↦ by
-      split_ifs with h
-      · rfl
-      · exact absurd (by simpa [hsqrt] using hx i) h
-  omega
-
 /-- Every `simplexSet m a` is finite. -/
 theorem simplexSet_finite (m : ℕ) (a : ℝ) : (simplexSet m a).Finite := by
   by_cases ha : 0 < a
-  · rw [simplexSet_eq_range m ha]; exact Set.finite_range _
+  · rw [simplexSet_eq_regularSimplexCoord m ha]; exact finite_regularSimplexCoord m _
   · rw [simplexSet_eq_empty_of_nonpos m (not_lt.mp ha)]; exact Set.finite_empty
-
-private lemma simplexBasis_injective {m : ℕ} {a : ℝ} (ha : 0 < a) :
-    Function.Injective (fun i : Fin m ↦ Real.sqrt (a / 2) • EuclideanSpace.single i (1 : ℝ)) :=
-  fun i j hij ↦ by
-    by_contra hne
-    have hsqrt : Real.sqrt (a / 2) ≠ 0 := (Real.sqrt_pos.mpr (by positivity)).ne'
-    have hval := congrArg (fun v : EuclideanSpace ℝ (Fin m) ↦ v i) hij
-    change (Real.sqrt (a / 2) • EuclideanSpace.single i (1 : ℝ)) i =
-      (Real.sqrt (a / 2) • EuclideanSpace.single j (1 : ℝ)) i at hval
-    rw [PiLp.smul_apply, PiLp.smul_apply, PiLp.single_eq_same,
-      PiLp.single_eq_of_ne _ hne, smul_eq_mul, smul_eq_mul, mul_one, mul_zero] at hval
-    exact hsqrt hval
 
 /-- For `0 < a`, the regular simplex `S_m(a)` has cardinality `m`. -/
 theorem simplexSet_card_of_pos (m : ℕ) {a : ℝ} (ha : 0 < a) : Nat.card (simplexSet m a) = m := by
-  rw [simplexSet_eq_range m ha,
-    Nat.card_congr (Equiv.ofInjective _ (simplexBasis_injective ha)).symm,
-    Nat.card_eq_fintype_card, Fintype.card_fin]
+  rw [simplexSet_eq_regularSimplexCoord m ha, Nat.card_coe_set_eq,
+    ncard_regularSimplexCoord (Real.sqrt_pos.mpr ha).ne']
 
 /-- The regular simplex `S_m(2)` has cardinality `m`. -/
 theorem simplexSet_card (m : ℕ) : Nat.card (simplexSet m 2) = m :=
@@ -857,48 +907,38 @@ theorem dist_eq_sqrt_of_mem_simplexSet {m : ℕ} {a : ℝ} (ha : 0 ≤ a)
   have ha_pos : 0 < a := by
     by_contra hle
     rw [le_antisymm (not_lt.mp hle) ha, simplexSet_eq_empty_of_nonpos m le_rfl] at hx; exact hx
-  rw [simplexSet_eq_range m ha_pos] at hx hy
+  rw [simplexSet_eq_regularSimplexCoord m ha_pos] at hx hy
   rcases hx with ⟨i, rfl⟩; rcases hy with ⟨j, rfl⟩
-  have hij : i ≠ j := fun h ↦ hxy (by subst h; rfl)
-  refine (sq_eq_sq₀ dist_nonneg (Real.sqrt_nonneg a)).mp ?_
-  have hin : inner ℝ (EuclideanSpace.single i (1 : ℝ)) (EuclideanSpace.single j (1 : ℝ)) = 0 := by
-    simp [EuclideanSpace.inner_single_left, hij.symm]
-  have hnorm : ∀ k : Fin m, ‖Real.sqrt (a / 2) • EuclideanSpace.single k (1 : ℝ)‖ ^ 2 = a / 2 :=
-    fun k ↦ by
-      rw [norm_smul, Real.norm_of_nonneg (Real.sqrt_nonneg _), PiLp.norm_single, norm_one,
-        mul_one, Real.sq_sqrt (by linarith)]
-  rw [Real.sq_sqrt ha, dist_eq_norm, norm_sub_sq_real, hnorm i, hnorm j,
-    real_inner_smul_left, real_inner_smul_right, hin]
-  ring
+  exact dist_single_div_sqrt_two_of_nonneg (Real.sqrt_nonneg a) fun hij ↦ hxy (by subst hij; rfl)
 
 /-- For `0 < a`, the 2-vertex regular simplex `S_2(a)` is an isometric copy of `I^1(a)`. -/
 theorem isIsometricCopy_simplexSet_two_hypercubeSet_one {a : ℝ} (ha : 0 < a) :
     Metric.IsIsometricCopy (simplexSet 2 a) (hypercubeSet 1 a) := by
-  let f : Fin 2 → EuclideanSpace ℝ (Fin 2) :=
-    fun i ↦ Real.sqrt (a / 2) • EuclideanSpace.single i (1 : ℝ)
-  let g : Fin 2 → EuclideanSpace ℝ (Fin 1) := fun i ↦ if i = 0 then 0 else !₂[Real.sqrt a]
-  have hS : simplexSet 2 a = Set.range f := simplexSet_eq_range 2 ha
-  have hH : hypercubeSet 1 a = Set.range g := by
-    rw [hypercubeSet_eq_range 1 a]; ext x; simp only [Set.mem_range]
-    refine ⟨fun ⟨b, hb⟩ ↦ ?_, fun ⟨i, hi⟩ ↦ ?_⟩
-    · rw [← hb]; cases hb0 : b 0
-      · exact ⟨0, by ext j; fin_cases j; simp [g, hb0]⟩
-      · exact ⟨1, by ext j; fin_cases j; simp [g, hb0]⟩
-    · rw [← hi]; fin_cases i
-      · exact ⟨fun _ ↦ false, by ext j; fin_cases j; simp [g]⟩
-      · exact ⟨fun _ ↦ true, by ext j; fin_cases j; simp [g]⟩
-  have hf_inj : Function.Injective f := simplexBasis_injective ha
-  have hd_eq : ∀ i j : Fin 2, dist (f i) (f j) = dist (g i) (g j) := fun i j ↦ by
-    by_cases hij : i = j
-    · subst hij; simp [dist_self]
-    · have hd1 := dist_eq_sqrt_of_mem_simplexSet ha.le
-        (by rw [hS]; exact ⟨i, rfl⟩) (by rw [hS]; exact ⟨j, rfl⟩) (hf_inj.ne hij)
-      have hd2 : dist (g i) (g j) = Real.sqrt a :=
-        (sq_eq_sq₀ dist_nonneg (Real.sqrt_nonneg a)).mp (by
-          rw [dist_eq_norm, EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_one]
-          fin_cases i <;> fin_cases j <;> simp_all [g, Real.sq_sqrt ha.le])
-      exact hd1.trans hd2.symm
-  rw [hS, hH]; exact Metric.isIsometricCopy_range_of_dist_eq hf_inj hd_eq
+  have hS : (simplexSet 2 a).IsRegularSimplexConfig 1 (Real.sqrt a) := by
+    rw [simplexSet_eq_regularSimplexCoord 2 ha]
+    exact isRegularSimplexConfig_regularSimplexCoord 1 (Real.sqrt_pos.mpr ha)
+  have hH : (hypercubeSet 1 a).IsRegularSimplexConfig 1 (Real.sqrt a) := by
+    refine ⟨hypercubeSet_finite 1 a, by simpa using hypercubeSet_ncard 1 ha, fun x hx y hy hxy ↦ ?_⟩
+    rw [mem_hypercubeSet_iff] at hx hy
+    have h01 : x 0 ≠ y 0 := fun h0 ↦ hxy (by ext i; fin_cases i; exact h0)
+    have hsq : dist x y ^ 2 = Real.sqrt a ^ 2 := by
+      rw [EuclideanSpace.dist_sq_eq, Fin.sum_univ_one, Real.dist_eq, sq_abs]
+      rcases hx 0 with hxi | hxi <;> rcases hy 0 with hyi | hyi
+      · exact absurd (hxi.trans hyi.symm) h01
+      · simp [hxi, hyi]
+      · simp [hxi, hyi]
+      · exact absurd (hxi.trans hyi.symm) h01
+    exact (sq_eq_sq₀ dist_nonneg (Real.sqrt_nonneg a)).mp hsq
+  exact hS.areCongruent hH
+
+/-- Every `simplexSet m a` is Euclidean Ramsey. -/
+theorem isEuclideanRamsey_simplexSet (m : ℕ) (a : ℝ) :
+    EuclideanSpace.IsEuclideanRamsey (simplexSet m a) := by
+  by_cases ha : 0 < a
+  · rw [simplexSet_eq_regularSimplexCoord m ha]
+    exact isEuclideanRamsey_regularSimplexCoord m (Real.sqrt a)
+  · rw [simplexSet_eq_empty_of_nonpos m (not_lt.mp ha)]
+    exact isEuclideanRamsey_empty
 end HypercubesAndSimplices
 
 /-! ### Two-Color Euclidean Triangle Ramsey Theorems in $\mathbb{R}^3$ -/
@@ -1252,12 +1292,13 @@ theorem rightTriangle_twoColorRamsey_finThree {p₀ p₁ p₂ : EuclideanSpace �
     have hc2 : 0 < c ^ 2 := by change 0 < dist p₁ p₂ ^ 2; rw [← hright]; positivity
     nlinarith [dist_nonneg (x := p₁) (y := p₂)]
   have hp₁₂ : p₁ ≠ p₂ := dist_pos.mp hc_pos
-  obtain ⟨E, ⟨fE, _, hfE_iso⟩, col₀, hE_mono⟩ :=
+  obtain ⟨E, hE_copy, col₀, hE_mono⟩ :=
     (Metric.hasRamseyArrow_univ_iff.mp (equilateral_twoColorRamsey_finThree ha_pos)) col
+  obtain ⟨fE, _, hfE_iso⟩ := Metric.isIsometricCopy_iff.mp hE_copy
   let e₀ : EuclideanSpace ℝ (Fin 3) := !₂[0, 0, 0]; let e₁ : EuclideanSpace ℝ (Fin 3) := !₂[a, 0, 0]
-  let u := (fE ⟨e₀, by simp [e₀]⟩).1; let v := (fE ⟨e₁, by simp [e₁]⟩).1
-  have hcu : col u = col₀ := hE_mono u (fE ⟨e₀, by simp [e₀]⟩).2
-  have hcv : col v = col₀ := hE_mono v (fE ⟨e₁, by simp [e₁]⟩).2
+  let u := (fE ⟨e₀, by simp [e₀]⟩).val; let v := (fE ⟨e₁, by simp [e₁]⟩).val
+  have hcu : col u = col₀ := hE_mono u (fE ⟨e₀, by simp [e₀]⟩).property
+  have hcv : col v = col₀ := hE_mono v (fE ⟨e₁, by simp [e₁]⟩).property
   have hduv : dist u v = a := by
     have h01 : dist e₀ e₁ = a := finThree_dist_eq_of_sq ha_pos.le (by ring)
     simpa [u, v, Subtype.dist_eq, h01] using hfE_iso.dist_eq ⟨e₀, by simp [e₀]⟩ ⟨e₁, by simp [e₁]⟩
@@ -1318,13 +1359,12 @@ theorem rightTriangle_twoColorRamsey_finThree_of_inner {p₀ p₁ p₂ : Euclide
   exact rightTriangle_twoColorRamsey_finThree hp₀₁ hp₀₂ (by simp only [dist_eq_norm]; linarith)
 end TwoColorTriangleRamsey
 
-/-! ### Positive and Negative Benchmark Witnesses -/
+/-! ### Positive and Negative Benchmark Examples -/
 
 section Witnesses
 
-/-- Concrete positive witness: translating and rotating `{0, (1,0,0), (0,1,0)}` to
-`{(2,3,4), (2,4,4), (1,3,4)}` in $\mathbb{R}^3$ produces an isometric copy. -/
-theorem isIsometricCopy_translatedRotatedTriangle_witness :
+-- Translating and rotating `{0, (1,0,0), (0,1,0)}` to `{(2,3,4), (2,4,4), (1,3,4)}` in `ℝ^3`.
+example :
     Metric.IsIsometricCopy
       ({!₂[(0 : ℝ), 0, 0], !₂[1, 0, 0], !₂[0, 1, 0]} : Set (EuclideanSpace ℝ (Fin 3)))
       ({!₂[(2 : ℝ), 3, 4], !₂[2, 4, 4], !₂[1, 3, 4]} : Set (EuclideanSpace ℝ (Fin 3))) := by
@@ -1347,9 +1387,8 @@ theorem isIsometricCopy_translatedRotatedTriangle_witness :
       · exact ⟨!₂[0, 1, 0], Or.inr (Or.inr rfl), by ext i; fin_cases i <;> simp; norm_num⟩
   rw [← himg]; exact hrot.isIsometricCopy_image _
 
-/-- Concrete positive witness in `PiLp ⊤`: `{(0,0), (1,0), (1,1)}` in `PiLp ⊤ (Fin 2 → ℝ)` is
-an isometric copy of the Euclidean unit equilateral triangle. -/
-theorem isIsometricCopy_lInf_unitEquilateral_witness :
+-- `{(0,0), (1,0), (1,1)}` in `PiLp ⊤ (Fin 2 → ℝ)` is an isometric copy of the unit equilateral.
+example :
     Metric.IsIsometricCopy
       ({!₂[(0 : ℝ), 0, 0], !₂[1, 0, 0], !₂[1 / 2, Real.sqrt 3 / 2, 0]} :
         Set (EuclideanSpace ℝ (Fin 3)))
@@ -1377,10 +1416,9 @@ theorem isIsometricCopy_lInf_unitEquilateral_witness :
     (hp01.trans (by rw [hlInf]; norm_num)) (hp02.trans (by rw [hlInf]; norm_num))
     (hp12.trans (by rw [hlInf]; norm_num))
 
-/-- Concrete positive witness for `acuteTriangle_twoColorRamsey_finThree` on
-`{(0,0,0), (2,0,0), (1,2,0)}` and `rightTriangle_twoColorRamsey_finThree` on
-`{(0,0,0), (3,0,0), (0,4,0)}`. -/
-theorem hasRamseyArrow_concreteTriangles_finThree_witness :
+-- Concrete acute triangle `{(0,0,0), (2,0,0), (1,2,0)}` and right triangle
+-- `{(0,0,0), (3,0,0), (0,4,0)}`.
+example :
     Metric.HasRamseyArrow (Set.univ : Set (EuclideanSpace ℝ (Fin 3)))
       {!₂[(0 : ℝ), 0, 0], !₂[2, 0, 0], !₂[1, 2, 0]} 2 ∧
     Metric.HasRamseyArrow (Set.univ : Set (EuclideanSpace ℝ (Fin 3)))
@@ -1394,13 +1432,14 @@ theorem hasRamseyArrow_concreteTriangles_finThree_witness :
   · simp only [finThree_inner, PiLp.sub_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
       Matrix.cons_val_two]; norm_num
 
-/-- Concrete negative witness: distinct-scale equilateral triangles (`0 < s₁`, `0 < s₂`, `s₁ ≠ s₂`)
-are never isometric copies of one another. -/
+/-- Distinct-scale equilateral triangles (`0 < s₁`, `0 < s₂`, `s₁ ≠ s₂`) are never isometric
+copies of one another. -/
 theorem not_isIsometricCopy_modelEquilateralTriangle_of_ne {s₁ s₂ : ℝ} (hs₁ : 0 < s₁)
     (hs₂ : 0 < s₂) (hne : s₁ ≠ s₂) : ¬ Metric.IsIsometricCopy
       (Set.range (EuclideanGeometry.modelEquilateralTriangle s₁ hs₁).points)
       (Set.range (EuclideanGeometry.modelEquilateralTriangle s₂ hs₂).points) := by
-  rintro ⟨f, _, hf_iso⟩
+  intro hcopy
+  obtain ⟨f, _, hf_iso⟩ := Metric.isIsometricCopy_iff.mp hcopy
   let x₀ : Set.range (EuclideanGeometry.modelEquilateralTriangle s₁ hs₁).points :=
     ⟨(EuclideanGeometry.modelEquilateralTriangle s₁ hs₁).points 0, 0, rfl⟩
   let x₁ : Set.range (EuclideanGeometry.modelEquilateralTriangle s₁ hs₁).points :=
@@ -1410,28 +1449,28 @@ theorem not_isIsometricCopy_modelEquilateralTriangle_of_ne {s₁ s₂ : ℝ} (hs
       ((EuclideanGeometry.modelEquilateralTriangle s₁ hs₁).points 1) = s₁
     exact EuclideanGeometry.dist_modelEquilateralTriangle_points hs₁ (by decide)
   have hd_eq : dist (f x₀) (f x₁) = s₁ := (hf_iso.dist_eq x₀ x₁).trans hd_left
-  obtain ⟨i, hi⟩ := (f x₀).2; obtain ⟨j, hj⟩ := (f x₁).2
+  obtain ⟨i, hi⟩ := (f x₀).property; obtain ⟨j, hj⟩ := (f x₁).property
   have hij : i ≠ j := fun h ↦ by
-    have h0 : (f x₀).1 = (f x₁).1 := by rw [← hi, ← hj, h]
+    have h0 : (f x₀).val = (f x₁).val := by rw [← hi, ← hj, h]
     linarith [dist_eq_zero.mpr (Subtype.ext h0), hd_eq, hs₁]
   have hd_right : dist (f x₀) (f x₁) = s₂ := by
-    change dist (f x₀).1 (f x₁).1 = s₂; rw [← hi, ← hj]
+    change dist (f x₀).val (f x₁).val = s₂; rw [← hi, ← hj]
     exact EuclideanGeometry.dist_modelEquilateralTriangle_points hs₂ hij
   exact hne (hd_eq.symm.trans hd_right)
 
-/-- Concrete negative witness: the parity two-coloring of $\mathbb{R}^1$ avoids monochromatic
-copies of `{0, 1}`, so `¬ Metric.HasRamseyArrow Set.univ {!₂[0], !₂[1]} 2` in dimension 1. -/
-theorem not_hasRamseyArrow_unitPair_finOne_witness :
+-- Parity two-coloring of `ℝ¹` avoids monochromatic copies of `{0, 1}`.
+example :
     ¬ Metric.HasRamseyArrow (Set.univ : Set (EuclideanSpace ℝ (Fin 1)))
         ({!₂[(0 : ℝ)], !₂[1]} : Set (EuclideanSpace ℝ (Fin 1))) 2 := by
   classical
   rw [Metric.hasRamseyArrow_univ_iff]; push Not
   let col : EuclideanSpace ℝ (Fin 1) → Fin 2 := fun x ↦ if Even (Int.floor (x 0)) then 0 else 1
-  refine ⟨col, fun A' ⟨f, _, hf_iso⟩ ⟨c, hc⟩ ↦ ?_⟩
+  refine ⟨col, fun A' hcopy ⟨c, hc⟩ ↦ ?_⟩
+  obtain ⟨f, _, hf_iso⟩ := Metric.isIsometricCopy_iff.mp hcopy
   let u₀ : EuclideanSpace ℝ (Fin 1) := !₂[(0 : ℝ)]; let u₁ : EuclideanSpace ℝ (Fin 1) := !₂[(1 : ℝ)]
   have hdu : dist u₀ u₁ = 1 := (sq_eq_sq₀ dist_nonneg zero_le_one).mp (by
     rw [dist_eq_norm, EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_one]; simp [u₀, u₁])
-  let a := (f ⟨u₀, by simp [u₀]⟩).1; let b := (f ⟨u₁, by simp [u₁]⟩).1
+  let a := (f ⟨u₀, by simp [u₀]⟩).val; let b := (f ⟨u₁, by simp [u₁]⟩).val
   have hdab : dist a b = 1 := by
     simpa [a, b, Subtype.dist_eq, hdu] using hf_iso.dist_eq ⟨u₀, by simp [u₀]⟩ ⟨u₁, by simp [u₁]⟩
   have hab_real : |a 0 - b 0| = 1 := (sq_eq_sq₀ (abs_nonneg _) zero_le_one).mp (by
@@ -1439,7 +1478,7 @@ theorem not_hasRamseyArrow_unitPair_finOne_witness :
     rw [EuclideanSpace.dist_sq_eq, Fin.sum_univ_one, Real.dist_eq, sq_abs] at hsq
     simpa [sq_abs] using hsq)
   have hcol_eq : col a = col b :=
-    (hc a (f ⟨u₀, by simp [u₀]⟩).2).trans (hc b (f ⟨u₁, by simp [u₁]⟩).2).symm
+    (hc a (f ⟨u₀, by simp [u₀]⟩).property).trans (hc b (f ⟨u₁, by simp [u₁]⟩).property).symm
   rcases abs_eq (by norm_num : (0 : ℝ) ≤ 1) |>.mp hab_real with h | h
   · have hf : Int.floor (a 0) = Int.floor (b 0) + 1 := by
       rw [show a 0 = b 0 + 1 by linarith, Int.floor_add_one]

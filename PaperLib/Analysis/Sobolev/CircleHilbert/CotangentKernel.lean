@@ -22,6 +22,11 @@ desingularized mode integral `(1 / (2π)) ∫_{-π}^π (exp(-i n y) - 1) / tan(y
   `CircleHilbert.intervalIntegrable_exp_neg_mul_sub_one_div_tan_half`,
   `CircleHilbert.intervalIntegral_exp_neg_mul_sub_one_div_tan_half`: uniform bound, integrability,
   and evaluation of the desingularized Fourier mode integral.
+
+## References
+
+* Yong Zhang, Fei Xu, Fengquan Li, *The singularities for a periodic transport equation*,
+  arXiv:2108.11741 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -54,6 +54,11 @@ in `PaperLib.Analysis.NormedSpace.LpQuadraticPythagorean`.
 - `MeasureTheory.Lp.norm_add_rpow_ge_of_isBirkhoffOrthogonal`: lower $p$-power Pythagorean
   inequality for $2 \le p < \infty$.
 - `MeasureTheory.Lp.isBirkhoffOrthogonal_piLp_stdBasis`: finite counting-measure witness.
+
+## References
+
+* Raymond Centner, Raymond Cheng, Christopher Felder, *Optimal Polynomial Approximants in
+  $H^p$*, arXiv:2305.16068 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

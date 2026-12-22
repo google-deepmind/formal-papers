@@ -36,7 +36,7 @@ def twoMinor {n : Type*} (A : Matrix n n ℂ) (a b : n) :
 
 /-- Entry evaluation of `twoMinor`. -/
 @[simp] theorem twoMinor_apply {n : Type*} (A : Matrix n n ℂ) (a b : n)
-    (i j : {x : n // x ≠ a ∧ x ≠ b}) : twoMinor A a b i j = A i.1 j.1 := by
+    (i j : {x : n // x ≠ a ∧ x ≠ b}) : twoMinor A a b i j = A i.val j.val := by
   simp [twoMinor]
 
 /-- Deleting two rows and columns preserves Hermiticity. -/
@@ -48,21 +48,21 @@ theorem isHermitian_twoMinor {n : Type*} {A : Matrix n n ℂ} (hA : A.IsHermitia
 def twoMinorQuad {n : Type*} [Fintype n] [DecidableEq n] (A : Matrix n n ℂ) (z : ℂ) (a b : n) :
     ℂ :=
   ∑ k : {x : n // x ≠ a ∧ x ≠ b}, ∑ l : {x : n // x ≠ a ∧ x ≠ b},
-    A a k.1 * (twoMinor A a b - z • 1)⁻¹ k l * A l.1 b
+    A a k.val * (twoMinor A a b - z • 1)⁻¹ k l * A l.val b
 
 private lemma sum_compl_singleton_add' {n : Type*} [Fintype n] [DecidableEq n]
     {M : Type*} [AddCommMonoid M] (i : n) (f : n → M) :
-    f i + ∑ j : {x : n // x ≠ i}, f j.1 = ∑ x : n, f x := by
+    f i + ∑ j : {x : n // x ≠ i}, f j.val = ∑ x : n, f x := by
   rw [← Finset.add_sum_erase Finset.univ f (Finset.mem_univ i)]
-  exact congrArg (f i + ·) (Finset.sum_bij (fun (j : {x : n // x ≠ i}) _ ↦ j.1)
-    (fun j _ ↦ Finset.mem_erase.mpr ⟨j.2, Finset.mem_univ _⟩) (fun _ _ _ _ h ↦ Subtype.ext h)
+  exact congrArg (f i + ·) (Finset.sum_bij (fun (j : {x : n // x ≠ i}) _ ↦ j.val)
+    (fun j _ ↦ Finset.mem_erase.mpr ⟨j.property, Finset.mem_univ _⟩) (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun b hb ↦ ⟨⟨b, (Finset.mem_erase.mp hb).1⟩, Finset.mem_univ _, rfl⟩) (fun _ _ ↦ rfl))
 
 private lemma resolvent_row_minor_eq {n : Type*} [Fintype n] [DecidableEq n]
     {A : Matrix n n ℂ} (hA : A.IsHermitian) {z : ℂ} (hz : z.im ≠ 0) (a : n)
     (k : {x : n // x ≠ a}) :
-    (A - z • 1)⁻¹ a k.1 = -((A - z • 1)⁻¹ a a *
-      ∑ l : {x : n // x ≠ a}, A a l.1 *
+    (A - z • 1)⁻¹ a k.val = -((A - z • 1)⁻¹ a a *
+      ∑ l : {x : n // x ≠ a}, A a l.val *
         ((A.submatrix Subtype.val Subtype.val :
           Matrix {x : n // x ≠ a} {x : n // x ≠ a} ℂ) - z • 1)⁻¹ l k) := by
   set M₁ : Matrix {x : n // x ≠ a} {x : n // x ≠ a} ℂ := A.submatrix Subtype.val Subtype.val
@@ -75,35 +75,35 @@ private lemma resolvent_row_minor_eq {n : Type*} [Fintype n] [DecidableEq n]
     (hM₁.isUnit_sub_smul_one_of_im_ne_zero (by simpa using hz))
   have hmul : R * (A - z • 1) = 1 := Matrix.nonsing_inv_mul _ hu
   have hinv₁ : (M₁ - z • 1) * R₁ = 1 := Matrix.mul_nonsing_inv _ hu₁
-  have hsys : (fun l : {x : n // x ≠ a} ↦ R a l.1) ᵥ* (M₁ - z • 1) =
-      -(R a a • fun m : {x : n // x ≠ a} ↦ A a m.1) := by
+  have hsys : (fun l : {x : n // x ≠ a} ↦ R a l.val) ᵥ* (M₁ - z • 1) =
+      -(R a a • fun m : {x : n // x ≠ a} ↦ A a m.val) := by
     ext m
-    have hm := congrFun (congrFun hmul a) m.1
+    have hm := congrFun (congrFun hmul a) m.val
     rw [Matrix.mul_apply, ← sum_compl_singleton_add' a] at hm
-    have h0 : (1 : Matrix n n ℂ) a m.1 = 0 := by simp [m.2.symm]
-    have hAm : (A - z • 1) a m.1 = A a m.1 := by simp [m.2.symm]
-    have hMlm (l : {x : n // x ≠ a}) : (A - z • 1) l.1 m.1 = (M₁ - z • 1) l m := by
+    have h0 : (1 : Matrix n n ℂ) a m.val = 0 := by simp [m.property.symm]
+    have hAm : (A - z • 1) a m.val = A a m.val := by simp [m.property.symm]
+    have hMlm (l : {x : n // x ≠ a}) : (A - z • 1) l.val m.val = (M₁ - z • 1) l m := by
       simp [M₁, Matrix.one_apply, Subtype.ext_iff]
     simp only [h0, hAm, hMlm] at hm
     simp only [Matrix.vecMul, dotProduct, Pi.neg_apply, Pi.smul_apply, smul_eq_mul]
     linear_combination hm
-  have hvec : (fun l : {x : n // x ≠ a} ↦ R a l.1) =
-      -(R a a • ((fun m : {x : n // x ≠ a} ↦ A a m.1) ᵥ* R₁)) := by
-    let v : {x : n // x ≠ a} → ℂ := fun l ↦ R a l.1
+  have hvec : (fun l : {x : n // x ≠ a} ↦ R a l.val) =
+      -(R a a • ((fun m : {x : n // x ≠ a} ↦ A a m.val) ᵥ* R₁)) := by
+    let v : {x : n // x ≠ a} → ℂ := fun l ↦ R a l.val
     calc v = v ᵥ* ((M₁ - z • 1) * R₁) := by rw [hinv₁, Matrix.vecMul_one]
       _ = (v ᵥ* (M₁ - z • 1)) ᵥ* R₁ := (Matrix.vecMul_vecMul v (M₁ - z • 1) R₁).symm
-      _ = -(R a a • ((fun m ↦ A a m.1) ᵥ* R₁)) := by
-            rw [show v ᵥ* (M₁ - z • 1) = -(R a a • fun m : {x : n // x ≠ a} ↦ A a m.1) from hsys,
+      _ = -(R a a • ((fun m ↦ A a m.val) ᵥ* R₁)) := by
+            rw [show v ᵥ* (M₁ - z • 1) = -(R a a • fun m : {x : n // x ≠ a} ↦ A a m.val) from hsys,
               Matrix.neg_vecMul, Matrix.smul_vecMul]
   simpa [Matrix.vecMul, dotProduct, R, R₁, M₁] using congrFun hvec k
 
 private lemma resolvent_col_minor_eq {n : Type*} [Fintype n] [DecidableEq n]
     {A : Matrix n n ℂ} (hA : A.IsHermitian) {z : ℂ} (hz : z.im ≠ 0) (a : n)
     (j : {x : n // x ≠ a}) :
-    (A - z • 1)⁻¹ j.1 a = -((A - z • 1)⁻¹ a a *
+    (A - z • 1)⁻¹ j.val a = -((A - z • 1)⁻¹ a a *
       ∑ l : {x : n // x ≠ a},
         ((A.submatrix Subtype.val Subtype.val :
-          Matrix {x : n // x ≠ a} {x : n // x ≠ a} ℂ) - z • 1)⁻¹ j l * A l.1 a) := by
+          Matrix {x : n // x ≠ a} {x : n // x ≠ a} ℂ) - z • 1)⁻¹ j l * A l.val a) := by
   set M₁ : Matrix {x : n // x ≠ a} {x : n // x ≠ a} ℂ := A.submatrix Subtype.val Subtype.val
   set R := (A - z • 1)⁻¹
   set R₁ := (M₁ - z • 1)⁻¹
@@ -114,26 +114,26 @@ private lemma resolvent_col_minor_eq {n : Type*} [Fintype n] [DecidableEq n]
     (hM₁.isUnit_sub_smul_one_of_im_ne_zero (by simpa using hz))
   have hmul : (A - z • 1) * R = 1 := Matrix.mul_nonsing_inv _ hu
   have hinv₁ : R₁ * (M₁ - z • 1) = 1 := Matrix.nonsing_inv_mul _ hu₁
-  have hsys : (M₁ - z • 1) *ᵥ (fun l : {x : n // x ≠ a} ↦ R l.1 a) =
-      -(R a a • fun m : {x : n // x ≠ a} ↦ A m.1 a) := by
+  have hsys : (M₁ - z • 1) *ᵥ (fun l : {x : n // x ≠ a} ↦ R l.val a) =
+      -(R a a • fun m : {x : n // x ≠ a} ↦ A m.val a) := by
     ext m
-    have hm := congrFun (congrFun hmul m.1) a
+    have hm := congrFun (congrFun hmul m.val) a
     rw [Matrix.mul_apply, ← sum_compl_singleton_add' a] at hm
-    have h0 : (1 : Matrix n n ℂ) m.1 a = 0 := by simp [m.2]
-    have hAm : (A - z • 1) m.1 a = A m.1 a := by simp [m.2]
-    have hMml (l : {x : n // x ≠ a}) : (A - z • 1) m.1 l.1 = (M₁ - z • 1) m l := by
+    have h0 : (1 : Matrix n n ℂ) m.val a = 0 := by simp [m.property]
+    have hAm : (A - z • 1) m.val a = A m.val a := by simp [m.property]
+    have hMml (l : {x : n // x ≠ a}) : (A - z • 1) m.val l.val = (M₁ - z • 1) m l := by
       simp [M₁, Matrix.one_apply, Subtype.ext_iff]
     simp only [h0, hAm, hMml] at hm
     simp only [Matrix.mulVec, dotProduct, Pi.neg_apply, Pi.smul_apply, smul_eq_mul]
     linear_combination hm
-  have hvec : (fun l : {x : n // x ≠ a} ↦ R l.1 a) =
-      -(R a a • (R₁ *ᵥ fun m : {x : n // x ≠ a} ↦ A m.1 a)) := by
-    let v : {x : n // x ≠ a} → ℂ := fun l ↦ R l.1 a
+  have hvec : (fun l : {x : n // x ≠ a} ↦ R l.val a) =
+      -(R a a • (R₁ *ᵥ fun m : {x : n // x ≠ a} ↦ A m.val a)) := by
+    let v : {x : n // x ≠ a} → ℂ := fun l ↦ R l.val a
     let Mz : Matrix {x : n // x ≠ a} {x : n // x ≠ a} ℂ := M₁ - z • 1
     calc v = (R₁ * Mz) *ᵥ v := by rw [hinv₁, Matrix.one_mulVec]
       _ = R₁ *ᵥ (Mz *ᵥ v) := (Matrix.mulVec_mulVec v R₁ Mz).symm
-      _ = -(R a a • (R₁ *ᵥ fun m ↦ A m.1 a)) := by
-            rw [show Mz *ᵥ v = -(R a a • fun m : {x : n // x ≠ a} ↦ A m.1 a) from hsys,
+      _ = -(R a a • (R₁ *ᵥ fun m ↦ A m.val a)) := by
+            rw [show Mz *ᵥ v = -(R a a • fun m : {x : n // x ≠ a} ↦ A m.val a) from hsys,
               Matrix.mulVec_neg, Matrix.mulVec_smul]
   simpa [Matrix.mulVec, dotProduct, R, R₁, M₁] using congrFun hvec j
 
@@ -164,12 +164,13 @@ theorem resolvent_minor_diag_eq {n : Type*} [Fintype n] [DecidableEq n]
   have hmin := hA.inv_sub_smul_one_apply_minor hz a b' b'
   have hrow := resolvent_row_minor_eq hA hz a b'
   have hcol := resolvent_col_minor_eq hA hz a b'
-  have hstar : star (fun x : {x : n // x ≠ a} ↦ A x.1 a) = fun x : {x : n // x ≠ a} ↦ A a x.1 := by
-    ext x; exact hA.apply a x.1
+  have hstar : star (fun x : {x : n // x ≠ a} ↦ A x.val a) =
+      fun x : {x : n // x ≠ a} ↦ A a x.val := by
+    ext x; exact hA.apply a x.val
   rw [hstar] at hmin
   simp only [Matrix.mulVec, Matrix.vecMul, dotProduct] at hmin
-  change (A - z • 1)⁻¹ a a * _ = (A - z • 1)⁻¹ a a * (A - z • 1)⁻¹ b'.1 b'.1 -
-    (A - z • 1)⁻¹ b'.1 a * (A - z • 1)⁻¹ a b'.1
+  change (A - z • 1)⁻¹ a a * _ = (A - z • 1)⁻¹ a a * (A - z • 1)⁻¹ b'.val b'.val -
+    (A - z • 1)⁻¹ b'.val a * (A - z • 1)⁻¹ a b'.val
   rw [hmin, hcol, hrow]
   ring
 
@@ -185,8 +186,8 @@ theorem resolvent_offdiag_eq_mul_twoMinorQuad {n : Type*} [Fintype n] [Decidable
   set b' : {x : n // x ≠ a} := ⟨b, hab.symm⟩
   have hM₁ : M₁.IsHermitian := hA.submatrix (Subtype.val : {x : n // x ≠ a} → n)
   let e : {y : {x : n // x ≠ a} // y ≠ b'} ≃ {x : n // x ≠ a ∧ x ≠ b} :=
-    { toFun := fun y ↦ ⟨y.1.1, y.1.2, fun h ↦ y.2 (Subtype.ext h)⟩
-      invFun := fun x ↦ ⟨⟨x.1, x.2.1⟩, fun h ↦ x.2.2 (congrArg Subtype.val h)⟩
+    { toFun := fun y ↦ ⟨y.val.val, y.val.property, fun h ↦ y.property (Subtype.ext h)⟩
+      invFun := fun x ↦ ⟨⟨x.val, x.property.1⟩, fun h ↦ x.property.2 (congrArg Subtype.val h)⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   have hM₂_eq : (M₁.submatrix Subtype.val Subtype.val :
@@ -198,20 +199,20 @@ theorem resolvent_offdiag_eq_mul_twoMinorQuad {n : Type*} [Fintype n] [Decidable
     rw [hM₂_eq]
     exact inv_sub_smul_one_submatrix_equiv e (isHermitian_twoMinor hA a b) hz
   have hrow := resolvent_row_minor_eq hA hz a b'
-  have hsum_drop : ∑ k : {x : n // x ≠ a}, A a k.1 * (M₁ - z • 1)⁻¹ k b' =
-      ∑ k : {y : {x : n // x ≠ a} // y ≠ b'}, A a k.1.1 * (M₁ - z • 1)⁻¹ k.1 b' := by
-    rw [← sum_compl_singleton_add' b' (fun k : {x : n // x ≠ a} ↦ A a k.1 * (M₁ - z • 1)⁻¹ k b')]
+  have hsum_drop : ∑ k : {x : n // x ≠ a}, A a k.val * (M₁ - z • 1)⁻¹ k b' =
+      ∑ k : {y : {x : n // x ≠ a} // y ≠ b'}, A a k.val.val * (M₁ - z • 1)⁻¹ k.val b' := by
+    rw [← sum_compl_singleton_add' b' (fun k : {x : n // x ≠ a} ↦ A a k.val * (M₁ - z • 1)⁻¹ k b')]
     simp [b', hAab]
-  have hsum_col : ∑ k : {y : {x : n // x ≠ a} // y ≠ b'}, A a k.1.1 * (M₁ - z • 1)⁻¹ k.1 b' =
+  have hsum_col : ∑ k : {y : {x : n // x ≠ a} // y ≠ b'}, A a k.val.val * (M₁ - z • 1)⁻¹ k.val b' =
       -((M₁ - z • 1)⁻¹ b' b' * twoMinorQuad A z a b) := by
     have hterm (k : {y : {x : n // x ≠ a} // y ≠ b'}) :
-        A a k.1.1 * (M₁ - z • 1)⁻¹ k.1 b' =
+        A a k.val.val * (M₁ - z • 1)⁻¹ k.val b' =
           -((M₁ - z • 1)⁻¹ b' b' *
             ∑ l : {y : {x : n // x ≠ a} // y ≠ b'},
-              A a k.1.1 * (twoMinor A a b - z • 1)⁻¹ (e k) (e l) * A l.1.1 b) := by
+              A a k.val.val * (twoMinor A a b - z • 1)⁻¹ (e k) (e l) * A l.val.val b) := by
       have hcol := resolvent_col_minor_eq hM₁ hz b' k
       rw [hR₂_eq] at hcol
-      rw [hcol, mul_neg, ← mul_assoc, mul_comm (A a k.1.1) ((M₁ - z • 1)⁻¹ b' b'), mul_assoc,
+      rw [hcol, mul_neg, ← mul_assoc, mul_comm (A a k.val.val) ((M₁ - z • 1)⁻¹ b' b'), mul_assoc,
         Finset.mul_sum]
       congr 2
       refine Finset.sum_congr rfl fun l _ ↦ ?_
@@ -222,20 +223,20 @@ theorem resolvent_offdiag_eq_mul_twoMinorQuad {n : Type*} [Fintype n] [Decidable
     rw [twoMinorQuad]
     calc ∑ k : {y : {x : n // x ≠ a} // y ≠ b'},
             ∑ l : {y : {x : n // x ≠ a} // y ≠ b'},
-              A a k.1.1 * (twoMinor A a b - z • 1)⁻¹ (e k) (e l) * A l.1.1 b
+              A a k.val.val * (twoMinor A a b - z • 1)⁻¹ (e k) (e l) * A l.val.val b
         = ∑ k : {y : {x : n // x ≠ a} // y ≠ b'},
             ∑ l' : {x : n // x ≠ a ∧ x ≠ b},
-              A a (e k).1 * (twoMinor A a b - z • 1)⁻¹ (e k) l' * A l'.1 b :=
+              A a (e k).val * (twoMinor A a b - z • 1)⁻¹ (e k) l' * A l'.val b :=
           Finset.sum_congr rfl fun k _ ↦ Equiv.sum_comp e (fun l' : {x : n // x ≠ a ∧ x ≠ b} ↦
-            A a (e k).1 * (twoMinor A a b - z • 1)⁻¹ (e k) l' * A l'.1 b)
+            A a (e k).val * (twoMinor A a b - z • 1)⁻¹ (e k) l' * A l'.val b)
       _ = ∑ k' : {x : n // x ≠ a ∧ x ≠ b},
             ∑ l' : {x : n // x ≠ a ∧ x ≠ b},
-              A a k'.1 * (twoMinor A a b - z • 1)⁻¹ k' l' * A l'.1 b :=
+              A a k'.val * (twoMinor A a b - z • 1)⁻¹ k' l' * A l'.val b :=
           Equiv.sum_comp e (fun k' : {x : n // x ≠ a ∧ x ≠ b} ↦
             ∑ l' : {x : n // x ≠ a ∧ x ≠ b},
-              A a k'.1 * (twoMinor A a b - z • 1)⁻¹ k' l' * A l'.1 b)
+              A a k'.val * (twoMinor A a b - z • 1)⁻¹ k' l' * A l'.val b)
   calc (A - z • 1)⁻¹ a b
-      = -((A - z • 1)⁻¹ a a * ∑ k : {x : n // x ≠ a}, A a k.1 * (M₁ - z • 1)⁻¹ k b') := hrow
+      = -((A - z • 1)⁻¹ a a * ∑ k : {x : n // x ≠ a}, A a k.val * (M₁ - z • 1)⁻¹ k b') := hrow
     _ = -((A - z • 1)⁻¹ a a * (-((M₁ - z • 1)⁻¹ b' b' * twoMinorQuad A z a b))) := by
           rw [hsum_drop, hsum_col]
     _ = ((A - z • 1)⁻¹ a a * (M₁ - z • 1)⁻¹ b' b') * twoMinorQuad A z a b := by ring
@@ -326,8 +327,8 @@ theorem abs_smoothedCount_sub_twoMinor_le {n : Type*} [Fintype n] [DecidableEq n
     have hcim := (Complex.abs_im_le_norm _).trans hcorr
     exact ⟨by linarith [(abs_le.mp hcre).1, hGb.1], by linarith [(abs_le.mp hcim).1, hGb.2.1]⟩
   let e : {y : {x : n // x ≠ a} // y ≠ b'} ≃ {x : n // x ≠ a ∧ x ≠ b} :=
-    { toFun := fun y ↦ ⟨y.1.1, y.1.2, fun h ↦ y.2 (Subtype.ext h)⟩
-      invFun := fun x ↦ ⟨⟨x.1, x.2.1⟩, fun h ↦ x.2.2 (congrArg Subtype.val h)⟩
+    { toFun := fun y ↦ ⟨y.val.val, y.val.property, fun h ↦ y.property (Subtype.ext h)⟩
+      invFun := fun x ↦ ⟨⟨x.val, x.property.1⟩, fun h ↦ x.property.2 (congrArg Subtype.val h)⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   have hsc_eq : smoothedCount (M₁.submatrix Subtype.val Subtype.val :

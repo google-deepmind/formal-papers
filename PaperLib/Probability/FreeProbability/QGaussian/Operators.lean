@@ -35,6 +35,7 @@ Bożejko–Speicher (1991) and Bożejko–Kümmerer–Speicher (1997).
   Lemma 4: uniform operator norm bounds for creation and annihilation operators when $-1 \le q < 1$.
 * Bożejko–Kümmerer–Speicher (1997), *$q$-Gaussian processes: non-commutative and classical
   aspects*, Comm. Math. Phys. 185, Section 1: $q$-Gaussian field operators and vacuum expectation.
+* arXiv:math_0009023 (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -186,7 +187,7 @@ private lemma inner_toLp_ofReal {H : Type u} [NormedAddCommGroup H] [InnerProduc
     ⟪WithLp.toLp 2 (TauCeti.Complexification.ofReal f),
       WithLp.toLp 2 (TauCeti.Complexification.ofReal g)⟫_ℂ = (⟪f, g⟫_ℝ : ℂ) := by
   apply Complex.ext <;>
-    simp [WithLp.complexification_re_inner, WithLp.complexification_im_inner]
+    simp
 
 private lemma toLp_ofReal_add {H : Type u} [AddCommGroup H] (f g : H) :
     WithLp.toLp 2 (TauCeti.Complexification.ofReal (f + g)) =
@@ -577,7 +578,7 @@ private lemma qListTensor_eraseIdx_cons (q : ℝ) {H : Type u} [NormedAddCommGro
       QFockPre.single q tail.length
         (qTensorTuple ((fun i : Fin (f₀ :: tail).length ↦
           WithLp.toLp 2 (TauCeti.Complexification.ofReal (f₀ :: tail)[i])) ∘ j.succAbove)) := by
-  have hlen : ((f₀ :: tail).eraseIdx j).length = tail.length := List.length_eraseIdx_of_lt j.2
+  have hlen : ((f₀ :: tail).eraseIdx j).length = tail.length := List.length_eraseIdx_of_lt j.isLt
   rw [qListTensor_eq_qTensorTuple]
   let w : ℕ → H := fun idx ↦
     if h : idx < tail.length then (f₀ :: tail)[j.succAbove ⟨idx, h⟩] else f₀
@@ -590,13 +591,13 @@ private lemma qListTensor_eraseIdx_cons (q : ℝ) {H : Type u} [NormedAddCommGro
     simp only [w, dite_eq_left hi]; congr 2
     rcases lt_or_ge (i : ℕ) (j : ℕ) with hlt | hge
     · have hlt' : (⟨i, hi⟩ : Fin tail.length).castSucc < j := Fin.lt_def.mpr hlt
-      simpa [Fin.succAbove_of_castSucc_lt _ _ hlt'] using List.getElem_eraseIdx_of_lt i.2 hlt
+      simpa [Fin.succAbove_of_castSucc_lt _ _ hlt'] using List.getElem_eraseIdx_of_lt i.isLt hlt
     · have hge' : j ≤ (⟨i, hi⟩ : Fin tail.length).castSucc := Fin.le_def.mpr hge
-      simpa [Fin.succAbove_of_le_castSucc _ _ hge'] using List.getElem_eraseIdx_of_ge i.2 hge
+      simpa [Fin.succAbove_of_le_castSucc _ _ hge'] using List.getElem_eraseIdx_of_ge i.isLt hge
   have h2 : (fun i : Fin tail.length ↦ WithLp.toLp 2 (TauCeti.Complexification.ofReal (w i))) =
       ((fun i : Fin (f₀ :: tail).length ↦
         WithLp.toLp 2 (TauCeti.Complexification.ofReal (f₀ :: tail)[i])) ∘ j.succAbove) := by
-    ext i : 1; simp only [w, dite_eq_left i.2, Function.comp_apply]
+    ext i : 1; simp only [w, dite_eq_left i.isLt, Function.comp_apply]
   rw [h1, ← h2]; exact single_qTensorTuple_cast q hlen w
 
 /-- **Action of `qAnnih` on elementary tensors**. -/

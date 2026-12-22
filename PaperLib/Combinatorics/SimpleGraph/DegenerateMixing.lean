@@ -188,7 +188,7 @@ theorem Coloring.induce_def {G : SimpleGraph V} (c : G.Coloring α) (S : Set V) 
 /-- Evaluation of `SimpleGraph.Coloring.induce` on a vertex of `S`. -/
 @[simp]
 theorem Coloring.induce_apply {G : SimpleGraph V} (c : G.Coloring α) (S : Set V) (v : S) :
-    c.induce S v = c v.1 := rfl
+    c.induce S v = c v.val := rfl
 
 /-- Extend a proper coloring `c'` of `G.induce {v : V | v ≠ u}` to `G` by assigning color `a` to
 `u`, provided no neighbor of `u` already has color `a` under `c'`. -/
@@ -327,7 +327,7 @@ section LookaheadLift
 variable {V : Type*}
 
 private lemma sum_eq_apply_add_sum_ne [Fintype V] [DecidableEq V] (u : V) (f : V → ℕ) :
-    ∑ v : V, f v = f u + ∑ v : {v : V | v ≠ u}, f v.1 := by
+    ∑ v : V, f v = f u + ∑ v : {v : V | v ≠ u}, f v.val := by
   rw [← Finset.add_sum_erase Finset.univ f (Finset.mem_univ u)]
   congr 1
   rw [← Finset.sum_coe_sort (Finset.univ.erase u)]
@@ -366,7 +366,7 @@ private lemma vertexRecolorCount_append_tail_of_getLast?_eq_head? {G : SimpleGra
 
 private def nbrFinsetNe [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
     (u : V) : Finset {v : V | v ≠ u} :=
-  Finset.univ.filter fun v ↦ G.Adj u v.1
+  Finset.univ.filter fun v ↦ G.Adj u v.val
 
 private lemma card_nbrFinsetNe_eq_ncard [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     [DecidableRel G.Adj] (u : V) : #(nbrFinsetNe G u) = (G.neighborSet u).ncard := by
@@ -381,7 +381,7 @@ private lemma card_nbrFinsetNe_eq_ncard [Fintype V] [DecidableEq V] (G : SimpleG
 
 private def nbrCount [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
     (u : V) {k : ℕ} (L' : List ((G.induce {v : V | v ≠ u}).Coloring (Fin k))) : ℕ :=
-  ∑ v : {v : V | v ≠ u}, if G.Adj u v.1 then vertexRecolorCount L' v else 0
+  ∑ v : {v : V | v ≠ u}, if G.Adj u v.val then vertexRecolorCount L' v else 0
 
 @[simp]
 private lemma nbrCount_nil [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
@@ -400,7 +400,7 @@ private lemma nbrCount_cons_cons [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     (c₁' c₂' : (G.induce {v : V | v ≠ u}).Coloring (Fin k))
     (L' : List ((G.induce {v : V | v ≠ u}).Coloring (Fin k))) :
     nbrCount G u (c₁' :: c₂' :: L') =
-      (∑ v : {v : V | v ≠ u}, if G.Adj u v.1 then (if c₁' v = c₂' v then 0 else 1) else 0) +
+      (∑ v : {v : V | v ≠ u}, if G.Adj u v.val then (if c₁' v = c₂' v then 0 else 1) else 0) +
         nbrCount G u (c₂' :: L') := by
   simp only [nbrCount, vertexRecolorCount_cons_cons, ← Finset.sum_add_distrib]
   exact Finset.sum_congr rfl fun v _ ↦ by split_ifs <;> simp
@@ -408,11 +408,11 @@ private lemma nbrCount_cons_cons [Fintype V] [DecidableEq V] (G : SimpleGraph V)
 private lemma nbrStep_le_one [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
     (u : V) {k : ℕ} {c₁' c₂' : (G.induce {v : V | v ≠ u}).Coloring (Fin k)}
     (hstep : ∃ v₀ : {v : V | v ≠ u}, ∀ v, v ≠ v₀ → c₁' v = c₂' v) :
-    (∑ v : {v : V | v ≠ u}, if G.Adj u v.1 then (if c₁' v = c₂' v then 0 else 1) else 0) ≤ 1 := by
+    (∑ v : {v : V | v ≠ u}, if G.Adj u v.val then (if c₁' v = c₂' v then 0 else 1) else 0) ≤ 1 := by
   obtain ⟨v₀, hv₀⟩ := hstep
   rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ v₀)]
   have hzero : ∀ v ∈ Finset.univ.erase v₀,
-      (if G.Adj u v.1 then (if c₁' v = c₂' v then 0 else 1) else 0) = 0 :=
+      (if G.Adj u v.val then (if c₁' v = c₂' v then 0 else 1) else 0) = 0 :=
     fun v hv ↦ by simp [hv₀ v (Finset.mem_erase.mp hv).1]
   rw [Finset.sum_eq_zero hzero, add_zero]
   split_ifs <;> omega
@@ -448,15 +448,15 @@ private lemma card_nbrColors_le [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     have ih := card_nbrColors_le G u (c₂' :: L') htail (List.cons_ne_nil c₂' L')
     rw [nbrCount_cons_cons]
     have hstep_sum :
-        ∑ v : {v : V | v ≠ u}, (if G.Adj u v.1 then (if c₁' v = c₂' v then 0 else 1) else 0) =
-          if G.Adj u v₀.1 then (if c₁' v₀ = c₂' v₀ then 0 else 1) else 0 := by
+        ∑ v : {v : V | v ≠ u}, (if G.Adj u v.val then (if c₁' v = c₂' v then 0 else 1) else 0) =
+          if G.Adj u v₀.val then (if c₁' v₀ = c₂' v₀ then 0 else 1) else 0 := by
       rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ v₀)]
       have hzero : ∀ v ∈ Finset.univ.erase v₀,
-          (if G.Adj u v.1 then (if c₁' v = c₂' v then 0 else 1) else 0) = 0 :=
+          (if G.Adj u v.val then (if c₁' v = c₂' v then 0 else 1) else 0) = 0 :=
         fun v hv ↦ by simp [hv₀ v (Finset.mem_erase.mp hv).1]
       rw [Finset.sum_eq_zero hzero, add_zero]
     rw [hstep_sum]
-    by_cases hadj : G.Adj u v₀.1 ∧ c₁' v₀ ≠ c₂' v₀
+    by_cases hadj : G.Adj u v₀.val ∧ c₁' v₀ ≠ c₂' v₀
     · have hsub :
           nbrColors G u (c₁' :: c₂' :: L') ⊆ insert (c₁' v₀) (nbrColors G u (c₂' :: L')) := by
         intro a ha
@@ -507,7 +507,7 @@ private lemma exists_split_of_le_nbrCount [Fintype V] [DecidableEq V] (G : Simpl
         nbrCount_singleton G u x, fun v ↦ by simp⟩
     · obtain ⟨hstep, htail⟩ := isRecoloringSeq_cons_cons.mp hseq
       set d₀ : ℕ := ∑ v : {v : V | v ≠ u},
-        if G.Adj u v.1 then (if x v = y v then 0 else 1) else 0
+        if G.Adj u v.val then (if x v = y v then 0 else 1) else 0
       have hd₀_le : d₀ ≤ 1 := nbrStep_le_one G u hstep
       have hnc : nbrCount G u (x :: y :: rest) = d₀ + nbrCount G u (y :: rest) :=
         nbrCount_cons_cons G u x y rest
@@ -558,7 +558,7 @@ private lemma liftSeq_isRecoloringSeq {G : SimpleGraph V} {k : ℕ} (u : V) (c�
     change G.IsRecoloringSeq (Fin k)
       (Coloring.extendOfNe u c₁' c₀ _ :: Coloring.extendOfNe u c₂' c₀ _ ::
         liftSeq u c₀ rest _)
-    refine isRecoloringSeq_cons_cons.mpr ⟨⟨v₀.1, fun w hw ↦ ?_⟩, ih⟩
+    refine isRecoloringSeq_cons_cons.mpr ⟨⟨v₀.val, fun w hw ↦ ?_⟩, ih⟩
     by_cases hwu : w = u
     · subst hwu; simp
     · rw [Coloring.extendOfNe_of_ne _ _ _ _ hwu, Coloring.extendOfNe_of_ne _ _ _ _ hwu]
@@ -597,14 +597,14 @@ private lemma liftSeq_vertexRecolorCount_ne {G : SimpleGraph V} {k : ℕ} (u : V
     ∀ (L' : List ((G.induce {v : V | v ≠ u}).Coloring (Fin k)))
       (havoid : ∀ c' ∈ L', ∀ (v : V) (hv : G.Adj u v), c' ⟨v, hv.ne.symm⟩ ≠ c₀)
       (v : {v : V | v ≠ u}),
-      vertexRecolorCount (liftSeq u c₀ L' havoid) v.1 = vertexRecolorCount L' v
+      vertexRecolorCount (liftSeq u c₀ L' havoid) v.val = vertexRecolorCount L' v
   | [], _, _ => by simp [liftSeq]
   | [c'], _, _ => by simp [liftSeq]
   | c₁' :: c₂' :: rest, havoid, v => by
     have ih := liftSeq_vertexRecolorCount_ne u c₀ (c₂' :: rest)
       (fun c'' hc'' ↦ havoid c'' (List.mem_cons_of_mem _ hc'')) v
     rw [liftSeq] at ih
-    simp only [liftSeq, vertexRecolorCount_cons_cons, Coloring.extendOfNe_of_ne _ _ _ _ v.2]
+    simp only [liftSeq, vertexRecolorCount_cons_cons, Coloring.extendOfNe_of_ne _ _ _ _ v.property]
     exact congrArg _ ih
 
 private lemma liftSeq_vertexRecolorCount_self {G : SimpleGraph V} {k : ℕ} (u : V) (c₀ : Fin k) :
@@ -645,7 +645,7 @@ private lemma eq_of_nbrCount_zero [Fintype V] [DecidableEq V] (G : SimpleGraph V
     simp only [List.head?_cons, Option.some.injEq] at hhead; subst hhead
     rw [nbrCount_cons_cons] at hzero
     have hsum0 : (∑ w : {w : V | w ≠ u},
-        if G.Adj u w.1 then (if x w = y w then 0 else 1) else 0) = 0 := by omega
+        if G.Adj u w.val then (if x w = y w then 0 else 1) else 0) = 0 := by omega
     have hrest0 : nbrCount G u (y :: rest) = 0 := by omega
     have hv_eq : x ⟨v, hadj.ne.symm⟩ = y ⟨v, hadj.ne.symm⟩ := by
       have hterm : (if G.Adj u v then (if x ⟨v, hadj.ne.symm⟩ = y ⟨v, hadj.ne.symm⟩ then 0 else 1)
@@ -679,7 +679,7 @@ private lemma prepend_recolor_liftSeq {G : SimpleGraph V} (u : V) {k : ℕ}
       (L : List (G.Coloring (Fin k))),
       IsRecoloringSeqFrom (Coloring.extendOfNe u α' a₀ ha₀)
         (Coloring.extendOfNe u γ' c₀ hγ) L ∧
-      (∀ v : {v : V | v ≠ u}, vertexRecolorCount L v.1 = vertexRecolorCount L₁' v) ∧
+      (∀ v : {v : V | v ≠ u}, vertexRecolorCount L v.val = vertexRecolorCount L₁' v) ∧
       vertexRecolorCount L u ≤ 1 := by
   obtain ⟨hα, hγ, hmid⟩ := liftSeq_isRecoloringSeqFrom u c₀ hL₁' hc₀
   have hstart := isRecoloringSeqFrom_extendOfNe_pair u α' a₀ c₀ ha₀ hα
@@ -687,7 +687,7 @@ private lemma prepend_recolor_liftSeq {G : SimpleGraph V} (u : V) {k : ℕ}
     (liftSeq u c₀ L₁' hc₀).tail, hstart.append hmid, fun v ↦ ?_, ?_⟩
   · rw [vertexRecolorCount_append_tail_of_getLast?_eq_head? hstart.2.2 hmid.2.1,
       liftSeq_vertexRecolorCount_ne]
-    simp [Coloring.extendOfNe_of_ne _ _ _ _ v.2]
+    simp [Coloring.extendOfNe_of_ne _ _ _ _ v.property]
   · rw [vertexRecolorCount_append_tail_of_getLast?_eq_head? hstart.2.2 hmid.2.1,
       liftSeq_vertexRecolorCount_self, add_zero]
     simp only [vertexRecolorCount_cons_cons, vertexRecolorCount_singleton, add_zero]
@@ -724,7 +724,7 @@ private lemma lookahead_lift_aux [Fintype V] [DecidableEq V] (G : SimpleGraph V)
       ∃ L : List (G.Coloring (Fin k)),
         IsRecoloringSeqFrom (Coloring.extendOfNe u α' a₀ ha₀)
           (Coloring.extendOfNe u β' b₀ hb₀) L ∧
-        (∀ v : {v : V | v ≠ u}, vertexRecolorCount L v.1 = vertexRecolorCount L' v) ∧
+        (∀ v : {v : V | v ≠ u}, vertexRecolorCount L v.val = vertexRecolorCount L' v) ∧
         vertexRecolorCount L u ≤ (nbrCount G u L' + w - 1) / w + 1 := by
   intro R
   induction R using Nat.strong_induction_on with
@@ -740,7 +740,7 @@ private lemma lookahead_lift_aux [Fintype V] [DecidableEq V] (G : SimpleGraph V)
           Coloring.extendOfNe u β' b₀ hb₀].tail, hmid.append hfin, fun v ↦ ?_, ?_⟩
       · rw [vertexRecolorCount_append_tail_of_getLast?_eq_head? hmid.2.2 hfin.2.1,
           liftSeq_vertexRecolorCount_ne]
-        simp [Coloring.extendOfNe_of_ne _ _ _ _ v.2]
+        simp [Coloring.extendOfNe_of_ne _ _ _ _ v.property]
       · rw [vertexRecolorCount_append_tail_of_getLast?_eq_head? hmid.2.2 hfin.2.1,
           liftSeq_vertexRecolorCount_self, zero_add]
         simp only [vertexRecolorCount_cons_cons, vertexRecolorCount_singleton, add_zero]
@@ -755,7 +755,7 @@ private lemma lookahead_lift_aux [Fintype V] [DecidableEq V] (G : SimpleGraph V)
         refine ⟨Lmid ++ [Coloring.extendOfNe u β' c₀ hβ,
             Coloring.extendOfNe u β' b₀ hb₀].tail, hLmid.append hfin, fun v ↦ ?_, ?_⟩
         · rw [vertexRecolorCount_append_tail_of_getLast?_eq_head? hLmid.2.2 hfin.2.1, hcnt_mid v]
-          simp [Coloring.extendOfNe_of_ne _ _ _ _ v.2]
+          simp [Coloring.extendOfNe_of_ne _ _ _ _ v.property]
         · rw [vertexRecolorCount_append_tail_of_getLast?_eq_head? hLmid.2.2 hfin.2.1]
           have h2 : vertexRecolorCount
               [Coloring.extendOfNe u β' c₀ hβ, Coloring.extendOfNe u β' b₀ hb₀] u ≤ 1 := by
@@ -799,9 +799,9 @@ theorem exists_isRecoloringSeqFrom_of_induce_ne [Fintype V] [DecidableEq V] {G :
       (β.comap (Embedding.induce {v : V | v ≠ u}).toHom) L') :
     ∃ L : List (G.Coloring (Fin k)),
       IsRecoloringSeqFrom α β L ∧
-      (∀ v : {v : V | v ≠ u}, vertexRecolorCount L v.1 = vertexRecolorCount L' v) ∧
+      (∀ v : {v : V | v ≠ u}, vertexRecolorCount L v.val = vertexRecolorCount L' v) ∧
       vertexRecolorCount L u ≤
-        ((∑ v : {v : V | v ≠ u}, if G.Adj u v.1 then vertexRecolorCount L' v else 0) + w - 1) /
+        ((∑ v : {v : V | v ≠ u}, if G.Adj u v.val then vertexRecolorCount L' v else 0) + w - 1) /
           w + 1 := by
   have hL'' : IsRecoloringSeqFrom (α.induce {v : V | v ≠ u}) (β.induce {v : V | v ≠ u}) L' := hL'
   obtain ⟨L, hL, hcnt, hcu⟩ :=
@@ -844,13 +844,13 @@ private lemma exists_seq_sum_two_pow_aux :
     obtain ⟨L, hL, hcnt, hcu⟩ :=
       exists_isRecoloringSeqFrom_of_induce_ne u hnbr le_rfl (by omega : d + 1 + 1 ≤ k) α β hL'
     refine ⟨L, hL, ?_⟩
-    have hR : (∑ v : {v : V | v ≠ u}, if G.Adj u v.1 then vertexRecolorCount L' v else 0) ≤
+    have hR : (∑ v : {v : V | v ≠ u}, if G.Adj u v.val then vertexRecolorCount L' v else 0) ≤
         ∑ v : {v : V | v ≠ u}, vertexRecolorCount L' v :=
       Finset.sum_le_sum fun v _ ↦ by split_ifs <;> omega
     simp only [Nat.add_sub_cancel, Nat.div_one] at hcu
     have hcu' : vertexRecolorCount L u ≤ (∑ v : {v : V | v ≠ u}, vertexRecolorCount L' v) + 1 :=
       hcu.trans (Nat.add_le_add_right hR 1)
-    have hS : ∑ v : {v : V | v ≠ u}, vertexRecolorCount L v.1 =
+    have hS : ∑ v : {v : V | v ≠ u}, vertexRecolorCount L v.val =
         ∑ v : {v : V | v ≠ u}, vertexRecolorCount L' v :=
       Finset.sum_congr rfl fun v _ ↦ hcnt v
     rw [sum_eq_apply_add_sum_ne u, hS]
@@ -1028,11 +1028,11 @@ private lemma exists_seq_count_le_card_aux :
       · subst hvu
         by_cases hd0 : d = 0
         · have hR0 :
-              (∑ x : {x : V | x ≠ v}, if G.Adj v x.1 then vertexRecolorCount L' x else 0) = 0 :=
+              (∑ x : {x : V | x ≠ v}, if G.Adj v x.val then vertexRecolorCount L' x else 0) = 0 :=
             Finset.sum_eq_zero fun x _ ↦ by
               split_ifs with hadj
               · have hpos : 0 < (G.neighborSet v).ncard :=
-                  (Set.ncard_pos (Set.toFinite _)).mpr ⟨x.1, hadj⟩
+                  (Set.ncard_pos (Set.toFinite _)).mpr ⟨x.val, hadj⟩
                 omega
               · rfl
           rw [hR0] at hcu
@@ -1041,9 +1041,9 @@ private lemma exists_seq_count_le_card_aux :
         · have hw_eq : w = d := max_eq_left (by omega : 1 ≤ d)
           rw [hw_eq] at hcu
           have hR_le :
-              (∑ x : {x : V | x ≠ v}, if G.Adj v x.1 then vertexRecolorCount L' x else 0) ≤
+              (∑ x : {x : V | x ≠ v}, if G.Adj v x.val then vertexRecolorCount L' x else 0) ≤
                 d * m := by
-            rw [← Finset.sum_filter (p := fun x : {x : V | x ≠ v} ↦ G.Adj v x.1)]
+            rw [← Finset.sum_filter (p := fun x : {x : V | x ≠ v} ↦ G.Adj v x.val)]
             change ∑ x ∈ nbrFinsetNe G v, vertexRecolorCount L' x ≤ d * m
             calc ∑ x ∈ nbrFinsetNe G v, vertexRecolorCount L' x
                 ≤ ∑ _ ∈ nbrFinsetNe G v, m := Finset.sum_le_sum fun x _ ↦ hcnt' x
@@ -1051,12 +1051,13 @@ private lemma exists_seq_count_le_card_aux :
               _ = (G.neighborSet v).ncard * m := by rw [card_nbrFinsetNe_eq_ncard]
               _ ≤ d * m := Nat.mul_le_mul_right m hnbr
           have hlt :
-              (∑ x : {x : V | x ≠ v}, if G.Adj v x.1 then vertexRecolorCount L' x else 0) + d - 1 <
+              (∑ x : {x : V | x ≠ v}, if G.Adj v x.val then vertexRecolorCount L' x else 0) +
+                  d - 1 <
                 d * (m + 1) := by
             have hmul : d * (m + 1) = d * m + d := by simpa using Nat.mul_add d m 1
             omega
           have hdiv :
-              ((∑ x : {x : V | x ≠ v}, if G.Adj v x.1 then vertexRecolorCount L' x else 0) +
+              ((∑ x : {x : V | x ≠ v}, if G.Adj v x.val then vertexRecolorCount L' x else 0) +
                   d - 1) / d < m + 1 :=
             Nat.div_lt_of_lt_mul hlt
           omega
@@ -1150,7 +1151,7 @@ and admits a proper `2`-coloring. -/
 theorem exists_nontrivial_isProperColoring :
     ∃ (G : SimpleGraph (Fin 3)) (c : Fin 3 → Fin 2),
       Nontrivial (Fin 3) ∧ G ≠ ⊥ ∧ IsProperColoring G c := by
-  refine ⟨pathGraph 3, fun i ↦ ⟨i.1 % 2, Nat.mod_lt _ (by decide)⟩, inferInstance, ?_, ?_⟩
+  refine ⟨pathGraph 3, fun i ↦ ⟨i.val % 2, Nat.mod_lt _ (by decide)⟩, inferInstance, ?_, ?_⟩
   · intro hbot
     have hadj : (pathGraph 3).Adj 0 1 := by simp [pathGraph_adj]
     rwa [hbot] at hadj
@@ -1194,7 +1195,7 @@ theorem degenerateMixing_witness_cycleGraph_four :
     ((cycleGraph 4).recoloringGraph (Fin 5)).diam ≤ 16 := by
   have hdeg : (cycleGraph 4).IsDegenerate 2 := degeneracy_witness_cycleGraph_four.2.2.1
   let c₂ : (cycleGraph 4).Coloring (Fin 2) :=
-    Coloring.mk (fun i ↦ ⟨i.1 % 2, Nat.mod_lt _ (by decide)⟩) fun {u v} huv ↦ by
+    Coloring.mk (fun i ↦ ⟨i.val % 2, Nat.mod_lt _ (by decide)⟩) fun {u v} huv ↦ by
       fin_cases u <;> fin_cases v <;> first | exact absurd huv (by decide) | decide
   have hfrozen : c₂.IsFrozen := by
     rw [Coloring.isFrozen_iff]

@@ -60,6 +60,11 @@ Softplus-activated fully input convex neural networks (`Optimization.Ficnn`) on
   `Optimization.exists_ficnn_softplus_lipschitz_grad_fin2`,
   `Optimization.exists_ficnn_softplus_curvature_sharpness`,
   `Optimization.exists_ficnn_not_isNonnegWeights_softplus_not_convex_fin2`.
+
+## References
+
+* Alberto Bemporad, Tatiana Tatarenko, *Learning Parametric Monotone Games*, arXiv:2609.02494
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

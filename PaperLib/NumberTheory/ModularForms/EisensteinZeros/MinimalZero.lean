@@ -4,7 +4,7 @@ public import PaperLib.NumberTheory.ModularForms.EisensteinZeros.RankinSwinnerto
 
 import Mathlib.Analysis.Meromorphic.Order
 import TauCeti.Analysis.Analytic.Order
-import TauCeti.Analysis.Complex.Periodic
+import TauCeti.Analysis.Complex.Periodic.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Rho
 import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 
@@ -44,6 +44,11 @@ concrete witnesses at weights $4, 6, 8, 12$.
 - Concrete weight-$4, 6, 8, 12$ witnesses: `ModularForm.E₄_minimal_qZero_unique`,
   `ModularForm.E₆_minimal_qZero_unique`, `ModularForm.E₈_minimal_qZero_unique`,
   `ModularForm.E₁₂_minimal_qZeros_distinct`.
+
+## References
+
+* Bernhard Heim, Markus Neuhauser, *Asymptotic expansion of Fourier coefficients of reciprocals
+  of Eisenstein series*, arXiv:2101.07309 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -434,7 +439,7 @@ theorem kohnen_eisensteinMaxImZero_angle {k : ℕ} (hk : 12 ≤ k) (hk2 : Even k
     rw [mul_comm, Complex.exp_ofReal_mul_I_im]
   have hj₀_eq : j₀ = jLast := by
     by_contra hne
-    have hlt : j₀.1 < jLast.1 := lt_of_le_of_ne (Nat.le_pred_of_lt j₀.isLt)
+    have hlt : j₀.val < jLast.val := lt_of_le_of_ne (Nat.le_pred_of_lt j₀.isLt)
       (fun h ↦ hne (Fin.ext h))
     have hsin_lt : Real.sin (θ j₀) < Real.sin (θ jLast) :=
       Real.strictMonoOn_sin
@@ -449,7 +454,7 @@ theorem kohnen_eisensteinMaxImZero_angle {k : ℕ} (hk : 12 ≤ k) (hk2 : Even k
     have hnum_gt :
         (((k / 12 : ℕ) : ℝ) - 1) / (k / 12 : ℕ) * (Real.pi / 2) <
           2 * Real.pi * ((2 * eisensteinArcZeroCount k + (eisensteinResidualWeight k + 1) / 4 +
-            jLast.1 : ℕ) : ℝ) / (k : ℝ) := by
+            jLast.val : ℕ) : ℝ) / (k : ℝ) := by
       have hs := eisensteinResidualWeight_mem (by omega : 4 ≤ k) hk2
       have hdecomp := twelve_mul_eisensteinArcZeroCount_add_eisensteinResidualWeight
         (by omega : 4 ≤ k)
@@ -457,7 +462,7 @@ theorem kohnen_eisensteinMaxImZero_angle {k : ℕ} (hk : 12 ≤ k) (hk2 : Even k
       have hk_pos : (0 : ℝ) < (k : ℝ) := by exact_mod_cast (by omega : 0 < k)
       have hineq_nat :
           (N - 1) * k < 4 * N * (2 * eisensteinArcZeroCount k +
-            (eisensteinResidualWeight k + 1) / 4 + jLast.1) := by
+            (eisensteinResidualWeight k + 1) / 4 + jLast.val) := by
         simp only [Finset.mem_insert, Finset.mem_singleton] at hs
         have hN_1 : 1 ≤ N := by omega
         have h12 : 12 * N + eisensteinResidualWeight k = k := by
@@ -489,7 +494,7 @@ theorem kohnen_eisensteinMaxImZero_angle {k : ℕ} (hk : 12 ≤ k) (hk2 : Even k
       have hineq_real :
           (((N : ℝ) - 1) * (k : ℝ)) <
             4 * (N : ℝ) * ((2 * eisensteinArcZeroCount k + (eisensteinResidualWeight k + 1) / 4 +
-              jLast.1 : ℕ) : ℝ) := by
+              jLast.val : ℕ) : ℝ) := by
         have h1 : ((N - 1 : ℕ) : ℝ) = (N : ℝ) - 1 := by
           rw [Nat.cast_sub (by omega : 1 ≤ N), Nat.cast_one]
         rw [← h1]

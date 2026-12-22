@@ -3,16 +3,17 @@ module
 public import PaperLib.Optimization.Combinatorial.Submodular
 public import PaperLib.Optimization.Combinatorial.MultilinearCalculus
 public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import Mathlib.Probability.ProbabilityMassFunction.Constructions
 
 import PaperLib.Optimization.Combinatorial.PipageRounding
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
 /-!
-# Constructive Deterministic Matroid Pipage Rounding
+# Constructive Deterministic and Randomized Matroid Pipage Rounding
 
-This module develops deterministic pipage rounding on arbitrary finite matroid base polyhedra and
-matroid independent-set polytopes:
+This module develops deterministic and randomized pipage rounding on arbitrary finite matroid base
+polyhedra and matroid independent-set polytopes:
 
 ## Main definitions
 
@@ -32,6 +33,11 @@ matroid independent-set polytopes:
   matroid independent-set polytope to a matroid base.
 * `PaperLib.Optimization.Submodular.cardPipageRound`: uniform-matroid specialization for
   cardinality-constrained submodular maximization.
+* `PaperLib.Optimization.Submodular.randMatroidPipageStep`,
+  `PaperLib.Optimization.Submodular.randMatroidPipageIter`,
+  `PaperLib.Optimization.Submodular.randMatroidPipageRound`,
+  `PaperLib.Optimization.Submodular.randMatroidPipageRoundPolytope`: randomized matroid pipage
+  rounding on `basePolyhedron` and `polymatroid` (independent of `f`).
 
 ## Main results
 
@@ -49,12 +55,19 @@ matroid independent-set polytopes:
 * `PaperLib.Optimization.Submodular.cardPipageRound_card_le_and_le`,
   `PaperLib.Optimization.Submodular.cardExactPipageRound_card_eq_and_le`: cardinality-constrained
   specializations via `Matroid.unifOn`.
+* `PaperLib.Optimization.Submodular.randMatroidPipageRound_isBase_and_le`,
+  `PaperLib.Optimization.Submodular.randMatroidPipageRoundPolytope_isBase_and_le`: randomized
+  matroid pipage rounding is supported on bases of `M` and achieves expected value at least
+  `Optimization.multilinearExtension f x` without querying `f`.
 
 ## References
 
 * Gruia Calinescu, Chandra Chekuri, Martin Pál, and Jan Vondrák, *Maximizing a Monotone Submodular
   Function Subject to a Matroid Constraint*, SIAM J. Comput. 40(6):1740–1766 (2011),
   DOI `10.1137/080733991`.
+* Mohamad H. Kazma, Ahmad F. Taha, *Multilinear Extensions in Submodular Optimization for
+  Optimal Sensor Scheduling in Nonlinear Networks*, arXiv:2408.03833 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -981,6 +994,417 @@ theorem cardExactPipageRound_card_eq_and_le {E : Type*} [Fintype E] [DecidableEq
     rw [Set.encard_coe_eq_coe_finsetCard] at h1
     exact Nat.cast_inj.mp h1
   exact ⟨hcard, hle⟩
+
+/-! ### Randomized Matroid Pipage Rounding -/
+
+/-- One randomized matroid pipage rounding step. If `x` has a minimal tight set with two distinct
+fractional coordinates `a, b` and positive bidirectional step lengths `δ₊, δ₋ > 0`, it outputs
+`x + δ₊ • (eₐ - e_b)` with probability `δ₋ / (δ₊ + δ₋)` and
+`x - δ₋ • (eₐ - e_b)` with probability `δ₊ / (δ₊ + δ₋)`; otherwise it returns `PMF.pure x`. -/
+noncomputable def randMatroidPipageStep {E : Type*} [Fintype E] [DecidableEq E]
+    (M : Matroid E) (x : E → ℝ) : PMF (E → ℝ) := by
+  classical
+  exact if h : hasFracTightPair M x then
+    let T := Classical.choose h; let hT := Classical.choose_spec h
+    let a := Classical.choose hT.2.2; let ha := Classical.choose_spec hT.2.2
+    let b := Classical.choose ha.2; let hb := Classical.choose_spec ha.2
+    let hab : a ≠ b := hb.2.1
+    let d : E → ℝ := Pi.single a 1 - Pi.single b 1
+    let δp : ℝ := pipagePlusDelta M x a b hab
+    let δm : ℝ := pipageMinusDelta M x a b hab
+    if hpos : 0 < δp ∧ 0 < δm then
+      let w : Bool → ENNReal := fun c ↦
+        if c then ENNReal.ofReal (δm / (δp + δm)) else ENNReal.ofReal (δp / (δp + δm))
+      have hw : ∑ c : Bool, w c = 1 := by
+        have hden : 0 < δp + δm := add_pos hpos.1 hpos.2
+        rw [Fintype.sum_bool]
+        simp only [w, ↓reduceIte, Bool.false_eq_true]
+        rw [← ENNReal.ofReal_add (div_nonneg hpos.2.le hden.le) (div_nonneg hpos.1.le hden.le),
+          ← add_div, add_comm δm δp, div_self hden.ne', ENNReal.ofReal_one]
+      (PMF.ofFintype w hw).map fun c ↦ if c then x + δp • d else x - δm • d
+    else PMF.pure x
+  else PMF.pure x
+
+private lemma randMatroidPipageStep_spec {E : Type*} [Fintype E] [DecidableEq E]
+    (M : Matroid E) {x : E → ℝ} (h : hasFracTightPair M x) :
+    ∃ T : Finset E, ∃ a ∈ T, ∃ b ∈ T, ∃ hab : a ≠ b,
+      IsTightSet (fun A ↦ (M.finsetRk A : ℝ)) x T ∧
+      (∀ S : Finset E, IsTightSet (fun A ↦ (M.finsetRk A : ℝ)) x S →
+        (∃ e ∈ S, x e ≠ 0 ∧ x e ≠ 1) → T.card ≤ S.card) ∧
+      x a ≠ 0 ∧ x a ≠ 1 ∧ x b ≠ 0 ∧ x b ≠ 1 ∧
+      let δp := pipagePlusDelta M x a b hab
+      let δm := pipageMinusDelta M x a b hab
+      let d : E → ℝ := Pi.single a 1 - Pi.single b 1
+      0 < δp ∧ 0 < δm →
+      ∃ (hw : ∑ c : Bool, (if c then ENNReal.ofReal (δm / (δp + δm))
+          else ENNReal.ofReal (δp / (δp + δm))) = 1),
+      randMatroidPipageStep M x =
+        (PMF.ofFintype (fun c : Bool ↦ if c then ENNReal.ofReal (δm / (δp + δm))
+          else ENNReal.ofReal (δp / (δp + δm))) hw).map
+          fun c ↦ if c then x + δp • d else x - δm • d := by
+  classical
+  let T := Classical.choose h; let hT := Classical.choose_spec h
+  let a := Classical.choose hT.2.2; let ha := Classical.choose_spec hT.2.2
+  let b := Classical.choose ha.2; let hb := Classical.choose_spec ha.2
+  let hab : a ≠ b := hb.2.1
+  let δp := pipagePlusDelta M x a b hab; let δm := pipageMinusDelta M x a b hab
+  refine ⟨T, a, ha.1, b, hb.1, hab, hT.1, hT.2.1,
+    hb.2.2.1, hb.2.2.2.1, hb.2.2.2.2.1, hb.2.2.2.2.2, fun hpos ↦ ?_⟩
+  have hden : 0 < δp + δm := add_pos hpos.1 hpos.2
+  have hw : ∑ c : Bool, (if c then ENNReal.ofReal (δm / (δp + δm))
+      else ENNReal.ofReal (δp / (δp + δm))) = 1 := by
+    rw [Fintype.sum_bool]
+    simp only [↓reduceIte, Bool.false_eq_true]
+    rw [← ENNReal.ofReal_add (div_nonneg hpos.2.le hden.le) (div_nonneg hpos.1.le hden.le),
+      ← add_div]
+    have h1 : (δm + δp) / (δp + δm) = 1 := by rw [add_comm, div_self hden.ne']
+    change ENNReal.ofReal ((δm + δp) / (δp + δm)) = 1
+    rw [h1, ENNReal.ofReal_one]
+  refine ⟨hw, ?_⟩
+  unfold randMatroidPipageStep
+  rw [dite_eq_left_of_eq_true (eq_true h)]
+  dsimp only
+  rw [dite_eq_left_of_eq_true (eq_true hpos)]
+
+private lemma finite_support_randMatroidPipageStep {E : Type*} [Fintype E] [DecidableEq E]
+    (M : Matroid E) (x : E → ℝ) : (randMatroidPipageStep M x).support.Finite := by
+  classical
+  unfold randMatroidPipageStep
+  by_cases h : hasFracTightPair M x
+  · rw [dite_eq_left_of_eq_true (eq_true h)]; dsimp only
+    split_ifs
+    · rw [PMF.support_map]; exact Set.Finite.image _ (Set.toFinite _)
+    · rw [PMF.support_pure]; exact Set.finite_singleton x
+  · rw [dite_eq_right_of_eq_false (eq_false h), PMF.support_pure]; exact Set.finite_singleton x
+
+private lemma tsum_pmf_eq_sum {α : Type*} (p : PMF α) {S : Finset α} (hS : p.support ⊆ S)
+    (φ : α → ℝ) : ∑' a : α, (p a).toReal * φ a = ∑ a ∈ S, (p a).toReal * φ a := by
+  refine tsum_eq_sum fun a ha ↦ ?_
+  have h0 : p a = 0 := by_contra fun h ↦ ha (hS ((PMF.mem_support_iff p a).mpr h))
+  simp [h0]
+
+private lemma tsum_pmf_bind_toReal_mul {α β : Type*} (p : PMF α) (K : α → PMF β)
+    (hp : p.support.Finite) (hK : ∀ a ∈ p.support, (K a).support.Finite) (φ : β → ℝ) :
+    ∑' b : β, (p.bind K b).toReal * φ b =
+      ∑' a : α, (p a).toReal * ∑' b : β, (K a b).toReal * φ b := by
+  let S : Finset α := hp.toFinset; let T : Finset β := (hp.biUnion hK).toFinset
+  have hS : p.support ⊆ S := fun _ ha ↦ (Set.Finite.mem_toFinset hp).mpr ha
+  have hT : (p.bind K).support ⊆ T := fun b hb ↦ by
+    rw [PMF.support_bind] at hb; exact (Set.Finite.mem_toFinset _).mpr hb
+  rw [tsum_pmf_eq_sum _ hT, tsum_pmf_eq_sum _ hS]
+  have hbind : ∀ b ∈ T, (p.bind K b).toReal = ∑ a ∈ S, (p a).toReal * (K a b).toReal := by
+    intro b _
+    rw [PMF.bind_apply, tsum_eq_sum (s := S) (fun a ha ↦ by
+      have h0 : p a = 0 := by_contra fun h ↦ ha (hS ((PMF.mem_support_iff p a).mpr h))
+      simp [h0]), ENNReal.toReal_sum fun a _ ↦
+      ENNReal.mul_ne_top (PMF.apply_ne_top p a) (PMF.apply_ne_top (K a) b)]
+    exact Finset.sum_congr rfl fun _ _ ↦ ENNReal.toReal_mul
+  calc ∑ b ∈ T, (p.bind K b).toReal * φ b
+      = ∑ b ∈ T, ∑ a ∈ S, (p a).toReal * ((K a b).toReal * φ b) := by
+          refine Finset.sum_congr rfl fun b hb ↦ ?_
+          rw [hbind b hb, Finset.sum_mul]
+          exact Finset.sum_congr rfl fun _ _ ↦ mul_assoc _ _ _
+    _ = ∑ a ∈ S, (p a).toReal * ∑ b ∈ T, (K a b).toReal * φ b := by
+          rw [Finset.sum_comm]; exact Finset.sum_congr rfl fun _ _ ↦ (Finset.mul_sum _ _ _).symm
+    _ = ∑ a ∈ S, (p a).toReal * ∑' b : β, (K a b).toReal * φ b := by
+          refine Finset.sum_congr rfl fun a ha ↦ congrArg _ (tsum_pmf_eq_sum (K a) (fun b hb ↦
+            (Set.Finite.mem_toFinset _).mpr (Set.mem_biUnion ((Set.Finite.mem_toFinset _).mp ha)
+              hb)) φ).symm
+
+private lemma tsum_pmf_map_toReal_mul {α β : Type*} (p : PMF α) (hp : p.support.Finite)
+    (g : α → β) (φ : β → ℝ) :
+    ∑' b : β, (p.map g b).toReal * φ b = ∑' a : α, (p a).toReal * φ (g a) := by
+  change ∑' b : β, ((p.bind (fun a ↦ PMF.pure (g a))) b).toReal * φ b = _
+  rw [tsum_pmf_bind_toReal_mul p (fun a ↦ PMF.pure (g a)) hp
+    (fun a _ ↦ by rw [PMF.support_pure]; exact Set.finite_singleton (g a))]
+  exact tsum_congr fun a ↦ by
+    rw [tsum_eq_single (g a) (fun b hb ↦ by simp [PMF.pure_apply, hb])]; simp
+
+/-- Any `{0, 1}`-valued vector is a fixed point of `randMatroidPipageStep`. -/
+@[simp] theorem randMatroidPipageStep_of_zero_one {E : Type*} [Fintype E] [DecidableEq E]
+    (M : Matroid E) {x : E → ℝ} (h01 : ∀ e : E, x e = 0 ∨ x e = 1) :
+    randMatroidPipageStep M x = PMF.pure x := by
+  classical
+  have hnot : ¬ hasFracTightPair M x := by
+    rintro ⟨_, _, _, a, _, _, _, _, ha0, ha1, _⟩; exact (h01 a).elim ha0 ha1
+  unfold randMatroidPipageStep; simp [hnot]
+
+/-- Every vector in the support of `randMatroidPipageStep M x` belongs to `basePolyhedron` whenever
+`x ∈ basePolyhedron (fun S ↦ (M.finsetRk S : ℝ))`. -/
+theorem mem_basePolyhedron_of_mem_support_randMatroidPipageStep
+    {E : Type*} [Fintype E] [DecidableEq E] (M : Matroid E) {x y : E → ℝ}
+    (hx : x ∈ basePolyhedron (fun S : Finset E ↦ (M.finsetRk S : ℝ)))
+    (hy : y ∈ (randMatroidPipageStep M x).support) :
+    y ∈ basePolyhedron (fun S : Finset E ↦ (M.finsetRk S : ℝ)) := by
+  by_cases h : hasFracTightPair M x
+  · obtain ⟨T, a, haT, b, hbT, hab, hTtight, hTmin, ha0, ha1, hb0, hb1, hpos_fn⟩ :=
+      randMatroidPipageStep_spec M h
+    have hδp := pipagePlusDelta_pos M hx hTtight hTmin haT hbT hab ha0 ha1 hb0
+    have hδm := pipagePlusDelta_pos M hx hTtight hTmin hbT haT hab.symm hb0 hb1 ha0
+    obtain ⟨hw, hstep⟩ := hpos_fn ⟨hδp, hδm⟩
+    rw [hstep, PMF.support_map] at hy
+    obtain ⟨c, _, rfl⟩ := hy
+    cases c
+    · simp only [Bool.false_eq_true, ↓reduceIte]
+      rw [pipageMinus_eq_pipagePlus M x hab]
+      exact pipagePlus_mem_basePolyhedron M hx hab.symm hδm.le
+    · simp only [↓reduceIte]; exact pipagePlus_mem_basePolyhedron M hx hab hδp.le
+  · classical
+    unfold randMatroidPipageStep at hy
+    rw [dite_eq_right_of_eq_false (eq_false h), PMF.support_pure, Set.mem_singleton_iff] at hy
+    simpa [hy] using hx
+
+/-- One randomized matroid pipage step does not decrease the multilinear extension in
+expectation for any submodular set function `f : Finset E → ℝ`. -/
+theorem le_expect_multilinearExtension_randMatroidPipageStep
+    {E : Type*} [Fintype E] [DecidableEq E] (M : Matroid E) {f : Finset E → ℝ}
+    (hf : TauCeti.IsSubmodular f) {x : E → ℝ}
+    (hx : x ∈ basePolyhedron (fun S : Finset E ↦ (M.finsetRk S : ℝ))) :
+    Optimization.multilinearExtension f x ≤
+      ∑' y : E → ℝ, (randMatroidPipageStep M x y).toReal *
+        Optimization.multilinearExtension f y := by
+  by_cases h : hasFracTightPair M x
+  · obtain ⟨T, a, haT, b, hbT, hab, hTtight, hTmin, ha0, ha1, hb0, hb1, hpos_fn⟩ :=
+      randMatroidPipageStep_spec M h
+    set d : E → ℝ := Pi.single a 1 - Pi.single b 1
+    set δp : ℝ := pipagePlusDelta M x a b hab
+    set δm : ℝ := pipageMinusDelta M x a b hab
+    have hδp : 0 < δp := pipagePlusDelta_pos M hx hTtight hTmin haT hbT hab ha0 ha1 hb0
+    have hδm : 0 < δm := pipagePlusDelta_pos M hx hTtight hTmin hbT haT hab.symm hb0 hb1 ha0
+    have hden : 0 < δp + δm := add_pos hδp hδm
+    obtain ⟨hw, hstep⟩ := hpos_fn ⟨hδp, hδm⟩
+    rw [hstep, tsum_pmf_map_toReal_mul _ (Set.toFinite _), tsum_fintype, Fintype.sum_bool]
+    simp only [PMF.ofFintype_apply, ↓reduceIte, Bool.false_eq_true]
+    rw [ENNReal.toReal_ofReal (div_nonneg hδm.le hden.le),
+      ENNReal.toReal_ofReal (div_nonneg hδp.le hden.le)]
+    have hconv := hf.convexOn_multilinearExtension_swap
+      (mem_Icc_of_mem_matroidBasePolyhedron M hx) hab
+    have hp : 0 ≤ δp / (δp + δm) := div_nonneg hδp.le hden.le
+    have hq : 0 ≤ δm / (δp + δm) := div_nonneg hδm.le hden.le
+    have hpq : δp / (δp + δm) + δm / (δp + δm) = 1 := by rw [← add_div, div_self hden.ne']
+    have h0 : (δp / (δp + δm)) • (-δm) + (δm / (δp + δm)) • δp = 0 := by
+      simp only [smul_eq_mul]; field_simp [hden.ne']; ring
+    have hineq := hconv.2 (Set.mem_univ (-δm)) (Set.mem_univ δp) hp hq hpq
+    rw [h0] at hineq; dsimp only at hineq
+    rw [zero_smul, add_zero, neg_smul, ← sub_eq_add_neg] at hineq
+    simp only [smul_eq_mul] at hineq; linarith
+  · classical
+    unfold randMatroidPipageStep
+    rw [dite_eq_right_of_eq_false (eq_false h),
+      tsum_eq_single x (fun y hy ↦ by simp [PMF.pure_apply, hy])]; simp
+
+/-- At every fractional point `x ∈ basePolyhedron (fun S ↦ (M.finsetRk S : ℝ))`, every point
+in the support of `randMatroidPipageStep M x` strictly increases the dimension of
+`matroidTightSubspace`. -/
+theorem finrank_matroidTightSubspace_lt_randMatroidPipageStep
+    {E : Type*} [Fintype E] [DecidableEq E] (M : Matroid E) {x y : E → ℝ}
+    (hx : x ∈ basePolyhedron (fun S : Finset E ↦ (M.finsetRk S : ℝ)))
+    (hfrac : ∃ e : E, x e ≠ 0 ∧ x e ≠ 1)
+    (hy : y ∈ (randMatroidPipageStep M x).support) :
+    Module.finrank ℝ (matroidTightSubspace M x) <
+      Module.finrank ℝ (matroidTightSubspace M y) := by
+  have h : hasFracTightPair M x := exists_hasFracTightPair M hx hfrac
+  obtain ⟨T, a, haT, b, hbT, hab, hTtight, hTmin, ha0, ha1, hb0, hb1, hpos_fn⟩ :=
+    randMatroidPipageStep_spec M h
+  have hδp := pipagePlusDelta_pos M hx hTtight hTmin haT hbT hab ha0 ha1 hb0
+  have hδm := pipagePlusDelta_pos M hx hTtight hTmin hbT haT hab.symm hb0 hb1 ha0
+  obtain ⟨hw, hstep⟩ := hpos_fn ⟨hδp, hδm⟩
+  rw [hstep, PMF.support_map] at hy
+  obtain ⟨c, _, rfl⟩ := hy
+  refine Submodule.finrank_lt_finrank_of_lt ?_
+  cases c
+  · simp only [Bool.false_eq_true, ↓reduceIte]; rw [pipageMinus_eq_pipagePlus M x hab]
+    exact pipagePlus_subspace_lt M hx hTtight hTmin hbT haT hab.symm hb0 hb1 ha0 ha1
+  · simp only [↓reduceIte]
+    exact pipagePlus_subspace_lt M hx hTtight hTmin haT hbT hab ha0 ha1 hb0 hb1
+
+/-- Iterated `k`-step randomized matroid pipage Markov kernel starting from `x`. -/
+@[expose] noncomputable def randMatroidPipageIter {E : Type*} [Fintype E] [DecidableEq E]
+    (M : Matroid E) : ℕ → (E → ℝ) → PMF (E → ℝ)
+  | 0, x => PMF.pure x
+  | k + 1, x => (randMatroidPipageIter M k x).bind (randMatroidPipageStep M)
+
+/-- Zero steps of iterated randomized matroid pipage rounding returns the point mass at `x`. -/
+@[simp] theorem randMatroidPipageIter_zero {E : Type*} [Fintype E] [DecidableEq E]
+    (M : Matroid E) (x : E → ℝ) : randMatroidPipageIter M 0 x = PMF.pure x := rfl
+
+/-- Successor step of iterated randomized matroid pipage rounding composes with a single step. -/
+@[simp] theorem randMatroidPipageIter_succ {E : Type*} [Fintype E] [DecidableEq E]
+    (M : Matroid E) (k : ℕ) (x : E → ℝ) :
+    randMatroidPipageIter M (k + 1) x =
+      (randMatroidPipageIter M k x).bind (randMatroidPipageStep M) := rfl
+
+private lemma finite_support_randMatroidPipageIter {E : Type*} [Fintype E] [DecidableEq E]
+    (M : Matroid E) (k : ℕ) (x : E → ℝ) : (randMatroidPipageIter M k x).support.Finite := by
+  induction k with
+  | zero => rw [randMatroidPipageIter_zero, PMF.support_pure]; exact Set.finite_singleton x
+  | succ k ih =>
+    rw [randMatroidPipageIter_succ, PMF.support_bind]
+    exact ih.biUnion fun y _ ↦ finite_support_randMatroidPipageStep M y
+
+private lemma mem_basePolyhedron_of_mem_support_randMatroidPipageIter
+    {E : Type*} [Fintype E] [DecidableEq E] (M : Matroid E) {x : E → ℝ}
+    (hx : x ∈ basePolyhedron (fun S : Finset E ↦ (M.finsetRk S : ℝ)))
+    (k : ℕ) {y : E → ℝ}
+    (hy : y ∈ (randMatroidPipageIter M k x).support) :
+    y ∈ basePolyhedron (fun S : Finset E ↦ (M.finsetRk S : ℝ)) := by
+  induction k generalizing y with
+  | zero =>
+    rw [randMatroidPipageIter_zero, PMF.support_pure, Set.mem_singleton_iff] at hy
+    simpa [hy] using hx
+  | succ k ih =>
+    rw [randMatroidPipageIter_succ, PMF.support_bind, Set.mem_iUnion₂] at hy
+    obtain ⟨z, hz, hyz⟩ := hy
+    exact mem_basePolyhedron_of_mem_support_randMatroidPipageStep M (ih hz) hyz
+
+private lemma le_expect_multilinearExtension_randMatroidPipageIter
+    {E : Type*} [Fintype E] [DecidableEq E] (M : Matroid E) {f : Finset E → ℝ}
+    (hf : TauCeti.IsSubmodular f) {x : E → ℝ}
+    (hx : x ∈ basePolyhedron (fun S : Finset E ↦ (M.finsetRk S : ℝ))) (k : ℕ) :
+    Optimization.multilinearExtension f x ≤
+      ∑' y : E → ℝ, (randMatroidPipageIter M k x y).toReal *
+        Optimization.multilinearExtension f y := by
+  induction k with
+  | zero =>
+    rw [randMatroidPipageIter_zero, tsum_eq_single x (fun y hy ↦ by simp [PMF.pure_apply, hy])]
+    simp
+  | succ k ih =>
+    have hfin := finite_support_randMatroidPipageIter M k x
+    rw [randMatroidPipageIter_succ, tsum_pmf_bind_toReal_mul _ _ hfin
+      (fun y _ ↦ finite_support_randMatroidPipageStep M y)]
+    refine ih.trans ?_
+    let S := hfin.toFinset
+    have hS : (randMatroidPipageIter M k x).support ⊆ S :=
+      fun _ hy ↦ (Set.Finite.mem_toFinset hfin).mpr hy
+    rw [tsum_pmf_eq_sum _ hS, tsum_pmf_eq_sum _ hS]
+    refine Finset.sum_le_sum fun y hy ↦ mul_le_mul_of_nonneg_left ?_ ENNReal.toReal_nonneg
+    exact le_expect_multilinearExtension_randMatroidPipageStep M hf
+      (mem_basePolyhedron_of_mem_support_randMatroidPipageIter M hx k
+        ((Set.Finite.mem_toFinset _).mp hy))
+
+private lemma randMatroidPipageIter_support_integral
+    {E : Type*} [Fintype E] [DecidableEq E] (M : Matroid E) {x : E → ℝ}
+    (hx : x ∈ basePolyhedron (fun S : Finset E ↦ (M.finsetRk S : ℝ))) {y : E → ℝ}
+    (hy : y ∈ (randMatroidPipageIter M (Fintype.card E) x).support) :
+    ∀ e : E, y e = 0 ∨ y e = 1 := by
+  have hbound : ∀ k : ℕ, ∀ z ∈ (randMatroidPipageIter M k x).support,
+      k ≤ Module.finrank ℝ (matroidTightSubspace M z) ∨ ∀ e : E, z e = 0 ∨ z e = 1 := by
+    intro k
+    induction k with
+    | zero => intro z _; exact Or.inl (Nat.zero_le _)
+    | succ k ih =>
+      intro z hz
+      rw [randMatroidPipageIter_succ, PMF.support_bind, Set.mem_iUnion₂] at hz
+      obtain ⟨w, hw, hzw⟩ := hz
+      rcases ih w hw with hrank | hw01
+      · by_cases hw01' : ∀ e : E, w e = 0 ∨ w e = 1
+        · rw [randMatroidPipageStep_of_zero_one M hw01', PMF.support_pure,
+            Set.mem_singleton_iff] at hzw
+          exact Or.inr (hzw ▸ hw01')
+        · push Not at hw01'
+          have hlt := finrank_matroidTightSubspace_lt_randMatroidPipageStep M
+            (mem_basePolyhedron_of_mem_support_randMatroidPipageIter M hx k hw) hw01' hzw
+          exact Or.inl (Nat.succ_le_of_lt (lt_of_le_of_lt hrank hlt))
+      · rw [randMatroidPipageStep_of_zero_one M hw01, PMF.support_pure,
+          Set.mem_singleton_iff] at hzw
+        exact Or.inr (hzw ▸ hw01)
+  rcases hbound (Fintype.card E) y hy with hrank | hy01
+  · by_contra hnot; push Not at hnot
+    obtain ⟨z, hz⟩ := PMF.support_nonempty (randMatroidPipageStep M y)
+    have hlt := finrank_matroidTightSubspace_lt_randMatroidPipageStep M
+      (mem_basePolyhedron_of_mem_support_randMatroidPipageIter M hx (Fintype.card E) hy) hnot hz
+    have hle : Module.finrank ℝ (matroidTightSubspace M z) ≤ Fintype.card E :=
+      (Submodule.finrank_le _).trans_eq (Module.finrank_pi ℝ)
+    omega
+  · exact hy01
+
+/-- Randomized matroid pipage rounding on `basePolyhedron (fun S ↦ (M.finsetRk S : ℝ))`,
+returning a probability mass function over `Finset E` independent of any objective `f`. -/
+@[expose] noncomputable def randMatroidPipageRound {E : Type*} [Fintype E] [DecidableEq E]
+    (M : Matroid E) (x : E → ℝ) : PMF (Finset E) :=
+  (randMatroidPipageIter M (Fintype.card E) x).map fun y ↦ Finset.univ.filter fun e ↦ y e = 1
+
+/-- Definitional unfolding of `randMatroidPipageRound`. -/
+theorem randMatroidPipageRound_def {E : Type*} [Fintype E] [DecidableEq E]
+    (M : Matroid E) (x : E → ℝ) : randMatroidPipageRound M x =
+      (randMatroidPipageIter M (Fintype.card E) x).map
+        fun y ↦ Finset.univ.filter fun e ↦ y e = 1 :=
+  rfl
+
+/-- Randomized matroid pipage rounding on the matroid independent-set polytope
+`polymatroid (fun S ↦ (M.finsetRk S : ℝ))`: raises `x` to `basePolyhedron` and runs
+`randMatroidPipageRound`. -/
+@[expose] noncomputable def randMatroidPipageRoundPolytope {E : Type*} [Fintype E] [DecidableEq E]
+    (M : Matroid E) (x : E → ℝ) : PMF (Finset E) :=
+  randMatroidPipageRound M (matroidRaiseToBase M x)
+
+/-- Definitional unfolding of `randMatroidPipageRoundPolytope`. -/
+theorem randMatroidPipageRoundPolytope_def {E : Type*} [Fintype E] [DecidableEq E]
+    (M : Matroid E) (x : E → ℝ) :
+    randMatroidPipageRoundPolytope M x = randMatroidPipageRound M (matroidRaiseToBase M x) := rfl
+
+/-- **Randomized Matroid Pipage Rounding on the Base Polyhedron**: for any finite matroid `M`
+and `x ∈ basePolyhedron (fun S ↦ (M.finsetRk S : ℝ))`, every `B` in the support of
+`randMatroidPipageRound M x` is a base of `M`, and for every submodular `f : Finset E → ℝ`,
+`multilinearExtension f x ≤ ∑ B : Finset E, (randMatroidPipageRound M x B).toReal * f B`. -/
+theorem randMatroidPipageRound_isBase_and_le {E : Type*} [Fintype E] [DecidableEq E]
+    (M : Matroid E) {x : E → ℝ}
+    (hx : x ∈ basePolyhedron (fun S : Finset E ↦ (M.finsetRk S : ℝ))) :
+    (∀ B ∈ (randMatroidPipageRound M x).support, M.IsBase (B : Set E)) ∧
+      ∀ {f : Finset E → ℝ}, TauCeti.IsSubmodular f →
+        Optimization.multilinearExtension f x ≤
+          ∑ B : Finset E, (randMatroidPipageRound M x B).toReal * f B := by
+  refine ⟨fun B hB ↦ ?_, fun {f} hf ↦ ?_⟩
+  · rw [randMatroidPipageRound_def, PMF.support_map, Set.mem_image] at hB
+    obtain ⟨y, hy, rfl⟩ := hB
+    exact isBase_filter_eq_one_of_mem_matroidBasePolyhedron M
+      (mem_basePolyhedron_of_mem_support_randMatroidPipageIter M hx (Fintype.card E) hy)
+      (randMatroidPipageIter_support_integral M hx hy)
+  · have hle := le_expect_multilinearExtension_randMatroidPipageIter M hf hx (Fintype.card E)
+    refine hle.trans_eq ?_
+    rw [(tsum_fintype (L := SummationFilter.unconditional _)
+      (fun B : Finset E ↦ (randMatroidPipageRound M x B).toReal * f B)).symm,
+      randMatroidPipageRound_def,
+      tsum_pmf_map_toReal_mul _ (finite_support_randMatroidPipageIter M (Fintype.card E) x)]
+    refine tsum_congr fun y ↦ ?_
+    by_cases hy : y ∈ (randMatroidPipageIter M (Fintype.card E) x).support
+    · have hy_int := randMatroidPipageIter_support_integral M hx hy
+      let B : Finset E := Finset.univ.filter fun e ↦ y e = 1
+      have hy_ind : y = fun e ↦ if e ∈ B then (1 : ℝ) else 0 := by
+        ext e; by_cases h1 : y e = 1 <;> simp [B, h1, (hy_int e).resolve_right]
+      rw [show Optimization.multilinearExtension f y = f B by
+        conv_lhs => rw [hy_ind]; exact Optimization.multilinearExtension_indicator f B]
+    · have h0 : randMatroidPipageIter M (Fintype.card E) x y = 0 :=
+        by_contra fun hne ↦ hy ((PMF.mem_support_iff _ y).mpr hne)
+      simp [h0]
+
+/-- **Randomized Matroid Pipage Rounding on the Independent-Set Polytope**: for any finite
+matroid `M` and `x ∈ polymatroid (fun S ↦ (M.finsetRk S : ℝ))`, every `B` in the support of
+`randMatroidPipageRoundPolytope M x` is a base (hence independent set) of `M`, and for every
+monotone submodular `f : Finset E → ℝ`,
+`multilinearExtension f x ≤ ∑ B, (randMatroidPipageRoundPolytope M x B).toReal * f B`. -/
+theorem randMatroidPipageRoundPolytope_isBase_and_le {E : Type*} [Fintype E] [DecidableEq E]
+    (M : Matroid E) {x : E → ℝ}
+    (hx : x ∈ polymatroid (fun S : Finset E ↦ (M.finsetRk S : ℝ))) :
+    (∀ B ∈ (randMatroidPipageRoundPolytope M x).support,
+        M.IsBase (B : Set E) ∧ M.Indep (B : Set E)) ∧
+      ∀ {f : Finset E → ℝ}, Monotone f → TauCeti.IsSubmodular f →
+        Optimization.multilinearExtension f x ≤
+          ∑ B : Finset E, (randMatroidPipageRoundPolytope M x B).toReal * f B := by
+  obtain ⟨hy_base, hxy⟩ := matroidRaiseToBase_mem_basePolyhedron_and_le M hx
+  obtain ⟨hsupp, hle⟩ := randMatroidPipageRound_isBase_and_le M hy_base
+  refine ⟨fun B hB ↦ ⟨hsupp B hB, (hsupp B hB).indep⟩, fun {f} hmono hf ↦ ?_⟩
+  have hx_box : ∀ e : E, x e ∈ Set.Icc (0 : ℝ) 1 := by
+    intro e
+    have hmem := mem_polymatroid_iff.mp hx
+    have hsing := apply_le_singleton_of_mem_extendedPolymatroid hmem.2 e
+    have hrk : (M.finsetRk {e} : ℝ) ≤ 1 := by exact_mod_cast M.finsetRk_singleton_le e
+    exact ⟨hmem.1 e, hsing.trans hrk⟩
+  have hmono_ext : Optimization.multilinearExtension f x ≤
+      Optimization.multilinearExtension f (matroidRaiseToBase M x) :=
+    Optimization.multilinearExtension_monotone_of_monotone hmono hx_box
+      (mem_Icc_of_mem_matroidBasePolyhedron M hy_base) hxy
+  exact hmono_ext.trans (hle hf)
 
 /-! ### Non-vacuity witness -/
 

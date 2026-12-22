@@ -57,6 +57,11 @@ $X = A^{\mathbb{Z}^d}$ and its subshifts $X_0 \subseteq X$:
   `Dynamics.mem_zdInvariantProb_of_mapClusterPt_zdBoxAvgMeasure`,
   `Dynamics.zdInvariantProbOn_nonempty`.
 * `Dynamics.exists_zdMME_of_nonempty`, `Dynamics.zdTopEntropy_eq_sSup_zdMeasureEntropy`.
+
+## References
+
+* J. -R. Chazottes, T. Kucherenko, A. Quas, *Freezing Phase Transitions for Lattice Systems and
+  Higher-Dimensional Subshifts*, arXiv:2504.20881 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -110,7 +115,7 @@ variable {A : Type*} {d : ℕ}
 /-- The $\mathbb{Z}^d$-shift `shift v` is continuous for the product topology on `A^(ℤ^d)`. -/
 lemma continuous_zdShift [TopologicalSpace A] (v : Fin d → ℤ) :
     Continuous (shift (A := A) v) :=
-  continuous_pi fun k ↦ continuous_apply (v + k)
+  continuous_shift v
 
 /-- The $\mathbb{Z}^d$-shift `shift v` is measurable on `A^(ℤ^d)`. -/
 lemma measurable_zdShift [MeasurableSpace A] (v : Fin d → ℤ) :
@@ -159,7 +164,7 @@ theorem continuous_measureReal_boxCylinder [TopologicalSpace A] [DiscreteTopolog
       ∫ x, (boxCylinder Λ w).indicator (fun _ ↦ (1 : ℝ)) x ∂(μ : Measure _)
     rw [integral_indicator_const _ (measurableSet_boxCylinder Λ w), smul_eq_mul, mul_one]
   rw [hfn]
-  exact ProbabilityMeasure.continuous_integral_boundedContinuousFunction (boxCylinderBCF Λ w)
+  exact ProbabilityMeasure.continuous_integral (boxCylinderBCF Λ w)
 
 /-- Weak-$*$ continuity of finite-box partition entropy `μ ↦ H_μ(boxPartition A d Λ)`. -/
 theorem continuous_setFamilyEntropy_boxPartition [Fintype A] [Nonempty A]
@@ -195,7 +200,8 @@ theorem upperSemicontinuous_zdMeasureEntropy [Fintype A] [Nonempty A]
     UpperSemicontinuous (fun μ : ProbabilityMeasure ((Fin d → ℤ) → A) ↦
       zdMeasureEntropy (μ : Measure ((Fin d → ℤ) → A))) := by
   let f : {n : ℕ // 1 ≤ n} → ProbabilityMeasure ((Fin d → ℤ) → A) → ℝ :=
-    fun n μ ↦ setFamilyEntropy (μ : Measure _) (boxPartition A d (ergBox d n.1)) / (n.1 ^ d : ℝ)
+    fun n μ ↦
+      setFamilyEntropy (μ : Measure _) (boxPartition A d (ergBox d n.val)) / (n.val ^ d : ℝ)
   have heq : (fun μ : ProbabilityMeasure ((Fin d → ℤ) → A) ↦
       zdMeasureEntropy (μ : Measure ((Fin d → ℤ) → A))) =
       fun μ : ProbabilityMeasure ((Fin d → ℤ) → A) ↦ ⨅ n : {n : ℕ // 1 ≤ n}, f n μ := by
@@ -209,77 +215,14 @@ theorem upperSemicontinuous_zdMeasureEntropy [Fintype A] [Nonempty A]
   · rintro _ ⟨k, rfl⟩
     exact div_nonneg (setFamilyEntropy_nonneg _ _) (pow_nonneg (Nat.cast_nonneg _) _)
   · exact
-      ((continuous_setFamilyEntropy_boxPartition (ergBox d n.1)).div_const _).upperSemicontinuous
+      ((continuous_setFamilyEntropy_boxPartition (ergBox d n.val)).div_const _).upperSemicontinuous
 
 /-- An upper semi-continuous real-valued function on a nonempty compact set attains its maximum. -/
 theorem exists_isMaxOn_of_upperSemicontinuousOn {X : Type*} [TopologicalSpace X]
     {K : Set X} (hK : IsCompact K) (hne : K.Nonempty)
     {f : X → ℝ} (hf : UpperSemicontinuousOn f K) :
-    ∃ x ∈ K, IsMaxOn f K x := by
-  have hbdd : BddAbove (f '' K) := by
-    by_contra hnb
-    have hopen : ∀ n : ℕ, ∃ U, IsOpen U ∧ K ∩ f ⁻¹' Set.Iio (n : ℝ) = K ∩ U := fun n ↦
-      (upperSemicontinuousOn_iff_preimage_Iio.mp hf) (n : ℝ)
-    choose U hU_open hU_eq using hopen
-    have hcovU : K ⊆ ⋃ n : ℕ, U n := by
-      intro x hx
-      obtain ⟨n, hn⟩ := exists_nat_gt (f x)
-      have hx' : x ∈ K ∩ f ⁻¹' Set.Iio (n : ℝ) := ⟨hx, hn⟩
-      rw [hU_eq n] at hx'
-      exact Set.mem_iUnion.mpr ⟨n, hx'.2⟩
-    obtain ⟨t, ht⟩ := hK.elim_finite_subcover U hU_open hcovU
-    let M : ℕ := t.sup id
-    apply hnb
-    refine ⟨(M : ℝ), ?_⟩
-    rintro _ ⟨x, hxK, rfl⟩
-    have hxU := ht hxK
-    simp only [Set.mem_iUnion] at hxU
-    obtain ⟨n, hnt, hxUn⟩ := hxU
-    have hx' : x ∈ K ∩ U n := ⟨hxK, hxUn⟩
-    rw [← hU_eq n] at hx'
-    have hfx : f x < (n : ℝ) := hx'.2
-    have hnM : (n : ℝ) ≤ (M : ℝ) := Nat.cast_le.mpr (Finset.le_sup (f := id) hnt)
-    exact le_trans hfx.le hnM
-  set M : ℝ := sSup (f '' K)
-  by_contra hno
-  push Not at hno
-  have hlt : ∀ x ∈ K, f x < M := by
-    intro x hx
-    refine lt_of_le_of_ne (le_csSup hbdd ⟨x, hx, rfl⟩) fun hEq ↦ ?_
-    have hmax : IsMaxOn f K x := fun y hy ↦ by rw [hEq]; exact le_csSup hbdd ⟨y, hy, rfl⟩
-    exact hno x hx hmax
-  have hopen : ∀ n : ℕ, ∃ U, IsOpen U ∧
-      K ∩ f ⁻¹' Set.Iio (M - 1 / ((n : ℝ) + 1)) = K ∩ U := fun n ↦
-    (upperSemicontinuousOn_iff_preimage_Iio.mp hf) (M - 1 / ((n : ℝ) + 1))
-  choose U hU_open hU_eq using hopen
-  have hcov : K ⊆ ⋃ n : ℕ, U n := by
-    intro x hx
-    have hpos : 0 < M - f x := sub_pos.mpr (hlt x hx)
-    obtain ⟨n, hn⟩ := exists_nat_one_div_lt hpos
-    have hx' : x ∈ K ∩ f ⁻¹' Set.Iio (M - 1 / ((n : ℝ) + 1)) :=
-      ⟨hx, show f x < M - 1 / ((n : ℝ) + 1) by linarith⟩
-    rw [hU_eq n] at hx'
-    exact Set.mem_iUnion.mpr ⟨n, hx'.2⟩
-  obtain ⟨t, ht⟩ := hK.elim_finite_subcover U hU_open hcov
-  let N : ℕ := t.sup id
-  have hle : ∀ x ∈ K, f x ≤ M - 1 / ((N : ℝ) + 1) := by
-    intro x hx
-    have hxU := ht hx
-    simp only [Set.mem_iUnion] at hxU
-    obtain ⟨n, hnt, hxUn⟩ := hxU
-    have hx' : x ∈ K ∩ U n := ⟨hx, hxUn⟩
-    rw [← hU_eq n] at hx'
-    have hfx : f x < M - 1 / ((n : ℝ) + 1) := hx'.2
-    have hnN : (n : ℝ) + 1 ≤ (N : ℝ) + 1 := by
-      have : n ≤ N := Finset.le_sup (f := id) hnt
-      exact_mod_cast Nat.add_le_add_right this 1
-    have hinv : 1 / ((N : ℝ) + 1) ≤ 1 / ((n : ℝ) + 1) :=
-      one_div_le_one_div_of_le (by positivity) hnN
-    linarith
-  have hsup : M ≤ M - 1 / ((N : ℝ) + 1) :=
-    csSup_le (hne.image f) (by rintro _ ⟨x, hx, rfl⟩; exact hle x hx)
-  have hpos : (0 : ℝ) < 1 / ((N : ℝ) + 1) := by positivity
-  linarith
+    ∃ x ∈ K, IsMaxOn f K x :=
+  hf.exists_isMaxOn hne hK
 
 end ContinuityAndUSC
 
@@ -519,7 +462,7 @@ private lemma toMeasure_eq_of_openSegment_toWeakDualBCF [Finite A] [TopologicalS
   obtain ⟨a, b, ha, hb, hab, hcomb⟩ := hseg
   let a' : ℝ≥0 := ⟨a, ha.le⟩
   let b' : ℝ≥0 := ⟨b, hb.le⟩
-  have hab' : a' + b' = 1 := Subtype.ext hab
+  have hab' : a' + b' = 1 := NNReal.eq hab
   have hprob : IsProbabilityMeasure
       (a' • (ν₁ : Measure ((Fin d → ℤ) → A)) + b' • (ν₂ : Measure ((Fin d → ℤ) → A))) := ⟨by
     simp only [FunLike.coe_add, Measure.coe_nnreal_smul_apply, Pi.add_apply, measure_univ,
@@ -930,8 +873,8 @@ theorem mem_zdInvariantProb_of_mapClusterPt_zdBoxAvgMeasure [Finite A] [Topologi
   have hcont : Continuous (fun ν : ProbabilityMeasure ((Fin d → ℤ) → A) ↦
       |∫ x, fu x ∂(ν : Measure ((Fin d → ℤ) → A)) -
         ∫ x, f x ∂(ν : Measure ((Fin d → ℤ) → A))|) :=
-    ((ProbabilityMeasure.continuous_integral_boundedContinuousFunction fu).sub
-      (ProbabilityMeasure.continuous_integral_boundedContinuousFunction f)).abs
+    ((ProbabilityMeasure.continuous_integral fu).sub
+      (ProbabilityMeasure.continuous_integral f)).abs
   have hcl : ClusterPt
       |∫ x, fu x ∂(μ : Measure ((Fin d → ℤ) → A)) -
         ∫ x, f x ∂(μ : Measure ((Fin d → ℤ) → A))|
@@ -1032,7 +975,7 @@ theorem exists_zdMME_of_nonempty [Fintype A] [Nonempty A] [TopologicalSpace A] [
     rw [← hset, Set.ncard_coe_finset]
   have hP_pos : ∀ n, 0 < (P n).card := fun n ↦ (hPn_ne n).card_pos
   have hex : ∀ (n : ℕ) (w : ergBox d n → A), w ∈ P n →
-      ∃ x ∈ X₀.carrier, ∀ j : ergBox d n, x j.1 = w j := fun n w hw ↦
+      ∃ x ∈ X₀.carrier, ∀ j : ergBox d n, x j.val = w j := fun n w hw ↦
     mem_zdBoxPatterns.mp (Finset.mem_filter.mp hw).2
   let pt : (n : ℕ) → (w : ergBox d n → A) → ((Fin d → ℤ) → A) := fun n w ↦
     if hw : w ∈ P n then Classical.choose (hex n w hw) else Classical.choose hX₀
@@ -1041,7 +984,7 @@ theorem exists_zdMME_of_nonempty [Fintype A] [Nonempty A] [TopologicalSpace A] [
     split_ifs with hw
     · exact (Classical.choose_spec (hex n w hw)).1
     · exact Classical.choose_spec hX₀
-  have hpt_pat : ∀ n w, w ∈ P n → ∀ j : ergBox d n, pt n w j.1 = w j := fun n w hw ↦ by
+  have hpt_pat : ∀ n w, w ∈ P n → ∀ j : ergBox d n, pt n w j.val = w j := fun n w hw ↦ by
     simp only [pt, hw, ↓reduceDIte]
     exact (Classical.choose_spec (hex n w hw)).2
   let σ : ℕ → ProbabilityMeasure ((Fin d → ℤ) → A) := fun n ↦
@@ -1155,9 +1098,9 @@ theorem exists_zdMME_of_nonempty [Fintype A] [Nonempty A] [TopologicalSpace A] [
       intro v
       rw [setFamilyEntropy_boxPartition, setFamilyEntropy_boxPartition]
       let e : ((ergBox d m).image (· + v) → A) ≃ (ergBox d m → A) :=
-        { toFun := fun w j ↦ w ⟨j.1 + v, Finset.mem_image_of_mem _ j.2⟩
-          invFun := fun w k ↦ w ⟨k.1 - v, by
-            obtain ⟨j, hj, hjk⟩ := Finset.mem_image.mp k.2
+        { toFun := fun w j ↦ w ⟨j.val + v, Finset.mem_image_of_mem _ j.property⟩
+          invFun := fun w k ↦ w ⟨k.val - v, by
+            obtain ⟨j, hj, hjk⟩ := Finset.mem_image.mp k.property
             rwa [← hjk, add_sub_cancel_right]⟩
           left_inv := fun w ↦ by ext k; simp [sub_add_cancel]
           right_inv := fun w ↦ by ext j; simp [add_sub_cancel_right] }
@@ -1170,10 +1113,10 @@ theorem exists_zdMME_of_nonempty [Fintype A] [Nonempty A] [TopologicalSpace A] [
       simp only [Set.mem_preimage, mem_boxCylinder, shift_apply, e]
       constructor
       · intro h j
-        have h1 := h ⟨j.1 + v, Finset.mem_image_of_mem _ j.2⟩
-        rwa [add_comm v j.1]
+        have h1 := h ⟨j.val + v, Finset.mem_image_of_mem _ j.property⟩
+        rwa [add_comm v j.val]
       · intro h k
-        obtain ⟨j, hj, hjk⟩ := Finset.mem_image.mp k.2
+        obtain ⟨j, hj, hjk⟩ := Finset.mem_image.mp k.property
         have h1 := h ⟨j, hj⟩
         have hkj : k = ⟨j + v, Finset.mem_image_of_mem _ hj⟩ := Subtype.ext hjk.symm
         rw [hkj]

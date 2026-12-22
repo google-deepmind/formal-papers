@@ -2,8 +2,11 @@ module
 
 public import Mathlib.Algebra.Algebra.Subalgebra.Operations
 public import Mathlib.GroupTheory.GroupAction.OfQuotient
+public import TauCeti.Algebra.Group.NormalizerQuotient.Basic
 public import TauCeti.Algebra.GroupAction.DiagonalOrbits
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
+public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
+public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Normalizer
 
 /-!
 # Normalizer Fixed-Point Actions, Step-Wise Orbit Towers, and Marked Diagonal Orbits
@@ -17,8 +20,9 @@ descending to actions of the Weyl quotient $W_G(H) = N_G(H) / H$ (`Subgroup.norm
    actions across sets, monoids, groups, additive monoids/groups, semirings, and rings, iterated
    invariant equivalences $(X^H)^{W_G(H)} \simeq X^{N_G(H)}$, and the `Perm (Fin 3)` witness.
 2. **Step-wise orbit towers and normalizer orbit stabilizers**: canonical collapses
-   $(X / N) / (G \mathbin{\!/\!} N) \simeq X / G$, $(X / H) / (K / H) \simeq X / K$ for $H \le K
-   \le N_G(H)$, $(X / H) / W_G(H) \simeq X / N_G(H)$, and the $n = h s$ stabilizer criterion.
+   $(X / H) / (K / H) \simeq X / K$ for $H \le K \le N_G(H)$ and
+   $(X / H) / W_G(H) \simeq X / N_G(H)$ (building on upstream `Subgroup.orbitRelQuotientEquiv`),
+   and the $n = h s$ stabilizer criterion.
 3. **Marked diagonal orbits**: fiber characterization of `orbitRelQuotientStabilizerMap`, full
    sigma orbit equivalence over $Y / G$, and guarded finite `Nat.card` sum formulas.
 
@@ -42,8 +46,7 @@ descending to actions of the Weyl quotient $W_G(H) = N_G(H) / H$ (`Subgroup.norm
   `PaperLib.MulAction.not_normal_permFinThreeSwapSubgroup`,
   `PaperLib.MulAction.fixedPoints_permFinThreeSwapSubgroup_eq_singleton`,
   `PaperLib.MulAction.exists_permFinThree_smul_not_mem_fixedPoints`.
-- `PaperLib.MulAction.orbitRelQuotientQuotientGroupEquiv`,
-  `PaperLib.MulAction.orbitRelQuotientSubgroupOfEquiv`,
+- `PaperLib.MulAction.orbitRelQuotientSubgroupOfEquiv`,
   `PaperLib.MulAction.orbitRelQuotientSubgroupQuotientMulAction`,
   `PaperLib.MulAction.orbitRelQuotientSubgroupQuotientEquiv`,
   `PaperLib.MulAction.orbitRelQuotientNormalizerQuotientEquiv`,
@@ -112,7 +115,7 @@ variable (X) in
 @[expose] def fixedPointsNormalizerSubMul (H : Subgroup G) :
     SubMulAction (normalizer (H : Set G)) X where
   carrier := fixedPoints H X
-  smul_mem' n _ hx := smul_mem_fixedPoints_of_mem_normalizer n.2 hx
+  smul_mem' n _ hx := smul_mem_fixedPoints_of_mem_normalizer n.property hx
 
 /-- Membership in `fixedPointsNormalizerSubMul X H` agrees with membership in `fixedPoints H X`. -/
 @[simp, grind =] lemma mem_fixedPointsNormalizerSubMul_iff {H : Subgroup G} {x : X} :
@@ -136,7 +139,7 @@ scoped instance instMulActionNormalizerFixedPoints {H : Subgroup G} :
 @[simp] lemma mk_normalizer_smul_fixedPoints {H : Subgroup G} (n : normalizer (H : Set G))
     (x : X) (hx : x ∈ fixedPoints H X) :
     n • (⟨x, hx⟩ : fixedPoints H X) =
-      ⟨(n : G) • x, smul_mem_fixedPoints_of_mem_normalizer n.2 hx⟩ := by rfl
+      ⟨(n : G) • x, smul_mem_fixedPoints_of_mem_normalizer n.property hx⟩ := by rfl
 
 /-- The normalizer action on $X^H$ descends to the Weyl action of `Subgroup.normalizerQuotient H`
 ($W_G(H) = N_G(H) / H$) on $X^H$ without assuming `[H.Normal]`. -/
@@ -144,7 +147,7 @@ scoped instance instMulActionNormalizerQuotientFixedPoints {H : Subgroup G} :
     MulAction (normalizerQuotient H) (fixedPoints H X) :=
   ofEndHom <| Subgroup.normalizerQuotientLift H
     (toEndHom : normalizer (H : Set G) →* Function.End (fixedPoints H X))
-    fun n hn ↦ by funext a; ext; exact a.2 ⟨(n : G), hn⟩
+    fun n hn ↦ by funext a; ext; exact a.property ⟨(n : G), hn⟩
 
 /-- Acting on `fixedPoints H X` by `normalizerQuotientMk H n` agrees with acting by `n`. -/
 @[grind =] lemma normalizerQuotientMk_smul_fixedPoints {H : Subgroup G}
@@ -172,36 +175,36 @@ lemma coe_normalizerQuotient_smul_fixedPoints_val {H : Subgroup G}
 /-- Any point of $X$ fixed by $N_G(H)$ is fixed by $H$ (since $H \le N_G(H)$). -/
 theorem mem_fixedPoints_of_mem_fixedPoints_normalizer {H : Subgroup G} {x : X}
     (hx : x ∈ fixedPoints (normalizer (H : Set G)) X) : x ∈ fixedPoints H X :=
-  fun h ↦ hx ⟨(h : G), H.le_normalizer h.2⟩
+  fun h ↦ hx ⟨(h : G), H.le_normalizer h.property⟩
 
 variable (X) in
 /-- Canonical iterated fixed-point bijection $(X^H)^{W_G(H)} \xrightarrow{\sim} X^{N_G(H)}$. -/
 @[expose] def fixedPointsNormalizerQuotientEquiv (H : Subgroup G) :
     fixedPoints (normalizerQuotient H) (fixedPoints H X) ≃
       fixedPoints (normalizer (H : Set G)) X where
-  toFun x := ⟨(x.1 : X), (mem_fixedPoints_normalizerQuotient_iff x.1).mp x.2⟩
-  invFun x := ⟨⟨(x : X), mem_fixedPoints_of_mem_fixedPoints_normalizer x.2⟩,
-    (mem_fixedPoints_normalizerQuotient_iff _).mpr x.2⟩
+  toFun x := ⟨(x.val : X), (mem_fixedPoints_normalizerQuotient_iff x.val).mp x.property⟩
+  invFun x := ⟨⟨(x : X), mem_fixedPoints_of_mem_fixedPoints_normalizer x.property⟩,
+    (mem_fixedPoints_normalizerQuotient_iff _).mpr x.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
 /-- Coercing `fixedPointsNormalizerQuotientEquiv X H x` to `X` preserves the underlying point. -/
 @[simp, grind =] lemma coe_fixedPointsNormalizerQuotientEquiv_apply {H : Subgroup G}
     (x : fixedPoints (normalizerQuotient H) (fixedPoints H X)) :
-    (fixedPointsNormalizerQuotientEquiv X H x : X) = (x.1 : X) := by rfl
+    (fixedPointsNormalizerQuotientEquiv X H x : X) = (x.val : X) := by rfl
 
 /-- Coercing `(fixedPointsNormalizerQuotientEquiv X H).symm x` to `X` preserves the point. -/
 @[simp, grind =] lemma coe_fixedPointsNormalizerQuotientEquiv_symm_apply {H : Subgroup G}
     (x : fixedPoints (normalizer (H : Set G)) X) :
     (((fixedPointsNormalizerQuotientEquiv X H).symm x :
-      fixedPoints (normalizerQuotient H) (fixedPoints H X)).1 : X) = (x : X) := by rfl
+      fixedPoints (normalizerQuotient H) (fixedPoints H X)).val : X) = (x : X) := by rfl
 
 variable (X) in
 /-- When $H \trianglelefteq G$ is normal, $X^{N_G(H)}$ is canonically bijective to $X^G$. -/
 @[expose] def fixedPointsNormalizerEquivOfNormal (H : Subgroup G) [H.Normal] :
     fixedPoints (normalizer (H : Set G)) X ≃ fixedPoints G X where
-  toFun x := ⟨(x : X), fun g ↦ x.2 ⟨g, by simp [H.normalizer_eq_top]⟩⟩
-  invFun x := ⟨(x : X), fun n ↦ x.2 (n : G)⟩
+  toFun x := ⟨(x : X), fun g ↦ x.property ⟨g, by simp [H.normalizer_eq_top]⟩⟩
+  invFun x := ⟨(x : X), fun n ↦ x.property (n : G)⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -224,14 +227,14 @@ variable (X) in
 /-- Coercing `fixedPointsNormalizerQuotientEquivOfNormal X H x` to `X` preserves the point. -/
 @[simp, grind =] lemma coe_fixedPointsNormalizerQuotientEquivOfNormal_apply {H : Subgroup G}
     [H.Normal] (x : fixedPoints (normalizerQuotient H) (fixedPoints H X)) :
-    (fixedPointsNormalizerQuotientEquivOfNormal X H x : X) = (x.1 : X) := by rfl
+    (fixedPointsNormalizerQuotientEquivOfNormal X H x : X) = (x.val : X) := by rfl
 
 /-- Coercing `(fixedPointsNormalizerQuotientEquivOfNormal X H).symm x` to `X` preserves the
 point. -/
 @[simp, grind =] lemma coe_fixedPointsNormalizerQuotientEquivOfNormal_symm_apply {H : Subgroup G}
     [H.Normal] (x : fixedPoints G X) :
     (((fixedPointsNormalizerQuotientEquivOfNormal X H).symm x :
-      fixedPoints (normalizerQuotient H) (fixedPoints H X)).1 : X) = (x : X) := by rfl
+      fixedPoints (normalizerQuotient H) (fixedPoints H X)).val : X) = (x : X) := by rfl
 
 /-- When `[H.Normal]`, the Weyl action of `Subgroup.normalizerQuotient H` on `fixedPoints H X`
 intertwines Mathlib's `G ⧸ H` action along `Subgroup.normalizerQuotientEquivQuotientOfNormal H`. -/
@@ -277,8 +280,8 @@ scoped instance instMulDistribMulActionNormalizerSubmonoid {H : Subgroup G} :
 scoped instance instMulDistribMulActionNormalizerQuotientSubmonoid {H : Subgroup G} :
     MulDistribMulAction (normalizerQuotient H) (submonoid H A) where
   __ := (inferInstance : MulAction (normalizerQuotient H) (fixedPoints H A))
-  smul_mul q a b := Quotient.inductionOn' q fun n ↦ Subtype.ext (smul_mul' (n : G) (a : A) (b : A))
-  smul_one q := Quotient.inductionOn' q fun n ↦ Subtype.ext (smul_one (n : G))
+  smul_mul q a b := Quotient.inductionOn q fun n ↦ Subtype.ext (smul_mul' (n : G) (a : A) (b : A))
+  smul_one q := Quotient.inductionOn q fun n ↦ Subtype.ext (smul_one (n : G))
 
 /-- Coercing the normalizer action `n • a` on `submonoid H A` to `A` yields `(n : G) • (a : A)`. -/
 @[simp, grind =] lemma coe_normalizer_smul_submonoid {H : Subgroup G} (n : normalizer (H : Set G))
@@ -305,13 +308,13 @@ def submonoidNormalizerQuotientMulEquiv (H : Subgroup G) :
 /-- Coercing `submonoidNormalizerQuotientMulEquiv A H x` to `A` preserves the element. -/
 @[simp, grind =] lemma coe_submonoidNormalizerQuotientMulEquiv_apply {H : Subgroup G}
     (x : submonoid (normalizerQuotient H) (submonoid H A)) :
-    (submonoidNormalizerQuotientMulEquiv A H x : A) = (x.1 : A) := by rfl
+    (submonoidNormalizerQuotientMulEquiv A H x : A) = (x.val : A) := by rfl
 
 /-- Coercing `(submonoidNormalizerQuotientMulEquiv A H).symm x` to `A` preserves the element. -/
 @[simp, grind =] lemma coe_submonoidNormalizerQuotientMulEquiv_symm_apply {H : Subgroup G}
     (x : submonoid (normalizer (H : Set G)) A) :
     (((submonoidNormalizerQuotientMulEquiv A H).symm x :
-      submonoid (normalizerQuotient H) (submonoid H A)).1 : A) = (x : A) := by rfl
+      submonoid (normalizerQuotient H) (submonoid H A)).val : A) = (x : A) := by rfl
 end Monoid
 
 section SubgroupCarrier
@@ -351,13 +354,13 @@ def subgroupNormalizerQuotientMulEquiv (H : Subgroup G) :
 /-- Coercing `subgroupNormalizerQuotientMulEquiv A H x` to `A` preserves the element. -/
 @[simp, grind =] lemma coe_subgroupNormalizerQuotientMulEquiv_apply {H : Subgroup G}
     (x : subgroup (normalizerQuotient H) (subgroup H A)) :
-    (subgroupNormalizerQuotientMulEquiv A H x : A) = (x.1 : A) := by rfl
+    (subgroupNormalizerQuotientMulEquiv A H x : A) = (x.val : A) := by rfl
 
 /-- Coercing `(subgroupNormalizerQuotientMulEquiv A H).symm x` to `A` preserves the element. -/
 @[simp, grind =] lemma coe_subgroupNormalizerQuotientMulEquiv_symm_apply {H : Subgroup G}
     (x : subgroup (normalizer (H : Set G)) A) :
     (((subgroupNormalizerQuotientMulEquiv A H).symm x :
-      subgroup (normalizerQuotient H) (subgroup H A)).1 : A) = (x : A) := by rfl
+      subgroup (normalizerQuotient H) (subgroup H A)).val : A) = (x : A) := by rfl
 end SubgroupCarrier
 
 section AddMonoid
@@ -374,8 +377,8 @@ scoped instance instDistribMulActionNormalizerAddSubmonoid {H : Subgroup G} :
 scoped instance instDistribMulActionNormalizerQuotientAddSubmonoid {H : Subgroup G} :
     DistribMulAction (normalizerQuotient H) (addSubmonoid H A) where
   __ := (inferInstance : MulAction (normalizerQuotient H) (fixedPoints H A))
-  smul_zero q := Quotient.inductionOn' q fun n ↦ Subtype.ext (smul_zero (n : G))
-  smul_add q a b := Quotient.inductionOn' q fun n ↦ Subtype.ext (smul_add (n : G) (a : A) (b : A))
+  smul_zero q := Quotient.inductionOn q fun n ↦ Subtype.ext (smul_zero (n : G))
+  smul_add q a b := Quotient.inductionOn q fun n ↦ Subtype.ext (smul_add (n : G) (a : A) (b : A))
 
 /-- Coercing the normalizer action `n • a` on `addSubmonoid H A` to `A` yields
 `(n : G) • (a : A)`. -/
@@ -405,13 +408,13 @@ variable (A) in
 /-- Coercing `addSubmonoidNormalizerQuotientAddEquiv A H x` to `A` preserves the element. -/
 @[simp, grind =] lemma coe_addSubmonoidNormalizerQuotientAddEquiv_apply {H : Subgroup G}
     (x : addSubmonoid (normalizerQuotient H) (addSubmonoid H A)) :
-    (addSubmonoidNormalizerQuotientAddEquiv A H x : A) = (x.1 : A) := by rfl
+    (addSubmonoidNormalizerQuotientAddEquiv A H x : A) = (x.val : A) := by rfl
 
 /-- Coercing `(addSubmonoidNormalizerQuotientAddEquiv A H).symm x` to `A` preserves the element. -/
 @[simp, grind =] lemma coe_addSubmonoidNormalizerQuotientAddEquiv_symm_apply {H : Subgroup G}
     (x : addSubmonoid (normalizer (H : Set G)) A) :
     (((addSubmonoidNormalizerQuotientAddEquiv A H).symm x :
-      addSubmonoid (normalizerQuotient H) (addSubmonoid H A)).1 : A) = (x : A) := by rfl
+      addSubmonoid (normalizerQuotient H) (addSubmonoid H A)).val : A) = (x : A) := by rfl
 end AddMonoid
 
 section AddGroup
@@ -453,13 +456,13 @@ def addSubgroupNormalizerQuotientAddEquiv (H : Subgroup G) :
 /-- Coercing `addSubgroupNormalizerQuotientAddEquiv A H x` to `A` preserves the element. -/
 @[simp, grind =] lemma coe_addSubgroupNormalizerQuotientAddEquiv_apply {H : Subgroup G}
     (x : addSubgroup (normalizerQuotient H) (addSubgroup H A)) :
-    (addSubgroupNormalizerQuotientAddEquiv A H x : A) = (x.1 : A) := by rfl
+    (addSubgroupNormalizerQuotientAddEquiv A H x : A) = (x.val : A) := by rfl
 
 /-- Coercing `(addSubgroupNormalizerQuotientAddEquiv A H).symm x` to `A` preserves the element. -/
 @[simp, grind =] lemma coe_addSubgroupNormalizerQuotientAddEquiv_symm_apply {H : Subgroup G}
     (x : addSubgroup (normalizer (H : Set G)) A) :
     (((addSubgroupNormalizerQuotientAddEquiv A H).symm x :
-      addSubgroup (normalizerQuotient H) (addSubgroup H A)).1 : A) = (x : A) := by rfl
+      addSubgroup (normalizerQuotient H) (addSubgroup H A)).val : A) = (x : A) := by rfl
 end AddGroup
 
 section Semiring
@@ -480,8 +483,8 @@ scoped instance instMulSemiringActionNormalizerSubsemiring {H : Subgroup G} :
 scoped instance instMulSemiringActionNormalizerQuotientSubsemiring {H : Subgroup G} :
     MulSemiringAction (normalizerQuotient H) (subsemiring B H) where
   __ := (inferInstance : DistribMulAction (normalizerQuotient H) (addSubmonoid H B))
-  smul_one q := Quotient.inductionOn' q fun n ↦ Subtype.ext (smul_one (n : G))
-  smul_mul q a b := Quotient.inductionOn' q fun n ↦ Subtype.ext (smul_mul' (n : G) (a : B) (b : B))
+  smul_one q := Quotient.inductionOn q fun n ↦ Subtype.ext (smul_one (n : G))
+  smul_mul q a b := Quotient.inductionOn q fun n ↦ Subtype.ext (smul_mul' (n : G) (a : B) (b : B))
 
 /-- Coercing the normalizer action `n • b` on `subsemiring B H` to `B` yields
 `(n : G) • (b : B)`. -/
@@ -510,13 +513,13 @@ def subsemiringNormalizerQuotientRingEquiv (H : Subgroup G) :
 /-- Coercing `subsemiringNormalizerQuotientRingEquiv B H x` to `B` preserves the element. -/
 @[simp, grind =] lemma coe_subsemiringNormalizerQuotientRingEquiv_apply {H : Subgroup G}
     (x : subsemiring (subsemiring B H) (normalizerQuotient H)) :
-    (subsemiringNormalizerQuotientRingEquiv B H x : B) = (x.1 : B) := by rfl
+    (subsemiringNormalizerQuotientRingEquiv B H x : B) = (x.val : B) := by rfl
 
 /-- Coercing `(subsemiringNormalizerQuotientRingEquiv B H).symm x` to `B` preserves the element. -/
 @[simp, grind =] lemma coe_subsemiringNormalizerQuotientRingEquiv_symm_apply {H : Subgroup G}
     (x : subsemiring B (normalizer (H : Set G))) :
     (((subsemiringNormalizerQuotientRingEquiv B H).symm x :
-      subsemiring (subsemiring B H) (normalizerQuotient H)).1 : B) = (x : B) := by rfl
+      subsemiring (subsemiring B H) (normalizerQuotient H)).val : B) = (x : B) := by rfl
 
 variable (B) in
 /-- When $H \trianglelefteq G$ is normal, $(B^H)^{W_G(H)} \simeq+* B^G$ as semirings. -/
@@ -530,7 +533,7 @@ def subsemiringNormalizerQuotientRingEquivOfNormal (H : Subgroup G) [H.Normal] :
 element. -/
 @[simp] lemma coe_subsemiringNormalizerQuotientRingEquivOfNormal_apply {H : Subgroup G} [H.Normal]
     (x : subsemiring (subsemiring B H) (normalizerQuotient H)) :
-    (subsemiringNormalizerQuotientRingEquivOfNormal B H x : B) = (x.1 : B) := by rfl
+    (subsemiringNormalizerQuotientRingEquivOfNormal B H x : B) = (x.val : B) := by rfl
 end Semiring
 
 section Ring
@@ -574,13 +577,13 @@ def subringNormalizerQuotientRingEquiv (H : Subgroup G) :
 /-- Coercing `subringNormalizerQuotientRingEquiv B H x` to `B` preserves the element. -/
 @[simp, grind =] lemma coe_subringNormalizerQuotientRingEquiv_apply {H : Subgroup G}
     (x : subring (subring B H) (normalizerQuotient H)) :
-    (subringNormalizerQuotientRingEquiv B H x : B) = (x.1 : B) := by rfl
+    (subringNormalizerQuotientRingEquiv B H x : B) = (x.val : B) := by rfl
 
 /-- Coercing `(subringNormalizerQuotientRingEquiv B H).symm x` to `B` preserves the element. -/
 @[simp, grind =] lemma coe_subringNormalizerQuotientRingEquiv_symm_apply {H : Subgroup G}
     (x : subring B (normalizer (H : Set G))) :
     (((subringNormalizerQuotientRingEquiv B H).symm x :
-      subring (subring B H) (normalizerQuotient H)).1 : B) = (x : B) := by rfl
+      subring (subring B H) (normalizerQuotient H)).val : B) = (x : B) := by rfl
 
 variable (B) in
 /-- When $H \trianglelefteq G$ is normal, $(B^H)^{W_G(H)} \simeq+* B^G$ as rings. -/
@@ -591,7 +594,7 @@ def subringNormalizerQuotientRingEquivOfNormal (H : Subgroup G) [H.Normal] :
 /-- Coercing `subringNormalizerQuotientRingEquivOfNormal B H x` to `B` preserves the element. -/
 @[simp] lemma coe_subringNormalizerQuotientRingEquivOfNormal_apply {H : Subgroup G} [H.Normal]
     (x : subring (subring B H) (normalizerQuotient H)) :
-    (subringNormalizerQuotientRingEquivOfNormal B H x : B) = (x.1 : B) := by rfl
+    (subringNormalizerQuotientRingEquivOfNormal B H x : B) = (x.val : B) := by rfl
 end Ring
 
 end FixedPoints
@@ -663,7 +666,7 @@ theorem normalizer_preserves_fixedPoints_permFinThreeSwapSubgroup
     (n : normalizer (permFinThreeSwapSubgroup : Set (Equiv.Perm (Fin 3))))
     {x : Fin 3} (hx : x ∈ fixedPoints permFinThreeSwapSubgroup (Fin 3)) :
     (n : Equiv.Perm (Fin 3)) • x ∈ fixedPoints permFinThreeSwapSubgroup (Fin 3) :=
-  smul_mem_fixedPoints_of_mem_normalizer n.2 hx
+  smul_mem_fixedPoints_of_mem_normalizer n.property hx
 
 /-- Ambient non-invariance witness: on `Equiv.Perm (Fin 3)` acting on `[Nontrivial]` `Fin 3`,
 there exist $g \in \mathrm{Sym}(3)$ and $x \in X^H$ such that $g \cdot x \notin X^H$. -/
@@ -680,54 +683,14 @@ end PermFinThreeWitness
 section OrbitTowers
 variable {G X : Type*} [Group G] [MulAction G X]
 
-/-- **Normal subgroup orbit-quotient collapse**: for a normal subgroup $N \trianglelefteq G$,
-quotienting $X / N$ by the descended $(G \mathbin{\!/\!} N)$-action
-(`MulAction.orbitRel.Quotient.instMulActionQuotientGroup`) canonically recovers $X / G$. -/
-def orbitRelQuotientQuotientGroupEquiv (N : Subgroup G) [N.Normal] :
-    orbitRel.Quotient (G ⧸ N) (orbitRel.Quotient N X) ≃ orbitRel.Quotient G X where
-  toFun := Quotient.lift (Quotient.map' id fun _ _ ⟨n, hn⟩ ↦
-      ⟨(n : G), by simpa [Subgroup.smul_def] using hn⟩) <| by
-    intro a b hab
-    induction a using Quotient.inductionOn' with | h x =>
-    induction b using Quotient.inductionOn' with | h y =>
-    obtain ⟨q, hq⟩ := hab
-    induction q using QuotientGroup.induction_on with | H g =>
-    change (g : G ⧸ N) • Quotient.mk'' y = Quotient.mk'' x at hq
-    rw [orbitRel.Quotient.mk_smul_mk, Quotient.eq'', orbitRel_apply, mem_orbit_iff] at hq
-    obtain ⟨n, hn⟩ := hq; rw [Subgroup.smul_def] at hn
-    refine Quotient.sound' ⟨(n : G)⁻¹ * g, ?_⟩
-    change ((n : G)⁻¹ * g) • y = x; rw [mul_smul, ← hn, inv_smul_smul]
-  invFun := Quotient.lift (fun x : X ↦
-      (Quotient.mk'' (Quotient.mk'' x : orbitRel.Quotient N X) :
-        orbitRel.Quotient (G ⧸ N) (orbitRel.Quotient N X)))
-    fun x y ⟨g, hg⟩ ↦ Quotient.sound' ⟨(g : G ⧸ N), by
-      change (g : G ⧸ N) • Quotient.mk'' y = Quotient.mk'' x
-      rw [orbitRel.Quotient.mk_smul_mk]; exact congrArg Quotient.mk'' hg⟩
-  left_inv q := Quotient.inductionOn' q fun a ↦ Quotient.inductionOn' a fun _ ↦ rfl
-  right_inv q := Quotient.inductionOn' q fun _ ↦ rfl
-
-/-- Forward evaluation of `orbitRelQuotientQuotientGroupEquiv N` on a double orbit class. -/
-@[simp, grind =] theorem orbitRelQuotientQuotientGroupEquiv_mk (N : Subgroup G) [N.Normal] (x : X) :
-    orbitRelQuotientQuotientGroupEquiv N
-        (Quotient.mk'' (Quotient.mk'' x : orbitRel.Quotient N X) :
-          orbitRel.Quotient (G ⧸ N) (orbitRel.Quotient N X)) =
-      (Quotient.mk'' x : orbitRel.Quotient G X) := by rfl
-
-/-- Inverse evaluation of `orbitRelQuotientQuotientGroupEquiv N` on an orbit class. -/
-@[simp, grind =] theorem orbitRelQuotientQuotientGroupEquiv_symm_mk (N : Subgroup G) [N.Normal]
-    (x : X) :
-    (orbitRelQuotientQuotientGroupEquiv N).symm (Quotient.mk'' x : orbitRel.Quotient G X) =
-      (Quotient.mk'' (Quotient.mk'' x : orbitRel.Quotient N X) :
-        orbitRel.Quotient (G ⧸ N) (orbitRel.Quotient N X)) := by rfl
-
 /-- For any subgroup inclusion $H \le K \le G$, the orbit space of $X$ under `H.subgroupOf K`
 (acting via $K$) is canonically equivalent to $X / H$ via the identity on representatives. -/
 def orbitRelQuotientSubgroupOfEquiv {H K : Subgroup G} (hHK : H ≤ K) :
     orbitRel.Quotient (H.subgroupOf K) X ≃ orbitRel.Quotient H X where
   toFun := Quotient.map' id fun _ _ h ↦ by rwa [orbitRel_subgroupOf, inf_eq_left.mpr hHK] at h
   invFun := Quotient.map' id fun _ _ h ↦ by rwa [orbitRel_subgroupOf, inf_eq_left.mpr hHK]
-  left_inv q := Quotient.inductionOn' q fun _ ↦ rfl
-  right_inv q := Quotient.inductionOn' q fun _ ↦ rfl
+  left_inv q := Quotient.inductionOn q fun _ ↦ rfl
+  right_inv q := Quotient.inductionOn q fun _ ↦ rfl
 
 /-- Forward evaluation of `orbitRelQuotientSubgroupOfEquiv hHK` on an orbit class. -/
 @[simp, grind =] theorem orbitRelQuotientSubgroupOfEquiv_mk {H K : Subgroup G} (hHK : H ≤ K)
@@ -801,14 +764,14 @@ def orbitRelQuotientSubgroupQuotientEquiv {H K : Subgroup G}
   (TauCeti.MulAction.orbitRelQuotientCongr (MulEquiv.refl (K ⧸ H.subgroupOf K))
     (orbitRelQuotientSubgroupOfEquiv (X := X) hHK).symm fun q a ↦ by
       induction q using QuotientGroup.induction_on with | H k =>
-      induction a using Quotient.inductionOn' with | h x =>
+      induction a using Quotient.inductionOn with | h x =>
       change (orbitRelQuotientSubgroupOfEquiv hHK).symm
           ((k : K ⧸ H.subgroupOf K) • (Quotient.mk'' x : orbitRel.Quotient H X)) =
         (k : K ⧸ H.subgroupOf K) • (orbitRelQuotientSubgroupOfEquiv hHK).symm (Quotient.mk'' x)
       rw [orbitRelQuotientSubgroupQuotientMulAction_mk_smul_mk,
         orbitRelQuotientSubgroupOfEquiv_symm_mk, orbitRelQuotientSubgroupOfEquiv_symm_mk,
         orbitRel.Quotient.mk_smul_mk, Subgroup.smul_def]).trans
-    (orbitRelQuotientQuotientGroupEquiv (G := K) (X := X) (H.subgroupOf K))
+    (Subgroup.orbitRelQuotientEquiv (G := K) (X := X) (H.subgroupOf K))
 
 /-- Forward evaluation of `orbitRelQuotientSubgroupQuotientEquiv` on a double orbit class. -/
 @[simp] theorem orbitRelQuotientSubgroupQuotientEquiv_mk {H K : Subgroup G}
@@ -824,7 +787,7 @@ def orbitRelQuotientSubgroupQuotientEquiv {H K : Subgroup G}
     orbitRelQuotientSubgroupQuotientMulAction hHK hKN
   dsimp only [orbitRelQuotientSubgroupQuotientEquiv, Equiv.trans_apply]
   rw [TauCeti.MulAction.orbitRelQuotientCongr_mk, orbitRelQuotientSubgroupOfEquiv_symm_mk,
-    orbitRelQuotientQuotientGroupEquiv_mk]
+    Subgroup.orbitRelQuotientEquiv_mk]
 
 /-- Inverse evaluation of `orbitRelQuotientSubgroupQuotientEquiv` on a $K$-orbit class. -/
 @[simp] theorem orbitRelQuotientSubgroupQuotientEquiv_symm_mk {H K : Subgroup G}
@@ -851,9 +814,16 @@ noncomputable def orbitRelQuotientNormalizerQuotientEquiv (H : Subgroup G) :
   (TauCeti.MulAction.orbitRelQuotientCongr (MulEquiv.refl (normalizerQuotient H))
     (orbitRelQuotientSubgroupOfEquiv (X := X) H.le_normalizer).symm fun q a ↦ by
       obtain ⟨n, rfl⟩ := Subgroup.normalizerQuotientMk_surjective H q
-      induction a using Quotient.inductionOn' with
-      | h x => rw [TauCeti.MulAction.normalizerQuotientOrbitRelQuotient_smul_mk]; rfl).trans
-    (orbitRelQuotientQuotientGroupEquiv (G := normalizer (H : Set G)) (X := X)
+      induction a using Quotient.inductionOn with
+      | h x =>
+        change (orbitRelQuotientSubgroupOfEquiv H.le_normalizer).symm
+            (normalizerQuotientMk H n • (Quotient.mk'' x : orbitRel.Quotient H X)) =
+          (MulEquiv.refl (normalizerQuotient H)) (normalizerQuotientMk H n) •
+            (orbitRelQuotientSubgroupOfEquiv H.le_normalizer).symm (Quotient.mk'' x)
+        rw [Subgroup.normalizerQuotientMk_apply,
+          TauCeti.MulAction.normalizerQuotientOrbitRelQuotient_smul_mk]
+        rfl).trans
+    (Subgroup.orbitRelQuotientEquiv (G := normalizer (H : Set G)) (X := X)
       (H.subgroupOf (normalizer (H : Set G))))
 
 /-- Forward evaluation of `orbitRelQuotientNormalizerQuotientEquiv H` on a double orbit class. -/
@@ -867,7 +837,7 @@ noncomputable def orbitRelQuotientNormalizerQuotientEquiv (H : Subgroup G) :
     TauCeti.MulAction.normalizerQuotientOrbitRelQuotientMulAction (X := X) H
   dsimp only [orbitRelQuotientNormalizerQuotientEquiv, Equiv.trans_apply]
   rw [TauCeti.MulAction.orbitRelQuotientCongr_mk, orbitRelQuotientSubgroupOfEquiv_symm_mk,
-    orbitRelQuotientQuotientGroupEquiv_mk]
+    Subgroup.orbitRelQuotientEquiv_mk]
 
 /-- Inverse evaluation of `orbitRelQuotientNormalizerQuotientEquiv H` on a normalizer orbit
 class. -/
@@ -921,7 +891,8 @@ theorem normalizerQuotient_orbitRelQuotient_fixed_iff_exists_mul_stabilizer (H :
     TauCeti.MulAction.normalizerQuotientOrbitRelQuotientMulAction (X := X) H
   change normalizerQuotientMk H n • (Quotient.mk'' x : orbitRel.Quotient H X) = Quotient.mk'' x ↔
     ∃ h ∈ H, ∃ s ∈ stabilizer G x, (n : G) = h * s
-  rw [TauCeti.MulAction.normalizerQuotientOrbitRelQuotient_smul_mk, Quotient.eq'', orbitRel_apply]
+  rw [Subgroup.normalizerQuotientMk_apply,
+    TauCeti.MulAction.normalizerQuotientOrbitRelQuotient_smul_mk, Quotient.eq'', orbitRel_apply]
   exact smul_mem_orbit_iff_exists_mul_stabilizer H (n : G) x
 
 end OrbitTowers
@@ -953,7 +924,7 @@ variable {G X Y : Type*} [Group G] [MulAction G X] [MulAction G Y]
 @[simp] theorem prodSndOrbitRelQuotientMap_orbitRelQuotientStabilizerMap (y : Y)
     (z : orbitRel.Quotient (stabilizer G y) X) :
     prodSndOrbitRelQuotientMap (orbitRelQuotientStabilizerMap y z) = Quotient.mk'' y :=
-  Quotient.inductionOn' z fun x ↦ by
+  Quotient.inductionOn z fun x ↦ by
     rw [orbitRelQuotientStabilizerMap_mk, prodSndOrbitRelQuotientMap_mk]
 
 /-- **Fiber description of marked diagonal orbits**: for any mark $y \in Y$, the image of
@@ -964,14 +935,14 @@ theorem range_orbitRelQuotientStabilizerMap (y : Y) :
       (MulActionHom.orbitRelQuotientMap (G := G) (X := X × Y) (H := G) (Y := Y)
         (σ := id) ⟨Prod.snd, fun _ _ ↦ rfl⟩) ⁻¹' {Quotient.mk'' y} := by
   ext q
-  induction q using Quotient.inductionOn' with | h xy =>
+  induction q using Quotient.inductionOn with | h xy =>
   rcases xy with ⟨x', y'⟩
   change (∃ z, orbitRelQuotientStabilizerMap y z = Quotient.mk'' (x', y')) ↔
     prodSndOrbitRelQuotientMap (Quotient.mk'' (x', y')) = Quotient.mk'' y
   rw [prodSndOrbitRelQuotientMap_mk, Quotient.eq'', orbitRel_apply, mem_orbit_iff]
   refine ⟨?_, fun ⟨g, hgy⟩ ↦ ?_⟩
   · rintro ⟨z, hz⟩
-    induction z using Quotient.inductionOn' with | h x =>
+    induction z using Quotient.inductionOn with | h x =>
     rw [orbitRelQuotientStabilizerMap_mk, Quotient.eq'', orbitRel_apply, mem_orbit_iff] at hz
     obtain ⟨g, hg⟩ := hz
     have hy : y = g • y' := (congrArg Prod.snd hg).symm
@@ -987,7 +958,7 @@ theorem range_orbitRelQuotientStabilizerMap_eq_setOf_mem_orbit (y : Y) :
     Set.range (orbitRelQuotientStabilizerMap (G := G) (X := X) y) =
       {q | ∃ (x' : X) (y' : Y), y' ∈ orbit G y ∧ q = Quotient.mk'' (x', y')} := by
   rw [range_orbitRelQuotientStabilizerMap]; ext q
-  induction q using Quotient.inductionOn' with | h xy =>
+  induction q using Quotient.inductionOn with | h xy =>
   rcases xy with ⟨x', y'⟩
   change prodSndOrbitRelQuotientMap (Quotient.mk'' (x', y')) = Quotient.mk'' y ↔
     ∃ (x'' : X) (y'' : Y), y'' ∈ orbit G y ∧

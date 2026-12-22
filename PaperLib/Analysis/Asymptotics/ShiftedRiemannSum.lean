@@ -750,11 +750,11 @@ theorem not_continuous_intervalIntegral_continuousMap_pointwise :
   let tent : ℕ → C(Icc (0 : ℝ) 1, ℝ) := fun n ↦
     ⟨fun x ↦ ((n : ℝ) + 2) * tentProfile (((n : ℝ) + 2) * (x : ℝ) - 1),
       continuous_const.mul
-        (continuous_tentProfile.comp ((continuous_const.mul continuous_subtype_val).sub
+        (continuous_tentProfile.comp ((continuous_const.mul continuous_subtypeVal).sub
           continuous_const))⟩
   have hpt : ∀ x : Icc (0 : ℝ) 1, Tendsto (fun n : ℕ ↦ tent n x) atTop (𝓝 0) := by
     intro x
-    rcases (x.2.1).eq_or_lt with hx0 | hxpos
+    rcases (x.property.1).eq_or_lt with hx0 | hxpos
     · have hzero : ∀ n : ℕ, tent n x = 0 := fun n ↦ by
         simp only [tent, ContinuousMap.coe_mk, ← hx0, mul_zero, zero_sub, tentProfile, abs_neg,
           abs_one, sub_self, max_self, mul_zero]
@@ -799,7 +799,7 @@ theorem not_continuous_intervalIntegral_continuousMap_pointwise :
         (DFunLike.coe : C(Icc (0 : ℝ) 1, ℝ) → Icc (0 : ℝ) 1 → ℝ)
         Pi.topologicalSpace)
       _ _ hcont 0).comp hconv
-  simp_rw [hint_eq, ContinuousMap.zero_apply, intervalIntegral.integral_zero] at hlim
+  simp_rw [hint_eq, zero_apply, intervalIntegral.integral_zero] at hlim
   have heq : (0 : ℝ) = 1 := tendsto_nhds_unique hlim tendsto_const_nhds
   norm_num at heq
 
@@ -911,7 +911,7 @@ theorem exists_continuousMap_not_convergent_shiftedRiemannSum_sub_integral {β :
   let ψ : C(Icc (0 : ℝ) 1, ℝ) :=
     ⟨fun x ↦ Real.cos (2 * Real.pi * ((N : ℝ) * (x : ℝ) - β)),
       Real.continuous_cos.comp
-        (continuous_const.mul ((continuous_const.mul continuous_subtype_val).sub continuous_const))⟩
+        (continuous_const.mul ((continuous_const.mul continuous_subtypeVal).sub continuous_const))⟩
   have hψ_norm : ‖ψ‖ ≤ 1 :=
     (ContinuousMap.norm_le _ zero_le_one).mpr fun x ↦ Real.abs_cos_le_one _
   have hψ_proj : EqOn (fun x : ℝ ↦ ψ (Set.projIcc 0 1 zero_le_one x))

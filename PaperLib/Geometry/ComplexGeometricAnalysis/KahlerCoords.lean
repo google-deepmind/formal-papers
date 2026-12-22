@@ -600,7 +600,7 @@ theorem hermMatrixOfForm_posDef {ι : Type*} [Finite ι] (b : Basis ι ℂ E)
     intro h0
     apply hx
     ext α
-    have hrep : b.repr u α = 0 := by rw [h0, map_zero, Finsupp.zero_apply]
+    have hrep : b.repr u α = 0 := by rw [h0, map_zero, zero_apply]
     rw [hrepr] at hrep
     exact star_eq_zero.mp hrep
   have hev := hermForm_eval_eq_sum b hinv u u
@@ -659,77 +659,33 @@ theorem hermMatrixOfForm_compCLM {ι : Type*} [Fintype ι] [DecidableEq ι] (b :
   refine Finset.sum_congr rfl fun γ _ ↦ Finset.sum_congr rfl fun δ _ ↦ ?_
   ring
 
-/-- The elementary alternating two-form `(u, v) ↦ α u * β v - α v * β u` of two real
-continuous linear functionals. -/
-def wedgePair (α β : E →L[ℝ] ℝ) : E [⋀^Fin 2]→L[ℝ] ℝ where
-  toFun v := α (v 0) * β (v 1) - α (v 1) * β (v 0)
-  map_update_add' := fun v i x y ↦ by
-    fin_cases i
-    · change α (Function.update v 0 (x + y) 0) * β (Function.update v 0 (x + y) 1) -
-          α (Function.update v 0 (x + y) 1) * β (Function.update v 0 (x + y) 0) =
-        (α (Function.update v 0 x 0) * β (Function.update v 0 x 1) -
-          α (Function.update v 0 x 1) * β (Function.update v 0 x 0)) +
-        (α (Function.update v 0 y 0) * β (Function.update v 0 y 1) -
-          α (Function.update v 0 y 1) * β (Function.update v 0 y 0))
-      simp only [Function.update_self, Function.update_of_ne Fin.zero_ne_one.symm, map_add]; ring
-    · change α (Function.update v 1 (x + y) 0) * β (Function.update v 1 (x + y) 1) -
-          α (Function.update v 1 (x + y) 1) * β (Function.update v 1 (x + y) 0) =
-        (α (Function.update v 1 x 0) * β (Function.update v 1 x 1) -
-          α (Function.update v 1 x 1) * β (Function.update v 1 x 0)) +
-        (α (Function.update v 1 y 0) * β (Function.update v 1 y 1) -
-          α (Function.update v 1 y 1) * β (Function.update v 1 y 0))
-      simp only [Function.update_self, Function.update_of_ne Fin.zero_ne_one, map_add]; ring
-  map_update_smul' := fun v i c x ↦ by
-    fin_cases i
-    · change α (Function.update v 0 (c • x) 0) * β (Function.update v 0 (c • x) 1) -
-          α (Function.update v 0 (c • x) 1) * β (Function.update v 0 (c • x) 0) =
-        c * (α (Function.update v 0 x 0) * β (Function.update v 0 x 1) -
-          α (Function.update v 0 x 1) * β (Function.update v 0 x 0))
-      simp only [Function.update_self, Function.update_of_ne Fin.zero_ne_one.symm,
-        map_smul, smul_eq_mul]; ring
-    · change α (Function.update v 1 (c • x) 0) * β (Function.update v 1 (c • x) 1) -
-          α (Function.update v 1 (c • x) 1) * β (Function.update v 1 (c • x) 0) =
-        c * (α (Function.update v 1 x 0) * β (Function.update v 1 x 1) -
-          α (Function.update v 1 x 1) * β (Function.update v 1 x 0))
-      simp only [Function.update_self, Function.update_of_ne Fin.zero_ne_one,
-        map_smul, smul_eq_mul]; ring
-  map_eq_zero_of_eq' := fun v i j hv hij ↦ by
-    fin_cases i <;> fin_cases j
-    · exact absurd rfl hij
-    · change v 0 = v 1 at hv; rw [hv]; ring
-    · change v 1 = v 0 at hv; rw [hv]; ring
-    · exact absurd rfl hij
-  cont :=
-    ((α.continuous.comp (continuous_apply 0)).mul (β.continuous.comp (continuous_apply 1))).sub
-      ((α.continuous.comp (continuous_apply 1)).mul (β.continuous.comp (continuous_apply 0)))
-
-@[simp]
-theorem wedgePair_apply (α β : E →L[ℝ] ℝ) (v : Fin 2 → E) :
-    wedgePair α β v = α (v 0) * β (v 1) - α (v 1) * β (v 0) := rfl
-
 /-- The diagonal positive/Hermitian two-form `∑_k μ_k (dx_k ∧ dy_k)` in a complex basis `b`,
 whose Hermitian matrix is `diag(μ)`. -/
 def stdFormOfBasis {ι : Type*} [Fintype ι] (b : Basis ι ℂ E)
     [FiniteDimensional ℂ E] (μ : ι → ℝ) : E [⋀^Fin 2]→L[ℝ] ℝ :=
   ∑ k : ι, μ k •
-    wedgePair (Complex.reCLM.comp ((b.coord k).toContinuousLinearMap.restrictScalars ℝ))
-      (Complex.imCLM.comp ((b.coord k).toContinuousLinearMap.restrictScalars ℝ))
+    ContinuousAlternatingMap.wedge
+      (ContinuousAlternatingMap.ofSubsingleton ℝ E ℝ (0 : Fin 1)
+        (Complex.reCLM.comp ((b.coord k).toContinuousLinearMap.restrictScalars ℝ)))
+      (ContinuousAlternatingMap.ofSubsingleton ℝ E ℝ (0 : Fin 1)
+        (Complex.imCLM.comp ((b.coord k).toContinuousLinearMap.restrictScalars ℝ)))
 
 theorem stdFormOfBasis_apply {ι : Type*} [Fintype ι]
     [FiniteDimensional ℂ E] (b : Basis ι ℂ E) (μ : ι → ℝ) (u v : E) :
     stdFormOfBasis b μ ![u, v] =
       ∑ k : ι, μ k * ((b.repr u k).re * (b.repr v k).im - (b.repr u k).im * (b.repr v k).re) := by
-  simp only [stdFormOfBasis, ContinuousAlternatingMap.sum_apply,
-    ContinuousAlternatingMap.smul_apply, smul_eq_mul, wedgePair_apply,
+  simp only [stdFormOfBasis, sum_apply, smul_apply, smul_eq_mul,
+    ContinuousAlternatingMap.wedge_apply_one_one,
+    ContinuousAlternatingMap.ofSubsingleton_apply_apply,
     ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars',
     LinearMap.coe_toContinuousLinearMap', Complex.reCLM_apply, Complex.imCLM_apply,
-    Basis.coord_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
+    Basis.coord_apply, Matrix.cons_val_fin_one]
   refine Finset.sum_congr rfl fun k _ ↦ by ring
 
 theorem stdFormOfBasis_invariant {ι : Type*} [Fintype ι]
     [FiniteDimensional ℂ E] (b : Basis ι ℂ E) (μ : ι → ℝ) (u v : E) :
     stdFormOfBasis b μ ![Complex.I • u, Complex.I • v] = stdFormOfBasis b μ ![u, v] := by
-  simp only [stdFormOfBasis_apply, map_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul,
+  simp only [stdFormOfBasis_apply, map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
     Complex.mul_re, Complex.mul_im, Complex.I_re, Complex.I_im, zero_mul, one_mul, zero_sub,
     zero_add]
   refine Finset.sum_congr rfl fun k _ ↦ by ring
@@ -739,44 +695,38 @@ theorem hermMatrixOfForm_stdFormOfBasis {ι : Type*} [Fintype ι] [DecidableEq �
     hermMatrixOfForm b (stdFormOfBasis b μ) = Matrix.diagonal (fun k ↦ (μ k : ℂ)) := by
   ext α β
   rw [hermMatrixOfForm_apply, stdFormOfBasis_apply, stdFormOfBasis_apply]
-  simp only [Basis.repr_self, map_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul,
+  simp only [Basis.repr_self, map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
     Finsupp.single_apply, Matrix.diagonal_apply]
   by_cases h : α = β
   · subst h
     have h1 : ∑ k : ι, μ k *
-        ((if α = k then (1 : ℂ) else 0).re * (Complex.I * if α = k then 1 else 0).im -
-          (if α = k then (1 : ℂ) else 0).im * (Complex.I * if α = k then 1 else 0).re) = μ α := by
+        ((if k = α then (1 : ℂ) else 0).re * (Complex.I * if k = α then 1 else 0).im -
+          (if k = α then (1 : ℂ) else 0).im * (Complex.I * if k = α then 1 else 0).re) = μ α := by
       rw [Finset.sum_eq_single α]
       · simp
-      · intro k _ hk; simp [Ne.symm hk]
+      · intro k _ hk; simp [hk]
       · intro h; exact absurd (Finset.mem_univ α) h
     have h2 : ∑ k : ι, μ k *
-        ((if α = k then (1 : ℂ) else 0).re * (if α = k then (1 : ℂ) else 0).im -
-          (if α = k then (1 : ℂ) else 0).im * (if α = k then (1 : ℂ) else 0).re) = 0 := by
+        ((if k = α then (1 : ℂ) else 0).re * (if k = α then (1 : ℂ) else 0).im -
+          (if k = α then (1 : ℂ) else 0).im * (if k = α then (1 : ℂ) else 0).re) = 0 := by
       refine Finset.sum_eq_zero fun k _ ↦ ?_
-      by_cases hk : α = k <;> simp [hk]
+      by_cases hk : k = α <;> simp [hk]
     rw [h1, h2]; simp
   · have h1 : ∑ k : ι, μ k *
-        ((if α = k then (1 : ℂ) else 0).re * (Complex.I * if β = k then 1 else 0).im -
-          (if α = k then (1 : ℂ) else 0).im * (Complex.I * if β = k then 1 else 0).re) = 0 := by
+        ((if k = α then (1 : ℂ) else 0).re * (Complex.I * if k = β then 1 else 0).im -
+          (if k = α then (1 : ℂ) else 0).im * (Complex.I * if k = β then 1 else 0).re) = 0 := by
       refine Finset.sum_eq_zero fun k _ ↦ ?_
-      by_cases hαk : α = k
-      · subst hαk; simp [Ne.symm h]
+      by_cases hαk : k = α
+      · subst hαk; simp [h]
       · simp [hαk]
     have h2 : ∑ k : ι, μ k *
-        ((if α = k then (1 : ℂ) else 0).re * (if β = k then (1 : ℂ) else 0).im -
-          (if α = k then (1 : ℂ) else 0).im * (if β = k then (1 : ℂ) else 0).re) = 0 := by
+        ((if k = α then (1 : ℂ) else 0).re * (if k = β then (1 : ℂ) else 0).im -
+          (if k = α then (1 : ℂ) else 0).im * (if k = β then (1 : ℂ) else 0).re) = 0 := by
       refine Finset.sum_eq_zero fun k _ ↦ ?_
-      by_cases hαk : α = k
-      · subst hαk; simp [Ne.symm h]
+      by_cases hαk : k = α
+      · subst hαk; simp [h]
       · simp [hαk]
     rw [h1, h2]; simp [h]
-
-private lemma isHermitian_transpose {ι : Type*} {H : Matrix ι ι ℂ} (hH : H.IsHermitian) :
-    Hᵀ.IsHermitian := by
-  ext i j
-  have hji := congrArg (fun M : Matrix ι ι ℂ ↦ M j i) hH.eq
-  simpa [Matrix.conjTranspose_apply] using hji
 
 /-- Simultaneous diagonalization of a positive-definite Hermitian matrix `H₁` and a Hermitian matrix
 `H₂`: there exist an invertible matrix `P` and real eigenvalues `μ` such that
@@ -787,7 +737,7 @@ theorem exists_simultaneous_diag {ι : Type*} [Fintype ι] [DecidableEq ι]
       Pᵀ * H₁ * P.map star = 1 ∧ Pᵀ * H₂ * P.map star = Matrix.diagonal (fun i ↦ (μ i : ℂ)) := by
   have h1T : H₁ᵀ.PosDef := by
     rw [Matrix.posDef_iff_dotProduct_mulVec] at h1 ⊢
-    refine ⟨isHermitian_transpose h1.1, fun x hx ↦ ?_⟩
+    refine ⟨Matrix.isHermitian_transpose_iff.mpr h1.1, fun x hx ↦ ?_⟩
     have hx' : star x ≠ 0 := fun h ↦ hx (by simpa using congrArg star h)
     have hpos := h1.2 hx'
     have heq : star x ⬝ᵥ H₁ᵀ *ᵥ x = star (star x) ⬝ᵥ H₁ *ᵥ (star x) := by
@@ -833,7 +783,7 @@ theorem exists_simultaneous_diag {ι : Type*} [Fintype ι] [DecidableEq ι]
   let M : Matrix ι ι ℂ := Qᴴ * H₂ᵀ * Q
   have hM : M.IsHermitian := by
     change (Qᴴ * H₂ᵀ * Q)ᴴ = Qᴴ * H₂ᵀ * Q
-    have h2T : H₂ᵀᴴ = H₂ᵀ := (isHermitian_transpose h2).eq
+    have h2T : H₂ᵀᴴ = H₂ᵀ := (Matrix.isHermitian_transpose_iff.mpr h2).eq
     simp [Matrix.conjTranspose_mul, h2T, Matrix.mul_assoc]
   let U₂ : Matrix ι ι ℂ := (hM.eigenvectorUnitary : Matrix ι ι ℂ)
   let μ : ι → ℝ := hM.eigenvalues
@@ -841,7 +791,7 @@ theorem exists_simultaneous_diag {ι : Type*} [Fintype ι] [DecidableEq ι]
   let R : Matrix ι ι ℂ := Q * U₂
   have hR_unit : IsUnit R := hQ_unit.mul hU₂_unit
   have hU₂_mul : U₂ᴴ * U₂ = 1 :=
-    Matrix.mem_unitaryGroup_iff'.mp hM.eigenvectorUnitary.2
+    Matrix.mem_unitaryGroup_iff'.mp hM.eigenvectorUnitary.property
   have hR_H1 : Rᴴ * H₁ᵀ * R = 1 := by
     calc Rᴴ * H₁ᵀ * R = U₂ᴴ * (Qᴴ * H₁ᵀ * Q) * U₂ := by
           simp [R, Matrix.conjTranspose_mul, Matrix.mul_assoc]

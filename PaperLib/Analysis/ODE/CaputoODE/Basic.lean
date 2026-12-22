@@ -34,6 +34,12 @@ together with Diethelm's bidirectional Volterra integral equivalence.
   `PaperLib.ODE.isCaputoIVPSolOn_iff_volterra`, `PaperLib.ODE.isCaputoIVPSolIci_iff_volterra`:
   Caputo IVP solution predicates on $[t_0, T]$ and $[t_0, \infty)$ and Diethelm's bidirectional
   Volterra equivalence.
+
+## References
+
+* Shuvojit Mondal, Nandadulal Bairagi, *On the stability of fractional order Leslie-Gower type
+  model with non-monotone functional response of intermediate predator*, arXiv:2401.06734 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

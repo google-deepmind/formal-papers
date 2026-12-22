@@ -8,7 +8,7 @@ module
 public import PaperLib.Analysis.UnboundedOperator.Multiplication
 public import PaperLib.Analysis.UnboundedOperator.SpectralTheorem
 public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.HilbertBasis
-public import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreservingEquiv
+public import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Oscillator
@@ -49,6 +49,12 @@ estimates, and half-line $L^2$-energy equipartition for harmonic oscillator quas
 - `TauCeti.exists_even_eigenfunction_harmonicOscillator1D` and
   `TauCeti.exists_odd_eigenfunction_harmonicOscillator1D`: positive and negative `[Nontrivial]`
   eigenfunction and parity witnesses (`ψ₀` with eigenvalue `1` and `ψ₁` with eigenvalue `3`).
+
+## References
+
+* Won Sang Chung, Georg Junker, Luis M. Nieto, Hassan Hassanabadi, *A new time-dependent quantum
+  theory based on Tsallis' distribution*, arXiv:2505.05419 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -155,13 +161,13 @@ section HarmonicOscillator1D
 `j ↦ 2 * j + 1` via the Hermite Hilbert basis `hermiteHilbertBasis ℂ`. -/
 def harmonicOscillator1D :
     Lp ℂ 2 (volume : Measure ℝ) →ₗ.[ℂ] Lp ℂ 2 (volume : Measure ℝ) :=
-  LinearPMap.unitaryConj (hermiteHilbertBasis ℂ).repr.symm
-    (MeasureTheory.lpDiagonalOp fun j : ℕ ↦ ((2 * j + 1 : ℝ) : ℂ))
+  (MeasureTheory.lpDiagonalOp fun j : ℕ ↦ ((2 * j + 1 : ℝ) : ℂ)).conj
+    (hermiteHilbertBasis ℂ).repr.symm.toContinuousLinearEquiv.toLinearEquiv
 
 theorem harmonicOscillator1D_def :
     harmonicOscillator1D =
-      LinearPMap.unitaryConj (hermiteHilbertBasis ℂ).repr.symm
-        (MeasureTheory.lpDiagonalOp fun j : ℕ ↦ ((2 * j + 1 : ℝ) : ℂ)) := by
+      (MeasureTheory.lpDiagonalOp fun j : ℕ ↦ ((2 * j + 1 : ℝ) : ℂ)).conj
+        (hermiteHilbertBasis ℂ).repr.symm.toContinuousLinearEquiv.toLinearEquiv := by
   rfl
 
 /-- The 1D quantum harmonic oscillator `harmonicOscillator1D` is self-adjoint on `L²(ℝ; ℂ)`. -/
@@ -181,8 +187,9 @@ theorem harmonicOscillator1D_denseDomain :
 /-- Every Hermite function `hermiteFunctionLp ℂ j` lies in the domain of `harmonicOscillator1D`. -/
 theorem hermiteFunctionLp_mem_harmonicOscillator1D_domain (j : ℕ) :
     hermiteFunctionLp ℂ j ∈ harmonicOscillator1D.domain := by
-  rw [harmonicOscillator1D_def, LinearPMap.mem_unitaryConj_domain_iff,
-    LinearIsometryEquiv.symm_symm, hermiteHilbertBasis_repr_self]
+  rw [harmonicOscillator1D_def, LinearPMap.mem_conj_domain_iff]
+  change (hermiteHilbertBasis ℂ).repr (hermiteFunctionLp ℂ j) ∈ _
+  rw [hermiteHilbertBasis_repr_self]
   exact MeasureTheory.lpDiagonalOp_single_mem _ j 1
 
 /-- Every Hermite function `hermiteFunctionLp ℂ j` is an eigenfunction of `harmonicOscillator1D`
@@ -192,19 +199,23 @@ theorem harmonicOscillator1D_hermiteFunctionLp (j : ℕ) :
     harmonicOscillator1D ⟨hermiteFunctionLp ℂ j,
         hermiteFunctionLp_mem_harmonicOscillator1D_domain j⟩ =
       ((2 * j + 1 : ℝ) : ℂ) • hermiteFunctionLp ℂ j := by
-  change LinearPMap.unitaryConj (hermiteHilbertBasis ℂ).repr.symm
-      (MeasureTheory.lpDiagonalOp fun k : ℕ ↦ ((2 * k + 1 : ℝ) : ℂ))
+  change (MeasureTheory.lpDiagonalOp fun k : ℕ ↦ ((2 * k + 1 : ℝ) : ℂ)).conj
+      (hermiteHilbertBasis ℂ).repr.symm.toContinuousLinearEquiv.toLinearEquiv
       ⟨hermiteFunctionLp ℂ j, hermiteFunctionLp_mem_harmonicOscillator1D_domain j⟩ = _
-  rw [LinearPMap.unitaryConj_apply]
+  rw [LinearPMap.conj_apply]
   have harg :
-      (⟨((hermiteHilbertBasis ℂ).repr.symm).symm (hermiteFunctionLp ℂ j),
-          (LinearPMap.mem_unitaryConj_domain_iff.mp
+      (⟨(hermiteHilbertBasis ℂ).repr.symm.toContinuousLinearEquiv.toLinearEquiv.symm
+            (hermiteFunctionLp ℂ j),
+          (LinearPMap.mem_conj_domain_iff.mp
             (hermiteFunctionLp_mem_harmonicOscillator1D_domain j))⟩ :
         (MeasureTheory.lpDiagonalOp fun k : ℕ ↦ ((2 * k + 1 : ℝ) : ℂ)).domain) =
       ⟨lp.single 2 j (1 : ℂ), MeasureTheory.lpDiagonalOp_single_mem _ j 1⟩ := by
     apply Subtype.ext
-    simpa only [LinearIsometryEquiv.symm_symm] using hermiteHilbertBasis_repr_self (𝕜 := ℂ) j
-  rw [harg, MeasureTheory.lpDiagonalOp_single, map_smul, ← hermiteHilbertBasis_repr_self (𝕜 := ℂ) j,
+    exact hermiteHilbertBasis_repr_self (𝕜 := ℂ) j
+  rw [harg, MeasureTheory.lpDiagonalOp_single]
+  change (hermiteHilbertBasis ℂ).repr.symm
+      (((2 * j + 1 : ℝ) : ℂ) • lp.single 2 j (1 : ℂ)) = _
+  rw [map_smul, ← hermiteHilbertBasis_repr_self (𝕜 := ℂ) j,
     LinearIsometryEquiv.symm_apply_apply]
 
 /-- Hermite coordinate formula for `harmonicOscillator1D`:
@@ -221,10 +232,10 @@ theorem inner_hermiteFunctionLp_harmonicOscillator1D (f : harmonicOscillator1D.d
 theorem mem_harmonicOscillator1D_domain_iff_summable (f : Lp ℂ 2 (volume : Measure ℝ)) :
     f ∈ harmonicOscillator1D.domain ↔
       Summable fun j : ℕ ↦ (2 * j + 1 : ℝ) ^ 2 * ‖⟪hermiteFunctionLp ℂ j, f⟫_ℂ‖ ^ 2 := by
-  rw [harmonicOscillator1D_def, LinearPMap.mem_unitaryConj_domain_iff,
-    LinearIsometryEquiv.symm_symm, MeasureTheory.lpDiagonalOp_domain,
-    MeasureTheory.mem_lpDiagonalOpDomain_iff_summable]
+  rw [harmonicOscillator1D_def, LinearPMap.mem_conj_domain_iff,
+    MeasureTheory.lpDiagonalOp_domain, MeasureTheory.mem_lpDiagonalOpDomain_iff_summable]
   refine summable_congr fun j ↦ ?_
+  change ‖((2 * j + 1 : ℝ) : ℂ)‖ ^ 2 * ‖(hermiteHilbertBasis ℂ).repr f j‖ ^ 2 = _
   rw [hermiteHilbertBasis_repr_apply, Complex.norm_real, Real.norm_eq_abs, sq_abs]
 
 /-- Parseval norm-square formula for `harmonicOscillator1D`:
@@ -579,7 +590,7 @@ theorem harmonicOscillatorGroup_pi_div_two (f : Lp ℂ 2 (volume : Measure ℝ))
       Complex.exp (-(Complex.I * ((Real.pi / 2 : ℝ) : ℂ) * ((2 * j + 1 : ℝ) : ℂ))) =
         Complex.exp (-(Complex.I * ((Real.pi / 2 : ℝ) : ℂ))) *
           Complex.exp (-(Complex.I * (Real.pi : ℂ))) ^ j := by
-    rw [← Complex.exp_nat_mul, ← Complex.exp_add]
+    rw [← Complex.exp_natCast_mul, ← Complex.exp_add]
     congr 1
     push_cast
     ring

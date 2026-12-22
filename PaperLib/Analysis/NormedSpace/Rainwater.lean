@@ -11,7 +11,10 @@ import PaperLib.Topology.ContinuousMap.ExtremePoints
 import Mathlib.Analysis.Convex.KreinMilman
 import TauCeti.Analysis.LocallyConvex.WeakDual.Basic
 import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Discrete
 
 /-!
@@ -42,6 +45,11 @@ compact Hausdorff spaces, and provides non-norm-convergent and unbounded sharpne
 * `ZeroAtInftyContinuousMap.exists_forall_mem_extremePoints_tendsto_not_tendsto_toWeakSpace`:
   unbounded sequence in `C₀(ℕ, ℝ)` converging to `0` on every dual extreme point without converging
   weakly to `0`, witnessing sharpness of norm boundedness in Rainwater's theorem.
+
+## References
+
+* Armando W. Gutiérrez, Olavi Nevanlinna, *Metric functionals and weak convergence*,
+  arXiv:2506.04154 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -196,20 +204,20 @@ private lemma simonsObj_bounds {Z : Type*} {w : ℕ → Z → ℝ} {C : ℝ}
     (hC : ∀ n z, |w n z| ≤ C) [Nonempty Z] (k : ℕ) (U : Z → ℝ) (hU : ∀ z : Z, |U z| ≤ C) :
     (∀ q : { q : Finset ℕ × (ℕ → ℝ) // IsConvFrom k q.1 q.2 },
       BddAbove (Set.range (fun z : Z ↦
-        U z + (2 : ℝ) ^ (-(k : ℤ)) * evalConv w q.1.1 q.1.2 z))) ∧
+        U z + (2 : ℝ) ^ (-(k : ℤ)) * evalConv w q.val.1 q.val.2 z))) ∧
     BddBelow (Set.range (fun q : { q : Finset ℕ × (ℕ → ℝ) // IsConvFrom k q.1 q.2 } ↦
       sSup (Set.range (fun z : Z ↦
-        U z + (2 : ℝ) ^ (-(k : ℤ)) * evalConv w q.1.1 q.1.2 z)))) := by
+        U z + (2 : ℝ) ^ (-(k : ℤ)) * evalConv w q.val.1 q.val.2 z)))) := by
   have hbdd_z (q : { q : Finset ℕ × (ℕ → ℝ) // IsConvFrom k q.1 q.2 }) :
       BddAbove (Set.range (fun z : Z ↦
-        U z + (2 : ℝ) ^ (-(k : ℤ)) * evalConv w q.1.1 q.1.2 z)) := by
+        U z + (2 : ℝ) ^ (-(k : ℤ)) * evalConv w q.val.1 q.val.2 z)) := by
     refine ⟨C + C, ?_⟩
     rintro _ ⟨z, rfl⟩
-    exact (abs_le.1 (abs_add_two_zpow_evalConv_le hC hU q.2 z)).2
+    exact (abs_le.1 (abs_add_two_zpow_evalConv_le hC hU q.property z)).2
   refine ⟨hbdd_z, ⟨-C - C, ?_⟩⟩
   rintro _ ⟨q, rfl⟩
   obtain ⟨z₀⟩ := ‹Nonempty Z›
-  have h1 := (abs_le.1 (abs_add_two_zpow_evalConv_le hC hU q.2 z₀)).1
+  have h1 := (abs_le.1 (abs_add_two_zpow_evalConv_le hC hU q.property z₀)).1
   have hz₀ := le_csSup (hbdd_z q) ⟨z₀, rfl⟩
   linarith
 
@@ -220,14 +228,14 @@ private lemma exists_convStep {Z : Type*} (w : ℕ → Z → ℝ)
         sSup (Set.range (fun z : Z ↦ U z + (2 : ℝ) ^ (-(k : ℤ)) * evalConv w p.1 p.2 z)) <
           sInf (Set.range (fun q : { q : Finset ℕ × (ℕ → ℝ) // IsConvFrom k q.1 q.2 } ↦
             sSup (Set.range (fun z : Z ↦
-              U z + (2 : ℝ) ^ (-(k : ℤ)) * evalConv w q.1.1 q.1.2 z)))) + η := by
+              U z + (2 : ℝ) ^ (-(k : ℤ)) * evalConv w q.val.1 q.val.2 z)))) + η := by
   let Conv := { q : Finset ℕ × (ℕ → ℝ) // IsConvFrom k q.1 q.2 }
   let obj : Conv → ℝ := fun q ↦
-    sSup (Set.range (fun z : Z ↦ U z + (2 : ℝ) ^ (-(k : ℤ)) * evalConv w q.1.1 q.1.2 z))
+    sSup (Set.range (fun z : Z ↦ U z + (2 : ℝ) ^ (-(k : ℤ)) * evalConv w q.val.1 q.val.2 z))
   have hConv_ne : Nonempty Conv := ⟨⟨({k}, fun n ↦ if n = k then 1 else 0), isConvFrom_single k⟩⟩
   have hlt : sInf (Set.range obj) < sInf (Set.range obj) + η := lt_add_of_pos_right _ hη
   obtain ⟨r, ⟨q, rfl⟩, hq⟩ := exists_lt_of_csInf_lt (Set.range_nonempty obj) hlt
-  exact ⟨q.1, q.2, hq⟩
+  exact ⟨q.val, q.property, hq⟩
 
 private noncomputable def chooseConvStep {Z : Type*} (w : ℕ → Z → ℝ)
     (k : ℕ) (U : Z → ℝ) (η : ℝ) (hη : 0 < η) :
@@ -236,7 +244,7 @@ private noncomputable def chooseConvStep {Z : Type*} (w : ℕ → Z → ℝ)
         sSup (Set.range (fun z : Z ↦ U z + (2 : ℝ) ^ (-(k : ℤ)) * evalConv w p.1 p.2 z)) <
           sInf (Set.range (fun q : { q : Finset ℕ × (ℕ → ℝ) // IsConvFrom k q.1 q.2 } ↦
             sSup (Set.range (fun z : Z ↦
-              U z + (2 : ℝ) ^ (-(k : ℤ)) * evalConv w q.1.1 q.1.2 z)))) + η } :=
+              U z + (2 : ℝ) ^ (-(k : ℤ)) * evalConv w q.val.1 q.val.2 z)))) + η } :=
   let h := exists_convStep w k U η hη
   ⟨Classical.choose h, Classical.choose_spec h⟩
 
@@ -313,13 +321,13 @@ private lemma simons_tail_conv {Z : Type*} (w : ℕ → Z → ℝ) (U : ℕ → 
         ∀ z : Z, U k z + (2 : ℝ) ^ (-(k : ℤ)) * evalConv w s' α' z =
           U (k + d) z + (2 : ℝ) ^ (-((k + d : ℕ) : ℤ)) * evalConv w (s (k + d)) (α (k + d)) z := by
   let μ : Option (Fin d) → ℝ := fun
-    | some m => (2 : ℝ) ^ (-((m.1 + 1 : ℕ) : ℤ))
+    | some m => (2 : ℝ) ^ (-((m.val + 1 : ℕ) : ℤ))
     | none => (2 : ℝ) ^ (-(d : ℤ))
   let sFam : Option (Fin d) → Finset ℕ := fun
-    | some m => s (k + m.1)
+    | some m => s (k + m.val)
     | none => s (k + d)
   let αFam : Option (Fin d) → ℕ → ℝ := fun
-    | some m => α (k + m.1)
+    | some m => α (k + m.val)
     | none => α (k + d)
   have hμ0 : ∀ i ∈ (Finset.univ : Finset (Option (Fin d))), 0 ≤ μ i := fun i _ ↦ by
     cases i <;> exact zpow_nonneg (by norm_num) _
@@ -333,7 +341,7 @@ private lemma simons_tail_conv {Z : Type*} (w : ℕ → Z → ℝ) (U : ℕ → 
   have hαFam : ∀ i ∈ (Finset.univ : Finset (Option (Fin d))), IsConvFrom k (sFam i) (αFam i) := by
     intro i _
     cases i with
-    | some m => exact isConvFrom_mono (by omega) (hq (k + m.1))
+    | some m => exact isConvFrom_mono (by omega) (hq (k + m.val))
     | none => exact isConvFrom_mono (by omega) (hq (k + d))
   obtain ⟨hcomb, heval⟩ := isConvFrom_biUnion Finset.univ hμ0 hμ1 hαFam
   refine ⟨_, _, hcomb, fun z ↦ ?_⟩
@@ -527,25 +535,27 @@ theorem simons_inequality
   let step : ∀ k : ℕ, State k := Nat.rec
     ⟨0, fun z ↦ by simp⟩
     (fun k U ↦
-      let q := chooseConvStep w k U.1 (η k) (hη_pos k)
-      ⟨fun z ↦ U.1 z + (2 : ℝ) ^ (-((k + 1 : ℕ) : ℤ)) * evalConv w q.1.1 q.1.2 z, fun z ↦ by
+      let q := chooseConvStep w k U.val (η k) (hη_pos k)
+      ⟨fun z ↦ U.val z + (2 : ℝ) ^ (-((k + 1 : ℕ) : ℤ)) * evalConv w q.val.1 q.val.2 z, fun z ↦ by
         have h2pos : (0 : ℝ) ≤ (2 : ℝ) ^ (-((k + 1 : ℕ) : ℤ)) := zpow_nonneg (by norm_num) _
         calc
-          |U.1 z + (2 : ℝ) ^ (-((k + 1 : ℕ) : ℤ)) * evalConv w q.1.1 q.1.2 z|
-              ≤ |U.1 z| + (2 : ℝ) ^ (-((k + 1 : ℕ) : ℤ)) * |evalConv w q.1.1 q.1.2 z| := by
+          |U.val z + (2 : ℝ) ^ (-((k + 1 : ℕ) : ℤ)) * evalConv w q.val.1 q.val.2 z|
+              ≤ |U.val z| + (2 : ℝ) ^ (-((k + 1 : ℕ) : ℤ)) * |evalConv w q.val.1 q.val.2 z| := by
                 simpa only [abs_mul, abs_of_nonneg h2pos] using
-                  abs_add_le (U.1 z) ((2 : ℝ) ^ (-((k + 1 : ℕ) : ℤ)) * evalConv w q.1.1 q.1.2 z)
+                  abs_add_le (U.val z)
+                    ((2 : ℝ) ^ (-((k + 1 : ℕ) : ℤ)) * evalConv w q.val.1 q.val.2 z)
           _ ≤ (1 - (2 : ℝ) ^ (-(k : ℤ))) * C + (2 : ℝ) ^ (-((k + 1 : ℕ) : ℤ)) * C :=
-              add_le_add (U.2 z) (mul_le_mul_of_nonneg_left (abs_evalConv_le hC q.2.1 z) h2pos)
+              add_le_add (U.property z)
+                (mul_le_mul_of_nonneg_left (abs_evalConv_le hC q.property.1 z) h2pos)
           _ = (1 - (2 : ℝ) ^ (-((k + 1 : ℕ) : ℤ))) * C := by
               rw [two_zpow_eq_two_mul k]; ring⟩)
-  let U : ℕ → Z → ℝ := fun k ↦ (step k).1
-  have hUk_bound (k : ℕ) (z : Z) : |U k z| ≤ C := ((step k).2 z).trans <|
+  let U : ℕ → Z → ℝ := fun k ↦ (step k).val
+  have hUk_bound (k : ℕ) (z : Z) : |U k z| ≤ C := ((step k).property z).trans <|
     mul_le_of_le_one_left hC0 (sub_le_self _ (zpow_nonneg (by norm_num) _))
   let q := fun k ↦ chooseConvStep w k (U k) (η k) (hη_pos k)
-  let s : ℕ → Finset ℕ := fun k ↦ (q k).1.1
-  let α : ℕ → ℕ → ℝ := fun k ↦ (q k).1.2
-  have hq_conv (k : ℕ) : IsConvFrom k (s k) (α k) := (q k).2.1
+  let s : ℕ → Finset ℕ := fun k ↦ (q k).val.1
+  let α : ℕ → ℕ → ℝ := fun k ↦ (q k).val.2
+  have hq_conv (k : ℕ) : IsConvFrom k (s k) (α k) := (q k).property.1
   have hU_zero (z : Z) : U 0 z = 0 := rfl
   have hU_succ (k : ℕ) (z : Z) :
       U (k + 1) z = U k z + (2 : ℝ) ^ (-((k + 1 : ℕ) : ℤ)) * evalConv w (s k) (α k) z := rfl
@@ -595,7 +605,7 @@ theorem simons_inequality
       U k z + (2 : ℝ) ^ (-(k : ℤ)) * evalConv w (s k) (α k) z ≤ M + η k := by
     let objFun := fun q' : { q' : Finset ℕ × (ℕ → ℝ) // IsConvFrom k q'.1 q'.2 } ↦
       sSup (Set.range (fun z' : Z ↦
-        U k z' + (2 : ℝ) ^ (-(k : ℤ)) * evalConv w q'.1.1 q'.1.2 z'))
+        U k z' + (2 : ℝ) ^ (-(k : ℤ)) * evalConv w q'.val.1 q'.val.2 z'))
     have hbounds := simonsObj_bounds hC k (U k) (hUk_bound k)
     have hinf_le : sInf (Set.range objFun) ≤ M := by
       have hbound_d (d : ℕ) :
@@ -611,7 +621,7 @@ theorem simons_inequality
       exact ge_of_tendsto (tendsto_add_two_mul_two_zpow_const M C k)
         (Eventually.of_forall hbound_d)
     have hz_le := le_csSup (hbounds.1 ⟨(s k, α k), hq_conv k⟩) ⟨z, rfl⟩
-    have hq_lt := (q k).2.2.le
+    have hq_lt := (q k).property.2.le
     linarith
   have hUk_le := simons_U_upper w U s α M ε hε hU_zero hU_succ hstep_sup
   have hlim_lt : Filter.limsup (fun n ↦ (w n b : EReal)) Filter.atTop <
@@ -768,7 +778,7 @@ private lemma weakDual_closedBall_attains_tsum {E : Type*} [SeminormedAddCommGro
     | zero => simp only [Finset.range_zero, Finset.sum_empty]; exact continuous_const
     | succ N ih =>
       simp only [Finset.sum_range_succ]
-      exact ih.add (continuous_const.mul (WeakDual.eval_continuous (y N)))
+      exact ih.add (continuous_const.mul (WeakDual.continuous_eval continuous_id (y N)))
   have hF_cont : ContinuousOn F K :=
     hF_unif.continuousOn (Eventually.of_forall fun N ↦ (hpart_cont N).continuousOn).frequently
   exact exists_mem_extremePoints_isMaxOn_of_continuousOn
@@ -832,27 +842,27 @@ theorem tendsto_toWeakSpace_of_forall_mem_extremePoints_real {u : ℕ → E}
       WeakDual.toStrongDual ⁻¹' Metric.closedBall (0 : StrongDual ℝ E) 1
     let Z := K
     let B : Set Z := Subtype.val ⁻¹' K.extremePoints ℝ
-    let w : ℕ → Z → ℝ := fun n z ↦ z.1 (u (φ n) - x)
+    let w : ℕ → Z → ℝ := fun n z ↦ z.val (u (φ n) - x)
     obtain ⟨R, hR⟩ := isBounded_iff_forall_norm_le.1 hbdd
     let C : ℝ := R + ‖x‖
     have hux_bound (n : ℕ) : ‖u (φ n) - x‖ ≤ C :=
       (norm_sub_le (u (φ n)) x).trans (add_le_add (hR _ (mem_range_self _)) le_rfl)
     have hbound : ∃ C' : ℝ, ∀ n z, |w n z| ≤ C' := ⟨C, fun n z ↦ by
-      have hz_norm : ‖WeakDual.toStrongDual z.1‖ ≤ 1 := mem_closedBall_zero_iff.1 z.2
+      have hz_norm : ‖WeakDual.toStrongDual z.val‖ ≤ 1 := mem_closedBall_zero_iff.1 z.property
       calc
-        |w n z| = ‖(WeakDual.toStrongDual z.1) (u (φ n) - x)‖ := rfl
-        _ ≤ ‖WeakDual.toStrongDual z.1‖ * ‖u (φ n) - x‖ :=
-            (WeakDual.toStrongDual z.1).le_opNorm _
+        |w n z| = ‖(WeakDual.toStrongDual z.val) (u (φ n) - x)‖ := rfl
+        _ ≤ ‖WeakDual.toStrongDual z.val‖ * ‖u (φ n) - x‖ :=
+            (WeakDual.toStrongDual z.val).le_opNorm _
         _ ≤ 1 * C := mul_le_mul hz_norm (hux_bound n) (norm_nonneg _) zero_le_one
         _ = C := one_mul C⟩
     have hattain : ∀ t : ℕ → ℝ, (∀ n, 0 ≤ t n) → Summable t → (∑' n, t n) = 1 →
         ∃ b ∈ B, ∀ z : Z, (∑' n, t n * w n z) ≤ ∑' n, t n * w n b := by
       intro t ht0 htsum _
       obtain ⟨e, he_ext, he_max⟩ := weakDual_closedBall_attains_tsum hux_bound ht0 htsum
-      exact ⟨⟨e, he_ext.1⟩, he_ext, fun z ↦ he_max z.1 z.2⟩
+      exact ⟨⟨e, he_ext.1⟩, he_ext, fun z ↦ he_max z.val z.property⟩
     let z₀ : Z := ⟨StrongDual.toWeakDual g₀, mem_closedBall_zero_iff.2 hg₀_norm⟩
     obtain ⟨p, hpB, hp_lt⟩ := lt_limsup_of_forall_le_simons hbound hattain hδ (z₀ := z₀) hφ
-    have hp_strong : WeakDual.toStrongDual p.1 ∈
+    have hp_strong : WeakDual.toStrongDual p.val ∈
         Set.extremePoints ℝ (Metric.closedBall (0 : StrongDual ℝ E) 1) := by
       have himg : WeakDual.toStrongDual '' K.extremePoints ℝ =
           Set.extremePoints ℝ (Metric.closedBall (0 : StrongDual ℝ E) 1) := by
@@ -860,12 +870,12 @@ theorem tendsto_toWeakSpace_of_forall_mem_extremePoints_real {u : ℕ → E}
         congr 1
         exact WeakDual.toStrongDual.toEquiv.image_preimage _
       rw [← himg]
-      exact ⟨p.1, hpB, rfl⟩
+      exact ⟨p.val, hpB, rfl⟩
     have hp_tend := hext _ hp_strong
     have hp_sub : Filter.Tendsto (fun n ↦ w n p) Filter.atTop (𝓝 0) := by
-      have hsub : Filter.Tendsto (fun n ↦ p.1 (u n - x)) Filter.atTop (𝓝 0) := by
+      have hsub : Filter.Tendsto (fun n ↦ p.val (u n - x)) Filter.atTop (𝓝 0) := by
         simpa only [WeakDual.toStrongDual_apply, map_sub, sub_self] using
-          hp_tend.sub_const ((WeakDual.toStrongDual p.1) x)
+          hp_tend.sub_const ((WeakDual.toStrongDual p.val) x)
       exact hsub.comp hφ_mono.tendsto_atTop
     have hp_ereal : Filter.Tendsto (fun n ↦ (w n p : EReal)) Filter.atTop (𝓝 (0 : EReal)) :=
       ((EReal.continuous_coe_iff.2 continuous_id).tendsto 0).comp hp_sub
@@ -1002,10 +1012,10 @@ theorem exists_isBounded_tendsto_toWeakSpace_not_tendsto_Icc :
         (𝓝 (toWeakSpace ℝ C(Set.Icc (0 : ℝ) 1, ℝ) 0)) ∧
       ¬ Filter.Tendsto u Filter.atTop (𝓝 0) := by
   let u : ℕ → C(Set.Icc (0 : ℝ) 1, ℝ) := fun n ↦
-    ⟨fun t ↦ max 0 (1 - |((n : ℝ) + 1) * t.1 - 1|), by fun_prop⟩
+    ⟨fun t ↦ max 0 (1 - |((n : ℝ) + 1) * t.val - 1|), by fun_prop⟩
   have hu_le (n : ℕ) (t : Set.Icc (0 : ℝ) 1) : 0 ≤ u n t ∧ u n t ≤ 1 := by
     refine ⟨le_max_left _ _, max_le zero_le_one ?_⟩
-    linarith [abs_nonneg (((n : ℝ) + 1) * t.1 - 1)]
+    linarith [abs_nonneg (((n : ℝ) + 1) * t.val - 1)]
   have hu_norm_le (n : ℕ) : ‖u n‖ ≤ 1 := by
     rw [ContinuousMap.norm_le _ zero_le_one]
     intro t
@@ -1017,20 +1027,20 @@ theorem exists_isBounded_tendsto_toWeakSpace_not_tendsto_Icc :
     rintro _ ⟨n, rfl⟩
     exact hu_norm_le n
   have hpt (t : Set.Icc (0 : ℝ) 1) : Filter.Tendsto (fun n ↦ u n t) Filter.atTop (𝓝 0) := by
-    rcases eq_or_lt_of_le t.2.1 with ht0 | ht_pos
+    rcases eq_or_lt_of_le t.property.1 with ht0 | ht_pos
     · have hzero (n : ℕ) : u n t = 0 := by
         simp [u, ← ht0]
       simp only [hzero]
       exact tendsto_const_nhds
-    · obtain ⟨N, hN⟩ := exists_nat_gt (2 / t.1)
+    · obtain ⟨N, hN⟩ := exists_nat_gt (2 / t.val)
       have hev : ∀ᶠ n in Filter.atTop, u n t = 0 := by
         rw [Filter.eventually_atTop]
         refine ⟨N, fun n hn ↦ ?_⟩
         have hn' : (N : ℝ) ≤ n := by exact_mod_cast hn
-        have hmul : 2 ≤ ((n : ℝ) + 1) * t.1 := by
-          have h1 : 2 / t.1 < (n : ℝ) + 1 := hN.trans_le (by linarith)
+        have hmul : 2 ≤ ((n : ℝ) + 1) * t.val := by
+          have h1 : 2 / t.val < (n : ℝ) + 1 := hN.trans_le (by linarith)
           exact ((div_lt_iff₀ ht_pos).1 h1).le
-        have habs : 1 ≤ |((n : ℝ) + 1) * t.1 - 1| := by
+        have habs : 1 ≤ |((n : ℝ) + 1) * t.val - 1| := by
           rw [abs_of_nonneg (by linarith)]
           linarith
         exact max_eq_left (by linarith)

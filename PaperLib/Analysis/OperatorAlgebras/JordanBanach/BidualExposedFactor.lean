@@ -292,76 +292,76 @@ section FactorCompressAlgebra
 variable {A : Type*} [JBAlgebra A] {z : Bidual A} {hz : IsCentralProj z}
 
 @[ext]
-theorem ext {x y : FactorCompress A z hz} (h : x.1 = y.1) : x = y := by
+theorem ext {x y : FactorCompress A z hz} (h : x.val = y.val) : x = y := by
   cases x; cases y; simp only at h; subst h; rfl
 
 instance instOne : One (FactorCompress A z hz) := ⟨⟨z, hz.1⟩⟩
 
 instance instMul : Mul (FactorCompress A z hz) :=
-  ⟨fun x y ↦ ⟨x.1 * y.1, by rw [hz.2, x.2]⟩⟩
+  ⟨fun x y ↦ ⟨x.val * y.val, by rw [hz.2, x.mul_val]⟩⟩
 
 instance instNormedAddCommGroup : NormedAddCommGroup (FactorCompress A z hz) where
   zero := ⟨0, mul_zero z⟩
-  add x y := ⟨x.1 + y.1, by rw [mul_add, x.2, y.2]⟩
-  neg x := ⟨-x.1, by rw [mul_neg, x.2]⟩
-  sub x y := ⟨x.1 - y.1, by rw [mul_sub, x.2, y.2]⟩
-  nsmul n x := ⟨n • x.1, by rw [← Nat.cast_smul_eq_nsmul ℝ, mul_smul_comm, x.2]⟩
-  zsmul n x := ⟨n • x.1, by rw [← Int.cast_smul_eq_zsmul ℝ, mul_smul_comm, x.2]⟩
-  add_assoc x y w := ext (add_assoc x.1 y.1 w.1)
-  zero_add x := ext (zero_add x.1)
-  add_zero x := ext (add_zero x.1)
-  nsmul_zero x := ext (zero_nsmul x.1)
-  nsmul_succ n x := ext (succ_nsmul x.1 n)
-  zsmul_zero' x := ext (zero_zsmul x.1)
+  add x y := ⟨x.val + y.val, by rw [mul_add, x.mul_val, y.mul_val]⟩
+  neg x := ⟨-x.val, by rw [mul_neg, x.mul_val]⟩
+  sub x y := ⟨x.val - y.val, by rw [mul_sub, x.mul_val, y.mul_val]⟩
+  nsmul n x := ⟨n • x.val, by rw [← Nat.cast_smul_eq_nsmul ℝ, mul_smul_comm, x.mul_val]⟩
+  zsmul n x := ⟨n • x.val, by rw [← Int.cast_smul_eq_zsmul ℝ, mul_smul_comm, x.mul_val]⟩
+  add_assoc x y w := ext (add_assoc x.val y.val w.val)
+  zero_add x := ext (zero_add x.val)
+  add_zero x := ext (add_zero x.val)
+  nsmul_zero x := ext (zero_nsmul x.val)
+  nsmul_succ n x := ext (succ_nsmul x.val n)
+  zsmul_zero' x := ext (zero_zsmul x.val)
   zsmul_succ' n x := ext (by
-    change ((n.succ : ℤ) • x.1) = (n : ℤ) • x.1 + x.1
+    change ((n.succ : ℤ) • x.val) = (n : ℤ) • x.val + x.val
     rw [Nat.cast_succ, add_zsmul, one_zsmul])
   zsmul_neg' n x := ext (by
-    change (Int.negSucc n • x.1) = -(((n + 1 : ℕ) : ℤ) • x.1)
+    change (Int.negSucc n • x.val) = -(((n + 1 : ℕ) : ℤ) • x.val)
     rw [Int.negSucc_eq, neg_zsmul, Nat.cast_add, Nat.cast_one])
-  neg_add_cancel x := ext (neg_add_cancel x.1)
-  add_comm x y := ext (add_comm x.1 y.1)
-  sub_eq_add_neg x y := ext (sub_eq_add_neg x.1 y.1)
-  norm x := ‖x.1‖
-  dist x y := dist x.1 y.1
-  edist x y := edist x.1 y.1
-  dist_self x := dist_self x.1
-  dist_comm x y := dist_comm x.1 y.1
-  dist_triangle x y w := dist_triangle x.1 y.1 w.1
-  edist_dist x y := edist_dist x.1 y.1
+  neg_add_cancel x := ext (neg_add_cancel x.val)
+  add_comm x y := ext (add_comm x.val y.val)
+  sub_eq_add_neg x y := ext (sub_eq_add_neg x.val y.val)
+  norm x := ‖x.val‖
+  dist x y := dist x.val y.val
+  edist x y := edist x.val y.val
+  dist_self x := dist_self x.val
+  dist_comm x y := dist_comm x.val y.val
+  dist_triangle x y w := dist_triangle x.val y.val w.val
+  edist_dist x y := edist_dist x.val y.val
   eq_of_dist_eq_zero h := ext (eq_of_dist_eq_zero h)
   dist_eq x y := by
-    change dist x.1 y.1 = ‖-x.1 + y.1‖
+    change dist x.val y.val = ‖-x.val + y.val‖
     rw [dist_eq_norm, norm_sub_rev, sub_eq_add_neg, add_comm]
 
 instance instNormedSpace : NormedSpace ℝ (FactorCompress A z hz) where
-  smul r x := ⟨r • x.1, by rw [mul_smul_comm, x.2]⟩
-  one_smul x := ext (one_smul ℝ x.1)
-  mul_smul r s x := ext (mul_smul r s x.1)
+  smul r x := ⟨r • x.val, by rw [mul_smul_comm, x.mul_val]⟩
+  one_smul x := ext (one_smul ℝ x.val)
+  mul_smul r s x := ext (mul_smul r s x.val)
   smul_zero r := ext (smul_zero r)
-  smul_add r x y := ext (smul_add r x.1 y.1)
-  add_smul r s x := ext (add_smul r s x.1)
-  zero_smul x := ext (zero_smul ℝ x.1)
-  norm_smul_le r x := norm_smul_le r x.1
+  smul_add r x y := ext (smul_add r x.val y.val)
+  add_smul r s x := ext (add_smul r s x.val)
+  zero_smul x := ext (zero_smul ℝ x.val)
+  norm_smul_le r x := norm_smul_le r x.val
 
 @[simp] theorem val_zero : (0 : FactorCompress A z hz).val = 0 := rfl
 
 @[simp] theorem val_one : (1 : FactorCompress A z hz).val = z := rfl
 
-@[simp] theorem val_add (x y : FactorCompress A z hz) : (x + y).1 = x.1 + y.1 := rfl
+@[simp] theorem val_add (x y : FactorCompress A z hz) : (x + y).val = x.val + y.val := rfl
 
-@[simp] theorem val_neg (x : FactorCompress A z hz) : (-x).1 = -x.1 := rfl
+@[simp] theorem val_neg (x : FactorCompress A z hz) : (-x).val = -x.val := rfl
 
-@[simp] theorem val_sub (x y : FactorCompress A z hz) : (x - y).1 = x.1 - y.1 := rfl
+@[simp] theorem val_sub (x y : FactorCompress A z hz) : (x - y).val = x.val - y.val := rfl
 
-@[simp] theorem val_smul (r : ℝ) (x : FactorCompress A z hz) : (r • x).1 = r • x.1 := rfl
+@[simp] theorem val_smul (r : ℝ) (x : FactorCompress A z hz) : (r • x).val = r • x.val := rfl
 
-@[simp] theorem val_mul (x y : FactorCompress A z hz) : (x * y).1 = x.1 * y.1 := rfl
+@[simp] theorem val_mul (x y : FactorCompress A z hz) : (x * y).val = x.val * y.val := rfl
 
-theorem norm_def (x : FactorCompress A z hz) : ‖x‖ = ‖x.1‖ := rfl
+theorem norm_def (x : FactorCompress A z hz) : ‖x‖ = ‖x.val‖ := rfl
 
 theorem val_sum {ι : Type*} (s : Finset ι) (f : ι → FactorCompress A z hz) :
-    (∑ i ∈ s, f i).1 = ∑ i ∈ s, (f i).1 := by
+    (∑ i ∈ s, f i).val = ∑ i ∈ s, (f i).val := by
   classical
   induction s using Finset.induction_on with
   | empty => simp
@@ -379,56 +379,56 @@ instance instCompleteSpace : CompleteSpace (FactorCompress A z hz) := by
   have hrange : Set.range (FactorCompress.val : FactorCompress A z hz → Bidual A) =
       {φ : Bidual A | z * φ = φ} := by
     ext φ
-    exact ⟨fun ⟨x, hx⟩ ↦ hx ▸ x.2, fun h ↦ ⟨⟨φ, h⟩, rfl⟩⟩
+    exact ⟨fun ⟨x, hx⟩ ↦ hx ▸ x.mul_val, fun h ↦ ⟨⟨φ, h⟩, rfl⟩⟩
   exact (completeSpace_iff_isComplete_range hisom.isUniformInducing).mpr
     (hrange.symm ▸ hcl.isComplete)
 
 instance instNonAssocCommRing : NonAssocCommRing (FactorCompress A z hz) where
-  mul_comm x y := ext (mul_comm x.1 y.1)
-  one_mul x := ext x.2
-  mul_one x := ext (by rw [val_mul, val_one, mul_comm, x.2])
-  left_distrib x y w := ext (left_distrib x.1 y.1 w.1)
-  right_distrib x y w := ext (right_distrib x.1 y.1 w.1)
-  zero_mul x := ext (zero_mul x.1)
-  mul_zero x := ext (mul_zero x.1)
+  mul_comm x y := ext (mul_comm x.val y.val)
+  one_mul x := ext x.mul_val
+  mul_one x := ext (by rw [val_mul, val_one, mul_comm, x.mul_val])
+  left_distrib x y w := ext (left_distrib x.val y.val w.val)
+  right_distrib x y w := ext (right_distrib x.val y.val w.val)
+  zero_mul x := ext (zero_mul x.val)
+  mul_zero x := ext (mul_zero x.val)
 
 instance instSMulCommClass : SMulCommClass ℝ (FactorCompress A z hz) (FactorCompress A z hz) where
-  smul_comm r x y := ext (mul_smul_comm r x.1 y.1).symm
+  smul_comm r x y := ext (mul_smul_comm r x.val y.val).symm
 
 instance instIsScalarTower : IsScalarTower ℝ (FactorCompress A z hz) (FactorCompress A z hz) where
-  smul_assoc r x y := ext (smul_mul_assoc r x.1 y.1)
+  smul_assoc r x y := ext (smul_mul_assoc r x.val y.val)
 
 instance instIsCommJordan : IsCommJordan (FactorCompress A z hz) where
-  lmul_comm_rmul_rmul x y := ext (IsCommJordan.lmul_comm_rmul_rmul x.1 y.1)
+  lmul_comm_rmul_rmul x y := ext (IsCommJordan.lmul_comm_rmul_rmul x.val y.val)
 
 instance instJordanBanachAlgebra : JordanBanachAlgebra ℝ (FactorCompress A z hz) where
   lmul_comm_rmul_rmul := instIsCommJordan.lmul_comm_rmul_rmul
   norm_mul_le x y := by
     rw [norm_def, norm_def, norm_def, val_mul]
-    exact JordanBanachAlgebra.norm_mul_le (𝕜 := ℝ) x.1 y.1
+    exact JordanBanachAlgebra.norm_mul_le (𝕜 := ℝ) x.val y.val
 
 instance instJBAlgebra : JBAlgebra (FactorCompress A z hz) where
   norm_mul_self x := by
     rw [norm_def, norm_def, val_mul]
-    exact JBAlgebra.norm_mul_self x.1
+    exact JBAlgebra.norm_mul_self x.val
   norm_mul_self_le_add x y := by
     rw [norm_def, norm_def, val_add, val_mul, val_mul]
-    exact JBAlgebra.norm_mul_self_le_add x.1 y.1
+    exact JBAlgebra.norm_mul_self_le_add x.val y.val
 
 theorem val_quadOp (x y : FactorCompress A z hz) :
-    (CommJordan.quadOp ℝ x y).1 = CommJordan.quadOp ℝ x.1 y.1 := by
+    (CommJordan.quadOp ℝ x y).val = CommJordan.quadOp ℝ x.val y.val := by
   rw [CommJordan.quadOp_apply, CommJordan.quadOp_apply]; rfl
 
-theorem isPos_iff (x : FactorCompress A z hz) : IsPos x ↔ IsPos x.1 := by
-  refine ⟨fun ⟨y, hy⟩ ↦ ⟨y.1, by rw [← val_mul]; exact congrArg FactorCompress.val hy⟩,
+theorem isPos_iff (x : FactorCompress A z hz) : IsPos x ↔ IsPos x.val := by
+  refine ⟨fun ⟨y, hy⟩ ↦ ⟨y.val, by rw [← val_mul]; exact congrArg FactorCompress.val hy⟩,
     fun ⟨φ, hφ⟩ ↦ ?_⟩
   refine ⟨⟨z * φ, by rw [hz.2, hz.1]⟩, ext ?_⟩
   rw [val_mul]
-  change x.1 = (z * φ) * (z * φ)
+  change x.val = (z * φ) * (z * φ)
   have h1 : (z * φ) * (z * φ) = z * (φ * (z * φ)) := (hz.2 φ (z * φ)).symm
   have h2 : φ * (z * φ) = z * (φ * φ) := by
     rw [mul_comm φ (z * φ), ← hz.2 φ φ]
-  rw [h1, h2, hz.2 z (φ * φ), hz.1, ← hφ, x.2]
+  rw [h1, h2, hz.2 z (φ * φ), hz.1, ← hφ, x.mul_val]
 
 end FactorCompressAlgebra
 
@@ -461,7 +461,7 @@ section FactorCompressTheorems
 variable {A : Type*} [JBAlgebra A] {z : Bidual A} {hz : IsCentralProj z}
 
 @[simp]
-theorem factorHom_val (a : A) : (factorHom A hz a).1 = z * toBidual A a := rfl
+theorem factorHom_val (a : A) : (factorHom A hz a).val = z * toBidual A a := rfl
 
 /-- Monotone completeness inside `FactorCompress A z hz` for bounded upward-directed sets of
 projections, transferring idempotency and orthogonal annihilation to the supremum. -/
@@ -478,13 +478,13 @@ theorem exists_monotone_sup_proj {S : Set (FactorCompress A z hz)} (hne : S.None
   have hdir' : DirectedOn (fun x y : Bidual A ↦ IsPos (y - x)) S' := by
     rintro _ ⟨p, hp, rfl⟩ _ ⟨q, hq, rfl⟩
     obtain ⟨r, hr, hp1, hq1⟩ := hdir p hp q hq
-    exact ⟨r.1, ⟨r, hr, rfl⟩, (isPos_iff _).mp hp1, (isPos_iff _).mp hq1⟩
+    exact ⟨r.val, ⟨r, hr, rfl⟩, (isPos_iff _).mp hp1, (isPos_iff _).mp hq1⟩
   have hbdd' : ∀ x ∈ S', ‖x‖ ≤ 1 := by
     rintro _ ⟨p, hp, rfl⟩
-    have hsq := JBAlgebra.norm_mul_self p.1
-    have hp1 : p.1 * p.1 = p.1 := congrArg FactorCompress.val (hproj p hp)
+    have hsq := JBAlgebra.norm_mul_self p.val
+    have hp1 : p.val * p.val = p.val := congrArg FactorCompress.val (hproj p hp)
     rw [hp1] at hsq
-    nlinarith [norm_nonneg p.1]
+    nlinarith [norm_nonneg p.val]
   obtain ⟨s₀, hub, hlub, _, _, hstr⟩ := exists_monotone_sup hne' hdir' hbdd'
   have hs_idem : s₀ * s₀ = s₀ :=
     mul_self_eq_self_of_strong_approx hstr (by
@@ -493,12 +493,12 @@ theorem exists_monotone_sup_proj {S : Set (FactorCompress A z hz)} (hne : S.None
     have h0 : s₀ * (z - 1) = 0 := by
       refine mul_eq_zero_of_strong_approx hstr ?_
       rintro _ ⟨p, _, rfl⟩
-      rw [mul_sub, mul_one, mul_comm p.1 z, p.2, sub_self]
+      rw [mul_sub, mul_one, mul_comm p.val z, p.mul_val, sub_self]
     rw [mul_sub, mul_one, mul_comm s₀ z, sub_eq_zero] at h0
     exact h0
   let s : FactorCompress A z hz := ⟨s₀, hzs⟩
-  refine ⟨s, ext hs_idem, fun p hp ↦ (isPos_iff _).mpr (hub p.1 ⟨p, hp, rfl⟩),
-    fun u hu ↦ (isPos_iff _).mpr (hlub u.1 (by
+  refine ⟨s, ext hs_idem, fun p hp ↦ (isPos_iff _).mpr (hub p.val ⟨p, hp, rfl⟩),
+    fun u hu ↦ (isPos_iff _).mpr (hlub u.val (by
       rintro _ ⟨p, hp, rfl⟩; exact (isPos_iff _).mp (hu p hp))),
     fun x hx ↦ ext (mul_eq_zero_of_strong_approx hstr (by
       rintro _ ⟨p, hp, rfl⟩; exact congrArg FactorCompress.val (hx p hp)))⟩
@@ -514,62 +514,63 @@ theorem isFactor_of_centralCover {e : Bidual A} {ω : StrongDual ℝ A}
     {w : FactorCompress A z hz} (hw_idem : w * w = w)
     (hw_cent : ∀ x y : FactorCompress A z hz, w * (x * y) = (w * x) * y) :
     w = 0 ∨ w = 1 := by
-  have hw_big : IsCentralProj w.1 := by
+  have hw_big : IsCentralProj w.val := by
     refine ⟨congrArg FactorCompress.val hw_idem, fun φ ψ ↦ ?_⟩
     let φ' : FactorCompress A z hz := ⟨z * φ, by rw [hz.2, hz.1]⟩
     let ψ' : FactorCompress A z hz := ⟨z * ψ, by rw [hz.2, hz.1]⟩
     have h1 := congrArg FactorCompress.val (hw_cent φ' ψ')
-    change w.1 * ((z * φ) * (z * ψ)) = (w.1 * (z * φ)) * (z * ψ) at h1
-    have hL : w.1 * ((z * φ) * (z * ψ)) = w.1 * (φ * ψ) := by
+    change w.val * ((z * φ) * (z * ψ)) = (w.val * (z * φ)) * (z * ψ) at h1
+    have hL : w.val * ((z * φ) * (z * ψ)) = w.val * (φ * ψ) := by
       have hmul : (z * φ) * (z * ψ) = z * (φ * ψ) := by
         rw [← hz.2 φ (z * ψ), mul_comm φ (z * ψ), ← hz.2 ψ φ, mul_comm ψ φ, hz.2, hz.1]
-      rw [hmul, mul_comm w.1 (z * (φ * ψ)), ← hz.2 (φ * ψ) w.1, mul_comm (φ * ψ), hz.2 w.1 (φ * ψ),
-        w.2]
-    have hR : (w.1 * (z * φ)) * (z * ψ) = (w.1 * φ) * ψ := by
-      have h1' : w.1 * (z * φ) = w.1 * φ := by
-        rw [mul_comm w.1 (z * φ), ← hz.2 φ w.1, mul_comm φ w.1, hz.2 w.1 φ, w.2]
-      rw [h1', mul_comm (w.1 * φ) (z * ψ), ← hz.2 ψ (w.1 * φ), mul_comm ψ (w.1 * φ),
-        hz.2 (w.1 * φ) ψ, hz.2 w.1 φ, w.2]
+      rw [hmul, mul_comm w.val (z * (φ * ψ)), ← hz.2 (φ * ψ) w.val, mul_comm (φ * ψ), hz.2 w.val
+          (φ * ψ),
+        w.mul_val]
+    have hR : (w.val * (z * φ)) * (z * ψ) = (w.val * φ) * ψ := by
+      have h1' : w.val * (z * φ) = w.val * φ := by
+        rw [mul_comm w.val (z * φ), ← hz.2 φ w.val, mul_comm φ w.val, hz.2 w.val φ, w.mul_val]
+      rw [h1', mul_comm (w.val * φ) (z * ψ), ← hz.2 ψ (w.val * φ), mul_comm ψ (w.val * φ),
+        hz.2 (w.val * φ) ψ, hz.2 w.val φ, w.mul_val]
     rw [← hL, ← hR]; exact h1
-  have hwe_eq : w.1 * e = (w.1.toDual ω) • e := by
-    have h1 := he_min w.1
-    have h2 : CommJordan.quadOp ℝ e w.1 = w.1 * e := by
-      rw [CommJordan.quadOp_apply, he_idem, mul_comm e w.1]
-      have h3 : e * (w.1 * e) = w.1 * e := by
-        rw [mul_comm e (w.1 * e), ← hw_big.2 e e, he_idem]
+  have hwe_eq : w.val * e = (w.val.toDual ω) • e := by
+    have h1 := he_min w.val
+    have h2 : CommJordan.quadOp ℝ e w.val = w.val * e := by
+      rw [CommJordan.quadOp_apply, he_idem, mul_comm e w.val]
+      have h3 : e * (w.val * e) = w.val * e := by
+        rw [mul_comm e (w.val * e), ← hw_big.2 e e, he_idem]
       rw [h3, two_smul]; abel
     rw [← h2]; exact h1
-  have hsq_lam : (w.1.toDual ω) ^ 2 = w.1.toDual ω := by
-    have h1 : (w.1 * e) * (w.1 * e) = w.1 * e := by
-      rw [← hw_big.2 e (w.1 * e), mul_comm e (w.1 * e), ← hw_big.2 e e, he_idem,
-        hw_big.2 w.1 e, hw_big.1]
+  have hsq_lam : (w.val.toDual ω) ^ 2 = w.val.toDual ω := by
+    have h1 : (w.val * e) * (w.val * e) = w.val * e := by
+      rw [← hw_big.2 e (w.val * e), mul_comm e (w.val * e), ← hw_big.2 e e, he_idem,
+        hw_big.2 w.val e, hw_big.1]
     rw [hwe_eq, smul_mul_assoc, mul_smul_comm, smul_smul, he_idem] at h1
     have h2 := congrArg (fun x : Bidual A ↦ x.toDual ω) h1
     rw [Bidual.toDual_smul, Bidual.toDual_smul, smul_apply, smul_apply, smul_eq_mul, smul_eq_mul,
       he_ω, mul_one, mul_one, ← sq] at h2
     exact h2
-  have h01 : w.1.toDual ω = 0 ∨ w.1.toDual ω = 1 := by
-    have : w.1.toDual ω * (w.1.toDual ω - 1) = 0 := by linarith
+  have h01 : w.val.toDual ω = 0 ∨ w.val.toDual ω = 1 := by
+    have : w.val.toDual ω * (w.val.toDual ω - 1) = 0 := by linarith
     rcases mul_eq_zero.mp this with h0 | h1
     · exact Or.inl h0
     · exact Or.inr (sub_eq_zero.mp h1)
   rcases h01 with h0 | h1
   · left
     rw [h0, zero_smul] at hwe_eq
-    have hzw_cent : IsCentralProj (z - w.1) := by
+    have hzw_cent : IsCentralProj (z - w.val) := by
       refine ⟨?_, fun φ ψ ↦ ?_⟩
-      · rw [sub_mul, mul_sub, mul_sub, hz.1, w.2, mul_comm w.1 z, w.2, hw_big.1]; abel
+      · rw [sub_mul, mul_sub, mul_sub, hz.1, w.mul_val, mul_comm w.val z, w.mul_val, hw_big.1]; abel
       · rw [sub_mul, sub_mul, sub_mul, hz.2, hw_big.2]
-    have hzwe : (z - w.1) * e = e := by rw [sub_mul, hze, hwe_eq, sub_zero]
-    have hpos1 : IsPos ((z - w.1) - z) := hz_min (z - w.1) hzw_cent hzwe
-    have hneg : IsPos (-w.1) := by simpa using hpos1
-    have hpos2 : IsPos w.1 := ⟨w.1, hw_big.1.symm⟩
+    have hzwe : (z - w.val) * e = e := by rw [sub_mul, hze, hwe_eq, sub_zero]
+    have hpos1 : IsPos ((z - w.val) - z) := hz_min (z - w.val) hzw_cent hzwe
+    have hneg : IsPos (-w.val) := by simpa using hpos1
+    have hpos2 : IsPos w.val := ⟨w.val, hw_big.1.symm⟩
     exact ext ((isPos_antisymm hpos2 hneg).trans val_zero.symm)
   · right
     rw [h1, one_smul] at hwe_eq
-    have hpos1 : IsPos (w.1 - z) := hz_min w.1 hw_big hwe_eq
-    have hpos2 : IsPos (z - w.1) := isPos_sub_of_mul_eq_self hz.1 hw_big.1 w.2
-    have heq : z - w.1 = 0 := isPos_antisymm hpos2 (by simpa using hpos1)
+    have hpos1 : IsPos (w.val - z) := hz_min w.val hw_big hwe_eq
+    have hpos2 : IsPos (z - w.val) := isPos_sub_of_mul_eq_self hz.1 hw_big.1 w.mul_val
+    have heq : z - w.val = 0 := isPos_antisymm hpos2 (by simpa using hpos1)
     exact ext ((sub_eq_zero.mp heq).symm.trans val_one.symm)
 
 private lemma bidual_toDual_sum {ι : Type*} (s : Finset ι) (f : ι → Bidual A)
@@ -590,7 +591,8 @@ theorem eq_top_of_finiteDimensional_of_range_le
   let b := Module.finBasis ℝ S
   let d : ℕ := Module.finrank ℝ S
   let L : StrongDual ℝ A →ₗ[ℝ] EuclideanSpace ℝ (Fin (d + 1)) :=
-    { toFun := fun ψ ↦ WithLp.toLp 2 (Fin.snoc (fun i : Fin d ↦ (b i).1.1.toDual ψ) (x.1.toDual ψ))
+    { toFun := fun ψ ↦ WithLp.toLp 2 (Fin.snoc (fun i : Fin d ↦ (b i).val.val.toDual ψ)
+        (x.val.toDual ψ))
       map_add' := fun ψ₁ ψ₂ ↦ by
         ext k
         refine Fin.lastCases ?_ (fun i ↦ ?_) k
@@ -629,8 +631,8 @@ theorem eq_top_of_finiteDimensional_of_range_le
         rw [hc_eq, PiLp.inner_apply, Fin.sum_univ_castSucc]
         simp [eLast, Fin.snoc_castSucc, Fin.snoc_last]
       rw [← h1]; exact hfu
-    have hlin : ∑ i : Fin d, c.ofLp (Fin.castSucc i) • (b i).1.1 +
-        c.ofLp (Fin.last d) • x.1 = 0 := by
+    have hlin : ∑ i : Fin d, c.ofLp (Fin.castSucc i) • (b i).val.val +
+        c.ofLp (Fin.last d) • x.val = 0 := by
       apply Bidual.ext
       ext ψ
       have hzero := hf_zero (L ψ) ⟨ψ, rfl⟩
@@ -639,18 +641,19 @@ theorem eq_top_of_finiteDimensional_of_range_le
         Fin.snoc_castSucc, Fin.snoc_last] at hzero
       rw [Bidual.toDual_zero, zero_apply, Bidual.toDual_add, add_apply, Bidual.toDual_smul,
         smul_apply, smul_eq_mul]
-      have hsum : (∑ i : Fin d, c.ofLp (Fin.castSucc i) • (b i).1.1).toDual ψ =
-          ∑ i : Fin d, (b i).1.1.toDual ψ * c.ofLp (Fin.castSucc i) := by
+      have hsum : (∑ i : Fin d, c.ofLp (Fin.castSucc i) • (b i).val.val).toDual ψ =
+          ∑ i : Fin d, (b i).val.val.toDual ψ * c.ofLp (Fin.castSucc i) := by
         rw [bidual_toDual_sum]
         refine Finset.sum_congr rfl fun i _ ↦ ?_
         rw [Bidual.toDual_smul, smul_apply, smul_eq_mul, mul_comm]
       rw [hsum, mul_comm (c.ofLp (Fin.last d))]
       exact hzero
     have hx_eq : x = (-(c.ofLp (Fin.last d))⁻¹) •
-        ∑ i : Fin d, c.ofLp (Fin.castSucc i) • (b i).1 := by
+        ∑ i : Fin d, c.ofLp (Fin.castSucc i) • (b i).val := by
       apply ext
-      have h1 : c.ofLp (Fin.last d) • x.1 =
-          -(∑ i : Fin d, c.ofLp (Fin.castSucc i) • (b i).1.1) := eq_neg_of_add_eq_zero_right hlin
+      have h1 : c.ofLp (Fin.last d) • x.val =
+          -(∑ i : Fin d, c.ofLp (Fin.castSucc i) • (b i).val.val) :=
+              eq_neg_of_add_eq_zero_right hlin
       have h2 := congrArg (fun φ : Bidual A ↦ (c.ofLp (Fin.last d))⁻¹ • φ) h1
       dsimp only at h2
       rw [smul_smul, inv_mul_cancel₀ hc_last, one_smul, smul_neg, ← neg_smul] at h2
@@ -658,20 +661,20 @@ theorem eq_top_of_finiteDimensional_of_range_le
       rfl
     refine hxS ?_
     rw [hx_eq]
-    exact S.smul_mem _ (S.sum_mem fun i _ ↦ S.smul_mem _ (b i).2)
+    exact S.smul_mem _ (S.sum_mem fun i _ ↦ S.smul_mem _ (b i).property)
   obtain ⟨ψ, hψ⟩ := heLast_mem
-  have hxψ : x.1.toDual ψ = 1 := by
+  have hxψ : x.val.toDual ψ = 1 := by
     have := congrArg (fun v : EuclideanSpace ℝ (Fin (d + 1)) ↦ v.ofLp (Fin.last d)) hψ
     simpa [L, eLast, Fin.snoc_last] using this
-  have hSψ : ∀ s ∈ S, s.1.toDual ψ = 0 := by
+  have hSψ : ∀ s ∈ S, s.val.toDual ψ = 0 := by
     intro s hs
-    have hb_zero : ∀ i : Fin d, (b i).1.1.toDual ψ = 0 := fun i ↦ by
+    have hb_zero : ∀ i : Fin d, (b i).val.val.toDual ψ = 0 := fun i ↦ by
       have := congrArg (fun v : EuclideanSpace ℝ (Fin (d + 1)) ↦ v.ofLp (Fin.castSucc i)) hψ
       simpa [L, eLast, Fin.snoc_castSucc] using this
     have hs_rep := b.sum_repr ⟨s, hs⟩
-    have hval : s.1 = ∑ i : Fin d, (b.repr ⟨s, hs⟩ i) • (b i).1.1 := by
-      have h1 : (∑ i : Fin d, (b.repr ⟨s, hs⟩ i) • (b i).1) = s := by
-        have hsub : (∑ i : Fin d, (b.repr ⟨s, hs⟩ i) • b i).1 = s := congrArg Subtype.val hs_rep
+    have hval : s.val = ∑ i : Fin d, (b.repr ⟨s, hs⟩ i) • (b i).val.val := by
+      have h1 : (∑ i : Fin d, (b.repr ⟨s, hs⟩ i) • (b i).val) = s := by
+        have hsub : (∑ i : Fin d, (b.repr ⟨s, hs⟩ i) • b i).val = s := congrArg Subtype.val hs_rep
         rw [Submodule.coe_sum] at hsub
         simpa using hsub
       exact (congrArg FactorCompress.val h1).symm.trans (by rw [FactorCompress.val_sum]; rfl)
@@ -685,8 +688,8 @@ theorem eq_top_of_finiteDimensional_of_range_le
     have h2 : (z * toBidual A a).toDual ψ = 0 := hSψ (factorHom A hz a) (hS a)
     rw [h2, toBidual_apply, Bidual.ofElem_apply] at h1
     exact h1.symm
-  have hcontra : x.1.toDual ψ = 0 := by
-    rw [← x.2, hω' x.1, hω'_zero, map_zero]
+  have hcontra : x.val.toDual ψ = 0 := by
+    rw [← x.mul_val, hω' x.val, hω'_zero, map_zero]
   linarith
 
 end FactorCompressTheorems
@@ -787,7 +790,7 @@ theorem separableSpace_adjoinTwo {A : Type*} [JBAlgebra A] (a b : A) :
       · exact ⟨b', subset_closure hbD, rfl⟩)
     ext x
     simp only [Set.mem_univ, iff_true]
-    obtain ⟨y, hy, hyx⟩ := hle x.2
+    obtain ⟨y, hy, hyx⟩ := hle x.property
     exact Subtype.ext hyx ▸ hy
   exact ⟨⟨D, hD_cnt, dense_iff_closure_eq.mpr hcl_univ⟩⟩
 
@@ -799,7 +802,7 @@ theorem exists_state_eq_stateSupport {A : Type*} [JBAlgebra A] [Nontrivial A] (y
     ∃ ω : StrongDual ℝ A, IsJBState ω ∧ ω y = stateSupport y := by
   have hne : (jbStateSpace A).Nonempty := jbStateSpace_nonempty A
   have hcont : Continuous (fun ω : WeakDual ℝ A ↦ ω y) :=
-    WeakBilin.eval_continuous (topDualPairing ℝ A) y
+    WeakDual.continuous_eval continuous_id y
   obtain ⟨ω, hω, hmax⟩ := (isCompact_jbStateSpace A).exists_isMaxOn hne hcont.continuousOn
   refine ⟨WeakDual.toStrongDual ω, (mem_jbStateSpace_iff_isJBState ω).mp hω, ?_⟩
   apply le_antisymm
@@ -811,7 +814,7 @@ theorem exists_state_eq_stateSupport {A : Type*} [JBAlgebra A] [Nontrivial A] (y
 theorem apply_le_stateSupport {A : Type*} [JBAlgebra A]
     {ρ : StrongDual ℝ A} (hρ : IsJBState ρ) (y : A) : ρ y ≤ stateSupport y := by
   have hcont : Continuous (fun ω : WeakDual ℝ A ↦ ω y) :=
-    WeakBilin.eval_continuous (topDualPairing ℝ A) y
+    WeakDual.continuous_eval continuous_id y
   exact le_csSup ((isCompact_jbStateSpace A).image hcont).bddAbove
     ⟨StrongDual.toWeakDual ρ, (mem_jbStateSpace_iff_isJBState _).mpr hρ, rfl⟩
 
@@ -869,13 +872,13 @@ theorem exists_exposed_state_ne_zero {A : Type*} [JBAlgebra A]
   have hU_open : ∀ v : A, ∀ m : ℕ, IsOpen (U v m) := by
     intro v m
     have hset : U v m = ⋃ (t : {t : ℝ // 0 < t}),
-        {y : A | (p (y + t.1 • v) + p (y - t.1 • v) - 2 * p y) / t.1 < 1 / (m + 1 : ℝ)} := by
+        {y : A | (p (y + t.val • v) + p (y - t.val • v) - 2 * p y) / t.val < 1 / (m + 1 : ℝ)} := by
       ext y; simp [U]
     rw [hset]
     refine isOpen_iUnion fun t ↦ isOpen_lt ?_ continuous_const
     exact (((continuous_stateSupport.comp (continuous_id.add continuous_const)).add
       (continuous_stateSupport.comp (continuous_id.sub continuous_const))).sub
-      (continuous_const.mul continuous_stateSupport)).div_const t.1
+      (continuous_const.mul continuous_stateSupport)).div_const t.val
   have hU_dense : ∀ v : A, ∀ m : ℕ, Dense (U v m) := by
     intro v m
     rw [Metric.dense_iff]
@@ -1101,14 +1104,14 @@ theorem exists_typeI_factor_rep_ne_zero.{u} {A : Type u} [JBAlgebra A] (a b : A)
   obtain ⟨z, hz, hze, hz_min⟩ := exists_centralCover he_idem
   let e : FactorCompress J z hz := ⟨e₀, hze⟩
   have he_ne : e ≠ 0 := fun h0 ↦ by
-    have h1 := congrArg (fun φ : FactorCompress J z hz ↦ φ.1.toDual ω) h0
+    have h1 := congrArg (fun φ : FactorCompress J z hz ↦ φ.val.toDual ω) h0
     dsimp only [e] at h1
     rw [he_ω, FactorCompress.val_zero, Bidual.toDual_zero, zero_apply] at h1
     exact one_ne_zero h1
   have hπx_ne : FactorCompress.factorHom J hz x ≠ 0 := fun h0 ↦ by
     have h1 := congrArg (fun y : FactorCompress J z hz ↦ CommJordan.quadOp ℝ e y) h0
     rw [map_zero] at h1
-    have hval : (CommJordan.quadOp ℝ e (FactorCompress.factorHom J hz x)).1 =
+    have hval : (CommJordan.quadOp ℝ e (FactorCompress.factorHom J hz x)).val =
         (ω x) • e₀ := by
       rw [FactorCompress.val_quadOp, FactorCompress.factorHom_val]
       have hzr (u v : Bidual J) : u * (z * v) = z * (u * v) := by
@@ -1119,20 +1122,20 @@ theorem exists_typeI_factor_rep_ne_zero.{u} {A : Type u} [JBAlgebra A] (a b : A)
           hzr e₀ (toBidual J x), hzr e₀ (e₀ * toBidual J x), hzr (e₀ * e₀) (toBidual J x)]
       exact hcomm.trans (by
         rw [he_min (toBidual J x), toBidual_apply, Bidual.ofElem_apply, mul_smul_comm, hze])
-    have hval0 : (CommJordan.quadOp ℝ e (FactorCompress.factorHom J hz x)).1 = 0 :=
+    have hval0 : (CommJordan.quadOp ℝ e (FactorCompress.factorHom J hz x)).val = 0 :=
       congrArg FactorCompress.val h1
     rw [hval] at hval0
     have h2 := congrArg (fun φ : Bidual J ↦ φ.toDual ω) hval0
     rw [Bidual.toDual_smul, smul_apply, smul_eq_mul, he_ω, mul_one, Bidual.toDual_zero,
       zero_apply] at h2
     exact hωx h2
-  refine ⟨z, hz, e, FactorCompress.ext he_idem, he_ne, fun y ↦ ⟨y.1.toDual ω, ?_⟩,
+  refine ⟨z, hz, e, FactorCompress.ext he_idem, he_ne, fun y ↦ ⟨y.val.toDual ω, ?_⟩,
     fun w hw_idem hw_cent ↦
       FactorCompress.isFactor_of_centralCover he_idem he_ω he_min hze hz_min hw_idem hw_cent,
     hπx_ne⟩
   exact FactorCompress.ext (by
     rw [FactorCompress.val_quadOp, FactorCompress.val_smul]
-    exact he_min y.1)
+    exact he_min y.val)
 
 end SeparabilityAndMazur
 

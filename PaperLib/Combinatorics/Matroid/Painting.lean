@@ -36,6 +36,11 @@ painting game) on matroid systems in `namespace Matroid`, under standard Lean ax
   `Matroid.hasCooperativePainting_unif_one_two_of_le`,
   `Matroid.hasCooperativePainting_unif_two_three_witness`: open cooperative painting conjecture,
   carrier transport from `ℕ` to arbitrary `α : Type*`, and witnesses on `U_{1,2}` and `U_{2,3}`.
+
+## References
+
+* Tomasz Bartnicki, Sebastian Czerwiński, Jarosław Grytczuk, Zofia Miechowicz, *Cooperative
+  coloring of matroids*, arXiv:2303.08776 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -325,18 +330,19 @@ private lemma exists_list_coloring_of_paintingWins {t k : ℕ} {M : Fin t → Ma
       (∀ e (he : e ∈ U),
         picks e = ((L ⟨e, hUE he⟩).filter (fun j : Fin t ↦ (j : ℕ) < t - r)).card) →
       PaintingWins M k r U picks →
-      ∃ f : U → Fin t, (∀ x : U, f x ∈ L ⟨x.1, hUE x.2⟩ ∧ t - r ≤ (f x : ℕ)) ∧
+      ∃ f : U → Fin t, (∀ x : U, f x ∈ L ⟨x.val, hUE x.property⟩ ∧ t - r ≤ (f x : ℕ)) ∧
         ∀ j : Fin t, t - r ≤ (j : ℕ) → (M j).Indep {e | ∃ hx : e ∈ U, f ⟨e, hx⟩ = j}
   | 0, _, U, _, _, _, hwin => by
     have hU0 : U = ∅ := by simpa using hwin
-    exact ⟨fun x ↦ (notMem_empty x.1 (hU0 ▸ x.2)).elim,
-      fun x ↦ (notMem_empty x.1 (hU0 ▸ x.2)).elim,
+    exact ⟨fun x ↦ (notMem_empty x.val (hU0 ▸ x.property)).elim,
+      fun x ↦ (notMem_empty x.val (hU0 ▸ x.property)).elim,
       fun j _ ↦ (M j).empty_indep.subset (by simp [hU0])⟩
   | r + 1, hr, U, hUE, picks, hpicks, hwin => by
     classical
     have hrt : r < t := Nat.lt_of_succ_le hr; rw [paintingWins_succ_of_lt M k hrt] at hwin
     rcases hwin with rfl | ⟨_, hstrat⟩
-    · exact ⟨fun x ↦ (notMem_empty x.1 x.2).elim, fun x ↦ (notMem_empty x.1 x.2).elim,
+    · exact ⟨fun x ↦ (notMem_empty x.val x.property).elim, fun x ↦
+        (notMem_empty x.val x.property).elim,
         fun j _ ↦ (M j).empty_indep.subset (by simp)⟩
     · let i : Fin t := ⟨t - (r + 1), by omega⟩
       let B : Set α := {e ∈ U | ∃ he : e ∈ E, i ∈ L ⟨e, he⟩}
@@ -367,11 +373,11 @@ private lemma exists_list_coloring_of_paintingWins {t k : ℕ} {M : Fin t → Ma
         · rw [ite_eq_right (fun h ↦ hiL h.1.2.2), ite_eq_right hiL, Nat.add_zero]
       obtain ⟨f', hf'L, hf'ind⟩ :=
         exists_list_coloring_of_paintingWins L hL (Nat.le_of_lt hrt) hUA_sub hpicks' hnext
-      let f : U → Fin t := fun x ↦ if hxA : x.1 ∈ A then i else f' ⟨x.1, x.2, hxA⟩
+      let f : U → Fin t := fun x ↦ if hxA : x.val ∈ A then i else f' ⟨x.val, x.property, hxA⟩
       refine ⟨f, fun x ↦ ?_, fun j hj ↦ ?_⟩
       · dsimp only [f]; split_ifs with hxA
         · obtain ⟨_, _, hiL⟩ := hAB hxA; exact ⟨hiL, le_rfl⟩
-        · obtain ⟨hmem, hge⟩ := hf'L ⟨x.1, x.2, hxA⟩; exact ⟨hmem, by omega⟩
+        · obtain ⟨hmem, hge⟩ := hf'L ⟨x.val, x.property, hxA⟩; exact ⟨hmem, by omega⟩
       · by_cases hji : j = i
         · subst hji; refine hindA.subset fun e ⟨hxU, hfe⟩ ↦ by_contra fun hxA ↦ ?_
           have hfe' : f' ⟨e, hxU, hxA⟩ = i := by simpa [f, hxA] using hfe
@@ -435,10 +441,10 @@ private def subImage {E : Set α} {F : Set β} (e : E ≃ F) (X : Set α) : Set 
   (↑) '' (e '' (Subtype.val ⁻¹' X))
 
 private lemma subImage_subset {E : Set α} {F : Set β} (e : E ≃ F) (X : Set α) :
-    subImage e X ⊆ F := by rintro _ ⟨y, _, rfl⟩; exact y.2
+    subImage e X ⊆ F := by rintro _ ⟨y, _, rfl⟩; exact y.property
 
 private lemma mem_subImage_iff {E : Set α} {F : Set β} (e : E ≃ F) {X : Set α} (x : E) :
-    (e x).1 ∈ subImage e X ↔ x.1 ∈ X := by
+    (e x).val ∈ subImage e X ↔ x.val ∈ X := by
   refine ⟨fun h ↦ ?_, fun hxX ↦ ⟨e x, ⟨x, hxX, rfl⟩, rfl⟩⟩
   rcases h with ⟨_, ⟨w, hwX, rfl⟩, hval⟩; exact e.injective (Subtype.ext hval) ▸ hwX
 
@@ -452,7 +458,7 @@ private lemma subImage_symm_subImage {E : Set α} {F : Set β} (e : E ≃ F) {Y 
 
 private lemma subImage_self {E : Set α} {F : Set β} (e : E ≃ F) : subImage e E = F := by
   ext y; refine ⟨fun h ↦ subImage_subset e E h, fun hyF ↦ ?_⟩
-  let z : F := ⟨y, hyF⟩; exact ⟨z, ⟨e.symm z, (e.symm z).2, e.apply_symm_apply z⟩, rfl⟩
+  let z : F := ⟨y, hyF⟩; exact ⟨z, ⟨e.symm z, (e.symm z).property, e.apply_symm_apply z⟩, rfl⟩
 
 private lemma subImage_sdiff {E : Set α} {F : Set β} (e : E ≃ F) (X Y : Set α) :
     subImage e (X \ Y) = subImage e X \ subImage e Y := by
@@ -466,7 +472,7 @@ private lemma paintingWins_of_equiv_on {t k : ℕ} {M : Fin t → Matroid α} {N
     {E : Set α} {F : Set β} (e : E ≃ F)
     (hindep : ∀ (i : Fin t) ⦃A : Set α⦄, A ⊆ E → ((M i).Indep A ↔ (N i).Indep (subImage e A))) :
     ∀ {r : ℕ} {U : Set α}, U ⊆ E → ∀ {picks : α → ℕ} {picks' : β → ℕ},
-      (∀ x : E, picks x.1 = picks' (e x).1) → PaintingWins M k r U picks →
+      (∀ x : E, picks x.val = picks' (e x).val) → PaintingWins M k r U picks →
       PaintingWins N k r (subImage e U) picks'
   | 0, U, _, _, _, _, hwin => by have hU0 : U = ∅ := by simpa using hwin
                                  simp [subImage, hU0]
@@ -477,9 +483,9 @@ private lemma paintingWins_of_equiv_on {t k : ℕ} {M : Fin t → Matroid α} {N
           IsFeasiblePaintPick r k (subImage e U) picks' (subImage e B) := by
         intro B ⟨hBU, hBin, hBout⟩
         refine ⟨image_mono (image_mono (preimage_mono hBU)), ?_, ?_⟩
-        · rintro _ ⟨_, ⟨x, hxB, rfl⟩, rfl⟩; exact hpicks x ▸ hBin x.1 hxB
+        · rintro _ ⟨_, ⟨x, hxB, rfl⟩, rfl⟩; exact hpicks x ▸ hBin x.val hxB
         · rintro _ ⟨⟨_, ⟨x, hxU, rfl⟩, rfl⟩, hyB⟩
-          exact hpicks x ▸ hBout x.1 ⟨hxU, fun hxB ↦ hyB ((mem_subImage_iff e x).mpr hxB)⟩
+          exact hpicks x ▸ hBout x.val ⟨hxU, fun hxB ↦ hyB ((mem_subImage_iff e x).mpr hxB)⟩
       refine Or.inr ⟨⟨subImage e B₀, hfeas_φ hB₀⟩, fun B' hB' ↦ ?_⟩
       let B : Set α := subImage e.symm B'; have hBE : B ⊆ E := subImage_subset e.symm B'
       have hφB : subImage e B = B' := subImage_symm_subImage e (hB'.1.trans (subImage_subset e U))
@@ -489,18 +495,18 @@ private lemma paintingWins_of_equiv_on {t k : ℕ} {M : Fin t → Matroid α} {N
       have hfeas_B : IsFeasiblePaintPick r k U picks B := by
         refine ⟨hBU, fun a haB ↦ ?_, fun a ⟨haU, haB⟩ ↦ ?_⟩
         · let x : E := ⟨a, hBE haB⟩
-          exact (hpicks x).symm ▸ hB'.2.1 (e x).1 (hφB ▸ (mem_subImage_iff e x).mpr haB)
+          exact (hpicks x).symm ▸ hB'.2.1 (e x).val (hφB ▸ (mem_subImage_iff e x).mpr haB)
         · let x : E := ⟨a, hUE haU⟩
-          exact (hpicks x).symm ▸ hB'.2.2 (e x).1 ⟨(mem_subImage_iff e x).mpr haU,
+          exact (hpicks x).symm ▸ hB'.2.2 (e x).val ⟨(mem_subImage_iff e x).mpr haU,
             fun hmem ↦ haB ((mem_subImage_iff e x).mp (hφB.symm ▸ hmem))⟩
       obtain ⟨A, hAB, hindA, hnext⟩ := hstrat B hfeas_B
       refine ⟨subImage e A, hφB ▸ image_mono (image_mono (preimage_mono hAB)), ?_, ?_⟩
       · split_ifs at hindA ⊢ with hlt; exact (hindep ⟨t - (r + 1), hlt⟩ (hAB.trans hBE)).mp hindA
       · rw [← subImage_sdiff e U A]
         refine paintingWins_of_equiv_on e hindep (sdiff_subset.trans hUE) (fun x ↦ ?_) hnext
-        have hiff : x.1 ∈ B \ A ↔ (e x).1 ∈ B' \ subImage e A := by
+        have hiff : x.val ∈ B \ A ↔ (e x).val ∈ B' \ subImage e A := by
           rw [← hφB, ← subImage_sdiff e B A, mem_subImage_iff e x]
-        by_cases hx : x.1 ∈ B \ A
+        by_cases hx : x.val ∈ B \ A
         · rw [ite_eq_left hx, ite_eq_left (hiff.mp hx), hpicks x]
         · rw [ite_eq_right hx, ite_eq_right (mt hiff.mpr hx), hpicks x]
 
@@ -756,21 +762,24 @@ theorem isChoosable_of_forall_hasCooperativePainting_const {M : Matroid α} [M.F
   intro L hL
   rcases eq_or_ne M.E ∅ with hE | hEne
   · refine ⟨fun _ ↦ 0, fun _ he ↦ by simp [hE] at he, fun _ ↦ by rw [hE]; simp⟩
-  · obtain ⟨e₀, he₀⟩ := nonempty_iff_ne_empty.mpr hEne
+  · obtain ⟨e₀, he₀⟩ := ne_empty_iff_nonempty.mp hEne
     let S : Finset ℕ := M.ground_finite.toFinset.biUnion L
     have hkt : k ≤ S.card := hL e₀ he₀ ▸ Finset.card_le_card fun c hc ↦
       Finset.mem_biUnion.mpr ⟨e₀, M.ground_finite.mem_toFinset.mpr he₀, hc⟩
     let eqv : S ≃ Fin S.card := (Fintype.equivFin S).trans (finCongr (Fintype.card_coe S))
-    let L' : M.E → Finset (Fin S.card) := fun e ↦ (L e.1).attach.image fun c ↦
-      eqv ⟨c.1, Finset.mem_biUnion.mpr ⟨e.1, M.ground_finite.mem_toFinset.mpr e.2, c.2⟩⟩
+    let L' : M.E → Finset (Fin S.card) := fun e ↦ (L e.val).attach.image fun c ↦
+      eqv ⟨c.val, Finset.mem_biUnion.mpr ⟨e.val, M.ground_finite.mem_toFinset.mpr e.property,
+          c.property⟩⟩
     have hL' : ∀ e : M.E, (L' e).card = k := fun e ↦ by
-      have hinj : Function.Injective (fun c : {x // x ∈ L e.1} ↦
-          eqv ⟨c.1, Finset.mem_biUnion.mpr ⟨e.1, M.ground_finite.mem_toFinset.mpr e.2, c.2⟩⟩) :=
+      have hinj : Function.Injective (fun c : {x // x ∈ L e.val} ↦
+          eqv ⟨c.val, Finset.mem_biUnion.mpr ⟨e.val, M.ground_finite.mem_toFinset.mpr e.property,
+              c.property⟩⟩) :=
         fun _ _ hab ↦ Subtype.ext (congrArg (Subtype.val : S → ℕ) (eqv.injective hab))
-      rw [Finset.card_image_of_injective (L e.1).attach hinj, Finset.card_attach, hL e.1 e.2]
+      rw [Finset.card_image_of_injective
+          (L e.val).attach hinj, Finset.card_attach, hL e.val e.property]
     obtain ⟨f', hf'L, hf'ind⟩ := (h S.card hkt).exists_list_coloring L' hL'
     rw [isCooperativeColoring_iff] at hf'ind
-    let c : α → ℕ := fun e ↦ if he : e ∈ M.E then (eqv.symm (f' ⟨e, he⟩)).1 else 0
+    let c : α → ℕ := fun e ↦ if he : e ∈ M.E then (eqv.symm (f' ⟨e, he⟩)).val else 0
     refine ⟨c, fun e he ↦ ?_, fun g ↦ ?_⟩
     · have hmem := hf'L ⟨e, he⟩
       simp only [L', Finset.mem_image, Finset.mem_attach, true_and, Subtype.exists] at hmem
@@ -789,7 +798,7 @@ theorem isChoosable_of_forall_hasCooperativePainting_const {M : Matroid α} [M.F
           simp only [mem_ofPred_eq, mem_empty_iff_false, iff_false]
           rintro ⟨he, hce⟩
           simp only [c, dite_eq_left he] at hce
-          exact hg (hce ▸ (eqv.symm (f' ⟨e, he⟩)).2)
+          exact hg (hce ▸ (eqv.symm (f' ⟨e, he⟩)).property)
         rw [hemp]
         exact M.empty_indep
 
@@ -877,9 +886,9 @@ private theorem hasCooperativePainting_of_embedding_nat {α : Type*} {t k : ℕ}
       fun j ↦ (hindep i (hME i ▸ (hIs_ind j).subset_ground)).mp (hIs_ind j), ?_⟩
     ext y; simp only [mem_iUnion]; refine ⟨fun ⟨j, hy⟩ ↦ subImage_subset _ (Is j) hy, fun hyF ↦ ?_⟩
     let e := Equiv.ofInjective emb emb.injective; let x : E := e.symm ⟨y, hyF⟩
-    have hxM : x.1 ∈ (M i).E := (hME i).symm ▸ x.2; rw [← hIs_union] at hxM
+    have hxM : x.val ∈ (M i).E := (hME i).symm ▸ x.property; rw [← hIs_union] at hxM
     obtain ⟨j, hj⟩ := mem_iUnion.mp hxM
-    have hxy : (e x).1 = y := congrArg Subtype.val (e.apply_symm_apply ⟨y, hyF⟩)
+    have hxy : (e x).val = y := congrArg Subtype.val (e.apply_symm_apply ⟨y, hyF⟩)
     exact ⟨j, hxy ▸ (mem_subImage_iff e x).mpr hj⟩
   exact (hasCooperativePainting_equiv_iff (Equiv.ofInjective emb emb.injective) hindep).mpr
     (hN (Set.range emb) (fun i ↦ ((M i).restrictSubtype E).mapEmbedding emb) hNE hNcol)

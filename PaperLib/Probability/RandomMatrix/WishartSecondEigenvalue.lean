@@ -6,8 +6,11 @@ public import TauCeti.Probability.Distributions.Wishart.Nonsingular
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.MeasureTheory.Integral.Bochner.Basic
-import TauCeti.Analysis.InnerProductSpace.CourantFischer
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.MinMax
+import TauCeti.Analysis.InnerProductSpace.Spectrum
 import TauCeti.Analysis.Matrix.Eigenvalues.Continuous
+import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Probability.Distributions.Wishart.Congruence
 
 /-!
@@ -25,6 +28,11 @@ together with a non-degenerate two-dimensional witness.
   quartic tail bound for the second-smallest eigenvalue of a square standard Wishart matrix.
 * `ProbabilityTheory.wishartSecondMinEigenvalue_witness_finTwo`: non-degenerate two-dimensional
   diagonal witness and concrete tail-bound checks.
+
+## References
+
+* Christian E. Häggblom, *Gaussian Critical-Threshold Instability in Real Phase Retrieval*,
+  arXiv:2609.28198 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -398,7 +406,7 @@ theorem wishartSecondMinEigenvalue_witness_finTwo :
   have heig : ∀ i : Fin 2, Matrix.toEuclideanLin (D : Mat 2) (e i) = μ i • e i := fun i ↦ by
     fin_cases i <;>
       · ext j; fin_cases j <;> simp [e, μ, D, Matrix.toLpLin_apply, EuclideanSpace.basisFun_apply]
-  have heq := hDs.eigenvalues_eq_of_eigenbasis finrank_euclideanSpace_fin e hμ_anti heig
+  have heq := hDs.eigenvalues_eq_of_eigenbasis finrank_euclideanSpace_fin e.toBasis hμ_anti heig
   refine ⟨?_, ?_, ?_, ?_⟩
   · rw [wishartMinEigenvalue_succ, Matrix.IsHermitian.eigenvalues₀,
       hDs.eigenvalues_cast finrank_euclideanSpace finrank_euclideanSpace_fin (Fintype.card_fin 2),

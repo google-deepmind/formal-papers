@@ -87,6 +87,9 @@ bounded-gradient Bernstein rigidity for entire graphical translating solitons
   *Ann. of Math.* 175 (2012), no. 2, 755–833.
 - S. Brendle, *Embedded self-similar shrinkers of genus 0*,
   *Ann. of Math.* 183 (2016), no. 2, 715–728, Theorem 1.1.
+* John Man Shun Ma, Yuan Shyong Ooi, Juncheol Pyo, *Rigidity results for mean curvature flow
+  graphical translators moving in non-graphical direction*, arXiv:2210.03707 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -599,7 +602,7 @@ theorem exists_shrinkingSphereCap_isGraphicalMCFOn_violating_grad4_bound
       C * R⁻¹ ^ 2 *
         (⨆ p : Set.Icc (0 : ℝ) (R ^ 2) ×
             Metric.closedBall (0 : EuclideanSpace ℝ (Fin n)) R,
-          ‖∇ (shrinkingSphereCap n r₀ p.1.1) p.2.1‖ ^ 4) <
+          ‖∇ (shrinkingSphereCap n r₀ p.1.val) p.2.val‖ ^ 4) <
         graphSecondFFNormSq (shrinkingSphereCap n r₀ (R ^ 2)) 0 := by
   have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr hn
   have hn_ge : (1 : ℝ) ≤ (n : ℝ) := Nat.one_le_cast.mpr hn
@@ -686,16 +689,16 @@ theorem exists_shrinkingSphereCap_isGraphicalMCFOn_violating_grad4_bound
   have hiSup_le :
       (⨆ p : Set.Icc (0 : ℝ) (R ^ 2) ×
           Metric.closedBall (0 : EuclideanSpace ℝ (Fin n)) R,
-        ‖∇ (shrinkingSphereCap n r₀ p.1.1) p.2.1‖ ^ 4) ≤ M_g := by
+        ‖∇ (shrinkingSphereCap n r₀ p.1.val) p.2.val‖ ^ 4) ≤ M_g := by
     have : Nonempty (Set.Icc (0 : ℝ) (R ^ 2) ×
         Metric.closedBall (0 : EuclideanSpace ℝ (Fin n)) R) :=
       ⟨⟨⟨0, le_rfl, sq_nonneg R⟩, ⟨0, Metric.mem_closedBall_self hR.le⟩⟩⟩
-    exact ciSup_le fun p ↦ hgrad4 p.1.1 p.1.2 p.2.1 p.2.2
+    exact ciSup_le fun p ↦ hgrad4 p.1.val p.1.property p.2.val p.2.property
   have hstrict_iSup :
       C * R⁻¹ ^ 2 *
         (⨆ p : Set.Icc (0 : ℝ) (R ^ 2) ×
             Metric.closedBall (0 : EuclideanSpace ℝ (Fin n)) R,
-          ‖∇ (shrinkingSphereCap n r₀ p.1.1) p.2.1‖ ^ 4) <
+          ‖∇ (shrinkingSphereCap n r₀ p.1.val) p.2.val‖ ^ 4) <
         graphSecondFFNormSq (shrinkingSphereCap n r₀ (R ^ 2)) 0 :=
     lt_of_le_of_lt (mul_le_mul_of_nonneg_left hiSup_le (by positivity)) hstrict
   exact ⟨r₀, hr0_pos, hmcf, ⟨M_g, hgrad4, hstrict⟩, hstrict_iSup⟩
@@ -758,19 +761,19 @@ soliton in `ℝ³` with Colding–Minicozzi entropy strictly less than `2` is ei
 plane or admits a sequence of parabolically rescaled slices converging as normal graphs on compact
 balls to a round shrinking cylinder `S¹(√2) × ℝ` along some unit axis `v ∈ ℝ³`. -/
 megatheorem ilmanen_white_brendle_small_entropy_blowdown_2d
-    {Ω : Opens (EuclideanSpace ℝ (Fin 2))} (hΩ_ne : Ω.1.Nonempty)
-    (hΩ_conn : IsConnected Ω.1) {T : EuclideanSpace ℝ (Fin 3)}
+    {Ω : Opens (EuclideanSpace ℝ (Fin 2))} (hΩ_ne : Ω.carrier.Nonempty)
+    (hΩ_conn : IsConnected Ω.carrier) {T : EuclideanSpace ℝ (Fin 3)}
     {u : EuclideanSpace ℝ (Fin 2) → ℝ}
-    (hu : IsGraphicalTranslatorOn Ω.1 T u)
-    (hclosed : IsClosed (graphImmersion u '' Ω.1))
+    (hu : IsGraphicalTranslatorOn Ω.carrier T u)
+    (hclosed : IsClosed (graphImmersion u '' Ω.carrier))
     (hcomp : IsIntrinsicCompleteGraphOn Ω u (isGraphicalTranslatorOn_iff.mp hu).2.2.2.1)
-    (hent : hypersurfaceEntropy (graphImmersion u '' Ω.1) < 2) :
-    (Ω.1 = Set.univ ∧ IsAffineGraphFun u) ∨
+    (hent : hypersurfaceEntropy (graphImmersion u '' Ω.carrier) < 2) :
+    (Ω.carrier = Set.univ ∧ IsAffineGraphFun u) ∨
       ∃ (v : EuclideanSpace ℝ (Fin 3)) (δ τ : ℕ → ℝ),
         ‖v‖ = 1 ∧ (∀ i, 0 < δ i) ∧ Tendsto δ atTop (𝓝 0) ∧
         (∀ i, τ i < 0) ∧ Tendsto τ atTop (𝓝 (-1)) ∧
         IsNormalGraphConvergingToCylinder2D v
-          (fun i ↦ parabolicRescaledTranslatorSlice (graphImmersion u '' Ω.1) T (δ i) (τ i))
+          (fun i ↦ parabolicRescaledTranslatorSlice (graphImmersion u '' Ω.carrier) T (δ i) (τ i))
 
 /-- **Evans–Spruck Interior Gradient Estimate for Graphical Mean Curvature Flow**
 (Evans & Spruck 1992, *J. Geom. Anal.* 2(2), 121–150, Cor. 5.3): for every dimension `n`, there
@@ -878,13 +881,13 @@ example :
       (Real.sqrt 2)⁻¹ •
         (EuclideanSpace.single (0 : Fin 3) (1 : ℝ) +
           EuclideanSpace.single (2 : Fin 3) (1 : ℝ))
-    ∃ (hu : IsGraphicalTranslatorOn Ω.1 T u),
-      Ω.1.Nonempty ∧
-      IsConnected Ω.1 ∧
-      IsClosed (graphImmersion u '' Ω.1) ∧
+    ∃ (hu : IsGraphicalTranslatorOn Ω.carrier T u),
+      Ω.carrier.Nonempty ∧
+      IsConnected Ω.carrier ∧
+      IsClosed (graphImmersion u '' Ω.carrier) ∧
       IsIntrinsicCompleteGraphOn Ω u (isGraphicalTranslatorOn_iff.mp hu).2.2.2.1 ∧
-      hypersurfaceEntropy (graphImmersion u '' Ω.1) < 2 ∧
-      (Ω.1 = Set.univ ∧ IsAffineGraphFun u) := by
+      hypersurfaceEntropy (graphImmersion u '' Ω.carrier) < 2 ∧
+      (Ω.carrier = Set.univ ∧ IsAffineGraphFun u) := by
   intro Ω u T
   have haff : IsAffineGraphFun u := by
     rw [isAffineGraphFun_iff]
@@ -926,16 +929,16 @@ example :
     rw [hcancel, zero_div]
   have htrans : IsEntireGraphicalTranslator T u :=
     (isAffineGraphFun_isEntireGraphicalTranslator_iff hT_norm haff).mpr horth
-  have hu : IsGraphicalTranslatorOn Ω.1 T u :=
+  have hu : IsGraphicalTranslatorOn Ω.carrier T u :=
     isEntireGraphicalTranslator_iff_on_univ.mp htrans
   have hcd : ContDiff ℝ (∞ : ℕ∞ω) u := (isEntireGraphicalTranslator_iff.mp htrans).2.1
-  have hclosed : IsClosed (graphImmersion u '' Ω.1) := by
+  have hclosed : IsClosed (graphImmersion u '' Ω.carrier) := by
     change IsClosed (graphImmersion u '' Set.univ)
     rw [Set.image_univ]
     exact isClosed_range_graphImmersion hcd.continuous
   have hcomp : IsIntrinsicCompleteGraphOn Ω u (isGraphicalTranslatorOn_iff.mp hu).2.2.2.1 :=
     isIntrinsicCompleteGraphOn_of_isClosed_image (isGraphicalTranslatorOn_iff.mp hu).2.2.2.1 hclosed
-  have hent : hypersurfaceEntropy (graphImmersion u '' Ω.1) < 2 := by
+  have hent : hypersurfaceEntropy (graphImmersion u '' Ω.carrier) < 2 := by
     change hypersurfaceEntropy (graphImmersion u '' Set.univ) < 2
     rw [Set.image_univ, hypersurfaceEntropy_range_graphImmersion_of_isAffineGraphFun haff]
     norm_num

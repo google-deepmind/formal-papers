@@ -306,7 +306,7 @@ private lemma eq_banachStone_of_forall_apply_eq (T : C₀(X, 𝕜) ≃ₗᵢ[�
 a homeomorphism `φ : Y ≃ₜ X` and a continuous unimodular weight `u : C(Y, 𝕜)` (`∀ y, ‖u y‖ = 1`). -/
 theorem existsUnique_banachStone (T : C₀(X, 𝕜) ≃ₗᵢ[𝕜] C₀(Y, 𝕜)) :
     ∃! p : (Y ≃ₜ X) × {u : C(Y, 𝕜) // ∀ y, ‖u y‖ = 1},
-      ∀ (f : C₀(X, 𝕜)) (y : Y), T f y = p.2.1 y * f (p.1 y) := by
+      ∀ (f : C₀(X, 𝕜)) (y : Y), T f y = p.2.val y * f (p.1 y) := by
   refine ⟨(banachStoneHomeomorph T, ⟨banachStoneWeight T, norm_banachStoneWeight T⟩),
     apply_eq_banachStoneWeight_mul T, ?_⟩
   rintro ⟨φ, ⟨u, hu⟩⟩ hp
@@ -516,7 +516,7 @@ private lemma eq_banachStone_of_forall_apply_eq (T : C(X, 𝕜) ≃ₗᵢ[𝕜] 
 homeomorphism `φ : Y ≃ₜ X` and a continuous unimodular weight `u : C(Y, 𝕜)` (`∀ y, ‖u y‖ = 1`). -/
 theorem existsUnique_banachStone (T : C(X, 𝕜) ≃ₗᵢ[𝕜] C(Y, 𝕜)) :
     ∃! p : (Y ≃ₜ X) × {u : C(Y, 𝕜) // ∀ y, ‖u y‖ = 1},
-      ∀ (f : C(X, 𝕜)) (y : Y), T f y = p.2.1 y * f (p.1 y) := by
+      ∀ (f : C(X, 𝕜)) (y : Y), T f y = p.2.val y * f (p.1 y) := by
   refine ⟨(banachStoneHomeomorph T, ⟨banachStoneWeight T, norm_banachStoneWeight T⟩),
     apply_eq_banachStoneWeight_mul T, ?_⟩
   rintro ⟨φ, ⟨u, hu⟩⟩ hp

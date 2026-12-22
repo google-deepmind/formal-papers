@@ -62,6 +62,8 @@ mixed-integer linear program (MILP) and its linear programming relaxation over `
   `doi:10.1007/0-387-33477-7`.
 - G. L. Nemhauser and L. A. Wolsey, *Integer and Combinatorial Optimization*, Wiley, 1988,
   `doi:10.1002/9781118627372`.
+* Santanu S. Dey, Prachi Shah, *Lower bound on size of branch-and-bound trees for solving
+  lot-sizing problem*, arXiv:2112.03965 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -102,7 +104,7 @@ theorem cumDemand_nonneg {n : ℕ} {d : Fin n → ℝ} (hd : ∀ k : Fin n, 0 �
 
 /-- Cumulative demand from period `0` to `i` equals `∑ k ∈ Finset.Iic i, d k`. -/
 lemma cumDemand_zero_eq_sum_Iic {n : ℕ} (d : Fin n → ℝ) (i : Fin n) :
-    cumDemand d ⟨0, lt_of_le_of_lt (Nat.zero_le _) i.2⟩ i = ∑ k ∈ Finset.Iic i, d k := by
+    cumDemand d ⟨0, lt_of_le_of_lt (Nat.zero_le _) i.isLt⟩ i = ∑ k ∈ Finset.Iic i, d k := by
   rw [cumDemand]
   congr 1
   ext k
@@ -183,11 +185,12 @@ vector `d : Fin n → ℝ`. -/
 @[expose]
 def lpRelaxSet {n : ℕ} (d : Fin n → ℝ) : Set ((Fin n ⊕ Fin n) → ℝ) :=
   {w | (∀ i : Fin n, (i : ℕ) + 1 < n →
-        cumDemand d ⟨0, lt_of_le_of_lt (Nat.zero_le _) i.2⟩ i ≤ ∑ k ∈ Finset.Iic i, prodVar w k) ∧
+        cumDemand d ⟨0, lt_of_le_of_lt (Nat.zero_le _) i.isLt⟩ i ≤
+            ∑ k ∈ Finset.Iic i, prodVar w k) ∧
       (∑ k : Fin n, prodVar w k = ∑ k : Fin n, d k) ∧
       (∀ i : Fin n,
         prodVar w i ≤
-          cumDemand d i ⟨n - 1, Nat.sub_lt (lt_of_le_of_lt (Nat.zero_le _) i.2) Nat.one_pos⟩ *
+          cumDemand d i ⟨n - 1, Nat.sub_lt (lt_of_le_of_lt (Nat.zero_le _) i.isLt) Nat.one_pos⟩ *
             setupVar w i) ∧
       (∀ i : Fin n, 0 ≤ prodVar w i) ∧
       (∀ i : Fin n, 0 ≤ setupVar w i ∧ setupVar w i ≤ 1)}
@@ -196,13 +199,13 @@ def lpRelaxSet {n : ℕ} (d : Fin n → ℝ) : Set ((Fin n ⊕ Fin n) → ℝ) :
 lemma lpRelaxSet_def {n : ℕ} (d : Fin n → ℝ) :
     lpRelaxSet d =
       {w | (∀ i : Fin n, (i : ℕ) + 1 < n →
-            cumDemand d ⟨0, lt_of_le_of_lt (Nat.zero_le _) i.2⟩ i ≤
+            cumDemand d ⟨0, lt_of_le_of_lt (Nat.zero_le _) i.isLt⟩ i ≤
               ∑ k ∈ Finset.Iic i, prodVar w k) ∧
           (∑ k : Fin n, prodVar w k = ∑ k : Fin n, d k) ∧
           (∀ i : Fin n,
             prodVar w i ≤
               cumDemand d i
-                ⟨n - 1, Nat.sub_lt (lt_of_le_of_lt (Nat.zero_le _) i.2) Nat.one_pos⟩ *
+                ⟨n - 1, Nat.sub_lt (lt_of_le_of_lt (Nat.zero_le _) i.isLt) Nat.one_pos⟩ *
                 setupVar w i) ∧
           (∀ i : Fin n, 0 ≤ prodVar w i) ∧
           (∀ i : Fin n, 0 ≤ setupVar w i ∧ setupVar w i ≤ 1)} :=
@@ -213,11 +216,12 @@ lemma lpRelaxSet_def {n : ℕ} (d : Fin n → ℝ) :
 lemma mem_lpRelaxSet_iff {n : ℕ} {d : Fin n → ℝ} {w : (Fin n ⊕ Fin n) → ℝ} :
     w ∈ lpRelaxSet d ↔
       (∀ i : Fin n, (i : ℕ) + 1 < n →
-        cumDemand d ⟨0, lt_of_le_of_lt (Nat.zero_le _) i.2⟩ i ≤ ∑ k ∈ Finset.Iic i, prodVar w k) ∧
+        cumDemand d ⟨0, lt_of_le_of_lt (Nat.zero_le _) i.isLt⟩ i ≤
+            ∑ k ∈ Finset.Iic i, prodVar w k) ∧
       (∑ k : Fin n, prodVar w k = ∑ k : Fin n, d k) ∧
       (∀ i : Fin n,
         prodVar w i ≤
-          cumDemand d i ⟨n - 1, Nat.sub_lt (lt_of_le_of_lt (Nat.zero_le _) i.2) Nat.one_pos⟩ *
+          cumDemand d i ⟨n - 1, Nat.sub_lt (lt_of_le_of_lt (Nat.zero_le _) i.isLt) Nat.one_pos⟩ *
             setupVar w i) ∧
       (∀ i : Fin n, 0 ≤ prodVar w i) ∧
       (∀ i : Fin n, 0 ≤ setupVar w i ∧ setupVar w i ≤ 1) :=
@@ -276,10 +280,11 @@ theorem convex_lpRelaxSet {n : ℕ} (d : Fin n → ℝ) :
       simp only [prodVar, Pi.add_apply, Pi.smul_apply, smul_eq_mul, Finset.sum_add_distrib,
         ← Finset.mul_sum]
     rw [hsum]
-    calc cumDemand d ⟨0, lt_of_le_of_lt (Nat.zero_le _) i.2⟩ i
-          = (a + b) * cumDemand d ⟨0, lt_of_le_of_lt (Nat.zero_le _) i.2⟩ i := by rw [hab, one_mul]
-        _ = a * cumDemand d ⟨0, lt_of_le_of_lt (Nat.zero_le _) i.2⟩ i +
-              b * cumDemand d ⟨0, lt_of_le_of_lt (Nat.zero_le _) i.2⟩ i := by ring
+    calc cumDemand d ⟨0, lt_of_le_of_lt (Nat.zero_le _) i.isLt⟩ i
+          = (a + b) * cumDemand d ⟨0, lt_of_le_of_lt (Nat.zero_le _) i.isLt⟩ i := by
+              rw [hab, one_mul]
+        _ = a * cumDemand d ⟨0, lt_of_le_of_lt (Nat.zero_le _) i.isLt⟩ i +
+              b * cumDemand d ⟨0, lt_of_le_of_lt (Nat.zero_le _) i.isLt⟩ i := by ring
         _ ≤ a * ∑ k ∈ Finset.Iic i, prodVar w₁ k + b * ∑ k ∈ Finset.Iic i, prodVar w₂ k :=
               add_le_add (mul_le_mul_of_nonneg_left h1 ha) (mul_le_mul_of_nonneg_left h2 hb)
   · have hsum : ∑ k : Fin n, prodVar (a • w₁ + b • w₂) k =
@@ -293,14 +298,14 @@ theorem convex_lpRelaxSet {n : ℕ} (d : Fin n → ℝ) :
     simp only [prodVar, setupVar, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
     calc a * w₁ (Sum.inl i) + b * w₂ (Sum.inl i)
           ≤ a * (cumDemand d i
-              ⟨n - 1, Nat.sub_lt (lt_of_le_of_lt (Nat.zero_le _) i.2) Nat.one_pos⟩ *
+              ⟨n - 1, Nat.sub_lt (lt_of_le_of_lt (Nat.zero_le _) i.isLt) Nat.one_pos⟩ *
               w₁ (Sum.inr i)) +
             b * (cumDemand d i
-              ⟨n - 1, Nat.sub_lt (lt_of_le_of_lt (Nat.zero_le _) i.2) Nat.one_pos⟩ *
+              ⟨n - 1, Nat.sub_lt (lt_of_le_of_lt (Nat.zero_le _) i.isLt) Nat.one_pos⟩ *
               w₂ (Sum.inr i)) :=
             add_le_add (mul_le_mul_of_nonneg_left h1 ha) (mul_le_mul_of_nonneg_left h2 hb)
         _ = cumDemand d i
-              ⟨n - 1, Nat.sub_lt (lt_of_le_of_lt (Nat.zero_le _) i.2) Nat.one_pos⟩ *
+              ⟨n - 1, Nat.sub_lt (lt_of_le_of_lt (Nat.zero_le _) i.isLt) Nat.one_pos⟩ *
               (a * w₁ (Sum.inr i) + b * w₂ (Sum.inr i)) := by ring
   · intro i
     simp only [prodVar, Pi.add_apply, Pi.smul_apply, smul_eq_mul]

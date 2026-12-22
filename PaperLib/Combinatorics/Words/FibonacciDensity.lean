@@ -41,6 +41,11 @@ densities, and fast recursive finite-prefix occurrence counts for the infinite F
   `List.tendsto_wordOccCountSeq_fibonacciWord_zero_of_not_isFactorOfInf`.
 - **Fast prefix evaluations**: `List.occFibIter`, `List.occFibIter_eq_wordOccCountList`, and exact
   counts at lengths `13`, `21`, and `1000` (including `Bool.not ∘ fibonacciWord`).
+
+## References
+
+* Duaa Abdullah, Jasem Hamoud, *Dynamic and Programmatic Analysis of Fibonacci Word Density*,
+  arXiv:2504.04087 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1340,7 +1345,10 @@ private lemma occFibPair_spec_ne_nil {u : List Bool} (hu : u ≠ []) (n : ℕ) :
   induction n with
   | zero => simp [occFibPair, listOccTriple, fibonacciWordIter_zero, fibonacciWordIter_succ,
       fibonacciSubst_cons, fibonacciSubst_nil]
-  | succ n ih => rw [occFibPair, ih, occWindowCombine_listOccTriple hu, fibonacciWordIter_add_two]
+  | succ n ih =>
+    rw [occFibPair, ih]
+    dsimp only
+    rw [occWindowCombine_listOccTriple hu, fibonacciWordIter_add_two]
 
 /-- `occFibIter u n` equals `wordOccCountList u (fibonacciWordIter n)`. -/
 theorem occFibIter_eq_wordOccCountList (u : List Bool) (n : ℕ) :

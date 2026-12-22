@@ -69,29 +69,23 @@ lemma eq_linear_of_totalDegree_le_one {p : MvPolynomial (Fin 2) F} (hp : p.total
       C (p.coeff 0) := by
   classical
   ext d
-  simp only [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_C_mul, coeff_X, coeff_C]
+  simp only [AddMonoidAlgebra.coeff_add, add_apply, coeff_C_mul, coeff_X, coeff_C]
   have hd_eq : d 0 + d 1 = d.degree := (finTwo_finsupp_degree d).symm
   by_cases h0 : d = 0
   · subst h0
-    have h00 : Finsupp.single (0 : Fin 2) 1 ≠ 0 := by
+    have h00 : (0 : Fin 2 →₀ ℕ) ≠ Finsupp.single (0 : Fin 2) 1 := by
       intro h; have := DFunLike.congr_fun h 0; simp at this
-    have h01 : Finsupp.single (1 : Fin 2) 1 ≠ 0 := by
+    have h01 : (0 : Fin 2 →₀ ℕ) ≠ Finsupp.single (1 : Fin 2) 1 := by
       intro h; have := DFunLike.congr_fun h 1; simp at this
     simp [h00, h01]
   · by_cases h1 : d = Finsupp.single 0 1
     · subst h1
-      have hne : Finsupp.single (1 : Fin 2) 1 ≠ Finsupp.single 0 1 := by
+      have hne : Finsupp.single (0 : Fin 2) 1 ≠ Finsupp.single 1 1 := by
         intro h; have := DFunLike.congr_fun h 0; simp at this
-      have hne0 : (0 : Fin 2 →₀ ℕ) ≠ Finsupp.single 0 1 := by
-        intro h; have := DFunLike.congr_fun h 0; simp at this
-      simp [hne, hne0]
+      simp [hne]
     · by_cases h2 : d = Finsupp.single 1 1
       · subst h2
-        have hne : Finsupp.single (0 : Fin 2) 1 ≠ Finsupp.single 1 1 := by
-          intro h; have := DFunLike.congr_fun h 1; simp at this
-        have hne0 : (0 : Fin 2 →₀ ℕ) ≠ Finsupp.single 1 1 := by
-          intro h; have := DFunLike.congr_fun h 1; simp at this
-        simp [hne, hne0]
+        simp [h1]
       · have hgt : 1 < d.degree := by
           by_contra hle
           have hsum : d 0 + d 1 ≤ 1 := by omega
@@ -104,7 +98,7 @@ lemma eq_linear_of_totalDegree_le_one {p : MvPolynomial (Fin 2) F} (hp : p.total
           apply coeff_eq_zero_of_totalDegree_lt
           change p.totalDegree < d.degree
           omega
-        simp [hzero, Ne.symm h0, Ne.symm h1, Ne.symm h2]
+        simp [hzero, h0, h1, h2]
 
 /-- A polynomial `p ∈ F[X_0, X_1]` lies in `Submodule.span F (insert 1 (Set.range X))` if and only
 if `p.totalDegree ≤ 1`. -/
@@ -247,7 +241,7 @@ lemma exists_aeval_X_one_of_pderiv_zero_eq_zero [CharZero F] {h : MvPolynomial (
       · change d' 1 + Finsupp.single (0 : Fin 2) 1 1 = d 1
         simp [d']
     have hcoeff := congr_arg (fun p : MvPolynomial (Fin 2) F ↦ p.coeff d') hh
-    rw [coeff_pderiv, hd'_add, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at hcoeff
+    rw [coeff_pderiv, hd'_add, AddMonoidAlgebra.coeff_zero, zero_apply] at hcoeff
     have hne : ((d' 0 : F) + 1) ≠ 0 := by exact_mod_cast Nat.succ_ne_zero (d' 0)
     have h0 : h.coeff d = 0 := (mul_eq_zero.mp hcoeff).resolve_right hne
     exact (mem_support_iff.mp hd) h0
@@ -266,7 +260,7 @@ lemma coeff_aeval_X_one (P : F[X]) (d : Fin 2 →₀ ℕ) :
   classical
   induction P using Polynomial.induction_on' with
   | add p q hp hq =>
-    rw [map_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, Polynomial.coeff_add, hp, hq]
+    rw [map_add, AddMonoidAlgebra.coeff_add, add_apply, Polynomial.coeff_add, hp, hq]
     split_ifs <;> simp
   | monomial n c =>
     rw [← Polynomial.C_mul_X_pow_eq_monomial, map_mul, map_pow, Polynomial.aeval_C,
@@ -284,10 +278,10 @@ lemma coeff_aeval_X_one (P : F[X]) (d : Fin 2 →₀ ℕ) :
         · subst hnd
           have hs : Finsupp.single (1 : Fin 2) (d 1) = d := heq.mpr rfl
           simp [hs]
-        · have hne : Finsupp.single (1 : Fin 2) n ≠ d := fun h ↦ hnd (heq.mp h)
+        · have hne : d ≠ Finsupp.single (1 : Fin 2) n := fun h ↦ hnd (heq.mp h.symm)
           simp [hne, Ne.symm hnd]
       · simp only [hd0, ↓reduceIte]
-        have hne : Finsupp.single (1 : Fin 2) n ≠ d := by
+        have hne : d ≠ Finsupp.single (1 : Fin 2) n := by
           rintro rfl; exact hd0 (by simp)
         simp [hne]
 where
@@ -773,7 +767,7 @@ lemma homogeneousComponent_mul_top {p q : MvPolynomial (Fin 2) F} {m n : ℕ}
     have hadd : xy.1.degree + xy.2.degree = d.degree := by
       rw [← Finset.mem_antidiagonal.mp hxy, finTwo_finsupp_degree, finTwo_finsupp_degree,
         finTwo_finsupp_degree]
-      simp only [Finsupp.coe_add, Pi.add_apply]; omega
+      simp only [FunLike.coe_add, Pi.add_apply]; omega
     by_cases h1 : xy.1.degree = m
     · have h2 : xy.2.degree = n := by omega
       simp [h1, h2]
@@ -792,7 +786,7 @@ lemma homogeneousComponent_mul_top {p q : MvPolynomial (Fin 2) F} {m n : ℕ}
     have hadd : xy.1.degree + xy.2.degree = d.degree := by
       rw [← Finset.mem_antidiagonal.mp hxy, finTwo_finsupp_degree, finTwo_finsupp_degree,
         finTwo_finsupp_degree]
-      simp only [Finsupp.coe_add, Pi.add_apply]; omega
+      simp only [FunLike.coe_add, Pi.add_apply]; omega
     by_cases h1 : xy.1.degree = m
     · have h2 : xy.2.degree ≠ n := by omega
       simp [h1, h2]
@@ -821,7 +815,7 @@ lemma homogeneousComponent_totalDegree_ne_zero {f : MvPolynomial (Fin 2) F} (hf 
   rcases hsup with ⟨d, hd, hdeg⟩
   intro h0
   have hc := congr_arg (fun p : MvPolynomial (Fin 2) F ↦ p.coeff d) h0
-  rw [coeff_homogeneousComponent, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at hc
+  rw [coeff_homogeneousComponent, AddMonoidAlgebra.coeff_zero, zero_apply] at hc
   simp only [hdeg, ↓reduceIte] at hc
   exact (mem_support_iff.mp hd) hc
 
@@ -868,7 +862,7 @@ lemma coeff_dehomog_of_isHomogeneous {H : MvPolynomial (Fin 2) F} {d : ℕ}
           ext i; fin_cases i
           · change s 0 = s₀ 0
             have := finTwo_finsupp_degree s
-            simp only [s₀, Finsupp.coe_add, Pi.add_apply, Finsupp.single_eq_same,
+            simp only [s₀, FunLike.coe_add, Pi.add_apply, Finsupp.single_eq_same,
               Finsupp.single_eq_of_ne (by decide : (0 : Fin 2) ≠ 1), add_zero]
             omega
           · change s 1 = s₀ 1; simpa [hs₀_1] using h1)
@@ -884,7 +878,7 @@ lemma coeff_dehomog_of_isHomogeneous {H : MvPolynomial (Fin 2) F} {d : ℕ}
           ext i; fin_cases i
           · change s 0 = s₀ 0
             have := finTwo_finsupp_degree s
-            simp only [s₀, Finsupp.coe_add, Pi.add_apply, Finsupp.single_eq_same,
+            simp only [s₀, FunLike.coe_add, Pi.add_apply, Finsupp.single_eq_same,
               Finsupp.single_eq_of_ne (by decide : (0 : Fin 2) ≠ 1), add_zero]
             omega
           · change s 1 = s₀ 1; simpa [hs₀_1] using hj1.symm

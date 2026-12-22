@@ -75,6 +75,9 @@ Every bounded symbol `σ : L^∨ → ℂ` induces a bounded `L²(Ω)` Fourier mu
   d-Variables*, J. Fourier Anal. Appl. (2009), DOI `10.1007/s00041-009-9106-9`.
 * K. Gröchenig, *Foundations of Time-Frequency Analysis*, Birkhäuser, 2001,
   DOI `10.1007/978-1-4612-0003-1`.
+* Arne Hendrickx, *Titchmarsh theorems for Hölder-Lipschitz functions on fundamental domains of
+  lattices in $\mathbb{R}^{d}$ with applications to boundedness of Fourier multipliers*,
+  arXiv:2512.20158 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -116,7 +119,7 @@ theorem periodicExtend_add_lattice (L : Submodule ℤ E) (Ω : Set E) (f : E →
     periodicExtend L Ω f (x + (l : E)) = periodicExtend L Ω f x := by
   have hq : ((x + (l : E) : E) : E ⧸ L.toAddSubgroup) = (x : E ⧸ L.toAddSubgroup) := by
     rw [QuotientAddGroup.eq, neg_add_rev, add_assoc, neg_add_cancel, add_zero]
-    exact neg_mem l.2
+    exact neg_mem l.property
   have hcongr : ∀ q₁ q₂ : E ⧸ L.toAddSubgroup, q₁ = q₂ →
       (by classical exact if h : ∃ y ∈ Ω, (y : E ⧸ L.toAddSubgroup) = q₁ then f h.choose else 0) =
       (by classical exact if h : ∃ y ∈ Ω, (y : E ⧸ L.toAddSubgroup) = q₂ then f h.choose else 0) :=
@@ -179,7 +182,7 @@ theorem norm_latticeChar (L : Submodule ℤ E) (κ : ZLattice.dual L) (x : E) :
 @[simp]
 theorem latticeChar_add_lattice (L : Submodule ℤ E) (κ : ZLattice.dual L) (l : L) (x : E) :
     latticeChar L κ (x + (l : E)) = latticeChar L κ x := by
-  obtain ⟨m, hm⟩ := ZLattice.mem_dual.mp κ.2 l l.2
+  obtain ⟨m, hm⟩ := ZLattice.mem_dual.mp κ.property l l.property
   simp only [latticeChar_def, inner_add_right, hm, Real.fourierChar_apply]
   have harg : (↑(2 * Real.pi * (⟪(κ : E), x⟫_ℝ + (m : ℝ))) * Complex.I : ℂ) =
       ↑(2 * Real.pi * ⟪(κ : E), x⟫_ℝ) * Complex.I + (m : ℤ) * (2 * Real.pi * Complex.I) := by
@@ -223,7 +226,7 @@ theorem periodicExtend_add_lattice_ae (L : Submodule ℤ E) (Ω : Set E) (f : E 
 omit [MeasurableSpace E] [BorelSpace E] in
 private theorem countable_lattice (L : Submodule ℤ E) [DiscreteTopology L] :
     Countable L :=
-  (Free.chooseBasis ℤ L).repr.toEquiv.countable_iff.mpr inferInstance
+  Set.countable_univ_iff.mp isLindelof_univ.countable_of_discrete
 
 private theorem lattice_instances (L : Submodule ℤ E) [DiscreteTopology L] :
     Countable L ∧ MeasurableVAdd L E ∧ VAddInvariantMeasure L E volume :=
@@ -298,10 +301,15 @@ theorem aestronglyMeasurable_fundamentalDomainMeasure_iff
 theorem memLp_fundamentalDomainMeasure_iff (hΩ : IsAddFundamentalDomain L Ω volume)
     {f : E → ℂ} {p : ℝ≥0∞} :
     MemLp f p (fundamentalDomainMeasure Ω) ↔ MemLp f p (volume.restrict Ω) := by
+  have : IsProbabilityMeasure (fundamentalDomainMeasure Ω) :=
+    isProbabilityMeasure_fundamentalDomainMeasure hΩ
+  have : IsFiniteMeasure (volume.restrict Ω) :=
+    ⟨by simpa [Measure.restrict_apply_univ] using volume_fundamentalDomain_lt_top hΩ⟩
   have hpos : 0 < (volume Ω)⁻¹ := ENNReal.inv_pos.mpr (volume_fundamentalDomain_lt_top hΩ).ne
   have hfin : (volume Ω)⁻¹ ≠ ⊤ := ENNReal.inv_ne_top.mpr (volume_fundamentalDomain_pos hΩ).ne'
   have hpow : (volume Ω)⁻¹ ^ (1 / p).toReal ≠ 0 := (ENNReal.rpow_pos hpos hfin).ne'
-  rw [memLp_iff, memLp_iff, eLpNorm_fundamentalDomainMeasure hΩ]
+  rw [memLp_iff_eLpNorm_of_isFiniteMeasure, memLp_iff_eLpNorm_of_isFiniteMeasure,
+    eLpNorm_fundamentalDomainMeasure hΩ]
   exact ⟨fun h ↦ lt_top_iff_ne_top.mpr fun htop ↦
       by rw [htop, ENNReal.mul_top hpow] at h; exact lt_irrefl ⊤ h,
     fun h ↦ ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg ENNReal.toReal_nonneg hfin) h⟩
@@ -455,7 +463,10 @@ theorem eLpNorm_periodicTranslate_eq (hΩ : IsAddFundamentalDomain L Ω volume) 
 theorem memLp_periodicTranslate (hΩ : IsAddFundamentalDomain L Ω volume) (h : E)
     {f : E → ℂ} {p : ℝ≥0∞} (hf : MemLp f p (fundamentalDomainMeasure Ω)) :
     MemLp (periodicTranslate L Ω h f) p (fundamentalDomainMeasure Ω) := by
-  rw [memLp_iff, eLpNorm_periodicTranslate_eq hΩ h hf.aestronglyMeasurable]
+  have : IsProbabilityMeasure (fundamentalDomainMeasure Ω) :=
+    isProbabilityMeasure_fundamentalDomainMeasure hΩ
+  rw [memLp_iff_eLpNorm_of_isFiniteMeasure,
+    eLpNorm_periodicTranslate_eq hΩ h hf.aestronglyMeasurable]
   exact hf.eLpNorm_lt_top
 
 /-- Periodic translation preserves integrability on `Ω`. -/
@@ -698,13 +709,11 @@ private theorem inner_dualLatticeEquiv (n : Free.ChooseBasisIndex ℤ L → ℤ)
   simp only [real_inner_smul_right]
   rw [Finset.sum_eq_single i]
   · have h1 : ⟪D i, B i⟫_ℝ = 1 := by
-      simpa [D, latticeDualRealBasis] using
-        LinearMap.BilinForm.apply_dualBasis_left TauCeti.nondegenerate_inner B i i
+      simp [D, B, latticeDualRealBasis]
     rw [h1, mul_one]
   · intro j _ hji
     have h0 : ⟪D i, B j⟫_ℝ = 0 := by
-      simpa [D, latticeDualRealBasis, hji] using
-        LinearMap.BilinForm.apply_dualBasis_left TauCeti.nondegenerate_inner B i j
+      simp [D, B, latticeDualRealBasis, Ne.symm hji]
     rw [h0, mul_zero]
   · intro hi; exact absurd (Finset.mem_univ i) hi
 
@@ -715,7 +724,7 @@ omit [MeasurableSpace E] [BorelSpace E] in
 private theorem continuous_torusProj : Continuous (torusProj L) := by
   refine continuous_pi fun i ↦ ?_
   have hcoord : Continuous (fun x : E ↦ (latticeRealBasis L).repr x i) :=
-    ((Finsupp.lapply i).comp (latticeRealBasis L).repr.toLinearMap).continuous_of_finiteDimensional
+    ((latticeRealBasis L).coord i).continuous_of_finiteDimensional
   exact (AddCircle.continuous_mk' (1 : ℝ)).comp hcoord
 
 omit [MeasurableSpace E] [BorelSpace E] in
@@ -724,7 +733,7 @@ private theorem torusProj_vadd_lattice (l : L) (x : E) :
   ext i
   change ((latticeRealBasis L).repr ((l : E) + x) i : UnitAddCircle) =
     ((latticeRealBasis L).repr x i : UnitAddCircle)
-  rw [map_add, Finsupp.add_apply]
+  rw [map_add, add_apply]
   have hm : (latticeRealBasis L).repr (l : E) i = ((Free.chooseBasis ℤ L).repr l i : ℝ) := by
     simp [latticeRealBasis]
   rw [hm]
@@ -737,7 +746,7 @@ private theorem mFourier_torusProj (n : Free.ChooseBasisIndex ℤ L → ℤ) (x 
     inner_dualLatticeEquiv, Real.fourierChar_apply, Finset.mul_sum, Complex.ofReal_sum,
     Finset.sum_mul, Complex.exp_sum]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
-  rw [fourier_coe_apply]
+  rw [AddCircle.fourier_coe_apply]
   congr 1
   push_cast
   ring
@@ -764,7 +773,7 @@ private theorem iocBox_ae_eq_fundamentalDomain :
     refine measure_mono_null hsub (measure_iUnion_null fun i ↦ ?_)
     have hker : ∀ c : ℝ, volume ((fun x : E ↦ B.repr x i) ⁻¹' {c}) = 0 := by
       intro c
-      let f : E →ₗ[ℝ] ℝ := (Finsupp.lapply i).comp B.repr.toLinearMap
+      let f : E →ₗ[ℝ] ℝ := B.coord i
       have hsurj : Function.Surjective f := fun r ↦ ⟨r • B i, by simp [f]⟩
       have hne : LinearMap.ker f ≠ ⊤ := fun htop ↦ by
         obtain ⟨x, hx⟩ := hsurj 1
@@ -819,7 +828,7 @@ private theorem repr_equivFun_symm (t : Free.ChooseBasisIndex ℤ L → ℝ)
 private theorem measurePreserving_torusSection :
     MeasurePreserving
       (fun u : UnitAddTorus (Free.ChooseBasisIndex ℤ L) ↦
-        (latticeRealBasis L).equivFun.symm (UnitAddTorus.measurableEquivPiIoc 0 u).1)
+        (latticeRealBasis L).equivFun.symm (UnitAddTorus.measurableEquivPiIoc 0 u).val)
       (volume : Measure (UnitAddTorus (Free.ChooseBasisIndex ℤ L)))
       (fundamentalDomainMeasure (iocBox L)) := by
   let ι := Free.ChooseBasisIndex ℤ L
@@ -827,9 +836,9 @@ private theorem measurePreserving_torusSection :
   let S : Set (ι → ℝ) := {t | ∀ i, t i ∈ Set.Ioc (0 : ℝ) 1}
   have hS : MeasurableSet S := MeasurableSet.univ_pi' fun _ ↦ measurableSet_Ioc
   let e := UnitAddTorus.measurableEquivPiIoc (ι := ι) 0
-  have hmeas_sec : Measurable (fun u : UnitAddTorus ι ↦ B.equivFun.symm (e u).1) :=
+  have hmeas_sec : Measurable (fun u : UnitAddTorus ι ↦ B.equivFun.symm (e u).val) :=
     B.equivFun.symm.toLinearMap.continuous_of_finiteDimensional.measurable.comp
-      (measurable_subtype_coe.comp e.measurable)
+      (measurable_subtypeVal.comp e.measurable)
   refine ⟨hmeas_sec, ?_⟩
   ext A hA
   rw [Measure.map_apply hmeas_sec hA, fundamentalDomainMeasure_def, smul_apply,
@@ -838,14 +847,14 @@ private theorem measurePreserving_torusSection :
     simpa [e] using UnitAddTorus.measurePreserving_equivPiIoc (d := ι) 0
   have h2 : MeasurePreserving (Subtype.val : {t : ι → ℝ // ∀ i, t i ∈ Set.Ioc (0 : ℝ) (0 + 1)} →
       ι → ℝ) (volume.comap Subtype.val) (volume.restrict S) := by
-    refine ⟨measurable_subtype_coe, ?_⟩
+    refine ⟨measurable_subtypeVal, ?_⟩
     have hS' : {t : ι → ℝ | ∀ i, t i ∈ Set.Ioc (0 : ℝ) (0 + 1)} = S := by simp [S]
     rw [← hS']
-    exact map_comap_subtype_coe (hS'.symm ▸ hS) volume
+    exact map_comap_subtypeVal (hS'.symm ▸ hS) volume
   have hmp_pi := h2.comp h1
   have hA' : MeasurableSet (B.equivFun.symm ⁻¹' A) :=
     hA.preimage B.equivFun.symm.toLinearMap.continuous_of_finiteDimensional.measurable
-  have hmeas_eq : volume ((fun u ↦ B.equivFun.symm (e u).1) ⁻¹' A) =
+  have hmeas_eq : volume ((fun u ↦ B.equivFun.symm (e u).val) ⁻¹' A) =
       (volume.restrict S) (B.equivFun.symm ⁻¹' A) :=
     hmp_pi.measure_preimage hA'.nullMeasurableSet
   rw [hmeas_eq, Measure.restrict_apply hA']
@@ -893,15 +902,15 @@ private theorem measurePreserving_torusProj {Ω : Set E} (hΩ : IsAddFundamental
   rw [hsame]
   have hcomp : ∀ u : UnitAddTorus (Free.ChooseBasisIndex ℤ L),
       torusProj L ((latticeRealBasis L).equivFun.symm
-        (UnitAddTorus.measurableEquivPiIoc 0 u).1) = u := fun u ↦ by
+        (UnitAddTorus.measurableEquivPiIoc 0 u).val) = u := fun u ↦ by
     ext i
     simp only [torusProj, repr_equivFun_symm, UnitAddTorus.coe_measurableEquivPiIoc_apply]
     exact AddCircle.coe_equivIoc (y := u i)
   have hpre_eq : (fun u ↦ (latticeRealBasis L).equivFun.symm
-      (UnitAddTorus.measurableEquivPiIoc 0 u).1) ⁻¹' (torusProj L ⁻¹' A) = A := by
+      (UnitAddTorus.measurableEquivPiIoc 0 u).val) ⁻¹' (torusProj L ⁻¹' A) = A := by
     ext u
     change torusProj L ((latticeRealBasis L).equivFun.symm
-      (UnitAddTorus.measurableEquivPiIoc 0 u).1) ∈ A ↔ u ∈ A
+      (UnitAddTorus.measurableEquivPiIoc 0 u).val) ∈ A ↔ u ∈ A
     rw [hcomp u]
   rw [← (measurePreserving_torusSection L).measure_preimage hmeas_pre.nullMeasurableSet, hpre_eq]
 
@@ -924,7 +933,8 @@ private def torusL2Equiv {Ω : Set E} (hΩ : IsAddFundamentalDomain L Ω volume)
   have hF_asmQ := (hQ.aestronglyMeasurable_on_iff hΩ (periodicExtend_vadd_lattice L Ω f)).mpr
     hF_memΩ.aestronglyMeasurable
   have hF_memQ : MemLp F 2 (volume.restrict (iocBox L)) := by
-    rw [memLp_iff, eLpNorm_eq_eLpNorm' two_ne_zero ENNReal.ofNat_ne_top hF_asmQ, eLpNorm']
+    rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero,
+      eLpNorm_eq_eLpNorm' two_ne_zero ENNReal.ofNat_ne_top hF_asmQ, eLpNorm']
     have hlt := hF_memΩ.eLpNorm_lt_top
     rw [eLpNorm_eq_eLpNorm' two_ne_zero ENNReal.ofNat_ne_top hF_memΩ.aestronglyMeasurable,
       eLpNorm'] at hlt
@@ -933,7 +943,7 @@ private def torusL2Equiv {Ω : Set E} (hΩ : IsAddFundamentalDomain L Ω volume)
       hQ.setLIntegral_eq hΩ (fun x ↦ ‖F x‖ₑ ^ (2 : ℝ≥0∞).toReal) (fun l x ↦ by simp [F])
     rwa [hlin]
   let sec : UnitAddTorus (Free.ChooseBasisIndex ℤ L) → E :=
-    fun u ↦ (latticeRealBasis L).equivFun.symm (UnitAddTorus.measurableEquivPiIoc 0 u).1
+    fun u ↦ (latticeRealBasis L).equivFun.symm (UnitAddTorus.measurableEquivPiIoc 0 u).val
   have hg_mem : MemLp (F ∘ sec) 2 (volume : Measure (UnitAddTorus (Free.ChooseBasisIndex ℤ L))) :=
     ((memLp_fundamentalDomainMeasure_iff hQ).mpr hF_memQ).comp_measurePreserving
       (measurePreserving_torusSection L)
@@ -948,14 +958,14 @@ private def torusL2Equiv {Ω : Set E} (hΩ : IsAddFundamentalDomain L Ω volume)
         have hi : ((B.repr (sec (torusProj L x)) i : ℝ) : UnitAddCircle) =
             ((B.repr x i : ℝ) : UnitAddCircle) := by
           rw [show B.repr (sec (torusProj L x)) i =
-              (UnitAddTorus.measurableEquivPiIoc 0 (torusProj L x)).1 i from
+              (UnitAddTorus.measurableEquivPiIoc 0 (torusProj L x)).val i from
               repr_equivFun_symm L _ i,
             UnitAddTorus.coe_measurableEquivPiIoc_apply]
           exact AddCircle.coe_equivIoc (y := torusProj L x i)
         have hmem := QuotientAddGroup.eq.mp hi.symm
         rw [neg_add_eq_sub] at hmem
         obtain ⟨m, hm⟩ := AddSubgroup.mem_zmultiples_iff.mp hmem
-        exact ⟨m, by simpa [map_sub, Finsupp.sub_apply, zsmul_eq_mul] using hm.symm⟩
+        exact ⟨m, by simpa [map_sub, sub_apply, zsmul_eq_mul] using hm.symm⟩
       choose m hm using hcoords
       have hsum : sec (torusProj L x) - x = ∑ i, m i • B i := by
         conv_lhs => rw [← B.sum_repr (sec (torusProj L x) - x)]
@@ -1102,7 +1112,7 @@ theorem eLpNorm_fourierCoeffFD_two_eq {Ω : Set E} (hΩ : IsAddFundamentalDomain
         fun κ ↦ ‖(latticeFourierBasis L hΩ).repr g κ‖ ^ 2 := funext fun κ ↦ by
       rw [latticeFourierBasis_repr_apply, fourierCoeffFD_congr_ae hf.coeFn_toLp.symm]
     rw [hcoeff]
-    simpa [Real.rpow_two] using ((latticeFourierBasis L hΩ).repr g).2.summable (by norm_num)
+    simpa [Real.rpow_two] using ((latticeFourierBasis L hΩ).repr g).memℓp.summable (by norm_num)
   rw [eLpNorm_eq_eLpNorm' two_ne_zero ENNReal.ofNat_ne_top hm,
     eLpNorm_eq_eLpNorm' two_ne_zero ENNReal.ofNat_ne_top hf.aestronglyMeasurable,
     eLpNorm', eLpNorm', ENNReal.toReal_ofNat]
@@ -1131,7 +1141,7 @@ private theorem lpTwoMul_mem_and_norm {ι : Type*} (σ : ι → ℂ) {C : ℝ} (
   have hmem : Memℓp (fun κ ↦ σ κ * a κ) 2 := by
     rw [memℓp_gen_iff h2]
     refine Summable.of_nonneg_of_le (fun _ ↦ by positivity) (fun κ ↦ ?_)
-      ((a.2.summable h2).mul_left (C ^ (2 : ℝ≥0∞).toReal))
+      ((a.memℓp.summable h2).mul_left (C ^ (2 : ℝ≥0∞).toReal))
     rw [norm_mul, Real.mul_rpow (norm_nonneg _) (norm_nonneg _)]
     gcongr
     exact hC κ
@@ -1140,7 +1150,8 @@ private theorem lpTwoMul_mem_and_norm {ι : Type*} (σ : ι → ℂ) {C : ℝ} (
   have hle : ‖b‖ ^ (2 : ℝ≥0∞).toReal ≤ (C * ‖a‖) ^ (2 : ℝ≥0∞).toReal := by
     rw [lp.norm_rpow_eq_tsum h2 b, Real.mul_rpow hC0 (norm_nonneg _), lp.norm_rpow_eq_tsum h2 a,
       ← tsum_mul_left]
-    refine Summable.tsum_le_tsum (fun κ ↦ ?_) (b.2.summable h2) ((a.2.summable h2).mul_left _)
+    refine Summable.tsum_le_tsum (fun κ ↦ ?_) (b.memℓp.summable h2)
+      ((a.memℓp.summable h2).mul_left _)
     change ‖σ κ * a κ‖ ^ (2 : ℝ≥0∞).toReal ≤ C ^ (2 : ℝ≥0∞).toReal * ‖a κ‖ ^ (2 : ℝ≥0∞).toReal
     rw [norm_mul, Real.mul_rpow (norm_nonneg _) (norm_nonneg _)]
     gcongr

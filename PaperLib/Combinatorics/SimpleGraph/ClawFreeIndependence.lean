@@ -337,13 +337,14 @@ theorem card_units_le_indepNum_of_forall_isTriangleUnit {V : Type*} [Fintype V]
   have hmpos : 0 < m := by omega
   obtain ⟨e, he0, hprefix⟩ := exists_connectedPrefixOrder_of_connected hHconn ⟨U₁, hU₁ne⟩
   have hchoose : ∀ k : Fin m, 0 < k.val →
-      ∃ x : V, x ∈ (e k).1.supp ∧ ∃ j : Fin m, j.val < k.val ∧ ∃ y ∈ (e j).1.supp, G.Adj x y := by
+      ∃ x : V, x ∈ (e k).val.supp ∧ ∃ j : Fin m, j.val < k.val ∧
+          ∃ y ∈ (e j).val.supp, G.Adj x y := by
     intro k hk
     obtain ⟨j, hjk, hadj⟩ := hprefix k hk
     obtain ⟨_, y, hy, x, hx, hyx⟩ := triangleUnitGraph_adj.mp hadj
     exact ⟨x, hx, j, hjk, y, hy, hyx.symm⟩
   let unitOf : Fin t → G.triangleEdgeSubgraph.ConnectedComponent := fun p ↦
-    if hp0 : p.val = 0 then U₀ else (e ⟨p.val - 1, by omega⟩).1
+    if hp0 : p.val = 0 then U₀ else (e ⟨p.val - 1, by omega⟩).val
   let f : Fin t → V := fun p ↦
     if hp0 : p.val = 0 then b₀
     else if hp1 : p.val = 1 then x₁
@@ -353,9 +354,9 @@ theorem card_units_le_indepNum_of_forall_isTriangleUnit {V : Type*} [Fintype V]
     by_cases hp0 : p.val = 0 <;> by_cases hq0 : q.val = 0
     · exact Fin.ext (hp0.trans hq0.symm)
     · simp only [unitOf, hp0, hq0, ↓reduceDIte] at hpq
-      exact absurd hpq.symm (e ⟨q.val - 1, by omega⟩).2
+      exact absurd hpq.symm (e ⟨q.val - 1, by omega⟩).property
     · simp only [unitOf, hp0, hq0, ↓reduceDIte] at hpq
-      exact absurd hpq (e ⟨p.val - 1, by omega⟩).2
+      exact absurd hpq (e ⟨p.val - 1, by omega⟩).property
     · simp only [unitOf, hp0, hq0, ↓reduceDIte] at hpq
       have hval := congrArg Fin.val (e.injective (Subtype.ext hpq))
       dsimp at hval
@@ -394,13 +395,13 @@ theorem card_units_le_indepNum_of_forall_isTriangleUnit {V : Type*} [Fintype V]
     obtain ⟨y, _, huniq⟩ := (triangleUnit_portals_spec hreg (hT U₁)).1 x₁ hx₁U₁
     exact (huniq w ⟨hur ▸ hwnot, hfr ▸ hrw⟩).trans (huniq a₀ ⟨ha₀not, ha₀x₁.symm⟩).symm
   have hext2 : ∀ r : Fin t, 2 ≤ r.val → ∀ w, w ∉ (unitOf r).supp → G.Adj (f r) w →
-      ∃ j : Fin m, j.val < r.val - 1 ∧ w ∈ (e j).1.supp := by
+      ∃ j : Fin m, j.val < r.val - 1 ∧ w ∈ (e j).val.supp := by
     intro r hr2 w hwnot hrw
     have hr0 : r.val ≠ 0 := by omega
     have hr1 : r.val ≠ 1 := by omega
     have hfr : f r = Classical.choose (hchoose ⟨r.val - 1, by omega⟩ (by dsimp; omega)) := by
       simp [f, hr0, hr1]
-    have hur : unitOf r = (e ⟨r.val - 1, by omega⟩).1 := by simp [unitOf, hr0]
+    have hur : unitOf r = (e ⟨r.val - 1, by omega⟩).val := by simp [unitOf, hr0]
     obtain ⟨_, j, hjk, z, hzj, hrz⟩ :=
       Classical.choose_spec (hchoose ⟨r.val - 1, by omega⟩ (by dsimp; omega))
     have hznot : z ∉ (unitOf r).supp := by
@@ -431,15 +432,15 @@ theorem card_units_le_indepNum_of_forall_isTriangleUnit {V : Type*} [Fintype V]
       · obtain ⟨j, _, hmem⟩ := hext2 q (by omega) (f p) hfp_not hadj.symm
         rw [hfp_eq, ConnectedComponent.mem_supp_iff] at hmem
         rw [ConnectedComponent.mem_supp_iff] at hb₀U₀
-        exact (e j).2 (hmem.symm.trans hb₀U₀)
+        exact (e j).property (hmem.symm.trans hb₀U₀)
     · have hq0 : q.val ≠ 0 := by omega
-      have huq : unitOf q = (e ⟨q.val - 1, by omega⟩).1 := by simp [unitOf, hq0]
+      have huq : unitOf q = (e ⟨q.val - 1, by omega⟩).val := by simp [unitOf, hq0]
       by_cases hp1 : p.val = 1
       · have hfqa : f q = a₀ := hext1 p hp1 (f q) hfq_not hadj
         have hmem := hf_mem q
         rw [hfqa, huq, ConnectedComponent.mem_supp_iff] at hmem
         rw [ConnectedComponent.mem_supp_iff] at ha₀U₀
-        exact (e ⟨q.val - 1, by omega⟩).2 (hmem.symm.trans ha₀U₀)
+        exact (e ⟨q.val - 1, by omega⟩).property (hmem.symm.trans ha₀U₀)
       · obtain ⟨j, hjlt, hzj⟩ := hext2 p (by omega) (f q) hfq_not hadj
         have hmem := hf_mem q
         rw [huq, ConnectedComponent.mem_supp_iff] at hmem

@@ -68,6 +68,11 @@ arbitrary commutative ring `R`, without characteristic or finite-dimensionality 
   `NovikovPoisson.isQuadraticNovikovBilin_dualNumber`, `NovikovPoisson.polynomialNovikovStar`,
   `NovikovPoisson.isNovikovPoissonBilin_polynomial`,
   `NovikovPoisson.exists_polynomialNovikovStar_ne_comm`.
+
+## References
+
+* Lamei Yuan, Hong You, *Hom-Novikov Algebras and Hom-Novikov-Poisson Algebras*, arXiv:1204.6373
+  (2012) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section

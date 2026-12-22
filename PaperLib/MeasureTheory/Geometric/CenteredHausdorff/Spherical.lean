@@ -56,6 +56,8 @@ $\mathbb{R}$.
   `doi:10.1017/cbo9780511623813`, ISBN 0-521-46576-1.
 - K. Falconer, *Fractal Geometry: Mathematical Foundations and Applications*, 3rd ed., Wiley, 2014,
   ISBN 978-1-119-94239-9.
+* Marta Llorente, María Eugenia Mera, Manuel Morán, *On the Centred Hausdorff Measure of the
+  Sierpinski Gasket*, arXiv:2301.08298 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -663,11 +665,11 @@ theorem hausdorffMeasure_le_sphericalHausdorffMeasure {s : ℝ} (hs : 0 ≤ s) (
   simp only [iInf_lt_iff, exists_prop] at hlt
   obtain ⟨c, hc, hcsum⟩ := hlt
   let ι : Type u := ULift.{u} {n : ℕ // (c n).isSome}
-  let x : ι → Y := fun i ↦ ((c i.down.1).get i.down.2).1
-  let r : ι → ℝ := fun i ↦ ((c i.down.1).get i.down.2).2
+  let x : ι → Y := fun i ↦ ((c i.down.val).get i.down.property).1
+  let r : ι → ℝ := fun i ↦ ((c i.down.val).get i.down.property).2
   refine ⟨ι, inferInstance, x, r, fun i ↦ ?_, fun y hy ↦ ?_, ?_⟩
-  · have hget : c i.down.1 = some (x i, r i) := (Option.some_get i.down.2).symm
-    linarith [(hc.1 i.down.1 (x i) (r i) hget).2]
+  · have hget : c i.down.val = some (x i, r i) := (Option.some_get i.down.property).symm
+    linarith [(hc.1 i.down.val (x i) (r i) hget).2]
   · obtain ⟨n, hyn⟩ := mem_iUnion.mp (hc.2 hy)
     cases hcn : c n with
     | none => simp [hcn] at hyn
@@ -676,9 +678,9 @@ theorem hausdorffMeasure_le_sphericalHausdorffMeasure {s : ℝ} (hs : 0 ≤ s) (
   · have htsum : (∑' i : ι, ENNReal.ofReal (2 * r i) ^ s) =
         ∑' n : ℕ, Option.elim (c n) 0 fun p ↦ ENNReal.ofReal (2 * p.2) ^ s := by
       have h1 : (∑' i : ι, ENNReal.ofReal (2 * r i) ^ s) =
-          ∑' j : {n : ℕ // (c n).isSome}, ENNReal.ofReal (2 * ((c j.1).get j.2).2) ^ s :=
+          ∑' j : {n : ℕ // (c n).isSome}, ENNReal.ofReal (2 * ((c j.val).get j.property).2) ^ s :=
         Equiv.ulift.tsum_eq fun j : {n : ℕ // (c n).isSome} ↦
-          ENNReal.ofReal (2 * ((c j.1).get j.2).2) ^ s
+          ENNReal.ofReal (2 * ((c j.val).get j.property).2) ^ s
       rw [h1]
       have h2 := (Subtype.val_injective (p := fun n : ℕ ↦ (c n).isSome)).tsum_eq
         (f := fun n : ℕ ↦ Option.elim (c n) 0 fun p ↦ ENNReal.ofReal (2 * p.2) ^ s) ?_

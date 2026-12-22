@@ -131,12 +131,12 @@ theorem evalGroup_take_add (x : OsajdaGroup) (w : List (OsajdaAlpha × Bool)) (a
 /-- Prefix of a relator walk `q` of length `m` at step `s ≤ m`. -/
 private def prefixWalk {V : Type*} {m : ℕ} (q : Fin (m + 1) → V) (s : ℕ) (hs : s ≤ m) :
     Fin (s + 1) → V :=
-  fun i ↦ q ⟨i.1, by omega⟩
+  fun i ↦ q ⟨i.val, by omega⟩
 
 private theorem isGraphWalk_prefixWalk {V : Type*} {adj : V → V → Prop} {m : ℕ}
     {q : Fin (m + 1) → V} (hq : IsGraphWalk adj q) (s : ℕ) (hs : s ≤ m) :
     IsGraphWalk adj (prefixWalk q s hs) :=
-  fun i ↦ hq ⟨i.1, by omega⟩
+  fun i ↦ hq ⟨i.val, by omega⟩
 
 private theorem walkWord_prefixWalk {V α : Type*} (lbl : V → V → α × Bool) {m : ℕ}
     (q : Fin (m + 1) → V) (s : ℕ) (hs : s ≤ m) :
@@ -152,12 +152,12 @@ private theorem walkWord_prefixWalk {V α : Type*} (lbl : V → V → α × Bool
 /-- Subwalk of `q : Fin (L + 1) → V` on `[a, a + m]`. -/
 private def sliceWalk {V : Type*} {L : ℕ} (q : Fin (L + 1) → V) (a m : ℕ) (h : a + m ≤ L) :
     Fin (m + 1) → V :=
-  fun i ↦ q ⟨a + i.1, by omega⟩
+  fun i ↦ q ⟨a + i.val, by omega⟩
 
 private theorem isGraphWalk_sliceWalk {V : Type*} {adj : V → V → Prop} {L : ℕ}
     {q : Fin (L + 1) → V} (hq : IsGraphWalk adj q) (a m : ℕ) (h : a + m ≤ L) :
     IsGraphWalk adj (sliceWalk q a m h) :=
-  fun i ↦ hq ⟨a + i.1, by omega⟩
+  fun i ↦ hq ⟨a + i.val, by omega⟩
 
 private theorem walkWord_sliceWalk {V α : Type*} (lbl : V → V → α × Bool) {L : ℕ}
     (q : Fin (L + 1) → V) (a m : ℕ) (h : a + m ≤ L) :
@@ -172,7 +172,7 @@ private theorem walkWord_sliceWalk {V α : Type*} (lbl : V → V → α × Bool)
 
 private theorem fin_mono_of_step {m : ℕ} {t : Fin (m + 1) → ℕ}
     (hstep : ∀ s : Fin m, t s.castSucc ≤ t s.succ) :
-    ∀ u v : Fin (m + 1), u.1 ≤ v.1 → t u ≤ t v := by
+    ∀ u v : Fin (m + 1), u.val ≤ v.val → t u ≤ t v := by
   intro u v huv
   obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le huv
   induction d generalizing v with
@@ -180,7 +180,7 @@ private theorem fin_mono_of_step {m : ℕ} {t : Fin (m + 1) → ℕ}
     have : u = v := Fin.ext (by omega)
     subst this; exact le_refl _
   | succ d ih =>
-    let s : Fin m := ⟨u.1 + d, by omega⟩
+    let s : Fin m := ⟨u.val + d, by omega⟩
     have hv_eq : v = s.succ := Fin.ext (by simp [s]; omega)
     have h1 : t u ≤ t s.castSucc := ih s.castSucc (by simp [s]) (by simp [s])
     rw [hv_eq]
@@ -194,12 +194,12 @@ theorem relator_walk_embed_eq {R : RelatorTranslate} {x : OsajdaGroup}
     (h0 : R.embed (q 0) = x * osajdaPresentation.evalGroup (w.take a))
     (hword : walkWord (osajdaCoverLbl R.k) q = (w.drop a).take m)
     (s : Fin (m + 1)) :
-    R.embed (q s) = x * osajdaPresentation.evalGroup (w.take (a + s.1)) := by
-  have hs : s.1 ≤ m := Nat.le_of_lt_succ s.2
-  have hemb := R.embed_walk (prefixWalk q s.1 hs) (isGraphWalk_prefixWalk hq s.1 hs)
-  have hlast : prefixWalk q s.1 hs (Fin.last s.1) = q s := rfl
-  have hp0 : prefixWalk q s.1 hs 0 = q 0 := rfl
-  have hpw : walkWord (osajdaCoverLbl R.k) (prefixWalk q s.1 hs) = (w.drop a).take s.1 := by
+    R.embed (q s) = x * osajdaPresentation.evalGroup (w.take (a + s.val)) := by
+  have hs : s.val ≤ m := Nat.le_of_lt_succ s.isLt
+  have hemb := R.embed_walk (prefixWalk q s.val hs) (isGraphWalk_prefixWalk hq s.val hs)
+  have hlast : prefixWalk q s.val hs (Fin.last s.val) = q s := rfl
+  have hp0 : prefixWalk q s.val hs 0 = q 0 := rfl
+  have hpw : walkWord (osajdaCoverLbl R.k) (prefixWalk q s.val hs) = (w.drop a).take s.val := by
     rw [walkWord_prefixWalk, hword, List.take_take, Nat.min_eq_left hs]
   rw [hlast, hp0, hpw, h0] at hemb
   rw [hemb, evalGroup_take_add]
@@ -212,13 +212,13 @@ theorem relator_walk_edge_eq {R : RelatorTranslate} {x : OsajdaGroup}
     (h0 : R.embed (q 0) = x * osajdaPresentation.evalGroup (w.take a))
     (hword : walkWord (osajdaCoverLbl R.k) q = (w.drop a).take m)
     (s : Fin m) :
-    wordEdge x w ⟨a + s.1, by omega⟩ =
+    wordEdge x w ⟨a + s.val, by omega⟩ =
       (R.embed (q s.castSucc), osajdaCoverLbl R.k (q s.castSucc) (q s.succ)) := by
   refine Prod.ext (relator_walk_embed_eq hm hq h0 hword s.castSucc).symm ?_
-  have hget := congrArg (fun l ↦ l[s.1]?) hword
-  have hlen1 : s.1 < (walkWord (osajdaCoverLbl R.k) q).length := by
-    rw [walkWord_length]; exact s.2
-  have hlen2 : s.1 < ((w.drop a).take m).length := by
+  have hget := congrArg (fun l ↦ l[s.val]?) hword
+  have hlen1 : s.val < (walkWord (osajdaCoverLbl R.k) q).length := by
+    rw [walkWord_length]; exact s.isLt
+  have hlen2 : s.val < ((w.drop a).take m).length := by
     rw [List.length_take, List.length_drop]; omega
   rw [List.getElem?_eq_getElem hlen1, List.getElem?_eq_getElem hlen2] at hget
   have hval := Option.some.inj hget
@@ -268,7 +268,7 @@ theorem wordCrossParity_false_of_forall_ne (Λ : OsajdaWallId) :
     apply ih (x * osajdaPresentation.mkQuot (evalLetter a))
     intro i
     rw [← wordEdge_cons_succ x a t i]
-    exact hne ⟨i.1 + 1, Nat.succ_lt_succ i.2⟩
+    exact hne ⟨i.val + 1, Nat.succ_lt_succ i.isLt⟩
 
 /-- If a word crosses wall `Λ` at exactly one step, its `wordCrossParity` for `Λ` is `true`. -/
 theorem wordCrossParity_true_of_unique (Λ : OsajdaWallId) :
@@ -292,7 +292,7 @@ theorem wordCrossParity_true_of_unique (Λ : OsajdaWallId) :
         apply wordCrossParity_false_of_forall_ne
         intro j
         rw [← wordEdge_cons_succ x a t j]
-        exact huniq ⟨j.1 + 1, Nat.succ_lt_succ j.2⟩ (by simp [Fin.ext_iff])
+        exact huniq ⟨j.val + 1, Nat.succ_lt_succ j.isLt⟩ (by simp [Fin.ext_iff])
       rw [htail, Bool.true_xor]; rfl
     | succ s =>
       have h0 : osajdaWallMk (x, a) ≠ Λ := by
@@ -306,7 +306,7 @@ theorem wordCrossParity_true_of_unique (Λ : OsajdaWallId) :
       · rw [← wordEdge_cons_succ x a t ⟨s, hs⟩]; exact hi
       · intro j hj
         rw [← wordEdge_cons_succ x a t j]
-        exact huniq ⟨j.1 + 1, Nat.succ_lt_succ j.2⟩ fun heq ↦
+        exact huniq ⟨j.val + 1, Nat.succ_lt_succ j.isLt⟩ fun heq ↦
           hj (Fin.ext (by simpa [Fin.ext_iff] using heq))
 
 end WalkSubwordHelpers
@@ -359,7 +359,7 @@ theorem cutWall_injective_of_hyp (hinj : RelatorInjectiveHyp) (hconv : RelatorCo
   have hle_len : ∀ s : Fin (m + 1), t s ≤ p.length := fun s ↦ by
     rw [← htm]
     exact fin_mono_of_step (fun j ↦ by have := htstep j; omega) s (Fin.last m)
-      (Nat.le_of_lt_succ s.2)
+      (Nat.le_of_lt_succ s.isLt)
   have hsame_all : ∀ s : Fin m, R.Same (L.R s) := by
     intro s
     obtain ⟨qs, hqs, hqs0, hqsw⟩ := htlift s
@@ -413,7 +413,7 @@ theorem osajdaWallParity_ne_of_mem_sepCuts (hinj : RelatorInjectiveHyp) (hconv :
     {c : BipartiteEdge (osajdaBaseGraph R.k)}
     (hc : c ∈ sepCuts (osajdaBaseGraph R.k) u v) :
     osajdaWallParity (R.wall c) (R.embed u) ≠ osajdaWallParity (R.wall c) (R.embed v) := by
-  have hdiff : u.1.2 c ≠ v.1.2 c := (mem_sepCuts_iff (osajdaBaseGraph R.k) u v c).mp hc
+  have hdiff : u.val.2 c ≠ v.val.2 c := (mem_sepCuts_iff (osajdaBaseGraph R.k) u v c).mp hc
   have hre : R.embed v = R.embed u * osajdaPresentation.embedVertex R.k u v := by
     rw [RelatorTranslate.embed_def, RelatorTranslate.embed_def, mul_assoc,
       RelatorTranslate.embedVertex_mul_embedVertex]
@@ -430,7 +430,7 @@ theorem osajdaWallParity_ne_of_mem_sepCuts (hinj : RelatorInjectiveHyp) (hconv :
   have hpar := osajdaWallParity_embedVertex R.k (R.wall c) (R.embed u) u v
   rw [← hre] at hpar
   have hfilt : (Finset.univ.filter (fun e : BipartiteEdge (osajdaBaseGraph R.k) ↦
-      eqBool (cutWall R.k (R.embed u) u e) (R.wall c) = true ∧ u.1.2 e ≠ v.1.2 e)) = {c} := by
+      eqBool (cutWall R.k (R.embed u) u e) (R.wall c) = true ∧ u.val.2 e ≠ v.val.2 e)) = {c} := by
     ext e
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton, hwall_eq,
       eqBool_eq_true]
@@ -496,8 +496,8 @@ theorem coversGeodesicInterval_of_endpoints (hconv : RelatorConvexHyp)
     simp only [one_mul, Nat.add_sub_of_le hab] at h1
     rw [hua, hub, ← h1]
   obtain ⟨p, hp, hp0, _, hpw⟩ := hconv R ua ub ((w.drop a).take (b - a)) hsub_geo heval
-  let q : Fin (b - a + 1) → CoverVert (osajdaBaseGraph R.k) := fun i ↦ p ⟨i.1, by omega⟩
-  refine ⟨hab, hbw, q, fun i ↦ hp ⟨i.1, by omega⟩, ?_, ?_⟩
+  let q : Fin (b - a + 1) → CoverVert (osajdaBaseGraph R.k) := fun i ↦ p ⟨i.val, by omega⟩
+  refine ⟨hab, hbw, q, fun i ↦ hp ⟨i.val, by omega⟩, ?_, ?_⟩
   · change R.embed (p 0) = _
     rw [hp0, hua]
   · rw [← hpw]
@@ -522,59 +522,59 @@ theorem mem_relator_of_coversGeodesicInterval {w : List (OsajdaAlpha × Bool)} {
 `i₁.1 < i₂.1` of a Cayley geodesic `w` sharing the same wall. -/
 private theorem ladder_subword_covers (hinj : RelatorInjectiveHyp)
     (hladder : LadderGeodesicHyp) {w : List (OsajdaAlpha × Bool)} (hgeo : IsCayleyGeodesic w)
-    {i₁ i₂ : Fin w.length} (hlt : i₁.1 < i₂.1)
+    {i₁ i₂ : Fin w.length} (hlt : i₁.val < i₂.val)
     (hwall : osajdaWallMk (wordEdge 1 w i₁) = osajdaWallMk (wordEdge 1 w i₂)) :
     ∃ (m : ℕ) (L : CutLadder m) (t : Fin (m + 1) → ℕ),
       DirEdgeMatches (L.f 0) (wordEdge 1 w i₁) ∧
       DirEdgeMatches (L.f (Fin.last m)) (wordEdge 1 w i₂) ∧
-      t 0 = 0 ∧ t (Fin.last m) = i₂.1 + 1 - i₁.1 ∧
+      t 0 = 0 ∧ t (Fin.last m) = i₂.val + 1 - i₁.val ∧
       (∀ s : Fin m, t s.castSucc + 22 * ((L.R s).k + 2) ≤ t s.succ) ∧
-      (∀ u v : Fin (m + 1), u.1 ≤ v.1 → t u ≤ t v) ∧
+      (∀ u v : Fin (m + 1), u.val ≤ v.val → t u ≤ t v) ∧
       (∀ s : Fin m,
-        CoversGeodesicInterval w (L.R s) (i₁.1 + t s.castSucc) (i₁.1 + t s.succ)) := by
+        CoversGeodesicInterval w (L.R s) (i₁.val + t s.castSucc) (i₁.val + t s.succ)) := by
   have hne : i₁ ≠ i₂ := fun h ↦ by subst h; omega
   have hne_e : ¬ DirEdgeMatches (wordEdge 1 w i₁) (wordEdge 1 w i₂) :=
     hgeo.not_dirEdgeMatches 1 hne
   obtain ⟨m, L, hL0, hLm⟩ := exists_min_cutLadder hinj hwall hne_e
-  let p := (w.drop i₁.1).take (i₂.1 + 1 - i₁.1)
-  have hp_len : p.length = i₂.1 + 1 - i₁.1 := by
+  let p := (w.drop i₁.val).take (i₂.val + 1 - i₁.val)
+  have hp_len : p.length = i₂.val + 1 - i₁.val := by
     simp only [p, List.length_take, List.length_drop]; omega
-  have hp_geo : IsCayleyGeodesic p := hgeo.subword i₁.1 (i₂.1 + 1 - i₁.1) (by omega)
-  have hx₀ : IsDirEdgeEndpoint (L.f 0) (osajdaPresentation.evalGroup (w.take i₁.1)) := by
-    have h1 : (wordEdge 1 w i₁).1 = osajdaPresentation.evalGroup (w.take i₁.1) := by
+  have hp_geo : IsCayleyGeodesic p := hgeo.subword i₁.val (i₂.val + 1 - i₁.val) (by omega)
+  have hx₀ : IsDirEdgeEndpoint (L.f 0) (osajdaPresentation.evalGroup (w.take i₁.val)) := by
+    have h1 : (wordEdge 1 w i₁).1 = osajdaPresentation.evalGroup (w.take i₁.val) := by
       rw [wordEdge_fst, one_mul]
     exact (h1 ▸ isDirEdgeEndpoint_fst (wordEdge 1 w i₁)).of_dirEdgeMatches hL0
   have hxₘ : IsDirEdgeEndpoint (L.f (Fin.last m))
-      (osajdaPresentation.evalGroup (w.take (i₂.1 + 1))) := by
+      (osajdaPresentation.evalGroup (w.take (i₂.val + 1))) := by
     have h1 : (flipDirEdge (wordEdge 1 w i₂)).1 =
-        osajdaPresentation.evalGroup (w.take (i₂.1 + 1)) := by
+        osajdaPresentation.evalGroup (w.take (i₂.val + 1)) := by
       rw [flipDirEdge_wordEdge_fst, one_mul]
     exact (h1 ▸ isDirEdgeEndpoint_flip_fst (wordEdge 1 w i₂)).of_dirEdgeMatches hLm
-  have hp_eval : osajdaPresentation.evalGroup (w.take i₁.1) * osajdaPresentation.evalGroup p =
-      osajdaPresentation.evalGroup (w.take (i₂.1 + 1)) := by
-    have h1 := evalGroup_take_add 1 w i₁.1 (i₂.1 + 1 - i₁.1)
-    simp only [one_mul, show i₁.1 + (i₂.1 + 1 - i₁.1) = i₂.1 + 1 by omega] at h1
+  have hp_eval : osajdaPresentation.evalGroup (w.take i₁.val) * osajdaPresentation.evalGroup p =
+      osajdaPresentation.evalGroup (w.take (i₂.val + 1)) := by
+    have h1 := evalGroup_take_add 1 w i₁.val (i₂.val + 1 - i₁.val)
+    simp only [one_mul, show i₁.val + (i₂.val + 1 - i₁.val) = i₂.val + 1 by omega] at h1
     exact h1.symm
   obtain ⟨t, ht0, htm, htstep, htlift⟩ := hladder L hx₀ hxₘ hp_geo hp_eval
-  have hmono : ∀ u v : Fin (m + 1), u.1 ≤ v.1 → t u ≤ t v :=
+  have hmono : ∀ u v : Fin (m + 1), u.val ≤ v.val → t u ≤ t v :=
     fin_mono_of_step fun s ↦ by have := htstep s; omega
   refine ⟨m, L, t, hL0, hLm, ht0, htm.trans hp_len, htstep, hmono, fun s ↦ ?_⟩
   obtain ⟨qs, hqs, hqs0, hqsw⟩ := htlift s
   have hle_s : t s.succ ≤ p.length := by
-    rw [← htm]; exact hmono s.succ (Fin.last m) (Nat.le_of_lt_succ s.succ.2)
+    rw [← htm]; exact hmono s.succ (Fin.last m) (Nat.le_of_lt_succ s.succ.isLt)
   have hle_c : t s.castSucc ≤ t s.succ := by have := htstep s; omega
-  have hdiff : i₁.1 + t s.succ - (i₁.1 + t s.castSucc) = t s.succ - t s.castSucc := by omega
-  refine ⟨by omega, by omega, fun idx ↦ qs ⟨idx.1, by omega⟩, fun idx ↦ hqs ⟨idx.1, by omega⟩,
+  have hdiff : i₁.val + t s.succ - (i₁.val + t s.castSucc) = t s.succ - t s.castSucc := by omega
+  refine ⟨by omega, by omega, fun idx ↦ qs ⟨idx.val, by omega⟩, fun idx ↦ hqs ⟨idx.val, by omega⟩,
     ?_, ?_⟩
   · change (L.R s).embed (qs 0) = _
     rw [hqs0]
-    have htake_p : p.take (t s.castSucc) = (w.drop i₁.1).take (t s.castSucc) := by
-      simp only [p, List.take_take, Nat.min_eq_left (by omega : t s.castSucc ≤ i₂.1 + 1 - i₁.1)]
+    have htake_p : p.take (t s.castSucc) = (w.drop i₁.val).take (t s.castSucc) := by
+      simp only [p, List.take_take, Nat.min_eq_left (by omega : t s.castSucc ≤ i₂.val + 1 - i₁.val)]
     rw [htake_p]
-    have h1 := evalGroup_take_add 1 w i₁.1 (t s.castSucc)
+    have h1 := evalGroup_take_add 1 w i₁.val (t s.castSucc)
     simpa using h1.symm
   · have hsub_take : (p.drop (t s.castSucc)).take (t s.succ - t s.castSucc) =
-        (w.drop (i₁.1 + t s.castSucc)).take (i₁.1 + t s.succ - (i₁.1 + t s.castSucc)) := by
+        (w.drop (i₁.val + t s.castSucc)).take (i₁.val + t s.succ - (i₁.val + t s.castSucc)) := by
       rw [hdiff]
       simp only [p, List.drop_take, List.drop_drop, List.take_take]
       congr 1; omega
@@ -591,24 +591,24 @@ theorem exists_heavy_cover_of_repeated_step (hinj : RelatorInjectiveHyp)
     {i j : Fin w.length} (hne : i ≠ j)
     (hwall : osajdaWallMk (wordEdge 1 w i) = osajdaWallMk (wordEdge 1 w j)) :
     ∃ (R : RelatorTranslate) (a b : ℕ),
-      a ≤ i.1 ∧ i.1 < b ∧ 22 * (R.k + 2) ≤ b - a ∧ CoversGeodesicInterval w R a b := by
-  by_cases hij : i.1 < j.1
+      a ≤ i.val ∧ i.val < b ∧ 22 * (R.k + 2) ≤ b - a ∧ CoversGeodesicInterval w R a b := by
+  by_cases hij : i.val < j.val
   · obtain ⟨m, L, t, _, _, ht0, _, htstep, _, hcov⟩ :=
       ladder_subword_covers hinj hladder hgeo hij hwall
     let s0 : Fin m := ⟨0, by have := L.hm; omega⟩
     have ht0' : t s0.castSucc = 0 := ht0
     have hstep0 := htstep s0
-    exact ⟨L.R s0, i.1 + t s0.castSucc, i.1 + t s0.succ, by omega, by omega, by omega, hcov s0⟩
-  · have hji : j.1 < i.1 := by
-      have hne_val : i.1 ≠ j.1 := fun h ↦ hne (Fin.ext h)
+    exact ⟨L.R s0, i.val + t s0.castSucc, i.val + t s0.succ, by omega, by omega, by omega, hcov s0⟩
+  · have hji : j.val < i.val := by
+      have hne_val : i.val ≠ j.val := fun h ↦ hne (Fin.ext h)
       omega
     obtain ⟨m, L, t, _, _, _, htm, htstep, _, hcov⟩ :=
       ladder_subword_covers hinj hladder hgeo hji hwall.symm
     let sl : Fin m := ⟨m - 1, by have := L.hm; omega⟩
     have hsl_succ : sl.succ = Fin.last m := Fin.ext (by simp [sl, Fin.last]; have := L.hm; omega)
-    have ht_end : j.1 + t sl.succ = i.1 + 1 := by rw [hsl_succ, htm]; omega
+    have ht_end : j.val + t sl.succ = i.val + 1 := by rw [hsl_succ, htm]; omega
     have hstep_l := htstep sl
-    exact ⟨L.R sl, j.1 + t sl.castSucc, j.1 + t sl.succ, by omega, by omega, by omega, hcov sl⟩
+    exact ⟨L.R sl, j.val + t sl.castSucc, j.val + t sl.succ, by omega, by omega, by omega, hcov sl⟩
 
 /-- Maximal span `[a_R, b_R]` of vertices along a Cayley geodesic `w` belonging to a relator
 translate `R`. -/
@@ -727,8 +727,8 @@ noncomputable def coreCuts (R : RelatorTranslate)
     (ua ub : CoverVert (osajdaBaseGraph R.k)) :
     Finset (BipartiteEdge (osajdaBaseGraph R.k)) :=
   sepCuts (osajdaBaseGraph R.k) ua ub \
-    (ballEdges (osajdaBaseGraph R.k) ua.1.1 (R.k + 2) ∪
-      ballEdges (osajdaBaseGraph R.k) ub.1.1 (R.k + 2))
+    (ballEdges (osajdaBaseGraph R.k) ua.val.1 (R.k + 2) ∪
+      ballEdges (osajdaBaseGraph R.k) ub.val.1 (R.k + 2))
 
 /-- Core wall set of a relator translate `R` between `ua` and `ub`. -/
 noncomputable def coreWalls (R : RelatorTranslate)
@@ -741,8 +741,8 @@ noncomputable def coreWalls (R : RelatorTranslate)
     (ua ub : CoverVert (osajdaBaseGraph R.k)) (c : BipartiteEdge (osajdaBaseGraph R.k)) :
     c ∈ coreCuts R ua ub ↔
       c ∈ sepCuts (osajdaBaseGraph R.k) ua ub ∧
-        c ∉ ballEdges (osajdaBaseGraph R.k) ua.1.1 (R.k + 2) ∧
-        c ∉ ballEdges (osajdaBaseGraph R.k) ub.1.1 (R.k + 2) := by
+        c ∉ ballEdges (osajdaBaseGraph R.k) ua.val.1 (R.k + 2) ∧
+        c ∉ ballEdges (osajdaBaseGraph R.k) ub.val.1 (R.k + 2) := by
   simp only [coreCuts, Finset.mem_sdiff, Finset.mem_union, not_or]
 
 /-- Membership characterization for `coreWalls`. -/
@@ -785,7 +785,7 @@ theorem card_coreWalls_ge (hinj : RelatorInjectiveHyp) (hconv : RelatorConvexHyp
   have hg : osajdaGirthParam R.k = 24 * (R.k + 2) := osajdaGirthParam_def R.k
   have h12r : 12 * (R.k + 2) < osajdaGirthParam R.k := by omega
   rcases cover_sep_outside_two_balls (osajdaBaseGraph R.k) (L := 22 * (R.k + 2))
-      (r := R.k + 2) (a := ua) (b := ub) (u₁ := ua.1.1) (u₂ := ub.1.1) h12r hdist with h1 | h2
+      (r := R.k + 2) (a := ua) (b := ub) (u₁ := ua.val.1) (u₂ := ub.val.1) h12r hdist with h1 | h2
   · change osajdaGirthParam R.k ≤ (coreCuts R ua ub).card + 4 * (R.k + 2) at h1
     omega
   · change 22 * (R.k + 2) ≤ (coreCuts R ua ub).card + 4 * (R.k + 2) at h2
@@ -800,7 +800,7 @@ theorem exists_step_inRelatorCut_of_sepCuts {w : List (OsajdaAlpha × Bool)} {R 
     (hub : R.embed ub = osajdaPresentation.evalGroup (w.take b))
     {c : BipartiteEdge (osajdaBaseGraph R.k)}
     (hc : c ∈ sepCuts (osajdaBaseGraph R.k) ua ub) :
-    ∃ i : Fin w.length, a ≤ i.1 ∧ i.1 < b ∧ InRelatorCut R c (wordEdge 1 w i) := by
+    ∃ i : Fin w.length, a ≤ i.val ∧ i.val < b ∧ InRelatorCut R c (wordEdge 1 w i) := by
   rcases hcov with ⟨hab, hbw, q, hq, hq0, hqw⟩
   have hq0_eq : q 0 = ua := by
     have h1 := hq0.trans hua.symm
@@ -814,19 +814,19 @@ theorem exists_step_inRelatorCut_of_sepCuts {w : List (OsajdaAlpha × Bool)} {R 
     rw [RelatorTranslate.embed_def, RelatorTranslate.embed_def] at h2
     exact hinj R.k R.v₀ (mul_left_cancel h2)
   let Z := osajdaBaseGraph R.k
-  let p : Fin (b - a + 1) → Z.V := fun s ↦ (q s).1.1
+  let p : Fin (b - a + 1) → Z.V := fun s ↦ (q s).val.1
   have hp : IsGraphWalk Z.adj p := fun s ↦ (hq s).1
-  have hpar := ambientWalk_parity Z (fun s ↦ (q s).1) hq
+  have hpar := ambientWalk_parity Z (fun s ↦ (q s).val) hq
   rw [hq0_eq, hqL_eq] at hpar
-  have hdiff : ua.1.2 c ≠ ub.1.2 c := (mem_sepCuts_iff Z ua ub c).mp hc
+  have hdiff : ua.val.2 c ≠ ub.val.2 c := (mem_sepCuts_iff Z ua ub c).mp hc
   have hwt : walkParity Z p hp c = true := by
     have he := congrFun hpar c
-    change ub.1.2 c = xor (ua.1.2 c) (walkParity Z p hp c) at he
-    cases h1 : ua.1.2 c <;> cases h2 : ub.1.2 c <;> cases h3 : walkParity Z p hp c <;>
+    change ub.val.2 c = xor (ua.val.2 c) (walkParity Z p hp c) at he
+    cases h1 : ua.val.2 c <;> cases h2 : ub.val.2 c <;> cases h3 : walkParity Z p hp c <;>
       rw [h1, h2] at hdiff <;> rw [h1, h2, h3] at he <;> simp at hdiff he ⊢
   have hmem := mem_baseWalkEdges_of_walkParity_true Z p hp c hwt
   rcases Finset.mem_image.mp hmem with ⟨s, _, hs⟩
-  refine ⟨⟨a + s.1, by omega⟩, by simp, by dsimp; omega, q s.castSucc, q s.succ, hq s, hs, ?_⟩
+  refine ⟨⟨a + s.val, by omega⟩, by simp, by dsimp; omega, q s.castSucc, q s.succ, hq s, hs, ?_⟩
   exact (relator_walk_edge_eq (R := R) (x := 1) (w := w) (a := a) (m := b - a)
     (by omega) hq (by simpa using hq0) hqw s).symm
 
@@ -839,7 +839,7 @@ theorem mem_ballEdges_of_shared_cut_and_vertex (hconv : RelatorConvexHyp)
     {e : CayleyDirEdge} (h1 : InRelatorCut R c e) (h2 : InRelatorCut R' c' e)
     {u : CoverVert (osajdaBaseGraph R.k)} {u' : CoverVert (osajdaBaseGraph R'.k)}
     (hu : R.embed u = R'.embed u') :
-    c ∈ ballEdges (osajdaBaseGraph R.k) u.1.1 (R.k + 2) := by
+    c ∈ ballEdges (osajdaBaseGraph R.k) u.val.1 (R.k + 2) := by
   rcases h1 with ⟨x, y, hxy, hc, rfl⟩
   rcases h2 with ⟨x', y', hx'y', _, he2⟩
   have hx : R.embed x = R'.embed x' := (congrArg Prod.fst he2).symm
@@ -864,13 +864,13 @@ theorem coreWalls_isolated (hinj : RelatorInjectiveHyp) (hconv : RelatorConvexHy
     (hua : R.embed ua = osajdaPresentation.evalGroup (w.take a))
     (hub : R.embed ub = osajdaPresentation.evalGroup (w.take b))
     {c : BipartiteEdge (osajdaBaseGraph R.k)} (hc : c ∈ coreCuts R ua ub)
-    {j : Fin w.length} (hj : j.1 < a ∨ b ≤ j.1) :
+    {j : Fin w.length} (hj : j.val < a ∨ b ≤ j.val) :
     osajdaWallMk (wordEdge 1 w j) ≠ R.wall c := by
   intro hwall_j
   have hc_sep : c ∈ sepCuts (osajdaBaseGraph R.k) ua ub := (mem_coreCuts_iff R ua ub c).mp hc |>.1
-  have hc_not_a : c ∉ ballEdges (osajdaBaseGraph R.k) ua.1.1 (R.k + 2) :=
+  have hc_not_a : c ∉ ballEdges (osajdaBaseGraph R.k) ua.val.1 (R.k + 2) :=
     (mem_coreCuts_iff R ua ub c).mp hc |>.2.1
-  have hc_not_b : c ∉ ballEdges (osajdaBaseGraph R.k) ub.1.1 (R.k + 2) :=
+  have hc_not_b : c ∉ ballEdges (osajdaBaseGraph R.k) ub.val.1 (R.k + 2) :=
     (mem_coreCuts_iff R ua ub c).mp hc |>.2.2
   obtain ⟨i, hai, hib, hi_cut⟩ := exists_step_inRelatorCut_of_sepCuts hcov hinj hua hub hc_sep
   have hne_ij : i ≠ j := fun h ↦ by subst h; omega
@@ -910,15 +910,15 @@ theorem coreWalls_isolated (hinj : RelatorInjectiveHyp) (hconv : RelatorConvexHy
   rcases hj with hj_lt | hj_ge
   · -- Case `j.1 < a ≤ i.1 < b`: ladder from `wordEdge 1 w j` to `wordEdge 1 w i`
     obtain ⟨m, L, t, _, hLm, ht0, htm, htstep, _, hcov_step⟩ :=
-      ladder_subword_covers hinj hladder hgeo (by omega : j.1 < i.1) hwall_ij.symm
+      ladder_subword_covers hinj hladder hgeo (by omega : j.val < i.val) hwall_ij.symm
     have hm1 : 1 ≤ m := L.hm
     let sl : Fin m := ⟨m - 1, by omega⟩
     have hsl_succ : sl.succ = Fin.last m := Fin.ext (by simp [sl, Fin.last]; omega)
-    have htsl_end : j.1 + t sl.succ = i.1 + 1 := by rw [hsl_succ, htm]; omega
-    by_cases hcase : a ≤ j.1 + t sl.castSucc
+    have htsl_end : j.val + t sl.succ = i.val + 1 := by rw [hsl_succ, htm]; omega
+    by_cases hcase : a ≤ j.val + t sl.castSucc
     · have hcov_l := hcov_step sl
       have hsame_l : R.Same (L.R sl) :=
-        hsame_of_sub (L.R sl) (j.1 + t sl.castSucc) (j.1 + t sl.succ) hcase
+        hsame_of_sub (L.R sl) (j.val + t sl.castSucc) (j.val + t sl.succ) hcase
           (by have := htstep sl; omega) (by omega) (by have := htstep sl; omega) hcov_l
       have hm2 : 2 ≤ m := by
         by_contra hlt
@@ -931,11 +931,11 @@ theorem coreWalls_isolated (hinj : RelatorInjectiveHyp) (hconv : RelatorConvexHy
       have hsl_eq : (⟨m - 2 + 1, by omega⟩ : Fin m) = sl := Fin.ext (by simp [sl]; omega)
       have hnsame_p : ¬ R.Same (L.R sp) := fun hsp ↦
         L.adj_not_same (m - 2) (by omega) (hsp.symm.trans (hsl_eq ▸ hsame_l))
-      have hlt_a : j.1 + t sp.castSucc < a := by
+      have hlt_a : j.val + t sp.castSucc < a := by
         by_contra hge; push Not at hge
-        have hsp_end : j.1 + t sp.succ ≤ b := by
+        have hsp_end : j.val + t sp.succ ≤ b := by
           rw [hsp_succ]; have := htstep sl; omega
-        exact hnsame_p (hsame_of_sub (L.R sp) (j.1 + t sp.castSucc) (j.1 + t sp.succ) hge
+        exact hnsame_p (hsame_of_sub (L.R sp) (j.val + t sp.castSucc) (j.val + t sp.succ) hge
           (by have := htstep sp; omega) hsp_end
           (by have := htstep sp; omega) (hcov_step sp))
       obtain ⟨ua', hua'⟩ := mem_relator_of_coversGeodesicInterval (t := a) (hcov_step sp)
@@ -953,9 +953,9 @@ theorem coreWalls_isolated (hinj : RelatorInjectiveHyp) (hconv : RelatorConvexHy
         intro hsame_l
         have hmem_start := mem_relator_of_coversGeodesicInterval
           (hcov_l.of_same hsame_l.symm) (le_refl _) (by have := htstep sl; omega)
-        have hle_w : j.1 + t sl.castSucc ≤ w.length := by
+        have hle_w : j.val + t sl.castSucc ≤ w.length := by
           have := htstep sl; omega
-        have hge_a := ((hmax (j.1 + t sl.castSucc) hle_w).mp hmem_start).1
+        have hge_a := ((hmax (j.val + t sl.castSucc) hle_w).mp hmem_start).1
         omega
       obtain ⟨ua', hua'⟩ := mem_relator_of_coversGeodesicInterval (t := a) hcov_l
         (by omega) (by omega)
@@ -965,15 +965,15 @@ theorem coreWalls_isolated (hinj : RelatorInjectiveHyp) (hconv : RelatorConvexHy
         (hua.trans hua'.symm))
   · -- Case `a ≤ i.1 < b ≤ j.1`: ladder from `wordEdge 1 w i` to `wordEdge 1 w j`
     obtain ⟨m, L, t, hL0, _, ht0, htm, htstep, hmono, hcov_step⟩ :=
-      ladder_subword_covers hinj hladder hgeo (by omega : i.1 < j.1) hwall_ij
+      ladder_subword_covers hinj hladder hgeo (by omega : i.val < j.val) hwall_ij
     have hm1 : 1 ≤ m := L.hm
     let s0 : Fin m := ⟨0, by omega⟩
     have hs0_cast : s0.castSucc = 0 := Fin.ext rfl
-    have hts0_start : i.1 + t s0.castSucc = i.1 := by rw [hs0_cast, ht0, Nat.add_zero]
-    by_cases hcase : i.1 + t s0.succ ≤ b
+    have hts0_start : i.val + t s0.castSucc = i.val := by rw [hs0_cast, ht0, Nat.add_zero]
+    by_cases hcase : i.val + t s0.succ ≤ b
     · have hcov_0 := hcov_step s0
       have hsame_0 : R.Same (L.R s0) :=
-        hsame_of_sub (L.R s0) (i.1 + t s0.castSucc) (i.1 + t s0.succ) (by omega)
+        hsame_of_sub (L.R s0) (i.val + t s0.castSucc) (i.val + t s0.succ) (by omega)
           (by have := htstep s0; omega) hcase (by have := htstep s0; omega) hcov_0
       have hm2 : 2 ≤ m := by
         by_contra hlt
@@ -985,11 +985,11 @@ theorem coreWalls_isolated (hinj : RelatorInjectiveHyp) (hconv : RelatorConvexHy
       have hs1_cast : s1.castSucc = s0.succ := Fin.ext (by simp [s0, s1])
       have hnsame_1 : ¬ R.Same (L.R s1) := fun hs1 ↦
         L.adj_not_same 0 (by omega) (hsame_0.symm.trans hs1)
-      have hgt_b : b < i.1 + t s1.succ := by
+      have hgt_b : b < i.val + t s1.succ := by
         by_contra hle; push Not at hle
-        have hs1_start : a ≤ i.1 + t s1.castSucc := by
+        have hs1_start : a ≤ i.val + t s1.castSucc := by
           rw [hs1_cast]; have := htstep s0; omega
-        exact hnsame_1 (hsame_of_sub (L.R s1) (i.1 + t s1.castSucc) (i.1 + t s1.succ)
+        exact hnsame_1 (hsame_of_sub (L.R s1) (i.val + t s1.castSucc) (i.val + t s1.succ)
           hs1_start (by have := htstep s1; omega) hle
           (by have := htstep s1; omega) (hcov_step s1))
       obtain ⟨ub', hub'⟩ := mem_relator_of_coversGeodesicInterval (t := b) (hcov_step s1)
@@ -1007,10 +1007,10 @@ theorem coreWalls_isolated (hinj : RelatorInjectiveHyp) (hconv : RelatorConvexHy
         intro hsame_0
         have hmem_end := mem_relator_of_coversGeodesicInterval
           (hcov_0.of_same hsame_0.symm) (by have := htstep s0; omega) (le_refl _)
-        have hle_w : i.1 + t s0.succ ≤ w.length := by
-          have := hmono s0.succ (Fin.last m) (Nat.le_of_lt_succ s0.succ.2)
+        have hle_w : i.val + t s0.succ ≤ w.length := by
+          have := hmono s0.succ (Fin.last m) (Nat.le_of_lt_succ s0.succ.isLt)
           rw [htm] at this; omega
-        have hle_b := ((hmax (i.1 + t s0.succ) hle_w).mp hmem_end).2
+        have hle_b := ((hmax (i.val + t s0.succ) hle_w).mp hmem_end).2
         omega
       obtain ⟨ub', hub'⟩ := mem_relator_of_coversGeodesicInterval (t := b) hcov_0
         (by omega) (by omega)
@@ -1038,11 +1038,11 @@ theorem coreWalls_separates (hinj : RelatorInjectiveHyp) (hconv : RelatorConvexH
     have hfalse : wordCrossParity (R.wall c) 1 (w.take a) = false := by
       apply wordCrossParity_false_of_forall_ne
       intro j
-      have hj_lt : j.1 < a := by
-        have h1 := j.2; have h2 := List.length_take (i := a) (l := w); omega
+      have hj_lt : j.val < a := by
+        have h1 := j.isLt; have h2 := List.length_take (i := a) (l := w); omega
       have hbw : b ≤ w.length := hcov.2.1
       have hab : a ≤ b := hcov.1
-      have hedge : wordEdge 1 (w.take a) j = wordEdge 1 w ⟨j.1, by omega⟩ := by
+      have hedge : wordEdge 1 (w.take a) j = wordEdge 1 w ⟨j.val, by omega⟩ := by
         refine Prod.ext ?_ ?_
         · rw [wordEdge_fst, wordEdge_fst, List.take_take, Nat.min_eq_left (le_of_lt hj_lt)]
         · rw [wordEdge_snd, wordEdge_snd, List.getElem_take]
@@ -1059,17 +1059,17 @@ theorem coreWalls_separates (hinj : RelatorInjectiveHyp) (hconv : RelatorConvexH
     have hfalse : wordCrossParity (R.wall c) (R.embed ub) (w.drop b) = false := by
       apply wordCrossParity_false_of_forall_ne
       intro j
-      have hjw : b + j.1 < w.length := by
-        have h1 := j.2; have h2 := List.length_drop (i := b) (l := w); omega
-      have hedge : wordEdge (R.embed ub) (w.drop b) j = wordEdge 1 w ⟨b + j.1, hjw⟩ := by
+      have hjw : b + j.val < w.length := by
+        have h1 := j.isLt; have h2 := List.length_drop (i := b) (l := w); omega
+      have hedge : wordEdge (R.embed ub) (w.drop b) j = wordEdge 1 w ⟨b + j.val, hjw⟩ := by
         refine Prod.ext ?_ ?_
         · rw [wordEdge_fst, wordEdge_fst, hub, one_mul]
-          have hadd := evalGroup_take_add 1 w b j.1
+          have hadd := evalGroup_take_add 1 w b j.val
           simpa using hadd.symm
         · rw [wordEdge_snd, wordEdge_snd, List.getElem_drop]
       rw [hedge]
       exact coreWalls_isolated hinj hconv hladder hgeo hcov hmax hua hub hc
-        (Or.inr (Nat.le_add_right b j.1))
+        (Or.inr (Nat.le_add_right b j.val))
     rw [hfalse, Bool.xor_false]
   rw [osajdaWallspace_separatesPoints_iff, h2, ← h1]
   exact (osajdaWallParity_ne_of_mem_sepCuts hinj hconv hladder R
@@ -1098,21 +1098,21 @@ theorem coreWalls_disjoint (hinj : RelatorInjectiveHyp) (hconv : RelatorConvexHy
   have hc₁_sep := ((mem_coreCuts_iff R₁ ua₁ ub₁ c₁).mp hc₁).1
   obtain ⟨i, ha1i, hib1, hi_cut1⟩ :=
     exists_step_inRelatorCut_of_sepCuts hcov₁ hinj hua₁ hub₁ hc₁_sep
-  have hi_in2 : a₂ ≤ i.1 ∧ i.1 < b₂ := by
+  have hi_in2 : a₂ ≤ i.val ∧ i.val < b₂ := by
     by_contra hout
-    have hdisj : i.1 < a₂ ∨ b₂ ≤ i.1 := by omega
+    have hdisj : i.val < a₂ ∨ b₂ ≤ i.val := by omega
     exact coreWalls_isolated hinj hconv hladder hgeo hcov₂ hmax₂ hua₂ hub₂ hc₂ hdisj
       (hi_cut1.wall_eq.trans hwall_eq.symm)
   rcases hcov₂ with ⟨hab2, hb2w, q₂, hq₂, hq20, hq2w⟩
-  let s : Fin (b₂ - a₂) := ⟨i.1 - a₂, by omega⟩
+  let s : Fin (b₂ - a₂) := ⟨i.val - a₂, by omega⟩
   have hcov₂_copy : CoversGeodesicInterval w R₂ a₂ b₂ := ⟨hab2, hb2w, q₂, hq₂, hq20, hq2w⟩
   have hi_edge2 : wordEdge 1 w i =
       (R₂.embed (q₂ s.castSucc), osajdaCoverLbl R₂.k (q₂ s.castSucc) (q₂ s.succ)) := by
     have h := relator_walk_edge_eq (R := R₂) (x := 1) (w := w) (a := a₂) (m := b₂ - a₂)
       (by omega) hq₂ (by simpa using hq20) hq2w s
-    have hidx : (⟨a₂ + s.1, by omega⟩ : Fin w.length) = i := Fin.ext (by simp [s]; omega)
+    have hidx : (⟨a₂ + s.val, by omega⟩ : Fin w.length) = i := Fin.ext (by simp [s]; omega)
     rwa [hidx] at h
-  let c₂' := (osajdaBaseGraph R₂.k).edgeOf (q₂ s.castSucc).1.1 (q₂ s.succ).1.1 (hq₂ s).1
+  let c₂' := (osajdaBaseGraph R₂.k).edgeOf (q₂ s.castSucc).val.1 (q₂ s.succ).val.1 (hq₂ s).1
   have hi_cut2 : InRelatorCut R₂ c₂' (wordEdge 1 w i) :=
     ⟨q₂ s.castSucc, q₂ s.succ, hq₂ s, rfl, hi_edge2.symm⟩
   rcases maximal_heavy_span_order hgeo hnsame hcov₁ hcov₂_copy hh₁ hh₂ with
@@ -1199,7 +1199,7 @@ theorem geodesic_length_le_wallProperLengthBound (hinj : RelatorInjectiveHyp)
     if ha : a ∈ A_heavy then coreWalls (getR a ha) (getUa a ha) (getUb a ha) else ∅
   let I_heavy_set : Finset ℕ := A_heavy.biUnion (fun a ↦
     if ha : a ∈ A_heavy then Finset.Ico a (getB a ha) else ∅)
-  let I_light : Finset (Fin w.length) := Finset.univ.filter (fun i ↦ i.1 ∉ I_heavy_set)
+  let I_light : Finset (Fin w.length) := Finset.univ.filter (fun i ↦ i.val ∉ I_heavy_set)
   let W_light : Finset OsajdaWallId := I_light.image (fun i ↦ osajdaWallMk (wordEdge 1 w i))
   let W_heavy : Finset OsajdaWallId := A_heavy.biUnion CW
   -- Step 1: Every `i ∈ I_light` has a unique wall crossing along `w`.
@@ -1227,7 +1227,7 @@ theorem geodesic_length_le_wallProperLengthBound (hinj : RelatorInjectiveHyp)
         (mem_relator_of_coversGeodesicInterval ((hspec a ha_mem).2.1.of_same hsame_R.symm)
           (hspec a ha_mem).2.1.1 (le_refl _)) |>.2
       omega
-    have hi_in : i.1 ∈ I_heavy_set := by
+    have hi_in : i.val ∈ I_heavy_set := by
       refine Finset.mem_biUnion.mpr ⟨a, ha_mem, ?_⟩
       simp only [ha_mem, ↓reduceDIte, Finset.mem_Ico]
       omega
@@ -1265,12 +1265,12 @@ theorem geodesic_length_le_wallProperLengthBound (hinj : RelatorInjectiveHyp)
     rcases Finset.mem_biUnion.mp hΛ2 with ⟨a, ha, hΛa⟩
     simp only [CW, ha, ↓reduceDIte] at hΛa
     rcases (mem_coreWalls_iff _ _ _ _).mp hΛa with ⟨c, hc, hwall_eq⟩
-    have hi_not : i.1 ∉ Finset.Ico a (getB a ha) := fun hmem ↦ by
-      have hi_in : i.1 ∈ I_heavy_set := by
+    have hi_not : i.val ∉ Finset.Ico a (getB a ha) := fun hmem ↦ by
+      have hi_in : i.val ∈ I_heavy_set := by
         refine Finset.mem_biUnion.mpr ⟨a, ha, ?_⟩
         simpa [ha] using hmem
       exact (Finset.mem_filter.mp hi).2 hi_in
-    have hdisj_i : i.1 < a ∨ getB a ha ≤ i.1 := by
+    have hdisj_i : i.val < a ∨ getB a ha ≤ i.val := by
       rw [Finset.mem_Ico] at hi_not; omega
     exact coreWalls_isolated hinj hconv hladder hgeo (hspec a ha).2.1 (hspec a ha).2.2
       (hua_eq a ha) (hub_eq a ha) hc hdisj_i hwall_eq.symm
@@ -1340,10 +1340,10 @@ theorem geodesic_length_le_wallProperLengthBound (hinj : RelatorInjectiveHyp)
       have h2 := relator_walk_embed_eq (R := getR a ha) (x := 1) (w := w) (a := a)
         (m := getB a ha - a) (by omega) hq (by simpa using hq0) hqw s₂
       rw [hs] at h1
-      have hv_eq : 1 * osajdaPresentation.evalGroup (w.take (a + s₁.1)) =
-          1 * osajdaPresentation.evalGroup (w.take (a + s₂.1)) := h1.symm.trans h2
+      have hv_eq : 1 * osajdaPresentation.evalGroup (w.take (a + s₁.val)) =
+          1 * osajdaPresentation.evalGroup (w.take (a + s₂.val)) := h1.symm.trans h2
       have hfin := congrArg Fin.val (hgeo.vertices_injective 1
-        (a₁ := ⟨a + s₁.1, by omega⟩) (a₂ := ⟨a + s₂.1, by omega⟩) hv_eq)
+        (a₁ := ⟨a + s₁.val, by omega⟩) (a₂ := ⟨a + s₂.val, by omega⟩) hv_eq)
       dsimp only at hfin
       exact Fin.ext (by omega)
     have hcard_le :
@@ -1365,7 +1365,7 @@ theorem geodesic_length_le_wallProperLengthBound (hinj : RelatorInjectiveHyp)
       _ = A_heavy.card * M := by simp
       _ ≤ N * M := Nat.mul_le_mul_right M hA_card_le_N
   have htotal : w.length ≤ I_light.card + I_heavy_set.card := by
-    let I_comp : Finset (Fin w.length) := Finset.univ.filter (fun i ↦ i.1 ∈ I_heavy_set)
+    let I_comp : Finset (Fin w.length) := Finset.univ.filter (fun i ↦ i.val ∈ I_heavy_set)
     have hcomp_card : I_comp.card ≤ I_heavy_set.card := by
       have hsub : I_comp.image Fin.val ⊆ I_heavy_set := by
         intro n hn
@@ -1380,7 +1380,7 @@ theorem geodesic_length_le_wallProperLengthBound (hinj : RelatorInjectiveHyp)
         ext i
         simp only [Finset.mem_univ, Finset.mem_union, I_light, I_comp, Finset.mem_filter, true_and,
           true_iff]
-        exact em' (i.1 ∈ I_heavy_set)
+        exact em' (i.val ∈ I_heavy_set)
       · rw [Finset.disjoint_left]
         intro i h1 h2
         exact (Finset.mem_filter.mp h1).2 (Finset.mem_filter.mp h2).2

@@ -36,6 +36,11 @@ $(\mathcal{F}h)(\xi) = \int_E e^{-2\pi i \langle x, \xi\rangle} h(x)\,\mathrm{d}
   uncertainty principle on $E$ (supercritical uniqueness for $a b > \pi^2$, critical Gaussian
   characterization for $a b = \pi^2$ under pointwise or almost-everywhere Gaussian bounds, and the
   canonical critical Gaussian witness).
+
+## References
+
+* Nicola Garofalo, *Dispersive equations with invariant measures*, arXiv:2509.23466 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -86,7 +91,7 @@ theorem integrable_of_memLp_rexp_sq_smul {f : E → ℂ} {a : ℝ} (ha : 0 < a)
     refine (integrable_rexp_neg_mul_norm_sq (E := E) (by positivity : 0 < 2 * a)).congr
       (.of_forall fun x ↦ ?_)
     dsimp only [w]
-    rw [Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le, ← Real.exp_nat_mul]
+    rw [Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le, ← Real.exp_natCast_mul]
     congr 1; ring
   refine (hw_mem.integrable_mul hf).congr (.of_forall fun x ↦ ?_)
   dsimp only [Pi.mul_apply, w]
@@ -137,7 +142,7 @@ private lemma integrable_fourierLaplacePi_and_norm_le {g : ℝ → ℂ}
         rw [← Real.exp_add, ← Real.exp_add]; congr 1; ring
       rw [hs]; dsimp only [u, v]; ring
     have hv2 : v ^ 2 = Real.exp (-(2 * Real.pi) * (x - y) ^ 2) := by
-      dsimp only [v]; rw [← Real.exp_nat_mul]; congr 1; ring
+      dsimp only [v]; rw [← Real.exp_natCast_mul]; congr 1; ring
     rw [hid, ← hv2]
     exact mul_le_mul_of_nonneg_left (by linarith [sq_nonneg (u - v)]) (Real.exp_pos _).le
   have hshift_int (y : ℝ) :
@@ -369,7 +374,7 @@ private lemma norm_tiltedGaussAvg_sector_le {g : ℝ → ℂ}
             _ = (1 + δ) * Real.exp |η.re| := by ring
         have hsq_ws : ‖Complex.exp η + (s : ℂ)‖ ^ 2 ≤ (1 + δ) ^ 2 * Real.exp (2 * |η.re|) :=
           (pow_le_pow_left₀ (norm_nonneg _) hnorm_ws 2).trans_eq
-            (by rw [mul_pow, ← Real.exp_nat_mul]; norm_num)
+            (by rw [mul_pow, ← Real.exp_natCast_mul]; norm_num)
         have him_ws : (Complex.exp η + (s : ℂ)).im ^ 2 ≤ (1 + δ) ^ 2 * Real.exp (2 * |η.re|) :=
           (sq_abs _).symm.trans_le
             ((pow_le_pow_left₀ (abs_nonneg _) (Complex.abs_im_le_norm _) 2).trans hsq_ws)
@@ -875,7 +880,7 @@ private lemma norm_sq_unitVectorSplitMeasEquiv {e : E} (he : ‖e‖ = 1)
     ‖unitVectorSplitMeasEquiv he p‖ ^ 2 = p.1 ^ 2 + ‖p.2‖ ^ 2 := by
   rw [unitVectorSplitMeasEquiv_apply, norm_add_sq_real]
   have horth : ⟪p.1 • e, (p.2 : E)⟫_ℝ = 0 :=
-    p.2.2 (p.1 • e) (Submodule.smul_mem _ p.1 (Submodule.mem_span_singleton_self e))
+    p.2.property (p.1 • e) (Submodule.smul_mem _ p.1 (Submodule.mem_span_singleton_self e))
   rw [horth, mul_zero, add_zero, norm_smul, he, mul_one, Real.norm_eq_abs, sq_abs,
     Submodule.norm_coe]
 
@@ -888,9 +893,9 @@ private lemma inner_unitVectorSplitMeasEquiv {e : E} (he : ‖e‖ = 1)
     real_inner_smul_left, real_inner_smul_right,
     real_inner_smul_left, real_inner_smul_right,
     real_inner_self_eq_norm_sq, he, one_pow, mul_one]
-  have h1 : ⟪e, (q.2 : E)⟫_ℝ = 0 := q.2.2 e (Submodule.mem_span_singleton_self e)
+  have h1 : ⟪e, (q.2 : E)⟫_ℝ = 0 := q.2.property e (Submodule.mem_span_singleton_self e)
   have h2 : ⟪(p.2 : E), e⟫_ℝ = 0 := by
-    rw [real_inner_comm]; exact p.2.2 e (Submodule.mem_span_singleton_self e)
+    rw [real_inner_comm]; exact p.2.property e (Submodule.mem_span_singleton_self e)
   rw [h1, h2, mul_zero, mul_zero, add_zero, zero_add, Submodule.coe_inner]
 
 private lemma fourier_partial_unitVectorSplit {e : E} (he : ‖e‖ = 1) {h : E → ℂ}
@@ -906,11 +911,11 @@ private lemma fourier_partial_unitVectorSplit {e : E} (he : ‖e‖ = 1) {h : E 
     have hψ_eq : (ψ : ℝ × _ → E) = fun p ↦ p.1 • e + (p.2 : E) :=
       funext (unitVectorSplitMeasEquiv_apply he)
     rw [hψ_eq]
-    exact (continuous_fst.smul continuous_const).add (continuous_subtype_val.comp continuous_snd)
+    exact (continuous_fst.smul continuous_const).add (continuous_subtypeVal.comp continuous_snd)
   have hprod_int : Integrable
       (fun p : ℝ × _ ↦ 𝐞 (-⟪ψ p, ψ (s, η)⟫_ℝ) • h (ψ p)) (volume.prod volume) := by
     have hchar_cont : Continuous (fun p : ℝ × _ ↦ (𝐞 (-⟪ψ p, ψ (s, η)⟫_ℝ) : ℂ)) :=
-      continuous_subtype_val.comp
+      continuous_subtypeVal.comp
         (Real.continuous_fourierChar.comp (Continuous.neg (hψ_cont.inner continuous_const)))
     refine hhψ_int.norm.mono' (hchar_cont.aestronglyMeasurable.smul hhψ_int.aestronglyMeasurable)
       (.of_forall fun p ↦ by simp [Circle.norm_smul])
@@ -1004,7 +1009,7 @@ theorem hardy_uncertainty_L2 {h : E → ℂ} {a b : ℝ}
     let f₀ : ℝ × E' → ℂ := hhψ_int.aestronglyMeasurable.mk (fun p ↦ h (ψ p))
     have hK_sm : StronglyMeasurable
         (fun q : (ℝ × E') × E' ↦ 𝐞 (-⟪q.2, q.1.2⟫_ℝ) • f₀ (q.1.1, q.2)) :=
-      ((continuous_subtype_val.comp (Real.continuous_fourierChar.comp
+      ((continuous_subtypeVal.comp (Real.continuous_fourierChar.comp
         (Continuous.neg (continuous_snd.inner
           (continuous_snd.comp continuous_fst))))).stronglyMeasurable).smul
         (hhψ_int.aestronglyMeasurable.stronglyMeasurable_mk.comp_measurable
@@ -1047,7 +1052,7 @@ theorem hardy_uncertainty_L2 {h : E → ℂ} {a b : ℝ}
         Real.exp (2 * a * p.1 ^ 2)).aestronglyMeasurable).mul
         (hhψ_int.aestronglyMeasurable.norm.pow 2)) (.of_forall fun p ↦ ?_)
     rw [Real.norm_of_nonneg (mul_nonneg (Real.exp_pos _).le (sq_nonneg _)),
-      norm_smul, mul_pow, Real.norm_of_nonneg (Real.exp_pos _).le, ← Real.exp_nat_mul,
+      norm_smul, mul_pow, Real.norm_of_nonneg (Real.exp_pos _).le, ← Real.exp_natCast_mul,
       norm_sq_unitVectorSplitMeasEquiv he p]
     exact mul_le_mul_of_nonneg_right
       (Real.exp_le_exp.mpr (by push_cast; nlinarith [ha.le, sq_nonneg ‖p.2‖])) (sq_nonneg _)
@@ -1065,7 +1070,7 @@ theorem hardy_uncertainty_L2 {h : E → ℂ} {a b : ℝ}
           dsimp only; rw [← mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero, one_mul]))
     have hw_eq (η : E') : w (t, η) = Real.exp (2 * a * t ^ 2) * ‖G t η‖ ^ 2 := by
       dsimp only [w]; rw [norm_smul, mul_pow, Real.norm_of_nonneg (Real.exp_pos _).le,
-        ← Real.exp_nat_mul]; congr 2; ring
+        ← Real.exp_natCast_mul]; congr 2; ring
     refine ⟨?_, ?_⟩
     · simp_rw [hw_eq]; exact ((ht_int.memLp_fourier_two ht_L2).integrable_norm_pow
         two_ne_zero).const_mul _
@@ -1153,7 +1158,7 @@ theorem exists_hardy_uncertainty_L2_lt {a b : ℝ}
     dsimp only [h]
     rw [norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le, Complex.norm_exp,
       show (-(γ : ℂ) * (‖x‖ : ℂ) ^ 2).re = -γ * ‖x‖ ^ 2 by simp [sq],
-      ← Real.exp_add, ← Real.exp_nat_mul]
+      ← Real.exp_add, ← Real.exp_natCast_mul]
     congr 1; ring
   · let S : ℝ := (Real.pi / γ) ^ ((Module.finrank ℝ E : ℝ) / 2)
     simp_rw [show ∀ ξ : E, 𝓕 h ξ =
@@ -1170,7 +1175,7 @@ theorem exists_hardy_uncertainty_L2_lt {a b : ℝ}
       Real.norm_of_nonneg (Real.rpow_nonneg (div_pos Real.pi_pos hγ_pos).le _), Complex.norm_exp,
       show (-((Real.pi ^ 2 / γ : ℝ) : ℂ) * (‖ξ‖ : ℂ) ^ 2).re =
         -(Real.pi ^ 2 / γ) * ‖ξ‖ ^ 2 by simp [sq],
-      mul_pow, mul_pow, ← Real.exp_nat_mul, ← Real.exp_nat_mul, mul_left_comm _ (S ^ 2),
+      mul_pow, mul_pow, ← Real.exp_natCast_mul, ← Real.exp_natCast_mul, mul_left_comm _ (S ^ 2),
       ← Real.exp_add]
     congr 2; ring
 
@@ -1225,7 +1230,7 @@ theorem hardy_uncertainty_Linfty_gt_ae {h : E → ℂ}
         ≤ (Real.exp (a' * ‖x‖ ^ 2) * (C * Real.exp (-a * ‖x‖ ^ 2))) ^ 2 :=
           pow_le_pow_left₀ (by positivity) (mul_le_mul_of_nonneg_left hx (Real.exp_pos _).le) 2
       _ = C ^ 2 * Real.exp (-(2 * (a - a')) * ‖x‖ ^ 2) := by
-          rw [mul_left_comm _ C, ← Real.exp_add, mul_pow, ← Real.exp_nat_mul]; congr 2; ring
+          rw [mul_left_comm _ C, ← Real.exp_add, mul_pow, ← Real.exp_natCast_mul]; congr 2; ring
   have hh_int : Integrable h volume := integrable_of_memLp_rexp_sq_smul ha'_pos hh'
   have hFh' : MemLp (fun ξ : E ↦ Real.exp (b' * ‖ξ‖ ^ 2) • 𝓕 h ξ) 2 volume := by
     have hmeas : AEStronglyMeasurable (fun ξ : E ↦ Real.exp (b' * ‖ξ‖ ^ 2) • 𝓕 h ξ) volume :=
@@ -1240,7 +1245,7 @@ theorem hardy_uncertainty_Linfty_gt_ae {h : E → ℂ}
         ≤ (Real.exp (b' * ‖ξ‖ ^ 2) * (C * Real.exp (-b * ‖ξ‖ ^ 2))) ^ 2 :=
           pow_le_pow_left₀ (by positivity) (mul_le_mul_of_nonneg_left hξ (Real.exp_pos _).le) 2
       _ = C ^ 2 * Real.exp (-(2 * (b - b')) * ‖ξ‖ ^ 2) := by
-          rw [mul_left_comm _ C, ← Real.exp_add, mul_pow, ← Real.exp_nat_mul]; congr 2; ring
+          rw [mul_left_comm _ C, ← Real.exp_add, mul_pow, ← Real.exp_natCast_mul]; congr 2; ring
   exact hardy_uncertainty_L2 hdim ha'_pos hb'_pos hab' hh' hFh'
 
 /-- **Multidimensional $L^\infty$ Hardy uncertainty principle (supercritical pointwise regime
@@ -1276,7 +1281,7 @@ theorem hardy_uncertainty_Linfty_eq {h : E → ℂ}
         (.of_forall fun x ↦ ?_)
     rw [Real.norm_of_nonneg (sq_nonneg _)]
     exact (pow_le_pow_left₀ (norm_nonneg _) (hh x) 2).trans_eq
-      (by rw [mul_pow, ← Real.exp_nat_mul]; congr 2; ring)
+      (by rw [mul_pow, ← Real.exp_natCast_mul]; congr 2; ring)
   have hb_eq : Real.pi ^ 2 / a = b := (div_eq_iff ha.ne').mpr (mul_comm a b ▸ hab.symm)
   have h_radial {e : E} (he : ‖e‖ = 1) (u : ℝ) :
       𝓕 h (u • e) = 𝓕 h 0 * Complex.exp (-(b : ℂ) * (u : ℂ) ^ 2) := by
@@ -1367,12 +1372,12 @@ theorem hardy_uncertainty_Linfty_eq {h : E → ℂ}
     dsimp only [G_fn]
     rw [norm_mul, Complex.norm_exp,
       show (-(a : ℂ) * (‖x‖ : ℂ) ^ 2).re = -a * ‖x‖ ^ 2 by simp [sq],
-      mul_pow, ← Real.exp_nat_mul]
+      mul_pow, ← Real.exp_natCast_mul]
     congr 2; ring
   have hchar_int {f : E → ℂ} (hf : Integrable f volume) (ξ : E) :
       Integrable (fun x : E ↦ 𝐞 (-⟪x, ξ⟫_ℝ) • f x) volume := by
     have hcont : Continuous (fun x : E ↦ (𝐞 (-⟪x, ξ⟫_ℝ) : ℂ)) :=
-      continuous_subtype_val.comp
+      continuous_subtypeVal.comp
         (Real.continuous_fourierChar.comp (Continuous.neg (continuous_id.inner continuous_const)))
     exact hf.norm.mono' (hcont.aestronglyMeasurable.smul hf.aestronglyMeasurable)
       (.of_forall fun x ↦ by simp [Circle.norm_smul])

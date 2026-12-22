@@ -8,7 +8,6 @@ public import Mathlib.RingTheory.Ideal.Defs
 
 /-!
 # Nambu--Poisson (Poisson $(2\text{-}3)$) Algebras
-
 Algebraic theory of Nambu--Poisson (Poisson $(2\text{-}3)$) algebras: Leibniz calculus, subobjects,
 morphisms, nominal quotients, `Unitization`, center, product/power rules, and Zorn maximal ideals.
 
@@ -35,7 +34,8 @@ morphisms, nominal quotients, `Unitization`, center, product/power rules, and Zo
 * P. Gautheron, *Some remarks concerning Nambu mechanics*, Lett. Math. Phys. 37 (1996), 103–116.
 * R. Ibáñez, M. de León, J. C. Marrero, D. Martín de Diego, J. Math. Phys. 38 (1997), 2332–2344.
 * C. Laurent-Gengoux, A. Pichereau, P. Vanhaecke, *Poisson Structures*, Springer, 2013.
--/
+* P. Ye. Minaiev, O. O. Pypka, I. V. Shyshenko, *On some relationships between the center and
+  the derived subalgebra in Poisson (2-3)-algebras*, arXiv:2404.17741 (2024) (CC BY 4.0). -/
 
 public section
 
@@ -200,7 +200,7 @@ instance instSMulCommClass [SMulCommClass R P P] : SMulCommClass R S S :=
   ⟨fun r x y ↦ Subtype.ext (smul_comm r (x : P) (y : P))⟩
 /-- Induced ternary bracket on a `NambuPoissonSubalgebra`. -/
 instance instTernaryBracket : TernaryBracket S :=
-  ⟨fun a b c ↦ ⟨⁅a.1, b.1, c.1⁆, S.lie3_mem a.2 b.2 c.2⟩⟩
+  ⟨fun a b c ↦ ⟨⁅a.val, b.val, c.val⁆, S.lie3_mem a.property b.property c.property⟩⟩
 @[simp, norm_cast, grind =] theorem coe_lie3 (a b c : S) :
     (↑⁅a, b, c⁆ : P) = ⁅(a : P), (b : P), (c : P)⁆ := rfl
 end SubAPI
@@ -289,7 +289,7 @@ instance instIsLie3Algebra [IsLie3Algebra R P] (S : NambuPoissonSubalgebra R P) 
 /-- Induced Nambu--Poisson algebra structure on a `NambuPoissonSubalgebra`. -/
 instance instIsNambuPoissonAlgebra [IsNambuPoissonAlgebra R P] (S : NambuPoissonSubalgebra R P) :
     IsNambuPoissonAlgebra R S where
-  leibniz_lie3 a₁ a₂ b c := Subtype.ext (leibniz_lie3 (R := R) a₁.1 a₂.1 b.1 c.1)
+  leibniz_lie3 a₁ a₂ b c := Subtype.ext (leibniz_lie3 (R := R) a₁.val a₂.val b.val c.val)
 end Ring
 end NambuPoissonSubalgebra
 
@@ -716,25 +716,25 @@ instance instNonUnitalCommRing : NonUnitalCommRing (P ⧸ I) :=
           rw [show a₁ * b₁ - a₂ * b₂ = (a₁ - a₂) * b₁ + a₂ * (b₁ - b₂) by
             rw [sub_mul, mul_sub]; abel]
           exact add_mem (I.mul_mem_right b₁ ha') (I.mul_mem_left a₂ hb')
-    left_distrib := Quotient.ind₂' fun _ _ ↦ Quotient.ind' fun _ ↦
+    left_distrib := Quotient.ind₂ fun _ _ ↦ Quotient.ind fun _ ↦
       congrArg Submodule.Quotient.mk (mul_add ..)
-    right_distrib := Quotient.ind₂' fun _ _ ↦ Quotient.ind' fun _ ↦
+    right_distrib := Quotient.ind₂ fun _ _ ↦ Quotient.ind fun _ ↦
       congrArg Submodule.Quotient.mk (add_mul ..)
-    zero_mul := Quotient.ind' fun a ↦ congrArg Submodule.Quotient.mk (zero_mul a)
-    mul_zero := Quotient.ind' fun a ↦ congrArg Submodule.Quotient.mk (mul_zero a)
-    mul_assoc := Quotient.ind₂' fun _ _ ↦ Quotient.ind' fun _ ↦
+    zero_mul := Quotient.ind fun a ↦ congrArg Submodule.Quotient.mk (zero_mul a)
+    mul_zero := Quotient.ind fun a ↦ congrArg Submodule.Quotient.mk (mul_zero a)
+    mul_assoc := Quotient.ind₂ fun _ _ ↦ Quotient.ind fun _ ↦
       congrArg Submodule.Quotient.mk (mul_assoc ..)
-    mul_comm := Quotient.ind₂' fun _ _ ↦ congrArg Submodule.Quotient.mk (mul_comm ..) }
+    mul_comm := Quotient.ind₂ fun _ _ ↦ congrArg Submodule.Quotient.mk (mul_comm ..) }
 /-- `P ⧸ I` is inhabited by `0`. -/
 instance instInhabited : Inhabited (P ⧸ I) := ⟨0⟩
 /-- `R`-module structure on the nominal quotient `P ⧸ I`. -/
 instance instModule : Module R (P ⧸ I) := Submodule.Quotient.module I.toSubmodule
 /-- `IsScalarTower` on the nominal quotient `P ⧸ I`. -/
 instance instIsScalarTower [IsScalarTower R P P] : IsScalarTower R (P ⧸ I) (P ⧸ I) :=
-  ⟨fun r ↦ Quotient.ind₂' fun a b ↦ congrArg Submodule.Quotient.mk (smul_mul_assoc r a b)⟩
+  ⟨fun r ↦ Quotient.ind₂ fun a b ↦ congrArg Submodule.Quotient.mk (smul_mul_assoc r a b)⟩
 /-- `SMulCommClass` on the nominal quotient `P ⧸ I`. -/
 instance instSMulCommClass [SMulCommClass R P P] : SMulCommClass R (P ⧸ I) (P ⧸ I) :=
-  ⟨fun r ↦ Quotient.ind₂' fun a b ↦ congrArg Submodule.Quotient.mk (mul_smul_comm r a b).symm⟩
+  ⟨fun r ↦ Quotient.ind₂ fun a b ↦ congrArg Submodule.Quotient.mk (mul_smul_comm r a b).symm⟩
 /-- Canonical `R`-linear equivalence between `P ⧸ I` and `P ⧸ I.toSubmodule`. -/
 @[expose] def linearEquiv : (P ⧸ I) ≃ₗ[R] (P ⧸ I.toSubmodule) :=
   LinearEquiv.refl R (P ⧸ I.toSubmodule)
@@ -747,8 +747,8 @@ variable {R P : Type*} [CommRing R] [CommRing P] [Algebra R P] [TernaryBracket P
 instance instCommRing : CommRing (P ⧸ I) :=
   { instNonUnitalCommRing I with
     one := (Submodule.Quotient.mk 1 : P ⧸ I.toSubmodule)
-    one_mul := Quotient.ind' fun a ↦ congrArg Submodule.Quotient.mk (one_mul a)
-    mul_one := Quotient.ind' fun a ↦ congrArg Submodule.Quotient.mk (mul_one a) }
+    one_mul := Quotient.ind fun a ↦ congrArg Submodule.Quotient.mk (one_mul a)
+    mul_one := Quotient.ind fun a ↦ congrArg Submodule.Quotient.mk (mul_one a) }
 /-- Induced unital `Algebra R (P ⧸ I)` structure extending `instModule` definitionally. -/
 instance instAlgebra : Algebra R (P ⧸ I) := Algebra.ofModule smul_mul_assoc mul_smul_comm
 end UnitalQuotientStructure
@@ -767,12 +767,12 @@ instance instTernaryBracket : TernaryBracket (P ⧸ I) where
       fun _ _ hc ↦ (Submodule.Quotient.eq I.toSubmodule).mpr <| by
         rw [← lie3_sub]; exact I.lie3_mem_right
           ((Submodule.Quotient.eq I.toSubmodule).mp (Quotient.sound' hc)) a b)
-      fun _ _ hb ↦ by induction z using Quotient.inductionOn' with | _ c =>
+      fun _ _ hb ↦ by induction z using Quotient.inductionOn with | _ c =>
         exact (Submodule.Quotient.eq I.toSubmodule).mpr <| by
           rw [← lie3_sub_mid]; exact I.lie3_mem_mid
             ((Submodule.Quotient.eq I.toSubmodule).mp (Quotient.sound' hb)) a c)
-      fun _ _ ha ↦ by induction y using Quotient.inductionOn' with | _ b =>
-        induction z using Quotient.inductionOn' with | _ c =>
+      fun _ _ ha ↦ by induction y using Quotient.inductionOn with | _ b =>
+        induction z using Quotient.inductionOn with | _ c =>
         exact (Submodule.Quotient.eq I.toSubmodule).mpr <| by
           rw [← sub_lie3]; exact I.lie3_mem_left
             ((Submodule.Quotient.eq I.toSubmodule).mp (Quotient.sound' ha)) b c
@@ -791,24 +791,24 @@ theorem mk_surjective : Function.Surjective (mk I) := Submodule.Quotient.mk_surj
     (linearEquiv I).symm (Submodule.Quotient.mk x) = mk I x := rfl
 /-- Filippov $3$-Lie ring structure on the quotient `P ⧸ I`. -/
 instance instIsLie3Ring : IsLie3Ring (P ⧸ I) where
-  add_lie3 := Quotient.ind₂' fun _ _ ↦ Quotient.ind₂' fun _ _ ↦ congrArg (mk I) (add_lie3 ..)
-  lie3_add_mid := Quotient.ind₂' fun _ _ ↦ Quotient.ind₂' fun _ _ ↦
+  add_lie3 := Quotient.ind₂ fun _ _ ↦ Quotient.ind₂ fun _ _ ↦ congrArg (mk I) (add_lie3 ..)
+  lie3_add_mid := Quotient.ind₂ fun _ _ ↦ Quotient.ind₂ fun _ _ ↦
     congrArg (mk I) (lie3_add_mid ..)
-  lie3_add := Quotient.ind₂' fun _ _ ↦ Quotient.ind₂' fun _ _ ↦ congrArg (mk I) (lie3_add ..)
-  lie3_self_left_mid := Quotient.ind₂' fun _ _ ↦ congrArg (mk I) (lie3_self_left_mid ..)
-  lie3_self_left_right := Quotient.ind₂' fun _ _ ↦ congrArg (mk I) (lie3_self_left_right ..)
-  lie3_self_mid_right := Quotient.ind₂' fun _ _ ↦ congrArg (mk I) (lie3_self_mid_right ..)
-  filippov_lie3 := Quotient.ind₂' fun _ _ ↦ Quotient.ind₂' fun _ _ ↦ Quotient.ind' fun _ ↦
+  lie3_add := Quotient.ind₂ fun _ _ ↦ Quotient.ind₂ fun _ _ ↦ congrArg (mk I) (lie3_add ..)
+  lie3_self_left_mid := Quotient.ind₂ fun _ _ ↦ congrArg (mk I) (lie3_self_left_mid ..)
+  lie3_self_left_right := Quotient.ind₂ fun _ _ ↦ congrArg (mk I) (lie3_self_left_right ..)
+  lie3_self_mid_right := Quotient.ind₂ fun _ _ ↦ congrArg (mk I) (lie3_self_mid_right ..)
+  filippov_lie3 := Quotient.ind₂ fun _ _ ↦ Quotient.ind₂ fun _ _ ↦ Quotient.ind fun _ ↦
     congrArg (mk I) (filippov_lie3 ..)
 /-- Filippov $3$-Lie `R`-algebra structure on the quotient `P ⧸ I`. -/
 instance instIsLie3Algebra : IsLie3Algebra R (P ⧸ I) where
-  smul_lie3 r := Quotient.ind₂' fun a b ↦ Quotient.ind' fun c ↦ congrArg (mk I) (smul_lie3 r a b c)
-  lie3_smul_mid r := Quotient.ind₂' fun a b ↦ Quotient.ind' fun c ↦
+  smul_lie3 r := Quotient.ind₂ fun a b ↦ Quotient.ind fun c ↦ congrArg (mk I) (smul_lie3 r a b c)
+  lie3_smul_mid r := Quotient.ind₂ fun a b ↦ Quotient.ind fun c ↦
     congrArg (mk I) (lie3_smul_mid r a b c)
-  lie3_smul r := Quotient.ind₂' fun a b ↦ Quotient.ind' fun c ↦ congrArg (mk I) (lie3_smul r a b c)
+  lie3_smul r := Quotient.ind₂ fun a b ↦ Quotient.ind fun c ↦ congrArg (mk I) (lie3_smul r a b c)
 /-- Nambu--Poisson `R`-algebra structure on the quotient `P ⧸ I`. -/
 instance instIsNambuPoissonAlgebra : IsNambuPoissonAlgebra R (P ⧸ I) where
-  leibniz_lie3 := Quotient.ind₂' fun a₁ a₂ ↦ Quotient.ind₂' fun b c ↦
+  leibniz_lie3 := Quotient.ind₂ fun a₁ a₂ ↦ Quotient.ind₂ fun b c ↦
     congrArg (mk I) (leibniz_lie3 (R := R) a₁ a₂ b c)
 @[simp] theorem ker_mk : NambuPoissonHom.ker (mk I) = I := NambuPoissonIdeal.ext fun _ ↦ mk_eq_zero
 /-- Canonical `Lie3Equiv` identifying `P ⧸ I` with the $3$-Lie quotient `P ⧸ I.toLie3Ideal`. -/
@@ -817,13 +817,13 @@ instance instIsNambuPoissonAlgebra : IsNambuPoissonAlgebra R (P ⧸ I) where
     Lie3Ideal.Quotient.mk_eq_zero.mpr ha
   let bwd := Lie3Ideal.Quotient.lift I.toLie3Ideal (mk I).toLie3Hom fun _ ha ↦ mk_eq_zero.mpr ha
   { toFun := fwd, invFun := bwd, map_add' := map_add fwd, map_smul' := fwd.map_smul'
-    left_inv := Quotient.ind' fun x ↦ Lie3Ideal.Quotient.lift_mk _ _ _ x
+    left_inv := Quotient.ind fun x ↦ Lie3Ideal.Quotient.lift_mk _ _ _ x
     right_inv := fun y ↦ by
       obtain ⟨x, rfl⟩ := Lie3Ideal.Quotient.mk_surjective I.toLie3Ideal y
       have hb : bwd (Lie3Ideal.Quotient.mk I.toLie3Ideal x) = mk I x :=
         Lie3Ideal.Quotient.lift_mk _ _ _ x
       rw [hb]; rfl
-    map_lie3' := Quotient.ind₂' fun _ _ ↦ Quotient.ind' fun _ ↦ rfl }
+    map_lie3' := Quotient.ind₂ fun _ _ ↦ Quotient.ind fun _ ↦ rfl }
 @[simp] theorem lie3Equiv_mk (x : P) :
     lie3Equiv I (mk I x) = Lie3Ideal.Quotient.mk I.toLie3Ideal x := rfl
 @[simp] theorem lie3Equiv_symm_mk (x : P) :
@@ -838,15 +838,15 @@ variable {P₂ : Type*} [NonUnitalCommRing P₂] [Module R P₂] [TernaryBracket
     (hf : ∀ a ∈ I, f a = 0) : NambuPoissonHom R (P ⧸ I) P₂ :=
   let g := I.toSubmodule.liftQ f.toLinearMap fun a ha ↦ hf a ha
   { toFun := g, map_smul' := g.map_smul', map_zero' := map_zero g, map_add' := map_add g
-    map_mul' := Quotient.ind₂' fun a b ↦ map_mul f a b
-    map_lie3' := Quotient.ind₂' fun a b ↦ Quotient.ind' fun c ↦ f.map_lie3 a b c }
+    map_mul' := Quotient.ind₂ fun a b ↦ map_mul f a b
+    map_lie3' := Quotient.ind₂ fun a b ↦ Quotient.ind fun c ↦ f.map_lie3 a b c }
 @[simp, grind =] theorem lift_mk (I : NambuPoissonIdeal R P) (f : NambuPoissonHom R P P₂)
     (hf : ∀ a ∈ I, f a = 0) (x : P) : lift I f hf (mk I x) = f x := rfl
 @[simp] theorem lift_comp_mk (I : NambuPoissonIdeal R P) (f : NambuPoissonHom R P P₂)
     (hf : ∀ a ∈ I, f a = 0) : (lift I f hf).comp (mk I) = f := NambuPoissonHom.ext fun _ ↦ rfl
 /-- Two `NambuPoissonHom`s out of `P ⧸ I` agreeing on `mk I x` for all `x : P` are equal. -/
 theorem hom_ext {I : NambuPoissonIdeal R P} {g₁ g₂ : NambuPoissonHom R (P ⧸ I) P₂}
-    (h : ∀ x : P, g₁ (mk I x) = g₂ (mk I x)) : g₁ = g₂ := NambuPoissonHom.ext (Quotient.ind' h)
+    (h : ∀ x : P, g₁ (mk I x) = g₂ (mk I x)) : g₁ = g₂ := NambuPoissonHom.ext (Quotient.ind h)
 /-- Uniqueness of the descended homomorphism `NambuPoissonIdeal.Quotient.lift`. -/
 theorem lift_unique {I : NambuPoissonIdeal R P} {f : NambuPoissonHom R P P₂}
     {hf : ∀ a ∈ I, f a = 0} {g : NambuPoissonHom R (P ⧸ I) P₂}
@@ -1068,7 +1068,8 @@ private lemma prod_univ_erase_last {M : Type*} [CommMonoid M] {d : ℕ} (f : Fin
   have heq : Finset.univ.erase (Fin.last d) = Finset.univ.map Fin.castSuccEmb := by
     ext x; simp only [Finset.mem_erase, ne_eq, Finset.mem_univ, and_true, Finset.mem_map,
       true_and, Fin.castSuccEmb_apply]
-    exact ⟨fun hx ↦ ⟨⟨x.1, Nat.lt_of_le_of_ne (Fin.le_last x) (Fin.val_ne_of_ne hx)⟩, Fin.ext rfl⟩,
+    exact ⟨fun hx ↦ ⟨⟨x.val, Nat.lt_of_le_of_ne (Fin.le_last x)
+        (Fin.val_ne_of_ne hx)⟩, Fin.ext rfl⟩,
       fun ⟨i, hi⟩ ↦ hi ▸ (Fin.castSucc_lt_last i).ne⟩
   rw [heq, Finset.prod_map]; rfl
 private lemma prod_univ_erase_castSucc {M : Type*} [CommMonoid M] {d : ℕ} (f : Fin (d + 1) → M)
@@ -1083,7 +1084,7 @@ private lemma prod_univ_erase_castSucc {M : Type*} [CommMonoid M] {d : ℕ} (f :
     ext x; simp only [Finset.mem_erase, ne_eq, Finset.mem_univ, and_true, Finset.mem_map,
       Fin.castSuccEmb_apply]
     refine ⟨fun ⟨hl, hi⟩ ↦
-      ⟨⟨x.1, Nat.lt_of_le_of_ne (Fin.le_last x) (Fin.val_ne_of_ne hl)⟩, ?_, Fin.ext rfl⟩, ?_⟩
+      ⟨⟨x.val, Nat.lt_of_le_of_ne (Fin.le_last x) (Fin.val_ne_of_ne hl)⟩, ?_, Fin.ext rfl⟩, ?_⟩
     · intro h; exact hi (by rw [← h]; rfl)
     · rintro ⟨j, hj, rfl⟩; exact ⟨(Fin.castSucc_lt_last j).ne, fun h ↦ hj (Fin.castSucc_inj.mp h)⟩
   rw [heq, Finset.prod_map]; rfl
@@ -1411,14 +1412,13 @@ instance instMul {R P : Type*} [CommSemiring R] [NonUnitalCommRing P] [Module R 
 theorem Quotient.isNambuPoissonSimple_iff_isCoatom {R P : Type*} [CommRing R]
     [NonUnitalCommRing P] [Module R P] [TernaryBracket P] [IsNambuPoissonAlgebra R P]
     {I : NambuPoissonIdeal R P} : IsNambuPoissonSimple R (P ⧸ I) ↔ IsCoatom I := by
-  rw [isNambuPoissonSimple_iff, IsCoatom]
-  constructor
+  rw [isNambuPoissonSimple_iff, IsCoatom]; constructor
   · rintro ⟨_, hdic⟩
     have hne_top : I ≠ ⊤ := by
       rintro rfl; obtain ⟨q, hq⟩ := exists_ne (0 : P ⧸ (⊤ : NambuPoissonIdeal R P))
       obtain ⟨x, rfl⟩ := Quotient.mk_surjective ⊤ q; exact hq (Quotient.mk_eq_zero.mpr trivial)
     refine ⟨hne_top, fun J hIJ ↦ ?_⟩
-    obtain ⟨x, hxJ, hxI⟩ := IsConcreteLE.exists_of_lt hIJ
+    obtain ⟨x, hxJ, hxI⟩ := exists_mem_notMem_of_lt hIJ
     let K : NambuPoissonIdeal R (P ⧸ I) :=
       { toSubmodule := J.toSubmodule.map (Quotient.mk I).toLinearMap
         mul_mem_right' := by rintro _ b ⟨y, hyJ, rfl⟩; obtain ⟨z, rfl⟩ := Quotient.mk_surjective I b
@@ -1494,5 +1494,4 @@ theorem exists_maximal_proper_nonzero {R P : Type*} [CommRing R] [CommRing P] [A
   refine ⟨M, fun hbot ↦ hI₀_bot (le_bot_iff.mp (hbot ▸ hMS.1)), hMS.2, ⟨hMS.2, fun K hMK ↦ ?_⟩⟩
   by_contra hK_top; exact hMK.ne (le_antisymm hMK.le (hMmax ⟨hMS.1.trans hMK.le, hK_top⟩ hMK.le))
 end NambuPoissonIdeal
-
 end PaperLib

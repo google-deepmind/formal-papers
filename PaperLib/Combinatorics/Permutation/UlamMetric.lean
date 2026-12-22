@@ -1,6 +1,5 @@
 module
 
-public import CslibFrontier.Algorithms.Lean.EditDistance.LCS
 public import Mathlib.Data.Fintype.Perm
 public import Mathlib.Topology.MetricSpace.Basic
 
@@ -84,8 +83,128 @@ public section
 
 namespace PaperLib
 
-open Cslib.Algorithms.Lean.EditDistance Finset
+open Finset
 open scoped List BigOperators
+
+section LCSDefs
+
+variable {α : Type*} [DecidableEq α]
+
+/-- Length of a longest common subsequence of two lists. -/
+@[expose] def lcsLength : List α → List α → ℕ
+  | [], _ => 0
+  | a :: x, y => lcsLengthAux a x (lcsLength x) y
+where
+  /-- Helper computing `lcsLength (a :: x) y` given `f = lcsLength x`. -/
+  lcsLengthAux (a : α) (x : List α) (f : List α → ℕ) : List α → ℕ
+    | [] => 0
+    | b :: y =>
+      if a = b then f y + 1
+      else max (f (b :: y)) (lcsLengthAux a x f y)
+
+@[simp] private theorem lcsLength_nil_left (y : List α) : lcsLength [] y = 0 := rfl
+
+@[simp] private theorem lcsLength_nil_right (x : List α) : lcsLength x [] = 0 := by
+  cases x <;> rfl
+
+private theorem lcsLength_cons_cons (a b : α) (x y : List α) :
+    lcsLength (a :: x) (b :: y) =
+      if a = b then lcsLength x y + 1
+      else max (lcsLength x (b :: y)) (lcsLength (a :: x) y) := rfl
+
+/-- Every common subsequence of `x` and `y` has length at most `lcsLength x y`. -/
+theorem length_le_lcsLength : ∀ {x y z : List α}, z <+ x → z <+ y → z.length ≤ lcsLength x y
+  | [], _, z, hx, _ => by simp [List.sublist_nil.1 hx]
+  | _ :: _, [], z, _, hy => by simp [List.sublist_nil.1 hy]
+  | a :: x, b :: y, [], _, _ => Nat.zero_le _
+  | a :: x, b :: y, c :: z, hx, hy => by
+    rw [lcsLength_cons_cons]
+    split_ifs with hab
+    · subst hab
+      have := length_le_lcsLength hx.of_cons_cons hy.of_cons_cons
+      rw [List.length_cons]
+      omega
+    · by_cases hca : c = a
+      · subst hca
+        exact (length_le_lcsLength hx (hy.of_cons_of_ne hab)).trans (le_max_right _ _)
+      · exact (length_le_lcsLength (hx.of_cons_of_ne hca) hy).trans (le_max_left _ _)
+termination_by x y => x.length + y.length
+
+/-- A longest common subsequence of `x` and `y`. -/
+@[expose] def lcs : List α → List α → List α
+  | [], _ => []
+  | a :: x, y => lcsAux a x (lcs x) y
+where
+  /-- Helper computing `lcs (a :: x) y` given `f = lcs x`. -/
+  lcsAux (a : α) (x : List α) (f : List α → List α) : List α → List α
+    | [] => []
+    | b :: y =>
+      if a = b then a :: f y
+      else if lcsLength (a :: x) y ≤ lcsLength x (b :: y) then f (b :: y)
+      else lcsAux a x f y
+
+@[simp] private theorem lcs_nil_left (y : List α) : lcs [] y = [] := rfl
+
+@[simp] private theorem lcs_nil_right (x : List α) : lcs x [] = [] := by
+  cases x <;> rfl
+
+private theorem lcs_cons_cons (a b : α) (x y : List α) :
+    lcs (a :: x) (b :: y) =
+      if a = b then a :: lcs x y
+      else if lcsLength (a :: x) y ≤ lcsLength x (b :: y) then lcs x (b :: y)
+      else lcs (a :: x) y := rfl
+
+/-- `lcs x y` is a common subsequence of `x` and `y` of length `lcsLength x y`. -/
+theorem lcs_spec : ∀ x y : List α,
+    lcs x y <+ x ∧ lcs x y <+ y ∧ (lcs x y).length = lcsLength x y
+  | [], y => ⟨List.nil_sublist _, List.nil_sublist _, rfl⟩
+  | a :: x, [] => by
+    rw [lcs_nil_right, lcsLength_nil_right]
+    exact ⟨List.nil_sublist _, List.nil_sublist _, rfl⟩
+  | a :: x, b :: y => by
+    rw [lcs_cons_cons, lcsLength_cons_cons]
+    split_ifs with hab h
+    · subst hab
+      obtain ⟨h1, h2, h3⟩ := lcs_spec x y
+      exact ⟨h1.cons_cons a, h2.cons_cons a, by rw [List.length_cons, h3]⟩
+    · obtain ⟨h1, h2, h3⟩ := lcs_spec x (b :: y)
+      exact ⟨h1.cons a, h2, by rw [h3]; omega⟩
+    · obtain ⟨h1, h2, h3⟩ := lcs_spec (a :: x) y
+      exact ⟨h1, h2.cons b, by rw [h3]; omega⟩
+termination_by x y => x.length + y.length
+
+theorem lcsLength_le_left (x y : List α) : lcsLength x y ≤ x.length := by
+  obtain ⟨hx, _, hlen⟩ := lcs_spec x y
+  exact hlen ▸ hx.length_le
+
+theorem lcsLength_le_right (x y : List α) : lcsLength x y ≤ y.length := by
+  obtain ⟨_, hy, hlen⟩ := lcs_spec x y
+  exact hlen ▸ hy.length_le
+
+/-- Insertion-deletion edit distance between two lists (cost `1` per insertion or deletion). -/
+@[expose] def indelEditDist : List α → List α → ℕ
+  | [], y => y.length
+  | a :: x, [] => (a :: x).length
+  | a :: x, b :: y =>
+    if a = b then indelEditDist x y
+    else min (indelEditDist x (b :: y) + 1) (indelEditDist (a :: x) y + 1)
+termination_by x y => x.length + y.length
+
+theorem indelEditDist_add_two_mul_lcsLength : ∀ x y : List α,
+    indelEditDist x y + 2 * lcsLength x y = x.length + y.length
+  | [], y => by simp [indelEditDist]
+  | a :: x, [] => by simp [indelEditDist]
+  | a :: x, b :: y => by
+    rw [indelEditDist, lcsLength_cons_cons]
+    split_ifs with hab
+    · have ih := indelEditDist_add_two_mul_lcsLength x y
+      simp only [List.length_cons]; omega
+    · have ih1 := indelEditDist_add_two_mul_lcsLength x (b :: y)
+      have ih2 := indelEditDist_add_two_mul_lcsLength (a :: x) y
+      simp only [List.length_cons] at ih1 ih2 ⊢; omega
+termination_by x y => x.length + y.length
+
+end LCSDefs
 
 /-- A **ranking** (linear ordering) of a finite alphabet `S : Finset α` is a duplicate-free list
 whose elements are precisely the members of `S`. -/
@@ -350,20 +469,20 @@ noncomputable def equivFinEquiv (S : Finset α) : Ranking S ≃ (Fin S.card ≃ 
   toFun π :=
     Equiv.ofBijective
       (fun i : Fin S.card =>
-        ⟨π.toList[i.1]'(i.2.trans_eq π.length_toList.symm),
+        ⟨π.toList[i.val]'(i.isLt.trans_eq π.length_toList.symm),
           (π.mem_iff _).mp (List.getElem_mem _)⟩)
       ((Fintype.bijective_iff_injective_and_card _).mpr
         ⟨fun i j hij => Fin.ext <|
             (π.nodup.getElem_inj_iff
-              (hi := i.2.trans_eq π.length_toList.symm)
-              (hj := j.2.trans_eq π.length_toList.symm)).mp (Subtype.mk.inj hij),
+              (hi := i.isLt.trans_eq π.length_toList.symm)
+              (hj := j.isLt.trans_eq π.length_toList.symm)).mp (Subtype.mk.inj hij),
           by simp⟩)
   invFun e :=
-    { toList := (List.finRange S.card).map fun i => (e i).1
+    { toList := (List.finRange S.card).map fun i => (e i).val
       nodup := (List.nodup_finRange S.card).map (Subtype.val_injective.comp e.injective)
       mem_iff := fun x => by
         simp only [List.mem_map, List.mem_finRange, true_and]
-        exact ⟨fun ⟨i, hi⟩ => hi ▸ (e i).2, fun hx => ⟨e.symm ⟨x, hx⟩, by simp⟩⟩ }
+        exact ⟨fun ⟨i, hi⟩ => hi ▸ (e i).property, fun hx => ⟨e.symm ⟨x, hx⟩, by simp⟩⟩ }
   left_inv π := by
     ext1
     refine List.ext_getElem (by simp) fun i hi₁ hi₂ => ?_
@@ -531,8 +650,8 @@ theorem ulamDist_eq_zero_iff {π σ : Ranking S} : ulamDist π σ = 0 ↔ π = �
 
 /-- Two times the Ulam distance equals the insertion-deletion edit distance. -/
 theorem two_mul_ulamDist_eq_editDist_indel (π σ : Ranking S) :
-    2 * ulamDist π σ = editDist Costs.indel π.toList σ.toList := by
-  have hindel := editDist_indel_add_two_mul π.toList σ.toList
+    2 * ulamDist π σ = indelEditDist π.toList σ.toList := by
+  have hindel := indelEditDist_add_two_mul_lcsLength π.toList σ.toList
   have hadd := ulamDist_add_lcsLength π σ
   rw [π.length_toList, σ.length_toList] at hindel
   omega
@@ -1063,8 +1182,8 @@ def cyclicCenterInstance (insts : List (Ranking S)) :
     List (Ranking ((Finset.univ : Finset (Fin insts.length)) ×ˢ S)) :=
   (List.finRange insts.length).map fun j =>
     concatCopies fun i =>
-      insts[(j.1 + i.1) % insts.length]'(Nat.mod_lt _ (Nat.pos_of_ne_zero fun h0 => by
-        have := j.2; omega))
+      insts[(j.val + i.val) % insts.length]'(Nat.mod_lt _ (Nat.pos_of_ne_zero fun h0 => by
+        have := j.isLt; omega))
 
 theorem length_cyclicCenterInstance (insts : List (Ranking S)) :
     (cyclicCenterInstance insts).length = insts.length := by
@@ -1074,7 +1193,7 @@ theorem getElem_cyclicCenterInstance (insts : List (Ranking S)) (j : ℕ)
     (hj : j < (cyclicCenterInstance insts).length) :
     (cyclicCenterInstance insts)[j]'hj =
       concatCopies fun i =>
-        insts[(j + i.1) % insts.length]'(Nat.mod_lt _ (Nat.pos_of_ne_zero fun h0 => by
+        insts[(j + i.val) % insts.length]'(Nat.mod_lt _ (Nat.pos_of_ne_zero fun h0 => by
           rw [length_cyclicCenterInstance] at hj; omega)) := by
   simp [cyclicCenterInstance]
 
@@ -1144,13 +1263,13 @@ private lemma sum_map_finRange_eq {n : ℕ} (f : Fin n → ℕ) :
 
 omit [DecidableEq α] in
 private lemma sum_map_eq_sum_fin {β : Type*} (l : List β) (f : β → ℕ) :
-    (l.map f).sum = ∑ k : Fin l.length, f (l[k.1]'k.2) := by
+    (l.map f).sum = ∑ k : Fin l.length, f (l[k.val]'k.isLt) := by
   rw [← sum_map_finRange_eq]
-  have hget : ((List.finRange l.length).map fun k : Fin l.length => l[k.1]'k.2) = l := by
+  have hget : ((List.finRange l.length).map fun k : Fin l.length => l[k.val]'k.isLt) = l := by
     induction l with
     | nil => rfl
     | cons a tl ih =>
-      change List.map (fun k : Fin (tl.length + 1) => (a :: tl)[k.1]'k.2)
+      change List.map (fun k : Fin (tl.length + 1) => (a :: tl)[k.val]'k.isLt)
         (List.finRange (tl.length + 1)) = a :: tl
       rw [List.finRange_succ, List.map_cons, List.map_map]
       exact congrArg (a :: ·) ih
@@ -1161,7 +1280,7 @@ private lemma cyclic_sum_ulamDist {insts : List (Ranking S)} (hinsts : insts ≠
     (ρ : Fin insts.length → Ranking S) :
     ((List.finRange insts.length).map fun j =>
       ((List.finRange insts.length).map fun i =>
-        ulamDist (ρ i) (insts[(j.1 + i.1) % insts.length]'(Nat.mod_lt _
+        ulamDist (ρ i) (insts[(j.val + i.val) % insts.length]'(Nat.mod_lt _
           (List.length_pos_iff.mpr hinsts)))).sum).sum =
       ((List.finRange insts.length).map fun i => medianCost insts (ρ i)).sum := by
   have hm : 0 < insts.length := List.length_pos_iff.mpr hinsts
@@ -1169,22 +1288,22 @@ private lemma cyclic_sum_ulamDist {insts : List (Ranking S)} (hinsts : insts ≠
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun i _ => ?_
   have hbij : ∑ j : Fin insts.length,
-      ulamDist (ρ i) (insts[(j.1 + i.1) % insts.length]'(Nat.mod_lt _ hm)) =
-      ∑ k : Fin insts.length, ulamDist (ρ i) (insts[k.1]'k.2) := by
+      ulamDist (ρ i) (insts[(j.val + i.val) % insts.length]'(Nat.mod_lt _ hm)) =
+      ∑ k : Fin insts.length, ulamDist (ρ i) (insts[k.val]'k.isLt) := by
     let shift : Fin insts.length ≃ Fin insts.length :=
-      { toFun := fun j => ⟨(j.1 + i.1) % insts.length, Nat.mod_lt _ hm⟩
-        invFun := fun k => ⟨(k.1 + (insts.length - i.1)) % insts.length, Nat.mod_lt _ hm⟩
+      { toFun := fun j => ⟨(j.val + i.val) % insts.length, Nat.mod_lt _ hm⟩
+        invFun := fun k => ⟨(k.val + (insts.length - i.val)) % insts.length, Nat.mod_lt _ hm⟩
         left_inv := fun j => by
           ext
           simp only [Nat.mod_add_mod]
-          have : j.1 + i.1 + (insts.length - i.1) = j.1 + insts.length := by omega
-          rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt j.2]
+          have : j.val + i.val + (insts.length - i.val) = j.val + insts.length := by omega
+          rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt j.isLt]
         right_inv := fun k => by
           ext
           simp only [Nat.mod_add_mod]
-          have : k.1 + (insts.length - i.1) + i.1 = k.1 + insts.length := by omega
-          rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt k.2] }
-    exact Equiv.sum_comp shift fun k => ulamDist (ρ i) (insts[k.1]'k.2)
+          have : k.val + (insts.length - i.val) + i.val = k.val + insts.length := by omega
+          rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt k.isLt] }
+    exact Equiv.sum_comp shift fun k => ulamDist (ρ i) (insts[k.val]'k.isLt)
   rw [hbij]
   exact (sum_map_eq_sum_fin insts (ulamDist (ρ i))).symm
 
@@ -1204,16 +1323,16 @@ theorem exists_block_medianCost_le_centerRadius {insts : List (Ranking S)} (hins
     calc ((List.finRange insts.length).map fun j =>
           ((List.finRange insts.length).map fun i =>
             ulamDist (extractCopy τ i)
-              (insts[(j.1 + i.1) % insts.length]'(Nat.mod_lt _ hm))).sum).sum
+              (insts[(j.val + i.val) % insts.length]'(Nat.mod_lt _ hm))).sum).sum
         = ((List.finRange insts.length).map fun j =>
             ulamDist (concatCopies (extractCopy τ))
               (concatCopies fun i =>
-                insts[(j.1 + i.1) % insts.length]'(Nat.mod_lt _ hm))).sum := by
+                insts[(j.val + i.val) % insts.length]'(Nat.mod_lt _ hm))).sum := by
           refine congrArg List.sum (List.map_congr_left fun j _ => ?_)
           exact (ulamDist_concatCopies _ _).symm
       _ ≤ ((List.finRange insts.length).map fun j =>
             ulamDist τ (concatCopies fun i =>
-              insts[(j.1 + i.1) % insts.length]'(Nat.mod_lt _ hm))).sum :=
+              insts[(j.val + i.val) % insts.length]'(Nat.mod_lt _ hm))).sum :=
           List.sum_le_sum fun j _ => ulamDist_concatCopies_extractCopy_le τ _
       _ ≤ ((List.finRange insts.length).map fun _ : Fin insts.length => R).sum := by
           refine List.sum_le_sum fun j hj => ulamDist_le_centerRadius τ ?_
@@ -1239,26 +1358,27 @@ theorem centerRadius_concatCopies_const {insts : List (Ranking S)} (hinsts : ins
   have row_eq (j : Fin insts.length) :
       ulamDist (concatCopies fun _ : Fin insts.length => ρ)
         (concatCopies fun i : Fin insts.length =>
-          insts[(j.1 + i.1) % insts.length]'(Nat.mod_lt _ hm)) =
+          insts[(j.val + i.val) % insts.length]'(Nat.mod_lt _ hm)) =
         medianCost insts ρ := by
     rw [ulamDist_concatCopies]
     let shift : Fin insts.length ≃ Fin insts.length :=
-      { toFun := fun i => ⟨(j.1 + i.1) % insts.length, Nat.mod_lt _ hm⟩
-        invFun := fun k => ⟨(k.1 + (insts.length - j.1)) % insts.length, Nat.mod_lt _ hm⟩
+      { toFun := fun i => ⟨(j.val + i.val) % insts.length, Nat.mod_lt _ hm⟩
+        invFun := fun k => ⟨(k.val + (insts.length - j.val)) % insts.length, Nat.mod_lt _ hm⟩
         left_inv := fun i => by
           ext
           simp only [Nat.mod_add_mod]
-          have : j.1 + i.1 + (insts.length - j.1) = i.1 + insts.length := by omega
-          rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt i.2]
+          have : j.val + i.val + (insts.length - j.val) = i.val + insts.length := by omega
+          rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt i.isLt]
         right_inv := fun k => by
           ext
           simp only [Nat.add_mod_mod]
-          have : j.1 + (k.1 + (insts.length - j.1)) = k.1 + insts.length := by omega
-          rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt k.2] }
+          have : j.val + (k.val + (insts.length - j.val)) = k.val + insts.length := by omega
+          rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt k.isLt] }
     rw [sum_map_finRange_eq]
-    calc ∑ i : Fin insts.length, ulamDist ρ (insts[(j.1 + i.1) % insts.length]'(Nat.mod_lt _ hm))
-        = ∑ k : Fin insts.length, ulamDist ρ (insts[k.1]'k.2) :=
-          Equiv.sum_comp shift fun k => ulamDist ρ (insts[k.1]'k.2)
+    calc ∑ i : Fin insts.length, ulamDist ρ (insts[(j.val +
+      i.val) % insts.length]'(Nat.mod_lt _ hm))
+        = ∑ k : Fin insts.length, ulamDist ρ (insts[k.val]'k.isLt) :=
+          Equiv.sum_comp shift fun k => ulamDist ρ (insts[k.val]'k.isLt)
       _ = medianCost insts ρ := (sum_map_eq_sum_fin insts (ulamDist ρ)).symm
   refine le_antisymm ?_ ?_
   · rw [centerRadius_le_iff]

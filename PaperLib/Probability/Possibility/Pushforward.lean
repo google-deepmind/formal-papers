@@ -39,6 +39,11 @@ for extended-nonnegative-real (`ℝ≥0∞`) and bounded nonnegative real (`ℝ`
   `ProbabilityTheory.possSet_preimage_Iic_eq_possPushforward_of_isMaxOn`,
   `ProbabilityTheory.possSetReal_preimage_Iic_eq_possPushforwardReal_of_isMaxOn`: global-mode
   equivariance, flat-profile invariance, and active-boundary sublevel reduction.
+
+## References
+
+* Oliver J. Maclaren, *Is profile likelihood a true likelihood? An argument in favor*,
+  arXiv:1801.04369 (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

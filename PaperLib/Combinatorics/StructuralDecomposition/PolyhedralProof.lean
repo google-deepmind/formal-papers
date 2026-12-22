@@ -188,7 +188,7 @@ private theorem exists_case0_lens_drop_vert (M : PolyhedralMap D)
   · simp [medialFaceOf_true] at hpin
   have hv₀_eq : M.vertOf d₀ = v₀ := by simpa [medialFaceOf_false] using hpin
   subst hv₀_eq
-  let d : Fin 3 → D := fun i ↦ (M.rot ^ i.1) d₀
+  let d : Fin 3 → D := fun i ↦ (M.rot ^ i.val) d₀
   let a : Fin 3 → D := fun i ↦ M.inv (d i)
   let u : Fin 3 → M.Vert := fun i ↦ M.vertOf (a i)
   let F : Fin 3 → M.Face := fun i ↦ M.faceOf (d i)
@@ -211,11 +211,11 @@ private theorem exists_case0_lens_drop_vert (M : PolyhedralMap D)
     let R' : Finset (M'.Vert ⊕ M'.Face) :=
       (medAllFaces M').filter fun x' ↦
         match x' with
-        | Sum.inl v' => Sum.inl (eV v').1 ∈ R
+        | Sum.inl v' => Sum.inl (eV v').val ∈ R
         | Sum.inr f' => match eF f' with
           | none => false
           | some f => Sum.inr f ∈ R
-    have hR'_inl : ∀ v' : M'.Vert, Sum.inl v' ∈ R' ↔ Sum.inl (eV v').1 ∈ R := fun v' ↦ by
+    have hR'_inl : ∀ v' : M'.Vert, Sum.inl v' ∈ R' ↔ Sum.inl (eV v').val ∈ R := fun v' ↦ by
       simp [R', mem_medAllFaces]
     have hR'_inr_none : ∀ f' : M'.Face, eF f' = none → Sum.inr f' ∉ R' := fun f' hf' ↦ by
       simp [R', mem_medAllFaces, hf']
@@ -468,7 +468,7 @@ private theorem exists_case0_lens_drop_vert (M : PolyhedralMap D)
     -- Bijection between `R'` and `R.erase (Sum.inl (M.vertOf d₀))` for area & curvature.
     let dropNone : M'.Vert ⊕ M'.Face → M.Vert ⊕ M.Face := fun x' ↦
       match x' with
-      | Sum.inl v' => Sum.inl (eV v').1
+      | Sum.inl v' => Sum.inl (eV v').val
       | Sum.inr f' => match eF f' with
         | none => Sum.inl (M.vertOf d₀)
         | some f => Sum.inr f
@@ -477,7 +477,7 @@ private theorem exists_case0_lens_drop_vert (M : PolyhedralMap D)
       cases x' with
       | inl v' =>
         rw [Finset.mem_erase]
-        exact ⟨fun h ↦ (eV v').2 (Sum.inl.inj h), (hR'_inl v').mp hx'⟩
+        exact ⟨fun h ↦ (eV v').property (Sum.inl.inj h), (hR'_inl v').mp hx'⟩
       | inr f' =>
         cases hf' : eF f' with
         | none => exact absurd hx' (hR'_inr_none f' hf')
@@ -545,17 +545,17 @@ private theorem exists_case0_lens_drop_vert (M : PolyhedralMap D)
         | inl v' =>
           set z := eV v'
           have hv' : v' = eV.symm z := (Equiv.symm_apply_apply eV v').symm
-          have hdrop : dropNone (Sum.inl (eV.symm z)) = Sum.inl z.1 := by simp [dropNone]
+          have hdrop : dropNone (Sum.inl (eV.symm z)) = Sum.inl z.val := by simp [dropNone]
           rw [hv', hdrop, medialFaceSize_inl, medialFaceSize_inl]
-          by_cases hu' : ∃ i : Fin 3, z.1 = u i
+          by_cases hu' : ∃ i : Fin 3, z.val = u i
           · rcases hu' with ⟨i, hi⟩
             rw [(hdeg_M' z).1 i hi]
-            have hΔ : Δc (Sum.inl z.1) = -1 := by
+            have hΔ : Δc (Sum.inl z.val) = -1 := by
               rw [hi]; fin_cases i <;> simp [Δc, hu_inj.ne]
             rw [hΔ]; push_cast; omega
           · push Not at hu'
             rw [(hdeg_M' z).2 hu']
-            have hΔ : Δc (Sum.inl z.1) = 0 := by simp [Δc, hu' 0, hu' 1, hu' 2]
+            have hΔ : Δc (Sum.inl z.val) = 0 := by simp [Δc, hu' 0, hu' 1, hu' 2]
             rw [hΔ]; omega
         | inr f' =>
           cases hf' : eF f' with

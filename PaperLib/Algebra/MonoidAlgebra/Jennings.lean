@@ -11,7 +11,9 @@ public import Mathlib.GroupTheory.Rank
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.Adjoin.Basic
 public import Mathlib.RingTheory.LocalRing.Defs
-public import TauCeti.Algebra.MonoidAlgebra.Augmentation
+public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
+public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Nilpotent
+public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Quotient
 
 import PaperLib.GroupTheory.PGroup.AgemoOhm
 import PaperLib.GroupTheory.PGroup.Frattini
@@ -53,6 +55,11 @@ and the Jennings Poincaré polynomial recovering $|\Gamma_w(G)/\Gamma_{w+1}(G)|$
   `MonoidAlgebra.restrictedLowerPCentralSeries_quotient_card_eq_of_finrank_pow_eq`,
   `MonoidAlgebra.restrictedLowerPCentralSeries_quotient_card_eq_of_finrank_quotient_eq`,
   `MonoidAlgebra.restrictedLowerPCentralSeries_quotient_card_eq_of_algEquiv`.
+
+## References
+
+* Czesław Bagiński, Kamil Zabielski, *The Modular Isomorphism Problem – the alternative
+  perspective on counterexamples*, arXiv:2406.01810 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -80,7 +87,7 @@ private lemma finrank_ker_pow_eq_card_jennings {F : Type*} [Field F] {p t : ℕ}
       (Finset.univ.filter fun e : Fin t → Fin p ↦ m ≤ ∑ r, (e r).val * w r).card := by
   let S : Finset (Fin t → Fin p) := Finset.univ.filter fun e ↦ m ≤ ∑ r, (e r).val * w r
   have himg : b '' {e : Fin t → Fin p | m ≤ ∑ r, (e r).val * w r} =
-      Set.range (fun e : S ↦ b e.1) := by
+      Set.range (fun e : S ↦ b e.val) := by
     ext z; simp [S]
   rw [← hspan m, himg]
   exact (finrank_span_eq_card (b.linearIndependent.comp Subtype.val Subtype.val_injective)).trans
@@ -181,7 +188,7 @@ theorem isMaximal_ker_augmentation_of_isPGroup (F : Type*) [Field F] {p : ℕ} [
   refine ⟨fun htop ↦ ?_, fun J hJ ↦ eq_top_iff.mpr fun z _ ↦ ?_⟩
   · have h1 : (1 : MonoidAlgebra F G) ∈ (⊤ : TwoSidedIdeal (MonoidAlgebra F G)) := by simp
     rw [← htop, TwoSidedIdeal.mem_ker, map_one] at h1; exact one_ne_zero h1
-  · obtain ⟨u, huJ, huK⟩ := IsConcreteLE.exists_of_lt hJ
+  · obtain ⟨u, huJ, huK⟩ := exists_mem_notMem_of_lt hJ
     rw [TwoSidedIdeal.mem_ker, ← ne_eq, ← isUnit_iff_augmentation_ne_zero hG] at huK
     obtain ⟨v, rfl⟩ := huK
     have h1 : (1 : MonoidAlgebra F G) ∈ J := by
@@ -281,13 +288,13 @@ theorem adjoin_eq_top_of_span_quotient_sq {F : Type*} [Field F] {p : ℕ} [CharP
       Submodule.Quotient.mk (p := ((RingHom.ker (MonoidAlgebra.augmentation F G) ^
           2).restrictScalars F).submoduleOf
           ((RingHom.ker (MonoidAlgebra.augmentation F G)).restrictScalars F))
-        ⟨single s.1 (1 : F) - 1, by simp [RingHom.mem_ker]⟩) = ⊤) :
+        ⟨single s.val (1 : F) - 1, by simp [RingHom.mem_ker]⟩) = ⊤) :
     Algebra.adjoin F ((fun g ↦ single g (1 : F)) '' S) = ⊤ := by
   refine subalgebra_eq_top_of_ker_le_sup_sq hG fun z hz ↦ ?_
   have hq : Submodule.Quotient.mk (p := ((RingHom.ker (MonoidAlgebra.augmentation F G) ^
       2).restrictScalars F).submoduleOf _) ⟨z, hz⟩ ∈
       Submodule.span F (Set.range fun s : S ↦
-        Submodule.Quotient.mk ⟨single s.1 (1 : F) - 1, by simp [RingHom.mem_ker]⟩) :=
+        Submodule.Quotient.mk ⟨single s.val (1 : F) - 1, by simp [RingHom.mem_ker]⟩) :=
     hS.symm ▸ Submodule.mem_top
   refine Submodule.span_induction (p := fun q _ ↦ ∀ u (hu : u ∈ RingHom.ker
       (MonoidAlgebra.augmentation F G)), Submodule.Quotient.mk ⟨u, hu⟩ = q →
@@ -298,12 +305,12 @@ theorem adjoin_eq_top_of_span_quotient_sq {F : Type*} [Field F] {p : ℕ} [CharP
   · rintro _ ⟨s, rfl⟩ u hu hmk
     have hdiff := (Submodule.Quotient.eq (((RingHom.ker
       (MonoidAlgebra.augmentation F G) ^ 2).restrictScalars F).submoduleOf _)).mp hmk.symm
-    change single s.1 (1 : F) - 1 - u ∈
+    change single s.val (1 : F) - 1 - u ∈
       ((RingHom.ker (MonoidAlgebra.augmentation F G)) ^ 2).restrictScalars F at hdiff
-    have hs_mem : single s.1 (1 : F) - 1 ∈
+    have hs_mem : single s.val (1 : F) - 1 ∈
         (Algebra.adjoin F ((fun g ↦ single g (1 : F)) '' S)).toSubmodule :=
-      sub_mem (Algebra.subset_adjoin ⟨s.1, s.2, rfl⟩) (Algebra.adjoin _ _).one_mem
-    have hu_eq : u = (single s.1 (1 : F) - 1) - ((single s.1 (1 : F) - 1) - u) := by abel
+      sub_mem (Algebra.subset_adjoin ⟨s.val, s.property, rfl⟩) (Algebra.adjoin _ _).one_mem
+    have hu_eq : u = (single s.val (1 : F) - 1) - ((single s.val (1 : F) - 1) - u) := by abel
     rw [hu_eq]
     exact sub_mem (Submodule.mem_sup_left hs_mem) (Submodule.mem_sup_right hdiff)
   · have hdiff := (Submodule.Quotient.mk_eq_zero (((RingHom.ker
@@ -899,7 +906,7 @@ theorem restrictedLowerPCentralSeries_quotient_card_eq_of_algEquiv {F : Type*} [
     · have h1 : (1 : MonoidAlgebra F G) ∈ (⊤ : TwoSidedIdeal (MonoidAlgebra F G)) := by simp
       rw [← htop, TwoSidedIdeal.mem_ker, RingHom.comp_apply, map_one, map_one] at h1
       exact one_ne_zero h1
-    · obtain ⟨u, huJ, huM⟩ := IsConcreteLE.exists_of_lt hJ
+    · obtain ⟨u, huJ, huM⟩ := exists_mem_notMem_of_lt hJ
       rw [TwoSidedIdeal.mem_ker, RingHom.comp_apply] at huM
       have heu : IsUnit (e u) := (isUnit_iff_augmentation_ne_zero hH (e u)).mpr (by simpa using huM)
       obtain ⟨v, hv⟩ := (MulEquiv.isUnit_map e.toMulEquiv).mp heu
@@ -931,12 +938,12 @@ theorem restrictedLowerPCentralSeries_quotient_card_eq_of_algEquiv {F : Type*} [
           (ih.2 b hb)
   refine restrictedLowerPCentralSeries_quotient_card_eq_of_finrank_pow_eq F hG hH fun i ↦ ?_
   refine LinearEquiv.finrank_eq
-    { toFun := fun z ↦ ⟨e z.1, (himg_pow i).1 z.1 z.2⟩
-      invFun := fun w ↦ ⟨e.symm w.1, (himg_pow i).2 w.1 w.2⟩
-      left_inv := fun z ↦ Subtype.ext (e.symm_apply_apply z.1)
-      right_inv := fun w ↦ Subtype.ext (e.apply_symm_apply w.1)
-      map_add' := fun z₁ z₂ ↦ Subtype.ext (map_add e z₁.1 z₂.1)
-      map_smul' := fun c z ↦ Subtype.ext (map_smul e c z.1) }
+    { toFun := fun z ↦ ⟨e z.val, (himg_pow i).1 z.val z.property⟩
+      invFun := fun w ↦ ⟨e.symm w.val, (himg_pow i).2 w.val w.property⟩
+      left_inv := fun z ↦ Subtype.ext (e.symm_apply_apply z.val)
+      right_inv := fun w ↦ Subtype.ext (e.apply_symm_apply w.val)
+      map_add' := fun z₁ z₂ ↦ Subtype.ext (map_add e z₁.val z₂.val)
+      map_smul' := fun c z ↦ Subtype.ext (map_smul e c z.val) }
 
 end PoincareAndRecovery
 

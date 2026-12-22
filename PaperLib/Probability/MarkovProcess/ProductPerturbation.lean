@@ -41,6 +41,12 @@ This module develops three reusable tools for continuous-time Markov chain mixin
   `ProbabilityTheory.tvDistVec_ge_one_sub_eight_mul_max_var_div`.
 * `Matrix.ctmcMaxTvDist_add_le_two_mul`, `Matrix.ctmcMaxTvDist_pos_of_nontrivial`,
   `Matrix.ctmcTvDecayRate`, `Matrix.le_ctmcTvDecayRate_of_iterate_bound`.
+
+## References
+
+* Hong-Quan Tran, *Cutoff for the Glauber-Exclusion process in the full high-temperature regime:
+  an information percolation approach*, arXiv:2310.15810 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -119,7 +125,7 @@ lemma perturbProdMeasure_apply {ι : Type*} [Fintype ι] [DecidableEq ι] {α : 
 private def piSplitFinsetEquiv {ι : Type*} [Fintype ι] [DecidableEq ι] (α : ι → Type*)
     (S : Finset ι) :
     ((i : ι) → α i) ≃ ((i : S) → α i) × ((i : ↥(Finset.univ \ S)) → α i) where
-  toFun x := (fun i ↦ x i.1, fun i ↦ x i.1)
+  toFun x := (fun i ↦ x i.val, fun i ↦ x i.val)
   invFun p i := if hi : i ∈ S then p.1 ⟨i, hi⟩ else
     p.2 ⟨i, Finset.mem_sdiff.mpr ⟨Finset.mem_univ i, hi⟩⟩
   left_inv x := by ext i; dsimp only; split_ifs <;> rfl
@@ -138,17 +144,17 @@ private lemma sum_perturb_fixed_subset {ι : Type*} [Fintype ι] [DecidableEq ι
   have hterm (p₁ : (i : S) → α i) (p₂ : (i : ↥(Finset.univ \ S)) → α i) :
       φ (fun i : S ↦ (piSplitFinsetEquiv α S).symm (p₁, p₂) i) *
           ∏ i ∈ Finset.univ \ S, ν i ((piSplitFinsetEquiv α S).symm (p₁, p₂) i) =
-        φ p₁ * ∏ i : ↥(Finset.univ \ S), ν i.1 (p₂ i) := by
+        φ p₁ * ∏ i : ↥(Finset.univ \ S), ν i.val (p₂ i) := by
     have h1 : (fun i : S ↦ (piSplitFinsetEquiv α S).symm (p₁, p₂) i) = p₁ := by
       ext ⟨i, hi⟩; simp [piSplitFinsetEquiv, hi]
     have h2 : ∏ i ∈ Finset.univ \ S, ν i ((piSplitFinsetEquiv α S).symm (p₁, p₂) i) =
-        ∏ i : ↥(Finset.univ \ S), ν i.1 (p₂ i) := by
+        ∏ i : ↥(Finset.univ \ S), ν i.val (p₂ i) := by
       rw [← Finset.prod_coe_sort (Finset.univ \ S)]
       refine Finset.prod_congr rfl fun ⟨i, hi⟩ _ ↦ ?_
       simp [piSplitFinsetEquiv, (Finset.mem_sdiff.mp hi).2]
     rw [h1, h2]
   simp_rw [hterm, ← Finset.mul_sum, ← Finset.sum_mul, hφ.sum_eq_one, one_mul, ← Fintype.prod_sum]
-  exact Finset.prod_eq_one fun i _ ↦ (hν i.1).sum_eq_one
+  exact Finset.prod_eq_one fun i _ ↦ (hν i.val).sum_eq_one
 
 /-- `ProbabilityTheory.perturbProdMeasure m φ ν` is a probability distribution whenever `m`,
 every `φ S`, and every `ν i` are probability distributions. -/
@@ -202,7 +208,7 @@ private def piSplitFourEquiv {ι : Type*} [Fintype ι] [DecidableEq ι] (α : ι
     ((i : ι) → α i) ≃
       ((i : ↥(S₁ ∩ S₂)) → α i) × ((i : ↥(S₁ \ S₂)) → α i) ×
         ((i : ↥(S₂ \ S₁)) → α i) × ((i : ↥(Finset.univ \ (S₁ ∪ S₂))) → α i) where
-  toFun x := (fun i ↦ x i.1, fun i ↦ x i.1, fun i ↦ x i.1, fun i ↦ x i.1)
+  toFun x := (fun i ↦ x i.val, fun i ↦ x i.val, fun i ↦ x i.val, fun i ↦ x i.val)
   invFun p i :=
     if h12 : i ∈ S₁ ∩ S₂ then p.1 ⟨i, h12⟩
     else if h1 : i ∈ S₁ \ S₂ then p.2.1 ⟨i, h1⟩
@@ -231,10 +237,10 @@ private def piSplitFourEquiv {ι : Type*} [Fintype ι] [DecidableEq ι] (α : ι
 
 private def piSplitInterEquiv {ι : Type*} [DecidableEq ι] (α : ι → Type*) (S₁ S₂ : Finset ι) :
     ((i : S₁) → α i) ≃ ((i : ↥(S₁ ∩ S₂)) → α i) × ((i : ↥(S₁ \ S₂)) → α i) where
-  toFun y := (fun i ↦ y ⟨i.1, (Finset.mem_inter.mp i.2).1⟩,
-    fun i ↦ y ⟨i.1, (Finset.mem_sdiff.mp i.2).1⟩)
-  invFun p i := if h : i.1 ∈ S₂ then p.1 ⟨i.1, Finset.mem_inter.mpr ⟨i.2, h⟩⟩
-    else p.2 ⟨i.1, Finset.mem_sdiff.mpr ⟨i.2, h⟩⟩
+  toFun y := (fun i ↦ y ⟨i.val, (Finset.mem_inter.mp i.property).1⟩,
+    fun i ↦ y ⟨i.val, (Finset.mem_sdiff.mp i.property).1⟩)
+  invFun p i := if h : i.val ∈ S₂ then p.1 ⟨i.val, Finset.mem_inter.mpr ⟨i.property, h⟩⟩
+    else p.2 ⟨i.val, Finset.mem_sdiff.mpr ⟨i.property, h⟩⟩
   left_inv y := by ext ⟨i, hi⟩; dsimp only; split_ifs <;> rfl
   right_inv p := by
     rcases p with ⟨p1, p2⟩; ext ⟨i, hi⟩
@@ -288,8 +294,8 @@ private lemma sum_overlap_compl_le_one {ι : Type*} [Fintype ι] [DecidableEq ι
     ∑ p₂ : (i : ↥(S₁ \ S₂)) → α i, φ₁ ((piSplitInterEquiv α S₁ S₂).symm (p₁, p₂))
   let g₂ : ((i : ↥(S₁ ∩ S₂)) → α i) → ℝ := fun p₁ ↦
     ∑ p₃ : (i : ↥(S₂ \ S₁)) → α i,
-      φ₂ ((piSplitInterEquiv α S₂ S₁).symm (fun i ↦ p₁ ⟨i.1, by
-        have hi := Finset.mem_inter.mp i.2; exact Finset.mem_inter.mpr ⟨hi.2, hi.1⟩⟩, p₃))
+      φ₂ ((piSplitInterEquiv α S₂ S₁).symm (fun i ↦ p₁ ⟨i.val, by
+        have hi := Finset.mem_inter.mp i.property; exact Finset.mem_inter.mpr ⟨hi.2, hi.1⟩⟩, p₃))
   have hterm (p₁ : (i : ↥(S₁ ∩ S₂)) → α i) (p₂ : (i : ↥(S₁ \ S₂)) → α i)
       (p₃ : (i : ↥(S₂ \ S₁)) → α i) (p₄ : (i : ↥(Finset.univ \ (S₁ ∪ S₂))) → α i) :
       φ₁ (fun i : S₁ ↦ (piSplitFourEquiv α S₁ S₂).symm (p₁, p₂, p₃, p₄) i) *
@@ -297,9 +303,10 @@ private lemma sum_overlap_compl_le_one {ι : Type*} [Fintype ι] [DecidableEq ι
           ∏ i ∈ Finset.univ \ (S₁ ∪ S₂),
             ν i ((piSplitFourEquiv α S₁ S₂).symm (p₁, p₂, p₃, p₄) i) =
         φ₁ ((piSplitInterEquiv α S₁ S₂).symm (p₁, p₂)) *
-          φ₂ ((piSplitInterEquiv α S₂ S₁).symm (fun i ↦ p₁ ⟨i.1, by
-            have hi := Finset.mem_inter.mp i.2; exact Finset.mem_inter.mpr ⟨hi.2, hi.1⟩⟩, p₃)) *
-          ∏ i : ↥(Finset.univ \ (S₁ ∪ S₂)), ν i.1 (p₄ i) := by
+          φ₂ ((piSplitInterEquiv α S₂ S₁).symm (fun i ↦ p₁ ⟨i.val, by
+            have hi := Finset.mem_inter.mp i.property; exact Finset.mem_inter.mpr ⟨hi.2, hi.1⟩⟩,
+                p₃)) *
+          ∏ i : ↥(Finset.univ \ (S₁ ∪ S₂)), ν i.val (p₄ i) := by
     have ha : (fun i : S₁ ↦ (piSplitFourEquiv α S₁ S₂).symm (p₁, p₂, p₃, p₄) i) =
         (piSplitInterEquiv α S₁ S₂).symm (p₁, p₂) := by
       ext ⟨i, hi⟩
@@ -307,15 +314,16 @@ private lemma sum_overlap_compl_le_one {ι : Type*} [Fintype ι] [DecidableEq ι
       · simp [piSplitFourEquiv, piSplitInterEquiv, hi, h2]
       · simp [piSplitFourEquiv, piSplitInterEquiv, hi, h2]
     have hb : (fun i : S₂ ↦ (piSplitFourEquiv α S₁ S₂).symm (p₁, p₂, p₃, p₄) i) =
-        (piSplitInterEquiv α S₂ S₁).symm (fun i ↦ p₁ ⟨i.1, by
-          have hi := Finset.mem_inter.mp i.2; exact Finset.mem_inter.mpr ⟨hi.2, hi.1⟩⟩, p₃) := by
+        (piSplitInterEquiv α S₂ S₁).symm (fun i ↦ p₁ ⟨i.val, by
+          have hi := Finset.mem_inter.mp i.property; exact Finset.mem_inter.mpr ⟨hi.2, hi.1⟩⟩,
+            p₃) := by
       ext ⟨i, hi⟩
       by_cases h1 : i ∈ S₁
       · simp [piSplitFourEquiv, piSplitInterEquiv, hi, h1]
       · simp [piSplitFourEquiv, piSplitInterEquiv, hi, h1]
     have hc : ∏ i ∈ Finset.univ \ (S₁ ∪ S₂),
         ν i ((piSplitFourEquiv α S₁ S₂).symm (p₁, p₂, p₃, p₄) i) =
-        ∏ i : ↥(Finset.univ \ (S₁ ∪ S₂)), ν i.1 (p₄ i) := by
+        ∏ i : ↥(Finset.univ \ (S₁ ∪ S₂)), ν i.val (p₄ i) := by
       rw [← Finset.prod_coe_sort (Finset.univ \ (S₁ ∪ S₂))]
       refine Finset.prod_congr rfl fun ⟨i, hi⟩ _ ↦ ?_
       have hu := (Finset.mem_sdiff.mp hi).2
@@ -324,9 +332,9 @@ private lemma sum_overlap_compl_le_one {ι : Type*} [Fintype ι] [DecidableEq ι
     rw [ha, hb, hc]
   simp_rw [hterm, ← Finset.mul_sum]
   have hν_compl : ∑ p₄ : (i : ↥(Finset.univ \ (S₁ ∪ S₂))) → α i,
-      ∏ i : ↥(Finset.univ \ (S₁ ∪ S₂)), ν i.1 (p₄ i) = 1 := by
+      ∏ i : ↥(Finset.univ \ (S₁ ∪ S₂)), ν i.val (p₄ i) = 1 := by
     rw [← Fintype.prod_sum]
-    exact Finset.prod_eq_one fun i _ ↦ (hν i.1).sum_eq_one
+    exact Finset.prod_eq_one fun i _ ↦ (hν i.val).sum_eq_one
   simp_rw [hν_compl, mul_one, ← Finset.mul_sum, ← Finset.sum_mul]
   change ∑ p₁ : (i : ↥(S₁ ∩ S₂)) → α i, g₁ p₁ * g₂ p₁ ≤ 1
   have hg₁_nn (p₁) : 0 ≤ g₁ p₁ := Finset.sum_nonneg fun _ _ ↦ hφ₁.nonneg _
@@ -337,10 +345,10 @@ private lemma sum_overlap_compl_le_one {ι : Type*} [Fintype ι] [DecidableEq ι
     exact hφ₁.sum_eq_one
   have hg₂_sum : ∑ p₁ : (i : ↥(S₁ ∩ S₂)) → α i, g₂ p₁ = 1 := by
     let eInter : ((i : ↥(S₁ ∩ S₂)) → α i) ≃ ((i : ↥(S₂ ∩ S₁)) → α i) :=
-      { toFun := fun q i ↦ q ⟨i.1, Finset.mem_inter.mpr
-          ⟨(Finset.mem_inter.mp i.2).2, (Finset.mem_inter.mp i.2).1⟩⟩
-        invFun := fun q i ↦ q ⟨i.1, Finset.mem_inter.mpr
-          ⟨(Finset.mem_inter.mp i.2).2, (Finset.mem_inter.mp i.2).1⟩⟩
+      { toFun := fun q i ↦ q ⟨i.val, Finset.mem_inter.mpr
+          ⟨(Finset.mem_inter.mp i.property).2, (Finset.mem_inter.mp i.property).1⟩⟩
+        invFun := fun q i ↦ q ⟨i.val, Finset.mem_inter.mpr
+          ⟨(Finset.mem_inter.mp i.property).2, (Finset.mem_inter.mp i.property).1⟩⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     have hrew : ∑ p₁ : (i : ↥(S₁ ∩ S₂)) → α i, g₂ p₁ =

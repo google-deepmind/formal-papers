@@ -31,6 +31,11 @@ period integrand, and proves the exact contour-deformation identity
 - `Hyperelliptic.intervalIntegrable_evenCutPeriod`,
   `Hyperelliptic.periodA_eq_neg_sum_evenCutPeriod`: integrability of even-cut periods and exact
   contour deformation `periodA c r i m = -∑ j ≤ m, evenCutPeriod c r i j`.
+
+## References
+
+* Robert Xin Dong, *Boundary asymptotics of the relative Bergman kernel metric for curves*,
+  arXiv:2005.11826 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -65,6 +65,11 @@ compact subsets of metric spaces:
 * `MeasureTheory.exists_nontrivial_ergodic_occupation_limit`,
   `MeasureTheory.exists_nontrivial_nonergodic_distinct_occupation_limits`: `[Nontrivial]`
   positive and sharpness witnesses.
+
+## References
+
+* Erhan Bayraktar, Ali D. Kara, *Infinite Horizon Average Cost Optimality Criteria for
+  Mean-Field Control*, arXiv:2309.11744 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -616,7 +621,7 @@ private lemma exists_probMeasure_representing_birkhoffAverage {X K : Type*}
     have hsm : Tendsto (fun T ↦ birkhoffAverage ℝ F ((c • g) ∘ ψ) T x) atTop
         (𝓝 (c * L g)) := by
       refine ((hL g).const_mul c).congr fun T ↦ ?_
-      simp only [birkhoffAverage, birkhoffSum, Function.comp_apply, ContinuousMap.smul_apply,
+      simp only [birkhoffAverage, birkhoffSum, Function.comp_apply, smul_apply,
         smul_eq_mul, ← Finset.mul_sum]
       ring
     exact tendsto_nhds_unique (hL (c • g)) hsm
@@ -631,7 +636,7 @@ private lemma exists_probMeasure_representing_birkhoffAverage {X K : Type*}
       refine tendsto_const_nhds.congr' ?_
       filter_upwards [eventually_ge_atTop 1] with T hT
       have hT_ne : (T : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-      simp only [birkhoffAverage, birkhoffSum, Function.comp_apply, ContinuousMap.one_apply,
+      simp only [birkhoffAverage, birkhoffSum, Function.comp_apply, one_apply,
         Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_one, smul_eq_mul,
         inv_mul_cancel₀ hT_ne]
     exact tendsto_nhds_unique (hL 1) h1
@@ -698,17 +703,17 @@ theorem ae_exists_weakLimit_perturbed_occupationMeasure
   let ν : ProbabilityMeasure Y := νK.map Subtype.val
   refine ⟨ν, ?_, ?_⟩
   · change (νK : Measure K).map Subtype.val Kᶜ = 0
-    rw [Measure.map_apply measurable_subtype_coe hK.measurableSet.compl]
+    rw [Measure.map_apply measurable_subtypeVal hK.measurableSet.compl]
     simp
   · intro K' hK' y hyK' hdist
     have hexact_int : ∀ f : Y →ᵇ ℝ,
         Tendsto (fun T ↦ ∫ z, f z ∂(occupationMeasure (fun t ↦ φ (F^[t] x)) T)) atTop
           (𝓝 (∫ z, f z ∂(ν : Measure Y))) := by
       intro f
-      let g : C(K, ℝ) := f.toContinuousMap.comp ⟨Subtype.val, continuous_subtype_val⟩
+      let g : C(K, ℝ) := f.toContinuousMap.comp ⟨Subtype.val, continuous_subtypeVal⟩
       have hint_eq : ∫ z, f z ∂(ν : Measure Y) = ∫ z, g z ∂(νK : Measure K) := by
         change ∫ z, f z ∂((νK : Measure K).map Subtype.val) = _
-        rw [integral_map measurable_subtype_coe.aemeasurable f.continuous.aestronglyMeasurable]
+        rw [integral_map measurable_subtypeVal.aemeasurable f.continuous.aestronglyMeasurable]
         rfl
       rw [hint_eq]
       refine (hνK g).congr fun T ↦ ?_
@@ -817,7 +822,7 @@ theorem ae_tendsto_perturbed_occupationMeasure_map_of_ergodic
       Tendsto (fun T ↦ ∫ z, f z ∂(occupationMeasure (fun t ↦ φ (F^[t] x)) T)) atTop
         (𝓝 (∫ z, f z ∂(μ.map φ))) := by
     intro f
-    let g : C(K, ℝ) := f.toContinuousMap.comp ⟨Subtype.val, continuous_subtype_val⟩
+    let g : C(K, ℝ) := f.toContinuousMap.comp ⟨Subtype.val, continuous_subtypeVal⟩
     have hint_eq : ∫ z, f z ∂(μ.map φ) = ∫ z, g (φK z) ∂μ := by
       rw [integral_map hφ.aemeasurable f.continuous.aestronglyMeasurable]
       refine integral_congr_ae ?_

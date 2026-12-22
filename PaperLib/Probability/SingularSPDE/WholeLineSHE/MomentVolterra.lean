@@ -180,7 +180,7 @@ theorem memLp_pow_even_of_tendsto_L2 {m : ℕ} (hm : 1 ≤ m) {μ : Measure Ω}
       have : 2 * m ≠ 0 := by omega
       exact_mod_cast this
     have hm2_top : ((2 * m : ℕ) : ℝ≥0∞) ≠ ∞ := ENNReal.natCast_ne_top _
-    change eLpNorm f ((2 * m : ℕ) : ℝ≥0∞) μ < ∞
+    rw [memLp_iff_eLpNorm_of_ne_zero hm2_ne]
     rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hm2_ne hm2_top hf_lp.aestronglyMeasurable,
       ENNReal.toReal_natCast]
     have hpow : (∫⁻ om, ‖f om‖ₑ ^ ((2 * m : ℕ) : ℝ) ∂μ) =

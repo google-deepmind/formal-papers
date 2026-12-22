@@ -29,6 +29,11 @@ parabolic capacity method on a finite-dimensional real inner product space `E`.
 * `TauCeti.PDE.subcriticalRadialCutoff`, `TauCeti.PDE.spaceProfileCapK0_subcriticalRadialCutoff`,
   `TauCeti.PDE.spaceProfileCapK2_subcriticalRadialCutoff`: subcritical radial cutoffs
   $\xi(|x|^2 / R^2)^k$ with $K_0$ and $K_2$ scaling.
+
+## References
+
+* Mohamed Jleli, Bessem Samet, *On the Zero-Mass Problem of Bandle, Levine, and Zhang*,
+  arXiv:2609.22458 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -530,7 +535,7 @@ theorem laplacian_radialPowerProfile {ρ : ℝ → ℝ} (hρ : ContDiff ℝ 2 ρ
     convert hab.deriv using 1
     simp only [Nat.sub_sub]
     ring
-  rw [hrad, hg_cd.laplacian_comp_norm_sq x, hd2 (‖x‖ ^ 2), hd1]
+  rw [hrad, hg_cd.contDiffAt.laplacian_comp_norm_sq, hd2 (‖x‖ ^ 2), hd1]
   have hpow1 : ρ (‖x‖ ^ 2) ^ (k - 1) = ρ (‖x‖ ^ 2) ^ (k - 2) * ρ (‖x‖ ^ 2) := by
     conv_lhs => rw [show k - 1 = (k - 2) + 1 by omega, pow_succ]
   rw [radialPowerQuadFactor_def, Nat.cast_sub hk1, Nat.cast_one]

@@ -317,9 +317,9 @@ theorem mem_posetIdeal_comp (I : Order.PosetIdeal (OutPath V x)) {p : OutPath V 
 poset ideals `Order.PosetIdeal (OutPath V x)`. -/
 @[simps] def leftPathIdealOrderIsoPosetIdeal (V : Type u) [Quiver.{v} V] (x : V) :
     {I : Set (OutPath V x) // IsLeftPathIdeal I} ≃o Order.PosetIdeal (OutPath V x) where
-  toFun I := Order.PosetIdeal.ofSet I.1
-    (isLeftPathIdeal_iff_nonempty_and_isLowerSet.mp I.2).2
-    (isLeftPathIdeal_iff_nonempty_and_isLowerSet.mp I.2).1
+  toFun I := Order.PosetIdeal.ofSet I.val
+    (isLeftPathIdeal_iff_nonempty_and_isLowerSet.mp I.property).2
+    (isLeftPathIdeal_iff_nonempty_and_isLowerSet.mp I.property).1
   invFun I := ⟨I, isLeftPathIdeal_iff_nonempty_and_isLowerSet.mpr ⟨I.nonempty, I.isLowerSet⟩⟩
   left_inv _ := rfl
   right_inv _ := rfl
@@ -419,9 +419,9 @@ theorem isRightPathIdeal_iff_nonempty_and_isLowerSet {I : Set (InPath V x)} :
 poset ideals `Order.PosetIdeal (InPath V x)`. -/
 @[simps] def rightPathIdealOrderIsoPosetIdeal (V : Type u) [Quiver.{v} V] (x : V) :
     {I : Set (InPath V x) // IsRightPathIdeal I} ≃o Order.PosetIdeal (InPath V x) where
-  toFun I := Order.PosetIdeal.ofSet I.1
-    (isRightPathIdeal_iff_nonempty_and_isLowerSet.mp I.2).2
-    (isRightPathIdeal_iff_nonempty_and_isLowerSet.mp I.2).1
+  toFun I := Order.PosetIdeal.ofSet I.val
+    (isRightPathIdeal_iff_nonempty_and_isLowerSet.mp I.property).2
+    (isRightPathIdeal_iff_nonempty_and_isLowerSet.mp I.property).1
   invFun I := ⟨I, isRightPathIdeal_iff_nonempty_and_isLowerSet.mpr ⟨I.nonempty, I.isLowerSet⟩⟩
   left_inv _ := rfl
   right_inv _ := rfl

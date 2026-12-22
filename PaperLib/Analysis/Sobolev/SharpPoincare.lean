@@ -7,6 +7,7 @@ public import TauCeti.Analysis.Fourier.Wirtinger
 public import TauCeti.Analysis.PDE.DirichletProblem
 public import TauCeti.Analysis.Sobolev.W1p.Extension
 public import TauCeti.Analysis.Sobolev.Wkp.Local.Approximation
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 
 /-!
 # Sharp $L^2$ Poincaré–Friedrichs and Box Neumann–Poincaré Inequalities
@@ -29,6 +30,11 @@ in `TauCeti.W1p` and `TauCeti.W1p0`:
   induction in $n$ dimensions, and inner box exhaustion with local smooth approximation.
 * **Exact sharpness witnesses** on $(0, 1)$ for both inequalities via $\sin(\pi x)$ and
   $\cos(\pi x)$.
+
+## References
+
+* Jose C. Garay, Hannah Mohr, Daniel Peterseim, Christoph Zimmer, *Hierarchical Super-Localized
+  Orthogonal Decomposition Method*, arXiv:2407.18671 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -813,17 +819,17 @@ private lemma setIntegral_value_sub_average_sq_le_innerBox {n : ℕ} {a b a' b' 
   have _ : IsFiniteMeasure μK :=
     ⟨by simpa [μK] using (FiniteElement.volume_openBox_ne_top a' b').lt_top⟩
   let Φ : W1p volume K 2 → ℝ := fun w ↦
-    ‖W1p.valueL w - Lp.const 2 μK (⨍ y in (K : Set (EuclideanSpace ℝ (Fin n))),
+    ‖W1p.value w - Lp.const 2 μK (⨍ y in (K : Set (EuclideanSpace ℝ (Fin n))),
       W1p.value w y)‖ ^ 2
   let Ψ : W1p volume K 2 → ℝ := fun w ↦
-    (FiniteElement.boxMeshSize a b / π) ^ 2 * ‖W1p.gradientL w‖ ^ 2
+    (FiniteElement.boxMeshSize a b / π) ^ 2 * ‖W1p.gradient w‖ ^ 2
   have hΦ_eq : ∀ w : W1p volume K 2,
       Φ w = ∫ x in (K : Set (EuclideanSpace ℝ (Fin n))),
         (W1p.value w x - ⨍ y in (K : Set (EuclideanSpace ℝ (Fin n))), W1p.value w y) ^ 2 := by
     intro w
     set c : ℝ := ⨍ y in (K : Set (EuclideanSpace ℝ (Fin n))), W1p.value w y
-    have hsub : W1p.value (w - W1p.const c) = W1p.valueL w - Lp.const 2 μK c := by
-      rw [← W1p.valueL_apply, map_sub, W1p.valueL_apply, W1p.valueL_apply, W1p.value_const]
+    have hsub : W1p.value (w - W1p.const c) = W1p.value w - Lp.const 2 μK c := by
+      rw [map_sub, W1p.value_const]
     have hae : (fun x ↦ (W1p.value (w - W1p.const c) x) ^ 2) =ᵐ[μK]
         fun x ↦ (W1p.value w x - c) ^ 2 := by
       have h1 : W1p.value (w - W1p.const c) =ᵐ[μK] fun x ↦ W1p.value w x - c := by
@@ -831,7 +837,7 @@ private lemma setIntegral_value_sub_average_sq_le_innerBox {n : ℕ} {a b a' b' 
         rw [hx1, Pi.sub_apply, W1p.value_const]
         exact congr_arg (fun t ↦ W1p.value w x - t) hx2
       exact h1.mono fun x hx ↦ congr_arg (fun t : ℝ ↦ t ^ 2) hx
-    change ‖W1p.valueL w - Lp.const 2 μK c‖ ^ 2 = _
+    change ‖W1p.value w - Lp.const 2 μK c‖ ^ 2 = _
     rw [← hsub, ← W1p.integral_value_sq_eq_norm_value_sq (w - W1p.const c)]
     exact integral_congr_ae hae
   have hΦ_cont : Continuous Φ := by
@@ -840,9 +846,9 @@ private lemma setIntegral_value_sub_average_sq_le_innerBox {n : ℕ} {a b a' b' 
       W1p.continuous_setAverage_value (subset_refl _)
     have hconst_cont : Continuous (fun c : ℝ ↦ Lp.const 2 μK c) :=
       (Lp.constL (μ := μK) (p := 2) (E := ℝ) ℝ).continuous
-    exact ((W1p.valueL.continuous.sub (hconst_cont.comp havg_cont)).norm).pow 2
+    exact ((W1p.value.continuous.sub (hconst_cont.comp havg_cont)).norm).pow 2
   have hΨ_cont : Continuous Ψ :=
-    continuous_const.mul (W1p.gradientL.continuous.norm.pow 2)
+    continuous_const.mul (W1p.gradient.continuous.norm.pow 2)
   have htest : ∀ φ : 𝓓(Q, ℝ),
       Φ (W1p.restrictL hK_le (W1p.ofTestFunctionₗ volume Q 2 φ)) ≤
         Ψ (W1p.restrictL hK_le (W1p.ofTestFunctionₗ volume Q 2 φ)) := by
@@ -899,7 +905,7 @@ private lemma setIntegral_value_sub_average_sq_le_innerBox {n : ℕ} {a b a' b' 
             congr 1
             refine setIntegral_congr_fun K.isOpen.measurableSet fun x _ ↦ ?_
             rw [EuclideanSpace.norm_sq_eq]; simp [Real.norm_eq_abs, sq_abs]
-      _ = Ψ w := by simp [Ψ, W1p.gradientL_apply, hrhs_φ]
+      _ = Ψ w := by simp [Ψ, hrhs_φ]
   have hres := closure_minimal (by rintro _ ⟨φ, rfl⟩; exact htest φ)
     (isClosed_le hΦ_cont hΨ_cont) hmem_cl
   simp only [Set.mem_ofPred_eq] at hres
@@ -925,7 +931,7 @@ private lemma setIntegral_value_sub_average_sq_le_innerBox {n : ℕ} {a b a' b' 
     rw [havg_res]
     exact integral_congr_ae (hval_res.symm.mono fun x hx ↦ by dsimp only; rw [hx])
   rw [hlhs_eq]
-  simp only [Ψ, W1p.gradientL_apply] at hres
+  simp only [Ψ] at hres
   exact hres.trans (mul_le_mul_of_nonneg_left
     (pow_le_pow_left₀ (norm_nonneg _) hgrad_res 2) (sq_nonneg _))
 
@@ -1064,7 +1070,7 @@ theorem norm_value_sub_average_le_side_div_pi_mul_norm_gradient {n : ℕ} {a b :
     volume.restrict (Q : Set (EuclideanSpace ℝ (Fin n)))
   set c : ℝ := ⨍ y in (Q : Set (EuclideanSpace ℝ (Fin n))), W1p.value u y
   have hsub : W1p.value (u - W1p.const c) = W1p.value u - Lp.const 2 μQ c := by
-    rw [← W1p.valueL_apply, map_sub, W1p.valueL_apply, W1p.valueL_apply, W1p.value_const]
+    rw [map_sub, W1p.value_const]
   have hnorm_sq : ‖W1p.value u - Lp.const 2 μQ c‖ ^ 2 =
       ∫ x in (Q : Set (EuclideanSpace ℝ (Fin n))), (W1p.value u x - c) ^ 2 := by
     rw [← hsub, ← W1p.integral_value_sq_eq_norm_value_sq (u - W1p.const c)]

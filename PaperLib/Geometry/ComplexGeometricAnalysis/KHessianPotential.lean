@@ -214,7 +214,7 @@ variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensi
 /-- Induced equivalence relation on `kHessianPotentials hσ hn k`. -/
 def kHessianPotentialSetoid (hσ : σ.IsKahlerForm E) {n : ℕ} (hn : Module.finrank ℂ E = n) (k : ℕ) :
     Setoid (kHessianPotentials hσ hn k) where
-  r φ₁ φ₂ := (constDiffSetoid E M).r φ₁.1 φ₂.1
+  r φ₁ φ₂ := (constDiffSetoid E M).r φ₁.val φ₂.val
   iseqv :=
     ⟨fun _ ↦ (constDiffSetoid E M).refl _,
       fun h ↦ (constDiffSetoid E M).symm h,
@@ -274,7 +274,7 @@ theorem factorial_mul_integral_kahlerFormRatio_eq (hσ : σ.IsKahlerForm E) {n :
     (hn : Module.finrank ℂ E = n) (hn0 : 0 < n) (η : SmoothForm 𝓘(ℝ, E) M ℝ (2 * n)) :
     (n.factorial : ℝ) * ∫ x, kahlerFormRatio hσ hn η x ∂hσ.kahlerVolMeasure =
       integralTopForm ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
-        η.1 := by
+        η.val := by
   rw [hσ.integral_kahlerVolMeasure_eq_integralTopForm hn hn0
     (contMDiff_kahlerFormRatio hσ hn η).continuous, ← integralTopForm_smul]
   congr 1; funext x
@@ -291,12 +291,12 @@ theorem factorial_mul_integral_mul_kahlerFormRatio_eq (hσ : σ.IsKahlerForm E) 
     (η : SmoothForm 𝓘(ℝ, E) M ℝ (2 * n)) :
     (n.factorial : ℝ) * ∫ x, f x * kahlerFormRatio hσ hn η x ∂hσ.kahlerVolMeasure =
       integralTopForm ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
-        (SmoothForm.funSMulₗ f η).1 := by
+        (SmoothForm.funSMulₗ f η).val := by
   have hfun : (fun x ↦ f x * kahlerFormRatio hσ hn η x) =
       kahlerFormRatio hσ hn (SmoothForm.funSMulₗ f η) := funext fun x ↦ by
     rw [kahlerFormRatio_eq_div_of_basis hσ hn _ x (SmoothTwoForm.IsKahler.stdTangentBasisAt hn x),
       kahlerFormRatio_eq_div_of_basis hσ hn _ x (SmoothTwoForm.IsKahler.stdTangentBasisAt hn x),
-      SmoothForm.coe_funSMulₗ, ContinuousAlternatingMap.smul_apply, smul_eq_mul, mul_div_assoc]
+      SmoothForm.coe_funSMulₗ, smul_apply, smul_eq_mul, mul_div_assoc]
   rw [hfun]
   exact factorial_mul_integral_kahlerFormRatio_eq hσ hn hn0 (SmoothForm.funSMulₗ f η)
 
@@ -337,9 +337,9 @@ theorem integral_wedgePowerRatio_perturbedForm_eq (hσ : σ.IsKahlerForm E) {n k
         (SmoothForm.wedgePow_mem_closedForms
           ((mem_closedForms 𝓘(ℝ, E) σ).mpr (σ.isClosed_def.mp hσ.isClosed)) (n - k)))
     set o := (complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn))
-    have h0 := TauCeti.integralTopForm_eq_zero_of_mem_exactForms (by omega) o hex
-    have hsplit : (wedgePowerTopForm σ (σ.perturbedForm φ) hkn).1 =
-        (σ.wedgePow n).1 + (wedgePowerTopForm σ (σ.perturbedForm φ) hkn - σ.wedgePow n).1 := by
+    have h0 := TauCeti.integralTopForm_eq_zero_of_mem_exactForms o hex
+    have hsplit : (wedgePowerTopForm σ (σ.perturbedForm φ) hkn).val =
+        (σ.wedgePow n).val + (wedgePowerTopForm σ (σ.perturbedForm φ) hkn - σ.wedgePow n).val := by
       rw [Submodule.coe_sub, add_sub_cancel]
     rw [hsplit, integralTopForm_add_of_compactSpace o ((σ.wedgePow n).isSmoothForm.of_le bot_le)
       ((wedgePowerTopForm σ (σ.perturbedForm φ) hkn - σ.wedgePow n).isSmoothForm.of_le bot_le),
@@ -349,7 +349,7 @@ theorem integral_wedgePowerRatio_perturbedForm_eq (hσ : σ.IsKahlerForm E) {n k
 of `σ`. -/
 private def mixedTuple (σ α : SmoothTwoForm 𝓘(ℝ, E) M) (k m : ℕ) :
     Fin m → SmoothTwoForm 𝓘(ℝ, E) M :=
-  fun i ↦ if i.1 < k - 1 then α else σ
+  fun i ↦ if i.val < k - 1 then α else σ
 
 omit [FiniteDimensional ℂ E] [MeasurableSpace M] [BorelSpace M] [CompactSpace M] [T2Space M] in
 private lemma wedgeProd_mixedTuple_eq (σ α : SmoothTwoForm 𝓘(ℝ, E) M) {k m : ℕ}
@@ -367,7 +367,7 @@ private lemma wedgeProd_mixedTuple_eq (σ α : SmoothTwoForm 𝓘(ℝ, E) M) {k 
       RoughForm.wedge_def, RoughForm.wedgeWith_apply']
     have haux : ∀ (a b : ℕ) (ha : 2 * a + 2 * b = 2 * 0), a = 0 → b = 0 →
         ContinuousAlternatingMap.pairedWedge (ContinuousLinearMap.mul ℝ ℝ)
-          (ContinuousLinearMap.mul ℝ ℝ).continuous₂ ((α.wedgePow a).1 x) ((σ.wedgePow b).1 x)
+          (ContinuousLinearMap.mul ℝ ℝ).continuous₂ ((α.wedgePow a).val x) ((σ.wedgePow b).val x)
           (v ∘ Fin.cast ha) = 1 := by
       rintro a b ha rfl rfl
       rw [SmoothForm.wedgePow_apply, SmoothForm.wedgePow_apply,
@@ -394,13 +394,13 @@ private lemma wedgeProd_mixedTuple_eq (σ α : SmoothTwoForm 𝓘(ℝ, E) M) {k 
         have hcast : ∀ (a a' b : ℕ) (h : a = a') (η₁ : SmoothForm 𝓘(ℝ, E) M ℝ a)
             (η₂ : SmoothForm 𝓘(ℝ, E) M ℝ b) (w : Fin (a' + b) → TangentSpace 𝓘(ℝ, E) x),
             (SmoothForm.wedge (LinearEquiv.cast (R := ℝ) (M := SmoothForm 𝓘(ℝ, E) M ℝ) h η₁)
-              η₂).1 x w = (SmoothForm.wedge η₁ η₂).1 x (w ∘ Fin.cast (congrArg (· + b) h)) := by
+              η₂).val x w = (SmoothForm.wedge η₁ η₂).val x (w ∘ Fin.cast (congrArg (· + b) h)) := by
           rintro _ _ _ rfl _ _ _; rfl
         rw [hcast, SmoothForm.wedge_assoc_apply]; congr 1
       exact haux (m + 1 - (k - 1)) _ (by omega)
     · have hkeq : k - 1 = m + 1 := by omega
       have hall : mixedTuple σ α k (m + 1) = fun _ ↦ α :=
-        funext fun i ↦ by simp [mixedTuple, show i.1 < k - 1 by omega]
+        funext fun i ↦ by simp [mixedTuple, show i.val < k - 1 by omega]
       rw [hall, SmoothTwoForm.wedgeProd_const]
       have haux : ∀ (a : ℕ) (ha : 2 * a + 2 * (m + 1 - a) = 2 * (m + 1)), a = m + 1 →
           α.wedgePow (m + 1) = LinearEquiv.cast (R := ℝ) (M := SmoothForm 𝓘(ℝ, E) M ℝ) ha
@@ -410,8 +410,8 @@ private lemma wedgeProd_mixedTuple_eq (σ α : SmoothTwoForm 𝓘(ℝ, E) M) {k 
           RoughForm.wedgeWith_apply', SmoothForm.wedgePow_apply, SmoothForm.wedgePow_apply]
         have hsub : ∀ (d : ℕ) (hd : 2 * (m + 1) + 2 * d = 2 * (m + 1)), d = 0 →
             ContinuousAlternatingMap.pairedWedge (ContinuousLinearMap.mul ℝ ℝ)
-              (ContinuousLinearMap.mul ℝ ℝ).continuous₂ ((α.1 x).wedgePow (m + 1))
-              ((σ.1 x).wedgePow d) (v ∘ Fin.cast hd) = (α.1 x).wedgePow (m + 1) v := by
+              (ContinuousLinearMap.mul ℝ ℝ).continuous₂ ((α.val x).wedgePow (m + 1))
+              ((σ.val x).wedgePow d) (v ∘ Fin.cast hd) = (α.val x).wedgePow (m + 1) v := by
           rintro d hd rfl
           rw [ContinuousAlternatingMap.pairedWedge_apply_zero_right]
           simp only [ContinuousLinearMap.mul_apply', ContinuousAlternatingMap.wedgePow_zero_apply,
@@ -444,7 +444,7 @@ theorem integral_mixedWedgeRatio_realIDelDelBar_eq_zero (hσ : σ.IsKahlerForm E
           ((mem_closedForms 𝓘(ℝ, E) α).mpr (α.isClosed_def.mp hα_closed)) (k - 1))
         (SmoothForm.wedgePow_mem_closedForms
           ((mem_closedForms 𝓘(ℝ, E) σ).mpr (σ.isClosed_def.mp hσ.isClosed)) (n - k))))
-  exact TauCeti.integralTopForm_eq_zero_of_mem_exactForms (by omega) _ hex
+  exact TauCeti.integralTopForm_eq_zero_of_mem_exactForms _ hex
 
 /-- **Formal self-adjointness of the linearized $k$-Hessian operator** (`eq:self-adjoint`):
 for any closed `J_M`-invariant `α`, smooth `u, v`, and `1 ≤ k ≤ n`,
@@ -514,13 +514,14 @@ theorem integral_mul_mixedWedgeRatio_symm (hσ : σ.IsKahlerForm E) {n k : ℕ}
     rw [hΘ_eq]; ext x p
     have hcr : ∀ (a b b' : ℕ) (h : b = b') (η₁ : SmoothForm 𝓘(ℝ, E) M ℝ a)
         (η₂ : SmoothForm 𝓘(ℝ, E) M ℝ b) (q : Fin (a + b') → TangentSpace 𝓘(ℝ, E) x),
-        (SmoothForm.wedge η₁ (LinearEquiv.cast (R := ℝ) (M := SmoothForm 𝓘(ℝ, E) M ℝ) h η₂)).1 x q =
-          (SmoothForm.wedge η₁ η₂).1 x (q ∘ Fin.cast (congrArg (a + ·) h)) := by
+        (SmoothForm.wedge η₁ (LinearEquiv.cast (R := ℝ) (M :=
+            SmoothForm 𝓘(ℝ, E) M ℝ) h η₂)).val x q =
+          (SmoothForm.wedge η₁ η₂).val x (q ∘ Fin.cast (congrArg (a + ·) h)) := by
       rintro _ _ _ rfl _ _ _; rfl
     rw [SmoothForm.cast_apply, hcr]
     simp only [SmoothForm.coe_funSMulₗ, mixedWedgeTopForm_def, SmoothForm.cast_apply,
       SmoothForm.coe_wedge, RoughForm.wedge_def, RoughForm.wedgeWith_apply',
-      ContinuousAlternatingMap.pairedWedge_smul_left, ContinuousAlternatingMap.smul_apply]
+      ContinuousAlternatingMap.pairedWedge_smul_left, smul_apply]
     congr 2
   rw [hform_eq v u, hform_eq u v]
   exact integralTopForm_funSMul_realIDelDelBar_wedge_eq hn hn0 v u hΘ_closed hΘ_type
@@ -569,7 +570,7 @@ theorem neg_integral_mul_mixedWedgeRatio_eq (hσ : σ.IsKahlerForm E) {n k : ℕ
       ext x v
       simp only [B, mixedWedgeTopForm_def, SmoothForm.coe_funSMulₗ, SmoothForm.cast_apply,
         SmoothForm.coe_wedge, RoughForm.wedge_def, RoughForm.wedgeWith_apply',
-        ContinuousAlternatingMap.pairedWedge_smul_left, ContinuousAlternatingMap.smul_apply]
+        ContinuousAlternatingMap.pairedWedge_smul_left, smul_apply]
     have hAB_exact : A + B ∈ exactForms 𝓘(ℝ, E) M (2 * n) := by
       rw [hB, show A = LinearEquiv.cast (R := ℝ) (M := SmoothForm 𝓘(ℝ, E) M ℝ)
           (by omega : 2 + (2 * (k - 1) + 2 * (n - k)) = 2 * n)
@@ -585,7 +586,7 @@ theorem neg_integral_mul_mixedWedgeRatio_eq (hσ : σ.IsKahlerForm E) {n k : ℕ
             ((mem_closedForms 𝓘(ℝ, E) σ).mpr (σ.isClosed_def.mp hσ.isClosed)) (n - k))))
     rw [← integralTopForm_add_of_compactSpace o (A.isSmoothForm.of_le bot_le)
       (B.isSmoothForm.of_le bot_le)]
-    exact TauCeti.integralTopForm_eq_zero_of_mem_exactForms (by omega) o hAB_exact
+    exact TauCeti.integralTopForm_eq_zero_of_mem_exactForms o hAB_exact
   have h0 : ∫ x, mixedWedgeRatio hσ hn β α k x ∂hσ.kahlerVolMeasure +
       ∫ x, u x * mixedWedgeRatio hσ hn (realIDelDelBar E u) α k x ∂hσ.kahlerVolMeasure = 0 :=
     (mul_eq_zero.mp hsum0).resolve_left hfac

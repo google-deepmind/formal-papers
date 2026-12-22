@@ -57,6 +57,8 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`).
   Birkhäuser Basel, 2009, doi:10.1007/978-3-7643-8749-5.
 * [S. Axler, *Linear Algebra Done Right*][axler2024] (2024), 4th ed., Undergraduate Texts in
   Mathematics, Springer, doi:10.1007/978-3-031-41026-0.
+* Teeradej Kittipassorn, Thanaporn Sumalroj, *Multithreshold multipartite graphs with small
+  parts*, arXiv:2212.00745 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -142,12 +144,12 @@ private theorem exists_linearIndependent_mem_Ioo_nat (K : Type*) [DivisionRing K
       { v : Fin n → ℝ //
         LinearIndependent K v ∧ ∀ i : Fin n, v i ∈ Set.Ioo (l i) (u i) } :=
     Nat.rec ⟨Fin.elim0, linearIndependent_empty_type, fun i ↦ i.elim0⟩ fun n cur ↦
-      let h := exists_linearIndependent_snoc_mem_Ioo K cur.2.1 (hlu n)
-      ⟨Fin.snoc cur.1 h.choose, h.choose_spec.2,
-        Fin.lastCases (by simpa using h.choose_spec.1) (fun i ↦ by simpa using cur.2.2 i)⟩
+      let h := exists_linearIndependent_snoc_mem_Ioo K cur.property.1 (hlu n)
+      ⟨Fin.snoc cur.val h.choose, h.choose_spec.2,
+        Fin.lastCases (by simpa using h.choose_spec.1) (fun i ↦ by simpa using cur.property.2 i)⟩
   -- Step 2: Extract the diagonal sequence `w` and verify prefix coherence.
-  let w : ℕ → ℝ := fun n ↦ (seq (n + 1)).1 (Fin.last n)
-  have hseq_eq : ∀ (m : ℕ) (i : Fin m), (seq m).1 i = w i := by
+  let w : ℕ → ℝ := fun n ↦ (seq (n + 1)).val (Fin.last n)
+  have hseq_eq : ∀ (m : ℕ) (i : Fin m), (seq m).val i = w i := by
     intro m
     induction m with
     | zero => intro i; exact i.elim0
@@ -158,17 +160,19 @@ private theorem exists_linearIndependent_mem_Ioo_nat (K : Type*) [DivisionRing K
       exact ih i
   -- Step 3: Check linear independence of `w` on every finite subset via `seq (s.sup id + 1)`.
   have hw_li : LinearIndependent K w := by
-    rw [linearIndependent_iff_finset_linearIndependent]
+    rw [linearIndependent_iff_linearIndepOn_finset]
     intro s
     let m : ℕ := s.sup id + 1
-    let f : s → Fin m := fun k ↦ ⟨k.1, Nat.lt_succ_of_le (Finset.le_sup (f := id) k.2)⟩
+    let f : ↥(s : Set ℕ) → Fin m := fun k ↦
+      ⟨k.val, Nat.lt_succ_of_le (Finset.le_sup (f := id) k.property)⟩
     have hf : Function.Injective f := fun a b hab ↦ Subtype.ext (congrArg Fin.val hab)
-    have hcomp : (w ∘ (Subtype.val : s → ℕ)) = (seq m).1 ∘ f := by
+    have hcomp : ((s : Set ℕ).domRestrict w) = (seq m).val ∘ f := by
       ext k
       exact (hseq_eq m (f k)).symm
+    change LinearIndependent K ((s : Set ℕ).domRestrict w)
     rw [hcomp]
-    exact (seq m).2.1.comp f hf
-  exact ⟨w, hw_li, fun n ↦ by simpa [w] using (seq (n + 1)).2.2 (Fin.last n)⟩
+    exact (seq m).property.1.comp f hf
+  exact ⟨w, hw_li, fun n ↦ by simpa [w] using (seq (n + 1)).property.2 (Fin.last n)⟩
 
 /-- For any countable division ring `K` acting on `ℝ` and any countable index type `ι`, given
 `l u : ι → ℝ` with `l i < u i` for all `i`, there exists a `K`-linearly independent family

@@ -31,6 +31,11 @@ theorem, and the Bérczi–Schwarcz–Yamaguchi partition-reduction conjecture.
 - `Matroid.BercziSchwarczYamaguchiPartitionReductionConjecture`, unit-capacity equivalence,
   conditional common list-chromatic bounds, and
   `Matroid.IsGraphic.exists_isPartitionMatroid_reduction_two_mul`.
+
+## References
+
+* Kristóf Bérczi, Tamás Schwarcz, *Rainbow and monochromatic circuits and cuts in binary
+  matroids*, arXiv:2012.05037 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -312,12 +317,14 @@ theorem partitionMatroid_one_isRepresentableOver (K : Type*) [DivisionRing K]
   rw [partitionMatroid_indep_iff, vectorMatroid_indep_iff, partitionMatroid_ground,
     and_iff_right hIE, and_iff_right hIE]
   refine ⟨fun ⟨hIU, hcap⟩ ↦ ?_, fun hli ↦ ⟨fun x hx ↦ ?_, fun i ↦ ?_⟩⟩
-  · let idx : I → ι := fun x ↦ Classical.choose (mem_iUnion.mp (hIU x.2))
-    have hidx_mem (x : I) : x.1 ∈ P (idx x) := Classical.choose_spec (mem_iUnion.mp (hIU x.2))
+  · let idx : I → ι := fun x ↦ Classical.choose (mem_iUnion.mp (hIU x.property))
+    have hidx_mem (x : I) : x.val ∈ P (idx x) :=
+      Classical.choose_spec (mem_iUnion.mp (hIU x.property))
     have hidx_inj : Injective idx := fun x y hxy ↦ by
       have hle : (I ∩ P (idx x)).encard ≤ 1 := by simpa using hcap (idx x)
-      exact Subtype.ext (encard_le_one_iff.mp hle x.1 y.1 ⟨x.2, hidx_mem x⟩ ⟨y.2, hxy ▸ hidx_mem y⟩)
-    have hv_eq : (fun x : I ↦ v x.1) =
+      exact Subtype.ext (encard_le_one_iff.mp hle x.val y.val
+        ⟨x.property, hidx_mem x⟩ ⟨y.property, hxy ▸ hidx_mem y⟩)
+    have hv_eq : (fun x : I ↦ v x.val) =
         (Finsupp.basisSingleOne : Module.Basis ι K (ι →₀ K)) ∘ idx :=
       funext fun x ↦ by simp [hv_apply (hidx_mem x)]
     rw [hv_eq]; exact (Finsupp.basisSingleOne (R := K) (ι := ι)).linearIndependent.comp idx hidx_inj
@@ -325,7 +332,7 @@ theorem partitionMatroid_one_isRepresentableOver (K : Type*) [DivisionRing K]
     have hv0 : v x = 0 := by dsimp only [v]; split_ifs; rfl
     exact hli.ne_zero ⟨x, hx⟩ hv0
   · rw [Nat.cast_one, encard_le_one_iff]; rintro x y ⟨hxI, hxP⟩ ⟨hyI, hyP⟩
-    have hvxy : (fun z : I ↦ v z.1) ⟨x, hxI⟩ = (fun z : I ↦ v z.1) ⟨y, hyI⟩ := by
+    have hvxy : (fun z : I ↦ v z.val) ⟨x, hxI⟩ = (fun z : I ↦ v z.val) ⟨y, hyI⟩ := by
       dsimp; rw [hv_apply hxP, hv_apply hyP]
     exact congrArg Subtype.val (hli.injective hvxy)
 
@@ -338,7 +345,7 @@ theorem partitionMatroid_one_isBinary (E : Set α) (P : ι → Set α)
 theorem IsUnitPartitionMatroid.isRepresentableOver (K : Type*) [DivisionRing K] {M : Matroid α}
     (hM : M.IsUnitPartitionMatroid) : M.IsRepresentableOver K := by
   obtain ⟨S, hS, _, _, hMeq⟩ := (isUnitPartitionMatroid_def M).mp hM; rw [hMeq]
-  exact partitionMatroid_one_isRepresentableOver K M.E (fun B : S ↦ B.1)
+  exact partitionMatroid_one_isRepresentableOver K M.E (fun B : S ↦ B.val)
     (pairwiseDisjoint_coe_of_pairwiseDisjoint hS)
 
 /-- Every unit-capacity partition matroid (`IsUnitPartitionMatroid`) is binary. -/
@@ -362,11 +369,12 @@ private lemma zmod_two_ne_zero_iff (x : ZMod 2) : x ≠ 0 ↔ x = 1 := by
 private lemma zmod_two_add_self (x : ZMod 2) : x + x = 0 := by fin_cases x <;> (dsimp; decide)
 
 private lemma eval_finset_sum_finsupp {ι β : Type*} {s : Finset ι} (f : ι → β →₀ ZMod 2) (b : β) :
-    (∑ i ∈ s, f i) b = ∑ i ∈ s, f i b := map_sum (Finsupp.lapply (R := ZMod 2) b) f s
+    (∑ i ∈ s, f i) b = ∑ i ∈ s, f i b :=
+  map_sum (FunLike.evalLinearMap (ZMod 2) (β →₀ ZMod 2) b) f s
 
 private lemma exists_standard_vectorMatroid {K : Type*} [DivisionRing K] {P : Matroid α}
     {B : Set α} (hP : P.IsRepresentableOver K) (hB : P.IsBase B) :
-    ∃ v : α → (B →₀ K), P = vectorMatroid K v P.E ∧ ∀ b : B, v b.1 = Finsupp.single b 1 := by
+    ∃ v : α → (B →₀ K), P = vectorMatroid K v P.E ∧ ∀ b : B, v b.val = Finsupp.single b 1 := by
   classical
   obtain ⟨w, hw⟩ := (isRepresentableOver_def K P).mp hP
   have hBw : (vectorMatroid K w P.E).IsBase B := hw ▸ hB
@@ -377,7 +385,7 @@ private lemma exists_standard_vectorMatroid {K : Type*} [DivisionRing K] {P : Ma
     have hx_cl : x ∈ (vectorMatroid K w P.E).closure B := by
       rw [hBw.closure_eq, vectorMatroid_ground]; exact hxE
     rw [mem_vectorMatroid_closure_iff, inter_eq_self_of_subset_left hBE] at hx_cl; exact hx_cl.2
-  let bvec : B → S := fun b ↦ ⟨w b.1, subset_span (mem_image_of_mem w (hBE b.2))⟩
+  let bvec : B → S := fun b ↦ ⟨w b.val, subset_span (mem_image_of_mem w (hBE b.property))⟩
   have hli : LinearIndependent K bvec := LinearIndependent.of_comp S.subtype hBw.indep.2
   have htop : ⊤ ≤ span K (range bvec) := fun ⟨u, hu⟩ _ ↦ by
     have hmap : Submodule.map S.subtype (span K (range bvec)) = span K (w '' B) := by
@@ -391,20 +399,20 @@ private lemma exists_standard_vectorMatroid {K : Type*} [DivisionRing K] {P : Ma
   refine ⟨v, hw.trans (ext_indep rfl fun I hIE ↦ ?_), fun b ↦ ?_⟩
   · rw [vectorMatroid_ground] at hIE
     rw [vectorMatroid_indep_iff, vectorMatroid_indep_iff, and_iff_right hIE, and_iff_right hIE]
-    let fI : I → S := fun x ↦ ⟨w x.1, subset_span (mem_image_of_mem w (hIE x.2))⟩
-    have hwI : (fun x : I ↦ w x.1) = S.subtype ∘ fI := rfl
-    have hvI : (fun x : I ↦ v x.1) = bBasis.repr.toLinearMap ∘ fI := funext fun x ↦ by
-      simp [v, hIE x.2, fI]
+    let fI : I → S := fun x ↦ ⟨w x.val, subset_span (mem_image_of_mem w (hIE x.property))⟩
+    have hwI : (fun x : I ↦ w x.val) = S.subtype ∘ fI := rfl
+    have hvI : (fun x : I ↦ v x.val) = bBasis.repr.toLinearMap ∘ fI := funext fun x ↦ by
+      simp [v, hIE x.property, fI]
     rw [hwI, hvI, LinearMap.linearIndependent_iff S.subtype S.ker_subtype,
       LinearMap.linearIndependent_iff bBasis.repr.toLinearMap
         (LinearMap.ker_eq_bot.mpr bBasis.repr.injective)]
-  · have hbE : b.1 ∈ P.E := hBE b.2
-    have hmk : (⟨w b.1, subset_span (mem_image_of_mem w hbE)⟩ : S) = bBasis b := by
+  · have hbE : b.val ∈ P.E := hBE b.property
+    have hmk : (⟨w b.val, subset_span (mem_image_of_mem w hbE)⟩ : S) = bBasis b := by
       simp [bBasis, bvec]
     simp [v, hbE, hmk]
 
 private lemma mem_span_standard_image_iff {K : Type*} [DivisionRing K] {B : Set α}
-    {v : α → (B →₀ K)} (hvB : ∀ b : B, v b.1 = Finsupp.single b 1) (U : Set B) (f : B →₀ K) :
+    {v : α → (B →₀ K)} (hvB : ∀ b : B, v b.val = Finsupp.single b 1) (U : Set B) (f : B →₀ K) :
     f ∈ span K (v '' (Subtype.val '' U)) ↔ (f.support : Set B) ⊆ U := by
   classical
   refine ⟨fun hf ↦ ?_, fun hsupp ↦ ?_⟩
@@ -421,31 +429,31 @@ private lemma mem_span_standard_image_iff {K : Type*} [DivisionRing K] {B : Set 
       conv_rhs => rw [← Finsupp.sum_single f]
       exact Finsupp.sum_congr fun b _ ↦ by rw [Finsupp.smul_single', mul_one]
     rw [← hf_eq, Finsupp.sum]
-    exact sum_mem fun b hb ↦ smul_mem _ _ (subset_span ⟨b.1, ⟨b, hsupp hb, rfl⟩, hvB b⟩)
+    exact sum_mem fun b hb ↦ smul_mem _ _ (subset_span ⟨b.val, ⟨b, hsupp hb, rfl⟩, hvB b⟩)
 
 private lemma standard_vectorMatroid_isBase_insert_sdiff_iff {K : Type*} [DivisionRing K]
     {E B : Set α} (hEfin : E.Finite) (hBE : B ⊆ E) {v : α → (B →₀ K)}
-    (hB : (vectorMatroid K v E).IsBase B) (hvB : ∀ b : B, v b.1 = Finsupp.single b 1)
+    (hB : (vectorMatroid K v E).IsBase B) (hvB : ∀ b : B, v b.val = Finsupp.single b 1)
     {e : α} (he : e ∈ E \ B) (b : B) :
-    (vectorMatroid K v E).IsBase (insert e (B \ {b.1})) ↔ v e b ≠ 0 := by
-  have hU_eq : B \ {b.1} = Subtype.val '' ({b}ᶜ : Set B) := by
+    (vectorMatroid K v E).IsBase (insert e (B \ {b.val})) ↔ v e b ≠ 0 := by
+  have hU_eq : B \ {b.val} = Subtype.val '' ({b}ᶜ : Set B) := by
     ext x; simp only [mem_sdiff, mem_singleton_iff, mem_image, mem_compl_iff, Subtype.exists]
     refine ⟨fun ⟨hxB, hne⟩ ↦ ⟨x, hxB, fun h ↦ hne (congrArg Subtype.val h), rfl⟩, ?_⟩
     rintro ⟨y, hyB, hne, rfl⟩; exact ⟨hyB, fun h ↦ hne (Subtype.ext h)⟩
-  have he_not : e ∉ B \ {b.1} := fun h ↦ he.2 h.1
-  have hins_E : insert e (B \ {b.1}) ⊆ E := insert_subset he.1 (sdiff_subset.trans hBE)
+  have he_not : e ∉ B \ {b.val} := fun h ↦ he.2 h.1
+  have hins_E : insert e (B \ {b.val}) ⊆ E := insert_subset he.1 (sdiff_subset.trans hBE)
   have hBfin : B.Finite := hEfin.subset hBE
-  have hcard : (insert e (B \ {b.1})).ncard = B.ncard := by
+  have hcard : (insert e (B \ {b.val})).ncard = B.ncard := by
     rw [ncard_insert_of_notMem he_not hBfin.sdiff]
-    have := ncard_sdiff_singleton_add_one b.2 hBfin; omega
+    have := ncard_sdiff_singleton_add_one b.property hBfin; omega
   have : (vectorMatroid K v E).Finite := ⟨hEfin⟩
   refine ⟨fun hBins hv0 ↦ ?_, fun hne0 ↦ ?_⟩
-  · have hnot_span : v e ∉ span K (v '' (B \ {b.1})) :=
+  · have hnot_span : v e ∉ span K (v '' (B \ {b.val})) :=
       ((linearIndepOn_insert he_not).mp hBins.indep.2).2
     rw [hU_eq, mem_span_standard_image_iff hvB] at hnot_span
     exact hnot_span fun c hc hcb ↦
       (Finsupp.mem_support_iff.mp hc) ((mem_singleton_iff.mp hcb) ▸ hv0)
-  · have hnot_span : v e ∉ span K (v '' (B \ {b.1})) := by
+  · have hnot_span : v e ∉ span K (v '' (B \ {b.val})) := by
       rw [hU_eq, mem_span_standard_image_iff hvB]
       exact fun hsub ↦ hsub (Finsupp.mem_support_iff.mpr hne0) rfl
     exact isBase_of_indep_of_rank_le
@@ -456,7 +464,8 @@ private lemma exists_proper_flat_of_outClosed {M N : Matroid α} [M.Finite]
     (hr : N.IsRankPreservingReduction M) {B : Set α} (hBM : M.IsBase B) [Fintype B]
     {vM vN : α → (B →₀ ZMod 2)}
     (hMeq : M = vectorMatroid (ZMod 2) vM M.E) (hNeq : N = vectorMatroid (ZMod 2) vN M.E)
-    (hvMB : ∀ b : B, vM b.1 = Finsupp.single b 1) (hvNB : ∀ b : B, vN b.1 = Finsupp.single b 1)
+    (hvMB : ∀ b : B, vM b.val = Finsupp.single b 1)
+    (hvNB : ∀ b : B, vN b.val = Finsupp.single b 1)
     (U : Finset B) (hUne : U.Nonempty) (hUproper : U ≠ Finset.univ)
     (hout : ∀ e ∈ M.E \ B, (∃ b ∈ U, vN e b = 1) → ∀ y : B, vM e y = 1 → y ∈ U) :
     ∃ F : Set α, M.IsFlat F ∧ F.Nonempty ∧ F ⊂ M.E ∧
@@ -466,7 +475,7 @@ private lemma exists_proper_flat_of_outClosed {M N : Matroid α} [M.Finite]
   have : N.Finite := hr.finite
   have hBE : B ⊆ M.E := hBM.subset_ground
   let X : Set α := Subtype.val '' (U : Set B)
-  have hXB : X ⊆ B := by rintro _ ⟨b, _, rfl⟩; exact b.2
+  have hXB : X ⊆ B := by rintro _ ⟨b, _, rfl⟩; exact b.property
   have hXE : X ⊆ M.E := hXB.trans hBE
   let F : Set α := M.closure X
   have hFE : F ⊆ M.E := M.closure_subset_ground X
@@ -474,16 +483,18 @@ private lemma exists_proper_flat_of_outClosed {M N : Matroid α} [M.Finite]
     change e ∈ M.closure X ↔ _
     rw [hMeq, mem_vectorMatroid_closure_iff, inter_eq_self_of_subset_left hXE,
       and_iff_right heE, mem_span_standard_image_iff hvMB]
-  have hFne : F.Nonempty := let ⟨b₀, hb₀⟩ := hUne; ⟨b₀.1, (M.subset_closure X hXE) ⟨b₀, hb₀, rfl⟩⟩
+  have hFne : F.Nonempty :=
+    let ⟨b₀, hb₀⟩ := hUne
+    ⟨b₀.val, (M.subset_closure X hXE) ⟨b₀, hb₀, rfl⟩⟩
   have hFssub : F ⊂ M.E := ssubset_iff_subset_ne.mpr ⟨hFE, fun hEq ↦ hUproper <|
     Finset.eq_univ_iff_forall.mpr fun b ↦
-      (hmemF (hBE b.2)).mp (hEq ▸ hBE b.2)
+      (hmemF (hBE b.property)).mp (hEq ▸ hBE b.property)
         (Finsupp.mem_support_iff.mpr (by rw [hvMB b, Finsupp.single_eq_same]; decide))⟩
   have hrkF : M.rk F = U.card := by
     rw [((hBM.indep.subset hXB).isBasis_closure).rk_eq_ncard,
       ncard_image_of_injective _ Subtype.val_injective, ncard_coe_finset]
   let Y : Set α := Subtype.val '' ((Finset.univ \ U : Finset B) : Set B)
-  have hYE : Y ⊆ M.E := (by rintro _ ⟨b, _, rfl⟩; exact b.2 : Y ⊆ B).trans hBE
+  have hYE : Y ⊆ M.E := (by rintro _ ⟨b, _, rfl⟩; exact b.property : Y ⊆ B).trans hBE
   have hYcard : Y.ncard = (Finset.univ \ U).card := by
     rw [ncard_image_of_injective _ Subtype.val_injective, ncard_coe_finset]
   have hNS : N.IsRankPreservingReduction ((M ↾ F).disjointSum (M ／ F) disjoint_sdiff_right) := by
@@ -531,13 +542,14 @@ private lemma exists_proper_flat_of_outClosed {M N : Matroid α} [M.Finite]
   exact ⟨F, M.isFlat_closure X, hFne, hFssub, hNS,
     disjointSum_restrict_contract_isRankPreservingReduction hFE⟩
 
-private def cycNext {k : ℕ} (hk : 0 < k) (i : Fin k) : Fin k := ⟨(i.1 + 1) % k, Nat.mod_lt _ hk⟩
+private def cycNext {k : ℕ} (hk : 0 < k) (i : Fin k) : Fin k :=
+  ⟨(i.val + 1) % k, Nat.mod_lt _ hk⟩
 
 private def cycPrev {k : ℕ} (hk : 0 < k) (j : Fin k) : Fin k :=
-  ⟨(j.1 + k - 1) % k, Nat.mod_lt _ hk⟩
+  ⟨(j.val + k - 1) % k, Nat.mod_lt _ hk⟩
 
-private lemma cycNext_lt {k : ℕ} (hk : 0 < k) {i : Fin k} (hi : i.1 + 1 < k) :
-    (cycNext hk i).1 = i.1 + 1 := Nat.mod_eq_of_lt hi
+private lemma cycNext_lt {k : ℕ} (hk : 0 < k) {i : Fin k} (hi : i.val + 1 < k) :
+    (cycNext hk i).val = i.val + 1 := Nat.mod_eq_of_lt hi
 
 private lemma cycNext_last {k : ℕ} (hk : 0 < k) :
     cycNext hk ⟨k - 1, Nat.sub_lt hk zero_lt_one⟩ = ⟨0, hk⟩ := by
@@ -547,21 +559,21 @@ private lemma cycNext_last {k : ℕ} (hk : 0 < k) :
 private lemma cycNext_cycPrev {k : ℕ} (hk : 0 < k) (j : Fin k) :
     cycNext hk (cycPrev hk j) = j := by
   ext; dsimp [cycNext, cycPrev]
-  by_cases hj0 : j.1 = 0
+  by_cases hj0 : j.val = 0
   · have h1 : k - 1 + 1 = k := by omega
     rw [hj0, Nat.zero_add, Nat.mod_eq_of_lt (a := k - 1) (b := k) (by omega), h1, Nat.mod_self]
-  · have h1 : j.1 + k - 1 = (j.1 - 1) + k := by omega
-    have h2 : j.1 - 1 + 1 = j.1 := by omega
-    rw [h1, Nat.add_mod_right, Nat.mod_eq_of_lt (a := j.1 - 1) (b := k) (by omega), h2,
-      Nat.mod_eq_of_lt j.2]
+  · have h1 : j.val + k - 1 = (j.val - 1) + k := by omega
+    have h2 : j.val - 1 + 1 = j.val := by omega
+    rw [h1, Nat.add_mod_right, Nat.mod_eq_of_lt (a := j.val - 1) (b := k) (by omega), h2,
+      Nat.mod_eq_of_lt j.isLt]
 
 private lemma cycPrev_cycNext {k : ℕ} (hk : 0 < k) (i : Fin k) :
     cycPrev hk (cycNext hk i) = i := by
   ext; dsimp [cycNext, cycPrev]
-  by_cases hlt : i.1 + 1 < k
-  · have h1 : i.1 + 1 + k - 1 = i.1 + k := by omega
-    rw [Nat.mod_eq_of_lt hlt, h1, Nat.add_mod_right, Nat.mod_eq_of_lt i.2]
-  · have hi : i.1 + 1 = k := by omega
+  by_cases hlt : i.val + 1 < k
+  · have h1 : i.val + 1 + k - 1 = i.val + k := by omega
+    rw [Nat.mod_eq_of_lt hlt, h1, Nat.add_mod_right, Nat.mod_eq_of_lt i.isLt]
+  · have hi : i.val + 1 = k := by omega
     rw [hi, Nat.mod_self, Nat.zero_add, Nat.mod_eq_of_lt (by omega)]; omega
 
 private lemma cycNext_injective {k : ℕ} (hk : 0 < k) : Injective (cycNext hk) :=
@@ -570,34 +582,34 @@ private lemma cycNext_injective {k : ℕ} (hk : 0 < k) : Injective (cycNext hk) 
 private lemma cycNext_ne_self {k : ℕ} (hk : 0 < k) (hk2 : 2 ≤ k) (i : Fin k) :
     cycNext hk i ≠ i := fun h ↦ by
   have hval := congrArg Fin.val h; dsimp [cycNext] at hval
-  by_cases hlt : i.1 + 1 < k
+  by_cases hlt : i.val + 1 < k
   · rw [Nat.mod_eq_of_lt hlt] at hval; omega
-  · have hi : i.1 + 1 = k := by omega
+  · have hi : i.val + 1 = k := by omega
     rw [hi, Nat.mod_self] at hval; omega
 
 private def cycShift {k : ℕ} (hk : 0 < k) (s : ℕ) (t : Fin k) : Fin k :=
-  ⟨(t.1 + s % k) % k, Nat.mod_lt _ hk⟩
+  ⟨(t.val + s % k) % k, Nat.mod_lt _ hk⟩
 
 private def cycUnshift {k : ℕ} (hk : 0 < k) (s : ℕ) (j : Fin k) : Fin k :=
-  ⟨(j.1 + k - s % k) % k, Nat.mod_lt _ hk⟩
+  ⟨(j.val + k - s % k) % k, Nat.mod_lt _ hk⟩
 
 private lemma cycShift_cycUnshift {k : ℕ} (hk : 0 < k) (s : ℕ) (j : Fin k) :
     cycShift hk s (cycUnshift hk s j) = j := by
   ext; dsimp [cycShift, cycUnshift]; have := Nat.mod_lt s hk
-  have h1 : (j.1 + k - s % k) + s % k = j.1 + k := by omega
-  rw [Nat.mod_add_mod, h1, Nat.add_mod_right, Nat.mod_eq_of_lt j.2]
+  have h1 : (j.val + k - s % k) + s % k = j.val + k := by omega
+  rw [Nat.mod_add_mod, h1, Nat.add_mod_right, Nat.mod_eq_of_lt j.isLt]
 
 private lemma cycShift_last {k : ℕ} (hk : 0 < k) (i : Fin k) :
-    cycShift hk (i.1 + 1) ⟨k - 1, Nat.sub_lt hk zero_lt_one⟩ = i := by
+    cycShift hk (i.val + 1) ⟨k - 1, Nat.sub_lt hk zero_lt_one⟩ = i := by
   ext; dsimp [cycShift]
-  by_cases hlt : i.1 + 1 < k
-  · have h1 : k - 1 + (i.1 + 1) = i.1 + k := by omega
-    rw [Nat.mod_eq_of_lt hlt, h1, Nat.add_mod_right, Nat.mod_eq_of_lt i.2]
-  · have hi : i.1 + 1 = k := by omega
+  by_cases hlt : i.val + 1 < k
+  · have h1 : k - 1 + (i.val + 1) = i.val + k := by omega
+    rw [Nat.mod_eq_of_lt hlt, h1, Nat.add_mod_right, Nat.mod_eq_of_lt i.isLt]
+  · have hi : i.val + 1 = k := by omega
     rw [hi, Nat.mod_self, Nat.add_zero, Nat.mod_eq_of_lt (by omega)]; omega
 
 private lemma cycShift_zero {k : ℕ} (hk : 0 < k) (i : Fin k) :
-    cycShift hk (i.1 + 1) ⟨0, hk⟩ = cycNext hk i := by
+    cycShift hk (i.val + 1) ⟨0, hk⟩ = cycNext hk i := by
   ext; dsimp [cycShift, cycNext]; rw [Nat.zero_add, Nat.mod_mod]
 
 private lemma cycNext_cycShift {k : ℕ} (hk : 0 < k) (s : ℕ) (t : Fin k) :
@@ -623,19 +635,19 @@ private lemma exists_path_of_reflTransGen {B : Set α} {E : Set α} {vM vN : α 
   | @tail b c _ hstep ih =>
     obtain ⟨m, p, ep, hp0, hpm, hepE, hepN, hepM⟩ := ih
     obtain ⟨e, heE, heN, heM⟩ := hstep
-    let p' : Fin (m + 2) → B := fun i ↦ if hi : i.1 < m + 1 then p ⟨i.1, hi⟩ else c
-    let ep' : Fin (m + 1) → α := fun t ↦ if ht : t.1 < m then ep ⟨t.1, ht⟩ else e
+    let p' : Fin (m + 2) → B := fun i ↦ if hi : i.val < m + 1 then p ⟨i.val, hi⟩ else c
+    let ep' : Fin (m + 1) → α := fun t ↦ if ht : t.val < m then ep ⟨t.val, ht⟩ else e
     refine ⟨m + 1, p', ep', by simp [p', hp0], by simp [p'], fun t ↦ ?_, fun t ↦ ?_, fun t ↦ ?_⟩
-    · dsimp only [ep']; split_ifs with ht; exacts [hepE ⟨t.1, ht⟩, heE]
+    · dsimp only [ep']; split_ifs with ht; exacts [hepE ⟨t.val, ht⟩, heE]
     · dsimp only [ep', p']; rw [Fin.val_castSucc]; split_ifs with ht h1 h1
-      · exact hepN ⟨t.1, ht⟩
+      · exact hepN ⟨t.val, ht⟩
       · omega
-      · have hfin : (⟨t.1, h1⟩ : Fin (m + 1)) = ⟨m, Nat.lt_succ_self m⟩ := by
-          ext; dsimp; have := t.2; omega
+      · have hfin : (⟨t.val, h1⟩ : Fin (m + 1)) = ⟨m, Nat.lt_succ_self m⟩ := by
+          ext; dsimp; have := t.isLt; omega
         rwa [hfin, hpm]
-      · have := t.2; omega
+      · have := t.isLt; omega
     · dsimp only [ep', p']; split_ifs with ht h1 h1
-      · exact hepM ⟨t.1, ht⟩
+      · exact hepM ⟨t.val, ht⟩
       · have := Fin.val_succ t; omega
       · have := Fin.val_succ t; omega
       · exact heM
@@ -650,110 +662,113 @@ private lemma minimal_strictWalk_chord_free {B : Set α} {E : Set α}
   have hk2 : 2 ≤ k := by
     by_contra hlt; have hk1 : k = 1 := by omega
     subst hk1; obtain ⟨i, hi0⟩ := hstrict
-    have hnext : cycNext hk i = i := by ext; dsimp [cycNext]; have := i.2; omega
+    have hnext : cycNext hk i = i := by ext; dsimp [cycNext]; have := i.isLt; omega
     rw [hnext, hvN i] at hi0; exact (by decide : (1 : ZMod 2) ≠ 0) hi0
   refine ⟨hk2, fun i j hji hjnext ↦ ?_⟩
   rcases zmod_two_eq_zero_or_one (vM (es i) (bs j)) with h0 | h1
   · exact h0
   exfalso
-  let bs' := bs ∘ cycShift hk (i.1 + 1)
-  let es' := es ∘ cycShift hk (i.1 + 1)
+  let bs' := bs ∘ cycShift hk (i.val + 1)
+  let es' := es ∘ cycShift hk (i.val + 1)
   have hes' (t : Fin k) : es' t ∈ E \ B := hes _
   have hvN' (t : Fin k) : vN (es' t) (bs' t) = 1 := hvN _
   have hvM' (t : Fin k) : vM (es' t) (bs' (cycNext hk t)) = 1 := by
     dsimp only [es', bs', Function.comp_apply]
-    rw [← cycNext_cycShift hk (i.1 + 1) t]; exact hvM _
-  let m : Fin k := cycUnshift hk (i.1 + 1) j
-  have hsh_m : cycShift hk (i.1 + 1) m = j := cycShift_cycUnshift hk (i.1 + 1) j
+    rw [← cycNext_cycShift hk (i.val + 1) t]; exact hvM _
+  let m : Fin k := cycUnshift hk (i.val + 1) j
+  have hsh_m : cycShift hk (i.val + 1) m = j := cycShift_cycUnshift hk (i.val + 1) j
   have hm_ne_last : m ≠ ⟨k - 1, Nat.sub_lt hk zero_lt_one⟩ := fun h ↦
     hji (by rw [← hsh_m, h, cycShift_last hk i])
   have hm_ne_zero : m ≠ ⟨0, hk⟩ := fun h ↦ hjnext (by rw [← hsh_m, h, cycShift_zero hk i])
-  have hm_pos : 0 < m.1 := Nat.pos_of_ne_zero fun h0 ↦ hm_ne_zero (Fin.ext h0)
-  have hm_lt : m.1 < k - 1 := by
-    have : m.1 ≠ k - 1 := fun h ↦ hm_ne_last (Fin.ext h)
-    have := m.2; omega
+  have hm_pos : 0 < m.val := Nat.pos_of_ne_zero fun h0 ↦ hm_ne_zero (Fin.ext h0)
+  have hm_lt : m.val < k - 1 := by
+    have : m.val ≠ k - 1 := fun h ↦ hm_ne_last (Fin.ext h)
+    have := m.isLt; omega
   have hvM_chord : vM (es' ⟨k - 1, Nat.sub_lt hk zero_lt_one⟩) (bs' m) = 1 := by
     dsimp only [es', bs', Function.comp_apply]; rwa [cycShift_last hk i, hsh_m]
   obtain ⟨r₀, hr₀⟩ := hstrict
-  let r : Fin k := cycUnshift hk (i.1 + 1) r₀
+  let r : Fin k := cycUnshift hk (i.val + 1) r₀
   have hr_strict : vN (es' r) (bs' (cycNext hk r)) = 0 := by
     dsimp only [es', bs', Function.comp_apply]
-    rw [← cycNext_cycShift hk (i.1 + 1) r, cycShift_cycUnshift hk (i.1 + 1) r₀]; exact hr₀
-  have hk₂_pos : 0 < k - m.1 := by omega
-  let bs₂ : Fin (k - m.1) → B := fun t ↦ bs' ⟨m.1 + t.1, by have := t.2; omega⟩
-  let es₂ : Fin (k - m.1) → α := fun t ↦ es' ⟨m.1 + t.1, by have := t.2; omega⟩
+    rw [← cycNext_cycShift hk (i.val + 1) r, cycShift_cycUnshift hk (i.val + 1) r₀]; exact hr₀
+  have hk₂_pos : 0 < k - m.val := by omega
+  let bs₂ : Fin (k - m.val) → B := fun t ↦ bs' ⟨m.val + t.val, by have := t.isLt; omega⟩
+  let es₂ : Fin (k - m.val) → α := fun t ↦ es' ⟨m.val + t.val, by have := t.isLt; omega⟩
   have hW₂_base : (∀ t, es₂ t ∈ E \ B) ∧ (∀ t, vN (es₂ t) (bs₂ t) = 1) ∧
       (∀ t, vM (es₂ t) (bs₂ (cycNext hk₂_pos t)) = 1) := by
     refine ⟨fun _ ↦ hes' _, fun _ ↦ hvN' _, fun t ↦ ?_⟩
-    by_cases ht : t.1 + 1 < k - m.1
-    · have hnext₂ : cycNext hk₂_pos t = ⟨t.1 + 1, ht⟩ := Fin.ext (cycNext_lt hk₂_pos ht)
-      have hnext' : cycNext hk ⟨m.1 + t.1, by have := t.2; omega⟩ =
-          ⟨m.1 + (t.1 + 1), by omega⟩ := by
+    by_cases ht : t.val + 1 < k - m.val
+    · have hnext₂ : cycNext hk₂_pos t = ⟨t.val + 1, ht⟩ := Fin.ext (cycNext_lt hk₂_pos ht)
+      have hnext' : cycNext hk ⟨m.val + t.val, by have := t.isLt; omega⟩ =
+          ⟨m.val + (t.val + 1), by omega⟩ := by
         ext; dsimp [cycNext]; rw [Nat.mod_eq_of_lt (by omega)]; omega
       rw [hnext₂]; dsimp only [es₂, bs₂]; rw [← hnext']; exact hvM' _
-    · have ht_last : t = ⟨k - m.1 - 1, Nat.sub_lt hk₂_pos zero_lt_one⟩ := by
-        ext; dsimp; have := t.2; omega
+    · have ht_last : t = ⟨k - m.val - 1, Nat.sub_lt hk₂_pos zero_lt_one⟩ := by
+        ext; dsimp; have := t.isLt; omega
       subst ht_last; rw [cycNext_last hk₂_pos]
-      have hidx : (⟨m.1 + (k - m.1 - 1), by omega⟩ : Fin k) =
+      have hidx : (⟨m.val + (k - m.val - 1), by omega⟩ : Fin k) =
           ⟨k - 1, Nat.sub_lt hk zero_lt_one⟩ := by ext; dsimp; omega
       have hm0 : bs₂ ⟨0, hk₂_pos⟩ = bs' m := congrArg bs' (by ext; simp)
       dsimp only [es₂]; rw [hidx, hm0]; exact hvM_chord
   rcases zmod_two_eq_zero_or_one (vN (es' ⟨k - 1, Nat.sub_lt hk zero_lt_one⟩) (bs' m)) with
     hN_zero | hN_one
-  · refine hmin (k - m.1) (by omega) ⟨hk₂_pos, bs₂, es₂, hW₂_base.1, hW₂_base.2.1, hW₂_base.2.2,
-      ⟨⟨k - m.1 - 1, Nat.sub_lt hk₂_pos zero_lt_one⟩, ?_⟩⟩
+  · refine hmin (k - m.val) (by omega)
+      ⟨hk₂_pos, bs₂, es₂, hW₂_base.1, hW₂_base.2.1, hW₂_base.2.2,
+        ⟨⟨k - m.val - 1, Nat.sub_lt hk₂_pos zero_lt_one⟩, ?_⟩⟩
     rw [cycNext_last hk₂_pos]
-    have hidx : (⟨m.1 + (k - m.1 - 1), by omega⟩ : Fin k) =
+    have hidx : (⟨m.val + (k - m.val - 1), by omega⟩ : Fin k) =
         ⟨k - 1, Nat.sub_lt hk zero_lt_one⟩ := by ext; dsimp; omega
     have hm0 : bs₂ ⟨0, hk₂_pos⟩ = bs' m := congrArg bs' (by ext; simp)
     dsimp only [es₂]; rw [hidx, hm0]; exact hN_zero
-  · by_cases hr_mid : m.1 ≤ r.1 ∧ r.1 < k - 1
-    · refine hmin (k - m.1) (by omega)
+  · by_cases hr_mid : m.val ≤ r.val ∧ r.val < k - 1
+    · refine hmin (k - m.val) (by omega)
         ⟨hk₂_pos, bs₂, es₂, hW₂_base.1, hW₂_base.2.1, hW₂_base.2.2, ?_⟩
-      let t : Fin (k - m.1) := ⟨r.1 - m.1, by omega⟩
-      have ht_lt : t.1 + 1 < k - m.1 := by dsimp [t]; omega
-      have hnext₂ : cycNext hk₂_pos t = ⟨t.1 + 1, ht_lt⟩ := Fin.ext (cycNext_lt hk₂_pos ht_lt)
-      have hidx₁ : (⟨m.1 + t.1, by omega⟩ : Fin k) = r := by ext; dsimp [t]; omega
-      have hidx₂ : (⟨m.1 + (t.1 + 1), by omega⟩ : Fin k) = cycNext hk r := by
+      let t : Fin (k - m.val) := ⟨r.val - m.val, by omega⟩
+      have ht_lt : t.val + 1 < k - m.val := by dsimp [t]; omega
+      have hnext₂ : cycNext hk₂_pos t = ⟨t.val + 1, ht_lt⟩ := Fin.ext (cycNext_lt hk₂_pos ht_lt)
+      have hidx₁ : (⟨m.val + t.val, by omega⟩ : Fin k) = r := by ext; dsimp [t]; omega
+      have hidx₂ : (⟨m.val + (t.val + 1), by omega⟩ : Fin k) = cycNext hk r := by
         ext; dsimp [t, cycNext]; rw [Nat.mod_eq_of_lt (by omega)]; omega
       exact ⟨t, by rw [hnext₂]; dsimp only [es₂, bs₂]; rw [hidx₁, hidx₂]; exact hr_strict⟩
-    · have hk₁_pos : 0 < m.1 + 1 := Nat.succ_pos _
-      let bs₁ : Fin (m.1 + 1) → B := fun t ↦ bs' ⟨t.1, by have := t.2; omega⟩
-      let es₁ : Fin (m.1 + 1) → α := fun t ↦
-        if ht : t.1 < m.1 then es' ⟨t.1, by omega⟩ else es' ⟨k - 1, Nat.sub_lt hk zero_lt_one⟩
-      refine hmin (m.1 + 1) (by omega) ⟨hk₁_pos, bs₁, es₁, fun _ ↦ ?_, fun t ↦ ?_, fun t ↦ ?_, ?_⟩
+    · have hk₁_pos : 0 < m.val + 1 := Nat.succ_pos _
+      let bs₁ : Fin (m.val + 1) → B := fun t ↦ bs' ⟨t.val, by have := t.isLt; omega⟩
+      let es₁ : Fin (m.val + 1) → α := fun t ↦
+        if ht : t.val < m.val then es' ⟨t.val, by omega⟩
+        else es' ⟨k - 1, Nat.sub_lt hk zero_lt_one⟩
+      refine hmin (m.val + 1) (by omega)
+        ⟨hk₁_pos, bs₁, es₁, fun _ ↦ ?_, fun t ↦ ?_, fun t ↦ ?_, ?_⟩
       · dsimp only [es₁]; split_ifs <;> exact hes' _
       · dsimp only [es₁, bs₁]; split_ifs with ht
         · exact hvN' _
-        · have htm : (⟨t.1, by have := t.2; omega⟩ : Fin k) = m := by
-            ext; dsimp; have := t.2; omega
+        · have htm : (⟨t.val, by have := t.isLt; omega⟩ : Fin k) = m := by
+            ext; dsimp; have := t.isLt; omega
           rw [htm]; exact hN_one
       · dsimp only [es₁, bs₁]; split_ifs with ht
-        · have hnext₁ : cycNext hk₁_pos t = ⟨t.1 + 1, Nat.succ_lt_succ ht⟩ :=
+        · have hnext₁ : cycNext hk₁_pos t = ⟨t.val + 1, Nat.succ_lt_succ ht⟩ :=
             Fin.ext (cycNext_lt hk₁_pos (Nat.succ_lt_succ ht))
-          have hnext' : cycNext hk ⟨t.1, by omega⟩ = ⟨t.1 + 1, by omega⟩ := by
+          have hnext' : cycNext hk ⟨t.val, by omega⟩ = ⟨t.val + 1, by omega⟩ := by
             ext; dsimp [cycNext]; rw [Nat.mod_eq_of_lt (by omega)]
           rw [hnext₁, ← hnext']; exact hvM' _
-        · have ht_last : t = ⟨m.1 + 1 - 1, Nat.sub_lt hk₁_pos zero_lt_one⟩ := by
-            ext; dsimp; have := t.2; omega
+        · have ht_last : t = ⟨m.val + 1 - 1, Nat.sub_lt hk₁_pos zero_lt_one⟩ := by
+            ext; dsimp; have := t.isLt; omega
           rw [ht_last, cycNext_last hk₁_pos]
-          have h0 : (⟨(⟨0, hk₁_pos⟩ : Fin (m.1 + 1)).1, by omega⟩ : Fin k) =
+          have h0 : (⟨(⟨0, hk₁_pos⟩ : Fin (m.val + 1)).val, by omega⟩ : Fin k) =
               cycNext hk ⟨k - 1, Nat.sub_lt hk zero_lt_one⟩ := by rw [cycNext_last hk]
           rw [h0]; exact hvM' _
-      · by_cases hrl : r.1 < m.1
-        · let t : Fin (m.1 + 1) := ⟨r.1, by omega⟩
+      · by_cases hrl : r.val < m.val
+        · let t : Fin (m.val + 1) := ⟨r.val, by omega⟩
           refine ⟨t, ?_⟩
-          have hnext₁ : cycNext hk₁_pos t = ⟨r.1 + 1, Nat.succ_lt_succ hrl⟩ :=
+          have hnext₁ : cycNext hk₁_pos t = ⟨r.val + 1, Nat.succ_lt_succ hrl⟩ :=
             Fin.ext (cycNext_lt hk₁_pos (by dsimp [t]; omega))
-          have hnext' : cycNext hk r = ⟨r.1 + 1, by omega⟩ := by
+          have hnext' : cycNext hk r = ⟨r.val + 1, by omega⟩ := by
             ext; dsimp [cycNext]; rw [Nat.mod_eq_of_lt (by omega)]
           rw [hnext₁]; dsimp only [es₁, bs₁]; split_ifs with hcond
-          · have hr_eq : (⟨t.1, by omega⟩ : Fin k) = r := Fin.ext rfl
+          · have hr_eq : (⟨t.val, by omega⟩ : Fin k) = r := Fin.ext rfl
             rw [hr_eq, ← hnext']; exact hr_strict
           · exact (hcond hrl).elim
         · have hr_last : r = ⟨k - 1, Nat.sub_lt hk zero_lt_one⟩ := by
-            ext; dsimp; have := r.2; omega
-          let t_last : Fin (m.1 + 1) := ⟨m.1 + 1 - 1, Nat.sub_lt hk₁_pos zero_lt_one⟩
+            ext; dsimp; have := r.isLt; omega
+          let t_last : Fin (m.val + 1) := ⟨m.val + 1 - 1, Nat.sub_lt hk₁_pos zero_lt_one⟩
           refine ⟨t_last, ?_⟩
           rw [cycNext_last hk₁_pos]; dsimp only [es₁, bs₁]; split_ifs with hcond
           · dsimp [t_last] at hcond; omega
@@ -784,16 +799,16 @@ private lemma minimal_strictWalk_injective {B : Set α} {E : Set α}
       have hp_next : cycNext hk p = i := cycNext_cycPrev hk i
       have hne_next : cycNext hk i ≠ cycNext hk p := by rw [hp_next]; exact cycNext_ne_self hk hk2 i
       have hne_p : cycNext hk i ≠ p := fun hnp ↦ by
-        have h1 : (p.1 + 1) % k = i.1 := congrArg Fin.val hp_next
-        have h2 : (i.1 + 1) % k = p.1 := congrArg Fin.val hnp
-        have := p.2; have := i.2
-        by_cases hlt1 : p.1 + 1 < k <;> by_cases hlt2 : i.1 + 1 < k
+        have h1 : (p.val + 1) % k = i.val := congrArg Fin.val hp_next
+        have h2 : (i.val + 1) % k = p.val := congrArg Fin.val hnp
+        have := p.isLt; have := i.isLt
+        by_cases hlt1 : p.val + 1 < k <;> by_cases hlt2 : i.val + 1 < k
         · rw [Nat.mod_eq_of_lt hlt1] at h1; rw [Nat.mod_eq_of_lt hlt2] at h2; omega
         · rw [Nat.mod_eq_of_lt hlt1] at h1
-          have hi_k : i.1 + 1 = k := by omega
+          have hi_k : i.val + 1 = k := by omega
           rw [hi_k, Nat.mod_self] at h2; omega
         · rw [Nat.mod_eq_of_lt hlt2] at h2
-          have hp_k : p.1 + 1 = k := by omega
+          have hp_k : p.val + 1 = k := by omega
           rw [hp_k, Nat.mod_self] at h1; omega
         · omega
       have h0 := hchord p (cycNext hk i) hne_p hne_next
@@ -819,17 +834,17 @@ private lemma minimal_strictWalk_injective {B : Set α} {E : Set α}
       by_contra hnot; have h0 := hchord i₂ i₁ hne hnot
       rw [hM₂₁] at h0; exact (by decide : (1 : ZMod 2) ≠ 0) h0
     have hk_eq_two : k = 2 := by
-      have h1 : (i₁.1 + 1) % k = i₂.1 := congrArg Fin.val hi₂_next.symm
-      have h2 : (i₂.1 + 1) % k = i₁.1 := congrArg Fin.val hi₁_next.symm
-      have : i₁.1 ≠ i₂.1 := fun h ↦ hne (Fin.ext h)
-      have := i₁.2; have := i₂.2
-      by_cases hlt1 : i₁.1 + 1 < k
+      have h1 : (i₁.val + 1) % k = i₂.val := congrArg Fin.val hi₂_next.symm
+      have h2 : (i₂.val + 1) % k = i₁.val := congrArg Fin.val hi₁_next.symm
+      have : i₁.val ≠ i₂.val := fun h ↦ hne (Fin.ext h)
+      have := i₁.isLt; have := i₂.isLt
+      by_cases hlt1 : i₁.val + 1 < k
       · rw [Nat.mod_eq_of_lt hlt1] at h1
-        by_cases hlt2 : i₂.1 + 1 < k
+        by_cases hlt2 : i₂.val + 1 < k
         · rw [Nat.mod_eq_of_lt hlt2] at h2; omega
-        · have hi₂_k : i₂.1 + 1 = k := by omega
+        · have hi₂_k : i₂.val + 1 = k := by omega
           rw [hi₂_k, Nat.mod_self] at h2; omega
-      · have hi₁_k : i₁.1 + 1 = k := by omega
+      · have hi₁_k : i₁.val + 1 = k := by omega
         rw [hi₁_k, Nat.mod_self] at h1
         rw [← h1, Nat.zero_add, Nat.mod_eq_of_lt (by omega)] at h2; omega
     subst hk_eq_two; obtain ⟨r, hr0⟩ := hstrict
@@ -868,7 +883,7 @@ theorem IsBinary.exists_proper_isFlat_isRankPreservingReduction
   obtain ⟨vN, hNeq0, hvNB⟩ := exists_standard_vectorMatroid (isBinary_iff.mp hN) hBN
   have hNeq : N = vectorMatroid (ZMod 2) vN M.E := hr.ground_eq ▸ hNeq0
   have hsupp : ∀ e ∈ M.E \ B, ∀ b : B, vN e b = 1 → vM e b = 1 := fun e he b hv1 ↦ by
-    have hBinsN : N.IsBase (insert e (B \ {b.1})) := hNeq ▸
+    have hBinsN : N.IsBase (insert e (B \ {b.val})) := hNeq ▸
       (standard_vectorMatroid_isBase_insert_sdiff_iff M.ground_finite hBE
         (hNeq ▸ hBN) hvNB he b).mpr (by rw [hv1]; decide)
     exact (zmod_two_ne_zero_iff _).mp
@@ -899,20 +914,20 @@ theorem IsBinary.exists_proper_isFlat_isRankPreservingReduction
     obtain ⟨m, p, ep, hp0, hpm, hepE, hepN, hepM⟩ := exists_path_of_reflTransGen (hsc bStar b₀)
     have hex_sw : ∃ k, StrictWalk M.E vM vN k := by
       have hk₀ : 0 < m + 1 := Nat.succ_pos m
-      let es₀ : Fin (m + 1) → α := fun i ↦ if hi : i.1 < m then ep ⟨i.1, hi⟩ else e₀
+      let es₀ : Fin (m + 1) → α := fun i ↦ if hi : i.val < m then ep ⟨i.val, hi⟩ else e₀
       refine ⟨m + 1, hk₀, p, es₀, fun i ↦ ?_, fun i ↦ ?_, fun i ↦ ?_,
         ⟨⟨m + 1 - 1, Nat.sub_lt hk₀ zero_lt_one⟩, ?_⟩⟩
-      · dsimp only [es₀]; split_ifs with hi; exacts [hepE ⟨i.1, hi⟩, he₀]
+      · dsimp only [es₀]; split_ifs with hi; exacts [hepE ⟨i.val, hi⟩, he₀]
       · dsimp only [es₀]; split_ifs with hi
-        · exact hepN ⟨i.1, hi⟩
-        · have him : i = ⟨m, Nat.lt_succ_self m⟩ := by ext; dsimp; have := i.2; omega
+        · exact hepN ⟨i.val, hi⟩
+        · have him : i = ⟨m, Nat.lt_succ_self m⟩ := by ext; dsimp; have := i.isLt; omega
           rw [him, hpm]; exact hvNe₀_b₀
       · dsimp only [es₀]; split_ifs with hi
-        · have hn : cycNext hk₀ i = ⟨i.1 + 1, Nat.succ_lt_succ hi⟩ :=
+        · have hn : cycNext hk₀ i = ⟨i.val + 1, Nat.succ_lt_succ hi⟩ :=
             Fin.ext (cycNext_lt hk₀ (Nat.succ_lt_succ hi))
-          rw [hn]; exact hepM ⟨i.1, hi⟩
+          rw [hn]; exact hepM ⟨i.val, hi⟩
         · have him : i = ⟨m + 1 - 1, Nat.sub_lt hk₀ zero_lt_one⟩ := by
-            ext; dsimp; have := i.2; omega
+            ext; dsimp; have := i.isLt; omega
           rw [him, cycNext_last hk₀]; change vM e₀ (p 0) = 1; rwa [hp0]
       · rw [cycNext_last hk₀]; dsimp only [es₀]; split_ifs with hcond
         · omega
@@ -922,13 +937,13 @@ theorem IsBinary.exists_proper_isFlat_isRankPreservingReduction
     have hmin : ∀ k' < k, ¬ StrictWalk M.E vM vN k' := fun k' hk' ↦ Nat.find_min hex_sw hk'
     have hk : 0 < k := hsw.pos
     obtain ⟨bs₁, es₁, hes₁, hvN₁, hvM₁, ⟨i₀, hi₀⟩⟩ := hsw.ex_walk
-    let bs := bs₁ ∘ cycShift hk (i₀.1 + 1)
-    let es := es₁ ∘ cycShift hk (i₀.1 + 1)
+    let bs := bs₁ ∘ cycShift hk (i₀.val + 1)
+    let es := es₁ ∘ cycShift hk (i₀.val + 1)
     have hes (t : Fin k) : es t ∈ M.E \ B := hes₁ _
     have hvN (t : Fin k) : vN (es t) (bs t) = 1 := hvN₁ _
     have hvM (t : Fin k) : vM (es t) (bs (cycNext hk t)) = 1 := by
       dsimp only [es, bs, Function.comp_apply]
-      rw [← cycNext_cycShift hk (i₀.1 + 1) t]; exact hvM₁ _
+      rw [← cycNext_cycShift hk (i₀.val + 1) t]; exact hvM₁ _
     have hstrict_last : vN (es ⟨k - 1, Nat.sub_lt hk zero_lt_one⟩) (bs ⟨0, hk⟩) = 0 := by
       dsimp only [es, bs, Function.comp_apply]
       rw [cycShift_last hk i₀, cycShift_zero hk i₀]; exact hi₀
@@ -940,14 +955,14 @@ theorem IsBinary.exists_proper_isFlat_isRankPreservingReduction
     let R_B : Set α := range (Subtype.val ∘ bs)
     let R_E : Set α := range es
     let B' : Set α := (B \ R_B) ∪ R_E
-    have hR_B_sub : R_B ⊆ B := by rintro _ ⟨i, rfl⟩; exact (bs i).2
+    have hR_B_sub : R_B ⊆ B := by rintro _ ⟨i, rfl⟩; exact (bs i).property
     have hR_E_sub : R_E ⊆ M.E \ B := by rintro _ ⟨i, rfl⟩; exact hes i
     have hB'E : B' ⊆ M.E := union_subset (sdiff_subset.trans hBE) (hR_E_sub.trans sdiff_subset)
     have hdisj_B' : Disjoint (B \ R_B) R_E :=
       disjoint_left.mpr fun x hxB hxE ↦ (hR_E_sub hxE).2 hxB.1
     let _ : Fintype B' := (M.set_finite B' hB'E).fintype
     have hsum_RE (f : B' → ZMod 2) :
-        ∑ x ∈ Finset.univ.filter (fun x : B' ↦ x.1 ∈ R_E), f x =
+        ∑ x ∈ Finset.univ.filter (fun x : B' ↦ x.val ∈ R_E), f x =
           ∑ i : Fin k, f ⟨es i, Or.inr ⟨i, rfl⟩⟩ :=
       (Finset.sum_bij (fun i _ ↦ (⟨es i, Or.inr ⟨i, rfl⟩⟩ : B'))
         (fun i _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, ⟨i, rfl⟩⟩)
@@ -964,19 +979,20 @@ theorem IsBinary.exists_proper_isFlat_isRankPreservingReduction
     have hB'_indN : N.Indep B' := by
       rw [hNeq, vectorMatroid_indep_iff, and_iff_right hB'E, Fintype.linearIndependent_iff]
       intro g hg
-      have heval (b : B) : ∑ x : B', g x * vN x.1 b = 0 := by
-        simpa [map_sum, map_smul, smul_eq_mul] using congrArg (Finsupp.lapply (R := ZMod 2) b) hg
+      have heval (b : B) : ∑ x : B', g x * vN x.val b = 0 := by
+        simpa [map_sum, map_smul, smul_eq_mul] using
+          congrArg (FunLike.evalLinearMap (ZMod 2) (B →₀ ZMod 2) b) hg
       have heval_bs (j : Fin k) :
           ∑ i : Fin k, g ⟨es i, Or.inr ⟨i, rfl⟩⟩ * vN (es i) (bs j) = 0 := by
         have h0 := heval (bs j)
         rw [← Finset.sum_filter_add_sum_filter_not (s := Finset.univ)
-          (p := fun x : B' ↦ x.1 ∈ R_E), hsum_RE] at h0
-        have hnot_RE : ∑ x ∈ Finset.univ.filter (fun x : B' ↦ x.1 ∉ R_E),
-            g x * vN x.1 (bs j) = 0 := Finset.sum_eq_zero fun x hx ↦ by
-          have hxB : x.1 ∈ B \ R_B := x.2.resolve_right (Finset.mem_filter.mp hx).2
-          have hne_bs : (⟨x.1, hxB.1⟩ : B) ≠ bs j :=
+          (p := fun x : B' ↦ x.val ∈ R_E), hsum_RE] at h0
+        have hnot_RE : ∑ x ∈ Finset.univ.filter (fun x : B' ↦ x.val ∉ R_E),
+            g x * vN x.val (bs j) = 0 := Finset.sum_eq_zero fun x hx ↦ by
+          have hxB : x.val ∈ B \ R_B := x.property.resolve_right (Finset.mem_filter.mp hx).2
+          have hne_bs : (⟨x.val, hxB.1⟩ : B) ≠ bs j :=
             fun h ↦ hxB.2 ⟨j, congrArg Subtype.val h.symm⟩
-          rw [hvNB ⟨x.1, hxB.1⟩, Finsupp.single_eq_of_ne hne_bs.symm, mul_zero]
+          rw [hvNB ⟨x.val, hxB.1⟩, Finsupp.single_eq_of_ne hne_bs.symm, mul_zero]
         rwa [hnot_RE, add_zero] at h0
       have hg_es (m_idx : ℕ) : (hm : m_idx < k) →
           g ⟨es ⟨m_idx, hm⟩, Or.inr ⟨⟨m_idx, hm⟩, rfl⟩⟩ = 0 := by
@@ -998,20 +1014,20 @@ theorem IsBinary.exists_proper_isFlat_isRankPreservingReduction
               · exact absurd (hsupp (es i) (hes i) (bs ⟨t, hm⟩) h) (by rw [hvM0]; decide)
           rw [Finset.sum_eq_single ⟨t, hm⟩ (fun i _ hi ↦ hother i hi)
             (fun h ↦ (h (Finset.mem_univ _)).elim), hvN ⟨t, hm⟩, mul_one] at h0; exact h0
-      intro x; rcases x.2 with hxB | ⟨i, hxi⟩
-      · have h0 := heval ⟨x.1, hxB.1⟩
-        have hother (y : B') (hyx : y ≠ x) : g y * vN y.1 ⟨x.1, hxB.1⟩ = 0 := by
-          rcases y.2 with hyB | ⟨i, hyi⟩
-          · have hne_b : (⟨y.1, hyB.1⟩ : B) ≠ ⟨x.1, hxB.1⟩ :=
+      intro x; rcases x.property with hxB | ⟨i, hxi⟩
+      · have h0 := heval ⟨x.val, hxB.1⟩
+        have hother (y : B') (hyx : y ≠ x) : g y * vN y.val ⟨x.val, hxB.1⟩ = 0 := by
+          rcases y.property with hyB | ⟨i, hyi⟩
+          · have hne_b : (⟨y.val, hyB.1⟩ : B) ≠ ⟨x.val, hxB.1⟩ :=
               fun h ↦ hyx (Subtype.ext (Subtype.mk.inj h))
-            rw [hvNB ⟨y.1, hyB.1⟩, Finsupp.single_eq_of_ne hne_b.symm, mul_zero]
+            rw [hvNB ⟨y.val, hyB.1⟩, Finsupp.single_eq_of_ne hne_b.symm, mul_zero]
           · have hy_eq : y = ⟨es i, Or.inr ⟨i, rfl⟩⟩ := Subtype.ext hyi.symm
-            rw [hy_eq, hg_es i.1 i.2, zero_mul]
+            rw [hy_eq, hg_es i.val i.isLt, zero_mul]
         rw [Finset.sum_eq_single x (fun y _ hy ↦ hother y hy)
-          (fun h ↦ (h (Finset.mem_univ _)).elim), hvNB ⟨x.1, hxB.1⟩,
+          (fun h ↦ (h (Finset.mem_univ _)).elim), hvNB ⟨x.val, hxB.1⟩,
           Finsupp.single_eq_same, mul_one] at h0; exact h0
       · have hx_eq : x = ⟨es i, Or.inr ⟨i, rfl⟩⟩ := Subtype.ext hxi.symm
-        rw [hx_eq]; exact hg_es i.1 i.2
+        rw [hx_eq]; exact hg_es i.val i.isLt
     have hB'_baseM : M.IsBase B' := hr.isBase <|
       isBase_of_indep_of_rank_le hB'_indN (by rw [hB'_card, hBN.ncard_eq_rank])
     let u : B →₀ ZMod 2 := ∑ i : Fin k, vM (es i)
@@ -1029,33 +1045,35 @@ theorem IsBinary.exists_proper_isFlat_isRankPreservingReduction
           hother i (Finset.mem_erase.mp (Finset.mem_erase.mp hi).2).1 (Finset.mem_erase.mp hi).1
       rw [hrest, add_zero, hsupp (es j) (hes j) (bs j) (hvN j), ← hp_next, hvM p]; decide
     let gM : B' → ZMod 2 := fun x ↦
-      if x.1 ∈ R_E then 1 else if hxB : x.1 ∈ B then u ⟨x.1, hxB⟩ else 0
-    have hgM_sum : ∑ x : B', gM x • vM x.1 = 0 := by
-      ext b; change (∑ x : B', gM x • vM x.1) b = 0
-      rw [eval_finset_sum_finsupp]; simp_rw [Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul]
+      if x.val ∈ R_E then 1 else if hxB : x.val ∈ B then u ⟨x.val, hxB⟩ else 0
+    have hgM_sum : ∑ x : B', gM x • vM x.val = 0 := by
+      ext b; change (∑ x : B', gM x • vM x.val) b = 0
+      rw [eval_finset_sum_finsupp]; simp_rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
       rw [← Finset.sum_filter_add_sum_filter_not (s := Finset.univ)
-        (p := fun x : B' ↦ x.1 ∈ R_E), hsum_RE]
+        (p := fun x : B' ↦ x.val ∈ R_E), hsum_RE]
       have hsum_RE' : ∑ i : Fin k, gM ⟨es i, Or.inr ⟨i, rfl⟩⟩ * vM (es i) b = u b := by
         dsimp only [u]; rw [eval_finset_sum_finsupp]
         exact Finset.sum_congr rfl fun i _ ↦ by
           have hmem : (es i : α) ∈ R_E := ⟨i, rfl⟩; simp [gM, hmem]
-      have hsum_B : ∑ x ∈ Finset.univ.filter (fun x : B' ↦ x.1 ∉ R_E),
-          gM x * vM x.1 b = u b := by
+      have hsum_B : ∑ x ∈ Finset.univ.filter (fun x : B' ↦ x.val ∉ R_E),
+          gM x * vM x.val b = u b := by
         by_cases hb_range : b ∈ range bs
         · obtain ⟨j, rfl⟩ := hb_range; rw [hu_bs j]; refine Finset.sum_eq_zero fun x hx ↦ ?_
-          have hxB : x.1 ∈ B \ R_B := x.2.resolve_right (Finset.mem_filter.mp hx).2
-          have hne_b : (⟨x.1, hxB.1⟩ : B) ≠ bs j :=
+          have hxB : x.val ∈ B \ R_B := x.property.resolve_right (Finset.mem_filter.mp hx).2
+          have hne_b : (⟨x.val, hxB.1⟩ : B) ≠ bs j :=
             fun h ↦ hxB.2 ⟨j, congrArg Subtype.val h.symm⟩
-          rw [hvMB ⟨x.1, hxB.1⟩, Finsupp.single_eq_of_ne hne_b.symm, mul_zero]
-        · have hb_B' : b.1 ∈ B' := Or.inl ⟨b.2, fun ⟨j, hj⟩ ↦ hb_range ⟨j, Subtype.ext hj⟩⟩
-          let xb : B' := ⟨b.1, hb_B'⟩
-          have hxb_not_RE : xb.1 ∉ R_E := fun h ↦ (hR_E_sub h).2 b.2
+          rw [hvMB ⟨x.val, hxB.1⟩, Finsupp.single_eq_of_ne hne_b.symm, mul_zero]
+        · have hb_B' : b.val ∈ B' :=
+            Or.inl ⟨b.property, fun ⟨j, hj⟩ ↦ hb_range ⟨j, Subtype.ext hj⟩⟩
+          let xb : B' := ⟨b.val, hb_B'⟩
+          have hxb_not_RE : xb.val ∉ R_E := fun h ↦ (hR_E_sub h).2 b.property
           rw [Finset.sum_eq_single xb (fun y hy hyx ↦ ?_)
             (fun h ↦ (h (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hxb_not_RE⟩)).elim)]
-          · simp [gM, xb, hxb_not_RE, b.2, hvMB b]
-          · have hyB : y.1 ∈ B \ R_B := y.2.resolve_right (Finset.mem_filter.mp hy).2
-            have hne_b : (⟨y.1, hyB.1⟩ : B) ≠ b := fun h ↦ hyx (Subtype.ext (Subtype.mk.inj h))
-            rw [hvMB ⟨y.1, hyB.1⟩, Finsupp.single_eq_of_ne hne_b.symm, mul_zero]
+          · simp [gM, xb, hxb_not_RE, b.property, hvMB b]
+          · have hyB : y.val ∈ B \ R_B := y.property.resolve_right (Finset.mem_filter.mp hy).2
+            have hne_b : (⟨y.val, hyB.1⟩ : B) ≠ b :=
+              fun h ↦ hyx (Subtype.ext (Subtype.mk.inj h))
+            rw [hvMB ⟨y.val, hyB.1⟩, Finsupp.single_eq_of_ne hne_b.symm, mul_zero]
       rw [hsum_RE', hsum_B, zmod_two_add_self]
     have hB'_indM : M.Indep B' := hB'_baseM.indep
     rw [hMeq, vectorMatroid_indep_iff] at hB'_indM
@@ -1083,7 +1101,7 @@ theorem IsBinary.exists_nonempty_isFlat_isRankPreservingReduction
   · obtain ⟨F, hFflat, hFne, hFssub, hNS, hSM⟩ :=
       hM.exists_proper_isFlat_isRankPreservingReduction hN hr hne
     exact ⟨F, hFflat, hFne, fun _ ↦ hFssub, hNS, hSM⟩
-  · have hEne : M.E.Nonempty := nonempty_iff_ne_empty.mpr fun hemp ↦
+  · have hEne : M.E.Nonempty := ne_empty_iff_nonempty.mp fun hemp ↦
       hne ((ground_eq_empty_iff.mp (hr.ground_eq.trans hemp)).trans
         (ground_eq_empty_iff.mp hemp).symm)
     have hS_eq : (M ↾ M.E).disjointSum (M ／ M.E) disjoint_sdiff_right = M := by
@@ -1248,13 +1266,13 @@ private lemma exists_partition_exchange_fin_finite {M : Matroid α} [M.Finite]
         (N i).rk_mono fun b (hbZ : b ∈ Z) ↦ hbZ.2 ⟨mem_univ i, mem_singleton b⟩).trans
         (hJ_card ▸ hJ_ind.rk_eq_ncard ▸ M₁.rk_mono hJ_sub_W)
     have hlb₂ : (B₂ \ Z).ncard ≤ M₂.rk ((univ ×ˢ B₂) \ W) := by
-      have hex_idx (b : ↑(B₂ \ Z)) : ∃ i : Fin (m + 1), (i, b.1) ∉ W := by
-        by_contra! hall; exact b.2.2 ⟨b.2.1, by
+      have hex_idx (b : ↑(B₂ \ Z)) : ∃ i : Fin (m + 1), (i, b.val) ∉ W := by
+        by_contra! hall; exact b.property.2 ⟨b.property.1, by
           rintro ⟨i, y⟩ ⟨_, hy⟩; dsimp at hy; rw [mem_singleton_iff.mp hy]; exact hall i⟩
       choose idx hidx using hex_idx
-      let K : Set (Fin (m + 1) × α) := range fun b : ↑(B₂ \ Z) ↦ (idx b, b.1)
+      let K : Set (Fin (m + 1) × α) := range fun b : ↑(B₂ \ Z) ↦ (idx b, b.val)
       have hK_sub : K ⊆ (univ ×ˢ B₂) \ W := by
-        rintro _ ⟨b, rfl⟩; exact ⟨⟨mem_univ _, b.2.1⟩, hidx b⟩
+        rintro _ ⟨b, rfl⟩; exact ⟨⟨mem_univ _, b.property.1⟩, hidx b⟩
       have hK_ind : M₂.Indep K := by
         rw [partitionMatroid_indep_iff_of_subset hcov_fib]
         refine ⟨hK_sub.trans sdiff_subset, fun a ↦ ?_⟩; rw [Nat.cast_one, encard_le_one_iff]

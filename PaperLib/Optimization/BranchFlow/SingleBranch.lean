@@ -72,6 +72,12 @@ network bridges for AC-exact power flow under receiving-end reactive compensatio
   `Optimization.singleBranch_positive_minLoss_witness`,
   `Optimization.singleBranchConicLocus_sharpness_empty`,
   `Optimization.not_twoBus_acExact_ohm_of_loadability_exceeded`.
+
+## References
+
+* Rabayet Sadnan, Tom Asaki, Anamika Dubey, *Online Distributed Optimization in Radial Power
+  Distribution Systems: Closed-Form Expressions*, arXiv:2109.01208 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

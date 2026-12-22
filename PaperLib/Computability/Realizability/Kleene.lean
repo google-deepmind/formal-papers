@@ -40,6 +40,11 @@ on Baire space $\mathbb{N}^{\mathbb{N}}$, together with the proper elementary su
   `Realizability.KleeneSecond.exists_realizer_natFun`,
   `Realizability.KleeneSecond.exists_effective_realizer_natFun_iff`: effective Baire subalgebra and
   function representation on Curry numerals in $\mathcal{K}_2$.
+
+## References
+
+* Andrej Bauer, *Instance reducibility and Weihrauch degrees*, arXiv:2106.01734 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -578,8 +583,9 @@ private lemma firstNonzero_pos_exists :
 private lemma firstNonzero_map_range_pos {f : ℕ → ℕ} {N : ℕ}
     (h : 0 < firstNonzero ((List.range N).map f)) :
     ∃ m < N, f m = firstNonzero ((List.range N).map f) ∧ 0 < f m ∧ ∀ m' < m, f m' = 0 := by
-  obtain ⟨i, hi₁, hi₂, hi₃⟩ := firstNonzero_pos_exists h; have hiN : i.1 < N := by simpa using i.2
-  exact ⟨i.1, hiN, by simpa using hi₁, by simpa using hi₂,
+  obtain ⟨i, hi₁, hi₂, hi₃⟩ := firstNonzero_pos_exists h; have hiN : i.val < N := by
+    simpa using i.isLt
+  exact ⟨i.val, hiN, by simpa using hi₁, by simpa using hi₂,
     fun m' hm' ↦ by simpa using hi₃ ⟨m', by simp [Nat.lt_trans hm' hiN]⟩ hm'⟩
 
 private lemma firstNonzero_pos_of_exists {f : ℕ → ℕ} {N m : ℕ} (hm : m < N) (hpos : 0 < f m) :
@@ -926,7 +932,7 @@ theorem exists_papp_eq_of_isGδ_continuous {D : Set KleeneSecond} (hD : IsGδ D)
   let cyl (w : List ℕ) : Set KleeneSecond := {γ | prefixList γ.toSeq w.length = w}
   let ready (n : ℕ) (w : List ℕ) : Prop :=
     (cyl w ⊆ ⋂ m ≤ n, U m) ∧ ((⋂ m, U m) ∩ cyl w).Nonempty ∧
-      ∃ y : ℕ, ∀ x : ↥(⋂ m, U m), x.1 ∈ cyl w → (F x) n = y
+      ∃ y : ℕ, ∀ x : ↥(⋂ m, U m), x.val ∈ cyl w → (F x) n = y
   let αSeq (p : ℕ) : ℕ := match ofNat (List ℕ) p with
     | [] => 0 | n :: w => if h : ready n w then Classical.choose h.2.2 + 1 else 0
   have hval : ∀ (β : KleeneSecond) (hβ : β ∈ ⋂ m, U m) (n : ℕ),
@@ -945,7 +951,7 @@ theorem exists_papp_eq_of_isGδ_continuous {D : Set KleeneSecond} (hD : IsGδ D)
         ⟨β, hβ, by simp [cyl]⟩, (F ⟨β, hβ⟩) n, fun x hx ↦ by
           dsimp only [cyl] at hx; rw [length_prefixList] at hx
           change x ∈ (fun z : ↥(⋂ m, U m) ↦ (F z) n) ⁻¹' {(F ⟨β, hβ⟩) n}
-          rw [← hV_eq]; exact (hk x.1 hx).1⟩
+          rw [← hV_eq]; exact (hk x.val hx).1⟩
     refine baireOut_eq_some_of_all_pos ⟨k + 1, ?_⟩ fun j hj ↦ ?_
     · simp only [αSeq, ofNat_prefixCode, prefixList_consSeq_succ, hready_k, ↓reduceDIte]; omega
     · cases j with

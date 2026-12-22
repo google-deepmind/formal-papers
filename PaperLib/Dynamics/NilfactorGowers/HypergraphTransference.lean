@@ -193,16 +193,16 @@ theorem abs_expect_prod_mix_sub_one_le {N D T L : ℕ} [NeZero N] {η : ℝ} {ν
           ((N : ℝ) ^ D) - 1| ≤ η := by
     intro S
     let eS : Fin S.card ≃ S := (Fintype.equivFinOfCardEq (Fintype.card_coe S)).symm
-    let cS : Fin S.card → Fin D → ℤ := fun j a ↦ c (eS j).1 a
+    let cS : Fin S.card → Fin D → ℤ := fun j a ↦ c (eS j).val a
     have hprod_eq : ∀ x : Fin D → ZMod N,
         (∏ i ∈ S, ν (∑ a : Fin D, (c i a : ZMod N) * x a)) =
         ∏ j : Fin S.card, ν (∑ a : Fin D, (cS j a : ZMod N) * x a) := fun x ↦ by
       rw [← Finset.prod_attach S]
       exact (Fintype.prod_equiv eS _ _ fun _ ↦ rfl).symm
     simp_rw [hprod_eq]
-    exact hν S.card ((Finset.card_le_univ S).trans hcard) cS (fun j ↦ hnz (eS j).1)
-      (fun j a ↦ hcL (eS j).1 a)
-      (fun j₁ j₂ hne ↦ hlin (eS j₁).1 (eS j₂).1 fun heq ↦ hne (eS.injective (Subtype.ext heq)))
+    exact hν S.card ((Finset.card_le_univ S).trans hcard) cS (fun j ↦ hnz (eS j).val)
+      (fun j a ↦ hcL (eS j).val a)
+      (fun j₁ j₂ hne ↦ hlin (eS j₁).val (eS j₂).val fun heq ↦ hne (eS.injective (Subtype.ext heq)))
   have hrew :
       (∑ x : Fin D → ZMod N,
         ∏ i : ι, (w i * ν (∑ a : Fin D, (c i a : ZMod N) * x a) + (1 - w i))) /
@@ -416,7 +416,7 @@ theorem abs_boxAvg_mul_pow_le_boxNormPow {N d : ℕ} [NeZero N] (hd : 1 ≤ d)
     -- Separate coordinate `j0` from `Fin d → Bool → ZMod N`.
     let eCoord : (Fin d → Bool → ZMod N) ≃
         ((({i : Fin d // i ≠ j0} → Bool → ZMod N) × ZMod N) × ZMod N) :=
-      { toFun := fun y ↦ ((fun i ↦ y i.1, y j0 true), y j0 false)
+      { toFun := fun y ↦ ((fun i ↦ y i.val, y j0 true), y j0 false)
         invFun := fun p i b ↦
           if h : i = j0 then (bif b then p.1.2 else p.2) else p.1.1 ⟨i, h⟩ b
         left_inv := fun y ↦ by
@@ -426,7 +426,7 @@ theorem abs_boxAvg_mul_pow_le_boxNormPow {N d : ℕ} [NeZero N] (hd : 1 ≤ d)
           · simp [h]
         right_inv := fun ⟨⟨rest, t⟩, f⟩ ↦ by
           refine Prod.ext (Prod.ext ?_ (by simp)) (by simp)
-          ext i b; simp [i.2] }
+          ext i b; simp [i.property] }
     let S := ({i : Fin d // i ≠ j0} → Bool → ZMod N) × ZMod N
     have hcardS : (Fintype.card S : ℝ) = (N : ℝ) ^ (2 * d - 1) := by
       have hcard_sub : Fintype.card {i : Fin d // i ≠ j0} = d - 1 := by
@@ -532,7 +532,7 @@ theorem abs_boxAvg_mul_pow_le_boxNormPow {N d : ℕ} [NeZero N] (hd : 1 ≤ d)
       -- Map `(rest, x₁, x₀)` via `eCoord.symm ((rest, x₁), x₀)`!
       let eSplit : (Fin d → Bool → ZMod N) ≃
           ({i : Fin d // i ≠ j0} → Bool → ZMod N) × ZMod N × ZMod N :=
-        { toFun := fun y ↦ (fun i ↦ y i.1, y j0 true, y j0 false)
+        { toFun := fun y ↦ (fun i ↦ y i.val, y j0 true, y j0 false)
           invFun := fun p i b ↦
             if h : i = j0 then (bif b then p.2.1 else p.2.2) else p.1 ⟨i, h⟩ b
           left_inv := fun y ↦ by
@@ -542,7 +542,7 @@ theorem abs_boxAvg_mul_pow_le_boxNormPow {N d : ℕ} [NeZero N] (hd : 1 ≤ d)
             · simp [h]
           right_inv := fun ⟨rest, t, f⟩ ↦ by
             refine Prod.ext ?_ (Prod.ext (by simp) (by simp))
-            ext i b; simp [i.2] }
+            ext i b; simp [i.property] }
       -- Split `boxCubes d (ℓ + 1)` into `ω j0 = false` and `ω j0 = true`.
       have hcube_split : ∀ (g : (Fin d → Bool) → ℝ),
           (∏ ω ∈ boxCubes d (ℓ + 1), g ω) =
@@ -770,25 +770,25 @@ theorem boxNormPow_sum_sub_one_le {N d D T L : ℕ} [NeZero N] {η : ℝ} {ν : 
     let eS : Fin S.card ≃ S := (Fintype.equivFinOfCardEq (Fintype.card_coe S)).symm
     let c : Fin S.card → Fin (2 * d) → ℤ := fun j a ↦
       let p := eVar.symm a
-      if (eS j).1 p.1 = p.2 then 1 else 0
+      if (eS j).val p.1 = p.2 then 1 else 0
     have ht : S.card ≤ 2 ^ d := by
       calc S.card ≤ Fintype.card (Fin d → Bool) := Finset.card_le_univ S
         _ = 2 ^ d := by rw [Fintype.card_fun, Fintype.card_bool, Fintype.card_fin]
     have hnz : ∀ j, ∃ a, c j a ≠ 0 := by
       intro j
       let i0 : Fin d := ⟨0, hd⟩
-      refine ⟨eVar (i0, (eS j).1 i0), ?_⟩
+      refine ⟨eVar (i0, (eS j).val i0), ?_⟩
       simp [c]
     have hcL : ∀ j a, |c j a| ≤ (1 : ℕ) := by
       intro j a; dsimp [c]; split_ifs <;> norm_num
     have hlin : ∀ j₁ j₂, j₁ ≠ j₂ → ∃ a b, c j₁ a * c j₂ b ≠ c j₁ b * c j₂ a := by
       intro j₁ j₂ hne
-      have hfun_ne : (eS j₁).1 ≠ (eS j₂).1 := fun h ↦ hne (eS.injective (Subtype.ext h))
-      obtain ⟨i, hi⟩ : ∃ i : Fin d, (eS j₁).1 i ≠ (eS j₂).1 i := by
+      have hfun_ne : (eS j₁).val ≠ (eS j₂).val := fun h ↦ hne (eS.injective (Subtype.ext h))
+      obtain ⟨i, hi⟩ : ∃ i : Fin d, (eS j₁).val i ≠ (eS j₂).val i := by
         by_contra hall
         push Not at hall
         exact hfun_ne (funext hall)
-      refine ⟨eVar (i, (eS j₁).1 i), eVar (i, (eS j₂).1 i), ?_⟩
+      refine ⟨eVar (i, (eS j₁).val i), eVar (i, (eS j₂).val i), ?_⟩
       simp [c, hi, hi.symm]
     have hmain := hν' S.card ht c hnz hcL hlin
     let eY : (Fin d → Bool → ZMod N) ≃ (Fin (2 * d) → ZMod N) :=
@@ -808,7 +808,7 @@ theorem boxNormPow_sum_sub_one_le {N d D T L : ℕ} [NeZero N] {η : ℝ} {ν : 
       rw [← Equiv.sum_comp eVar, Fintype.sum_prod_type]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       rw [Fintype.sum_bool]
-      cases h : (eS j).1 i <;> simp [c, eY, h]
+      cases h : (eS j).val i <;> simp [c, eY, h]
     rw [hsum_eq]
     exact hmain
   have hrew :
@@ -1297,7 +1297,7 @@ theorem boxAvg_comp_sum {N d : ℕ} [NeZero N] (hd : 1 ≤ d) (F : ZMod N → �
   let i0 : Fin d := ⟨0, hd⟩
   have hNpos : (0 : ℝ) < (N : ℝ) := Nat.cast_pos.mpr (NeZero.pos N)
   let e : (Fin d → ZMod N) ≃ (ZMod N × ({i : Fin d // i ≠ i0} → ZMod N)) :=
-    { toFun := fun y ↦ (∑ i : Fin d, y i, fun i ↦ y i.1)
+    { toFun := fun y ↦ (∑ i : Fin d, y i, fun i ↦ y i.val)
       invFun := fun p j ↦
         if h : j = i0 then p.1 - ∑ i : {i : Fin d // i ≠ i0}, p.2 i else p.2 ⟨j, h⟩
       left_inv := fun y ↦ by
@@ -1306,13 +1306,13 @@ theorem boxAvg_comp_sum {N d : ℕ} [NeZero N] (hd : 1 ≤ d) (F : ZMod N → �
         · subst h
           simp only [↓reduceDIte]
           have hsplit := Finset.add_sum_erase Finset.univ y (Finset.mem_univ i0)
-          have hsub : (∑ i : {i : Fin d // i ≠ i0}, y i.1) =
+          have hsub : (∑ i : {i : Fin d // i ≠ i0}, y i.val) =
               ∑ i ∈ Finset.univ.erase i0, y i :=
             (Finset.sum_subtype (Finset.univ.erase i0) (by intro x; simp) y).symm
           rw [hsub, ← hsplit, add_sub_cancel_right]
         · simp [h]
       right_inv := fun ⟨z, rest⟩ ↦ by
-        refine Prod.ext ?_ (by ext i; simp [i.2])
+        refine Prod.ext ?_ (by ext i; simp [i.property])
         dsimp only
         have hsplit := Finset.add_sum_erase Finset.univ
           (fun j : Fin d ↦ if h : j = i0 then z - ∑ i : {i : Fin d // i ≠ i0}, rest i
@@ -1326,7 +1326,7 @@ theorem boxAvg_comp_sum {N d : ℕ} [NeZero N] (hd : 1 ≤ d) (F : ZMod N → �
             (by intro x; simp)
             (fun j ↦ if h : j = i0 then z - ∑ i : {i : Fin d // i ≠ i0}, rest i
               else rest ⟨j, h⟩)]
-          refine Finset.sum_congr rfl fun i _ ↦ by simp [i.2]
+          refine Finset.sum_congr rfl fun i _ ↦ by simp [i.property]
         rw [hsub, sub_add_cancel] }
   unfold boxAvg zmodAvgGF
   have hsum :

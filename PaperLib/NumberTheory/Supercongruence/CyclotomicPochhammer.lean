@@ -56,6 +56,11 @@ base-change descent used in supercongruence proofs:
   `NumberTheory.monicAdjoinToRat_injective`, `NumberTheory.monicAdjoin_dvd_of_dvd`,
   `NumberTheory.monicAdjoin_pow_dvd_of_dvd`:
   base-change injectivity and divisibility descent for monic extensions of $\mathbb{Z}_{(p)}$.
+
+## References
+
+* Victor J. W. Guo, Ji-Cai Liu, Michael J. Schlosser, *An extension of a supercongruence of Long
+  and Ramakrishna*, arXiv:2012.13672 (2020) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -246,9 +251,9 @@ theorem pLocalSubring_isUnit_iff {p : ℕ} [hp : Fact p.Prime] {x : pLocalSubrin
     refine ⟨left_ne_zero_of_mul_eq_one hmul, fun hpdvd ↦ ?_⟩
     set a : ℚ := ((u : pLocalSubring p) : ℚ)
     set b : ℚ := (((u⁻¹ : Units (pLocalSubring p)) : pLocalSubring p) : ℚ)
-    have haDen : a.den.Coprime p := isModIntegral_iff.mp (u : pLocalSubring p).2
+    have haDen : a.den.Coprime p := isModIntegral_iff.mp (u : pLocalSubring p).property
     have hbDen : b.den.Coprime p :=
-      isModIntegral_iff.mp ((u⁻¹ : Units (pLocalSubring p)) : pLocalSubring p).2
+      isModIntegral_iff.mp ((u⁻¹ : Units (pLocalSubring p)) : pLocalSubring p).property
     have hCrossQ : (a.num : ℚ) * (b.num : ℚ) = (a.den : ℚ) * (b.den : ℚ) := by
       have ha0 : (a.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr a.den_ne_zero
       have hb0 : (b.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr b.den_ne_zero
@@ -310,8 +315,8 @@ theorem pLocalSubring_isUnit_of_dvd_sub {p : ℕ} [hp : Fact p.Prime] {u x : pLo
     have hpDvdProdNat : p ∣ b.num.natAbs * (a.den * c.den) := by
       have hNat := Int.natCast_dvd.mp hpDvdProdZ
       simpa [Int.natAbs_mul] using hNat
-    have haDen : a.den.Coprime p := isModIntegral_iff.mp x.2
-    have hcDen : c.den.Coprime p := isModIntegral_iff.mp z.2
+    have haDen : a.den.Coprime p := isModIntegral_iff.mp x.property
+    have hcDen : c.den.Coprime p := isModIntegral_iff.mp z.property
     rcases hp.out.dvd_mul.mp hpDvdProdNat with hpb | hpac
     · exact huNotDvd (Int.natCast_dvd.mpr hpb)
     · rcases hp.out.dvd_mul.mp hpac with hpa | hpc
@@ -340,13 +345,13 @@ theorem pLocalSubring_pow_dvd_iff {p m : ℕ} {x y : pLocalSubring p} :
       conv_lhs => rw [← num_div_den (z : ℚ)]
       push_cast
       ring
-    have hzCop : (z : ℚ).den.Coprime (p ^ m) := (isModIntegral_iff.mp z.2).pow_right m
+    have hzCop : (z : ℚ).den.Coprime (p ^ m) := (isModIntegral_iff.mp z.property).pow_right m
     have hPair := isModIntegral_and_dvd_num_of_eq_div (z : ℚ).den_ne_zero hzCop hDiv
     exact qModEq_iff.mpr ⟨isModIntegral_iff.mp hPair.1, hPair.2 (dvd_mul_right _ _)⟩
   · intro h
     obtain ⟨_, k, hk⟩ := qModEq_iff.mp h
     set r : ℚ := (x : ℚ) - (y : ℚ)
-    have hrInt : r.den.Coprime p := isModIntegral_iff.mp (x - y).2
+    have hrInt : r.den.Coprime p := isModIntegral_iff.mp (x - y).property
     have hqInt : IsModIntegral p ((k : ℚ) / (r.den : ℚ)) :=
       (isModIntegral_and_dvd_num_of_eq_div r.den_ne_zero hrInt rfl).1
     refine ⟨⟨(k : ℚ) / (r.den : ℚ), mem_pLocalSubring_iff.mpr hqInt⟩, ?_⟩

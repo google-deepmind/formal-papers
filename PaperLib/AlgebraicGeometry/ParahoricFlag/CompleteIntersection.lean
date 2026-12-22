@@ -127,31 +127,13 @@ theorem satisfiesSerreR_one_polynomial {A : Type u} [CommRing A]
     (IsLocalization.algEquiv p.primeCompl (Localization.AtPrime pS)
       (Localization.AtPrime p)).toRingEquiv
 
-/-- Localization preserves Serre's `(R₁)`. -/
-theorem satisfiesSerreR_one_of_isLocalization {A B : Type u} [CommRing A] [CommRing B]
-    [Algebra A B] (M : Submonoid A) [IsLocalization M B]
-    (hR : Ring.SatisfiesSerreR 1 A) : Ring.SatisfiesSerreR 1 B := by
-  rw [Ring.satisfiesSerreR_iff] at hR ⊢
-  intro p hp hht
-  let q := p.under A
-  have hq_ht : q.height ≤ 1 := by
-    rw [IsLocalization.height_under M p]
-    exact hht
-  have _ : IsRegularLocalRing (Localization.AtPrime q) := hR q hq_ht
-  have _ : IsLocalization q.primeCompl (Localization.AtPrime p) :=
-    IsLocalization.isLocalization_isLocalization_atPrime_isLocalization (M := M)
-      (Localization.AtPrime p) p
-  exact IsRegularLocalRing.of_ringEquiv
-    (IsLocalization.algEquiv q.primeCompl (Localization.AtPrime q)
-      (Localization.AtPrime p)).toRingEquiv
-
 /-- Ring isomorphisms preserve Serre's `(R₁)`. -/
 theorem satisfiesSerreR_one_of_ringEquiv {A B : Type u} [CommRing A] [CommRing B]
     (e : A ≃+* B)
     (hR : Ring.SatisfiesSerreR 1 A) : Ring.SatisfiesSerreR 1 B := by
   rw [Ring.satisfiesSerreR_iff] at hR ⊢
   intro q hq hqht
-  let q' := q.map e.symm
+  let q' := q.map (e.symm : B →+* A)
   have _ : q'.IsPrime := Ideal.map_isPrime_of_equiv e.symm
   have hq'ht : q'.height ≤ 1 := by
     rw [e.symm.height_map]
@@ -179,9 +161,11 @@ noncomputable def coneAwayEquivLaurent {M : ℕ}
     (I : HomogeneousIdeal (homogeneousSubmodule (Fin (M + 1)) k)) (i : Fin (M + 1)) :
     Localization.Away (Ideal.Quotient.mk I.toIdeal (X i)) ≃ₐ[k]
       Localization.Away (Polynomial.X :
-        Polynomial (MvPolynomial (Fin M) k ⧸ I.toIdeal.map (TauCeti.dehomogenize i))) := by
+        Polynomial (MvPolynomial (Fin M) k ⧸
+          I.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := k) i)))) := by
   let S := MvPolynomial (Fin (M + 1)) k ⧸ I.toIdeal
-  let Ai := MvPolynomial (Fin M) k ⧸ I.toIdeal.map (TauCeti.dehomogenize i)
+  let Ai := MvPolynomial (Fin M) k ⧸
+    I.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := k) i))
   let L := Localization.Away (Polynomial.X : Polynomial Ai)
   let T : L := algebraMap (Polynomial Ai) L Polynomial.X
   have hT_unit : IsUnit T := IsLocalization.Away.algebraMap_isUnit Polynomial.X
@@ -213,8 +197,11 @@ noncomputable def coneAwayEquivLaurent {M : ℕ}
     refine Finset.sum_eq_zero fun d _ => ?_
     have hpd : homogeneousComponent d p ∈ I.toIdeal :=
       homogeneousComponent_mem_of_mem I.isHomogeneous hp d
+    have hmem : TauCeti.dehomogenize (R := k) i (homogeneousComponent d p) ∈
+        I.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := k) i)) :=
+      Ideal.mem_map_of_mem (RingHomClass.toRingHom (TauCeti.dehomogenize (R := k) i)) hpd
     rw [hφ₀_hom d _ (homogeneousComponent_isHomogeneous d p),
-      Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_map_of_mem _ hpd), map_zero, mul_zero]
+      Ideal.Quotient.eq_zero_iff_mem.mpr hmem, map_zero, mul_zero]
   let φS : S →ₐ[k] L := Ideal.Quotient.liftₐ I.toIdeal φ₀ hφ₀_ker
   have hφS_Xi : IsUnit (φS (Ideal.Quotient.mk I.toIdeal (X i))) := by
     change IsUnit (φ₀ (X i))
@@ -305,7 +292,8 @@ theorem coneAwayEquivLaurent_algebraMap_mk_X {M : ℕ}
     (I : HomogeneousIdeal (homogeneousSubmodule (Fin (M + 1)) k)) (i : Fin (M + 1)) :
     coneAwayEquivLaurent I i
         (algebraMap _ _ (Ideal.Quotient.mk I.toIdeal (X i))) =
-      algebraMap (Polynomial (MvPolynomial (Fin M) k ⧸ I.toIdeal.map (TauCeti.dehomogenize i))) _
+      algebraMap (Polynomial (MvPolynomial (Fin M) k ⧸
+        I.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := k) i)))) _
         Polynomial.X := by
   unfold coneAwayEquivLaurent
   rw [AlgEquiv.ofAlgHom_apply, IsLocalization.Away.liftAlgHom_apply, IsLocalization.Away.lift_eq]
@@ -318,7 +306,8 @@ theorem ringKrullDim_cone_le {M d : ℕ}
     (I : HomogeneousIdeal (homogeneousSubmodule (Fin (M + 1)) k))
     (hle : I.toIdeal ≤ idealOfVars (Fin (M + 1)) k)
     (hdim : ∀ i : Fin (M + 1),
-      ringKrullDim (MvPolynomial (Fin M) k ⧸ I.toIdeal.map (TauCeti.dehomogenize i)) ≤ d) :
+      ringKrullDim (MvPolynomial (Fin M) k ⧸
+        I.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := k) i))) ≤ d) :
     ringKrullDim (MvPolynomial (Fin (M + 1)) k ⧸ I.toIdeal) ≤ (d + 1 : ℕ) := by
   let S := MvPolynomial (Fin (M + 1)) k ⧸ I.toIdeal
   have _ : Algebra.FiniteType k S := Algebra.FiniteType.of_surjective
@@ -344,7 +333,8 @@ theorem ringKrullDim_cone_le {M d : ℕ}
   have haway_dim : ∀ i : Fin (M + 1),
       ringKrullDim (Localization.Away (Ideal.Quotient.mk I.toIdeal (X i))) ≤ (d + 1 : ℕ) := by
     intro i
-    let Ai := MvPolynomial (Fin M) k ⧸ I.toIdeal.map (TauCeti.dehomogenize i)
+    let Ai := MvPolynomial (Fin M) k ⧸
+      I.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := k) i))
     have _ : IsNoetherianRing Ai := inferInstance
     rw [ringKrullDim_eq_of_ringEquiv (coneAwayEquivLaurent I i).toRingEquiv]
     have hmono : Monotone (PrimeSpectrum.comap (algebraMap (Polynomial Ai)
@@ -397,25 +387,25 @@ theorem ringKrullDim_cone_le {M d : ℕ}
     let c' : LTSeries (PrimeSpectrum B) :=
       { length := c.length
         toFun := fun j =>
-          if hj : j.1 < c.length then
-            ⟨(c ⟨j.1, by omega⟩).asIdeal.map (algebraMap S B),
-              IsLocalization.isPrime_of_isPrime_disjoint _ B _ (c ⟨j.1, by omega⟩).isPrime
-                (hdisj ⟨j.1, hj⟩)⟩
+          if hj : j.val < c.length then
+            ⟨(c ⟨j.val, by omega⟩).asIdeal.map (algebraMap S B),
+              IsLocalization.isPrime_of_isPrime_disjoint _ B _ (c ⟨j.val, by omega⟩).isPrime
+                (hdisj ⟨j.val, hj⟩)⟩
           else ⟨mB, hmB_max.isPrime⟩
         step := fun j => by
-          simp only [Fin.val_castSucc, j.2, ↓reduceDIte]
-          by_cases hj' : j.1 + 1 < c.length
+          simp only [Fin.val_castSucc, j.isLt, ↓reduceDIte]
+          by_cases hj' : j.val + 1 < c.length
           · simp only [Fin.val_succ, hj', ↓reduceDIte]
             change (c j.castSucc).asIdeal.map (algebraMap S B) <
-              (c ⟨j.1 + 1, by omega⟩).asIdeal.map (algebraMap S B)
+              (c ⟨j.val + 1, by omega⟩).asIdeal.map (algebraMap S B)
             refine lt_of_le_of_ne (Ideal.map_mono (c.strictMono (by
               simp [Fin.lt_def])).le) fun heq => ?_
             have hu := congrArg (Ideal.under S) heq
             rw [IsLocalization.under_map_of_isPrime_disjoint (.powers _) B
                 (c j.castSucc).isPrime (hdisj j),
               IsLocalization.under_map_of_isPrime_disjoint (.powers _) B
-                (c ⟨j.1 + 1, by omega⟩).isPrime (hdisj ⟨j.1 + 1, hj'⟩)] at hu
-            exact (c.strictMono (show j.castSucc < ⟨j.1 + 1, by omega⟩ by
+                (c ⟨j.val + 1, by omega⟩).isPrime (hdisj ⟨j.val + 1, hj'⟩)] at hu
+            exact (c.strictMono (show j.castSucc < ⟨j.val + 1, by omega⟩ by
               simp [Fin.lt_def])).ne (PrimeSpectrum.ext hu)
           · simp only [Fin.val_succ, hj', ↓reduceDIte]
             have hle_last : (c j.castSucc).asIdeal ≤ (c ⟨c.length - 1, by omega⟩).asIdeal :=
@@ -492,13 +482,15 @@ private theorem eq_zero_of_mul_eq_zero_of_graded_zero_unit {S : Type u} [CommRin
     · rw [map_sum, Finset.sum_eq_single e]
       · have hmem : (DirectSum.decompose 𝒜 s 0 : S) * (DirectSum.decompose 𝒜 x e : S) ∈
             𝒜 (0 + e) :=
-          SetLike.mul_mem_graded (DirectSum.decompose 𝒜 s 0).2 (DirectSum.decompose 𝒜 x e).2
+          SetLike.mul_mem_graded (DirectSum.decompose 𝒜 s 0).property
+              (DirectSum.decompose 𝒜 x e).property
         rw [zero_add] at hmem
         rw [GradedRing.proj_apply, DirectSum.decompose_of_mem_same 𝒜 hmem]
       · intro b _ hbe
         have hmem : (DirectSum.decompose 𝒜 s 0 : S) * (DirectSum.decompose 𝒜 x b : S) ∈
             𝒜 (0 + b) :=
-          SetLike.mul_mem_graded (DirectSum.decompose 𝒜 s 0).2 (DirectSum.decompose 𝒜 x b).2
+          SetLike.mul_mem_graded (DirectSum.decompose 𝒜 s 0).property
+              (DirectSum.decompose 𝒜 x b).property
         rw [zero_add] at hmem
         rw [GradedRing.proj_apply, DirectSum.decompose_of_mem_ne 𝒜 hmem hbe]
       · intro he_not; exact absurd he_mem he_not
@@ -507,7 +499,8 @@ private theorem eq_zero_of_mul_eq_zero_of_graded_zero_unit {S : Type u} [CommRin
       refine Finset.sum_eq_zero fun b hb => ?_
       have hmem : (DirectSum.decompose 𝒜 s a : S) * (DirectSum.decompose 𝒜 x b : S) ∈
           𝒜 (a + b) :=
-        SetLike.mul_mem_graded (DirectSum.decompose 𝒜 s a).2 (DirectSum.decompose 𝒜 x b).2
+        SetLike.mul_mem_graded (DirectSum.decompose 𝒜 s a).property
+            (DirectSum.decompose 𝒜 x b).property
       have hne : a + b ≠ e := by have := he_min b hb; omega
       rw [GradedRing.proj_apply, DirectSum.decompose_of_mem_ne 𝒜 hmem hne]
     · intro h0_not; exact absurd h0_mem h0_not
@@ -539,7 +532,7 @@ theorem eq_zero_of_mul_eq_zero_of_notMem_span_mk_X {M : ℕ}
     · have hmem : (DirectSum.decompose I.quotientGrading s d : S) ∈
           HomogeneousIdeal.irrelevant I.quotientGrading := by
         rw [HomogeneousIdeal.mem_irrelevant_iff, GradedRing.proj_apply,
-          DirectSum.decompose_of_mem_ne _ (DirectSum.decompose I.quotientGrading s d).2 hd]
+          DirectSum.decompose_of_mem_ne _ (DirectSum.decompose I.quotientGrading s d).property hd]
       exact I.irrelevant_le_span_range_mk_X hmem
   exact eq_zero_of_mul_eq_zero_of_graded_zero_unit I.quotientGrading
     I.surjective_algebraMap_quotientGrading_zero hs0_ne hsx
@@ -554,10 +547,12 @@ theorem completeIntersection_properties {M d : ℕ} (hd : 2 ≤ d) (hdM : d ≤ 
     (I : HomogeneousIdeal (homogeneousSubmodule (Fin (M + 1)) k))
     (hI : I.toIdeal = Ideal.span (Set.range fs))
     (hdim : ∀ i : Fin (M + 1),
-      ringKrullDim (MvPolynomial (Fin M) k ⧸ I.toIdeal.map (TauCeti.dehomogenize i)) ≤ d)
+      ringKrullDim (MvPolynomial (Fin M) k ⧸
+        I.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := k) i))) ≤ d)
     (hR1 : ∀ i : Fin (M + 1),
       Ring.SatisfiesSerreR 1
-        (MvPolynomial (Fin M) k ⧸ I.toIdeal.map (TauCeti.dehomogenize i))) :
+        (MvPolynomial (Fin M) k ⧸
+          I.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := k) i)))) :
     (Proj I.quotientGrading).IsProjectiveOver k ∧
       TauCeti.AlgebraicGeometry.IsNormalScheme (Proj I.quotientGrading) ∧
       (Proj I.quotientGrading).IsCohenMacaulay ∧
@@ -579,37 +574,50 @@ theorem completeIntersection_properties {M d : ℕ} (hd : 2 ≤ d) (hdM : d ≤ 
   have hS_dim : ringKrullDim S ≤ (d + 1 : ℕ) := ringKrullDim_cone_le I hI_le hdim
   -- Presentation of each chart `A_i` by `M` variables and `M - d` relations
   let Pchart (i : Fin (M + 1)) :
-      Algebra.Presentation k (MvPolynomial (Fin M) k ⧸ I.toIdeal.map (TauCeti.dehomogenize i))
+      Algebra.Presentation k (MvPolynomial (Fin M) k ⧸
+        I.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := k) i)))
         (Fin M) (Fin (M - d)) :=
     { __ := Algebra.Generators.ofSurjective
-        (fun j : Fin M => Ideal.Quotient.mk (I.toIdeal.map (TauCeti.dehomogenize i)) (X j))
+        (fun j : Fin M => Ideal.Quotient.mk
+          (I.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := k) i))) (X j))
         (by
           have heq : (aeval (fun j : Fin M =>
-              Ideal.Quotient.mk (I.toIdeal.map (TauCeti.dehomogenize i)) (X j))) =
-              Ideal.Quotient.mkₐ k (I.toIdeal.map (TauCeti.dehomogenize i)) := by
+              Ideal.Quotient.mk
+                (I.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := k) i)))
+                (X j))) =
+              Ideal.Quotient.mkₐ k
+                (I.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := k) i))) := by
             ext j; simp
           rw [heq]
           exact Ideal.Quotient.mk_surjective)
       relation := fun j => TauCeti.dehomogenize i (fs j)
       span_range_relation_eq_ker := by
         have heq : (aeval (fun j : Fin M =>
-            Ideal.Quotient.mk (I.toIdeal.map (TauCeti.dehomogenize i)) (X j))) =
-            Ideal.Quotient.mkₐ k (I.toIdeal.map (TauCeti.dehomogenize i)) := by
+            Ideal.Quotient.mk
+              (I.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := k) i)))
+              (X j))) =
+            Ideal.Quotient.mkₐ k
+              (I.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := k) i))) := by
           ext j; simp
         rw [Algebra.Generators.ker_eq_ker_aeval_val]
         change Ideal.span (Set.range (TauCeti.dehomogenize i ∘ fs)) =
           RingHom.ker (aeval (fun j : Fin M =>
-            Ideal.Quotient.mk (I.toIdeal.map (TauCeti.dehomogenize i)) (X j))).toRingHom
+            Ideal.Quotient.mk
+              (I.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := k) i)))
+              (X j))).toRingHom
         rw [heq]
         change Ideal.span (Set.range (TauCeti.dehomogenize i ∘ fs)) =
-          RingHom.ker (Ideal.Quotient.mk (I.toIdeal.map (TauCeti.dehomogenize i)))
-        rw [Ideal.mk_ker, hI, Ideal.map_span, ← Set.range_comp] }
+          RingHom.ker (Ideal.Quotient.mk
+            (I.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := k) i))))
+        rw [Ideal.mk_ker, hI, Ideal.map_span, ← Set.range_comp]
+        rfl }
   have hPchart_dim : ∀ i, (Pchart i).dimension = d := fun i => by
     simp only [Algebra.Presentation.dimension, Nat.card_fin]
     omega
   have hchart_CM : ∀ i : Fin (M + 1),
       TauCeti.Ring.IsCohenMacaulay
-        (MvPolynomial (Fin M) k ⧸ I.toIdeal.map (TauCeti.dehomogenize i)) := fun i => by
+        (MvPolynomial (Fin M) k ⧸
+          I.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := k) i))) := fun i => by
     refine TauCeti.Ring.isCohenMacaulay_iff_forall_localization.mpr fun p _ => ?_
     exact (Pchart i).isCohenMacaulay_localization (by simp)
       (by rw [hPchart_dim i]; exact hdim i) p
@@ -677,18 +685,19 @@ theorem completeIntersection_properties {M d : ℕ} (hd : 2 ≤ d) (hdM : d ≤ 
       (Ideal.disjoint_powers_iff_notMem _ hp.isRadical).mpr hi
     have hB_R1 : Ring.SatisfiesSerreR 1 B := by
       let LP := Localization.Away (Polynomial.X :
-        Polynomial (MvPolynomial (Fin M) k ⧸ I.toIdeal.map (TauCeti.dehomogenize i)))
+        Polynomial (MvPolynomial (Fin M) k ⧸
+          I.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := k) i))))
       have _ : IsNoetherianRing LP :=
         IsLocalization.isNoetherianRing
           (.powers (Polynomial.X :
-            Polynomial (MvPolynomial (Fin M) k ⧸ I.toIdeal.map (TauCeti.dehomogenize i))))
+            Polynomial (MvPolynomial (Fin M) k ⧸
+              I.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := k) i)))))
           LP inferInstance
       have _ : IsNoetherianRing B :=
         IsLocalization.isNoetherianRing (.powers (Ideal.Quotient.mk I.toIdeal (X i))) B
           inferInstance
       exact satisfiesSerreR_one_of_ringEquiv (coneAwayEquivLaurent I i).symm.toRingEquiv
-        (satisfiesSerreR_one_of_isLocalization (.powers Polynomial.X)
-          (satisfiesSerreR_one_polynomial (hR1 i)))
+        ((satisfiesSerreR_one_polynomial (hR1 i)).localization (.powers Polynomial.X) _)
     let pB := p.map (algebraMap S B)
     have _ : pB.IsPrime := IsLocalization.isPrime_of_isPrime_disjoint _ B p hp hdisj
     have hpB_ht : pB.height ≤ 1 := by
@@ -757,13 +766,17 @@ theorem completeIntersection_properties {M d : ℕ} (hd : 2 ≤ d) (hdM : d ≤ 
     rw [TauCeti.AlgebraicGeometry.isNormalScheme_iff_openCover 𝒰]
     intro i
     have hS2_i : Module.SatisfiesSerreS 2
-        (MvPolynomial (Fin M) k ⧸ I.toIdeal.map (TauCeti.dehomogenize i))
-        (MvPolynomial (Fin M) k ⧸ I.toIdeal.map (TauCeti.dehomogenize i)) :=
+        (MvPolynomial (Fin M) k ⧸
+          I.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := k) i)))
+        (MvPolynomial (Fin M) k ⧸
+          I.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := k) i))) :=
       (TauCeti.Ring.isCohenMacaulay_iff_forall_satisfiesSerreS.mp (hchart_CM i)) 2
     have hnorm_Ai : TauCeti.AlgebraicGeometry.IsNormalScheme (Scheme.Spec.obj (Opposite.op (.of
-        (MvPolynomial (Fin M) k ⧸ I.toIdeal.map (TauCeti.dehomogenize i))))) := by
+        (MvPolynomial (Fin M) k ⧸
+          I.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := k) i)))))) := by
       change TauCeti.AlgebraicGeometry.IsNormalScheme (Spec (.of
-        (MvPolynomial (Fin M) k ⧸ I.toIdeal.map (TauCeti.dehomogenize i))))
+        (MvPolynomial (Fin M) k ⧸
+          I.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := k) i)))))
       rw [TauCeti.AlgebraicGeometry.isNormalScheme_Spec_iff_forall_localization]
       exact (
   TauCeti.forall_isDomain_and_isIntegrallyClosed_iff_satisfiesSerreR_one_and_satisfiesSerreS_two
@@ -811,18 +824,22 @@ theorem completeIntersection_properties {M d : ℕ} (hd : 2 ≤ d) (hdM : d ≤ 
         rw [mul_one] at hn
         exact hi_ne (eq_zero_of_pow_eq_zero hn)
       have hnt_Ai : Nontrivial
-          (MvPolynomial (Fin M) k ⧸ I.toIdeal.map (TauCeti.dehomogenize i)) := by
+          (MvPolynomial (Fin M) k ⧸
+            I.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := k) i))) := by
         by_contra hsub
         rw [not_nontrivial_iff_subsingleton] at hsub
         have _ : Subsingleton (Localization.Away (Polynomial.X :
-            Polynomial (MvPolynomial (Fin M) k ⧸ I.toIdeal.map (TauCeti.dehomogenize i)))) :=
+            Polynomial (MvPolynomial (Fin M) k ⧸
+              I.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := k) i))))) :=
           inferInstance
         exact not_subsingleton_iff_nontrivial.mpr hnt_B
           ((coneAwayEquivLaurent I i).toEquiv.subsingleton)
       obtain ⟨m, hm⟩ := Ideal.exists_maximal
-        (MvPolynomial (Fin M) k ⧸ I.toIdeal.map (TauCeti.dehomogenize i))
+        (MvPolynomial (Fin M) k ⧸
+          I.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := k) i)))
       have hm_ht : (d : WithBot ℕ∞) ≤
-          ringKrullDim (MvPolynomial (Fin M) k ⧸ I.toIdeal.map (TauCeti.dehomogenize i)) := by
+          ringKrullDim (MvPolynomial (Fin M) k ⧸
+            I.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := k) i))) := by
         have h1 := (Pchart i).dimension_le_height_of_isMaximal m
         rw [hPchart_dim i] at h1
         exact (WithBot.coe_le_coe.mpr h1).trans Ideal.height_le_ringKrullDim_of_isPrime
@@ -832,7 +849,8 @@ theorem completeIntersection_properties {M d : ℕ} (hd : 2 ≤ d) (hdM : d ≤ 
       have hle := hopen.base_open.isInducing.topologicalKrullDim_le
       have hspec : topologicalKrullDim
           (Spec (.of (Away I.quotientGrading (Ideal.Quotient.mk I.toIdeal (X i))))) =
-          ringKrullDim (MvPolynomial (Fin M) k ⧸ I.toIdeal.map (TauCeti.dehomogenize i)) := by
+          ringKrullDim (MvPolynomial (Fin M) k ⧸
+            I.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := k) i))) := by
         change topologicalKrullDim (PrimeSpectrum _) = _
         rw [PrimeSpectrum.topologicalKrullDim_eq_ringKrullDim,
           ringKrullDim_eq_of_ringEquiv (I.awayEquivDehomogenize i).toRingEquiv]

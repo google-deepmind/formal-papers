@@ -52,6 +52,11 @@ bounded span-1 i.i.d. integer sums, and specializes it to discrete uniform sums 
 * `ProbabilityTheory.not_satisfiesShiftedLatticeLocalCLT_zero`,
   `ProbabilityTheory.not_satisfiesShiftedLatticeLocalCLT_parity_walk`,
   `ProbabilityTheory.exists_satisfiesShiftedLatticeLocalCLTWith_nontrivial`
+
+## References
+
+* Cosmin Pohoata, Dmitriy Zakharov, *On the number of high-dimensional partitions*,
+  arXiv:2112.02436 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -189,7 +194,7 @@ private lemma tendsto_pow_exp_of_tendsto_mul_sub_one' {z : ℕ → ℂ} {w : ℂ
   filter_upwards [hz_norm.eventually (gt_mem_nhds (show (0 : ℝ) < 1 / 2 by norm_num))] with n hn
   have hzne : z n ≠ 0 := by intro h0; rw [h0, zero_sub, norm_neg, norm_one] at hn; linarith
   change Complex.exp ((n : ℂ) * Complex.log (z n)) = z n ^ n
-  rw [Complex.exp_nat_mul, Complex.exp_log hzne]
+  rw [Complex.exp_natCast_mul, Complex.exp_log hzne]
 
 /-! ### Shifted Quantitative Lattice Discrepancy Bound -/
 
@@ -1015,7 +1020,7 @@ theorem satisfiesShiftedLatticeLocalCLTWith_infinitePi_of_bounded
       refine hsum.congr fun n ↦ ?_
       push_cast; ring
     refine (tendsto_pow_exp_of_tendsto_mul_sub_one' hmul_lim).congr fun n ↦ ?_
-    rw [hchar_eq n (s / Real.sqrt (n : ℝ)), mul_pow, ← Complex.exp_nat_mul]
+    rw [hchar_eq n (s / Real.sqrt (n : ℝ)), mul_pow, ← Complex.exp_natCast_mul]
     congr 2; push_cast; ring
   · intro ε hε
     let p₁ := ρ.real {a | ξ a = c}
@@ -1053,7 +1058,7 @@ theorem satisfiesShiftedLatticeLocalCLTWith_infinitePi_of_bounded
           ≤ (Real.exp (-(c₀ * (s / Real.sqrt (n : ℝ)) ^ 2))) ^ n :=
             pow_le_pow_left₀ (norm_nonneg _) (charFun_step_two_atom_norm_le ρ hξ hc₁ hc₂ hts) n
         _ = Real.exp (-(c₀ * s ^ 2)) := by
-            rw [← Real.exp_nat_mul]; congr 1
+            rw [← exp_natCast_mul]; congr 1
             rw [div_pow, Real.sq_sqrt hn_pos.le]; field_simp [hn_pos.ne']
     exact ((setIntegral_mono_on hB_int_lhs hB_int_rhs hB_meas hpt).trans
       (setIntegral_mono_set
@@ -1168,7 +1173,7 @@ private lemma infinitePi_uniformFin_sum_probReal {n D : ℕ} (hn : 1 ≤ n) (y :
   intro ρ
   have : IsProbabilityMeasure ρ := uniformFin_isProbabilityMeasure hn
   let μ : Measure (ℕ → Fin n) := Measure.infinitePi fun _ : ℕ ↦ ρ
-  let proj : (ℕ → Fin n) → (Fin D → Fin n) := fun ω i ↦ ω i.1
+  let proj : (ℕ → Fin n) → (Fin D → Fin n) := fun ω i ↦ ω i.val
   let F : Finset (Fin D → Fin n) := Finset.univ.filter fun x ↦ ∑ i, (x i : ℕ) = y
   have hpre : {ω : ℕ → Fin n | ∑ k ∈ Finset.range D, (ω k : ℤ) = (y : ℤ)} =
       proj ⁻¹' (F : Set (Fin D → Fin n)) := by
@@ -1176,7 +1181,7 @@ private lemma infinitePi_uniformFin_sum_probReal {n D : ℕ} (hn : 1 ≤ n) (y :
     simp only [Set.mem_ofPred_eq, Set.mem_preimage, Finset.mem_coe, F, Finset.mem_filter,
       Finset.mem_univ, true_and, proj]
     rw [← Fin.sum_univ_eq_sum_range (fun k ↦ (ω k : ℤ)),
-      ← Nat.cast_sum (Finset.univ : Finset (Fin D)) (fun i ↦ (ω i.1 : ℕ)), Nat.cast_inj]
+      ← Nat.cast_sum (Finset.univ : Finset (Fin D)) (fun i ↦ (ω i.val : ℕ)), Nat.cast_inj]
   have hmap : μ.map proj = Measure.infinitePi (fun _ : Fin D ↦ ρ) :=
     Measure.map_infinitePi_infinitePi_of_inj Fin.val_injective
   have hmeas_eq : μ {ω : ℕ → Fin n | ∑ k ∈ Finset.range D, (ω k : ℤ) = (y : ℤ)} =

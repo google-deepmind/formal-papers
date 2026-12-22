@@ -259,21 +259,21 @@ theorem esymm_mul_hallLittlewoodP (R : Type*) [CommRing R] (n : ℕ) (ν : Young
           let k₀ : Fin M := ⟨m, hm⟩
           let A : MvPolynomial (Fin n) ℤ[X] := xν * ∏ k ∈ univ.erase k₀,
             if (k : ℕ) < m then intTopProd n (blkL k) (a k) else setEsymm (B k) (a k)
-          have hA_inv (u : fixOutside (B k₀)) : rename u.1 A = A := by
+          have hA_inv (u : fixOutside (B k₀)) : rename u.val A = A := by
             dsimp only [A, xν]; rw [map_mul, map_prod, map_prod]; congr 1
-            · refine prod_bij (fun i _ ↦ u.1 i) (fun _ _ ↦ mem_univ _)
-                (fun _ _ _ _ h ↦ u.1.injective h) (fun j _ ↦ ⟨u.1⁻¹ j, mem_univ _, by simp⟩)
+            · refine prod_bij (fun i _ ↦ u.val i) (fun _ _ ↦ mem_univ _)
+                (fun _ _ _ _ h ↦ u.val.injective h) (fun j _ ↦ ⟨u.val⁻¹ j, mem_univ _, by simp⟩)
                 fun i _ ↦ ?_
               rw [map_pow, rename_X]
               by_cases hi : i ∈ B k₀
               · have h1 := (mem_filter.mp ((Finset.ext_iff.mp (hB_eq k₀) i).mp hi)).2
                 have h2 := (mem_filter.mp
-                  ((Finset.ext_iff.mp (hB_eq k₀) (u.1 i)).mp (mem_of_fixOutside (u := u) hi))).2
+                  ((Finset.ext_iff.mp (hB_eq k₀) (u.val i)).mp (mem_of_fixOutside (u := u) hi))).2
                 rw [h1, h2]
-              · rw [u.2 i hi]
+              · rw [u.property i hi]
             · refine prod_congr rfl fun k hk ↦ ?_
-              have hfix (i : Fin n) (hi : i ∈ B k) : u.1 i = i :=
-                u.2 i (disjoint_left.mp (hB_disj (mem_erase.mp hk).1) hi)
+              have hfix (i : Fin n) (hi : i ∈ B k) : u.val i = i :=
+                u.property i (disjoint_left.mp (hB_disj (mem_erase.mp hk).1) hi)
               split_ifs
               · rw [intTopProd_def, map_prod]; exact prod_congr rfl fun i hi ↦ by
                   rw [rename_X, hfix i (mem_intSet.mpr (by

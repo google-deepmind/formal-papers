@@ -1,6 +1,9 @@
 module
 
+public import Mathlib.Algebra.Order.Module.Defs
+public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Analysis.Normed.Module.Basic
+public import Mathlib.Analysis.Normed.Order.Lattice
 public import Mathlib.MeasureTheory.Measure.AddContent
 
 import Mathlib.Analysis.Normed.Group.InfiniteSum
@@ -49,6 +52,9 @@ decomposition `ba(X, Σ) = ca(X, Σ) ⊕ pfa(X, Σ)`.
   1958, ISBN `0-471-60848-3`.
 - C. D. Aliprantis and K. C. Border, *Infinite Dimensional Analysis*, Springer-Verlag, 2006,
   `doi:10.1007/3-540-29587-9`.
+* Alexander Zhdanok, Anna Khuruma, *Decompositions of finitely additive Markov chains and
+  invariant measures in discrete space*, arXiv:2105.10418 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -108,6 +114,30 @@ theorem ext_iff {μ ν : BoundedCharge X} : μ = ν ↔ ∀ s, MeasurableSet s �
 
 theorem apply_union (μ : BoundedCharge X) {s t : Set X} (hs : MeasurableSet s)
     (ht : MeasurableSet t) (hst : Disjoint s t) : μ (s ∪ t) = μ s + μ t := μ.union' s t hs ht hst
+
+/-- Construct a `BoundedCharge X` from a function defined on measurable sets, extending it by `0`
+to non-measurable sets. -/
+def ofMeasurable (f : ∀ s : Set X, MeasurableSet s → ℝ)
+    (h_empty : f ∅ MeasurableSet.empty = 0)
+    (h_union : ∀ (s t : Set X) (hs : MeasurableSet s) (ht : MeasurableSet t),
+      Disjoint s t → f (s ∪ t) (hs.union ht) = f s hs + f t ht)
+    (h_bdd : ∃ C : ℝ, ∀ (s : Set X) (hs : MeasurableSet s), |f s hs| ≤ C) :
+    BoundedCharge X := by
+  classical
+  exact ⟨fun s ↦ if hs : MeasurableSet s then f s hs else 0, by simp [h_empty],
+    fun _ hs ↦ dite_eq_right hs,
+    fun s t hs ht hdisj ↦ by
+      rw [dite_eq_left (hs.union ht), dite_eq_left hs, dite_eq_left ht, h_union s t hs ht hdisj],
+    let ⟨C, hC⟩ := h_bdd; ⟨C, fun s hs ↦ by rw [dite_eq_left hs]; exact hC s hs⟩⟩
+
+@[simp, grind =] theorem ofMeasurable_apply (f : ∀ s : Set X, MeasurableSet s → ℝ)
+    (h_empty : f ∅ MeasurableSet.empty = 0)
+    (h_union : ∀ (s t : Set X) (hs : MeasurableSet s) (ht : MeasurableSet t),
+      Disjoint s t → f (s ∪ t) (hs.union ht) = f s hs + f t ht)
+    (h_bdd : ∃ C : ℝ, ∀ (s : Set X) (hs : MeasurableSet s), |f s hs| ≤ C)
+    {s : Set X} (hs : MeasurableSet s) :
+    ofMeasurable f h_empty h_union h_bdd s = f s hs := by
+  classical exact dite_eq_left hs
 
 theorem bounded (μ : BoundedCharge X) : ∃ C : ℝ, ∀ s, MeasurableSet s → |μ s| ≤ C := μ.bounded'
 
@@ -213,7 +243,21 @@ instance instPartialOrder : PartialOrder (BoundedCharge X) where
 
 theorem le_iff {μ ν : BoundedCharge X} : μ ≤ ν ↔ ∀ s, MeasurableSet s → μ s ≤ ν s := Iff.rfl
 
+theorem le_iff' {μ ν : BoundedCharge X} : μ ≤ ν ↔ ∀ s, μ s ≤ ν s :=
+  ⟨fun h s ↦ by
+    by_cases hs : MeasurableSet s
+    · exact h s hs
+    · rw [μ.apply_not_measurable hs, ν.apply_not_measurable hs],
+   fun h s _ ↦ h s⟩
+
 theorem nonneg_iff {μ : BoundedCharge X} : 0 ≤ μ ↔ ∀ s, MeasurableSet s → 0 ≤ μ s := Iff.rfl
+
+theorem nonneg_iff' {μ : BoundedCharge X} : 0 ≤ μ ↔ ∀ s, 0 ≤ μ s :=
+  ⟨fun h s ↦ by
+    by_cases hs : MeasurableSet s
+    · exact h s hs
+    · rw [μ.apply_not_measurable hs],
+   fun h s _ ↦ h s⟩
 
 theorem nonneg_apply {μ : BoundedCharge X} (hμ : 0 ≤ μ) (s : Set X) : 0 ≤ μ s := by
   by_cases hs : MeasurableSet s <;> [simpa using hμ s hs; rw [μ.apply_not_measurable hs]]
@@ -231,6 +275,11 @@ instance instPosSMulMono : PosSMulMono ℝ (BoundedCharge X) where
   smul_le_smul_of_nonneg_left _ hc _ _ h s hs := by
     simpa [smul_eq_mul] using mul_le_mul_of_nonneg_left (h s hs) hc
 
+/-- Ordered real vector space structure on `BoundedCharge X`. -/
+instance instIsOrderedModule : IsOrderedModule ℝ (BoundedCharge X) :=
+  IsOrderedModule.of_smul_nonneg fun _ ha _ hμ s hs ↦
+    by simpa [smul_eq_mul] using mul_nonneg ha (hμ s hs)
+
 theorem mono_of_nonneg {μ : BoundedCharge X} (hμ : 0 ≤ μ) {s t : Set X} (hs : MeasurableSet s)
     (ht : MeasurableSet t) (hst : s ⊆ t) : μ s ≤ μ t := by
   simp_rw [← μ.toAddContent_apply]
@@ -242,6 +291,11 @@ theorem apply_le_univ_of_nonneg {μ : BoundedCharge X} (hμ : 0 ≤ μ) (s : Set
   by_cases hs : MeasurableSet s
   · exact mono_of_nonneg hμ hs .univ (Set.subset_univ s)
   · rw [μ.apply_not_measurable hs]; exact nonneg_apply hμ Set.univ
+
+theorem eq_zero_iff_univ_eq_zero_of_nonneg {μ : BoundedCharge X} (hμ : 0 ≤ μ) :
+    μ = 0 ↔ μ Set.univ = 0 :=
+  ⟨fun h ↦ by simp [h], fun h ↦ ext fun s hs ↦
+    le_antisymm ((apply_le_univ_of_nonneg hμ s).trans_eq h) (hμ s hs)⟩
 
 end Basic
 
@@ -332,6 +386,8 @@ theorem negPart_def (μ : BoundedCharge X) : μ.negPart = (-μ).posPart := by rw
 
 theorem negPart_nonneg (μ : BoundedCharge X) : 0 ≤ μ.negPart := posPart_nonneg (-μ)
 
+theorem neg_le_negPart (μ : BoundedCharge X) : -μ ≤ μ.negPart := le_posPart (-μ)
+
 /-- Jordan identity `μ.posPart - μ = μ.negPart`. -/
 theorem posPart_sub_self (μ : BoundedCharge X) : μ.posPart - μ = μ.negPart := by
   ext s hs; rw [sub_apply, negPart_def]; refine le_antisymm ?_ ?_
@@ -416,11 +472,67 @@ instance instLattice : Lattice (BoundedCharge X) where
 
 theorem sup_eq_add_posPart_sub (μ ν : BoundedCharge X) : μ ⊔ ν = μ + (ν - μ).posPart := by rfl
 
+theorem inf_eq_neg_sup_neg (μ ν : BoundedCharge X) : μ ⊓ ν = -((-μ) ⊔ (-ν)) := by
+  change μ - (μ - ν).posPart = -(-μ + (-ν - -μ).posPart)
+  rw [show -ν - -μ = μ - ν by abel]; abel
+
+theorem inf_add_sup (μ ν : BoundedCharge X) : (μ ⊓ ν) + (μ ⊔ ν) = μ + ν := by
+  have h1 : (ν - μ).posPart = (μ - ν).negPart := by rw [negPart_def, neg_sub]
+  change (μ - (μ - ν).posPart) + (μ + (ν - μ).posPart) = μ + ν
+  rw [h1]
+  calc (μ - (μ - ν).posPart) + (μ + (μ - ν).negPart)
+      = μ + μ - ((μ - ν).posPart - (μ - ν).negPart) := by abel
+    _ = μ + ν := by rw [posPart_sub_negPart]; abel
+
+@[simp, grind =] theorem posPart_inf_negPart (μ : BoundedCharge X) :
+    μ.posPart ⊓ μ.negPart = 0 := by
+  change μ.posPart - (μ.posPart - μ.negPart).posPart = 0; rw [posPart_sub_negPart, sub_self]
+
+/-- Bochner–Phillips infimum formula: for nonnegative `μ, ν` and measurable `E`,
+`(μ ⊓ ν) E = sInf {r | ∃ C, MeasurableSet C ∧ C ⊆ E ∧ r = μ C + ν (E \ C)}`. -/
+theorem inf_apply_of_nonneg {μ ν : BoundedCharge X} (hμ : 0 ≤ μ) (hν : 0 ≤ ν)
+    {E : Set X} (hE : MeasurableSet E) :
+    (μ ⊓ ν) E = sInf {r : ℝ | ∃ C, MeasurableSet C ∧ C ⊆ E ∧ r = μ C + ν (E \ C)} := by
+  let S : Set ℝ := {r : ℝ | ∃ C, MeasurableSet C ∧ C ⊆ E ∧ r = μ C + ν (E \ C)}
+  have hS_ne : S.Nonempty := ⟨ν E, ∅, .empty, Set.empty_subset E, by simp⟩
+  have hS_bdd : BddBelow S := ⟨0, by
+    rintro r ⟨C, hC, _, rfl⟩; exact add_nonneg (hμ C hC) (hν (E \ C) (hE.diff hC))⟩
+  change (μ - (μ - ν).posPart) E = sInf S
+  rw [sub_apply, posPart_def (μ - ν) hE]
+  refine le_antisymm ?_ ?_
+  · refine le_csInf hS_ne ?_
+    rintro r ⟨C, hC, hCE, rfl⟩
+    have hle : (μ - ν) (E \ C) ≤ sSup ((μ - ν) '' {t : Set X | t ⊆ E ∧ MeasurableSet t}) :=
+      le_csSup (posPartFun_bdd (μ - ν) E) ⟨E \ C, ⟨Set.sdiff_subset, hE.diff hC⟩, rfl⟩
+    rw [sub_apply, μ.apply_sdiff hC hE hCE] at hle; linarith
+  · rw [le_sub_iff_add_le, add_comm, ← le_sub_iff_add_le]
+    refine csSup_le (posPartFun_ne (μ - ν) E) ?_
+    rintro _ ⟨D, ⟨hDE, hD⟩, rfl⟩
+    have hle : sInf S ≤ μ (E \ D) + ν (E \ (E \ D)) :=
+      csInf_le hS_bdd ⟨E \ D, hE.diff hD, Set.sdiff_subset, rfl⟩
+    rw [μ.apply_sdiff hD hE hDE, sdiff_sdiff_eq_self hDE] at hle; rw [sub_apply]; linarith
+
+theorem inf_eq_zero_iff_of_nonneg {μ ν : BoundedCharge X} (hμ : 0 ≤ μ) (hν : 0 ≤ ν) :
+    μ ⊓ ν = 0 ↔ (μ ⊓ ν) Set.univ = 0 :=
+  eq_zero_iff_univ_eq_zero_of_nonneg (le_inf hμ hν)
+
 /-- The total variation charge `|μ| := μ.posPart + μ.negPart`. -/
 def totalVariation (μ : BoundedCharge X) : BoundedCharge X := μ.posPart + μ.negPart
 
 theorem totalVariation_def (μ : BoundedCharge X) :
     μ.totalVariation = μ.posPart + μ.negPart := by rw [totalVariation]
+
+theorem posPart_add_negPart (μ : BoundedCharge X) : μ.posPart + μ.negPart = μ.totalVariation :=
+  (totalVariation_def μ).symm
+
+/-- The lattice absolute value `|μ| = μ ⊔ (-μ)` coincides with `μ.totalVariation`. -/
+theorem abs_eq_totalVariation (μ : BoundedCharge X) : |μ| = μ.totalVariation := by
+  have h : -μ - μ = (2 : ℝ) • (-μ) := ext fun s _ ↦ by simp [two_mul]; ring
+  change μ + (-μ - μ).posPart = μ.totalVariation
+  rw [h, posPart_smul_of_nonneg (by norm_num : (0 : ℝ) ≤ 2), ← negPart_def]
+  exact ext fun s _ ↦ by
+    have hsub : μ.posPart s - μ.negPart s = μ s := DFunLike.congr_fun (posPart_sub_negPart μ) s
+    rw [add_apply, smul_apply, smul_eq_mul, totalVariation_def, add_apply]; linarith
 
 theorem totalVariation_nonneg (μ : BoundedCharge X) : 0 ≤ μ.totalVariation :=
   totalVariation_def μ ▸ add_nonneg (posPart_nonneg μ) (negPart_nonneg μ)
@@ -523,6 +635,16 @@ theorem abs_apply_le_norm (μ : BoundedCharge X) (s : Set X) : |μ s| ≤ ‖μ�
 theorem norm_le_two_mul_of_forall_abs_le {μ : BoundedCharge X} {C : ℝ}
     (hC : ∀ s, MeasurableSet s → |μ s| ≤ C) : ‖μ‖ ≤ 2 * C :=
   (norm_def μ).symm ▸ totalVariation_le_two_mul_bound hC Set.univ
+
+theorem norm_le_two_mul_iSup (μ : BoundedCharge X) : ‖μ‖ ≤ 2 * ⨆ s : Set X, |μ s| :=
+  norm_le_two_mul_of_forall_abs_le fun s _ ↦
+    le_ciSup ⟨‖μ‖, by rintro _ ⟨t, rfl⟩; exact abs_apply_le_norm μ t⟩ s
+
+/-- The total-variation norm on `BoundedCharge X` is solid, making `ba(X, Σ)` a Banach lattice. -/
+instance instHasSolidNorm : HasSolidNorm (BoundedCharge X) where
+  solid μ ν h := by
+    have huniv : |μ| Set.univ ≤ |ν| Set.univ := h Set.univ MeasurableSet.univ
+    rwa [abs_eq_totalVariation μ, abs_eq_totalVariation ν] at huniv
 
 theorem norm_eq_two_mul_posPart_univ_sub (μ : BoundedCharge X) :
     ‖μ‖ = 2 * μ.posPart Set.univ - μ Set.univ := by
@@ -908,6 +1030,45 @@ theorem pfaSubmodule_def :
 @[simp, grind =] theorem mem_pfaSubmodule {μ : BoundedCharge X} :
     μ ∈ pfaSubmodule X ↔ μ.IsPurelyFinitelyAdditive := by rfl
 
+theorem isPurelyFinitelyAdditive_iff_totalVariation (μ : BoundedCharge X) :
+    μ.IsPurelyFinitelyAdditive ↔ μ.totalVariation.IsPurelyFinitelyAdditive := by
+  rw [isPurelyFinitelyAdditive_iff_of_nonneg (totalVariation_nonneg μ), totalVariation_def]
+  refine ⟨fun h ↦ ?_, fun h ↦ ⟨fun ν hν0 hνpos hca ↦ h ν hν0
+    (hνpos.trans (le_add_of_nonneg_right (negPart_nonneg μ))) hca,
+    fun ν hν0 hνneg hca ↦ h ν hν0 (hνneg.trans (le_add_of_nonneg_left (posPart_nonneg μ))) hca⟩⟩
+  have h1 := (isPurelyFinitelyAdditive_iff_of_nonneg (posPart_nonneg μ)).2 h.1
+  have h2 := (isPurelyFinitelyAdditive_iff_of_nonneg (negPart_nonneg μ)).2 h.2
+  exact (isPurelyFinitelyAdditive_iff_of_nonneg (add_nonneg (posPart_nonneg μ)
+    (negPart_nonneg μ))).1 (h1.add h2)
+
+/-- The simplex of finitely additive probability charges `{ μ ∈ ba(X, Σ) | 0 ≤ μ ∧ μ(X) = 1 }`. -/
+def probSimplex (X : Type*) [MeasurableSpace X] : Set (BoundedCharge X) :=
+  {μ | 0 ≤ μ ∧ μ Set.univ = 1}
+
+/-- The simplex of countably additive probability charges. -/
+def caProbSimplex (X : Type*) [MeasurableSpace X] : Set (BoundedCharge X) :=
+  {μ | 0 ≤ μ ∧ μ Set.univ = 1 ∧ μ.IsCountablyAdditive}
+
+/-- The simplex of purely finitely additive probability charges. -/
+def pfaProbSimplex (X : Type*) [MeasurableSpace X] : Set (BoundedCharge X) :=
+  {μ | 0 ≤ μ ∧ μ Set.univ = 1 ∧ μ.IsPurelyFinitelyAdditive}
+
+@[grind =] theorem mem_probSimplex_iff {μ : BoundedCharge X} :
+    μ ∈ probSimplex X ↔ 0 ≤ μ ∧ μ Set.univ = 1 := Iff.rfl
+
+@[grind =] theorem mem_caProbSimplex_iff {μ : BoundedCharge X} :
+    μ ∈ caProbSimplex X ↔ 0 ≤ μ ∧ μ Set.univ = 1 ∧ μ.IsCountablyAdditive := Iff.rfl
+
+@[grind =] theorem mem_pfaProbSimplex_iff {μ : BoundedCharge X} :
+    μ ∈ pfaProbSimplex X ↔ 0 ≤ μ ∧ μ Set.univ = 1 ∧ μ.IsPurelyFinitelyAdditive := Iff.rfl
+
+/-- `probSimplex X` is convex. -/
+theorem convex_probSimplex (X : Type*) [MeasurableSpace X] : Convex ℝ (probSimplex X) := by
+  rintro μ ⟨hμ0, hμ1⟩ ν ⟨hν0, hν1⟩ a b ha hb hab
+  exact ⟨add_nonneg (smul_nonneg ha hμ0) (smul_nonneg hb hν0), by
+    rw [add_apply, smul_apply, smul_apply, smul_eq_mul, smul_eq_mul, hμ1, hν1, mul_one, mul_one,
+      hab]⟩
+
 /-- Only `0` is both countably additive and purely finitely additive. -/
 theorem eq_zero_of_isCountablyAdditive_of_isPurelyFinitelyAdditive {μ : BoundedCharge X}
     (hca : μ.IsCountablyAdditive) (hpfa : μ.IsPurelyFinitelyAdditive) : μ = 0 := by
@@ -1083,37 +1244,30 @@ theorem pfaPart_eq_self_of_isPurelyFinitelyAdditive {μ : BoundedCharge X}
     _ = μ + ν := by simp) ((isCountablyAdditive_caPart μ).add (isCountablyAdditive_caPart ν))
     ((isPurelyFinitelyAdditive_pfaPart μ).add (isPurelyFinitelyAdditive_pfaPart ν))).1).symm
 
-@[simp] theorem pfaPart_add (μ ν : BoundedCharge X) : (μ + ν).pfaPart = μ.pfaPart + ν.pfaPart := by
-  rw [pfaPart, caPart_add, pfaPart, pfaPart]; abel
+@[simp] theorem pfaPart_add (μ ν : BoundedCharge X) :
+    (μ + ν).pfaPart = μ.pfaPart + ν.pfaPart := by rw [pfaPart, caPart_add, pfaPart, pfaPart]; abel
 
 @[simp] theorem caPart_smul (c : ℝ) (μ : BoundedCharge X) : (c • μ).caPart = c • μ.caPart :=
   (eq_caPart_and_pfaPart (by rw [← smul_add, caPart_add_pfaPart])
     (isCountablyAdditive_caPart μ).smul (isPurelyFinitelyAdditive_pfaPart μ).smul).1.symm
 
-@[simp] theorem pfaPart_smul (c : ℝ) (μ : BoundedCharge X) : (c • μ).pfaPart = c • μ.pfaPart := by
-  rw [pfaPart, caPart_smul, pfaPart, smul_sub]
+@[simp] theorem pfaPart_smul (c : ℝ) (μ : BoundedCharge X) :
+    (c • μ).pfaPart = c • μ.pfaPart := by rw [pfaPart, caPart_smul, pfaPart, smul_sub]
 
 @[simp] theorem caPart_neg (μ : BoundedCharge X) : (-μ).caPart = -μ.caPart := by
   simpa using caPart_smul (-1) μ
-
 @[simp] theorem pfaPart_neg (μ : BoundedCharge X) : (-μ).pfaPart = -μ.pfaPart := by
   simpa using pfaPart_smul (-1) μ
-
 @[simp] theorem caPart_sub (μ ν : BoundedCharge X) : (μ - ν).caPart = μ.caPart - ν.caPart := by
   rw [sub_eq_add_neg, caPart_add, caPart_neg, ← sub_eq_add_neg]
-
 @[simp] theorem pfaPart_sub (μ ν : BoundedCharge X) : (μ - ν).pfaPart = μ.pfaPart - ν.pfaPart := by
   rw [sub_eq_add_neg, pfaPart_add, pfaPart_neg, ← sub_eq_add_neg]
-
 @[simp] theorem caPart_caPart (μ : BoundedCharge X) : μ.caPart.caPart = μ.caPart :=
   caPart_eq_self_of_isCountablyAdditive (isCountablyAdditive_caPart μ)
-
 @[simp] theorem pfaPart_pfaPart (μ : BoundedCharge X) : μ.pfaPart.pfaPart = μ.pfaPart :=
   pfaPart_eq_self_of_isPurelyFinitelyAdditive (isPurelyFinitelyAdditive_pfaPart μ)
-
 @[simp] theorem caPart_pfaPart (μ : BoundedCharge X) : μ.pfaPart.caPart = 0 :=
   caPart_eq_zero_of_isPurelyFinitelyAdditive (isPurelyFinitelyAdditive_pfaPart μ)
-
 @[simp] theorem pfaPart_caPart (μ : BoundedCharge X) : μ.caPart.pfaPart = 0 :=
   pfaPart_eq_zero_of_isCountablyAdditive (isCountablyAdditive_caPart μ)
 
@@ -1177,6 +1331,167 @@ theorem isCompl_caSubmodule_pfaSubmodule : IsCompl (caSubmodule X) (pfaSubmodule
       (mem_pfaSubmodule.2 (isPurelyFinitelyAdditive_pfaPart μ))⟩
 
 end YosidaHewitt
+
+/-! ### 6. Measurable-subset restriction and extension -/
+
+section RestrictExtend
+
+variable {X : Type*} [MeasurableSpace X]
+
+/-- Restrict a bounded charge `μ` to a subset `A : Set X` on the same ambient space (returning `0`
+if `A` is not measurable). -/
+def restrictSet (μ : BoundedCharge X) (A : Set X) : BoundedCharge X := by
+  classical
+  exact if hA : MeasurableSet A then
+    ofMeasurable (fun s _ ↦ μ (s ∩ A)) (by simp)
+      (fun s t hs ht hd ↦ by
+        rw [union_inter_distrib_right,
+          μ.apply_union (hs.inter hA) (ht.inter hA) (hd.mono inter_subset_left inter_subset_left)])
+      ⟨μ.bounded.choose, fun s hs ↦ μ.bounded.choose_spec _ (hs.inter hA)⟩
+  else 0
+
+theorem restrictSet_not_measurable (μ : BoundedCharge X) {A : Set X} (hA : ¬ MeasurableSet A) :
+    μ.restrictSet A = 0 := by classical exact dite_eq_right hA
+@[simp, grind =] theorem restrictSet_apply (μ : BoundedCharge X) {A s : Set X}
+    (hA : MeasurableSet A) (hs : MeasurableSet s) : μ.restrictSet A s = μ (s ∩ A) := by
+  classical rw [restrictSet, dite_eq_left hA, ofMeasurable_apply _ _ _ _ hs]
+@[simp, grind =] theorem restrictSet_apply_univ (μ : BoundedCharge X) (A : Set X) :
+    μ.restrictSet A Set.univ = μ A := by
+  by_cases hA : MeasurableSet A
+  · rw [restrictSet_apply μ hA .univ, univ_inter]
+  · rw [restrictSet_not_measurable μ hA, zero_apply, μ.apply_not_measurable hA]
+theorem restrictSet_eq_self (μ : BoundedCharge X) {A s : Set X} (hA : MeasurableSet A)
+    (hs : MeasurableSet s) (hsA : s ⊆ A) : μ.restrictSet A s = μ s := by
+  rw [restrictSet_apply μ hA hs, inter_eq_left.2 hsA]
+theorem restrictSet_nonneg {μ : BoundedCharge X} (hμ : 0 ≤ μ) (A : Set X) :
+    0 ≤ μ.restrictSet A := by
+  by_cases hA : MeasurableSet A
+  · exact fun s hs ↦ by rw [restrictSet_apply μ hA hs]; exact hμ (s ∩ A) (hs.inter hA)
+  · rw [restrictSet_not_measurable μ hA]
+theorem restrictSet_posPart (μ : BoundedCharge X) {A : Set X} (hA : MeasurableSet A) :
+    (μ.restrictSet A).posPart = μ.posPart.restrictSet A := by
+  refine le_antisymm (fun s hs ↦ ?_) (fun s hs ↦ ?_)
+  · rw [restrictSet_apply μ.posPart hA hs]
+    exact posPart_apply_le_of_forall hs fun t hts ht ↦ by
+      rw [restrictSet_apply μ hA ht]
+      exact apply_le_posPart_of_subset μ (hs.inter hA) (ht.inter hA) (inter_subset_inter_left A hts)
+  · rw [restrictSet_apply μ.posPart hA hs]
+    exact posPart_apply_le_of_forall (hs.inter hA) fun t htA ht ↦ by
+      rw [← restrictSet_eq_self μ hA ht (htA.trans inter_subset_right)]
+      exact apply_le_posPart_of_subset (μ.restrictSet A) hs ht (htA.trans inter_subset_left)
+theorem restrictSet_negPart (μ : BoundedCharge X) {A : Set X} (hA : MeasurableSet A) :
+    (μ.restrictSet A).negPart = μ.negPart.restrictSet A := by
+  have hneg : -(μ.restrictSet A) = (-μ).restrictSet A := ext fun s hs ↦ by
+    rw [neg_apply, restrictSet_apply μ hA hs, restrictSet_apply (-μ) hA hs, neg_apply]
+  rw [negPart_def, hneg, restrictSet_posPart (-μ) hA, ← negPart_def]
+theorem restrictSet_totalVariation (μ : BoundedCharge X) {A : Set X} (hA : MeasurableSet A) :
+    (μ.restrictSet A).totalVariation = μ.totalVariation.restrictSet A := ext fun s hs ↦ by
+  rw [totalVariation_def, add_apply, restrictSet_posPart μ hA, restrictSet_negPart μ hA,
+    restrictSet_apply μ.posPart hA hs, restrictSet_apply μ.negPart hA hs,
+    restrictSet_apply μ.totalVariation hA hs, totalVariation_def, add_apply]
+theorem norm_restrictSet_eq_totalVariation (μ : BoundedCharge X) {A : Set X}
+    (hA : MeasurableSet A) : ‖μ.restrictSet A‖ = μ.totalVariation A := by
+  rw [norm_def, restrictSet_totalVariation μ hA, restrictSet_apply_univ]
+theorem norm_restrictSet_le (μ : BoundedCharge X) (A : Set X) : ‖μ.restrictSet A‖ ≤ ‖μ‖ := by
+  by_cases hA : MeasurableSet A
+  · rw [norm_restrictSet_eq_totalVariation μ hA, norm_def]
+    exact apply_le_univ_of_nonneg μ.totalVariation_nonneg A
+  · rw [restrictSet_not_measurable μ hA]; simp
+theorem norm_restrictSet_eq_of_nonneg {μ : BoundedCharge X} (hμ : 0 ≤ μ) (A : Set X) :
+    ‖μ.restrictSet A‖ = μ A := by
+  rw [norm_eq_apply_univ_of_nonneg (restrictSet_nonneg hμ A), restrictSet_apply_univ]
+
+/-- Restrict a bounded charge `μ` on `X` to a measurable subset `A : Set X`, yielding a
+`BoundedCharge A` on the subtype `A`. -/
+def restrictSubtype (μ : BoundedCharge X) {A : Set X} (hA : MeasurableSet A) :
+    BoundedCharge A where
+  toFun t := μ (Subtype.val '' t)
+  empty' := by simp
+  not_measurable' _ ht := μ.apply_not_measurable fun himg ↦ ht (.of_subtype_image himg)
+  union' s t hs ht hdisj := by
+    rw [image_union]
+    exact μ.apply_union (hA.subtype_image hs) (hA.subtype_image ht)
+      (disjoint_image_of_injective Subtype.val_injective hdisj)
+  bounded' := ⟨μ.bounded.choose, fun t ht ↦ μ.bounded.choose_spec _ (hA.subtype_image ht)⟩
+
+@[simp, grind =] theorem restrictSubtype_apply (μ : BoundedCharge X) {A : Set X}
+    (hA : MeasurableSet A) (t : Set A) : μ.restrictSubtype hA t = μ (Subtype.val '' t) := by
+  rw [restrictSubtype]; rfl
+theorem restrictSubtype_apply_univ (μ : BoundedCharge X) {A : Set X} (hA : MeasurableSet A) :
+    μ.restrictSubtype hA Set.univ = μ A := by rw [restrictSubtype_apply, Subtype.coe_image_univ]
+theorem restrictSubtype_nonneg {μ : BoundedCharge X} (hμ : 0 ≤ μ) {A : Set X}
+    (hA : MeasurableSet A) : 0 ≤ μ.restrictSubtype hA := fun t ht ↦ by
+  rw [restrictSubtype_apply]; exact hμ _ (hA.subtype_image ht)
+
+/-- Extend a bounded charge `ν` on a subset `A : Set X` to `BoundedCharge X` by pulling back
+measurable sets along `Subtype.val : A → X`. -/
+def extendSubtype {A : Set X} (ν : BoundedCharge A) : BoundedCharge X :=
+  ofMeasurable (fun s _ ↦ ν (Subtype.val ⁻¹' s)) (by simp)
+    (fun s t hs ht hd ↦ by
+      rw [preimage_union]
+      exact ν.apply_union (hs.preimage measurable_subtypeVal) (ht.preimage measurable_subtypeVal)
+        (hd.preimage Subtype.val))
+    ⟨ν.bounded.choose, fun s hs ↦ ν.bounded.choose_spec _ (hs.preimage measurable_subtypeVal)⟩
+
+@[simp, grind =] theorem extendSubtype_apply {A : Set X} (ν : BoundedCharge A) {s : Set X}
+    (hs : MeasurableSet s) : extendSubtype ν s = ν (Subtype.val ⁻¹' s) := by
+  rw [extendSubtype, ofMeasurable_apply _ _ _ _ hs]
+theorem extendSubtype_apply_univ {A : Set X} (ν : BoundedCharge A) :
+    extendSubtype ν Set.univ = ν Set.univ := by rw [extendSubtype_apply ν .univ, preimage_univ]
+theorem extendSubtype_nonneg {A : Set X} {ν : BoundedCharge A} (hν : 0 ≤ ν) :
+    0 ≤ extendSubtype ν := fun s hs ↦ by
+  rw [extendSubtype_apply ν hs]; exact hν _ (hs.preimage measurable_subtypeVal)
+@[simp, grind =] theorem extendSubtype_restrictSubtype (μ : BoundedCharge X) {A : Set X}
+    (hA : MeasurableSet A) : extendSubtype (μ.restrictSubtype hA) = μ.restrictSet A :=
+  ext fun s hs ↦ by
+    rw [extendSubtype_apply _ hs, restrictSubtype_apply, restrictSet_apply μ hA hs,
+      Subtype.image_preimage_coe, inter_comm]
+@[simp, grind =] theorem restrictSubtype_extendSubtype {A : Set X} (hA : MeasurableSet A)
+    (ν : BoundedCharge A) : (extendSubtype ν).restrictSubtype hA = ν :=
+  ext fun t ht ↦ by
+    rw [restrictSubtype_apply, extendSubtype_apply ν (hA.subtype_image ht),
+      preimage_image_eq t Subtype.val_injective]
+
+private lemma extendSubtype_posPart {A : Set X} (ν : BoundedCharge A) :
+    (extendSubtype ν).posPart = extendSubtype ν.posPart := by
+  refine le_antisymm (fun s hs ↦ ?_) (fun s hs ↦ ?_)
+  · rw [extendSubtype_apply ν.posPart hs]
+    exact posPart_apply_le_of_forall hs fun t hts ht ↦ by
+      rw [extendSubtype_apply ν ht]
+      exact apply_le_posPart_of_subset ν (hs.preimage measurable_subtypeVal)
+        (ht.preimage measurable_subtypeVal) (preimage_mono hts)
+  · rw [extendSubtype_apply ν.posPart hs]
+    refine posPart_apply_le_of_forall (hs.preimage measurable_subtypeVal) fun u hus hu ↦ ?_
+    obtain ⟨B, hB, rfl⟩ := hu
+    have hpre : (Subtype.val ⁻¹' (B ∩ s) : Set A) = Subtype.val ⁻¹' B :=
+      Set.ext fun x ↦ ⟨fun hx ↦ hx.1, fun hx ↦ ⟨hx, hus hx⟩⟩
+    rw [← hpre, ← extendSubtype_apply ν (hB.inter hs)]
+    exact apply_le_posPart_of_subset (extendSubtype ν) hs (hB.inter hs) inter_subset_right
+
+/-- Extending a charge on a subtype preserves its total-variation norm:
+`‖extendSubtype ν‖ = ‖ν‖`. -/
+theorem norm_extendSubtype {A : Set X} (ν : BoundedCharge A) : ‖extendSubtype ν‖ = ‖ν‖ := by
+  have hneg : extendSubtype (-ν) = -extendSubtype ν :=
+    ext fun s hs ↦ by simp [extendSubtype_apply _ hs]
+  have hpos := DFunLike.congr_fun (extendSubtype_posPart ν) Set.univ
+  have hneg_part := DFunLike.congr_fun (extendSubtype_posPart (-ν)) Set.univ
+  rw [hneg] at hneg_part
+  rw [norm_def, totalVariation_def, add_apply, hpos, ← posPart_neg (extendSubtype ν), hneg_part,
+    extendSubtype_apply_univ, extendSubtype_apply_univ, ← negPart_def, ← add_apply,
+    ← totalVariation_def, ← norm_def]
+
+theorem norm_restrictSubtype_eq_totalVariation (μ : BoundedCharge X) {A : Set X}
+    (hA : MeasurableSet A) : ‖μ.restrictSubtype hA‖ = μ.totalVariation A := by
+  rw [← norm_extendSubtype, extendSubtype_restrictSubtype μ hA,
+    norm_restrictSet_eq_totalVariation μ hA]
+theorem norm_restrictSubtype_le (μ : BoundedCharge X) {A : Set X} (hA : MeasurableSet A) :
+    ‖μ.restrictSubtype hA‖ ≤ ‖μ‖ := by
+  rw [← norm_extendSubtype, extendSubtype_restrictSubtype μ hA]; exact norm_restrictSet_le μ A
+theorem norm_restrictSubtype_eq_of_nonneg {μ : BoundedCharge X} (hμ : 0 ≤ μ) {A : Set X}
+    (hA : MeasurableSet A) : ‖μ.restrictSubtype hA‖ = μ A := by
+  rw [norm_eq_apply_univ_of_nonneg (restrictSubtype_nonneg hμ hA), restrictSubtype_apply_univ]
+
+end RestrictExtend
 
 end BoundedCharge
 

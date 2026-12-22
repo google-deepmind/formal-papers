@@ -2,6 +2,7 @@ module
 
 public import PaperLib.GroupTheory.Centralizer.SmallCount
 
+import Mathlib.GroupTheory.IndexNormal
 import PaperLib.GroupTheory.Centralizer.Counting
 
 /-!
@@ -17,6 +18,11 @@ the alternating commutator pairing on four pairwise disjoint $2$-planes in $\mat
 ## Main declarations
 
 * `Group.natCard_quotient_center_of_hasCentralizerCount_eight`.
+
+## References
+
+* Sekhar Jyoti Baishya, *On groups with same number of centralizers*, arXiv:2305.17621 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -55,7 +61,7 @@ private lemma exists_mem_quotientCentSet_of_ne_one {G : Type*} [Group G]
 
 private lemma factorization_eq_of_mul_not_dvd {n p k m : ℕ} (hp : p.Prime) (hn : n = p ^ k * m)
     (hm0 : m ≠ 0) (hndvd : ¬ p ∣ m) : n.factorization p = k := by
-  rw [hn, Nat.factorization_mul (pow_ne_zero k hp.ne_zero) hm0, Finsupp.add_apply,
+  rw [hn, Nat.factorization_mul (pow_ne_zero k hp.ne_zero) hm0, add_apply,
     hp.factorization_pow, Finsupp.single_eq_same, Nat.factorization_eq_zero_of_not_dvd hndvd,
     add_zero]
 
@@ -198,7 +204,7 @@ private lemma exists_ne_one_commute_of_card_six {Q : Type*} [Group Q] [Finite Q]
   rw [Function.not_injective_iff] at hninj
   obtain ⟨h₁, h₂, heq, hne⟩ := hninj
   have hh_ne1 : h₁⁻¹ * h₂ ≠ 1 := fun h1 ↦ hne (inv_mul_eq_one.mp h1)
-  refine ⟨(h₁⁻¹ * h₂ : H), (h₁⁻¹ * h₂).2, fun h1 ↦ hh_ne1 (Subtype.ext h1), fun n hn ↦ ?_⟩
+  refine ⟨(h₁⁻¹ * h₂ : H), (h₁⁻¹ * h₂).property, fun h1 ↦ hh_ne1 (Subtype.ext h1), fun n hn ↦ ?_⟩
   set h := h₁⁻¹ * h₂
   have hfix_v : conjH h v = v := by
     have hv12 : conjH h₁ v = conjH h₂ v := congrArg Subtype.val heq
@@ -348,10 +354,10 @@ private lemma not_hasCentralizerCount_eight_card_sixteen {H : Type*} [Group H] [
     exact ((Nat.card_congr
       (Subgroup.equivMapOfInjective K _ (MulAut.conj g).injective).toEquiv).symm).trans hK2
   let instAct : MulAction Q ↥S2 :=
-    { smul := fun g K ↦ ⟨MulAut.conj g • K.1, hS2_conj g K.1 K.2⟩
-      one_smul := fun K ↦ Subtype.ext (by change MulAut.conj (1 : Q) • K.1 = K.1; simp)
+    { smul := fun g K ↦ ⟨MulAut.conj g • K.val, hS2_conj g K.val K.property⟩
+      one_smul := fun K ↦ Subtype.ext (by change MulAut.conj (1 : Q) • K.val = K.val; simp)
       mul_smul := fun g₁ g₂ K ↦ Subtype.ext (by
-        change MulAut.conj (g₁ * g₂) • K.1 = MulAut.conj g₁ • (MulAut.conj g₂ • K.1)
+        change MulAut.conj (g₁ * g₂) • K.val = MulAut.conj g₁ • (MulAut.conj g₂ • K.val)
         rw [map_mul, mul_smul]) }
   let _ : MulAction Q ↥S2 := instAct
   have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
@@ -589,14 +595,15 @@ private lemma not_hasCentralizerCount_eight_card_sixteen {H : Type*} [Group H] [
           _ = (a₂ : Q)⁻¹ * ((a₂ : Q) * (b₂ : Q)) * (b₁ : Q)⁻¹ := by rw [h]
           _ = (b₂ : Q) * (b₁ : Q)⁻¹ := by group
       have hm : (a₂ : Q)⁻¹ * (a₁ : Q) ∈ (⊥ : Subgroup Q) := hinf ▸
-        ⟨U.mul_mem (U.inv_mem a₂.2) a₁.2, hrel.symm ▸ V.mul_mem b₂.2 (V.inv_mem b₁.2)⟩
+        ⟨U.mul_mem (U.inv_mem a₂.property) a₁.property, hrel.symm ▸ V.mul_mem b₂.property
+            (V.inv_mem b₁.property)⟩
       have ha : a₁ = a₂ := Subtype.ext (inv_mul_eq_one.mp (Subgroup.mem_bot.mp hm)).symm
       subst ha; exact Prod.ext rfl (Subtype.ext (mul_left_cancel h))
     have hbij := bijective_of_injective_of_natCard_eq hinj
       (by change Nat.card (↥U × ↥V) = Nat.card (H ⧸ Subgroup.center H)
           rw [Nat.card_prod, (hmemS4 U hU).2, (hmemS4 V hV).2, hq16])
     obtain ⟨⟨u, v⟩, huv⟩ := hbij.2 q
-    exact ⟨u.1, u.2, v.1, v.2, huv⟩
+    exact ⟨u.val, u.property, v.val, v.property, huv⟩
   have hproj : ∀ {K : Subgroup Q}, K ∈ S4 → K ≠ H₂ →
       ∀ u : Q, ∃ v ∈ H₂, u * v ∈ K := fun {K} hK hneK2 u ↦ by
     obtain ⟨w, hwK, v, hvH₂, hwv⟩ := hprod_surj hK hH₂_mem hneK2 u
@@ -608,7 +615,8 @@ private lemma not_hasCentralizerCount_eight_card_sixteen {H : Type*} [Group H] [
         ← Nat.card_eq_fintype_card, (hmemS4 H₁ hH₁S4).2]
     obtain ⟨a, ha, b, hb, hab⟩ :=
       Finset.one_lt_card.mp (by omega : 1 < (Finset.univ.erase (1 : ↥H₁)).card)
-    exact ⟨a.1, a.2, b.1, b.2, fun h ↦ (Finset.ne_of_mem_erase ha) (Subtype.ext h),
+    exact ⟨a.val, a.property, b.val, b.property, fun h ↦ (Finset.ne_of_mem_erase ha)
+        (Subtype.ext h),
       fun h ↦ (Finset.ne_of_mem_erase hb) (Subtype.ext h), fun h ↦ hab (Subtype.ext h)⟩
   obtain ⟨e₁, he₁, e₂, he₂, he₁1, he₂1, he₁₂⟩ := he_exists
   have hH₁_cov := four_elem_cover hQ_sq (hmemS4 H₁ hH₁S4).2 he₁ he₂ he₁1 he₂1 he₁₂

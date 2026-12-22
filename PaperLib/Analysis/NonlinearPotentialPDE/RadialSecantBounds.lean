@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.PDE.EnergyForm.Sobolev
 import TauCeti.Analysis.PDE.DirichletProblem
 import TauCeti.Analysis.PDE.Regularity.HigherIntegrability
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Sobolev.W1p.Extension
 
 /-!
@@ -697,10 +698,15 @@ theorem exists_meyers_grad_sub_const {θLo θHi c₀ : ℝ}
   let Lam0 : ℝ := (1 + θHi) * (2 / c₀) ^ θLo * (2 / (1 - θLo))
   have hlam0_pos : 0 < lam0 := by positivity
   let K : ℝ := Lam0 / lam0
-  refine Exists.elim (exists_setLAverage_enorm_gradient_rpow_le_divergence
-    (mu := volume) (ι := Fin (n + 1)) K) fun ε₀ hε₀ ↦ ?_
-  refine ⟨ε₀, hε₀.1, fun ε hε hεle ↦ ?_⟩
-  refine Exists.elim (hε₀.2 ε hε hεle) fun CM hCM ↦ ?_
+  obtain ⟨A, hA⟩ := exists_setLAverage_enorm_gradient_rpow_le_divergence
+    (mu := volume) (ι := Fin (n + 1))
+  let ε₀ : ℝ := meyersGain (Module.finrank ℝ (EuclideanSpace ℝ (Fin (n + 1))))
+    ((A : ℝ) * (1 + K ^ 2))
+  have hε₀ : 0 < ε₀ := by
+    dsimp only [ε₀]
+    exact meyersGain_pos Module.finrank_pos ((by norm_num : (-1 : ℝ) < 0).trans_le (by positivity))
+  refine ⟨ε₀, hε₀, fun ε hε hεle ↦ ?_⟩
+  obtain ⟨CM, hCM⟩ := hA K ε hε hεle
   refine ⟨(CM : ℝ) + 1, by positivity,
     fun w hwLo hwHi {Ω hcl y r M ξ₀} hhcl hh hr hrΩ hM hMbound hξ₀_ge hξ₀_le ↦ ?_⟩
   let V : Opens (EuclideanSpace ℝ (Fin (n + 1))) := ⟨ball y r, isOpen_ball⟩

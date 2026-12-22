@@ -45,6 +45,12 @@ metric subregularity (`HasDirMSCQWith`, `HasDirMSCQ`, and `dirSubregModulus`):
   `VariationalAnalysis.exists_isOpen_nhds_secondOrder_calculus_of_hasDirMSCQWith`.
 - `VariationalAnalysis.dirSecondOrder_calculus_coordAxesSet_witness`,
   `VariationalAnalysis.not_secondOrderTangentSet_preimage_sq_zero_witness`.
+
+## References
+
+* Matúš Benko, Helmut Gfrerer, Jane J. Ye, Jin Zhang, Jinchuan Zhou, *Second-Order Optimality
+  Conditions for General Nonconvex Optimization Problems and Variational Analysis of Disjunctive
+  Systems*, arXiv:2203.10015 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -661,7 +667,7 @@ theorem dirSecondOrder_calculus_coordAxesSet_witness :
       simpa using h2x0.smul_const p0
     let smR : (EuclideanSpace ℝ (Fin 2) →L[ℝ] ℝ) →L[ℝ]
         (EuclideanSpace ℝ (Fin 2) →L[ℝ] EuclideanSpace ℝ (Fin 2)) :=
-      (ContinuousLinearMap.smulRightL ℝ (EuclideanSpace ℝ (Fin 2))
+      (ContinuousLinearMap.smulRightL ℝ ℝ ℝ (EuclideanSpace ℝ (Fin 2))
         (EuclideanSpace ℝ (Fin 2))).flip e₁
     have hadd_fd := (hasFDerivAt_const p1 0).add hp0_fd
     have hcomp := smR.hasFDerivAt.comp 0 hadd_fd
